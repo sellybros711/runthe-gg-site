@@ -567,3 +567,89 @@ test('a day that meets its goal is won and pays the bonus; a lost day pays none'
   assert.ok(!lost.goalMet);
   assert.equal(lost.bonus, 0);
 });
+
+/* ---- the Public chapter's staff: a second starting tee, the beverage cart, the marshal ---- */
+function publicCourse(seed) {
+  const c = newCourse(CONFIG, MAP, seed);
+  for (const o of [4, 5, 6]) { c.unlocks['hole_' + o] = 'done'; c.layouts[o] = 'classic'; c.holes[o - 1].open = true; c.holes[o - 1].par = MAP.layouts[o].classic.par; }
+  c.tier = 'public'; c.stars = 3.4; c.shiftsFiled = 40;
+  return c;
+}
+
+test('a public course starts groups on two tees, and each plays the whole round once', () => {
+  const muni = Object.assign(publicCourse(2), { tier: 'muni' });
+  assert.deepEqual(makeCtx(muni, CONFIG, MAP).route.starts, [0], 'a muni course has one starting tee');
+  const c = publicCourse(2), ctx = makeCtx(c, CONFIG, MAP);
+  assert.deepEqual(ctx.route.starts, [0, 3]);
+  const S = startShift(c, CONFIG, MAP), bot = makeBot(), played = {};
+  while (!S.done) {
+    bot(S, ctx); step(S, ctx);
+    for (const g of S.groups) if (g.st === 'play') { (played[g.id] = played[g.id] || []); if (played[g.id][played[g.id].length - 1] !== g.ord) played[g.id].push(g.ord); }
+  }
+  const starts = new Set(S.groups.filter(g => played[g.id]).map(g => played[g.id][0]));
+  assert.deepEqual([...starts].sort(), [1, 4], 'groups went off both tees');
+  for (const g of S.groups) if (g.tot) {
+    const p = played[g.id], k = p[0] === 1 ? 0 : 3;
+    assert.deepEqual(p, [0, 1, 2, 3, 4, 5].map(i => ctx.route.plan[(k + i) % 6]), 'group ' + g.id + ' played ' + p);
+  }
+  assert.equal(S.tally.stuck, 0);
+  /* and it replays to the same day */
+  assert.deepEqual(replay(c, clone(S.log), CONFIG, MAP), endShift(S, ctx, c));
+});
+
+test('the beverage cart and the marshal wait for Public, then serve the course by hand or by a hire', () => {
+  const muni = Object.assign(publicCourse(5), { tier: 'muni' }), mctx = makeCtx(muni, CONFIG, MAP), M = startShift(muni, CONFIG, MAP);
+  assert.equal(placeCard(M, mctx, 'bev_cart').st, 'locked'); assert.equal(placeCard(M, mctx, 'marshal').st, 'locked');
+  const c = publicCourse(5); c.cash = 5000;
+  const ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP);
+  assert.deepEqual(placeCard(S, ctx, 'bev_cart').items.map(i => i.kind), ['build']);
+  assert.deepEqual(placeCard(S, ctx, 'marshal').items.map(i => [i.kind, i.id]), [['hire', 'marshal']]);
+  /* a group waiting out on the course: drinks take the edge off and earn, once a hole */
+  c.unlocks.bev_cart = 'done';
+  const T = startShift(c, CONFIG, MAP), tc = makeCtx(c, CONFIG, MAP), bot = makeBot();
+  let served = null;
+  while (!T.done && !served) {
+    bot(T, tc); step(T, tc);
+    const st = stations(T, tc, []).find(x => x.id === 'bev' && x.can);
+    if (st) {
+      const g = T.groups.find(o => o.st === 'teeWait' && o.hi > 0 && Math.hypot(o.x - st.x, o.y - st.y) < 0.01);
+      const wo = g.wo, cash = T.cash;
+      T.player.x = st.x; T.player.y = st.y; T.player.mode = 'walk'; T.player.go = false; T.player.dir = -1;
+      for (let i = 0; i < CONFIG.shift.rings.bev * CONFIG.shift.tick + 2 && g.bev !== g.hi; i++) { step(T, tc); T.player.x = g.x; T.player.y = g.y; }
+      if (g.bev === g.hi) served = { g, wo, cash };
+    }
+  }
+  assert.ok(served, 'a waiting group was served drinks');
+  assert.ok(served.g.wo < served.wo, 'its wait dropped');
+  assert.ok(T.tally.extras > 0 && T.cash > served.cash);
+});
+
+test('hurrying a group cuts its time left on the hole, once a hole', () => {
+  const c = publicCourse(7), ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP), bot = makeBot();
+  let done = false;
+  while (!S.done && !done) {
+    bot(S, ctx); step(S, ctx);
+    const st = stations(S, ctx, []).find(x => x.id === 'hurry' && x.can);
+    if (!st) continue;
+    const g = S.groups.find(o => o.st === 'play' && o.x === st.x && o.y === st.y), left = g.t1 - S.tick;
+    S.player.x = g.x; S.player.y = g.y; S.player.mode = 'walk'; S.player.go = false; S.player.dir = -1;
+    for (let i = 0; i < CONFIG.shift.rings.hurry * CONFIG.shift.tick + 2 && g.hur !== g.hi; i++) { step(S, ctx); S.player.x = g.x; S.player.y = g.y; }
+    if (g.hur === g.hi && g.st === 'play') {
+      assert.ok(g.t1 - S.tick < left - 1, 'it plays the rest of the hole faster');
+      assert.equal(stations(S, ctx, []).some(x => x.id === 'hurry' && x.can && x.x === g.x && x.y === g.y), false, 'not twice on one hole');
+      done = true;
+    }
+  }
+  assert.ok(done, 'a slow group was hurried');
+});
+
+test('the hires run the new stations: the starter both tees, the driver the drinks, the marshal the pace', () => {
+  const c = publicCourse(9); c.unlocks.bev_cart = 'done'; c.staff = { starter: 1, driver: 1, marshal: 1, clerk: 1 };
+  const ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP);
+  let hurried = 0; ctx.fx = t => { if (t === 'hurry') hurried++; };
+  while (!S.done) { step(S, ctx); if (S.phase === 'after') command(S, 'end'); }
+  const from = new Set(S.groups.filter(g => g.tot).map(g => ctx.route.plan[g.s]));
+  assert.deepEqual([...from].sort(), [1, 4], 'the starter sent groups off both tees with nobody at the controls');
+  assert.ok(S.groups.some(g => g.bev > 0), 'the driver served drinks');
+  assert.ok(hurried > 0, 'the marshal hurried a group');
+});

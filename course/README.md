@@ -73,6 +73,18 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
 - **Saving needs no SQL.** The chosen layouts and the tier ride in `state` (jsonb). The server's
   `toCourse` opens a hole from its unlock and reads its par from its layout.
 
+## Staff for the Public chapter (2026-11-28)
+
+- **Two starting tees.** A public course whose round plays each hole once (six holes) sends groups
+  off the first hole and the half way hole (`route.starts`). Check in picks the tee with fewer groups
+  heading for it. Each tee has its own send off ring (`sendoff`, `sendoff2`), queue and gap. The
+  Starter hire covers both. Measured: the walk offs after Public were nearly all on tee 1, which can
+  only send a group every `teeGapS`. More holes do not change that; a second tee does.
+- **The Beverage Cart** (built once Public) and **the Marshal** (by hand from Public, hired at the
+  Marshal Hut) are stations that follow a group: their ring is where that group is. Drinks lower a
+  group's wait out on the course and earn; hurrying cuts the time a blocking group has left on its
+  hole. Once a hole each. Numbers: `economy.bev*`, `hurryMinS`, `marshalCut`.
+
 ## The rules the code keeps
 
 - **The sim is pure and deterministic.** Same seed, config and command log give the same shift in
