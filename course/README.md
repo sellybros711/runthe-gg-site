@@ -85,6 +85,18 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
   group's wait out on the course and earn; hurrying cuts the time a blocking group has left on its
   hole. Once a hole each. Numbers: `economy.bev*`, `hurryMinS`, `marshalCut`.
 
+## Design mode (2026-11-29)
+
+- After hours, an open hole's card has **Design**. The camera goes to the hole and a tap places a
+  bunker, trees or water. `designCheck` holds the rules (near the line, clear of the tee and green,
+  clear of everything else, within the hole's points), and the page asks it before each placement.
+- Save sends one `design` command (hole, a short string), valid only after hours on an open hole,
+  so the server's replay builds exactly what the player built. The design is saved in the course's
+  state jsonb (`designs`), so no SQL.
+- From the next morning golfers play it: the shot model has the hazards, the hole takes a little
+  longer (`kinds.*.slow`), and the design part of every review rises (`kinds.*.design`, `variety`).
+  A hole gets more points as it levels up. Test rounds on the panel are `playRounds` on the hole.
+
 ## The rules the code keeps
 
 - **The sim is pure and deterministic.** Same seed, config and command log give the same shift in

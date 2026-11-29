@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 7,
+  version: 8,
   schema: 1,
 
   shift: {
@@ -182,6 +182,21 @@ export const CONFIG = {
     }
   },
 
+  /* DESIGN MODE. After hours, an open hole's card opens its design: bunkers, trees and water placed
+     by the player. A hole has `points` to spend, and `perLevel` more for each level it has bought.
+     Each kind costs `points`, has a radius `r` (world units), adds `design` to the design part of every
+     review, and makes the hole take `slow` longer to play. Something placed must sit within `near` of
+     the hole's line, `clearTee` from its tee, off its green by `clearGreen`, and clear of everything
+     else. Placing all three kinds on one hole adds `variety`. Golfers play it from the next morning. */
+  design: {
+    points: 3, perLevel: 1, maxEach: 10, near: 7, clearTee: 4, clearGreen: 1.2, variety: 0.015,
+    kinds: {
+      bunker: { name: 'Bunker', points: 1, r: 1.4, design: 0.012, slow: 0.03 },
+      trees:  { name: 'Trees',  points: 1, r: 1.8, design: 0.01,  slow: 0.03 },
+      water:  { name: 'Water',  points: 2, r: 2.2, design: 0.025, slow: 0.06 }
+    }
+  },
+
   stars: {
     start: 2.0, window: 40,
     weights: { condition: 0.30, pace: 0.30, service: 0.25, design: 0.15 },
@@ -225,7 +240,6 @@ export const CONFIG = {
     staff: { cart_attendant: 1500, starter: 2500, cook: 5000, greenskeeper: 8000, 
       teaching_pro: 20000, night_manager: 40000, efficiency: [0.7, 0.9] },
     upgradeGrowth: 1.6,
-    design: { startPoints: 6, perMastery: 2, maxPoints: 30 },
     turf: { openAt: 60, gainPerDay: 13 },
     realtime: { shiftsPerDay: [3, 4, 5], bonusShifts: 1, idleShare: 0.2, idleCapH: [4, 8, 12], seasonDays: 28,
       streakMax: 30, streakBooking: 0.01, shieldEvery: 7, shieldMax: 2 },
