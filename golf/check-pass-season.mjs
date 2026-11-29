@@ -1,4 +1,4 @@
-/* Season 2 of the Tour Pass (Hallows & Harvest), Season 3 (Frost & Fireworks), and every season after them.
+/* Season 2 of the Tour Pass (Hallows & Harvest), Season 3 (Winter Wonderlinks), and every season after them.
  *
  *   (nohup python3 -m http.server 8099 &)
  *   node golf/check-pass-season.mjs
@@ -653,7 +653,7 @@ try {
 
   head('the next season\'s countdown on the First Tee home');
   // Season 2's last 14 days are Nov 20 to Dec 3 (Eastern). Season 3 starts at Eastern midnight on Dec 4.
-  const secret = (await E('cdSecret', 3)).concat(['Snowman', 'Northern Lights', 'Frost', 'Fireworks']);
+  const secret = (await E('cdSecret', 3)).concat(['Snowman', 'Northern Lights', 'Frost', 'Fireworks', 'Winter Wonderlinks', 'Wonderlinks']);
   ok('Season 3 has a name and items to keep quiet about', secret.length > 6, secret.slice(0, 4));
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const iso of ['2026-11-20T16:00:00Z', '2026-11-28T16:00:00Z', '2026-12-03T16:00:00Z', '2026-12-04T04:30:00Z']) {
