@@ -3502,7 +3502,7 @@
     },
     "sim.js": {
       "v": "10",
-      "sha": "e999bcab719ceb93"
+      "sha": "718e90d736c86cea"
     },
     "shot.js": {
       "v": "2",
@@ -3628,13 +3628,13 @@
   "course/bot.js": {
     "sim.js": {
       "v": "10",
-      "sha": "e999bcab719ceb93"
+      "sha": "718e90d736c86cea"
     }
   },
   "course/store.js": {
     "sim.js": {
       "v": "10",
-      "sha": "e999bcab719ceb93"
+      "sha": "718e90d736c86cea"
     }
   },
   "mythiball/proto3d/park.js": {

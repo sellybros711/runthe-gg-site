@@ -256,15 +256,15 @@ export function startShift(course, cfg, map) {
   const S = {
     schema: cfg.schema, v: cfg.version, no, seed: mixSeed(course.seed, no), rng: 0,
     tick: 0, phase: 'dawn', done: false, debug: false,
-    cfg, tier: course.tier, tierDay: course.tier, layouts: Object.assign({}, course.layouts), designs: Object.assign({}, course.designs), slow: {}, holes: null,
+    tgt: { tick: -1, v: [undefined, undefined] }, cfg, tier: course.tier, tierDay: course.tier, layouts: Object.assign({}, course.layouts), designs: Object.assign({}, course.designs), slow: {}, holes: null,
     cash: course.cash, cash0: course.cash, goal: Math.round(goalFor(no, cfg) * cfg.economy.tiers[course.tier].goal / 10) * 10,
     stars: course.stars, stars0: course.stars, reviews: course.reviews.slice(),
     open, greens: {}, mow: {},
     player: { x: map.start.x, y: map.start.y, vx: 0, vy: 0, mode: 'walk', dir: -1, gx: 0, gy: 0, go: false, clear: true },
     cart: { x: map.cartPark.x, y: map.cartPark.y }, mower: { x: map.mowerPark.x, y: map.mowerPark.y },
-    groups: [], queue: [], teeQ: {}, busy: {}, lastTee: {},
+    groups: [], queue: [], teeQ: {}, busy: {}, lastTee: [-1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9],
     pads: {}, plot: null, carts: course.unlocks.cart_barn === 'done', levels: Object.assign({}, course.levels), fx: null, padList: [],
-    staff: Object.assign({}, course.staff), auto: { checkin: 0, sendoff: 0, keys: 0, snack: 0, range: 0 }, gk: 0,
+    staff: Object.assign({}, course.staff), auto: { checkin: 0, sendoff: 0, sendoff2: 0, keys: 0, snack: 0, range: 0, bev: 0, hurry: 0 }, gk: 0,
     pg: course.unlocks.putting_green === 'done' ? (course.pg || cfg.stars.greenStart) : -1, pgMow: 0, baskets: course.baskets, afterT: 0,
     work: { id: null, t: 0 }, event: '', notes: [],
     tally: { bonus: 0, rounds: 0, golfers: 0, fees: 0, refunds: 0, tips: 0, spent: 0, walkOffs: 0, roundS: 0, low: 0, stuck: 0, cutOff: 0, aces: 0, upgrades: 0, extras: 0, hires: 0 },
@@ -375,9 +375,10 @@ export function step(S, ctx) {
       S.tally.stuck++; release(S, g); leave(S, g, ctx, false);
     }
   }
-  for (const id in S.pads) {
-    const pad = S.pads[id];
-    if (pad.st === 'building' && cfg.economy.pads[id].kind === 'unlock') {
+  if (!ctx.unlockIds) ctx.unlockIds = Object.keys(cfg.economy.pads).filter(id => cfg.economy.pads[id].kind === 'unlock');
+  for (let u = 0; u < ctx.unlockIds.length; u++) {
+    const id = ctx.unlockIds[u], pad = S.pads[id];
+    if (pad.st === 'building') {
       pad.t -= dt;
       if (pad.t <= 0) { pad.st = 'done'; pad.t = 0; if (id === 'cart_barn') S.carts = true; if (id === 'putting_green') S.pg = cfg.stars.greenStart; applyLevels(S, cfg); S.padList = padsOf(S, cfg, ctx.map, false); if (ctx.fx) ctx.fx('built', ctx.map.pads[id].x, ctx.map.pads[id].y, id); }
     }
@@ -518,8 +519,18 @@ function ringAt(S, map, id) {
   if (id === 'keys') return S.carts ? map.keys.ring : null;
   if (id === 'snack') return S.pads.snack_shack && S.pads.snack_shack.st === 'done' ? map.snack.ring : null;
   if (id === 'range') return S.pads.driving_range && S.pads.driving_range.st === 'done' ? map.rangeRing : null;
-  if (id === 'bev') return S.pads.bev_cart.st === 'done' ? bevTarget(S, S.cfg) : null;
-  return isPublic(S) ? hurryTarget(S, S.cfg) : null;
+  if (id === 'bev') return S.pads.bev_cart.st === 'done' ? target(S, 0) : null;
+  return isPublic(S) ? target(S, 1) : null;
+}
+/* The two group targets, worked out once a tick: the player, every hire, the goal line and the page all
+   ask, and each search walks every group. Nothing moves a group between those asks except a station's
+   own work (ringDo), which clears this. Asking at the same tick from the same state gives the same answer,
+   so the replay is unchanged. */
+function target(S, k) {
+  const t = S.tgt;
+  if (t.tick !== S.tick) { t.tick = S.tick; t.v[0] = undefined; t.v[1] = undefined; }
+  if (t.v[k] === undefined) t.v[k] = k === 0 ? bevTarget(S, S.cfg) : hurryTarget(S, S.cfg);
+  return t.v[k];
 }
 function waiting(S, st) { for (let i = 0; i < S.groups.length; i++) if (S.groups[i].st === st) return S.groups[i]; return null; }
 function ringCan(S, ctx, id, forHire) {
@@ -535,6 +546,7 @@ function ringCan(S, ctx, id, forHire) {
 function ringSecs(S, cfg, id) { return id === 'checkin' ? S.fx.checkin : id === 'sendoff' || id === 'sendoff2' ? S.fx.sendoff : cfg.shift.rings[id]; }
 function ringDo(S, ctx, id) {
   const map = ctx.map;
+  S.tgt.tick = -1;
   if (id === 'checkin') checkIn(S, ctx);
   else if (id === 'sendoff' || id === 'sendoff2') { const k = id === 'sendoff' ? 0 : 1, g = unsent(S, ctx, k), at = k ? map.teeRing2 : map.teeRing; if (g) { g.sent = true; g.adv = S.tick; if (ctx.fx) ctx.fx('sent', at.x, at.y, g.id); } }
   else if (id === 'keys') { const g = waiting(S, 'keys'); if (g) { g.cart = true; extra$(S, ctx, Math.round(g.size * S.fx.rental * kind(ctx, g).spend), map.keys.ring); toTee(S, g, ctx); } }
@@ -666,9 +678,14 @@ function work(S, ctx, dt) {
   const p = S.player, w = S.work, map = ctx.map, sh = ctx.cfg.shift;
   let at = null;
   if (p.mode !== 'mower') {
+    /* with no golfers on the property (dawn, after hours) only the range can have work */
+    const r2 = sh.ringR * sh.ringR, golfers = S.phase === 'open' || S.phase === 'closing';
     for (let i = 0; i < RINGS.length; i++) {
+      if (!golfers && RINGS[i] !== 'range') continue;
       const c = ringAt(S, map, RINGS[i]);
-      if (c && dist(p.x, p.y, c.x, c.y) <= sh.ringR && ringCan(S, ctx, RINGS[i], false)) { at = RINGS[i]; break; }
+      if (!c) continue;
+      const dx = p.x - c.x, dy = p.y - c.y;       // squared: this runs for every ring, every tick
+      if (dx * dx + dy * dy <= r2 && ringCan(S, ctx, RINGS[i], false)) { at = RINGS[i]; break; }
     }
   }
   if (!at) { w.id = null; w.t = 0; return; }
@@ -679,11 +696,17 @@ function work(S, ctx, dt) {
   ringDo(S, ctx, at);
 }
 /* The hires: each watches one station, takes a beat to notice, and works slower than you do. */
+/* the roles and the stations each one covers, as an array built once a context: this runs every tick */
+function hireList(ctx) {
+  if (!ctx.hireList) { const st = ctx.cfg.economy.staff; ctx.hireList = Object.keys(st).map(role => ({ role, id: st[role].station, also: st[role].also || null })); }
+  return ctx.hireList;
+}
 function hires(S, ctx, dt) {
-  const eco = ctx.cfg.economy, staff = eco.staff;
-  for (const role in staff) {
+  const eco = ctx.cfg.economy, list = hireList(ctx), golfers = S.phase === 'open' || S.phase === 'closing';
+  for (let h = 0; h < list.length; h++) {
+    const role = list[h].role, id = list[h].id;
     if (!S.staff[role]) continue;
-    const id = staff[role].station;
+    if (!golfers && id !== 'mow' && id !== 'range') continue;     // nobody to serve: every other station is idle
     if (id === 'mow') {
       /* the greenskeeper cuts at dawn, one green at a time, and never quite as well as you */
       if (S.phase !== 'dawn') continue;
@@ -695,9 +718,10 @@ function hires(S, ctx, dt) {
       if (!did && S.pg >= 0 && S.pg < eco.greenskeeperCut) S.pg = eco.greenskeeperCut;
       continue;
     }
-    for (const sid of staff[role].also ? [id, staff[role].also] : [id]) {
+    for (let j = 0; j < (list[h].also ? 2 : 1); j++) {
+      const sid = j ? list[h].also : id;
       if (!ringAt(S, ctx.map, sid) || !ringCan(S, ctx, sid, true)) { S.auto[sid] = 0; continue; }
-      S.auto[sid] = (S.auto[sid] || 0) + dt;
+      S.auto[sid] += dt;
       if (S.auto[sid] >= eco.staffDelayS + ringSecs(S, ctx.cfg, sid) / eco.staffSpeed) { S.auto[sid] = 0; ringDo(S, ctx, sid); }
     }
   }
@@ -791,7 +815,7 @@ function updateGroup(S, g, ctx, dt) {
   else if (st === 'teeWait') {
     const q = S.teeQ[g.ord], first = g.hi === 0;
     if (q[0] === g.id && !S.busy[g.ord] && (!first || g.sent)
-      && (!first || !(g.ord in S.lastTee) || S.tick - S.lastTee[g.ord] >= sh.teeGapS * sh.tick)) { q.shift(); teeOff(S, g, ctx); return; }
+      && (!first || S.tick - S.lastTee[g.ord] >= sh.teeGapS * sh.tick)) { q.shift(); teeOff(S, g, ctx); return; }
     if (first) { g.wt += dt; if (g.wt >= S.fx.patTee * g.pm) walkOff(S, g, ctx, 'tee'); }
     else { g.wo += dt; if (g.wo >= S.fx.patCourse) walkOff(S, g, ctx, 'course'); }
   }
