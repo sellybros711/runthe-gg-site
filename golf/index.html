@@ -931,7 +931,7 @@ window.GA_ID='G-L29P5MRWKE';
   .tpdc-lv2{top:30px;right:38px;width:16px;height:18px;transform:rotate(30deg);opacity:.8}
   .gc-pass.tpth-harvest{background:linear-gradient(158deg,#d4692a,#9a3c14 50%,#5a2a12)}
   .gc-pass.tpth-halloween{background:linear-gradient(158deg,#d66a22,#a5450f 50%,#4a2a9a)}
-  /* ---- Season 3: the holidays (Dec 4 to 31), then frost to the end of the season ---- */
+  /* ---- Season 3: frost, the one winter look, Dec 4 to Feb 1. The holiday classes stay for ?ptheme=holiday. ---- */
   .tpd-lights{top:0;left:-2%;width:104%;height:46px;filter:drop-shadow(0 0 6px rgba(255,220,140,.35))}
   .tp-track-page .tpd-lights{top:150px}
   .tp-track-page .tpd-aur{top:150px}
@@ -10553,16 +10553,19 @@ const PASS_SEASONS={
               53:{cat:'club',id:'pitchfork',name:'Pitchfork Clubs'},
               // the capstone is two exclusives (owner, Oct 2026: an aura alone was not enough for running the whole pass)
               60:{cat:'body',id:'pumpkinhead',name:'Pumpkin Head Skin', also:{cat:'fx',id:'wisp',name:'Will-o\'-Wisp Aura'}} } },
-  // Dec 4 2026 - Feb 1 2027 (owner, 2026-11-19). Twenty-two holiday and winter pieces on the Pro lane, the same tiers and
+  // Dec 4 2026 to Feb 1 2027 (owner, 2026-11-19). Twenty-two holiday and winter pieces on the Pro lane, the same tiers and
   // swaps as Season 2, capped by a Snowman under the northern lights. In January no seasonal pack is on sale, so the
   // pass's own two packs are Tour packs then (passPackTier) and the free lane's seasonal credits open as the plain
   // Seasonal Pack (owner: accepted).
-  3:{ name:'Winter Wonderlinks', accent:'#d8343a', accent2:'#ffd27a',
-      // the pass's dress (ET day keys, inclusive): the holidays through December, then frost to the season's end
-      themes:[ {id:'holiday', from:20261204, to:20261231}, {id:'frost', from:20270101, to:20270201} ],
+  3:{ name:'Winter Wonderlinks', accent:'#5fb0f0', accent2:'#cfeeff',
+      // the pass's dress (ET day keys, inclusive): one winter look for all 60 days (owner, 2026-11-29)
+      themes:[ {id:'frost', from:20261204, to:20270201} ],
+      // short extra dresses on top of the winter look (passDressNow): a tree and presents at Christmas, fireworks at
+      // New Year. A dress changes drawings and one word on the home card. It moves no colour, tier, price or reward.
+      dress:[ {id:'christmas', from:20261220, to:20261227}, {id:'newyear', from:20261231, to:20270103} ],
       capstone:{fx:'aurora', plate:'pass3plate', body:'snowgolfer'},
       launch:{ tag:'❄️ Winter Wonderlinks', lede:'Holiday and winter pieces, all on one track. A Snowman waits at the top.',
-        pal:{glow:'216,52,58', glow2:'95,176,240', lede:'#ffe2dc', head:['#fff4d8','#ffd27a','#d8343a'], btn:['#ffd27a','#d8343a','#9a1c22'], ink:'#2a0a0a'} },
+        pal:{glow:'95,176,240', glow2:'180,138,255', lede:'#dceeff', head:['#ffffff','#cfeeff','#5fb0f0'], btn:['#e4f4ff','#7cc0f4','#3a7ec0'], ink:'#06203a'} },
       swap:{ prem:[10,45,48,53] },
       add:{ free:{ 15:{pack:{tier:'seasonal',n:1}}, 35:{pack:{tier:'seasonal',n:1}} } },
       // Double Pass XP on the two holiday weekends (ET day keys, inclusive). Christmas 2026 is a Friday and New Year's Day
@@ -10623,6 +10626,13 @@ function passThemeNow(){ try{
   if(f) return PASS_THEME_COL[f[1]]?f[1]:null;
   const t=todayKey(), th=(passSeasonDef().themes||[]).find(x=>t>=x.from&&t<=x.to); return th?th.id:null; }catch(e){ return null; } }
 function passThemeCls(){ const t=passThemeNow(); return t?' tpth-'+t:''; }
+// A season's short extra dress (PASS_SEASONS[n].dress, ET day keys): 'christmas', 'newyear' or null. It rides on top of
+// the theme and never replaces it. QA: ?dress=christmas, ?dress=newyear, ?dress=none.
+const PASS_DRESS=['christmas','newyear'];
+function passDressNow(){ try{
+  const f=(typeof location!=='undefined')&&/[?&]dress=([a-z]+)/.exec(location.search||'');
+  if(f) return PASS_DRESS.indexOf(f[1])>=0?f[1]:null;
+  const t=todayKey(), d=(passSeasonDef().dress||[]).find(x=>t>=x.from&&t<=x.to); return d?d.id:null; }catch(e){ return null; } }
 let _tpWeb=null;
 function tpWebSVG(){ if(_tpWeb) return _tpWeb;   // a corner cobweb: spokes from the corner, sagging threads between them
   const sp=[0,15,30,45,60,75,90].map(a=>a*Math.PI/180), R=[22,40,58,76,94]; let d='';
@@ -10634,7 +10644,7 @@ const TP_BAT='<svg viewBox="0 0 40 16"><path fill="currentColor" d="M20 6c1-2 1.
 const TP_PUMPKIN='<svg viewBox="0 0 40 34"><path fill="#3f6b2a" d="M19 6c0-3 1-5 4-6l1 2c-2 1-2.6 2.4-2.6 4z"/><ellipse cx="11" cy="20" rx="10" ry="13" fill="#c8561a"/><ellipse cx="29" cy="20" rx="10" ry="13" fill="#c8561a"/><ellipse cx="20" cy="20" rx="11" ry="14" fill="#e8782a"/><path fill="#ffd25e" d="M12 16l4 3h-5zM28 16l-4 3h5zM12 25c3 3 13 3 16 0l-2 4-2-2-2 3-2-3-2 3-2-3-2 2z"/></svg>';
 const TP_LEAF='<svg viewBox="0 0 20 23"><path fill="currentColor" d="M10 0l1.4 4.2 2.2-1.2-.6 4.2 3.8-2.6-.6 2.4 3.2-.4-1.8 2.8 2 1-5 3.6.6 1.6-4.6-.6.2 3.8h-1.6l.2-3.8-4.6.6.6-1.6-5-3.6 2-1-1.8-2.8 3.2.4-.6-2.4 3.8 2.6-.6-4.2 2.2 1.2z"/><path d="M10 14.4V23" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
 const TP_OAK='<svg viewBox="0 0 20 23"><path fill="currentColor" d="M10 1c2 1 2.6 3 2 4.4 1.6-.6 3.4.4 3 2.2 1.8 0 2.8 1.8 1.6 3.2 1.4.6 1.4 2.6 0 3.2.8 1.4-.6 3-2.2 2.4-.4 1.6-2.4 2.2-3.6 1.2L10 20l-.8-2.4c-1.2 1-3.2.4-3.6-1.2-1.6.6-3-1-2.2-2.4-1.4-.6-1.4-2.6 0-3.2C2.2 9.4 3.2 7.6 5 7.6c-.4-1.8 1.4-2.8 3-2.2C7.4 4 8 2 10 1z"/><path d="M10 4v19" stroke="rgba(0,0,0,.28)" stroke-width="1"/></svg>';
-// Season 3's pieces: a snowflake, a sprig of holly, and a string of lights sagging between three hooks
+// Season 3's pieces: a snowflake, a sprig of holly (Christmas week), and a string of lights sagging between three hooks
 const TP_FLAKE='<svg viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M10 1V19M2.2 5.5L17.8 14.5M2.2 14.5L17.8 5.5M10 4.5L8 2.6M10 4.5L12 2.6M10 15.5L8 17.4M10 15.5L12 17.4M4.6 6.9L2 7.6M15.4 13.1L18 12.4M4.6 13.1L2 12.4M15.4 6.9L18 7.6"/></svg>';
 const TP_HOLLY='<svg viewBox="0 0 30 24"><path fill="#2f8a3a" d="M14 12C11 6 6 3 1 4c2 1 2 3 1 4 2 0 3 2 2 3 2 0 3 1 2 3 3-1 6-1 8-2z"/><path fill="#246e2e" d="M16 12c3-6 8-9 13-8-2 1-2 3-1 4-2 0-3 2-2 3-2 0-3 1-2 3-3-1-6-1-8-2z"/><circle cx="12.5" cy="15" r="2.6" fill="#d8343a"/><circle cx="17" cy="15.6" r="2.6" fill="#c42a30"/><circle cx="14.8" cy="18.6" r="2.6" fill="#e84a4a"/><circle cx="11.8" cy="14.2" r=".8" fill="#ffd0d0"/></svg>';
 let _tpLights=null;
@@ -10649,11 +10659,12 @@ function tpFlakes(n){ const xs=[2,7,12,18,24,76,82,88,93,97,40,60];
 // the drawn pieces for a page (fixed behind the content) or a card (in its corner)
 function passThemeDeco(kind){ const t=passThemeNow(); if(!t) return '';
   if(t==='holiday'||t==='frost'){
-    if(kind==='card') return t==='holiday'
+    if(kind==='card') return (t==='holiday' || (t==='frost' && passDressNow()==='christmas'))
       ? `<span class="tpdc tpdc-holly" aria-hidden="true">${TP_HOLLY}</span><span class="tpdc tpdc-fl2" aria-hidden="true">${TP_FLAKE}</span>`
       : `<span class="tpdc tpdc-fl" aria-hidden="true">${TP_FLAKE}</span><span class="tpdc tpdc-fl2" aria-hidden="true">${TP_FLAKE}</span>`;
     if(t==='holiday') return `<div class="tpdeco tpd-hol" aria-hidden="true"><i class="tpd-lights">${tpLightsSVG()}</i>${tpFlakes(10)}<i class="tpd-fog"></i></div>`;
-    return `<div class="tpdeco tpd-fr" aria-hidden="true"><i class="tpd-aur"></i>${tpFlakes(12)}<i class="tpd-fog"></i></div>`; }
+    // the winter look: the northern lights, the string of lights and the snow, all season (owner, 2026-11-29)
+    return `<div class="tpdeco tpd-fr" aria-hidden="true"><i class="tpd-aur"></i><i class="tpd-lights">${tpLightsSVG()}</i>${tpFlakes(12)}<i class="tpd-fog"></i></div>`; }
   if(kind==='card'){
     if(t==='halloween') return `<span class="tpdc tpdc-web" aria-hidden="true">${tpWebSVG()}</span><span class="tpdc tpdc-bat" aria-hidden="true">${TP_BAT}</span>`;
     return `<span class="tpdc tpdc-lv" aria-hidden="true" style="color:#f4b84e">${TP_LEAF}</span><span class="tpdc tpdc-lv2" aria-hidden="true" style="color:#e86a2a">${TP_OAK}</span>`; }
@@ -15795,6 +15806,190 @@ function hvSceneHTML(){
   const leaves=L.map((l,i)=>{ const c=cols[i%cols.length], w=l[1]; return `<span class="ft-leaf" style="left:${l[0]}%;width:${w}px;height:${Math.round(w*10/9)}px;animation-duration:${l[2]}s;animation-delay:${l[4]}s"><span style="display:block;width:100%;height:100%">${hvLeafSVG(c[0],c[1]).replace('<svg ','<svg style="animation-duration:'+l[3]+'s" ')}</span></span>`; }).join('');
   const pk=(cls,h)=>`<span class="hv-pk ${cls}" style="width:${Math.round(h*11/9)}px;height:${h}px">${hvPumpkinSVG()}</span>`;
   return `<div class="ft-hvsky"></div><div class="ft-hvglow"></div>${leaves}${pk('ft-pk1',34)}${pk('ft-pk2',24)}${pk('ft-pk3',30)}`; }
+/* WINTER WONDERLINKS on the First Tee (the owner, 2026-11-29): Season 3's one winter look, Dec 4 to Feb 1. It follows the
+   Tour Pass's frost theme, so it starts and stops with the season. A night sky with a moon and stars, snow on the
+   course and the field, a string of lights under the top bar, and snow falling behind everything a player presses.
+   Two short dresses ride on top (passDressNow): a tree and presents by the golfer at Christmas, fireworks in the sky
+   at New Year. Every piece is in the scene, under the controls, or inside the golfer's own button, so nothing covers
+   a button, the pin sheet, the Tour Pass card, the countdown or a door. For reduced motion the snow and the lights
+   hold still and the fireworks stand in bloom. The Pro Tour hub, the Shop and Leaders get a light touch: a cap of snow
+   on the top edge and a small string of lights in the header's own spare strip (winterTrimPost).
+   QA: ?ptheme=frost, with ?dress=christmas or ?dress=newyear. check-pass-theme.mjs holds the windows and the cover. */
+function winterLive(){ try{ return passThemeNow()==='frost'; }catch(e){ return false; } }
+const WL_BULB_COL=['#ff4d5a','#ffd24d','#4dd27a','#5fc0ff','#ff9a3a'];
+const WL_BULB=['..k..','.kkk.','.ccc.','ccccc','ccccc','.ccc.','..c..'];
+const WL_TREE=[
+  '........y........',
+  '.......yyy.......',
+  '........y........',
+  '.......ggg.......',
+  '......ggGgg......',
+  '.....ggrgggg.....',
+  '....wwggggbww....',
+  '......gggGg......',
+  '.....gggggyg.....',
+  '....ggbgggggg....',
+  '...ggggggrgggg...',
+  '..wwwgggGgggwww..',
+  '.....ggggggbg....',
+  '....ggyggggggg...',
+  '...ggggggGggggg..',
+  '..ggrggggggggbgg.',
+  '.gggggggyggggggg.',
+  'wwwwggggggggrwwww',
+  '.......ttt.......',
+  '.......ttt.......',
+  '......ttttt......'];
+const WL_TREE_PAL={g:'#2f8a4a',G:{hex:'#2f8a4a',dt:-1},w:'#f2f7ff',y:{hex:'#ffd94a',t:3},r:{hex:'#ff4d5a',t:3},b:{hex:'#5fc0ff',t:3},t:'#6a4426'};
+const WL_GIFTS=[
+  '..yy.yy..........',
+  '...yyy......w.w..',
+  '.rrryyrrr....w...',
+  '.rrryyrrr.gggwggg',
+  '.yyyyyyyy.gggwggg',
+  '.rrryyrrr.wwwwwww',
+  '.rrryyrrr.gggwggg',
+  '.rrryyrrr.gggwggg'];
+const WL_GIFTS_PAL={r:'#d8343a',y:{hex:'#ffd27a',t:3},g:'#2f8a4a',w:'#f2f7ff'};
+const _wlArt={};
+function wlSprite(kind){ return kind==='tree'?spkArt('wltree',WL_TREE,WL_TREE_PAL,4)
+  : kind==='gifts'?spkArt('wlgifts',WL_GIFTS,WL_GIFTS_PAL,4)
+  : wlBulb(kind%WL_BULB_COL.length); }
+// a bulb is lit, so it is drawn flat and bright (PXHD's light would shade it): a dark cap, the colour, one hot pixel
+function wlBulb(n){ const k='bulb'+n; if(_wlArt[k]) return _wlArt[k];
+  const W=WL_BULB[0].length, H=WL_BULB.length, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
+  WL_BULB.forEach((row,j)=>{ for(let i=0;i<W;i++){ const ch=row[i]; if(ch==='.') continue; x.fillStyle=ch==='k'?'#39424e':WL_BULB_COL[n]; x.fillRect(i,j,1,1); } });
+  x.fillStyle='rgba(255,255,255,.8)'; x.fillRect(1,3,1,1);
+  return (_wlArt[k]={url:cv.toDataURL(),w:W,h:H,n:1}); }
+// a cold moon, a field of stars, a cap of snow and a firework burst, each drawn a pixel at a time
+function wlMoonURL(){ if(_wlArt.moon) return _wlArt.moon;
+  const N=40, cv=document.createElement('canvas'); cv.width=N; cv.height=N; const x=cv.getContext('2d'), c=N/2-.5, r=17;
+  for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const dx=i-c, dy=j-c, d=Math.hypot(dx,dy); if(d>r) continue;
+    const lit=(-dx*.6-dy*.6)/r; let col=lit>.35?'#ffffff':lit>-.25?'#e6eefc':lit>-.6?'#c4d2ea':'#9fb0d0';
+    if(d>r-1) col='#b4c4e0';
+    x.fillStyle=col; x.fillRect(i,j,1,1); }
+  [[14,13,3],[25,22,4],[16,26,2],[27,12,2]].forEach(([a,b,rr])=>{ for(let j=-rr;j<=rr;j++) for(let i=-rr;i<=rr;i++){ if(i*i+j*j>rr*rr) continue; x.fillStyle=(i+j<0)?'#b0c0dc':'#d4e0f4'; x.fillRect(a+i,b+j,1,1); } });
+  return (_wlArt.moon=cv.toDataURL()); }
+// the snow: single square flakes, each on its own fall. The same seed every time, so nothing jumps on a re-render.
+// Half are marked `c` and are left off a phone. Still (reduced motion): the flakes hang where they are.
+function wlSnowHTML(n,still){ let seed=977, out=''; const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
+  for(let i=0;i<n;i++){ const k=rnd(), sz=k<.25?5:k<.6?4:3, d=(sz===5?9:sz===4?13:18)+rnd()*6, x=(rnd()*100).toFixed(1), dx=Math.round(20+rnd()*60), o=(0.55+rnd()*0.4).toFixed(2), y=(rnd()*96).toFixed(1), dl=(rnd()*d).toFixed(1), cls=i%2?' class="c"':'';
+    out+= still ? `<i${cls} style="left:${x}%;top:${y}%;--s:${sz}px;--o:${o}"></i>`
+      : `<i${cls} style="left:${x}%;--s:${sz}px;--o:${o};--dx:${dx}px;animation-duration:${d.toFixed(1)}s;animation-delay:-${dl}s"></i>`; }
+  return out; }
+function wlCapURL(){ if(_wlArt.cap) return _wlArt.cap;
+  const D=[3,4,4,5,5,4,3,2,2,3,3,4,3,2,2,2,3,4,5,4,3,2,2,2], cv=document.createElement('canvas'); cv.width=D.length; cv.height=5; const x=cv.getContext('2d');
+  D.forEach((d,i)=>{ x.fillStyle='#f4f8ff'; x.fillRect(i,0,1,d-1); x.fillStyle='#c4d6ee'; x.fillRect(i,d-1,1,1); });
+  return (_wlArt.cap=cv.toDataURL()); }
+function wlBurstURL(col,core){ const k='fw'+col; if(_wlArt[k]) return _wlArt[k];
+  const N=49, c=24, cv=document.createElement('canvas'); cv.width=N; cv.height=N; const x=cv.getContext('2d');
+  const dot=(a,r,fill,al)=>{ x.fillStyle=fill; x.globalAlpha=al; x.fillRect(Math.round(c+Math.cos(a)*r),Math.round(c+Math.sin(a)*r),1,1); };
+  for(let s=0;s<20;s++){ const a=s*Math.PI/10, long=s%2===0;
+    dot(a,4,core,1); dot(a,7,core,1); dot(a,10,col,1); dot(a,13,col,1); dot(a,16,col,.9);
+    if(long){ dot(a,19,col,.75); dot(a,21,col,.55); dot(a,23,core,.5); } else dot(a+Math.PI/20,18,col,.6); }
+  x.globalAlpha=1; x.fillStyle=core; x.fillRect(c-1,c-1,3,3);
+  return (_wlArt[k]=cv.toDataURL()); }
+// a string of lights: the wire sags between hooks, the bulbs hang off it in two groups that twinkle in turn
+function wlLightsHTML(swags,per,sag,bulbH){
+  let wire='M0 0'; const STEP=10;
+  for(let k=0;k<swags;k++) for(let s=1;s<=STEP;s++){ const t=s/STEP; wire+=`L${((k+t)*100).toFixed(1)} ${(sag*4*t*(1-t)).toFixed(1)}`; }
+  const g=['','']; let i=0;
+  for(let k=0;k<swags;k++) for(let j=0;j<per;j++,i++){ const t=(j+.5)/per, a=wlSprite(i), w=Math.round(a.w*bulbH/a.h);
+    g[i%2]+=`<i style="left:calc(${((k+t)/swags*100).toFixed(2)}% - ${w/2}px);top:${(sag*4*t*(1-t)).toFixed(1)}px;width:${w}px;height:${bulbH}px;background-image:url(${a.url})"></i>`; }
+  return `<svg viewBox="0 0 ${swags*100} ${sag+2}" preserveAspectRatio="none" style="height:${sag+2}px"><path d="${wire}" fill="none" stroke="#5a6a84" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg><span class="wl-g a">${g[0]}</span><span class="wl-g b">${g[1]}</span>`; }
+// the header's small string: the same wire, with bulbs small enough for the spare strip under a header's buttons
+function wlStringHTML(w){ const n=Math.max(4,Math.round(w/64)), per=3, sag=2; let wire='M0 1', b='', i=0;
+  for(let k=0;k<n;k++){ for(let s=1;s<=6;s++){ const t=s/6; wire+=`L${((k+t)*100).toFixed(1)} ${(1+sag*4*t*(1-t)).toFixed(1)}`; }
+    for(let j=0;j<per;j++,i++){ const t=(j+.5)/per, c=WL_BULB_COL[i%WL_BULB_COL.length];
+      b+=`<i class="${i%2?'b':'a'}" style="left:calc(${((k+t)/n*100).toFixed(2)}% - 2px);top:${(1+sag*4*t*(1-t)).toFixed(1)}px;background:${c};box-shadow:0 0 5px ${c}"></i>`; } }
+  return `<svg viewBox="0 0 ${n*100} 4" preserveAspectRatio="none"><path d="${wire}" fill="none" stroke="#5a6a84" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>${b}`; }
+function wlStyleOnce(){ if(document.getElementById('wl-css')) return; const s=document.createElement('style'); s.id='wl-css';
+  s.textContent=
+    // the sky, the ground and the moon
+    '.ft-scene.winter .ft-sky{background:linear-gradient(180deg,#060b20 0%,#0e1b42 18%,#22346e 30%,#55609e 37%,#a99fcf 41%,#dbe6f6 43%)}'+
+    '.wl-stars{position:absolute;left:0;right:0;top:0;height:36%;pointer-events:none;image-rendering:pixelated;background-repeat:repeat;opacity:.9}'+
+    '.wl-moon{position:absolute;pointer-events:none;top:calc(env(safe-area-inset-top,0px) + 108px);right:6%;width:54px;image-rendering:pixelated;filter:drop-shadow(0 0 18px rgba(200,224,255,.55))}'+
+    '.ft-scene.winter .ft-cloud{filter:grayscale(1) brightness(.8) sepia(.4) hue-rotate(180deg);opacity:.34}'+
+    '.ft-scene.winter .ft-far{background:linear-gradient(#e6eefa,#c2d2ea 40%,#9fb4d2)}'+
+    '.ft-scene.winter .ft-hole,.ft-scene.winter .ft-plate{filter:grayscale(.86) brightness(2.2) contrast(.72) sepia(.3) hue-rotate(180deg) saturate(1.5)}'+
+    '.ft-scene.winter .ft-haze{background:linear-gradient(rgba(206,216,246,.9),transparent)}'+
+    '.ft-scene.winter .ft-shade{height:58%;background:linear-gradient(transparent,rgba(6,12,30,.5) 40%,rgba(6,12,30,.86))}'+
+    '.ft-hub .ft-scene.winter .ft-shade{height:100%;background:linear-gradient(rgba(6,12,30,.4),rgba(6,12,30,.72))}'+
+    '.ft-scene.winter .ft-seam i{background:linear-gradient(transparent 42%,rgba(207,238,255,.9) 52%,rgba(207,238,255,.9) 92%,transparent);box-shadow:0 0 18px rgba(150,205,255,.55)}'+
+    '.ft-home.wl .ft-teebox{background:radial-gradient(ellipse at 50% 40%,#ffffff,#e2ecfa 55%,#aebfd8 72%,transparent 74%)}'+
+    // the lights under the top bar
+    '.wl-lights{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 55px);height:56px;pointer-events:none}'+
+    '.wl-lights svg{position:absolute;left:0;top:0;width:100%;display:block;overflow:visible}'+
+    '.wl-g{position:absolute;inset:0;animation:wlTwinkle 2.4s ease-in-out infinite alternate}.wl-g.b{animation-delay:-2.4s;animation-direction:alternate-reverse}'+
+    '.wl-g i{position:absolute;background-repeat:no-repeat;background-size:100% 100%;image-rendering:pixelated}'+
+    '@keyframes wlTwinkle{from{opacity:1}to{opacity:.5}}'+
+    // the snow falls behind every control. Transform only, one small layer a flake.
+    '.wl-snow{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden;pointer-events:none}'+
+    '.wl-snow i{position:absolute;top:-8px;width:var(--s);height:var(--s);background:#f4f9ff;opacity:var(--o);animation:wlFall linear infinite;will-change:transform}'+
+    '@keyframes wlFall{to{transform:translate3d(var(--dx),112vh,0)}}'+
+    // Christmas: a tree and presents beside the golfer, inside the golfer's own button, and a warm glow on the horizon
+    '.wl-tree,.wl-gifts{position:absolute;bottom:5%;pointer-events:none;line-height:0;filter:drop-shadow(0 5px 6px rgba(0,0,0,.4))}'+
+    '.wl-tree{left:100%;margin-left:4px;height:62%}.wl-gifts{right:100%;margin-right:2px;height:20%}.wl-tree img,.wl-gifts img{display:block;height:100%;width:auto;image-rendering:pixelated}'+
+    '.wl-xglow{position:absolute;left:0;right:0;top:30%;height:20%;pointer-events:none;background:radial-gradient(46% 100% at 50% 60%,rgba(255,196,110,.34),rgba(216,52,58,.12) 55%,transparent 72%)}'+
+    // New Year: fireworks in the sky
+    '.wl-fw{position:absolute;left:0;right:0;top:0;height:42%;pointer-events:none}'+
+    '.wl-fw i{position:absolute;width:var(--w);height:var(--w);margin:calc(var(--w)/-2) 0 0 calc(var(--w)/-2);background-size:100% 100%;image-rendering:pixelated;opacity:0;animation:wlBurst 3.6s ease-out infinite}'+
+    '@keyframes wlBurst{0%{transform:scale(.12);opacity:0}6%{opacity:1}42%{transform:scale(1);opacity:1}78%,100%{transform:scale(1.1) translateY(8px);opacity:0}}'+
+    // the light touch on a header: a cap of snow on the top edge, a small string in the spare strip
+    '.wl-cap{position:absolute;z-index:1;left:0;right:0;top:env(safe-area-inset-top,0px);height:5px;pointer-events:none;background-repeat:repeat-x;background-size:24px 5px;image-rendering:pixelated;opacity:.92}'+
+    '.wl-string{position:absolute;z-index:1;left:0;right:0;height:8px;pointer-events:none}.wl-string.bot{bottom:0}.wl-string.top{top:calc(env(safe-area-inset-top,0px) + 3px)}'+
+    '.wl-string svg{position:absolute;left:0;top:0;width:100%;height:4px;display:block}'+
+    '.wl-string i{position:absolute;width:4px;height:5px;border-radius:1px 1px 2px 2px;animation:wlTwinkle 2.4s ease-in-out infinite alternate}.wl-string i.b{animation-delay:-2.4s;animation-direction:alternate-reverse}'+
+    // a phone: the snow stays out from under the top bar's blurred glass and the tab bar, and half the flakes fall
+    '@media (max-width:899px){.wl-snow{top:calc(env(safe-area-inset-top,0px) + 56px);bottom:var(--ftnav)}.wl-snow i.c{display:none}.wl-fw i.d{display:none}}'+
+    // the glows are a desktop's: a filter on a moving layer is the cost a phone was spared in October
+    '@media (min-width:900px) and (min-height:560px){.wl-lights{top:90px}.wl-moon{top:160px;right:auto;left:38%;width:84px}.wl-g{filter:drop-shadow(0 0 5px rgba(255,226,160,.6))}.wl-fw i{filter:drop-shadow(0 0 6px var(--c))}}'+
+    '@media (prefers-reduced-motion:reduce){.wl-snow i,.wl-g,.wl-string i{animation:none}.wl-fw i{animation:none;opacity:.92}}';
+  document.head.appendChild(s); }
+function wlStarsURL(){ if(_wlArt.stars) return _wlArt.stars;
+  const N=160, cv=document.createElement('canvas'); cv.width=N; cv.height=N; const x=cv.getContext('2d'); let seed=4242; const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
+  for(let i=0;i<34;i++){ const fade=rnd(); x.fillStyle='rgba(232,240,255,'+(0.35+0.6*fade).toFixed(2)+')'; x.fillRect(Math.floor(rnd()*N),Math.floor(rnd()*N*(0.4+0.6*fade)),1,1); }
+  return (_wlArt.stars=cv.toDataURL()); }
+/* Dress a First Tee scene for winter. The home gets all of it; a hub (`hub`) gets the sky and the snowy ground only,
+   which sit under its shade. Called by the screens that want it, so a screen that does not ask keeps its own scene. */
+function wlScene(sc,hub){ if(!winterLive()) return false;
+  try{ wlStyleOnce(); sc.classList.add('winter');
+    // behind the clouds and the land: the stars, the moon and the fireworks
+    let sky=`<div class="wl-x wl-stars" style="background-image:url(${wlStarsURL()});background-size:320px 320px"></div>`, top='';
+    if(!hub){ const dress=passDressNow(), desk=ftDesk(), swags=Math.max(4,2*Math.round(innerWidth/300));
+      sky+=`<img class="wl-x wl-moon" src="${wlMoonURL()}" alt="">`;
+      if(dress==='newyear'){ const F=[[14,44,'#ffd24d','#fff6d0',desk?190:118,0,''],[47,38,'#ff6a8a','#ffe0e8',desk?230:132,-1.3,''],[63,56,'#5fd0ff','#e6f8ff',desk?170:104,-2.4,''],[29,66,'#b48aff','#efe4ff',150,-.7,'d'],[56,80,'#4dd27a','#e0ffe8',130,-3,'d'],[5,74,'#ff9a3a','#fff0d8',120,-1.9,'d']];
+        sky+=`<div class="wl-x wl-fw">${F.map(f=>`<i class="${f[6]}" style="left:${desk?f[0]:f[0]*1.3+6}%;top:${f[1]}%;--w:${f[4]}px;--c:${f[2]};background-image:url(${wlBurstURL(f[2],f[3])});animation-delay:${f[5]}s"></i>`).join('')}</div>`; }
+      // over the land and its shade, under every control: the Christmas glow, the lights and the snow
+      if(dress==='christmas') top+=`<div class="wl-x wl-xglow"></div>`;
+      top+=`<div class="wl-x wl-lights">${wlLightsHTML(swags,desk?5:4,desk?30:22,desk?22:16)}</div>`;
+      top+=`<div class="wl-x wl-snow">${wlSnowHTML(60,decorReduced())}</div>`; }
+    sc.querySelector('.ft-sky').insertAdjacentHTML('afterend',sky);
+    if(top) sc.insertAdjacentHTML('beforeend',top); }catch(e){}
+  return true; }
+// the Christmas tree and presents, as children of the golfer's button and sized off it, so they shrink with the golfer
+function wlFigHTML(){ if(!winterLive() || passDressNow()!=='christmas') return '';
+  try{ wlStyleOnce(); return `<span class="wl-x wl-gifts"><img src="${wlSprite('gifts').url}" alt=""></span><span class="wl-x wl-tree"><img src="${wlSprite('tree').url}" alt=""></span>`; }catch(e){ return ''; } }
+// Once the home is laid out: the tree gives way to the Putt Putt door's words and the presents to the Pro Tour door's
+// and the pin strip, so on a narrow window they shrink, and leave when there is no room, sooner than sit on either.
+function wlFit(root){ try{
+  const fig=root.querySelector('.ft-fig'), tree=root.querySelector('.wl-tree'), gifts=root.querySelector('.wl-gifts'); if(!fig || !tree || !gifts) return;
+  const f=fig.getBoundingClientRect(); if(!f.height) return;
+  const edge=(el,sels,side)=>{ const r=el.getBoundingClientRect(); let lim=side==='l'?4:innerWidth-4;
+    root.querySelectorAll(sels).forEach(o=>{ const b=o.getBoundingClientRect(); if(!b.width || b.bottom<=r.top || b.top>=r.bottom) return;
+      if(side==='l'){ if(b.right<=f.left) lim=Math.max(lim,b.right); } else if(b.left>=f.right) lim=Math.min(lim,b.left); }); return lim; };
+  const fit=(el,room,k,ratio)=>{ const want=f.height*k*ratio; if(room>=want) return; if(room<34) el.style.display='none'; else el.style.height=(room/ratio/f.height*100).toFixed(1)+'%'; };
+  fit(tree, edge(tree,'.ft-door.putt .ft-dk,.ft-door.putt .ft-dt,.ft-door.putt .ft-row,.ft-door.putt .ft-go,.ft-rcol','r')-f.right-14, 0.62, WL_TREE[0].length/WL_TREE.length);
+  fit(gifts, f.left-edge(gifts,'.ft-door.pro .ft-dk,.ft-door.pro .ft-dt,.ft-door.pro .ft-row,.ft-door.pro .ft-go,.ft-prail','l')-12, 0.2, WL_GIFTS[0].length/WL_GIFTS.length);
+}catch(e){} }
+// after every render: the snow cap and the small string on the Pro Tour hub's bar, the Shop's header and Leaders
+function winterTrimPost(){ if(!winterLive()) return;
+  const put=(el,cls)=>{ if(!el || el.querySelector(':scope > .wl-cap')) return; wlStyleOnce();
+    el.insertAdjacentHTML('beforeend',`<span class="wl-x wl-cap" style="background-image:url(${wlCapURL()})"></span>`+(cls?`<span class="wl-x wl-string ${cls}">${wlStringHTML(el.clientWidth||innerWidth)}</span>`:'')); };
+  if(S.overlay==='shop') put(app.querySelector(':scope > .ov-shop > .shop-sticky'),'bot');
+  else if(S.overlay==='leaderboard') put(app.querySelector(':scope > .ov'),'top');
+  if(S.screen==='protour') put(app.querySelector('.ft-protour > .ft-tb'),'bot');
+  else if(S.screen==='title') put(app.querySelector('.ft-home > .ft-tb'),''); }
 function ftScene(side){
   const putt=(()=>{ try{ return puttOn(); }catch(e){ return false; } })();
   const sc=$(`<div class="ft-scene${putt?'':' solo'}" aria-hidden="true">
@@ -16001,14 +16196,14 @@ window.addEventListener('resize',()=>{ try{ gadCheck(); }catch(e){} });
 window.addEventListener('scroll',()=>{ try{ if(GAD.fixed) gadCheck(); }catch(e){} },{capture:true,passive:true});
 /* ── THE TOUR PASS TRACKER on the First Tee home: always there, so the pass is never out of sight (the owner, 2026-11-01) ──
    A ring with the tier, the season and the days left, a bar to the next tier, and the rewards waiting. It wears the
-   pass's dress (passThemeNow: Hallows, Harvest, Holiday, Frost) in that theme's PASS_THEME_COL colours, and names the
-   theme's word, never the season's name. Tapping it opens the Tour Pass. On the desktop it sits under the pin sheet; on a
+   pass's dress (passThemeNow: Hallows, Harvest, Winter) in that theme's PASS_THEME_COL colours, and names the
+   theme's word, never the season's name. In a short dress (passDressNow) the word is the dress's: Christmas, New Year. Tapping it opens the Tour Pass. On the desktop it sits under the pin sheet; on a
    phone, under the pin strip. */
 const PTK_THEME={ halloween:{name:'Hallows', bg:'linear-gradient(150deg,#2c1846,#1a0e2c 60%,#120a1e)', ac1:'#ffb860', ac2:'#ff7a1f', bd:'#ff9a3c', glow:'rgba(255,140,50,.4)'},
   harvest:{name:'Harvest', bg:'linear-gradient(150deg,#4e2610,#2c1508 58%,#1c0e06)', ac1:'#ffc27a', ac2:'#e0782a', bd:'#e8963a', glow:'rgba(232,150,58,.45)'},
   // Season 3. ac1 is the theme's light colour (ring, kicker), ac2 and bd its strong one; rin is the ring's middle
   holiday:{name:'Holiday', bg:'linear-gradient(150deg,#4a1216,#2a0b0e 55%,#10201a)', ac1:PASS_THEME_COL.holiday[1], ac2:PASS_THEME_COL.holiday[0], bd:PASS_THEME_COL.holiday[0], glow:'rgba(216,52,58,.45)', rin:'radial-gradient(circle at 50% 30%,#3a1418,#120608)'},
-  frost:{name:'Frost', bg:'linear-gradient(150deg,#173456,#0c1c34 58%,#08111f)', ac1:PASS_THEME_COL.frost[1], ac2:PASS_THEME_COL.frost[0], bd:PASS_THEME_COL.frost[0], glow:'rgba(95,176,240,.42)', rin:'radial-gradient(circle at 50% 30%,#1a3050,#08111f)'} };
+  frost:{name:'Winter', bg:'linear-gradient(150deg,#173456,#0c1c34 58%,#08111f)', ac1:PASS_THEME_COL.frost[1], ac2:PASS_THEME_COL.frost[0], bd:PASS_THEME_COL.frost[0], glow:'rgba(95,176,240,.42)', rin:'radial-gradient(circle at 50% 30%,#1a3050,#08111f)'} };
 function ftPtStyleOnce(){ if(document.getElementById('ptk-css')) return; const s=document.createElement('style'); s.id='ptk-css';
   s.textContent='.ft-ptrack{--ac1:#ffe27a;--ac2:#f1b62a;--bd:#f1d04a;--glow:rgba(241,208,74,.38);--bg:linear-gradient(150deg,rgb(46,36,12),rgb(20,16,8));position:relative;z-index:6;overflow:hidden;display:flex;align-items:center;gap:13px;width:100%;max-width:420px;margin:10px auto 0;padding:12px 14px;border-radius:18px;border:1.5px solid var(--bd);background:var(--bg);box-shadow:0 0 0 1px rgba(255,255,255,.05) inset,0 12px 28px -12px rgba(0,0,0,.75),0 0 26px -6px var(--glow);color:#fff;text-align:left;cursor:pointer;font:inherit}'+
     '.ft-ptrack::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 0% 0%,rgba(255,255,255,.1),transparent 55%)}'+
@@ -16042,12 +16237,12 @@ function ftPassTrack(desk){
     s2=next?`${Math.max(0,next-xp).toLocaleString()} XP to tier ${tier+1}`:`Top tier`; }
   else s2=`Sign in to climb ${PASS_TIERS} tiers`;
   s2+=` · ${ssn.daysLeft} day${ssn.daysLeft>1?'s':''} left`;
-  const kick=`Season ${ssn.n}${th?' · '+th.name:''}`;
+  const thid=th?passThemeNow():null, dress=thid==='frost'?passDressNow():null;
+  const kick=`Season ${ssn.n}${th?' · '+(dress==='christmas'?'Christmas':dress==='newyear'?'New Year':th.name):''}`;
   const pro=signed&&passProActive()?' <span class="ptk-pro">PRO</span>':'';
   const ring=signed?`<span class="ptk-ring" style="--p:${pct.toFixed(1)}"><span><b>${tier}</b><small>TIER</small></span></span>`:`<span class="ptk-ring" style="--p:0"><span><i>🎟️</i></span></span>`;
-  const thid=th?passThemeNow():null;
   const lf=thid==='harvest'?`<span class="ptk-lf" style="right:-4px;top:-6px;width:30px;height:33px;transform:rotate(24deg)">${hvLeafSVG('#f2a23a','#d8641c')}</span><span class="ptk-lf" style="right:46px;bottom:-9px;width:20px;height:22px;transform:rotate(-30deg)">${hvLeafSVG('#e0483e','#a8281e')}</span>`
-    : thid==='holiday'?`<span class="ptk-lf" style="right:-3px;top:-5px;width:32px;height:26px;opacity:.7;transform:rotate(14deg)">${TP_HOLLY}</span><span class="ptk-lf" style="right:48px;bottom:-6px;width:15px;height:15px;color:#ffe9c0;opacity:.45">${TP_FLAKE}</span>`
+    : (thid==='holiday'||dress==='christmas')?`<span class="ptk-lf" style="right:-3px;top:-5px;width:32px;height:26px;opacity:.7;transform:rotate(14deg)">${TP_HOLLY}</span><span class="ptk-lf" style="right:48px;bottom:-6px;width:15px;height:15px;color:#ffe9c0;opacity:.45">${TP_FLAKE}</span>`
     : thid==='frost'?`<span class="ptk-lf" style="right:-4px;top:-5px;width:26px;height:26px;color:#e4f4ff;opacity:.6;transform:rotate(12deg)">${TP_FLAKE}</span><span class="ptk-lf" style="right:48px;bottom:-6px;width:15px;height:15px;color:#e4f4ff;opacity:.4">${TP_FLAKE}</span>`:'';
   const style=th?` style="--ac1:${th.ac1};--ac2:${th.ac2};--bd:${th.bd};--glow:${th.glow};--bg:${th.bg}${th.rin?';--rin:'+th.rin:''}"`:'';
   const el=$(`<button type="button" class="ft-ptrack${desk?' ptk-desk':''}"${style} aria-label="Tour Pass, season ${ssn.n}${signed?', tier '+tier:''}. ${s2}. Open the pass.">${lf}
@@ -16096,8 +16291,9 @@ function scrTitle(){
   reconcileDailyAttempts();
   ftStyleOnce();
   const putt=(()=>{ try{ return puttOn(); }catch(e){ return false; } })(), desk=ftDesk();
-  const root=$(`<div class="ft ft-home${putt?'':' solo'}"></div>`);
-  root.appendChild(ftScene());
+  const root=$(`<div class="ft ft-home${putt?'':' solo'}"></div>`), sc=ftScene();
+  if(wlScene(sc,false)) root.classList.add('wl');
+  root.appendChild(sc);
   root.appendChild(ftTopBar());
   // your golfer, on the tee. On a phone the tag, the pin strip and the gift note stack under the golfer, so the
   // golfer takes what is left above the doors (and the tab bar, the doors and their play buttons below)
@@ -16105,7 +16301,7 @@ function scrTitle(){
   // a smaller golfer leaves the home room to breathe; on a phone it also makes room for the Tour Pass card
   const cd=ftSeasonCd(), ptk=(passEnabled()?104:0)+(cd?38:0);
   const h=desk?Math.round(Math.max(200,Math.min(300,innerHeight*0.30))):Math.round(Math.max(96,Math.min(190,innerHeight-400-ptk-ftSafeB()-(pend?54:0))));
-  const tee=$(`<div class="ft-tee"><div class="ft-teebox"></div><div class="ft-markers"><i></i><i></i></div><button type="button" class="ft-fig" aria-label="Your golfer. Open the closet">${pxFigureHTML(S.look,h)}${decorLive()==='spooky'?(spkStyleOnce(),'<span class="ft-pk">'+spkEl('pumpkin',22)+'</span>'):''}</button></div>`);
+  const tee=$(`<div class="ft-tee"><div class="ft-teebox"></div><div class="ft-markers"><i></i><i></i></div><button type="button" class="ft-fig" aria-label="Your golfer. Open the closet">${pxFigureHTML(S.look,h)}${decorLive()==='spooky'?(spkStyleOnce(),'<span class="ft-pk">'+spkEl('pumpkin',22)+'</span>'):''}${wlFigHTML()}</button></div>`);
   tee.querySelector('.ft-fig').onclick=()=>ftCloset();
   tee.appendChild(ftTag(desk));
   root.appendChild(tee);
@@ -16137,6 +16333,7 @@ function scrTitle(){
     root.appendChild(scrim); root.appendChild(box); }
   add(root);
   if(!desk){ ftFitHome(root); ftRailFit(root); }
+  wlFit(root);
   // seasonal finds keep their spots on the home screen
   if(decorLive()==='spooky'){ try{ spkStyleOnce(); spookyHomeEggs().forEach(b=>app.appendChild(b)); }catch(e){} }
   // the popups the home has always owed (welcome, season launch, roster arrow, and so on); the login gift is no longer one of them
@@ -16202,8 +16399,9 @@ function ftHearts(lives,max){ lives=lives|0; max=max||9; const nh=Math.ceil(Math
    worn in the hub's glass. Today's course sits on a brass plaque; the ad slot is at the foot. ── */
 function scrProTour(){
   ftStyleOnce();
-  const root=$(`<div class="ft ft-hub ft-protour"></div>`);
-  root.appendChild(ftScene()); root.appendChild(ftTopBar({back:true}));
+  const root=$(`<div class="ft ft-hub ft-protour"></div>`), sc=ftScene();
+  wlScene(sc,true);
+  root.appendChild(sc); root.appendChild(ftTopBar({back:true}));
   const body=$(`<div class="ft-body"><div class="ft-hhead"><div class="ft-k">Career · Head to Head · Play 18</div><h1 class="ft-ht">Pro Tour</h1></div><div class="ft-cards"></div></div>`);
   const cards=body.querySelector('.ft-cards'), list=homeModeList().filter(m=>['career','daily','online','spot'].includes(m.id));
   const hero=homeHeroPick(list); const order=hero?[hero].concat(list.filter(m=>m!==hero)):list;
@@ -40351,7 +40549,7 @@ function spookyHomeEggs(){ if(decorLive()!=='spooky') return []; spkStyleOnce();
   out.forEach(b=>{ if(b.classList.contains('hang')) b.style.right='calc(50% - min(46vw, 330px))'; });
   return out; }
 // after every render: the shop's spider and the ghost behind the golfer in the shop and closet mirror
-function seasonDecorPost(){ spkTryReward(); if(decorLive()!=='spooky') return; spkStyleOnce();
+function seasonDecorPost(){ spkTryReward(); try{ winterTrimPost(); }catch(e){} if(decorLive()!=='spooky') return; spkStyleOnce();
   const f=spkFound();
   const bar=app.querySelector('.shop-bar');
   if(bar && f.indexOf('shopspider')<0 && !bar.querySelector('.spk-egg')){ bar.style.position=bar.style.position||'relative';
