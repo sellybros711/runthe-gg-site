@@ -188,6 +188,7 @@ export function createRenderer(canvas, map, cfg) {
     const money = v => '$' + v.toLocaleString('en-US'), pads = cfg.economy.pads;
     add('Check in', map.counter.x, map.counter.y - 3.3, 5, false, true);
     add('Tee ' + ctx.route.first, map.teeRing.x - 4.6, map.teeRing.y, 4, false, true);
+    if (ctx.route.starts.length > 1) add('Tee ' + ctx.route.plan[ctx.route.starts[1]], map.teeRing2.x, map.teeRing2.y - 3.3, 4, false, true);
     /* every pad says what it is, its next level and its price (the sim words it) */
     for (const st of stationsOf(S, ctx, [], true)) if (st.pad && st.label) add(st.label, st.x, st.y - 3.6, 7.5, false, false);
     for (const h of S.holes || map.holes) {
@@ -719,7 +720,7 @@ export function createRenderer(canvas, map, cfg) {
       for (const role in cfg.economy.staff) {
         k++;
         if (!S.staff[role]) continue;
-        const at = role === 'clerk' ? map.counter : role === 'starter' ? map.teeRing : role === 'attendant' ? map.keys.ring : role === 'cook' ? map.snack.ring : role === 'range_hand' ? map.rangeRing : map.mowerPark;
+        const at = role === 'clerk' ? map.counter : role === 'starter' ? map.teeRing : role === 'attendant' ? map.keys.ring : role === 'cook' ? map.snack.ring : role === 'range_hand' ? map.rangeRing : role === 'driver' ? map.places.bev_cart : role === 'marshal' ? map.places.marshal : map.mowerPark;
         const c = charAt(PLAYER_SLOT + k, STAFF);
         if (c) { pose(c, at.x + (role === 'clerk' ? 0.9 : 1.1), at.y + (role === 'clerk' ? 1.5 : 0.6), 0, 0, at.x + 1, at.y - 5, frameDt, 0); shadow(at.x + 1, at.y + 0.6, 0.55); }
       }
