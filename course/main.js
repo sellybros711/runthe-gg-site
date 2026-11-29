@@ -7,14 +7,15 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=8';
+import { CONFIG, GAME } from './config.js?v=10';
 import { MAP } from './map.js?v=7';
-import { startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt } from './sim.js?v=8';
-import { makeBot } from './bot.js?v=8';
-import { createStore } from './store.js?v=8';
+import { startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=10';
+import { holeGeom, playRounds } from './shot.js?v=2';
+import { makeBot } from './bot.js?v=10';
+import { createStore } from './store.js?v=10';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=9';
+import { createRenderer } from './render.js?v=11';
 
 const $ = id => document.getElementById(id);
 const money = n => (n < 0 ? '-$' + (-n).toLocaleString('en-US') : '$' + n.toLocaleString('en-US'));
@@ -215,7 +216,7 @@ const input = createInput($('view'), $('stick'), {
 $('leave').addEventListener('click', () => { if (S && !ended) command(S, 'exit'); });
 
 /* ---- the loop: a fixed tick, drawn in between ---- */
-const DRAW = { route: false, overview: false, pin: null };
+const DRAW = { route: false, overview: false, pin: null, focus: null };
 let frames = 0, frameMs = 0, ratioStep = 0, good = 0, fps = 0, tps = 0, ticksRun = 0, statT = 0;
 const RATIOS = [Math.min(devicePixelRatio || 1, 2), 1.5, 1, 0.75].filter((v, i, a) => i === 0 || v < a[0]);
 function size() { if (R) R.resize(innerWidth, innerHeight, RATIOS[ratioStep]); }
@@ -224,7 +225,8 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (!S) return;
-  if (paused) { if (overview && R) { DRAW.overview = true; DRAW.pin = pin; R.draw(S, ctx, 1, now / 1000, null, DRAW); } return; }
+  if (paused) { if ((overview || designing) && R) { DRAW.overview = overview; DRAW.focus = designing ? designing.focus : null; DRAW.pin = pin; R.draw(S, ctx, 1, now / 1000, null, DRAW); } return; }
+  DRAW.focus = null;
   if (!ended) {
     acc += dt * scale;
     let n = 0;
@@ -285,8 +287,8 @@ function closeSheet(id) { $(id).classList.remove('on'); paused = document.hidden
 const WHO = { clerk: 'Checks groups in for you.', starter: 'Sends groups off tee 1 for you.', greenskeeper: 'Cuts the greens at dawn for you.', attendant: 'Hands out cart keys for you.',
   cook: 'Serves at the Snack Shack for you.', range_hand: 'Keeps the range in balls for you.',
   driver: 'Takes drinks to waiting groups for you.', marshal: 'Hurries slow groups for you.' };
-const titleOf = (it, here) => (it.layout ? (here ? '' : 'Hole ' + it.hole + ': ') + it.name + ' · ' + it.yards + ' yards' : it.kind === 'build' ? 'Build the ' + it.name : it.kind === 'hire' ? 'Hire a ' + it.name : it.kind === 'tier' ? it.name : it.name + ' · Level ' + it.level);
-const whatOf = it => (it.layout ? LAYOUT[it.layout] : it.kind === 'build' ? BUILD[it.id] : it.kind === 'hire' ? WHO[it.id] : it.kind === 'tier' ? tierWhat(it) : WHAT[it.id]) || '';
+const titleOf = (it, here) => (it.kind === 'design' ? it.name : it.layout ? (here ? '' : 'Hole ' + it.hole + ': ') + it.name + ' · ' + it.yards + ' yards' : it.kind === 'build' ? 'Build the ' + it.name : it.kind === 'hire' ? 'Hire a ' + it.name : it.kind === 'tier' ? it.name : it.name + ' · Level ' + it.level);
+const whatOf = it => (it.kind === 'design' ? (S.phase === 'after' ? 'Bunkers, trees and water. Reviews like a good looking hole. It plays a little slower.' : 'Design it after hours, when the course is empty.') : it.layout ? LAYOUT[it.layout] : it.kind === 'build' ? BUILD[it.id] : it.kind === 'hire' ? WHO[it.id] : it.kind === 'tier' ? tierWhat(it) : WHAT[it.id]) || '';
 function tierWhat(it) {
   if (it.done) return 'The new prices start in the morning.';
   const say = 'Higher fees. More groups. League players. A bigger goal.';
@@ -330,7 +332,81 @@ function paintPlace(pid) {
     }
     box.append(row(it, b, true));
   }
+  /* an open hole's design */
+  const m = /^hole_(\d+)$/.exec(pid), ord = m ? +m[1] : 0;
+  if (ord && S.open.includes(ord)) {
+    const used = designPoints(designDecode(S.designs[ord], cfg) || [], cfg), have = designBudget(S, cfg, ord), after = S.phase === 'after';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'go' + (after ? ' can' : ''); b.textContent = 'Design'; b.disabled = !after;
+    const c = document.createElement('small'); c.textContent = used + ' of ' + have + ' points'; b.append(c);
+    b.addEventListener('click', () => openDesign(ord));
+    box.append(row({ kind: 'design', name: 'Design hole ' + ord, done: false }, b, true));
+  }
 }
+/* DESIGN MODE. After hours, an open hole's card opens its design: the camera goes to the hole, and a tap
+   places the chosen kind there. The sim's own rules (designCheck) say yes or no, and Save sends one
+   'design' command, so the server builds exactly what the player built. Test rounds are the shot model's. */
+let designing = null;
+const DWHY = { tee: 'Too close to the tee.', green: 'Keep it off the green.', far: 'Too far from the hole.', overlap: 'Something is there already.',
+  points: 'Not enough points. Level the hole up for more.', count: 'That is all this hole can hold.', bad: 'That cannot go there.' };
+function openDesign(ord) {
+  closeSheet('place');
+  const h = S.holes[ord - 1], a = h.line[0], b = h.line[h.line.length - 1], len = Math.hypot(b.x - a.x, b.y - a.y);
+  designing = { ord, tool: 'bunker', list: (designDecode(S.designs[ord], cfg) || []).map(z => Object.assign({}, z)),
+    focus: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 4, zoom: Math.max(16, Math.min(40, len * 0.62)) } };
+  paused = true; input.release(); document.body.classList.add('designing'); $('design').hidden = false;
+  $('dMsg').textContent = 'Tap the course to place it.';
+  paintDesign();
+  analytics.track('design_open', { ord });
+}
+function draftDesigns() { const d = Object.assign({}, S.designs); if (designing.list.length) d[designing.ord] = designEncode(designing.list); else delete d[designing.ord]; return d; }
+function paintDesign() {
+  const D = designing, used = designPoints(D.list, cfg), have = designBudget(S, cfg, D.ord);
+  $('dTitle').textContent = 'Design hole ' + D.ord; $('dPoints').textContent = 'Points ' + used + ' of ' + have;
+  for (const b of document.querySelectorAll('#design [data-tool]')) {
+    const k = cfg.design.kinds[b.dataset.tool];
+    if (k) b.querySelector('small').textContent = k.points === 1 ? '1 point' : k.points + ' points';
+    b.classList.toggle('on', b.dataset.tool === D.tool);
+    b.disabled = !!k && used + k.points > have;
+  }
+  S.holes = holesOf(map, S.layouts, draftDesigns(), cfg);
+  if (R) R.rebuild(S, ctx);
+  const h = S.holes[D.ord - 1], avg = playRounds(7, [holeGeom(h, cfg)], 'average', cfg, 300).average;
+  $('dTest').textContent = 'Test rounds: an average golfer takes ' + avg.toFixed(1) + ' here. Par ' + h.par + '.';
+}
+function tapDesign(sx, sy) {
+  const D = designing;
+  if (!R) return;
+  R.pick(sx, sy, T);
+  const x = Math.round(T.x * 10) / 10, y = Math.round(T.y * 10) / 10;
+  if (D.tool === 'remove') {
+    let best = -1, bd = 1e9;
+    D.list.forEach((z, i) => { const d = Math.hypot(z.x - x, z.y - y); if (d < z.r + 1 && d < bd) { bd = d; best = i; } });
+    if (best < 0) { $('dMsg').textContent = 'Tap something you placed.'; return; }
+    D.list.splice(best, 1); $('dMsg').textContent = 'Removed.';
+  } else {
+    const z = { type: D.tool, x, y, r: cfg.design.kinds[D.tool].r, own: true }, why = designCheck(S, ctx, D.ord, D.list.concat(z));
+    if (why) { $('dMsg').textContent = DWHY[why] || DWHY.bad; if (navigator.vibrate) navigator.vibrate(30); return; }
+    D.list.push(z); $('dMsg').textContent = cfg.design.kinds[D.tool].name + ' placed.';
+  }
+  paintDesign();
+}
+function closeDesign(save) {
+  const D = designing;
+  designing = null; $('design').hidden = true; document.body.classList.remove('designing');
+  if (save) {
+    command(S, 'design', D.ord, designEncode(D.list)); if (R) R.snapshot(S); step(S, ctx);
+    analytics.track('design', { ord: D.ord, points: designPoints(D.list, cfg) });
+    banner('Hole ' + D.ord + ' is set. Golfers play it tomorrow.', 2600);
+  }
+  S.holes = holesOf(map, S.layouts, S.designs, cfg);
+  if (R) R.rebuild(S, ctx);
+  paused = document.hidden; last = performance.now(); hud(true);
+}
+for (const b of document.querySelectorAll('#design [data-tool]')) b.addEventListener('click', () => { if (designing && !b.disabled) { designing.tool = b.dataset.tool; $('dMsg').textContent = b.dataset.tool === 'remove' ? 'Tap something you placed.' : 'Tap the course to place it.'; paintDesign(); } });
+$('dCancel').addEventListener('click', () => closeDesign(false));
+$('dSave').addEventListener('click', () => closeDesign(true));
+$('view').addEventListener('pointerdown', e => { if (designing) { tapDesign(e.clientX, e.clientY); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+
 function stand(dt) {
   const pid = S.done || bot ? null : placeAt(S, ctx), p = S.player;
   if (pid !== standing) { standing = pid; standT = 0; if (!pid) cardFor = null; return; }
@@ -381,5 +457,6 @@ addEventListener('pagehide', () => analytics.last());
 window.__course = {
   game: GAME, state: () => S, ctx: () => ctx, info: () => (R ? R.info() : null), store, art: R ? R.artReady : Promise.resolve(false),
   auto(on) { bot = on ? makeBot() : null; }, scale(n) { scale = n; },
+  project(x, y, out) { return R ? R.project(x, y, out) : out; },
   summary: () => ({ tier: S.tier, open: S.open.slice(), event: S.event, notes: S.notes.length, no: S.no, tick: S.tick, phase: S.phase, done: S.done, ended, staff: Object.keys(S.staff), levels: S.levels, cash: S.cash, goal: goal && goal.text, mode: S.player.mode, fps })
 };

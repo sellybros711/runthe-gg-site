@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt } from '../sim.js';
+import { designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -652,4 +652,68 @@ test('the hires run the new stations: the starter both tees, the driver the drin
   assert.deepEqual([...from].sort(), [1, 4], 'the starter sent groups off both tees with nobody at the controls');
   assert.ok(S.groups.some(g => g.bev > 0), 'the driver served drinks');
   assert.ok(hurried > 0, 'the marshal hurried a group');
+});
+
+/* ---- design mode ---- */
+function toAfter(c) {
+  const ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP), bot = makeBot();
+  while (S.phase !== 'after') { bot(S, ctx); step(S, ctx); }
+  return { S, ctx };
+}
+/* spots along hole 2's line, clear of its tee and green */
+const along = (ord, f, side) => { const l = MAP.holes[ord - 1].line, a = l[0], b = l[l.length - 1], vx = b.x - a.x, vy = b.y - a.y, n = Math.hypot(vx, vy); return { x: a.x + vx * f - vy / n * side, y: a.y + vy * f + vx / n * side }; };
+
+test('design: a hole gets points, and the rules say where things may go', () => {
+  const c = newCourse(CONFIG, MAP, 3), { S, ctx } = toAfter(c), d = CONFIG.design;
+  assert.equal(designBudget(S, CONFIG, 2), d.points);
+  S.levels.hole_2 = 3; assert.equal(designBudget(S, CONFIG, 2), d.points + 2 * d.perLevel);
+  S.levels.hole_2 = 1;
+  const p = along(2, 0.5, 3), q = along(2, 0.75, -3);
+  const ok = [{ type: 'bunker', ...p, r: d.kinds.bunker.r }, { type: 'trees', ...q, r: d.kinds.trees.r }];
+  assert.equal(designCheck(S, ctx, 2, ok), '');
+  const tee = MAP.holes[1].line[0], green = MAP.holes[1].line[2];
+  assert.equal(designCheck(S, ctx, 2, [{ type: 'bunker', x: tee.x + 1, y: tee.y, r: 1.4 }]), 'tee');
+  assert.equal(designCheck(S, ctx, 2, [{ type: 'bunker', x: green.x + 1, y: green.y, r: 1.4 }]), 'green');
+  assert.equal(designCheck(S, ctx, 2, [{ type: 'bunker', ...along(2, 0.5, 20), r: 1.4 }]), 'far');
+  assert.equal(designCheck(S, ctx, 2, [{ type: 'bunker', ...p, r: 1.4 }, { type: 'trees', x: p.x + 1, y: p.y, r: 1.8 }]), 'overlap');
+  const w = r => ({ type: 'water', ...along(2, r, 0), r: d.kinds.water.r });
+  assert.equal(designCheck(S, ctx, 2, [w(0.35), w(0.6)]), 'points', 'two water is four points, the hole has three');
+  /* the string round trip */
+  assert.deepEqual(designDecode(designEncode(ok), CONFIG).map(z => [z.type, z.x, z.y]), ok.map(z => [z.type, Math.round(z.x * 10) / 10, Math.round(z.y * 10) / 10]));
+  assert.equal(designDecode('x:1:2', CONFIG), null); assert.equal(designDecode('b:1', CONFIG), null); assert.equal(designDecode('b:NaN:2', CONFIG), null);
+});
+
+test('design: built after hours by command, played from the next morning, and filed by the server\'s replay', () => {
+  const c = newCourse(CONFIG, MAP, 3), { S, ctx } = toAfter(c), d = CONFIG.design;
+  const str = designEncode([{ type: 'water', ...along(2, 0.45, 0) }, { type: 'bunker', ...along(2, 0.75, 3.2) }]);
+  /* not before after hours: a command in the day does nothing */
+  const day = startShift(c, CONFIG, MAP); command(day, 'design', 2, str); step(day, makeCtx(c, CONFIG, MAP));
+  assert.equal(day.designs[2], undefined);
+  /* nor on a hole that is not open, nor a bad one */
+  command(S, 'design', 5, str); command(S, 'design', 2, 'w:0:0'); step(S, ctx);
+  assert.deepEqual(S.designs, {});
+  command(S, 'design', 2, str); step(S, ctx);
+  assert.equal(S.designs[2], str);
+  assert.equal(S.holes[1].hazards.filter(z => z.own).length, 2);
+  command(S, 'end'); step(S, ctx);
+  const end = endShift(S, ctx, c), next = end.course;
+  assert.equal(next.designs[2], str);
+  assert.deepEqual(replay(c, clone(S.log), CONFIG, MAP), end, 'the server builds the same design');
+  /* next morning: the shot model has the water, the hole plays slower, and reviews like the look */
+  const nctx = makeCtx(next, CONFIG, MAP), T = startShift(next, CONFIG, MAP), plain = startShift(Object.assign(clone(next), { designs: {} }), CONFIG, MAP);
+  assert.ok(nctx.geoms[2].hazards.some(z => z.type === 'water' && Math.abs(z.x - along(2, 0.45, 0).x * CONFIG.shot.yardsPerUnit) < 1));
+  assert.equal(T.slow[2], d.kinds.water.slow + d.kinds.bunker.slow);
+  assert.ok(T.fx.design > plain.fx.design);
+  /* clearing it is a design too */
+  const { S: U, ctx: uc } = toAfter(next); command(U, 'design', 2, ''); step(U, uc); assert.equal(U.designs[2], undefined);
+});
+
+test('design: placing all three kinds on one hole looks best, and water costs the most time', () => {
+  const c = newCourse(CONFIG, MAP, 4), d = CONFIG.design;
+  c.levels.hole_2 = 4;
+  const set = list => { const k = clone(c); k.designs = { 2: designEncode(list) }; return startShift(k, CONFIG, MAP); };
+  const b = { type: 'bunker', ...along(2, 0.4, 3.5) }, t = { type: 'trees', ...along(2, 0.6, -4) }, w = { type: 'water', ...along(2, 0.8, 0) };
+  const three = set([b, t, w]), base = startShift(c, CONFIG, MAP);
+  assert.ok(Math.abs(three.fx.design - base.fx.design - (d.kinds.bunker.design + d.kinds.trees.design + d.kinds.water.design + d.variety)) < 1e-9);
+  assert.ok(set([w]).slow[2] > set([b]).slow[2]);
 });

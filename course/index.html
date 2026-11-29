@@ -83,6 +83,19 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 .btn{display:block;width:100%;min-height:52px;border:0;border-radius:18px;background:var(--accent);color:#fff;font:900 18px system-ui,sans-serif;box-shadow:0 4px 0 #c85a0c;margin-top:8px}
 .btn.plain{background:#e9e0cc;color:var(--ink);box-shadow:0 4px 0 #cfc4a8}
 .btn.small{min-height:44px;font-size:15px}
+#design{position:fixed;left:8px;right:8px;bottom:8px;z-index:9;background:var(--card,#fffaf0);border-radius:20px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));box-shadow:0 8px 28px rgba(0,0,0,.25);max-width:520px;margin:0 auto}
+#design[hidden]{display:none}
+#design .dhead{display:flex;justify-content:space-between;align-items:baseline;font-size:18px}
+#design .dhead span{font-weight:800;opacity:.7;font-size:15px}
+#design p{margin:6px 0;font-size:14px}
+#dMsg{font-weight:800;min-height:1.2em}
+#design .dtools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+#design .dtools button{min-height:56px;border:0;border-radius:14px;background:#e9e0cc;font:900 14px system-ui,sans-serif;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#design .dtools button small{font-weight:700;opacity:.7;font-size:12px}
+#design .dtools button.on{background:var(--accent);color:#fff}
+#design .dtools button:disabled{opacity:.45}
+#design .drow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+body.designing #goal,body.designing #sheet,body.designing #leave,body.designing #arrow,body.designing #endDay,body.designing #bookBtn,body.designing #mapBtn{display:none!important}
 .tag{display:inline-block;border-radius:10px;padding:3px 9px;font-size:13px;font-weight:900;color:#fff;background:var(--ok)}
 .tag.miss{background:#9aa5ad}
 #resSaidHead{font-size:13px;text-transform:uppercase;letter-spacing:.06em;opacity:.6;margin:0 0 6px}
@@ -145,6 +158,18 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
   </div>
 </div>
 
+<div id="design" hidden>
+  <div class="dhead"><b id="dTitle">Design</b><span id="dPoints"></span></div>
+  <p id="dTest"></p>
+  <div class="dtools">
+    <button type="button" data-tool="bunker">Bunker<small></small></button>
+    <button type="button" data-tool="trees">Trees<small></small></button>
+    <button type="button" data-tool="water">Water<small></small></button>
+    <button type="button" data-tool="remove">Remove<small>&nbsp;</small></button>
+  </div>
+  <p id="dMsg">Tap the course to place it.</p>
+  <div class="drow"><button class="btn plain small" id="dCancel" type="button">Cancel</button><button class="btn small" id="dSave" type="button">Save</button></div>
+</div>
 <div id="place" class="veil" role="dialog" aria-modal="true" aria-labelledby="placeTitle">
   <div class="card wide">
     <h2><span id="placeTitle"></span> <span id="placeCash"></span></h2>
@@ -167,6 +192,7 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
       <p>Stand on a place's pad to open its card. Build, level up or hire from it.</p>
       <p>A new hole comes in three layouts. Short plays fast. Signature pays the most. Mow its plot clear and it opens the next morning.</p>
       <p>With six holes and enough stars, go Public from the Clubhouse card.</p>
+      <p>After hours, a hole's card opens its design. Place bunkers, trees and water. Level the hole up for more points.</p>
       <p>A public course sends groups off two tees. Stand by a stuck group with drinks, or by a slow group to hurry it.</p>
       <p>After the last group, walk the course and spend. Then end the day.</p>
       <p>Groups lose patience. Keep them moving.</p>
@@ -190,6 +216,6 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 <script src="/arcade/auth-ui.js?v=9"></script>
 <!-- the model loader (three.js addons) asks for "three" by name; this says which copy -->
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=11"></script>
+<script type="module" src="main.js?v=13"></script>
 </body>
 </html>

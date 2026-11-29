@@ -308,6 +308,7 @@ export function createRenderer(canvas, map, cfg) {
         /* a layout's own hazards: water first, sand over it */
         for (const z of h.hazards || []) if (z.type === 'water') { B.disc(z.x, z.y, z.r + 0.45, 0.06, C.sand, 22); B.disc(z.x, z.y, z.r, 0.064, C.water, 22); B.disc(z.x - z.r * 0.2, z.y + z.r * 0.15, z.r * 0.55, 0.068, C.water2, 14); }
         for (const z of h.hazards || []) if (z.type === 'bunker') { B.disc(z.x, z.y, z.r + 0.3, 0.062, C.sandEdge, 14); B.disc(z.x, z.y, z.r, 0.068, C.sand, 14); }
+        { let ti = 0; for (const z of h.hazards || []) if (z.type === 'trees') { tree(B, z.x - 0.5, z.y, 700 + h.ord * 20 + ti++); tree(B, z.x + 0.7, z.y + 0.6, 700 + h.ord * 20 + ti++); } }
         B.rect(tee.x, tee.y, d.teeR * 2.2, d.teeR * 2.2, 0.058, C.tee);
         for (const sx of [-1, 1]) B.cyl(tee.x + sx * 0.9, tee.y + 0.5, 0.16, 0.16, 0.058, 0.22, TEES[ht], 6);
         if (!place(['flag-red', 'flag-red', 'flag-blue', 'flag-green'][ht], gr.x, gr.y, 2.6, Math.PI)) {
@@ -783,12 +784,12 @@ export function createRenderer(canvas, map, cfg) {
     sun.intensity = 1.5 + Math.sin(d * Math.PI) * 0.6;
 
     /* the camera: soft follow, a little wider when driving */
-    const over = opts && opts.overview;
-    const want = over ? 54 : p.mode === 'walk' ? 14 : 18;
-    zoom += (want - zoom) * (over || zoom > 30 ? 0.14 : 0.05);
+    const over = opts && opts.overview, foc = opts && opts.focus;
+    const want = foc ? foc.zoom : over ? 54 : p.mode === 'walk' ? 14 : 18;
+    zoom += (want - zoom) * (over || foc || zoom > 30 ? 0.14 : 0.05);
     const lead = opts && opts.snap ? 1 : 0.1;
-    const tx = over ? 2 : clampv(px + p.vx * 0.5, map.bounds.x0 + 8, map.bounds.x1 - 8), ty = over ? 26 : clampv(py + p.vy * 0.5 + 3, map.bounds.y0 + 8, map.bounds.y1 - 8);
-    target.x += (tx - target.x) * (over ? 0.14 : lead); target.z += (-ty - target.z) * (over ? 0.14 : lead);
+    const tx = foc ? foc.x : over ? 2 : clampv(px + p.vx * 0.5, map.bounds.x0 + 8, map.bounds.x1 - 8), ty = foc ? foc.y : over ? 26 : clampv(py + p.vy * 0.5 + 3, map.bounds.y0 + 8, map.bounds.y1 - 8);
+    target.x += (tx - target.x) * (over || foc ? 0.14 : lead); target.z += (-ty - target.z) * (over || foc ? 0.14 : lead);
     const asp = viewW / viewH, halfH = asp < 1 ? zoom * 0.88 / asp : zoom * 1.05, halfW = halfH * asp;
     cam.left = -halfW; cam.right = halfW; cam.top = halfH; cam.bottom = -halfH;
     cam.position.copy(target).add(camOff); cam.lookAt(target); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
