@@ -10557,11 +10557,11 @@ const PASS_SEASONS={
   // swaps as Season 2, capped by a Snowman under the northern lights. In January no seasonal pack is on sale, so the
   // pass's own two packs are Tour packs then (passPackTier) and the free lane's seasonal credits open as the plain
   // Seasonal Pack (owner: accepted).
-  3:{ name:'Frost & Fireworks', accent:'#d8343a', accent2:'#ffd27a',
+  3:{ name:'Winter Wonderlinks', accent:'#d8343a', accent2:'#ffd27a',
       // the pass's dress (ET day keys, inclusive): the holidays through December, then frost to the season's end
       themes:[ {id:'holiday', from:20261204, to:20261231}, {id:'frost', from:20270101, to:20270201} ],
       capstone:{fx:'aurora', plate:'pass3plate', body:'snowgolfer'},
-      launch:{ tag:'🎄 Frost & Fireworks', lede:'Holiday and winter pieces, all on one track. A Snowman waits at the top.',
+      launch:{ tag:'❄️ Winter Wonderlinks', lede:'Holiday and winter pieces, all on one track. A Snowman waits at the top.',
         pal:{glow:'216,52,58', glow2:'95,176,240', lede:'#ffe2dc', head:['#fff4d8','#ffd27a','#d8343a'], btn:['#ffd27a','#d8343a','#9a1c22'], ink:'#2a0a0a'} },
       swap:{ prem:[10,45,48,53] },
       add:{ free:{ 15:{pack:{tier:'seasonal',n:1}}, 35:{pack:{tier:'seasonal',n:1}} } },
@@ -10586,7 +10586,7 @@ const PASS_SEASONS={
               13:{cat:'hw',id:'earmuffs',name:'Earmuffs'},
               15:{cat:'ew',id:'frostspecs',name:'Frosted Specs'},
               18:{cat:'pat',id:'cableknit',name:'Cable Knit Print'},
-              20:{cat:'plate',id:'pass3plate',name:'Frost & Fireworks Plate'},
+              20:{cat:'plate',id:'pass3plate',name:'Winter Wonderlinks Plate'},
               25:{cat:'hw',id:'sparkler',name:'Sparkler Crown'},
               28:{cat:'plate',id:'fireworks',name:'Fireworks Plate'},
               30:{cat:'fx',id:'fireworks',name:'Fireworks Aura'},
@@ -11373,7 +11373,7 @@ const PXFX=[
   // Pass rewards (price 0, see PASS_SEASONS) and the Will-o'-Wisp is the Season 2 capstone.
   {id:'leaffall', name:'Falling Leaves', hist:'The whole fairway turns gold', price:18000, col:'#e0762a', tracer:{g:'rgba(224,118,42,.55)', c:'#ffd8a8'}},
   {id:'batswarm', name:'Bat Swarm',      hist:'They come out at dusk',        price:0, pass:true, col:'#9a4ad8', tracer:{g:'rgba(154,74,216,.55)', c:'#e6d0ff'}},
-  // SEASON 3 (Frost & Fireworks): two Tour Pass auras, and the Northern Lights is the Season 3 capstone
+  // SEASON 3 (Winter Wonderlinks): two Tour Pass auras, and the Northern Lights is the Season 3 capstone
   {id:'fireworks',name:'Fireworks Aura', hist:'Season 3 Tour Pass', price:0, pass:true, col:'#ff5a7a', tracer:{g:'rgba(255,90,122,.55)', c:'#ffe0a0'}},
   {id:'aurora',   name:'Northern Lights Aura', hist:'Only for those who ran the whole Season 3 Tour Pass', price:0, pass:true, col:'#5ff09a', tracer:{g:'rgba(95,240,154,.6)', c:'#e0fff0'}},
   {id:'wisp',     name:'Will-o\'-Wisp Aura', hist:'Only for those who ran the whole Season 2 Tour Pass', price:0, pass:true, col:'#5ff0d0', tracer:{g:'rgba(95,240,208,.6)', c:'#e0fff6'}},
@@ -11627,7 +11627,7 @@ const PLATES=[
   {id:'pass2plate',  name:'Hallows & Harvest', hist:'Season 2 Tour Pass'},
   {id:'hayride',     name:'Hayride',           hist:'Season 2 Tour Pass'},
   // SEASON 3
-  {id:'pass3plate',  name:'Frost & Fireworks', hist:'Season 3 Tour Pass'},
+  {id:'pass3plate',  name:'Winter Wonderlinks', hist:'Season 3 Tour Pass'},
   {id:'fireworks',   name:'Fireworks',         hist:'Season 3 Tour Pass'},
   {id:'harvesttable',name:'Harvest Table',     hist:'Harvest Classic exclusive'},
   {id:'graveyard',   name:'Graveyard',         hist:'Haunted Links exclusive'},
@@ -18831,7 +18831,7 @@ PXG_LEG_PAL.tartan={'1':'#b52a2e','2':'#1e2f52','4':'#f2d24a'};
 PXG_LEGS.breeches=pxgSpan(pxgLegSp(39,51),function(x,y,t){ const c=t==='L'?18:26;
   if(y>=47) return 'w'; if(y===46) return (x===c+2)?'3':'2'; if(x===c+3&&y>=41) return '2'; return '1'; });
 PXG_LEG_PAL.breeches={'1':'#2a2430','2':'#1a1620','3':'#d8b24a',w:'#f2efe6'};
-/* ---- SEASON 3 (Frost & Fireworks), the Tour Pass pieces. Price 0 through PASS_SEASONS, so never in a pack or the
+/* ---- SEASON 3 (Winter Wonderlinks), the Tour Pass pieces. Price 0 through PASS_SEASONS, so never in a pack or the
    shop. Sparse rows like the Season 2 pieces; each carries its own palette. ---- */
 // Earmuffs: a red band over the crown and two white fur muffs over the ears. Open: the hair shows under the band.
 PXG_HATS.earmuffs=pxgRows(pxgMirror([
@@ -19003,7 +19003,7 @@ const PXPAT=[
       if(onV&&onH) return vOver?(vx===0?3:1):(hy===0?3:1);
       if(onV) return (hy===2&&!vOver)?2:(vx===0?3:1);
       return (vx===2&&vOver)?2:(hy===0?3:1); } },
-  // --- SEASON 3 (Frost & Fireworks). Price 0 = a Tour Pass reward (see PASS_SEASONS), never in a pack or the shop.
+  // --- SEASON 3 (Winter Wonderlinks). Price 0 = a Tour Pass reward (see PASS_SEASONS), never in a pack or the shop.
   // Peppermint Swirl: wrapped peppermints, a red pinwheel in a white disc, on a cream shirt
   {id:'peppermint', name:'Peppermint Swirl', price:0, hist:'Season 3 Tour Pass', fixed:true, cols:['#f2ece0','#d42a2e','#fbfbf8','#a81c22'], f:(x,y)=>{
       const row=Math.floor(y/8), cx=Math.floor((x+(row%2?4:0))/8)*8-(row%2?4:0)+4, cy=row*8+4, dx=x-cx, dy=y-cy, r=Math.hypot(dx,dy);
