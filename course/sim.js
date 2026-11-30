@@ -301,6 +301,10 @@ export function startShift(course, cfg, map) {
   S.rng = S.seed;
   S.holes = holesOf(map, S.layouts, S.designs, cfg);
   for (const h of S.holes) if (h.own && h.own.length) S.slow[h.ord] = designFx(h.own, cfg).slow;
+  /* PACE: a round on the open holes takes at most roundS on the holes themselves, so a group that tees off by
+     the last tee time is in by close however many holes the course has (the owner, 2026-11-30) */
+  let parS = 0; for (const h of S.holes) if (S.open.includes(h.ord)) parS += cfg.golfers.holeS[h.par];
+  S.paceK = parS > cfg.golfers.roundS ? cfg.golfers.roundS / parS : 1;
   S.starts = startsOf(cfg, course.tier, roundPlan(S.open, false)).length;
   /* The day's event and each group's kind come from their own stream, so the tee sheet is the
      same sheet with or without them. */
@@ -999,7 +1003,7 @@ function teeOff(S, g, ctx) {
     if (res.strokes === 1) S.tally.aces++;
   }
   g.scores.push(strokes);
-  const secs = gc.holeS[h.par] * gc.sizeFactor[g.size - 1] * gc.paceFactor[g.pace] * gc.types[g.type].pace * (g.cart ? S.fx.pace : 1) * (1 + (S.slow[g.ord] || 0));
+  const secs = gc.holeS[h.par] * S.paceK * gc.sizeFactor[g.size - 1] * gc.paceFactor[g.pace] * gc.types[g.type].pace * (g.cart ? S.fx.pace : 1) * (1 + (S.slow[g.ord] || 0));
   g.t0 = S.tick; g.t1 = S.tick + Math.max(1, Math.round(secs * r));
   g.x = h.tee.x; g.y = h.tee.y;
   if (ctx.fx) ctx.fx('tee', h.tee.x, h.tee.y, g.id);

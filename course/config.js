@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 12,
+  version: 13,
   schema: 1,
 
   shift: {
@@ -19,7 +19,7 @@ export const CONFIG = {
     openS: 210,               // gates open, 7:00 to 19:00 in game
     closeMaxS: 150,           // after closing, groups still out get this long to finish
     afterMaxS: 300,           // after hours has no clock for the player; this is only the longest it can run
-    lastTeeS: 120,            // no tee time later than this into the open phase (130 until six holes, 2026-11-30)
+    lastTeeS: 90,             // no tee time later than this into the open phase (130 until six holes; 120 until the owner's "earlier last tee", both 2026-11-30)
     firstTeeS: 6,
     clockOpen: 7, clockClose: 19,
     walk: 5.6, mower: 10, cart: 14.5,      // units a second (walking was 4: the owner found it too slow, 2026-11-30; the mower was 7.5 until six greens, the same day)
@@ -41,7 +41,8 @@ export const CONFIG = {
     paceOdds: { veryFast: 0.05, fast: 0.2, normal: 0.5, slow: 0.2, verySlow: 0.05 },
     paceFactor: { veryFast: 0.7, fast: 0.85, normal: 1.0, slow: 1.3, verySlow: 1.6 },
     sizeFactor: [0.6, 0.8, 0.9, 1.0],
-    holeS: { 3: 14, 4: 20, 5: 26 },       // a foursome's time on a hole, by par
+    holeS: { 3: 10, 4: 14, 5: 18 },       // a foursome's time on a hole, by par (14, 20, 26 until 2026-11-30: the owner, "Speed up pace of play")
+    roundS: 66,               // the most a round's holes take together; more holes play each one quicker (sim.js startShift)
     cartFactor: 0.8,
     patience: { counter: 25, tee1: 30, course: 40 },
     /* THE THREE KINDS OF GROUP. Each multiplies a group's patience at the counter and on tee 1 (the
