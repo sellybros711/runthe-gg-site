@@ -2920,6 +2920,17 @@ async function browser() {
       await page.waitForSelector('#b-career:not([disabled])', { state: 'attached', timeout: 30000 });
       await page.evaluate(() => document.querySelector('#b-career').click());
       await page.waitForSelector('#cr-go');
+      /* ONE IDENTITY (batch 5): the app bar and the player card say the
+         same name, number, position, club and overall as the one source,
+         and every face on the screen is drawn from it (data-ident). */
+      const idOn = () => page.evaluate(() => {
+        /* a page with no identity source answers a null one, which fails below rather than throwing */
+        const id = RTF_CAREER_UI.ident ? RTF_CAREER_UI.ident() : { key: 'none', name: null, numText: null, pos: null, club: null, ovr: null }, q = (s) => document.querySelector(s), t = (s) => (q(s) || {}).textContent || '';
+        const faces = [...document.querySelectorAll('#cr-shell [data-ident], #s-car [data-ident]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.getAttribute('data-ident'));
+        const tags = [...document.querySelectorAll('#s-car .cr-id .k-strip .k-tag')].map((e) => e.textContent);
+        return { id, faces, bar: { name: t('.k-who b'), sub: t('.k-who span'), ovr: t('#cr-ab-ovr') },
+          card: { name: t('.cr-id .k-hero'), club: t('.cr-id .k-id .k-tag'), ovr: t('#cr-ovr'), num: tags.some((x) => x.indexOf(id.numText) === 0), pos: tags.some((x) => x.indexOf(id.pos + ' · ') === 0) } };
+      });
       /* THE TYPE FLOOR (batch 4): no visible text in Career under 10px, in the
          screens, the shell, the sheets, the tray and toasts. Read off the
          computed size of every visible text node, not the source. */
@@ -3118,6 +3129,19 @@ async function browser() {
         await page.waitForTimeout(250); floor.push(...(await tiny()).map((x) => 'tray ' + x));
         ok(floor.length === 0, `${tag}: no visible text in Career is under 10px, builder, tabs, moves, look, locker and tray (${floor.slice(0, 4).join('; ') || 'none'})`);
       } else ok(false, `${tag}: found a career for the type floor`);
+      if (await find('mid')) {
+        await page.waitForTimeout(250);
+        let bad = [];
+        for (const t of ['now', 'me']) {
+          await show(t);
+          const r = await idOn(), id = r.id;
+          if (!r.faces.length || r.faces.some((k) => k !== id.key)) bad.push(t + ' faces ' + [...new Set(r.faces)].join('/') + ' want ' + id.key);
+          if (r.bar.name !== id.name || r.bar.sub !== id.pos + ' · ' + id.numText + ' · ' + id.club || r.bar.ovr !== id.ovr) bad.push(t + ' app bar ' + r.bar.name + ' | ' + r.bar.sub + ' | ' + r.bar.ovr);
+          if (t === 'me' && (r.card.name !== id.name || r.card.club !== id.club || r.card.ovr !== id.ovr || !r.card.num || !r.card.pos)) bad.push('card ' + JSON.stringify(r.card));
+        }
+        ok(bad.length === 0, `${tag}: his face, name, number, position, club and overall read the same in the app bar and on the player card, from one source (${bad.slice(0, 2).join('; ') || 'all one'})`);
+        await show('now');
+      } else ok(false, `${tag}: found a career for the identity walk`);
       /* NO FULL REPAINT, AND MOTION THAT ASKS FIRST (batch 3). A tab switch
          redraws nothing that did not change: his face in the app bar, the tab
          bar, the player card and the meters are the same nodes after it. A
@@ -3241,6 +3265,23 @@ async function browser() {
       await page.evaluate(() => { if (!document.querySelector('#s-car.active')) document.querySelector('#b-career').click(); });
       await page.waitForTimeout(400);
 
+      /* the identity after the career: the Hall card, its share card and the Vault are his too */
+      if (await find('mid')) {
+        const before = await page.evaluate(() => RTF_CAREER_UI.ident ? RTF_CAREER_UI.ident() : { key: 'none', name: '', numText: '' });
+        await show('me'); await tryPress('#cr-quit'); await tryPress('#cr-retire-yes');
+        for (let k = 0; k < 10 && !(await page.evaluate(() => !!RTF_CAREER_UI.state().last && !RTF_CAREER_UI.state().cur)); k++) { await page.evaluate(() => { const c = document.querySelector('.cr-choice') || document.querySelector('#cr-yr-go'); if (c) c.click(); }); await page.waitForTimeout(150); }
+        await page.waitForTimeout(400);
+        const hall = await page.evaluate(() => { const last = RTF_CAREER_UI.ident ? RTF_CAREER_UI.ident('last') : null, fig = document.querySelector('.cr-final [data-ident]'), nm = document.querySelector('.cr-final .nm');
+          const cv = RTF_CAREER_UI.drawCard();
+          return { last, fig: fig ? fig.getAttribute('data-ident') : null, nm: nm ? nm.getAttribute('data-ident') : null, nmText: nm ? nm.textContent : '', share: !!cv && cv.width > 0 }; });
+        ok(hall.last && hall.last.key === before.key && hall.fig === before.key && hall.nm === before.key && hall.nmText.indexOf(before.name + ' · ' + before.numText) === 0 && hall.share,
+          `${tag}: the Hall card and its share card are drawn from the identity he played with (${hall.fig} and ${hall.last && hall.last.key} against ${before.key}; "${hall.nmText.slice(0, 40)}")`);
+        await tryPress('#cr-vault2'); await page.waitForTimeout(200); await tryPress('[data-vtab="careers"]'); await page.waitForTimeout(200);
+        const vk = await page.evaluate(() => [...document.querySelectorAll('#s-car .cr-aentry [data-ident]')].map((e) => e.getAttribute('data-ident')));
+        ok(vk.indexOf(before.key) >= 0, `${tag}: and the Vault draws him from it too (${vk.length} faces, his ${vk.indexOf(before.key) >= 0 ? 'among them' : 'missing'})`);
+        await page.evaluate(() => { const b = document.querySelector('#cr-vback'); if (b) b.click(); });
+        await page.waitForTimeout(200);
+      } else ok(false, `${tag}: found a career for the Hall identity walk`);
       /* and the site's bar is back on the front page */
       await page.evaluate(() => { const h = document.querySelector('#cr-home'); if (h) h.click(); else window.RTF_PAGE.goHome(); });
       await page.waitForTimeout(250);
@@ -3365,12 +3406,14 @@ async function browser() {
             line: { PTS: String(s.line.pts), REB: String(s.line.reb), AST: String(s.line.ast), GP: String(s.gp), MIN: String(s.line.min), STL: String(s.line.stl), BLK: String(s.line.blk), 'FG%': String(s.line.fgp), '3P%': String(s.line.tpp), 'FT%': String(s.line.ftp) },
             meters: s.meters, cashNum: s.cash },
           y: s.y, year: L.year, steps: L.steps, name: tx('#cr-yr-h') === L.name,
+          ident: { got: (box.querySelector('#cr-yr-h') || { getAttribute: () => '' }).getAttribute('data-ident'), want: RTF_CAREER_UI.ident ? RTF_CAREER_UI.ident().key : 'none', bar: (document.querySelector('.k-who') || { getAttribute: () => '' }).getAttribute('data-ident') },
         };
       });
       const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       /* the claims about a summary on screen, asked of each one the walk meets */
       const holdSheet = (s, n) => {
         ok(s.modal && s.y === s.year - 1 && s.name, `${tag}: when the year turns, the season that closed is one sheet over the screen, in his name (${n})`);
+        ok(s.ident.got && s.ident.got === s.ident.want && s.ident.bar === s.ident.want, `${tag}: the summary is drawn from the one identity, the app bar's (${n}: ${s.ident.got} against ${s.ident.want})`);
         ok(s.fit && s.side <= 0 && !s.cut.length, `${tag}: it fits the screen, scrolls nowhere sideways and cuts no figure (${s.box.join(' to ')} of ${h}, ${s.side}px, ${s.cut.join(', ') || 'none cut'})`);
         ok(s.go.h >= 44 && s.go.on && s.go.mine && s.go.focus && /continue/i.test(s.go.text), `${tag}: Continue is on the sheet, at least 44px tall, under nothing, and holds the focus (${s.go.h}px)`);
         ok(s.got.age === s.want.age && s.got.season === s.want.season && s.got.club === s.want.club, `${tag}: age, season, club and role are C.yearSummary's (${s.got.age}, ${s.got.season}, ${s.got.club})`);
