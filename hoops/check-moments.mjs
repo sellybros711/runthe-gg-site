@@ -3,6 +3,7 @@
  *
  *   node hoops/check-moments.mjs            the engine, the frames, and the page
  *   node hoops/check-moments.mjs --quick    the engine and the frames only
+ *   node hoops/check-moments.mjs --possession   the engine, then only the possession you play (14)
  *
  * What phase B added is presentation over an engine that must not change:
  * moving frames drawn by the same rig, a court player, playable moments, the
@@ -615,7 +616,217 @@ async function browser() {
 
   await b.close();
 }
-if (!QUICK) await browser();
+/* ── 14. a possession you play (possession.js, possession-ui.js) ──────────
+   The owner's call of 2026-11-30, on the real page: an offensive moment is a
+   possession with a stick and buttons. Played the way a player plays it, with
+   pointer and key events, and every answer read where it reaches C.choose. */
+async function possessions() {
+  const pw = createRequire('/opt/node22/lib/node_modules/')('playwright');
+  const b = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
+  const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.css': 'text/css' };
+  async function serve(route) {
+    const u = new URL(route.request().url());
+    if (u.hostname !== 'local.test') return route.abort();
+    if (u.pathname.startsWith('/sb/')) return route.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
+    let rel = decodeURIComponent(u.pathname);
+    if (rel.endsWith('/')) rel += 'index.html';
+    const f = path.join(ROOT, rel);
+    if (!fs.existsSync(f)) return route.abort();
+    await route.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
+  }
+  async function open(w, h, o = {}) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: o.dpr || 1, reducedMotion: o.reduced ? 'reduce' : 'no-preference' });
+    const page = await ctx.newPage();
+    const boom = [];
+    page.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));
+    await page.addInitScript(() => { try { localStorage.setItem('rtf.guide.v1', '1'); } catch (e) {} window.RTF_BOARD_URL = 'http://local.test/sb'; });
+    await page.route('**/*', serve);
+    await page.goto('http://local.test/hoops/' + (o.hash || ''), { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.RTF_PAGE && window.RTF_PAGE.data && window.RTF_PAGE.data.allPlayers && window.RTF_POSS_UI && window.RTF_SCENES, null, { timeout: 30000 });
+    return { ctx, page, boom };
+  }
+  /* A card in a scene, the way the page puts one: a throwaway life, the card on
+     top, and every answer that reaches the engine written down. */
+  const deal = (page, kind, m) => page.evaluate(({ kind, m }) => {
+    const C = window.RTF_CAREER, SC = window.RTF_SCENES, PU = window.RTF_POSS_UI;
+    const L = PU.practiceLife();
+    let card = PU.practiceCard(L, kind);
+    /* a one-press moment of the same shape: free throws, or a defensive one */
+    if (m) card = Object.assign({}, card, { title: 'One press', ctx: Object.assign({}, card.ctx, { m, plays: [m, null] }), options: [{ label: 'Play it straight' }, { label: 'The other way' }] });
+    L.pending.unshift(card);
+    window.__rec = []; window.__done = 0; window.__card = card;
+    const bd = SC.build(L, null, card);
+    SC.play(bd.beats, bd.ctx, { card: () => L.pending[0], choose: (n, ex) => { window.__rec.push([n, ex === undefined ? null : JSON.parse(JSON.stringify(ex))]); return C.choose(L, n, ex); }, follow: () => [], done: () => { window.__done++; } });
+  }, { kind, m });
+  const toChoice = async (page) => {
+    for (let k = 0; k < 12; k++) {
+      if (await page.$('#scov .sc-ch button')) return true;
+      await page.evaluate(() => document.querySelector('#scov .sc-stage').click());
+      await page.waitForTimeout(120);
+    }
+    return !!(await page.$('#scov .sc-ch button'));
+  };
+  const live = (page) => page.evaluate(() => { const l = window.RTF_POSS_UI.live(); if (!l) return null; const s = l.st; return { phase: l.phase(), y: s.off[0].y, x: s.off[0].x, clock: s.clock, ball: s.ball.at, fly: !!s.ball.fly, events: s.events.map((e) => e.kind), end: s.end, ans: l.answer() }; });
+  const waitPlay = (page) => page.waitForFunction(() => { const l = window.RTF_POSS_UI.live(); return l && l.phase() === 'play'; }, null, { timeout: 8000 });
+  /* THE BOT, through the page: possession.js's decent bot reads the state and
+     its wish is played on the controls, a thumb on the stick, J to pass and
+     Space held until the meter is in the green. */
+  const botPlay = (page) => page.evaluate(() => new Promise((done) => {
+    const PU = window.RTF_POSS_UI, P = window.RTF_POSSESSION, t0 = performance.now();
+    const bot = P.bots.decent(1), zone = document.querySelector('.ps .ps-zone');
+    const r = zone.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const ev = (type, x, y) => zone.dispatchEvent(new PointerEvent(type, { pointerId: 7, clientX: x, clientY: y, bubbles: true, cancelable: true, pointerType: 'touch' }));
+    const key = (type, k) => window.dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true, cancelable: true }));
+    let down = false, shooting = 0;
+    const dur = (matchMedia('(prefers-reduced-motion:reduce)').matches ? 1.6 : 1) * 0.95;
+    const iv = setInterval(() => {
+      const l = PU.live();
+      if (!l) { clearInterval(iv); return done({ ms: performance.now() - t0, gone: true }); }
+      if (l.phase() === 'end') { clearInterval(iv); if (down) ev('pointerup', cx, cy); return done({ ms: performance.now() - t0, ans: l.answer(), end: l.st.end }); }
+      if (l.phase() !== 'play' || shooting) return;
+      const want = bot(l.st);
+      if (want.shoot) {
+        if (down) { ev('pointerup', cx, cy); down = false; }
+        shooting = 1; key('keydown', ' ');
+        setTimeout(() => key('keyup', ' '), Math.round(dur * Math.pow(0.78, 1 / 1.3) * 1000));
+        return;
+      }
+      if (want.pass) { key('keydown', 'j'); key('keyup', 'j'); return; }
+      const s = want.stick || [0, 0];
+      if (!down) { ev('pointerdown', cx, cy); down = true; }
+      ev('pointermove', cx + s[0] * 50, cy - s[1] * 50);
+    }, 30);
+  }));
+
+  for (const [w, h, dpr] of [[390, 844, 3], [1440, 900, 1]]) {
+    section(`14. a possession you play, ${w}x${h}`);
+    const { ctx, page, boom } = await open(w, h, { dpr });
+    await deal(page, 'buzzer');
+    await toChoice(page);
+    const ask = await page.evaluate(() => [...document.querySelectorAll('#scov .sc-ch button')].map((x) => x.textContent));
+    ok(ask.length === 2 && /^Play it/.test(ask[0]) && /^Skip/.test(ask[1]), `14 a possession card shows Play it and Skip (${ask.join(' | ')})`);
+    /* Skip answers it the way a one-press moment did with no press */
+    await page.evaluate(() => document.querySelectorAll('#scov .sc-ch button')[1].click());
+    await page.waitForTimeout(150);
+    const sk = await page.evaluate(() => ({ rec: window.__rec, ps: !!document.querySelector('.ps') }));
+    ok(sk.rec.length === 1 && sk.rec[0][0] === 0 && sk.rec[0][1] === null && !sk.ps, `14 Skip answers the first option with no touch, and plays nothing (${JSON.stringify(sk.rec)})`);
+    await page.keyboard.press('Escape');
+
+    /* Play it: the possession, and the keys reach it */
+    await deal(page, 'buzzer');
+    await toChoice(page);
+    await page.click('#scov .ps-go');
+    await waitPlay(page);
+    const lay = await page.evaluate(() => { const L = window.RTF_POSS_UI.live().layout(), pad = document.querySelector('.ps .ps-pad').getBoundingClientRect(); return { left: (L.ox - 25 * L.S) / L.dpr, right: (L.ox + 25 * L.S) / L.dpr, bottom: (L.oy + 47 * L.S * L.F) / L.dpr, top: (L.oy + (4 * L.S * L.F) - 12.6 * L.V) / L.dpr, padTop: pad.top, w: innerWidth, hud: document.querySelector('.ps .ps-hud').getBoundingClientRect().bottom, R: L.R, dpr: L.dpr }; });
+    ok(lay.left >= 0 && lay.right <= lay.w && lay.top >= lay.hud - 1 && lay.bottom <= lay.padTop, `14 the whole half court is on the screen and none of it is under the controls (${Math.round(lay.left)}..${Math.round(lay.right)} across, ${Math.round(lay.top)}..${Math.round(lay.bottom)} down, controls from ${Math.round(lay.padTop)})`);
+    ok(Number.isInteger(lay.R) && lay.R >= 1, `14 a cell is a whole number of device pixels (${lay.R} at ${lay.dpr}x)`);
+    const kits = await page.evaluate(() => window.RTF_POSS_UI.live().kits());
+    ok(kits.def.faceless && kits.mates.every((k, i) => k.faceless || !window.RTF_POSS_UI.live().st.spec.mates[i].real) && !kits.me.faceless, '14 every defender and every real teammate is faceless; you are drawn as you');
+    const a = await live(page);
+    await page.keyboard.down('ArrowUp'); await page.waitForTimeout(600); await page.keyboard.up('ArrowUp');
+    const k1 = await live(page);
+    ok(k1 && k1.y < a.y - 2, `14 the arrow keys move you toward the rim (${a.y.toFixed(1)} to ${k1.y.toFixed(1)} feet out)`);
+    const zb = await page.evaluate(() => { const r = document.querySelector('.ps .ps-zone').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await page.mouse.move(zb.x, zb.y); await page.mouse.down(); await page.mouse.move(zb.x + 55, zb.y, { steps: 4 }); await page.waitForTimeout(500);
+    const k2 = await live(page);
+    await page.mouse.up();
+    ok(k2 && k2.x > k1.x + 2, `14 a thumb on the stick moves you (${k1.x.toFixed(1)} to ${k2.x.toFixed(1)} across)`);
+    await page.keyboard.down('Space'); await page.waitForTimeout(700); await page.keyboard.up('Space');
+    await page.waitForTimeout(60);
+    const s1 = await live(page);
+    const rec1 = await page.evaluate(() => window.__rec);
+    ok(s1 && s1.end && s1.end.kind === 'shot' && s1.end.who === 0 && s1.end.rel > -1 && s1.end.rel <= 1, `14 a held and released shot ends it (${JSON.stringify(s1 && s1.end && { kind: s1.end.kind, rel: s1.end.rel })})`);
+    ok(rec1.length === 1 && s1.ans && rec1[0][0] === s1.ans.i && JSON.stringify(rec1[0][1]) === JSON.stringify(s1.ans.extra), `14 the answer sent to C.choose is P.answerOf's (${JSON.stringify(rec1[0])} against ${JSON.stringify(s1.ans && { i: s1.ans.i, extra: s1.ans.extra })})`);
+    await page.waitForSelector('.ps .ps-end:not([hidden])', { timeout: 8000 });
+    const endTx = await page.evaluate(() => ({ t: document.querySelector('.ps .ps-end p').textContent, go: !!document.querySelector('#scov .ps-end .ct-go') }));
+    ok(endTx.t.length > 4 && endTx.go, `14 the court shows the engine's result and its text ("${endTx.t}")`);
+    await page.evaluate(() => document.querySelector('#scov .ct-go').click());
+    await page.waitForTimeout(200);
+    ok(await page.evaluate(() => !document.querySelector('.ps') && window.__done === 1), '14 Continue goes on with the career');
+
+    /* a pass flies, and a teammate's shot is the answer */
+    await deal(page, 'buzzer');
+    await toChoice(page);
+    await page.click('#scov .ps-go');
+    await waitPlay(page);
+    await page.click('.ps .ps-pass');
+    await page.waitForTimeout(80);
+    const p1 = await live(page);
+    ok(p1 && p1.events.includes('pass') && (p1.fly || p1.ball > 0 || p1.end), `14 Pass sends the ball to a teammate (${p1 && p1.events.join(',')})`);
+    await page.waitForSelector('.ps .ps-end:not([hidden])', { timeout: 9000 });
+    const p2 = await live(page), rec2 = await page.evaluate(() => window.__rec);
+    ok(p2.ans && rec2.length === 1 && rec2[0][0] === p2.ans.i && JSON.stringify(rec2[0][1]) === JSON.stringify(p2.ans.extra), `14 and its end is the answer too (${JSON.stringify(rec2[0])})`);
+    await page.evaluate(() => document.querySelector('#scov .ct-go').click());
+    await page.keyboard.press('Escape');
+
+    /* the walkers' rule: a bare click on the first .ct-go is a shot */
+    await deal(page, 'post');
+    await toChoice(page);
+    await page.evaluate(() => document.querySelector('#scov .sc-ch button').click());
+    await waitPlay(page);
+    await page.evaluate(() => document.querySelector('#scov .ct-go').click());
+    await page.waitForTimeout(80);
+    const c1 = await live(page);
+    ok(c1 && c1.end && c1.end.kind === 'shot', `14 a bare click on Shoot, the way the walkers press, takes the shot (${c1 && c1.end && c1.end.kind})`);
+    await page.waitForSelector('.ps .ps-end:not([hidden])', { timeout: 8000 });
+    await page.evaluate(() => document.querySelector('#scov .ct-go').click());
+    await page.keyboard.press('Escape');
+
+    /* free throws and the defensive moments still play as one press */
+    for (const m of ['ft', 'stop', 'block', 'steal']) {
+      await deal(page, 'buzzer', m);
+      await toChoice(page);
+      const opt = await page.evaluate(() => ({ ask: !!document.querySelector('#scov .ps-ask'), first: (document.querySelector('#scov .sc-ch button') || {}).textContent || '' }));
+      await page.evaluate(() => document.querySelector('#scov .sc-ch button').click());
+      let pressed = 0;
+      for (let k = 0; k < 120 && !(await page.evaluate(() => window.__rec.length >= 1)); k++) {
+        pressed += await page.evaluate(() => { const g = document.querySelector('#scov .ct-go'); if (g && g.offsetParent) { g.click(); return 1; } return 0; });
+        await page.waitForTimeout(100);
+      }
+      const r = await page.evaluate(() => ({ rec: window.__rec, ps: !!document.querySelector('.ps') }));
+      ok(!opt.ask && /Play it straight/.test(opt.first) && pressed >= 1 && r.rec.length === 1 && r.rec[0][1] && Number.isFinite(r.rec[0][1].touch) && !r.ps, `14 ${m}: still the card's own answers and one press on the court (${pressed} press, ${JSON.stringify(r.rec[0])})`);
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => { const l = window.RTF_SCENES; const ov = document.querySelector('#scov'); if (ov && !ov.hidden) document.querySelector('#scov .sc-skip').click(); });
+      await page.waitForTimeout(100);
+    }
+    ok(!boom.length, `14 no page errors (${boom.join(' | ') || 'none'})`);
+    await ctx.close();
+
+    /* the practice addresses: nothing links to them, each opens a possession
+       you can play, and none of them writes a save */
+    const times = [];
+    for (const kind of ['buzzer', 'post', 'poster', 'clutch']) {
+      const o = await open(w, h, { dpr, hash: '#play=' + kind });
+      await o.page.waitForSelector('.ps[data-kind="' + kind + '"]', { timeout: 30000 });
+      const before = await o.page.evaluate(() => ({ save: localStorage.getItem(window.RTF_CAREER_UI.KEY), hash: location.hash }));
+      await waitPlay(o.page);
+      const c0 = await live(o.page); await o.page.waitForTimeout(400); const c2 = await live(o.page);
+      const r = await botPlay(o.page);
+      times.push(r.ms);
+      await o.page.waitForTimeout(50);
+      await o.page.evaluate(() => document.querySelector('.ps .ct-go').click());
+      await o.page.waitForTimeout(100);
+      const after = await o.page.evaluate(() => ({ save: localStorage.getItem(window.RTF_CAREER_UI.KEY), gone: !document.querySelector('#ps-practice'), scroll: document.documentElement.style.overflow }));
+      ok(c2.clock < c0.clock - 0.2 && r.ans && r.end, `14 /hoops/#play=${kind} opens a possession that plays, and a bot plays it to the end through the page (${r.end && r.end.kind}, ${Math.round(r.ms)}ms)`);
+      ok(before.hash === '' && before.save === after.save && after.gone && after.scroll === '', `14 #play=${kind} takes its address off, writes no save and closes clean`);
+      ok(!o.boom.length, `14 #play=${kind}: no page errors (${o.boom.join(' | ') || 'none'})`);
+      await o.ctx.close();
+    }
+    console.log(`  a bot through the page: ${times.map((t) => (t / 1000).toFixed(1) + 's').join(', ')}`);
+  }
+  {
+    section('14. reduced motion still plays');
+    const o = await open(390, 844, { dpr: 2, reduced: true, hash: '#play=buzzer' });
+    await o.page.waitForSelector('.ps', { timeout: 30000 });
+    await waitPlay(o.page);
+    const r = await botPlay(o.page);
+    ok(r.end && r.ans, `14 with reduced motion a possession plays to its end (${r.end && r.end.kind}, ${Math.round(r.ms)}ms)`);
+    ok(!o.boom.length, `14 no page errors (${o.boom.join(' | ') || 'none'})`);
+    await o.ctx.close();
+  }
+  await b.close();
+}
+if (!QUICK) { if (!process.argv.includes('--possession')) await browser(); await possessions(); }
 
 console.log(`\n${passed} passed${failures.length ? ', ' + failures.length + ' FAILED' : ''}`);
 for (const f of failures) console.log('  FAIL: ' + f);
