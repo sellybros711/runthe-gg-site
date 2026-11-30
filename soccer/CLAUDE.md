@@ -1,4 +1,4 @@
-# Run The Pitch (the World Cup squad builder)
+# Run The Pitch (the soccer draft game: a club side and a World Cup side)
 
 The repo-wide rules are in the root CLAUDE.md. This file holds only what a change to `soccer/`
 must obey. The why, the history and the full design live in the knowledge base.
@@ -45,6 +45,11 @@ node scripts/check-home-games.mjs              the home page card
 
 **Two sides: a club side and a World Cup side** (the owner's call, 2026-11-26)
 
+- **Both sides are on the front screen** (the owner's pick, front screen A): the club side in
+  maroon and wider, the World Cup side in teal, each with its own Play (`#home-sides`,
+  `btn-club`, `btn-start`). The game is named as a soccer game with two sides: the masthead says
+  "Club & Country" on the front screen, then the side being played. "World Cup" wording stays on
+  the World Cup side.
 - A club draft is a normal draft whose state carries `gs.club`. The two sides share the draft,
   the reveal and the sim; ask `isClub()` where they differ. Never fork a second copy of the flow.
 - **Club names, never brands, never crests.** A club shows as plain text and a three letter chip.
@@ -79,8 +84,7 @@ node scripts/check-home-games.mjs              the home page card
   (`submit_club_season`), a guest through `/api/pitch-guest` under its generated name. It ranks
   season points, then goal difference, then the cup, then goals. The result is the page's word
   (as a draft's progress is); the server holds it to what a season can be and never takes points
-  or a name from the page. The board's rows load only when the player opens it. The club side's
-  door still shows only after `/soccer/?club=1`.
+  or a name from the page. The board's rows load only when the player opens it.
 
 **Numbers a player reads**
 
