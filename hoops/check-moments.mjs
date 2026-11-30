@@ -650,6 +650,10 @@ async function possessions() {
   const deal = (page, kind, m) => page.evaluate(({ kind, m }) => {
     const C = window.RTF_CAREER, SC = window.RTF_SCENES, PU = window.RTF_POSS_UI;
     const L = PU.practiceLife();
+    /* a guard, every time: a throwaway life's position is a roll, and a big
+       backing his man down plays these presses differently (the pos claims
+       below hold the roles) */
+    L.pos = 'SG';
     let card = PU.practiceCard(L, kind);
     /* a one-press moment of the same shape: free throws, or a defensive one */
     if (m) card = Object.assign({}, card, { title: 'One press', ctx: Object.assign({}, card.ctx, { m, plays: [m, null] }), options: [{ label: 'Play it straight' }, { label: 'The other way' }] });
@@ -692,6 +696,8 @@ async function possessions() {
         return;
       }
       if (want.pass) { key('keydown', 'j'); key('keyup', 'j'); return; }
+      /* a move is a tap on its own button, the way a thumb plays it */
+      if (want.move) { const mb = document.querySelector('.ps .ps-mv[data-mv="' + want.move + '"]'); if (mb) { mb.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 5 })); mb.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 5 })); } }
       const s = want.stick || [0, 0];
       if (!down) { ev('pointerdown', cx, cy); down = true; }
       ev('pointermove', cx + s[0] * 50, cy - s[1] * 50);
