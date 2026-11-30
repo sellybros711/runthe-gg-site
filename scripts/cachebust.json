@@ -2359,6 +2359,12 @@
       "sha": "aaaa6b4054ff4960"
     }
   },
+  "bar/index.html": {
+    "main.js": {
+      "v": "1",
+      "sha": "da0e98672ce3ccf3"
+    }
+  },
   "baseball/index.html": {
     "/assets/rtg-ads.js": {
       "v": "5",
@@ -3491,6 +3497,32 @@
       "sha": "cc3b1662c7b56f34"
     }
   },
+  "bar/main.js": {
+    "config.js": {
+      "v": "1",
+      "sha": "aaf14e5b2fd859e5"
+    },
+    "map.js": {
+      "v": "1",
+      "sha": "fb529edb516c77b6"
+    },
+    "sim.js": {
+      "v": "1",
+      "sha": "1a8d1239998c9a72"
+    },
+    "bot.js": {
+      "v": "1",
+      "sha": "be23c91c89780b7d"
+    },
+    "store.js": {
+      "v": "1",
+      "sha": "ee0300afe3c491ea"
+    },
+    "render.js": {
+      "v": "1",
+      "sha": "082a8db328aec8c6"
+    }
+  },
   "course/main.js": {
     "config.js": {
       "v": "14",
@@ -3607,6 +3639,18 @@
     "arena.js": {
       "v": "1",
       "sha": "ae2875ec287a6b01"
+    }
+  },
+  "bar/sim.js": {
+    "rng.js": {
+      "v": "1",
+      "sha": "e1f8a7816dfbcc4e"
+    }
+  },
+  "bar/bot.js": {
+    "sim.js": {
+      "v": "1",
+      "sha": "1a8d1239998c9a72"
     }
   },
   "course/sim.js": {
