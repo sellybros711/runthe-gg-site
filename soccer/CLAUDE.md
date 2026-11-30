@@ -1,4 +1,4 @@
-# Run The Pitch (the soccer draft game: a club side and a World Cup side)
+# Run The Pitch (the World Cup squad builder, with a club side in preview)
 
 The repo-wide rules are in the root CLAUDE.md. This file holds only what a change to `soccer/`
 must obey. The why, the history and the full design live in the knowledge base.
@@ -45,11 +45,12 @@ node scripts/check-home-games.mjs              the home page card
 
 **Two sides: a club side and a World Cup side** (the owner's call, 2026-11-26)
 
-- **Both sides are on the front screen** (the owner's pick, front screen A): the club side in
-  maroon and wider, the World Cup side in teal, each with its own Play (`#home-sides`,
-  `btn-club`, `btn-start`). The game is named as a soccer game with two sides: the masthead says
-  "Club & Country" on the front screen, then the side being played. "World Cup" wording stays on
-  the World Cup side.
+- **Front screen A is built and is a preview** (the owner's pick: both sides on one screen, the
+  club side in maroon and wider, the World Cup side in teal, each with its own Play). It shows
+  only after `/soccer/?club=1` (`homeTwoSides()` adds `.two` to `#home-sides`); without the
+  switch the front screen is the one START WORLD CUP button. Going public is the owner's word:
+  that PR takes the switch off and renames the game (titles, descriptions, share text, the
+  manifest, how-to-play and About) as a soccer game with two sides.
 - A club draft is a normal draft whose state carries `gs.club`. The two sides share the draft,
   the reveal and the sim; ask `isClub()` where they differ. Never fork a second copy of the flow.
 - **Club names, never brands, never crests.** A club shows as plain text and a three letter chip.

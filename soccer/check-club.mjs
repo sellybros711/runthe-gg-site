@@ -13,7 +13,7 @@
  *   - the club pool (data/club_players.json): its squads replace the World Cup ones, hold men who
  *     never went to a World Cup under the file's ceiling, leave loans out, and do not take the wheel
  * The browser run (outside hosts answered locally, Supabase counted):
- *   - both sides are on the front screen, each with its own Play, and the World Cup side still plays
+ *   - without /soccer/?club=1 the front screen is today's; with it, both sides show, each with its own Play
  *   - a whole club draft, Easy and Full Team: the wheel lands on a club and a decade, no man is
  *     drafted twice, the reveal, then a whole season: three blocks, a signing, a kept XI, the cup
  *   - no screen of a club run says "World Cup" except a player's own World Cups line
@@ -242,33 +242,32 @@ const visibleText = (page) => page.evaluate(() => {
   return mt + '\n' + t.innerText + '\n' + ov;
 });
 
-// how-to-play.html is a static page: the season's numbers it quotes are the engine's
-{
-  const how = fs.readFileSync(path.join(ROOT, 'soccer/how-to-play.html'), 'utf8');
-  const WORD = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
-  const S = C.SEASON, sec = (how.match(/<h2 id="club-season">[\s\S]*?<\/ul>/) || [''])[0];
-  ok(sec.includes(`${WORD[S.clubs]} club league`) && sec.includes(`${WORD[S.matches]} matches`) && sec.includes(`${WORD[S.blocks[0]]} at a time`)
-     && sec.includes(`top ${WORD[S.cupSpots]}`) && S.blocks.length - 1 === 2 && /first and second block/.test(sec) && sec.includes(C.CUP),
-    `how-to-play quotes the season the engine plays (${S.clubs} clubs, ${S.matches} matches, top ${S.cupSpots}, ${S.blocks.length - 1} windows)`);
-}
-
-// front screen A: both sides on one screen, for everyone (the preview switch is gone)
+// the front screen: today's without the switch, both sides (front screen A) with it
 {
   const { ctx, page } = await open('/soccer/', { width: 390, height: 844 });
-  const front = await page.evaluate(() => {
-    const r = id => document.getElementById(id).getBoundingClientRect(), c = r('btn-club'), w = r('btn-start'), box = r('home-sides');
-    return { both: c.width > 60 && w.width > 60 && !document.getElementById('btn-club').disabled && !document.getElementById('btn-start').disabled,
-      row: Math.abs(c.bottom - w.bottom) < 4 && c.right <= w.left, wider: document.querySelector('.side-club').getBoundingClientRect().width > document.querySelector('.side-wc').getBoundingClientRect().width,
-      fits: box.left >= 0 && box.right <= innerWidth, clipped: [...document.querySelectorAll('#home-sides *')].filter(n => n.scrollWidth > n.clientWidth + 1).length,
-      labels: [...document.querySelectorAll('#home-sides .btn-label')].map(n => n.textContent).join(), names: [...document.querySelectorAll('#home-sides .side-name')].map(n => n.textContent).join(),
-      mast: document.querySelector('.masthead .edition').textContent, title: document.title, preview: localStorage.getItem('rtp_club_preview') };
-  });
-  ok(front.both && front.row && front.wider && front.fits && front.clipped === 0 && front.labels === 'PLAY,PLAY' && front.names === 'Club Season,World Cup Side',
-    `the front screen shows both sides side by side on a phone, club wider, each with its own Play (${front.names})`);
-  ok(front.mast === 'Club & Country' && /Soccer Draft Game/.test(front.title) && !/World Cup Game/.test(front.title) && front.preview === null,
-    `the game is named as a soccer game with two sides (${front.mast} · ${front.title})`);
-  await page.click('#btn-start');
-  ok(await page.evaluate(() => !sideClub && !document.getElementById('screen-start').classList.contains('active')), 'the World Cup side\'s Play starts a World Cup draft');
+  const plain = await page.evaluate(() => ({ club: document.getElementById('btn-club').getBoundingClientRect().width, label: document.querySelector('#btn-start .btn-label').textContent,
+    sub: document.querySelector('#btn-start .btn-sub').textContent, red: document.getElementById('btn-start').classList.contains('red'), names: [...document.querySelectorAll('#home-sides .side-name')].filter(n => n.getBoundingClientRect().width > 0).length,
+    mast: document.querySelector('.masthead .edition').textContent, title: document.title, w: document.getElementById('btn-start').getBoundingClientRect().width }));
+  ok(plain.club === 0 && plain.label === 'START WORLD CUP' && /win the World Cup/.test(plain.sub) && plain.red && plain.names === 0 && plain.w > 300,
+    'without ?club=1 the front screen is today\'s: one START WORLD CUP button and no club door');
+  ok(plain.mast === 'World Cup Game' && /World Cup/.test(plain.title), `without ?club=1 the game is named as it is today (${plain.mast})`);
+  {
+    const two = await open('/soccer/?club=1', { width: 390, height: 844 });
+    const front = await two.page.evaluate(() => {
+      const r = id => document.getElementById(id).getBoundingClientRect(), c = r('btn-club'), w = r('btn-start'), box = r('home-sides');
+      return { both: c.width > 60 && w.width > 60 && !document.getElementById('btn-club').disabled && !document.getElementById('btn-start').disabled,
+        row: Math.abs(c.bottom - w.bottom) < 4 && c.right <= w.left, wider: document.querySelector('.side-club').getBoundingClientRect().width > document.querySelector('.side-wc').getBoundingClientRect().width,
+        fits: box.left >= 0 && box.right <= innerWidth, clipped: [...document.querySelectorAll('#home-sides *')].filter(n => n.scrollWidth > n.clientWidth + 1).length,
+        labels: [...document.querySelectorAll('#home-sides .btn-label')].map(n => n.textContent).join(), names: [...document.querySelectorAll('#home-sides .side-name')].map(n => n.textContent).join(),
+        mast: document.querySelector('.masthead .edition').textContent };
+    });
+    ok(front.both && front.row && front.wider && front.fits && front.clipped === 0 && front.labels === 'PLAY,PLAY' && front.names === 'Club Season,World Cup Side',
+      `with ?club=1 the front screen shows both sides side by side on a phone, club wider, each with its own Play (${front.names})`);
+    ok(front.mast === 'Club & Country', `with ?club=1 the masthead names both sides (${front.mast})`);
+    await two.page.click('#btn-start');
+    ok(await two.page.evaluate(() => !sideClub && !document.getElementById('screen-start').classList.contains('active')), 'the World Cup side\'s Play starts a World Cup draft');
+    await two.ctx.close();
+  }
   // a World Cup draft still spins a nation and a year
   const wcSpin = await page.evaluate(async () => {
     sideClub = false; draftType = 'quick'; gameMode = 'easy'; gs = G.createGameState(); goToHome(); startSpin();
@@ -312,7 +311,7 @@ const visibleText = (page) => page.evaluate(() => {
 for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['desktop', { width: 1440, height: 900 }]]) {
   const { ctx, page, supa, errors, guestPosts, rpcBodies } = await open('/soccer/?club=1', viewport);
   const signedIn = label === 'desktop';   // the phone plays as a guest, the desktop as an account
-  ok(await page.evaluate(() => getComputedStyle(document.getElementById('btn-club')).display !== 'none'), `${label}: the club door is on the front screen`);
+  ok(await page.evaluate(() => getComputedStyle(document.getElementById('btn-club')).display !== 'none'), `${label}: ?club=1 shows the club door`);
   const shot = async (name) => { if (shots) await page.screenshot({ path: `${shots}/club-${label}-${name}.png` }); };
   await shot('start');
   await page.click('#btn-club');

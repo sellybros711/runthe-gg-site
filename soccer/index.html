@@ -9,6 +9,13 @@
     try{ t=localStorage.getItem('rtp-theme'); }catch(e){}
     if(t!=='light') document.documentElement.classList.add('dark');
   })();
+  // The club side's preview switch: /soccer/?club=1 opens its door on this device, ?club=0 closes it.
+  (function(){
+    try{
+      var m=/[?&]club=([01])(?:&|$)/.exec(location.search);
+      if(m){ if(m[1]==='1') localStorage.setItem('rtp_club_preview','1'); else localStorage.removeItem('rtp_club_preview'); }
+    }catch(e){}
+  })();
 </script>
 <script>
   // Friendly mode parameter, must run first, before any library, any
@@ -49,9 +56,9 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <!-- Primary Meta Tags -->
-<title>Run The Pitch: Free Soccer Draft Game, Club and World Cup</title>
-<meta name="title" content="Run The Pitch: Soccer Draft Game" />
-<meta name="description" content="Run The Pitch is a free soccer draft game. Draft a club XI and play a league season, or spin a nation and a year and win the World Cup. Play solo, online 1v1, or in a 48-player pool. No download." />
+<title>RunThePitch: Free World Cup Simulation Game</title>
+<meta name="title" content="RunThePitch: World Cup Game" />
+<meta name="description" content="RunThePitch is a free World Cup simulation game. Spin a nation and year, draft a squad of legends, and simulate your run to the trophy. Play solo, online 1v1, or in a 48-player pool - no download." />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="theme-color" content="#0b1324" />
 <link rel="canonical" href="https://runthe.gg/soccer/" />
@@ -73,14 +80,14 @@
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="RunThePitch" />
 <meta property="og:url" content="https://runthe.gg/soccer/" />
-<meta property="og:title" content="Run The Pitch: Soccer Draft Game" />
-<meta property="og:description" content="Spin. Pick. Conquer. Draft a squad of legends, then win a club season or the World Cup." />
+<meta property="og:title" content="RunThePitch: World Cup Game" />
+<meta property="og:description" content="Spin. Pick. Conquer. Build your dream World Cup squad and simulate your run to glory." />
 <meta property="og:image" content="https://runthe.gg/assets/runthepitch-og-image_1200x630.png?v=5" />
 <meta property="og:image:secure_url" content="https://runthe.gg/assets/runthepitch-og-image_1200x630.png?v=5" />
 <meta property="og:image:type" content="image/png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="Run The Pitch, a soccer draft game. Spin. Pick. Conquer." />
+<meta property="og:image:alt" content="RunThePitch World Cup Game, Spin. Pick. Conquer." />
 
 <!-- Twitter / X -->
 <!-- NOTE: X/Twitter aggressively caches link previews. After deploying a new
@@ -91,10 +98,10 @@
 <meta name="twitter:site" content="@RunTheGG" />
 <meta name="twitter:creator" content="@RunTheGG" />
 <meta name="twitter:url" content="https://runthe.gg/soccer/" />
-<meta name="twitter:title" content="Run The Pitch: Soccer Draft Game" />
-<meta name="twitter:description" content="Spin. Pick. Conquer. Draft a squad of legends, then win a club season or the World Cup." />
+<meta name="twitter:title" content="RunThePitch: World Cup Game" />
+<meta name="twitter:description" content="Spin. Pick. Conquer. Build your dream World Cup squad and simulate your run to glory." />
 <meta name="twitter:image" content="https://runthe.gg/assets/runthepitch-og-image_1200x630.png?v=5" />
-<meta name="twitter:image:alt" content="Run The Pitch, a soccer draft game. Spin. Pick. Conquer." />
+<meta name="twitter:image:alt" content="RunThePitch World Cup Game, Spin. Pick. Conquer." />
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -924,10 +931,12 @@
     text-align:center;padding:0 10px;color:var(--ink);overflow-wrap:anywhere;}
   .pcard .club-wcs{font-size:11px;font-weight:700;opacity:.8;margin:2px 0 4px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   /* Front screen A: two sides on one screen. Club in maroon and wider, World Cup in teal. */
-  .sides{position:relative;z-index:2;display:grid;grid-template-columns:1.25fr 1fr;gap:8px;width:100%;max-width:460px;margin:4px auto 0;text-align:left;}
-  .side{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;min-width:0;min-height:176px;padding:28px 10px 10px;border-radius:14px;color:#fff;overflow:hidden;box-shadow:var(--shadow-sm);}
-  .side-club{background:radial-gradient(120% 90% at 20% 0%,#B23A5E 0%,#8A1538 45%,#3d0a1c 100%);border:2px solid var(--gold);}
-  .side-wc{background:radial-gradient(120% 90% at 80% 0%,#1FA886 0%,#0f6f57 45%,#07362b 100%);border:2px solid rgba(255,255,255,.28);}
+  .sides{position:relative;z-index:2;width:100%;max-width:460px;margin:2px auto 0;}
+  .sides:not(.two) .side-club,.sides:not(.two) .side-kicker,.sides:not(.two) .side-name{display:none;}
+  .sides.two{display:grid;grid-template-columns:1.25fr 1fr;gap:8px;margin-top:4px;text-align:left;}
+  .sides.two .side{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;min-width:0;min-height:176px;padding:28px 10px 10px;border-radius:14px;color:#fff;overflow:hidden;box-shadow:var(--shadow-sm);}
+  .sides.two .side-club{background:radial-gradient(120% 90% at 20% 0%,#B23A5E 0%,#8A1538 45%,#3d0a1c 100%);border:2px solid var(--gold);}
+  .sides.two .side-wc{background:radial-gradient(120% 90% at 80% 0%,#1FA886 0%,#0f6f57 45%,#07362b 100%);border:2px solid rgba(255,255,255,.28);}
   .side-tag{position:absolute;top:8px;left:8px;background:var(--gold);color:#1a1205;font-weight:900;font-size:9px;letter-spacing:1px;text-transform:uppercase;padding:3px 7px;border-radius:5px;}
   .side-kicker{font-weight:800;font-size:9.5px;letter-spacing:.8px;text-transform:uppercase;line-height:1.3;opacity:.92;}
   .side-club .side-kicker{color:#FFC9D6;} .side-wc .side-kicker{color:#B9F5E3;}
@@ -940,8 +949,8 @@
   .side-play .btn-sub{font-weight:700;font-size:9px;letter-spacing:.4px;text-transform:uppercase;opacity:.95;white-space:nowrap;}
   #btn-club.side-play{background:var(--red);color:#fff;}
   #btn-start.side-play{background:var(--gold);color:#1a1205;}
-  .side-club{padding-top:36px;}
-  @media (max-width:359px){ .sides{gap:6px;} .side{padding:26px 8px 8px;} .side-name{font-size:26px;} .side-wc .side-name{font-size:21px;} .side-play .btn-label{font-size:17px;} }
+  .sides.two .side-club{padding-top:36px;}
+  @media (max-width:359px){ .sides.two{gap:6px;} .sides.two .side{padding:26px 8px 8px;} .side-name{font-size:26px;} .side-wc .side-name{font-size:21px;} .side-play .btn-label{font-size:17px;} }
   /* Club Season. The World Cup side's look with maroon where that side uses teal (the owner's call). */
   .cs-wrap{--cs:#C2456B;--cs-deep:#8A1538;max-width:560px;margin:0 auto;padding:4px 0 24px;display:flex;flex-direction:column;gap:12px;color:#F3E7CF;}
   .cs-card{border-radius:14px;background:#141024;border:1.5px solid #3a2140;padding:12px;}
@@ -3494,7 +3503,7 @@ window.GA_ID='G-L29P5MRWKE';
 
   <div class="masthead">
     <span class="logo-badge"><img class="logo-light" src="/assets/runthepitch-logo-full_navytext_filled-shield_transparent.png" alt="RunThePitch" width="1983" height="793" /><img class="logo-dark" src="/assets/runthepitch-logo-full_shield-navy_transparent.png" alt="RunThePitch" width="1983" height="793" /></span>
-    <span class="edition">Club &amp; Country</span>
+    <span class="edition">World Cup Game</span>
   </div>
 
   <!-- account bar: sits directly under the title, visible on every screen.
@@ -3718,7 +3727,7 @@ window.GA_ID='G-L29P5MRWKE';
         <path class="trophy-glint" d="M25 5.5 C 22 10.5 22 18.5 26 23.5 C 23 17.5 23 10.5 27 5.5 Z" fill="#fff" opacity="0"/>
       </svg></div>
       <h1 class="display">Spin. Pick. Conquer.</h1>
-      <p class="hero-sub">Draft a squad of legends. Win a club season or the World Cup.</p>
+      <p class="hero-sub" id="hero-sub">Draft a squad of World Cup legends and simulate your run to the trophy.</p>
 
       <!-- 3-second micro-demo (replaces the wall of rules): a spin locks a random
            nation + year, then a player card flips in, "that's it, your turn." -->
@@ -3754,7 +3763,8 @@ window.GA_ID='G-L29P5MRWKE';
 
       <!-- TWO SIDES ON ONE SCREEN (the owner's pick, front screen A, 2026-11-26): the club side
            in maroon and wider, the World Cup side in teal, each with its own Play. Golf's home
-           does the same with the Tour and Putt Putt. -->
+           does the same with the Tour and Putt Putt. A PREVIEW: homeTwoSides() adds .two after
+           /soccer/?club=1. Without it this block is today's one START WORLD CUP button. -->
       <div class="sides" id="home-sides">
         <div class="side side-club">
           <span class="side-tag">New · In season</span>
@@ -3769,9 +3779,9 @@ window.GA_ID='G-L29P5MRWKE';
         <div class="side side-wc">
           <div class="side-kicker">Spin a nation and a year.</div>
           <div class="side-name">World Cup Side</div>
-          <button id="btn-start" type="button" class="btn big side-play" disabled>
-            <span class="btn-label">Loading…</span>
-            <span class="btn-sub">Draft a World Cup XI</span>
+          <button id="btn-start" type="button" class="btn red big home-primary" disabled>
+            <span class="btn-label">Loading squads…</span>
+            <span class="btn-sub">Draft a squad &amp; win the World Cup</span>
           </button>
         </div>
       </div>
@@ -4997,6 +5007,18 @@ function clubOpponentPool(){
 }
 function startClubSetup(){ sideClub=true; loadClubPool(); goToDraftSetup(); }
 
+function clubPreviewOn(){ try{ return localStorage.getItem('rtp_club_preview')==='1'; }catch(e){ return false; } }
+// Front screen A, switched on: both sides, each with its own Play, and the two-sides wording.
+function homeTwoSides(){
+  const box=$('home-sides'), b=$('btn-start'), bc=$('btn-club'); if(!box || !b || !bc) return;
+  box.classList.add('two');
+  b.classList.remove('red','home-primary'); b.classList.add('side-play');
+  const set=(el,sel,t)=>{ const n=el.querySelector(sel); if(n) n.textContent=t; };
+  set(b,'.btn-label','PLAY'); set(b,'.btn-sub','Draft a World Cup XI');
+  bc.disabled=false; set(bc,'.btn-label','PLAY');
+  const hs=$('hero-sub'); if(hs) hs.textContent='Draft a squad of legends. Win a club season or the World Cup.';
+  const ed=document.querySelector('.masthead .edition'); if(ed) ed.textContent='Club & Country';
+}
 // ============================================================
 //  THE CLUB SEASON
 // ============================================================
@@ -5529,7 +5551,7 @@ function showScreen(name){
   { const ed=document.querySelector('.masthead .edition');
     if(ed){
       const club = name==='setup' ? sideClub : (isClub() && ['home','select','sim','reveal','report','season'].includes(name));
-      ed.textContent = club ? 'Club Side' : (name==='start' ? 'Club & Country' : 'World Cup Side');
+      ed.textContent = club ? 'Club Side' : (clubPreviewOn() ? (name==='start' ? 'Club & Country' : 'World Cup Side') : 'World Cup Game');
     } }
   // Hide the mobile ad strip on the full-viewport / sensitive screens (sim,
   // results/share, draft select, pitch reveal). Additive, no game logic touched.
@@ -5632,11 +5654,11 @@ async function boot(){
   const b = $('btn-start');
   b.disabled = false;
   const bLabel = b.querySelector('.btn-label');
-  if(bLabel) bLabel.textContent = 'PLAY'; else b.textContent = 'PLAY';
-  // The club side's door is open to everyone (the preview switch came off with front screen A).
-  // Its pool still loads only when the door is used (startClubSetup), never on a World Cup visit.
-  const bc = $('btn-club');
-  if(bc){ bc.disabled=false; const l=bc.querySelector('.btn-label'); if(l) l.textContent='PLAY'; }
+  if(bLabel) bLabel.textContent = 'START WORLD CUP'; else b.textContent = 'START WORLD CUP';
+  // Front screen A (two sides on one screen) is a preview: it shows only after /soccer/?club=1.
+  // Without the switch the front screen is today's, one START WORLD CUP button. The club pool
+  // still loads only when the club door is used (startClubSetup), never on a World Cup visit.
+  if(clubPreviewOn()) homeTwoSides();
   const bd = $('btn-daily');
   if(bd){ bd.style.display=''; }   // Daily Challenge is live
   const bdb = $('btn-daily-board');
@@ -9783,7 +9805,7 @@ async function nativeShareWithImage(){
 
   const NATIVE_SHARE_URL='https://runthe.gg/soccer/?utm_source=native_share&utm_medium=social&utm_campaign=soccer';
   if(file && navigator.canShare && navigator.canShare({files:[file]})){
-    try{ await navigator.share({ files:[file], text, title:'Run The Pitch: Soccer Draft Game', url:NATIVE_SHARE_URL }); return; }
+    try{ await navigator.share({ files:[file], text, title:'RunThePitch: World Cup Game', url:NATIVE_SHARE_URL }); return; }
     catch(e){ if(e && e.name==='AbortError') return; }
   }
   // Desktop / no file-share: download the image so it can still be posted, + copy text.
@@ -9797,7 +9819,7 @@ async function nativeShareWithImage(){
     }catch(e){ /* fall through */ }
   }
   if(navigator.share){
-    try{ await navigator.share({ text, title:'Run The Pitch: Soccer Draft Game', url:NATIVE_SHARE_URL }); return; }
+    try{ await navigator.share({ text, title:'RunThePitch: World Cup Game', url:NATIVE_SHARE_URL }); return; }
     catch(e){ if(e && e.name==='AbortError') return; }
   }
   await copyToClipboard(reportText()); showToast('Copied to clipboard ✓');
@@ -9844,7 +9866,7 @@ async function copyReport(){
   const text=reportText();   // message + runthe.gg link
   if(navigator.share){
     try{
-      await navigator.share({ title:'Run The Pitch: Soccer Draft Game', text });
+      await navigator.share({ title:'RunThePitch: World Cup Game', text });
       return;
     }catch(e){
       if(e && e.name==='AbortError') return; // user dismissed the share sheet
