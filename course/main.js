@@ -7,15 +7,15 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=11';
-import { MAP } from './map.js?v=8';
-import { startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=11';
+import { CONFIG, GAME } from './config.js?v=12';
+import { MAP } from './map.js?v=10';
+import { startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=12';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=11';
-import { createStore } from './store.js?v=11';
+import { makeBot } from './bot.js?v=12';
+import { createStore } from './store.js?v=12';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=17';
+import { createRenderer } from './render.js?v=18';
 
 const $ = id => document.getElementById(id);
 const money = n => (n < 0 ? '-$' + (-n).toLocaleString('en-US') : '$' + n.toLocaleString('en-US'));
@@ -47,6 +47,7 @@ function fx(type, x, y, n, it) {
   if (type === 'cash' || type === 'tip') { if (n > 0) floatText(x, y, '+' + money(n)); if (navigator.vibrate) navigator.vibrate(12); }
   else if (type === 'refund') floatText(x, y, money(-n), true);
   else if (type === 'pad') { floatText(x, y, money(-(it ? it.cost : cfg.economy.pads[n].cost)), true); burst(x, y); pin = null; analytics.track('pad_buy', it && it.layout ? { id: n, layout: it.layout } : { id: n }); if (it && it.layout) banner('Mow the plot clear. It opens the next morning.', 3200); if (R) R.rebuild(S, ctx); }
+  else if (type === 'layout') { floatText(x, y, money(-it.cost), true); burst(x, y); analytics.track('layout', { ord: n, layout: it.layout }); banner('Hole ' + n + ' is ' + cfg.economy.layouts[it.layout].name + ' now. Par ' + it.par + '.', 3200); if (R) R.rebuild(S, ctx); }
   else if (type === 'tier') { banner(cfg.economy.tiers[n].name + ' from tomorrow. Higher fees. More groups.', 3600); burst(x, y); pin = null; analytics.track('tier', { id: n }); if (navigator.vibrate) navigator.vibrate(30); }
   else if (type === 'hire') { banner(cfg.economy.staff[n].name + ' hired'); burst(x, y); pin = null; analytics.track('hire', { id: n }); if (navigator.vibrate) navigator.vibrate(20); if (R) R.rebuild(S, ctx); }
   else if (type === 'closed') closed();
@@ -277,9 +278,11 @@ const WHAT = { boots: 'You walk faster.', shop: 'Faster check in. Every fee goes
   my_cart: 'Your cart is faster.', hole_1: 'Hole 1 earns more. Its green lasts longer.', hole_2: 'Hole 2 earns more. Its green lasts longer.', hole_3: 'Hole 3 earns more. Its green lasts longer.',
   cart_barn: 'More from cart rentals. Faster rounds.', gardens: 'A prettier course. Better reviews.', parking: 'More groups book a tee time.', clubhouse: 'Bigger tips. Groups wait longer at the counter.',
   putting_green: 'Golfers pay to warm up. They wait longer on the course.', snack_shack: 'Golfers spend more at the turn.', driving_range: 'Golfers spend more on range balls.',
-  hole_4: 'Hole 4 earns more. Its green lasts longer.', hole_5: 'Hole 5 earns more. Its green lasts longer.', hole_6: 'Hole 6 earns more. Its green lasts longer.' };
+  hole_4: 'Hole 4 earns more. Its green lasts longer.', hole_5: 'Hole 5 earns more. Its green lasts longer.', hole_6: 'Hole 6 earns more. Its green lasts longer.',
+  hole_7: 'Hole 7 earns more. Its green lasts longer.', hole_8: 'Hole 8 earns more. Its green lasts longer.', hole_9: 'Hole 9 earns more. Its green lasts longer.' };
 const BUILD = { cart_barn: 'Golfers ride. Rounds go faster. A rental fee.', putting_green: 'A place to warm up. A small fee a golfer.', snack_shack: 'Food at the turn. Money from every golfer.',
-  driving_range: 'Range balls. Money from every golfer.', bev_cart: 'Drinks for groups stuck on the course. They calm down and they pay.' };
+  driving_range: 'Range balls. Money from every golfer.', bev_cart: 'Drinks for groups stuck on the course. They calm down and they pay.',
+  hole_7: 'One more hole. More money a round.', hole_8: 'One more hole. More money a round.', hole_9: 'One more hole. More money a round.' };
 /* a new hole is bought in one of three layouts (MAP.layouts) */
 const LAYOUT = { short: 'Plays fast. Fewer jams. The lowest fee.', classic: 'A fair test. A little more a round.', signature: 'Water and sand. Golfers pay the most. Reviews love it.' };
 function openSheet(id) { $(id).classList.add('on'); paused = true; input.release(); }
@@ -287,8 +290,8 @@ function closeSheet(id) { $(id).classList.remove('on'); paused = document.hidden
 const WHO = { clerk: 'Checks groups in for you.', starter: 'Sends groups off tee 1 for you.', greenskeeper: 'Cuts the greens at dawn for you.', attendant: 'Hands out cart keys for you.',
   cook: 'Serves at the Snack Shack for you.', range_hand: 'Keeps the range in balls for you.',
   driver: 'Takes drinks to waiting groups for you.', marshal: 'Hurries slow groups for you.' };
-const titleOf = (it, here) => (it.kind === 'design' ? it.name : it.layout ? (here ? '' : 'Hole ' + it.hole + ': ') + it.name + ' · ' + it.yards + ' yards' : it.kind === 'build' ? 'Build the ' + it.name : it.kind === 'hire' ? 'Hire a ' + it.name : it.kind === 'tier' ? it.name : it.name + ' · Level ' + it.level);
-const whatOf = it => (it.kind === 'design' ? (S.phase === 'after' ? 'Bunkers, trees and water. Reviews like a good looking hole. It plays a little slower.' : 'Design it after hours, when the course is empty.') : it.layout ? LAYOUT[it.layout] : it.kind === 'build' ? BUILD[it.id] : it.kind === 'hire' ? WHO[it.id] : it.kind === 'tier' ? tierWhat(it) : WHAT[it.id]) || '';
+const titleOf = (it, here) => (it.kind === 'design' ? it.name : it.kind === 'layout' ? 'Rebuild: ' + it.name + ' · ' + it.yards + ' yards' : it.layout ? (here ? '' : 'Hole ' + it.hole + ': ') + it.name + ' · ' + it.yards + ' yards' : it.kind === 'build' ? 'Build the ' + it.name : it.kind === 'hire' ? 'Hire a ' + it.name : it.kind === 'tier' ? it.name : it.name + ' · Level ' + it.level);
+const whatOf = it => (it.kind === 'design' ? (S.phase === 'after' ? 'Bunkers, trees and water. Reviews like a good looking hole. It plays a little slower.' : 'Design it after hours, when the course is empty.') : it.kind === 'layout' ? LAYOUT[it.layout] + (S.designs[it.hole] ? ' Clears your design here.' : '') + (it.locked ? ' After hours only.' : '') : it.layout ? LAYOUT[it.layout] : it.kind === 'build' ? BUILD[it.id] : it.kind === 'hire' ? WHO[it.id] : it.kind === 'tier' ? tierWhat(it) : WHAT[it.id]) || '';
 function tierWhat(it) {
   if (it.done) return 'The new prices start in the morning.';
   const say = 'Higher fees. More groups. League players. A bigger goal.';
@@ -321,12 +324,12 @@ function paintPlace(pid) {
   $('placeTitle').textContent = card.name; $('placeCash').textContent = money(S.cash);
   const hole = cfg.economy.places[pid].build && cfg.economy.pads[cfg.economy.places[pid].build].kind === 'hole';
   $('placeNote').textContent = card.st === 'locked' ? card.need + '.' : card.st === 'building' ? (hole ? 'It opens tomorrow morning.' : 'It is being built.')
-    : card.st === 'clearing' ? 'Mow the plot clear. It opens the next morning.' : hole && card.st === 'open' ? 'Pick a layout. You cannot change it later.' : card.items.every(i => i.done) ? 'Nothing more to buy here.' : '';
+    : card.st === 'clearing' ? 'Mow the plot clear. It opens the next morning.' : hole && card.st === 'open' && map.layouts[cfg.economy.pads[cfg.economy.places[pid].build].hole] ? 'Pick a layout. You can rebuild it later, after hours.' : card.items.every(i => i.done) ? 'Nothing more to buy here.' : '';
   for (const it of card.items) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'go' + (it.can ? ' can' : '');
     if (it.done) { b.textContent = it.kind === 'hire' ? 'Hired' : it.kind === 'tier' ? 'Soon' : 'Max'; b.disabled = true; }
     else {
-      b.textContent = it.kind === 'build' ? 'Build' : it.kind === 'hire' ? 'Hire' : it.kind === 'tier' ? (it.locked ? 'Locked' : 'Step up') : 'Level up'; const c = document.createElement('small'); c.textContent = money(it.cost); b.append(c);
+      b.textContent = it.kind === 'build' ? 'Build' : it.kind === 'layout' ? (it.locked ? 'Tonight' : 'Rebuild') : it.kind === 'hire' ? 'Hire' : it.kind === 'tier' ? (it.locked ? 'Locked' : 'Step up') : 'Level up'; const c = document.createElement('small'); c.textContent = money(it.cost); b.append(c);
       b.disabled = !it.can;
       b.addEventListener('click', () => { command(S, 'buy', it.kind, it.id); if (R) R.snapshot(S); step(S, ctx); hud(true); paintPlace(pid); });
     }

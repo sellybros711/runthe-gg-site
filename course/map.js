@@ -1,7 +1,7 @@
 /* Run The Course: the property, laid out for all 18 holes from the first day.
  *
  * World units: x east, y north, 1 unit = CONFIG.shot.yardsPerUnit yards.
- * Holes 1 to 3 are open. Holes 4 to 18 sit in their final places as locked
+ * Holes 1 to 6 are open (the owner, 2026-11-30: start with six). Holes 7 to 18 sit in their final places as locked
  * plots (the owner, 2026-11-30: "Map should have all 18 holes with most locked
  * to start"). The front nine loops north and west and comes home east of the
  * clubhouse; the back nine starts by the snack shack, loops through the east
@@ -42,7 +42,8 @@ export const MAP = {
     clubhouse: { x: -10, y: -3 }, shop: { x: 10, y: 1.5 }, starter: { x: 3, y: 19.5 }, shed: { x: -19, y: 3 },
     parking: { x: 1.5, y: -22.5 }, gardens: { x: -7, y: 9.5 }, hole_1: { x: 15, y: 30 }, hole_2: { x: 63, y: 45.5 }, hole_3: { x: 35, y: 12.5 },
     cart_barn: { x: 17, y: -6 }, putting_green: { x: 25, y: 5.5 }, snack_shack: { x: 31.5, y: -16.5 }, driving_range: { x: -24, y: -31 }, hole_4: { x: -3, y: 25 },
-    hole_5: { x: -63, y: 34 }, hole_6: { x: -44, y: 61 }, bev_cart: { x: 22, y: -12 }, marshal: { x: -22, y: -4 }
+    hole_5: { x: -63, y: 34 }, hole_6: { x: -44, y: 61 }, bev_cart: { x: 22, y: -12 }, marshal: { x: -22, y: -4 },
+    hole_7: { x: 16, y: 57 }, hole_8: { x: 75, y: 53 }, hole_9: { x: 88, y: 28 }
   },
   /* the hands-on stations: the ring you stand in, and where the group stands */
   keys: { ring: { x: 12.8, y: -1.2 }, spot: { x: 10.4, y: -1.6 } },
@@ -74,8 +75,9 @@ export const MAP = {
     { ord: 17, par: 3, template: 'plot', line: [{ x: 106, y: -36 }, { x: 88, y: -40 }] },
     { ord: 18, par: 4, template: 'plot', line: [{ x: 78, y: -44 }, { x: 54, y: -42 }, { x: 32, y: -33 }] }
   ],
-  openAtStart: [1, 2, 3],
-  /* THE LAYOUTS. Holes 4 to 6 are built to one of three layouts, chosen when the hole is bought.
+  openAtStart: [1, 2, 3, 4, 5, 6],
+  /* THE LAYOUTS. Holes 4 to 6 are built to one of three layouts. They open on `classic`, and one can be
+     rebuilt to another after hours (the owner, 2026-11-30).
      Each keeps the hole's tee and finds its own green. `classic` is the line in `holes` above, and
      the one a hole gets if it was bought before there was a choice. Hazards are in world units:
      a bunker slows the next shot, water costs a stroke (shot.js). What each layout pays and how it
