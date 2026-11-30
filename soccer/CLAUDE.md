@@ -61,6 +61,11 @@ node scripts/check-home-games.mjs              the home page card
   for the top four. The rules and the league's own match model are in `soccer/club.js`
   (`SEASON`); the screen is `renderSeason()`. `check-club` holds the title odds by squad rating.
   Change the model, the bands or the pool and rerun it, and move any copy that quotes a chance.
+- **The Club Cup is played on the live match screen, and the season's model still decides it.**
+  `RTPClub.seasonCup` settles each tie first; `seasonCupMatch` turns that result into a match the
+  screen plays (`seasonCupLive`). Never let the match screen simulate a cup tie itself: the
+  table, the board and the title odds would stop agreeing with what the player watched. The
+  season is posted once, by `seasonFinish`, after the last whistle.
 - The cup's sides sit on the World Cup pool's rating scale, and the wheel is weighted by squad
   size, so both sides draft to the same strength and the published odds hold for both.
   `check-club` measures it. Change the spin or the pool and rerun it.
