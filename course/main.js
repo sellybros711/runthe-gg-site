@@ -15,7 +15,7 @@ import { makeBot } from './bot.js?v=12';
 import { createStore } from './store.js?v=12';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=26';
+import { createRenderer } from './render.js?v=27';
 import './land.js?v=3';   // fetched beside render.js, which uses it, not after it
 
 const $ = id => document.getElementById(id);
@@ -157,11 +157,22 @@ $('nextDay').addEventListener('click', () => {
 /* ---- the HUD ---- */
 const SH = [];
 let hudCash = -1, hudStars = -1, hudClock = '', hudSheet = '', hudMode = '';
+/* the cash counts up to its new value, and bumps when money comes in */
+let shownCash = null, countRaf = 0;
+function countTo(v, up) {
+  const el = $('cash');
+  if (shownCash === null || Math.abs(v - shownCash) > 5000) { shownCash = v; el.textContent = money(v); return; }
+  const from = shownCash, t0 = performance.now(); shownCash = v; cancelAnimationFrame(countRaf);
+  if (up) { el.classList.add('bump'); setTimeout(() => el.classList.remove('bump'), 220); }
+  const tick = now => { const t = Math.min(1, (now - t0) / 450), e = 1 - Math.pow(1 - t, 3); el.textContent = money(Math.round(from + (v - from) * e)); if (t < 1) countRaf = requestAnimationFrame(tick); };
+  countRaf = requestAnimationFrame(tick);
+}
 function hud(force) {
   const earned = S.tally.fees - S.tally.refunds + S.tally.tips + S.tally.extras;
   if (force || S.cash !== hudCash || earned !== hud.e) {
+    const up = hudCash >= 0 && S.cash > hudCash;
     hudCash = S.cash; hud.e = earned;
-    $('cash').textContent = money(S.cash);
+    countTo(S.cash, up);
     $('goalLabel').textContent = 'Today ' + money(earned) + ' / ' + money(S.goal);
     const f = $('barFill'); f.style.width = Math.min(100, S.goal ? earned / S.goal * 100 : 100) + '%'; f.classList.toggle('met', earned >= S.goal);
   }
@@ -298,11 +309,21 @@ function tierWhat(it) {
   const say = 'Higher fees. More groups. League players. A bigger goal.';
   return it.locked ? say + ' Needs ' + it.holes + ' holes and ' + it.stars.toFixed(1) + ' stars. You have ' + it.have + ' holes and ' + S.stars.toFixed(2) + ' stars.' : say;
 }
+/* each kind of thing to buy has its own picture on its tile */
+const ICON = {
+  up: '<path d="M12 4l7 8h-4.5v8h-5v-8H5z" fill="#fff"/>',
+  build: '<path d="M14.5 3.5l6 6-2 2-1.5-1.5-8.5 8.5-3-3 8.5-8.5L12.5 5.5z" fill="#fff"/><path d="M4 20l3-3" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>',
+  hire: '<circle cx="12" cy="8" r="4" fill="#fff"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="#fff"/>',
+  tier: '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="#fff"/>',
+  design: '<path d="M4 20l1.2-4.8L15.5 4.9l3.6 3.6L8.8 18.8z" fill="#fff"/>',
+  layout: '<path d="M4 8h12l-3-3M20 16H8l3 3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'
+};
 function row(it, button, here) {
   const el = document.createElement('div'); el.className = 'item' + (it.done ? ' done' : '');
-  const h = document.createElement('h3'), p = document.createElement('p');
+  const h = document.createElement('h3'), p = document.createElement('p'), ico = document.createElement('div'), k = ICON[it.kind] ? it.kind : 'up';
+  ico.className = 'ico k-' + k; ico.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + '</svg>';
   h.textContent = titleOf(it, here); p.textContent = whatOf(it);
-  el.append(h, button, p);
+  el.append(ico, h, button, p);
   if (it.kind === 'up') { const pips = document.createElement('div'); pips.className = 'pips'; for (let i = 1; i <= it.max; i++) { const d = document.createElement('i'); if (i <= it.level) d.className = 'on'; pips.append(d); } el.append(pips); }
   return el;
 }

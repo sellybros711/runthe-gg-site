@@ -362,9 +362,13 @@ export function createRenderer(canvas, map, cfg) {
     function add(text, x, y, w, stand, dark, fade) {
       if (fade) fades.push(x, y, pos.length / 3);          // a pad's label fades out away from the player (draw)
       const cx = (n % cols) * CW, cy = Math.floor(n / cols) * CH; n++;
-      g.fillStyle = dark ? '#2c3540' : '#fffaf0'; g.beginPath(); g.roundRect(cx + 3, cy + 3, CW - 6, CH - 6, 14); g.fill();
-      g.fillStyle = dark ? '#fffaf0' : '#2c3540'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      let size = 30; g.font = '800 ' + size + 'px system-ui, sans-serif';
+      /* a label is a pill in the game's glass: a soft shadow, a gradient body, a bright top edge */
+      g.save(); g.shadowColor = 'rgba(10,20,28,0.35)'; g.shadowBlur = 6; g.shadowOffsetY = 2;
+      const gr = g.createLinearGradient(0, cy + 5, 0, cy + CH - 5); gr.addColorStop(0, dark ? '#3a4852' : '#ffffff'); gr.addColorStop(1, dark ? '#1f2a33' : '#f3ece0');
+      g.fillStyle = gr; g.beginPath(); g.roundRect(cx + 6, cy + 6, CW - 12, CH - 13, (CH - 13) / 2); g.fill(); g.restore();
+      g.strokeStyle = dark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.95)'; g.lineWidth = 2; g.beginPath(); g.roundRect(cx + 7, cy + 7, CW - 14, CH - 15, (CH - 15) / 2); g.stroke();
+      g.fillStyle = dark ? '#ffffff' : '#1f2b33'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      let size = 28; g.font = '800 ' + size + 'px system-ui, sans-serif';
       while (g.measureText(text).width > CW - 24 && size > 12) { size -= 2; g.font = '800 ' + size + 'px system-ui, sans-serif'; }
       g.fillText(text, cx + CW / 2, cy + CH / 2 + 1);
       const u0 = cx / cv.width, u1 = (cx + CW) / cv.width, v1 = 1 - cy / cv.height, v0 = 1 - (cy + CH) / cv.height, h = w / 4;
@@ -410,8 +414,12 @@ export function createRenderer(canvas, map, cfg) {
       if (!st.pad) continue;
       const cx = (n % cols) * CELL, cy = Math.floor(n / cols) * CELL, m = 10;
       g.save(); g.translate(cx, cy);
-      g.fillStyle = 'rgba(70,80,70,0.55)'; g.beginPath(); g.roundRect(m, m, CELL - m * 2, CELL - m * 2, 26); g.fill();
-      g.strokeStyle = '#ffffff'; g.lineWidth = 7; g.setLineDash([20, 13]); g.lineCap = 'round'; g.beginPath(); g.roundRect(m + 4, m + 4, CELL - m * 2 - 8, CELL - m * 2 - 8, 24); g.stroke(); g.setLineDash([]);
+      /* A PAD: a plate set in the grass with a soft inner glow and a clean bright rim, the picture in a disc, the price on a pill */
+      const pg2 = g.createRadialGradient(CELL / 2, CELL / 2, 10, CELL / 2, CELL / 2, CELL * 0.62); pg2.addColorStop(0, 'rgba(40,52,60,0.35)'); pg2.addColorStop(1, 'rgba(20,30,36,0.62)');
+      g.fillStyle = pg2; g.beginPath(); g.roundRect(m, m, CELL - m * 2, CELL - m * 2, 34); g.fill();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 6; g.beginPath(); g.roundRect(m + 3, m + 3, CELL - m * 2 - 6, CELL - m * 2 - 6, 31); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 3; g.beginPath(); g.roundRect(m + 12, m + 12, CELL - m * 2 - 24, CELL - m * 2 - 24, 24); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,0.18)'; g.beginPath(); g.arc(CELL / 2, 62, 34, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#ffffff'; g.strokeStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
       /* the picture: a hammer to build, a padlock when locked, an arrow up to level, a tick when nothing is left */
       const ix = CELL / 2, iy = 62, done = !isFinite(st.cost);
@@ -422,7 +430,9 @@ export function createRenderer(canvas, map, cfg) {
       else if (done) { g.beginPath(); g.moveTo(ix - 22, iy + 2); g.lineTo(ix - 6, iy + 18); g.lineTo(ix + 24, iy - 16); g.stroke(); }
       else { g.beginPath(); g.moveTo(ix, iy - 26); g.lineTo(ix + 26, iy + 2); g.lineTo(ix + 11, iy + 2); g.lineTo(ix + 11, iy + 26); g.lineTo(ix - 11, iy + 26); g.lineTo(ix - 11, iy + 2); g.lineTo(ix - 26, iy + 2); g.closePath(); g.fill(); }
       const price = st.st === 'locked' ? 'Locked' : st.st === 'clearing' ? 'Mow it' : st.st === 'building' ? 'Soon' : done ? 'Max' : money(st.cost);
-      g.font = '900 30px system-ui, sans-serif'; g.fillText(price, ix, 118);
+      g.font = '900 26px system-ui, sans-serif'; const pw2 = Math.min(CELL - 30, g.measureText(price).width + 30);
+      g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(ix - pw2 / 2, 101, pw2, 34, 17); g.fill();
+      g.fillStyle = '#1f2b33'; g.fillText(price, ix, 119);
       g.restore();
       const u0 = cx / cv.width, u1 = (cx + CELL) / cv.width, v1 = 1 - cy / cv.height, v0 = 1 - (cy + CELL) / cv.height, h = PAD_SIZE / 2, z = -st.y;
       index[st.id] = pos.length / 3;
