@@ -4895,7 +4895,7 @@ async function browser() {
           const t = [...document.querySelectorAll('.k-toast')].filter((e) => e.textContent === w).pop();
           if (!t) return null;
           const a = t.getBoundingClientRect(), hits = [];
-          document.querySelectorAll('#cr-next, .cr-choice, #s-car .k-tabbar button').forEach((c) => { const q = c.getBoundingClientRect(); if (q.height && q.top < a.bottom && q.bottom > a.top && q.left < a.right && q.right > a.left) hits.push(c.id || c.className); });
+          document.querySelectorAll('#cr-next, .cr-choice, #cr-shell .k-tabbar button').forEach((c) => { const q = c.getBoundingClientRect(); if (q.height && q.top < a.bottom && q.bottom > a.top && q.left < a.right && q.right > a.left) hits.push(c.id || c.className); });
           const out = { hits, pe: getComputedStyle(t).pointerEvents, t: [Math.round(a.top), Math.round(a.bottom)] };
           const L = RTF_CAREER_UI.state().cur; L.team = window.__wasTeam; RTF_CAREER_UI.paintPress({ beats: [], result: null });
           return out;

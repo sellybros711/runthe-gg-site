@@ -2173,7 +2173,7 @@ function cardKey(c){ return (c.key || c.id || '') + '|' + c.title; }
    along the foot; a desktop's rail does not. */
 function toastLift(){
   var lim = window.innerHeight;
-  [$('cr-card'), $('cr-dock'), document.querySelector('#s-car .k-tabbar')].forEach(function(e){
+  [$('cr-card'), $('cr-dock'), document.querySelector('#cr-shell .k-tabbar')].forEach(function(e){
     if (!e) return;
     var cs = getComputedStyle(e);
     if (cs.position !== 'fixed' || cs.display === 'none' || e.offsetWidth < window.innerWidth * 0.6) return;
