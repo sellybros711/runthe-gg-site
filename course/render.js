@@ -189,6 +189,23 @@ export function createRenderer(canvas, map, cfg) {
   const natMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   let natural = null, greenMesh = null, waterMesh = null, turf = null, pendingDetail = null, landReady = false;
   const seen = new Set(), anims = [], standing = new Set(); let builtOnce = false;
+  /* CONSTRUCTION DUST (the owner, 2026-11-30: "more of like construction clouds", not confetti): soft sandy puffs that
+     billow out and up from where something is built or cleared, then thin away. A pool of sprites, reused. */
+  const dustTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(30, 28, 2, 32, 32, 31);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const puffs = [];
+  for (let i = 0; i < 48; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, color: 0xe2d6bc, transparent: true, depthWrite: false, opacity: 0 })); m.visible = false; m.renderOrder = 5; scene.add(m); puffs.push({ m, t0: -1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1, life: 1 }); }
+  let puffNext = 0;
+  function dust(x, y, r) {
+    const h = hAt(x, y);
+    for (let k = 0; k < 16; k++) {
+      const p = puffs[puffNext++ % puffs.length], a = k / 16 * 6.283 + Math.random() * 0.5, d = r * (0.25 + 0.55 * Math.random()), sp = r * (0.5 + 0.6 * Math.random());
+      p.x = x + Math.cos(a) * d; p.y = h + 0.2 + Math.random() * 0.4; p.z = -(y + Math.sin(a) * d);
+      p.vx = Math.cos(a) * sp; p.vz = -Math.sin(a) * sp; p.vy = 0.7 + Math.random() * 0.9; p.s = r * (1.0 + Math.random() * 0.7); p.life = 1.5 + Math.random() * 0.6; p.t0 = -1;
+      p.m.material.color.setHex(k % 3 ? 0xe2d6bc : 0xcfc2a6); p.m.visible = true; p.m.material.opacity = 0;
+    }
+  }
   const greenAt = {}; let greenF = null;
   const waterMat = new THREE.MeshPhongMaterial({ color: 0x2a7fc0, specular: 0xffffff, shininess: 120, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
   let world = null, labels = null, zoom = 14, viewW = 1, viewH = 1, dpr = 1;
@@ -1185,13 +1202,23 @@ export function createRenderer(canvas, map, cfg) {
         if (t >= 1) { a.g.visible = false; a.done = true; continue; }
         const inb = 2.70158 * t * t * t - 1.70158 * t * t, k = Math.max(0.001, 1 - inb);
         a.g.scale.set(Math.max(0.001, 1 - t * t), k, Math.max(0.001, 1 - t * t)); a.g.rotation.y = t * t * 1.6;
-        if (t > 0.2) ring(a.x, a.y, a.r * (0.4 + t * 1.6), cWhite, 0.12);
+        if (!a.puffed && t > 0.1) { a.puffed = true; dust(a.x, a.y, a.r * 0.9); }
         continue;
       }
       if (t >= 1) { a.g.scale.set(1, 1, 1); a.done = true; continue; }
       const u = t - 1, back = 1 + 2.70158 * u * u * u + 1.70158 * u * u, out = 1 - Math.pow(1 - t, 3);
       a.g.scale.set(0.55 + 0.45 * out, Math.max(0.001, back), 0.55 + 0.45 * out);
-      if (t < 0.7) ring(a.x, a.y, a.r * (0.6 + t * 1.2), cWhite, 0.12);
+      if (!a.puffed) { a.puffed = true; dust(a.x, a.y, a.r * 0.8); }
+    }
+    for (const p of puffs) {
+      if (!p.m.visible) continue;
+      if (p.t0 < 0) p.t0 = time;
+      const t = (time - p.t0) / p.life;
+      if (t >= 1) { p.m.visible = false; continue; }
+      const e = t * (1 - t * 0.5);   // they slow as they spread
+      p.m.position.set(p.x + p.vx * e, p.y + p.vy * e, p.z + p.vz * e);
+      p.m.scale.setScalar(p.s * (0.55 + t * 1.5));
+      p.m.material.opacity = 0.9 * Math.min(1, t * 7) * Math.pow(1 - t, 1.3);
     }
     if (pendingDetail && S.tick >= 2) { const f = pendingDetail; pendingDetail = null; landReady = true; if (flatGround.parent) { scene.remove(flatGround); scene.add(land.ground); } f(); flagged = 0; }
     nRing = nFill = nShadow = nBody = nBall = nFig = nClub = 0;
@@ -1400,6 +1427,7 @@ export function createRenderer(canvas, map, cfg) {
   const artReady = new Promise(ok => { artStart = () => { artStart = null; loadArt().then(ok, () => ok(false)); }; });
   return { rebuild, snapshot, draw, resize, pick, project, artReady,
     fresh() { const a = anims.find(v => !v.done && v.t0 < 0); return a ? { x: a.x, y: a.y } : null; },
+    dust(x, y, r) { dust(x, y, r || 1.4); },
     setHelpers(st, lk) { stationsOf = st; looksOf = lk; },
     info() { const t = m => m ? Math.round(m.geometry.attributes.position.count / 3) : 0; return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
     lost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fn(); }); } };

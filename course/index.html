@@ -80,9 +80,6 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 .float.go{animation:rise .95s cubic-bezier(.2,.8,.3,1)}
 .float.neg{color:#ffd8cf}
 @keyframes rise{0%{opacity:0;margin-top:6px;scale:.7}15%{opacity:1;scale:1.1}30%{scale:1}100%{opacity:0;margin-top:-60px}}
-.spark{position:fixed;z-index:7;width:10px;height:10px;border-radius:50%;pointer-events:none;opacity:0}
-.spark.go{animation:spark .7s ease-out}
-@keyframes spark{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.4)}}
 
 /* the banner: news in the middle of the screen, with a tick */
 #banner{position:fixed;left:50%;top:36%;z-index:6;pointer-events:none;background:linear-gradient(180deg,#fffdf8,#fbf3e3);border-radius:22px;padding:14px 22px 14px 16px;font-size:20px;font-weight:900;box-shadow:var(--edge),0 18px 40px rgba(14,26,34,.25);opacity:0;transform:translate(-50%,-50%) scale(.85);transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.3,1.35);display:flex;align-items:center;gap:12px;max-width:86vw}
@@ -283,6 +280,6 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <script src="/arcade/auth-ui.js?v=9"></script>
 <!-- the model loader (three.js addons) asks for "three" by name; this says which copy -->
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=35"></script>
+<script type="module" src="main.js?v=37"></script>
 </body>
 </html>

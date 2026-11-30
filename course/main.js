@@ -15,7 +15,7 @@ import { makeBot } from './bot.js?v=12';
 import { createStore } from './store.js?v=12';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=29';
+import { createRenderer } from './render.js?v=31';
 import './land.js?v=3';   // fetched beside render.js, which uses it, not after it
 
 const $ = id => document.getElementById(id);
@@ -60,17 +60,8 @@ function fx(type, x, y, n, it) {
   else if (type === 'hurry') floatText(x, y, 'Pick it up!');
   else if (type === 'mown') floatText(x, y, n ? 'Green ' + n + ' cut' : 'Putting green cut');
 }
-const sparks = [], SPARK = ['#ff7a1a', '#f2c230', '#35c26b', '#3d7fd9', '#ff6b8a', '#fffaf0'];
-for (let i = 0; i < 12; i++) { const d = document.createElement('div'); d.className = 'spark'; d.style.background = SPARK[i % SPARK.length]; document.body.appendChild(d); sparks.push(d); }
-function burst(x, y) {
-  if (!R) return;
-  R.project(x, y, P);
-  for (let i = 0; i < sparks.length; i++) {
-    const d = sparks[i], a = i / sparks.length * 6.283;
-    d.style.left = P.x + 'px'; d.style.top = P.y + 'px'; d.style.setProperty('--dx', Math.cos(a) * 70 + 'px'); d.style.setProperty('--dy', Math.sin(a) * 70 - 20 + 'px');
-    d.classList.remove('go'); void d.offsetWidth; d.classList.add('go');
-  }
-}
+/* a small cloud of construction dust where you bought it (the owner, 2026-11-30: clouds, not confetti) */
+function burst(x, y) { if (R) R.dust(x, y, 1.3); }
 let bannerT = 0;
 function banner(text, ms) { const b = $('banner'); b.textContent = text; b.classList.add('on'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('on'), ms || 1600); }
 
