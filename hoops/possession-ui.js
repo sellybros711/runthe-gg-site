@@ -86,12 +86,12 @@ var CSS = [
 '.ps-call.g{color:#ffd166;}.ps-call.b{color:#ff8a7a;}',
 '@media (prefers-reduced-motion:no-preference){.ps-call{animation:psCall .3s cubic-bezier(.2,.8,.2,1) both;}}',
 '@keyframes psCall{0%{transform:translateX(-12%);opacity:0}100%{transform:none;opacity:1}}',
-'.ps-fbk{position:absolute;left:50%;top:22%;z-index:4;transform:translateX(-50%);padding:7px 10px;background:rgba(5,7,13,.85);box-shadow:0 0 0 2px #05070d;white-space:nowrap;font-family:var(--pixel,"Press Start 2P",monospace);font-size:12px;text-transform:uppercase;pointer-events:none;}',
+'.ps-fbk{position:absolute;left:50%;bottom:calc(var(--padh,190px) + 70px);z-index:4;transform:translateX(-50%);padding:7px 10px;background:rgba(5,7,13,.85);box-shadow:0 0 0 2px #05070d;white-space:nowrap;font-family:var(--pixel,"Press Start 2P",monospace);font-size:12px;text-transform:uppercase;pointer-events:none;}',
 '.ps-fbk[hidden]{display:none;}',
 '.ps-fbk.p{color:#ffd166;box-shadow:0 0 0 2px #ffd166;}.ps-fbk.g{color:#8ff0c2;}.ps-fbk.b{color:#ff8a7a;}',
 '.ps-pad{position:absolute;left:0;right:0;bottom:0;z-index:5;height:var(--padh,190px);}',
 '.ps-pad[hidden]{display:none;}',
-'.ps-zone{position:absolute;left:0;bottom:0;top:0;width:52%;touch-action:none;}',
+'.ps-zone{position:absolute;left:0;bottom:0;top:0;width:44%;touch-action:none;}',
 '.ps-base{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;background:rgba(11,14,26,.55);box-shadow:inset 0 0 0 3px rgba(205,214,244,.28);pointer-events:none;}',
 '.ps-knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:#cdd6f4;box-shadow:inset 0 -4px 0 0 #7f8bb3,0 0 0 3px #05070d;}',
 '.ps-zone.on .ps-base{background:rgba(11,14,26,.7);box-shadow:inset 0 0 0 3px rgba(255,209,102,.6);}',
@@ -102,12 +102,20 @@ var CSS = [
 '.ps-b.off{opacity:.45;}',
 '.ps-shoot{right:max(14px,env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));width:88px;height:88px;background:#ffd166;font-size:10px;}',
 '.ps-pass{right:118px;bottom:calc(30px + env(safe-area-inset-bottom,0px));width:66px;height:66px;background:#8ff0c2;}',
-'.ps-move{right:40px;bottom:calc(122px + env(safe-area-inset-bottom,0px));width:58px;height:58px;background:#cdd6f4;}',
+'.ps-mv{width:60px;height:60px;background:#cdd6f4;font-size:8px;line-height:1.25;text-align:center;}',
+'.ps-mv span{position:relative;z-index:1;}',
+'.ps-mv0{right:120px;bottom:calc(112px + env(safe-area-inset-bottom,0px));}',
+'.ps-mv1{right:34px;bottom:calc(124px + env(safe-area-inset-bottom,0px));}',
+'.ps-mv2{right:192px;bottom:calc(46px + env(safe-area-inset-bottom,0px));width:52px;height:52px;background:#ff9f6b;}',
+/* the cooldown: the face fills back up as the move comes back */
+'.ps-mv:before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(5,7,13,.62) calc(var(--cd,0) * 360deg),transparent 0);pointer-events:none;}',
+'.ps-mv.cd{color:rgba(5,7,13,.55);}',
 '.ps-keys{position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-family:var(--pixel,"Press Start 2P",monospace);font-size:8px;line-height:1.6;color:#7f8bb3;text-align:center;white-space:nowrap;pointer-events:none;}',
 '.ps.desk .ps-b{width:62px;height:62px;}',
 '.ps.desk .ps-shoot{width:74px;height:74px;bottom:18px;}',
 '.ps.desk .ps-pass{right:100px;bottom:22px;}',
-'.ps.desk .ps-move{right:30px;bottom:100px;width:50px;height:50px;}',
+'.ps.desk .ps-mv{width:54px;height:54px;}',
+'.ps.desk .ps-mv0{right:104px;bottom:96px;}','.ps.desk .ps-mv1{right:28px;bottom:102px;}','.ps.desk .ps-mv2{right:176px;bottom:26px;width:48px;height:48px;}',
 '.ps.desk .ps-base{width:92px;height:92px;margin:-46px 0 0 -46px;}',
 '.ps-end{position:absolute;left:0;right:0;bottom:0;z-index:6;padding:14px 16px calc(16px + env(safe-area-inset-bottom,0px));background:var(--k-panel,#111629);box-shadow:0 -3px 0 0 var(--oc2,#f0782d),0 -6px 0 0 #05070d;}',
 '.ps-end[hidden]{display:none;}',
@@ -164,9 +172,9 @@ function sprite(k, pose, R, may){
   return { cv: COARSE[key], s: R };
 }
 function warmKit(k, poses, R){ poses.forEach(function(p){ sprite(k, p, R, { n: 0 }); }); }
-var ME_POSES = ['dribble0', 'dribble1', 'dribble2', 'dribble3', 'walk0', 'walk1', 'walk2', 'walk3', 'stand', 'shot0', 'shot1', 'shot2', 'shot3', 'shot4', 'cheer0', 'cheer1', 'sad0', 'dunk2', 'dunk3', 'dunk4'];
+var ME_POSES = ['block1', 'dribble0', 'dribble1', 'dribble2', 'dribble3', 'walk0', 'walk1', 'walk2', 'walk3', 'stand', 'shot0', 'shot1', 'shot2', 'shot3', 'shot4', 'cheer0', 'cheer1', 'sad0', 'dunk2', 'dunk3', 'dunk4'];
 var MATE_POSES = ['stand', 'walk0', 'walk1', 'walk2', 'walk3', 'ball', 'shot1', 'shot2', 'shot3', 'shot4', 'cheer0'];
-var DEF_POSES = ['block0', 'walk0', 'walk1', 'walk2', 'walk3', 'stand', 'block1', 'block2', 'sad0', 'cheer0'];
+var DEF_POSES = ['block0', 'walk0', 'walk1', 'walk2', 'walk3', 'stand', 'block1', 'block2', 'sad2', 'sad0', 'cheer0'];
 
 /* THE FIT. Device pixels throughout: a cell is R whole device pixels, the
    floor is S device pixels a foot across and S*F deep (the camera looks down
@@ -262,8 +270,9 @@ var CALLS = {
   three: ['BANG!', 'FROM DEEP!', 'SPLASH!'], mid: ['GOT IT!', 'MONEY!', 'WET!'], rim: ['THROWS IT DOWN!', 'AND THE FINISH!', 'HAMMER!'],
   mate: ['FOUND HIM. BUCKET!', 'WHAT A PASS!', 'THE OPEN MAN. YES!'],
   miss: ['NO GOOD', 'OFF THE IRON', 'RIMS OUT'], mateMiss: ['GOOD LOOK. NO GOOD.', 'OFF THE RIM'],
-  picked: ['PICKED OFF'], stripped: ['STRIPPED'], out: ['OUT OF BOUNDS'], clock: ['OUT OF TIME'],
+  picked: ['PICKED OFF'], stripped: ['STRIPPED'], charge: ['CHARGE'], hook: ['HOOK SHOT. GOOD!', 'SKY HOOK!'], out: ['OUT OF BOUNDS'], clock: ['OUT OF TIME'],
 };
+var MOVE_WORD = { cross: 'Crossover', stepback: 'Step back', drop: 'Drop step', fake: 'Pump fake' };
 var CTX_WORD = { buzzer: 'TIED', clutch: 'TIED', post: 'DOWN 1', poster: 'RUNOUT' };
 var KEYS = { w: [0, 1], arrowup: [0, 1], s: [0, -1], arrowdown: [0, -1], a: [-1, 0], arrowleft: [-1, 0], d: [1, 0], arrowright: [1, 0] };
 
@@ -274,6 +283,12 @@ function play(host, o){
   cssOnce();
   if (LIVE) LIVE.stop();
   var spec = o.spec, card = o.card, kind = spec.kind;
+  /* YOUR MOVES ARE YOUR POSITION'S: the buttons are the ones possession.js
+     gives this man (guards and wings cross and step back, bigs drop step and
+     fake), in its order, on Q, R and Shift */
+  var st = P.start(spec);
+  var MV = (P.movesOf ? P.movesOf(st) : [{ id: 'cross', label: 'Cross' }, { id: 'burst', label: 'Burst' }]).slice(0, 3);
+  var MVKEY = ['Q', 'R', 'Shift'];
   var root = document.createElement('div');
   root.className = 'ps sc-court';
   root.setAttribute('data-kind', kind);
@@ -285,7 +300,7 @@ function play(host, o){
     + '<div class="ps-tag">' + esc(o.tag || '') + '</div><div class="ps-clk"><b>0.0</b><small>Clock</small></div></div>'
     + '<div class="ps-call" aria-live="polite"></div><div class="ps-fbk" hidden></div>'
     + '<div class="ps-pad"><div class="ps-zone" aria-label="Move"><div class="ps-base"><i class="ps-knob"></i></div></div>'
-    + '<div class="ps-btns"><button type="button" class="ps-b ps-move" aria-label="Move: tap to cross over, hold to burst">Move<small class="ps-k">Q</small></button>'
+    + '<div class="ps-btns">' + MV.map(function(m, i){ return '<button type="button" class="ps-b ps-mv ps-mv' + i + '" data-mv="' + m.id + '" aria-label="' + esc(m.label) + '"><span>' + esc(m.label) + '</span><small class="ps-k">' + MVKEY[i] + '</small></button>'; }).join('')
     + '<button type="button" class="ps-b ps-pass" aria-label="Pass">Pass<small class="ps-k">J</small></button>'
     + '<button type="button" class="ps-b ps-shoot ct-go" aria-label="Shoot: hold, let go in the green">Shoot<small class="ps-k">Space</small></button></div>'
     + '<div class="ps-keys"></div></div>'
@@ -295,9 +310,9 @@ function play(host, o){
   var cv = $('.ps-cv'), g = cv.getContext('2d');
   var clkEl = $('.ps-clk'), clkB = clkEl.querySelector('b'), callEl = $('.ps-call'), fbk = $('.ps-fbk');
   var pad = $('.ps-pad'), zone = $('.ps-zone'), base = $('.ps-base'), knob = $('.ps-knob');
-  var bShoot = $('.ps-shoot'), bPass = $('.ps-pass'), bMove = $('.ps-move'), endEl = $('.ps-end');
+  var bShoot = $('.ps-shoot'), bPass = $('.ps-pass'), endEl = $('.ps-end');
+  var bMv = [].slice.call(root.querySelectorAll('.ps-mv'));
 
-  var st = P.start(spec);
   var R = 1, Ly = null, floor = null, dead = false, raf = 0, last = 0, acc = 0;
   var phase = 'ready', readyT = REDUCED ? 0.5 : 0.8, resT = 0, res = null, ans = null, out = null;
   var seedH = B.hash(String(spec.seed));
@@ -305,7 +320,13 @@ function play(host, o){
 
   /* the kits */
   var meKit = kit('me', B.normal(o.me.look), { c1: o.me.c1 || o.c1, c2: o.me.c2 || o.c2, num: o.me.num, age: o.me.age, dress: o.me.dress, cwear: o.me.cwear, yaw: OFF_YAW });
+  /* a big backing his man down has his back to the rim: seen from the front */
+  var meBack = kit('meback', B.normal(o.me.look), { c1: o.me.c1 || o.c1, c2: o.me.c2 || o.c2, num: o.me.num, age: o.me.age, dress: o.me.dress, cwear: o.me.cwear, yaw: DEF_YAW });
   var realMates = kit('mates', B.normal(B.lookFor('rtf:mates')), { c1: o.c1, c2: o.c2, num: 0, faceless: true, yaw: OFF_YAW });
+  /* two kits that read alike on the floor: the road team wears white, as
+     it does in the league */
+  var near = function(a, b){ var x = rgb(a), y = rgb(b); return hyp(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 120; };
+  if (near(o.oc || '#3a4566', o.c1 || '#c8102e')) { o = Object.assign({}, o, { oc2: o.oc || '#3a4566', oc: '#f2f2f0' }); }
   var defKit = kit('def', B.normal(B.lookFor('rtf:def')), { c1: o.oc || '#3a4566', c2: o.oc2 || '#c9ccd6', num: 0, faceless: true, yaw: DEF_YAW });
   var mateKits = [null];
   for (var mi = 0; mi < 4; mi++) {
@@ -337,12 +358,13 @@ function play(host, o){
   }
   function stickMove(e){
     if (IN.ptr !== e.pointerId) return;
-    var r = zone.getBoundingClientRect(), rad = base.offsetWidth / 2 || 56;
+    /* full speed a little inside the rim of the base, so a short push is a full one */
+    var r = zone.getBoundingClientRect(), rad = (base.offsetWidth / 2 || 56) * 0.8;
     var dx = e.clientX - r.left - IN.cx, dy = e.clientY - r.top - IN.cy, d = hyp(dx, dy);
     /* the stick follows the thumb: dragged past the rim, the base comes along */
     if (d > rad) { var k = (d - rad) / d; IN.cx += dx * k; IN.cy += dy * k; dx -= dx * k; dy -= dy * k; d = rad; base.style.left = IN.cx + 'px'; base.style.top = IN.cy + 'px'; }
     knob.style.transform = 'translate(' + Math.round(dx) + 'px,' + Math.round(dy) + 'px)';
-    var m = d / rad, DZ = 0.18;
+    var m = d / rad, DZ = 0.1;
     if (m < DZ) { IN.stick = [0, 0]; return; }
     var s = (m - DZ) / (1 - DZ) / m;
     IN.stick = [clamp(dx / rad * s, -1, 1), clamp(-dy / rad * s, -1, 1)];
@@ -392,12 +414,8 @@ function play(host, o){
   /* PASS: to the man the stick points at, or the most open man with a safe lane */
   function target(){
     if (!haveBall()) return 0;
-    var s = stickNow(), m = hyp(s[0], s[1]), me = st.off[0], best = 0, bv = -9;
-    if (m > 0.35) {
-      for (var j = 1; j < 5; j++) { var t = st.off[j], dx = t.x - me.x, dy = me.y - t.y, dd = hyp(dx, dy) || 1, cs = (dx * s[0] + dy * s[1]) / dd / m; if (cs > bv) { bv = cs; best = j; } }
-      if (bv > 0.35) return best;
-      bv = -9;
-    }
+    if (P.passTarget) return P.passTarget(st, stickNow());
+    var bv = -9, best = 1;
     for (var k = 1; k < 5; k++) { var v = (P.openOf(st, st.off[k]) + 1) / 2 * (P.laneSafe ? P.laneSafe(st, k) : 1); if (v > bv) { bv = v; best = k; } }
     return best;
   }
@@ -407,21 +425,19 @@ function play(host, o){
   bPass.addEventListener('pointercancel', function(){ bPass.classList.remove('dn'); });
   bPass.addEventListener('click', function(e){ e.stopPropagation(); if (performance.now() - (bPass._t || 0) < 1500) return; doPass(); });
 
-  /* MOVE: a tap is a crossover, a second tap or a hold is a burst */
-  var mv = { down: 0, tap: 0, timer: 0 };
-  function moveDown(){
-    if (phase !== 'play') return;
-    var now = performance.now();
-    if (now - mv.tap < 320) { IN.move = 'burst'; mv.tap = 0; }
-    else { IN.move = 'cross'; mv.tap = now; }
-    mv.down = now; clearTimeout(mv.timer);
-    mv.timer = setTimeout(function(){ if (mv.down && phase === 'play') IN.move = 'burst'; }, 260);
-  }
-  function moveUp(){ mv.down = 0; clearTimeout(mv.timer); bMove.classList.remove('dn'); }
-  bMove.addEventListener('pointerdown', function(e){ e.preventDefault(); e.stopPropagation(); bMove.classList.add('dn'); bMove._t = performance.now(); moveDown(); });
-  bMove.addEventListener('pointerup', moveUp);
-  bMove.addEventListener('pointercancel', moveUp);
-  bMove.addEventListener('click', function(e){ e.stopPropagation(); if (performance.now() - (bMove._t || 0) < 1500) return; moveDown(); moveUp(); });
+  /* THE MOVES: a tap is the move. Each button darkens as it cools down and
+     fills back up as it comes back (st.cool). */
+  var cdMax = {};
+  function doMove(id){ if (phase !== 'play' || IN.holding || !id) return; IN.move = id; }
+  bMv.forEach(function(bt){
+    var id = bt.getAttribute('data-mv');
+    bt.addEventListener('pointerdown', function(e){ e.preventDefault(); e.stopPropagation(); bt.classList.add('dn'); bt._t = performance.now(); doMove(id); });
+    var up = function(){ bt.classList.remove('dn'); };
+    bt.addEventListener('pointerup', up); bt.addEventListener('pointercancel', up); bt.addEventListener('pointerleave', up);
+    bt.addEventListener('click', function(e){ e.stopPropagation(); if (performance.now() - (bt._t || 0) < 1500) return; doMove(id); });
+    bt.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+  });
+  function moveUp(){ bMv.forEach(function(bt){ bt.classList.remove('dn'); }); }
 
   /* the keys */
   function keyDown(e){
@@ -430,8 +446,8 @@ function play(host, o){
     if (KEYS[k]) { IN.keys[k] = true; e.preventDefault(); e.stopPropagation(); return; }
     if (k === ' ' || k === 'spacebar') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) holdStart(); return; }
     if (k === 'j' || k === 'e') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) doPass(); return; }
-    if (k === 'q') { e.preventDefault(); e.stopPropagation(); if (!e.repeat && phase === 'play') IN.move = 'cross'; return; }
-    if (k === 'shift') { e.preventDefault(); e.stopPropagation(); if (!e.repeat && phase === 'play') IN.move = 'burst'; return; }
+    var mk = k === 'q' ? 0 : k === 'r' ? 1 : k === 'shift' ? 2 : -1;
+    if (mk >= 0) { e.preventDefault(); e.stopPropagation(); if (!e.repeat && MV[mk]) doMove(MV[mk].id); return; }
     if (k === 'escape' || k === 'enter') { e.preventDefault(); e.stopPropagation(); }
   }
   function keyUp(e){
@@ -456,7 +472,7 @@ function play(host, o){
     var L2 = layout(w, h, dpr);
     root.classList.toggle('desk', L2.desk);
     root.style.setProperty('--padh', L2.pad + 'px');
-    keysEl.textContent = L2.desk ? 'WASD or arrows: move · Space: shoot · J: pass · Q: cross · Shift: burst' : '';
+    keysEl.textContent = L2.desk ? 'WASD: move · Space: shoot · J: pass · ' + MV.map(function(m, i){ return MVKEY[i] + ': ' + m.label.toLowerCase(); }).join(' · ') : '';
     root.querySelectorAll('.ps-k').forEach(function(x){ x.hidden = !L2.desk; });
     if (Ly && L2.dw === Ly.dw && L2.dh === Ly.dh) return;
     Ly = L2; R = Ly.R; F = Ly.F;
@@ -465,6 +481,7 @@ function play(host, o){
     restStick();
     [[meKit, ME_POSES], [defKit, DEF_POSES]].forEach(function(p){ warmKit(p[0], p[1], R); });
     mateKits.forEach(function(k){ if (k) warmKit(k, MATE_POSES, R); });
+    if (st.role === 'big') warmKit(meBack, ['dribble0', 'dribble1', 'dribble2', 'dribble3'], R);
   }
   var ro = window.ResizeObserver ? new ResizeObserver(fit) : null;
   if (ro) ro.observe(root); else window.addEventListener('resize', fit);
@@ -485,7 +502,8 @@ function play(host, o){
     P.step(st, inp);
     for (var i = n0; i < st.events.length; i++) {
       var ev = st.events[i];
-      if (ev.kind === 'cross') { feedback(ev.bit ? 'He bit' : 'Crossover', ev.bit ? 'g' : 'b'); SND().cue('squeak'); }
+      if (ev.kind === 'cross' || ev.kind === 'stepback' || ev.kind === 'drop' || ev.kind === 'fake') { feedback(ev.bit ? 'Bit!' : MOVE_WORD[ev.kind], ev.bit ? 'g' : 'b'); SND().cue('squeak'); }
+      else if (ev.kind === 'backdown') feedback('Backing down', 'g');
       else if (ev.kind === 'burst') feedback('Burst', 'g');
       else if (ev.kind === 'pass') SND().cue('swish');
     }
@@ -534,7 +552,8 @@ function play(host, o){
       out.dunk = e.who === 0 && e.zone === 'rim' && (kind === 'poster' || e.rel >= 0.5);
       out.fly = clamp(0.5 + dist * 0.02, 0.5, 1.15) * (out.dunk ? 0.55 : 1);
       out.rise = e.who === 0 ? (IN.relPos || 0.7) : 0.7;
-      out.call = e.who === 0 ? (made ? pick(CALLS[e.zone] || CALLS.mid) : pick(CALLS.miss)) : (made ? pick(CALLS.mate) : pick(CALLS.mateMiss));
+      out.hook = !!(e.hook && e.who === 0);
+      out.call = e.who === 0 ? (made ? pick(out.hook ? CALLS.hook : CALLS[e.zone] || CALLS.mid) : pick(CALLS.miss)) : (made ? pick(CALLS.mate) : pick(CALLS.mateMiss));
       out.land = out.fly + (REDUCED ? 0.3 : 0.15);
     } else {
       var how = e.kind === 'clock' ? 'clock' : e.how;
@@ -564,7 +583,7 @@ function play(host, o){
   function endText(){
     var e = out.e, lost = e.kind === 'turnover' || e.kind === 'clock';
     if (!lost) return res && res.text ? res.text : '';
-    var what = e.kind === 'clock' ? 'The clock ran out before a shot went up.' : e.how === 'picked' ? 'The pass was picked off.' : e.how === 'out' ? 'You stepped out of bounds.' : 'He took it off your dribble.';
+    var what = e.kind === 'clock' ? 'The clock ran out before a shot went up.' : e.how === 'picked' ? 'The pass was picked off.' : e.how === 'out' ? 'You stepped out of bounds.' : e.how === 'charge' ? 'Offensive foul. He held his ground.' : 'He took it off your dribble.';
     var won = res ? res.won : undefined;
     return what + (won === true ? ' You win it anyway.' : won === false ? ' A loss.' : '');
   }
@@ -582,7 +601,8 @@ function play(host, o){
       p[1].forEach(function(m, i){
         var a = anim[p[0]][i], sp = hyp(m.vx || 0, m.vy || 0);
         if (phase === 'play' || phase === 'ready') a.ph += dt * (sp > 1 ? 1.6 + sp * 0.18 : 0.9);
-        if (Math.abs(m.vx || 0) > 1.2) a.flip = p[0] === 'off' ? m.vx < 0 : m.vx > 0;
+        if (p[0] === 'off' && i === 0 && st.move && st.move.id === 'drop') a.flip = Math.floor(st.move.t / 0.09) % 2 === 0;
+        else if (Math.abs(m.vx || 0) > 1.2) a.flip = p[0] === 'off' ? m.vx < 0 : m.vx > 0;
         a.sp = phase === 'play' ? sp : 0;
       });
     });
@@ -600,9 +620,18 @@ function play(host, o){
     if (side === 'off') {
       if (out && i === out.shooter && phase !== 'play') {
         if (out.dunk) return resT < out.fly * 0.6 ? 'dunk2' : resT < out.land + 0.2 ? 'dunk3' : 'dunk4';
+        if (out.hook) return resT < 0.4 ? 'block1' : 'shot4';
         return resT < 0.12 ? 'shot2' : resT < 0.45 ? 'shot3' : 'shot4';
       }
       if (i === 0 && IN.holding) return IN.pos < 0.25 ? 'shot0' : 'shot1';
+      /* the moves, as they run: a pump fake is the ball up and down, a step
+         back a hop, a drop step a spin */
+      if (i === 0 && st.move && phase === 'play') {
+        var mu = st.move.t / Math.max(0.01, st.move.dur);
+        if (st.move.id === 'fake') return mu < 0.55 ? 'shot1' : 'shot0';
+        if (st.move.id === 'drop') return 'walk' + (Math.floor(st.move.t / 0.09) % 4);
+        return 'dribble1';
+      }
       if (st.ball.at === i && !st.ball.fly) {
         if (i === 0) return 'dribble' + (Math.floor(IN.dribble * 4) % 4);
         return 'ball';
@@ -611,10 +640,14 @@ function play(host, o){
     }
     if (out && out.shooter >= 0 && phase !== 'play' && i === closest(st.off[out.shooter]) && resT < out.fly) return resT < 0.15 ? 'block1' : 'block2';
     if (out && out.thief === i && phase !== 'play') return walk;
+    if (out && out.e.how === 'charge' && out.e.by === i) return 'sad2';
+    /* a man who bit: off his feet on a fake, off balance on a cross */
+    if (m.air > 0) return 'block2';
+    if (m.bite > 0) return 'sad2';
     return a.sp > 1.5 ? walk : 'block0';
   }
   function closest(m){ var b = 0, bd = 1e9; for (var i = 0; i < 5; i++) { var d = hyp(st.def[i].x - m.x, st.def[i].y - m.y); if (d < bd) { bd = d; b = i; } } return b; }
-  function kitOf(side, i){ return side === 'def' ? defKit : i === 0 ? meKit : mateKits[i] || realMates; }
+  function kitOf(side, i){ return side === 'def' ? defKit : i === 0 ? (st.backing && phase === 'play' ? meBack : meKit) : mateKits[i] || realMates; }
 
   /* where a man is drawn, with the result's own moves added */
   function placeOf(side, i){
@@ -626,6 +659,8 @@ function play(host, o){
       }
       if (side === 'def' && out.thief === i) { var t = Math.max(0, resT - 0.3); y = Math.min(52, m.y + t * 13); }
     } else if (side === 'off' && i === 0 && IN.holding) jump = Math.sin(Math.min(1, IN.pos) * Math.PI / 2) * 2.2;
+    else if (side === 'off' && i === 0 && st.move && st.move.id === 'stepback') jump = Math.sin(clamp(st.move.t / st.move.dur, 0, 1) * Math.PI) * 0.8;
+    else if (side === 'def' && m.air > 0) jump = Math.sin(clamp((0.75 - m.air) / 0.75, 0, 1) * Math.PI) * 2.4;
     return { x: x, y: y, jump: jump };
   }
 
@@ -747,7 +782,8 @@ function play(host, o){
     } else {
       var h0 = drawn['off' + st.ball.at];
       if (h0) {
-        if (st.ball.at === 0 && !IN.holding) {
+        if (st.ball.at === 0 && st.move && st.move.id === 'fake') { var hf = handPt(h0); ballAt(hf.x, hf.y, 0); }
+        else if (st.ball.at === 0 && !IN.holding) {
           var hp = handPt(h0), uu = IN.dribble % 1, fl = h0.fy - 3 * R, bh = 1 - Math.abs(1 - 2 * uu);
           ballAt(hp.x, hp.y + (fl - hp.y) * bh, spin);
         } else if (st.ball.at === 0) { ballAt(h0.fx, h0.top + 4 * R, 0); }
@@ -778,7 +814,7 @@ function play(host, o){
       var t = resT, fly = out.fly;
       if (t < fly) {
         var u = t / fly, s0 = out.from, ex = hp.x, ey = hp.y - 2 * R;
-        var apex = out.dunk ? 6 * R : clamp(Math.abs(s0.y - ey) * 0.4 + 26 * R, 20 * R, 70 * R);
+        var apex = out.dunk ? 6 * R : out.hook ? 44 * R : clamp(Math.abs(s0.y - ey) * 0.4 + 26 * R, 20 * R, 70 * R);
         ballAt(s0.x + (ex - s0.x) * u, s0.y + (ey - s0.y) * u - Math.sin(u * Math.PI) * apex, spin);
         if (!out.shotCue) { out.shotCue = 1; }
       } else {
@@ -815,6 +851,14 @@ function play(host, o){
     clkEl.classList.toggle('hot', c < 3 && phase === 'play');
     bShoot.classList.toggle('off', !haveBall());
     bPass.classList.toggle('off', !haveBall());
+    bMv.forEach(function(bt){
+      var id = bt.getAttribute('data-mv'), c = (st.cool && st.cool[id]) || 0;
+      if (c > (cdMax[id] || 0)) cdMax[id] = c;
+      if (c <= 0) cdMax[id] = 0;
+      bt.style.setProperty('--cd', cdMax[id] ? (c / cdMax[id]).toFixed(3) : '0');
+      bt.classList.toggle('cd', c > 0);
+      bt.classList.toggle('off', id !== 'burst' && !haveBall());
+    });
   }
 
   function stop(){
@@ -827,7 +871,7 @@ function play(host, o){
     window.removeEventListener('blur', blur);
     window.removeEventListener('pointerup', shootUp, true);
     window.removeEventListener('pointercancel', shootUp, true);
-    clearTimeout(mv.timer); clearTimeout(fbk._t);
+    clearTimeout(fbk._t);
     if (root.parentNode) root.parentNode.removeChild(root);
     if (LIVE === api) LIVE = null;
   }
@@ -928,10 +972,18 @@ function practiceCard(L, kind){
     ctx: { m: kind, opp: opp, plays: [kind, null], won: (h >>> 7) % 2, g: (L.season && L.season.g) || 40, home: home, mate: mate ? mate.n : 'A teammate', mateReal: mate && mate.real ? 1 : undefined },
     options: T[2].map(function(l){ return { label: l }; }) };
 }
-function practice(kind){
+function practice(kind, pos){
   var C = window.RTF_CAREER;
   if (PRACTICE.indexOf(kind) < 0 || !C) return false;
-  var L = practiceLife(), card = practiceCard(L, kind);
+  var L = practiceLife();
+  /* a position asked for in the address (&pos=C) plays that position, at
+     that position's height, so the owner can try a guard and a big */
+  if (pos && (C.POS || []).indexOf(pos) >= 0 && pos !== L.pos) {
+    L.pos = pos;
+    var sz = C.POS_SIZE && C.POS_SIZE[pos];
+    if (sz) { L.ht = sz.mid; L.wt = 0; }
+  }
+  var card = practiceCard(L, kind);
   L.pending.unshift(card);
   var k = C.colorsOf(L);
   var me = { look: L.ht > 0 ? Object.assign({}, L.look || B.lookFor(L.seed), { ht: L.ht, wt: L.wt }) : L.look || B.lookFor(L.seed), c1: k.primary, c2: k.secondary, num: L.num, age: L.age };
@@ -946,21 +998,21 @@ function practice(kind){
   o.resolve = function(ans){ try { return C.choose(L, ans.i, ans.extra); } catch (e) { return null; } };
   var close = function(){ practiceOn = null; var v = document.getElementById('ps-practice'); if (v) v.parentNode.removeChild(v); document.documentElement.style.overflow = ''; };
   o.done = close;
-  o.again = function(){ practice(kind); };
+  o.again = function(){ practice(kind, pos); };
   practiceOn = play(ov, o);
   return true;
 }
 /* The address is read once the career and the players are there, and then
    taken off, so a reload is the front page again. */
 function practiceLink(){
-  var m = /^#play=(buzzer|post|poster|clutch)$/.exec(location.hash || '');
+  var m = /^#play=(buzzer|post|poster|clutch)(?:&pos=(PG|SG|SF|PF|C))?$/i.exec(location.hash || '');
   if (!m) return;
-  var kind = m[1], tries = 0;
+  var kind = m[1].toLowerCase(), pos = m[2] ? m[2].toUpperCase() : null, tries = 0;
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   (function go(){
     var PG = window.RTF_PAGE, ready = window.RTF_CAREER && PG && PG.data && PG.data.allPlayers;
     if (!ready && tries++ < 120) { setTimeout(go, 250); return; }
-    practice(kind);
+    practice(kind, pos);
   })();
 }
 window.addEventListener('hashchange', practiceLink);
