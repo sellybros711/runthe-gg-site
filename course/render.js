@@ -127,7 +127,7 @@ export function createRenderer(canvas, map, cfg) {
   const scene = new THREE.Scene();
   /* A real camera with depth: 43 degrees above the ground, looking north, a narrow lens. Walls and faces show, not only roofs. */
   const FOV = 30, ELEV = 0.75, TANH = Math.tan(FOV * Math.PI / 360);
-  const cam = new THREE.PerspectiveCamera(FOV, 1, 2, 900);
+  const cam = new THREE.PerspectiveCamera(FOV, 1, 2, 3000);
   const camOff = new THREE.Vector3(0, Math.sin(ELEV), Math.cos(ELEV));
   const target = new THREE.Vector3(map.start.x, 0, -map.start.y);
   /* THE SUN FOLLOWS THE CLOCK. It rises in the east, climbs to the south at midday and sets in the west;
@@ -306,15 +306,14 @@ export function createRenderer(canvas, map, cfg) {
     for (const st of stationsOf(S, ctx, [], true)) if (st.pad && st.label) add(st.label.replace(/^Build /, '').replace(/ · .*$/, '').replace(/:.*$/, ''), st.x, st.y - 2.9, 5, false, false, true);
     for (const h of S.holes || map.holes) {
       /* a hole with a place of its own has its pad's label; the rest show their price at the tee */
-      if (S.open.includes(h.ord) || cfg.economy.places['hole_' + h.ord]) continue;
+      if (S.open.includes(h.ord) || cfg.economy.places['hole_' + h.ord] || h.ord > 9) continue;
       const pad = pads['hole_' + h.ord], later = cfg.later.unlocks['hole_' + h.ord];
       const price = pad ? pad.cost : later ? later[0] : 0;
       add('Hole ' + h.ord + ' · ' + money(price), h.line[0].x + 2.5, h.line[0].y - 1.5, 6, true, false);
     }
     /* the course's chapter, on a sign at the gate */
     add(cfg.economy.tiers[S.tierDay].name === 'Muni' ? 'Municipal course' : cfg.economy.tiers[S.tierDay].name + ' course', map.gate.x - 6.5, map.gate.y + 1.5, 8, true, S.tierDay !== 'muni');
-    add('Back nine: coming with', map.backNine.sign.x - 5.5, map.backNine.sign.y + 2.2, 10, true, false);
-    add('Semi-Private status', map.backNine.sign.x - 5.5, map.backNine.sign.y, 10, true, false);
+    add('Back nine · Semi-Private', map.backNine.sign.x, map.backNine.sign.y, 9, true, true);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 4).fill(1), 4));
@@ -435,29 +434,39 @@ export function createRenderer(canvas, map, cfg) {
     const T = id => (L[id] === undefined ? 0 : L[id]);
     B.rect((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, b.x1 - b.x0 + 160, b.y1 - b.y0 + 160, 0, C.rough);
     /* the ground is not one flat colour: soft patches of lighter and darker grass */
-    for (let i = 0; i < 150; i++) B.disc(b.x0 + hash(i) * (map.road.x - 6 - b.x0), b.y0 + hash(i + 500) * (b.y1 - b.y0), 2.5 + hash(i + 900) * 4.5, 0.008 + (i % 5) * 0.001, i % 2 ? C.rough2 : C.rough3, 9);
+    for (let i = 0; i < 230; i++) B.disc(b.x0 + hash(i) * (b.x1 - b.x0), b.y0 + hash(i + 500) * (b.y1 - b.y0), 2.5 + hash(i + 900) * 4.5, 0.008 + (i % 5) * 0.001, i % 2 ? C.rough2 : C.rough3, 9);
     /* the rough is alive: clumps of longer grass, a few daisies and stones, kept off the holes, the paths' middle and the buildings */
     const nearHole = (x, y) => { for (const h of HOLES) for (let i = 1; i < h.line.length; i++) { const p0 = h.line[i - 1], p1 = h.line[i], vx = p1.x - p0.x, vy = p1.y - p0.y, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / (vx * vx + vy * vy))); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < d.fairwayHalf + 3.6) return true; } return false; };
-    const blocked = (x, y) => Math.abs(x - map.clubhouse.x) < 9 && Math.abs(y - map.clubhouse.y) < 7 || Math.abs(x - map.parking.x) < 10 && Math.abs(y - map.parking.y) < 6.5 || nearHole(x, y);
-    for (let i = 0; i < 520; i++) {
-      const gx = b.x0 + hash(i * 3 + 11) * (map.road.x - 8 - b.x0), gy = b.y0 + hash(i * 3 + 12) * (b.y1 - b.y0);
+    const blocked = (x, y) => Math.abs(x - map.clubhouse.x) < 9 && Math.abs(y - map.clubhouse.y) < 7 || Math.abs(x - 4) < 19 && Math.abs(y + 10) < 7.5 || Math.abs(x - map.entrance.x) < 3 && y < map.parking.y || Math.abs(x - map.parking.x) < 10 && Math.abs(y - map.parking.y) < 6.5 || nearHole(x, y);
+    for (let i = 0; i < 760; i++) {
+      const gx = b.x0 + hash(i * 3 + 11) * (b.x1 - b.x0), gy = map.road.y + 4 + hash(i * 3 + 12) * (b.y1 - map.road.y - 4);
       if (blocked(gx, gy)) continue;
       const kind = i % 9;
       if (kind === 0) { B.cyl(gx, gy, 0.32 + hash(i) * 0.25, 0.2, 0, 0.26, C.rock, 6); continue; }
       if (kind === 1) { for (let k = 0; k < 4; k++) { const fx = gx + (hash(i + k * 7) - 0.5) * 1.4, fy = gy + (hash(i + k * 9) - 0.5) * 1.4; B.cyl(fx, fy, 0.03, 0.03, 0, 0.3, C.leaf, 4); B.cyl(fx, fy, 0.14, 0.14, 0.3, 0.05, k % 2 ? 0xffffff : 0xffe066, 6); } continue; }
       for (let k = 0; k < 3; k++) B.cyl(gx + (hash(i + k * 5) - 0.5) * 0.7, gy + (hash(i + k * 6) - 0.5) * 0.7, 0.2, 0, 0, 0.42 + hash(i + k) * 0.3, k % 2 ? C.rough3 : C.leaf2, 4);
     }
-    /* the back nine tract, the road and its fence */
-    const bn = map.backNine;
-    B.rect((bn.x0 + bn.x1) / 2, (bn.y0 + bn.y1) / 2, bn.x1 - bn.x0, bn.y1 - bn.y0, 0.02, C.raw);
-    for (let i = 0; i < 40; i++) B.disc(bn.x0 + hash(i + 77) * (bn.x1 - bn.x0), bn.y0 + hash(i + 177) * (bn.y1 - bn.y0), 2 + hash(i) * 4, 0.024, i % 2 ? C.raw2 : C.wild, 8);
-    B.rect(map.road.x, (b.y0 + b.y1) / 2, map.road.w, b.y1 - b.y0 + 160, 0.03, C.road);
-    for (let y = b.y0 - 40; y < b.y1 + 40; y += 5) B.rect(map.road.x, y, 0.25, 2.2, 0.034, C.white);
-    fence(B, map.road.x - 4, b.y0, map.road.x - 4, b.y1); fence(B, bn.x0, bn.y0, bn.x0, bn.y1);
+    /* THE PLAZA: a paved forecourt in front of the clubhouse. The counter, the queue, the cart and the barn's door all
+       sit on it, so everything you work at reads as one place. Stone paving with a darker edge and laid joints. */
+    {
+      const px = 4, py = -10, pw = 34, pd = 11.5;
+      B.rect(px, py, pw + 1.2, pd + 1.2, 0.045, 0xb9ab88);
+      B.rect(px, py, pw, pd, 0.05, 0xe9dcbc);
+      for (let i = 1; i < 12; i++) B.rect(px - pw / 2 + i * pw / 12, py, 0.08, pd, 0.052, 0xd8c9a6);
+      for (let j = 1; j < 4; j++) B.rect(px, py - pd / 2 + j * pd / 4, pw, 0.08, 0.052, 0xd8c9a6);
+      for (const sx of [-1, 1]) { B.cyl(px + sx * (pw / 2 - 1), py - pd / 2 + 0.9, 0.8, 0.9, 0, 0.7, 0x9c8b6a, 10); B.cyl(px + sx * (pw / 2 - 1), py - pd / 2 + 0.9, 0.7, 0.7, 0.7, 0.05, C.soil, 10); flowers(B, px + sx * (pw / 2 - 1), py - pd / 2 + 0.9, 0.5, 70 + sx); }
+      for (const sx of [-1, 1]) { B.cyl(px + sx * 9, py - pd / 2 + 0.6, 0.09, 0.09, 0, 2.6, C.dark, 6); B.cyl(px + sx * 9, py - pd / 2 + 0.6, 0.32, 0.22, 2.6, 0.5, 0xfff2b0, 8); }
+    }
+    /* the road along the south edge, its centre line, and the property's fence */
+    const rd = map.road;
+    B.rect((b.x0 + b.x1) / 2, rd.y, b.x1 - b.x0 + 200, rd.w, 0.03, C.road);
+    B.rect((b.x0 + b.x1) / 2, rd.y + rd.w / 2 + 0.3, b.x1 - b.x0 + 200, 0.6, 0.032, C.kerb);
+    for (let x = b.x0 - 60; x < b.x1 + 60; x += 5) B.rect(x, rd.y, 2.2, 0.25, 0.034, C.white);
+    fence(B, b.x0, rd.y + 4, map.entrance.x - 3, rd.y + 4); fence(B, map.entrance.x + 3, rd.y + 4, b.x1, rd.y + 4);
 
-    /* the way in: a drive from the south west to the parking lot */
+    /* the way in: a drive from the road straight up to the parking lot */
     const pk = map.parking, pt = T('parking');
-    B.strip([map.entrance, { x: pk.x - pk.w / 2 - 3, y: pk.y - 2 }, { x: pk.x - pk.w / 2 + 1, y: pk.y }], 1.6, 0.03, pt ? C.road : C.gravel, pt ? C.road : C.gravel, 1);
+    B.strip([{ x: map.entrance.x, y: map.road.y }, { x: map.entrance.x, y: pk.y - pk.d / 2 + 0.5 }], 1.6, 0.03, pt ? C.road : C.gravel, pt ? C.road : C.gravel, 1);
     const pw = pk.w + pt * 2, pd = pk.d + pt;
     B.rect(pk.x, pk.y, pw + 0.6, pd + 0.6, 0.032, pt ? C.kerb : C.gravel2);
     B.rect(pk.x, pk.y, pw, pd, 0.036, pt ? C.road : C.gravel);
@@ -639,12 +648,13 @@ export function createRenderer(canvas, map, cfg) {
     if (gt >= 1) { hedge(B, ch.x - 3.4, ch.y - ch.d / 2 - 0.5, 4.6, 0.7); hedge(B, ch.x, ch.y + ch.d / 2 + 0.6, ch.w - 1, 0.7); }
     if (gt >= 2) { B.cyl(gd.x, gd.y, 2.0, 2.0, 0, 0.4, C.rock, 14); B.disc(gd.x, gd.y, 1.7, 0.42, C.water, 14); B.cyl(gd.x, gd.y, 0.3, 0.2, 0.4, 1.2, C.rock, 8); B.cyl(gd.x, gd.y, 0.7, 0.5, 1.5, 0.15, C.water2, 10); bench(B, gd.x - 3.4, gd.y + 0.5); bench(B, gd.x + 3.4, gd.y + 0.5); }
     if (gt >= 3) place('windmill', gd.x + 7.5, gd.y + 2.5, 3.2, -0.5);
-    if (gt >= 3) for (let i = 0; i < 10; i++) { const f = i / 9, x = map.entrance.x + 3 + (map.parking.x - map.parking.w / 2 - 6 - map.entrance.x) * f + 2.6, y = map.entrance.y + (map.parking.y - 2 - map.entrance.y) * f + 3.4; B.cyl(x, y, 0.16, 0.14, 0, 1.2, C.trunk, 5); B.cyl(x, y, 0.9, 1.1, 1.0, 0.7, C.blossom, 7); B.cyl(x, y, 1.1, 0.3, 1.7, 0.8, C.blossom2, 7); }
+    if (gt >= 3) for (let i = 0; i < 10; i++) { const f = i / 9, x = map.entrance.x + (i % 2 ? 2.8 : -2.8), y = map.road.y + 5 + (map.parking.y - map.parking.d / 2 - 2 - map.road.y - 5) * (Math.floor(i / 2) / 4); B.cyl(x, y, 0.16, 0.14, 0, 1.2, C.trunk, 5); B.cyl(x, y, 0.9, 1.1, 1.0, 0.7, C.blossom, 7); B.cyl(x, y, 1.1, 0.3, 1.7, 0.8, C.blossom2, 7); }
 
-    B.cyl(map.backNine.sign.x - 5.5, map.backNine.sign.y, 0.15, 0.15, 0, 1.7, C.wood, 5);
+    B.cyl(map.backNine.sign.x, map.backNine.sign.y, 0.15, 0.15, 0, 1.7, C.wood, 5);
     for (let i = 0; i < map.trees.length; i++) tree(B, map.trees[i][0], map.trees[i][1], i);
     /* a tree line round the edge of the property */
-    for (let i = 0; i < 46; i++) { const f = i / 46; tree(B, b.x0 + 2 + f * (map.road.x - 8 - b.x0) + hash(i) * 2, b.y1 - 2 - hash(i + 9) * 3, i + 40); tree(B, b.x0 + 1 + hash(i + 3) * 3, b.y0 + 4 + f * (b.y1 - b.y0 - 6), i + 90); }
+    for (let i = 0; i < 70; i++) { const f = i / 70; tree(B, b.x0 + 2 + f * (b.x1 - b.x0 - 4) + hash(i) * 2, b.y1 - 2 - hash(i + 9) * 3, i + 40); }
+    for (let i = 0; i < 34; i++) { const f = i / 34, y = map.road.y + 8 + f * (b.y1 - map.road.y - 10); tree(B, b.x0 + 1 + hash(i + 3) * 3, y, i + 120); tree(B, b.x1 - 1 - hash(i + 5) * 3, y, i + 160); }
 
     world = B.mesh(worldMat); world.frustumCulled = false; scene.add(world);
     if (ART) {
@@ -1014,10 +1024,12 @@ export function createRenderer(canvas, map, cfg) {
 
     /* the camera: soft follow, a little wider when driving */
     const over = opts && opts.overview, foc = opts && opts.focus;
-    const want = foc ? foc.zoom : over ? 54 : p.mode === 'walk' ? 12.5 : 16.5;
+    const asp0 = viewW / viewH, fitW = (map.bounds.x1 - map.bounds.x0) / 2 * 1.02, fitH = (map.bounds.y1 - map.bounds.y0) / 2 * 1.02;
+    const fit = asp0 < 1 ? Math.max(fitW / 0.88, fitH * asp0 / 0.88) : Math.max(fitH / 1.05, fitW / (1.05 * asp0));
+    const want = foc ? foc.zoom : over ? fit : p.mode === 'walk' ? 12.5 : 16.5;
     zoom += (want - zoom) * (over || foc || zoom > 30 ? 0.14 : 0.05);
     const lead = opts && opts.snap ? 1 : 0.1;
-    const tx = foc ? foc.x : over ? 2 : clampv(px + p.vx * 0.5, map.bounds.x0 + 8, map.bounds.x1 - 8), ty = foc ? foc.y : over ? 26 : clampv(py + p.vy * 0.5 + 3, map.bounds.y0 + 8, map.bounds.y1 - 8);
+    const tx = foc ? foc.x : over ? (map.bounds.x0 + map.bounds.x1) / 2 : clampv(px + p.vx * 0.5, map.bounds.x0 + 8, map.bounds.x1 - 8), ty = foc ? foc.y : over ? (map.bounds.y0 + map.bounds.y1) / 2 : clampv(py + p.vy * 0.5 + 3, map.bounds.y0 + 8, map.bounds.y1 - 8);
     target.x += (tx - target.x) * (over || foc ? 0.14 : lead); target.z += (-ty - target.z) * (over || foc ? 0.14 : lead);
     const asp = viewW / viewH, halfH = asp < 1 ? zoom * 0.88 / asp : zoom * 1.05;
     cam.aspect = asp; cam.position.copy(target).addScaledVector(camOff, halfH / TANH); cam.lookAt(target); cam.updateProjectionMatrix(); cam.updateMatrixWorld();

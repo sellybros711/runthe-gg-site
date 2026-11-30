@@ -112,7 +112,13 @@ marked on the ground with a picture and a price). What is built so far, all in `
 - **The clubhouse** is built in code to face the camera (gable end south), and still grows with its level.
 - **Pads are ground markings** (`buildPads`): a dashed tile with a picture and the cheapest price.
 
-Still to do: the other buildings, ground detail, and a planned map layout. Frame rate on a real phone is
+- **All 18 holes on the map** (the owner, 2026-11-30): holes 10 to 18 are in `MAP.holes`, locked plots in the
+  east field. The back nine starts by the snack shack and finishes south of the clubhouse. The road runs along
+  the south edge (`map.road.y`). A course saved with nine holes gains the other nine, closed (`addHoles`, on the
+  page in `migrateCourse` and on the server in `toCourse`). The back nine opens with the Semi-Private chapter.
+- **A paved plaza** in front of the clubhouse: the counter, the queue, the cart and the barn sit on it.
+
+Still to do: the holes, greens, trees and water in the new style, the menus, and animation when you build and earn. Frame rate on a real phone is
 the owner's to confirm: shadows cost a second pass.
 
 ## The rules the code keeps

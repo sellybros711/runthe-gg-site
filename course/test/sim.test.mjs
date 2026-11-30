@@ -92,9 +92,25 @@ test('the route graph is made from the hole list, for all 18 holes of land', () 
   assert.equal(r3.plan.length, 6);
   assert.deepEqual(r4.plan, [1, 2, 3, 4, 1, 2]);
   for (const h of MAP.holes) { assert.ok(r3.holes[h.ord].len > 10); assert.ok(r3.holes[h.ord].wait); }
-  assert.equal(MAP.holes.length, 9);
-  assert.ok(MAP.backNine.x0 > MAP.road.x && MAP.bounds.x1 >= MAP.backNine.x1, 'the back nine tract is inside the camera bounds');
-  for (const h of MAP.holes) for (const p of h.line) assert.ok(p.x > MAP.bounds.x0 && p.x < MAP.road.x && p.y > MAP.bounds.y0 && p.y < MAP.bounds.y1);
+  assert.equal(MAP.holes.length, 18, 'all 18 holes are on the map (the owner, 2026-11-30)');
+  assert.deepEqual(MAP.holes.map(h => h.ord), Array.from({ length: 18 }, (_, i) => i + 1));
+  assert.deepEqual(MAP.openAtStart, [1, 2, 3], 'most are locked to start');
+  for (const h of MAP.holes) for (const p of h.line) assert.ok(p.x > MAP.bounds.x0 && p.x < MAP.bounds.x1 && p.y > MAP.road.y + 6 && p.y < MAP.bounds.y1, 'hole ' + h.ord + ' is on the property, clear of the road');
+  /* the back nine starts and finishes near the clubhouse, as a real course does */
+  const near = (p, r) => Math.hypot(p.x - MAP.clubhouse.x, p.y - MAP.clubhouse.y) < r;
+  assert.ok(near(MAP.holes[9].line[0], 50) && near(MAP.holes[17].line[MAP.holes[17].line.length - 1], 50));
+  /* each hole's tee is a short walk from the green before it, except where the course comes home to the clubhouse:
+     after 3 (4 is the second starting tee) and after 9 (the turn) */
+  for (let i = 1; i < 18; i++) { const g = MAP.holes[i - 1].line[MAP.holes[i - 1].line.length - 1], t = MAP.holes[i].line[0]; if (i !== 3 && i !== 9) assert.ok(Math.hypot(t.x - g.x, t.y - g.y) < 16, 'green ' + i + ' to tee ' + (i + 1)); }
+});
+
+test('a course saved when the map had nine holes gets the other nine, closed', () => {
+  const c = newCourse(CONFIG, MAP, 5); c.holes = c.holes.slice(0, 9); c.holes[0].green = 77;
+  const m = migrateCourse(clone(c), CONFIG, MAP);
+  assert.equal(m.holes.length, 18); assert.equal(m.holes[0].green, 77);
+  for (const h of m.holes.slice(9)) { assert.equal(h.open, false); assert.equal(h.green, CONFIG.stars.greenStart); assert.equal(h.par, MAP.holes[h.ord - 1].par); }
+  const { end } = play(m);
+  assert.equal(end.course.holes.length, 18);
 });
 
 test('opening hole 4 needs no engine change: golfers play it', () => {

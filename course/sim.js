@@ -147,7 +147,14 @@ export function newCourse(cfg, map, seed) {
   };
 }
 /* A course from an older schema, brought forward. One step a version. */
-export function migrateCourse(c, cfg) {
+/* A course made when the map had fewer holes gets the rest, closed, as a new course would have them. */
+export function addHoles(holes, cfg, map) {
+  if (!map) return holes;
+  for (const h of map.holes) if (!holes.some(x => x.ord === h.ord)) holes.push({ ord: h.ord, par: h.par, open: false, green: cfg.stars.greenStart, fairway: cfg.stars.fairwayStart });
+  holes.sort((a, b) => a.ord - b.ord);
+  return holes;
+}
+export function migrateCourse(c, cfg, map) {
   if (!c || typeof c !== 'object') return null;
   if (!c.schema) c.schema = 1;
   if (!c.levels || typeof c.levels !== 'object') c.levels = {};   // a course from before upgrades had levels
@@ -156,6 +163,7 @@ export function migrateCourse(c, cfg) {
   if (typeof c.baskets !== 'number') c.baskets = cfg.economy.rangeBaskets;
   if (!c.layouts || typeof c.layouts !== 'object') c.layouts = {};     // and from before holes had layouts
   if (!c.designs || typeof c.designs !== 'object') c.designs = {};     // and from before design mode
+  if (Array.isArray(c.holes)) addHoles(c.holes, cfg, map);             // and from before the map had all 18 holes
   if (!cfg.economy.tiers[c.tier]) c.tier = 'muni';
   /* schema 1 is the first. A later schema adds its step here. */
   return c.schema === cfg.schema ? c : null;
