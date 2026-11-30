@@ -107,10 +107,13 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const after = await page.evaluate(() => ({ x: window.__course.state().player.x, y: window.__course.state().player.y, dir: window.__course.state().player.dir }));
   ok(after.x < before.x - 1.5 && Math.abs(after.y - before.y) < 0.6, name + ': a drag to the left did not walk west (' + JSON.stringify([before, after]) + ')');
   ok(after.dir === -1, name + ': letting go did not stop');
-  await page.mouse.click(cx - 80, cy + 60);
+  /* tap to the left of where the player IS on screen: after a quick walk the camera is still catching up, so the
+     middle of the screen is not the player (on a slow machine a tap 80 px left of centre landed east of them) */
+  const me = await page.evaluate(() => { const S = window.__course.state(), o = { x: 0, y: 0 }; window.__course.project(S.player.x, S.player.y, o); return o; });
+  await page.mouse.click(Math.max(40, me.x - 80), me.y + 60);
   await page.waitForFunction(x => window.__course.state().player.x < x - 1, after.x, { timeout: 5000 }).catch(() => {});
   const tapped = await page.evaluate(() => ({ x: window.__course.state().player.x, y: window.__course.state().player.y }));
-  ok(tapped.x < after.x - 1, name + ': a tap did not travel there');
+  ok(tapped.x < after.x - 1, name + ': a tap did not travel there (' + JSON.stringify([after, tapped, await page.evaluate(() => ({ go: window.__course.state().player.go, gx: window.__course.state().player.gx, mode: window.__course.state().player.mode, place: document.getElementById('place').classList.contains('on') }))]) + ')');
   if (!phone) {
     await page.keyboard.down('KeyW'); await page.waitForFunction(y => window.__course.state().player.y > y + 1, tapped.y, { timeout: 5000 }).catch(() => {}); await page.keyboard.up('KeyW');
     const w = await page.evaluate(() => window.__course.state().player.y);
