@@ -5110,7 +5110,7 @@ async function seasonCupLive(R){
     if(SEASONRUN!==R) return;     // the player left for another game
     ga('club_cup_match',{round:round, won:won, pens:!!tie.pens});
     const stamp = won ? (isFinal ? `${RTPClub.CUP} winners` : 'Into the final') : (isFinal ? 'Beaten in the final' : 'Out in the semi-final');
-    const how = tie.pens ? (won?'Won on penalties.':'Lost on penalties.') : `${m.userGoals}-${m.opponentGoals}.`;
+    const how = tie.pens ? (won?'Won on penalties':'Lost on penalties') : `${won?'Won':'Lost'} ${m.userGoals}-${m.opponentGoals}`;
     const banner=document.createElement('div');
     banner.className='mp-inline '+(won?'win':'lose')+' show';
     banner.innerHTML=`<span class="mp-inline-stamp">${escapeHtml(stamp)}</span><span class="mp-inline-msg">${escapeHtml(how)}</span>`;
@@ -13342,7 +13342,9 @@ function buildMatchCard(card, m){
     <div class="sim-goals"></div>
     <div class="sim-final" style="display:none"></div>`;
   // live broadcast scoreboard, pinned to the top, visible from the moment it swipes in
-  const sb=makeScoreboard(opp);
+  // A club's chip is its three letters, which the label already says: one of them is enough,
+  // and two do not fit a phone's scoreboard.
+  const sb=makeScoreboard(opp, isClub() ? { oppFlag:'' } : {});
   card.insertBefore(sb, card.firstChild);
   sb.classList.add('show');
   // empty box score, shown immediately (like the scoreboard); fills as the match plays
