@@ -380,7 +380,7 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
   if (signedIn) await page.evaluate(() => { authUser = { id: 'u-test' }; sbAccessToken = 'tok'; authProfile = { username: 'Real', current_streak: 0 }; });
   // The phone run always reaches the cup (its table is set to nine wins), so the live cup is
   // always walked. The desktop run takes what its season gave it.
-  if (!signedIn) await page.evaluate(() => { SEASONRUN.season.rows[0] = { p: 9, w: 9, d: 0, l: 0, gf: 20, ga: 2, pts: 27 }; renderSeason(); });
+  if (!signedIn || process.env.CLUB_FORCE_CUP) await page.evaluate(() => { SEASONRUN.season.rows[0] = { p: 9, w: 9, d: 0, l: 0, gf: 20, ga: 2, pts: 27 }; renderSeason(); });
   const inCup = await page.evaluate(() => RTPClub.seasonTable(SEASONRUN.season).find(r => r.you).pos <= RTPClub.SEASON.cupSpots);
   await page.click('#cs-cup');
   if (inCup) {
@@ -393,7 +393,13 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
       `${label}: the cup's semi-final opens on the live match screen, against a club, and nothing is posted yet (${live.head} · ${live.round} · ${live.vs.trim()})`);
     if (shots) { await page.waitForTimeout(1500); await shot('cup-live'); }
     const seen = [];
-    for (let k = 0; k < 400; k++) {
+    if (signedIn) {
+      // The desktop run, when it reaches the cup, skips it: Skip to result ends every tie with no tap.
+      await page.click('#sim-skip-btn');
+      await page.waitForFunction(() => SEASONRUN.stage === 'done', null, { timeout: 8000 });
+      ok(await page.evaluate(() => document.querySelectorAll('#sim-content .sb-wrap').length === (SEASONRUN.cup.final ? 2 : 1)), `${label}: Skip to result runs the cup through to the season's result with no tap`);
+    }
+    for (let k = 0; !signedIn && k < 400; k++) {
       const st = await page.evaluate(() => {
         const b = document.querySelector('#sim-content .cs-cup-next:not([data-seen])');
         if (!b) return { stage: SEASONRUN.stage };
@@ -408,9 +414,9 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
       await page.waitForTimeout(150);
     }
     const cupNow = await page.evaluate(() => { const c = SEASONRUN.cup; return { semi: c.semi.gf + '-' + c.semi.ga, semiWon: c.semi.won, final: c.final ? c.final.gf + '-' + c.final.ga : null, finalWon: c.final ? c.final.won : null, result: c.result, scorers: c.semi.scorers }; });
-    ok(seen.length === (cupNow.final ? 2 : 1) && seen[0].score === cupNow.semi && (!cupNow.final || seen[1].score === cupNow.final),
+    if (!signedIn) ok(seen.length === (cupNow.final ? 2 : 1) && seen[0].score === cupNow.semi && (!cupNow.final || seen[1].score === cupNow.final),
       `${label}: the live screen plays the ties the season decided, score for score (${seen.map(x => x.score).join(', ')})`);
-    ok(seen[0].btn === (cupNow.final ? 'Play the final' : 'See your season') && (cupNow.semiWon ? /final/i.test(seen[0].stamp) : /semi/i.test(seen[0].stamp))
+    if (!signedIn) ok(seen[0].btn === (cupNow.final ? 'Play the final' : 'See your season') && (cupNow.semiWon ? /final/i.test(seen[0].stamp) : /semi/i.test(seen[0].stamp))
       && (!cupNow.final || (seen[1].btn === 'See your season' && (cupNow.finalWon ? /winners/i.test(seen[1].stamp) : /beaten/i.test(seen[1].stamp)))),
       `${label}: each tie ends with its result and one button on (${seen.map(x => x.stamp + ' / ' + x.btn).join(' ; ')})`);
   }
