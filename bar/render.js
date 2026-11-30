@@ -11,9 +11,9 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot } from './room.js?v=1';
-import { createPov } from './pov.js?v=1';
-import { buildMap, cellsOf, seatsOf } from './map.js?v=2';
+import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot } from './room.js?v=2';
+import { createPov } from './pov.js?v=3';
+import { buildMap, cellsOf, seatsOf } from './map.js?v=3';
 
 const TAU = Math.PI * 2;
 const C = {
@@ -30,6 +30,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
   renderer.shadowMap.enabled = true;
+  renderer.localClippingEnabled = true;   // the pour's liquid is clipped flat at its level
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x120c0b);
@@ -111,6 +112,28 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         const gl = glow(0xff5ab0, 1.6, 0.5); gl.position.set(W(x), 1.0, Zof(y - 0.45)); g.add(gl);
         u_anim(u, (t) => { const c = strip.material.color; c.setHSL((t * 0.12) % 1, 0.9, 0.6); L.color.copy(c); gl.material.color.copy(c); });
         at = [x, y];
+      } else if (id === 'mixers') {
+        /* a speed rail of bottles and a soda gun on its hose, at the mixing spot */
+        const s = S.mix0;
+        m.box(cn.x0 + 0.04, cn.x0 + 0.4, s.y - 0.45, s.y + 0.45, 0.85, 0.95, 0x6a7076);
+        const cols = [0xc98a3a, 0xf2f2ec, 0x7a3a22, 0x2b4a7a, 0xe0b050];
+        for (let i = 0; i < 5; i++) m.cyl(cn.x0 + 0.22, s.y - 0.36 + i * 0.18, 0.055, 0.95, 1.28, cols[i], 6);
+        m.box(cn.x0 + 0.05, cn.x0 + 0.17, s.y + 0.42, s.y + 0.5, 1.05, 1.32, 0xc7ccd1);
+        b.cyl(cn.x0 + 0.1, s.y + 0.46, 0.03, 0.4, 1.05, 0x151515, 6);
+        at = [cn.x0 + 0.2, s.y];
+      } else if (id === 'kitchen') {
+        /* the pass: a lit window in the back wall over the north end of the lane, heat lamps, the bell */
+        const y = 14.1, x0 = 0.3, x1 = 2.0;
+        b.box(x0 - 0.1, x1 + 0.1, y - 0.08, y + 0.05, 1.0, 1.12, 0xa9b0b5);
+        b.box(x0 - 0.1, x0, y - 0.08, y + 0.05, 1.12, 2.3, 0x3a2416); b.box(x1, x1 + 0.1, y - 0.08, y + 0.05, 1.12, 2.3, 0x3a2416);
+        b.box(x0 - 0.1, x1 + 0.1, y - 0.08, y + 0.05, 2.3, 2.42, 0x3a2416);
+        const win = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 1.18), new THREE.MeshBasicMaterial({ color: 0xffb066 }));
+        win.position.set(W((x0 + x1) / 2), 1.71, Zof(y + 0.06)); g.add(win);
+        for (const x of [0.75, 1.55]) { m.box(x - 0.15, x + 0.15, y - 0.25, y - 0.05, 2.12, 2.2, 0x8a1f1f); const hl = glow(0xff5a2a, 0.7, 0.6); hl.position.set(W(x), 2.0, Zof(y - 0.15)); g.add(hl); }
+        m.cyl(1.9, y - 0.1, 0.06, 1.12, 1.2, 0xe0b050, 10);
+        const L = new THREE.PointLight(0xff9a4a, 3, 4, 1.5); L.position.set(W(1.15), 1.7, Zof(13.4)); g.add(L);
+        u_anim(u, (t) => { win.material.color.setHSL(0.07, 1, 0.62 + Math.sin(t * 9) * 0.02); });
+        at = [1.15, 13.9];
       } else if (id === 'tv') {
         const x = map.pads.tv.x, y = 14.05;
         b.box(x - 0.95, x + 0.95, y - 0.12, y + 0.05, 1.9, 3.0, 0x111111);
@@ -333,13 +356,14 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     if (P.walking && P.path.length) { const [tx, ty] = P.path[0]; pyaw = Math.abs(tx - P.x) + Math.abs(ty - P.y) > 0.02 ? Math.atan2(tx - P.x, P.y - ty) : (smooth.get('me') || { yaw: pyaw }).yaw; }
     if (S.phase === 'after' && !P.walking) pyaw = 0;
     const carry = P.pouring ? [ctx.map.stations[P.at].drink] : P.tray.map(c => c.d);
-    putFigure('me', P.x, P.y, pyaw, pmode, time, 0, 4242, { shirt: 0xf3efe6, pants: 0x22252b, apron: true, carry, fill: P.pouring ? P.fill : 1 });
+    putFigure('me', P.x, P.y, pyaw, pmode, time, 0, 4242, { shirt: 0xf3efe6, pants: 0x22252b, apron: true, carry, fill: P.pouring ? P.fill : 1, trayAlways: !P.pouring });
     /* the server, in a red polo */
-    if (S.server && S.phase !== 'after' && S.phase !== 'closed') {
-      const V = S.server;
+    for (const V of (S.phase !== 'after' && S.phase !== 'closed' ? S.staff || [] : [])) {
       let vy = Math.PI / 2;
       if (V.path.length) { const [tx, ty] = V.path[0]; vy = Math.atan2(tx - V.x, V.y - ty); }
-      putFigure('server', V.x, V.y, vy, V.walking ? 'walk' : V.pour ? 'pour' : V.tray.length ? 'carry' : 'stand', time, 0, 9001, { shirt: 0xb8262b, pants: 0x1c1c1c, apron: true, carry: V.tray.map(c => c.d), trayAlways: true });
+      /* the server in a red polo, the bartender in a blue one */
+      const bt = V.role === 'bartender';
+      putFigure(V.role, V.x, V.y, vy, V.walking ? 'walk' : V.pour ? 'pour' : V.tray.length ? 'carry' : 'stand', time, 0, bt ? 9002 : 9001, { shirt: bt ? 0x24508f : 0xb8262b, pants: 0x1c1c1c, apron: true, carry: V.tray.map(c => c.d), trayAlways: !bt });
     }
     /* the patrons */
     const seatList = ctx.seats;
@@ -385,7 +409,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       rising.g.scale.set(1, Math.max(0.01, e), 1);
       if (t >= 1.05) { dispose(rising.g); dispose(decor); decor = buildDecor(map, S.layout, cfg, -1); scene.add(decor); rising = null; }
     }
-    for (const id in pads) { const pd = map.pads[id]; pads[id].position.set(W(pd.x), 0.02, Zof(pd.y)); pads[id].visible = S.phase === 'after' && !S.built[id] && !(ui && ui.decorating); if (pads[id].visible) pads[id].material.opacity = 0.75 + Math.sin(time * 3) * 0.2; }
+    for (const id in pads) { const pd = map.pads[id]; pads[id].position.set(W(pd.x), 0.02, Zof(pd.y)); pads[id].visible = S.phase === 'after' && !S.built[id] && !(ui && ui.decorating) && !(ui && ui.locked && ui.locked.includes(id)); if (pads[id].visible) pads[id].material.opacity = 0.75 + Math.sin(time * 3) * 0.2; }
     showGrid(!!(ui && ui.decorating && ui.grid));
     setGhost(ui && ui.ghost ? ui.ghost.it : null, ui && ui.ghost ? ui.ghost.ok : false);
     for (const p of puffs) {
@@ -401,12 +425,16 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     const atPour = !!P.at && !!ctx.map.stations[P.at].drink && ctx.map.stations[P.at].drink !== 'water';
     if (atPour) povAt = P.at;
     if (atPour && ctx.map.stations[P.at].drink !== povDrink) { povDrink = ctx.map.stations[P.at].drink; pov.setStation(povDrink); }
-    if (P.lastPour && P.lastPour.tick !== lastPourTick) { lastPourTick = P.lastPour.tick; if (povBlend > 0.3) { povHold = time + 0.4; povEndFill = P.lastPour.f; } }
+    if (P.lastPour && P.lastPour.tick !== lastPourTick) { lastPourTick = P.lastPour.tick; if (povBlend > 0.3) { povHold = time + 0.75; povEndFill = P.lastPour.f; } }
     const wantPov = atPour || time < povHold;
     povBlend = Math.max(0, Math.min(1, povBlend + (wantPov ? 1 : -1) * frameDt / 0.35));
     frameCam(frameDt, P.x);
     if (povBlend >= 0.5) {
-      pov.update(P.fill, P.pouring, time, time < povHold ? povEndFill : null);
+      const pd = cfg.drinks[povDrink] || cfg.drinks.lager;
+      /* after a pour: the full glass shows for a moment, then slides onto the tray */
+      const showing = time < povHold - 0.45, trayNow = P.tray.map(c => c.d);
+      pov.update({ fill: P.fill, pouring: P.pouring, t: time, endFill: showing ? povEndFill : null, stage: P.stage || 0, f0: P.f0 || 0,
+        rate: 1 / (pd.kind === 'mixed' && !P.stage ? pd.liquorS : pd.fillS), tray: showing ? trayNow.slice(0, -1) : trayNow });
       renderer.render(pov.scene, pov.camera);
     } else {
       if (povBlend > 0) {
