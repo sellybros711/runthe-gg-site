@@ -5,19 +5,24 @@
  * bubbles and buzz tags, floats) over the 3D room. Every number a player
  * reads comes from the state or from CONFIG.
  *
+ * After hours, Decorate opens the catalog: the room (a longer bar, a wider
+ * room, the patio, hires), seats, floor pieces, wall pieces, and the look of
+ * every surface. A floor piece follows your finger as a ghost, green where it
+ * fits; a wall piece goes on a wall spot. Everything is a sim command.
+ *
  * ?debug shows the frame rate and draw calls. window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=1';
-import { MAP } from './map.js?v=1';
-import { newBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList } from './sim.js?v=1';
-import { makeBot } from './bot.js?v=1';
+import { CONFIG, GAME } from './config.js?v=2';
+import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=2';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf } from './sim.js?v=2';
+import { makeBot } from './bot.js?v=2';
 import { createStore } from './store.js?v=1';
-import { createRenderer } from './render.js?v=1';
+import { createRenderer } from './render.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const DEBUG = /[?&]debug\b/.test(location.search);
 const store = createStore(CONFIG);
-let bar = store.load() || newBar(CONFIG, (Date.now() & 0x7fffffff) | 1);
-let ctx, S, bot = null, botAll = false, scale = 1;
+let bar = upgradeBar(store.load() || newBar(CONFIG, (Date.now() & 0x7fffffff) | 1), CONFIG);
+let ctx, S, bot = null, botAll = false, scale = 1, settleFrames = 0;
 
 const ICON = {
   beer: (c) => '<svg viewBox="0 0 24 24"><path d="M6 6h10v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" fill="' + c + '"/><path d="M6 6h10v3H6z" fill="#fff8e8"/><path d="M16 9h2.2a1.8 1.8 0 0 1 1.8 1.8v3.4a1.8 1.8 0 0 1-1.8 1.8H16" fill="none" stroke="#fff3df" stroke-width="1.8"/><path d="M6 6h10v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" fill="none" stroke="#fff3df" stroke-width="1.6"/></svg>',
@@ -32,36 +37,39 @@ const ICON = {
 const drinkIcon = (d) => { const D = CONFIG.drinks[d]; return D.kind === 'shot' ? ICON.shot(D.color) : D.kind === 'water' ? ICON.water(D.color) : ICON.beer(D.color); };
 const STAGE_COL = { chatty: 'var(--ok)', loud: 'var(--warn)', sloppy: 'var(--hot)', done: 'var(--bad)' };
 const STAGE_WORD = { fresh: '', chatty: 'Chatty', loud: 'Loud', sloppy: 'Sloppy', done: 'Done' };
+const money = (n) => '$' + n;
 
-const renderer = createRenderer($('view'), { map: MAP, cfg: CONFIG, upgrades: upgradeList(CONFIG) });
+const renderer = createRenderer($('view'), { cfg: CONFIG, upgrades: upgradeList(CONFIG) });
 addEventListener('resize', () => renderer.resize());
 
 /* ---------------------------------------------------------------- a night */
+let seen = 0;
 function begin() {
-  ctx = makeCtx(bar, CONFIG, MAP);
-  S = startNight(bar, CONFIG, MAP);
-  renderer.settle(S.built);
+  ctx = makeCtx(bar, CONFIG);
+  S = startNight(bar, CONFIG);
   seen = 0; for (const f of S.fx) seen = Math.max(seen, f.n);
-  closeCards(); document.body.classList.remove('after');
+  closeCards(); deco.close(); document.body.classList.remove('after');
   $('nightLabel').textContent = 'Night ' + S.no;
+  settleFrames = 2;
   store.save(bar);
 }
-let seen = 0;
 
 /* ---------------------------------------------------------------- the overlays */
 const over = $('over');
 const tiles = {};
-for (const id of Object.keys(MAP.stations)) {
-  const s = MAP.stations[id], b = document.createElement('button');
+const TILE_X = { tap0: 0.25, tap1: 1.2, tap2: 0.25 };
+const LABEL = liveMap({ layout: bar.layout }).stations;
+for (const id of ['ice', 'tap0', 'tap1', 'tap2', 'shot', 'sink', 'phone', 'sign']) {
+  const s = LABEL[id], b = document.createElement('button');
   b.className = 'tile glass'; b.setAttribute('aria-label', s.label);
   const icon = id === 'ice' ? ICON.ice() : id === 'phone' ? ICON.phone() : id === 'sign' ? ICON.sign() : drinkIcon(s.drink);
   b.innerHTML = icon + '<span>' + (s.drink ? CONFIG.drinks[s.drink].name : s.label) + '</span>';
   b.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); command(S, 'use', 'st', id); });
   over.appendChild(b); tiles[id] = b;
 }
-/* the taps sit close together, so their tiles stagger left and right */
-const TILE_X = { tap0: 0.25, tap1: 1.2, tap2: 0.25 };
 const pats = new Map();
+/* the edge chips: patrons waiting off the side of the screen; a tap pans there */
+const edgeEls = [0, 1].map(i => { const b = document.createElement('button'); b.className = 'edgechip glass ' + (i ? 'r' : 'l'); b.style.display = 'none'; b.addEventListener('click', (e) => { e.stopPropagation(); renderer.pan(i ? -innerWidth * 0.6 : innerWidth * 0.6); }); document.body.appendChild(b); return b; });
 function patEl(p) {
   let o = pats.get(p.id);
   if (o) return o;
@@ -70,7 +78,7 @@ function patEl(p) {
   const tag = document.createElement('button'); tag.className = 'tag';
   el.append(bub, tag); over.appendChild(el);
   bub.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); const q = S.patrons.find(x => x.id === p.id); if (q) command(S, 'use', 'p', p.id, q.state === 'ride' ? 'cab' : null); });
-  tag.addEventListener('click', (e) => { e.stopPropagation(); const q = S.patrons.find(x => x.id === p.id); if (q && q.stool >= 0) showCut(p.id, tag); });
+  tag.addEventListener('click', (e) => { e.stopPropagation(); const q = S.patrons.find(x => x.id === p.id); if (q && q.seat >= 0) showCut(p.id, tag); });
   o = { el, bub, tag, key: '' };
   pats.set(p.id, o);
   return o;
@@ -85,153 +93,343 @@ function hideCut() { $('cutMenu').classList.remove('on'); cutFor = 0; }
 $('cutBtn').addEventListener('click', (e) => { e.stopPropagation(); if (cutFor) command(S, 'use', 'p', cutFor, 'cutoff'); hideCut(); });
 
 const pt = { x: 0, y: 0, on: true };
-function place(el, x, y, h, dy) {
+function place(el, x, y, h, how) {
   renderer.project(x, y, h, pt);
+  const edge = pt.x < 30 || pt.x > innerWidth - 30;
   pt.x = Math.max(30, Math.min(innerWidth - 30, pt.x));
-  el.style.transform = 'translate(' + Math.round(pt.x) + 'px,' + Math.round(pt.y + (dy || 0)) + 'px) translate(-50%,-100%)';
+  el.style.transform = 'translate(' + Math.round(pt.x) + 'px,' + Math.round(pt.y) + 'px) ' + (how || 'translate(-50%,-100%)');
+  el.classList.toggle('edge', edge);
   return pt;
 }
 function floatAt(x, y, h, text, cls) {
   renderer.project(x, y, h, pt);
   const el = document.createElement('div'); el.className = 'float ' + (cls || ''); el.textContent = text;
-  el.style.left = Math.round(pt.x) + 'px'; el.style.top = Math.round(pt.y) + 'px';
+  el.style.left = Math.round(Math.max(40, Math.min(innerWidth - 40, pt.x))) + 'px'; el.style.top = Math.round(pt.y) + 'px';
   over.appendChild(el); setTimeout(() => el.remove(), 2500);
 }
 
 function drawOverlays() {
-  const P = S.player;
+  const pov = renderer.pov() > 0.15;
+  document.body.classList.toggle('pov', pov);
   const service = S.phase === 'service' || S.phase === 'last' || S.phase === 'closing';
   const g = goalOf(S, ctx);
   for (const id in tiles) {
-    const t = tiles[id], s = MAP.stations[id];
-    const show = stationOpen(ctx, id) && (S.phase === 'open' ? (id === 'ice' || id === 'sign') : service && id !== 'ice' && id !== 'sign');
+    const t = tiles[id], s = ctx.map.stations[id];
+    const show = !pov && stationOpen(ctx, id) && (S.phase === 'open' ? (id === 'ice' || id === 'sign') : service && id !== 'ice' && id !== 'sign');
     t.style.display = show ? '' : 'none';
     if (!show) continue;
     place(t, id === 'sign' ? s.x : TILE_X[id] != null ? TILE_X[id] : 0.7, s.y, id === 'sign' ? 2.2 : 2.35);
     t.classList.toggle('hot', g.k === 'st' && g.id === id);
   }
-  const live = new Set();
+  const live = new Set(), edges = [0, 0];
   for (const p of S.patrons) {
     live.add(p.id);
     const o = patEl(p), stage = stageOf(CONFIG, p.buzz);
-    let key = p.state + '|' + (p.want || '') + '|' + stage + '|' + p.tab;
+    const key = p.state + '|' + (p.want || '') + '|' + stage + '|' + p.tab + '|' + pov;
     if (key !== o.key) {
       o.key = key;
       o.bub.className = 'bub glass';
       o.bub.style.display = '';
       if (p.state === 'want') o.bub.innerHTML = drinkIcon(p.want) + '<span>' + CONFIG.drinks[p.want].name + '</span>';
-      else if (p.state === 'tab') { o.bub.classList.add('tab'); o.bub.innerHTML = ICON.cash() + '<span>Tab $' + p.tab + '</span>'; }
+      else if (p.state === 'tab') { o.bub.classList.add('tab'); o.bub.innerHTML = ICON.cash() + '<span>Tab ' + money(p.tab) + '</span>'; }
       else if (p.state === 'ride' || p.state === 'cab') { o.bub.classList.add('ride'); o.bub.innerHTML = ICON.cab() + '<span>' + (p.state === 'cab' ? 'Cab coming' : 'Needs a ride') + '</span>'; }
       else o.bub.style.display = 'none';
       o.tag.style.setProperty('--c', STAGE_COL[stage] || '#8a7d70');
       o.tag.innerHTML = '<b>' + p.name + '</b>' + (STAGE_WORD[stage] ? '<em>' + STAGE_WORD[stage] + '</em>' : '');
-      o.el.style.display = p.state === 'in' || p.state === 'out' ? 'none' : '';
-      o.el.classList.toggle('up', p.stool < 0);
+      o.el.style.display = pov || p.state === 'in' || p.state === 'out' ? 'none' : '';
     }
+    if (pov) continue;
     if (p.state === 'want' || p.state === 'tab') {
-      const f = Math.max(0, p.pat / (p.state === 'tab' ? CONFIG.patrons.tabPatienceS * (p.kind === 'regular' ? 1.3 : 1) : p.patMax));
+      const f = Math.max(0, p.pat / (p.state === 'tab' ? tabPatienceOf(ctx, p) : p.patMax));
       o.bub.style.setProperty('--p', f.toFixed(3));
       if (p.state === 'want') o.bub.style.setProperty('--ring', f > 0.5 ? 'var(--ok)' : f > 0.25 ? 'var(--warn)' : 'var(--bad)');
     }
     if (p.state === 'cab') o.bub.style.setProperty('--p', Math.max(0, p.t / CONFIG.ride.cabS).toFixed(3));
     o.bub.classList.toggle('hot', g.k === 'p' && g.id === p.id);
-    if (p.stool >= 0) { renderer.project(p.x + 0.45, p.y, 1.3, pt); o.el.style.transform = 'translate(' + Math.round(pt.x) + 'px,' + Math.round(pt.y) + 'px) translate(0,-50%)'; }
-    else place(o.el, p.x, p.y, 2.5);
+    const seat = p.seat >= 0 ? ctx.seats[p.seat] : null;
+    /* off the screen (a room wider than the phone): counted on an edge chip instead */
+    renderer.project(p.x, p.y, 2.0, pt);
+    const needs = p.state === 'want' || p.state === 'tab' || p.state === 'ride' || p.state === 'cab';
+    if (pt.x < 24 || pt.x > innerWidth - 24) { o.el.style.visibility = 'hidden'; if (needs) edges[pt.x < 24 ? 0 : 1]++; continue; }
+    o.el.style.visibility = '';
+    if (seat && seat.kind === 'stool') { o.el.classList.remove('up', 'mini'); place(o.el, p.x + 0.45, p.y, 1.3, 'translate(0,-50%)'); }
+    else {
+      /* at a table: just the icon, and the name only when they need watching */
+      const watch = stage === 'sloppy' || stage === 'done' || p.state === 'ride' || p.state === 'cab';
+      o.el.classList.add('up'); o.el.classList.toggle('mini', !watch); place(o.el, p.x, p.y, 2.4);
+    }
   }
+  for (let i = 0; i < 2; i++) { const e = edgeEls[i]; e.style.display = edges[i] ? '' : 'none'; if (edges[i]) e.innerHTML = (i ? '' : '&#8592; ') + edges[i] + ' waiting' + (i ? ' &#8594;' : ''); }
   for (const [id, o] of pats) if (!live.has(id)) { o.el.remove(); pats.delete(id); }
-  /* floats for what just happened */
   for (const f of S.fx) {
     if (f.n <= seen) continue;
     seen = f.n;
+    if (pov && f.k !== 'pour') continue;
     const cls = { say: 'say', cash: 'cash', pour: f.q >= 1 ? 'good' : f.q < 0.7 ? 'bad' : '', over: 'bad', spill: 'bad', safe: 'good', turned: 'bad' }[f.k] || '';
     const at = f.id ? S.patrons.find(p => p.id === f.id) : null, x = at ? at.x + 0.3 : f.x, y = at ? at.y : f.y;
     if (f.k === 'last' || f.k === 'lights' || f.k === 'open') banner(f.text);
+    else if (f.k === 'pour') bigFloat(f.text, cls);
     else if (f.k === 'cash') { floatAt(x, y, 2.6, f.text, cls); bump(); }
-    else if (f.k === 'built') floatAt(x, y, 1.6, f.text + ' is in!', 'good');
+    else if (f.k === 'built' || f.k === 'placed' || f.k === 'hired') { if (f.room) banner(f.text + '!'); else floatAt(x, y, 1.6, f.text + (f.k === 'hired' ? ' hired!' : ' is in!'), 'good'); }
+    else if (f.k === 'styled') banner(f.text + '!');
     else floatAt(x, y, f.k === 'say' ? 3.0 : 2.6, f.text, cls);
   }
 }
 let bannerT = 0;
 function banner(text) { const b = $('banner'); b.textContent = text; b.classList.add('on'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('on'), 1600); }
+function bigFloat(text, cls) { const el = document.createElement('div'); el.className = 'float big ' + (cls || ''); el.textContent = text; el.style.left = '50%'; el.style.top = '34%'; over.appendChild(el); setTimeout(() => el.remove(), 1800); }
 function bump() { const t = $('take'); t.classList.add('bump'); setTimeout(() => t.classList.remove('bump'), 220); }
 
 /* ---------------------------------------------------------------- the HUD */
 let lastGoal = '';
+function waitingLine() {
+  const n = S.patrons.filter(p => p.state === 'want' || p.state === 'tab' || p.state === 'ride').length;
+  return n ? n + ' waiting' : 'Nobody waiting';
+}
 function drawHud() {
   $('clock').textContent = clockOf(S, CONFIG);
   const after = S.phase === 'after';
   const take = Math.round(S.take);
   $('goalLabel').textContent = after ? 'Cash' : 'Tonight';
-  $('goalOf').textContent = after ? '' : '/ $' + S.goal;
-  $('take').textContent = '$' + (after ? cashNow(S) : take);
+  $('goalOf').textContent = after ? '' : '/ ' + money(S.goal);
+  $('take').textContent = money(after ? cashNow(S) : take);
   const f = after ? 1 : Math.max(0, Math.min(1, take / S.goal));
   $('goalFill').style.width = (f * 100).toFixed(1) + '%';
   $('goalFill').classList.toggle('met', !after && take >= S.goal);
   const st = S.scores.length ? S.scores.reduce((a, b) => a + b, 0) / S.scores.length : bar.rep;
   $('stars').textContent = st.toFixed(1);
   const g = goalOf(S, ctx);
-  if (g.text !== lastGoal) { lastGoal = g.text; const el = $('goalText'); el.textContent = g.text; el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 200); }
-  /* the pour sheet */
-  const P = S.player, pour = $('pour');
-  const on = !!P.at;
-  pour.classList.toggle('on', on);
+  const gt = deco.open ? deco.hint() : g.text;
+  if (gt !== lastGoal) { lastGoal = gt; const el = $('goalText'); el.textContent = gt; el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 200); }
+  /* the pour: one big button under the thumb, the drink's name over the glass */
+  const P = S.player;
+  const on = !!P.at && renderer.pov() > 0.4;
+  $('pour').classList.toggle('on', on);
   if (on) {
-    const d = CONFIG.drinks[MAP.stations[P.at].drink];
-    $('pourName').textContent = d.name + ' · $' + d.price;
-    const top = CONFIG.pour.over;
-    $('fillEl').style.height = Math.min(100, P.fill / top * 100) + '%';
-    $('fillEl').style.setProperty('--drink', d.color);
-    $('fillEl').style.background = d.color;
-    const foam = d.kind === 'beer' && P.fill > 0.5;
-    $('foamEl').style.opacity = foam ? 1 : 0; $('foamEl').style.bottom = Math.max(0, Math.min(100, P.fill / top * 100) - 8) + '%';
-    const band = $('band');
-    band.style.bottom = (CONFIG.pour.good / top * 100) + '%'; band.style.height = ((CONFIG.pour.full - CONFIG.pour.good) / top * 100) + '%';
+    const d = CONFIG.drinks[ctx.map.stations[P.at].drink];
+    $('pourName').textContent = d.name + ' · ' + money(d.price);
+    $('pourWait').textContent = waitingLine();
   }
+  /* the tray: what is in hand */
+  const tray = $('tray');
+  tray.classList.toggle('on', P.tray.length > 0 && renderer.pov() < 0.2 && S.phase !== 'after');
+  const tk = P.tray.map(c => c.d).join(',');
+  if (tray.dataset.k !== tk) { tray.dataset.k = tk; $('trayItems').innerHTML = P.tray.map(c => drinkIcon(c.d)).join('') + '<small>' + P.tray.length + ' of ' + CONFIG.player.tray + '</small>'; }
   document.body.classList.toggle('after', after);
   /* the pad under the player, after hours */
-  const pad = padAt(S, ctx), card = $('padCard');
+  const pad = !deco.open && padAt(S, ctx), card = $('padCard');
   if (pad && !S.built[pad]) {
     const u = CONFIG.economy.upgrades[pad], cash = cashNow(S);
     $('padName').textContent = u.name; $('padBlurb').textContent = u.blurb;
-    const b = $('buyBtn'); b.textContent = cash >= u.cost ? 'Buy for $' + u.cost : 'Need $' + u.cost + '. You have $' + cash + '.'; b.disabled = cash < u.cost; b.dataset.id = pad;
+    const b = $('buyBtn'); b.textContent = cash >= u.cost ? 'Buy for ' + money(u.cost) : 'Need ' + money(u.cost) + '. You have ' + money(cash) + '.'; b.disabled = cash < u.cost; b.dataset.id = pad;
     card.classList.add('on');
   } else card.classList.remove('on');
 }
 
 /* ---------------------------------------------------------------- the night's card */
+function unlockOf(id) {
+  for (const k in CONFIG.styles) for (const s in CONFIG.styles[k]) if (CONFIG.styles[k][s].unlock === id) return CONFIG.styles[k][s].name;
+  for (const k in CONFIG.items) if (CONFIG.items[k].unlock === id) return CONFIG.items[k].name;
+  return '';
+}
 function showResults() {
   const r = S.result;
   $('resTitle').textContent = 'Night ' + r.no + ' is in the books';
-  $('resLine').textContent = r.goalMet ? 'Goal met. Bonus $' + r.bonus + '.' : 'Goal missed by $' + (r.goal - r.take) + '. Tomorrow is another night.';
+  $('resLine').textContent = r.goalMet ? 'Goal met. Bonus ' + money(r.bonus) + '.' : 'Goal missed by ' + money(r.goal - r.take) + '. Tomorrow is another night.';
   const rows = [
-    ['Take', '$' + r.take], ['Tips in that', '$' + r.tips], ['Goal', '$' + r.goal], ['Drinks served', r.served], ['Perfect pours', r.perfect],
-    ['Safe rides home', r.safe], ['Waters poured', r.waters], ['Gave up waiting', r.gaveUp], ['Over-served', r.overServed], ['Turned away (full)', r.turned], ['Stars', r.stars.toFixed(1)],
+    ['Take', money(r.take)], ['Tips in that', money(r.tips)], ['Goal', money(r.goal)], ...(r.wages ? [['Wages', '-' + money(r.wages)]] : []),
+    ['Drinks served', r.served], ['Perfect pours', r.perfect], ['Safe rides home', r.safe], ['Waters poured', r.waters],
+    ['Gave up waiting', r.gaveUp], ['Over-served', r.overServed], ['Turned away (full)', r.turned], ['Stars', r.stars.toFixed(1)],
   ];
   $('resRows').innerHTML = rows.map(([k, v]) => '<span>' + k + '</span><b>' + v + '</b>').join('');
+  $('resFeats').innerHTML = (r.feats || []).map(id => {
+    const f = CONFIG.feats[id];
+    return '<div class="feat"><b>' + f.name + '</b><span>' + f.text + ' Unlocked: ' + unlockOf(id) + '.</span></div>';
+  }).join('');
   $('results').classList.add('on');
 }
 $('lockBtn').addEventListener('click', () => { command(S, 'lockup'); $('results').classList.remove('on'); });
 $('buyBtn').addEventListener('click', () => { const id = $('buyBtn').dataset.id; if (id) command(S, 'buy', id); });
-$('endNight').addEventListener('click', () => command(S, 'end'));
+$('endNight').addEventListener('click', () => { deco.close(); command(S, 'end'); });
+$('dumpBtn').addEventListener('click', (e) => { e.stopPropagation(); command(S, 'dump'); });
 function closeCards() { for (const id of ['results', 'padCard', 'menu']) $(id).classList.remove('on'); $('how').hidden = true; $('how').classList.remove('on'); $('scrim').classList.remove('on'); }
 
 /* the menu, and how it works: only ever opened by a button */
+let paused = false;
 $('menuBtn').addEventListener('click', () => { $('menu').classList.add('on'); $('scrim').classList.add('on'); paused = true; });
 $('closeMenu').addEventListener('click', () => { $('menu').classList.remove('on'); $('scrim').classList.remove('on'); paused = false; });
 $('howBtn').addEventListener('click', () => { $('menu').classList.remove('on'); const h = $('how'); h.hidden = false; requestAnimationFrame(() => h.classList.add('on')); });
 $('howClose').addEventListener('click', () => { $('how').classList.remove('on'); $('how').hidden = true; $('scrim').classList.remove('on'); paused = false; });
 $('resetBtn').addEventListener('click', () => { if (!confirm('Start over from night one? Your bar and cash go back to the start.')) return; store.clear(); bar = newBar(CONFIG, (Date.now() & 0x7fffffff) | 1); begin(); paused = false; });
-let paused = false;
+
+/* ---------------------------------------------------------------- DECORATE */
+const deco = (() => {
+  const el = $('deco'), list = $('decoList'), tabs = $('decoTabs'), slotsEl = $('slots');
+  let open = false, tab = 'room', mode = null;   // mode: { kind: 'place', id, gx, gy, rot, uid? } or { kind: 'hang', id, uid? }
+  const TABS = [['room', 'Room'], ['seats', 'Seats'], ['floor', 'Decor'], ['wall', 'Walls'], ['look', 'Look']];
+  tabs.innerHTML = TABS.map(([k, n]) => '<button data-tab="' + k + '">' + n + '</button>').join('');
+  tabs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; mode = null; render(); });
+  $('decoBtn').addEventListener('click', () => { open = true; mode = null; el.classList.add('on'); document.body.classList.add('decorating'); render(); });
+  $('decoClose').addEventListener('click', () => api.close());
+  const cash = () => cashNow(S);
+  function row(label, sub, price, attrs, disabled, swatch) {
+    return '<button class="item' + (disabled ? ' locked' : '') + '" ' + attrs + (disabled ? ' aria-disabled="true"' : '') + '>' + (swatch ? '<i class="sw" style="background:' + swatch + '"></i>' : '') + '<span><b>' + label + '</b><small>' + sub + '</small></span><em>' + price + '</em></button>';
+  }
+  const SW = {
+    floor: { checker: 'repeating-conic-gradient(#43201b 0 25%,#9c8a6c 0 50%) 0 0/12px 12px', planks: 'repeating-linear-gradient(0deg,#6b4428 0 5px,#3a2414 5px 6px)', tile: 'repeating-conic-gradient(#1c1c1c 0 25%,#d8d4c8 0 50%) 0 0/8px 8px', concrete: '#5d5a55', terrazzo: 'radial-gradient(circle,#b5543a 15%,transparent 16%) 0 0/7px 7px,#d9cfc0', taxi: 'repeating-conic-gradient(#1b1b1b 0 25%,#e8b51f 0 50%) 0 0/12px 12px' },
+    walls: { brick: '#7c3b2c', wood: '#3a2014', tin: '#8f8a80', damask: '#5a1418', chalk: '#26302b', gold: '#c9a03a' },
+    bartop: { walnut: '#3a1f12', oak: '#9a6a3a', zinc: '#9aa4a8', marble: '#e8e4dc', copper: '#b8673a' },
+    stools: { red: '#a8262b', black: '#1c1c1c', green: '#1f6b3a', blue: '#24508f', leopard: 'radial-gradient(circle,#3a2412 30%,transparent 32%) 0 0/8px 8px,#c99a4f' },
+    neon: { pink: '#ff3d8b', blue: '#3db8ff', green: '#3dff8b', gold: '#ffc83d', rainbow: 'linear-gradient(90deg,#ff3d8b,#ffc83d,#3dff8b,#3db8ff)' },
+    lamps: { green: '#1e3a2a', copper: '#b8673a', red: '#8a1f1f', milk: '#f2efe6' },
+  };
+  const SURF = { floor: 'Floor', walls: 'Walls', bartop: 'Bar top', stools: 'Stools', neon: 'Neon', lamps: 'Lamps' };
+  function render() {
+    for (const b of tabs.children) b.classList.toggle('on', b.dataset.tab === tab);
+    $('decoCash').textContent = money(cash()) + ' · Vibe ' + vibeOf(S.layout, CONFIG);
+    const L = S.layout, out = [];
+    if (tab === 'room') {
+      for (const id in CONFIG.expand) {
+        const e = CONFIG.expand[id], have = !!L[id], needs = e.needs && !L[e.needs];
+        out.push(row(e.name, have ? 'Built.' : needs ? 'Needs: ' + CONFIG.expand[e.needs].name + '.' : e.blurb, have ? 'Built' : money(e.cost), 'data-expand="' + id + '"', have || needs || cash() < e.cost));
+      }
+      for (const id in CONFIG.hires) {
+        const h = CONFIG.hires[id], have = !!S.hires[id];
+        out.push(row(h.name, have ? 'On staff. Paid ' + money(h.wage) + ' a night.' : h.blurb + ' ' + money(h.wage) + ' a night.', have ? 'Hired' : money(h.cost), 'data-hire="' + id + '"', have || cash() < h.cost));
+      }
+      out.push('<div class="rename"><label for="barName">The sign over the bar</label><div><input id="barName" maxlength="18" value="' + (L.name || '').replace(/[<>"&]/g, '') + '"><button id="nameBtn">Save</button></div></div>');
+    } else if (tab === 'look') {
+      for (const k in CONFIG.styles) {
+        out.push('<h4>' + SURF[k] + '</h4>');
+        for (const id in CONFIG.styles[k]) {
+          const s = CONFIG.styles[k][id], cur = L.styles[k] === id, owned = ownsStyle(S, CONFIG, k, id), locked = s.unlock && !S.feats.includes(s.unlock);
+          const sub = locked ? 'Locked. ' + CONFIG.feats[s.unlock].text : cur ? 'In use.' : owned ? 'Yours. Free to switch.' : 'Vibe +' + s.vibe + '.';
+          out.push(row(s.name, sub, cur ? 'On' : locked ? 'Locked' : owned ? 'Use' : money(s.cost), 'data-style="' + k + ':' + id + '"', cur || locked || (!owned && cash() < s.cost), SW[k][id]));
+        }
+      }
+    } else {
+      const cat = tab === 'seats' ? 'seat' : tab === 'floor' ? 'floor' : 'wall';
+      for (const id in CONFIG.items) {
+        const d = CONFIG.items[id]; if (d.cat !== cat) continue;
+        const locked = !itemUnlocked(S, CONFIG, id), maxed = d.max && L.items.filter(o => o.id === id).length >= d.max;
+        const sub = locked ? 'Locked. ' + CONFIG.feats[d.unlock].text : (d.seats ? 'Seats ' + d.seats + '. ' : '') + (d.patio ? 'Patio only. ' : '') + (d.wall ? 'Against a wall. ' : '') + 'Vibe +' + d.vibe + '.';
+        out.push(row(d.name, sub, locked ? 'Locked' : maxed ? 'Placed' : d.cost ? money(d.cost) : 'Free', 'data-item="' + id + '"', locked || maxed || cash() < d.cost));
+      }
+      out.push('<p class="hintp">Tap a piece in the bar to move it or sell it.</p>');
+    }
+    list.innerHTML = out.join('');
+    const nb = $('nameBtn'); if (nb) nb.addEventListener('click', (e) => { e.stopPropagation(); command(S, 'rename', $('barName').value); later(); });
+    const ni = $('barName'); if (ni) { ni.addEventListener('keydown', (e) => e.stopPropagation()); ni.addEventListener('pointerdown', (e) => e.stopPropagation()); }
+    showMode();
+  }
+  list.addEventListener('click', (e) => {
+    const b = e.target.closest('button.item'); if (!b || b.getAttribute('aria-disabled')) return;
+    if (b.dataset.expand) { command(S, 'expand', b.dataset.expand); later(); }
+    else if (b.dataset.hire) { command(S, 'hire', b.dataset.hire); later(); }
+    else if (b.dataset.style) { const [k, id] = b.dataset.style.split(':'); command(S, 'style', k, id); later(); }
+    else if (b.dataset.item) start(b.dataset.item);
+  });
+  function later() { setTimeout(render, 150); }
+  /* placing: the first free spot near the middle of the floor, then wherever the finger says */
+  function start(id, uid) {
+    const d = CONFIG.items[id], map = liveMap(S);
+    if (d.cat === 'wall') { mode = { kind: 'hang', id, uid }; showMode(); return; }
+    let best = null;
+    for (const g of map.grid) for (let gy = g.gy0; gy < g.gy1; gy++) for (let gx = g.gx0; gx < g.gx1; gx++) {
+      if (!canPlace(map, S.layout, CONFIG, id, gx, gy, 0, uid)) { const dd = Math.abs(gx - 6) + Math.abs(gy - 7); if (!best || dd < best.dd) best = { gx, gy, dd }; }
+    }
+    mode = { kind: 'place', id, uid, gx: best ? best.gx : map.grid[0].gx0, gy: best ? best.gy : map.grid[0].gy0, rot: 0 };
+    showMode();
+  }
+  function showMode() {
+    const m = mode;
+    el.classList.toggle('min', !!m);
+    $('placeBar').classList.toggle('on', !!m);
+    slotsEl.innerHTML = '';
+    if (!m) return;
+    const d = CONFIG.items[m.id], map = liveMap(S);
+    $('placeName').textContent = d.name;
+    $('placeSell').style.display = m.uid ? '' : 'none';
+    if (m.uid) $('placeSell').textContent = 'Sell · ' + money(Math.floor(d.cost * CONFIG.sellBack));
+    if (m.kind === 'place') {
+      const why = canPlace(map, S.layout, CONFIG, m.id, m.gx, m.gy, m.rot, m.uid);
+      $('placeText').textContent = why || (m.uid ? 'Move it here?' : 'Tap the floor to move it.');
+      $('placeOk').textContent = m.uid ? 'Move here' : d.cost ? 'Place · ' + money(d.cost) : 'Place';
+      $('placeOk').disabled = !!why; $('placeOk').style.display = ''; $('placeTurn').style.display = d.w !== d.d ? '' : 'none';
+    } else {
+      $('placeText').textContent = 'Tap a spot on the wall.';
+      $('placeOk').style.display = 'none'; $('placeTurn').style.display = 'none';
+      for (const s of map.wallSlots) {
+        if (canHang(map, S.layout, CONFIG, m.id, s.wall, s.at, m.uid)) continue;
+        const b = document.createElement('button'); b.className = 'slot'; b.setAttribute('aria-label', 'Wall spot');
+        b.addEventListener('click', (e) => { e.stopPropagation(); if (m.uid) command(S, 'move', m.uid, s.wall, s.at); else command(S, 'hang', m.id, s.wall, s.at); mode = null; later(); });
+        b.dataset.wall = s.wall; b.dataset.at = s.at; slotsEl.appendChild(b);
+      }
+    }
+  }
+  $('placeTurn').addEventListener('click', () => { if (mode && mode.kind === 'place') { mode.rot = mode.rot ? 0 : 1; showMode(); } });
+  $('placeCancel').addEventListener('click', () => { mode = null; render(); });
+  $('placeOk').addEventListener('click', () => {
+    const m = mode; if (!m || m.kind !== 'place') return;
+    if (m.uid) command(S, 'move', m.uid, m.gx, m.gy, m.rot); else command(S, 'place', m.id, m.gx, m.gy, m.rot);
+    mode = null; later();
+  });
+  $('placeSell').addEventListener('click', () => { if (mode && mode.uid) { command(S, 'remove', mode.uid); mode = null; later(); } });
+  const api = {
+    get open() { return open; },
+    close() { open = false; mode = null; el.classList.remove('on', 'min'); $('placeBar').classList.remove('on'); slotsEl.innerHTML = ''; document.body.classList.remove('decorating'); },
+    /* a tap on the floor while decorating: move the ghost, or pick up a placed piece */
+    tap(at) {
+      if (!open) return false;
+      if (mode && mode.kind === 'place') {
+        const d = CONFIG.items[mode.id], cw = mode.rot ? d.d : d.w, cd = mode.rot ? d.w : d.d;
+        mode.gx = Math.round(at.x - cw / 2); mode.gy = Math.round(at.y - cd / 2); showMode(); return true;
+      }
+      const hit = S.layout.items.find(o => { if (o.gx == null) return false; const c = cellsOf(CONFIG.items[o.id], o); return at.x >= c.x0 && at.x < c.x0 + c.cw && at.y >= c.y0 && at.y < c.y0 + c.cd; });
+      if (hit) { start(hit.id, hit.uid); mode.gx = hit.gx; mode.gy = hit.gy; mode.rot = hit.rot; showMode(); return true; }
+      const map = liveMap(S);
+      const wp = S.layout.items.filter(o => o.wall).map(o => ({ o, d: o.wall === 'b' ? Math.abs(at.x - o.at) + Math.abs(at.y - 13.6) : Math.abs(at.y - o.at) + Math.abs(at.x - map.w) })).sort((a, b) => a.d - b.d)[0];
+      if (wp && wp.d < 1.2) { mode = { kind: 'hang', id: wp.o.id, uid: wp.o.uid }; showMode(); return true; }
+      return true;
+    },
+    ui() {
+      if (!open) return { decorating: false };
+      const m = mode;
+      if (m && m.kind === 'place') return { decorating: true, grid: true, ghost: { it: { uid: -1, id: m.id, gx: m.gx, gy: m.gy, rot: m.rot }, ok: !canPlace(liveMap(S), S.layout, CONFIG, m.id, m.gx, m.gy, m.rot, m.uid) } };
+      return { decorating: true, grid: false };
+    },
+    slots() {
+      if (!slotsEl.children.length) return;
+      const map = liveMap(S);
+      for (const b of slotsEl.children) {
+        const at = +b.dataset.at;
+        if (b.dataset.wall === 'b') place(b, at, 13.95, 1.9, 'translate(-50%,-50%)'); else place(b, map.w - 0.1, at, 1.9, 'translate(-50%,-50%)');
+      }
+    },
+    hint() { return mode ? (mode.kind === 'place' ? 'Tap the floor to place it.' : 'Pick a wall spot.') : 'Make it yours.'; },
+    mode: () => mode,
+    render,
+  };
+  return api;
+})();
 
 /* ---------------------------------------------------------------- input: one thumb */
 const view = $('view');
-let downAt = null;
-view.addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY, t: e.timeStamp }; });
+let downAt = null, panning = false;
+view.addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY, lx: e.clientX }; panning = false; });
+view.addEventListener('pointermove', (e) => {
+  if (!downAt) return;
+  /* a drag pans the camera along a room wider than the screen */
+  if (!panning && Math.abs(e.clientX - downAt.x) > 14 && renderer.following()) panning = true;
+  if (panning) { renderer.pan(e.clientX - downAt.lx); downAt.lx = e.clientX; }
+});
 view.addEventListener('pointerup', (e) => {
   if (!downAt) return;
   const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
   downAt = null; hideCut();
-  if (moved > 14 || paused) return;
+  if (moved > 14 || paused || panning) return;
+  const at = renderer.unproject(e.clientX, e.clientY);
+  if (deco.open && at && deco.tap(at)) return;
   /* a patron under the finger first: their body, not just the bubble */
   let best = null, bd = 46;
   for (const p of S.patrons) {
@@ -239,9 +437,8 @@ view.addEventListener('pointerup', (e) => {
     const d = Math.hypot(pt.x - e.clientX, pt.y - e.clientY);
     if (d < bd) { bd = d; best = p; }
   }
-  if (best && (best.stool >= 0 || best.state === 'ride')) { command(S, 'use', 'p', best.id, best.state === 'ride' ? 'cab' : null); return; }
-  const at = renderer.unproject(e.clientX, e.clientY);
-  if (at) command(S, 'goto', Math.round(at.x * 10) / 10, Math.round(at.y * 10) / 10);
+  if (best && (best.seat >= 0 || best.state === 'ride')) { command(S, 'use', 'p', best.id, best.state === 'ride' ? 'cab' : null); return; }
+  if (at) { renderer.recenter(); command(S, 'goto', Math.round(at.x * 10) / 10, Math.round(at.y * 10) / 10); }
 });
 const hold = $('hold');
 const press = (e) => { e.preventDefault(); hold.classList.add('down'); try { hold.setPointerCapture(e.pointerId); } catch (_) {} command(S, 'pour'); };
@@ -273,8 +470,9 @@ function frame(now) {
     wasPhase = S.phase;
   }
   if (S.done) { const end = endNight(S, ctx, bar); bar = end.bar; store.save(bar); begin(); }
-  renderer.draw(S, ctx, now / 1000);
-  drawOverlays(); drawHud();
+  const ui = deco.ui(); ui.settle = settleFrames > 0; if (settleFrames > 0) settleFrames--;
+  renderer.draw(S, ctx, now / 1000, ui);
+  drawOverlays(); drawHud(); deco.slots();
   frames++;
   if (now - fpsT > 1000) { fps = frames; frames = 0; fpsT = now; if (DEBUG) { const i = renderer.info(); $('dbg').textContent = fps + ' fps · ' + i.calls + ' calls · ' + i.tris + ' tris'; } }
   requestAnimationFrame(frame);
@@ -284,9 +482,11 @@ begin();
 requestAnimationFrame(frame);
 
 window.__bar = {
-  state: () => S, bar: () => bar, ctx: () => ctx, info: () => renderer.info(), fps: () => fps,
+  state: () => S, bar: () => bar, ctx: () => ctx, info: () => renderer.info(), fps: () => fps, pov: () => renderer.pov(),
   project: (x, y, h) => { const o = {}; renderer.project(x, y, h, o); return o; },
   auto(on, all) { bot = on ? makeBot() : null; botAll = !!all; }, scale(n) { scale = n; },
   summary: () => ({ phase: S.phase, night: S.no, take: Math.round(S.take), result: S.result, built: { ...S.built }, cash: cashNow(S) }),
+  load(b) { bar = upgradeBar(b, CONFIG); store.save(bar); begin(); },
+  deco: () => ({ open: deco.open, mode: deco.mode() }),
   game: GAME,
 };

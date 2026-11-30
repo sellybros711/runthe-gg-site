@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 1,
+  version: 2,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -22,7 +22,7 @@ export const CONFIG = Object.freeze({
     watchdogS: 90,             // a patron who has not moved on in this long is walked out and counted
   },
 
-  player: { speed: 4.6, reach: 0.35 },
+  player: { speed: 4.6, reach: 0.35, tray: 3, trayWaitS: 9 }, // tray: drinks you carry at once; the goal line adds one more while the first order has trayWaitS to spare
 
   /* THE POUR. Hold to fill, let go in the band. Fill is 0 to 1 (1 is a full
      glass with a good head); past `over` it runs down the side and stops. */
@@ -69,9 +69,10 @@ export const CONFIG = Object.freeze({
 
   /* The arrivals for a night: how many of each kind, and when (minutes after 6 PM). */
   arrive: {
-    regular:   { n: 5, nPerNight: 0.15, from: 0, to: 360 },
-    afterwork: { n: 8, nPerNight: 0.3, from: 0, to: 150, group: [2, 3] },
-    party:     { n: 8, nPerNight: 0.4, from: 180, to: 390 },
+    regular:   { n: 4, nPerNight: 0.1, from: 0, to: 360 },
+    afterwork: { n: 7, nPerNight: 0.2, from: 0, to: 150, group: [2, 3] },
+    party:     { n: 6, nPerNight: 0.3, from: 180, to: 390, group: [1, 3] },
+    seatMul: [1, 0],       // arrivals times (a + b * seats / 6). Demand already tops six stools, so more seats seat more of it
     repMul: [0.85, 0.05], // arrivals times (a + b * reputation stars)
   },
 
@@ -87,9 +88,119 @@ export const CONFIG = Object.freeze({
     repStart: 3,
   },
 
+  /* TABLE SERVICE. A patron at a table, booth or high-top waits longer,
+     nurses each drink, and tips a little more for the walk. */
+  tables: { patience: 1.8, drinkS: 1.5, tip: 1.2 },
+
+  /* VIBE. Every non-default style and every piece of decor adds vibe. Vibe
+     adds a little to tips, walk-ins and patience, each up to a cap. */
+  vibe: { tip: [0.008, 0.25], arrive: [0.006, 0.2], patience: [0.005, 0.15] },
+
+  /* THE ROOM. Bigger rooms, a longer bar, the patio. Bought after hours from
+     the Decorate menu. `needs` must be built first. */
+  expand: {
+    barExt: { name: 'Longer bar', blurb: 'The bar runs further. Two more stools.', cost: 800 },
+    wide:   { name: 'Knock out the wall', blurb: 'Four more meters of floor to the east.', cost: 1200 },
+    patio:  { name: 'Back patio', blurb: 'A courtyard out the side, string lights and all.', cost: 2000, needs: 'wide' },
+  },
+
+  /* HIRES. A hire runs part of the bar for you, a little slower than you.
+     Hired after hours, paid every night they work. The server takes the
+     tables (not the stools): pours, runs drinks, waters the sloppy, closes tabs. */
+  hires: {
+    server: { name: 'Server', blurb: 'Runs the tables for you. Paid each night.', cost: 400, wage: 50, speed: 0.8, pourQ: 0.9, think: 1.0 },
+  },
+
+  /* THE LOOK. One style per surface. The first in each list is what the bar
+     came with. `unlock` names a feat: earn it and the style is free. */
+  styles: {
+    floor: {
+      checker:  { name: 'Red checker', cost: 0, vibe: 0 },
+      planks:   { name: 'Pine planks', cost: 300, vibe: 2 },
+      tile:     { name: 'Black and white tile', cost: 350, vibe: 2 },
+      concrete: { name: 'Sealed concrete', cost: 150, vibe: 1 },
+      terrazzo: { name: 'Terrazzo', cost: 600, vibe: 3 },
+      taxi:     { name: 'Taxi checker', cost: 0, vibe: 4, unlock: 'rides' },
+    },
+    walls: {
+      brick:  { name: 'Old brick', cost: 0, vibe: 0 },
+      wood:   { name: 'Dark wood paneling', cost: 400, vibe: 2 },
+      tin:    { name: 'Pressed tin', cost: 500, vibe: 3 },
+      damask: { name: 'Red damask', cost: 450, vibe: 2 },
+      chalk:  { name: 'Chalkboard', cost: 350, vibe: 2 },
+      gold:   { name: 'Gold leaf', cost: 0, vibe: 5, unlock: 'clean' },
+    },
+    bartop: {
+      walnut: { name: 'Walnut', cost: 0, vibe: 0 },
+      oak:    { name: 'Oak', cost: 300, vibe: 1 },
+      zinc:   { name: 'Zinc', cost: 500, vibe: 2 },
+      marble: { name: 'Marble', cost: 700, vibe: 3 },
+      copper: { name: 'Hammered copper', cost: 0, vibe: 4, unlock: 'pints' },
+    },
+    stools: {
+      red:     { name: 'Red vinyl', cost: 0, vibe: 0 },
+      black:   { name: 'Black vinyl', cost: 120, vibe: 1 },
+      green:   { name: 'Green vinyl', cost: 120, vibe: 1 },
+      blue:    { name: 'Blue vinyl', cost: 120, vibe: 1 },
+      leopard: { name: 'Leopard', cost: 0, vibe: 3, unlock: 'beloved' },
+    },
+    neon: {
+      pink:    { name: 'Pink neon', cost: 0, vibe: 0 },
+      blue:    { name: 'Blue neon', cost: 100, vibe: 1 },
+      green:   { name: 'Green neon', cost: 100, vibe: 1 },
+      gold:    { name: 'Gold neon', cost: 150, vibe: 1 },
+      rainbow: { name: 'Rainbow neon', cost: 0, vibe: 3, unlock: 'tenNights' },
+    },
+    lamps: {
+      green:  { name: 'Green shades', cost: 0, vibe: 0 },
+      copper: { name: 'Copper shades', cost: 150, vibe: 1 },
+      red:    { name: 'Red shades', cost: 150, vibe: 1 },
+      milk:   { name: 'Milk glass', cost: 200, vibe: 2 },
+    },
+  },
+
+  /* THINGS YOU PLACE. Floor pieces sit on a 1 m grid (w by d cells, turned
+     with rot); wall pieces hang on a wall spot. `seats` makes it a table.
+     `wall: true` floor pieces must touch a wall; `patio: true` only go outside. */
+  items: {
+    table2:  { name: 'Table for two', cat: 'seat', cost: 220, vibe: 1, w: 2, d: 1, seats: 2 },
+    table4:  { name: 'Four-top', cat: 'seat', cost: 380, vibe: 1, w: 2, d: 2, seats: 4 },
+    booth:   { name: 'Booth', cat: 'seat', cost: 520, vibe: 3, w: 2, d: 2, seats: 4, wall: true },
+    hightop: { name: 'High-top', cat: 'seat', cost: 160, vibe: 1, w: 1, d: 1, seats: 2, stand: true },
+    picnic:  { name: 'Picnic table', cat: 'seat', cost: 300, vibe: 2, w: 2, d: 2, seats: 6, patio: true },
+    plant:   { name: 'Potted palm', cat: 'floor', cost: 60, vibe: 1, w: 1, d: 1 },
+    arcade:  { name: 'Arcade cabinet', cat: 'floor', cost: 450, vibe: 4, w: 1, d: 1, wall: true },
+    pool:    { name: 'Pool table', cat: 'floor', cost: 900, vibe: 6, w: 3, d: 2 },
+    popcorn: { name: 'Popcorn cart', cat: 'floor', cost: 150, vibe: 2, w: 1, d: 1 },
+    firepit: { name: 'Fire pit', cat: 'floor', cost: 400, vibe: 4, w: 2, d: 2, patio: true },
+    disco:   { name: 'Mirror ball', cat: 'floor', cost: 0, vibe: 5, w: 1, d: 1, unlock: 'bigNight' },
+    uncle:   { name: 'Photo of your uncle', cat: 'wall', cost: 0, vibe: 2, max: 1 },
+    poster:  { name: 'Concert poster', cat: 'wall', cost: 40, vibe: 1 },
+    pennant: { name: 'Team pennants', cat: 'wall', cost: 50, vibe: 1 },
+    clock:   { name: 'Beer clock', cat: 'wall', cost: 70, vibe: 1 },
+    chalk:   { name: 'Specials board', cat: 'wall', cost: 80, vibe: 1 },
+    bass:    { name: 'Mounted bass', cat: 'wall', cost: 90, vibe: 2 },
+    dart:    { name: 'Dartboard', cat: 'wall', cost: 120, vibe: 2 },
+    lights:  { name: 'String lights', cat: 'wall', cost: 120, vibe: 2 },
+    mirror:  { name: 'Bar mirror', cat: 'wall', cost: 150, vibe: 2 },
+    jersey:  { name: 'Framed jersey', cat: 'wall', cost: 160, vibe: 2 },
+    beer:    { name: 'Neon beer sign', cat: 'wall', cost: 200, vibe: 3 },
+  },
+  sellBack: 0.5,          // what a placed piece is worth when you take it out
+
+  /* FEATS. Do the thing, unlock the look. Counted across every night. */
+  feats: {
+    rides:     { name: 'Designated hero', text: 'Get 10 people home safe.', stat: 'safe', at: 10 },
+    pints:     { name: 'Perfect pints', text: 'Pour 100 perfect drinks.', stat: 'perfect', at: 100 },
+    clean:     { name: 'Nobody waits', text: 'Serve 30 in a night with nobody giving up.', stat: 'clean', at: 1 },
+    beloved:   { name: 'Neighborhood favorite', text: 'Reach 4.5 stars of reputation.', stat: 'rep', at: 4.5 },
+    bigNight:  { name: 'Big night', text: 'Take in $500 in one night.', stat: 'bestTake', at: 500 },
+    tenNights: { name: 'Ten nights in', text: 'Run the bar for 10 nights.', stat: 'nights', at: 10 },
+  },
+
   economy: {
     startCash: 0,
-    goal: { base: 210, perNight: 30, max: 380 }, // the max stays under what six stools can take in
+    goal: { base: 210, perNight: 30, max: 380, seatCap: 1.6 }, // the max grows with seats / 6, up to seatCap times
     goalBonus: 50,
     /* After hours: one pad a place. Each rises into the bar when bought. */
     upgrades: {

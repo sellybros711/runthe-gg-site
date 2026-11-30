@@ -4,7 +4,7 @@
  * script, the tests and the browser check all play nights with it, which is
  * how "a new player gets through a night guided only by the goal line" is
  * held: if the goal line stops being enough, the bot fails first. */
-import { command, goalOf } from './sim.js?v=1';
+import { command, goalOf } from './sim.js?v=2';
 
 export function makeBot({ pourAt = null } = {}) {
   let key = null, since = 0;
@@ -17,6 +17,7 @@ export function makeBot({ pourAt = null } = {}) {
       key = g.key; return;
     }
     if (g.act === 'lockup') { if (key !== 'lockup') { key = 'lockup'; command(S, 'lockup'); } return; }
+    if (g.act === 'dump') { if (key !== 'dump' + S.tick) { key = 'dump' + S.tick; command(S, 'dump'); } return; }
     if (g.act === 'end') { if (key !== 'end') { key = 'end'; command(S, 'end'); } return; }
     if (g.act === 'buy') { if (key !== g.key + '!') { key = g.key + '!'; command(S, 'buy', g.id); } return; }
     const idle = !P.path.length && !P.task;
