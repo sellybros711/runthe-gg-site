@@ -5080,6 +5080,7 @@ function seasonCupMatch(R, tie, round){
 }
 async function seasonCupLive(R){
   showScreen('sim');
+  window.scrollTo({top:0});
   simSkip=false; simSetRate(SIM_RATE);
   const ctrls=$('sim-controls');
   if(ctrls){

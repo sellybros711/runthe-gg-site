@@ -391,7 +391,7 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
       opp: SEASONRUN.cup.semi.opp.name, chip: !!document.querySelector('#sim-content .sim-vs .club-ico') }));
     ok(live.stage === 'cup' && !live.board && /THE CLUB CUP/.test(live.head) && /SEMI-FINAL/i.test(live.round) && live.vs.includes(live.opp) && live.chip,
       `${label}: the cup's semi-final opens on the live match screen, against a club, and nothing is posted yet (${live.head} · ${live.round} · ${live.vs.trim()})`);
-    await shot('cup-live');
+    if (shots) { await page.waitForTimeout(1500); await shot('cup-live'); }
     const seen = [];
     for (let k = 0; k < 400; k++) {
       const st = await page.evaluate(() => {
@@ -402,7 +402,7 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
         return { stage: SEASONRUN.stage, btn: b.textContent, stamp: card.querySelector('.mp-inline-stamp').textContent,
           score: card.querySelector('.sb-score-user').textContent + '-' + card.querySelector('.sb-score-opp').textContent, text: card.innerText };
       });
-      if (st.btn) { seen.push(st); said.push(st.text); await page.click('#sim-content .cs-cup-next[data-seen]:not([disabled])'); await page.evaluate(() => document.querySelectorAll('#sim-content .cs-cup-next[data-seen]').forEach(b => { b.disabled = true; })); }
+      if (st.btn) { await shot('cup-tie-' + (seen.length + 1)); seen.push(st); said.push(st.text); await page.click('#sim-content .cs-cup-next[data-seen]:not([disabled])'); await page.evaluate(() => document.querySelectorAll('#sim-content .cs-cup-next[data-seen]').forEach(b => { b.disabled = true; })); }
       if (st.stage === 'done') break;
       if (k === 2) await page.evaluate(() => { const b = document.getElementById('sim-skip-btn'); if (b && SEASONRUN.stage === 'cup' && !document.querySelector('#sim-content .cs-cup-next')) simSetRate(2); });
       await page.waitForTimeout(150);
