@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 2,
+  version: 3,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -32,6 +32,12 @@ export const CONFIG = Object.freeze({
     dark:  { name: 'Dark', price: 7, fillS: 2.1, buzz: 17, kind: 'beer', tap: 2, color: '#4a2a18' },
     shot:  { name: 'Shot', price: 6, fillS: 1.1, buzz: 21, kind: 'shot', color: '#c98a3a' },
     water: { name: 'Water', price: 0, fillS: 0.5, buzz: -20, kind: 'water', color: '#bfe6ff' },
+    /* MIXED: two holds at the speed rail. The liquor first (liquorS), then the mixer to the top (fillS). */
+    rumcoke: { name: 'Rum and Cola', of: ['rum', 'cola'], price: 7, liquorS: 0.9, fillS: 1.1, buzz: 18, kind: 'mixed', mix: 0, color: '#4a2214', liquor: '#c98a3a' },
+    vodsoda: { name: 'Vodka Soda', of: ['vodka', 'soda'], price: 7, liquorS: 0.9, fillS: 1.0, buzz: 18, kind: 'mixed', mix: 1, color: '#e4f2ee', liquor: '#f2f2ec' },
+    /* FOOD: fired at the kitchen pass, picked up when it is ready. It sells, and it slows the buzz. */
+    wings: { name: 'Wings', price: 9, buzz: -10, kind: 'food', color: '#c0502a' },
+    fries: { name: 'Fries', price: 5, buzz: -8, kind: 'food', color: '#e8b84a' },
   },
   pour: {
     good: 0.82,     // the band starts here
@@ -41,6 +47,25 @@ export const CONFIG = Object.freeze({
     q: { perfect: 1, short: 0.6, over: 0.75, spilled: 0.35 },
     wasteCost: 2,   // what a poured drink nobody drinks costs, in stock
   },
+
+  /* THE KITCHEN. A ticket cooks for cookS. The pass holds `tickets` at once.
+     After a patron eats, every drink adds `fedBuzz` of its usual buzz. */
+  food: { cookS: 9, tickets: 4, fedBuzz: 0.7, wasteCost: 3 },
+
+  /* HAPPY HOUR. Set after hours for tomorrow: drinks cost priceMul from `from` to `to` (minutes
+     after 6 PM), and `extra` more people walk in for it, times the night's arrivals. */
+  happy: { from: 0, to: 120, priceMul: 0.6, extra: 6, kind: 'afterwork', group: [1, 3] },
+
+  /* GAMES. Each dartboard or pool table gives every patron this much chance of
+     staying for one more drink, up to `max` in all. */
+  games: { dart: 0.15, pool: 0.3, max: 0.5 },
+
+  /* CHAPTERS. A chapter opens when everything it `needs` is built. Its upgrades
+     and hires appear from then on. */
+  chapters: [
+    { n: 1, name: 'The Hole-in-the-Wall', needs: [] },
+    { n: 2, name: 'The Local', needs: ['tap3', 'jukebox', 'tv'] },
+  ],
 
   /* BUZZ. Every drink adds its `buzz` times the patron's kind; water takes
      some away. It wears off slowly. The stages are where the meter sits. */
@@ -61,9 +86,9 @@ export const CONFIG = Object.freeze({
     drinkS: [13, 19],     // one drink, start to finish
     tipRate: 0.2,         // of the tab, at a perfect pour and fresh
     kinds: {
-      regular:   { label: 'Regular', patience: 1.4, buzz: 0.8, drinks: [3, 4], tip: 1.2, shots: 0, drove: 0.5 },
-      afterwork: { label: 'After work', patience: 1.0, buzz: 1.0, drinks: [2, 3], tip: 1.0, shots: 0.1, drove: 0.6 },
-      party:     { label: 'Party crowd', patience: 0.8, buzz: 1.35, drinks: [4, 5], tip: 1.4, shots: 0.5, drove: 0.4 },
+      regular:   { label: 'Regular', patience: 1.4, buzz: 0.8, drinks: [3, 4], tip: 1.2, shots: 0, mixed: 0.1, food: 0.15, drove: 0.5 },
+      afterwork: { label: 'After work', patience: 1.0, buzz: 1.0, drinks: [2, 3], tip: 1.0, shots: 0.1, mixed: 0.3, food: 0.25, drove: 0.6 },
+      party:     { label: 'Party crowd', patience: 0.8, buzz: 1.35, drinks: [4, 5], tip: 1.4, shots: 0.4, mixed: 0.3, food: 0.2, drove: 0.4 },
     },
   },
 
@@ -74,6 +99,11 @@ export const CONFIG = Object.freeze({
     party:     { n: 6, nPerNight: 0.3, from: 180, to: 390, group: [1, 3] },
     seatMul: [1, 0],       // arrivals times (a + b * seats / 6). Demand already tops six stools, so more seats seat more of it
     repMul: [0.85, 0.05], // arrivals times (a + b * reputation stars)
+    /* RUSHES: waves on top of the steady flow, bigger every night. `from` and `to` are minutes after 6 PM. */
+    rushes: [
+      { name: 'After-work rush', kind: 'afterwork', from: 20, to: 75, n: 3, nPerNight: 0.35, group: [2, 3] },
+      { name: 'The late crush', kind: 'party', from: 270, to: 330, n: 4, nPerNight: 0.45, group: [2, 4] },
+    ],
   },
 
   /* GETTING HOME. A patron leaves needing a ride when they drove and are
@@ -108,7 +138,9 @@ export const CONFIG = Object.freeze({
      Hired after hours, paid every night they work. The server takes the
      tables (not the stools): pours, runs drinks, waters the sloppy, closes tabs. */
   hires: {
-    server: { name: 'Server', blurb: 'Runs the tables for you. Paid each night.', cost: 400, wage: 50, speed: 0.8, pourQ: 0.9, think: 1.0 },
+    server:    { name: 'Server', blurb: 'Runs the tables for you. Paid each night.', cost: 400, wage: 50, speed: 0.8, pourQ: 0.9, think: 1.0, works: 'tables' },
+    bartender: { name: 'Bartender', blurb: 'Works the stools with you. Paid each night.', cost: 600, wage: 70, speed: 0.8, pourQ: 0.9, think: 1.0, works: 'stools', chapter: 2 },
+    cook:      { name: 'Cook', blurb: 'Fires the food the moment it is ordered.', cost: 500, wage: 40, needs: 'kitchen', chapter: 2 },
   },
 
   /* THE LOOK. One style per surface. The first in each list is what the bar
@@ -207,6 +239,8 @@ export const CONFIG = Object.freeze({
       tap3:    { name: 'Third tap', blurb: 'A Dark beer on tap.', cost: 300, order: 1, arrive: 1.1 },
       jukebox: { name: 'Jukebox', blurb: 'Music keeps them longer.', cost: 350, order: 2, patience: 1.2, drinks: 1, tip: 1.05 },
       tv:      { name: 'TV', blurb: 'The game is on. More walk in.', cost: 450, order: 3, arrive: 1.2 },
+      mixers:  { name: 'Mixers', blurb: 'A soda gun and a speed rail. Rum and cola, vodka soda.', cost: 500, order: 4, chapter: 2 },
+      kitchen: { name: 'Kitchen', blurb: 'Wings and fries. Food sells, and it slows the buzz.', cost: 900, order: 5, chapter: 2 },
     },
   },
 });

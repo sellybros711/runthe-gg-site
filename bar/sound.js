@@ -1,0 +1,92 @@
+/* Run The Bar: the sound, made in the browser. No audio files.
+ *
+ * Web Audio only, started on the first tap (browsers block sound before a
+ * gesture). Everything is synthesized: the pour is filtered noise, a serve
+ * is two glass pings, the register rings, the last call bell, the kitchen's
+ * bell, a crowd murmur that rises with the room, and a little bar band from
+ * the jukebox once it is bought. Mute lives in the menu and is remembered on
+ * the device.
+ *
+ * This file imports nothing from the game; main.js tells it what happened. */
+const KEY = 'rtbar.mute';
+
+export function createSound() {
+  let ac = null, master = null, noise = null, muted = false;
+  try { muted = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  let pourG = null, crowdG = null, music = null;
+
+  function start() {
+    if (ac) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try { ac = new AC(); } catch (e) { ac = null; return; }
+    master = ac.createGain(); master.gain.value = muted ? 0 : 0.8; master.connect(ac.destination);
+    /* two seconds of white noise, looped by every noisy sound */
+    noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+    const d = noise.getChannelData(0); let s = 1;
+    for (let i = 0; i < d.length; i++) { s = (s * 16807) % 2147483647; d[i] = (s / 2147483647) * 2 - 1; }
+    /* the pour: a hiss through a band, opened while you hold */
+    const ps = loopNoise(), pf = ac.createBiquadFilter(); pf.type = 'bandpass'; pf.frequency.value = 1400; pf.Q.value = 0.8;
+    pourG = ac.createGain(); pourG.gain.value = 0; ps.connect(pf).connect(pourG).connect(master);
+    /* the crowd: low murmur, its level set each frame by how full the room is */
+    const cs = loopNoise(), cf = ac.createBiquadFilter(); cf.type = 'lowpass'; cf.frequency.value = 520;
+    const cm = ac.createBiquadFilter(); cm.type = 'peaking'; cm.frequency.value = 300; cm.gain.value = 8;
+    crowdG = ac.createGain(); crowdG.gain.value = 0; cs.connect(cf).connect(cm).connect(crowdG).connect(master);
+  }
+  function loopNoise() { const n = ac.createBufferSource(); n.buffer = noise; n.loop = true; n.start(); return n; }
+  addEventListener('pointerdown', start, { once: false, passive: true });
+  addEventListener('keydown', start, { passive: true });
+
+  function tone(freq, t0, dur, type, vol, dest) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(dest || master); o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  function burst(t0, dur, freq, vol, type) {
+    const n = ac.createBufferSource(); n.buffer = noise;
+    const f = ac.createBiquadFilter(); f.type = type || 'highpass'; f.frequency.value = freq;
+    const g = ac.createGain(); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    n.connect(f).connect(g).connect(master); n.start(t0, Math.random() * 1.5); n.stop(t0 + dur + 0.05);
+  }
+  const ok = () => ac && !muted && ac.state === 'running';
+  const fx = {
+    clink() { if (!ok()) return; const t = ac.currentTime; tone(2350, t, 0.25, 'sine', 0.12); tone(3120, t + 0.04, 0.3, 'sine', 0.08); },
+    cash() { if (!ok()) return; const t = ac.currentTime; burst(t, 0.07, 3000, 0.25); tone(1568, t + 0.05, 0.5, 'triangle', 0.14); tone(2093, t + 0.12, 0.6, 'triangle', 0.12); },
+    bell() { if (!ok()) return; const t = ac.currentTime; for (let i = 0; i < 3; i++) { tone(880, t + i * 0.32, 1.1, 'sine', 0.2); tone(2213, t + i * 0.32, 0.6, 'sine', 0.06); } },
+    ding() { if (!ok()) return; const t = ac.currentTime; tone(1760, t, 0.7, 'sine', 0.14); tone(4400, t, 0.25, 'sine', 0.04); },
+    whoosh() { if (!ok()) return; const t = ac.currentTime; burst(t, 0.5, 400, 0.18, 'bandpass'); tone(196, t, 0.4, 'triangle', 0.1); tone(294, t + 0.12, 0.5, 'triangle', 0.1); },
+    oops() { if (!ok()) return; const t = ac.currentTime; tone(330, t, 0.18, 'square', 0.05); tone(247, t + 0.12, 0.25, 'square', 0.05); },
+    cheer() { if (!ok()) return; const t = ac.currentTime; burst(t, 1.2, 700, 0.12, 'bandpass'); },
+  };
+
+  /* THE JUKEBOX: a slow bar-band loop in A, a chord a bar, bass on the beat, a brushed hat */
+  const CHORDS = [[220, 277.2, 329.6], [293.7, 370, 440], [329.6, 415.3, 493.9], [293.7, 370, 440]];
+  function musicTick() {
+    if (!music || !ok()) return;
+    const beat = 60 / 92, bar = beat * 4;
+    while (music.next < ac.currentTime + 0.4) {
+      const t = music.next, c = CHORDS[music.bar % CHORDS.length];
+      for (const f of c) tone(f, t, bar * 0.95, 'triangle', 0.025, music.out);
+      for (let i = 0; i < 4; i++) { tone(c[0] / 2, t + i * beat, beat * 0.8, 'sine', 0.07, music.out); burst(t + i * beat + beat / 2, 0.05, 6000, 0.035); }
+      music.next += bar; music.bar++;
+    }
+  }
+  setInterval(musicTick, 200);
+
+  return {
+    ...fx,
+    /* each frame: holding a pour, how full the room is (0 to 1), whether the jukebox plays */
+    frame(pouring, crowd, jukebox) {
+      if (!ac) return;
+      if (ac.state === 'suspended' && !muted) ac.resume().catch(() => {});
+      const t = ac.currentTime;
+      pourG.gain.setTargetAtTime(pouring && !muted ? 0.16 : 0, t, 0.04);
+      crowdG.gain.setTargetAtTime(muted ? 0 : 0.012 + crowd * 0.07, t, 0.6);
+      if (jukebox && !music) { const out = ac.createGain(); out.gain.value = 0.9; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; out.connect(lp).connect(master); music = { next: ac.currentTime + 0.1, bar: 0, out }; }
+      if (!jukebox && music) { music.out.gain.setTargetAtTime(0, t, 0.3); music = null; }
+    },
+    get muted() { return muted; },
+    setMuted(m) { muted = !!m; try { localStorage.setItem(KEY, muted ? '1' : '0'); } catch (e) {} if (master) master.gain.setTargetAtTime(muted ? 0 : 0.8, ac.currentTime, 0.05); },
+  };
+}

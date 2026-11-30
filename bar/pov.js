@@ -10,7 +10,7 @@
  * Drawing only: the fill is the sim's (S.player.fill). This file is handed
  * the bar top's colour and the drinks; it imports nothing from the game. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { glow } from './room.js?v=1';
+import { glow } from './room.js?v=2';
 
 export function createPov(cfg) {
   const scene = new THREE.Scene();
@@ -68,13 +68,23 @@ export function createPov(cfg) {
   const bl = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.22), new THREE.MeshStandardMaterial({ color: 0xf0e4c8, roughness: 0.8 })); bl.position.set(0, 0, 0.142);
   bottle.add(neck, pourer, bl); bottleG.add(bottle);
 
+  /* THE SODA GUN, for the mixer: a chrome head on a black hose, held over the glass */
+  const gunG = new THREE.Group(); scene.add(gunG);
+  const hoseMat = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.6 });
+  const hose = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.6, 8), hoseMat); hose.position.set(-0.2, 0.85, -0.25); hose.rotation.set(-0.35, 0, 0.3); gunG.add(hose);
+  const gun = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.32, 0.14), chrome); gunG.add(gun);
+  const gunTip = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.1, 8), chrome); gunTip.position.y = -0.2; gunG.add(gunTip);
+  const buttons = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.02), new THREE.MeshStandardMaterial({ color: 0x2a2a2a })); buttons.position.set(0, 0.05, 0.08); gunG.add(buttons);
+
   /* THE GLASS, the drink in it, its head, the stream, the band */
   const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.22, side: THREE.DoubleSide, clearcoat: 1 });
   const liquidMat = new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.2, transparent: true, opacity: 0.9, emissive: 0x3a2400, emissiveIntensity: 0.25 });
   const foamMat = new THREE.MeshStandardMaterial({ color: 0xfff8e8, roughness: 0.9 });
   const streamMat = new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.2, transparent: true, opacity: 0.85 });
   const glassG = new THREE.Group(); scene.add(glassG);
-  const shape = { pint: { h: 0.95, r0: 0.2, r1: 0.27 }, shot: { h: 0.42, r0: 0.14, r1: 0.17 } };
+  const shape = { pint: { h: 0.95, r0: 0.2, r1: 0.27 }, shot: { h: 0.42, r0: 0.14, r1: 0.17 }, highball: { h: 1.0, r0: 0.19, r1: 0.21 } };
+  const iceMat = new THREE.MeshPhysicalMaterial({ color: 0xeef8ff, roughness: 0.1, transparent: true, opacity: 0.55, clearcoat: 1 });
+  let mixed = false, ice = [];
   let cur = null, glassMesh = null, liquid = null, foam = null, rings = [], spill = null;
   const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.022, 1, 8), streamMat); scene.add(stream);
   const ringMat = new THREE.MeshBasicMaterial({ color: 0x5fd38a }), overMat = new THREE.MeshBasicMaterial({ color: 0xff5a5a, transparent: true, opacity: 0.6 });
@@ -86,6 +96,8 @@ export function createPov(cfg) {
     liquid = new THREE.Mesh(new THREE.CylinderGeometry(s.r1 * 0.96, s.r0 * 0.96, 1, 24), liquidMat);
     foam = new THREE.Mesh(new THREE.CylinderGeometry(s.r1 * 0.97, s.r1 * 0.95, 1, 24), foamMat);
     glassG.add(glassMesh, base, liquid, foam);
+    ice = [];
+    if (kind === 'highball') for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), iceMat); c.position.set(Math.sin(i * 2.3) * 0.07, 0.15 + i * 0.17, Math.cos(i * 2.3) * 0.07); c.rotation.set(i, i * 0.7, 0); glassG.add(c); ice.push(c); }
     rings = [];
     const fillTop = s.h * 0.92;
     for (const [f, m] of [[cfg.pour.good, ringMat], [cfg.pour.full, ringMat], [cfg.pour.over, overMat]]) {
@@ -100,7 +112,8 @@ export function createPov(cfg) {
   const levelOf = (s, f) => 0.04 + Math.min(f, cfg.pour.over) / cfg.pour.over * (s.h * 0.92 - 0.04) * (cfg.pour.over / 1.02);
 
   function setStation(drink, barTopCol) {
-    const D = cfg.drinks[drink], kind = D.kind === 'shot' ? 'shot' : 'pint';
+    const D = cfg.drinks[drink], kind = D.kind === 'shot' ? 'shot' : D.kind === 'mixed' ? 'highball' : 'pint';
+    mixed = D.kind === 'mixed';
     if (cur !== drink) {
       makeGlass(kind); cur = drink;
       liquidMat.color.set(D.color); streamMat.color.set(D.color); spill.material.color.set(D.color);
@@ -111,17 +124,38 @@ export function createPov(cfg) {
     }
     /* the bar top in its style: [colour, metal]; metal is kept soft, there is nothing up close for it to reflect */
     if (barTopCol != null) { topMat.color.setHex(barTopCol[0]).multiplyScalar(0.75); topMat.metalness = barTopCol[1] * 0.35; topMat.roughness = 0.5 - barTopCol[1] * 0.15; }
-    const shot = kind === 'shot';
-    tap.visible = !shot; bottleG.visible = shot;
+    const shot = kind !== 'pint';
+    tap.visible = !shot; bottleG.visible = shot; gunG.visible = false;
+    if (mixed) bottle.material.color.set(D.liquor);
+    else bottle.material.color.set(0x8a4a1a);
     glassG.position.set(shot ? 0.05 : 0, 0.04, shot ? 0.15 : -0.1);
   }
 
   /* fill: the sim's; pouring: held; t: seconds; result: the fill it ended on, while the result shows */
-  function update(fill, pouring, t, endFill) {
-    const s = cur && cfg.drinks[cur].kind === 'shot' ? shape.shot : shape.pint;
+  const colA = new THREE.Color(), colB = new THREE.Color();
+  function update(fill, pouring, t, endFill, stage, f0) {
+    const D = cur ? cfg.drinks[cur] : null;
+    const s = !D ? shape.pint : D.kind === 'shot' ? shape.shot : D.kind === 'mixed' ? shape.highball : shape.pint;
     const f = endFill != null ? endFill : fill;
-    const beer = cur && cfg.drinks[cur].kind === 'beer';
-    const lv = levelOf(s, f);
+    const beer = D && D.kind === 'beer';
+    let lv = levelOf(s, f);
+    if (mixed) {
+      /* the liquor fills the bottom third; the mixer takes it to the top. The rings follow the stage. */
+      const usable = s.h * 0.92 - 0.04, part = (k) => Math.min(k, cfg.pour.over) / cfg.pour.over * (cfg.pour.over / 1.02);
+      const done = stage || endFill != null, base = 0.04 + (done ? part(stage ? f0 : f) * usable * 0.3 : 0);
+      lv = done ? base + part(endFill != null ? f : fill) * usable * 0.7 : 0.04 + part(f) * usable * 0.3;
+      if (endFill != null) lv = 0.04 + part(f0) * usable * 0.3 + part(endFill) * usable * 0.7;
+      const span = done ? usable * 0.7 : usable * 0.3, from = done ? base : 0.04;
+      [cfg.pour.good, cfg.pour.full, cfg.pour.over].forEach((k, i) => { if (rings[i]) rings[i].position.y = Math.min(s.h - 0.01, from + part(k) * span); });
+      colA.set(D.liquor); colB.set(D.color);
+      liquidMat.color.copy(colA).lerp(colB, done ? Math.min(1, (endFill != null ? 1 : fill) * 1.1) : 0);
+      streamMat.color.set(done ? D.color : D.liquor);
+      gunG.visible = !!done; bottleG.visible = !done;
+      if (done) {
+        gunG.position.set(glassG.position.x + 0.02, 1.25 + (pouring ? -0.04 : 0), glassG.position.z);
+        hand.position.set(gunG.position.x + 0.12, gunG.position.y + 0.05, gunG.position.z + 0.1); hand.rotation.set(0, 0, 0.3);
+      }
+    }
     /* beer is half foam while it pours, settling to a finger of head */
     const head = beer ? Math.min(0.12, f * 0.16) + (pouring ? 0.03 : 0) : 0;
     const body = Math.max(0.001, lv - head - 0.04);
@@ -137,13 +171,14 @@ export function createPov(cfg) {
     /* the stream from the nozzle (or the bottle's pourer) down to the surface */
     if (bottleG.visible) {
       const tip = pouring ? 1.9 : 0.7;
+      if (mixed) { bottleG.position.set(-0.35, 1.25, 0.15); }
       bottle.rotation.z += (tip - bottle.rotation.z) * 0.25;
-      bottleG.position.set(-0.35, 0.95, 0.1);
-      hand.position.set(-0.55, 0.95, 0.2); hand.rotation.set(0, 0, bottle.rotation.z - 0.6);
+      if (!mixed) bottleG.position.set(-0.35, 0.95, 0.1);
+      hand.position.set(bottleG.position.x - 0.2, bottleG.position.y, 0.2); hand.rotation.set(0, 0, bottle.rotation.z - 0.6);
     }
     stream.visible = pouring && f < cfg.pour.over;
     if (stream.visible) {
-      const fromY = bottleG.visible ? 0.88 : 1.27, toY = glassG.position.y + lv;
+      const fromY = gunG.visible ? gunG.position.y - 0.25 : bottleG.visible ? bottleG.position.y - 0.07 : 1.27, toY = glassG.position.y + lv;
       const x = glassG.position.x + (bottleG.visible ? -0.04 : 0), z = glassG.position.z;
       stream.scale.y = Math.max(0.01, fromY - toY); stream.position.set(x + Math.sin(t * 40) * 0.004, (fromY + toY) / 2, z);
     }

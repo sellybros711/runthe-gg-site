@@ -13,6 +13,7 @@
  *   a whole night played by the goal line bot ends on the night's card;
  *   lock up, buy from a pad after hours, decorate (a floor, a four-top), open tomorrow, and it is night 2
  *   a refresh keeps the bar (on the device)
+ *   chapter 2: happy hour shows, the kitchen tile is up, a rum and cola is two holds, sound switches
  *   under 150 draw calls; every tile, bubble and button a thumb uses is 44 by 44
  *   what it takes to start playing is under 1.5 MB
  *
@@ -162,6 +163,39 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(after.floor === 'tile' && after.table, name + ': a refresh lost the decor (' + JSON.stringify(after) + ')');
   ok(after.night === 2, name + ': a refresh lost the bar (night ' + after.night + ')');
   if (canBuy) ok(after.built, name + ': a refresh lost the upgrade');
+
+  /* CHAPTER 2: a bar with the mixers and the kitchen. A mixed drink is two holds of the real button. */
+  await page.evaluate(() => window.__bar.load({ v: 3, seed: 5, night: 6, cash: 900, rep: 4.2, built: { tap3: 1, jukebox: 1, tv: 1, mixers: 1, kitchen: 1 }, hires: {}, feats: [], promo: { happy: 1 } }));
+  await page.waitForTimeout(400);
+  await tap('.tile[aria-label="Ice"]');
+  await page.waitForFunction(() => window.__bar.state().iced, null, { timeout: 8000 }).catch(() => {});
+  await tap('.tile[aria-label="Sign"]');
+  await page.waitForFunction(() => window.__bar.state().phase === 'service', null, { timeout: 10000 }).catch(() => {});
+  ok(await page.evaluate(() => /Happy hour/.test(document.getElementById('nightLabel').textContent)), name + ': happy hour did not show once it was on');
+  ok(await page.evaluate(() => document.querySelector('.tile[aria-label="Kitchen"]').style.display !== 'none'), name + ': no kitchen tile with a kitchen');
+  await tap('.tile[aria-label="Rum and Cola"]');
+  await page.waitForFunction(() => window.__bar.state().player.at === 'mix0' && window.__bar.pov() >= 1, null, { timeout: 15000, polling: 50 }).catch(() => {});
+  const good = await page.evaluate(() => window.__bar.ctx().cfg.pour.good);
+  for (const stage of [0, 1]) {
+    const hb2 = await (await page.$('#hold')).boundingBox();
+    await page.mouse.move(hb2.x + hb2.width / 2, hb2.y + hb2.height / 2); await page.mouse.down();
+    await page.waitForFunction(g => window.__bar.state().player.fill >= g, good, { timeout: 8000, polling: 20 }).catch(() => {});
+    await page.mouse.up();
+    if (!stage) {
+      await page.waitForFunction(() => window.__bar.state().player.stage === 1, null, { timeout: 5000, polling: 50 }).catch(() => {});
+      ok(await page.evaluate(() => /cola/i.test(document.getElementById('pourHint').textContent)), name + ': after the rum, the hint did not ask for the cola');
+    }
+  }
+  await page.waitForFunction(() => window.__bar.state().player.tray.some(c => c.d === 'rumcoke'), null, { timeout: 5000, polling: 50 }).catch(() => {});
+  ok(await page.evaluate(() => window.__bar.state().player.tray.some(c => c.d === 'rumcoke')), name + ': two holds at the speed rail did not make a rum and cola');
+  /* the menu's sound switch */
+  await tap('#menuBtn');
+  await page.waitForTimeout(400);
+  const s0 = await page.evaluate(() => document.getElementById('soundBtn').textContent);
+  await tap('#soundBtn');
+  ok(await page.evaluate(s0 => document.getElementById('soundBtn').textContent !== s0, s0), name + ': the sound switch did nothing');
+  await tap('#soundBtn');
+  await tap('#closeMenu');
 
   ok(!errors.length, name + ': console errors: ' + errors.slice(0, 5).join(' | '));
   await context.close();

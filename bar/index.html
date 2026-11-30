@@ -36,9 +36,15 @@ button:focus-visible{outline:3px solid var(--amber2);outline-offset:2px}
 
 /* the overlays that ride on the 3D room: station tiles, patrons' bubbles, floats */
 #over{position:fixed;inset:0;z-index:4;pointer-events:none}
-.tile{position:absolute;left:0;top:0;pointer-events:auto;border:0;width:48px;height:50px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;
+#rail{position:fixed;right:8px;top:calc(var(--st) + 74px);z-index:5;display:flex;flex-direction:column;gap:5px;max-height:calc(100% - var(--st) - 170px);flex-wrap:wrap;align-content:flex-start}
+body.pov #rail,body.after #rail{display:none}
+.tile{position:relative;pointer-events:auto;border:0;width:52px;height:50px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;
   font:800 9.5px system-ui,sans-serif;letter-spacing:.02em;transition:opacity .2s,box-shadow .2s;will-change:transform}
 .tile svg{width:22px;height:22px}
+.tile .badge{position:absolute;right:-6px;top:-6px;font-style:normal;font:900 10px system-ui,sans-serif;background:var(--glass2);border-radius:999px;padding:2px 5px;display:none}
+.tile .badge:not(:empty){display:block}
+.tile .badge.up{background:var(--ok);color:#10301c}
+#nightLabel.hh{color:var(--amber2)}
 .tile.hot{box-shadow:0 0 0 3px var(--amber),var(--lift)}
 .tile.off{opacity:.35}
 .pat{position:absolute;left:0;top:0;display:flex;align-items:center;gap:4px;will-change:transform}
@@ -57,9 +63,9 @@ button:focus-visible{outline:3px solid var(--amber2);outline-offset:2px}
 .pat.mini .tag{display:none}
 .pat.mini .bub{padding:3px;min-width:44px;justify-content:center}
 .pat.mini .bub span{display:none}
-.edgechip{position:fixed;top:46%;z-index:6;border:0;min-height:44px;padding:0 14px;border-radius:16px;font:850 14px system-ui,sans-serif;color:var(--ink)}
+.edgechip{position:fixed;top:auto;bottom:calc(var(--sb) + 140px);z-index:6;border:0;min-height:44px;padding:0 14px;border-radius:16px;font:850 14px system-ui,sans-serif;color:var(--ink)}
 .edgechip.l{left:8px}
-.edgechip.r{right:8px}
+.edgechip.r{right:68px}
 body.pov .edgechip,body.after .edgechip{display:none!important}
 .tag::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c,#8a7d70);flex:none}
 .tag em{font-style:normal;text-transform:uppercase;letter-spacing:.04em;font-size:10px;color:var(--c)}
@@ -172,6 +178,7 @@ body.after #endNight{display:block}
 <body>
 <canvas id="view"></canvas>
 <div id="over"></div>
+<div id="rail"></div>
 
 <div id="top">
   <div class="pill glass"><small id="nightLabel">Night 1</small><b id="clock">6:00 PM</b></div>
@@ -222,6 +229,7 @@ body.after #endNight{display:block}
   <p>Your uncle left you The Corner Tap. Make it the best bar in town.</p>
   <div class="btns">
     <button class="btn ghost" id="howBtn">How it works</button>
+    <button class="btn ghost" id="soundBtn">Sound: on</button>
     <button class="btn ghost" id="resetBtn">Start over</button>
     <button class="btn" id="closeMenu">Back to the bar</button>
   </div>
@@ -238,10 +246,12 @@ body.after #endNight{display:block}
     <li>You carry a tray. Pour a few, then walk them out to the tables.</li>
     <li>After close, walk to a pad and buy upgrades. Decorate to make the bar yours: floors, walls, tables, booths, a bigger room, the patio.</li>
     <li>Some looks unlock when you do something great. The night's card says when.</li>
+    <li>Rushes hit after work and late at night. Set a happy hour after close: cheaper drinks, more people.</li>
+    <li>Later the bar grows: mixed drinks are two holds (the liquor, then the mixer). Fire food at the kitchen, then grab it when it is up. Food sells, and it sobers.</li>
   </ul>
   <div class="btns"><button class="btn" id="howClose">Got it</button></div>
 </section>
 
-<script type="module" src="main.js?v=2"></script>
+<script type="module" src="main.js?v=3"></script>
 </body>
 </html>
