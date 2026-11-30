@@ -379,9 +379,12 @@ function play(host, o){
     IN.relPos = IN.pos;
   }
   bShoot.addEventListener('pointerdown', function(e){ e.preventDefault(); e.stopPropagation(); lastDown = performance.now(); try { bShoot.setPointerCapture(e.pointerId); } catch (x) {} IN.shootPtr = e.pointerId; holdStart(); });
-  var shootUp = function(e){ if (e && IN.shootPtr != null && e.pointerId !== IN.shootPtr) return; IN.shootPtr = null; holdRelease(); };
+  var shootUp = function(e){ if (IN.shootPtr == null || (e && e.pointerId !== IN.shootPtr)) return; IN.shootPtr = null; holdRelease(); };
   bShoot.addEventListener('pointerup', shootUp);
   bShoot.addEventListener('pointercancel', shootUp);
+  /* a thumb that slides off the button still lets go */
+  window.addEventListener('pointerup', shootUp, true);
+  window.addEventListener('pointercancel', shootUp, true);
   /* a bare click (no pointer down before it) is a press and an instant release */
   bShoot.addEventListener('click', function(e){ e.stopPropagation(); if (performance.now() - lastDown < 1500) return; if (holdStart()) holdRelease(); });
   bShoot.addEventListener('contextmenu', function(e){ e.preventDefault(); });
@@ -822,6 +825,8 @@ function play(host, o){
     window.removeEventListener('keydown', keyDown, true);
     window.removeEventListener('keyup', keyUp, true);
     window.removeEventListener('blur', blur);
+    window.removeEventListener('pointerup', shootUp, true);
+    window.removeEventListener('pointercancel', shootUp, true);
     clearTimeout(mv.timer); clearTimeout(fbk._t);
     if (root.parentNode) root.parentNode.removeChild(root);
     if (LIVE === api) LIVE = null;
@@ -830,7 +835,8 @@ function play(host, o){
   callEl.className = 'ps-call';
   callEl.textContent = o.intro || ({ buzzer: 'Your ball', post: 'On the block', poster: 'Runout', clutch: 'Your ball' }[kind] || 'Your ball');
   try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (x) {}
-  var api = { st: st, root: root, stop: stop, phase: function(){ return phase; }, answer: function(){ return ans; }, result: function(){ return res; }, layout: function(){ return Ly; }, target: target };
+  var api = { st: st, root: root, stop: stop, phase: function(){ return phase; }, answer: function(){ return ans; }, result: function(){ return res; }, layout: function(){ return Ly; }, target: target,
+    kits: function(){ return { me: meKit.o, def: defKit.o, mates: mateKits.slice(1).map(function(k){ return k.o; }) }; } };
   LIVE = api;
   fit();
   raf = requestAnimationFrame(frame);
@@ -865,7 +871,7 @@ function optsFor(L, card, me){
   var home = team || school.replace(/[^A-Za-z ]/g, '').split(' ').map(function(w){ return w[0] || ''; }).join('').slice(0, 3).toUpperCase() || 'YOU';
   var away = cx.opp || 'OPP';
   if (card.id === 'amclutch') { var m = /\d+ seed (.+)$/.exec(card.eyebrow || '') || /· (.+)$/.exec(card.eyebrow || ''); if (m) away = m[1].replace(/[^A-Za-z ]/g, '').split(' ').map(function(w){ return w[0] || ''; }).join('').slice(0, 3).toUpperCase() || 'OPP'; }
-  var mates = spec.mates.map(function(m2){ return m2.real ? { faceless: true } : { look: B.lookFor('mate:' + m2.n), num: B.hash(m2.n) % 40 + 1 }; });
+  var mates = spec.mates.map(function(m2, i){ return m2.real ? { faceless: true } : { look: B.lookFor('mate:' + m2.n + (i ? ':' + i : '')), num: B.hash(m2.n + i) % 40 + 1 }; });
   return { spec: spec, card: card, me: me || { look: L.look || B.lookFor(L.seed), c1: k.primary, c2: k.secondary, num: L.num, age: L.age },
     c1: k.primary, c2: k.secondary, oc: ok ? ok.primary : '#3a4566', oc2: ok ? ok.secondary : '#c9ccd6',
     room1: road && ok ? ok.primary : k.primary, home: home, away: away, mates: mates, tag: card.eyebrow || '' };
