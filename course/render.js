@@ -188,7 +188,7 @@ export function createRenderer(canvas, map, cfg) {
   const flatGround = new THREE.Mesh(flatPlane(land.bounds), new THREE.MeshLambertMaterial({ color: 0x5c9f48 })); flatGround.userData.flat = true; scene.add(flatGround);
   const natMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   let natural = null, greenMesh = null, waterMesh = null, turf = null, pendingDetail = null, landReady = false;
-  const seen = new Set(), anims = []; let builtOnce = false;
+  const seen = new Set(), anims = [], standing = new Set(); let builtOnce = false;
   const greenAt = {}; let greenF = null;
   const waterMat = new THREE.MeshPhongMaterial({ color: 0x2a7fc0, specular: 0xffffff, shininess: 120, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
   let world = null, labels = null, zoom = 14, viewW = 1, viewH = 1, dpr = 1;
@@ -502,6 +502,24 @@ export function createRenderer(canvas, map, cfg) {
       case 'wheelbarrow': B.box(x, y, 0.7, 1.0, 0.25, 0.35, 0x2f8a5a, C.soil); B.cyl(x, y + 0.6, 0.15, 0.15, 0, 0.3, C.dark, 6); break;
     }
   }
+  /* NATURAL OBSTACLES, as they stand until they are paid away */
+  function obstacle(B, O, o) {
+    const x = o.x, y = o.y, h0 = hAt(x, y), z = -y, k = hash(o.id.length * 7 + o.x);
+    if (o.kind === 'boulder') { land.rock(O, x, y, 900 + Math.round(o.x), 1.25, true); land.rock(O, x + 1.1, y - 0.6, 901 + Math.round(o.y), 0.75, true); land.rock(O, x - 0.9, y + 0.5, 902, 0.55, true); O.lump(x - 0.2, h0 + 0.95, z, 0.7, 0.18, 0.6, 0x5f8a3a, 903, 0, 0.25, 0.8); }
+    else if (o.kind === 'tree') {
+      O.lump(x, h0 + 0.42, z, 2.1, 0.42, 0.42, 0x6e5139, 910, 1, 0.08, 0.55);              // the trunk, lying down
+      O.lump(x - 2.1, h0 + 0.75, z, 0.55, 0.85, 0.85, 0x5b4632, 911, 1, 0.3, 0.5);          // its root plate, earth and all
+      O.lump(x + 2.4, h0 + 0.7, z + 0.3, 1.1, 0.7, 1.0, 0x8a8a3a, 912, 0, 0.25, 0.55);       // the dead crown
+      for (let i = 0; i < 3; i++) B.box(x - 0.8 + i * 0.9, y + 0.35 - (i % 2) * 0.7, 0.12, 0.9, 0.5, 0.12, 0x5b4632);   // snapped branches
+    }
+    else if (o.kind === 'stump') {
+      B.cyl(x, y, 0.62, 0.5, 0, 0.75, 0x6e5139, 9); B.cyl(x, y, 0.5, 0.5, 0.75, 0.02, 0xc9a676, 9); B.cyl(x, y, 0.3, 0.3, 0.77, 0.01, 0xb08a5a, 9);
+      for (let i = 0; i < 4; i++) { const a = i * 1.57 + k; B.box(x + Math.cos(a) * 0.65, y + Math.sin(a) * 0.65, 0.5, 0.2, 0, 0.18, 0x5b4632); }
+      land.bush(O, x + 0.9, y - 0.4, 920, 0.35);
+    }
+    else { for (let i = 0; i < 6; i++) { const a = i * 1.05 + k * 3, r = 0.5 + hash(i + o.x) * 0.9; O.lump(x + Math.cos(a) * r, h0 + 0.45, z - Math.sin(a) * r, 0.75, 0.55, 0.75, i % 2 ? 0x4d6a2e : 0x6a6a34, 930 + i, 0, 0.3, 0.45); }
+      for (let i = 0; i < 5; i++) B.cyl(x + (hash(i + 3) - 0.5) * 2, y + (hash(i + 7) - 0.5) * 2, 0.04, 0.01, 0, 1.3, 0x5b4632, 3); }
+  }
   /* Where each upgrade's props go, in the order it gets them (level 2 first, level 10 last): a start point and a step,
      placed where the camera sees them, never on a path, a ring or a door. */
   const ROWS = {
@@ -620,6 +638,7 @@ export function createRenderer(canvas, map, cfg) {
     const POND = { x: 22.5, y: 49.5, r: 5.5 }, shelves = [{ x: POND.x, y: POND.y, r: POND.r + 1.5 }];
     for (const h of HOLES) { const t0 = h.line[0], g0 = h.line[h.line.length - 1]; shelves.push({ x: t0.x, y: t0.y, r: 3 }, { x: g0.x, y: g0.y, r: d.greenR + 2 }); for (const z of h.hazards || []) if (z.type === 'water') shelves.push({ x: z.x, y: z.y, r: z.r + 1 }); }
     for (const id in map.places) shelves.push({ x: map.places[id].x, y: map.places[id].y, r: 3 });
+    for (const o of map.obstacles || []) shelves.push({ x: o.x, y: o.y - 1.4, r: 3.2 });
     land.setShelves(shelves); land.lift();
     const O = new land.Organic(), AO = [], WATER = [POND], BUNK = [];
     /* PIECES. Anything an upgrade, a build or a new morning adds is a piece with a name. One seen before is drawn into the
@@ -863,6 +882,13 @@ export function createRenderer(canvas, map, cfg) {
       for (let k = 0; k < Math.min(R.k.length, lv - 1); k++) piece(id + ':' + (k + 2), (B, O) => prop(B, O, R.k[k], R.x + R.dx * k, R.y + R.dy * k, k));
     }
 
+    /* NATURAL OBSTACLES: drawn until cleared; one cleared since the last rebuild sinks away (draw) */
+    const gone = [];
+    for (const o of map.obstacles || []) {
+      if (S.cleared && S.cleared.includes(o.id)) { if (builtOnce && standing.has(o.id)) gone.push(o); standing.delete(o.id); continue; }
+      standing.add(o.id); obstacle(B, O, o); AO.push(o.x + 0.3, o.y - 0.3, 2.6, 0.25);
+    }
+    for (const o of gone) { const nb = new Batch(), no = new land.Organic(); obstacle(nb, no, o); fresh.push({ nb, no, art: {}, out: true }); }
     B.cyl(map.backNine.sign.x, map.backNine.sign.y, 0.15, 0.15, 0, 1.7, C.wood, 5);
     for (let i = 0; i < map.trees.length; i++) ntree(map.trees[i][0], map.trees[i][1], i);
     /* woods round the edge of the property, two deep and uneven */
@@ -895,8 +921,8 @@ export function createRenderer(canvas, map, cfg) {
       for (const m of meshes) { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); }
       const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2, by = box.min.y, g = new THREE.Group();
       for (const m of meshes) { m.geometry.translate(-cx, -by, -cz); m.frustumCulled = false; g.add(m); }
-      g.position.set(cx, by, cz); g.scale.set(0.001, 0.001, 0.001); scene.add(g);
-      anims.push({ g, t0: -1, delay: n * 0.12, x: cx, y: -cz, r: Math.max(1.2, Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) * 0.6), done: false });
+      g.position.set(cx, by, cz); g.scale.setScalar(f.out ? 1 : 0.001); scene.add(g);
+      anims.push({ g, t0: -1, delay: f.out ? 0.25 : n * 0.12, x: cx, y: -cz, r: Math.max(1.2, Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) * 0.6), done: false, out: !!f.out });
     });
     builtOnce = true;
     /* THE LAND'S DETAIL (trees, turf, greens, water) is built on a frame after the game is playable the first time,
@@ -1154,6 +1180,14 @@ export function createRenderer(canvas, map, cfg) {
       if (a.t0 < 0) a.t0 = time + a.delay;
       const t = (time - a.t0) / 0.75;
       if (t < 0) continue;
+      if (a.out) {
+        /* a cleared obstacle: a little lift, then it sinks and shrinks away with a twist, leaving its dust */
+        if (t >= 1) { a.g.visible = false; a.done = true; continue; }
+        const inb = 2.70158 * t * t * t - 1.70158 * t * t, k = Math.max(0.001, 1 - inb);
+        a.g.scale.set(Math.max(0.001, 1 - t * t), k, Math.max(0.001, 1 - t * t)); a.g.rotation.y = t * t * 1.6;
+        if (t > 0.2) ring(a.x, a.y, a.r * (0.4 + t * 1.6), cWhite, 0.12);
+        continue;
+      }
       if (t >= 1) { a.g.scale.set(1, 1, 1); a.done = true; continue; }
       const u = t - 1, back = 1 + 2.70158 * u * u * u + 1.70158 * u * u, out = 1 - Math.pow(1 - t, 3);
       a.g.scale.set(0.55 + 0.45 * out, Math.max(0.001, back), 0.55 + 0.45 * out);

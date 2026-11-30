@@ -200,7 +200,7 @@ test('a place: its pad opens a card, and buying from the card builds it', () => 
   assert.equal(stations(P, ctx, []).find(x => x.place === 'cart_barn').can, false);
   /* one pad a place, each on the map */
   const pads = stations(P, ctx, [], true).filter(x => x.pad);
-  assert.equal(pads.length, Object.keys(CONFIG.economy.places).length);
+  assert.equal(pads.length, Object.keys(CONFIG.economy.places).length + MAP.obstacles.length, 'a pad a place, and one on every obstacle');
   for (const id in CONFIG.economy.places) assert.ok(MAP.places[id], id + ' has a pad');
 });
 
@@ -237,6 +237,7 @@ test('holes 1 to 6 open on day one; 4 to 6 on Classic, rebuilt to another layout
 
 test('hole 7 is bought next, mown clear, and opens the next morning; 8 waits for it', () => {
   const course = newCourse(CONFIG, MAP, 1); course.cash = 9000;
+  course.cleared = MAP.obstacles.filter(o => o.blocks).map(o => o.id);   // its plot is clear (the obstacles have a test of their own)
   const ctx = makeCtx(course, CONFIG, MAP), S = startShift(course, CONFIG, MAP), at = MAP.places.hole_7;
   S.player.x = at.x; S.player.y = at.y;
   const card = placeCard(S, ctx, 'hole_7');
@@ -755,4 +756,38 @@ test('design: placing all three kinds on one hole looks best, and water costs th
   const three = set([b, t, w]), base = startShift(c, CONFIG, MAP);
   assert.ok(Math.abs(three.fx.design - base.fx.design - (d.kinds.bunker.design + d.kinds.trees.design + d.kinds.water.design + d.variety)) < 1e-9);
   assert.ok(set([w]).slow[2] > set([b]).slow[2]);
+});
+
+test('obstacles: one on a plot blocks the build until it is cleared; one in the rough lifts reviews; each costs more than the last', () => {
+  const course = newCourse(CONFIG, MAP, 1); course.cash = 9000;
+  const ctx = makeCtx(course, CONFIG, MAP), S = startShift(course, CONFIG, MAP), K = CONFIG.economy.obstacles;
+  const on7 = MAP.obstacles.filter(o => o.blocks === 'hole_7'), rough = MAP.obstacles.find(o => !o.blocks);
+  assert.ok(on7.length >= 1 && rough);
+  /* hole 7 is locked while anything stands on its plot */
+  let card = placeCard(S, ctx, 'hole_7');
+  assert.equal(card.st, 'locked'); assert.match(card.need, /^Clear the /);
+  /* stand on an obstacle: its card, its price */
+  const o = on7[0]; S.player.x = o.x; S.player.y = o.y - 2.8;
+  assert.equal(placeAt(S, ctx), 'ob:' + o.id);
+  const it = placeCard(S, ctx, 'ob:' + o.id).items[0];
+  assert.equal(it.kind, 'clear'); assert.equal(it.cost, Math.round(K.kinds[o.kind].cost / 5) * 5);
+  command(S, 'buy', 'clear', o.id); step(S, ctx);
+  assert.deepEqual(S.cleared, [o.id]); assert.equal(S.cash, course.cash - it.cost);
+  assert.equal(placeAt(S, ctx), null, 'gone: no card there now');
+  /* the next costs that share more */
+  const o2 = on7[1] || rough; S.player.x = o2.x; S.player.y = o2.y - 2.8;
+  assert.equal(placeCard(S, ctx, 'ob:' + o2.id).items[0].cost, Math.round(K.kinds[o2.kind].cost * (1 + K.growth) / 5) * 5);
+  for (const b of on7.slice(1)) { S.player.x = b.x; S.player.y = b.y - 2.8; command(S, 'buy', 'clear', b.id); step(S, ctx); }
+  assert.equal(placeCard(S, ctx, 'hole_7').st, 'open', 'the plot is clear: hole 7 can be bought');
+  /* one in the rough lifts the design part of every review */
+  const d0 = S.fx.design; S.player.x = rough.x; S.player.y = rough.y - 2.8; command(S, 'buy', 'clear', rough.id); step(S, ctx);
+  assert.ok(Math.abs(S.fx.design - d0 - K.design) < 1e-9);
+  /* kept overnight, and part of the checksum the server checks */
+  while (S.phase !== 'after') step(S, ctx);
+  command(S, 'end'); while (!S.done) step(S, ctx);
+  const next = endShift(S, ctx, course).course;
+  assert.deepEqual(next.cleared.slice().sort(), on7.map(v => v.id).concat(rough.id).sort());
+  assert.equal(startShift(next, CONFIG, MAP).fx.design, S.fx.design);
+  /* tidying the rough is never the goal line's next step */
+  assert.ok(!goalOf(startShift(Object.assign(JSON.parse(JSON.stringify(next)), { cash: 0 }), CONFIG, MAP), makeCtx(next, CONFIG, MAP)).text.includes('Thick brush'));
 });

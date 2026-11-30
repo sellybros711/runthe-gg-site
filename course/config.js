@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 10,
+  version: 11,
   schema: 1,
 
   shift: {
@@ -93,6 +93,13 @@ export const CONFIG = {
       hole_7: { name: 'Hole 7', cost: 900, kind: 'hole', hole: 7, after: 'hole_6' },
       hole_8: { name: 'Hole 8', cost: 1300, kind: 'hole', hole: 8, after: 'hole_7' },
       hole_9: { name: 'Hole 9', cost: 1800, kind: 'hole', hole: 9, after: 'hole_8' }
+    },
+    /* NATURAL OBSTACLES (MAP.obstacles). Clearing one costs its kind's `cost`, that share (`growth`) more for every
+       obstacle already cleared, to the nearest $5. One that stands in the rough adds `design` to the design part of
+       every review. */
+    obstacles: {
+      kinds: { boulder: { name: 'Boulder', cost: 150 }, tree: { name: 'Fallen tree', cost: 120 }, stump: { name: 'Stump', cost: 60 }, brush: { name: 'Thick brush', cost: 90 } },
+      growth: 0.2, design: 0.01
     },
     /* THE LAYOUT STYLES. A layout's price is the hole's cost times `cost`, to the nearest $5. `fee` is
        that share more on the hole's fee; `design` adds to the design part of every review. A shorter
