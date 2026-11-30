@@ -188,7 +188,7 @@ export function createRenderer(canvas, map, cfg) {
   const flatGround = new THREE.Mesh(flatPlane(land.bounds), new THREE.MeshLambertMaterial({ color: 0x5c9f48 })); flatGround.userData.flat = true; scene.add(flatGround);
   const natMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   let natural = null, greenMesh = null, waterMesh = null, turf = null, pendingDetail = null, landReady = false;
-  const seen = new Set(), anims = [], standing = new Set(); let builtOnce = false;
+  const seen = new Set(), anims = [], standing = new Set(), padBorn = {}; let builtOnce = false, padsSeen = false;
   /* CONSTRUCTION DUST (the owner, 2026-11-30: "more of like construction clouds", not confetti): soft sandy puffs that
      billow out and up from where something is built or cleared, then thin away. A pool of sprites, reused. */
   const dustTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(30, 28, 2, 32, 32, 31);
@@ -1307,7 +1307,10 @@ export function createRenderer(canvas, map, cfg) {
         if (k !== undefined) {
           const dx = s.x - px, dy = s.y - py, d = Math.sqrt(dx * dx + dy * dy), a = padMesh.geometry.attributes.color.array;
           const near = wide ? 1 : d < PAD_NEAR ? 1 : d > PAD_FAR ? 0 : 1 - (d - PAD_NEAR) / (PAD_FAR - PAD_NEAR);
-          const al = active ? Math.max(near, 0.6) * (0.92 + Math.sin(time * 4) * 0.08) : near * 0.75;
+          /* a pad that is new since the last rebuild fades in */
+          if (padBorn[s.id] === undefined) padBorn[s.id] = builtOnce && padsSeen ? time : -9;
+          const born = Math.min(1, (time - padBorn[s.id]) / 0.6);
+          const al = (active ? Math.max(near, 0.6) * (0.92 + Math.sin(time * 4) * 0.08) : near * 0.75) * born;
           for (let v = k; v < k + 6; v++) { a[v * 4] = 1; a[v * 4 + 1] = active ? 0.72 : 1; a[v * 4 + 2] = active ? 0.3 : 1; a[v * 4 + 3] = al; }
         }
       } else ring(s.x, s.y, s.r * pulse, active ? cAccent : cGrey);
@@ -1323,7 +1326,7 @@ export function createRenderer(canvas, map, cfg) {
       }
       colr.needsUpdate = true;
     }
-    if (padMesh) padMesh.geometry.attributes.color.needsUpdate = true;
+    if (padMesh) { padMesh.geometry.attributes.color.needsUpdate = true; padsSeen = true; }
     if (goal && goal.key !== 'park' && goal.key !== 'done' && !goal.key.startsWith('mow:')) { const r = 1.1 + (time * 1.3 % 1) * 1.2; ring(goal.x, goal.y, r, cWhite, 0.13); }
     if (opts && opts.pin) { const r = 1.3 + (time * 1.6 % 1) * 1.6; ring(opts.pin.x, opts.pin.y, r, cWarn, 0.14); ring(opts.pin.x, opts.pin.y, 2.9, cWarn, 0.14); }
 

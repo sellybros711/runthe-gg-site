@@ -79,6 +79,9 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 .float{position:fixed;z-index:4;pointer-events:none;font-weight:900;font-size:20px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.3),0 0 12px rgba(0,0,0,.25);opacity:0;transform:translate(-50%,-50%)}
 .float.go{animation:rise .95s cubic-bezier(.2,.8,.3,1)}
 .float.neg{color:#ffd8cf}
+.float.cash{font-size:15px;color:#1f2b33;text-shadow:none;background:linear-gradient(180deg,#fffdf6,#f6edd8);border-radius:999px;padding:4px 10px 4px 26px;box-shadow:inset 0 1px 0 #fff,0 6px 14px rgba(14,26,34,.25)}
+.float.cash::before{content:"";position:absolute;left:7px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe48a,#f2c230 55%,#c99a12)}
+.float.cash.neg{color:#b8442c}
 @keyframes rise{0%{opacity:0;margin-top:6px;scale:.7}15%{opacity:1;scale:1.1}30%{scale:1}100%{opacity:0;margin-top:-60px}}
 
 /* the banner: news in the middle of the screen, with a tick */
@@ -285,6 +288,6 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <script src="/arcade/auth-ui.js?v=9"></script>
 <!-- the model loader (three.js addons) asks for "three" by name; this says which copy -->
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=42"></script>
+<script type="module" src="main.js?v=43"></script>
 </body>
 </html>
