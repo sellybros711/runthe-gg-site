@@ -15,7 +15,10 @@
  *      one less, a man who never shoots nothing
  *   6. the engine takes it: a lost ball never scores, a pass is played now
  *      (its touch moves it), and a career with no touch is the career it was
- *   7. it is quick enough to run every tick on a phone
+ *   7. (section 9) it is quick enough to run every tick on a phone
+ *   8. your moves are your position's: guards and wings cross and step back,
+ *      bigs start on the block, back down, drop step, fake and shoot hooks,
+ *      and the ratings decide how well each works
  *
  *   node hoops/check-possession.mjs
  */
@@ -161,7 +164,77 @@ section('6. the engine takes it');
   ok(same === 6, `an answer with no touch plays as it did (${same} of 6)`);
 }
 
-section('7. quick enough for a phone');
+section('8. your moves are your position\'s');
+{
+  /* the owner's call (2026-11-30): bigs post up, guards and wings cross and step back */
+  const sp = (kind, i, pos, rt, look) => Object.assign(spec(kind, i, look, rt), { you: { n: 'You', rt: rt || RT, pos } });
+  ok(['PG', 'SG'].every((p) => P.roleOf({ you: { pos: p } }) === 'guard') && P.roleOf({ you: { pos: 'SF' } }) === 'wing' && ['PF', 'C'].every((p) => P.roleOf({ you: { pos: p } }) === 'big'), 'PG and SG are guards, SF a wing, PF and C bigs');
+  const ids = (r) => P.MOVES[r].map((m) => m.id).join(',');
+  ok(/cross/.test(ids('guard')) && /stepback/.test(ids('guard')) && /cross/.test(ids('wing')) && /stepback/.test(ids('wing')) && /drop/.test(ids('big')) && /fake/.test(ids('big')) && !/cross|stepback/.test(ids('big')) && !/drop|fake/.test(ids('guard')),
+    `a guard and a wing cross and step back; a big drops and fakes, and not the other way (${ids('guard')} / ${ids('big')})`);
+  /* a move that is not yours does nothing */
+  const tryMove = (pos, mv) => { const st = P.start(sp('buzzer', 'g', pos)); for (let t = 0; t < 30; t++) P.step(st, { move: t === 5 ? mv : null }); return st.events.some((e) => e.kind === mv); };
+  ok(!tryMove('C', 'cross') && !tryMove('C', 'stepback') && !tryMove('PG', 'drop') && !tryMove('PG', 'fake') && tryMove('PG', 'stepback') && tryMove('C', 'fake'), 'a move that is not your position\'s does nothing; yours do');
+  const g = P.start(sp('clutch', 'p', 'PG')), c = P.start(sp('clutch', 'p', 'C'));
+  ok(Math.hypot(c.off[0].x - P.RIM.x, c.off[0].y - P.RIM.y) < 10 && Math.hypot(g.off[0].x - P.RIM.x, g.off[0].y - P.RIM.y) > 20, 'on a set play a big gets it on the block and a guard up top');
+
+  /* a step back makes space, and a better handle makes more */
+  const space = (rt, mv, n) => { let s = 0, bit = 0; for (let i = 0; i < n; i++) { const st = P.start(sp('buzzer', 'sb' + i, 'SG', rt)); for (let t = 0; t < 74 && !st.end; t++) P.step(st, t < 50 ? { stick: [0, 1] } : { move: t === 50 ? mv : null }); const d = st.def.reduce((m, x) => Math.min(m, Math.hypot(x.x - st.off[0].x, x.y - st.off[0].y)), 99); s += d; if (st.events.some((e) => e.kind === 'stepback' && e.bit)) bit++; } return { d: s / n, bit: bit / n }; };
+  const none = space(RT, null, 120), sb = space(RT, 'stepback', 120);
+  const hi = space(Object.assign({}, RT, { pla: 90, ath: 88 }), 'stepback', 200), lo = space(Object.assign({}, RT, { pla: 45, ath: 50 }), 'stepback', 200);
+  console.log(`  space off the man: none ${none.d.toFixed(1)} ft, a step back ${sb.d.toFixed(1)} ft; he bites ${(lo.bit * 100).toFixed(0)}% on a poor handle, ${(hi.bit * 100).toFixed(0)}% on a great one`);
+  ok(sb.d > none.d + 1.5, 'a step back makes space off the man on you');
+  ok(hi.bit > lo.bit + 0.2, 'a great handle gets a bite on a step back more than a poor one');
+
+  /* backing down moves him, and a strong big moves him more */
+  const back = (rt) => { let s = 0; for (let i = 0; i < 60; i++) { const st = P.start(sp('post', 'bd' + i, 'C', rt)); const y0 = Math.hypot(st.off[0].x, st.off[0].y - P.RIM.y); for (let t = 0; t < 45 && !st.end; t++) { const y = st.off[0]; const d = Math.hypot(y.x - P.RIM.x, y.y - P.RIM.y) || 1; P.step(st, { stick: [(P.RIM.x - y.x) / d, (y.y - P.RIM.y) / d] }); } s += y0 - Math.hypot(st.off[0].x, st.off[0].y - P.RIM.y); } return s / 60; };
+  const backed = (() => { const st = P.start(sp('post', 'bk', 'C')); for (let t = 0; t < 60; t++) { const y = st.off[0]; const d = Math.hypot(y.x - P.RIM.x, y.y - P.RIM.y) || 1; P.step(st, { stick: [(P.RIM.x - y.x) / d, (y.y - P.RIM.y) / d] }); } return st.events.some((e) => e.kind === 'backdown'); })();
+  const strong = back(Object.assign({}, RT, { ath: 88, reb: 90 })), weak = back(Object.assign({}, RT, { ath: 48, reb: 45 }));
+  console.log(`  feet gained backing down for three quarters of a second: strong ${strong.toFixed(1)}, weak ${weak.toFixed(1)}`);
+  ok(backed && strong > 0.5 && strong > weak + 1, 'a big driving into his man backs him down, a strong one farther');
+
+  /* a drop step seals him on your back; the finish decides how often */
+  const drop = (rt) => { let past = 0; for (let i = 0; i < 200; i++) { const st = P.start(sp('post', 'dr' + i, 'C', rt)); for (let t = 0; t < 70 && !st.end; t++) { const y = st.off[0]; const d = Math.hypot(y.x - P.RIM.x, y.y - P.RIM.y) || 1; P.step(st, t < 30 ? { stick: [(P.RIM.x - y.x) / d, (y.y - P.RIM.y) / d] } : { move: t === 30 ? 'drop' : null }); } if (!st.end && st.events.some((e) => e.kind === 'drop' && e.bit)) past++; } return past / 200; };
+  const dh = drop(Object.assign({}, RT, { fin: 90, ath: 88 })), dl = drop(Object.assign({}, RT, { fin: 45, ath: 50 }));
+  ok(dh > dl + 0.2, `a great finisher's drop step seals his man more than a poor one's (${(dh * 100).toFixed(0)}% against ${(dl * 100).toFixed(0)}%)`);
+
+  /* a fake that gets him in the air opens the shot; a post shot is a hook */
+  let opened = 0, tried = 0, hooks = 0, shots = 0;
+  for (let i = 0; i < 200; i++) {
+    const st = P.start(sp('post', 'fk' + i, 'C', Object.assign({}, RT, { iq: 85 })));
+    for (let t = 0; t < 40; t++) { const y = st.off[0]; const d = Math.hypot(y.x - P.RIM.x, y.y - P.RIM.y) || 1; P.step(st, { stick: [(P.RIM.x - y.x) / d, (y.y - P.RIM.y) / d] }); }
+    const before = P.openOf(st, st.off[0]);
+    P.step(st, { move: 'fake' });
+    if (st.events.some((e) => e.kind === 'fake' && e.bit)) { tried++; if (P.openOf(st, st.off[0]) > before + 0.3) opened++; }
+    while (!st.end && st.move) P.step(st, {});
+    P.step(st, { shoot: { rel: 0.5 } });
+    if (st.end && st.end.kind === 'shot') { shots++; if (st.end.hook || st.end.zone === 'rim') hooks++; }
+  }
+  ok(tried > 40 && opened / tried > 0.8, `a fake that gets him in the air opens the shot (${opened} of ${tried})`);
+  ok(shots > 150 && hooks === shots, `a big's shot from the post is a hook, or at the rim (${hooks} of ${shots})`);
+  const hk = P.answerOf(cardOf('post'), { kind: 'post', end: { kind: 'shot', who: 0, zone: 'mid', open: -0.8, rel: 0.4, hook: true } }).extra.touch;
+  const jm = P.answerOf(cardOf('post'), { kind: 'post', end: { kind: 'shot', who: 0, zone: 'mid', open: -0.8, rel: 0.4 } }).extra.touch;
+  ok(hk > jm, 'a contested hook earns more than the same contested jumper');
+
+  /* each position, played decently, earns what a one-press moment gave */
+  const rows = [];
+  for (const pos of ['PG', 'SF', 'C']) for (const kind of Object.keys(P.KINDS)) {
+    const d = [], k = [];
+    for (let i = 0; i < 200; i++) { const s = sp(kind, 'pc' + pos + i, pos, RT, kind === 'clutch' ? LOOKS[i % 4] : null); d.push(P.answerOf(cardOf(kind), P.play(s, P.bots.decent(0.5))).extra.touch); }
+    rows.push([pos, kind, mean(d)]);
+  }
+  console.log('  decent touch by position: ' + rows.map((r) => r[0] + ' ' + r[1] + ' ' + r[2].toFixed(2)).join('  '));
+  ok(rows.every((r) => r[2] > 0 && r[2] < 0.6), 'every position, played decently, earns a touch between 0 and 0.6 on every kind');
+  /* and every move turns up when the bots play */
+  const seen = {};
+  for (const pos of ['PG', 'C']) for (const kind of Object.keys(P.KINDS)) for (let i = 0; i < 60; i++) P.play(sp(kind, 'mv' + pos + i, pos, RT, LOOKS[i % 4]), P.bots.decent(0.5)).events.forEach((e) => { seen[e.kind] = 1; });
+  ok(['cross', 'stepback', 'drop', 'fake', 'backdown'].every((k) => seen[k]), `every move turns up in play (${Object.keys(seen).join(', ')})`);
+  /* the pass goes where the stick points */
+  const pt = P.start(sp('buzzer', 'pt', 'PG'));
+  ok(P.passTarget(pt, [-1, 0]) !== P.passTarget(pt, [1, 0]) && pt.off[P.passTarget(pt, [-1, 0])].x < 0 && pt.off[P.passTarget(pt, [1, 0])].x > 0, 'a pass goes to the man the stick points at');
+}
+
+section('9. quick enough for a phone');
 {
   const t0 = Date.now(); let ticks = 0;
   for (let i = 0; i < 2000; i++) { const st = P.play(spec(Object.keys(P.KINDS)[i % 4], 'sp' + i, LOOKS[i % 4]), P.bots.decent(0.5)); ticks += st.tick; }
