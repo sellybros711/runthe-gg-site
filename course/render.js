@@ -11,9 +11,11 @@
  *   R.project(x, y, out)     a world point on the screen, in CSS pixels
  *   R.info()                 draw calls and triangles of the last frame
  *
- * THE BUDGET: under 150 draw calls and 100,000 triangles. The whole static
- * world is ONE mesh with vertex colours; everything that repeats (golfers,
- * balls, rings, shadows, tufts) is an instanced mesh. No allocation in draw().
+ * THE BUDGET: under 150 draw calls and 100,000 triangles. The built world is
+ * ONE mesh with vertex colours; the land (land.js) adds the ground, the turf,
+ * the greens, the water and the trees, a mesh each; everything that repeats
+ * (golfers, balls, rings, shadows, tufts) is an instanced mesh. No allocation
+ * in draw().
  *
  * THE ART. The game starts on shapes made in code, so it is playable at once.
  * The model packs (course/models, Kenney's CC0 kits) load behind it, and when
@@ -22,6 +24,7 @@
  *
  * World x is east and y is north; three's X is x and Z is minus y. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
+import { createLand } from './land.js?v=3';
 
 /* THE ART LOADS AFTER THE GAME HAS STARTED, NOT BESIDE IT. The model loader and the packs are
    1.6 MB between them. Fetched at boot they shared the line with the game's own files and pushed
@@ -171,10 +174,18 @@ export function createRenderer(canvas, map, cfg) {
     /* new meshes arrive only on a rebuild or when the art lands: look again then, and once a second in case */
     if (flagged > 0) { flagged--; return; }
     flagged = 60;
-    scene.traverse(o => { if (!o.isMesh) return; const lit = o.material && !o.material.isMeshBasicMaterial; o.castShadow = lit; o.receiveShadow = lit; });
+    scene.traverse(o => { if (!o.isMesh) return; const lit = o.material && !o.material.isMeshBasicMaterial; o.castShadow = lit && !o.userData.flat; o.receiveShadow = lit; });   // the ground and what lies on it only receive
   }
 
   const worldMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  /* THE LAND (land.js): rolling ground under a painted surface, and natural trees and rocks. hAt(x, y) is the
+     ground's height; everything that stands or moves on the course stands on it. */
+  const land = createLand(THREE, map), hAt = land.H;
+  scene.add(land.ground); land.ground.userData.flat = true;
+  const natMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  let natural = null, greenMesh = null, waterMesh = null, turf = null, pendingDetail = null, landReady = false;
+  const greenAt = {}; let greenF = null;
+  const waterMat = new THREE.MeshPhongMaterial({ color: 0x2a7fc0, specular: 0xffffff, shininess: 120, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
   let world = null, labels = null, zoom = 14, viewW = 1, viewH = 1, dpr = 1;
   const k = cfg.shot.yardsPerUnit;
 
@@ -220,7 +231,7 @@ export function createRenderer(canvas, map, cfg) {
     if (nFig >= FIG) return;
     const i = nFig++, z = -y, ph = time * 11 + seed * 1.7;
     const walk = anim === 1 ? Math.sin(ph) : 0, breathe = anim === 1 ? Math.abs(Math.sin(ph)) * 0.07 : Math.sin(time * 2.2 + seed) * 0.018;
-    const by = lift + breathe, sit = anim === 3;
+    const by = lift + breathe + hAt(x, y), sit = anim === 3;
     /* legs */
     for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; partAt(fLeg, i * 2 + k, x, by, z, yaw, sg * 0.17, sit ? 0.62 : 0.72, 0, sit ? -1.35 : sg * walk * 0.75, 0, 0, -0.33, 0, 1, 1, 1, pants); }
     /* body, head, cap */
@@ -337,9 +348,9 @@ export function createRenderer(canvas, map, cfg) {
       while (g.measureText(text).width > CW - 24 && size > 12) { size -= 2; g.font = '800 ' + size + 'px system-ui, sans-serif'; }
       g.fillText(text, cx + CW / 2, cy + CH / 2 + 1);
       const u0 = cx / cv.width, u1 = (cx + CW) / cv.width, v1 = 1 - cy / cv.height, v0 = 1 - (cy + CH) / cv.height, h = w / 4;
-      const z = -y;
-      if (stand) { const b = 1.6, t = b + h * 0.94, zb = z, zt = z - h * 0.34; pos.push(x - w / 2, b, zb, x + w / 2, b, zb, x + w / 2, t, zt, x - w / 2, b, zb, x + w / 2, t, zt, x - w / 2, t, zt); }
-      else pos.push(x - w / 2, 0.07, z + h / 2, x + w / 2, 0.07, z + h / 2, x + w / 2, 0.07, z - h / 2, x - w / 2, 0.07, z + h / 2, x + w / 2, 0.07, z - h / 2, x - w / 2, 0.07, z - h / 2);
+      const z = -y, gh = hAt(x, y);
+      if (stand) { const b = 1.6 + gh, t = b + h * 0.94, zb = z, zt = z - h * 0.34; pos.push(x - w / 2, b, zb, x + w / 2, b, zb, x + w / 2, t, zt, x - w / 2, b, zb, x + w / 2, t, zt, x - w / 2, t, zt); }
+      else { const e = 0.07 + gh; pos.push(x - w / 2, e, z + h / 2, x + w / 2, e, z + h / 2, x + w / 2, e, z - h / 2, x - w / 2, e, z + h / 2, x + w / 2, e, z - h / 2, x - w / 2, e, z - h / 2); }
       uv.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1);
     }
     const money = v => '$' + v.toLocaleString('en-US'), pads = cfg.economy.pads;
@@ -395,7 +406,8 @@ export function createRenderer(canvas, map, cfg) {
       g.restore();
       const u0 = cx / cv.width, u1 = (cx + CELL) / cv.width, v1 = 1 - cy / cv.height, v0 = 1 - (cy + CELL) / cv.height, h = PAD_SIZE / 2, z = -st.y;
       index[st.id] = pos.length / 3;
-      pos.push(st.x - h, 0.075, z + h, st.x + h, 0.075, z + h, st.x + h, 0.075, z - h, st.x - h, 0.075, z + h, st.x + h, 0.075, z - h, st.x - h, 0.075, z - h);
+      const e = 0.075 + hAt(st.x, st.y);
+      pos.push(st.x - h, e, z + h, st.x + h, e, z + h, st.x + h, e, z - h, st.x - h, e, z + h, st.x + h, e, z - h, st.x - h, e, z - h);
       uv.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1);
       n++;
     }
@@ -415,18 +427,6 @@ export function createRenderer(canvas, map, cfg) {
   const TEES = [0xf7f5ee, 0x3d7fd9, 0xe5483b, 0xf2c230];
   const FLAGS = [0xff7a1a, 0xff7a1a, 0xe5483b, 0xf2c230];
   const CARS = [0xd94f4f, 0x3d7fd9, 0xf7f5ee, 0x2c3540, 0xe0a030, 0x2fa89a, 0x8a5fd0, 0xb9c2c9];
-  function tree(B, x, y, i) {
-    const k = 0.85 + hash(i) * 0.5;
-    B.disc(x + 0.7, y - 0.5, 1.7 * k, 0.022, C.shade, 10);
-    if (place(i % 3 === 0 ? PINES[i % PINES.length] : TREES[i % TREES.length], x, y, 3.0 * k, hash(i + 4) * 6.28)) return;
-    if (i % 3 === 0) {            // a pine
-      B.cyl(x, y, 0.22, 0.18, 0, 1.0 * k, C.trunk, 5);
-      B.cyl(x, y, 1.5 * k, 0.7 * k, 0.8 * k, 1.3 * k, C.pine, 7); B.cyl(x, y, 1.1 * k, 0.4 * k, 1.9 * k, 1.2 * k, C.pine2, 7); B.cyl(x, y, 0.7 * k, 0, 2.9 * k, 1.2 * k, C.pine, 7);
-    } else {                      // a round tree
-      B.cyl(x, y, 0.28, 0.22, 0, 1.5 * k, C.trunk, 6);
-      B.cyl(x, y, 1.2 * k, 1.9 * k, 1.2 * k, 0.9 * k, i % 2 ? C.leaf : C.leaf2, 8); B.cyl(x, y, 1.9 * k, 1.5 * k, 2.1 * k, 0.8 * k, i % 2 ? C.leaf2 : C.leaf, 8); B.cyl(x, y, 1.5 * k, 0.5 * k, 2.9 * k, 0.8 * k, i % 2 ? C.leaf : C.leaf2, 8);
-    }
-  }
   function flowers(B, x, y, r, seed) {
     B.disc(x, y, r, 0.05, C.soil, 12);
     const n = Math.round(r * (ART ? 4 : 7));
@@ -465,8 +465,73 @@ export function createRenderer(canvas, map, cfg) {
     if (w >= 3) { B.box(x + w * 0.22, zf - 0.03, 1.2, 0.06, 1.15, 1.25, TRIM, TRIM); B.box(x + w * 0.22, zf - 0.06, 0.96, 0.06, 1.27, 1.01, 0x9fd8f2, 0x9fd8f2); B.box(x + w * 0.22, zf - 0.09, 0.96, 0.04, 1.74, 0.07, TRIM, TRIM); }
     return false;
   }
-  function car(B, x, y, i) { B.disc(x + 0.3, y - 0.3, 1.5, 0.045, C.shade, 8); if (place(AUTOS[i % AUTOS.length], x, y, 1.15, i % 2 ? Math.PI : 0)) return; const c = CARS[i % CARS.length]; B.box(x, y, 1.5, 2.8, 0.25, 0.6, c); B.box(x, y - 0.15, 1.3, 1.5, 0.85, 0.5, C.glass, c); B.disc(x + 0.3, y - 0.3, 1.5, 0.045, C.shade, 8); }
+  function car(B, x, y, i) { if (place(AUTOS[i % AUTOS.length], x, y, 1.15, i % 2 ? Math.PI : 0)) return; const c = CARS[i % CARS.length]; B.box(x, y, 1.5, 2.8, 0.25, 0.6, c); B.box(x, y - 0.15, 1.3, 1.5, 0.85, 0.5, C.glass, c); }
 
+  /* THE GROUND'S DETAIL. Painted on the land (land.P), the soft things: the overgrown plots and the shade under every
+     tree, bush and building. Built as turf (land.Turf), the crisp things: cart paths that bend, each open hole's
+     semi rough, a fairway that swells and narrows with mowing stripes, the tee box, collar, sand with a lip, ponds
+     shallow at the edge and deep in the middle, and the putting green. */
+  const TC = {}, tc = hex => TC[hex] || (TC[hex] = new THREE.Color(hex));
+  function groundDetail(S, HOLES, legs, WATER, BUNK, AO, L) {
+    const P = land.P, d = map.draw, fh = d.fairwayHalf;
+    P.begin();
+    for (const h of HOLES) {
+      if (S.open.includes(h.ord)) continue;
+      const line = land.spline(h.line, 0.7, h.ord * 13);
+      /* overgrown: a soft edged band of long grass, darker in the middle */
+      const wild = (t, i) => (1 + 0.2 * Math.sin(i * 0.31 + h.ord) + 0.1 * Math.sin(i * 0.9 + h.ord * 3));
+      for (const [w, a] of [[fh + 3.2, 0.25], [fh + 2.4, 0.35], [fh + 1.6, 0.5]]) { P.g.globalAlpha = a; P.fillPts(P.band(line, (t, i) => w * wild(t, i)), '#4d7a3a'); }
+      P.g.globalAlpha = 0.6; P.fillPts(P.band(line, (t, i) => (fh + 0.3) * (1 + 0.28 * Math.sin(i * 0.47 + h.ord * 2))), '#476f37'); P.g.globalAlpha = 1;
+    }
+    for (let i = 0; i < AO.length; i += 4) P.shade(AO[i], AO[i + 1], AO[i + 2], AO[i + 3]);
+    const ch = map.clubhouse; P.shadeRect(ch.x, ch.y, ch.w + 1.5, ch.d + 1.5, 0.4);
+    P.end();
+
+    const U = new land.Turf();
+    /* a path stops where it meets paving (the plaza, the parking lot) */
+    const pk = map.parking, paved = (x, y) => Math.abs(x - 4) < 18.2 && Math.abs(y + 10) < 6.6 || Math.abs(x - pk.x) < pk.w / 2 + 3 && Math.abs(y - pk.y) < pk.d / 2 + 2;
+    for (let i = 0; i < legs.length; i++) {
+      const all = land.spline(legs[i], 1.0, 300 + i);
+      let run = [];
+      const flush = () => { if (run.length > 2) { U.band(run, () => 0.68, 0.03, () => tc(0xb3a37c)); U.band(run, () => 0.5, 0.04, () => tc(0xe6dab8)); } run = []; };
+      for (const q of all) { if (paved(q.x, q.y)) flush(); else run.push(q); }
+      flush();
+    }
+    for (const h of HOLES) {
+      if (!S.open.includes(h.ord)) continue;
+      const line = land.spline(h.line, 1.0, h.ord * 7), tee = h.line[0], gr = h.line[h.line.length - 1];
+      U.band(line, (t, i) => (fh + 1.7) * (1 + 0.12 * Math.sin(i * 0.21 + h.ord)) * (t < 0.08 ? 0.6 + t * 5 : 1), 0.05, () => tc(0x6cb04c));
+      /* the fairway starts clear of the tee, swells and narrows along the hole, and is mown in stripes */
+      let k0 = 0; while (k0 < line.length - 4 && Math.hypot(line[k0].x - tee.x, line[k0].y - tee.y) < d.teeR * 2 + 2.6) k0++;
+      const sub = line.slice(k0);
+      if (sub.length > 3) {
+        U.band(sub, (t, i) => (fh + 0.25) * (1 + 0.16 * Math.sin(i * 0.19 + h.ord * 3) + 0.08 * Math.sin(i * 0.53 + h.ord)) * Math.min(1, 0.5 + t * 4), 0.06, () => tc(0x74b84f));
+        U.band(sub, (t, i) => fh * (1 + 0.16 * Math.sin(i * 0.19 + h.ord * 3) + 0.08 * Math.sin(i * 0.53 + h.ord)) * Math.min(1, 0.5 + t * 4), 0.07, i => tc(Math.floor(i / 3) % 2 ? 0x8ed35a : 0x80c64f));
+      }
+      /* the tee box: a raised, striped rectangle turned down the hole */
+      const ang = Math.atan2(line[2].y - tee.y, line[2].x - tee.x);
+      U.rect(tee.x, tee.y, d.teeR * 3.0, d.teeR * 2.3, ang, 0.08, tc(0x4c9139)); U.rect(tee.x, tee.y, d.teeR * 2.7, d.teeR * 2.0, ang, 0.09, tc(0x66b24b));
+      U.rect(tee.x, tee.y, d.teeR * 2.7, d.teeR * 0.55, ang, 0.1, tc(0x77c058));
+      /* the collar (the green itself is its own mesh, coloured by its condition) */
+      U.fan(land.blobPts(gr.x, gr.y, d.greenR + 0.85, h.ord * 5 + 1, 0.14, 28), gr.x, gr.y, 0.075, tc(0x93d35e), tc(0x86c955));
+    }
+    /* sand: a grass lip, the sand lighter in the middle, darker under the far edge */
+    for (let i = 0; i < BUNK.length; i += 4) {
+      const x = BUNK[i], y = BUNK[i + 1], r = BUNK[i + 2], sd = 2000 + BUNK[i + 3] * 3 + i;
+      U.fan(land.blobPts(x, y, r + 0.35, sd, 0.3, 30), x, y, 0.085, tc(0x5a9a43), tc(0x4e8a3a));
+      U.fan(land.blobPts(x, y, r + 0.1, sd, 0.3, 30), x, y, 0.09, tc(0xb89f68));
+      U.fan(land.blobPts(x, y, r - 0.05, sd, 0.3, 30), x + r * 0.15, y - r * 0.2, 0.095, tc(0xf4e6b6), tc(0xdcc68c));
+    }
+    /* water: a reedy bank, a muddy shore, then shallow at the edge and deep in the middle (a glassy surface goes over it) */
+    for (let w = 0; w < WATER.length; w++) {
+      const z = WATER[w], sd = 4000 + w;
+      U.fan(land.blobPts(z.x, z.y, z.r + 1.0, sd, 0.18, 32), z.x, z.y, 0.06, tc(0x557d3e));
+      U.fan(land.blobPts(z.x, z.y, z.r + 0.4, sd, 0.18, 32), z.x, z.y, 0.07, tc(0xa4996a));
+      U.fan(land.blobPts(z.x, z.y, z.r, sd, 0.18, 32), z.x, z.y, 0.08, tc(0x134c79), tc(0x5fb3c2));
+    }
+    if (L['putting_green:st'] === 'done') { const pg = map.puttingGreen; U.fan(land.blobPts(pg.x, pg.y, pg.r + 0.8, 77, 0.12, 30), pg.x, pg.y, 0.06, tc(0x8fcf5c)); U.fan(land.blobPts(pg.x, pg.y, pg.r, 77, 0.12, 30), pg.x, pg.y, 0.07, tc(0xb4e874), tc(0xa2dc66)); }
+    return U.mesh(land.turfMat);
+  }
   function rebuild(S, ctx) {
     const HOLES = S.holes || map.holes;
     lastS = S; lastCtx = ctx; buckets = {}; flagged = 0;
@@ -476,19 +541,28 @@ export function createRenderer(canvas, map, cfg) {
     if (labels) { scene.remove(labels); labels.geometry.dispose(); labels.material.map.dispose(); labels.material.dispose(); }
     const B = new Batch(), b = map.bounds, d = map.draw, L = looksOf(S, cfg, {});
     const T = id => (L[id] === undefined ? 0 : L[id]);
-    B.rect((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, b.x1 - b.x0 + 160, b.y1 - b.y0 + 160, 0, C.rough);
-    /* the ground is not one flat colour: soft patches of lighter and darker grass */
-    for (let i = 0; i < 230; i++) B.disc(b.x0 + hash(i) * (b.x1 - b.x0), b.y0 + hash(i + 500) * (b.y1 - b.y0), 2.5 + hash(i + 900) * 4.5, 0.008 + (i % 5) * 0.001, i % 2 ? C.rough2 : C.rough3, 9);
+    for (const m of [natural, greenMesh, waterMesh, turf]) if (m) { scene.remove(m); m.geometry.dispose(); }
+    natural = greenMesh = waterMesh = turf = null; pendingDetail = null;
+    /* THE LAND: a level shelf under every tee, green, pad and pond, then the ground follows the hills */
+    const POND = { x: 22.5, y: 49.5, r: 5.5 }, shelves = [{ x: POND.x, y: POND.y, r: POND.r + 1.5 }];
+    for (const h of HOLES) { const t0 = h.line[0], g0 = h.line[h.line.length - 1]; shelves.push({ x: t0.x, y: t0.y, r: 3 }, { x: g0.x, y: g0.y, r: d.greenR + 2 }); for (const z of h.hazards || []) if (z.type === 'water') shelves.push({ x: z.x, y: z.y, r: z.r + 1 }); }
+    for (const id in map.places) shelves.push({ x: map.places[id].x, y: map.places[id].y, r: 3 });
+    land.setShelves(shelves); land.lift();
+    const O = new land.Organic(), AO = [], WATER = [POND], BUNK = [];
+    const ntree = (x, y, i, sc, far) => { land.tree(O, x, y, i, sc, far); AO.push(x + 0.5, y - 0.4, 2.6 * (sc || 1), 0.32); };
+    /* the ground beyond the property, flat, under the land's edge */
+    { const E = land.bounds, F = 140, c0 = 0x5c9f48, x0 = E.X0, x1 = E.X0 + E.W, y0 = E.Y0, y1 = E.Y0 + E.D;   // a frame round the land, not under it
+      B.rect((x0 + x1) / 2, y1 + F / 2, E.W + F * 2, F, 0, c0); B.rect((x0 + x1) / 2, y0 - F / 2, E.W + F * 2, F, 0, c0); B.rect(x0 - F / 2, (y0 + y1) / 2, F, E.D, 0, c0); B.rect(x1 + F / 2, (y0 + y1) / 2, F, E.D, 0, c0); }
     /* the rough is alive: clumps of longer grass, a few daisies and stones, kept off the holes, the paths' middle and the buildings */
     const nearHole = (x, y) => { for (const h of HOLES) for (let i = 1; i < h.line.length; i++) { const p0 = h.line[i - 1], p1 = h.line[i], vx = p1.x - p0.x, vy = p1.y - p0.y, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / (vx * vx + vy * vy))); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < d.fairwayHalf + 3.6) return true; } return false; };
     const blocked = (x, y) => Math.abs(x - map.clubhouse.x) < 9 && Math.abs(y - map.clubhouse.y) < 7 || Math.abs(x - 4) < 19 && Math.abs(y + 10) < 7.5 || Math.abs(x - map.entrance.x) < 3 && y < map.parking.y || Math.abs(x - map.parking.x) < 10 && Math.abs(y - map.parking.y) < 6.5 || nearHole(x, y);
-    for (let i = 0; i < 760; i++) {
+    for (let i = 0; i < 420; i++) {
       const gx = b.x0 + hash(i * 3 + 11) * (b.x1 - b.x0), gy = map.road.y + 4 + hash(i * 3 + 12) * (b.y1 - map.road.y - 4);
       if (blocked(gx, gy)) continue;
       const kind = i % 9;
-      if (kind === 0) { B.cyl(gx, gy, 0.32 + hash(i) * 0.25, 0.2, 0, 0.26, C.rock, 6); continue; }
+      if (kind === 0) { land.rock(O, gx, gy, i, 0.35 + hash(i) * 0.4); continue; }
+      if (kind === 2) { land.bush(O, gx, gy, i, 0.55 + hash(i + 1) * 0.4); AO.push(gx, gy, 1.3, 0.2); continue; }
       if (kind === 1) { for (let k = 0; k < 4; k++) { const fx = gx + (hash(i + k * 7) - 0.5) * 1.4, fy = gy + (hash(i + k * 9) - 0.5) * 1.4; B.cyl(fx, fy, 0.03, 0.03, 0, 0.3, C.leaf, 4); B.cyl(fx, fy, 0.14, 0.14, 0.3, 0.05, k % 2 ? 0xffffff : 0xffe066, 6); } continue; }
-      for (let k = 0; k < 3; k++) B.cyl(gx + (hash(i + k * 5) - 0.5) * 0.7, gy + (hash(i + k * 6) - 0.5) * 0.7, 0.2, 0, 0, 0.42 + hash(i + k) * 0.3, k % 2 ? C.rough3 : C.leaf2, 4);
     }
     /* THE PLAZA: a paved forecourt in front of the clubhouse. The counter, the queue, the cart and the barn's door all
        sit on it, so everything you work at reads as one place. Stone paving with a darker edge and laid joints. */
@@ -527,25 +601,18 @@ export function createRenderer(canvas, map, cfg) {
     const legs = [path];
     for (let i = 0; i < HOLES.length; i++) { const a = HOLES[i].line; legs.push([a[a.length - 1], HOLES[(i + 1) % HOLES.length].line[0]]); }
     legs.push([map.waypoints.toTee[0], map.pads.cart_barn, map.snackShack], [map.waypoints.toTee[1], { x: map.puttingGreen.x - 5, y: map.puttingGreen.y - 1 }], [map.shopExit, { x: map.mowerPark.x + 2, y: map.mowerPark.y - 1 }]);
-    for (const l of legs) B.strip(l, 0.85, 0.036, C.pathEdge, C.pathEdge, 1);
-    for (const l of legs) B.strip(l, 0.6, 0.044, C.path, C.path, 1);
+    /* (the paths are painted on the land, below, as curves) */
 
     /* a pond, for the look of it */
-    B.disc(22.5, 49.5, 6.2, 0.04, C.sand, 22); B.disc(22.5, 49.5, 5.5, 0.05, C.water, 22); B.disc(21.3, 50.3, 3.2, 0.055, C.water2, 16);
-    for (let i = 0; i < 7; i++) { const rx = 22.5 + Math.cos(i * 0.9) * 6.4, ry = 49.5 + Math.sin(i * 0.9) * 6.4; if (!place(ROCKS[i % 3], rx, ry, 1.6, i)) B.cyl(rx, ry, 0.35 + hash(i) * 0.3, 0.2, 0, 0.35, C.rock, 6); }
+    for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, rx = POND.x + Math.cos(a) * (POND.r + 1.1), ry = POND.y + Math.sin(a) * (POND.r + 1.1); if (i % 3) land.rock(O, rx, ry, i + 30, 0.4 + hash(i) * 0.35, true); else for (let k = 0; k < 5; k++) B.cyl(rx + (hash(i + k) - 0.5) * 1.2, ry + (hash(i + k * 3) - 0.5) * 1.2, 0.05, 0.02, 0, 1.1 + hash(k + i) * 0.6, 0x6f8a3a, 3); }
 
     /* holes: turf for the open ones, overgrowth and rope for the rest */
     for (const h of HOLES) {
       const open = S.open.includes(h.ord), tee = h.line[0], gr = h.line[h.line.length - 1], ht = T('hole_' + h.ord);
       if (open) {
-        B.strip(h.line, d.fairwayHalf + 0.9, 0.046, C.semi, C.semi, 1);
-        B.strip(h.line, d.fairwayHalf, 0.052, C.fairA, C.fairB);
-        B.disc(gr.x, gr.y, d.greenR + 0.7, 0.056, C.collar, 28);
-        /* a layout's own hazards: water first, sand over it */
-        for (const z of h.hazards || []) if (z.type === 'water') { B.disc(z.x, z.y, z.r + 0.45, 0.06, C.sand, 22); B.disc(z.x, z.y, z.r, 0.064, C.water, 22); B.disc(z.x - z.r * 0.2, z.y + z.r * 0.15, z.r * 0.55, 0.068, C.water2, 14); }
-        for (const z of h.hazards || []) if (z.type === 'bunker') { B.disc(z.x, z.y, z.r + 0.3, 0.062, C.sandEdge, 14); B.disc(z.x, z.y, z.r, 0.068, C.sand, 14); }
-        { let ti = 0; for (const z of h.hazards || []) if (z.type === 'trees') { tree(B, z.x - 0.5, z.y, 700 + h.ord * 20 + ti++); tree(B, z.x + 0.7, z.y + 0.6, 700 + h.ord * 20 + ti++); } }
-        B.rect(tee.x, tee.y, d.teeR * 2.2, d.teeR * 2.2, 0.058, C.tee);
+        /* the turf, the water and the sand are painted on the land (below); the trees here are real */
+        for (const z of h.hazards || []) if (z.type === 'water') WATER.push(z); else if (z.type === 'bunker') BUNK.push(z.x, z.y, z.r, h.ord);
+        { let ti = 0; for (const z of h.hazards || []) if (z.type === 'trees') { ntree(z.x - 0.5, z.y, 700 + h.ord * 20 + ti++); ntree(z.x + 0.7, z.y + 0.6, 700 + h.ord * 20 + ti++); } }
         for (const sx of [-1, 1]) B.cyl(tee.x + sx * 0.9, tee.y + 0.5, 0.16, 0.16, 0.058, 0.22, TEES[ht], 6);
         if (!place(['flag-red', 'flag-red', 'flag-blue', 'flag-green'][ht], gr.x, gr.y, 2.6, Math.PI)) {
           B.cyl(gr.x, gr.y, 0.05, 0.05, 0, 2.5, C.white, 5);
@@ -556,14 +623,13 @@ export function createRenderer(canvas, map, cfg) {
         const l0 = h.line[1], dx = l0.x - tee.x, dy = l0.y - tee.y, ll = Math.hypot(dx, dy), nx = -dy / ll, ny = dx / ll;
         if (ht >= 1) { bench(B, tee.x + 2.4, tee.y - 0.6); B.cyl(tee.x - 2.6, tee.y - 1, 0.14, 0.14, 0, 0.9, C.accentDark, 6); B.cyl(tee.x - 2.6, tee.y - 1, 0.22, 0.22, 0.9, 0.25, C.white, 6); }
         if (ht >= 1) { const m = h.line[h.line.length - 2], gx = gr.x - m.x, gy = gr.y - m.y, gl = Math.hypot(gx, gy), px = -gy / gl, py = gx / gl;
-          for (const sgn of [-1, 1]) { const bx = gr.x + px * sgn * (d.greenR + 1.9) - gx / gl * 1.2, by = gr.y + py * sgn * (d.greenR + 1.9) - gy / gl * 1.2; B.disc(bx, by, 1.5, 0.06, C.sandEdge, 12); B.disc(bx, by, 1.2, 0.066, C.sand, 12); if (ht < 2) break; } }
+          for (const sgn of [-1, 1]) { const bx = gr.x + px * sgn * (d.greenR + 1.9) - gx / gl * 1.2, by = gr.y + py * sgn * (d.greenR + 1.9) - gy / gl * 1.2; BUNK.push(bx, by, 1.25, h.ord * 3 + sgn); if (ht < 2) break; } }
         if (ht >= 2) { for (let i = 1; i < h.line.length; i++) { const a = h.line[i - 1], c = h.line[i], f = 0.55, sgn = i % 2 ? 1 : -1, sl = Math.hypot(c.x - a.x, c.y - a.y);
             const bx = a.x + (c.x - a.x) * f - (c.y - a.y) / sl * sgn * (d.fairwayHalf + 1.6), by = a.y + (c.y - a.y) * f + (c.x - a.x) / sl * sgn * (d.fairwayHalf + 1.6);
-            B.disc(bx, by, 1.9, 0.06, C.sandEdge, 12); B.disc(bx, by, 1.55, 0.066, C.sand, 12); B.disc(bx + 1.2, by + 0.6, 1.1, 0.066, C.sand, 10); }
+            BUNK.push(bx, by, 1.55, h.ord * 7 + i, bx + 1.2, by + 0.6, 1.05, h.ord * 7 + i + 50); }
           flowers(B, tee.x - dx / ll * 3 - nx * 1.6, tee.y - dy / ll * 3 - ny * 1.6, 1.0, h.ord * 11); }
-        if (ht >= 3) { flowers(B, tee.x - dx / ll * 3 + nx * 1.6, tee.y - dy / ll * 3 + ny * 1.6, 1.0, h.ord * 13); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; B.cyl(gr.x + Math.cos(a) * (d.greenR + 3.4), gr.y + Math.sin(a) * (d.greenR + 3.4), 0.3, 0.2, 0, 0.3, C.rock, 5); } }
+        if (ht >= 3) { flowers(B, tee.x - dx / ll * 3 + nx * 1.6, tee.y - dy / ll * 3 + ny * 1.6, 1.0, h.ord * 13); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + h.ord; land.rock(O, gr.x + Math.cos(a) * (d.greenR + 3.4), gr.y + Math.sin(a) * (d.greenR + 3.4), h.ord * 9 + i, 0.35 + hash(i + h.ord) * 0.25); } }
       } else {
-        B.strip(h.line, d.fairwayHalf + 0.8, 0.04, C.wild, C.wild2, 2);
         for (let i = 1; i < h.line.length; i++) {
           const a = h.line[i - 1], c = h.line[i], l = Math.hypot(c.x - a.x, c.y - a.y), nx = -(c.y - a.y) / l, ny = (c.x - a.x) / l, n = Math.round(l / 5);
           for (let j = 0; j <= n; j++) for (const sgn of [-1, 1]) B.cyl(a.x + (c.x - a.x) * j / n + nx * sgn * (d.fairwayHalf + 1.6), a.y + (c.y - a.y) * j / n + ny * sgn * (d.fairwayHalf + 1.6), 0.12, 0.12, 0, 1.0, C.rope, 5);
@@ -630,7 +696,7 @@ export function createRenderer(canvas, map, cfg) {
 
     /* the mower shed */
     const sh = map.shed, sd = T('shed');
-    B.disc(sh.x + 1, sh.y - 0.8, 4, 0.03, C.shade, 10);
+    AO.push(sh.x + 0.4, sh.y - 0.4, 5, 0.3);
     {
       house(B, sh.x, sh.y, sh.w, sh.d, sh.h, sd >= 2 ? C.barn : C.wood, C.roof, 1.2);
       B.quad(sh.x - 1.1, 0, -(sh.y - sh.d / 2) + 0.02, sh.x + 1.1, 0, -(sh.y - sh.d / 2) + 0.02, sh.x + 1.1, 2.2, -(sh.y - sh.d / 2) + 0.02, sh.x - 1.1, 2.2, -(sh.y - sh.d / 2) + 0.02, C.dark);
@@ -641,7 +707,7 @@ export function createRenderer(canvas, map, cfg) {
     /* the cart barn, once built */
     if (L['cart_barn:st'] === 'done') {
       const p = map.pads.cart_barn, t = T('cart_barn'), w = 7 + t;
-      B.disc(p.x + 2, p.y + 4.8, 5.5, 0.03, C.shade, 10);
+      AO.push(p.x + 1.5, p.y + 5, 6.5, 0.3);
       if (!house(B, p.x + 1, p.y + 5.5, w, 5, 3, C.white, C.accentDark, 1.3, 'building-e', 1.64))
         B.quad(p.x - 0.8, 0, -(p.y + 3) + 0.02, p.x + 2.8, 0, -(p.y + 3) + 0.02, p.x + 2.8, 2.3, -(p.y + 3) + 0.02, p.x - 0.8, 2.3, -(p.y + 3) + 0.02, C.dark);
       for (let i = 0; i <= t; i++) { const qx = p.x + 6.2 + i * 1.9, qy = p.y + 4.6; B.box(qx, qy, 1.3, 2.1, 0.3, 0.45, C.cart); B.box(qx, qy - 0.1, 1.3, 1.7, 1.75, 0.1, C.accent); for (const a of [-0.55, 0.55]) for (const c of [-0.7, 0.7]) B.cyl(qx + a, qy + c, 0.06, 0.06, 0.75, 1.0, C.dark, 4); }
@@ -651,18 +717,17 @@ export function createRenderer(canvas, map, cfg) {
     const pg = map.puttingGreen;
     if (L['putting_green:st'] === 'done') {
       const t = T('putting_green');
-      B.disc(pg.x, pg.y, pg.r + 0.7, 0.05, C.collar, 26); B.disc(pg.x, pg.y, pg.r, 0.058, C.puttGreen, 26);
       for (let i = 0; i < 3 + t * 2; i++) { const a = i * 2.4, r = pg.r * (0.35 + hash(i + 3) * 0.45), hx = pg.x + Math.cos(a) * r, hy = pg.y + Math.sin(a) * r; B.disc(hx, hy, 0.18, 0.064, C.dark, 8); B.cyl(hx, hy, 0.035, 0.035, 0, 1.1, C.white, 4); B.tri(hx, 1.1, -hy, hx + 0.5, 0.95, -hy, hx, 0.8, -hy, FLAGS[i % 4]); }
       if (t >= 1) { bench(B, pg.x - pg.r - 1.6, pg.y); bench(B, pg.x + pg.r + 1.6, pg.y + 1); }
       if (t >= 2) for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + 0.4; hedge(B, pg.x + Math.cos(a) * (pg.r + 2.4), pg.y + Math.sin(a) * (pg.r + 2.4), 1.4, 0.7); }
       if (t >= 3) { flowers(B, pg.x - 3, pg.y + pg.r + 2.6, 1, 41); flowers(B, pg.x + 3, pg.y + pg.r + 2.6, 1, 43); }
-    } else { B.disc(pg.x, pg.y, pg.r, 0.03, C.rough3, 20); B.cyl(pg.x, pg.y, 0.1, 0.1, 0, 1.2, C.wood, 5); }
+    } else B.cyl(pg.x, pg.y, 0.1, 0.1, 0, 1.2, C.wood, 5);
 
     /* the snack shack, at the turn */
     const ss = map.snackShack;
     if (L['snack_shack:st'] === 'done') {
       const t = T('snack_shack');
-      B.disc(ss.x + 1, ss.y - 0.8, 4.2, 0.03, C.shade, 10);
+      AO.push(ss.x + 0.5, ss.y - 0.4, 5, 0.3);
       if (!house(B, ss.x, ss.y, 5, 4, 2.6, C.cream, C.bad, 1.2, 'building-c', 0.88)) {
         for (let i = 0; i < 6; i++) B.box(ss.x - 2.5 + i * 0.84 + 0.42, ss.y - 2.6, 0.84, 1.4, 2.2, 0.15, i % 2 ? C.white : C.bad);
         B.box(ss.x, ss.y - 2.1, 3.4, 0.6, 0, 1.1, C.wood, C.sand);
@@ -695,15 +760,54 @@ export function createRenderer(canvas, map, cfg) {
     if (gt >= 3) for (let i = 0; i < 10; i++) { const f = i / 9, x = map.entrance.x + (i % 2 ? 2.8 : -2.8), y = map.road.y + 5 + (map.parking.y - map.parking.d / 2 - 2 - map.road.y - 5) * (Math.floor(i / 2) / 4); B.cyl(x, y, 0.16, 0.14, 0, 1.2, C.trunk, 5); B.cyl(x, y, 0.9, 1.1, 1.0, 0.7, C.blossom, 7); B.cyl(x, y, 1.1, 0.3, 1.7, 0.8, C.blossom2, 7); }
 
     B.cyl(map.backNine.sign.x, map.backNine.sign.y, 0.15, 0.15, 0, 1.7, C.wood, 5);
-    for (let i = 0; i < map.trees.length; i++) tree(B, map.trees[i][0], map.trees[i][1], i);
-    /* a tree line round the edge of the property */
-    for (let i = 0; i < 70; i++) { const f = i / 70; tree(B, b.x0 + 2 + f * (b.x1 - b.x0 - 4) + hash(i) * 2, b.y1 - 2 - hash(i + 9) * 3, i + 40); }
-    for (let i = 0; i < 34; i++) { const f = i / 34, y = map.road.y + 8 + f * (b.y1 - map.road.y - 10); tree(B, b.x0 + 1 + hash(i + 3) * 3, y, i + 120); tree(B, b.x1 - 1 - hash(i + 5) * 3, y, i + 160); }
+    for (let i = 0; i < map.trees.length; i++) ntree(map.trees[i][0], map.trees[i][1], i);
+    /* woods round the edge of the property, two deep and uneven */
+    for (let i = 0; i < 64; i++) { const f = i / 64; ntree(b.x0 + 2 + f * (b.x1 - b.x0 - 4) + hash(i) * 3, b.y1 - 2 - hash(i + 9) * 4, i + 40, 1.15, true); if (i % 3 === 0) ntree(b.x0 + 4 + f * (b.x1 - b.x0 - 4) + hash(i + 2) * 3, b.y1 - 7 - hash(i + 4) * 3, i + 400, 0.95, true); }
+    for (let i = 0; i < 30; i++) { const f = i / 30, y = map.road.y + 8 + f * (b.y1 - map.road.y - 10); ntree(b.x0 + 1 + hash(i + 3) * 4, y, i + 120, 1.1, true); ntree(b.x1 - 1 - hash(i + 5) * 4, y, i + 160, 1.1, true); }
+    /* COPSES: small stands of trees and bushes out in the rough, clear of every hole's line of play */
+    const clear = (x, y, m) => { for (const h of HOLES) for (let i = 1; i < h.line.length; i++) { const p0 = h.line[i - 1], p1 = h.line[i], vx = p1.x - p0.x, vy = p1.y - p0.y, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / (vx * vx + vy * vy))); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < m) return false; } return true; };
+    for (let c = 0; c < 44; c++) {
+      const cx = b.x0 + 10 + hash(c * 5 + 900) * (b.x1 - b.x0 - 20), cy = map.road.y + 14 + hash(c * 5 + 901) * (b.y1 - map.road.y - 24);
+      if (!clear(cx, cy, d.fairwayHalf + 9) || cx > -36 && cx < 46 && cy > -52 && cy < 26 || Math.hypot(cx - POND.x, cy - POND.y) < 12) continue;
+      const n = 3 + Math.floor(hash(c + 77) * 4);
+      for (let k = 0; k < n; k++) { const tx = cx + (hash(c * 9 + k) - 0.5) * 9, ty = cy + (hash(c * 9 + k + 40) - 0.5) * 7; if (clear(tx, ty, d.fairwayHalf + 5)) ntree(tx, ty, c * 11 + k + 1000, 0.85 + hash(k + c) * 0.4); }
+      for (let k = 0; k < 3; k++) { const tx = cx + (hash(c * 4 + k + 5) - 0.5) * 12, ty = cy + (hash(c * 4 + k + 9) - 0.5) * 9; if (clear(tx, ty, d.fairwayHalf + 4)) { land.bush(O, tx, ty, c + k, 0.7 + hash(c + k) * 0.5); AO.push(tx, ty, 1.5, 0.22); } }
+    }
 
+    /* everything built stands on the land: each point rises with the ground under it (the buildings sit on flat ground) */
+    for (let i = 0; i < B.p.length; i += 3) B.p[i + 1] += hAt(B.p[i], -B.p[i + 2]);
     world = B.mesh(worldMat); world.frustumCulled = false; scene.add(world);
+    /* THE LAND'S DETAIL (trees, turf, greens, water) is built on a frame after the game is playable the first time,
+       and at once on every rebuild after that: the game never waits on it. */
+    const detail = () => {
+      natural = O.mesh(natMat); natural.frustumCulled = false; scene.add(natural);
+      turf = groundDetail(S, HOLES, legs, WATER, BUNK, AO, L); turf.frustumCulled = false; turf.userData.flat = true; scene.add(turf);
+      /* THE GREENS: each its own natural shape, built in rings that follow the ground; its colour is set every frame from
+         its condition (greenF keeps each point's shade: lighter in the middle) */
+      {
+        const GT = new land.Turf(), fIn = new THREE.Color(1.07, 1.07, 1.07), fOut = new THREE.Color(0.93, 0.93, 0.93);
+        for (const k in greenAt) delete greenAt[k];
+        for (const h of HOLES) {
+          if (!S.open.includes(h.ord)) continue;
+          const gr = h.line[h.line.length - 1], start = GT.p.length / 3;
+          GT.fan(land.blobPts(gr.x, gr.y, d.greenR, h.ord * 5 + 1, 0.14, 28), gr.x, gr.y, 0.11, fIn, fOut);
+          greenAt[h.ord] = [start, GT.p.length / 3 - start];
+        }
+        greenF = new Float32Array(GT.c.length / 3); for (let i = 0; i < greenF.length; i++) greenF[i] = GT.c[i * 3];
+        greenMesh = GT.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); greenMesh.frustumCulled = false; greenMesh.userData.flat = true; scene.add(greenMesh);
+      }
+      /* THE WATER: a glassy surface over the painted depths, catching the sun */
+      {
+        const WT = new land.Turf(), one = new THREE.Color(1, 1, 1);
+        for (let w = 0; w < WATER.length; w++) { const z = WATER[w]; WT.fan(land.blobPts(z.x, z.y, z.r, 4000 + w, 0.18, 32), z.x, z.y, 0.12, one); }
+        waterMesh = WT.mesh(waterMat); const nr = waterMesh.geometry.attributes.normal.array; for (let i = 0; i < nr.length; i += 3) { nr[i] = 0; nr[i + 1] = 1; nr[i + 2] = 0; }
+        waterMesh.geometry.deleteAttribute('color'); waterMesh.frustumCulled = false; waterMesh.renderOrder = 1; waterMesh.userData.flat = true; scene.add(waterMesh);
+      }
+    };
+    if (landReady) detail(); else pendingDetail = detail;
     if (ART) {
       artGroup = new THREE.Group();
-      for (const key in buckets) { const mesh = new THREE.Mesh(mergeGeometries(buckets[key], false), ART.mats[key]); mesh.frustumCulled = false; artGroup.add(mesh); for (const g of buckets[key]) g.dispose(); }
+      for (const key in buckets) { const geo = mergeGeometries(buckets[key], false), pa = geo.attributes.position.array; for (let i = 0; i < pa.length; i += 3) pa[i + 1] += hAt(pa[i], -pa[i + 2]); const mesh = new THREE.Mesh(geo, ART.mats[key]); mesh.frustumCulled = false; artGroup.add(mesh); for (const g of buckets[key]) g.dispose(); }
       scene.add(artGroup);
     }
     buckets = null;
@@ -749,8 +853,7 @@ export function createRenderer(canvas, map, cfg) {
 
   /* ---- the art: Kenney's CC0 model packs, loaded behind the game ---- */
   let ART = null, lastS = null, lastCtx = null, artGroup = null, buckets = null;
-  const TREES = ['tree_default', 'tree_oak', 'tree_detailed', 'tree_fat', 'tree_simple'], PINES = ['tree_pineRoundA', 'tree_pineRoundC', 'tree_pineTallA', 'tree_cone'];
-  const BLOOMS = ['flower_redA', 'flower_yellowA', 'flower_purpleA'], ROCKS = ['rock_largeA', 'rock_largeB', 'rock_largeC'], AUTOS = ['sedan', 'suv', 'hatchback-sports', 'van', 'truck'];
+  const BLOOMS = ['flower_redA', 'flower_yellowA', 'flower_purpleA'], AUTOS = ['sedan', 'suv', 'hatchback-sports', 'van', 'truck'];
   const GOLFERS = ['character-male-a', 'character-female-b', 'character-male-f', 'character-female-c'], STAFF = 'character-male-e';
   const VISORS = [0xff7a1a, 0xf7f5ee, 0x3d7fd9, 0xe5483b, 0xf2c230, 0x2fa89a], BAGS = [0x3d7fd9, 0xe5483b, 0x2c3540, 0x2fa89a, 0x8a5fd0, 0xe0a030];
   const CLUBHOUSE = ['building-type-h', 'building-type-a', 'building-type-d', 'building-type-b'];
@@ -908,7 +1011,7 @@ export function createRenderer(canvas, map, cfg) {
   }
   let face = 0, lastTime = 0, frameDt = 0;
   let nRing = 0, nFill = 0, nShadow = 0, nBody = 0, nBall = 0;
-  function put(mesh, i, x, y, h, sx, sy, sz, color) { M.makeScale(sx, sy, sz); M.setPosition(x, h, -y); mesh.setMatrixAt(i, M); if (color) mesh.setColorAt(i, color); }
+  function put(mesh, i, x, y, h, sx, sy, sz, color) { M.makeScale(sx, sy, sz); M.setPosition(x, h + hAt(x, y), -y); mesh.setMatrixAt(i, M); if (color) mesh.setColorAt(i, color); }
   function ring(x, y, r, color, h) { if (nRing < 48) put(rings, nRing++, x, y, h || 0.09, r, 1, r, color); }
   function fill(x, y, r, color) { if (nFill < 64 && r > 0.01) put(fills, nFill++, x, y, 0.08, r, 1, r, color); }
   function shadow(x, y, r) { if (nShadow < 120) put(shadows, nShadow++, x, y, 0.05, r, 1, r, null); }
@@ -923,6 +1026,7 @@ export function createRenderer(canvas, map, cfg) {
   function draw(S, ctx, alpha, time, goal, opts) {
     const p = S.player, sh = cfg.shift;
     if (artStart && S.tick >= 3) artStart();          // the game is running: now fetch the art
+    if (pendingDetail && S.tick >= 2) { const f = pendingDetail; pendingDetail = null; landReady = true; f(); flagged = 0; }
     nRing = nFill = nShadow = nBody = nBall = nFig = nClub = 0;
     frameDt = Math.min(0.1, Math.max(0, time - lastTime)); lastTime = time;
     for (let i = 0; i < chars.length; i++) if (chars[i]) chars[i].root.visible = false;
@@ -934,9 +1038,9 @@ export function createRenderer(canvas, map, cfg) {
     const bob = moving && p.mode === 'walk' ? Math.abs(Math.sin(time * 11)) * 0.14 : 0;
     player.visible = false;
     figure(px, py, p.mode === 'walk' ? 0 : 0.42, face, p.mode !== 'walk' ? 3 : moving ? 1 : 0, 0, time, cHero, PANTS[0], SKINS[0], cHeroCap, 250);
-    cart.position.set(cx, 0, -cy); mower.position.set(mx, 0, -my);
+    cart.position.set(cx, hAt(cx, cy), -cy); mower.position.set(mx, hAt(mx, my), -my);
     if (p.mode === 'cart') { cart.rotation.y = face; cart.rotation.z = Math.sin(time * 9) * 0.02 * (moving ? 1 : 0); }
-    if (p.mode === 'mower') { mower.rotation.y = face; mower.position.y = moving ? Math.abs(Math.sin(time * 30)) * 0.04 : 0; }
+    if (p.mode === 'mower') { mower.rotation.y = face; mower.position.y += moving ? Math.abs(Math.sin(time * 30)) * 0.04 : 0; }
     shadow(px, py, 0.6); shadow(cx, cy, 1.4); shadow(mx, my, 1.2);
 
     /* greens: colour is condition; a green being mown shows its ring fill */
@@ -944,10 +1048,13 @@ export function createRenderer(canvas, map, cfg) {
     for (const ord of S.open) {
       const gr = ctx.route.holes[ord].green, c = S.greens[ord] / 100;
       col.copy(cBad).lerp(cGood, c);
-      put(greens, ng++, gr.x, gr.y, 0.06, map.draw.greenR, 1, map.draw.greenR, col);
+      /* the green is its own natural shape (rebuild); its colour is its condition, lighter in the middle */
+      const gi = greenAt[ord];
+      if (gi && greenMesh) { const a = greenMesh.geometry.attributes.color.array; for (let v = gi[0]; v < gi[0] + gi[1]; v++) { const f = greenF[v]; a[v * 3] = col.r * f; a[v * 3 + 1] = col.g * f; a[v * 3 + 2] = col.b * f; } ng++; }
       if (S.greens[ord] < 100 && (S.phase === 'dawn' || p.mode === 'mower')) { ring(gr.x, gr.y, map.draw.greenR + 0.35, cAccent); fill(gr.x, gr.y, (map.draw.greenR + 0.3) * Math.min(1, S.mow[ord] / S.fx.mow), cAccent); }
     }
-    greens.count = ng;
+    greens.count = 0;
+    if (greenMesh && ng) greenMesh.geometry.attributes.color.needsUpdate = true;
 
     /* stand-to-work rings and pads */
     const wide = !!(opts && (opts.overview || opts.focus));
@@ -1093,6 +1200,7 @@ export function createRenderer(canvas, map, cfg) {
     const lead = opts && opts.snap ? 1 : 0.1;
     const tx = foc ? foc.x : over ? (map.bounds.x0 + map.bounds.x1) / 2 : clampv(px + p.vx * 0.5, map.bounds.x0 + 8, map.bounds.x1 - 8), ty = foc ? foc.y : over ? (map.bounds.y0 + map.bounds.y1) / 2 : clampv(py + p.vy * 0.5 + 3, map.bounds.y0 + 8, map.bounds.y1 - 8);
     target.x += (tx - target.x) * (over || foc ? 0.14 : lead); target.z += (-ty - target.z) * (over || foc ? 0.14 : lead);
+    target.y += (hAt(target.x, -target.z) - target.y) * 0.1;
     const asp = viewW / viewH, halfH = asp < 1 ? zoom * 0.88 / asp : zoom * 1.05;
     cam.aspect = asp; cam.position.copy(target).addScaledVector(camOff, halfH / TANH); cam.lookAt(target); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     daylight(S); shadowFlags();
@@ -1108,15 +1216,16 @@ export function createRenderer(canvas, map, cfg) {
   function pick(sx, sy, out) {
     ray.set(sx / viewW * 2 - 1, -(sy / viewH) * 2 + 1, 0.5).unproject(cam);
     dir.copy(ray).sub(cam.position).normalize();
-    const t = -cam.position.y / dir.y;
+    let t = -cam.position.y / dir.y;
     out.x = cam.position.x + dir.x * t; out.y = -(cam.position.z + dir.z * t);
+    for (let k = 0; k < 3; k++) { t = (hAt(out.x, out.y) - cam.position.y) / dir.y; out.x = cam.position.x + dir.x * t; out.y = -(cam.position.z + dir.z * t); }   // onto the hills
     return out;
   }
-  function project(x, y, out) { V.set(x, 1.5, -y).project(cam); out.x = (V.x + 1) / 2 * viewW; out.y = (1 - V.y) / 2 * viewH; return out; }
+  function project(x, y, out) { V.set(x, 1.5 + hAt(x, y), -y).project(cam); out.x = (V.x + 1) / 2 * viewW; out.y = (1 - V.y) / 2 * viewH; return out; }
   let artStart = null;
   const artReady = new Promise(ok => { artStart = () => { artStart = null; loadArt().then(ok, () => ok(false)); }; });
   return { rebuild, snapshot, draw, resize, pick, project, artReady,
     setHelpers(st, lk) { stationsOf = st; looksOf = lk; },
-    info() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr }; },
+    info() { const t = m => m ? Math.round(m.geometry.attributes.position.count / 3) : 0; return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
     lost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fn(); }); } };
 }

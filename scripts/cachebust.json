@@ -2649,8 +2649,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "22",
-      "sha": "ed76045c44f32166"
+      "v": "27",
+      "sha": "7e5e03e10f35091a"
     }
   },
   "football/fantasy/index.html": {
@@ -3525,8 +3525,8 @@
       "sha": "2987d27952084469"
     },
     "render.js": {
-      "v": "18",
-      "sha": "a2878b6fe110dcb1"
+      "v": "23",
+      "sha": "d02239f917d33b6c"
     }
   },
   "hoops/page.js": {
@@ -3635,6 +3635,12 @@
     "sim.js": {
       "v": "12",
       "sha": "e059c050c76eabdf"
+    }
+  },
+  "course/render.js": {
+    "land.js": {
+      "v": "3",
+      "sha": "c131135b7558fa0e"
     }
   },
   "mythiball/proto3d/park.js": {
