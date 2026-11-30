@@ -15,7 +15,7 @@ import { makeBot } from './bot.js?v=12';
 import { createStore } from './store.js?v=12';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=41';
+import { createRenderer } from './render.js?v=42';
 import './land.js?v=5';   // fetched beside render.js, which uses it, not after it
 
 const $ = id => document.getElementById(id);
@@ -471,6 +471,8 @@ if (DEBUG) {
 
 /* ---- boot: straight into the day. The account's course lands behind it. ---- */
 size();
+/* the brand's fonts load after the course is playable; the signs on the ground are drawn again once they arrive */
+if (R && document.fonts) Promise.all([document.fonts.load('32px "Lilita One"'), document.fonts.load('900 26px Nunito')]).then(() => { if (S) R.relabel(S, ctx); }, () => {});
 if (R) R.lost(() => { $('fail').style.display = 'flex'; });
 begin();
 analytics.track('open', { first: analytics.first, signed: !!auth() });

@@ -406,15 +406,19 @@ export function createRenderer(canvas, map, cfg) {
     function add(text, x, y, w, stand, dark, fade) {
       if (fade) fades.push(x, y, pos.length / 3);          // a pad's label fades out away from the player (draw)
       const cx = (n % cols) * CW, cy = Math.floor(n / cols) * CH; n++;
-      /* a label is a pill in the game's glass: a soft shadow, a gradient body, a bright top edge */
-      g.save(); g.shadowColor = 'rgba(10,20,28,0.35)'; g.shadowBlur = 6; g.shadowOffsetY = 2;
-      const gr = g.createLinearGradient(0, cy + 5, 0, cy + CH - 5); gr.addColorStop(0, dark ? '#3a4852' : '#ffffff'); gr.addColorStop(1, dark ? '#1f2a33' : '#f3ece0');
-      g.fillStyle = gr; g.beginPath(); g.roundRect(cx + 6, cy + 6, CW - 12, CH - 13, (CH - 13) / 2); g.fill(); g.restore();
-      g.strokeStyle = dark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.95)'; g.lineWidth = 2; g.beginPath(); g.roundRect(cx + 7, cy + 7, CW - 14, CH - 15, (CH - 15) / 2); g.stroke();
-      g.fillStyle = dark ? '#ffffff' : '#1f2b33'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      let size = 28; g.font = '800 ' + size + 'px system-ui, sans-serif';
-      while (g.measureText(text).width > CW - 24 && size > 12) { size -= 2; g.font = '800 ' + size + 'px system-ui, sans-serif'; }
-      g.fillText(text, cx + CW / 2, cy + CH / 2 + 1);
+      /* a label is a tag in the brand's Pin Flag style: a hard outline in deep green, a solid drop below it,
+         and a flat face. Pads read cream, the counter and tees deep green, a hole for sale flag orange. */
+      const face = dark ? '#173d25' : stand ? '#ff6a13' : '#fff8e6', ink = dark || stand ? '#fff8e6' : '#173d25';
+      let size = 32; const fnt = () => size + 'px "Lilita One", system-ui, sans-serif'; g.font = fnt();
+      while (g.measureText(text).width > CW - 44 && size > 14) { size -= 2; g.font = fnt(); }
+      const tw = Math.min(CW - 12, g.measureText(text).width + 34), lx = cx + (CW - tw) / 2, ly = cy + 6, lh = CH - 18, r = 13;
+      g.fillStyle = '#0d2415'; g.beginPath(); g.roundRect(lx, ly + 6, tw, lh, r); g.fill();
+      g.fillStyle = '#173d25'; g.beginPath(); g.roundRect(lx, ly, tw, lh, r); g.fill();
+      g.fillStyle = face; g.beginPath(); g.roundRect(lx + 4, ly + 4, tw - 8, lh - 8, r - 4); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.22)'; g.beginPath(); g.roundRect(lx + 9, ly + 7, tw - 18, 4, 2); g.fill();
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      if (stand && !dark) { g.fillStyle = '#b84800'; g.fillText(text, cx + CW / 2, ly + lh / 2 + 3); }
+      g.fillStyle = ink; g.fillText(text, cx + CW / 2, ly + lh / 2 + 1);
       const u0 = cx / cv.width, u1 = (cx + CW) / cv.width, v1 = 1 - cy / cv.height, v0 = 1 - (cy + CH) / cv.height, h = w / 4;
       const z = -y, gh = hAt(x, y);
       if (stand) { const b = 1.6 + gh, t = b + h * 0.94, zb = z, zt = z - h * 0.34; pos.push(x - w / 2, b, zb, x + w / 2, b, zb, x + w / 2, t, zt, x - w / 2, b, zb, x + w / 2, t, zt, x - w / 2, t, zt); }
@@ -441,7 +445,7 @@ export function createRenderer(canvas, map, cfg) {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 4).fill(1), 4));
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, vertexColors: true }));
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, vertexColors: true, toneMapped: false }));
     mesh.userData.fades = fades;
     return mesh;
   }
@@ -461,7 +465,7 @@ export function createRenderer(canvas, map, cfg) {
       /* A PAD: a plate set in the grass with a soft inner glow and a clean bright rim, the picture in a disc, the price on a pill */
       const pg2 = g.createRadialGradient(CELL / 2, CELL / 2, 10, CELL / 2, CELL / 2, CELL * 0.62); pg2.addColorStop(0, 'rgba(40,52,60,0.35)'); pg2.addColorStop(1, 'rgba(20,30,36,0.62)');
       g.fillStyle = pg2; g.beginPath(); g.roundRect(m, m, CELL - m * 2, CELL - m * 2, 34); g.fill();
-      g.strokeStyle = '#ffffff'; g.lineWidth = 6; g.beginPath(); g.roundRect(m + 3, m + 3, CELL - m * 2 - 6, CELL - m * 2 - 6, 31); g.stroke();
+      g.strokeStyle = '#fff8e6'; g.lineWidth = 6; g.beginPath(); g.roundRect(m + 3, m + 3, CELL - m * 2 - 6, CELL - m * 2 - 6, 31); g.stroke();
       g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 3; g.beginPath(); g.roundRect(m + 12, m + 12, CELL - m * 2 - 24, CELL - m * 2 - 24, 24); g.stroke();
       g.fillStyle = 'rgba(255,255,255,0.18)'; g.beginPath(); g.arc(CELL / 2, 62, 34, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#ffffff'; g.strokeStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
@@ -474,9 +478,10 @@ export function createRenderer(canvas, map, cfg) {
       else if (done) { g.beginPath(); g.moveTo(ix - 22, iy + 2); g.lineTo(ix - 6, iy + 18); g.lineTo(ix + 24, iy - 16); g.stroke(); }
       else { g.beginPath(); g.moveTo(ix, iy - 26); g.lineTo(ix + 26, iy + 2); g.lineTo(ix + 11, iy + 2); g.lineTo(ix + 11, iy + 26); g.lineTo(ix - 11, iy + 26); g.lineTo(ix - 11, iy + 2); g.lineTo(ix - 26, iy + 2); g.closePath(); g.fill(); }
       const price = st.st === 'locked' ? 'Locked' : st.st === 'clearing' ? 'Mow it' : st.st === 'building' ? 'Soon' : done ? 'Max' : money(st.cost);
-      g.font = '900 26px system-ui, sans-serif'; const pw2 = Math.min(CELL - 30, g.measureText(price).width + 30);
-      g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(ix - pw2 / 2, 101, pw2, 34, 17); g.fill();
-      g.fillStyle = '#1f2b33'; g.fillText(price, ix, 119);
+      g.font = '900 26px Nunito, system-ui, sans-serif'; const pw2 = Math.min(CELL - 24, g.measureText(price).width + 30), gold = isFinite(st.cost) && st.st !== 'locked';
+      g.fillStyle = '#173d25'; g.beginPath(); g.roundRect(ix - pw2 / 2, 99, pw2, 40, 12); g.fill();
+      g.fillStyle = gold ? '#ffc21a' : '#fff8e6'; g.beginPath(); g.roundRect(ix - pw2 / 2 + 3, 102, pw2 - 6, 34, 9); g.fill();
+      g.fillStyle = gold ? '#3a2600' : '#173d25'; g.fillText(price, ix, 120);
       g.restore();
       const u0 = cx / cv.width, u1 = (cx + CELL) / cv.width, v1 = 1 - cy / cv.height, v0 = 1 - (cy + CELL) / cv.height, h = PAD_SIZE / 2, z = -st.y;
       index[st.id] = pos.length / 3;
@@ -671,13 +676,19 @@ export function createRenderer(canvas, map, cfg) {
     if (L['putting_green:st'] === 'done') { const pg = map.puttingGreen; U.fan(land.blobPts(pg.x, pg.y, pg.r + 0.8, 77, 0.12, 30), pg.x, pg.y, 0.06, tc(0x8fcf5c)); U.fan(land.blobPts(pg.x, pg.y, pg.r, 77, 0.12, 30), pg.x, pg.y, 0.07, tc(0xb4e874), tc(0xa2dc66)); }
     return U.tiles(land.turfMat);
   }
+  /* the signs and pads, drawn again on their own (the brand's fonts can arrive after the first build) */
+  function relabel(S, ctx) {
+    if (labels) { scene.remove(labels); labels.geometry.dispose(); labels.material.map.dispose(); labels.material.dispose(); }
+    labels = buildLabels(S, ctx); labels.frustumCulled = false; labels.renderOrder = 4; scene.add(labels);
+    if (padMesh) { scene.remove(padMesh); padMesh.geometry.dispose(); padMesh.material.map.dispose(); padMesh.material.dispose(); }
+    padMesh = buildPads(S, ctx); scene.add(padMesh);
+  }
   function rebuild(S, ctx) {
     const HOLES = S.holes || map.holes;
     lastS = S; lastCtx = ctx; buckets = {}; flagged = 0;
     if (artGroup) { scene.remove(artGroup); for (const m of artGroup.children) m.geometry.dispose(); artGroup = null; }
     for (let i = 0; i < PLAYER_SLOT; i++) if (chars[i]) { scene.remove(chars[i].root); chars[i].mixer.stopAllAction(); chars[i] = null; }
     if (world) { scene.remove(world); world.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
-    if (labels) { scene.remove(labels); labels.geometry.dispose(); labels.material.map.dispose(); labels.material.dispose(); }
     const B = new Batch(), b = map.bounds, d = map.draw, L = looksOf(S, cfg, {});
     const T = id => (L[id] === undefined ? 0 : L[id]);
     for (const m of [natural, greenMesh, waterMesh, turf]) if (m) { scene.remove(m); m.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
@@ -1022,9 +1033,7 @@ export function createRenderer(canvas, map, cfg) {
       scene.add(artGroup);
     }
     buckets = null;
-    labels = buildLabels(S, ctx); labels.frustumCulled = false; labels.renderOrder = 4; scene.add(labels);
-    if (padMesh) { scene.remove(padMesh); padMesh.geometry.dispose(); padMesh.material.map.dispose(); padMesh.material.dispose(); }
-    padMesh = buildPads(S, ctx); scene.add(padMesh);
+    relabel(S, ctx);
     /* overgrowth tufts on every locked plot; a cleared patch loses its tufts */
     let n = 0;
     for (const h of HOLES) {
@@ -1482,7 +1491,7 @@ export function createRenderer(canvas, map, cfg) {
   function project(x, y, out) { V.set(x, 1.5 + hAt(x, y), -y).project(cam); out.x = (V.x + 1) / 2 * viewW; out.y = (1 - V.y) / 2 * viewH; return out; }
   let artStart = null;
   const artReady = new Promise(ok => { artStart = () => { artStart = null; loadArt().then(ok, () => ok(false)); }; });
-  return { rebuild, snapshot, draw, resize, pick, project, artReady,
+  return { rebuild, relabel, snapshot, draw, resize, pick, project, artReady,
     fresh() { const a = anims.find(v => !v.done && v.t0 < 0); return a ? { x: a.x, y: a.y } : null; },
     dust(x, y, r) { dust(x, y, r || 1.4); },
     setHelpers(st, lk, nt) { stationsOf = st; looksOf = lk; if (nt) netOf = nt; },
