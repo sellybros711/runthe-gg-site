@@ -15,7 +15,7 @@ import { makeBot } from './bot.js?v=11';
 import { createStore } from './store.js?v=11';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=15';
+import { createRenderer } from './render.js?v=17';
 
 const $ = id => document.getElementById(id);
 const money = n => (n < 0 ? '-$' + (-n).toLocaleString('en-US') : '$' + n.toLocaleString('en-US'));
@@ -29,7 +29,7 @@ const analytics = createAnalytics({ token: () => { const a = auth(); return a &&
 let R = null;
 try { R = createRenderer($('view'), map, cfg); } catch (e) { $('fail').style.display = 'flex'; }
 
-let opened = [], S = null, ctx = null, course = null, courseKey = '', acc = 0, last = 0, scale = 1, paused = false, showRoute = false, bot = null;
+let lookAt = null, opened = [], S = null, ctx = null, course = null, courseKey = '', acc = 0, last = 0, scale = 1, paused = false, showRoute = false, bot = null;
 let goal = null, goalKey = '', seenGoals = new Set(), ended = false, saving = null, pin = null, overview = false;
 const keyOf = c => c.seed + ':' + c.shiftsFiled + ':' + c.cash;
 
@@ -226,7 +226,7 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (!S) return;
   if (paused) { if ((overview || designing) && R) { DRAW.overview = overview; DRAW.focus = designing ? designing.focus : null; DRAW.pin = pin; R.draw(S, ctx, 1, now / 1000, null, DRAW); } return; }
-  DRAW.focus = null;
+  DRAW.focus = lookAt;
   if (!ended) {
     acc += dt * scale;
     let n = 0;
@@ -458,5 +458,6 @@ window.__course = {
   game: GAME, state: () => S, ctx: () => ctx, info: () => (R ? R.info() : null), store, art: R ? R.artReady : Promise.resolve(false),
   auto(on) { bot = on ? makeBot() : null; }, scale(n) { scale = n; },
   project(x, y, out) { return R ? R.project(x, y, out) : out; },
+  look(x, y, zoom) { lookAt = x === undefined ? null : { x, y, zoom }; },
   summary: () => ({ tier: S.tier, open: S.open.slice(), event: S.event, notes: S.notes.length, no: S.no, tick: S.tick, phase: S.phase, done: S.done, ended, staff: Object.keys(S.staff), levels: S.levels, cash: S.cash, goal: goal && goal.text, mode: S.player.mode, fps })
 };

@@ -190,7 +190,7 @@ export function createRenderer(canvas, map, cfg) {
   /* THE PEOPLE. One figure for everyone on the property (you, the golfers, the staff): a rounded body, a big
      head under a cap, two arms and two legs that swing as they walk, and a club in the hands on a shot. Each
      part is one instanced mesh, so a full tee sheet is seven draw calls, and every figure casts a shadow. */
-  const FIG = 120, FS = 1.45;        // FS: people are drawn a little larger than life, to read on a phone
+  const FIG = 120, FS = 1.05;        // FS: a person stands about a third of the clubhouse wall (the owner, 2026-11-30: people were too big)
   const fTorso = instanced(new THREE.CapsuleGeometry(0.36, 0.4, 4, 12), lam({}), FIG, scene);
   const fHead = instanced(new THREE.SphereGeometry(0.4, 14, 10), lam({}), FIG, scene);
   const fCap = instanced(new THREE.SphereGeometry(0.42, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), lam({}), FIG, scene);
@@ -242,6 +242,34 @@ export function createRenderer(canvas, map, cfg) {
     } else {
       for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; partAt(fArm, i * 2 + k, x, by, z, yaw, sg * 0.47, sy0, 0, sit ? -1.1 : -sg * walk * 0.65, sg * 0.1, 0, -0.27, 0, 1, 1, 1, anim === 3 ? skin : skin); }
     }
+  }
+  /* The order of play for a group on a hole: tee shots in turn, then the ball furthest from the pin; putts longest first.
+     Kept per hole (keyed by the shots array), so it is worked out once, not every frame. */
+  const ORDERS = new WeakMap();
+  function orderOf(g, h) {
+    let o = ORDERS.get(g.shots);
+    if (o) return o;
+    const pinX = h.green.x * k, pinY = h.green.y * k, size = g.size, next = [], px = [], py = [];
+    o = { seq: [], slot: new Int16Array(size * 16).fill(-1), putt: [], rest: new Float32Array(size * 2) };
+    for (let m = 0; m < size; m++) { const sh = g.shots[m]; if (sh.length) { o.slot[m * 16] = o.seq.length; o.seq.push(m); px[m] = sh[0].x; py[m] = sh[0].y; next[m] = 1; } else next[m] = 0; }
+    for (;;) {
+      let best = -1, far = -1;
+      for (let m = 0; m < size; m++) { if (next[m] >= g.shots[m].length || next[m] >= 16) continue; const d = Math.hypot(px[m] - pinX, py[m] - pinY); if (d > far) { far = d; best = m; } }
+      if (best < 0) break;
+      const j = next[best]; o.slot[best * 16 + j] = o.seq.length; o.seq.push(best); px[best] = g.shots[best][j].x; py[best] = g.shots[best][j].y; next[best]++;
+    }
+    /* where each ball rests on the green: its last landing, kept on the putting surface and off the cup */
+    const R = map.draw.greenR - 0.4, dist2 = [];
+    for (let m = 0; m < size; m++) {
+      const sh = g.shots[m], last = sh.length ? sh[sh.length - 1] : { x: h.tee.x * k, y: h.tee.y * k };
+      let bx = last.x / k - h.green.x, by = last.y / k - h.green.y, d = Math.hypot(bx, by);
+      if (d < 0.9) { const a = m * 2.1 + 0.4; bx = Math.cos(a) * 0.9; by = Math.sin(a) * 0.9; d = 0.9; }
+      if (d > R) { bx *= R / d; by *= R / d; d = R; }
+      o.rest[m * 2] = h.green.x + bx; o.rest[m * 2 + 1] = h.green.y + by; dist2.push([d, m]);
+    }
+    dist2.sort((a, b) => b[0] - a[0]); o.putt = dist2.map(v => v[1]);
+    ORDERS.set(g.shots, o);
+    return o;
   }
   /* each figure remembers where it was, to face the way it is going */
   const fFace = new Float32Array(260), fLastX = new Float32Array(260), fLastY = new Float32Array(260);
@@ -868,9 +896,10 @@ export function createRenderer(canvas, map, cfg) {
   function ring(x, y, r, color, h) { if (nRing < 48) put(rings, nRing++, x, y, h || 0.09, r, 1, r, color); }
   function fill(x, y, r, color) { if (nFill < 64 && r > 0.01) put(fills, nFill++, x, y, 0.08, r, 1, r, color); }
   function shadow(x, y, r) { if (nShadow < 120) put(shadows, nShadow++, x, y, 0.05, r, 1, r, null); }
+  /* A figure faces along its own +z, so a heading atan2(dx, -dy) (dy north) is its yaw. Walking, it turns to where it
+     is going; given a point (fx, fy) it faces that point: the ball on a shot or a putt, the pin while it waits. */
   function golfer(key, x, y, h, look, squash, anim, fx, fy, t) {
-    const side = anim === 2 || anim === 4, yaw = Math.PI - facing(key, x, y, fx, fy, side);
-    figure(x, y, 0, side ? Math.PI - Math.atan2(fx - x, -(fy - y)) + Math.PI / 2 : yaw, anim, t || 0, lastTime, SHIRTS[look % 6], PANTS[(look * 3) % 4], SKINS[(look * 7 + 1) % 4], CAPS[(look * 5 + 2) % 6], key);
+    figure(x, y, 0, facing(key, x, y, fx, fy, false), anim, t || 0, lastTime, SHIRTS[look % 6], PANTS[(look * 3) % 4], SKINS[(look * 7 + 1) % 4], CAPS[(look * 5 + 2) % 6], key);
   }
   function ball(x, y, h) { if (nBall < 96) put(balls, nBall++, x, y, 0.14 + h, 1, 1, 1, cWhite); }
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -888,10 +917,10 @@ export function createRenderer(canvas, map, cfg) {
     if (moving) face = Math.atan2(p.vx, -p.vy);                   // the picture's heading only; the sim never sees it
     const bob = moving && p.mode === 'walk' ? Math.abs(Math.sin(time * 11)) * 0.14 : 0;
     player.visible = false;
-    figure(px, py, p.mode === 'walk' ? 0 : 0.42, Math.PI - face, p.mode !== 'walk' ? 3 : moving ? 1 : 0, 0, time, cHero, PANTS[0], SKINS[0], cHeroCap, 250);
+    figure(px, py, p.mode === 'walk' ? 0 : 0.42, face, p.mode !== 'walk' ? 3 : moving ? 1 : 0, 0, time, cHero, PANTS[0], SKINS[0], cHeroCap, 250);
     cart.position.set(cx, 0, -cy); mower.position.set(mx, 0, -my);
-    if (p.mode === 'cart') { cart.rotation.y = Math.PI - face; cart.rotation.z = Math.sin(time * 9) * 0.02 * (moving ? 1 : 0); }
-    if (p.mode === 'mower') { mower.rotation.y = Math.PI - face; mower.position.y = moving ? Math.abs(Math.sin(time * 30)) * 0.04 : 0; }
+    if (p.mode === 'cart') { cart.rotation.y = face; cart.rotation.z = Math.sin(time * 9) * 0.02 * (moving ? 1 : 0); }
+    if (p.mode === 'mower') { mower.rotation.y = face; mower.position.y = moving ? Math.abs(Math.sin(time * 30)) * 0.04 : 0; }
     shadow(px, py, 0.6); shadow(cx, cy, 1.4); shadow(mx, my, 1.2);
 
     /* greens: colour is condition; a green being mown shows its ring fill */
@@ -971,40 +1000,50 @@ export function createRenderer(canvas, map, cfg) {
       const gx = i < prevN ? lerp(prev[6 + i * 2], g.x, alpha) : g.x, gy = i < prevN ? lerp(prev[7 + i * 2], g.y, alpha) : g.y;
       const walking = g.st === 'toQueue' || g.st === 'toTee' || g.st === 'toNext' || g.st === 'leave' || g.st === 'off' || g.st === 'toKeys' || g.st === 'toSnack';
       if (g.st === 'play' && g.shots) {
-        const f = Math.min(1, (S.tick + alpha - g.t0) / (g.t1 - g.t0)), h = ctx.route.holes[g.ord], F = 0.76;
+        /* THE ORDER OF PLAY. Everyone tees off in turn; after that whoever is furthest from the hole plays next; on the
+           green the longest putt goes first. Each shot has its own slot of the hole's time, and only one person swings
+           at once. A golfer whose turn it is not stands by their ball, facing the pin. (The sim decided every shot; this
+           only orders them for the eye.) */
+        const f = Math.min(1, (S.tick + alpha - g.t0) / (g.t1 - g.t0)), h = ctx.route.holes[g.ord], F = 0.76, o = orderOf(g, h);
+        const N = o.seq.length, u = f < F ? f / F * N : N, kk = Math.floor(u), tt = u - kk;
         for (let m = 0; m < g.size; m++) {
-          const shots = g.shots[m], n = shots.length, shirt = g.look + m;
-          if (f >= F || n === 0) {              // on the green: putting
-            const a = m / g.size * 6.283 + 0.6, r = 1.2 + (m % 2) * 0.5;
-            /* each stands side-on to their own putt, the hole to their left, and strokes in turn */
-            const ux = Math.cos(a), uy = Math.sin(a), rr = r + 0.7, bx0 = h.green.x + ux * rr, by0 = h.green.y + uy * rr;
-            const pf = (f - F) / (1 - F), turn = Math.floor(pf * g.size) === m ? (pf * g.size) % 1 : pf * g.size > m ? 1 : 0;
-            golfer(i * 4 + m, bx0 + uy * 0.85, by0 - ux * 0.85, 0, shirt, 1, 4, bx0, by0, turn);
+          const shots = g.shots[m], n = shots.length, shirt = g.look + m, teeX = h.tee.x + (m - (g.size - 1) / 2) * 1.3, teeY = h.tee.y - (m % 2) * 0.5;
+          if (f >= F) {
+            /* putting: from where the ball came to rest, the longest first */
+            const pi = o.putt.indexOf(m), pf = (f - F) / (1 - F), turn = Math.floor(pf * g.size) === pi ? (pf * g.size) % 1 : pf * g.size > pi ? 1 : 0;
+            const bx0 = o.rest[m * 2], by0 = o.rest[m * 2 + 1], dx = h.green.x - bx0, dy = h.green.y - by0, dl = Math.hypot(dx, dy) || 1, tx = dx / dl, ty = dy / dl;
+            golfer(i * 4 + m, bx0 - ty * 0.62, by0 + tx * 0.62, 0, shirt, 1, turn > 0 && turn < 1 ? 4 : 0, turn > 0 && turn < 1 ? bx0 : h.green.x, turn > 0 && turn < 1 ? by0 : h.green.y, turn);
             const roll = turn < 0.5 ? 0 : (turn - 0.5) / 0.5;
             ball(lerp(bx0, h.green.x, roll), lerp(by0, h.green.y, roll), 0);
             continue;
           }
-          /* they play in turn: each waits a beat longer than the one before, so nobody swings through a partner */
-          const u = f / F * n, j = Math.min(n - 1, Math.floor(u)), t = Math.min(1, Math.max(0, (u - j - m / g.size * 0.36) / 0.64));
-          const ax = j === 0 ? h.tee.x + (m - (g.size - 1) / 2) * 1.5 : shots[j - 1].x / k, ay = j === 0 ? h.tee.y - (m % 2) * 0.5 : shots[j - 1].y / k;
-          const bx = shots[j].x / k, by = shots[j].y / k;
-          const swing = t < 0.12 ? 1 - Math.sin(t / 0.12 * Math.PI) * 0.18 : 1;
-          /* a shot: stand side-on to the ball with the target to the left, swing, watch it, then walk after it.
-             The ball leaves at impact, not before. */
-          const sl = Math.hypot(bx - ax, by - ay) || 1, tx = (bx - ax) / sl, ty = (by - ay) / sl, sx = ax - ty * 0.8, sy = ay + tx * 0.8, HIT = 0.26;
-          if (t < 0.6) {
-            golfer(i * 4 + m, sx, sy, 0, shirt, swing, 2, ax, ay, Math.min(1, t / (HIT / IMPACT)));
-            const q = t < HIT ? 0 : (t - HIT) / (0.6 - HIT);
-            ball(lerp(ax, bx, q), lerp(ay, by, q), Math.sin(q * Math.PI) * Math.min(7, sl * 0.3));
-          } else { const q = (t - 0.6) / 0.4; golfer(i * 4 + m, lerp(sx, bx, q), lerp(sy, by, q), Math.abs(Math.sin(time * 10 + m)) * 0.1, shirt, 1, 1, bx, by); ball(bx, by, 0); }
+          /* which of this golfer's shots is playing now, and how many are done */
+          let now = -1, done = 0;
+          for (let j = 0; j < n; j++) { const sl = o.slot[m * 16 + j]; if (sl === kk) now = j; else if (sl < kk) done++; }
+          if (now >= 0) {
+            const j = now, ax = j === 0 ? teeX : shots[j - 1].x / k, ay = j === 0 ? teeY : shots[j - 1].y / k, bx = shots[j].x / k, by = shots[j].y / k;
+            /* a shot: stand beside the ball facing it, the target to the left; swing; the ball leaves at impact; walk after it */
+            const sl = Math.hypot(bx - ax, by - ay) || 1, tx = (bx - ax) / sl, ty = (by - ay) / sl, sx = ax - ty * 0.62, sy = ay + tx * 0.62, HIT = 0.26;
+            if (tt < 0.6) {
+              golfer(i * 4 + m, sx, sy, 0, shirt, 1, 2, ax, ay, Math.min(1, tt / (HIT / IMPACT)));
+              const q = tt < HIT ? 0 : (tt - HIT) / (0.6 - HIT);
+              ball(lerp(ax, bx, q), lerp(ay, by, q), Math.sin(q * Math.PI) * Math.min(7, sl * 0.3));
+            } else { const q = (tt - 0.6) / 0.4; golfer(i * 4 + m, lerp(sx, bx, q), lerp(sy, by, q), 0, shirt, 1, 1, NaN, NaN); ball(bx, by, 0); }
+            continue;
+          }
+          /* waiting: by the ball they will play next (or on the tee), facing the pin */
+          const bx = done === 0 ? teeX : shots[done - 1].x / k, by = done === 0 ? teeY : shots[done - 1].y / k;
+          const dx = h.green.x - bx, dy = h.green.y - by, dl = Math.hypot(dx, dy) || 1;
+          golfer(i * 4 + m, bx - dy / dl * 0.62, by + dx / dl * 0.62, 0, shirt, 1, 0, h.green.x, h.green.y);
+          if (done > 0 || f > 0) ball(bx, by, 0);
         }
         continue;
       }
       /* a second group waiting on the same tee stands behind the first, not on top of it; a group in the queue stands in a line */
       let wx = gx, wy = gy;
       if (g.st === 'teeWait') { const k = S.teeQ[g.ord] ? S.teeQ[g.ord].indexOf(g.id) : 0; if (k > 0) { wx += map.teeWait.dx * 1.25 * k; wy += map.teeWait.dy * 1.25 * k; } }
-      const line = g.st === 'queue' || g.st === 'toQueue', sp = ART ? 1.5 : 1;
-      for (let m = 0; m < g.size; m++) golfer(i * 4 + m, wx + (line ? 0 : OFF[m][0] * sp), wy + (line ? -1.15 * m : OFF[m][1] * sp), walking ? Math.abs(Math.sin(time * 10 + m * 1.7)) * 0.12 : 0, g.look + m, 1, walking ? 1 : 0, NaN, NaN);
+      const line = g.st === 'queue' || g.st === 'toQueue', sp = 1.05;
+      for (let m = 0; m < g.size; m++) golfer(i * 4 + m, wx + (line ? 0 : OFF[m][0] * sp), wy + (line ? -0.85 * m : OFF[m][1] * sp), walking ? Math.abs(Math.sin(time * 10 + m * 1.7)) * 0.12 : 0, g.look + m, 1, walking ? 1 : 0, NaN, NaN);
       /* the patience ring: it empties, and turns from green to red */
       let left = -1;
       if (g.st === 'queue') left = 1 - g.wc / S.fx.patCounter;
@@ -1026,7 +1065,7 @@ export function createRenderer(canvas, map, cfg) {
     const over = opts && opts.overview, foc = opts && opts.focus;
     const asp0 = viewW / viewH, fitW = (map.bounds.x1 - map.bounds.x0) / 2 * 1.02, fitH = (map.bounds.y1 - map.bounds.y0) / 2 * 1.02;
     const fit = asp0 < 1 ? Math.max(fitW / 0.88, fitH * asp0 / 0.88) : Math.max(fitH / 1.05, fitW / (1.05 * asp0));
-    const want = foc ? foc.zoom : over ? fit : p.mode === 'walk' ? 12.5 : 16.5;
+    const want = foc ? foc.zoom : over ? fit : p.mode === 'walk' ? 9.5 : 13;
     zoom += (want - zoom) * (over || foc || zoom > 30 ? 0.14 : 0.05);
     const lead = opts && opts.snap ? 1 : 0.1;
     const tx = foc ? foc.x : over ? (map.bounds.x0 + map.bounds.x1) / 2 : clampv(px + p.vx * 0.5, map.bounds.x0 + 8, map.bounds.x1 - 8), ty = foc ? foc.y : over ? (map.bounds.y0 + map.bounds.y1) / 2 : clampv(py + p.vy * 0.5 + 3, map.bounds.y0 + 8, map.bounds.y1 - 8);
