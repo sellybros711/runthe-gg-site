@@ -24,7 +24,7 @@
  *
  * World x is east and y is north; three's X is x and Z is minus y. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { createLand } from './land.js?v=3';
+import { createLand, tiled } from './land.js?v=5';
 
 /* THE ART LOADS AFTER THE GAME HAS STARTED, NOT BESIDE IT. The model loader and the packs are
    1.6 MB between them. Fetched at boot they shared the line with the game's own files and pushed
@@ -46,6 +46,7 @@ const C = {
 const SHIRTS = [0x3d7fd9, 0xd94f4f, 0xe0a030, 0x8a5fd0, 0x2fa89a, 0xe07ab0].map(c => new THREE.Color(c));
 const OFF = [[-0.85, 0.75], [0.85, 0.75], [-0.85, -0.8], [0.85, -0.8]];   // a group stands two by two, a shoulder apart
 
+function shadeHex(hex, f) { const c = new THREE.Color(hex).multiplyScalar(f); return c.getHex(); }
 class Batch {
   constructor() { this.p = []; this.c = []; this.col = new THREE.Color(); }
   tri(ax, ay, az, bx, by, bz, cx, cy, cz, color) {
@@ -85,13 +86,24 @@ class Batch {
   /* a pitched roof: the ridge runs east to west */
   gable(x, y, w, d, y0, h, color) {
     const x0 = x - w / 2, x1 = x + w / 2, z0 = -(y - d / 2), z1 = -(y + d / 2), zm = -y, t = y0 + h;
-    this.quad(x0, y0, z0, x1, y0, z0, x1, t, zm, x0, t, zm, color); this.quad(x0, y0, z1, x1, y0, z1, x1, t, zm, x0, t, zm, color);
+    for (const ze of [z0, z1]) this.shingles((f) => [x0, y0 + (t - y0) * f, ze + (zm - ze) * f], (f) => [x1, y0 + (t - y0) * f, ze + (zm - ze) * f], color);
     this.tri(x0, y0, z0, x0, y0, z1, x0, t, zm, color); this.tri(x1, y0, z0, x1, y0, z1, x1, t, zm, color);
+  }
+  /* ROOFS ARE SHINGLED: a roof plane, eave to ridge, laid in rows that each sit a little proud of the one above,
+     alternating a touch lighter and darker. a(f) and b(f) are the two ends of the row f of the way up. */
+  shingles(a, b, color, rows = 6) {
+    const lo = shadeHex(color, 0.9), hi = color, edge = shadeHex(color, 0.7);
+    for (let k = 0; k < rows; k++) {
+      const f0 = k / rows, f1 = (k + 1) / rows, A0 = a(f0), B0 = b(f0), A1 = a(f1), B1 = b(f1), c = k % 2 ? lo : hi;
+      this.quad(A0[0], A0[1], A0[2], B0[0], B0[1], B0[2], B1[0], B1[1], B1[2], A1[0], A1[1], A1[2], c);
+      /* the row's butt edge: a sliver standing down from its lower edge */
+      this.quad(A0[0], A0[1] - 0.07, A0[2], B0[0], B0[1] - 0.07, B0[2], B0[0], B0[1], B0[2], A0[0], A0[1], A0[2], edge);
+    }
   }
   /* a roof whose ridge runs north to south, so its gable end faces the camera; `end` colours the two gable triangles */
   gableY(x, y, w, d, y0, h, color, end) {
     const x0 = x - w / 2, x1 = x + w / 2, z0 = -(y - d / 2), z1 = -(y + d / 2), t = y0 + h;
-    this.quad(x0, y0, z0, x0, y0, z1, x, t, z1, x, t, z0, color); this.quad(x1, y0, z0, x1, y0, z1, x, t, z1, x, t, z0, color);
+    for (const xe of [x0, x1]) this.shingles((f) => [xe + (x - xe) * f, y0 + (t - y0) * f, z0], (f) => [xe + (x - xe) * f, y0 + (t - y0) * f, z1], color);
     this.tri(x0, y0, z0, x1, y0, z0, x, t, z0, end === undefined ? color : end); this.tri(x0, y0, z1, x1, y0, z1, x, t, z1, end === undefined ? color : end);
   }
   /* a striped strip of turf along a line, with round ends */
@@ -238,12 +250,13 @@ export function createRenderer(canvas, map, cfg) {
      head under a cap, two arms and two legs that swing as they walk, and a club in the hands on a shot. Each
      part is one instanced mesh, so a full tee sheet is seven draw calls, and every figure casts a shadow. */
   const FIG = 120, FS = 1.05;        // FS: a person stands about a third of the clubhouse wall (the owner, 2026-11-30: people were too big)
-  const fTorso = instanced(new THREE.CapsuleGeometry(0.36, 0.4, 4, 12), lam({}), FIG, scene);
-  const fHead = instanced(new THREE.SphereGeometry(0.4, 14, 10), lam({}), FIG, scene);
-  const fCap = instanced(new THREE.SphereGeometry(0.42, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), lam({}), FIG, scene);
-  const fBrim = instanced(new THREE.CylinderGeometry(0.3, 0.3, 0.05, 12, 1, false, -Math.PI / 2, Math.PI), lam({}), FIG, scene);
-  const fLeg = instanced(new THREE.CapsuleGeometry(0.15, 0.42, 3, 8), lam({}), FIG * 2, scene);
-  const fArm = instanced(new THREE.CapsuleGeometry(0.115, 0.4, 3, 8), lam({}), FIG * 2, scene);
+  /* (detail sized for this camera: a person is about 600 triangles, so a full course of golfers stays in budget) */
+  const fTorso = instanced(new THREE.CapsuleGeometry(0.36, 0.4, 3, 10), lam({}), FIG, scene);
+  const fHead = instanced(new THREE.SphereGeometry(0.4, 11, 8), lam({}), FIG, scene);
+  const fCap = instanced(new THREE.SphereGeometry(0.42, 11, 4, 0, Math.PI * 2, 0, Math.PI / 2), lam({}), FIG, scene);
+  const fBrim = instanced(new THREE.CylinderGeometry(0.3, 0.3, 0.05, 8, 1, false, -Math.PI / 2, Math.PI), lam({}), FIG, scene);
+  const fLeg = instanced(new THREE.CapsuleGeometry(0.15, 0.42, 2, 6), lam({}), FIG * 2, scene);
+  const fArm = instanced(new THREE.CapsuleGeometry(0.115, 0.4, 2, 6), lam({}), FIG * 2, scene);
   const fClub = instanced(new THREE.CylinderGeometry(0.035, 0.035, 1.15, 6), lam({}), FIG, scene);
   const fParts = [fTorso, fHead, fCap, fBrim, fLeg, fArm, fClub];
   let nFig = 0, nClub = 0;
@@ -584,7 +597,11 @@ export function createRenderer(canvas, map, cfg) {
     /* the front: a door, and a window where there is room */
     const dw = Math.min(1.1, w * 0.32);
     B.box(x - w * 0.2, zf - 0.03, dw + 0.24, 0.06, 0.4, 2.0, TRIM, TRIM); B.box(x - w * 0.2, zf - 0.06, dw, 0.06, 0.4, 1.85, C.wood, C.wood);
-    if (w >= 3) { B.box(x + w * 0.22, zf - 0.03, 1.2, 0.06, 1.15, 1.25, TRIM, TRIM); B.box(x + w * 0.22, zf - 0.06, 0.96, 0.06, 1.27, 1.01, 0x9fd8f2, 0x9fd8f2); B.box(x + w * 0.22, zf - 0.09, 0.96, 0.04, 1.74, 0.07, TRIM, TRIM); }
+    if (w >= 3) { B.box(x + w * 0.22, zf - 0.03, 1.2, 0.06, 1.15, 1.25, TRIM, TRIM); B.box(x + w * 0.22, zf - 0.06, 0.96, 0.06, 1.27, 1.01, 0x9fd8f2, 0x9fd8f2); B.box(x + w * 0.22, zf - 0.09, 0.96, 0.04, 1.74, 0.07, TRIM, TRIM);
+      B.box(x + w * 0.22, zf - 0.14, 1.4, 0.22, 1.08, 0.1, TRIM, TRIM); }   // a sill under the window
+    /* corner boards up each corner, and a step at the door */
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.box(x + sx * (w / 2 - 0.05), y + sz * (d / 2 - 0.05), 0.2, 0.2, 0.4, H - 0.4, TRIM, TRIM);
+    B.box(x - w * 0.2, zf - 0.35, dw + 0.5, 0.6, 0, 0.42, STONE, 0xcfc8ba);
     return false;
   }
   function car(B, x, y, i) { if (place(AUTOS[i % AUTOS.length], x, y, 1.15, i % 2 ? Math.PI : 0)) return; const c = CARS[i % CARS.length]; B.box(x, y, 1.5, 2.8, 0.25, 0.6, c); B.box(x, y - 0.15, 1.3, 1.5, 0.85, 0.5, C.glass, c); }
@@ -615,7 +632,7 @@ export function createRenderer(canvas, map, cfg) {
     for (let i = 0; i < legs.length; i++) {
       const all = land.spline(legs[i], 1.0, 300 + i);
       let run = [];
-      const flush = () => { if (run.length > 2) { U.band(run, () => 0.68, 0.03, () => tc(0xb3a37c)); U.band(run, () => 0.5, 0.04, () => tc(0xe6dab8)); } run = []; };
+      const flush = () => { if (run.length > 2) { U.band(run, () => 0.68, 0.03, () => tc(0xb3a37c), true); U.band(run, () => 0.5, 0.04, () => tc(0xe6dab8), true); } run = []; };   // a path is narrow: three points across
       for (const q of all) { if (paved(q.x, q.y)) flush(); else run.push(q); }
       flush();
     }
@@ -652,18 +669,18 @@ export function createRenderer(canvas, map, cfg) {
       U.fan(land.blobPts(z.x, z.y, z.r, sd, 0.18, 32), z.x, z.y, 0.08, tc(0x1d6496), tc(0x63b5c3));
     }
     if (L['putting_green:st'] === 'done') { const pg = map.puttingGreen; U.fan(land.blobPts(pg.x, pg.y, pg.r + 0.8, 77, 0.12, 30), pg.x, pg.y, 0.06, tc(0x8fcf5c)); U.fan(land.blobPts(pg.x, pg.y, pg.r, 77, 0.12, 30), pg.x, pg.y, 0.07, tc(0xb4e874), tc(0xa2dc66)); }
-    return U.mesh(land.turfMat);
+    return U.tiles(land.turfMat);
   }
   function rebuild(S, ctx) {
     const HOLES = S.holes || map.holes;
     lastS = S; lastCtx = ctx; buckets = {}; flagged = 0;
     if (artGroup) { scene.remove(artGroup); for (const m of artGroup.children) m.geometry.dispose(); artGroup = null; }
     for (let i = 0; i < PLAYER_SLOT; i++) if (chars[i]) { scene.remove(chars[i].root); chars[i].mixer.stopAllAction(); chars[i] = null; }
-    if (world) { scene.remove(world); world.geometry.dispose(); }
+    if (world) { scene.remove(world); world.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
     if (labels) { scene.remove(labels); labels.geometry.dispose(); labels.material.map.dispose(); labels.material.dispose(); }
     const B = new Batch(), b = map.bounds, d = map.draw, L = looksOf(S, cfg, {});
     const T = id => (L[id] === undefined ? 0 : L[id]);
-    for (const m of [natural, greenMesh, waterMesh, turf]) if (m) { scene.remove(m); m.geometry.dispose(); }
+    for (const m of [natural, greenMesh, waterMesh, turf]) if (m) { scene.remove(m); m.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
     natural = greenMesh = waterMesh = turf = null; pendingDetail = null;
     /* THE LAND: a level shelf under every tee, green, pad and pond, then the ground follows the hills */
     const POND = { x: 22.5, y: 49.5, r: 5.5 }, shelves = [{ x: POND.x, y: POND.y, r: POND.r + 1.5 }];
@@ -938,7 +955,7 @@ export function createRenderer(canvas, map, cfg) {
 
     /* everything built stands on the land: each point rises with the ground under it (the buildings sit on flat ground) */
     for (let i = 0; i < B.p.length; i += 3) B.p[i + 1] += hAt(B.p[i], -B.p[i + 2]);
-    world = B.mesh(worldMat); world.frustumCulled = false; scene.add(world);
+    world = tiled(THREE, B.p, null, B.c, worldMat); scene.add(world);   // in tiles: what the camera cannot see is skipped
     /* the new pieces: each its own group, pivoting at the middle of its foot, ready to rise */
     for (const a of anims) { scene.remove(a.g); a.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
     anims.length = 0;
@@ -960,8 +977,8 @@ export function createRenderer(canvas, map, cfg) {
     /* THE LAND'S DETAIL (trees, turf, greens, water) is built on a frame after the game is playable the first time,
        and at once on every rebuild after that: the game never waits on it. */
     const detail = () => {
-      natural = O.mesh(natMat); natural.frustumCulled = false; scene.add(natural);
-      turf = groundDetail(S, HOLES, legs, WATER, BUNK, AO, L); turf.frustumCulled = false; turf.userData.flat = true; scene.add(turf);
+      natural = O.tiles(natMat); scene.add(natural);
+      turf = groundDetail(S, HOLES, legs, WATER, BUNK, AO, L); turf.traverse(o => { o.userData.flat = true; }); scene.add(turf);
       /* THE GREENS: each its own natural shape, built in rings that follow the ground; its colour is set every frame from
          its condition (greenF keeps each point's shade: lighter in the middle) */
       {
@@ -1469,6 +1486,6 @@ export function createRenderer(canvas, map, cfg) {
     fresh() { const a = anims.find(v => !v.done && v.t0 < 0); return a ? { x: a.x, y: a.y } : null; },
     dust(x, y, r) { dust(x, y, r || 1.4); },
     setHelpers(st, lk, nt) { stationsOf = st; looksOf = lk; if (nt) netOf = nt; },
-    info() { const t = m => m ? Math.round(m.geometry.attributes.position.count / 3) : 0; return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
+    info() { const t = m => { let n = 0; if (m) m.traverse(o => { if (o.geometry) n += o.geometry.attributes.position.count / 3; }); return Math.round(n); }; return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
     lost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fn(); }); } };
 }

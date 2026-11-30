@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#120c0b">
+<title>Run The Bar</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<style>
+:root{--amber:#ffb347;--amber2:#ffcf7a;--amberD:#d9831c;--ink:#fff3df;--ink2:rgba(255,243,223,.66);--glass:rgba(34,22,17,.78);--glass2:rgba(52,34,26,.9);--line:rgba(255,220,170,.14);
+  --ok:#5fd38a;--warn:#ffd24a;--hot:#ff8a3d;--bad:#ff5a5a;--edge:inset 0 1px 0 rgba(255,230,190,.16),inset 0 0 0 1px rgba(255,220,170,.08);--lift:0 10px 28px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.35);
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#120c0b;color:var(--ink);font:600 15px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;-webkit-font-smoothing:antialiased}
+body{touch-action:none;user-select:none;-webkit-user-select:none}
+button{font-family:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid var(--amber2);outline-offset:2px}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);box-shadow:var(--edge),var(--lift)}
+
+/* the top bar: night and clock, tonight's take toward the goal, stars, the menu */
+#top{position:fixed;top:0;left:0;right:0;z-index:6;padding:calc(var(--st) + 8px) 10px 0;display:flex;gap:8px;pointer-events:none}
+.pill{border-radius:18px;padding:7px 12px 8px;min-height:50px;display:flex;flex-direction:column;justify-content:center}
+.pill small{font-size:10.5px;font-weight:800;color:var(--ink2);text-transform:uppercase;letter-spacing:.07em;white-space:nowrap}
+.pill b{font-size:19px;font-weight:850;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:4px;white-space:nowrap}
+#takePill{flex:1;min-width:0}
+#take{display:inline-block;transition:transform .2s}
+#take.bump{transform:scale(1.14);color:var(--ok)}
+#goalBar{height:5px;border-radius:3px;background:rgba(255,230,190,.14);margin-top:5px;overflow:hidden}
+#goalFill{height:100%;width:0;background:linear-gradient(90deg,var(--amber2),var(--amber));border-radius:3px;transition:width .5s cubic-bezier(.3,.8,.3,1)}
+#goalFill.met{background:linear-gradient(90deg,#8ee6a8,var(--ok))}
+#menuBtn{pointer-events:auto;border:0;width:50px;border-radius:18px;display:flex;align-items:center;justify-content:center;padding:0}
+#menuBtn svg{width:22px;height:22px}
+.star{color:var(--amber)}
+
+/* the overlays that ride on the 3D room: station tiles, patrons' bubbles, floats */
+#over{position:fixed;inset:0;z-index:4;pointer-events:none}
+.tile{position:absolute;left:0;top:0;pointer-events:auto;border:0;width:48px;height:50px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;
+  font:800 9.5px system-ui,sans-serif;letter-spacing:.02em;transition:opacity .2s,box-shadow .2s;will-change:transform}
+.tile svg{width:22px;height:22px}
+.tile.hot{box-shadow:0 0 0 3px var(--amber),var(--lift)}
+.tile.off{opacity:.35}
+.pat{position:absolute;left:0;top:0;display:flex;align-items:center;gap:4px;will-change:transform}
+.pat.up{flex-direction:column}
+.bub{pointer-events:auto;min-height:44px;min-width:44px;border-radius:16px;padding:3px 10px 3px 5px;display:flex;align-items:center;gap:5px;font:850 13px system-ui,sans-serif;position:relative;white-space:nowrap;
+  background:conic-gradient(var(--ring,var(--ok)) calc(var(--p,1) * 360deg),rgba(255,255,255,.12) 0) border-box;border:3px solid transparent;isolation:isolate;box-shadow:var(--lift)}
+.bub::before{content:"";position:absolute;inset:0;border-radius:13px;background:var(--glass2);z-index:-1}
+.bub svg{width:24px;height:24px;flex:none}
+.bub i{display:block;font-style:normal;font-size:10px;color:var(--ink2);font-weight:800;margin-top:-1px}
+.bub span{display:flex;flex-direction:column;line-height:1.1}
+.bub.tab{--ring:var(--amber)}
+.bub.ride{--ring:#7ab8ff;animation:beat 1.2s ease-in-out infinite}
+.bub.hot{animation:beat 1.2s ease-in-out infinite}
+@keyframes beat{50%{transform:scale(1.08)}}
+.tag{pointer-events:auto;border:0;border-radius:999px;padding:3px 9px 3px 7px;font:850 11px system-ui,sans-serif;display:flex;align-items:center;gap:5px;min-height:28px;background:var(--glass2);box-shadow:var(--lift);white-space:nowrap}
+.tag::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c,#8a7d70);flex:none}
+.tag em{font-style:normal;text-transform:uppercase;letter-spacing:.04em;font-size:10px;color:var(--c)}
+.float{position:absolute;left:0;top:0;pointer-events:none;font-weight:900;font-size:16px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 12px rgba(0,0,0,.4);white-space:nowrap;animation:rise 1.6s cubic-bezier(.2,.8,.3,1) forwards}
+.float.say{font-size:13px;font-weight:800;background:#fff3df;color:#2a1a12;text-shadow:none;border-radius:12px;padding:5px 9px;animation-duration:2.4s}
+.float.cash{color:var(--ok);font-size:19px}
+.float.good{color:var(--amber2)}
+.float.bad{color:var(--bad)}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}12%{opacity:1;transform:translate(-50%,-80%) scale(1.06)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-190%)}}
+
+/* the goal line: what to do next */
+#goal{position:fixed;left:0;right:0;bottom:calc(var(--sb) + 12px);z-index:6;padding:0 12px;display:flex;justify-content:center;pointer-events:none}
+#goalText{background:linear-gradient(180deg,rgba(255,191,92,.97),rgba(232,145,40,.97));color:#2a1608;font-weight:850;font-size:15.5px;border-radius:20px;padding:11px 16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),var(--lift);max-width:520px;text-align:center;transition:transform .25s cubic-bezier(.2,.9,.3,1.3)}
+#goalText.pop{transform:translateY(-4px) scale(1.04)}
+#goalText:empty{display:none}
+
+/* the pour: a bottom sheet with the glass and one big button */
+#pour{position:fixed;left:50%;bottom:calc(var(--sb) + 64px);z-index:7;transform:translate(-50%,160%);visibility:hidden;transition:transform .25s,visibility .25s cubic-bezier(.2,.9,.3,1.1);border-radius:24px;padding:12px 14px;display:flex;gap:14px;align-items:center;width:min(360px,calc(100% - 24px))}
+#pour.on{transform:translate(-50%,0);visibility:visible}
+#glassBox{position:relative;width:62px;height:96px;flex:none}
+#glassBox .cup{position:absolute;inset:0;border:3px solid rgba(255,255,255,.75);border-top:0;border-radius:4px 4px 12px 12px;overflow:hidden;background:rgba(255,255,255,.06)}
+#fillEl{position:absolute;left:0;right:0;bottom:0;height:0;background:var(--drink,#f2c14e)}
+#foamEl{position:absolute;left:0;right:0;height:8px;background:#fff8e8;bottom:0;opacity:0}
+#band{position:absolute;left:-7px;right:-7px;border-top:2px solid var(--ok);border-bottom:2px solid var(--ok);background:rgba(95,211,138,.18)}
+#pourText{flex:1;min-width:0}
+#pourText b{display:block;font-size:17px}
+#pourText small{color:var(--ink2);font-weight:700}
+#hold{border:0;width:96px;height:96px;border-radius:50%;flex:none;background:radial-gradient(circle at 50% 35%,var(--amber2),var(--amberD));color:#2a1608;font:900 15px system-ui,sans-serif;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 8px 18px rgba(0,0,0,.45);touch-action:none}
+#hold:active,#hold.down{transform:scale(.94);filter:brightness(1.1)}
+
+/* the cards: the night's results, a pad, the menu, how it works */
+.card{position:fixed;left:50%;bottom:calc(var(--sb) + 14px);z-index:9;width:min(420px,calc(100% - 20px));transform:translate(-50%,130%);visibility:hidden;transition:transform .3s,visibility .3s cubic-bezier(.2,.9,.3,1.05);border-radius:26px;padding:18px 18px 16px;max-height:calc(100% - var(--st) - 40px);overflow:auto}
+.card.on{transform:translate(-50%,0);visibility:visible}
+.card h2{margin:0 0 4px;font-size:22px;font-weight:900}
+.card p{margin:0 0 12px;color:var(--ink2);font-weight:700}
+.rows{display:grid;grid-template-columns:1fr auto;gap:7px 12px;margin:10px 0 14px;font-size:15px}
+.rows span{color:var(--ink2);font-weight:700}
+.rows b{text-align:right;font-variant-numeric:tabular-nums}
+.btn{border:0;min-height:52px;border-radius:18px;padding:0 20px;font:850 16px system-ui,sans-serif;background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 6px 16px rgba(0,0,0,.35);width:100%}
+.btn.ghost{background:rgba(255,230,190,.1);color:var(--ink);box-shadow:var(--edge)}
+.btn[disabled]{opacity:.45}
+.btns{display:flex;flex-direction:column;gap:8px}
+#endNight{position:fixed;right:12px;bottom:calc(var(--sb) + 70px);z-index:6;display:none;width:auto}
+body.after #endNight{display:block}
+#banner{position:fixed;left:0;right:0;top:38%;z-index:8;text-align:center;font:900 44px system-ui,sans-serif;color:var(--amber2);text-shadow:0 4px 0 rgba(0,0,0,.4),0 0 30px rgba(255,160,60,.6);pointer-events:none;opacity:0;transform:scale(.8);transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.3,1.4)}
+#banner.on{opacity:1;transform:scale(1)}
+#how ul{margin:0 0 14px;padding-left:20px;line-height:1.45;font-weight:650}
+#how li{margin-bottom:6px}
+#scrim{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.35);display:none}
+#scrim.on{display:block}
+#cutMenu{position:fixed;z-index:9;display:none;border-radius:16px;padding:6px;gap:6px;flex-direction:column}
+#cutMenu.on{display:flex}
+#cutMenu button{min-height:44px;border:0;border-radius:12px;background:rgba(255,230,190,.1);font:850 14px system-ui,sans-serif;padding:0 16px}
+#dbg{position:fixed;left:6px;bottom:calc(var(--sb) + 64px);z-index:6;font:600 11px ui-monospace,monospace;color:var(--ink2);display:none;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="over"></div>
+
+<div id="top">
+  <div class="pill glass"><small id="nightLabel">Night 1</small><b id="clock">6:00 PM</b></div>
+  <div class="pill glass" id="takePill"><small id="goalLabel">Tonight</small><b><span id="take">$0</span><small id="goalOf"></small></b><div id="goalBar"><div id="goalFill"></div></div></div>
+  <div class="pill glass"><small>Stars</small><b><span class="star">&#9733;</span><span id="stars">-</span></b></div>
+  <button id="menuBtn" class="glass" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+</div>
+
+<div id="pour" class="glass" aria-live="polite">
+  <div id="glassBox"><div class="cup"><div id="fillEl"></div><div id="foamEl"></div></div><div id="band"></div></div>
+  <div id="pourText"><b id="pourName">Lager</b><small>Hold. Let go in the green.</small></div>
+  <button id="hold" aria-label="Hold to pour">HOLD</button>
+</div>
+
+<div id="goal"><div id="goalText"></div></div>
+<div id="banner"></div>
+<button id="endNight" class="btn">Open tomorrow</button>
+<div id="cutMenu" class="glass"><button id="cutBtn">Cut off</button></div>
+<div id="dbg"></div>
+
+<div id="scrim"></div>
+<section id="results" class="card glass" aria-label="The night's card">
+  <h2 id="resTitle">Night 1 is done</h2>
+  <p id="resLine"></p>
+  <div class="rows" id="resRows"></div>
+  <div class="btns"><button class="btn" id="lockBtn">Lock up</button></div>
+</section>
+<section id="padCard" class="card glass" aria-label="Upgrade">
+  <h2 id="padName"></h2>
+  <p id="padBlurb"></p>
+  <div class="btns"><button class="btn" id="buyBtn"></button></div>
+</section>
+<section id="menu" class="card glass" aria-label="Menu">
+  <h2>Run The Bar</h2>
+  <p>Your uncle left you The Corner Tap. Make it the best bar in town.</p>
+  <div class="btns">
+    <button class="btn ghost" id="howBtn">How it works</button>
+    <button class="btn ghost" id="resetBtn">Start over</button>
+    <button class="btn" id="closeMenu">Back to the bar</button>
+  </div>
+</section>
+<section id="how" class="card glass" aria-label="How it works" hidden>
+  <h2>How it works</h2>
+  <ul>
+    <li>Tap a tile behind the bar to walk there. Tap the floor to walk anywhere.</li>
+    <li>At a tap, hold the button. Let go when the glass is in the green.</li>
+    <li>Tap a patron's bubble to serve them or close their tab.</li>
+    <li>The colored tag is their buzz: chatty, loud, sloppy, done. Loud and chatty tip more.</li>
+    <li>Sloppy? Pour them a water. Tap the tag to cut them off.</li>
+    <li>Nobody drives home drunk. Call them a cab from the phone. A safe ride home earns stars.</li>
+    <li>After close, walk to a pad and buy upgrades. Then open tomorrow.</li>
+  </ul>
+  <div class="btns"><button class="btn" id="howClose">Got it</button></div>
+</section>
+
+<script type="module" src="main.js?v=1"></script>
+</body>
+</html>

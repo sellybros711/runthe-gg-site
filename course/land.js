@@ -62,6 +62,26 @@ export function blobPts(x, y, r, seed, wob, n) {
   return out;
 }
 
+/* TILES: a big mesh of many small things (trees, turf) cut into a grid of tiles by where each triangle sits, so the
+   tiles the camera cannot see are skipped, in the picture and in the shadows. Returns a group of meshes. */
+export function tiled(THREE, p, n, c, material, size) {
+  const T = size || 60, buckets = new Map();
+  for (let i = 0; i < p.length; i += 9) {
+    const cx = (p[i] + p[i + 3] + p[i + 6]) / 3, cz = (p[i + 2] + p[i + 5] + p[i + 8]) / 3, key = Math.floor(cx / T) + ',' + Math.floor(cz / T);
+    let b = buckets.get(key); if (!b) { b = { p: [], n: [], c: [] }; buckets.set(key, b); }
+    for (let k = 0; k < 9; k++) { b.p.push(p[i + k]); if (n) b.n.push(n[i + k]); b.c.push(c[i + k]); }
+  }
+  const g = new THREE.Group();
+  for (const b of buckets.values()) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3));
+    if (n) geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); else geo.computeVertexNormals();
+    geo.computeBoundingSphere();
+    g.add(new THREE.Mesh(geo, material));
+  }
+  return g;
+}
+
 export function createLand(THREE, map) {
   const b = map.bounds, M = 12, X0 = b.x0 - M, Y0 = b.y0 - M, W = b.x1 - b.x0 + 2 * M, D = b.y1 - b.y0 + 2 * M;
 
@@ -234,6 +254,7 @@ export function createLand(THREE, map) {
       geo.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
       return new THREE.Mesh(geo, material);
     }
+    tiles(material) { return tiled(THREE, this.p, this.n, this.c, material); }
   }
   const LEAVES = [0x3f8a3c, 0x4c9a40, 0x5a9e3a, 0x3d7d44, 0x6a9a36, 0x4f8f4a], PINE = [0x2c6a45, 0x2f7547, 0x356f4a], BARK = 0x6e5139;
   /* A TREE: a trunk with a lean, and a crown of three or four lumps of leaves; one in three a pine. Stands on the land at its foot. */
@@ -266,13 +287,13 @@ export function createLand(THREE, map) {
     tri(a, b2, c, lift, ca, cb, cc) { this.v(a.x, a.y, lift, ca); this.v(b2.x, b2.y, lift, cb || ca); this.v(c.x, c.y, lift, cc || ca); }
     /* a band along a smooth line, five points across so it follows the ground, with round ends; colorAt(i) colours the
        stretch after point i */
-    band(line, half, lift, colorAt) {
-      const n = line.length, X = [-1, -0.5, 0, 0.5, 1], row = [];
+    band(line, half, lift, colorAt, narrow) {
+      const n = line.length, X = narrow ? [-1, 0, 1] : [-1, -0.5, 0, 0.5, 1], row = [];
       for (let i = 0; i < n; i++) {
         const a = line[Math.max(0, i - 1)], c = line[Math.min(n - 1, i + 1)], dx = c.x - a.x, dy = c.y - a.y, l = Math.hypot(dx, dy) || 1, w = half(i / (n - 1), i);
         row.push(X.map(f => ({ x: line[i].x - dy / l * w * f, y: line[i].y + dx / l * w * f })));
       }
-      for (let i = 0; i < n - 1; i++) { const col = colorAt(i); for (let k = 0; k < 4; k++) { this.tri(row[i][k], row[i][k + 1], row[i + 1][k + 1], lift, col); this.tri(row[i][k], row[i + 1][k + 1], row[i + 1][k], lift, col); } }
+      for (let i = 0; i < n - 1; i++) { const col = colorAt(i); for (let k = 0; k < X.length - 1; k++) { this.tri(row[i][k], row[i][k + 1], row[i + 1][k + 1], lift, col); this.tri(row[i][k], row[i + 1][k + 1], row[i + 1][k], lift, col); } }
       for (const [k, dir] of [[0, -1], [n - 1, 1]]) {
         const p0 = line[k], q = line[k + (dir < 0 ? 1 : -1)], ang = Math.atan2(p0.y - q.y, p0.x - q.x), w = Math.hypot(row[k][0].x - p0.x, row[k][0].y - p0.y), col = colorAt(dir < 0 ? 0 : n - 2);
         const arc = [];
@@ -304,6 +325,7 @@ export function createLand(THREE, map) {
     }
     rect(x, y, w, d, ang, lift, col) { const ca = Math.cos(ang), sa = Math.sin(ang), at = (u, v) => ({ x: x + u * ca - v * sa, y: y + u * sa + v * ca }); const a = at(-w / 2, -d / 2), b2 = at(w / 2, -d / 2), c = at(w / 2, d / 2), e = at(-w / 2, d / 2); this.tri(a, b2, c, lift, col); this.tri(a, c, e, lift, col); }
     mesh(material) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); geo.computeVertexNormals(); return new THREE.Mesh(geo, material); }
+    tiles(material) { return tiled(THREE, this.p, null, this.c, material); }
   }
   /* the turf has the land's grain too, and sits just over it without fighting it for depth */
   const turfMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });

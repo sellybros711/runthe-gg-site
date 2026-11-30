@@ -1,0 +1,47 @@
+#!/usr/bin/env node
+/* Run The Bar: nights with no renderer.
+ *
+ *   node bar/headless.mjs --nights 20            twenty nights in a row, print each
+ *   node bar/headless.mjs --seed 7 --json
+ *
+ * The player is the goal line bot (bot.js). Every night is replayed from its
+ * command log and must give the same checksum. Exits 1 on a stuck patron, a
+ * night that never closes, or a replay that disagrees. Used for balancing too. */
+import { CONFIG } from './config.js';
+import { MAP } from './map.js';
+import { newBar, startNight, step, endNight, makeCtx, replay } from './sim.js';
+import { makeBot } from './bot.js';
+
+export function runNights({ nights = 20, seed = 1, cfg = CONFIG, map = MAP, bar = null, pourAt = null, check = false, maxTicks = 40000 } = {}) {
+  let b = bar || newBar(cfg, seed);
+  const out = [];
+  for (let i = 0; i < nights; i++) {
+    const ctx = makeCtx(b, cfg, map), S = startNight(b, cfg, map), bot = makeBot({ pourAt });
+    while (!S.done && S.tick < maxTicks) { bot(S, ctx); step(S, ctx); }
+    if (!S.done) throw new Error('night ' + S.no + ' never ended (phase ' + S.phase + ', ' + S.patrons.length + ' patrons in)');
+    const end = endNight(S, ctx, b);
+    if (check) {
+      const again = replay(b, S.log, cfg, map);
+      if (!again || again.result.checksum !== S.result.checksum) throw new Error('night ' + S.no + ': the replay disagrees with the night');
+    }
+    out.push({ ...end.result, logLen: S.log.length });
+    b = end.bar;
+  }
+  return { bar: b, results: out };
+}
+
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/^.*[\\/]/, ''))) {
+  const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
+  const { bar, results } = runNights({ nights: +arg('nights', 20), seed: +arg('seed', 1), pourAt: arg('pour', null) == null ? null : +arg('pour'), check: true });
+  if (process.argv.includes('--json')) console.log(JSON.stringify({ bar, results }, null, 1));
+  else {
+    console.log('night guests served  take  tips  goal      safe  gaveup  over  turned  waste  stars  rep   bought        cash  stuck  min');
+    for (const r of results) console.log(String(r.no).padStart(5), String(r.guests).padStart(6), String(r.served).padStart(6), ('$' + r.take).padStart(5), ('$' + r.tips).padStart(5),
+      (r.goalMet ? 'met ' : 'miss') + ('$' + r.goal).padStart(5), String(r.safe).padStart(5), String(r.gaveUp).padStart(7), String(r.overServed).padStart(5), String(r.turned).padStart(7),
+      String(r.waste).padStart(6), r.stars.toFixed(1).padStart(6), r.rep.toFixed(2).padStart(5), (r.bought.join(',') || '-').padEnd(12), ('$' + r.cashAfter).padStart(6), String(r.stuck).padStart(6),
+      (r.ticks / 600).toFixed(1).padStart(5));
+  }
+  const stuck = results.reduce((a, r) => a + r.stuck, 0);
+  console.log(results.length + ' nights. Stuck patrons: ' + stuck + '. Every replay matched.');
+  if (stuck) process.exit(1);
+}
