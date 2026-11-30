@@ -2649,8 +2649,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "20",
-      "sha": "dfbf4342195b7cda"
+      "v": "44",
+      "sha": "fd5f2e8655f0c474"
     }
   },
   "football/fantasy/index.html": {
@@ -3493,28 +3493,28 @@
   },
   "course/main.js": {
     "config.js": {
-      "v": "11",
-      "sha": "9a206297235a4009"
+      "v": "14",
+      "sha": "2ea0c4ad9b29b223"
     },
     "map.js": {
-      "v": "8",
-      "sha": "4618853e64f3b810"
+      "v": "12",
+      "sha": "3a6c1082d2cb8003"
     },
     "sim.js": {
-      "v": "11",
-      "sha": "a72a51d48586ce8d"
+      "v": "17",
+      "sha": "9fc7af0c1ec471f0"
     },
     "shot.js": {
       "v": "2",
       "sha": "4a0385f3282b0338"
     },
     "bot.js": {
-      "v": "11",
-      "sha": "8edff1663c72b835"
+      "v": "12",
+      "sha": "2008dfd52d16bae5"
     },
     "store.js": {
-      "v": "11",
-      "sha": "e6191fd79b339104"
+      "v": "12",
+      "sha": "2228390038b99404"
     },
     "analytics.js": {
       "v": "1",
@@ -3525,8 +3525,8 @@
       "sha": "2987d27952084469"
     },
     "render.js": {
-      "v": "17",
-      "sha": "f291fda7b73a42bb"
+      "v": "37",
+      "sha": "5fbf8e087064806d"
     }
   },
   "hoops/page.js": {
@@ -3627,14 +3627,20 @@
   },
   "course/bot.js": {
     "sim.js": {
-      "v": "11",
-      "sha": "a72a51d48586ce8d"
+      "v": "17",
+      "sha": "9fc7af0c1ec471f0"
     }
   },
   "course/store.js": {
     "sim.js": {
-      "v": "11",
-      "sha": "a72a51d48586ce8d"
+      "v": "17",
+      "sha": "9fc7af0c1ec471f0"
+    }
+  },
+  "course/render.js": {
+    "land.js": {
+      "v": "3",
+      "sha": "c131135b7558fa0e"
     }
   },
   "mythiball/proto3d/park.js": {
