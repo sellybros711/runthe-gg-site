@@ -1269,7 +1269,7 @@ function endSeries(L, beats) {
    your shot without printing a number. */
 const feel = (v, hi, mid, lo) => v >= 70 ? hi : v >= 55 ? mid : lo;
 const MOMENTS = {
-  buzzer: { w: () => 2, scene: 'Crunch time', title: 'Tied, four seconds left. Who takes it?',
+  buzzer: { w: () => 2, scene: 'Crunch time', title: 'Tied, eight seconds left. Who takes it?',
     text: (L, o) => 'Tied with the ' + o + '. The play breaks down and the ball finds you.',
     opts: (L) => [
       { label: 'Take the shot yourself', hint: feel(L.rt.sho, 'Your stroke, your moment', 'Could go either way', 'Not really your shot'), p: clamp(0.3 + (L.rt.sho - 50) * 0.006, 0.15, 0.62), play: 'buzzer' },

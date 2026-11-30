@@ -4015,7 +4015,7 @@ function endSeries(L, beats) {
    your shot without printing a number. */
 const feel = (v, hi, mid, lo) => v >= 70 ? hi : v >= 55 ? mid : lo;
 const MOMENTS = {
-  buzzer: { w: () => 2, scene: 'Crunch time', title: 'Tied, four seconds left. Who takes it?',
+  buzzer: { w: () => 2, scene: 'Crunch time', title: 'Tied, eight seconds left. Who takes it?',
     text: (L, o) => 'Tied with the ' + o + '. The play breaks down and the ball finds you.',
     opts: (L) => [
       { label: 'Take the shot yourself', hint: feel(L.rt.sho, 'Your stroke, your moment', 'Could go either way', 'Not really your shot'), p: clamp(0.3 + (L.rt.sho - 50) * 0.006, 0.15, 0.62), play: 'buzzer' },
@@ -7176,8 +7176,8 @@ const TITLE_ALT = {
   coach_talk: [() => 'A minute with the coach', () => 'Your turn in the coach\'s office'],
 };
 const MOMENT_SAY = {
-  buzzer: [['Tied, four seconds left. Who takes it?', 'Four seconds. Tied. Your ball.', 'The play broke. The ball found you.'],
-    [(o) => 'Tied with the ' + o + '. The play breaks down and the ball finds you.', (o) => 'The ' + o + ' switch everything. Four seconds, and you have it.', (o) => 'Tie game against the ' + o + '. Your number gets called.']],
+  buzzer: [['Tied, eight seconds left. Who takes it?', 'Eight seconds. Tied. Your ball.', 'The play broke. The ball found you.'],
+    [(o) => 'Tied with the ' + o + '. The play breaks down and the ball finds you.', (o) => 'The ' + o + ' switch everything. Eight seconds, and you have it.', (o) => 'Tie game against the ' + o + '. Your number gets called.']],
   ft: [['Down one, two free throws', 'Two shots to win it', 'The line, down one'],
     [(o) => 'Fouled with two seconds left against the ' + o + '. The whole building\'s trying to get in your head.', (o) => 'Down one to the ' + o + '. Two free throws. Make both.', (o) => 'The ' + o + ' fans are waving everything they own behind the basket.']],
   poster: [['One man between you and the rim', 'A runout, and one big in the way', 'He\'s daring you'],

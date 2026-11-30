@@ -939,7 +939,7 @@ var LOOK_SAY = {
    court rather than read: the choice is still the engine's card, the press
    on the meter is a touch handed to the engine with it, and what the court
    shows next is what the engine said. */
-var PLAY_CLOCK = { buzzer: ['Q4', '0:04'], ft: ['Q4', '0:02'], stop: ['Q4', '0:12'], poster: ['Q3', '4:51'], block: ['Q3', '1:38'], post: ['Q4', '0:21'], lob: ['Q2', '3:17'], steal: ['Q4', '1:05'] };
+var PLAY_CLOCK = { buzzer: ['Q4', '0:08'], ft: ['Q4', '0:02'], stop: ['Q4', '0:12'], poster: ['Q3', '4:51'], block: ['Q3', '1:38'], post: ['Q4', '0:21'], lob: ['Q2', '3:17'], steal: ['Q4', '1:05'] };
 /* What the booth says, several ways, picked by the moment's seed. */
 var CALLS = {
   three: [['BANG! From way downtown!', 'Rises, fires... GOT IT!', 'Splash! Nothing but nylon!', 'From the parking lot! Good!', 'Cash money from deep!'], ['Off the rim.', 'Rattles out.', 'Front iron.', 'Halfway down and out!', 'Long. Off the back.']],
@@ -960,7 +960,7 @@ var INTRO = {
   mid: ['Clock running.', 'Isolation up top.', 'Working the elbow.', 'One on one at the elbow.', 'Cleared out a side.'],
   drive: ['Clock running.', 'He sees a lane.', 'Attack mode.', 'Downhill.', 'Heading for the rim.'],
   pass: ['Clock running.', 'Eyes up.', 'They are loading up on him.', 'Two coming at him.', 'Somebody is open.'],
-  buzzer: ['Four seconds.', 'Nobody\'s sitting.', 'Last shot.', 'Inbound. Clock starts on the catch.', 'This is it.'],
+  buzzer: ['Eight seconds.', 'Nobody\'s sitting.', 'Last shot.', 'Inbound. Clock starts on the catch.', 'This is it.'],
   ft: ['Two shots.', 'Two shots. Quiet in here.', 'The whole building is waving.', 'They called timeout to ice him.', 'Deep breath.'],
   poster: ['Fast break!', 'Off and running!', 'He\'s got a head of steam.', 'One man back.', 'Runout!'],
   stop: ['Here he comes.', 'Clear out. One on one.', 'Get a stop.', 'Their best scorer has it.', 'Everybody on their feet.'],
