@@ -76,6 +76,16 @@ export const MAP = {
     { ord: 18, par: 4, template: 'plot', line: [{ x: 78, y: -44 }, { x: 54, y: -42 }, { x: 32, y: -33 }] }
   ],
   openAtStart: [1, 2, 3, 4, 5, 6],
+  /* NATURAL OBSTACLES (the owner, 2026-11-30): pay to clear. `blocks` names the pad that cannot be built until it is
+     gone; the rest stand in the rough of the open holes. CONFIG.economy.obstacles has their prices. */
+  obstacles: [
+    { id: 'o7a', kind: 'tree', x: 33, y: 63.5, blocks: 'hole_7' }, { id: 'o7b', kind: 'boulder', x: 55, y: 63, blocks: 'hole_7' },
+    { id: 'o8a', kind: 'brush', x: 79, y: 48, blocks: 'hole_8' },
+    { id: 'o9a', kind: 'stump', x: 72, y: 19, blocks: 'hole_9' }, { id: 'o9b', kind: 'boulder', x: 48, y: 3.5, blocks: 'hole_9' },
+    { id: 'or1', kind: 'brush', x: -50, y: -20, blocks: 'driving_range' },
+    { id: 'r1', kind: 'stump', x: 17, y: 24 }, { id: 'r2', kind: 'boulder', x: 46, y: 52 }, { id: 'r3', kind: 'brush', x: 52, y: 20 },
+    { id: 'r4', kind: 'tree', x: -21, y: 34 }, { id: 'r5', kind: 'stump', x: -48, y: 47 }, { id: 'r6', kind: 'boulder', x: -6, y: 77 }
+  ],
   /* THE LAYOUTS. Holes 4 to 6 are built to one of three layouts. They open on `classic`, and one can be
      rebuilt to another after hours (the owner, 2026-11-30).
      Each keeps the hole's tee and finds its own green. `classic` is the line in `holes` above, and

@@ -188,8 +188,31 @@ export function createRenderer(canvas, map, cfg) {
   const flatGround = new THREE.Mesh(flatPlane(land.bounds), new THREE.MeshLambertMaterial({ color: 0x5c9f48 })); flatGround.userData.flat = true; scene.add(flatGround);
   const natMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   let natural = null, greenMesh = null, waterMesh = null, turf = null, pendingDetail = null, landReady = false;
-  const seen = new Set(), anims = []; let builtOnce = false;
+  const seen = new Set(), anims = [], standing = new Set(); let builtOnce = false;
+  /* CONSTRUCTION DUST (the owner, 2026-11-30: "more of like construction clouds", not confetti): soft sandy puffs that
+     billow out and up from where something is built or cleared, then thin away. A pool of sprites, reused. */
+  const dustTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(30, 28, 2, 32, 32, 31);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const puffs = [];
+  for (let i = 0; i < 48; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, color: 0xe2d6bc, transparent: true, depthWrite: false, opacity: 0 })); m.visible = false; m.renderOrder = 5; scene.add(m); puffs.push({ m, t0: -1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1, life: 1 }); }
+  let puffNext = 0;
+  function dust(x, y, r) {
+    const h = hAt(x, y);
+    for (let k = 0; k < 16; k++) {
+      const p = puffs[puffNext++ % puffs.length], a = k / 16 * 6.283 + Math.random() * 0.5, d = r * (0.25 + 0.55 * Math.random()), sp = r * (0.5 + 0.6 * Math.random());
+      p.x = x + Math.cos(a) * d; p.y = h + 0.2 + Math.random() * 0.4; p.z = -(y + Math.sin(a) * d);
+      p.vx = Math.cos(a) * sp; p.vz = -Math.sin(a) * sp; p.vy = 0.7 + Math.random() * 0.9; p.s = r * (1.0 + Math.random() * 0.7); p.life = 1.5 + Math.random() * 0.6; p.t0 = -1;
+      p.m.material.color.setHex(k % 3 ? 0xe2d6bc : 0xcfc2a6); p.m.visible = true; p.m.material.opacity = 0;
+    }
+  }
   const greenAt = {}; let greenF = null;
+  /* THE MOWING MARK (the owner, 2026-11-30: "take the exact shape of the green"): an orange edge round each green, in
+     its own shape, and an orange fill in the same shape that grows from the cup as you cut. Drawn over the turf. */
+  const mowEdgeMat = new THREE.MeshBasicMaterial({ color: C.accent, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8, toneMapped: false, side: THREE.DoubleSide });
+  const mowFillMat = new THREE.MeshBasicMaterial({ color: C.accent, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7, toneMapped: false, side: THREE.DoubleSide });
+  const goalEdgeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8, toneMapped: false, side: THREE.DoubleSide });
+  const mowAt = {};
   const waterMat = new THREE.MeshPhongMaterial({ color: 0x2a7fc0, specular: 0xffffff, shininess: 120, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
   let world = null, labels = null, zoom = 14, viewW = 1, viewH = 1, dpr = 1;
   const k = cfg.shot.yardsPerUnit;
@@ -198,8 +221,8 @@ export function createRenderer(canvas, map, cfg) {
   const flat = g => { g.rotateX(-Math.PI / 2); return g; };
   const lam = o => new THREE.MeshLambertMaterial(o);
   const greens = instanced(flat(new THREE.CircleGeometry(1, 28)), lam({}), 18, scene);
-  const rings = instanced(flat(new THREE.RingGeometry(0.84, 1, 36)), new THREE.MeshBasicMaterial({}), 48, scene);
-  const fills = instanced(flat(new THREE.CircleGeometry(1, 28)), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false }), 64, scene);
+  const rings = instanced(flat(new THREE.RingGeometry(0.84, 1, 36)), new THREE.MeshBasicMaterial({ polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), 48, scene);
+  const fills = instanced(flat(new THREE.CircleGeometry(1, 28)), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), 64, scene);
   const shadows = instanced(flat(new THREE.CircleGeometry(1, 16)), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.16, depthWrite: false }), 120, scene);
   const bodies = instanced(new THREE.CapsuleGeometry(0.34, 0.5, 3, 8), lam({}), 96, scene);
   const heads = instanced(new THREE.SphereGeometry(0.4, 10, 8), lam({}), 96, scene);
@@ -362,9 +385,13 @@ export function createRenderer(canvas, map, cfg) {
     function add(text, x, y, w, stand, dark, fade) {
       if (fade) fades.push(x, y, pos.length / 3);          // a pad's label fades out away from the player (draw)
       const cx = (n % cols) * CW, cy = Math.floor(n / cols) * CH; n++;
-      g.fillStyle = dark ? '#2c3540' : '#fffaf0'; g.beginPath(); g.roundRect(cx + 3, cy + 3, CW - 6, CH - 6, 14); g.fill();
-      g.fillStyle = dark ? '#fffaf0' : '#2c3540'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      let size = 30; g.font = '800 ' + size + 'px system-ui, sans-serif';
+      /* a label is a pill in the game's glass: a soft shadow, a gradient body, a bright top edge */
+      g.save(); g.shadowColor = 'rgba(10,20,28,0.35)'; g.shadowBlur = 6; g.shadowOffsetY = 2;
+      const gr = g.createLinearGradient(0, cy + 5, 0, cy + CH - 5); gr.addColorStop(0, dark ? '#3a4852' : '#ffffff'); gr.addColorStop(1, dark ? '#1f2a33' : '#f3ece0');
+      g.fillStyle = gr; g.beginPath(); g.roundRect(cx + 6, cy + 6, CW - 12, CH - 13, (CH - 13) / 2); g.fill(); g.restore();
+      g.strokeStyle = dark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.95)'; g.lineWidth = 2; g.beginPath(); g.roundRect(cx + 7, cy + 7, CW - 14, CH - 15, (CH - 15) / 2); g.stroke();
+      g.fillStyle = dark ? '#ffffff' : '#1f2b33'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      let size = 28; g.font = '800 ' + size + 'px system-ui, sans-serif';
       while (g.measureText(text).width > CW - 24 && size > 12) { size -= 2; g.font = '800 ' + size + 'px system-ui, sans-serif'; }
       g.fillText(text, cx + CW / 2, cy + CH / 2 + 1);
       const u0 = cx / cv.width, u1 = (cx + CW) / cv.width, v1 = 1 - cy / cv.height, v0 = 1 - (cy + CH) / cv.height, h = w / 4;
@@ -410,8 +437,12 @@ export function createRenderer(canvas, map, cfg) {
       if (!st.pad) continue;
       const cx = (n % cols) * CELL, cy = Math.floor(n / cols) * CELL, m = 10;
       g.save(); g.translate(cx, cy);
-      g.fillStyle = 'rgba(70,80,70,0.55)'; g.beginPath(); g.roundRect(m, m, CELL - m * 2, CELL - m * 2, 26); g.fill();
-      g.strokeStyle = '#ffffff'; g.lineWidth = 7; g.setLineDash([20, 13]); g.lineCap = 'round'; g.beginPath(); g.roundRect(m + 4, m + 4, CELL - m * 2 - 8, CELL - m * 2 - 8, 24); g.stroke(); g.setLineDash([]);
+      /* A PAD: a plate set in the grass with a soft inner glow and a clean bright rim, the picture in a disc, the price on a pill */
+      const pg2 = g.createRadialGradient(CELL / 2, CELL / 2, 10, CELL / 2, CELL / 2, CELL * 0.62); pg2.addColorStop(0, 'rgba(40,52,60,0.35)'); pg2.addColorStop(1, 'rgba(20,30,36,0.62)');
+      g.fillStyle = pg2; g.beginPath(); g.roundRect(m, m, CELL - m * 2, CELL - m * 2, 34); g.fill();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 6; g.beginPath(); g.roundRect(m + 3, m + 3, CELL - m * 2 - 6, CELL - m * 2 - 6, 31); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 3; g.beginPath(); g.roundRect(m + 12, m + 12, CELL - m * 2 - 24, CELL - m * 2 - 24, 24); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,0.18)'; g.beginPath(); g.arc(CELL / 2, 62, 34, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#ffffff'; g.strokeStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
       /* the picture: a hammer to build, a padlock when locked, an arrow up to level, a tick when nothing is left */
       const ix = CELL / 2, iy = 62, done = !isFinite(st.cost);
@@ -422,7 +453,9 @@ export function createRenderer(canvas, map, cfg) {
       else if (done) { g.beginPath(); g.moveTo(ix - 22, iy + 2); g.lineTo(ix - 6, iy + 18); g.lineTo(ix + 24, iy - 16); g.stroke(); }
       else { g.beginPath(); g.moveTo(ix, iy - 26); g.lineTo(ix + 26, iy + 2); g.lineTo(ix + 11, iy + 2); g.lineTo(ix + 11, iy + 26); g.lineTo(ix - 11, iy + 26); g.lineTo(ix - 11, iy + 2); g.lineTo(ix - 26, iy + 2); g.closePath(); g.fill(); }
       const price = st.st === 'locked' ? 'Locked' : st.st === 'clearing' ? 'Mow it' : st.st === 'building' ? 'Soon' : done ? 'Max' : money(st.cost);
-      g.font = '900 30px system-ui, sans-serif'; g.fillText(price, ix, 118);
+      g.font = '900 26px system-ui, sans-serif'; const pw2 = Math.min(CELL - 30, g.measureText(price).width + 30);
+      g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(ix - pw2 / 2, 101, pw2, 34, 17); g.fill();
+      g.fillStyle = '#1f2b33'; g.fillText(price, ix, 119);
       g.restore();
       const u0 = cx / cv.width, u1 = (cx + CELL) / cv.width, v1 = 1 - cy / cv.height, v0 = 1 - (cy + CELL) / cv.height, h = PAD_SIZE / 2, z = -st.y;
       index[st.id] = pos.length / 3;
@@ -491,6 +524,24 @@ export function createRenderer(canvas, map, cfg) {
       case 'clock': B.cyl(x, y, 0.08, 0.08, 0, 2.2, C.dark, 5); B.cyl(x, y + 0.02, 0.42, 0.42, 2.2, 0.08, C.white, 12); break;
       case 'wheelbarrow': B.box(x, y, 0.7, 1.0, 0.25, 0.35, 0x2f8a5a, C.soil); B.cyl(x, y + 0.6, 0.15, 0.15, 0, 0.3, C.dark, 6); break;
     }
+  }
+  /* NATURAL OBSTACLES, as they stand until they are paid away */
+  function obstacle(B, O, o) {
+    const x = o.x, y = o.y, h0 = hAt(x, y), z = -y, k = hash(o.id.length * 7 + o.x);
+    if (o.kind === 'boulder') { land.rock(O, x, y, 900 + Math.round(o.x), 1.25, true); land.rock(O, x + 1.1, y - 0.6, 901 + Math.round(o.y), 0.75, true); land.rock(O, x - 0.9, y + 0.5, 902, 0.55, true); O.lump(x - 0.2, h0 + 0.95, z, 0.7, 0.18, 0.6, 0x5f8a3a, 903, 0, 0.25, 0.8); }
+    else if (o.kind === 'tree') {
+      O.lump(x, h0 + 0.42, z, 2.1, 0.42, 0.42, 0x6e5139, 910, 1, 0.08, 0.55);              // the trunk, lying down
+      O.lump(x - 2.1, h0 + 0.75, z, 0.55, 0.85, 0.85, 0x5b4632, 911, 1, 0.3, 0.5);          // its root plate, earth and all
+      O.lump(x + 2.4, h0 + 0.7, z + 0.3, 1.1, 0.7, 1.0, 0x8a8a3a, 912, 0, 0.25, 0.55);       // the dead crown
+      for (let i = 0; i < 3; i++) B.box(x - 0.8 + i * 0.9, y + 0.35 - (i % 2) * 0.7, 0.12, 0.9, 0.5, 0.12, 0x5b4632);   // snapped branches
+    }
+    else if (o.kind === 'stump') {
+      B.cyl(x, y, 0.62, 0.5, 0, 0.75, 0x6e5139, 9); B.cyl(x, y, 0.5, 0.5, 0.75, 0.02, 0xc9a676, 9); B.cyl(x, y, 0.3, 0.3, 0.77, 0.01, 0xb08a5a, 9);
+      for (let i = 0; i < 4; i++) { const a = i * 1.57 + k; B.box(x + Math.cos(a) * 0.65, y + Math.sin(a) * 0.65, 0.5, 0.2, 0, 0.18, 0x5b4632); }
+      land.bush(O, x + 0.9, y - 0.4, 920, 0.35);
+    }
+    else { for (let i = 0; i < 6; i++) { const a = i * 1.05 + k * 3, r = 0.5 + hash(i + o.x) * 0.9; O.lump(x + Math.cos(a) * r, h0 + 0.45, z - Math.sin(a) * r, 0.75, 0.55, 0.75, i % 2 ? 0x4d6a2e : 0x6a6a34, 930 + i, 0, 0.3, 0.45); }
+      for (let i = 0; i < 5; i++) B.cyl(x + (hash(i + 3) - 0.5) * 2, y + (hash(i + 7) - 0.5) * 2, 0.04, 0.01, 0, 1.3, 0x5b4632, 3); }
   }
   /* Where each upgrade's props go, in the order it gets them (level 2 first, level 10 last): a start point and a step,
      placed where the camera sees them, never on a path, a ring or a door. */
@@ -610,6 +661,7 @@ export function createRenderer(canvas, map, cfg) {
     const POND = { x: 22.5, y: 49.5, r: 5.5 }, shelves = [{ x: POND.x, y: POND.y, r: POND.r + 1.5 }];
     for (const h of HOLES) { const t0 = h.line[0], g0 = h.line[h.line.length - 1]; shelves.push({ x: t0.x, y: t0.y, r: 3 }, { x: g0.x, y: g0.y, r: d.greenR + 2 }); for (const z of h.hazards || []) if (z.type === 'water') shelves.push({ x: z.x, y: z.y, r: z.r + 1 }); }
     for (const id in map.places) shelves.push({ x: map.places[id].x, y: map.places[id].y, r: 3 });
+    for (const o of map.obstacles || []) shelves.push({ x: o.x, y: o.y - 1.4, r: 3.2 });
     land.setShelves(shelves); land.lift();
     const O = new land.Organic(), AO = [], WATER = [POND], BUNK = [];
     /* PIECES. Anything an upgrade, a build or a new morning adds is a piece with a name. One seen before is drawn into the
@@ -853,6 +905,13 @@ export function createRenderer(canvas, map, cfg) {
       for (let k = 0; k < Math.min(R.k.length, lv - 1); k++) piece(id + ':' + (k + 2), (B, O) => prop(B, O, R.k[k], R.x + R.dx * k, R.y + R.dy * k, k));
     }
 
+    /* NATURAL OBSTACLES: drawn until cleared; one cleared since the last rebuild sinks away (draw) */
+    const gone = [];
+    for (const o of map.obstacles || []) {
+      if (S.cleared && S.cleared.includes(o.id)) { if (builtOnce && standing.has(o.id)) gone.push(o); standing.delete(o.id); continue; }
+      standing.add(o.id); obstacle(B, O, o); AO.push(o.x + 0.3, o.y - 0.3, 2.6, 0.25);
+    }
+    for (const o of gone) { const nb = new Batch(), no = new land.Organic(); obstacle(nb, no, o); fresh.push({ nb, no, art: {}, out: true }); }
     B.cyl(map.backNine.sign.x, map.backNine.sign.y, 0.15, 0.15, 0, 1.7, C.wood, 5);
     for (let i = 0; i < map.trees.length; i++) ntree(map.trees[i][0], map.trees[i][1], i);
     /* woods round the edge of the property, two deep and uneven */
@@ -885,8 +944,8 @@ export function createRenderer(canvas, map, cfg) {
       for (const m of meshes) { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); }
       const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2, by = box.min.y, g = new THREE.Group();
       for (const m of meshes) { m.geometry.translate(-cx, -by, -cz); m.frustumCulled = false; g.add(m); }
-      g.position.set(cx, by, cz); g.scale.set(0.001, 0.001, 0.001); scene.add(g);
-      anims.push({ g, t0: -1, delay: n * 0.12, x: cx, y: -cz, r: Math.max(1.2, Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) * 0.6), done: false });
+      g.position.set(cx, by, cz); g.scale.setScalar(f.out ? 1 : 0.001); scene.add(g);
+      anims.push({ g, t0: -1, delay: f.out ? 0.25 : n * 0.12, x: cx, y: -cz, r: Math.max(1.2, Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) * 0.6), done: false, out: !!f.out });
     });
     builtOnce = true;
     /* THE LAND'S DETAIL (trees, turf, greens, water) is built on a frame after the game is playable the first time,
@@ -907,6 +966,20 @@ export function createRenderer(canvas, map, cfg) {
         }
         greenF = new Float32Array(GT.c.length / 3); for (let i = 0; i < greenF.length; i++) greenF[i] = GT.c[i * 3];
         greenMesh = GT.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); greenMesh.frustumCulled = false; greenMesh.userData.flat = true; scene.add(greenMesh);
+        for (const k in mowAt) { for (const m of mowAt[k]) { scene.remove(m); m.geometry.dispose(); } delete mowAt[k]; }
+        for (const h of HOLES) {
+          if (!S.open.includes(h.ord)) continue;
+          const gr = h.line[h.line.length - 1], seed = h.ord * 5 + 1, gy = hAt(gr.x, gr.y);
+          /* the edge: a band between two copies of the green's own outline, in the green's local space */
+          const band = (r0, r1) => { const a = land.blobPts(0, 0, r0, seed, 0.14, 40), b = land.blobPts(0, 0, r1, seed, 0.14, 40), pos = [];
+            for (let i = 0; i < a.length; i++) { const j = (i + 1) % a.length; pos.push(a[i].x, 0.14, -a[i].y, b[i].x, 0.14, -b[i].y, b[j].x, 0.14, -b[j].y, a[i].x, 0.14, -a[i].y, b[j].x, 0.14, -b[j].y, a[j].x, 0.14, -a[j].y); }
+            const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return g; };
+          const fan = r => { const a = land.blobPts(0, 0, r, seed, 0.14, 40), pos = []; for (let i = 0; i < a.length; i++) { const j = (i + 1) % a.length; pos.push(0, 0.13, 0, a[i].x, 0.13, -a[i].y, a[j].x, 0.13, -a[j].y); }
+            const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return g; };
+          const edge = new THREE.Mesh(band(d.greenR + 0.15, d.greenR + 0.5), mowEdgeMat), fillM = new THREE.Mesh(fan(d.greenR + 0.1), mowFillMat), pulse = new THREE.Mesh(band(d.greenR + 0.55, d.greenR + 0.8), goalEdgeMat);
+          for (const m of [edge, fillM, pulse]) { m.position.set(gr.x, gy, -gr.y); m.visible = false; m.frustumCulled = false; m.renderOrder = 3; scene.add(m); }
+          mowAt[h.ord] = [edge, fillM, pulse];
+        }
       }
       /* THE WATER: a glassy surface over the painted depths, catching the sun */
       {
@@ -1144,10 +1217,28 @@ export function createRenderer(canvas, map, cfg) {
       if (a.t0 < 0) a.t0 = time + a.delay;
       const t = (time - a.t0) / 0.75;
       if (t < 0) continue;
+      if (a.out) {
+        /* a cleared obstacle: a little lift, then it sinks and shrinks away with a twist, leaving its dust */
+        if (t >= 1) { a.g.visible = false; a.done = true; continue; }
+        const inb = 2.70158 * t * t * t - 1.70158 * t * t, k = Math.max(0.001, 1 - inb);
+        a.g.scale.set(Math.max(0.001, 1 - t * t), k, Math.max(0.001, 1 - t * t)); a.g.rotation.y = t * t * 1.6;
+        if (!a.puffed && t > 0.1) { a.puffed = true; dust(a.x, a.y, a.r * 0.9); }
+        continue;
+      }
       if (t >= 1) { a.g.scale.set(1, 1, 1); a.done = true; continue; }
       const u = t - 1, back = 1 + 2.70158 * u * u * u + 1.70158 * u * u, out = 1 - Math.pow(1 - t, 3);
       a.g.scale.set(0.55 + 0.45 * out, Math.max(0.001, back), 0.55 + 0.45 * out);
-      if (t < 0.7) ring(a.x, a.y, a.r * (0.6 + t * 1.2), cWhite, 0.12);
+      if (!a.puffed) { a.puffed = true; dust(a.x, a.y, a.r * 0.8); }
+    }
+    for (const p of puffs) {
+      if (!p.m.visible) continue;
+      if (p.t0 < 0) p.t0 = time;
+      const t = (time - p.t0) / p.life;
+      if (t >= 1) { p.m.visible = false; continue; }
+      const e = t * (1 - t * 0.5);   // they slow as they spread
+      p.m.position.set(p.x + p.vx * e, p.y + p.vy * e, p.z + p.vz * e);
+      p.m.scale.setScalar(p.s * (0.55 + t * 1.5));
+      p.m.material.opacity = 0.9 * Math.min(1, t * 7) * Math.pow(1 - t, 1.3);
     }
     if (pendingDetail && S.tick >= 2) { const f = pendingDetail; pendingDetail = null; landReady = true; if (flatGround.parent) { scene.remove(flatGround); scene.add(land.ground); } f(); flagged = 0; }
     nRing = nFill = nShadow = nBody = nBall = nFig = nClub = 0;
@@ -1181,7 +1272,14 @@ export function createRenderer(canvas, map, cfg) {
       /* the green is its own natural shape (rebuild); its colour is its condition, lighter in the middle */
       const gi = greenAt[ord];
       if (gi && greenMesh) { const a = greenMesh.geometry.attributes.color.array; for (let v = gi[0]; v < gi[0] + gi[1]; v++) { const f = greenF[v]; a[v * 3] = col.r * f; a[v * 3 + 1] = col.g * f; a[v * 3 + 2] = col.b * f; } ng++; }
-      if (S.greens[ord] < 100 && (S.phase === 'dawn' || p.mode === 'mower')) { ring(gr.x, gr.y, map.draw.greenR + 0.35, cAccent); fill(gr.x, gr.y, (map.draw.greenR + 0.3) * Math.min(1, S.mow[ord] / S.fx.mow), cAccent); }
+      const mw = mowAt[ord];
+      if (mw) {
+        const on = S.greens[ord] < 100 && (S.phase === 'dawn' || p.mode === 'mower'), k = Math.min(1, S.mow[ord] / S.fx.mow);
+        mw[0].visible = on; mw[1].visible = on && k > 0.01; mw[1].scale.set(Math.max(0.01, k), 1, Math.max(0.01, k));
+        /* the goal line's pulse, when it points at this green, is the green's shape too */
+        const aim = !!(goal && goal.key === 'mow:' + ord);
+        mw[2].visible = aim; if (aim) { const q = time * 1.3 % 1; mw[2].scale.set(1 + q * 0.35, 1, 1 + q * 0.35); goalEdgeMat.opacity = 1 - q; }
+      }
     }
     greens.count = 0;
     if (greenMesh && ng) greenMesh.geometry.attributes.color.needsUpdate = true;
@@ -1216,7 +1314,7 @@ export function createRenderer(canvas, map, cfg) {
       colr.needsUpdate = true;
     }
     if (padMesh) padMesh.geometry.attributes.color.needsUpdate = true;
-    if (goal && goal.key !== 'park' && goal.key !== 'done') { const r = 1.1 + (time * 1.3 % 1) * 1.2; ring(goal.x, goal.y, r, cWhite, 0.13); }
+    if (goal && goal.key !== 'park' && goal.key !== 'done' && !goal.key.startsWith('mow:')) { const r = 1.1 + (time * 1.3 % 1) * 1.2; ring(goal.x, goal.y, r, cWhite, 0.13); }
     if (opts && opts.pin) { const r = 1.3 + (time * 1.6 % 1) * 1.6; ring(opts.pin.x, opts.pin.y, r, cWarn, 0.14); ring(opts.pin.x, opts.pin.y, 2.9, cWarn, 0.14); }
 
     /* the cart barn going up */
@@ -1356,6 +1454,7 @@ export function createRenderer(canvas, map, cfg) {
   const artReady = new Promise(ok => { artStart = () => { artStart = null; loadArt().then(ok, () => ok(false)); }; });
   return { rebuild, snapshot, draw, resize, pick, project, artReady,
     fresh() { const a = anims.find(v => !v.done && v.t0 < 0); return a ? { x: a.x, y: a.y } : null; },
+    dust(x, y, r) { dust(x, y, r || 1.4); },
     setHelpers(st, lk) { stationsOf = st; looksOf = lk; },
     info() { const t = m => m ? Math.round(m.geometry.attributes.position.count / 3) : 0; return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
     lost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fn(); }); } };
