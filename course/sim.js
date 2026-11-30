@@ -24,16 +24,11 @@ import { holeGeom, playHole } from './shot.js?v=2';
 
 /* ---- the round and the route, both made from the list of open holes ---- */
 
-/* Which holes a round plays, in order. Three holes are played twice. Four to
-   eight are played once, then from the start again to reach at least six. A
-   nine is played once, or twice for an 18 hole tee time. Eighteen once. */
+/* Which holes a round plays, in order: every open hole, once (the owner, 2026-11-30: golfers
+   play the course once, not the same holes again). A nine is played twice for an 18 hole tee time. */
 export function roundPlan(openOrds, twice) {
   const n = openOrds.length, out = openOrds.slice();
-  if (n === 0) return out;
-  if (n >= 9) return n < 18 && twice ? out.concat(openOrds) : out;
-  if (n <= 3) { while (out.length < 6) out.push(...openOrds); return out.slice(0, Math.max(6, n * 2)); }
-  for (let i = 0; out.length < 6; i++) out.push(openOrds[i % n]);
-  return out;
+  return n >= 9 && n < 18 && twice ? out.concat(openOrds) : out;
 }
 
 /* The holes as built: a hole with layouts (map.layouts) is drawn and played on its chosen one, or
@@ -138,13 +133,35 @@ function onLine(h, f, out) {
 /* ---- the course: what persists between shifts ---- */
 
 export function newCourse(cfg, map, seed) {
-  return {
+  return openStart({
     schema: cfg.schema, seed: seed | 0, name: 'Your Course', tier: 'muni',
     cash: cfg.economy.startCash, stars: cfg.stars.start, reviews: [], shiftsFiled: 0,
     unlocks: {}, levels: {}, staff: {}, pg: 0, baskets: cfg.economy.rangeBaskets, layouts: {}, designs: {},
     holes: map.holes.map(h => ({ ord: h.ord, par: h.par, open: map.openAtStart.includes(h.ord),
       green: cfg.stars.greenStart, fairway: cfg.stars.fairwayStart }))
-  };
+  }, cfg, map);
+}
+/* The holes a course opens with (map.openAtStart): open, their pads done, a hole with layouts on
+   its Classic. A course from when it opened with three holes gets 4 to 6 the same way, and its money
+   back for one it had bought but not yet opened. The page and the server both run this, so both
+   start a shift from the same course. */
+export function openStart(c, cfg, map) {
+  if (!map || !Array.isArray(c.holes)) return c;
+  if (!c.unlocks || typeof c.unlocks !== 'object') c.unlocks = {};
+  if (!c.layouts || typeof c.layouts !== 'object') c.layouts = {};
+  for (const ord of map.openAtStart) {
+    const h = c.holes.find(x => x.ord === ord), id = 'hole_' + ord, pad = cfg.economy.pads[id], all = map.layouts && map.layouts[ord];
+    if (!h) continue;
+    if (pad && c.unlocks[id] !== 'done') {
+      if (c.unlocks[id] && all) c.cash = Number(c.cash) + Math.round(pad.cost * cfg.economy.layouts[all[c.layouts[ord]] ? c.layouts[ord] : 'classic'].cost / 5) * 5;
+      if (c.unlocks[id]) delete c.layouts[ord];
+      c.unlocks[id] = 'done';
+    }
+    if (all && !all[c.layouts[ord]]) c.layouts[ord] = 'classic';
+    if (!h.open) h.open = true;
+    if (all) h.par = all[c.layouts[ord]].par;
+  }
+  return c;
 }
 /* A course from an older schema, brought forward. One step a version. */
 /* A course made when the map had fewer holes gets the rest, closed, as a new course would have them. */
@@ -164,6 +181,7 @@ export function migrateCourse(c, cfg, map) {
   if (!c.layouts || typeof c.layouts !== 'object') c.layouts = {};     // and from before holes had layouts
   if (!c.designs || typeof c.designs !== 'object') c.designs = {};     // and from before design mode
   if (Array.isArray(c.holes)) addHoles(c.holes, cfg, map);             // and from before the map had all 18 holes
+  openStart(c, cfg, map);                                               // and from when a course opened with three
   if (!cfg.economy.tiers[c.tier]) c.tier = 'muni';
   /* schema 1 is the first. A later schema adds its step here. */
   return c.schema === cfg.schema ? c : null;
@@ -597,19 +615,24 @@ export function placeCard(S, ctx, pid) {
   /* a hole waits for the one before it to open */
   if (pl.chapter && S.tierDay !== pl.chapter) return { id: pid, name: pl.name, x: at.x, y: at.y, st: 'locked', need: 'Go ' + eco.tiers[pl.chapter].name + ' first', items };
   if (pad && st === 'open' && pad.after && S.pads[pad.after].st !== 'done') return { id: pid, name: pl.name, x: at.x, y: at.y, st: 'locked', need: 'Open ' + eco.pads[pad.after].name + ' first', items };
-  if (pad && st === 'open' && pad.kind === 'hole') {
-    /* a hole is bought in one of its layouts */
-    const all = ctx.map.layouts[pad.hole], k = cfg.shot.yardsPerUnit;
+  const all = pad && pad.kind === 'hole' ? ctx.map.layouts[pad.hole] : null;
+  /* a hole with layouts is bought in one of them; once open, it can be rebuilt to another after hours
+     (the owner, 2026-11-30), which costs that layout's price and clears the hole's own design */
+  const layoutItems = (kind, now) => {
+    const k = cfg.shot.yardsPerUnit;
     for (const key in all) {
-      const l = all[key], cost = Math.round(pad.cost * eco.layouts[key].cost / 5) * 5;
+      if (key === now) continue;
+      const l = all[key], cost = Math.round(pad.cost * eco.layouts[key].cost / 5) * 5, late = kind === 'layout' && S.phase !== 'after';
       let yards = 0;
       for (let i = 1; i < l.line.length; i++) yards += dist(l.line[i - 1].x, l.line[i - 1].y, l.line[i].x, l.line[i].y) * k;
-      items.push({ kind: 'build', id: pl.build + ':' + key, name: eco.layouts[key].name + ' par ' + l.par, layout: key, hole: pad.hole, par: l.par, yards: Math.round(yards / 5) * 5,
-        water: l.hazards.some(z => z.type === 'water'), cost, can: S.cash >= cost, done: false });
+      items.push({ kind, id: pl.build + ':' + key, name: eco.layouts[key].name + ' par ' + l.par, layout: key, hole: pad.hole, par: l.par, yards: Math.round(yards / 5) * 5,
+        water: l.hazards.some(z => z.type === 'water'), cost, locked: late, can: !late && S.cash >= cost, done: false });
     }
-  }
+  };
+  if (all && st === 'open') layoutItems('build', null);
   else if (pl.build && st === 'open') items.push({ kind: 'build', id: pl.build, name: pad.name, cost: pad.cost, can: S.cash >= pad.cost, done: false });
   if (st === 'done') {
+    if (all) layoutItems('layout', S.layouts[pad.hole] || 'classic');
     for (const id of pl.ups) {
       const l = levelOf(S, cfg, id), full = l >= eco.upgradeMax, cost = full ? 0 : upgradeCost(cfg, id, l);
       items.push({ kind: 'up', id, name: eco.upgrades[id].name, level: l, max: eco.upgradeMax, cost, can: !full && S.cash >= cost, done: full });
@@ -657,9 +680,14 @@ function buy(S, ctx, kind, id) {
   S.cash -= it.cost; S.tally.spent += it.cost;
   if (kind === 'build') {
     const pid2 = it.layout ? id.slice(0, id.indexOf(':')) : id, pad = eco.pads[pid2];
-    if (pad.kind === 'hole') { S.layouts[pad.hole] = it.layout; S.holes = holesOf(ctx.map, S.layouts, S.designs, cfg); S.pads[pid2].st = 'clearing'; S.plot = makePlot(S.holes, pad.hole); }
+    if (pad.kind === 'hole') { if (it.layout) S.layouts[pad.hole] = it.layout; S.holes = holesOf(ctx.map, S.layouts, S.designs, cfg); S.pads[pid2].st = 'clearing'; S.plot = makePlot(S.holes, pad.hole); }
     else { S.pads[pid2].st = 'building'; S.pads[pid2].t = pad.buildS; }
     if (ctx.fx) ctx.fx('pad', card.x, card.y, pid2, it);
+  } else if (kind === 'layout') {
+    const ord = it.hole;
+    S.layouts[ord] = it.layout; delete S.designs[ord];
+    S.holes = holesOf(ctx.map, S.layouts, S.designs, cfg);
+    if (ctx.fx) ctx.fx('layout', card.x, card.y, ord, it);
   } else if (kind === 'tier') {
     S.tier = id;
     if (ctx.fx) ctx.fx('tier', card.x, card.y, id);
@@ -900,15 +928,14 @@ function settle(S, g, ctx) {
 /* ---- the end of a shift ---- */
 
 function startsOf(cfg, tier, p) {
-  const n = p.length, once = new Set(p).size === n;
-  return (cfg.economy.tiers[tier] || {}).tees === 2 && once && n % 2 === 0 ? [0, n / 2] : [0];
+  const n = p.length, once = new Set(p).size === n, at = p.indexOf(4);
+  return (cfg.economy.tiers[tier] || {}).tees === 2 && once && n >= 6 && at > 0 ? [0, at] : [0];
 }
 export function makeCtx(course, cfg, map) {
   const open = course.holes.filter(h => h.open).map(h => h.ord), built = holesOf(map, course.layouts, course.designs, cfg), route = buildRoute(map, open, built), geoms = {};
   for (const h of built) geoms[h.ord] = holeGeom(h, cfg);
-  /* A SECOND STARTING TEE. A public course sends groups off half way round as well as from the first
-     hole, when the round is each hole once (an even count, no repeats). A group starting there plays
-     the round from that hole, wrapping. */
+  /* A SECOND STARTING TEE. A public course sends groups off the 4th tee (beside the clubhouse, map.teeRing2)
+     as well as the first. A group starting there plays the round from that hole, wrapping. */
   route.starts = startsOf(cfg, course.tier, route.plan);
   return { cfg, map, route, geoms, fx: null };
 }
@@ -933,9 +960,12 @@ export function endShift(S, ctx, course) {
   for (const id in cfg.economy.pads) {
     const pad = cfg.economy.pads[id], h = pad.kind === 'hole' ? next.holes.find(x => x.ord === pad.hole) : null;
     if (!h || next.unlocks[id] !== 'done' || h.open) continue;
-    if (!next.layouts[pad.hole]) next.layouts[pad.hole] = 'classic';    // bought before there was a choice
-    h.open = true; h.par = ctx.map.layouts[pad.hole][next.layouts[pad.hole]].par; result.opened.push(pad.hole);
+    const all = ctx.map.layouts[pad.hole];
+    if (all && !next.layouts[pad.hole]) next.layouts[pad.hole] = 'classic';    // bought before there was a choice
+    h.open = true; result.opened.push(pad.hole);
   }
+  /* a hole plays at its layout's par, including one rebuilt to another layout after hours */
+  for (const h of next.holes) { const all = ctx.map.layouts[h.ord]; if (h.open && all && all[next.layouts[h.ord]]) h.par = all[next.layouts[h.ord]].par; }
   for (const h of next.holes) if (h.open && S.greens[h.ord] !== undefined) {   // a hole that opens tonight keeps its plot's numbers
     const up = cfg.economy.upgrades['hole_' + h.ord];
     h.green = clamp(S.greens[h.ord] - Math.max(0, cfg.stars.greenDecay - (up ? up.decay * extra(S, cfg, 'hole_' + h.ord) : 0)), 0, 100);
@@ -1002,8 +1032,10 @@ export function goalOf(S, ctx) {
       return { key: 'park:' + need, text: SAY[need][1], x: px, y: py };
     }
     if (!S.staff.greenskeeper || S.phase !== 'dawn') {
-      /* greens in hole order: the loop ends at the green nearest the shop */
-      for (const ord of S.open) if (S.greens[ord] < 100) { const g = ctx.route.holes[ord].green; return { key: 'mow:' + ord, text: 'Mow green ' + ord + '. Park on it.', x: g.x, y: g.y }; }
+      /* the nearest green still to cut: six greens are a tour, not a line (2026-11-30) */
+      let near = 0, best = Infinity;
+      for (const ord of S.open) if (S.greens[ord] < 100) { const g = ctx.route.holes[ord].green, d = dist(p.x, p.y, g.x, g.y); if (d < best) { best = d; near = ord; } }
+      if (near) { const g = ctx.route.holes[near].green; return { key: 'mow:' + near, text: 'Mow green ' + near + '. Park on it.', x: g.x, y: g.y }; }
       if (S.pg >= 0 && S.pg < 100) return { key: 'mow:pg', text: 'Mow the putting green. Park on it.', x: map.puttingGreen.x, y: map.puttingGreen.y };
     }
     if (S.plot && S.plot.left > 0) { const q = S.plot.pts.find(v => !v.done); return { key: 'clear:' + S.plot.left, text: 'Mow the overgrowth on hole ' + S.plot.ord + '.', x: q.x, y: q.y }; }
@@ -1044,7 +1076,8 @@ export function shopList(S, ctx) {
   const out = [];
   for (const pid in ctx.cfg.economy.places) {
     const card = placeCard(S, ctx, pid);
-    for (const it of card.items) { it.place = card.name; it.pid = pid; it.x = card.x; it.y = card.y; out.push(it); }
+    for (const it of card.items) { if (it.kind === 'layout') continue;   // a rebuild is a choice made at the hole, not a next step
+      it.place = card.name; it.pid = pid; it.x = card.x; it.y = card.y; out.push(it); }
   }
   out.sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || a.cost - b.cost);
   return out;
