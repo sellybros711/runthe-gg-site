@@ -17,7 +17,13 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
 - **Being a good bartender wins.** Water, a cab and cutting off a sloppy patron earn stars; serving
   one costs stars. Drunkenness is played warm and funny, never cruel.
 - **Device saves only in phase 1** (the owner, 2026-11-30). No server code and no SQL yet.
-- **Every upgrade is seen.** A bought upgrade is a thing in the room, and it rises in with dust.
+- **Every upgrade is seen.** A bought upgrade, piece, style or expansion is a thing in the room, and a
+  new one rises in with dust.
+- **The room is the bar's layout.** `buildMap(layout)` makes the room; decorating and expanding are sim
+  commands after hours (`expand`, `style`, `place`, `hang`, `move`, `remove`, `rename`, `hire`), so a
+  replay builds the same room. A layout change must keep an older saved bar loading (`upgradeBar`).
+- **The pour is up close** (the owner, 2026-11-30): at a tap or the speed rail the camera drops to the
+  glass from the bartender's eyes. No pop-up glass at the bottom.
 - **No guide opens by itself.** The goal line is part of the HUD. How it works is behind the menu.
 - **Nothing in another game's folder is changed or loaded.** Money and ads are other agents' work.
 - **One phase at a time.** Do not start a later phase without the owner asking.

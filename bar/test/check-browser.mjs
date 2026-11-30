@@ -9,9 +9,9 @@
  *   it boots straight into night 1 with no console error and no guide or card open
  *   the goal line sends a new player to the ice; a tap on a tile walks there
  *   a tap on the floor walks there
- *   the pour: holding the button fills the glass, letting go puts a drink in hand
+ *   the pour: the camera drops to the glass; holding the button fills it, letting go puts it on the tray
  *   a whole night played by the goal line bot ends on the night's card;
- *   lock up, buy from a pad after hours, open tomorrow, and it is night 2
+ *   lock up, buy from a pad after hours, decorate (a floor, a four-top), open tomorrow, and it is night 2
  *   a refresh keeps the bar (on the device)
  *   under 150 draw calls; every tile, bubble and button a thumb uses is 44 by 44
  *   what it takes to start playing is under 1.5 MB
@@ -74,24 +74,31 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const goal = await page.evaluate(() => { const p = window.__bar.state().player.path; return p.length ? p[p.length - 1] : null; });
   ok(goal && Math.abs(goal[0] - 5.5) < 0.4 && Math.abs(goal[1] - 6.5) < 0.4, name + ': a floor tap did not walk there (' + JSON.stringify([from, goal]) + ')');
 
-  /* the pour, with the real button */
+  /* the pour, up close: the camera drops to the glass, the real button pours, letting go puts it on the tray */
   await tap('.tile[aria-label="Lager tap"]');
-  await page.waitForFunction(() => window.__bar.state().player.at === 'tap0', null, { timeout: 10000 }).catch(() => {});
-  ok(await page.evaluate(() => document.getElementById('pour').classList.contains('on')), name + ': the pour sheet did not open at the tap');
+  await page.waitForFunction(() => window.__bar.state().player.at === 'tap0' && window.__bar.pov() >= 1, null, { timeout: 15000, polling: 50 }).catch(() => {});
+  ok(await page.evaluate(() => window.__bar.pov() >= 1), name + ': the camera did not drop into the pour at the tap');
+  ok(await page.evaluate(() => document.getElementById('pour').classList.contains('on')), name + ': the HOLD button did not come up at the tap');
+  ok(await page.evaluate(() => [...document.querySelectorAll('.tile')].every(t => t.style.display === 'none')), name + ': the station tiles stayed up over the close-up');
   const hb = await (await page.$('#hold')).boundingBox();
   await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await page.mouse.down();
-  await page.waitForFunction(g => window.__bar.state().player.fill >= g, await page.evaluate(() => window.__bar.ctx().cfg.pour.good), { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(g => window.__bar.state().player.fill >= g, await page.evaluate(() => window.__bar.ctx().cfg.pour.good), { timeout: 8000, polling: 20 }).catch(() => {});
   await page.mouse.up();
-  await page.waitForTimeout(200);
-  const carry = await page.evaluate(() => window.__bar.state().player.carry);
-  ok(carry && carry.d === 'lager', name + ': holding and letting go did not pour a Lager (' + JSON.stringify(carry) + ')');
+  await page.waitForFunction(() => window.__bar.state().player.tray.length > 0, null, { timeout: 5000, polling: 50 }).catch(() => {});
+  const carry = await page.evaluate(() => window.__bar.state().player.tray);
+  ok(carry.length === 1 && carry[0].d === 'lager', name + ': holding and letting go did not pour a Lager (' + JSON.stringify(carry) + ')');
+  await page.waitForFunction(() => window.__bar.pov() === 0, null, { timeout: 8000, polling: 100 }).catch(() => {});
+  ok(await page.evaluate(() => window.__bar.pov() === 0), name + ': the camera did not come back out of the pour');
+  ok(await page.evaluate(() => document.getElementById('tray').classList.contains('on')), name + ': the tray did not show what is in hand');
+  await tap('#dumpBtn');
+  await page.waitForFunction(() => window.__bar.state().player.tray.length === 0, null, { timeout: 5000 }).catch(() => {});
 
   /* the sizes of what a thumb taps, and the draw budget, mid service */
   await page.evaluate(() => { window.__bar.auto(true); window.__bar.scale(12); });
   await page.waitForFunction(() => window.__bar.state().patrons.some(p => p.state === 'want'), null, { timeout: 60000 });
   await page.evaluate(() => window.__bar.scale(1));
   await page.waitForTimeout(400);
-  const small = await page.evaluate(() => [...document.querySelectorAll('.tile, .bub, #hold, #menuBtn')].filter(e => e.offsetParent && getComputedStyle(e).display !== 'none')
+  const small = await page.evaluate(() => [...document.querySelectorAll('.tile, .bub, #hold, #menuBtn, #dumpBtn')].filter(e => e.offsetParent && getComputedStyle(e).display !== 'none')
     .map(e => { const r = e.getBoundingClientRect(); return [e.className || e.id, Math.round(r.width), Math.round(r.height)]; }).filter(([, w, h]) => w < 44 || h < 44));
   ok(!small.length, name + ': controls under 44 px: ' + JSON.stringify(small));
   const info = await page.evaluate(() => window.__bar.info());
@@ -123,6 +130,27 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     await page.waitForFunction(id => !!window.__bar.state().built[id], cheap, { timeout: 5000 }).catch(() => {});
     ok(await page.evaluate(id => !!window.__bar.state().built[id], cheap), name + ': buying ' + cheap + ' did not build it');
   } else notes.push(name + ': not enough cash after night 1 to buy ' + cheap);
+  /* decorate: a new floor, and a four-top placed with the ghost */
+  await page.evaluate(() => { const S = window.__bar.state(); S.bank += 2000; });
+  await tap('#decoBtn');
+  await page.waitForTimeout(450);
+  await tap('#decoTabs button[data-tab="look"]');
+  await tap('button.item[data-style="floor:tile"]');
+  await page.waitForFunction(() => window.__bar.state().layout.styles.floor === 'tile', null, { timeout: 5000 }).catch(() => {});
+  ok(await page.evaluate(() => window.__bar.state().layout.styles.floor === 'tile'), name + ': buying a floor did not change the floor');
+  await tap('#decoTabs button[data-tab="seats"]');
+  await tap('button.item[data-item="table4"]');
+  ok(await page.evaluate(() => { const m = window.__bar.deco().mode; return !!m && m.kind === 'place'; }), name + ': picking a four-top did not start placing it');
+  const spot2 = await page.evaluate(() => window.__bar.project(6.5, 5.5, 0));
+  if (vp.hasTouch) await page.touchscreen.tap(spot2.x, spot2.y); else await page.mouse.click(spot2.x, spot2.y);
+  await page.waitForTimeout(200);
+  await page.waitForTimeout(300);
+  await tap('#placeOk');
+  await page.waitForFunction(() => window.__bar.state().layout.items.some(o => o.id === 'table4'), null, { timeout: 5000 }).catch(() => {});
+  ok(await page.evaluate(() => window.__bar.state().layout.items.some(o => o.id === 'table4')), name + ': placing the four-top did not put it in the bar');
+  await page.waitForTimeout(500);
+  await tap('#decoClose');
+  await page.waitForFunction(() => !document.body.classList.contains('decorating'), null, { timeout: 5000 }).catch(() => {});
   await tap('#endNight');
   await page.waitForFunction(() => window.__bar.state().no === 2, null, { timeout: 8000 }).catch(() => {});
   ok(await page.evaluate(() => document.getElementById('nightLabel').textContent) === 'Night 2', name + ': opening tomorrow did not start night 2');
@@ -130,7 +158,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   /* a refresh keeps the bar */
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => window.__bar && window.__bar.state().tick > 3, null, { timeout: 30000 });
-  const after = await page.evaluate(id => ({ night: window.__bar.state().no, built: !!window.__bar.state().built[id] }), cheap);
+  const after = await page.evaluate(id => ({ night: window.__bar.state().no, built: !!window.__bar.state().built[id], floor: window.__bar.state().layout.styles.floor, table: window.__bar.state().layout.items.some(o => o.id === 'table4') }), cheap);
+  ok(after.floor === 'tile' && after.table, name + ': a refresh lost the decor (' + JSON.stringify(after) + ')');
   ok(after.night === 2, name + ': a refresh lost the bar (night ' + after.night + ')');
   if (canBuy) ok(after.built, name + ': a refresh lost the upgrade');
 
