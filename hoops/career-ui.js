@@ -1201,6 +1201,11 @@ var CSS = [
 '.cr-yr-m.is-down{box-shadow:inset 0 0 0 2px rgba(255,107,107,.55);}',
 '.cr-yr-m.is-up .k-pips{animation:k-pulse-up 900ms steps(6) 1;}.cr-yr-m.is-down .k-pips{animation:k-pulse-down 900ms steps(6) 1;}',
 '@media (prefers-reduced-motion:reduce){.cr-yr-m.is-up .k-pips,.cr-yr-m.is-down .k-pips{animation:none;}}',
+/* what the year moved pops in once the sheet is up: the overall's change, the
+   bank's, each meter's, then the line that says it in words (2026-11-30) */
+'.cr-yr .cr-yr-d,.cr-yr .cr-yr-m > i.up,.cr-yr .cr-yr-m > i.down{animation:k-md-in 260ms var(--k-e-move) 160ms both;}',
+'.cr-yr .cr-yr-moved > span{display:inline-block;animation:k-in 240ms var(--k-e-move) 220ms both;}',
+'@media (prefers-reduced-motion:reduce){.cr-yr .cr-yr-d,.cr-yr .cr-yr-m > i.up,.cr-yr .cr-yr-m > i.down,.cr-yr .cr-yr-moved > span{animation:none;}}',
 /* a toast that lands while the year is up (a new club's welcome) goes above the card, not across its meters */
 'body:has(#cr-sheet:not([hidden]) .cr-yr) .k-toasts{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 12px);}',
 /* one tap continues, and the button is always on the sheet however short the screen */
@@ -1318,6 +1323,12 @@ var CSS = [
 '.cr-rib-n{display:block;box-sizing:border-box;width:100%;padding:12px 30px;font:400 36px/1 var(--k-f-display);letter-spacing:.02em;text-transform:uppercase;color:#fff;text-shadow:0 3px 0 #5a0f0a;background:linear-gradient(180deg,#d83a2f,#a8231b);clip-path:polygon(0 0,100% 0,calc(100% - 16px) 50%,100% 100%,0 100%,16px 50%);overflow-wrap:anywhere;}',
 '.cr-rib-l{display:block;max-width:30em;padding:5px 9px;font:700 14.5px/1.4 var(--k-f-text);color:#fff;background:rgba(5,7,13,.72);}',
 '.cr-gone .cr-rib-n{background:linear-gradient(180deg,#4a5578,#333c5a);text-shadow:0 3px 0 #161b2e;}',
+/* it unfurls once as the end screen lands, so the one line a life is
+   remembered by is the first thing that moves (2026-11-30) */
+'#s-car .cr-rib .cr-rib-n{animation:cr-rib-in 300ms var(--k-e-move) 120ms both;}',
+'#s-car .cr-rib .cr-rib-k,#s-car .cr-rib .cr-rib-l{animation:k-in 240ms var(--k-e-move) both;}#s-car .cr-rib .cr-rib-l{animation-delay:300ms;}',
+'@keyframes cr-rib-in{0%{opacity:0;transform:scaleX(.4);}70%{opacity:1;transform:scaleX(1.04);}100%{transform:none;}}',
+'@media (prefers-reduced-motion:reduce){#s-car .cr-rib .cr-rib-n,#s-car .cr-rib .cr-rib-k,#s-car .cr-rib .cr-rib-l{animation:none;}}',
 /* A man who died young: the same card with the colour let out of it. */
 '#s-car .cr-final.cr-gone{--cr-f1:#aab3cc;--cr-f2:#6b7594;--cr-f3:#1c2236;}',
 '#s-car .cr-final.cr-gone .cr-hset{filter:grayscale(1) brightness(.6);}',
@@ -2158,13 +2169,14 @@ function cardKey(c){ return (c.key || c.id || '') + '|' + c.title; }
    foot of a phone, which is where the tray and Age up stand: it covered the
    answers for three seconds and took the tap meant for Age up. Now it stands
    just above whichever of them is up (read off their own box, not their
-   animation), and takes no tap at all. */
+   animation), and takes no tap at all. The tab bar counts too when it runs
+   along the foot; a desktop's rail does not. */
 function toastLift(){
   var lim = window.innerHeight;
-  ['cr-card', 'cr-dock'].forEach(function(id){
-    var e = $(id); if (!e) return;
+  [$('cr-card'), $('cr-dock'), document.querySelector('#s-car .k-tabbar')].forEach(function(e){
+    if (!e) return;
     var cs = getComputedStyle(e);
-    if (cs.position !== 'fixed' || cs.display === 'none') return;
+    if (cs.position !== 'fixed' || cs.display === 'none' || e.offsetWidth < window.innerWidth * 0.6) return;
     var top = window.innerHeight - (parseFloat(cs.bottom) || 0) - e.offsetHeight;
     if (top > 0 && top < lim) lim = top;
   });
@@ -2210,6 +2222,8 @@ function feedOf(list){
     var keep = [];
     /* the summer he planned, done at tip-off, is a headline whatever else the press played */
     head.forEach(function(b, i){ if (b.kind === 'summer') keep.push(i); });
+    /* and so is every big beat (BIG_BEAT): an award never folds under the record */
+    head.forEach(function(b, i){ if (keep.indexOf(i) < 0 && BIG_BEAT[b.kind]) keep.push(i); });
     head.forEach(function(b, i){ if (keep.indexOf(i) < 0 && (b.tone || b.kind === 'record' || b.kind === 'year')) keep.push(i); });
     head.forEach(function(b, i){ if (keep.indexOf(i) < 0) keep.push(i); });
     keep = keep.slice(0, FEED_MAX);
@@ -2227,8 +2241,9 @@ function feedOf(list){
    a trade or an injury went by as one more line. A big beat is read off the
    engine's own kind, never its words: a banner in its tone with its icon,
    landing with a short punch, while the routine lines around it go quiet.
-   The words are the engine's, untouched. */
-var BIG_BEAT = { award: 'trophy', champ: 'ring', trade: 'plane', injury: 'bandage', trait: 'star', wild: 'lock', milestone: 'medal', dynasty: 'crown',
+   The words are the engine's, untouched. `trade` is your own trade; another
+   club's deadline deal (club_trade) is the league's news and stays quiet. */
+var BIG_BEAT = { award: 'trophy', champ: 'ring', finals_loss: 'trophy', trade: 'plane', injury: 'bandage', trait: 'star', wild: 'lock', milestone: 'medal', dynasty: 'crown',
   summer: 'dumbbell', cut: 'paper', retire: 'home', sign: 'moneybag', draft: 'star' };
 function beatLi(b, i){
   var big = BIG_BEAT[b.kind] || null;
@@ -3601,6 +3616,9 @@ function openYear(yr, then){
   } });
   /* Continue holds the focus, as it always has: Change sits ahead of it in the sheet */
   var go = $('cr-yr-go'); if (go) go.focus({ preventScroll: true });
+  /* the overall counts from where the year began to the engine's figure */
+  var dO = yr.s.ovrShownChange || 0;
+  if (dO) K.countUp($('cr-yr-ovr'), yr.s.ovrShown, { from: yr.s.ovrShown - dO, ms: 600 });
 }
 function drawYear(box, yr){
   box.innerHTML = yearHtml(yr);
@@ -5000,16 +5018,21 @@ function fitFacts(body){
     for (var px = parseFloat(getComputedStyle(b).fontSize), i = 0; i < 6 && b.scrollWidth > b.clientWidth + 1 && px > 8; i++) { px -= 1; b.style.fontSize = px + 'px'; }
   });
 }
-/* A toast that would land under a scene or the live board waits for it to
-   close: three of five welcomes to a new club were drawn under a scene and
-   gone before it ended. It waits on nothing a player does. */
+/* A toast that would land under a scene, the live board or the year summary
+   waits for it to close: three of five welcomes to a new club were drawn
+   under a scene and gone before it ended. The first look is a tick after the
+   paint, because the press that painted opens its scene or board straight
+   after. It waits on nothing a player does, and it is placed when it shows. */
 function toastClear(html, cls){
   var n = 0;
-  (function go(){
+  var go = function(){
     var SC = window.RTF_SCENES, tk = document.querySelector('#tkov');
-    if (((SC && SC.isOpen && SC.isOpen()) || (tk && !tk.hidden)) && n++ < 480) { setTimeout(go, 250); return; }
-    if (onScreen()) K.toast(html, cls);
-  })();
+    if (((SC && SC.isOpen && SC.isOpen()) || (tk && !tk.hidden) || yearOpen) && n++ < 480) { setTimeout(go, 250); return; }
+    if (!onScreen()) return;
+    toastLift();
+    K.toast(html, cls);
+  };
+  setTimeout(go, 0);
 }
 function render(){
   var root = $('s-car');

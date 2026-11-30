@@ -4866,11 +4866,42 @@ async function browser() {
         await page.waitForTimeout(450);
         const y = await sheetNow();
         ok(!!y && y.alpha >= 0.6 && /blur\(\d/.test(y.blur), `${tag}: the year summary stands on the same scrim (${y ? y.alpha + ', ' + y.blur : 'not up'})`);
+        /* what the year moved: its chips pop in (or sit still), and the overall lands on C.yearSummary's figure */
+        await page.waitForTimeout(300);
+        const ym = await page.evaluate(() => {
+          const C = window.RTF_CAREER, s = C.yearSummary(RTF_CAREER_UI.state().cur), box = document.querySelector('#cr-sheet .cr-yr');
+          if (!box) return null;
+          const chips = [...box.querySelectorAll('.cr-yr-d, .cr-yr-m > i.up, .cr-yr-m > i.down')].map((e) => getComputedStyle(e).animationName);
+          return { ovr: box.querySelector('#cr-yr-ovr').textContent, want: String(s.ovrShown), d: s.ovrShownChange || 0, chips };
+        });
+        ok(!!ym && ym.ovr === ym.want, `${tag}: the summary's overall lands on the engine's figure (${ym ? ym.ovr + ' of ' + ym.want + ', change ' + ym.d : 'no sheet'})`);
+        ok(!!ym && ym.chips.length >= 1 && ym.chips.every((a) => a === (moving ? 'k-md-in' : 'none')), `${tag}: every change on the summary ${moving ? 'pops in' : 'is there and does not move'} (${ym ? ym.chips.join(', ') || 'no chip' : '-'})`);
+        /* a new club's welcome raised while the summary is up waits for it, then stands clear of every control and takes no tap */
+        const raised = await page.evaluate(() => {
+          const L = RTF_CAREER_UI.state().cur, E = window.RTF_ENGINE, other = Object.keys(E.TEAM_NAMES).filter((t) => t !== L.team)[0];
+          window.__wasTeam = L.team; L.team = other;
+          RTF_CAREER_UI.paintPress({ beats: [], result: null });
+          return 'Welcome to the ' + E.teamName(other) + '.';
+        });
+        await page.waitForTimeout(400);
+        const under = await page.evaluate((w) => [...document.querySelectorAll('.k-toast')].filter((t) => t.textContent === w).length, raised);
+        ok(!!raised && under === 0, `${tag}: a welcome raised while the summary is up is not drawn under it (${under})`);
         await press('#cr-yr-go');
         await page.waitForTimeout(30);
         const g = await after();
         ok(!g.open && (moving ? g.ghost === 1 && !g.ghostTaps : g.ghost === 0), `${tag}: Continue hides the summary at once${moving ? ', and it leaves as a copy that takes no tap' : ', with no leave'} (${g.ghost})`);
         await page.waitForTimeout(450);
+        const tw = await page.evaluate((w) => {
+          const t = [...document.querySelectorAll('.k-toast')].filter((e) => e.textContent === w).pop();
+          if (!t) return null;
+          const a = t.getBoundingClientRect(), hits = [];
+          document.querySelectorAll('#cr-next, .cr-choice, #s-car .k-tabbar button').forEach((c) => { const q = c.getBoundingClientRect(); if (q.height && q.top < a.bottom && q.bottom > a.top && q.left < a.right && q.right > a.left) hits.push(c.id || c.className); });
+          const out = { hits, pe: getComputedStyle(t).pointerEvents, t: [Math.round(a.top), Math.round(a.bottom)] };
+          const L = RTF_CAREER_UI.state().cur; L.team = window.__wasTeam; RTF_CAREER_UI.paintPress({ beats: [], result: null });
+          return out;
+        }, raised);
+        ok(!!tw && !tw.hits.length && tw.pe === 'none', `${tag}: once the summary closes the welcome shows, over no answer, no Age up and no tab, and takes no tap (${tw ? tw.t.join(' to ') + ', ' + (tw.hits.join(' ') || 'clear') + ', ' + tw.pe : 'never shown'})`);
+        await page.waitForTimeout(3400);
       } else ok(false, `${tag}: a press that turns the year is found`);
 
       /* A BIG BEAT */
@@ -4963,6 +4994,27 @@ async function browser() {
         ok(liveOf >= 3 && live === liveOf, `${tag}: right after every press the next one is under nothing at once and answers when the page's double-tap arm is over (${live} of ${liveOf})`);
         ok(litOf >= 1 && lit === litOf, `${tag}: a new card ${moving ? 'lights its band as it lands' : 'arrives with nothing moving'} (${lit} of ${litOf})`);
       } else ok(false, `${tag}: a life with a card waiting is found`);
+
+      /* THE RIBBON: the line a life is remembered by unfurls as the end screen lands */
+      const rib = await page.evaluate(async () => {
+        const C = window.RTF_CAREER, st = RTF_CAREER_UI.state(), lg = st.cur.league;
+        for (let i = 0; i < 40; i++) {
+          const L = C.newLife({ seed: 'motionrib' + i, league: lg, start: 'draft', pos: C.POS[i % 5] });
+          let g = 0;
+          while (!L.retired && g++ < 8000) { if (L.pending.length) C.choose(L, 0); else C.step(L); }
+          if (!L.retired || !C.ribbonOf || !C.ribbonOf(L)) continue;
+          st.cur = L; st.last = null; st.rest = null;
+          RTF_CAREER_UI.finish();
+          await new Promise((r) => setTimeout(r, 60));
+          const n = document.querySelector('#cr-rib .cr-rib-n');
+          if (!n) return { none: true };
+          const s = getComputedStyle(n);
+          return { anim: s.animationName, ms: Math.round(parseFloat(s.animationDuration) * 1000), text: n.textContent, want: C.ribbonOf(L).name };
+        }
+        return null;
+      });
+      ok(!!rib && rib.text === rib.want && (moving ? rib.anim === 'cr-rib-in' && rib.ms >= 150 && rib.ms <= 300 : rib.anim === 'none'),
+        `${tag}: the ribbon on the end screen ${moving ? 'unfurls in 150 to 300ms' : 'is there and does not move'} (${rib ? (rib.text || '') + ', ' + rib.anim + ' ' + rib.ms + 'ms' : 'no finished life'})`);
       ok(boom.length === 0, `${tag}: no page errors (${boom.join(' | ') || 'none'})`);
       await ctx.close();
     }
