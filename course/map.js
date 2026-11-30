@@ -76,6 +76,20 @@ export const MAP = {
     { ord: 18, par: 4, template: 'plot', line: [{ x: 78, y: -44 }, { x: 54, y: -42 }, { x: 32, y: -33 }] }
   ],
   openAtStart: [1, 2, 3, 4, 5, 6],
+  /* THE WALKS (the owner, 2026-11-30: "cart paths don't go over courses and players don't need to walk across a hole
+     to get to another"). Every walk a group takes (green to the next tee, off to the gate, to the snack shack) follows
+     this network, and the cart paths are drawn along it. gN is hole N's green and tN where a group waits at its tee,
+     both from the hole as built; the rest are junctions placed to go round the holes (green 3 to tee 4 goes behind
+     tee 1; green 6 back to tee 1 goes down the west side of hole 1). A test holds that no edge crosses another hole. */
+  paths: {
+    nodes: { gate: { x: -13, y: -17.5 }, shop: { x: -4, y: -9 }, c1: { x: 9.5, y: -7 }, j1: { x: 10, y: 7 }, a: { x: 29, y: 6 }, b: { x: -3, y: 12 },
+      c: { x: 2, y: 62 }, d: { x: 0, y: 45 }, e: { x: -1, y: 28 }, j2: { x: 21, y: -9 }, f: { x: 20, y: -26 }, h: { x: 12, y: -17 },
+      /* side paths in the rough beside holes 3 to 9, so every tee and green has a way back that is not a fairway */
+      s3: { x: 52, y: 12 }, s4a: { x: -28, y: 14 }, s4b: { x: -48, y: 20 }, s5: { x: -50.5, y: 50 }, s6: { x: -20, y: 63 }, s7: { x: 46, y: 54 }, s7b: { x: 64, y: 55 }, s8: { x: 84, y: 52 }, s9a: { x: 80, y: 18 }, s9b: { x: 60, y: 2 }, s9c: { x: 33, y: -9 } },
+    edges: 'gate-shop shop-c1 c1-j1 j1-t1 g1-t2 g2-t3 g3-a a-j1 j1-b b-t4 g4-t5 g5-t6 g6-t7 g6-c c-d d-e e-b g7-t8 g8-t9 g9-t10 g9-j2 j2-shop ' +
+      't3-s3 s3-a g4-s4b s4b-s4a s4a-b t5-s5 s5-t6 t6-s6 s6-c g1-e g7-s7b s7b-s7 s7-t7 g8-s8 s8-t8 t9-s9a s9a-s9b s9b-s9c s9c-j2 ' +
+      'g10-t11 g11-t12 g12-t13 g13-t14 g14-t15 g15-t16 g16-t17 g17-t18 g18-f f-h h-shop'
+  },
   /* NATURAL OBSTACLES (the owner, 2026-11-30): pay to clear. `blocks` names the pad that cannot be built until it is
      gone; the rest stand in the rough of the open holes. CONFIG.economy.obstacles has their prices. */
   obstacles: [

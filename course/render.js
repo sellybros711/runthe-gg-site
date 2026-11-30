@@ -722,9 +722,10 @@ export function createRenderer(canvas, map, cfg) {
     if (pt >= 3) piece('parking:T3', (B) => { flowers(B, pk.x - pw / 2 - 1.6, pk.y + pd / 2 + 1, 1.2, 7); flowers(B, pk.x + pw / 2 + 1.6, pk.y + pd / 2 + 1, 1.2, 9); B.gable(map.gate.x, map.gate.y + 0.2, 3.6, 0.8, 2.6, 0.9, C.roof); B.cyl(map.gate.x - 1.6, map.gate.y + 0.2, 0.15, 0.15, 0, 2.6, C.wood, 5); B.cyl(map.gate.x + 1.6, map.gate.y + 0.2, 0.15, 0.15, 0, 2.6, C.wood, 5); });
 
     /* paths, each with a darker edge under it */
-    const path = [map.gate, map.shopExit, map.queue, map.waypoints.toTee[0], map.waypoints.toTee[1], HOLES[0].line[0]];
-    const legs = [path];
-    for (let i = 0; i < HOLES.length; i++) { const a = HOLES[i].line; legs.push([a[a.length - 1], HOLES[(i + 1) % HOLES.length].line[0]]); }
+    /* THE CART PATHS are the walks' own network (map.paths, sim.js pathNet): the way groups really go, round the holes */
+    const onGreen = q => HOLES.some(h => { const g = h.line[h.line.length - 1]; return Math.hypot(q.x - g.x, q.y - g.y) < 0.1; });
+    const trim = (q, o) => { const dx = o.x - q.x, dy = o.y - q.y, l = Math.hypot(dx, dy) || 1, k = Math.min(0.45, (d.greenR + 1.6) / l); return { x: q.x + dx * k, y: q.y + dy * k }; };
+    const legs = ctx.net ? ctx.net.edges.map(([a, c]) => [onGreen(a) ? trim(a, c) : a, onGreen(c) ? trim(c, a) : c]) : [];   // a path stops at a green's edge
     legs.push([map.waypoints.toTee[0], map.pads.cart_barn, map.snackShack], [map.waypoints.toTee[1], { x: map.puttingGreen.x - 5, y: map.puttingGreen.y - 1 }], [map.shopExit, { x: map.mowerPark.x + 2, y: map.mowerPark.y - 1 }]);
     /* (the paths are painted on the land, below, as curves) */
 
@@ -846,7 +847,7 @@ export function createRenderer(canvas, map, cfg) {
         if (!house(B, p.x + 1, p.y + 5.5, w, 5, 3, C.white, C.accentDark, 1.3, 'building-e', 1.64))
           B.quad(p.x - 0.8, 0, -(p.y + 3) + 0.02, p.x + 2.8, 0, -(p.y + 3) + 0.02, p.x + 2.8, 2.3, -(p.y + 3) + 0.02, p.x - 0.8, 2.3, -(p.y + 3) + 0.02, C.dark);
       });
-      for (let i = 0; i < lv; i++) piece('cart_barn:cart:' + i, (B) => { const qx = p.x + 6.2 + w / 2 - 3.5 + (i % 5) * 1.9, qy = p.y + 4.6 - Math.floor(i / 5) * 2.8; B.box(qx, qy, 1.3, 2.1, 0.3, 0.45, C.cart); B.box(qx, qy - 0.1, 1.3, 1.7, 1.75, 0.1, i % 3 === 2 ? 0x2f8a5a : C.accent); for (const a of [-0.55, 0.55]) for (const c of [-0.7, 0.7]) B.cyl(qx + a, qy + c, 0.06, 0.06, 0.75, 1.0, C.dark, 4); });
+      for (let i = 0; i < lv; i++) piece('cart_barn:cart:' + i, (B) => { const qx = p.x + 6.2 + w / 2 - 3.5 + (i % 5) * 1.9, qy = p.y + 4.6 + Math.floor(i / 5) * 2.8; B.box(qx, qy, 1.3, 2.1, 0.3, 0.45, C.cart); B.box(qx, qy - 0.1, 1.3, 1.7, 1.75, 0.1, i % 3 === 2 ? 0x2f8a5a : C.accent); for (const a of [-0.55, 0.55]) for (const c of [-0.7, 0.7]) B.cyl(qx + a, qy + c, 0.06, 0.06, 0.75, 1.0, C.dark, 4); });
     }
 
     /* the putting green: one more practice flag every level */

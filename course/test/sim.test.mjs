@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt } from '../sim.js';
+import { pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -790,4 +790,48 @@ test('obstacles: one on a plot blocks the build until it is cleared; one in the 
   assert.equal(startShift(next, CONFIG, MAP).fx.design, S.fx.design);
   /* tidying the rough is never the goal line's next step */
   assert.ok(!goalOf(startShift(Object.assign(JSON.parse(JSON.stringify(next)), { cash: 0 }), CONFIG, MAP), makeCtx(next, CONFIG, MAP)).text.includes('Thick brush'));
+});
+
+test('the walks: no path crosses another hole, and every walk a group takes keeps to them (the owner, 2026-11-30)', () => {
+  const segD = (p, a, b) => { const vx = b.x - a.x, vy = b.y - a.y, t = Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / (vx * vx + vy * vy || 1))); return Math.hypot(p.x - a.x - vx * t, p.y - a.y - vy * t); };
+  for (const key of ['classic', 'short', 'signature']) {
+    const layouts = { 4: key, 5: key, 6: key }, built = holesOf(MAP, layouts), route = buildRoute(MAP, built.map(h => h.ord), built), net = pathNet(MAP, route);
+    for (const [a, b] of net.edges) {
+      /* the holes an edge belongs to: the ones whose green or tee it starts or ends at */
+      const own = built.filter(h => [h.line[0], h.line[h.line.length - 1], route.holes[h.ord].wait].some(q => [a, b].some(p => Math.hypot(p.x - q.x, p.y - q.y) < 3))).map(h => h.ord);
+      for (let k = 1; k < 40; k++) {
+        const p = { x: a.x + (b.x - a.x) * k / 40, y: a.y + (b.y - a.y) * k / 40 };
+        for (const h of built) {
+          if (own.includes(h.ord)) continue;
+          for (let i = 1; i < h.line.length; i++) assert.ok(segD(p, h.line[i - 1], h.line[i]) > MAP.draw.fairwayHalf + 1.2, key + ': the path ' + JSON.stringify([a, b]) + ' crosses hole ' + h.ord);
+          const g = h.line[h.line.length - 1]; assert.ok(Math.hypot(p.x - g.x, p.y - g.y) > MAP.draw.greenR + 1, key + ': the path ' + JSON.stringify([a, b]) + ' crosses green ' + h.ord);
+        }
+      }
+    }
+  }
+  /* every point of the front nine's network can reach the gate: no dead ends, so no walk falls back to a straight line */
+  { const built = holesOf(MAP, {}), route = buildRoute(MAP, built.map(h => h.ord), built), net = pathNet(MAP, route), gate = net.ids.indexOf('gate');
+    for (let i = 0; i < net.n; i++) { const id = net.ids[i], ord = +id.slice(1); if (/^[gt]\d+$/.test(id) && ord > 9) continue; assert.ok(net.nx[i * net.n + gate] >= 0, id + ' cannot reach the gate'); } }
+  /* and over whole days, nobody walking between holes, to the shop or off the course steps onto a hole (a fairway or a
+     green other than the ones at either end of their walk) */
+  for (const seed of [3, 8, 62]) {
+    const course = newCourse(CONFIG, MAP, seed); course.unlocks.snack_shack = 'done';
+    if (seed === 62) {   // a nine hole public course: two starting tees, the turn, a different layout
+      for (const o of [7, 8, 9]) { course.holes[o - 1].open = true; course.unlocks['hole_' + o] = 'done'; }
+      course.tier = 'public'; course.stars = 3.6; course.cleared = MAP.obstacles.filter(o => o.blocks).map(o => o.id); course.layouts = { 4: 'signature', 5: 'short', 6: 'signature' };
+    }
+    const ctx = makeCtx(course, CONFIG, MAP), S = startShift(course, CONFIG, MAP), bot = makeBot(), holes = Object.values(ctx.route.holes);
+    while (!S.done) {
+      bot(S, ctx); step(S, ctx);
+      for (const g of S.groups) {
+        if (!['toNext', 'toSnack', 'leave', 'off'].includes(g.st)) continue;
+        for (const h of holes) {
+          if (!S.open.includes(h.ord)) continue;
+          const near = Math.min(Math.hypot(g.x - h.green.x, g.y - h.green.y), Math.hypot(g.x - h.tee.x, g.y - h.tee.y), Math.hypot(g.x - h.wait.x, g.y - h.wait.y));
+          if (near < 6) continue;   // at its own end of the walk
+          for (let i = 1; i < h.line.length; i++) assert.ok(segD(g, h.line[i - 1], h.line[i]) > MAP.draw.fairwayHalf, 'seed ' + seed + ': group ' + g.id + ' (' + g.st + ') walked across hole ' + h.ord + ' at ' + g.x.toFixed(1) + ',' + g.y.toFixed(1));
+        }
+      }
+    }
+  }
 });
