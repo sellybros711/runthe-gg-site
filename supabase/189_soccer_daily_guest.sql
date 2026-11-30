@@ -1,4 +1,6 @@
 -- Run The Pitch: a guest's Daily Challenge on the day's board, under a generated
+-- After a re-run of this script, re-run 192_soccer_daily_board_invoker.sql: this one puts the
+-- board view back to running as its owner (safe, but Supabase's advisor flags it).
 -- name, with no Supabase anonymous sign-in. Run once in the Supabase SQL editor.
 -- Idempotent: safe to re-run. Order: after 12_daily_challenge.sql and 02 (wc_players).
 --
