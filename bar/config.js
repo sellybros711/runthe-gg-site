@@ -1,0 +1,268 @@
+/* Run The Bar: every number the game plays.
+ *
+ * Nothing else in bar/ holds a tuning number. A number a player reads is
+ * interpolated from here, never typed into copy. Bump `version` when one
+ * changes, so a saved bar knows which rules it was played under.
+ *
+ * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
+ * dollars, and buzz from 0 to 100. */
+export const CONFIG = Object.freeze({
+  version: 6,
+  tickHz: 10,
+
+  /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
+     clock from 6 PM to last call at 1:30 AM; last call runs to 2 AM; then the
+     lights come up and the bar empties. The close card, then after hours. */
+  night: {
+    openMin: 18 * 60,          // 6 PM, in minutes after midnight
+    lastCallMin: 25 * 60 + 30, // 1:30 AM
+    closeMin: 26 * 60,         // 2 AM
+    serviceS: 210,             // 6 PM to 1:30 AM, in real seconds
+    lastCallS: 30,             // 1:30 to 2 AM
+    watchdogS: 90,             // a patron who has not moved on in this long is walked out and counted
+  },
+
+  player: { speed: 4.6, reach: 0.35, tray: 3, trayWaitS: 9 }, // tray: drinks you carry at once; the goal line adds one more while the first order has trayWaitS to spare
+
+  /* THE POUR. Hold to fill, let go in the band. Fill is 0 to 1 (1 is a full
+     glass with a good head); past `over` it runs down the side and stops. */
+  drinks: {
+    lager: { name: 'Lager', price: 5, fillS: 1.6, buzz: 14, kind: 'beer', tap: 0, color: '#f2c14e' },
+    amber: { name: 'Amber', price: 6, fillS: 1.7, buzz: 15, kind: 'beer', tap: 1, color: '#d9782d' },
+    dark:  { name: 'Dark', price: 7, fillS: 2.1, buzz: 17, kind: 'beer', tap: 2, color: '#4a2a18' },
+    shot:  { name: 'Shot', price: 6, fillS: 1.1, buzz: 21, kind: 'shot', color: '#c98a3a' },
+    water: { name: 'Water', price: 0, fillS: 0.5, buzz: -20, kind: 'water', color: '#bfe6ff' },
+    /* MIXED: two holds at the speed rail. The liquor first (liquorS), then the mixer to the top (fillS). */
+    rumcoke: { name: 'Rum and Cola', of: ['rum', 'cola'], price: 7, liquorS: 0.9, fillS: 1.1, buzz: 18, kind: 'mixed', mix: 0, color: '#4a2214', liquor: '#c98a3a' },
+    vodsoda: { name: 'Vodka Soda', of: ['vodka', 'soda'], price: 7, liquorS: 0.9, fillS: 1.0, buzz: 18, kind: 'mixed', mix: 1, color: '#e4f2ee', liquor: '#f2f2ec' },
+    /* FOOD: fired at the kitchen pass, picked up when it is ready. It sells, and it slows the buzz. */
+    wings: { name: 'Wings', price: 9, buzz: -10, kind: 'food', color: '#c0502a' },
+    fries: { name: 'Fries', price: 5, buzz: -8, kind: 'food', color: '#e8b84a' },
+  },
+  pour: {
+    good: 0.82,     // the band starts here
+    full: 1.0,      // and ends here
+    over: 1.12,     // the glass runs over and the pour stops
+    short: 0.7,     // under this it is sent back
+    q: { perfect: 1, short: 0.6, over: 0.75, spilled: 0.35 },
+    /* YOUR POUR IS YOUR TIP. The tip on a drink is times this for how it was poured, and
+       every perfect pour in a row adds streakStep more, up to streakMax (the owner, 2026-11-30). */
+    tip: { perfect: 1.5, short: 0.5, over: 0.7, spilled: 0.2, streakStep: 0.1, streakMax: 0.6 },
+    wasteCost: 2,   // what a poured drink nobody drinks costs, in stock
+  },
+
+  /* THE KITCHEN. A ticket cooks for cookS. The pass holds `tickets` at once.
+     After a patron eats, every drink adds `fedBuzz` of its usual buzz. */
+  food: { cookS: 9, tickets: 4, fedBuzz: 0.7, wasteCost: 3 },
+
+  /* HAPPY HOUR. Set after hours for tomorrow: drinks cost priceMul from `from` to `to` (minutes
+     after 6 PM), and `extra` more people walk in for it, times the night's arrivals. */
+  happy: { from: 0, to: 120, priceMul: 0.6, extra: 6, kind: 'afterwork', group: [1, 3] },
+
+  /* TROUBLE. A sloppy patron may start trouble (a chance a second, more for the party crowd and
+     for a bar known as a pushover, less with Security on). It simmers for fuseS; if nobody deals
+     with it, a brawl breaks out. Walk over and choose: kick them out, let them stay (it may boil
+     over anyway), or fight: a timing meter, two hits to put them down, two misses and you are down. */
+  trouble: {
+    chancePerS: 0.012, kind: { regular: 0.5, afterwork: 1, party: 2 },
+    fuseS: 20, stayBrawl: 0.6,
+    brawlCost: 60, brawlWaste: 3, brawlLeave: 2, brawlStars: -1.5,
+    pushoverMul: 0.35, pushoverDecay: 0.5, pushoverMax: 3, securityMul: 0.4, nearM: 2.5, nearPatience: 1.5,
+    fight: { periodS: 1.1, zone: 0.26, hitsToWin: 2, missesToLose: 2, stunS: 6, lawsuit: 350, cheerStars: 0.5 },
+  },
+
+  /* A DRINK FOR YOU. It comes out of tonight's take. A little makes you better company (tips and
+     patience up); too much and the room blurs, your pours wobble and you walk slower. */
+  me: { cost: 6, buzz: 25, decayPerS: 0.25, tip: 1.2, patience: 0.85, slowWalk: 0.85, wobble: 0.45 },
+
+  /* GAMES. Each dartboard or pool table gives every patron this much chance of
+     staying for one more drink, up to `max` in all. */
+  games: { dart: 0.15, pool: 0.3, max: 0.5 },
+
+  /* CHAPTERS. A chapter opens when everything it `needs` is built. Its upgrades
+     and hires appear from then on. */
+  chapters: [
+    { n: 1, name: 'The Hole-in-the-Wall', needs: [] },
+    { n: 2, name: 'The Local', needs: ['tap3', 'jukebox', 'tv'] },
+  ],
+
+  /* BUZZ. Every drink adds its `buzz` times the patron's kind; water takes
+     some away. It wears off slowly. The stages are where the meter sits. */
+  buzz: {
+    decayPerS: 0.06,
+    chatty: 22, loud: 48, sloppy: 70, done: 90,
+    tip: { fresh: 1, chatty: 1.15, loud: 1.3, sloppy: 0.8, done: 0.6 },
+    loudAnnoys: 1.25,     // a loud patron drains the patience of the stools either side this much faster
+    sloppySpill: 0.22,    // the chance a sloppy patron knocks the drink over as it lands
+    waterRestS: 10,       // after a water, this long before the next order
+  },
+
+  /* WHO COMES IN. Each kind multiplies the base numbers. */
+  patrons: {
+    patienceS: 38,        // how long an order waits before they give up (the owner, 2026-11-30: 24 was too fast)
+    tabPatienceS: 30,     // how long a tab waits before they leave cash on the bar
+    settleS: [2, 4],      // sat down to first order
+    drinkS: [13, 19],     // one drink, start to finish
+    tipRate: 0.2,         // of the tab, at a perfect pour and fresh
+    kinds: {
+      regular:   { label: 'Regular', patience: 1.4, buzz: 0.8, drinks: [3, 4], tip: 1.2, shots: 0, mixed: 0.1, food: 0.15, drove: 0.5 },
+      afterwork: { label: 'After work', patience: 1.0, buzz: 1.0, drinks: [2, 3], tip: 1.0, shots: 0.1, mixed: 0.3, food: 0.25, drove: 0.6 },
+      party:     { label: 'Party crowd', patience: 0.8, buzz: 1.35, drinks: [4, 5], tip: 1.4, shots: 0.4, mixed: 0.3, food: 0.2, drove: 0.4 },
+    },
+  },
+
+  /* The arrivals for a night: how many of each kind, and when (minutes after 6 PM). */
+  arrive: {
+    regular:   { n: 4, nPerNight: 0.1, from: 0, to: 360 },
+    afterwork: { n: 7, nPerNight: 0.2, from: 0, to: 150, group: [2, 3] },
+    party:     { n: 6, nPerNight: 0.3, from: 180, to: 390, group: [1, 3] },
+    seatMul: [1, 0],       // arrivals times (a + b * seats / 6). Demand already tops six stools, so more seats seat more of it
+    repMul: [0.85, 0.05], // arrivals times (a + b * reputation stars)
+    /* RUSHES: waves on top of the steady flow, bigger every night. `from` and `to` are minutes after 6 PM. */
+    rushes: [
+      { name: 'After-work rush', kind: 'afterwork', from: 20, to: 75, n: 3, nPerNight: 0.35, group: [2, 3] },
+      { name: 'The late crush', kind: 'party', from: 270, to: 330, n: 4, nPerNight: 0.45, group: [2, 4] },
+    ],
+  },
+
+  /* GETTING HOME. A patron leaves needing a ride when they drove and are
+     sloppy or worse, or when anyone is done. The cab comes in `cabS`. */
+  ride: { cabS: 6, safeHomeStars: 1 },
+
+  /* What one patron thinks of the night, 1 to 5 stars. */
+  stars: {
+    start: 4, gaveUp: -1.5, overServed: -1.5, safeHome: 1, perfectAvg: 0.9, perfectBonus: 0.5,
+    shortPours: -0.5, water: 0.25, min: 1, max: 5,
+    repKeep: 0.7,         // reputation = this much of last night's plus the rest of tonight's
+    repStart: 3,
+  },
+
+  /* TABLE SERVICE. A patron at a table, booth or high-top waits longer,
+     nurses each drink, and tips a little more for the walk. */
+  tables: { patience: 1.8, drinkS: 1.5, tip: 1.2 },
+
+  /* VIBE. Every non-default style and every piece of decor adds vibe. Vibe
+     adds a little to tips, walk-ins and patience, each up to a cap. */
+  vibe: { tip: [0.008, 0.25], arrive: [0.006, 0.2], patience: [0.005, 0.15] },
+
+  /* THE ROOM. Bigger rooms, a longer bar, the patio. Bought after hours from
+     the Decorate menu. `needs` must be built first. */
+  expand: {
+    barExt: { name: 'Longer bar', blurb: 'The bar runs further. Two more stools.', cost: 800 },
+    wide:   { name: 'Knock out the wall', blurb: 'Four more meters of floor to the east.', cost: 1200 },
+    patio:  { name: 'Back patio', blurb: 'A courtyard out the side, string lights and all.', cost: 2000, needs: 'wide' },
+  },
+
+  /* HIRES. A hire runs part of the bar for you, a little slower than you.
+     Hired after hours, paid every night they work. The server takes the
+     tables (not the stools): pours, runs drinks, waters the sloppy, closes tabs. */
+  hires: {
+    server:    { name: 'Server', blurb: 'Runs the tables for you. Paid each night.', cost: 400, wage: 50, speed: 0.8, pourQ: 0.9, think: 1.0, works: 'tables' },
+    bartender: { name: 'Bartender', blurb: 'Works the stools with you. Paid each night.', cost: 600, wage: 70, speed: 0.8, pourQ: 0.9, think: 1.0, works: 'stools', chapter: 2 },
+    security:  { name: 'Security', blurb: 'Walks trouble out the door. Fewer fights start.', cost: 700, wage: 60, speed: 0.9, works: 'trouble', chapter: 2 },
+    cook:      { name: 'Cook', blurb: 'Fires the food the moment it is ordered.', cost: 500, wage: 40, needs: 'kitchen', chapter: 2 },
+  },
+
+  /* THE LOOK. One style per surface. The first in each list is what the bar
+     came with. `unlock` names a feat: earn it and the style is free. */
+  styles: {
+    floor: {
+      checker:  { name: 'Red checker', cost: 0, vibe: 0 },
+      planks:   { name: 'Pine planks', cost: 300, vibe: 2 },
+      tile:     { name: 'Black and white tile', cost: 350, vibe: 2 },
+      concrete: { name: 'Sealed concrete', cost: 150, vibe: 1 },
+      terrazzo: { name: 'Terrazzo', cost: 600, vibe: 3 },
+      taxi:     { name: 'Taxi checker', cost: 0, vibe: 4, unlock: 'rides' },
+    },
+    walls: {
+      brick:  { name: 'Old brick', cost: 0, vibe: 0 },
+      wood:   { name: 'Dark wood paneling', cost: 400, vibe: 2 },
+      tin:    { name: 'Pressed tin', cost: 500, vibe: 3 },
+      damask: { name: 'Red damask', cost: 450, vibe: 2 },
+      chalk:  { name: 'Chalkboard', cost: 350, vibe: 2 },
+      gold:   { name: 'Gold leaf', cost: 0, vibe: 5, unlock: 'clean' },
+    },
+    bartop: {
+      walnut: { name: 'Walnut', cost: 0, vibe: 0 },
+      oak:    { name: 'Oak', cost: 300, vibe: 1 },
+      zinc:   { name: 'Zinc', cost: 500, vibe: 2 },
+      marble: { name: 'Marble', cost: 700, vibe: 3 },
+      copper: { name: 'Hammered copper', cost: 0, vibe: 4, unlock: 'pints' },
+    },
+    stools: {
+      red:     { name: 'Red vinyl', cost: 0, vibe: 0 },
+      black:   { name: 'Black vinyl', cost: 120, vibe: 1 },
+      green:   { name: 'Green vinyl', cost: 120, vibe: 1 },
+      blue:    { name: 'Blue vinyl', cost: 120, vibe: 1 },
+      leopard: { name: 'Leopard', cost: 0, vibe: 3, unlock: 'beloved' },
+    },
+    neon: {
+      pink:    { name: 'Pink neon', cost: 0, vibe: 0 },
+      blue:    { name: 'Blue neon', cost: 100, vibe: 1 },
+      green:   { name: 'Green neon', cost: 100, vibe: 1 },
+      gold:    { name: 'Gold neon', cost: 150, vibe: 1 },
+      rainbow: { name: 'Rainbow neon', cost: 0, vibe: 3, unlock: 'tenNights' },
+    },
+    lamps: {
+      green:  { name: 'Green shades', cost: 0, vibe: 0 },
+      copper: { name: 'Copper shades', cost: 150, vibe: 1 },
+      red:    { name: 'Red shades', cost: 150, vibe: 1 },
+      milk:   { name: 'Milk glass', cost: 200, vibe: 2 },
+    },
+  },
+
+  /* THINGS YOU PLACE. Floor pieces sit on a 1 m grid (w by d cells, turned
+     with rot); wall pieces hang on a wall spot. `seats` makes it a table.
+     `wall: true` floor pieces must touch a wall; `patio: true` only go outside. */
+  items: {
+    table2:  { name: 'Table for two', cat: 'seat', cost: 220, vibe: 1, w: 2, d: 1, seats: 2 },
+    table4:  { name: 'Four-top', cat: 'seat', cost: 380, vibe: 1, w: 2, d: 2, seats: 4 },
+    booth:   { name: 'Booth', cat: 'seat', cost: 520, vibe: 3, w: 2, d: 2, seats: 4, wall: true },
+    hightop: { name: 'High-top', cat: 'seat', cost: 160, vibe: 1, w: 1, d: 1, seats: 2, stand: true },
+    picnic:  { name: 'Picnic table', cat: 'seat', cost: 300, vibe: 2, w: 2, d: 2, seats: 6, patio: true },
+    plant:   { name: 'Potted palm', cat: 'floor', cost: 60, vibe: 1, w: 1, d: 1 },
+    arcade:  { name: 'Arcade cabinet', cat: 'floor', cost: 450, vibe: 4, w: 1, d: 1, wall: true },
+    pool:    { name: 'Pool table', cat: 'floor', cost: 900, vibe: 6, w: 3, d: 2 },
+    popcorn: { name: 'Popcorn cart', cat: 'floor', cost: 150, vibe: 2, w: 1, d: 1 },
+    firepit: { name: 'Fire pit', cat: 'floor', cost: 400, vibe: 4, w: 2, d: 2, patio: true },
+    disco:   { name: 'Mirror ball', cat: 'floor', cost: 0, vibe: 5, w: 1, d: 1, unlock: 'bigNight' },
+    uncle:   { name: 'Photo of your uncle', cat: 'wall', cost: 0, vibe: 2, max: 1 },
+    poster:  { name: 'Concert poster', cat: 'wall', cost: 40, vibe: 1 },
+    pennant: { name: 'Team pennants', cat: 'wall', cost: 50, vibe: 1 },
+    clock:   { name: 'Beer clock', cat: 'wall', cost: 70, vibe: 1 },
+    chalk:   { name: 'Specials board', cat: 'wall', cost: 80, vibe: 1 },
+    bass:    { name: 'Mounted bass', cat: 'wall', cost: 90, vibe: 2 },
+    dart:    { name: 'Dartboard', cat: 'wall', cost: 120, vibe: 2 },
+    lights:  { name: 'String lights', cat: 'wall', cost: 120, vibe: 2 },
+    mirror:  { name: 'Bar mirror', cat: 'wall', cost: 150, vibe: 2 },
+    jersey:  { name: 'Framed jersey', cat: 'wall', cost: 160, vibe: 2 },
+    beer:    { name: 'Neon beer sign', cat: 'wall', cost: 200, vibe: 3 },
+  },
+  sellBack: 0.5,          // what a placed piece is worth when you take it out
+
+  /* FEATS. Do the thing, unlock the look. Counted across every night. */
+  feats: {
+    rides:     { name: 'Designated hero', text: 'Get 10 people home safe.', stat: 'safe', at: 10 },
+    pints:     { name: 'Perfect pints', text: 'Pour 100 perfect drinks.', stat: 'perfect', at: 100 },
+    clean:     { name: 'Nobody waits', text: 'Serve 30 in a night with nobody giving up.', stat: 'clean', at: 1 },
+    beloved:   { name: 'Neighborhood favorite', text: 'Reach 4.5 stars of reputation.', stat: 'rep', at: 4.5 },
+    bigNight:  { name: 'Big night', text: 'Take in $500 in one night.', stat: 'bestTake', at: 500 },
+    tenNights: { name: 'Ten nights in', text: 'Run the bar for 10 nights.', stat: 'nights', at: 10 },
+  },
+
+  economy: {
+    startCash: 0,
+    goal: { base: 210, perNight: 30, max: 380, seatCap: 1.6 }, // the max grows with seats / 6, up to seatCap times
+    goalBonus: 50,
+    /* After hours: one pad a place. Each rises into the bar when bought. */
+    upgrades: {
+      tap3:    { name: 'Third tap', blurb: 'A Dark beer on tap.', cost: 300, order: 1, arrive: 1.1 },
+      jukebox: { name: 'Jukebox', blurb: 'Music keeps them longer.', cost: 350, order: 2, patience: 1.2, drinks: 1, tip: 1.05 },
+      tv:      { name: 'TV', blurb: 'The game is on. More walk in.', cost: 450, order: 3, arrive: 1.2 },
+      mixers:  { name: 'Mixers', blurb: 'A soda gun and a speed rail. Rum and cola, vodka soda.', cost: 500, order: 4, chapter: 2 },
+      kitchen: { name: 'Kitchen', blurb: 'Wings and fries. Food sells, and it slows the buzz.', cost: 900, order: 5, chapter: 2 },
+    },
+  },
+});
+
+export const GAME = Object.freeze({ name: 'Run The Bar', bar: 'The Corner Tap' });

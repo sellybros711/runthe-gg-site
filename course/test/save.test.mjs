@@ -216,24 +216,45 @@ test('events: the route stores a guest by device, nothing from a blocked country
   assert.deepEqual((await handle({ method: 'GET', sub: 'e', country: 'US' }, db)).json, { on: true });
 });
 
-test('a hole opened on the page is opened by the server\'s own replay, on its layout', async () => {
+test('a hole opened on the page is opened by the server\'s own replay', async () => {
   const db = memoryDb(), uid = 'u7';
   await handle({ method: 'GET', sub: 'state', uid, query: { seed: '31' } }, db);
   const row = db.courses.get(uid);
-  row.state = { unlocks: { hole_4: 'clearing' }, layouts: { 4: 'short' }, reviews: [] }; row.cash = 40;
+  row.state = { unlocks: { hole_7: 'clearing' }, layouts: { 4: 'short' }, reviews: [] }; row.cash = 40;
   const start = (await handle({ method: 'GET', sub: 'state', uid, query: {} }, db)).json.course;
-  assert.equal(start.holes[3].open, false); assert.equal(start.layouts[4], 'short');
+  assert.equal(start.holes[6].open, false); assert.equal(start.holes[3].open, true); assert.equal(start.layouts[4], 'short');
   const a = play(start);
-  assert.deepEqual(a.end.result.opened, [4], 'the bot mowed the plot clear');
+  assert.deepEqual(a.end.result.opened, [7], 'the bot mowed the plot clear');
   const res = await handle({ method: 'POST', sub: 'shift', uid, body: { no: 1, v: CONFIG.version, log: a.log } }, db);
   assert.equal(res.status, 200, JSON.stringify(res.json));
   const back = (await handle({ method: 'GET', sub: 'state', uid, query: {} }, db)).json.course;
-  assert.equal(back.holes[3].open, true); assert.equal(back.holes[3].par, MAP.layouts[4].short.par);
+  assert.equal(back.holes[6].open, true); assert.equal(back.holes[6].par, MAP.holes[6].par);
+  assert.equal(back.holes[3].par, MAP.layouts[4].short.par);
   assert.deepEqual(back, a.end.course, 'the server\'s course is the page\'s');
 });
 
+test('a course from when one opened with three holes gets the starting six, and its money back for a hole not yet open', () => {
+  const row = { course: { state: { unlocks: { hole_4: 'clearing' }, layouts: { 4: 'signature' }, reviews: [] }, stars: '2', cash: '40', shifts_filed: 3, seed: 5, schema_version: 1, name: 'X', tier: 'muni' },
+    holes: MAP.holes.map(h => ({ ord: h.ord, par: h.par, open: h.ord <= 3, condition: { green: 60, fairway: 70 } })) };
+  const c = toCourse(row), paid = Math.round(CONFIG.economy.pads.hole_4.cost * CONFIG.economy.layouts.signature.cost / 5) * 5;
+  assert.deepEqual(c.holes.filter(h => h.open).map(h => h.ord), MAP.openAtStart);
+  assert.equal(c.cash, 40 + paid);
+  for (const o of [4, 5, 6]) { assert.equal(c.unlocks['hole_' + o], 'done'); assert.equal(c.layouts[o], 'classic'); }
+  assert.deepEqual(toCourse(JSON.parse(JSON.stringify(row))), c, 'the same every time it is read');
+});
+
+test('a stored course with nine hole rows reads back with all eighteen', () => {
+  const row = { course: { state: { reviews: [] }, stars: '2', cash: '0', shifts_filed: 0, seed: 5, schema_version: 1, name: 'X', tier: 'muni' },
+    holes: MAP.holes.slice(0, 9).map(h => ({ ord: h.ord, par: h.par, open: h.ord <= 3, condition: { green: 60, fairway: 70 } })) };
+  const c = toCourse(row);
+  assert.equal(c.holes.length, 18);
+  assert.deepEqual(c.holes.map(h => h.ord), Array.from({ length: 18 }, (_, i) => i + 1));
+  assert.ok(c.holes.slice(6).every(h => !h.open));
+  assert.deepEqual(c, Object.assign(newCourse(CONFIG, MAP, 5), { name: 'X' }), 'it is the game\'s own new course');
+});
+
 test('a database row reads back as the sim\'s course, whatever order its keys come in', () => {
-  const row = { course: { state: { unlocks: { hole_4: 'clearing', cart_barn: 'done' }, reviews: [3.1] }, stars: '2.40', cash: '80', shifts_filed: 2, seed: 5, schema_version: 1, name: 'X', tier: 'muni' },
+  const row = { course: { state: { unlocks: { hole_7: 'clearing', cart_barn: 'done' }, reviews: [3.1] }, stars: '2.40', cash: '80', shifts_filed: 2, seed: 5, schema_version: 1, name: 'X', tier: 'muni' },
     holes: [{ ord: 1, par: 3, open: true, condition: { fairway: 60, green: 80 } }] };
   const c = toCourse(row);
   assert.equal(c.cash, 80); assert.equal(c.stars, 2.4); assert.deepEqual(c.holes[0], { ord: 1, par: 3, open: true, green: 80, fairway: 60 });

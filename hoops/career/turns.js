@@ -7,7 +7,13 @@
    rather than nudging it. The draw is still made, so the stream does not move.
    Only the court sets it, only on a shot, and a touch of nought never does. */
 let GREEN = null;
+/* A LOST BALL SCORES NOTHING. extra.lost is a played possession (possession.js)
+   saying the ball never got to a shot: a steal, a pass picked off, the clock.
+   The draw is still made, so the stream does not move. Only the possession
+   sets it, and the simulator sends nothing. */
+let LOST = false;
 function touched(p, touch, L, k) {
+  if (LOST) return 0;
   if (touch >= 1 && GREEN && (k == null ? GREEN.one : GREEN.ft && GREEN.ft[k])) return 1;
   return touch ? clamp(p + touch * (L && duelOn(L) ? TOUCH_DUEL : TOUCH), 0.05, 0.9) : p;
 }
@@ -22,6 +28,7 @@ function choose(L, i, extra) {
     ? extra.touches.map((t) => clamp(+t, -1, 1)) : null;
   const rng = rngAt(L, 'pick:' + card.key + ':' + i);
   TRADED = null;
+  LOST = !!(extra && extra.lost === true);
   GREEN = extra && (extra.green === true || Array.isArray(extra.greens)) ? { one: extra.green === true && touch >= 1, ft: Array.isArray(extra.greens) ? extra.greens.map((g, j) => g === true && touches && touches[j] >= 1) : null } : null;
   const before = snapshot(L);
   let text = '', tone = '', beats = [], made = null, won = null, shots = null, contest = null;
@@ -61,6 +68,8 @@ function choose(L, i, extra) {
   if (made != null) res.made = made;
   if (won != null) res.won = won;
   if (shots) res.shots = shots;
+  /* A lost ball is this answer's alone. */
+  LOST = false;
   L.last = { title: card.title, label: opt.label, text, tone, diff: res.diff };
   return res;
 }

@@ -16,7 +16,7 @@
  * keeps it: the server's copy wins.
  *
  * A day played with a debug tool is never saved, here or anywhere. */
-import { newCourse, migrateCourse } from './sim.js?v=10';
+import { newCourse, migrateCourse } from './sim.js?v=18';
 
 export const KEY = 'rtc_course_v1';
 export const QUEUE_MAX = 30;
@@ -31,7 +31,7 @@ export function createStore({ cfg, map, api = '/api/course/', fetchFn, storage, 
     if (mem) return mem;
     let d = null;
     try { d = JSON.parse(ls.getItem(KEY)); } catch (e) { d = null; }
-    if (!d || !Array.isArray(d.queue) || !migrateCourse(d.course, cfg)) d = fresh();
+    if (!d || !Array.isArray(d.queue) || !migrateCourse(d.course, cfg, map)) d = fresh();
     return (mem = d);
   }
   function write() { try { ls.setItem(KEY, JSON.stringify(mem)); } catch (e) { /* a browser that will not save keeps the session in memory */ } }
