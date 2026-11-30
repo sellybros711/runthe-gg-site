@@ -1169,6 +1169,18 @@ var CSS = [
 'body:has(#cr-sheet:not([hidden]) .cr-yr) .k-toasts{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 12px);}',
 /* one tap continues, and the button is always on the sheet however short the screen */
 '.cr-yr-foot{position:sticky;bottom:0;flex:0 0 auto;margin:0 calc(var(--k-s-4)*-1);padding:8px var(--k-s-4) calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(14,18,37,0),#0e1225 26%);}',
+/* THE HELD SUMMER: one line and Change, on the year summary and on Now */
+'.cr-sm{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin:8px 0 0;padding:8px 8px 8px 12px;background:rgba(62,207,142,.1);box-shadow:inset 4px 0 0 var(--k-good);}',
+'.cr-sm p{margin:0;min-width:0;}',
+'.cr-sm-l{display:block;font:800 14px/1.25 var(--k-f-text);color:#fff;overflow-wrap:anywhere;}',
+'.cr-sm-h{display:block;margin-top:2px;font:500 12.5px/1.35 var(--k-f-text);color:var(--k-ink-2);}',
+'.cr-sm .cr-sm-b{min-height:44px;min-width:0;padding:0 12px;font-size:12px;letter-spacing:.08em;}',
+'#cr-sheet .cr-yr .cr-sm{margin:0;}',
+'.cr-smp .k-h1{margin:6px 0 12px;}',
+'.cr-smp .k-opts{margin:0 0 12px;}',
+'.cr-smp-o .cr-smp-on{align-self:center;font:800 10px/1.2 var(--k-f-text);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;}',
+'#cr-sheet .cr-yr .cr-smp{padding:var(--k-s-4) 0;}',
+'.cr-lt-job p.cr-lt-life{margin-top:4px;font-weight:500;}',
 /* ── people and money (the BitLife plan, phases 2 and 3) ── */
 '.cr-acts.cr-life{margin-top:4px;}',
 '.cr-acts .cr-lfbtn{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;font-size:13px;letter-spacing:.08em;}',
@@ -1323,6 +1335,9 @@ var CSS = [
 '.cr-lt-job p{margin:0;font:600 14px/1.4 var(--k-f-text);color:var(--k-ink-2);}.cr-lt-job p b{color:var(--k-gold);}',
 '#s-car .cr-lt-figs .down b{color:#ff8a80;text-shadow:none;}',
 '.cr-lt-hp{display:flex;align-items:center;gap:8px;}.cr-lt-hp .k-pips{display:flex;gap:1px;}',
+'.cr-lt-acts{margin:0 0 4px;}',
+'.cr-ltpp-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;}.cr-ltpp-h .k-eyebrow{margin:0;}',
+'.cr-ltpp-x{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;font-size:12px;letter-spacing:.08em;}',
 '.cr-lt-dock{position:sticky;bottom:0;z-index:5;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(7,9,18,0),#070912 40%);}',
 '#s-car .k-panel.cr-pgcard{padding:0;overflow:hidden;}',
 '.cr-pgcard .cr-band{display:flex;align-items:center;gap:8px;padding:9px 14px;font:400 10px/1.3 var(--k-f-pixel);letter-spacing:.06em;text-transform:uppercase;color:#120b04;background:var(--k-gold);}',
@@ -2101,7 +2116,8 @@ window.addEventListener('resize', function(){ if (onScreen && onScreen()) fitTra
 /* THE YEAR'S TEXT (the BitLife pace, 2026-11-24). One press of Age up can play
    several stretches, so what comes back is a year of beats, not a stretch of
    them. The feed is the headlines: the record as it stands (the latest, not
-   one a stretch), your role, an award, a trade, an injury. News from around
+   one a stretch), your role, an award, a trade, an injury, the summer done at
+   tip-off. News from around
    the league folds under them, and so does anything past FEED_MAX lines, with
    the toned beats (gold, good, bad) kept ahead of the plain ones. Nothing is
    dropped: the fold opens. */
@@ -2116,7 +2132,9 @@ function feedOf(list){
   });
   if (head.length > FEED_MAX) {
     var keep = [];
-    head.forEach(function(b, i){ if (b.tone || b.kind === 'record' || b.kind === 'year') keep.push(i); });
+    /* the summer he planned, done at tip-off, is a headline whatever else the press played */
+    head.forEach(function(b, i){ if (b.kind === 'summer') keep.push(i); });
+    head.forEach(function(b, i){ if (keep.indexOf(i) < 0 && (b.tone || b.kind === 'record' || b.kind === 'year')) keep.push(i); });
     head.forEach(function(b, i){ if (keep.indexOf(i) < 0) keep.push(i); });
     keep = keep.slice(0, FEED_MAX);
     var out = [];
@@ -2217,6 +2235,8 @@ function stageHtml(L, fresh){
         + (WV.left ? '<i aria-label="' + WV.left + ' nights left this year">' + WV.left + '</i>' : '') + '</button>';
       out += '</div>' + wildSitHtml(WV, 'cr-now-sit');
     }
+    /* the held summer, until the season tips off */
+    out += summerLineHtml(L, 'cr-now-sm');
     out += tk;
   }
   return '<div class="cr-stage" id="cr-stage">' + out + '</div>';
@@ -2330,27 +2350,34 @@ function roleWord(L, p){
 }
 /* Why an act shows and cannot be taken: the engine says which (`why`: the
    year's time, this person already, or the cash) and this is its sentence. */
+/* What the acts are counted over, in the engine's word (C.bondsPeriod): a
+   year in the career, four years a press in the later life. */
+function bondPer(L){ return C.bondsPeriod ? C.bondsPeriod(L) : 'year'; }
+function bondThis(L){ var p = bondPer(L); return p === 'year' ? 'this year' : 'these ' + p; }
 function bondWhy(L, p, a){
   if (a.ok) return '';
-  if (a.why === 'year') return 'No time left this year';
-  if (a.why === 'person') return 'One act a person each year';
+  if (a.why === 'year') return 'No time left ' + bondThis(L);
+  if (a.why === 'person') return 'One act a person ' + (bondPer(L) === 'year' ? 'each year' : 'every ' + bondPer(L));
   if (a.why === 'cash') return 'Costs ' + money(a.cost) + '. You have ' + money(L.cash) + '.';
   return 'Not open right now';
 }
 function lifeShut(L){ return L.pending.length ? 'A decision is waiting. Answer it first.' : C.isAm && C.isAm(L) ? 'This opens when you reach the league.' : ''; }
-function peopleHtml(L){
+/* `only`: the people C.peopleOpen lists and nobody else (the later life,
+   where the locker room, the press and real men are not his to see). */
+function peopleHtml(L, only){
   /* everybody in the ledger, with the engine's mood word (C.peopleAll) */
   var all = C.peopleAll ? C.peopleAll(L).map(function(p){ return { id: p.id, p: p }; }) : Object.keys(L.people || {}).map(function(k){ return { id: k, p: L.people[k] }; });
   var open = C.peopleOpen ? C.peopleOpen(L) : [], on = {};
   open.forEach(function(p){ on[p.id] = 1; });
   var mingle = C.actsOpen(L).filter(function(a){ return a.id === 'mingle'; })[0];
-  if (!all.length && !mingle) return '<p class="k-small">Nobody yet. Give it a season.</p>';
+  if (only) all = [];
+  else if (!all.length && !mingle) return '<p class="k-small">Nobody yet. Give it a season.</p>';
   var out = '';
   if (open.length || mingle) {
     var left = C.bondsLeft(L), max = C.BOND_MAX, pips = '';
     for (var i = 0; i < max; i++) pips += '<i' + (i < left ? ' class="on"' : '') + '></i>';
     out += '<div class="cr-pp-head" id="cr-pp-head"><span class="cr-pp-pips" aria-hidden="true">' + pips + '</span>'
-      + '<p><b id="cr-pp-left">' + left + ' of ' + max + '</b> left this year. One a person.</p></div>';
+      + '<p><b id="cr-pp-left">' + left + ' of ' + max + '</b> left ' + bondThis(L) + '. One a person.</p></div>';
   } else {
     var shut = lifeShut(L);
     if (shut) out += '<p class="cr-life-shut" id="cr-pp-shut" role="note">' + K.iconHtml('lock', 2) + '<span>' + esc(shut) + '</span></p>';
@@ -2362,7 +2389,7 @@ function peopleHtml(L){
       + '<span class="cr-ava ' + tone + '" aria-hidden="true">' + esc(initials(p.n)) + '</span>'
       + '<span class="cr-ppt"><b>' + esc(p.n) + '</b><small>' + esc(roleWord(L, p)) + ' · since ' + p.met + '</small></span>'
       + '<span class="cr-ppm"><span class="cr-mood ' + tone + '">' + esc(p.mood) + '</span>' + relBar(p.rel, '') + '</span>'
-      + (note || p.used ? '<span class="note">' + (p.used ? '<i class="cr-ppdone">Done this year</i>' : '') + esc(note) + '</span>' : '') + '</button></li>';
+      + (note || p.used ? '<span class="note">' + (p.used ? '<i class="cr-ppdone">Done ' + bondThis(L) + '</i>' : '') + esc(note) + '</span>' : '') + '</button></li>';
   };
   if (mingle && !open.some(function(p){ return p.group === 'partner'; })) {
     var why = moveWhy(L, mingle);
@@ -2388,8 +2415,11 @@ function peopleHtml(L){
   return out;
 }
 /* ONE PERSON: who they are to him, what they remember, and what he can do. */
+/* The life the People screen is showing: the career, or the man behind his
+   Hall card while the rest of his life is played. */
+function lifeNow(){ var st = store(); return st.cur || (view === 'later' && st.last ? restOf(st.last) : null); }
 function openPerson(pid){
-  var L = store().cur, p = L && C.peopleOpen(L).filter(function(x){ return x.id === pid; })[0];
+  var L = lifeNow(), p = L && C.peopleOpen(L).filter(function(x){ return x.id === pid; })[0];
   if (!p) return;
   var tone = PP_TONE[p.mood] || '', left = C.bondsLeft(L);
   var notes = p.notes.slice().reverse().map(function(n){ return '<li><span class="yr">' + n[0] + '</span>' + esc(n[1]) + '</li>'; }).join('');
@@ -2407,7 +2437,7 @@ function openPerson(pid){
     + '<div class="cr-ppm"><span class="cr-mood ' + tone + '" id="cr-pp-mood">' + esc(p.mood) + '</span>' + relBar(p.rel, p.mood) + '</div></div></div>'
     + (notes ? '<h3 class="cr-sub">They remember</h3><ul class="cr-list cr-ppnotes">' + notes + '</ul>' : '')
     + '<h3 class="cr-sub">What you can do</h3>'
-    + '<p class="cash cr-pp-time"><b id="cr-pa-left">' + left + ' of ' + C.BOND_MAX + '</b> left this year.' + (p.used ? ' You already made time for ' + esc(String(p.n).split(' ')[0]) + '.' : '') + '</p>'
+    + '<p class="cash cr-pp-time"><b id="cr-pa-left">' + left + ' of ' + C.BOND_MAX + '</b> left ' + bondThis(L) + '.' + (p.used ? ' You already made time for ' + esc(String(p.n).split(' ')[0]) + '.' : '') + '</p>'
     + '<ul class="cr-mvlist cr-palist" style="--g:#f29ab0">' + acts + '</ul>'
     + '<button class="k-btn k-sec k-block" id="cr-sheet-x" type="button">Close</button>', p.n, 'cr-ppsheet');
   var sh = $('cr-sheet');
@@ -2420,11 +2450,11 @@ function lifeDone(at, res, before){
   stage = { beats: [], result: res, draft: null, delta: before, at: at };
   save();
   render();
-  var el = at === 'people' ? document.querySelector('#s-car .cr-tabsec') : $('cr-money');
+  var el = at === 'people' ? document.querySelector('#s-car .cr-tabsec, #cr-ltpp') : $('cr-money');
   if (el) { var r = el.getBoundingClientRect(); if (r.top < 102 || r.top > window.innerHeight * 0.5) window.scrollTo({ top: Math.max(0, window.scrollY + r.top - 112), behavior: REDUCED ? 'auto' : 'smooth' }); }
 }
 function doBond(pid, aid){
-  var L = store().cur;
+  var L = lifeNow();
   if (!L || !L.people[pid]) return;
   var before = snap(L);
   var res = C.personAct(L, pid, aid);
@@ -2598,37 +2628,31 @@ function goMoney(){
    he knows (Team), and a night out ends back on Now, where an arrest lands
    as the card on top. Nobody real is named or drawn on it. */
 var WILD_ICON = { casino: 'cash', bookie: 'ball', party: 'tophat', pills: 'bandage', rehab: 'heart' };
-var WILD_SIT = { jail: 'You are inside.', probation: 'The league has you sitting out.', betting: 'Suspended for betting.', test: 'Suspended for a failed test.', rehab: 'You are in rehab.', owed: 'Serving a suspension.' };
-var WILD_REC = { arrest: 'Arrested', jail: 'Time inside', probation: 'Suspended after an arrest', betting: 'Suspended for betting', test: 'Suspended for a failed test', rehab: 'Sat out for rehab', owed: 'Suspended' };
 var wildSel = null;
 function capFirst(t){ t = String(t); return t.charAt(0).toUpperCase() + t.slice(1); }
-/* Why a night shows and cannot be had: wildOpen says ok is false when the
-   year's nights are spent or the bank cannot cover the price or the least
-   stake. */
+/* Why a night shows and cannot be had, in the engine's words: wildOpen marks
+   every closed night with `why` (the year's nights are spent, it is not for
+   him yet, the bank cannot cover it) and says it in `note`. */
 function wildWhy(L, V, a){
   if (a.ok) return '';
-  /* a night that is not for him yet: the engine says why (too young, nothing hurts, no habit) */
-  if (a.why === 'shut' && a.note) return a.note;
-  if (V.left <= 0) return 'No nights left this year';
-  var need = Math.max(a.cost, a.min);
-  if (L.cash < need) return 'Needs ' + money(need) + '. You have ' + money(L.cash) + '.';
-  return 'Not open right now';
+  return a.note || 'Not open right now.';
 }
-/* Sitting out now, or games owed next season: one line, the engine's numbers. */
+/* Sitting out now, or games owed next season: one line. A suspension being
+   served is the engine's sentence (sitting.text). */
 function wildSit(V){
   if (!V) return '';
-  if (V.sitting) return (WILD_SIT[V.sitting.why] || 'You are sitting out.') + ' Out through game ' + V.sitting.until + '.';
-  if (V.owed) return 'You owe ' + V.owed + (V.owed === 1 ? ' game.' : ' games.') + ' They start on opening night.';
+  if (V.sitting) return V.sitting.text || 'You are sitting out. Out through game ' + V.sitting.until + '.';
+  /* games owed are the engine's sentence too (owedText) */
+  if (V.owed) return V.owedText;
   return '';
 }
 function wildSitHtml(V, id){
   var t = wildSit(V);
   return t ? '<p class="cr-wd-sit" id="' + id + '" role="note">' + K.iconHtml('lock', 2) + '<span>' + esc(t) + '</span></p>' : '';
 }
+/* The record counted is the engine's (wildOpen().counts). */
 function wildCount(V){
-  var n = { arrest: 0, susp: 0, jail: 0 };
-  V.record.forEach(function(r){ if (r.what === 'arrest') n.arrest++; else if (r.what === 'jail') n.jail++; else if (r.what !== 'rehab') n.susp++; });
-  return n;
+  return { arrest: V.counts.arrests, susp: V.counts.suspensions, jail: V.counts.inside };
 }
 function wildHtml(L, V){
   var pips = '';
@@ -2641,7 +2665,7 @@ function wildHtml(L, V){
   out += V.acts.length ? '<ul class="cr-mvlist cr-wdlist" style="--g:#e5483f">' + V.acts.map(function(a){
     var why = wildWhy(L, V, a);
     var chip = a.amt ? 'You pick the stake' : a.cost ? money(a.cost) : 'Free';
-    return '<li><button type="button" class="cr-mv cr-wa' + (a.ok ? '' : ' is-off') + '" data-wact="' + a.id + '"' + ' aria-label="' + esc(a.name + '. ' + a.blurb + (why ? ' ' + why + '.' : '')) + '">'
+    return '<li><button type="button" class="cr-mv cr-wa' + (a.ok ? '' : ' is-off') + '" data-wact="' + a.id + '"' + ' aria-label="' + esc(a.name + '. ' + a.blurb + (why ? ' ' + why : '')) + '">'
       + '<span class="cr-mvic">' + K.iconHtml(WILD_ICON[a.id] || 'flame', 4) + '</span>'
       + '<span class="cr-mvt"><b>' + esc(a.name) + '</b><small>' + esc(a.blurb) + '</small><span class="cr-mvchips"><span class="cr-mvchip">' + esc(chip) + '</span>'
       + (why ? '<span class="cr-mvchip why">' + esc(why) + '</span>' : '') + '</span></span></button></li>';
@@ -2660,7 +2684,8 @@ function wildHtml(L, V){
   out += '<h3 class="cr-sub">Your record</h3><div class="cr-leg cr-wd-rec" id="cr-wd-rec"><div><b id="cr-wd-arr">' + nc.arrest + '</b><span>Arrests</span></div>'
     + '<div><b id="cr-wd-susp">' + nc.susp + '</b><span>Suspensions</span></div><div><b id="cr-wd-jail">' + nc.jail + '</b><span>Time inside</span></div></div>';
   out += V.record.length ? '<ul class="cr-list cr-wd-reclist">' + V.record.slice().reverse().map(function(r){
-    return '<li><span class="yr">' + r.y + '</span>' + esc(WILD_REC[r.what] || 'On the record') + (r.g ? ' · ' + r.g + (r.g === 1 ? ' game' : ' games') : '') + '</li>';
+    /* the record in the engine's words (record[].text) */
+    return '<li><span class="yr">' + r.y + '</span>' + esc(r.text || 'On the record.') + '</li>';
   }).join('') + '</ul>' : '<p class="k-small cr-dnone">Clean. Nothing on it.</p>';
   return out + '<button class="k-btn k-sec k-block" id="cr-sheet-x" type="button">Close</button>';
 }
@@ -3223,6 +3248,8 @@ function wireLife(L, d){
   /* people and money */
   var gw = $('cr-go-wild');
   if (gw) gw.onclick = openWild;
+  var sm = root.querySelector('#cr-now-sm .cr-sm-b');
+  if (sm) sm.onclick = openSummer;
   var gp = $('cr-go-people'), gm = $('cr-go-money'), mg = $('cr-pp-mingle');
   if (gp) gp.onclick = goPeople;
   if (gm) gm.onclick = goMoney;
@@ -3461,6 +3488,8 @@ function yearHtml(yr){
     + '<div class="cr-yr-cash two"><div><small>Net worth</small><b id="cr-yr-worth">' + money(s.worth) + '</b></div>'
     + '<div><small>Upkeep a year</small><b id="cr-yr-upkeep">' + money(s.upkeep) + '</b></div></div>'
     + '<div class="cr-yr-meters" id="cr-yr-meters">' + meters + '</div>'
+    /* the summer the engine is holding for the year that just opened */
+    + summerLineHtml(store().cur, 'cr-yr-sm')
     + '<div class="cr-yr-foot"><button class="k-btn k-block k-big" id="cr-yr-go" type="button">Continue</button></div>';
 }
 /* The summary is a sheet like every other (focus goes in, Escape, back and
@@ -3471,8 +3500,7 @@ function openYear(yr, then){
   if (!sh || !yr) { if (then) then(); return; }
   var k = skin(yr.s.team), box = sh.querySelector('.in');
   box.className = 'k-sheet in cr-yr';
-  box.innerHTML = yearHtml(yr);
-  box.scrollTop = 0;
+  drawYear(box, yr);
   sh.classList.remove('cr-flat');
   if (k) K.theme(box, k.primary, k.secondary);
   yearOpen = true;
@@ -3481,7 +3509,87 @@ function openYear(yr, then){
     dlg = null; yearOpen = false; box.removeAttribute('style'); box.className = 'k-sheet in'; box.innerHTML = '';
     if (then) then();
   } });
+  /* Continue holds the focus, as it always has: Change sits ahead of it in the sheet */
+  var go = $('cr-yr-go'); if (go) go.focus({ preventScroll: true });
+}
+function drawYear(box, yr){
+  box.innerHTML = yearHtml(yr);
+  box.scrollTop = 0;
   $('cr-yr-go').onclick = closeOff;
+  var ch = box.querySelector('#cr-yr-sm .cr-sm-b');
+  if (ch) ch.onclick = function(){ drawYearSummer(box, yr); };
+}
+
+/* ─── THE HELD SUMMER (the owner's call, 2026-11-26) ──────────────────────
+   A routine summer is no longer a card. The engine holds a plan from the turn
+   of the year until the season tips off, and does it then. What a player
+   sees is one line, "Your summer: <program>" with its hint and a Change
+   button: on the year summary, and on Now for as long as the plan is held.
+   Change lists the programs on offer this summer, the planned one marked. A
+   tap is C.summerPick and nothing else, saved at once, and the line reads the
+   new plan. EVERY WORD OF A PROGRAM IS C.summerOf's: its label and its hint
+   are never restated here. At tip-off the engine's `summer` beat is one of
+   the feed's headlines (feedOf). */
+function summerLineHtml(L, id){
+  var S = L && C.summerOf ? C.summerOf(L) : null;
+  if (!S) return '';
+  return '<div class="cr-sm" id="' + id + '" data-summer="' + esc(S.key) + '">' + K.iconHtml('dumbbell', 2)
+    + '<p><b class="cr-sm-l">Your summer: ' + esc(S.label) + '</b><small class="cr-sm-h">' + esc(S.hint) + '</small></p>'
+    + '<button class="k-btn k-sec cr-sm-b" type="button" aria-label="Change your summer">Change</button></div>';
+}
+function summerPickHtml(S, back){
+  return '<div class="cr-smp" id="cr-smp"><div class="k-eyebrow">' + K.iconHtml('dumbbell', 2) + 'Before the season</div>'
+    + '<h3 class="k-h1" id="cr-smp-h" tabindex="-1">Your summer</h3>'
+    + '<ol class="k-opts cr-smp-list">' + S.options.map(function(o){
+      var on = o.key === S.key;
+      return '<li><button type="button" class="k-opt cr-smp-o' + (on ? ' is-chosen' : '') + '" data-summer="' + esc(o.key) + '" aria-pressed="' + on + '">'
+        + '<span><span class="cr-ol">' + esc(o.label) + '</span><small>' + esc(o.hint) + '</small></span>' + (on ? '<span class="k-tone cr-smp-on">Your plan</span>' : '') + '</button></li>';
+    }).join('') + '</ol>'
+    + '<button class="k-btn k-sec k-block" id="cr-smp-x" type="button">' + (back ? 'Back' : 'Close') + '</button></div>';
+}
+/* A tap on a program: the engine changes the plan, and it is saved. */
+function summerTake(key){
+  var L = store().cur;
+  if (!L || !C.summerPick) return false;
+  var S = C.summerOf(L);
+  if (!S) return false;
+  if (key !== S.key) { if (!C.summerPick(L, key)) return false; save(); }
+  return true;
+}
+/* Now was drawn under the summary before the plan was changed on it: its
+   line is redrawn in place, so the summary never closes on the old plan. */
+function summerNowSync(){
+  var e = $('cr-now-sm'), L = store().cur;
+  if (!e || !L) return;
+  var t = document.createElement('div');
+  t.innerHTML = summerLineHtml(L, 'cr-now-sm');
+  if (!t.firstChild) return;
+  e.parentNode.replaceChild(t.firstChild, e);
+  var b = document.querySelector('#cr-now-sm .cr-sm-b');
+  if (b) b.onclick = openSummer;
+}
+/* From Now: its own sheet, and the line on Now reads the new plan. */
+function openSummer(){
+  var L = store().cur, S = L && C.summerOf ? C.summerOf(L) : null;
+  if (!S || yearOpen) return;
+  openSheet(summerPickHtml(S, false), 'Your summer', 'cr-smsheet');
+  var done = function(){ closeOff(); if (onScreen()) render(); var b = document.querySelector('#cr-now-sm .cr-sm-b'); if (b) b.focus({ preventScroll: true }); };
+  $('cr-sheet').querySelectorAll('.cr-smp-o').forEach(function(b){ b.onclick = function(){ if (summerTake(b.getAttribute('data-summer'))) done(); }; });
+  $('cr-smp-x').onclick = done;
+  var h = $('cr-smp-h'); if (h) h.focus({ preventScroll: true });
+}
+/* From the year summary: the same list in the summary's own sheet, and back
+   to the summary. The sheet stays the one dialog, so every way of closing it
+   is still the one tap that continues. */
+function drawYearSummer(box, yr){
+  var L = store().cur, S = L && C.summerOf ? C.summerOf(L) : null;
+  if (!S) return;
+  box.innerHTML = summerPickHtml(S, true);
+  box.scrollTop = 0;
+  var back = function(){ drawYear(box, yr); var b = box.querySelector('#cr-yr-sm .cr-sm-b'); if (b) b.focus({ preventScroll: true }); };
+  box.querySelectorAll('.cr-smp-o').forEach(function(b){ b.onclick = function(){ if (summerTake(b.getAttribute('data-summer'))) { summerNowSync(); back(); } }; });
+  $('cr-smp-x').onclick = back;
+  var h = $('cr-smp-h'); if (h) h.focus({ preventScroll: true });
 }
 function doChoose(i){
   var L = store().cur;
@@ -4428,6 +4536,7 @@ function openLater(card){
   }
   stage = { beats: [], result: null, draft: null };
   view = 'later';
+  ltSub = null;
   K.wipe();
   render();
   window.scrollTo(0, 0);
@@ -4450,13 +4559,29 @@ function laterView(card){
   var R = restOf(card), LT = R && C.laterOf(R);
   if (!LT || !LT.on) return finalView(card);
   var c = R.pending[0] || null;
+  /* HIS PEOPLE: the career's People screen and person sheet, on the people
+     C.peopleOpen lists now (family, friends, a partner, old rivals). A card
+     that waits comes first, as on Now. The badge is C.bondsLeft, as on Now. */
+  var open = c || !C.peopleOpen ? [] : C.peopleOpen(R);
+  if (ltSub === 'people' && !c) {
+    return laterTop(card, 'After basketball')
+      + '<section class="k-panel cr-sec cr-ltpp" id="cr-ltpp" aria-label="People"><div class="cr-ltpp-h"><h3 class="k-eyebrow">' + K.iconHtml('people', 2) + 'People</h3>'
+      + '<button class="k-btn k-sec cr-ltpp-x" id="cr-ltpp-x" type="button">' + K.iconHtml('back', 2) + '<span>His life</span></button></div>'
+      + peopleHtml(R, true) + '</section>';
+  }
+  ltSub = null;
+  var pl = open.length ? C.bondsLeft(R) : 0;
+  var ppl = open.length ? '<div class="cr-acts cr-life cr-lt-acts"><button class="k-btn k-sec cr-lfbtn" id="cr-lt-people" type="button">' + K.iconHtml('people', 2) + '<span>People</span>'
+    + (pl ? '<i aria-label="' + pl + ' left ' + bondThis(R) + '">' + pl + '</i>' : '') + '</button></div>' : '';
   var feed = stage.beats && stage.beats.length ? '<ul class="k-panel k-tight cr-beats cr-lt-feed k-in" id="cr-lt-feed">' + stage.beats.map(function(b, i){
     return '<li class="' + (b.tone || '') + '" style="animation-delay:' + (REDUCED ? 0 : i * 90) + 'ms">' + esc(b.text) + '</li>'; }).join('') + '</ul>' : '';
   return laterTop(card, 'After basketball')
     + '<div class="cr-ltgrid"><section class="k-panel cr-lt" id="cr-lt" aria-label="His life now">'
     + '<div class="cr-lt-head"><div class="cr-yr-age cr-lt-age"><small>Age</small><b id="cr-lt-age">' + LT.age + '</b></div>'
     + '<div class="cr-lt-job"><span class="k-eyebrow">' + (LT.years ? LT.years + (LT.years === 1 ? ' year' : ' years') + ' after the game' : 'The first year after the game') + '</span>'
-    + '<h3 class="k-h1" id="cr-lt-title">' + esc(LT.title) + '</h3><p><b id="cr-lt-pay">' + esc(money(LT.pay)) + '</b> a year</p></div></div>'
+    + '<h3 class="k-h1" id="cr-lt-title">' + esc(LT.title) + '</h3><p><b id="cr-lt-pay">' + esc(money(LT.pay)) + '</b> a year</p>'
+    /* his family now, in the engine's line */
+    + (LT.life ? '<p class="cr-lt-life" id="cr-lt-life">' + esc(LT.life) + '.</p>' : '') + '</div></div>'
     + '<div class="cr-leg cr-lt-figs"><div><b id="cr-lt-cash">' + esc(money(LT.cash)) + '</b><span>Cash</span></div>'
     + '<div><b id="cr-lt-worth">' + esc(money(LT.worth)) + '</b><span>Net worth</span></div>'
     + '<div class="' + (LT.health < 40 ? 'down' : '') + '"><b id="cr-lt-health">' + LT.health + '</b><span>Health</span></div></div>'
@@ -4464,8 +4589,8 @@ function laterView(card){
     + '</section><div class="cr-lt-main">'
     + (stage.result ? '<div class="k-panel k-receipt cr-result cr-lt-res k-in" aria-live="polite"><div class="cr-you">You: ' + esc(stage.result.label || '') + '</div><p class="k-what">' + esc(stage.result.text || '') + '</p></div>' : '')
     + feed
-    + (c ? pageCardHtml(c) : '<div class="cr-lt-dock"><button class="k-btn k-block k-big cr-age" id="cr-lt-go" type="button"><span class="cr-age-w">' + K.iconHtml('up', 2) + 'Age up</span>'
-      + '<small class="cr-age-n">' + C.LATER_STEP + ' years go by</small></button></div>')
+    + (c ? pageCardHtml(c) : ppl + '<div class="cr-lt-dock"><button class="k-btn k-block k-big cr-age" id="cr-lt-go" type="button"><span class="cr-age-w">' + K.iconHtml('up', 2) + 'Age up</span>'
+      + '<small class="cr-age-n" id="cr-lt-next">' + esc(LT.next || C.LATER_STEP + ' years go by') + '</small></button></div>')
     + '</div></div>';
 }
 /* THE LAST PAGE: the line, the ribbon, the life card. */
@@ -4476,7 +4601,15 @@ function laterEndHtml(card){
     + ribbonHtml(card.ribbon, 'cr-lt-rib') + lifeCardHtml(card.lc, 'cr-lt-lc')
     + '<div class="cr-btnrow"><button class="k-btn" id="cr-lt-share" type="button">Share his life</button><button class="k-btn k-sec" id="cr-lt-card" type="button">Back to his card</button></div></div>';
 }
-function laterBack(){ view = null; stage = { beats: [], result: null, draft: null }; render(); window.scrollTo(0, 0); }
+var ltSub = null;
+function laterPeople(on){
+  ltSub = on ? 'people' : null;
+  if (stage.at === 'people') stage = { beats: [], result: null, draft: null };
+  render();
+  window.scrollTo(0, 0);
+  var f = $(on ? 'cr-ltpp-x' : 'cr-lt-people'); if (f) f.focus({ preventScroll: true });
+}
+function laterBack(){ view = null; ltSub = null; stage = { beats: [], result: null, draft: null }; render(); window.scrollTo(0, 0); }
 function wireLater(card){
   $('cr-home').onclick = goHome;
   $('cr-lt-back').onclick = laterBack;
@@ -4484,6 +4617,9 @@ function wireLater(card){
   var sh = $('cr-lt-share'); if (sh) sh.onclick = function(){ shareLife(card); };
   var go = $('cr-lt-go'); if (go) go.onclick = function(){ doLater(card); };
   $('s-car').querySelectorAll('#cr-pgcard .cr-choice').forEach(function(b){ b.onclick = function(){ doLaterChoose(card, +b.getAttribute('data-i')); }; });
+  var pp = $('cr-lt-people'); if (pp) pp.onclick = function(){ laterPeople(true); };
+  var px = $('cr-ltpp-x'); if (px) px.onclick = function(){ laterPeople(false); };
+  $('s-car').querySelectorAll('#cr-ltpp [data-person]').forEach(function(b){ b.onclick = function(){ openPerson(b.getAttribute('data-person')); }; });
 }
 function laterArm(){
   var els = $('s-car').querySelectorAll('.cr-choice, #cr-lt-go');
@@ -4522,6 +4658,7 @@ function laterDone(card, R){
   card.lc = C.lifeCard(R);
   syncCard(card);
   st.rest = null;
+  ltSub = null;
   stage = { beats: [], result: null, draft: null };
   save();
   K.wipe();

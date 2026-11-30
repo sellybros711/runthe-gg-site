@@ -22,7 +22,9 @@ A small fix that only touches code can go ahead without it.
 
 ```
 node soccer/check-db-reads.mjs                what a finished game reads; no poll while hidden (CI: soccer-checks)
-node soccer/check-club.mjs                    the club side: names, squads, balance, a whole club run (--quick, --names)
+node soccer/check-guest-daily.mjs             a guest's Daily: the Function, then the page (--quick: the Function only)
+psql -d sdg -f supabase/test/soccer_daily_guest_test.sql    189 against a real Postgres (createdb sdg first)
+node soccer/check-club.mjs                    the club side: names, squads, balance, the season's odds, a whole season (--quick, --names)
 node scripts/check-dashes.mjs soccer/<file>    soccer/ is not in GUARDED yet: check what you touch
 node scripts/check-cachebust.mjs               gameLogic.js and the assets the page pins
 node scripts/check-adsense.mjs                 the Pitch's banner screens and slots
@@ -52,9 +54,21 @@ node scripts/check-home-games.mjs              the home page card
   rename into one name in `NAMES`: that list is for brands and spelling pairs only.
 - The club cup is **The Club Cup**. No club screen says "World Cup" except a man's own
   World Cups line; shared copy goes through `cw()`.
+- **The club side plays a season** (the owner's call, 2026-11-26), not the World Cup run with
+  clubs swapped in: a ten club league in three blocks of three, a transfer window after the first
+  two (one spin: sign one man for the weakest in his position, or keep the XI), and The Club Cup
+  for the top four. The rules and the league's own match model are in `soccer/club.js`
+  (`SEASON`); the screen is `renderSeason()`. `check-club` holds the title odds by squad rating.
+  Change the model, the bands or the pool and rerun it, and move any copy that quotes a chance.
 - The cup's sides sit on the World Cup pool's rating scale, and the wheel is weighted by squad
   size, so both sides draft to the same strength and the published odds hold for both.
   `check-club` measures it. Change the spin or the pool and rerun it.
+- **The club pool** (`data/club_players.json`, the Rosters Agent's, refreshed monthly) is who else
+  was at a club besides its World Cup men. Its squads replace the World Cup ones for the clubs and
+  decades it lists (`buildPool`, `mergeUnits`). Load it with `fetch(url, { cache: 'no-cache' })`
+  and **no `?v=`** (the refresh cannot bump one), only for the club side, and never depend on it:
+  with the file missing the club side plays on World Cup squads. A man who never went to a World
+  Cup has an id the server does not know (`wd:` person key, `rated: 'rule'`).
 - Until its boards exist, a club run writes nothing to the server, and its door shows only after
   `/soccer/?club=1`.
 
@@ -76,6 +90,13 @@ node scripts/check-home-games.mjs              the home page card
 - The 11 spins come from the UTC date and the theme (`buildDailySequence`). No re-spins. The
   server keeps the first attempt of the day (`submit_daily`). Nothing on the page may let a later
   attempt replace it.
+- **Guests play it, under a generated name** (the owner's call, 2026-11-26). A guest's result goes
+  through `/api/pitch-guest` (a Function with the service role, `supabase/189`), never an anonymous
+  sign-in. The page sends eleven ids and never a score. Guest days live in `soccer_daily_guest`
+  (no foreign key), the board reads the `daily_board` view, and a sign-in moves the days onto the
+  account (`claimGuestDaily`). A guest gets no streak, badge or profile, and enters no contest.
+- The Daily's score is one function, `_soccer_squad_overall`. `submit_daily` and the guest path
+  both call it. Change the formula there and in `G.computeResult` and `applyLeadershipBonus` together.
 
 **The database**
 

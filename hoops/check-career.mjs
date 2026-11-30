@@ -1911,11 +1911,15 @@ section('23b. no real man can be acted on, and the wild side and the later life 
     ok(tab.ok && tab.why === null && tab.max <= A.cash && W.acts.find((a) => a.id === 'rehab').why === 'shut', `the most he can stake is never more than he has (${tab.max} of ${A.cash})`);
     ok(!!C.wildAct(A, 'casino', tab.max), 'and the engine takes that stake');
     A.cash = 0.01; const P = C.wildOpen(A).acts.find((a) => a.id === 'casino');
-    ok(!P.ok && P.why === 'cash' && P.note === 'Not enough cash.', 'short of the least stake, the cash is why');
+    ok(!P.ok && P.why === 'cash' && P.need === P.min && P.note === 'Needs ' + C.money(P.need) + '. You have ' + C.money(0.01) + '.', `short of the least stake, the cash is why, and the note says both figures ("${P.note}")`);
     A.cash = 9; A.wild.n = C.WILD_MAX; const N = C.wildOpen(A).acts.find((a) => a.id === 'casino');
     ok(!N.ok && N.why === 'nights', 'with the nights spent, the nights are why');
     A.wild.rec.push({ y: A.year, what: 'test', g: 25 }); A.season.ban = { from: A.season.g + 1, until: A.season.g + 26, why: 'test' };
     const R = C.wildOpen(A);
+    A.wild.rec.push({ y: A.year, what: 'arrest' }); A.wild.rec.push({ y: A.year, what: 'jail', g: 60 }); A.wild.rec.push({ y: A.year, what: 'rehab', g: 15 }); A.wild.susp = 7;
+    const Q = C.wildOpen(A);
+    ok(Q.counts.arrests === 1 && Q.counts.inside === 1 && Q.counts.suspensions === 1 && Q.owedText === 'You owe 7 games. They start on opening night.' && C.wildOpen(Object.assign(JSON.parse(JSON.stringify(A)), { pending: [] })).owed === 7, `the record is counted and the games owed are said by the engine ("${Q.owedText}")`);
+    A.wild.susp = 0;
     ok(R.record.every((x) => typeof x.text === 'string' && x.text.length > 5 && !DASH.test(x.text)) && R.sitting && /^Suspended for a failed drug test\. Back after game \d+\.$/.test(R.sitting.text), `the record and a suspension come in words ("${R.sitting && R.sitting.text}")`);
   }
   /* A man who died young gets a sober line, and the later life names its press and his family. */
@@ -2114,6 +2118,7 @@ section('26. a routine summer is held, shown, changeable, and done at tip-off');
         if (L.year !== pending.y) { lost++; pending = null; }
         else if (b) {
           done++;
+          if (b.key !== pending.key || typeof b.label !== 'string' || !b.label) bad.push('the summer beat does not name its program: ' + b.key);
           if (!L.mem['summer.' + pending.key] || C.summerOf(L) !== null || DASH.test(b.text) || JUNK26.test(b.text) || !/^Your summer: /.test(b.text)) bad.push('the held summer was not done as shown: ' + b.text.slice(0, 80));
           if (pending.mine ? L.flags.summerLast === pending.key : L.flags.summerLast === pending.last) kept++;
           if (/third year running/.test(b.text)) stale++;
@@ -2161,6 +2166,77 @@ section('27. the career story says a childhood, a death and a later life when th
   ok(!!la && /You lived to \d+\.$/.test(la.p) && (/^After the game: /.test(la.p) || /^You went home and stayed\./.test(la.p)), `a later life is the last chapter ("${la && la.p}")`);
   const all = [text(K), text(dead), text(O)].join(' | ');
   ok(!DASH.test(all) && !/\bundefined\b|\bNaN\b|\{[a-z]/.test(all), 'and all of it reads clean');
+}
+
+// ── 28. the open list of the BitLife plan: a childhood called back, people in the later life ──
+section('28. a childhood is called back in the league, and the later life has people in it');
+{
+  const E = require('./engine.js');
+  const JUNK28 = /\bundefined\b|\bNaN\b|\[object |\{[a-z]/;
+  const IDS = Object.keys(C.STORY_EV).filter((k) => /^kid_/.test(k));
+  const seen = {}, bad = [];
+  let kidLives = 0, hsDealt = 0;
+  for (let i = 0; i < 240 && (i < 120 || IDS.some((k) => !seen[k])); i++) {
+    const start = i % 4 === 3 ? 'hs' : 'kid';
+    const L = C.newLife({ seed: 'kcb' + i, league, start });
+    const r = E.createSeededRNG(E.hashSeed('kcb-p' + i)); let g = 0;
+    if (start === 'kid') kidLives++;
+    while (!L.retired && g++ < 9000) {
+      if (L.pending.length) {
+        const c = L.pending[0];
+        if (/^kid_/.test(c.id)) {
+          seen[c.id] = (seen[c.id] || 0) + 1;
+          if (start !== 'kid') hsDealt++;
+          const t = [c.title, c.text].concat(c.options.map((o) => o.label + ' ' + o.hint)).join(' | ');
+          if (DASH.test(t) || JUNK28.test(t)) bad.push(c.id + ': ' + t.slice(0, 80));
+          const res = C.choose(L, Math.floor(r() * c.options.length));
+          if (!res || DASH.test(res.text) || JUNK28.test(res.text)) bad.push(c.id + ' answer: ' + (res && res.text));
+          continue;
+        }
+        C.choose(L, Math.floor(r() * c.options.length));
+      } else C.step(L);
+    }
+  }
+  const dark = IDS.filter((k) => !seen[k]);
+  console.log(`  ${kidLives} lives from birth  ${IDS.length} cards that call a childhood back  ${Object.values(seen).reduce((a, b) => a + b, 0)} dealt`);
+  ok(IDS.length >= 6 && dark.length === 0, `every childhood callback is dealt somewhere (${dark.join(', ') || 'all ' + IDS.length})`);
+  ok(hsDealt === 0, `a career with no childhood is never called back to one (${hsDealt})`);
+  ok(!bad.length, `they read clean (${bad.slice(0, 2).join(' | ') || 'all'})`);
+  ok(IDS.every((k) => /recall\(L, 'kid\.' \+ k\)|kidWas\(/.test(String(C.STORY_EV[k].when || '')) || /kid\./.test(String(C.STORY_EV[k].when || ''))), 'each one asks for a memory the childhood left');
+
+  /* People in the later life: family, friends, a partner, a rival; not the locker room or the press. */
+  const groups = {}, acts = {}, wrong = [];
+  let lives = 0, before = 0, after = 0, refused = 0;
+  for (let i = 0; i < 40; i++) {
+    const L = C.generateRoad({ seed: 'lp' + i, league }); const r = E.createSeededRNG(i + 9); let g = 0;
+    while (!L.retired && g++ < 9000) { if (L.pending.length) C.choose(L, Math.floor(r() * L.pending[0].options.length)); else C.step(L); }
+    if (C.peopleOpen(L).length) before++;
+    if (!C.laterStart(L)) continue;
+    lives++; g = 0;
+    while (!L.later.over && g++ < 300) {
+      if (L.pending.length) { C.choose(L, Math.floor(r() * L.pending[0].options.length)); continue; }
+      let did = false;
+      for (const p of C.peopleOpen(L)) {
+        groups[p.group] = 1;
+        if (!/^(family|friend|partner|foe)$/.test(p.group) || C.realMan(L, p.n)) wrong.push(p.group + ' ' + p.n);
+        const open = p.acts.filter((x) => x.ok), a = open[Math.floor(r() * open.length)];
+        if (a && r() < 0.5) { const res = C.personAct(L, p.id, a.id); if (!res) refused++; else { acts[a.id] = 1; did = true; if (DASH.test(res.text) || JUNK28.test(res.text)) wrong.push(res.text); } break; }
+      }
+      if (!did) C.laterAge(L);
+    }
+    if (C.peopleOpen(L).length) after++;
+  }
+  console.log(`  ${lives} later lives  groups ${Object.keys(groups).join(', ')}  ${Object.keys(acts).length} kinds of act taken`);
+  ok(lives >= 30 && before === 0 && after === 0, `people open only while the later life is being lived (${before} before, ${after} after)`);
+  ok(groups.family && groups.friend && !wrong.length, `the later life lists family, friends, a partner and rivals, nobody real (${wrong.slice(0, 2).join(', ') || 'clean'})`);
+  ok(Object.keys(acts).length >= 6 && refused === 0, `acts on them are taken and read clean (${Object.keys(acts).join(', ')})`);
+  {
+    const L = C.generateRoad({ seed: 'lp-word', league }); const r = E.createSeededRNG(3); let g = 0;
+    const was = C.bondsPeriod(L);
+    while (!L.retired && g++ < 9000) { if (L.pending.length) C.choose(L, Math.floor(r() * L.pending[0].options.length)); else C.step(L); }
+    C.laterStart(L);
+    ok(was === 'year' && C.bondsPeriod(L) === 'four years', `the acts are counted over a year in the career and four years in the later life ("${was}", "${C.bondsPeriod(L)}")`);
+  }
 }
 
 if (!QUICK) await browser();
@@ -3357,6 +3433,15 @@ async function browser() {
             const r = T.season && T.season.po ? T.season.po.results : [];
             return T.phase === 'off' && r.length > 0 && !r[r.length - 1].won && r[r.length - 1].round < 3;
           },
+          /* an offseason whose next press turns the year into a held summer, with no card waiting (a copy is aged up to see) */
+          summer: (L) => {
+            if (!(nba(L) && L.phase === 'off' && L.history.length >= 2 && C.summerOf)) return false;
+            const T = JSON.parse(JSON.stringify(L));
+            let r = null;
+            try { r = age0(T); } catch (e) { return false; }
+            const S = r && r.turned && !T.retired && !T.pending.length ? C.summerOf(T) : null;
+            return !!S && S.options.length >= 3;
+          },
         };
         const age0 = window.__age0;
         const was = window.__n.step;
@@ -3563,6 +3648,134 @@ async function browser() {
           await page.waitForTimeout(250);
         } else ok(false, `${tag}: one press from the summer of a title year turns it and shows the summary`);
       } else ok(false, `${tag}: found a title year to age up from`);
+
+      /* THE HELD SUMMER (the owner's call, 2026-11-26). A routine summer is
+         no card: the engine holds a plan from the turn of the year to tip-off
+         (section 26). What a player has of it is one line and a Change
+         button, on the year summary and on Now, and a line with the wrong
+         program on it, a list short a program, or a tap that changes the
+         words and not the plan would all look fine. So the walk reads the
+         line against C.summerOf, taps Change, reads the list against the
+         programs on offer, taps one, reads what the engine holds and what
+         was saved, does it again from Now, and then tips the season off and
+         reads the program the engine did. */
+      if (await find('summer')) {
+        await page.evaluate(() => {
+          const C = window.RTF_CAREER, pick = C.summerPick;
+          window.__sm = [];
+          if (pick) C.summerPick = function(L, k){ window.__sm.push(k); return pick.apply(this, arguments); };
+        });
+        await armed('#cr-next');
+        await tryPress('#cr-next');
+        await page.waitForSelector('#cr-yr-go', { timeout: 5000 }).catch(() => {});
+        await page.waitForTimeout(300);
+        /* the line, wherever it is drawn, beside what the engine holds */
+        const line = (id) => page.evaluate((id) => {
+          const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur, S = C.summerOf ? C.summerOf(L) : null;
+          const e = document.querySelector('#' + id), btn = e && e.querySelector('.cr-sm-b'), tx = (sel) => { const x = e && e.querySelector(sel); return x ? x.textContent.trim() : null; };
+          let saved = null; try { const st = JSON.parse(localStorage.getItem('rtf.life.v1')); saved = st && st.cur && st.cur.flags && st.cur.flags.summerHold ? st.cur.flags.summerHold.k : null; } catch (x) {}
+          const r = btn ? btn.getBoundingClientRect() : null, hit = r ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
+          const er = e ? e.getBoundingClientRect() : null;
+          return { there: !!e, label: tx('.cr-sm-l'), hint: tx('.cr-sm-h'), key: e ? e.getAttribute('data-summer') : null, btn: btn ? btn.textContent.trim() : null,
+            h: r ? Math.round(r.height) : 0, mine: !!hit && !!btn && btn.contains(hit), inside: !!er && er.left >= 0 && er.right <= innerWidth + 0.5, cut: !!e && e.scrollWidth > e.clientWidth + 1,
+            side: document.documentElement.scrollWidth - innerWidth, want: S ? { key: S.key, label: 'Your summer: ' + S.label, hint: S.hint } : null, saved, held: S ? S.key : null,
+            calls: window.__sm.slice(), steps: L.steps, sheet: !document.querySelector('#cr-sheet').hidden, year: !!document.querySelector('#cr-yr-go') };
+        }, id);
+        /* the list Change opens, beside the programs on offer */
+        const list = () => page.evaluate(() => {
+          const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur, S = C.summerOf ? C.summerOf(L) : null;
+          const sh = document.querySelector('#cr-sheet'), box = sh && sh.querySelector('.k-sheet'), rows = box && !sh.hidden ? [...box.querySelectorAll('.cr-smp-o')] : [];
+          const r = box ? box.getBoundingClientRect() : null;
+          return { open: !!sh && !sh.hidden && rows.length > 0, got: rows.map((e) => [e.getAttribute('data-summer'), (e.querySelector('.cr-ol') || {}).textContent, (e.querySelector('small') || {}).textContent]),
+            want: S ? S.options.map((o) => [o.key, o.label, o.hint]) : null, on: rows.filter((e) => e.getAttribute('aria-pressed') === 'true').map((e) => e.getAttribute('data-summer')), key: S ? S.key : null,
+            low: Math.min.apply(null, rows.map((e) => Math.round(e.getBoundingClientRect().height)).concat(999)), fit: !!r && r.top >= 0 && r.bottom <= innerHeight + 0.5 && r.left >= 0 && r.right <= innerWidth + 0.5,
+            side: document.documentElement.scrollWidth - innerWidth, modal: !!box && box.getAttribute('role') === 'dialog', calls: window.__sm.slice(), x: !!document.querySelector('#cr-smp-x') };
+        });
+        const sameRows = (a, b) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
+        const holdLine = (v, where) => {
+          ok(v.there && !!v.want && v.label === v.want.label && v.hint === v.want.hint && v.key === v.want.key, `${tag}: ${where}, the held summer is one line, "Your summer:" and the engine's program with its hint (${v.label || 'no line'}; ${v.hint || 'no hint'})`);
+          ok(v.there && /^change$/i.test(v.btn || '') && v.h >= 44 && v.mine && v.inside && !v.cut && v.side <= 0, `${tag}: ${where}, Change is on the line, at least 44px tall, under nothing, and the line cuts nothing (${v.h}px)`);
+        };
+        const holdList = (l, where) => {
+          ok(l.open && l.modal && sameRows(l.got, l.want) && l.got.length >= 2, `${tag}: ${where}, Change lists exactly the programs on offer, each with the engine's label and hint (${l.got.map((x) => x[0]).join(', ') || 'no list'})`);
+          ok(l.open && l.on.length === 1 && l.on[0] === l.key && l.low >= 44 && l.fit && l.side <= 0 && l.x, `${tag}: ${where}, the planned one is the one marked, every program is at least 44px tall and the list fits the screen (${l.on.join(', ') || 'none marked'}, ${l.low}px)`);
+        };
+        const sY = await sheet(), y0 = await line('cr-yr-sm');
+        if (sY) holdSheet(sY, 'a year that opens a held summer'); else ok(false, `${tag}: the year turned into a held summer and its summary came up`);
+        holdLine(y0, 'on the year summary');
+        /* CHANGE, ON THE SUMMARY */
+        await tryPress('#cr-yr-sm .cr-sm-b');
+        await page.waitForTimeout(250);
+        const l1 = await list();
+        holdList(l1, 'on the year summary');
+        ok(l1.calls.length === 0, `${tag}: opening the list changes nothing the engine holds (${l1.calls.length} calls)`);
+        const k1 = l1.want ? (l1.want.find((o) => o[0] !== l1.key) || [])[0] : null;
+        await tryPress('#cr-sheet .cr-smp-o[data-summer="' + k1 + '"]');
+        await page.waitForTimeout(250);
+        const y1 = await line('cr-yr-sm');
+        ok(!!k1 && y1.calls.length === 1 && y1.calls[0] === k1 && y1.held === k1, `${tag}: a tap on a program is C.summerPick with that program, once, and the engine holds it (${y1.calls.join(', ') || 'no call'}; holds ${y1.held})`);
+        ok(y1.saved === k1, `${tag}: and it is saved at once (${y1.saved})`);
+        ok(y1.year && y1.sheet && y1.steps === y0.steps, `${tag}: the tap lands back on the summary, which is still up, and plays nothing`);
+        holdLine(y1, 'after the change');
+        const sY1 = await sheet();
+        ok(!!sY1 && sY1.fit && /continue/i.test(sY1.go.text) && sY1.go.on && sY1.go.mine, `${tag}: Continue is still on the sheet, under nothing`);
+        await tryPress('#cr-yr-go');
+        await page.waitForTimeout(350);
+        /* THE SAME LINE ON NOW, until tip-off */
+        await page.evaluate(() => { const e = document.querySelector('#cr-now-sm'); if (e) e.scrollIntoView({ block: 'center' }); });
+        await page.waitForTimeout(150);
+        const n0 = await line('cr-now-sm');
+        ok(!n0.sheet && n0.held === k1, `${tag}: the summary closes and the plan is the one picked`);
+        holdLine(n0, 'on Now');
+        await tryPress('#cr-now-sm .cr-sm-b');
+        await page.waitForTimeout(300);
+        const l2 = await list();
+        holdList(l2, 'on Now');
+        /* closing the list picks nothing */
+        await tryPress('#cr-smp-x');
+        await page.waitForTimeout(300);
+        const n1 = await line('cr-now-sm');
+        ok(!n1.sheet && n1.calls.length === 1 && n1.held === k1 && n1.steps === y0.steps, `${tag}: Close shuts the list and leaves the plan alone (${n1.calls.length - 1} more calls)`);
+        await page.evaluate(() => { const e = document.querySelector('#cr-now-sm'); if (e) e.scrollIntoView({ block: 'center' }); });
+        await tryPress('#cr-now-sm .cr-sm-b');
+        await page.waitForTimeout(300);
+        const k2 = l2.want ? (l2.want.find((o) => o[0] !== k1 && o[0] !== l1.key) || [])[0] : null;
+        await tryPress('#cr-sheet .cr-smp-o[data-summer="' + k2 + '"]');
+        await page.waitForTimeout(350);
+        const n2 = await line('cr-now-sm');
+        ok(!!k2 && n2.calls.length === 2 && n2.calls[1] === k2 && n2.held === k2 && n2.saved === k2 && !n2.sheet && n2.steps === y0.steps, `${tag}: from Now, a tap changes what the engine holds, saves it and closes the list (${n2.calls.join(', ') || 'no call'}; holds ${n2.held}, saved ${n2.saved})`);
+        holdLine(n2, 'on Now after the change');
+        /* TIP-OFF: the program on the line is the program the engine does, and it is a headline */
+        let tip = null;
+        for (let i = 0; i < 8 && !tip; i++) {
+          const sel = (await page.$('.cr-choice')) ? '.cr-choice' : '#cr-next';
+          await armed(sel);
+          if (!(await tryPress(sel))) break;
+          await page.waitForTimeout(400);
+          if (await page.$('#cr-yr-go')) break;
+          tip = await page.evaluate(() => {
+            const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur, last = window.__n.last, b = last && (last.beats || []).find((x) => x.kind === 'summer');
+            if (!b) return null;
+            const heads = [...document.querySelectorAll('#cr-feed > li:not(.cr-fold)')].map((e) => e.textContent.trim());
+            return { text: b.text, head: heads.indexOf(b.text) >= 0, held: C.summerOf(L), last: L.flags.summerLast, line: !!document.querySelector('#cr-now-sm'), did: !!L.mem['summer.' + L.flags.summerLast] };
+          });
+        }
+        const lab2 = l2.want && k2 ? (l2.want.find((o) => o[0] === k2) || [])[1] : null;
+        ok(!!tip && !!lab2 && tip.text.indexOf('Your summer: ' + lab2.toLowerCase() + '. ') === 0 && tip.last === k2 && tip.did, `${tag}: at tip-off the program the engine does is the one the line showed (${tip ? tip.text.slice(0, 60) : 'no summer beat'})`);
+        ok(!!tip && tip.head, `${tag}: and the engine's summer line is one of the feed's headlines, not under the fold`);
+        ok(!!tip && tip.held === null && !tip.line, `${tag}: once it is done nothing is held and the line is gone from Now`);
+        /* a press that played a lot still leads with the summer: more toned beats than the feed has headlines */
+        const crowd = await page.evaluate(() => {
+          const beats = []; for (let i = 0; i < 9; i++) beats.push({ kind: 'award', text: 'Headline number ' + i + '.', tone: 'gold' });
+          beats.push({ kind: 'summer', text: 'Your summer: checked. It was done.', tone: 'good' });
+          RTF_CAREER_UI.paintPress({ beats, result: null });
+          const heads = [...document.querySelectorAll('#cr-feed > li:not(.cr-fold)')].map((e) => e.textContent.trim()), under = [...document.querySelectorAll('#cr-feed .cr-fold li')].map((e) => e.textContent.trim());
+          const out = { head: heads.indexOf('Your summer: checked. It was done.') >= 0, heads: heads.length, under: under.length, all: heads.length + under.length };
+          RTF_CAREER_UI.paintPress({ beats: [], result: null });
+          return out;
+        });
+        ok(crowd.head && crowd.all === 10 && crowd.under > 0, `${tag}: behind nine other headlines the summer is still above the fold, and nothing is dropped (${crowd.heads} shown, ${crowd.under} folded)`);
+      } else ok(false, `${tag}: found a year that turns into a held summer`);
 
       /* THE BIG NIGHTS STILL PLAY LIVE, with scenes on: your playoff games
          open the live ticker, and a stretch of the regular season does not.
@@ -4116,9 +4329,13 @@ async function browser() {
           net: tx('#cr-wd-net'), wantNet: V.net > 0 ? 'Up ' + m(V.net) : V.net < 0 ? 'Down ' + m(-V.net) : 'Even', heat: tx('#cr-wd-heat'), wantHeat: String(V.heat), owed: tx('#cr-wd-owed'), wantOwed: String(V.owed),
           rec: [tx('#cr-wd-arr'), tx('#cr-wd-susp'), tx('#cr-wd-jail')].join(','), wantRec: [n.a, n.s, n.j].join(','), rows: sh.querySelectorAll('.cr-wd-reclist li').length, wantRows: V.record.length,
           sit: tx('#cr-wd-sit'), wantSit: V.sitting ? String(V.sitting.until) : V.owed ? String(V.owed) : null, res: tx('.cr-result .k-what'), more: [...sh.querySelectorAll('.cr-wd-more li')].map((e) => e.textContent),
+          /* the words are the engine's: why a night is closed (note), the record (record[].text) and a suspension being served (sitting.text) */
+          words: acts.every((e, i) => { const a = V.acts[i], y = e.querySelector('.why'); return !a || a.ok || (!!y && y.textContent === a.note); })
+            && JSON.stringify([...sh.querySelectorAll('.cr-wd-reclist li')].map((e) => e.textContent)) === JSON.stringify(V.record.slice().reverse().map((r) => r.y + r.text))
+            && (!V.sitting || tx('#cr-wd-sit') === V.sitting.text),
           fit: box.left >= 0 && box.right <= innerWidth + 0.5 && box.bottom <= innerHeight + 0.5 };
       });
-      const wildOk = (S) => S && S.left === S.wantLeft && same(S.ids, S.want) && S.acts && !S.small && S.habs && S.net === S.wantNet && S.heat === S.wantHeat && S.owed === S.wantOwed && S.rec === S.wantRec && S.rows === S.wantRows && (S.wantSit === null ? S.sit === null : !!S.sit && S.sit.includes(S.wantSit)) && S.fit;
+      const wildOk = (S) => S && S.words && S.left === S.wantLeft && same(S.ids, S.want) && S.acts && !S.small && S.habs && S.net === S.wantNet && S.heat === S.wantHeat && S.owed === S.wantOwed && S.rec === S.wantRec && S.rows === S.wantRows && (S.wantSit === null ? S.sit === null : !!S.sit && S.sit.includes(S.wantSit)) && S.fit;
       /* THE BOT: a life until an act nobody has tapped yet is open. It goes
          out itself now and then (the engine's own call, kept aside), which is
          how a habit grows and rehab opens. */
@@ -4332,20 +4549,61 @@ async function browser() {
           if (!R || !document.querySelector('#cr-lt')) return null;
           const V = C.laterOf(R), m = (x) => x < 0 ? '-' + C.money(-x) : C.money(x), go = document.querySelector('#cr-lt-go'), g = go ? go.getBoundingClientRect() : null, c = R.pending[0] || null;
           return { on: V.on, age: q('#cr-lt-age') === String(V.age), title: q('#cr-lt-title') === V.title, pay: q('#cr-lt-pay') === m(V.pay), cash: q('#cr-lt-cash') === m(V.cash), worth: q('#cr-lt-worth') === m(V.worth), health: q('#cr-lt-health') === String(V.health), ageN: V.age,
-            go: go ? { text: go.textContent, h: g.height, seen: g.top >= 0 && g.bottom <= innerHeight + 0.5, step: go.textContent.includes(C.LATER_STEP + ' years') } : null, card: c ? { title: q('#cr-pgcard #cr-card-h') === c.title, opts: same2([...document.querySelectorAll('#cr-pgcard .cr-choice .cr-ol')].map((e) => e.textContent), c.options.map((o) => o.label)), small: [...document.querySelectorAll('#cr-pgcard .cr-choice')].filter((e) => e.getBoundingClientRect().height < 44).length, n: c.options.length } : null,
+            go: go ? { text: go.textContent, h: g.height, seen: g.top >= 0 && g.bottom <= innerHeight + 0.5, step: typeof V.next === 'string' && V.next.length > 5 && q('#cr-lt-next') === V.next, life: !V.life || q('#cr-lt-life') === V.life + '.' } : null, card: c ? { title: q('#cr-pgcard #cr-card-h') === c.title, opts: same2([...document.querySelectorAll('#cr-pgcard .cr-choice .cr-ol')].map((e) => e.textContent), c.options.map((o) => o.label)), small: [...document.querySelectorAll('#cr-pgcard .cr-choice')].filter((e) => e.getBoundingClientRect().height < 44).length, n: c.options.length } : null,
+            ppl: (() => { const b = document.querySelector('#cr-lt-people'), i = b && b.querySelector('i'), open = C.peopleOpen(R).length; return { there: !!b, badge: i ? i.textContent : '', want: open ? String(C.bondsLeft(R)) : '', open, h: b ? b.getBoundingClientRect().height : 0 }; })(),
             noCard: !document.querySelector('#cr-pgcard'), feed: [...document.querySelectorAll('#cr-lt-feed li')].map((e) => e.textContent), res: q('.cr-lt-res .k-what'), shell: getComputedStyle(document.querySelector('#cr-shell') || document.body).display, tabs: !!document.querySelector('#s-car.cr-app'), saved: (() => { try { const s = JSON.parse(localStorage.getItem('rtf.life.v1')); return !!(s.rest && s.rest.later && s.rest.age === R.age && s.rest.later.n === R.later.n); } catch (e) { return false; } })() };
           function same2(a, b){ return JSON.stringify(a) === JSON.stringify(b); }
         });
         const figs = (S) => S && S.on && S.age && S.title && S.pay && S.cash && S.worth && S.health;
         const S0 = await lt();
         const st0 = await page.evaluate(() => window.__calls.filter((c) => c.f === 'start'));
-        ok(figs(S0) && st0.length === 1 && st0[0].ok && S0.saved && !S0.tabs && S0.go && S0.go.h >= 44 && S0.go.seen && S0.go.step && S0.noCard, `${tag}: with Pro the same button is C.laterStart, once: a screen with no tabs, his age, what he is called and what it pays, cash, net worth and health, all C.laterOf's, and one main button that says how many years a press is`);
+        ok(figs(S0) && st0.length === 1 && st0[0].ok && S0.saved && !S0.tabs && S0.go && S0.go.h >= 44 && S0.go.seen && S0.go.step && S0.go.life && S0.noCard, `${tag}: with Pro the same button is C.laterStart, once: a screen with no tabs, his age, what he is called and what it pays, his family, cash, net worth and health, all C.laterOf's, and one main button that says how many years a press is, in the engine's words`);
+        /* HIS PEOPLE (the later life's open list): a button by Age up carries
+           C.bondsLeft as its badge, opens the career's People list on exactly
+           the people C.peopleOpen lists, an act taken by tapping is
+           C.personAct and is saved, and the button closes back to his life. */
+        {
+          const P0 = S0 && S0.ppl;
+          ok(P0 && P0.open > 0 && P0.there && P0.badge === P0.want && P0.h >= 44, `${tag}: the later life has a People button by Age up, carrying C.bondsLeft as its badge, the way Now does (${P0 ? P0.badge + ' of ' + P0.want + ', ' + P0.open + ' people' : 'no screen'})`);
+          await tryPress('#cr-lt-people'); await page.waitForTimeout(250);
+          const L1 = await page.evaluate(() => { const C = window.RTF_CAREER, R = RTF_CAREER_UI.state().rest, open = C.peopleOpen(R);
+            const rows = [...document.querySelectorAll('#cr-ltpp [data-person]')].map((e) => e.getAttribute('data-person'));
+            const any = [...document.querySelectorAll('#cr-ltpp .cr-ppt b, #cr-ltpp .cr-ppl b')].map((e) => e.textContent);
+            return { panel: !!document.querySelector('#cr-ltpp'), go: !!document.querySelector('#cr-lt-go'), rows, open: open.map((p) => p.id), names: any, want: open.map((p) => p.n), groups: open.map((p) => p.group), real: open.filter((p) => C.realMan(R, p.n)).length,
+              left: (document.querySelector('#cr-ltpp #cr-pp-left') || {}).textContent, leftWant: C.bondsLeft(R) + ' of ' + C.BOND_MAX,
+              per: C.bondsPeriod ? C.bondsPeriod(R) : null, head: (document.querySelector('#cr-ltpp #cr-pp-head p') || {}).textContent || '', all: (document.querySelector('#cr-ltpp') || {}).textContent || '' }; });
+          ok(L1.panel && !L1.go && L1.rows.length > 0 && same(L1.rows, L1.open) && same(L1.names, L1.want) && L1.groups.every((g) => /^(family|friend|partner|foe)$/.test(g)) && !L1.real && L1.left === L1.leftWant, `${tag}: it opens the career's People list, and every person on it is one C.peopleOpen lists, in its order, nobody else (${L1.rows.length} people, ${L1.left})`);
+          await page.evaluate(() => { const C = window.RTF_CAREER, pa = window.__paO = C.personAct; window.__pa = []; C.personAct = function(L, pid, aid){ const r = pa.apply(this, arguments); window.__pa.push({ pid, aid, ok: !!r, text: r ? r.text : null }); return r; }; });
+          const pick = await page.evaluate(() => { const C = window.RTF_CAREER, R = RTF_CAREER_UI.state().rest; for (const p of C.peopleOpen(R)) { const a = p.acts.filter((x) => x.ok && !x.cost)[0] || p.acts.filter((x) => x.ok)[0]; if (a) return { pid: p.id, aid: a.id, rel: R.people[p.id].rel, n: (R.flags.bonds && R.flags.bonds.y === R.year) ? R.flags.bonds.n : 0 }; } return null; });
+          let A = null;
+          if (pick) {
+            await tryPress('#cr-ltpp [data-person="' + pick.pid + '"]'); await page.waitForTimeout(250);
+            const sheet = await page.evaluate(() => { const s = document.querySelector('#cr-sheet'); return !!s && !s.hidden && !!s.querySelector('#cr-pp-h'); });
+            L1.time = await page.evaluate(() => (document.querySelector('#cr-sheet .cr-pp-time') || {}).textContent || '');
+            await tryPress('#cr-sheet [data-pact="' + pick.aid + '"]'); await page.waitForTimeout(300);
+            A = await page.evaluate((pk) => { const R = RTF_CAREER_UI.state().rest, st = JSON.parse(localStorage.getItem('rtf.life.v1')), sv = st.rest || {};
+              return { calls: window.__pa.slice(), n: R.flags.bonds && R.flags.bonds.y === R.year ? R.flags.bonds.n : 0, who: !!(R.flags.bonds && R.flags.bonds.who[pk.pid]), saved: !!(sv.flags && sv.flags.bonds && sv.flags.bonds.n === R.flags.bonds.n && sv.flags.bonds.who[pk.pid] && sv.people[pk.pid].rel === R.people[pk.pid].rel),
+                res: (document.querySelector('#cr-ltpp .cr-result .k-what') || {}).textContent, done: (document.querySelector('#cr-ltpp [data-person="' + pk.pid + '"] .cr-ppdone') || {}).textContent || '', panel: !!document.querySelector('#cr-ltpp'), left: (document.querySelector('#cr-ltpp #cr-pp-left') || {}).textContent, leftWant: window.RTF_CAREER.bondsLeft(R) + ' of ' + window.RTF_CAREER.BOND_MAX }; }, pick);
+            A.sheet = sheet;
+          }
+          ok(pick && A && A.sheet && A.calls.length === 1 && A.calls[0].pid === pick.pid && A.calls[0].aid === pick.aid && A.calls[0].ok && A.n === pick.n + 1 && A.who && A.saved && A.res === A.calls[0].text && A.panel && A.left === A.leftWant, `${tag}: a person's sheet takes an act by tapping: it is C.personAct, once, the engine holds one fewer act and the person as done, it is saved, and the receipt is the engine's words (${A ? A.left : 'no act'})`);
+          /* the acts are counted over four years here, and the screen says so in C.bondsPeriod's words */
+          {
+            const per = L1.per, these = 'these ' + per;
+            ok(per && per !== 'year' && L1.head === L1.leftWant + ' left ' + these + '. One a person.' && (L1.time || '').indexOf(L1.leftWant + ' left ' + these + '.') === 0 && A && A.done === 'Done ' + these && !/this year|each year/.test(L1.all + (L1.time || '') + A.done), `${tag}: the People list and sheet count the acts over C.bondsPeriod, not a year ("${L1.head}", "${A ? A.done : ''}")`);
+          }
+          await tryPress('#cr-ltpp-x'); await page.waitForTimeout(250);
+          const B = await lt();
+          ok(B && B.go && B.ppl.there && B.ppl.badge === B.ppl.want && !(await page.evaluate(() => !!document.querySelector('#cr-ltpp'))), `${tag}: it closes back to his life, the badge now ${B ? B.ppl.badge : '?'}, C.bondsLeft's`);
+          await page.evaluate(() => { if (window.__paO) window.RTF_CAREER.personAct = window.__paO; });
+        }
         const bad = [], seenCards = {};
         let presses = 0, cards = 0, over = null;
         for (let i = 0; i < 120 && !over; i++) {
           const S = await lt();
           if (!S) { bad.push('the screen went away at ' + i); break; }
           if (!figs(S)) bad.push('figures at ' + i);
+          if (S.card ? S.ppl.there : (S.ppl.there !== S.ppl.open > 0 || S.ppl.badge !== S.ppl.want)) bad.push('people button at ' + i + ': ' + JSON.stringify(S.ppl));
           await page.evaluate(() => { window.__calls.length = 0; });
           if (S.card) {
             if (!S.card.title || !S.card.opts || S.card.small || S.go) bad.push('card at ' + i + ': ' + JSON.stringify(S.card));
@@ -4368,12 +4626,12 @@ async function browser() {
             if (!S2 || !same(S2.feed, a[0].beats) || !S2.saved || S2.ageN !== S.ageN + (await page.evaluate(() => window.RTF_CAREER.LATER_STEP))) bad.push('after press ' + presses + ': feed ' + JSON.stringify(S2 && S2.feed).slice(0, 100));
           }
         }
-        ok(!bad.length && presses >= 3 && cards >= 1, `${tag}: one press is C.laterAge, once: the years go by, the beats are the feed, every figure moves with the engine, and a card the years deal is answered as a card, C.choose with that answer (${presses} presses, ${cards} cards${bad.length ? '; ' + bad.slice(0, 2).join(' | ') : ''})`);
+        ok(!bad.length && presses >= 3 && cards >= 1, `${tag}: one press is C.laterAge, once: the years go by, the beats are the feed, every figure moves with the engine, a card the years deal is answered as a card, C.choose with that answer, and while it waits there is no People button (${presses} presses, ${cards} cards${bad.length ? '; ' + bad.slice(0, 2).join(' | ') : ''})`);
         await page.waitForTimeout(400);
         const E2 = await page.evaluate(() => { const q = (s) => { const e = document.querySelector(s); return e ? e.textContent : null; }, lc = document.querySelector('#cr-lt-lc'), st = JSON.parse(localStorage.getItem('rtf.life.v1'));
           return { end: !!document.querySelector('#cr-lt-end'), line: q('#cr-lt-line'), rib: q('#cr-lt-rib .cr-rib-n'), ribL: q('#cr-lt-rib .cr-rib-l'), facts: lc ? [...lc.querySelectorAll('.cr-lc-facts li')].map((e) => e.textContent) : null, stats: lc ? [...lc.querySelectorAll('.cr-lc-stats div')].map((e) => ({ k: e.querySelector('span').textContent, v: e.querySelector('b').textContent })) : null,
-            rest: st.rest, later: st.last.later, verdict: st.last.verdict, score: st.last.score, vault: st.vault, hofRib: st.hof[0].ribbon.id, go: !!document.querySelector('#cr-lt-go') }; });
-        ok(over && over.of && E2.end && E2.line === over.of.line && !!E2.line && E2.rib === over.rb.name && E2.ribL === over.rb.line && same(E2.facts, over.lc.facts) && same(E2.stats, over.lc.stats) && !E2.go && !DASH.test(E2.line), `${tag}: when it ends there is one last page: the engine's last line, the ribbon the whole life earned and the life card, read again off the life ("${E2.line}")`);
+            rest: st.rest, later: st.last.later, verdict: st.last.verdict, score: st.last.score, vault: st.vault, hofRib: st.hof[0].ribbon.id, go: !!document.querySelector('#cr-lt-go'), ppl: !!document.querySelector('#cr-lt-people, #cr-ltpp') }; });
+        ok(over && over.of && E2.end && E2.line === over.of.line && !!E2.line && E2.rib === over.rb.name && E2.ribL === over.rb.line && same(E2.facts, over.lc.facts) && same(E2.stats, over.lc.stats) && !E2.go && !E2.ppl && !DASH.test(E2.line), `${tag}: when it ends there is one last page, with no People button: the engine's last line, the ribbon the whole life earned and the life card, read again off the life ("${E2.line}")`);
         ok(over && E2.rest === null && E2.later && E2.later.line === over.of.line && E2.verdict === life.fin.verdict && E2.score === life.fin.score && E2.vault['b:' + over.rb.id] && E2.hofRib === over.rb.id, `${tag}: the life is kept on his card and leaves the slot, a new ribbon goes in the Vault, and the Hall verdict and score are the ones the career ended with`);
         await page.evaluate(() => { window.__shared.length = 0; });
         await tryPress('#cr-lt-share'); await page.waitForTimeout(500);

@@ -917,6 +917,12 @@
     vertical-align:-0.13em;flex:0 0 auto;}
   .flag-ico.lg{width:2.05em;height:1.38em;border-radius:4px;border-width:1.5px;}
   .flag-none{background-image:repeating-linear-gradient(45deg,#cfc8ba 0 5px,#bdb6a7 5px 10px);}
+  /* a guest on the Daily board, and the ask for an account at a guest's result */
+  .lb-guest{font-size:9px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;opacity:.6;border:1px solid currentColor;
+    border-radius:4px;padding:1px 4px;margin-left:4px;vertical-align:middle;}
+  .dr-guest{text-align:center;font-weight:700;font-size:14px;margin:10px 0 8px;}
+  .dr-guest-cta{display:block;margin:0 auto;padding:11px 16px;border-radius:10px;border:0;cursor:pointer;
+    background:var(--gold);color:#16120F;font-family:inherit;font-weight:900;font-size:13.5px;letter-spacing:.2px;}
   /* The club side: a club is three plain letters on a plain chip, never a crest. */
   .flag-ico.club-ico{background:#1b2a52;color:#F3E7CF;display:inline-flex;align-items:center;justify-content:center;
     font-family:Archivo,sans-serif;font-weight:900;font-size:.5em;line-height:1;letter-spacing:.2px;overflow:hidden;
@@ -925,6 +931,55 @@
     text-align:center;padding:0 10px;color:var(--ink);overflow-wrap:anywhere;}
   .pcard .club-wcs{font-size:11px;font-weight:700;opacity:.8;margin:2px 0 4px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .club-home-btn{background:#1b2a52;color:#fff;border:2px solid var(--gold);}
+  /* Club Season. The World Cup side's look with maroon where that side uses teal (the owner's call). */
+  .cs-wrap{--cs:#C2456B;--cs-deep:#8A1538;max-width:560px;margin:0 auto;padding:4px 0 24px;display:flex;flex-direction:column;gap:12px;color:#F3E7CF;}
+  .cs-card{border-radius:14px;background:#141024;border:1.5px solid #3a2140;padding:12px;}
+  .cs-hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px;}
+  .cs-hd b{font-family:Anton,sans-serif;font-weight:400;font-size:22px;letter-spacing:.5px;text-transform:uppercase;}
+  .cs-hd span,.cs-tag{font-weight:900;font-size:10.5px;letter-spacing:1.5px;color:var(--cs);text-transform:uppercase;}
+  .cs-prog{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;}
+  .cs-prog i{height:24px;border-radius:5px;background:#2a2238;font-style:normal;font-weight:900;font-size:11px;line-height:24px;text-align:center;color:#8d83a3;}
+  .cs-prog i.W{background:#1F9E57;color:#fff;}.cs-prog i.D{background:#6b6480;color:#fff;}.cs-prog i.L{background:#E5402A;color:#fff;}
+  .cs-prog i.next{outline:2px solid var(--gold);}
+  .cs-win{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;font-weight:900;font-size:9px;letter-spacing:1.2px;color:#8d83a3;text-transform:uppercase;margin-top:5px;}
+  .cs-table{width:100%;border-collapse:collapse;font-weight:700;font-size:13px;}
+  .cs-table td{padding:6px 4px;border-top:1px solid #2a2238;}
+  .cs-table tr:first-child td{border-top:0;}
+  .cs-table td.n{width:22px;color:#8d83a3;}.cs-table td.r{text-align:right;width:34px;}
+  .cs-table td.ovr{font-family:Anton,sans-serif;font-weight:400;font-size:15px;color:#9fb0cf;}
+  .cs-table td.pts{font-family:Anton,sans-serif;font-weight:400;font-size:16px;color:var(--gold);}
+  .cs-table tr.you td{background:#3a0f22;color:#fff;}.cs-table tr.you td:first-child{box-shadow:inset 3px 0 0 var(--gold);}
+  .cs-table tr.cut td{border-top:2px dashed var(--cs);}
+  .cs-note{text-align:center;font-weight:700;font-size:11.5px;color:#8d83a3;margin-top:6px;}
+  .cs-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #2a2238;font-weight:700;font-size:13.5px;}
+  .cs-row:first-of-type{border-top:0;}
+  .cs-row .sc{font-family:Anton,sans-serif;font-weight:400;font-size:18px;white-space:nowrap;}
+  .cs-row .rs{display:inline-block;width:22px;height:22px;line-height:22px;border-radius:5px;text-align:center;font-weight:900;font-size:11px;color:#fff;margin-right:6px;}
+  .cs-row .rs.W{background:#1F9E57;}.cs-row .rs.D{background:#6b6480;}.cs-row .rs.L{background:#E5402A;}
+  .cs-row small{display:block;font-weight:600;font-size:11px;color:#a79bb8;margin-top:1px;}
+  .cs-head{text-align:center;font-family:Anton,sans-serif;font-weight:400;font-size:34px;line-height:1.02;letter-spacing:.5px;text-transform:uppercase;}
+  .cs-head.gold{color:var(--gold);}
+  .cs-sub{text-align:center;font-weight:700;font-size:13.5px;color:#d9cfe6;margin-top:4px;}
+  .cs-btn{display:block;width:100%;border:0;border-radius:12px;padding:13px 8px 11px;cursor:pointer;font-family:inherit;font-weight:900;font-size:17px;letter-spacing:.5px;text-transform:uppercase;text-align:center;background:var(--red);color:#fff;}
+  .cs-btn small{display:block;font-weight:700;font-size:10px;letter-spacing:1px;margin-top:2px;opacity:.9;}
+  .cs-btn.ghost{background:transparent;border:2px solid #b9922a;color:var(--gold);font-size:13.5px;padding:10px;}
+  .cs-btn[disabled]{opacity:.45;cursor:default;}
+  .cs-wheel{display:grid;grid-template-columns:1.5fr 1fr;gap:8px;margin:10px 0 10px;}
+  .cs-wheel div{border-radius:10px;padding:12px 8px;text-align:center;background:#F3E7CF;color:#16120F;}
+  .cs-wheel div.y{background:var(--gold);}
+  .cs-wheel b{display:block;font-family:Anton,sans-serif;font-weight:400;font-size:24px;line-height:1.02;text-transform:uppercase;overflow-wrap:anywhere;}
+  .cs-wheel i{font-style:normal;font-weight:900;font-size:9px;letter-spacing:2px;color:#5a4a2a;text-transform:uppercase;}
+  .cs-pl{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;width:100%;padding:8px 4px;border:0;border-top:1px solid #2a2238;background:transparent;color:inherit;font-family:inherit;text-align:left;cursor:pointer;}
+  .cs-pl.sel{background:#3a0f22;box-shadow:inset 3px 0 0 var(--gold);}
+  .cs-pl .pos{font-weight:900;font-size:10px;background:var(--cs-deep);color:#fff;border-radius:5px;padding:5px 0;text-align:center;}
+  .cs-pl b{font-weight:700;font-size:14px;}.cs-pl small{display:block;font-weight:600;font-size:11px;color:#a79bb8;margin-top:1px;}
+  .cs-pl .ov{font-family:Anton,sans-serif;font-size:21px;color:var(--gold);}
+  .cs-swap{border-radius:10px;background:#0f0b1a;border:1.5px dashed var(--cs);padding:10px;font-weight:700;font-size:13px;line-height:1.4;margin-top:10px;}
+  .cs-swap b{color:var(--gold);}
+  .cs-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+  .cs-stats div{border-radius:10px;background:#0f0b1a;border:1px solid #3a2140;padding:10px 4px;text-align:center;}
+  .cs-stats b{display:block;font-family:Anton,sans-serif;font-weight:400;font-size:24px;color:var(--gold);}
+  .cs-stats span{font-weight:900;font-size:9px;letter-spacing:1.2px;color:#a79bb8;text-transform:uppercase;}
   /* hero soccer-ball mark */
   .ball-svg{width:62px;height:62px;display:inline-block;}
   /* reel + reveal use a larger flat flag */
@@ -3691,7 +3746,7 @@ window.GA_ID='G-L29P5MRWKE';
       <!-- The club side's door. A preview: shown only after /soccer/?club=1 (see THE CLUB SIDE). -->
       <button id="btn-club" class="btn big home-primary club-home-btn" style="display:none">
         <span class="btn-label">Club Draft</span>
-        <span class="btn-sub">Preview · Draft a club XI &amp; win The Club Cup</span>
+        <span class="btn-sub">Preview · Draft a club XI &amp; play a season</span>
       </button>
 
       <!-- Daily Challenge: one themed draft a day, same for everyone -->
@@ -4024,6 +4079,11 @@ window.GA_ID='G-L29P5MRWKE';
       <button id="btn-copy" class="btn gold">Copy to Share</button>
       <button id="btn-again" class="btn teal">Play Again</button>
     </div>
+  </section>
+
+  <!-- ===== CLUB SEASON (the club side: a ten club league, see THE CLUB SEASON in the script) ===== -->
+  <section id="screen-season" class="screen">
+    <div class="cs-wrap" id="season-content"></div>
   </section>
 
   <!-- ===== SIMULATION ===== -->
@@ -4659,7 +4719,7 @@ window.GA_ID='G-L29P5MRWKE';
      a fresh index.html never pairs with a stale gameLogic.js / players file. -->
 <script src="/gameLogic.js?v=0.0.32"></script>
 <!-- The club side: Club Draft and The Club Cup (soccer/club.js, checked by soccer/check-club.mjs). -->
-<script src="/soccer/club.js?v=1"></script>
+<script src="/soccer/club.js?v=3"></script>
 <!-- The player dataset is fetched async by boot() (data/players_all.json), so it
      no longer blocks first paint. The players_all.js wrapper is loaded on demand
      only as a file:// fallback (see loadEmbeddedPlayers). -->
@@ -4833,11 +4893,32 @@ let CLUB = null;          // { units, byKey, names, wcScale }, built on first us
 let sideClub = false;     // which side the setup screen is starting a draft for
 function isClub(){ return !!(gs && gs.club); }
 function clubPreviewOn(){ try{ return localStorage.getItem('rtp_club_preview')==='1'; }catch(e){ return false; } }
+// The club pool (data/club_players.json, the Rosters Agent's): who else was at a
+// club besides its World Cup men. It refreshes itself monthly and cannot bump a
+// version here, so it is fetched with no ?v= and revalidated every visit
+// (cache: 'no-cache'). It loads when the club side's door shows or is used, never
+// for a World Cup visit. If it cannot be had in 6 seconds the club side plays on
+// the World Cup squads alone, as it did before the pool existed.
+let CLUB_POOL=null, clubPoolAsk=null;
+function loadClubPool(){
+  if(clubPoolAsk) return clubPoolAsk;
+  const ask=fetch('/data/club_players.json', { cache:'no-cache' })
+    .then(r=>r.ok ? r.json() : null)
+    .then(d=>{ if(d && d.clubs && Array.isArray(d.players)){ CLUB_POOL=d; CLUB=null; } return CLUB_POOL; })
+    .catch(()=>null);
+  clubPoolAsk=Promise.race([ask, new Promise(r=>setTimeout(()=>r(null), 6000))]);
+  return clubPoolAsk;
+}
 function clubData(){
   if(CLUB) return CLUB;
   const all=[];
   G.getAllCountries().forEach(c=>G.getYearsForCountry(c).forEach(y=>{ G.getSquad(c,y).forEach(p=>all.push(p)); }));
-  const units=RTPClub.build(all), byKey={}, wc={};
+  let units=RTPClub.build(all);
+  if(CLUB_POOL){   // the pool's squads replace the World Cup ones for the clubs and decades it lists
+    const byId={}; all.forEach(p=>{ byId[p.player_id]=p; });
+    units=RTPClub.mergeUnits(units, RTPClub.buildPool(CLUB_POOL, byId));
+  }
+  const byKey={}, wc={};
   units.forEach(u=>{ byKey[u.club+'|'+u.era]=u; });
   // the World Cup opponent pool's ratings: the scale the cup's sides are placed on
   all.forEach(p=>{ if(p.team_overall!=null && p.year!==2026) wc[p.country+'|'+p.year]=p.team_overall; });
@@ -4869,7 +4950,182 @@ function clubOpponentPool(){
   const d=clubData();
   return RTPClub.opponents(d.units, d.wcScale).map(o=>Object.assign({}, o, getOpponentPositionalRatings(o.squad, o.teamOverall)));
 }
-function startClubSetup(){ sideClub=true; goToDraftSetup(); }
+function startClubSetup(){ sideClub=true; loadClubPool(); goToDraftSetup(); }
+
+// ============================================================
+//  THE CLUB SEASON
+// ============================================================
+// The owner's call (2026-11-26): the club side plays "more of a season mode",
+// not the World Cup run with clubs swapped in. After the draft and the reveal,
+// a club XI plays a ten club league (soccer/club.js holds the rules and the
+// match model; check-club holds the title odds):
+//   three blocks of three matches  ->  the table moves after each
+//   a transfer window after blocks one and two  ->  one spin, sign one man or keep the XI
+//   the top four  ->  The Club Cup, a semi-final and a final
+// One screen (screen-season) drawn from SEASONRUN.stage. Nothing is sent to the
+// server: the season's board is the next step.
+let SEASONRUN=null;   // { season, block, stage, last, unit, pick, cup, signed }
+function seasonOvr(){ return (gs && gs.result && gs.result.teamOverall) || 0; }
+// The official squad rating for a set of picks (the average, the 99s, captains and awards).
+function clubRatingOf(picks){
+  const r=G.computeResult({ ...gs, picks });
+  return Math.round(r.teamOverall * getLeadershipBonus(r.scoredPicks||picks).multiplier * 10)/10;
+}
+function runSeasonScreen(){
+  SEASONRUN={ season:RTPClub.seasonStart(clubOpponentPool(), Math.random), block:0, stage:'block', last:null, unit:null, pick:null, cup:null, signed:0 };
+  SEASONRUN.season.teams[0].ovr=seasonOvr();
+  ga('club_season_started',{team_overall:seasonOvr(),draft_type:draftType,game_mode:gameMode});
+  showScreen('season');
+  renderSeason();
+}
+function seasonScorers(n){
+  const squad=gs.picks.map(p=>p.player), names=[];
+  for(let i=0;i<n;i++){ const p=simPickScorer(squad); names.push(surnameOf(p.name||'')); }
+  return names.join(', ');
+}
+function seasonPlayBlock(){
+  const R=SEASONRUN; if(!R || R.stage!=='block') return;
+  R.last=RTPClub.seasonPlay(R.season, seasonOvr(), 3, Math.random).map(m=>Object.assign(m,{ scorers:seasonScorers(m.gf) }));
+  R.block++;
+  R.stage = R.block<3 ? 'results' : 'final';
+  renderSeason();
+}
+// The transfer window: one spin of the wheel, on a club and decade that holds a man worth a look.
+async function seasonOpenWindow(){
+  const R=SEASONRUN; if(!R || R.stage!=='results') return;
+  const people=clubPickedPeople();
+  const fits=u=>u.squad.some(p=>!people.has(RTPClub.personKey(p)) && RTPClub.swapTarget(gs.picks,p)>=0);
+  const unit=RTPClub.spin(clubData().units, fits);
+  if(!unit){ R.stage='block'; return renderSeason(); }
+  R.stage='spinning';
+  openSpinOverlay();
+  $('spin-round-label').textContent='Transfer window';
+  { const d=$('spin-dots'); if(d) d.innerHTML=''; }
+  await doSpinAnim(unit.club, unit.era);
+  await new Promise(r=>setTimeout(r,600));
+  closeSpinOverlay();
+  R.unit=unit; R.pick=null; R.stage='window';
+  renderSeason();
+}
+function seasonWindowOptions(){
+  const R=SEASONRUN, people=clubPickedPeople(), now=seasonOvr();
+  return R.unit.squad.filter(p=>!people.has(RTPClub.personKey(p))).map(p=>{
+    const i=RTPClub.swapTarget(gs.picks,p);
+    if(i<0) return null;
+    const next=gs.picks.map((pk,k)=>k===i?{ ...pk, player:p }:pk);
+    return { man:p, i, out:gs.picks[i].player, to:clubRatingOf(next), from:now };
+  }).filter(Boolean).sort((a,b)=>(b.man.overall-a.man.overall) || a.man.name.localeCompare(b.man.name));
+}
+function seasonSign(){
+  const R=SEASONRUN; if(!R || R.stage!=='window' || !R.pick) return;
+  const { man, i }=R.pick, slot=gs.picks[i].slot;
+  const picks=gs.picks.map((pk,k)=>k===i?{ ...pk, player:man }:pk);
+  gs={ ...gs, picks, filledSlots:{ ...gs.filledSlots, [slot]:man } };
+  gs.result=G.computeResult(gs);     // the new squad's rating, then captains and awards on top
+  applyLeadershipBonus();
+  R.signed++;
+  ga('club_season_signing',{overall:man.overall,team_overall:seasonOvr(),window:R.block});
+  seasonCloseWindow();
+}
+function seasonCloseWindow(){ const R=SEASONRUN; R.unit=null; R.pick=null; R.stage='block'; renderSeason(); }
+function seasonPlayCup(){
+  const R=SEASONRUN; if(!R || R.stage!=='final') return;
+  R.cup=RTPClub.seasonCup(R.season, seasonOvr(), Math.random);
+  if(R.cup.qualified){
+    R.cup.semi.scorers=seasonScorers(R.cup.semi.gf);
+    if(R.cup.final) R.cup.final.scorers=seasonScorers(R.cup.final.gf);
+  }
+  R.stage='done';
+  const me=RTPClub.seasonTable(R.season).find(r=>r.you);
+  ga('club_season_finished',{position:me.pos,points:me.pts,cup:R.cup.result||'none',team_overall:seasonOvr(),signings:R.signed});
+  if(me.pos===1 || R.cup.result==='winner'){ try{ launchConfetti(); }catch(e){} }
+  renderSeason();
+}
+const ORDINALS=['','1st','2nd','3rd','4th','5th','6th','7th','8th','9th','10th'];
+function seasonTableHtml(){
+  const rows=RTPClub.seasonTable(SEASONRUN.season);
+  return `<table class="cs-table">${rows.map(r=>`<tr class="${r.you?'you':''}${r.pos===RTPClub.SEASON.cupSpots+1?' cut':''}">
+      <td class="n">${r.pos}</td>
+      <td>${r.you?'YOUR XI':escapeHtml(r.name)+' '+escapeHtml(r.era)}</td>
+      <td class="r ovr">${Math.round(r.you?seasonOvr():r.ovr)}</td>
+      <td class="r">${r.gd>0?'+':''}${r.gd}</td>
+      <td class="r pts">${r.pts}</td></tr>`).join('')}</table>
+    <div class="cs-note">Top ${RTPClub.SEASON.cupSpots} reach ${RTPClub.CUP}</div>`;
+}
+function seasonResultRow(m, label){
+  return `<div class="cs-row"><span><span class="rs ${m.res}">${m.res}</span>${label} ${escapeHtml(m.opp.name)} ${escapeHtml(m.opp.era||'')}
+      ${m.scorers?`<small>${escapeHtml(m.scorers)}</small>`:''}</span><span class="sc">${m.gf}-${m.ga}${m.pens?' (pens)':''}</span></div>`;
+}
+function renderSeason(){
+  const R=SEASONRUN, c=$('season-content'); if(!R || !c) return;
+  const S=R.season, mine=S.mine, me=RTPClub.seasonTable(S).find(r=>r.you);
+  const w=mine.filter(m=>m.res==='W').length, d=mine.filter(m=>m.res==='D').length, l=mine.filter(m=>m.res==='L').length;
+  const chips=Array.from({length:9},(_,i)=>mine[i]?`<i class="${mine[i].res}">${mine[i].res}</i>`:`<i class="${i===mine.length?'next':''}">${i+1}</i>`).join('');
+  const head=`<div class="cs-card">
+      <div class="cs-hd"><b>Your season</b><span>${mine.length?`W${w} · D${d} · L${l} · ${me.pts} pts`:'Matchday 1 of 9'}</span></div>
+      <div class="cs-prog">${chips}</div>
+      <div class="cs-win"><span>1 to 3 · window</span><span>4 to 6 · window</span><span>The run-in</span></div>
+    </div>`;
+  const table=`<div class="cs-card" style="padding:8px 10px">${seasonTableHtml()}</div>`;
+  const last=R.last ? `<div class="cs-card"><div class="cs-tag" style="margin-bottom:4px">Results</div>${R.last.map(m=>seasonResultRow(m,'MD'+m.md)).join('')}</div>` : '';
+  let body='';
+  if(R.stage==='block'){
+    const next=[0,1,2].map(k=>RTPClub.seasonOpponentAt(S, S.md+k));
+    body = head + table + `<div class="cs-card"><div class="cs-tag" style="margin-bottom:4px">Next three</div>${next.map((o,k)=>
+        `<div class="cs-row"><span>MD${S.md+k+1} ${escapeHtml(o.name)} ${escapeHtml(o.era)}</span><span class="sc" style="color:#9fb0cf">${Math.round(o.ovr)}</span></div>`).join('')}</div>`
+      + `<button type="button" class="cs-btn" id="cs-play">${R.block===2?'Play the run-in':`Play Matchdays ${S.md+1} to ${S.md+3}`}<small>${R.block===2?`Matchdays 7 to 9, then ${RTPClub.CUP} for the top four`:'Then a transfer window'}</small></button>`;
+  } else if(R.stage==='results' || R.stage==='spinning'){
+    body = head + last + table
+      + `<button type="button" class="cs-btn" id="cs-window"${R.stage==='spinning'?' disabled':''}>Open the transfer window<small>One spin. Sign one man, or keep your XI.</small></button>`;
+  } else if(R.stage==='window'){
+    const opts=seasonWindowOptions(), pick=R.pick;
+    body = `<div class="cs-card">
+        <div class="cs-tag" style="text-align:center">Transfer window ${R.block} of 2 · Squad rating ${seasonOvr().toFixed(1)}</div>
+        <div class="cs-wheel"><div><i>Club</i><b>${escapeHtml(R.unit.club)}</b></div><div class="y"><i>Era</i><b>${escapeHtml(R.unit.era)}</b></div></div>
+        ${opts.map((o,k)=>`<button type="button" class="cs-pl${pick&&pick.man.player_id===o.man.player_id?' sel':''}" data-k="${k}">
+            <span class="pos">${o.man.position}</span>
+            <span><b>${escapeHtml(o.man.name)}</b><small>${escapeHtml(o.man.country)} · for ${escapeHtml(surnameOf(o.out.name))} (${o.out.overall})</small></span>
+            <span class="ov">${o.man.overall}</span></button>`).join('')}
+        ${pick?`<div class="cs-swap">Signing <b>${escapeHtml(pick.man.name)}</b> (${pick.man.overall}) drops <b>${escapeHtml(pick.out.name)}</b> (${pick.out.overall}).<br>Squad rating <b>${pick.from.toFixed(1)}</b> to <b>${pick.to.toFixed(1)}</b></div>`:''}
+      </div>
+      <button type="button" class="cs-btn" id="cs-sign"${pick?'':' disabled'}>${pick?'Sign him':'Pick a man to sign'}</button>
+      <button type="button" class="cs-btn ghost" id="cs-keep">Keep my XI</button>`;
+    c.innerHTML=body;
+    c.querySelectorAll('.cs-pl').forEach(b=>b.addEventListener('click',()=>{ R.pick=opts[+b.dataset.k]; renderSeason(); }));
+    $('cs-sign').addEventListener('click', seasonSign);
+    $('cs-keep').addEventListener('click', seasonCloseWindow);
+    if(!pick) window.scrollTo({top:0});   // a fresh window opens at its top; picking a man keeps the place
+    return;
+  } else if(R.stage==='final'){
+    const champ=me.pos===1, inCup=me.pos<=RTPClub.SEASON.cupSpots;
+    body = `<div class="cs-card"><div class="cs-head${champ?' gold':''}">${champ?'League champions':`Finished ${ORDINALS[me.pos]}`}</div>
+        <div class="cs-sub">${me.pts} points. ${inCup?`You're in ${RTPClub.CUP}.`:`The top four go to ${RTPClub.CUP}.`}</div></div>`
+      + head + last + table
+      + `<button type="button" class="cs-btn" id="cs-cup">${inCup?`Play ${RTPClub.CUP}`:'See your season'}<small>${inCup?'Semi-final, then the final':'The final table'}</small></button>`;
+  } else {   // done
+    const cup=R.cup, champ=me.pos===1, won=cup.result==='winner';
+    const title = champ&&won ? 'The double' : (champ ? 'League champions' : (won ? `${RTPClub.CUP} winners` : `Finished ${ORDINALS[me.pos]}`));
+    const cupLine = !cup.qualified ? 'No cup this year.' : (won ? `And you won ${RTPClub.CUP}.` : (cup.result==='finalist' ? `Beaten in ${RTPClub.CUP} final.` : `Out in ${RTPClub.CUP} semi-final.`));
+    const cupCard = cup.qualified ? `<div class="cs-card"><div class="cs-tag" style="margin-bottom:4px">${RTPClub.CUP}</div>
+        ${seasonResultRow(Object.assign({ res:cup.semi.won?'W':'L' }, cup.semi), 'Semi-final')}
+        ${cup.final?seasonResultRow(Object.assign({ res:cup.final.won?'W':'L' }, cup.final), 'Final'):''}</div>` : '';
+    body = `<div class="cs-card"><div class="cs-head${champ||won?' gold':''}">${title}</div>
+        <div class="cs-sub">${me.pts} points from 9. ${cupLine}</div></div>
+      <div class="cs-stats"><div><b>${me.pts}</b><span>Points</span></div><div><b>${me.gd>0?'+':''}${me.gd}</b><span>Goal difference</span></div><div><b>${seasonOvr().toFixed(1)}</b><span>Squad rating</span></div></div>`
+      + cupCard + head + table
+      + `<div class="cs-note">Club Season preview. This run is not ranked yet.</div>
+      <button type="button" class="cs-btn" id="cs-again">Play another season<small>Draft a new club XI</small></button>
+      <button type="button" class="cs-btn ghost" id="cs-home">Home</button>`;
+  }
+  c.innerHTML=body;
+  const on=(id,fn)=>{ const b=$(id); if(b) b.addEventListener('click',fn); };
+  on('cs-play', seasonPlayBlock);
+  on('cs-window', seasonOpenWindow);
+  on('cs-cup', seasonPlayCup);
+  on('cs-again', newGame);
+  on('cs-home', ()=>{ if(typeof friendlyReset==='function') friendlyReset(); showScreen('start'); });
+  window.scrollTo({top:0,behavior:'smooth'});
+}
 const FULL_FLOORS = { DEF:3, MID:2, FWD:2 };
 const FULL_POS_CAP = 5;
 // Per-position cap (fixed + flex). Forwards are limited to 4; DEF/MID to 5.
@@ -5059,13 +5315,13 @@ function showScreen(name){
   // The masthead's line names the side being played. (The full two-sides masthead is a later step.)
   { const ed=document.querySelector('.masthead .edition');
     if(ed){
-      const club = name==='setup' ? sideClub : (isClub() && ['home','select','sim','reveal','report'].includes(name));
+      const club = name==='setup' ? sideClub : (isClub() && ['home','select','sim','reveal','report','season'].includes(name));
       ed.textContent = club ? 'Club Side' : 'World Cup Game';
     } }
   // Hide the mobile ad strip on the full-viewport / sensitive screens (sim,
   // results/share, draft select, pitch reveal). Additive, no game logic touched.
   document.body.classList.toggle('rtp-hide-ads',
-    name==='sim' || name==='report' || name==='select' || name==='home');
+    name==='sim' || name==='report' || name==='select' || name==='home' || name==='season');
   window.scrollTo({top:0,behavior:'smooth'});
 }
 // Name of the currently-active screen (without the "screen-" prefix).
@@ -5165,7 +5421,7 @@ async function boot(){
   const bLabel = b.querySelector('.btn-label');
   if(bLabel) bLabel.textContent = 'START WORLD CUP'; else b.textContent = 'START WORLD CUP';
   const bc = $('btn-club');
-  if(bc && clubPreviewOn()){ bc.style.display=''; }   // the club side's preview door
+  if(bc && clubPreviewOn()){ bc.style.display=''; loadClubPool(); }   // the club side's preview door (and its pool, ahead of the first tap)
   const bd = $('btn-daily');
   if(bd){ bd.style.display=''; }   // Daily Challenge is live
   const bdb = $('btn-daily-board');
@@ -5327,7 +5583,7 @@ function goToHome(){
   b.disabled=false;
   b.textContent='Spin the Wheel';
   $('btn-start-wc').style.display='none';
-  { const t=$('btn-start-wc').lastChild; if(t && t.nodeType===3) t.textContent = isClub() ? ' Start the Cup' : ' Start World Cup'; }
+  { const t=$('btn-start-wc').lastChild; if(t && t.nodeType===3) t.textContent = isClub() ? ' Start the Season' : ' Start World Cup'; }
   $('pitch-result').classList.remove('show');
   showScreen('home');   // make the pitch visible first so labels can be measured
   updatePitch();
@@ -5931,7 +6187,7 @@ function showPitchResult(){
   box.scrollIntoView({behavior:'smooth',block:'center'});
   // reveal the Start World Cup button once the rating has landed
   const wc=$('btn-start-wc');
-  { const t=wc.lastChild; if(t && t.nodeType===3) t.textContent = isClub() ? ' Start the Cup' : ' Start World Cup'; }
+  { const t=wc.lastChild; if(t && t.nodeType===3) t.textContent = isClub() ? ' Start the Season' : ' Start World Cup'; }
   wc.style.display='';
   wc.disabled=false;
   setTimeout(()=>wc.scrollIntoView({behavior:'smooth',block:'center'}), dur+200);
@@ -6134,6 +6390,8 @@ function statLine(p){
   const has = v => v!==null && v!==undefined;
   const seg = [];
 
+  // A club pool man who never went to a World Cup has no caps on file: his birth year stands in.
+  if(p.club_side && p.club_side.rated==='rule') return p.born ? `Born ${p.born}` : '';
   // caps is core for every position, always show (dash if unknown).
   seg.push(`${d(p.appearances)} caps`);
   // goals only when we actually have a value (null = unknown, e.g. 2026).
@@ -6199,7 +6457,7 @@ function renderGrid(squad){
         <span class="posbadge ${p.position}">${p.position}</span>
       </div>
       ${statHtml}
-      ${p.club_side?`<div class="club-wcs" title="World Cups he went to from this club">${flagChip(p.country)} ${escapeHtml(p.country)} · WC ${p.club_side.wcs.map(y=>"'"+String(y).slice(2)).join(' ')}</div>`:''}
+      ${p.club_side?`<div class="club-wcs" title="${p.club_side.wcs.length?'World Cups he went to':'He never went to a World Cup'}">${p.country?flagChip(p.country)+' '+escapeHtml(p.country):''}${p.club_side.wcs.length?(p.country?' · ':'')+'WC '+p.club_side.wcs.map(y=>"'"+String(y).slice(2)).join(' '):''}</div>`:''}
       <div class="pbottom">
         ${cardStatBlock(p)}
         ${cardBottomRight(p, taken)}
@@ -6463,7 +6721,7 @@ function runRevealOverlay(){
   tlab.style.display='none';
   go.classList.remove('show'); go.style.display='none'; go.disabled=false;
   // friendly challenger continues to the share screen; everyone else simulates
-  go.textContent = (friendlyMode && friendlyRole==='challenger') ? 'CONTINUE →' : (isClub() ? 'START THE CUP' : 'START WORLD CUP');
+  go.textContent = (friendlyMode && friendlyRole==='challenger') ? 'CONTINUE →' : (isClub() ? 'START THE SEASON' : 'START WORLD CUP');
 
   ov.classList.toggle('full', isFullDraft());
   // Reveal in pitch order, attackers first (top) down to the keeper last. Each
@@ -6675,7 +6933,9 @@ async function applySession(session){
   const justLoggedIn = !!authUser && (loginNav || oauthReturn);
   loginNav=false;
   // A guest who just signed in on the results screen → save the score they earned.
-  if(authUser){ maybeSubmitPendingDraft(); claimPendingDraftId(); }
+  // A guest's Daily days move onto the account first, so the result on screen
+  // (and the streak it shows) is already the account's.
+  if(authUser){ claimGuestDaily().then(()=>{ refreshDailyStatus(); maybeSubmitPendingDraft(); claimPendingDraftId(); }); }
   // If the home leaderboard view is open as a guest, refresh it now that they're
   // signed in so the sign-in CTA drops away.
   {
@@ -6938,7 +7198,6 @@ function setStartGate(el, signedHtml){
 // Re-apply the gate on whichever mode-intro screen is showing (after auth change).
 function refreshStartGates(){
   const di=document.getElementById('screen-daily-intro');
-  if(di && di.classList.contains('active')) setStartGate($('daily-intro-start'),'Start Challenge');
   const fi=document.getElementById('screen-friendly-intro');
   if(fi && fi.classList.contains('active')) setStartGate($('btn-friendly-build'),'BUILD MY SQUAD&nbsp;→');
 }
@@ -8010,7 +8269,7 @@ function lbPodiumHtml(top3, highlightId){
     const fl=(row.flag && String(row.flag).trim()) ? flagChip(row.flag,'pod-flag') : '';
     return `<div class="lb-pod-spot ${tier} rank-${rank}${you?' you':''}${hasLineup?' has-lineup':''}" data-i="${idx}" data-id="${row.id==null?'':row.id}">
       <div class="pod-token"><span class="pod-flagwrap">${fl||'<span class="pod-flag-none"></span>'}</span><span class="pod-medal">${metalTrophySvg(rank,'pod-trophy')}</span></div>
-      <div class="pod-name">${escapeHtml(nm)}${you?'<span class="pod-you">YOU</span>':''}</div>
+      <div class="pod-name">${escapeHtml(nm)}${row.guest?' <span class="lb-guest">guest</span>':''}${you?'<span class="pod-you">YOU</span>':''}</div>
       <div class="pod-ov ${ovTier(row.overall)}">${(+row.overall).toFixed(1)}</div>
       <div class="pod-base"><span class="pod-rank">${rank}</span></div>
     </div>`;
@@ -8266,7 +8525,12 @@ let DAILY = { active:false, theme:null, seq:[], idx:0, date:null };
 let dailyPlayedToday = false, dailyStreak = 0;
 async function refreshDailyStatus(){
   dailyPlayedToday=false;
-  if(!isSignedIn() || !sbClient){ updateDailyButton(); return; }
+  if(!isSignedIn() || !sbClient){
+    const g=guestDailyRec();
+    dailyPlayedToday = !!(g && g.date===utcDateStr());   // this device's guest run, if any
+    dailyStreak=0;
+    updateDailyButton(); return;
+  }
   try{
     const { data } = await sbClient.from('daily_results').select('id')
       .eq('user_id', authUser.id).eq('date', utcDateStr()).maybeSingle();
@@ -8279,7 +8543,7 @@ function updateDailyButton(){
   const sub=$('daily-btn-sub'); if(!sub) return;
   const t=todaysTheme();
   let s = 'Today: '+t.name;
-  if(isSignedIn() && dailyPlayedToday) s += ' · Played';
+  if(dailyPlayedToday) s += ' · Played';
   if(isSignedIn() && dailyStreak>0)   s += ' · Streak '+dailyStreak;
   sub.textContent=s;
 }
@@ -8290,12 +8554,13 @@ function openDailyIntro(){
   const nm=$('daily-intro-name'); if(nm) nm.textContent=t.name;
   const bl=$('daily-intro-blurb'); if(bl) bl.textContent=t.blurb;
   showScreen('daily-intro');
-  setStartGate($('daily-intro-start'),'Start Challenge');   // guests: "Sign in to play"
+  { const b=$('daily-intro-start'); if(b){ b.classList.remove('gated'); b.textContent='Start Challenge'; } }   // guests play too (the owner's call, 2026-11-26)
 }
 
 // Start (or replay) today's daily challenge.
 function startDailyChallenge(){
-  if(!requireAccount('Create a free account or sign in to play the Daily Challenge and build a streak.')) return;
+  // No account needed (the owner's call, 2026-11-26). A guest's result goes on
+  // the day's board under a generated name; the account is asked for at the result.
   if(typeof friendlyReset==='function') friendlyReset();
   const theme=todaysTheme();
   DAILY = { active:true, theme, seq:buildDailySequence(theme), idx:0, date:utcDateStr() };
@@ -8303,8 +8568,76 @@ function startDailyChallenge(){
   // Full draft, no respins (the sequence is fixed for fairness).
   gs = G.createGameState({ draftType:'full', openSlots:FULL_OPEN_SLOTS, respins:{ full:0 } });
   gs.daily = true; gs.dailyTheme = theme.id; gs.dailyThemeName = theme.name;
-  ga('daily_started',{theme_id:theme.id,theme_name:theme.name,date:DAILY.date});
+  ga('daily_started',{theme_id:theme.id,theme_name:theme.name,date:DAILY.date,is_guest:!isSignedIn()});
   goToHome();
+}
+
+// ---- a guest's Daily ----------------------------------------------------------
+// A guest's finished Daily goes on the day's board under a generated name
+// ("SillyStriker46"), through /api/pitch-guest (functions/api/pitch-guest.js,
+// supabase/189). No anonymous sign-in: the page keeps a random device id, the
+// server derives the guest from it, works the score out from the eleven ids,
+// and keeps the first attempt of the day. When this browser signs in, the
+// guest's days move onto the account and the board shows its name in that spot.
+// Everything here fails soft: with the Function or 189 missing, a guest still
+// plays and sees a rank, exactly as before.
+const GUEST_DEVICE_KEY='rtp_guest_device', GUEST_DAILY_KEY='rtp_guest_daily';
+const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+function guestDevice(make){
+  try{
+    let d=localStorage.getItem(GUEST_DEVICE_KEY);
+    if(UUID_RE.test(d||'')) return d;
+    if(!make) return null;
+    d=(crypto.randomUUID ? crypto.randomUUID()
+       : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{ const r=Math.random()*16|0; return (c==='x'?r:(r&3|8)).toString(16); }));
+    localStorage.setItem(GUEST_DEVICE_KEY, d);
+    return d;
+  }catch(e){ return null; }
+}
+// { date, id, name }: this device's last guest Daily on the board.
+function guestDailyRec(){ try{ const v=JSON.parse(localStorage.getItem(GUEST_DAILY_KEY)); return (v && typeof v==='object') ? v : null; }catch(e){ return null; } }
+function guestDailyWrite(v){ try{ if(v) localStorage.setItem(GUEST_DAILY_KEY, JSON.stringify(v)); else localStorage.removeItem(GUEST_DAILY_KEY); }catch(e){} }
+// Post a guest's finished Daily. Returns { id, name, first } or null (not posted).
+async function submitGuestDaily(progress){
+  const ids   = (gs && Array.isArray(gs.picks)) ? gs.picks.map(p=>String(p.player.player_id)) : null;
+  const slots = (gs && Array.isArray(gs.picks)) ? gs.picks.map(p=>String(p.slot||p.player.position||'')) : null;
+  const device=guestDevice(true);
+  if(!device || !ids || ids.length!==11) return null;
+  try{
+    const res=await fetch('/api/pitch-guest', { method:'POST', headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ device, player_ids:ids, progress:Math.max(0,Math.min(6,progress|0)),
+        result:(gs.result && gs.result.resultLabel) || null, furthest:(simResult && simResult.furthestRound) || null,
+        slots, theme:gs.dailyThemeName || null }) });
+    if(!res.ok) return null;
+    const d=await res.json();
+    if(!d || d.id==null || !d.name) return null;
+    guestDailyWrite({ date:utcDateStr(), id:d.id, name:String(d.name) });
+    return { id:d.id, name:String(d.name), first:!!d.first };
+  }catch(e){ return null; }
+}
+// This browser signed in: move its guest days onto the account. Runs once per
+// sign-in, and only for a device that has a guest run on record.
+let guestClaimBusy=false;
+async function claimGuestDaily(){
+  const rec=guestDailyRec(), device=guestDevice(false);
+  if(!isSignedIn() || !sbAccessToken || !rec || !device || guestClaimBusy) return 0;
+  guestClaimBusy=true;
+  try{
+    const res=await fetch('/api/pitch-guest', { method:'POST',
+      headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+sbAccessToken },
+      body: JSON.stringify({ action:'claim', device }) });
+    if(!res.ok) return 0;
+    const d=await res.json();
+    guestDailyWrite(null);            // claimed (or nothing left to claim): the guest record is spent
+    const moved=(d && d.moved)|0;
+    if(moved>0){
+      myDraftsUid=null;               // the moved days join the history
+      if(gs && gs.daily && gs.result && rec.date===utcDateStr()) gs.result._claimed=true;   // today's run is now the account's
+      try{ await loadProfile(); await refreshMyBadges(); }catch(e){}
+    }
+    return moved;
+  }catch(e){ return 0; }
+  finally{ guestClaimBusy=false; }
 }
 
 // Submit today's result (first attempt counts; server enforces). Returns row id
@@ -8327,13 +8660,18 @@ async function submitDailyRow(progress){
 }
 
 // Read today's daily board (named rows only; names are server-attributed).
+// daily_board (supabase/189) is accounts and guests on one board. Until 189 is
+// run it does not exist, and the page falls back to daily_results for the visit.
+let DAILY_SRC='daily_board';
 async function fetchDailyBoard(limit){
   if(!sbClient) return [];
-  const { data, error } = await sbClient.from('daily_results')
-    .select('id,name,flag,overall,progress,result,furthest,player_ids,slots')
+  const q=(src)=>sbClient.from(src)
+    .select('id,name,flag,overall,progress,result,furthest,player_ids,slots'+(src==='daily_board'?',guest':''))
     .eq('date', utcDateStr())
     .order('overall',{ascending:false}).order('progress',{ascending:false}).order('created_at',{ascending:true})
     .limit(limit||100);
+  let { data, error } = await q(DAILY_SRC);
+  if(error && DAILY_SRC==='daily_board'){ DAILY_SRC='daily_results'; ({ data, error } = await q(DAILY_SRC)); }
   if(error){ console.warn('[daily] board fetch failed', error); return []; }
   return data||[];
 }
@@ -8343,10 +8681,12 @@ async function fetchDailyBoard(limit){
 // date + overall). Same rule as the board: higher overall, then further progress.
 async function fetchDailyRank(overall, progress){
   const ov=(+overall).toFixed(1);
-  const base=`${SUPABASE_URL}/rest/v1/daily_results?select=id&limit=1&date=eq.${utcDateStr()}`;
   const orF=encodeURIComponent(`(overall.gt.${ov},and(overall.eq.${ov},progress.gt.${+progress||0}))`);
   const hdr={ headers: sbHeaders({ 'Prefer':'count=exact' }) };
-  const [b,t]=await Promise.all([fetch(base+'&or='+orF, hdr), fetch(base, hdr)]);
+  const ask=()=>{ const base=`${SUPABASE_URL}/rest/v1/${DAILY_SRC}?select=id&limit=1&date=eq.${utcDateStr()}`;
+    return Promise.all([fetch(base+'&or='+orF, hdr), fetch(base, hdr)]); };
+  let [b,t]=await ask();
+  if((!b.ok || !t.ok) && DAILY_SRC==='daily_board'){ DAILY_SRC='daily_results'; [b,t]=await ask(); }   // before 189
   if(!b.ok || !t.ok) throw new Error('daily rank failed');
   const rank=sbCount(b)+1;
   return { rank, total: Math.max(sbCount(t), rank) };
@@ -8357,18 +8697,24 @@ async function fillDailyRankBadge(overall, progress){
   if(gs.result._lb){ renderDailyRankLine(el, gs.result._lb); return; }
   if(gs.result._lbStarted) return;
   gs.result._lbStarted = true; gs.result._progress = progress;
-  let recorded=null;
+  let recorded=null, guest=null;
   if(isSignedIn()){
     recorded = await submitDailyRow(progress);
     await loadProfile();        // pull the freshly-updated streak
     await refreshMyBadges();    // streak/daily may have changed the name tier
     refreshDailyStatus();       // update the home button (Played / streak)
+  }else{
+    guest = await submitGuestDaily(progress);   // onto the board under a generated name
+    if(guest){ recorded = guest.id; refreshDailyStatus(); }
   }
   // rank among today's board (named only); total = today's entries
   let rank=null, total=null;
   try{ ({ rank, total } = await fetchDailyRank(overall, progress)); }catch(e){}
+  // A guest run just claimed by this sign-in is the account's first attempt, not a replay.
   const lb={ rank, total, streak:(authProfile&&authProfile.current_streak)||0,
-             signedIn:isSignedIn(), already:(isSignedIn()&&recorded===null) };
+             signedIn:isSignedIn(),
+             already: isSignedIn() ? (recorded===null && !gs.result._claimed) : !!(guest && !guest.first),
+             guestName: guest ? guest.name : null };
   gs.result._lb=lb; gs.result._lbId=recorded;
   ga('daily_completed',{overall:overall,progress:progress,rank:rank,total:total,streak:lb.streak,is_daily:true,is_signed_in:isSignedIn()});
   renderDailyRankLine(el, lb);
@@ -8393,7 +8739,21 @@ function flameSvg(streak){
 function renderDailyRankLine(el, lb){
   el.className='res-rank dr-wrap';
   if(!lb.signedIn){
-    el.innerHTML='<div class="dr-pills"><div class="dr-pill dr-cta">Sign in to put your name on the daily board &amp; build a streak</div></div>';
+    // A guest is on the board under a generated name. The account is asked for
+    // here, at the result: it keeps the spot and starts a streak.
+    let g='';
+    if(lb.guestName && lb.rank && lb.total){
+      g += `<div class="dr-pill dr-rank"><span class="drp-col"><span class="drp-cap">Daily Rank</span>`
+        +  `<span class="drp-val">#${lb.rank}<span class="drp-sub"> / ${lb.total}</span></span></span></div>`;
+    }
+    const line = lb.guestName
+      ? `You’re on today’s board as <b>${escapeHtml(lb.guestName)}</b>.`
+      : 'Sign in to put your name on the daily board.';
+    el.innerHTML=`<div class="dr-pills">${g}</div>`
+      + `<div class="dr-guest">${line}</div>`
+      + `<button type="button" class="dr-guest-cta" id="dr-guest-cta">${lb.guestName?'Make a free account. Keep your spot. Start a streak.':'Sign in. Start a streak.'}</button>`
+      + (lb.already ? '<div class="dr-note">First attempt counted</div>' : '');
+    const cta=$('dr-guest-cta'); if(cta) cta.addEventListener('click', ()=>openAccountModal());
     return;
   }
   let pills='';
@@ -8444,12 +8804,17 @@ async function openDailyBoard(view){
   const list=$('daily-list'); if(list) list.innerHTML='<div class="lb-empty">Loading…</div>';
   // play/replay button label
   const pb=$('daily-play-btn');
-  if(pb) pb.textContent = (isSignedIn() && dailyPlayedToday) ? 'Replay (first attempt counts)' : 'Play Today’s Challenge';
+  if(pb) pb.textContent = dailyPlayedToday ? 'Replay (first attempt counts)' : 'Play Today’s Challenge';
   bg.classList.add('show');
   // your-line summary
   const yl=$('daily-yourline');
   if(yl){
-    if(!isSignedIn()) yl.innerHTML='<b>Sign in</b> to rank on the daily board and build a streak.';
+    if(!isSignedIn()){
+      const g=guestDailyRec();
+      yl.innerHTML = (g && g.date===utcDateStr() && g.name)
+        ? `Playing as <b>${escapeHtml(g.name)}</b>. Make a free account to keep your spot.`
+        : 'Play as a guest. Make a free account to build a streak.';
+    }
     else {
       const st=(authProfile&&authProfile.current_streak)||0;
       yl.innerHTML = (dailyPlayedToday?'Played today':'Not played yet')
@@ -8508,7 +8873,7 @@ function renderDailyList(rows){
     const hasLineup=Array.isArray(row.player_ids)&&row.player_ids.length>0;
     return `<div class="lb-row${you?' you':''}${hasLineup?' has-lineup':''}" data-i="${i}" data-id="${row.id==null?'':row.id}">
       ${rankCell}
-      <span class="lb-name"><span class="lb-nm">${fl?fl+' ':''}${escapeHtml(nm)}</span></span>
+      <span class="lb-name"><span class="lb-nm">${fl?fl+' ':''}${escapeHtml(nm)}${row.guest?' <span class="lb-guest">guest</span>':''}</span></span>
       <span class="lb-meta">${emToSvg(lbMetaLabel(row))}</span>
       <span class="lb-ov ${ovTier(row.overall)}">${(+row.overall).toFixed(1)}</span>
       ${hasLineup?'<span class="lb-chev" aria-hidden="true">›</span>':''}
@@ -8773,6 +9138,8 @@ function normName(s){ return (s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toL
 const POS_LABEL = {GK:'Goalkeeper',DEF:'Defender',MID:'Midfielder',FWD:'Forward'};
 
 function openProfile(p){
+  // The profile sheet is a man's World Cup record. A club pool man who never went to one has none.
+  if(p && p.club_side && p.club_side.rated==='rule'){ if(typeof showToast==='function') showToast(`${p.name} never went to a World Cup`); return; }
   const target=normName(p.name);
   const all=(window.PLAYERS||[]).filter(x=>normName(x.name)===target)
     .sort((a,b)=>(a.year-b.year) || a.country.localeCompare(b.country));
@@ -9711,7 +10078,11 @@ $('seg-mode').querySelectorAll('.seg-opt').forEach(opt=>{
   });
 });
 // Start Draft. Quick = 6-man; Full = 11-man flex builder (no formation wheel).
-$('btn-setup-go').addEventListener('click',()=>{
+$('btn-setup-go').addEventListener('click',async ()=>{
+  if(sideClub){   // the club pool, if it is still on its way (6 seconds at most)
+    const b=$('btn-setup-go'); if(b.disabled) return;
+    b.disabled=true; try{ await loadClubPool(); }catch(e){} b.disabled=false;
+  }
   gs = (draftType==='full')
     ? G.createGameState({ draftType:'full', openSlots:FULL_OPEN_SLOTS, respins:{ full: (gameMode==='easy'?2:1) } })
     : G.createGameState();
@@ -9770,7 +10141,7 @@ $('btn-formation-go').addEventListener('click',()=>{
   goToHome();
 });
 $('btn-go-spin').addEventListener('click',startSpin);
-$('btn-start-wc').addEventListener('click',()=>{ $('btn-start-wc').disabled=true; runSimulationScreen(); });
+$('btn-start-wc').addEventListener('click',()=>{ $('btn-start-wc').disabled=true; if(isClub()) runSeasonScreen(); else runSimulationScreen(); });
 
 $('btn-respin-full').addEventListener('click',()=>{
   if(gs.respins.full<=0) return;
@@ -9840,6 +10211,7 @@ $('btn-reveal-go').addEventListener('click',()=>{
   if(friendlyMode && friendlyRole==='challenger'){ showChallengeReady(); }
   else if(onlineMode==='h2h'){ h2hOnDraftComplete(); }
   else if(onlineMode==='wc'){ wcOnDraftComplete(); }
+  else if(isClub()){ runSeasonScreen(); }   // the club side plays a league season
   else { runSimulationScreen(); }
 });
 

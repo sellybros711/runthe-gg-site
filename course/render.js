@@ -41,7 +41,7 @@ const C = {
   skin: 0xf0c9a0, ball: 0xffffff, cart: 0xf4f1e6, mower: 0xd8402c, dark: 0x2c3540
 };
 const SHIRTS = [0x3d7fd9, 0xd94f4f, 0xe0a030, 0x8a5fd0, 0x2fa89a, 0xe07ab0].map(c => new THREE.Color(c));
-const OFF = [[0, 0], [0.9, 0.3], [-0.8, 0.5], [0.2, -0.9]];
+const OFF = [[-0.85, 0.75], [0.85, 0.75], [-0.85, -0.8], [0.85, -0.8]];   // a group stands two by two, a shoulder apart
 
 class Batch {
   constructor() { this.p = []; this.c = []; this.col = new THREE.Color(); }
@@ -172,7 +172,9 @@ export function createRenderer(canvas, map, cfg) {
     const CW = 256, CH = 64, cols = 4, cv = document.createElement('canvas'); cv.width = CW * cols; cv.height = CH * 10;
     const g = cv.getContext('2d'), pos = [], uv = [];
     let n = 0;
-    function add(text, x, y, w, stand, dark) {
+    const fades = [];
+    function add(text, x, y, w, stand, dark, fade) {
+      if (fade) fades.push(x, y, pos.length / 3);          // a pad's label fades out away from the player (draw)
       const cx = (n % cols) * CW, cy = Math.floor(n / cols) * CH; n++;
       g.fillStyle = dark ? '#2c3540' : '#fffaf0'; g.beginPath(); g.roundRect(cx + 3, cy + 3, CW - 6, CH - 6, 14); g.fill();
       g.fillStyle = dark ? '#fffaf0' : '#2c3540'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -188,20 +190,27 @@ export function createRenderer(canvas, map, cfg) {
     const money = v => '$' + v.toLocaleString('en-US'), pads = cfg.economy.pads;
     add('Check in', map.counter.x, map.counter.y - 3.3, 5, false, true);
     add('Tee ' + ctx.route.first, map.teeRing.x - 4.6, map.teeRing.y, 4, false, true);
+    if (ctx.route.starts.length > 1) add('Tee ' + ctx.route.plan[ctx.route.starts[1]], map.teeRing2.x, map.teeRing2.y - 3.3, 4, false, true);
     /* every pad says what it is, its next level and its price (the sim words it) */
-    for (const st of stationsOf(S, ctx, [], true)) if (st.pad && st.label) add(st.label, st.x, st.y - 3.6, 7.5, false, false);
-    for (const h of map.holes) {
-      if (S.open.includes(h.ord)) continue;
+    for (const st of stationsOf(S, ctx, [], true)) if (st.pad && st.label) add(st.label, st.x, st.y - 2.6, 6, false, false, true);
+    for (const h of S.holes || map.holes) {
+      /* a hole with a place of its own has its pad's label; the rest show their price at the tee */
+      if (S.open.includes(h.ord) || cfg.economy.places['hole_' + h.ord]) continue;
       const pad = pads['hole_' + h.ord], later = cfg.later.unlocks['hole_' + h.ord];
       const price = pad ? pad.cost : later ? later[0] : 0;
       add('Hole ' + h.ord + ' · ' + money(price), h.line[0].x + 2.5, h.line[0].y - 1.5, 6, true, false);
     }
+    /* the course's chapter, on a sign at the gate */
+    add(cfg.economy.tiers[S.tierDay].name === 'Muni' ? 'Municipal course' : cfg.economy.tiers[S.tierDay].name + ' course', map.gate.x - 6.5, map.gate.y + 1.5, 8, true, S.tierDay !== 'muni');
     add('Back nine: coming with', map.backNine.sign.x - 5.5, map.backNine.sign.y + 2.2, 10, true, false);
     add('Semi-Private status', map.backNine.sign.x - 5.5, map.backNine.sign.y, 10, true, false);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 4).fill(1), 4));
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide }));
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, vertexColors: true }));
+    mesh.userData.fades = fades;
+    return mesh;
   }
 
   /* ---- the static world, as one mesh ---- */
@@ -249,6 +258,7 @@ export function createRenderer(canvas, map, cfg) {
   function car(B, x, y, i) { B.disc(x + 0.3, y - 0.3, 1.5, 0.045, C.shade, 8); if (place(AUTOS[i % AUTOS.length], x, y, 1.15, i % 2 ? Math.PI : 0)) return; const c = CARS[i % CARS.length]; B.box(x, y, 1.5, 2.8, 0.25, 0.6, c); B.box(x, y - 0.15, 1.3, 1.5, 0.85, 0.5, C.glass, c); B.disc(x + 0.3, y - 0.3, 1.5, 0.045, C.shade, 8); }
 
   function rebuild(S, ctx) {
+    const HOLES = S.holes || map.holes;
     lastS = S; lastCtx = ctx; buckets = {};
     if (artGroup) { scene.remove(artGroup); for (const m of artGroup.children) m.geometry.dispose(); artGroup = null; }
     for (let i = 0; i < PLAYER_SLOT; i++) if (chars[i]) { scene.remove(chars[i].root); chars[i].mixer.stopAllAction(); chars[i] = null; }
@@ -282,9 +292,9 @@ export function createRenderer(canvas, map, cfg) {
     if (pt >= 3) { flowers(B, pk.x - pw / 2 - 1.6, pk.y + pd / 2 + 1, 1.2, 7); flowers(B, pk.x + pw / 2 + 1.6, pk.y + pd / 2 + 1, 1.2, 9); B.gable(map.gate.x, map.gate.y + 0.2, 3.6, 0.8, 2.6, 0.9, C.roof); B.cyl(map.gate.x - 1.6, map.gate.y + 0.2, 0.15, 0.15, 0, 2.6, C.wood, 5); B.cyl(map.gate.x + 1.6, map.gate.y + 0.2, 0.15, 0.15, 0, 2.6, C.wood, 5); }
 
     /* paths, each with a darker edge under it */
-    const path = [map.gate, map.shopExit, map.queue, map.waypoints.toTee[0], map.waypoints.toTee[1], map.holes[0].line[0]];
+    const path = [map.gate, map.shopExit, map.queue, map.waypoints.toTee[0], map.waypoints.toTee[1], HOLES[0].line[0]];
     const legs = [path];
-    for (let i = 0; i < map.holes.length; i++) { const a = map.holes[i].line; legs.push([a[a.length - 1], map.holes[(i + 1) % map.holes.length].line[0]]); }
+    for (let i = 0; i < HOLES.length; i++) { const a = HOLES[i].line; legs.push([a[a.length - 1], HOLES[(i + 1) % HOLES.length].line[0]]); }
     legs.push([map.waypoints.toTee[0], map.pads.cart_barn, map.snackShack], [map.waypoints.toTee[1], { x: map.puttingGreen.x - 5, y: map.puttingGreen.y - 1 }], [map.shopExit, { x: map.mowerPark.x + 2, y: map.mowerPark.y - 1 }]);
     for (const l of legs) B.strip(l, 0.85, 0.036, C.pathEdge, C.pathEdge, 1);
     for (const l of legs) B.strip(l, 0.6, 0.044, C.path, C.path, 1);
@@ -294,12 +304,16 @@ export function createRenderer(canvas, map, cfg) {
     for (let i = 0; i < 7; i++) { const rx = 22.5 + Math.cos(i * 0.9) * 6.4, ry = 49.5 + Math.sin(i * 0.9) * 6.4; if (!place(ROCKS[i % 3], rx, ry, 1.6, i)) B.cyl(rx, ry, 0.35 + hash(i) * 0.3, 0.2, 0, 0.35, C.rock, 6); }
 
     /* holes: turf for the open ones, overgrowth and rope for the rest */
-    for (const h of map.holes) {
+    for (const h of HOLES) {
       const open = S.open.includes(h.ord), tee = h.line[0], gr = h.line[h.line.length - 1], ht = T('hole_' + h.ord);
       if (open) {
         B.strip(h.line, d.fairwayHalf + 0.9, 0.046, C.semi, C.semi, 1);
         B.strip(h.line, d.fairwayHalf, 0.052, C.fairA, C.fairB);
         B.disc(gr.x, gr.y, d.greenR + 0.7, 0.056, C.collar, 28);
+        /* a layout's own hazards: water first, sand over it */
+        for (const z of h.hazards || []) if (z.type === 'water') { B.disc(z.x, z.y, z.r + 0.45, 0.06, C.sand, 22); B.disc(z.x, z.y, z.r, 0.064, C.water, 22); B.disc(z.x - z.r * 0.2, z.y + z.r * 0.15, z.r * 0.55, 0.068, C.water2, 14); }
+        for (const z of h.hazards || []) if (z.type === 'bunker') { B.disc(z.x, z.y, z.r + 0.3, 0.062, C.sandEdge, 14); B.disc(z.x, z.y, z.r, 0.068, C.sand, 14); }
+        { let ti = 0; for (const z of h.hazards || []) if (z.type === 'trees') { tree(B, z.x - 0.5, z.y, 700 + h.ord * 20 + ti++); tree(B, z.x + 0.7, z.y + 0.6, 700 + h.ord * 20 + ti++); } }
         B.rect(tee.x, tee.y, d.teeR * 2.2, d.teeR * 2.2, 0.058, C.tee);
         for (const sx of [-1, 1]) B.cyl(tee.x + sx * 0.9, tee.y + 0.5, 0.16, 0.16, 0.058, 0.22, TEES[ht], 6);
         if (!place(['flag-red', 'flag-red', 'flag-blue', 'flag-green'][ht], gr.x, gr.y, 2.6, Math.PI)) {
@@ -437,7 +451,7 @@ export function createRenderer(canvas, map, cfg) {
     labels = buildLabels(S, ctx); labels.frustumCulled = false; labels.renderOrder = 4; scene.add(labels);
     /* overgrowth tufts on every locked plot; a cleared patch loses its tufts */
     let n = 0;
-    for (const h of map.holes) {
+    for (const h of HOLES) {
       if (S.open.includes(h.ord)) continue;
       for (let i = 1; i < h.line.length; i++) {
         const a = h.line[i - 1], c = h.line[i], l = Math.hypot(c.x - a.x, c.y - a.y), cnt = Math.round(l / 3.2);
@@ -468,7 +482,8 @@ export function createRenderer(canvas, map, cfg) {
 
   const M = new THREE.Matrix4(), col = new THREE.Color(), cGood = new THREE.Color(C.greenGood), cBad = new THREE.Color(C.greenBad),
     cAccent = new THREE.Color(C.accent), cOk = new THREE.Color(C.ok), cWarn = new THREE.Color(C.warn), cBadc = new THREE.Color(C.bad),
-    cSkin = new THREE.Color(C.skin), cWhite = new THREE.Color(0xffffff), cGrey = new THREE.Color(0xb9c2c9), V = new THREE.Vector3();
+    cSkin = new THREE.Color(C.skin), cWhite = new THREE.Color(0xffffff), cGrey = new THREE.Color(0xb9c2c9), cPad = new THREE.Color(0xf6eed8), cPadEdge = new THREE.Color(0xd8cba6), V = new THREE.Vector3();
+  const PAD_R = 1.55, PAD_NEAR2 = 17 * 17, LABEL_NEAR = 13, LABEL_FAR = 20;
   const ST = [];
 
   /* ---- the art: Kenney's CC0 model packs, loaded behind the game ---- */
@@ -678,13 +693,29 @@ export function createRenderer(canvas, map, cfg) {
     greens.count = ng;
 
     /* stand-to-work rings and pads */
+    const wide = !!(opts && (opts.overview || opts.focus));
     stationsOf(S, ctx, ST);
     for (let i = 0; i < ST.length; i++) {
       const s = ST[i], active = s.can;
       const pulse = active ? 1 + Math.sin(time * 5) * 0.05 : 1;
-      ring(s.x, s.y, s.r * pulse, active ? cAccent : cGrey);
-      if (s.pad) fill(s.x, s.y, s.r * 0.8, active ? cAccent : cGrey);
+      if (s.pad) {
+        /* A PAD: a small plaque near you, a dot far off when there is something to buy there, else nothing.
+           (Standing anywhere in s.r still opens it; only the picture is smaller.) */
+        const dx = s.x - px, dy = s.y - py, near = wide || dx * dx + dy * dy < PAD_NEAR2;
+        if (near) { ring(s.x, s.y, PAD_R * pulse, active ? cAccent : cPadEdge); fill(s.x, s.y, PAD_R * 0.86, active ? cAccent : cPad); }
+        else if (active) fill(s.x, s.y, 0.6 * pulse, cAccent);
+      } else ring(s.x, s.y, s.r * pulse, active ? cAccent : cGrey);
       if (S.work.id === s.id) fill(s.x, s.y, s.r * Math.min(1, S.work.t / s.secs), cAccent);
+    }
+    /* pad labels: full near the player, gone far away; all of them on the map */
+    if (labels) {
+      const f = labels.userData.fades, colr = labels.geometry.attributes.color, a = colr.array;
+      for (let k = 0; k < f.length; k += 3) {
+        const dx = f[k] - px, dy = f[k + 1] - py, d = Math.sqrt(dx * dx + dy * dy);
+        const al = wide ? 1 : d < LABEL_NEAR ? 1 : d > LABEL_FAR ? 0 : 1 - (d - LABEL_NEAR) / (LABEL_FAR - LABEL_NEAR);
+        for (let v = f[k + 2]; v < f[k + 2] + 6; v++) a[v * 4 + 3] = al;
+      }
+      colr.needsUpdate = true;
     }
     if (goal && goal.key !== 'park' && goal.key !== 'done') { const r = 1.1 + (time * 1.3 % 1) * 1.2; ring(goal.x, goal.y, r, cWhite, 0.13); }
     if (opts && opts.pin) { const r = 1.3 + (time * 1.6 % 1) * 1.6; ring(opts.pin.x, opts.pin.y, r, cWarn, 0.14); ring(opts.pin.x, opts.pin.y, 2.9, cWarn, 0.14); }
@@ -712,7 +743,7 @@ export function createRenderer(canvas, map, cfg) {
       for (const role in cfg.economy.staff) {
         k++;
         if (!S.staff[role]) continue;
-        const at = role === 'clerk' ? map.counter : role === 'starter' ? map.teeRing : role === 'attendant' ? map.keys.ring : role === 'cook' ? map.snack.ring : role === 'range_hand' ? map.rangeRing : map.mowerPark;
+        const at = role === 'clerk' ? map.counter : role === 'starter' ? map.teeRing : role === 'attendant' ? map.keys.ring : role === 'cook' ? map.snack.ring : role === 'range_hand' ? map.rangeRing : role === 'driver' ? map.places.bev_cart : role === 'marshal' ? map.places.marshal : map.mowerPark;
         const c = charAt(PLAYER_SLOT + k, STAFF);
         if (c) { pose(c, at.x + (role === 'clerk' ? 0.9 : 1.1), at.y + (role === 'clerk' ? 1.5 : 0.6), 0, 0, at.x + 1, at.y - 5, frameDt, 0); shadow(at.x + 1, at.y + 0.6, 0.55); }
       }
@@ -753,8 +784,11 @@ export function createRenderer(canvas, map, cfg) {
         }
         continue;
       }
-      const sp = ART ? 1.5 : 1;
-      for (let m = 0; m < g.size; m++) golfer(i * 4 + m, gx + OFF[m][0] * sp, gy + OFF[m][1] * sp, walking ? Math.abs(Math.sin(time * 10 + m * 1.7)) * 0.12 : 0, g.look + m, 1, walking ? 1 : 0, NaN, NaN);
+      /* a second group waiting on the same tee stands behind the first, not on top of it; a group in the queue stands in a line */
+      let wx = gx, wy = gy;
+      if (g.st === 'teeWait') { const k = S.teeQ[g.ord] ? S.teeQ[g.ord].indexOf(g.id) : 0; if (k > 0) { wx += map.teeWait.dx * 1.25 * k; wy += map.teeWait.dy * 1.25 * k; } }
+      const line = g.st === 'queue' || g.st === 'toQueue', sp = ART ? 1.5 : 1;
+      for (let m = 0; m < g.size; m++) golfer(i * 4 + m, wx + (line ? 0 : OFF[m][0] * sp), wy + (line ? -1.15 * m : OFF[m][1] * sp), walking ? Math.abs(Math.sin(time * 10 + m * 1.7)) * 0.12 : 0, g.look + m, 1, walking ? 1 : 0, NaN, NaN);
       /* the patience ring: it empties, and turns from green to red */
       let left = -1;
       if (g.st === 'queue') left = 1 - g.wc / S.fx.patCounter;
@@ -763,7 +797,7 @@ export function createRenderer(canvas, map, cfg) {
       else if (g.st === 'snack') left = 1 - g.ws / cfg.economy.snackWaitS;
       if (left >= 0) {
         col.copy(left > 0.5 ? cOk : left > 0.25 ? cWarn : cBadc);
-        ring(gx, gy, 1.9, col, 0.11); fill(gx, gy, 1.85 * Math.max(0, left), col);
+        ring(wx, wy - (line ? 1.4 : 0), 1.9, col, 0.11); fill(wx, wy - (line ? 1.4 : 0), 1.85 * Math.max(0, left), col);
       }
     }
     for (const m of [rings, fills, shadows, bodies, heads, balls, greens, tufts]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
@@ -775,12 +809,12 @@ export function createRenderer(canvas, map, cfg) {
     sun.intensity = 1.5 + Math.sin(d * Math.PI) * 0.6;
 
     /* the camera: soft follow, a little wider when driving */
-    const over = opts && opts.overview;
-    const want = over ? 54 : p.mode === 'walk' ? 14 : 18;
-    zoom += (want - zoom) * (over || zoom > 30 ? 0.14 : 0.05);
+    const over = opts && opts.overview, foc = opts && opts.focus;
+    const want = foc ? foc.zoom : over ? 54 : p.mode === 'walk' ? 14 : 18;
+    zoom += (want - zoom) * (over || foc || zoom > 30 ? 0.14 : 0.05);
     const lead = opts && opts.snap ? 1 : 0.1;
-    const tx = over ? 2 : clampv(px + p.vx * 0.5, map.bounds.x0 + 8, map.bounds.x1 - 8), ty = over ? 26 : clampv(py + p.vy * 0.5 + 3, map.bounds.y0 + 8, map.bounds.y1 - 8);
-    target.x += (tx - target.x) * (over ? 0.14 : lead); target.z += (-ty - target.z) * (over ? 0.14 : lead);
+    const tx = foc ? foc.x : over ? 2 : clampv(px + p.vx * 0.5, map.bounds.x0 + 8, map.bounds.x1 - 8), ty = foc ? foc.y : over ? 26 : clampv(py + p.vy * 0.5 + 3, map.bounds.y0 + 8, map.bounds.y1 - 8);
+    target.x += (tx - target.x) * (over || foc ? 0.14 : lead); target.z += (-ty - target.z) * (over || foc ? 0.14 : lead);
     const asp = viewW / viewH, halfH = asp < 1 ? zoom * 0.88 / asp : zoom * 1.05, halfW = halfH * asp;
     cam.left = -halfW; cam.right = halfW; cam.top = halfH; cam.bottom = -halfH;
     cam.position.copy(target).add(camOff); cam.lookAt(target); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
