@@ -326,7 +326,8 @@ function step(st, input){
     if (dd < 2.4 && d1.bite === 0 && dist(d1, RIM) < dist(you, RIM)) {
       var away = (you.vx * (you.x - d1.x) + you.vy * (you.y - d1.y)) > 0;
       /* about one steal in twelve drives into a set defense: real handlers lose it rarely */
-      var rate = 0.07 * (1 + st.dq) * (1 - (st.handle - 50) / 100) * (away ? 0.5 : 1) * (st.backing ? 0.35 : 1);
+      var rate = 0.07 * (1 + st.dq) * (1 - (st.handle - 50) / 100) * (away ? 0.5 : 1) * (st.backing ? 0.35 : st.role === 'big' && dist(you, RIM) < 16 ? 0.5 : 1);
+      /* a big on the block keeps the ball high and his body between; backing down, more so */
       if (r() < rate * DT) { finish(st, { kind: 'turnover', how: 'stripped', by: d1.k, after: 'dribble' }); return st; }
     }
   }
