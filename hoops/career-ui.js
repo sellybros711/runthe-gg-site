@@ -308,14 +308,20 @@ var CSS = [
 /* the feed behind the tray dims as it reaches it, so the card reads as on top */
 '  #s-car.cr-has-tray::before{content:"";position:fixed;left:0;right:0;bottom:var(--cr-tray,0px);height:84px;z-index:19;pointer-events:none;background:linear-gradient(180deg,rgba(5,7,13,0),rgba(5,7,13,.78));}',
 '  #s-car .cr-tray-rise{animation:cr-tray-rise 200ms var(--k-e-move) both;}',
-'  #s-car .cr-tray-swap > *{animation:cr-tray-swap 180ms ease-out both;}',
+'  #s-car .cr-tray-swap > *{animation:cr-tray-swap 220ms ease-out both;}',
 '  #s-car.cr-has-tray .cr-main{padding-bottom:calc(var(--cr-tray,0px) + 12px);}',
 '  #s-car.screen.active{animation-name:cr-scrin;}',
 '}',
 '.cr-more{margin:-4px 0 10px;padding:4px 0;background:none;border:0;color:var(--k-accent);font:800 11px var(--k-f-text);letter-spacing:.12em;text-transform:uppercase;cursor:pointer;}',
 '.cr-more[hidden]{display:none;}',
 '@keyframes cr-tray-rise{from{transform:translateY(100%);}to{transform:none;}}',
-'@keyframes cr-tray-swap{from{opacity:0;}to{opacity:1;}}',
+'@keyframes cr-tray-swap{from{opacity:0;translate:0 10px;}to{opacity:1;translate:0 0;}}',
+/* A NEW CARD SAYS SO (2026-11-30): its band lights up once as it lands, in the
+   tray on a phone and in the column on a desktop, so a card that replaces
+   another never reads as the same card */
+'#s-car .cr-tray-swap > .cr-band,#s-car .cr-tray-rise > .cr-band,#s-car .cr-card.k-in > .cr-band{animation:cr-tray-swap 220ms ease-out both,cr-band-lit 600ms ease-out both;}',
+'@keyframes cr-band-lit{0%{filter:brightness(1.9) saturate(1.3);}100%{filter:none;}}',
+'@media (prefers-reduced-motion:reduce){#s-car .cr-tray-swap > .cr-band,#s-car .cr-tray-rise > .cr-band,#s-car .cr-card.k-in > .cr-band{animation:none;}}',
 /* A position:fixed tray inside a transformed screen is positioned against the
    screen, not the window, so the career screen enters on opacity alone. */
 '@keyframes cr-scrin{from{opacity:0;}to{opacity:1;}}',
@@ -674,6 +680,34 @@ var CSS = [
 '.rtf-baller{image-rendering:pixelated;image-rendering:crisp-edges;}',
 '.ch-cur .rtf-baller{flex:0 0 auto;height:80px;width:auto;margin:-8px 0 -10px -2px;}',
 '@media (prefers-reduced-motion:reduce){.cr-beats.k-in li{animation:none;}}',
+/* big beats: a banner in the beat's tone with its icon, and a short punch in;
+   the routine lines around it read quieter (see beatLi) */
+'#s-car .cr-beats li.cr-big{--cr-bt:var(--k-ink);--cr-bt-a:rgba(143,160,214,.12);margin:3px 0;padding-top:9px;padding-bottom:9px;font-size:15.5px;line-height:1.35;font-weight:800;color:#fff;',
+'  background:linear-gradient(90deg,var(--cr-bt-a),rgba(0,0,0,0) 92%);box-shadow:inset 3px 0 0 var(--cr-bt);}',
+'#s-car .cr-beats li.cr-big.gold{--cr-bt:var(--k-gold);--cr-bt-a:rgba(255,209,102,.16);color:var(--k-gold);}',
+'#s-car .cr-beats li.cr-big.bad{--cr-bt:var(--k-bad);--cr-bt-a:rgba(255,107,107,.16);color:#ffc9c4;}',
+'#s-car .cr-beats li.cr-big.good{--cr-bt:var(--k-good);--cr-bt-a:rgba(62,207,142,.14);color:#c4f5dd;}',
+'#s-car .cr-beats li.cr-big:before{display:none;}',
+'#s-car .cr-beats li.cr-big > .k-ico{position:absolute;left:8px;top:50%;width:18px;height:18px;margin-top:-9px;z-index:1;}',
+'#s-car .cr-beats li:not(.cr-big):not(.gold):not(.good):not(.bad):not(.cr-fold){color:var(--k-ink-2);font-size:13.5px;}',
+'#s-car .cr-beats.k-in li.cr-big{animation:cr-big-in 300ms var(--k-e-move) both;}',
+'@keyframes cr-big-in{0%{opacity:0;transform:translateX(-12px);background-color:var(--cr-bt-a);}55%{opacity:1;transform:translateX(2px);}100%{transform:none;background-color:rgba(0,0,0,0);}}',
+'@media (prefers-reduced-motion:reduce){#s-car .cr-beats.k-in li.cr-big{animation:none;}}',
+'#s-car .cr-beats .cr-fold li.cr-big{margin:0;background:none;box-shadow:none;}#s-car .cr-beats .cr-fold li.cr-big > .k-ico{display:none;}',
+/* what moved: a signed delta on a meter, the bank and the overall (markHtml),
+   in its direction's colour, popping in once; the figure under it counts */
+'.k-md{display:inline-block;padding:2px 4px 3px;font:400 10px/1 var(--k-f-pixel);letter-spacing:0;white-space:nowrap;pointer-events:none;animation:k-md-in 260ms var(--k-e-move) both;}',
+'.k-md.up{color:#06170e;background:#3ecf8e;box-shadow:0 2px 0 #1d5c42;}.k-md.down{color:#fff;background:#c43c3c;box-shadow:0 2px 0 #6e1d1d;}',
+'@keyframes k-md-in{0%{opacity:0;translate:0 6px;scale:.6;}60%{opacity:1;scale:1.15;}100%{translate:0 0;scale:1;}}',
+'#s-car .cr-meters .k-md{position:absolute;top:-7px;right:-3px;z-index:2;}',
+'#s-car .cr-bank .k-md{position:absolute;top:-7px;right:-3px;z-index:2;}',
+'.k-abar .k-aovr{position:relative;}.k-abar .k-aovr .k-md{position:absolute;top:-7px;right:-8px;}',
+/* the receipt: its edge rings out once in its tone, and the moved rows pop in after it */
+'#s-car .cr-result.k-in{animation:k-in 260ms var(--k-e-move) both,cr-res-ring 700ms ease-out both;}',
+'@keyframes cr-res-ring{0%{outline:3px solid var(--cr-tone,var(--k-gold));outline-offset:0;}100%{outline:3px solid rgba(0,0,0,0);outline-offset:10px;}}',
+'#s-car .cr-result.k-in .cr-rows > summary .up,#s-car .cr-result.k-in .cr-rows > summary .down,#s-car .cr-result.k-in li > b{display:inline-block;animation:k-md-in 240ms var(--k-e-move) 100ms both;}',
+'.cr-rows > summary .up,.cr-rows > summary .down{font-weight:800;}',
+'@media (prefers-reduced-motion:reduce){.k-md,#s-car .cr-result.k-in,#s-car .cr-result.k-in .cr-rows > summary .up,#s-car .cr-result.k-in .cr-rows > summary .down,#s-car .cr-result.k-in li > b{animation:none;}}',
 '/* ═══ THE VISUAL LEAP ═══════════════════════════════════════════════════════',
 '   Every Career screen stands in the same arena: a fixed backdrop lit in the',
 '   club of colours, menu panels with a lit top edge and a hard pixel drop, a',
@@ -1057,8 +1091,8 @@ var CSS = [
 '@media (min-width:920px){#s-car.cr-app{--cr-tabs:0px;padding-top:calc(92px + env(safe-area-inset-top,0px) + 16px);}',
 '  .wrap:has(#s-car.active.cr-app){margin-left:max(104px,calc((100vw - 1040px) / 2));}}',
 '@media (min-width:1240px){.wrap:has(#s-car.active.cr-app){margin-left:max(104px,calc((100vw - 1160px) / 2));}}',
-'body:has(#s-car.active.cr-app) .k-toasts{bottom:calc(80px + env(safe-area-inset-bottom,0px));}',
-'@media (min-width:920px){body:has(#s-car.active.cr-app) .k-toasts{bottom:16px;}}',
+'body:has(#s-car.active.cr-app) .k-toasts{bottom:var(--cr-toast-b,calc(80px + env(safe-area-inset-bottom,0px)));}',
+'body:has(#s-car.active.cr-app) .k-toast{pointer-events:none;}',
 'body:has(#s-car.active.cr-app) .k-lane:not(.foot){top:calc(env(safe-area-inset-top,0px) + 100px);}',
 /* the tray and the next button stand on the tab bar */
 '@media (max-width:719px){#s-car.cr-app .cr-card{bottom:calc(var(--cr-tabs) + env(safe-area-inset-bottom,0px));padding-bottom:0;}',
@@ -1088,6 +1122,8 @@ var CSS = [
 '#cr-sheet.cr-flat{position:fixed;top:calc(92px + env(safe-area-inset-top,0px));bottom:calc(var(--cr-tabs) + env(safe-area-inset-bottom,0px));left:0;right:0;z-index:30;display:block;',
 '  overflow-y:auto;overscroll-behavior:contain;background:var(--k-floor);}',
 '#cr-sheet.cr-flat[hidden]{display:none;}',
+/* a screen between the bars, not a sheet: no scrim, so nothing to dim or soften */
+'#cr-sheet.cr-flat{animation:none;-webkit-backdrop-filter:none;backdrop-filter:none;}',
 '#cr-sheet.cr-flat .k-sheet{max-width:560px;max-height:none;overflow:visible;margin:0 auto;box-shadow:none;animation:none;background:none;}',
 '#cr-sheet.cr-flat #cr-sheet-x{display:none;}',
 /* motion (batch 3): a tab fades in; the Moves screen fades in; the grid keeps
@@ -1912,7 +1948,30 @@ function wireBuild(){
    replay them. */
 var stage = { beats: [], result: null, draft: null };
 var tab = 'log';
-function snap(L){ return { ovr: C.show(C.ovrOf(L)), m: Object.assign({}, L.m), rt: Object.assign({}, L.rt), team: L.team, sh: (L.shades || []).join('|') }; }
+function snap(L){ return { ovr: C.show(C.ovrOf(L)), m: Object.assign({}, L.m), rt: Object.assign({}, L.rt), team: L.team, sh: (L.shades || []).join('|'), cash: L.cash }; }
+/* WHAT MOVED (the owner, 2026-11-30). A meter, the bank or the overall that a
+   press moved wears a small signed delta in its direction, and its figure
+   counts from where it was to where the engine has it now. The delta is the
+   press's mark (stage.mark): it stays on until the next press, so a change
+   made inside a scene is still there when the scene closes, and a tab or a
+   repaint never replays it. The count runs once, on the paint the press
+   made (wireLife), and lands on the number already in the markup. */
+function markHtml(d, unit){
+  if (!d) return '';
+  return '<span class="k-md ' + (d > 0 ? 'up' : 'down') + '" aria-hidden="true">' + (d > 0 ? '+' : '-') + (unit === '$' ? money(Math.abs(d)) : Math.abs(d)) + '</span>';
+}
+function countMoved(L, d){
+  [].forEach.call(document.querySelectorAll('#s-car .cr-meters .k-meter'), function(m){
+    var k = ((m.className.match(/cr-m-(\w+)/) || [])[1]), was = d.m ? d.m[k] : null, val = L.m[k];
+    if (was != null && val !== was) K.countUp(m.querySelector('.k-mv'), val, { from: was, ms: 600 });
+  });
+  var bk = document.querySelector('#s-car .cr-bank > b');
+  if (bk && cashMoved(L, d)) K.countUp(bk, L.cash, { from: d.cash, ms: 700, format: money });
+  var ab = $('cr-ab-ovr');
+  if (ab && ovrMoved(L, d)) K.countUp(ab, C.show(C.ovrOf(L)), { from: d.ovr, ms: 600 });
+}
+function cashMoved(L, d){ return d && d.cash != null && C.money(d.cash) !== C.money(L.cash) ? L.cash - d.cash : 0; }
+function ovrMoved(L, d){ return d && d.ovr != null ? C.show(C.ovrOf(L)) - d.ovr : 0; }
 
 var TIPS = {
   health: ['Health', 'Your body. Under 40 and injuries come more often and last longer. Rest and treatment bring it back.'],
@@ -1984,7 +2043,7 @@ function meters(L, d){
     var cls = val > was ? ' is-up' : val < was ? ' is-down' : '';
     return '<button type="button" class="k-meter k-has-tip cr-m-' + key + cls + '" aria-label="' + t[0] + ' ' + val + ' of 100. ' + esc(t[1]) + '">'
       + K.iconHtml(METER_ICON[key], 2) + '<span class="k-pips">' + K.pips(val) + '</span>'
-      + '<span class="k-mv">' + val + '</span><span class="k-mk">' + t[0] + '</span>'
+      + '<span class="k-mv">' + val + '</span>' + markHtml(val - was) + '<span class="k-mk">' + t[0] + '</span>'
       + '<span class="k-tip' + (key === 'health' ? ' k-left' : key === 'trust' ? ' k-right' : '') + '" role="tooltip"><b>' + t[0] + '</b>' + esc(t[1]) + '</span></button>';
   };
   return '<div class="k-panel k-tight k-meters cr-meters">' + one('health') + one('morale') + one('fame') + one('trust') + '</div>';
@@ -2014,7 +2073,7 @@ function thirdFact(L){
     var p = C.projectedPick(L, a.stock || 0);
     return '<div class="cr-fact"><span class="k">Mock draft</span><b>' + (p <= 60 ? C.ordinal(p) : '-') + '</b><small>NIL ' + money(L.cash) + '</small></div>';
   }
-  return '<div class="cr-fact"><span class="k">Bank</span><b>' + money(L.cash) + '</b><small>' + money(L.earned) + ' earned</small></div>';
+  return '<div class="cr-fact cr-bank"><span class="k">Bank' + markHtml(cashMoved(L, stage.mark), '$') + '</span><b>' + money(L.cash) + '</b><small>' + money(L.earned) + ' earned</small></div>';
 }
 
 /* A decision. Numbered so a keyboard can answer it (1 to 4), and the hint
@@ -2095,11 +2154,28 @@ function sceneIcon(s){ for (var i = 0; i < SCENE_ICONS.length; i++) if (SCENE_IC
 var trayKey = null;
 function trayMode(){ return !(window.matchMedia && window.matchMedia('(min-width:720px)').matches); }
 function cardKey(c){ return (c.key || c.id || '') + '|' + c.title; }
+/* A TOAST NEVER SITS ON A CONTROL (2026-11-30). It used to land 80px off the
+   foot of a phone, which is where the tray and Age up stand: it covered the
+   answers for three seconds and took the tap meant for Age up. Now it stands
+   just above whichever of them is up (read off their own box, not their
+   animation), and takes no tap at all. */
+function toastLift(){
+  var lim = window.innerHeight;
+  ['cr-card', 'cr-dock'].forEach(function(id){
+    var e = $(id); if (!e) return;
+    var cs = getComputedStyle(e);
+    if (cs.position !== 'fixed' || cs.display === 'none') return;
+    var top = window.innerHeight - (parseFloat(cs.bottom) || 0) - e.offsetHeight;
+    if (top > 0 && top < lim) lim = top;
+  });
+  document.documentElement.style.setProperty('--cr-toast-b', Math.max(16, Math.round(window.innerHeight - lim + 10)) + 'px');
+}
 /* After a paint: pad the column by the tray's real height, and offer More
    only when the setup really is cut. */
 function fitTray(){
   var root = $('s-car'), card = $('cr-card');
   if (!root) return;
+  toastLift();
   var on = !!(card && trayMode() && getComputedStyle(card).position === 'fixed');
   root.classList.toggle('cr-has-tray', on);
   if (!card) trayKey = null;
@@ -2145,13 +2221,26 @@ function feedOf(list){
   if (!head.length && more.length) head.push(more.shift());
   return { head: head, more: more };
 }
+/* BIG BEATS (the owner, 2026-11-30: "a lot of information gets lost"). A
+   year's feed is mostly routine: the record, a role, the league's news. The
+   lines that change a life were told the same size as the rest, so an award,
+   a trade or an injury went by as one more line. A big beat is read off the
+   engine's own kind, never its words: a banner in its tone with its icon,
+   landing with a short punch, while the routine lines around it go quiet.
+   The words are the engine's, untouched. */
+var BIG_BEAT = { award: 'trophy', champ: 'ring', trade: 'plane', injury: 'bandage', trait: 'star', wild: 'lock', milestone: 'medal', dynasty: 'crown',
+  summer: 'dumbbell', cut: 'paper', retire: 'home', sign: 'moneybag', draft: 'star' };
+function beatLi(b, i){
+  var big = BIG_BEAT[b.kind] || null;
+  return '<li class="' + (b.tone || '') + (big ? ' cr-big' : '') + '" data-k="' + esc(b.kind || '') + '" style="animation-delay:' + (REDUCED ? 0 : i * 90) + 'ms">'
+    + (big ? K.iconHtml(big, 2) : '') + '<span>' + esc(b.text) + '</span></li>';
+}
 function beatsHtml(list, fresh){
   if (!list || !list.length) return '';
   var f = feedOf(list);
-  var li = function(b, i){ return '<li class="' + (b.tone || '') + '" style="animation-delay:' + (REDUCED ? 0 : i * 90) + 'ms">' + esc(b.text) + '</li>'; };
   var fold = f.more.length ? '<li class="cr-fold" style="animation-delay:' + (REDUCED ? 0 : f.head.length * 90) + 'ms"><details><summary><span>' + f.more.length + ' more</span><b class="op">Show</b><b class="cl">Hide</b></summary><ul>'
-    + f.more.map(function(b){ return li(b, 0); }).join('') + '</ul></details></li>' : '';
-  return '<ul class="k-panel k-tight cr-beats' + (fresh ? ' k-in' : '') + '" id="cr-feed">' + f.head.map(li).join('') + fold + '</ul>';
+    + f.more.map(function(b){ return beatLi(b, 0); }).join('') + '</ul></details></li>' : '';
+  return '<ul class="k-panel k-tight cr-beats' + (fresh ? ' k-in' : '') + '" id="cr-feed">' + f.head.map(beatLi).join('') + fold + '</ul>';
 }
 /* The receipt: what you chose, what happened, and what it moved. */
 function resultHtml(r, fresh){
@@ -2994,7 +3083,7 @@ function lifeView(L, d){
      data-ctab on the screen) says which parts of it show, so every reader of
      an id or a class still finds it. Retire now is a row on Player. */
   var pageh = ctab === 'team' ? clubOf(L) : ctab === 'legacy' ? 'Legacy' : '';
-  return '<div class="cr-grid">' + shadesHtml(L, d) + '<div class="cr-side">' + idCard(L) + meters(L, d) + '</div>'
+  return '<div class="cr-grid">' + shadesHtml(L, d) + '<div class="cr-side">' + idCard(L) + meters(L, d || stage.mark) + '</div>'
     + '<div class="cr-main">' + (pageh ? '<h2 class="k-h1 cr-pageh">' + esc(pageh) + '</h2>' : '') + stageHtml(L, !!d) + facts(L) + moneyHtml(L) + ratingsHtml(L, d) + tabsHtml(L)
     + meRows(L) + dockHtml(L) + '</div></div>';
 }
@@ -3058,7 +3147,7 @@ function shellHtml(L){
   return '<header class="k-abar">'
     + (B ? '<button class="k-av" id="cr-lookbtn" type="button" aria-label="Your look">' + fc + '</button>' : '')
     + '<div class="k-who" data-ident="' + id.key + '"><b>' + esc(id.name) + '</b><span>' + esc(id.pos + ' · ' + id.numText + ' · ' + id.club) + '</span></div>'
-    + '<div class="k-aovr" role="img" aria-label="Overall ' + ovr + '"><b id="cr-ab-ovr">' + ovr + '</b><small>OVR</small></div>'
+    + '<div class="k-aovr" role="img" aria-label="Overall ' + ovr + '"><b id="cr-ab-ovr">' + ovr + '</b><small>OVR</small>' + markHtml(ovrMoved(L, stage.mark)) + '</div>'
     + (SC && SN ? ib('cr-sound', SN.on() ? 'sound' : 'mute', SN.on() ? 'Sound' : 'Muted', { cls: 'cr-snd', attr: 'aria-pressed="' + SN.on() + '" aria-label="Sound in scenes, ' + (SN.on() ? 'on' : 'off') + '"' }) : '')
     + '</header>'
     + '<div class="k-actx"><b>' + esc(when) + '</b><span class="k-sp"></span><span>' + esc(where) + '</span></div>'
@@ -3263,6 +3352,7 @@ function wireLife(L, d){
   var dr = $('cr-draftbox');
   if (dr) K.theme(dr, dr.getAttribute('data-c1'), dr.getAttribute('data-c2'));
   if (d && d.ovr != null && d.ovr !== C.show(C.ovrOf(L))) K.countUp($('cr-ovr'), C.show(C.ovrOf(L)), { from: d.ovr, ms: 700 });
+  if (d) countMoved(L, d);
   if (stage.draft) animateDraft();
   fitTray();
   var tc = $('cr-card');
@@ -4573,8 +4663,7 @@ function laterView(card){
   var pl = open.length ? C.bondsLeft(R) : 0;
   var ppl = open.length ? '<div class="cr-acts cr-life cr-lt-acts"><button class="k-btn k-sec cr-lfbtn" id="cr-lt-people" type="button">' + K.iconHtml('people', 2) + '<span>People</span>'
     + (pl ? '<i aria-label="' + pl + ' left ' + bondThis(R) + '">' + pl + '</i>' : '') + '</button></div>' : '';
-  var feed = stage.beats && stage.beats.length ? '<ul class="k-panel k-tight cr-beats cr-lt-feed k-in" id="cr-lt-feed">' + stage.beats.map(function(b, i){
-    return '<li class="' + (b.tone || '') + '" style="animation-delay:' + (REDUCED ? 0 : i * 90) + 'ms">' + esc(b.text) + '</li>'; }).join('') + '</ul>' : '';
+  var feed = stage.beats && stage.beats.length ? '<ul class="k-panel k-tight cr-beats cr-lt-feed k-in" id="cr-lt-feed">' + stage.beats.map(beatLi).join('') + '</ul>' : '';
   return laterTop(card, 'After basketball')
     + '<div class="cr-ltgrid"><section class="k-panel cr-lt" id="cr-lt" aria-label="His life now">'
     + '<div class="cr-lt-head"><div class="cr-yr-age cr-lt-age"><small>Age</small><b id="cr-lt-age">' + LT.age + '</b></div>'
@@ -4911,6 +5000,17 @@ function fitFacts(body){
     for (var px = parseFloat(getComputedStyle(b).fontSize), i = 0; i < 6 && b.scrollWidth > b.clientWidth + 1 && px > 8; i++) { px -= 1; b.style.fontSize = px + 'px'; }
   });
 }
+/* A toast that would land under a scene or the live board waits for it to
+   close: three of five welcomes to a new club were drawn under a scene and
+   gone before it ended. It waits on nothing a player does. */
+function toastClear(html, cls){
+  var n = 0;
+  (function go(){
+    var SC = window.RTF_SCENES, tk = document.querySelector('#tkov');
+    if (((SC && SC.isOpen && SC.isOpen()) || (tk && !tk.hidden)) && n++ < 480) { setTimeout(go, 250); return; }
+    if (onScreen()) K.toast(html, cls);
+  })();
+}
 function render(){
   var root = $('s-car');
   if (!root) return;
@@ -4932,7 +5032,7 @@ function render(){
   var col = st.cur ? C.colorsOf(st.cur) : st.last ? { primary: st.last.c1, secondary: st.last.c2 } : null;
   K.theme(root, col ? col.primary : null, col ? col.secondary : null);
   var team = st.cur ? st.cur.team : null;
-  if (st.cur && lastTeam && team && team !== lastTeam) { K.wipe(); K.toast(K.iconHtml('home', 2) + '<span>Welcome to the ' + esc(teamName(team)) + '.</span>', 'k-gold'); }
+  if (st.cur && lastTeam && team && team !== lastTeam) { K.wipe(); toastClear(K.iconHtml('home', 2) + '<span>Welcome to the ' + esc(teamName(team)) + '.</span>', 'k-gold'); }
   lastTeam = team;
   /* a different career opens on Now */
   if (st.cur !== lastCur) { lastCur = st.cur; ctab = 'now'; tabMem = {}; tabTrail = []; if (TAB_GROUP[tab] !== 'now') tab = 'log'; }
@@ -4950,6 +5050,7 @@ function render(){
   else if (st.cur) {
     var d = stage.delta || null;
     stage.delta = null;
+    if (d) stage.mark = d;
     patchHtml(body, lifeView(st.cur, d));
     paintShell(st.cur);
     wireLife(st.cur, d);

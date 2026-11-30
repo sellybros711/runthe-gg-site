@@ -2728,6 +2728,7 @@ async function browser() {
   await ageWalk(b, serve);
   await lifeWalk(b, serve);
   await screensWalk(b, serve);
+  await motionWalk(b, serve);
   await b.close();
 
   /* PHASE E, through the page: the Vault, the share card, a son, and an Easy
@@ -4713,6 +4714,259 @@ async function browser() {
     }
   }
 
+  /* ── 7i. WHAT MOVES IS SEEN (the owner, 2026-11-30: "a lot of information
+     gets lost simply due to the lack of animations and enhanced ui treatment
+     like dimming the background on popups"). With motion ON, the way a player
+     has it, at a phone and a desktop, and once more with reduced motion:
+     - every sheet stands on one scrim: the page dimmed and a little soft,
+       fading in while the sheet rises in 150 to 300ms, and leaving as a copy
+       that fades over the page and takes no tap, while the sheet itself is
+       hidden at once; the scrim, Escape and back each close it;
+     - a big beat in the feed (an award, a trade, an injury, a ring) is
+       marked big off the engine's own kind, heavier and larger than a
+       routine line, and lands with an entrance of 300ms or less;
+     - a meter, the bank and the overall that a press moved wear a signed
+       delta in its direction, count to the engine's value and land on it;
+     - a new card lights its band as it lands;
+     - nothing waits: the next press is live and under nothing the moment a
+       choice is made or a sheet closes.
+     With reduced motion the same marks are there and nothing moves. Every
+     claim but the scrim tap, Escape, back and the live press reads something
+     main never drew. */
+  async function motionWalk(b, serve) {
+    section('7i. what moves is seen: one scrim, a leave, big beats, what moved, and nothing in the way');
+    for (const [w, h, touch, rm] of [[390, 844, true, 'no-preference'], [1440, 900, false, 'no-preference'], [390, 844, true, 'reduce']]) {
+      const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, reducedMotion: rm, hasTouch: touch });
+      const page = await ctx.newPage();
+      const boom = [];
+      page.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));
+      await page.addInitScript(() => { try { localStorage.setItem('rtf.guide.v1', '1'); localStorage.setItem('rtf.scenes.v1', 'off'); } catch (e) {} window.RTF_BOARD_URL = 'http://local.test/sb'; });
+      await page.route('**/*', serve);
+      await page.goto('http://local.test/hoops/how-to-play.html', { waitUntil: 'domcontentloaded' });
+      await page.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#b-career:not([disabled])', { state: 'attached', timeout: 30000 });
+      await page.evaluate(() => document.querySelector('#b-career').click());
+      await page.waitForSelector('#cr-go');
+      await page.click('#cr-go');
+      const moving = rm !== 'reduce';
+      const tag = `${w}x${h}${moving ? '' : ' reduced'}`;
+      const press = async (sel) => { const el = await page.$(sel); if (!el) return false; try { if (touch) await el.tap({ timeout: 3000 }); else await el.click({ timeout: 3000 }); return true; } catch (e) { return false; } };
+      /* a life the engine plays to the state asked for; then it is the page's */
+      const find = (kind) => page.evaluate((kind) => {
+        const C = window.RTF_CAREER, st = RTF_CAREER_UI.state(), lg = st.cur.league;
+        const nba = (L) => L.team && L.stage === 'nba';
+        const BIG = ['award', 'trade', 'injury', 'champ'];
+        const P = {
+          life: (L) => nba(L) && !L.pending.length && L.history.length >= 3 && L.phase === 'early' && C.wildOpen && C.wildOpen(L) && C.peopleOpen(L).length && L.cash > 2,
+          card: (L) => nba(L) && L.pending.length && L.history.length >= 1 && L.season && L.season.g > 0 && L.pending[0].options.length >= 2,
+          /* a press whose feed has a big beat, that does not turn the year (a copy is aged up to see) */
+          big: (L) => {
+            if (!(nba(L) && !L.pending.length && L.history.length >= 1)) return false;
+            const T = JSON.parse(JSON.stringify(L));
+            let r = null;
+            try { r = C.ageUp(T); } catch (e) { return false; }
+            return !!r && !r.turned && !T.retired && (r.beats || []).some((x) => BIG.indexOf(x.kind) >= 0);
+          },
+          turn: (L) => {
+            if (!(nba(L) && !L.pending.length && L.phase === 'off' && L.history.length >= 2)) return false;
+            const T = JSON.parse(JSON.stringify(L));
+            let r = null;
+            try { r = C.ageUp(T); } catch (e) { return false; }
+            return !!r && r.turned && !T.retired;
+          },
+        };
+        for (let i = 0; i < 300; i++) {
+          const L = C.newLife({ seed: 'motion' + kind + i, league: lg, start: 'draft', pos: C.POS[i % 5] });
+          let g = 0;
+          while (!L.retired && g++ < 6000) {
+            if (P[kind](L)) { st.cur = L; RTF_CAREER_UI.paintPress({ beats: [], result: null }); window.scrollTo(0, 0); return true; }
+            if (L.pending.length) { const c = L.pending[0]; const k = c.options.findIndex((o) => /one more|keep playing|come back|ten day|overseas/i.test(o.label)); C.choose(L, k < 0 ? 0 : k); }
+            else C.step(L);
+          }
+        }
+        return false;
+      }, kind);
+      const nowTab = async () => { await page.evaluate(() => { const t = document.querySelector('#cr-t-now'); if (t) t.click(); }); await page.waitForTimeout(200); };
+      const meTab = async () => { await page.evaluate(() => document.querySelector('#cr-t-me').click()); await page.waitForTimeout(200); };
+
+      /* THE SHEETS */
+      ok(await find('life'), `${tag}: a grown life with people, money and the wild side open is found`);
+      await page.waitForTimeout(300);
+      const SHEETS = {
+        person: async () => { await nowTab(); await press('#cr-go-people'); await page.waitForTimeout(200); return press('[data-person]'); },
+        wild: async () => { await nowTab(); return press('#cr-go-wild'); },
+        look: async () => press('#cr-lookbtn'),
+        deal: async () => { await nowTab(); await press('#cr-go-money'); await page.waitForTimeout(200); return press('[data-deal]'); },
+        locker: async () => { await meTab(); return press('[data-prow="locker"]'); },
+        retire: async () => { await meTab(); return press('#cr-quit'); },
+      };
+      const sheetNow = () => page.evaluate(() => {
+        const sc = document.querySelector('#cr-sheet:not([hidden]):not(.cr-flat), #rtf-locker:not([hidden])');
+        if (!sc) return null;
+        const sh = sc.querySelector('.k-sheet'), s = getComputedStyle(sc), t = getComputedStyle(sh);
+        const ms = (v) => Math.round(parseFloat(v) * (/ms$/.test(v) ? 1 : 1000));
+        const a = (String(s.backgroundColor).match(/rgba?\(([^)]+)\)/) || [])[1];
+        const alpha = a ? (a.split(',')[3] == null ? 1 : +a.split(',')[3]) : 0;
+        return { id: sc.id, alpha, blur: s.backdropFilter, scrimIn: s.animationName, scrimMs: ms(s.animationDuration), sheetIn: t.animationName, sheetMs: ms(t.animationDuration) };
+      });
+      const after = () => page.evaluate(() => {
+        const open = !!document.querySelector('#cr-sheet:not([hidden]):not(.cr-flat), #rtf-locker:not([hidden])');
+        const g = [...document.querySelectorAll('.k-ghost')].filter((e) => e.getBoundingClientRect().height > 0);
+        return { open, ghost: g.length, ghostTaps: g.some((e) => getComputedStyle(e).pointerEvents !== 'none'), ghostIds: g.reduce((n, e) => n + e.querySelectorAll('[id]').length, 0),
+          ghostRead: !!document.querySelector('.k-scrim.k-ghost:not([hidden])'), inCareer: !!document.querySelector('#s-car.active') };
+      });
+      let seen = 0;
+      for (const [name, open] of Object.entries(SHEETS)) {
+        if (!(await open())) { ok(false, `${tag}: the ${name} sheet opens by tapping`); continue; }
+        seen++;
+        await page.waitForTimeout(40);
+        const s0 = await sheetNow();
+        await page.waitForTimeout(400);
+        const s1 = await sheetNow();
+        if (!s0 || !s1) { ok(false, `${tag}: the ${name} sheet is up`); continue; }
+        ok(s1.alpha >= 0.6 && /blur\(\d/.test(s1.blur), `${tag}: the ${name} sheet stands on the scrim, the page dimmed and soft (alpha ${s1.alpha}, ${s1.blur})`);
+        if (moving) ok(s0.scrimIn === 'k-scrim-in' && s0.sheetIn === 'k-sheet-up' && s0.scrimMs >= 150 && s0.scrimMs <= 300 && s0.sheetMs >= 150 && s0.sheetMs <= 300,
+          `${tag}: the ${name} sheet's scrim fades in and the sheet rises, each in 150 to 300ms (${s0.scrimIn} ${s0.scrimMs}ms, ${s0.sheetIn} ${s0.sheetMs}ms)`);
+        else ok(s0.scrimIn === 'none' && s0.sheetIn === 'none', `${tag}: with reduced motion the ${name} sheet neither fades nor rises (${s0.scrimIn}, ${s0.sheetIn})`);
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(30);
+        const g0 = await after();
+        if (moving) ok(!g0.open && g0.ghost === 1 && !g0.ghostTaps && g0.ghostIds === 0 && !g0.ghostRead,
+          `${tag}: Escape hides the ${name} sheet at once, and it leaves as a copy that takes no tap, keeps no id and reads as no open sheet (open ${g0.open}, ${g0.ghost} copies)`);
+        else ok(!g0.open && g0.ghost === 0, `${tag}: with reduced motion Escape hides the ${name} sheet with no leave (open ${g0.open}, ${g0.ghost} copies)`);
+        await page.waitForTimeout(400);
+        const g1 = await after();
+        ok(g1.ghost === 0, `${tag}: the ${name} sheet's leave is gone in under 430ms (${g1.ghost})`);
+        if (await open()) { await page.waitForTimeout(350); await page.mouse.click(4, Math.round(h * 0.06)); await page.waitForTimeout(60); ok(!(await after()).open, `${tag}: a tap on the scrim closes the ${name} sheet`); }
+        else ok(false, `${tag}: the ${name} sheet opens again`);
+        await page.waitForTimeout(400);
+        if (await open()) { await page.waitForTimeout(350); await page.goBack().catch(() => {}); await page.waitForTimeout(300); const gb = await after(); ok(!gb.open && gb.inCareer, `${tag}: back closes the ${name} sheet and stays in Career`); }
+        else ok(false, `${tag}: the ${name} sheet opens a third time`);
+        await page.waitForTimeout(400);
+      }
+      ok(seen === Object.keys(SHEETS).length, `${tag}: every sheet was opened (${seen} of ${Object.keys(SHEETS).length})`);
+      /* a sheet closing leaves the next press live at once: Age up under the leave answers a tap */
+      if (await SHEETS.wild()) {
+        await page.waitForTimeout(350);
+        await page.keyboard.press('Escape');
+        const hit = await page.evaluate(() => {
+          const n = document.querySelector('#cr-next'); if (!n) return null;
+          const r = n.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return { mine: !!e && n.contains(e), off: n.disabled, ghost: document.querySelectorAll('.k-ghost').length };
+        });
+        ok(!!hit && hit.mine && !hit.off && (!moving || hit.ghost === 1), `${tag}: the moment a sheet closes, Age up is live and under nothing${moving ? ', the leave still on screen' : ''} (${hit ? (hit.mine ? 'hit' : 'covered') + ', ' + hit.ghost + ' leaving' : 'no button'})`);
+        await page.waitForTimeout(400);
+      } else ok(false, `${tag}: the wild side opens to be closed`);
+
+      /* THE YEAR SUMMARY: the same scrim and the same leave */
+      if (await find('turn')) {
+        await page.waitForTimeout(300);
+        await press('#cr-next');
+        await page.waitForSelector('#cr-yr-go', { timeout: 4000 }).catch(() => {});
+        await page.waitForTimeout(450);
+        const y = await sheetNow();
+        ok(!!y && y.alpha >= 0.6 && /blur\(\d/.test(y.blur), `${tag}: the year summary stands on the same scrim (${y ? y.alpha + ', ' + y.blur : 'not up'})`);
+        await press('#cr-yr-go');
+        await page.waitForTimeout(30);
+        const g = await after();
+        ok(!g.open && (moving ? g.ghost === 1 && !g.ghostTaps : g.ghost === 0), `${tag}: Continue hides the summary at once${moving ? ', and it leaves as a copy that takes no tap' : ', with no leave'} (${g.ghost})`);
+        await page.waitForTimeout(450);
+      } else ok(false, `${tag}: a press that turns the year is found`);
+
+      /* A BIG BEAT */
+      if (await find('big')) {
+        await page.waitForTimeout(300);
+        await press('#cr-next');
+        await page.waitForTimeout(40);
+        const f = await page.evaluate(() => {
+          const BIG = ['award', 'trade', 'injury', 'champ'];
+          const lis = [...document.querySelectorAll('#cr-feed > li:not(.cr-fold)')];
+          const big = lis.filter((l) => BIG.indexOf(l.getAttribute('data-k')) >= 0);
+          const plain = lis.filter((l) => !l.classList.contains('cr-big') && !/gold|good|bad/.test(l.className));
+          const st = (l) => { const s = getComputedStyle(l); return { k: l.getAttribute('data-k'), cls: l.className, fs: parseFloat(s.fontSize), fw: +s.fontWeight, anim: s.animationName, ms: Math.round(parseFloat(s.animationDuration) * 1000), icon: !!l.querySelector(':scope > .k-ico') }; };
+          return { big: big.map(st), plain: plain.map(st), n: lis.length };
+        });
+        const bg = f.big[0];
+        ok(!!bg && /cr-big/.test(bg.cls) && bg.icon, `${tag}: a big beat in the feed is marked big off the engine's kind and wears its icon (${bg ? bg.k + ': ' + bg.cls : 'none among the headlines'})`);
+        ok(!!bg && bg.fw >= 700 && f.plain.every((p) => p.fs < bg.fs && p.fw < bg.fw), `${tag}: it is heavier and larger than every routine line (${bg ? bg.fs + 'px ' + bg.fw : '-'} against ${f.plain.map((p) => p.fs + 'px ' + p.fw).join(', ') || 'no routine line'})`);
+        if (moving) ok(!!bg && bg.anim === 'cr-big-in' && bg.ms >= 150 && bg.ms <= 300, `${tag}: and it lands with its own entrance in 150 to 300ms (${bg ? bg.anim + ' ' + bg.ms + 'ms' : '-'})`);
+        else ok(!!bg && bg.anim === 'none', `${tag}: with reduced motion it is marked big and does not move (${bg ? bg.anim : '-'})`);
+        await page.evaluate(() => { const g = document.querySelector('#cr-yr-go'); if (g) g.click(); });
+      } else ok(false, `${tag}: a press with a big beat is found`);
+
+      /* WHAT MOVED: answer cards and Age up until meters and the bank have moved */
+      if (await find('card')) {
+        await page.waitForTimeout(300);
+        let meterSeen = 0, bankSeen = 0, ovrSeen = 0, counted = 0, live = 0, liveOf = 0, lit = 0, litOf = 0;
+        const bad = [];
+        for (let i = 0; i < 40 && (meterSeen < 2 || bankSeen < 1 || litOf < 1 || liveOf < 4); i++) {
+          await page.evaluate(() => { const g = document.querySelector('#cr-yr-go'); if (g) g.click(); });
+          await page.waitForTimeout(250);
+          const pre = await page.evaluate(() => { const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur; if (!L) return null; const c = document.querySelector('#cr-card'); return { m: Object.assign({}, L.m), cash: L.cash, ovr: C.show(C.ovrOf(L)), key: c ? c.querySelector('#cr-card-h').textContent : null, card: L.pending.length }; });
+          if (!pre) break;
+          const t0 = Date.now();
+          if (!(await press(pre.card ? '.cr-choice' : '#cr-next'))) break;
+          /* the next press is live at once */
+          const nx = await page.evaluate(() => {
+            const yr = document.querySelector('#cr-yr-go');
+            const n = (yr && yr.getBoundingClientRect().height ? yr : null) || document.querySelector('.cr-choice') || document.querySelector('#cr-next');
+            if (!n) return null;
+            const r = n.getBoundingClientRect();
+            const c = document.querySelector('#cr-card'), band = c && c.querySelector(':scope > .cr-band');
+            const out = { card: c ? c.querySelector('#cr-card-h').textContent : null, band: band ? getComputedStyle(band).animationName : null };
+            if (r.bottom < 0 || r.top > innerHeight) return Object.assign(out, { skip: true });
+            const e = document.elementFromPoint(r.left + r.width / 2, Math.min(innerHeight - 2, Math.max(1, r.top + r.height / 2)));
+            return Object.assign(out, { mine: !!e && n.contains(e), off: !!n.disabled, what: n.id || n.className, by: e ? (e.id || e.className || e.tagName) : 'nothing' });
+          });
+          if (nx && nx.card && nx.card !== pre.key) { litOf++; if (moving ? /cr-band-lit/.test(nx.band || '') : nx.band === 'none') lit++; }
+          const early = await page.evaluate(() => [...document.querySelectorAll('#s-car .cr-meters .k-meter')].map((m) => (m.querySelector('.k-mv') || {}).textContent));
+          /* and it answers within 600ms of the tap: the page's own double-tap arm (ARM_MS) is 320ms from the paint, and no animation may hold it longer */
+          await page.waitForTimeout(Math.max(0, 600 - (Date.now() - t0)));
+          const on = await page.evaluate(() => {
+            const yr = document.querySelector('#cr-yr-go');
+            const n = (yr && yr.getBoundingClientRect().height ? yr : null) || document.querySelector('.cr-choice') || document.querySelector('#cr-next');
+            return !!n && !n.disabled;
+          });
+          if (nx && !nx.skip) { liveOf++; if (nx.mine && on) live++; else bad.push(`the next press was ${nx.mine ? 'still off at 600ms' : 'covered by ' + nx.by} (${nx.what}) after press ${i}`); }
+          await page.waitForTimeout(Math.max(0, 1000 - (Date.now() - t0)));
+          const got = await page.evaluate((pre) => {
+            const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur; if (!L) return null;
+            const money = (m) => m < 0 ? '-' + C.money(-m) : C.money(m);
+            const md = (e) => { const x = e && e.querySelector('.k-md'); return x ? { t: x.textContent, up: x.classList.contains('up') } : null; };
+            const meters = [...document.querySelectorAll('#s-car .cr-meters .k-meter')].map((m) => ({ k: (m.className.match(/cr-m-(\w+)/) || [])[1], v: (m.querySelector('.k-mv') || {}).textContent, md: md(m) }));
+            const bk = document.querySelector('#s-car .cr-bank'), ab = document.querySelector('.k-aovr');
+            const dc = L.cash - pre.cash;
+            return { m: Object.assign({}, L.m), cash: L.cash, cashTxt: money(L.cash), wasTxt: money(pre.cash), dCash: (dc > 0 ? '+' : '-') + C.money(Math.abs(dc)), ovr: C.show(C.ovrOf(L)), meters,
+              bank: bk ? { v: bk.querySelector(':scope > b').textContent, md: md(bk) } : null, ab: ab ? { v: ab.querySelector('#cr-ab-ovr').textContent, md: md(ab) } : null };
+          }, pre);
+          if (!got) break;
+          got.meters.forEach((m, ix) => {
+            const was = pre.m[m.k], now = got.m[m.k];
+            if (was == null || was === now) { if (m.md) bad.push(m.k + ' shows a delta it did not move'); return; }
+            meterSeen++;
+            const want = (now > was ? '+' : '-') + Math.abs(now - was);
+            if (!(m.md && m.md.t === want && m.md.up === now > was && m.v === String(now))) bad.push(`${m.k} ${was} to ${now}: delta ${m.md ? m.md.t : 'none'}, shows ${m.v}`);
+            if (moving && Math.abs(now - was) >= 4 && early[ix] !== String(now)) counted++;
+          });
+          if (got.bank && got.wasTxt !== got.cashTxt) {
+            bankSeen++;
+            if (!(got.bank.md && got.bank.md.t === got.dCash && got.bank.md.up === got.cash > pre.cash && got.bank.v === got.cashTxt)) bad.push(`bank ${got.wasTxt} to ${got.cashTxt}: delta ${got.bank.md ? got.bank.md.t : 'none'} (want ${got.dCash}), shows ${got.bank.v}`);
+          }
+          if (got.ab && pre.ovr !== got.ovr) {
+            ovrSeen++;
+            const want = (got.ovr > pre.ovr ? '+' : '-') + Math.abs(got.ovr - pre.ovr);
+            if (!(got.ab.md && got.ab.md.t === want && got.ab.v === String(got.ovr))) bad.push(`overall ${pre.ovr} to ${got.ovr}: delta ${got.ab.md ? got.ab.md.t : 'none'}, shows ${got.ab.v}`);
+          }
+        }
+        ok(meterSeen >= 1 && bankSeen >= 1 && !bad.length, `${tag}: every meter, the bank and the overall a press moved wear the signed delta in its direction and land on the engine's value (${meterSeen} meter moves, ${bankSeen} bank, ${ovrSeen} overall; ${bad.slice(0, 3).join('; ') || 'all held'})`);
+        if (moving) ok(counted >= 1, `${tag}: a meter that moved four or more counts there rather than jumping (${counted} seen counting)`);
+        ok(liveOf >= 3 && live === liveOf, `${tag}: right after every press the next one is under nothing at once and answers when the page's double-tap arm is over (${live} of ${liveOf})`);
+        ok(litOf >= 1 && lit === litOf, `${tag}: a new card ${moving ? 'lights its band as it lands' : 'arrives with nothing moving'} (${lit} of ${litOf})`);
+      } else ok(false, `${tag}: a life with a card waiting is found`);
+      ok(boom.length === 0, `${tag}: no page errors (${boom.join(' | ') || 'none'})`);
+      await ctx.close();
+    }
+  }
   async function deskWalk(b, serve) {
     section('7d. the desktop layout and the Hall card');
     const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
