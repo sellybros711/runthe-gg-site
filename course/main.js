@@ -7,7 +7,7 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=10';
+import { CONFIG, GAME } from './config.js?v=11';
 import { MAP } from './map.js?v=7';
 import { startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=10';
 import { holeGeom, playRounds } from './shot.js?v=2';

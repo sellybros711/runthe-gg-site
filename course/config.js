@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 8,
+  version: 9,
   schema: 1,
 
   shift: {
@@ -22,7 +22,7 @@ export const CONFIG = {
     lastTeeS: 130,            // no tee time later than this into the open phase
     firstTeeS: 6,
     clockOpen: 7, clockClose: 19,
-    walk: 4, mower: 6, cart: 11,          // units a second
+    walk: 5.6, mower: 7.5, cart: 14.5,     // units a second (walking was 4: the owner found it too slow, 2026-11-30)
     cartDrift: 0.25, mowerDrift: 0.5,     // share of the wanted speed gained a tick
     golferWalk: 4, golferCart: 8,
     carry: 2,

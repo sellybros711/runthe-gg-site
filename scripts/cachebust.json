@@ -2649,8 +2649,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "14",
-      "sha": "c24bcf5f9085459a"
+      "v": "15",
+      "sha": "f1d48fb8fa4b829a"
     }
   },
   "football/fantasy/index.html": {
@@ -3493,8 +3493,8 @@
   },
   "course/main.js": {
     "config.js": {
-      "v": "10",
-      "sha": "76d1345c0ff945b3"
+      "v": "11",
+      "sha": "9a206297235a4009"
     },
     "map.js": {
       "v": "7",
