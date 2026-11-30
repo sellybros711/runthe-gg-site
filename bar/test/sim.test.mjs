@@ -249,3 +249,92 @@ test('the server runs the tables and never the stools', () => {
   }
   assert.ok(servedAtTables > 5, 'the server served ' + servedAtTables + ' at the tables');
 });
+
+/* ---------------------------------------------------------------- chapter 2: the local */
+import { chapterOf } from '../sim.js';
+
+test('chapter 2 opens once the first three upgrades are in, and its pads and hires wait for it', () => {
+  assert.equal(chapterOf(CONFIG, {}), 1);
+  assert.equal(chapterOf(CONFIG, { tap3: 1, jukebox: 1 }), 1);
+  assert.equal(chapterOf(CONFIG, { tap3: 1, jukebox: 1, tv: 1 }), 2);
+  const bar = newBar(CONFIG, 3); bar.cash = 9000;
+  const { ctx, S } = afterHours(bar);
+  const pad = MAP.pads.mixers;
+  cmd(S, ctx, 'goto', pad.x, pad.y); playTo(S, ctx, s => !s.player.path.length, null);
+  cmd(S, ctx, 'buy', 'mixers');
+  assert.ok(!S.built.mixers, 'bought a chapter 2 upgrade in chapter 1');
+  cmd(S, ctx, 'hire', 'bartender');
+  assert.ok(!S.hires.bartender, 'hired a chapter 2 hire in chapter 1');
+  S.built.tap3 = S.built.jukebox = S.built.tv = 1;
+  cmd(S, ctx, 'buy', 'mixers');
+  assert.ok(S.built.mixers);
+  cmd(S, ctx, 'hire', 'cook');
+  assert.ok(!S.hires.cook, 'hired a cook with no kitchen');
+});
+
+test('a mixed drink is two holds: the liquor, then the mixer; the worse of the two sets the tip', () => {
+  const bar = newBar(CONFIG, 6); bar.built = { tap3: 1, jukebox: 1, tv: 1, mixers: 1 };
+  const { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.phase === 'service');
+  cmd(S, ctx, 'use', 'st', 'mix0'); playTo(S, ctx, s => !!s.player.at, null);
+  cmd(S, ctx, 'pour'); playTo(S, ctx, s => s.player.fill >= CONFIG.pour.good, null);
+  cmd(S, ctx, 'stop');
+  assert.equal(S.player.stage, 1, 'the first hold did not move on to the mixer');
+  assert.equal(S.player.tray.length, 0);
+  assert.equal(S.player.at, 'mix0');
+  cmd(S, ctx, 'pour'); playTo(S, ctx, s => s.player.fill >= 0.72, null);
+  cmd(S, ctx, 'stop');
+  assert.equal(S.player.tray[0].d, 'rumcoke');
+  assert.equal(S.player.tray[0].q, CONFIG.pour.q.short, 'a short mixer did not lower the drink');
+});
+
+test('the kitchen: fire at the pass, it cooks, pick it up, and food slows the buzz', () => {
+  const bar = newBar(CONFIG, 7); bar.built = { tap3: 1, jukebox: 1, tv: 1, kitchen: 1 };
+  const { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.phase === 'service' && s.patrons.some(p => p.state === 'want'));
+  const p = S.patrons.find(q => q.state === 'want');
+  p.want = 'wings'; p.pat = 999;
+  for (const q of S.patrons) if (q !== p && q.state === 'want' && q.want && CONFIG.drinks[q.want].kind === 'food') q.want = 'lager';
+  cmd(S, ctx, 'use', 'st', 'pass'); playTo(S, ctx, s => s.kitchen.some(k => k.id === p.id), null, S.tick + 200);
+  const ticket = () => S.kitchen.find(k => k.id === p.id);
+  assert.equal(ticket().d, 'wings'); assert.equal(p.fired, 'wings');
+  playTo(S, ctx, s => ticket() && ticket().ready, null, S.tick + CONFIG.food.cookS * CONFIG.tickHz + 5);
+  assert.ok(ticket().ready, 'the wings never cooked');
+  cmd(S, ctx, 'use', 'st', 'pass'); playTo(S, ctx, s => s.player.tray.some(c => c.d === 'wings'), null, S.tick + 200);
+  assert.ok(S.player.tray.some(c => c.d === 'wings'));
+  S.player.tray = S.player.tray.filter(c => c.d === 'wings');
+  const tab = p.tab, buzz = p.buzz;
+  cmd(S, ctx, 'use', 'p', p.id); playTo(S, ctx, s => !s.player.tray.length, null, S.tick + 300);
+  assert.equal(p.tab, tab + CONFIG.drinks.wings.price);
+  assert.ok(p.buzz < buzz && p.fed && p.ate);
+});
+
+test('with a bartender and a server, the hires run the drinks; with a kitchen, the night sells food', () => {
+  const bar = newBar(CONFIG, 13); bar.night = 6; bar.cash = 0;
+  bar.built = { tap3: 1, jukebox: 1, tv: 1, mixers: 1, kitchen: 1 }; bar.hires = { server: 1, bartender: 1, cook: 1 };
+  bar.layout.items.push({ uid: 60, id: 'table4', gx: 5, gy: 4, rot: 0 }, { uid: 61, id: 'table4', gx: 5, gy: 8, rot: 0 }, { uid: 62, id: 'dart', wall: 'e', at: 4.25 });
+  const { results } = runNights({ nights: 2, bar, check: true });
+  assert.ok(results.every(r => r.stuck === 0));
+  assert.ok(results[0].food > 0, 'no food sold with a kitchen and a cook');
+  assert.equal(results[0].wages, CONFIG.hires.server.wage + CONFIG.hires.bartender.wage + CONFIG.hires.cook.wage);
+});
+
+test('your pour is your tip: a perfect pour tips more than a sloppy one, and a streak of them more still', () => {
+  const T = CONFIG.pour.tip;
+  assert.ok(T.perfect > T.over && T.over > T.short && T.short > T.spilled);
+  const bar = newBar(CONFIG, 6);
+  const { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.phase === 'service');
+  const pourOne = (stopAt) => {
+    cmd(S, ctx, 'use', 'st', 'tap0'); playTo(S, ctx, s => !!s.player.at, null);
+    cmd(S, ctx, 'pour'); playTo(S, ctx, s => s.player.fill >= stopAt, null);
+    cmd(S, ctx, 'stop');
+    return S.player.tray[S.player.tray.length - 1];
+  };
+  const a = pourOne(CONFIG.pour.good), b = pourOne(CONFIG.pour.good), c = pourOne(0.5);
+  assert.equal(a.tm, T.perfect);
+  assert.ok(b.tm > a.tm, 'a second perfect pour in a row did not tip more');
+  assert.ok(c.tm < a.tm, 'a short pour tipped as well as a perfect one');
+  assert.equal(S.streak, 0, 'a short pour did not end the streak');
+  assert.equal(S.bestStreak, 2);
+});

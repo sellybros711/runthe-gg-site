@@ -215,8 +215,8 @@
       "sha": "47d23b88a7d3ff0b"
     },
     "/arcade/rosters.js": {
-      "v": "13",
-      "sha": "0c32b31c6da6f3e1"
+      "v": "14",
+      "sha": "b8d6f372ac93125b"
     },
     "/arcade/sfx.js": {
       "v": "4",
@@ -985,8 +985,8 @@
       "sha": "47d23b88a7d3ff0b"
     },
     "/arcade/rosters.js": {
-      "v": "13",
-      "sha": "0c32b31c6da6f3e1"
+      "v": "14",
+      "sha": "b8d6f372ac93125b"
     },
     "/arcade/teamcolors.js": {
       "v": "2",
@@ -2227,8 +2227,8 @@
       "sha": "03d8031903bed591"
     },
     "/arcade/rosters.js": {
-      "v": "13",
-      "sha": "0c32b31c6da6f3e1"
+      "v": "14",
+      "sha": "b8d6f372ac93125b"
     },
     "/arcade/fame.js": {
       "v": "2",
@@ -2361,8 +2361,8 @@
   },
   "bar/index.html": {
     "main.js": {
-      "v": "2",
-      "sha": "6abe82af06e80680"
+      "v": "5",
+      "sha": "56d487c836eed4df"
     }
   },
   "baseball/index.html": {
@@ -2655,8 +2655,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "48",
-      "sha": "8c5dba14c62e9f74"
+      "v": "49",
+      "sha": "e332142190cc2b4a"
     }
   },
   "football/fantasy/index.html": {
@@ -3041,8 +3041,12 @@
       "sha": "814d6471760c59b4"
     },
     "career.js": {
-      "v": "73",
-      "sha": "758f658154b62cb6"
+      "v": "75",
+      "sha": "55957d0d9c57f9e8"
+    },
+    "possession.js": {
+      "v": "3",
+      "sha": "38ce34d11c1c2b2f"
     },
     "baller.js": {
       "v": "29",
@@ -3120,6 +3124,10 @@
       "v": "16",
       "sha": "ee81c089f0451aa9"
     },
+    "possession-ui.js": {
+      "v": "5",
+      "sha": "59e3175dd10b4c59"
+    },
     "ticker.js": {
       "v": "4",
       "sha": "28cbe9284386587c"
@@ -3129,8 +3137,8 @@
       "sha": "240d69adebb700f7"
     },
     "scenes.js": {
-      "v": "27",
-      "sha": "647d38ee658e6fac"
+      "v": "29",
+      "sha": "1be5a4cc7b6b42b8"
     },
     "itemart.js": {
       "v": "4",
@@ -3499,28 +3507,32 @@
   },
   "bar/main.js": {
     "config.js": {
-      "v": "2",
-      "sha": "ca3dc2e2eec72753"
+      "v": "5",
+      "sha": "5f52cb174548149f"
     },
     "map.js": {
-      "v": "2",
-      "sha": "72e7e4cb5d677eb1"
+      "v": "3",
+      "sha": "8ed1a68e402160b6"
     },
     "sim.js": {
-      "v": "2",
-      "sha": "e00661c5e4eb9dca"
+      "v": "5",
+      "sha": "774c8faddadd605b"
     },
     "bot.js": {
-      "v": "2",
-      "sha": "e553bb7b9700b213"
+      "v": "3",
+      "sha": "7e41f3f306fff1b8"
     },
     "store.js": {
       "v": "1",
       "sha": "ee0300afe3c491ea"
     },
     "render.js": {
-      "v": "2",
-      "sha": "3c4804924f80b037"
+      "v": "4",
+      "sha": "7fd51637c7c56735"
+    },
+    "sound.js": {
+      "v": "1",
+      "sha": "c8878ba2e93a8e9d"
     }
   },
   "course/main.js": {
@@ -3557,8 +3569,8 @@
       "sha": "2987d27952084469"
     },
     "render.js": {
-      "v": "41",
-      "sha": "6a1277bd8a8c000e"
+      "v": "42",
+      "sha": "a9d26d52cc080b46"
     }
   },
   "hoops/page.js": {
@@ -3647,28 +3659,28 @@
       "sha": "e1f8a7816dfbcc4e"
     },
     "map.js": {
-      "v": "2",
-      "sha": "72e7e4cb5d677eb1"
+      "v": "3",
+      "sha": "8ed1a68e402160b6"
     }
   },
   "bar/bot.js": {
     "sim.js": {
-      "v": "2",
-      "sha": "e00661c5e4eb9dca"
+      "v": "5",
+      "sha": "774c8faddadd605b"
     }
   },
   "bar/render.js": {
     "room.js": {
-      "v": "1",
-      "sha": "766cecf6c58b8144"
+      "v": "2",
+      "sha": "96b22c2182330ca2"
     },
     "pov.js": {
-      "v": "1",
-      "sha": "ef762bd53b6cf2eb"
+      "v": "3",
+      "sha": "dffc7f4a28ccd329"
     },
     "map.js": {
-      "v": "2",
-      "sha": "72e7e4cb5d677eb1"
+      "v": "3",
+      "sha": "8ed1a68e402160b6"
     }
   },
   "course/sim.js": {
@@ -3779,14 +3791,14 @@
   },
   "bar/room.js": {
     "map.js": {
-      "v": "2",
-      "sha": "72e7e4cb5d677eb1"
+      "v": "3",
+      "sha": "8ed1a68e402160b6"
     }
   },
   "bar/pov.js": {
     "room.js": {
-      "v": "1",
-      "sha": "766cecf6c58b8144"
+      "v": "2",
+      "sha": "96b22c2182330ca2"
     }
   },
   "shut-the-door/3d/park.js": {

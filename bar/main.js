@@ -11,12 +11,13 @@
  * fits; a wall piece goes on a wall spot. Everything is a sim command.
  *
  * ?debug shows the frame rate and draw calls. window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=2';
-import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=2';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf } from './sim.js?v=2';
-import { makeBot } from './bot.js?v=2';
+import { CONFIG, GAME } from './config.js?v=5';
+import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=3';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterOf, chapterName, happyNow, priceOf } from './sim.js?v=5';
+import { makeBot } from './bot.js?v=3';
 import { createStore } from './store.js?v=1';
-import { createRenderer } from './render.js?v=2';
+import { createRenderer } from './render.js?v=4';
+import { createSound } from './sound.js?v=1';
 
 const $ = (id) => document.getElementById(id);
 const DEBUG = /[?&]debug\b/.test(location.search);
@@ -32,13 +33,18 @@ const ICON = {
   phone: () => '<svg viewBox="0 0 24 24"><path d="M7 3h4l1.5 4.5-2.5 1.5a11 11 0 0 0 5 5l1.5-2.5L21 13v4a2 2 0 0 1-2 2A16 16 0 0 1 5 5a2 2 0 0 1 2-2z" fill="#ffcf7a"/></svg>',
   sign: () => '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="3" fill="none" stroke="#5fe0ff" stroke-width="2"/><path d="M8 3l4 4 4-4" fill="none" stroke="#fff3df" stroke-width="1.6"/></svg>',
   cash: () => '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2" fill="#5fd38a"/><circle cx="12" cy="12" r="3" fill="#1f5a34"/></svg>',
+  highball: (c) => '<svg viewBox="0 0 24 24"><path d="M7 5h10l-.8 15a1.5 1.5 0 0 1-1.5 1.4H9.3a1.5 1.5 0 0 1-1.5-1.4z" fill="' + c + '"/><rect x="9" y="8" width="3" height="3" rx=".6" fill="#fff" opacity=".7"/><rect x="12" y="12" width="3" height="3" rx=".6" fill="#fff" opacity=".7"/><path d="M7 5h10l-.8 15a1.5 1.5 0 0 1-1.5 1.4H9.3a1.5 1.5 0 0 1-1.5-1.4z" fill="none" stroke="#fff3df" stroke-width="1.6"/><path d="M14 2l-1 6" stroke="#ff5a5a" stroke-width="1.6"/></svg>',
+  wings: () => '<svg viewBox="0 0 24 24"><path d="M3 13h18l-2 7H5z" fill="#c0262b"/><path d="M3 13h18" stroke="#fff" stroke-width="1.4"/><ellipse cx="9" cy="11" rx="3.5" ry="2.4" fill="#c0502a"/><ellipse cx="14.5" cy="10.5" rx="3.5" ry="2.4" fill="#d9642e"/><ellipse cx="12" cy="8.5" rx="3" ry="2" fill="#b8441f"/></svg>',
+  fries: () => '<svg viewBox="0 0 24 24"><path d="M6 10h12l-2 11H8z" fill="#c0262b"/><path d="M8 10V4M10.5 10V3M13 10V4M15.5 10V5" stroke="#f2c14e" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  kitchen: () => '<svg viewBox="0 0 24 24"><path d="M4 16a8 8 0 0 1 16 0z" fill="#e0b050"/><rect x="3" y="16" width="18" height="2.4" rx="1" fill="#c7ccd1"/><circle cx="12" cy="7" r="1.6" fill="#e0b050"/></svg>',
   cab: () => '<svg viewBox="0 0 24 24"><path d="M5 11l2-5h10l2 5" fill="#ffd24a"/><rect x="3" y="11" width="18" height="6" rx="2" fill="#ffd24a"/><circle cx="7.5" cy="17.5" r="2" fill="#222"/><circle cx="16.5" cy="17.5" r="2" fill="#222"/><rect x="10" y="3" width="4" height="2.5" rx=".6" fill="#ffd24a"/></svg>',
 };
-const drinkIcon = (d) => { const D = CONFIG.drinks[d]; return D.kind === 'shot' ? ICON.shot(D.color) : D.kind === 'water' ? ICON.water(D.color) : ICON.beer(D.color); };
+const drinkIcon = (d) => { const D = CONFIG.drinks[d]; return D.kind === 'shot' ? ICON.shot(D.color) : D.kind === 'water' ? ICON.water(D.color) : D.kind === 'mixed' ? ICON.highball(D.color) : D.kind === 'food' ? ICON[d]() : ICON.beer(D.color); };
 const STAGE_COL = { chatty: 'var(--ok)', loud: 'var(--warn)', sloppy: 'var(--hot)', done: 'var(--bad)' };
 const STAGE_WORD = { fresh: '', chatty: 'Chatty', loud: 'Loud', sloppy: 'Sloppy', done: 'Done' };
 const money = (n) => '$' + n;
 
+const sound = createSound();
 const renderer = createRenderer($('view'), { cfg: CONFIG, upgrades: upgradeList(CONFIG) });
 addEventListener('resize', () => renderer.resize());
 
@@ -55,17 +61,16 @@ function begin() {
 }
 
 /* ---------------------------------------------------------------- the overlays */
-const over = $('over');
+const over = $('over'), rail = $('rail');
 const tiles = {};
-const TILE_X = { tap0: 0.25, tap1: 1.2, tap2: 0.25 };
 const LABEL = liveMap({ layout: bar.layout }).stations;
-for (const id of ['ice', 'tap0', 'tap1', 'tap2', 'shot', 'sink', 'phone', 'sign']) {
+for (const id of ['ice', 'pass', 'tap0', 'tap1', 'tap2', 'shot', 'mix0', 'mix1', 'sink', 'phone', 'sign']) {
   const s = LABEL[id], b = document.createElement('button');
   b.className = 'tile glass'; b.setAttribute('aria-label', s.label);
-  const icon = id === 'ice' ? ICON.ice() : id === 'phone' ? ICON.phone() : id === 'sign' ? ICON.sign() : drinkIcon(s.drink);
-  b.innerHTML = icon + '<span>' + (s.drink ? CONFIG.drinks[s.drink].name : s.label) + '</span>';
+  const icon = id === 'ice' ? ICON.ice() : id === 'phone' ? ICON.phone() : id === 'sign' ? ICON.sign() : id === 'pass' ? ICON.kitchen() : drinkIcon(s.drink);
+  b.innerHTML = icon + '<span>' + (s.drink ? (CONFIG.drinks[s.drink].kind === 'mixed' ? CONFIG.drinks[s.drink].of[0].replace(/^./, c => c.toUpperCase()) : CONFIG.drinks[s.drink].name) : s.label) + '</span>' + (id === 'pass' ? '<i class="badge"></i>' : '');
   b.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); command(S, 'use', 'st', id); });
-  over.appendChild(b); tiles[id] = b;
+  rail.appendChild(b); tiles[id] = b;
 }
 const pats = new Map();
 /* the edge chips: patrons waiting off the side of the screen; a tap pans there */
@@ -116,10 +121,11 @@ function drawOverlays() {
   for (const id in tiles) {
     const t = tiles[id], s = ctx.map.stations[id];
     const show = !pov && stationOpen(ctx, id) && (S.phase === 'open' ? (id === 'ice' || id === 'sign') : service && id !== 'ice' && id !== 'sign');
+    /* the station rail: fixed down the left edge, in the bar's order north to south */
     t.style.display = show ? '' : 'none';
     if (!show) continue;
-    place(t, id === 'sign' ? s.x : TILE_X[id] != null ? TILE_X[id] : 0.7, s.y, id === 'sign' ? 2.2 : 2.35);
     t.classList.toggle('hot', g.k === 'st' && g.id === id);
+    if (id === 'pass') { const n = S.kitchen.filter(k => k.ready).length, c = S.kitchen.length; const bd = t.querySelector('.badge'); bd.textContent = n ? n + ' up' : c ? c + ' on' : ''; bd.classList.toggle('up', n > 0); }
   }
   const live = new Set(), edges = [0, 0];
   for (const p of S.patrons) {
@@ -164,11 +170,15 @@ function drawOverlays() {
   for (const f of S.fx) {
     if (f.n <= seen) continue;
     seen = f.n;
+    const sfx = { cash: 'cash', serve: 'clink', last: 'bell', orderup: 'ding', safe: 'ding', built: 'whoosh', placed: 'whoosh', styled: 'whoosh', hired: 'whoosh', chapter: 'whoosh', spill: 'oops', over: 'oops', rush: 'cheer' }[f.k];
+    if (sfx) sound[sfx]();
     if (pov && f.k !== 'pour') continue;
     const cls = { say: 'say', cash: 'cash', pour: f.q >= 1 ? 'good' : f.q < 0.7 ? 'bad' : '', over: 'bad', spill: 'bad', safe: 'good', turned: 'bad' }[f.k] || '';
     const at = f.id ? S.patrons.find(p => p.id === f.id) : null, x = at ? at.x + 0.3 : f.x, y = at ? at.y : f.y;
-    if (f.k === 'last' || f.k === 'lights' || f.k === 'open') banner(f.text);
-    else if (f.k === 'pour') bigFloat(f.text, cls);
+    if (f.k === 'last' || f.k === 'lights' || f.k === 'open' || f.k === 'rush' || f.k === 'chapter') banner(f.text);
+    else if (f.k === 'orderup') floatAt(1.2, 13.2, 2.4, f.text, 'good');
+    else if (f.k === 'pour') bigFloat(f.text + (f.streak > 1 ? ' x' + f.streak : ''), cls, 'Tip x' + (Math.round(f.tm * 10) / 10));
+    else if (f.k === 'serve' && f.tip) floatAt(x, y, 2.6, '+$' + f.tip.toFixed(2) + ' tip', f.q >= 1 ? 'good' : f.q < 0.7 ? 'bad' : '');
     else if (f.k === 'cash') { floatAt(x, y, 2.6, f.text, cls); bump(); }
     else if (f.k === 'built' || f.k === 'placed' || f.k === 'hired') { if (f.room) banner(f.text + '!'); else floatAt(x, y, 1.6, f.text + (f.k === 'hired' ? ' hired!' : ' is in!'), 'good'); }
     else if (f.k === 'styled') banner(f.text + '!');
@@ -177,7 +187,7 @@ function drawOverlays() {
 }
 let bannerT = 0;
 function banner(text) { const b = $('banner'); b.textContent = text; b.classList.add('on'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('on'), 1600); }
-function bigFloat(text, cls) { const el = document.createElement('div'); el.className = 'float big ' + (cls || ''); el.textContent = text; el.style.left = '50%'; el.style.top = '34%'; over.appendChild(el); setTimeout(() => el.remove(), 1800); }
+function bigFloat(text, cls, sub) { const el = document.createElement('div'); el.className = 'float big ' + (cls || ''); el.textContent = text; if (sub) { const s2 = document.createElement('small'); s2.textContent = sub; el.appendChild(s2); } el.style.left = '50%'; el.style.top = '34%'; over.appendChild(el); setTimeout(() => el.remove(), 1800); }
 function bump() { const t = $('take'); t.classList.add('bump'); setTimeout(() => t.classList.remove('bump'), 220); }
 
 /* ---------------------------------------------------------------- the HUD */
@@ -188,6 +198,9 @@ function waitingLine() {
 }
 function drawHud() {
   $('clock').textContent = clockOf(S, CONFIG);
+  const hh = happyNow(S, CONFIG);
+  $('nightLabel').textContent = 'Night ' + S.no + (hh ? ' · Happy hour' : '');
+  $('nightLabel').classList.toggle('hh', hh);
   const after = S.phase === 'after';
   const take = Math.round(S.take);
   $('goalLabel').textContent = after ? 'Cash' : 'Tonight';
@@ -206,15 +219,28 @@ function drawHud() {
   const on = !!P.at && renderer.pov() > 0.4;
   $('pour').classList.toggle('on', on);
   if (on) {
-    const d = CONFIG.drinks[ctx.map.stations[P.at].drink];
-    $('pourName').textContent = d.name + ' · ' + money(d.price);
-    $('pourWait').textContent = waitingLine();
+    const dk = ctx.map.stations[P.at].drink, d = CONFIG.drinks[dk];
+    $('pourName').textContent = d.name + ' · ' + money(priceOf(S, CONFIG, dk));
+    $('pourWait').textContent = waitingLine() + (S.streak > 1 ? ' · Perfect streak ' + S.streak : '');
+    $('pourHint').innerHTML = d.kind === 'mixed' ? (P.stage ? 'Now the ' + d.of[1] + '. Let go between the <i>green rings</i>.' : 'First the ' + d.of[0] + '. Let go between the <i>green rings</i>.') : 'Hold. Let go between the <i>green rings</i>.';
   }
   /* the tray: what is in hand */
   const tray = $('tray');
-  tray.classList.toggle('on', P.tray.length > 0 && renderer.pov() < 0.2 && S.phase !== 'after');
+  /* THE TRAY, always in view during service: a spot for every drink it holds, filled as you pour */
+  const serving = S.phase === 'service' || S.phase === 'last' || S.phase === 'closing';
+  tray.classList.toggle('on', serving && renderer.pov() < 0.2);
+  tray.classList.toggle('full', P.tray.length >= CONFIG.player.tray);
   const tk = P.tray.map(c => c.d).join(',');
-  if (tray.dataset.k !== tk) { tray.dataset.k = tk; $('trayItems').innerHTML = P.tray.map(c => drinkIcon(c.d)).join('') + '<small>' + P.tray.length + ' of ' + CONFIG.player.tray + '</small>'; }
+  if (tray.dataset.k !== tk) {
+    const grew = tk.length > (tray.dataset.k || '').length;
+    tray.dataset.k = tk;
+    let html = '<b>Tray</b><span class="slots">';
+    for (let i = 0; i < CONFIG.player.tray; i++) html += P.tray[i] ? '<i class="tslot on">' + drinkIcon(P.tray[i].d) + '</i>' : '<i class="tslot"></i>';
+    $('trayItems').innerHTML = html + '</span><small>' + (P.tray.length >= CONFIG.player.tray ? 'Full' : P.tray.length ? (CONFIG.player.tray - P.tray.length) + ' more fit' : 'Holds ' + CONFIG.player.tray) + '</small>';
+    $('dumpBtn').style.display = P.tray.length ? '' : 'none';
+    if (grew) { tray.classList.remove('pop'); void tray.offsetWidth; tray.classList.add('pop'); }
+  }
+  $('pourTray').textContent = 'Tray ' + P.tray.length + ' of ' + CONFIG.player.tray;
   document.body.classList.toggle('after', after);
   /* the pad under the player, after hours */
   const pad = !deco.open && padAt(S, ctx), card = $('padCard');
@@ -238,8 +264,8 @@ function showResults() {
   $('resLine').textContent = r.goalMet ? 'Goal met. Bonus ' + money(r.bonus) + '.' : 'Goal missed by ' + money(r.goal - r.take) + '. Tomorrow is another night.';
   const rows = [
     ['Take', money(r.take)], ['Tips in that', money(r.tips)], ['Goal', money(r.goal)], ...(r.wages ? [['Wages', '-' + money(r.wages)]] : []),
-    ['Drinks served', r.served], ['Perfect pours', r.perfect], ['Safe rides home', r.safe], ['Waters poured', r.waters],
-    ['Gave up waiting', r.gaveUp], ['Over-served', r.overServed], ['Turned away (full)', r.turned], ['Stars', r.stars.toFixed(1)],
+    ['Drinks served', r.served], ...(r.food ? [['Plates of food', r.food]] : []), ['Perfect pours', r.perfect], ['Safe rides home', r.safe], ['Waters poured', r.waters],
+    ['Best perfect streak', r.bestStreak || 0], ['Gave up waiting', r.gaveUp], ['Over-served', r.overServed], ['Turned away (full)', r.turned], ['Stars', r.stars.toFixed(1)],
   ];
   $('resRows').innerHTML = rows.map(([k, v]) => '<span>' + k + '</span><b>' + v + '</b>').join('');
   $('resFeats').innerHTML = (r.feats || []).map(id => {
@@ -258,6 +284,10 @@ function closeCards() { for (const id of ['results', 'padCard', 'menu']) $(id).c
 let paused = false;
 $('menuBtn').addEventListener('click', () => { $('menu').classList.add('on'); $('scrim').classList.add('on'); paused = true; });
 $('closeMenu').addEventListener('click', () => { $('menu').classList.remove('on'); $('scrim').classList.remove('on'); paused = false; });
+const soundBtn = $('soundBtn');
+const soundLabel = () => { soundBtn.textContent = sound.muted ? 'Sound: off' : 'Sound: on'; };
+soundLabel();
+soundBtn.addEventListener('click', () => { sound.setMuted(!sound.muted); soundLabel(); });
 $('howBtn').addEventListener('click', () => { $('menu').classList.remove('on'); const h = $('how'); h.hidden = false; requestAnimationFrame(() => h.classList.add('on')); });
 $('howClose').addEventListener('click', () => { $('how').classList.remove('on'); $('how').hidden = true; $('scrim').classList.remove('on'); paused = false; });
 $('resetBtn').addEventListener('click', () => { if (!confirm('Start over from night one? Your bar and cash go back to the start.')) return; store.clear(); bar = newBar(CONFIG, (Date.now() & 0x7fffffff) | 1); begin(); paused = false; });
@@ -293,10 +323,15 @@ const deco = (() => {
         const e = CONFIG.expand[id], have = !!L[id], needs = e.needs && !L[e.needs];
         out.push(row(e.name, have ? 'Built.' : needs ? 'Needs: ' + CONFIG.expand[e.needs].name + '.' : e.blurb, have ? 'Built' : money(e.cost), 'data-expand="' + id + '"', have || needs || cash() < e.cost));
       }
+      const ch = chapterOf(CONFIG, S.built);
       for (const id in CONFIG.hires) {
         const h = CONFIG.hires[id], have = !!S.hires[id];
-        out.push(row(h.name, have ? 'On staff. Paid ' + money(h.wage) + ' a night.' : h.blurb + ' ' + money(h.wage) + ' a night.', have ? 'Hired' : money(h.cost), 'data-hire="' + id + '"', have || cash() < h.cost));
+        const later = (h.chapter || 1) > ch, needs = h.needs && !S.built[h.needs];
+        const sub = have ? 'On staff. Paid ' + money(h.wage) + ' a night.' : later ? 'Opens in Chapter ' + h.chapter + ': ' + chapterName(CONFIG, h.chapter) + '.' : needs ? 'Needs the ' + CONFIG.economy.upgrades[h.needs].name.toLowerCase() + '.' : h.blurb + ' ' + money(h.wage) + ' a night.';
+        out.push(row(h.name, sub, have ? 'Hired' : later || needs ? 'Locked' : money(h.cost), 'data-hire="' + id + '"', have || later || needs || cash() < h.cost));
       }
+      const hp = CONFIG.happy, hon = !!S.promo.happy, mins = (m) => { const t = CONFIG.night.openMin + m, h = Math.floor(t / 60) % 24; return ((h + 11) % 12 + 1) + (h >= 12 ? ' PM' : ' AM'); };
+      out.push(row('Happy hour', 'Tomorrow, ' + mins(hp.from) + ' to ' + mins(hp.to) + '. Drinks cost less. More walk in.', hon ? 'On' : 'Off', 'data-promo="' + (hon ? 0 : 1) + '"', false));
       out.push('<div class="rename"><label for="barName">The sign over the bar</label><div><input id="barName" maxlength="18" value="' + (L.name || '').replace(/[<>"&]/g, '') + '"><button id="nameBtn">Save</button></div></div>');
     } else if (tab === 'look') {
       for (const k in CONFIG.styles) {
@@ -326,6 +361,7 @@ const deco = (() => {
     const b = e.target.closest('button.item'); if (!b || b.getAttribute('aria-disabled')) return;
     if (b.dataset.expand) { command(S, 'expand', b.dataset.expand); later(); }
     else if (b.dataset.hire) { command(S, 'hire', b.dataset.hire); later(); }
+    else if (b.dataset.promo != null) { command(S, 'promo', 'happy', +b.dataset.promo); later(); }
     else if (b.dataset.style) { const [k, id] = b.dataset.style.split(':'); command(S, 'style', k, id); later(); }
     else if (b.dataset.item) start(b.dataset.item);
   });
@@ -470,8 +506,11 @@ function frame(now) {
     wasPhase = S.phase;
   }
   if (S.done) { const end = endNight(S, ctx, bar); bar = end.bar; store.save(bar); begin(); }
-  const ui = deco.ui(); ui.settle = settleFrames > 0; if (settleFrames > 0) settleFrames--;
+  const ui = deco.ui(); ui.settle = settleFrames > 0;
+  ui.locked = upgradeList(CONFIG).filter(id => (CONFIG.economy.upgrades[id].chapter || 1) > chapterOf(CONFIG, S.built)); if (settleFrames > 0) settleFrames--;
   renderer.draw(S, ctx, now / 1000, ui);
+  const open_ = S.phase === 'service' || S.phase === 'last' || S.phase === 'closing';
+  sound.frame(S.player.pouring, open_ ? Math.min(1, S.patrons.length / Math.max(6, ctx.seats.length)) : 0, open_ && !!S.built.jukebox);
   drawOverlays(); drawHud(); deco.slots();
   frames++;
   if (now - fpsT > 1000) { fps = frames; frames = 0; fpsT = now; if (DEBUG) { const i = renderer.info(); $('dbg').textContent = fps + ' fps · ' + i.calls + ' calls · ' + i.tris + ' tris'; } }

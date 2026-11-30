@@ -79,12 +79,15 @@ export function buildMap(layout) {
       tap1:  { x: 1.2, y: 10.0, label: 'Amber tap', drink: 'amber' },
       tap2:  { x: 1.2, y: 9.1, label: 'Dark tap', drink: 'dark', needs: 'tap3' },
       shot:  { x: 1.2, y: 7.7, label: 'Shots', drink: 'shot' },
+      mix0:  { x: 1.2, y: 6.95, label: 'Rum and Cola', drink: 'rumcoke', needs: 'mixers' },
+      mix1:  { x: 1.2, y: 6.95, label: 'Vodka Soda', drink: 'vodsoda', needs: 'mixers' },
+      pass:  { x: 1.2, y: 13.0, label: 'Kitchen', needs: 'kitchen' },
       sink:  { x: 1.2, y: 6.2, label: 'Water', drink: 'water' },
       phone: { x: 1.2, y: 4.4, label: 'Phone' },
       sign:  { x: 4.4, y: 1.1, label: 'Sign' },
     },
     stools, stoolX: 3.45, serveX: 1.85,
-    pads: { tap3: { x: 1.4, y: 9.1 }, jukebox: { x: 7.0, y: 12.7 }, tv: { x: 5.0, y: 12.7 } },
+    pads: { tap3: { x: 1.4, y: 9.1 }, jukebox: { x: 7.0, y: 12.7 }, tv: { x: 5.0, y: 12.7 }, mixers: { x: 1.4, y: 6.95 }, kitchen: { x: 1.4, y: 12.95 } },
     /* the floor grid: cells are 1 m, (gx, gy) is a cell's south west corner */
     grid: [{ gx0: 4, gx1: W, gy0: 2, gy1: 12 }].concat(patio ? [{ gx0: W + 1, gx1: W + 4, gy0: 4, gy1: 13, patio: true }] : []),
     reserved: ['5,2'],                         // the way in from the door

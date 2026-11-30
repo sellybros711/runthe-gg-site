@@ -4015,7 +4015,7 @@ function endSeries(L, beats) {
    your shot without printing a number. */
 const feel = (v, hi, mid, lo) => v >= 70 ? hi : v >= 55 ? mid : lo;
 const MOMENTS = {
-  buzzer: { w: () => 2, scene: 'Crunch time', title: 'Tied, four seconds left. Who takes it?',
+  buzzer: { w: () => 2, scene: 'Crunch time', title: 'Tied, eight seconds left. Who takes it?',
     text: (L, o) => 'Tied with the ' + o + '. The play breaks down and the ball finds you.',
     opts: (L) => [
       { label: 'Take the shot yourself', hint: feel(L.rt.sho, 'Your stroke, your moment', 'Could go either way', 'Not really your shot'), p: clamp(0.3 + (L.rt.sho - 50) * 0.006, 0.15, 0.62), play: 'buzzer' },
@@ -4181,7 +4181,9 @@ function momentResolve(L, card, i, rng, touch, touches) {
   }
   if (!o.play) {
     if (card.ctx.m === 'block') return duel ? { text: duelLine(L, card, 'letgo', null, won), tone: '', made: false, won } : { text: 'Two points for them. Nobody notices.', tone: '', made: false };
-    const ok = rng() < o.p;
+    /* The pass is played now too (possession.js): how open the man you found
+       was moves it, as a release moves a shot. With no touch it is o.p. */
+    const ok = rng() < touched(o.p, touch, L);
     if (duel) {
       const key = { buzzer: 'kick', poster: 'layup', stop: 'double', post: 'kickout', lob: 'layin', steal: 'stance' }[card.ctx.m];
       bump(L, ok ? { trust: 2 } : { morale: -1 });
@@ -7174,8 +7176,8 @@ const TITLE_ALT = {
   coach_talk: [() => 'A minute with the coach', () => 'Your turn in the coach\'s office'],
 };
 const MOMENT_SAY = {
-  buzzer: [['Tied, four seconds left. Who takes it?', 'Four seconds. Tied. Your ball.', 'The play broke. The ball found you.'],
-    [(o) => 'Tied with the ' + o + '. The play breaks down and the ball finds you.', (o) => 'The ' + o + ' switch everything. Four seconds, and you have it.', (o) => 'Tie game against the ' + o + '. Your number gets called.']],
+  buzzer: [['Tied, eight seconds left. Who takes it?', 'Eight seconds. Tied. Your ball.', 'The play broke. The ball found you.'],
+    [(o) => 'Tied with the ' + o + '. The play breaks down and the ball finds you.', (o) => 'The ' + o + ' switch everything. Eight seconds, and you have it.', (o) => 'Tie game against the ' + o + '. Your number gets called.']],
   ft: [['Down one, two free throws', 'Two shots to win it', 'The line, down one'],
     [(o) => 'Fouled with two seconds left against the ' + o + '. The whole building\'s trying to get in your head.', (o) => 'Down one to the ' + o + '. Two free throws. Make both.', (o) => 'The ' + o + ' fans are waving everything they own behind the basket.']],
   poster: [['One man between you and the rim', 'A runout, and one big in the way', 'He\'s daring you'],
@@ -11691,7 +11693,13 @@ function newRoad(L, rng) {
    rather than nudging it. The draw is still made, so the stream does not move.
    Only the court sets it, only on a shot, and a touch of nought never does. */
 let GREEN = null;
+/* A LOST BALL SCORES NOTHING. extra.lost is a played possession (possession.js)
+   saying the ball never got to a shot: a steal, a pass picked off, the clock.
+   The draw is still made, so the stream does not move. Only the possession
+   sets it, and the simulator sends nothing. */
+let LOST = false;
 function touched(p, touch, L, k) {
+  if (LOST) return 0;
   if (touch >= 1 && GREEN && (k == null ? GREEN.one : GREEN.ft && GREEN.ft[k])) return 1;
   return touch ? clamp(p + touch * (L && duelOn(L) ? TOUCH_DUEL : TOUCH), 0.05, 0.9) : p;
 }
@@ -11706,6 +11714,7 @@ function choose(L, i, extra) {
     ? extra.touches.map((t) => clamp(+t, -1, 1)) : null;
   const rng = rngAt(L, 'pick:' + card.key + ':' + i);
   TRADED = null;
+  LOST = !!(extra && extra.lost === true);
   GREEN = extra && (extra.green === true || Array.isArray(extra.greens)) ? { one: extra.green === true && touch >= 1, ft: Array.isArray(extra.greens) ? extra.greens.map((g, j) => g === true && touches && touches[j] >= 1) : null } : null;
   const before = snapshot(L);
   let text = '', tone = '', beats = [], made = null, won = null, shots = null, contest = null;
@@ -11745,6 +11754,8 @@ function choose(L, i, extra) {
   if (made != null) res.made = made;
   if (won != null) res.won = won;
   if (shots) res.shots = shots;
+  /* A lost ball is this answer's alone. */
+  LOST = false;
   L.last = { title: card.title, label: opt.label, text, tone, diff: res.diff };
   return res;
 }

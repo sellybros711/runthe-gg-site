@@ -16,7 +16,7 @@
  * rename. The page turns taps into commands; the bot turns the goal line
  * into them. */
 import { rngNext, rngRange, rngInt, mixSeed, dist, clamp, checksum } from './rng.js?v=1';
-import { buildMap, defaultLayout, seatsOf, canPlace, canHang, vibeOf } from './map.js?v=2';
+import { buildMap, defaultLayout, seatsOf, canPlace, canHang, vibeOf } from './map.js?v=3';
 
 /* WHAT PATRONS SAY. Picked by id and stage, never by the generator, so a line
    can change without moving a single draw. */
@@ -32,7 +32,10 @@ export const LINES = Object.freeze({
   cutoff: ['Fair enough.', 'Aw, come on.', 'Yeah. Good call.'],
   rude: ["I've had one!"],
   spill: ['Whoops.', 'My bad!'],
+  food: ['Ooh, wings!', 'Now we are talking.', 'You read my mind.', 'Carbs. Yes.'],
 });
+/* 'a Lager', 'an Amber' */
+const an = (w) => (/^[AEIOU]/i.test(w) ? 'an ' : 'a ') + w;
 const pickLine = (k, n) => LINES[k][((n % LINES[k].length) + LINES[k].length) % LINES[k].length];
 
 const REGULARS = ['Dot', 'Big Al', 'Sully', 'Marisol', 'Hank', 'June'];
@@ -42,7 +45,7 @@ const NAMES = ['Mike', 'Jess', 'Tony', 'Kayla', 'Dev', 'Rosa', 'Chris', 'Tash', 
 /* ---------------------------------------------------------------- the bar */
 export function newBar(cfg, seed = 1) {
   return { v: cfg.version, seed: seed | 0, night: 1, cash: cfg.economy.startCash, rep: cfg.stars.repStart, built: {}, best: 0, nights: [],
-    layout: defaultLayout(), stats: { safe: 0, perfect: 0, clean: 0, rep: cfg.stars.repStart, bestTake: 0, nights: 0 }, feats: [], hires: {} };
+    layout: defaultLayout(), stats: { safe: 0, perfect: 0, clean: 0, rep: cfg.stars.repStart, bestTake: 0, nights: 0 }, feats: [], hires: {}, promo: { happy: 0 } };
 }
 /* An older bar gains what a newer one has, so a saved bar always loads. */
 export function upgradeBar(bar, cfg) {
@@ -55,6 +58,7 @@ export function upgradeBar(bar, cfg) {
   b.stats = { safe: 0, perfect: 0, clean: 0, rep: b.rep || cfg.stars.repStart, bestTake: b.best || 0, nights: (b.night || 1) - 1, ...(b.stats || {}) };
   if (!Array.isArray(b.feats)) b.feats = [];
   if (!b.hires || typeof b.hires !== 'object') b.hires = {};
+  if (!b.promo || typeof b.promo !== 'object') b.promo = { happy: 0 };
   return b;
 }
 export function makeCtx(bar, cfg, mapIgnored) {
@@ -75,6 +79,20 @@ export function goalOfNight(cfg, night, seats) {
   const g = cfg.economy.goal, cap = Math.round(g.max * Math.min(g.seatCap, Math.max(1, (seats || 6) / 6)));
   return Math.min(cap, g.base + g.perNight * (night - 1));
 }
+/* The chapter the bar is in: the highest whose needs are all built. */
+export function chapterOf(cfg, built) {
+  let n = 1;
+  for (const c of cfg.chapters) if (c.needs.every(id => built[id])) n = Math.max(n, c.n);
+  return n;
+}
+export function chapterName(cfg, n) { const c = cfg.chapters.find(x => x.n === n); return c ? c.name : ''; }
+export const isFood = (cfg, d) => !!d && cfg.drinks[d] && cfg.drinks[d].kind === 'food';
+/* The chance a patron stays for one more, from the dartboards and pool tables in the room. */
+function gamesChance(ctx) {
+  const g = ctx.cfg.games; let c = 0;
+  for (const it of ctx.layout.items) { if (it.id === 'dart') c += g.dart; if (it.id === 'pool') c += g.pool; }
+  return Math.min(g.max, c);
+}
 const vibeMul = (ctx, k) => { const v = ctx.cfg.vibe[k]; return 1 + Math.min(v[1], ctx.vibe * v[0]); };
 
 /* ---------------------------------------------------------------- a night */
@@ -85,16 +103,20 @@ export function startNight(barIn, cfg, mapIgnored) {
     v: cfg.version, no: bar.night, seed: mixSeed(bar.seed, bar.night), rng: 0, tick: 0, phase: 'open', t: 0, iced: false,
     built: { ...bar.built }, bank: bar.cash, rep: bar.rep, goal: goalOfNight(cfg, bar.night, ctx.seats.length), spent: 0, bought: [],
     layout: JSON.parse(JSON.stringify(bar.layout)), feats: bar.feats.slice(), stats0: { ...bar.stats }, newFeats: null,
-    hires: { ...bar.hires }, wages: 0, claimed: [], server: null,
-    player: { x: 1.4, y: 8.4, face: 1, path: [], task: null, at: null, tray: [], fill: 0, pouring: false, walking: false },
+    hires: { ...bar.hires }, promo: { ...bar.promo }, rushAt: 0, wages: 0, claimed: [], staff: [], kitchen: [], food: 0, chapter0: chapterOf(cfg, bar.built),
+    player: { x: 1.4, y: 8.4, face: 1, path: [], task: null, at: null, tray: [], fill: 0, pouring: false, walking: false, stage: 0, q0: 0, f0: 0 },
     patrons: [], nextId: 1, seats: ctx.seats.map(() => 0), arrivals: [], rides: ctx.map.rideSpot.map(() => 0),
-    take: 0, sales: 0, tips: 0, served: 0, safe: 0, gaveUp: 0, overServed: 0, turned: 0, waste: 0, stuck: 0, waters: 0, guests: 0, perfect: 0,
+    take: 0, sales: 0, tips: 0, served: 0, safe: 0, gaveUp: 0, overServed: 0, turned: 0, waste: 0, stuck: 0, waters: 0, guests: 0, perfect: 0, streak: 0, bestStreak: 0,
     scores: [], fx: [], fxN: 0, queue: [], log: [], done: false, result: null,
   };
   S.rng = S.seed;
-  if (bar.hires.server) {
-    S.server = { x: 1.4, y: 6.0, face: 1, path: [], tray: [], plan: [], t: 0, pour: null, walking: false, think: 0 };
-    S.wages += cfg.hires.server.wage;
+  /* the hires who work tonight: the server on the tables, the bartender on the stools; the cook has no body here */
+  for (const role of Object.keys(cfg.hires)) {
+    if (!bar.hires[role]) continue;
+    S.wages += cfg.hires[role].wage;
+    if (!cfg.hires[role].works) continue;
+    const at = role === 'bartender' ? [1.4, 10.5] : [1.4, 6.0];
+    S.staff.push({ role, x: at[0], y: at[1], face: 1, path: [], tray: [], plan: [], t: 0, pour: null, walking: false, think: 0, claimed: [] });
   }
   /* THE ARRIVALS. Drawn once, up front, so the door list never moves with what the player does. */
   const a = cfg.arrive;
@@ -107,6 +129,18 @@ export function startNight(barIn, cfg, mapIgnored) {
       const g = k.group ? Math.min(n, rngInt(S, k.group[0], k.group[1])) : 1;
       const at = rngRange(S, k.from, k.to) / span * cfg.night.serviceS;
       S.arrivals.push({ at: Math.round(at * cfg.tickHz) / cfg.tickHz, kind, n: g });
+      n -= g;
+    }
+  }
+  /* the rushes, and the happy hour crowd if it was promoted */
+  const waves = cfg.arrive.rushes.map(r => ({ ...r, n: r.n + r.nPerNight * (bar.night - 1) }));
+  if (bar.promo.happy) waves.push({ ...cfg.happy, n: cfg.happy.extra });
+  for (const w of waves) {
+    let n = Math.round(w.n * mul);
+    while (n > 0) {
+      const g = Math.min(n, rngInt(S, w.group[0], w.group[1]));
+      const at = rngRange(S, w.from, w.to) / span * cfg.night.serviceS;
+      S.arrivals.push({ at: Math.round(at * cfg.tickHz) / cfg.tickHz, kind: w.kind, n: g });
       n -= g;
     }
   }
@@ -236,6 +270,8 @@ function spawn(S, ctx, kind, seatIdx) {
     drinks: 0, plan: rngInt(S, K.drinks[0], K.drinks[1]) + upgradeAdd(ctx, 'drinks'), buzz: rngRange(S, 0, 8), drove: rngNext(S) < K.drove,
     tab: 0, tip: 0, qSum: 0, qN: 0, shortN: 0, gaveUp: false, over: 0, waters: 0, cut: false, rude: false, ride: -1, safe: false, lastCall: false,
   };
+  const gc = gamesChance(ctx);
+  if (gc > 0 && rngNext(S) < gc) p.plan += 1;
   S.seats[seatIdx] = id;
   S.patrons.push(p);
   S.guests++;
@@ -243,6 +279,9 @@ function spawn(S, ctx, kind, seatIdx) {
 function setState(S, p, st, t) { p.state = st; p.t = t || 0; p.since = S.tick; }
 function chooseWant(S, ctx, p) {
   const K = ctx.cfg.patrons.kinds[p.kind], taps = drinksOnTap(ctx);
+  /* the kitchen: one plate a patron, likelier once the drinks kick in */
+  if (ctx.built.kitchen && !p.ate && !p.fired && rngNext(S) < K.food * (p.buzz >= ctx.cfg.buzz.loud ? 2 : 1)) return rngNext(S) < 0.5 ? 'wings' : 'fries';
+  if (ctx.built.mixers && rngNext(S) < K.mixed) return rngNext(S) < 0.5 ? 'rumcoke' : 'vodsoda';
   if (K.shots > 0 && rngNext(S) < K.shots) return 'shot';
   if (p.kind === 'regular' && rngNext(S) < 0.6) return taps[0];
   return taps[rngInt(S, 0, taps.length - 1)];
@@ -296,6 +335,10 @@ function finish(S, ctx, p) {
   if (p.ride >= 0 && S.rides[p.ride] === p.id) S.rides[p.ride] = 0;
   S.patrons.splice(S.patrons.indexOf(p), 1);
 }
+/* Minutes after 6 PM, and whether the happy hour is on right now. */
+export function minutesIn(S, cfg) { return S.t / cfg.night.serviceS * (cfg.night.lastCallMin - cfg.night.openMin); }
+export function happyNow(S, cfg) { if (!S.promo.happy || S.phase !== 'service') return false; const m = minutesIn(S, cfg); return m >= cfg.happy.from && m < cfg.happy.to; }
+export function priceOf(S, cfg, d) { const D = cfg.drinks[d]; return D.kind === 'food' || !happyNow(S, cfg) ? D.price : Math.round(D.price * cfg.happy.priceMul); }
 function payTab(S, ctx, p, withTip) {
   const tip = withTip ? Math.round(p.tip) : 0;
   S.take += p.tab + tip; S.sales += p.tab; S.tips += tip;
@@ -375,18 +418,33 @@ function targetOf(S, ctx, task) {
 function stopPour(S, ctx) {
   const P = S.player, cfg = ctx.cfg, po = cfg.pour, st = ctx.map.stations[P.at];
   P.pouring = false;
-  const f = P.fill, d = st.drink;
+  const f = P.fill, d = st.drink, D = cfg.drinks[d];
   let q, label;
   if (f < 0.15) { P.fill = 0; return; }
   if (f >= po.over) { q = po.q.spilled; label = 'Ran over'; S.waste += 1; S.take -= po.wasteCost; }
-  else if (f > po.full) { q = po.q.over; label = 'Too much head'; }
-  else if (f >= po.good) { q = po.q.perfect; label = 'Perfect'; S.perfect++; }
+  else if (f > po.full) { q = po.q.over; label = D.kind === 'mixed' ? 'Heavy pour' : 'Too much head'; }
+  else if (f >= po.good) { q = po.q.perfect; label = 'Perfect'; }
   else if (f >= po.short) { q = po.q.short; label = 'A bit short'; }
   else { q = po.q.short * 0.6; label = 'Short pour'; }
-  P.tray.push({ d, q, short: f < po.good });
-  P.lastPour = { d, f, q, label, tick: S.tick };
+  /* a mixed drink is two holds: the liquor, then the mixer to the top */
+  if (D.kind === 'mixed' && !P.stage) {
+    P.stage = 1; P.q0 = q; P.f0 = f; P.fill = 0;
+    fx(S, 'pour1', P.x, P.y, label, { q });
+    return;
+  }
+  const short = f < po.good || (D.kind === 'mixed' && P.f0 < po.good);
+  if (D.kind === 'mixed') { q = Math.min(q, P.q0); if (q < po.q.perfect && label === 'Perfect') label = 'Close enough'; }
+  if (q >= po.q.perfect) S.perfect++;
+  /* the tip this drink will earn: its grade, and the streak of perfect pours behind it */
+  const grade = q >= po.q.perfect ? 'perfect' : q >= po.q.over ? 'over' : q >= po.q.short ? 'short' : q >= po.q.spilled ? 'spilled' : 'short';
+  S.streak = grade === 'perfect' ? S.streak + 1 : 0;
+  S.bestStreak = Math.max(S.bestStreak, S.streak);
+  const tm = po.tip[grade] * (grade === 'perfect' ? 1 + Math.min(po.tip.streakMax, (S.streak - 1) * po.tip.streakStep) : 1);
+  P.stage = 0;
+  P.tray.push({ d, q, short, tm });
+  P.lastPour = { d, f, q, label, tick: S.tick, streak: S.streak, tm };
   P.at = null; P.fill = 0;
-  fx(S, 'pour', P.x, P.y, label, { q });
+  fx(S, 'pour', P.x, P.y, label, { q, streak: S.streak, tm });
 }
 function arrive(S, ctx, task) {
   const P = S.player, cfg = ctx.cfg;
@@ -397,13 +455,14 @@ function arrive(S, ctx, task) {
     if (id === 'sign') {
       if (S.phase !== 'open') return;
       if (!S.iced) { fx(S, 'note', P.x, P.y, 'Fill the ice first.'); return; }
-      S.phase = 'service'; S.t = 0; fx(S, 'open', P.x, P.y, "We're open."); return;
+      S.phase = 'service'; S.t = 0; fx(S, 'open', P.x, P.y, S.promo.happy ? "We're open. Happy hour!" : "We're open."); return;
     }
     if (id === 'phone') return;
     if (S.phase === 'open' || S.phase === 'closed' || S.phase === 'after') return;
+    if (id === 'pass') { atPass(S, ctx, P); return; }
     if (P.tray.length >= cfg.player.tray) { fx(S, 'note', P.x, P.y, 'Tray is full.'); return; }
     if (id === 'sink') { P.tray.push({ d: 'water', q: 1, short: false }); return; }
-    P.at = id; P.fill = 0; P.pouring = false; P.face = -1;
+    P.at = id; P.fill = 0; P.pouring = false; P.face = -1; P.stage = 0;
     return;
   }
   if (task.k === 'pad') return;
@@ -440,7 +499,13 @@ function handOver(S, ctx, P, p) {
     /* what to hand over: their drink if they are not sloppy, else a water if there is one, else their drink */
     const sloppy = STAGE_N[stageOf(cfg, p.buzz)] >= STAGE_N.sloppy;
     const mine = p.state === 'want' ? bestOf(P.tray, p.want) : -1, water = bestOf(P.tray, 'water');
-    let k = !sloppy && mine >= 0 ? mine : water >= 0 && seated ? water : mine;
+    /* a sloppy patron gets food if it is on the tray (it sells and it sobers), else a water */
+    const plate = p.fired ? bestOf(P.tray, p.fired) : P.tray.findIndex(c => isFood(cfg, c.d));
+    let k;
+    if (mine >= 0 && (!sloppy || isFood(cfg, p.want))) k = mine;
+    else if (sloppy && seated && plate >= 0) k = plate;
+    else if (water >= 0 && seated) k = water;
+    else k = mine;
     if (k < 0) { if (p.state === 'tab') { payTab(S, ctx, p, true); leave(S, ctx, p); } else say(S, p, pickLine('wrong', 0)); return true; }
     const c = P.tray[k];
     if (c.d === 'water') {
@@ -453,6 +518,17 @@ function handOver(S, ctx, P, p) {
     }
     P.tray.splice(k, 1);
     const stage = stageOf(cfg, p.buzz), D = cfg.drinks[c.d], K = cfg.patrons.kinds[p.kind];
+    const atTable = ctx.seats[p.seat].kind !== 'stool';
+    if (D.kind === 'food') {
+      p.tab += D.price;
+      p.tip += D.price * cfg.patrons.tipRate * cfg.buzz.tip[stage] * K.tip * vibeMul(ctx, 'tip') * (atTable ? cfg.tables.tip : 1);
+      p.ate = true; p.fed = true; p.fired = null; S.food++;
+      addBuzz(S, ctx, p, D.buzz);
+      say(S, p, pickLine('food', p.id + S.food));
+      if (p.state === 'want') { p.want = null; setState(S, p, 'drink', rngRange(S, cfg.patrons.drinkS[0], cfg.patrons.drinkS[1]) * (atTable ? cfg.tables.drinkS : 1)); }
+      fx(S, 'serve', p.x, p.y, D.name, { id: p.id, q: 1 });
+      return true;
+    }
     if (stage === 'sloppy' && rngNext(S) < cfg.buzz.sloppySpill) {
       S.waste++; S.take -= cfg.pour.wasteCost; say(S, p, pickLine('spill', p.id + S.tick));
       fx(S, 'spill', p.x, p.y, 'Spilled', { id: p.id });
@@ -460,31 +536,65 @@ function handOver(S, ctx, P, p) {
       return true;
     }
     if (STAGE_N[stage] >= STAGE_N.sloppy) { p.over++; S.overServed++; fx(S, 'over', p.x, p.y, 'Over-served', { id: p.id }); }
-    p.tab += D.price;
-    p.tip += D.price * cfg.patrons.tipRate * c.q * cfg.buzz.tip[stage] * K.tip * upgradeMul(ctx, 'tip') * vibeMul(ctx, 'tip') * (ctx.seats[p.seat].kind !== 'stool' ? cfg.tables.tip : 1);
+    const price = priceOf(S, cfg, c.d);
+    p.tab += price;
+    const tipNow = price * cfg.patrons.tipRate * (c.tm != null ? c.tm : c.q) * cfg.buzz.tip[stage] * K.tip * upgradeMul(ctx, 'tip') * vibeMul(ctx, 'tip') * (ctx.seats[p.seat].kind !== 'stool' ? cfg.tables.tip : 1);
+    p.tip += tipNow;
     p.qSum += c.q; p.qN++; if (c.short) p.shortN++;
     p.drinks++; S.served++; p.lastDrink = c.d;
-    addBuzz(S, ctx, p, D.buzz * K.buzz);
+    addBuzz(S, ctx, p, D.buzz * K.buzz * (p.fed ? cfg.food.fedBuzz : 1));
     p.want = null;
-    const atTable = ctx.seats[p.seat].kind !== 'stool';
     setState(S, p, 'drink', rngRange(S, cfg.patrons.drinkS[0], cfg.patrons.drinkS[1]) * (D.kind === 'shot' ? 0.45 : 1) * (atTable ? cfg.tables.drinkS : 1));
-    fx(S, 'serve', p.x, p.y, D.name, { id: p.id, q: c.q });
+    fx(S, 'serve', p.x, p.y, D.name, { id: p.id, q: c.q, tip: tipNow });
     return true;
   }
   return false;
 }
 
 
-/* ---------------------------------------------------------------- the server (a hire) */
-/* The server works the tables and nothing else: every think seconds, if
-   idle, they take up to a tray of the most urgent table orders (a water for
-   anyone sloppy), pour each at its station a little slower than you, run
-   them out, and close table tabs when there is nothing to pour. A patron
-   they have taken is claimed, so the goal line leaves them to the server. */
+/* ---------------------------------------------------------------- the kitchen */
+/* At the pass: pick up whatever is ready (as the tray allows), then fire a
+   ticket for every food order not yet fired, and fries for anyone sloppy who
+   wants another drink. A ticket cooks for food.cookS; the pass holds
+   food.tickets. The cook hire fires as orders come in. */
+function fireTickets(S, ctx) {
+  const cfg = ctx.cfg; let n = 0;
+  const wants = S.patrons.filter(p => p.seat >= 0 && p.state === 'want' && !p.fired && !p.ate &&
+    (isFood(cfg, p.want) || STAGE_N[stageOf(cfg, p.buzz)] >= STAGE_N.sloppy)).sort((a, b) => a.pat - b.pat || a.id - b.id);
+  for (const p of wants) {
+    if (S.kitchen.length >= cfg.food.tickets) break;
+    const d = isFood(cfg, p.want) ? p.want : 'fries';
+    S.kitchen.push({ d, t: cfg.food.cookS, ready: false, id: p.id });
+    p.fired = d; n++;
+  }
+  return n;
+}
+function atPass(S, ctx, P) {
+  const cfg = ctx.cfg; let got = 0;
+  for (let i = 0; i < S.kitchen.length && P.tray.length < cfg.player.tray;) {
+    if (S.kitchen[i].ready) { P.tray.push({ d: S.kitchen[i].d, q: 1, short: false }); S.kitchen.splice(i, 1); got++; } else i++;
+  }
+  const fired = fireTickets(S, ctx);
+  fx(S, 'note', P.x, P.y, got ? 'Got it.' : fired ? 'Fired. ' + fired + ' on.' : S.kitchen.length ? 'Still cooking.' : 'Nothing to fire.');
+}
+function stepKitchen(S, ctx) {
+  if (S.hires.cook) fireTickets(S, ctx);
+  for (const k of S.kitchen) if (!k.ready) { k.t -= ctx.dt; if (k.t <= 0) { k.ready = true; fx(S, 'orderup', 1.2, 13, 'Order up! ' + ctx.cfg.drinks[k.d].name + '.'); } }
+}
+
+/* ---------------------------------------------------------------- the hires */
+/* A hire works one part of the bar and nothing else: the server the tables,
+   the bartender the stools. Every think seconds, if idle, a hire takes up to a
+   tray of the most urgent drink orders there (a water for anyone sloppy),
+   pours each at its station a little slower than you, runs them out, and
+   closes tabs when there is nothing to pour. Food is yours (or the cook's).
+   A patron a hire has taken is claimed, so the goal line leaves them be. */
 const isTable = (ctx, p) => p.seat >= 0 && ctx.seats[p.seat].kind !== 'stool';
-function stationFor(cfg, d) { const D = cfg.drinks[d]; return D.kind === 'water' ? 'sink' : D.kind === 'shot' ? 'shot' : 'tap' + D.tap; }
-function stepServer(S, ctx) {
-  const V = S.server, cfg = ctx.cfg, H = cfg.hires.server, dt = ctx.dt, map = ctx.map;
+export function covers(ctx, V, p) { return p.seat >= 0 && (ctx.cfg.hires[V.role].works === 'tables' ? isTable(ctx, p) : !isTable(ctx, p)); }
+function stationFor(cfg, d) { const D = cfg.drinks[d]; return D.kind === 'water' ? 'sink' : D.kind === 'shot' ? 'shot' : D.kind === 'mixed' ? 'mix' + D.mix : 'tap' + D.tap; }
+function pourTime(cfg, d, H) { const D = cfg.drinks[d]; if (D.kind === 'water') return D.fillS / H.speed; return ((D.kind === 'mixed' ? D.liquorS : 0) + D.fillS) * cfg.pour.good / H.speed; }
+function stepHire(S, ctx, V) {
+  const cfg = ctx.cfg, H = cfg.hires[V.role], dt = ctx.dt, map = ctx.map;
   if (S.phase !== 'service' && S.phase !== 'last' && S.phase !== 'closing') return;
   if (V.path.length) { V.walking = true; if (!walk(V, cfg.player.speed * H.speed, dt)) return; }
   V.walking = false;
@@ -496,20 +606,23 @@ function stepServer(S, ctx) {
   }
   const job = V.plan[0];
   if (!job) {
-    S.claimed = [];
+    V.claimed = [];
     if (V.tray.length) { for (const c of V.tray) if (c.d !== 'water') { S.waste++; S.take -= cfg.pour.wasteCost; } V.tray = []; }
     V.think -= dt; if (V.think > 0) return;
     V.think = H.think;
-    const wants = S.patrons.filter(p => isTable(ctx, p) && p.state === 'want').sort((a, b) => a.pat - b.pat || a.id - b.id).slice(0, cfg.player.tray);
+    const taken = new Set(); for (const o of S.staff) if (o !== V) for (const id of o.claimed) taken.add(id);
+    const wants = S.patrons.filter(p => covers(ctx, V, p) && p.state === 'want' && !isFood(cfg, p.want) && !p.fired && !taken.has(p.id))
+      .sort((a, b) => a.pat - b.pat || a.id - b.id).slice(0, cfg.player.tray);
     if (wants.length) {
       const drinks = wants.map(p => (STAGE_N[stageOf(cfg, p.buzz)] >= STAGE_N.sloppy ? 'water' : p.want));
       for (const d of drinks) V.plan.push({ do: 'pour', d });
       for (const p of wants) V.plan.push({ do: 'serve', id: p.id });
-      S.claimed = wants.map(p => p.id);
+      V.claimed = wants.map(p => p.id);
     } else {
-      const tab = S.patrons.filter(p => isTable(ctx, p) && p.state === 'tab').sort((a, b) => a.pat - b.pat || a.id - b.id)[0];
-      if (tab) { V.plan.push({ do: 'tab', id: tab.id }); S.claimed = [tab.id]; }
-      else if (dist(V.x, V.y, 3.6, map.counter.y0 - 0.65) > 0.3) { V.path = route(map, V.x, V.y, 3.6, map.counter.y0 - 0.65); }
+      const tab = S.patrons.filter(p => covers(ctx, V, p) && p.state === 'tab' && !taken.has(p.id)).sort((a, b) => a.pat - b.pat || a.id - b.id)[0];
+      const rest = V.role === 'bartender' ? [1.5, 9.6] : [3.6, map.counter.y0 - 0.65];
+      if (tab) { V.plan.push({ do: 'tab', id: tab.id }); V.claimed = [tab.id]; }
+      else if (dist(V.x, V.y, rest[0], rest[1]) > 0.3) { V.path = route(map, V.x, V.y, rest[0], rest[1]); }
       return;
     }
   }
@@ -517,7 +630,7 @@ function stepServer(S, ctx) {
   if (j.do === 'pour') {
     const st = map.stations[stationFor(cfg, j.d)];
     if (dist(V.x, V.y, st.x, st.y) > 0.05) { V.path = route(map, V.x, V.y, st.x, st.y); return; }
-    V.pour = { d: j.d, t: (j.d === 'water' ? cfg.drinks.water.fillS : cfg.drinks[j.d].fillS * cfg.pour.good) / H.speed };
+    V.pour = { d: j.d, t: pourTime(cfg, j.d, H) };
     return;
   }
   const p = patronById(S, j.id);
@@ -604,7 +717,7 @@ function apply(S, ctx, c) {
       if (S.phase === 'done') return false;
       if (typeof a !== 'number' || typeof b !== 'number') return false;
       if (P.pouring) stopPour(S, ctx);
-      P.at = null; P.fill = 0; P.task = null;
+      P.at = null; P.fill = 0; P.task = null; P.stage = 0;
       const [x, y] = clampRoom(map, a, b);
       P.path = route(map, P.x, P.y, x, y);
       return true;
@@ -614,7 +727,7 @@ function apply(S, ctx, c) {
       const task = a === 'p' ? { k: 'p', id: b | 0, verb: v || null } : a === 'pad' ? { k: 'pad', id: String(b) } : { k: 'st', id: String(b) };
       const tg = targetOf(S, ctx, task); if (!tg) return false;
       if (P.pouring) stopPour(S, ctx);
-      P.at = null; P.fill = 0;
+      P.at = null; P.fill = 0; P.stage = 0;
       P.task = task;
       P.path = route(map, P.x, P.y, tg[0], tg[1]);
       return true;
@@ -634,20 +747,27 @@ function apply(S, ctx, c) {
     case 'buy': {
       if (S.phase !== 'after') return false;
       const u = cfg.economy.upgrades[a], pad = map.pads[a];
-      if (!u || !pad || S.built[a]) return false;
+      if (!u || !pad || S.built[a] || (u.chapter || 1) > chapterOf(cfg, S.built)) return false;
       if (dist(P.x, P.y, pad.x, pad.y) > 1.2) return false;
       if (cashNow(S) < u.cost) return false;
+      const was = chapterOf(cfg, S.built);
       S.built[a] = 1; S.spent += u.cost; S.bought.push(a);
       fx(S, 'built', pad.x, pad.y, u.name, { id: a });
+      const now = chapterOf(cfg, S.built);
+      if (now > was) fx(S, 'chapter', pad.x, pad.y, 'Chapter ' + now + ': ' + chapterName(cfg, now), { n: now });
       return true;
     }
     case 'hire': {
       if (S.phase !== 'after') return false;
       const h = cfg.hires[a];
-      if (!h || S.hires[a] || cashNow(S) < h.cost) return false;
+      if (!h || S.hires[a] || cashNow(S) < h.cost || (h.chapter || 1) > chapterOf(cfg, S.built) || (h.needs && !S.built[h.needs])) return false;
       S.hires[a] = 1; S.spent += h.cost; S.bought.push('hire:' + a);
       fx(S, 'hired', 4, 4, h.name, { id: a });
       return true;
+    }
+    case 'promo': {
+      if (S.phase !== 'after' || a !== 'happy') return false;
+      S.promo.happy = b ? 1 : 0; return true;
     }
     case 'fire': { if (S.phase !== 'after' || !S.hires[a]) return false; delete S.hires[a]; return true; }
     case 'expand': case 'style': case 'place': case 'hang': case 'move': case 'remove': case 'rename':
@@ -668,7 +788,13 @@ export function step(S, ctx) {
     if (apply(S, ctx, c)) S.log.push([S.tick, ...c]);
   }
   if (S.phase === 'service' || S.phase === 'last') {
+    const before = minutesIn(S, cfg);
     S.t += dt;
+    const now = minutesIn(S, cfg);
+    if (S.phase === 'service') {
+      for (const r of cfg.arrive.rushes) if (before < r.from && now >= r.from) fx(S, 'rush', 4, 8, r.name + '!');
+      if (S.promo.happy && before < cfg.happy.to && now >= cfg.happy.to) fx(S, 'rush', 4, 8, 'Happy hour is over.');
+    }
     while (S.arrivals.length && S.phase === 'service' && S.arrivals[0].at <= S.t) {
       const a = S.arrivals.shift();
       spawnGroup(S, ctx, a.kind, a.n);
@@ -692,10 +818,11 @@ export function step(S, ctx) {
   else P.walking = false;
   if (P.pouring) {
     const d = cfg.drinks[ctx.map.stations[P.at].drink];
-    P.fill += dt / d.fillS;
+    P.fill += dt / (d.kind === 'mixed' && !P.stage ? d.liquorS : d.fillS);
     if (P.fill >= cfg.pour.over) stopPour(S, ctx);
   }
-  if (S.server) stepServer(S, ctx);
+  for (const V of S.staff) stepHire(S, ctx, V);
+  if (S.kitchen.length) stepKitchen(S, ctx);
   for (const p of S.patrons.slice()) {
     stepPatron(S, ctx, p);
     if (S.patrons.includes(p) && p.state !== 'ride' && p.state !== 'cab' && S.tick - p.since > N.watchdogS * cfg.tickHz) {
@@ -709,13 +836,16 @@ export function step(S, ctx) {
 
 function close(S, ctx) {
   const cfg = ctx.cfg;
+  /* plates nobody picked up */
+  for (const k of S.kitchen) { S.waste++; S.take -= cfg.food.wasteCost; }
+  S.kitchen = [];
   const stars = S.scores.length ? Math.round(S.scores.reduce((a, b) => a + b, 0) / S.scores.length * 10) / 10 : cfg.stars.repStart;
   const take = Math.round(S.take);
   const goalMet = take >= S.goal;
   const bonus = goalMet ? cfg.economy.goalBonus : 0;
   const rep = Math.round((S.rep * cfg.stars.repKeep + stars * (1 - cfg.stars.repKeep)) * 100) / 100;
   const r = { no: S.no, take, wages: S.wages, sales: S.sales, tips: S.tips, served: S.served, guests: S.guests, safe: S.safe, gaveUp: S.gaveUp,
-    overServed: S.overServed, turned: S.turned, waste: S.waste, waters: S.waters, perfect: S.perfect, stars, goal: S.goal, goalMet, bonus, rep, stuck: S.stuck, ticks: S.tick };
+    overServed: S.overServed, food: S.food, bestStreak: S.bestStreak, turned: S.turned, waste: S.waste, waters: S.waters, perfect: S.perfect, stars, goal: S.goal, goalMet, bonus, rep, stuck: S.stuck, ticks: S.tick };
   r.checksum = checksum(JSON.stringify(r));
   S.result = r;
   /* FEATS: counted across nights; a new one unlocks its look at once, for after hours tonight */
@@ -724,7 +854,7 @@ function close(S, ctx) {
   r.feats = S.newFeats.slice();
   S.phase = 'closed';
   S.player.path = []; S.player.task = null; S.player.at = null; S.player.tray = []; S.player.pouring = false;
-  if (S.server) { S.server.plan = []; S.server.tray = []; S.server.pour = null; S.server.path = []; }
+  for (const V of S.staff) { V.plan = []; V.tray = []; V.pour = null; V.path = []; V.claimed = []; }
   S.player.x = 1.4; S.player.y = Math.min(8.4, ctx.map.counter.y1 - 1);
 }
 export function statsAfter(stats, r, cfg) {
@@ -743,7 +873,7 @@ export function endNight(S, ctx, barIn) {
   const r = S.result;
   const next = {
     ...bar, night: bar.night + 1, cash: cashNow(S), rep: r.rep, built: { ...S.built }, best: Math.max(bar.best || 0, r.take),
-    layout: JSON.parse(JSON.stringify(S.layout)), stats: statsAfter(bar.stats, r, ctx.cfg), feats: S.feats.slice(), hires: { ...S.hires },
+    layout: JSON.parse(JSON.stringify(S.layout)), stats: statsAfter(bar.stats, r, ctx.cfg), feats: S.feats.slice(), hires: { ...S.hires }, promo: { ...S.promo },
     nights: [...(bar.nights || []).slice(-29), { no: r.no, take: r.take, stars: r.stars, safe: r.safe, goalMet: r.goalMet, bought: S.bought.slice() }],
   };
   return { bar: next, result: { ...r, spent: S.spent, bought: S.bought.slice(), cashAfter: next.cash, feats: S.newFeats.slice() } };
@@ -795,7 +925,7 @@ export function goalOf(S, ctx) {
     const cash = cashNow(S);
     for (const id of upgradeList(cfg)) {
       const u = cfg.economy.upgrades[id];
-      if (S.built[id] || cash < u.cost) continue;
+      if (S.built[id] || cash < u.cost || (u.chapter || 1) > chapterOf(cfg, S.built)) continue;
       const pad = map.pads[id];
       const here = dist(P.x, P.y, pad.x, pad.y) < 0.9;
       return { text: here ? 'Buy the ' + u.name.toLowerCase() + ' for $' + u.cost + '.' : 'Walk to the ' + u.name.toLowerCase() + ' pad. You can afford it.', act: here ? 'buy' : 'use', k: 'pad', id, key: 'pad:' + id };
@@ -804,52 +934,68 @@ export function goalOf(S, ctx) {
   }
   if (P.at) {
     const d = cfg.drinks[map.stations[P.at].drink];
-    return { text: P.pouring ? 'Let go in the green.' : 'Hold to pour the ' + d.name + '.', act: 'pour', key: 'pour:' + P.at, target: (cfg.pour.good + cfg.pour.full) / 2 };
+    const what = d.kind === 'mixed' ? (P.stage ? 'Now the ' + d.of[1] + '. Fill it up.' : 'Hold to pour the ' + d.of[0] + '.') : 'Hold to pour the ' + d.name + '.';
+    return { text: P.pouring ? 'Let go in the green.' : what, act: 'pour', key: 'pour:' + P.at + P.stage, target: (cfg.pour.good + cfg.pour.full) / 2 };
   }
-  /* with a server, the tables are theirs: the goal line keeps you on the stools */
-  const seated = S.patrons.filter(p => p.seat >= 0 && !(S.server && ctx.seats[p.seat].kind !== 'stool'));
+  /* a hire's part of the bar is theirs (drinks and tabs); food and rides are always yours */
+  const hired = (p) => S.staff.some(V => covers(ctx, V, p));
+  const seated = S.patrons.filter(p => p.seat >= 0 && (!hired(p) || (p.state === 'want' && (isFood(cfg, p.want) || p.fired))));
   const byPat = (a, b) => a.pat - b.pat || a.id - b.id;
   const pat = (p, verb) => ({ act: 'use', k: 'p', id: p.id, verb: verb || null, key: 'p:' + p.id + ':' + (verb || '') });
   const near = (p) => { const s = ctx.seats[p.seat]; return dist(P.x, P.y, s.serve[0], s.serve[1]); };
   const ride = S.patrons.filter(p => p.state === 'ride').sort((a, b) => a.id - b.id)[0];
   const wants = seated.filter(p => p.state === 'want').sort(byPat);
   const ok = (p) => STAGE_N[stageOf(cfg, p.buzz)] < STAGE_N.sloppy;
+  const ready = S.kitchen.find(k => k.ready);
+  const room = P.tray.length < cfg.player.tray;
+  const grab = () => ({ text: 'Order up! Grab the ' + cfg.drinks[ready.d].name + '.', ...st('pass') });
+  /* what a patron should get from the tray: their order, or their plate, or a water */
+  const owed = (w) => (isFood(cfg, w.want) ? w.want : ok(w) ? w.want : w.fired && P.tray.some(c => c.d === w.fired) ? w.fired : 'water');
+  /* how to get a patron what they want, or null while it is cooking */
+  const kitchenOpen = !!ctx.built.kitchen && S.kitchen.length < cfg.food.tickets;
+  function action(w) {
+    if (isFood(cfg, w.want)) return w.fired ? null : kitchenOpen ? { text: 'Fire the ' + cfg.drinks[w.want].name + ' for ' + w.name + '.', ...st('pass') } : null;
+    if (!ok(w)) {
+      if (w.fired) return null;
+      if (kitchenOpen && !w.ate) return { text: w.name + ' is sloppy. Fire some fries.', ...st('pass') };
+      return { text: w.name + ' is sloppy. Pour a water instead.', ...st('sink') };
+    }
+    const d = cfg.drinks[w.want];
+    return { text: (d.kind === 'mixed' ? 'Make ' : 'Pour ') + an(d.name) + ' for ' + w.name + '.', ...st(stationFor(cfg, w.want)) };
+  }
   /* THE TRAY. Match what is on it to who wants it, most urgent first. */
   if (P.tray.length) {
     const left = P.tray.map(c => c.d), targets = [];
     for (const w of wants) {
-      const want = ok(w) ? w.want : 'water';
-      const i = left.indexOf(want);
+      const i = left.indexOf(owed(w));
       if (i >= 0) { left.splice(i, 1); targets.push(w); }
     }
     const waterLeft = left.filter(d => d === 'water').length;
     if (waterLeft) for (const p of seated.filter(p => !ok(p) && !targets.includes(p) && ['drink', 'settle', 'rest'].includes(p.state))) { targets.push(p); break; }
-    /* room on the tray, and someone else waiting who is not in a hurry yet: pour theirs too */
-    const next = wants.find(w => !targets.includes(w));
-    if (next && P.tray.length < cfg.player.tray && targets.length && targets[0].pat > cfg.player.trayWaitS && !ride) {
-      const d = ok(next) ? cfg.drinks[next.want] : cfg.drinks.water;
-      const sid = d.kind === 'water' ? 'sink' : d.kind === 'shot' ? 'shot' : 'tap' + d.tap;
-      return { text: 'Room on the tray. Add a ' + d.name + ' for ' + next.name + '.', ...st(sid) };
-    }
+    for (const d of left) { if (!isFood(cfg, d)) continue; const p = seated.find(q => !targets.includes(q) && !ok(q) && ['want', 'drink', 'settle', 'rest'].includes(q.state)); if (p) targets.push(p); }
+    const calm = targets.length && targets[0].pat > cfg.player.trayWaitS && !ride;
+    if (ready && room && calm) return grab();
+    /* room on the tray, and someone else waiting who is not in a hurry yet: make theirs too */
+    if (room && calm) for (const w of wants) { if (targets.includes(w)) continue; const a = action(w); if (a && a.id !== 'pass') return { ...a, text: 'Room on the tray. ' + a.text }; }
     if (targets.length) {
       const t = targets.slice().sort((a, b) => near(a) - near(b) || a.id - b.id)[0];
-      const give = ok(t) && t.state === 'want' ? cfg.drinks[t.want].name : 'water';
+      const k = P.tray.findIndex(c => c.d === owed(t));
+      const give = cfg.drinks[k >= 0 ? P.tray[k].d : P.tray.find(c => isFood(cfg, c.d) || c.d === 'water').d].name;
       return { text: 'Give ' + t.name + ' the ' + give + '.', ...pat(t) };
     }
-    if (!ride) return { text: 'Nobody wants that. Pour it out.', act: 'dump', key: 'dump' };
+    if (!ride && !(ready && room)) return { text: 'Nobody wants that. Pour it out.', act: 'dump', key: 'dump' };
   }
   if (ride) return { text: ride.name + ' needs a ride. Call a cab.', ...pat(ride, 'cab') };
+  if (ready && room) return grab();
   const tab = seated.filter(p => p.state === 'tab').sort(byPat)[0];
-  /* the most urgent order, unless one nearly as urgent is much closer */
-  let want = wants[0];
-  for (const w of wants) if (w.pat < want.pat + 5 && near(w) + 3 < near(want)) want = w;
+  /* the most urgent order that can be acted on, unless one nearly as urgent is much closer */
+  const can = wants.filter(w => action(w));
+  let want = can[0];
+  for (const w of can) if (w.pat < want.pat + 5 && near(w) + 3 < near(want)) want = w;
   if (tab && (!want || tab.pat < want.pat + 4)) return { text: 'Close ' + tab.name + "'s tab.", ...pat(tab) };
-  if (want) {
-    if (STAGE_N[stageOf(cfg, want.buzz)] >= STAGE_N.sloppy) return { text: want.name + ' is sloppy. Pour a water instead.', ...st('sink') };
-    const d = cfg.drinks[want.want], sid = d.kind === 'shot' ? 'shot' : 'tap' + d.tap;
-    return { text: 'Pour a ' + d.name + ' for ' + want.name + '.', ...st(sid) };
-  }
+  if (want) return action(want);
   if (tab) return { text: 'Close ' + tab.name + "'s tab.", ...pat(tab) };
+  if (S.kitchen.length) return { text: 'The kitchen is on it.', act: 'wait', key: 'wait', x: 1.4, y: 11.5 };
   if (S.phase === 'closing') return { text: 'Lights are up. Get everyone home.', act: 'wait', key: 'wait', x: 1.4, y: 6 };
   if (S.phase === 'last') return { text: 'Last call. One more round.', act: 'wait', key: 'wait', x: 1.4, y: 8.4 };
   return { text: seated.length ? 'Keep an eye on your seats.' : 'Watch the door. Here they come.', act: 'wait', key: 'wait', x: 1.4, y: 8.4 };
