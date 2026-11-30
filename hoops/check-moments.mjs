@@ -813,6 +813,57 @@ async function possessions() {
       await o.ctx.close();
     }
     console.log(`  a bot through the page: ${times.map((t) => (t / 1000).toFixed(1) + 's').join(', ')}`);
+
+    /* YOUR MOVES ARE YOUR POSITION'S (the owner, 2026-11-30): a guard's
+       buttons are a guard's and a big's a big's, a tap reaches the sim, and a
+       big on a set play starts on the block */
+    for (const [kind, pos] of [['buzzer', 'PG'], ['buzzer', 'C'], ['post', 'C'], ['post', 'SG'], ['poster', 'SF'], ['clutch', 'PF']]) {
+      const o = await open(w, h, { dpr, hash: '#play=' + kind + '&pos=' + pos });
+      await o.page.waitForSelector('.ps[data-kind="' + kind + '"]', { timeout: 30000 });
+      const at = await o.page.evaluate(() => { const l = window.RTF_POSS_UI.live(); return { role: l.st.role, x: l.st.off[0].x, y: l.st.off[0].y, set: l.st.set.you, btn: [...document.querySelectorAll('.ps .ps-mv')].map((b) => b.textContent.replace(/(Q|R|Shift)$/, '')), on: [...document.querySelectorAll('.ps .ps-mv')].every((b) => { const r = b.getBoundingClientRect(); return b.offsetParent && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; }) }; });
+      await waitPlay(o.page);
+      const big = pos === 'PF' || pos === 'C';
+      const want = big ? ['Drop step', 'Fake'] : ['Cross', 'Step back'], not = big ? 'Cross' : 'Drop step';
+      ok(want.every((x) => at.btn.includes(x)) && !at.btn.includes(not) && at.btn.includes('Burst') && at.on, `14 #play=${kind}&pos=${pos} opens a ${at.role}, with ${at.btn.join(', ')} on the screen and no ${not}`);
+      if (big && kind === 'buzzer') ok(Math.hypot(at.x - at.set[0], at.y - at.set[1]) < 0.5 && Math.hypot(at.x + 8, at.y - 9) < 2, `14 a big on a buzzer card starts on the block (${at.x.toFixed(1)}, ${at.y.toFixed(1)})`);
+      /* a tapped move reaches the sim: its event appears */
+      const id = await o.page.evaluate(() => document.querySelector('.ps .ps-mv0').getAttribute('data-mv'));
+      await o.page.evaluate(() => { const b = document.querySelector('.ps .ps-mv0'); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 3 })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 3 })); });
+      await o.page.waitForTimeout(120);
+      const ev = await o.page.evaluate(() => { const l = window.RTF_POSS_UI.live(); return l ? { ev: l.st.events.map((e) => e.kind), end: l.st.end && l.st.end.how, cd: getComputedStyle(document.querySelector('.ps .ps-mv0')).getPropertyValue('--cd') } : null; });
+      ok(ev && (ev.ev.includes(id) || ev.end === 'charge'), `14 ${pos}: a tap on ${id} reaches the sim (${ev && ev.ev.join(',')})`);
+      ok(ev && (+ev.cd > 0 || ev.end), `14 ${pos}: and its button shows it cooling down (${ev && ev.cd})`);
+      ok(!o.boom.length, `14 #play=${kind}&pos=${pos}: no page errors (${o.boom.join(' | ') || 'none'})`);
+      await o.ctx.close();
+    }
+    /* the keys: R is the second move */
+    {
+      const o = await open(w, h, { dpr, hash: '#play=buzzer&pos=SG' });
+      await o.page.waitForSelector('.ps', { timeout: 30000 });
+      await waitPlay(o.page);
+      await o.page.keyboard.press('r');
+      await o.page.waitForTimeout(100);
+      const ev = await o.page.evaluate(() => window.RTF_POSS_UI.live().st.events.map((e) => e.kind));
+      ok(ev.includes('stepback'), `14 R is a guard's step back (${ev.join(',')})`);
+      await o.ctx.close();
+    }
+    /* the stick answers at once: one push, and he is moving inside two frames */
+    {
+      const o = await open(w, h, { dpr, hash: '#play=buzzer&pos=SG' });
+      await o.page.waitForSelector('.ps', { timeout: 30000 });
+      await waitPlay(o.page);
+      const r = await o.page.evaluate(() => new Promise((done) => {
+        const zone = document.querySelector('.ps .ps-zone'), z = zone.getBoundingClientRect(), cx = z.left + z.width / 2, cy = z.top + z.height / 2;
+        const st = window.RTF_POSS_UI.live().st, t0 = st.tick, x0 = st.off[0].x;
+        zone.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 9, clientX: cx, clientY: cy, bubbles: true, cancelable: true, pointerType: 'touch' }));
+        zone.dispatchEvent(new PointerEvent('pointermove', { pointerId: 9, clientX: cx + 30, clientY: cy, bubbles: true, cancelable: true, pointerType: 'touch' }));
+        const t1 = performance.now();
+        const look = () => { if (st.off[0].vx > 2) return done({ ticks: st.tick - t0, ms: performance.now() - t1, vx: st.off[0].vx }); if (performance.now() - t1 > 500) return done({ ticks: st.tick - t0, ms: 999, vx: st.off[0].vx }); requestAnimationFrame(look); };
+        requestAnimationFrame(look);
+      }));
+      ok(r.ms < 80, `14 a push on the stick moves him at once (${r.ticks} ticks, ${Math.round(r.ms)}ms, ${r.vx.toFixed(1)} ft/s)`);
+      await o.ctx.close();
+    }
   }
   {
     section('14. reduced motion still plays');
