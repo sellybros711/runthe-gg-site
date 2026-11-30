@@ -1,7 +1,7 @@
 {
   "name": "Run The Floor",
   "short_name": "Run The Floor",
-  "description": "Spin a season and a team, sign five players under the cap, then play all 82 games and chase a ring.",
+  "description": "Build a player. Write his NBA story, high school to the Hall of Fame.",
   "id": "/hoops/",
   "start_url": "./",
   "scope": "./",

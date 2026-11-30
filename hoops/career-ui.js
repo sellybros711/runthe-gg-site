@@ -5207,6 +5207,21 @@ function boot(){
   renderHero();
 }
 boot();
+/* THE INSTALLED APP (batch 6). The service worker (hoops/sw.js) makes the game
+   open like an app and open with no signal. It is registered here, on the
+   game's own page and nowhere else, scoped to hoops/. A page served without a
+   secure origin cannot register one, and nothing changes there.
+   NO INSTALL PROMPT BY ITSELF (the owner's call): the browser's own offer is
+   held back, and nothing in the game asks. A player installs from the
+   browser's menu. Run The Floor is unlaunched, and asking would be launching. */
+(function(){
+  if (typeof window === 'undefined') return;
+  window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); });
+  if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+  if (!/\/hoops\/(index\.html)?$/.test(location.pathname)) return;
+  var go = function(){ try { navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }).catch(function(){}); } catch (e) {} };
+  if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
+})();
 /* the top bar's coin pill opens the locker, which only now exists */
 if (window.RTF_PAGE && window.RTF_PAGE.coins) window.RTF_PAGE.coins();
 })();

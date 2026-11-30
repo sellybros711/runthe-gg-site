@@ -2728,7 +2728,105 @@ async function browser() {
   await ageWalk(b, serve);
   await lifeWalk(b, serve);
   await screensWalk(b, serve);
+  await installWalk(b);
   await b.close();
+
+  /* ── 7i. THE INSTALLED APP (batch 6) ──────────────────────────────────
+     A service worker needs a secure origin, which the stood-in local.test is
+     not, so this walk serves the tree from a real server on localhost. It can
+     go down (offline) and it can bump one ?v= (a deploy). The manifest is
+     valid and installable; the service worker registers on hoops/ only and
+     controls nothing outside it; the game opens with no signal; a ?v= bump
+     reaches the player on the next load; and nothing prompts to install. */
+  async function installWalk(b) {
+    section('7i. the installed app: the manifest, the service worker, offline, a bump, and no prompt');
+    const http = await import('node:http');
+    const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css',
+      '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json' };
+    const srv = { down: false, bump: null, hits: [] };
+    const server = http.createServer((req, res) => {
+      if (srv.down) { req.socket.destroy(); return; }
+      const u = new URL(req.url, 'http://localhost');
+      srv.hits.push(u.pathname + u.search);
+      if (u.pathname.startsWith('/sb/')) { res.writeHead(200, { 'content-type': 'application/json' }); res.end('[]'); return; }
+      let rel = decodeURIComponent(u.pathname); if (rel.endsWith('/')) rel += 'index.html';
+      const f = path.join(ROOT, rel);
+      if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end('no'); return; }
+      let body = fs.readFileSync(f);
+      if (srv.bump && rel === '/hoops/index.html') body = Buffer.from(body.toString().replace(/career-ui\.js\?v=\d+/, 'career-ui.js?v=' + srv.bump));
+      if (srv.bump && rel === '/hoops/career-ui.js' && u.searchParams.get('v') === String(srv.bump)) body = Buffer.concat([body, Buffer.from('\n;window.__bump=' + srv.bump + ';\n')]);
+      res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-cache' });
+      res.end(body);
+    });
+    await new Promise((r) => server.listen(0, 'localhost', r));
+    const base = 'http://localhost:' + server.address().port;
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: 'reduce', serviceWorkers: 'allow' });
+    const boom = [];
+    const newPage = async () => { const p = await ctx.newPage(); p.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));
+      await p.addInitScript((sb) => { try { localStorage.setItem('rtf.guide.v1', '1'); localStorage.setItem('rtf.scenes.v1', 'off'); } catch (e) {} window.RTF_BOARD_URL = sb; }, base + '/sb'); return p; };
+    let page = await newPage();
+    const ready = async () => { await page.waitForSelector('#b-career:not([disabled])', { state: 'attached', timeout: 30000 }); };
+    try {
+      await page.goto(base + '/hoops/', { waitUntil: 'domcontentloaded' }); await ready();
+      /* the manifest */
+      const man = await page.evaluate(async () => {
+        const link = document.querySelector('link[rel="manifest"]'); if (!link) return { link: false };
+        const r = await fetch(link.href); let m = null; try { m = await r.json(); } catch (e) {}
+        if (!m) return { link: true, json: false };
+        const abs = (x) => new URL(x, link.href).href, icons = m.icons || [];
+        const got = await Promise.all(icons.map(async (i) => { const q = await fetch(abs(i.src)); return { sizes: i.sizes, purpose: i.purpose || 'any', ok: q.ok && /image\/png/.test(q.headers.get('content-type') || '') }; }));
+        const meta = (document.querySelector('meta[name="theme-color"]') || {}).content;
+        return { link: true, json: true, name: m.name, short: m.short_name, start: abs(m.start_url), scope: abs(m.scope), here: new URL('./', location.href).href, display: m.display,
+          theme: m.theme_color, bg: m.background_color, meta, icons: got };
+      });
+      const hex = /^#[0-9a-f]{6}$/i;
+      ok(man.json && man.name && man.short && man.start === man.here && man.scope === man.here && man.display === 'standalone' && hex.test(man.theme) && hex.test(man.bg) && man.meta === man.theme,
+        `the manifest is valid: a name, standalone, start and scope at hoops/, and the theme color the page wears (${man.name}, ${man.display}, ${man.theme})`);
+      ok(man.icons && ['192x192', '512x512'].every((sz) => man.icons.some((i) => i.sizes === sz && i.ok && /any/.test(i.purpose))) && man.icons.some((i) => /maskable/.test(i.purpose) && i.ok),
+        `and its icons are there: 192, 512 and a maskable one (${(man.icons || []).map((i) => i.sizes + (i.ok ? '' : ' missing')).join(', ')})`);
+      /* the service worker: on hoops/, and nowhere else */
+      const reg = await page.evaluate(async () => { if (!navigator.serviceWorker) return null; const r = await Promise.race([navigator.serviceWorker.ready, new Promise((d) => setTimeout(() => d(null), 8000))]); return r ? { scope: r.scope, url: r.active && r.active.scriptURL } : null; });
+      ok(!!reg && reg.scope === base + '/hoops/' && /\/hoops\/sw\.js$/.test(reg.url || ''), `the service worker registers on the game's page, scoped to hoops/ (${reg ? reg.scope : 'none'})`);
+      await page.reload({ waitUntil: 'domcontentloaded' }); await ready(); await page.waitForTimeout(800);
+      const ctl = await page.evaluate(() => !!navigator.serviceWorker && !!navigator.serviceWorker.controller);
+      ok(ctl, 'and controls the game from the next load');
+      const site = await ctx.newPage();
+      await site.goto(base + '/index.html', { waitUntil: 'domcontentloaded' }).catch(() => {});
+      const other = await site.evaluate(async () => { if (!navigator.serviceWorker) return { ctl: false, reg: null }; const r = await navigator.serviceWorker.getRegistration('/'); return { ctl: !!navigator.serviceWorker.controller, reg: r ? r.scope : null }; }).catch(() => ({ ctl: false, reg: 'error' }));
+      await site.close();
+      ok(!other.ctl && !other.reg, `the site's front page is not controlled by it (${other.reg || 'no registration'})`);
+      /* offline: the game's own files open, nothing outside hoops/ was kept */
+      const kept = await page.evaluate(async () => { const out = []; for (const k of await caches.keys()) { const c = await caches.open(k); for (const r of await c.keys()) out.push(new URL(r.url).pathname); } return out; });
+      ok(kept.length > 5 && kept.every((p) => p.indexOf('/hoops/') === 0), `it keeps only the game's own files (${kept.length} kept, ${kept.filter((p) => p.indexOf('/hoops/') !== 0).slice(0, 2).join(', ') || 'none outside hoops/'})`);
+      srv.down = true;
+      let offline = false;
+      try { await page.reload({ waitUntil: 'domcontentloaded', timeout: 15000 }); await ready(); offline = await page.evaluate(() => !!RTF_CAREER_UI && !!document.querySelector('#b-career')); } catch (e) {}
+      const outside = await page.evaluate(async () => { try { await fetch('/index.html', { cache: 'no-store' }); return 'fetched'; } catch (e) { return 'failed'; } }).catch(() => 'error');
+      ok(offline, 'with no signal the game still opens, from its own kept files');
+      ok(outside === 'failed', `and a page outside hoops/ is not served from it (${outside})`);
+      srv.down = false;
+      /* a page that failed to load offline is no page to reload: start a fresh one */
+      if (!offline) { await page.close().catch(() => {}); page = await newPage(); }
+      /* a deploy: a ?v= bump reaches the player on the very next load */
+      await page.goto(base + '/hoops/', { waitUntil: 'domcontentloaded' }); await ready(); await page.waitForTimeout(500);
+      const was = await page.evaluate(() => (document.querySelector('script[src*="career-ui.js"]') || {}).src || '');
+      srv.bump = 99001;
+      await page.reload({ waitUntil: 'domcontentloaded' }); await ready(); await page.waitForTimeout(500);
+      const now = await page.evaluate(async () => { const keys = []; for (const k of await caches.keys()) { const c = await caches.open(k); for (const r of await c.keys()) if (/career-ui\.js/.test(r.url)) keys.push(new URL(r.url).search); }
+        return { bump: window.__bump || null, src: (document.querySelector('script[src*="career-ui.js"]') || {}).src || '', kept: keys }; });
+      ok(now.bump === 99001 && /v=99001/.test(now.src), `a ?v= bump reaches the player on the next load, not a stale copy (${was.split('/').pop()} to ${now.src.split('/').pop()}, ran ${now.bump})`);
+      ok(now.kept.length === 1 && now.kept[0] === '?v=99001', `and the old version is dropped from the store (${now.kept.join(', ')})`);
+      srv.bump = null;
+      /* no install prompt, ever, from the game */
+      const prompt = await page.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); window.dispatchEvent(e); return { held: e.defaultPrevented, words: /\binstall\b/i.test(document.body.innerText) }; });
+      ok(prompt.held && !prompt.words, `nothing prompts to install: the browser's offer is held back and the game never asks (held ${prompt.held}, words ${prompt.words})`);
+      ok(boom.length === 0, `no page errors on the installed walk (${boom.join(' | ') || 'none'})`);
+    } finally {
+      await ctx.close();
+      try { server.closeAllConnections(); } catch (e) {}
+      await new Promise((r) => server.close(r));
+    }
+  }
 
   /* PHASE E, through the page: the Vault, the share card, a son, and an Easy
      career that is kept but never filed. */
