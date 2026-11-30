@@ -31,7 +31,7 @@ const ADDONS = '/assets/vendor/three-0.180.0/addons/';
 let GLTFLoader = null, mergeGeometries = null, cloneRig = null;
 
 const C = {
-  rough: 0x6fae4f, rough2: 0x77b656, rough3: 0x68a54a, semi: 0x7cb955, fairA: 0x92d162, fairB: 0x84c457, collar: 0x9ad968, tee: 0x5a9c40,
+  rough: 0x5aa644, rough2: 0x62ae4b, rough3: 0x529c3e, semi: 0x6fba4e, fairA: 0x93d95d, fairB: 0x80ca4e, collar: 0xa2e26b, tee: 0x4c9538,
   greenGood: 0xb8ea74, greenBad: 0x93a05a, puttGreen: 0xaee66f, wild: 0x4c7838, wild2: 0x426c31, tuft: 0x3b6630, raw: 0x9a9a5c, raw2: 0xa8a468,
   road: 0x5f646b, kerb: 0xcfd3d6, gravel: 0xc9bd9c, gravel2: 0xb5a988, path: 0xe4d8ba, pathEdge: 0xbfb08c, sand: 0xf0e0aa, sandEdge: 0xd9c78c,
   white: 0xf7f5ee, cream: 0xfff1d0, roof: 0x3b4a5a, wood: 0x9a6b3f, deck: 0xb98a5a, barn: 0xb3442f, brick: 0xa5553f, trunk: 0x7a5a3a,
@@ -85,6 +85,12 @@ class Batch {
     this.quad(x0, y0, z0, x1, y0, z0, x1, t, zm, x0, t, zm, color); this.quad(x0, y0, z1, x1, y0, z1, x1, t, zm, x0, t, zm, color);
     this.tri(x0, y0, z0, x0, y0, z1, x0, t, zm, color); this.tri(x1, y0, z0, x1, y0, z1, x1, t, zm, color);
   }
+  /* a roof whose ridge runs north to south, so its gable end faces the camera; `end` colours the two gable triangles */
+  gableY(x, y, w, d, y0, h, color, end) {
+    const x0 = x - w / 2, x1 = x + w / 2, z0 = -(y - d / 2), z1 = -(y + d / 2), t = y0 + h;
+    this.quad(x0, y0, z0, x0, y0, z1, x, t, z1, x, t, z0, color); this.quad(x1, y0, z0, x1, y0, z1, x, t, z1, x, t, z0, color);
+    this.tri(x0, y0, z0, x1, y0, z0, x, t, z0, end === undefined ? color : end); this.tri(x0, y0, z1, x1, y0, z1, x, t, z1, end === undefined ? color : end);
+  }
   /* a striped strip of turf along a line, with round ends */
   strip(pts, half, h, colA, colB, lanes = 4) {
     for (let i = 1; i < pts.length; i++) {
@@ -119,14 +125,54 @@ export function createRenderer(canvas, map, cfg) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
   renderer.setClearColor(C.rough);
   const scene = new THREE.Scene();
-  const cam = new THREE.OrthographicCamera(-10, 10, 10, -10, 1, 400);
-  const ELEV = 0.86, DIST = 120;                      // about 49 degrees above the ground, looking north
-  const camOff = new THREE.Vector3(0, Math.sin(ELEV) * DIST, Math.cos(ELEV) * DIST);
+  /* A real camera with depth: 43 degrees above the ground, looking north, a narrow lens. Walls and faces show, not only roofs. */
+  const FOV = 30, ELEV = 0.75, TANH = Math.tan(FOV * Math.PI / 360);
+  const cam = new THREE.PerspectiveCamera(FOV, 1, 2, 900);
+  const camOff = new THREE.Vector3(0, Math.sin(ELEV), Math.cos(ELEV));
   const target = new THREE.Vector3(map.start.x, 0, -map.start.y);
-  const sun = new THREE.DirectionalLight(0xfff1d6, 1.9); sun.position.set(-40, 80, 30);
-  const amb = new THREE.HemisphereLight(0xdff3ff, 0x6f8f55, 1.25);
-  scene.add(sun, amb);
-  const DAWN = new THREE.Color(0xffd27a), NOON = new THREE.Color(0xfff6e6), DUSK = new THREE.Color(0xff9d5c);
+  /* THE SUN FOLLOWS THE CLOCK. It rises in the east, climbs to the south at midday and sets in the west;
+     its height, colour and strength and the sky's fill light come from the hour, and everything casts a
+     real shadow that swings and stretches through the day. After hours the light goes to dusk and then night. */
+  const sun = new THREE.DirectionalLight(0xfff1d6, 1.9), amb = new THREE.HemisphereLight(0xdff3ff, 0x6f8f55, 1.25);
+  sun.castShadow = true; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05;
+  scene.add(sun, sun.target, amb);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92;
+  /* keys by hour: [hour, sun colour, sun strength, sky colour, ground bounce, fill strength] */
+  const SKY = [
+    [5.5, 0xff9a5a, 0.6, 0x8fa4d8, 0x4a5a48, 0.75], [7, 0xffc078, 2.2, 0xbfd6f2, 0x5f8a4c, 0.95], [9.5, 0xfff0d2, 3.3, 0xc4dcf8, 0x5f8f48, 0.8],
+    [13, 0xfffaf0, 3.7, 0xc8e0fa, 0x62924a, 0.72], [16.5, 0xffe6b8, 3.3, 0xc4d8f4, 0x5f8f48, 0.8], [18.3, 0xffab5e, 2.4, 0xc4c0e6, 0x5f7f50, 0.9],
+    [19.3, 0xff8a58, 1.6, 0xa9a6e0, 0x56705c, 1.0], [20.2, 0xa9b8ff, 1.5, 0x8fa0ec, 0x4f6a70, 1.25], [22, 0xa9b8ff, 1.5, 0x8fa0ec, 0x4f6a70, 1.25]];
+  const cA = new THREE.Color(), cB = new THREE.Color(), SUNV = new THREE.Vector3();
+  function hourOf(S) {
+    const sh = cfg.shift, r = sh.tick, dawn = sh.dawnS * r, open = sh.openS * r;
+    if (S.phase === 'after') return Math.min(20.4, sh.clockClose + (S.tick - S.afterT) / (60 * r));      // dusk falls over the first minute and a half after hours, to a bright moonlit evening you can still work in
+    return S.tick < dawn ? sh.clockOpen - 1 + S.tick / dawn : sh.clockOpen + Math.min(1, (S.tick - dawn) / open) * (sh.clockClose - sh.clockOpen);
+  }
+  function daylight(S) {
+    const h = hourOf(S);
+    let i = 0; while (i < SKY.length - 2 && h > SKY[i + 1][0]) i++;
+    const a = SKY[i], b = SKY[i + 1], t = Math.min(1, Math.max(0, (h - a[0]) / (b[0] - a[0])));
+    sun.color.copy(cA.set(a[1])).lerp(cB.set(b[1]), t); sun.intensity = a[2] + (b[2] - a[2]) * t;
+    amb.color.copy(cA.set(a[3])).lerp(cB.set(b[3]), t); amb.groundColor.copy(cA.set(a[4])).lerp(cB.set(b[4]), t); amb.intensity = a[5] + (b[5] - a[5]) * t;
+    /* the arc: east at six, south and high at one, west at eight; after that the moon, high in the south east */
+    const night = h > 20, f = night ? 0.3 : Math.min(1, Math.max(0, (h - 5.5) / 14.5)), az = Math.PI * f, el = night ? 0.9 : 0.16 + Math.sin(Math.PI * f) * 0.74;
+    SUNV.set(Math.cos(az) * Math.cos(el), Math.sin(el), 0.35 + Math.sin(az) * Math.cos(el) * 0.8).normalize();
+    sun.position.copy(target).addScaledVector(SUNV, 160); sun.target.position.copy(target); sun.target.updateMatrixWorld();
+    /* the shadow map covers what the camera sees, and no more */
+    const reach = Math.max(26, zoom * 2.4), sc = sun.shadow.camera;
+    if (sc.right !== reach) { sc.left = -reach; sc.right = reach; sc.top = reach; sc.bottom = -reach; sc.near = 10; sc.far = 400; sc.updateProjectionMatrix(); }
+    return h;
+  }
+  let shadowSize = 0, flagged = -1;
+  function shadowFlags() {
+    const want = dpr >= 1.5 ? 2048 : 1024;
+    if (want !== shadowSize) { shadowSize = want; sun.shadow.mapSize.set(want, want); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+    /* new meshes arrive only on a rebuild or when the art lands: look again then, and once a second in case */
+    if (flagged > 0) { flagged--; return; }
+    flagged = 60;
+    scene.traverse(o => { if (!o.isMesh) return; const lit = o.material && !o.material.isMeshBasicMaterial; o.castShadow = lit; o.receiveShadow = lit; });
+  }
 
   const worldMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   let world = null, labels = null, zoom = 14, viewW = 1, viewH = 1, dpr = 1;
@@ -141,9 +187,74 @@ export function createRenderer(canvas, map, cfg) {
   const shadows = instanced(flat(new THREE.CircleGeometry(1, 16)), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.16, depthWrite: false }), 120, scene);
   const bodies = instanced(new THREE.CapsuleGeometry(0.34, 0.5, 3, 8), lam({}), 96, scene);
   const heads = instanced(new THREE.SphereGeometry(0.4, 10, 8), lam({}), 96, scene);
+  /* THE PEOPLE. One figure for everyone on the property (you, the golfers, the staff): a rounded body, a big
+     head under a cap, two arms and two legs that swing as they walk, and a club in the hands on a shot. Each
+     part is one instanced mesh, so a full tee sheet is seven draw calls, and every figure casts a shadow. */
+  const FIG = 120, FS = 1.45;        // FS: people are drawn a little larger than life, to read on a phone
+  const fTorso = instanced(new THREE.CapsuleGeometry(0.36, 0.4, 4, 12), lam({}), FIG, scene);
+  const fHead = instanced(new THREE.SphereGeometry(0.4, 14, 10), lam({}), FIG, scene);
+  const fCap = instanced(new THREE.SphereGeometry(0.42, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), lam({}), FIG, scene);
+  const fBrim = instanced(new THREE.CylinderGeometry(0.3, 0.3, 0.05, 12, 1, false, -Math.PI / 2, Math.PI), lam({}), FIG, scene);
+  const fLeg = instanced(new THREE.CapsuleGeometry(0.15, 0.42, 3, 8), lam({}), FIG * 2, scene);
+  const fArm = instanced(new THREE.CapsuleGeometry(0.115, 0.4, 3, 8), lam({}), FIG * 2, scene);
+  const fClub = instanced(new THREE.CylinderGeometry(0.035, 0.035, 1.15, 6), lam({}), FIG, scene);
+  const fParts = [fTorso, fHead, fCap, fBrim, fLeg, fArm, fClub];
+  let nFig = 0, nClub = 0;
+  const SKINS = [0xf2c9a0, 0xd9a273, 0xa9714b, 0xf6d7b8].map(c => new THREE.Color(c)), PANTS = [0x2f3b52, 0xcbb994, 0x4a5568, 0xf2efe6].map(c => new THREE.Color(c));
+  const CAPS = [0xffffff, 0xe5483b, 0x2f6fd0, 0xf2c230, 0x2c3540, 0x35c26b].map(c => new THREE.Color(c)), cClub = new THREE.Color(0xd9dee2);
+  const cHero = new THREE.Color(0xff7a1a), cHeroCap = new THREE.Color(0xfffaf0), cStaff = new THREE.Color(0x2f8a5a), cStaffCap = new THREE.Color(0x1f5c3c);
+  const mA = new THREE.Matrix4(), mB = new THREE.Matrix4(), mC = new THREE.Matrix4();
+  /* one part: at the figure's base, turned to its heading, hung from a pivot, swung, then offset and scaled */
+  function partAt(mesh, i, bx, by, bz, yaw, px, py, pz, rx, rz, ox, oy, oz, sx, sy, sz, color) {
+    mA.makeRotationY(yaw); mA.setPosition(bx, by, bz);
+    mB.makeScale(FS, FS, FS); mA.multiply(mB);
+    mB.makeTranslation(px, py, pz); mA.multiply(mB);
+    if (rz) { mB.makeRotationZ(rz); mA.multiply(mB); }
+    if (rx) { mB.makeRotationX(rx); mA.multiply(mB); }
+    mB.makeTranslation(ox, oy, oz); mA.multiply(mB);
+    mC.makeScale(sx, sy, sz); mA.multiply(mC);
+    mesh.setMatrixAt(i, mA); mesh.setColorAt(i, color);
+  }
+  /* anim: 0 standing, 1 walking, 2 a full swing (t 0..1), 3 riding, 4 a putt (t 0..1). yaw is the heading (0 faces south, the camera). */
+  function figure(x, y, lift, yaw, anim, t, time, shirt, pants, skin, cap, seed) {
+    if (nFig >= FIG) return;
+    const i = nFig++, z = -y, ph = time * 11 + seed * 1.7;
+    const walk = anim === 1 ? Math.sin(ph) : 0, breathe = anim === 1 ? Math.abs(Math.sin(ph)) * 0.07 : Math.sin(time * 2.2 + seed) * 0.018;
+    const by = lift + breathe, sit = anim === 3;
+    /* legs */
+    for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; partAt(fLeg, i * 2 + k, x, by, z, yaw, sg * 0.17, sit ? 0.62 : 0.72, 0, sit ? -1.35 : sg * walk * 0.75, 0, 0, -0.33, 0, 1, 1, 1, pants); }
+    /* body, head, cap */
+    const lean = anim === 2 || anim === 4 ? 0.22 : anim === 1 ? 0.08 : 0;
+    partAt(fTorso, i, x, by, z, yaw, 0, sit ? 0.62 : 0.72, 0, lean, 0, 0, 0.44, 0, 1, 1, 0.86, shirt);
+    const hy = (sit ? 1.52 : 1.62) , hz = lean * 0.75;
+    partAt(fHead, i, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0.12, 0, 1, 1, 1, skin);
+    partAt(fCap, i, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.2, 0, 1, 0.92, 1, cap);
+    partAt(fBrim, i, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.22, 0.2, 1, 1, 1.25, cap);
+    /* arms: swinging at the sides, or both hands on the club */
+    const sy0 = sit ? 1.22 : 1.32;
+    if (anim === 2 || anim === 4) {
+      /* the club swings in the plane across the body: down at address, up behind, through the ball, up in front */
+      let a;
+      if (anim === 4) a = Math.sin(Math.min(1, t) * Math.PI * 2) * -0.42 * (t < 1 ? 1 : 0);
+      else a = t < 0.12 ? 0 : t < 0.5 ? -2.35 * ((t - 0.12) / 0.38) : t < 0.62 ? -2.35 + 2.35 * ((t - 0.5) / 0.12) : 2.3 * Math.min(1, (t - 0.62) / 0.2);
+      for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; partAt(fArm, i * 2 + k, x, by, z, yaw, sg * 0.3, sy0, 0.2 + hz, -0.55, a - sg * 0.38, 0, -0.3, 0, 1, 1, 1, skin); }
+      if (nClub < FIG) partAt(fClub, nClub++, x, by, z, yaw, 0, sy0 - 0.05, 0.36 + hz, -0.6, a, 0, -0.98, 0, 1, anim === 4 ? 0.8 : 1, 1, cClub);
+    } else {
+      for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; partAt(fArm, i * 2 + k, x, by, z, yaw, sg * 0.47, sy0, 0, sit ? -1.1 : -sg * walk * 0.65, sg * 0.1, 0, -0.27, 0, 1, 1, 1, anim === 3 ? skin : skin); }
+    }
+  }
+  /* each figure remembers where it was, to face the way it is going */
+  const fFace = new Float32Array(260), fLastX = new Float32Array(260), fLastY = new Float32Array(260);
+  function facing(key, x, y, fx, fy, side) {
+    if (fx === fx) { const a = Math.atan2(fx - x, -(fy - y)); return fFace[key] = a + (side ? Math.PI / 2 : 0); }   // toward a target; side-on for a shot
+    const dx = x - fLastX[key], dy = y - fLastY[key];
+    if (dx * dx + dy * dy > 0.0004) { const want = Math.atan2(dx, -dy); let d = want - fFace[key]; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; fFace[key] += d * 0.35; }
+    fLastX[key] = x; fLastY[key] = y;
+    return fFace[key];
+  }
   const balls = instanced(new THREE.SphereGeometry(0.14, 6, 5), new THREE.MeshBasicMaterial({}), 96, scene);
   const tufts = instanced(new THREE.ConeGeometry(0.7, 1.3, 5), lam({ color: C.tuft }), 160, scene);
-  rings.renderOrder = 2; fills.renderOrder = 1; shadows.renderOrder = 3;
+  rings.renderOrder = 2; fills.renderOrder = 1; shadows.renderOrder = 3; shadows.visible = false;   // real shadows now
 
   function part(geo, color, x, y, z, parent) { const m = new THREE.Mesh(geo, lam({ color })); m.position.set(x, y, z); parent.add(m); return m; }
   const player = new THREE.Group();
@@ -192,7 +303,7 @@ export function createRenderer(canvas, map, cfg) {
     add('Tee ' + ctx.route.first, map.teeRing.x - 4.6, map.teeRing.y, 4, false, true);
     if (ctx.route.starts.length > 1) add('Tee ' + ctx.route.plan[ctx.route.starts[1]], map.teeRing2.x, map.teeRing2.y - 3.3, 4, false, true);
     /* every pad says what it is, its next level and its price (the sim words it) */
-    for (const st of stationsOf(S, ctx, [], true)) if (st.pad && st.label) add(st.label, st.x, st.y - 2.6, 6, false, false, true);
+    for (const st of stationsOf(S, ctx, [], true)) if (st.pad && st.label) add(st.label.replace(/^Build /, '').replace(/ · .*$/, '').replace(/:.*$/, ''), st.x, st.y - 2.9, 5, false, false, true);
     for (const h of S.holes || map.holes) {
       /* a hole with a place of its own has its pad's label; the rest show their price at the tee */
       if (S.open.includes(h.ord) || cfg.economy.places['hole_' + h.ord]) continue;
@@ -210,6 +321,47 @@ export function createRenderer(canvas, map, cfg) {
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, vertexColors: true }));
     mesh.userData.fades = fades;
+    return mesh;
+  }
+
+  /* THE PADS, as markings on the ground: a dashed rounded square with what is there, a small picture of what
+     you can do (build, level up, hire) and the cheapest price. Bright when you can afford it, faint when not. */
+  let padMesh = null;
+  function buildPads(S, ctx) {
+    const CELL = 160, cols = 6, cv = document.createElement('canvas'); cv.width = CELL * cols; cv.height = CELL * 4;
+    const g = cv.getContext('2d'), pos = [], uv = [], index = {};
+    let n = 0;
+    const money = v => '$' + v.toLocaleString('en-US');
+    for (const st of stationsOf(S, ctx, [], true)) {
+      if (!st.pad) continue;
+      const cx = (n % cols) * CELL, cy = Math.floor(n / cols) * CELL, m = 10;
+      g.save(); g.translate(cx, cy);
+      g.fillStyle = 'rgba(70,80,70,0.55)'; g.beginPath(); g.roundRect(m, m, CELL - m * 2, CELL - m * 2, 26); g.fill();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 7; g.setLineDash([20, 13]); g.lineCap = 'round'; g.beginPath(); g.roundRect(m + 4, m + 4, CELL - m * 2 - 8, CELL - m * 2 - 8, 24); g.stroke(); g.setLineDash([]);
+      g.fillStyle = '#ffffff'; g.strokeStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+      /* the picture: a hammer to build, a padlock when locked, an arrow up to level, a tick when nothing is left */
+      const ix = CELL / 2, iy = 62, done = !isFinite(st.cost);
+      g.lineWidth = 9;
+      if (st.st === 'locked') { g.beginPath(); g.roundRect(ix - 20, iy - 6, 40, 30, 6); g.fill(); g.beginPath(); g.arc(ix, iy - 8, 13, Math.PI, 0); g.stroke(); }
+      else if (st.st === 'open') { g.save(); g.translate(ix, iy); g.rotate(-0.7); g.fillRect(-5, -8, 10, 40); g.beginPath(); g.roundRect(-24, -26, 48, 20, 5); g.fill(); g.restore(); }
+      else if (st.st === 'clearing' || st.st === 'building') { g.beginPath(); g.arc(ix, iy + 2, 22, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.moveTo(ix, iy - 10); g.lineTo(ix, iy + 2); g.lineTo(ix + 10, iy + 8); g.stroke(); }
+      else if (done) { g.beginPath(); g.moveTo(ix - 22, iy + 2); g.lineTo(ix - 6, iy + 18); g.lineTo(ix + 24, iy - 16); g.stroke(); }
+      else { g.beginPath(); g.moveTo(ix, iy - 26); g.lineTo(ix + 26, iy + 2); g.lineTo(ix + 11, iy + 2); g.lineTo(ix + 11, iy + 26); g.lineTo(ix - 11, iy + 26); g.lineTo(ix - 11, iy + 2); g.lineTo(ix - 26, iy + 2); g.closePath(); g.fill(); }
+      const price = st.st === 'locked' ? 'Locked' : st.st === 'clearing' ? 'Mow it' : st.st === 'building' ? 'Soon' : done ? 'Max' : money(st.cost);
+      g.font = '900 30px system-ui, sans-serif'; g.fillText(price, ix, 118);
+      g.restore();
+      const u0 = cx / cv.width, u1 = (cx + CELL) / cv.width, v1 = 1 - cy / cv.height, v0 = 1 - (cy + CELL) / cv.height, h = PAD_SIZE / 2, z = -st.y;
+      index[st.id] = pos.length / 3;
+      pos.push(st.x - h, 0.075, z + h, st.x + h, 0.075, z + h, st.x + h, 0.075, z - h, st.x - h, 0.075, z + h, st.x + h, 0.075, z - h, st.x - h, 0.075, z - h);
+      uv.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1);
+      n++;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 4).fill(1), 4));
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, vertexColors: true, depthWrite: false, toneMapped: false }));
+    mesh.userData.index = index; mesh.frustumCulled = false; mesh.renderOrder = 2;
     return mesh;
   }
 
@@ -254,12 +406,27 @@ export function createRenderer(canvas, map, cfg) {
     for (const h of [0.45, 0.8]) B.quad(x0 - nx, h, -(y0 - ny), x1 - nx, h, -(y1 - ny), x1 + nx, h + 0.12, -(y1 + ny), x0 + nx, h + 0.12, -(y0 + ny), C.white);
   }
   function windows(B, x, y, w, zf, y0, n) { for (let i = 0; i < n; i++) B.quad(x - w / 2 + (i + 0.3) * w / n, y0, zf, x - w / 2 + (i + 0.7) * w / n, y0, zf, x - w / 2 + (i + 0.7) * w / n, y0 + 1, zf, x - w / 2 + (i + 0.3) * w / n, y0 + 1, zf, C.glass); }
-  function house(B, x, y, w, d, h, wall, roof, rh, model, mw) { if (model && place(model, x, y, w / mw, 0)) return true; B.box(x, y, w, d, 0, h, wall, wall); B.gable(x, y, w + 0.8, d + 0.8, h, rh || 1.4, roof); return false; }
+  /* EVERY SMALL BUILDING is one family with the clubhouse: a stone base, boarded walls, a trim board under the eaves,
+     a roof whose gable end faces the camera, a door and a window on the front. (The kit models are no longer used
+     for buildings: they were another style, and from this camera they were mostly grey roof.) */
+  function house(B, x, y, w, d, h, wall, roof, rh) {
+    const H = h + 0.5, zf = y - d / 2, TRIM = 0xfffdf6, STONE = 0xb9b2a4;
+    B.box(x, y, w + 0.4, d + 0.4, 0, 0.4, STONE, STONE);
+    B.box(x, y, w, d, 0.4, H - 0.4, wall, wall);
+    B.box(x, y, w + 0.24, d + 0.24, H, 0.18, TRIM, TRIM);
+    B.gableY(x, y, w + 1.1, d + 1.2, H + 0.16, (rh || 1.2) + w * 0.12, roof, wall);
+    B.box(x, y, 0.3, d + 1.3, H + 0.2 + (rh || 1.2) + w * 0.12, 0.12, TRIM, TRIM);
+    /* the front: a door, and a window where there is room */
+    const dw = Math.min(1.1, w * 0.32);
+    B.box(x - w * 0.2, zf - 0.03, dw + 0.24, 0.06, 0.4, 2.0, TRIM, TRIM); B.box(x - w * 0.2, zf - 0.06, dw, 0.06, 0.4, 1.85, C.wood, C.wood);
+    if (w >= 3) { B.box(x + w * 0.22, zf - 0.03, 1.2, 0.06, 1.15, 1.25, TRIM, TRIM); B.box(x + w * 0.22, zf - 0.06, 0.96, 0.06, 1.27, 1.01, 0x9fd8f2, 0x9fd8f2); B.box(x + w * 0.22, zf - 0.09, 0.96, 0.04, 1.74, 0.07, TRIM, TRIM); }
+    return false;
+  }
   function car(B, x, y, i) { B.disc(x + 0.3, y - 0.3, 1.5, 0.045, C.shade, 8); if (place(AUTOS[i % AUTOS.length], x, y, 1.15, i % 2 ? Math.PI : 0)) return; const c = CARS[i % CARS.length]; B.box(x, y, 1.5, 2.8, 0.25, 0.6, c); B.box(x, y - 0.15, 1.3, 1.5, 0.85, 0.5, C.glass, c); B.disc(x + 0.3, y - 0.3, 1.5, 0.045, C.shade, 8); }
 
   function rebuild(S, ctx) {
     const HOLES = S.holes || map.holes;
-    lastS = S; lastCtx = ctx; buckets = {};
+    lastS = S; lastCtx = ctx; buckets = {}; flagged = 0;
     if (artGroup) { scene.remove(artGroup); for (const m of artGroup.children) m.geometry.dispose(); artGroup = null; }
     for (let i = 0; i < PLAYER_SLOT; i++) if (chars[i]) { scene.remove(chars[i].root); chars[i].mixer.stopAllAction(); chars[i] = null; }
     if (world) { scene.remove(world); world.geometry.dispose(); }
@@ -269,6 +436,17 @@ export function createRenderer(canvas, map, cfg) {
     B.rect((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, b.x1 - b.x0 + 160, b.y1 - b.y0 + 160, 0, C.rough);
     /* the ground is not one flat colour: soft patches of lighter and darker grass */
     for (let i = 0; i < 150; i++) B.disc(b.x0 + hash(i) * (map.road.x - 6 - b.x0), b.y0 + hash(i + 500) * (b.y1 - b.y0), 2.5 + hash(i + 900) * 4.5, 0.008 + (i % 5) * 0.001, i % 2 ? C.rough2 : C.rough3, 9);
+    /* the rough is alive: clumps of longer grass, a few daisies and stones, kept off the holes, the paths' middle and the buildings */
+    const nearHole = (x, y) => { for (const h of HOLES) for (let i = 1; i < h.line.length; i++) { const p0 = h.line[i - 1], p1 = h.line[i], vx = p1.x - p0.x, vy = p1.y - p0.y, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / (vx * vx + vy * vy))); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < d.fairwayHalf + 3.6) return true; } return false; };
+    const blocked = (x, y) => Math.abs(x - map.clubhouse.x) < 9 && Math.abs(y - map.clubhouse.y) < 7 || Math.abs(x - map.parking.x) < 10 && Math.abs(y - map.parking.y) < 6.5 || nearHole(x, y);
+    for (let i = 0; i < 520; i++) {
+      const gx = b.x0 + hash(i * 3 + 11) * (map.road.x - 8 - b.x0), gy = b.y0 + hash(i * 3 + 12) * (b.y1 - b.y0);
+      if (blocked(gx, gy)) continue;
+      const kind = i % 9;
+      if (kind === 0) { B.cyl(gx, gy, 0.32 + hash(i) * 0.25, 0.2, 0, 0.26, C.rock, 6); continue; }
+      if (kind === 1) { for (let k = 0; k < 4; k++) { const fx = gx + (hash(i + k * 7) - 0.5) * 1.4, fy = gy + (hash(i + k * 9) - 0.5) * 1.4; B.cyl(fx, fy, 0.03, 0.03, 0, 0.3, C.leaf, 4); B.cyl(fx, fy, 0.14, 0.14, 0.3, 0.05, k % 2 ? 0xffffff : 0xffe066, 6); } continue; }
+      for (let k = 0; k < 3; k++) B.cyl(gx + (hash(i + k * 5) - 0.5) * 0.7, gy + (hash(i + k * 6) - 0.5) * 0.7, 0.2, 0, 0, 0.42 + hash(i + k) * 0.3, k % 2 ? C.rough3 : C.leaf2, 4);
+    }
     /* the back nine tract, the road and its fence */
     const bn = map.backNine;
     B.rect((bn.x0 + bn.x1) / 2, (bn.y0 + bn.y1) / 2, bn.x1 - bn.x0, bn.y1 - bn.y0, 0.02, C.raw);
@@ -342,18 +520,45 @@ export function createRenderer(canvas, map, cfg) {
       }
     }
 
-    /* the clubhouse grows with its level */
-    const ch = map.clubhouse, ct = T('clubhouse'), zf = -(ch.y - ch.d / 2) + 0.02;
-    B.disc(ch.x + 1.5, ch.y - 1, 8.2, 0.03, C.shade, 14);
-    const CW = [1.30, 1.30, 1.76, 1.83];
-    if (!place(CLUBHOUSE[ct], ch.x, ch.y + 0.3, ch.w / CW[ct], 0)) {
-      house(B, ch.x, ch.y, ch.w, ch.d, ch.h, ct >= 3 ? C.cream : C.white, C.roof, 1.8);
-      windows(B, ch.x - 3.4, 0, 4, zf, 1.6, 2);
-      if (ct >= 1) { B.box(ch.x + ch.w / 2 + 1.2, ch.y, 2.4, ch.d - 1, 0, 0.3, C.wood, C.deck); for (const sy of [-1, 1]) B.cyl(ch.x + ch.w / 2 + 2.2, ch.y + sy * (ch.d / 2 - 0.9), 0.12, 0.12, 0.3, 2.4, C.white, 5); B.box(ch.x + ch.w / 2 + 1.2, ch.y, 2.8, ch.d - 0.4, 2.7, 0.18, C.roof); B.box(ch.x - 3, ch.y + 1.5, 0.9, 0.9, ch.h + 0.8, 1.9, C.brick); }
-      if (ct >= 2) { house(B, ch.x - 1, ch.y + 0.4, ch.w - 5, ch.d - 3, ch.h + 2.6, C.white, C.roof, 1.4); B.cyl(ch.x + 4.6, ch.y - 2.6, 0.07, 0.07, ch.h, 4.2, C.white, 5); B.tri(ch.x + 4.6, ch.h + 4.2, -(ch.y - 2.6), ch.x + 6.2, ch.h + 3.8, -(ch.y - 2.6), ch.x + 4.6, ch.h + 3.3, -(ch.y - 2.6), C.accent); }
-      if (ct >= 3) { B.box(ch.x, ch.y, ch.w + 0.2, ch.d + 0.2, ch.h - 0.5, 0.3, C.gold); B.cyl(ch.x - 1, ch.y - 1.2, 0.7, 0.7, ch.h + 2.6, 0.2, C.gold, 12); for (const sx of [-1, 1]) flowers(B, ch.x + sx * 5.2, ch.y - ch.d / 2 - 2.6, 0.9, 30 + sx); }
+    /* THE CLUBHOUSE, built for this camera (it looks north, so the south front is the face of the building):
+       a stone base, cream boards, a deep green roof with a pale ridge and wide eaves, tall framed windows with
+       shutters, a brick chimney. It grows with its level: a side porch, then a clock tower with a flag, then gold trim. */
+    const ch = map.clubhouse, ct = T('clubhouse'), zf = -(ch.y - ch.d / 2), W = ch.w, D = ch.d, H = ch.h + 0.6;
+    const WALL = ct >= 3 ? 0xfff3d6 : 0xf6efe0, TRIM = 0xfffdf6, ROOF = 0x2f6b52, ROOF2 = 0x3a7d60, STONE = 0xb9b2a4, SHUT = 0x2f6b52, GLASSC = 0x9fd8f2;
+    B.box(ch.x, ch.y, W + 0.5, D + 0.5, 0, 0.5, STONE, STONE);                                   // the base
+    B.box(ch.x, ch.y, W, D, 0.5, H - 0.5, WALL, WALL);                                           // the walls
+    for (let i = 1; i < 5; i++) B.box(ch.x, ch.y - D / 2 - 0.01, W, 0.03, 0.5 + i * (H - 0.5) / 5, 0.04, 0xe2d9c4);   // board lines on the front
+    B.box(ch.x, ch.y, W + 0.3, D + 0.3, H, 0.22, TRIM, TRIM);                                    // the eave board
+    /* the roof's ridge runs north to south: the cream gable end, with a round window, faces the camera */
+    B.gableY(ch.x, ch.y, W + 1.4, D + 1.6, H + 0.2, 3.0, ROOF, WALL);
+    B.box(ch.x, ch.y, 0.4, D + 1.7, H + 3.12, 0.16, ROOF2, ROOF2);                               // the ridge
+    for (const sx of [-1, 1]) B.quad(ch.x + sx * (W / 2 + 0.7), H + 0.2, zf + 0.82, ch.x + sx * (W / 2 + 0.7), H + 0.42, zf + 0.82, ch.x, H + 3.42, zf + 0.82, ch.x, H + 3.2, zf + 0.82, TRIM);   // the barge boards
+    B.cyl(ch.x, ch.y - D / 2 - 0.82, 0.62, 0.62, H + 1.25, 0.02, TRIM, 16); B.cyl(ch.x, ch.y - D / 2 - 0.84, 0.46, 0.46, H + 1.25, 0.02, GLASSC, 16);   // (drawn flat: a marker; the tower carries the clock)
+    B.box(ch.x - 4.4, ch.y + 1.6, 1.0, 1.0, H + 0.6, 2.2, C.brick, 0x8d4636); B.box(ch.x - 4.4, ch.y + 1.6, 1.2, 1.2, H + 2.8, 0.2, STONE, STONE);   // the chimney
+    /* three tall windows on the front, left of the shop counter: frame, glass, a cross bar, shutters */
+    for (let i = 0; i < 3; i++) {
+      const wx = ch.x - 4.6 + i * 2.1, wz = ch.y - D / 2 - 0.04;
+      B.box(wx, wz, 1.3, 0.08, 1.3, 2.0, TRIM, TRIM); B.box(wx, wz - 0.03, 1.06, 0.06, 1.42, 1.76, GLASSC, GLASSC);
+      B.box(wx, wz - 0.06, 1.06, 0.04, 2.26, 0.08, TRIM, TRIM); B.box(wx, wz - 0.06, 0.08, 0.04, 1.42, 1.76, TRIM, TRIM);
+      for (const sx of [-1, 1]) B.box(wx + sx * 0.86, wz - 0.02, 0.36, 0.06, 1.3, 2.0, SHUT, SHUT);
+      B.box(wx, wz - 0.3, 1.5, 0.5, 0.95, 0.3, C.wood, C.soil); for (let k = 0; k < 4; k++) B.cyl(wx - 0.5 + k * 0.33, wz - 0.3, 0.14, 0.1, 1.25, 0.22, FLOWERS[(i + k) % 5], 6);   // a window box
     }
-    if (ART && ct >= 3) for (const sx of [-1, 1]) flowers(B, ch.x + sx * 5.2, ch.y - ch.d / 2 - 2.6, 0.9, 30 + sx);
+    hedge(B, ch.x - 3.4, ch.y - D / 2 - 1.15, 5.6, 0.7);
+    if (ct >= 1) {                                                                                // a porch on the west side
+      const px0 = ch.x - W / 2 - 1.5;
+      B.box(px0, ch.y, 2.6, D - 1.4, 0, 0.42, C.deck, C.wood);
+      for (const sy of [-1, 0, 1]) B.cyl(px0 - 1.05, ch.y + sy * (D / 2 - 1.1), 0.14, 0.14, 0.42, 2.7, TRIM, 8);
+      B.box(px0, ch.y, 3.0, D - 1.0, 3.12, 0.2, ROOF2, ROOF);
+      bench(B, px0 + 0.2, ch.y + 1.2); bench(B, px0 + 0.2, ch.y - 1.2);
+    }
+    if (ct >= 2) {                                                                                // a clock tower and the club flag
+      const tx = ch.x - 0.6, ty = ch.y + 0.2;
+      B.box(tx, ty, 2.0, 2.0, H + 1.6, 2.6, WALL, WALL); B.box(tx, ty, 2.3, 2.3, H + 4.2, 0.18, TRIM, TRIM);
+      B.cyl(tx, ty, 1.5, 0.05, H + 4.38, 1.5, ROOF, 4);
+      B.cyl(tx, ty - 1.02, 0.55, 0.55, H + 2.6, 0.01, TRIM, 14);
+      B.cyl(tx, ty, 0.06, 0.06, H + 5.8, 2.2, TRIM, 5); B.tri(tx, H + 8.0, -ty, tx + 1.5, H + 7.6, -ty, tx, H + 7.2, -ty, C.accent);
+    }
+    if (ct >= 3) { B.box(ch.x, ch.y, W + 0.36, D + 0.36, H - 0.12, 0.12, C.gold, C.gold); for (const sx of [-1, 1]) flowers(B, ch.x + sx * 5.2, ch.y - D / 2 - 2.6, 0.9, 30 + sx); }
 
     /* the pro shop: the counter on the clubhouse's south wall */
     const st = T('shop'), cx0 = map.counter.x, cy0 = ch.y - ch.d / 2 - 0.6;
@@ -373,12 +578,12 @@ export function createRenderer(canvas, map, cfg) {
     /* the mower shed */
     const sh = map.shed, sd = T('shed');
     B.disc(sh.x + 1, sh.y - 0.8, 4, 0.03, C.shade, 10);
-    if (!place('building-type-g', sh.x, sh.y, sh.w / 1.45, 0)) {
+    {
       house(B, sh.x, sh.y, sh.w, sh.d, sh.h, sd >= 2 ? C.barn : C.wood, C.roof, 1.2);
       B.quad(sh.x - 1.1, 0, -(sh.y - sh.d / 2) + 0.02, sh.x + 1.1, 0, -(sh.y - sh.d / 2) + 0.02, sh.x + 1.1, 2.2, -(sh.y - sh.d / 2) + 0.02, sh.x - 1.1, 2.2, -(sh.y - sh.d / 2) + 0.02, C.dark);
       if (sd >= 1) { B.cyl(sh.x - sh.w / 2 - 1.1, sh.y, 0.6, 0.6, 0, 1.3, C.bad, 8); B.box(sh.x + sh.w / 2 + 0.6, sh.y - 0.5, 0.5, 1.6, 0, 1.4, C.trunk); }
       if (sd >= 3) house(B, sh.x - sh.w / 2 - 2.2, sh.y + 4.2, 3.4, 3, 2.4, C.barn, C.roof, 1.0);
-    } else if (sd >= 1) { B.cyl(sh.x - sh.w / 2 - 1.1, sh.y, 0.6, 0.6, 0, 1.3, C.bad, 8); if (sd >= 3) place('building-type-k', sh.x - sh.w / 2 - 2.6, sh.y + 4.4, 3.2, 0); }
+    }
 
     /* the cart barn, once built */
     if (L['cart_barn:st'] === 'done') {
@@ -449,6 +654,8 @@ export function createRenderer(canvas, map, cfg) {
     }
     buckets = null;
     labels = buildLabels(S, ctx); labels.frustumCulled = false; labels.renderOrder = 4; scene.add(labels);
+    if (padMesh) { scene.remove(padMesh); padMesh.geometry.dispose(); padMesh.material.map.dispose(); padMesh.material.dispose(); }
+    padMesh = buildPads(S, ctx); scene.add(padMesh);
     /* overgrowth tufts on every locked plot; a cleared patch loses its tufts */
     let n = 0;
     for (const h of HOLES) {
@@ -483,7 +690,7 @@ export function createRenderer(canvas, map, cfg) {
   const M = new THREE.Matrix4(), col = new THREE.Color(), cGood = new THREE.Color(C.greenGood), cBad = new THREE.Color(C.greenBad),
     cAccent = new THREE.Color(C.accent), cOk = new THREE.Color(C.ok), cWarn = new THREE.Color(C.warn), cBadc = new THREE.Color(C.bad),
     cSkin = new THREE.Color(C.skin), cWhite = new THREE.Color(0xffffff), cGrey = new THREE.Color(0xb9c2c9), cPad = new THREE.Color(0xf6eed8), cPadEdge = new THREE.Color(0xd8cba6), V = new THREE.Vector3();
-  const PAD_R = 1.55, PAD_NEAR2 = 17 * 17, LABEL_NEAR = 13, LABEL_FAR = 20;
+  const PAD_SIZE = 4.2, PAD_NEAR = 15, PAD_FAR = 24, LABEL_NEAR = 13, LABEL_FAR = 20;
   const ST = [];
 
   /* ---- the art: Kenney's CC0 model packs, loaded behind the game ---- */
@@ -542,7 +749,8 @@ export function createRenderer(canvas, map, cfg) {
     } catch (e) { return false; }
     const loader = new GLTFLoader(), art = { models: {}, mats: { flat: new THREE.MeshLambertMaterial({ vertexColors: true }) }, people: {}, clips: {} };
     const get = n => new Promise((ok, no) => loader.load('models/' + n + '.glb', ok, undefined, no));
-    return Promise.all(['nature', 'golf', 'cars', 'town', 'people'].map(get)).then(([nature, golf, cars, town, people]) => {
+    return Promise.all(['nature', 'golf', 'cars', 'town'].map(get)).then(([nature, golf, cars, town]) => {
+      const people = { scene: { children: [] }, animations: [] };       // the people are drawn in code now (figure)
       bakePack(nature, art, true);
       for (const g of [golf, cars, town]) bakePack(g, art, false);
       /* the people share one skeleton, so the first one's clips play on all of them. The loader made
@@ -650,14 +858,9 @@ export function createRenderer(canvas, map, cfg) {
   function ring(x, y, r, color, h) { if (nRing < 48) put(rings, nRing++, x, y, h || 0.09, r, 1, r, color); }
   function fill(x, y, r, color) { if (nFill < 64 && r > 0.01) put(fills, nFill++, x, y, 0.08, r, 1, r, color); }
   function shadow(x, y, r) { if (nShadow < 120) put(shadows, nShadow++, x, y, 0.05, r, 1, r, null); }
-  function golfer(key, x, y, h, shirt, squash, anim, fx, fy, t) {
-    if (ART && key < PLAYER_SLOT) {
-      const c = charAt(key, GOLFERS[shirt % GOLFERS.length]);
-      if (c) { pose(c, x, y, 0, anim, fx, fy, frameDt, t); shadow(x, y, 0.55); return; }
-    }
-    if (nBody >= 96) return;
-    put(bodies, nBody, x, y, 0.62 * squash + h, 1, squash, 1, SHIRTS[shirt % 6]); put(heads, nBody, x, y, 1.3 * squash + h, 1, 1, 1, cSkin); nBody++;
-    shadow(x, y, 0.5);
+  function golfer(key, x, y, h, look, squash, anim, fx, fy, t) {
+    const side = anim === 2 || anim === 4, yaw = Math.PI - facing(key, x, y, fx, fy, side);
+    figure(x, y, 0, side ? Math.PI - Math.atan2(fx - x, -(fy - y)) + Math.PI / 2 : yaw, anim, t || 0, lastTime, SHIRTS[look % 6], PANTS[(look * 3) % 4], SKINS[(look * 7 + 1) % 4], CAPS[(look * 5 + 2) % 6], key);
   }
   function ball(x, y, h) { if (nBall < 96) put(balls, nBall++, x, y, 0.14 + h, 1, 1, 1, cWhite); }
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -665,7 +868,7 @@ export function createRenderer(canvas, map, cfg) {
   function draw(S, ctx, alpha, time, goal, opts) {
     const p = S.player, sh = cfg.shift;
     if (artStart && S.tick >= 3) artStart();          // the game is running: now fetch the art
-    nRing = nFill = nShadow = nBody = nBall = 0;
+    nRing = nFill = nShadow = nBody = nBall = nFig = nClub = 0;
     frameDt = Math.min(0.1, Math.max(0, time - lastTime)); lastTime = time;
     for (let i = 0; i < chars.length; i++) if (chars[i]) chars[i].root.visible = false;
     /* the player and the two machines */
@@ -674,9 +877,8 @@ export function createRenderer(canvas, map, cfg) {
     const moving = p.vx * p.vx + p.vy * p.vy > 0.05;
     if (moving) face = Math.atan2(p.vx, -p.vy);                   // the picture's heading only; the sim never sees it
     const bob = moving && p.mode === 'walk' ? Math.abs(Math.sin(time * 11)) * 0.14 : 0;
-    const hero = ART ? charAt(PLAYER_SLOT, 'character-worker') : null;
-    if (hero) { player.visible = false; hero.face = face; pose(hero, px, py, p.mode === 'walk' ? 0 : 0.5, p.mode !== 'walk' ? 3 : moving ? 1 : 0, NaN, NaN, frameDt); hero.root.rotation.y = Math.PI - face; }
-    else { player.visible = true; player.position.set(px, (p.mode === 'walk' ? 0 : 0.55) + bob, -py); player.rotation.y = Math.PI - face; pBody.scale.y = 1 - bob * 0.5; }
+    player.visible = false;
+    figure(px, py, p.mode === 'walk' ? 0 : 0.42, Math.PI - face, p.mode !== 'walk' ? 3 : moving ? 1 : 0, 0, time, cHero, PANTS[0], SKINS[0], cHeroCap, 250);
     cart.position.set(cx, 0, -cy); mower.position.set(mx, 0, -my);
     if (p.mode === 'cart') { cart.rotation.y = Math.PI - face; cart.rotation.z = Math.sin(time * 9) * 0.02 * (moving ? 1 : 0); }
     if (p.mode === 'mower') { mower.rotation.y = Math.PI - face; mower.position.y = moving ? Math.abs(Math.sin(time * 30)) * 0.04 : 0; }
@@ -699,11 +901,15 @@ export function createRenderer(canvas, map, cfg) {
       const s = ST[i], active = s.can;
       const pulse = active ? 1 + Math.sin(time * 5) * 0.05 : 1;
       if (s.pad) {
-        /* A PAD: a small plaque near you, a dot far off when there is something to buy there, else nothing.
-           (Standing anywhere in s.r still opens it; only the picture is smaller.) */
-        const dx = s.x - px, dy = s.y - py, near = wide || dx * dx + dy * dy < PAD_NEAR2;
-        if (near) { ring(s.x, s.y, PAD_R * pulse, active ? cAccent : cPadEdge); fill(s.x, s.y, PAD_R * 0.86, active ? cAccent : cPad); }
-        else if (active) fill(s.x, s.y, 0.6 * pulse, cAccent);
+        /* A PAD is a marking on the ground (buildPads): orange and bright when something there is affordable, white
+           and faint when not, and it fades with distance so the far course stays calm. */
+        const k = padMesh ? padMesh.userData.index[s.id] : undefined;
+        if (k !== undefined) {
+          const dx = s.x - px, dy = s.y - py, d = Math.sqrt(dx * dx + dy * dy), a = padMesh.geometry.attributes.color.array;
+          const near = wide ? 1 : d < PAD_NEAR ? 1 : d > PAD_FAR ? 0 : 1 - (d - PAD_NEAR) / (PAD_FAR - PAD_NEAR);
+          const al = active ? Math.max(near, 0.6) * (0.92 + Math.sin(time * 4) * 0.08) : near * 0.75;
+          for (let v = k; v < k + 6; v++) { a[v * 4] = 1; a[v * 4 + 1] = active ? 0.72 : 1; a[v * 4 + 2] = active ? 0.3 : 1; a[v * 4 + 3] = al; }
+        }
       } else ring(s.x, s.y, s.r * pulse, active ? cAccent : cGrey);
       if (S.work.id === s.id) fill(s.x, s.y, s.r * Math.min(1, S.work.t / s.secs), cAccent);
     }
@@ -717,6 +923,7 @@ export function createRenderer(canvas, map, cfg) {
       }
       colr.needsUpdate = true;
     }
+    if (padMesh) padMesh.geometry.attributes.color.needsUpdate = true;
     if (goal && goal.key !== 'park' && goal.key !== 'done') { const r = 1.1 + (time * 1.3 % 1) * 1.2; ring(goal.x, goal.y, r, cWhite, 0.13); }
     if (opts && opts.pin) { const r = 1.3 + (time * 1.6 % 1) * 1.6; ring(opts.pin.x, opts.pin.y, r, cWarn, 0.14); ring(opts.pin.x, opts.pin.y, 2.9, cWarn, 0.14); }
 
@@ -738,14 +945,13 @@ export function createRenderer(canvas, map, cfg) {
     tufts.count = nt;
 
     /* the hires, each at their post */
-    if (ART) {
+    {
       let k = 0;
       for (const role in cfg.economy.staff) {
         k++;
         if (!S.staff[role]) continue;
         const at = role === 'clerk' ? map.counter : role === 'starter' ? map.teeRing : role === 'attendant' ? map.keys.ring : role === 'cook' ? map.snack.ring : role === 'range_hand' ? map.rangeRing : role === 'driver' ? map.places.bev_cart : role === 'marshal' ? map.places.marshal : map.mowerPark;
-        const c = charAt(PLAYER_SLOT + k, STAFF);
-        if (c) { pose(c, at.x + (role === 'clerk' ? 0.9 : 1.1), at.y + (role === 'clerk' ? 1.5 : 0.6), 0, 0, at.x + 1, at.y - 5, frameDt, 0); shadow(at.x + 1, at.y + 0.6, 0.55); }
+        figure(at.x + (role === 'clerk' ? 0.9 : 1.1), at.y + (role === 'clerk' ? 1.5 : 0.6), 0, 0, 0, 0, time, cStaff, PANTS[0], SKINS[k % 4], cStaffCap, 230 + k);
       }
     }
     /* golfers, their patience, their shots */
@@ -801,23 +1007,21 @@ export function createRenderer(canvas, map, cfg) {
       }
     }
     for (const m of [rings, fills, shadows, bodies, heads, balls, greens, tufts]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    for (const m of fParts) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
+    fTorso.count = fHead.count = fCap.count = fBrim.count = nFig; fLeg.count = fArm.count = nFig * 2; fClub.count = nClub;
     rings.count = nRing; fills.count = nFill; shadows.count = nShadow; bodies.count = nBody; heads.count = nBody; balls.count = nBall;
 
-    /* light: dawn gold, noon white, dusk orange */
-    const total = (sh.dawnS + sh.openS) * sh.tick, d = Math.min(1, S.tick / total);
-    if (d < 0.25) sun.color.copy(DAWN).lerp(NOON, d / 0.25); else if (d < 0.7) sun.color.copy(NOON); else sun.color.copy(NOON).lerp(DUSK, (d - 0.7) / 0.3);
-    sun.intensity = 1.5 + Math.sin(d * Math.PI) * 0.6;
 
     /* the camera: soft follow, a little wider when driving */
     const over = opts && opts.overview, foc = opts && opts.focus;
-    const want = foc ? foc.zoom : over ? 54 : p.mode === 'walk' ? 14 : 18;
+    const want = foc ? foc.zoom : over ? 54 : p.mode === 'walk' ? 12.5 : 16.5;
     zoom += (want - zoom) * (over || foc || zoom > 30 ? 0.14 : 0.05);
     const lead = opts && opts.snap ? 1 : 0.1;
     const tx = foc ? foc.x : over ? 2 : clampv(px + p.vx * 0.5, map.bounds.x0 + 8, map.bounds.x1 - 8), ty = foc ? foc.y : over ? 26 : clampv(py + p.vy * 0.5 + 3, map.bounds.y0 + 8, map.bounds.y1 - 8);
     target.x += (tx - target.x) * (over || foc ? 0.14 : lead); target.z += (-ty - target.z) * (over || foc ? 0.14 : lead);
-    const asp = viewW / viewH, halfH = asp < 1 ? zoom * 0.88 / asp : zoom * 1.05, halfW = halfH * asp;
-    cam.left = -halfW; cam.right = halfW; cam.top = halfH; cam.bottom = -halfH;
-    cam.position.copy(target).add(camOff); cam.lookAt(target); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    const asp = viewW / viewH, halfH = asp < 1 ? zoom * 0.88 / asp : zoom * 1.05;
+    cam.aspect = asp; cam.position.copy(target).addScaledVector(camOff, halfH / TANH); cam.lookAt(target); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    daylight(S); shadowFlags();
     routeLines.visible = !!(opts && opts.route);
     renderer.render(scene, cam);
   }
@@ -828,10 +1032,10 @@ export function createRenderer(canvas, map, cfg) {
   function resize(w, h, ratio) { viewW = w; viewH = h; dpr = ratio; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); }
   const ray = new THREE.Vector3(), dir = new THREE.Vector3();
   function pick(sx, sy, out) {
-    ray.set(sx / viewW * 2 - 1, -(sy / viewH) * 2 + 1, -1).unproject(cam);
-    cam.getWorldDirection(dir);
-    const t = -ray.y / dir.y;
-    out.x = ray.x + dir.x * t; out.y = -(ray.z + dir.z * t);
+    ray.set(sx / viewW * 2 - 1, -(sy / viewH) * 2 + 1, 0.5).unproject(cam);
+    dir.copy(ray).sub(cam.position).normalize();
+    const t = -cam.position.y / dir.y;
+    out.x = cam.position.x + dir.x * t; out.y = -(cam.position.z + dir.z * t);
     return out;
   }
   function project(x, y, out) { V.set(x, 1.5, -y).project(cam); out.x = (V.x + 1) / 2 * viewW; out.y = (1 - V.y) / 2 * viewH; return out; }

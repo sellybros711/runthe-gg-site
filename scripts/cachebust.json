@@ -2649,8 +2649,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "15",
-      "sha": "f1d48fb8fa4b829a"
+      "v": "17",
+      "sha": "48f9a2ddcc7e8539"
     }
   },
   "football/fantasy/index.html": {
@@ -3525,8 +3525,8 @@
       "sha": "2987d27952084469"
     },
     "render.js": {
-      "v": "12",
-      "sha": "ba14a527390bf34e"
+      "v": "14",
+      "sha": "58236f03f74b2698"
     }
   },
   "hoops/page.js": {
