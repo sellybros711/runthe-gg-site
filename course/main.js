@@ -15,7 +15,7 @@ import { makeBot } from './bot.js?v=12';
 import { createStore } from './store.js?v=12';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=31';
+import { createRenderer } from './render.js?v=32';
 import './land.js?v=3';   // fetched beside render.js, which uses it, not after it
 
 const $ = id => document.getElementById(id);

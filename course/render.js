@@ -207,6 +207,12 @@ export function createRenderer(canvas, map, cfg) {
     }
   }
   const greenAt = {}; let greenF = null;
+  /* THE MOWING MARK (the owner, 2026-11-30: "take the exact shape of the green"): an orange edge round each green, in
+     its own shape, and an orange fill in the same shape that grows from the cup as you cut. Drawn over the turf. */
+  const mowEdgeMat = new THREE.MeshBasicMaterial({ color: C.accent, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8, toneMapped: false, side: THREE.DoubleSide });
+  const mowFillMat = new THREE.MeshBasicMaterial({ color: C.accent, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7, toneMapped: false, side: THREE.DoubleSide });
+  const goalEdgeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8, toneMapped: false, side: THREE.DoubleSide });
+  const mowAt = {};
   const waterMat = new THREE.MeshPhongMaterial({ color: 0x2a7fc0, specular: 0xffffff, shininess: 120, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
   let world = null, labels = null, zoom = 14, viewW = 1, viewH = 1, dpr = 1;
   const k = cfg.shot.yardsPerUnit;
@@ -215,8 +221,8 @@ export function createRenderer(canvas, map, cfg) {
   const flat = g => { g.rotateX(-Math.PI / 2); return g; };
   const lam = o => new THREE.MeshLambertMaterial(o);
   const greens = instanced(flat(new THREE.CircleGeometry(1, 28)), lam({}), 18, scene);
-  const rings = instanced(flat(new THREE.RingGeometry(0.84, 1, 36)), new THREE.MeshBasicMaterial({}), 48, scene);
-  const fills = instanced(flat(new THREE.CircleGeometry(1, 28)), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false }), 64, scene);
+  const rings = instanced(flat(new THREE.RingGeometry(0.84, 1, 36)), new THREE.MeshBasicMaterial({ polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), 48, scene);
+  const fills = instanced(flat(new THREE.CircleGeometry(1, 28)), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), 64, scene);
   const shadows = instanced(flat(new THREE.CircleGeometry(1, 16)), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.16, depthWrite: false }), 120, scene);
   const bodies = instanced(new THREE.CapsuleGeometry(0.34, 0.5, 3, 8), lam({}), 96, scene);
   const heads = instanced(new THREE.SphereGeometry(0.4, 10, 8), lam({}), 96, scene);
@@ -960,6 +966,20 @@ export function createRenderer(canvas, map, cfg) {
         }
         greenF = new Float32Array(GT.c.length / 3); for (let i = 0; i < greenF.length; i++) greenF[i] = GT.c[i * 3];
         greenMesh = GT.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); greenMesh.frustumCulled = false; greenMesh.userData.flat = true; scene.add(greenMesh);
+        for (const k in mowAt) { for (const m of mowAt[k]) { scene.remove(m); m.geometry.dispose(); } delete mowAt[k]; }
+        for (const h of HOLES) {
+          if (!S.open.includes(h.ord)) continue;
+          const gr = h.line[h.line.length - 1], seed = h.ord * 5 + 1, gy = hAt(gr.x, gr.y);
+          /* the edge: a band between two copies of the green's own outline, in the green's local space */
+          const band = (r0, r1) => { const a = land.blobPts(0, 0, r0, seed, 0.14, 40), b = land.blobPts(0, 0, r1, seed, 0.14, 40), pos = [];
+            for (let i = 0; i < a.length; i++) { const j = (i + 1) % a.length; pos.push(a[i].x, 0.14, -a[i].y, b[i].x, 0.14, -b[i].y, b[j].x, 0.14, -b[j].y, a[i].x, 0.14, -a[i].y, b[j].x, 0.14, -b[j].y, a[j].x, 0.14, -a[j].y); }
+            const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return g; };
+          const fan = r => { const a = land.blobPts(0, 0, r, seed, 0.14, 40), pos = []; for (let i = 0; i < a.length; i++) { const j = (i + 1) % a.length; pos.push(0, 0.13, 0, a[i].x, 0.13, -a[i].y, a[j].x, 0.13, -a[j].y); }
+            const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return g; };
+          const edge = new THREE.Mesh(band(d.greenR + 0.15, d.greenR + 0.5), mowEdgeMat), fillM = new THREE.Mesh(fan(d.greenR + 0.1), mowFillMat), pulse = new THREE.Mesh(band(d.greenR + 0.55, d.greenR + 0.8), goalEdgeMat);
+          for (const m of [edge, fillM, pulse]) { m.position.set(gr.x, gy, -gr.y); m.visible = false; m.frustumCulled = false; m.renderOrder = 3; scene.add(m); }
+          mowAt[h.ord] = [edge, fillM, pulse];
+        }
       }
       /* THE WATER: a glassy surface over the painted depths, catching the sun */
       {
@@ -1252,7 +1272,14 @@ export function createRenderer(canvas, map, cfg) {
       /* the green is its own natural shape (rebuild); its colour is its condition, lighter in the middle */
       const gi = greenAt[ord];
       if (gi && greenMesh) { const a = greenMesh.geometry.attributes.color.array; for (let v = gi[0]; v < gi[0] + gi[1]; v++) { const f = greenF[v]; a[v * 3] = col.r * f; a[v * 3 + 1] = col.g * f; a[v * 3 + 2] = col.b * f; } ng++; }
-      if (S.greens[ord] < 100 && (S.phase === 'dawn' || p.mode === 'mower')) { ring(gr.x, gr.y, map.draw.greenR + 0.35, cAccent); fill(gr.x, gr.y, (map.draw.greenR + 0.3) * Math.min(1, S.mow[ord] / S.fx.mow), cAccent); }
+      const mw = mowAt[ord];
+      if (mw) {
+        const on = S.greens[ord] < 100 && (S.phase === 'dawn' || p.mode === 'mower'), k = Math.min(1, S.mow[ord] / S.fx.mow);
+        mw[0].visible = on; mw[1].visible = on && k > 0.01; mw[1].scale.set(Math.max(0.01, k), 1, Math.max(0.01, k));
+        /* the goal line's pulse, when it points at this green, is the green's shape too */
+        const aim = !!(goal && goal.key === 'mow:' + ord);
+        mw[2].visible = aim; if (aim) { const q = time * 1.3 % 1; mw[2].scale.set(1 + q * 0.35, 1, 1 + q * 0.35); goalEdgeMat.opacity = 1 - q; }
+      }
     }
     greens.count = 0;
     if (greenMesh && ng) greenMesh.geometry.attributes.color.needsUpdate = true;
@@ -1287,7 +1314,7 @@ export function createRenderer(canvas, map, cfg) {
       colr.needsUpdate = true;
     }
     if (padMesh) padMesh.geometry.attributes.color.needsUpdate = true;
-    if (goal && goal.key !== 'park' && goal.key !== 'done') { const r = 1.1 + (time * 1.3 % 1) * 1.2; ring(goal.x, goal.y, r, cWhite, 0.13); }
+    if (goal && goal.key !== 'park' && goal.key !== 'done' && !goal.key.startsWith('mow:')) { const r = 1.1 + (time * 1.3 % 1) * 1.2; ring(goal.x, goal.y, r, cWhite, 0.13); }
     if (opts && opts.pin) { const r = 1.3 + (time * 1.6 % 1) * 1.6; ring(opts.pin.x, opts.pin.y, r, cWarn, 0.14); ring(opts.pin.x, opts.pin.y, 2.9, cWarn, 0.14); }
 
     /* the cart barn going up */
