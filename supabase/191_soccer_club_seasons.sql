@@ -65,6 +65,9 @@ create table if not exists public.soccer_club_seasons (
 -- The board and the rank leave hidden rows out. Added by alter so a re-run over an older copy
 -- of this script gains it too.
 alter table public.soccer_club_seasons add column if not exists hidden boolean not null default false;
+-- "This row is a guest's", as a column of its own, so the board can say so without the guest's id
+-- ever being readable.
+alter table public.soccer_club_seasons add column if not exists is_guest boolean generated always as (guest is not null) stored;
 -- The board's order, per draft size: points, goal difference, the cup, goals, then the earlier season.
 create index if not exists soccer_club_seasons_board_idx
   on public.soccer_club_seasons (draft_type, points desc, gd desc, cup_rank desc, gf desc, created_at asc);
@@ -236,20 +239,34 @@ revoke all on function public.soccer_season_guest_claim(uuid, uuid) from public,
 grant execute on function public.soccer_season_guest_claim(uuid, uuid) to service_role;
 
 -- ---------- 6) the board ------------------------------------------------------------
--- What the page reads: board columns only. No user id, no guest id, no hidden rows. It runs
--- as its owner on purpose (Supabase's advisor will flag a "security definer view"): it is the
--- only window onto the table, which has no policy of its own.
+-- What the page reads: board columns only. No user id, no guest id, no hidden rows.
 --
--- READ ONLY, AND THAT TAKES A REVOKE. A view over one table is auto-updatable, this one runs as
--- its owner (so the table's row level security does not apply), and Supabase's default
--- privileges hand anon and authenticated ALL on every new view in public. Without the revoke
--- below, anyone could update or delete the board through the view (QA's review, 2026-11-26).
-create or replace view public.club_season_board as
-  select s.id, s.name, s.flag, (s.guest is not null) as guest, s.draft_type, s.mode,
+-- SECURITY INVOKER (the hub's ask, 2026-11-30). A view that runs as its owner is what
+-- Supabase's advisor flags CRITICAL ("Security Definer View"). This one runs as the reader, so
+-- the reader's own rights on the table decide what it shows. Those rights are:
+--   a select policy   rows that are not hidden, and nothing else (no insert, update or delete)
+--   column grants     the board's columns only. user_id and guest are NOT granted, so no
+--                     browser role can read them through the view, the table or anything else.
+-- The view is still revoked down to select: Supabase's default privileges hand anon and
+-- authenticated ALL on every new view in public (QA's review, 2026-11-26).
+drop policy if exists soccer_club_seasons_board_read on public.soccer_club_seasons;
+create policy soccer_club_seasons_board_read on public.soccer_club_seasons
+  for select to anon, authenticated using (not hidden);
+
+revoke all on public.soccer_club_seasons from public, anon, authenticated;
+grant select (id, name, flag, is_guest, draft_type, mode, points, won, drawn, lost, gf, ga, gd, position, cup, cup_rank,
+              overall, signings, player_ids, slots, created_at, hidden)
+  on public.soccer_club_seasons to anon, authenticated;
+
+create or replace view public.club_season_board
+with (security_invoker = true) as
+  select s.id, s.name, s.flag, s.is_guest as guest, s.draft_type, s.mode,
          s.points, s.won, s.drawn, s.lost, s.gf, s.ga, s.gd, s.position, s.cup, s.cup_rank,
          s.overall, s.signings, s.player_ids, s.slots, s.created_at
     from public.soccer_club_seasons s
    where not s.hidden;
+-- for a database that ran an older copy of this script, where the view ran as its owner
+alter view public.club_season_board set (security_invoker = true);
 
 revoke all on public.club_season_board from public, anon, authenticated;
 grant select on public.club_season_board to anon, authenticated;

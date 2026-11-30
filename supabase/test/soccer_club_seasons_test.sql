@@ -198,7 +198,17 @@ do $$ begin
   exception when insufficient_privilege then null; end;
   begin insert into public.club_season_board (name, points) values ('hacked', 27); raise exception 'HOLE: anon inserted into the board';
   exception when insufficient_privilege then null; when others then null; end;
-  begin perform 1 from public.soccer_club_seasons; raise exception 'HOLE: anon read the table';
+  begin perform * from public.soccer_club_seasons; raise exception 'HOLE: anon read the whole table';
+  exception when insufficient_privilege then null; end;
+  begin perform guest from public.soccer_club_seasons; raise exception 'HOLE: anon read a guest id';
+  exception when insufficient_privilege then null; end;
+  begin perform user_id from public.soccer_club_seasons; raise exception 'HOLE: anon read a user id';
+  exception when insufficient_privilege then null; end;
+  begin update public.soccer_club_seasons set points = 27; raise exception 'HOLE: anon updated the table';
+  exception when insufficient_privilege then null; end;
+  begin delete from public.soccer_club_seasons; raise exception 'HOLE: anon deleted from the table';
+  exception when insufficient_privilege then null; end;
+  begin perform 1 from public.soccer_season_guest_posts; raise exception 'HOLE: anon read the ip keys';
   exception when insufficient_privilege then null; end;
 end $$;
 set role authenticated;
@@ -221,6 +231,30 @@ select (count(*) = :rows_before and coalesce(sum(points), 0) = :points_before) a
   \quit 1
 \endif
 
+-- 9b. the view runs as the reader (no "Security Definer View" in Supabase's advisor), and a
+--     browser role sees the board the owner sees, guests included
+do $$ begin
+  if not coalesce((select reloptions::text like '%security_invoker=true%' from pg_class where oid = 'public.club_season_board'::regclass), false) then
+    raise exception 'club_season_board still runs as its owner';
+  end if;
+  if has_column_privilege('anon', 'public.soccer_club_seasons', 'guest', 'select') or has_column_privilege('authenticated', 'public.soccer_club_seasons', 'guest', 'select')
+     or has_column_privilege('anon', 'public.soccer_club_seasons', 'user_id', 'select') or has_column_privilege('authenticated', 'public.soccer_club_seasons', 'user_id', 'select') then
+    raise exception 'a browser role can read an owner id';
+  end if;
+end $$;
+select count(*) as owner_rows, count(*) filter (where guest) as owner_guests from public.club_season_board \gset
+set role anon;
+select count(*) as anon_rows, count(*) filter (where guest) as anon_guests from public.club_season_board \gset
+set role authenticated;
+select count(*) as acct_rows from public.club_season_board \gset
+reset role;
+select (:anon_rows = :owner_rows and :acct_rows = :owner_rows and :anon_guests = :owner_guests and :owner_rows > 0) as same_board \gset
+\if :same_board
+\else
+  \echo 'FAIL: a browser role does not see the board the owner sees'
+  \quit 1
+\endif
+
 -- 10. a hidden season leaves the board and the rank, and nothing else changes
 do $$
 declare before_n int; top_id bigint;
@@ -231,5 +265,10 @@ begin
   if (select count(*) from club_season_board where draft_type = 'quick') <> before_n - 1 or exists (select 1 from club_season_board where id = top_id) then raise exception 'a hidden season is still on the board'; end if;
   if (club_season_rank('quick', 0, -30, 'none', 0)->>'total')::int <> before_n - 1 then raise exception 'a hidden season still counts in the rank'; end if;
 end $$;
+set role anon;
+do $$ begin
+  if exists (select 1 from public.soccer_club_seasons where hidden) then raise exception 'HOLE: anon can read a hidden season from the table'; end if;
+end $$;
+reset role;
 
 \echo 'soccer_club_seasons_test: all passed'

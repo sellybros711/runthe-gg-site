@@ -23,7 +23,7 @@ A small fix that only touches code can go ahead without it.
 ```
 node soccer/check-db-reads.mjs                what a finished game reads; no poll while hidden (CI: soccer-checks)
 node soccer/check-guest-daily.mjs             a guest's Daily: the Function, then the page (--quick: the Function only)
-psql -d sdg -f supabase/test/soccer_daily_guest_test.sql    189 against a real Postgres (createdb sdg first)
+psql -d sdg -f supabase/test/soccer_daily_guest_test.sql    189 and 192 against a real Postgres (createdb sdg first)
 psql -d scs -f supabase/test/soccer_club_seasons_test.sql   191, the season board (createdb scs first)
 node soccer/check-club.mjs                    the club side: names, squads, balance, the season's odds, a whole season (--quick, --names)
 node scripts/check-dashes.mjs soccer/<file>    soccer/ is not in GUARDED yet: check what you touch
@@ -111,6 +111,13 @@ node scripts/check-home-games.mjs              the home page card
   (`pollHidden`). `check-db-reads` holds all of it.
 - The pool fills only while someone's page calls `soccer_wc_pool_state` (it adds the computer
   squads). A change to the polls keeps that true or moves the fill to the server.
+
+- **A board view runs as the reader** (`security_invoker = true`, `supabase/191` and `192`), so
+  Supabase's advisor has no "Security Definer View" to flag. The table under it carries a select
+  policy and column grants for the board's columns only: never `user_id`, `guest` or an IP key.
+  A new board column is a new column grant. Revoke the view down to select as well (Supabase's
+  default privileges give browser roles ALL on a new view). Both SQL tests read the board as
+  `anon` and try to read the ids and to write.
 
 **Online play**
 
