@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { newBar, startNight, step, endNight, makeCtx, command, replay, goalOf, stageOf, cashNow, drinksOnTap } from '../sim.js';
+import { newBar, startNight, step, endNight, makeCtx, command, replay, goalOf, stageOf, cashNow, drinksOnTap, featsFor, statsAfter } from '../sim.js';
+import { buildMap, canPlace, seatsOf } from '../map.js';
 import { makeBot } from '../bot.js';
 import { runNights } from '../headless.mjs';
 
@@ -94,9 +95,9 @@ test('water brings the buzz down; serving a sloppy patron costs stars', () => {
   playTo(S, ctx, s => s.patrons.some(p => p.state === 'want'));
   const p = S.patrons.find(q => q.state === 'want');
   p.buzz = CONFIG.buzz.sloppy + 1; p.x = MAP.stoolX;
-  S.player.carry = { d: 'water', q: 1, short: false };
+  S.player.tray = [{ d: 'water', q: 1, short: false }];
   command(S, 'use', 'p', p.id);
-  playTo(S, ctx, s => !s.player.carry, null);
+  playTo(S, ctx, s => !s.player.tray.length, null);
   assert.ok(p.buzz < CONFIG.buzz.sloppy, 'water did not bring the buzz down');
   assert.equal(p.state, 'rest');
   assert.equal(stageOf(CONFIG, 0), 'fresh');
@@ -109,11 +110,12 @@ test('the pour: the green band is perfect, past it runs over', () => {
   cmd(S, ctx, 'use', 'st', 'tap0'); playTo(S, ctx, s => !!s.player.at, null);
   cmd(S, ctx, 'pour'); playTo(S, ctx, s => s.player.fill >= CONFIG.pour.good, null);
   cmd(S, ctx, 'stop');
-  assert.equal(S.player.carry.q, CONFIG.pour.q.perfect);
-  cmd(S, ctx, 'use', 'st', 'sink'); playTo(S, ctx, s => !s.player.carry, null);
+  assert.equal(S.player.tray[0].q, CONFIG.pour.q.perfect);
+  cmd(S, ctx, 'dump');
+  assert.equal(S.player.tray.length, 0);
   cmd(S, ctx, 'use', 'st', 'tap0'); playTo(S, ctx, s => !!s.player.at, null);
   cmd(S, ctx, 'pour'); playTo(S, ctx, s => !s.player.pouring, null, S.tick + 200);
-  assert.equal(S.player.carry.q, CONFIG.pour.q.spilled, 'holding on did not run over');
+  assert.equal(S.player.tray[0].q, CONFIG.pour.q.spilled, 'holding on did not run over');
   assert.ok(S.waste >= 1);
 });
 
@@ -125,6 +127,7 @@ test('after hours: buy from the pad, with the cash, and the third tap puts Dark 
   cmd(S, ctx, 'buy', 'tap3');
   assert.ok(!S.built.tap3, 'bought before lock up');
   cmd(S, ctx, 'lockup');
+  S.player.x = 6; S.player.y = 6;
   cmd(S, ctx, 'buy', 'tap3');
   assert.ok(!S.built.tap3, 'bought from across the room');
   const pad = MAP.pads.tap3;
@@ -152,4 +155,97 @@ test('every upgrade has a pad, a price and a name; the goal rises each night', (
   }
   const b1 = newBar(CONFIG, 1), b2 = { ...b1, night: 2 };
   assert.ok(startNight(b2, CONFIG, MAP).goal > startNight(b1, CONFIG, MAP).goal);
+});
+
+/* ---------------------------------------------------------------- the room you make */
+function afterHours(bar) {
+  const { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.phase === 'closed');
+  cmd(S, ctx, 'lockup');
+  return { ctx, S };
+}
+
+test('decorate: styles cost once, switch back free; a piece must fit; a sale pays back half', () => {
+  const bar = newBar(CONFIG, 8); bar.cash = 5000;
+  const { ctx, S } = afterHours(bar);
+  let cash = cashNow(S);
+  cmd(S, ctx, 'style', 'floor', 'planks');
+  assert.equal(S.layout.styles.floor, 'planks');
+  assert.equal(cashNow(S), cash - CONFIG.styles.floor.planks.cost);
+  cmd(S, ctx, 'style', 'floor', 'checker'); cash = cashNow(S);
+  cmd(S, ctx, 'style', 'floor', 'planks');
+  assert.equal(cashNow(S), cash, 'switching back to an owned style cost money');
+  /* a locked style cannot be bought */
+  cmd(S, ctx, 'style', 'floor', 'taxi');
+  assert.notEqual(S.layout.styles.floor, 'taxi');
+  /* a four-top: fits on the floor, not on top of another, not over the door */
+  const before = S.layout.items.length;
+  cmd(S, ctx, 'place', 'table4', 5, 4, 0);
+  assert.equal(S.layout.items.length, before + 1);
+  cmd(S, ctx, 'place', 'table4', 6, 5, 0);
+  assert.equal(S.layout.items.length, before + 1, 'placed on top of another piece');
+  assert.ok(canPlace(buildMap(S.layout), S.layout, CONFIG, 'table2', 5, 2, 0), 'the door cell is open to building');
+  cmd(S, ctx, 'place', 'picnic', 5, 8, 0);
+  assert.equal(S.layout.items.length, before + 1, 'a patio piece went inside');
+  cmd(S, ctx, 'hang', 'dart', 'e', 3);
+  assert.ok(S.layout.items.some(o => o.id === 'dart'));
+  const t = S.layout.items.find(o => o.id === 'table4'); cash = cashNow(S);
+  cmd(S, ctx, 'remove', t.uid);
+  assert.equal(cashNow(S), cash + Math.floor(CONFIG.items.table4.cost * CONFIG.sellBack));
+  cmd(S, ctx, 'rename', 'Dot\'s <Place>');
+  assert.equal(S.layout.name, "Dot's Place");
+  cmd(S, ctx, 'end');
+  const next = endNight(S, ctx, bar).bar;
+  assert.equal(next.layout.styles.floor, 'planks');
+  assert.ok(next.layout.items.some(o => o.id === 'dart'));
+  /* and the replay builds exactly the same room */
+  const again = replay(bar, S.log, CONFIG, null);
+  assert.deepEqual(again.S.layout, S.layout);
+});
+
+test('expanding: the wide room comes before the patio; tables add seats the night uses', () => {
+  const bar = newBar(CONFIG, 9); bar.cash = 9000;
+  const { ctx, S } = afterHours(bar);
+  cmd(S, ctx, 'expand', 'patio');
+  assert.ok(!S.layout.patio, 'the patio came before the wall was knocked out');
+  cmd(S, ctx, 'expand', 'wide'); cmd(S, ctx, 'expand', 'patio'); cmd(S, ctx, 'expand', 'barExt');
+  assert.ok(S.layout.wide && S.layout.patio && S.layout.barExt);
+  cmd(S, ctx, 'place', 'picnic', 13, 5, 0);
+  cmd(S, ctx, 'place', 'booth', 10, 6, 0);
+  cmd(S, ctx, 'hire', 'server');
+  cmd(S, ctx, 'end');
+  const next = endNight(S, ctx, bar).bar;
+  const map = buildMap(next.layout), seats = seatsOf(map, next.layout, CONFIG.items);
+  assert.equal(map.stools.length, 8);
+  assert.equal(seats.length, 8 + CONFIG.items.picnic.seats + CONFIG.items.booth.seats);
+  const { results } = runNights({ nights: 2, bar: next, check: true });
+  assert.ok(results.every(r => r.stuck === 0));
+  assert.ok(results[0].guests > 12, 'the bigger bar seated no more people');
+  assert.equal(results[0].wages, CONFIG.hires.server.wage);
+});
+
+test('feats unlock their look, counted across nights', () => {
+  const st = statsAfter({ safe: 9, perfect: 0, clean: 0, rep: 3, bestTake: 0, nights: 0 }, { safe: 1, perfect: 0, gaveUp: 0, served: 31, rep: 3.2, take: 200 }, CONFIG);
+  const got = featsFor(st, CONFIG, []);
+  assert.ok(got.includes('rides') && got.includes('clean'));
+  assert.ok(!got.includes('pints'));
+  assert.deepEqual(featsFor(st, CONFIG, ['rides', 'clean']), []);
+});
+
+test('the server runs the tables and never the stools', () => {
+  const bar = newBar(CONFIG, 12); bar.night = 4; bar.hires = { server: 1 }; bar.built = { tap3: 1 };
+  bar.layout.items.push({ uid: 50, id: 'table4', gx: 5, gy: 4, rot: 0 }, { uid: 51, id: 'table4', gx: 5, gy: 8, rot: 0 });
+  const { ctx, S } = night(bar);
+  let servedAtTables = 0;
+  const bot = makeBot();
+  while (S.phase !== 'closed' && S.tick < 30000) {
+    bot(S, ctx);
+    const before = new Map(S.patrons.map(p => [p.id, p.drinks]));
+    step(S, ctx);
+    for (const p of S.patrons) if (p.seat >= 0 && ctx.seats[p.seat].kind !== 'stool' && p.drinks > (before.get(p.id) || 0)) servedAtTables++;
+    /* the goal line never sends the player to a table while the server works */
+    const g = goalOf(S, ctx);
+    if (g.k === 'p' && !g.verb) { const p = S.patrons.find(q => q.id === g.id); assert.ok(!p || ctx.seats[p.seat] === undefined || ctx.seats[p.seat].kind === 'stool' || p.state === 'ride'); }
+  }
+  assert.ok(servedAtTables > 5, 'the server served ' + servedAtTables + ' at the tables');
 });

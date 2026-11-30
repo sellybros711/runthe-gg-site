@@ -54,6 +54,13 @@ button:focus-visible{outline:3px solid var(--amber2);outline-offset:2px}
 .bub.hot{animation:beat 1.2s ease-in-out infinite}
 @keyframes beat{50%{transform:scale(1.08)}}
 .tag{pointer-events:auto;border:0;border-radius:999px;padding:3px 9px 3px 7px;font:850 11px system-ui,sans-serif;display:flex;align-items:center;gap:5px;min-height:28px;background:var(--glass2);box-shadow:var(--lift);white-space:nowrap}
+.pat.mini .tag{display:none}
+.pat.mini .bub{padding:3px;min-width:44px;justify-content:center}
+.pat.mini .bub span{display:none}
+.edgechip{position:fixed;top:46%;z-index:6;border:0;min-height:44px;padding:0 14px;border-radius:16px;font:850 14px system-ui,sans-serif;color:var(--ink)}
+.edgechip.l{left:8px}
+.edgechip.r{right:8px}
+body.pov .edgechip,body.after .edgechip{display:none!important}
 .tag::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c,#8a7d70);flex:none}
 .tag em{font-style:normal;text-transform:uppercase;letter-spacing:.04em;font-size:10px;color:var(--c)}
 .float{position:absolute;left:0;top:0;pointer-events:none;font-weight:900;font-size:16px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 12px rgba(0,0,0,.4);white-space:nowrap;animation:rise 1.6s cubic-bezier(.2,.8,.3,1) forwards}
@@ -69,19 +76,72 @@ button:focus-visible{outline:3px solid var(--amber2);outline-offset:2px}
 #goalText.pop{transform:translateY(-4px) scale(1.04)}
 #goalText:empty{display:none}
 
-/* the pour: a bottom sheet with the glass and one big button */
-#pour{position:fixed;left:50%;bottom:calc(var(--sb) + 64px);z-index:7;transform:translate(-50%,160%);visibility:hidden;transition:transform .25s,visibility .25s cubic-bezier(.2,.9,.3,1.1);border-radius:24px;padding:12px 14px;display:flex;gap:14px;align-items:center;width:min(360px,calc(100% - 24px))}
-#pour.on{transform:translate(-50%,0);visibility:visible}
-#glassBox{position:relative;width:62px;height:96px;flex:none}
-#glassBox .cup{position:absolute;inset:0;border:3px solid rgba(255,255,255,.75);border-top:0;border-radius:4px 4px 12px 12px;overflow:hidden;background:rgba(255,255,255,.06)}
-#fillEl{position:absolute;left:0;right:0;bottom:0;height:0;background:var(--drink,#f2c14e)}
-#foamEl{position:absolute;left:0;right:0;height:8px;background:#fff8e8;bottom:0;opacity:0}
-#band{position:absolute;left:-7px;right:-7px;border-top:2px solid var(--ok);border-bottom:2px solid var(--ok);background:rgba(95,211,138,.18)}
-#pourText{flex:1;min-width:0}
-#pourText b{display:block;font-size:17px}
-#pourText small{color:var(--ink2);font-weight:700}
-#hold{border:0;width:96px;height:96px;border-radius:50%;flex:none;background:radial-gradient(circle at 50% 35%,var(--amber2),var(--amberD));color:#2a1608;font:900 15px system-ui,sans-serif;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 8px 18px rgba(0,0,0,.45);touch-action:none}
-#hold:active,#hold.down{transform:scale(.94);filter:brightness(1.1)}
+/* the pour, up close: the drink's name over the glass, one big button under the thumb */
+#pour{position:fixed;left:0;right:0;bottom:calc(var(--sb) + 70px);z-index:7;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;opacity:0;transform:translateY(30px);transition:opacity .2s,transform .25s cubic-bezier(.2,.9,.3,1.1);visibility:hidden}
+#pour.on{opacity:1;transform:none;visibility:visible}
+#pourHead{position:fixed;left:50%;top:calc(var(--st) + 74px);transform:translateX(-50%);text-align:center;pointer-events:none}
+#pourName{display:block;font:900 22px system-ui,sans-serif;color:#fff3df;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+#pourWait{font-weight:800;color:var(--ink2);font-size:13px}
+#pourHint{font-weight:800;font-size:14px;color:#fff3df;text-shadow:0 1px 4px #000;background:rgba(20,12,9,.55);padding:6px 12px;border-radius:12px}
+#pourHint i{font-style:normal;color:var(--ok)}
+#hold{pointer-events:auto;border:0;width:112px;height:112px;border-radius:50%;background:radial-gradient(circle at 50% 35%,var(--amber2),var(--amberD));color:#2a1608;font:900 17px system-ui,sans-serif;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 10px 24px rgba(0,0,0,.5),0 0 0 6px rgba(255,191,92,.18);touch-action:none}
+#hold.down{transform:scale(.93);filter:brightness(1.12)}
+body.pov #top .pill:not(:first-child){opacity:.75}
+body.pov #goal{display:none}
+.float.big{font-size:34px;font-weight:900;animation-duration:1.6s}
+
+/* the tray: what you are carrying, and a way to pour it out */
+#tray{position:fixed;left:12px;bottom:calc(var(--sb) + 70px);z-index:6;display:none;align-items:center;gap:6px;border-radius:18px;padding:6px 6px 6px 10px}
+#tray.on{display:flex}
+#trayItems{display:flex;align-items:center;gap:2px}
+#trayItems svg{width:26px;height:26px}
+#trayItems small{font-weight:800;color:var(--ink2);margin-left:4px;font-size:11px}
+#dumpBtn{border:0;min-height:44px;border-radius:14px;padding:0 12px;font:850 13px system-ui,sans-serif;background:rgba(255,230,190,.1)}
+
+/* DECORATE: a sheet of tabs and rows; while placing it shrinks to a bar */
+#decoBtn{position:fixed;left:12px;bottom:calc(var(--sb) + 70px);z-index:6;display:none;width:auto}
+body.after #decoBtn{display:block}
+body.decorating #decoBtn,body.decorating #endNight,body.decorating #padCard{display:none!important}
+#deco{position:fixed;left:0;right:0;bottom:0;z-index:9;max-height:62%;display:flex;flex-direction:column;border-radius:24px 24px 0 0;padding:12px 12px calc(var(--sb) + 10px);transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.9,.3,1.05);visibility:hidden}
+#deco.on{transform:none;visibility:visible}
+#deco.min{transform:translateY(105%)}
+#decoTop,#decoTabs{flex:none}
+#decoTop{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#decoTop h3{margin:0;font-size:19px;font-weight:900;flex:1}
+#decoCash{font-weight:850;color:var(--amber2);font-size:14px;white-space:nowrap}
+#decoClose{border:0;min-width:44px;min-height:44px;border-radius:14px;background:rgba(255,230,190,.1);font:850 14px system-ui,sans-serif}
+#decoTabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+#decoTabs button{border:0;min-height:44px;padding:0 14px;border-radius:14px;background:rgba(255,230,190,.08);font:850 14px system-ui,sans-serif;white-space:nowrap}
+#decoTabs button.on{background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608}
+#decoList{overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px 0 6px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+#decoList h4{margin:8px 2px 0;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2)}
+.item{border:0;min-height:52px;border-radius:16px;background:rgba(255,230,190,.07);display:flex;align-items:center;gap:10px;padding:6px 12px;text-align:left}
+.item span{flex:1;min-width:0;display:flex;flex-direction:column}
+.item b{font-size:15px}
+.item small{color:var(--ink2);font-weight:700;font-size:12px}
+.item em{font-style:normal;font-weight:900;color:var(--amber2);white-space:nowrap}
+.item.locked{opacity:.5}
+.item .sw{width:34px;height:34px;border-radius:10px;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.hintp{color:var(--ink2);font-weight:700;font-size:13px;margin:6px 2px}
+.rename{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.rename label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2);font-weight:800}
+.rename div{display:flex;gap:6px}
+.rename input{flex:1;min-width:0;min-height:44px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--ink);font:800 16px system-ui,sans-serif;padding:0 12px;user-select:text;-webkit-user-select:text;touch-action:auto}
+.rename button{border:0;min-height:44px;min-width:64px;border-radius:14px;background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608;font:850 15px system-ui,sans-serif}
+#placeBar{position:fixed;left:8px;right:8px;bottom:calc(var(--sb) + 10px);z-index:9;border-radius:22px;padding:10px 12px;display:none;flex-direction:column;gap:8px}
+#placeBar.on{display:flex}
+#placeBar p{margin:0;font-weight:750;color:var(--ink2);font-size:13px}
+#placeBar p b{color:var(--ink);font-size:15px;margin-right:6px}
+#placeBtns{display:flex;gap:6px}
+#placeBtns button{border:0;min-height:48px;border-radius:14px;padding:0 12px;font:850 14px system-ui,sans-serif;background:rgba(255,230,190,.1)}
+#placeBtns #placeOk{flex:1;background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608}
+#placeBtns #placeOk[disabled]{opacity:.45}
+#slots{position:fixed;inset:0;z-index:8;pointer-events:none}
+.slot{position:absolute;left:0;top:0;pointer-events:auto;width:44px;height:44px;border-radius:50%;border:3px dashed var(--amber2);background:rgba(255,191,92,.2);animation:beat 1.2s ease-in-out infinite}
+body.decorating #goal{bottom:auto;top:calc(var(--st) + 66px)}
+.feat{margin:0 0 10px;padding:10px 12px;border-radius:16px;background:linear-gradient(180deg,rgba(255,207,122,.22),rgba(255,179,71,.12));box-shadow:inset 0 0 0 1px rgba(255,207,122,.35)}
+.feat b{display:block;color:var(--amber2)}
+.feat span{font-weight:700;font-size:13px}
 
 /* the cards: the night's results, a pad, the menu, how it works */
 .card{position:fixed;left:50%;bottom:calc(var(--sb) + 14px);z-index:9;width:min(420px,calc(100% - 20px));transform:translate(-50%,130%);visibility:hidden;transition:transform .3s,visibility .3s cubic-bezier(.2,.9,.3,1.05);border-radius:26px;padding:18px 18px 16px;max-height:calc(100% - var(--st) - 40px);overflow:auto}
@@ -95,7 +155,7 @@ button:focus-visible{outline:3px solid var(--amber2);outline-offset:2px}
 .btn.ghost{background:rgba(255,230,190,.1);color:var(--ink);box-shadow:var(--edge)}
 .btn[disabled]{opacity:.45}
 .btns{display:flex;flex-direction:column;gap:8px}
-#endNight{position:fixed;right:12px;bottom:calc(var(--sb) + 70px);z-index:6;display:none;width:auto}
+#endNight{position:fixed;right:12px;width:auto;bottom:calc(var(--sb) + 70px);z-index:6;display:none;width:auto}
 body.after #endNight{display:block}
 #banner{position:fixed;left:0;right:0;top:38%;z-index:8;text-align:center;font:900 44px system-ui,sans-serif;color:var(--amber2);text-shadow:0 4px 0 rgba(0,0,0,.4),0 0 30px rgba(255,160,60,.6);pointer-events:none;opacity:0;transform:scale(.8);transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.3,1.4)}
 #banner.on{opacity:1;transform:scale(1)}
@@ -120,15 +180,27 @@ body.after #endNight{display:block}
   <button id="menuBtn" class="glass" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
 </div>
 
-<div id="pour" class="glass" aria-live="polite">
-  <div id="glassBox"><div class="cup"><div id="fillEl"></div><div id="foamEl"></div></div><div id="band"></div></div>
-  <div id="pourText"><b id="pourName">Lager</b><small>Hold. Let go in the green.</small></div>
+<div id="pour" aria-live="polite">
+  <div id="pourHead"><b id="pourName">Lager</b><span id="pourWait"></span></div>
+  <div id="pourHint">Hold. Let go between the <i>green rings</i>.</div>
   <button id="hold" aria-label="Hold to pour">HOLD</button>
 </div>
 
 <div id="goal"><div id="goalText"></div></div>
 <div id="banner"></div>
 <button id="endNight" class="btn">Open tomorrow</button>
+<button id="decoBtn" class="btn ghost glass">Decorate</button>
+<div id="tray" class="glass"><div id="trayItems"></div><button id="dumpBtn">Pour out</button></div>
+<div id="slots"></div>
+<section id="deco" class="glass" aria-label="Decorate">
+  <div id="decoTop"><h3>Decorate</h3><span id="decoCash"></span><button id="decoClose" aria-label="Done decorating">Done</button></div>
+  <div id="decoTabs"></div>
+  <div id="decoList"></div>
+</section>
+<div id="placeBar" class="glass">
+  <p><b id="placeName"></b><span id="placeText"></span></p>
+  <div id="placeBtns"><button id="placeCancel">Back</button><button id="placeTurn">Turn</button><button id="placeSell">Sell</button><button id="placeOk">Place</button></div>
+</div>
 <div id="cutMenu" class="glass"><button id="cutBtn">Cut off</button></div>
 <div id="dbg"></div>
 
@@ -137,6 +209,7 @@ body.after #endNight{display:block}
   <h2 id="resTitle">Night 1 is done</h2>
   <p id="resLine"></p>
   <div class="rows" id="resRows"></div>
+  <div id="resFeats"></div>
   <div class="btns"><button class="btn" id="lockBtn">Lock up</button></div>
 </section>
 <section id="padCard" class="card glass" aria-label="Upgrade">
@@ -157,16 +230,18 @@ body.after #endNight{display:block}
   <h2>How it works</h2>
   <ul>
     <li>Tap a tile behind the bar to walk there. Tap the floor to walk anywhere.</li>
-    <li>At a tap, hold the button. Let go when the glass is in the green.</li>
+    <li>At a tap, the camera drops to the glass. Hold the button. Let go between the green rings.</li>
     <li>Tap a patron's bubble to serve them or close their tab.</li>
     <li>The colored tag is their buzz: chatty, loud, sloppy, done. Loud and chatty tip more.</li>
     <li>Sloppy? Pour them a water. Tap the tag to cut them off.</li>
     <li>Nobody drives home drunk. Call them a cab from the phone. A safe ride home earns stars.</li>
-    <li>After close, walk to a pad and buy upgrades. Then open tomorrow.</li>
+    <li>You carry a tray. Pour a few, then walk them out to the tables.</li>
+    <li>After close, walk to a pad and buy upgrades. Decorate to make the bar yours: floors, walls, tables, booths, a bigger room, the patio.</li>
+    <li>Some looks unlock when you do something great. The night's card says when.</li>
   </ul>
   <div class="btns"><button class="btn" id="howClose">Got it</button></div>
 </section>
 
-<script type="module" src="main.js?v=1"></script>
+<script type="module" src="main.js?v=2"></script>
 </body>
 </html>
