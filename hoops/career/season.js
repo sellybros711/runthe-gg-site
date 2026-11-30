@@ -1435,7 +1435,9 @@ function momentResolve(L, card, i, rng, touch, touches) {
   }
   if (!o.play) {
     if (card.ctx.m === 'block') return duel ? { text: duelLine(L, card, 'letgo', null, won), tone: '', made: false, won } : { text: 'Two points for them. Nobody notices.', tone: '', made: false };
-    const ok = rng() < o.p;
+    /* The pass is played now too (possession.js): how open the man you found
+       was moves it, as a release moves a shot. With no touch it is o.p. */
+    const ok = rng() < touched(o.p, touch, L);
     if (duel) {
       const key = { buzzer: 'kick', poster: 'layup', stop: 'double', post: 'kickout', lob: 'layin', steal: 'stance' }[card.ctx.m];
       bump(L, ok ? { trust: 2 } : { morale: -1 });
