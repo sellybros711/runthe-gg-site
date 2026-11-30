@@ -55,12 +55,12 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     robots: document.querySelector('meta[name=robots]').content, title: document.title }));
   ok(!first.cards.length && first.how, name + ': something opened by itself: ' + first.cards.join(','));
   ok(/ice/i.test(first.goal), name + ': the first goal line should send the player to the ice, it says "' + first.goal + '"');
-  ok(first.night === 'Night 1', name + ': not night 1');
+  ok(/^Night 1 · Mon/.test(first.night), name + ': not night 1');
   ok(/noindex/.test(first.robots), name + ': the page is not noindexed');
   ok(first.title === 'Run The Bar', name + ': the title is "' + first.title + '"');
 
   /* a tap on the ice tile walks there and fills it; then the sign */
-  const tap = async (sel) => { const b = await page.waitForSelector(sel, { state: 'visible', timeout: 8000 }); const r = await b.boundingBox(); if (vp.hasTouch) await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); else await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); };
+  const tap = async (sel) => { const b = await page.waitForSelector(sel, { state: 'visible', timeout: 8000 }); await b.scrollIntoViewIfNeeded().catch(() => {}); await page.waitForTimeout(120); const r = await b.boundingBox(); if (vp.hasTouch) await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); else await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); };
   await tap('.tile[aria-label="Ice"]');
   await page.waitForFunction(() => window.__bar.state().iced, null, { timeout: 8000 }).catch(() => {});
   ok(await page.evaluate(() => window.__bar.state().iced), name + ': a tap on the ice tile did not fill the ice');
@@ -140,6 +140,10 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.evaluate(() => { const S = window.__bar.state(); S.bank += 2000; });
   await tap('#decoBtn');
   await page.waitForTimeout(450);
+  /* the week: the Events tab books tomorrow (a Tuesday after night 1, trivia not open yet) */
+  await tap('#decoTabs button[data-tab="events"]');
+  await page.waitForTimeout(250);
+  ok(await page.evaluate(() => /Tomorrow is Tuesday/.test(document.getElementById('decoList').textContent) && !!document.querySelector('button.item[data-book="trivia"].locked')), name + ': the Events tab did not show tomorrow, or trivia opened too early');
   await tap('#decoTabs button[data-tab="look"]');
   await tap('button.item[data-style="floor:tile"]');
   await page.waitForFunction(() => window.__bar.state().layout.styles.floor === 'tile', null, { timeout: 5000 }).catch(() => {});
@@ -159,7 +163,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.waitForFunction(() => !document.body.classList.contains('decorating'), null, { timeout: 5000 }).catch(() => {});
   await tap('#endNight');
   await page.waitForFunction(() => window.__bar.state().no === 2, null, { timeout: 8000 }).catch(() => {});
-  ok(await page.evaluate(() => document.getElementById('nightLabel').textContent) === 'Night 2', name + ': opening tomorrow did not start night 2');
+  ok(await page.evaluate(() => document.getElementById('nightLabel').textContent).then(t => /^Night 2 · Tue/.test(t)), name + ': opening tomorrow did not start night 2');
 
   /* a refresh keeps the bar */
   await page.reload({ waitUntil: 'load' });
@@ -170,13 +174,14 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   if (canBuy) ok(after.built, name + ': a refresh lost the upgrade');
 
   /* CHAPTER 2: a bar with the mixers and the kitchen. A mixed drink is two holds of the real button. */
-  await page.evaluate(() => window.__bar.load({ v: 3, seed: 5, night: 6, cash: 900, rep: 4.2, built: { tap3: 1, jukebox: 1, tv: 1, mixers: 1, kitchen: 1 }, hires: {}, feats: [], promo: { happy: 1 } }));
+  await page.evaluate(() => window.__bar.load({ v: 3, seed: 5, night: 4, cash: 900, rep: 4.2, built: { tap3: 1, jukebox: 1, tv: 1, mixers: 1, kitchen: 1 }, hires: {}, feats: [], promo: { happy: 1 } }));
   await page.waitForTimeout(400);
   await tap('.tile[aria-label="Ice"]');
   await page.waitForFunction(() => window.__bar.state().iced, null, { timeout: 8000 }).catch(() => {});
   await tap('.tile[aria-label="Sign"]');
   await page.waitForFunction(() => window.__bar.state().phase === 'service', null, { timeout: 10000 }).catch(() => {});
   ok(await page.evaluate(() => /Happy hour/.test(document.getElementById('nightLabel').textContent)), name + ': happy hour did not show once it was on');
+  ok(await page.evaluate(() => document.getElementById('eventChip').textContent === 'Playoff night' && /Thu/.test(document.getElementById('nightLabel').textContent)), name + ': a Chapter 2 Thursday did not bring the playoff night');
   ok(await page.evaluate(() => document.querySelector('.tile[aria-label="Kitchen"]').style.display !== 'none'), name + ': no kitchen tile with a kitchen');
   await tap('.tile[aria-label="Rum and Cola"]');
   await page.waitForFunction(() => window.__bar.state().player.at === 'mix0' && window.__bar.pov() >= 1, null, { timeout: 15000, polling: 50 }).catch(() => {});

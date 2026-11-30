@@ -425,3 +425,53 @@ test('a drink for you: it costs the take, and a little makes you better company'
   for (let i = 0; i < 3; i++) cmd(S, ctx, 'drink');
   assert.ok(stageOf(CONFIG, S.me.buzz) === 'sloppy' || stageOf(CONFIG, S.me.buzz) === 'done');
 });
+
+/* ---------------------------------------------------------------- the week */
+import { dayOf, bigNightOn, unlockInfo, eventsFor } from '../sim.js';
+
+test('the week: night 1 is a Monday; Saturday draws more and asks more than Monday', () => {
+  assert.equal(dayOf(1), 0); assert.equal(dayOf(6), 5); assert.equal(dayOf(8), 0);
+  const b = newBar(CONFIG, 40), mon = startNight({ ...b, night: 8 }, CONFIG), sat = startNight({ ...b, night: 13 }, CONFIG);
+  const n = (S) => S.arrivals.reduce((t, a) => t + a.n, 0);
+  assert.ok(n(sat) > n(mon), 'Saturday drew no more than Monday');
+  assert.ok(sat.goal > mon.goal);
+});
+
+test('book trivia for tomorrow (a Tuesday, once open), pay for it, and the regulars come and stay', () => {
+  const bar = newBar(CONFIG, 41); bar.night = 8; bar.cash = 500;   // night 8 is a Monday
+  const { ctx, S } = afterHours(bar);
+  const rows = eventsFor(CONFIG, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout), S.no + 1);
+  assert.ok(rows.find(r => r.id === 'trivia').ok, 'trivia not open for a Tuesday after week one');
+  assert.ok(!rows.find(r => r.id === 'karaoke').ok, 'karaoke open without the jukebox and Chapter 2');
+  const cash = cashNow(S);
+  cmd(S, ctx, 'book', 'trivia');
+  assert.equal(S.booking, 'trivia'); assert.equal(cashNow(S), cash - CONFIG.events.trivia.cost);
+  cmd(S, ctx, 'book', 'watch');
+  assert.equal(S.booking, 'trivia', 'booked a watch party with no TV');
+  cmd(S, ctx, 'end');
+  const next = endNight(S, ctx, bar).bar;
+  const T = startNight(next, CONFIG);
+  assert.equal(T.event, 'trivia');
+  const regs = T.arrivals.filter(a => a.kind === 'regular').reduce((t, a) => t + a.n, 0);
+  const plain = startNight({ ...next, booked: {} }, CONFIG).arrivals.filter(a => a.kind === 'regular').reduce((t, a) => t + a.n, 0);
+  assert.ok(regs > plain, 'trivia brought no more regulars');
+  assert.ok(T.moments.length > 0);
+});
+
+test('big nights come on their own in Chapter 2; the bride must get home safe, and overtime runs long', () => {
+  const ch2 = { tap3: 1, jukebox: 1, tv: 1, kitchen: 1 };
+  const info = (b, l) => unlockInfo(CONFIG, 20, b, { server: 1 }, l || newBar(CONFIG, 1).layout);
+  assert.equal(bigNightOn(CONFIG, info({}), 4), null, 'a big night before Chapter 2');
+  assert.equal(bigNightOn(CONFIG, info(ch2), 4), 'playoff');        // week 1, a Thursday
+  const lay = newBar(CONFIG, 1).layout; lay.items.push({ uid: 90, id: 'table4', gx: 5, gy: 4, rot: 0 });
+  assert.equal(bigNightOn(CONFIG, info(ch2, lay), 13), 'bach');        // week 2, a Saturday
+  assert.equal(bigNightOn(CONFIG, info(ch2), 13), null, 'a bachelorette party with no table for them');
+  /* the bachelorette party: the bride needs a ride home, and a cab pays the bonus */
+  const bar = newBar(CONFIG, 42); bar.night = 13; bar.built = ch2; bar.hires = { server: 1 }; bar.layout = lay;
+  const { results } = runNights({ nights: 1, bar, check: true });
+  assert.equal(results[0].event, 'bach');
+  assert.equal(results[0].brideBonus, CONFIG.events.bach.brideBonus, 'the bride did not get home safe');
+  /* the playoffs go to overtime */
+  const P = startNight({ ...newBar(CONFIG, 43), night: 4, built: ch2 }, CONFIG);
+  assert.equal(P.event, 'playoff'); assert.equal(P.serviceS, CONFIG.night.serviceS + CONFIG.events.playoff.overtimeS);
+});

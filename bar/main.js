@@ -11,12 +11,12 @@
  * fits; a wall piece goes on a wall spot. Everything is a sim command.
  *
  * ?debug shows the frame rate and draw calls. window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=6';
+import { CONFIG, GAME } from './config.js?v=7';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=3';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterOf, chapterName, happyNow, priceOf, fightMarker } from './sim.js?v=6';
-import { makeBot } from './bot.js?v=4';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterOf, chapterName, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn } from './sim.js?v=7';
+import { makeBot } from './bot.js?v=5';
 import { createStore } from './store.js?v=1';
-import { createRenderer } from './render.js?v=5';
+import { createRenderer } from './render.js?v=6';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -177,7 +177,7 @@ function drawOverlays() {
     if (pov && f.k !== 'pour') continue;
     const cls = { say: 'say', cash: 'cash', pour: f.q >= 1 ? 'good' : f.q < 0.7 ? 'bad' : '', over: 'bad', spill: 'bad', safe: 'good', turned: 'bad' }[f.k] || '';
     const at = f.id ? S.patrons.find(p => p.id === f.id) : null, x = at ? at.x + 0.3 : f.x, y = at ? at.y : f.y;
-    if (f.k === 'last' || f.k === 'lights' || f.k === 'open' || f.k === 'rush' || f.k === 'chapter' || f.k === 'brawl' || f.k === 'knocked' || f.k === 'lawsuit') banner(f.text);
+    if (f.k === 'last' || f.k === 'lights' || f.k === 'open' || f.k === 'rush' || f.k === 'chapter' || f.k === 'brawl' || f.k === 'knocked' || f.k === 'lawsuit' || f.k === 'moment' || f.k === 'booked') banner(f.text);
     else if (f.k === 'hit' || f.k === 'miss') bigFloat(f.text, f.k === 'hit' ? 'good' : 'bad');
     else if (f.k === 'orderup') floatAt(1.2, 13.2, 2.4, f.text, 'good');
     else if (f.k === 'pour') bigFloat(f.text + (f.streak > 1 ? ' x' + f.streak : ''), cls, 'Tip x' + (Math.round(f.tm * 10) / 10));
@@ -202,7 +202,9 @@ function waitingLine() {
 function drawHud() {
   $('clock').textContent = clockOf(S, CONFIG);
   const hh = happyNow(S, CONFIG);
-  $('nightLabel').textContent = 'Night ' + S.no + (hh ? ' · Happy hour' : '');
+  $('nightLabel').textContent = 'Night ' + S.no + ' · ' + dayName(CONFIG, S.no).slice(0, 3) + (hh ? ' · Happy hour' : '');
+  const evc = $('eventChip'); const evOn = !!S.event && S.phase !== 'after' && S.phase !== 'closed';
+  evc.style.display = evOn ? '' : 'none'; if (evOn) evc.textContent = CONFIG.events[S.event].name;
   $('nightLabel').classList.toggle('hh', hh);
   const after = S.phase === 'after';
   const take = Math.round(S.take);
@@ -285,10 +287,10 @@ function unlockOf(id) {
 }
 function showResults() {
   const r = S.result;
-  $('resTitle').textContent = 'Night ' + r.no + ' is in the books';
+  $('resTitle').textContent = dayName(CONFIG, r.no) + ', night ' + r.no + (r.event ? ': ' + CONFIG.events[r.event].name : '');
   $('resLine').textContent = r.goalMet ? 'Goal met. Bonus ' + money(r.bonus) + '.' : 'Goal missed by ' + money(r.goal - r.take) + '. Tomorrow is another night.';
   const rows = [
-    ['Take', money(r.take)], ['Tips in that', money(r.tips)], ['Goal', money(r.goal)], ...(r.wages ? [['Wages', '-' + money(r.wages)]] : []),
+    ['Take', money(r.take)], ['Tips in that', money(r.tips)], ['Goal', money(r.goal)], ...(r.brideBonus ? [['The bride got home safe', '+' + money(r.brideBonus)]] : []), ...(r.wages ? [['Wages', '-' + money(r.wages)]] : []),
     ['Drinks served', r.served], ...(r.food ? [['Plates of food', r.food]] : []), ['Perfect pours', r.perfect], ['Safe rides home', r.safe], ['Waters poured', r.waters],
     ['Best perfect streak', r.bestStreak || 0], ...(r.kicked ? [['Trouble walked out', r.kicked]] : []), ...(r.brawls ? [['Brawls', r.brawls]] : []),
     ...(r.fightsWon || r.fightsLost ? [['Fights won and lost', r.fightsWon + ' and ' + r.fightsLost]] : []), ...(r.lawsuit ? [['Lawsuit', '-' + money(r.lawsuit)]] : []), ...(r.myDrinks ? [['Your own drinks', r.myDrinks]] : []), ['Gave up waiting', r.gaveUp], ['Over-served', r.overServed], ['Turned away (full)', r.turned], ['Stars', r.stars.toFixed(1)],
@@ -329,7 +331,7 @@ $('resetBtn').addEventListener('click', () => { if (!confirm('Start over from ni
 const deco = (() => {
   const el = $('deco'), list = $('decoList'), tabs = $('decoTabs'), slotsEl = $('slots');
   let open = false, tab = 'room', mode = null;   // mode: { kind: 'place', id, gx, gy, rot, uid? } or { kind: 'hang', id, uid? }
-  const TABS = [['room', 'Room'], ['seats', 'Seats'], ['floor', 'Decor'], ['wall', 'Walls'], ['look', 'Look']];
+  const TABS = [['room', 'Room'], ['events', 'Events'], ['seats', 'Seats'], ['floor', 'Decor'], ['wall', 'Walls'], ['look', 'Look']];
   tabs.innerHTML = TABS.map(([k, n]) => '<button data-tab="' + k + '">' + n + '</button>').join('');
   tabs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; mode = null; render(); });
   $('decoBtn').addEventListener('click', () => { open = true; mode = null; el.classList.add('on'); document.body.classList.add('decorating'); render(); });
@@ -366,6 +368,16 @@ const deco = (() => {
       const hp = CONFIG.happy, hon = !!S.promo.happy, mins = (m) => { const t = CONFIG.night.openMin + m, h = Math.floor(t / 60) % 24; return ((h + 11) % 12 + 1) + (h >= 12 ? ' PM' : ' AM'); };
       out.push(row('Happy hour', 'Tomorrow, ' + mins(hp.from) + ' to ' + mins(hp.to) + '. Drinks cost less. More walk in.', hon ? 'On' : 'Off', 'data-promo="' + (hon ? 0 : 1) + '"', false));
       out.push('<div class="rename"><label for="barName">The sign over the bar</label><div><input id="barName" maxlength="18" value="' + (L.name || '').replace(/[<>"&]/g, '') + '"><button id="nameBtn">Save</button></div></div>');
+    } else if (tab === 'events') {
+      /* TOMORROW: the day, a big night if one is coming, and the events you can book */
+      const tm = S.no + 1, info = unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout), big = bigNightOn(CONFIG, info, tm);
+      out.push('<h4>Tomorrow is ' + dayName(CONFIG, tm) + '</h4>');
+      if (big) out.push(row(CONFIG.events[big].name, 'A big night. ' + CONFIG.events[big].blurb, 'Coming', '', true));
+      for (const e of eventsFor(CONFIG, info, tm)) {
+        const ev = CONFIG.events[e.id], on = S.booking === e.id;
+        out.push(row(ev.name, e.ok ? ev.blurb : e.why, on ? 'Booked' : e.ok ? money(ev.cost) : 'Locked', 'data-book="' + (on ? '' : e.id) + '"', !e.ok || (!on && cash() < ev.cost)));
+      }
+      out.push('<p class="hintp">One event a night. Big nights come once a week from Chapter 2.</p>');
     } else if (tab === 'look') {
       for (const k in CONFIG.styles) {
         out.push('<h4>' + SURF[k] + '</h4>');
@@ -395,6 +407,7 @@ const deco = (() => {
     if (b.dataset.expand) { command(S, 'expand', b.dataset.expand); later(); }
     else if (b.dataset.hire) { command(S, 'hire', b.dataset.hire); later(); }
     else if (b.dataset.promo != null) { command(S, 'promo', 'happy', +b.dataset.promo); later(); }
+    else if (b.dataset.book != null) { if (b.dataset.book) command(S, 'book', b.dataset.book); else command(S, 'unbook'); later(); }
     else if (b.dataset.style) { const [k, id] = b.dataset.style.split(':'); command(S, 'style', k, id); later(); }
     else if (b.dataset.item) start(b.dataset.item);
   });

@@ -192,6 +192,7 @@ body.decorating #goal{bottom:auto;top:calc(var(--st) + 66px)}
 .btns{display:flex;flex-direction:column;gap:8px}
 #endNight{position:fixed;right:12px;width:auto;bottom:calc(var(--sb) + 70px);z-index:6;display:none;width:auto}
 body.after #endNight{display:block}
+#eventChip{position:fixed;left:10px;top:calc(var(--st) + 66px);z-index:6;border-radius:999px;padding:6px 12px;font:900 12px system-ui,sans-serif;color:var(--amber2);text-transform:uppercase;letter-spacing:.06em}
 #banner{position:fixed;left:0;right:0;top:38%;z-index:8;text-align:center;font:900 44px system-ui,sans-serif;color:var(--amber2);text-shadow:0 4px 0 rgba(0,0,0,.4),0 0 30px rgba(255,160,60,.6);pointer-events:none;opacity:0;transform:scale(.8);transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.3,1.4)}
 #banner.on{opacity:1;transform:scale(1)}
 #how ul{margin:0 0 14px;padding-left:20px;line-height:1.45;font-weight:650}
@@ -224,6 +225,7 @@ body.after #endNight{display:block}
 
 <div id="goal"><div id="goalText"></div></div>
 <div id="banner"></div>
+<div id="eventChip" class="glass" style="display:none"></div>
 <button id="endNight" class="btn">Open tomorrow</button>
 <button id="decoBtn" class="btn ghost glass">Decorate</button>
 <div id="tray" class="glass"><div id="trayItems"></div><button id="dumpBtn">Pour out</button></div>
@@ -288,6 +290,7 @@ body.after #endNight{display:block}
     <li>You carry a tray: it holds three drinks. Pour a round, then walk it out. The tray at the bottom left shows what is on it.</li>
     <li>After close, walk to a pad and buy upgrades. Decorate to make the bar yours: floors, walls, tables, booths, a bigger room, the patio.</li>
     <li>Some looks unlock when you do something great. The night's card says when.</li>
+    <li>Every night is a day of the week. Fridays and Saturdays are packed. Book an event for tomorrow in Decorate, Events: trivia, a watch party, karaoke. Big nights come once a week from Chapter 2.</li>
     <li>Sloppy patrons can start trouble. Walk over and choose: kick them out, let them stay, or fight. A brawl costs you. Swing too long and they sue. Lose and word gets out. Security handles it for you.</li>
     <li>Have one yourself: a little makes you good company. Too many and the room gets blurry.</li>
     <li>Rushes hit after work and late at night. Set a happy hour after close: cheaper drinks, more people.</li>
@@ -296,6 +299,6 @@ body.after #endNight{display:block}
   <div class="btns"><button class="btn" id="howClose">Got it</button></div>
 </section>
 
-<script type="module" src="main.js?v=6"></script>
+<script type="module" src="main.js?v=7"></script>
 </body>
 </html>
