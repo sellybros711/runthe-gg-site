@@ -9,13 +9,14 @@
  * works is behind a button in the menu. */
 import { CONFIG, GAME } from './config.js?v=12';
 import { MAP } from './map.js?v=10';
-import { startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=12';
+import { startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=13';
 import { holeGeom, playRounds } from './shot.js?v=2';
 import { makeBot } from './bot.js?v=12';
 import { createStore } from './store.js?v=12';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=18';
+import { createRenderer } from './render.js?v=26';
+import './land.js?v=3';   // fetched beside render.js, which uses it, not after it
 
 const $ = id => document.getElementById(id);
 const money = n => (n < 0 ? '-$' + (-n).toLocaleString('en-US') : '$' + n.toLocaleString('en-US'));
@@ -226,7 +227,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (!S) return;
-  if (paused) { if ((overview || designing) && R) { DRAW.overview = overview; DRAW.focus = designing ? designing.focus : null; DRAW.pin = pin; R.draw(S, ctx, 1, now / 1000, null, DRAW); } return; }
+  if (paused) { if ((overview || designing || peeking) && R) { DRAW.overview = overview; DRAW.focus = designing ? designing.focus : peeking ? lookAt : null; DRAW.pin = pin; R.draw(S, ctx, 1, now / 1000, null, DRAW); } return; }
   DRAW.focus = lookAt;
   if (!ended) {
     acc += dt * scale;
@@ -319,6 +320,14 @@ function paintBook() {
 /* A PLACE'S CARD. Stand on a place's pad and its card opens: build it, level what it holds, hire
    who runs it. Every button is a command to the sim, like any other input. */
 let cardFor = null, standing = null, standT = 0;
+/* A PURCHASE YOU CAN SEE: the card slides down out of the way, the camera goes to what was just added, it rises out
+   of the ground, and the card comes back for the next one. The game stays paused the whole time. */
+let peeking = false, peekTimer = 0;
+function peekAt(spot) {
+  const el = $('place'); el.classList.add('peek'); peeking = true; lookAt = { x: spot.x, y: spot.y, zoom: 8.5 };
+  clearTimeout(peekTimer);
+  peekTimer = setTimeout(() => { el.classList.remove('peek'); peeking = false; lookAt = null; }, 1800);
+}
 function paintPlace(pid) {
   const card = placeCard(S, ctx, pid), box = $('placeList'); box.textContent = '';
   $('placeTitle').textContent = card.name; $('placeCash').textContent = money(S.cash);
@@ -331,7 +340,7 @@ function paintPlace(pid) {
     else {
       b.textContent = it.kind === 'build' ? 'Build' : it.kind === 'layout' ? (it.locked ? 'Tonight' : 'Rebuild') : it.kind === 'hire' ? 'Hire' : it.kind === 'tier' ? (it.locked ? 'Locked' : 'Step up') : 'Level up'; const c = document.createElement('small'); c.textContent = money(it.cost); b.append(c);
       b.disabled = !it.can;
-      b.addEventListener('click', () => { command(S, 'buy', it.kind, it.id); if (R) R.snapshot(S); step(S, ctx); hud(true); paintPlace(pid); });
+      b.addEventListener('click', () => { command(S, 'buy', it.kind, it.id); if (R) R.snapshot(S); step(S, ctx); hud(true); paintPlace(pid); const f = R && R.fresh(); if (f) peekAt(f); });
     }
     box.append(row(it, b, true));
   }
