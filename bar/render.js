@@ -208,6 +208,11 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   const puffs = [];
   for (let i = 0; i < 36; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, color: 0xd8c4a8, transparent: true, depthWrite: false, opacity: 0 })); m.visible = false; scene.add(m); puffs.push({ m, t0: -1 }); }
   let clock = 0;
+  /* the brawl: a cartoon cloud of dust with stars spinning round it */
+  const brawl = new THREE.Group(); brawl.visible = false; scene.add(brawl);
+  const starTex = canvasTex(64, 64, (g) => { g.fillStyle = '#ffe25a'; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 12 : 28, a = i / 10 * Math.PI * 2 - Math.PI / 2; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } g.closePath(); g.fill(); g.strokeStyle = '#8a5a00'; g.lineWidth = 3; g.stroke(); });
+  for (let i = 0; i < 6; i++) brawl.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, color: 0xfff4e0, transparent: true, opacity: 1, depthWrite: false, toneMapped: false })));
+  for (let i = 0; i < 3; i++) { const st = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, transparent: true, depthWrite: false })); st.scale.set(0.5, 0.5, 1); brawl.add(st); }
   function dust(x, y, r) {
     let k = 0;
     for (const p of puffs) {
@@ -351,7 +356,17 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     const P = S.player;
     nf = 0; ng = 0; na = 0; nt = 0;
     /* the bartender */
-    const pmode = P.walking ? 'walk' : P.at ? 'pour' : P.tray.length ? 'carry' : 'stand';
+    /* THE FIGHT: a cartoon dust cloud where the two of them are, until it is over */
+    const fq = S.fight ? S.patrons.find(o => o.id === S.fight.id) : null;
+    brawl.visible = !!fq;
+    if (fq) {
+      brawl.position.set(W((fq.x + P.x) / 2), 1.3, Zof((fq.y + P.y) / 2));
+      brawl.children.forEach((c, i) => {
+        if (i < 6) { const a = time * 5 + i * 1.05; c.position.set(Math.cos(a) * 0.6, Math.sin(a * 1.3) * 0.35, Math.sin(a) * 0.4); const k = 2.3 + Math.sin(time * 9 + i) * 0.35; c.scale.set(k, k, 1); }
+        else { const a = -time * 4 + i * 2.1; c.position.set(Math.cos(a) * 0.8, 0.55 + Math.sin(time * 7 + i) * 0.15, Math.sin(a) * 0.4); c.material.rotation = time * 3 + i; }
+      });
+    }
+    const pmode = P.stun > 0 ? 'head-down' : P.walking ? 'walk' : P.at ? 'pour' : P.tray.length ? 'carry' : 'stand';
     let pyaw = Math.PI / 2;
     if (P.walking && P.path.length) { const [tx, ty] = P.path[0]; pyaw = Math.abs(tx - P.x) + Math.abs(ty - P.y) > 0.02 ? Math.atan2(tx - P.x, P.y - ty) : (smooth.get('me') || { yaw: pyaw }).yaw; }
     if (S.phase === 'after' && !P.walking) pyaw = 0;
@@ -362,8 +377,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       let vy = Math.PI / 2;
       if (V.path.length) { const [tx, ty] = V.path[0]; vy = Math.atan2(tx - V.x, V.y - ty); }
       /* the server in a red polo, the bartender in a blue one */
-      const bt = V.role === 'bartender';
-      putFigure(V.role, V.x, V.y, vy, V.walking ? 'walk' : V.pour ? 'pour' : V.tray.length ? 'carry' : 'stand', time, 0, bt ? 9002 : 9001, { shirt: bt ? 0x24508f : 0xb8262b, pants: 0x1c1c1c, apron: true, carry: V.tray.map(c => c.d), trayAlways: !bt });
+      const bt = V.role === 'bartender', sec = V.role === 'security';
+      putFigure(V.role, V.x, V.y, sec && !V.path.length ? 0 : vy, V.walking ? 'walk' : V.pour ? 'pour' : V.tray.length ? 'carry' : 'stand', time, 0, bt ? 9002 : sec ? 9003 : 9001, { shirt: bt ? 0x24508f : sec ? 0x111111 : 0xb8262b, pants: 0x1c1c1c, apron: !sec, carry: V.tray.map(c => c.d), trayAlways: !bt });
     }
     /* the patrons */
     const seatList = ctx.seats;

@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 5,
+  version: 6,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -58,6 +58,22 @@ export const CONFIG = Object.freeze({
   /* HAPPY HOUR. Set after hours for tomorrow: drinks cost priceMul from `from` to `to` (minutes
      after 6 PM), and `extra` more people walk in for it, times the night's arrivals. */
   happy: { from: 0, to: 120, priceMul: 0.6, extra: 6, kind: 'afterwork', group: [1, 3] },
+
+  /* TROUBLE. A sloppy patron may start trouble (a chance a second, more for the party crowd and
+     for a bar known as a pushover, less with Security on). It simmers for fuseS; if nobody deals
+     with it, a brawl breaks out. Walk over and choose: kick them out, let them stay (it may boil
+     over anyway), or fight: a timing meter, two hits to put them down, two misses and you are down. */
+  trouble: {
+    chancePerS: 0.012, kind: { regular: 0.5, afterwork: 1, party: 2 },
+    fuseS: 20, stayBrawl: 0.6,
+    brawlCost: 60, brawlWaste: 3, brawlLeave: 2, brawlStars: -1.5,
+    pushoverMul: 0.35, pushoverDecay: 0.5, pushoverMax: 3, securityMul: 0.4, nearM: 2.5, nearPatience: 1.5,
+    fight: { periodS: 1.1, zone: 0.26, hitsToWin: 2, missesToLose: 2, stunS: 6, lawsuit: 350, cheerStars: 0.5 },
+  },
+
+  /* A DRINK FOR YOU. It comes out of tonight's take. A little makes you better company (tips and
+     patience up); too much and the room blurs, your pours wobble and you walk slower. */
+  me: { cost: 6, buzz: 25, decayPerS: 0.25, tip: 1.2, patience: 0.85, slowWalk: 0.85, wobble: 0.45 },
 
   /* GAMES. Each dartboard or pool table gives every patron this much chance of
      staying for one more drink, up to `max` in all. */
@@ -143,6 +159,7 @@ export const CONFIG = Object.freeze({
   hires: {
     server:    { name: 'Server', blurb: 'Runs the tables for you. Paid each night.', cost: 400, wage: 50, speed: 0.8, pourQ: 0.9, think: 1.0, works: 'tables' },
     bartender: { name: 'Bartender', blurb: 'Works the stools with you. Paid each night.', cost: 600, wage: 70, speed: 0.8, pourQ: 0.9, think: 1.0, works: 'stools', chapter: 2 },
+    security:  { name: 'Security', blurb: 'Walks trouble out the door. Fewer fights start.', cost: 700, wage: 60, speed: 0.9, works: 'trouble', chapter: 2 },
     cook:      { name: 'Cook', blurb: 'Fires the food the moment it is ordered.', cost: 500, wage: 40, needs: 'kitchen', chapter: 2 },
   },
 

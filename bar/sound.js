@@ -56,6 +56,7 @@ export function createSound() {
     bell() { if (!ok()) return; const t = ac.currentTime; for (let i = 0; i < 3; i++) { tone(880, t + i * 0.32, 1.1, 'sine', 0.2); tone(2213, t + i * 0.32, 0.6, 'sine', 0.06); } },
     ding() { if (!ok()) return; const t = ac.currentTime; tone(1760, t, 0.7, 'sine', 0.14); tone(4400, t, 0.25, 'sine', 0.04); },
     whoosh() { if (!ok()) return; const t = ac.currentTime; burst(t, 0.5, 400, 0.18, 'bandpass'); tone(196, t, 0.4, 'triangle', 0.1); tone(294, t + 0.12, 0.5, 'triangle', 0.1); },
+    punch() { if (!ok()) return; const t = ac.currentTime; burst(t, 0.12, 200, 0.35, 'lowpass'); tone(90, t, 0.18, 'sine', 0.3); },
     oops() { if (!ok()) return; const t = ac.currentTime; tone(330, t, 0.18, 'square', 0.05); tone(247, t + 0.12, 0.25, 'square', 0.05); },
     cheer() { if (!ok()) return; const t = ac.currentTime; burst(t, 1.2, 700, 0.12, 'bandpass'); },
   };
