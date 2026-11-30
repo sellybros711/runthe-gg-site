@@ -183,7 +183,7 @@ function layout(w, h, dpr){
   var R = 1, S = 1, F0 = 0.6;
   for (var r = 4; r >= 1; r--) {
     var V = CELL_FT * r, s = Math.min(aw / 53, (ah - 13.4 * V) / (48 * F0));
-    if (s >= r * 8 || r === 1) { R = r; S = Math.max(2, s); break; }
+    if (s >= r * 7 || r === 1) { R = r; S = Math.max(2, s); break; }
   }
   /* A tall phone has rows to spare once the width has set the scale: the
      camera looks further down and the floor gets them, rather than the dark. */
