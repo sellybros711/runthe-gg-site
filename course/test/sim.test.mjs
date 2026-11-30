@@ -360,8 +360,11 @@ test('changing a config value changes the game, with no code edit', () => {
   const base = play(newCourse(CONFIG, MAP, 12)).end.result;
   const fee = clone(CONFIG); fee.economy.feePerHole = 2;
   assert.ok(play(newCourse(fee, MAP, 12), fee).end.result.fees > base.fees * 1.6, 'double the fee, about double the fees');
-  const slow = clone(CONFIG); slow.golfers.holeS = { 3: 18, 4: 26, 5: 34 };
+  /* pace is two values: the time on a hole, and roundS, the most a round's holes take together */
+  const slow = clone(CONFIG); slow.golfers.holeS = { 3: 18, 4: 26, 5: 34 }; slow.golfers.roundS = 400;
   assert.ok(play(newCourse(slow, MAP, 12), slow).end.result.avgRoundS > base.avgRoundS);
+  const capped = clone(CONFIG); capped.golfers.roundS = CONFIG.golfers.roundS / 2;
+  assert.ok(play(newCourse(capped, MAP, 12), capped).end.result.avgRoundS < base.avgRoundS, 'a lower roundS, a quicker round');
   const busy = clone(CONFIG); busy.golfers.groupsDay1 = 8;
   assert.equal(startShift(newCourse(busy, MAP, 12), busy, MAP).groups.length, 8);
   const pad = clone(CONFIG); pad.economy.pads.cart_barn.cost = 5;
