@@ -8,7 +8,7 @@
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
 import { CONFIG, GAME } from './config.js?v=12';
-import { MAP } from './map.js?v=9';
+import { MAP } from './map.js?v=10';
 import { startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=12';
 import { holeGeom, playRounds } from './shot.js?v=2';
 import { makeBot } from './bot.js?v=12';
