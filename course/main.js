@@ -15,7 +15,7 @@ import { makeBot } from './bot.js?v=12';
 import { createStore } from './store.js?v=12';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=33';
+import { createRenderer } from './render.js?v=35';
 import './land.js?v=3';   // fetched beside render.js, which uses it, not after it
 
 const $ = id => document.getElementById(id);
@@ -97,10 +97,18 @@ function dayCard() {
   $('resGoal').innerHTML = '';
   const tag = document.createElement('span'); tag.className = 'tag' + (r.goalMet ? '' : ' miss'); tag.textContent = r.goalMet ? 'Goal met' : 'Goal missed';
   $('resGoal').append(tag, ' ' + money(r.cash) + ' of ' + money(r.goal) + (r.event ? ' · ' + EVENT[r.event][0] : ''));
-  const rows = [['Rounds played', r.rounds], ['Average round', r.rounds ? mm + ':' + (ss < 10 ? '0' : '') + ss : '-'], ['Cash earned', money(r.cash)], ['Tips', money(r.tips)], ['Goal bonus', r.goalMet ? money(r.bonus) : '-'],
-    ['Star rating', r.stars.toFixed(2) + ' (' + (ds >= 0 ? '+' : '') + ds.toFixed(2) + ')'], ['Lowest round', r.low || '-'], ['Walk offs', r.walkOffs]];
+  /* THE DAY IN TILES: three big ones (cash, rounds, stars) that count up, then the rest */
+  const rows = [['Cash earned', money(r.cash), r.cash, money], ['Rounds played', r.rounds, r.rounds, v => v], ['Star rating', r.stars.toFixed(2), 0, null, (ds >= 0 ? '+' : '') + ds.toFixed(2)],
+    ['Average round', r.rounds ? mm + ':' + (ss < 10 ? '0' : '') + ss : '-'], ['Tips', money(r.tips)], ['Goal bonus', r.goalMet ? money(r.bonus) : '-'], ['Golfers', r.golfers], ['Lowest round', r.low || '-'], ['Walk offs', r.walkOffs]];
   const box = $('resRows'); box.textContent = '';
-  for (const [k, v] of rows) { const a = document.createElement('span'), b = document.createElement('span'); a.textContent = k; b.textContent = v; box.append(a, b); }
+  rows.forEach(([k, v, n, fmt, delta], i) => {
+    const t = document.createElement('div'), a = document.createElement('span'), b = document.createElement('span');
+    t.className = 'tile' + (i < 3 ? ' hero' : ''); t.style.animationDelay = (i * 0.05) + 's';
+    a.className = 'k'; a.textContent = k; b.className = 'v'; b.textContent = v; t.append(b, a);
+    if (delta) { const d = document.createElement('i'); d.className = ds >= 0 ? 'up' : 'down'; d.textContent = delta; b.append(' ', d); }
+    if (fmt && n > 0) { const t0 = performance.now() + 250; const tick = now => { const q = Math.max(0, Math.min(1, (now - t0) / 700)), e = 1 - Math.pow(1 - q, 3); b.textContent = fmt(Math.round(n * e)); if (q < 1) requestAnimationFrame(tick); else b.textContent = v; }; b.textContent = fmt(0); requestAnimationFrame(tick); }
+    box.append(t);
+  });
   /* what they said: the worst reviews of the day first, and the best one last */
   const said = $('resSaid'), notes = S.notes.slice().sort((a, b) => a.stars - b.stars || a.id - b.id), pickN = notes.length > 4 ? notes.slice(0, 3).concat(notes[notes.length - 1]) : notes;
   said.textContent = '';

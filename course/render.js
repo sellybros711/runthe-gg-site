@@ -213,7 +213,15 @@ export function createRenderer(canvas, map, cfg) {
   const mowFillMat = new THREE.MeshBasicMaterial({ color: C.accent, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7, toneMapped: false, side: THREE.DoubleSide });
   const goalEdgeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8, toneMapped: false, side: THREE.DoubleSide });
   const mowAt = {};
-  const waterMat = new THREE.MeshPhongMaterial({ color: 0x2a7fc0, specular: 0xffffff, shininess: 120, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
+  const waterMat = new THREE.MeshPhongMaterial({ color: 0x2a7fc0, specular: 0xffffff, shininess: 120, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
+  /* the water ripples: its surface tilts in small moving waves, so the sun's glints drift across it */
+  const waterTime = { value: 0 };
+  waterMat.onBeforeCompile = sh => {
+    sh.uniforms.uTime = waterTime;
+    sh.vertexShader = 'varying vec2 vWater;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWater = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    sh.fragmentShader = 'uniform float uTime;\nvarying vec2 vWater;\n' + sh.fragmentShader.replace('#include <normal_fragment_begin>',
+      '#include <normal_fragment_begin>\n  vec2 wq = vWater * 1.7;\n  normal = normalize(normal + vec3(sin(wq.x + uTime * 1.3) * 0.12 + sin(wq.y * 1.6 - uTime) * 0.08, 0.0, cos(wq.y + uTime * 1.1) * 0.12 + sin(wq.x * 1.3 + uTime * 0.7) * 0.06));');
+  };
   let world = null, labels = null, zoom = 14, viewW = 1, viewH = 1, dpr = 1;
   const k = cfg.shot.yardsPerUnit;
 
@@ -641,7 +649,7 @@ export function createRenderer(canvas, map, cfg) {
       const z = WATER[w], sd = 4000 + w;
       U.fan(land.blobPts(z.x, z.y, z.r + 1.0, sd, 0.18, 32), z.x, z.y, 0.06, tc(0x557d3e));
       U.fan(land.blobPts(z.x, z.y, z.r + 0.4, sd, 0.18, 32), z.x, z.y, 0.07, tc(0xa4996a));
-      U.fan(land.blobPts(z.x, z.y, z.r, sd, 0.18, 32), z.x, z.y, 0.08, tc(0x134c79), tc(0x5fb3c2));
+      U.fan(land.blobPts(z.x, z.y, z.r, sd, 0.18, 32), z.x, z.y, 0.08, tc(0x1d6496), tc(0x63b5c3));
     }
     if (L['putting_green:st'] === 'done') { const pg = map.puttingGreen; U.fan(land.blobPts(pg.x, pg.y, pg.r + 0.8, 77, 0.12, 30), pg.x, pg.y, 0.06, tc(0x8fcf5c)); U.fan(land.blobPts(pg.x, pg.y, pg.r, 77, 0.12, 30), pg.x, pg.y, 0.07, tc(0xb4e874), tc(0xa2dc66)); }
     return U.mesh(land.turfMat);
@@ -1212,6 +1220,7 @@ export function createRenderer(canvas, map, cfg) {
   function draw(S, ctx, alpha, time, goal, opts) {
     const p = S.player, sh = cfg.shift;
     if (artStart && S.tick >= 3) artStart();          // the game is running: now fetch the art
+    waterTime.value = time;
     /* NEW THINGS RISE: out of the ground with a little overshoot, and a ring of dust spreads at their foot */
     for (const a of anims) {
       if (a.done) continue;
