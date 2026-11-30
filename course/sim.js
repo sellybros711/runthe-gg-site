@@ -823,7 +823,85 @@ function checkIn(S, ctx) {
   requeue(S, ctx);
 }
 function toTee(S, g, ctx) { g.st = 'toTee'; g.adv = S.tick; g.path = [ctx.map.waypoints.toTee[1], ctx.route.holes[g.ord].wait]; g.pi = 0; }
-function toNext(S, g, ctx) { g.st = 'toNext'; g.adv = S.tick; g.path = [ctx.route.holes[g.ord].wait]; g.pi = 0; }
+function toNext(S, g, ctx) { g.st = 'toNext'; g.adv = S.tick; g.path = walkway(ctx, g.x, g.y, ctx.route.holes[g.ord].wait); g.pi = 0; }
+
+/* THE TURN, for a group starting at plan index s: how many holes in it stops for the snack shack. The hole whose green
+   is nearest the shack, so nobody crosses the property for a hot dog (2026-11-30); worked out once a shift. */
+function turnOf(ctx, s) {
+  const r = ctx.route, n = r.plan.length, spot = ctx.map.snack.spot;
+  if (!r.turns) r.turns = {};
+  if (r.turns[s] === undefined) {
+    let best = n >> 1, bd = 1e18;
+    for (let hi = 1; hi < n; hi++) { const gr = r.holes[r.plan[(s + hi - 1) % n]].green, d = dist(gr.x, gr.y, spot.x, spot.y); if (d < bd) { bd = d; best = hi; } }
+    r.turns[s] = best;
+  }
+  return r.turns[s];
+}
+
+/* ---- the walks: along the network of paths (map.paths), never across a hole ---- */
+/* Every pair of points' shortest way, worked out once a shift (Floyd): nodes are the junctions and each hole's green and
+   tee as built. */
+export function pathNet(map, route) {
+  const P = map.paths, N = {};
+  if (!P) return null;
+  for (const k in P.nodes) N[k] = P.nodes[k];
+  for (const ord in route.holes) { const h = route.holes[ord]; N['g' + ord] = h.green; N['t' + ord] = h.wait; }
+  const ids = Object.keys(N), n = ids.length, ix = {}, pts = ids.map(k => N[k]);
+  for (let i = 0; i < n; i++) ix[ids[i]] = i;
+  const D = new Float64Array(n * n).fill(1e18), nx = new Int16Array(n * n).fill(-1);
+  for (let i = 0; i < n; i++) { D[i * n + i] = 0; nx[i * n + i] = i; }
+  for (const e of P.edges.split(' ')) {
+    if (!e) continue;
+    const [a, b] = e.split('-'), i = ix[a], j = ix[b];
+    if (i === undefined || j === undefined) continue;
+    const d = dist(pts[i].x, pts[i].y, pts[j].x, pts[j].y);
+    D[i * n + j] = D[j * n + i] = d; nx[i * n + j] = j; nx[j * n + i] = i;
+  }
+  for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const ik = D[i * n + k]; if (ik >= 1e18) continue; for (let j = 0; j < n; j++) { const v = ik + D[k * n + j]; if (v < D[i * n + j]) { D[i * n + j] = v; nx[i * n + j] = nx[i * n + k]; } } }
+  return { ids, pts, n, nx, edges: P.edges.split(' ').filter(Boolean).map(e => e.split('-')).filter(([a, b]) => ix[a] !== undefined && ix[b] !== undefined).map(([a, b]) => [pts[ix[a]], pts[ix[b]]]) };
+}
+function nearestNode(net, x, y) { let best = 0, bd = 1e18; for (let i = 0; i < net.n; i++) { const d = dist(x, y, net.pts[i].x, net.pts[i].y); if (d < bd) { bd = d; best = i; } } return best; }
+/* does the straight line from (x, y) to a point cross an open hole (away from its first and last steps)? */
+function segDist(px, py, ax, ay, bx, by) { const vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy, t = l2 > 0 ? clamp(((px - ax) * vx + (py - ay) * vy) / l2, 0, 1) : 0; return dist(px, py, ax + vx * t, ay + vy * t); }
+function crossesHole(ctx, x, y, to) {
+  const r = ctx.route, d = ctx.map.draw, n = Math.max(2, Math.ceil(dist(x, y, to.x, to.y) / 1.5));
+  const m = d.fairwayHalf + 1, x0 = Math.min(x, to.x) - m, x1 = Math.max(x, to.x) + m, y0 = Math.min(y, to.y) - m, y1 = Math.max(y, to.y) + m;
+  for (const ord of r.open) {
+    const h = r.holes[ord];
+    let hx0 = 1e9, hx1 = -1e9, hy0 = 1e9, hy1 = -1e9;
+    for (const q of h.line) { if (q.x < hx0) hx0 = q.x; if (q.x > hx1) hx1 = q.x; if (q.y < hy0) hy0 = q.y; if (q.y > hy1) hy1 = q.y; }
+    if (hx1 < x0 || hx0 > x1 || hy1 < y0 || hy0 > y1) continue;   // nowhere near this walk
+    for (let k = 1; k < n; k++) {
+      const px = x + (to.x - x) * k / n, py = y + (to.y - y) * k / n;
+      if (dist(px, py, x, y) < 5 || dist(px, py, to.x, to.y) < 5) continue;   // the first and last steps: off a green, onto a tee
+      for (let i = 1; i < h.line.length; i++) if (segDist(px, py, h.line[i - 1].x, h.line[i - 1].y, h.line[i].x, h.line[i].y) < d.fairwayHalf + 1) return true;
+    }
+  }
+  return false;
+}
+/* the way from (x, y) to a point: straight there if that crosses no hole; otherwise to the nearest node, along the
+   network, and on to the point */
+function walkway(ctx, x, y, to) {
+  /* the same walks come up all day (green 3 to tee 4, every group): each is worked out once a shift */
+  const key = Math.round(x * 4) + ',' + Math.round(y * 4) + ',' + Math.round(to.x * 4) + ',' + Math.round(to.y * 4);
+  const memo = ctx.walks, had = memo ? memo.get(key) : null;
+  if (had) return had;
+  const way = walkway1(ctx, x, y, to);
+  if (memo) memo.set(key, way);
+  return way;
+}
+export function netOf(ctx) { return ctx.net || (ctx.net = pathNet(ctx.map, ctx.route)); }
+function walkway1(ctx, x, y, to) {
+  if (!crossesHole(ctx, x, y, to)) return [to];
+  const net = netOf(ctx);
+  if (!net) return [to];
+  const a = nearestNode(net, x, y), b = nearestNode(net, to.x, to.y), out = [];
+  if (a === b) return [to];
+  for (let i = a, guard = 0; i !== b && guard < 64; guard++) { out.push(net.pts[i]); i = net.nx[i * net.n + b]; if (i < 0) return [to]; }
+  out.push(net.pts[b]);
+  if (dist(net.pts[b].x, net.pts[b].y, to.x, to.y) > 0.01) out.push(to);
+  return out;
+}
 
 /* ---- groups ---- */
 
@@ -869,10 +947,12 @@ function walkOff(S, g, ctx, why) {
   S.tally.walkOffs++;
   review(S, g, ctx.cfg, ctx.cfg.stars.walkOffReview, why);
   if (ctx.fx) ctx.fx('walkoff', g.x, g.y, g.id);
-  g.st = 'off'; g.path = [ctx.map.gate]; g.pi = 0; g.adv = S.tick;
+  g.st = 'off'; g.path = walkway(ctx, g.x, g.y, ctx.map.gate); g.pi = 0; g.adv = S.tick;
 }
 function leave(S, g, ctx, finished) {
-  g.st = finished ? 'leave' : 'off'; g.path = finished ? [ctx.map.shopExit, ctx.map.gate] : [ctx.map.gate]; g.pi = 0; g.adv = S.tick;
+  /* a finished group walks to the shop (and settles up there), then out of the gate */
+  g.st = finished ? 'leave' : 'off'; g.path = finished ? walkway(ctx, g.x, g.y, ctx.map.shopExit).concat([ctx.map.gate]) : walkway(ctx, g.x, g.y, ctx.map.gate); g.pi = 0; g.adv = S.tick;
+  g.si = g.path.length - 2;
 }
 function updateGroup(S, g, ctx, dt) {
   const cfg = ctx.cfg, gc = cfg.golfers, sh = cfg.shift, st = g.st;
@@ -901,7 +981,7 @@ function updateGroup(S, g, ctx, dt) {
   else if (st === 'leave') {
     const was = g.pi;
     const done = walk(g, speed, dt);
-    if (was === 0 && g.pi > 0) settle(S, g, ctx);
+    if (was <= g.si && g.pi > g.si) settle(S, g, ctx);
     if (done) g.st = 'gone';
   }
   else if (st === 'off') { if (walk(g, speed, dt)) g.st = 'gone'; }
@@ -935,8 +1015,8 @@ function holeOut(S, g, ctx) {
     return;
   }
   g.ord = plan[(g.s + g.hi) % plan.length];
-  /* the turn: half way round, the group stops at the snack shack */
-  if (S.fx.snack > 0 && g.hi === (plan.length >> 1)) { g.st = 'toSnack'; g.ws = 0; g.path = [ctx.map.snack.spot]; g.pi = 0; return; }
+  /* the turn: the group stops at the snack shack after the hole of its round that finishes nearest it (never its last) */
+  if (S.fx.snack > 0 && g.hi === turnOf(ctx, g.s)) { g.st = 'toSnack'; g.ws = 0; g.path = walkway(ctx, g.x, g.y, ctx.map.snack.spot); g.pi = 0; return; }
   toNext(S, g, ctx);
 }
 /* A finished group passes the shop: the review, the tip, the day's numbers. */
@@ -975,7 +1055,7 @@ export function makeCtx(course, cfg, map) {
   /* A SECOND STARTING TEE. A public course sends groups off the 4th tee (beside the clubhouse, map.teeRing2)
      as well as the first. A group starting there plays the round from that hole, wrapping. */
   route.starts = startsOf(cfg, course.tier, route.plan);
-  return { cfg, map, route, geoms, fx: null };
+  return { cfg, map, route, geoms, net: null, walks: new Map(), fx: null };   // net: the walks' network, worked out when first needed (netOf)
 }
 export function endShift(S, ctx, course) {
   const cfg = ctx.cfg, t = S.tally;

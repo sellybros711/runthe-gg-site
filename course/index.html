@@ -79,6 +79,9 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 .float{position:fixed;z-index:4;pointer-events:none;font-weight:900;font-size:20px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.3),0 0 12px rgba(0,0,0,.25);opacity:0;transform:translate(-50%,-50%)}
 .float.go{animation:rise .95s cubic-bezier(.2,.8,.3,1)}
 .float.neg{color:#ffd8cf}
+.float.cash{font-size:15px;color:#1f2b33;text-shadow:none;background:linear-gradient(180deg,#fffdf6,#f6edd8);border-radius:999px;padding:4px 10px 4px 26px;box-shadow:inset 0 1px 0 #fff,0 6px 14px rgba(14,26,34,.25)}
+.float.cash::before{content:"";position:absolute;left:7px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe48a,#f2c230 55%,#c99a12)}
+.float.cash.neg{color:#b8442c}
 @keyframes rise{0%{opacity:0;margin-top:6px;scale:.7}15%{opacity:1;scale:1.1}30%{scale:1}100%{opacity:0;margin-top:-60px}}
 
 /* the banner: news in the middle of the screen, with a tick */
@@ -139,10 +142,15 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 .btn.plain{background:#fff;color:var(--ink);box-shadow:var(--edge),0 2px 6px rgba(14,26,34,.08)}
 .btn.small{min-height:48px;font-size:15px}
 .btn:active,.item .go:active,.round:active,#leave:active,#endDay:active,#menuBtn:active{transform:scale(.96)}
-.rows{display:grid;grid-template-columns:1fr auto;gap:0;margin:12px 0 16px;font-size:15px;background:#fff;border-radius:18px;padding:4px 14px;box-shadow:var(--edge)}
-.rows span{padding:9px 0;border-top:1px solid var(--line)}
-.rows span:nth-child(-n+2){border-top:0}
-.rows span:nth-child(even){font-weight:900;font-variant-numeric:tabular-nums;text-align:right}
+.rows{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:12px 0 16px}
+.rows .tile{grid-column:span 2;background:#fff;border-radius:16px;padding:10px 12px;box-shadow:var(--edge),0 2px 6px rgba(14,26,34,.05);display:flex;flex-direction:column;gap:2px;animation:itemIn .4s cubic-bezier(.2,.9,.3,1.1) both}
+.rows .tile.hero{grid-column:span 2;padding:12px 10px;text-align:center;align-items:center}
+.rows .v{font-size:17px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.rows .hero .v{font-size:22px}
+.rows .hero:first-child{background:linear-gradient(180deg,#fff7e6,#ffe9c7)}
+.rows .k{font-size:11px;font-weight:800;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em}
+.rows .v i{font-style:normal;font-size:12px;font-weight:900;color:var(--ok)}
+.rows .v i.down{color:#c8452c}
 .tag{display:inline-block;border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:900;color:#fff;background:linear-gradient(180deg,#4fd08a,var(--ok))}
 .tag.miss{background:linear-gradient(180deg,#b3bcc2,#8d979e)}
 
@@ -162,7 +170,7 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 body.designing #goal,body.designing #sheet,body.designing #leave,body.designing #arrow,body.designing #endDay,body.designing #bookBtn,body.designing #mapBtn{display:none!important}
 #resSaidHead{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2);margin:0 0 6px}
 #resSaid{margin:0 0 14px;font-size:14px;text-align:left}
-#resSaid p{margin:0 0 6px;line-height:1.3;color:var(--ink)}
+#resSaid p{margin:0 0 6px;line-height:1.3;color:var(--ink);background:#fff;border-radius:14px;padding:8px 12px;box-shadow:var(--edge)}
 #resSaid b{font-variant-numeric:tabular-nums;margin-right:2px}
 #resSaid .bad b{color:#c8452c}
 #resSaid .good b{color:var(--ok)}
@@ -280,6 +288,6 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <script src="/arcade/auth-ui.js?v=9"></script>
 <!-- the model loader (three.js addons) asks for "three" by name; this says which copy -->
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=38"></script>
+<script type="module" src="main.js?v=44"></script>
 </body>
 </html>

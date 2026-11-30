@@ -188,7 +188,7 @@ export function createRenderer(canvas, map, cfg) {
   const flatGround = new THREE.Mesh(flatPlane(land.bounds), new THREE.MeshLambertMaterial({ color: 0x5c9f48 })); flatGround.userData.flat = true; scene.add(flatGround);
   const natMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   let natural = null, greenMesh = null, waterMesh = null, turf = null, pendingDetail = null, landReady = false;
-  const seen = new Set(), anims = [], standing = new Set(); let builtOnce = false;
+  const seen = new Set(), anims = [], standing = new Set(), padBorn = {}; let builtOnce = false, padsSeen = false;
   /* CONSTRUCTION DUST (the owner, 2026-11-30: "more of like construction clouds", not confetti): soft sandy puffs that
      billow out and up from where something is built or cleared, then thin away. A pool of sprites, reused. */
   const dustTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(30, 28, 2, 32, 32, 31);
@@ -213,7 +213,15 @@ export function createRenderer(canvas, map, cfg) {
   const mowFillMat = new THREE.MeshBasicMaterial({ color: C.accent, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7, toneMapped: false, side: THREE.DoubleSide });
   const goalEdgeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8, toneMapped: false, side: THREE.DoubleSide });
   const mowAt = {};
-  const waterMat = new THREE.MeshPhongMaterial({ color: 0x2a7fc0, specular: 0xffffff, shininess: 120, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
+  const waterMat = new THREE.MeshPhongMaterial({ color: 0x2a7fc0, specular: 0xffffff, shininess: 120, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
+  /* the water ripples: its surface tilts in small moving waves, so the sun's glints drift across it */
+  const waterTime = { value: 0 };
+  waterMat.onBeforeCompile = sh => {
+    sh.uniforms.uTime = waterTime;
+    sh.vertexShader = 'varying vec2 vWater;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWater = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    sh.fragmentShader = 'uniform float uTime;\nvarying vec2 vWater;\n' + sh.fragmentShader.replace('#include <normal_fragment_begin>',
+      '#include <normal_fragment_begin>\n  vec2 wq = vWater * 1.7;\n  normal = normalize(normal + vec3(sin(wq.x + uTime * 1.3) * 0.12 + sin(wq.y * 1.6 - uTime) * 0.08, 0.0, cos(wq.y + uTime * 1.1) * 0.12 + sin(wq.x * 1.3 + uTime * 0.7) * 0.06));');
+  };
   let world = null, labels = null, zoom = 14, viewW = 1, viewH = 1, dpr = 1;
   const k = cfg.shot.yardsPerUnit;
 
@@ -641,7 +649,7 @@ export function createRenderer(canvas, map, cfg) {
       const z = WATER[w], sd = 4000 + w;
       U.fan(land.blobPts(z.x, z.y, z.r + 1.0, sd, 0.18, 32), z.x, z.y, 0.06, tc(0x557d3e));
       U.fan(land.blobPts(z.x, z.y, z.r + 0.4, sd, 0.18, 32), z.x, z.y, 0.07, tc(0xa4996a));
-      U.fan(land.blobPts(z.x, z.y, z.r, sd, 0.18, 32), z.x, z.y, 0.08, tc(0x134c79), tc(0x5fb3c2));
+      U.fan(land.blobPts(z.x, z.y, z.r, sd, 0.18, 32), z.x, z.y, 0.08, tc(0x1d6496), tc(0x63b5c3));
     }
     if (L['putting_green:st'] === 'done') { const pg = map.puttingGreen; U.fan(land.blobPts(pg.x, pg.y, pg.r + 0.8, 77, 0.12, 30), pg.x, pg.y, 0.06, tc(0x8fcf5c)); U.fan(land.blobPts(pg.x, pg.y, pg.r, 77, 0.12, 30), pg.x, pg.y, 0.07, tc(0xb4e874), tc(0xa2dc66)); }
     return U.mesh(land.turfMat);
@@ -722,9 +730,10 @@ export function createRenderer(canvas, map, cfg) {
     if (pt >= 3) piece('parking:T3', (B) => { flowers(B, pk.x - pw / 2 - 1.6, pk.y + pd / 2 + 1, 1.2, 7); flowers(B, pk.x + pw / 2 + 1.6, pk.y + pd / 2 + 1, 1.2, 9); B.gable(map.gate.x, map.gate.y + 0.2, 3.6, 0.8, 2.6, 0.9, C.roof); B.cyl(map.gate.x - 1.6, map.gate.y + 0.2, 0.15, 0.15, 0, 2.6, C.wood, 5); B.cyl(map.gate.x + 1.6, map.gate.y + 0.2, 0.15, 0.15, 0, 2.6, C.wood, 5); });
 
     /* paths, each with a darker edge under it */
-    const path = [map.gate, map.shopExit, map.queue, map.waypoints.toTee[0], map.waypoints.toTee[1], HOLES[0].line[0]];
-    const legs = [path];
-    for (let i = 0; i < HOLES.length; i++) { const a = HOLES[i].line; legs.push([a[a.length - 1], HOLES[(i + 1) % HOLES.length].line[0]]); }
+    /* THE CART PATHS are the walks' own network (map.paths, sim.js pathNet): the way groups really go, round the holes */
+    const onGreen = q => HOLES.some(h => { const g = h.line[h.line.length - 1]; return Math.hypot(q.x - g.x, q.y - g.y) < 0.1; });
+    const trim = (q, o) => { const dx = o.x - q.x, dy = o.y - q.y, l = Math.hypot(dx, dy) || 1, k = Math.min(0.45, (d.greenR + 1.6) / l); return { x: q.x + dx * k, y: q.y + dy * k }; };
+    const net = netOf(ctx), legs = net ? net.edges.map(([a, c]) => [onGreen(a) ? trim(a, c) : a, onGreen(c) ? trim(c, a) : c]) : [];   // a path stops at a green's edge
     legs.push([map.waypoints.toTee[0], map.pads.cart_barn, map.snackShack], [map.waypoints.toTee[1], { x: map.puttingGreen.x - 5, y: map.puttingGreen.y - 1 }], [map.shopExit, { x: map.mowerPark.x + 2, y: map.mowerPark.y - 1 }]);
     /* (the paths are painted on the land, below, as curves) */
 
@@ -846,7 +855,7 @@ export function createRenderer(canvas, map, cfg) {
         if (!house(B, p.x + 1, p.y + 5.5, w, 5, 3, C.white, C.accentDark, 1.3, 'building-e', 1.64))
           B.quad(p.x - 0.8, 0, -(p.y + 3) + 0.02, p.x + 2.8, 0, -(p.y + 3) + 0.02, p.x + 2.8, 2.3, -(p.y + 3) + 0.02, p.x - 0.8, 2.3, -(p.y + 3) + 0.02, C.dark);
       });
-      for (let i = 0; i < lv; i++) piece('cart_barn:cart:' + i, (B) => { const qx = p.x + 6.2 + w / 2 - 3.5 + (i % 5) * 1.9, qy = p.y + 4.6 - Math.floor(i / 5) * 2.8; B.box(qx, qy, 1.3, 2.1, 0.3, 0.45, C.cart); B.box(qx, qy - 0.1, 1.3, 1.7, 1.75, 0.1, i % 3 === 2 ? 0x2f8a5a : C.accent); for (const a of [-0.55, 0.55]) for (const c of [-0.7, 0.7]) B.cyl(qx + a, qy + c, 0.06, 0.06, 0.75, 1.0, C.dark, 4); });
+      for (let i = 0; i < lv; i++) piece('cart_barn:cart:' + i, (B) => { const qx = p.x + 6.2 + w / 2 - 3.5 + (i % 5) * 1.9, qy = p.y + 4.6 + Math.floor(i / 5) * 2.8; B.box(qx, qy, 1.3, 2.1, 0.3, 0.45, C.cart); B.box(qx, qy - 0.1, 1.3, 1.7, 1.75, 0.1, i % 3 === 2 ? 0x2f8a5a : C.accent); for (const a of [-0.55, 0.55]) for (const c of [-0.7, 0.7]) B.cyl(qx + a, qy + c, 0.06, 0.06, 0.75, 1.0, C.dark, 4); });
     }
 
     /* the putting green: one more practice flag every level */
@@ -1211,6 +1220,7 @@ export function createRenderer(canvas, map, cfg) {
   function draw(S, ctx, alpha, time, goal, opts) {
     const p = S.player, sh = cfg.shift;
     if (artStart && S.tick >= 3) artStart();          // the game is running: now fetch the art
+    waterTime.value = time;
     /* NEW THINGS RISE: out of the ground with a little overshoot, and a ring of dust spreads at their foot */
     for (const a of anims) {
       if (a.done) continue;
@@ -1297,7 +1307,10 @@ export function createRenderer(canvas, map, cfg) {
         if (k !== undefined) {
           const dx = s.x - px, dy = s.y - py, d = Math.sqrt(dx * dx + dy * dy), a = padMesh.geometry.attributes.color.array;
           const near = wide ? 1 : d < PAD_NEAR ? 1 : d > PAD_FAR ? 0 : 1 - (d - PAD_NEAR) / (PAD_FAR - PAD_NEAR);
-          const al = active ? Math.max(near, 0.6) * (0.92 + Math.sin(time * 4) * 0.08) : near * 0.75;
+          /* a pad that is new since the last rebuild fades in */
+          if (padBorn[s.id] === undefined) padBorn[s.id] = builtOnce && padsSeen ? time : -9;
+          const born = Math.min(1, (time - padBorn[s.id]) / 0.6);
+          const al = (active ? Math.max(near, 0.6) * (0.92 + Math.sin(time * 4) * 0.08) : near * 0.75) * born;
           for (let v = k; v < k + 6; v++) { a[v * 4] = 1; a[v * 4 + 1] = active ? 0.72 : 1; a[v * 4 + 2] = active ? 0.3 : 1; a[v * 4 + 3] = al; }
         }
       } else ring(s.x, s.y, s.r * pulse, active ? cAccent : cGrey);
@@ -1313,7 +1326,7 @@ export function createRenderer(canvas, map, cfg) {
       }
       colr.needsUpdate = true;
     }
-    if (padMesh) padMesh.geometry.attributes.color.needsUpdate = true;
+    if (padMesh) { padMesh.geometry.attributes.color.needsUpdate = true; padsSeen = true; }
     if (goal && goal.key !== 'park' && goal.key !== 'done' && !goal.key.startsWith('mow:')) { const r = 1.1 + (time * 1.3 % 1) * 1.2; ring(goal.x, goal.y, r, cWhite, 0.13); }
     if (opts && opts.pin) { const r = 1.3 + (time * 1.6 % 1) * 1.6; ring(opts.pin.x, opts.pin.y, r, cWarn, 0.14); ring(opts.pin.x, opts.pin.y, 2.9, cWarn, 0.14); }
 
@@ -1438,7 +1451,7 @@ export function createRenderer(canvas, map, cfg) {
   const clampv = (v, a, b) => (v < a ? a : v > b ? b : v);
 
   /* stations() lives in the sim; the renderer is handed it so this file imports nothing from the game */
-  let stationsOf = () => [], looksOf = () => ({});
+  let stationsOf = () => [], looksOf = () => ({}), netOf = () => null;
   function resize(w, h, ratio) { viewW = w; viewH = h; dpr = ratio; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); }
   const ray = new THREE.Vector3(), dir = new THREE.Vector3();
   function pick(sx, sy, out) {
@@ -1455,7 +1468,7 @@ export function createRenderer(canvas, map, cfg) {
   return { rebuild, snapshot, draw, resize, pick, project, artReady,
     fresh() { const a = anims.find(v => !v.done && v.t0 < 0); return a ? { x: a.x, y: a.y } : null; },
     dust(x, y, r) { dust(x, y, r || 1.4); },
-    setHelpers(st, lk) { stationsOf = st; looksOf = lk; },
+    setHelpers(st, lk, nt) { stationsOf = st; looksOf = lk; if (nt) netOf = nt; },
     info() { const t = m => m ? Math.round(m.geometry.attributes.position.count / 3) : 0; return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
     lost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fn(); }); } };
 }
