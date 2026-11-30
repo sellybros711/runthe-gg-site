@@ -97,6 +97,24 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
   longer (`kinds.*.slow`), and the design part of every review rises (`kinds.*.design`, `variety`).
   A hole gets more points as it levels up. Test rounds on the panel are `playRounds` on the hole.
 
+## The look (2026-11-30, the owner's direction)
+
+The owner asked for a true video game look, not a filter: light that follows the clock, better assets and
+a better layout, in the manner of arcade idle games (chunky matching people, strong light and shadow, pads
+marked on the ground with a picture and a price). What is built so far, all in `render.js`:
+
+- **The sun follows the clock** (`daylight`, keyed by hour in `SKY`): east at dawn, high at midday, west at
+  dusk, then a moonlit evening after hours. Colour, strength and the sky's fill come from the hour. Real
+  shadow maps (soft), sized to what the camera sees; 2048 px on a sharp screen, 1024 otherwise.
+- **A perspective camera**, 43 degrees up, looking north, so fronts of buildings and people show.
+- **One figure for everyone** (`figure`): instanced parts, seven draw calls for the whole property, walking,
+  riding, a full swing and a putt. The old kit characters and their 740 KB pack are no longer loaded.
+- **The clubhouse** is built in code to face the camera (gable end south), and still grows with its level.
+- **Pads are ground markings** (`buildPads`): a dashed tile with a picture and the cheapest price.
+
+Still to do: the other buildings, ground detail, and a planned map layout. Frame rate on a real phone is
+the owner's to confirm: shadows cost a second pass.
+
 ## The rules the code keeps
 
 - **The sim is pure and deterministic.** Same seed, config and command log give the same shift in
