@@ -10498,13 +10498,15 @@ function passDefaultReward(t, lane){
    packs and coins and NO cosmetics, which is safe but empty: author the next one before it starts.
    capstone = what the sales hero dresses the player's golfer in. */
 const PASS_SEASONS={
-  1:{ name:'Summer Smash', legacy:true, accent:'#a24be0',
+  1:{ name:'Summer Smash', legacy:true, accent:'#a24be0', heroPurple:true,
       capstone:{fx:'passcrown', plate:'passplate'},
       freeKind:'Summer Smash collectibles',
       excl:{ prem:{ 20:{cat:'plate',id:'passplate',name:'Tour Pass Plate'}, 60:{cat:'fx',id:'passcrown',name:'Tour Champion Aura'} } } },
   // Oct 5 - Dec 3 2026. One pass, one list: twenty-two Halloween and Thanksgiving pieces on the Pro lane,
   // capped by a ghost light over a cold field. Four of them replace a Pro pack (`swap`).
-  2:{ name:'Hallows & Harvest', accent:'#e0762a', accent2:'#ffb35a',
+  // heroPurple: the Tour Pass page's ribbon and hero frame stay the game's purple (as they shipped) rather than
+  // taking the accent. Seasons 1 and 2 only; a later season wears its own colours there (passHeroVars).
+  2:{ name:'Hallows & Harvest', accent:'#e0762a', accent2:'#ffb35a', heroPurple:true,
       // the pass's dress (ET day keys, inclusive): Halloween through October, then the harvest to the season's end
       themes:[ {id:'halloween', from:20261004, to:20261031}, {id:'harvest', from:20261101, to:20261203} ],
       capstone:{fx:'wisp', plate:'pass2plate', body:'pumpkinhead'},
@@ -10555,11 +10557,11 @@ const PASS_SEASONS={
   // swaps as Season 2, capped by a Snowman under the northern lights. In January no seasonal pack is on sale, so the
   // pass's own two packs are Tour packs then (passPackTier) and the free lane's seasonal credits open as the plain
   // Seasonal Pack (owner: accepted).
-  3:{ name:'Frost & Fireworks', accent:'#d8343a', accent2:'#ffd27a',
+  3:{ name:'Winter Wonderlinks', accent:'#d8343a', accent2:'#ffd27a',
       // the pass's dress (ET day keys, inclusive): the holidays through December, then frost to the season's end
       themes:[ {id:'holiday', from:20261204, to:20261231}, {id:'frost', from:20270101, to:20270201} ],
       capstone:{fx:'aurora', plate:'pass3plate', body:'snowgolfer'},
-      launch:{ tag:'🎄 Frost & Fireworks', lede:'Holiday and winter pieces, all on one track. A Snowman waits at the top.',
+      launch:{ tag:'❄️ Winter Wonderlinks', lede:'Holiday and winter pieces, all on one track. A Snowman waits at the top.',
         pal:{glow:'216,52,58', glow2:'95,176,240', lede:'#ffe2dc', head:['#fff4d8','#ffd27a','#d8343a'], btn:['#ffd27a','#d8343a','#9a1c22'], ink:'#2a0a0a'} },
       swap:{ prem:[10,45,48,53] },
       add:{ free:{ 15:{pack:{tier:'seasonal',n:1}}, 35:{pack:{tier:'seasonal',n:1}} } },
@@ -10584,7 +10586,7 @@ const PASS_SEASONS={
               13:{cat:'hw',id:'earmuffs',name:'Earmuffs'},
               15:{cat:'ew',id:'frostspecs',name:'Frosted Specs'},
               18:{cat:'pat',id:'cableknit',name:'Cable Knit Print'},
-              20:{cat:'plate',id:'pass3plate',name:'Frost & Fireworks Plate'},
+              20:{cat:'plate',id:'pass3plate',name:'Winter Wonderlinks Plate'},
               25:{cat:'hw',id:'sparkler',name:'Sparkler Crown'},
               28:{cat:'plate',id:'fireworks',name:'Fireworks Plate'},
               30:{cat:'fx',id:'fireworks',name:'Fireworks Aura'},
@@ -10605,6 +10607,13 @@ function passSeasonDef(n){ n=n||passSeason().n; return PASS_SEASONS[n]||{name:'T
 // the live season's colours, for every surface that talks about the pass (the hub sets the same on its page)
 function passAcc(n){ if(!n){ const t=PASS_THEME_COL[passThemeNow()]; if(t) return t[0]; } return passSeasonDef(n).accent||'#e0762a'; }
 function passAcc2(n){ if(!n){ const t=PASS_THEME_COL[passThemeNow()]; if(t) return t[1]; } const d=passSeasonDef(n); return d.accent2||d.accent||'#ffb35a'; }
+// The Tour Pass page's "The Season Is Live" ribbon and its hero cards (the sales hero and Go Pro) in the live
+// colours: the ribbon in the accent, the frame and kicker in the second colour. Appended to an overlay's style.
+// Empty for a heroPurple season, so the CSS falls back to the purple those seasons shipped with.
+function passHeroVars(){ if(passSeasonDef().heroPurple) return '';
+  const a=passAcc(), a2=passAcc2();
+  return `;--tps-r1:${_logoShade(a,.12)};--tps-r2:${_logoShade(a,-.38)};--tps-rsh:${hexRgba(a,.45)};--tps-rts:0 1px 1px rgba(0,0,0,.4)`+
+    `;--tps-bd:${hexRgba(a2,.6)};--tps-gl:${hexRgba(a,.42)};--tps-gl2:${hexRgba(a2,.16)};--tps-hsh:${hexRgba(a,.85)};--tps-kc:${a2}`; }
 /* PASS THEMES. A season can dress the pass for part of its run (PASS_SEASONS[n].themes, ET day keys). Every
    pass surface reads passThemeCls() for its class and passThemeDeco() for the drawn pieces; none of it changes
    what anything pays. QA: ?ptheme=halloween, ?ptheme=harvest, ?ptheme=none. */
@@ -11364,7 +11373,7 @@ const PXFX=[
   // Pass rewards (price 0, see PASS_SEASONS) and the Will-o'-Wisp is the Season 2 capstone.
   {id:'leaffall', name:'Falling Leaves', hist:'The whole fairway turns gold', price:18000, col:'#e0762a', tracer:{g:'rgba(224,118,42,.55)', c:'#ffd8a8'}},
   {id:'batswarm', name:'Bat Swarm',      hist:'They come out at dusk',        price:0, pass:true, col:'#9a4ad8', tracer:{g:'rgba(154,74,216,.55)', c:'#e6d0ff'}},
-  // SEASON 3 (Frost & Fireworks): two Tour Pass auras, and the Northern Lights is the Season 3 capstone
+  // SEASON 3 (Winter Wonderlinks): two Tour Pass auras, and the Northern Lights is the Season 3 capstone
   {id:'fireworks',name:'Fireworks Aura', hist:'Season 3 Tour Pass', price:0, pass:true, col:'#ff5a7a', tracer:{g:'rgba(255,90,122,.55)', c:'#ffe0a0'}},
   {id:'aurora',   name:'Northern Lights Aura', hist:'Only for those who ran the whole Season 3 Tour Pass', price:0, pass:true, col:'#5ff09a', tracer:{g:'rgba(95,240,154,.6)', c:'#e0fff0'}},
   {id:'wisp',     name:'Will-o\'-Wisp Aura', hist:'Only for those who ran the whole Season 2 Tour Pass', price:0, pass:true, col:'#5ff0d0', tracer:{g:'rgba(95,240,208,.6)', c:'#e0fff6'}},
@@ -11618,7 +11627,7 @@ const PLATES=[
   {id:'pass2plate',  name:'Hallows & Harvest', hist:'Season 2 Tour Pass'},
   {id:'hayride',     name:'Hayride',           hist:'Season 2 Tour Pass'},
   // SEASON 3
-  {id:'pass3plate',  name:'Frost & Fireworks', hist:'Season 3 Tour Pass'},
+  {id:'pass3plate',  name:'Winter Wonderlinks', hist:'Season 3 Tour Pass'},
   {id:'fireworks',   name:'Fireworks',         hist:'Season 3 Tour Pass'},
   {id:'harvesttable',name:'Harvest Table',     hist:'Harvest Classic exclusive'},
   {id:'graveyard',   name:'Graveyard',         hist:'Haunted Links exclusive'},
@@ -15992,16 +16001,20 @@ window.addEventListener('resize',()=>{ try{ gadCheck(); }catch(e){} });
 window.addEventListener('scroll',()=>{ try{ if(GAD.fixed) gadCheck(); }catch(e){} },{capture:true,passive:true});
 /* ── THE TOUR PASS TRACKER on the First Tee home: always there, so the pass is never out of sight (the owner, 2026-11-01) ──
    A ring with the tier, the season and the days left, a bar to the next tier, and the rewards waiting. It wears the
-   season's half (Hallows, Harvest). Tapping it opens the Tour Pass. On the desktop it sits under the pin sheet; on a
+   pass's dress (passThemeNow: Hallows, Harvest, Holiday, Frost) in that theme's PASS_THEME_COL colours, and names the
+   theme's word, never the season's name. Tapping it opens the Tour Pass. On the desktop it sits under the pin sheet; on a
    phone, under the pin strip. */
 const PTK_THEME={ halloween:{name:'Hallows', bg:'linear-gradient(150deg,#2c1846,#1a0e2c 60%,#120a1e)', ac1:'#ffb860', ac2:'#ff7a1f', bd:'#ff9a3c', glow:'rgba(255,140,50,.4)'},
-  harvest:{name:'Harvest', bg:'linear-gradient(150deg,#4e2610,#2c1508 58%,#1c0e06)', ac1:'#ffc27a', ac2:'#e0782a', bd:'#e8963a', glow:'rgba(232,150,58,.45)'} };
+  harvest:{name:'Harvest', bg:'linear-gradient(150deg,#4e2610,#2c1508 58%,#1c0e06)', ac1:'#ffc27a', ac2:'#e0782a', bd:'#e8963a', glow:'rgba(232,150,58,.45)'},
+  // Season 3. ac1 is the theme's light colour (ring, kicker), ac2 and bd its strong one; rin is the ring's middle
+  holiday:{name:'Holiday', bg:'linear-gradient(150deg,#4a1216,#2a0b0e 55%,#10201a)', ac1:PASS_THEME_COL.holiday[1], ac2:PASS_THEME_COL.holiday[0], bd:PASS_THEME_COL.holiday[0], glow:'rgba(216,52,58,.45)', rin:'radial-gradient(circle at 50% 30%,#3a1418,#120608)'},
+  frost:{name:'Frost', bg:'linear-gradient(150deg,#173456,#0c1c34 58%,#08111f)', ac1:PASS_THEME_COL.frost[1], ac2:PASS_THEME_COL.frost[0], bd:PASS_THEME_COL.frost[0], glow:'rgba(95,176,240,.42)', rin:'radial-gradient(circle at 50% 30%,#1a3050,#08111f)'} };
 function ftPtStyleOnce(){ if(document.getElementById('ptk-css')) return; const s=document.createElement('style'); s.id='ptk-css';
   s.textContent='.ft-ptrack{--ac1:#ffe27a;--ac2:#f1b62a;--bd:#f1d04a;--glow:rgba(241,208,74,.38);--bg:linear-gradient(150deg,rgb(46,36,12),rgb(20,16,8));position:relative;z-index:6;overflow:hidden;display:flex;align-items:center;gap:13px;width:100%;max-width:420px;margin:10px auto 0;padding:12px 14px;border-radius:18px;border:1.5px solid var(--bd);background:var(--bg);box-shadow:0 0 0 1px rgba(255,255,255,.05) inset,0 12px 28px -12px rgba(0,0,0,.75),0 0 26px -6px var(--glow);color:#fff;text-align:left;cursor:pointer;font:inherit}'+
     '.ft-ptrack::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 0% 0%,rgba(255,255,255,.1),transparent 55%)}'+
     '.ft-ptrack:focus-visible{outline:2px solid var(--ac1);outline-offset:3px}.ft-ptrack:active{transform:translateY(1px)}'+
     '.ptk-ring{position:relative;flex:0 0 auto;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--ac1) calc(var(--p)*1%),rgba(255,255,255,.13) 0);box-shadow:0 0 14px -2px var(--glow)}'+
-    '.ptk-ring>span{width:45px;height:45px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#2e2014,#0e0a06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}'+
+    '.ptk-ring>span{width:45px;height:45px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--rin,radial-gradient(circle at 50% 30%,#2e2014,#0e0a06));box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}'+
     '.ptk-ring b{font:400 24px/1 var(--display);color:#fff;text-shadow:0 0 8px var(--glow),0 1px 0 rgba(0,0,0,.6)}.ptk-ring small{font:900 7px/1 var(--body);letter-spacing:.14em;margin-top:2px;color:var(--ac1)}.ptk-ring i{font-style:normal;font-size:22px}'+
     '.ptk-body{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}'+
     '.ptk-k{font:800 10px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--ac1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
@@ -16032,8 +16045,11 @@ function ftPassTrack(desk){
   const kick=`Season ${ssn.n}${th?' · '+th.name:''}`;
   const pro=signed&&passProActive()?' <span class="ptk-pro">PRO</span>':'';
   const ring=signed?`<span class="ptk-ring" style="--p:${pct.toFixed(1)}"><span><b>${tier}</b><small>TIER</small></span></span>`:`<span class="ptk-ring" style="--p:0"><span><i>🎟️</i></span></span>`;
-  const lf=(th&&passThemeNow()==='harvest')?`<span class="ptk-lf" style="right:-4px;top:-6px;width:30px;height:33px;transform:rotate(24deg)">${hvLeafSVG('#f2a23a','#d8641c')}</span><span class="ptk-lf" style="right:46px;bottom:-9px;width:20px;height:22px;transform:rotate(-30deg)">${hvLeafSVG('#e0483e','#a8281e')}</span>`:'';
-  const style=th?` style="--ac1:${th.ac1};--ac2:${th.ac2};--bd:${th.bd};--glow:${th.glow};--bg:${th.bg}"`:'';
+  const thid=th?passThemeNow():null;
+  const lf=thid==='harvest'?`<span class="ptk-lf" style="right:-4px;top:-6px;width:30px;height:33px;transform:rotate(24deg)">${hvLeafSVG('#f2a23a','#d8641c')}</span><span class="ptk-lf" style="right:46px;bottom:-9px;width:20px;height:22px;transform:rotate(-30deg)">${hvLeafSVG('#e0483e','#a8281e')}</span>`
+    : thid==='holiday'?`<span class="ptk-lf" style="right:-3px;top:-5px;width:32px;height:26px;opacity:.7;transform:rotate(14deg)">${TP_HOLLY}</span><span class="ptk-lf" style="right:48px;bottom:-6px;width:15px;height:15px;color:#ffe9c0;opacity:.45">${TP_FLAKE}</span>`
+    : thid==='frost'?`<span class="ptk-lf" style="right:-4px;top:-5px;width:26px;height:26px;color:#e4f4ff;opacity:.6;transform:rotate(12deg)">${TP_FLAKE}</span><span class="ptk-lf" style="right:48px;bottom:-6px;width:15px;height:15px;color:#e4f4ff;opacity:.4">${TP_FLAKE}</span>`:'';
+  const style=th?` style="--ac1:${th.ac1};--ac2:${th.ac2};--bd:${th.bd};--glow:${th.glow};--bg:${th.bg}${th.rin?';--rin:'+th.rin:''}"`:'';
   const el=$(`<button type="button" class="ft-ptrack${desk?' ptk-desk':''}"${style} aria-label="Tour Pass, season ${ssn.n}${signed?', tier '+tier:''}. ${s2}. Open the pass.">${lf}
     ${ring}
     <span class="ptk-body"><span class="ptk-k">${kick}</span><span class="ptk-t">Tour Pass${pro}</span>
@@ -18815,7 +18831,7 @@ PXG_LEG_PAL.tartan={'1':'#b52a2e','2':'#1e2f52','4':'#f2d24a'};
 PXG_LEGS.breeches=pxgSpan(pxgLegSp(39,51),function(x,y,t){ const c=t==='L'?18:26;
   if(y>=47) return 'w'; if(y===46) return (x===c+2)?'3':'2'; if(x===c+3&&y>=41) return '2'; return '1'; });
 PXG_LEG_PAL.breeches={'1':'#2a2430','2':'#1a1620','3':'#d8b24a',w:'#f2efe6'};
-/* ---- SEASON 3 (Frost & Fireworks), the Tour Pass pieces. Price 0 through PASS_SEASONS, so never in a pack or the
+/* ---- SEASON 3 (Winter Wonderlinks), the Tour Pass pieces. Price 0 through PASS_SEASONS, so never in a pack or the
    shop. Sparse rows like the Season 2 pieces; each carries its own palette. ---- */
 // Earmuffs: a red band over the crown and two white fur muffs over the ears. Open: the hair shows under the band.
 PXG_HATS.earmuffs=pxgRows(pxgMirror([
@@ -18987,7 +19003,7 @@ const PXPAT=[
       if(onV&&onH) return vOver?(vx===0?3:1):(hy===0?3:1);
       if(onV) return (hy===2&&!vOver)?2:(vx===0?3:1);
       return (vx===2&&vOver)?2:(hy===0?3:1); } },
-  // --- SEASON 3 (Frost & Fireworks). Price 0 = a Tour Pass reward (see PASS_SEASONS), never in a pack or the shop.
+  // --- SEASON 3 (Winter Wonderlinks). Price 0 = a Tour Pass reward (see PASS_SEASONS), never in a pack or the shop.
   // Peppermint Swirl: wrapped peppermints, a red pinwheel in a white disc, on a cream shirt
   {id:'peppermint', name:'Peppermint Swirl', price:0, hist:'Season 3 Tour Pass', fixed:true, cols:['#f2ece0','#d42a2e','#fbfbf8','#a81c22'], f:(x,y)=>{
       const row=Math.floor(y/8), cx=Math.floor((x+(row%2?4:0))/8)*8-(row%2?4:0)+4, cy=row*8+4, dx=x-cx, dy=y-cy, r=Math.hypot(dx,dy);
@@ -38512,13 +38528,13 @@ function passStyleOnce(){ if(_tpcss) return; _tpcss=true; const st=document.crea
   .tps-chip.tps-gobuy{background:var(--gold-grad);color:#20160a;border-color:transparent;font-weight:900}
   .tps-ribbon{position:relative;max-width:540px;margin:30px auto 0;padding:11px 34px;text-align:center;color:#fff;
     font:900 12.5px/1 var(--body);letter-spacing:.2em;text-transform:uppercase;
-    background:linear-gradient(180deg,#c06bff,#7a2fd0);
+    background:linear-gradient(180deg,var(--tps-r1,#c06bff),var(--tps-r2,#7a2fd0));text-shadow:var(--tps-rts,none);
     clip-path:polygon(0 0,100% 0,calc(100% - 15px) 50%,100% 100%,0 100%,15px 50%);
-    filter:drop-shadow(0 8px 16px rgba(162,75,224,.45))}
+    filter:drop-shadow(0 8px 16px var(--tps-rsh,rgba(162,75,224,.45)))}
   .tps-hero{position:relative;max-width:540px;margin:10px auto 0;border-radius:18px;overflow:hidden;
-    border:1px solid rgba(167,139,250,.5);padding:16px 14px 18px;text-align:center;
-    background:radial-gradient(120% 95% at 50% 0%,rgba(162,75,224,.45),rgba(13,8,24,.15) 64%),radial-gradient(80% 60% at 100% 100%,rgba(224,118,42,.22),transparent 70%),linear-gradient(180deg,#1c0f33,#110a1e 72%);
-    box-shadow:0 18px 44px -26px rgba(162,75,224,.9),inset 0 1px 0 rgba(255,255,255,.08)}
+    border:1px solid var(--tps-bd,rgba(167,139,250,.5));padding:16px 14px 18px;text-align:center;
+    background:radial-gradient(120% 95% at 50% 0%,var(--tps-gl,rgba(162,75,224,.45)),rgba(13,8,24,.15) 64%),radial-gradient(80% 60% at 100% 100%,var(--tps-gl2,rgba(224,118,42,.22)),transparent 70%),linear-gradient(180deg,#1c0f33,#110a1e 72%);
+    box-shadow:0 18px 44px -26px var(--tps-hsh,rgba(162,75,224,.9)),inset 0 1px 0 rgba(255,255,255,.08)}
   .tps-rays{position:absolute;left:50%;top:-60%;width:200%;height:200%;transform:translateX(-50%);pointer-events:none;
     background:conic-gradient(from 0deg,rgba(255,212,71,.13) 0 5deg,transparent 5deg 28deg);animation:tpsSpin 34s linear infinite}
   @keyframes tpsSpin{to{transform:translateX(-50%) rotate(360deg)}}
@@ -38527,7 +38543,7 @@ function passStyleOnce(){ if(_tpcss) return; _tpcss=true; const st=document.crea
   .tps-hero-in{position:relative;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
   .tps-fig{flex:0 0 auto;filter:drop-shadow(0 10px 16px rgba(0,0,0,.55))}
   .tps-htxt{flex:1 1 210px;min-width:180px;text-align:left}
-  .tps-kick{font:900 10.5px/1 var(--body);letter-spacing:.2em;color:#c9aaff;margin-bottom:6px}
+  .tps-kick{font:900 10.5px/1 var(--body);letter-spacing:.2em;color:var(--tps-kc,#c9aaff);margin-bottom:6px}
   .tps-title{font-family:var(--display);font-size:clamp(30px,9vw,44px);line-height:.94;margin:0;color:var(--oncard);text-transform:uppercase}
   .tps-title b{background:var(--gold-grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
   .tps-sub{font:700 12.5px/1.4 var(--body);color:#dfe9e1;margin:7px 0 0}
@@ -38683,7 +38699,7 @@ function overlayTourPass(screen){
   passStyleOnce(); clearPassScrollCue();
   const ssn=passSeason();
   if(!sbSignedIn()){
-    const ov=$(`<div class="ov tpov tps-page${passThemeCls()}" role="dialog" aria-modal="true" aria-label="Tour Pass" style="--tp-acc:${passAcc()};--tp-acc2:${passAcc2()}">${passThemeDeco('page')}
+    const ov=$(`<div class="ov tpov tps-page${passThemeCls()}" role="dialog" aria-modal="true" aria-label="Tour Pass" style="--tp-acc:${passAcc()};--tp-acc2:${passAcc2()}${passHeroVars()}">${passThemeDeco('page')}
       <button class="btn ghost x" style="width:auto;padding:8px 12px;font-size:14px">Close ✕</button></div>`);
     ov.appendChild($(`<div class="tps-ribbon">The Season Is Live</div>`));
     ov.appendChild(passHeroNode(ssn));
@@ -38717,7 +38733,7 @@ function overlayTourPass(screen){
   // The first paint animates (the ring and the bar fill up); a re-render after a claim does not replay it.
   const fresh=(_lastView||'').split('|')[1]!=='tourpass';
   const burst=S._tpBurst; S._tpBurst=null;
-  const ov=$(`<div class="ov tpov tp-track-page${fresh?' tp-fresh':''}${passThemeCls()}" role="dialog" aria-modal="true" aria-label="Tour Pass" style="--tp-acc:${passAcc()};--tp-acc2:${passAcc2()}">
+  const ov=$(`<div class="ov tpov tp-track-page${fresh?' tp-fresh':''}${passThemeCls()}" role="dialog" aria-modal="true" aria-label="Tour Pass" style="--tp-acc:${passAcc()};--tp-acc2:${passAcc2()}${passHeroVars()}">
     ${passThemeDeco('page')}<button class="btn ghost x" style="width:auto;padding:8px 12px;font-size:14px">Close ✕</button></div>`);
   // Full-bleed sticky season bar: the tier ring, the season, and the bar to the next tier.
   ov.appendChild($(`<div class="tp-head"><div class="tp-hin">

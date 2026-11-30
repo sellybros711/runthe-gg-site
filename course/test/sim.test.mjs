@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt } from '../sim.js';
+import { designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -137,7 +137,7 @@ test('the economy: fees at check in, a full refund and a one star review on a wa
   assert.equal(r.fees, S.tally.fees - S.tally.refunds);
   assert.equal(r.cash, r.fees + r.tips);
   assert.ok(r.tips <= Math.round(S.tally.fees * CONFIG.economy.tipMax) && r.tips > 0);
-  assert.equal(r.cashAfter, course.cash + r.cash - r.spent);
+  assert.equal(r.cashAfter, course.cash + r.cash + r.bonus - r.spent);
   assert.equal(end.course.cash, r.cashAfter);
   assert.equal(end.course.shiftsFiled, 1);
   /* nobody there: every group walks off, each a refund (nothing was paid) and a one star review */
@@ -190,12 +190,97 @@ test('a place: its pad opens a card, and buying from the card builds it', () => 
   for (const id in CONFIG.economy.places) assert.ok(MAP.places[id], id + ' has a pad');
 });
 
-test('hole 4: buying it starts the clearing, and the mower clears the plot', () => {
+test('hole 4: three layouts on its card, the plot follows the one bought, and it opens the next morning', () => {
   const course = newCourse(CONFIG, MAP, 1); course.cash = 9000;
-  let c = course;
-  for (let i = 0; i < 4 && c.unlocks.hole_4 !== 'building'; i++) c = play(c).end.course;
-  assert.equal(c.unlocks.hole_4, 'building');
-  assert.equal(c.holes[3].open, false, 'opening the hole is a later phase');
+  const ctx = makeCtx(course, CONFIG, MAP), S = startShift(course, CONFIG, MAP), at = MAP.places.hole_4;
+  S.player.x = at.x; S.player.y = at.y;
+  const card = placeCard(S, ctx, 'hole_4');
+  assert.deepEqual(card.items.map(i => i.layout), Object.keys(MAP.layouts[4]));
+  assert.equal(new Set(card.items.map(i => i.yards)).size, 3, 'three lengths');
+  for (const it of card.items) assert.equal(it.cost, Math.round(CONFIG.economy.pads.hole_4.cost * CONFIG.economy.layouts[it.layout].cost / 5) * 5);
+  /* holes 5 and 6 wait their turn */
+  assert.equal(placeCard(S, ctx, 'hole_5').st, 'locked'); assert.equal(placeCard(S, ctx, 'hole_5').items.length, 0);
+  command(S, 'buy', 'build', 'hole_4:signature'); step(S, ctx);
+  assert.equal(S.pads.hole_4.st, 'clearing'); assert.equal(S.layouts[4], 'signature');
+  assert.equal(S.cash, course.cash - card.items.find(i => i.layout === 'signature').cost);
+  const line = MAP.layouts[4].signature.line, end = line[line.length - 1], last = S.plot.pts[S.plot.pts.length - 1];
+  assert.ok(Math.hypot(last.x - end.x, last.y - end.y) < 0.01, 'the plot runs to the signature green');
+  assert.equal(S.holes[3].par, MAP.layouts[4].signature.par);
+  /* the bot mows it clear; overnight it opens on its layout */
+  let c = endShift(S, ctx, course).course, r = null;
+  assert.equal(c.unlocks.hole_4, 'clearing'); assert.equal(c.layouts[4], 'signature');
+  for (let i = 0; i < 3 && !c.holes[3].open; i++) { const p = play(c); r = p.end.result; c = p.end.course; }
+  assert.equal(c.holes[3].open, true); assert.equal(c.unlocks.hole_4, 'done'); assert.deepEqual(r.opened, [4]);
+  assert.equal(c.holes[3].par, MAP.layouts[4].signature.par);
+  const next = makeCtx(c, CONFIG, MAP);
+  assert.deepEqual(next.route.plan, [1, 2, 3, 4, 1, 2]);
+  assert.equal(next.geoms[4].hazards.filter(z => z.type === 'water').length, 1, 'its water is in the shot model, in yards');
+  assert.equal(next.geoms[4].hazards[0].x, MAP.layouts[4].signature.hazards[0].x * CONFIG.shot.yardsPerUnit);
+  /* the next morning hole 5 is for sale, and hole 4 levels up */
+  const T = startShift(c, CONFIG, MAP);
+  assert.equal(placeCard(T, next, 'hole_5').st, 'open');
+  assert.deepEqual(placeCard(T, next, 'hole_4').items.map(i => i.kind), ['up']);
+  assert.ok(T.greens[4] >= 0 && T.greens[4] <= 100, 'a new hole has a real green');
+});
+
+test('a hole bought before there was a choice opens on its classic layout', () => {
+  const c = newCourse(CONFIG, MAP, 4); c.unlocks.hole_4 = 'building'; delete c.layouts;
+  const m = migrateCourse(c, CONFIG), { end } = play(m);
+  assert.equal(end.course.holes[3].open, true); assert.equal(end.course.layouts[4], 'classic');
+  assert.deepEqual(holesOf(MAP, end.course.layouts)[3].line, MAP.layouts[4].classic.line);
+  assert.deepEqual(MAP.layouts[4].classic.line, MAP.holes[3].line, 'classic is the map\'s own line');
+  for (const o of [4, 5, 6]) assert.equal(MAP.layouts[o].classic.par, MAP.holes[o - 1].par);
+});
+
+test('the layouts trade: short plays fast and earns least, signature earns most', () => {
+  const geo = key => { const c = newCourse(CONFIG, MAP, 1); c.layouts = { 4: key, 5: key, 6: key }; return holesOf(MAP, c.layouts).slice(3, 6); };
+  const par = key => geo(key).reduce((a, h) => a + h.par, 0);
+  assert.ok(par('short') < par('classic') && par('classic') < par('signature'), 'pars ' + par('short') + ' ' + par('classic') + ' ' + par('signature'));
+  const L = CONFIG.economy.layouts;
+  assert.ok(L.short.fee < L.classic.fee && L.classic.fee < L.signature.fee);
+  assert.ok(L.short.design < L.classic.design && L.classic.design < L.signature.design);
+  assert.ok(geo('signature').every(h => h.hazards.length >= 1) && geo('signature').some(h => h.hazards.some(z => z.type === 'water')));
+  /* every layout's tee is its hole's tee, and every hazard sits within reach of its line */
+  for (const o of [4, 5, 6]) for (const key in MAP.layouts[o]) {
+    const l = MAP.layouts[o][key];
+    assert.deepEqual(l.line[0], MAP.holes[o - 1].line[0]);
+    for (const z of l.hazards) { let best = 1e9; for (let i = 1; i < l.line.length; i++) { const a = l.line[i - 1], b = l.line[i], vx = b.x - a.x, vy = b.y - a.y, t = Math.max(0, Math.min(1, ((z.x - a.x) * vx + (z.y - a.y) * vy) / (vx * vx + vy * vy))); best = Math.min(best, Math.hypot(z.x - a.x - vx * t, z.y - a.y - vy * t)); } assert.ok(best < 6, o + ' ' + key + ' hazard ' + best); }
+  }
+});
+
+test('going Public: it waits for six holes and the stars, then pays more from the next morning', () => {
+  const c = newCourse(CONFIG, MAP, 6), T = CONFIG.economy.tiers.public;
+  for (const o of [4, 5, 6]) { c.unlocks['hole_' + o] = 'done'; c.layouts[o] = 'classic'; c.holes[o - 1].open = true; }
+  c.shiftsFiled = 20; c.cash = T.cost + 500;
+  const ctx = makeCtx(c, CONFIG, MAP), at = MAP.places.clubhouse;
+  /* too few stars: the step is on the card, locked */
+  c.stars = T.stars - 0.5; let S = startShift(c, CONFIG, MAP); S.player.x = at.x; S.player.y = at.y;
+  let it = placeCard(S, ctx, 'clubhouse').items.find(i => i.kind === 'tier');
+  assert.ok(it && it.locked && !it.can);
+  command(S, 'buy', 'tier', 'public'); step(S, ctx); assert.equal(S.tier, 'muni');
+  /* too few holes */
+  const few = clone(c); few.stars = 4; few.holes[5].open = false; few.unlocks.hole_6 = 'clearing';
+  S = startShift(few, CONFIG, MAP); assert.ok(placeCard(S, makeCtx(few, CONFIG, MAP), 'clubhouse').items.find(i => i.kind === 'tier').locked);
+  /* ready */
+  c.stars = T.stars + 0.5; S = startShift(c, CONFIG, MAP); S.player.x = at.x; S.player.y = at.y;
+  it = placeCard(S, ctx, 'clubhouse').items.find(i => i.kind === 'tier');
+  assert.ok(it.can && !it.locked);
+  const fee0 = feeOf(S, ctx);
+  command(S, 'buy', 'tier', 'public'); step(S, ctx);
+  assert.equal(S.tier, 'public'); assert.equal(S.cash, c.cash - T.cost);
+  assert.equal(feeOf(S, ctx), fee0, 'the day already booked plays at the old prices');
+  while (!S.done) { step(S, ctx); if (S.phase === 'after') command(S, 'end'); }
+  const next = endShift(S, ctx, c).course;
+  assert.equal(next.tier, 'public');
+  const P = startShift(next, CONFIG, MAP), M = startShift(Object.assign(clone(next), { tier: 'muni' }), CONFIG, MAP);
+  assert.equal(Math.round(feeOf(P, ctx) * 1000), Math.round(feeOf(M, ctx) * T.fee * 1000));
+  assert.ok(P.groups.length > M.groups.length, 'more groups book a public course');
+  assert.ok(P.goal > M.goal);
+  /* league players only at a public course */
+  const kinds = new Set();
+  for (let seed = 1; seed < 60; seed++) { const k = clone(next); k.seed = seed; for (const g of startShift(k, CONFIG, MAP).groups) kinds.add(g.type); }
+  assert.ok(kinds.has('league'));
+  for (let seed = 1; seed < 60; seed++) { const k = clone(next); k.seed = seed; k.tier = 'muni'; for (const g of startShift(k, CONFIG, MAP).groups) assert.notEqual(g.type, 'league'); }
 });
 
 test('mowing restores a green, and a day wears it down', () => {
@@ -411,4 +496,224 @@ test('the putting green charges only while it is kept', () => {
   const bad = startShift(Object.assign(JSON.parse(JSON.stringify(c)), { pg: CONFIG.economy.practiceMinCondition - 1 }), CONFIG, MAP);
   assert.ok(feeOf(good, ctx) > feeOf(bad, ctx));
   assert.equal(startShift(newCourse(CONFIG, MAP, 7), CONFIG, MAP).pg, -1, 'not built, no green');
+});
+
+/* ---- step 2: kinds of group, the day's event, reviews you can read, a day won or lost ---- */
+const later = (seed, no) => { const c = newCourse(CONFIG, MAP, seed); c.shiftsFiled = no - 1; return c; };
+function withEvent(name) {
+  for (let seed = 1; seed < 400; seed++) { const c = later(seed, 5), S = startShift(c, CONFIG, MAP); if (S.event === name) return c; }
+  throw new Error('no seed gives ' + name);
+}
+
+test('day 1 is plain: no event, every group a regular', () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const S = startShift(newCourse(CONFIG, MAP, seed), CONFIG, MAP);
+    assert.equal(S.event, '');
+    assert.ok(S.groups.every(g => g.type === 'regular' && g.pm === 1 && !g.critic));
+  }
+});
+
+test('later days draw every kind of group and every event, and the tee sheet is the same sheet', () => {
+  const kinds = new Set(), events = new Set();
+  for (let seed = 1; seed <= 200; seed++) { const S = startShift(later(seed, 6), CONFIG, MAP); events.add(S.event); for (const g of S.groups) kinds.add(g.type); }
+  assert.deepEqual([...kinds].sort(), Object.keys(CONFIG.golfers.typeOdds).sort());
+  assert.deepEqual([...events].sort(), ['', ...Object.keys(CONFIG.events.odds)].sort());
+  /* kinds and events come from their own stream: with events off, the arrivals and sizes do not move */
+  const off = clone(CONFIG); off.events.chance = 0;
+  const c = withEvent('heat'), a = startShift(c, CONFIG, MAP), b = startShift(c, off, MAP);
+  assert.deepEqual(a.groups.map(g => [g.arrive, g.size, g.pace]), b.groups.map(g => [g.arrive, g.size, g.pace]));
+});
+
+test('each event does what it says', () => {
+  const off = clone(CONFIG); off.events.chance = 0;
+  let c = withEvent('outing');
+  assert.ok(startShift(c, CONFIG, MAP).groups.length > startShift(c, off, MAP).groups.length, 'an outing books more groups');
+  c = withEvent('rain');
+  const wet = startShift(c, CONFIG, MAP), dry = startShift(c, off, MAP);
+  for (const ord of wet.open) assert.equal(wet.greens[ord], Math.max(0, dry.greens[ord] - CONFIG.events.rain.greens));
+  c = withEvent('heat');
+  assert.equal(startShift(c, CONFIG, MAP).fx.patTee, startShift(c, off, MAP).fx.patTee * CONFIG.events.heat.wait);
+  assert.equal(startShift(c, CONFIG, MAP).fx.patCourse, startShift(c, off, MAP).fx.patCourse);
+  c = withEvent('critic');
+  const S = startShift(c, CONFIG, MAP);
+  assert.equal(S.groups.filter(g => g.critic).length, 1);
+  /* nobody at the counter: the critic walks off too, and that review counts `weight` times */
+  const idle = play(c, CONFIG, () => {});
+  assert.equal(idle.S.reviews.length - c.reviews.length, idle.end.result.walkOffs + CONFIG.events.critic.weight - 1);
+});
+
+test('a group in a rush gives up sooner than a tourist', () => {
+  const c = later(3, 6), ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP);
+  S.groups.forEach((g, i) => { g.type = i % 2 ? 'rush' : 'tourist'; g.pm = CONFIG.golfers.types[g.type].patience; });
+  while (!S.done) step(S, ctx);
+  const waited = t => { const v = S.groups.filter(g => g.type === t).map(g => g.wc); return v.reduce((a, b) => a + b, 0) / v.length; };
+  assert.ok(waited('rush') < waited('tourist'), waited('rush') + ' against ' + waited('tourist'));
+});
+
+test('every group leaves a review you can read', () => {
+  const { S, end } = play(later(11, 6));
+  assert.equal(S.notes.length, end.result.rounds + end.result.walkOffs);
+  const WHY = ['great', 'greens', 'pace', 'wait', 'keys', 'snack', 'plain', 'counter', 'tee', 'course'];
+  for (const n of S.notes) { assert.ok(WHY.includes(n.why), n.why); assert.ok(n.stars >= 1 && n.stars <= 5); assert.ok(CONFIG.golfers.types[n.type]); }
+  const idle = play(later(11, 6), CONFIG, () => {});
+  assert.ok(idle.S.notes.length > 0 && idle.S.notes.every(n => n.why === 'counter' && n.stars === CONFIG.stars.walkOffReview));
+});
+
+test('a day that meets its goal is won and pays the bonus; a lost day pays none', () => {
+  const won = play(newCourse(CONFIG, MAP, 5)).end.result;
+  assert.ok(won.goalMet);
+  assert.equal(won.bonus, Math.round(won.goal * CONFIG.economy.goalBonus));
+  const lost = play(newCourse(CONFIG, MAP, 5), CONFIG, () => {}).end.result;
+  assert.ok(!lost.goalMet);
+  assert.equal(lost.bonus, 0);
+});
+
+/* ---- the Public chapter's staff: a second starting tee, the beverage cart, the marshal ---- */
+function publicCourse(seed) {
+  const c = newCourse(CONFIG, MAP, seed);
+  for (const o of [4, 5, 6]) { c.unlocks['hole_' + o] = 'done'; c.layouts[o] = 'classic'; c.holes[o - 1].open = true; c.holes[o - 1].par = MAP.layouts[o].classic.par; }
+  c.tier = 'public'; c.stars = 3.4; c.shiftsFiled = 40;
+  return c;
+}
+
+test('a public course starts groups on two tees, and each plays the whole round once', () => {
+  const muni = Object.assign(publicCourse(2), { tier: 'muni' });
+  assert.deepEqual(makeCtx(muni, CONFIG, MAP).route.starts, [0], 'a muni course has one starting tee');
+  const c = publicCourse(2), ctx = makeCtx(c, CONFIG, MAP);
+  assert.deepEqual(ctx.route.starts, [0, 3]);
+  const S = startShift(c, CONFIG, MAP), bot = makeBot(), played = {};
+  while (!S.done) {
+    bot(S, ctx); step(S, ctx);
+    for (const g of S.groups) if (g.st === 'play') { (played[g.id] = played[g.id] || []); if (played[g.id][played[g.id].length - 1] !== g.ord) played[g.id].push(g.ord); }
+  }
+  const starts = new Set(S.groups.filter(g => played[g.id]).map(g => played[g.id][0]));
+  assert.deepEqual([...starts].sort(), [1, 4], 'groups went off both tees');
+  for (const g of S.groups) if (g.tot) {
+    const p = played[g.id], k = p[0] === 1 ? 0 : 3;
+    assert.deepEqual(p, [0, 1, 2, 3, 4, 5].map(i => ctx.route.plan[(k + i) % 6]), 'group ' + g.id + ' played ' + p);
+  }
+  assert.equal(S.tally.stuck, 0);
+  /* and it replays to the same day */
+  assert.deepEqual(replay(c, clone(S.log), CONFIG, MAP), endShift(S, ctx, c));
+});
+
+test('the beverage cart and the marshal wait for Public, then serve the course by hand or by a hire', () => {
+  const muni = Object.assign(publicCourse(5), { tier: 'muni' }), mctx = makeCtx(muni, CONFIG, MAP), M = startShift(muni, CONFIG, MAP);
+  assert.equal(placeCard(M, mctx, 'bev_cart').st, 'locked'); assert.equal(placeCard(M, mctx, 'marshal').st, 'locked');
+  const c = publicCourse(5); c.cash = 5000;
+  const ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP);
+  assert.deepEqual(placeCard(S, ctx, 'bev_cart').items.map(i => i.kind), ['build']);
+  assert.deepEqual(placeCard(S, ctx, 'marshal').items.map(i => [i.kind, i.id]), [['hire', 'marshal']]);
+  /* a group waiting out on the course: drinks take the edge off and earn, once a hole */
+  c.unlocks.bev_cart = 'done';
+  const T = startShift(c, CONFIG, MAP), tc = makeCtx(c, CONFIG, MAP), bot = makeBot();
+  let served = null;
+  while (!T.done && !served) {
+    bot(T, tc); step(T, tc);
+    const st = stations(T, tc, []).find(x => x.id === 'bev' && x.can);
+    if (st) {
+      const g = T.groups.find(o => o.st === 'teeWait' && o.hi > 0 && Math.hypot(o.x - st.x, o.y - st.y) < 0.01);
+      const wo = g.wo, cash = T.cash;
+      T.player.x = st.x; T.player.y = st.y; T.player.mode = 'walk'; T.player.go = false; T.player.dir = -1;
+      for (let i = 0; i < CONFIG.shift.rings.bev * CONFIG.shift.tick + 2 && g.bev !== g.hi; i++) { step(T, tc); T.player.x = g.x; T.player.y = g.y; }
+      if (g.bev === g.hi) served = { g, wo, cash };
+    }
+  }
+  assert.ok(served, 'a waiting group was served drinks');
+  assert.ok(served.g.wo < served.wo, 'its wait dropped');
+  assert.ok(T.tally.extras > 0 && T.cash > served.cash);
+});
+
+test('hurrying a group cuts its time left on the hole, once a hole', () => {
+  const c = publicCourse(7), ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP), bot = makeBot();
+  let done = false;
+  while (!S.done && !done) {
+    bot(S, ctx); step(S, ctx);
+    const st = stations(S, ctx, []).find(x => x.id === 'hurry' && x.can);
+    if (!st) continue;
+    const g = S.groups.find(o => o.st === 'play' && o.x === st.x && o.y === st.y), left = g.t1 - S.tick;
+    S.player.x = g.x; S.player.y = g.y; S.player.mode = 'walk'; S.player.go = false; S.player.dir = -1;
+    for (let i = 0; i < CONFIG.shift.rings.hurry * CONFIG.shift.tick + 2 && g.hur !== g.hi; i++) { step(S, ctx); S.player.x = g.x; S.player.y = g.y; }
+    if (g.hur === g.hi && g.st === 'play') {
+      assert.ok(g.t1 - S.tick < left - 1, 'it plays the rest of the hole faster');
+      assert.equal(stations(S, ctx, []).some(x => x.id === 'hurry' && x.can && x.x === g.x && x.y === g.y), false, 'not twice on one hole');
+      done = true;
+    }
+  }
+  assert.ok(done, 'a slow group was hurried');
+});
+
+test('the hires run the new stations: the starter both tees, the driver the drinks, the marshal the pace', () => {
+  const c = publicCourse(9); c.unlocks.bev_cart = 'done'; c.staff = { starter: 1, driver: 1, marshal: 1, clerk: 1 };
+  const ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP);
+  let hurried = 0; ctx.fx = t => { if (t === 'hurry') hurried++; };
+  while (!S.done) { step(S, ctx); if (S.phase === 'after') command(S, 'end'); }
+  const from = new Set(S.groups.filter(g => g.tot).map(g => ctx.route.plan[g.s]));
+  assert.deepEqual([...from].sort(), [1, 4], 'the starter sent groups off both tees with nobody at the controls');
+  assert.ok(S.groups.some(g => g.bev > 0), 'the driver served drinks');
+  assert.ok(hurried > 0, 'the marshal hurried a group');
+});
+
+/* ---- design mode ---- */
+function toAfter(c) {
+  const ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP), bot = makeBot();
+  while (S.phase !== 'after') { bot(S, ctx); step(S, ctx); }
+  return { S, ctx };
+}
+/* spots along hole 2's line, clear of its tee and green */
+const along = (ord, f, side) => { const l = MAP.holes[ord - 1].line, a = l[0], b = l[l.length - 1], vx = b.x - a.x, vy = b.y - a.y, n = Math.hypot(vx, vy); return { x: a.x + vx * f - vy / n * side, y: a.y + vy * f + vx / n * side }; };
+
+test('design: a hole gets points, and the rules say where things may go', () => {
+  const c = newCourse(CONFIG, MAP, 3), { S, ctx } = toAfter(c), d = CONFIG.design;
+  assert.equal(designBudget(S, CONFIG, 2), d.points);
+  S.levels.hole_2 = 3; assert.equal(designBudget(S, CONFIG, 2), d.points + 2 * d.perLevel);
+  S.levels.hole_2 = 1;
+  const p = along(2, 0.5, 3), q = along(2, 0.75, -3);
+  const ok = [{ type: 'bunker', ...p, r: d.kinds.bunker.r }, { type: 'trees', ...q, r: d.kinds.trees.r }];
+  assert.equal(designCheck(S, ctx, 2, ok), '');
+  const tee = MAP.holes[1].line[0], green = MAP.holes[1].line[2];
+  assert.equal(designCheck(S, ctx, 2, [{ type: 'bunker', x: tee.x + 1, y: tee.y, r: 1.4 }]), 'tee');
+  assert.equal(designCheck(S, ctx, 2, [{ type: 'bunker', x: green.x + 1, y: green.y, r: 1.4 }]), 'green');
+  assert.equal(designCheck(S, ctx, 2, [{ type: 'bunker', ...along(2, 0.5, 20), r: 1.4 }]), 'far');
+  assert.equal(designCheck(S, ctx, 2, [{ type: 'bunker', ...p, r: 1.4 }, { type: 'trees', x: p.x + 1, y: p.y, r: 1.8 }]), 'overlap');
+  const w = r => ({ type: 'water', ...along(2, r, 0), r: d.kinds.water.r });
+  assert.equal(designCheck(S, ctx, 2, [w(0.35), w(0.6)]), 'points', 'two water is four points, the hole has three');
+  /* the string round trip */
+  assert.deepEqual(designDecode(designEncode(ok), CONFIG).map(z => [z.type, z.x, z.y]), ok.map(z => [z.type, Math.round(z.x * 10) / 10, Math.round(z.y * 10) / 10]));
+  assert.equal(designDecode('x:1:2', CONFIG), null); assert.equal(designDecode('b:1', CONFIG), null); assert.equal(designDecode('b:NaN:2', CONFIG), null);
+});
+
+test('design: built after hours by command, played from the next morning, and filed by the server\'s replay', () => {
+  const c = newCourse(CONFIG, MAP, 3), { S, ctx } = toAfter(c), d = CONFIG.design;
+  const str = designEncode([{ type: 'water', ...along(2, 0.45, 0) }, { type: 'bunker', ...along(2, 0.75, 3.2) }]);
+  /* not before after hours: a command in the day does nothing */
+  const day = startShift(c, CONFIG, MAP); command(day, 'design', 2, str); step(day, makeCtx(c, CONFIG, MAP));
+  assert.equal(day.designs[2], undefined);
+  /* nor on a hole that is not open, nor a bad one */
+  command(S, 'design', 5, str); command(S, 'design', 2, 'w:0:0'); step(S, ctx);
+  assert.deepEqual(S.designs, {});
+  command(S, 'design', 2, str); step(S, ctx);
+  assert.equal(S.designs[2], str);
+  assert.equal(S.holes[1].hazards.filter(z => z.own).length, 2);
+  command(S, 'end'); step(S, ctx);
+  const end = endShift(S, ctx, c), next = end.course;
+  assert.equal(next.designs[2], str);
+  assert.deepEqual(replay(c, clone(S.log), CONFIG, MAP), end, 'the server builds the same design');
+  /* next morning: the shot model has the water, the hole plays slower, and reviews like the look */
+  const nctx = makeCtx(next, CONFIG, MAP), T = startShift(next, CONFIG, MAP), plain = startShift(Object.assign(clone(next), { designs: {} }), CONFIG, MAP);
+  assert.ok(nctx.geoms[2].hazards.some(z => z.type === 'water' && Math.abs(z.x - along(2, 0.45, 0).x * CONFIG.shot.yardsPerUnit) < 1));
+  assert.equal(T.slow[2], d.kinds.water.slow + d.kinds.bunker.slow);
+  assert.ok(T.fx.design > plain.fx.design);
+  /* clearing it is a design too */
+  const { S: U, ctx: uc } = toAfter(next); command(U, 'design', 2, ''); step(U, uc); assert.equal(U.designs[2], undefined);
+});
+
+test('design: placing all three kinds on one hole looks best, and water costs the most time', () => {
+  const c = newCourse(CONFIG, MAP, 4), d = CONFIG.design;
+  c.levels.hole_2 = 4;
+  const set = list => { const k = clone(c); k.designs = { 2: designEncode(list) }; return startShift(k, CONFIG, MAP); };
+  const b = { type: 'bunker', ...along(2, 0.4, 3.5) }, t = { type: 'trees', ...along(2, 0.6, -4) }, w = { type: 'water', ...along(2, 0.8, 0) };
+  const three = set([b, t, w]), base = startShift(c, CONFIG, MAP);
+  assert.ok(Math.abs(three.fx.design - base.fx.design - (d.kinds.bunker.design + d.kinds.trees.design + d.kinds.water.design + d.variety)) < 1e-9);
+  assert.ok(set([w]).slow[2] > set([b]).slow[2]);
 });

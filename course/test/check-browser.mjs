@@ -130,7 +130,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const card = await page.evaluate(() => ({ on: document.getElementById('place').classList.contains('on'), title: document.getElementById('placeTitle').textContent,
     rows: [...document.querySelectorAll('#placeList h3')].map(x => x.textContent), buttons: [...document.querySelectorAll('#placeList button')].map(b => [b.textContent, b.disabled, Math.round(b.getBoundingClientRect().height)]), spent: window.__course.state().tally.spent }));
   ok(card.on && card.title === 'Clubhouse', name + ': standing on the clubhouse pad did not open its card: ' + JSON.stringify(card));
-  ok(card.rows.length === 3 && card.buttons.every(b => b[1] && b[2] >= 44), name + ': the clubhouse card should hold three levels, none affordable on day 1: ' + JSON.stringify(card));
+  /* three levels and the next chapter (locked on day 1: it wants six holes), nothing affordable, every button a thumb's size */
+  ok(card.rows.length === 4 && card.rows[3] === 'Go Public' && /^Locked/.test(card.buttons[3][0]) && card.buttons.every(b => b[1] && b[2] >= 44),
+    name + ': the clubhouse card should hold three levels and a locked Go Public, none affordable on day 1: ' + JSON.stringify(card));
   ok(card.spent === 0, name + ': standing on a pad spent money');
   await page.click('#closePlace');
   ok(await page.evaluate(() => !document.getElementById('place').classList.contains('on')), name + ': the card did not close');
@@ -153,7 +155,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const res = await page.evaluate(() => ({ title: document.getElementById('resTitle').textContent, rows: [...document.querySelectorAll('#resRows span')].map(x => x.textContent),
     save: document.getElementById('resSave').textContent, goal: document.getElementById('resGoal').textContent, info: window.__course.info(), tally: window.__course.state().tally,
     stored: JSON.parse(localStorage.getItem('rtc_course_v1')) }));
-  ok(res.title === 'Day 1 done', name + ': the results card says "' + res.title + '"');
+  ok(/^Day 1 (won|lost)$/.test(res.title), name + ': the results card says "' + res.title + '"');
   for (const label of ['Rounds played', 'Average round', 'Cash earned', 'Tips', 'Star rating', 'Lowest round']) ok(res.rows.includes(label), name + ': the results card has no ' + label);
   ok(/Goal met/.test(res.goal), name + ': the bot missed the day 1 goal: ' + res.goal);
   ok(res.tally.stuck === 0 && res.tally.cutOff === 0, name + ': a group was stuck or cut off');

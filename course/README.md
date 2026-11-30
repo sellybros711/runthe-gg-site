@@ -41,6 +41,62 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
   baskets. A hire works slower than the player (`staffSpeed`, `staffDelayS`). `economy.staff`.
 - The whole structure, its chapters and the build order are in the vault: `games/course/course-structure.md`.
 
+## A day that can be won or lost (step 2, 2026-11-26)
+
+- **Three kinds of group** (`golfers.types`): Regulars, Rush and Tourists. A kind multiplies a group's
+  patience at the counter and on tee 1, its time on a hole, its tip and what it spends on extras, and
+  weighs its review its own way. Out on the course everyone waits the same: that wait is not the
+  player's to fix. Day 1 is all regulars.
+- **The day's event** (`events`): from day 3 a day may be an outing (more groups), rain (rougher
+  greens), a heat wave (snack sales up, shorter waits at the counter and tee) or a critic's visit
+  (one group's review counts several times). Kinds and events are drawn from their own seed stream,
+  so the tee sheet does not move.
+- **Reviews you can read**: every group leaves a note in `S.notes` (stars and a reason code). The
+  page turns the code into a sentence on the day's card. A service a group went without (cart keys,
+  the snack) costs `stars.missPenalty`.
+- **Won or lost**: the goal is a share of the fees booked at today's prices, rising a little each day
+  (`goalShareStep` to `goalShareMax`). Meeting it wins the day and pays `goalBonus` at the close.
+
+## Holes 4 to 6 and the step to Public (2026-11-27)
+
+- **Layouts.** Holes 4, 5 and 6 each come in three layouts (`MAP.layouts`): short, classic and
+  signature. Each keeps the hole's tee and has its own line, par and hazards (bunkers and water, in
+  world units; `holeGeom` turns them into yards). `holesOf(map, layouts)` gives the holes as built,
+  and the route, the shot model and the renderer all read that. What a style costs, pays and adds to
+  a review is `CONFIG.economy.layouts`.
+- **Opening a hole.** Buy it from its pad in one layout, mow the plot clear, and it opens the next
+  morning (`endShift` opens it). A hole waits for the one before it (`after`). An old save with a
+  hole bought before there was a choice opens on the classic layout.
+- **Public.** From the Clubhouse card, once six holes are open and the stars are there
+  (`CONFIG.economy.tiers`). It takes effect the next morning: higher fees, more bookings, a bigger
+  goal, and League groups.
+- **Saving needs no SQL.** The chosen layouts and the tier ride in `state` (jsonb). The server's
+  `toCourse` opens a hole from its unlock and reads its par from its layout.
+
+## Staff for the Public chapter (2026-11-28)
+
+- **Two starting tees.** A public course whose round plays each hole once (six holes) sends groups
+  off the first hole and the half way hole (`route.starts`). Check in picks the tee with fewer groups
+  heading for it. Each tee has its own send off ring (`sendoff`, `sendoff2`), queue and gap. The
+  Starter hire covers both. Measured: the walk offs after Public were nearly all on tee 1, which can
+  only send a group every `teeGapS`. More holes do not change that; a second tee does.
+- **The Beverage Cart** (built once Public) and **the Marshal** (by hand from Public, hired at the
+  Marshal Hut) are stations that follow a group: their ring is where that group is. Drinks lower a
+  group's wait out on the course and earn; hurrying cuts the time a blocking group has left on its
+  hole. Once a hole each. Numbers: `economy.bev*`, `hurryMinS`, `marshalCut`.
+
+## Design mode (2026-11-29)
+
+- After hours, an open hole's card has **Design**. The camera goes to the hole and a tap places a
+  bunker, trees or water. `designCheck` holds the rules (near the line, clear of the tee and green,
+  clear of everything else, within the hole's points), and the page asks it before each placement.
+- Save sends one `design` command (hole, a short string), valid only after hours on an open hole,
+  so the server's replay builds exactly what the player built. The design is saved in the course's
+  state jsonb (`designs`), so no SQL.
+- From the next morning golfers play it: the shot model has the hazards, the hole takes a little
+  longer (`kinds.*.slow`), and the design part of every review rises (`kinds.*.design`, `variety`).
+  A hole gets more points as it levels up. Test rounds on the panel are `playRounds` on the hole.
+
 ## The rules the code keeps
 
 - **The sim is pure and deterministic.** Same seed, config and command log give the same shift in
