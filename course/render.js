@@ -127,7 +127,7 @@ export function createRenderer(canvas, map, cfg) {
   const scene = new THREE.Scene();
   /* A real camera with depth: 43 degrees above the ground, looking north, a narrow lens. Walls and faces show, not only roofs. */
   const FOV = 30, ELEV = 0.75, TANH = Math.tan(FOV * Math.PI / 360);
-  const cam = new THREE.PerspectiveCamera(FOV, 1, 2, 900);
+  const cam = new THREE.PerspectiveCamera(FOV, 1, 2, 3000);
   const camOff = new THREE.Vector3(0, Math.sin(ELEV), Math.cos(ELEV));
   const target = new THREE.Vector3(map.start.x, 0, -map.start.y);
   /* THE SUN FOLLOWS THE CLOCK. It rises in the east, climbs to the south at midday and sets in the west;
@@ -190,7 +190,7 @@ export function createRenderer(canvas, map, cfg) {
   /* THE PEOPLE. One figure for everyone on the property (you, the golfers, the staff): a rounded body, a big
      head under a cap, two arms and two legs that swing as they walk, and a club in the hands on a shot. Each
      part is one instanced mesh, so a full tee sheet is seven draw calls, and every figure casts a shadow. */
-  const FIG = 120, FS = 1.45;        // FS: people are drawn a little larger than life, to read on a phone
+  const FIG = 120, FS = 1.05;        // FS: a person stands about a third of the clubhouse wall (the owner, 2026-11-30: people were too big)
   const fTorso = instanced(new THREE.CapsuleGeometry(0.36, 0.4, 4, 12), lam({}), FIG, scene);
   const fHead = instanced(new THREE.SphereGeometry(0.4, 14, 10), lam({}), FIG, scene);
   const fCap = instanced(new THREE.SphereGeometry(0.42, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), lam({}), FIG, scene);
@@ -242,6 +242,34 @@ export function createRenderer(canvas, map, cfg) {
     } else {
       for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; partAt(fArm, i * 2 + k, x, by, z, yaw, sg * 0.47, sy0, 0, sit ? -1.1 : -sg * walk * 0.65, sg * 0.1, 0, -0.27, 0, 1, 1, 1, anim === 3 ? skin : skin); }
     }
+  }
+  /* The order of play for a group on a hole: tee shots in turn, then the ball furthest from the pin; putts longest first.
+     Kept per hole (keyed by the shots array), so it is worked out once, not every frame. */
+  const ORDERS = new WeakMap();
+  function orderOf(g, h) {
+    let o = ORDERS.get(g.shots);
+    if (o) return o;
+    const pinX = h.green.x * k, pinY = h.green.y * k, size = g.size, next = [], px = [], py = [];
+    o = { seq: [], slot: new Int16Array(size * 16).fill(-1), putt: [], rest: new Float32Array(size * 2) };
+    for (let m = 0; m < size; m++) { const sh = g.shots[m]; if (sh.length) { o.slot[m * 16] = o.seq.length; o.seq.push(m); px[m] = sh[0].x; py[m] = sh[0].y; next[m] = 1; } else next[m] = 0; }
+    for (;;) {
+      let best = -1, far = -1;
+      for (let m = 0; m < size; m++) { if (next[m] >= g.shots[m].length || next[m] >= 16) continue; const d = Math.hypot(px[m] - pinX, py[m] - pinY); if (d > far) { far = d; best = m; } }
+      if (best < 0) break;
+      const j = next[best]; o.slot[best * 16 + j] = o.seq.length; o.seq.push(best); px[best] = g.shots[best][j].x; py[best] = g.shots[best][j].y; next[best]++;
+    }
+    /* where each ball rests on the green: its last landing, kept on the putting surface and off the cup */
+    const R = map.draw.greenR - 0.4, dist2 = [];
+    for (let m = 0; m < size; m++) {
+      const sh = g.shots[m], last = sh.length ? sh[sh.length - 1] : { x: h.tee.x * k, y: h.tee.y * k };
+      let bx = last.x / k - h.green.x, by = last.y / k - h.green.y, d = Math.hypot(bx, by);
+      if (d < 0.9) { const a = m * 2.1 + 0.4; bx = Math.cos(a) * 0.9; by = Math.sin(a) * 0.9; d = 0.9; }
+      if (d > R) { bx *= R / d; by *= R / d; d = R; }
+      o.rest[m * 2] = h.green.x + bx; o.rest[m * 2 + 1] = h.green.y + by; dist2.push([d, m]);
+    }
+    dist2.sort((a, b) => b[0] - a[0]); o.putt = dist2.map(v => v[1]);
+    ORDERS.set(g.shots, o);
+    return o;
   }
   /* each figure remembers where it was, to face the way it is going */
   const fFace = new Float32Array(260), fLastX = new Float32Array(260), fLastY = new Float32Array(260);
@@ -306,15 +334,14 @@ export function createRenderer(canvas, map, cfg) {
     for (const st of stationsOf(S, ctx, [], true)) if (st.pad && st.label) add(st.label.replace(/^Build /, '').replace(/ · .*$/, '').replace(/:.*$/, ''), st.x, st.y - 2.9, 5, false, false, true);
     for (const h of S.holes || map.holes) {
       /* a hole with a place of its own has its pad's label; the rest show their price at the tee */
-      if (S.open.includes(h.ord) || cfg.economy.places['hole_' + h.ord]) continue;
+      if (S.open.includes(h.ord) || cfg.economy.places['hole_' + h.ord] || h.ord > 9) continue;
       const pad = pads['hole_' + h.ord], later = cfg.later.unlocks['hole_' + h.ord];
       const price = pad ? pad.cost : later ? later[0] : 0;
       add('Hole ' + h.ord + ' · ' + money(price), h.line[0].x + 2.5, h.line[0].y - 1.5, 6, true, false);
     }
     /* the course's chapter, on a sign at the gate */
     add(cfg.economy.tiers[S.tierDay].name === 'Muni' ? 'Municipal course' : cfg.economy.tiers[S.tierDay].name + ' course', map.gate.x - 6.5, map.gate.y + 1.5, 8, true, S.tierDay !== 'muni');
-    add('Back nine: coming with', map.backNine.sign.x - 5.5, map.backNine.sign.y + 2.2, 10, true, false);
-    add('Semi-Private status', map.backNine.sign.x - 5.5, map.backNine.sign.y, 10, true, false);
+    add('Back nine · Semi-Private', map.backNine.sign.x, map.backNine.sign.y, 9, true, true);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 4).fill(1), 4));
@@ -435,29 +462,39 @@ export function createRenderer(canvas, map, cfg) {
     const T = id => (L[id] === undefined ? 0 : L[id]);
     B.rect((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, b.x1 - b.x0 + 160, b.y1 - b.y0 + 160, 0, C.rough);
     /* the ground is not one flat colour: soft patches of lighter and darker grass */
-    for (let i = 0; i < 150; i++) B.disc(b.x0 + hash(i) * (map.road.x - 6 - b.x0), b.y0 + hash(i + 500) * (b.y1 - b.y0), 2.5 + hash(i + 900) * 4.5, 0.008 + (i % 5) * 0.001, i % 2 ? C.rough2 : C.rough3, 9);
+    for (let i = 0; i < 230; i++) B.disc(b.x0 + hash(i) * (b.x1 - b.x0), b.y0 + hash(i + 500) * (b.y1 - b.y0), 2.5 + hash(i + 900) * 4.5, 0.008 + (i % 5) * 0.001, i % 2 ? C.rough2 : C.rough3, 9);
     /* the rough is alive: clumps of longer grass, a few daisies and stones, kept off the holes, the paths' middle and the buildings */
     const nearHole = (x, y) => { for (const h of HOLES) for (let i = 1; i < h.line.length; i++) { const p0 = h.line[i - 1], p1 = h.line[i], vx = p1.x - p0.x, vy = p1.y - p0.y, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / (vx * vx + vy * vy))); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < d.fairwayHalf + 3.6) return true; } return false; };
-    const blocked = (x, y) => Math.abs(x - map.clubhouse.x) < 9 && Math.abs(y - map.clubhouse.y) < 7 || Math.abs(x - map.parking.x) < 10 && Math.abs(y - map.parking.y) < 6.5 || nearHole(x, y);
-    for (let i = 0; i < 520; i++) {
-      const gx = b.x0 + hash(i * 3 + 11) * (map.road.x - 8 - b.x0), gy = b.y0 + hash(i * 3 + 12) * (b.y1 - b.y0);
+    const blocked = (x, y) => Math.abs(x - map.clubhouse.x) < 9 && Math.abs(y - map.clubhouse.y) < 7 || Math.abs(x - 4) < 19 && Math.abs(y + 10) < 7.5 || Math.abs(x - map.entrance.x) < 3 && y < map.parking.y || Math.abs(x - map.parking.x) < 10 && Math.abs(y - map.parking.y) < 6.5 || nearHole(x, y);
+    for (let i = 0; i < 760; i++) {
+      const gx = b.x0 + hash(i * 3 + 11) * (b.x1 - b.x0), gy = map.road.y + 4 + hash(i * 3 + 12) * (b.y1 - map.road.y - 4);
       if (blocked(gx, gy)) continue;
       const kind = i % 9;
       if (kind === 0) { B.cyl(gx, gy, 0.32 + hash(i) * 0.25, 0.2, 0, 0.26, C.rock, 6); continue; }
       if (kind === 1) { for (let k = 0; k < 4; k++) { const fx = gx + (hash(i + k * 7) - 0.5) * 1.4, fy = gy + (hash(i + k * 9) - 0.5) * 1.4; B.cyl(fx, fy, 0.03, 0.03, 0, 0.3, C.leaf, 4); B.cyl(fx, fy, 0.14, 0.14, 0.3, 0.05, k % 2 ? 0xffffff : 0xffe066, 6); } continue; }
       for (let k = 0; k < 3; k++) B.cyl(gx + (hash(i + k * 5) - 0.5) * 0.7, gy + (hash(i + k * 6) - 0.5) * 0.7, 0.2, 0, 0, 0.42 + hash(i + k) * 0.3, k % 2 ? C.rough3 : C.leaf2, 4);
     }
-    /* the back nine tract, the road and its fence */
-    const bn = map.backNine;
-    B.rect((bn.x0 + bn.x1) / 2, (bn.y0 + bn.y1) / 2, bn.x1 - bn.x0, bn.y1 - bn.y0, 0.02, C.raw);
-    for (let i = 0; i < 40; i++) B.disc(bn.x0 + hash(i + 77) * (bn.x1 - bn.x0), bn.y0 + hash(i + 177) * (bn.y1 - bn.y0), 2 + hash(i) * 4, 0.024, i % 2 ? C.raw2 : C.wild, 8);
-    B.rect(map.road.x, (b.y0 + b.y1) / 2, map.road.w, b.y1 - b.y0 + 160, 0.03, C.road);
-    for (let y = b.y0 - 40; y < b.y1 + 40; y += 5) B.rect(map.road.x, y, 0.25, 2.2, 0.034, C.white);
-    fence(B, map.road.x - 4, b.y0, map.road.x - 4, b.y1); fence(B, bn.x0, bn.y0, bn.x0, bn.y1);
+    /* THE PLAZA: a paved forecourt in front of the clubhouse. The counter, the queue, the cart and the barn's door all
+       sit on it, so everything you work at reads as one place. Stone paving with a darker edge and laid joints. */
+    {
+      const px = 4, py = -10, pw = 34, pd = 11.5;
+      B.rect(px, py, pw + 1.2, pd + 1.2, 0.045, 0xb9ab88);
+      B.rect(px, py, pw, pd, 0.05, 0xe9dcbc);
+      for (let i = 1; i < 12; i++) B.rect(px - pw / 2 + i * pw / 12, py, 0.08, pd, 0.052, 0xd8c9a6);
+      for (let j = 1; j < 4; j++) B.rect(px, py - pd / 2 + j * pd / 4, pw, 0.08, 0.052, 0xd8c9a6);
+      for (const sx of [-1, 1]) { B.cyl(px + sx * (pw / 2 - 1), py - pd / 2 + 0.9, 0.8, 0.9, 0, 0.7, 0x9c8b6a, 10); B.cyl(px + sx * (pw / 2 - 1), py - pd / 2 + 0.9, 0.7, 0.7, 0.7, 0.05, C.soil, 10); flowers(B, px + sx * (pw / 2 - 1), py - pd / 2 + 0.9, 0.5, 70 + sx); }
+      for (const sx of [-1, 1]) { B.cyl(px + sx * 9, py - pd / 2 + 0.6, 0.09, 0.09, 0, 2.6, C.dark, 6); B.cyl(px + sx * 9, py - pd / 2 + 0.6, 0.32, 0.22, 2.6, 0.5, 0xfff2b0, 8); }
+    }
+    /* the road along the south edge, its centre line, and the property's fence */
+    const rd = map.road;
+    B.rect((b.x0 + b.x1) / 2, rd.y, b.x1 - b.x0 + 200, rd.w, 0.03, C.road);
+    B.rect((b.x0 + b.x1) / 2, rd.y + rd.w / 2 + 0.3, b.x1 - b.x0 + 200, 0.6, 0.032, C.kerb);
+    for (let x = b.x0 - 60; x < b.x1 + 60; x += 5) B.rect(x, rd.y, 2.2, 0.25, 0.034, C.white);
+    fence(B, b.x0, rd.y + 4, map.entrance.x - 3, rd.y + 4); fence(B, map.entrance.x + 3, rd.y + 4, b.x1, rd.y + 4);
 
-    /* the way in: a drive from the south west to the parking lot */
+    /* the way in: a drive from the road straight up to the parking lot */
     const pk = map.parking, pt = T('parking');
-    B.strip([map.entrance, { x: pk.x - pk.w / 2 - 3, y: pk.y - 2 }, { x: pk.x - pk.w / 2 + 1, y: pk.y }], 1.6, 0.03, pt ? C.road : C.gravel, pt ? C.road : C.gravel, 1);
+    B.strip([{ x: map.entrance.x, y: map.road.y }, { x: map.entrance.x, y: pk.y - pk.d / 2 + 0.5 }], 1.6, 0.03, pt ? C.road : C.gravel, pt ? C.road : C.gravel, 1);
     const pw = pk.w + pt * 2, pd = pk.d + pt;
     B.rect(pk.x, pk.y, pw + 0.6, pd + 0.6, 0.032, pt ? C.kerb : C.gravel2);
     B.rect(pk.x, pk.y, pw, pd, 0.036, pt ? C.road : C.gravel);
@@ -639,12 +676,13 @@ export function createRenderer(canvas, map, cfg) {
     if (gt >= 1) { hedge(B, ch.x - 3.4, ch.y - ch.d / 2 - 0.5, 4.6, 0.7); hedge(B, ch.x, ch.y + ch.d / 2 + 0.6, ch.w - 1, 0.7); }
     if (gt >= 2) { B.cyl(gd.x, gd.y, 2.0, 2.0, 0, 0.4, C.rock, 14); B.disc(gd.x, gd.y, 1.7, 0.42, C.water, 14); B.cyl(gd.x, gd.y, 0.3, 0.2, 0.4, 1.2, C.rock, 8); B.cyl(gd.x, gd.y, 0.7, 0.5, 1.5, 0.15, C.water2, 10); bench(B, gd.x - 3.4, gd.y + 0.5); bench(B, gd.x + 3.4, gd.y + 0.5); }
     if (gt >= 3) place('windmill', gd.x + 7.5, gd.y + 2.5, 3.2, -0.5);
-    if (gt >= 3) for (let i = 0; i < 10; i++) { const f = i / 9, x = map.entrance.x + 3 + (map.parking.x - map.parking.w / 2 - 6 - map.entrance.x) * f + 2.6, y = map.entrance.y + (map.parking.y - 2 - map.entrance.y) * f + 3.4; B.cyl(x, y, 0.16, 0.14, 0, 1.2, C.trunk, 5); B.cyl(x, y, 0.9, 1.1, 1.0, 0.7, C.blossom, 7); B.cyl(x, y, 1.1, 0.3, 1.7, 0.8, C.blossom2, 7); }
+    if (gt >= 3) for (let i = 0; i < 10; i++) { const f = i / 9, x = map.entrance.x + (i % 2 ? 2.8 : -2.8), y = map.road.y + 5 + (map.parking.y - map.parking.d / 2 - 2 - map.road.y - 5) * (Math.floor(i / 2) / 4); B.cyl(x, y, 0.16, 0.14, 0, 1.2, C.trunk, 5); B.cyl(x, y, 0.9, 1.1, 1.0, 0.7, C.blossom, 7); B.cyl(x, y, 1.1, 0.3, 1.7, 0.8, C.blossom2, 7); }
 
-    B.cyl(map.backNine.sign.x - 5.5, map.backNine.sign.y, 0.15, 0.15, 0, 1.7, C.wood, 5);
+    B.cyl(map.backNine.sign.x, map.backNine.sign.y, 0.15, 0.15, 0, 1.7, C.wood, 5);
     for (let i = 0; i < map.trees.length; i++) tree(B, map.trees[i][0], map.trees[i][1], i);
     /* a tree line round the edge of the property */
-    for (let i = 0; i < 46; i++) { const f = i / 46; tree(B, b.x0 + 2 + f * (map.road.x - 8 - b.x0) + hash(i) * 2, b.y1 - 2 - hash(i + 9) * 3, i + 40); tree(B, b.x0 + 1 + hash(i + 3) * 3, b.y0 + 4 + f * (b.y1 - b.y0 - 6), i + 90); }
+    for (let i = 0; i < 70; i++) { const f = i / 70; tree(B, b.x0 + 2 + f * (b.x1 - b.x0 - 4) + hash(i) * 2, b.y1 - 2 - hash(i + 9) * 3, i + 40); }
+    for (let i = 0; i < 34; i++) { const f = i / 34, y = map.road.y + 8 + f * (b.y1 - map.road.y - 10); tree(B, b.x0 + 1 + hash(i + 3) * 3, y, i + 120); tree(B, b.x1 - 1 - hash(i + 5) * 3, y, i + 160); }
 
     world = B.mesh(worldMat); world.frustumCulled = false; scene.add(world);
     if (ART) {
@@ -858,9 +896,10 @@ export function createRenderer(canvas, map, cfg) {
   function ring(x, y, r, color, h) { if (nRing < 48) put(rings, nRing++, x, y, h || 0.09, r, 1, r, color); }
   function fill(x, y, r, color) { if (nFill < 64 && r > 0.01) put(fills, nFill++, x, y, 0.08, r, 1, r, color); }
   function shadow(x, y, r) { if (nShadow < 120) put(shadows, nShadow++, x, y, 0.05, r, 1, r, null); }
+  /* A figure faces along its own +z, so a heading atan2(dx, -dy) (dy north) is its yaw. Walking, it turns to where it
+     is going; given a point (fx, fy) it faces that point: the ball on a shot or a putt, the pin while it waits. */
   function golfer(key, x, y, h, look, squash, anim, fx, fy, t) {
-    const side = anim === 2 || anim === 4, yaw = Math.PI - facing(key, x, y, fx, fy, side);
-    figure(x, y, 0, side ? Math.PI - Math.atan2(fx - x, -(fy - y)) + Math.PI / 2 : yaw, anim, t || 0, lastTime, SHIRTS[look % 6], PANTS[(look * 3) % 4], SKINS[(look * 7 + 1) % 4], CAPS[(look * 5 + 2) % 6], key);
+    figure(x, y, 0, facing(key, x, y, fx, fy, false), anim, t || 0, lastTime, SHIRTS[look % 6], PANTS[(look * 3) % 4], SKINS[(look * 7 + 1) % 4], CAPS[(look * 5 + 2) % 6], key);
   }
   function ball(x, y, h) { if (nBall < 96) put(balls, nBall++, x, y, 0.14 + h, 1, 1, 1, cWhite); }
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -878,10 +917,10 @@ export function createRenderer(canvas, map, cfg) {
     if (moving) face = Math.atan2(p.vx, -p.vy);                   // the picture's heading only; the sim never sees it
     const bob = moving && p.mode === 'walk' ? Math.abs(Math.sin(time * 11)) * 0.14 : 0;
     player.visible = false;
-    figure(px, py, p.mode === 'walk' ? 0 : 0.42, Math.PI - face, p.mode !== 'walk' ? 3 : moving ? 1 : 0, 0, time, cHero, PANTS[0], SKINS[0], cHeroCap, 250);
+    figure(px, py, p.mode === 'walk' ? 0 : 0.42, face, p.mode !== 'walk' ? 3 : moving ? 1 : 0, 0, time, cHero, PANTS[0], SKINS[0], cHeroCap, 250);
     cart.position.set(cx, 0, -cy); mower.position.set(mx, 0, -my);
-    if (p.mode === 'cart') { cart.rotation.y = Math.PI - face; cart.rotation.z = Math.sin(time * 9) * 0.02 * (moving ? 1 : 0); }
-    if (p.mode === 'mower') { mower.rotation.y = Math.PI - face; mower.position.y = moving ? Math.abs(Math.sin(time * 30)) * 0.04 : 0; }
+    if (p.mode === 'cart') { cart.rotation.y = face; cart.rotation.z = Math.sin(time * 9) * 0.02 * (moving ? 1 : 0); }
+    if (p.mode === 'mower') { mower.rotation.y = face; mower.position.y = moving ? Math.abs(Math.sin(time * 30)) * 0.04 : 0; }
     shadow(px, py, 0.6); shadow(cx, cy, 1.4); shadow(mx, my, 1.2);
 
     /* greens: colour is condition; a green being mown shows its ring fill */
@@ -961,40 +1000,50 @@ export function createRenderer(canvas, map, cfg) {
       const gx = i < prevN ? lerp(prev[6 + i * 2], g.x, alpha) : g.x, gy = i < prevN ? lerp(prev[7 + i * 2], g.y, alpha) : g.y;
       const walking = g.st === 'toQueue' || g.st === 'toTee' || g.st === 'toNext' || g.st === 'leave' || g.st === 'off' || g.st === 'toKeys' || g.st === 'toSnack';
       if (g.st === 'play' && g.shots) {
-        const f = Math.min(1, (S.tick + alpha - g.t0) / (g.t1 - g.t0)), h = ctx.route.holes[g.ord], F = 0.76;
+        /* THE ORDER OF PLAY. Everyone tees off in turn; after that whoever is furthest from the hole plays next; on the
+           green the longest putt goes first. Each shot has its own slot of the hole's time, and only one person swings
+           at once. A golfer whose turn it is not stands by their ball, facing the pin. (The sim decided every shot; this
+           only orders them for the eye.) */
+        const f = Math.min(1, (S.tick + alpha - g.t0) / (g.t1 - g.t0)), h = ctx.route.holes[g.ord], F = 0.76, o = orderOf(g, h);
+        const N = o.seq.length, u = f < F ? f / F * N : N, kk = Math.floor(u), tt = u - kk;
         for (let m = 0; m < g.size; m++) {
-          const shots = g.shots[m], n = shots.length, shirt = g.look + m;
-          if (f >= F || n === 0) {              // on the green: putting
-            const a = m / g.size * 6.283 + 0.6, r = 1.2 + (m % 2) * 0.5;
-            /* each stands side-on to their own putt, the hole to their left, and strokes in turn */
-            const ux = Math.cos(a), uy = Math.sin(a), rr = r + 0.7, bx0 = h.green.x + ux * rr, by0 = h.green.y + uy * rr;
-            const pf = (f - F) / (1 - F), turn = Math.floor(pf * g.size) === m ? (pf * g.size) % 1 : pf * g.size > m ? 1 : 0;
-            golfer(i * 4 + m, bx0 + uy * 0.85, by0 - ux * 0.85, 0, shirt, 1, 4, bx0, by0, turn);
+          const shots = g.shots[m], n = shots.length, shirt = g.look + m, teeX = h.tee.x + (m - (g.size - 1) / 2) * 1.3, teeY = h.tee.y - (m % 2) * 0.5;
+          if (f >= F) {
+            /* putting: from where the ball came to rest, the longest first */
+            const pi = o.putt.indexOf(m), pf = (f - F) / (1 - F), turn = Math.floor(pf * g.size) === pi ? (pf * g.size) % 1 : pf * g.size > pi ? 1 : 0;
+            const bx0 = o.rest[m * 2], by0 = o.rest[m * 2 + 1], dx = h.green.x - bx0, dy = h.green.y - by0, dl = Math.hypot(dx, dy) || 1, tx = dx / dl, ty = dy / dl;
+            golfer(i * 4 + m, bx0 - ty * 0.62, by0 + tx * 0.62, 0, shirt, 1, turn > 0 && turn < 1 ? 4 : 0, turn > 0 && turn < 1 ? bx0 : h.green.x, turn > 0 && turn < 1 ? by0 : h.green.y, turn);
             const roll = turn < 0.5 ? 0 : (turn - 0.5) / 0.5;
             ball(lerp(bx0, h.green.x, roll), lerp(by0, h.green.y, roll), 0);
             continue;
           }
-          /* they play in turn: each waits a beat longer than the one before, so nobody swings through a partner */
-          const u = f / F * n, j = Math.min(n - 1, Math.floor(u)), t = Math.min(1, Math.max(0, (u - j - m / g.size * 0.36) / 0.64));
-          const ax = j === 0 ? h.tee.x + (m - (g.size - 1) / 2) * 1.5 : shots[j - 1].x / k, ay = j === 0 ? h.tee.y - (m % 2) * 0.5 : shots[j - 1].y / k;
-          const bx = shots[j].x / k, by = shots[j].y / k;
-          const swing = t < 0.12 ? 1 - Math.sin(t / 0.12 * Math.PI) * 0.18 : 1;
-          /* a shot: stand side-on to the ball with the target to the left, swing, watch it, then walk after it.
-             The ball leaves at impact, not before. */
-          const sl = Math.hypot(bx - ax, by - ay) || 1, tx = (bx - ax) / sl, ty = (by - ay) / sl, sx = ax - ty * 0.8, sy = ay + tx * 0.8, HIT = 0.26;
-          if (t < 0.6) {
-            golfer(i * 4 + m, sx, sy, 0, shirt, swing, 2, ax, ay, Math.min(1, t / (HIT / IMPACT)));
-            const q = t < HIT ? 0 : (t - HIT) / (0.6 - HIT);
-            ball(lerp(ax, bx, q), lerp(ay, by, q), Math.sin(q * Math.PI) * Math.min(7, sl * 0.3));
-          } else { const q = (t - 0.6) / 0.4; golfer(i * 4 + m, lerp(sx, bx, q), lerp(sy, by, q), Math.abs(Math.sin(time * 10 + m)) * 0.1, shirt, 1, 1, bx, by); ball(bx, by, 0); }
+          /* which of this golfer's shots is playing now, and how many are done */
+          let now = -1, done = 0;
+          for (let j = 0; j < n; j++) { const sl = o.slot[m * 16 + j]; if (sl === kk) now = j; else if (sl < kk) done++; }
+          if (now >= 0) {
+            const j = now, ax = j === 0 ? teeX : shots[j - 1].x / k, ay = j === 0 ? teeY : shots[j - 1].y / k, bx = shots[j].x / k, by = shots[j].y / k;
+            /* a shot: stand beside the ball facing it, the target to the left; swing; the ball leaves at impact; walk after it */
+            const sl = Math.hypot(bx - ax, by - ay) || 1, tx = (bx - ax) / sl, ty = (by - ay) / sl, sx = ax - ty * 0.62, sy = ay + tx * 0.62, HIT = 0.26;
+            if (tt < 0.6) {
+              golfer(i * 4 + m, sx, sy, 0, shirt, 1, 2, ax, ay, Math.min(1, tt / (HIT / IMPACT)));
+              const q = tt < HIT ? 0 : (tt - HIT) / (0.6 - HIT);
+              ball(lerp(ax, bx, q), lerp(ay, by, q), Math.sin(q * Math.PI) * Math.min(7, sl * 0.3));
+            } else { const q = (tt - 0.6) / 0.4; golfer(i * 4 + m, lerp(sx, bx, q), lerp(sy, by, q), 0, shirt, 1, 1, NaN, NaN); ball(bx, by, 0); }
+            continue;
+          }
+          /* waiting: by the ball they will play next (or on the tee), facing the pin */
+          const bx = done === 0 ? teeX : shots[done - 1].x / k, by = done === 0 ? teeY : shots[done - 1].y / k;
+          const dx = h.green.x - bx, dy = h.green.y - by, dl = Math.hypot(dx, dy) || 1;
+          golfer(i * 4 + m, bx - dy / dl * 0.62, by + dx / dl * 0.62, 0, shirt, 1, 0, h.green.x, h.green.y);
+          if (done > 0 || f > 0) ball(bx, by, 0);
         }
         continue;
       }
       /* a second group waiting on the same tee stands behind the first, not on top of it; a group in the queue stands in a line */
       let wx = gx, wy = gy;
       if (g.st === 'teeWait') { const k = S.teeQ[g.ord] ? S.teeQ[g.ord].indexOf(g.id) : 0; if (k > 0) { wx += map.teeWait.dx * 1.25 * k; wy += map.teeWait.dy * 1.25 * k; } }
-      const line = g.st === 'queue' || g.st === 'toQueue', sp = ART ? 1.5 : 1;
-      for (let m = 0; m < g.size; m++) golfer(i * 4 + m, wx + (line ? 0 : OFF[m][0] * sp), wy + (line ? -1.15 * m : OFF[m][1] * sp), walking ? Math.abs(Math.sin(time * 10 + m * 1.7)) * 0.12 : 0, g.look + m, 1, walking ? 1 : 0, NaN, NaN);
+      const line = g.st === 'queue' || g.st === 'toQueue', sp = 1.05;
+      for (let m = 0; m < g.size; m++) golfer(i * 4 + m, wx + (line ? 0 : OFF[m][0] * sp), wy + (line ? -0.85 * m : OFF[m][1] * sp), walking ? Math.abs(Math.sin(time * 10 + m * 1.7)) * 0.12 : 0, g.look + m, 1, walking ? 1 : 0, NaN, NaN);
       /* the patience ring: it empties, and turns from green to red */
       let left = -1;
       if (g.st === 'queue') left = 1 - g.wc / S.fx.patCounter;
@@ -1014,10 +1063,12 @@ export function createRenderer(canvas, map, cfg) {
 
     /* the camera: soft follow, a little wider when driving */
     const over = opts && opts.overview, foc = opts && opts.focus;
-    const want = foc ? foc.zoom : over ? 54 : p.mode === 'walk' ? 12.5 : 16.5;
+    const asp0 = viewW / viewH, fitW = (map.bounds.x1 - map.bounds.x0) / 2 * 1.02, fitH = (map.bounds.y1 - map.bounds.y0) / 2 * 1.02;
+    const fit = asp0 < 1 ? Math.max(fitW / 0.88, fitH * asp0 / 0.88) : Math.max(fitH / 1.05, fitW / (1.05 * asp0));
+    const want = foc ? foc.zoom : over ? fit : p.mode === 'walk' ? 9.5 : 13;
     zoom += (want - zoom) * (over || foc || zoom > 30 ? 0.14 : 0.05);
     const lead = opts && opts.snap ? 1 : 0.1;
-    const tx = foc ? foc.x : over ? 2 : clampv(px + p.vx * 0.5, map.bounds.x0 + 8, map.bounds.x1 - 8), ty = foc ? foc.y : over ? 26 : clampv(py + p.vy * 0.5 + 3, map.bounds.y0 + 8, map.bounds.y1 - 8);
+    const tx = foc ? foc.x : over ? (map.bounds.x0 + map.bounds.x1) / 2 : clampv(px + p.vx * 0.5, map.bounds.x0 + 8, map.bounds.x1 - 8), ty = foc ? foc.y : over ? (map.bounds.y0 + map.bounds.y1) / 2 : clampv(py + p.vy * 0.5 + 3, map.bounds.y0 + 8, map.bounds.y1 - 8);
     target.x += (tx - target.x) * (over || foc ? 0.14 : lead); target.z += (-ty - target.z) * (over || foc ? 0.14 : lead);
     const asp = viewW / viewH, halfH = asp < 1 ? zoom * 0.88 / asp : zoom * 1.05;
     cam.aspect = asp; cam.position.copy(target).addScaledVector(camOff, halfH / TANH); cam.lookAt(target); cam.updateProjectionMatrix(); cam.updateMatrixWorld();

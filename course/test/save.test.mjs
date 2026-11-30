@@ -232,6 +232,16 @@ test('a hole opened on the page is opened by the server\'s own replay, on its la
   assert.deepEqual(back, a.end.course, 'the server\'s course is the page\'s');
 });
 
+test('a stored course with nine hole rows reads back with all eighteen', () => {
+  const row = { course: { state: { reviews: [] }, stars: '2', cash: '0', shifts_filed: 0, seed: 5, schema_version: 1, name: 'X', tier: 'muni' },
+    holes: MAP.holes.slice(0, 9).map(h => ({ ord: h.ord, par: h.par, open: h.ord <= 3, condition: { green: 60, fairway: 70 } })) };
+  const c = toCourse(row);
+  assert.equal(c.holes.length, 18);
+  assert.deepEqual(c.holes.map(h => h.ord), Array.from({ length: 18 }, (_, i) => i + 1));
+  assert.ok(c.holes.slice(3).every(h => !h.open));
+  assert.deepEqual(c, Object.assign(newCourse(CONFIG, MAP, 5), { name: 'X' }), 'it is the game\'s own new course');
+});
+
 test('a database row reads back as the sim\'s course, whatever order its keys come in', () => {
   const row = { course: { state: { unlocks: { hole_4: 'clearing', cart_barn: 'done' }, reviews: [3.1] }, stars: '2.40', cash: '80', shifts_filed: 2, seed: 5, schema_version: 1, name: 'X', tier: 'muni' },
     holes: [{ ord: 1, par: 3, open: true, condition: { fairway: 60, green: 80 } }] };

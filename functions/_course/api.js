@@ -17,7 +17,7 @@
  * the page files those shifts, in order, after signing in. */
 import { CONFIG } from '../../course/config.js';
 import { MAP } from '../../course/map.js';
-import { newCourse, replay } from '../../course/sim.js';
+import { newCourse, replay, addHoles } from '../../course/sim.js';
 import { cleanBatch, allowed } from './events.js';
 
 export const MAX_BODY = 200000;
@@ -34,7 +34,8 @@ export function toCourse(row) {
     cash: Number(c.cash), stars: Number(c.stars), reviews: Array.isArray(st.reviews) ? st.reviews : [], shiftsFiled: c.shifts_filed,
     unlocks, layouts, designs: st.designs && typeof st.designs === 'object' ? st.designs : {}, levels: st.levels || {}, staff: st.staff || {}, pg: Number(st.pg) || 0,
     baskets: typeof st.baskets === 'number' ? st.baskets : CONFIG.economy.rangeBaskets,
-    holes: row.holes.map(h => ({ ord: h.ord, par: lay(h.ord, h.par), open: h.open || unlocks['hole_' + h.ord] === 'done', green: Number(h.condition.green), fairway: Number(h.condition.fairway) }))
+    /* a course made when the map had nine holes has nine rows: the rest are added, closed, as a new course would have them */
+    holes: addHoles(row.holes.map(h => ({ ord: h.ord, par: lay(h.ord, h.par), open: h.open || unlocks['hole_' + h.ord] === 'done', green: Number(h.condition.green), fairway: Number(h.condition.fairway) })), CONFIG, MAP)
   };
 }
 function seedHoles() {
