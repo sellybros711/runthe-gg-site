@@ -37,7 +37,7 @@ the outcome. The owner approves rule changes; the coordinator merges.
 
 `test/engine.mjs`, `test/packs.mjs`, `test/api.mjs`, `test/lesson.mjs`,
 `check-replays.mjs --self-test`, `pipeline/band_sweep.mjs --relative` (report), the migration job
-in `.github/workflows/shut-the-door-checks.yml` (run locally on Postgres if you change SQL),
+in `.github/workflows/shut-the-door-engine.yml` (run locally on Postgres if you change SQL),
 `scripts/check-copy.mjs`, `scripts/check-numbers.mjs`, `scripts/check-dashes.mjs shut-the-door`,
 `scripts/check-cachebust.mjs`, `check-posture.mjs`. Never skip, weaken or re-record a check to pass.
 
