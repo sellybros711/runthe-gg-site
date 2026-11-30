@@ -266,13 +266,13 @@ export function createLand(THREE, map) {
     tri(a, b2, c, lift, ca, cb, cc) { this.v(a.x, a.y, lift, ca); this.v(b2.x, b2.y, lift, cb || ca); this.v(c.x, c.y, lift, cc || ca); }
     /* a band along a smooth line, five points across so it follows the ground, with round ends; colorAt(i) colours the
        stretch after point i */
-    band(line, half, lift, colorAt) {
-      const n = line.length, X = [-1, -0.5, 0, 0.5, 1], row = [];
+    band(line, half, lift, colorAt, narrow) {
+      const n = line.length, X = narrow ? [-1, 0, 1] : [-1, -0.5, 0, 0.5, 1], row = [];
       for (let i = 0; i < n; i++) {
         const a = line[Math.max(0, i - 1)], c = line[Math.min(n - 1, i + 1)], dx = c.x - a.x, dy = c.y - a.y, l = Math.hypot(dx, dy) || 1, w = half(i / (n - 1), i);
         row.push(X.map(f => ({ x: line[i].x - dy / l * w * f, y: line[i].y + dx / l * w * f })));
       }
-      for (let i = 0; i < n - 1; i++) { const col = colorAt(i); for (let k = 0; k < 4; k++) { this.tri(row[i][k], row[i][k + 1], row[i + 1][k + 1], lift, col); this.tri(row[i][k], row[i + 1][k + 1], row[i + 1][k], lift, col); } }
+      for (let i = 0; i < n - 1; i++) { const col = colorAt(i); for (let k = 0; k < X.length - 1; k++) { this.tri(row[i][k], row[i][k + 1], row[i + 1][k + 1], lift, col); this.tri(row[i][k], row[i + 1][k + 1], row[i + 1][k], lift, col); } }
       for (const [k, dir] of [[0, -1], [n - 1, 1]]) {
         const p0 = line[k], q = line[k + (dir < 0 ? 1 : -1)], ang = Math.atan2(p0.y - q.y, p0.x - q.x), w = Math.hypot(row[k][0].x - p0.x, row[k][0].y - p0.y), col = colorAt(dir < 0 ? 0 : n - 2);
         const arc = [];

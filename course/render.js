@@ -24,7 +24,7 @@
  *
  * World x is east and y is north; three's X is x and Z is minus y. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { createLand } from './land.js?v=3';
+import { createLand } from './land.js?v=4';
 
 /* THE ART LOADS AFTER THE GAME HAS STARTED, NOT BESIDE IT. The model loader and the packs are
    1.6 MB between them. Fetched at boot they shared the line with the game's own files and pushed
@@ -46,6 +46,7 @@ const C = {
 const SHIRTS = [0x3d7fd9, 0xd94f4f, 0xe0a030, 0x8a5fd0, 0x2fa89a, 0xe07ab0].map(c => new THREE.Color(c));
 const OFF = [[-0.85, 0.75], [0.85, 0.75], [-0.85, -0.8], [0.85, -0.8]];   // a group stands two by two, a shoulder apart
 
+function shadeHex(hex, f) { const c = new THREE.Color(hex).multiplyScalar(f); return c.getHex(); }
 class Batch {
   constructor() { this.p = []; this.c = []; this.col = new THREE.Color(); }
   tri(ax, ay, az, bx, by, bz, cx, cy, cz, color) {
@@ -85,13 +86,24 @@ class Batch {
   /* a pitched roof: the ridge runs east to west */
   gable(x, y, w, d, y0, h, color) {
     const x0 = x - w / 2, x1 = x + w / 2, z0 = -(y - d / 2), z1 = -(y + d / 2), zm = -y, t = y0 + h;
-    this.quad(x0, y0, z0, x1, y0, z0, x1, t, zm, x0, t, zm, color); this.quad(x0, y0, z1, x1, y0, z1, x1, t, zm, x0, t, zm, color);
+    for (const ze of [z0, z1]) this.shingles((f) => [x0, y0 + (t - y0) * f, ze + (zm - ze) * f], (f) => [x1, y0 + (t - y0) * f, ze + (zm - ze) * f], color);
     this.tri(x0, y0, z0, x0, y0, z1, x0, t, zm, color); this.tri(x1, y0, z0, x1, y0, z1, x1, t, zm, color);
+  }
+  /* ROOFS ARE SHINGLED: a roof plane, eave to ridge, laid in rows that each sit a little proud of the one above,
+     alternating a touch lighter and darker. a(f) and b(f) are the two ends of the row f of the way up. */
+  shingles(a, b, color, rows = 6) {
+    const lo = shadeHex(color, 0.9), hi = color, edge = shadeHex(color, 0.7);
+    for (let k = 0; k < rows; k++) {
+      const f0 = k / rows, f1 = (k + 1) / rows, A0 = a(f0), B0 = b(f0), A1 = a(f1), B1 = b(f1), c = k % 2 ? lo : hi;
+      this.quad(A0[0], A0[1], A0[2], B0[0], B0[1], B0[2], B1[0], B1[1], B1[2], A1[0], A1[1], A1[2], c);
+      /* the row's butt edge: a sliver standing down from its lower edge */
+      this.quad(A0[0], A0[1] - 0.07, A0[2], B0[0], B0[1] - 0.07, B0[2], B0[0], B0[1], B0[2], A0[0], A0[1], A0[2], edge);
+    }
   }
   /* a roof whose ridge runs north to south, so its gable end faces the camera; `end` colours the two gable triangles */
   gableY(x, y, w, d, y0, h, color, end) {
     const x0 = x - w / 2, x1 = x + w / 2, z0 = -(y - d / 2), z1 = -(y + d / 2), t = y0 + h;
-    this.quad(x0, y0, z0, x0, y0, z1, x, t, z1, x, t, z0, color); this.quad(x1, y0, z0, x1, y0, z1, x, t, z1, x, t, z0, color);
+    for (const xe of [x0, x1]) this.shingles((f) => [xe + (x - xe) * f, y0 + (t - y0) * f, z0], (f) => [xe + (x - xe) * f, y0 + (t - y0) * f, z1], color);
     this.tri(x0, y0, z0, x1, y0, z0, x, t, z0, end === undefined ? color : end); this.tri(x0, y0, z1, x1, y0, z1, x, t, z1, end === undefined ? color : end);
   }
   /* a striped strip of turf along a line, with round ends */
@@ -584,7 +596,11 @@ export function createRenderer(canvas, map, cfg) {
     /* the front: a door, and a window where there is room */
     const dw = Math.min(1.1, w * 0.32);
     B.box(x - w * 0.2, zf - 0.03, dw + 0.24, 0.06, 0.4, 2.0, TRIM, TRIM); B.box(x - w * 0.2, zf - 0.06, dw, 0.06, 0.4, 1.85, C.wood, C.wood);
-    if (w >= 3) { B.box(x + w * 0.22, zf - 0.03, 1.2, 0.06, 1.15, 1.25, TRIM, TRIM); B.box(x + w * 0.22, zf - 0.06, 0.96, 0.06, 1.27, 1.01, 0x9fd8f2, 0x9fd8f2); B.box(x + w * 0.22, zf - 0.09, 0.96, 0.04, 1.74, 0.07, TRIM, TRIM); }
+    if (w >= 3) { B.box(x + w * 0.22, zf - 0.03, 1.2, 0.06, 1.15, 1.25, TRIM, TRIM); B.box(x + w * 0.22, zf - 0.06, 0.96, 0.06, 1.27, 1.01, 0x9fd8f2, 0x9fd8f2); B.box(x + w * 0.22, zf - 0.09, 0.96, 0.04, 1.74, 0.07, TRIM, TRIM);
+      B.box(x + w * 0.22, zf - 0.14, 1.4, 0.22, 1.08, 0.1, TRIM, TRIM); }   // a sill under the window
+    /* corner boards up each corner, and a step at the door */
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.box(x + sx * (w / 2 - 0.05), y + sz * (d / 2 - 0.05), 0.2, 0.2, 0.4, H - 0.4, TRIM, TRIM);
+    B.box(x - w * 0.2, zf - 0.35, dw + 0.5, 0.6, 0, 0.42, STONE, 0xcfc8ba);
     return false;
   }
   function car(B, x, y, i) { if (place(AUTOS[i % AUTOS.length], x, y, 1.15, i % 2 ? Math.PI : 0)) return; const c = CARS[i % CARS.length]; B.box(x, y, 1.5, 2.8, 0.25, 0.6, c); B.box(x, y - 0.15, 1.3, 1.5, 0.85, 0.5, C.glass, c); }
@@ -615,7 +631,7 @@ export function createRenderer(canvas, map, cfg) {
     for (let i = 0; i < legs.length; i++) {
       const all = land.spline(legs[i], 1.0, 300 + i);
       let run = [];
-      const flush = () => { if (run.length > 2) { U.band(run, () => 0.68, 0.03, () => tc(0xb3a37c)); U.band(run, () => 0.5, 0.04, () => tc(0xe6dab8)); } run = []; };
+      const flush = () => { if (run.length > 2) { U.band(run, () => 0.68, 0.03, () => tc(0xb3a37c), true); U.band(run, () => 0.5, 0.04, () => tc(0xe6dab8), true); } run = []; };   // a path is narrow: three points across
       for (const q of all) { if (paved(q.x, q.y)) flush(); else run.push(q); }
       flush();
     }
