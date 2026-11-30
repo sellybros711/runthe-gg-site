@@ -32,6 +32,8 @@ export const LINES = Object.freeze({
   cutoff: ['Fair enough.', 'Aw, come on.', 'Yeah. Good call.'],
   rude: ["I've had one!"],
   spill: ['Whoops.', 'My bad!'],
+  trouble: ['Who you looking at?', 'I can take anybody in here!', 'That is MY stool!', 'Fight me, jukebox!', 'Say that again!'],
+  kicked: ['Fine. FINE.', 'I was leaving anyway.', 'This place stinks. Love you.'],
   food: ['Ooh, wings!', 'Now we are talking.', 'You read my mind.', 'Carbs. Yes.'],
 });
 /* 'a Lager', 'an Amber' */
@@ -45,7 +47,7 @@ const NAMES = ['Mike', 'Jess', 'Tony', 'Kayla', 'Dev', 'Rosa', 'Chris', 'Tash', 
 /* ---------------------------------------------------------------- the bar */
 export function newBar(cfg, seed = 1) {
   return { v: cfg.version, seed: seed | 0, night: 1, cash: cfg.economy.startCash, rep: cfg.stars.repStart, built: {}, best: 0, nights: [],
-    layout: defaultLayout(), stats: { safe: 0, perfect: 0, clean: 0, rep: cfg.stars.repStart, bestTake: 0, nights: 0 }, feats: [], hires: {}, promo: { happy: 0 } };
+    layout: defaultLayout(), stats: { safe: 0, perfect: 0, clean: 0, rep: cfg.stars.repStart, bestTake: 0, nights: 0 }, feats: [], hires: {}, promo: { happy: 0 }, pushover: 0 };
 }
 /* An older bar gains what a newer one has, so a saved bar always loads. */
 export function upgradeBar(bar, cfg) {
@@ -59,6 +61,7 @@ export function upgradeBar(bar, cfg) {
   if (!Array.isArray(b.feats)) b.feats = [];
   if (!b.hires || typeof b.hires !== 'object') b.hires = {};
   if (!b.promo || typeof b.promo !== 'object') b.promo = { happy: 0 };
+  if (typeof b.pushover !== 'number') b.pushover = 0;
   return b;
 }
 export function makeCtx(bar, cfg, mapIgnored) {
@@ -80,6 +83,11 @@ export function goalOfNight(cfg, night, seats) {
   return Math.min(cap, g.base + g.perNight * (night - 1));
 }
 /* The chapter the bar is in: the highest whose needs are all built. */
+/* a triangle wave, 0 to 1 and back, one cycle per unit: the fight meter and the wobble use it */
+export function tri(x) { const f = x - Math.floor(x); return f < 0.5 ? f * 2 : 2 - f * 2; }
+export function fightMarker(S, cfg) { return S.fight ? tri((S.tick - S.fight.t0) / (cfg.trouble.fight.periodS * cfg.tickHz)) : 0; }
+/* a drink or two in you makes you better company */
+function hosp(S, cfg) { const st = stageOf(cfg, S.me.buzz); return st === 'chatty' || st === 'loud'; }
 export function chapterOf(cfg, built) {
   let n = 1;
   for (const c of cfg.chapters) if (c.needs.every(id => built[id])) n = Math.max(n, c.n);
@@ -103,10 +111,11 @@ export function startNight(barIn, cfg, mapIgnored) {
     v: cfg.version, no: bar.night, seed: mixSeed(bar.seed, bar.night), rng: 0, tick: 0, phase: 'open', t: 0, iced: false,
     built: { ...bar.built }, bank: bar.cash, rep: bar.rep, goal: goalOfNight(cfg, bar.night, ctx.seats.length), spent: 0, bought: [],
     layout: JSON.parse(JSON.stringify(bar.layout)), feats: bar.feats.slice(), stats0: { ...bar.stats }, newFeats: null,
-    hires: { ...bar.hires }, promo: { ...bar.promo }, rushAt: 0, wages: 0, claimed: [], staff: [], kitchen: [], food: 0, chapter0: chapterOf(cfg, bar.built),
+    hires: { ...bar.hires }, promo: { ...bar.promo }, pushover: bar.pushover, rushAt: 0, wages: 0, claimed: [], staff: [], kitchen: [], food: 0, chapter0: chapterOf(cfg, bar.built),
     player: { x: 1.4, y: 8.4, face: 1, path: [], task: null, at: null, tray: [], fill: 0, pouring: false, walking: false, stage: 0, q0: 0, f0: 0 },
     patrons: [], nextId: 1, seats: ctx.seats.map(() => 0), arrivals: [], rides: ctx.map.rideSpot.map(() => 0),
     take: 0, sales: 0, tips: 0, served: 0, safe: 0, gaveUp: 0, overServed: 0, turned: 0, waste: 0, stuck: 0, waters: 0, guests: 0, perfect: 0, streak: 0, bestStreak: 0,
+    trouble: 0, choice: 0, fight: null, lawsuit: 0, brawls: 0, kicked: 0, fightsWon: 0, fightsLost: 0, myDrinks: 0, me: { buzz: 0 },
     scores: [], fx: [], fxN: 0, queue: [], log: [], done: false, result: null,
   };
   S.rng = S.seed;
@@ -115,7 +124,7 @@ export function startNight(barIn, cfg, mapIgnored) {
     if (!bar.hires[role]) continue;
     S.wages += cfg.hires[role].wage;
     if (!cfg.hires[role].works) continue;
-    const at = role === 'bartender' ? [1.4, 10.5] : [1.4, 6.0];
+    const at = role === 'bartender' ? [1.4, 10.5] : role === 'security' ? [5.0, 1.8] : [1.4, 6.0];
     S.staff.push({ role, x: at[0], y: at[1], face: 1, path: [], tray: [], plan: [], t: 0, pour: null, walking: false, think: 0, claimed: [] });
   }
   /* THE ARRIVALS. Drawn once, up front, so the door list never moves with what the player does. */
@@ -331,6 +340,8 @@ function finish(S, ctx, p) {
   if (p.shortN) s += st.shortPours;
   s += st.water * p.waters;
   if (p.rude) s -= 1;
+  if (p.brawled) s += st.brawl || ctx.cfg.trouble.brawlStars;
+  if (p.cheered) s += ctx.cfg.trouble.fight.cheerStars;
   S.scores.push(clamp(s, st.min, st.max));
   if (p.ride >= 0 && S.rides[p.ride] === p.id) S.rides[p.ride] = 0;
   S.patrons.splice(S.patrons.indexOf(p), 1);
@@ -348,6 +359,14 @@ function payTab(S, ctx, p, withTip) {
 
 function stepPatron(S, ctx, p) {
   const cfg = ctx.cfg, dt = ctx.dt, map = ctx.map;
+  /* TROUBLE: a sloppy patron may start it, one at a time */
+  if (p.seat >= 0 && !S.trouble && !p.cut && (S.phase === 'service' || S.phase === 'last') && (p.state === 'want' || p.state === 'drink' || p.state === 'rest')
+    && STAGE_N[stageOf(cfg, p.buzz)] >= STAGE_N.sloppy) {
+    const T = cfg.trouble, sec = S.staff.some(V => V.role === 'security');
+    const ch = T.chancePerS * dt * (T.kind[p.kind] || 1) * (1 + Math.min(T.pushoverMax, S.pushover) * T.pushoverMul) * (sec ? T.securityMul : 1);
+    if (rngNext(S) < ch) startTrouble(S, ctx, p);
+  }
+  if (p.brawlIn > 0) { p.brawlIn -= dt; if (p.brawlIn <= 0 && p.seat >= 0) { brawl(S, ctx, p); return; } }
   /* sober up a little while seated */
   if (p.buzz > 0 && p.seat >= 0) p.buzz = Math.max(0, p.buzz - cfg.buzz.decayPerS * dt);
   switch (p.state) {
@@ -362,8 +381,14 @@ function stepPatron(S, ctx, p) {
         else askTab(S, ctx, p);
       }
       break;
+    case 'trouble':
+      p.t -= dt;
+      if (p.t <= 0) brawl(S, ctx, p);
+      break;
     case 'want': {
-      let drain = dt;
+      let drain = dt * (hosp(S, cfg) ? cfg.me.patience : 1);
+      const tp = S.trouble && S.trouble !== p.id ? patronById(S, S.trouble) : null;
+      if (tp && tp.seat >= 0 && dist(tp.x, tp.y, p.x, p.y) < cfg.trouble.nearM) drain *= cfg.trouble.nearPatience;
       const seat = ctx.seats[p.seat];
       for (let i = 0; i < ctx.seats.length; i++) {
         const q = S.seats[i] ? S.patrons.find(o => o.id === S.seats[i]) : null;
@@ -476,6 +501,7 @@ function arrive(S, ctx, task) {
   }
   if (p.seat < 0) return;
   P.face = 1;
+  if (p.state === 'trouble') { S.choice = p.id; return; }
   const seated = p.state === 'want' || p.state === 'drink' || p.state === 'settle' || p.state === 'rest';
   if (task.verb === 'cutoff') {
     if (!seated || p.cut) return;
@@ -538,7 +564,7 @@ function handOver(S, ctx, P, p) {
     if (STAGE_N[stage] >= STAGE_N.sloppy) { p.over++; S.overServed++; fx(S, 'over', p.x, p.y, 'Over-served', { id: p.id }); }
     const price = priceOf(S, cfg, c.d);
     p.tab += price;
-    const tipNow = price * cfg.patrons.tipRate * (c.tm != null ? c.tm : c.q) * cfg.buzz.tip[stage] * K.tip * upgradeMul(ctx, 'tip') * vibeMul(ctx, 'tip') * (ctx.seats[p.seat].kind !== 'stool' ? cfg.tables.tip : 1);
+    const tipNow = (hosp(S, cfg) ? cfg.me.tip : 1) * price * cfg.patrons.tipRate * (c.tm != null ? c.tm : c.q) * cfg.buzz.tip[stage] * K.tip * upgradeMul(ctx, 'tip') * vibeMul(ctx, 'tip') * (ctx.seats[p.seat].kind !== 'stool' ? cfg.tables.tip : 1);
     p.tip += tipNow;
     p.qSum += c.q; p.qN++; if (c.short) p.shortN++;
     p.drinks++; S.served++; p.lastDrink = c.d;
@@ -590,7 +616,7 @@ function stepKitchen(S, ctx) {
    closes tabs when there is nothing to pour. Food is yours (or the cook's).
    A patron a hire has taken is claimed, so the goal line leaves them be. */
 const isTable = (ctx, p) => p.seat >= 0 && ctx.seats[p.seat].kind !== 'stool';
-export function covers(ctx, V, p) { return p.seat >= 0 && (ctx.cfg.hires[V.role].works === 'tables' ? isTable(ctx, p) : !isTable(ctx, p)); }
+export function covers(ctx, V, p) { const w = ctx.cfg.hires[V.role].works; return p.seat >= 0 && (w === 'tables' ? isTable(ctx, p) : w === 'stools' ? !isTable(ctx, p) : false); }
 function stationFor(cfg, d) { const D = cfg.drinks[d]; return D.kind === 'water' ? 'sink' : D.kind === 'shot' ? 'shot' : D.kind === 'mixed' ? 'mix' + D.mix : 'tap' + D.tap; }
 function pourTime(cfg, d, H) { const D = cfg.drinks[d]; if (D.kind === 'water') return D.fillS / H.speed; return ((D.kind === 'mixed' ? D.liquorS : 0) + D.fillS) * cfg.pour.good / H.speed; }
 function stepHire(S, ctx, V) {
@@ -640,6 +666,47 @@ function stepHire(S, ctx, V) {
   V.plan.shift();
   if (j.do === 'tab') { if (p.state === 'tab') { payTab(S, ctx, p, true); leave(S, ctx, p); } return; }
   if (!handOver(S, ctx, V, p) && p.state === 'tab') { payTab(S, ctx, p, true); leave(S, ctx, p); }
+}
+
+/* ---------------------------------------------------------------- trouble */
+function startTrouble(S, ctx, p) {
+  S.trouble = p.id; p.want = null; p.troubled = true;
+  setState(S, p, 'trouble', ctx.cfg.trouble.fuseS);
+  say(S, p, pickLine('trouble', p.id + S.tick));
+  fx(S, 'trouble', p.x, p.y, p.name + ' is starting trouble!', { id: p.id });
+}
+function endTrouble(S, p) { if (S.trouble === p.id) S.trouble = 0; if (S.choice === p.id) S.choice = 0; }
+/* out the door, in a cab if they need one: trouble never ends in a drunk drive home */
+function walkOut(S, ctx, p, line) {
+  endTrouble(S, p); p.brawlIn = 0;
+  if (line) say(S, p, pickLine(line, p.id));
+  payTab(S, ctx, p, false); leave(S, ctx, p);
+}
+function brawl(S, ctx, p) {
+  const T = ctx.cfg.trouble;
+  S.brawls++; S.take -= T.brawlCost; S.waste += T.brawlWaste;
+  fx(S, 'brawl', p.x, p.y, 'A brawl broke out!', { id: p.id });
+  /* the nearest few have had enough */
+  const near = S.patrons.filter(q => q !== p && q.seat >= 0 && q.state !== 'trouble').sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y) || a.id - b.id).slice(0, T.brawlLeave);
+  for (const q of near) { q.brawled = true; payTab(S, ctx, q, false); leave(S, ctx, q); }
+  p.brawled = true;
+  walkOut(S, ctx, p, null);
+}
+/* Security: stands by the door; when trouble starts, walks over and walks them out */
+function stepSecurity(S, ctx, V) {
+  const cfg = ctx.cfg, H = cfg.hires.security, dt = ctx.dt, map = ctx.map;
+  if (S.phase !== 'service' && S.phase !== 'last' && S.phase !== 'closing') return;
+  if (V.path.length) { V.walking = true; if (!walk(V, cfg.player.speed * H.speed, dt)) return; }
+  V.walking = false;
+  const p = S.trouble ? patronById(S, S.trouble) : null;
+  if (p && p.seat >= 0) {
+    const sv = clampRoom(map, ctx.seats[p.seat].serve[0], ctx.seats[p.seat].serve[1]);
+    if (dist(V.x, V.y, sv[0], sv[1]) > 0.05) { V.path = route(map, V.x, V.y, sv[0], sv[1]); return; }
+    S.kicked++; fx(S, 'note', V.x, V.y, 'Security walked ' + p.name + ' out.');
+    walkOut(S, ctx, p, 'kicked');
+    return;
+  }
+  if (dist(V.x, V.y, 5.0, 1.8) > 0.3) V.path = route(map, V.x, V.y, 5.0, 1.8);
 }
 
 /* ---------------------------------------------------------------- after hours: the room */
@@ -714,7 +781,7 @@ function apply(S, ctx, c) {
   const [name, a, b, v, w] = c;
   switch (name) {
     case 'goto': {
-      if (S.phase === 'done') return false;
+      if (S.phase === 'done' || S.fight || P.stun > 0) return false;
       if (typeof a !== 'number' || typeof b !== 'number') return false;
       if (P.pouring) stopPour(S, ctx);
       P.at = null; P.fill = 0; P.task = null; P.stage = 0;
@@ -723,7 +790,7 @@ function apply(S, ctx, c) {
       return true;
     }
     case 'use': {
-      if (S.phase === 'done') return false;
+      if (S.phase === 'done' || S.fight || P.stun > 0) return false;
       const task = a === 'p' ? { k: 'p', id: b | 0, verb: v || null } : a === 'pad' ? { k: 'pad', id: String(b) } : { k: 'st', id: String(b) };
       const tg = targetOf(S, ctx, task); if (!tg) return false;
       if (P.pouring) stopPour(S, ctx);
@@ -765,6 +832,50 @@ function apply(S, ctx, c) {
       fx(S, 'hired', 4, 4, h.name, { id: a });
       return true;
     }
+    case 'resolve': {
+      const p = S.choice ? patronById(S, S.choice) : null;
+      if (!p || p.state !== 'trouble') return false;
+      const T = cfg.trouble;
+      if (a === 'kick') { S.kicked++; walkOut(S, ctx, p, 'kicked'); return true; }
+      if (a === 'stay') {
+        endTrouble(S, p); setState(S, p, 'rest', 4);
+        if (rngNext(S) < T.stayBrawl) p.brawlIn = T.fuseS * 0.6;
+        fx(S, 'note', p.x, p.y, 'Fine. Behave.');
+        return true;
+      }
+      if (a === 'fight') { S.choice = 0; S.fight = { id: p.id, t0: S.tick, hits: 0, misses: 0, down: false }; P.path = []; P.task = null; return true; }
+      return false;
+    }
+    case 'swing': {
+      const F = S.fight; if (!F || F.down) return false;
+      const T = cfg.trouble.fight, m = fightMarker(S, cfg), p = patronById(S, F.id);
+      if (m >= 0.5 - T.zone / 2 && m <= 0.5 + T.zone / 2) { F.hits++; fx(S, 'hit', p.x, p.y, 'POW!'); }
+      else { F.misses++; fx(S, 'miss', P.x, P.y, 'OOF!'); }
+      F.t0 = S.tick;
+      if (F.hits >= T.hitsToWin) { F.down = true; fx(S, 'down', p.x, p.y, p.name + ' is down.'); }
+      else if (F.misses >= T.missesToLose) {
+        /* you lose: knocked down, and the word is out that this bar is a pushover */
+        S.fight = null; S.fightsLost++; P.stun = T.stunS;
+        S.pushover = Math.min(cfg.trouble.pushoverMax, S.pushover + 1);
+        setState(S, p, 'trouble', cfg.trouble.fuseS * 0.5);
+        fx(S, 'knocked', P.x, P.y, 'You got knocked down.');
+      }
+      return true;
+    }
+    case 'finish': {
+      const F = S.fight; if (!F || !F.down) return false;
+      const p = patronById(S, F.id); S.fight = null; S.fightsWon++;
+      if (a === 'keep') { S.lawsuit += cfg.trouble.fight.lawsuit; fx(S, 'lawsuit', p.x, p.y, 'That one is going to cost you.'); }
+      else { for (const q of S.patrons) if (q !== p && q.seat >= 0) q.cheered = true; fx(S, 'cheer', p.x, p.y, 'The bar cheers.'); }
+      walkOut(S, ctx, p, null);
+      return true;
+    }
+    case 'drink': {
+      if (!(S.phase === 'service' || S.phase === 'last' || S.phase === 'closing') || P.at || S.fight) return false;
+      S.me.buzz = Math.min(100, S.me.buzz + cfg.me.buzz); S.take -= cfg.me.cost; S.myDrinks++;
+      fx(S, 'mydrink', P.x, P.y, 'Cheers.');
+      return true;
+    }
     case 'promo': {
       if (S.phase !== 'after' || a !== 'happy') return false;
       S.promo.happy = b ? 1 : 0; return true;
@@ -777,7 +888,7 @@ function apply(S, ctx, c) {
   }
   return false;
 }
-export function cashNow(S) { return S.bank + (S.result ? S.result.take + S.result.bonus - S.result.wages : S.take) - S.spent; }
+export function cashNow(S) { return S.bank + (S.result ? S.result.take + S.result.bonus - S.result.wages - S.result.lawsuit : S.take) - S.spent; }
 
 /* ---------------------------------------------------------------- the tick */
 export function step(S, ctx) {
@@ -787,6 +898,10 @@ export function step(S, ctx) {
     const c = S.queue.shift();
     if (apply(S, ctx, c)) S.log.push([S.tick, ...c]);
   }
+  /* a fight stops the room: everyone watches until it is over */
+  if (S.fight) { S.tick++; return; }
+  if (P.stun > 0) P.stun = Math.max(0, P.stun - dt);
+  if (S.me.buzz > 0) S.me.buzz = Math.max(0, S.me.buzz - cfg.me.decayPerS * dt);
   if (S.phase === 'service' || S.phase === 'last') {
     const before = minutesIn(S, cfg);
     S.t += dt;
@@ -814,14 +929,16 @@ export function step(S, ctx) {
       for (const p of S.patrons) if (p.state === 'want' || p.state === 'settle' || p.state === 'rest') askTab(S, ctx, p);
     }
   }
-  if (P.path.length) { P.walking = true; if (walk(P, cfg.player.speed, dt)) { P.walking = false; const t = P.task; P.task = null; if (t) arrive(S, ctx, t); } }
+  if (P.path.length && !(P.stun > 0)) { P.walking = true; if (walk(P, cfg.player.speed * (STAGE_N[stageOf(cfg, S.me.buzz)] >= STAGE_N.sloppy ? cfg.me.slowWalk : 1), dt)) { P.walking = false; const t = P.task; P.task = null; if (t) arrive(S, ctx, t); } }
   else P.walking = false;
   if (P.pouring) {
     const d = cfg.drinks[ctx.map.stations[P.at].drink];
-    P.fill += dt / (d.kind === 'mixed' && !P.stage ? d.liquorS : d.fillS);
+    /* past sloppy yourself, the pour surges and stalls */
+    const wob = STAGE_N[stageOf(cfg, S.me.buzz)] >= STAGE_N.sloppy ? 1 + cfg.me.wobble * (tri(S.tick / 7) * 2 - 1) : 1;
+    P.fill += dt / (d.kind === 'mixed' && !P.stage ? d.liquorS : d.fillS) * wob;
     if (P.fill >= cfg.pour.over) stopPour(S, ctx);
   }
-  for (const V of S.staff) stepHire(S, ctx, V);
+  for (const V of S.staff) { if (V.role === 'security') stepSecurity(S, ctx, V); else stepHire(S, ctx, V); }
   if (S.kitchen.length) stepKitchen(S, ctx);
   for (const p of S.patrons.slice()) {
     stepPatron(S, ctx, p);
@@ -844,7 +961,7 @@ function close(S, ctx) {
   const goalMet = take >= S.goal;
   const bonus = goalMet ? cfg.economy.goalBonus : 0;
   const rep = Math.round((S.rep * cfg.stars.repKeep + stars * (1 - cfg.stars.repKeep)) * 100) / 100;
-  const r = { no: S.no, take, wages: S.wages, sales: S.sales, tips: S.tips, served: S.served, guests: S.guests, safe: S.safe, gaveUp: S.gaveUp,
+  const r = { no: S.no, take, wages: S.wages, lawsuit: S.lawsuit, brawls: S.brawls, kicked: S.kicked, fightsWon: S.fightsWon, fightsLost: S.fightsLost, myDrinks: S.myDrinks, sales: S.sales, tips: S.tips, served: S.served, guests: S.guests, safe: S.safe, gaveUp: S.gaveUp,
     overServed: S.overServed, food: S.food, bestStreak: S.bestStreak, turned: S.turned, waste: S.waste, waters: S.waters, perfect: S.perfect, stars, goal: S.goal, goalMet, bonus, rep, stuck: S.stuck, ticks: S.tick };
   r.checksum = checksum(JSON.stringify(r));
   S.result = r;
@@ -855,6 +972,7 @@ function close(S, ctx) {
   S.phase = 'closed';
   S.player.path = []; S.player.task = null; S.player.at = null; S.player.tray = []; S.player.pouring = false;
   for (const V of S.staff) { V.plan = []; V.tray = []; V.pour = null; V.path = []; V.claimed = []; }
+  S.trouble = 0; S.choice = 0; S.fight = null; S.player.stun = 0;
   S.player.x = 1.4; S.player.y = Math.min(8.4, ctx.map.counter.y1 - 1);
 }
 export function statsAfter(stats, r, cfg) {
@@ -873,7 +991,7 @@ export function endNight(S, ctx, barIn) {
   const r = S.result;
   const next = {
     ...bar, night: bar.night + 1, cash: cashNow(S), rep: r.rep, built: { ...S.built }, best: Math.max(bar.best || 0, r.take),
-    layout: JSON.parse(JSON.stringify(S.layout)), stats: statsAfter(bar.stats, r, ctx.cfg), feats: S.feats.slice(), hires: { ...S.hires }, promo: { ...S.promo },
+    layout: JSON.parse(JSON.stringify(S.layout)), stats: statsAfter(bar.stats, r, ctx.cfg), feats: S.feats.slice(), hires: { ...S.hires }, promo: { ...S.promo }, pushover: Math.max(0, S.pushover - ctx.cfg.trouble.pushoverDecay),
     nights: [...(bar.nights || []).slice(-29), { no: r.no, take: r.take, stars: r.stars, safe: r.safe, goalMet: r.goalMet, bought: S.bought.slice() }],
   };
   return { bar: next, result: { ...r, spent: S.spent, bought: S.bought.slice(), cashAfter: next.cash, feats: S.newFeats.slice() } };
@@ -943,6 +1061,14 @@ export function goalOf(S, ctx) {
   const byPat = (a, b) => a.pat - b.pat || a.id - b.id;
   const pat = (p, verb) => ({ act: 'use', k: 'p', id: p.id, verb: verb || null, key: 'p:' + p.id + ':' + (verb || '') });
   const near = (p) => { const s = ctx.seats[p.seat]; return dist(P.x, P.y, s.serve[0], s.serve[1]); };
+  /* TROUBLE comes first: a fight in progress, a choice to make, someone starting it */
+  if (S.fight) {
+    if (S.fight.down) return { text: 'Walk them out, or keep swinging?', act: 'finish', key: 'finish' };
+    return { text: 'Swing when the marker is in the middle.', act: 'fight', key: 'fight' };
+  }
+  if (P.stun > 0) return { text: 'You are seeing stars. Hang on.', act: 'wait', key: 'stun', x: P.x, y: P.y };
+  if (S.choice) { const c = patronById(S, S.choice); if (c && c.state === 'trouble') return { text: 'Kick ' + c.name + ' out, let them stay, or fight?', act: 'choose', key: 'choose:' + c.id }; }
+  if (S.trouble && !S.staff.some(V => V.role === 'security')) { const c = patronById(S, S.trouble); if (c && c.seat >= 0) return { text: c.name + ' is starting trouble. Deal with it.', ...pat(c) }; }
   const ride = S.patrons.filter(p => p.state === 'ride').sort((a, b) => a.id - b.id)[0];
   const wants = seated.filter(p => p.state === 'want').sort(byPat);
   const ok = (p) => STAGE_N[stageOf(cfg, p.buzz)] < STAGE_N.sloppy;

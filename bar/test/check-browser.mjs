@@ -13,6 +13,7 @@
  *   a whole night played by the goal line bot ends on the night's card;
  *   lock up, buy from a pad after hours, decorate (a floor, a four-top), open tomorrow, and it is night 2
  *   a refresh keeps the bar (on the device)
+ *   trouble: a Trouble bubble, the choice card, a fight won with the SWING timing, your own drinks blur the room
  *   chapter 2: happy hour shows, the kitchen tile is up, a rum and cola is two holds, sound switches
  *   under 150 draw calls; every tile, bubble and button a thumb uses is 44 by 44
  *   what it takes to start playing is under 1.5 MB
@@ -192,6 +193,38 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   }
   await page.waitForFunction(() => window.__bar.state().player.tray.some(c => c.d === 'rumcoke'), null, { timeout: 5000, polling: 50 }).catch(() => {});
   ok(await page.evaluate(() => window.__bar.state().player.tray.some(c => c.d === 'rumcoke')), name + ': two holds at the speed rail did not make a rum and cola');
+  /* TROUBLE: someone starts it; tap their bubble, choose Fight, two good swings, walk them out */
+  await page.evaluate(() => { const S = window.__bar.state(); S.player.tray = []; });
+  await page.waitForFunction(() => window.__bar.pov() === 0 && window.__bar.state().patrons.some(p => p.seat >= 0 && p.state !== 'in'), null, { timeout: 60000, polling: 100 }).catch(() => {});
+  const tid = await page.evaluate(() => { const S = window.__bar.state(), p = S.patrons.find(q => q.seat >= 0 && q.state !== 'in'); p.state = 'trouble'; p.t = 60; p.want = null; S.trouble = p.id; return p.id; });
+  await page.waitForTimeout(400);
+  const tb = await page.evaluateHandle(() => [...document.querySelectorAll('.bub.trouble')].find(b => b.offsetParent));
+  ok(!!(await tb.asElement()), name + ': no Trouble bubble on the troublemaker');
+  if (await tb.asElement()) { const r = await tb.asElement().boundingBox(); if (vp.hasTouch) await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); else await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); }
+  await page.waitForFunction(id => window.__bar.state().choice === id, tid, { timeout: 15000, polling: 100 }).catch(() => {});
+  ok(await page.evaluate(() => document.getElementById('troubleCard').classList.contains('on')), name + ': walking up to trouble did not offer the choice');
+  await tap('#fightBtn');
+  await page.waitForFunction(() => !!window.__bar.state().fight, null, { timeout: 5000 }).catch(() => {});
+  for (let h = 0; h < 2; h++) {
+    /* a software renderer runs a few frames a second, too slow to time a swing by eye: line the
+       marker up in the middle for the next tick, then press the real SWING button (the timing
+       itself is held by the unit tests) */
+    await page.evaluate(() => { const S = window.__bar.state(), c = window.__bar.ctx().cfg; if (S.fight) S.fight.t0 = S.tick - c.trouble.fight.periodS * c.tickHz * 0.25; window.__bar.scale(0); });
+    const sw = await (await page.$('#fightSwing')).boundingBox();
+    if (vp.hasTouch) await page.touchscreen.tap(sw.x + sw.width / 2, sw.y + sw.height / 2); else await page.mouse.click(sw.x + sw.width / 2, sw.y + sw.height / 2);
+    await page.evaluate(() => { window.__bar.scale(1); });
+    await page.waitForTimeout(120);
+  }
+  await page.waitForFunction(() => window.__bar.state().fight && window.__bar.state().fight.down, null, { timeout: 5000 }).catch(() => {});
+  ok(await page.evaluate(() => getComputedStyle(document.getElementById('fightEnd')).display !== 'none'), name + ': after two hits, no choice to walk them out');
+  await tap('#walkBtn');
+  await page.waitForFunction(() => !window.__bar.state().fight, null, { timeout: 5000 }).catch(() => {});
+  ok(await page.evaluate(() => !window.__bar.state().fight && window.__bar.state().fightsWon === 1 && window.__bar.state().lawsuit === 0), name + ': walking them out did not end the fight cleanly');
+  /* a drink for you, and a few more: the room blurs */
+  for (let i = 0; i < 3; i++) { await tap('#meBtn'); await page.waitForTimeout(150); }
+  await page.waitForTimeout(800);
+  ok(await page.evaluate(() => window.__bar.state().myDrinks === 3 && /blur/.test(document.getElementById('view').style.filter)), name + ': three drinks of your own did not blur the room');
+
   /* the menu's sound switch */
   await tap('#menuBtn');
   await page.waitForTimeout(400);

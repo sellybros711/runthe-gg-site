@@ -2361,8 +2361,8 @@
   },
   "bar/index.html": {
     "main.js": {
-      "v": "5",
-      "sha": "56d487c836eed4df"
+      "v": "6",
+      "sha": "ab939030a875a060"
     }
   },
   "baseball/index.html": {
@@ -3507,32 +3507,32 @@
   },
   "bar/main.js": {
     "config.js": {
-      "v": "5",
-      "sha": "5f52cb174548149f"
+      "v": "6",
+      "sha": "9ce809bcb5475396"
     },
     "map.js": {
       "v": "3",
       "sha": "8ed1a68e402160b6"
     },
     "sim.js": {
-      "v": "5",
-      "sha": "774c8faddadd605b"
+      "v": "6",
+      "sha": "2ac06fa9563beffc"
     },
     "bot.js": {
-      "v": "3",
-      "sha": "7e41f3f306fff1b8"
+      "v": "4",
+      "sha": "f5fcb3654135b24c"
     },
     "store.js": {
       "v": "1",
       "sha": "ee0300afe3c491ea"
     },
     "render.js": {
-      "v": "4",
-      "sha": "7fd51637c7c56735"
+      "v": "5",
+      "sha": "f7acbb5276a424ba"
     },
     "sound.js": {
-      "v": "1",
-      "sha": "c8878ba2e93a8e9d"
+      "v": "2",
+      "sha": "81114df2a2512a58"
     }
   },
   "course/main.js": {
@@ -3665,8 +3665,8 @@
   },
   "bar/bot.js": {
     "sim.js": {
-      "v": "5",
-      "sha": "774c8faddadd605b"
+      "v": "6",
+      "sha": "2ac06fa9563beffc"
     }
   },
   "bar/render.js": {

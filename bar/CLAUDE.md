@@ -15,7 +15,9 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
 - **Nobody drives home drunk.** There is no outcome where a patron who needs a ride leaves without
   one: they wait at the door, and the night does not close until a cab comes. A test holds it.
 - **Being a good bartender wins.** Water, a cab and cutting off a sloppy patron earn stars; serving
-  one costs stars. Drunkenness is played warm and funny, never cruel.
+  one costs stars. Drunkenness is played warm and funny, never cruel. Trouble is slapstick: kicking a
+  troublemaker out or Security is the safe play; a fight can cost you (a lawsuit, a pushover name), and a
+  kicked-out drunk still leaves in a cab.
 - **Device saves only in phase 1** (the owner, 2026-11-30). No server code and no SQL yet.
 - **Every upgrade is seen.** A bought upgrade, piece, style or expansion is a thing in the room, and a
   new one rises in with dust.

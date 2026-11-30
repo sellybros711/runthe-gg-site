@@ -78,6 +78,20 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 - **Happy hour** (`happy`): set after hours in Decorate, Room. Cheaper drinks early, more walk in.
 - **The station rail**: the station tiles sit in a fixed rail down the right edge, in the bar's order.
 
+## Trouble (2026-11-30)
+
+- **Trouble** (`trouble`): a sloppy patron may start it (more often for the party crowd and a bar known
+  as a pushover, less with Security). A red Trouble bubble with a fuse. Left alone, it boils over into a
+  brawl: money, broken glass, the nearest patrons walk, stars drop.
+- **Your call**, when you walk up: kick them out (in a cab if they need one: trouble never ends in a
+  drunk drive home), let them stay (it may boil over anyway), or fight.
+- **The fight** stops the room: a timing meter and a SWING button. Two hits and they are down: walk them
+  out (the bar cheers) or keep swinging (a lawsuit lands on the night's card). Two misses and you are
+  knocked down for a few seconds, and the bar is a pushover for a while (`pushover`, carried across nights).
+- **Security** (a Chapter 2 hire): stands by the door and walks trouble out; trouble starts less often.
+- **A drink for you** (`me`): "Have one" costs the drink from the take. A little makes you good company
+  (tips and patience up); too much and the room blurs, your pours wobble and you walk slower.
+
 ## Scripts
 
 ```
