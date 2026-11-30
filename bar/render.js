@@ -12,7 +12,7 @@
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot } from './room.js?v=2';
-import { createPov } from './pov.js?v=2';
+import { createPov } from './pov.js?v=3';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=3';
 
 const TAU = Math.PI * 2;
@@ -30,6 +30,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
   renderer.shadowMap.enabled = true;
+  renderer.localClippingEnabled = true;   // the pour's liquid is clipped flat at its level
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x120c0b);
@@ -355,7 +356,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     if (P.walking && P.path.length) { const [tx, ty] = P.path[0]; pyaw = Math.abs(tx - P.x) + Math.abs(ty - P.y) > 0.02 ? Math.atan2(tx - P.x, P.y - ty) : (smooth.get('me') || { yaw: pyaw }).yaw; }
     if (S.phase === 'after' && !P.walking) pyaw = 0;
     const carry = P.pouring ? [ctx.map.stations[P.at].drink] : P.tray.map(c => c.d);
-    putFigure('me', P.x, P.y, pyaw, pmode, time, 0, 4242, { shirt: 0xf3efe6, pants: 0x22252b, apron: true, carry, fill: P.pouring ? P.fill : 1 });
+    putFigure('me', P.x, P.y, pyaw, pmode, time, 0, 4242, { shirt: 0xf3efe6, pants: 0x22252b, apron: true, carry, fill: P.pouring ? P.fill : 1, trayAlways: !P.pouring });
     /* the server, in a red polo */
     for (const V of (S.phase !== 'after' && S.phase !== 'closed' ? S.staff || [] : [])) {
       let vy = Math.PI / 2;
@@ -424,12 +425,16 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     const atPour = !!P.at && !!ctx.map.stations[P.at].drink && ctx.map.stations[P.at].drink !== 'water';
     if (atPour) povAt = P.at;
     if (atPour && ctx.map.stations[P.at].drink !== povDrink) { povDrink = ctx.map.stations[P.at].drink; pov.setStation(povDrink); }
-    if (P.lastPour && P.lastPour.tick !== lastPourTick) { lastPourTick = P.lastPour.tick; if (povBlend > 0.3) { povHold = time + 0.4; povEndFill = P.lastPour.f; } }
+    if (P.lastPour && P.lastPour.tick !== lastPourTick) { lastPourTick = P.lastPour.tick; if (povBlend > 0.3) { povHold = time + 0.75; povEndFill = P.lastPour.f; } }
     const wantPov = atPour || time < povHold;
     povBlend = Math.max(0, Math.min(1, povBlend + (wantPov ? 1 : -1) * frameDt / 0.35));
     frameCam(frameDt, P.x);
     if (povBlend >= 0.5) {
-      pov.update(P.fill, P.pouring, time, time < povHold ? povEndFill : null, P.stage || 0, P.f0 || 0);
+      const pd = cfg.drinks[povDrink] || cfg.drinks.lager;
+      /* after a pour: the full glass shows for a moment, then slides onto the tray */
+      const showing = time < povHold - 0.45, trayNow = P.tray.map(c => c.d);
+      pov.update({ fill: P.fill, pouring: P.pouring, t: time, endFill: showing ? povEndFill : null, stage: P.stage || 0, f0: P.f0 || 0,
+        rate: 1 / (pd.kind === 'mixed' && !P.stage ? pd.liquorS : pd.fillS), tray: showing ? trayNow.slice(0, -1) : trayNow });
       renderer.render(pov.scene, pov.camera);
     } else {
       if (povBlend > 0) {

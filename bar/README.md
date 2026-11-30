@@ -22,7 +22,7 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 | `bot.js` | a player who only follows the goal line. The headless script, the tests and the browser check play nights with it |
 | `render.js` | the renderer: the camera (follows in a wide room, a drag pans), people as instanced parts (the whole crowd is about ten draw calls), upgrades and pieces rising in, the placing ghost |
 | `room.js` | the room and the decor, built from the layout in its styles and baked into a few meshes |
-| `pov.js` | the pour up close: the glass, the tap and your hand, the stream, the head, the green rings; the bottle for a shot; the bottle then the soda gun for a mixed drink |
+| `pov.js` | the pour up close, as liquid: the drink is clipped flat at its level in the world (so a tilted pint keeps a level surface), a surface that ripples where the stream lands and sloshes as the glass comes upright, a head of foam, rising bubbles, a stream that arcs from a bottle under gravity, splashes and drips; the fill is smoothed between the sim's ticks. A pint starts tilted under the tap. A finished drink slides onto the tray beside the glass |
 | `sound.js` | every sound, synthesized with Web Audio (no files): the pour, glasses, the register, the bells, the crowd, the jukebox's band. Starts on the first tap; mute is in the menu |
 | `main.js`, `index.html` | the loop, the HUD, the overlays (station tiles, patrons' bubbles and buzz tags), the pour sheet, the cards |
 | `store.js` | the bar on the device (one localStorage key) |
@@ -48,7 +48,7 @@ holds that. Launching is one deliberate commit that flips two flags in that file
   more people in.
 - **Upgrades:** the third tap (Dark beer), the jukebox (they stay for one more), the TV (more walk in).
   Each is a pad after hours, and rises into the room when bought.
-- **The tray:** you carry up to `player.tray` drinks. The goal line adds another order while the first
+- **The tray:** you carry up to `player.tray` drinks, shown all through service at the bottom left (a spot per drink), in the close-up beside the glass, and in the bartender's hand. The goal line adds another order while the first
   has time to spare, so a round for a table is one trip.
 - **Decorate (after hours):** every surface has styles (floor, walls, bar top, stools, neon, lamps); a
   style is bought once and switched back free. Seats (tables, booths, high-tops, picnic tables) and

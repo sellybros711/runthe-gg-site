@@ -96,13 +96,21 @@ body.pov #top .pill:not(:first-child){opacity:.75}
 body.pov #goal{display:none}
 .float.big{font-size:34px;font-weight:900;animation-duration:1.6s}
 
-/* the tray: what you are carrying, and a way to pour it out */
-#tray{position:fixed;left:12px;bottom:calc(var(--sb) + 70px);z-index:6;display:none;align-items:center;gap:6px;border-radius:18px;padding:6px 6px 6px 10px}
+/* the tray: always in view during service, a spot for every drink it holds */
+#tray{position:fixed;left:12px;bottom:calc(var(--sb) + 70px);z-index:6;display:none;align-items:center;gap:8px;border-radius:18px;padding:6px 8px 6px 12px}
 #tray.on{display:flex}
-#trayItems{display:flex;align-items:center;gap:2px}
-#trayItems svg{width:26px;height:26px}
-#trayItems small{font-weight:800;color:var(--ink2);margin-left:4px;font-size:11px}
+#tray.pop{animation:trayPop .35s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes trayPop{40%{transform:scale(1.12)}}
+#trayItems{display:flex;align-items:center;gap:6px}
+#trayItems b{font:900 11px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--amber2)}
+#trayItems .slots{display:flex;gap:4px}
+#trayItems .tslot{width:34px;height:34px;border-radius:50%;border:2px dashed rgba(255,207,122,.45);display:flex;align-items:center;justify-content:center}
+#trayItems .tslot.on{border:2px solid var(--amber2);background:rgba(255,191,92,.15)}
+#trayItems .tslot svg{width:24px;height:24px}
+#trayItems small{font-weight:800;color:var(--ink2);font-size:11px;white-space:nowrap}
+#tray.full #trayItems small{color:var(--amber2)}
 #dumpBtn{border:0;min-height:44px;border-radius:14px;padding:0 12px;font:850 13px system-ui,sans-serif;background:rgba(255,230,190,.1)}
+#pourTray{font-weight:850;color:var(--amber2);font-size:13px;display:block;margin-top:2px}
 
 /* DECORATE: a sheet of tabs and rows; while placing it shrinks to a bar */
 #decoBtn{position:fixed;left:12px;bottom:calc(var(--sb) + 70px);z-index:6;display:none;width:auto}
@@ -188,7 +196,7 @@ body.after #endNight{display:block}
 </div>
 
 <div id="pour" aria-live="polite">
-  <div id="pourHead"><b id="pourName">Lager</b><span id="pourWait"></span></div>
+  <div id="pourHead"><b id="pourName">Lager</b><span id="pourWait"></span><span id="pourTray"></span></div>
   <div id="pourHint">Hold. Let go between the <i>green rings</i>.</div>
   <button id="hold" aria-label="Hold to pour">HOLD</button>
 </div>
@@ -243,7 +251,7 @@ body.after #endNight{display:block}
     <li>The colored tag is their buzz: chatty, loud, sloppy, done. Loud and chatty tip more.</li>
     <li>Sloppy? Pour them a water. Tap the tag to cut them off.</li>
     <li>Nobody drives home drunk. Call them a cab from the phone. A safe ride home earns stars.</li>
-    <li>You carry a tray. Pour a few, then walk them out to the tables.</li>
+    <li>You carry a tray: it holds three drinks. Pour a round, then walk it out. The tray at the bottom left shows what is on it.</li>
     <li>After close, walk to a pad and buy upgrades. Decorate to make the bar yours: floors, walls, tables, booths, a bigger room, the patio.</li>
     <li>Some looks unlock when you do something great. The night's card says when.</li>
     <li>Rushes hit after work and late at night. Set a happy hour after close: cheaper drinks, more people.</li>
@@ -252,6 +260,6 @@ body.after #endNight{display:block}
   <div class="btns"><button class="btn" id="howClose">Got it</button></div>
 </section>
 
-<script type="module" src="main.js?v=3"></script>
+<script type="module" src="main.js?v=4"></script>
 </body>
 </html>

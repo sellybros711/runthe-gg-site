@@ -67,6 +67,10 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.waitForFunction(() => window.__bar.state().phase === 'service', null, { timeout: 10000 }).catch(() => {});
   ok(await page.evaluate(() => window.__bar.state().phase) === 'service', name + ': the sign did not open the bar');
 
+  /* the tray is in view through service, with a spot for every drink it holds */
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(() => document.getElementById('tray').classList.contains('on') && document.querySelectorAll('#trayItems .tslot').length === window.__bar.ctx().cfg.player.tray), name + ': the tray and its spots are not shown during service');
+
   /* a tap on the floor walks there */
   const from = await page.evaluate(() => ({ x: window.__bar.state().player.x, y: window.__bar.state().player.y }));
   const spot = await page.evaluate(() => window.__bar.project(5.5, 6.5, 0));

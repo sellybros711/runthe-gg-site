@@ -34,6 +34,8 @@ export const LINES = Object.freeze({
   spill: ['Whoops.', 'My bad!'],
   food: ['Ooh, wings!', 'Now we are talking.', 'You read my mind.', 'Carbs. Yes.'],
 });
+/* 'a Lager', 'an Amber' */
+const an = (w) => (/^[AEIOU]/i.test(w) ? 'an ' : 'a ') + w;
 const pickLine = (k, n) => LINES[k][((n % LINES[k].length) + LINES[k].length) % LINES[k].length];
 
 const REGULARS = ['Dot', 'Big Al', 'Sully', 'Marisol', 'Hank', 'June'];
@@ -953,7 +955,7 @@ export function goalOf(S, ctx) {
       return { text: w.name + ' is sloppy. Pour a water instead.', ...st('sink') };
     }
     const d = cfg.drinks[w.want];
-    return { text: (d.kind === 'mixed' ? 'Make a ' : 'Pour a ') + d.name + ' for ' + w.name + '.', ...st(stationFor(cfg, w.want)) };
+    return { text: (d.kind === 'mixed' ? 'Make ' : 'Pour ') + an(d.name) + ' for ' + w.name + '.', ...st(stationFor(cfg, w.want)) };
   }
   /* THE TRAY. Match what is on it to who wants it, most urgent first. */
   if (P.tray.length) {

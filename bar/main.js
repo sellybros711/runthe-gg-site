@@ -11,12 +11,12 @@
  * fits; a wall piece goes on a wall spot. Everything is a sim command.
  *
  * ?debug shows the frame rate and draw calls. window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=3';
+import { CONFIG, GAME } from './config.js?v=4';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=3';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterOf, chapterName, happyNow, priceOf } from './sim.js?v=3';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterOf, chapterName, happyNow, priceOf } from './sim.js?v=4';
 import { makeBot } from './bot.js?v=3';
 import { createStore } from './store.js?v=1';
-import { createRenderer } from './render.js?v=3';
+import { createRenderer } from './render.js?v=4';
 import { createSound } from './sound.js?v=1';
 
 const $ = (id) => document.getElementById(id);
@@ -225,9 +225,21 @@ function drawHud() {
   }
   /* the tray: what is in hand */
   const tray = $('tray');
-  tray.classList.toggle('on', P.tray.length > 0 && renderer.pov() < 0.2 && S.phase !== 'after');
+  /* THE TRAY, always in view during service: a spot for every drink it holds, filled as you pour */
+  const serving = S.phase === 'service' || S.phase === 'last' || S.phase === 'closing';
+  tray.classList.toggle('on', serving && renderer.pov() < 0.2);
+  tray.classList.toggle('full', P.tray.length >= CONFIG.player.tray);
   const tk = P.tray.map(c => c.d).join(',');
-  if (tray.dataset.k !== tk) { tray.dataset.k = tk; $('trayItems').innerHTML = P.tray.map(c => drinkIcon(c.d)).join('') + '<small>' + P.tray.length + ' of ' + CONFIG.player.tray + '</small>'; }
+  if (tray.dataset.k !== tk) {
+    const grew = tk.length > (tray.dataset.k || '').length;
+    tray.dataset.k = tk;
+    let html = '<b>Tray</b><span class="slots">';
+    for (let i = 0; i < CONFIG.player.tray; i++) html += P.tray[i] ? '<i class="tslot on">' + drinkIcon(P.tray[i].d) + '</i>' : '<i class="tslot"></i>';
+    $('trayItems').innerHTML = html + '</span><small>' + (P.tray.length >= CONFIG.player.tray ? 'Full' : P.tray.length ? (CONFIG.player.tray - P.tray.length) + ' more fit' : 'Holds ' + CONFIG.player.tray) + '</small>';
+    $('dumpBtn').style.display = P.tray.length ? '' : 'none';
+    if (grew) { tray.classList.remove('pop'); void tray.offsetWidth; tray.classList.add('pop'); }
+  }
+  $('pourTray').textContent = 'Tray ' + P.tray.length + ' of ' + CONFIG.player.tray;
   document.body.classList.toggle('after', after);
   /* the pad under the player, after hours */
   const pad = !deco.open && padAt(S, ctx), card = $('padCard');
