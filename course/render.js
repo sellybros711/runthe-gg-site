@@ -406,7 +406,22 @@ export function createRenderer(canvas, map, cfg) {
     for (const h of [0.45, 0.8]) B.quad(x0 - nx, h, -(y0 - ny), x1 - nx, h, -(y1 - ny), x1 + nx, h + 0.12, -(y1 + ny), x0 + nx, h + 0.12, -(y0 + ny), C.white);
   }
   function windows(B, x, y, w, zf, y0, n) { for (let i = 0; i < n; i++) B.quad(x - w / 2 + (i + 0.3) * w / n, y0, zf, x - w / 2 + (i + 0.7) * w / n, y0, zf, x - w / 2 + (i + 0.7) * w / n, y0 + 1, zf, x - w / 2 + (i + 0.3) * w / n, y0 + 1, zf, C.glass); }
-  function house(B, x, y, w, d, h, wall, roof, rh, model, mw) { if (model && place(model, x, y, w / mw, 0)) return true; B.box(x, y, w, d, 0, h, wall, wall); B.gable(x, y, w + 0.8, d + 0.8, h, rh || 1.4, roof); return false; }
+  /* EVERY SMALL BUILDING is one family with the clubhouse: a stone base, boarded walls, a trim board under the eaves,
+     a roof whose gable end faces the camera, a door and a window on the front. (The kit models are no longer used
+     for buildings: they were another style, and from this camera they were mostly grey roof.) */
+  function house(B, x, y, w, d, h, wall, roof, rh) {
+    const H = h + 0.5, zf = y - d / 2, TRIM = 0xfffdf6, STONE = 0xb9b2a4;
+    B.box(x, y, w + 0.4, d + 0.4, 0, 0.4, STONE, STONE);
+    B.box(x, y, w, d, 0.4, H - 0.4, wall, wall);
+    B.box(x, y, w + 0.24, d + 0.24, H, 0.18, TRIM, TRIM);
+    B.gableY(x, y, w + 1.1, d + 1.2, H + 0.16, (rh || 1.2) + w * 0.12, roof, wall);
+    B.box(x, y, 0.3, d + 1.3, H + 0.2 + (rh || 1.2) + w * 0.12, 0.12, TRIM, TRIM);
+    /* the front: a door, and a window where there is room */
+    const dw = Math.min(1.1, w * 0.32);
+    B.box(x - w * 0.2, zf - 0.03, dw + 0.24, 0.06, 0.4, 2.0, TRIM, TRIM); B.box(x - w * 0.2, zf - 0.06, dw, 0.06, 0.4, 1.85, C.wood, C.wood);
+    if (w >= 3) { B.box(x + w * 0.22, zf - 0.03, 1.2, 0.06, 1.15, 1.25, TRIM, TRIM); B.box(x + w * 0.22, zf - 0.06, 0.96, 0.06, 1.27, 1.01, 0x9fd8f2, 0x9fd8f2); B.box(x + w * 0.22, zf - 0.09, 0.96, 0.04, 1.74, 0.07, TRIM, TRIM); }
+    return false;
+  }
   function car(B, x, y, i) { B.disc(x + 0.3, y - 0.3, 1.5, 0.045, C.shade, 8); if (place(AUTOS[i % AUTOS.length], x, y, 1.15, i % 2 ? Math.PI : 0)) return; const c = CARS[i % CARS.length]; B.box(x, y, 1.5, 2.8, 0.25, 0.6, c); B.box(x, y - 0.15, 1.3, 1.5, 0.85, 0.5, C.glass, c); B.disc(x + 0.3, y - 0.3, 1.5, 0.045, C.shade, 8); }
 
   function rebuild(S, ctx) {
@@ -421,6 +436,17 @@ export function createRenderer(canvas, map, cfg) {
     B.rect((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, b.x1 - b.x0 + 160, b.y1 - b.y0 + 160, 0, C.rough);
     /* the ground is not one flat colour: soft patches of lighter and darker grass */
     for (let i = 0; i < 150; i++) B.disc(b.x0 + hash(i) * (map.road.x - 6 - b.x0), b.y0 + hash(i + 500) * (b.y1 - b.y0), 2.5 + hash(i + 900) * 4.5, 0.008 + (i % 5) * 0.001, i % 2 ? C.rough2 : C.rough3, 9);
+    /* the rough is alive: clumps of longer grass, a few daisies and stones, kept off the holes, the paths' middle and the buildings */
+    const nearHole = (x, y) => { for (const h of HOLES) for (let i = 1; i < h.line.length; i++) { const p0 = h.line[i - 1], p1 = h.line[i], vx = p1.x - p0.x, vy = p1.y - p0.y, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / (vx * vx + vy * vy))); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < d.fairwayHalf + 3.6) return true; } return false; };
+    const blocked = (x, y) => Math.abs(x - map.clubhouse.x) < 9 && Math.abs(y - map.clubhouse.y) < 7 || Math.abs(x - map.parking.x) < 10 && Math.abs(y - map.parking.y) < 6.5 || nearHole(x, y);
+    for (let i = 0; i < 520; i++) {
+      const gx = b.x0 + hash(i * 3 + 11) * (map.road.x - 8 - b.x0), gy = b.y0 + hash(i * 3 + 12) * (b.y1 - b.y0);
+      if (blocked(gx, gy)) continue;
+      const kind = i % 9;
+      if (kind === 0) { B.cyl(gx, gy, 0.32 + hash(i) * 0.25, 0.2, 0, 0.26, C.rock, 6); continue; }
+      if (kind === 1) { for (let k = 0; k < 4; k++) { const fx = gx + (hash(i + k * 7) - 0.5) * 1.4, fy = gy + (hash(i + k * 9) - 0.5) * 1.4; B.cyl(fx, fy, 0.03, 0.03, 0, 0.3, C.leaf, 4); B.cyl(fx, fy, 0.14, 0.14, 0.3, 0.05, k % 2 ? 0xffffff : 0xffe066, 6); } continue; }
+      for (let k = 0; k < 3; k++) B.cyl(gx + (hash(i + k * 5) - 0.5) * 0.7, gy + (hash(i + k * 6) - 0.5) * 0.7, 0.2, 0, 0, 0.42 + hash(i + k) * 0.3, k % 2 ? C.rough3 : C.leaf2, 4);
+    }
     /* the back nine tract, the road and its fence */
     const bn = map.backNine;
     B.rect((bn.x0 + bn.x1) / 2, (bn.y0 + bn.y1) / 2, bn.x1 - bn.x0, bn.y1 - bn.y0, 0.02, C.raw);
@@ -552,12 +578,12 @@ export function createRenderer(canvas, map, cfg) {
     /* the mower shed */
     const sh = map.shed, sd = T('shed');
     B.disc(sh.x + 1, sh.y - 0.8, 4, 0.03, C.shade, 10);
-    if (!place('building-type-g', sh.x, sh.y, sh.w / 1.45, 0)) {
+    {
       house(B, sh.x, sh.y, sh.w, sh.d, sh.h, sd >= 2 ? C.barn : C.wood, C.roof, 1.2);
       B.quad(sh.x - 1.1, 0, -(sh.y - sh.d / 2) + 0.02, sh.x + 1.1, 0, -(sh.y - sh.d / 2) + 0.02, sh.x + 1.1, 2.2, -(sh.y - sh.d / 2) + 0.02, sh.x - 1.1, 2.2, -(sh.y - sh.d / 2) + 0.02, C.dark);
       if (sd >= 1) { B.cyl(sh.x - sh.w / 2 - 1.1, sh.y, 0.6, 0.6, 0, 1.3, C.bad, 8); B.box(sh.x + sh.w / 2 + 0.6, sh.y - 0.5, 0.5, 1.6, 0, 1.4, C.trunk); }
       if (sd >= 3) house(B, sh.x - sh.w / 2 - 2.2, sh.y + 4.2, 3.4, 3, 2.4, C.barn, C.roof, 1.0);
-    } else if (sd >= 1) { B.cyl(sh.x - sh.w / 2 - 1.1, sh.y, 0.6, 0.6, 0, 1.3, C.bad, 8); if (sd >= 3) place('building-type-k', sh.x - sh.w / 2 - 2.6, sh.y + 4.4, 3.2, 0); }
+    }
 
     /* the cart barn, once built */
     if (L['cart_barn:st'] === 'done') {
