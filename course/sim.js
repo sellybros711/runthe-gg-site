@@ -247,7 +247,7 @@ function layoutDesign(S, cfg) {
 /* How each thing looks: -1 not built, else a tier that rises every cfg.economy.tierEvery levels. */
 export function looksOf(S, cfg, out) {
   const every = cfg.economy.tierEvery;
-  for (const id in cfg.economy.upgrades) { const l = levelOf(S, cfg, id); out[id] = l === 0 ? -1 : Math.floor((l - 1) / every); }
+  for (const id in cfg.economy.upgrades) { const l = levelOf(S, cfg, id); out[id] = l === 0 ? -1 : Math.floor((l - 1) / every); out[id + ':lv'] = l; }
   for (const id in cfg.economy.pads) if (cfg.economy.pads[id].kind === 'unlock') out[id + ':st'] = S.pads[id].st;
   for (const id in cfg.economy.staff) out['staff:' + id] = !!S.staff[id];
   return out;

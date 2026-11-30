@@ -114,6 +114,7 @@ class Batch {
   }
 }
 
+function flatPlane(E) { const g = new THREE.PlaneGeometry(E.W, E.D).rotateX(-Math.PI / 2); g.translate(E.X0 + E.W / 2, 0, -(E.Y0 + E.D / 2)); return g; }
 function instanced(geo, mat, n, scene) {
   const m = new THREE.InstancedMesh(geo, mat, n);
   m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -181,9 +182,13 @@ export function createRenderer(canvas, map, cfg) {
   /* THE LAND (land.js): rolling ground under a painted surface, and natural trees and rocks. hAt(x, y) is the
      ground's height; everything that stands or moves on the course stands on it. */
   const land = createLand(THREE, map), hAt = land.H;
-  scene.add(land.ground); land.ground.userData.flat = true;
+  land.ground.userData.flat = true;
+  /* until the land's detail arrives (after the game is playable), the property is one flat green: the ground's own
+     shader and its big texture are not built in the way of the first frame */
+  const flatGround = new THREE.Mesh(flatPlane(land.bounds), new THREE.MeshLambertMaterial({ color: 0x5c9f48 })); flatGround.userData.flat = true; scene.add(flatGround);
   const natMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   let natural = null, greenMesh = null, waterMesh = null, turf = null, pendingDetail = null, landReady = false;
+  const seen = new Set(), anims = []; let builtOnce = false;
   const greenAt = {}; let greenF = null;
   const waterMat = new THREE.MeshPhongMaterial({ color: 0x2a7fc0, specular: 0xffffff, shininess: 120, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
   let world = null, labels = null, zoom = 14, viewW = 1, viewH = 1, dpr = 1;
@@ -324,6 +329,21 @@ export function createRenderer(canvas, map, cfg) {
   part(new THREE.BoxGeometry(1.3, 0.5, 0.3), C.dark, 0, 1.0, -0.8, cart);
   for (const [x, z] of [[-0.75, 0.8], [0.75, 0.8], [-0.75, -0.8], [0.75, -0.8]]) { part(new THREE.BoxGeometry(0.08, 1.2, 0.08), C.dark, x * 0.9, 1.4, z, cart); part(new THREE.CylinderGeometry(0.3, 0.3, 0.22, 10).rotateZ(Math.PI / 2), C.dark, x, 0.3, z, cart); }
   scene.add(cart);
+  /* YOUR CART'S UPGRADES, one a level: a bag on the back, a roof stripe, headlights, a cooler, a flag, side stripes,
+     wheel caps, a windscreen, a gold roof. Each pops on the moment it is bought. */
+  const cartParts = [];
+  const cp = (lv, geo, color, x, y, z, extra) => { const m = part(geo, color, x, y, z, cart); if (extra) extra(m); m.visible = false; cartParts.push({ m, lv, t0: -1 }); };
+  cp(2, new THREE.CylinderGeometry(0.22, 0.22, 1.1, 10), 0x2f6fd0, -0.35, 1.15, -1.25);
+  cp(3, new THREE.BoxGeometry(1.52, 0.04, 0.4), C.white, 0, 2.08, -0.1);
+  cp(4, new THREE.BoxGeometry(1.2, 0.18, 0.06), 0xfff4c0, 0, 0.75, 1.22, m => { m.material.emissive = new THREE.Color(0x665500); });
+  cp(5, new THREE.BoxGeometry(0.55, 0.4, 0.45), 0x2f6fd0, 0.4, 1.05, -1.15);
+  cp(6, new THREE.CylinderGeometry(0.025, 0.025, 1.6, 4), C.white, 0.72, 2.7, -1.0);
+  cp(6, new THREE.BoxGeometry(0.03, 0.3, 0.45), C.accent, 0.72, 3.35, -0.8);
+  cp(7, new THREE.BoxGeometry(1.54, 0.08, 2.0), C.accent, 0, 0.62, 0);
+  for (const [x, z] of [[-0.88, 0.8], [0.88, 0.8], [-0.88, -0.8], [0.88, -0.8]]) cp(8, new THREE.CylinderGeometry(0.18, 0.18, 0.04, 10).rotateZ(Math.PI / 2), 0xe9eef2, x, 0.3, z);
+  cp(9, new THREE.BoxGeometry(1.3, 0.75, 0.04), 0xbfe6f7, 0, 1.55, 0.95, m => { m.material.transparent = true; m.material.opacity = 0.45; });
+  cp(10, new THREE.BoxGeometry(1.56, 0.06, 2.06), C.gold, 0, 2.11, -0.1);
+  let cartLv = 1, cartSeen = false;
   const mower = new THREE.Group();
   part(new THREE.BoxGeometry(1.3, 0.5, 1.9), C.mower, 0, 0.55, 0, mower);
   part(new THREE.BoxGeometry(1.9, 0.2, 0.9), C.dark, 0, 0.25, 0.9, mower);
@@ -442,6 +462,49 @@ export function createRenderer(canvas, map, cfg) {
   }
   function bench(B, x, y) { B.box(x, y, 1.6, 0.5, 0.35, 0.1, C.wood); B.box(x, y + 0.25, 1.6, 0.1, 0.45, 0.5, C.wood); B.box(x - 0.65, y, 0.1, 0.4, 0, 0.35, C.dark); B.box(x + 0.65, y, 0.1, 0.4, 0, 0.35, C.dark); }
   function lamp(B, x, y) { B.cyl(x, y, 0.09, 0.07, 0, 2.6, C.dark, 5); B.cyl(x, y, 0.28, 0.2, 2.6, 0.3, C.glow, 6); }
+  /* THE PROP KIT: the small things an upgrade adds, one a level (the owner, 2026-11-30: "any time you upgrade
+     something, even if it's small, there needs to be a clear visual element added to the course"). */
+  const BAGS2 = [0x2f6fd0, 0xe5483b, 0x2c3540, 0xf2c230, 0x35c26b, 0x8a5fd0];
+  function prop(B, O, kind, x, y, i) {
+    const c = BAGS2[i % BAGS2.length];
+    switch (kind) {
+      case 'table': B.cyl(x, y, 0.06, 0.06, 0, 0.72, C.dark, 5); B.cyl(x, y, 0.55, 0.55, 0.72, 0.06, C.white, 10); B.cyl(x, y, 0.04, 0.04, 0.78, 1.5, C.dark, 4); B.cyl(x, y, 1.25, 0.06, 2.0, 0.5, i % 2 ? C.accent : 0x2f8a5a, 8); for (const sx of [-0.85, 0.85]) B.cyl(x + sx, y, 0.2, 0.2, 0, 0.45, C.wood, 6); break;
+      case 'planter': B.box(x, y, 0.95, 0.95, 0, 0.55, 0x9c8b6a, 0x6b4a32); land.bush(O, x, y, i + 90, 0.5); break;
+      case 'lamp': lamp(B, x, y); break;
+      case 'bench': bench(B, x, y); break;
+      case 'flagpole': B.cyl(x, y, 0.07, 0.05, 0, 4.2, C.white, 5); B.quad(x, 4.1, -y, x + 1.5, 3.85, -y, x + 1.5, 3.25, -y, x, 3.5, -y, i % 2 ? C.accent : 0x2f6fd0); break;
+      case 'sign': for (const sx of [-0.55, 0.55]) B.cyl(x + sx, y, 0.06, 0.06, 0, 1.3, C.wood, 4); B.box(x, y, 1.5, 0.1, 0.75, 0.6, C.accent, C.accentDark); break;
+      case 'barrel': B.cyl(x, y, 0.33, 0.33, 0, 0.75, 0x8a5a33, 9); B.cyl(x, y, 0.35, 0.35, 0.18, 0.06, C.dark, 9); B.cyl(x, y, 0.35, 0.35, 0.52, 0.06, C.dark, 9); break;
+      case 'crate': B.box(x, y, 0.75, 0.75, 0, 0.6, C.deck, C.wood); break;
+      case 'bags': for (let k = 0; k < 3; k++) { const bx = x - 0.4 + k * 0.4; B.cyl(bx, y, 0.15, 0.15, 0, 0.85, BAGS2[(i + k) % 6], 7); B.cyl(bx, y, 0.12, 0.12, 0.85, 0.22, C.rock, 5); } break;
+      case 'cooler': B.box(x, y, 0.8, 0.55, 0, 0.5, 0x2f6fd0, C.white); break;
+      case 'bin': B.cyl(x, y, 0.26, 0.22, 0, 0.75, 0x2f5c3c, 8); break;
+      case 'washer': B.cyl(x, y, 0.07, 0.07, 0, 0.9, C.dark, 5); B.box(x, y, 0.4, 0.3, 0.9, 0.35, c, C.white); break;
+      case 'stake': B.cyl(x, y, 0.08, 0.08, 0, 0.75, C.white, 5); B.cyl(x, y, 0.1, 0.1, 0.75, 0.22, i % 2 ? C.bad : 0x2f6fd0, 5); break;
+      case 'bed': flowers(B, x, y, 0.85, i * 13 + 5); break;
+      case 'shrub': land.bush(O, x, y, i + 300, 0.75); break;
+      case 'stone': land.rock(O, x, y, i + 500, 0.55, true); break;
+      case 'boots': B.box(x - 0.12, y, 0.18, 0.4, 0, 0.32, c, c); B.box(x + 0.12, y, 0.18, 0.4, 0, 0.32, c, c); break;
+      case 'banner': B.cyl(x, y, 0.05, 0.05, 0, 2.8, C.dark, 4); B.box(x + 0.4, y, 0.7, 0.05, 1.5, 1.2, i % 2 ? C.accent : 0x2f8a5a); break;
+      case 'statue': B.box(x, y, 0.8, 0.8, 0, 0.7, 0xd9d2c3, 0xe9e3d6); B.cyl(x, y, 0.22, 0.3, 0.7, 0.9, 0xc9c2b3, 8); B.cyl(x, y, 0.28, 0.2, 1.6, 0.4, 0xc9c2b3, 8); break;
+      case 'rack': B.box(x, y, 1.3, 0.3, 0, 0.12, C.dark); for (let k = 0; k < 5; k++) B.cyl(x - 0.5 + k * 0.25, y, 0.03, 0.03, 0, 1.1, k % 2 ? C.rock : C.dark, 4); break;
+      case 'clock': B.cyl(x, y, 0.08, 0.08, 0, 2.2, C.dark, 5); B.cyl(x, y + 0.02, 0.42, 0.42, 2.2, 0.08, C.white, 12); break;
+      case 'wheelbarrow': B.box(x, y, 0.7, 1.0, 0.25, 0.35, 0x2f8a5a, C.soil); B.cyl(x, y + 0.6, 0.15, 0.15, 0, 0.3, C.dark, 6); break;
+    }
+  }
+  /* Where each upgrade's props go, in the order it gets them (level 2 first, level 10 last): a start point and a step,
+     placed where the camera sees them, never on a path, a ring or a door. */
+  const ROWS = {
+    clubhouse: { x: -12.5, y: -13.4, dx: 1.25, dy: 0, k: ['table', 'planter', 'lamp', 'table', 'statue', 'planter', 'table', 'flagpole', 'planter'] },
+    shop:      { x: 7.6, y: -5.1, dx: 0.95, dy: 0, k: ['bags', 'rack', 'sign', 'bags', 'banner', 'rack', 'planter', 'bags', 'banner'] },
+    starter:   { x: 0.6, y: 18.6, dx: -0.95, dy: 0, k: ['sign', 'bin', 'cooler', 'clock', 'planter', 'bench', 'banner', 'lamp', 'flagpole'] },
+    shed:      { x: -16.6, y: 5.6, dx: 0, dy: 0.9, k: ['barrel', 'crate', 'wheelbarrow', 'barrel', 'rack', 'crate', 'barrel', 'lamp', 'sign'] },
+    parking:   { x: -1.5, y: -26.6, dx: 0, dy: 1.0, k: ['sign', 'planter', 'lamp', 'shrub', 'bench', 'planter', 'banner', 'shrub', 'flagpole'] },
+    boots:     { x: -6.2, y: -4.95, dx: 0.6, dy: 0, k: ['boots', 'boots', 'boots', 'boots', 'boots', 'boots', 'boots', 'boots', 'boots'] }
+  };
+  /* a hole's props, round its green, where its pad is: [kind, along the approach (past the pin is +), across] */
+  const HOLE_PROPS = [['stake', -11, 4.2], ['bench', 5.6, 2.6], ['washer', 5.2, -2.4], ['bed', -6, -6], ['bin', 4.6, 4.8],
+    ['shrub', 7.2, -5], ['cooler', 6.6, 0.2], ['stone', -3, 6.8], ['flagpole', 8.2, 3.6]];
   function fence(B, x0, y0, x1, y1) {
     const l = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(l / 3));
     for (let i = 0; i <= n; i++) B.cyl(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, 0.11, 0.11, 0, 1.0, C.white, 4);
@@ -549,6 +612,16 @@ export function createRenderer(canvas, map, cfg) {
     for (const id in map.places) shelves.push({ x: map.places[id].x, y: map.places[id].y, r: 3 });
     land.setShelves(shelves); land.lift();
     const O = new land.Organic(), AO = [], WATER = [POND], BUNK = [];
+    /* PIECES. Anything an upgrade, a build or a new morning adds is a piece with a name. One seen before is drawn into the
+       world; one new since the last rebuild gets a little mesh of its own and rises out of the ground (draw). */
+    cartLv = L['my_cart:lv'] || 1;
+    const fresh = [];
+    const piece = (key, fn) => {
+      const isNew = builtOnce && !seen.has(key); seen.add(key);
+      if (!isNew) { fn(B, O); return; }
+      const nb = new Batch(), no = new land.Organic(), keep = buckets; buckets = {};
+      fn(nb, no); fresh.push({ nb, no, art: buckets }); buckets = keep;
+    };
     const ntree = (x, y, i, sc, far) => { land.tree(O, x, y, i, sc, far); AO.push(x + 0.5, y - 0.4, 2.6 * (sc || 1), 0.32); };
     /* the ground beyond the property, flat, under the land's edge */
     { const E = land.bounds, F = 140, c0 = 0x5c9f48, x0 = E.X0, x1 = E.X0 + E.W, y0 = E.Y0, y1 = E.Y0 + E.D;   // a frame round the land, not under it
@@ -592,9 +665,9 @@ export function createRenderer(canvas, map, cfg) {
     if (pt) for (let i = 0; i <= bays; i++) for (const sy of [-1, 1]) B.rect(pk.x - pw / 2 + 0.6 + i * 2.2, pk.y + sy * (pd / 2 - 1.7), 0.14, 3, 0.04, C.white);
     const booked = S.groups.length;
     for (let i = 0; i < Math.min(booked + 2, bays * 2 - 1, 6); i++) car(B, pk.x - pw / 2 + 1.7 + (i >> 1) * 2.2, pk.y + (i % 2 ? 1 : -1) * (pd / 2 - 1.7), i + S.no);
-    if (pt >= 2) { for (const sx of [-1, 1]) for (const sy of [-1, 1]) lamp(B, pk.x + sx * (pw / 2 + 0.6), pk.y + sy * (pd / 2 + 0.6)); }
-    if (pt >= 1) { hedge(B, pk.x, pk.y - pd / 2 - 1, pw, 0.8); }
-    if (pt >= 3) { flowers(B, pk.x - pw / 2 - 1.6, pk.y + pd / 2 + 1, 1.2, 7); flowers(B, pk.x + pw / 2 + 1.6, pk.y + pd / 2 + 1, 1.2, 9); B.gable(map.gate.x, map.gate.y + 0.2, 3.6, 0.8, 2.6, 0.9, C.roof); B.cyl(map.gate.x - 1.6, map.gate.y + 0.2, 0.15, 0.15, 0, 2.6, C.wood, 5); B.cyl(map.gate.x + 1.6, map.gate.y + 0.2, 0.15, 0.15, 0, 2.6, C.wood, 5); }
+    if (pt >= 2) piece('parking:T2', (B) => { for (const sx of [-1, 1]) for (const sy of [-1, 1]) lamp(B, pk.x + sx * (pw / 2 + 0.6), pk.y + sy * (pd / 2 + 0.6)); });
+    if (pt >= 1) piece('parking:T1', (B) => hedge(B, pk.x, pk.y - pd / 2 - 1, pw, 0.8));
+    if (pt >= 3) piece('parking:T3', (B) => { flowers(B, pk.x - pw / 2 - 1.6, pk.y + pd / 2 + 1, 1.2, 7); flowers(B, pk.x + pw / 2 + 1.6, pk.y + pd / 2 + 1, 1.2, 9); B.gable(map.gate.x, map.gate.y + 0.2, 3.6, 0.8, 2.6, 0.9, C.roof); B.cyl(map.gate.x - 1.6, map.gate.y + 0.2, 0.15, 0.15, 0, 2.6, C.wood, 5); B.cyl(map.gate.x + 1.6, map.gate.y + 0.2, 0.15, 0.15, 0, 2.6, C.wood, 5); });
 
     /* paths, each with a darker edge under it */
     const path = [map.gate, map.shopExit, map.queue, map.waypoints.toTee[0], map.waypoints.toTee[1], HOLES[0].line[0]];
@@ -613,22 +686,31 @@ export function createRenderer(canvas, map, cfg) {
         /* the turf, the water and the sand are painted on the land (below); the trees here are real */
         for (const z of h.hazards || []) if (z.type === 'water') WATER.push(z); else if (z.type === 'bunker') BUNK.push(z.x, z.y, z.r, h.ord);
         { let ti = 0; for (const z of h.hazards || []) if (z.type === 'trees') { ntree(z.x - 0.5, z.y, 700 + h.ord * 20 + ti++); ntree(z.x + 0.7, z.y + 0.6, 700 + h.ord * 20 + ti++); } }
-        for (const sx of [-1, 1]) B.cyl(tee.x + sx * 0.9, tee.y + 0.5, 0.16, 0.16, 0.058, 0.22, TEES[ht], 6);
-        if (!place(['flag-red', 'flag-red', 'flag-blue', 'flag-green'][ht], gr.x, gr.y, 2.6, Math.PI)) {
-          B.cyl(gr.x, gr.y, 0.05, 0.05, 0, 2.5, C.white, 5);
-          B.tri(gr.x, 2.5, -gr.y, gr.x + 1.15, 2.18, -gr.y, gr.x, 1.86, -gr.y, FLAGS[ht]);
+        /* the tee markers, the pin and the hole's sign: a hole that opens overnight rises out of the ground in the morning */
+        piece('open:' + h.ord, (B) => {
+          for (const sx of [-1, 1]) B.cyl(tee.x + sx * 0.9, tee.y + 0.5, 0.16, 0.16, 0.058, 0.22, TEES[ht], 6);
+          if (!place(['flag-red', 'flag-red', 'flag-blue', 'flag-green'][ht], gr.x, gr.y, 2.6, Math.PI)) {
+            B.cyl(gr.x, gr.y, 0.05, 0.05, 0, 2.5, C.white, 5);
+            B.tri(gr.x, 2.5, -gr.y, gr.x + 1.15, 2.18, -gr.y, gr.x, 1.86, -gr.y, FLAGS[ht]);
+          }
+          B.cyl(tee.x - 2, tee.y + 0.2, 0.08, 0.08, 0, 1.1, C.wood, 5); B.box(tee.x - 2, tee.y + 0.2, 0.9, 0.12, 1.0, 0.6, C.roof);
+        });
+        /* EVERY LEVEL ADDS ONE THING: a yardage stake, a bench, a ball washer, flowers, a bin, shrubs by the green, a cooler,
+           a stone, a flag (HOLE_PROPS). The sand comes with every third level, as before. */
+        const l0 = h.line[1], dx = l0.x - tee.x, dy = l0.y - tee.y, ll = Math.hypot(dx, dy), fx0 = dx / ll, fy0 = dy / ll;
+        const m0 = h.line[h.line.length - 2], gdx = gr.x - m0.x, gdy = gr.y - m0.y, gl0 = Math.hypot(gdx, gdy), gfx = gdx / gl0, gfy = gdy / gl0;
+        const hlv = L['hole_' + h.ord + ':lv'] || 1;
+        for (let k = 0; k < Math.min(HOLE_PROPS.length, hlv - 1); k++) {
+          const [kind, a, bb] = HOLE_PROPS[k], px = gr.x + gfx * a - gfy * bb, py = gr.y + gfy * a + gfx * bb;
+          piece('hole_' + h.ord + ':' + (k + 2), (B, O) => prop(B, O, kind, px, py, h.ord + k));
         }
-        /* a hole sign at every tee; more as the hole levels */
-        B.cyl(tee.x - 2, tee.y + 0.2, 0.08, 0.08, 0, 1.1, C.wood, 5); B.box(tee.x - 2, tee.y + 0.2, 0.9, 0.12, 1.0, 0.6, C.roof);
-        const l0 = h.line[1], dx = l0.x - tee.x, dy = l0.y - tee.y, ll = Math.hypot(dx, dy), nx = -dy / ll, ny = dx / ll;
-        if (ht >= 1) { bench(B, tee.x + 2.4, tee.y - 0.6); B.cyl(tee.x - 2.6, tee.y - 1, 0.14, 0.14, 0, 0.9, C.accentDark, 6); B.cyl(tee.x - 2.6, tee.y - 1, 0.22, 0.22, 0.9, 0.25, C.white, 6); }
         if (ht >= 1) { const m = h.line[h.line.length - 2], gx = gr.x - m.x, gy = gr.y - m.y, gl = Math.hypot(gx, gy), px = -gy / gl, py = gx / gl;
           for (const sgn of [-1, 1]) { const bx = gr.x + px * sgn * (d.greenR + 1.9) - gx / gl * 1.2, by = gr.y + py * sgn * (d.greenR + 1.9) - gy / gl * 1.2; BUNK.push(bx, by, 1.25, h.ord * 3 + sgn); if (ht < 2) break; } }
         if (ht >= 2) { for (let i = 1; i < h.line.length; i++) { const a = h.line[i - 1], c = h.line[i], f = 0.55, sgn = i % 2 ? 1 : -1, sl = Math.hypot(c.x - a.x, c.y - a.y);
             const bx = a.x + (c.x - a.x) * f - (c.y - a.y) / sl * sgn * (d.fairwayHalf + 1.6), by = a.y + (c.y - a.y) * f + (c.x - a.x) / sl * sgn * (d.fairwayHalf + 1.6);
             BUNK.push(bx, by, 1.55, h.ord * 7 + i, bx + 1.2, by + 0.6, 1.05, h.ord * 7 + i + 50); }
-          flowers(B, tee.x - dx / ll * 3 - nx * 1.6, tee.y - dy / ll * 3 - ny * 1.6, 1.0, h.ord * 11); }
-        if (ht >= 3) { flowers(B, tee.x - dx / ll * 3 + nx * 1.6, tee.y - dy / ll * 3 + ny * 1.6, 1.0, h.ord * 13); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + h.ord; land.rock(O, gr.x + Math.cos(a) * (d.greenR + 3.4), gr.y + Math.sin(a) * (d.greenR + 3.4), h.ord * 9 + i, 0.35 + hash(i + h.ord) * 0.25); } }
+        }
+        if (ht >= 3) piece('hole_' + h.ord + ':rocks', (B, O) => { for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + h.ord; land.rock(O, gr.x + Math.cos(a) * (d.greenR + 3.4), gr.y + Math.sin(a) * (d.greenR + 3.4), h.ord * 9 + i, 0.35 + hash(i + h.ord) * 0.25); } });
       } else {
         for (let i = 1; i < h.line.length; i++) {
           const a = h.line[i - 1], c = h.line[i], l = Math.hypot(c.x - a.x, c.y - a.y), nx = -(c.y - a.y) / l, ny = (c.x - a.x) / l, n = Math.round(l / 5);
@@ -663,36 +745,36 @@ export function createRenderer(canvas, map, cfg) {
       B.box(wx, wz - 0.3, 1.5, 0.5, 0.95, 0.3, C.wood, C.soil); for (let k = 0; k < 4; k++) B.cyl(wx - 0.5 + k * 0.33, wz - 0.3, 0.14, 0.1, 1.25, 0.22, FLOWERS[(i + k) % 5], 6);   // a window box
     }
     hedge(B, ch.x - 3.4, ch.y - D / 2 - 1.15, 5.6, 0.7);
-    if (ct >= 1) {                                                                                // a porch on the west side
+    if (ct >= 1) piece('clubhouse:T1', (B) => {                                                  // a porch on the west side
       const px0 = ch.x - W / 2 - 1.5;
       B.box(px0, ch.y, 2.6, D - 1.4, 0, 0.42, C.deck, C.wood);
       for (const sy of [-1, 0, 1]) B.cyl(px0 - 1.05, ch.y + sy * (D / 2 - 1.1), 0.14, 0.14, 0.42, 2.7, TRIM, 8);
       B.box(px0, ch.y, 3.0, D - 1.0, 3.12, 0.2, ROOF2, ROOF);
       bench(B, px0 + 0.2, ch.y + 1.2); bench(B, px0 + 0.2, ch.y - 1.2);
-    }
-    if (ct >= 2) {                                                                                // a clock tower and the club flag
+    });
+    if (ct >= 2) piece('clubhouse:T2', (B) => {                                                  // a clock tower and the club flag
       const tx = ch.x - 0.6, ty = ch.y + 0.2;
       B.box(tx, ty, 2.0, 2.0, H + 1.6, 2.6, WALL, WALL); B.box(tx, ty, 2.3, 2.3, H + 4.2, 0.18, TRIM, TRIM);
       B.cyl(tx, ty, 1.5, 0.05, H + 4.38, 1.5, ROOF, 4);
       B.cyl(tx, ty - 1.02, 0.55, 0.55, H + 2.6, 0.01, TRIM, 14);
       B.cyl(tx, ty, 0.06, 0.06, H + 5.8, 2.2, TRIM, 5); B.tri(tx, H + 8.0, -ty, tx + 1.5, H + 7.6, -ty, tx, H + 7.2, -ty, C.accent);
-    }
-    if (ct >= 3) { B.box(ch.x, ch.y, W + 0.36, D + 0.36, H - 0.12, 0.12, C.gold, C.gold); for (const sx of [-1, 1]) flowers(B, ch.x + sx * 5.2, ch.y - D / 2 - 2.6, 0.9, 30 + sx); }
+    });
+    if (ct >= 3) piece('clubhouse:T3', (B) => { B.box(ch.x, ch.y, W + 0.36, D + 0.36, H - 0.12, 0.12, C.gold, C.gold); for (const sx of [-1, 1]) flowers(B, ch.x + sx * 5.2, ch.y - D / 2 - 2.6, 0.9, 30 + sx); });
 
     /* the pro shop: the counter on the clubhouse's south wall */
     const st = T('shop'), cx0 = map.counter.x, cy0 = ch.y - ch.d / 2 - 0.6;
     B.box(cx0, cy0, 4.2 + st * 0.5, 1.1, 0, 1.2, C.wood, C.sand);
     for (let i = 0; i < 6 + st; i++) B.box(cx0 - 2.2 - st * 0.25 + i * 0.8 + 0.4, cy0 - 0.45, 0.8, 1.9, 2.6, 0.2, i % 2 || st === 0 ? C.accent : C.white);
-    if (st >= 1) { B.box(cx0, cy0 + 0.4, 3, 0.15, 3.0, 0.7, C.roof); B.box(cx0 - 3.1, cy0 - 0.2, 0.7, 0.7, 0, 1.0, C.dark, C.accentDark); }
-    if (st >= 2) { for (let i = 0; i < 4; i++) B.cyl(cx0 + 3.0 + (i % 2) * 0.3, cy0 - 0.5 + (i >> 1) * 0.35, 0.05, 0.05, 0, 1.5, i % 2 ? C.rock : C.dark, 4); B.box(cx0 + 3.2, cy0 + 0.1, 1.0, 0.5, 0, 0.9, C.accentDark); }
-    if (st >= 3) { B.box(cx0, cy0 + 0.42, 3.4, 0.2, 2.9, 0.9, C.gold); for (const sx of [-1, 1]) lamp(B, cx0 + sx * 3.9, cy0 - 1.2); }
+    if (st >= 1) piece('shop:T1', (B) => { B.box(cx0, cy0 + 0.4, 3, 0.15, 3.0, 0.7, C.roof); B.box(cx0 - 3.1, cy0 - 0.2, 0.7, 0.7, 0, 1.0, C.dark, C.accentDark); });
+    if (st >= 2) piece('shop:T2', (B) => { for (let i = 0; i < 4; i++) B.cyl(cx0 + 3.0 + (i % 2) * 0.3, cy0 - 0.5 + (i >> 1) * 0.35, 0.05, 0.05, 0, 1.5, i % 2 ? C.rock : C.dark, 4); B.box(cx0 + 3.2, cy0 + 0.1, 1.0, 0.5, 0, 0.9, C.accentDark); });
+    if (st >= 3) piece('shop:T3', (B) => { B.box(cx0, cy0 + 0.42, 3.4, 0.2, 2.9, 0.9, C.gold); for (const sx of [-1, 1]) lamp(B, cx0 + sx * 3.9, cy0 - 1.2); });
 
     /* the starter's box by tee 1 */
     const sb = T('starter'), sx0 = map.teeRing.x - 3.6, sy0 = map.teeRing.y + 2.6;
     if (sb === 0) B.box(sx0, sy0, 0.9, 0.7, 0, 1.1, C.wood, C.sand);
-    else { house(B, sx0, sy0, 1.8, 1.8, 2.0, C.white, sb >= 3 ? C.gold : C.accentDark, 0.9); windows(B, sx0, 0, 1.4, -(sy0 - 0.9) + 0.02, 0.9, 1); }
-    if (sb >= 2) { B.cyl(sx0 + 1.8, sy0 - 0.6, 0.07, 0.07, 0, 2.2, C.dark, 5); B.cyl(sx0 + 1.8, sy0 - 0.6, 0.35, 0.35, 2.2, 0.12, C.white, 10); bench(B, sx0 - 2.2, sy0 - 0.4); }
-    if (sb >= 3) flowers(B, sx0, sy0 - 1.7, 0.8, 21);
+    else piece('starter:T1' + (sb >= 3 ? 'g' : ''), (B) => { house(B, sx0, sy0, 1.8, 1.8, 2.0, C.white, sb >= 3 ? C.gold : C.accentDark, 0.9); windows(B, sx0, 0, 1.4, -(sy0 - 0.9) + 0.02, 0.9, 1); });
+    if (sb >= 2) piece('starter:T2', (B) => { B.cyl(sx0 + 1.8, sy0 - 0.6, 0.07, 0.07, 0, 2.2, C.dark, 5); B.cyl(sx0 + 1.8, sy0 - 0.6, 0.35, 0.35, 2.2, 0.12, C.white, 10); bench(B, sx0 - 2.2, sy0 - 0.4); });
+    if (sb >= 3) piece('starter:T3', (B) => flowers(B, sx0, sy0 - 1.7, 0.8, 21));
 
     /* the mower shed */
     const sh = map.shed, sd = T('shed');
@@ -700,64 +782,76 @@ export function createRenderer(canvas, map, cfg) {
     {
       house(B, sh.x, sh.y, sh.w, sh.d, sh.h, sd >= 2 ? C.barn : C.wood, C.roof, 1.2);
       B.quad(sh.x - 1.1, 0, -(sh.y - sh.d / 2) + 0.02, sh.x + 1.1, 0, -(sh.y - sh.d / 2) + 0.02, sh.x + 1.1, 2.2, -(sh.y - sh.d / 2) + 0.02, sh.x - 1.1, 2.2, -(sh.y - sh.d / 2) + 0.02, C.dark);
-      if (sd >= 1) { B.cyl(sh.x - sh.w / 2 - 1.1, sh.y, 0.6, 0.6, 0, 1.3, C.bad, 8); B.box(sh.x + sh.w / 2 + 0.6, sh.y - 0.5, 0.5, 1.6, 0, 1.4, C.trunk); }
-      if (sd >= 3) house(B, sh.x - sh.w / 2 - 2.2, sh.y + 4.2, 3.4, 3, 2.4, C.barn, C.roof, 1.0);
+      if (sd >= 1) piece('shed:T1', (B) => { B.cyl(sh.x - sh.w / 2 - 1.1, sh.y, 0.6, 0.6, 0, 1.3, C.bad, 8); B.box(sh.x + sh.w / 2 + 0.6, sh.y - 0.5, 0.5, 1.6, 0, 1.4, C.trunk); });
+      if (sd >= 3) piece('shed:T3', (B) => house(B, sh.x - sh.w / 2 - 2.2, sh.y + 4.2, 3.4, 3, 2.4, C.barn, C.roof, 1.0));
     }
 
-    /* the cart barn, once built */
+    /* the cart barn, once built; one more cart in the yard every level */
     if (L['cart_barn:st'] === 'done') {
-      const p = map.pads.cart_barn, t = T('cart_barn'), w = 7 + t;
+      const p = map.pads.cart_barn, t = T('cart_barn'), w = 7 + t, lv = L['cart_barn:lv'] || 1;
       AO.push(p.x + 1.5, p.y + 5, 6.5, 0.3);
-      if (!house(B, p.x + 1, p.y + 5.5, w, 5, 3, C.white, C.accentDark, 1.3, 'building-e', 1.64))
-        B.quad(p.x - 0.8, 0, -(p.y + 3) + 0.02, p.x + 2.8, 0, -(p.y + 3) + 0.02, p.x + 2.8, 2.3, -(p.y + 3) + 0.02, p.x - 0.8, 2.3, -(p.y + 3) + 0.02, C.dark);
-      for (let i = 0; i <= t; i++) { const qx = p.x + 6.2 + i * 1.9, qy = p.y + 4.6; B.box(qx, qy, 1.3, 2.1, 0.3, 0.45, C.cart); B.box(qx, qy - 0.1, 1.3, 1.7, 1.75, 0.1, C.accent); for (const a of [-0.55, 0.55]) for (const c of [-0.7, 0.7]) B.cyl(qx + a, qy + c, 0.06, 0.06, 0.75, 1.0, C.dark, 4); }
+      piece('cart_barn:built:' + t, (B) => {
+        if (!house(B, p.x + 1, p.y + 5.5, w, 5, 3, C.white, C.accentDark, 1.3, 'building-e', 1.64))
+          B.quad(p.x - 0.8, 0, -(p.y + 3) + 0.02, p.x + 2.8, 0, -(p.y + 3) + 0.02, p.x + 2.8, 2.3, -(p.y + 3) + 0.02, p.x - 0.8, 2.3, -(p.y + 3) + 0.02, C.dark);
+      });
+      for (let i = 0; i < lv; i++) piece('cart_barn:cart:' + i, (B) => { const qx = p.x + 6.2 + w / 2 - 3.5 + (i % 5) * 1.9, qy = p.y + 4.6 - Math.floor(i / 5) * 2.8; B.box(qx, qy, 1.3, 2.1, 0.3, 0.45, C.cart); B.box(qx, qy - 0.1, 1.3, 1.7, 1.75, 0.1, i % 3 === 2 ? 0x2f8a5a : C.accent); for (const a of [-0.55, 0.55]) for (const c of [-0.7, 0.7]) B.cyl(qx + a, qy + c, 0.06, 0.06, 0.75, 1.0, C.dark, 4); });
     }
 
-    /* the putting green */
+    /* the putting green: one more practice flag every level */
     const pg = map.puttingGreen;
     if (L['putting_green:st'] === 'done') {
-      const t = T('putting_green');
-      for (let i = 0; i < 3 + t * 2; i++) { const a = i * 2.4, r = pg.r * (0.35 + hash(i + 3) * 0.45), hx = pg.x + Math.cos(a) * r, hy = pg.y + Math.sin(a) * r; B.disc(hx, hy, 0.18, 0.064, C.dark, 8); B.cyl(hx, hy, 0.035, 0.035, 0, 1.1, C.white, 4); B.tri(hx, 1.1, -hy, hx + 0.5, 0.95, -hy, hx, 0.8, -hy, FLAGS[i % 4]); }
-      if (t >= 1) { bench(B, pg.x - pg.r - 1.6, pg.y); bench(B, pg.x + pg.r + 1.6, pg.y + 1); }
-      if (t >= 2) for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + 0.4; hedge(B, pg.x + Math.cos(a) * (pg.r + 2.4), pg.y + Math.sin(a) * (pg.r + 2.4), 1.4, 0.7); }
-      if (t >= 3) { flowers(B, pg.x - 3, pg.y + pg.r + 2.6, 1, 41); flowers(B, pg.x + 3, pg.y + pg.r + 2.6, 1, 43); }
+      const t = T('putting_green'), lv = L['putting_green:lv'] || 1;
+      for (let i = 0; i < 2 + lv; i++) piece('putting_green:flag:' + i, (B) => { const a = i * 2.4, r = pg.r * (0.35 + hash(i + 3) * 0.45), hx = pg.x + Math.cos(a) * r, hy = pg.y + Math.sin(a) * r; B.disc(hx, hy, 0.18, 0.064, C.dark, 8); B.cyl(hx, hy, 0.035, 0.035, 0, 1.1, C.white, 4); B.tri(hx, 1.1, -hy, hx + 0.5, 0.95, -hy, hx, 0.8, -hy, FLAGS[i % 4]); });
+      if (t >= 1) piece('putting_green:T1', (B) => { bench(B, pg.x - pg.r - 1.6, pg.y); bench(B, pg.x + pg.r + 1.6, pg.y + 1); });
+      if (t >= 2) piece('putting_green:T2', (B) => { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + 0.4; hedge(B, pg.x + Math.cos(a) * (pg.r + 2.4), pg.y + Math.sin(a) * (pg.r + 2.4), 1.4, 0.7); } });
+      if (t >= 3) piece('putting_green:T3', (B) => { flowers(B, pg.x - 3, pg.y + pg.r + 2.6, 1, 41); flowers(B, pg.x + 3, pg.y + pg.r + 2.6, 1, 43); });
     } else B.cyl(pg.x, pg.y, 0.1, 0.1, 0, 1.2, C.wood, 5);
 
-    /* the snack shack, at the turn */
+    /* the snack shack, at the turn: one more table with a parasol every level, two rows */
     const ss = map.snackShack;
     if (L['snack_shack:st'] === 'done') {
-      const t = T('snack_shack');
+      const lv = L['snack_shack:lv'] || 1;
       AO.push(ss.x + 0.5, ss.y - 0.4, 5, 0.3);
-      if (!house(B, ss.x, ss.y, 5, 4, 2.6, C.cream, C.bad, 1.2, 'building-c', 0.88)) {
-        for (let i = 0; i < 6; i++) B.box(ss.x - 2.5 + i * 0.84 + 0.42, ss.y - 2.6, 0.84, 1.4, 2.2, 0.15, i % 2 ? C.white : C.bad);
-        B.box(ss.x, ss.y - 2.1, 3.4, 0.6, 0, 1.1, C.wood, C.sand);
-      }
-      for (let i = 0; i < 1 + t; i++) { const tx = ss.x - 3.5 + i * 2.6, ty = ss.y - 5.2; if (place(i % 2 ? 'detail-parasol-b' : 'detail-parasol-a', tx, ty, 5, 0)) continue; B.cyl(tx, ty, 0.7, 0.7, 0.75, 0.1, C.white, 10); B.cyl(tx, ty, 0.08, 0.08, 0, 2.3, C.dark, 5); B.cyl(tx, ty, 1.3, 0.1, 2.0, 0.6, i % 2 ? C.accent : C.water, 8); }
+      piece('snack_shack:built', (B) => {
+        if (!house(B, ss.x, ss.y, 5, 4, 2.6, C.cream, C.bad, 1.2, 'building-c', 0.88)) {
+          for (let i = 0; i < 6; i++) B.box(ss.x - 2.5 + i * 0.84 + 0.42, ss.y - 2.6, 0.84, 1.4, 2.2, 0.15, i % 2 ? C.white : C.bad);
+          B.box(ss.x, ss.y - 2.1, 3.4, 0.6, 0, 1.1, C.wood, C.sand);
+        }
+      });
+      for (let i = 0; i < lv; i++) piece('snack_shack:table:' + i, (B) => { const tx = ss.x - 4.2 + (i % 5) * 2.3, ty = ss.y - 5.0 - Math.floor(i / 5) * 2.4; if (place(i % 2 ? 'detail-parasol-b' : 'detail-parasol-a', tx, ty, 5, 0)) return; B.cyl(tx, ty, 0.7, 0.7, 0.75, 0.1, C.white, 10); B.cyl(tx, ty, 0.08, 0.08, 0, 2.3, C.dark, 5); B.cyl(tx, ty, 1.3, 0.1, 2.0, 0.6, i % 2 ? C.accent : C.water, 8); });
     } else { B.rect(ss.x, ss.y, 5, 4, 0.04, C.gravel); B.cyl(ss.x, ss.y, 0.1, 0.1, 0, 1.2, C.wood, 5); }
 
-    /* the driving range */
+    /* the driving range: one more hitting mat every level */
     const rg = map.range;
     if (L['driving_range:st'] === 'done') {
-      const t = T('driving_range'), mats = 5 + t * 2;
-      B.rect(rg.x, rg.y, rg.w, rg.d, 0.04, C.fairB);
-      for (let i = 0; i < 6; i++) B.rect(rg.x - rg.w / 2 + 3 + i * 5.2, rg.y, 2.6, rg.d, 0.045, i % 2 ? C.fairA : C.fairB);
-      for (let i = 0; i < mats; i++) { const my = rg.y - rg.d / 2 + 1.5 + i * (rg.d - 3) / (mats - 1); B.rect(rg.x + rg.w / 2 - 1.5, my, 1.6, 1.1, 0.05, C.tee); B.cyl(rg.x + rg.w / 2 - 0.3, my, 0.25, 0.3, 0, 0.4, C.accentDark, 6); }
-      for (let i = 1; i <= 3; i++) { const sx = rg.x + rg.w / 2 - 4 - i * 8; B.cyl(sx, rg.y + rg.d / 2 - 1, 0.08, 0.08, 0, 1.6, C.wood, 5); B.box(sx, rg.y + rg.d / 2 - 1, 1.6, 0.12, 1.2, 0.8, [C.bad, C.white, C.water][i - 1]); }
-      for (let i = 0; i < 60; i++) B.disc(rg.x - rg.w / 2 + 2 + hash(i + 5) * (rg.w - 8), rg.y - rg.d / 2 + 1 + hash(i + 55) * (rg.d - 2), 0.13, 0.06, C.ball, 5);
-      if (t >= 2) B.box(rg.x + rg.w / 2 - 1.2, rg.y, 3, rg.d - 1, 2.6, 0.2, C.roof);
-      fence(B, rg.x - rg.w / 2, rg.y - rg.d / 2, rg.x - rg.w / 2, rg.y + rg.d / 2);
+      const t = T('driving_range'), lv = L['driving_range:lv'] || 1, mats = 4 + lv, slots = 14;
+      piece('driving_range:built', (B) => {
+        B.rect(rg.x, rg.y, rg.w, rg.d, 0.04, C.fairB);
+        for (let i = 0; i < 6; i++) B.rect(rg.x - rg.w / 2 + 3 + i * 5.2, rg.y, 2.6, rg.d, 0.045, i % 2 ? C.fairA : C.fairB);
+        for (let i = 1; i <= 3; i++) { const sx = rg.x + rg.w / 2 - 4 - i * 8; B.cyl(sx, rg.y + rg.d / 2 - 1, 0.08, 0.08, 0, 1.6, C.wood, 5); B.box(sx, rg.y + rg.d / 2 - 1, 1.6, 0.12, 1.2, 0.8, [C.bad, C.white, C.water][i - 1]); }
+        for (let i = 0; i < 60; i++) B.disc(rg.x - rg.w / 2 + 2 + hash(i + 5) * (rg.w - 8), rg.y - rg.d / 2 + 1 + hash(i + 55) * (rg.d - 2), 0.13, 0.06, C.ball, 5);
+        fence(B, rg.x - rg.w / 2, rg.y - rg.d / 2, rg.x - rg.w / 2, rg.y + rg.d / 2);
+      });
+      for (let i = 0; i < mats; i++) piece('driving_range:mat:' + i, (B) => { const my = rg.y - rg.d / 2 + 1.2 + i * (rg.d - 2.4) / (slots - 1); B.rect(rg.x + rg.w / 2 - 1.5, my, 1.6, 1.0, 0.05, C.tee); B.cyl(rg.x + rg.w / 2 - 0.3, my, 0.25, 0.3, 0, 0.4, C.accentDark, 6); });
+      if (t >= 2) piece('driving_range:T2', (B) => B.box(rg.x + rg.w / 2 - 1.2, rg.y, 3, rg.d - 1, 2.6, 0.2, C.roof));
     } else { B.rect(rg.x, rg.y, rg.w, rg.d, 0.035, C.wild); for (let i = 0; i < 26; i++) B.disc(rg.x - rg.w / 2 + hash(i + 8) * rg.w, rg.y - rg.d / 2 + hash(i + 88) * rg.d, 1.2 + hash(i) * 1.6, 0.04, C.wild2, 7); }
 
-    /* the gardens: beds, hedges and a fountain as they level */
-    const gt = T('gardens'), gd = map.gardens;
+    /* the gardens: two or three more flower beds every level, then hedges, a fountain and a windmill */
+    const gt = T('gardens'), gd = map.gardens, glv = L['gardens:lv'] || 1;
     const SPOTS = [[7.5, -3], [-7.5, 5], [12.5, 11], [-9, -13.5], [6, 10], [13, -3], [-9, 12], [20, -9], [2, 23], [14, 18], [-16, -4], [30, 4], [-3, 14], [18, 12], [-20, 9], [8, 26],
       [36, 20], [44, 12], [54, 44], [62, 34], [6, 37], [14, 38], [-24, -14], [5, -28], [28, -8], [32, 16]];
-    const beds = [3, 9, 17, 26][gt];
-    for (let i = 0; i < beds; i++) flowers(B, SPOTS[i][0], SPOTS[i][1], 0.9 + hash(i + 60) * 0.5, i * 17);
-    if (gt >= 1) { hedge(B, ch.x - 3.4, ch.y - ch.d / 2 - 0.5, 4.6, 0.7); hedge(B, ch.x, ch.y + ch.d / 2 + 0.6, ch.w - 1, 0.7); }
-    if (gt >= 2) { B.cyl(gd.x, gd.y, 2.0, 2.0, 0, 0.4, C.rock, 14); B.disc(gd.x, gd.y, 1.7, 0.42, C.water, 14); B.cyl(gd.x, gd.y, 0.3, 0.2, 0.4, 1.2, C.rock, 8); B.cyl(gd.x, gd.y, 0.7, 0.5, 1.5, 0.15, C.water2, 10); bench(B, gd.x - 3.4, gd.y + 0.5); bench(B, gd.x + 3.4, gd.y + 0.5); }
-    if (gt >= 3) place('windmill', gd.x + 7.5, gd.y + 2.5, 3.2, -0.5);
-    if (gt >= 3) for (let i = 0; i < 10; i++) { const f = i / 9, x = map.entrance.x + (i % 2 ? 2.8 : -2.8), y = map.road.y + 5 + (map.parking.y - map.parking.d / 2 - 2 - map.road.y - 5) * (Math.floor(i / 2) / 4); B.cyl(x, y, 0.16, 0.14, 0, 1.2, C.trunk, 5); B.cyl(x, y, 0.9, 1.1, 1.0, 0.7, C.blossom, 7); B.cyl(x, y, 1.1, 0.3, 1.7, 0.8, C.blossom2, 7); }
+    const gp0 = map.places.gardens; SPOTS.sort((u, v) => Math.hypot(u[0] - gp0.x, u[1] - gp0.y) - Math.hypot(v[0] - gp0.x, v[1] - gp0.y));   // the next beds open nearest the gardens' pad
+    const beds = Math.min(SPOTS.length, 1 + Math.round(glv * 2.5));
+    for (let i = 0; i < beds; i++) piece('gardens:bed:' + i, (B) => flowers(B, SPOTS[i][0], SPOTS[i][1], 0.9 + hash(i + 60) * 0.5, i * 17));
+    if (gt >= 1) piece('gardens:T1', (B) => { hedge(B, ch.x - 3.4, ch.y - ch.d / 2 - 0.5, 4.6, 0.7); hedge(B, ch.x, ch.y + ch.d / 2 + 0.6, ch.w - 1, 0.7); });
+    if (gt >= 2) piece('gardens:T2', (B) => { B.cyl(gd.x, gd.y, 2.0, 2.0, 0, 0.4, C.rock, 14); B.disc(gd.x, gd.y, 1.7, 0.42, C.water, 14); B.cyl(gd.x, gd.y, 0.3, 0.2, 0.4, 1.2, C.rock, 8); B.cyl(gd.x, gd.y, 0.7, 0.5, 1.5, 0.15, C.water2, 10); bench(B, gd.x - 3.4, gd.y + 0.5); bench(B, gd.x + 3.4, gd.y + 0.5); });
+    if (gt >= 3) piece('gardens:T3', (B) => { place('windmill', gd.x + 7.5, gd.y + 2.5, 3.2, -0.5); for (let i = 0; i < 10; i++) { const x = map.entrance.x + (i % 2 ? 2.8 : -2.8), y = map.road.y + 5 + (map.parking.y - map.parking.d / 2 - 2 - map.road.y - 5) * (Math.floor(i / 2) / 4); B.cyl(x, y, 0.16, 0.14, 0, 1.2, C.trunk, 5); B.cyl(x, y, 0.9, 1.1, 1.0, 0.7, C.blossom, 7); B.cyl(x, y, 1.1, 0.3, 1.7, 0.8, C.blossom2, 7); } });
+
+    /* EVERY OTHER UPGRADE: one more prop in its row every level (ROWS) */
+    for (const id in ROWS) {
+      const R = ROWS[id], lv = L[id + ':lv'] || 1;
+      for (let k = 0; k < Math.min(R.k.length, lv - 1); k++) piece(id + ':' + (k + 2), (B, O) => prop(B, O, R.k[k], R.x + R.dx * k, R.y + R.dy * k, k));
+    }
 
     B.cyl(map.backNine.sign.x, map.backNine.sign.y, 0.15, 0.15, 0, 1.7, C.wood, 5);
     for (let i = 0; i < map.trees.length; i++) ntree(map.trees[i][0], map.trees[i][1], i);
@@ -777,6 +871,24 @@ export function createRenderer(canvas, map, cfg) {
     /* everything built stands on the land: each point rises with the ground under it (the buildings sit on flat ground) */
     for (let i = 0; i < B.p.length; i += 3) B.p[i + 1] += hAt(B.p[i], -B.p[i + 2]);
     world = B.mesh(worldMat); world.frustumCulled = false; scene.add(world);
+    /* the new pieces: each its own group, pivoting at the middle of its foot, ready to rise */
+    for (const a of anims) { scene.remove(a.g); a.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+    anims.length = 0;
+    fresh.forEach((f, n) => {
+      for (let i = 0; i < f.nb.p.length; i += 3) f.nb.p[i + 1] += hAt(f.nb.p[i], -f.nb.p[i + 2]);
+      const meshes = [];
+      if (f.nb.p.length) meshes.push(f.nb.mesh(worldMat));
+      if (f.no.p.length) meshes.push(f.no.mesh(natMat));
+      if (ART) for (const key in f.art) { const geo = mergeGeometries(f.art[key], false), pa = geo.attributes.position.array; for (let i = 0; i < pa.length; i += 3) pa[i + 1] += hAt(pa[i], -pa[i + 2]); meshes.push(new THREE.Mesh(geo, ART.mats[key])); for (const g2 of f.art[key]) g2.dispose(); }
+      if (!meshes.length) return;
+      const box = new THREE.Box3();
+      for (const m of meshes) { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); }
+      const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2, by = box.min.y, g = new THREE.Group();
+      for (const m of meshes) { m.geometry.translate(-cx, -by, -cz); m.frustumCulled = false; g.add(m); }
+      g.position.set(cx, by, cz); g.scale.set(0.001, 0.001, 0.001); scene.add(g);
+      anims.push({ g, t0: -1, delay: n * 0.12, x: cx, y: -cz, r: Math.max(1.2, Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) * 0.6), done: false });
+    });
+    builtOnce = true;
     /* THE LAND'S DETAIL (trees, turf, greens, water) is built on a frame after the game is playable the first time,
        and at once on every rebuild after that: the game never waits on it. */
     const detail = () => {
@@ -1026,7 +1138,18 @@ export function createRenderer(canvas, map, cfg) {
   function draw(S, ctx, alpha, time, goal, opts) {
     const p = S.player, sh = cfg.shift;
     if (artStart && S.tick >= 3) artStart();          // the game is running: now fetch the art
-    if (pendingDetail && S.tick >= 2) { const f = pendingDetail; pendingDetail = null; landReady = true; f(); flagged = 0; }
+    /* NEW THINGS RISE: out of the ground with a little overshoot, and a ring of dust spreads at their foot */
+    for (const a of anims) {
+      if (a.done) continue;
+      if (a.t0 < 0) a.t0 = time + a.delay;
+      const t = (time - a.t0) / 0.75;
+      if (t < 0) continue;
+      if (t >= 1) { a.g.scale.set(1, 1, 1); a.done = true; continue; }
+      const u = t - 1, back = 1 + 2.70158 * u * u * u + 1.70158 * u * u, out = 1 - Math.pow(1 - t, 3);
+      a.g.scale.set(0.55 + 0.45 * out, Math.max(0.001, back), 0.55 + 0.45 * out);
+      if (t < 0.7) ring(a.x, a.y, a.r * (0.6 + t * 1.2), cWhite, 0.12);
+    }
+    if (pendingDetail && S.tick >= 2) { const f = pendingDetail; pendingDetail = null; landReady = true; if (flatGround.parent) { scene.remove(flatGround); scene.add(land.ground); } f(); flagged = 0; }
     nRing = nFill = nShadow = nBody = nBall = nFig = nClub = 0;
     frameDt = Math.min(0.1, Math.max(0, time - lastTime)); lastTime = time;
     for (let i = 0; i < chars.length; i++) if (chars[i]) chars[i].root.visible = false;
@@ -1039,6 +1162,13 @@ export function createRenderer(canvas, map, cfg) {
     player.visible = false;
     figure(px, py, p.mode === 'walk' ? 0 : 0.42, face, p.mode !== 'walk' ? 3 : moving ? 1 : 0, 0, time, cHero, PANTS[0], SKINS[0], cHeroCap, 250);
     cart.position.set(cx, hAt(cx, cy), -cy); mower.position.set(mx, hAt(mx, my), -my);
+    for (const c of cartParts) {
+      const want = cartLv >= c.lv;
+      if (want && !c.m.visible) { c.m.visible = true; c.t0 = builtOnce && cartSeen ? time : -2; }
+      if (!want) c.m.visible = false;
+      if (c.m.visible) { const t = c.t0 < -1 ? 1 : Math.min(1, (time - c.t0) / 0.5), u = t - 1, k = 1 + 2.70158 * u * u * u + 1.70158 * u * u; c.m.scale.setScalar(Math.max(0.001, k)); }
+    }
+    cartSeen = true;
     if (p.mode === 'cart') { cart.rotation.y = face; cart.rotation.z = Math.sin(time * 9) * 0.02 * (moving ? 1 : 0); }
     if (p.mode === 'mower') { mower.rotation.y = face; mower.position.y += moving ? Math.abs(Math.sin(time * 30)) * 0.04 : 0; }
     shadow(px, py, 0.6); shadow(cx, cy, 1.4); shadow(mx, my, 1.2);
@@ -1225,6 +1355,7 @@ export function createRenderer(canvas, map, cfg) {
   let artStart = null;
   const artReady = new Promise(ok => { artStart = () => { artStart = null; loadArt().then(ok, () => ok(false)); }; });
   return { rebuild, snapshot, draw, resize, pick, project, artReady,
+    fresh() { const a = anims.find(v => !v.done && v.t0 < 0); return a ? { x: a.x, y: a.y } : null; },
     setHelpers(st, lk) { stationsOf = st; looksOf = lk; },
     info() { const t = m => m ? Math.round(m.geometry.attributes.position.count / 3) : 0; return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
     lost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fn(); }); } };
