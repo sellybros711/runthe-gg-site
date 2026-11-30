@@ -11,9 +11,9 @@
  * fits; a wall piece goes on a wall spot. Everything is a sim command.
  *
  * ?debug shows the frame rate and draw calls. window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=4';
+import { CONFIG, GAME } from './config.js?v=5';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=3';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterOf, chapterName, happyNow, priceOf } from './sim.js?v=4';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterOf, chapterName, happyNow, priceOf } from './sim.js?v=5';
 import { makeBot } from './bot.js?v=3';
 import { createStore } from './store.js?v=1';
 import { createRenderer } from './render.js?v=4';
@@ -177,7 +177,8 @@ function drawOverlays() {
     const at = f.id ? S.patrons.find(p => p.id === f.id) : null, x = at ? at.x + 0.3 : f.x, y = at ? at.y : f.y;
     if (f.k === 'last' || f.k === 'lights' || f.k === 'open' || f.k === 'rush' || f.k === 'chapter') banner(f.text);
     else if (f.k === 'orderup') floatAt(1.2, 13.2, 2.4, f.text, 'good');
-    else if (f.k === 'pour') bigFloat(f.text, cls);
+    else if (f.k === 'pour') bigFloat(f.text + (f.streak > 1 ? ' x' + f.streak : ''), cls, 'Tip x' + (Math.round(f.tm * 10) / 10));
+    else if (f.k === 'serve' && f.tip) floatAt(x, y, 2.6, '+$' + f.tip.toFixed(2) + ' tip', f.q >= 1 ? 'good' : f.q < 0.7 ? 'bad' : '');
     else if (f.k === 'cash') { floatAt(x, y, 2.6, f.text, cls); bump(); }
     else if (f.k === 'built' || f.k === 'placed' || f.k === 'hired') { if (f.room) banner(f.text + '!'); else floatAt(x, y, 1.6, f.text + (f.k === 'hired' ? ' hired!' : ' is in!'), 'good'); }
     else if (f.k === 'styled') banner(f.text + '!');
@@ -186,7 +187,7 @@ function drawOverlays() {
 }
 let bannerT = 0;
 function banner(text) { const b = $('banner'); b.textContent = text; b.classList.add('on'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('on'), 1600); }
-function bigFloat(text, cls) { const el = document.createElement('div'); el.className = 'float big ' + (cls || ''); el.textContent = text; el.style.left = '50%'; el.style.top = '34%'; over.appendChild(el); setTimeout(() => el.remove(), 1800); }
+function bigFloat(text, cls, sub) { const el = document.createElement('div'); el.className = 'float big ' + (cls || ''); el.textContent = text; if (sub) { const s2 = document.createElement('small'); s2.textContent = sub; el.appendChild(s2); } el.style.left = '50%'; el.style.top = '34%'; over.appendChild(el); setTimeout(() => el.remove(), 1800); }
 function bump() { const t = $('take'); t.classList.add('bump'); setTimeout(() => t.classList.remove('bump'), 220); }
 
 /* ---------------------------------------------------------------- the HUD */
@@ -220,7 +221,7 @@ function drawHud() {
   if (on) {
     const dk = ctx.map.stations[P.at].drink, d = CONFIG.drinks[dk];
     $('pourName').textContent = d.name + ' · ' + money(priceOf(S, CONFIG, dk));
-    $('pourWait').textContent = waitingLine();
+    $('pourWait').textContent = waitingLine() + (S.streak > 1 ? ' · Perfect streak ' + S.streak : '');
     $('pourHint').innerHTML = d.kind === 'mixed' ? (P.stage ? 'Now the ' + d.of[1] + '. Let go between the <i>green rings</i>.' : 'First the ' + d.of[0] + '. Let go between the <i>green rings</i>.') : 'Hold. Let go between the <i>green rings</i>.';
   }
   /* the tray: what is in hand */
@@ -264,7 +265,7 @@ function showResults() {
   const rows = [
     ['Take', money(r.take)], ['Tips in that', money(r.tips)], ['Goal', money(r.goal)], ...(r.wages ? [['Wages', '-' + money(r.wages)]] : []),
     ['Drinks served', r.served], ...(r.food ? [['Plates of food', r.food]] : []), ['Perfect pours', r.perfect], ['Safe rides home', r.safe], ['Waters poured', r.waters],
-    ['Gave up waiting', r.gaveUp], ['Over-served', r.overServed], ['Turned away (full)', r.turned], ['Stars', r.stars.toFixed(1)],
+    ['Best perfect streak', r.bestStreak || 0], ['Gave up waiting', r.gaveUp], ['Over-served', r.overServed], ['Turned away (full)', r.turned], ['Stars', r.stars.toFixed(1)],
   ];
   $('resRows').innerHTML = rows.map(([k, v]) => '<span>' + k + '</span><b>' + v + '</b>').join('');
   $('resFeats').innerHTML = (r.feats || []).map(id => {

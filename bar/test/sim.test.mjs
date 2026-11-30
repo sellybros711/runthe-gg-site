@@ -318,3 +318,23 @@ test('with a bartender and a server, the hires run the drinks; with a kitchen, t
   assert.ok(results[0].food > 0, 'no food sold with a kitchen and a cook');
   assert.equal(results[0].wages, CONFIG.hires.server.wage + CONFIG.hires.bartender.wage + CONFIG.hires.cook.wage);
 });
+
+test('your pour is your tip: a perfect pour tips more than a sloppy one, and a streak of them more still', () => {
+  const T = CONFIG.pour.tip;
+  assert.ok(T.perfect > T.over && T.over > T.short && T.short > T.spilled);
+  const bar = newBar(CONFIG, 6);
+  const { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.phase === 'service');
+  const pourOne = (stopAt) => {
+    cmd(S, ctx, 'use', 'st', 'tap0'); playTo(S, ctx, s => !!s.player.at, null);
+    cmd(S, ctx, 'pour'); playTo(S, ctx, s => s.player.fill >= stopAt, null);
+    cmd(S, ctx, 'stop');
+    return S.player.tray[S.player.tray.length - 1];
+  };
+  const a = pourOne(CONFIG.pour.good), b = pourOne(CONFIG.pour.good), c = pourOne(0.5);
+  assert.equal(a.tm, T.perfect);
+  assert.ok(b.tm > a.tm, 'a second perfect pour in a row did not tip more');
+  assert.ok(c.tm < a.tm, 'a short pour tipped as well as a perfect one');
+  assert.equal(S.streak, 0, 'a short pour did not end the streak');
+  assert.equal(S.bestStreak, 2);
+});

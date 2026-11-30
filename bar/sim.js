@@ -106,7 +106,7 @@ export function startNight(barIn, cfg, mapIgnored) {
     hires: { ...bar.hires }, promo: { ...bar.promo }, rushAt: 0, wages: 0, claimed: [], staff: [], kitchen: [], food: 0, chapter0: chapterOf(cfg, bar.built),
     player: { x: 1.4, y: 8.4, face: 1, path: [], task: null, at: null, tray: [], fill: 0, pouring: false, walking: false, stage: 0, q0: 0, f0: 0 },
     patrons: [], nextId: 1, seats: ctx.seats.map(() => 0), arrivals: [], rides: ctx.map.rideSpot.map(() => 0),
-    take: 0, sales: 0, tips: 0, served: 0, safe: 0, gaveUp: 0, overServed: 0, turned: 0, waste: 0, stuck: 0, waters: 0, guests: 0, perfect: 0,
+    take: 0, sales: 0, tips: 0, served: 0, safe: 0, gaveUp: 0, overServed: 0, turned: 0, waste: 0, stuck: 0, waters: 0, guests: 0, perfect: 0, streak: 0, bestStreak: 0,
     scores: [], fx: [], fxN: 0, queue: [], log: [], done: false, result: null,
   };
   S.rng = S.seed;
@@ -435,11 +435,16 @@ function stopPour(S, ctx) {
   const short = f < po.good || (D.kind === 'mixed' && P.f0 < po.good);
   if (D.kind === 'mixed') { q = Math.min(q, P.q0); if (q < po.q.perfect && label === 'Perfect') label = 'Close enough'; }
   if (q >= po.q.perfect) S.perfect++;
+  /* the tip this drink will earn: its grade, and the streak of perfect pours behind it */
+  const grade = q >= po.q.perfect ? 'perfect' : q >= po.q.over ? 'over' : q >= po.q.short ? 'short' : q >= po.q.spilled ? 'spilled' : 'short';
+  S.streak = grade === 'perfect' ? S.streak + 1 : 0;
+  S.bestStreak = Math.max(S.bestStreak, S.streak);
+  const tm = po.tip[grade] * (grade === 'perfect' ? 1 + Math.min(po.tip.streakMax, (S.streak - 1) * po.tip.streakStep) : 1);
   P.stage = 0;
-  P.tray.push({ d, q, short });
-  P.lastPour = { d, f, q, label, tick: S.tick };
+  P.tray.push({ d, q, short, tm });
+  P.lastPour = { d, f, q, label, tick: S.tick, streak: S.streak, tm };
   P.at = null; P.fill = 0;
-  fx(S, 'pour', P.x, P.y, label, { q });
+  fx(S, 'pour', P.x, P.y, label, { q, streak: S.streak, tm });
 }
 function arrive(S, ctx, task) {
   const P = S.player, cfg = ctx.cfg;
@@ -533,13 +538,14 @@ function handOver(S, ctx, P, p) {
     if (STAGE_N[stage] >= STAGE_N.sloppy) { p.over++; S.overServed++; fx(S, 'over', p.x, p.y, 'Over-served', { id: p.id }); }
     const price = priceOf(S, cfg, c.d);
     p.tab += price;
-    p.tip += price * cfg.patrons.tipRate * c.q * cfg.buzz.tip[stage] * K.tip * upgradeMul(ctx, 'tip') * vibeMul(ctx, 'tip') * (ctx.seats[p.seat].kind !== 'stool' ? cfg.tables.tip : 1);
+    const tipNow = price * cfg.patrons.tipRate * (c.tm != null ? c.tm : c.q) * cfg.buzz.tip[stage] * K.tip * upgradeMul(ctx, 'tip') * vibeMul(ctx, 'tip') * (ctx.seats[p.seat].kind !== 'stool' ? cfg.tables.tip : 1);
+    p.tip += tipNow;
     p.qSum += c.q; p.qN++; if (c.short) p.shortN++;
     p.drinks++; S.served++; p.lastDrink = c.d;
     addBuzz(S, ctx, p, D.buzz * K.buzz * (p.fed ? cfg.food.fedBuzz : 1));
     p.want = null;
     setState(S, p, 'drink', rngRange(S, cfg.patrons.drinkS[0], cfg.patrons.drinkS[1]) * (D.kind === 'shot' ? 0.45 : 1) * (atTable ? cfg.tables.drinkS : 1));
-    fx(S, 'serve', p.x, p.y, D.name, { id: p.id, q: c.q });
+    fx(S, 'serve', p.x, p.y, D.name, { id: p.id, q: c.q, tip: tipNow });
     return true;
   }
   return false;
@@ -839,7 +845,7 @@ function close(S, ctx) {
   const bonus = goalMet ? cfg.economy.goalBonus : 0;
   const rep = Math.round((S.rep * cfg.stars.repKeep + stars * (1 - cfg.stars.repKeep)) * 100) / 100;
   const r = { no: S.no, take, wages: S.wages, sales: S.sales, tips: S.tips, served: S.served, guests: S.guests, safe: S.safe, gaveUp: S.gaveUp,
-    overServed: S.overServed, food: S.food, turned: S.turned, waste: S.waste, waters: S.waters, perfect: S.perfect, stars, goal: S.goal, goalMet, bonus, rep, stuck: S.stuck, ticks: S.tick };
+    overServed: S.overServed, food: S.food, bestStreak: S.bestStreak, turned: S.turned, waste: S.waste, waters: S.waters, perfect: S.perfect, stars, goal: S.goal, goalMet, bonus, rep, stuck: S.stuck, ticks: S.tick };
   r.checksum = checksum(JSON.stringify(r));
   S.result = r;
   /* FEATS: counted across nights; a new one unlocks its look at once, for after hours tonight */

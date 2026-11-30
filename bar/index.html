@@ -95,6 +95,7 @@ body.pov .edgechip,body.after .edgechip{display:none!important}
 body.pov #top .pill:not(:first-child){opacity:.75}
 body.pov #goal{display:none}
 .float.big{font-size:34px;font-weight:900;animation-duration:1.6s}
+.float.big small{display:block;font-size:17px;text-align:center;color:var(--amber2)}
 
 /* the tray: always in view during service, a spot for every drink it holds */
 #tray{position:fixed;left:12px;bottom:calc(var(--sb) + 70px);z-index:6;display:none;align-items:center;gap:8px;border-radius:18px;padding:6px 8px 6px 12px}
@@ -246,7 +247,7 @@ body.after #endNight{display:block}
   <h2>How it works</h2>
   <ul>
     <li>Tap a tile behind the bar to walk there. Tap the floor to walk anywhere.</li>
-    <li>At a tap, the camera drops to the glass. Hold the button. Let go between the green rings.</li>
+    <li>At a tap, the camera drops to the glass. Hold the button. Let go between the green rings. A perfect pour tips the most, and perfect pours in a row tip more.</li>
     <li>Tap a patron's bubble to serve them or close their tab.</li>
     <li>The colored tag is their buzz: chatty, loud, sloppy, done. Loud and chatty tip more.</li>
     <li>Sloppy? Pour them a water. Tap the tag to cut them off.</li>
@@ -260,6 +261,6 @@ body.after #endNight{display:block}
   <div class="btns"><button class="btn" id="howClose">Got it</button></div>
 </section>
 
-<script type="module" src="main.js?v=4"></script>
+<script type="module" src="main.js?v=5"></script>
 </body>
 </html>

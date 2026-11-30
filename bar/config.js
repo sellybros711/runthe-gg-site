@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 4,
+  version: 5,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -45,6 +45,9 @@ export const CONFIG = Object.freeze({
     over: 1.12,     // the glass runs over and the pour stops
     short: 0.7,     // under this it is sent back
     q: { perfect: 1, short: 0.6, over: 0.75, spilled: 0.35 },
+    /* YOUR POUR IS YOUR TIP. The tip on a drink is times this for how it was poured, and
+       every perfect pour in a row adds streakStep more, up to streakMax (the owner, 2026-11-30). */
+    tip: { perfect: 1.5, short: 0.5, over: 0.7, spilled: 0.2, streakStep: 0.1, streakMax: 0.6 },
     wasteCost: 2,   // what a poured drink nobody drinks costs, in stock
   },
 

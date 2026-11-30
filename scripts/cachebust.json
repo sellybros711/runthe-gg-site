@@ -2361,8 +2361,8 @@
   },
   "bar/index.html": {
     "main.js": {
-      "v": "4",
-      "sha": "793a65129964387e"
+      "v": "5",
+      "sha": "56d487c836eed4df"
     }
   },
   "baseball/index.html": {
@@ -3499,20 +3499,20 @@
   },
   "bar/main.js": {
     "config.js": {
-      "v": "4",
-      "sha": "df98bb4f18e9668c"
+      "v": "5",
+      "sha": "5f52cb174548149f"
     },
     "map.js": {
       "v": "3",
       "sha": "8ed1a68e402160b6"
     },
     "sim.js": {
-      "v": "4",
-      "sha": "53e0de6978d90e72"
+      "v": "5",
+      "sha": "774c8faddadd605b"
     },
     "bot.js": {
       "v": "3",
-      "sha": "3dbb3f5f8bebfce6"
+      "sha": "7e41f3f306fff1b8"
     },
     "store.js": {
       "v": "1",
@@ -3657,8 +3657,8 @@
   },
   "bar/bot.js": {
     "sim.js": {
-      "v": "4",
-      "sha": "53e0de6978d90e72"
+      "v": "5",
+      "sha": "774c8faddadd605b"
     }
   },
   "bar/render.js": {
