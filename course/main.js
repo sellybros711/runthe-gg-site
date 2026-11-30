@@ -9,13 +9,13 @@
  * works is behind a button in the menu. */
 import { CONFIG, GAME } from './config.js?v=14';
 import { MAP } from './map.js?v=12';
-import { startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=16';
+import { netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=17';
 import { holeGeom, playRounds } from './shot.js?v=2';
 import { makeBot } from './bot.js?v=12';
 import { createStore } from './store.js?v=12';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=36';
+import { createRenderer } from './render.js?v=37';
 import './land.js?v=3';   // fetched beside render.js, which uses it, not after it
 
 const $ = id => document.getElementById(id);
@@ -79,7 +79,7 @@ function begin() {
   S = startShift(course, cfg, map);
   acc = 0; ended = false; goalKey = ''; bot = null; pin = null; cardFor = null; standing = null; standT = 0;
   $('endDay').style.display = 'none'; $('place').classList.remove('on');
-  if (R) { R.setHelpers(stations, looksOf); R.rebuild(S, ctx); R.snapshot(S); }
+  if (R) { R.setHelpers(stations, looksOf, netOf); R.rebuild(S, ctx); R.snapshot(S); }
   $('dayLabel').textContent = 'Day ' + S.no;
   $('results').classList.remove('on');
   const news = opened.length ? 'Hole ' + opened.join(' and ') + (opened.length > 1 ? ' are' : ' is') + ' open.' : '';

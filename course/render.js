@@ -733,7 +733,7 @@ export function createRenderer(canvas, map, cfg) {
     /* THE CART PATHS are the walks' own network (map.paths, sim.js pathNet): the way groups really go, round the holes */
     const onGreen = q => HOLES.some(h => { const g = h.line[h.line.length - 1]; return Math.hypot(q.x - g.x, q.y - g.y) < 0.1; });
     const trim = (q, o) => { const dx = o.x - q.x, dy = o.y - q.y, l = Math.hypot(dx, dy) || 1, k = Math.min(0.45, (d.greenR + 1.6) / l); return { x: q.x + dx * k, y: q.y + dy * k }; };
-    const legs = ctx.net ? ctx.net.edges.map(([a, c]) => [onGreen(a) ? trim(a, c) : a, onGreen(c) ? trim(c, a) : c]) : [];   // a path stops at a green's edge
+    const net = netOf(ctx), legs = net ? net.edges.map(([a, c]) => [onGreen(a) ? trim(a, c) : a, onGreen(c) ? trim(c, a) : c]) : [];   // a path stops at a green's edge
     legs.push([map.waypoints.toTee[0], map.pads.cart_barn, map.snackShack], [map.waypoints.toTee[1], { x: map.puttingGreen.x - 5, y: map.puttingGreen.y - 1 }], [map.shopExit, { x: map.mowerPark.x + 2, y: map.mowerPark.y - 1 }]);
     /* (the paths are painted on the land, below, as curves) */
 
@@ -1451,7 +1451,7 @@ export function createRenderer(canvas, map, cfg) {
   const clampv = (v, a, b) => (v < a ? a : v > b ? b : v);
 
   /* stations() lives in the sim; the renderer is handed it so this file imports nothing from the game */
-  let stationsOf = () => [], looksOf = () => ({});
+  let stationsOf = () => [], looksOf = () => ({}), netOf = () => null;
   function resize(w, h, ratio) { viewW = w; viewH = h; dpr = ratio; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); }
   const ray = new THREE.Vector3(), dir = new THREE.Vector3();
   function pick(sx, sy, out) {
@@ -1468,7 +1468,7 @@ export function createRenderer(canvas, map, cfg) {
   return { rebuild, snapshot, draw, resize, pick, project, artReady,
     fresh() { const a = anims.find(v => !v.done && v.t0 < 0); return a ? { x: a.x, y: a.y } : null; },
     dust(x, y, r) { dust(x, y, r || 1.4); },
-    setHelpers(st, lk) { stationsOf = st; looksOf = lk; },
+    setHelpers(st, lk, nt) { stationsOf = st; looksOf = lk; if (nt) netOf = nt; },
     info() { const t = m => m ? Math.round(m.geometry.attributes.position.count / 3) : 0; return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
     lost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fn(); }); } };
 }

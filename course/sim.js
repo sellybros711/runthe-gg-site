@@ -865,8 +865,12 @@ function nearestNode(net, x, y) { let best = 0, bd = 1e18; for (let i = 0; i < n
 function segDist(px, py, ax, ay, bx, by) { const vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy, t = l2 > 0 ? clamp(((px - ax) * vx + (py - ay) * vy) / l2, 0, 1) : 0; return dist(px, py, ax + vx * t, ay + vy * t); }
 function crossesHole(ctx, x, y, to) {
   const r = ctx.route, d = ctx.map.draw, n = Math.max(2, Math.ceil(dist(x, y, to.x, to.y) / 1.5));
+  const m = d.fairwayHalf + 1, x0 = Math.min(x, to.x) - m, x1 = Math.max(x, to.x) + m, y0 = Math.min(y, to.y) - m, y1 = Math.max(y, to.y) + m;
   for (const ord of r.open) {
     const h = r.holes[ord];
+    let hx0 = 1e9, hx1 = -1e9, hy0 = 1e9, hy1 = -1e9;
+    for (const q of h.line) { if (q.x < hx0) hx0 = q.x; if (q.x > hx1) hx1 = q.x; if (q.y < hy0) hy0 = q.y; if (q.y > hy1) hy1 = q.y; }
+    if (hx1 < x0 || hx0 > x1 || hy1 < y0 || hy0 > y1) continue;   // nowhere near this walk
     for (let k = 1; k < n; k++) {
       const px = x + (to.x - x) * k / n, py = y + (to.y - y) * k / n;
       if (dist(px, py, x, y) < 5 || dist(px, py, to.x, to.y) < 5) continue;   // the first and last steps: off a green, onto a tee
@@ -878,8 +882,19 @@ function crossesHole(ctx, x, y, to) {
 /* the way from (x, y) to a point: straight there if that crosses no hole; otherwise to the nearest node, along the
    network, and on to the point */
 function walkway(ctx, x, y, to) {
-  const net = ctx.net;
-  if (!net || !crossesHole(ctx, x, y, to)) return [to];
+  /* the same walks come up all day (green 3 to tee 4, every group): each is worked out once a shift */
+  const key = Math.round(x * 4) + ',' + Math.round(y * 4) + ',' + Math.round(to.x * 4) + ',' + Math.round(to.y * 4);
+  const memo = ctx.walks, had = memo ? memo.get(key) : null;
+  if (had) return had;
+  const way = walkway1(ctx, x, y, to);
+  if (memo) memo.set(key, way);
+  return way;
+}
+export function netOf(ctx) { return ctx.net || (ctx.net = pathNet(ctx.map, ctx.route)); }
+function walkway1(ctx, x, y, to) {
+  if (!crossesHole(ctx, x, y, to)) return [to];
+  const net = netOf(ctx);
+  if (!net) return [to];
   const a = nearestNode(net, x, y), b = nearestNode(net, to.x, to.y), out = [];
   if (a === b) return [to];
   for (let i = a, guard = 0; i !== b && guard < 64; guard++) { out.push(net.pts[i]); i = net.nx[i * net.n + b]; if (i < 0) return [to]; }
@@ -1040,7 +1055,7 @@ export function makeCtx(course, cfg, map) {
   /* A SECOND STARTING TEE. A public course sends groups off the 4th tee (beside the clubhouse, map.teeRing2)
      as well as the first. A group starting there plays the round from that hole, wrapping. */
   route.starts = startsOf(cfg, course.tier, route.plan);
-  return { cfg, map, route, geoms, net: pathNet(map, route), fx: null };
+  return { cfg, map, route, geoms, net: null, walks: new Map(), fx: null };   // net: the walks' network, worked out when first needed (netOf)
 }
 export function endShift(S, ctx, course) {
   const cfg = ctx.cfg, t = S.tally;
