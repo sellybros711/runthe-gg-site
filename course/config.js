@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 20,
+  version: 21,
   schema: 1,
 
   shift: {
@@ -130,6 +130,56 @@ export const CONFIG = {
     club: { orange: 0xff6a13, red: 0xd63a2f, blue: 0x2f6fd0, green: 0x2f8a5a, purple: 0x7a4fc2, gold: 0xe9b93a, navy: 0x23395b },
     roof: { green: [0x2f6b52, 0x3a7d60], slate: [0x3b4a5a, 0x4c5d6e], red: [0x8f3a2c, 0xa3473a], blue: [0x2c4f7a, 0x3a6290], brown: [0x6b4a32, 0x7d5a3f] },
     wall: { cream: [0xf6efe0, 0xfff3d6], white: [0xf4f4f0, 0xffffff], sand: [0xe6d2a8, 0xf0dfba], sage: [0xd2e0cb, 0xdeead8], grey: [0xd3d7db, 0xe2e6ea] }
+  },
+
+  /* MANAGER SITUATIONS (the owner, 2026-12-01: "unique situations that you're put in on the golf course as a
+     manager"). From `fromDay`, on `chance` of days, one comes up at dawn, from its own seed stream, never one seen in
+     the last `rest` days. The player picks a choice before the gates close; the first choice is what happens if they
+     do not. `need` says when it can come up (a pad built, a hire, a regular met). What a choice does, `fx`:
+       cash      dollars now (a gain counts toward the day's goal)
+       greens    added to every open green's condition
+       groups    more groups walking in through the day
+       reviews   reviews left now, each a star rating
+       fee, pat, tip   today's fees, patience and tips times this
+       love      added to the regular the situation is about
+       fire      a hire who leaves
+       baskets   range baskets left */
+  situations: {
+    fromDay: 4, chance: 0.75, rest: 8,
+    list: [
+      { id: 'sprinkler', text: 'A sprinkler burst by the 2nd green. Water everywhere.',
+        choices: [{ label: 'Let it go', say: 'The greens took a beating.', fx: { greens: -15 } }, { label: 'Call a plumber', cost: 80, say: 'Fixed by nine. Greens are fine.', fx: { cash: -80 } }] },
+      { id: 'wedding', text: 'A wedding party wants photos on the 1st tee this morning.',
+        choices: [{ label: 'Say no', say: 'The bride was not thrilled.', fx: {} }, { label: 'Let them shoot', say: 'Lovely photos. The morning ran slow.', fx: { cash: 150, pat: 0.85 } }] },
+      { id: 'celebrity', text: 'A local TV star just pulled into the lot.',
+        choices: [{ label: 'Charge full price', say: 'They paid and left. Polite enough.', fx: { cash: 30 } }, { label: 'Comp the round', say: 'They posted about it. Everybody saw.', fx: { reviews: [5, 5, 5] } }] },
+      { id: 'bus', text: 'A tour bus pulled in with no booking.',
+        choices: [{ label: 'Turn them away', say: 'The bus drove off to Pinecrest.', fx: {} }, { label: 'Squeeze them in', say: 'Two more groups on a busy sheet.', fx: { groups: 2 } }] },
+      { id: 'geese', text: 'A flock of geese moved onto the greens overnight.',
+        choices: [{ label: 'Live with it', say: 'The greens are a mess.', fx: { greens: -10 } }, { label: 'Hire a goose dog', cost: 60, say: 'One border collie. Zero geese.', fx: { cash: -60, greens: 5 } }] },
+      { id: 'charity', text: 'A charity asks for half price today for their outing.',
+        choices: [{ label: 'Full price', say: 'They went elsewhere.', fx: {} }, { label: 'Half price', say: 'Good cause. Good press.', fx: { fee: 0.5, groups: 2, reviews: [5, 5] } }] },
+      { id: 'power', text: 'The power is out at the shop.',
+        choices: [{ label: 'Cash only today', say: 'Nobody carries cash. Tips were thin.', fx: { tip: 0.5 } }, { label: 'Rent a generator', cost: 70, say: 'Lights on. Business as usual.', fx: { cash: -70 } }] },
+      { id: 'water', text: 'It is going to be a scorcher.',
+        choices: [{ label: 'Hope for a breeze', say: 'Hot, cranky golfers.', fx: { pat: 0.9 } }, { label: 'Free water stations', cost: 40, say: 'Ice water at every tee. Everyone noticed.', fx: { cash: -40, pat: 1.2 } }] },
+      { id: 'reporter', text: 'A reporter wants a tour for a story on local courses.',
+        choices: [{ label: 'Too busy', say: 'The story ran without you.', fx: {} }, { label: 'Give the tour', say: 'Nice write up. You fell behind at the counter.', fx: { reviews: [5, 4], pat: 0.9 } }] },
+      { id: 'fertilizer', text: 'The supplier has fertilizer on sale today only.',
+        choices: [{ label: 'Pass', say: 'Maybe next time.', fx: {} }, { label: 'Stock up', cost: 90, say: 'The greens never looked better.', fx: { cash: -90, greens: 20 } }] },
+      { id: 'poach', need: { staff: 'greenskeeper' }, text: 'Pinecrest offered your greenskeeper a raise.',
+        choices: [{ label: 'Let them go', say: 'Your greenskeeper left for Pinecrest.', fx: { fire: 'greenskeeper' } }, { label: 'Match the raise', cost: 150, say: 'They stayed. Loyal and well paid.', fx: { cash: -150 } }] },
+      { id: 'camp', need: { pad: 'driving_range' }, text: 'A junior camp wants the range all day.',
+        choices: [{ label: 'Say no', say: 'The kids went home.', fx: {} }, { label: 'Host the camp', say: 'Twenty happy kids. No baskets left for anyone else.', fx: { cash: 100, baskets: 0 } }] },
+      { id: 'birthday', need: { reg: true }, text: "It's {reg}'s birthday today.",
+        choices: [{ label: 'A card from the shop', say: '{reg} smiled at the card.', fx: { love: 5 } }, { label: 'Comp the round', cost: 20, say: '{reg} told everyone at the bar.', fx: { cash: -20, love: 25 } }] },
+      { id: 'complaint', need: { reg: true }, text: '{reg} is upset about slow play last time.',
+        choices: [{ label: 'Shrug it off', say: '{reg} is still grumbling.', fx: { love: -10 } }, { label: 'Free bucket of balls', cost: 15, say: '{reg} is happy again.', fx: { cash: -15, love: 15 } }] },
+      { id: 'league', need: { tier: 'public' }, text: 'A Tuesday league wants a standing tee time.',
+        choices: [{ label: 'No standing times', say: 'They found another course.', fx: {} }, { label: 'Book them weekly', say: 'Three more groups, every week. Today too.', fx: { groups: 3, fee: 0.9 } }] },
+      { id: 'cart', need: { pad: 'cart_barn' }, text: 'Two carts have flat tires.',
+        choices: [{ label: 'Make do', say: 'Some groups walked. They noticed.', fx: { pat: 0.9 } }, { label: 'Fix them now', cost: 50, say: 'Every cart rolling.', fx: { cash: -50 } }] }
+    ]
   },
 
   /* RECORDS AND TROPHIES (the owner, 2026-12-01: "Records and trophies"). Records are kept with the course; a trophy
