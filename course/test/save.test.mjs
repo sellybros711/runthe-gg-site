@@ -303,3 +303,16 @@ test('the store: a server that is down keeps the day for later', async () => {
   assert.equal(await store.finish(end, log, false), 'offline');
   assert.equal(store.pending(), 1);
 });
+
+test('auto save: a new course is kept at once, and the day in progress lives on the device until it is filed', async () => {
+  const { createStore, DAY_KEY, KEY } = await import('../store.js');
+  const ls = mem(), st = createStore({ cfg: CONFIG, map: MAP, storage: ls, randomSeed: () => 77, fetchFn: () => { throw new Error('no network'); } });
+  const c = st.course(); assert.equal(c.seed, 77);
+  assert.ok(ls.getItem(KEY), 'a brand new course is written straight away, so a reload finds the same one');
+  assert.equal(st.dayOf(), null);
+  st.keepDay({ seed: 77, no: 1, tick: 300, log: [[10, 'dir', 3]] });
+  assert.deepEqual(st.dayOf(), { seed: 77, no: 1, tick: 300, log: [[10, 'dir', 3]] });
+  assert.ok(ls.getItem(DAY_KEY));
+  st.dropDay(); assert.equal(st.dayOf(), null);
+  st.keepDay({ seed: 77, no: 1, tick: 5, log: [] }); st.reset(); assert.equal(st.dayOf(), null, 'a reset forgets the day too');
+});
