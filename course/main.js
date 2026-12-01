@@ -9,10 +9,10 @@
  * works is behind a button in the menu. */
 import { CONFIG, GAME } from './config.js?v=22';
 import { MAP } from './map.js?v=12';
-import { castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, recordsOf, trophiesOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=25';
+import { castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, recordsOf, trophiesOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=26';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=20';
-import { createStore } from './store.js?v=20';
+import { makeBot } from './bot.js?v=21';
+import { createStore } from './store.js?v=21';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
 import { createRenderer } from './render.js?v=45';
@@ -348,7 +348,37 @@ function paintAcct() {
 }
 $('menuBtn').addEventListener('click', () => { paintAcct(); $('menu').classList.add('on'); paused = true; input.release(); });
 $('closeMenu').addEventListener('click', () => { $('menu').classList.remove('on'); paused = document.hidden; last = performance.now(); });
-$('howBtn').addEventListener('click', () => { $('how').hidden = !$('how').hidden; });
+/* HOW TO PLAY, behind its button (nothing opens by itself): a section a topic, every number from the config */
+function guide() {
+  const e = cfg.economy, R = cfg.regulars, T = cfg.tourney, rv = cfg.rival, pub = e.tiers.public, D = cfg.decor, sh = cfg.shape;
+  return [
+    ['Your day', ['Dawn: mow the greens before the gates open. Walk into the mower to ride it.', 'Open: check groups in at the counter and send them off tee 1. Stand in a ring to work.',
+      'The orange line at the bottom always says what is next.', 'After the last group: walk the course and spend. Then end the day.']],
+    ['Winning a day', ['Each day has a goal. Beat it to win the day and earn a bonus.', 'Groups lose patience. Keep them moving and they tip.',
+      'Rush groups wait less and tip more. Tourists wait longer and spend more.', 'Check everyone in on time and the last group is in by close.']],
+    ['Building', ["Stand on a place's pad to open its card. Build, level up or hire there.", 'Every level adds something you can see.',
+      'Buy the next hole from its pad. Mow its plot clear and it opens the next morning.', 'With ' + pub.holes + ' holes and ' + pub.stars + ' stars, the Clubhouse card lets you go Public.']],
+    ['Your regulars', ['A new regular comes every ' + R.meetEvery + ' days. Each cares about one thing.', 'Keep them happy and they bring friends and tip more.',
+      'Let them down and they sit out a few days.', 'Some visits tell a story. Read it on the day card.']],
+    ['The rival', [rv.name + ' opens across the road on day ' + rv.fromDay + '.', 'Beat its stars and more groups come to you. Fall behind and they go to ' + rv.short + '.',
+      'Some days ' + rv.short + ' runs a sale. Fewer groups come that day.']],
+    ['Tournaments', ['From day ' + T.fromDay + ', book one at the Clubhouse for tomorrow. ' + money(T.cost) + '.', 'More groups, all foursomes, bigger fees. Every review counts ' + (T.weight === 2 ? 'double' : T.weight + ' times') + '.',
+      'The day card has the leaderboard.']],
+    ['Make it yours', ['Menu, Your course: a name and colors.', 'After hours, the Clubhouse card opens Decorate. Up to ' + D.max + ' pieces. Reviews like a pretty course.',
+      "After hours, a hole's card opens Design (bunkers, trees, water) and Shape (bend it, move the tee). A shape costs " + money(sh.cost) + '.',
+      'Holes 4, 5 and 6 come in three layouts. Rebuild one after hours.']],
+    ['Records', ['Menu, Records: your course record, best day, longest run and trophies.']]
+  ];
+}
+$('howBtn').addEventListener('click', () => {
+  const box = $('how'); box.hidden = !box.hidden;
+  if (box.hidden || box.childNodes.length) return;
+  for (const [title, lines] of guide()) {
+    const d = document.createElement('details'), sm = document.createElement('summary'); sm.textContent = title; d.append(sm);
+    for (const l of lines) { const p = document.createElement('p'); p.textContent = l; d.append(p); }
+    box.append(d);
+  }
+});
 /* YOUR COURSE in the menu: its name and colours. Each change is a 'brand' command, so it is saved and replayed. */
 const hex = n => '#' + n.toString(16).padStart(6, '0');
 function paintBrand() {
