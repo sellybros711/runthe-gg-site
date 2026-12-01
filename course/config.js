@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 24,
+  version: 25,
   schema: 1,
 
   shift: {
@@ -274,6 +274,14 @@ export const CONFIG = {
       snack_shack: { name: 'Snack Shack', cost: 180, buildS: 20, kind: 'unlock' },
       driving_range: { name: 'Driving Range', cost: 450, buildS: 30, kind: 'unlock' },
       bev_cart: { name: 'Beverage Cart', cost: 400, buildS: 15, kind: 'unlock' },
+      /* MORE TO BUILD (the owner, 2026-12-01: "always give the user a sense of wanting to earn a little more for the next
+         upgrade"). Six places for a course that has the basics, each shown once the one before it is built (places, `reveal`). */
+      bar: { name: '19th Hole', cost: 1500, buildS: 20, kind: 'unlock' },
+      short_game: { name: 'Short Game Area', cost: 2500, buildS: 25, kind: 'unlock' },
+      irrigation: { name: 'Irrigation', cost: 4000, buildS: 30, kind: 'unlock' },
+      halfway: { name: 'Halfway House', cost: 6000, buildS: 30, kind: 'unlock' },
+      fleet: { name: 'Maintenance Barn', cost: 8000, buildS: 35, kind: 'unlock' },
+      pavilion: { name: 'Events Pavilion', cost: 12000, buildS: 40, kind: 'unlock' },
       /* A hole is bought (in one of its layouts, if MAP.layouts has them), its plot mown clear, and it
          opens the next morning. `after` is the hole that must be open first. Holes 1 to 6 are open from
          the start (MAP.openAtStart, the owner, 2026-11-30); 4 to 6 keep a pad here because a layout's
@@ -358,6 +366,12 @@ export const CONFIG = {
       /* the Public chapter's places: locked until the course is Public (`chapter`) */
       bev_cart:      { name: 'Beverage Cart', build: 'bev_cart', ups: [], hire: 'driver', chapter: 'public', reveal: { tier: 'public' } },
       marshal:       { name: 'Marshal Hut',   ups: [], hire: 'marshal', chapter: 'public', reveal: { tier: 'public' } },
+      bar:           { name: '19th Hole',        build: 'bar', ups: ['bar'], reveal: { built: 'bev_cart' } },
+      short_game:    { name: 'Short Game Area',  build: 'short_game', ups: ['short_game'], reveal: { built: 'bar' } },
+      irrigation:    { name: 'Irrigation',       build: 'irrigation', ups: ['irrigation'], reveal: { built: 'short_game' } },
+      halfway:       { name: 'Halfway House',    build: 'halfway', ups: ['halfway'], chapter: 'semi', reveal: { tier: 'semi' } },
+      fleet:         { name: 'Maintenance Barn', build: 'fleet', ups: ['fleet'], chapter: 'semi', reveal: { built: 'halfway' } },
+      pavilion:      { name: 'Events Pavilion',  build: 'pavilion', ups: ['pavilion'], chapter: 'semi', reveal: { built: 'fleet' } },
       /* the back nine: Semi-Private's, each shown once the one before it is built */
       hole_10:        { name: 'Hole 10',       build: 'hole_10', ups: ['hole_10'], chapter: 'semi', reveal: { tier: 'semi' } },
       hole_11:        { name: 'Hole 11',       build: 'hole_11', ups: ['hole_11'], chapter: 'semi', reveal: { built: 'hole_10' } },
@@ -423,8 +437,19 @@ export const CONFIG = {
       clubhouse: { name: 'Clubhouse',   cost: 60, tip: 0.02, patience: 2 },          // the most a group tips rises by that share of the fee; groups wait longer at the counter
       putting_green: { name: 'Putting Green', cost: 70, needs: 'putting_green', practice: 0.25, patience: 2 },   // dollars a golfer to warm up; groups wait longer out on the course
       snack_shack:   { name: 'Snack Shack',   cost: 90, needs: 'snack_shack', snack: 0.5 },                      // dollars more a golfer spends at the turn
-      driving_range: { name: 'Driving Range', cost: 140, needs: 'driving_range', range: 0.5 }                    // dollars more a golfer spends on range balls
-    }
+      driving_range: { name: 'Driving Range', cost: 140, needs: 'driving_range', range: 0.5 },                   // dollars more a golfer spends on range balls
+      /* the late builds: each level adds what is named here (the first, built, gives its `base` in economy.late) */
+      bar:        { name: '19th Hole',        cost: 250, needs: 'bar', spend: 1 },               // dollars more a golfer spends after the round
+      short_game: { name: 'Short Game Area',  cost: 350, needs: 'short_game', design: 0.02, practice: 0.5 },   // a better looking course; dollars a golfer to warm up
+      irrigation: { name: 'Irrigation',       cost: 500, needs: 'irrigation', decay: 1.5 },      // every green wears that much less overnight
+      halfway:    { name: 'Halfway House',    cost: 700, needs: 'halfway', spend: 1.5 },         // dollars more a golfer spends at the turn of a full eighteen
+      fleet:      { name: 'Maintenance Barn', cost: 900, needs: 'fleet', cut: 2, speed: 0.06 },  // the greenskeeper cuts that much better, and that share faster
+      pavilion:   { name: 'Events Pavilion',  cost: 1200, needs: 'pavilion', pay: 250 }          // dollars more an event pays
+    },
+    /* What each late build does once built, before any level: the 19th Hole's `bar` and the Halfway House's `halfway`
+       dollars a golfer; Irrigation's `decay` less wear on every green overnight; the Maintenance Barn's `cut` better and
+       `speed` faster cutting; the Pavilion hosts a private event every `every` days, paying `pay` at the gates. */
+    late: { bar: 2, halfway: 3, decay: 4, cut: 5, speed: 0.15, every: 4, pay: 500 }
   },
 
   /* DESIGN MODE. After hours, an open hole's card opens its design: bunkers, trees and water placed

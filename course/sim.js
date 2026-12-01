@@ -329,8 +329,15 @@ function applyLevels(S, cfg) {
     rental: u.cart_barn.rental * levelOf(S, cfg, 'cart_barn'),
     pace: Math.max(0.4, g.cartFactor - u.cart_barn.pace * e('cart_barn')),
     tipMax: (cfg.economy.tipMax + u.clubhouse.tip * e('clubhouse')) * (S.mods ? S.mods.tip : 1),
-    design: Math.min(1, cfg.stars.designNeutral + u.gardens.design * e('gardens') + layoutDesign(S, cfg) + cfg.economy.obstacles.design * (S.tidy || 0) + decoLook(S, cfg)),
-    practice: u.putting_green.practice * levelOf(S, cfg, 'putting_green'),
+    design: Math.min(1, cfg.stars.designNeutral + u.gardens.design * e('gardens') + u.short_game.design * levelOf(S, cfg, 'short_game') + layoutDesign(S, cfg) + cfg.economy.obstacles.design * (S.tidy || 0) + decoLook(S, cfg)),
+    practice: u.putting_green.practice * levelOf(S, cfg, 'putting_green') + u.short_game.practice * levelOf(S, cfg, 'short_game'),
+    /* the late builds (economy.late is what each gives once built) */
+    bar: levelOf(S, cfg, 'bar') ? cfg.economy.late.bar + u.bar.spend * e('bar') : 0,
+    halfway: levelOf(S, cfg, 'halfway') ? cfg.economy.late.halfway + u.halfway.spend * e('halfway') : 0,
+    irrigate: levelOf(S, cfg, 'irrigation') ? cfg.economy.late.decay + u.irrigation.decay * e('irrigation') : 0,
+    gkCut: Math.min(100, cfg.economy.greenskeeperCut + (levelOf(S, cfg, 'fleet') ? cfg.economy.late.cut + u.fleet.cut * e('fleet') : 0)),
+    gkS: cfg.economy.greenskeeperS * (levelOf(S, cfg, 'fleet') ? Math.max(0.3, 1 - cfg.economy.late.speed - u.fleet.speed * e('fleet')) : 1),
+    event: levelOf(S, cfg, 'pavilion') ? cfg.economy.late.pay + u.pavilion.pay * e('pavilion') : 0,
     snack: levelOf(S, cfg, 'snack_shack') ? (cfg.economy.snackBase + u.snack_shack.snack * e('snack_shack')) * (S.event === 'heat' ? cfg.events.heat.snack : 1) : 0,
     range: levelOf(S, cfg, 'driving_range') ? cfg.economy.rangeBase + u.driving_range.range * e('driving_range') : 0
   };
@@ -396,7 +403,7 @@ export function startShift(course, cfg, map) {
     staff: Object.assign({}, course.staff), auto: { checkin: 0, sendoff: 0, sendoff2: 0, keys: 0, snack: 0, range: 0, bev: 0, hurry: 0 }, gk: 0,
     pg: course.unlocks.putting_green === 'done' ? (course.pg || cfg.stars.greenStart) : -1, pgMow: 0, baskets: course.baskets, afterT: 0,
     work: { id: null, t: 0 }, event: '', notes: [],
-    tally: { dues: 0, bonus: 0, rounds: 0, golfers: 0, fees: 0, refunds: 0, tips: 0, spent: 0, walkOffs: 0, roundS: 0, low: 0, stuck: 0, cutOff: 0, aces: 0, upgrades: 0, extras: 0, hires: 0 },
+    tally: { dues: 0, events: 0, bonus: 0, rounds: 0, golfers: 0, fees: 0, refunds: 0, tips: 0, spent: 0, walkOffs: 0, roundS: 0, low: 0, stuck: 0, cutOff: 0, aces: 0, upgrades: 0, extras: 0, hires: 0 },
     log: [], pending: []
   };
   S.rng = S.seed;
@@ -447,6 +454,8 @@ export function startShift(course, cfg, map) {
   if (plen === 18 && S.event !== 'tourney') { const R6 = { rng: mixSeed(S.seed, 49979687) }; for (const q of S.groups) q.n = rngNext(R6) < cfg.golfers.types[q.type].full ? 18 : 9; }
   /* MEMBERS pay their dues as the gates open, played or not */
   if (S.members > 0) { const d = S.members * cfg.members.dues; S.cash += d; S.tally.dues = d; }
+  /* THE PAVILION hosts a private event every `every` days, paid as the gates open */
+  if (S.fx.event > 0 && no % cfg.economy.late.every === 0) { S.cash += S.fx.event; S.tally.events = S.fx.event; }
   /* A thin tee sheet lowers the goal: it is always within reach of good service. */
   let booked = 0;
   for (const q of S.groups) booked += q.size * (q.n ? q.n / plen : 1);
@@ -963,11 +972,11 @@ function hires(S, ctx, dt) {
       /* the greenskeeper cuts at dawn, one green at a time, and never quite as well as you */
       if (S.phase !== 'dawn') continue;
       S.gk += dt;
-      if (S.gk < eco.greenskeeperS) continue;
+      if (S.gk < S.fx.gkS) continue;
       S.gk = 0;
       let did = false;
-      for (const ord of S.open) if (S.greens[ord] < eco.greenskeeperCut) { S.greens[ord] = eco.greenskeeperCut; did = true; const g = ctx.route.holes[ord].green; if (ctx.fx) ctx.fx('mown', g.x, g.y, ord); break; }
-      if (!did && S.pg >= 0 && S.pg < eco.greenskeeperCut) S.pg = eco.greenskeeperCut;
+      for (const ord of S.open) if (S.greens[ord] < S.fx.gkCut) { S.greens[ord] = S.fx.gkCut; did = true; const g = ctx.route.holes[ord].green; if (ctx.fx) ctx.fx('mown', g.x, g.y, ord); break; }
+      if (!did && S.pg >= 0 && S.pg < S.fx.gkCut) S.pg = S.fx.gkCut;
       continue;
     }
     for (let j = 0; j < (list[h].also ? 2 : 1); j++) {
@@ -1417,6 +1426,9 @@ function settle(S, g, ctx) {
     if (low >= cfg.stars.happy || (g.mk + g.ms > 0 && low >= 0.5)) why = g.mk ? 'keys' : g.ms ? 'snack' : 'plain';
   }
   S.cash += tip; S.tally.tips += tip;
+  /* the 19th Hole after any round; the Halfway House at the turn of a full eighteen */
+  if (S.fx.bar > 0) extra$(S, ctx, Math.round(g.size * S.fx.bar * ty.spend), ctx.map.places.bar);
+  if (S.fx.halfway > 0 && g.scores.length >= 18) extra$(S, ctx, Math.round(g.size * S.fx.halfway * ty.spend), ctx.map.places.halfway);
   review(S, g, cfg, Math.round((1 + 4 * score) * 10) / 10, why);
   if (rc) { regMood(S, cfg, g.reg, score >= cfg.stars.happy ? cfg.regulars.love.happy : -cfg.regulars.love.sad); if (S.regs[g.reg].n === 1 && ctx.fx) ctx.fx('met', ctx.map.shopExit.x, ctx.map.shopExit.y, g.id); }
   S.tally.rounds++; S.tally.golfers += g.size; S.tally.roundS += (S.tick - g.check) / r;
@@ -1476,7 +1488,7 @@ export function endShift(S, ctx, course) {
       else if (today.length && avg < M.sad) m -= M.leave;
       const cap = M.perHole * S.open.length; m = m < 0 ? 0 : m > cap ? cap : m;
     }
-    next.members = m; result.members = m; result.members0 = S.members; result.dues = t.dues; }
+    next.members = m; result.members = m; result.members0 = S.members; result.dues = t.dues; result.events = t.events; }
   if (S.sit) result.sit = { id: S.sit.id, pick: S.sit.pick, reg: S.sit.reg };
   next.deco = S.deco.map(d => d.slice()); next.brand = Object.assign({}, S.brand); next.shapes = Object.assign({}, S.shapes);
   next.tourney = { next: S.tourney.next > S.no ? S.tourney.next : 0, n: S.tourney.n + (S.event === 'tourney' ? 1 : 0), last: S.event === 'tourney' ? S.no : S.tourney.last };
@@ -1494,7 +1506,7 @@ export function endShift(S, ctx, course) {
   for (const h of next.holes) { const all = ctx.map.layouts[h.ord]; if (h.open && all && all[next.layouts[h.ord]]) h.par = all[next.layouts[h.ord]].par; }
   for (const h of next.holes) if (h.open && S.greens[h.ord] !== undefined) {   // a hole that opens tonight keeps its plot's numbers
     const up = cfg.economy.upgrades['hole_' + h.ord];
-    h.green = clamp(S.greens[h.ord] - Math.max(0, cfg.stars.greenDecay - (up ? up.decay * extra(S, cfg, 'hole_' + h.ord) : 0)), 0, 100);
+    h.green = clamp(S.greens[h.ord] - Math.max(0, cfg.stars.greenDecay - (up ? up.decay * extra(S, cfg, 'hole_' + h.ord) : 0) - S.fx.irrigate), 0, 100);
     h.fairway = clamp(h.fairway - cfg.stars.fairwayDecay, 0, 100);
   }
   /* Canonical: a course that came back from the database has its keys in another order. */
