@@ -290,6 +290,22 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 #debug{position:fixed;left:8px;bottom:calc(var(--sb) + 76px);z-index:7;display:none;background:rgba(34,48,58,.86);color:#fff;border-radius:14px;padding:8px;font:600 12px ui-monospace,monospace;max-width:230px}
 #debug button{min-width:44px;min-height:44px;margin:2px;border:0;border-radius:10px;background:#fff;color:var(--ink);font:800 13px var(--text)}
 #debug pre{margin:4px 2px 0;white-space:pre-wrap}
+/* the loading screen */
+#loader{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:radial-gradient(120% 90% at 50% 20%,#3fae4c,#1f7a35 70%,#17602b);transition:opacity .4s}
+#loader.done{opacity:0;pointer-events:none}
+#loader img{border-radius:26px;box-shadow:0 5px 0 var(--deep)}
+#loader .lname{display:flex;flex-direction:column;align-items:center;line-height:.95;font-family:"Lilita One",system-ui,sans-serif;color:#ffc21a;-webkit-text-stroke:2px #173d25;paint-order:stroke;text-shadow:0 4px 0 #0d2415}
+#loader .lname span:first-child{font-size:40px}
+#loader .lname span:last-child{font-size:52px}
+#loader .lgreen{position:relative;width:min(280px,74vw);height:34px;margin-top:10px;border-radius:17px;background:linear-gradient(180deg,#6fd36a,#3fae4c);border:3px solid #173d25;box-shadow:0 4px 0 #0d2415}
+#loader .lcup{position:absolute;right:12px;top:50%;width:22px;height:10px;margin-top:-5px;border-radius:50%;background:#0d2415}
+#loader .lpin{position:absolute;right:21px;bottom:50%;width:3px;height:38px;background:#fff8e6;border-radius:2px}
+#loader .lpin i{position:absolute;left:3px;top:0;width:20px;height:13px;background:#ff6a13;clip-path:polygon(0 0,100% 50%,0 100%);animation:wave 1.2s ease-in-out infinite alternate;transform-origin:left center}
+@keyframes wave{to{transform:scaleX(.8)}}
+#loader .lball{position:absolute;left:0;top:50%;width:18px;height:18px;margin:-9px 0 0 6px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#dfe8e1);border:2px solid #173d25;transition:left .35s ease-out,transform .35s ease-out}
+#loader .lball::after{content:"";position:absolute;left:4px;top:4px;width:3px;height:3px;border-radius:50%;background:#c9d3cc;box-shadow:5px 1px 0 #c9d3cc,2px 5px 0 #c9d3cc}
+#loader .lball.in{transition:transform .3s ease-in,opacity .3s;transform:translateY(5px) scale(.45) !important;opacity:0}
+#ltip{margin:0;color:#e7f7e2;font:800 15px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;min-height:1.3em}
 #fail{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;background:var(--fair);color:#fff;font:22px var(--display)}
 @media (max-width:520px){#sheetLabel{display:none}}
 @media (min-width:900px){#top{max-width:560px;margin:0 auto}#sheet{justify-content:center}}
@@ -297,6 +313,39 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 </style>
 </head>
 <body>
+<!-- THE LOADING SCREEN: drawn by the page before any script arrives, so the game never looks broken while it loads.
+     main.js moves the bar (window.__load) and lifts it at the first tick (window.__loaded). Tips change every few seconds. -->
+<div id="loader" role="status" aria-live="polite">
+  <img src="logo.svg?v=2" alt="" width="112" height="112">
+  <div class="lname"><span>RUN THE</span><span>COURSE</span></div>
+  <div class="lgreen" aria-hidden="true"><span class="lcup"></span><span class="lpin"><i></i></span><span class="lball" id="lball"></span></div>
+  <p id="ltip">Mowing the greens</p>
+</div>
+<script>
+(function () {
+  var tips = ['Mowing the greens', 'Raking the bunkers', 'Polishing the carts', 'Filling the ball washers', 'Setting the pins',
+    'Tip: check groups in fast and they tip more', 'Tip: a tidy course reviews better', 'Tip: your regulars remember how you treated them',
+    'Tip: after hours is for building', 'Tip: beat Pinecrest on stars and golfers come to you'];
+  /* the bar is a putt: a ball rolling along a strip of green to the cup, `at` percent of the way there */
+  var i = 0, el = document.getElementById('ltip'), ball = document.getElementById('lball'), at = 8;
+  var roll = function () { ball.style.left = (at * 0.84) + '%'; ball.style.transform = 'rotate(' + (at * 7) + 'deg)'; };
+  roll();
+  var t = setInterval(function () { i = (i + 1) % tips.length; el.textContent = tips[i]; }, 2600);
+  /* while scripts download the bar creeps, never past 60; main.js says how far it really is */
+  var creep = setInterval(function () { if (at < 60) { at += 2; roll(); } }, 180);
+  /* a page that never gets going says so, in place of a bar that looks stuck */
+  setTimeout(function () { if (document.getElementById('loader')) { clearInterval(t); el.textContent = 'Taking a while. Check your connection.'; } }, 20000);
+  window.__load = function (p) { if (p > at) { at = p; roll(); } };
+  window.__loaded = function () {
+    /* in the hole: the ball reaches the cup and drops, then the screen fades */
+    clearInterval(creep); at = 100; roll();
+    var l = document.getElementById('loader');
+    setTimeout(function () { ball.classList.add('in'); }, 260);
+    setTimeout(function () { l.classList.add('done'); }, 560);
+    setTimeout(function () { clearInterval(t); l.remove(); }, 1000);
+  };
+})();
+</script>
 <canvas id="view" aria-label="Your golf course"></canvas>
 
 <div id="top" class="hud">
@@ -431,6 +480,6 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=64"></script>
+<script type="module" src="main.js?v=65"></script>
 </body>
 </html>

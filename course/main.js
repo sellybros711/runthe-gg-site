@@ -29,7 +29,9 @@ const store = createStore({ cfg, map, auth });
 const analytics = createAnalytics({ token: () => { const a = auth(); return a && a.token; } });
 
 let R = null;
-try { R = createRenderer($('view'), map, cfg); } catch (e) { $('fail').style.display = 'flex'; }
+if (window.__load) window.__load(70);
+try { R = createRenderer($('view'), map, cfg); } catch (e) { $('fail').style.display = 'flex'; if (window.__loaded) window.__loaded(); }
+if (window.__load) window.__load(85);
 
 let lookAt = null, opened = [], S = null, ctx = null, course = null, courseKey = '', acc = 0, last = 0, scale = 1, paused = false, showRoute = false, bot = null;
 let goal = null, goalKey = '', seenGoals = new Set(), ended = false, saving = null, pin = null, overview = false;
@@ -309,6 +311,7 @@ addEventListener('resize', size);
 let fontsAsked = false, SND = null;
 function fontsLater() {
   fontsAsked = true;
+  if (window.__loaded) window.__loaded();   // the course is playable: lift the loading screen
   /* sound comes after the start too (sound.js): every sound is made in code, so there is nothing more to download */
   import('./sound.js?v=1').then(m => { SND = m; paintSound(); }, () => {});
   if (!document.fonts) return;
