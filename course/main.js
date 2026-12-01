@@ -9,10 +9,10 @@
  * works is behind a button in the menu. */
 import { CONFIG, GAME } from './config.js?v=22';
 import { MAP } from './map.js?v=12';
-import { castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, recordsOf, trophiesOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=26';
+import { castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, recordsOf, trophiesOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=27';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=21';
-import { createStore } from './store.js?v=21';
+import { makeBot } from './bot.js?v=22';
+import { createStore } from './store.js?v=22';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
 import { createRenderer } from './render.js?v=46';

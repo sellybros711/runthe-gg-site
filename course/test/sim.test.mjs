@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt } from '../sim.js';
+import { FILED, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -1023,4 +1023,23 @@ test('records: kept with the course day by day, and trophies earned from them', 
   assert.ok(got.includes('days10') && !got.includes('days50'));
   assert.equal(got.includes('first_win'), wins > 0);
   assert.deepEqual(recordsOf({ cash: -5, rounds: '12', low: { 6: 20, 99: 3, x: 4 }, stars: 9 }), { low: { 6: 20 }, cash: 0, rounds: 12, golfers: 0, aces: 0, wins: 0, streak: 0, best: 0, tourneys: 0, stars: 0 });
+});
+
+test('every player command is filed: a day with decor, a name, colors and a shaped hole replays to the same result', () => {
+  /* the guard: each command the sim takes, but the debug tools, is one a filed shift may hold */
+  const src = fs.readFileSync(new URL('../sim.js', import.meta.url), 'utf8'), body = src.slice(src.indexOf('function applyCommand'), src.indexOf('export function step'));
+  const taken = [...body.matchAll(/t === '([a-z]+)'/g)].map(m => m[1]).filter(t => t !== 'cash' && t !== 'spawn');
+  for (const t of taken) assert.ok(FILED.includes(t), "'" + t + "' is a player command the server's replay would refuse");
+  /* and a real day with them, played and replayed */
+  const c = later(3, 4); c.cash = 3000;
+  const ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP), bot = makeBot();
+  command(S, 'brand', 'name', 'Maple Hills'); command(S, 'brand', 'club', 'navy');
+  while (S.phase !== 'after') { bot(S, ctx); step(S, ctx); }
+  command(S, 'deco', 'fountain', '8:-24'); command(S, 'deco', 'bench', '12:-26'); step(S, ctx);
+  command(S, 'undeco', 1); command(S, 'shape', 1, '1:0'); step(S, ctx);
+  command(S, 'end'); while (!S.done) step(S, ctx);
+  const live = endShift(S, ctx, c), again = replay(c, S.log, CONFIG, MAP);
+  assert.ok(again, 'the server ran it');
+  assert.equal(again.result.checksum, live.result.checksum);
+  assert.equal(again.course.brand.name, 'Maple Hills'); assert.equal(again.course.deco.length, 1); assert.deepEqual(again.course.shapes, { 1: '1:0' });
 });
