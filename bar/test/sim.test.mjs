@@ -663,3 +663,58 @@ test('what is on the menu adds to the vibe', () => {
   const a = vibeOfBar(CONFIG, built, L), b = vibeOfBar(CONFIG, built, { ...L, menu: { tap2: 'pils' } });
   assert.ok(b.pts.sports - a.pts.sports === CONFIG.drinks.pils.tags.sports);
 });
+
+/* ---------------------------------------------------------------- rent and the rival */
+import { rentOf } from '../sim.js';
+
+test('rent comes out at close on rent night, rises with the chapter and the lease, and short means a visit', () => {
+  const night = (CONFIG.rent.day + 1);                 // the first rent night (night 1 is a Monday)
+  const bar = upgradeBar({ ...newBar(CONFIG, 41), night, cash: 100 }, CONFIG);
+  const { ctx, S } = closedNight(bar);
+  assert.equal(S.result.rent, CONFIG.rent.base);
+  assert.equal(cashNow(S), bar.cash + S.result.take + S.result.bonus - S.result.wages - S.result.lawsuit - S.result.stock - S.result.rent - S.spent);
+  if (S.card) cmd(S, ctx, 'pick', 0);
+  cmd(S, ctx, 'end');
+  const end = endNight(S, ctx, bar);
+  if (end.bar.cash < 0) assert.ok(end.bar.later.some(l => l.card === 'rentShort' && l.at === night + 1), 'short on rent and nobody came');
+  /* a night that is not rent night pays none */
+  const { S: S2 } = closedNight({ ...bar, night: night + 1 });
+  assert.equal(S2.result.rent, 0);
+  /* the chapter and the lease raise it */
+  assert.equal(rentOf(CONFIG, { chap: { n: 2 }, rentAdj: 100 }), CONFIG.rent.base + CONFIG.rent.perChapter + 100);
+  /* a short week sends Mrs. Petrakis the next morning */
+  const poor = upgradeBar({ ...newBar(CONFIG, 42), night, cash: -2000 }, CONFIG);
+  const n3 = closedNight(poor);
+  if (n3.S.card) cmd(n3.S, n3.ctx, 'pick', 0);
+  cmd(n3.S, n3.ctx, 'end');
+  const e3 = endNight(n3.S, n3.ctx, poor);
+  assert.ok(e3.bar.later.some(l => l.card === 'rentShort'));
+  assert.equal(cardFor(CONFIG, e3.bar), 'rentShort');
+});
+
+test('the rival keeps a share of the crowd once it opens, and a better bar wins people back', () => {
+  const base = upgradeBar({ ...newBar(CONFIG, 43), night: 3 }, CONFIG);
+  const open = { ...base, flags: { rivalOpen: 1 }, rival: { pull: 0.3, rep: 3.9 } };
+  const count = (S) => S.arrivals.reduce((n, a) => n + a.n, 0);
+  assert.ok(count(startNight(open, CONFIG)) < count(startNight(base, CONFIG)), 'the rival took nobody');
+  /* rival cards only come once it is open */
+  for (let n = 1; n < 60; n++) assert.notEqual(cardFor(CONFIG, { ...base, night: n, chap: { n: 4, nights: 9, cheers: 0, season: 0 }, seen: { lease: 1, leaseThree: 1, league: 1, haleVisit: 1, velvet: 1, earlTab: 1, gusKegs: 1, leak: 1 } }), 'poach');
+  /* rep above theirs: the pull shrinks */
+  const good = { ...open, rep: 4.8 };
+  const { ctx, S } = closedNight(good);
+  if (S.card) cmd(S, ctx, 'pick', 0);
+  cmd(S, ctx, 'end');
+  const e = endNight(S, ctx, good);
+  if (e.bar.rep >= 3.9) assert.ok(e.bar.rival.pull < 0.3, 'a better bar did not win anyone back: ' + JSON.stringify(e.bar.rival));
+  assert.ok(e.bar.rival.rep > 3.9);
+});
+
+test('a choice can raise the rent or push the rival back', () => {
+  const bar = upgradeBar({ ...newBar(CONFIG, 44), later: [{ card: 'lease', at: 1 }] }, CONFIG);
+  /* the lease beat is a chapter 2 card, so bring it as a due card here */
+  const { ctx, S } = closedNight(bar);
+  assert.equal(S.card, 'lease');
+  cmd(S, ctx, 'pick', 0);
+  cmd(S, ctx, 'end');
+  assert.equal(endNight(S, ctx, bar).bar.rentAdj, CONFIG.story.cards.lease.choices[0].rentUp);
+});
