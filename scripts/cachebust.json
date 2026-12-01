@@ -3524,7 +3524,7 @@
     },
     "sim.js": {
       "v": "13",
-      "sha": "41a0e6b80d06e4a9"
+      "sha": "47adc32981bfcbfe"
     },
     "bot.js": {
       "v": "11",
@@ -3686,13 +3686,13 @@
   "bar/bot.js": {
     "sim.js": {
       "v": "13",
-      "sha": "41a0e6b80d06e4a9"
+      "sha": "47adc32981bfcbfe"
     }
   },
   "bar/store.js": {
     "sim.js": {
       "v": "13",
-      "sha": "41a0e6b80d06e4a9"
+      "sha": "47adc32981bfcbfe"
     }
   },
   "bar/render.js": {
