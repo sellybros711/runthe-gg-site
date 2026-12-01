@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 22,
+  version: 23,
   schema: 1,
 
   shift: {
@@ -43,6 +43,11 @@ export const CONFIG = {
     sizeFactor: [0.6, 0.8, 0.9, 1.0],
     holeS: { 3: 10, 4: 14, 5: 18 },       // a foursome's time on a hole, by par (14, 20, 26 until 2026-11-30: the owner, "Speed up pace of play")
     roundS: 66,               // the most a round's holes take together; more holes play each one quicker (sim.js startShift)
+    /* EIGHTEEN HOLES (the owner, 2026-12-01: "Speed up pace of play so golfers can play 18 if they want to and it doesn't
+       run so far overtime"). Past nine holes the cap grows toward roundS18 at eighteen, so a full round plays each hole
+       quicker still and is in by close. With all eighteen open, a group plays 18 at its kind's `full` share; the rest play
+       one nine, from the 1st tee or the 10th, and pay for nine. */
+    roundS18: 96,
     cartFactor: 0.8,
     patience: { counter: 25, tee1: 30, course: 40 },
     /* THE THREE KINDS OF GROUP. Each multiplies a group's patience at the counter and on tee 1 (the
@@ -51,11 +56,11 @@ export const CONFIG = {
        On the gentle first days every group is a regular. */
     typeOdds: { regular: 0.5, rush: 0.25, tourist: 0.25 },
     types: {
-      regular: { name: 'Regulars', patience: 1, pace: 1, tip: 1, spend: 1, weights: null },
-      rush:    { name: 'Rush', patience: 0.75, pace: 0.9, tip: 1.5, spend: 0.5, weights: { condition: 0.15, pace: 0.45, service: 0.30, design: 0.10 } },
-      tourist: { name: 'Tourists', patience: 1.35, pace: 1.15, tip: 1, spend: 1.75, weights: { condition: 0.35, pace: 0.15, service: 0.20, design: 0.30 } },
+      regular: { name: 'Regulars', patience: 1, pace: 1, tip: 1, spend: 1, full: 0.6, weights: null },
+      rush:    { name: 'Rush', patience: 0.75, pace: 0.9, tip: 1.5, spend: 0.5, full: 0.2, weights: { condition: 0.15, pace: 0.45, service: 0.30, design: 0.10 } },
+      tourist: { name: 'Tourists', patience: 1.35, pace: 1.15, tip: 1, spend: 1.75, full: 0.5, weights: { condition: 0.35, pace: 0.15, service: 0.20, design: 0.30 } },
       /* only at a public course (economy.tiers) */
-      league:  { name: 'League', patience: 1, pace: 0.85, tip: 0.8, spend: 1.25, weights: { condition: 0.25, pace: 0.40, service: 0.25, design: 0.10 } }
+      league:  { name: 'League', patience: 1, pace: 0.85, tip: 0.8, spend: 1.25, full: 0.8, weights: { condition: 0.25, pace: 0.40, service: 0.25, design: 0.10 } }
     }
   },
 
@@ -227,6 +232,11 @@ export const CONFIG = {
     }
   },
 
+  /* MEMBERS (the owner, 2026-12-01: daily dues). A Semi-Private course starts with `start` members. Each pays `dues` every
+     morning, played or not. At the end of a day, a day whose reviews average `happy` or better wins `join` new members a star
+     above 3.0; one below `sad` loses `leave`. The most a course can hold is `perHole` for every open hole. */
+  members: { start: 10, dues: 6, happy: 3.8, sad: 3, join: 3, leave: 4, perHole: 6 },
+
   /* TOURNAMENTS (the owner, 2026-12-01: "Tournaments"). From `fromDay`, the clubhouse card books one for
      tomorrow for `cost`, once every `every` days. On the day: `groups` times the groups, every group a foursome,
      entry at `fee` times the fee, and every review counts `weight` times. The day's card has the winner and the
@@ -266,7 +276,17 @@ export const CONFIG = {
       hole_6: { name: 'Hole 6', cost: 800, kind: 'hole', hole: 6, after: 'hole_5' },
       hole_7: { name: 'Hole 7', cost: 900, kind: 'hole', hole: 7, after: 'hole_6' },
       hole_8: { name: 'Hole 8', cost: 1300, kind: 'hole', hole: 8, after: 'hole_7' },
-      hole_9: { name: 'Hole 9', cost: 1800, kind: 'hole', hole: 9, after: 'hole_8' }
+      hole_9: { name: 'Hole 9', cost: 1800, kind: 'hole', hole: 9, after: 'hole_8' },
+      /* the back nine: bought in order once the course is Semi-Private (`chapter`) */
+      hole_10: { name: 'Hole 10', cost: 6000, kind: 'hole', hole: 10, after: 'hole_9', chapter: 'semi' },
+      hole_11: { name: 'Hole 11', cost: 7200, kind: 'hole', hole: 11, after: 'hole_10', chapter: 'semi' },
+      hole_12: { name: 'Hole 12', cost: 8600, kind: 'hole', hole: 12, after: 'hole_11', chapter: 'semi' },
+      hole_13: { name: 'Hole 13', cost: 10300, kind: 'hole', hole: 13, after: 'hole_12', chapter: 'semi' },
+      hole_14: { name: 'Hole 14', cost: 12400, kind: 'hole', hole: 14, after: 'hole_13', chapter: 'semi' },
+      hole_15: { name: 'Hole 15', cost: 14900, kind: 'hole', hole: 15, after: 'hole_14', chapter: 'semi' },
+      hole_16: { name: 'Hole 16', cost: 17900, kind: 'hole', hole: 16, after: 'hole_15', chapter: 'semi' },
+      hole_17: { name: 'Hole 17', cost: 21500, kind: 'hole', hole: 17, after: 'hole_16', chapter: 'semi' },
+      hole_18: { name: 'Hole 18', cost: 25800, kind: 'hole', hole: 18, after: 'hole_17', chapter: 'semi' }
     },
     /* NATURAL OBSTACLES (MAP.obstacles). Clearing one costs its kind's `cost`, that share (`growth`) more for every
        obstacle already cleared, to the nearest $5. One that stands in the rough adds `design` to the design part of
@@ -290,7 +310,10 @@ export const CONFIG = {
       muni:   { name: 'Muni', fee: 1, bookings: 0, goal: 1 },
       /* `tees: 2`: groups start on the first hole or half way round, two queues for tee 1's one */
       public: { name: 'Public', after: 'muni', cost: 1200, holes: 9, stars: 3, fee: 1.5, bookings: 0.25, goal: 1.5, tees: 2,
-                typeOdds: { regular: 0.4, rush: 0.2, tourist: 0.2, league: 0.2 } }
+                typeOdds: { regular: 0.4, rush: 0.2, tourist: 0.2, league: 0.2 } },
+      /* the owner, 2026-12-01: Public, all nine and 4 stars. Opens the back nine and members (CONFIG.members). */
+      semi:   { name: 'Semi-Private', after: 'public', cost: 5000, holes: 9, stars: 4, fee: 1.8, bookings: 0.35, goal: 1.8, tees: 2,
+                typeOdds: { regular: 0.45, rush: 0.15, tourist: 0.15, league: 0.25 } }
     },
     /* Everything that levels up. Each has its own pad. Everything starts at level 1;
        a level costs `cost` times `growth` for each level already bought, to the
@@ -327,7 +350,17 @@ export const CONFIG = {
       hole_9:        { name: 'Hole 9',        build: 'hole_9', ups: ['hole_9'], reveal: { built: 'hole_8' } },
       /* the Public chapter's places: locked until the course is Public (`chapter`) */
       bev_cart:      { name: 'Beverage Cart', build: 'bev_cart', ups: [], hire: 'driver', chapter: 'public', reveal: { tier: 'public' } },
-      marshal:       { name: 'Marshal Hut',   ups: [], hire: 'marshal', chapter: 'public', reveal: { tier: 'public' } }
+      marshal:       { name: 'Marshal Hut',   ups: [], hire: 'marshal', chapter: 'public', reveal: { tier: 'public' } },
+      /* the back nine: Semi-Private's, each shown once the one before it is built */
+      hole_10:        { name: 'Hole 10',       build: 'hole_10', ups: ['hole_10'], chapter: 'semi', reveal: { tier: 'semi' } },
+      hole_11:        { name: 'Hole 11',       build: 'hole_11', ups: ['hole_11'], chapter: 'semi', reveal: { built: 'hole_10' } },
+      hole_12:        { name: 'Hole 12',       build: 'hole_12', ups: ['hole_12'], chapter: 'semi', reveal: { built: 'hole_11' } },
+      hole_13:        { name: 'Hole 13',       build: 'hole_13', ups: ['hole_13'], chapter: 'semi', reveal: { built: 'hole_12' } },
+      hole_14:        { name: 'Hole 14',       build: 'hole_14', ups: ['hole_14'], chapter: 'semi', reveal: { built: 'hole_13' } },
+      hole_15:        { name: 'Hole 15',       build: 'hole_15', ups: ['hole_15'], chapter: 'semi', reveal: { built: 'hole_14' } },
+      hole_16:        { name: 'Hole 16',       build: 'hole_16', ups: ['hole_16'], chapter: 'semi', reveal: { built: 'hole_15' } },
+      hole_17:        { name: 'Hole 17',       build: 'hole_17', ups: ['hole_17'], chapter: 'semi', reveal: { built: 'hole_16' } },
+      hole_18:        { name: 'Hole 18',       build: 'hole_18', ups: ['hole_18'], chapter: 'semi', reveal: { built: 'hole_17' } }
     },
     /* THE HIRES. Each runs one station for you. They work at `staffSpeed` of your own pace, after a
        beat to notice (`staffDelayS`), so doing it yourself is always quicker. Hired once, kept. */
@@ -368,6 +401,15 @@ export const CONFIG = {
       hole_7:    { name: 'Hole 7',      cost: 60, hole: 7, needs: 'hole_7', fee: 0.08, decay: 1.5 },
       hole_8:    { name: 'Hole 8',      cost: 60, hole: 8, needs: 'hole_8', fee: 0.08, decay: 1.5 },
       hole_9:    { name: 'Hole 9',      cost: 60, hole: 9, needs: 'hole_9', fee: 0.08, decay: 1.5 },
+      hole_10:   { name: 'Hole 10',     cost: 90, hole: 10, needs: 'hole_10', fee: 0.08, decay: 1.5 },
+      hole_11:   { name: 'Hole 11',     cost: 90, hole: 11, needs: 'hole_11', fee: 0.08, decay: 1.5 },
+      hole_12:   { name: 'Hole 12',     cost: 90, hole: 12, needs: 'hole_12', fee: 0.08, decay: 1.5 },
+      hole_13:   { name: 'Hole 13',     cost: 90, hole: 13, needs: 'hole_13', fee: 0.08, decay: 1.5 },
+      hole_14:   { name: 'Hole 14',     cost: 90, hole: 14, needs: 'hole_14', fee: 0.08, decay: 1.5 },
+      hole_15:   { name: 'Hole 15',     cost: 90, hole: 15, needs: 'hole_15', fee: 0.08, decay: 1.5 },
+      hole_16:   { name: 'Hole 16',     cost: 90, hole: 16, needs: 'hole_16', fee: 0.08, decay: 1.5 },
+      hole_17:   { name: 'Hole 17',     cost: 90, hole: 17, needs: 'hole_17', fee: 0.08, decay: 1.5 },
+      hole_18:   { name: 'Hole 18',     cost: 90, hole: 18, needs: 'hole_18', fee: 0.08, decay: 1.5 },
       cart_barn: { name: 'Cart Barn',   cost: 50, needs: 'cart_barn', rental: 0.5, pace: 0.02 },   // dollars a golfer for the cart; holes play that share faster
       gardens:   { name: 'Gardens',     cost: 45, design: 0.05 },                    // the course looks better: the design part of every review rises
       parking:   { name: 'Parking Lot', cost: 55, bookings: 0.06 },                  // that share more groups booked

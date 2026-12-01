@@ -29,6 +29,7 @@ export const MAP = {
   mowerHome: { x: 6.5, y: -13.5 },            // where the goal line parks the mower by the shop, off every walking line
   teeRing: { x: 6.6, y: 14 },                 // the ring beside tee 1
   teeRing2: { x: -11.5, y: 16.5 },            // the ring beside tee 4, the second starting tee of a public course
+  teeRing10: { x: 38.5, y: -13 },            // the ring beside tee 10, the second starting tee once all eighteen are open
   teeWait: { dx: 2.6, dy: -2.2 },             // where a waiting group stands, off the tee
   pads: {
     cart_barn: { x: 17, y: -6 },
@@ -43,7 +44,8 @@ export const MAP = {
     parking: { x: 1.5, y: -22.5 }, gardens: { x: -7, y: 9.5 }, hole_1: { x: 15, y: 30 }, hole_2: { x: 63, y: 45.5 }, hole_3: { x: 35, y: 12.5 },
     cart_barn: { x: 17, y: -6 }, putting_green: { x: 25, y: 5.5 }, snack_shack: { x: 31.5, y: -16.5 }, driving_range: { x: -24, y: -31 }, hole_4: { x: -3, y: 25 },
     hole_5: { x: -63, y: 34 }, hole_6: { x: -44, y: 61 }, bev_cart: { x: 22, y: -12 }, marshal: { x: -22, y: -4 },
-    hole_7: { x: 16, y: 57 }, hole_8: { x: 75, y: 53 }, hole_9: { x: 88, y: 28 }
+    hole_7: { x: 16, y: 57 }, hole_8: { x: 75, y: 53 }, hole_9: { x: 88, y: 28 },
+    hole_10: { x: 37.5, y: -21 }, hole_11: { x: 86, y: -17 }, hole_12: { x: 117, y: -6.5 }, hole_13: { x: 125.5, y: 63 }, hole_14: { x: 183, y: 54.5 }, hole_15: { x: 182.5, y: 0.5 }, hole_16: { x: 161, y: -24.5 }, hole_17: { x: 107.5, y: -29.5 }, hole_18: { x: 81.5, y: -38.5 }
   },
   /* the hands-on stations: the ring you stand in, and where the group stands */
   keys: { ring: { x: 12.8, y: -1.2 }, spot: { x: 10.4, y: -1.6 } },
@@ -85,10 +87,13 @@ export const MAP = {
     nodes: { gate: { x: -13, y: -17.5 }, shop: { x: -4, y: -9 }, c1: { x: 9.5, y: -7 }, j1: { x: 10, y: 7 }, a: { x: 29, y: 6 }, b: { x: -3, y: 12 },
       c: { x: 2, y: 62 }, d: { x: 0, y: 45 }, e: { x: -1, y: 28 }, j2: { x: 21, y: -9 }, f: { x: 20, y: -26 }, h: { x: 12, y: -17 },
       /* side paths in the rough beside holes 3 to 9, so every tee and green has a way back that is not a fairway */
-      s3: { x: 52, y: 12 }, s4a: { x: -28, y: 14 }, s4b: { x: -48, y: 20 }, s5: { x: -50.5, y: 50 }, s6: { x: -20, y: 63 }, s7: { x: 46, y: 54 }, s7b: { x: 64, y: 55 }, s8: { x: 84, y: 52 }, s9a: { x: 80, y: 18 }, s9b: { x: 60, y: 2 }, s9c: { x: 33, y: -9 } },
+      s3: { x: 52, y: 12 }, s4a: { x: -28, y: 14 }, s4b: { x: -48, y: 20 }, s5: { x: -50.5, y: 50 }, s6: { x: -20, y: 63 }, s7: { x: 46, y: 54 }, s7b: { x: 64, y: 55 }, s8: { x: 84, y: 52 }, s9a: { x: 80, y: 18 }, s9b: { x: 60, y: 2 }, s9c: { x: 33, y: -9 },
+      /* side paths for the back nine (2026-12-01): every tee and green there has a way home that is not a fairway */
+      x1: { x: 97, y: 4 }, x2: { x: 145, y: 22 }, x3: { x: 128, y: -14 }, x4: { x: 100, y: -50 }, x5: { x: 160, y: 45 }, x6: { x: 104, y: -22 }, x7: { x: 168, y: -6 } },
     edges: 'gate-shop shop-c1 c1-j1 j1-t1 g1-t2 g2-t3 g3-a a-j1 j1-b b-t4 g4-t5 g5-t6 g6-t7 g6-c c-d d-e e-b g7-t8 g8-t9 g9-t10 g9-j2 j2-shop ' +
       't3-s3 s3-a g4-s4b s4b-s4a s4a-b t5-s5 s5-t6 t6-s6 s6-c g1-e g7-s7b s7b-s7 s7-t7 g8-s8 s8-t8 t9-s9a s9a-s9b s9b-s9c s9c-j2 ' +
-      'g10-t11 g11-t12 g12-t13 g13-t14 g14-t15 g15-t16 g16-t17 g17-t18 g18-f f-h h-shop'
+      'g10-t11 g11-t12 g12-t13 g13-t14 g14-t15 g15-t16 g16-t17 g17-t18 g18-f f-h h-shop ' +
+      'x6-t11 x7-g15 x7-t15 x6-g16 x6-g11 x4-t17 x4-g17 x1-g11 x3-t12 x5-g13 x2-x5 x5-t13 x3-t16 x2-g14 x1-s9a'
   },
   /* NATURAL OBSTACLES (the owner, 2026-11-30): pay to clear. `blocks` names the pad that cannot be built until it is
      gone; the rest stand in the rough of the open holes. CONFIG.economy.obstacles has their prices. */

@@ -430,7 +430,7 @@ export function createRenderer(canvas, map, cfg) {
     const money = v => '$' + v.toLocaleString('en-US'), pads = cfg.economy.pads;
     add('Check in', map.counter.x, map.counter.y - 3.3, 5, false, true);
     add('Tee ' + ctx.route.first, map.teeRing.x - 4.6, map.teeRing.y, 4, false, true);
-    if (ctx.route.starts.length > 1) add('Tee ' + ctx.route.plan[ctx.route.starts[1]], map.teeRing2.x, map.teeRing2.y - 3.3, 4, false, true);
+    if (ctx.route.starts.length > 1) { const o = ctx.route.plan[ctx.route.starts[1]], at = o === 10 && map.teeRing10 ? map.teeRing10 : map.teeRing2; add('Tee ' + o, at.x, at.y - 3.3, 4, false, true); }
     /* every pad says what it is, its next level and its price (the sim words it) */
     for (const st of stationsOf(S, ctx, [], true)) if (st.pad && st.label) add(st.label.replace(/^Build /, '').replace(/ · .*$/, '').replace(/:.*$/, ''), st.x, st.y - 2.9, 5, false, false, true);
     for (const h of S.holes || map.holes) {
@@ -444,7 +444,7 @@ export function createRenderer(canvas, map, cfg) {
     const named = signName !== null ? signName : S.brand && S.brand.name;   // the share card's capture may put a cleaner sign up (capture)
     gateSign = named || (cfg.economy.tiers[S.tierDay].name === 'Muni' ? 'Municipal course' : cfg.economy.tiers[S.tierDay].name + ' course');
     add(named ? named : cfg.economy.tiers[S.tierDay].name === 'Muni' ? 'Municipal course' : cfg.economy.tiers[S.tierDay].name + ' course', map.gate.x - 6.5, map.gate.y + 1.5, 8, true, S.tierDay !== 'muni');
-    add('Back nine · Semi-Private', map.backNine.sign.x, map.backNine.sign.y, 9, true, true);
+    if (!cfg.economy.tiers[S.tierDay] || cfg.economy.tiers[S.tierDay].after !== 'public') add('Back nine · Semi-Private', map.backNine.sign.x, map.backNine.sign.y, 9, true, true);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 4).fill(1), 4));
