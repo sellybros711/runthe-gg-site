@@ -67,7 +67,7 @@ export function paperOf(before, after, r, cfg, castOf) {
   else if (r.event === 'outing') head = r.goalMet ? 'Big outing, big day' : 'Outing swamps the course';
   else if (r.event === 'heat') head = r.goalMet ? 'Heat wave sells out the snack shack' : 'Heat wave wilts the course';
   else if (r.event === 'critic') head = r.stars >= r.stars0 ? 'Critic leaves happy' : 'Critic leaves grumbling';
-  else if (hi) head = 'New face on the first tee: ' + castOf(cfg, hi.id).name;
+  else if (hi) head = 'New face at the course: ' + castOf(cfg, hi.id).name;
   else head = r.goalMet ? 'Course beats its goal by ' + money(r.cash - r.goal) : 'Tough day: ' + money(r.cash) + ' of ' + money(r.goal);
   const sub = r.rounds + (r.rounds === 1 ? ' round. ' : ' rounds. ') + r.stars.toFixed(1) + ' stars.' + (r.low ? ' Low round ' + r.low + '.' : '') + (r.rival ? ' ' + cfg.rival.short + ' ' + r.rival.toFixed(1) + '.' : '');
   return { head, sub };

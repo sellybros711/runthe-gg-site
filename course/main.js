@@ -7,16 +7,16 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=25';
+import { CONFIG, GAME } from './config.js?v=26';
 import { MAP } from './map.js?v=13';
-import { situationOf, castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=30';
+import { situationOf, castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=31';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=25';
-import { createStore } from './store.js?v=26';
+import { makeBot } from './bot.js?v=26';
+import { createStore } from './store.js?v=27';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
 import { createRenderer } from './render.js?v=47';
-import { paperOf, beatsOf } from './story.js?v=5';
+import { paperOf, beatsOf } from './story.js?v=6';
 import './land.js?v=5';   // fetched beside render.js, which uses it, not after it
 
 const $ = id => document.getElementById(id);
@@ -66,7 +66,8 @@ function fx(type, x, y, n, it) {
   else if (type === 'deco') { if (R) { R.rebuild(S, ctx); R.dust(x, y, 1.2); } floatText(x, y, money(-cfg.decor.kinds[n].cost), true); }
   else if (type === 'undeco') { if (R) { R.rebuild(S, ctx); R.dust(x, y, 1.2); } floatText(x, y, '+' + money(n)); }
   else if (type === 'tourney') { floatText(x, y, money(-cfg.tourney.cost), true); burst(x, y); banner(placeCard(S, ctx, 'clubhouse').items.find(i => i.kind === 'tourney').name, 2600); analytics.track('tourney', {}); }
-  else if (type === 'regular') { const g = S.groups[n - 1], c = castOf(cfg, g.reg); banner(S.regs[g.reg].n === 0 ? 'New regular: ' + c.name : c.name + ' is here', 2200); }
+  else if (type === 'regular') { const g = S.groups[n - 1], c = castOf(cfg, g.reg), v = S.regs[g.reg].n; if (v > 0) banner(c.name + (v < cfg.regulars.becomeAt ? ' is back' : ' is here'), 2200); }   // a stranger arrives unannounced
+  else if (type === 'met') { const g = S.groups[n - 1], c = castOf(cfg, g.reg), e = S.regDay.slice().reverse().find(v => v.id === g.reg && v.ev === 'hi'); banner(c.name + ' stopped to chat: "' + (e && e.good ? cfg.regulars.meet.good : cfg.regulars.meet.bad) + '"', 3400); }
   else if (type === 'hurry') floatText(x, y, 'Pick it up!');
   else if (type === 'mown') floatText(x, y, n ? 'Green ' + n + ' cut' : 'Putting green cut');
 }
@@ -178,8 +179,9 @@ function dayCard() {
   const reg = $('resReg'); reg.textContent = '';
   for (const e of r.regs || []) {
     const c = castOf(cfg, e.id), li = document.createElement('p'), who = document.createElement('b');
-    who.textContent = c.name; li.className = e.ev === 'sad' || e.ev === 'away' ? 'bad' : e.ev === 'happy' ? 'good' : e.ev === 'arc' || e.ev === 'hi' ? 'story' : '';
-    const text = e.ev === 'hi' ? 'New regular. "' + c.hi + '"' : e.ev === 'happy' ? '"' + c.happy + '"' : e.ev === 'sad' ? '"' + c.sad + '"'
+    who.textContent = c.name; li.className = e.ev === 'sad' || e.ev === 'away' ? 'bad' : e.ev === 'happy' ? 'good' : e.ev === 'arc' || e.ev === 'hi' || e.ev === 'joined' ? 'story' : '';
+    const RG = cfg.regulars, text = e.ev === 'hi' ? 'stopped to chat after the round. "' + c.hi + ' ' + (e.good ? RG.meet.good : RG.meet.bad) + '"'
+      : e.ev === 'joined' ? 'is a regular now. "' + RG.joined + '"' : e.ev === 'happy' ? '"' + c.happy + '"' : e.ev === 'sad' ? '"' + c.sad + '"'
       : e.ev === 'arc' ? c.arc[e.n] : e.ev === 'away' ? 'Sitting out the next ' + cfg.regulars.love.awayDays + ' days.' : 'Back to give you another shot.';
     if (e.ev === 'arc') li.append(text); else li.append(who, ' ' + text);   // a story line names them itself
     reg.append(li);
@@ -276,7 +278,7 @@ function hud(force) {
       const el = document.createElement('span'); el.className = 'chip' + (g.st === 'sched' ? '' : ' here');
       const t = document.createElement('i');
       t.textContent = g.st === 'sched' ? clockOf({ tick: g.arrive }, cfg) : 'Here';
-      el.append(g.reg ? castOf(cfg, g.reg).name + (g.size > 1 ? ' + ' + (g.size - 1) : '') : g.critic ? g.size + ' · Critic' : g.type !== 'regular' ? g.size + ' · ' + cfg.golfers.types[g.type].name : g.size === 1 ? '1 golfer' : g.size + ' golfers', t); box.append(el);
+      el.append(g.reg && S.regs[g.reg] && S.regs[g.reg].n > 0 ? castOf(cfg, g.reg).name + (g.size > 1 ? ' + ' + (g.size - 1) : '') : g.critic ? g.size + ' · Critic' : g.type !== 'regular' ? g.size + ' · ' + cfg.golfers.types[g.type].name : g.size === 1 ? '1 golfer' : g.size + ' golfers', t); box.append(el);
     }
     if (!SH.length) { const el = document.createElement('span'); el.className = 'chip'; el.textContent = 'No more groups today'; box.append(el); }
   }
@@ -395,7 +397,8 @@ function guide() {
       'Buy the next hole from its pad. Mow its plot clear and it opens the next morning.', 'With ' + pub.holes + ' holes and ' + pub.stars + ' stars, the Clubhouse card lets you go Public.']],
     ['Semi-Private', ['A Public course with ' + e.tiers.semi.stars + ' stars can go ' + e.tiers.semi.name + ' at the Clubhouse.', 'It opens the back nine. Buy holes 10 to 18 in order.',
       'Members pay ' + money(cfg.members.dues) + ' each every morning. Good days win more. Bad days lose some.', 'With all 18 open, some groups play 18 and some play a nine.']],
-    ['Your regulars', ['A new regular comes every ' + R.meetEvery + ' days. Each cares about one thing.', 'Keep them happy and they bring friends and tip more.',
+    ['Your regulars', ['Now and then a new face plays. After the round they stop to chat.', 'Give them good rounds and they come back. After ' + R.becomeAt + ' visits they are regulars.',
+      'Each regular cares about one thing. Keep them happy and they bring friends and tip more.',
       'Let them down and they sit out a few days.', 'Some visits tell a story. Read it on the day card.']],
     ['The rival', [rv.name + ' opens across the road on day ' + rv.fromDay + '.', 'Beat its stars and more groups come to you. Fall behind and they go to ' + rv.short + '.',
       'Some days ' + rv.short + ' runs a sale. Fewer groups come that day.']],
@@ -460,18 +463,20 @@ $('regsBtn').addEventListener('click', () => {
   if (box.hidden) return;
   box.textContent = '';
   const RG = cfg.regulars, have = (S && S.regs) || (course && course.regs) || {};
-  let met = 0;
-  for (const c of RG.cast) {
-    const v = have[c.id]; if (!v) continue; met++;
+  /* only people you have met: regulars first, then familiar faces. A stranger is nobody's business yet. */
+  const met = RG.cast.filter(c => have[c.id] && have[c.id].n > 0), regs = met.filter(c => have[c.id].n >= RG.becomeAt);
+  for (const c of regs.concat(met.filter(c => have[c.id].n < RG.becomeAt))) {
+    const v = have[c.id], reg = v.n >= RG.becomeAt;
     const row = document.createElement('div'), name = document.createElement('b'), info = document.createElement('span'), mood = document.createElement('i');
     row.className = 'reg'; name.textContent = c.name;
-    const next = RG.arcs.find(a => a > v.n);
-    info.textContent = 'Likes ' + RG.likes[c.likes].name + ' · ' + (v.n === 1 ? '1 visit' : v.n + ' visits') + (v.off && S && S.no < v.off ? ' · Sitting out' : next ? ' · Next story at visit ' + next : '');
+    const next = RG.arcs.find(a => a > v.n), left = RG.becomeAt - v.n;
+    info.textContent = (reg ? 'Regular · Likes ' + RG.likes[c.likes].name : 'Familiar face') + ' · ' + (v.n === 1 ? '1 visit' : v.n + ' visits')
+      + (v.off && S && S.no < v.off ? ' · Sitting out' : !reg ? ' · A regular after ' + (left === 1 ? '1 more visit' : left + ' more visits') : next ? ' · Next story at visit ' + next : '');
     const k = Math.round(v.love / 20); mood.textContent = '♥'.repeat(k) + '♡'.repeat(5 - k); mood.setAttribute('aria-label', 'Mood ' + k + ' of 5');
     row.append(name, mood, info); box.append(row);
   }
-  const p = document.createElement('p'); const left = RG.cast.length - met;
-  p.textContent = met ? (left ? left + ' more to meet. A new one comes every ' + RG.meetEvery + ' days.' : "You've met them all.") : 'Your first regular comes on day ' + RG.fromDay + '.';
+  const p = document.createElement('p');
+  p.textContent = met.length ? 'Keep them happy and they keep coming. After ' + RG.becomeAt + ' visits they are regulars.' : 'New faces turn up as you play. Give them a good round and they come back.';
   box.append(p);
 });
 $('signIn').addEventListener('click', () => { if (window.RTGAuthUI) window.RTGAuthUI.open(); });

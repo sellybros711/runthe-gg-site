@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 23,
+  version: 24,
   schema: 1,
 
   shift: {
@@ -75,9 +75,16 @@ export const CONFIG = {
      a happy round adds `happy`, an unhappy one takes `sad`, a walk off takes `walkOff`. Below `away` they
      sit out `awayDays` days and come back at `back`, ready to give you another shot. At `friend` or more they bring a friend (a group of three or fewer grows by one).
      They tip up to `tip` more at full love. Their lines are on the day's card; `arcs` are the visits that
-     have a story line of their own. */
+     have a story line of their own.
+     EARNED, NOT ANNOUNCED (the owner, 2026-12-01: "someone shouldn't be a regular until playing a few times
+     consistently"). A new one comes as a stranger: no name on the tee sheet. After the round they stop to chat,
+     say who they are and that they'll be back. From then they are a familiar face, by name. On visit `becomeAt`
+     they are a regular, and only a regular tips more, brings a friend, has stories or turns up in a situation. */
   regulars: {
-    fromDay: 2, meetEvery: 3, maxDay: 3, tip: 0.5, arcs: [5, 10, 20],
+    fromDay: 2, meetEvery: 3, maxDay: 3, tip: 0.5, arcs: [5, 10, 20], becomeAt: 3,
+    /* what a stranger says after the first round, after their own hello (`hi`), on a good round or a poor one */
+    meet: { good: "Nice little course. I'll be back.", bad: 'Rough day. Might give it another try.' },
+    joined: 'Same time next week.',
     love: { start: 50, happy: 8, sad: 12, walkOff: 30, away: 25, awayDays: 2, back: 45, friend: 80 },
     likes: {
       greens:  { name: 'the greens', w: { condition: 0.55, pace: 0.15, service: 0.15, design: 0.15 } },
