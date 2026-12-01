@@ -56,6 +56,22 @@ export function recordsOf(v) {
   return { low, cash: n('cash'), rounds: n('rounds'), golfers: n('golfers'), aces: n('aces'), wins: n('wins'), streak: n('streak'), best: n('best'), tourneys: n('tourneys'), stars: st > 0 && st <= 5 ? Math.round(st * 100) / 100 : 0 };
 }
 /* the trophies a course has: every one whose record has reached its mark */
+/* MILESTONES: how far a course is toward one (a number, or 0 and 1 for a chapter or a place), and whether it is there */
+export function milestoneOf(m, c, cfg) {
+  const R = cfg.regulars;
+  let v = 0;
+  if (m.kind === 'holes') v = (c.holes || []).filter(h => h.open).length;
+  else if (m.kind === 'tier') v = tierRank(cfg, c.tier) >= tierRank(cfg, m.at) ? 1 : 0;
+  else if (m.kind === 'stars') v = Math.floor((Number(c.stars) || 0) * 100) / 100;
+  else if (m.kind === 'members') v = c.members | 0;
+  else if (m.kind === 'regulars') { for (const id in c.regs || {}) if ((c.regs[id].n | 0) >= R.becomeAt) v++; }
+  else if (m.kind === 'staff') v = Object.keys(c.staff || {}).filter(k => cfg.economy.staff[k]).length;
+  else if (m.kind === 'built') v = c.unlocks && c.unlocks[m.at] === 'done' ? 1 : 0;
+  else if (m.kind === 'level') { for (const id in c.levels || {}) if ((c.levels[id] | 0) >= cfg.economy.upgradeMax) v++; }   // how many things are maxed
+  const goal = typeof m.at === 'number' ? m.at : 1;
+  return { v, goal, done: v >= goal };
+}
+export function milestonesOf(c, cfg) { return cfg.milestones.list.filter(m => milestoneOf(m, c, cfg).done).map(m => m.id); }
 export function trophiesOf(rec, days, cfg) {
   return cfg.trophies.filter(t => (t.rec === 'days' ? days : rec[t.rec] || 0) >= t.at).map(t => t.id);
 }
@@ -227,7 +243,7 @@ export function newCourse(cfg, map, seed) {
   return openStart({
     schema: cfg.schema, seed: seed | 0, name: 'Your Course', tier: 'muni',
     cash: cfg.economy.startCash, stars: cfg.stars.start, reviews: [], shiftsFiled: 0,
-    unlocks: {}, levels: {}, staff: {}, pg: 0, baskets: cfg.economy.rangeBaskets, layouts: {}, designs: {}, cleared: [], regs: {}, tourney: { next: 0, n: 0, last: 0 }, deco: [], brand: { name: '', club: 'orange', roof: 'green', wall: 'cream' }, shapes: {}, records: recordsOf(null), sits: { seen: [] }, members: 0,
+    unlocks: {}, levels: {}, staff: {}, pg: 0, baskets: cfg.economy.rangeBaskets, layouts: {}, designs: {}, cleared: [], regs: {}, tourney: { next: 0, n: 0, last: 0 }, deco: [], brand: { name: '', club: 'orange', roof: 'green', wall: 'cream' }, shapes: {}, records: recordsOf(null), sits: { seen: [] }, members: 0, miles: [],
     holes: map.holes.map(h => ({ ord: h.ord, par: h.par, open: map.openAtStart.includes(h.ord),
       green: cfg.stars.greenStart, fairway: cfg.stars.fairwayStart }))
   }, cfg, map);
@@ -280,6 +296,7 @@ export function migrateCourse(c, cfg, map) {
   c.records = recordsOf(c.records);                                    // and from before records
   if (!c.sits || !Array.isArray(c.sits.seen)) c.sits = { seen: [] };   // and from before situations
   if (!(c.members >= 0)) c.members = 0;                                  // and from before members
+  if (!Array.isArray(c.miles)) c.miles = milestonesOf(c, cfg);           // and from before milestones: what it has already reached pays nothing
   if (Array.isArray(c.holes)) addHoles(c.holes, cfg, map);             // and from before the map had all 18 holes
   openStart(c, cfg, map);                                               // and from when a course opened with three
   if (!cfg.economy.tiers[c.tier]) c.tier = 'muni';
@@ -1502,6 +1519,11 @@ export function endShift(S, ctx, course) {
     if (all && !next.layouts[pad.hole]) next.layouts[pad.hole] = 'classic';    // bought before there was a choice
     h.open = true; result.opened.push(pad.hole);
   }
+  /* MILESTONES reached tonight pay their reward (a course keeps the list of those it has: each pays once). A course from
+     before milestones counts what it had this morning as had. */
+  { const had = Array.isArray(course.miles) ? course.miles : milestonesOf(course, cfg), now = milestonesOf(next, cfg), got = now.filter(id => !had.includes(id));
+    let pay = 0; for (const id of got) pay += cfg.milestones.list.find(m => m.id === id).reward;
+    next.miles = had.concat(got); next.cash += pay; result.miles = got; result.milesPay = pay; }
   /* a hole plays at its layout's par, including one rebuilt to another layout after hours */
   for (const h of next.holes) { const all = ctx.map.layouts[h.ord]; if (h.open && all && all[next.layouts[h.ord]]) h.par = all[next.layouts[h.ord]].par; }
   for (const h of next.holes) if (h.open && S.greens[h.ord] !== undefined) {   // a hole that opens tonight keeps its plot's numbers
@@ -1511,7 +1533,7 @@ export function endShift(S, ctx, course) {
   }
   /* Canonical: a course that came back from the database has its keys in another order. */
   result.checksum = checksum(JSON.stringify([result, next.cash, next.stars, Object.keys(next.unlocks).sort().map(k => [k, next.unlocks[k]]), Object.keys(next.levels).sort().map(k => [k, next.levels[k]]), Object.keys(next.staff).sort(), next.pg, next.baskets,
-    next.holes.map(h => [h.ord, h.open, h.par, h.green, h.fairway]), Object.keys(next.layouts).sort().map(k => [k, next.layouts[k]]), next.tier, Object.keys(next.designs).sort().map(k => [k, next.designs[k]]), next.cleared.slice().sort(), Object.keys(next.regs).sort().map(k => [k, next.regs[k].n, next.regs[k].love, next.regs[k].off]), [next.tourney.next, next.tourney.n, next.tourney.last], next.deco, [next.brand.name, next.brand.club, next.brand.roof, next.brand.wall], Object.keys(next.shapes).sort().map(k => [k, next.shapes[k]]), next.sits.seen.map(v => v.join(':')), next.members, [next.records.cash, next.records.rounds, next.records.golfers, next.records.aces, next.records.wins, next.records.streak, next.records.best, next.records.tourneys, next.records.stars, Object.keys(next.records.low).sort().map(k => [k, next.records.low[k]])]]));
+    next.holes.map(h => [h.ord, h.open, h.par, h.green, h.fairway]), Object.keys(next.layouts).sort().map(k => [k, next.layouts[k]]), next.tier, Object.keys(next.designs).sort().map(k => [k, next.designs[k]]), next.cleared.slice().sort(), Object.keys(next.regs).sort().map(k => [k, next.regs[k].n, next.regs[k].love, next.regs[k].off]), [next.tourney.next, next.tourney.n, next.tourney.last], next.deco, [next.brand.name, next.brand.club, next.brand.roof, next.brand.wall], Object.keys(next.shapes).sort().map(k => [k, next.shapes[k]]), next.sits.seen.map(v => v.join(':')), next.members, next.miles.slice().sort(), [next.records.cash, next.records.rounds, next.records.golfers, next.records.aces, next.records.wins, next.records.streak, next.records.best, next.records.tourneys, next.records.stars, Object.keys(next.records.low).sort().map(k => [k, next.records.low[k]])]]));
   return { result, course: next };
 }
 
