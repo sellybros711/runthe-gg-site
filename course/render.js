@@ -439,7 +439,7 @@ export function createRenderer(canvas, map, cfg) {
       add('Hole ' + h.ord + ' · ' + money(price), h.line[0].x + 2.5, h.line[0].y - 1.5, 6, true, false);
     }
     /* the course's chapter, on a sign at the gate */
-    add(cfg.economy.tiers[S.tierDay].name === 'Muni' ? 'Municipal course' : cfg.economy.tiers[S.tierDay].name + ' course', map.gate.x - 6.5, map.gate.y + 1.5, 8, true, S.tierDay !== 'muni');
+    add(S.brand && S.brand.name ? S.brand.name : cfg.economy.tiers[S.tierDay].name === 'Muni' ? 'Municipal course' : cfg.economy.tiers[S.tierDay].name + ' course', map.gate.x - 6.5, map.gate.y + 1.5, 8, true, S.tierDay !== 'muni');
     add('Back nine · Semi-Private', map.backNine.sign.x, map.backNine.sign.y, 9, true, true);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -524,14 +524,15 @@ export function createRenderer(canvas, map, cfg) {
   /* THE PROP KIT: the small things an upgrade adds, one a level (the owner, 2026-11-30: "any time you upgrade
      something, even if it's small, there needs to be a clear visual element added to the course"). */
   const BAGS2 = [0x2f6fd0, 0xe5483b, 0x2c3540, 0xf2c230, 0x35c26b, 0x8a5fd0];
+  let club = C.accent;   // the club colour (config brand), set at every rebuild from the course's own
   function prop(B, O, kind, x, y, i) {
     const c = BAGS2[i % BAGS2.length];
     switch (kind) {
-      case 'table': B.cyl(x, y, 0.06, 0.06, 0, 0.72, C.dark, 5); B.cyl(x, y, 0.55, 0.55, 0.72, 0.06, C.white, 10); B.cyl(x, y, 0.04, 0.04, 0.78, 1.5, C.dark, 4); B.cyl(x, y, 1.25, 0.06, 2.0, 0.5, i % 2 ? C.accent : 0x2f8a5a, 8); for (const sx of [-0.85, 0.85]) B.cyl(x + sx, y, 0.2, 0.2, 0, 0.45, C.wood, 6); break;
+      case 'table': B.cyl(x, y, 0.06, 0.06, 0, 0.72, C.dark, 5); B.cyl(x, y, 0.55, 0.55, 0.72, 0.06, C.white, 10); B.cyl(x, y, 0.04, 0.04, 0.78, 1.5, C.dark, 4); B.cyl(x, y, 1.25, 0.06, 2.0, 0.5, i % 2 ? club : 0x2f8a5a, 8); for (const sx of [-0.85, 0.85]) B.cyl(x + sx, y, 0.2, 0.2, 0, 0.45, C.wood, 6); break;
       case 'planter': B.box(x, y, 0.95, 0.95, 0, 0.55, 0x9c8b6a, 0x6b4a32); land.bush(O, x, y, i + 90, 0.5); break;
       case 'lamp': lamp(B, x, y); break;
       case 'bench': bench(B, x, y); break;
-      case 'flagpole': B.cyl(x, y, 0.07, 0.05, 0, 4.2, C.white, 5); B.quad(x, 4.1, -y, x + 1.5, 3.85, -y, x + 1.5, 3.25, -y, x, 3.5, -y, i % 2 ? C.accent : 0x2f6fd0); break;
+      case 'flagpole': B.cyl(x, y, 0.07, 0.05, 0, 4.2, C.white, 5); B.quad(x, 4.1, -y, x + 1.5, 3.85, -y, x + 1.5, 3.25, -y, x, 3.5, -y, club); break;
       case 'sign': for (const sx of [-0.55, 0.55]) B.cyl(x + sx, y, 0.06, 0.06, 0, 1.3, C.wood, 4); B.box(x, y, 1.5, 0.1, 0.75, 0.6, C.accent, C.accentDark); break;
       case 'barrel': B.cyl(x, y, 0.33, 0.33, 0, 0.75, 0x8a5a33, 9); B.cyl(x, y, 0.35, 0.35, 0.18, 0.06, C.dark, 9); B.cyl(x, y, 0.35, 0.35, 0.52, 0.06, C.dark, 9); break;
       case 'crate': B.box(x, y, 0.75, 0.75, 0, 0.6, C.deck, C.wood); break;
@@ -544,7 +545,7 @@ export function createRenderer(canvas, map, cfg) {
       case 'shrub': land.bush(O, x, y, i + 300, 0.75); break;
       case 'stone': land.rock(O, x, y, i + 500, 0.55, true); break;
       case 'boots': B.box(x - 0.12, y, 0.18, 0.4, 0, 0.32, c, c); B.box(x + 0.12, y, 0.18, 0.4, 0, 0.32, c, c); break;
-      case 'banner': B.cyl(x, y, 0.05, 0.05, 0, 2.8, C.dark, 4); B.box(x + 0.4, y, 0.7, 0.05, 1.5, 1.2, i % 2 ? C.accent : 0x2f8a5a); break;
+      case 'banner': B.cyl(x, y, 0.05, 0.05, 0, 2.8, C.dark, 4); B.box(x + 0.4, y, 0.7, 0.05, 1.5, 1.2, i % 2 ? club : 0x2f8a5a); break;
       case 'statue': B.box(x, y, 0.8, 0.8, 0, 0.7, 0xd9d2c3, 0xe9e3d6); B.cyl(x, y, 0.22, 0.3, 0.7, 0.9, 0xc9c2b3, 8); B.cyl(x, y, 0.28, 0.2, 1.6, 0.4, 0xc9c2b3, 8); break;
       case 'rack': B.box(x, y, 1.3, 0.3, 0, 0.12, C.dark); for (let k = 0; k < 5; k++) B.cyl(x - 0.5 + k * 0.25, y, 0.03, 0.03, 0, 1.1, k % 2 ? C.rock : C.dark, 4); break;
       case 'clock': B.cyl(x, y, 0.08, 0.08, 0, 2.2, C.dark, 5); B.cyl(x, y + 0.02, 0.42, 0.42, 2.2, 0.08, C.white, 12); break;
@@ -686,6 +687,7 @@ export function createRenderer(canvas, map, cfg) {
   function rebuild(S, ctx) {
     const HOLES = S.holes || map.holes;
     lastS = S; lastCtx = ctx; buckets = {}; flagged = 0;
+    club = cfg.brand.club[S.brand ? S.brand.club : 'orange'] || C.accent;
     if (artGroup) { scene.remove(artGroup); for (const m of artGroup.children) m.geometry.dispose(); artGroup = null; }
     for (let i = 0; i < PLAYER_SLOT; i++) if (chars[i]) { scene.remove(chars[i].root); chars[i].mixer.stopAllAction(); chars[i] = null; }
     if (world) { scene.remove(world); world.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
@@ -814,7 +816,8 @@ export function createRenderer(canvas, map, cfg) {
        a stone base, cream boards, a deep green roof with a pale ridge and wide eaves, tall framed windows with
        shutters, a brick chimney. It grows with its level: a side porch, then a clock tower with a flag, then gold trim. */
     const ch = map.clubhouse, ct = T('clubhouse'), zf = -(ch.y - ch.d / 2), W = ch.w, D = ch.d, H = ch.h + 0.6;
-    const WALL = ct >= 3 ? 0xfff3d6 : 0xf6efe0, TRIM = 0xfffdf6, ROOF = 0x2f6b52, ROOF2 = 0x3a7d60, STONE = 0xb9b2a4, SHUT = 0x2f6b52, GLASSC = 0x9fd8f2;
+    const BR = cfg.brand, BW = BR.wall[S.brand ? S.brand.wall : 'cream'] || BR.wall.cream, BRF = BR.roof[S.brand ? S.brand.roof : 'green'] || BR.roof.green;
+    const WALL = ct >= 3 ? BW[1] : BW[0], TRIM = 0xfffdf6, ROOF = BRF[0], ROOF2 = BRF[1], STONE = 0xb9b2a4, SHUT = BRF[0], GLASSC = 0x9fd8f2;
     B.box(ch.x, ch.y, W + 0.5, D + 0.5, 0, 0.5, STONE, STONE);                                   // the base
     B.box(ch.x, ch.y, W, D, 0.5, H - 0.5, WALL, WALL);                                           // the walls
     for (let i = 1; i < 5; i++) B.box(ch.x, ch.y - D / 2 - 0.01, W, 0.03, 0.5 + i * (H - 0.5) / 5, 0.04, 0xe2d9c4);   // board lines on the front
@@ -846,14 +849,14 @@ export function createRenderer(canvas, map, cfg) {
       B.box(tx, ty, 2.0, 2.0, H + 1.6, 2.6, WALL, WALL); B.box(tx, ty, 2.3, 2.3, H + 4.2, 0.18, TRIM, TRIM);
       B.cyl(tx, ty, 1.5, 0.05, H + 4.38, 1.5, ROOF, 4);
       B.cyl(tx, ty - 1.02, 0.55, 0.55, H + 2.6, 0.01, TRIM, 14);
-      B.cyl(tx, ty, 0.06, 0.06, H + 5.8, 2.2, TRIM, 5); B.tri(tx, H + 8.0, -ty, tx + 1.5, H + 7.6, -ty, tx, H + 7.2, -ty, C.accent);
+      B.cyl(tx, ty, 0.06, 0.06, H + 5.8, 2.2, TRIM, 5); B.tri(tx, H + 8.0, -ty, tx + 1.5, H + 7.6, -ty, tx, H + 7.2, -ty, club);
     });
     if (ct >= 3) piece('clubhouse:T3', (B) => { B.box(ch.x, ch.y, W + 0.36, D + 0.36, H - 0.12, 0.12, C.gold, C.gold); for (const sx of [-1, 1]) flowers(B, ch.x + sx * 5.2, ch.y - D / 2 - 2.6, 0.9, 30 + sx); });
 
     /* the pro shop: the counter on the clubhouse's south wall */
     const st = T('shop'), cx0 = map.counter.x, cy0 = ch.y - ch.d / 2 - 0.6;
     B.box(cx0, cy0, 4.2 + st * 0.5, 1.1, 0, 1.2, C.wood, C.sand);
-    for (let i = 0; i < 6 + st; i++) B.box(cx0 - 2.2 - st * 0.25 + i * 0.8 + 0.4, cy0 - 0.45, 0.8, 1.9, 2.6, 0.2, i % 2 || st === 0 ? C.accent : C.white);
+    for (let i = 0; i < 6 + st; i++) B.box(cx0 - 2.2 - st * 0.25 + i * 0.8 + 0.4, cy0 - 0.45, 0.8, 1.9, 2.6, 0.2, i % 2 || st === 0 ? club : C.white);
     if (st >= 1) piece('shop:T1', (B) => { B.box(cx0, cy0 + 0.4, 3, 0.15, 3.0, 0.7, C.roof); B.box(cx0 - 3.1, cy0 - 0.2, 0.7, 0.7, 0, 1.0, C.dark, C.accentDark); });
     if (st >= 2) piece('shop:T2', (B) => { for (let i = 0; i < 4; i++) B.cyl(cx0 + 3.0 + (i % 2) * 0.3, cy0 - 0.5 + (i >> 1) * 0.35, 0.05, 0.05, 0, 1.5, i % 2 ? C.rock : C.dark, 4); B.box(cx0 + 3.2, cy0 + 0.1, 1.0, 0.5, 0, 0.9, C.accentDark); });
     if (st >= 3) piece('shop:T3', (B) => { B.box(cx0, cy0 + 0.42, 3.4, 0.2, 2.9, 0.9, C.gold); for (const sx of [-1, 1]) lamp(B, cx0 + sx * 3.9, cy0 - 1.2); });
@@ -883,7 +886,7 @@ export function createRenderer(canvas, map, cfg) {
         if (!house(B, p.x + 1, p.y + 5.5, w, 5, 3, C.white, C.accentDark, 1.3, 'building-e', 1.64))
           B.quad(p.x - 0.8, 0, -(p.y + 3) + 0.02, p.x + 2.8, 0, -(p.y + 3) + 0.02, p.x + 2.8, 2.3, -(p.y + 3) + 0.02, p.x - 0.8, 2.3, -(p.y + 3) + 0.02, C.dark);
       });
-      for (let i = 0; i < lv; i++) piece('cart_barn:cart:' + i, (B) => { const qx = p.x + 6.2 + w / 2 - 3.5 + (i % 5) * 1.9, qy = p.y + 4.6 + Math.floor(i / 5) * 2.8; B.box(qx, qy, 1.3, 2.1, 0.3, 0.45, C.cart); B.box(qx, qy - 0.1, 1.3, 1.7, 1.75, 0.1, i % 3 === 2 ? 0x2f8a5a : C.accent); for (const a of [-0.55, 0.55]) for (const c of [-0.7, 0.7]) B.cyl(qx + a, qy + c, 0.06, 0.06, 0.75, 1.0, C.dark, 4); });
+      for (let i = 0; i < lv; i++) piece('cart_barn:cart:' + i, (B) => { const qx = p.x + 6.2 + w / 2 - 3.5 + (i % 5) * 1.9, qy = p.y + 4.6 + Math.floor(i / 5) * 2.8; B.box(qx, qy, 1.3, 2.1, 0.3, 0.45, C.cart); B.box(qx, qy - 0.1, 1.3, 1.7, 1.75, 0.1, i % 3 === 2 ? 0x2f8a5a : club); for (const a of [-0.55, 0.55]) for (const c of [-0.7, 0.7]) B.cyl(qx + a, qy + c, 0.06, 0.06, 0.75, 1.0, C.dark, 4); });
     }
 
     /* the putting green: one more practice flag every level */
@@ -907,7 +910,7 @@ export function createRenderer(canvas, map, cfg) {
           B.box(ss.x, ss.y - 2.1, 3.4, 0.6, 0, 1.1, C.wood, C.sand);
         }
       });
-      for (let i = 0; i < lv; i++) piece('snack_shack:table:' + i, (B) => { const tx = ss.x - 4.2 + (i % 5) * 2.3, ty = ss.y - 5.0 - Math.floor(i / 5) * 2.4; if (place(i % 2 ? 'detail-parasol-b' : 'detail-parasol-a', tx, ty, 5, 0)) return; B.cyl(tx, ty, 0.7, 0.7, 0.75, 0.1, C.white, 10); B.cyl(tx, ty, 0.08, 0.08, 0, 2.3, C.dark, 5); B.cyl(tx, ty, 1.3, 0.1, 2.0, 0.6, i % 2 ? C.accent : C.water, 8); });
+      for (let i = 0; i < lv; i++) piece('snack_shack:table:' + i, (B) => { const tx = ss.x - 4.2 + (i % 5) * 2.3, ty = ss.y - 5.0 - Math.floor(i / 5) * 2.4; if (place(i % 2 ? 'detail-parasol-b' : 'detail-parasol-a', tx, ty, 5, 0)) return; B.cyl(tx, ty, 0.7, 0.7, 0.75, 0.1, C.white, 10); B.cyl(tx, ty, 0.08, 0.08, 0, 2.3, C.dark, 5); B.cyl(tx, ty, 1.3, 0.1, 2.0, 0.6, i % 2 ? club : C.water, 8); });
     } else { B.rect(ss.x, ss.y, 5, 4, 0.04, C.gravel); B.cyl(ss.x, ss.y, 0.1, 0.1, 0, 1.2, C.wood, 5); }
 
     /* the driving range: one more hitting mat every level */

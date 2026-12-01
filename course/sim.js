@@ -136,7 +136,7 @@ export function newCourse(cfg, map, seed) {
   return openStart({
     schema: cfg.schema, seed: seed | 0, name: 'Your Course', tier: 'muni',
     cash: cfg.economy.startCash, stars: cfg.stars.start, reviews: [], shiftsFiled: 0,
-    unlocks: {}, levels: {}, staff: {}, pg: 0, baskets: cfg.economy.rangeBaskets, layouts: {}, designs: {}, cleared: [], regs: {}, tourney: { next: 0, n: 0, last: 0 }, deco: [],
+    unlocks: {}, levels: {}, staff: {}, pg: 0, baskets: cfg.economy.rangeBaskets, layouts: {}, designs: {}, cleared: [], regs: {}, tourney: { next: 0, n: 0, last: 0 }, deco: [], brand: { name: '', club: 'orange', roof: 'green', wall: 'cream' },
     holes: map.holes.map(h => ({ ord: h.ord, par: h.par, open: map.openAtStart.includes(h.ord),
       green: cfg.stars.greenStart, fairway: cfg.stars.fairwayStart }))
   }, cfg, map);
@@ -184,6 +184,7 @@ export function migrateCourse(c, cfg, map) {
   if (!c.regs || typeof c.regs !== 'object') c.regs = {};              // and from before your regulars
   if (!c.tourney || typeof c.tourney !== 'object') c.tourney = { next: 0, n: 0, last: 0 };   // and from before tournaments
   if (!Array.isArray(c.deco)) c.deco = [];                             // and from before decor
+  c.brand = brandOf(c.brand, cfg);                                     // and from before names and colours
   if (Array.isArray(c.holes)) addHoles(c.holes, cfg, map);             // and from before the map had all 18 holes
   openStart(c, cfg, map);                                               // and from when a course opened with three
   if (!cfg.economy.tiers[c.tier]) c.tier = 'muni';
@@ -288,6 +289,7 @@ export function startShift(course, cfg, map) {
     tick: 0, phase: 'dawn', done: false, debug: false,
     tgt: { tick: -1, v: [undefined, undefined] }, cfg, tier: course.tier, tierDay: course.tier, layouts: Object.assign({}, course.layouts), designs: Object.assign({}, course.designs), slow: {}, holes: null,
     cleared: (course.cleared || []).filter(id => (map.obstacles || []).some(o => o.id === id)), tidy: 0,
+    brand: brandOf(course.brand, cfg),
     deco: (course.deco || []).filter(d => Array.isArray(d) && cfg.decor.kinds[d[0]]).map(d => [d[0], +d[1], +d[2]]),
     cash: course.cash, cash0: course.cash, goal: Math.round(goalFor(no, cfg) * cfg.economy.tiers[course.tier].goal / 10) * 10,
     stars: course.stars, stars0: course.stars, reviews: course.reviews.slice(),
@@ -389,6 +391,7 @@ function applyCommand(S, c, ctx) {
   else if (t === 'end') { if (S.phase === 'after') S.done = true; }
   else if (t === 'design') design(S, ctx, c[2] | 0, String(c[3]));
   else if (t === 'deco') deco(S, ctx, String(c[2]), String(c[3]));
+  else if (t === 'brand') brand(S, ctx, String(c[2]), String(c[3]));
   else if (t === 'undeco') undeco(S, ctx, c[2] | 0);
   else if (t === 'cash') { S.debug = true; S.cash += clamp(c[2] | 0, 0, 100000); }
   else if (t === 'spawn') { S.debug = true; addGroup(S, ctx.cfg, S.tick + 1); }
@@ -956,6 +959,24 @@ function release(S, g) {
   let i = S.queue.indexOf(g.id); if (i >= 0) S.queue.splice(i, 1);
   for (const ord in S.teeQ) { i = S.teeQ[ord].indexOf(g.id); if (i >= 0) S.teeQ[ord].splice(i, 1); if (S.busy[ord] === g.id) S.busy[ord] = 0; }
 }
+/* YOUR COURSE'S NAME AND COLOURS (config brand): what is saved, cleaned, and the command that changes one */
+export function cleanName(v, cfg) {
+  let out = '';
+  for (const ch of String(v || '')) if (/[A-Za-z0-9 .'&]/.test(ch) && out.length < cfg.brand.nameMax) out += ch;
+  return out.replace(/\s+/g, ' ').trim();
+}
+export function brandOf(b, cfg) {
+  const B = cfg.brand, v = b && typeof b === 'object' ? b : {};
+  return { name: cleanName(v.name, cfg), club: B.club[v.club] ? v.club : 'orange', roof: B.roof[v.roof] ? v.roof : 'green', wall: B.wall[v.wall] ? v.wall : 'cream' };
+}
+function brand(S, ctx, key, val) {
+  const B = ctx.cfg.brand;
+  if (key === 'name') S.brand.name = cleanName(val, ctx.cfg);
+  else if ((key === 'club' || key === 'roof' || key === 'wall') && B[key][val]) S.brand[key] = val;
+  else return;
+  if (ctx.fx) ctx.fx('brand', 0, 0, key);
+}
+
 /* DECOR YOU PLACE (config decor). A piece goes where nothing else is: off every hole's line and green, every
    path, the buildings, the pads, the obstacles still standing and the other pieces. '' when it fits, or why not. */
 const segTo = (x, y, a, b) => segDist(x, y, a.x, a.y, b.x, b.y);
@@ -1224,7 +1245,7 @@ export function endShift(S, ctx, course) {
   /* a building still going up, and a hole whose plot is mown clear, are done by morning */
   for (const id in S.pads) { const st = S.pads[id].st; if (st !== 'open') next.unlocks[id] = st === 'building' ? 'done' : st; }
   next.layouts = Object.assign({}, S.layouts); next.tier = S.tier; next.designs = Object.assign({}, S.designs); next.cleared = S.cleared.slice();
-  next.deco = S.deco.map(d => d.slice());
+  next.deco = S.deco.map(d => d.slice()); next.brand = Object.assign({}, S.brand);
   next.tourney = { next: S.tourney.next > S.no ? S.tourney.next : 0, n: S.tourney.n + (S.event === 'tourney' ? 1 : 0), last: S.event === 'tourney' ? S.no : S.tourney.last };
   if (S.event === 'tourney') { let par = 0; for (const h of S.holes) if (S.open.includes(h.ord)) par += h.par; result.tourney = { name: tourneyName(cfg, S.tourney.n), par, board: boardOf(S, cfg) }; }
   next.regs = {}; for (const id in S.regs) next.regs[id] = { n: S.regs[id].n, love: S.regs[id].love, off: S.regs[id].off };
@@ -1245,7 +1266,7 @@ export function endShift(S, ctx, course) {
   }
   /* Canonical: a course that came back from the database has its keys in another order. */
   result.checksum = checksum(JSON.stringify([result, next.cash, next.stars, Object.keys(next.unlocks).sort().map(k => [k, next.unlocks[k]]), Object.keys(next.levels).sort().map(k => [k, next.levels[k]]), Object.keys(next.staff).sort(), next.pg, next.baskets,
-    next.holes.map(h => [h.ord, h.open, h.par, h.green, h.fairway]), Object.keys(next.layouts).sort().map(k => [k, next.layouts[k]]), next.tier, Object.keys(next.designs).sort().map(k => [k, next.designs[k]]), next.cleared.slice().sort(), Object.keys(next.regs).sort().map(k => [k, next.regs[k].n, next.regs[k].love, next.regs[k].off]), [next.tourney.next, next.tourney.n, next.tourney.last], next.deco]));
+    next.holes.map(h => [h.ord, h.open, h.par, h.green, h.fairway]), Object.keys(next.layouts).sort().map(k => [k, next.layouts[k]]), next.tier, Object.keys(next.designs).sort().map(k => [k, next.designs[k]]), next.cleared.slice().sort(), Object.keys(next.regs).sort().map(k => [k, next.regs[k].n, next.regs[k].love, next.regs[k].off]), [next.tourney.next, next.tourney.n, next.tourney.last], next.deco, [next.brand.name, next.brand.club, next.brand.roof, next.brand.wall]]));
   return { result, course: next };
 }
 

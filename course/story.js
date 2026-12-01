@@ -48,17 +48,18 @@ export function beatsOf(before, after, r, cfg) {
 /* the paper's headline: the biggest thing that happened, and a line under it */
 export function paperOf(before, after, r, cfg, castOf) {
   let head;
+  const named = after.brand && after.brand.name, US = named || 'Local course', us = named || 'the local course';   // your course's name, once it has one
   const arc = (r.regs || []).find(e => e.ev === 'arc'), hi = (r.regs || []).find(e => e.ev === 'hi');
   if (r.tourney && r.tourney.board.length) head = r.tourney.board[0].name + ' wins the ' + r.tourney.name;
-  else if (after.tier !== before.tier && cfg.economy.tiers[after.tier]) head = 'Local course goes ' + cfg.economy.tiers[after.tier].name;
+  else if (after.tier !== before.tier && cfg.economy.tiers[after.tier]) head = US + ' goes ' + cfg.economy.tiers[after.tier].name;
   else if ((r.opened || []).length) head = 'Hole ' + r.opened[r.opened.length - 1] + ' opens tomorrow';
-  else if (r.rival && r.stars0 < r.rival && r.stars >= r.rival) head = 'Local course passes ' + cfg.rival.short;
-  else if (r.stars0 < 4 && r.stars >= 4) head = 'Four stars for the local course';
+  else if (r.rival && r.stars0 < r.rival && r.stars >= r.rival) head = US + ' passes ' + cfg.rival.short;
+  else if (r.stars0 < 4 && r.stars >= 4) head = 'Four stars for ' + us;
   else if (arc) head = castOf(cfg, arc.id).arc[arc.n];
-  else if (r.rival && r.stars0 >= r.rival && r.stars < r.rival) head = cfg.rival.short + ' pulls ahead of the local course';
+  else if (r.rival && r.stars0 >= r.rival && r.stars < r.rival) head = cfg.rival.short + ' pulls ahead of ' + us;
   else if (r.no === cfg.rival.fromDay) head = cfg.rival.name + ' opens across the road';
-  else if (r.event === 'sale') head = r.goalMet ? cfg.rival.short + " sale can't stop the local course" : cfg.rival.short + ' sale steals the crowd';
-  else if (r.walkOffs >= 3) head = r.walkOffs + ' groups walk off at the local course';
+  else if (r.event === 'sale') head = r.goalMet ? cfg.rival.short + " sale can't stop " + us : cfg.rival.short + ' sale steals the crowd';
+  else if (r.walkOffs >= 3) head = r.walkOffs + ' groups walk off at ' + us;
   else if (r.event === 'rain') head = r.goalMet ? 'Rain or not, the course hits its goal' : 'Rain washes out the day';
   else if (r.event === 'outing') head = r.goalMet ? 'Big outing, big day' : 'Outing swamps the course';
   else if (r.event === 'heat') head = r.goalMet ? 'Heat wave sells out the snack shack' : 'Heat wave wilts the course';
