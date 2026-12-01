@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 16,
+  version: 17,
   schema: 1,
 
   shift: {
@@ -120,6 +120,22 @@ export const CONFIG = {
     /* once the rival is across the road, it can run a sale: `sale.bookings` fewer groups that day */
     oddsRival: { outing: 0.25, rain: 0.2, heat: 0.2, critic: 0.15, sale: 0.2 },
     outing: { bookings: 0.3 }, rain: { greens: 25 }, heat: { snack: 2, wait: 0.8 }, critic: { weight: 4 }, sale: { bookings: 0.25 }
+  },
+
+  /* DECOR YOU PLACE (the owner, 2026-12-01: "Decor you place"). After hours the Clubhouse card opens the decor
+     mode: tap the property to place a piece, anywhere clear of the holes, paths, buildings and pads (`keep`
+     more around each). Each piece's `look` adds `lookEach` to the design part of every review, up to `lookMax`.
+     Up to `max` pieces. Taking one away gives back `refund` of its price. */
+  decor: {
+    max: 40, keep: 0.6, lookEach: 0.004, lookMax: 0.12, refund: 0.5,
+    kinds: {
+      flowers:  { name: 'Flower bed', cost: 30,  look: 2, r: 1.0 },
+      hedge:    { name: 'Hedge',      cost: 25,  look: 1, r: 0.9 },
+      bench:    { name: 'Bench',      cost: 40,  look: 2, r: 1.0 },
+      lamp:     { name: 'Lamp post',  cost: 35,  look: 1, r: 0.5 },
+      fountain: { name: 'Fountain',   cost: 180, look: 8, r: 2.1 },
+      statue:   { name: 'Statue',     cost: 260, look: 10, r: 1.0 }
+    }
   },
 
   /* TOURNAMENTS (the owner, 2026-12-01: "Tournaments"). From `fromDay`, the clubhouse card books one for

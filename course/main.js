@@ -7,15 +7,15 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=18';
+import { CONFIG, GAME } from './config.js?v=19';
 import { MAP } from './map.js?v=12';
-import { castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=21';
+import { castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=22';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=16';
-import { createStore } from './store.js?v=16';
+import { makeBot } from './bot.js?v=17';
+import { createStore } from './store.js?v=17';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=42';
+import { createRenderer } from './render.js?v=43';
 import { paperOf, beatsOf } from './story.js?v=3';
 import './land.js?v=5';   // fetched beside render.js, which uses it, not after it
 
@@ -58,6 +58,8 @@ function fx(type, x, y, n, it) {
   else if (type === 'up') { banner(cfg.economy.upgrades[n].name + ' is level ' + S.levels[n]); burst(x, y); analytics.track('upgrade', { id: n, level: S.levels[n] }); if (navigator.vibrate) navigator.vibrate(20); if (R) R.rebuild(S, ctx); pin = null; }
   else if (type === 'built' || type === 'cleared') { if (R) R.rebuild(S, ctx); banner(type === 'built' ? cfg.economy.pads[n].name + ' is open' : 'Plot cleared'); }
   else if (type === 'walkoff') floatText(x, y, 'Walked off', true);
+  else if (type === 'deco') { if (R) { R.rebuild(S, ctx); R.dust(x, y, 1.2); } floatText(x, y, money(-cfg.decor.kinds[n].cost), true); }
+  else if (type === 'undeco') { if (R) { R.rebuild(S, ctx); R.dust(x, y, 1.2); } floatText(x, y, '+' + money(n)); }
   else if (type === 'tourney') { floatText(x, y, money(-cfg.tourney.cost), true); burst(x, y); banner(placeCard(S, ctx, 'clubhouse').items.find(i => i.kind === 'tourney').name, 2600); analytics.track('tourney', {}); }
   else if (type === 'regular') { const g = S.groups[n - 1], c = castOf(cfg, g.reg); banner(S.regs[g.reg].n === 0 ? 'New regular: ' + c.name : c.name + ' is here', 2200); }
   else if (type === 'hurry') floatText(x, y, 'Pick it up!');
@@ -275,7 +277,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (!S) return;
-  if (paused) { if ((overview || designing || peeking) && R) { DRAW.overview = overview; DRAW.focus = designing ? designing.focus : peeking ? lookAt : null; DRAW.pin = pin; R.draw(S, ctx, 1, now / 1000, null, DRAW); } return; }
+  if (paused) { if ((overview || designing || decor || peeking) && R) { DRAW.overview = overview; DRAW.focus = designing ? designing.focus : decor ? decor.focus : peeking ? lookAt : null; DRAW.pin = pin; R.draw(S, ctx, 1, now / 1000, null, DRAW); } return; }
   DRAW.focus = lookAt;
   if (!ended) {
     acc += dt * scale;
@@ -359,8 +361,8 @@ function closeSheet(id) { $(id).classList.remove('on'); paused = document.hidden
 const WHO = { clerk: 'Checks groups in for you.', starter: 'Sends groups off tee 1 for you.', greenskeeper: 'Cuts the greens at dawn for you.', attendant: 'Hands out cart keys for you.',
   cook: 'Serves at the Snack Shack for you.', range_hand: 'Keeps the range in balls for you.',
   driver: 'Takes drinks to waiting groups for you.', marshal: 'Hurries slow groups for you.' };
-const titleOf = (it, here) => (it.kind === 'design' || it.kind === 'clear' ? it.name : it.kind === 'layout' ? 'Rebuild: ' + it.name + ' · ' + it.yards + ' yards' : it.layout ? (here ? '' : 'Hole ' + it.hole + ': ') + it.name + ' · ' + it.yards + ' yards' : it.kind === 'build' ? 'Build the ' + it.name : it.kind === 'hire' ? 'Hire a ' + it.name : it.kind === 'tier' || it.kind === 'tourney' ? it.name : it.name + ' · Level ' + it.level);
-const whatOf = it => (it.kind === 'clear' ? (it.blocks ? 'In the way of the ' + cfg.economy.pads[it.blocks].name + '. Gone at once.' : 'A tidier course. Reviews like it.') : it.kind === 'design' ? (S.phase === 'after' ? 'Bunkers, trees and water. Reviews like a good looking hole. It plays a little slower.' : 'Design it after hours, when the course is empty.') : it.kind === 'layout' ? LAYOUT[it.layout] + (S.designs[it.hole] ? ' Clears your design here.' : '') + (it.locked ? ' After hours only.' : '') : it.layout ? LAYOUT[it.layout] : it.kind === 'build' ? BUILD[it.id] : it.kind === 'hire' ? WHO[it.id] : it.kind === 'tier' ? tierWhat(it) : it.kind === 'tourney' ? tourneyWhat(it) : WHAT[it.id]) || '';
+const titleOf = (it, here) => (it.kind === 'design' || it.kind === 'clear' || it.kind === 'decor' ? it.name : it.kind === 'layout' ? 'Rebuild: ' + it.name + ' · ' + it.yards + ' yards' : it.layout ? (here ? '' : 'Hole ' + it.hole + ': ') + it.name + ' · ' + it.yards + ' yards' : it.kind === 'build' ? 'Build the ' + it.name : it.kind === 'hire' ? 'Hire a ' + it.name : it.kind === 'tier' || it.kind === 'tourney' ? it.name : it.name + ' · Level ' + it.level);
+const whatOf = it => (it.kind === 'clear' ? (it.blocks ? 'In the way of the ' + cfg.economy.pads[it.blocks].name + '. Gone at once.' : 'A tidier course. Reviews like it.') : it.kind === 'design' ? (S.phase === 'after' ? 'Bunkers, trees and water. Reviews like a good looking hole. It plays a little slower.' : 'Design it after hours, when the course is empty.') : it.kind === 'layout' ? LAYOUT[it.layout] + (S.designs[it.hole] ? ' Clears your design here.' : '') + (it.locked ? ' After hours only.' : '') : it.layout ? LAYOUT[it.layout] : it.kind === 'build' ? BUILD[it.id] : it.kind === 'hire' ? WHO[it.id] : it.kind === 'tier' ? tierWhat(it) : it.kind === 'tourney' ? tourneyWhat(it) : it.kind === 'decor' ? (S.phase === 'after' ? 'Flowers, benches, a fountain. Reviews like a pretty course.' : 'Decorate after hours, when the course is empty.') : WHAT[it.id]) || '';
 function tourneyWhat(it) {
   const T = cfg.tourney;
   if (it.done) return 'Booked. Every group a foursome tomorrow.';
@@ -379,6 +381,7 @@ const ICON = {
   hire: '<circle cx="12" cy="8" r="4" fill="#fff"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="#fff"/>',
   tier: '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="#fff"/>',
   design: '<path d="M4 20l1.2-4.8L15.5 4.9l3.6 3.6L8.8 18.8z" fill="#fff"/>',
+  decor: '<circle cx="12" cy="9" r="3" fill="#fff"/><circle cx="7.5" cy="11" r="2.6" fill="#fff"/><circle cx="16.5" cy="11" r="2.6" fill="#fff"/><path d="M11 13h2v8h-2z" fill="#fff"/>',
   layout: '<path d="M4 8h12l-3-3M20 16H8l3 3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
   tourney: '<path d="M7 4h10v4a5 5 0 0 1-10 0z" fill="#fff"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" fill="none" stroke="#fff" stroke-width="2"/><path d="M10 13h4l1 5H9z" fill="#fff"/><rect x="7" y="18" width="10" height="3" rx="1" fill="#fff"/>',
   clear: '<path d="M6 18l8.5-8.5M12.5 7.5l2-2 4 4-2 2z" fill="#fff" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 7l1.2-2.6L7.8 3 5.2 1.8" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>'
@@ -440,6 +443,13 @@ function paintPlace(pid) {
     const c = document.createElement('small'); c.textContent = used + ' of ' + have + ' points'; b.append(c);
     b.addEventListener('click', () => openDesign(ord));
     box.append(row({ kind: 'design', name: 'Design hole ' + ord, done: false }, b, true));
+  }
+  /* the clubhouse opens decor mode after hours */
+  if (pid === 'clubhouse') {
+    const after = S.phase === 'after', b = document.createElement('button'); b.type = 'button'; b.className = 'go' + (after ? ' can' : ''); b.textContent = 'Decorate'; b.disabled = !after;
+    const c = document.createElement('small'); c.textContent = S.deco.length + ' of ' + cfg.decor.max; b.append(c);
+    b.addEventListener('click', openDecor);
+    box.append(row({ kind: 'decor', name: 'Decorate the course', done: false }, b, true));
   }
 }
 /* DESIGN MODE. After hours, an open hole's card opens its design: the camera goes to the hole, and a tap
@@ -506,6 +516,69 @@ for (const b of document.querySelectorAll('#design [data-tool]')) b.addEventList
 $('dCancel').addEventListener('click', () => closeDesign(false));
 $('dSave').addEventListener('click', () => closeDesign(true));
 $('view').addEventListener('pointerdown', e => { if (designing) { tapDesign(e.clientX, e.clientY); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+
+/* DECOR MODE. After hours the clubhouse card opens it: drag to look round, tap to place the chosen piece. Each
+   placement and removal is its own command, so the server builds what the player built (sim.js deco). */
+let decor = null;
+const XWHY = { full: 'That is all the decor the course can hold.', edge: 'Too close to the edge.', hole: 'Keep it off the holes.', path: 'Keep it off the paths.',
+  building: 'Too close to a building.', pad: 'Keep the pads clear.', obstacle: 'Clear that first.', overlap: 'Something is there already.', bad: 'That cannot go there.' };
+function openDecor() {
+  closeSheet('place');
+  decor = { tool: 'flowers', focus: { x: S.player.x, y: S.player.y + 6, zoom: 22 }, down: null };
+  paused = true; input.release(); document.body.classList.add('designing'); $('decor').hidden = false;
+  $('xMsg').textContent = 'Drag to look round. Tap to place.';
+  paintDecor();
+}
+function paintDecor() {
+  const box = $('xTools');
+  if (!box.childNodes.length) {
+    for (const k of Object.keys(cfg.decor.kinds).concat('remove')) {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.tool = k;
+      b.textContent = k === 'remove' ? 'Remove' : cfg.decor.kinds[k].name; b.append(document.createElement('small'));
+      b.addEventListener('click', () => { if (!decor || b.disabled) return; decor.tool = k; $('xMsg').textContent = k === 'remove' ? 'Tap a piece to take it away. Half back.' : 'Tap the course to place it.'; paintDecor(); });
+      box.append(b);
+    }
+  }
+  for (const b of box.querySelectorAll('button')) {
+    const k = cfg.decor.kinds[b.dataset.tool];
+    b.querySelector('small').textContent = k ? money(k.cost) : '\u00a0';
+    b.classList.toggle('on', b.dataset.tool === decor.tool);
+    b.disabled = !!k && S.cash < k.cost;
+  }
+  $('xCount').textContent = S.deco.length + ' of ' + cfg.decor.max + ' · ' + money(S.cash);
+}
+function tapDecor(sx, sy) {
+  if (!R) return;
+  R.pick(sx, sy, T);
+  const x = Math.round(T.x * 10) / 10, y = Math.round(T.y * 10) / 10;
+  if (decor.tool === 'remove') {
+    let best = -1, bd = 1e9;
+    S.deco.forEach((d, i) => { const e = Math.hypot(d[1] - x, d[2] - y); if (e < cfg.decor.kinds[d[0]].r + 1 && e < bd) { bd = e; best = i; } });
+    if (best < 0) { $('xMsg').textContent = 'Tap a piece you placed.'; return; }
+    command(S, 'undeco', best);
+  } else {
+    const why = decoCheck(S, ctx, decor.tool, x, y);
+    if (why) { $('xMsg').textContent = XWHY[why] || XWHY.bad; if (navigator.vibrate) navigator.vibrate(30); return; }
+    command(S, 'deco', decor.tool, x + ':' + y);
+  }
+  step(S, ctx); hud(true); paintDecor();
+}
+function closeDecor() {
+  decor = null; $('decor').hidden = true; document.body.classList.remove('designing');
+  paused = document.hidden; last = performance.now(); hud(true);
+}
+$('xDone').addEventListener('click', closeDecor);
+$('view').addEventListener('pointerdown', e => { if (decor) { decor.down = { x: e.clientX, y: e.clientY, moved: false }; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+$('view').addEventListener('pointermove', e => {
+  if (!decor || !decor.down || !R) return;
+  const d = decor.down, dx = e.clientX - d.x, dy = e.clientY - d.y;
+  if (!d.moved && dx * dx + dy * dy < 100) return;
+  d.moved = true;
+  const a = R.pick(d.x, d.y, { x: 0, y: 0 }), b = R.pick(e.clientX, e.clientY, { x: 0, y: 0 });
+  decor.focus.x -= b.x - a.x; decor.focus.y -= b.y - a.y; d.x = e.clientX; d.y = e.clientY;
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
+$('view').addEventListener('pointerup', e => { if (!decor || !decor.down) return; const d = decor.down; decor.down = null; if (!d.moved) tapDecor(e.clientX, e.clientY); e.preventDefault(); e.stopImmediatePropagation(); }, true);
 
 function stand(dt) {
   const pid = S.done || bot ? null : placeAt(S, ctx), p = S.player;

@@ -133,8 +133,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const card = await page.evaluate(() => ({ on: document.getElementById('place').classList.contains('on'), title: document.getElementById('placeTitle').textContent,
     rows: [...document.querySelectorAll('#placeList h3')].map(x => x.textContent), buttons: [...document.querySelectorAll('#placeList button')].map(b => [b.textContent, b.disabled, Math.round(b.getBoundingClientRect().height)]), spent: window.__course.state().tally.spent }));
   ok(card.on && card.title === 'Clubhouse', name + ': standing on the clubhouse pad did not open its card: ' + JSON.stringify(card));
-  /* three levels, the next chapter (locked on day 1) and a tournament (not until its day), nothing affordable, every button a thumb's size */
-  ok(card.rows.length === 5 && card.rows[3] === 'Go Public' && /^Locked/.test(card.buttons[3][0]) && /^Host the /.test(card.rows[4]) && /^Soon/.test(card.buttons[4][0]) && card.buttons.every(b => b[1] && b[2] >= 44),
+  /* three levels, the next chapter (locked on day 1), a tournament (not until its day) and decor (after hours only), nothing affordable, every button a thumb's size */
+  ok(card.rows.length === 6 && card.rows[3] === 'Go Public' && /^Locked/.test(card.buttons[3][0]) && /^Host the /.test(card.rows[4]) && /^Soon/.test(card.buttons[4][0]) && card.rows[5] === 'Decorate the course' && card.buttons.every(b => b[1] && b[2] >= 44),
     name + ': the clubhouse card should hold three levels, a locked Go Public and a tournament not yet open, none affordable on day 1: ' + JSON.stringify(card));
   ok(card.spent === 0, name + ': standing on a pad spent money');
   await page.click('#closePlace');

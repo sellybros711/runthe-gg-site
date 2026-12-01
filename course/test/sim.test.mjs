@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt } from '../sim.js';
+import { decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -944,4 +944,29 @@ test('a tournament: booked from the clubhouse pad for tomorrow, then a full fiel
   const it2 = placeCard(S2, makeCtx(end.course, CONFIG, MAP), 'clubhouse').items.find(i => i.kind === 'tourney');
   assert.equal(it2.name, 'Host the ' + T.names[1]);
   assert.ok(it2.locked && it2.wait === T.every - 2, 'bookable again on the day before the next one may run');
+});
+
+test('decor: placed after hours where nothing else is, paid for, a better look, half back when taken away, and saved', () => {
+  const D = CONFIG.decor;
+  let c = later(3, 4); c.cash = 2000;
+  const ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP);
+  const spot = { x: 8, y: -24 };   // open grass south of the shop
+  assert.equal(decoCheck(S, ctx, 'fountain', spot.x, spot.y), '', 'open grass takes a fountain');
+  command(S, 'deco', 'fountain', spot.x + ':' + spot.y); step(S, ctx);
+  assert.equal(S.deco.length, 0, 'not during the day');
+  while (S.phase !== 'after') step(S, ctx);
+  const cash = S.cash, look = S.fx.design;
+  command(S, 'deco', 'fountain', spot.x + ':' + spot.y); step(S, ctx);
+  assert.deepEqual(S.deco, [['fountain', spot.x, spot.y]]);
+  assert.equal(S.cash, cash - D.kinds.fountain.cost);
+  assert.ok(S.fx.design > look, 'reviews like it');
+  assert.equal(decoCheck(S, ctx, 'bench', spot.x + 0.5, spot.y), 'overlap');
+  const h = S.holes[0], mid = h.line[1];
+  assert.equal(decoCheck(S, ctx, 'bench', mid.x, mid.y), 'hole');
+  assert.equal(decoCheck(S, ctx, 'bench', MAP.clubhouse.x, MAP.clubhouse.y), 'building');
+  const end = endShift(S, ctx, c);
+  assert.deepEqual(end.course.deco, [['fountain', spot.x, spot.y]]);
+  command(S, 'undeco', 0); step(S, ctx);
+  assert.equal(S.deco.length, 0);
+  assert.equal(S.cash, cash - D.kinds.fountain.cost + Math.round(D.kinds.fountain.cost * D.refund));
 });

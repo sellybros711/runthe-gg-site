@@ -136,7 +136,7 @@ export function newCourse(cfg, map, seed) {
   return openStart({
     schema: cfg.schema, seed: seed | 0, name: 'Your Course', tier: 'muni',
     cash: cfg.economy.startCash, stars: cfg.stars.start, reviews: [], shiftsFiled: 0,
-    unlocks: {}, levels: {}, staff: {}, pg: 0, baskets: cfg.economy.rangeBaskets, layouts: {}, designs: {}, cleared: [], regs: {}, tourney: { next: 0, n: 0, last: 0 },
+    unlocks: {}, levels: {}, staff: {}, pg: 0, baskets: cfg.economy.rangeBaskets, layouts: {}, designs: {}, cleared: [], regs: {}, tourney: { next: 0, n: 0, last: 0 }, deco: [],
     holes: map.holes.map(h => ({ ord: h.ord, par: h.par, open: map.openAtStart.includes(h.ord),
       green: cfg.stars.greenStart, fairway: cfg.stars.fairwayStart }))
   }, cfg, map);
@@ -183,6 +183,7 @@ export function migrateCourse(c, cfg, map) {
   if (!Array.isArray(c.cleared)) c.cleared = [];                       // and from before obstacles
   if (!c.regs || typeof c.regs !== 'object') c.regs = {};              // and from before your regulars
   if (!c.tourney || typeof c.tourney !== 'object') c.tourney = { next: 0, n: 0, last: 0 };   // and from before tournaments
+  if (!Array.isArray(c.deco)) c.deco = [];                             // and from before decor
   if (Array.isArray(c.holes)) addHoles(c.holes, cfg, map);             // and from before the map had all 18 holes
   openStart(c, cfg, map);                                               // and from when a course opened with three
   if (!cfg.economy.tiers[c.tier]) c.tier = 'muni';
@@ -232,7 +233,7 @@ function applyLevels(S, cfg) {
     rental: u.cart_barn.rental * levelOf(S, cfg, 'cart_barn'),
     pace: Math.max(0.4, g.cartFactor - u.cart_barn.pace * e('cart_barn')),
     tipMax: cfg.economy.tipMax + u.clubhouse.tip * e('clubhouse'),
-    design: Math.min(1, cfg.stars.designNeutral + u.gardens.design * e('gardens') + layoutDesign(S, cfg) + cfg.economy.obstacles.design * (S.tidy || 0)),
+    design: Math.min(1, cfg.stars.designNeutral + u.gardens.design * e('gardens') + layoutDesign(S, cfg) + cfg.economy.obstacles.design * (S.tidy || 0) + decoLook(S, cfg)),
     practice: u.putting_green.practice * levelOf(S, cfg, 'putting_green'),
     snack: levelOf(S, cfg, 'snack_shack') ? (cfg.economy.snackBase + u.snack_shack.snack * e('snack_shack')) * (S.event === 'heat' ? cfg.events.heat.snack : 1) : 0,
     range: levelOf(S, cfg, 'driving_range') ? cfg.economy.rangeBase + u.driving_range.range * e('driving_range') : 0
@@ -287,6 +288,7 @@ export function startShift(course, cfg, map) {
     tick: 0, phase: 'dawn', done: false, debug: false,
     tgt: { tick: -1, v: [undefined, undefined] }, cfg, tier: course.tier, tierDay: course.tier, layouts: Object.assign({}, course.layouts), designs: Object.assign({}, course.designs), slow: {}, holes: null,
     cleared: (course.cleared || []).filter(id => (map.obstacles || []).some(o => o.id === id)), tidy: 0,
+    deco: (course.deco || []).filter(d => Array.isArray(d) && cfg.decor.kinds[d[0]]).map(d => [d[0], +d[1], +d[2]]),
     cash: course.cash, cash0: course.cash, goal: Math.round(goalFor(no, cfg) * cfg.economy.tiers[course.tier].goal / 10) * 10,
     stars: course.stars, stars0: course.stars, reviews: course.reviews.slice(),
     open, greens: {}, mow: {},
@@ -386,6 +388,8 @@ function applyCommand(S, c, ctx) {
   else if (t === 'buy') buy(S, ctx, String(c[2]), String(c[3]));
   else if (t === 'end') { if (S.phase === 'after') S.done = true; }
   else if (t === 'design') design(S, ctx, c[2] | 0, String(c[3]));
+  else if (t === 'deco') deco(S, ctx, String(c[2]), String(c[3]));
+  else if (t === 'undeco') undeco(S, ctx, c[2] | 0);
   else if (t === 'cash') { S.debug = true; S.cash += clamp(c[2] | 0, 0, 100000); }
   else if (t === 'spawn') { S.debug = true; addGroup(S, ctx.cfg, S.tick + 1); }
 }
@@ -952,6 +956,56 @@ function release(S, g) {
   let i = S.queue.indexOf(g.id); if (i >= 0) S.queue.splice(i, 1);
   for (const ord in S.teeQ) { i = S.teeQ[ord].indexOf(g.id); if (i >= 0) S.teeQ[ord].splice(i, 1); if (S.busy[ord] === g.id) S.busy[ord] = 0; }
 }
+/* DECOR YOU PLACE (config decor). A piece goes where nothing else is: off every hole's line and green, every
+   path, the buildings, the pads, the obstacles still standing and the other pieces. '' when it fits, or why not. */
+const segTo = (x, y, a, b) => segDist(x, y, a.x, a.y, b.x, b.y);
+const inRect = (x, y, o, pad) => x > o.x - o.w / 2 - pad && x < o.x + o.w / 2 + pad && y > o.y - o.d / 2 - pad && y < o.y + o.d / 2 + pad;
+export function decoCheck(S, ctx, kind, x, y) {
+  const cfg = ctx.cfg, D = cfg.decor, K = D.kinds[kind], map = ctx.map, b = map.bounds;
+  if (!K || !(x === x) || !(y === y)) return 'bad';
+  if (S.deco.length >= D.max) return 'full';
+  const r = K.r + D.keep;
+  if (x < b.x0 + 4 || x > b.x1 - 4 || y < b.y0 + 4 || y > b.y1 - 4 || (map.road && y < map.road.y + map.road.w / 2 + r + 2)) return 'edge';
+  for (const h of S.holes || map.holes) {
+    const ln = h.line;
+    if (dist(x, y, ln[ln.length - 1].x, ln[ln.length - 1].y) < map.draw.greenR + 2 + r) return 'hole';
+    for (let k = 1; k < ln.length; k++) if (segTo(x, y, ln[k - 1], ln[k]) < map.draw.fairwayHalf + 1.5 + r) return 'hole';
+  }
+  const P = map.paths, N = {};
+  if (P) {
+    for (const k in P.nodes) N[k] = P.nodes[k];
+    for (const ord in ctx.route.holes) { const h = ctx.route.holes[ord]; N['g' + ord] = h.green; N['t' + ord] = h.wait; }
+    for (const e of P.edges.split(' ')) { if (!e) continue; const [a, c] = e.split('-'); if (N[a] && N[c] && segTo(x, y, N[a], N[c]) < 1.4 + r) return 'path'; }
+  }
+  for (const o of [map.clubhouse, map.shed, map.parking, map.range]) if (o && inRect(x, y, o, r + 1.5)) return 'building';
+  for (const o of [map.puttingGreen && { x: map.puttingGreen.x, y: map.puttingGreen.y, r: map.puttingGreen.r + 1 }, { x: map.snackShack.x, y: map.snackShack.y, r: 4 }, { x: map.gardens.x, y: map.gardens.y, r: 4.5 }, { x: map.counter.x, y: map.counter.y, r: 3 }, { x: map.queue.x, y: map.queue.y, r: 3 }])
+    if (o && dist(x, y, o.x, o.y) < o.r + r) return 'building';
+  for (const pid in map.places) { const at = map.places[pid]; if (dist(x, y, at.x, at.y) < cfg.shift.padR + 1 + r) return 'pad'; }
+  for (const o of map.obstacles || []) if (!S.cleared.includes(o.id) && dist(x, y, o.x, o.y) < 2.5 + r) return 'obstacle';
+  for (const d of S.deco) if (dist(x, y, d[1], d[2]) < r + D.kinds[d[0]].r) return 'overlap';
+  return '';
+}
+/* the look of every piece, into the design part of a review */
+function decoLook(S, cfg) {
+  let n = 0;
+  for (const d of S.deco || []) n += cfg.decor.kinds[d[0]].look;
+  const v = n * cfg.decor.lookEach;
+  return v < cfg.decor.lookMax ? v : cfg.decor.lookMax;
+}
+/* placing and taking away: after hours only, a command each, so the server's replay builds what the player built */
+function deco(S, ctx, kind, at) {
+  const K = ctx.cfg.decor.kinds[kind], i = at.indexOf(':'), x = Math.round(+at.slice(0, i) * 10) / 10, y = Math.round(+at.slice(i + 1) * 10) / 10;
+  if (S.phase !== 'after' || !K || i < 0 || S.cash < K.cost || decoCheck(S, ctx, kind, x, y)) return;
+  S.cash -= K.cost; S.tally.spent += K.cost; S.deco.push([kind, x, y]); applyLevels(S, ctx.cfg);
+  if (ctx.fx) ctx.fx('deco', x, y, kind);
+}
+function undeco(S, ctx, i) {
+  if (S.phase !== 'after' || i < 0 || i >= S.deco.length) return;
+  const d = S.deco.splice(i, 1)[0], back = Math.round(ctx.cfg.decor.kinds[d[0]].cost * ctx.cfg.decor.refund);
+  S.cash += back; applyLevels(S, ctx.cfg);
+  if (ctx.fx) ctx.fx('undeco', d[1], d[2], back);
+}
+
 /* TOURNAMENTS (config tourney): the name of the nth, and the day's leaderboard from every golfer who finished */
 export const tourneyName = (cfg, n) => cfg.tourney.names[n % cfg.tourney.names.length];
 function boardOf(S, cfg) {
@@ -1170,6 +1224,7 @@ export function endShift(S, ctx, course) {
   /* a building still going up, and a hole whose plot is mown clear, are done by morning */
   for (const id in S.pads) { const st = S.pads[id].st; if (st !== 'open') next.unlocks[id] = st === 'building' ? 'done' : st; }
   next.layouts = Object.assign({}, S.layouts); next.tier = S.tier; next.designs = Object.assign({}, S.designs); next.cleared = S.cleared.slice();
+  next.deco = S.deco.map(d => d.slice());
   next.tourney = { next: S.tourney.next > S.no ? S.tourney.next : 0, n: S.tourney.n + (S.event === 'tourney' ? 1 : 0), last: S.event === 'tourney' ? S.no : S.tourney.last };
   if (S.event === 'tourney') { let par = 0; for (const h of S.holes) if (S.open.includes(h.ord)) par += h.par; result.tourney = { name: tourneyName(cfg, S.tourney.n), par, board: boardOf(S, cfg) }; }
   next.regs = {}; for (const id in S.regs) next.regs[id] = { n: S.regs[id].n, love: S.regs[id].love, off: S.regs[id].off };
@@ -1190,7 +1245,7 @@ export function endShift(S, ctx, course) {
   }
   /* Canonical: a course that came back from the database has its keys in another order. */
   result.checksum = checksum(JSON.stringify([result, next.cash, next.stars, Object.keys(next.unlocks).sort().map(k => [k, next.unlocks[k]]), Object.keys(next.levels).sort().map(k => [k, next.levels[k]]), Object.keys(next.staff).sort(), next.pg, next.baskets,
-    next.holes.map(h => [h.ord, h.open, h.par, h.green, h.fairway]), Object.keys(next.layouts).sort().map(k => [k, next.layouts[k]]), next.tier, Object.keys(next.designs).sort().map(k => [k, next.designs[k]]), next.cleared.slice().sort(), Object.keys(next.regs).sort().map(k => [k, next.regs[k].n, next.regs[k].love, next.regs[k].off]), [next.tourney.next, next.tourney.n, next.tourney.last]]));
+    next.holes.map(h => [h.ord, h.open, h.par, h.green, h.fairway]), Object.keys(next.layouts).sort().map(k => [k, next.layouts[k]]), next.tier, Object.keys(next.designs).sort().map(k => [k, next.designs[k]]), next.cleared.slice().sort(), Object.keys(next.regs).sort().map(k => [k, next.regs[k].n, next.regs[k].love, next.regs[k].off]), [next.tourney.next, next.tourney.n, next.tourney.last], next.deco]));
   return { result, course: next };
 }
 
