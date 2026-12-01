@@ -92,6 +92,19 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 - **A drink for you** (`me`): "Have one" costs the drink from the take. A little makes you good company
   (tips and patience up); too much and the room blurs, your pours wobble and you walk slower.
 
+## The Week (2026-11-30)
+
+- **Weekdays** (`week`): night 1 is a Monday. Each day has its own crowd (Monday quiet, Friday and
+  Saturday packed) and the night's goal follows it.
+- **Weekly events** (`events`, booked after hours in Decorate, Events, for tomorrow, paid then):
+  Trivia Tuesday (after the first week), a watch party on a game night (with the TV), karaoke on
+  Thursday (jukebox, Chapter 2). Each brings its own crowd and **moments**: a touchdown, a trivia round,
+  a song, and everyone it moves orders at once.
+- **Big nights** (`bigOrder`), one a week from Chapter 2 when the bar has what each needs: Playoff night
+  (overtime runs long), a Bachelorette party (a group of six; get the bride home safe for a bonus), Super
+  Bowl Sunday (needs staff), St. Patrick's Day (green beer, a dollar more, a line all night).
+- New crowds: **Fans** (team jerseys, beer and wings) and the **Bachelorette party** (pink, shots).
+
 ## Scripts
 
 ```

@@ -98,7 +98,7 @@ export function createPov(cfg) {
   const shape = { pint: { h: 0.95, r0: 0.2, r1: 0.27 }, shot: { h: 0.42, r0: 0.14, r1: 0.17 }, highball: { h: 1.0, r0: 0.19, r1: 0.21 } };
   const pivotG = new THREE.Group(); scene.add(pivotG);           // the glass's foot: it tilts about here
   const glassG = new THREE.Group(); pivotG.add(glassG);
-  let cur = null, kindNow = 'pint', mixed = false, rings = [], liquid = null, foam = null, bubbles = null, S0 = shape.pint;
+  let curGreen = false, cur = null, kindNow = 'pint', mixed = false, rings = [], liquid = null, foam = null, bubbles = null, S0 = shape.pint;
 
   /* the surface: a disc of rings and spokes, so it can ripple */
   const surfGeo = (() => {
@@ -177,13 +177,15 @@ export function createPov(cfg) {
   const part = (k) => Math.min(k, cfg.pour.over) / cfg.pour.over * (cfg.pour.over / 1.02);
   const radiusAt = (h) => S0.r0 + (S0.r1 - S0.r0) * Math.max(0, Math.min(1, h / S0.h));
 
-  function setStation(drink, barTopCol) {
+  function setStation(drink, barTopCol, green) {
     const D = cfg.drinks[drink], kind = D.kind === 'shot' ? 'shot' : D.kind === 'mixed' ? 'highball' : 'pint';
     mixed = D.kind === 'mixed';
-    if (cur !== drink) {
-      makeGlass(kind); cur = drink;
-      liquidMat.color.set(D.color); streamMat.color.set(mixed ? D.liquor : D.color); dropMat.color.set(D.color);
-      surfMat.color.set(D.color).lerp(new THREE.Color(0xffffff), 0.15);
+    if (cur !== drink || green !== curGreen) {
+      makeGlass(kind); cur = drink; curGreen = !!green;
+      /* St. Patrick's Day: the beer runs green */
+      const col = green && D.kind === 'beer' ? '#4fc23a' : D.color;
+      liquidMat.color.set(col); streamMat.color.set(mixed ? D.liquor : col); dropMat.color.set(col);
+      surfMat.color.set(col).lerp(new THREE.Color(0xffffff), 0.15);
       handleMat.color.set(D.color);
       const g = labelCan.getContext('2d'); g.clearRect(0, 0, 64, 256); g.fillStyle = '#1a110e'; g.fillRect(4, 4, 56, 248);
       g.save(); g.translate(32, 128); g.rotate(-Math.PI / 2); g.fillStyle = '#fff3df'; g.font = '900 34px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(D.name.toUpperCase(), 0, 0); g.restore();

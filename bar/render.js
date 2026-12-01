@@ -12,7 +12,7 @@
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot } from './room.js?v=2';
-import { createPov } from './pov.js?v=3';
+import { createPov } from './pov.js?v=4';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=3';
 
 const TAU = Math.PI * 2;
@@ -293,10 +293,11 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     }
   }
   const gm = new THREE.Matrix4(), gs = new THREE.Vector3(), gq = new THREE.Quaternion(), gp = new THREE.Vector3();
+  const GREEN = new THREE.Color(0x4fc23a); let green = false;
   function putGlass(x, y, z, d, fill) {
     if (ng >= P_.glass.instanceMatrix.count) return;
     gp.set(x, y, z); gs.set(1, Math.max(0.15, Math.min(1, fill == null ? 1 : fill)), 1);
-    gm.compose(gp, gq, gs); P_.glass.setMatrixAt(ng, gm); P_.glass.setColorAt(ng, DRINK_COL[d] || DRINK_COL.lager); ng++;
+    gm.compose(gp, gq, gs); P_.glass.setMatrixAt(ng, gm); P_.glass.setColorAt(ng, green && cfg.drinks[d] && cfg.drinks[d].kind === 'beer' ? GREEN : DRINK_COL[d] || DRINK_COL.lager); ng++;
   }
 
   /* ---------------------------------------------------------------- framing */
@@ -346,7 +347,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   /* ---------------------------------------------------------------- a frame */
   const STAGE_SWAY = { fresh: 0, chatty: 0.03, loud: 0.07, sloppy: 0.14, done: 0.05 };
   let lastT = 0, frameDt = 0.016, frameNo = 0;
-  let povBlend = 0, povDrink = null, povHold = 0, lastPourTick = -1, povEndFill = null, povAt = 'tap0';
+  let povGreen = false, povBlend = 0, povDrink = null, povHold = 0, lastPourTick = -1, povEndFill = null, povAt = 'tap0';
   const stageOf = (b) => b >= cfg.buzz.done ? 'done' : b >= cfg.buzz.sloppy ? 'sloppy' : b >= cfg.buzz.loud ? 'loud' : b >= cfg.buzz.chatty ? 'chatty' : 'fresh';
   function facing(face) { return { e: Math.PI / 2, w: -Math.PI / 2, n: Math.PI, s: 0 }[face] || 0; }
 
@@ -393,7 +394,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         else { mode = stage === 'done' ? 'head-down' : stage === 'loud' && Math.sin(time * 3 + p.id) > 0.6 ? 'cheer' : 'sit'; lift = seatHeight(seat.kind) - 0.82; }
         if (seat.kind === 'stool') x = p.x + 0.05;
       } else if (p.path.length) { const [tx, ty] = p.path[0]; yaw = Math.atan2(tx - p.x, p.y - ty); mode = 'walk'; }
-      putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { lift });
+      putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { lift, shirt: p.kind === 'fans' ? ((p.look >>> 4) & 1 ? 0x1f4a8a : 0xc0262b) : p.bride ? 0xffffff : p.kind === 'bach' ? 0xff7ab0 : undefined });
       if (seated && p.state === 'drink') { const [dx, dy, dh] = drinkSpot(seat); putGlass(W(dx), dh, Zof(dy), p.lastDrink || 'lager', Math.max(0.2, Math.min(1, p.t / 12))); }
     }
     for (const [k, s] of smooth) if (s.used !== frameNo) smooth.delete(k);
@@ -439,7 +440,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
        finished drink a moment after letting go; swoop back out. */
     const atPour = !!P.at && !!ctx.map.stations[P.at].drink && ctx.map.stations[P.at].drink !== 'water';
     if (atPour) povAt = P.at;
-    if (atPour && ctx.map.stations[P.at].drink !== povDrink) { povDrink = ctx.map.stations[P.at].drink; pov.setStation(povDrink); }
+    green = !!S.green;
+    if (atPour && (ctx.map.stations[P.at].drink !== povDrink || green !== povGreen)) { povDrink = ctx.map.stations[P.at].drink; povGreen = green; pov.setStation(povDrink, null, green); }
     if (P.lastPour && P.lastPour.tick !== lastPourTick) { lastPourTick = P.lastPour.tick; if (povBlend > 0.3) { povHold = time + 0.75; povEndFill = P.lastPour.f; } }
     const wantPov = atPour || time < povHold;
     povBlend = Math.max(0, Math.min(1, povBlend + (wantPov ? 1 : -1) * frameDt / 0.35));

@@ -47,7 +47,7 @@ const NAMES = ['Mike', 'Jess', 'Tony', 'Kayla', 'Dev', 'Rosa', 'Chris', 'Tash', 
 /* ---------------------------------------------------------------- the bar */
 export function newBar(cfg, seed = 1) {
   return { v: cfg.version, seed: seed | 0, night: 1, cash: cfg.economy.startCash, rep: cfg.stars.repStart, built: {}, best: 0, nights: [],
-    layout: defaultLayout(), stats: { safe: 0, perfect: 0, clean: 0, rep: cfg.stars.repStart, bestTake: 0, nights: 0 }, feats: [], hires: {}, promo: { happy: 0 }, pushover: 0 };
+    layout: defaultLayout(), stats: { safe: 0, perfect: 0, clean: 0, rep: cfg.stars.repStart, bestTake: 0, nights: 0 }, feats: [], hires: {}, promo: { happy: 0 }, pushover: 0, booked: {} };
 }
 /* An older bar gains what a newer one has, so a saved bar always loads. */
 export function upgradeBar(bar, cfg) {
@@ -62,6 +62,7 @@ export function upgradeBar(bar, cfg) {
   if (!b.hires || typeof b.hires !== 'object') b.hires = {};
   if (!b.promo || typeof b.promo !== 'object') b.promo = { happy: 0 };
   if (typeof b.pushover !== 'number') b.pushover = 0;
+  if (!b.booked || typeof b.booked !== 'object') b.booked = {};
   return b;
 }
 export function makeCtx(bar, cfg, mapIgnored) {
@@ -82,6 +83,41 @@ export function goalOfNight(cfg, night, seats) {
   const g = cfg.economy.goal, cap = Math.round(g.max * Math.min(g.seatCap, Math.max(1, (seats || 6) / 6)));
   return Math.min(cap, g.base + g.perNight * (night - 1));
 }
+/* ---------------------------------------------------------------- the week */
+export const dayOf = (night) => (night - 1) % 7;
+export function dayName(cfg, night) { return cfg.week.days[dayOf(night)]; }
+/* what an unlock asks of the bar right now: nights run, an upgrade, a chapter, staff, a big table */
+export function unlockInfo(cfg, night, built, hires, layout) {
+  const seats = seatsOf(buildMap(layout), layout, cfg.items), per = {};
+  for (const st of seats) if (st.table) per[st.table] = (per[st.table] || 0) + 1;
+  return { nights: night, built, chapter: chapterOf(cfg, built), hires: Object.keys(hires || {}).length, seats: Math.max(0, ...Object.values(per)) };
+}
+/* why an event is not open yet, in a few words, or null when it is */
+export function unlockMiss(cfg, ev, info) {
+  const u = ev.unlock || {};
+  if (u.chapter && info.chapter < u.chapter) return 'Opens in Chapter ' + u.chapter + '.';
+  if (u.built && !info.built[u.built]) return 'Needs the ' + cfg.economy.upgrades[u.built].name.toLowerCase() + '.';
+  if (u.nights && info.nights < u.nights) return 'Opens after night ' + u.nights + '.';
+  if (u.hires && info.hires < u.hires) return 'Needs ' + u.hires + ' on staff.';
+  if (u.seats && info.seats < u.seats) return 'Needs a table for ' + u.seats + '.';
+  return null;
+}
+/* the big night on a given night, if any: one a week from Chapter 2, in bigOrder */
+export function bigNightOn(cfg, info, night) {
+  if (info.chapter < 2) return null;
+  const id = cfg.bigOrder[Math.floor((night - 1) / 7) % cfg.bigOrder.length], ev = cfg.events[id];
+  return dayOf(night) === ev.day && !unlockMiss(cfg, ev, info) ? id : null;
+}
+/* the weekly events, and whether each can be booked for a given night */
+export function eventsFor(cfg, info, night) {
+  const big = bigNightOn(cfg, info, night);
+  return Object.keys(cfg.events).filter(id => !cfg.events[id].big).map(id => {
+    const ev = cfg.events[id], miss = unlockMiss(cfg, ev, info);
+    const why = miss || (!ev.days.includes(dayOf(night)) ? 'Only on ' + ev.days.map(d => cfg.week.days[d]).join(', ') + '.' : big ? 'Tomorrow is ' + cfg.events[big].name + '.' : null);
+    return { id, ok: !why, why };
+  });
+}
+
 /* The chapter the bar is in: the highest whose needs are all built. */
 /* a triangle wave, 0 to 1 and back, one cycle per unit: the fight meter and the wobble use it */
 export function tri(x) { const f = x - Math.floor(x); return f < 0.5 ? f * 2 : 2 - f * 2; }
@@ -119,6 +155,15 @@ export function startNight(barIn, cfg, mapIgnored) {
     scores: [], fx: [], fxN: 0, queue: [], log: [], done: false, result: null,
   };
   S.rng = S.seed;
+  /* THE WEEK: the day, and the night's event (a big night, or what was booked) */
+  const info = unlockInfo(cfg, bar.night - 1, bar.built, bar.hires, bar.layout);
+  S.day = dayOf(bar.night);
+  S.event = bigNightOn(cfg, info, bar.night) || (bar.booked[bar.night] && cfg.events[bar.booked[bar.night]] ? bar.booked[bar.night] : null);
+  const EV = S.event ? cfg.events[S.event] : null;
+  S.serviceS = cfg.night.serviceS + (EV && EV.overtimeS || 0);
+  S.moments = EV && EV.moments ? EV.moments.map(m => ({ ...m, done: false })) : [];
+  S.green = !!(EV && EV.green); S.brideId = 0; S.brideSafe = false; S.booking = null;
+  S.goal = Math.round(S.goal * (cfg.week.goalBase + cfg.week.goalCrowd * cfg.week.crowd[S.day]) * (EV && EV.goal || 1));
   /* the hires who work tonight: the server on the tables, the bartender on the stools; the cook has no body here */
   for (const role of Object.keys(cfg.hires)) {
     if (!bar.hires[role]) continue;
@@ -129,7 +174,8 @@ export function startNight(barIn, cfg, mapIgnored) {
   }
   /* THE ARRIVALS. Drawn once, up front, so the door list never moves with what the player does. */
   const a = cfg.arrive;
-  const mul = (a.repMul[0] + a.repMul[1] * bar.rep) * upgradeMul(ctx, 'arrive') * vibeMul(ctx, 'arrive') * (a.seatMul[0] + a.seatMul[1] * ctx.seats.length / 6);
+  const mul = (a.repMul[0] + a.repMul[1] * bar.rep) * upgradeMul(ctx, 'arrive') * vibeMul(ctx, 'arrive') * (a.seatMul[0] + a.seatMul[1] * ctx.seats.length / 6)
+    * cfg.week.crowd[S.day] * (EV && EV.crowd || 1);
   const span = cfg.night.lastCallMin - cfg.night.openMin;
   for (const kind of ['regular', 'afterwork', 'party']) {
     const k = a[kind];
@@ -144,8 +190,9 @@ export function startNight(barIn, cfg, mapIgnored) {
   /* the rushes, and the happy hour crowd if it was promoted */
   const waves = cfg.arrive.rushes.map(r => ({ ...r, n: r.n + r.nPerNight * (bar.night - 1) }));
   if (bar.promo.happy) waves.push({ ...cfg.happy, n: cfg.happy.extra });
+  if (EV && EV.waves) for (const w of EV.waves) waves.push({ ...w, fixed: !!EV.big && w.kind === 'bach' });
   for (const w of waves) {
-    let n = Math.round(w.n * mul);
+    let n = w.fixed ? w.n : Math.round(w.n * mul);
     while (n > 0) {
       const g = Math.min(n, rngInt(S, w.group[0], w.group[1]));
       const at = rngRange(S, w.from, w.to) / span * cfg.night.serviceS;
@@ -281,9 +328,20 @@ function spawn(S, ctx, kind, seatIdx) {
   };
   const gc = gamesChance(ctx);
   if (gc > 0 && rngNext(S) < gc) p.plan += 1;
+  const EV = S.event ? cfg.events[S.event] : null;
+  if (EV && EV.stay && kind === 'regular') p.plan += EV.stay;
+  if (kind === 'bach' && !S.brideId) { p.bride = true; S.brideId = id; p.name = 'The bride'; }
   S.seats[seatIdx] = id;
   S.patrons.push(p);
   S.guests++;
+}
+function moment(S, ctx, m) {
+  m.done = true;
+  fx(S, 'moment', 4, 8, m.text);
+  for (const p of S.patrons) {
+    if (p.seat < 0 || p.cut || (m.kinds && !m.kinds.includes(p.kind))) continue;
+    if (p.state === 'drink' || p.state === 'rest' || p.state === 'settle') { p.plan = Math.max(p.plan, p.drinks + 1); orderNext(S, ctx, p); }
+  }
 }
 function setState(S, p, st, t) { p.state = st; p.t = t || 0; p.since = S.tick; }
 function chooseWant(S, ctx, p) {
@@ -312,7 +370,7 @@ function askTab(S, ctx, p) {
   setState(S, p, 'tab');
 }
 export function tabPatienceOf(ctx, p) { return ctx.cfg.patrons.tabPatienceS * (p.kind === 'regular' ? 1.3 : 1) * (p.seat >= 0 && ctx.seats[p.seat].kind !== 'stool' ? ctx.cfg.tables.patience : 1); }
-function needsRide(cfg, p) { return p.buzz >= cfg.buzz.done || (p.drove && p.buzz >= cfg.buzz.sloppy); }
+function needsRide(cfg, p) { return p.bride || p.buzz >= cfg.buzz.done || (p.drove && p.buzz >= cfg.buzz.sloppy); }
 function leave(S, ctx, p) {
   const map = ctx.map, seat = ctx.seats[p.seat];
   S.seats[p.seat] = 0; p.seat = -1; p.stool = -1; p.want = null;
@@ -347,9 +405,9 @@ function finish(S, ctx, p) {
   S.patrons.splice(S.patrons.indexOf(p), 1);
 }
 /* Minutes after 6 PM, and whether the happy hour is on right now. */
-export function minutesIn(S, cfg) { return S.t / cfg.night.serviceS * (cfg.night.lastCallMin - cfg.night.openMin); }
+export function minutesIn(S, cfg) { return S.t / (S.serviceS || cfg.night.serviceS) * (cfg.night.lastCallMin - cfg.night.openMin); }
 export function happyNow(S, cfg) { if (!S.promo.happy || S.phase !== 'service') return false; const m = minutesIn(S, cfg); return m >= cfg.happy.from && m < cfg.happy.to; }
-export function priceOf(S, cfg, d) { const D = cfg.drinks[d]; return D.kind === 'food' || !happyNow(S, cfg) ? D.price : Math.round(D.price * cfg.happy.priceMul); }
+export function priceOf(S, cfg, d) { const D = cfg.drinks[d]; const base = D.price + (S.green && D.kind === 'beer' ? cfg.events.stpat.beerUp : 0); return D.kind === 'food' || !happyNow(S, cfg) ? base : Math.round(base * cfg.happy.priceMul); }
 function payTab(S, ctx, p, withTip) {
   const tip = withTip ? Math.round(p.tip) : 0;
   S.take += p.tab + tip; S.sales += p.tab; S.tips += tip;
@@ -418,7 +476,8 @@ function stepPatron(S, ctx, p) {
         if (p.ride >= 0 && S.rides[p.ride] === p.id) S.rides[p.ride] = 0;
         p.ride = -1;
         p.path = [[map.doorIn[0], map.doorIn[1]], [map.door[0], map.door[1]]];
-        fx(S, 'safe', p.x, p.y, 'Safe home', { id: p.id });
+        fx(S, 'safe', p.x, p.y, p.bride ? 'The bride got home safe!' : 'Safe home', { id: p.id });
+        if (p.bride) S.brideSafe = true;
         setState(S, p, 'out');
       }
       break;
@@ -480,7 +539,8 @@ function arrive(S, ctx, task) {
     if (id === 'sign') {
       if (S.phase !== 'open') return;
       if (!S.iced) { fx(S, 'note', P.x, P.y, 'Fill the ice first.'); return; }
-      S.phase = 'service'; S.t = 0; fx(S, 'open', P.x, P.y, S.promo.happy ? "We're open. Happy hour!" : "We're open."); return;
+      S.phase = 'service'; S.t = 0;
+      fx(S, 'open', P.x, P.y, S.event ? cfg.events[S.event].name + '!' : S.promo.happy ? "We're open. Happy hour!" : "We're open."); return;
     }
     if (id === 'phone') return;
     if (S.phase === 'open' || S.phase === 'closed' || S.phase === 'after') return;
@@ -876,6 +936,19 @@ function apply(S, ctx, c) {
       fx(S, 'mydrink', P.x, P.y, 'Cheers.');
       return true;
     }
+    case 'book': case 'unbook': {
+      if (S.phase !== 'after') return false;
+      const refund = S.booking ? cfg.events[S.booking].cost : 0;
+      if (name === 'unbook') { if (!S.booking) return false; S.spent -= refund; S.booking = null; return true; }
+      const ev = cfg.events[a]; if (!ev || ev.big || S.booking === a) return false;
+      const info = unlockInfo(cfg, S.no, S.built, S.hires, S.layout);
+      const row = eventsFor(cfg, info, S.no + 1).find(e => e.id === a);
+      if (!row || !row.ok || cashNow(S) + refund < ev.cost) return false;
+      /* one event a night: a new booking replaces the old one, refunded */
+      S.spent += ev.cost - refund; S.booking = a;
+      fx(S, 'booked', 4, 8, ev.name + ' is booked for tomorrow.');
+      return true;
+    }
     case 'promo': {
       if (S.phase !== 'after' || a !== 'happy') return false;
       S.promo.happy = b ? 1 : 0; return true;
@@ -914,7 +987,9 @@ export function step(S, ctx) {
       const a = S.arrivals.shift();
       spawnGroup(S, ctx, a.kind, a.n);
     }
-    if (S.phase === 'service' && S.t >= N.serviceS) {
+    /* the night's moments: a touchdown, a trivia round, a song: everybody it moves orders at once */
+    if (S.phase === 'service') for (const m of S.moments) if (!m.done && now >= m.at) moment(S, ctx, m);
+    if (S.phase === 'service' && S.t >= S.serviceS) {
       S.phase = 'last'; S.arrivals.length = 0;
       fx(S, 'last', 4, 8, 'Last call!');
       for (const p of S.patrons) if (p.seat >= 0 && !p.cut && !p.lastCall && stageOf(cfg, p.buzz) !== 'done') {
@@ -923,7 +998,7 @@ export function step(S, ctx) {
         if (p.state === 'tab') orderNext(S, ctx, p);
       }
     }
-    if (S.phase === 'last' && S.t >= N.serviceS + N.lastCallS) {
+    if (S.phase === 'last' && S.t >= S.serviceS + N.lastCallS) {
       S.phase = 'closing';
       fx(S, 'lights', 4, 8, 'Lights up. Time to go home.');
       for (const p of S.patrons) if (p.state === 'want' || p.state === 'settle' || p.state === 'rest') askTab(S, ctx, p);
@@ -959,9 +1034,11 @@ function close(S, ctx) {
   const stars = S.scores.length ? Math.round(S.scores.reduce((a, b) => a + b, 0) / S.scores.length * 10) / 10 : cfg.stars.repStart;
   const take = Math.round(S.take);
   const goalMet = take >= S.goal;
-  const bonus = goalMet ? cfg.economy.goalBonus : 0;
+  const EVc = S.event ? cfg.events[S.event] : null;
+  const brideBonus = S.brideSafe && EVc && EVc.brideBonus ? EVc.brideBonus : 0;
+  const bonus = (goalMet ? cfg.economy.goalBonus : 0) + brideBonus;
   const rep = Math.round((S.rep * cfg.stars.repKeep + stars * (1 - cfg.stars.repKeep)) * 100) / 100;
-  const r = { no: S.no, take, wages: S.wages, lawsuit: S.lawsuit, brawls: S.brawls, kicked: S.kicked, fightsWon: S.fightsWon, fightsLost: S.fightsLost, myDrinks: S.myDrinks, sales: S.sales, tips: S.tips, served: S.served, guests: S.guests, safe: S.safe, gaveUp: S.gaveUp,
+  const r = { no: S.no, day: S.day, event: S.event, brideBonus, take, wages: S.wages, lawsuit: S.lawsuit, brawls: S.brawls, kicked: S.kicked, fightsWon: S.fightsWon, fightsLost: S.fightsLost, myDrinks: S.myDrinks, sales: S.sales, tips: S.tips, served: S.served, guests: S.guests, safe: S.safe, gaveUp: S.gaveUp,
     overServed: S.overServed, food: S.food, bestStreak: S.bestStreak, turned: S.turned, waste: S.waste, waters: S.waters, perfect: S.perfect, stars, goal: S.goal, goalMet, bonus, rep, stuck: S.stuck, ticks: S.tick };
   r.checksum = checksum(JSON.stringify(r));
   S.result = r;
@@ -991,7 +1068,7 @@ export function endNight(S, ctx, barIn) {
   const r = S.result;
   const next = {
     ...bar, night: bar.night + 1, cash: cashNow(S), rep: r.rep, built: { ...S.built }, best: Math.max(bar.best || 0, r.take),
-    layout: JSON.parse(JSON.stringify(S.layout)), stats: statsAfter(bar.stats, r, ctx.cfg), feats: S.feats.slice(), hires: { ...S.hires }, promo: { ...S.promo }, pushover: Math.max(0, S.pushover - ctx.cfg.trouble.pushoverDecay),
+    layout: JSON.parse(JSON.stringify(S.layout)), stats: statsAfter(bar.stats, r, ctx.cfg), feats: S.feats.slice(), hires: { ...S.hires }, promo: { ...S.promo }, booked: S.booking ? { [bar.night + 1]: S.booking } : {}, pushover: Math.max(0, S.pushover - ctx.cfg.trouble.pushoverDecay),
     nights: [...(bar.nights || []).slice(-29), { no: r.no, take: r.take, stars: r.stars, safe: r.safe, goalMet: r.goalMet, bought: S.bought.slice() }],
   };
   return { bar: next, result: { ...r, spent: S.spent, bought: S.bought.slice(), cashAfter: next.cash, feats: S.newFeats.slice() } };
@@ -1015,8 +1092,8 @@ export function clockOf(S, cfg) {
   const N = cfg.night;
   let m;
   if (S.phase === 'open') m = N.openMin;
-  else if (S.phase === 'service') m = N.openMin + (N.lastCallMin - N.openMin) * Math.min(1, S.t / N.serviceS);
-  else if (S.phase === 'last') m = N.lastCallMin + (N.closeMin - N.lastCallMin) * Math.min(1, (S.t - N.serviceS) / N.lastCallS);
+  else if (S.phase === 'service') m = N.openMin + (N.lastCallMin - N.openMin) * Math.min(1, S.t / (S.serviceS || N.serviceS));
+  else if (S.phase === 'last') m = N.lastCallMin + (N.closeMin - N.lastCallMin) * Math.min(1, (S.t - (S.serviceS || N.serviceS)) / N.lastCallS);
   else m = N.closeMin;
   m = Math.floor(m) % (24 * 60);
   const h = Math.floor(m / 60), mm = m % 60, h12 = ((h + 11) % 12) + 1;
