@@ -11,9 +11,9 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot } from './room.js?v=3';
-import { createPov } from './pov.js?v=5';
-import { buildMap, cellsOf, seatsOf } from './map.js?v=3';
+import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot } from './room.js?v=4';
+import { createPov } from './pov.js?v=7';
+import { buildMap, cellsOf, seatsOf } from './map.js?v=4';
 
 const TAU = Math.PI * 2;
 const C = {
@@ -44,7 +44,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
 
   /* ---------------------------------------------------------------- the room, rebuilt from the layout */
   let map = null, room = null, decor = null, roomKey = '', decorKey = '', seats = [];
-  const shellKey = (L) => JSON.stringify([L.barExt, L.wide, L.patio, L.styles, L.name]);
+  const shellKey = (L) => JSON.stringify([L.barExt, L.wide, L.patio, L.styles, L.name]) + JSON.stringify(L.menu || {});
   const itemsKey = (L) => JSON.stringify(L.items) + map.w + map.patio;
   function dispose(g) { if (!g) return; scene.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && !o.material.map) o.material.dispose(); }); }
   const known = new Set();
@@ -99,7 +99,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         const s = S.tap2;
         m.box(cn.x0 + 0.1, cn.x0 + 0.24, s.y - 0.08, s.y + 0.08, 1.1, 1.55, 0xc7ccd1);
         m.box(cn.x0 + 0.1, cn.x0 + 0.24, s.y - 0.08, S.tap1.y, 1.5, 1.6, 0xc7ccd1);
-        b.box(cn.x0 + 0.02, cn.x0 + 0.12, s.y - 0.05, s.y + 0.05, 1.55, 1.85, 0x2a160c);
+        b.box(cn.x0 + 0.02, cn.x0 + 0.12, s.y - 0.05, s.y + 0.05, 1.55, 1.85, new THREE.Color(cfg.drinks[s.drink].color).getHex());
         at = [cn.x0 + 0.2, s.y];
       } else if (id === 'jukebox') {
         const x = map.pads.jukebox.x, y = 13.65;

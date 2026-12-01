@@ -132,6 +132,17 @@ holds that. Launching is one deliberate commit that flips two flags in that file
   story remembers (`flags`). Open tomorrow waits for an answer. The answer is a sim command (`pick`),
   so a replay plays the same story.
 
+## The menu (2026-12-01)
+
+- **Lines** (`menu`): three taps, the shot well and two spots on the speed rail. Decorate, Menu puts a
+  drink on a line after hours (`menu` command). The third tap and the rail open with their upgrades.
+- **Drinks unlock as you play** (`drinks[].unlock`): a pilsner with a TV, a wheat beer after a few
+  nights, Gus's Gold once Gus trusts you (a story flag), an IPA, tequila and a whiskey ginger in
+  Chapter 2, cider, a gin and tonic and a margarita in Chapter 3.
+- **Each drink costs stock** (`cost`, paid at close, a line on the night's card) and its first stocking
+  (`intro`). Switching back is free. Crowds lean toward what they like (`likes`), and what is on the
+  menu adds to the vibe (`tags`). A tap handle in the room takes its drink's colour.
+
 ## Scripts
 
 ```

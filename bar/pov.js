@@ -10,7 +10,7 @@
  * Drawing only: the fill is the sim's (S.player.fill). This file is handed
  * the bar top's colour and the drinks; it imports nothing from the game. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { glow } from './room.js?v=3';
+import { glow } from './room.js?v=4';
 
 export function createPov(cfg) {
   const scene = new THREE.Scene();
@@ -98,6 +98,13 @@ export function createPov(cfg) {
   const shape = { pint: { h: 0.95, r0: 0.2, r1: 0.27 }, shot: { h: 0.42, r0: 0.14, r1: 0.17 }, highball: { h: 1.0, r0: 0.19, r1: 0.21 } };
   const pivotG = new THREE.Group(); scene.add(pivotG);           // the glass's foot: it tilts about here
   const glassG = new THREE.Group(); pivotG.add(glassG);
+  /* YOUR OTHER HAND holds the pint up under the spout, fingers round the glass, the sleeve running off to the right */
+  const gHand = new THREE.Group(); pivotG.add(gHand);
+  const gPalm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.24, 0.22), skin); gHand.add(gPalm);
+  const gFingers = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.06), skin); gFingers.position.set(-0.12, 0.01, 0.13); gHand.add(gFingers);
+  const gThumb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.05), skin); gThumb.position.set(-0.1, 0.1, -0.12); gHand.add(gThumb);
+  const gSleeve = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.18, 0.2), new THREE.MeshStandardMaterial({ color: 0xf3efe6, roughness: 0.85 }));
+  gSleeve.geometry.translate(0.5, 0, 0); gHand.add(gSleeve);
   let curGreen = false, cur = null, kindNow = 'pint', mixed = false, rings = [], liquid = null, foam = null, bubbles = null, S0 = shape.pint;
 
   /* the surface: a disc of rings and spokes, so it can ripple */
@@ -119,7 +126,7 @@ export function createPov(cfg) {
   /* the stream, rebuilt each frame along its curve */
   let stream = null;
   const streamPts = Array.from({ length: 18 }, () => new THREE.Vector3());
-  function setStream(on, from, to, arc, r, t) {
+  function setStream(on, from, to, arc, r, t, via) {
     if (stream) { scene.remove(stream); stream.geometry.dispose(); stream = null; }
     if (!on) return;
     /* a bottle's pour leaves the lip moving sideways and falls under gravity; a tap falls straight */
@@ -129,7 +136,9 @@ export function createPov(cfg) {
       p.set(from.x + (to.x - from.x) * (arc ? Math.sqrt(k) : k), from.y + (to.y - from.y) * k * k * (arc ? 1 : 0) + (arc ? 0 : (to.y - from.y) * k), from.z + (to.z - from.z) * k);
       if (arc) p.y = from.y + (to.y - from.y) * k;
       if (arc) p.x = from.x + (to.x - from.x) * (1 - (1 - k) * (1 - k));
-      const wob = Math.sin(t * 31 + k * 9) * 0.006 * k;
+      /* from a tap into a tipped glass: straight down to the wall (via), then along the wall to the beer */
+      if (via) { if (k <= 0.5) p.set(from.x, from.y + (via.y - from.y) * k * 2, from.z); else p.copy(via).lerp(to, (k - 0.5) * 2); }
+      const wob = Math.sin(t * 31 + k * 9) * 0.006 * k * (via ? 0.4 : 1);
       p.x += wob; p.z += Math.cos(t * 27 + k * 7) * 0.004 * k;
     }
     const curve = new THREE.CatmullRomCurve3(streamPts);
@@ -197,12 +206,15 @@ export function createPov(cfg) {
     tap.visible = !shot; bottleG.visible = shot; gunG.visible = false;
     if (mixed) bottle.material.color.set(D.liquor); else bottle.material.color.set(0x8a4a1a);
     pivotG.position.set(shot ? 0.05 : 0, 0.04, shot ? 0.15 : -0.1);
-    tilt = kind === 'pint' ? 0.42 : 0; wave = 0; slosh = 0; lastFill = 0; shown = 0;
+    gHand.visible = !shot;
+    tilt = kind === 'pint' ? TILT0 : 0; wave = 0; slosh = 0; lastFill = 0; shown = 0;
   }
 
   /* the state of the moving parts, smoothed frame to frame */
+  const TILT0 = 0.72, NOZ = { x: 0, y: 1.26, z: -0.1 };             // the starting tip, and the nozzle's mouth
   let tilt = 0, tiltV = 0, slosh = 0, wave = 0, shown = 0, lastFill = 0, fillT = 0, bottleTip = 0.7, pull = 0, lastT = 0;
-  const colA = new THREE.Color(), colB = new THREE.Color(), wp = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3();
+  const colA = new THREE.Color(), colB = new THREE.Color(), wp = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3(), via = new THREE.Vector3();
+  let viaOn = false;
 
   function update(o) {
     const { fill, pouring, t, endFill, stage, f0, rate } = o;
@@ -217,10 +229,20 @@ export function createPov(cfg) {
     const f = Math.max(0, shown);
     const beer = D && D.kind === 'beer', foamy = beer || (mixed && stage);
 
-    /* THE TILT: a pint starts held at an angle under the tap and comes upright as it fills */
-    const want = kindNow === 'pint' && endFill == null ? Math.max(0, 0.42 * (1 - f / 0.62)) : 0;
+    /* THE TILT, the way a bartender pours a draft: the pint is held up with its mouth just under the spout,
+       tipped about 45 degrees toward the tap so the beer runs down the inside wall, and it comes upright as it
+       fills (from a sixth full to two thirds) so the head builds on top. The glass turns about its foot, so the foot is
+       placed each frame to keep the mouth under the nozzle. */
+    const want = kindNow === 'pint' && endFill == null ? TILT0 * Math.max(0, Math.min(1, 1 - (f - 0.15) / 0.5)) : 0;
     const prev = tilt; tilt += (want - tilt) * Math.min(1, dt * 6); tiltV = (tilt - prev) / dt;
     pivotG.rotation.z = tilt;
+    if (kindNow === 'pint') {
+      const sn = Math.sin(tilt), cs = Math.cos(tilt), k = tilt / TILT0;
+      const rimX = NOZ.x + 0.03 + 0.09 * k, rimY = NOZ.y - 0.13 - 0.06 * k;     // the mouth: just under the nozzle, a little toward your hand
+      pivotG.position.set(rimX + S0.h * sn, rimY - S0.h * cs, NOZ.z);
+      gHand.position.set(S0.r0 + (S0.r1 - S0.r0) * 0.4 + 0.05, S0.h * 0.4, 0.02);
+      gSleeve.rotation.set(0, 0.25, -0.55 - tilt);                                   // the arm hangs down and off to the right, whatever the glass does
+    }
     /* a liquid lags its glass: the surface sloshes against the turn, then settles */
     slosh += (-tiltV * 0.5 - slosh) * Math.min(1, dt * 3); slosh *= Math.pow(0.15, dt);
 
@@ -259,7 +281,7 @@ export function createPov(cfg) {
     surface.position.set(wp.x, worldTop + 0.001, wp.z);
     surface.scale.set(R / cos, 1, R);
     wave += ((pouring ? 1 : 0) - wave) * Math.min(1, dt * (pouring ? 8 : 1.5));
-    const pos = surfGeo.attributes.position.array, ix = (0 - wp.x) / (R / cos);   // where the stream hits, in the disc's own units
+    const pos = surfGeo.attributes.position.array, ix = (NOZ.x - wp.x) / (R / cos);   // where the stream hits, in the disc's own units
     for (let i = 0; i < pos.length; i += 3) {
       const x = base0[i], z = base0[i + 2], d = Math.sqrt((x - ix) * (x - ix) + z * z);
       pos[i + 1] = (Math.sin(d * 18 - t * 22) * 0.012 * wave * Math.exp(-d * 2.2) + x * slosh * 0.06 + (beer ? Math.sin(x * 23 + z * 17) * 0.004 : 0)) * (1 - Math.min(1, x * x + z * z) * 0.6);
@@ -301,9 +323,28 @@ export function createPov(cfg) {
     to.set(pivotG.position.x + Math.sin(-tilt) * h * 0.6 + (bottleG.visible ? 0.02 : 0), worldTop, pivotG.position.z);
     if (gunG.visible) from.set(gunG.position.x, gunG.position.y - 0.25, gunG.position.z);
     else if (bottleG.visible) { pourer.getWorldPosition(from); }
-    else from.set(0, 1.26, -0.1);
-    if (!bottleG.visible && !gunG.visible) to.x = from.x;
-    if (bottleG.visible && bottleTip < 1.6) setStream(false); else setStream(flowing, from, to, bottleG.visible, bottleG.visible ? 0.014 : gunG.visible ? 0.02 : 0.024, t);
+    else from.set(NOZ.x, NOZ.y, NOZ.z);
+    if (!bottleG.visible && !gunG.visible) {
+      to.x = from.x;
+      /* a tipped pint: the stream falls into the mouth and lands on the low inside wall, then runs down it */
+      const sn = Math.sin(tilt), cs = Math.cos(tilt);
+      viaOn = false;
+      if (sn > 0.08) {
+        const P = pivotG.position, inset = 0.02;
+        const wall = (u) => { const r = radiusAt(u) - inset; return [P.x - u * sn - r * cs, P.y + u * cs - r * sn]; };
+        let u = S0.h * 0.5;
+        for (let it = 0; it < 3; it++) { u = (P.x - (radiusAt(u) - inset) * cs - from.x) / sn; u = Math.max(0, Math.min(S0.h, u)); }
+        const [hx, hy] = wall(u);
+        if (hy > worldTop + 0.02) {
+          /* it hits the wall above the beer, and runs down the wall to where the beer meets it */
+          let v = u;
+          for (let it = 0; it < 3; it++) { v = (worldTop - P.y + (radiusAt(v) - inset) * sn) / cs; v = Math.max(0, Math.min(u, v)); }
+          const [ex, ey] = wall(v);
+          via.set(hx, hy, from.z); to.set(ex, Math.max(worldTop, ey), from.z); viaOn = true;
+        } else to.y = worldTop;
+      }
+    }
+    if (bottleG.visible && bottleTip < 1.6) setStream(false); else setStream(flowing, from, to, bottleG.visible, bottleG.visible ? 0.014 : gunG.visible ? 0.02 : 0.024, t, viaOn ? via : null);
 
     /* SPLASHES where it lands; DRIPS down the outside once it runs over */
     if (flowing) for (let k = 0; k < 2; k++) spawn(to.x + (rnd() - 0.5) * 0.04, worldTop + 0.01, to.z + (rnd() - 0.5) * 0.04, (rnd() - 0.5) * 0.6, 0.5 + rnd() * 0.6, (rnd() - 0.5) * 0.6, false);

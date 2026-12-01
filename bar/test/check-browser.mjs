@@ -66,6 +66,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   /* `moving` (a bubble over a patron) skips the wait for the element to stop moving. */
   const tap = async (sel, done, arg, moving) => {
     for (let tries = 0; ; tries++) {
+      /* a slow runner can land the last tap late: if it took meanwhile, do not tap again */
+      if (tries && done && await page.evaluate(done, arg)) return;
       await page.waitForSelector(sel, { state: 'visible', timeout: 15000 });
       const b = await page.evaluateHandle(s => [...document.querySelectorAll(s)].find(x => x.offsetParent) || document.querySelector(s), sel).then(h => h.asElement());
       await b.scrollIntoViewIfNeeded().catch(() => {});
@@ -79,7 +81,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
       const r = await b.boundingBox();
       if (vp.hasTouch) await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); else await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
       if (!done) return;
-      const took = await page.waitForFunction(done, arg, { timeout: 4000, polling: 50 }).then(() => true, () => false);
+      const took = await page.waitForFunction(done, arg, { timeout: 8000, polling: 50 }).then(() => true, () => false);
       if (took) return;
       if (tries >= 2) throw new Error(name + ': a tap on ' + sel + ' did not take after 3 tries');
     }
@@ -181,6 +183,10 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(await page.evaluate(() => /Tomorrow is Tuesday/.test(document.getElementById('decoList').textContent) && !!document.querySelector('button.item[data-book="trivia"].locked')), name + ': the Events tab did not show tomorrow, or trivia opened too early');
   ok(await page.evaluate(() => /reads as a dive/.test(document.getElementById('decoVibe').textContent)), name + ': the vibe meter does not say the bar reads as a dive');
   ok(await page.evaluate(() => /Super Bowl Sunday/.test(document.getElementById('decoList').textContent) && /3 TVs \(you have 0\)/.test(document.getElementById('decoList').textContent)), name + ': the big nights list does not show what the Super Bowl needs');
+  /* the menu: six lines, what each pours, and a drink that is not open yet says what it needs */
+  await tap('#decoTabs button[data-tab="menu"]', () => document.querySelectorAll('#decoList .ln').length === 6);
+  ok(await page.evaluate(() => /Tap 1\s*Lager/.test(document.querySelector('#decoList .ln[data-line="tap0"]').textContent) && /nights in/.test(document.querySelector('button.item[data-menu="tap0:wheat"]').textContent) && !!document.querySelector('button.item[data-menu="tap0:wheat"].locked')), name + ': the menu does not show the lines, or the wheat beer is not locked with its checklist');
+  await tap('#decoList .ln[data-line="shot"]', () => !!document.querySelector('button.item[data-menu="shot:tequila"]'));
   await tap('#decoTabs button[data-tab="look"]', () => !!document.querySelector('button.item[data-style="floor:tile"]'));
   await tap('button.item[data-style="floor:tile"]', () => window.__bar.state().layout.styles.floor === 'tile');
   await page.waitForFunction(() => window.__bar.state().layout.styles.floor === 'tile', null, { timeout: 5000 }).catch(() => {});

@@ -239,6 +239,13 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 #resCheers h4{margin:4px 0;font:900 13px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--amber2)}
 #resCheers small{display:block;margin:4px 0 10px;color:var(--ink2);font-weight:700}
 .nextch{padding:0 4px 6px}
+.lines{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:2px 0 8px;flex:none}
+.lines .ln{border:0;border-radius:14px;min-height:52px;padding:6px 8px;background:rgba(255,230,190,.08);display:flex;flex-direction:column;align-items:flex-start;text-align:left}
+.lines .ln b{font:900 12px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--amber2)}
+.lines .ln small{font:800 13px system-ui,sans-serif;color:var(--ink)}
+.lines .ln.on{background:linear-gradient(180deg,var(--amber2),var(--amber))}
+.lines .ln.on b,.lines .ln.on small{color:#2a1608}
+.lines .ln.shut small{color:var(--ink2);font-size:11px}
 </style>
 </head>
 <body>
@@ -344,6 +351,6 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
   <div class="btns"><button class="btn" id="howClose">Got it</button></div>
 </section>
 
-<script type="module" src="main.js?v=10"></script>
+<script type="module" src="main.js?v=12"></script>
 </body>
 </html>

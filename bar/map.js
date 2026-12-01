@@ -94,6 +94,8 @@ export function buildMap(layout) {
     wallSlots: [],
     seats: [],
   };
+  /* THE MENU: what each line pours, when the bar has changed it from what it started with */
+  if (L.menu) for (const id in L.menu) if (map.stations[id] && map.stations[id].drink && L.menu[id]) map.stations[id].drink = L.menu[id];
   for (let x = 6.5; x < W; x += 1) map.wallSlots.push({ wall: 'b', at: x });
   for (let y = 3; y <= 12.5; y += 1.25) if (!(patio && y > 6 && y < 10)) map.wallSlots.push({ wall: 'e', at: y });
   for (const y of stools) map.seats.push({ x: map.stoolX, y, face: 'w', stand: false, kind: 'stool', table: 0, serve: [map.serveX, y] });

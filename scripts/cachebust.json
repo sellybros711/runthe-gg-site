@@ -2361,8 +2361,8 @@
   },
   "bar/index.html": {
     "main.js": {
-      "v": "10",
-      "sha": "aadd386ce9f7741f"
+      "v": "12",
+      "sha": "6842bd27a67abea1"
     }
   },
   "baseball/index.html": {
@@ -3507,28 +3507,28 @@
   },
   "bar/main.js": {
     "config.js": {
-      "v": "9",
-      "sha": "c5ec79e778a98a0e"
+      "v": "10",
+      "sha": "4fbaadd7d9b08cf5"
     },
     "map.js": {
-      "v": "3",
-      "sha": "8ed1a68e402160b6"
+      "v": "4",
+      "sha": "0ab56cc611a7fe30"
     },
     "sim.js": {
-      "v": "9",
-      "sha": "bb89c501f8ff7f9d"
+      "v": "10",
+      "sha": "3f1f7ba4efd11beb"
     },
     "bot.js": {
-      "v": "7",
-      "sha": "7c761de9b9543638"
+      "v": "8",
+      "sha": "5932bdcf664aca14"
     },
     "store.js": {
       "v": "1",
       "sha": "ee0300afe3c491ea"
     },
     "render.js": {
-      "v": "7",
-      "sha": "25d6bb5e5ca5db41"
+      "v": "9",
+      "sha": "a23c4d4965901f0c"
     },
     "sound.js": {
       "v": "2",
@@ -3671,28 +3671,28 @@
       "sha": "e1f8a7816dfbcc4e"
     },
     "map.js": {
-      "v": "3",
-      "sha": "8ed1a68e402160b6"
+      "v": "4",
+      "sha": "0ab56cc611a7fe30"
     }
   },
   "bar/bot.js": {
     "sim.js": {
-      "v": "9",
-      "sha": "bb89c501f8ff7f9d"
+      "v": "10",
+      "sha": "3f1f7ba4efd11beb"
     }
   },
   "bar/render.js": {
     "room.js": {
-      "v": "3",
-      "sha": "9d895a91d0889687"
+      "v": "4",
+      "sha": "40aadcebf6292252"
     },
     "pov.js": {
-      "v": "5",
-      "sha": "22f657f1834c4a85"
+      "v": "7",
+      "sha": "66fe56ae3481cd9d"
     },
     "map.js": {
-      "v": "3",
-      "sha": "8ed1a68e402160b6"
+      "v": "4",
+      "sha": "0ab56cc611a7fe30"
     }
   },
   "course/sim.js": {
@@ -3803,14 +3803,14 @@
   },
   "bar/room.js": {
     "map.js": {
-      "v": "3",
-      "sha": "8ed1a68e402160b6"
+      "v": "4",
+      "sha": "0ab56cc611a7fe30"
     }
   },
   "bar/pov.js": {
     "room.js": {
-      "v": "3",
-      "sha": "9d895a91d0889687"
+      "v": "4",
+      "sha": "40aadcebf6292252"
     }
   },
   "shut-the-door/3d/park.js": {

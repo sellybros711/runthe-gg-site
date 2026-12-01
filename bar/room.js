@@ -10,7 +10,7 @@
  * Coordinates: the sim's x (west to east) and y (south to north) on the
  * floor; three's X = x - 4, Z = 7 - y, Y up. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { cellsOf } from './map.js?v=3';
+import { cellsOf } from './map.js?v=4';
 
 export const W = (x) => x - 4, Zof = (y) => 7 - y;
 const TAU = Math.PI * 2;
@@ -157,8 +157,8 @@ export function buildRoom(map, layout, cfg) {
   B.box(cn.x0 + 0.02, cn.x0 + 0.5, S.ice.y - 0.4, S.ice.y + 0.4, 0.98, 1.12, 0xe9f4fa, 0xf4fbff);
   for (const id of ['tap0', 'tap1']) { const s = S[id]; M.box(cn.x0 + 0.1, cn.x0 + 0.24, s.y - 0.08, s.y + 0.08, 1.1, 1.55, 0xc7ccd1); }
   M.box(cn.x0 + 0.1, cn.x0 + 0.24, S.tap0.y - 0.08, S.tap1.y + 0.08, 1.5, 1.6, 0xc7ccd1);
-  B.box(cn.x0 + 0.02, cn.x0 + 0.12, S.tap0.y - 0.05, S.tap0.y + 0.05, 1.55, 1.85, 0xf2c14e);
-  B.box(cn.x0 + 0.02, cn.x0 + 0.12, S.tap1.y - 0.05, S.tap1.y + 0.05, 1.55, 1.85, 0xd9782d);
+  B.box(cn.x0 + 0.02, cn.x0 + 0.12, S.tap0.y - 0.05, S.tap0.y + 0.05, 1.55, 1.85, new THREE.Color(cfg.drinks[S.tap0.drink].color).getHex());
+  B.box(cn.x0 + 0.02, cn.x0 + 0.12, S.tap1.y - 0.05, S.tap1.y + 0.05, 1.55, 1.85, new THREE.Color(cfg.drinks[S.tap1.drink].color).getHex());
   B.box(cn.x0 + 0.05, cn.x0 + 0.35, S.shot.y - 0.5, S.shot.y + 0.5, 0.85, 0.98, 0x5a5f64);
   for (let i = 0; i < 4; i++) M.cyl(cn.x0 + 0.2, S.shot.y - 0.36 + i * 0.24, 0.06, 0.98, 1.3, [0xc98a3a, 0xe0e0d0, 0x8a3a22, 0x3a6a3a][i], 6);
   M.box(cn.x0 + 0.02, cn.x0 + 0.55, S.sink.y - 0.4, S.sink.y + 0.4, 1.0, 1.1, 0xa9b0b5);
