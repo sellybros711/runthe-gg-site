@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { FILED, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf } from '../sim.js';
+import { FILED, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -1256,4 +1256,36 @@ test('milestones: each pays once, the night it is reached; a course from before 
   /* a real day, replayed on the server, the same */
   const p = play(e.course);
   assert.equal(replay(e.course, clone(p.S.log), CONFIG, MAP).result.checksum, p.end.result.checksum);
+});
+
+test('the last chapters: Country Club needs all eighteen, Tour Stop its stars; members pay more; a Tour Stop tournament brings a crowd', () => {
+  const T = CONFIG.economy.tiers, M = CONFIG.members;
+  assert.deepEqual(['semi', 'club', 'tour'].map(id => tierRank(CONFIG, id)), [2, 3, 4]);
+  assert.ok(rivalAt(CONFIG, 400, 'semi') > CONFIG.rival.cap.muni, 'the rival has a cap of its own at Semi-Private, not the Muni one');
+  const c = newCourse(CONFIG, MAP, 12);
+  c.tier = 'semi'; c.shiftsFiled = 150; c.cash = 999999; c.members = 60; c.stars = T.club.stars;
+  for (const h of c.holes) if (h.ord <= 17) { h.open = true; c.unlocks['hole_' + h.ord] = 'done'; }
+  for (const id of ['cart_barn', 'putting_green', 'snack_shack', 'driving_range', 'bev_cart']) c.unlocks[id] = 'done';
+  let S = startShift(c, CONFIG, MAP), ctx = makeCtx(c, CONFIG, MAP);
+  let it = placeCard(S, ctx, 'clubhouse').items.find(i => i.kind === 'tier');
+  assert.equal(it.id, 'club'); assert.equal(it.locked, true, 'seventeen holes are not enough');
+  c.holes[17].open = true; c.unlocks.hole_18 = 'done';
+  S = startShift(c, CONFIG, MAP); ctx = makeCtx(c, CONFIG, MAP);
+  it = placeCard(S, ctx, 'clubhouse').items.find(i => i.kind === 'tier'); assert.equal(it.can, true);
+  const at = MAP.places.clubhouse; S.player.x = at.x; S.player.y = at.y;
+  command(S, 'buy', 'tier', 'club'); step(S, ctx); assert.equal(S.tier, 'club');
+  command(S, 'end'); while (!S.done) { if (S.phase !== 'after') S.phase = 'after'; step(S, ctx); }
+  const club = endShift(S, ctx, c).course;
+  assert.equal(club.tier, 'club'); assert.ok(club.miles.includes('club'));
+  /* the morning after: club dues; Public and Semi-Private places stay open */
+  S = startShift(club, CONFIG, MAP); ctx = makeCtx(club, CONFIG, MAP);
+  assert.equal(S.tally.dues, club.members * M.byTier.club.dues);
+  assert.ok(placeCard(S, ctx, 'bev_cart').st !== 'locked' && placeCard(S, ctx, 'hole_10').st !== 'locked');
+  assert.equal(membersOf(CONFIG, 'club').perHole * 18 > M.perHole * 18, true, 'more members fit');
+  /* a Tour Stop's tournament day: the crowd pays at the gates; any other day, nothing */
+  const tour = clone(club); tour.tier = 'tour'; tour.tourney = { next: tour.shiftsFiled + 1, n: 1, last: tour.shiftsFiled - 6 };
+  const D = startShift(tour, CONFIG, MAP); assert.equal(D.event, 'tourney'); assert.equal(D.tally.gate, T.tour.gate);
+  assert.equal(D.tally.dues, tour.members * M.byTier.tour.dues);
+  const plain = clone(tour); plain.tourney = { next: 0, n: 1, last: 0 }; assert.equal(startShift(plain, CONFIG, MAP).tally.gate, 0);
+  const p = play(tour); assert.equal(replay(tour, clone(p.S.log), CONFIG, MAP).result.checksum, p.end.result.checksum);
 });

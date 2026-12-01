@@ -71,6 +71,8 @@ export function milestoneOf(m, c, cfg) {
   const goal = typeof m.at === 'number' ? m.at : 1;
   return { v, goal, done: v >= goal };
 }
+/* what a member pays a day, and how many fit a hole, in this chapter */
+export function membersOf(cfg, tier) { const M = cfg.members, t = (M.byTier || {})[tier] || {}; return { dues: t.dues || M.dues, perHole: t.perHole || M.perHole }; }
 export function milestonesOf(c, cfg) { return cfg.milestones.list.filter(m => milestoneOf(m, c, cfg).done).map(m => m.id); }
 export function trophiesOf(rec, days, cfg) {
   return cfg.trophies.filter(t => (t.rec === 'days' ? days : rec[t.rec] || 0) >= t.at).map(t => t.id);
@@ -420,7 +422,7 @@ export function startShift(course, cfg, map) {
     staff: Object.assign({}, course.staff), auto: { checkin: 0, sendoff: 0, sendoff2: 0, keys: 0, snack: 0, range: 0, bev: 0, hurry: 0 }, gk: 0,
     pg: course.unlocks.putting_green === 'done' ? (course.pg || cfg.stars.greenStart) : -1, pgMow: 0, baskets: course.baskets, afterT: 0,
     work: { id: null, t: 0 }, event: '', notes: [],
-    tally: { dues: 0, events: 0, bonus: 0, rounds: 0, golfers: 0, fees: 0, refunds: 0, tips: 0, spent: 0, walkOffs: 0, roundS: 0, low: 0, stuck: 0, cutOff: 0, aces: 0, upgrades: 0, extras: 0, hires: 0 },
+    tally: { dues: 0, events: 0, gate: 0, bonus: 0, rounds: 0, golfers: 0, fees: 0, refunds: 0, tips: 0, spent: 0, walkOffs: 0, roundS: 0, low: 0, stuck: 0, cutOff: 0, aces: 0, upgrades: 0, extras: 0, hires: 0 },
     log: [], pending: []
   };
   S.rng = S.seed;
@@ -470,7 +472,9 @@ export function startShift(course, cfg, map) {
   const plen = roundPlan(open, false).length;
   if (plen === 18 && S.event !== 'tourney') { const R6 = { rng: mixSeed(S.seed, 49979687) }; for (const q of S.groups) q.n = rngNext(R6) < cfg.golfers.types[q.type].full ? 18 : 9; }
   /* MEMBERS pay their dues as the gates open, played or not */
-  if (S.members > 0) { const d = S.members * cfg.members.dues; S.cash += d; S.tally.dues = d; }
+  if (S.members > 0) { const d = S.members * membersOf(cfg, S.tierDay).dues; S.cash += d; S.tally.dues = d; }
+  /* A TOUR STOP's tournament day: a crowd at the gates */
+  if (S.event === 'tourney' && cfg.economy.tiers[S.tierDay].gate) { S.cash += cfg.economy.tiers[S.tierDay].gate; S.tally.gate = cfg.economy.tiers[S.tierDay].gate; }
   /* THE PAVILION hosts a private event every `every` days, paid as the gates open */
   if (S.fx.event > 0 && no % cfg.economy.late.every === 0) { S.cash += S.fx.event; S.tally.events = S.fx.event; }
   /* A thin tee sheet lowers the goal: it is always within reach of good service. */
@@ -1238,7 +1242,7 @@ function boardOf(S, cfg) {
 export function rivalStars(cfg, no, tier) {
   const R = cfg.rival;
   if (no < R.fromDay) return 0;
-  const v = R.start + R.perDay * (no - R.fromDay), cap = R.cap[tier] || R.cap.muni;
+  const v = R.start + R.perDay * (no - R.fromDay), cap = R.cap[tier] || R.cap.muni;   /* every chapter has its own cap */
   return Math.round((v < cap ? v : cap) * 100) / 100;
 }
 export function rivalPull(cfg, stars, rival) {
@@ -1503,9 +1507,9 @@ export function endShift(S, ctx, course) {
       if (m === 0) m = M.start;
       else if (today.length && avg >= M.happy) m += Math.round(M.join * (S.stars > 3 ? S.stars - 3 : 0));
       else if (today.length && avg < M.sad) m -= M.leave;
-      const cap = M.perHole * S.open.length; m = m < 0 ? 0 : m > cap ? cap : m;
+      const cap = membersOf(cfg, S.tier).perHole * S.open.length; m = m < 0 ? 0 : m > cap ? cap : m;
     }
-    next.members = m; result.members = m; result.members0 = S.members; result.dues = t.dues; result.events = t.events; }
+    next.members = m; result.members = m; result.members0 = S.members; result.dues = t.dues; result.events = t.events; result.gate = t.gate; }
   if (S.sit) result.sit = { id: S.sit.id, pick: S.sit.pick, reg: S.sit.reg };
   next.deco = S.deco.map(d => d.slice()); next.brand = Object.assign({}, S.brand); next.shapes = Object.assign({}, S.shapes);
   next.tourney = { next: S.tourney.next > S.no ? S.tourney.next : 0, n: S.tourney.n + (S.event === 'tourney' ? 1 : 0), last: S.event === 'tourney' ? S.no : S.tourney.last };
