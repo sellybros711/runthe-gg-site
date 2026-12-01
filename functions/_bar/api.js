@@ -1,0 +1,148 @@
+/* Run The Bar: the server side of a save, as pure functions so the tests can drive them
+ * (functions/api/bar/[[path]].js is the glue).
+ *
+ *   GET  /api/bar/state?seed=N   the account's bar (made on the first visit, from that seed)
+ *   POST /api/bar/night          file one night: { no, v, checksum, log }
+ *   POST /api/bar/claim          move a bar kept on a device into an account that has none yet: { bar }
+ *   POST /api/bar/reset          start over: a new bar at night one, from { seed }
+ *
+ * THE SERVER OWNS THE BAR. A filed night is the player's command log, nothing else. The server plays the
+ * night again with the game's own simulation (bar/sim.js, the same file the page runs) from the bar it has
+ * stored, and keeps ITS bar. The page's checksum is only compared, to say whether the two agreed. The night
+ * number must be the bar's next one, so a resend or a second tab changes nothing.
+ *
+ * A PLAYED NIGHT IS NEVER REFUSED FOR A VERSION. A page a deploy behind still has its night played again
+ * here, under today's rules, and gets the result back (2026-12-01: Run The Course lost a day that way).
+ * Every command the page can send is one the sim knows; a test holds that. Only a log that cannot be a
+ * night (out of order, too big, never reaching the end of the night) is refused, and the page keeps that
+ * night on the device and tries again.
+ *
+ * A CLAIM is for a bar played on a device before its nights could be replayed (an older save, or more
+ * unsent nights than a device keeps). It is taken once, into an account with no bar yet, checked against
+ * the game's limits and marked as claimed rather than replayed. */
+import { CONFIG } from '../../bar/config.js';
+import { newBar, upgradeBar, replay, endNight } from '../../bar/sim.js';
+
+export const MAX_BODY = 400000;
+export const MAX_LOG = 20000;
+const json = (status, body) => ({ status, json: body });
+const seedOf = v => { const n = Number(v); return Number.isInteger(n) && n >= -2147483648 && n <= 2147483647 ? n : null; };
+
+/* a log the sim could have written: [tick, name, ...args], ticks never going back, plain values only */
+export function cleanLog(log) {
+  if (!Array.isArray(log) || log.length > MAX_LOG) return null;
+  let t = 0;
+  for (const c of log) {
+    if (!Array.isArray(c) || c.length < 2 || c.length > 8) return null;
+    if (!Number.isInteger(c[0]) || c[0] < t || c[0] > 5000000) return null;
+    if (typeof c[1] !== 'string' || c[1].length > 16) return null;
+    for (let i = 2; i < c.length; i++) { const v = c[i]; if (!(v === null || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && v.length <= 40))) return null; }
+    t = c[0];
+  }
+  return log;
+}
+
+/* a bar as stored: the game's own shape, brought up to date */
+export function toBar(row, cfg = CONFIG) {
+  if (!row || !row.bar || typeof row.bar !== 'object') return null;
+  return upgradeBar(row.bar, cfg);
+}
+
+/* the limits a claimed bar must sit inside: what a bar can reach by playing */
+export function claimable(bar, cfg = CONFIG) {
+  if (!bar || typeof bar !== 'object') return null;
+  const b = upgradeBar(bar, cfg);
+  const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+  if (!Number.isInteger(b.night) || b.night < 1 || b.night > cfg.claim.maxNight) return null;
+  if (!num(b.cash, -cfg.claim.maxCash, cfg.claim.maxCash) || !num(b.rep, cfg.stars.min, cfg.stars.max) || !Number.isInteger(b.seed)) return null;
+  if (JSON.stringify(b).length > cfg.claim.maxBytes) return null;
+  for (const id in b.built) if (!cfg.economy.upgrades[id]) return null;
+  for (const id in b.hires) if (!cfg.hires[id]) return null;
+  if (!b.chap || !Number.isInteger(b.chap.n) || b.chap.n < 1 || b.chap.n > cfg.chapters[cfg.chapters.length - 1].n) return null;
+  return b;
+}
+
+export async function handle({ method, sub, query, body, uid }, db, cfg = CONFIG) {
+  const s = String(sub || '').replace(/\/+$/, '');
+  if (s !== 'state' && s !== 'night' && s !== 'claim' && s !== 'reset') return json(404, { error: 'not found' });
+  if (!uid) return json(401, { error: 'sign in' });
+  let row = null;
+  try {
+    const seed = seedOf(query && query.seed);
+    const fresh = newBar(cfg, seed === null ? ((Math.random() * 4294967296) | 0) : seed);
+    row = await db.open(uid, fresh.seed, fresh);
+  } catch (e) { return json(503, { error: 'database' }); }
+  const bar = toBar(row, cfg);
+  if (!bar) return json(503, { error: 'database' });
+  const info = { filed: row.nights_filed | 0, claimed: !!row.claimed };
+  if (s === 'state') return method === 'GET' ? json(200, { bar, ...info }) : json(405, { error: 'method' });
+  if (method !== 'POST') return json(405, { error: 'method' });
+  if (!body || typeof body !== 'object') return json(400, { error: 'body' });
+
+  if (s === 'reset') {
+    /* the player asked to start over: the server makes the new bar itself */
+    const seed = seedOf(body.seed);
+    if (seed === null) return json(400, { error: 'seed' });
+    const b = newBar(cfg, seed);
+    let r = null;
+    try { r = await db.reset(uid, b); } catch (e) { return json(503, { error: 'database' }); }
+    if (!r || !r.reset) return json(503, { error: 'database' });
+    return json(200, { ok: true, bar: b, filed: 0, claimed: false });
+  }
+  if (s === 'claim') {
+    /* only into an account whose bar has never been played */
+    if (info.filed > 0 || bar.night > 1) return json(409, { error: 'has bar', bar, ...info });
+    const b = claimable(body.bar, cfg);
+    if (!b) return json(400, { error: 'bar' });
+    let r = null;
+    try { r = await db.claim(uid, b); } catch (e) { return json(503, { error: 'database' }); }
+    if (!r || !r.claimed) return json(409, { error: 'has bar', bar, ...info });
+    return json(200, { ok: true, bar: b, filed: 0, claimed: true });
+  }
+
+  /* a night */
+  if (body.no !== bar.night) return json(409, { error: 'night', bar, ...info });
+  const log = cleanLog(body.log);
+  if (!log) return json(400, { error: 'log' });
+  const end = replay(bar, log, cfg);
+  if (!end) return json(400, { error: 'log' });
+  const { bar: next, result } = endNight(end.S, end.ctx, bar);
+  const r = end.result;
+  let filed = null;
+  try {
+    filed = await db.file(uid, { no: bar.night, v: cfg.version, bar: next, take: r.take, cheers: result.cheersWon | 0, stars: r.stars, checksum: r.checksum, match: r.checksum === body.checksum });
+  } catch (e) { return json(503, { error: 'database' }); }
+  if (!filed || !filed.filed) {
+    /* somebody filed this night first (a second tab): hand back what is stored */
+    try { const again = await db.open(uid, bar.seed, bar); return json(409, { error: 'night', bar: toBar(again, cfg), filed: again.nights_filed | 0 }); } catch (e) { return json(503, { error: 'database' }); }
+  }
+  return json(200, { ok: true, match: r.checksum === body.checksum, bar: next, result: { no: r.no, take: r.take, cheers: result.cheersWon, checksum: r.checksum }, filed: info.filed + 1 });
+}
+
+/* WHO IS ASKING: the Supabase session from Authorization: Bearer, resolved by Supabase's own /auth/v1/user
+   (the same rule as functions/api/stripe/_verify.js). A save needs a real account: an anonymous sign-in, if
+   the site ever turned them on, is a guest, and a guest's bar stays on the device. */
+export async function verifyAccount(env, request, fetchFn = fetch) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE) return null;
+  const m = (request.headers.get('Authorization') || '').match(/^Bearer\s+(.+)$/i);
+  if (!m) return null;
+  const jwt = m[1].trim();
+  if (!jwt || jwt === env.SUPABASE_SERVICE_ROLE || jwt === env.SUPABASE_ANON) return null;
+  try {
+    const r = await fetchFn(env.SUPABASE_URL + '/auth/v1/user', { headers: { apikey: env.SUPABASE_SERVICE_ROLE, Authorization: 'Bearer ' + jwt } });
+    if (!r.ok) return null;
+    const u = await r.json();
+    if (!u || typeof u.id !== 'string' || !u.id || u.is_anonymous === true) return null;
+    return u.id;
+  } catch (e) { return null; }
+}
+
+/* request helpers for the route, kept here so the bar loads nothing from another game */
+export async function readBody(request, max) {
+  try { const t = await request.text(); if (t.length > max) return null; return JSON.parse(t); } catch (e) { return null; }
+}
+export function sameOrigin(request) {
+  const o = request.headers.get('Origin');
+  if (!o) return true;
+  try { return new URL(o).host === new URL(request.url).host; } catch (e) { return false; }
+}

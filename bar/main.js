@@ -11,18 +11,44 @@
  * fits; a wall piece goes on a wall spot. Everything is a sim command.
  *
  * ?debug shows the frame rate and draw calls. window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=12';
+import { CONFIG, GAME } from './config.js?v=13';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=4';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf } from './sim.js?v=11';
-import { makeBot } from './bot.js?v=9';
-import { createStore } from './store.js?v=1';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf } from './sim.js?v=12';
+import { makeBot } from './bot.js?v=10';
+import { createStore } from './store.js?v=2';
 import { createRenderer } from './render.js?v=12';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const DEBUG = /[?&]debug\b/.test(location.search);
-const store = createStore(CONFIG);
-let bar = upgradeBar(store.load() || newBar(CONFIG, (Date.now() & 0x7fffffff) | 1), CONFIG);
+/* signed in through the site's shared account (/arcade/auth.js): the store files each night to the account */
+const auth = () => { const a = window.RTG_AUTH, s = a && a.state ? a.state() : null; return s && s.signedIn ? { token: a.token(), userId: s.userId } : null; };
+const store = createStore({ cfg: CONFIG, auth });
+let bar = store.bar(), debugPlay = false;
+/* THE ACCOUNT LINE in the menu: who is playing, and whether the bar is saved */
+function paintAcct(note) {
+  const el = $('acct'); if (!el) return;
+  const a = window.RTG_AUTH, s = a && a.state ? a.state() : null, n = store.pending(), held = store.held();
+  const line = s && s.signedIn
+    ? 'Signed in' + (s.name ? ' as ' + s.name : '') + '. ' + (n ? (held ? n + (n === 1 ? ' night is' : ' nights are') + ' waiting to save. We will try again next time.' : 'Saving ' + n + (n === 1 ? ' night' : ' nights') + '.') : 'Your bar is saved to your account.')
+    : 'Playing as a guest. Your bar is saved on this device. Sign in to keep it on any phone.';
+  el.textContent = note || line;
+  const b = $('signBtn'); if (b) b.style.display = s && s.signedIn ? 'none' : '';
+}
+/* a night was filed (or kept): the server's bar is the bar, so a new night that has not started plays on it */
+function took() {
+  const sb = store.bar();
+  if (sb !== bar && S && S.phase === 'open' && !S.iced && sb.night === bar.night) { bar = sb; begin(); }
+  paintAcct();
+}
+function resync() {
+  store.sync().then(() => {
+    const sb = store.bar();
+    /* a different bar arrived (the account's): a night not started yet begins again on it */
+    if (sb !== bar && (!S || (S.phase === 'open' && !S.iced))) { bar = sb; begin(); }
+    paintAcct();
+  }).catch(() => {});
+}
 let ctx, S, bot = null, botAll = false, scale = 1, settleFrames = 0;
 
 const ICON = {
@@ -62,7 +88,7 @@ function begin() {
   labelTiles(ctx.map);
   vis = null;
   settleFrames = 2;
-  store.save(bar);
+  store.keep(bar);
 }
 
 /* ---------------------------------------------------------------- the overlays */
@@ -445,7 +471,7 @@ function closeCards() { for (const id of ['results', 'padCard', 'menu']) $(id).c
 
 /* the menu, and how it works: only ever opened by a button */
 let paused = false;
-$('menuBtn').addEventListener('click', () => { $('menu').classList.add('on'); $('scrim').classList.add('on'); paused = true; });
+$('menuBtn').addEventListener('click', () => { paintAcct(); $('menu').classList.add('on'); $('scrim').classList.add('on'); paused = true; });
 $('closeMenu').addEventListener('click', () => { $('menu').classList.remove('on'); $('scrim').classList.remove('on'); paused = false; });
 const soundBtn = $('soundBtn');
 const soundLabel = () => { soundBtn.textContent = sound.muted ? 'Sound: off' : 'Sound: on'; };
@@ -453,7 +479,12 @@ soundLabel();
 soundBtn.addEventListener('click', () => { sound.setMuted(!sound.muted); soundLabel(); });
 $('howBtn').addEventListener('click', () => { $('menu').classList.remove('on'); const h = $('how'); h.hidden = false; requestAnimationFrame(() => h.classList.add('on')); });
 $('howClose').addEventListener('click', () => { $('how').classList.remove('on'); $('how').hidden = true; $('scrim').classList.remove('on'); paused = false; });
-$('resetBtn').addEventListener('click', () => { if (!confirm('Start over from night one? Your bar and cash go back to the start.')) return; store.clear(); bar = newBar(CONFIG, (Date.now() & 0x7fffffff) | 1); begin(); paused = false; });
+$('resetBtn').addEventListener('click', async () => {
+  if (!confirm('Start over from night one? Your bar and cash go back to the start.')) return;
+  const b = await store.reset();
+  if (!b) { paintAcct('Could not reach your account. Try again in a minute.'); return; }
+  bar = b; begin(); paused = false; closeCards(); paintAcct();
+});
 
 /* ---------------------------------------------------------------- DECORATE */
 const deco = (() => {
@@ -727,7 +758,12 @@ function frame(now) {
     if (S.phase === 'closed') showResults();
     wasPhase = S.phase;
   }
-  if (S.done) { const end = endNight(S, ctx, bar); bar = end.bar; store.save(bar); begin(); if (end.result.chapterUp) { banner(end.result.chapterUp, 3200); sound.cheer(); } }
+  if (S.done) {
+    const end = endNight(S, ctx, bar), log = S.log.slice();
+    bar = end.bar; begin(); if (end.result.chapterUp) { banner(end.result.chapterUp, 3200); sound.cheer(); }
+    /* keep the night, and file it to the account: the server's bar comes back and the next night plays on it */
+    store.finish(end.bar, end.result, log, debugPlay).then(took).catch(() => {});
+  }
   stepVisit(dt);
   const ui = deco.ui(); ui.settle = settleFrames > 0; ui.visitor = visitorUi();
   ui.locked = upgradeList(CONFIG).filter(id => (CONFIG.economy.upgrades[id].chapter || 1) > S.chapter); if (settleFrames > 0) settleFrames--;
@@ -742,14 +778,19 @@ function frame(now) {
 if (DEBUG) $('dbg').style.display = 'block';
 begin();
 requestAnimationFrame(frame);
+/* the account: on load, and whenever someone signs in or out */
+let authSeen = null;
+if (window.RTG_AUTH && window.RTG_AUTH.onChange) {
+  window.RTG_AUTH.onChange(s => { if (!s.resolved) return; const id = s.signedIn ? s.userId : ''; if (id === authSeen) return; authSeen = id; if (id) resync(); else paintAcct(); });
+}
 
 window.__bar = {
   visit: () => (vis ? vis.phase : null),
   state: () => S, bar: () => bar, ctx: () => ctx, info: () => renderer.info(), fps: () => fps, pov: () => renderer.pov(),
   project: (x, y, h) => { const o = {}; renderer.project(x, y, h, o); return o; },
-  auto(on, all) { bot = on ? makeBot() : null; botAll = !!all; }, scale(n) { scale = n; },
+  auto(on, all) { bot = on ? makeBot() : null; botAll = !!all; if (on) debugPlay = true; }, scale(n) { scale = n; },
   summary: () => ({ phase: S.phase, night: S.no, take: Math.round(S.take), result: S.result, built: { ...S.built }, cash: cashNow(S) }),
-  load(b) { bar = upgradeBar(b, CONFIG); store.save(bar); begin(); },
+  load(b) { bar = upgradeBar(b, CONFIG); debugPlay = true; store.debug(bar); begin(); },
   deco: () => ({ open: deco.open, mode: deco.mode() }),
   marker: () => fightMarker(S, CONFIG),
   game: GAME,

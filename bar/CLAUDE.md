@@ -18,7 +18,13 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   one costs stars. Drunkenness is played warm and funny, never cruel. Trouble is slapstick: kicking a
   troublemaker out or Security is the safe play; a fight can cost you (a lawsuit, a pushover name), and a
   kicked-out drunk still leaves in a cab.
-- **Device saves only in phase 1** (the owner, 2026-11-30). No server code and no SQL yet.
+- **Signed in, the server owns the bar** (the owner, 2026-12-01: "start on the server saves"). A night is
+  filed as its command log; `functions/_bar/api.js` plays it again with `bar/sim.js` and keeps its own bar.
+  The page's numbers are never trusted. Server code lives in `functions/_bar/` and `functions/api/bar/`,
+  tables start with `bar_` (`supabase/193_bar.sql`), and SQL goes to the owner in chat before its PR merges.
+- **A played night is never dropped** (the hub, 2026-12-01, after Run The Course lost a day). Every command
+  the page or the bot sends must be one the server's replay knows (`bar/test/server.test.mjs` holds it), a
+  night is never refused for a version, and a refused night stays on the device and is sent again.
 - **Every upgrade is seen.** A bought upgrade, piece, style or expansion is a thing in the room, and a
   new one rises in with dust.
 - **The room is the bar's layout.** `buildMap(layout)` makes the room; decorating and expanding are sim
@@ -35,7 +41,8 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
 - **The menu is part of the layout** (`layout.menu`, `layout.stocked`), changed by the `menu` command after
   hours, so a replay pours the same drinks. Stations find their drink through the map, never by a fixed id.
 - **No guide opens by itself.** The goal line is part of the HUD. How it works is behind the menu.
-- **Nothing in another game's folder is changed or loaded.** Money and ads are other agents' work.
+- **Nothing in another game's folder is changed or loaded**, except the site's shared account
+  (`/arcade/auth.js` and `auth-ui.js`, the sign-in every game uses). Money and ads are other agents' work.
 - **One phase at a time.** Do not start a later phase without the owner asking.
 
 ```

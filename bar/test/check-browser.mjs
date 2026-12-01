@@ -39,7 +39,10 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const page = await context.newPage();
   const errors = [];
   let bytes = 0;
-  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  /* the site's account needs Supabase, which a check has no way to reach: its library and server are
+     blocked here (a load error for those is expected), and the shared sign-in scripts must fail soft */
+  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  await page.route(/cdn\.jsdelivr\.net|supabase\.co/, r => r.abort());
   page.on('pageerror', e => errors.push(String(e.message)));
   page.on('response', async r => { try { bytes += (await r.body()).length; } catch (e) {} });
   await page.goto(base, { waitUntil: 'load' });
@@ -287,6 +290,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
 
   /* the menu's sound switch */
   await tap('#menuBtn');
+  /* the menu says who is playing and where the bar is kept, with a way to sign in */
+  ok(await page.evaluate(() => /Playing as a guest/.test(document.getElementById('acct').textContent) && getComputedStyle(document.getElementById('signBtn')).display !== 'none'), name + ': the menu does not say the bar is on this device, or there is no Sign in');
   await page.waitForTimeout(400);
   const s0 = await page.evaluate(() => document.getElementById('soundBtn').textContent);
   await tap('#soundBtn');
