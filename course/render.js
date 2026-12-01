@@ -706,6 +706,7 @@ export function createRenderer(canvas, map, cfg) {
     const POND = { x: 22.5, y: 49.5, r: 5.5 }, shelves = [{ x: POND.x, y: POND.y, r: POND.r + 1.5 }];
     for (const h of HOLES) { const t0 = h.line[0], g0 = h.line[h.line.length - 1]; shelves.push({ x: t0.x, y: t0.y, r: 3 }, { x: g0.x, y: g0.y, r: d.greenR + 2 }); for (const z of h.hazards || []) if (z.type === 'water') shelves.push({ x: z.x, y: z.y, r: z.r + 1 }); }
     for (const id in map.places) shelves.push({ x: map.places[id].x, y: map.places[id].y, r: 3 });
+    for (const id in map.late || {}) shelves.push({ x: map.late[id].x, y: map.late[id].y, r: 5 });   // a late build sits level
     for (const o of map.obstacles || []) shelves.push({ x: o.x, y: o.y - 1.4, r: 3.2 });
     land.setShelves(shelves); land.lift();
     const O = new land.Organic(), AO = [], WATER = [POND], BUNK = [];
@@ -729,6 +730,7 @@ export function createRenderer(canvas, map, cfg) {
     for (let i = 0; i < 420; i++) {
       const gx = b.x0 + hash(i * 3 + 11) * (b.x1 - b.x0), gy = map.road.y + 4 + hash(i * 3 + 12) * (b.y1 - map.road.y - 4);
       if (blocked(gx, gy)) continue;
+      { let late = false; for (const k in map.late || {}) if (Math.hypot(gx - map.late[k].x, gy - map.late[k].y) < 7) late = true; if (late) continue; }
       const kind = i % 9;
       if (kind === 0) { land.rock(O, gx, gy, i, 0.35 + hash(i) * 0.4); continue; }
       if (kind === 2) { land.bush(O, gx, gy, i, 0.55 + hash(i + 1) * 0.4); AO.push(gx, gy, 1.3, 0.2); continue; }
@@ -920,6 +922,39 @@ export function createRenderer(canvas, map, cfg) {
       for (let i = 0; i < lv; i++) piece('snack_shack:table:' + i, (B) => { const tx = ss.x - 4.2 + (i % 5) * 2.3, ty = ss.y - 5.0 - Math.floor(i / 5) * 2.4; if (place(i % 2 ? 'detail-parasol-b' : 'detail-parasol-a', tx, ty, 5, 0)) return; B.cyl(tx, ty, 0.7, 0.7, 0.75, 0.1, C.white, 10); B.cyl(tx, ty, 0.08, 0.08, 0, 2.3, C.dark, 5); B.cyl(tx, ty, 1.3, 0.1, 2.0, 0.6, i % 2 ? club : C.water, 8); });
     } else { B.rect(ss.x, ss.y, 5, 4, 0.04, C.gravel); B.cyl(ss.x, ss.y, 0.1, 0.1, 0, 1.2, C.wood, 5); }
 
+    /* THE LATE BUILDS (config economy.late): a building beside each pad once it is built, and something more every level */
+    const LATE = map.late || {};
+    for (const id in LATE) {
+      const at = LATE[id], st = L[id + ':st'], lv = L[id + ':lv'] || 1;
+      if (st === 'building') { piece(id + ':plot', (B) => { B.rect(at.x, at.y, 6, 5, 0.04, C.gravel); B.cyl(at.x - 2.6, at.y, 0.1, 0.1, 0, 1.2, C.wood, 5); B.cyl(at.x + 2.6, at.y, 0.1, 0.1, 0, 1.2, C.wood, 5); }); continue; }
+      if (st !== 'done') continue;
+      AO.push(at.x + 0.4, at.y - 0.4, 4.5, 0.3);
+      if (id === 'bar') {
+        piece('bar:built', (B) => { house(B, at.x, at.y, 6, 4, 2.6, C.brick, C.roof, 1.1); B.box(at.x, at.y - 2.3, 4.6, 0.5, 2.3, 0.3, C.gold, C.gold); });
+        for (let i = 0; i < Math.min(lv, 8); i++) piece('bar:table:' + i, (B) => { const side = i % 2 ? 1 : -1, tx = at.x + side * (5 + Math.floor(i / 4) * 2.4), ty = at.y + 1.2 - (Math.floor(i / 2) % 2) * 2.6; B.cyl(tx, ty, 0.6, 0.6, 0.75, 0.1, C.deck, 10); B.cyl(tx, ty, 0.08, 0.08, 0, 0.75, C.dark, 5); bench(B, tx, ty - 1); });
+        if (lv >= 4) piece('bar:lamps', (B) => { lamp(B, at.x - 3.6, at.y - 2.8); lamp(B, at.x + 3.6, at.y - 2.8); });
+      } else if (id === 'short_game') {
+        piece('short_game:built', (B) => { B.disc(at.x, at.y, 3.6, 0.05, C.puttGreen, 20); B.disc(at.x + 4.6, at.y - 0.6, 1.5, 0.04, C.sand, 14); B.cyl(at.x + 0.6, at.y + 0.4, 0.04, 0.04, 0, 1.6, C.white, 4); B.box(at.x + 0.9, at.y + 0.4, 0.6, 0.05, 1.3, 0.35, C.accent, C.accent); });
+        for (let i = 0; i < Math.min(lv - 1, 6); i++) piece('short_game:extra:' + i, (B) => { const a = Math.PI / 2 + i / 5 * Math.PI, x = at.x + Math.cos(a) * 5.4, y = at.y + Math.sin(a) * 4.2;   /* the west half: the pad is to the east */ if (i % 2) B.disc(x, y, 1.1, 0.04, C.sand, 12); else flowers(B, x, y, 0.8, 70 + i); });
+      } else if (id === 'irrigation') {
+        piece('irrigation:built', (B) => { house(B, at.x, at.y, 2.6, 2.4, 1.8, C.white, C.water, 0.7); B.cyl(at.x + 2.2, at.y, 0.7, 0.7, 0, 2.4, C.rock, 10); });
+        for (let i = 0; i < Math.min(lv, 9); i++) piece('irrigation:head:' + i, (B) => { const x = at.x - 3 + (i % 3) * 3, y = at.y + 2.6 + Math.floor(i / 3) * 1.6; B.cyl(x, y, 0.12, 0.1, 0, 0.35, C.dark, 5); B.disc(x, y, 0.5, 0.36, C.water2, 8); });
+      } else if (id === 'halfway') {
+        piece('halfway:built', (B) => { house(B, at.x, at.y, 5, 4, 2.4, C.cream, C.barn, 1.1); });
+        for (let i = 0; i < Math.min(lv, 8); i++) piece('halfway:table:' + i, (B) => { const tx = at.x - 4.2 + (i % 4) * 2.8, ty = at.y - 5 - Math.floor(i / 4) * 2.4; if (place(i % 2 ? 'detail-parasol-b' : 'detail-parasol-a', tx, ty, 5, 0)) return; B.cyl(tx, ty, 0.7, 0.7, 0.75, 0.1, C.white, 10); B.cyl(tx, ty, 0.08, 0.08, 0, 2.3, C.dark, 5); B.cyl(tx, ty, 1.3, 0.1, 2.0, 0.6, i % 2 ? C.bad : C.water, 8); });
+      } else if (id === 'fleet') {
+        piece('fleet:built', (B) => { house(B, at.x, at.y, 7, 5, 3.2, C.barn, C.roof, 1.4); });
+        for (let i = 0; i < Math.min(lv, 6); i++) piece('fleet:mower:' + i, (B) => { const mx = at.x - 3 + (i % 3) * 3, my = at.y - 4.4 - Math.floor(i / 3) * 2.2; B.box(mx, my, 1.1, 1.6, 0.25, 0.5, C.mower); B.box(mx, my + 0.3, 0.8, 0.5, 0.75, 0.5, C.dark); });
+      } else if (id === 'pavilion') {
+        piece('pavilion:built', (B) => {
+          B.box(at.x, at.y, 9, 6, 0, 0.3, C.deck, C.deck);
+          for (const sx of [-1, 1]) for (const sy of [-1, 0, 1]) B.box(at.x + sx * 4.2, at.y + sy * 2.6, 0.3, 0.3, 0.3, 2.8, C.white, C.white);
+          B.gable(at.x, at.y, 9.6, 6.6, 3.1, 1.6, C.white);
+        });
+        for (let i = 0; i < Math.min(lv, 10); i++) piece('pavilion:deco:' + i, (B) => { const x = at.x - 4.5 + (i % 5) * 2.25, y = at.y - 4.6 - Math.floor(i / 5) * 1.8; if (i % 2) lamp(B, x, y); else flowers(B, x, y, 0.8, 90 + i); });
+      }
+    }
+
     /* the driving range: one more hitting mat every level */
     const rg = map.range;
     if (L['driving_range:st'] === 'done') {
@@ -971,13 +1006,14 @@ export function createRenderer(canvas, map, cfg) {
     /* woods round the edge of the property, two deep and uneven */
     for (let i = 0; i < 64; i++) { const f = i / 64; ntree(b.x0 + 2 + f * (b.x1 - b.x0 - 4) + hash(i) * 3, b.y1 - 2 - hash(i + 9) * 4, i + 40, 1.15, true); if (i % 3 === 0) ntree(b.x0 + 4 + f * (b.x1 - b.x0 - 4) + hash(i + 2) * 3, b.y1 - 7 - hash(i + 4) * 3, i + 400, 0.95, true); }
     for (let i = 0; i < 30; i++) { const f = i / 30, y = map.road.y + 8 + f * (b.y1 - map.road.y - 10); ntree(b.x0 + 1 + hash(i + 3) * 4, y, i + 120, 1.1, true); ntree(b.x1 - 1 - hash(i + 5) * 4, y, i + 160, 1.1, true); }
-    /* COPSES: small stands of trees and bushes out in the rough, clear of every hole's line of play */
+    /* COPSES: small stands of trees and bushes out in the rough, clear of every hole's line of play and the late builds' ground */
+    const nearLate = (x, y) => { for (const k in map.late || {}) if (Math.hypot(x - map.late[k].x, y - map.late[k].y) < 9) return true; return false; };
     const clear = (x, y, m) => { for (const h of HOLES) for (let i = 1; i < h.line.length; i++) { const p0 = h.line[i - 1], p1 = h.line[i], vx = p1.x - p0.x, vy = p1.y - p0.y, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / (vx * vx + vy * vy))); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < m) return false; } return true; };
     for (let c = 0; c < 44; c++) {
       const cx = b.x0 + 10 + hash(c * 5 + 900) * (b.x1 - b.x0 - 20), cy = map.road.y + 14 + hash(c * 5 + 901) * (b.y1 - map.road.y - 24);
       if (!clear(cx, cy, d.fairwayHalf + 9) || cx > -36 && cx < 46 && cy > -52 && cy < 26 || Math.hypot(cx - POND.x, cy - POND.y) < 12) continue;
       const n = 3 + Math.floor(hash(c + 77) * 4);
-      for (let k = 0; k < n; k++) { const tx = cx + (hash(c * 9 + k) - 0.5) * 9, ty = cy + (hash(c * 9 + k + 40) - 0.5) * 7; if (clear(tx, ty, d.fairwayHalf + 5)) ntree(tx, ty, c * 11 + k + 1000, 0.85 + hash(k + c) * 0.4); }
+      for (let k = 0; k < n; k++) { const tx = cx + (hash(c * 9 + k) - 0.5) * 9, ty = cy + (hash(c * 9 + k + 40) - 0.5) * 7; if (clear(tx, ty, d.fairwayHalf + 5) && !nearLate(tx, ty)) ntree(tx, ty, c * 11 + k + 1000, 0.85 + hash(k + c) * 0.4); }
       for (let k = 0; k < 3; k++) { const tx = cx + (hash(c * 4 + k + 5) - 0.5) * 12, ty = cy + (hash(c * 4 + k + 9) - 0.5) * 9; if (clear(tx, ty, d.fairwayHalf + 4)) { land.bush(O, tx, ty, c + k, 0.7 + hash(c + k) * 0.5); AO.push(tx, ty, 1.5, 0.22); } }
     }
 

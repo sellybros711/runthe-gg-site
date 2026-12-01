@@ -1190,3 +1190,40 @@ test('the back nine and Semi-Private: Public, nine holes and the stars; members 
   const again = replay(full, JSON.parse(JSON.stringify(p.S.log)), CONFIG, MAP);
   assert.ok(again); assert.equal(again.result.checksum, p.end.result.checksum);
 });
+
+test('more to build: six late places, each shown once the one before it is built, and each one does its job (the owner, 2026-12-01)', () => {
+  const E = CONFIG.economy, Lt = E.late, U = E.upgrades, ids = ['bar', 'short_game', 'irrigation', 'halfway', 'fleet', 'pavilion'];
+  for (const id of ids) { assert.ok(E.pads[id] && E.places[id] && U[id] && MAP.places[id] && MAP.pads[id] && MAP.late[id], id + ' is complete'); }
+  for (let i = 1; i < ids.length; i++) assert.ok(E.pads[ids[i]].cost > E.pads[ids[i - 1]].cost, 'each costs more than the one before');
+  /* a Public course with the beverage cart: the 19th Hole shows, the rest wait their turn */
+  const c = newCourse(CONFIG, MAP, 4);
+  c.tier = 'public'; c.shiftsFiled = 70; c.cash = 99999; c.stars = 3.8;
+  for (const h of c.holes) if (h.ord <= 9) { h.open = true; c.unlocks['hole_' + h.ord] = 'done'; }
+  for (const id of ['cart_barn', 'putting_green', 'snack_shack', 'driving_range', 'bev_cart']) c.unlocks[id] = 'done';
+  let S = startShift(c, CONFIG, MAP);
+  assert.deepEqual(ids.map(id => shown(S, CONFIG, id)), [true, false, false, false, false, false]);
+  for (let i = 0; i < 2; i++) { S.pads[ids[i]].st = 'done'; }
+  assert.deepEqual(ids.map(id => shown(S, CONFIG, id)), [true, true, true, false, false, false], 'irrigation follows the short game area');
+  S.pads.irrigation.st = 'done'; assert.equal(shown(S, CONFIG, 'halfway'), false, 'the halfway house waits for Semi-Private');
+  /* built, each does its job */
+  const all = clone(c); for (const id of ids) all.unlocks[id] = 'done'; all.tier = 'semi'; all.members = 20;
+  for (const h of all.holes) { h.open = true; all.unlocks['hole_' + h.ord] = 'done'; }
+  all.shiftsFiled = Lt.every - 1;            // tomorrow is an event day
+  S = startShift(all, CONFIG, MAP);
+  assert.equal(S.fx.bar, Lt.bar); assert.equal(S.fx.halfway, Lt.halfway); assert.equal(S.fx.irrigate, Lt.decay);
+  assert.equal(S.fx.gkCut, Math.min(100, E.greenskeeperCut + Lt.cut)); assert.ok(Math.abs(S.fx.gkS - E.greenskeeperS * (1 - Lt.speed)) < 1e-9);
+  assert.equal(S.tally.events, Lt.pay, 'the pavilion pays on its day'); assert.equal(S.cash, all.cash + 20 * CONFIG.members.dues + Lt.pay);
+  all.shiftsFiled = Lt.every; assert.equal(startShift(all, CONFIG, MAP).tally.events, 0, 'and not the day after');
+  /* a level adds what its upgrade names */
+  const up = clone(all); up.levels = { bar: 3, irrigation: 2 };
+  const T = startShift(up, CONFIG, MAP); assert.equal(T.fx.bar, Lt.bar + 2 * U.bar.spend); assert.equal(T.fx.irrigate, Lt.decay + U.irrigation.decay);
+  /* a day: the bar takes from every finished group, the halfway house only from a full eighteen */
+  all.shiftsFiled = 90; const p = play(all);
+  const ex = p.S.groups.filter(g => g.tot).reduce((n, g) => n + Math.round(g.size * p.S.fx.bar * CONFIG.golfers.types[g.type].spend) + (g.scores.length >= 18 ? Math.round(g.size * p.S.fx.halfway * CONFIG.golfers.types[g.type].spend) : 0), 0);
+  assert.ok(p.end.result.extras >= ex, 'the bar and the halfway house earn: ' + p.end.result.extras + ' of at least ' + ex);
+  /* irrigation: greens wear less overnight */
+  const dry = clone(all); delete dry.unlocks.irrigation; const q = play(dry);
+  const wet = p.end.course.holes[0].green - p.S.greens[1], wore = q.end.course.holes[0].green - q.S.greens[1];
+  assert.ok(wet > wore - 1e-9, 'irrigated greens keep more overnight');
+  assert.equal(replay(all, JSON.parse(JSON.stringify(p.S.log)), CONFIG, MAP).result.checksum, p.end.result.checksum);
+});
