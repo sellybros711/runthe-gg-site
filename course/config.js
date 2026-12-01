@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 13,
+  version: 14,
   schema: 1,
 
   shift: {
@@ -64,6 +64,56 @@ export const CONFIG = {
        rain    every green starts the day this much rougher
        heat    snack sales times `snack`; patience at the counter and on tee 1 times `wait`
        critic  one group's review counts `weight` times */
+  /* YOUR REGULARS (the owner, 2026-12-01: "Named regulars"). A cast you meet one at a time, every `meetEvery`
+     days from `fromDay`. Up to `maxDay` play a day, each leading one group, in their own clothes. Each has
+     what they care about (`likes`, the review weights in `likes` below) and a mood, `love`, 0 to 100:
+     a happy round adds `happy`, an unhappy one takes `sad`, a walk off takes `walkOff`. Below `away` they
+     sit out `awayDays` days and come back at `back`, ready to give you another shot. At `friend` or more they bring a friend (a group of three or fewer grows by one).
+     They tip up to `tip` more at full love. Their lines are on the day's card; `arcs` are the visits that
+     have a story line of their own. */
+  regulars: {
+    fromDay: 2, meetEvery: 3, maxDay: 3, tip: 0.5, arcs: [5, 10, 20],
+    love: { start: 50, happy: 8, sad: 12, walkOff: 30, away: 25, awayDays: 2, back: 45, friend: 80 },
+    likes: {
+      greens:  { name: 'the greens', w: { condition: 0.55, pace: 0.15, service: 0.15, design: 0.15 } },
+      pace:    { name: 'a quick round', w: { condition: 0.15, pace: 0.55, service: 0.15, design: 0.15 } },
+      service: { name: 'good service', w: { condition: 0.15, pace: 0.15, service: 0.55, design: 0.15 } },
+      looks:   { name: 'a pretty course', w: { condition: 0.20, pace: 0.15, service: 0.15, design: 0.50 } }
+    },
+    cast: [
+      { id: 'dale', name: 'Dale', likes: 'greens', type: 'regular', look: 101,
+        hi: "Name's Dale. I play every week. Keep those greens quick.", happy: 'Greens rolled true. See you next week.', sad: 'Greens were shaggy. I noticed.',
+        arc: { 5: 'Dale brought you a hat from his old club. He says yours is better now.', 10: 'Dale asked if he can keep his own clubs here.', 20: 'Dale says this is his home course now.' } },
+      { id: 'linda', name: 'Linda', likes: 'pace', type: 'rush', look: 214,
+        hi: "I'm Linda. I've got a 2:00 meeting. Every single time.", happy: "In and out. That's how I like it.", sad: 'I was late for my meeting. Again.',
+        arc: { 5: 'Linda booked her whole office for Friday.', 10: 'Linda wants a company rate. She means it.', 20: 'Linda closes every big deal out here now.' } },
+      { id: 'earl', name: 'Big Earl', likes: 'service', type: 'tourist', look: 327,
+        hi: "Big Earl. I'm here for the hot dogs, honestly.", happy: 'Best dog in the county. Golf was fine too.', sad: "Nobody looked after us. Earl's hungry.",
+        arc: { 5: 'Earl named a hot dog after you.', 10: 'Earl is bringing his bowling league.', 20: 'Earl wants his photo on the clubhouse wall.' } },
+      { id: 'rosa', name: 'Rosa', likes: 'looks', type: 'tourist', look: 438,
+        hi: "I'm Rosa. I paint golf courses. Make it pretty.", happy: "I'm painting your course tonight.", sad: 'Nothing here worth painting yet.',
+        arc: { 5: 'Rosa hung one of her paintings in your clubhouse.', 10: 'People buy her paintings and ask where this is.', 20: "Rosa's painting of your course is in the town library." } },
+      { id: 'marty', name: 'Marty', likes: 'pace', type: 'regular', look: 549,
+        hi: "Marty. Retired. I play fast because I'm old.", happy: 'Quick round. My knees thank you.', sad: 'I aged a year out there.',
+        arc: { 5: 'Marty started a dawn club. Four guys, every day.', 10: 'Marty taught a kid to putt on your practice green.', 20: "Marty wants his name on a bench by the first tee." } },
+      { id: 'gus', name: 'Gus', likes: 'greens', type: 'regular', look: 652,
+        hi: "I'm Gus. I kept the greens at the old muni for 30 years.", happy: "You cut 'em like I used to.", sad: "I'd have had that green mowed by six.",
+        arc: { 5: 'Gus left you his old mower manual.', 10: "Gus says your greens beat his. He's fibbing, but it's nice.", 20: 'Gus came out of retirement to rake your bunkers. For free.' } },
+      { id: 'patty', name: 'Patty', likes: 'service', type: 'rush', look: 763,
+        hi: 'Patty. I run the diner. I know good service.', happy: "Quick check in. Friendly. I'd hire you.", sad: 'We waited at the counter forever.',
+        arc: { 5: 'Patty put your course on the diner specials board.', 10: "Patty's whole diner crew plays here on Mondays.", 20: 'Patty says you run a better shop than she does.' } },
+      { id: 'tommy', name: 'Tommy', likes: 'looks', type: 'regular', look: 874,
+        hi: "I'm Tommy. I'm 15 and I'm going pro.", happy: "This course is legit. Best round of my life.", sad: 'Kinda boring holes, no offense.',
+        arc: { 5: "Tommy's dad got him a season pass. Here.", 10: 'Tommy made the high school team.', 20: 'Tommy won the state junior title. He thanked your course.' } },
+      { id: 'deb', name: 'Deb', likes: 'service', type: 'tourist', look: 985,
+        hi: "Hi, I'm Deb. First time golfing. Be nice.", happy: "I didn't know golf could be fun!", sad: "I felt rushed and lost. Maybe golf's not for me.",
+        arc: { 5: 'Deb bought her own clubs.', 10: 'Deb finally made a par. She called her mom.', 20: "Deb's teaching her friends now. Here." } },
+      { id: 'ray', name: 'Coach Ray', likes: 'pace', type: 'regular', look: 96,
+        hi: 'Coach Ray. I coach the high school team. Time is money.', happy: 'Good pace. My kids could learn from this place.', sad: 'Too much standing around. Not on my watch.',
+        arc: { 5: "Coach Ray's team practices on your range now.", 10: 'Coach Ray wants to host a team match here.', 20: "Coach Ray's team won state. They're celebrating here." } }
+    ]
+  },
+
   events: {
     fromDay: 3, chance: 0.6,
     odds: { outing: 0.3, rain: 0.25, heat: 0.25, critic: 0.2 },

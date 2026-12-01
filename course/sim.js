@@ -136,7 +136,7 @@ export function newCourse(cfg, map, seed) {
   return openStart({
     schema: cfg.schema, seed: seed | 0, name: 'Your Course', tier: 'muni',
     cash: cfg.economy.startCash, stars: cfg.stars.start, reviews: [], shiftsFiled: 0,
-    unlocks: {}, levels: {}, staff: {}, pg: 0, baskets: cfg.economy.rangeBaskets, layouts: {}, designs: {}, cleared: [],
+    unlocks: {}, levels: {}, staff: {}, pg: 0, baskets: cfg.economy.rangeBaskets, layouts: {}, designs: {}, cleared: [], regs: {},
     holes: map.holes.map(h => ({ ord: h.ord, par: h.par, open: map.openAtStart.includes(h.ord),
       green: cfg.stars.greenStart, fairway: cfg.stars.fairwayStart }))
   }, cfg, map);
@@ -181,6 +181,7 @@ export function migrateCourse(c, cfg, map) {
   if (!c.layouts || typeof c.layouts !== 'object') c.layouts = {};     // and from before holes had layouts
   if (!c.designs || typeof c.designs !== 'object') c.designs = {};     // and from before design mode
   if (!Array.isArray(c.cleared)) c.cleared = [];                       // and from before obstacles
+  if (!c.regs || typeof c.regs !== 'object') c.regs = {};              // and from before your regulars
   if (Array.isArray(c.holes)) addHoles(c.holes, cfg, map);             // and from before the map had all 18 holes
   openStart(c, cfg, map);                                               // and from when a course opened with three
   if (!cfg.economy.tiers[c.tier]) c.tier = 'muni';
@@ -330,6 +331,7 @@ export function startShift(course, cfg, map) {
   const odds = cfg.economy.tiers[S.tierDay].typeOdds || g.typeOdds;
   if (no > g.gentleDays) for (const q of S.groups) { q.type = rngPick(R2, odds); q.pm = g.types[q.type].patience; }
   if (S.event === 'critic') S.groups[Math.floor(rngNext(R2) * S.groups.length)].critic = true;
+  regularsDay(S, cfg, course, no);
   /* A thin tee sheet lowers the goal: it is always within reach of good service. */
   let booked = 0;
   for (const q of S.groups) booked += q.size;
@@ -347,7 +349,7 @@ function addGroup(S, cfg, arrive) {
   const grp = { id: S.groups.length + 1, size, golfers, pace: rngPick(S, g.paceOdds), look: Math.floor(rngNext(S) * 1000),
     type: 'regular', pm: 1, critic: false, mk: 0, ms: 0,
     st: 'sched', arrive, x: 0, y: 0, path: [], pi: 0, hi: 0, ord: 0, sent: false, paid: 0,
-    s: 0, bev: -1, hur: -1, wc: 0, wt: 0, wo: 0, wk: 0, ws: 0, t0: 0, t1: 0, shots: null, scores: [], tot: null, check: 0, adv: arrive, cart: false };
+    s: 0, bev: -1, hur: -1, wc: 0, wt: 0, wo: 0, wk: 0, ws: 0, t0: 0, t1: 0, shots: null, scores: [], tot: null, check: 0, adv: arrive, cart: false, reg: null };
   S.groups.push(grp);
   return grp;
 }
@@ -912,6 +914,7 @@ function walkway1(ctx, x, y, to) {
 function arriveGroup(S, g, ctx) {
   const map = ctx.map;
   g.st = 'toQueue'; g.x = map.gate.x; g.y = map.gate.y; g.adv = S.tick;
+  if (g.reg && ctx.fx) ctx.fx('regular', g.x, g.y, g.id);
   S.queue.push(g.id); requeue(S, ctx);
 }
 function requeue(S, ctx) {
@@ -934,12 +937,52 @@ function release(S, g) {
   let i = S.queue.indexOf(g.id); if (i >= 0) S.queue.splice(i, 1);
   for (const ord in S.teeQ) { i = S.teeQ[ord].indexOf(g.id); if (i >= 0) S.teeQ[ord].splice(i, 1); if (S.busy[ord] === g.id) S.busy[ord] = 0; }
 }
+/* YOUR REGULARS (config regulars). Their own seed stream, so the tee sheet, sizes and kinds are the same
+   with or without them. Today: meet the next one in the cast every meetEvery days, then hand up to maxDay of
+   those not sitting out a group each, the one met today first. */
+export const castOf = (cfg, id) => cfg.regulars.cast.find(c => c.id === id) || null;
+function regularsDay(S, cfg, course, no) {
+  const RG = cfg.regulars, R3 = { rng: mixSeed(S.seed, 104729) };
+  S.regs = {}; S.regDay = [];
+  const had = course.regs || {};
+  for (const c of RG.cast) if (had[c.id]) S.regs[c.id] = { n: had[c.id].n | 0, love: had[c.id].love | 0, off: had[c.id].off | 0 };
+  if (no < RG.fromDay) return;
+  let met = 0;
+  for (const c of RG.cast) if (S.regs[c.id]) met++;
+  let fresh = null;
+  if (met < RG.cast.length && (no - RG.fromDay) % RG.meetEvery === 0) { fresh = RG.cast[met]; S.regs[fresh.id] = { n: 0, love: RG.love.start, off: 0 }; S.regDay.push({ id: fresh.id, ev: 'hi' }); }
+  const can = [];
+  for (const c of RG.cast) {
+    const r = S.regs[c.id];
+    if (!r || c === fresh) continue;
+    if (r.off) { if (no < r.off) continue; r.off = 0; if (r.love < RG.love.back) r.love = RG.love.back; S.regDay.push({ id: c.id, ev: 'back' }); }
+    can.push(c);
+  }
+  const pick = fresh ? [fresh] : [];
+  while (pick.length < RG.maxDay && can.length) pick.push(can.splice(Math.floor(rngNext(R3) * can.length), 1)[0]);
+  const free = S.groups.filter(q => !q.critic);
+  for (const c of pick) {
+    if (!free.length) break;
+    const q = free.splice(Math.floor(rngNext(R3) * free.length), 1)[0], gc = cfg.golfers;
+    q.reg = c.id; q.type = c.type; q.pm = gc.types[c.type].patience; q.look = c.look;
+    if (S.regs[c.id].love >= RG.love.friend && q.size < 4) { q.size++; q.golfers.push(rngPick(R3, gc.tierOdds)); }
+  }
+}
+/* a regular's round moves their mood; a low mood sends them away for a few days, and some visits are a story */
+function regMood(S, cfg, id, d) {
+  const RG = cfg.regulars, r = S.regs[id];
+  r.n++; r.love = clamp(r.love + d, 0, 100);
+  S.regDay.push({ id, ev: d > 0 ? 'happy' : 'sad', n: r.n });
+  if (RG.arcs.includes(r.n)) S.regDay.push({ id, ev: 'arc', n: r.n });
+  if (r.love < RG.love.away) { r.off = S.no + RG.love.awayDays + 1; S.regDay.push({ id, ev: 'away' }); }
+}
+
 /* One group's review: its stars into the rating (a critic's count several times), and a note the day's card can read. */
 function review(S, g, cfg, stars, why) {
   const n = g.critic ? cfg.events.critic.weight : 1;
   for (let i = 0; i < n; i++) S.reviews.push(stars);
   S.stars = starsOf(S.reviews, cfg);
-  S.notes.push({ id: g.id, type: g.type, critic: g.critic, size: g.size, stars, why });
+  S.notes.push({ id: g.id, type: g.type, critic: g.critic, size: g.size, stars, why, reg: g.reg });
 }
 function walkOff(S, g, ctx, why) {
   release(S, g); requeue(S, ctx);
@@ -950,6 +993,7 @@ function walkOff(S, g, ctx, why) {
   }
   S.tally.walkOffs++;
   review(S, g, ctx.cfg, ctx.cfg.stars.walkOffReview, why);
+  if (g.reg) regMood(S, ctx.cfg, g.reg, -ctx.cfg.regulars.love.walkOff);
   if (ctx.fx) ctx.fx('walkoff', g.x, g.y, g.id);
   g.st = 'off'; g.path = walkway(ctx, g.x, g.y, ctx.map.gate); g.pi = 0; g.adv = S.tick;
 }
@@ -1025,14 +1069,15 @@ function holeOut(S, g, ctx) {
 }
 /* A finished group passes the shop: the review, the tip, the day's numbers. */
 function settle(S, g, ctx) {
-  const cfg = ctx.cfg, gc = cfg.golfers, ty = gc.types[g.type], w = ty.weights || cfg.stars.weights, r = cfg.shift.tick;
+  const cfg = ctx.cfg, gc = cfg.golfers, ty = gc.types[g.type], rc = g.reg ? castOf(cfg, g.reg) : null, r = cfg.shift.tick;
+  const w = rc ? cfg.regulars.likes[rc.likes].w : ty.weights || cfg.stars.weights;
   let cond = 0;
   for (const ord of S.open) cond += S.greens[ord];
   cond = cond / (S.open.length * 100);
   const service = 1 - (g.wc / (S.fx.patCounter * g.pm) + g.wt / (S.fx.patTee * g.pm)) / 2;
   const pace = 1 - g.wo / S.fx.patCourse;
   const score = clamp(w.condition * cond + w.pace * pace + w.service * service + w.design * S.fx.design - cfg.stars.missPenalty * (g.mk + g.ms), 0, 1);
-  const tip = Math.round(g.paid * S.fx.tipMax * score * ty.tip);
+  const tip = Math.round(g.paid * S.fx.tipMax * score * ty.tip * (rc ? 1 + cfg.regulars.tip * S.regs[g.reg].love / 100 : 1));
   /* what the review says: happy, or the worst of the day (a service they went without, if nothing else was poor) */
   let why = 'great';
   if (score < cfg.stars.happy) {
@@ -1042,6 +1087,7 @@ function settle(S, g, ctx) {
   }
   S.cash += tip; S.tally.tips += tip;
   review(S, g, cfg, Math.round((1 + 4 * score) * 10) / 10, why);
+  if (rc) regMood(S, cfg, g.reg, score >= cfg.stars.happy ? cfg.regulars.love.happy : -cfg.regulars.love.sad);
   S.tally.rounds++; S.tally.golfers += g.size; S.tally.roundS += (S.tick - g.check) / r;
   for (const t of g.tot) if (!S.tally.low || t < S.tally.low) S.tally.low = t;
   if (ctx.fx) ctx.fx('tip', ctx.map.shopExit.x, ctx.map.shopExit.y, tip);
@@ -1079,6 +1125,8 @@ export function endShift(S, ctx, course) {
   /* a building still going up, and a hole whose plot is mown clear, are done by morning */
   for (const id in S.pads) { const st = S.pads[id].st; if (st !== 'open') next.unlocks[id] = st === 'building' ? 'done' : st; }
   next.layouts = Object.assign({}, S.layouts); next.tier = S.tier; next.designs = Object.assign({}, S.designs); next.cleared = S.cleared.slice();
+  next.regs = {}; for (const id in S.regs) next.regs[id] = { n: S.regs[id].n, love: S.regs[id].love, off: S.regs[id].off };
+  result.regs = S.regDay.slice();
   for (const id in cfg.economy.pads) {
     const pad = cfg.economy.pads[id], h = pad.kind === 'hole' ? next.holes.find(x => x.ord === pad.hole) : null;
     if (!h || next.unlocks[id] !== 'done' || h.open) continue;
@@ -1095,7 +1143,7 @@ export function endShift(S, ctx, course) {
   }
   /* Canonical: a course that came back from the database has its keys in another order. */
   result.checksum = checksum(JSON.stringify([result, next.cash, next.stars, Object.keys(next.unlocks).sort().map(k => [k, next.unlocks[k]]), Object.keys(next.levels).sort().map(k => [k, next.levels[k]]), Object.keys(next.staff).sort(), next.pg, next.baskets,
-    next.holes.map(h => [h.ord, h.open, h.par, h.green, h.fairway]), Object.keys(next.layouts).sort().map(k => [k, next.layouts[k]]), next.tier, Object.keys(next.designs).sort().map(k => [k, next.designs[k]]), next.cleared.slice().sort()]));
+    next.holes.map(h => [h.ord, h.open, h.par, h.green, h.fairway]), Object.keys(next.layouts).sort().map(k => [k, next.layouts[k]]), next.tier, Object.keys(next.designs).sort().map(k => [k, next.designs[k]]), next.cleared.slice().sort(), Object.keys(next.regs).sort().map(k => [k, next.regs[k].n, next.regs[k].love, next.regs[k].off])]));
   return { result, course: next };
 }
 

@@ -7,12 +7,12 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=15';
+import { CONFIG, GAME } from './config.js?v=16';
 import { MAP } from './map.js?v=12';
-import { netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=18';
+import { castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=19';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=13';
-import { createStore } from './store.js?v=13';
+import { makeBot } from './bot.js?v=14';
+import { createStore } from './store.js?v=14';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
 import { createRenderer } from './render.js?v=42';
@@ -57,6 +57,7 @@ function fx(type, x, y, n, it) {
   else if (type === 'up') { banner(cfg.economy.upgrades[n].name + ' is level ' + S.levels[n]); burst(x, y); analytics.track('upgrade', { id: n, level: S.levels[n] }); if (navigator.vibrate) navigator.vibrate(20); if (R) R.rebuild(S, ctx); pin = null; }
   else if (type === 'built' || type === 'cleared') { if (R) R.rebuild(S, ctx); banner(type === 'built' ? cfg.economy.pads[n].name + ' is open' : 'Plot cleared'); }
   else if (type === 'walkoff') floatText(x, y, 'Walked off', true);
+  else if (type === 'regular') { const g = S.groups[n - 1], c = castOf(cfg, g.reg); banner(S.regs[g.reg].n === 0 ? 'New regular: ' + c.name : c.name + ' is here', 2200); }
   else if (type === 'hurry') floatText(x, y, 'Pick it up!');
   else if (type === 'mown') floatText(x, y, n ? 'Green ' + n + ' cut' : 'Putting green cut');
 }
@@ -70,7 +71,7 @@ const EVENT = { outing: ['Outing', 'An outing is booked. Busy day.'], rain: ['Ra
   heat: ['Heat wave', 'Heat wave. Short tempers. Big thirst.'], critic: ['Critic', 'A critic is playing today.'] };
 const SAID = { great: 'Great day out.', plain: 'It was fine.', greens: 'The greens were shaggy.', pace: 'Slow going out there.', wait: 'Waited too long to get going.',
   keys: 'Nobody had our cart keys.', snack: 'Nobody was at the Snack Shack.', counter: 'Gave up at the counter.', tee: 'Gave up waiting on tee 1.', course: 'Gave up waiting on the course.' };
-const whoOf = n => (n.critic ? 'The critic' : cfg.golfers.types[n.type].name);
+const whoOf = n => (n.critic ? 'The critic' : n.reg ? castOf(cfg, n.reg).name : cfg.golfers.types[n.type].name);
 
 /* ---- a shift ---- */
 function begin() {
@@ -117,6 +118,17 @@ function dayCard() {
     st.textContent = n.stars.toFixed(1) + ' \u2605'; li.append(st, ' ' + whoOf(n) + ': ' + SAID[n.why]); said.append(li);
   }
   $('resSaidHead').style.display = pickN.length ? '' : 'none';
+  /* YOUR REGULARS: who you met, how their round went, a story when a visit has one, who is sitting out */
+  const reg = $('resReg'); reg.textContent = '';
+  for (const e of r.regs || []) {
+    const c = castOf(cfg, e.id), li = document.createElement('p'), who = document.createElement('b');
+    who.textContent = c.name; li.className = e.ev === 'sad' || e.ev === 'away' ? 'bad' : e.ev === 'happy' ? 'good' : e.ev === 'arc' || e.ev === 'hi' ? 'story' : '';
+    const text = e.ev === 'hi' ? 'New regular. "' + c.hi + '"' : e.ev === 'happy' ? '"' + c.happy + '"' : e.ev === 'sad' ? '"' + c.sad + '"'
+      : e.ev === 'arc' ? c.arc[e.n] : e.ev === 'away' ? 'Sitting out the next ' + cfg.regulars.love.awayDays + ' days.' : 'Back to give you another shot.';
+    if (e.ev === 'arc') li.append(text); else li.append(who, ' ' + text);   // a story line names them itself
+    reg.append(li);
+  }
+  $('resRegHead').style.display = reg.childNodes.length ? '' : 'none';
   const list = shopList(S, ctx), can = list.find(i => i.can), nextUp = list.find(i => !i.done);
   $('resNext').textContent = can ? 'You can afford something. Walk the course after hours.' : nextUp ? 'Next up: ' + nextUp.name + '. ' + money(nextUp.cost - S.cash) + ' to go.' : '';
 }
@@ -190,7 +202,7 @@ function hud(force) {
       const el = document.createElement('span'); el.className = 'chip' + (g.st === 'sched' ? '' : ' here');
       const t = document.createElement('i');
       t.textContent = g.st === 'sched' ? clockOf({ tick: g.arrive }, cfg) : 'Here';
-      el.append(g.critic ? g.size + ' · Critic' : g.type !== 'regular' ? g.size + ' · ' + cfg.golfers.types[g.type].name : g.size === 1 ? '1 golfer' : g.size + ' golfers', t); box.append(el);
+      el.append(g.reg ? castOf(cfg, g.reg).name + (g.size > 1 ? ' + ' + (g.size - 1) : '') : g.critic ? g.size + ' · Critic' : g.type !== 'regular' ? g.size + ' · ' + cfg.golfers.types[g.type].name : g.size === 1 ? '1 golfer' : g.size + ' golfers', t); box.append(el);
     }
     if (!SH.length) { const el = document.createElement('span'); el.className = 'chip'; el.textContent = 'No more groups today'; box.append(el); }
   }
@@ -283,6 +295,26 @@ function paintAcct() {
 $('menuBtn').addEventListener('click', () => { paintAcct(); $('menu').classList.add('on'); paused = true; input.release(); });
 $('closeMenu').addEventListener('click', () => { $('menu').classList.remove('on'); paused = document.hidden; last = performance.now(); });
 $('howBtn').addEventListener('click', () => { $('how').hidden = !$('how').hidden; });
+/* YOUR REGULARS in the menu: everyone you have met, what they care about, their mood and their visits */
+$('regsBtn').addEventListener('click', () => {
+  const box = $('regs'); box.hidden = !box.hidden;
+  if (box.hidden) return;
+  box.textContent = '';
+  const RG = cfg.regulars, have = (S && S.regs) || (course && course.regs) || {};
+  let met = 0;
+  for (const c of RG.cast) {
+    const v = have[c.id]; if (!v) continue; met++;
+    const row = document.createElement('div'), name = document.createElement('b'), info = document.createElement('span'), mood = document.createElement('i');
+    row.className = 'reg'; name.textContent = c.name;
+    const next = RG.arcs.find(a => a > v.n);
+    info.textContent = 'Likes ' + RG.likes[c.likes].name + ' · ' + (v.n === 1 ? '1 visit' : v.n + ' visits') + (v.off && S && S.no < v.off ? ' · Sitting out' : next ? ' · Next story at visit ' + next : '');
+    const k = Math.round(v.love / 20); mood.textContent = '♥'.repeat(k) + '♡'.repeat(5 - k); mood.setAttribute('aria-label', 'Mood ' + k + ' of 5');
+    row.append(name, mood, info); box.append(row);
+  }
+  const p = document.createElement('p'); const left = RG.cast.length - met;
+  p.textContent = met ? (left ? left + ' more to meet. A new one comes every ' + RG.meetEvery + ' days.' : "You've met them all.") : 'Your first regular comes on day ' + RG.fromDay + '.';
+  box.append(p);
+});
 $('signIn').addEventListener('click', () => { if (window.RTGAuthUI) window.RTGAuthUI.open(); });
 
 /* ---- the Course Book: everything you can build, and the way to its pad ---- */
