@@ -1050,13 +1050,29 @@ var CSS = [
 '@keyframes k-coin-bump{30%{transform:scale(1.12);}}',
 
 /* Sheets and modals. On a phone a sheet rises from the bottom; from 640px it is
-   a centred modal. The backdrop is a dark scrim, never a blur over the arena. */
-'.k-scrim{position:fixed;inset:0;z-index:70;background:rgba(5,7,13,.72);display:flex;align-items:flex-end;justify-content:center;}',
+   a centred modal. THE SCRIM IS ONE THING EVERYWHERE (the owner, 2026-11-30:
+   "dimming the background on popups"): the page behind goes dark and a little
+   soft, so the eye has one place to go. It fades in as the sheet rises, and
+   on the way out both go together (leave(), below), so a sheet never just
+   blinks away. The blur is two pixels over the page, never over a figure in
+   a sheet. Reduced motion: no fade, no rise, the dim and the soft stay. */
+'.k-scrim{position:fixed;inset:0;z-index:70;background:rgba(5,7,13,.72);display:flex;align-items:flex-end;justify-content:center;',
+'  -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);animation:k-scrim-in var(--k-m-quick) ease-out both;}',
 '.k-scrim[hidden]{display:none;}',
 '.k-sheet{width:100%;max-width:560px;max-height:86vh;overflow:auto;margin:0;padding:var(--k-s-5) var(--k-s-4) calc(var(--k-s-5) + env(safe-area-inset-bottom));background:var(--k-panel);',
-'  box-shadow:0 -3px 0 0 var(--k-frame-hi);animation:k-sheet-up var(--k-m-move) var(--k-e-move) both;}',
+'  box-shadow:0 -3px 0 0 var(--k-frame-hi);animation:k-sheet-up var(--k-m-sheet,240ms) var(--k-e-move) both;}',
 '@media (min-width:640px){.k-scrim{align-items:center;}.k-sheet{margin:var(--k-s-5);box-shadow:0 -3px 0 0 var(--k-frame-hi),0 3px 0 0 var(--k-frame-hi),-3px 0 0 0 var(--k-frame-hi),3px 0 0 0 var(--k-frame-hi),0 9px 0 0 var(--k-shade);}}',
 '@keyframes k-sheet-up{from{transform:translateY(24px);opacity:0;}to{transform:none;opacity:1;}}',
+'@keyframes k-scrim-in{from{background-color:rgba(5,7,13,0);}}',
+/* The leave: a copy of the sheet as it was, drawn over the page while it
+   fades and drops. It takes no tap and is gone in 160ms. The real sheet is
+   already hidden and the page already answers, so nothing waits on it. */
+'.k-scrim.k-ghost,.k-scrim.k-ghost[hidden]{display:flex;z-index:69;pointer-events:none;animation:k-scrim-out 160ms ease-in both!important;}',
+'.k-ghost *{animation:none!important;transition:none!important;}',
+'.k-ghost > .k-sheet{animation:k-sheet-down 160ms ease-in both!important;}',
+'@keyframes k-scrim-out{to{opacity:0;}}',
+'@keyframes k-sheet-down{to{transform:translateY(16px);opacity:0;}}',
+'@media (prefers-reduced-motion:reduce){.k-scrim{animation:none;}.k-sheet{animation:none;}.k-scrim.k-ghost{display:none;}}',
 '.k-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:var(--k-s-3);margin-bottom:var(--k-s-3);}',
 
 /* States: empty, loading, error. */
@@ -1228,6 +1244,33 @@ function wipe(cb){
   setTimeout(function(){ if (cb) cb(); }, 190);
 }
 
+/* THE LEAVE, one for every sheet. The sheet is hidden at once, the way it
+   always was, so every reader of [hidden] and every next tap gets the page
+   straight away; what fades is a copy laid over the page that takes no tap.
+   The copy keeps the scrim's own id and class, so it is drawn by the same
+   rules, but wears [hidden] (shown by .k-ghost) so no reader of an open sheet
+   finds it, and nothing inside it keeps an id. A canvas copies its pixels. */
+function leave(scrim){
+  if (typeof document === 'undefined' || reduced() || !scrim || scrim.hidden || !scrim.getClientRects().length) return;
+  var g = scrim.cloneNode(true);
+  g.classList.add('k-ghost');
+  g.setAttribute('hidden', '');
+  g.setAttribute('aria-hidden', 'true');
+  g.setAttribute('inert', '');
+  g.removeAttribute('tabindex');
+  [].forEach.call(g.querySelectorAll('[id]'), function(e){ e.removeAttribute('id'); });
+  [].forEach.call(g.querySelectorAll('[role="dialog"]'), function(e){ e.removeAttribute('role'); e.removeAttribute('aria-modal'); });
+  var from = scrim.querySelectorAll('canvas'), to = g.querySelectorAll('canvas');
+  for (var i = 0; i < from.length && i < to.length; i++) { try { to[i].getContext('2d').drawImage(from[i], 0, 0); } catch (e) {} }
+  var a = scrim.querySelector('.k-sheet'), b = g.querySelector('.k-sheet');
+  if (a && b) b.scrollTop = a.scrollTop;
+  (scrim.parentNode || document.body).appendChild(g);
+  if (a && b) b.scrollTop = a.scrollTop;
+  var gone = function(){ if (g.parentNode) g.parentNode.removeChild(g); };
+  g.addEventListener('animationend', function(e){ if (e.target === g) gone(); });
+  setTimeout(gone, 260);
+}
+
 /* A dialog: focus goes in, Tab stays in, Escape and the scrim close it, and
    focus goes back to whatever opened it.
    ESCAPE IS HEARD BY THE DOCUMENT, not by the sheet. A sheet that drew its
@@ -1256,7 +1299,7 @@ function dialog(scrim, opts){
   function focusables(){ return Array.prototype.slice.call(sheet.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')).filter(function(x){ return !x.disabled && x.offsetParent !== null; }); }
   var done = false, api;
   function drop(){ done = true; scrim.removeEventListener('keydown', key); scrim.removeEventListener('click', out); var i = DLG.indexOf(api); if (i >= 0) DLG.splice(i, 1); if (scrim.__kd === api) scrim.__kd = null; }
-  function close(){ if (done) return; drop(); scrim.hidden = true; if (back && back.focus) back.focus(); if (o.onClose) o.onClose(); }
+  function close(){ if (done) return; drop(); if (!o.flat) leave(scrim); scrim.hidden = true; if (back && back.focus) back.focus(); if (o.onClose) o.onClose(); }
   function key(e){
     if (e.key !== 'Tab' || o.flat) return;
     var f = focusables(); if (!f.length) return;

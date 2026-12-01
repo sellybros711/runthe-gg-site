@@ -2991,8 +2991,8 @@
   },
   "hoops/design/style-guide.html": {
     "../career-kit.js": {
-      "v": "18",
-      "sha": "651e05dd7cae662d"
+      "v": "19",
+      "sha": "627186bfdcb819d8"
     },
     "../util.js": {
       "v": "1",
@@ -3113,8 +3113,8 @@
       "sha": "7a08d8666d57882c"
     },
     "career-kit.js": {
-      "v": "18",
-      "sha": "651e05dd7cae662d"
+      "v": "19",
+      "sha": "627186bfdcb819d8"
     },
     "sound.js": {
       "v": "2",
@@ -3165,8 +3165,8 @@
       "sha": "14d401c9313d16be"
     },
     "career-ui.js": {
-      "v": "78",
-      "sha": "0fd4b92fa0c7ca3d"
+      "v": "79",
+      "sha": "67d3b50905a69318"
     }
   },
   "ideas/index.html": {
