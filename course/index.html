@@ -249,6 +249,14 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 /* records: new ones on the day's card; the plaque and the trophy wall in the menu */
 #resRec p{margin:0 0 6px;background:var(--gold);color:#3a2600;border:2.5px solid var(--deep);border-radius:12px;padding:7px 12px;font-weight:900;box-shadow:0 3px 0 var(--deep);text-align:left}
 #recs{margin:10px 0 0;text-align:left}
+#miles{margin:10px 0 0;text-align:left}
+#miles .mile{background:#fff8e6;border:3px solid var(--deep);border-radius:14px;padding:10px 14px;margin:0 0 8px;box-shadow:0 3px 0 var(--deep)}
+#miles .mile b{display:flex;justify-content:space-between;gap:10px;font-size:15px;color:var(--deep)}
+#miles .mile b i{font-style:normal;color:var(--accentDark,#c85a0c)}
+#miles .bar{height:10px;border-radius:6px;background:rgba(13,36,21,.15);margin:8px 0 4px;overflow:hidden}
+#miles .bar span{display:block;height:100%;background:var(--accent,#ff7a1a)}
+#miles .mile small{font-size:13px;color:rgba(13,36,21,.7)}
+#miles p{margin:4px 0 0;font-size:13px;color:rgba(13,36,21,.7)}
 #recs .plaque{background:#5a3a22;border:3px solid var(--deep);border-radius:14px;padding:10px 14px;box-shadow:0 4px 0 var(--deep)}
 #recs .plaque p{display:flex;justify-content:space-between;gap:10px;margin:0;padding:4px 0;border-bottom:1px solid rgba(255,248,230,.15);color:#f0c27a;font-size:14px}
 #recs .plaque p:last-child{border-bottom:0}
@@ -449,6 +457,8 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
     <div class="drow" id="sndRow" hidden><button class="btn plain small" id="sndBtn" type="button">Sound: On</button><button class="btn plain small" id="musBtn" type="button">Music: On</button></div>
     <button class="btn plain small" id="recBtn" type="button">Records</button>
     <div id="recs" hidden></div>
+    <button class="btn plain small" id="milesBtn" type="button">Milestones</button>
+    <div id="miles" hidden></div>
     <button class="btn plain small" id="brandBtn" type="button">Your course</button>
     <div id="brand" hidden>
       <label for="bName">Course name</label>
@@ -480,6 +490,6 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=70"></script>
+<script type="module" src="main.js?v=71"></script>
 </body>
 </html>

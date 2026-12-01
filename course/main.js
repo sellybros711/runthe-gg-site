@@ -7,12 +7,12 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=27';
+import { CONFIG, GAME } from './config.js?v=28';
 import { MAP } from './map.js?v=14';
-import { situationOf, castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=32';
+import { situationOf, castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=33';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=27';
-import { createStore } from './store.js?v=28';
+import { makeBot } from './bot.js?v=28';
+import { createStore } from './store.js?v=29';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
 import { createRenderer } from './render.js?v=48';
@@ -143,6 +143,7 @@ function dayCard() {
     if (b.best > a.best && b.best >= 2) lines.push('Longest run: ' + b.best + ' won days in a row.');
     const had = trophiesOf(a, r.no - 1, cfg);
     for (const id of trophiesOf(b, r.no, cfg)) if (!had.includes(id)) lines.push('Trophy: ' + cfg.trophies.find(t => t.id === id).name + '.');
+    for (const id of r.miles || []) { const m = cfg.milestones.list.find(x => x.id === id); lines.push('Milestone: ' + m.name + '. ' + money(m.reward) + '.'); }
     for (const l of lines) { const p = document.createElement('p'); p.textContent = l; rb.append(p); } }
   /* A TOURNAMENT DAY: the top of the leaderboard, to par */
   const lb = $('resBoard'); lb.textContent = '';
@@ -408,7 +409,7 @@ function guide() {
     ['Make it yours', ['Menu, Your course: a name and colors.', 'After hours, the Clubhouse card opens Decorate. Up to ' + D.max + ' pieces. Reviews like a pretty course.',
       "After hours, a hole's card opens Design (bunkers, trees, water) and Shape (bend it, move the tee). A shape costs " + money(sh.cost) + '.',
       'Holes 4, 5 and 6 come in three layouts. Rebuild one after hours.']],
-    ['Records', ['Menu, Records: your course record, best day, longest run and trophies.']]
+    ['Records', ['Menu, Records: your course record, best day, longest run and trophies.', 'Menu, Milestones: the next few big goals for your course. Each pays cash the night you reach it.']]
   ];
 }
 $('howBtn').addEventListener('click', () => {
@@ -459,6 +460,24 @@ $('recBtn').addEventListener('click', () => { const box = $('recs'); box.hidden 
 $('brandBtn').addEventListener('click', () => { const box = $('brand'); box.hidden = !box.hidden; if (!box.hidden) paintBrand(); });
 $('bSave').addEventListener('click', () => { setBrand('name', $('bName').value); banner(S.brand.name ? S.brand.name + ' it is' : 'Name cleared', 1800); });
 /* YOUR REGULARS in the menu: everyone you have met, what they care about, their mood and their visits */
+/* MILESTONES in the menu: the next few not yet reached, how far along each is, and what it pays */
+$('milesBtn').addEventListener('click', () => {
+  const box = $('miles'); box.hidden = !box.hidden;
+  if (box.hidden) return;
+  box.textContent = '';
+  const M = cfg.milestones, c = course || {}, had = Array.isArray(c.miles) ? c.miles : [];
+  const next = M.list.filter(m => !had.includes(m.id)).slice(0, M.show);
+  for (const m of next) {
+    const p = milestoneOf(m, c, cfg), el = document.createElement('div'), t = document.createElement('b'), pay = document.createElement('i'), bar = document.createElement('div'), fill = document.createElement('span'), how = document.createElement('small');
+    el.className = 'mile'; pay.textContent = money(m.reward); t.append(m.name, pay);
+    bar.className = 'bar'; fill.style.width = Math.round(Math.min(1, p.v / p.goal) * 100) + '%'; bar.append(fill);
+    how.textContent = p.done ? 'Reached. It pays tonight.' : typeof m.at === 'number' ? (m.kind === 'stars' ? p.v.toFixed(2) + ' of ' + m.at.toFixed(1) + ' stars' : p.v + ' of ' + m.at) : 'Not yet';
+    el.append(t, bar, how); box.append(el);
+  }
+  const note = document.createElement('p');
+  note.textContent = next.length ? had.length + ' of ' + M.list.length + ' reached. Each pays the night you reach it.' : 'Every milestone reached. What a course.';
+  box.append(note);
+});
 $('regsBtn').addEventListener('click', () => {
   const box = $('regs'); box.hidden = !box.hidden;
   if (box.hidden) return;

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { FILED, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2 } from '../sim.js';
+import { FILED, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -1226,4 +1226,34 @@ test('more to build: six late places, each shown once the one before it is built
   const wet = p.end.course.holes[0].green - p.S.greens[1], wore = q.end.course.holes[0].green - q.S.greens[1];
   assert.ok(wet > wore - 1e-9, 'irrigated greens keep more overnight');
   assert.equal(replay(all, JSON.parse(JSON.stringify(p.S.log)), CONFIG, MAP).result.checksum, p.end.result.checksum);
+});
+
+test('milestones: each pays once, the night it is reached; a course from before them is paid nothing for what it had (the owner, 2026-12-01)', () => {
+  const M = CONFIG.milestones;
+  assert.equal(new Set(M.list.map(m => m.id)).size, M.list.length);
+  for (const m of M.list) assert.ok(m.reward > 0 && m.name && ['holes', 'tier', 'stars', 'members', 'regulars', 'staff', 'built', 'level'].includes(m.kind), m.id);
+  const c = newCourse(CONFIG, MAP, 6);
+  assert.deepEqual(c.miles, []); assert.deepEqual(milestonesOf(c, CONFIG), [], 'a new course has reached none');
+  /* a course that opens hole 9 tonight: All nine holes pays, once */
+  for (const h of c.holes) if (h.ord <= 8) { h.open = true; c.unlocks['hole_' + h.ord] = 'done'; }
+  c.unlocks.hole_9 = 'clearing'; c.cleared = MAP.obstacles.map(o => o.id); c.shiftsFiled = 30;
+  const S = startShift(c, CONFIG, MAP), ctx = makeCtx(c, CONFIG, MAP);
+  S.pads.hole_9.st = 'done'; command(S, 'end'); S.phase = 'after';
+  const e = endShift(S, ctx, c), nine = M.list.find(m => m.id === 'holes9');
+  assert.deepEqual(e.result.miles, ['holes9']); assert.equal(e.result.milesPay, nine.reward);
+  assert.equal(e.course.cash, S.cash + nine.reward); assert.ok(e.course.miles.includes('holes9'));
+  const S2 = startShift(e.course, CONFIG, MAP); command(S2, 'end'); S2.phase = 'after';
+  const e2 = endShift(S2, makeCtx(e.course, CONFIG, MAP), e.course);
+  assert.deepEqual(e2.result.miles, [], 'it pays once'); assert.equal(e2.course.cash, S2.cash);
+  /* a course saved before milestones: what it had pays nothing, on the page (migrateCourse) and in the sim */
+  const old = clone(e.course); delete old.miles;
+  const S3 = startShift(old, CONFIG, MAP); command(S3, 'end'); S3.phase = 'after';
+  assert.deepEqual(endShift(S3, makeCtx(old, CONFIG, MAP), old).result.miles, []);
+  const mig = clone(old); migrateCourse(mig, CONFIG, MAP); assert.ok(mig.miles.includes('holes9'));
+  /* progress reads: stars to the hundredth, a chapter as reached or not */
+  assert.deepEqual(milestoneOf(M.list.find(m => m.id === 'stars4'), { stars: 3.876 }, CONFIG), { v: 3.87, goal: 4, done: false });
+  assert.equal(milestoneOf(M.list.find(m => m.id === 'public'), { tier: 'semi' }, CONFIG).done, true, 'Semi-Private is past Public');
+  /* a real day, replayed on the server, the same */
+  const p = play(e.course);
+  assert.equal(replay(e.course, clone(p.S.log), CONFIG, MAP).result.checksum, p.end.result.checksum);
 });

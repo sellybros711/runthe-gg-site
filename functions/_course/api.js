@@ -17,7 +17,7 @@
  * the page files those shifts, in order, after signing in. */
 import { CONFIG } from '../../course/config.js';
 import { MAP } from '../../course/map.js';
-import { newCourse, replay, addHoles, openStart, brandOf, shapesOf, recordsOf } from '../../course/sim.js';
+import { newCourse, replay, addHoles, openStart, brandOf, shapesOf, recordsOf, milestonesOf } from '../../course/sim.js';
 import { cleanBatch, allowed } from './events.js';
 
 export const MAX_BODY = 200000;
@@ -29,15 +29,18 @@ export function toCourse(row) {
   /* a hole opened after the course was made is open by its unlock, on its chosen layout (the table's
      own columns are written once, at course_open; the state jsonb carries what changes) */
   const lay = (ord, par) => { const all = MAP.layouts[ord]; return all ? all[all[layouts[ord]] ? layouts[ord] : 'classic'].par : par; };
-  /* and a course from when one opened with three holes gets the starting six (sim.js openStart) */
-  return openStart({
+  /* and a course from when one opened with three holes gets the starting six (sim.js openStart); one from before
+     milestones counts what it has already reached as had, so nothing old pays */
+  const out = openStart({
     schema: c.schema_version, seed: c.seed, name: c.name, tier: CONFIG.economy.tiers[st.tier] ? st.tier : c.tier,
     cash: Number(c.cash), stars: Number(c.stars), reviews: Array.isArray(st.reviews) ? st.reviews : [], shiftsFiled: c.shifts_filed,
-    unlocks, layouts, designs: st.designs && typeof st.designs === 'object' ? st.designs : {}, cleared: Array.isArray(st.cleared) ? st.cleared.filter(v => typeof v === 'string') : [], regs: regsOf(st.regs), tourney: tourneyOf(st.tourney), deco: decoOf(st.deco), brand: brandOf(st.brand, CONFIG), shapes: shapesOf(st.shapes, CONFIG), records: recordsOf(st.records), sits: sitsOf(st.sits), members: Number.isInteger(st.members) && st.members >= 0 && st.members <= 1000 ? st.members : 0, levels: st.levels || {}, staff: st.staff || {}, pg: Number(st.pg) || 0,
+    unlocks, layouts, designs: st.designs && typeof st.designs === 'object' ? st.designs : {}, cleared: Array.isArray(st.cleared) ? st.cleared.filter(v => typeof v === 'string') : [], regs: regsOf(st.regs), tourney: tourneyOf(st.tourney), deco: decoOf(st.deco), brand: brandOf(st.brand, CONFIG), shapes: shapesOf(st.shapes, CONFIG), records: recordsOf(st.records), sits: sitsOf(st.sits), members: Number.isInteger(st.members) && st.members >= 0 && st.members <= 1000 ? st.members : 0, miles: Array.isArray(st.miles) ? st.miles.filter(id => CONFIG.milestones.list.some(m => m.id === id)) : undefined, levels: st.levels || {}, staff: st.staff || {}, pg: Number(st.pg) || 0,
     baskets: typeof st.baskets === 'number' ? st.baskets : CONFIG.economy.rangeBaskets,
     /* a course made when the map had nine holes has nine rows: the rest are added, closed, as a new course would have them */
     holes: addHoles(row.holes.map(h => ({ ord: h.ord, par: lay(h.ord, h.par), open: h.open || unlocks['hole_' + h.ord] === 'done', green: Number(h.condition.green), fairway: Number(h.condition.fairway) })), CONFIG, MAP)
   }, CONFIG, MAP);
+  if (!Array.isArray(out.miles)) out.miles = milestonesOf(out, CONFIG);
+  return out;
 }
 /* the situations seen lately: known ids and whole day numbers, at most a few dozen */
 function sitsOf(v) {
@@ -102,7 +105,7 @@ export async function handle({ method, sub, query, body, uid, country }, db, cfg
     filed = await db.file(uid, {
       no: r.no, seed: r.seed, v: r.v,
       result: { rounds: r.rounds, cash: r.cash, tips: r.tips, walk_offs: r.walkOffs, avg_round_s: r.avgRoundS, low_round: r.low || null },
-      cash: c.cash, stars: c.stars, state: { reviews: c.reviews, unlocks: c.unlocks, levels: c.levels, staff: c.staff, pg: c.pg, baskets: c.baskets, layouts: c.layouts, tier: c.tier, designs: c.designs, cleared: c.cleared, regs: c.regs, tourney: c.tourney, deco: c.deco, brand: c.brand, shapes: c.shapes, records: c.records, sits: c.sits, members: c.members },
+      cash: c.cash, stars: c.stars, state: { reviews: c.reviews, unlocks: c.unlocks, levels: c.levels, staff: c.staff, pg: c.pg, baskets: c.baskets, layouts: c.layouts, tier: c.tier, designs: c.designs, cleared: c.cleared, regs: c.regs, tourney: c.tourney, deco: c.deco, brand: c.brand, shapes: c.shapes, records: c.records, sits: c.sits, members: c.members, miles: c.miles },
       conditions: c.holes.filter(h => h.open).map(h => ({ ord: h.ord, condition: { green: h.green, fairway: h.fairway } })),
       checksum: r.checksum, verified: 'replay'
     });

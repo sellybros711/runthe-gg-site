@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 25,
+  version: 26,
   schema: 1,
 
   shift: {
@@ -196,6 +196,30 @@ export const CONFIG = {
 
   /* RECORDS AND TROPHIES (the owner, 2026-12-01: "Records and trophies"). Records are kept with the course; a trophy
      is earned when a record or the course reaches its mark. Each trophy: a name and what it takes. */
+  /* MILESTONES (the owner, 2026-12-01: "goals and milestones"): the long road, in order. Each pays `reward` the night it is
+     reached (sim.js endShift), whatever order they fall in. The menu shows the next `show` not yet reached, so there is
+     always something to aim for and never a wall of them. `kind` is what is counted: holes open, the chapter, stars,
+     members, regulars, hires, a place built, how many things are at the top level. */
+  milestones: {
+    show: 3,
+    list: [
+      { id: 'regs3', name: 'Three regulars', kind: 'regulars', at: 3, reward: 200 },
+      { id: 'regs8', name: 'Eight regulars', kind: 'regulars', at: 8, reward: 500 },
+      { id: 'stars4', name: 'Four stars', kind: 'stars', at: 4, reward: 600 },
+      { id: 'holes9', name: 'All nine holes', kind: 'holes', at: 9, reward: 800 },
+      { id: 'public', name: 'Go Public', kind: 'tier', at: 'public', reward: 800 },
+      { id: 'staff', name: 'A full staff', kind: 'staff', at: 8, reward: 1000 },
+      { id: 'bar', name: 'Open the 19th Hole', kind: 'built', at: 'bar', reward: 1000 },
+      { id: 'stars45', name: 'Four and a half stars', kind: 'stars', at: 4.5, reward: 1500 },
+      { id: 'semi', name: 'Go Semi-Private', kind: 'tier', at: 'semi', reward: 2500 },
+      { id: 'level10', name: 'Twenty things at level 10', kind: 'level', at: 20, reward: 2500 },
+      { id: 'members50', name: '50 members', kind: 'members', at: 50, reward: 3000 },
+      { id: 'pavilion', name: 'Open the Events Pavilion', kind: 'built', at: 'pavilion', reward: 4000 },
+      { id: 'holes18', name: 'All eighteen holes', kind: 'holes', at: 18, reward: 6000 },
+      { id: 'members100', name: '100 members', kind: 'members', at: 100, reward: 6000 }
+    ]
+  },
+
   trophies: [
     { id: 'first_win', name: 'First win', rec: 'wins', at: 1 },
     { id: 'streak3', name: 'Hot streak', rec: 'best', at: 3 },
