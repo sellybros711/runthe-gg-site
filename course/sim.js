@@ -53,7 +53,7 @@ export function recordsOf(v) {
   const r = v && typeof v === 'object' ? v : {}, n = k => { const x = Number(r[k]); return x >= 0 && x < 1e12 ? Math.floor(x) : 0; }, low = {};
   if (r.low && typeof r.low === 'object') for (const k in r.low) { const h = k | 0, x = Number(r.low[k]); if (h >= 1 && h <= 18 && String(h) === k && x > 0 && x < 1000) low[k] = Math.floor(x); }
   const st = Number(r.stars);
-  return { low, cash: n('cash'), rounds: n('rounds'), golfers: n('golfers'), aces: n('aces'), wins: n('wins'), streak: n('streak'), best: n('best'), tourneys: n('tourneys'), stars: st > 0 && st <= 5 ? Math.round(st * 100) / 100 : 0 };
+  return { low, cash: n('cash'), rounds: n('rounds'), golfers: n('golfers'), aces: n('aces'), wins: n('wins'), streak: n('streak'), best: n('best'), tourneys: n('tourneys'), seasons: n('seasons'), coty: n('coty'), stars: st > 0 && st <= 5 ? Math.round(st * 100) / 100 : 0 };
 }
 /* the trophies a course has: every one whose record has reached its mark */
 /* MILESTONES: how far a course is toward one (a number, or 0 and 1 for a chapter or a place), and whether it is there */
@@ -73,6 +73,8 @@ export function milestoneOf(m, c, cfg) {
 }
 /* what a member pays a day, and how many fit a hole, in this chapter */
 export function membersOf(cfg, tier) { const M = cfg.members, t = (M.byTier || {})[tier] || {}; return { dues: t.dues || M.dues, perHole: t.perHole || M.perHole }; }
+/* what the next level of training costs a hire at level l */
+export function trainCost(cfg, role, l) { let c = cfg.economy.staff[role].cost; for (let i = 0; i < l; i++) c *= cfg.economy.grow.train; return Math.round(c / 5) * 5; }
 export function milestonesOf(c, cfg) { return cfg.milestones.list.filter(m => milestoneOf(m, c, cfg).done).map(m => m.id); }
 export function trophiesOf(rec, days, cfg) {
   return cfg.trophies.filter(t => (t.rec === 'days' ? days : rec[t.rec] || 0) >= t.at).map(t => t.id);
@@ -245,7 +247,7 @@ export function newCourse(cfg, map, seed) {
   return openStart({
     schema: cfg.schema, seed: seed | 0, name: 'Your Course', tier: 'muni',
     cash: cfg.economy.startCash, stars: cfg.stars.start, reviews: [], shiftsFiled: 0,
-    unlocks: {}, levels: {}, staff: {}, pg: 0, baskets: cfg.economy.rangeBaskets, layouts: {}, designs: {}, cleared: [], regs: {}, tourney: { next: 0, n: 0, last: 0 }, deco: [], brand: { name: '', club: 'orange', roof: 'green', wall: 'cream' }, shapes: {}, records: recordsOf(null), sits: { seen: [] }, members: 0, miles: [],
+    unlocks: {}, levels: {}, staff: {}, pg: 0, baskets: cfg.economy.rangeBaskets, layouts: {}, designs: {}, cleared: [], regs: {}, tourney: { next: 0, n: 0, last: 0 }, deco: [], brand: { name: '', club: 'orange', roof: 'green', wall: 'cream' }, shapes: {}, records: recordsOf(null), sits: { seen: [] }, members: 0, miles: [], work: {}, season: { sum: 0, days: 0 },
     holes: map.holes.map(h => ({ ord: h.ord, par: h.par, open: map.openAtStart.includes(h.ord),
       green: cfg.stars.greenStart, fairway: cfg.stars.fairwayStart }))
   }, cfg, map);
@@ -298,7 +300,9 @@ export function migrateCourse(c, cfg, map) {
   c.records = recordsOf(c.records);                                    // and from before records
   if (!c.sits || !Array.isArray(c.sits.seen)) c.sits = { seen: [] };   // and from before situations
   if (!(c.members >= 0)) c.members = 0;                                  // and from before members
-  if (!Array.isArray(c.miles)) c.miles = milestonesOf(c, cfg);           // and from before milestones: what it has already reached pays nothing
+  if (!Array.isArray(c.miles)) c.miles = milestonesOf(c, cfg);
+  if (!c.work || typeof c.work !== 'object') c.work = {};                  // and from before staff grew
+  if (!c.season || typeof c.season !== 'object') { const d = (c.shiftsFiled | 0) % cfg.seasons.length; c.season = { sum: d * (Number(c.stars) || 0), days: d }; }   // and from before seasons: this one so far, at today's stars           // and from before milestones: what it has already reached pays nothing
   if (Array.isArray(c.holes)) addHoles(c.holes, cfg, map);             // and from before the map had all 18 holes
   openStart(c, cfg, map);                                               // and from when a course opened with three
   if (!cfg.economy.tiers[c.tier]) c.tier = 'muni';
@@ -842,7 +846,10 @@ export function placeCard(S, ctx, pid) {
       const l = levelOf(S, cfg, id), full = l >= eco.upgradeMax, cost = full ? 0 : upgradeCost(cfg, id, l);
       items.push({ kind: 'up', id, name: eco.upgrades[id].name, level: l, max: eco.upgradeMax, cost, can: !full && S.cash >= cost, done: full });
     }
-    if (pl.hire) { const h = eco.staff[pl.hire], has = !!S.staff[pl.hire]; items.push({ kind: 'hire', id: pl.hire, name: h.name, cost: has ? 0 : h.cost, can: !has && S.cash >= h.cost, done: has }); }
+    if (pl.hire) { const h = eco.staff[pl.hire], has = !!S.staff[pl.hire]; items.push({ kind: 'hire', id: pl.hire, name: h.name, cost: has ? 0 : h.cost, can: !has && S.cash >= h.cost, done: has });
+      /* a hire on the job can be trained, once experience has taken them as far as it will */
+      if (has) { const G = eco.grow, l = S.staff[pl.hire] | 0, full = l >= G.max, cost = trainCost(cfg, pl.hire, l), ready = l >= G.xpMax;
+        items.push({ kind: 'train', id: pl.hire, name: h.name, level: l, max: G.max, cost: full ? 0 : cost, locked: !ready, can: ready && !full && S.cash >= cost, done: full }); } }
     if (pl.tier) {
       /* the next chapter: it needs the holes open and the stars, then the price */
       for (const id in eco.tiers) {
@@ -938,6 +945,9 @@ function buy(S, ctx, kind, id) {
     S.levels[id] = it.level + 1; S.tally.upgrades++;
     applyLevels(S, cfg);
     if (ctx.fx) ctx.fx('up', card.x, card.y, id);
+  } else if (kind === 'train') {
+    S.staff[id] = (S.staff[id] | 0) + 1; S.tally.upgrades++;
+    if (ctx.fx) ctx.fx('train', card.x, card.y, id);
   } else {
     S.staff[id] = 1; S.tally.hires++;
     if (ctx.fx) ctx.fx('hire', card.x, card.y, id);
@@ -993,7 +1003,7 @@ function hires(S, ctx, dt) {
       /* the greenskeeper cuts at dawn, one green at a time, and never quite as well as you */
       if (S.phase !== 'dawn') continue;
       S.gk += dt;
-      if (S.gk < S.fx.gkS) continue;
+      if (S.gk < S.fx.gkS * (1 - eco.grow.mow * ((S.staff[role] | 0) - 1))) continue;
       S.gk = 0;
       let did = false;
       for (const ord of S.open) if (S.greens[ord] < S.fx.gkCut) { S.greens[ord] = S.fx.gkCut; did = true; const g = ctx.route.holes[ord].green; if (ctx.fx) ctx.fx('mown', g.x, g.y, ord); break; }
@@ -1004,7 +1014,8 @@ function hires(S, ctx, dt) {
       const sid = j ? list[h].also : id;
       if (!ringAt(S, ctx.map, sid) || !ringCan(S, ctx, sid, true)) { S.auto[sid] = 0; continue; }
       S.auto[sid] += dt;
-      if (S.auto[sid] >= eco.staffDelayS + ringSecs(S, ctx.cfg, sid) / eco.staffSpeed) { S.auto[sid] = 0; ringDo(S, ctx, sid); }
+      const lv = (S.staff[role] | 0) - 1, G = eco.grow;   /* a hire who has grown notices sooner and works faster */
+      if (S.auto[sid] >= eco.staffDelayS * (1 - G.delay * lv) + ringSecs(S, ctx.cfg, sid) / (eco.staffSpeed * (1 + G.speed * lv))) { S.auto[sid] = 0; ringDo(S, ctx, sid); }
     }
   }
 }
@@ -1483,6 +1494,12 @@ export function endShift(S, ctx, course) {
   };
   const next = JSON.parse(JSON.stringify(course));
   next.levels = Object.assign({}, S.levels); next.staff = Object.assign({}, S.staff);
+  /* EXPERIENCE: every hire on the job a day counts it; every xpDays days they grow a level, up to xpMax */
+  { const G = cfg.economy.grow, work = Object.assign({}, course.work); result.promoted = [];
+    for (const role in S.staff) { if (!course.staff || !course.staff[role]) continue;   // hired today: tomorrow is their first day
+      work[role] = (work[role] | 0) + 1;
+      if (work[role] % G.xpDays === 0 && (next.staff[role] | 0) < G.xpMax) { next.staff[role] = (next.staff[role] | 0) + 1; result.promoted.push(role); } }
+    next.work = work; }
   next.pg = S.pg < 0 ? 0 : clamp(S.pg - cfg.stars.greenDecay, 0, 100);
   next.baskets = S.staff.range_hand ? cfg.economy.rangeBaskets : S.baskets;
   next.cash = S.cash; next.reviews = S.reviews.slice(-cfg.stars.window); next.stars = S.stars; next.shiftsFiled = S.no;
@@ -1523,6 +1540,16 @@ export function endShift(S, ctx, course) {
     if (all && !next.layouts[pad.hole]) next.layouts[pad.hole] = 'classic';    // bought before there was a choice
     h.open = true; result.opened.push(pad.hole);
   }
+  /* THE SEASON: each day's close counts toward its average; the last day of a season awards it */
+  { const Z = cfg.seasons, had = course.season && typeof course.season === 'object' ? course.season : { sum: 0, days: 0 };
+    const sea = { sum: (Number(had.sum) || 0) + S.stars, days: (had.days | 0) + 1 };
+    if (S.no % Z.length === 0) {
+      const avg = Math.round(sea.sum / sea.days * 100) / 100, bar = Z.bar[S.tierDay] || Z.bar.muni, won = avg >= bar, full = Z.prize[S.tierDay] || Z.prize.muni;   /* the chapter the day was played in */
+      const prize = won ? full : Math.round(full * Z.runnerUp / 5) * 5;
+      next.cash += prize; result.season = { n: S.no / Z.length, avg, won, prize, bar };
+      const rec = next.records; rec.seasons = (rec.seasons | 0) + 1; if (won) rec.coty = (rec.coty | 0) + 1;
+      next.season = { sum: 0, days: 0 };
+    } else next.season = sea; }
   /* MILESTONES reached tonight pay their reward (a course keeps the list of those it has: each pays once). A course from
      before milestones counts what it had this morning as had. */
   { const had = Array.isArray(course.miles) ? course.miles : milestonesOf(course, cfg), now = milestonesOf(next, cfg), got = now.filter(id => !had.includes(id));
@@ -1536,8 +1563,8 @@ export function endShift(S, ctx, course) {
     h.fairway = clamp(h.fairway - cfg.stars.fairwayDecay, 0, 100);
   }
   /* Canonical: a course that came back from the database has its keys in another order. */
-  result.checksum = checksum(JSON.stringify([result, next.cash, next.stars, Object.keys(next.unlocks).sort().map(k => [k, next.unlocks[k]]), Object.keys(next.levels).sort().map(k => [k, next.levels[k]]), Object.keys(next.staff).sort(), next.pg, next.baskets,
-    next.holes.map(h => [h.ord, h.open, h.par, h.green, h.fairway]), Object.keys(next.layouts).sort().map(k => [k, next.layouts[k]]), next.tier, Object.keys(next.designs).sort().map(k => [k, next.designs[k]]), next.cleared.slice().sort(), Object.keys(next.regs).sort().map(k => [k, next.regs[k].n, next.regs[k].love, next.regs[k].off]), [next.tourney.next, next.tourney.n, next.tourney.last], next.deco, [next.brand.name, next.brand.club, next.brand.roof, next.brand.wall], Object.keys(next.shapes).sort().map(k => [k, next.shapes[k]]), next.sits.seen.map(v => v.join(':')), next.members, next.miles.slice().sort(), [next.records.cash, next.records.rounds, next.records.golfers, next.records.aces, next.records.wins, next.records.streak, next.records.best, next.records.tourneys, next.records.stars, Object.keys(next.records.low).sort().map(k => [k, next.records.low[k]])]]));
+  result.checksum = checksum(JSON.stringify([result, next.cash, next.stars, Object.keys(next.unlocks).sort().map(k => [k, next.unlocks[k]]), Object.keys(next.levels).sort().map(k => [k, next.levels[k]]), Object.keys(next.staff).sort().map(k => [k, next.staff[k]]), Object.keys(next.work).sort().map(k => [k, next.work[k]]), next.pg, next.baskets,
+    next.holes.map(h => [h.ord, h.open, h.par, h.green, h.fairway]), Object.keys(next.layouts).sort().map(k => [k, next.layouts[k]]), next.tier, Object.keys(next.designs).sort().map(k => [k, next.designs[k]]), next.cleared.slice().sort(), Object.keys(next.regs).sort().map(k => [k, next.regs[k].n, next.regs[k].love, next.regs[k].off]), [next.tourney.next, next.tourney.n, next.tourney.last], next.deco, [next.brand.name, next.brand.club, next.brand.roof, next.brand.wall], Object.keys(next.shapes).sort().map(k => [k, next.shapes[k]]), next.sits.seen.map(v => v.join(':')), next.members, next.miles.slice().sort(), [next.season.sum, next.season.days, next.records.seasons | 0, next.records.coty | 0], [next.records.cash, next.records.rounds, next.records.golfers, next.records.aces, next.records.wins, next.records.streak, next.records.best, next.records.tourneys, next.records.stars, Object.keys(next.records.low).sort().map(k => [k, next.records.low[k]])]]));
   return { result, course: next };
 }
 

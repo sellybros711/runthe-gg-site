@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { FILED, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt } from '../sim.js';
+import { FILED, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -1052,7 +1052,7 @@ test('records: kept with the course day by day, and trophies earned from them', 
   const got = trophiesOf(R, 12, CONFIG);
   assert.ok(got.includes('days10') && !got.includes('days50'));
   assert.equal(got.includes('first_win'), wins > 0);
-  assert.deepEqual(recordsOf({ cash: -5, rounds: '12', low: { 6: 20, 99: 3, x: 4 }, stars: 9 }), { low: { 6: 20 }, cash: 0, rounds: 12, golfers: 0, aces: 0, wins: 0, streak: 0, best: 0, tourneys: 0, stars: 0 });
+  assert.deepEqual(recordsOf({ cash: -5, rounds: '12', low: { 6: 20, 99: 3, x: 4 }, stars: 9 }), { low: { 6: 20 }, cash: 0, rounds: 12, golfers: 0, aces: 0, wins: 0, streak: 0, best: 0, tourneys: 0, seasons: 0, coty: 0, stars: 0 });
 });
 
 test('every player command is filed: a day with decor, a name, colors and a shaped hole replays to the same result', () => {
@@ -1288,4 +1288,31 @@ test('the last chapters: Country Club needs all eighteen, Tour Stop its stars; m
   assert.equal(D.tally.dues, tour.members * M.byTier.tour.dues);
   const plain = clone(tour); plain.tourney = { next: 0, n: 1, last: 0 }; assert.equal(startShift(plain, CONFIG, MAP).tally.gate, 0);
   const p = play(tour); assert.equal(replay(tour, clone(p.S.log), CONFIG, MAP).result.checksum, p.end.result.checksum);
+});
+
+test('staff who grow: a level every week on the job, then training; seasons: Course of the Year pays its chapter\'s prize (the owner, 2026-12-01)', () => {
+  const G = CONFIG.economy.grow, Z = CONFIG.seasons;
+  const night = c => { const S = startShift(c, CONFIG, MAP), ctx = makeCtx(c, CONFIG, MAP); command(S, 'end'); S.phase = 'after'; return { S, e: endShift(S, ctx, c) }; };
+  /* experience: hired yesterday, a level on the xpDays-th day on the job, never past xpMax */
+  let c = newCourse(CONFIG, MAP, 3); c.staff = { clerk: 1 }; c.shiftsFiled = 3; c.work = { clerk: G.xpDays - 1 };
+  let r = night(c); assert.equal(r.e.course.staff.clerk, 2); assert.deepEqual(r.e.result.promoted, ['clerk']); assert.equal(r.e.course.work.clerk, G.xpDays);
+  c.staff = { clerk: G.xpMax }; c.work = { clerk: G.xpDays * 9 - 1 }; r = night(c); assert.equal(r.e.course.staff.clerk, G.xpMax, 'experience stops at xpMax');
+  /* training: locked until xpMax, then a level for its price, up to max */
+  const t = clone(c); t.cash = 99999; const S = startShift(t, CONFIG, MAP), ctx = makeCtx(t, CONFIG, MAP), at = MAP.places.shop; S.player.x = at.x; S.player.y = at.y;
+  let it = placeCard(S, ctx, 'shop').items.find(i => i.kind === 'train');
+  assert.equal(it.can, true); assert.equal(it.cost, trainCost(CONFIG, 'clerk', G.xpMax));
+  command(S, 'buy', 'train', 'clerk'); step(S, ctx); assert.equal(S.staff.clerk, G.xpMax + 1); assert.equal(S.cash, t.cash - it.cost);
+  const y = clone(c); y.staff = { clerk: 2 }; const Y = startShift(y, CONFIG, MAP); assert.equal(placeCard(Y, makeCtx(y, CONFIG, MAP), 'shop').items.find(i => i.kind === 'train').locked, true);
+  /* a grown hire checks in sooner than a new one */
+  const fast = n => { const k = clone(c); k.staff = { clerk: n }; k.shiftsFiled = 0; const P = play(k, CONFIG, () => {}); return P.S.groups.filter(g => g.check).reduce((s, g) => s + g.check - g.arrive, 0) / Math.max(1, P.S.groups.filter(g => g.check).length); };
+  assert.ok(fast(G.max) < fast(1), 'a level ' + G.max + ' clerk is quicker than a new one');
+  /* seasons: the last day awards the season; Course of the Year when the average beats the rival */
+  const s = newCourse(CONFIG, MAP, 3); s.tier = 'public'; s.shiftsFiled = Z.length - 1; s.stars = 4.9; s.season = { sum: 4.9 * (Z.length - 1), days: Z.length - 1 };
+  s.miles = milestonesOf(s, CONFIG);   // what it has already reached pays nothing tonight
+  r = night(s); assert.equal(r.e.result.season.won, true); assert.equal(r.e.result.season.prize, Z.prize.public);
+  assert.equal(r.e.course.cash, r.S.cash + Z.prize.public); assert.deepEqual(r.e.course.season, { sum: 0, days: 0 }); assert.equal(r.e.course.records.coty, 1);
+  const lose = clone(s); lose.stars = 2.1; lose.season = { sum: 2.1 * (Z.length - 1), days: Z.length - 1 };
+  r = night(lose); assert.equal(r.e.result.season.won, false); assert.equal(r.e.result.season.prize, Math.round(Z.prize.public * Z.runnerUp / 5) * 5);
+  const mid = clone(s); mid.shiftsFiled = 3; r = night(mid); assert.equal(r.e.result.season, undefined); assert.equal(r.e.course.season.days, Z.length);
+  const p = play(s); assert.equal(replay(s, clone(p.S.log), CONFIG, MAP).result.checksum, p.end.result.checksum);
 });

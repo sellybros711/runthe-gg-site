@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 27,
+  version: 28,
   schema: 1,
 
   shift: {
@@ -196,6 +196,12 @@ export const CONFIG = {
 
   /* RECORDS AND TROPHIES (the owner, 2026-12-01: "Records and trophies"). Records are kept with the course; a trophy
      is earned when a record or the course reaches its mark. Each trophy: a name and what it takes. */
+  /* SEASONS (the owner, 2026-12-01). Every `length` days a season ends. A season whose average star rating (each day's
+     close) reaches `bar` for its chapter is Course of the Year in its class and pays `prize`; one that falls short pays
+     `runnerUp` of it. The bar rises with each chapter, so a bigger stage asks for a better course. */
+  seasons: { length: 28, runnerUp: 0.25, bar: { muni: 3.3, public: 3.7, semi: 4.0, club: 4.2, tour: 4.4 },
+    prize: { muni: 500, public: 2000, semi: 6000, club: 15000, tour: 40000 } },
+
   /* MILESTONES (the owner, 2026-12-01: "goals and milestones"): the long road, in order. Each pays `reward` the night it is
      reached (sim.js endShift), whatever order they fall in. The menu shows the next `show` not yet reached, so there is
      always something to aim for and never a wall of them. `kind` is what is counted: holes open, the chapter, stars,
@@ -430,6 +436,11 @@ export const CONFIG = {
       marshal:      { name: 'Marshal',        cost: 700, station: 'hurry' }
     },
     staffSpeed: 0.8, staffDelayS: 2,
+    /* STAFF WHO GROW (the owner, 2026-12-01). A hire starts at level 1 and gains one every `xpDays` days on the job, up to
+       `xpMax`. Past that, train them from their place's card, up to `max`: a level costs their hire price times `train`
+       for each level they already have. Each level past the first adds `speed` to their pace and takes `delay` off their
+       beat to notice; the greenskeeper cuts `mow` faster. At the top they are still a touch slower than you. */
+    grow: { xpDays: 7, xpMax: 5, max: 10, train: 1.6, speed: 0.02, delay: 0.08, mow: 0.05 },
     saveShare: 0.3,           // the goal line saves for the next hire or building: it only suggests a level that costs up to this share of it
     greenskeeperCut: 85, greenskeeperS: 5,   // a hired greenskeeper cuts a green to this, one every so many seconds of dawn
     /* THE HANDS-ON STATIONS. A group waits this long for cart keys, or at the snack shack, then goes
