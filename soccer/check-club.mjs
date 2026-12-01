@@ -13,17 +13,19 @@
  *   - the club pool (data/club_players.json): its squads replace the World Cup ones, hold men who
  *     never went to a World Cup under the file's ceiling, leave loans out, and do not take the wheel
  * The browser run (outside hosts answered locally, Supabase counted):
- *   - the door is shut until /soccer/?club=1, and the World Cup side is unchanged
+ *   - without /soccer/?club=1 the front screen is today's; with it, both sides show, each with its own Play
  *   - a whole club draft, Easy and Full Team: the wheel lands on a club and a decade, no man is
  *     drafted twice, the reveal, then a whole season: three blocks, a signing, a kept XI, the cup
  *   - no screen of a club run says "World Cup" except a player's own World Cups line
- *   - a club run writes nothing to the server (its board is not built yet)
+ *   - the season board (supabase/191): one post per season (a guest through the real Function, an
+ *     account as itself), the rank, and a board that loads only when opened
  */
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { onRequestPost as pitchGuest } from '../functions/api/pitch-guest.js';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -188,20 +190,46 @@ const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch();
 const shots = (args.find(a => a.startsWith('--shots=')) || '').slice(8);
 
+// The page's world: outside hosts answered locally. Supabase is counted and faked (the season's
+// rank and board answer; everything else is empty). /api/pitch-guest is the REAL Function, with the
+// database behind it faked, so a guest's season goes through the code that will run in production.
+const fnEnv = { SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE: 'service-secret', SUPABASE_ANON: 'anon' };
+const realFetch = globalThis.fetch;
 async function open(url, viewport) {
   const ctx = await browser.newContext({ viewport });
   const page = await ctx.newPage();
-  const supa = [], errors = [];
+  const supa = [], errors = [], guestPosts = [], rpcBodies = {};
   page.on('pageerror', e => errors.push(e.message));
-  await page.route('**/*', route => {
-    const u = new URL(route.request().url());
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': 'content-range' };
+  await page.route('**/*', async (route) => {
+    const rq = route.request(), u = new URL(rq.url());
+    if (u.hostname === '127.0.0.1' && u.pathname === '/api/pitch-guest') {
+      const body = rq.postData() || '';
+      guestPosts.push(JSON.parse(body));
+      globalThis.fetch = async (fu, init) => {
+        if (/rpc\/soccer_season_guest_submit$/.test(fu)) { rpcBodies.guestSeason = JSON.parse(init.body); return new Response(JSON.stringify({ id: 77, name: 'SillyStriker46' }), { status: 200 }); }
+        return new Response('{}', { status: 404 });
+      };
+      const r = await pitchGuest({ request: new Request('https://runthe.gg/api/pitch-guest', { method: 'POST', headers: { Origin: 'https://runthe.gg', 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.9' }, body }), env: fnEnv });
+      globalThis.fetch = realFetch;
+      return route.fulfill({ status: r.status, contentType: 'application/json', body: await r.text() });
+    }
     if (u.hostname === '127.0.0.1') return route.continue();
-    if (u.hostname.endsWith('supabase.co')) { supa.push(route.request().method() + ' ' + u.pathname); return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-expose-headers': 'content-range', 'content-range': '0-0/0' }, body: '[]' }); }
-    return route.fulfill({ status: 204, body: '' });
+    if (!u.hostname.endsWith('supabase.co')) return route.fulfill({ status: 204, body: '' });
+    if (rq.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
+    supa.push(rq.method() + ' ' + u.pathname);
+    const json = (o) => route.fulfill({ status: 200, contentType: 'application/json', headers: Object.assign({ 'content-range': '0-0/0' }, cors), body: JSON.stringify(o) });
+    if (u.pathname.endsWith('/rpc/club_season_rank')) { rpcBodies.rank = JSON.parse(rq.postData() || '{}'); return json({ rank: 12, total: 345 }); }
+    if (u.pathname.endsWith('/rpc/submit_club_season')) { rpcBodies.season = JSON.parse(rq.postData() || '{}'); rpcBodies.seasonAuth = rq.headers().authorization; return json(55); }
+    if (u.pathname.endsWith('/rest/v1/club_season_board')) return json([
+      { id: 1, name: 'TopOne', flag: '', guest: false, points: 25, won: 8, drawn: 1, lost: 0, gd: 19, cup: 'winner', overall: 96.1 },
+      { id: 77, name: 'SillyStriker46', flag: '', guest: true, points: 20, won: 6, drawn: 2, lost: 1, gd: 9, cup: 'semi', overall: 88 },
+      { id: 55, name: 'Real', flag: '', guest: false, points: 14, won: 4, drawn: 2, lost: 3, gd: 1, cup: 'none', overall: 84 }]);
+    return json([]);
   });
   await page.goto(base + url, { waitUntil: 'load' });
   await page.waitForFunction(() => Array.isArray(window.PLAYERS) && window.PLAYERS.length > 0 && !document.getElementById('btn-start').disabled, null, { timeout: 30000 });
-  return { ctx, page, supa, errors };
+  return { ctx, page, supa, errors, guestPosts, rpcBodies };
 }
 const visibleText = (page) => page.evaluate(() => {
   const sc = document.querySelector('.screen.active'); if (!sc) return '';
@@ -214,11 +242,32 @@ const visibleText = (page) => page.evaluate(() => {
   return mt + '\n' + t.innerText + '\n' + ov;
 });
 
-// the door is shut by default
+// the front screen: today's without the switch, both sides (front screen A) with it
 {
   const { ctx, page } = await open('/soccer/', { width: 390, height: 844 });
-  ok(await page.evaluate(() => getComputedStyle(document.getElementById('btn-club')).display === 'none'), 'without ?club=1 the club door does not show');
-  ok(await page.evaluate(() => document.querySelector('#btn-start .btn-label').textContent === 'START WORLD CUP'), 'the World Cup side\'s start button is unchanged');
+  const plain = await page.evaluate(() => ({ club: document.getElementById('btn-club').getBoundingClientRect().width, label: document.querySelector('#btn-start .btn-label').textContent,
+    sub: document.querySelector('#btn-start .btn-sub').textContent, red: document.getElementById('btn-start').classList.contains('red'), names: [...document.querySelectorAll('#home-sides .side-name')].filter(n => n.getBoundingClientRect().width > 0).length,
+    mast: document.querySelector('.masthead .edition').textContent, title: document.title, w: document.getElementById('btn-start').getBoundingClientRect().width }));
+  ok(plain.club === 0 && plain.label === 'START WORLD CUP' && /win the World Cup/.test(plain.sub) && plain.red && plain.names === 0 && plain.w > 300,
+    'without ?club=1 the front screen is today\'s: one START WORLD CUP button and no club door');
+  ok(plain.mast === 'World Cup Game' && /World Cup/.test(plain.title), `without ?club=1 the game is named as it is today (${plain.mast})`);
+  {
+    const two = await open('/soccer/?club=1', { width: 390, height: 844 });
+    const front = await two.page.evaluate(() => {
+      const r = id => document.getElementById(id).getBoundingClientRect(), c = r('btn-club'), w = r('btn-start'), box = r('home-sides');
+      return { both: c.width > 60 && w.width > 60 && !document.getElementById('btn-club').disabled && !document.getElementById('btn-start').disabled,
+        row: Math.abs(c.bottom - w.bottom) < 4 && c.right <= w.left, wider: document.querySelector('.side-club').getBoundingClientRect().width > document.querySelector('.side-wc').getBoundingClientRect().width,
+        fits: box.left >= 0 && box.right <= innerWidth, clipped: [...document.querySelectorAll('#home-sides *')].filter(n => n.scrollWidth > n.clientWidth + 1).length,
+        labels: [...document.querySelectorAll('#home-sides .btn-label')].map(n => n.textContent).join(), names: [...document.querySelectorAll('#home-sides .side-name')].map(n => n.textContent).join(),
+        mast: document.querySelector('.masthead .edition').textContent };
+    });
+    ok(front.both && front.row && front.wider && front.fits && front.clipped === 0 && front.labels === 'PLAY,PLAY' && front.names === 'Club Season,World Cup Side',
+      `with ?club=1 the front screen shows both sides side by side on a phone, club wider, each with its own Play (${front.names})`);
+    ok(front.mast === 'Club & Country', `with ?club=1 the masthead names both sides (${front.mast})`);
+    await two.page.click('#btn-start');
+    ok(await two.page.evaluate(() => !sideClub && !document.getElementById('screen-start').classList.contains('active')), 'the World Cup side\'s Play starts a World Cup draft');
+    await two.ctx.close();
+  }
   // a World Cup draft still spins a nation and a year
   const wcSpin = await page.evaluate(async () => {
     sideClub = false; draftType = 'quick'; gameMode = 'easy'; gs = G.createGameState(); goToHome(); startSpin();
@@ -260,7 +309,8 @@ const visibleText = (page) => page.evaluate(() => {
 }
 
 for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['desktop', { width: 1440, height: 900 }]]) {
-  const { ctx, page, supa, errors } = await open('/soccer/?club=1', viewport);
+  const { ctx, page, supa, errors, guestPosts, rpcBodies } = await open('/soccer/?club=1', viewport);
+  const signedIn = label === 'desktop';   // the phone plays as a guest, the desktop as an account
   ok(await page.evaluate(() => getComputedStyle(document.getElementById('btn-club')).display !== 'none'), `${label}: ?club=1 shows the club door`);
   const shot = async (name) => { if (shots) await page.screenshot({ path: `${shots}/club-${label}-${name}.png` }); };
   await shot('start');
@@ -301,9 +351,9 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
   }
   ok(seen.every(x => x.isClubSpin && /^\d{4}s$/.test(x.era) && x.n >= 6 && x.open >= 1), `${label}: eleven spins, each a club and a decade with a man to draft`);
   ok(seen.every(x => x.header === `${x.club.toUpperCase()} ${x.era}`), `${label}: the squad header names the club and decade (${seen[0].header})`);
-  const picks = await page.evaluate(() => gs.picks.map(pk => ({ k: RTPClub.personKey(pk.player), id: pk.player.player_id, real: !!playerById(pk.player.player_id) })));
+  const picks = await page.evaluate(() => gs.picks.map(pk => ({ k: RTPClub.personKey(pk.player), id: pk.player.player_id, real: !!playerById(pk.player.player_id) || (/^Q\d+$/.test(pk.player.player_id) && pk.player.club_side.rated === 'rule') })));
   ok(new Set(picks.map(p => p.k)).size === 11, `${label}: eleven different men drafted`);
-  ok(picks.every(p => p.real), `${label}: every pick is a real player id the boards can resolve`);
+  ok(picks.every(p => p.real), `${label}: every pick is a World Cup player's id or a club pool man's (the two kinds the season board accepts)`);
   // the reveal, then the season
   await page.waitForFunction(() => { const b = document.getElementById('btn-reveal-go'); return b && b.classList.contains('show'); }, null, { timeout: 60000 });
   said.push(await visibleText(page));
@@ -348,7 +398,51 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
     }
   }
   await shot('season-final');
+  if (signedIn) await page.evaluate(() => { authUser = { id: 'u-test' }; sbAccessToken = 'tok'; authProfile = { username: 'Real', current_streak: 0 }; });
+  // The phone run always reaches the cup (its table is set to nine wins), so the live cup is
+  // always walked. The desktop run takes what its season gave it.
+  if (!signedIn || process.env.CLUB_FORCE_CUP) await page.evaluate(() => { SEASONRUN.season.rows[0] = { p: 9, w: 9, d: 0, l: 0, gf: 20, ga: 2, pts: 27 }; renderSeason(); });
+  const inCup = await page.evaluate(() => RTPClub.seasonTable(SEASONRUN.season).find(r => r.you).pos <= RTPClub.SEASON.cupSpots);
   await page.click('#cs-cup');
+  if (inCup) {
+    // The Club Cup is played on the live match screen: a semi-final, and the final if it is won.
+    await page.waitForFunction(() => document.getElementById('screen-sim').classList.contains('active') && !!document.querySelector('#sim-content .sb-wrap'), null, { timeout: 5000 });
+    const live = await page.evaluate(() => ({ stage: SEASONRUN.stage, board: !!SEASONRUN.board, head: document.querySelector('#sim-content .sb-tournament').textContent,
+      round: document.querySelector('#sim-content .sim-round-header').textContent, vs: document.querySelector('#sim-content .sim-vs').textContent,
+      opp: SEASONRUN.cup.semi.opp.name, chip: !!document.querySelector('#sim-content .sim-vs .club-ico') }));
+    ok(live.stage === 'cup' && !live.board && /THE CLUB CUP/.test(live.head) && /SEMI-FINAL/i.test(live.round) && live.vs.includes(live.opp) && live.chip,
+      `${label}: the cup's semi-final opens on the live match screen, against a club, and nothing is posted yet (${live.head} · ${live.round} · ${live.vs.trim()})`);
+    if (shots) { await page.waitForTimeout(1500); await shot('cup-live'); }
+    const seen = [];
+    if (signedIn) {
+      // The desktop run, when it reaches the cup, skips it: Skip to result ends every tie with no tap.
+      await page.click('#sim-skip-btn');
+      await page.waitForFunction(() => SEASONRUN.stage === 'done', null, { timeout: 8000 });
+      ok(await page.evaluate(() => document.querySelectorAll('#sim-content .sb-wrap').length === (SEASONRUN.cup.final ? 2 : 1)), `${label}: Skip to result runs the cup through to the season's result with no tap`);
+    }
+    for (let k = 0; !signedIn && k < 400; k++) {
+      const st = await page.evaluate(() => {
+        const b = document.querySelector('#sim-content .cs-cup-next:not([data-seen])');
+        if (!b) return { stage: SEASONRUN.stage };
+        b.setAttribute('data-seen', '1');
+        const card = b.closest('.sim-card');
+        return { stage: SEASONRUN.stage, btn: b.textContent, stamp: card.querySelector('.mp-inline-stamp').textContent,
+          score: card.querySelector('.sb-score-user').textContent + '-' + card.querySelector('.sb-score-opp').textContent, text: card.innerText };
+      });
+      if (st.btn) { await shot('cup-tie-' + (seen.length + 1)); seen.push(st); said.push(st.text); await page.click('#sim-content .cs-cup-next[data-seen]:not([disabled])'); await page.evaluate(() => document.querySelectorAll('#sim-content .cs-cup-next[data-seen]').forEach(b => { b.disabled = true; })); }
+      if (st.stage === 'done') break;
+      if (k === 2) await page.evaluate(() => { const b = document.getElementById('sim-skip-btn'); if (b && SEASONRUN.stage === 'cup' && !document.querySelector('#sim-content .cs-cup-next')) simSetRate(2); });
+      await page.waitForTimeout(150);
+    }
+    const cupNow = await page.evaluate(() => { const c = SEASONRUN.cup; return { semi: c.semi.gf + '-' + c.semi.ga, semiWon: c.semi.won, final: c.final ? c.final.gf + '-' + c.final.ga : null, finalWon: c.final ? c.final.won : null, result: c.result, scorers: c.semi.scorers }; });
+    if (!signedIn) ok(seen.length === (cupNow.final ? 2 : 1) && seen[0].score === cupNow.semi && (!cupNow.final || seen[1].score === cupNow.final),
+      `${label}: the live screen plays the ties the season decided, score for score (${seen.map(x => x.score).join(', ')})`);
+    if (!signedIn) ok(seen[0].btn === (cupNow.final ? 'Play the final' : 'See your season') && (cupNow.semiWon ? /final/i.test(seen[0].stamp) : /semi/i.test(seen[0].stamp))
+      && (!cupNow.final || (seen[1].btn === 'See your season' && (cupNow.finalWon ? /winners/i.test(seen[1].stamp) : /beaten/i.test(seen[1].stamp)))),
+      `${label}: each tie ends with its result and one button on (${seen.map(x => x.stamp + ' / ' + x.btn).join(' ; ')})`);
+  }
+  await page.waitForFunction(() => SEASONRUN.board && SEASONRUN.board.state !== 'posting', null, { timeout: 60000 });
+  ok(await page.evaluate(() => document.getElementById('screen-season').classList.contains('active') && document.getElementById('sim-controls').classList.contains('hidden')), `${label}: the season's result screen is back up after the cup`);
   await page.waitForTimeout(200);
   said.push(await visibleText(page));
   await shot('season-done');
@@ -358,9 +452,28 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
       text: document.getElementById('season-content').innerText, modal: document.getElementById('entry-bg').classList.contains('show') };
   });
   ok(res.stage === 'done' && res.sum === 90 && res.qualified === (res.pos <= 4), `${label}: the season ends after nine matchdays; the top four, and only they, play the cup (finished ${res.pos}, ${res.pts} pts)`);
-  ok(/not ranked yet/i.test(res.text) && !res.modal, `${label}: the result says the run is not ranked yet, and no modal opens`);
-  const writes = supa.filter(r => /rpc\/(submit_draft|submit_daily|create_friendly_challenge|refresh_my_badges)|^POST/.test(r));
-  ok(writes.length === 0, `${label}: a club run writes nothing to the server (${writes.length} writes${writes.length ? ': ' + writes.join(', ') : ''})`);
+  // the season board: one post, then the rank
+  ok(/Season rank\s*#12\s*of 345/i.test(res.text.replace(/\n/g, ' ')) && !res.modal, `${label}: the result shows the season's rank, and no modal opens`);
+  const sent = signedIn ? Object.fromEntries(Object.entries(rpcBodies.season || {}).map(([k, v]) => [k.replace(/^p_/, ''), v])) : guestPosts.find(b => b.action === 'season');
+  ok(!!sent && sent.won + sent.drawn + sent.lost === 9 && sent.won * 3 + sent.drawn === res.pts && sent.position === res.pos && sent.cup === (res.result || 'none')
+     && sent.player_ids.length === 11 && sent.draft_type === 'full' && !('points' in sent) && !('name' in sent), `${label}: one season is posted, the one that was played, with no points or name of the page's own`);
+  ok(rpcBodies.rank && rpcBodies.rank.p_points === res.pts && rpcBodies.rank.p_draft_type === 'full', `${label}: the rank is asked for the season's own points`);
+  if (signedIn) {
+    ok(/^Bearer tok$/.test(rpcBodies.seasonAuth || '') && guestPosts.length === 0 && !/free account|Sign in/i.test(res.text), `${label}: an account posts as itself and is not asked to sign in`);
+  } else {
+    ok(rpcBodies.guestSeason && /^[0-9a-f-]{36}$/.test(rpcBodies.guestSeason.p_guest) && rpcBodies.guestSeason.p_guest !== sent.device && !supa.some(r => /submit_club_season/.test(r)), `${label}: a guest posts through the Function, under a derived id`);
+    ok(/on the board as SillyStriker46/i.test(res.text.replace(/\n/g, ' ')) && /free account/i.test(res.text) && await page.evaluate(() => localStorage.getItem('rtp_guest_season') === '1'), `${label}: a guest sees the generated name and the ask for an account, and the device remembers to claim`);
+  }
+  const writes = supa.filter(r => /^POST/.test(r) && !/rpc\/(club_season_rank|submit_club_season)$/.test(r));
+  ok(writes.length === 0 && supa.filter(r => /submit_club_season/.test(r)).length + guestPosts.filter(b => b.action === 'season').length === 1, `${label}: a club run makes one write, its season (${writes.length} others${writes.length ? ': ' + writes.join(', ') : ''})`);
+  // the board opens on a tap, and marks the guest and the player's own row
+  ok(!supa.some(r => /club_season_board/.test(r)), `${label}: the board's rows are not read until the player opens it`);
+  await page.click('#cs-board');
+  await page.waitForFunction(() => document.querySelectorAll('#season-list .lb-row').length === 3, null, { timeout: 10000 });
+  const bd = await page.evaluate(() => ({ html: document.getElementById('season-list').innerHTML, you: (document.querySelector('#season-list .lb-row.you .lb-nm') || {}).textContent || '' }));
+  ok((bd.html.match(/lb-guest/g) || []).length === 1 && (signedIn ? /Real/.test(bd.you) : /SillyStriker46/.test(bd.you)), `${label}: the board lists the seasons, tags the guest, and marks the player's own row`);
+  said.push(await page.evaluate(() => document.getElementById('season-bg').innerText));
+  await page.evaluate(() => document.getElementById('season-close').click());
   const wcSaid = said.join('\n').split('\n').filter(l => /world cup/i.test(l));
   ok(wcSaid.length === 0, `${label}: no screen of a club run says "World Cup"${wcSaid.length ? ': ' + wcSaid.slice(0, 4).join(' | ') : ''}`);
   // another season stays on the club side

@@ -69,6 +69,12 @@ delete from daily_results; update profiles set current_streak = 0, longest_strea
 
 \i supabase/189_soccer_daily_guest.sql
 \i supabase/189_soccer_daily_guest.sql
+-- 192 makes the board view run as the reader. Twice, and 189 again between: a re-run of 189
+-- puts the old view back, and 192 must bring it home again.
+\i supabase/192_soccer_daily_board_invoker.sql
+\i supabase/189_soccer_daily_guest.sql
+\i supabase/192_soccer_daily_board_invoker.sql
+\i supabase/192_soccer_daily_board_invoker.sql
 
 create or replace function pg_temp.must_fail(sql text, what text) returns void language plpgsql as $$
 begin
@@ -198,5 +204,48 @@ begin
   if exists (select 1 from soccer_daily_guest where date = today - 61) then raise exception 'a 61 day old guest row was kept'; end if;
   if not exists (select 1 from soccer_daily_guest where date = today - 59) then raise exception 'a 59 day old guest row was pruned'; end if;
 end $$;
+
+-- 192: the board view runs as the reader, shows a browser role exactly what the owner sees,
+-- and the guest id stays unreadable everywhere
+do $$ begin
+  if not coalesce((select reloptions::text like '%security_invoker=true%' from pg_class where oid = 'public.daily_board'::regclass), false) then
+    raise exception 'daily_board still runs as its owner';
+  end if;
+  if has_column_privilege('anon', 'public.soccer_daily_guest', 'guest', 'select') or has_column_privilege('authenticated', 'public.soccer_daily_guest', 'guest', 'select')
+     or has_column_privilege('anon', 'public.soccer_daily_guest', 'theme_id', 'select') then
+    raise exception 'a browser role can read the guest id';
+  end if;
+  if has_table_privilege('anon', 'public.soccer_daily_guest', 'insert, update, delete') or has_table_privilege('authenticated', 'public.soccer_daily_guest', 'insert, update, delete')
+     or has_table_privilege('anon', 'public.daily_board', 'insert, update, delete') then
+    raise exception 'a browser role can write a guest day';
+  end if;
+end $$;
+insert into soccer_daily_guest (guest, date, overall, name) values ('99999999-9999-4999-8999-999999999999', (now() at time zone 'utc')::date, 77.7, 'InvokerCheck77');
+select count(*) as owner_rows, count(*) filter (where guest) as owner_guests from public.daily_board \gset
+set role anon;
+select count(*) as anon_rows, count(*) filter (where guest) as anon_guests from public.daily_board \gset
+do $$ begin
+  begin perform guest from public.soccer_daily_guest; raise exception 'HOLE: anon read the guest id';
+  exception when insufficient_privilege then null; end;
+  begin perform * from public.soccer_daily_guest; raise exception 'HOLE: anon read the whole guest table';
+  exception when insufficient_privilege then null; end;
+  begin perform 1 from public.soccer_daily_guest_posts; raise exception 'HOLE: anon read the ip keys';
+  exception when insufficient_privilege then null; end;
+  begin update public.soccer_daily_guest set overall = 99; raise exception 'HOLE: anon updated a guest day';
+  exception when insufficient_privilege then null; end;
+  begin delete from public.soccer_daily_guest; raise exception 'HOLE: anon deleted guest days';
+  exception when insufficient_privilege then null; end;
+  begin delete from public.daily_board; raise exception 'HOLE: anon deleted from the board';
+  exception when insufficient_privilege then null; when others then null; end;
+end $$;
+set role authenticated;
+select count(*) as acct_rows from public.daily_board \gset
+reset role;
+select (:anon_rows = :owner_rows and :acct_rows = :owner_rows and :anon_guests = :owner_guests and :owner_guests > 0) as same_board \gset
+\if :same_board
+\else
+  \echo 'FAIL: a browser role does not see the board the owner sees'
+  \quit 1
+\endif
 
 \echo 'soccer_daily_guest_test: all passed'

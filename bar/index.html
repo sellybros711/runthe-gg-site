@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#120c0b">
+<title>Run The Bar</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<style>
+:root{--amber:#ffb347;--amber2:#ffcf7a;--amberD:#d9831c;--ink:#fff3df;--ink2:rgba(255,243,223,.66);--glass:rgba(34,22,17,.78);--glass2:rgba(52,34,26,.9);--line:rgba(255,220,170,.14);
+  --ok:#5fd38a;--warn:#ffd24a;--hot:#ff8a3d;--bad:#ff5a5a;--edge:inset 0 1px 0 rgba(255,230,190,.16),inset 0 0 0 1px rgba(255,220,170,.08);--lift:0 10px 28px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.35);
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#120c0b;color:var(--ink);font:600 15px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;-webkit-font-smoothing:antialiased}
+body{touch-action:none;user-select:none;-webkit-user-select:none}
+button{font-family:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid var(--amber2);outline-offset:2px}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);box-shadow:var(--edge),var(--lift)}
+
+/* the top bar: night and clock, tonight's take toward the goal, stars, the menu */
+#top{position:fixed;top:0;left:0;right:0;z-index:6;padding:calc(var(--st) + 8px) 10px 0;display:flex;gap:8px;pointer-events:none}
+.pill{border-radius:18px;padding:7px 12px 8px;min-height:50px;display:flex;flex-direction:column;justify-content:center}
+.pill small{font-size:10.5px;font-weight:800;color:var(--ink2);text-transform:uppercase;letter-spacing:.07em;white-space:nowrap}
+.pill b{font-size:19px;font-weight:850;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:4px;white-space:nowrap}
+#takePill{flex:1;min-width:0}
+#take{display:inline-block;transition:transform .2s}
+#take.bump{transform:scale(1.14);color:var(--ok)}
+#goalBar{height:5px;border-radius:3px;background:rgba(255,230,190,.14);margin-top:5px;overflow:hidden}
+#goalFill{height:100%;width:0;background:linear-gradient(90deg,var(--amber2),var(--amber));border-radius:3px;transition:width .5s cubic-bezier(.3,.8,.3,1)}
+#goalFill.met{background:linear-gradient(90deg,#8ee6a8,var(--ok))}
+#menuBtn{pointer-events:auto;border:0;width:50px;border-radius:18px;display:flex;align-items:center;justify-content:center;padding:0}
+#menuBtn svg{width:22px;height:22px}
+.star{color:var(--amber)}
+
+/* the overlays that ride on the 3D room: station tiles, patrons' bubbles, floats */
+#over{position:fixed;inset:0;z-index:4;pointer-events:none}
+#rail{position:fixed;right:8px;top:calc(var(--st) + 74px);z-index:5;display:flex;flex-direction:column;gap:5px;max-height:calc(100% - var(--st) - 170px);flex-wrap:wrap;align-content:flex-start}
+body.pov #rail,body.after #rail{display:none}
+.tile{position:relative;pointer-events:auto;border:0;width:52px;height:50px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;
+  font:800 9.5px system-ui,sans-serif;letter-spacing:.02em;transition:opacity .2s,box-shadow .2s;will-change:transform}
+.tile svg{width:22px;height:22px}
+.tile .badge{position:absolute;right:-6px;top:-6px;font-style:normal;font:900 10px system-ui,sans-serif;background:var(--glass2);border-radius:999px;padding:2px 5px;display:none}
+.tile .badge:not(:empty){display:block}
+.tile .badge.up{background:var(--ok);color:#10301c}
+#nightLabel.hh{color:var(--amber2)}
+.tile.hot{box-shadow:0 0 0 3px var(--amber),var(--lift)}
+.tile.off{opacity:.35}
+.pat{position:absolute;left:0;top:0;display:flex;align-items:center;gap:4px;will-change:transform}
+.pat.up{flex-direction:column}
+.bub{pointer-events:auto;min-height:44px;min-width:44px;border-radius:16px;padding:3px 10px 3px 5px;display:flex;align-items:center;gap:5px;font:850 13px system-ui,sans-serif;position:relative;white-space:nowrap;
+  background:conic-gradient(var(--ring,var(--ok)) calc(var(--p,1) * 360deg),rgba(255,255,255,.12) 0) border-box;border:3px solid transparent;isolation:isolate;box-shadow:var(--lift)}
+.bub::before{content:"";position:absolute;inset:0;border-radius:13px;background:var(--glass2);z-index:-1}
+.bub svg{width:24px;height:24px;flex:none}
+.bub i{display:block;font-style:normal;font-size:10px;color:var(--ink2);font-weight:800;margin-top:-1px}
+.bub span{display:flex;flex-direction:column;line-height:1.1}
+.bub.tab{--ring:var(--amber)}
+.bub.ride{--ring:#7ab8ff;animation:beat 1.2s ease-in-out infinite}
+.bub.hot{animation:beat 1.2s ease-in-out infinite}
+@keyframes beat{50%{transform:scale(1.08)}}
+.tag{pointer-events:auto;border:0;border-radius:999px;padding:3px 9px 3px 7px;font:850 11px system-ui,sans-serif;display:flex;align-items:center;gap:5px;min-height:28px;background:var(--glass2);box-shadow:var(--lift);white-space:nowrap}
+.pat.mini .tag{display:none}
+.pat.mini .bub{padding:3px;min-width:44px;justify-content:center}
+.pat.mini .bub span{display:none}
+.edgechip{position:fixed;top:auto;bottom:calc(var(--sb) + 140px);z-index:6;border:0;min-height:44px;padding:0 14px;border-radius:16px;font:850 14px system-ui,sans-serif;color:var(--ink)}
+.edgechip.l{left:8px}
+.edgechip.r{right:68px}
+body.pov .edgechip,body.after .edgechip{display:none!important}
+.tag::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c,#8a7d70);flex:none}
+.tag em{font-style:normal;text-transform:uppercase;letter-spacing:.04em;font-size:10px;color:var(--c)}
+.float{position:absolute;left:0;top:0;pointer-events:none;font-weight:900;font-size:16px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 12px rgba(0,0,0,.4);white-space:nowrap;animation:rise 1.6s cubic-bezier(.2,.8,.3,1) forwards}
+.float.say{font-size:13px;font-weight:800;background:#fff3df;color:#2a1a12;text-shadow:none;border-radius:12px;padding:5px 9px;animation-duration:2.4s}
+.float.cash{color:var(--ok);font-size:19px}
+.float.good{color:var(--amber2)}
+.float.bad{color:var(--bad)}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}12%{opacity:1;transform:translate(-50%,-80%) scale(1.06)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-190%)}}
+
+/* the goal line: what to do next */
+#goal{position:fixed;left:0;right:0;bottom:calc(var(--sb) + 12px);z-index:6;padding:0 12px;display:flex;justify-content:center;pointer-events:none}
+#goalText{background:linear-gradient(180deg,rgba(255,191,92,.97),rgba(232,145,40,.97));color:#2a1608;font-weight:850;font-size:15.5px;border-radius:20px;padding:11px 16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),var(--lift);max-width:520px;text-align:center;transition:transform .25s cubic-bezier(.2,.9,.3,1.3)}
+#goalText.pop{transform:translateY(-4px) scale(1.04)}
+#goalText:empty{display:none}
+
+/* the pour, up close: the drink's name over the glass, one big button under the thumb */
+#pour{position:fixed;left:0;right:0;bottom:calc(var(--sb) + 70px);z-index:7;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;opacity:0;transform:translateY(30px);transition:opacity .2s,transform .25s cubic-bezier(.2,.9,.3,1.1);visibility:hidden}
+#pour.on{opacity:1;transform:none;visibility:visible}
+#pourHead{position:fixed;left:50%;top:calc(var(--st) + 74px);transform:translateX(-50%);text-align:center;pointer-events:none}
+#pourName{display:block;font:900 22px system-ui,sans-serif;color:#fff3df;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+#pourWait{font-weight:800;color:var(--ink2);font-size:13px}
+#pourHint{font-weight:800;font-size:14px;color:#fff3df;text-shadow:0 1px 4px #000;background:rgba(20,12,9,.55);padding:6px 12px;border-radius:12px}
+#pourHint i{font-style:normal;color:var(--ok)}
+#hold{pointer-events:auto;border:0;width:112px;height:112px;border-radius:50%;background:radial-gradient(circle at 50% 35%,var(--amber2),var(--amberD));color:#2a1608;font:900 17px system-ui,sans-serif;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 10px 24px rgba(0,0,0,.5),0 0 0 6px rgba(255,191,92,.18);touch-action:none}
+#hold.down{transform:scale(.93);filter:brightness(1.12)}
+body.pov #top .pill:not(:first-child){opacity:.75}
+body.pov #goal{display:none}
+.float.big{font-size:34px;font-weight:900;animation-duration:1.6s}
+.float.big small{display:block;font-size:17px;text-align:center;color:var(--amber2)}
+
+/* the tray: always in view during service, a spot for every drink it holds */
+#tray{position:fixed;left:12px;bottom:calc(var(--sb) + 70px);z-index:6;display:none;align-items:center;gap:8px;border-radius:18px;padding:6px 8px 6px 12px}
+#tray.on{display:flex}
+#tray.pop{animation:trayPop .35s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes trayPop{40%{transform:scale(1.12)}}
+#trayItems{display:flex;align-items:center;gap:6px}
+#trayItems b{font:900 11px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--amber2)}
+#trayItems .slots{display:flex;gap:4px}
+#trayItems .tslot{width:34px;height:34px;border-radius:50%;border:2px dashed rgba(255,207,122,.45);display:flex;align-items:center;justify-content:center}
+#trayItems .tslot.on{border:2px solid var(--amber2);background:rgba(255,191,92,.15)}
+#trayItems .tslot svg{width:24px;height:24px}
+#trayItems small{font-weight:800;color:var(--ink2);font-size:11px;white-space:nowrap}
+#tray.full #trayItems small{color:var(--amber2)}
+#dumpBtn{border:0;min-height:44px;border-radius:14px;padding:0 12px;font:850 13px system-ui,sans-serif;background:rgba(255,230,190,.1)}
+#pourTray{font-weight:850;color:var(--amber2);font-size:13px;display:block;margin-top:2px}
+
+/* TROUBLE: the choice card and the fight */
+.bub.trouble{--ring:var(--bad);animation:beat .8s ease-in-out infinite}
+.bub .bang{width:24px;height:24px;border-radius:50%;background:var(--bad);color:#fff;display:flex;align-items:center;justify-content:center;font:900 16px system-ui,sans-serif}
+#troubleCard .btns{flex-direction:row;flex-wrap:wrap}
+#troubleCard .btns .btn{flex:1;min-width:30%}
+#fight{position:fixed;left:50%;bottom:calc(var(--sb) + 80px);z-index:9;width:min(380px,calc(100% - 24px));transform:translate(-50%,140%);visibility:hidden;transition:transform .2s,visibility .2s;border-radius:24px;padding:14px;text-align:center}
+#fight.on{transform:translate(-50%,0);visibility:visible}
+#fight h3{margin:0 0 8px;font-size:18px;font-weight:900}
+#fightBar{position:relative;height:30px;border-radius:15px;background:rgba(255,255,255,.08);overflow:hidden;margin-bottom:6px}
+#fightZone{position:absolute;top:0;bottom:0;background:rgba(95,211,138,.45)}
+#fightMark{position:absolute;top:-2px;bottom:-2px;width:6px;margin-left:-3px;background:#fff;border-radius:3px;box-shadow:0 0 10px #fff}
+#fightPips{font-weight:800;color:var(--ink2);font-size:13px;margin-bottom:10px}
+#fightSwing{min-height:72px;font-size:22px}
+#fightEnd{display:flex;gap:8px}
+#fightEnd .btn{flex:1}
+#meBtn{position:fixed;left:12px;bottom:calc(var(--sb) + 136px);z-index:6;border:0;min-height:44px;border-radius:16px;padding:6px 12px;font:850 13px system-ui,sans-serif;display:flex;flex-direction:column;align-items:flex-start}
+#meBtn small{font-weight:700;color:var(--ink2);font-size:11px}
+#view{transition:filter .6s}
+body.fighting #goal,body.fighting #tray,body.fighting #meBtn{display:none!important}
+
+/* DECORATE: a sheet of tabs and rows; while placing it shrinks to a bar */
+#decoBtn{position:fixed;left:12px;bottom:calc(var(--sb) + 70px);z-index:6;display:none;width:auto}
+body.after #decoBtn{display:block}
+body.decorating #decoBtn,body.decorating #endNight,body.decorating #padCard{display:none!important}
+#deco{position:fixed;left:0;right:0;bottom:0;z-index:9;max-height:62%;display:flex;flex-direction:column;border-radius:24px 24px 0 0;padding:12px 12px calc(var(--sb) + 10px);transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.9,.3,1.05);visibility:hidden}
+#deco.on{transform:none;visibility:visible}
+#deco.min{transform:translateY(105%)}
+#decoTop,#decoTabs{flex:none}
+#decoTop{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#decoTop h3{margin:0;font-size:19px;font-weight:900;flex:1}
+#decoCash{font-weight:850;color:var(--amber2);font-size:14px;white-space:nowrap}
+#decoClose{border:0;min-width:44px;min-height:44px;border-radius:14px;background:rgba(255,230,190,.1);font:850 14px system-ui,sans-serif}
+#decoTabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+#decoTabs button{border:0;min-height:44px;padding:0 14px;border-radius:14px;background:rgba(255,230,190,.08);font:850 14px system-ui,sans-serif;white-space:nowrap}
+#decoTabs button.on{background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608}
+#decoList{overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px 0 6px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+#decoList h4{margin:8px 2px 0;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2)}
+.item{border:0;min-height:52px;border-radius:16px;background:rgba(255,230,190,.07);display:flex;align-items:center;gap:10px;padding:6px 12px;text-align:left}
+.item span{flex:1;min-width:0;display:flex;flex-direction:column}
+.item b{font-size:15px}
+.item small{color:var(--ink2);font-weight:700;font-size:12px}
+.item em{font-style:normal;font-weight:900;color:var(--amber2);white-space:nowrap}
+.item.locked{opacity:.5}
+.item .sw{width:34px;height:34px;border-radius:10px;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.hintp{color:var(--ink2);font-weight:700;font-size:13px;margin:6px 2px}
+.rename{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.rename label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2);font-weight:800}
+.rename div{display:flex;gap:6px}
+.rename input{flex:1;min-width:0;min-height:44px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--ink);font:800 16px system-ui,sans-serif;padding:0 12px;user-select:text;-webkit-user-select:text;touch-action:auto}
+.rename button{border:0;min-height:44px;min-width:64px;border-radius:14px;background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608;font:850 15px system-ui,sans-serif}
+#placeBar{position:fixed;left:8px;right:8px;bottom:calc(var(--sb) + 10px);z-index:9;border-radius:22px;padding:10px 12px;display:none;flex-direction:column;gap:8px}
+#placeBar.on{display:flex}
+#placeBar p{margin:0;font-weight:750;color:var(--ink2);font-size:13px}
+#placeBar p b{color:var(--ink);font-size:15px;margin-right:6px}
+#placeBtns{display:flex;gap:6px}
+#placeBtns button{border:0;min-height:48px;border-radius:14px;padding:0 12px;font:850 14px system-ui,sans-serif;background:rgba(255,230,190,.1)}
+#placeBtns #placeOk{flex:1;background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608}
+#placeBtns #placeOk[disabled]{opacity:.45}
+#slots{position:fixed;inset:0;z-index:8;pointer-events:none}
+.slot{position:absolute;left:0;top:0;pointer-events:auto;width:44px;height:44px;border-radius:50%;border:3px dashed var(--amber2);background:rgba(255,191,92,.2);animation:beat 1.2s ease-in-out infinite}
+body.decorating #goal{bottom:auto;top:calc(var(--st) + 66px)}
+.feat{margin:0 0 10px;padding:10px 12px;border-radius:16px;background:linear-gradient(180deg,rgba(255,207,122,.22),rgba(255,179,71,.12));box-shadow:inset 0 0 0 1px rgba(255,207,122,.35)}
+.feat b{display:block;color:var(--amber2)}
+.feat span{font-weight:700;font-size:13px}
+
+/* the cards: the night's results, a pad, the menu, how it works */
+.card{position:fixed;left:50%;bottom:calc(var(--sb) + 14px);z-index:9;width:min(420px,calc(100% - 20px));transform:translate(-50%,130%);visibility:hidden;transition:transform .3s,visibility .3s cubic-bezier(.2,.9,.3,1.05);border-radius:26px;padding:18px 18px 16px;max-height:calc(100% - var(--st) - 40px);overflow:auto}
+.card.on{transform:translate(-50%,0);visibility:visible}
+.card h2{margin:0 0 4px;font-size:22px;font-weight:900}
+.card p{margin:0 0 12px;color:var(--ink2);font-weight:700}
+.rows{display:grid;grid-template-columns:1fr auto;gap:7px 12px;margin:10px 0 14px;font-size:15px}
+.rows span{color:var(--ink2);font-weight:700}
+.rows b{text-align:right;font-variant-numeric:tabular-nums}
+.btn{border:0;min-height:52px;border-radius:18px;padding:0 20px;font:850 16px system-ui,sans-serif;background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 6px 16px rgba(0,0,0,.35);width:100%}
+.btn.ghost{background:rgba(255,230,190,.1);color:var(--ink);box-shadow:var(--edge)}
+.btn[disabled]{opacity:.45}
+.btns{display:flex;flex-direction:column;gap:8px}
+#endNight{position:fixed;right:12px;width:auto;bottom:calc(var(--sb) + 70px);z-index:6;display:none;width:auto}
+body.after #endNight{display:block}
+#eventChip{position:fixed;left:10px;top:calc(var(--st) + 66px);z-index:6;border-radius:999px;padding:6px 12px;font:900 12px system-ui,sans-serif;color:var(--amber2);text-transform:uppercase;letter-spacing:.06em}
+#banner{position:fixed;left:0;right:0;top:38%;z-index:8;text-align:center;font:900 44px system-ui,sans-serif;color:var(--amber2);text-shadow:0 4px 0 rgba(0,0,0,.4),0 0 30px rgba(255,160,60,.6);pointer-events:none;opacity:0;transform:scale(.8);transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.3,1.4)}
+#banner.on{opacity:1;transform:scale(1)}
+#how ul{margin:0 0 14px;padding-left:20px;line-height:1.45;font-weight:650}
+#how li{margin-bottom:6px}
+#scrim{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.35);display:none}
+#scrim.on{display:block}
+#cutMenu{position:fixed;z-index:9;display:none;border-radius:16px;padding:6px;gap:6px;flex-direction:column}
+#cutMenu.on{display:flex}
+#cutMenu button{min-height:44px;border:0;border-radius:12px;background:rgba(255,230,190,.1);font:850 14px system-ui,sans-serif;padding:0 16px}
+#dbg{position:fixed;left:6px;bottom:calc(var(--sb) + 64px);z-index:6;font:600 11px ui-monospace,monospace;color:var(--ink2);display:none;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="over"></div>
+<div id="rail"></div>
+
+<div id="top">
+  <div class="pill glass"><small id="nightLabel">Night 1</small><b id="clock">6:00 PM</b></div>
+  <div class="pill glass" id="takePill"><small id="goalLabel">Tonight</small><b><span id="take">$0</span><small id="goalOf"></small></b><div id="goalBar"><div id="goalFill"></div></div></div>
+  <div class="pill glass"><small>Stars</small><b><span class="star">&#9733;</span><span id="stars">-</span></b></div>
+  <button id="menuBtn" class="glass" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+</div>
+
+<div id="pour" aria-live="polite">
+  <div id="pourHead"><b id="pourName">Lager</b><span id="pourWait"></span><span id="pourTray"></span></div>
+  <div id="pourHint">Hold. Let go between the <i>green rings</i>.</div>
+  <button id="hold" aria-label="Hold to pour">HOLD</button>
+</div>
+
+<div id="goal"><div id="goalText"></div></div>
+<div id="banner"></div>
+<div id="eventChip" class="glass" style="display:none"></div>
+<button id="endNight" class="btn">Open tomorrow</button>
+<button id="decoBtn" class="btn ghost glass">Decorate</button>
+<div id="tray" class="glass"><div id="trayItems"></div><button id="dumpBtn">Pour out</button></div>
+<div id="slots"></div>
+<button id="meBtn" class="glass">Have one</button>
+<section id="troubleCard" class="card glass" aria-label="Trouble">
+  <h2 id="troubleName">Trouble</h2>
+  <p>Your call.</p>
+  <div class="btns"><button class="btn" id="kickBtn">Kick them out</button><button class="btn ghost" id="stayBtn">Let them stay</button><button class="btn ghost" id="fightBtn">Fight</button></div>
+</section>
+<section id="fight" class="glass" aria-label="Fight">
+  <h3 id="fightTitle">Swing when the marker is in the green.</h3>
+  <div id="fightBar"><div id="fightZone"></div><div id="fightMark"></div></div>
+  <div id="fightPips"></div>
+  <button class="btn" id="fightSwing">SWING</button>
+  <div id="fightEnd"><button class="btn" id="walkBtn">Walk them out</button><button class="btn ghost" id="keepBtn">Keep swinging</button></div>
+</section>
+<section id="deco" class="glass" aria-label="Decorate">
+  <div id="decoTop"><h3>Decorate</h3><span id="decoCash"></span><button id="decoClose" aria-label="Done decorating">Done</button></div>
+  <div id="decoTabs"></div>
+  <div id="decoList"></div>
+</section>
+<div id="placeBar" class="glass">
+  <p><b id="placeName"></b><span id="placeText"></span></p>
+  <div id="placeBtns"><button id="placeCancel">Back</button><button id="placeTurn">Turn</button><button id="placeSell">Sell</button><button id="placeOk">Place</button></div>
+</div>
+<div id="cutMenu" class="glass"><button id="cutBtn">Cut off</button></div>
+<div id="dbg"></div>
+
+<div id="scrim"></div>
+<section id="results" class="card glass" aria-label="The night's card">
+  <h2 id="resTitle">Night 1 is done</h2>
+  <p id="resLine"></p>
+  <div class="rows" id="resRows"></div>
+  <div id="resFeats"></div>
+  <div class="btns"><button class="btn" id="lockBtn">Lock up</button></div>
+</section>
+<section id="padCard" class="card glass" aria-label="Upgrade">
+  <h2 id="padName"></h2>
+  <p id="padBlurb"></p>
+  <div class="btns"><button class="btn" id="buyBtn"></button></div>
+</section>
+<section id="menu" class="card glass" aria-label="Menu">
+  <h2>Run The Bar</h2>
+  <p>Your uncle left you The Corner Tap. Make it the best bar in town.</p>
+  <div class="btns">
+    <button class="btn ghost" id="howBtn">How it works</button>
+    <button class="btn ghost" id="soundBtn">Sound: on</button>
+    <button class="btn ghost" id="resetBtn">Start over</button>
+    <button class="btn" id="closeMenu">Back to the bar</button>
+  </div>
+</section>
+<section id="how" class="card glass" aria-label="How it works" hidden>
+  <h2>How it works</h2>
+  <ul>
+    <li>Tap a tile behind the bar to walk there. Tap the floor to walk anywhere.</li>
+    <li>At a tap, the camera drops to the glass. Hold the button. Let go between the green rings. A perfect pour tips the most, and perfect pours in a row tip more.</li>
+    <li>Tap a patron's bubble to serve them or close their tab.</li>
+    <li>The colored tag is their buzz: chatty, loud, sloppy, done. Loud and chatty tip more.</li>
+    <li>Sloppy? Pour them a water. Tap the tag to cut them off.</li>
+    <li>Nobody drives home drunk. Call them a cab from the phone. A safe ride home earns stars.</li>
+    <li>You carry a tray: it holds three drinks. Pour a round, then walk it out. The tray at the bottom left shows what is on it.</li>
+    <li>After close, walk to a pad and buy upgrades. Decorate to make the bar yours: floors, walls, tables, booths, a bigger room, the patio.</li>
+    <li>Some looks unlock when you do something great. The night's card says when.</li>
+    <li>Every night is a day of the week. Fridays and Saturdays are packed. Book an event for tomorrow in Decorate, Events: trivia, a watch party, karaoke. Big nights come once a week from Chapter 2.</li>
+    <li>Sloppy patrons can start trouble. Walk over and choose: kick them out, let them stay, or fight. A brawl costs you. Swing too long and they sue. Lose and word gets out. Security handles it for you.</li>
+    <li>Have one yourself: a little makes you good company. Too many and the room gets blurry.</li>
+    <li>Rushes hit after work and late at night. Set a happy hour after close: cheaper drinks, more people.</li>
+    <li>Later the bar grows: mixed drinks are two holds (the liquor, then the mixer). Fire food at the kitchen, then grab it when it is up. Food sells, and it sobers.</li>
+  </ul>
+  <div class="btns"><button class="btn" id="howClose">Got it</button></div>
+</section>
+
+<script type="module" src="main.js?v=7"></script>
+</body>
+</html>

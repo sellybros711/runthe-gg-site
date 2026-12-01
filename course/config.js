@@ -10,19 +10,19 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 8,
+  version: 13,
   schema: 1,
 
   shift: {
     tick: 10,                 // simulation ticks a second
-    dawnS: 30,                // the mowing phase before the gates open
+    dawnS: 55,                // the mowing phase before the gates open (six greens since 2026-11-30)
     openS: 210,               // gates open, 7:00 to 19:00 in game
     closeMaxS: 150,           // after closing, groups still out get this long to finish
     afterMaxS: 300,           // after hours has no clock for the player; this is only the longest it can run
-    lastTeeS: 130,            // no tee time later than this into the open phase
+    lastTeeS: 90,             // no tee time later than this into the open phase (130 until six holes; 120 until the owner's "earlier last tee", both 2026-11-30)
     firstTeeS: 6,
     clockOpen: 7, clockClose: 19,
-    walk: 4, mower: 6, cart: 11,          // units a second
+    walk: 5.6, mower: 10, cart: 14.5,      // units a second (walking was 4: the owner found it too slow, 2026-11-30; the mower was 7.5 until six greens, the same day)
     cartDrift: 0.25, mowerDrift: 0.5,     // share of the wanted speed gained a tick
     golferWalk: 4, golferCart: 8,
     carry: 2,
@@ -41,7 +41,8 @@ export const CONFIG = {
     paceOdds: { veryFast: 0.05, fast: 0.2, normal: 0.5, slow: 0.2, verySlow: 0.05 },
     paceFactor: { veryFast: 0.7, fast: 0.85, normal: 1.0, slow: 1.3, verySlow: 1.6 },
     sizeFactor: [0.6, 0.8, 0.9, 1.0],
-    holeS: { 3: 14, 4: 20, 5: 26 },       // a foursome's time on a hole, by par
+    holeS: { 3: 10, 4: 14, 5: 18 },       // a foursome's time on a hole, by par (14, 20, 26 until 2026-11-30: the owner, "Speed up pace of play")
+    roundS: 66,               // the most a round's holes take together; more holes play each one quicker (sim.js startShift)
     cartFactor: 0.8,
     patience: { counter: 25, tee1: 30, course: 40 },
     /* THE THREE KINDS OF GROUP. Each multiplies a group's patience at the counter and on tee 1 (the
@@ -83,11 +84,23 @@ export const CONFIG = {
       snack_shack: { name: 'Snack Shack', cost: 180, buildS: 20, kind: 'unlock' },
       driving_range: { name: 'Driving Range', cost: 450, buildS: 30, kind: 'unlock' },
       bev_cart: { name: 'Beverage Cart', cost: 400, buildS: 15, kind: 'unlock' },
-      /* A hole is bought in one of its layouts (MAP.layouts), its plot mown clear, and it opens the
-         next morning. `after` is the hole that must be open first. */
+      /* A hole is bought (in one of its layouts, if MAP.layouts has them), its plot mown clear, and it
+         opens the next morning. `after` is the hole that must be open first. Holes 1 to 6 are open from
+         the start (MAP.openAtStart, the owner, 2026-11-30); 4 to 6 keep a pad here because a layout's
+         price is the hole's cost times the layout's `cost`, to rebuild one after hours. */
       hole_4: { name: 'Hole 4', cost: 300, kind: 'hole', hole: 4 },
       hole_5: { name: 'Hole 5', cost: 500, kind: 'hole', hole: 5, after: 'hole_4' },
-      hole_6: { name: 'Hole 6', cost: 800, kind: 'hole', hole: 6, after: 'hole_5' }
+      hole_6: { name: 'Hole 6', cost: 800, kind: 'hole', hole: 6, after: 'hole_5' },
+      hole_7: { name: 'Hole 7', cost: 900, kind: 'hole', hole: 7, after: 'hole_6' },
+      hole_8: { name: 'Hole 8', cost: 1300, kind: 'hole', hole: 8, after: 'hole_7' },
+      hole_9: { name: 'Hole 9', cost: 1800, kind: 'hole', hole: 9, after: 'hole_8' }
+    },
+    /* NATURAL OBSTACLES (MAP.obstacles). Clearing one costs its kind's `cost`, that share (`growth`) more for every
+       obstacle already cleared, to the nearest $5. One that stands in the rough adds `design` to the design part of
+       every review. */
+    obstacles: {
+      kinds: { boulder: { name: 'Boulder', cost: 150 }, tree: { name: 'Fallen tree', cost: 120 }, stump: { name: 'Stump', cost: 60 }, brush: { name: 'Thick brush', cost: 90 } },
+      growth: 0.2, design: 0.01
     },
     /* THE LAYOUT STYLES. A layout's price is the hole's cost times `cost`, to the nearest $5. `fee` is
        that share more on the hole's fee; `design` adds to the design part of every review. A shorter
@@ -103,7 +116,7 @@ export const CONFIG = {
     tiers: {
       muni:   { name: 'Muni', fee: 1, bookings: 0, goal: 1 },
       /* `tees: 2`: groups start on the first hole or half way round, two queues for tee 1's one */
-      public: { name: 'Public', after: 'muni', cost: 1200, holes: 6, stars: 3, fee: 1.5, bookings: 0.25, goal: 1.5, tees: 2,
+      public: { name: 'Public', after: 'muni', cost: 1200, holes: 9, stars: 3, fee: 1.5, bookings: 0.25, goal: 1.5, tees: 2,
                 typeOdds: { regular: 0.4, rush: 0.2, tourist: 0.2, league: 0.2 } }
     },
     /* Everything that levels up. Each has its own pad. Everything starts at level 1;
@@ -132,6 +145,9 @@ export const CONFIG = {
       hole_4:        { name: 'Hole 4',        build: 'hole_4', ups: ['hole_4'] },
       hole_5:        { name: 'Hole 5',        build: 'hole_5', ups: ['hole_5'] },
       hole_6:        { name: 'Hole 6',        build: 'hole_6', ups: ['hole_6'] },
+      hole_7:        { name: 'Hole 7',        build: 'hole_7', ups: ['hole_7'] },
+      hole_8:        { name: 'Hole 8',        build: 'hole_8', ups: ['hole_8'] },
+      hole_9:        { name: 'Hole 9',        build: 'hole_9', ups: ['hole_9'] },
       /* the Public chapter's places: locked until the course is Public (`chapter`) */
       bev_cart:      { name: 'Beverage Cart', build: 'bev_cart', ups: [], hire: 'driver', chapter: 'public' },
       marshal:       { name: 'Marshal Hut',   ups: [], hire: 'marshal', chapter: 'public' }
@@ -150,7 +166,7 @@ export const CONFIG = {
     },
     staffSpeed: 0.8, staffDelayS: 2,
     saveShare: 0.3,           // the goal line saves for the next hire or building: it only suggests a level that costs up to this share of it
-    greenskeeperCut: 85, greenskeeperS: 7,   // a hired greenskeeper cuts a green to this, one every so many seconds of dawn
+    greenskeeperCut: 85, greenskeeperS: 5,   // a hired greenskeeper cuts a green to this, one every so many seconds of dawn
     /* THE HANDS-ON STATIONS. A group waits this long for cart keys, or at the snack shack, then goes
        on without. The range holds this many baskets; a golfer takes one. The putting green must be
        at least this well kept to charge for. */
@@ -172,6 +188,9 @@ export const CONFIG = {
       hole_4:    { name: 'Hole 4',      cost: 60, hole: 4, needs: 'hole_4', fee: 0.08, decay: 1.5 },
       hole_5:    { name: 'Hole 5',      cost: 60, hole: 5, needs: 'hole_5', fee: 0.08, decay: 1.5 },
       hole_6:    { name: 'Hole 6',      cost: 60, hole: 6, needs: 'hole_6', fee: 0.08, decay: 1.5 },
+      hole_7:    { name: 'Hole 7',      cost: 60, hole: 7, needs: 'hole_7', fee: 0.08, decay: 1.5 },
+      hole_8:    { name: 'Hole 8',      cost: 60, hole: 8, needs: 'hole_8', fee: 0.08, decay: 1.5 },
+      hole_9:    { name: 'Hole 9',      cost: 60, hole: 9, needs: 'hole_9', fee: 0.08, decay: 1.5 },
       cart_barn: { name: 'Cart Barn',   cost: 50, needs: 'cart_barn', rental: 0.5, pace: 0.02 },   // dollars a golfer for the cart; holes play that share faster
       gardens:   { name: 'Gardens',     cost: 45, design: 0.05 },                    // the course looks better: the design part of every review rises
       parking:   { name: 'Parking Lot', cost: 55, bookings: 0.06 },                  // that share more groups booked

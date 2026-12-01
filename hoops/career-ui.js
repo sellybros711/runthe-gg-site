@@ -1401,6 +1401,40 @@ function lookOf(L){
      never in the saved look (cleanLook keeps the look to small numbers) */
   return withSize(look, L);
 }
+/* ONE IDENTITY (batch 5). Who the player is, read in one place: his name,
+   number, position, look, club colours, club and overall. A career in
+   progress is read off the engine; a finished one off the card filed at the
+   end (finish() fills that card from here too). Every place that shows him
+   (the app bar, the player card, the year summary, the Hall card, the Vault
+   and the two share cards) takes it from ident(), and every face carries
+   data-ident: the key of what drew it, so a check can hold them together.
+   Clothes are the wardrobe's, not the identity: they are left out of it. */
+function ident(src){
+  var B = window.RTF_BALLER, out;
+  if (src && src.history && src.m) {
+    var k = C.colorsOf(src), v = C.view(src);
+    out = { name: src.name, num: src.num, pos: src.pos, look: lookOf(src), c1: k.primary, c2: k.secondary, age: src.age, ovr: String(C.show(v.ovr)), club: clubOf(src) };
+  } else {
+    var c = src || {};
+    out = { name: c.name, num: c.num, pos: c.pos, look: c.look || null, c1: c.c1 || '#2b3242', c2: c.c2 || '#c9ccd6', age: c.age, ovr: null, club: null };
+  }
+  var nl = out.look && B && B.normal ? B.normal(out.look) : out.look;
+  out.key = identKey(nl, out.c1, out.c2, out.num);
+  out.numText = '#' + out.num;
+  return out;
+}
+function identKey(look, c1, c2, num){
+  var t = JSON.stringify([look, String(c1 || '').toLowerCase(), String(c2 || '').toLowerCase(), num]), h = 0;
+  for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
+  return 'id' + (h >>> 0).toString(36);
+}
+/* his figure, from the identity, tagged with its key */
+function face(id, o){
+  var B = window.RTF_BALLER;
+  if (!B || !id.look) return '';
+  var html = B.img(id.look, Object.assign({ c1: id.c1, c2: id.c2, num: id.num, age: id.age }, o || {}));
+  return html.replace(/^<(img|canvas)\b/, '<$1 data-ident="' + id.key + '"');
+}
 function withSize(look, L){
   if (!L || !(L.ht > 0)) return look;
   return Object.assign({}, look, { ht: L.ht, wt: L.wt });
@@ -1410,11 +1444,11 @@ function withSize(look, L){
 function portrait(L, o){
   var B = window.RTF_BALLER;
   if (!B) return jersey(L);
-  var k = C.colorsOf(L);
+  var id = ident(L);
   o = o || {};
   /* the first scene walks him on: paint that in the background now */
   try { if (window.RTF_SCENES && window.RTF_SCENES.warm) window.RTF_SCENES.warm(L); } catch (x) {}
-  return B.img(lookOf(L), dressed({ c1: k.primary, c2: k.secondary, num: L.num, age: L.age, pose: o.pose || 'stand', scale: o.scale || 3 }));
+  return face(id, dressed({ c1: id.c1, c2: id.c2, num: id.num, age: id.age, pose: o.pose || 'stand', scale: o.scale || 3 }));
 }
 /* A jersey in the club's colours with your number on it. The fallback
    picture, and the shape the hero used before the player was drawn. */
@@ -1889,11 +1923,10 @@ var TIPS = {
 var METER_ICON = { health: 'heart', morale: 'face', fame: 'star', trust: 'whistle', cash: 'cash', bond: 'people' };
 
 function idCard(L){
-  var v = C.view(L), k = C.colorsOf(L);
+  var v = C.view(L), id = ident(L), k = { primary: id.c1, secondary: id.c2 };
   var ct = L.contract;
   var rv = C.roadView(L);
-  var club = rv ? rv.what + (rv.level === 'High school' ? ' at ' + rv.where : '')
-    : L.team ? teamName(L.team) : (L.draft && !L.draft.team ? 'Undrafted' : 'Draft prospect');
+  var club = id.club;
   /* A spec sheet rather than loose lines: each fact has a label, so the eye
      finds the contract without reading the coach's name first. */
   var spec = [];
@@ -1908,15 +1941,15 @@ function idCard(L){
   if (L.opt && L.opt.diff) spec.push(['Difficulty', C.DIFFS[L.opt.diff].name]);
   if (L.shades && L.shades.length && L.stage === 'nba') spec.push(['Shades of', L.shades.join(' · ')]);
   var per = C.personaOf ? C.personaOf(L) : '';
-  var strip = tag(L.pos + ' · ' + C.ARCHES[L.arch].name, 'k-team') + tag('#' + L.num + (L.ht ? ' · ' + C.heightText(L.ht) + ' ' + L.wt : ''))
+  var strip = tag(id.pos + ' · ' + C.ARCHES[L.arch].name, 'k-team') + tag(id.numText + (L.ht ? ' · ' + C.heightText(L.ht) + ' ' + L.wt : ''))
     + (per && per !== 'Still writing it' ? '<span class="k-tag k-gold cr-persona" title="How the league sees you">' + esc(per) + '</span>' : '');
-  return '<div class="k-panel k-team k-card-player cr-id">'
+  return '<div class="k-panel k-team k-card-player cr-id" data-ident="' + id.key + '">'
     + '<div class="k-stage"><div class="k-set">' + setArt(stageKind(L), k.primary, k.secondary, L.seed) + '</div>'
-    + '<div class="cr-bignum" aria-hidden="true">' + esc(String(L.num)) + '</div><div class="cr-stripes" aria-hidden="true"></div>'
+    + '<div class="cr-bignum" aria-hidden="true">' + esc(String(id.num)) + '</div><div class="cr-stripes" aria-hidden="true"></div>'
     + '<div class="k-teamwash"></div><div class="k-scrim-r"></div>'
     + '<div class="k-actor">' + portrait(L, { pose: L.team || rv ? 'ball' : 'stand', scale: 3 }) + '</div>'
-    + '<div class="k-id"><h3 class="k-hero">' + esc(L.name) + '</h3>' + tag(club, 'k-team')
-    + '</div><div class="k-ovr cr-shield"><span class="k-num" id="cr-ovr">' + C.show(v.ovr) + '</span><span class="k-pix">OVR</span></div></div>'
+    + '<div class="k-id"><h3 class="k-hero">' + esc(id.name) + '</h3>' + tag(club, 'k-team')
+    + '</div><div class="k-ovr cr-shield"><span class="k-num" id="cr-ovr">' + id.ovr + '</span><span class="k-pix">OVR</span></div></div>'
     + '<div class="cr-lines">' + (L.nick ? '<p class="cr-nick">"' + esc(L.nick) + '"</p>' : '')
     + '<dl class="k-spec cr-spec">' + spec.map(function(x){ return '<div><dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd></div>'; }).join('') + '</dl></div>'
     + '<div class="k-strip">' + strip + '</div>' + knownHtml(L) + '</div>';
@@ -3016,15 +3049,15 @@ function shellEl(){
   return s;
 }
 function shellHtml(L){
-  var v = C.view(L), k = C.colorsOf(L), B = window.RTF_BALLER, SC = window.RTF_SCENES, SN = window.RTF_SOUND;
-  var ovr = C.show(v.ovr), s = L.season, rv = C.roadView(L);
-  var face = B ? B.img(lookOf(L), Object.assign(dressed({ c1: k.primary, c2: k.secondary, num: L.num, age: L.age, pose: 'stand', scale: 1 }), { still: true })) : '';
+  var id = ident(L), B = window.RTF_BALLER, SC = window.RTF_SCENES, SN = window.RTF_SOUND;
+  var ovr = id.ovr, s = L.season, rv = C.roadView(L);
+  var fc = B ? face(id, Object.assign(dressed({ c1: id.c1, c2: id.c2, num: id.num, age: id.age, pose: 'stand', scale: 1 }), { still: true })) : '';
   var when = s ? seasonTag(s.year) + (s.g ? ' · Game ' + s.g : ' · Preseason') : L.year ? 'Summer ' + (L.year - 1) : '';
   var where = rv ? rv.what : L.team ? teamName(L.team) + (s ? ' ' + s.w + '-' + s.l : '') : '';
   var nm = movesOf(L).filter(function(a){ return a.ok; }).length, wait = L.pending.length && ctab !== 'now';
   return '<header class="k-abar">'
-    + (B ? '<button class="k-av" id="cr-lookbtn" type="button" aria-label="Your look">' + face + '</button>' : '')
-    + '<div class="k-who"><b>' + esc(L.name) + '</b><span>' + esc(L.pos + ' · #' + L.num + ' · ' + clubOf(L)) + '</span></div>'
+    + (B ? '<button class="k-av" id="cr-lookbtn" type="button" aria-label="Your look">' + fc + '</button>' : '')
+    + '<div class="k-who" data-ident="' + id.key + '"><b>' + esc(id.name) + '</b><span>' + esc(id.pos + ' · ' + id.numText + ' · ' + id.club) + '</span></div>'
     + '<div class="k-aovr" role="img" aria-label="Overall ' + ovr + '"><b id="cr-ab-ovr">' + ovr + '</b><small>OVR</small></div>'
     + (SC && SN ? ib('cr-sound', SN.on() ? 'sound' : 'mute', SN.on() ? 'Sound' : 'Muted', { cls: 'cr-snd', attr: 'aria-pressed="' + SN.on() + '" aria-label="Sound in scenes, ' + (SN.on() ? 'on' : 'off') + '"' }) : '')
     + '</header>'
@@ -3408,7 +3441,8 @@ function yearOf(L){
   var s = C.yearSummary ? C.yearSummary(L) : null;
   /* only the season that just closed: a year overseas files none */
   if (!s || s.y !== L.year - 1) return null;
-  return { s: s, name: L.name, pos: L.pos, num: L.num, base: s.start ? { m: s.start.meters, cash: s.start.cash } : null };
+  var id = ident(L);
+  return { s: s, id: id, name: id.name, pos: id.pos, num: id.num, base: s.start ? { m: s.start.meters, cash: s.start.cash } : null };
 }
 var YR_METERS = [['health', 'Health'], ['morale', 'Morale'], ['fame', 'Fame'], ['trust', 'Coach']];
 function signed(n){ return (n > 0 ? '+' : '') + n; }
@@ -3437,7 +3471,7 @@ function yearHtml(yr){
   }).join('');
   return '<div class="cr-yr-head' + (champ ? ' champ' : '') + '">'
     + '<div class="cr-yr-age"><small>Age</small><b id="cr-yr-age">' + s.age + '</b></div>'
-    + '<div class="cr-yr-who"><span class="k-eyebrow" id="cr-yr-season">' + esc(seasonTag(s.y)) + ' season</span><h3 class="k-h1" id="cr-yr-h">' + esc(yr.name) + '</h3>'
+    + '<div class="cr-yr-who"><span class="k-eyebrow" id="cr-yr-season">' + esc(seasonTag(s.y)) + ' season</span><h3 class="k-h1" id="cr-yr-h"' + (yr.id ? ' data-ident="' + yr.id.key + '"' : '') + '>' + esc(yr.name) + '</h3>'
     + '<p id="cr-yr-club">' + esc(teamName(s.team)) + (s.role ? ' · ' + esc(s.role) : '') + '</p></div>'
     + '<div class="cr-yr-ovr" role="img" aria-label="Overall ' + ovr + (dOvr ? ', ' + (dOvr > 0 ? 'up ' : 'down ') + Math.abs(dOvr) : '') + '"><b id="cr-yr-ovr">' + ovr + '</b><small>OVR</small>' + chip(dOvr) + '</div></div>'
     /* "A steady year" is only said when the engine marked where the year
@@ -3981,9 +4015,9 @@ function finish(){
   var f = L.final || C.legacy(L);
   var teams = [];
   L.history.forEach(function(h){ if (h.t && teams.indexOf(h.t) < 0) teams.push(h.t); });
-  var kc = C.colorsOf(L);
-  var card = { name: L.name, num: L.num, pos: L.pos, verdict: f.verdict, blurb: f.blurb, score: f.score,
-    look: lookOf(L), c1: kc.primary, c2: kc.secondary, age: L.age, persona: C.personaOf ? C.personaOf(L) : '',
+  var me = ident(L);
+  var card = { name: me.name, num: me.num, pos: me.pos, verdict: f.verdict, blurb: f.blurb, score: f.score,
+    look: me.look, c1: me.c1, c2: me.c2, age: L.age, persona: C.personaOf ? C.personaOf(L) : '',
     from: L.history.length ? L.history[0].y : L.year, to: L.history.length ? L.history[L.history.length - 1].y : L.year,
     teams: teams, totals: f.totals, awards: awardCounts(L), history: L.history, amHist: L.amHist || [], college: collegeOf(L),
     after: f.after || '', jersey: f.jersey || null, rival: f.rival || null, life: f.life || '',
@@ -4156,10 +4190,10 @@ function finalView(card){
     + setArt(hof ? 'hall' : 'nba', hof ? '#a8761c' : card.c1, hof ? '#ffd166' : card.c2, 'hall' + card.name) + '</div>' + (gone ? '' : '<div class="cr-rays" aria-hidden="true"></div>') + '<div class="cr-hin">'
     /* the ribbon is the headline, above the verdict */
     + ribbonHtml(card.ribbon, 'cr-rib')
-    + (B && card.look ? B.img(card.look, { c1: card.c1, c2: card.c2, num: card.num, age: card.age, pose: !gone && card.totals && card.totals.rings ? 'trophy' : 'suit', scale: 3, still: !!gone }) : '')
+    + (B && card.look ? face(ident(card), { pose: !gone && card.totals && card.totals.rings ? 'trophy' : 'suit', scale: 3, still: !!gone }) : '')
     + (gone ? '<p class="cr-gone-when" id="cr-gone-when">' + gone.born + '-' + gone.y + ' · Age ' + gone.age + '</p>' : '')
     + '<div class="eye">' + (gone ? 'Remembered as' : hof ? 'The Hall of Fame' : 'The verdict') + '</div><div class="v">' + esc(card.verdict) + '</div>'
-    + '<div class="nm"><span>' + esc(card.name) + ' · #' + esc(String(card.num)) + ' · ' + card.from + '-' + card.to + '</span></div>'
+    + '<div class="nm" data-ident="' + ident(card).key + '"><span>' + esc(card.name) + ' · ' + esc(ident(card).numText) + ' · ' + card.from + '-' + card.to + '</span></div>'
     /* the verdict's blurb is written for a living man ("Bring a suit"); a man who died gets none */
     + (gone ? '' : '<p>' + esc(card.blurb) + '</p>')
     + (card.nick ? '<p class="cr-col">They called you ' + esc(card.nick) + '.</p>' : '')
@@ -4234,7 +4268,7 @@ function drawCard(card){
   x.fillStyle = '#ffd166'; x.font = '14px "Press Start 2P", monospace';
   x.fillText('RUN THE FLOOR · CAREER', W / 2, 54);
   if (B && card.look) {
-    var fig = B.canvas(card.look, { c1: card.c1, c2: card.c2, num: card.num, age: card.age, pose: T.rings ? 'trophy' : 'suit', scale: 5 });
+    var cid = ident(card), fig = B.canvas(cid.look, { c1: cid.c1, c2: cid.c2, num: cid.num, age: cid.age, pose: T.rings ? 'trophy' : 'suit', scale: 5 });
     x.imageSmoothingEnabled = false;
     x.drawImage(fig, (W - fig.width) / 2, 82);
   }
@@ -4243,7 +4277,7 @@ function drawCard(card){
   fit(String(card.name).toUpperCase(), W - 80, 52, '"Anton", Impact, sans-serif');
   x.fillText(String(card.name).toUpperCase(), W / 2, 466);
   x.fillStyle = '#b8c3e6'; x.font = '600 18px "Archivo", system-ui, sans-serif';
-  x.fillText('#' + card.num + ' · ' + card.pos + ' · ' + card.from + '-' + card.to + (card.gen > 1 ? ' · Generation ' + card.gen : ''), W / 2, 496);
+  x.fillText(ident(card).numText + ' · ' + card.pos + ' · ' + card.from + '-' + card.to + (card.gen > 1 ? ' · Generation ' + card.gen : ''), W / 2, 496);
   x.fillStyle = hof ? '#ffd166' : '#ff7a1a';
   fit(String(card.verdict).toUpperCase(), W - 80, 34, '"Anton", Impact, sans-serif');
   x.fillText(String(card.verdict).toUpperCase(), W / 2, 540);
@@ -4381,7 +4415,7 @@ function drawLife(card){
   x.fillStyle = edge; x.font = '14px "Press Start 2P", monospace';
   x.fillText('RUN THE FLOOR · A LIFE', W / 2, 54);
   if (B && card.look) {
-    var fig = B.canvas(card.look, { c1: card.c1, c2: card.c2, num: card.num, age: card.age, pose: 'suit', scale: 3 });
+    var lid = ident(card), fig = B.canvas(lid.look, { c1: lid.c1, c2: lid.c2, num: lid.num, age: lid.age, pose: 'suit', scale: 3 });
     x.imageSmoothingEnabled = false;
     x.drawImage(fig, (W - fig.width) / 2, 70);
   }
@@ -4398,7 +4432,7 @@ function drawLife(card){
   fit(String(lc.name).toUpperCase(), W - 80, 42, '"Anton", Impact, sans-serif');
   x.fillText(String(lc.name).toUpperCase(), W / 2, 416);
   x.fillStyle = '#b8c3e6'; x.font = '600 16px "Archivo", system-ui, sans-serif';
-  x.fillText(['#' + lc.num, lc.pos, lifeYears(lc), lc.verdict].filter(Boolean).join(' · '), W / 2, 442);
+  x.fillText([ident(card).numText, lc.pos, lifeYears(lc), lc.verdict].filter(Boolean).join(' · '), W / 2, 442);
   var y = 462;
   if (lc.stats.length) {
     var cw = (W - 80) / 3;
@@ -4796,7 +4830,7 @@ function careersHtml(st){
 }
 function entryHtml(a, big){
   var B = window.RTF_BALLER;
-  var pic = B && a.look ? B.img(a.look, { c1: a.c1, c2: a.c2, num: a.num, age: a.age, pose: a.rings ? 'trophy' : 'suit', scale: big ? 2 : 1, still: true }) : '';
+  var pic = B && a.look ? face(ident(a), { pose: a.rings ? 'trophy' : 'suit', scale: big ? 2 : 1, still: true }) : '';
   var inner = '<span class="cr-apic">' + pic + '</span><span class="cr-awho"><b>' + esc(a.name) + '</b>'
     + '<small>' + a.from + '-' + a.to + ' · ' + a.pts.toLocaleString('en-US') + ' pts' + (a.rings ? ' · ' + a.rings + (a.rings === 1 ? ' ring' : ' rings') : '') + '</small>'
     + '<small>' + (a.rib && C.RIBBONS && C.RIBBONS[a.rib] ? esc(C.RIBBONS[a.rib].n) + ' · ' : '') + esc(a.verdict) + (a.gen > 1 ? ' · Generation ' + a.gen : '') + '</small></span>';
@@ -5123,8 +5157,8 @@ window.RTF_CAREER_UI = {
   cardPlayer: function(){
     var st = store(), L = st.cur && !st.cur.retired ? st.cur : null, h = (st.hof || [])[0];
     var p = null;
-    if (L) { var k = C.colorsOf(L); p = { look: lookOf(L), name: L.name, num: L.num, pos: L.pos, c1: k.primary, c2: k.secondary }; }
-    else if (h && h.look) p = { look: h.look, name: h.name, num: h.num, pos: h.pos, c1: h.c1, c2: h.c2 };
+    var src = L || (h && h.look ? h : null), id = src ? ident(src) : null;
+    if (id) p = { look: id.look, name: id.name, num: id.num, pos: id.pos, c1: id.c1, c2: id.c2 };
     if (!p) return null;
     p.name = C.boardName(p.name) ? p.name : (C.cleanName(p.name) || null);
     return p;
@@ -5153,6 +5187,9 @@ window.RTF_CAREER_UI = {
   openVault: function(){ open(); openVault(); },
   /* check-career.mjs only: the share card for the Hall card on screen. */
   drawCard: function(){ var l = store().last; return l ? drawCard(l) : null; },
+  /* check-career only: who the player is, from the one source, for the
+     career in progress or the newest card */
+  ident: function(which){ var st = store(), src = which === 'last' ? st.last : st.cur; if (!src) return null; var i = ident(src); return { key: i.key, name: i.name, num: i.num, numText: i.numText, pos: i.pos, c1: i.c1, c2: i.c2, ovr: i.ovr, club: i.club }; },
   /* check-career.mjs only: the life card as it is shared, and a finished
      life put on the end screen the way a press that ended it does. */
   drawLife: function(){ var l = store().last; return l && l.lc ? drawLife(l) : null; },

@@ -1,0 +1,477 @@
+/* Run The Bar: the sim's rules, held.
+ *
+ *   node --test bar/test/*.test.mjs */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { CONFIG } from '../config.js';
+import { MAP } from '../map.js';
+import { newBar, startNight, step, endNight, makeCtx, command, replay, goalOf, stageOf, cashNow, drinksOnTap, featsFor, statsAfter } from '../sim.js';
+import { buildMap, canPlace, seatsOf } from '../map.js';
+import { makeBot } from '../bot.js';
+import { runNights } from '../headless.mjs';
+
+function playTo(S, ctx, done, bot = makeBot(), max = 30000) { while (!done(S) && S.tick < max) { bot && bot(S, ctx); step(S, ctx); } }
+/* a command takes effect on the next tick */
+function cmd(S, ctx, ...a) { command(S, ...a); step(S, ctx); }
+function night(bar, opts = {}) {
+  const ctx = makeCtx(bar, CONFIG, MAP), S = startNight(bar, CONFIG, MAP);
+  return { ctx, S };
+}
+
+test('the sim calls nothing an engine may round its own way', () => {
+  for (const f of ['sim.js', 'rng.js']) {
+    const src = fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    for (const bad of ['Math.random', 'Math.sin', 'Math.cos', 'Math.pow', 'Math.exp', 'Math.log', 'Math.hypot', 'Math.atan', 'Date.now', 'performance.now', 'document.', 'window.']) {
+      assert.ok(!src.includes(bad), f + ' uses ' + bad);
+    }
+  }
+});
+
+test('the same bar and commands give the same night, and a replay agrees', () => {
+  const a = runNights({ nights: 3, seed: 11, check: true }), b = runNights({ nights: 3, seed: 11 });
+  assert.deepEqual(a.results.map(r => r.checksum), b.results.map(r => r.checksum));
+  const c = runNights({ nights: 1, seed: 12 });
+  assert.notEqual(a.results[0].checksum, c.results[0].checksum);
+});
+
+test('twenty nights with the goal line bot: nobody stuck, every night closes, the first goal is met', () => {
+  const { results } = runNights({ nights: 20, seed: 3, check: true });
+  assert.equal(results.reduce((s, r) => s + r.stuck, 0), 0);
+  assert.ok(results[0].goalMet, 'night 1 goal missed by a perfect player: ' + results[0].take + ' of ' + results[0].goal);
+  assert.ok(results.every(r => r.overServed === 0), 'the bot over-served someone');
+  for (const r of results) assert.ok(r.ticks / CONFIG.tickHz < CONFIG.night.serviceS + CONFIG.night.lastCallS + 120, 'night ' + r.no + ' ran long');
+});
+
+test('a sloppy pour is worth less than a good one', () => {
+  const good = runNights({ nights: 2, seed: 5 }), sloppy = runNights({ nights: 2, seed: 5, pourAt: 0.5 });
+  assert.ok(sloppy.results[0].tips < good.results[0].tips, 'short pours tipped as well as good ones');
+});
+
+test('open: ice first, then the sign starts the clock', () => {
+  const bar = newBar(CONFIG, 1), { ctx, S } = night(bar);
+  assert.match(goalOf(S, ctx).text, /ice/i);
+  cmd(S, ctx, 'use', 'st', 'sign'); playTo(S, ctx, s => !s.player.path.length && s.tick > 5, null);
+  assert.equal(S.phase, 'open', 'the sign opened the bar without ice');
+  playTo(S, ctx, s => s.phase === 'service');
+  assert.ok(S.iced);
+  assert.equal(S.t < 0.2, true);
+});
+
+test('NOBODY DRIVES HOME DRUNK: with no cab called, a patron who needs a ride waits, and the night does not close', () => {
+  const bar = newBar(CONFIG, 9), { ctx, S } = night(bar);
+  const bot = makeBot();
+  /* a bartender who pours freely and never calls a cab */
+  const careless = (S, ctx) => { const g = goalOf(S, ctx); if (g.verb === 'cab') return; bot(S, ctx); };
+  for (const p of S.arrivals) p.kind = 'party';
+  playTo(S, ctx, s => s.phase === 'closing' && s.patrons.every(p => p.state === 'ride'), careless, 20000);
+  assert.equal(S.phase, 'closing');
+  const waiting = S.patrons.filter(p => p.state === 'ride');
+  assert.ok(waiting.length > 0, 'nobody needed a ride on a party night');
+  for (const p of waiting) assert.ok(p.buzz >= CONFIG.buzz.done || (p.drove && p.buzz >= CONFIG.buzz.sloppy));
+  for (let i = 0; i < 2000; i++) step(S, ctx);
+  assert.equal(S.phase, 'closing', 'the night closed with someone still waiting for a ride');
+  /* call the cabs: everyone gets home, and the night closes */
+  playTo(S, ctx, s => s.phase === 'closed', bot);
+  assert.equal(S.phase, 'closed');
+  assert.ok(S.result.safe >= waiting.length);
+});
+
+test('every patron who left needing a ride left in a cab', () => {
+  const bar = newBar(CONFIG, 21), { ctx, S } = night(bar);
+  const out = [];
+  const bot = makeBot();
+  while (S.phase !== 'closed' && S.tick < 30000) {
+    bot(S, ctx);
+    const before = new Map(S.patrons.map(p => [p.id, p.state]));
+    step(S, ctx);
+    for (const p of S.patrons) if (p.state === 'out' && before.get(p.id) !== 'out') out.push({ id: p.id, safe: p.safe, needs: p.buzz >= CONFIG.buzz.done || (p.drove && p.buzz >= CONFIG.buzz.sloppy) });
+  }
+  for (const o of out) assert.ok(!o.needs || o.safe, 'patron ' + o.id + ' walked out needing a ride');
+});
+
+test('water brings the buzz down; serving a sloppy patron costs stars', () => {
+  const bar = newBar(CONFIG, 4), { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.patrons.some(p => p.state === 'want'));
+  const p = S.patrons.find(q => q.state === 'want');
+  p.buzz = CONFIG.buzz.sloppy + 1; p.x = MAP.stoolX; p.cut = false; S.trouble = -1;   // no trouble in this test
+  S.player.tray = [{ d: 'water', q: 1, short: false }];
+  command(S, 'use', 'p', p.id);
+  playTo(S, ctx, s => !s.player.tray.length, null);
+  assert.ok(p.buzz < CONFIG.buzz.sloppy, 'water did not bring the buzz down');
+  assert.equal(p.state, 'rest');
+  assert.equal(stageOf(CONFIG, 0), 'fresh');
+  assert.equal(stageOf(CONFIG, CONFIG.buzz.done), 'done');
+});
+
+test('the pour: the green band is perfect, past it runs over', () => {
+  const bar = newBar(CONFIG, 6), { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.phase === 'service');
+  cmd(S, ctx, 'use', 'st', 'tap0'); playTo(S, ctx, s => !!s.player.at, null);
+  cmd(S, ctx, 'pour'); playTo(S, ctx, s => s.player.fill >= CONFIG.pour.good, null);
+  cmd(S, ctx, 'stop');
+  assert.equal(S.player.tray[0].q, CONFIG.pour.q.perfect);
+  cmd(S, ctx, 'dump');
+  assert.equal(S.player.tray.length, 0);
+  cmd(S, ctx, 'use', 'st', 'tap0'); playTo(S, ctx, s => !!s.player.at, null);
+  cmd(S, ctx, 'pour'); playTo(S, ctx, s => !s.player.pouring, null, S.tick + 200);
+  assert.equal(S.player.tray[0].q, CONFIG.pour.q.spilled, 'holding on did not run over');
+  assert.ok(S.waste >= 1);
+});
+
+test('after hours: buy from the pad, with the cash, and the third tap puts Dark on the menu', () => {
+  let bar = newBar(CONFIG, 2);
+  bar.cash = 1000;
+  const { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.phase === 'closed');
+  cmd(S, ctx, 'buy', 'tap3');
+  assert.ok(!S.built.tap3, 'bought before lock up');
+  cmd(S, ctx, 'lockup');
+  S.player.x = 6; S.player.y = 6;
+  cmd(S, ctx, 'buy', 'tap3');
+  assert.ok(!S.built.tap3, 'bought from across the room');
+  const pad = MAP.pads.tap3;
+  cmd(S, ctx, 'goto', pad.x, pad.y); playTo(S, ctx, s => !s.player.path.length, null);
+  const before = cashNow(S);
+  cmd(S, ctx, 'buy', 'tap3');
+  assert.ok(S.built.tap3);
+  assert.equal(cashNow(S), before - CONFIG.economy.upgrades.tap3.cost);
+  cmd(S, ctx, 'end');
+  const next = endNight(S, ctx, bar).bar;
+  assert.ok(next.built.tap3);
+  assert.ok(drinksOnTap(makeCtx(next, CONFIG, MAP)).includes('dark'));
+  assert.ok(!drinksOnTap(makeCtx(bar, CONFIG, MAP)).includes('dark'));
+  /* the replay buys the same thing */
+  const again = replay(bar, S.log, CONFIG, MAP);
+  assert.equal(again.result.checksum, S.result.checksum);
+  assert.deepEqual(again.S.built, S.built);
+});
+
+test('every upgrade has a pad, a price and a name; the goal rises each night', () => {
+  for (const id in CONFIG.economy.upgrades) {
+    const u = CONFIG.economy.upgrades[id];
+    assert.ok(MAP.pads[id], id + ' has no pad');
+    assert.ok(u.cost > 0 && u.name && u.blurb);
+  }
+  const b1 = newBar(CONFIG, 1), b2 = { ...b1, night: 2 };
+  assert.ok(startNight(b2, CONFIG, MAP).goal > startNight(b1, CONFIG, MAP).goal);
+});
+
+/* ---------------------------------------------------------------- the room you make */
+function afterHours(bar) {
+  const { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.phase === 'closed');
+  cmd(S, ctx, 'lockup');
+  return { ctx, S };
+}
+
+test('decorate: styles cost once, switch back free; a piece must fit; a sale pays back half', () => {
+  const bar = newBar(CONFIG, 8); bar.cash = 5000;
+  const { ctx, S } = afterHours(bar);
+  let cash = cashNow(S);
+  cmd(S, ctx, 'style', 'floor', 'planks');
+  assert.equal(S.layout.styles.floor, 'planks');
+  assert.equal(cashNow(S), cash - CONFIG.styles.floor.planks.cost);
+  cmd(S, ctx, 'style', 'floor', 'checker'); cash = cashNow(S);
+  cmd(S, ctx, 'style', 'floor', 'planks');
+  assert.equal(cashNow(S), cash, 'switching back to an owned style cost money');
+  /* a locked style cannot be bought */
+  cmd(S, ctx, 'style', 'floor', 'taxi');
+  assert.notEqual(S.layout.styles.floor, 'taxi');
+  /* a four-top: fits on the floor, not on top of another, not over the door */
+  const before = S.layout.items.length;
+  cmd(S, ctx, 'place', 'table4', 5, 4, 0);
+  assert.equal(S.layout.items.length, before + 1);
+  cmd(S, ctx, 'place', 'table4', 6, 5, 0);
+  assert.equal(S.layout.items.length, before + 1, 'placed on top of another piece');
+  assert.ok(canPlace(buildMap(S.layout), S.layout, CONFIG, 'table2', 5, 2, 0), 'the door cell is open to building');
+  cmd(S, ctx, 'place', 'picnic', 5, 8, 0);
+  assert.equal(S.layout.items.length, before + 1, 'a patio piece went inside');
+  cmd(S, ctx, 'hang', 'dart', 'e', 3);
+  assert.ok(S.layout.items.some(o => o.id === 'dart'));
+  const t = S.layout.items.find(o => o.id === 'table4'); cash = cashNow(S);
+  cmd(S, ctx, 'remove', t.uid);
+  assert.equal(cashNow(S), cash + Math.floor(CONFIG.items.table4.cost * CONFIG.sellBack));
+  cmd(S, ctx, 'rename', 'Dot\'s <Place>');
+  assert.equal(S.layout.name, "Dot's Place");
+  cmd(S, ctx, 'end');
+  const next = endNight(S, ctx, bar).bar;
+  assert.equal(next.layout.styles.floor, 'planks');
+  assert.ok(next.layout.items.some(o => o.id === 'dart'));
+  /* and the replay builds exactly the same room */
+  const again = replay(bar, S.log, CONFIG, null);
+  assert.deepEqual(again.S.layout, S.layout);
+});
+
+test('expanding: the wide room comes before the patio; tables add seats the night uses', () => {
+  const bar = newBar(CONFIG, 9); bar.cash = 9000;
+  const { ctx, S } = afterHours(bar);
+  cmd(S, ctx, 'expand', 'patio');
+  assert.ok(!S.layout.patio, 'the patio came before the wall was knocked out');
+  cmd(S, ctx, 'expand', 'wide'); cmd(S, ctx, 'expand', 'patio'); cmd(S, ctx, 'expand', 'barExt');
+  assert.ok(S.layout.wide && S.layout.patio && S.layout.barExt);
+  cmd(S, ctx, 'place', 'picnic', 13, 5, 0);
+  cmd(S, ctx, 'place', 'booth', 10, 6, 0);
+  cmd(S, ctx, 'hire', 'server');
+  cmd(S, ctx, 'end');
+  const next = endNight(S, ctx, bar).bar;
+  const map = buildMap(next.layout), seats = seatsOf(map, next.layout, CONFIG.items);
+  assert.equal(map.stools.length, 8);
+  assert.equal(seats.length, 8 + CONFIG.items.picnic.seats + CONFIG.items.booth.seats);
+  const { results } = runNights({ nights: 2, bar: next, check: true });
+  assert.ok(results.every(r => r.stuck === 0));
+  assert.ok(results[0].guests > 12, 'the bigger bar seated no more people');
+  assert.equal(results[0].wages, CONFIG.hires.server.wage);
+});
+
+test('feats unlock their look, counted across nights', () => {
+  const st = statsAfter({ safe: 9, perfect: 0, clean: 0, rep: 3, bestTake: 0, nights: 0 }, { safe: 1, perfect: 0, gaveUp: 0, served: 31, rep: 3.2, take: 200 }, CONFIG);
+  const got = featsFor(st, CONFIG, []);
+  assert.ok(got.includes('rides') && got.includes('clean'));
+  assert.ok(!got.includes('pints'));
+  assert.deepEqual(featsFor(st, CONFIG, ['rides', 'clean']), []);
+});
+
+test('the server runs the tables and never the stools', () => {
+  const bar = newBar(CONFIG, 12); bar.night = 4; bar.hires = { server: 1 }; bar.built = { tap3: 1 };
+  bar.layout.items.push({ uid: 50, id: 'table4', gx: 5, gy: 4, rot: 0 }, { uid: 51, id: 'table4', gx: 5, gy: 8, rot: 0 });
+  const { ctx, S } = night(bar);
+  let servedAtTables = 0;
+  const bot = makeBot();
+  while (S.phase !== 'closed' && S.tick < 30000) {
+    bot(S, ctx);
+    const before = new Map(S.patrons.map(p => [p.id, p.drinks]));
+    step(S, ctx);
+    for (const p of S.patrons) if (p.seat >= 0 && ctx.seats[p.seat].kind !== 'stool' && p.drinks > (before.get(p.id) || 0)) servedAtTables++;
+    /* the goal line never sends the player to a table while the server works */
+    const g = goalOf(S, ctx);
+    if (g.k === 'p' && !g.verb) { const p = S.patrons.find(q => q.id === g.id); assert.ok(!p || ctx.seats[p.seat] === undefined || ctx.seats[p.seat].kind === 'stool' || p.state === 'ride'); }
+  }
+  assert.ok(servedAtTables > 5, 'the server served ' + servedAtTables + ' at the tables');
+});
+
+/* ---------------------------------------------------------------- chapter 2: the local */
+import { chapterOf } from '../sim.js';
+
+test('chapter 2 opens once the first three upgrades are in, and its pads and hires wait for it', () => {
+  assert.equal(chapterOf(CONFIG, {}), 1);
+  assert.equal(chapterOf(CONFIG, { tap3: 1, jukebox: 1 }), 1);
+  assert.equal(chapterOf(CONFIG, { tap3: 1, jukebox: 1, tv: 1 }), 2);
+  const bar = newBar(CONFIG, 3); bar.cash = 9000;
+  const { ctx, S } = afterHours(bar);
+  const pad = MAP.pads.mixers;
+  cmd(S, ctx, 'goto', pad.x, pad.y); playTo(S, ctx, s => !s.player.path.length, null);
+  cmd(S, ctx, 'buy', 'mixers');
+  assert.ok(!S.built.mixers, 'bought a chapter 2 upgrade in chapter 1');
+  cmd(S, ctx, 'hire', 'bartender');
+  assert.ok(!S.hires.bartender, 'hired a chapter 2 hire in chapter 1');
+  S.built.tap3 = S.built.jukebox = S.built.tv = 1;
+  cmd(S, ctx, 'buy', 'mixers');
+  assert.ok(S.built.mixers);
+  cmd(S, ctx, 'hire', 'cook');
+  assert.ok(!S.hires.cook, 'hired a cook with no kitchen');
+});
+
+test('a mixed drink is two holds: the liquor, then the mixer; the worse of the two sets the tip', () => {
+  const bar = newBar(CONFIG, 6); bar.built = { tap3: 1, jukebox: 1, tv: 1, mixers: 1 };
+  const { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.phase === 'service');
+  cmd(S, ctx, 'use', 'st', 'mix0'); playTo(S, ctx, s => !!s.player.at, null);
+  cmd(S, ctx, 'pour'); playTo(S, ctx, s => s.player.fill >= CONFIG.pour.good, null);
+  cmd(S, ctx, 'stop');
+  assert.equal(S.player.stage, 1, 'the first hold did not move on to the mixer');
+  assert.equal(S.player.tray.length, 0);
+  assert.equal(S.player.at, 'mix0');
+  cmd(S, ctx, 'pour'); playTo(S, ctx, s => s.player.fill >= 0.72, null);
+  cmd(S, ctx, 'stop');
+  assert.equal(S.player.tray[0].d, 'rumcoke');
+  assert.equal(S.player.tray[0].q, CONFIG.pour.q.short, 'a short mixer did not lower the drink');
+});
+
+test('the kitchen: fire at the pass, it cooks, pick it up, and food slows the buzz', () => {
+  const bar = newBar(CONFIG, 7); bar.built = { tap3: 1, jukebox: 1, tv: 1, kitchen: 1 };
+  const { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.phase === 'service' && s.patrons.some(p => p.state === 'want'));
+  const p = S.patrons.find(q => q.state === 'want');
+  p.want = 'wings'; p.pat = 999;
+  for (const q of S.patrons) if (q !== p && q.state === 'want' && q.want && CONFIG.drinks[q.want].kind === 'food') q.want = 'lager';
+  cmd(S, ctx, 'use', 'st', 'pass'); playTo(S, ctx, s => s.kitchen.some(k => k.id === p.id), null, S.tick + 200);
+  const ticket = () => S.kitchen.find(k => k.id === p.id);
+  assert.equal(ticket().d, 'wings'); assert.equal(p.fired, 'wings');
+  playTo(S, ctx, s => ticket() && ticket().ready, null, S.tick + CONFIG.food.cookS * CONFIG.tickHz + 5);
+  assert.ok(ticket().ready, 'the wings never cooked');
+  cmd(S, ctx, 'use', 'st', 'pass'); playTo(S, ctx, s => s.player.tray.some(c => c.d === 'wings'), null, S.tick + 200);
+  assert.ok(S.player.tray.some(c => c.d === 'wings'));
+  S.player.tray = S.player.tray.filter(c => c.d === 'wings');
+  const tab = p.tab, buzz = p.buzz;
+  cmd(S, ctx, 'use', 'p', p.id); playTo(S, ctx, s => !s.player.tray.length, null, S.tick + 300);
+  assert.equal(p.tab, tab + CONFIG.drinks.wings.price);
+  assert.ok(p.buzz < buzz && p.fed && p.ate);
+});
+
+test('with a bartender and a server, the hires run the drinks; with a kitchen, the night sells food', () => {
+  const bar = newBar(CONFIG, 13); bar.night = 6; bar.cash = 0;
+  bar.built = { tap3: 1, jukebox: 1, tv: 1, mixers: 1, kitchen: 1 }; bar.hires = { server: 1, bartender: 1, cook: 1 };
+  bar.layout.items.push({ uid: 60, id: 'table4', gx: 5, gy: 4, rot: 0 }, { uid: 61, id: 'table4', gx: 5, gy: 8, rot: 0 }, { uid: 62, id: 'dart', wall: 'e', at: 4.25 });
+  const { results } = runNights({ nights: 2, bar, check: true });
+  assert.ok(results.every(r => r.stuck === 0));
+  assert.ok(results[0].food > 0, 'no food sold with a kitchen and a cook');
+  assert.equal(results[0].wages, CONFIG.hires.server.wage + CONFIG.hires.bartender.wage + CONFIG.hires.cook.wage);
+});
+
+test('your pour is your tip: a perfect pour tips more than a sloppy one, and a streak of them more still', () => {
+  const T = CONFIG.pour.tip;
+  assert.ok(T.perfect > T.over && T.over > T.short && T.short > T.spilled);
+  const bar = newBar(CONFIG, 6);
+  const { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.phase === 'service');
+  const pourOne = (stopAt) => {
+    cmd(S, ctx, 'use', 'st', 'tap0'); playTo(S, ctx, s => !!s.player.at, null);
+    cmd(S, ctx, 'pour'); playTo(S, ctx, s => s.player.fill >= stopAt, null);
+    cmd(S, ctx, 'stop');
+    return S.player.tray[S.player.tray.length - 1];
+  };
+  const a = pourOne(CONFIG.pour.good), b = pourOne(CONFIG.pour.good), c = pourOne(0.5);
+  assert.equal(a.tm, T.perfect);
+  assert.ok(b.tm > a.tm, 'a second perfect pour in a row did not tip more');
+  assert.ok(c.tm < a.tm, 'a short pour tipped as well as a perfect one');
+  assert.equal(S.streak, 0, 'a short pour did not end the streak');
+  assert.equal(S.bestStreak, 2);
+});
+
+/* ---------------------------------------------------------------- trouble */
+import { fightMarker } from '../sim.js';
+function troubleNight(seed, hires) {
+  const bar = newBar(CONFIG, seed); bar.night = 4; if (hires) bar.hires = hires;
+  const { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.phase === 'service' && s.patrons.some(p => p.seat >= 0 && p.state === 'drink'));
+  const p = S.patrons.find(q => q.seat >= 0 && q.state === 'drink');
+  p.buzz = CONFIG.buzz.sloppy + 5; p.kind = 'party'; S.pushover = CONFIG.trouble.pushoverMax;
+  /* force it: no waiting on the dice */
+  let n = 0; while (!S.trouble && n++ < 20000) { p.buzz = Math.max(p.buzz, CONFIG.buzz.sloppy + 5); if (p.state !== 'drink' && p.state !== 'trouble') { p.state = 'drink'; p.t = 50; } step(S, ctx); }
+  return { bar, ctx, S, p };
+}
+
+test('trouble: a sloppy patron starts it; walk over and kick them out, in a cab if they need one', () => {
+  const { ctx, S, p } = troubleNight(31);
+  assert.equal(S.trouble, p.id); assert.equal(p.state, 'trouble');
+  cmd(S, ctx, 'use', 'p', p.id); playTo(S, ctx, s => s.choice === p.id, null, S.tick + 300);
+  assert.equal(S.choice, p.id, 'walking up did not open the choice');
+  cmd(S, ctx, 'resolve', 'kick');
+  assert.ok(p.state === 'out' || p.state === 'ride', 'kicked out but still here');
+  if (p.drove || p.buzz >= CONFIG.buzz.done) assert.equal(p.state, 'ride', 'a kicked-out drunk walked to their car');
+  assert.equal(S.trouble, 0); assert.equal(S.kicked, 1);
+});
+
+test('trouble left alone boils over into a brawl that costs money and customers', () => {
+  const { ctx, S, p } = troubleNight(32);
+  const take = S.take, guests = S.patrons.filter(q => q.seat >= 0).length;
+  playTo(S, ctx, s => s.brawls > 0, null, S.tick + CONFIG.trouble.fuseS * CONFIG.tickHz + 5);
+  assert.equal(S.brawls, 1);
+  assert.ok(S.take < take, 'a brawl cost nothing');
+  assert.ok(S.patrons.filter(q => q.seat >= 0).length < guests, 'nobody left after a brawl');
+});
+
+test('a fight: two hits and they are down; walking them out is free, keep swinging and they sue', () => {
+  for (const finish of ['walk', 'keep']) {
+    const { ctx, S, p } = troubleNight(33);
+    cmd(S, ctx, 'use', 'p', p.id); playTo(S, ctx, s => s.choice === p.id, null, S.tick + 300);
+    cmd(S, ctx, 'resolve', 'fight');
+    assert.ok(S.fight, 'no fight');
+    const tick = S.tick; step(S, ctx); step(S, ctx);
+    assert.equal(S.patrons.find(q => q.id === p.id).state, 'trouble', 'the room did not stop for the fight');
+    for (let h = 0; h < CONFIG.trouble.fight.hitsToWin; h++) {
+      let k = 0; while (Math.abs(fightMarker(S, CONFIG) - 0.5) > CONFIG.trouble.fight.zone / 3 && k++ < 200) step(S, ctx);
+      cmd(S, ctx, 'swing');
+    }
+    assert.ok(S.fight && S.fight.down, 'two good swings did not put them down');
+    cmd(S, ctx, 'finish', finish);
+    assert.equal(S.fight, null);
+    assert.equal(S.lawsuit, finish === 'keep' ? CONFIG.trouble.fight.lawsuit : 0);
+    S.pushover = 0;
+  }
+});
+
+test('lose a fight: knocked down, and the bar is a pushover for a while', () => {
+  const { ctx, S, p } = troubleNight(34);
+  cmd(S, ctx, 'use', 'p', p.id); playTo(S, ctx, s => s.choice === p.id, null, S.tick + 300);
+  cmd(S, ctx, 'resolve', 'fight');
+  for (let m = 0; m < CONFIG.trouble.fight.missesToLose; m++) {
+    let k = 0; while (Math.abs(fightMarker(S, CONFIG) - 0.5) < 0.3 && k++ < 200) step(S, ctx);
+    cmd(S, ctx, 'swing');
+  }
+  assert.equal(S.fight, null); assert.equal(S.fightsLost, 1);
+  assert.ok(S.player.stun > 0, 'not knocked down');
+  assert.equal(S.pushover, CONFIG.trouble.pushoverMax, 'the pushover mark did not hold at its max');
+  cmd(S, ctx, 'goto', 5, 5);
+  assert.equal(S.player.path.length, 0, 'walked while seeing stars');
+});
+
+test('Security walks trouble out without you', () => {
+  const { ctx, S, p } = troubleNight(35, { security: 1 });
+  playTo(S, ctx, s => !s.trouble, null, S.tick + 400);
+  assert.equal(S.trouble, 0, 'Security did not deal with it');
+  assert.equal(S.kicked, 1);
+});
+
+test('a drink for you: it costs the take, and a little makes you better company', () => {
+  const bar = newBar(CONFIG, 36);
+  const { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.phase === 'service');
+  const take = S.take;
+  cmd(S, ctx, 'drink');
+  assert.equal(S.take, take - CONFIG.me.cost);
+  assert.equal(stageOf(CONFIG, S.me.buzz), 'chatty');
+  for (let i = 0; i < 3; i++) cmd(S, ctx, 'drink');
+  assert.ok(stageOf(CONFIG, S.me.buzz) === 'sloppy' || stageOf(CONFIG, S.me.buzz) === 'done');
+});
+
+/* ---------------------------------------------------------------- the week */
+import { dayOf, bigNightOn, unlockInfo, eventsFor } from '../sim.js';
+
+test('the week: night 1 is a Monday; Saturday draws more and asks more than Monday', () => {
+  assert.equal(dayOf(1), 0); assert.equal(dayOf(6), 5); assert.equal(dayOf(8), 0);
+  const b = newBar(CONFIG, 40), mon = startNight({ ...b, night: 8 }, CONFIG), sat = startNight({ ...b, night: 13 }, CONFIG);
+  const n = (S) => S.arrivals.reduce((t, a) => t + a.n, 0);
+  assert.ok(n(sat) > n(mon), 'Saturday drew no more than Monday');
+  assert.ok(sat.goal > mon.goal);
+});
+
+test('book trivia for tomorrow (a Tuesday, once open), pay for it, and the regulars come and stay', () => {
+  const bar = newBar(CONFIG, 41); bar.night = 8; bar.cash = 500;   // night 8 is a Monday
+  const { ctx, S } = afterHours(bar);
+  const rows = eventsFor(CONFIG, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout), S.no + 1);
+  assert.ok(rows.find(r => r.id === 'trivia').ok, 'trivia not open for a Tuesday after week one');
+  assert.ok(!rows.find(r => r.id === 'karaoke').ok, 'karaoke open without the jukebox and Chapter 2');
+  const cash = cashNow(S);
+  cmd(S, ctx, 'book', 'trivia');
+  assert.equal(S.booking, 'trivia'); assert.equal(cashNow(S), cash - CONFIG.events.trivia.cost);
+  cmd(S, ctx, 'book', 'watch');
+  assert.equal(S.booking, 'trivia', 'booked a watch party with no TV');
+  cmd(S, ctx, 'end');
+  const next = endNight(S, ctx, bar).bar;
+  const T = startNight(next, CONFIG);
+  assert.equal(T.event, 'trivia');
+  const regs = T.arrivals.filter(a => a.kind === 'regular').reduce((t, a) => t + a.n, 0);
+  const plain = startNight({ ...next, booked: {} }, CONFIG).arrivals.filter(a => a.kind === 'regular').reduce((t, a) => t + a.n, 0);
+  assert.ok(regs > plain, 'trivia brought no more regulars');
+  assert.ok(T.moments.length > 0);
+});
+
+test('big nights come on their own in Chapter 2; the bride must get home safe, and overtime runs long', () => {
+  const ch2 = { tap3: 1, jukebox: 1, tv: 1, kitchen: 1 };
+  const info = (b, l) => unlockInfo(CONFIG, 20, b, { server: 1 }, l || newBar(CONFIG, 1).layout);
+  assert.equal(bigNightOn(CONFIG, info({}), 4), null, 'a big night before Chapter 2');
+  assert.equal(bigNightOn(CONFIG, info(ch2), 4), 'playoff');        // week 1, a Thursday
+  const lay = newBar(CONFIG, 1).layout; lay.items.push({ uid: 90, id: 'table4', gx: 5, gy: 4, rot: 0 });
+  assert.equal(bigNightOn(CONFIG, info(ch2, lay), 13), 'bach');        // week 2, a Saturday
+  assert.equal(bigNightOn(CONFIG, info(ch2), 13), null, 'a bachelorette party with no table for them');
+  /* the bachelorette party: the bride needs a ride home, and a cab pays the bonus */
+  const bar = newBar(CONFIG, 42); bar.night = 13; bar.built = ch2; bar.hires = { server: 1 }; bar.layout = lay;
+  const { results } = runNights({ nights: 1, bar, check: true });
+  assert.equal(results[0].event, 'bach');
+  assert.equal(results[0].brideBonus, CONFIG.events.bach.brideBonus, 'the bride did not get home safe');
+  /* the playoffs go to overtime */
+  const P = startNight({ ...newBar(CONFIG, 43), night: 4, built: ch2 }, CONFIG);
+  assert.equal(P.event, 'playoff'); assert.equal(P.serviceS, CONFIG.night.serviceS + CONFIG.events.playoff.overtimeS);
+});

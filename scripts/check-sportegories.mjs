@@ -532,5 +532,18 @@ console.log('\n11. stat categories on the board, flag fullstats');
   if (!short && !notSure.length) ok(days + ' boards whole, and the only stat categories on them are complete: ' + [...seen].join(', '));
 }
 
+// Conferences judge by every one a school has played in since 1996, under every
+// spelling the data uses (player report 2026-11-30: DeMarco Murray, Oklahoma,
+// refused for the Big 12). Which boards a day gets is untouched: see CONF_DEAL.
+{
+  const inConf = (c, school) => (D.conf[c] || []).includes(school);
+  const want = [['Big 12', 'Oklahoma'], ['Big 12', 'Texas'], ['Big 12', 'Nebraska'], ['Big 12', 'Colorado'], ['SEC', 'Oklahoma'],
+    ['SEC', 'LSU'], ['SEC', 'Ole Miss'], ['ACC', 'Miami'], ['ACC', 'Maryland'], ['Big Ten', 'USC'], ['Big 12', 'TCU']];
+  const miss = want.filter(([c, sc]) => D.cols.includes(sc) && !inConf(c, sc));
+  if (miss.length) fail('conference lists miss: ' + miss.map(([c, sc]) => sc + ' in the ' + c).join(', '));
+  else ok('a school counts for each conference it has played in since 1996, under every spelling (' + want.length + ' checked)');
+  if (inConf('SEC', 'Miami (OH)') || inConf('ACC', 'Miami (OH)')) fail('Miami of Ohio counted as the Hurricanes');
+}
+
 if (bad) { console.error('\n' + bad + ' problem' + (bad === 1 ? '' : 's')); process.exit(1); }
 console.log('\nsportegories ok');
