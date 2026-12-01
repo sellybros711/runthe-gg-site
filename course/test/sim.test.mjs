@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { FILED, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown } from '../sim.js';
+import { FILED, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2 } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -824,13 +824,17 @@ test('the walks: no path crosses another hole, and every walk a group takes keep
       }
     }
   }
-  /* every point of the front nine's network can reach the gate: no dead ends, so no walk falls back to a straight line */
+  /* every point of the network, the back nine's too, can reach the gate: no dead ends, so no walk falls back to a straight line */
   { const built = holesOf(MAP, {}), route = buildRoute(MAP, built.map(h => h.ord), built), net = pathNet(MAP, route), gate = net.ids.indexOf('gate');
-    for (let i = 0; i < net.n; i++) { const id = net.ids[i], ord = +id.slice(1); if (/^[gt]\d+$/.test(id) && ord > 9) continue; assert.ok(net.nx[i * net.n + gate] >= 0, id + ' cannot reach the gate'); } }
+    for (let i = 0; i < net.n; i++) { const id = net.ids[i], ord = +id.slice(1); assert.ok(net.hop(i, gate) >= 0, id + ' cannot reach the gate'); } }
   /* and over whole days, nobody walking between holes, to the shop or off the course steps onto a hole (a fairway or a
      green other than the ones at either end of their walk) */
-  for (const seed of [3, 8, 62]) {
+  for (const seed of [3, 8, 62, 90]) {
     const course = newCourse(CONFIG, MAP, seed); course.unlocks.snack_shack = 'done';
+    if (seed === 90) {   // eighteen holes, Semi-Private: starts on the 1st and the 10th, groups of 18 and of nine (2026-12-01)
+      for (const h of course.holes) { h.open = true; course.unlocks['hole_' + h.ord] = 'done'; }
+      course.tier = 'semi'; course.stars = 4.2; course.members = 30; course.cleared = MAP.obstacles.map(o => o.id);
+    }
     if (seed === 62) {   // a nine hole public course: two starting tees, the turn, a different layout
       for (const o of [7, 8, 9]) { course.holes[o - 1].open = true; course.unlocks['hole_' + o] = 'done'; }
       course.tier = 'public'; course.stars = 3.6; course.cleared = MAP.obstacles.filter(o => o.blocks).map(o => o.id); course.layouts = { 4: 'signature', 5: 'short', 6: 'signature' };
@@ -839,7 +843,7 @@ test('the walks: no path crosses another hole, and every walk a group takes keep
     while (!S.done) {
       bot(S, ctx); step(S, ctx);
       for (const g of S.groups) {
-        if (!['toNext', 'toSnack', 'leave', 'off'].includes(g.st)) continue;
+        if (!['toNext', 'toSnack', 'leave', 'off', 'toTee'].includes(g.st)) continue;
         for (const h of holes) {
           if (!S.open.includes(h.ord)) continue;
           const near = Math.min(Math.hypot(g.x - h.green.x, g.y - h.green.y), Math.hypot(g.x - h.tee.x, g.y - h.tee.y), Math.hypot(g.x - h.wait.x, g.y - h.wait.y));
@@ -1104,4 +1108,62 @@ test('the reveal: day one shows the basics, and each place shows when it is earn
   /* an old course never loses a place it already bought into */
   const old = Object.assign({}, c, { unlocks: Object.assign({}, c.unlocks, { snack_shack: 'done' }) });
   assert.equal(shown(at(old), CONFIG, 'snack_shack'), true);
+});
+
+test('the back nine and Semi-Private: Public, nine holes and the stars; members pay dues; eighteen in by close (the owner, 2026-12-01)', () => {
+  const T = CONFIG.economy.tiers, M = CONFIG.members;
+  assert.deepEqual(['muni', 'public', 'semi'].map(id => tierRank(CONFIG, id)), [0, 1, 2]);
+  /* a Public course with nine holes */
+  const pub = newCourse(CONFIG, MAP, 3);
+  pub.tier = 'public'; pub.shiftsFiled = 70; pub.cash = 99999; pub.stars = T.semi.stars - 0.2;
+  for (const h of pub.holes) if (h.ord <= 9) { h.open = true; pub.unlocks['hole_' + h.ord] = 'done'; }
+  pub.cleared = MAP.obstacles.map(o => o.id);
+  let S = startShift(pub, CONFIG, MAP), ctx = makeCtx(pub, CONFIG, MAP);
+  assert.equal(shown(S, CONFIG, 'hole_10'), false, 'the back nine is hidden before Semi-Private');
+  assert.equal(placeCard(S, ctx, 'hole_10').st, 'locked');
+  assert.ok(placeCard(S, ctx, 'bev_cart').st !== 'locked', 'the beverage cart is open at Public');
+  let it = placeCard(S, ctx, 'clubhouse').items.find(i => i.kind === 'tier');
+  assert.equal(it.id, 'semi'); assert.equal(it.locked, true, 'short of the stars');
+  pub.stars = T.semi.stars; S = startShift(pub, CONFIG, MAP);
+  it = placeCard(S, ctx, 'clubhouse').items.find(i => i.kind === 'tier');
+  assert.equal(it.can, true); assert.equal(it.cost, T.semi.cost);
+  /* step up: Semi-Private from tomorrow, and the first members */
+  const at = MAP.places.clubhouse; S.player.x = at.x; S.player.y = at.y;
+  command(S, 'buy', 'tier', 'semi'); step(S, ctx);
+  assert.equal(S.tier, 'semi');
+  while (!S.done) { if (S.phase === 'after') command(S, 'end'); step(S, ctx); }
+  let c = endShift(S, ctx, pub).course;
+  assert.equal(c.tier, 'semi'); assert.equal(c.members, M.start);
+  /* the next morning: dues paid, the back nine shows, the beverage cart is still open */
+  S = startShift(c, CONFIG, MAP); ctx = makeCtx(c, CONFIG, MAP);
+  assert.equal(S.tally.dues, M.start * M.dues); assert.equal(S.cash, c.cash + M.start * M.dues);
+  assert.equal(shown(S, CONFIG, 'hole_10'), true); assert.equal(shown(S, CONFIG, 'hole_11'), false);
+  assert.equal(placeCard(S, ctx, 'hole_10').st, 'open');
+  assert.ok(placeCard(S, ctx, 'bev_cart').st !== 'locked', 'a Public place stays open at Semi-Private');
+  /* all eighteen open: groups play 18 or one nine, from the 1st tee or the 10th, and pay for what they play */
+  const full = JSON.parse(JSON.stringify(c));
+  for (const h of full.holes) { h.open = true; full.unlocks['hole_' + h.ord] = 'done'; }
+  full.stars = 4.2; full.members = 40;
+  const p = play(full);
+  assert.deepEqual(p.ctx.route.starts, [0, p.ctx.route.plan.indexOf(10)]);
+  assert.equal(p.S.tee2, 10); assert.equal(ring2(p.S, MAP), MAP.teeRing10, 'its ring is beside tee 10');
+  const ns = p.S.groups.map(g => g.n);
+  assert.ok(ns.includes(18) && ns.includes(9), 'some play 18, some a nine');
+  for (const g of p.S.groups) if (g.tot) assert.equal(g.scores.length, g.n, 'a group plays the holes it booked');
+  { let low = 0; for (const g of p.S.groups) if (g.tot && g.n === 18) for (const t of g.tot) if (!low || t < low) low = t;
+    assert.equal(p.end.result.low, low, 'the lowest round is a full round: a nine is no course record'); }
+  { const T = JSON.parse(JSON.stringify(full)); T.tourney = { next: T.shiftsFiled + 1, n: 0, last: 0 };
+    const S2 = startShift(T, CONFIG, MAP); assert.equal(S2.event, 'tourney'); assert.ok(S2.groups.every(g => !g.n), 'a tournament plays the whole course'); }
+  for (const g of p.S.groups.filter(g => g.n === 9 && g.tot)) assert.ok(g.s === 0 ? g.scores.length === 9 : p.ctx.route.plan[g.s] === 10);
+  assert.equal(p.end.result.cutOff, 0, 'eighteen holes are in by close'); assert.equal(p.end.result.stuck, 0);
+  assert.equal(p.end.result.dues, 40 * M.dues);
+  /* members: a good day wins them, a bad one loses them, never past the cap */
+  const today = (S0, v) => { for (let i = 0; i < 6; i++) S0.reviews.push(v); };
+  const run = (course, v) => { const c2 = JSON.parse(JSON.stringify(course)), S2 = startShift(c2, CONFIG, MAP), x = makeCtx(c2, CONFIG, MAP); command(S2, 'end'); S2.phase = 'after'; today(S2, v); S2.stars = 4.5; return endShift(S2, x, c2).course.members; };
+  assert.equal(run(full, 5), 40 + Math.round(M.join * 1.5));
+  assert.equal(run(full, 1), 40 - M.leave);
+  assert.equal(run(Object.assign(JSON.parse(JSON.stringify(full)), { members: M.perHole * 18 }), 5), M.perHole * 18);
+  /* replayed on the server, the same */
+  const again = replay(full, JSON.parse(JSON.stringify(p.S.log)), CONFIG, MAP);
+  assert.ok(again); assert.equal(again.result.checksum, p.end.result.checksum);
 });
