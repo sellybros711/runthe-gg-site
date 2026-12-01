@@ -155,6 +155,17 @@ holds that. Launching is one deliberate commit that flips two flags in that file
   does not, it grows, and theirs keeps climbing. Vince's cards (free shots for your regulars, poaching
   your staff, an offer to buy you out) push it either way.
 
+## The people and the look (2026-12-01)
+
+- **People** (`people.js`): one rig for everyone, drawn instanced. Hips, a shaped torso, a head with a face
+  (eyes, brows, nose, ears, a smile), upper and lower arms with hands, thighs, shins and shoes, and six
+  hairstyles. Build, height, skin, hair, clothes and sleeves come from each person's `look`. The legs stride
+  by the distance walked, so feet do not slide. The upper body acts at the same time: a tray while walking,
+  pouring, a sip lifted from the bar, a cheer. Idle people breathe, shift their weight and look about.
+- **The close-up hands** (`pov.js`) are rounded, with fingers round the tap handle and the glass.
+- **The camera** comes lower on a wide screen (40 degrees, a phone stays at 47) so the room fills it.
+- **Pop-ups** are dark pills and cards you can read over the room, and everything you tap gives a little.
+
 ## Scripts
 
 ```

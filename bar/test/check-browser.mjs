@@ -200,9 +200,10 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.waitForFunction(() => window.__bar.state().layout.styles.floor === 'tile', null, { timeout: 5000 }).catch(() => {});
   ok(await page.evaluate(() => window.__bar.state().layout.styles.floor === 'tile'), name + ': buying a floor did not change the floor');
   await tap('#decoTabs button[data-tab="seats"]', () => !!document.querySelector('button.item[data-item="table4"]'));
-  await tap('button.item[data-item="table4"]', () => { const m = window.__bar.deco().mode; return !!m && m.kind === 'place'; });
+  await tap('button.item[data-item="table4"]', () => { const m = window.__bar.deco().mode; return !!m && m.kind === 'place' && m.id === 'table4'; });
   ok(await page.evaluate(() => { const m = window.__bar.deco().mode; return !!m && m.kind === 'place'; }), name + ': picking a four-top did not start placing it');
-  const spot2 = await page.evaluate(() => window.__bar.project(6.5, 5.5, 0));
+  /* a free spot on the floor that is on screen and clear of the placing bar at the bottom */
+  const spot2 = await page.evaluate(() => { const bar = document.getElementById('placeBar').getBoundingClientRect(); for (const y of [5.5, 7.5, 9.5, 4.5]) { const p = window.__bar.project(6.5, y, 0), h = document.elementFromPoint(p.x, p.y); if (p.y < bar.top - 30 && p.y > 90 && h && h.id === 'view') return p; } return window.__bar.project(6.5, 7.5, 0); });
   if (vp.hasTouch) await page.touchscreen.tap(spot2.x, spot2.y); else await page.mouse.click(spot2.x, spot2.y);
   await page.waitForTimeout(200);
   await page.waitForTimeout(300);

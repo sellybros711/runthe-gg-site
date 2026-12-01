@@ -55,10 +55,29 @@ export function createPov(cfg) {
   /* your hand on the handle */
   const skin = new THREE.MeshStandardMaterial({ color: 0xe0b08a, roughness: 0.6 });
   const hand = new THREE.Group(); scene.add(hand);
-  const palm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.17, 0.22), skin); hand.add(palm);
-  const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.16), skin); thumb.position.set(-0.12, 0.02, 0.02); hand.add(thumb);
-  const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.17, 0.19), new THREE.MeshStandardMaterial({ color: 0xf3efe6, roughness: 0.85 })); sleeve.position.set(0.62, -0.1, 0.1); sleeve.rotation.z = -0.35; hand.add(sleeve);
-  const wrist = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.13, 0.15), skin); wrist.position.set(0.12, -0.03, 0.02); hand.add(wrist);
+  /* A HAND, rounded like the people's: a palm, four fingers curled round what it holds, a thumb, a wrist and
+     a rolled-up shirt sleeve. `grip` is the radius the fingers wrap; the hand opens along -x. */
+  const sleeveMat = new THREE.MeshStandardMaterial({ color: 0xf3efe6, roughness: 0.85 });
+  const cap = (r, len) => new THREE.CapsuleGeometry(r, len, 3, 10);
+  function makeHand(grip) {
+    const g = new THREE.Group();
+    const palm = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 10), skin); palm.scale.set(1, 0.95, 0.62); g.add(palm);
+    for (let i = 0; i < 4; i++) {
+      /* each finger: two segments curling round the grip */
+      const f = new THREE.Group(); f.position.set(-0.075, 0.07 - i * 0.047, 0.03); f.rotation.y = 0.15; g.add(f);
+      const a = new THREE.Mesh(cap(0.024, 0.05), skin); a.rotation.z = Math.PI / 2; a.position.x = -0.035; f.add(a);
+      const k = new THREE.Group(); k.position.x = -0.07; k.rotation.y = -1.2 - grip * 2; f.add(k);
+      const b = new THREE.Mesh(cap(0.022, 0.04), skin); b.rotation.z = Math.PI / 2; b.position.x = -0.03; k.add(b);
+    }
+    const th = new THREE.Mesh(cap(0.027, 0.07), skin); th.position.set(-0.05, 0.1, -0.05); th.rotation.set(0.6, 0, 0.9); g.add(th);
+    const wr = new THREE.Mesh(cap(0.058, 0.12), skin); wr.rotation.z = Math.PI / 2; wr.position.set(0.12, -0.01, 0); g.add(wr);
+    const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.9, 14), sleeveMat); sl.rotation.z = Math.PI / 2; sl.position.set(0.66, -0.01, 0); g.add(sl);
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.083, 0.022, 6, 16), sleeveMat); cuff.rotation.y = Math.PI / 2; cuff.position.set(0.22, -0.01, 0); g.add(cuff);
+    return { g, sleeve: sl, cuff };
+  }
+  const tapHand = makeHand(0.02); hand.add(tapHand.g);
+  /* the arm runs off down and to the right of the frame */
+  tapHand.g.rotation.z = -0.35;
 
   /* THE BOTTLE, for a shot: tipped over the glass while you hold */
   const bottleG = new THREE.Group(); scene.add(bottleG);
@@ -100,11 +119,9 @@ export function createPov(cfg) {
   const glassG = new THREE.Group(); pivotG.add(glassG);
   /* YOUR OTHER HAND holds the pint up under the spout, fingers round the glass, the sleeve running off to the right */
   const gHand = new THREE.Group(); pivotG.add(gHand);
-  const gPalm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.24, 0.22), skin); gHand.add(gPalm);
-  const gFingers = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.06), skin); gFingers.position.set(-0.12, 0.01, 0.13); gHand.add(gFingers);
-  const gThumb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.05), skin); gThumb.position.set(-0.1, 0.1, -0.12); gHand.add(gThumb);
-  const gSleeve = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.18, 0.2), new THREE.MeshStandardMaterial({ color: 0xf3efe6, roughness: 0.85 }));
-  gSleeve.geometry.translate(0.5, 0, 0); gHand.add(gSleeve);
+  /* the palm against the glass's side, fingers wrapped round the front of it */
+  const glassHand = makeHand(0.08); glassHand.g.rotation.set(0, -Math.PI / 2 + 0.3, Math.PI / 2); gHand.add(glassHand.g);
+  const gSleeve = glassHand.g;
   let curGreen = false, cur = null, kindNow = 'pint', mixed = false, rings = [], liquid = null, foam = null, bubbles = null, S0 = shape.pint;
 
   /* the surface: a disc of rings and spokes, so it can ripple */
@@ -241,7 +258,7 @@ export function createPov(cfg) {
       const rimX = NOZ.x + 0.03 + 0.09 * k, rimY = NOZ.y - 0.13 - 0.06 * k;     // the mouth: just under the nozzle, a little toward your hand
       pivotG.position.set(rimX + S0.h * sn, rimY - S0.h * cs, NOZ.z);
       gHand.position.set(S0.r0 + (S0.r1 - S0.r0) * 0.4 + 0.05, S0.h * 0.4, 0.02);
-      gSleeve.rotation.set(0, 0.25, -0.55 - tilt);                                   // the arm hangs down and off to the right, whatever the glass does
+      gSleeve.rotation.set(0.2, -0.35, Math.PI / 2 - 0.85 - tilt);                    // the arm hangs down and off to the right, whatever the glass does
     }
     /* a liquid lags its glass: the surface sloshes against the turn, then settles */
     slosh += (-tiltV * 0.5 - slosh) * Math.min(1, dt * 3); slosh *= Math.pow(0.15, dt);
@@ -379,17 +396,17 @@ export function createPov(cfg) {
     trayN = tn;
 
     camera.position.x = 0.3 + Math.sin(t * 0.7) * 0.02; camera.position.y = camY + Math.sin(t * 1.1) * 0.01;
-    camera.lookAt(0.35, 0.78, -0.2);
+    camera.lookAt(0.35, lookY, -0.2);
   }
   /* the spilled puddle on the bar top */
   const spill = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshStandardMaterial({ color: 0xf2c14e, transparent: true, opacity: 0.5, roughness: 0.1 }));
   spill.rotation.x = -Math.PI / 2; spill.scale.setScalar(0.001); scene.add(spill);
-  let camY = 2.05;
+  let camY = 2.05, lookY = 0.78;
   function resize(aspect) {
     camera.aspect = aspect;
     /* the glass, the tap, your hand and the tray in frame: a tall phone stands further back */
     camera.fov = aspect < 0.8 ? 54 : 38;
-    camera.position.z = aspect < 0.8 ? 3.6 : 2.9; camY = aspect < 0.8 ? 2.3 : 2.0;
+    camera.position.z = aspect < 0.8 ? 3.6 : 3.7; camY = aspect < 0.8 ? 2.3 : 2.25; lookY = aspect < 0.8 ? 0.78 : 0.92;
     camera.updateProjectionMatrix();
   }
   return { scene, camera, setStation, update, resize };
