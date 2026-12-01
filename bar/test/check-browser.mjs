@@ -155,12 +155,19 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
 
   /* lock up, walk to the cheapest pad, buy it, open tomorrow */
   await tap('#lockBtn', () => window.__bar.state().phase === 'after');
-  /* the morning: a card from the cast, and Open tomorrow waits until it is answered */
-  await page.waitForFunction(() => document.getElementById('story').classList.contains('on'), null, { timeout: 8000 }).catch(() => {});
-  ok(await page.evaluate(() => document.getElementById('story').classList.contains('on') && /Earl/.test(document.getElementById('storyWho').textContent) && getComputedStyle(document.getElementById('endNight')).display === 'none'), name + ': locking up did not bring the morning card, or Open tomorrow showed before it was answered');
+  /* the morning: Earl walks in and up to the bar first; his card opens once he is there, and Open tomorrow waits for an answer */
+  await page.waitForFunction(() => window.__bar.visit() === 'in', null, { timeout: 8000 }).catch(() => {});
+  ok(await page.evaluate(() => window.__bar.visit() === 'in' && !document.getElementById('story').classList.contains('on')), name + ': nobody walked in, or the card opened before they reached the bar');
+  await page.waitForFunction(() => document.getElementById('story').classList.contains('on'), null, { timeout: 40000 }).catch(() => {});
+  ok(await page.evaluate(() => window.__bar.visit() === 'talk' && document.getElementById('story').classList.contains('on') && /Earl/.test(document.getElementById('storyWho').textContent) && getComputedStyle(document.getElementById('endNight')).display === 'none'), name + ': the morning card did not open with Earl at the bar, or Open tomorrow showed before it was answered');
   ok(await page.evaluate(() => /\$/.test(document.getElementById('storyBtns').textContent) || /tomorrow/.test(document.getElementById('storyBtns').textContent)), name + ': the choices do not say what they do');
   await tap('#storyBtns [data-pick="0"]', () => window.__bar.state().picked === 0);
   ok(await page.evaluate(() => !document.getElementById('story').classList.contains('on')), name + ': the morning card stayed up after a choice');
+  /* he answers in a bubble you can read, then leaves */
+  await page.waitForFunction(() => document.getElementById('sayBubble').classList.contains('on'), null, { timeout: 5000 }).catch(() => {});
+  ok(await page.evaluate(() => { const b = document.getElementById('sayBubble'); return b.classList.contains('on') && b.textContent.includes(window.__bar.state().said) && parseFloat(getComputedStyle(b.querySelector('span')).fontSize) >= 16; }), name + ': the answer was not said back in a readable bubble');
+  await page.waitForFunction(() => window.__bar.visit() === 'gone' || window.__bar.visit() === 'out', null, { timeout: 30000 }).catch(() => {});
+  ok(await page.evaluate(() => window.__bar.visit() === 'gone' || window.__bar.visit() === 'out'), name + ': the visitor did not leave');
   await page.waitForFunction(() => window.__bar.state().phase === 'after', null, { timeout: 5000 });
   const cheap = await page.evaluate(() => { const c = window.__bar.ctx().cfg.economy.upgrades; return Object.keys(c).sort((a, b) => c[a].cost - c[b].cost)[0]; });
   const canBuy = await page.evaluate(id => window.__bar.summary().cash >= window.__bar.ctx().cfg.economy.upgrades[id].cost, cheap);
@@ -263,7 +270,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     const sw = await (await page.$('#fightSwing')).boundingBox();
     if (vp.hasTouch) await page.touchscreen.tap(sw.x + sw.width / 2, sw.y + sw.height / 2); else await page.mouse.click(sw.x + sw.width / 2, sw.y + sw.height / 2);
     await page.evaluate(() => { window.__bar.scale(1); });
-    await page.waitForTimeout(120);
+    /* a slow runner can put two swings in one tick, and the second is not a swing: wait for this one to land */
+    await page.waitForFunction(n => window.__bar.state().fight && window.__bar.state().fight.hits + window.__bar.state().fight.misses > n, h, { timeout: 8000, polling: 30 }).catch(() => {});
   }
   await page.waitForFunction(() => window.__bar.state().fight && window.__bar.state().fight.down, null, { timeout: 5000 }).catch(() => {});
   ok(await page.evaluate(() => getComputedStyle(document.getElementById('fightEnd')).display !== 'none'), name + ': after two hits, no choice to walk them out');
