@@ -731,7 +731,7 @@ export function stations(S, ctx, out, labels) {
 function tidyOf(S, map) { let n = 0; for (const o of map.obstacles || []) if (!o.blocks && S.cleared.includes(o.id)) n++; return n; }
 /* its pad is just in front of it (south, the camera's side), so you stand beside it, not in it */
 export const obPad = o => ({ x: o.x, y: o.y - 2.8 });
-function obstacleAt(S, ctx) { for (const o of ctx.map.obstacles || []) { const p = obPad(o); if (!S.cleared.includes(o.id) && dist(S.player.x, S.player.y, p.x, p.y) <= ctx.cfg.shift.padR) return o; } return null; }
+function obstacleAt(S, ctx) { for (const o of ctx.map.obstacles || []) { const p = obPad(o); if (!S.cleared.includes(o.id) && obShown(S, ctx.cfg, o) && dist(S.player.x, S.player.y, p.x, p.y) <= ctx.cfg.shift.padR) return o; } return null; }
 export function clearCost(S, cfg, o) { const k = cfg.economy.obstacles; return Math.round(k.kinds[o.kind].cost * (1 + k.growth * S.cleared.length) / 5) * 5; }
 function blockerOf(S, ctx, padId) { for (const o of ctx.map.obstacles || []) if (o.blocks === padId && !S.cleared.includes(o.id)) return o; return null; }
 function obstacleCard(S, ctx, pid) {
@@ -801,6 +801,7 @@ export function placeCard(S, ctx, pid) {
 function padsOf(S, cfg, map, labels) {
   const out = [], ctx = { cfg, map };
   for (const pid in cfg.economy.places) {
+    if (!shown(S, cfg, pid)) continue;
     const card = placeCard(S, ctx, pid);
     let cost = Infinity;
     for (const it of card.items) if (!it.done && it.cost < cost) cost = it.cost;
@@ -809,18 +810,36 @@ function padsOf(S, cfg, map, labels) {
         : card.st === 'clearing' ? card.name + ': mow it clear' : card.st === 'building' ? card.name + (cfg.economy.pads[cfg.economy.places[pid].build].kind === 'hole' ? ': opens tomorrow' : ': building') : card.name });
   }
   for (const o of map.obstacles || []) {
-    if (S.cleared.includes(o.id)) continue;
+    if (S.cleared.includes(o.id) || !obShown(S, cfg, o)) continue;
     const cost = clearCost(S, cfg, o), name = cfg.economy.obstacles.kinds[o.kind].name;
     const at = obPad(o);
     out.push({ id: 'place:ob:' + o.id, place: 'ob:' + o.id, x: at.x, y: at.y, r: cfg.shift.padR, pad: true, st: 'open', cost, can: false, label: labels ? 'Clear ' + name.toLowerCase() + ' · ' + money(cost) : '' });
   }
   return out;
 }
+/* THE STAGED REVEAL (config places `reveal`): is this place on the map yet? Anything already bought or built there
+   keeps it shown. Worked out from the shift's own state, so the page and the server's replay agree. */
+export function shown(S, cfg, pid) {
+  const pl = cfg.economy.places[pid], r = pl && pl.reveal;
+  if (!r) return true;
+  if (pl.build && S.pads[pl.build] && S.pads[pl.build].st !== 'open') return true;
+  for (const id of pl.ups || []) if ((S.levels[id] | 0) > 1) return true;
+  if (r.day && S.no < r.day) return false;
+  if (r.built && (!S.pads[r.built] || S.pads[r.built].st !== 'done')) return false;
+  if (r.tier && S.tier !== r.tier) return false;
+  if (r.ups) { let n = 0; for (const id in S.levels) n += (S.levels[id] | 0) > 1 ? (S.levels[id] | 0) - 1 : 0; if (n < r.ups) return false; }
+  return true;
+}
+/* a rough obstacle shows from revealDay; one in the way of a place shows with that place */
+export function obShown(S, cfg, o) {
+  if (o.blocks) { for (const pid in cfg.economy.places) if (cfg.economy.places[pid].build === o.blocks) return shown(S, cfg, pid); return true; }
+  return S.no >= cfg.economy.obstacles.revealDay;
+}
 /* Which place is the player standing on? (the page opens its card) */
 export function placeAt(S, ctx) {
   const p = S.player;
   if (p.mode === 'mower') return null;
-  for (const pid in ctx.map.places) { const at = ctx.map.places[pid]; if (dist(p.x, p.y, at.x, at.y) <= ctx.cfg.shift.padR) return pid; }
+  for (const pid in ctx.map.places) { const at = ctx.map.places[pid]; if (shown(S, ctx.cfg, pid) && dist(p.x, p.y, at.x, at.y) <= ctx.cfg.shift.padR) return pid; }
   const o = obstacleAt(S, ctx);
   if (o) return 'ob:' + o.id;
   return null;
@@ -1519,12 +1538,13 @@ export function goalOf(S, ctx) {
 export function shopList(S, ctx) {
   const out = [];
   for (const pid in ctx.cfg.economy.places) {
+    if (!shown(S, ctx.cfg, pid)) continue;
     const card = placeCard(S, ctx, pid);
     for (const it of card.items) { if (it.kind === 'layout') continue;   // a rebuild is a choice made at the hole, not a next step
       it.place = card.name; it.pid = pid; it.x = card.x; it.y = card.y; out.push(it); }
   }
   for (const o of ctx.map.obstacles || []) {
-    if (S.cleared.includes(o.id)) continue;
+    if (S.cleared.includes(o.id) || !obShown(S, ctx.cfg, o)) continue;
     const card = obstacleCard(S, ctx, 'ob:' + o.id);
     for (const it of card.items) { it.place = card.name; it.pid = card.id; it.x = card.x; it.y = card.y; out.push(it); }
   }
