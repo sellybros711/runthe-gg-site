@@ -11,12 +11,12 @@
  * fits; a wall piece goes on a wall spot. Everything is a sim command.
  *
  * ?debug shows the frame rate and draw calls. window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=10';
+import { CONFIG, GAME } from './config.js?v=11';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=4';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf } from './sim.js?v=10';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf } from './sim.js?v=10';
 import { makeBot } from './bot.js?v=8';
 import { createStore } from './store.js?v=1';
-import { createRenderer } from './render.js?v=9';
+import { createRenderer } from './render.js?v=10';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -60,6 +60,7 @@ function begin() {
   closeCards(); deco.close(); document.body.classList.remove('after');
   $('nightLabel').textContent = 'Night ' + S.no;
   labelTiles(ctx.map);
+  vis = null;
   settleFrames = 2;
   store.save(bar);
 }
@@ -195,7 +196,6 @@ function drawOverlays() {
     const cls = { say: 'say', cash: 'cash', pour: f.q >= 1 ? 'good' : f.q < 0.7 ? 'bad' : '', over: 'bad', spill: 'bad', safe: 'good', turned: 'bad' }[f.k] || '';
     const at = f.id ? S.patrons.find(p => p.id === f.id) : null, x = at ? at.x + 0.3 : f.x, y = at ? at.y : f.y;
     if (f.k === 'last' || f.k === 'lights' || f.k === 'open' || f.k === 'rush' || f.k === 'chapter' || f.k === 'brawl' || f.k === 'knocked' || f.k === 'lawsuit' || f.k === 'moment' || f.k === 'booked' || f.k === 'menu') banner(f.text);
-    if (f.k === 'story' && f.text) banner(f.text, 3200);
     else if (f.k === 'hit' || f.k === 'miss') bigFloat(f.text, f.k === 'hit' ? 'good' : 'bad');
     else if (f.k === 'orderup') floatAt(1.2, 13.2, 2.4, f.text, 'good');
     else if (f.k === 'pour') bigFloat(f.text + (f.streak > 1 ? ' x' + f.streak : ''), cls, 'Tip x' + (Math.round(f.tm * 10) / 10));
@@ -203,6 +203,7 @@ function drawOverlays() {
     else if (f.k === 'cash') { floatAt(x, y, 2.6, f.text, cls); bump(); }
     else if (f.k === 'built' || f.k === 'placed' || f.k === 'hired') { if (f.room) banner(f.text + '!'); else floatAt(x, y, 1.6, f.text + (f.k === 'hired' ? ' hired!' : ' is in!'), 'good'); }
     else if (f.k === 'styled') banner(f.text + '!');
+    else if (f.k === 'story') { /* said back in the visitor's bubble */ }
     else floatAt(x, y, f.k === 'say' ? 3.0 : 2.6, f.text, cls);
   }
 }
@@ -235,7 +236,7 @@ function drawHud() {
   const st = S.scores.length ? S.scores.reduce((a, b) => a + b, 0) / S.scores.length : bar.rep;
   $('stars').textContent = st.toFixed(1);
   const g = goalOf(S, ctx);
-  const gt = deco.open ? deco.hint() : g.text;
+  const gt = deco.open ? deco.hint() : vis && vis.phase === 'in' ? CONFIG.story.cast[vis.who].name + ' just walked in.' : g.text;
   if (gt !== lastGoal) { lastGoal = gt; const el = $('goalText'); el.textContent = gt; el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 200); }
   /* the pour: one big button under the thumb, the drink's name over the glass */
   const P = S.player;
@@ -377,11 +378,54 @@ function fxChips(c) {
   return out.join('');
 }
 const KIND_WORD = { regular: 'regulars', afterwork: 'after-work folks', party: 'party people', date: 'couples', fans: 'fans', bach: 'party guests' };
+/* THE MORNING VISIT: whoever has the problem walks in the door, comes up to the bar across from you, and asks.
+   Their card opens once they are standing there. Your answer is said back in a bubble over their head, then
+   they leave. All of it is drawing: the choice itself is the sim's pick command, so a replay is the same. */
+let vis = null;
+function stepVisit(dt) {
+  if (S.phase !== 'after' || !S.card) { vis = null; return; }
+  const V = CONFIG.story.visit, map = liveMap(S), P = S.player;
+  if (!vis) {
+    if (S.picked !== null) return;                       // answered before anyone came in (the auto player)
+    const who = CONFIG.story.cards[S.card].who, at = [map.stoolX + 0.55, P.y];
+    vis = { card: S.card, who, x: map.door[0], y: map.door[1], path: route(map, map.door[0], map.door[1], at[0], at[1]), phase: 'in', t: 0, look: [...who].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) };
+  }
+  if (vis.phase === 'in' || vis.phase === 'out') {
+    let go = V.speed * dt;
+    while (go > 0 && vis.path.length) {
+      const [tx, ty] = vis.path[0], dx = tx - vis.x, dy = ty - vis.y, d = Math.sqrt(dx * dx + dy * dy);
+      vis.yaw = Math.atan2(dx, -dy);
+      if (d <= go) { vis.x = tx; vis.y = ty; vis.path.shift(); go -= d; } else { vis.x += dx / d * go; vis.y += dy / d * go; go = 0; }
+    }
+    if (!vis.path.length) {
+      if (vis.phase === 'out') { vis.phase = 'gone'; return; }
+      vis.phase = 'talk'; vis.yaw = -Math.PI / 2;           // facing you across the bar
+    }
+  }
+  if (vis.phase === 'talk' && S.picked !== null) { vis.phase = 'say'; vis.t = V.sayS; }
+  if (vis.phase === 'say') { vis.t -= dt; if (vis.t <= 0) { vis.phase = 'out'; vis.path = route(map, vis.x, vis.y, map.door[0], map.door[1]); } }
+}
+function visitorUi() {
+  if (!vis || vis.phase === 'gone') return null;
+  const c = CONFIG.story.cast[vis.who];
+  return { x: vis.x, y: vis.y, yaw: vis.yaw || 0, mode: vis.phase === 'in' || vis.phase === 'out' ? 'walk' : 'stand', look: vis.look, shirt: c.shirt, pants: c.pants };
+}
+/* their answer, in a bubble over their head that you can read */
+function drawSay() {
+  const el = $('sayBubble'), on = !!vis && vis.phase === 'say' && !!S.said;
+  el.classList.toggle('on', on);
+  if (!on) return;
+  if (el.dataset.t !== S.said) { el.dataset.t = S.said; el.innerHTML = '<span></span>'; el.querySelector('span').textContent = S.said; }
+  renderer.project(vis.x, vis.y, 2.15, pt);
+  el.style.transform = 'translate(' + Math.round(Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, pt.x - el.offsetWidth / 2))) + 'px,' + Math.round(Math.max(70, pt.y - el.offsetHeight)) + 'px)';
+}
 function drawStory() {
-  const on = S.phase === 'after' && !!S.card && S.picked === null && !document.body.classList.contains('decorating');
+  const here = !!vis && vis.phase === 'talk';
+  const on = S.phase === 'after' && !!S.card && S.picked === null && here && !document.body.classList.contains('decorating');
   const el = $('story');
   el.classList.toggle('on', on);
-  document.body.classList.toggle('morning', on);
+  /* while someone is on their way in, or talking, the morning is theirs */
+  document.body.classList.toggle('morning', S.phase === 'after' && !!vis && (vis.phase === 'in' || vis.phase === 'talk' || vis.phase === 'say'));
   if (!on || el.dataset.card === S.card) return;
   const C = CONFIG.story.cards[S.card], who = CONFIG.story.cast[C.who];
   el.dataset.card = S.card;
@@ -673,12 +717,13 @@ function frame(now) {
     wasPhase = S.phase;
   }
   if (S.done) { const end = endNight(S, ctx, bar); bar = end.bar; store.save(bar); begin(); if (end.result.chapterUp) { banner(end.result.chapterUp, 3200); sound.cheer(); } }
-  const ui = deco.ui(); ui.settle = settleFrames > 0;
+  stepVisit(dt);
+  const ui = deco.ui(); ui.settle = settleFrames > 0; ui.visitor = visitorUi();
   ui.locked = upgradeList(CONFIG).filter(id => (CONFIG.economy.upgrades[id].chapter || 1) > S.chapter); if (settleFrames > 0) settleFrames--;
   renderer.draw(S, ctx, now / 1000, ui);
   const open_ = S.phase === 'service' || S.phase === 'last' || S.phase === 'closing';
   sound.frame(S.player.pouring, open_ ? Math.min(1, S.patrons.length / Math.max(6, ctx.seats.length)) : 0, open_ && !!S.built.jukebox);
-  drawOverlays(); drawHud(); drawAsks(); drawStory(); deco.slots();
+  drawOverlays(); drawHud(); drawAsks(); drawStory(); drawSay(); deco.slots();
   frames++;
   if (now - fpsT > 1000) { fps = frames; frames = 0; fpsT = now; if (DEBUG) { const i = renderer.info(); $('dbg').textContent = fps + ' fps · ' + i.calls + ' calls · ' + i.tris + ' tris'; } }
   requestAnimationFrame(frame);
@@ -688,6 +733,7 @@ begin();
 requestAnimationFrame(frame);
 
 window.__bar = {
+  visit: () => (vis ? vis.phase : null),
   state: () => S, bar: () => bar, ctx: () => ctx, info: () => renderer.info(), fps: () => fps, pov: () => renderer.pov(),
   project: (x, y, h) => { const o = {}; renderer.project(x, y, h, o); return o; },
   auto(on, all) { bot = on ? makeBot() : null; botAll = !!all; }, scale(n) { scale = n; },

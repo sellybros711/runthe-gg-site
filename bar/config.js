@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 10,
+  version: 11,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -192,15 +192,18 @@ export const CONFIG = Object.freeze({
   story: {
     cooldown: 8,
     walkIn: { from: 30, to: 300, group: [2, 3] },   // when a morning's extra walk-ins come (minutes after 6 PM)
+    /* who comes by in the morning: they walk in the door, up to the bar, and ask you themselves.
+       `shirt` and `pants` are how they look in the room (colours, not numbers anyone reads). */
     cast: {
-      earl:  { name: 'Earl', role: 'On stool one since forever' },
-      dot:   { name: 'Dot', role: 'A regular since before you were born' },
-      gus:   { name: 'Gus', role: 'The beer guy' },
-      land:  { name: 'Mrs. Petrakis', role: 'Your landlord' },
-      hale:  { name: 'Inspector Hale', role: 'The health department' },
-      tommy: { name: 'Cousin Tommy', role: 'Family. Unfortunately.' },
-      ruth:  { name: 'Ruth', role: 'Runs the neighborhood paper' },
+      earl:  { name: 'Earl', role: 'On stool one since forever', shirt: 0x8a2b22, pants: 0x3a3a44 },
+      dot:   { name: 'Dot', role: 'A regular since before you were born', shirt: 0xb59ad6, pants: 0x5a4a6a },
+      gus:   { name: 'Gus', role: 'The beer guy', shirt: 0x2f5a3a, pants: 0x2a2a2a },
+      land:  { name: 'Mrs. Petrakis', role: 'Your landlord', shirt: 0x1c1c1c, pants: 0x1c1c1c },
+      hale:  { name: 'Inspector Hale', role: 'The health department', shirt: 0xe8e8e8, pants: 0x30353d },
+      tommy: { name: 'Cousin Tommy', role: 'Family. Unfortunately.', shirt: 0xe07a2a, pants: 0x34507a },
+      ruth:  { name: 'Ruth', role: 'Runs the neighborhood paper', shirt: 0x2f8a8a, pants: 0x4a3a2a },
     },
+    visit: { speed: 1.7, sayS: 3.5 },   // how fast they walk in, and how long their answer stays up
     cards: {
       /* chapter 1 */
       earlTab: { who: 'earl', beat: 1, text: 'Earl says your uncle let him run a tab. For twenty years.',

@@ -125,7 +125,8 @@ holds that. Launching is one deliberate commit that flips two flags in that file
   (the three upgrades for Chapter 2; seats, staff, TVs and the kitchen later), the cheers and at least
   a week in the chapter. Five chapters, then endless seasons that ask for more. Decorate, Events shows
   the checklist. An older save keeps the chapter its upgrades earned (`chapterByBuilt`).
-- **The morning** (`story`): after you lock up, someone from the cast brings a problem: Earl, Dot,
+- **The morning** (`story`): after you lock up, someone from the cast walks in the door, comes up to the
+  bar across from you, and brings a problem (`story.visit`, drawn in `main.js`, never in the sim): Earl, Dot,
   Gus the beer guy, Mrs. Petrakis the landlord, Inspector Hale, Cousin Tommy, Ruth from the paper.
   Each choice shows what it costs and brings. Choices move cash and reputation, change tomorrow's
   crowd, tips, patience or goal, and some come back days later (`later`). A gamble reads what the

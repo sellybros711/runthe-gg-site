@@ -397,6 +397,9 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { lift, shirt: p.kind === 'fans' ? ((p.look >>> 4) & 1 ? 0x1f4a8a : 0xc0262b) : p.bride ? 0xffffff : p.kind === 'bach' ? 0xff7ab0 : p.kind === 'date' ? ((p.look >>> 4) & 1 ? 0x6a1f3d : 0x1c2a44) : undefined });
       if (seated && p.state === 'drink') { const [dx, dy, dh] = drinkSpot(seat); putGlass(W(dx), dh, Zof(dy), p.lastDrink || 'lager', Math.max(0.2, Math.min(1, p.t / 12))); }
     }
+    /* the morning's visitor, walking in to see you */
+    const vz = ui && ui.visitor;
+    if (vz) putFigure('visitor', vz.x, vz.y, vz.yaw, vz.mode, time, 0, vz.look, { shirt: vz.shirt, pants: vz.pants });
     for (const [k, s] of smooth) if (s.used !== frameNo) smooth.delete(k);
     for (const m of Object.values(P_)) { m.count = m === P_.arm || m === P_.leg ? nf * 2 : m === P_.apron ? na : m === P_.glass ? ng : m === P_.tray ? nt : nf; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 
