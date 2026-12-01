@@ -8,7 +8,7 @@
  * LOCAL FIRST. The bar and every unfiled night are in localStorage, so a guest can play, a dropped
  * connection loses nothing, and a refresh mid-night starts that same night again.
  *
- * A PLAYED NIGHT IS NEVER DROPPED (the hub, 2026-12-01, after Run The Course lost one). A night the server
+ * A PLAYED NIGHT IS NEVER DROPPED (the hub, 2026-12-01, after another game lost one). A night the server
  * will not take stays on this device, the bar plays on, and it is sent again the next time the page opens.
  *
  * A GUEST'S BAR GOES WITH THEM ON SIGN IN. Into an account that never played, the unfiled nights are filed

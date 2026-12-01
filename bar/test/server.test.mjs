@@ -1,6 +1,6 @@
 /* Run The Bar: server saves. The route's logic (functions/_bar/api.js) against the in-memory database, and
  * the page's store talking to it through a stand-in fetch. The rules:
- *   - every command the page or the bot can send is one the server's replay accepts (Run The Course lost a
+ *   - every command the page or the bot can send is one the server's replay accepts (another game lost a
  *     day to a command its replay list did not know, 2026-12-01)
  *   - a filed night gives the server the same bar the page has
  *   - a played night is never dropped: refused, it stays on the device and is sent again

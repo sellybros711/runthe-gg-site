@@ -22,7 +22,7 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   filed as its command log; `functions/_bar/api.js` plays it again with `bar/sim.js` and keeps its own bar.
   The page's numbers are never trusted. Server code lives in `functions/_bar/` and `functions/api/bar/`,
   tables start with `bar_` (`supabase/193_bar.sql`), and SQL goes to the owner in chat before its PR merges.
-- **A played night is never dropped** (the hub, 2026-12-01, after Run The Course lost a day). Every command
+- **A played night is never dropped** (the hub, 2026-12-01, after another game lost a day). Every command
   the page or the bot sends must be one the server's replay knows (`bar/test/server.test.mjs` holds it), a
   night is never refused for a version, and a refused night stays on the device and is sent again.
 - **Every upgrade is seen.** A bought upgrade, piece, style or expansion is a thing in the room, and a

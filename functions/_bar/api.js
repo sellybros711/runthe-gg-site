@@ -12,7 +12,7 @@
  * number must be the bar's next one, so a resend or a second tab changes nothing.
  *
  * A PLAYED NIGHT IS NEVER REFUSED FOR A VERSION. A page a deploy behind still has its night played again
- * here, under today's rules, and gets the result back (2026-12-01: Run The Course lost a day that way).
+ * here, under today's rules, and gets the result back (2026-12-01: another game lost a day that way).
  * Every command the page can send is one the sim knows; a test holds that. Only a log that cannot be a
  * night (out of order, too big, never reaching the end of the night) is refused, and the page keeps that
  * night on the device and tries again.

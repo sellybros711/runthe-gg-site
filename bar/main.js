@@ -15,7 +15,7 @@ import { CONFIG, GAME } from './config.js?v=13';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=4';
 import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf } from './sim.js?v=12';
 import { makeBot } from './bot.js?v=10';
-import { createStore } from './store.js?v=2';
+import { createStore } from './store.js?v=3';
 import { createRenderer } from './render.js?v=12';
 import { createSound } from './sound.js?v=2';
 
