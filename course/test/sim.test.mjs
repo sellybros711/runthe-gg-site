@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { FILED, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume } from '../sim.js';
+import { FILED, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -1064,6 +1064,7 @@ test('every player command is filed: a day with decor, a name, colors and a shap
   const c = later(3, 4); c.cash = 3000;
   const ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP), bot = makeBot();
   command(S, 'brand', 'name', 'Maple Hills'); command(S, 'brand', 'club', 'navy');
+  command(S, 'wear', 'skin', 'skin2'); command(S, 'wear', 'hat', 'nohat');
   while (S.phase !== 'after') { bot(S, ctx); step(S, ctx); }
   command(S, 'deco', 'fountain', '8:-24'); command(S, 'deco', 'bench', '12:-26'); step(S, ctx);
   command(S, 'undeco', 1); command(S, 'shape', 1, '1:0'); step(S, ctx);
@@ -1072,6 +1073,7 @@ test('every player command is filed: a day with decor, a name, colors and a shap
   assert.ok(again, 'the server ran it');
   assert.equal(again.result.checksum, live.result.checksum);
   assert.equal(again.course.brand.name, 'Maple Hills'); assert.equal(again.course.deco.length, 1); assert.deepEqual(again.course.shapes, { 1: '1:0' });
+  assert.equal(again.course.wardrobe.wear.skin, 'skin2'); assert.equal(again.course.wardrobe.wear.hat, 'nohat');
 });
 
 test('a manager situation: one comes up, never twice in a row, the choice does what it says, and the first is taken at close', () => {
@@ -1332,4 +1334,33 @@ test('auto save: a day stopped part way resumes at the same tick and ends exactl
   const c = newCourse(CONFIG, MAP, 2);
   assert.equal(resume(c, [[5, 'cash', 5000]], 10, CONFIG, MAP), null);
   assert.equal(resume(c, [[50, 'end']], 10, CONFIG, MAP), null, 'a command after the kept tick');
+});
+
+test('your golfer\'s clothes: the starting outfit, earned pieces, pieces bought at the Pro Shop, all saved and replayed (the owner, 2026-12-01)', () => {
+  const W = CONFIG.wardrobe;
+  for (const it of W.items) assert.ok(W.slots[it.slot] && it.name, it.id);
+  for (const it of W.items.filter(i => i.mile)) assert.ok(CONFIG.milestones.list.some(m => m.id === it.mile), it.id + ' names a milestone');
+  for (const it of W.items.filter(i => i.trophy)) assert.ok(CONFIG.trophies.some(t => t.id === it.trophy), it.id + ' names a trophy');
+  const c = newCourse(CONFIG, MAP, 4); c.shiftsFiled = 20; c.cash = 5000;
+  assert.deepEqual(c.wardrobe, { wear: W.start, owned: [] });
+  assert.deepEqual(wardrobeOf({ wear: { shirt: 'nope', hat: 'visor' }, owned: ['shirt:sky', 'shirt:orange', 'x'] }, CONFIG), { wear: Object.assign({}, W.start, { hat: 'visor' }), owned: ['shirt:sky'] }, 'cleaned: known items, bought ones only');
+  /* earned: a milestone's piece is theirs once the milestone is */
+  const visor = itemOf(CONFIG, 'hat', 'visor');
+  assert.equal(hasItem(c, CONFIG, visor), false); assert.equal(hasItem(Object.assign({}, c, { miles: ['regs3'] }), CONFIG, visor), true);
+  assert.equal(hasItem(Object.assign({}, c, { tier: 'tour' }), CONFIG, itemOf(CONFIG, 'shirt', 'maroon')), true, 'a later chapter has the earlier one\'s piece');
+  /* wearing what is not theirs does nothing; a piece for sale is bought only standing at the Pro Shop */
+  const ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP), sky = itemOf(CONFIG, 'shirt', 'sky');
+  command(S, 'wear', 'hat', 'visor'); step(S, ctx); assert.equal(S.wardrobe.wear.hat, 'cap', 'not earned yet');
+  command(S, 'wear', 'shirt', 'sky'); step(S, ctx); assert.equal(S.wardrobe.wear.shirt, 'orange', 'away from the shop');
+  const at = MAP.places.shop; S.player.x = at.x; S.player.y = at.y;
+  command(S, 'wear', 'shirt', 'sky'); step(S, ctx);
+  assert.equal(S.wardrobe.wear.shirt, 'sky'); assert.equal(S.cash, c.cash - sky.cost); assert.deepEqual(S.wardrobe.owned, ['shirt:sky']);
+  S.player.x = 0; S.player.y = -40; command(S, 'wear', 'shirt', 'white'); step(S, ctx); command(S, 'wear', 'shirt', 'sky'); step(S, ctx);
+  assert.equal(S.wardrobe.wear.shirt, 'sky'); assert.equal(S.cash, c.cash - sky.cost, 'bought once, worn anywhere after');
+  command(S, 'wear', 'skin', 'skin3'); step(S, ctx); assert.equal(S.wardrobe.wear.skin, 'skin3');
+  /* saved with the course, and the server's replay agrees */
+  command(S, 'end'); while (!S.done) { if (S.phase !== 'after') S.phase = 'after'; step(S, ctx); }
+  const e = endShift(S, ctx, c); assert.equal(e.course.wardrobe.wear.shirt, 'sky'); assert.deepEqual(e.course.wardrobe.owned, ['shirt:sky']);
+  const p = play(e.course, CONFIG, (T, k) => { if (T.tick === 30) { command(T, 'wear', 'hat', 'nohat'); } }); assert.equal(p.S.wardrobe.wear.hat, 'nohat');
+  assert.equal(replay(e.course, clone(p.S.log), CONFIG, MAP).result.checksum, p.end.result.checksum);
 });

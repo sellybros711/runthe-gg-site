@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 28,
+  version: 29,
   schema: 1,
 
   shift: {
@@ -196,6 +196,50 @@ export const CONFIG = {
 
   /* RECORDS AND TROPHIES (the owner, 2026-12-01: "Records and trophies"). Records are kept with the course; a trophy
      is earned when a record or the course reaches its mark. Each trophy: a name and what it takes. */
+  /* YOUR GOLFER'S CLOTHES (the owner, 2026-12-01: "customization over their character with unlockable clothing items";
+     his picks: colors and pieces, some earned and some bought). One item a slot is worn. An item is free, earned (`mile`
+     a milestone reached, `trophy` a trophy, `tier` a chapter reached, `coty` that many Course of the Year wins), or bought
+     for `cost` while standing at the Pro Shop. What is worn is saved with the course. */
+  wardrobe: {
+    slots: { skin: 'Skin', shirt: 'Shirt', pants: 'Pants', hat: 'Hat', hatColor: 'Hat color', glasses: 'Glasses', vest: 'Vest' },
+    start: { skin: 'skin1', shirt: 'orange', pants: 'navy', hat: 'cap', hatColor: 'white', glasses: 'none', vest: 'none' },
+    items: [
+      { id: 'skin1', slot: 'skin', name: 'Light', color: 0xf2c9a0 }, { id: 'skin2', slot: 'skin', name: 'Tan', color: 0xd9a273 },
+      { id: 'skin3', slot: 'skin', name: 'Brown', color: 0xa9714b }, { id: 'skin4', slot: 'skin', name: 'Deep', color: 0x6b4430 },
+      { id: 'orange', slot: 'shirt', name: 'Course Orange', color: 0xff7a1a }, { id: 'white', slot: 'shirt', name: 'Clubhouse White', color: 0xf4f1e6 },
+      { id: 'navy_s', slot: 'shirt', name: 'Navy', color: 0x2f3b52 },
+      { id: 'green_s', slot: 'shirt', name: 'Fairway Green', color: 0x3f9a4a, mile: 'holes9' },
+      { id: 'sky', slot: 'shirt', name: 'Sky Blue', color: 0x6fbdf0, cost: 300 },
+      { id: 'pink', slot: 'shirt', name: 'Flamingo Pink', color: 0xff8fb0, cost: 400 },
+      { id: 'red_s', slot: 'shirt', name: 'Members Red', color: 0xc0392b, tier: 'semi' },
+      { id: 'lavender', slot: 'shirt', name: 'Lavender', color: 0xb9a3e8, cost: 1200 },
+      { id: 'maroon', slot: 'shirt', name: 'Country Club Maroon', color: 0x7a1f2b, tier: 'club' },
+      { id: 'black_s', slot: 'shirt', name: 'Tour Black', color: 0x22262b, tier: 'tour' },
+      { id: 'gold_s', slot: 'shirt', name: 'Champion Gold', color: 0xe9b93a, coty: 1 },
+      { id: 'navy', slot: 'pants', name: 'Navy', color: 0x2f3b52 }, { id: 'khaki', slot: 'pants', name: 'Khaki', color: 0xcbb994 },
+      { id: 'gray', slot: 'pants', name: 'Gray', color: 0x6b7280 },
+      { id: 'white_p', slot: 'pants', name: 'Tour Whites', color: 0xf2efe6, cost: 500 },
+      { id: 'plaid', slot: 'pants', name: 'Lucky Red', color: 0xb3442f, trophy: 'ace' },
+      { id: 'black_p', slot: 'pants', name: 'Black', color: 0x22262b, cost: 900 },
+      { id: 'cap', slot: 'hat', name: 'Cap' }, { id: 'nohat', slot: 'hat', name: 'No hat' },
+      { id: 'visor', slot: 'hat', name: 'Visor', mile: 'regs3' },
+      { id: 'bucket', slot: 'hat', name: 'Bucket hat', cost: 600 },
+      { id: 'cowboy', slot: 'hat', name: 'Cowboy hat', cost: 3000 },
+      { id: 'white', slot: 'hatColor', name: 'White', color: 0xfffaf0 }, { id: 'orange_h', slot: 'hatColor', name: 'Orange', color: 0xff7a1a },
+      { id: 'navy_h', slot: 'hatColor', name: 'Navy', color: 0x2f3b52 },
+      { id: 'green_h', slot: 'hatColor', name: 'Green', color: 0x2f8a5a, mile: 'public' },
+      { id: 'tan_h', slot: 'hatColor', name: 'Straw', color: 0xd8c08a, cost: 250 },
+      { id: 'gold_h', slot: 'hatColor', name: 'Gold', color: 0xe9b93a, trophy: 'stars45' },
+      { id: 'none', slot: 'glasses', name: 'None' },
+      { id: 'shades', slot: 'glasses', name: 'Sunglasses', mile: 'stars4' },
+      { id: 'aviators', slot: 'glasses', name: 'Aviators', cost: 1500 },
+      { id: 'none', slot: 'vest', name: 'None' },
+      { id: 'vest_navy', slot: 'vest', name: 'Navy sweater vest', color: 0x2f3b52, tier: 'club' },
+      { id: 'vest_red', slot: 'vest', name: 'Red sweater vest', color: 0x9e2a2b, cost: 2000 },
+      { id: 'vest_green', slot: 'vest', name: 'Champion green jacket', color: 0x1f6b3a, coty: 3 }
+    ]
+  },
+
   /* SEASONS (the owner, 2026-12-01). Every `length` days a season ends. A season whose average star rating (each day's
      close) reaches `bar` for its chapter is Course of the Year in its class and pays `prize`; one that falls short pays
      `runnerUp` of it. The bar rises with each chapter, so a bigger stage asks for a better course. */

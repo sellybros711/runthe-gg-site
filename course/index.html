@@ -283,6 +283,15 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 #sitNote{font-size:13px}
 #resRec p.sit{background:#fff;color:var(--ink)}
 #brand{margin:10px 0 0;text-align:left}
+#gear{margin:10px 0 0;text-align:left}
+#gear .bk{margin:12px 0 6px;font-weight:800;color:var(--deep)}
+#gear .opts{display:flex;flex-wrap:wrap;gap:8px}
+#gear .opts button{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px 6px 6px;border-radius:22px;border:3px solid var(--deep);background:#fff8e6;color:var(--deep);font:700 14px var(--body,system-ui);box-shadow:0 3px 0 var(--deep)}
+#gear .opts button i{width:28px;height:28px;border-radius:50%;border:2px solid var(--deep);flex:none}
+#gear .opts button.on{outline:3px solid var(--flag);outline-offset:3px}
+#gear .opts button.lock{opacity:.55}
+#gear .opts button small{font-weight:600;color:rgba(13,36,21,.7)}
+#gear p.note{margin:10px 0 0;font-size:13px;color:rgba(13,36,21,.7)}
 #brand label,#brand .bk{display:block;font:16px var(--display);color:var(--deep);margin:10px 0 6px}
 #brand .brow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
 #brand .brow .btn{margin:0;width:auto;padding:0 18px}
@@ -467,6 +476,8 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
       <p class="bk">Clubhouse roof</p><div class="sw" id="bRoof"></div>
       <p class="bk">Clubhouse walls</p><div class="sw" id="bWall"></div>
     </div>
+    <button class="btn plain small" id="gearBtn" type="button">Your golfer</button>
+    <div id="gear" hidden></div>
     <button class="btn plain small" id="regsBtn" type="button">Your regulars</button>
     <div id="regs" hidden></div>
     <button class="btn plain small" id="howBtn" type="button">How to play</button>
@@ -490,6 +501,6 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=74"></script>
+<script type="module" src="main.js?v=75"></script>
 </body>
 </html>

@@ -25,6 +25,7 @@ export const EVENTS = Object.freeze({
   pad_buy: { id: str(/^[a-z0-9_]+$/), layout: str(/^[a-z]+$/) },
   tier: { id: str(/^[a-z]+$/) },
   tourney: {},
+  outfit: {},
   shape: { ord: int(1, 18) },
   share: { how: str(/^[a-z]+$/) },
   situation: { id: str(/^[a-z0-9_]+$/), pick: int(0, 3) },

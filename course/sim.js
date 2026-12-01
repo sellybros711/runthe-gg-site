@@ -71,6 +71,35 @@ export function milestoneOf(m, c, cfg) {
   const goal = typeof m.at === 'number' ? m.at : 1;
   return { v, goal, done: v >= goal };
 }
+/* YOUR GOLFER'S CLOTHES. A saved wardrobe, cleaned: one known item a slot worn (else the starting one), and the bought ones. */
+export const itemOf = (cfg, slot, id) => cfg.wardrobe.items.find(i => i.slot === slot && i.id === id) || null;
+export function wardrobeOf(v, cfg) {
+  const W = cfg.wardrobe, wear = {}, w = v && v.wear && typeof v.wear === 'object' ? v.wear : {};
+  for (const slot in W.slots) wear[slot] = typeof w[slot] === 'string' && itemOf(cfg, slot, w[slot]) ? w[slot] : W.start[slot];
+  const owned = v && Array.isArray(v.owned) ? v.owned.filter((k, i, a) => typeof k === 'string' && a.indexOf(k) === i && W.items.some(x => x.cost && x.slot + ':' + x.id === k)) : [];
+  return { wear, owned };
+}
+/* Is an item theirs? Free, earned by what the course has done, or bought. `c` is a course or a shift (both carry the fields). */
+export function hasItem(c, cfg, it) {
+  if (it.cost) return (c.wardrobe && c.wardrobe.owned || []).includes(it.slot + ':' + it.id);
+  if (it.mile) return Array.isArray(c.miles) && c.miles.includes(it.mile);
+  if (it.trophy) return trophiesOf(recordsOf(c.records), c.shiftsFiled | 0, cfg).includes(it.trophy);
+  if (it.tier) return tierRank(cfg, c.tier) >= tierRank(cfg, it.tier);
+  if (it.coty) return (recordsOf(c.records).coty | 0) >= it.coty;
+  return true;
+}
+/* WEAR: put an item on. One that is for sale is bought first, standing at the Pro Shop, with the cash for it. */
+function wear(S, ctx, slot, id) {
+  const cfg = ctx.cfg, it = itemOf(cfg, slot, id);
+  if (!it || !cfg.wardrobe.slots[slot]) return;
+  const view = { wardrobe: S.wardrobe, miles: S.miles, records: S.records, shiftsFiled: S.no - 1, tier: S.tier };
+  if (!hasItem(view, cfg, it)) {
+    if (!it.cost || placeAt(S, ctx) !== 'shop' || S.cash < it.cost) return;
+    S.cash -= it.cost; S.tally.spent += it.cost; S.wardrobe.owned.push(slot + ':' + id);
+    if (ctx.fx) ctx.fx('outfit', ctx.map.places.shop.x, ctx.map.places.shop.y, slot + ':' + id);
+  }
+  S.wardrobe.wear[slot] = id;
+}
 /* what a member pays a day, and how many fit a hole, in this chapter */
 export function membersOf(cfg, tier) { const M = cfg.members, t = (M.byTier || {})[tier] || {}; return { dues: t.dues || M.dues, perHole: t.perHole || M.perHole }; }
 /* what the next level of training costs a hire at level l */
@@ -247,7 +276,7 @@ export function newCourse(cfg, map, seed) {
   return openStart({
     schema: cfg.schema, seed: seed | 0, name: 'Your Course', tier: 'muni',
     cash: cfg.economy.startCash, stars: cfg.stars.start, reviews: [], shiftsFiled: 0,
-    unlocks: {}, levels: {}, staff: {}, pg: 0, baskets: cfg.economy.rangeBaskets, layouts: {}, designs: {}, cleared: [], regs: {}, tourney: { next: 0, n: 0, last: 0 }, deco: [], brand: { name: '', club: 'orange', roof: 'green', wall: 'cream' }, shapes: {}, records: recordsOf(null), sits: { seen: [] }, members: 0, miles: [], work: {}, season: { sum: 0, days: 0 },
+    unlocks: {}, levels: {}, staff: {}, pg: 0, baskets: cfg.economy.rangeBaskets, layouts: {}, designs: {}, cleared: [], regs: {}, tourney: { next: 0, n: 0, last: 0 }, deco: [], brand: { name: '', club: 'orange', roof: 'green', wall: 'cream' }, shapes: {}, records: recordsOf(null), wardrobe: wardrobeOf(null, cfg), sits: { seen: [] }, members: 0, miles: [], work: {}, season: { sum: 0, days: 0 },
     holes: map.holes.map(h => ({ ord: h.ord, par: h.par, open: map.openAtStart.includes(h.ord),
       green: cfg.stars.greenStart, fairway: cfg.stars.fairwayStart }))
   }, cfg, map);
@@ -301,6 +330,7 @@ export function migrateCourse(c, cfg, map) {
   if (!c.sits || !Array.isArray(c.sits.seen)) c.sits = { seen: [] };   // and from before situations
   if (!(c.members >= 0)) c.members = 0;                                  // and from before members
   if (!Array.isArray(c.miles)) c.miles = milestonesOf(c, cfg);
+  c.wardrobe = wardrobeOf(c.wardrobe, cfg);                              // and from before clothes
   if (!c.work || typeof c.work !== 'object') c.work = {};                  // and from before staff grew
   if (!c.season || typeof c.season !== 'object') { const d = (c.shiftsFiled | 0) % cfg.seasons.length; c.season = { sum: d * (Number(c.stars) || 0), days: d }; }   // and from before seasons: this one so far, at today's stars           // and from before milestones: what it has already reached pays nothing
   if (Array.isArray(c.holes)) addHoles(c.holes, cfg, map);             // and from before the map had all 18 holes
@@ -414,7 +444,7 @@ export function startShift(course, cfg, map) {
     tick: 0, phase: 'dawn', done: false, debug: false,
     tgt: { tick: -1, v: [undefined, undefined, undefined, undefined, undefined, undefined] }, cfg, tier: course.tier, tierDay: course.tier, layouts: Object.assign({}, course.layouts), designs: Object.assign({}, course.designs), slow: {}, holes: null,
     cleared: (course.cleared || []).filter(id => (map.obstacles || []).some(o => o.id === id)), tidy: 0,
-    brand: brandOf(course.brand, cfg), shapes: shapesOf(course.shapes, cfg), members: course.members | 0, mods: { fee: 1, pat: 1, tip: 1 }, sit: null,
+    brand: brandOf(course.brand, cfg), wardrobe: wardrobeOf(course.wardrobe, cfg), miles: Array.isArray(course.miles) ? course.miles.slice() : [], records: recordsOf(course.records), shapes: shapesOf(course.shapes, cfg), members: course.members | 0, mods: { fee: 1, pat: 1, tip: 1 }, sit: null,
     deco: (course.deco || []).filter(d => Array.isArray(d) && cfg.decor.kinds[d[0]]).map(d => [d[0], +d[1], +d[2]]),
     cash: course.cash, cash0: course.cash, goal: Math.round(goalFor(no, cfg) * cfg.economy.tiers[course.tier].goal / 10) * 10,
     stars: course.stars, stars0: course.stars, reviews: course.reviews.slice(),
@@ -529,6 +559,7 @@ function applyCommand(S, c, ctx) {
   else if (t === 'design') design(S, ctx, c[2] | 0, String(c[3]));
   else if (t === 'deco') deco(S, ctx, String(c[2]), String(c[3]));
   else if (t === 'brand') brand(S, ctx, String(c[2]), String(c[3]));
+  else if (t === 'wear') wear(S, ctx, String(c[2]), String(c[3]));
   else if (t === 'shape') shape(S, ctx, c[2] | 0, String(c[3]));
   else if (t === 'choose') choose(S, ctx, c[2] | 0);
   else if (t === 'undeco') undeco(S, ctx, c[2] | 0);
@@ -1528,7 +1559,7 @@ export function endShift(S, ctx, course) {
     }
     next.members = m; result.members = m; result.members0 = S.members; result.dues = t.dues; result.events = t.events; result.gate = t.gate; }
   if (S.sit) result.sit = { id: S.sit.id, pick: S.sit.pick, reg: S.sit.reg };
-  next.deco = S.deco.map(d => d.slice()); next.brand = Object.assign({}, S.brand); next.shapes = Object.assign({}, S.shapes);
+  next.deco = S.deco.map(d => d.slice()); next.brand = Object.assign({}, S.brand); next.wardrobe = { wear: Object.assign({}, S.wardrobe.wear), owned: S.wardrobe.owned.slice() }; next.shapes = Object.assign({}, S.shapes);
   next.tourney = { next: S.tourney.next > S.no ? S.tourney.next : 0, n: S.tourney.n + (S.event === 'tourney' ? 1 : 0), last: S.event === 'tourney' ? S.no : S.tourney.last };
   if (S.event === 'tourney') { let par = 0; for (const h of S.holes) if (S.open.includes(h.ord)) par += h.par; result.tourney = { name: tourneyName(cfg, S.tourney.n), par, board: boardOf(S, cfg) }; }
   next.regs = {}; for (const id in S.regs) next.regs[id] = { n: S.regs[id].n, love: S.regs[id].love, off: S.regs[id].off };
@@ -1564,7 +1595,7 @@ export function endShift(S, ctx, course) {
   }
   /* Canonical: a course that came back from the database has its keys in another order. */
   result.checksum = checksum(JSON.stringify([result, next.cash, next.stars, Object.keys(next.unlocks).sort().map(k => [k, next.unlocks[k]]), Object.keys(next.levels).sort().map(k => [k, next.levels[k]]), Object.keys(next.staff).sort().map(k => [k, next.staff[k]]), Object.keys(next.work).sort().map(k => [k, next.work[k]]), next.pg, next.baskets,
-    next.holes.map(h => [h.ord, h.open, h.par, h.green, h.fairway]), Object.keys(next.layouts).sort().map(k => [k, next.layouts[k]]), next.tier, Object.keys(next.designs).sort().map(k => [k, next.designs[k]]), next.cleared.slice().sort(), Object.keys(next.regs).sort().map(k => [k, next.regs[k].n, next.regs[k].love, next.regs[k].off]), [next.tourney.next, next.tourney.n, next.tourney.last], next.deco, [next.brand.name, next.brand.club, next.brand.roof, next.brand.wall], Object.keys(next.shapes).sort().map(k => [k, next.shapes[k]]), next.sits.seen.map(v => v.join(':')), next.members, next.miles.slice().sort(), [next.season.sum, next.season.days, next.records.seasons | 0, next.records.coty | 0], [next.records.cash, next.records.rounds, next.records.golfers, next.records.aces, next.records.wins, next.records.streak, next.records.best, next.records.tourneys, next.records.stars, Object.keys(next.records.low).sort().map(k => [k, next.records.low[k]])]]));
+    next.holes.map(h => [h.ord, h.open, h.par, h.green, h.fairway]), Object.keys(next.layouts).sort().map(k => [k, next.layouts[k]]), next.tier, Object.keys(next.designs).sort().map(k => [k, next.designs[k]]), next.cleared.slice().sort(), Object.keys(next.regs).sort().map(k => [k, next.regs[k].n, next.regs[k].love, next.regs[k].off]), [next.tourney.next, next.tourney.n, next.tourney.last], next.deco, [next.brand.name, next.brand.club, next.brand.roof, next.brand.wall], Object.keys(next.wardrobe.wear).sort().map(k => [k, next.wardrobe.wear[k]]), next.wardrobe.owned.slice().sort(), Object.keys(next.shapes).sort().map(k => [k, next.shapes[k]]), next.sits.seen.map(v => v.join(':')), next.members, next.miles.slice().sort(), [next.season.sum, next.season.days, next.records.seasons | 0, next.records.coty | 0], [next.records.cash, next.records.rounds, next.records.golfers, next.records.aces, next.records.wins, next.records.streak, next.records.best, next.records.tourneys, next.records.stars, Object.keys(next.records.low).sort().map(k => [k, next.records.low[k]])]]));
   return { result, course: next };
 }
 
@@ -1573,7 +1604,7 @@ export function endShift(S, ctx, course) {
 /* THE COMMANDS A FILED SHIFT MAY HOLD. Every command a player can give is here; only the debug tools ('cash',
    'spawn') are not. A new player command that is not added here makes every day that uses it unsaveable
    (2026-12-01: decor, names and shapes were missed), so a test files a shift with each one. */
-export const FILED = ['dir', 'goto', 'exit', 'buy', 'end', 'design', 'deco', 'undeco', 'brand', 'shape', 'choose'];
+export const FILED = ['dir', 'goto', 'exit', 'buy', 'end', 'design', 'deco', 'undeco', 'brand', 'shape', 'choose', 'wear'];
 /* RESUME A DAY IN PROGRESS (the owner, 2026-12-01: "auto saving ... so you don't lose progress"). The page keeps the
    day's command log and its tick on the device; a reload runs the same shift up to that tick, so the player is back
    exactly where they were. Same checks as the replay. Null when the log does not fit. */
