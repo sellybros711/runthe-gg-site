@@ -144,6 +144,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await tap('#decoTabs button[data-tab="events"]');
   await page.waitForTimeout(250);
   ok(await page.evaluate(() => /Tomorrow is Tuesday/.test(document.getElementById('decoList').textContent) && !!document.querySelector('button.item[data-book="trivia"].locked')), name + ': the Events tab did not show tomorrow, or trivia opened too early');
+  ok(await page.evaluate(() => /reads as a dive/.test(document.getElementById('decoVibe').textContent)), name + ': the vibe meter does not say the bar reads as a dive');
+  ok(await page.evaluate(() => /Super Bowl Sunday/.test(document.getElementById('decoList').textContent) && /3 TVs \(you have 0\)/.test(document.getElementById('decoList').textContent)), name + ': the big nights list does not show what the Super Bowl needs');
   await tap('#decoTabs button[data-tab="look"]');
   await tap('button.item[data-style="floor:tile"]');
   await page.waitForFunction(() => window.__bar.state().layout.styles.floor === 'tile', null, { timeout: 5000 }).catch(() => {});
@@ -174,7 +176,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   if (canBuy) ok(after.built, name + ': a refresh lost the upgrade');
 
   /* CHAPTER 2: a bar with the mixers and the kitchen. A mixed drink is two holds of the real button. */
-  await page.evaluate(() => window.__bar.load({ v: 3, seed: 5, night: 4, cash: 900, rep: 4.2, built: { tap3: 1, jukebox: 1, tv: 1, mixers: 1, kitchen: 1 }, hires: {}, feats: [], promo: { happy: 1 } }));
+  await page.evaluate(() => window.__bar.load({ v: 3, seed: 5, night: 4, cash: 900, rep: 4.2, built: { tap3: 1, jukebox: 1, tv: 1, mixers: 1, kitchen: 1 }, hires: {}, feats: [], promo: { happy: 1 },
+    /* the playoffs need two TVs and sixteen seats */
+    layout: { nextUid: 20, items: [{ uid: 10, id: 'tvwall', wall: 'e', at: 4.25 }, { uid: 11, id: 'table4', gx: 5, gy: 3, rot: 0 }, { uid: 12, id: 'table4', gx: 5, gy: 6, rot: 0 }, { uid: 13, id: 'table2', gx: 5, gy: 9, rot: 0 }] } }));
   await page.waitForTimeout(400);
   await tap('.tile[aria-label="Ice"]');
   await page.waitForFunction(() => window.__bar.state().iced, null, { timeout: 8000 }).catch(() => {});

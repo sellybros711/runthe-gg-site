@@ -105,6 +105,17 @@ holds that. Launching is one deliberate commit that flips two flags in that file
   Bowl Sunday (needs staff), St. Patrick's Day (green beer, a dollar more, a line all night).
 - New crowds: **Fans** (team jerseys, beer and wings) and the **Bachelorette party** (pink, shots).
 
+## The vibe and what things need (2026-12-01)
+
+- **The vibe** (`vibes`, `vibeProfile`): every style, piece and upgrade carries tags (sports, dive,
+  lounge, pub, party). The mix is the bar's vibe, shown at the top of Decorate. It sets who walks in:
+  a sports room pulls fans on game nights, a lounge pulls dates (who hate a loud room), a dive keeps
+  the regulars.
+- **Everything needs something** (`unlockInfo`, `needsOf`): events, big nights and hires list what they
+  need as a checklist (TVs, seats, tables, a stage, taps, a hire, a chapter). A watch party needs TVs and
+  seats; a Super Bowl needs more of both and staff. The sim refuses a booking or hire that misses one.
+- New pieces: the **wall TV** (`tvwall`, counts as a TV) and the **stage** (karaoke needs one).
+
 ## Scripts
 
 ```

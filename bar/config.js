@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 7,
+  version: 8,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -59,6 +59,21 @@ export const CONFIG = Object.freeze({
      after 6 PM), and `extra` more people walk in for it, times the night's arrivals. */
   happy: { from: 0, to: 120, priceMul: 0.6, extra: 6, kind: 'afterwork', group: [1, 3] },
 
+  /* VIBE: what the room reads as decides who walks in. Every style, piece and upgrade carries
+     tags; the room's share of each tag shifts the crowd. A base crowd kind is times
+     (base + sum of share * weight); fans and date night walk in only when the room calls them,
+     `n` of them at a full share. `start` is the room as your uncle left it. */
+  vibes: {
+    names: { sports: 'Sports bar', dive: 'Dive', lounge: 'Lounge', pub: 'Pub', party: 'Party spot' },
+    start: { dive: 4, pub: 2 },
+    crowd: {
+      regular:   { base: 0.3, dive: 1.0, pub: 0.6 },
+      afterwork: { base: 0.85, pub: 0.6, sports: 0.4 },
+      party:     { base: 0.75, party: 1.6, dive: 0.2 },
+    },
+    walkIn: { fans: { tag: 'sports', n: 10, from: 30, to: 330, group: [2, 4] }, date: { tag: 'lounge', n: 10, from: 30, to: 300, group: [2, 2] } },
+  },
+
   /* THE WEEK. Night 1 is a Monday. Each day brings its own crowd (arrivals times `crowd`), and the
      night's goal follows it (times goalBase + goalCrowd * crowd). */
   week: {
@@ -74,25 +89,25 @@ export const CONFIG = Object.freeze({
      once. Unlocks: nights (run so far), built (an upgrade), chapter, hires (how many on staff),
      seats (a table or booth for a big group). */
   events: {
-    trivia:    { name: 'Trivia Tuesday', days: [1], cost: 40, unlock: { nights: 7 }, blurb: 'Regulars come in teams and stay for every round.',
+    trivia:    { name: 'Trivia Tuesday', days: [1], cost: 40, unlock: { nights: 7, tables: 3 }, blurb: 'Regulars come in teams and stay for every round.',
                  waves: [{ kind: 'regular', n: 6, from: 50, to: 110, group: [2, 4] }], stay: 1,
                  moments: [{ at: 150, text: 'Trivia, round two!', kinds: ['regular'] }, { at: 270, text: 'Final round!', kinds: ['regular'] }] },
-    watch:     { name: 'Watch party', days: [0, 3, 6], cost: 20, unlock: { built: 'tv' }, blurb: 'The game is on. Fans pack in, and every score sends them to the bar.',
+    watch:     { name: 'Watch party', days: [0, 3, 6], cost: 20, unlock: { tvs: 2, seats: 12 }, blurb: 'The game is on. Fans pack in, and every score sends them to the bar.',
                  waves: [{ kind: 'fans', n: 8, from: 40, to: 140, group: [2, 4] }],
                  moments: [{ at: 180, text: 'TOUCHDOWN!', kinds: ['fans'] }, { at: 280, text: 'Field goal!', kinds: ['fans'] }, { at: 360, text: 'They won it!', kinds: ['fans'] }] },
-    karaoke:   { name: 'Karaoke night', days: [3], cost: 60, unlock: { built: 'jukebox', chapter: 2 }, blurb: 'The loud ones take the mic. The crowd buys rounds.',
+    karaoke:   { name: 'Karaoke night', days: [3], cost: 60, unlock: { built: 'jukebox', stage: 1 }, blurb: 'The loud ones take the mic. The crowd buys rounds.',
                  waves: [{ kind: 'party', n: 6, from: 150, to: 300, group: [2, 3] }],
                  moments: [{ at: 220, text: 'Someone is singing!', kinds: null }, { at: 330, text: 'Encore!', kinds: null }] },
-    playoff:   { name: 'Playoff night', big: true, day: 3, unlock: { built: 'tv', chapter: 2 }, blurb: 'Win or go home. Overtime runs past last call.',
+    playoff:   { name: 'Playoff night', big: true, day: 3, unlock: { chapter: 2, tvs: 2, seats: 16 }, blurb: 'Win or go home. Overtime runs past last call.',
                  waves: [{ kind: 'fans', n: 12, from: 30, to: 150, group: [2, 4] }], crowd: 1.1, goal: 1.3, overtimeS: 30,
                  moments: [{ at: 200, text: 'TOUCHDOWN!', kinds: ['fans'] }, { at: 330, text: 'OVERTIME!', kinds: ['fans'] }] },
-    bach:      { name: 'Bachelorette party', big: true, day: 5, unlock: { chapter: 2, seats: 4 }, blurb: 'A big group, a lot of shots. Get the bride home safe.',
+    bach:      { name: 'Bachelorette party', big: true, day: 5, unlock: { chapter: 2, table: 4 }, blurb: 'A big group, a lot of shots. Get the bride home safe.',
                  waves: [{ kind: 'bach', n: 6, from: 30, to: 31, group: [6, 6] }], goal: 1.2, brideBonus: 100,
                  moments: [{ at: 240, text: 'Shots for the bride!', kinds: ['bach'] }] },
-    superbowl: { name: 'Super Bowl Sunday', big: true, day: 6, unlock: { built: 'tv', chapter: 2, hires: 1 }, blurb: 'The biggest game of the year. Everybody comes.',
+    superbowl: { name: 'Super Bowl Sunday', big: true, day: 6, unlock: { chapter: 2, tvs: 3, seats: 24, hires: 1 }, blurb: 'The biggest game of the year. Everybody comes.',
                  waves: [{ kind: 'fans', n: 18, from: 0, to: 120, group: [2, 4] }], crowd: 1.3, goal: 1.6,
                  moments: [{ at: 150, text: 'Kickoff!', kinds: ['fans'] }, { at: 240, text: 'Halftime!', kinds: null }, { at: 360, text: 'TOUCHDOWN!', kinds: ['fans'] }] },
-    stpat:     { name: "St. Patrick's Day", big: true, day: 4, unlock: { chapter: 2, built: 'kitchen' }, blurb: 'Green beer. The doors open early and the line never ends.',
+    stpat:     { name: "St. Patrick's Day", big: true, day: 4, unlock: { chapter: 2, built: 'kitchen', taps: 3, vibe: { pub: 0.25 } }, blurb: 'Green beer. The doors open early and the line never ends.',
                  waves: [{ kind: 'party', n: 10, from: 0, to: 390, group: [2, 4] }, { kind: 'afterwork', n: 8, from: 0, to: 120, group: [2, 4] }], crowd: 1.3, goal: 1.5, green: true, beerUp: 1,
                  moments: [{ at: 210, text: 'Everybody is Irish tonight!', kinds: null }] },
   },
@@ -146,6 +161,7 @@ export const CONFIG = Object.freeze({
     kinds: {
       regular:   { label: 'Regular', patience: 1.4, buzz: 0.8, drinks: [3, 4], tip: 1.2, shots: 0, mixed: 0.1, food: 0.15, drove: 0.5 },
       afterwork: { label: 'After work', patience: 1.0, buzz: 1.0, drinks: [2, 3], tip: 1.0, shots: 0.1, mixed: 0.3, food: 0.25, drove: 0.6 },
+      date:      { label: 'Date night', patience: 1.3, buzz: 0.7, drinks: [2, 3], tip: 1.5, shots: 0, mixed: 0.7, food: 0.3, drove: 0.6, hatesLoud: 2 },
       fans:      { label: 'Fans', patience: 1.0, buzz: 1.1, drinks: [3, 5], tip: 1.1, shots: 0.15, mixed: 0.05, food: 0.35, drove: 0.5 },
       bach:      { label: 'Bachelorette party', patience: 0.9, buzz: 1.4, drinks: [4, 6], tip: 1.6, shots: 0.6, mixed: 0.3, food: 0.1, drove: 0 },
       party:     { label: 'Party crowd', patience: 0.8, buzz: 1.35, drinks: [4, 5], tip: 1.4, shots: 0.4, mixed: 0.3, food: 0.2, drove: 0.4 },
@@ -198,8 +214,8 @@ export const CONFIG = Object.freeze({
      Hired after hours, paid every night they work. The server takes the
      tables (not the stools): pours, runs drinks, waters the sloppy, closes tabs. */
   hires: {
-    server:    { name: 'Server', blurb: 'Runs the tables for you. Paid each night.', cost: 400, wage: 50, speed: 0.8, pourQ: 0.9, think: 1.0, works: 'tables' },
-    bartender: { name: 'Bartender', blurb: 'Works the stools with you. Paid each night.', cost: 600, wage: 70, speed: 0.8, pourQ: 0.9, think: 1.0, works: 'stools', chapter: 2 },
+    server:    { name: 'Server', blurb: 'Runs the tables for you. Paid each night.', cost: 400, wage: 50, speed: 0.8, pourQ: 0.9, think: 1.0, works: 'tables', unlock: { tables: 2 } },
+    bartender: { name: 'Bartender', blurb: 'Works the stools with you. Paid each night.', cost: 600, wage: 70, speed: 0.8, pourQ: 0.9, think: 1.0, works: 'stools', chapter: 2, unlock: { stools: 8 } },
     security:  { name: 'Security', blurb: 'Walks trouble out the door. Fewer fights start.', cost: 700, wage: 60, speed: 0.9, works: 'trouble', chapter: 2 },
     cook:      { name: 'Cook', blurb: 'Fires the food the moment it is ordered.', cost: 500, wage: 40, needs: 'kitchen', chapter: 2 },
   },
@@ -208,47 +224,47 @@ export const CONFIG = Object.freeze({
      came with. `unlock` names a feat: earn it and the style is free. */
   styles: {
     floor: {
-      checker:  { name: 'Red checker', cost: 0, vibe: 0 },
-      planks:   { name: 'Pine planks', cost: 300, vibe: 2 },
-      tile:     { name: 'Black and white tile', cost: 350, vibe: 2 },
-      concrete: { name: 'Sealed concrete', cost: 150, vibe: 1 },
-      terrazzo: { name: 'Terrazzo', cost: 600, vibe: 3 },
-      taxi:     { name: 'Taxi checker', cost: 0, vibe: 4, unlock: 'rides' },
+      checker:  { name: 'Red checker', cost: 0, vibe: 0, tags: { dive: 1 } },
+      planks:   { name: 'Pine planks', cost: 300, vibe: 2, tags: { pub: 2 } },
+      tile:     { name: 'Black and white tile', cost: 350, vibe: 2, tags: { lounge: 1, dive: 1 } },
+      concrete: { name: 'Sealed concrete', cost: 150, vibe: 1, tags: { dive: 2 } },
+      terrazzo: { name: 'Terrazzo', cost: 600, vibe: 3, tags: { lounge: 2 } },
+      taxi:     { name: 'Taxi checker', cost: 0, vibe: 4, unlock: 'rides', tags: { party: 2, dive: 1 } },
     },
     walls: {
-      brick:  { name: 'Old brick', cost: 0, vibe: 0 },
-      wood:   { name: 'Dark wood paneling', cost: 400, vibe: 2 },
-      tin:    { name: 'Pressed tin', cost: 500, vibe: 3 },
-      damask: { name: 'Red damask', cost: 450, vibe: 2 },
-      chalk:  { name: 'Chalkboard', cost: 350, vibe: 2 },
-      gold:   { name: 'Gold leaf', cost: 0, vibe: 5, unlock: 'clean' },
+      brick:  { name: 'Old brick', cost: 0, vibe: 0, tags: { dive: 2 } },
+      wood:   { name: 'Dark wood paneling', cost: 400, vibe: 2, tags: { pub: 3 } },
+      tin:    { name: 'Pressed tin', cost: 500, vibe: 3, tags: { pub: 1, dive: 1 } },
+      damask: { name: 'Red damask', cost: 450, vibe: 2, tags: { lounge: 3 } },
+      chalk:  { name: 'Chalkboard', cost: 350, vibe: 2, tags: { pub: 2 } },
+      gold:   { name: 'Gold leaf', cost: 0, vibe: 5, unlock: 'clean', tags: { lounge: 3, party: 1 } },
     },
     bartop: {
-      walnut: { name: 'Walnut', cost: 0, vibe: 0 },
-      oak:    { name: 'Oak', cost: 300, vibe: 1 },
-      zinc:   { name: 'Zinc', cost: 500, vibe: 2 },
-      marble: { name: 'Marble', cost: 700, vibe: 3 },
-      copper: { name: 'Hammered copper', cost: 0, vibe: 4, unlock: 'pints' },
+      walnut: { name: 'Walnut', cost: 0, vibe: 0, tags: { pub: 1 } },
+      oak:    { name: 'Oak', cost: 300, vibe: 1, tags: { pub: 2 } },
+      zinc:   { name: 'Zinc', cost: 500, vibe: 2, tags: { dive: 1, lounge: 1 } },
+      marble: { name: 'Marble', cost: 700, vibe: 3, tags: { lounge: 3 } },
+      copper: { name: 'Hammered copper', cost: 0, vibe: 4, unlock: 'pints', tags: { pub: 2 } },
     },
     stools: {
-      red:     { name: 'Red vinyl', cost: 0, vibe: 0 },
-      black:   { name: 'Black vinyl', cost: 120, vibe: 1 },
-      green:   { name: 'Green vinyl', cost: 120, vibe: 1 },
-      blue:    { name: 'Blue vinyl', cost: 120, vibe: 1 },
-      leopard: { name: 'Leopard', cost: 0, vibe: 3, unlock: 'beloved' },
+      red:     { name: 'Red vinyl', cost: 0, vibe: 0, tags: { dive: 1 } },
+      black:   { name: 'Black vinyl', cost: 120, vibe: 1, tags: { dive: 1 } },
+      green:   { name: 'Green vinyl', cost: 120, vibe: 1, tags: { pub: 1 } },
+      blue:    { name: 'Blue vinyl', cost: 120, vibe: 1, tags: { sports: 1 } },
+      leopard: { name: 'Leopard', cost: 0, vibe: 3, unlock: 'beloved', tags: { party: 2 } },
     },
     neon: {
-      pink:    { name: 'Pink neon', cost: 0, vibe: 0 },
-      blue:    { name: 'Blue neon', cost: 100, vibe: 1 },
-      green:   { name: 'Green neon', cost: 100, vibe: 1 },
-      gold:    { name: 'Gold neon', cost: 150, vibe: 1 },
-      rainbow: { name: 'Rainbow neon', cost: 0, vibe: 3, unlock: 'tenNights' },
+      pink:    { name: 'Pink neon', cost: 0, vibe: 0, tags: { party: 1 } },
+      blue:    { name: 'Blue neon', cost: 100, vibe: 1, tags: { sports: 1 } },
+      green:   { name: 'Green neon', cost: 100, vibe: 1, tags: { pub: 1 } },
+      gold:    { name: 'Gold neon', cost: 150, vibe: 1, tags: { lounge: 1 } },
+      rainbow: { name: 'Rainbow neon', cost: 0, vibe: 3, unlock: 'tenNights', tags: { party: 2 } },
     },
     lamps: {
-      green:  { name: 'Green shades', cost: 0, vibe: 0 },
-      copper: { name: 'Copper shades', cost: 150, vibe: 1 },
-      red:    { name: 'Red shades', cost: 150, vibe: 1 },
-      milk:   { name: 'Milk glass', cost: 200, vibe: 2 },
+      green:  { name: 'Green shades', cost: 0, vibe: 0, tags: { pub: 1 } },
+      copper: { name: 'Copper shades', cost: 150, vibe: 1, tags: { pub: 1 } },
+      red:    { name: 'Red shades', cost: 150, vibe: 1, tags: { dive: 1 } },
+      milk:   { name: 'Milk glass', cost: 200, vibe: 2, tags: { lounge: 2 } },
     },
   },
 
@@ -256,28 +272,30 @@ export const CONFIG = Object.freeze({
      with rot); wall pieces hang on a wall spot. `seats` makes it a table.
      `wall: true` floor pieces must touch a wall; `patio: true` only go outside. */
   items: {
-    table2:  { name: 'Table for two', cat: 'seat', cost: 220, vibe: 1, w: 2, d: 1, seats: 2 },
-    table4:  { name: 'Four-top', cat: 'seat', cost: 380, vibe: 1, w: 2, d: 2, seats: 4 },
-    booth:   { name: 'Booth', cat: 'seat', cost: 520, vibe: 3, w: 2, d: 2, seats: 4, wall: true },
-    hightop: { name: 'High-top', cat: 'seat', cost: 160, vibe: 1, w: 1, d: 1, seats: 2, stand: true },
-    picnic:  { name: 'Picnic table', cat: 'seat', cost: 300, vibe: 2, w: 2, d: 2, seats: 6, patio: true },
-    plant:   { name: 'Potted palm', cat: 'floor', cost: 60, vibe: 1, w: 1, d: 1 },
-    arcade:  { name: 'Arcade cabinet', cat: 'floor', cost: 450, vibe: 4, w: 1, d: 1, wall: true },
-    pool:    { name: 'Pool table', cat: 'floor', cost: 900, vibe: 6, w: 3, d: 2 },
-    popcorn: { name: 'Popcorn cart', cat: 'floor', cost: 150, vibe: 2, w: 1, d: 1 },
-    firepit: { name: 'Fire pit', cat: 'floor', cost: 400, vibe: 4, w: 2, d: 2, patio: true },
-    disco:   { name: 'Mirror ball', cat: 'floor', cost: 0, vibe: 5, w: 1, d: 1, unlock: 'bigNight' },
-    uncle:   { name: 'Photo of your uncle', cat: 'wall', cost: 0, vibe: 2, max: 1 },
-    poster:  { name: 'Concert poster', cat: 'wall', cost: 40, vibe: 1 },
-    pennant: { name: 'Team pennants', cat: 'wall', cost: 50, vibe: 1 },
-    clock:   { name: 'Beer clock', cat: 'wall', cost: 70, vibe: 1 },
-    chalk:   { name: 'Specials board', cat: 'wall', cost: 80, vibe: 1 },
-    bass:    { name: 'Mounted bass', cat: 'wall', cost: 90, vibe: 2 },
-    dart:    { name: 'Dartboard', cat: 'wall', cost: 120, vibe: 2 },
-    lights:  { name: 'String lights', cat: 'wall', cost: 120, vibe: 2 },
-    mirror:  { name: 'Bar mirror', cat: 'wall', cost: 150, vibe: 2 },
-    jersey:  { name: 'Framed jersey', cat: 'wall', cost: 160, vibe: 2 },
-    beer:    { name: 'Neon beer sign', cat: 'wall', cost: 200, vibe: 3 },
+    table2:  { name: 'Table for two', cat: 'seat', cost: 220, vibe: 1, w: 2, d: 1, seats: 2, tags: { lounge: 1 } },
+    table4:  { name: 'Four-top', cat: 'seat', cost: 380, vibe: 1, w: 2, d: 2, seats: 4, tags: { pub: 1 } },
+    booth:   { name: 'Booth', cat: 'seat', cost: 520, vibe: 3, w: 2, d: 2, seats: 4, wall: true, tags: { pub: 2, lounge: 1 } },
+    hightop: { name: 'High-top', cat: 'seat', cost: 160, vibe: 1, w: 1, d: 1, seats: 2, stand: true, tags: { dive: 1, sports: 1 } },
+    picnic:  { name: 'Picnic table', cat: 'seat', cost: 300, vibe: 2, w: 2, d: 2, seats: 6, patio: true, tags: { party: 1 } },
+    plant:   { name: 'Potted palm', cat: 'floor', cost: 60, vibe: 1, w: 1, d: 1, tags: { lounge: 1 } },
+    arcade:  { name: 'Arcade cabinet', cat: 'floor', cost: 450, vibe: 4, w: 1, d: 1, wall: true, tags: { dive: 2, party: 1 } },
+    pool:    { name: 'Pool table', cat: 'floor', cost: 900, vibe: 6, w: 3, d: 2, tags: { dive: 2, sports: 1 } },
+    popcorn: { name: 'Popcorn cart', cat: 'floor', cost: 150, vibe: 2, w: 1, d: 1, tags: { sports: 1 } },
+    firepit: { name: 'Fire pit', cat: 'floor', cost: 400, vibe: 4, w: 2, d: 2, patio: true, tags: { party: 2 } },
+    disco:   { name: 'Mirror ball', cat: 'floor', cost: 0, vibe: 5, w: 1, d: 1, unlock: 'bigNight', tags: { party: 4 } },
+    uncle:   { name: 'Photo of your uncle', cat: 'wall', cost: 0, vibe: 2, max: 1, tags: { dive: 1, pub: 1 } },
+    poster:  { name: 'Concert poster', cat: 'wall', cost: 40, vibe: 1, tags: { dive: 1, party: 1 } },
+    pennant: { name: 'Team pennants', cat: 'wall', cost: 50, vibe: 1, tags: { sports: 2 } },
+    clock:   { name: 'Beer clock', cat: 'wall', cost: 70, vibe: 1, tags: { pub: 1 } },
+    chalk:   { name: 'Specials board', cat: 'wall', cost: 80, vibe: 1, tags: { pub: 2 } },
+    bass:    { name: 'Mounted bass', cat: 'wall', cost: 90, vibe: 2, tags: { dive: 2 } },
+    dart:    { name: 'Dartboard', cat: 'wall', cost: 120, vibe: 2, tags: { dive: 2, pub: 1 } },
+    lights:  { name: 'String lights', cat: 'wall', cost: 120, vibe: 2, tags: { party: 1, lounge: 1 } },
+    mirror:  { name: 'Bar mirror', cat: 'wall', cost: 150, vibe: 2, tags: { lounge: 2 } },
+    jersey:  { name: 'Framed jersey', cat: 'wall', cost: 160, vibe: 2, tags: { sports: 2 } },
+    tvwall:  { name: 'Wall TV', cat: 'wall', cost: 300, vibe: 2, tags: { sports: 3 } },
+    stage:   { name: 'Stage', cat: 'floor', cost: 600, vibe: 4, w: 2, d: 2, wall: true, chapter: 2, tags: { party: 3 } },
+    beer:    { name: 'Neon beer sign', cat: 'wall', cost: 200, vibe: 3, tags: { dive: 2 } },
   },
   sellBack: 0.5,          // what a placed piece is worth when you take it out
 
@@ -297,11 +315,11 @@ export const CONFIG = Object.freeze({
     goalBonus: 50,
     /* After hours: one pad a place. Each rises into the bar when bought. */
     upgrades: {
-      tap3:    { name: 'Third tap', blurb: 'A Dark beer on tap.', cost: 300, order: 1, arrive: 1.1 },
-      jukebox: { name: 'Jukebox', blurb: 'Music keeps them longer.', cost: 350, order: 2, patience: 1.2, drinks: 1, tip: 1.05 },
-      tv:      { name: 'TV', blurb: 'The game is on. More walk in.', cost: 450, order: 3, arrive: 1.2 },
-      mixers:  { name: 'Mixers', blurb: 'A soda gun and a speed rail. Rum and cola, vodka soda.', cost: 500, order: 4, chapter: 2 },
-      kitchen: { name: 'Kitchen', blurb: 'Wings and fries. Food sells, and it slows the buzz.', cost: 900, order: 5, chapter: 2 },
+      tap3:    { name: 'Third tap', blurb: 'A Dark beer on tap.', cost: 300, order: 1, arrive: 1.1, tags: { pub: 1 } },
+      jukebox: { name: 'Jukebox', blurb: 'Music keeps them longer.', cost: 350, order: 2, patience: 1.2, drinks: 1, tip: 1.05, tags: { party: 2, dive: 1 } },
+      tv:      { name: 'TV', blurb: 'The game is on. More walk in.', cost: 450, order: 3, arrive: 1.2, tags: { sports: 3 } },
+      mixers:  { name: 'Mixers', blurb: 'A soda gun and a speed rail. Rum and cola, vodka soda.', cost: 500, order: 4, chapter: 2, tags: { lounge: 2 } },
+      kitchen: { name: 'Kitchen', blurb: 'Wings and fries. Food sells, and it slows the buzz.', cost: 900, order: 5, chapter: 2, tags: { sports: 1, pub: 1 } },
     },
   },
 });

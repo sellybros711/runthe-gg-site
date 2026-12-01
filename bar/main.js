@@ -11,12 +11,12 @@
  * fits; a wall piece goes on a wall spot. Everything is a sim command.
  *
  * ?debug shows the frame rate and draw calls. window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=7';
+import { CONFIG, GAME } from './config.js?v=8';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=3';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterOf, chapterName, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn } from './sim.js?v=7';
-import { makeBot } from './bot.js?v=5';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterOf, chapterName, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf } from './sim.js?v=8';
+import { makeBot } from './bot.js?v=6';
 import { createStore } from './store.js?v=1';
-import { createRenderer } from './render.js?v=6';
+import { createRenderer } from './render.js?v=7';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -337,6 +337,20 @@ const deco = (() => {
   $('decoBtn').addEventListener('click', () => { open = true; mode = null; el.classList.add('on'); document.body.classList.add('decorating'); render(); });
   $('decoClose').addEventListener('click', () => api.close());
   const cash = () => cashNow(S);
+  /* what a piece does to the room's vibe, as a short line: 'Sports +3, Dive +1' */
+  const VSHORT = { sports: 'Sports', dive: 'Dive', lounge: 'Lounge', pub: 'Pub', party: 'Party' };
+  const tagLine = (tags) => tags ? Object.keys(tags).map(t => VSHORT[t] + ' +' + tags[t]).join(', ') + '.' : '';
+  /* a checklist: what it needs, ticked off */
+  const checklist = (list) => '<span class="needs">' + list.map(n => '<i class="' + (n.ok ? 'ok' : 'no') + '">' + (n.ok ? '&#10003; ' : '&#10007; ') + n.label + '</i>').join('') + '</span>';
+  /* the vibe meter: what the room reads as, and who that draws */
+  const VCOL = { sports: '#3db8ff', dive: '#ff8a3d', lounge: '#c07aff', pub: '#5fd38a', party: '#ff5ab0' };
+  const DRAWS = { sports: 'fans', dive: 'regulars', lounge: 'couples on dates', pub: 'regulars and the after-work crowd', party: 'the party crowd' };
+  function vibeMeter() {
+    const v = vibeProfile(CONFIG, S.built, S.layout);
+    return '<div class="vibe"><p>Your bar reads as a <b>' + CONFIG.vibes.names[v.top].toLowerCase() + '</b>. It draws ' + DRAWS[v.top] + '.</p>' +
+      '<div class="vbar">' + Object.keys(CONFIG.vibes.names).map(t => '<i style="width:' + (v.share[t] * 100).toFixed(1) + '%;background:' + VCOL[t] + '"></i>').join('') + '</div>' +
+      '<div class="vkey">' + Object.keys(CONFIG.vibes.names).map(t => '<span style="--c:' + VCOL[t] + '">' + VSHORT[t] + ' ' + Math.round(v.share[t] * 100) + '%</span>').join('') + '</div></div>';
+  }
   function row(label, sub, price, attrs, disabled, swatch) {
     return '<button class="item' + (disabled ? ' locked' : '') + '" ' + attrs + (disabled ? ' aria-disabled="true"' : '') + '>' + (swatch ? '<i class="sw" style="background:' + swatch + '"></i>' : '') + '<span><b>' + label + '</b><small>' + sub + '</small></span><em>' + price + '</em></button>';
   }
@@ -351,7 +365,8 @@ const deco = (() => {
   const SURF = { floor: 'Floor', walls: 'Walls', bartop: 'Bar top', stools: 'Stools', neon: 'Neon', lamps: 'Lamps' };
   function render() {
     for (const b of tabs.children) b.classList.toggle('on', b.dataset.tab === tab);
-    $('decoCash').textContent = money(cash()) + ' · Vibe ' + vibeOf(S.layout, CONFIG);
+    $('decoCash').textContent = money(cash());
+    $('decoVibe').innerHTML = vibeMeter();
     const L = S.layout, out = [];
     if (tab === 'room') {
       for (const id in CONFIG.expand) {
@@ -362,8 +377,9 @@ const deco = (() => {
       for (const id in CONFIG.hires) {
         const h = CONFIG.hires[id], have = !!S.hires[id];
         const later = (h.chapter || 1) > ch, needs = h.needs && !S.built[h.needs];
-        const sub = have ? 'On staff. Paid ' + money(h.wage) + ' a night.' : later ? 'Opens in Chapter ' + h.chapter + ': ' + chapterName(CONFIG, h.chapter) + '.' : needs ? 'Needs the ' + CONFIG.economy.upgrades[h.needs].name.toLowerCase() + '.' : h.blurb + ' ' + money(h.wage) + ' a night.';
-        out.push(row(h.name, sub, have ? 'Hired' : later || needs ? 'Locked' : money(h.cost), 'data-hire="' + id + '"', have || later || needs || cash() < h.cost));
+        const hn = needsOf(CONFIG, h.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout)), short = hn.some(n => !n.ok);
+        const sub = have ? 'On staff. Paid ' + money(h.wage) + ' a night.' : later ? 'Opens in Chapter ' + h.chapter + ': ' + chapterName(CONFIG, h.chapter) + '.' : needs ? 'Needs the ' + CONFIG.economy.upgrades[h.needs].name.toLowerCase() + '.' : h.blurb + ' ' + money(h.wage) + ' a night.' + (short ? checklist(hn) : '');
+        out.push(row(h.name, sub, have ? 'Hired' : later || needs || short ? 'Locked' : money(h.cost), 'data-hire="' + id + '"', have || later || needs || short || cash() < h.cost));
       }
       const hp = CONFIG.happy, hon = !!S.promo.happy, mins = (m) => { const t = CONFIG.night.openMin + m, h = Math.floor(t / 60) % 24; return ((h + 11) % 12 + 1) + (h >= 12 ? ' PM' : ' AM'); };
       out.push(row('Happy hour', 'Tomorrow, ' + mins(hp.from) + ' to ' + mins(hp.to) + '. Drinks cost less. More walk in.', hon ? 'On' : 'Off', 'data-promo="' + (hon ? 0 : 1) + '"', false));
@@ -374,16 +390,20 @@ const deco = (() => {
       out.push('<h4>Tomorrow is ' + dayName(CONFIG, tm) + '</h4>');
       if (big) out.push(row(CONFIG.events[big].name, 'A big night. ' + CONFIG.events[big].blurb, 'Coming', '', true));
       for (const e of eventsFor(CONFIG, info, tm)) {
-        const ev = CONFIG.events[e.id], on = S.booking === e.id;
-        out.push(row(ev.name, e.ok ? ev.blurb : e.why, on ? 'Booked' : e.ok ? money(ev.cost) : 'Locked', 'data-book="' + (on ? '' : e.id) + '"', !e.ok || (!on && cash() < ev.cost)));
+        const ev = CONFIG.events[e.id], on = S.booking === e.id, list = needsOf(CONFIG, ev.unlock, info);
+        const days = 'On ' + ev.days.map(d => CONFIG.week.days[d]).join(', ') + '.';
+        out.push(row(ev.name, ev.blurb + ' ' + (e.ok ? '' : days) + (list.length ? checklist(list) : ''), on ? 'Booked' : e.ok ? money(ev.cost) : 'Locked', 'data-book="' + (on ? '' : e.id) + '"', !e.ok || (!on && cash() < ev.cost)));
       }
+      /* the big nights ahead, and what each needs, so you can build toward them */
+      out.push('<h4>Big nights</h4>');
+      for (const id of CONFIG.bigOrder) { const ev = CONFIG.events[id], list = needsOf(CONFIG, ev.unlock, info); out.push(row(ev.name, ev.blurb + ' ' + CONFIG.week.days[ev.day] + 's.' + checklist(list), list.every(n => n.ok) ? 'Ready' : 'Not yet', '', true)); }
       out.push('<p class="hintp">One event a night. Big nights come once a week from Chapter 2.</p>');
     } else if (tab === 'look') {
       for (const k in CONFIG.styles) {
         out.push('<h4>' + SURF[k] + '</h4>');
         for (const id in CONFIG.styles[k]) {
           const s = CONFIG.styles[k][id], cur = L.styles[k] === id, owned = ownsStyle(S, CONFIG, k, id), locked = s.unlock && !S.feats.includes(s.unlock);
-          const sub = locked ? 'Locked. ' + CONFIG.feats[s.unlock].text : cur ? 'In use.' : owned ? 'Yours. Free to switch.' : 'Vibe +' + s.vibe + '.';
+          const sub = (locked ? 'Locked. ' + CONFIG.feats[s.unlock].text : cur ? 'In use.' : owned ? 'Yours. Free to switch.' : '') + ' ' + tagLine(s.tags);
           out.push(row(s.name, sub, cur ? 'On' : locked ? 'Locked' : owned ? 'Use' : money(s.cost), 'data-style="' + k + ':' + id + '"', cur || locked || (!owned && cash() < s.cost), SW[k][id]));
         }
       }
@@ -392,7 +412,7 @@ const deco = (() => {
       for (const id in CONFIG.items) {
         const d = CONFIG.items[id]; if (d.cat !== cat) continue;
         const locked = !itemUnlocked(S, CONFIG, id), maxed = d.max && L.items.filter(o => o.id === id).length >= d.max;
-        const sub = locked ? 'Locked. ' + CONFIG.feats[d.unlock].text : (d.seats ? 'Seats ' + d.seats + '. ' : '') + (d.patio ? 'Patio only. ' : '') + (d.wall ? 'Against a wall. ' : '') + 'Vibe +' + d.vibe + '.';
+        const sub = locked ? (d.unlock ? 'Locked. ' + CONFIG.feats[d.unlock].text : 'Opens in Chapter ' + d.chapter + '.') : (d.seats ? 'Seats ' + d.seats + '. ' : '') + (d.patio ? 'Patio only. ' : '') + (d.wall ? 'Against a wall. ' : '') + tagLine(d.tags);
         out.push(row(d.name, sub, locked ? 'Locked' : maxed ? 'Placed' : d.cost ? money(d.cost) : 'Free', 'data-item="' + id + '"', locked || maxed || cash() < d.cost));
       }
       out.push('<p class="hintp">Tap a piece in the bar to move it or sell it.</p>');
