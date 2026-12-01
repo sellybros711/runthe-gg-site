@@ -1448,7 +1448,7 @@ export function goalOf(S, ctx) {
     if (big && big.can) return buyIt(big);
     for (const it of list) if (it.can && it.kind === 'up' && (!big || it.cost <= big.cost * eco.saveShare)) return buyIt(it);
     if (S.plot && S.plot.left > 0) return { key: 'mower2', text: 'After hours. Take the mower to hole ' + S.plot.ord + '.', x: S.mower.x, y: S.mower.y };
-    if (big) return { key: 'end', text: 'After hours. ' + money(big.cost - S.cash) + ' to go for the ' + big.name + '. End the day.', x: p.x, y: p.y, act: 'end' };
+    if (big) return { key: 'end', text: 'After hours. ' + money(big.cost - S.cash) + ' to go for ' + (big.kind === 'clear' ? 'clearing the ' + big.name.replace(/^Clear (the )?/, '').toLowerCase() : 'the ' + big.name) + '. End the day.', x: p.x, y: p.y, act: 'end' };
     return { key: 'end', text: 'After hours. End the day.', x: p.x, y: p.y, act: 'end' };
   }
   if (S.plot && S.plot.left > 0 && S.phase === 'dawn') return { key: 'mower2', text: 'Take the mower to hole ' + S.plot.ord + '.', x: S.mower.x, y: S.mower.y };

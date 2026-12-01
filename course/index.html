@@ -258,6 +258,15 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 #recs .trophy.got{border-color:var(--deep);background:var(--gold);box-shadow:0 3px 0 var(--deep);opacity:1}
 #recs .trophy b{display:block;font:15px var(--display);color:var(--deep)}
 #recs .trophy small{display:block;font-size:12px;color:var(--ink2)}
+/* the guide: a section a topic, each opened by a tap */
+#how{margin:10px 0 0;text-align:left}
+#how details{background:#fff;border:2px solid rgba(23,61,37,.16);border-radius:12px;margin:0 0 8px;box-shadow:0 3px 0 rgba(23,61,37,.16)}
+#how summary{list-style:none;cursor:pointer;min-height:48px;display:flex;align-items:center;gap:10px;padding:0 12px;font:17px var(--display);color:var(--deep)}
+#how summary::-webkit-details-marker{display:none}
+#how summary::after{content:"+";margin-left:auto;font:22px var(--display);color:var(--flag)}
+#how details[open] summary::after{content:"-"}
+#how details p{margin:0;padding:0 12px 8px 12px;font-size:14px;color:var(--ink);line-height:1.35}
+#how details p:last-child{padding-bottom:12px}
 #brand{margin:10px 0 0;text-align:left}
 #brand label,#brand .bk{display:block;font:16px var(--display);color:var(--deep);margin:10px 0 6px}
 #brand .brow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
@@ -383,23 +392,8 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
     </div>
     <button class="btn plain small" id="regsBtn" type="button">Your regulars</button>
     <div id="regs" hidden></div>
-    <button class="btn plain small" id="howBtn" type="button">How it works</button>
-    <div id="how" hidden>
-      <p>Drag to walk. Tap to walk there.</p>
-      <p>Stand in a ring to work. The orange line says what is next.</p>
-      <p>Walk into the mower or the cart to ride it.</p>
-      <p>Stand on a place's pad to open its card. Build, level up or hire from it.</p>
-      <p>Buy the next hole from its pad. Mow its plot clear and it opens the next morning.</p>
-      <p>Holes 4, 5 and 6 come in three layouts. Short plays fast. Signature pays the most. Rebuild one after hours from its card.</p>
-      <p>When the Clubhouse card says you are ready, go Public.</p>
-      <p>After hours, a hole's card opens its design. Place bunkers, trees and water. Level the hole up for more points.</p>
-      <p>A public course sends groups off two tees. Stand by a stuck group with drinks, or by a slow group to hurry it.</p>
-      <p>After the last group, walk the course and spend. Then end the day.</p>
-      <p>Groups lose patience. Keep them moving.</p>
-      <p>A group in a rush waits less and tips more. Tourists wait longer and spend more.</p>
-      <p>Some days bring an event. The tee sheet names it.</p>
-      <p>Beat the day's goal to win the day and earn a bonus.</p>
-    </div>
+    <button class="btn plain small" id="howBtn" type="button">How to play</button>
+    <div id="how" hidden></div>
     <button class="btn plain small" id="closeMenu" type="button">Back to the course</button>
   </div>
 </div>
@@ -419,6 +413,6 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=60"></script>
+<script type="module" src="main.js?v=61"></script>
 </body>
 </html>
