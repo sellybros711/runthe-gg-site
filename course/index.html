@@ -174,6 +174,18 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 #design[hidden]{display:none}
 #decor{position:fixed;left:8px;right:8px;bottom:8px;z-index:9;background:var(--cream);border:3px solid var(--deep);border-radius:22px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 5px 0 var(--deep),var(--soft);max-width:520px;margin:0 auto;animation:cardIn .34s cubic-bezier(.2,.9,.3,1.12)}
 #decor[hidden]{display:none}
+#shape{position:fixed;left:8px;right:8px;bottom:8px;z-index:9;background:var(--cream);border:3px solid var(--deep);border-radius:22px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 5px 0 var(--deep),var(--soft);max-width:520px;margin:0 auto;animation:cardIn .34s cubic-bezier(.2,.9,.3,1.12)}
+#shape[hidden]{display:none}
+#shape .dhead{display:flex;justify-content:space-between;align-items:baseline;font:22px var(--display)}
+#shape .dhead b{font-weight:400}
+#shape .dhead span{font:800 15px Nunito,system-ui,sans-serif;color:var(--ink2)}
+#shape .bk{font:16px var(--display);color:var(--deep);margin:8px 0 4px}
+#shape .srow{display:flex;gap:6px}
+#shape .srow button{flex:1;min-width:0;min-height:48px;border:2.5px solid var(--deep);border-radius:12px;background:#fff;box-shadow:0 3px 0 var(--deep);font:14px var(--display);color:var(--deep);padding:0 4px}
+#shape .srow button.on{background:var(--flag);color:#fff;text-shadow:0 2px 0 var(--flagD)}
+#shape #sMsg{margin:8px 0;font-size:14px;font-weight:800;min-height:1.2em}
+#shape .drow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#shape .btn:disabled{opacity:.5}
 #decor .dhead{display:flex;justify-content:space-between;align-items:baseline;font:22px var(--display)}
 #decor .dhead b{font-weight:400}
 #decor .dhead span{font:800 15px Nunito,system-ui,sans-serif;color:var(--ink2)}
@@ -312,6 +324,13 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
   <p id="dMsg">Tap the course to place it.</p>
   <div class="drow"><button class="btn plain small" id="dCancel" type="button">Cancel</button><button class="btn small" id="dSave" type="button">Save</button></div>
 </div>
+<div id="shape" hidden>
+  <div class="dhead"><b id="sTitle">Shape</b><span id="sYards"></span></div>
+  <p class="bk">Bend</p><div class="srow" id="sBend"></div>
+  <p class="bk">Tee</p><div class="srow" id="sTee"></div>
+  <p id="sMsg"></p>
+  <div class="drow"><button class="btn plain small" id="sCancel" type="button">Cancel</button><button class="btn small" id="sSave" type="button">Save</button></div>
+</div>
 <div id="decor" hidden>
   <div class="dhead"><b>Decorate</b><span id="xCount"></span></div>
   <div class="dtools xtools" id="xTools"></div>
@@ -375,6 +394,6 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <script src="/arcade/auth-ui.js?v=9"></script>
 <!-- the model loader (three.js addons) asks for "three" by name; this says which copy -->
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=56"></script>
+<script type="module" src="main.js?v=57"></script>
 </body>
 </html>

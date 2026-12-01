@@ -7,12 +7,12 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=20';
+import { CONFIG, GAME } from './config.js?v=21';
 import { MAP } from './map.js?v=12';
-import { castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=23';
+import { castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=24';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=18';
-import { createStore } from './store.js?v=18';
+import { makeBot } from './bot.js?v=19';
+import { createStore } from './store.js?v=19';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
 import { createRenderer } from './render.js?v=44';
@@ -277,7 +277,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (!S) return;
-  if (paused) { if ((overview || designing || decor || peeking) && R) { DRAW.overview = overview; DRAW.focus = designing ? designing.focus : decor ? decor.focus : peeking ? lookAt : null; DRAW.pin = pin; R.draw(S, ctx, 1, now / 1000, null, DRAW); } return; }
+  if (paused) { if ((overview || designing || shaping || decor || peeking) && R) { DRAW.overview = overview; DRAW.focus = designing ? designing.focus : shaping ? shaping.focus : decor ? decor.focus : peeking ? lookAt : null; DRAW.pin = pin; R.draw(S, ctx, 1, now / 1000, null, DRAW); } return; }
   DRAW.focus = lookAt;
   if (!ended) {
     acc += dt * scale;
@@ -378,8 +378,8 @@ function closeSheet(id) { $(id).classList.remove('on'); paused = document.hidden
 const WHO = { clerk: 'Checks groups in for you.', starter: 'Sends groups off tee 1 for you.', greenskeeper: 'Cuts the greens at dawn for you.', attendant: 'Hands out cart keys for you.',
   cook: 'Serves at the Snack Shack for you.', range_hand: 'Keeps the range in balls for you.',
   driver: 'Takes drinks to waiting groups for you.', marshal: 'Hurries slow groups for you.' };
-const titleOf = (it, here) => (it.kind === 'design' || it.kind === 'clear' || it.kind === 'decor' ? it.name : it.kind === 'layout' ? 'Rebuild: ' + it.name + ' · ' + it.yards + ' yards' : it.layout ? (here ? '' : 'Hole ' + it.hole + ': ') + it.name + ' · ' + it.yards + ' yards' : it.kind === 'build' ? 'Build the ' + it.name : it.kind === 'hire' ? 'Hire a ' + it.name : it.kind === 'tier' || it.kind === 'tourney' ? it.name : it.name + ' · Level ' + it.level);
-const whatOf = it => (it.kind === 'clear' ? (it.blocks ? 'In the way of the ' + cfg.economy.pads[it.blocks].name + '. Gone at once.' : 'A tidier course. Reviews like it.') : it.kind === 'design' ? (S.phase === 'after' ? 'Bunkers, trees and water. Reviews like a good looking hole. It plays a little slower.' : 'Design it after hours, when the course is empty.') : it.kind === 'layout' ? LAYOUT[it.layout] + (S.designs[it.hole] ? ' Clears your design here.' : '') + (it.locked ? ' After hours only.' : '') : it.layout ? LAYOUT[it.layout] : it.kind === 'build' ? BUILD[it.id] : it.kind === 'hire' ? WHO[it.id] : it.kind === 'tier' ? tierWhat(it) : it.kind === 'tourney' ? tourneyWhat(it) : it.kind === 'decor' ? (S.phase === 'after' ? 'Flowers, benches, a fountain. Reviews like a pretty course.' : 'Decorate after hours, when the course is empty.') : WHAT[it.id]) || '';
+const titleOf = (it, here) => (it.kind === 'design' || it.kind === 'clear' || it.kind === 'decor' || it.kind === 'shape' ? it.name : it.kind === 'layout' ? 'Rebuild: ' + it.name + ' · ' + it.yards + ' yards' : it.layout ? (here ? '' : 'Hole ' + it.hole + ': ') + it.name + ' · ' + it.yards + ' yards' : it.kind === 'build' ? 'Build the ' + it.name : it.kind === 'hire' ? 'Hire a ' + it.name : it.kind === 'tier' || it.kind === 'tourney' ? it.name : it.name + ' · Level ' + it.level);
+const whatOf = it => (it.kind === 'clear' ? (it.blocks ? 'In the way of the ' + cfg.economy.pads[it.blocks].name + '. Gone at once.' : 'A tidier course. Reviews like it.') : it.kind === 'design' ? (S.phase === 'after' ? 'Bunkers, trees and water. Reviews like a good looking hole. It plays a little slower.' : 'Design it after hours, when the course is empty.') : it.kind === 'layout' ? LAYOUT[it.layout] + (S.designs[it.hole] ? ' Clears your design here.' : '') + (it.locked ? ' After hours only.' : '') : it.layout ? LAYOUT[it.layout] : it.kind === 'build' ? BUILD[it.id] : it.kind === 'hire' ? WHO[it.id] : it.kind === 'tier' ? tierWhat(it) : it.kind === 'tourney' ? tourneyWhat(it) : it.kind === 'shape' ? (S.phase === 'after' ? 'Bend it, or move the tee. Par stays. Clears your design here. ' + money(cfg.shape.cost) + ' a change.' : 'Shape it after hours, when the course is empty.') : it.kind === 'decor' ? (S.phase === 'after' ? 'Flowers, benches, a fountain. Reviews like a pretty course.' : 'Decorate after hours, when the course is empty.') : WHAT[it.id]) || '';
 function tourneyWhat(it) {
   const T = cfg.tourney;
   if (it.done) return 'Booked. Every group a foursome tomorrow.';
@@ -398,6 +398,7 @@ const ICON = {
   hire: '<circle cx="12" cy="8" r="4" fill="#fff"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="#fff"/>',
   tier: '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="#fff"/>',
   design: '<path d="M4 20l1.2-4.8L15.5 4.9l3.6 3.6L8.8 18.8z" fill="#fff"/>',
+  shape: '<path d="M5 19c3-1 4-5 7-7s5-5 7-7" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/><circle cx="5" cy="19" r="2.2" fill="#fff"/><path d="M19 5v-3l3 1.5z" fill="#fff"/>',
   decor: '<circle cx="12" cy="9" r="3" fill="#fff"/><circle cx="7.5" cy="11" r="2.6" fill="#fff"/><circle cx="16.5" cy="11" r="2.6" fill="#fff"/><path d="M11 13h2v8h-2z" fill="#fff"/>',
   layout: '<path d="M4 8h12l-3-3M20 16H8l3 3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
   tourney: '<path d="M7 4h10v4a5 5 0 0 1-10 0z" fill="#fff"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" fill="none" stroke="#fff" stroke-width="2"/><path d="M10 13h4l1 5H9z" fill="#fff"/><rect x="7" y="18" width="10" height="3" rx="1" fill="#fff"/>',
@@ -460,6 +461,10 @@ function paintPlace(pid) {
     const c = document.createElement('small'); c.textContent = used + ' of ' + have + ' points'; b.append(c);
     b.addEventListener('click', () => openDesign(ord));
     box.append(row({ kind: 'design', name: 'Design hole ' + ord, done: false }, b, true));
+    const b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'go' + (after ? ' can' : ''); b2.textContent = 'Shape'; b2.disabled = !after;
+    const c2 = document.createElement('small'); c2.textContent = yardsOf(S.holes[ord - 1], cfg) + ' yards'; b2.append(c2);
+    b2.addEventListener('click', () => openShape(ord));
+    box.append(row({ kind: 'shape', name: 'Shape hole ' + ord, done: false }, b2, true));
   }
   /* the clubhouse opens decor mode after hours */
   if (pid === 'clubhouse') {
@@ -495,7 +500,7 @@ function paintDesign() {
     b.classList.toggle('on', b.dataset.tool === D.tool);
     b.disabled = !!k && used + k.points > have;
   }
-  S.holes = holesOf(map, S.layouts, draftDesigns(), cfg);
+  S.holes = holesOf(map, S.layouts, draftDesigns(), cfg, S.shapes);
   if (R) R.rebuild(S, ctx);
   const h = S.holes[D.ord - 1], avg = playRounds(7, [holeGeom(h, cfg)], 'average', cfg, 300).average;
   $('dTest').textContent = 'Test rounds: an average golfer takes ' + avg.toFixed(1) + ' here. Par ' + h.par + '.';
@@ -525,7 +530,7 @@ function closeDesign(save) {
     analytics.track('design', { ord: D.ord, points: designPoints(D.list, cfg) });
     banner('Hole ' + D.ord + ' is set. Golfers play it tomorrow.', 2600);
   }
-  S.holes = holesOf(map, S.layouts, S.designs, cfg);
+  S.holes = holesOf(map, S.layouts, S.designs, cfg, S.shapes);
   if (R) R.rebuild(S, ctx);
   paused = document.hidden; last = performance.now(); hud(true);
 }
@@ -533,6 +538,45 @@ for (const b of document.querySelectorAll('#design [data-tool]')) b.addEventList
 $('dCancel').addEventListener('click', () => closeDesign(false));
 $('dSave').addEventListener('click', () => closeDesign(true));
 $('view').addEventListener('pointerdown', e => { if (designing) { tapDesign(e.clientX, e.clientY); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+
+/* SHAPE MODE. After hours an open hole's card opens it: bend the hole and move the tee, see it drawn at once, and
+   Save sends one 'shape' command (sim.js shape), so the server builds what the player built. */
+let shaping = null;
+const BENDS = ['Hard left', 'Left', 'Straight', 'Right', 'Hard right'], TEES = ['Forward', 'Middle', 'Back'];
+function openShape(ord) {
+  closeSheet('place');
+  const h = S.holes[ord - 1], a = h.line[0], b = h.line[h.line.length - 1], len = Math.hypot(b.x - a.x, b.y - a.y), sh = shapeOf(S.shapes[ord], cfg) || { b: 0, t: 0 };
+  shaping = { ord, b: sh.b, t: sh.t, was: sh.b + ':' + sh.t, focus: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 4, zoom: Math.max(16, Math.min(40, len * 0.62)) } };
+  paused = true; input.release(); document.body.classList.add('designing'); $('shape').hidden = false;
+  paintShape();
+}
+function paintShape() {
+  const D = shaping, B = cfg.shape.bend, row = (id, names, cur, set) => {
+    const box = $(id); box.textContent = '';
+    names.forEach((n, i) => { const v = id === 'sBend' ? i - B : i - 1, btn = document.createElement('button'); btn.type = 'button'; btn.textContent = n; if (v === cur) btn.className = 'on';
+      btn.addEventListener('click', () => { set(v); paintShape(); }); box.append(btn); });
+  };
+  row('sBend', BENDS.slice(2 - B, 3 + B), D.b, v => { D.b = v; });
+  row('sTee', TEES, D.t, v => { D.t = v; });
+  const draft = Object.assign({}, S.shapes); if (D.b || D.t) draft[D.ord] = D.b + ':' + D.t; else delete draft[D.ord];
+  const designs = Object.assign({}, S.designs); if (D.b + ':' + D.t !== D.was) delete designs[D.ord];
+  S.holes = holesOf(map, S.layouts, designs, cfg, draft);
+  if (R) R.rebuild(S, ctx);
+  const h = S.holes[D.ord - 1], why = D.b + ':' + D.t === D.was ? '' : shapeCheck(S, ctx, D.ord, D.b, D.t);
+  $('sTitle').textContent = 'Shape hole ' + D.ord; $('sYards').textContent = yardsOf(h, cfg) + ' yards · par ' + h.par;
+  $('sMsg').textContent = why ? 'Too close to something. Try another shape.' : D.b + ':' + D.t === D.was ? 'Pick a bend and a tee.' : money(cfg.shape.cost) + ' to build it.' + (S.designs[D.ord] ? ' Clears your design here.' : '');
+  $('sSave').disabled = !!why || D.b + ':' + D.t === D.was || S.cash < cfg.shape.cost;
+}
+function closeShape(save) {
+  const D = shaping;
+  shaping = null; $('shape').hidden = true; document.body.classList.remove('designing');
+  if (save) { command(S, 'shape', D.ord, D.b + ':' + D.t); if (R) R.snapshot(S); step(S, ctx); banner('Hole ' + D.ord + ' is reshaped. Golfers play it tomorrow.', 2600); analytics.track('shape', { ord: D.ord }); }
+  S.holes = holesOf(map, S.layouts, S.designs, cfg, S.shapes);
+  if (R) R.rebuild(S, ctx);
+  paused = document.hidden; last = performance.now(); hud(true);
+}
+$('sCancel').addEventListener('click', () => closeShape(false));
+$('sSave').addEventListener('click', () => closeShape(true));
 
 /* DECOR MODE. After hours the clubhouse card opens it: drag to look round, tap to place the chosen piece. Each
    placement and removal is its own command, so the server builds what the player built (sim.js deco). */

@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 18,
+  version: 19,
   schema: 1,
 
   shift: {
@@ -131,6 +131,13 @@ export const CONFIG = {
     roof: { green: [0x2f6b52, 0x3a7d60], slate: [0x3b4a5a, 0x4c5d6e], red: [0x8f3a2c, 0xa3473a], blue: [0x2c4f7a, 0x3a6290], brown: [0x6b4a32, 0x7d5a3f] },
     wall: { cream: [0xf6efe0, 0xfff3d6], white: [0xf4f4f0, 0xffffff], sand: [0xe6d2a8, 0xf0dfba], sage: [0xd2e0cb, 0xdeead8], grey: [0xd3d7db, 0xe2e6ea] }
   },
+
+  /* SHAPE THE HOLES (the owner, 2026-12-01: "Shape the holes"). After hours an open hole's card opens its shape:
+     bend it up to `bend` steps of `bendStep` either way (a straight par 3 gets a dogleg), and move the tee
+     `teeStep` forward or back. The layout's hazards bend with it; the player's own design is cleared. A shape may
+     not bring the hole closer than `clear` to another hole, a path, a building, a pad, an obstacle or decor than
+     it already was. Each new shape costs `cost`. Par stays; the yards change. */
+  shape: { cost: 60, bend: 2, bendStep: 3, teeStep: 3, clear: 1.2 },
 
   /* DECOR YOU PLACE (the owner, 2026-12-01: "Decor you place"). After hours the Clubhouse card opens the decor
      mode: tap the property to place a piece, anywhere clear of the holes, paths, buildings and pads (`keep`

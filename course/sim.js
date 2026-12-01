@@ -33,13 +33,90 @@ export function roundPlan(openOrds, twice) {
 
 /* The holes as built: a hole with layouts (map.layouts) is drawn and played on its chosen one, or
    its classic one until it is chosen. The rest are the map's own. */
-export function holesOf(map, layouts, designs, cfg) {
+export function holesOf(map, layouts, designs, cfg, shapes) {
   return map.holes.map(h => {
-    const all = map.layouts && map.layouts[h.ord], own = designs && cfg ? designDecode(designs[h.ord], cfg) : null;
-    if (!all && !(own && own.length)) return h;
+    const all = map.layouts && map.layouts[h.ord], own = designs && cfg ? designDecode(designs[h.ord], cfg) : null, sh = shapes && cfg ? shapeOf(shapes[h.ord], cfg) : null;
+    if (!all && !(own && own.length) && !sh) return h;
     const key = all ? (layouts && all[layouts[h.ord]] ? layouts[h.ord] : 'classic') : null, l = all ? all[key] : h;
-    return { ord: h.ord, par: l.par, template: h.template, line: l.line, hazards: (l.hazards || []).concat(own || []), layout: key, own: own || [] };
+    const base = sh ? shapeLine(l.line, l.hazards || [], sh, cfg) : { line: l.line, hazards: l.hazards || [] };
+    return { ord: h.ord, par: l.par, template: h.template, line: base.line, hazards: base.hazards.concat(own || []), layout: key, own: own || [], shape: sh };
   });
+}
+
+/* ---- shaping a hole (config shape) ---- */
+
+/* every saved shape, cleaned: a hole number and a shape that reads */
+export function shapesOf(v, cfg) {
+  const out = {};
+  if (v && typeof v === 'object') for (const k in v) { const o = k | 0, sh = shapeOf(v[k], cfg); if (o >= 1 && o <= 18 && String(o) === k && sh) out[k] = sh.b + ':' + sh.t; }
+  return out;
+}
+/* a saved shape, "bend:tee", or null for the hole as drawn */
+export function shapeOf(v, cfg) {
+  if (typeof v !== 'string') return null;
+  const f = v.split(':'), b = f[0] | 0, t = f[1] | 0, B = cfg.shape.bend;
+  if (f.length !== 2 || b < -B || b > B || t < -1 || t > 1 || (b === 0 && t === 0)) return null;
+  return { b, t };
+}
+/* the bent line: every point between tee and green moves across by the bend (a two point hole gains one in the
+   middle), the tee moves along its own first leg, and the layout's hazards move across with the fairway */
+function shapeLine(line, hazards, sh, cfg) {
+  const C = cfg.shape, tee = line[0], green = line[line.length - 1], dx = green.x - tee.x, dy = green.y - tee.y, L = Math.sqrt(dx * dx + dy * dy) || 1;
+  const nx = -dy / L, ny = dx / L, off = sh.b * C.bendStep;
+  let pts = line.map(p => ({ x: p.x, y: p.y }));
+  if (pts.length === 2 && sh.b) pts = [pts[0], { x: (tee.x + green.x) / 2, y: (tee.y + green.y) / 2 }, pts[1]];
+  for (let i = 1; i < pts.length - 1; i++) { pts[i].x += nx * off; pts[i].y += ny * off; }
+  if (sh.t) { const a = pts[0], b = pts[1], ux = b.x - a.x, uy = b.y - a.y, ul = Math.sqrt(ux * ux + uy * uy) || 1; a.x -= ux / ul * sh.t * C.teeStep; a.y -= uy / ul * sh.t * C.teeStep; }
+  const hz = hazards.map(z => {
+    const t = clamp(((z.x - tee.x) * dx + (z.y - tee.y) * dy) / (L * L), 0, 1), w = clamp(3 * (t < 1 - t ? t : 1 - t), 0, 1);
+    return Object.assign({}, z, { x: z.x + nx * off * w, y: z.y + ny * off * w });
+  });
+  return { line: pts, hazards: hz };
+}
+/* how close a hole's line comes to everything it must keep off, less the room each needs: the worst of all */
+function roomOf(S, ctx, ord, line) {
+  const cfg = ctx.cfg, map = ctx.map, half = map.draw.fairwayHalf, C = cfg.shape;
+  let worst = 1e9;
+  const pts = [];
+  for (let k = 1; k < line.length; k++) { const a = line[k - 1], b = line[k], n = Math.max(1, Math.ceil(dist(a.x, a.y, b.x, b.y) / 1.5)); for (let j = 0; j <= n; j++) pts.push({ x: a.x + (b.x - a.x) * j / n, y: a.y + (b.y - a.y) * j / n }); }
+  const see = (d, need) => { if (d - need < worst) worst = d - need; };
+  for (const p of pts) {
+    for (const h of S.holes) { if (h.ord === ord) continue; for (let k = 1; k < h.line.length; k++) see(segDist(p.x, p.y, h.line[k - 1].x, h.line[k - 1].y, h.line[k].x, h.line[k].y), half * 2 + C.clear); }
+    const P = map.paths, N = {};
+    if (P) {
+      for (const k in P.nodes) N[k] = P.nodes[k];
+      for (const o in ctx.route.holes) { const h = ctx.route.holes[o]; N['g' + o] = h.green; N['t' + o] = h.wait; }
+      for (const e of P.edges.split(' ')) { if (!e) continue; const [a, c] = e.split('-'); if (a === 't' + ord || c === 't' + ord || a === 'g' + ord || c === 'g' + ord || !N[a] || !N[c]) continue; see(segDist(p.x, p.y, N[a].x, N[a].y, N[c].x, N[c].y), half + C.clear); }
+    }
+    for (const o of [map.clubhouse, map.shed, map.parking, map.range]) if (o) see(Math.max(Math.abs(p.x - o.x) - o.w / 2, Math.abs(p.y - o.y) - o.d / 2), half + C.clear);
+    for (const pid in map.places) { const at = map.places[pid]; see(dist(p.x, p.y, at.x, at.y), cfg.shift.padR + half); }
+    for (const o of map.obstacles || []) if (!S.cleared.includes(o.id)) see(dist(p.x, p.y, o.x, o.y), half + 1.5);
+    for (const d of S.deco || []) see(dist(p.x, p.y, d[1], d[2]), half + cfg.decor.kinds[d[0]].r);
+    const b = map.bounds; see(Math.min(p.x - b.x0, b.x1 - p.x, p.y - b.y0, b.y1 - p.y), 4);
+  }
+  return worst;
+}
+/* '' when the shape may be built: it keeps at least the room the hole as drawn had */
+export function shapeCheck(S, ctx, ord, b, t) {
+  const cfg = ctx.cfg, base = holesOf(ctx.map, S.layouts, null, cfg).find(h => h.ord === ord), sh = { b, t };
+  if (!base || b < -cfg.shape.bend || b > cfg.shape.bend || t < -1 || t > 1) return 'bad';
+  const was = roomOf(S, ctx, ord, base.line), now = (b || t) ? roomOf(S, ctx, ord, shapeLine(base.line, [], sh, cfg).line) : was;
+  return now >= (was < 0 ? was : 0) - 0.01 ? '' : 'room';
+}
+/* the yards a hole plays at */
+export function yardsOf(h, cfg) {
+  let y = 0;
+  for (let i = 1; i < h.line.length; i++) y += dist(h.line[i - 1].x, h.line[i - 1].y, h.line[i].x, h.line[i].y) * cfg.shot.yardsPerUnit;
+  return Math.round(y / 5) * 5;
+}
+function shape(S, ctx, ord, v) {
+  const cfg = ctx.cfg, f = String(v).split(':'), b = f[0] | 0, t = f[1] | 0, key = b || t ? b + ':' + t : '';
+  if (S.phase !== 'after' || !S.open.includes(ord) || f.length !== 2 || (S.shapes[ord] || '') === key || S.cash < cfg.shape.cost || shapeCheck(S, ctx, ord, b, t)) return;
+  S.cash -= cfg.shape.cost; S.tally.spent += cfg.shape.cost;
+  if (key) S.shapes[ord] = key; else delete S.shapes[ord];
+  delete S.designs[ord];
+  S.holes = holesOf(ctx.map, S.layouts, S.designs, cfg, S.shapes);
+  if (ctx.fx) ctx.fx('shape', 0, 0, ord);
 }
 
 /* ---- design mode: what the player places on a hole ---- */
@@ -65,7 +142,7 @@ export function designBudget(S, cfg, ord) { return cfg.design.points + cfg.desig
 export function designPoints(list, cfg) { let n = 0; for (const z of list) n += cfg.design.kinds[z.type].points; return n; }
 /* Why a design cannot be built, or '' when it can. The hole is checked as built, without its old design. */
 export function designCheck(S, ctx, ord, list) {
-  const cfg = ctx.cfg, d = cfg.design, base = holesOf(ctx.map, S.layouts).find(h => h.ord === ord);
+  const cfg = ctx.cfg, d = cfg.design, base = holesOf(ctx.map, S.layouts, null, cfg, S.shapes).find(h => h.ord === ord);
   if (!list) return 'bad';
   if (list.length > d.maxEach) return 'count';
   if (designPoints(list, cfg) > designBudget(S, cfg, ord)) return 'points';
@@ -98,7 +175,7 @@ function design(S, ctx, ord, str) {
   const list = designDecode(str, ctx.cfg);
   if (S.phase !== 'after' || !S.open.includes(ord) || !list || designCheck(S, ctx, ord, list)) return;
   if (list.length) S.designs[ord] = designEncode(list); else delete S.designs[ord];
-  S.holes = holesOf(ctx.map, S.layouts, S.designs, ctx.cfg);
+  S.holes = holesOf(ctx.map, S.layouts, S.designs, ctx.cfg, S.shapes);
   if (ctx.fx) ctx.fx('design', 0, 0, ord);
 }
 export function buildRoute(map, openOrds, built) {
@@ -136,7 +213,7 @@ export function newCourse(cfg, map, seed) {
   return openStart({
     schema: cfg.schema, seed: seed | 0, name: 'Your Course', tier: 'muni',
     cash: cfg.economy.startCash, stars: cfg.stars.start, reviews: [], shiftsFiled: 0,
-    unlocks: {}, levels: {}, staff: {}, pg: 0, baskets: cfg.economy.rangeBaskets, layouts: {}, designs: {}, cleared: [], regs: {}, tourney: { next: 0, n: 0, last: 0 }, deco: [], brand: { name: '', club: 'orange', roof: 'green', wall: 'cream' },
+    unlocks: {}, levels: {}, staff: {}, pg: 0, baskets: cfg.economy.rangeBaskets, layouts: {}, designs: {}, cleared: [], regs: {}, tourney: { next: 0, n: 0, last: 0 }, deco: [], brand: { name: '', club: 'orange', roof: 'green', wall: 'cream' }, shapes: {},
     holes: map.holes.map(h => ({ ord: h.ord, par: h.par, open: map.openAtStart.includes(h.ord),
       green: cfg.stars.greenStart, fairway: cfg.stars.fairwayStart }))
   }, cfg, map);
@@ -185,6 +262,7 @@ export function migrateCourse(c, cfg, map) {
   if (!c.tourney || typeof c.tourney !== 'object') c.tourney = { next: 0, n: 0, last: 0 };   // and from before tournaments
   if (!Array.isArray(c.deco)) c.deco = [];                             // and from before decor
   c.brand = brandOf(c.brand, cfg);                                     // and from before names and colours
+  c.shapes = shapesOf(c.shapes, cfg);                                  // and from before shaped holes
   if (Array.isArray(c.holes)) addHoles(c.holes, cfg, map);             // and from before the map had all 18 holes
   openStart(c, cfg, map);                                               // and from when a course opened with three
   if (!cfg.economy.tiers[c.tier]) c.tier = 'muni';
@@ -289,7 +367,7 @@ export function startShift(course, cfg, map) {
     tick: 0, phase: 'dawn', done: false, debug: false,
     tgt: { tick: -1, v: [undefined, undefined] }, cfg, tier: course.tier, tierDay: course.tier, layouts: Object.assign({}, course.layouts), designs: Object.assign({}, course.designs), slow: {}, holes: null,
     cleared: (course.cleared || []).filter(id => (map.obstacles || []).some(o => o.id === id)), tidy: 0,
-    brand: brandOf(course.brand, cfg),
+    brand: brandOf(course.brand, cfg), shapes: shapesOf(course.shapes, cfg),
     deco: (course.deco || []).filter(d => Array.isArray(d) && cfg.decor.kinds[d[0]]).map(d => [d[0], +d[1], +d[2]]),
     cash: course.cash, cash0: course.cash, goal: Math.round(goalFor(no, cfg) * cfg.economy.tiers[course.tier].goal / 10) * 10,
     stars: course.stars, stars0: course.stars, reviews: course.reviews.slice(),
@@ -305,7 +383,7 @@ export function startShift(course, cfg, map) {
     log: [], pending: []
   };
   S.rng = S.seed;
-  S.holes = holesOf(map, S.layouts, S.designs, cfg);
+  S.holes = holesOf(map, S.layouts, S.designs, cfg, S.shapes);
   for (const h of S.holes) if (h.own && h.own.length) S.slow[h.ord] = designFx(h.own, cfg).slow;
   /* PACE: a round on the open holes takes at most roundS on the holes themselves, so a group that tees off by
      the last tee time is in by close however many holes the course has (the owner, 2026-11-30) */
@@ -392,6 +470,7 @@ function applyCommand(S, c, ctx) {
   else if (t === 'design') design(S, ctx, c[2] | 0, String(c[3]));
   else if (t === 'deco') deco(S, ctx, String(c[2]), String(c[3]));
   else if (t === 'brand') brand(S, ctx, String(c[2]), String(c[3]));
+  else if (t === 'shape') shape(S, ctx, c[2] | 0, String(c[3]));
   else if (t === 'undeco') undeco(S, ctx, c[2] | 0);
   else if (t === 'cash') { S.debug = true; S.cash += clamp(c[2] | 0, 0, 100000); }
   else if (t === 'spawn') { S.debug = true; addGroup(S, ctx.cfg, S.tick + 1); }
@@ -739,13 +818,13 @@ function buy(S, ctx, kind, id) {
   S.cash -= it.cost; S.tally.spent += it.cost;
   if (kind === 'build') {
     const pid2 = it.layout ? id.slice(0, id.indexOf(':')) : id, pad = eco.pads[pid2];
-    if (pad.kind === 'hole') { if (it.layout) S.layouts[pad.hole] = it.layout; S.holes = holesOf(ctx.map, S.layouts, S.designs, cfg); S.pads[pid2].st = 'clearing'; S.plot = makePlot(S.holes, pad.hole); }
+    if (pad.kind === 'hole') { if (it.layout) S.layouts[pad.hole] = it.layout; S.holes = holesOf(ctx.map, S.layouts, S.designs, cfg, S.shapes); S.pads[pid2].st = 'clearing'; S.plot = makePlot(S.holes, pad.hole); }
     else { S.pads[pid2].st = 'building'; S.pads[pid2].t = pad.buildS; }
     if (ctx.fx) ctx.fx('pad', card.x, card.y, pid2, it);
   } else if (kind === 'layout') {
     const ord = it.hole;
-    S.layouts[ord] = it.layout; delete S.designs[ord];
-    S.holes = holesOf(ctx.map, S.layouts, S.designs, cfg);
+    S.layouts[ord] = it.layout; delete S.designs[ord]; delete S.shapes[ord];
+    S.holes = holesOf(ctx.map, S.layouts, S.designs, cfg, S.shapes);
     if (ctx.fx) ctx.fx('layout', card.x, card.y, ord, it);
   } else if (kind === 'clear') {
     S.cleared.push(id); S.tidy = tidyOf(S, ctx.map);
@@ -1220,7 +1299,7 @@ function startsOf(cfg, tier, p) {
   return (cfg.economy.tiers[tier] || {}).tees === 2 && once && n >= 6 && at > 0 ? [0, at] : [0];
 }
 export function makeCtx(course, cfg, map) {
-  const open = course.holes.filter(h => h.open).map(h => h.ord), built = holesOf(map, course.layouts, course.designs, cfg), route = buildRoute(map, open, built), geoms = {};
+  const open = course.holes.filter(h => h.open).map(h => h.ord), built = holesOf(map, course.layouts, course.designs, cfg, course.shapes), route = buildRoute(map, open, built), geoms = {};
   for (const h of built) geoms[h.ord] = holeGeom(h, cfg);
   /* A SECOND STARTING TEE. A public course sends groups off the 4th tee (beside the clubhouse, map.teeRing2)
      as well as the first. A group starting there plays the round from that hole, wrapping. */
@@ -1245,7 +1324,7 @@ export function endShift(S, ctx, course) {
   /* a building still going up, and a hole whose plot is mown clear, are done by morning */
   for (const id in S.pads) { const st = S.pads[id].st; if (st !== 'open') next.unlocks[id] = st === 'building' ? 'done' : st; }
   next.layouts = Object.assign({}, S.layouts); next.tier = S.tier; next.designs = Object.assign({}, S.designs); next.cleared = S.cleared.slice();
-  next.deco = S.deco.map(d => d.slice()); next.brand = Object.assign({}, S.brand);
+  next.deco = S.deco.map(d => d.slice()); next.brand = Object.assign({}, S.brand); next.shapes = Object.assign({}, S.shapes);
   next.tourney = { next: S.tourney.next > S.no ? S.tourney.next : 0, n: S.tourney.n + (S.event === 'tourney' ? 1 : 0), last: S.event === 'tourney' ? S.no : S.tourney.last };
   if (S.event === 'tourney') { let par = 0; for (const h of S.holes) if (S.open.includes(h.ord)) par += h.par; result.tourney = { name: tourneyName(cfg, S.tourney.n), par, board: boardOf(S, cfg) }; }
   next.regs = {}; for (const id in S.regs) next.regs[id] = { n: S.regs[id].n, love: S.regs[id].love, off: S.regs[id].off };
@@ -1266,7 +1345,7 @@ export function endShift(S, ctx, course) {
   }
   /* Canonical: a course that came back from the database has its keys in another order. */
   result.checksum = checksum(JSON.stringify([result, next.cash, next.stars, Object.keys(next.unlocks).sort().map(k => [k, next.unlocks[k]]), Object.keys(next.levels).sort().map(k => [k, next.levels[k]]), Object.keys(next.staff).sort(), next.pg, next.baskets,
-    next.holes.map(h => [h.ord, h.open, h.par, h.green, h.fairway]), Object.keys(next.layouts).sort().map(k => [k, next.layouts[k]]), next.tier, Object.keys(next.designs).sort().map(k => [k, next.designs[k]]), next.cleared.slice().sort(), Object.keys(next.regs).sort().map(k => [k, next.regs[k].n, next.regs[k].love, next.regs[k].off]), [next.tourney.next, next.tourney.n, next.tourney.last], next.deco, [next.brand.name, next.brand.club, next.brand.roof, next.brand.wall]]));
+    next.holes.map(h => [h.ord, h.open, h.par, h.green, h.fairway]), Object.keys(next.layouts).sort().map(k => [k, next.layouts[k]]), next.tier, Object.keys(next.designs).sort().map(k => [k, next.designs[k]]), next.cleared.slice().sort(), Object.keys(next.regs).sort().map(k => [k, next.regs[k].n, next.regs[k].love, next.regs[k].off]), [next.tourney.next, next.tourney.n, next.tourney.last], next.deco, [next.brand.name, next.brand.club, next.brand.roof, next.brand.wall], Object.keys(next.shapes).sort().map(k => [k, next.shapes[k]])]));
   return { result, course: next };
 }
 
