@@ -243,6 +243,9 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 #resReg .bad b{color:var(--bad)}
 #resReg .story{background:var(--gold);border-color:var(--deep);box-shadow:0 3px 0 var(--deep)}
 /* your course: its name and colours, in the menu */
+#sndRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#sndRow[hidden]{display:none}
+#sndRow .btn{margin-top:12px}
 #brand{margin:10px 0 0;text-align:left}
 #brand label,#brand .bk{display:block;font:16px var(--display);color:var(--deep);margin:10px 0 6px}
 #brand .brow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
@@ -354,6 +357,7 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
     <h2 id="menuTitle" class="brand"><img src="logo.svg?v=2" alt="" width="76" height="76"><svg viewBox="0 0 372 170" role="img" aria-label="Run The Course"><defs><linearGradient id="goldName" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset=".55" stop-color="#ffc21a"/><stop offset="1" stop-color="#f29a00"/></linearGradient></defs><g font-family="Lilita One,system-ui,sans-serif" text-anchor="middle" stroke-linejoin="round"><g font-size="70"><text x="186" y="74" fill="#0d2415" stroke="#0d2415" stroke-width="16">RUN THE</text><text x="186" y="67" fill="#173d25" stroke="#173d25" stroke-width="16">RUN THE</text><text x="186" y="67" fill="url(#goldName)" stroke="#fff8e6" stroke-width="2.4" paint-order="stroke">RUN THE</text></g><g font-size="86"><text x="186" y="160" fill="#0d2415" stroke="#0d2415" stroke-width="16">COURSE</text><text x="186" y="153" fill="#173d25" stroke="#173d25" stroke-width="16">COURSE</text><text x="186" y="153" fill="url(#goldName)" stroke="#fff8e6" stroke-width="2.4" paint-order="stroke">COURSE</text></g></g></svg></h2>
     <p id="acct"></p>
     <button class="btn small" id="signIn" type="button">Sign in</button>
+    <div class="drow" id="sndRow" hidden><button class="btn plain small" id="sndBtn" type="button">Sound: On</button><button class="btn plain small" id="musBtn" type="button">Music: On</button></div>
     <button class="btn plain small" id="brandBtn" type="button">Your course</button>
     <div id="brand" hidden>
       <label for="bName">Course name</label>
@@ -400,6 +404,6 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=58"></script>
+<script type="module" src="main.js?v=59"></script>
 </body>
 </html>
