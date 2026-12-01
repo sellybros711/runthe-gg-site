@@ -39,3 +39,10 @@ test('going Public and a new hole are the paper\'s lead, with the mayor on hand'
   const h = Object.assign({}, r, { opened: [7] });
   assert.equal(paperOf(before, before, h, CONFIG, castOf).head, 'Hole 7 opens tomorrow');
 });
+
+test('a shared card prints a course name only if it is clean, by the site\'s own list', async () => {
+  const { nameOk } = await import('../share.js');
+  assert.equal(nameOk('Maple Hills'), true);
+  assert.equal(nameOk('Sh1t Creek'), false, 'leetspeak folds');
+  assert.equal(nameOk('f u c k links'), false, 'spacing folds');
+});

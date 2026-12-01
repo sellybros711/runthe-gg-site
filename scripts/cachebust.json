@@ -2655,8 +2655,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "61",
-      "sha": "c52de5625e15c445"
+      "v": "62",
+      "sha": "5f2c0d53432bf51a"
     }
   },
   "football/fantasy/index.html": {
@@ -3569,12 +3569,16 @@
       "sha": "2987d27952084469"
     },
     "render.js": {
-      "v": "45",
-      "sha": "e0685c87995e96f3"
+      "v": "46",
+      "sha": "703869da45eb151b"
     },
     "story.js": {
       "v": "4",
       "sha": "fe44c51e97b06d3d"
+    },
+    "share.js": {
+      "v": "1",
+      "sha": "bf861c112d652a59"
     },
     "sound.js": {
       "v": "1",
