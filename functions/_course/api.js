@@ -33,11 +33,18 @@ export function toCourse(row) {
   return openStart({
     schema: c.schema_version, seed: c.seed, name: c.name, tier: CONFIG.economy.tiers[st.tier] ? st.tier : c.tier,
     cash: Number(c.cash), stars: Number(c.stars), reviews: Array.isArray(st.reviews) ? st.reviews : [], shiftsFiled: c.shifts_filed,
-    unlocks, layouts, designs: st.designs && typeof st.designs === 'object' ? st.designs : {}, cleared: Array.isArray(st.cleared) ? st.cleared.filter(v => typeof v === 'string') : [], levels: st.levels || {}, staff: st.staff || {}, pg: Number(st.pg) || 0,
+    unlocks, layouts, designs: st.designs && typeof st.designs === 'object' ? st.designs : {}, cleared: Array.isArray(st.cleared) ? st.cleared.filter(v => typeof v === 'string') : [], regs: regsOf(st.regs), levels: st.levels || {}, staff: st.staff || {}, pg: Number(st.pg) || 0,
     baskets: typeof st.baskets === 'number' ? st.baskets : CONFIG.economy.rangeBaskets,
     /* a course made when the map had nine holes has nine rows: the rest are added, closed, as a new course would have them */
     holes: addHoles(row.holes.map(h => ({ ord: h.ord, par: lay(h.ord, h.par), open: h.open || unlocks['hole_' + h.ord] === 'done', green: Number(h.condition.green), fairway: Number(h.condition.fairway) })), CONFIG, MAP)
   }, CONFIG, MAP);
+}
+/* your regulars, as saved: only the cast's ids, and whole numbers */
+function regsOf(v) {
+  const out = {};
+  if (!v || typeof v !== 'object') return out;
+  for (const c of CONFIG.regulars.cast) { const r = v[c.id]; if (r && typeof r === 'object') out[c.id] = { n: Math.max(0, Math.floor(Number(r.n) || 0)), love: Math.min(100, Math.max(0, Math.floor(Number(r.love) || 0))), off: Math.max(0, Math.floor(Number(r.off) || 0)) }; }
+  return out;
 }
 function seedHoles() {
   return newCourse(CONFIG, MAP, 0).holes.map(h => ({ ord: h.ord, par: h.par, template: MAP.holes[h.ord - 1].template, open: h.open,
@@ -77,7 +84,7 @@ export async function handle({ method, sub, query, body, uid, country }, db, cfg
     filed = await db.file(uid, {
       no: r.no, seed: r.seed, v: r.v,
       result: { rounds: r.rounds, cash: r.cash, tips: r.tips, walk_offs: r.walkOffs, avg_round_s: r.avgRoundS, low_round: r.low || null },
-      cash: c.cash, stars: c.stars, state: { reviews: c.reviews, unlocks: c.unlocks, levels: c.levels, staff: c.staff, pg: c.pg, baskets: c.baskets, layouts: c.layouts, tier: c.tier, designs: c.designs, cleared: c.cleared },
+      cash: c.cash, stars: c.stars, state: { reviews: c.reviews, unlocks: c.unlocks, levels: c.levels, staff: c.staff, pg: c.pg, baskets: c.baskets, layouts: c.layouts, tier: c.tier, designs: c.designs, cleared: c.cleared, regs: c.regs },
       conditions: c.holes.filter(h => h.open).map(h => ({ ord: h.ord, condition: { green: h.green, fairway: h.fairway } })),
       checksum: r.checksum, verified: 'replay'
     });

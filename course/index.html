@@ -192,6 +192,19 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 #resSaid .bad b{color:var(--bad)}
 #resSaid .good b{color:var(--ok)}
 #resNext{font-weight:800;color:var(--ink)}
+/* your regulars: on the day's card, and in the menu */
+#resRegHead{font:18px var(--display);color:var(--deep);margin:14px 0 6px}
+#resReg{margin:0 0 14px;font-size:14px;text-align:left}
+#resReg p{margin:0 0 6px;line-height:1.3;color:var(--ink);background:#fff;border:2px solid rgba(23,61,37,.14);border-radius:12px;padding:8px 12px}
+#resReg b{margin-right:4px;font-weight:900}
+#resReg .good b{color:var(--ok)}
+#resReg .bad b{color:var(--bad)}
+#resReg .story{background:var(--gold);border-color:var(--deep);box-shadow:0 3px 0 var(--deep)}
+#regs{margin:10px 0 0}
+#regs .reg{display:grid;grid-template-columns:1fr auto;gap:2px 10px;background:#fff;border:2px solid rgba(23,61,37,.14);border-radius:12px;padding:8px 12px;margin:0 0 6px}
+#regs .reg b{font:18px var(--display);color:var(--deep)}
+#regs .reg i{font-style:normal;color:var(--flag);letter-spacing:1px;align-self:center}
+#regs .reg span{grid-column:1 / -1;font-size:13px;color:var(--ink2)}
 #debug{position:fixed;left:8px;bottom:calc(var(--sb) + 76px);z-index:7;display:none;background:rgba(34,48,58,.86);color:#fff;border-radius:14px;padding:8px;font:600 12px ui-monospace,monospace;max-width:230px}
 #debug button{min-width:44px;min-height:44px;margin:2px;border:0;border-radius:10px;background:#fff;color:var(--ink);font:800 13px Nunito,system-ui,sans-serif}
 #debug pre{margin:4px 2px 0;white-space:pre-wrap}
@@ -230,6 +243,8 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
     <div class="rows" id="resRows"></div>
     <h3 id="resSaidHead">What they said</h3>
     <div id="resSaid"></div>
+    <h3 id="resRegHead">Your regulars</h3>
+    <div id="resReg"></div>
     <p id="resNext"></p>
     <p id="resSave"></p>
     <button class="btn plain" id="afterBtn" type="button">After hours</button>
@@ -272,6 +287,8 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
     <h2 id="menuTitle" class="brand"><img src="logo.svg?v=2" alt="" width="76" height="76"><svg viewBox="0 0 372 170" role="img" aria-label="Run The Course"><defs><linearGradient id="goldName" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset=".55" stop-color="#ffc21a"/><stop offset="1" stop-color="#f29a00"/></linearGradient></defs><g font-family="Lilita One,system-ui,sans-serif" text-anchor="middle" stroke-linejoin="round"><g font-size="70"><text x="186" y="74" fill="#0d2415" stroke="#0d2415" stroke-width="16">RUN THE</text><text x="186" y="67" fill="#173d25" stroke="#173d25" stroke-width="16">RUN THE</text><text x="186" y="67" fill="url(#goldName)" stroke="#fff8e6" stroke-width="2.4" paint-order="stroke">RUN THE</text></g><g font-size="86"><text x="186" y="160" fill="#0d2415" stroke="#0d2415" stroke-width="16">COURSE</text><text x="186" y="153" fill="#173d25" stroke="#173d25" stroke-width="16">COURSE</text><text x="186" y="153" fill="url(#goldName)" stroke="#fff8e6" stroke-width="2.4" paint-order="stroke">COURSE</text></g></g></svg></h2>
     <p id="acct"></p>
     <button class="btn small" id="signIn" type="button">Sign in</button>
+    <button class="btn plain small" id="regsBtn" type="button">Your regulars</button>
+    <div id="regs" hidden></div>
     <button class="btn plain small" id="howBtn" type="button">How it works</button>
     <div id="how" hidden>
       <p>Drag to walk. Tap to walk there.</p>
@@ -305,6 +322,6 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <script src="/arcade/auth-ui.js?v=9"></script>
 <!-- the model loader (three.js addons) asks for "three" by name; this says which copy -->
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=50"></script>
+<script type="module" src="main.js?v=51"></script>
 </body>
 </html>

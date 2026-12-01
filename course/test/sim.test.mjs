@@ -847,3 +847,47 @@ test('the walks: no path crosses another hole, and every walk a group takes keep
     }
   }
 });
+
+test('your regulars: met one at a time, each leads a group in their own clothes, and they are saved', () => {
+  const RG = CONFIG.regulars;
+  let c = newCourse(CONFIG, MAP, 5);
+  const seen = [];
+  for (let d = 1; d <= RG.fromDay + RG.meetEvery * 2; d++) {
+    const { S, end } = play(c);
+    for (const q of S.groups) if (q.reg) { const k = RG.cast.find(x => x.id === q.reg); assert.equal(q.look, k.look); assert.equal(q.type, k.type); }
+    if (d < RG.fromDay) assert.equal(S.groups.filter(q => q.reg).length, 0, 'nobody before day ' + RG.fromDay);
+    for (const e of end.result.regs) if (e.ev === 'hi') seen.push([d, e.id]);
+    c = JSON.parse(JSON.stringify(end.course));
+  }
+  assert.deepEqual(seen, [[RG.fromDay, RG.cast[0].id], [RG.fromDay + RG.meetEvery, RG.cast[1].id], [RG.fromDay + RG.meetEvery * 2, RG.cast[2].id]]);
+  assert.deepEqual(Object.keys(c.regs), RG.cast.slice(0, 3).map(x => x.id));
+  for (const id in c.regs) assert.ok(c.regs[id].love >= 0 && c.regs[id].love <= 100);
+});
+
+test('your regulars ride their own seed stream: the tee sheet is the same with or without them', () => {
+  const c = newCourse(CONFIG, MAP, 8); c.shiftsFiled = CONFIG.regulars.fromDay - 1;
+  const off = clone(CONFIG); off.regulars.fromDay = 999;
+  const A = startShift(c, CONFIG, MAP), B = startShift(c, off, MAP);
+  assert.ok(A.groups.some(q => q.reg));
+  assert.deepEqual(A.groups.map(q => [q.arrive, q.size, q.pace, q.critic]), B.groups.map(q => [q.arrive, q.size, q.pace, q.critic]));
+});
+
+test('a regular sitting out misses the days, and comes back ready to give you another shot', () => {
+  const RG = CONFIG.regulars, c = newCourse(CONFIG, MAP, 8);
+  c.regs = { dale: { n: 4, love: 5, off: 6 } }; c.shiftsFiled = 4;
+  const S = startShift(c, CONFIG, MAP);
+  assert.ok(!S.groups.some(q => q.reg === 'dale'), 'away on day 5');
+  c.shiftsFiled = 5;
+  const T = startShift(c, CONFIG, MAP);
+  assert.equal(T.regs.dale.love, RG.love.back);
+  assert.ok(T.regDay.some(e => e.id === 'dale' && e.ev === 'back'));
+});
+
+test('a happy regular brings a friend, and every cast member has all their lines', () => {
+  const RG = CONFIG.regulars, c = newCourse(CONFIG, MAP, 8);
+  c.regs = { dale: { n: 9, love: 100, off: 0 } }; c.shiftsFiled = 6;
+  const base = startShift(Object.assign(clone(c), { regs: { dale: { n: 9, love: 50, off: 0 } } }), CONFIG, MAP), S = startShift(c, CONFIG, MAP);
+  const g = S.groups.find(q => q.reg === 'dale'), g0 = base.groups.find(q => q.reg === 'dale');
+  assert.equal(g.size, Math.min(4, g0.size + (g0.size < 4 ? 1 : 0)));
+  for (const k of RG.cast) { for (const f of ['name', 'hi', 'happy', 'sad']) assert.ok(k[f], k.id + ' ' + f); for (const a of RG.arcs) assert.ok(k.arc[a], k.id + ' arc ' + a); assert.ok(RG.likes[k.likes] && CONFIG.golfers.types[k.type]); }
+});

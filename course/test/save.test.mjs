@@ -259,3 +259,9 @@ test('a database row reads back as the sim\'s course, whatever order its keys co
   const c = toCourse(row);
   assert.equal(c.cash, 80); assert.equal(c.stars, 2.4); assert.deepEqual(c.holes[0], { ord: 1, par: 3, open: true, green: 80, fairway: 60 });
 });
+
+test('the server reads your regulars back as saved, and only the cast', () => {
+  const row = { course: { state: { reviews: [], regs: { dale: { n: 3, love: 66, off: 0 }, nobody: { n: 9, love: 9 }, linda: { n: '2', love: 400, off: -3 } } }, stars: '2', cash: '0', shifts_filed: 4, seed: 5, schema_version: 1, name: 'X', tier: 'muni' },
+    holes: MAP.holes.map(h => ({ ord: h.ord, par: h.par, open: h.ord <= 6, condition: { green: 60, fairway: 70 } })) };
+  assert.deepEqual(toCourse(row).regs, { dale: { n: 3, love: 66, off: 0 }, linda: { n: 2, love: 100, off: 0 } });
+});
