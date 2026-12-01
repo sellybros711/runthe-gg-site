@@ -936,6 +936,13 @@ export function createRenderer(canvas, map, cfg) {
     if (gt >= 2) piece('gardens:T2', (B) => { B.cyl(gd.x, gd.y, 2.0, 2.0, 0, 0.4, C.rock, 14); B.disc(gd.x, gd.y, 1.7, 0.42, C.water, 14); B.cyl(gd.x, gd.y, 0.3, 0.2, 0.4, 1.2, C.rock, 8); B.cyl(gd.x, gd.y, 0.7, 0.5, 1.5, 0.15, C.water2, 10); bench(B, gd.x - 3.4, gd.y + 0.5); bench(B, gd.x + 3.4, gd.y + 0.5); });
     if (gt >= 3) piece('gardens:T3', (B) => { place('windmill', gd.x + 7.5, gd.y + 2.5, 3.2, -0.5); for (let i = 0; i < 10; i++) { const x = map.entrance.x + (i % 2 ? 2.8 : -2.8), y = map.road.y + 5 + (map.parking.y - map.parking.d / 2 - 2 - map.road.y - 5) * (Math.floor(i / 2) / 4); B.cyl(x, y, 0.16, 0.14, 0, 1.2, C.trunk, 5); B.cyl(x, y, 0.9, 1.1, 1.0, 0.7, C.blossom, 7); B.cyl(x, y, 1.1, 0.3, 1.7, 0.8, C.blossom2, 7); } });
 
+    /* DECOR THE PLAYER PLACED (config decor): each piece rises in where it was put */
+    (S.deco || []).forEach((d, i) => piece('deco:' + d.join(':'), (B, O) => {
+      const [k, x, y] = d;
+      if (k === 'fountain') { B.cyl(x, y, 1.9, 1.9, 0, 0.4, C.rock, 14); B.disc(x, y, 1.6, 0.42, C.water, 14); B.cyl(x, y, 0.3, 0.2, 0.4, 1.2, C.rock, 8); B.cyl(x, y, 0.7, 0.5, 1.5, 0.15, C.water2, 10); }
+      else prop(B, O, k === 'flowers' ? 'bed' : k === 'hedge' ? 'shrub' : k, x, y, i);
+    }));
+
     /* EVERY OTHER UPGRADE: one more prop in its row every level (ROWS) */
     for (const id in ROWS) {
       const R = ROWS[id], lv = L[id + ':lv'] || 1;

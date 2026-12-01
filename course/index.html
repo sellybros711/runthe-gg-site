@@ -172,17 +172,25 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 
 #design{position:fixed;left:8px;right:8px;bottom:8px;z-index:9;background:var(--cream);border:3px solid var(--deep);border-radius:22px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 5px 0 var(--deep),var(--soft);max-width:520px;margin:0 auto;animation:cardIn .34s cubic-bezier(.2,.9,.3,1.12)}
 #design[hidden]{display:none}
+#decor{position:fixed;left:8px;right:8px;bottom:8px;z-index:9;background:var(--cream);border:3px solid var(--deep);border-radius:22px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 5px 0 var(--deep),var(--soft);max-width:520px;margin:0 auto;animation:cardIn .34s cubic-bezier(.2,.9,.3,1.12)}
+#decor[hidden]{display:none}
+#decor .dhead{display:flex;justify-content:space-between;align-items:baseline;font:22px var(--display)}
+#decor .dhead b{font-weight:400}
+#decor .dhead span{font:800 15px Nunito,system-ui,sans-serif;color:var(--ink2)}
+#decor p{margin:6px 0;font-size:14px;font-weight:800;min-height:1.2em}
+#decor .dtools.xtools{grid-template-columns:repeat(4,1fr)}
+#decor .dtools.xtools button{font-size:14px;min-height:54px}
 #design .dhead{display:flex;justify-content:space-between;align-items:baseline;font:22px var(--display)}
 #design .dhead b{font-weight:400}
 #design .dhead span{font:800 15px Nunito,system-ui,sans-serif;color:var(--ink2)}
 #design p{margin:6px 0;font-size:14px}
 #dMsg{font-weight:800;min-height:1.2em}
-#design .dtools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
-#design .dtools button{min-height:58px;border:2.5px solid var(--deep);border-radius:14px;background:#fff;box-shadow:0 3px 0 var(--deep);font:17px var(--display);color:var(--deep);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .12s}
-#design .dtools button small{font:800 12px Nunito,system-ui,sans-serif;color:var(--ink2)}
-#design .dtools button.on{background:var(--flag);color:#fff;text-shadow:0 2px 0 var(--flagD)}
-#design .dtools button.on small{color:rgba(255,255,255,.85)}
-#design .dtools button:disabled{opacity:.45}
+#design .dtools,#decor .dtools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+#design .dtools button,#decor .dtools button{min-height:58px;border:2.5px solid var(--deep);border-radius:14px;background:#fff;box-shadow:0 3px 0 var(--deep);font:17px var(--display);color:var(--deep);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .12s}
+#design .dtools button small,#decor .dtools button small{font:800 12px Nunito,system-ui,sans-serif;color:var(--ink2)}
+#design .dtools button.on,#decor .dtools button.on{background:var(--flag);color:#fff;text-shadow:0 2px 0 var(--flagD)}
+#design .dtools button.on small,#decor .dtools button.on small{color:rgba(255,255,255,.85)}
+#design .dtools button:disabled,#decor .dtools button:disabled{opacity:.45}
 #design .drow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 body.designing #goal,body.designing #sheet,body.designing #leave,body.designing #arrow,body.designing #endDay,body.designing #bookBtn,body.designing #mapBtn{display:none!important}
 #resSaidHead{font:18px var(--display);color:var(--deep);margin:0 0 6px}
@@ -295,6 +303,12 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
   <p id="dMsg">Tap the course to place it.</p>
   <div class="drow"><button class="btn plain small" id="dCancel" type="button">Cancel</button><button class="btn small" id="dSave" type="button">Save</button></div>
 </div>
+<div id="decor" hidden>
+  <div class="dhead"><b>Decorate</b><span id="xCount"></span></div>
+  <div class="dtools xtools" id="xTools"></div>
+  <p id="xMsg"></p>
+  <button class="btn small" id="xDone" type="button">Done</button>
+</div>
 <div id="place" class="veil" role="dialog" aria-modal="true" aria-labelledby="placeTitle">
   <div class="card wide">
     <h2><span id="placeTitle"></span> <span id="placeCash"></span></h2>
@@ -344,6 +358,6 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <script src="/arcade/auth-ui.js?v=9"></script>
 <!-- the model loader (three.js addons) asks for "three" by name; this says which copy -->
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=54"></script>
+<script type="module" src="main.js?v=55"></script>
 </body>
 </html>
