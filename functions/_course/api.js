@@ -86,7 +86,9 @@ export async function handle({ method, sub, query, body, uid, country }, db, cfg
   if (method !== 'POST') return json(405, { error: 'method' });
   if (!body || typeof body !== 'object') return json(400, { error: 'body' });
   if (body.no !== course.shiftsFiled + 1) return json(409, { error: 'shift', course });
-  if (body.v !== cfg.version || course.schema !== cfg.schema) return json(400, { error: 'version' });
+  /* A page a deploy or two behind still has its day kept: the server's own replay decides every number anyway, so the
+     day is played again under today's rules (2026-12-01: a played day must never be thrown away for a version). */
+  if (course.schema !== cfg.schema) return json(400, { error: 'version' });
   const end = replay(course, body.log, cfg, map);
   if (!end) return json(400, { error: 'log' });
   const r = end.result, c = end.course;

@@ -160,7 +160,9 @@ export function createRenderer(canvas, map, cfg) {
     [13, 0xfffaf0, 3.7, 0xc8e0fa, 0x62924a, 0.72], [16.5, 0xffe6b8, 3.3, 0xc4d8f4, 0x5f8f48, 0.8], [18.3, 0xffab5e, 2.4, 0xc4c0e6, 0x5f7f50, 0.9],
     [19.3, 0xff8a58, 1.6, 0xa9a6e0, 0x56705c, 1.0], [20.2, 0xa9b8ff, 1.5, 0x8fa0ec, 0x4f6a70, 1.25], [22, 0xa9b8ff, 1.5, 0x8fa0ec, 0x4f6a70, 1.25]];
   const cA = new THREE.Color(), cB = new THREE.Color(), SUNV = new THREE.Vector3();
+  let hourAt = null;   // the share card's picture is taken at this hour (capture), whatever the game's clock says
   function hourOf(S) {
+    if (hourAt !== null) return hourAt;
     const sh = cfg.shift, r = sh.tick, dawn = sh.dawnS * r, open = sh.openS * r;
     if (S.phase === 'after') return Math.min(20.4, sh.clockClose + (S.tick - S.afterT) / (60 * r));      // dusk falls over the first minute and a half after hours, to a bright moonlit evening you can still work in
     return S.tick < dawn ? sh.clockOpen - 1 + S.tick / dawn : sh.clockOpen + Math.min(1, (S.tick - dawn) / open) * (sh.clockClose - sh.clockOpen);
@@ -439,7 +441,9 @@ export function createRenderer(canvas, map, cfg) {
       add('Hole ' + h.ord + ' · ' + money(price), h.line[0].x + 2.5, h.line[0].y - 1.5, 6, true, false);
     }
     /* the course's chapter, on a sign at the gate */
-    add(S.brand && S.brand.name ? S.brand.name : cfg.economy.tiers[S.tierDay].name === 'Muni' ? 'Municipal course' : cfg.economy.tiers[S.tierDay].name + ' course', map.gate.x - 6.5, map.gate.y + 1.5, 8, true, S.tierDay !== 'muni');
+    const named = signName !== null ? signName : S.brand && S.brand.name;   // the share card's capture may put a cleaner sign up (capture)
+    gateSign = named || (cfg.economy.tiers[S.tierDay].name === 'Muni' ? 'Municipal course' : cfg.economy.tiers[S.tierDay].name + ' course');
+    add(named ? named : cfg.economy.tiers[S.tierDay].name === 'Muni' ? 'Municipal course' : cfg.economy.tiers[S.tierDay].name + ' course', map.gate.x - 6.5, map.gate.y + 1.5, 8, true, S.tierDay !== 'muni');
     add('Back nine · Semi-Private', map.backNine.sign.x, map.backNine.sign.y, 9, true, true);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -678,6 +682,7 @@ export function createRenderer(canvas, map, cfg) {
     return U.tiles(land.turfMat);
   }
   /* the signs and pads, drawn again on their own (the brand's fonts can arrive after the first build) */
+  let signName = null, gateSign = '', capturedSign = null;   // the gate sign's text, as last drawn and as last captured (capture)
   let fontsOn = false;   // the brand's fonts, once the page says they have loaded (relabel(S, ctx, true))
   function relabel(S, ctx, fonts) {
     if (fonts) fontsOn = true;
@@ -1475,11 +1480,12 @@ export function createRenderer(canvas, map, cfg) {
     const asp0 = viewW / viewH, fitW = (map.bounds.x1 - map.bounds.x0) / 2 * 1.02, fitH = (map.bounds.y1 - map.bounds.y0) / 2 * 1.02;
     const fit = asp0 < 1 ? Math.max(fitW / 0.88, fitH * asp0 / 0.88) : Math.max(fitH / 1.05, fitW / (1.05 * asp0));
     const want = foc ? foc.zoom : over ? fit : p.mode === 'walk' ? 9.5 : 13;
-    zoom += (want - zoom) * (over || foc || zoom > 30 ? 0.14 : 0.05);
+    const snap = !!(opts && opts.snap);
+    zoom += (want - zoom) * (snap ? 1 : over || foc || zoom > 30 ? 0.14 : 0.05);
     const lead = opts && opts.snap ? 1 : 0.1;
     const tx = foc ? foc.x : over ? (map.bounds.x0 + map.bounds.x1) / 2 : clampv(px + p.vx * 0.5, map.bounds.x0 + 8, map.bounds.x1 - 8), ty = foc ? foc.y : over ? (map.bounds.y0 + map.bounds.y1) / 2 : clampv(py + p.vy * 0.5 + 3, map.bounds.y0 + 8, map.bounds.y1 - 8);
-    target.x += (tx - target.x) * (over || foc ? 0.14 : lead); target.z += (-ty - target.z) * (over || foc ? 0.14 : lead);
-    target.y += (hAt(target.x, -target.z) - target.y) * 0.1;
+    target.x += (tx - target.x) * (snap ? 1 : over || foc ? 0.14 : lead); target.z += (-ty - target.z) * (snap ? 1 : over || foc ? 0.14 : lead);
+    target.y += (hAt(target.x, -target.z) - target.y) * (snap ? 1 : 0.1);
     const asp = viewW / viewH, halfH = asp < 1 ? zoom * 0.88 / asp : zoom * 1.05;
     cam.aspect = asp; cam.position.copy(target).addScaledVector(camOff, halfH / TANH); cam.lookAt(target); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     daylight(S); shadowFlags();
@@ -1503,10 +1509,23 @@ export function createRenderer(canvas, map, cfg) {
   function project(x, y, out) { V.set(x, 1.5 + hAt(x, y), -y).project(cam); out.x = (V.x + 1) / 2 * viewW; out.y = (1 - V.y) / 2 * viewH; return out; }
   let artStart = null;
   const artReady = new Promise(ok => { artStart = () => { artStart = null; loadArt().then(ok, () => ok(false)); }; });
-  return { rebuild, relabel, snapshot, draw, resize, pick, project, artReady,
+  /* the course as it is drawn now, for the share card: drawn again and handed over in the same moment */
+  function capture(S, ctx, sign) {
+    /* early afternoon light, framed on the clubhouse and the first holes; the next frame is the game's own again.
+       `sign` puts other words on the gate sign for the picture only ('' for the chapter's own name): a course name
+       with a blocked word in it must not reach a shared picture (share.js signFor) */
+    const z0 = zoom, t0 = target.clone(), swap = sign !== undefined;
+    hourAt = 13.5;
+    if (swap) { signName = sign; relabel(S, ctx); }
+    try { draw(S, ctx, 1, 0, null, { snap: true, focus: { x: map.clubhouse.x + 10, y: map.clubhouse.y + 16, zoom: 30 } }); capturedSign = gateSign; }
+    finally { hourAt = null; zoom = z0; target.copy(t0); if (swap) { signName = null; relabel(S, ctx); } }
+    return canvas;
+  }
+  return { rebuild, relabel, capture, snapshot, draw, resize, pick, project, artReady,
     fresh() { const a = anims.find(v => !v.done && v.t0 < 0); return a ? { x: a.x, y: a.y } : null; },
     dust(x, y, r) { dust(x, y, r || 1.4); },
     setHelpers(st, lk, nt) { stationsOf = st; looksOf = lk; if (nt) netOf = nt; },
+    signs: () => ({ gate: gateSign, captured: capturedSign }),
     info() { const t = m => { let n = 0; if (m) m.traverse(o => { if (o.geometry) n += o.geometry.attributes.position.count / 3; }); return Math.round(n); }; return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
     lost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fn(); }); } };
 }

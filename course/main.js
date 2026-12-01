@@ -9,13 +9,13 @@
  * works is behind a button in the menu. */
 import { CONFIG, GAME } from './config.js?v=22';
 import { MAP } from './map.js?v=12';
-import { castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, recordsOf, trophiesOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=26';
+import { castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, recordsOf, trophiesOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=27';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=21';
-import { createStore } from './store.js?v=21';
+import { makeBot } from './bot.js?v=22';
+import { createStore } from './store.js?v=22';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=45';
+import { createRenderer } from './render.js?v=46';
 import { paperOf, beatsOf } from './story.js?v=4';
 import './land.js?v=5';   // fetched beside render.js, which uses it, not after it
 
@@ -180,6 +180,21 @@ function closed() {
   /* the day waits while the card is read (a check's bot plays on through it) */
   if (!bot) { paused = true; input.release(); }
 }
+/* SHARE: the day as a picture (share.js, loaded on the tap). A course name with a blocked word in it is not printed. */
+$('shareBtn').addEventListener('click', async () => {
+  if (!S || !R) return;
+  const btn = $('shareBtn'); btn.disabled = true;
+  try {
+    const m = await import('./share.js?v=1'), end = endShift(S, ctx, course), r = end.result, low = end.course.records && end.course.records.low[String(S.open.length)];
+    const name = S.brand.name && m.nameOk(S.brand.name) ? S.brand.name : 'My course';
+    const card = m.drawCard(R.capture(S, ctx, m.signFor(S.brand.name)), { name, line: 'Day ' + r.no + (r.goalMet ? ' won' : ' lost') + ' · ' + r.stars.toFixed(2) + ' stars',
+      tiles: [['Earned today', money(r.cash)], ['Rounds', String(r.rounds)], ['Stars', r.stars.toFixed(2)], ['Course record', low ? String(low) : '-']] });
+    const how = await m.shareCard(card, name + ', day ' + r.no);
+    if (how === 'saved') banner('Picture saved', 1600);
+    analytics.track('share', { how });
+  } catch (e) { banner('Could not make the picture', 1800); }
+  btn.disabled = false;
+});
 $('afterBtn').addEventListener('click', () => { $('results').classList.remove('on'); paused = document.hidden; last = performance.now(); banner('After hours'); });
 function endDay() { if (S && !ended && S.phase === 'after') { command(S, 'end'); paused = document.hidden; last = performance.now(); } }
 $('endDay').addEventListener('click', endDay);
@@ -770,6 +785,8 @@ window.__course = {
   game: GAME, state: () => S, ctx: () => ctx, info: () => (R ? R.info() : null), store, art: R ? R.artReady : Promise.resolve(false),
   auto(on) { bot = on ? makeBot() : null; }, scale(n) { scale = n; },
   project(x, y, out) { return R ? R.project(x, y, out) : out; },
+  /* the share card's capture, for the browser check: what the gate sign said in the picture, and after it */
+  async capture() { const m = await import('./share.js?v=1'); R.capture(S, ctx, m.signFor(S.brand.name)); return R.signs(); },
   look(x, y, zoom) { lookAt = x === undefined ? null : { x, y, zoom }; },
   summary: () => ({ tier: S.tier, open: S.open.slice(), event: S.event, notes: S.notes.length, no: S.no, tick: S.tick, phase: S.phase, done: S.done, ended, staff: Object.keys(S.staff), levels: S.levels, cash: S.cash, goal: goal && goal.text, mode: S.player.mode, fps })
 };

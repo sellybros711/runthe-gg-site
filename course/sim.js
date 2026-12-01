@@ -1374,6 +1374,10 @@ export function endShift(S, ctx, course) {
 
 /* A whole shift from its command log, with nobody at the controls: what the
    server runs to check a filed shift. Returns null on a log it will not run. */
+/* THE COMMANDS A FILED SHIFT MAY HOLD. Every command a player can give is here; only the debug tools ('cash',
+   'spawn') are not. A new player command that is not added here makes every day that uses it unsaveable
+   (2026-12-01: decor, names and shapes were missed), so a test files a shift with each one. */
+export const FILED = ['dir', 'goto', 'exit', 'buy', 'end', 'design', 'deco', 'undeco', 'brand', 'shape', 'choose'];
 export function replay(course, log, cfg, map, maxLog) {
   if (!Array.isArray(log) || log.length > (maxLog || 6000)) return null;
   const ctx = makeCtx(course, cfg, map), S = startShift(course, cfg, map), sh = cfg.shift;
@@ -1381,7 +1385,7 @@ export function replay(course, log, cfg, map, maxLog) {
   let last = 0;
   for (const c of log) {
     if (!Array.isArray(c) || c.length < 2 || c.length > 4 || !Number.isInteger(c[0]) || c[0] < last || c[0] > cap) return null;
-    if (c[1] !== 'dir' && c[1] !== 'goto' && c[1] !== 'exit' && c[1] !== 'buy' && c[1] !== 'end' && c[1] !== 'design') return null;   // a debug tool's shift is never filed
+    if (!FILED.includes(c[1])) return null;   // a debug tool's shift is never filed
     last = c[0];
     S.pending.push(c);
   }
