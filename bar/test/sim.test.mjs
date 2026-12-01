@@ -617,3 +617,49 @@ test('an older save keeps the chapter it had, and loads with the story', () => {
   const { S } = night(b);
   assert.equal(S.chapter, 2);
 });
+
+/* ---------------------------------------------------------------- the menu */
+import { menuOf, vibeProfile as vibeOfBar } from '../sim.js';
+
+test('the menu: a drink goes on a line that fits, once it is unlocked; the first stocking costs once', () => {
+  const bar = { ...newBar(CONFIG, 31), cash: 2000, night: 6 };
+  const { ctx, S } = closedNight(bar);
+  if (S.card) cmd(S, ctx, 'pick', 0);
+  const spent0 = S.spent;
+  cmd(S, ctx, 'menu', 'tap1', 'shot');
+  assert.equal(menuOf(CONFIG, S.layout).tap1, 'amber', 'a shot went on a tap');
+  cmd(S, ctx, 'menu', 'tap1', 'lager');
+  assert.equal(menuOf(CONFIG, S.layout).tap1, 'amber', 'one beer went on two taps');
+  cmd(S, ctx, 'menu', 'tap2', 'wheat');
+  assert.equal(menuOf(CONFIG, S.layout).tap2, 'dark', 'the third tap poured without being built');
+  cmd(S, ctx, 'menu', 'shot', 'tequila');
+  assert.equal(menuOf(CONFIG, S.layout).shot, 'shot', 'tequila came before chapter 2');
+  cmd(S, ctx, 'menu', 'tap1', 'wheat');
+  assert.equal(menuOf(CONFIG, S.layout).tap1, 'wheat');
+  assert.equal(S.spent - spent0, CONFIG.drinks.wheat.intro);
+  cmd(S, ctx, 'menu', 'tap1', 'amber');
+  cmd(S, ctx, 'menu', 'tap1', 'wheat');
+  assert.equal(S.spent - spent0, CONFIG.drinks.wheat.intro, 'switching back cost twice');
+  cmd(S, ctx, 'end');
+  const { bar: b2 } = endNight(S, ctx, bar);
+  /* tomorrow the amber tap pours wheat, people order it, and the bot pours it */
+  const n2 = night(b2);
+  assert.equal(n2.ctx.map.stations.tap1.drink, 'wheat');
+  playTo(n2.S, n2.ctx, s => s.phase === 'closed');
+  assert.equal(n2.S.stuck, 0);
+  assert.ok(n2.S.result.served > 10);
+});
+
+test('stock: every pour uses its stock, and it comes out of the cash', () => {
+  const bar = newBar(CONFIG, 32);
+  const { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.phase === 'closed');
+  assert.ok(S.result.stock > 0);
+  assert.equal(cashNow(S), bar.cash + S.result.take + S.result.bonus - S.result.wages - S.result.lawsuit - S.result.stock - S.spent);
+});
+
+test('what is on the menu adds to the vibe', () => {
+  const built = { tap3: 1 }, L = { ...newBar(CONFIG, 33).layout };
+  const a = vibeOfBar(CONFIG, built, L), b = vibeOfBar(CONFIG, built, { ...L, menu: { tap2: 'pils' } });
+  assert.ok(b.pts.sports - a.pts.sports === CONFIG.drinks.pils.tags.sports);
+});

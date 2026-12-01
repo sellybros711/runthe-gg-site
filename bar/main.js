@@ -11,12 +11,12 @@
  * fits; a wall piece goes on a wall spot. Everything is a sim command.
  *
  * ?debug shows the frame rate and draw calls. window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=9';
-import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=3';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf } from './sim.js?v=9';
-import { makeBot } from './bot.js?v=7';
+import { CONFIG, GAME } from './config.js?v=10';
+import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=4';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf } from './sim.js?v=10';
+import { makeBot } from './bot.js?v=8';
 import { createStore } from './store.js?v=1';
-import { createRenderer } from './render.js?v=7';
+import { createRenderer } from './render.js?v=8';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -43,6 +43,7 @@ const drinkIcon = (d) => { const D = CONFIG.drinks[d]; return D.kind === 'shot' 
 const STAGE_COL = { chatty: 'var(--ok)', loud: 'var(--warn)', sloppy: 'var(--hot)', done: 'var(--bad)' };
 const STAGE_WORD = { fresh: '', chatty: 'Chatty', loud: 'Loud', sloppy: 'Sloppy', done: 'Done' };
 const money = (n) => '$' + n;
+const money2 = (n) => '$' + n.toFixed(2);
 /* a checklist: what a thing needs, each line ticked or crossed */
 const checklist = (list) => '<span class="needs">' + list.map(n => '<i class="' + (n.ok ? 'ok' : 'no') + '">' + (n.ok ? '&#10003; ' : '&#10007; ') + n.label + '</i>').join('') + '</span>';
 
@@ -58,6 +59,7 @@ function begin() {
   seen = 0; for (const f of S.fx) seen = Math.max(seen, f.n);
   closeCards(); deco.close(); document.body.classList.remove('after');
   $('nightLabel').textContent = 'Night ' + S.no;
+  labelTiles(ctx.map);
   settleFrames = 2;
   store.save(bar);
 }
@@ -65,14 +67,25 @@ function begin() {
 /* ---------------------------------------------------------------- the overlays */
 const over = $('over'), rail = $('rail');
 const tiles = {};
-const LABEL = liveMap({ layout: bar.layout }).stations;
 for (const id of ['ice', 'pass', 'tap0', 'tap1', 'tap2', 'shot', 'mix0', 'mix1', 'sink', 'phone', 'sign']) {
-  const s = LABEL[id], b = document.createElement('button');
-  b.className = 'tile glass'; b.setAttribute('aria-label', s.label);
-  const icon = id === 'ice' ? ICON.ice() : id === 'phone' ? ICON.phone() : id === 'sign' ? ICON.sign() : id === 'pass' ? ICON.kitchen() : drinkIcon(s.drink);
-  b.innerHTML = icon + '<span>' + (s.drink ? (CONFIG.drinks[s.drink].kind === 'mixed' ? CONFIG.drinks[s.drink].of[0].replace(/^./, c => c.toUpperCase()) : CONFIG.drinks[s.drink].name) : s.label) + '</span>' + (id === 'pass' ? '<i class="badge"></i>' : '');
+  const b = document.createElement('button');
+  b.className = 'tile glass';
   b.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); command(S, 'use', 'st', id); });
   rail.appendChild(b); tiles[id] = b;
+}
+/* a tile says what its line pours tonight: the menu can change between nights */
+function labelTiles(map) {
+  for (const id in tiles) {
+    const s = map.stations[id], b = tiles[id], D = s.drink && CONFIG.drinks[s.drink];
+    const line = CONFIG.menu.lines[id];
+    const label = !D || id === 'sink' ? s.label : line === 'tap' ? D.name + ' tap' : line === 'shot' ? 'Shots' : D.name;
+    const key = id + (s.drink || '');
+    if (b.dataset.key === key) continue;
+    b.dataset.key = key;
+    b.setAttribute('aria-label', label);
+    const icon = id === 'ice' ? ICON.ice() : id === 'phone' ? ICON.phone() : id === 'sign' ? ICON.sign() : id === 'pass' ? ICON.kitchen() : drinkIcon(s.drink);
+    b.innerHTML = icon + '<span>' + (D ? (D.kind === 'mixed' ? D.of[0].replace(/^./, c => c.toUpperCase()) : D.name) : s.label) + '</span>' + (id === 'pass' ? '<i class="badge"></i>' : '');
+  }
 }
 const pats = new Map();
 /* the edge chips: patrons waiting off the side of the screen; a tap pans there */
@@ -176,12 +189,12 @@ function drawOverlays() {
   for (const f of S.fx) {
     if (f.n <= seen) continue;
     seen = f.n;
-    const sfx = { cash: 'cash', serve: 'clink', last: 'bell', orderup: 'ding', safe: 'ding', built: 'whoosh', placed: 'whoosh', styled: 'whoosh', hired: 'whoosh', chapter: 'whoosh', spill: 'oops', over: 'oops', rush: 'cheer', trouble: 'oops', brawl: 'punch', hit: 'punch', miss: 'punch', knocked: 'oops', cheer: 'cheer', lawsuit: 'oops', mydrink: 'clink', story: 'ding' }[f.k];
+    const sfx = { cash: 'cash', serve: 'clink', last: 'bell', orderup: 'ding', safe: 'ding', built: 'whoosh', placed: 'whoosh', styled: 'whoosh', hired: 'whoosh', chapter: 'whoosh', spill: 'oops', over: 'oops', rush: 'cheer', trouble: 'oops', brawl: 'punch', hit: 'punch', miss: 'punch', knocked: 'oops', cheer: 'cheer', lawsuit: 'oops', mydrink: 'clink', story: 'ding', menu: 'whoosh' }[f.k];
     if (sfx) sound[sfx]();
     if (pov && f.k !== 'pour') continue;
     const cls = { say: 'say', cash: 'cash', pour: f.q >= 1 ? 'good' : f.q < 0.7 ? 'bad' : '', over: 'bad', spill: 'bad', safe: 'good', turned: 'bad' }[f.k] || '';
     const at = f.id ? S.patrons.find(p => p.id === f.id) : null, x = at ? at.x + 0.3 : f.x, y = at ? at.y : f.y;
-    if (f.k === 'last' || f.k === 'lights' || f.k === 'open' || f.k === 'rush' || f.k === 'chapter' || f.k === 'brawl' || f.k === 'knocked' || f.k === 'lawsuit' || f.k === 'moment' || f.k === 'booked') banner(f.text);
+    if (f.k === 'last' || f.k === 'lights' || f.k === 'open' || f.k === 'rush' || f.k === 'chapter' || f.k === 'brawl' || f.k === 'knocked' || f.k === 'lawsuit' || f.k === 'moment' || f.k === 'booked' || f.k === 'menu') banner(f.text);
     if (f.k === 'story' && f.text) banner(f.text, 3200);
     else if (f.k === 'hit' || f.k === 'miss') bigFloat(f.text, f.k === 'hit' ? 'good' : 'bad');
     else if (f.k === 'orderup') floatAt(1.2, 13.2, 2.4, f.text, 'good');
@@ -295,7 +308,7 @@ function showResults() {
   $('resTitle').textContent = dayName(CONFIG, r.no) + ', night ' + r.no + (r.event ? ': ' + CONFIG.events[r.event].name : '');
   $('resLine').textContent = r.goalMet ? 'Goal met. Bonus ' + money(r.bonus) + '.' : 'Goal missed by ' + money(r.goal - r.take) + '. Tomorrow is another night.';
   const rows = [
-    ['Take', money(r.take)], ['Tips in that', money(r.tips)], ['Goal', money(r.goal)], ...(r.brideBonus ? [['The bride got home safe', '+' + money(r.brideBonus)]] : []), ...(r.wages ? [['Wages', '-' + money(r.wages)]] : []),
+    ['Take', money(r.take)], ['Tips in that', money(r.tips)], ['Goal', money(r.goal)], ...(r.brideBonus ? [['The bride got home safe', '+' + money(r.brideBonus)]] : []), ...(r.wages ? [['Wages', '-' + money(r.wages)]] : []), ...(r.stock ? [['Stock poured', '-' + money(r.stock)]] : []),
     ['Drinks served', r.served], ...(r.food ? [['Plates of food', r.food]] : []), ['Perfect pours', r.perfect], ['Safe rides home', r.safe], ['Waters poured', r.waters],
     ['Best perfect streak', r.bestStreak || 0], ...(r.kicked ? [['Trouble walked out', r.kicked]] : []), ...(r.brawls ? [['Brawls', r.brawls]] : []),
     ...(r.fightsWon || r.fightsLost ? [['Fights won and lost', r.fightsWon + ' and ' + r.fightsLost]] : []), ...(r.lawsuit ? [['Lawsuit', '-' + money(r.lawsuit)]] : []), ...(r.myDrinks ? [['Your own drinks', r.myDrinks]] : []), ['Gave up waiting', r.gaveUp], ['Over-served', r.overServed], ['Turned away (full)', r.turned], ['Stars', r.stars.toFixed(1)],
@@ -398,8 +411,8 @@ $('resetBtn').addEventListener('click', () => { if (!confirm('Start over from ni
 /* ---------------------------------------------------------------- DECORATE */
 const deco = (() => {
   const el = $('deco'), list = $('decoList'), tabs = $('decoTabs'), slotsEl = $('slots');
-  let open = false, tab = 'room', mode = null;   // mode: { kind: 'place', id, gx, gy, rot, uid? } or { kind: 'hang', id, uid? }
-  const TABS = [['room', 'Room'], ['events', 'Events'], ['seats', 'Seats'], ['floor', 'Decor'], ['wall', 'Walls'], ['look', 'Look']];
+  let open = false, tab = 'room', mode = null, line = 'tap0';   // mode: { kind: 'place', id, gx, gy, rot, uid? } or { kind: 'hang', id, uid? }
+  const TABS = [['room', 'Room'], ['events', 'Events'], ['menu', 'Menu'], ['seats', 'Seats'], ['floor', 'Decor'], ['wall', 'Walls'], ['look', 'Look']];
   tabs.innerHTML = TABS.map(([k, n]) => '<button data-tab="' + k + '">' + n + '</button>').join('');
   tabs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; mode = null; render(); });
   $('decoBtn').addEventListener('click', () => { open = true; mode = null; el.classList.add('on'); document.body.classList.add('decorating'); render(); });
@@ -451,6 +464,21 @@ const deco = (() => {
       const hp = CONFIG.happy, hon = !!S.promo.happy, mins = (m) => { const t = CONFIG.night.openMin + m, h = Math.floor(t / 60) % 24; return ((h + 11) % 12 + 1) + (h >= 12 ? ' PM' : ' AM'); };
       out.push(row('Happy hour', 'Tomorrow, ' + mins(hp.from) + ' to ' + mins(hp.to) + '. Drinks cost less. More walk in.', hon ? 'On' : 'Off', 'data-promo="' + (hon ? 0 : 1) + '"', false));
       out.push('<div class="rename"><label for="barName">The sign over the bar</label><div><input id="barName" maxlength="18" value="' + (L.name || '').replace(/[<>"&]/g, '') + '"><button id="nameBtn">Save</button></div></div>');
+    } else if (tab === 'menu') {
+      /* THE MENU: pick a line, then what it pours. Each drink says what it costs, who likes it and what it does to the vibe. */
+      const m = menuOf(CONFIG, S.layout), LN = { tap0: 'Tap 1', tap1: 'Tap 2', tap2: 'Tap 3', shot: 'Shots', mix0: 'Rail 1', mix1: 'Rail 2' };
+      const info = unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive(), S.flags);
+      out.push('<div class="lines">' + Object.keys(LN).map(k => '<button class="ln' + (k === line ? ' on' : '') + (lineOpen(CONFIG, S.built, k) ? '' : ' shut') + '" data-line="' + k + '"><b>' + LN[k] + '</b><small>' + (lineOpen(CONFIG, S.built, k) ? CONFIG.drinks[m[k]].name : k === 'tap2' ? 'Needs the third tap' : 'Needs the mixers') + '</small></button>').join('') + '</div>');
+      const kind = CONFIG.menu.lines[line], open_ = lineOpen(CONFIG, S.built, line), stocked = S.layout.stocked || [];
+      for (const d in CONFIG.drinks) {
+        const D = CONFIG.drinks[d]; if (D.line !== kind) continue;
+        const elsewhere = Object.keys(m).find(k => k !== line && m[k] === d && lineOpen(CONFIG, S.built, k));
+        const list = needsOf(CONFIG, D.unlock, info), short = list.some(n => !n.ok), cur = m[line] === d;
+        const fresh = !!D.intro && !stocked.includes(d);
+        const likes = D.likes ? Object.keys(D.likes).filter(k => D.likes[k] > 1).map(k => KIND_WORD[k]).join(', ') : '';
+        const sub = money(D.price) + ' a pour. Stock ' + money2(D.cost) + '.' + (likes ? ' Liked by ' + likes + '.' : '') + (D.tags ? ' ' + tagLine(D.tags) : '') + (elsewhere ? ' On ' + LN[elsewhere] + '.' : '') + (short ? checklist(list) : '');
+        out.push(row(D.name, sub, cur ? 'On' : short ? 'Locked' : fresh ? money(D.intro) : 'Free', 'data-menu="' + line + ':' + d + '"', cur || short || !!elsewhere || !open_ || (fresh && cash() < D.intro), '' + D.color));
+      }
     } else if (tab === 'events') {
       /* TOMORROW: the day, a big night if one is coming, and the events you can book */
       const tm = S.no + 1, info = unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive()), big = bigNightOn(CONFIG, info, tm);
@@ -494,8 +522,10 @@ const deco = (() => {
     showMode();
   }
   list.addEventListener('click', (e) => {
+    const lb = e.target.closest('button.ln'); if (lb) { line = lb.dataset.line; render(); return; }
     const b = e.target.closest('button.item'); if (!b || b.getAttribute('aria-disabled')) return;
     if (b.dataset.expand) { command(S, 'expand', b.dataset.expand); later(); }
+    else if (b.dataset.menu) { const [ln, d] = b.dataset.menu.split(':'); command(S, 'menu', ln, d); later(); }
     else if (b.dataset.hire) { command(S, 'hire', b.dataset.hire); later(); }
     else if (b.dataset.promo != null) { command(S, 'promo', 'happy', +b.dataset.promo); later(); }
     else if (b.dataset.book != null) { if (b.dataset.book) command(S, 'book', b.dataset.book); else command(S, 'unbook'); later(); }

@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 9,
+  version: 10,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -26,18 +26,37 @@ export const CONFIG = Object.freeze({
 
   /* THE POUR. Hold to fill, let go in the band. Fill is 0 to 1 (1 is a full
      glass with a good head); past `over` it runs down the side and stops. */
+  /* THE MENU. Each drink goes on a line: a `tap`, the `shot` well or a `rail` spot at the speed rail.
+     `cost` is the stock each pour uses (paid at close), `intro` is the first stocking when it goes on
+     the menu (switching back later is free), `likes` is how much more each crowd orders it, `tags` add
+     to the bar's vibe while it is on the menu, `unlock` is the checklist it needs. */
   drinks: {
-    lager: { name: 'Lager', price: 5, fillS: 1.6, buzz: 14, kind: 'beer', tap: 0, color: '#f2c14e' },
-    amber: { name: 'Amber', price: 6, fillS: 1.7, buzz: 15, kind: 'beer', tap: 1, color: '#d9782d' },
-    dark:  { name: 'Dark', price: 7, fillS: 2.1, buzz: 17, kind: 'beer', tap: 2, color: '#4a2a18' },
-    shot:  { name: 'Shot', price: 6, fillS: 1.1, buzz: 21, kind: 'shot', color: '#c98a3a' },
-    water: { name: 'Water', price: 0, fillS: 0.5, buzz: -20, kind: 'water', color: '#bfe6ff' },
+    lager: { name: 'Lager', price: 5, fillS: 1.6, buzz: 14, kind: 'beer', line: 'tap', cost: 1, tap: 0, color: '#f2c14e', likes: { regular: 1.5 } },
+    amber: { name: 'Amber', price: 6, fillS: 1.7, buzz: 15, kind: 'beer', line: 'tap', cost: 1.2, tap: 1, color: '#d9782d' },
+    dark:  { name: 'Dark', price: 7, fillS: 2.1, buzz: 17, kind: 'beer', line: 'tap', cost: 1.5, tap: 2, color: '#4a2a18', likes: { regular: 1.2 }, tags: { pub: 1 } },
+    pils:  { name: 'Pilsner', price: 5, fillS: 1.5, buzz: 13, kind: 'beer', line: 'tap', cost: 1, intro: 60, color: '#f7dc6f', likes: { fans: 2, regular: 1.3 }, tags: { sports: 2 }, unlock: { built: 'tv' } },
+    wheat: { name: 'Wheat', price: 6, fillS: 1.7, buzz: 14, kind: 'beer', line: 'tap', cost: 1.3, intro: 80, color: '#f5d98a', likes: { date: 1.5, afterwork: 1.3 }, tags: { pub: 1, lounge: 1 }, unlock: { nights: 5 } },
+    gusgold: { name: "Gus's Gold", price: 7, fillS: 1.7, buzz: 15, kind: 'beer', line: 'tap', cost: 1.2, intro: 50, color: '#f0b840', likes: { regular: 2 }, tags: { dive: 2 }, unlock: { flag: 'gusFriend' } },
+    ipa:   { name: 'IPA', price: 7, fillS: 1.8, buzz: 17, kind: 'beer', line: 'tap', cost: 1.8, intro: 120, color: '#e0a030', likes: { afterwork: 2, fans: 1.3 }, tags: { pub: 2 }, unlock: { chapter: 2 } },
+    cider: { name: 'Cider', price: 7, fillS: 1.6, buzz: 15, kind: 'beer', line: 'tap', cost: 1.6, intro: 150, color: '#e8c25a', likes: { date: 2, bach: 1.5 }, tags: { lounge: 1, party: 1 }, unlock: { chapter: 3 } },
+    shot:  { name: 'Whiskey', price: 6, fillS: 1.1, buzz: 21, kind: 'shot', line: 'shot', cost: 1.2, color: '#c98a3a', likes: { regular: 1.5 } },
+    tequila: { name: 'Tequila', price: 7, fillS: 1.1, buzz: 22, kind: 'shot', line: 'shot', cost: 1.6, intro: 100, color: '#efe3b0', likes: { bach: 3, party: 2 }, tags: { party: 2 }, unlock: { chapter: 2 } },
+    water: { name: 'Water', price: 0, fillS: 0.5, buzz: -20, kind: 'water', cost: 0, color: '#bfe6ff' },
     /* MIXED: two holds at the speed rail. The liquor first (liquorS), then the mixer to the top (fillS). */
-    rumcoke: { name: 'Rum and Cola', of: ['rum', 'cola'], price: 7, liquorS: 0.9, fillS: 1.1, buzz: 18, kind: 'mixed', mix: 0, color: '#4a2214', liquor: '#c98a3a' },
-    vodsoda: { name: 'Vodka Soda', of: ['vodka', 'soda'], price: 7, liquorS: 0.9, fillS: 1.0, buzz: 18, kind: 'mixed', mix: 1, color: '#e4f2ee', liquor: '#f2f2ec' },
+    rumcoke: { name: 'Rum and Cola', of: ['rum', 'cola'], price: 7, liquorS: 0.9, fillS: 1.1, buzz: 18, kind: 'mixed', line: 'rail', cost: 1.5, mix: 0, color: '#4a2214', liquor: '#c98a3a', likes: { party: 1.3 } },
+    vodsoda: { name: 'Vodka Soda', of: ['vodka', 'soda'], price: 7, liquorS: 0.9, fillS: 1.0, buzz: 18, kind: 'mixed', line: 'rail', cost: 1.5, mix: 1, color: '#e4f2ee', liquor: '#f2f2ec', likes: { date: 1.3, bach: 1.5 } },
+    whiskeyginger: { name: 'Whiskey Ginger', of: ['whiskey', 'ginger ale'], price: 8, liquorS: 0.9, fillS: 1.1, buzz: 18, kind: 'mixed', line: 'rail', cost: 2, intro: 120, color: '#c9893a', liquor: '#c98a3a', likes: { regular: 2, afterwork: 1.3 }, tags: { dive: 1, pub: 1 }, unlock: { chapter: 2 } },
+    gintonic: { name: 'Gin and Tonic', of: ['gin', 'tonic'], price: 8, liquorS: 0.9, fillS: 1.0, buzz: 18, kind: 'mixed', line: 'rail', cost: 2, intro: 150, color: '#eaf4ea', liquor: '#f4f6ee', likes: { date: 2, afterwork: 1.5 }, tags: { lounge: 2 }, unlock: { chapter: 3 } },
+    margarita: { name: 'Margarita', of: ['tequila', 'lime mix'], price: 9, liquorS: 0.9, fillS: 1.1, buzz: 19, kind: 'mixed', line: 'rail', cost: 2.4, intro: 180, color: '#cfe08a', liquor: '#efe3b0', likes: { bach: 3, party: 2, date: 1.3 }, tags: { party: 2 }, unlock: { chapter: 3 } },
     /* FOOD: fired at the kitchen pass, picked up when it is ready. It sells, and it slows the buzz. */
-    wings: { name: 'Wings', price: 9, buzz: -10, kind: 'food', color: '#c0502a' },
-    fries: { name: 'Fries', price: 5, buzz: -8, kind: 'food', color: '#e8b84a' },
+    wings: { name: 'Wings', price: 9, buzz: -10, kind: 'food', cost: 0, color: '#c0502a' },
+    fries: { name: 'Fries', price: 5, buzz: -8, kind: 'food', cost: 0, color: '#e8b84a' },
+  },
+  /* the lines on the bar, and what each starts with. tap2 opens with the third tap, the rail with the mixers. */
+  menu: {
+    lines: { tap0: 'tap', tap1: 'tap', tap2: 'tap', shot: 'shot', mix0: 'rail', mix1: 'rail' },
+    start: { tap0: 'lager', tap1: 'amber', tap2: 'dark', shot: 'shot', mix0: 'rumcoke', mix1: 'vodsoda' },
+    flags: { gusFriend: 'Gus has to trust you' },
   },
   pour: {
     good: 0.82,     // the band starts here
