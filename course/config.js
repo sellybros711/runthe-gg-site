@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 21,
+  version: 22,
   schema: 1,
 
   shift: {
@@ -273,7 +273,7 @@ export const CONFIG = {
        every review. */
     obstacles: {
       kinds: { boulder: { name: 'Boulder', cost: 150 }, tree: { name: 'Fallen tree', cost: 120 }, stump: { name: 'Stump', cost: 60 }, brush: { name: 'Thick brush', cost: 90 } },
-      growth: 0.2, design: 0.01
+      growth: 0.2, design: 0.01, revealDay: 6
     },
     /* THE LAYOUT STYLES. A layout's price is the hole's cost times `cost`, to the nearest $5. `fee` is
        that share more on the hole's fee; `design` adds to the design part of every review. A shorter
@@ -302,28 +302,32 @@ export const CONFIG = {
     /* THE PLACES. One pad a place. Standing on it opens the place's card: build it, level what it
        holds, hire who runs it. `build` names a pad above; `ups` name upgrades below; `hire` names staff. */
     places: {
+      /* A place with `reveal` stays hidden (no pad, no card, not in the Course Book) until its moment, so a new
+         player meets a few things at a time and there is always a next one just out of reach (the owner,
+         2026-12-01): `day` reached, `ups` levels bought in all, `built` that pad open, `tier` that chapter.
+         Once shown, or once anything is bought there, it stays. Rough obstacles show from `obstacles.revealDay`. */
       clubhouse:     { name: 'Clubhouse',     ups: ['clubhouse', 'boots', 'my_cart'], tier: true },
       shop:          { name: 'Pro Shop',      ups: ['shop'], hire: 'clerk' },
       starter:       { name: 'Starter Box',   ups: ['starter'], hire: 'starter' },
       shed:          { name: 'Mower Shed',    ups: ['shed'], hire: 'greenskeeper' },
-      parking:       { name: 'Parking Lot',   ups: ['parking'] },
-      gardens:       { name: 'Gardens',       ups: ['gardens'] },
+      parking:       { name: 'Parking Lot',   ups: ['parking'], reveal: { day: 3 } },
+      gardens:       { name: 'Gardens',       ups: ['gardens'], reveal: { day: 6 } },
       hole_1:        { name: 'Hole 1',        ups: ['hole_1'] },
       hole_2:        { name: 'Hole 2',        ups: ['hole_2'] },
       hole_3:        { name: 'Hole 3',        ups: ['hole_3'] },
-      cart_barn:     { name: 'Cart Barn',     build: 'cart_barn', ups: ['cart_barn'], hire: 'attendant' },
-      putting_green: { name: 'Putting Green', build: 'putting_green', ups: ['putting_green'] },
-      snack_shack:   { name: 'Snack Shack',   build: 'snack_shack', ups: ['snack_shack'], hire: 'cook' },
-      driving_range: { name: 'Driving Range', build: 'driving_range', ups: ['driving_range'], hire: 'range_hand' },
+      cart_barn:     { name: 'Cart Barn',     build: 'cart_barn', ups: ['cart_barn'], hire: 'attendant', reveal: { ups: 2 } },
+      putting_green: { name: 'Putting Green', build: 'putting_green', ups: ['putting_green'], reveal: { built: 'cart_barn' } },
+      snack_shack:   { name: 'Snack Shack',   build: 'snack_shack', ups: ['snack_shack'], hire: 'cook', reveal: { built: 'putting_green' } },
+      driving_range: { name: 'Driving Range', build: 'driving_range', ups: ['driving_range'], hire: 'range_hand', reveal: { built: 'snack_shack' } },
       hole_4:        { name: 'Hole 4',        build: 'hole_4', ups: ['hole_4'] },
       hole_5:        { name: 'Hole 5',        build: 'hole_5', ups: ['hole_5'] },
       hole_6:        { name: 'Hole 6',        build: 'hole_6', ups: ['hole_6'] },
-      hole_7:        { name: 'Hole 7',        build: 'hole_7', ups: ['hole_7'] },
-      hole_8:        { name: 'Hole 8',        build: 'hole_8', ups: ['hole_8'] },
-      hole_9:        { name: 'Hole 9',        build: 'hole_9', ups: ['hole_9'] },
+      hole_7:        { name: 'Hole 7',        build: 'hole_7', ups: ['hole_7'], reveal: { day: 10 } },
+      hole_8:        { name: 'Hole 8',        build: 'hole_8', ups: ['hole_8'], reveal: { built: 'hole_7' } },
+      hole_9:        { name: 'Hole 9',        build: 'hole_9', ups: ['hole_9'], reveal: { built: 'hole_8' } },
       /* the Public chapter's places: locked until the course is Public (`chapter`) */
-      bev_cart:      { name: 'Beverage Cart', build: 'bev_cart', ups: [], hire: 'driver', chapter: 'public' },
-      marshal:       { name: 'Marshal Hut',   ups: [], hire: 'marshal', chapter: 'public' }
+      bev_cart:      { name: 'Beverage Cart', build: 'bev_cart', ups: [], hire: 'driver', chapter: 'public', reveal: { tier: 'public' } },
+      marshal:       { name: 'Marshal Hut',   ups: [], hire: 'marshal', chapter: 'public', reveal: { tier: 'public' } }
     },
     /* THE HIRES. Each runs one station for you. They work at `staffSpeed` of your own pace, after a
        beat to notice (`staffDelayS`), so doing it yourself is always quicker. Hired once, kept. */

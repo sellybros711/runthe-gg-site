@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { FILED, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt } from '../sim.js';
+import { FILED, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -179,6 +179,7 @@ test('stars: a new course starts at the start value, and the window is the last 
 
 test('a place: its pad opens a card, and buying from the card builds it', () => {
   const course = newCourse(CONFIG, MAP, 1); course.cash = CONFIG.economy.pads.cart_barn.cost;
+  course.levels = Object.assign({}, course.levels, { shop: 3 });   // two levels bought: the cart barn's pad shows (the reveal has a test of its own)
   const ctx = makeCtx(course, CONFIG, MAP), S = startShift(course, CONFIG, MAP), pad = MAP.places.cart_barn;
   /* from anywhere else, a buy does nothing: the card belongs to the pad */
   command(S, 'buy', 'build', 'cart_barn'); step(S, ctx);
@@ -195,12 +196,13 @@ test('a place: its pad opens a card, and buying from the card builds it', () => 
   assert.equal(S.pads.cart_barn.st, 'done'); assert.equal(S.carts, true);
   assert.deepEqual(placeCard(S, ctx, 'cart_barn').items.map(i => i.kind), ['up', 'hire'], 'built, its card offers a level and a hire');
   /* no cash, nothing on the card can be bought */
-  const poor = newCourse(CONFIG, MAP, 1), P = startShift(poor, CONFIG, MAP);
+  const poor = newCourse(CONFIG, MAP, 1); poor.levels = course.levels; const P = startShift(poor, CONFIG, MAP);
   assert.equal(placeCard(P, ctx, 'cart_barn').items[0].can, false);
   assert.equal(stations(P, ctx, []).find(x => x.place === 'cart_barn').can, false);
   /* one pad a place, each on the map */
   const pads = stations(P, ctx, [], true).filter(x => x.pad);
-  assert.equal(pads.length, Object.keys(CONFIG.economy.places).length + MAP.obstacles.length, 'a pad a place, and one on every obstacle');
+  const showing = Object.keys(CONFIG.economy.places).filter(id => shown(P, CONFIG, id)).length;
+  assert.equal(pads.length, showing + MAP.obstacles.filter(o => obShown(P, CONFIG, o)).length, 'a pad a place that shows, and one on every obstacle that shows');
   for (const id in CONFIG.economy.places) assert.ok(MAP.places[id], id + ' has a pad');
 });
 
@@ -238,6 +240,7 @@ test('holes 1 to 6 open on day one; 4 to 6 on Classic, rebuilt to another layout
 test('hole 7 is bought next, mown clear, and opens the next morning; 8 waits for it', () => {
   const course = newCourse(CONFIG, MAP, 1); course.cash = 9000;
   course.cleared = MAP.obstacles.filter(o => o.blocks).map(o => o.id);   // its plot is clear (the obstacles have a test of their own)
+  course.shiftsFiled = CONFIG.economy.places.hole_7.reveal.day;          // and its pad shows
   const ctx = makeCtx(course, CONFIG, MAP), S = startShift(course, CONFIG, MAP), at = MAP.places.hole_7;
   S.player.x = at.x; S.player.y = at.y;
   const card = placeCard(S, ctx, 'hole_7');
@@ -771,7 +774,7 @@ test('design: placing all three kinds on one hole looks best, and water costs th
 });
 
 test('obstacles: one on a plot blocks the build until it is cleared; one in the rough lifts reviews; each costs more than the last', () => {
-  const course = newCourse(CONFIG, MAP, 1); course.cash = 9000;
+  const course = newCourse(CONFIG, MAP, 1); course.cash = 9000; course.shiftsFiled = CONFIG.economy.places.hole_7.reveal.day;
   const ctx = makeCtx(course, CONFIG, MAP), S = startShift(course, CONFIG, MAP), K = CONFIG.economy.obstacles;
   const on7 = MAP.obstacles.filter(o => o.blocks === 'hole_7'), rough = MAP.obstacles.find(o => !o.blocks);
   assert.ok(on7.length >= 1 && rough);
@@ -1071,4 +1074,34 @@ test('a manager situation: one comes up, never twice in a row, the choice does w
     return;
   }
   assert.fail('no seed gives the bus');
+});
+
+test('the reveal: day one shows the basics, and each place shows when it is earned (the owner, 2026-12-01)', () => {
+  const P = CONFIG.economy.places, at = (c) => startShift(c, CONFIG, MAP);
+  const hidden = Object.keys(P).filter(id => P[id].reveal);
+  assert.ok(hidden.length >= 8, 'most of the build is held back');
+  const c = newCourse(CONFIG, MAP, 1), S = at(c), ctx = makeCtx(c, CONFIG, MAP);
+  for (const id of hidden) assert.equal(shown(S, CONFIG, id), false, id + ' is hidden on day one');
+  for (const id of hidden) assert.ok(!S.padList.some(p => p.id === id), id + ' has no pad on day one');
+  assert.ok(!shopList(S, ctx).some(i => hidden.includes(i.pid)), 'nothing hidden is the goal line\'s next step');
+  for (const o of MAP.obstacles) assert.equal(obShown(S, CONFIG, o), false, o.id + ' is hidden on day one');
+  /* by day */
+  for (const id of hidden.filter(id => P[id].reveal.day)) {
+    const d = Object.assign({}, c, { shiftsFiled: P[id].reveal.day - 1 });
+    assert.equal(shown(at(d), CONFIG, id), true, id + ' shows on day ' + P[id].reveal.day);
+    assert.equal(shown(at(Object.assign({}, c, { shiftsFiled: P[id].reveal.day - 2 })), CONFIG, id), false);
+  }
+  assert.equal(obShown(at(Object.assign({}, c, { shiftsFiled: CONFIG.economy.obstacles.revealDay - 1 })), CONFIG, MAP.obstacles.find(o => !o.blocks)), true);
+  /* by what is built: each shows once the one before it is done */
+  for (const id of hidden.filter(id => P[id].reveal.built)) {
+    const T = at(c), b = P[id].reveal.built;
+    if (T.pads[b]) T.pads[b].st = 'done';
+    assert.equal(shown(T, CONFIG, id), true, id + ' shows once ' + b + ' is built');
+  }
+  /* by levels bought, and by tier */
+  const T = at(c); T.levels.shop = 1 + P.cart_barn.reveal.ups; assert.equal(shown(T, CONFIG, 'cart_barn'), true);
+  for (const id of hidden.filter(id => P[id].reveal.tier)) { const U = at(c); U.tier = P[id].reveal.tier; assert.equal(shown(U, CONFIG, id), true, id + ' shows at ' + U.tier); }
+  /* an old course never loses a place it already bought into */
+  const old = Object.assign({}, c, { unlocks: Object.assign({}, c.unlocks, { snack_shack: 'done' }) });
+  assert.equal(shown(at(old), CONFIG, 'snack_shack'), true);
 });
