@@ -1,0 +1,45 @@
+name: Run The Bar browser
+
+# A whole night of Run The Bar in a real browser, on a phone and a desktop.
+# Path filtered: it runs only when the bar, its server code, the three.js it
+# loads or this check changes, so it never runs on another game's PR. The
+# site-wide posture check stays unfiltered in bar-checks.yml.
+#
+# Locally: node bar/test/check-browser.mjs
+
+on:
+  pull_request:
+    paths:
+      - 'bar/**'
+      - 'functions/_bar/**'
+      - 'functions/api/bar/**'
+      - 'assets/vendor/three-0.180.0/**'
+      - '.github/workflows/bar-browser.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'bar/**'
+      - 'functions/_bar/**'
+      - 'functions/api/bar/**'
+      - 'assets/vendor/three-0.180.0/**'
+      - '.github/workflows/bar-browser.yml'
+  workflow_dispatch: {}
+
+concurrency:
+  group: bar-browser-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Chromium
+        run: |
+          npm install --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: A whole night at 390x844 and 1440x900
+        run: node bar/test/check-browser.mjs

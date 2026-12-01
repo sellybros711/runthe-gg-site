@@ -6,13 +6,14 @@ name: Run The Bar checks
 # matching, and a whole night in a real browser.
 #
 # NO PATH FILTER, ON PURPOSE. The posture check is about the whole site: a
-# nav entry or a sitemap line added anywhere would list the game.
+# nav entry or a sitemap line added anywhere would list the game. These steps
+# are fast and deterministic. The browser night is in bar-browser.yml, which
+# runs only when the bar's own files change.
 #
 # Locally, the same commands:
 #   node bar/check-posture.mjs
 #   node --test bar/test/*.test.mjs
 #   node bar/headless.mjs --nights 20
-#   node bar/test/check-browser.mjs
 #   node scripts/check-dashes.mjs bar
 
 on:
@@ -43,17 +44,3 @@ jobs:
         run: node scripts/check-dashes.mjs bar
       - name: Cache versions recorded
         run: node scripts/check-cachebust.mjs
-
-  browser:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Chromium
-        run: |
-          npm install --no-save playwright@1.49.1
-          npx playwright install --with-deps chromium
-      - name: A whole night at 390x844 and 1440x900
-        run: node bar/test/check-browser.mjs
