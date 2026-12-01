@@ -7,16 +7,16 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=16';
+import { CONFIG, GAME } from './config.js?v=17';
 import { MAP } from './map.js?v=12';
-import { castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=19';
+import { castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=20';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=14';
-import { createStore } from './store.js?v=14';
+import { makeBot } from './bot.js?v=15';
+import { createStore } from './store.js?v=15';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
 import { createRenderer } from './render.js?v=42';
-import { paperOf, beatsOf } from './story.js?v=1';
+import { paperOf, beatsOf } from './story.js?v=2';
 import './land.js?v=5';   // fetched beside render.js, which uses it, not after it
 
 const $ = id => document.getElementById(id);
@@ -69,7 +69,8 @@ function banner(text, ms) { const b = $('banner'); b.textContent = text; b.class
 
 /* ---- the words for the day's event, the kinds of group, and what a review says ---- */
 const EVENT = { outing: ['Outing', 'An outing is booked. Busy day.'], rain: ['Rain', 'It rained overnight. The greens are rough.'],
-  heat: ['Heat wave', 'Heat wave. Short tempers. Big thirst.'], critic: ['Critic', 'A critic is playing today.'] };
+  heat: ['Heat wave', 'Heat wave. Short tempers. Big thirst.'], critic: ['Critic', 'A critic is playing today.'],
+  sale: [cfg.rival.short + ' sale', cfg.rival.short + ' is running a sale. Fewer groups today.'] };
 const SAID = { great: 'Great day out.', plain: 'It was fine.', greens: 'The greens were shaggy.', pace: 'Slow going out there.', wait: 'Waited too long to get going.',
   keys: 'Nobody had our cart keys.', snack: 'Nobody was at the Snack Shack.', counter: 'Gave up at the counter.', tee: 'Gave up waiting on tee 1.', course: 'Gave up waiting on the course.' };
 const whoOf = n => (n.critic ? 'The critic' : n.reg ? castOf(cfg, n.reg).name : cfg.golfers.types[n.type].name);
@@ -105,7 +106,7 @@ function dayCard() {
   const scene = $('resScene'); scene.textContent = '';
   for (const b of beatsOf(course, end.course, r, cfg)) {
     const el = document.createElement('div'), who = document.createElement('b'), face = document.createElement('span');
-    el.className = 'beat'; face.className = 'face'; face.textContent = b.who === 'Walt' ? 'W' : 'D'; who.textContent = b.who;
+    el.className = 'beat'; face.className = 'face'; face.textContent = b.who.replace(/^Mayor /, '')[0]; if (b.who === cfg.rival.owner) el.classList.add('rival'); who.textContent = b.who;
     el.append(face, who); for (const l of b.lines) { const p = document.createElement('p'); p.textContent = l; el.append(p); }
     scene.append(el);
   }

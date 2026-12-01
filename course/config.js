@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 14,
+  version: 15,
   schema: 1,
 
   shift: {
@@ -117,8 +117,15 @@ export const CONFIG = {
   events: {
     fromDay: 3, chance: 0.6,
     odds: { outing: 0.3, rain: 0.25, heat: 0.25, critic: 0.2 },
-    outing: { bookings: 0.3 }, rain: { greens: 25 }, heat: { snack: 2, wait: 0.8 }, critic: { weight: 4 }
+    /* once the rival is across the road, it can run a sale: `sale.bookings` fewer groups that day */
+    oddsRival: { outing: 0.25, rain: 0.2, heat: 0.2, critic: 0.15, sale: 0.2 },
+    outing: { bookings: 0.3 }, rain: { greens: 25 }, heat: { snack: 2, wait: 0.8 }, critic: { weight: 4 }, sale: { bookings: 0.25 }
   },
+
+  /* THE RIVAL (the owner, 2026-12-01: "A rival course"). Across the road from `fromDay`. Its star rating
+     starts at `start` and climbs `perDay` a day to its cap for your chapter. Each star you are above it
+     books `swing` more groups, up to `gain`; each star below it, `swing` fewer, down to `loss`. */
+  rival: { name: 'Pinecrest Links', short: 'Pinecrest', owner: 'Chip Vance', fromDay: 5, start: 2.6, perDay: 0.035, cap: { muni: 3.7, public: 4.5 }, swing: 0.2, gain: 0.08, loss: 0.15 },
 
   economy: {
     feePerHole: 1,            // dollars a golfer a hole played

@@ -10,6 +10,7 @@
  * the day. Presentation only: nothing here reaches the sim or the server. */
 
 const WALT = 'Walt', MAYOR = 'Mayor Dee';
+/* the rival's owner speaks from config (rival.owner) */
 const money = v => '$' + Math.round(v).toLocaleString('en-US');
 
 /* the milestones a day can reach, each found from before and after */
@@ -33,6 +34,11 @@ export function beatsOf(before, after, r, cfg) {
       : ['Hole ' + ord + ' opens tomorrow. The town is talking.', "I might even come play it. Don't tell the council."] });
   }
   if (after.tier !== before.tier && eco.tiers[after.tier]) out.push({ who: MAYOR, lines: ['A ' + eco.tiers[after.tier].name + ' course in our town. I\'ll cut the ribbon myself.', 'Bigger crowds from tomorrow. Bigger fees too.'] });
+  const R = cfg.rival, chip = R.owner;
+  if (r.no === R.fromDay) out.push({ who: chip, lines: [chip + ', ' + R.name + '. Right across the road.', 'Cute little course. My ' + r.rival.toFixed(1) + ' stars say hi.'] });
+  if (r.rival && r.stars0 < r.rival && r.stars >= r.rival) out.push({ who: chip, lines: ['Your stars beat mine? Huh.', "Enjoy it. Pinecrest doesn't stay behind for long."] });
+  if (r.rival && r.stars0 >= r.rival && r.stars < r.rival) out.push({ who: chip, lines: ['Back on top where I belong.', 'Your golfers know where to find me.'] });
+  if (after.tier !== before.tier && after.tier === 'public') out.push({ who: chip, lines: ['Public, huh? I went private years ago. Some of us have standards.'] });
   for (const s of [3, 4, 4.5]) if (r.stars0 < s && r.stars >= s) out.push({ who: WALT, lines: [s + ' stars. The paper noticed, and so did I.', s >= 4 ? 'I never got past three. Not once.' : "Not bad for a course I couldn't give away."] });
   for (const d of [10, 25, 50, 100]) if (r.no === d) out.push({ who: WALT, lines: [d + ' days. ' + (d === 10 ? 'I gave you a week, tops.' : d === 25 ? 'The regulars know your name now.' : d === 50 ? "You've made this place your own." : 'A hundred days. Frame something.')] });
   return out;
@@ -44,8 +50,12 @@ export function paperOf(before, after, r, cfg, castOf) {
   const arc = (r.regs || []).find(e => e.ev === 'arc'), hi = (r.regs || []).find(e => e.ev === 'hi');
   if (after.tier !== before.tier && cfg.economy.tiers[after.tier]) head = 'Local course goes ' + cfg.economy.tiers[after.tier].name;
   else if ((r.opened || []).length) head = 'Hole ' + r.opened[r.opened.length - 1] + ' opens tomorrow';
+  else if (r.rival && r.stars0 < r.rival && r.stars >= r.rival) head = 'Local course passes ' + cfg.rival.short;
   else if (r.stars0 < 4 && r.stars >= 4) head = 'Four stars for the local course';
   else if (arc) head = castOf(cfg, arc.id).arc[arc.n];
+  else if (r.rival && r.stars0 >= r.rival && r.stars < r.rival) head = cfg.rival.short + ' pulls ahead of the local course';
+  else if (r.no === cfg.rival.fromDay) head = cfg.rival.name + ' opens across the road';
+  else if (r.event === 'sale') head = r.goalMet ? cfg.rival.short + " sale can't stop the local course" : cfg.rival.short + ' sale steals the crowd';
   else if (r.walkOffs >= 3) head = r.walkOffs + ' groups walk off at the local course';
   else if (r.event === 'rain') head = r.goalMet ? 'Rain or not, the course hits its goal' : 'Rain washes out the day';
   else if (r.event === 'outing') head = r.goalMet ? 'Big outing, big day' : 'Outing swamps the course';
@@ -53,6 +63,6 @@ export function paperOf(before, after, r, cfg, castOf) {
   else if (r.event === 'critic') head = r.stars >= r.stars0 ? 'Critic leaves happy' : 'Critic leaves grumbling';
   else if (hi) head = 'New face on the first tee: ' + castOf(cfg, hi.id).name;
   else head = r.goalMet ? 'Course beats its goal by ' + money(r.cash - r.goal) : 'Tough day: ' + money(r.cash) + ' of ' + money(r.goal);
-  const sub = r.rounds + (r.rounds === 1 ? ' round. ' : ' rounds. ') + r.stars.toFixed(1) + ' stars.' + (r.low ? ' Low round ' + r.low + '.' : '');
+  const sub = r.rounds + (r.rounds === 1 ? ' round. ' : ' rounds. ') + r.stars.toFixed(1) + ' stars.' + (r.low ? ' Low round ' + r.low + '.' : '') + (r.rival ? ' ' + cfg.rival.short + ' ' + r.rival.toFixed(1) + '.' : '');
   return { head, sub };
 }
