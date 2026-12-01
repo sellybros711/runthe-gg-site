@@ -12,7 +12,7 @@ import { MAP } from './map.js?v=12';
 import { situationOf, castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, recordsOf, trophiesOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=28';
 import { holeGeom, playRounds } from './shot.js?v=2';
 import { makeBot } from './bot.js?v=23';
-import { createStore } from './store.js?v=23';
+import { createStore } from './store.js?v=24';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
 import { createRenderer } from './render.js?v=46';
@@ -29,7 +29,9 @@ const store = createStore({ cfg, map, auth });
 const analytics = createAnalytics({ token: () => { const a = auth(); return a && a.token; } });
 
 let R = null;
-try { R = createRenderer($('view'), map, cfg); } catch (e) { $('fail').style.display = 'flex'; }
+if (window.__load) window.__load(70);
+try { R = createRenderer($('view'), map, cfg); } catch (e) { $('fail').style.display = 'flex'; if (window.__loaded) window.__loaded(); }
+if (window.__load) window.__load(85);
 
 let lookAt = null, opened = [], S = null, ctx = null, course = null, courseKey = '', acc = 0, last = 0, scale = 1, paused = false, showRoute = false, bot = null;
 let goal = null, goalKey = '', seenGoals = new Set(), ended = false, saving = null, pin = null, overview = false;
@@ -211,6 +213,7 @@ function finish() {
   saving = store.finish(end, S.log, debug).then(how => {
     const text = { debug: 'Debug tools were on. This day was not saved.', device: 'Saved on this device. Sign in to keep it everywhere.', saved: 'Saved to your account.',
       offline: 'Saved on this device. It will send when you are back online.', server: 'Your account had a newer course. That one is loaded.',
+      held: 'Not saved yet. It is kept on this device and sent again next time you open the game.',
       refused: 'That day could not be saved. Your account course is loaded.', signedout: 'Saved on this device. Sign in to keep it everywhere.' }[how] || 'Saved on this device.';
     $('resSave').textContent = text;
     /* ended from after hours, with the card already put away: straight on to the next morning */
@@ -309,6 +312,7 @@ addEventListener('resize', size);
 let fontsAsked = false, SND = null;
 function fontsLater() {
   fontsAsked = true;
+  if (window.__loaded) window.__loaded();   // the course is playable: lift the loading screen
   /* sound comes after the start too (sound.js): every sound is made in code, so there is nothing more to download */
   import('./sound.js?v=1').then(m => { SND = m; paintSound(); }, () => {});
   if (!document.fonts) return;
