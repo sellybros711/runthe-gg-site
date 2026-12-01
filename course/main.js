@@ -7,15 +7,15 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=30';
+import { CONFIG, GAME } from './config.js?v=31';
 import { MAP } from './map.js?v=14';
-import { situationOf, castOf, netOf, resume, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=36';
+import { situationOf, castOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=37';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=31';
-import { createStore } from './store.js?v=32';
+import { makeBot } from './bot.js?v=32';
+import { createStore } from './store.js?v=33';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=49';
+import { createRenderer } from './render.js?v=50';
 import { paperOf, beatsOf } from './story.js?v=7';
 import './land.js?v=5';   // fetched beside render.js, which uses it, not after it
 
@@ -425,6 +425,7 @@ function guide() {
       "After hours, a hole's card opens Design (bunkers, trees, water) and Shape (bend it, move the tee). A shape costs " + money(sh.cost) + '.',
       'Holes 4, 5 and 6 come in three layouts. Rebuild one after hours.']],
     ['Seasons', ['A season is ' + cfg.seasons.length + ' days. Its score is your average star rating.', 'Reach ' + cfg.seasons.bar.muni.toFixed(1) + ' stars as a Muni and you are Course of the Year. Every chapter asks for more, and pays more.']],
+    ['Your golfer', ['Menu, Your golfer: pick your skin, shirt, pants, hat, glasses and vest.', 'Some pieces are earned as your course grows. The rest are sold at the Pro Shop.']],
     ['Your staff', ['Hires grow a level every ' + e.grow.xpDays + ' days on the job, up to level ' + e.grow.xpMax + '.', 'Then train them at their place, up to level ' + e.grow.max + '. Each level makes them quicker.']],
     ['Records', ['Menu, Records: your course record, best day, longest run and trophies.', 'Menu, Milestones: the next few big goals for your course. Each pays cash the night you reach it.']]
   ];
@@ -477,6 +478,39 @@ $('recBtn').addEventListener('click', () => { const box = $('recs'); box.hidden 
 $('brandBtn').addEventListener('click', () => { const box = $('brand'); box.hidden = !box.hidden; if (!box.hidden) paintBrand(); });
 $('bSave').addEventListener('click', () => { setBrand('name', $('bName').value); banner(S.brand.name ? S.brand.name + ' it is' : 'Name cleared', 1800); });
 /* YOUR REGULARS in the menu: everyone you have met, what they care about, their mood and their visits */
+/* YOUR GOLFER in the menu: every slot's choices. What is theirs puts it on; what is earned says how; what is for sale
+   is bought standing at the Pro Shop. Each change is a 'wear' command, so it is saved and replayed like the rest. */
+const HOW = it => it.mile ? 'Milestone: ' + cfg.milestones.list.find(m => m.id === it.mile).name : it.trophy ? 'Trophy: ' + cfg.trophies.find(t => t.id === it.trophy).name
+  : it.tier ? 'Go ' + cfg.economy.tiers[it.tier].name : it.coty ? 'Course of the Year ' + (it.coty === 1 ? 'once' : it.coty + ' times') : '';
+function paintGear() {
+  const box = $('gear'), W = cfg.wardrobe, w = S.wardrobe.wear, view = { wardrobe: S.wardrobe, miles: S.miles, records: S.records, shiftsFiled: S.no - 1, tier: S.tier };
+  const atShop = placeAt(S, ctx) === 'shop';
+  box.textContent = '';
+  for (const slot in W.slots) {
+    const h = document.createElement('p'), row = document.createElement('div'); h.className = 'bk'; h.textContent = W.slots[slot]; row.className = 'opts';
+    for (const it of W.items.filter(i => i.slot === slot)) {
+      const b = document.createElement('button'), has = hasItem(view, cfg, it), sw = document.createElement('i'), t = document.createElement('span');
+      b.type = 'button'; b.className = (w[slot] === it.id ? 'on' : '') + (has ? '' : ' lock');
+      if (it.color != null) { sw.style.background = '#' + it.color.toString(16).padStart(6, '0'); b.append(sw); }
+      t.textContent = it.name; b.append(t);
+      if (!has) { const sm = document.createElement('small'); sm.textContent = it.cost ? money(it.cost) : HOW(it); b.append(sm); }
+      b.addEventListener('click', () => {
+        if (!has && !it.cost) { banner(HOW(it) + ' to wear this.', 2200); return; }
+        if (!has && !atShop) { banner('Buy it at the Pro Shop.', 2200); return; }
+        if (!has && S.cash < it.cost) { banner('Not enough cash yet.', 2000); return; }
+        command(S, 'wear', slot, it.id); step(S, ctx);
+        if (!has) { banner(it.name + ' bought.', 1800); analytics.track('outfit', {}); }
+        paintGear();
+      });
+      row.append(b);
+    }
+    box.append(h, row);
+  }
+  const note = document.createElement('p'); note.className = 'note';
+  note.textContent = atShop ? 'You are at the Pro Shop. Tap anything with a price to buy it.' : 'Earn pieces as your course grows. The rest are sold at the Pro Shop.';
+  box.append(note);
+}
+$('gearBtn').addEventListener('click', () => { const box = $('gear'); box.hidden = !box.hidden; if (!box.hidden && S) paintGear(); });
 /* MILESTONES in the menu: the next few not yet reached, how far along each is, and what it pays */
 $('milesBtn').addEventListener('click', () => {
   const box = $('miles'); box.hidden = !box.hidden;
@@ -542,8 +576,8 @@ function closeSheet(id) { $(id).classList.remove('on'); paused = document.hidden
 const WHO = { clerk: 'Checks groups in for you.', starter: 'Sends groups off tee 1 for you.', greenskeeper: 'Cuts the greens at dawn for you.', attendant: 'Hands out cart keys for you.',
   cook: 'Serves at the Snack Shack for you.', range_hand: 'Keeps the range in balls for you.',
   driver: 'Takes drinks to waiting groups for you.', marshal: 'Hurries slow groups for you.' };
-const titleOf = (it, here) => (it.kind === 'design' || it.kind === 'clear' || it.kind === 'decor' || it.kind === 'shape' ? it.name : it.kind === 'layout' ? 'Rebuild: ' + it.name + ' · ' + it.yards + ' yards' : it.layout ? (here ? '' : 'Hole ' + it.hole + ': ') + it.name + ' · ' + it.yards + ' yards' : it.kind === 'build' ? 'Build the ' + it.name : it.kind === 'hire' ? 'Hire a ' + it.name : it.kind === 'tier' || it.kind === 'tourney' ? it.name : it.name + ' · Level ' + it.level);
-const whatOf = it => (it.kind === 'train' ? trainWhat(it) : it.kind === 'clear' ? (it.blocks ? 'In the way of the ' + cfg.economy.pads[it.blocks].name + '. Gone at once.' : 'A tidier course. Reviews like it.') : it.kind === 'design' ? (S.phase === 'after' ? 'Bunkers, trees and water. Reviews like a good looking hole. It plays a little slower.' : 'Design it after hours, when the course is empty.') : it.kind === 'layout' ? LAYOUT[it.layout] + (S.designs[it.hole] ? ' Clears your design here.' : '') + (it.locked ? ' After hours only.' : '') : it.layout ? LAYOUT[it.layout] : it.kind === 'build' ? BUILD[it.id] : it.kind === 'hire' ? WHO[it.id] : it.kind === 'tier' ? tierWhat(it) : it.kind === 'tourney' ? tourneyWhat(it) : it.kind === 'shape' ? (S.phase === 'after' ? 'Bend it, or move the tee. Par stays. Clears your design here. ' + money(cfg.shape.cost) + ' a change.' : 'Shape it after hours, when the course is empty.') : it.kind === 'decor' ? (S.phase === 'after' ? 'Flowers, benches, a fountain. Reviews like a pretty course.' : 'Decorate after hours, when the course is empty.') : WHAT[it.id]) || '';
+const titleOf = (it, here) => (it.kind === 'design' || it.kind === 'clear' || it.kind === 'decor' || it.kind === 'clothes' || it.kind === 'shape' ? it.name : it.kind === 'layout' ? 'Rebuild: ' + it.name + ' · ' + it.yards + ' yards' : it.layout ? (here ? '' : 'Hole ' + it.hole + ': ') + it.name + ' · ' + it.yards + ' yards' : it.kind === 'build' ? 'Build the ' + it.name : it.kind === 'hire' ? 'Hire a ' + it.name : it.kind === 'tier' || it.kind === 'tourney' ? it.name : it.name + ' · Level ' + it.level);
+const whatOf = it => (it.kind === 'clothes' ? 'Hats, shirts, glasses and more. Some you earn. The rest are sold here.' : it.kind === 'train' ? trainWhat(it) : it.kind === 'clear' ? (it.blocks ? 'In the way of the ' + cfg.economy.pads[it.blocks].name + '. Gone at once.' : 'A tidier course. Reviews like it.') : it.kind === 'design' ? (S.phase === 'after' ? 'Bunkers, trees and water. Reviews like a good looking hole. It plays a little slower.' : 'Design it after hours, when the course is empty.') : it.kind === 'layout' ? LAYOUT[it.layout] + (S.designs[it.hole] ? ' Clears your design here.' : '') + (it.locked ? ' After hours only.' : '') : it.layout ? LAYOUT[it.layout] : it.kind === 'build' ? BUILD[it.id] : it.kind === 'hire' ? WHO[it.id] : it.kind === 'tier' ? tierWhat(it) : it.kind === 'tourney' ? tourneyWhat(it) : it.kind === 'shape' ? (S.phase === 'after' ? 'Bend it, or move the tee. Par stays. Clears your design here. ' + money(cfg.shape.cost) + ' a change.' : 'Shape it after hours, when the course is empty.') : it.kind === 'decor' ? (S.phase === 'after' ? 'Flowers, benches, a fountain. Reviews like a pretty course.' : 'Decorate after hours, when the course is empty.') : WHAT[it.id]) || '';
 function tourneyWhat(it) {
   const T = cfg.tourney;
   if (it.done) return 'Booked. Every group a foursome tomorrow.';
@@ -647,6 +681,12 @@ function paintPlace(pid) {
     const c = document.createElement('small'); c.textContent = S.deco.length + ' of ' + cfg.decor.max; b.append(c);
     b.addEventListener('click', openDecor);
     box.append(row({ kind: 'decor', name: 'Decorate the course', done: false }, b, true));
+  }
+  /* the Pro Shop sells clothes for your golfer: its card opens the wardrobe, where buying works while you stand here */
+  if (pid === 'shop') {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'go can'; b.textContent = 'Look';
+    b.addEventListener('click', () => { closeSheet('place'); $('menuBtn').click(); $('gear').hidden = false; paintGear(); $('gear').scrollIntoView({ block: 'start' }); });
+    box.append(row({ kind: 'clothes', name: 'Clothes for your golfer', done: false }, b, true));
   }
 }
 /* DESIGN MODE. After hours, an open hole's card opens its design: the camera goes to the hole, and a tap

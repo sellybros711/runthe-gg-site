@@ -260,6 +260,13 @@ export function createRenderer(canvas, map, cfg) {
   const fLeg = instanced(new THREE.CapsuleGeometry(0.15, 0.42, 2, 6), lam({}), FIG * 2, scene);
   const fArm = instanced(new THREE.CapsuleGeometry(0.115, 0.4, 2, 6), lam({}), FIG * 2, scene);
   const fClub = instanced(new THREE.CylinderGeometry(0.035, 0.035, 1.15, 6), lam({}), FIG, scene);
+  /* YOUR GOLFER'S CLOTHES (config wardrobe): the hats, glasses and vest only the player wears, one of each */
+  const gBand = instanced(new THREE.CylinderGeometry(0.43, 0.43, 0.12, 12, 1, true), lam({ side: THREE.DoubleSide }), 1, scene);
+  const gCrown = instanced(new THREE.CylinderGeometry(0.33, 0.45, 0.32, 12), lam({}), 1, scene);
+  const gTall = instanced(new THREE.CylinderGeometry(0.28, 0.36, 0.42, 10), lam({}), 1, scene);
+  const gWide = instanced(new THREE.CylinderGeometry(0.62, 0.62, 0.04, 14), lam({}), 1, scene);
+  const gShades = instanced(new THREE.BoxGeometry(0.66, 0.13, 0.05), lam({}), 1, scene);
+  const gParts = [gBand, gCrown, gTall, gWide, gShades];
   const fParts = [fTorso, fHead, fCap, fBrim, fLeg, fArm, fClub];
   let nFig = 0, nClub = 0;
   const SKINS = [0xf2c9a0, 0xd9a273, 0xa9714b, 0xf6d7b8].map(c => new THREE.Color(c)), PANTS = [0x2f3b52, 0xcbb994, 0x4a5568, 0xf2efe6].map(c => new THREE.Color(c));
@@ -278,7 +285,19 @@ export function createRenderer(canvas, map, cfg) {
     mesh.setMatrixAt(i, mA); mesh.setColorAt(i, color);
   }
   /* anim: 0 standing, 1 walking, 2 a full swing (t 0..1), 3 riding, 4 a putt (t 0..1). yaw is the heading (0 faces south, the camera). */
-  function figure(x, y, lift, yaw, anim, t, time, shirt, pants, skin, cap, seed) {
+  /* the player's clothes as colors, from what they wear (S.wardrobe), worked out again only when it changes */
+  let gearKey = '', gearNow = null;
+  const GLASSES = { shades: new THREE.Color(0x1d2329), aviators: new THREE.Color(0x6b5230) };
+  function gearOf(S) {
+    const w = S.wardrobe && S.wardrobe.wear, key = w ? JSON.stringify(w) : '';
+    if (gearNow && key === gearKey) return gearNow;
+    const col = (slot, fb) => { const it = w && cfg.wardrobe.items.find(i => i.slot === slot && i.id === w[slot]); return it && it.color != null ? new THREE.Color(it.color) : fb; };
+    gearKey = key;
+    gearNow = { shirt: col('shirt', cHero), pants: col('pants', PANTS[0]), skin: col('skin', SKINS[0]), cap: col('hatColor', cHeroCap),
+      hat: w ? w.hat : 'cap', glasses: w && GLASSES[w.glasses] || null, vest: w && w.vest !== 'none' ? col('vest', null) : null };
+    return gearNow;
+  }
+  function figure(x, y, lift, yaw, anim, t, time, shirt, pants, skin, cap, seed, gear) {
     if (nFig >= FIG) return;
     const i = nFig++, z = -y, ph = time * 11 + seed * 1.7;
     const walk = anim === 1 ? Math.sin(ph) : 0, breathe = anim === 1 ? Math.abs(Math.sin(ph)) * 0.07 : Math.sin(time * 2.2 + seed) * 0.018;
@@ -287,11 +306,21 @@ export function createRenderer(canvas, map, cfg) {
     for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; partAt(fLeg, i * 2 + k, x, by, z, yaw, sg * 0.17, sit ? 0.62 : 0.72, 0, sit ? -1.35 : sg * walk * 0.75, 0, 0, -0.33, 0, 1, 1, 1, pants); }
     /* body, head, cap */
     const lean = anim === 2 || anim === 4 ? 0.22 : anim === 1 ? 0.08 : 0;
-    partAt(fTorso, i, x, by, z, yaw, 0, sit ? 0.62 : 0.72, 0, lean, 0, 0, 0.44, 0, 1, 1, 0.86, shirt);
+    const vest = gear && gear.vest, sleeve = vest ? shirt : skin;   // a sweater vest over the shirt: the shirt shows on the arms
+    partAt(fTorso, i, x, by, z, yaw, 0, sit ? 0.62 : 0.72, 0, lean, 0, 0, 0.44, 0, 1, 1, 0.86, vest || shirt);
     const hy = (sit ? 1.52 : 1.62) , hz = lean * 0.75;
     partAt(fHead, i, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0.12, 0, 1, 1, 1, skin);
-    partAt(fCap, i, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.2, 0, 1, 0.92, 1, cap);
-    partAt(fBrim, i, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.22, 0.2, 1, 1, 1.25, cap);
+    const hat = gear ? gear.hat : 'cap', none = 0.0001;
+    partAt(fCap, i, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.2, 0, hat === 'cap' ? 1 : none, hat === 'cap' ? 0.92 : none, hat === 'cap' ? 1 : none, cap);
+    const brim = hat === 'cap' || hat === 'visor' ? 1 : none;
+    partAt(fBrim, i, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, hat === 'visor' ? 0.12 : 0.22, hat === 'visor' ? 0.26 : 0.2, brim, brim, brim * 1.25, cap);
+    if (gear) {
+      /* the player's own: a visor's band, a bucket hat, a cowboy hat (a tall crown and a wide brim), glasses */
+      if (hat === 'visor') { partAt(gBand, 0, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.12, 0, 1, 1, 1, cap); gBand.count = 1; }
+      if (hat === 'bucket') { partAt(gCrown, 0, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.3, 0, 1, 1, 1, cap); partAt(gWide, 0, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.16, 0, 1, 1, 1, cap); gCrown.count = gWide.count = 1; }
+      if (hat === 'cowboy') { partAt(gTall, 0, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.42, 0, 1, 1, 0.85, cap); partAt(gWide, 0, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.22, 0, 1.45, 1, 1.15, cap); gTall.count = gWide.count = 1; }
+      if (gear.glasses) { partAt(gShades, 0, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0.04, 0.38, 1, 1, 1, gear.glasses); gShades.count = 1; }
+    }
     /* arms: swinging at the sides, or both hands on the club */
     const sy0 = sit ? 1.22 : 1.32;
     if (anim === 2 || anim === 4) {
@@ -299,10 +328,10 @@ export function createRenderer(canvas, map, cfg) {
       let a;
       if (anim === 4) a = Math.sin(Math.min(1, t) * Math.PI * 2) * -0.42 * (t < 1 ? 1 : 0);
       else a = t < 0.12 ? 0 : t < 0.5 ? -2.35 * ((t - 0.12) / 0.38) : t < 0.62 ? -2.35 + 2.35 * ((t - 0.5) / 0.12) : 2.3 * Math.min(1, (t - 0.62) / 0.2);
-      for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; partAt(fArm, i * 2 + k, x, by, z, yaw, sg * 0.3, sy0, 0.2 + hz, -0.55, a - sg * 0.38, 0, -0.3, 0, 1, 1, 1, skin); }
+      for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; partAt(fArm, i * 2 + k, x, by, z, yaw, sg * 0.3, sy0, 0.2 + hz, -0.55, a - sg * 0.38, 0, -0.3, 0, 1, 1, 1, sleeve); }
       if (nClub < FIG) partAt(fClub, nClub++, x, by, z, yaw, 0, sy0 - 0.05, 0.36 + hz, -0.6, a, 0, -0.98, 0, 1, anim === 4 ? 0.8 : 1, 1, cClub);
     } else {
-      for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; partAt(fArm, i * 2 + k, x, by, z, yaw, sg * 0.47, sy0, 0, sit ? -1.1 : -sg * walk * 0.65, sg * 0.1, 0, -0.27, 0, 1, 1, 1, anim === 3 ? skin : skin); }
+      for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; partAt(fArm, i * 2 + k, x, by, z, yaw, sg * 0.47, sy0, 0, sit ? -1.1 : -sg * walk * 0.65, sg * 0.1, 0, -0.27, 0, 1, 1, 1, sleeve); }
     }
   }
   /* The order of play for a group on a hole: tee shots in turn, then the ball furthest from the pin; putts longest first.
@@ -1333,6 +1362,7 @@ export function createRenderer(canvas, map, cfg) {
     }
     if (pendingDetail && S.tick >= 2) { const f = pendingDetail; pendingDetail = null; landReady = true; if (flatGround.parent) { scene.remove(flatGround); scene.add(land.ground); } f(); flagged = 0; }
     nRing = nFill = nShadow = nBody = nBall = nFig = nClub = 0;
+    for (const g of gParts) g.count = 0;
     frameDt = Math.min(0.1, Math.max(0, time - lastTime)); lastTime = time;
     for (let i = 0; i < chars.length; i++) if (chars[i]) chars[i].root.visible = false;
     /* the player and the two machines */
@@ -1342,7 +1372,8 @@ export function createRenderer(canvas, map, cfg) {
     if (moving) face = Math.atan2(p.vx, -p.vy);                   // the picture's heading only; the sim never sees it
     const bob = moving && p.mode === 'walk' ? Math.abs(Math.sin(time * 11)) * 0.14 : 0;
     player.visible = false;
-    figure(px, py, p.mode === 'walk' ? 0 : 0.42, face, p.mode !== 'walk' ? 3 : moving ? 1 : 0, 0, time, cHero, PANTS[0], SKINS[0], cHeroCap, 250);
+    const G = gearOf(S);
+    figure(px, py, p.mode === 'walk' ? 0 : 0.42, face, p.mode !== 'walk' ? 3 : moving ? 1 : 0, 0, time, G.shirt, G.pants, G.skin, G.cap, 250, G);
     cart.position.set(cx, hAt(cx, cy), -cy); mower.position.set(mx, hAt(mx, my), -my);
     for (const c of cartParts) {
       const want = cartLv >= c.lv;
