@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 11,
+  version: 12,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -165,6 +165,15 @@ export const CONFIG = Object.freeze({
   ],
   season: { cheers: 17, step: 1, nights: 7 },
 
+  /* RENT. Mrs. Petrakis takes it at close every `day` (6 is Sunday): `base`, plus `perChapter` for each
+     chapter past the first, plus whatever the lease has added. Short and she comes by in the morning. */
+  rent: { day: 6, base: 250, perChapter: 150, lateFee: 0.25 },
+
+  /* THE RIVAL. The Velvet opens across the street in Chapter 2 (a story beat). Each night it keeps
+     `pull` of your crowd. When your reputation beats theirs the pull shrinks by `shrink`, and when it
+     does not it grows by `grow`, between `min` and `max`. Their reputation climbs by `repStep` a night. */
+  rival: { name: 'The Velvet', pull: 0.12, min: 0.03, max: 0.32, grow: 0.015, shrink: 0.02, rep: 3.9, repStep: 0.015, repMax: 4.7 },
+
   /* CHEERS. Up to three a night: one for the night's goal and one for each of
      the night's two asks. Two asks are drawn each night from the open ones.
      Each asks for `base` plus `step` for every chapter or season past the first
@@ -202,6 +211,7 @@ export const CONFIG = Object.freeze({
       hale:  { name: 'Inspector Hale', role: 'The health department', shirt: 0xe8e8e8, pants: 0x30353d },
       tommy: { name: 'Cousin Tommy', role: 'Family. Unfortunately.', shirt: 0xe07a2a, pants: 0x34507a },
       ruth:  { name: 'Ruth', role: 'Runs the neighborhood paper', shirt: 0x2f8a8a, pants: 0x4a3a2a },
+      vince: { name: 'Vince', role: 'Owns The Velvet, across the street', shirt: 0x5a1a6a, pants: 0x111111 },
     },
     visit: { speed: 1.7, sayS: 3.5 },   // how fast they walk in, and how long their answer stays up
     cards: {
@@ -262,7 +272,49 @@ export const CONFIG = Object.freeze({
           { label: 'Let them play', say: 'Their friends all come. Their friends drink.', tomorrow: { walkIn: { party: 6 }, patience: 0.95 } },
           { label: 'Jukebox only', say: 'The jukebox does not ask for a cut.' },
         ] },
+      /* RENT: the lease, and a short week. Only drawn when its `flag` is set. */
+      lease: { who: 'land', beat: 1, chapter: 2, text: 'Mrs. Petrakis says the lease is up. The rent goes up with it.',
+        choices: [
+          { label: 'Sign it', say: 'She almost smiles. Almost.', rentUp: 100 },
+          { label: 'Ask for a better deal', test: ['roofFixed', 'honest'], pass: { say: 'You kept the place up. She meets you halfway.', rentUp: 50 }, fail: { say: 'She does not like being asked.', rentUp: 150, rep: -0.03 } },
+        ] },
+      leaseThree: { who: 'land', beat: 1, chapter: 3, text: 'Mrs. Petrakis has seen the crowds. She has a new lease.',
+        choices: [
+          { label: 'Sign it', say: 'Business is business.', rentUp: 150 },
+          { label: 'Sign for three years', say: 'More now. Steady after.', rentUp: 200, flag: 'longLease' },
+        ] },
+      /* THE RIVAL: Vince and The Velvet */
+      velvet: { who: 'vince', beat: 2, chapter: 2, text: 'Vince opened The Velvet across the street. Velvet ropes. Sixteen dollar cocktails. He came to say hi.',
+        choices: [
+          { label: 'Buy him a beer', say: 'Vince drinks it. He says it is cute in here.', flag: 'rivalOpen', rival: -0.02, cash: -5 },
+          { label: 'Tell him to get out', say: 'He laughs all the way across the street.', flag: 'rivalOpen', rival: 0.02, rep: 0.02 },
+        ] },
+      poach: { who: 'vince', chapter: 2, flag: 'rivalOpen', text: 'Vince is handing out free shot cards to your regulars on the sidewalk.',
+        choices: [
+          { label: 'A free round for the regulars', say: 'They stay. They remember.', cash: -80, rival: -0.04, tomorrow: { kinds: { regular: 2 } } },
+          { label: 'Let them go', say: 'A few go. A few come back.', rival: 0.03 },
+        ] },
+      vinceHire: { who: 'vince', chapter: 3, flag: 'rivalOpen', text: 'Vince tried to hire away your staff. They told you about it.',
+        choices: [
+          { label: 'Give them a raise', say: 'They stay. Vince sulks.', cash: -150, rival: -0.03 },
+          { label: 'Wish them luck', test: ['team', 'clean'], pass: { say: 'They stay anyway. They like it here.', rival: -0.02 }, fail: { say: 'Nobody leaves. Everybody asks for more.', tomorrow: { patience: 0.9 } } },
+        ] },
+      vinceOffer: { who: 'vince', chapter: 4, flag: 'rivalOpen', text: 'Vince wants to buy you out. He says it nicely. Twice.',
+        choices: [
+          { label: 'Not for sale', say: 'The whole bar hears you say it.', rep: 0.08, tomorrow: { kinds: { regular: 3 } } },
+          { label: 'Throw him out', say: 'Earl holds the door.', rival: -0.04, rep: 0.03 },
+        ] },
       /* follow ups: a choice comes back */
+      rentShort: { who: 'land', follow: true, text: 'Mrs. Petrakis came for the rent. You are short.',
+        choices: [
+          { label: 'Pay what you have, the rest late', say: 'She writes it in a little book. With a fee.', late: true },
+          { label: 'Borrow from Tommy', say: 'Tommy pays her. Tommy will remember.', cash: 300, later: { card: 'tommyCollects', in: 5 } },
+        ] },
+      tommyCollects: { who: 'tommy', follow: true, text: 'Tommy wants his money back. With a little extra.',
+        choices: [
+          { label: 'Pay him back', say: 'Square. Tommy hugs you too long.', cash: -340 },
+          { label: 'Give him shifts instead', say: 'Tommy works the door. Tommy loves the door.', tomorrow: { crowd: 1.1, patience: 0.9 }, cash: -150 },
+        ] },
       ringBack: { who: 'tommy', follow: true, text: 'A shaking guy asks about a ring. It was his grandmother\'s.',
         choices: [ { label: 'Hand it over', say: 'He proposes at the bar. She says yes. Everyone cheers.', cash: 100, rep: 0.05 } ] },
       earlPays: { who: 'earl', follow: true, text: 'Earl slaps an envelope on the bar. His tab. Every cent.',
