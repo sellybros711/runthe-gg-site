@@ -280,3 +280,26 @@ test('a day from a page a version behind is kept: the server plays it again unde
   assert.equal(db.shifts.length, 1, 'filed, not refused');
   assert.equal(r.json.course.shiftsFiled, 1);
 });
+
+test('the store: a refused day is kept on the device and sent again on the next open; refused twice, it is dropped', async () => {
+  const db = memoryDb(), who = { id: 'u1' }, storage = mem();
+  let p = page(db, who, storage);
+  await p.store.sync();
+  const course = p.store.course(), { end } = play(course);
+  assert.equal(await p.store.finish(end, [[3, 'cash', 5000]], false), 'held', 'refused once: held');
+  assert.equal(p.store.pending(), 1, 'the day is still on the device');
+  p = page(db, who, storage);                                   // the next time the page opens
+  assert.equal(await p.store.sync(), 'refused', 'refused again: dropped');
+  assert.equal(p.store.pending(), 0);
+  assert.equal(db.shifts.length, 0);
+});
+
+test('the store: a server that is down keeps the day for later', async () => {
+  const db = memoryDb(), who = { id: 'u1' }, storage = mem(), w = wire(db, who);
+  const down = async (url, o) => (/shift/.test(url) ? { status: 503, json: async () => ({ error: 'database' }) } : w.fetchFn(url, o));
+  const store = createStore({ cfg: CONFIG, map: MAP, storage, fetchFn: down, auth: w.auth, randomSeed: () => 5 });
+  await store.sync();
+  const { end, log } = play(store.course());
+  assert.equal(await store.finish(end, log, false), 'offline');
+  assert.equal(store.pending(), 1);
+});

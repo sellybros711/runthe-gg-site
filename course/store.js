@@ -21,6 +21,7 @@ import { newCourse, migrateCourse } from './sim.js?v=28';
 export const KEY = 'rtc_course_v1';
 export const QUEUE_MAX = 30;
 
+export const HOLD_TRIES = 2;
 export function createStore({ cfg, map, api = '/api/course/', fetchFn, storage, auth, randomSeed }) {
   const doFetch = fetchFn || ((u, o) => fetch(u, o));
   const ls = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
@@ -56,7 +57,12 @@ export function createStore({ cfg, map, api = '/api/course/', fetchFn, storage, 
       if (r.status === 200 && r.body && r.body.course) { d.queue.shift(); if (!d.queue.length) d.course = r.body.course; write(); continue; }
       if (r.status === 409 && r.body && r.body.course) { d.queue = []; d.course = r.body.course; write(); return 'server'; }
       if (r.status === 401) return 'signedout';
-      /* a shift the server will not run (an old version, a bad log): drop the queue, take the server's course */
+      if (r.status >= 500) return 'offline';             // the server or its database is down: keep the day, try again later
+      /* A shift the server will not run. A played day is never dropped on the first refusal (2026-12-01: the owner lost
+         one): it stays on this device and is sent again the next time the page opens. Refused HOLD_TRIES times, it is
+         dropped and the server's course is taken, so one bad day can never block the account for good. */
+      q.tries = (q.tries | 0) + 1;
+      if (q.tries < HOLD_TRIES) { write(); return 'held'; }
       d.queue = []; write();
       const s = await call('state?seed=' + d.course.seed);
       if (s && s.status === 200 && s.body && s.body.course) { d.course = s.body.course; write(); }

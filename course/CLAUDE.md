@@ -19,6 +19,9 @@ The site rules in the root `CLAUDE.md` apply too. `course/README.md` says how th
 - **The structure is the owner's** (2026-11-25; vault `games/course/course-structure.md`): a day of
   dawn, open, close and after hours; one pad a place, opening a card; every station run by hand
   first, then by a hire; real-time waits held off. A change against it needs the owner.
+- **Every player command is in `FILED`** (sim.js). The server's replay refuses any other, so a new command left out
+  makes every day that uses it unsaveable (it happened, 2026-12-01). A test reads `applyCommand` and fails on a
+  missing one, and replays a day with each kind. A refused day stays on the device and is sent again (store.js).
 - **Buying is a command** (`buy`, `end`), valid only from the place's own pad, so the server's replay
   buys exactly what the player bought.
 - **No guide opens by itself.** The goal line is part of the HUD.
