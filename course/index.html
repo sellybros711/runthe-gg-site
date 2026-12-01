@@ -227,6 +227,15 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 #resReg .good b{color:var(--ok)}
 #resReg .bad b{color:var(--bad)}
 #resReg .story{background:var(--gold);border-color:var(--deep);box-shadow:0 3px 0 var(--deep)}
+/* your course: its name and colours, in the menu */
+#brand{margin:10px 0 0;text-align:left}
+#brand label,#brand .bk{display:block;font:16px var(--display);color:var(--deep);margin:10px 0 6px}
+#brand .brow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+#brand .brow .btn{margin:0;width:auto;padding:0 18px}
+#bName{font:800 16px Nunito,system-ui,sans-serif;color:var(--deep);min-height:48px;border:2.5px solid var(--deep);border-radius:12px;padding:0 12px;background:#fff;min-width:0;width:100%}
+#brand .sw{display:flex;flex-wrap:wrap;gap:8px}
+#brand .sw button{width:44px;height:44px;border-radius:50%;border:3px solid var(--deep);box-shadow:0 3px 0 var(--deep);padding:0}
+#brand .sw button.on{outline:3px solid var(--flag);outline-offset:3px}
 #regs{margin:10px 0 0}
 #regs .reg{display:grid;grid-template-columns:1fr auto;gap:2px 10px;background:#fff;border:2px solid rgba(23,61,37,.14);border-radius:12px;padding:8px 12px;margin:0 0 6px}
 #regs .reg b{font:18px var(--display);color:var(--deep)}
@@ -323,6 +332,14 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
     <h2 id="menuTitle" class="brand"><img src="logo.svg?v=2" alt="" width="76" height="76"><svg viewBox="0 0 372 170" role="img" aria-label="Run The Course"><defs><linearGradient id="goldName" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset=".55" stop-color="#ffc21a"/><stop offset="1" stop-color="#f29a00"/></linearGradient></defs><g font-family="Lilita One,system-ui,sans-serif" text-anchor="middle" stroke-linejoin="round"><g font-size="70"><text x="186" y="74" fill="#0d2415" stroke="#0d2415" stroke-width="16">RUN THE</text><text x="186" y="67" fill="#173d25" stroke="#173d25" stroke-width="16">RUN THE</text><text x="186" y="67" fill="url(#goldName)" stroke="#fff8e6" stroke-width="2.4" paint-order="stroke">RUN THE</text></g><g font-size="86"><text x="186" y="160" fill="#0d2415" stroke="#0d2415" stroke-width="16">COURSE</text><text x="186" y="153" fill="#173d25" stroke="#173d25" stroke-width="16">COURSE</text><text x="186" y="153" fill="url(#goldName)" stroke="#fff8e6" stroke-width="2.4" paint-order="stroke">COURSE</text></g></g></svg></h2>
     <p id="acct"></p>
     <button class="btn small" id="signIn" type="button">Sign in</button>
+    <button class="btn plain small" id="brandBtn" type="button">Your course</button>
+    <div id="brand" hidden>
+      <label for="bName">Course name</label>
+      <div class="brow"><input id="bName" type="text" autocomplete="off" spellcheck="false" placeholder="Your course"><button class="btn small" id="bSave" type="button">Save</button></div>
+      <p class="bk">Club color</p><div class="sw" id="bClub"></div>
+      <p class="bk">Clubhouse roof</p><div class="sw" id="bRoof"></div>
+      <p class="bk">Clubhouse walls</p><div class="sw" id="bWall"></div>
+    </div>
     <button class="btn plain small" id="regsBtn" type="button">Your regulars</button>
     <div id="regs" hidden></div>
     <button class="btn plain small" id="howBtn" type="button">How it works</button>
@@ -358,6 +375,6 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <script src="/arcade/auth-ui.js?v=9"></script>
 <!-- the model loader (three.js addons) asks for "three" by name; this says which copy -->
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=55"></script>
+<script type="module" src="main.js?v=56"></script>
 </body>
 </html>

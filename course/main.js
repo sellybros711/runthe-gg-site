@@ -7,16 +7,16 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=19';
+import { CONFIG, GAME } from './config.js?v=20';
 import { MAP } from './map.js?v=12';
-import { castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=22';
+import { castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=23';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=17';
-import { createStore } from './store.js?v=17';
+import { makeBot } from './bot.js?v=18';
+import { createStore } from './store.js?v=18';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=43';
-import { paperOf, beatsOf } from './story.js?v=3';
+import { createRenderer } from './render.js?v=44';
+import { paperOf, beatsOf } from './story.js?v=4';
 import './land.js?v=5';   // fetched beside render.js, which uses it, not after it
 
 const $ = id => document.getElementById(id);
@@ -322,6 +322,23 @@ function paintAcct() {
 $('menuBtn').addEventListener('click', () => { paintAcct(); $('menu').classList.add('on'); paused = true; input.release(); });
 $('closeMenu').addEventListener('click', () => { $('menu').classList.remove('on'); paused = document.hidden; last = performance.now(); });
 $('howBtn').addEventListener('click', () => { $('how').hidden = !$('how').hidden; });
+/* YOUR COURSE in the menu: its name and colours. Each change is a 'brand' command, so it is saved and replayed. */
+const hex = n => '#' + n.toString(16).padStart(6, '0');
+function paintBrand() {
+  const B = cfg.brand, b = S.brand;
+  $('bName').maxLength = B.nameMax; if (document.activeElement !== $('bName')) $('bName').value = b.name;
+  for (const [id, key, pick] of [['bClub', 'club', v => v], ['bRoof', 'roof', v => v[0]], ['bWall', 'wall', v => v[0]]]) {
+    const box = $(id); box.textContent = '';
+    for (const k in B[key]) {
+      const btn = document.createElement('button'); btn.type = 'button'; btn.style.background = hex(pick(B[key][k])); btn.setAttribute('aria-label', k);
+      if (b[key] === k) btn.className = 'on';
+      btn.addEventListener('click', () => setBrand(key, k)); box.append(btn);
+    }
+  }
+}
+function setBrand(key, val) { command(S, 'brand', key, val); step(S, ctx); if (R) R.rebuild(S, ctx); paintBrand(); }
+$('brandBtn').addEventListener('click', () => { const box = $('brand'); box.hidden = !box.hidden; if (!box.hidden) paintBrand(); });
+$('bSave').addEventListener('click', () => { setBrand('name', $('bName').value); banner(S.brand.name ? S.brand.name + ' it is' : 'Name cleared', 1800); });
 /* YOUR REGULARS in the menu: everyone you have met, what they care about, their mood and their visits */
 $('regsBtn').addEventListener('click', () => {
   const box = $('regs'); box.hidden = !box.hidden;

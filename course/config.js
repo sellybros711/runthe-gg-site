@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 17,
+  version: 18,
   schema: 1,
 
   shift: {
@@ -120,6 +120,16 @@ export const CONFIG = {
     /* once the rival is across the road, it can run a sale: `sale.bookings` fewer groups that day */
     oddsRival: { outing: 0.25, rain: 0.2, heat: 0.2, critic: 0.15, sale: 0.2 },
     outing: { bookings: 0.3 }, rain: { greens: 25 }, heat: { snack: 2, wait: 0.8 }, critic: { weight: 4 }, sale: { bookings: 0.25 }
+  },
+
+  /* YOUR COURSE'S NAME AND COLOURS (the owner, 2026-12-01: "Name and colors"). From the menu, any time. The name
+     (up to `nameMax` letters, digits, spaces and . ' &) is on the gate sign, in the paper and in the menu. The club
+     colour is on the flags, awnings, carts and umbrellas; the roof and walls are the clubhouse's (two shades each). */
+  brand: {
+    nameMax: 24,
+    club: { orange: 0xff6a13, red: 0xd63a2f, blue: 0x2f6fd0, green: 0x2f8a5a, purple: 0x7a4fc2, gold: 0xe9b93a, navy: 0x23395b },
+    roof: { green: [0x2f6b52, 0x3a7d60], slate: [0x3b4a5a, 0x4c5d6e], red: [0x8f3a2c, 0xa3473a], blue: [0x2c4f7a, 0x3a6290], brown: [0x6b4a32, 0x7d5a3f] },
+    wall: { cream: [0xf6efe0, 0xfff3d6], white: [0xf4f4f0, 0xffffff], sand: [0xe6d2a8, 0xf0dfba], sage: [0xd2e0cb, 0xdeead8], grey: [0xd3d7db, 0xe2e6ea] }
   },
 
   /* DECOR YOU PLACE (the owner, 2026-12-01: "Decor you place"). After hours the Clubhouse card opens the decor

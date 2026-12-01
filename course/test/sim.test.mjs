@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt } from '../sim.js';
+import { brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -969,4 +969,16 @@ test('decor: placed after hours where nothing else is, paid for, a better look, 
   command(S, 'undeco', 0); step(S, ctx);
   assert.equal(S.deco.length, 0);
   assert.equal(S.cash, cash - D.kinds.fountain.cost + Math.round(D.kinds.fountain.cost * D.refund));
+});
+
+test('your course: a name and colours, any time, cleaned, saved, and read back by the server', () => {
+  const c = later(3, 4), ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP);
+  command(S, 'brand', 'name', '  Maple <b>Hills</b> & Co.!!  '); command(S, 'brand', 'club', 'navy'); command(S, 'brand', 'roof', 'red');
+  command(S, 'brand', 'wall', 'not-a-colour'); step(S, ctx);
+  assert.deepEqual(S.brand, { name: 'Maple bHillsb & Co.', club: 'navy', roof: 'red', wall: 'cream' });
+  command(S, 'brand', 'name', 'x'.repeat(60)); step(S, ctx);
+  assert.equal(S.brand.name.length, CONFIG.brand.nameMax);
+  const end = endShift(S, ctx, c);
+  assert.equal(end.course.brand.club, 'navy');
+  assert.deepEqual(brandOf({ name: 'Ok', club: 'nope', roof: 'blue' }, CONFIG), { name: 'Ok', club: 'orange', roof: 'blue', wall: 'cream' });
 });
