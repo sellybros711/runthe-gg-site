@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt } from '../sim.js';
+import { rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -569,7 +569,7 @@ test('later days draw every kind of group and every event, and the tee sheet is 
   const kinds = new Set(), events = new Set();
   for (let seed = 1; seed <= 200; seed++) { const S = startShift(later(seed, 6), CONFIG, MAP); events.add(S.event); for (const g of S.groups) kinds.add(g.type); }
   assert.deepEqual([...kinds].sort(), Object.keys(CONFIG.golfers.typeOdds).sort());
-  assert.deepEqual([...events].sort(), ['', ...Object.keys(CONFIG.events.odds)].sort());
+  assert.deepEqual([...events].sort(), ['', ...Object.keys(6 >= CONFIG.rival.fromDay ? CONFIG.events.oddsRival : CONFIG.events.odds)].sort());
   /* kinds and events come from their own stream: with events off, the arrivals and sizes do not move */
   const off = clone(CONFIG); off.events.chance = 0;
   const c = withEvent('heat'), a = startShift(c, CONFIG, MAP), b = startShift(c, off, MAP);
@@ -890,4 +890,26 @@ test('a happy regular brings a friend, and every cast member has all their lines
   const g = S.groups.find(q => q.reg === 'dale'), g0 = base.groups.find(q => q.reg === 'dale');
   assert.equal(g.size, Math.min(4, g0.size + (g0.size < 4 ? 1 : 0)));
   for (const k of RG.cast) { for (const f of ['name', 'hi', 'happy', 'sad']) assert.ok(k[f], k.id + ' ' + f); for (const a of RG.arcs) assert.ok(k.arc[a], k.id + ' arc ' + a); assert.ok(RG.likes[k.likes] && CONFIG.golfers.types[k.type]); }
+});
+
+test('the rival: across the road from its day, climbing to its cap, and it moves your bookings both ways', () => {
+  const R = CONFIG.rival;
+  assert.equal(rivalStars(CONFIG, R.fromDay - 1, 'muni'), 0);
+  assert.equal(rivalStars(CONFIG, R.fromDay, 'muni'), R.start);
+  assert.equal(rivalStars(CONFIG, 9999, 'muni'), R.cap.muni);
+  assert.equal(rivalStars(CONFIG, 9999, 'public'), R.cap.public);
+  assert.equal(rivalPull(CONFIG, 3, 0), 1, 'no rival, no pull');
+  assert.equal(rivalPull(CONFIG, 5, 2), 1 + R.gain);
+  assert.equal(rivalPull(CONFIG, 2, 5), 1 - R.loss);
+  const ahead = later(4, 20), behind = later(4, 20);
+  ahead.stars = 4.5; behind.stars = 2.5;
+  const off = clone(CONFIG); off.events.chance = 0;
+  assert.ok(startShift(ahead, off, MAP).groups.length > startShift(behind, off, MAP).groups.length);
+  for (let seed = 1; seed < 400; seed++) {
+    const c = later(seed, R.fromDay + 1), S = startShift(c, CONFIG, MAP);
+    if (S.event !== 'sale') continue;
+    assert.ok(S.groups.length < startShift(c, off, MAP).groups.length, 'a sale across the road books fewer groups');
+    return;
+  }
+  assert.fail('no seed gives a sale');
 });

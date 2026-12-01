@@ -310,7 +310,8 @@ export function startShift(course, cfg, map) {
   /* The day's event and each group's kind come from their own stream, so the tee sheet is the
      same sheet with or without them. */
   const ev = cfg.events, R2 = { rng: mixSeed(S.seed, 7919) };
-  if (no >= ev.fromDay && rngNext(R2) < ev.chance) S.event = rngPick(R2, ev.odds);
+  if (no >= ev.fromDay && rngNext(R2) < ev.chance) S.event = rngPick(R2, no >= cfg.rival.fromDay ? ev.oddsRival : ev.odds);
+  S.rival = rivalStars(cfg, no, course.tier);
   for (const h of course.holes) if (h.open) { S.greens[h.ord] = S.event === 'rain' ? clamp(h.green - ev.rain.greens, 0, 100) : h.green; S.mow[h.ord] = 0; S.teeQ[h.ord] = []; S.busy[h.ord] = 0; }
   if (S.event === 'rain' && S.pg > 0) S.pg = clamp(S.pg - ev.rain.greens, 0, 100);
   for (const id in cfg.economy.pads) {
@@ -324,7 +325,8 @@ export function startShift(course, cfg, map) {
   /* The tee sheet: bookings scale with the star rating, and with the clubhouse. */
   const g = cfg.golfers;
   const n = Math.max(2, Math.round(g.groupsDay1 * (1 + g.bookingsPerStar * (course.stars - cfg.stars.start))
-    * (1 + cfg.economy.upgrades.parking.bookings * extra(S, cfg, 'parking')) * (S.event === 'outing' ? 1 + ev.outing.bookings : 1) * (1 + cfg.economy.tiers[S.tierDay].bookings)));
+    * (1 + cfg.economy.upgrades.parking.bookings * extra(S, cfg, 'parking')) * (S.event === 'outing' ? 1 + ev.outing.bookings : 1) * (1 + cfg.economy.tiers[S.tierDay].bookings)
+    * rivalPull(cfg, course.stars, S.rival) * (S.event === 'sale' ? 1 - ev.sale.bookings : 1)));
   const span = (sh.lastTeeS - sh.firstTeeS) / Math.max(1, n - 1);
   for (let i = 0; i < n; i++) addGroup(S, cfg, Math.round((sh.dawnS + sh.firstTeeS + span * i + (rngNext(S) - 0.5) * span * 0.4) * r));
   if (no <= g.gentleDays) for (const q of S.groups) if (q.pace === 'verySlow') q.pace = 'slow';
@@ -937,6 +939,18 @@ function release(S, g) {
   let i = S.queue.indexOf(g.id); if (i >= 0) S.queue.splice(i, 1);
   for (const ord in S.teeQ) { i = S.teeQ[ord].indexOf(g.id); if (i >= 0) S.teeQ[ord].splice(i, 1); if (S.busy[ord] === g.id) S.busy[ord] = 0; }
 }
+/* THE RIVAL (config rival): its star rating on day `no`, 0 before it opens, and what it does to your bookings */
+export function rivalStars(cfg, no, tier) {
+  const R = cfg.rival;
+  if (no < R.fromDay) return 0;
+  const v = R.start + R.perDay * (no - R.fromDay), cap = R.cap[tier] || R.cap.muni;
+  return Math.round((v < cap ? v : cap) * 100) / 100;
+}
+export function rivalPull(cfg, stars, rival) {
+  if (!rival) return 1;
+  return 1 + clamp((stars - rival) * cfg.rival.swing, -cfg.rival.loss, cfg.rival.gain);
+}
+
 /* YOUR REGULARS (config regulars). Their own seed stream, so the tee sheet, sizes and kinds are the same
    with or without them. Today: meet the next one in the cast every meetEvery days, then hand up to maxDay of
    those not sitting out a group each, the one met today first. */
@@ -1113,7 +1127,7 @@ export function endShift(S, ctx, course) {
     no: S.no, seed: S.seed, v: S.v, rounds: t.rounds, golfers: t.golfers,
     cash: t.fees - t.refunds + t.tips + t.extras, fees: t.fees - t.refunds, tips: t.tips, extras: t.extras, spent: t.spent,
     upgrades: t.upgrades, hires: t.hires, walkOffs: t.walkOffs, avgRoundS: t.rounds ? Math.round(t.roundS / t.rounds * 10) / 10 : 0, low: t.low, aces: t.aces,
-    event: S.event, bonus: t.bonus, tier: S.tier, opened: [],
+    event: S.event, bonus: t.bonus, tier: S.tier, opened: [], rival: S.rival,
     stars0: S.stars0, stars: S.stars, goal: S.goal, goalMet: t.fees - t.refunds + t.tips + t.extras >= S.goal,
     stuck: t.stuck, cutOff: t.cutOff, cashAfter: S.cash, ticks: S.tick
   };
