@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 12,
+  version: 13,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -164,6 +164,9 @@ export const CONFIG = Object.freeze({
     { n: 5, name: 'The Institution', unlock: { seats: 38, hires: 3 }, cheers: 17, nights: 7 },
   ],
   season: { cheers: 17, step: 1, nights: 7 },
+
+  /* CLAIM: the limits a bar kept on a device must sit inside to move into an account (functions/_bar/api.js) */
+  claim: { maxNight: 400, maxCash: 1000000, maxBytes: 30000 },
 
   /* RENT. Mrs. Petrakis takes it at close every `day` (6 is Sunday): `base`, plus `perChapter` for each
      chapter past the first, plus whatever the lease has added. Short and she comes by in the morning. */

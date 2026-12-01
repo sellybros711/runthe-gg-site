@@ -254,6 +254,7 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 /* press feedback: everything you tap gives a little */
 .btn,.tile,.item,.bub,.tag,#decoTabs button,.lines .ln,#asks,#menuBtn,#meBtn,#dumpBtn{transition:transform .09s ease-out,filter .09s}
 .btn:active,.tile:active,.item:active:not(.locked),.bub:active,.tag:active,#decoTabs button:active,.lines .ln:active,#asks:active,#menuBtn:active,#meBtn:active,#dumpBtn:active{transform:scale(.95);filter:brightness(1.12)}
+.acct{font:750 13px/1.4 system-ui,sans-serif;color:var(--ink2);margin:-4px 0 12px}
 </style>
 </head>
 <body>
@@ -330,7 +331,9 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 <section id="menu" class="card glass" aria-label="Menu">
   <h2>Run The Bar</h2>
   <p>Your uncle left you The Corner Tap. Make it the best bar in town.</p>
+  <p id="acct" class="acct"></p>
   <div class="btns">
+    <button class="btn" id="signBtn" data-rtg-signin>Sign in to save your bar</button>
     <button class="btn ghost" id="howBtn">How it works</button>
     <button class="btn ghost" id="soundBtn">Sound: on</button>
     <button class="btn ghost" id="resetBtn">Start over</button>
@@ -360,6 +363,10 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
   <div class="btns"><button class="btn" id="howClose">Got it</button></div>
 </section>
 
-<script type="module" src="main.js?v=19"></script>
+<!-- the site's shared account: sign in once, every game knows you (Supabase, /arcade/auth.js) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="/arcade/auth.js?v=4"></script>
+<script src="/arcade/auth-ui.js?v=9"></script>
+<script type="module" src="main.js?v=21"></script>
 </body>
 </html>

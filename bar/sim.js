@@ -1261,16 +1261,31 @@ export function endNight(S, ctx, barIn) {
 }
 
 /* Re-run a night from its bar and command log. Same rules, same answer. */
-export function replay(bar, log, cfg, mapIgnored, maxTicks = 40000) {
+/* THE NIGHT AGAIN, from the bar it started from and its command log: the server's copy of what happened.
+ * Before the sign is flipped and after the night's card, a tick where nobody moves changes nothing but
+ * the clock, so an idle stretch is skipped to the next command. A player can leave Decorate open for an
+ * hour and the night still replays, quickly and the same. Only a log that is out of order, or one that
+ * never reaches the end of the night, is refused. */
+export function replay(bar, log, cfg, mapIgnored, maxTicks) {
+  if (!Array.isArray(log)) return null;
   const b = upgradeBar(bar, cfg);
   const ctx = makeCtx(b, cfg), S = startNight(b, cfg);
+  const last = log.length ? log[log.length - 1][0] : 0;
+  const cap = maxTicks || (last + 20000);
   let i = 0;
-  while (!S.done && S.tick < maxTicks) {
+  while (!S.done && S.tick < cap) {
     while (i < log.length && log[i][0] === S.tick) { S.queue.push(log[i].slice(1)); i++; }
     if (i < log.length && log[i][0] < S.tick) return null;
+    if (!S.queue.length && i < log.length && idle(S)) { S.tick = log[i][0]; continue; }
     step(S, ctx);
   }
-  return S.done ? { S, result: S.result } : null;
+  return S.done ? { S, ctx, result: S.result } : null;
+}
+/* nothing in the room can change this tick: no one is in, nobody walks, nothing wears off */
+export function idle(S) {
+  const P = S.player;
+  return (S.phase === 'open' || S.phase === 'closed' || S.phase === 'after') && !S.patrons.length && !S.fight && !S.kitchen.length
+    && !P.path.length && !P.walking && !P.task && !P.pouring && P.stun <= 0 && S.me.buzz <= 0 && S.staff.every(V => !V.path.length && !V.pour);
 }
 
 /* ---------------------------------------------------------------- reading the night */

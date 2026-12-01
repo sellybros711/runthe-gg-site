@@ -2360,9 +2360,17 @@
     }
   },
   "bar/index.html": {
+    "/arcade/auth.js": {
+      "v": "4",
+      "sha": "c71a149f3b8da69e"
+    },
+    "/arcade/auth-ui.js": {
+      "v": "9",
+      "sha": "1891cdfef9c19253"
+    },
     "main.js": {
-      "v": "19",
-      "sha": "24b80c41e87c0a57"
+      "v": "21",
+      "sha": "3e93a6c203bb810d"
     }
   },
   "baseball/index.html": {
@@ -3507,24 +3515,24 @@
   },
   "bar/main.js": {
     "config.js": {
-      "v": "12",
-      "sha": "9809ae0d74773ea5"
+      "v": "13",
+      "sha": "532289b349f2caca"
     },
     "map.js": {
       "v": "4",
       "sha": "0ab56cc611a7fe30"
     },
     "sim.js": {
-      "v": "11",
-      "sha": "a6c56ab26ea1a216"
+      "v": "12",
+      "sha": "af7a1333a713f783"
     },
     "bot.js": {
-      "v": "9",
-      "sha": "54b4b920d9397bd3"
+      "v": "10",
+      "sha": "e6d8cba453fa3665"
     },
     "store.js": {
-      "v": "1",
-      "sha": "ee0300afe3c491ea"
+      "v": "3",
+      "sha": "714c21c961b7ee69"
     },
     "render.js": {
       "v": "12",
@@ -3677,8 +3685,14 @@
   },
   "bar/bot.js": {
     "sim.js": {
-      "v": "11",
-      "sha": "a6c56ab26ea1a216"
+      "v": "12",
+      "sha": "af7a1333a713f783"
+    }
+  },
+  "bar/store.js": {
+    "sim.js": {
+      "v": "12",
+      "sha": "af7a1333a713f783"
     }
   },
   "bar/render.js": {

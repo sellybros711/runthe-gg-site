@@ -166,11 +166,26 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 - **The camera** comes lower on a wide screen (40 degrees, a phone stays at 47) so the room fills it.
 - **Pop-ups** are dark pills and cards you can read over the room, and everything you tap gives a little.
 
+## Server saves (2026-12-01)
+
+- **Signed in** (the site's shared account), the bar lives on the server (`supabase/193_bar.sql`, table
+  `bar_bars`, one row a filed night in `bar_nights`). When a night ends the page files its number, its
+  command log and its checksum to `POST /api/bar/night`. The server plays the night again with `bar/sim.js`
+  from the bar it has stored and keeps its own bar. The page's checksum is only compared.
+- **Local first** (`store.js`): the bar and every unfiled night are in localStorage. A guest plays on the
+  device; on sign in, an account that never played takes the guest's nights, each replayed. An older save
+  (the bar only) moves over once as a claim (`/api/bar/claim`, inside `claim` limits). An account that
+  already has a bar keeps it. Start over, signed in, asks the server (`/api/bar/reset`).
+- **Never dropped**: a refused night stays on the device and is sent again; the bar plays on. A night is
+  never refused for a version. After hours, idle ticks are skipped in the replay, so a night left open
+  for hours still files quickly.
+- The menu says who is playing and whether the bar is saved, with a Sign in button.
+
 ## Scripts
 
 ```
 node bar/test/serve.mjs                   play locally at http://localhost:8790/bar/ (?debug for the frame rate)
-node --test bar/test/*.test.mjs           determinism, rides, water, the pour, buying, decorating, expanding, feats, the server
+node --test bar/test/*.test.mjs           determinism, rides, water, the pour, buying, decorating, the story, server saves
 node bar/headless.mjs --nights 20         twenty nights with no renderer; every replay must match
 node bar/check-posture.mjs                unlisted, linked from nowhere
 node bar/test/check-browser.mjs           a whole night at 390x844 and 1440x900 in Chromium
