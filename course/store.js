@@ -8,7 +8,8 @@
  *
  * LOCAL FIRST. The course and any unfiled shifts are in localStorage, so a
  * guest can play, a dropped connection loses nothing, and a refresh mid-shift
- * starts that same day again (its seed comes from the course).
+ * picks the day up where it was: the day in progress (its command log and tick)
+ * is kept on the device as it is played (DAY_KEY) and run up to that tick again.
  *
  * A GUEST'S COURSE IS CLAIMED ON SIGN IN. Unfiled shifts are kept in order,
  * up to QUEUE_MAX. When the account has no course yet, they are filed one by
@@ -16,12 +17,13 @@
  * keeps it: the server's copy wins.
  *
  * A day played with a debug tool is never saved, here or anywhere. */
-import { newCourse, migrateCourse } from './sim.js?v=35';
+import { newCourse, migrateCourse } from './sim.js?v=36';
 
 export const KEY = 'rtc_course_v1';
 export const QUEUE_MAX = 30;
 
 export const HOLD_TRIES = 2;
+export const DAY_KEY = 'rtc_day_v1';   // the day in progress: its seed, number, command log and tick (on this device only)
 export function createStore({ cfg, map, api = '/api/course/', fetchFn, storage, auth, randomSeed }) {
   const doFetch = fetchFn || ((u, o) => fetch(u, o));
   const ls = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
@@ -32,7 +34,7 @@ export function createStore({ cfg, map, api = '/api/course/', fetchFn, storage, 
     if (mem) return mem;
     let d = null;
     try { d = JSON.parse(ls.getItem(KEY)); } catch (e) { d = null; }
-    if (!d || !Array.isArray(d.queue) || !migrateCourse(d.course, cfg, map)) d = fresh();
+    if (!d || !Array.isArray(d.queue) || !migrateCourse(d.course, cfg, map)) { mem = d = fresh(); write(); return d; }   // kept at once, so a reload on day one finds the same course
     return (mem = d);
   }
   function write() { try { ls.setItem(KEY, JSON.stringify(mem)); } catch (e) { /* a browser that will not save keeps the session in memory */ } }
@@ -104,6 +106,10 @@ export function createStore({ cfg, map, api = '/api/course/', fetchFn, storage, 
       if (!who()) return Promise.resolve('device');
       return once(() => drain(d));
     },
-    reset() { mem = fresh(); write(); return mem.course; }
+    /* THE DAY IN PROGRESS, on this device only (nothing is sent): kept as the player plays, read back on a reload */
+    keepDay(d) { try { ls.setItem(DAY_KEY, JSON.stringify(d)); } catch (e) { /* no room: the day restarts on a reload, as before */ } },
+    dayOf() { let d = null; try { d = JSON.parse(ls.getItem(DAY_KEY)); } catch (e) { d = null; } return d && typeof d === 'object' ? d : null; },
+    dropDay() { try { ls.removeItem(DAY_KEY); } catch (e) { /* nothing kept */ } },
+    reset() { mem = fresh(); write(); try { ls.removeItem(DAY_KEY); } catch (e) { /* nothing kept */ } return mem.course; }
   };
 }

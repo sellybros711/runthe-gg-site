@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { FILED, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost } from '../sim.js';
+import { FILED, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -1315,4 +1315,21 @@ test('staff who grow: a level every week on the job, then training; seasons: Cou
   r = night(lose); assert.equal(r.e.result.season.won, false); assert.equal(r.e.result.season.prize, Math.round(Z.prize.public * Z.runnerUp / 5) * 5);
   const mid = clone(s); mid.shiftsFiled = 3; r = night(mid); assert.equal(r.e.result.season, undefined); assert.equal(r.e.course.season.days, Z.length);
   const p = play(s); assert.equal(replay(s, clone(p.S.log), CONFIG, MAP).result.checksum, p.end.result.checksum);
+});
+
+test('auto save: a day stopped part way resumes at the same tick and ends exactly as if it had never stopped (the owner, 2026-12-01)', () => {
+  for (const [seed, frac] of [[5, 0.3], [9, 0.7]]) {
+    const c = newCourse(CONFIG, MAP, seed); c.shiftsFiled = 12; c.cash = 900;
+    const whole = play(c);
+    const ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP), bot = makeBot(), stop = Math.floor(whole.S.tick * frac);
+    while (S.tick < stop) { bot(S, ctx); step(S, ctx); }
+    const back = resume(c, clone(S.log), S.tick, CONFIG, MAP);
+    assert.ok(back, 'it resumes'); assert.equal(back.S.tick, S.tick); assert.equal(back.S.cash, S.cash); assert.deepEqual(back.S.player, S.player);
+    const bot2 = makeBot(); while (!back.S.done) { bot2(back.S, back.ctx); step(back.S, back.ctx); }
+    assert.equal(endShift(back.S, back.ctx, c).result.checksum, whole.end.result.checksum, 'seed ' + seed + ': the same day');
+  }
+  /* a log that does not fit is refused, and the page starts the day fresh */
+  const c = newCourse(CONFIG, MAP, 2);
+  assert.equal(resume(c, [[5, 'cash', 5000]], 10, CONFIG, MAP), null);
+  assert.equal(resume(c, [[50, 'end']], 10, CONFIG, MAP), null, 'a command after the kept tick');
 });

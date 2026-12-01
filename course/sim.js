@@ -1574,6 +1574,22 @@ export function endShift(S, ctx, course) {
    'spawn') are not. A new player command that is not added here makes every day that uses it unsaveable
    (2026-12-01: decor, names and shapes were missed), so a test files a shift with each one. */
 export const FILED = ['dir', 'goto', 'exit', 'buy', 'end', 'design', 'deco', 'undeco', 'brand', 'shape', 'choose'];
+/* RESUME A DAY IN PROGRESS (the owner, 2026-12-01: "auto saving ... so you don't lose progress"). The page keeps the
+   day's command log and its tick on the device; a reload runs the same shift up to that tick, so the player is back
+   exactly where they were. Same checks as the replay. Null when the log does not fit. */
+export function resume(course, log, tick, cfg, map) {
+  if (!Array.isArray(log) || log.length > 6000 || !Number.isInteger(tick) || tick < 0) return null;
+  const ctx = makeCtx(course, cfg, map), S = startShift(course, cfg, map), sh = cfg.shift;
+  const cap = (sh.dawnS + sh.openS + sh.closeMaxS + sh.afterMaxS) * sh.tick + 10;
+  if (tick > cap) return null;
+  let last = 0;
+  for (const c of log) {
+    if (!Array.isArray(c) || c.length < 2 || c.length > 4 || !Number.isInteger(c[0]) || c[0] < last || c[0] > tick || !FILED.includes(c[1])) return null;
+    last = c[0]; S.log.push(c); S.pending.push(c);
+  }
+  while (!S.done && S.tick < tick) step(S, ctx);
+  return S.done ? null : { S, ctx };
+}
 export function replay(course, log, cfg, map, maxLog) {
   if (!Array.isArray(log) || log.length > (maxLog || 6000)) return null;
   const ctx = makeCtx(course, cfg, map), S = startShift(course, cfg, map), sh = cfg.shift;

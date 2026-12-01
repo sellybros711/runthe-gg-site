@@ -14,7 +14,7 @@
  *   under 150 draw calls and 100,000 triangles with the real models in, every control 44 by 44
  *   what it takes to start playing is under 2 MB and under 3 s on a 4G link;
  *   the model packs load behind that and are counted apart
- *   a guest's course is on the device; a refresh mid-shift starts that day again
+ *   a guest's course is on the device; a refresh mid-shift picks the day up where it was
  *   a guest's shift sends nothing; a signed in shift is filed once, and a
  *   second device gets the course
  *
@@ -153,10 +153,11 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.click('#howBtn'); ok(await page.evaluate(() => !document.getElementById('how').hidden), name + ': How to play did not open');
   await page.click('#closeMenu');
 
-  /* a refresh mid-shift starts that same day again */
+  /* a refresh mid-shift picks the same day up where it was (the owner, 2026-12-01: auto saving; until then it restarted) */
+  const pre = await sum(page);
   await page.reload(); await page.waitForFunction(() => window.__course && window.__course.state() && window.__course.state().tick > 0);
-  const re = await sum(page);
-  ok(re.no === 1 && re.tick < 60, name + ': a refresh did not restart day 1 (' + JSON.stringify(re) + ')');
+  const re = await sum(page), said = await page.evaluate(() => document.getElementById('banner').textContent);
+  ok(re.no === pre.no && re.tick >= pre.tick && /Picked up where you left off/.test(said), name + ': a refresh did not pick day ' + pre.no + ' up at tick ' + pre.tick + ' (' + JSON.stringify(re) + ', "' + said + '")');
 
   /* a whole shift on the goal line alone */
   await playShift(page);

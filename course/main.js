@@ -9,10 +9,10 @@
  * works is behind a button in the menu. */
 import { CONFIG, GAME } from './config.js?v=30';
 import { MAP } from './map.js?v=14';
-import { situationOf, castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=35';
+import { situationOf, castOf, netOf, resume, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=36';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=30';
-import { createStore } from './store.js?v=31';
+import { makeBot } from './bot.js?v=31';
+import { createStore } from './store.js?v=32';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
 import { createRenderer } from './render.js?v=49';
@@ -103,7 +103,10 @@ const whoOf = n => (n.critic ? 'The critic' : n.reg ? castOf(cfg, n.reg).name : 
 function begin() {
   course = store.course(); courseKey = keyOf(course);
   ctx = makeCtx(course, cfg, map); ctx.fx = fx;
-  S = startShift(course, cfg, map);
+  /* a day this device was in the middle of picks up where it was (store.keepDay): same course, same day */
+  const kept = store.dayOf(), back = kept && kept.seed === course.seed && kept.no === course.shiftsFiled + 1 ? resume(course, kept.log, kept.tick, cfg, map) : null;
+  if (back) { S = back.S; ctx = back.ctx; ctx.fx = fx; } else { S = startShift(course, cfg, map); store.dropDay(); }
+  keptAt = S.tick; keptLog = S.log.length;
   acc = 0; ended = false; goalKey = ''; bot = null; pin = null; cardFor = null; standing = null; standT = 0;
   $('endDay').style.display = 'none'; $('place').classList.remove('on');
   if (R) { R.setHelpers(stations, looksOf, netOf); R.rebuild(S, ctx); R.snapshot(S); }
@@ -111,7 +114,8 @@ function begin() {
   $('results').classList.remove('on');
   const news = [S.tally.gate ? 'A crowd came for the tournament. ' + money(S.tally.gate) + ' at the gates.' : '', S.tally.dues ? S.members + ' members paid ' + money(S.tally.dues) + ' in dues.' : '', S.tally.events ? 'A private event at the Pavilion paid ' + money(S.tally.events) + '.' : '', opened.length ? 'Hole ' + opened.join(' and ') + (opened.length > 1 ? ' are' : ' is') + ' open.' : ''].concat(newPlaces()).filter(Boolean).join(' ');
   opened = [];
-  if (S.event) banner('Day ' + S.no + '. ' + (news ? news + ' ' : '') + EVENT[S.event][1], 4200); else banner('Day ' + S.no + (news ? '. ' + news : ''), news ? 3200 : 0);
+  if (back) banner('Day ' + S.no + '. Picked up where you left off.', 3200);
+  else if (S.event) banner('Day ' + S.no + '. ' + (news ? news + ' ' : '') + EVENT[S.event][1], 4200); else banner('Day ' + S.no + (news ? '. ' + news : ''), news ? 3200 : 0);
   analytics.track('shift_start', { no: S.no });
   if (S.sit) setTimeout(() => { if (S && S.sit && S.sit.pick < 0) banner('Something came up. Tap the ! to decide.', 2600); }, 4400);
   hud(true);
@@ -219,10 +223,15 @@ $('shareBtn').addEventListener('click', async () => {
   btn.disabled = false;
 });
 $('afterBtn').addEventListener('click', () => { $('results').classList.remove('on'); paused = document.hidden; last = performance.now(); banner('After hours'); });
+/* AUTO SAVE: the day in progress is kept on this device whenever the player does something, every few seconds of play,
+   and as the page is hidden or closed. Nothing is sent: the server still gets the whole day, once, when it ends. */
+const KEEP_TICKS = 50;
+let keptAt = 0, keptLog = 0;
+function keepDay() { if (!S || S.debug || S.done || ended) return; keptAt = S.tick; keptLog = S.log.length; store.keepDay({ seed: course.seed, no: S.no, tick: S.tick, log: S.log }); }
 function endDay() { if (S && !ended && S.phase === 'after') { command(S, 'end'); paused = document.hidden; last = performance.now(); } }
 $('endDay').addEventListener('click', endDay);
 function finish() {
-  ended = true; input.release();
+  ended = true; input.release(); store.dropDay();   // the day is over: it is filed, not resumed
   const end = endShift(S, ctx, course), r = end.result, debug = S.debug, open = $('results').classList.contains('on');
   opened = r.opened.slice();
   $('endDay').style.display = 'none'; $('afterBtn').style.display = 'none'; $('place').classList.remove('on');
@@ -354,6 +363,7 @@ function frame(now) {
       if (R) R.snapshot(S);
       if (bot) bot(S, ctx);
       step(S, ctx); acc -= TICK; n++; ticksRun++;
+      if (S.log.length !== keptLog || S.tick - keptAt >= KEEP_TICKS) keepDay();
       if (S.done) { hud(false); finish(); break; }
     }
     if (n === 12) acc = 0;
@@ -377,7 +387,7 @@ function frame(now) {
 }
 document.addEventListener('visibilitychange', () => {
   paused = document.hidden || overview || $('menu').classList.contains('on') || $('book').classList.contains('on') || $('place').classList.contains('on') || (!bot && !ended && $('results').classList.contains('on'));
-  if (document.hidden) { input.release(); analytics.last(); }
+  if (document.hidden) { input.release(); analytics.last(); keepDay(); }
   last = performance.now();
 });
 
@@ -869,7 +879,7 @@ let authSeen = null;
 if (window.RTG_AUTH && window.RTG_AUTH.onChange) {
   window.RTG_AUTH.onChange(s => { if (!s.resolved) return; const id = s.signedIn ? s.userId : ''; if (id === authSeen) return; authSeen = id; if (id) resync(); else paintAcct(); });
 }
-addEventListener('pagehide', () => analytics.last());
+addEventListener('pagehide', () => { analytics.last(); keepDay(); });
 
 /* For the checks (test/check-browser.mjs). Nothing on the page calls it. */
 window.__course = {
