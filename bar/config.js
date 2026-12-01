@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 5,
+  version: 7,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -59,6 +59,61 @@ export const CONFIG = Object.freeze({
      after 6 PM), and `extra` more people walk in for it, times the night's arrivals. */
   happy: { from: 0, to: 120, priceMul: 0.6, extra: 6, kind: 'afterwork', group: [1, 3] },
 
+  /* THE WEEK. Night 1 is a Monday. Each day brings its own crowd (arrivals times `crowd`), and the
+     night's goal follows it (times goalBase + goalCrowd * crowd). */
+  week: {
+    days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+    crowd: [0.75, 0.8, 0.85, 0.95, 1.25, 1.35, 0.9],
+    goalBase: 0.55, goalCrowd: 0.45,
+  },
+
+  /* EVENTS. A weekly event is booked after hours for tomorrow (on one of its `days`, once its
+     `unlock` is met) and paid for then. A big night comes on its own, one a week from Chapter 2 in
+     the order of `bigOrder`, when the bar has what it needs. An event brings extra `waves` (minutes
+     after 6 PM), may lift the night's `crowd` and `goal`, and its `moments` send people to the bar at
+     once. Unlocks: nights (run so far), built (an upgrade), chapter, hires (how many on staff),
+     seats (a table or booth for a big group). */
+  events: {
+    trivia:    { name: 'Trivia Tuesday', days: [1], cost: 40, unlock: { nights: 7 }, blurb: 'Regulars come in teams and stay for every round.',
+                 waves: [{ kind: 'regular', n: 6, from: 50, to: 110, group: [2, 4] }], stay: 1,
+                 moments: [{ at: 150, text: 'Trivia, round two!', kinds: ['regular'] }, { at: 270, text: 'Final round!', kinds: ['regular'] }] },
+    watch:     { name: 'Watch party', days: [0, 3, 6], cost: 20, unlock: { built: 'tv' }, blurb: 'The game is on. Fans pack in, and every score sends them to the bar.',
+                 waves: [{ kind: 'fans', n: 8, from: 40, to: 140, group: [2, 4] }],
+                 moments: [{ at: 180, text: 'TOUCHDOWN!', kinds: ['fans'] }, { at: 280, text: 'Field goal!', kinds: ['fans'] }, { at: 360, text: 'They won it!', kinds: ['fans'] }] },
+    karaoke:   { name: 'Karaoke night', days: [3], cost: 60, unlock: { built: 'jukebox', chapter: 2 }, blurb: 'The loud ones take the mic. The crowd buys rounds.',
+                 waves: [{ kind: 'party', n: 6, from: 150, to: 300, group: [2, 3] }],
+                 moments: [{ at: 220, text: 'Someone is singing!', kinds: null }, { at: 330, text: 'Encore!', kinds: null }] },
+    playoff:   { name: 'Playoff night', big: true, day: 3, unlock: { built: 'tv', chapter: 2 }, blurb: 'Win or go home. Overtime runs past last call.',
+                 waves: [{ kind: 'fans', n: 12, from: 30, to: 150, group: [2, 4] }], crowd: 1.1, goal: 1.3, overtimeS: 30,
+                 moments: [{ at: 200, text: 'TOUCHDOWN!', kinds: ['fans'] }, { at: 330, text: 'OVERTIME!', kinds: ['fans'] }] },
+    bach:      { name: 'Bachelorette party', big: true, day: 5, unlock: { chapter: 2, seats: 4 }, blurb: 'A big group, a lot of shots. Get the bride home safe.',
+                 waves: [{ kind: 'bach', n: 6, from: 30, to: 31, group: [6, 6] }], goal: 1.2, brideBonus: 100,
+                 moments: [{ at: 240, text: 'Shots for the bride!', kinds: ['bach'] }] },
+    superbowl: { name: 'Super Bowl Sunday', big: true, day: 6, unlock: { built: 'tv', chapter: 2, hires: 1 }, blurb: 'The biggest game of the year. Everybody comes.',
+                 waves: [{ kind: 'fans', n: 18, from: 0, to: 120, group: [2, 4] }], crowd: 1.3, goal: 1.6,
+                 moments: [{ at: 150, text: 'Kickoff!', kinds: ['fans'] }, { at: 240, text: 'Halftime!', kinds: null }, { at: 360, text: 'TOUCHDOWN!', kinds: ['fans'] }] },
+    stpat:     { name: "St. Patrick's Day", big: true, day: 4, unlock: { chapter: 2, built: 'kitchen' }, blurb: 'Green beer. The doors open early and the line never ends.',
+                 waves: [{ kind: 'party', n: 10, from: 0, to: 390, group: [2, 4] }, { kind: 'afterwork', n: 8, from: 0, to: 120, group: [2, 4] }], crowd: 1.3, goal: 1.5, green: true, beerUp: 1,
+                 moments: [{ at: 210, text: 'Everybody is Irish tonight!', kinds: null }] },
+  },
+  bigOrder: ['playoff', 'bach', 'superbowl', 'stpat'],
+
+  /* TROUBLE. A sloppy patron may start trouble (a chance a second, more for the party crowd and
+     for a bar known as a pushover, less with Security on). It simmers for fuseS; if nobody deals
+     with it, a brawl breaks out. Walk over and choose: kick them out, let them stay (it may boil
+     over anyway), or fight: a timing meter, two hits to put them down, two misses and you are down. */
+  trouble: {
+    chancePerS: 0.012, kind: { regular: 0.5, afterwork: 1, party: 2 },
+    fuseS: 20, stayBrawl: 0.6,
+    brawlCost: 60, brawlWaste: 3, brawlLeave: 2, brawlStars: -1.5,
+    pushoverMul: 0.35, pushoverDecay: 0.5, pushoverMax: 3, securityMul: 0.4, nearM: 2.5, nearPatience: 1.5,
+    fight: { periodS: 1.1, zone: 0.26, hitsToWin: 2, missesToLose: 2, stunS: 6, lawsuit: 350, cheerStars: 0.5 },
+  },
+
+  /* A DRINK FOR YOU. It comes out of tonight's take. A little makes you better company (tips and
+     patience up); too much and the room blurs, your pours wobble and you walk slower. */
+  me: { cost: 6, buzz: 25, decayPerS: 0.25, tip: 1.2, patience: 0.85, slowWalk: 0.85, wobble: 0.45 },
+
   /* GAMES. Each dartboard or pool table gives every patron this much chance of
      staying for one more drink, up to `max` in all. */
   games: { dart: 0.15, pool: 0.3, max: 0.5 },
@@ -91,6 +146,8 @@ export const CONFIG = Object.freeze({
     kinds: {
       regular:   { label: 'Regular', patience: 1.4, buzz: 0.8, drinks: [3, 4], tip: 1.2, shots: 0, mixed: 0.1, food: 0.15, drove: 0.5 },
       afterwork: { label: 'After work', patience: 1.0, buzz: 1.0, drinks: [2, 3], tip: 1.0, shots: 0.1, mixed: 0.3, food: 0.25, drove: 0.6 },
+      fans:      { label: 'Fans', patience: 1.0, buzz: 1.1, drinks: [3, 5], tip: 1.1, shots: 0.15, mixed: 0.05, food: 0.35, drove: 0.5 },
+      bach:      { label: 'Bachelorette party', patience: 0.9, buzz: 1.4, drinks: [4, 6], tip: 1.6, shots: 0.6, mixed: 0.3, food: 0.1, drove: 0 },
       party:     { label: 'Party crowd', patience: 0.8, buzz: 1.35, drinks: [4, 5], tip: 1.4, shots: 0.4, mixed: 0.3, food: 0.2, drove: 0.4 },
     },
   },
@@ -143,6 +200,7 @@ export const CONFIG = Object.freeze({
   hires: {
     server:    { name: 'Server', blurb: 'Runs the tables for you. Paid each night.', cost: 400, wage: 50, speed: 0.8, pourQ: 0.9, think: 1.0, works: 'tables' },
     bartender: { name: 'Bartender', blurb: 'Works the stools with you. Paid each night.', cost: 600, wage: 70, speed: 0.8, pourQ: 0.9, think: 1.0, works: 'stools', chapter: 2 },
+    security:  { name: 'Security', blurb: 'Walks trouble out the door. Fewer fights start.', cost: 700, wage: 60, speed: 0.9, works: 'trouble', chapter: 2 },
     cook:      { name: 'Cook', blurb: 'Fires the food the moment it is ordered.', cost: 500, wage: 40, needs: 'kitchen', chapter: 2 },
   },
 

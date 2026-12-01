@@ -113,6 +113,26 @@ body.pov #goal{display:none}
 #dumpBtn{border:0;min-height:44px;border-radius:14px;padding:0 12px;font:850 13px system-ui,sans-serif;background:rgba(255,230,190,.1)}
 #pourTray{font-weight:850;color:var(--amber2);font-size:13px;display:block;margin-top:2px}
 
+/* TROUBLE: the choice card and the fight */
+.bub.trouble{--ring:var(--bad);animation:beat .8s ease-in-out infinite}
+.bub .bang{width:24px;height:24px;border-radius:50%;background:var(--bad);color:#fff;display:flex;align-items:center;justify-content:center;font:900 16px system-ui,sans-serif}
+#troubleCard .btns{flex-direction:row;flex-wrap:wrap}
+#troubleCard .btns .btn{flex:1;min-width:30%}
+#fight{position:fixed;left:50%;bottom:calc(var(--sb) + 80px);z-index:9;width:min(380px,calc(100% - 24px));transform:translate(-50%,140%);visibility:hidden;transition:transform .2s,visibility .2s;border-radius:24px;padding:14px;text-align:center}
+#fight.on{transform:translate(-50%,0);visibility:visible}
+#fight h3{margin:0 0 8px;font-size:18px;font-weight:900}
+#fightBar{position:relative;height:30px;border-radius:15px;background:rgba(255,255,255,.08);overflow:hidden;margin-bottom:6px}
+#fightZone{position:absolute;top:0;bottom:0;background:rgba(95,211,138,.45)}
+#fightMark{position:absolute;top:-2px;bottom:-2px;width:6px;margin-left:-3px;background:#fff;border-radius:3px;box-shadow:0 0 10px #fff}
+#fightPips{font-weight:800;color:var(--ink2);font-size:13px;margin-bottom:10px}
+#fightSwing{min-height:72px;font-size:22px}
+#fightEnd{display:flex;gap:8px}
+#fightEnd .btn{flex:1}
+#meBtn{position:fixed;left:12px;bottom:calc(var(--sb) + 136px);z-index:6;border:0;min-height:44px;border-radius:16px;padding:6px 12px;font:850 13px system-ui,sans-serif;display:flex;flex-direction:column;align-items:flex-start}
+#meBtn small{font-weight:700;color:var(--ink2);font-size:11px}
+#view{transition:filter .6s}
+body.fighting #goal,body.fighting #tray,body.fighting #meBtn{display:none!important}
+
 /* DECORATE: a sheet of tabs and rows; while placing it shrinks to a bar */
 #decoBtn{position:fixed;left:12px;bottom:calc(var(--sb) + 70px);z-index:6;display:none;width:auto}
 body.after #decoBtn{display:block}
@@ -172,6 +192,7 @@ body.decorating #goal{bottom:auto;top:calc(var(--st) + 66px)}
 .btns{display:flex;flex-direction:column;gap:8px}
 #endNight{position:fixed;right:12px;width:auto;bottom:calc(var(--sb) + 70px);z-index:6;display:none;width:auto}
 body.after #endNight{display:block}
+#eventChip{position:fixed;left:10px;top:calc(var(--st) + 66px);z-index:6;border-radius:999px;padding:6px 12px;font:900 12px system-ui,sans-serif;color:var(--amber2);text-transform:uppercase;letter-spacing:.06em}
 #banner{position:fixed;left:0;right:0;top:38%;z-index:8;text-align:center;font:900 44px system-ui,sans-serif;color:var(--amber2);text-shadow:0 4px 0 rgba(0,0,0,.4),0 0 30px rgba(255,160,60,.6);pointer-events:none;opacity:0;transform:scale(.8);transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.3,1.4)}
 #banner.on{opacity:1;transform:scale(1)}
 #how ul{margin:0 0 14px;padding-left:20px;line-height:1.45;font-weight:650}
@@ -204,10 +225,24 @@ body.after #endNight{display:block}
 
 <div id="goal"><div id="goalText"></div></div>
 <div id="banner"></div>
+<div id="eventChip" class="glass" style="display:none"></div>
 <button id="endNight" class="btn">Open tomorrow</button>
 <button id="decoBtn" class="btn ghost glass">Decorate</button>
 <div id="tray" class="glass"><div id="trayItems"></div><button id="dumpBtn">Pour out</button></div>
 <div id="slots"></div>
+<button id="meBtn" class="glass">Have one</button>
+<section id="troubleCard" class="card glass" aria-label="Trouble">
+  <h2 id="troubleName">Trouble</h2>
+  <p>Your call.</p>
+  <div class="btns"><button class="btn" id="kickBtn">Kick them out</button><button class="btn ghost" id="stayBtn">Let them stay</button><button class="btn ghost" id="fightBtn">Fight</button></div>
+</section>
+<section id="fight" class="glass" aria-label="Fight">
+  <h3 id="fightTitle">Swing when the marker is in the green.</h3>
+  <div id="fightBar"><div id="fightZone"></div><div id="fightMark"></div></div>
+  <div id="fightPips"></div>
+  <button class="btn" id="fightSwing">SWING</button>
+  <div id="fightEnd"><button class="btn" id="walkBtn">Walk them out</button><button class="btn ghost" id="keepBtn">Keep swinging</button></div>
+</section>
 <section id="deco" class="glass" aria-label="Decorate">
   <div id="decoTop"><h3>Decorate</h3><span id="decoCash"></span><button id="decoClose" aria-label="Done decorating">Done</button></div>
   <div id="decoTabs"></div>
@@ -255,12 +290,15 @@ body.after #endNight{display:block}
     <li>You carry a tray: it holds three drinks. Pour a round, then walk it out. The tray at the bottom left shows what is on it.</li>
     <li>After close, walk to a pad and buy upgrades. Decorate to make the bar yours: floors, walls, tables, booths, a bigger room, the patio.</li>
     <li>Some looks unlock when you do something great. The night's card says when.</li>
+    <li>Every night is a day of the week. Fridays and Saturdays are packed. Book an event for tomorrow in Decorate, Events: trivia, a watch party, karaoke. Big nights come once a week from Chapter 2.</li>
+    <li>Sloppy patrons can start trouble. Walk over and choose: kick them out, let them stay, or fight. A brawl costs you. Swing too long and they sue. Lose and word gets out. Security handles it for you.</li>
+    <li>Have one yourself: a little makes you good company. Too many and the room gets blurry.</li>
     <li>Rushes hit after work and late at night. Set a happy hour after close: cheaper drinks, more people.</li>
     <li>Later the bar grows: mixed drinks are two holds (the liquor, then the mixer). Fire food at the kitchen, then grab it when it is up. Food sells, and it sobers.</li>
   </ul>
   <div class="btns"><button class="btn" id="howClose">Got it</button></div>
 </section>
 
-<script type="module" src="main.js?v=5"></script>
+<script type="module" src="main.js?v=7"></script>
 </body>
 </html>
