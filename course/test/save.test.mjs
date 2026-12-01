@@ -71,13 +71,12 @@ test('the route: a shift is re-run on the server and its own numbers are filed',
   assert.deepEqual(honest.json.course, end.course, 'what comes back from the database is the same course');
 });
 
-test('the route: a resend, a skipped number, an old version, a debug log and garbage are all refused', async () => {
+test('the route: a resend, a skipped number, a debug log and garbage are all refused', async () => {
   const db = memoryDb();
   const course = (await handle({ method: 'GET', sub: 'state', uid: 'u1', query: { seed: '7' } }, db)).json.course;
   const { end, log } = play(course);
   const send = body => handle({ method: 'POST', sub: 'shift', uid: 'u1', body }, db);
   assert.equal((await send({ no: 2, v: CONFIG.version, log })).status, 409);
-  assert.equal((await send({ no: 1, v: CONFIG.version + 1, log })).status, 400);
   assert.equal((await send({ no: 1, v: CONFIG.version, log: [[3, 'cash', 5000]] })).status, 400);
   assert.equal((await send({ no: 1, v: CONFIG.version, log: 'x' })).status, 400);
   assert.equal((await send(null)).status, 400);
@@ -270,4 +269,14 @@ test('the server reads the tournament booking back as whole numbers', () => {
   const row = { course: { state: { reviews: [], tourney: { next: '12', n: 2.7, last: -4 } }, stars: '2', cash: '0', shifts_filed: 4, seed: 5, schema_version: 1, name: 'X', tier: 'muni' },
     holes: MAP.holes.map(h => ({ ord: h.ord, par: h.par, open: h.ord <= 6, condition: { green: 60, fairway: 70 } })) };
   assert.deepEqual(toCourse(row).tourney, { next: 12, n: 2, last: 0 });
+});
+
+test('a day from a page a version behind is kept: the server plays it again under today\'s rules and files it', async () => {
+  const db = memoryDb();
+  const course = (await handle({ method: 'GET', sub: 'state', uid: 'u1', query: { seed: '7' } }, db)).json.course;
+  const { end, log } = play(course);
+  const r = await handle({ method: 'POST', sub: 'shift', uid: 'u1', body: { no: 1, v: CONFIG.version - 1, checksum: end.result.checksum, log } }, db);
+  assert.equal(r.status, 200);
+  assert.equal(db.shifts.length, 1, 'filed, not refused');
+  assert.equal(r.json.course.shiftsFiled, 1);
 });
