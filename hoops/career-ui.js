@@ -2176,8 +2176,14 @@ function toastLift(){
   [$('cr-card'), $('cr-dock'), document.querySelector('#cr-shell .k-tabbar')].forEach(function(e){
     if (!e) return;
     var cs = getComputedStyle(e);
-    if (cs.position !== 'fixed' || cs.display === 'none' || e.offsetWidth < window.innerWidth * 0.6) return;
-    var top = window.innerHeight - (parseFloat(cs.bottom) || 0) - e.offsetHeight;
+    if (cs.display === 'none') return;
+    /* the tray and the tabs are fixed (a desktop's narrow rail is not at the
+       foot); Age up's dock is sticky, held at the foot while the column
+       scrolls, so its own box says where it stands */
+    var top;
+    if (cs.position === 'fixed') { if (e.offsetWidth < window.innerWidth * 0.6) return; top = window.innerHeight - (parseFloat(cs.bottom) || 0) - e.offsetHeight; }
+    else if (cs.position === 'sticky') { var r = e.getBoundingClientRect(); if (r.bottom < window.innerHeight * 0.75 || r.top >= window.innerHeight) return; top = r.top; }
+    else return;
     if (top > 0 && top < lim) lim = top;
   });
   document.documentElement.style.setProperty('--cr-toast-b', Math.max(16, Math.round(window.innerHeight - lim + 10)) + 'px');

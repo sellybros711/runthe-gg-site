@@ -4857,6 +4857,20 @@ async function browser() {
         ok(!!hit && hit.mine && !hit.off && (!moving || hit.ghost === 1), `${tag}: the moment a sheet closes, Age up is live and under nothing${moving ? ', the leave still on screen' : ''} (${hit ? (hit.mine ? 'hit' : 'covered') + ', ' + hit.ghost + ' leaving' : 'no button'})`);
         await page.waitForTimeout(400);
       } else ok(false, `${tag}: the wild side opens to be closed`);
+      /* a new club's welcome with Age up on screen stands above it (the dock is sticky, not fixed) */
+      await nowTab();
+      await page.waitForTimeout(3400);
+      const wd = await page.evaluate(async () => {
+        const L = RTF_CAREER_UI.state().cur, E = window.RTF_ENGINE, was = L.team, other = Object.keys(E.TEAM_NAMES).filter((t) => t !== was)[0];
+        L.team = other; RTF_CAREER_UI.paintPress({ beats: [], result: null });
+        await new Promise((r) => setTimeout(r, 700));
+        const w = 'Welcome to the ' + E.teamName(other) + '.', t = [...document.querySelectorAll('.k-toast')].filter((e) => e.textContent === w).pop(), n = document.querySelector('#cr-next');
+        const out = t && n ? (() => { const a = t.getBoundingClientRect(), q = n.getBoundingClientRect(); return { over: q.height > 0 && q.top < a.bottom && q.bottom > a.top && q.left < a.right && q.right > a.left, t: [Math.round(a.top), Math.round(a.bottom)], n: [Math.round(q.top), Math.round(q.bottom)] }; })() : null;
+        L.team = was; RTF_CAREER_UI.paintPress({ beats: [], result: null });
+        return out;
+      });
+      ok(!!wd && !wd.over, `${tag}: a welcome with Age up on screen stands clear of it (toast ${wd ? wd.t.join(' to ') : 'none'}, Age up ${wd ? wd.n.join(' to ') : '-'})`);
+      await page.waitForTimeout(3400);
 
       /* THE YEAR SUMMARY: the same scrim and the same leave */
       if (await find('turn')) {
