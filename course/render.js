@@ -409,7 +409,7 @@ export function createRenderer(canvas, map, cfg) {
       /* a label is a tag in the brand's Pin Flag style: a hard outline in deep green, a solid drop below it,
          and a flat face. Pads read cream, the counter and tees deep green, a hole for sale flag orange. */
       const face = dark ? '#173d25' : stand ? '#ff6a13' : '#fff8e6', ink = dark || stand ? '#fff8e6' : '#173d25';
-      let size = 32; const fnt = () => size + 'px "Lilita One", system-ui, sans-serif'; g.font = fnt();
+      let size = 32; const fnt = () => size + 'px ' + (fontsOn ? '"Lilita One", ' : '800 ') + 'system-ui, sans-serif'; g.font = fnt();
       while (g.measureText(text).width > CW - 44 && size > 14) { size -= 2; g.font = fnt(); }
       const tw = Math.min(CW - 12, g.measureText(text).width + 34), lx = cx + (CW - tw) / 2, ly = cy + 6, lh = CH - 18, r = 13;
       g.fillStyle = '#0d2415'; g.beginPath(); g.roundRect(lx, ly + 6, tw, lh, r); g.fill();
@@ -478,7 +478,7 @@ export function createRenderer(canvas, map, cfg) {
       else if (done) { g.beginPath(); g.moveTo(ix - 22, iy + 2); g.lineTo(ix - 6, iy + 18); g.lineTo(ix + 24, iy - 16); g.stroke(); }
       else { g.beginPath(); g.moveTo(ix, iy - 26); g.lineTo(ix + 26, iy + 2); g.lineTo(ix + 11, iy + 2); g.lineTo(ix + 11, iy + 26); g.lineTo(ix - 11, iy + 26); g.lineTo(ix - 11, iy + 2); g.lineTo(ix - 26, iy + 2); g.closePath(); g.fill(); }
       const price = st.st === 'locked' ? 'Locked' : st.st === 'clearing' ? 'Mow it' : st.st === 'building' ? 'Soon' : done ? 'Max' : money(st.cost);
-      g.font = '900 26px Nunito, system-ui, sans-serif'; const pw2 = Math.min(CELL - 24, g.measureText(price).width + 30), gold = isFinite(st.cost) && st.st !== 'locked';
+      g.font = '900 26px ' + (fontsOn ? 'Nunito, ' : '') + 'system-ui, sans-serif'; const pw2 = Math.min(CELL - 24, g.measureText(price).width + 30), gold = isFinite(st.cost) && st.st !== 'locked';
       g.fillStyle = '#173d25'; g.beginPath(); g.roundRect(ix - pw2 / 2, 99, pw2, 40, 12); g.fill();
       g.fillStyle = gold ? '#ffc21a' : '#fff8e6'; g.beginPath(); g.roundRect(ix - pw2 / 2 + 3, 102, pw2 - 6, 34, 9); g.fill();
       g.fillStyle = gold ? '#3a2600' : '#173d25'; g.fillText(price, ix, 120);
@@ -678,7 +678,9 @@ export function createRenderer(canvas, map, cfg) {
     return U.tiles(land.turfMat);
   }
   /* the signs and pads, drawn again on their own (the brand's fonts can arrive after the first build) */
-  function relabel(S, ctx) {
+  let fontsOn = false;   // the brand's fonts, once the page says they have loaded (relabel(S, ctx, true))
+  function relabel(S, ctx, fonts) {
+    if (fonts) fontsOn = true;
     if (labels) { scene.remove(labels); labels.geometry.dispose(); labels.material.map.dispose(); labels.material.dispose(); }
     labels = buildLabels(S, ctx); labels.frustumCulled = false; labels.renderOrder = 4; scene.add(labels);
     if (padMesh) { scene.remove(padMesh); padMesh.geometry.dispose(); padMesh.material.map.dispose(); padMesh.material.dispose(); }

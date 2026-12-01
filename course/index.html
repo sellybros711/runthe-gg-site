@@ -14,9 +14,12 @@
 @font-face{font-family:Nunito;src:url(fonts/nunito-latin.woff2?v=1) format("woff2");font-weight:200 1000;font-display:swap}
 :root{--deep:#173d25;--deep2:#0d2415;--fair:#2f9b45;--flag:#ff6a13;--flagD:#b84800;--gold:#ffc21a;--goldD:#9a6f00;--cream:#fff8e6;
   --accent:#ff6a13;--accent2:#ff8a3d;--accentD:#c94a00;--ink:#173d25;--ink2:rgba(23,61,37,.64);--card:#fff8e6;--card2:#f4e9cc;--line:rgba(23,61,37,.12);--ok:#2f9b45;--bad:#d9412b;
-  --soft:0 8px 20px rgba(13,36,21,.22);--display:"Lilita One",system-ui,sans-serif;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+  --soft:0 8px 20px rgba(13,36,21,.22);--display:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--text:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+/* the brand's fonts are switched on once they have loaded, after the course is playable (main.js), so they never
+   hold up the start; until then every face is the system's */
+html.fonts{--display:"Lilita One",system-ui,sans-serif;--text:Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#69b153;color:var(--ink);font:700 15px/1.25 Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;-webkit-font-smoothing:antialiased}
+html,body{margin:0;height:100%;overflow:hidden;background:#69b153;color:var(--ink);font:700 15px/1.25 var(--text);overscroll-behavior:none;-webkit-font-smoothing:antialiased}
 body{touch-action:none;user-select:none;-webkit-user-select:none}
 input,textarea{user-select:text;-webkit-user-select:text;touch-action:auto}
 button{font-family:inherit;cursor:pointer}
@@ -47,7 +50,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 
 
 /* the side buttons */
 #side{position:fixed;right:10px;top:calc(var(--st) + 120px);z-index:6;display:flex;flex-direction:column;gap:10px}
-.round{width:56px;height:56px;border-radius:16px;font:900 11px Nunito,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;transition:transform .12s}
+.round{width:56px;height:56px;border-radius:16px;font:900 11px var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;transition:transform .12s}
 .round svg{width:24px;height:24px}
 .round.has::after{content:"";position:absolute;right:-6px;top:-6px;width:15px;height:15px;border-radius:50%;background:var(--flag);border:2.5px solid var(--deep);animation:beat 1.6s ease-in-out infinite}
 @keyframes beat{50%{transform:scale(1.25)}}
@@ -88,7 +91,7 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 .float{position:fixed;z-index:4;pointer-events:none;font:22px var(--display);color:#fff;text-shadow:0 2px 0 var(--deep),0 0 10px rgba(13,36,21,.35);opacity:0;transform:translate(-50%,-50%)}
 .float.go{animation:rise .95s cubic-bezier(.2,.8,.3,1)}
 .float.neg{color:#ffd8cf}
-.float.cash{font:900 16px Nunito,system-ui,sans-serif;color:#3a2600;text-shadow:none;background:var(--gold);border:2.5px solid var(--deep);border-radius:12px;padding:3px 10px 3px 26px;box-shadow:0 3px 0 var(--deep)}
+.float.cash{font:900 16px var(--text);color:#3a2600;text-shadow:none;background:var(--gold);border:2.5px solid var(--deep);border-radius:12px;padding:3px 10px 3px 26px;box-shadow:0 3px 0 var(--deep)}
 .float.cash::before{content:"";position:absolute;left:7px;top:50%;width:13px;height:13px;margin-top:-7px;border-radius:50%;background:#ffe680;border:2px solid var(--deep)}
 .float.cash.neg{background:var(--cream);color:var(--bad)}
 @keyframes rise{0%{opacity:0;margin-top:6px;scale:.7}15%{opacity:1;scale:1.1}30%{scale:1}100%{opacity:0;margin-top:-60px}}
@@ -113,7 +116,7 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 .card h2.brand svg{width:190px;height:auto;min-width:0}
 .card p{margin:4px 0 12px;font-weight:600;color:var(--ink2)}
 .card.wide{max-width:460px;padding:18px}
-#placeCash,#bookCash{float:right;font:900 15px Nunito,system-ui,sans-serif;font-variant-numeric:tabular-nums;background:var(--gold);color:#3a2600;border:2.5px solid var(--deep);border-radius:11px;padding:3px 10px 3px 27px;box-shadow:0 3px 0 var(--deep);position:relative;margin-top:2px}
+#placeCash,#bookCash{float:right;font:900 15px var(--text);font-variant-numeric:tabular-nums;background:var(--gold);color:#3a2600;border:2.5px solid var(--deep);border-radius:11px;padding:3px 10px 3px 27px;box-shadow:0 3px 0 var(--deep);position:relative;margin-top:2px}
 #placeCash::before,#bookCash::before{content:"";position:absolute;left:8px;top:50%;width:13px;height:13px;margin-top:-7px;border-radius:50%;background:#ffe680;border:2px solid var(--deep)}
 @media (max-width:600px){
   .veil{align-items:flex-end;padding:0}
@@ -146,7 +149,7 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 .pips i.on{background:var(--flag);box-shadow:inset 0 0 0 1.5px var(--deep)}
 .item .go{grid-row:1 / span 3;grid-column:3;min-width:94px;min-height:50px;border:2.5px solid rgba(23,61,37,.25);border-radius:14px;background:var(--card2);color:var(--ink2);font:17px var(--display);box-shadow:0 3px 0 rgba(23,61,37,.25);transition:transform .12s,box-shadow .12s;padding:5px 10px}
 .item .go.can{background:var(--flag);color:#fff;border-color:var(--deep);box-shadow:0 4px 0 var(--deep);text-shadow:0 2px 0 var(--flagD)}
-.item .go small{display:flex;align-items:center;justify-content:center;gap:4px;font:900 12.5px Nunito,system-ui,sans-serif;margin-top:1px;font-variant-numeric:tabular-nums;text-shadow:none}
+.item .go small{display:flex;align-items:center;justify-content:center;gap:4px;font:900 12.5px var(--text);margin-top:1px;font-variant-numeric:tabular-nums;text-shadow:none}
 .item .go small::before{content:"";width:10px;height:10px;border-radius:50%;background:#ffe680;border:1.5px solid var(--deep)}
 .item .go:disabled{opacity:.7}
 .item.done{opacity:.55}
@@ -178,7 +181,7 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 #shape[hidden]{display:none}
 #shape .dhead{display:flex;justify-content:space-between;align-items:baseline;font:22px var(--display)}
 #shape .dhead b{font-weight:400}
-#shape .dhead span{font:800 15px Nunito,system-ui,sans-serif;color:var(--ink2)}
+#shape .dhead span{font:800 15px var(--text);color:var(--ink2)}
 #shape .bk{font:16px var(--display);color:var(--deep);margin:8px 0 4px}
 #shape .srow{display:flex;gap:6px}
 #shape .srow button{flex:1;min-width:0;min-height:48px;border:2.5px solid var(--deep);border-radius:12px;background:#fff;box-shadow:0 3px 0 var(--deep);font:14px var(--display);color:var(--deep);padding:0 4px}
@@ -188,18 +191,18 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 #shape .btn:disabled{opacity:.5}
 #decor .dhead{display:flex;justify-content:space-between;align-items:baseline;font:22px var(--display)}
 #decor .dhead b{font-weight:400}
-#decor .dhead span{font:800 15px Nunito,system-ui,sans-serif;color:var(--ink2)}
+#decor .dhead span{font:800 15px var(--text);color:var(--ink2)}
 #decor p{margin:6px 0;font-size:14px;font-weight:800;min-height:1.2em}
 #decor .dtools.xtools{grid-template-columns:repeat(4,1fr)}
 #decor .dtools.xtools button{font-size:14px;min-height:54px}
 #design .dhead{display:flex;justify-content:space-between;align-items:baseline;font:22px var(--display)}
 #design .dhead b{font-weight:400}
-#design .dhead span{font:800 15px Nunito,system-ui,sans-serif;color:var(--ink2)}
+#design .dhead span{font:800 15px var(--text);color:var(--ink2)}
 #design p{margin:6px 0;font-size:14px}
 #dMsg{font-weight:800;min-height:1.2em}
 #design .dtools,#decor .dtools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
 #design .dtools button,#decor .dtools button{min-height:58px;border:2.5px solid var(--deep);border-radius:14px;background:#fff;box-shadow:0 3px 0 var(--deep);font:17px var(--display);color:var(--deep);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .12s}
-#design .dtools button small,#decor .dtools button small{font:800 12px Nunito,system-ui,sans-serif;color:var(--ink2)}
+#design .dtools button small,#decor .dtools button small{font:800 12px var(--text);color:var(--ink2)}
 #design .dtools button.on,#decor .dtools button.on{background:var(--flag);color:#fff;text-shadow:0 2px 0 var(--flagD)}
 #design .dtools button.on small,#decor .dtools button.on small{color:rgba(255,255,255,.85)}
 #design .dtools button:disabled,#decor .dtools button:disabled{opacity:.45}
@@ -244,7 +247,7 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 #brand label,#brand .bk{display:block;font:16px var(--display);color:var(--deep);margin:10px 0 6px}
 #brand .brow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
 #brand .brow .btn{margin:0;width:auto;padding:0 18px}
-#bName{font:800 16px Nunito,system-ui,sans-serif;color:var(--deep);min-height:48px;border:2.5px solid var(--deep);border-radius:12px;padding:0 12px;background:#fff;min-width:0;width:100%}
+#bName{font:800 16px var(--text);color:var(--deep);min-height:48px;border:2.5px solid var(--deep);border-radius:12px;padding:0 12px;background:#fff;min-width:0;width:100%}
 #brand .sw{display:flex;flex-wrap:wrap;gap:8px}
 #brand .sw button{width:44px;height:44px;border-radius:50%;border:3px solid var(--deep);box-shadow:0 3px 0 var(--deep);padding:0}
 #brand .sw button.on{outline:3px solid var(--flag);outline-offset:3px}
@@ -254,7 +257,7 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 #regs .reg i{font-style:normal;color:var(--flag);letter-spacing:1px;align-self:center}
 #regs .reg span{grid-column:1 / -1;font-size:13px;color:var(--ink2)}
 #debug{position:fixed;left:8px;bottom:calc(var(--sb) + 76px);z-index:7;display:none;background:rgba(34,48,58,.86);color:#fff;border-radius:14px;padding:8px;font:600 12px ui-monospace,monospace;max-width:230px}
-#debug button{min-width:44px;min-height:44px;margin:2px;border:0;border-radius:10px;background:#fff;color:var(--ink);font:800 13px Nunito,system-ui,sans-serif}
+#debug button{min-width:44px;min-height:44px;margin:2px;border:0;border-radius:10px;background:#fff;color:var(--ink);font:800 13px var(--text)}
 #debug pre{margin:4px 2px 0;white-space:pre-wrap}
 #fail{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;background:var(--fair);color:#fff;font:22px var(--display)}
 @media (max-width:520px){#sheetLabel{display:none}}
@@ -394,6 +397,9 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <script src="/arcade/auth-ui.js?v=9"></script>
 <!-- the model loader (three.js addons) asks for "three" by name; this says which copy -->
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=57"></script>
+<!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
+<link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
+<link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
+<script type="module" src="main.js?v=58"></script>
 </body>
 </html>

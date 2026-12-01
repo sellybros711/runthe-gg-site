@@ -15,7 +15,7 @@ import { makeBot } from './bot.js?v=19';
 import { createStore } from './store.js?v=19';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=44';
+import { createRenderer } from './render.js?v=45';
 import { paperOf, beatsOf } from './story.js?v=4';
 import './land.js?v=5';   // fetched beside render.js, which uses it, not after it
 
@@ -273,8 +273,19 @@ let frames = 0, frameMs = 0, ratioStep = 0, good = 0, fps = 0, tps = 0, ticksRun
 const RATIOS = [Math.min(devicePixelRatio || 1, 2), 1.5, 1, 0.75].filter((v, i, a) => i === 0 || v < a[0]);
 function size() { if (R) R.resize(innerWidth, innerHeight, RATIOS[ratioStep]); }
 addEventListener('resize', size);
+/* THE BRAND'S FONTS load once the course is playable (its first tick), so they never hold up the start. When both are
+   in, the page switches to them (html.fonts) and the signs on the ground are drawn again in them. */
+let fontsAsked = false;
+function fontsLater() {
+  fontsAsked = true;
+  if (!document.fonts) return;
+  Promise.all([document.fonts.load('32px "Lilita One"'), document.fonts.load('900 26px Nunito')]).then(() => {
+    document.documentElement.classList.add('fonts'); if (R && S) R.relabel(S, ctx, true);
+  }, () => {});
+}
 function frame(now) {
   requestAnimationFrame(frame);
+  if (!fontsAsked && S && S.tick > 0) fontsLater();
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (!S) return;
   if (paused) { if ((overview || designing || shaping || decor || peeking) && R) { DRAW.overview = overview; DRAW.focus = designing ? designing.focus : shaping ? shaping.focus : decor ? decor.focus : peeking ? lookAt : null; DRAW.pin = pin; R.draw(S, ctx, 1, now / 1000, null, DRAW); } return; }
@@ -669,8 +680,6 @@ if (DEBUG) {
 
 /* ---- boot: straight into the day. The account's course lands behind it. ---- */
 size();
-/* the brand's fonts load after the course is playable; the signs on the ground are drawn again once they arrive */
-if (R && document.fonts) Promise.all([document.fonts.load('32px "Lilita One"'), document.fonts.load('900 26px Nunito')]).then(() => { if (S) R.relabel(S, ctx); }, () => {});
 if (R) R.lost(() => { $('fail').style.display = 'flex'; });
 begin();
 analytics.track('open', { first: analytics.first, signed: !!auth() });
