@@ -45,7 +45,10 @@ function floatText(x, y, text, neg) {
   d.textContent = text; d.style.left = P.x + 'px'; d.style.top = P.y + 'px'; d.className = 'float' + (neg ? ' neg' : '') + (/^[+-]?-?\$/.test(text) ? ' cash' : '');   // money is a pill with a coin
   void d.offsetWidth; d.classList.add('go');
 }
+const SOUND_OF = { cash: 'cash', tip: 'cash', pad: 'build', up: 'build', built: 'build', cleared: 'build', clear: 'build', layout: 'build', deco: 'build', undeco: 'build', shape: 'build',
+  walkoff: 'walkoff', regular: 'chime', tourney: 'chime', hire: 'chime', tier: 'chime' };
 function fx(type, x, y, n, it) {
+  if (SND && SOUND_OF[type] && !((type === 'cash' || type === 'tip') && !(n > 0))) SND.fx(SOUND_OF[type]);
   if (type === 'cash' || type === 'tip') { if (n > 0) floatText(x, y, '+' + money(n)); if (navigator.vibrate) navigator.vibrate(12); }
   else if (type === 'refund') floatText(x, y, money(-n), true);
   else if (type === 'pad') { floatText(x, y, money(-(it ? it.cost : cfg.economy.pads[n].cost)), true); burst(x, y); pin = null; analytics.track('pad_buy', it && it.layout ? { id: n, layout: it.layout } : { id: n }); if (it && it.layout) banner('Mow the plot clear. It opens the next morning.', 3200); if (R) R.rebuild(S, ctx); }
@@ -161,6 +164,7 @@ function dayCard() {
 }
 function closed() {
   dayCard();
+  if (SND) SND.fx(S.tally.fees - S.tally.refunds + S.tally.tips + S.tally.extras >= S.goal ? 'cheer' : 'walkoff');
   $('resSave').textContent = '';
   $('afterBtn').style.display = ''; $('endDay').style.display = 'block';
   $('results').classList.add('on');
@@ -275,9 +279,11 @@ function size() { if (R) R.resize(innerWidth, innerHeight, RATIOS[ratioStep]); }
 addEventListener('resize', size);
 /* THE BRAND'S FONTS load once the course is playable (its first tick), so they never hold up the start. When both are
    in, the page switches to them (html.fonts) and the signs on the ground are drawn again in them. */
-let fontsAsked = false;
+let fontsAsked = false, SND = null;
 function fontsLater() {
   fontsAsked = true;
+  /* sound comes after the start too (sound.js): every sound is made in code, so there is nothing more to download */
+  import('./sound.js?v=1').then(m => { SND = m; paintSound(); }, () => {});
   if (!document.fonts) return;
   Promise.all([document.fonts.load('32px "Lilita One"'), document.fonts.load('900 26px Nunito')]).then(() => {
     document.documentElement.classList.add('fonts'); if (R && S) R.relabel(S, ctx, true);
@@ -286,6 +292,7 @@ function fontsLater() {
 function frame(now) {
   requestAnimationFrame(frame);
   if (!fontsAsked && S && S.tick > 0) fontsLater();
+  if (SND && S) { SND.mower(S.player.mode === 'mower' && !paused); SND.ambient(parseInt(clockOf(S, cfg), 10)); SND.music(); }
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (!S) return;
   if (paused) { if ((overview || designing || shaping || decor || peeking) && R) { DRAW.overview = overview; DRAW.focus = designing ? designing.focus : shaping ? shaping.focus : decor ? decor.focus : peeking ? lookAt : null; DRAW.pin = pin; R.draw(S, ctx, 1, now / 1000, null, DRAW); } return; }
@@ -348,6 +355,10 @@ function paintBrand() {
   }
 }
 function setBrand(key, val) { command(S, 'brand', key, val); step(S, ctx); if (R) R.rebuild(S, ctx); paintBrand(); }
+/* SOUND AND MUSIC in the menu, each on or off, remembered on this device */
+function paintSound() { if (!SND) return; const st = SND.state(); $('sndBtn').textContent = 'Sound: ' + (st.sound ? 'On' : 'Off'); $('musBtn').textContent = 'Music: ' + (st.music ? 'On' : 'Off'); $('sndRow').hidden = false; }
+$('sndBtn').addEventListener('click', () => { if (SND) { SND.set('sound', !SND.state().sound); paintSound(); } });
+$('musBtn').addEventListener('click', () => { if (SND) { SND.set('music', !SND.state().music); paintSound(); } });
 $('brandBtn').addEventListener('click', () => { const box = $('brand'); box.hidden = !box.hidden; if (!box.hidden) paintBrand(); });
 $('bSave').addEventListener('click', () => { setBrand('name', $('bName').value); banner(S.brand.name ? S.brand.name + ' it is' : 'Name cleared', 1800); });
 /* YOUR REGULARS in the menu: everyone you have met, what they care about, their mood and their visits */
