@@ -45,6 +45,18 @@ export function holesOf(map, layouts, designs, cfg, shapes) {
 
 /* ---- shaping a hole (config shape) ---- */
 
+/* RECORDS (config trophies): kept with the course, cleaned when read. `low` is the lowest round on each number of
+   open holes, since a longer course plays longer. */
+export function recordsOf(v) {
+  const r = v && typeof v === 'object' ? v : {}, n = k => { const x = Number(r[k]); return x >= 0 && x < 1e12 ? Math.floor(x) : 0; }, low = {};
+  if (r.low && typeof r.low === 'object') for (const k in r.low) { const h = k | 0, x = Number(r.low[k]); if (h >= 1 && h <= 18 && String(h) === k && x > 0 && x < 1000) low[k] = Math.floor(x); }
+  const st = Number(r.stars);
+  return { low, cash: n('cash'), rounds: n('rounds'), golfers: n('golfers'), aces: n('aces'), wins: n('wins'), streak: n('streak'), best: n('best'), tourneys: n('tourneys'), stars: st > 0 && st <= 5 ? Math.round(st * 100) / 100 : 0 };
+}
+/* the trophies a course has: every one whose record has reached its mark */
+export function trophiesOf(rec, days, cfg) {
+  return cfg.trophies.filter(t => (t.rec === 'days' ? days : rec[t.rec] || 0) >= t.at).map(t => t.id);
+}
 /* every saved shape, cleaned: a hole number and a shape that reads */
 export function shapesOf(v, cfg) {
   const out = {};
@@ -213,7 +225,7 @@ export function newCourse(cfg, map, seed) {
   return openStart({
     schema: cfg.schema, seed: seed | 0, name: 'Your Course', tier: 'muni',
     cash: cfg.economy.startCash, stars: cfg.stars.start, reviews: [], shiftsFiled: 0,
-    unlocks: {}, levels: {}, staff: {}, pg: 0, baskets: cfg.economy.rangeBaskets, layouts: {}, designs: {}, cleared: [], regs: {}, tourney: { next: 0, n: 0, last: 0 }, deco: [], brand: { name: '', club: 'orange', roof: 'green', wall: 'cream' }, shapes: {},
+    unlocks: {}, levels: {}, staff: {}, pg: 0, baskets: cfg.economy.rangeBaskets, layouts: {}, designs: {}, cleared: [], regs: {}, tourney: { next: 0, n: 0, last: 0 }, deco: [], brand: { name: '', club: 'orange', roof: 'green', wall: 'cream' }, shapes: {}, records: recordsOf(null),
     holes: map.holes.map(h => ({ ord: h.ord, par: h.par, open: map.openAtStart.includes(h.ord),
       green: cfg.stars.greenStart, fairway: cfg.stars.fairwayStart }))
   }, cfg, map);
@@ -263,6 +275,7 @@ export function migrateCourse(c, cfg, map) {
   if (!Array.isArray(c.deco)) c.deco = [];                             // and from before decor
   c.brand = brandOf(c.brand, cfg);                                     // and from before names and colours
   c.shapes = shapesOf(c.shapes, cfg);                                  // and from before shaped holes
+  c.records = recordsOf(c.records);                                    // and from before records
   if (Array.isArray(c.holes)) addHoles(c.holes, cfg, map);             // and from before the map had all 18 holes
   openStart(c, cfg, map);                                               // and from when a course opened with three
   if (!cfg.economy.tiers[c.tier]) c.tier = 'muni';
@@ -1324,6 +1337,16 @@ export function endShift(S, ctx, course) {
   /* a building still going up, and a hole whose plot is mown clear, are done by morning */
   for (const id in S.pads) { const st = S.pads[id].st; if (st !== 'open') next.unlocks[id] = st === 'building' ? 'done' : st; }
   next.layouts = Object.assign({}, S.layouts); next.tier = S.tier; next.designs = Object.assign({}, S.designs); next.cleared = S.cleared.slice();
+  /* the records this day may have broken */
+  { const rec = recordsOf(course.records), n = String(S.open.length);
+    rec.rounds += t.rounds; rec.golfers += t.golfers; rec.aces += t.aces;
+    if (t.low && (!rec.low[n] || t.low < rec.low[n])) rec.low[n] = t.low;
+    if (result.cash > rec.cash) rec.cash = result.cash;
+    if (result.goalMet) { rec.wins++; rec.streak++; } else rec.streak = 0;
+    if (rec.streak > rec.best) rec.best = rec.streak;
+    if (S.event === 'tourney') rec.tourneys++;
+    if (S.stars > rec.stars) rec.stars = Math.round(S.stars * 100) / 100;
+    next.records = rec; }
   next.deco = S.deco.map(d => d.slice()); next.brand = Object.assign({}, S.brand); next.shapes = Object.assign({}, S.shapes);
   next.tourney = { next: S.tourney.next > S.no ? S.tourney.next : 0, n: S.tourney.n + (S.event === 'tourney' ? 1 : 0), last: S.event === 'tourney' ? S.no : S.tourney.last };
   if (S.event === 'tourney') { let par = 0; for (const h of S.holes) if (S.open.includes(h.ord)) par += h.par; result.tourney = { name: tourneyName(cfg, S.tourney.n), par, board: boardOf(S, cfg) }; }
@@ -1345,7 +1368,7 @@ export function endShift(S, ctx, course) {
   }
   /* Canonical: a course that came back from the database has its keys in another order. */
   result.checksum = checksum(JSON.stringify([result, next.cash, next.stars, Object.keys(next.unlocks).sort().map(k => [k, next.unlocks[k]]), Object.keys(next.levels).sort().map(k => [k, next.levels[k]]), Object.keys(next.staff).sort(), next.pg, next.baskets,
-    next.holes.map(h => [h.ord, h.open, h.par, h.green, h.fairway]), Object.keys(next.layouts).sort().map(k => [k, next.layouts[k]]), next.tier, Object.keys(next.designs).sort().map(k => [k, next.designs[k]]), next.cleared.slice().sort(), Object.keys(next.regs).sort().map(k => [k, next.regs[k].n, next.regs[k].love, next.regs[k].off]), [next.tourney.next, next.tourney.n, next.tourney.last], next.deco, [next.brand.name, next.brand.club, next.brand.roof, next.brand.wall], Object.keys(next.shapes).sort().map(k => [k, next.shapes[k]])]));
+    next.holes.map(h => [h.ord, h.open, h.par, h.green, h.fairway]), Object.keys(next.layouts).sort().map(k => [k, next.layouts[k]]), next.tier, Object.keys(next.designs).sort().map(k => [k, next.designs[k]]), next.cleared.slice().sort(), Object.keys(next.regs).sort().map(k => [k, next.regs[k].n, next.regs[k].love, next.regs[k].off]), [next.tourney.next, next.tourney.n, next.tourney.last], next.deco, [next.brand.name, next.brand.club, next.brand.roof, next.brand.wall], Object.keys(next.shapes).sort().map(k => [k, next.shapes[k]]), [next.records.cash, next.records.rounds, next.records.golfers, next.records.aces, next.records.wins, next.records.streak, next.records.best, next.records.tourneys, next.records.stars, Object.keys(next.records.low).sort().map(k => [k, next.records.low[k]])]]));
   return { result, course: next };
 }
 

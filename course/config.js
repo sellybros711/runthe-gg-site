@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 19,
+  version: 20,
   schema: 1,
 
   shift: {
@@ -131,6 +131,28 @@ export const CONFIG = {
     roof: { green: [0x2f6b52, 0x3a7d60], slate: [0x3b4a5a, 0x4c5d6e], red: [0x8f3a2c, 0xa3473a], blue: [0x2c4f7a, 0x3a6290], brown: [0x6b4a32, 0x7d5a3f] },
     wall: { cream: [0xf6efe0, 0xfff3d6], white: [0xf4f4f0, 0xffffff], sand: [0xe6d2a8, 0xf0dfba], sage: [0xd2e0cb, 0xdeead8], grey: [0xd3d7db, 0xe2e6ea] }
   },
+
+  /* RECORDS AND TROPHIES (the owner, 2026-12-01: "Records and trophies"). Records are kept with the course; a trophy
+     is earned when a record or the course reaches its mark. Each trophy: a name and what it takes. */
+  trophies: [
+    { id: 'first_win', name: 'First win', rec: 'wins', at: 1 },
+    { id: 'streak3', name: 'Hot streak', rec: 'best', at: 3 },
+    { id: 'streak7', name: 'On fire', rec: 'best', at: 7 },
+    { id: 'rounds100', name: '100 rounds', rec: 'rounds', at: 100 },
+    { id: 'rounds500', name: '500 rounds', rec: 'rounds', at: 500 },
+    { id: 'rounds1000', name: '1,000 rounds', rec: 'rounds', at: 1000 },
+    { id: 'ace', name: 'Hole in one', rec: 'aces', at: 1 },
+    { id: 'aces5', name: 'Ace factory', rec: 'aces', at: 5 },
+    { id: 'cash500', name: 'Big day', rec: 'cash', at: 500 },
+    { id: 'cash2500', name: 'Huge day', rec: 'cash', at: 2500 },
+    { id: 'stars3', name: 'Three stars', rec: 'stars', at: 3 },
+    { id: 'stars4', name: 'Four stars', rec: 'stars', at: 4 },
+    { id: 'stars45', name: 'Four and a half', rec: 'stars', at: 4.5 },
+    { id: 'days10', name: '10 days', rec: 'days', at: 10 },
+    { id: 'days50', name: '50 days', rec: 'days', at: 50 },
+    { id: 'days100', name: '100 days', rec: 'days', at: 100 },
+    { id: 'tourney', name: 'Host', rec: 'tourneys', at: 1 }
+  ],
 
   /* SHAPE THE HOLES (the owner, 2026-12-01: "Shape the holes"). After hours an open hole's card opens its shape:
      bend it up to `bend` steps of `bendStep` either way (a straight par 3 gets a dogleg), and move the tee

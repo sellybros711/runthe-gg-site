@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt } from '../sim.js';
+import { recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -1007,4 +1007,20 @@ test('shaping a hole: after hours, paid, bent and its hazards with it, refused w
   const ctx2 = makeCtx(end.course, CONFIG, MAP);
   assert.equal(ctx2.route.holes[1].green.x, was[was.length - 1].x);
   assert.deepEqual(shapesOf({ 1: '1:0', 2: '9:9', x: '1:1', 30: '1:0' }, CONFIG), { 1: '1:0' });
+});
+
+test('records: kept with the course day by day, and trophies earned from them', () => {
+  let c = newCourse(CONFIG, MAP, 5), wins = 0, rounds = 0, best = 0, run = 0, cash = 0;
+  for (let d = 1; d <= 12; d++) {
+    const { end } = play(c), r = end.result;
+    rounds += r.rounds; if (r.goalMet) { wins++; run++; } else run = 0; if (run > best) best = run; if (r.cash > cash) cash = r.cash;
+    c = JSON.parse(JSON.stringify(end.course));
+  }
+  const R = c.records;
+  assert.equal(R.rounds, rounds); assert.equal(R.wins, wins); assert.equal(R.best, best); assert.equal(R.cash, cash);
+  assert.ok(R.low['6'] > 0, 'a course record on six holes');
+  const got = trophiesOf(R, 12, CONFIG);
+  assert.ok(got.includes('days10') && !got.includes('days50'));
+  assert.equal(got.includes('first_win'), wins > 0);
+  assert.deepEqual(recordsOf({ cash: -5, rounds: '12', low: { 6: 20, 99: 3, x: 4 }, stars: 9 }), { low: { 6: 20 }, cash: 0, rounds: 12, golfers: 0, aces: 0, wins: 0, streak: 0, best: 0, tourneys: 0, stars: 0 });
 });
