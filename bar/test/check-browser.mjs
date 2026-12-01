@@ -89,9 +89,23 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
       if (tries >= 2) throw new Error(name + ': a tap on ' + sel + ' did not take after 3 tries');
     }
   };
-  await tap('.tile[aria-label="Ice"]');
-  await page.waitForFunction(() => window.__bar.state().iced, null, { timeout: 8000 }).catch(() => {});
-  ok(await page.evaluate(() => window.__bar.state().iced), name + ': a tap on the ice tile did not fill the ice');
+  if (!vp.hasTouch) {
+    /* a desktop walks with the keys: up the lane to the ice bin, then E fills it */
+    const y0 = await page.evaluate(() => window.__bar.state().player.y);
+    await page.keyboard.down('ArrowUp');
+    await page.waitForFunction(() => window.__bar.state().player.y >= 11.6, null, { timeout: 20000, polling: 50 }).catch(() => {});
+    await page.keyboard.up('ArrowUp');
+    ok(await page.evaluate(y0 => window.__bar.state().player.y > y0 + 2, y0), name + ': the up arrow did not walk the bartender up the lane');
+    await page.waitForFunction(() => !window.__bar.state().player.steer, null, { timeout: 5000 }).catch(() => {});
+    ok(await page.evaluate(() => !window.__bar.state().player.steer), name + ': letting go of the arrow did not stop the walk');
+    await page.keyboard.press('KeyE');
+    await page.waitForFunction(() => window.__bar.state().iced, null, { timeout: 8000 }).catch(() => {});
+    ok(await page.evaluate(() => window.__bar.state().iced), name + ': E next to the ice bin did not fill the ice');
+  } else {
+    await tap('.tile[aria-label="Ice"]');
+    await page.waitForFunction(() => window.__bar.state().iced, null, { timeout: 8000 }).catch(() => {});
+    ok(await page.evaluate(() => window.__bar.state().iced), name + ': a tap on the ice tile did not fill the ice');
+  }
   await tap('.tile[aria-label="Sign"]');
   await page.waitForFunction(() => window.__bar.state().phase === 'service', null, { timeout: 10000 }).catch(() => {});
   ok(await page.evaluate(() => window.__bar.state().phase) === 'service', name + ': the sign did not open the bar');

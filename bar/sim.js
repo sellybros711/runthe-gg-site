@@ -247,7 +247,7 @@ export function startNight(barIn, cfg, mapIgnored) {
     built: { ...bar.built }, bank: bar.cash, rep: bar.rep, goal: goalOfNight(cfg, bar.night, ctx.seats.length), spent: 0, bought: [],
     layout: JSON.parse(JSON.stringify(bar.layout)), feats: bar.feats.slice(), stats0: { ...bar.stats }, newFeats: null,
     hires: { ...bar.hires }, promo: { ...bar.promo }, pushover: bar.pushover, rushAt: 0, wages: 0, claimed: [], staff: [], kitchen: [], food: 0, chapter: bar.chap.n, chap: { ...bar.chap },
-    player: { x: 1.4, y: 8.4, face: 1, path: [], task: null, at: null, tray: [], fill: 0, pouring: false, walking: false, stage: 0, q0: 0, f0: 0 },
+    player: { x: 1.4, y: 8.4, face: 1, path: [], steer: null, task: null, at: null, tray: [], fill: 0, pouring: false, walking: false, stage: 0, q0: 0, f0: 0 },
     patrons: [], nextId: 1, seats: ctx.seats.map(() => 0), arrivals: [], rides: ctx.map.rideSpot.map(() => 0),
     take: 0, stock: 0, sales: 0, tips: 0, served: 0, safe: 0, gaveUp: 0, overServed: 0, turned: 0, waste: 0, stuck: 0, waters: 0, guests: 0, perfect: 0, streak: 0, bestStreak: 0,
     trouble: 0, choice: 0, fight: null, lawsuit: 0, brawls: 0, kicked: 0, fightsWon: 0, fightsLost: 0, myDrinks: 0, me: { buzz: 0 },
@@ -364,6 +364,31 @@ function clampRoom(map, x, y) {
     if (x < (c.x0 + c.x1) / 2) x = c.x0 - 0.15; else x = c.x1 + 0.15;
   }
   return [x, y];
+}
+/* STEERING with the keys: where the bartender may stand. The counter is solid, the lane behind the bar ends
+   where the bar does, and the patio is only reached through its doorway. */
+function canStand(map, x, y) {
+  const r = map.room, c = map.counter, m = 0.15;
+  /* the counter runs to the back wall: the only way round it is past its south end */
+  if (x > c.x0 - m && x < c.x1 + m && y > c.y0 - m) return false;
+  if (x < r.x0 || y < r.y0 || y > r.y1) return false;
+  if (x < c.x0 && y > map.lane.y1) return false;
+  if (x > map.w - 0.4) {
+    const pb = map.patioBox;
+    if (!pb) return false;
+    if (x <= pb.x0) return Math.abs(y - map.flap[2][1]) < 0.8;          // the doorway out to the patio
+    return x <= pb.x1 && y >= pb.y0 && y <= pb.y1;
+  }
+  return true;
+}
+function steer(P, map, speed, dt) {
+  const [dx, dy] = P.steer, n = Math.sqrt(dx * dx + dy * dy), step = speed * dt / n;
+  const nx = P.x + dx * step, ny = P.y + dy * step;
+  /* straight on if the way is clear, else slide along whatever is in the way */
+  if (canStand(map, nx, ny)) { P.x = nx; P.y = ny; }
+  else if (dx && canStand(map, nx, P.y)) P.x = nx;
+  else if (dy && canStand(map, P.x, ny)) P.y = ny;
+  if (dx) P.face = dx > 0 ? 1 : -1;
 }
 function walk(o, speed, dt) {
   if (!o.path.length) return false;
@@ -973,8 +998,20 @@ function apply(S, ctx, c) {
   const P = S.player, map = S.phase === 'after' ? buildMap(S.layout) : ctx.map, cfg = ctx.cfg;
   const [name, a, b, v, w] = c;
   switch (name) {
+    case 'steer': {
+      /* the keys: a direction held, or none. Steering drops a pour and any walk that was under way. */
+      if (S.phase === 'done' || S.fight) return false;
+      if (!Number.isInteger(a) || !Number.isInteger(b) || Math.abs(a) > 1 || Math.abs(b) > 1) return false;
+      if (!a && !b) { if (!P.steer) return false; P.steer = null; return true; }
+      if (P.steer && P.steer[0] === a && P.steer[1] === b) return false;
+      if (P.pouring) stopPour(S, ctx);
+      P.at = null; P.fill = 0; P.task = null; P.stage = 0; P.path = [];
+      P.steer = [a, b];
+      return true;
+    }
     case 'goto': {
       if (S.phase === 'done' || S.fight || P.stun > 0) return false;
+      P.steer = null;
       if (typeof a !== 'number' || typeof b !== 'number') return false;
       if (P.pouring) stopPour(S, ctx);
       P.at = null; P.fill = 0; P.task = null; P.stage = 0;
@@ -984,6 +1021,7 @@ function apply(S, ctx, c) {
     }
     case 'use': {
       if (S.phase === 'done' || S.fight || P.stun > 0) return false;
+      P.steer = null;
       const task = a === 'p' ? { k: 'p', id: b | 0, verb: v || null } : a === 'pad' ? { k: 'pad', id: String(b) } : { k: 'st', id: String(b) };
       const tg = targetOf(S, ctx, task); if (!tg) return false;
       if (P.pouring) stopPour(S, ctx);
@@ -1167,7 +1205,9 @@ export function step(S, ctx) {
       for (const p of S.patrons) if (p.state === 'want' || p.state === 'settle' || p.state === 'rest') askTab(S, ctx, p);
     }
   }
-  if (P.path.length && !(P.stun > 0)) { P.walking = true; if (walk(P, cfg.player.speed * (STAGE_N[stageOf(cfg, S.me.buzz)] >= STAGE_N.sloppy ? cfg.me.slowWalk : 1), dt)) { P.walking = false; const t = P.task; P.task = null; if (t) arrive(S, ctx, t); } }
+  const pace = cfg.player.speed * (STAGE_N[stageOf(cfg, S.me.buzz)] >= STAGE_N.sloppy ? cfg.me.slowWalk : 1);
+  if (P.steer && !(P.stun > 0)) { P.walking = true; steer(P, S.phase === 'after' ? buildMap(S.layout) : ctx.map, pace, dt); }
+  else if (P.path.length && !(P.stun > 0)) { P.walking = true; if (walk(P, cfg.player.speed * (STAGE_N[stageOf(cfg, S.me.buzz)] >= STAGE_N.sloppy ? cfg.me.slowWalk : 1), dt)) { P.walking = false; const t = P.task; P.task = null; if (t) arrive(S, ctx, t); } }
   else P.walking = false;
   if (P.pouring) {
     const d = cfg.drinks[ctx.map.stations[P.at].drink];
@@ -1213,7 +1253,7 @@ function close(S, ctx) {
   S.feats.push(...S.newFeats);
   r.feats = S.newFeats.slice();
   S.phase = 'closed';
-  S.player.path = []; S.player.task = null; S.player.at = null; S.player.tray = []; S.player.pouring = false;
+  S.player.path = []; S.player.steer = null; S.player.task = null; S.player.at = null; S.player.tray = []; S.player.pouring = false;
   for (const V of S.staff) { V.plan = []; V.tray = []; V.pour = null; V.path = []; V.claimed = []; }
   S.trouble = 0; S.choice = 0; S.fight = null; S.player.stun = 0;
   S.player.x = 1.4; S.player.y = Math.min(8.4, ctx.map.counter.y1 - 1);
@@ -1285,7 +1325,7 @@ export function replay(bar, log, cfg, mapIgnored, maxTicks) {
 export function idle(S) {
   const P = S.player;
   return (S.phase === 'open' || S.phase === 'closed' || S.phase === 'after') && !S.patrons.length && !S.fight && !S.kitchen.length
-    && !P.path.length && !P.walking && !P.task && !P.pouring && P.stun <= 0 && S.me.buzz <= 0 && S.staff.every(V => !V.path.length && !V.pour);
+    && !P.steer && !P.path.length && !P.walking && !P.task && !P.pouring && P.stun <= 0 && S.me.buzz <= 0 && S.staff.every(V => !V.path.length && !V.pour);
 }
 
 /* ---------------------------------------------------------------- reading the night */

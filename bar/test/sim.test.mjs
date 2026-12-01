@@ -718,3 +718,49 @@ test('a choice can raise the rent or push the rival back', () => {
   cmd(S, ctx, 'end');
   assert.equal(endNight(S, ctx, bar).bar.rentAdj, CONFIG.story.cards.lease.choices[0].rentUp);
 });
+
+/* ---------------------------------------------------------------- the keys */
+test('the keys steer the bartender: up and right walk that way, the counter and the walls stop them, a replay walks the same', () => {
+  const bar = newBar(CONFIG, 51);
+  const { ctx, S } = night(bar);
+  const P = S.player, y0 = P.y;
+  cmd(S, ctx, 'steer', 0, 1);
+  for (let i = 0; i < 10; i++) step(S, ctx);
+  assert.ok(P.y > y0 + 0.5, 'up did not walk up the lane: ' + y0 + ' to ' + P.y);
+  /* right, behind the bar: the counter is in the way */
+  cmd(S, ctx, 'steer', 1, 0);
+  for (let i = 0; i < 40; i++) step(S, ctx);
+  assert.ok(P.x < ctx.map.counter.x0, 'walked through the counter to x ' + P.x);
+  /* down past the end of the bar, then right onto the floor */
+  cmd(S, ctx, 'steer', 0, -1);
+  for (let i = 0; i < 120; i++) step(S, ctx);
+  assert.ok(P.y >= ctx.map.room.y0 - 1e-9, 'walked out through the front wall');
+  cmd(S, ctx, 'steer', 1, 0);
+  for (let i = 0; i < 80; i++) step(S, ctx);
+  assert.ok(P.x > ctx.map.counter.x1, 'could not get out onto the floor: x ' + P.x);
+  assert.ok(P.x <= ctx.map.w - 0.4 + 1e-9, 'walked through the east wall');
+  cmd(S, ctx, 'steer', 0, 0);
+  const x1 = P.x; step(S, ctx); step(S, ctx);
+  assert.equal(P.x, x1, 'still walking with no key held');
+  assert.ok(S.log.filter(c => c[1] === 'steer').length === 5);
+  /* a click to walk drops the keys' direction */
+  cmd(S, ctx, 'steer', -1, 0); cmd(S, ctx, 'goto', 6, 6);
+  assert.equal(S.player.steer, null);
+});
+
+test('a night played with the keys replays the same', () => {
+  const bar = newBar(CONFIG, 52);
+  const { ctx, S } = night(bar);
+  const bot = makeBot();
+  let i = 0;
+  while (!S.done && S.tick < 40000) {
+    /* now and then a burst of steering, then let the bot carry on */
+    if (S.phase === 'service' && i % 400 === 50) command(S, 'steer', i % 800 === 50 ? 1 : -1, 0);
+    if (S.phase === 'service' && i % 400 === 70) command(S, 'steer', 0, 0);
+    bot(S, ctx); step(S, ctx); i++;
+  }
+  assert.ok(S.done);
+  assert.ok(S.log.some(c => c[1] === 'steer'));
+  const again = replay(bar, S.log, CONFIG, null);
+  assert.ok(again && again.result.checksum === S.result.checksum, 'the replay walked somewhere else');
+});
