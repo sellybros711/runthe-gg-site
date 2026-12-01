@@ -144,6 +144,8 @@ function drawOverlays() {
       o.tag.style.setProperty('--c', STAGE_COL[stage] || '#8a7d70');
       o.tag.innerHTML = '<b>' + p.name + '</b>' + (STAGE_WORD[stage] ? '<em>' + STAGE_WORD[stage] + '</em>' : '');
       o.el.style.display = pov || p.state === 'in' || p.state === 'out' ? 'none' : '';
+      /* trouble and a ride home draw over every other bubble, so a tap on them never lands on a neighbour */
+      o.el.classList.toggle('urgent', p.state === 'trouble' || p.state === 'ride');
     }
     if (pov) continue;
     if (p.state === 'trouble') o.bub.style.setProperty('--p', Math.max(0, p.t / CONFIG.trouble.fuseS).toFixed(3));

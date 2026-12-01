@@ -48,6 +48,7 @@ body.pov #rail,body.after #rail{display:none}
 .tile.hot{box-shadow:0 0 0 3px var(--amber),var(--lift)}
 .tile.off{opacity:.35}
 .pat{position:absolute;left:0;top:0;display:flex;align-items:center;gap:4px;will-change:transform}
+.pat.urgent{z-index:2}
 .pat.up{flex-direction:column}
 .bub{pointer-events:auto;min-height:44px;min-width:44px;border-radius:16px;padding:3px 10px 3px 5px;display:flex;align-items:center;gap:5px;font:850 13px system-ui,sans-serif;position:relative;white-space:nowrap;
   background:conic-gradient(var(--ring,var(--ok)) calc(var(--p,1) * 360deg),rgba(255,255,255,.12) 0) border-box;border:3px solid transparent;isolation:isolate;box-shadow:var(--lift)}
@@ -313,6 +314,6 @@ body.after #endNight{display:block}
   <div class="btns"><button class="btn" id="howClose">Got it</button></div>
 </section>
 
-<script type="module" src="main.js?v=8"></script>
+<script type="module" src="main.js?v=9"></script>
 </body>
 </html>
