@@ -136,6 +136,7 @@ test('after hours: buy from the pad, with the cash, and the third tap puts Dark 
   cmd(S, ctx, 'buy', 'tap3');
   assert.ok(S.built.tap3);
   assert.equal(cashNow(S), before - CONFIG.economy.upgrades.tap3.cost);
+  if (S.card) cmd(S, ctx, 'pick', 0);
   cmd(S, ctx, 'end');
   const next = endNight(S, ctx, bar).bar;
   assert.ok(next.built.tap3);
@@ -194,6 +195,7 @@ test('decorate: styles cost once, switch back free; a piece must fit; a sale pay
   assert.equal(cashNow(S), cash + Math.floor(CONFIG.items.table4.cost * CONFIG.sellBack));
   cmd(S, ctx, 'rename', 'Dot\'s <Place>');
   assert.equal(S.layout.name, "Dot's Place");
+  if (S.card) cmd(S, ctx, 'pick', 0);
   cmd(S, ctx, 'end');
   const next = endNight(S, ctx, bar).bar;
   assert.equal(next.layout.styles.floor, 'planks');
@@ -213,6 +215,7 @@ test('expanding: the wide room comes before the patio; tables add seats the nigh
   cmd(S, ctx, 'place', 'picnic', 13, 5, 0);
   cmd(S, ctx, 'place', 'booth', 10, 6, 0);
   cmd(S, ctx, 'hire', 'server');
+  if (S.card) cmd(S, ctx, 'pick', 0);
   cmd(S, ctx, 'end');
   const next = endNight(S, ctx, bar).bar;
   const map = buildMap(next.layout), seats = seatsOf(map, next.layout, CONFIG.items);
@@ -251,12 +254,12 @@ test('the server runs the tables and never the stools', () => {
 });
 
 /* ---------------------------------------------------------------- chapter 2: the local */
-import { chapterOf } from '../sim.js';
+import { chapterByBuilt } from '../sim.js';
 
-test('chapter 2 opens once the first three upgrades are in, and its pads and hires wait for it', () => {
-  assert.equal(chapterOf(CONFIG, {}), 1);
-  assert.equal(chapterOf(CONFIG, { tap3: 1, jukebox: 1 }), 1);
-  assert.equal(chapterOf(CONFIG, { tap3: 1, jukebox: 1, tv: 1 }), 2);
+test('an older bar keeps the chapter its upgrades earned, and chapter 2 pads and hires wait for chapter 2', () => {
+  assert.equal(chapterByBuilt(CONFIG, {}), 1);
+  assert.equal(chapterByBuilt(CONFIG, { tap3: 1, jukebox: 1 }), 1);
+  assert.equal(chapterByBuilt(CONFIG, { tap3: 1, jukebox: 1, tv: 1 }), 2);
   const bar = newBar(CONFIG, 3); bar.cash = 9000;
   const { ctx, S } = afterHours(bar);
   const pad = MAP.pads.mixers;
@@ -265,7 +268,7 @@ test('chapter 2 opens once the first three upgrades are in, and its pads and hir
   assert.ok(!S.built.mixers, 'bought a chapter 2 upgrade in chapter 1');
   cmd(S, ctx, 'hire', 'bartender');
   assert.ok(!S.hires.bartender, 'hired a chapter 2 hire in chapter 1');
-  S.built.tap3 = S.built.jukebox = S.built.tv = 1;
+  S.chapter = 2;
   cmd(S, ctx, 'buy', 'mixers');
   assert.ok(S.built.mixers);
   cmd(S, ctx, 'hire', 'cook');
@@ -450,6 +453,7 @@ test('book trivia for tomorrow (a Tuesday, once open), pay for it, and the regul
   assert.equal(S.booking, 'trivia'); assert.equal(cashNow(S), cash - CONFIG.events.trivia.cost);
   cmd(S, ctx, 'book', 'watch');
   assert.equal(S.booking, 'trivia', 'booked a watch party with no TV');
+  if (S.card) cmd(S, ctx, 'pick', 0);
   cmd(S, ctx, 'end');
   const next = endNight(S, ctx, bar).bar;
   const T = startNight(next, CONFIG);
@@ -514,4 +518,102 @@ test('requirements make sense: a checklist with what you have, and hires and pie
   assert.ok(S.hires.server, 'two tables, and still no server');
   cmd(S, ctx, 'place', 'stage', 6, 10, 0);
   assert.ok(!S.layout.items.some(o => o.id === 'stage'), 'built a stage before Chapter 2');
+});
+
+/* ---------------------------------------------------------------- the story */
+import { upgradeBar, asksFor, cardFor, nextChapter } from '../sim.js';
+
+function closedNight(bar) {
+  const { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.phase === 'closed');
+  cmd(S, ctx, 'lockup');
+  return { ctx, S };
+}
+
+test('the morning card: Open tomorrow waits for an answer, and the answer changes the bar', () => {
+  const bar = newBar(CONFIG, 21);
+  const { ctx, S } = closedNight(bar);
+  assert.equal(S.card, 'earlTab', 'chapter 1 opens with its first beat');
+  cmd(S, ctx, 'end');
+  assert.equal(S.phase, 'after', 'opened tomorrow with the card unanswered');
+  cmd(S, ctx, 'pick', 0);
+  assert.equal(S.picked, 0);
+  cmd(S, ctx, 'pick', 1);
+  assert.equal(S.picked, 0, 'a second answer counted');
+  cmd(S, ctx, 'end');
+  const { bar: b2 } = endNight(S, ctx, bar);
+  assert.ok(b2.flags.earlTab, 'the story did not remember the choice');
+  assert.deepEqual(b2.tmr, CONFIG.story.cards.earlTab.choices[0].tomorrow);
+  assert.ok(b2.later.some(l => l.card === 'earlPays' && l.at === bar.night + 1 + CONFIG.story.cards.earlTab.choices[0].later.in));
+  assert.ok(b2.seen.earlTab === 1);
+  /* tomorrow's extra regulars walk in */
+  const plain = startNight({ ...b2, tmr: null }, CONFIG), more = startNight(b2, CONFIG);
+  const regs = (S2) => S2.arrivals.filter(a => a.kind === 'regular').reduce((n, a) => n + a.n, 0);
+  assert.equal(regs(more), regs(plain) + CONFIG.story.cards.earlTab.choices[0].tomorrow.kinds.regular);
+});
+
+test('a choice comes back when it said it would, ahead of anything else', () => {
+  const bar = upgradeBar({ ...newBar(CONFIG, 22), night: 9, later: [{ card: 'earlPays', at: 9 }] }, CONFIG);
+  assert.equal(cardFor(CONFIG, bar), 'earlPays');
+  assert.equal(cardFor(CONFIG, { ...bar, night: 8, later: [{ card: 'earlPays', at: 9 }] }), 'earlTab', 'it came back early');
+  /* once played it is gone from the list */
+  const { ctx, S } = closedNight(bar);
+  assert.equal(S.card, 'earlPays');
+  const cash = cashNow(S);
+  cmd(S, ctx, 'pick', 0);
+  assert.equal(cashNow(S), cash + CONFIG.story.cards.earlPays.choices[0].cash);
+  cmd(S, ctx, 'end');
+  assert.ok(!endNight(S, ctx, bar).bar.later.some(l => l.card === 'earlPays'));
+});
+
+test('a gamble reads what the story remembers', () => {
+  const c = CONFIG.story.cards.haleKegs.choices[1];
+  const bar = upgradeBar({ ...newBar(CONFIG, 23), later: [{ card: 'haleKegs', at: 1 }] }, CONFIG);
+  const run = (flags) => { const { ctx, S } = closedNight({ ...bar, flags }); const c0 = cashNow(S); cmd(S, ctx, 'pick', 1); return cashNow(S) - c0; };
+  assert.equal(run({}), c.fail.cash || 0);
+  assert.equal(run({ honest: 1 }), c.pass.cash || 0);
+});
+
+test('a chapter opens on cheers and nights, not on buying alone; then seasons go on forever', () => {
+  const built = { tap3: 1, jukebox: 1, tv: 1 }, ch2 = CONFIG.chapters[1];
+  const go = (chap) => {
+    const bar = upgradeBar({ ...newBar(CONFIG, 24), built: { ...built }, chap }, CONFIG);
+    const { ctx, S } = closedNight(bar);
+    if (S.card) cmd(S, ctx, 'pick', 0);
+    cmd(S, ctx, 'end');
+    return endNight(S, ctx, bar);
+  };
+  let e = go({ n: 1, nights: 0, cheers: 0, season: 0 });
+  assert.equal(e.bar.chap.n, 1, 'the upgrades alone opened chapter 2');
+  e = go({ n: 1, nights: ch2.nights - 1, cheers: ch2.cheers, season: 0 });
+  assert.equal(e.bar.chap.n, 2, 'enough cheers and nights did not open chapter 2: ' + JSON.stringify(e.bar.chap));
+  assert.equal(e.result.chapterUp, 'Chapter 2: The Local');
+  assert.deepEqual([e.bar.chap.nights, e.bar.chap.cheers], [0, 0]);
+  const last = CONFIG.chapters[CONFIG.chapters.length - 1].n;
+  const n1 = nextChapter(CONFIG, { n: last, nights: 0, cheers: 0, season: 0 }), n2 = nextChapter(CONFIG, { n: last, nights: 0, cheers: 0, season: 1 });
+  assert.equal(n1.name, 'Season 2');
+  assert.ok(n2.unlock.cheers > n1.unlock.cheers, 'a later season does not ask for more');
+});
+
+test('the asks: two a night, the same on a replay, and harder in a later chapter', () => {
+  const bar = newBar(CONFIG, 25);
+  const a = asksFor(CONFIG, bar), b = asksFor(CONFIG, bar);
+  assert.equal(a.length, 2);
+  assert.deepEqual(a, b);
+  assert.notEqual(a[0].id, a[1].id);
+  const all = (chap) => { const out = {}; for (let n = 1; n < 80; n++) for (const k of asksFor(CONFIG, { ...bar, night: n, chap })) out[k.id] = k.n; return out; };
+  const lo = all({ n: 1, season: 0 }), hi = all({ n: 4, season: 0 });
+  assert.ok(lo.drinks < hi.drinks, 'drinks ask did not grow: ' + lo.drinks + ' ' + hi.drinks);
+  assert.equal(lo.noWalk, hi.noWalk);
+  assert.ok(!('noBrawl' in lo) && !('food' in lo), 'an ask opened before it should');
+});
+
+test('an older save keeps the chapter it had, and loads with the story', () => {
+  const old = { ...newBar(CONFIG, 26), built: { tap3: 1, jukebox: 1, tv: 1 } };
+  delete old.chap; delete old.flags; delete old.seen; delete old.later; delete old.tmr; delete old.cheers;
+  const b = upgradeBar(old, CONFIG);
+  assert.equal(b.chap.n, 2);
+  assert.deepEqual([b.flags, b.seen, b.later, b.tmr], [{}, {}, [], null]);
+  const { S } = night(b);
+  assert.equal(S.chapter, 2);
 });

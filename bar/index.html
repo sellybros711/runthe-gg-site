@@ -204,7 +204,8 @@ body.decorating #goal{bottom:auto;top:calc(var(--st) + 66px)}
 .btns{display:flex;flex-direction:column;gap:8px}
 #endNight{position:fixed;right:12px;width:auto;bottom:calc(var(--sb) + 70px);z-index:6;display:none;width:auto}
 body.after #endNight{display:block}
-#eventChip{position:fixed;left:10px;top:calc(var(--st) + 66px);z-index:6;border-radius:999px;padding:6px 12px;font:900 12px system-ui,sans-serif;color:var(--amber2);text-transform:uppercase;letter-spacing:.06em}
+#chips{position:fixed;left:10px;top:calc(var(--st) + 66px);z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:calc(100% - 90px)}
+#eventChip{border-radius:999px;padding:6px 12px;font:900 12px system-ui,sans-serif;color:var(--amber2);text-transform:uppercase;letter-spacing:.06em}
 #banner{position:fixed;left:0;right:0;top:38%;z-index:8;text-align:center;font:900 44px system-ui,sans-serif;color:var(--amber2);text-shadow:0 4px 0 rgba(0,0,0,.4),0 0 30px rgba(255,160,60,.6);pointer-events:none;opacity:0;transform:scale(.8);transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.3,1.4)}
 #banner.on{opacity:1;transform:scale(1)}
 #how ul{margin:0 0 14px;padding-left:20px;line-height:1.45;font-weight:650}
@@ -215,6 +216,29 @@ body.after #endNight{display:block}
 #cutMenu.on{display:flex}
 #cutMenu button{min-height:44px;border:0;border-radius:12px;background:rgba(255,230,190,.1);font:850 14px system-ui,sans-serif;padding:0 16px}
 #dbg{position:fixed;left:6px;bottom:calc(var(--sb) + 64px);z-index:6;font:600 11px ui-monospace,monospace;color:var(--ink2);display:none;pointer-events:none}
+#asks{border:0;border-radius:18px;min-height:44px;padding:6px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font:900 12px system-ui,sans-serif;color:var(--ink);text-align:left}
+#asks .ah{text-transform:uppercase;letter-spacing:.06em;color:var(--amber2)}
+#asks .pips{display:flex;gap:4px}
+#asks .pips i{width:12px;height:12px;border-radius:50%;border:2px solid var(--amber2)}
+#asks .pips i.ok{background:var(--amber)}
+#asks .al{flex-basis:100%;display:flex;flex-direction:column;gap:3px;padding:2px 0 2px}
+#asks .al em{font-style:normal;font-weight:800;color:var(--ink2)}
+#asks .al em.ok{color:var(--ok)}
+#story .who{display:flex;flex-direction:column;margin-bottom:6px}
+#story .who b{font-size:20px;font-weight:900}
+#story .who span{font:800 12px system-ui,sans-serif;color:var(--amber2);text-transform:uppercase;letter-spacing:.06em}
+#storyText{font-size:17px;color:var(--ink)!important}
+#storyBtns{display:flex;flex-direction:column;gap:8px}
+#storyBtns .btn{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;padding:10px 14px;height:auto;min-height:52px}
+#storyBtns small{display:flex;flex-wrap:wrap;gap:4px}
+#storyBtns small i{font:800 11px system-ui,sans-serif;font-style:normal;border-radius:999px;padding:2px 8px;background:rgba(255,230,190,.14)}
+#storyBtns small i.up{color:var(--ok)}
+#storyBtns small i.down{color:var(--hot)}
+#storyBtns small i.gamble{color:var(--amber2)}
+body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!important}
+#resCheers h4{margin:4px 0;font:900 13px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--amber2)}
+#resCheers small{display:block;margin:4px 0 10px;color:var(--ink2);font-weight:700}
+.nextch{padding:0 4px 6px}
 </style>
 </head>
 <body>
@@ -237,7 +261,7 @@ body.after #endNight{display:block}
 
 <div id="goal"><div id="goalText"></div></div>
 <div id="banner"></div>
-<div id="eventChip" class="glass" style="display:none"></div>
+<div id="chips"><div id="eventChip" class="glass" style="display:none"></div><button id="asks" class="glass" style="display:none" aria-label="Tonight's cheers"></button></div>
 <button id="endNight" class="btn">Open tomorrow</button>
 <button id="decoBtn" class="btn ghost glass">Decorate</button>
 <div id="tray" class="glass"><div id="trayItems"></div><button id="dumpBtn">Pour out</button></div>
@@ -269,9 +293,15 @@ body.after #endNight{display:block}
 <div id="dbg"></div>
 
 <div id="scrim"></div>
+<section id="story" class="card glass" aria-label="The morning">
+  <div class="who"><b id="storyWho"></b><span id="storyRole"></span></div>
+  <p id="storyText"></p>
+  <div class="btns" id="storyBtns"></div>
+</section>
 <section id="results" class="card glass" aria-label="The night's card">
   <h2 id="resTitle">Night 1 is done</h2>
   <p id="resLine"></p>
+  <div id="resCheers"></div>
   <div class="rows" id="resRows"></div>
   <div id="resFeats"></div>
   <div class="btns"><button class="btn" id="lockBtn">Lock up</button></div>
@@ -314,6 +344,6 @@ body.after #endNight{display:block}
   <div class="btns"><button class="btn" id="howClose">Got it</button></div>
 </section>
 
-<script type="module" src="main.js?v=9"></script>
+<script type="module" src="main.js?v=10"></script>
 </body>
 </html>

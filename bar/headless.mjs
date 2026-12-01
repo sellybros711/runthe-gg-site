@@ -35,11 +35,11 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/^.*[\\/
   const { bar, results } = runNights({ nights: +arg('nights', 20), seed: +arg('seed', 1), pourAt: arg('pour', null) == null ? null : +arg('pour'), check: true });
   if (process.argv.includes('--json')) console.log(JSON.stringify({ bar, results }, null, 1));
   else {
-    console.log('night guests served  take  tips  goal      safe  gaveup  over  turned  waste  stars  rep   bought        cash  stuck  min');
+    console.log('night guests served  take  tips  goal      safe  gaveup  over  turned  waste  stars  rep   bought        cash  stuck  min  ch ✓  card');
     for (const r of results) console.log(String(r.no).padStart(5), String(r.guests).padStart(6), String(r.served).padStart(6), ('$' + r.take).padStart(5), ('$' + r.tips).padStart(5),
       (r.goalMet ? 'met ' : 'miss') + ('$' + r.goal).padStart(5), String(r.safe).padStart(5), String(r.gaveUp).padStart(7), String(r.overServed).padStart(5), String(r.turned).padStart(7),
       String(r.waste).padStart(6), r.stars.toFixed(1).padStart(6), r.rep.toFixed(2).padStart(5), (r.bought.join(',') || '-').padEnd(12), ('$' + r.cashAfter).padStart(6), String(r.stuck).padStart(6),
-      (r.ticks / 600).toFixed(1).padStart(5));
+      (r.ticks / 600).toFixed(1).padStart(5), String(r.chap.n + (r.chap.season ? 's' + r.chap.season : '')).padStart(3), String(r.cheersWon).padStart(2), (r.card || '-') + (r.chapterUp ? '  > ' + r.chapterUp : ''));
   }
   const stuck = results.reduce((a, r) => a + r.stuck, 0);
   console.log(results.length + ' nights. Stuck patrons: ' + stuck + '. Every replay matched.');

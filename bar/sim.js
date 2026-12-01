@@ -47,7 +47,8 @@ const NAMES = ['Mike', 'Jess', 'Tony', 'Kayla', 'Dev', 'Rosa', 'Chris', 'Tash', 
 /* ---------------------------------------------------------------- the bar */
 export function newBar(cfg, seed = 1) {
   return { v: cfg.version, seed: seed | 0, night: 1, cash: cfg.economy.startCash, rep: cfg.stars.repStart, built: {}, best: 0, nights: [],
-    layout: defaultLayout(), stats: { safe: 0, perfect: 0, clean: 0, rep: cfg.stars.repStart, bestTake: 0, nights: 0 }, feats: [], hires: {}, promo: { happy: 0 }, pushover: 0, booked: {} };
+    layout: defaultLayout(), stats: { safe: 0, perfect: 0, clean: 0, rep: cfg.stars.repStart, bestTake: 0, nights: 0 }, feats: [], hires: {}, promo: { happy: 0 }, pushover: 0, booked: {},
+    chap: { n: 1, nights: 0, cheers: 0, season: 0 }, cheers: 0, flags: {}, seen: {}, later: [], tmr: null };
 }
 /* An older bar gains what a newer one has, so a saved bar always loads. */
 export function upgradeBar(bar, cfg) {
@@ -63,6 +64,13 @@ export function upgradeBar(bar, cfg) {
   if (!b.promo || typeof b.promo !== 'object') b.promo = { happy: 0 };
   if (typeof b.pushover !== 'number') b.pushover = 0;
   if (!b.booked || typeof b.booked !== 'object') b.booked = {};
+  /* the story arrived after the first bars were saved: an older bar keeps the chapter it had earned */
+  if (!b.chap || typeof b.chap !== 'object') b.chap = { n: chapterByBuilt(cfg, b.built || {}), nights: 0, cheers: 0, season: 0 };
+  if (typeof b.cheers !== 'number') b.cheers = 0;
+  if (!b.flags || typeof b.flags !== 'object') b.flags = {};
+  if (!b.seen || typeof b.seen !== 'object') b.seen = {};
+  if (!Array.isArray(b.later)) b.later = [];
+  if (b.tmr === undefined) b.tmr = null;
   return b;
 }
 export function makeCtx(bar, cfg, mapIgnored) {
@@ -99,11 +107,11 @@ export function vibeProfile(cfg, built, layout) {
   return { pts, share, top, total };
 }
 /* what an unlock asks of the bar right now: nights run, upgrades, chapter, staff, TVs, seats, tables, a stage, taps, a vibe */
-export function unlockInfo(cfg, night, built, hires, layout) {
+export function unlockInfo(cfg, night, built, hires, layout, chapter, chap) {
   const map = buildMap(layout), seats = seatsOf(map, layout, cfg.items), per = {};
   for (const st of seats) if (st.table) per[st.table] = (per[st.table] || 0) + 1;
   const count = (id) => layout.items.filter(o => o.id === id).length;
-  return { nights: night, built, chapter: chapterOf(cfg, built), hires: Object.keys(hires || {}).length,
+  return { nights: night, built, chapter: chapter || chapterByBuilt(cfg, built), cheers: chap ? chap.cheers : 0, nightsIn: chap ? chap.nights : 0, hires: Object.keys(hires || {}).length,
     tvs: (built.tv ? 1 : 0) + count('tvwall'), seats: seats.length, tables: Object.keys(per).length, table: Math.max(0, ...Object.values(per)),
     stage: count('stage'), taps: 2 + (built.tap3 ? 1 : 0), stools: map.stools.length, vibe: vibeProfile(cfg, built, layout).share };
 }
@@ -113,7 +121,9 @@ export function needsOf(cfg, u, info) {
   if (!u) return out;
   if (u.chapter) have('Chapter ' + u.chapter, info.chapter >= u.chapter);
   if (u.nights) have(u.nights + ' nights in', info.nights >= u.nights);
-  if (u.built) have('The ' + cfg.economy.upgrades[u.built].name.toLowerCase(), !!info.built[u.built]);
+  const low = (n) => /^[A-Z]{2,}$/.test(n) ? n : n.toLowerCase();
+  if (u.built) have('The ' + low(cfg.economy.upgrades[u.built].name), !!info.built[u.built]);
+  if (u.builds) for (const id of u.builds) have('The ' + low(cfg.economy.upgrades[id].name), !!info.built[id]);
   if (u.tvs) have(u.tvs + ' TVs (you have ' + info.tvs + ')', info.tvs >= u.tvs);
   if (u.seats) have(u.seats + ' seats (you have ' + info.seats + ')', info.seats >= u.seats);
   if (u.tables) have(u.tables + ' tables (you have ' + info.tables + ')', info.tables >= u.tables);
@@ -122,6 +132,8 @@ export function needsOf(cfg, u, info) {
   if (u.stage) have('A stage', info.stage >= u.stage);
   if (u.taps) have(u.taps + ' taps (you have ' + info.taps + ')', info.taps >= u.taps);
   if (u.hires) have(u.hires + ' on staff (you have ' + info.hires + ')', info.hires >= u.hires);
+  if (u.nightsIn) have(u.nightsIn + ' nights this chapter (you have ' + info.nightsIn + ')', info.nightsIn >= u.nightsIn);
+  if (u.cheers) have(u.cheers + ' cheers this chapter (you have ' + info.cheers + ')', info.cheers >= u.cheers);
   if (u.vibe) for (const t in u.vibe) have(cfg.vibes.names[t] + ' vibe ' + Math.round(u.vibe[t] * 100) + '% (you have ' + Math.round(info.vibe[t] * 100) + '%)', info.vibe[t] >= u.vibe[t]);
   return out;
 }
@@ -152,12 +164,59 @@ export function tri(x) { const f = x - Math.floor(x); return f < 0.5 ? f * 2 : 2
 export function fightMarker(S, cfg) { return S.fight ? tri((S.tick - S.fight.t0) / (cfg.trouble.fight.periodS * cfg.tickHz)) : 0; }
 /* a drink or two in you makes you better company */
 function hosp(S, cfg) { const st = stageOf(cfg, S.me.buzz); return st === 'chatty' || st === 'loud'; }
-export function chapterOf(cfg, built) {
+/* The chapter by what is built: the rule before the story. Only an older saved bar uses it, once. */
+export function chapterByBuilt(cfg, built) {
   let n = 1;
-  for (const c of cfg.chapters) if (c.needs.every(id => built[id])) n = Math.max(n, c.n);
+  for (const c of cfg.chapters) if (c.unlock && c.unlock.builds && c.unlock.builds.every(id => built[id])) n = Math.max(n, c.n);
   return n;
 }
 export function chapterName(cfg, n) { const c = cfg.chapters.find(x => x.n === n); return c ? c.name : ''; }
+/* THE STORY'S CLOCK. The level sets how hard the asks are: the chapter, plus a step for every season after the last. */
+export const levelOf = (chap) => chap.n + (chap.season || 0);
+export const lastChapter = (cfg) => cfg.chapters[cfg.chapters.length - 1].n;
+/* what the next chapter (or season) needs: the room, the cheers, the nights. null at none. */
+export function nextChapter(cfg, chap) {
+  const last = lastChapter(cfg);
+  if (chap.n < last) { const c = cfg.chapters.find(x => x.n === chap.n + 1); return { n: c.n, name: c.name, season: 0, unlock: { ...(c.unlock || {}), cheers: c.cheers, nightsIn: c.nights } }; }
+  const k = (chap.season || 0) + 1, Z = cfg.season;
+  return { n: last, name: 'Season ' + (k + 1), season: k, unlock: { cheers: Z.cheers + Z.step * (k - 1), nightsIn: Z.nights } };
+}
+export function chapterLabel(cfg, chap) { return chap.season ? 'Season ' + (chap.season + 1) : 'Chapter ' + chap.n + ': ' + chapterName(cfg, chap.n); }
+/* THE ASKS: two a night, drawn from the open ones by the night's own seed, so a replay draws the same two. */
+export function asksFor(cfg, bar) {
+  const chap = bar.chap, lvl = levelOf(chap), g = { rng: mixSeed(bar.seed + 7919, bar.night) };
+  const open = Object.keys(cfg.asks).filter(id => { const a = cfg.asks[id]; return (a.chapter || 1) <= chap.n && (!a.built || bar.built[a.built]); });
+  const out = [];
+  while (out.length < 2 && open.length) {
+    const id = open.splice(Math.floor(rngNext(g) * open.length), 1)[0], a = cfg.asks[id];
+    const n = a.max ? a.base : a.base + (a.step || 0) * (lvl - 1);
+    out.push({ id, n, text: a.text.replace('{n}', a.money ? '$' + n : String(n)) });
+  }
+  return out;
+}
+export function askMet(cfg, ask, r) { const a = cfg.asks[ask.id], v = r[a.stat] || 0; return a.max ? v <= ask.n : v >= ask.n; }
+/* THE MORNING'S CARD: one that came back for you first, then the chapter's beats in order, then any open card
+   not seen lately. None when nothing fits: a quiet morning. */
+export function cardFor(cfg, bar) {
+  const C = cfg.story.cards, night = bar.night, chap = bar.chap;
+  const due = bar.later.filter(l => l.at <= night && C[l.card]).sort((a, b) => a.at - b.at || (a.card < b.card ? -1 : 1))[0];
+  if (due) return due.card;
+  const ids = Object.keys(C).filter(id => !C[id].follow && (C[id].chapter || 1) <= chap.n);
+  const beat = ids.find(id => C[id].beat && (C[id].chapter || 1) === chap.n && !bar.seen[id]);
+  if (beat) return beat;
+  const open = ids.filter(id => !C[id].beat && (bar.seen[id] === undefined || night - bar.seen[id] >= cfg.story.cooldown));
+  if (!open.length) return null;
+  const g = { rng: mixSeed(bar.seed + 104729, night) };
+  return open[Math.floor(rngNext(g) * open.length)];
+}
+/* a choice as played: a test reads the story's flags */
+export function choiceOf(cfg, cardId, i, flags) {
+  const c = cfg.story.cards[cardId] && cfg.story.cards[cardId].choices[i];
+  if (!c) return null;
+  if (!c.test) return c;
+  const pass = c.test.some(f => flags[f]);
+  return { ...c, ...(pass ? c.pass : c.fail), pass };
+}
 export const isFood = (cfg, d) => !!d && cfg.drinks[d] && cfg.drinks[d].kind === 'food';
 /* The chance a patron stays for one more, from the dartboards and pool tables in the room. */
 function gamesChance(ctx) {
@@ -175,7 +234,7 @@ export function startNight(barIn, cfg, mapIgnored) {
     v: cfg.version, no: bar.night, seed: mixSeed(bar.seed, bar.night), rng: 0, tick: 0, phase: 'open', t: 0, iced: false,
     built: { ...bar.built }, bank: bar.cash, rep: bar.rep, goal: goalOfNight(cfg, bar.night, ctx.seats.length), spent: 0, bought: [],
     layout: JSON.parse(JSON.stringify(bar.layout)), feats: bar.feats.slice(), stats0: { ...bar.stats }, newFeats: null,
-    hires: { ...bar.hires }, promo: { ...bar.promo }, pushover: bar.pushover, rushAt: 0, wages: 0, claimed: [], staff: [], kitchen: [], food: 0, chapter0: chapterOf(cfg, bar.built),
+    hires: { ...bar.hires }, promo: { ...bar.promo }, pushover: bar.pushover, rushAt: 0, wages: 0, claimed: [], staff: [], kitchen: [], food: 0, chapter: bar.chap.n, chap: { ...bar.chap },
     player: { x: 1.4, y: 8.4, face: 1, path: [], task: null, at: null, tray: [], fill: 0, pouring: false, walking: false, stage: 0, q0: 0, f0: 0 },
     patrons: [], nextId: 1, seats: ctx.seats.map(() => 0), arrivals: [], rides: ctx.map.rideSpot.map(() => 0),
     take: 0, sales: 0, tips: 0, served: 0, safe: 0, gaveUp: 0, overServed: 0, turned: 0, waste: 0, stuck: 0, waters: 0, guests: 0, perfect: 0, streak: 0, bestStreak: 0,
@@ -183,6 +242,11 @@ export function startNight(barIn, cfg, mapIgnored) {
     scores: [], fx: [], fxN: 0, queue: [], log: [], done: false, result: null,
   };
   S.rng = S.seed;
+  /* THE STORY: tonight's two asks, the morning's card (shown once you lock up), and what this morning's choice did to tonight */
+  S.asks = asksFor(cfg, bar); S.card = cardFor(cfg, bar); S.picked = null; S.said = ''; S.storyRep = 0; S.cheerBonus = 0;
+  S.flags = { ...bar.flags }; S.later = bar.later.filter(l => !(S.card && l.card === S.card && l.at <= bar.night)).map(l => ({ ...l }));
+  const T = bar.tmr || {};
+  S.tmr = T; S.tipMul = T.tips || 1; S.patMul = T.patience || 1;
   /* THE WEEK: the day, and the night's event (a big night, or what was booked) */
   const info = unlockInfo(cfg, bar.night - 1, bar.built, bar.hires, bar.layout);
   S.day = dayOf(bar.night);
@@ -197,7 +261,7 @@ export function startNight(barIn, cfg, mapIgnored) {
     let best = 0; for (const t in per) if (!best || per[t] > per[best]) best = +t;
     S.reserved = best;
   }
-  S.goal = Math.round(S.goal * (cfg.week.goalBase + cfg.week.goalCrowd * cfg.week.crowd[S.day]) * (EV && EV.goal || 1));
+  S.goal = Math.round(S.goal * (cfg.week.goalBase + cfg.week.goalCrowd * cfg.week.crowd[S.day]) * (EV && EV.goal || 1) * (T.goal || 1));
   /* the hires who work tonight: the server on the tables, the bartender on the stools; the cook has no body here */
   for (const role of Object.keys(cfg.hires)) {
     if (!bar.hires[role]) continue;
@@ -209,7 +273,7 @@ export function startNight(barIn, cfg, mapIgnored) {
   /* THE ARRIVALS. Drawn once, up front, so the door list never moves with what the player does. */
   const a = cfg.arrive;
   const mul = (a.repMul[0] + a.repMul[1] * bar.rep) * upgradeMul(ctx, 'arrive') * vibeMul(ctx, 'arrive') * (a.seatMul[0] + a.seatMul[1] * ctx.seats.length / 6)
-    * cfg.week.crowd[S.day] * (EV && EV.crowd || 1);
+    * cfg.week.crowd[S.day] * (EV && EV.crowd || 1) * (T.crowd || 1);
   const span = cfg.night.lastCallMin - cfg.night.openMin;
   /* the room's vibe shifts the crowd: more regulars in a dive, more of the party crowd in a party spot */
   const prof = vibeProfile(cfg, bar.built, bar.layout);
@@ -217,7 +281,7 @@ export function startNight(barIn, cfg, mapIgnored) {
   const vmul = (kind) => { const c = cfg.vibes.crowd[kind]; if (!c) return 1; let m = c.base; for (const t in prof.share) if (c[t]) m += prof.share[t] * c[t]; return m; };
   for (const kind of ['regular', 'afterwork', 'party']) {
     const k = a[kind];
-    let n = Math.round((k.n + k.nPerNight * (bar.night - 1)) * mul * vmul(kind));
+    let n = Math.max(0, Math.round((k.n + k.nPerNight * (bar.night - 1)) * mul * vmul(kind)) + (T.kinds && T.kinds[kind] || 0));
     while (n > 0) {
       const g = k.group ? Math.min(n, rngInt(S, k.group[0], k.group[1])) : 1;
       const at = rngRange(S, k.from, k.to) / span * cfg.night.serviceS;
@@ -231,6 +295,8 @@ export function startNight(barIn, cfg, mapIgnored) {
   /* and some only walk in when the room calls them: fans to a sports bar, couples to a lounge */
   for (const kind in cfg.vibes.walkIn) { const w = cfg.vibes.walkIn[kind]; waves.push({ ...w, kind, n: w.n * prof.share[w.tag] }); }
   if (EV && EV.waves) for (const w of EV.waves) waves.push({ ...w, fixed: !!EV.big && w.kind === 'bach' });
+  /* a morning's choice can send people tonight: a fixed count, through the evening */
+  if (T.walkIn) for (const kind in T.walkIn) waves.push({ kind, n: T.walkIn[kind], from: cfg.story.walkIn.from, to: cfg.story.walkIn.to, group: cfg.story.walkIn.group, fixed: true });
   for (const w of waves) {
     let n = w.fixed ? w.n : Math.round(w.n * mul);
     while (n > 0) {
@@ -362,7 +428,7 @@ function spawn(S, ctx, kind, seatIdx) {
   const cfg = ctx.cfg, map = ctx.map, K = cfg.patrons.kinds[kind], seat = ctx.seats[seatIdx];
   const id = S.nextId++;
   const name = kind === 'regular' ? REGULARS[(S.regularNo++ + S.no) % REGULARS.length] : NAMES[rngInt(S, 0, NAMES.length - 1)];
-  const patMul = upgradeMul(ctx, 'patience') * vibeMul(ctx, 'patience') * (seat.kind === 'stool' ? 1 : cfg.tables.patience);
+  const patMul = upgradeMul(ctx, 'patience') * vibeMul(ctx, 'patience') * (seat.kind === 'stool' ? 1 : cfg.tables.patience) * (S.patMul || 1);
   const p = {
     id, kind, name, look: rngInt(S, 0, 1 << 20), x: map.door[0], y: map.door[1], face: -1, path: pathToSeat(ctx, seat),
     state: 'in', seat: seatIdx, stool: seatIdx, t: 0, since: S.tick, want: null, pat: 0, patMax: cfg.patrons.patienceS * K.patience * patMul,
@@ -452,7 +518,7 @@ export function minutesIn(S, cfg) { return S.t / (S.serviceS || cfg.night.servic
 export function happyNow(S, cfg) { if (!S.promo.happy || S.phase !== 'service') return false; const m = minutesIn(S, cfg); return m >= cfg.happy.from && m < cfg.happy.to; }
 export function priceOf(S, cfg, d) { const D = cfg.drinks[d]; const base = D.price + (S.green && D.kind === 'beer' ? cfg.events.stpat.beerUp : 0); return D.kind === 'food' || !happyNow(S, cfg) ? base : Math.round(base * cfg.happy.priceMul); }
 function payTab(S, ctx, p, withTip) {
-  const tip = withTip ? Math.round(p.tip) : 0;
+  const tip = withTip ? Math.round(p.tip * (S.tipMul || 1)) : 0;
   S.take += p.tab + tip; S.sales += p.tab; S.tips += tip;
   fx(S, 'cash', p.x, p.y, '+$' + (p.tab + tip), { id: p.id, tip });
   p.tab = 0; p.tip = 0;
@@ -820,7 +886,7 @@ export function ownsStyle(S, cfg, surface, id) {
   if (st.unlock) return S.feats.includes(st.unlock);
   return S.layout.owned.includes(surface + ':' + id);
 }
-export function itemUnlocked(S, cfg, id) { const d = cfg.items[id]; return !!d && (!d.unlock || S.feats.includes(d.unlock)) && (d.chapter || 1) <= chapterOf(cfg, S.built); }
+export function itemUnlocked(S, cfg, id) { const d = cfg.items[id]; return !!d && (!d.unlock || S.feats.includes(d.unlock)) && (d.chapter || 1) <= S.chapter; }
 export function liveMap(S) { return buildMap(S.layout); }
 
 function decorate(S, ctx, name, a, b, c, d) {
@@ -917,20 +983,17 @@ function apply(S, ctx, c) {
     case 'buy': {
       if (S.phase !== 'after') return false;
       const u = cfg.economy.upgrades[a], pad = map.pads[a];
-      if (!u || !pad || S.built[a] || (u.chapter || 1) > chapterOf(cfg, S.built)) return false;
+      if (!u || !pad || S.built[a] || (u.chapter || 1) > S.chapter) return false;
       if (dist(P.x, P.y, pad.x, pad.y) > 1.2) return false;
       if (cashNow(S) < u.cost) return false;
-      const was = chapterOf(cfg, S.built);
       S.built[a] = 1; S.spent += u.cost; S.bought.push(a);
       fx(S, 'built', pad.x, pad.y, u.name, { id: a });
-      const now = chapterOf(cfg, S.built);
-      if (now > was) fx(S, 'chapter', pad.x, pad.y, 'Chapter ' + now + ': ' + chapterName(cfg, now), { n: now });
       return true;
     }
     case 'hire': {
       if (S.phase !== 'after') return false;
       const h = cfg.hires[a];
-      if (!h || S.hires[a] || cashNow(S) < h.cost || (h.chapter || 1) > chapterOf(cfg, S.built) || (h.needs && !S.built[h.needs])) return false;
+      if (!h || S.hires[a] || cashNow(S) < h.cost || (h.chapter || 1) > S.chapter || (h.needs && !S.built[h.needs])) return false;
       if (h.unlock && unlockMiss(cfg, h, unlockInfo(cfg, S.no, S.built, S.hires, S.layout))) return false;
       S.hires[a] = 1; S.spent += h.cost; S.bought.push('hire:' + a);
       fx(S, 'hired', 4, 4, h.name, { id: a });
@@ -1001,7 +1064,21 @@ function apply(S, ctx, c) {
     case 'expand': case 'style': case 'place': case 'hang': case 'move': case 'remove': case 'rename':
       if (S.phase !== 'after') return false;
       return decorate(S, ctx, name, a, b, v, w);
-    case 'end': { if (S.phase !== 'after') return false; S.phase = 'done'; S.done = true; return true; }
+    case 'pick': {
+      if (S.phase !== 'after' || !S.card || S.picked !== null) return false;
+      const c = choiceOf(cfg, S.card, a, S.flags);
+      if (!c) return false;
+      S.picked = a; S.said = c.say || '';
+      if (c.cash) S.bank += c.cash;
+      if (c.rep) S.storyRep += c.rep;
+      if (c.flag) S.flags[c.flag] = 1;
+      if (c.cheer) S.cheerBonus += c.cheer;
+      if (c.later) S.later.push({ card: c.later.card, at: S.no + 1 + c.later.in });
+      S.tmrNext = c.tomorrow || null;
+      fx(S, 'story', P.x, P.y, S.said, { card: S.card, i: a });
+      return true;
+    }
+    case 'end': { if (S.phase !== 'after' || (S.card && S.picked === null)) return false; S.phase = 'done'; S.done = true; return true; }
   }
   return false;
 }
@@ -1084,6 +1161,9 @@ function close(S, ctx) {
   const rep = Math.round((S.rep * cfg.stars.repKeep + stars * (1 - cfg.stars.repKeep)) * 100) / 100;
   const r = { no: S.no, day: S.day, event: S.event, brideBonus, take, wages: S.wages, lawsuit: S.lawsuit, brawls: S.brawls, kicked: S.kicked, fightsWon: S.fightsWon, fightsLost: S.fightsLost, myDrinks: S.myDrinks, sales: S.sales, tips: S.tips, served: S.served, guests: S.guests, safe: S.safe, gaveUp: S.gaveUp,
     overServed: S.overServed, food: S.food, bestStreak: S.bestStreak, turned: S.turned, waste: S.waste, waters: S.waters, perfect: S.perfect, stars, goal: S.goal, goalMet, bonus, rep, stuck: S.stuck, ticks: S.tick };
+  /* CHEERS: one for the goal, one for each ask met */
+  r.asks = S.asks.map(a => ({ id: a.id, text: a.text, ok: askMet(cfg, a, r) }));
+  r.cheers = (goalMet ? 1 : 0) + r.asks.filter(a => a.ok).length;
   r.checksum = checksum(JSON.stringify(r));
   S.result = r;
   /* FEATS: counted across nights; a new one unlocks its look at once, for after hours tonight */
@@ -1111,11 +1191,21 @@ export function endNight(S, ctx, barIn) {
   const bar = upgradeBar(barIn, ctx.cfg);
   const r = S.result;
   const next = {
-    ...bar, night: bar.night + 1, cash: cashNow(S), rep: r.rep, built: { ...S.built }, best: Math.max(bar.best || 0, r.take),
+    ...bar, night: bar.night + 1, cash: cashNow(S), built: { ...S.built }, best: Math.max(bar.best || 0, r.take),
     layout: JSON.parse(JSON.stringify(S.layout)), stats: statsAfter(bar.stats, r, ctx.cfg), feats: S.feats.slice(), hires: { ...S.hires }, promo: { ...S.promo }, booked: S.booking ? { [bar.night + 1]: S.booking } : {}, pushover: Math.max(0, S.pushover - ctx.cfg.trouble.pushoverDecay),
-    nights: [...(bar.nights || []).slice(-29), { no: r.no, take: r.take, stars: r.stars, safe: r.safe, goalMet: r.goalMet, bought: S.bought.slice() }],
+    nights: [...(bar.nights || []).slice(-29), { no: r.no, take: r.take, stars: r.stars, safe: r.safe, goalMet: r.goalMet, bought: S.bought.slice(), cheers: r.cheers }],
+    rep: Math.round(clamp(r.rep + S.storyRep, ctx.cfg.stars.min, ctx.cfg.stars.max) * 100) / 100,
+    flags: { ...S.flags }, later: S.later.slice(), tmr: S.tmrNext || null,
+    seen: S.card ? { ...bar.seen, [S.card]: bar.night } : { ...bar.seen },
   };
-  return { bar: next, result: { ...r, spent: S.spent, bought: S.bought.slice(), cashAfter: next.cash, feats: S.newFeats.slice() } };
+  /* THE STORY'S CLOCK: tonight's cheers count toward the chapter; the next one opens when the bar has all it asks */
+  const won = r.cheers + S.cheerBonus;
+  let chap = { ...bar.chap, nights: bar.chap.nights + 1, cheers: bar.chap.cheers + won }, up = null;
+  const nx = nextChapter(ctx.cfg, chap);
+  const info = unlockInfo(ctx.cfg, bar.night, next.built, next.hires, next.layout, chap.n, chap);
+  if (nx && needsOf(ctx.cfg, nx.unlock, info).every(x => x.ok)) { chap = { n: nx.n, nights: 0, cheers: 0, season: nx.season }; up = chapterLabel(ctx.cfg, chap); }
+  next.chap = chap; next.cheers = (bar.cheers || 0) + won;
+  return { bar: next, result: { ...r, spent: S.spent, bought: S.bought.slice(), cashAfter: next.cash, feats: S.newFeats.slice(), cheersWon: won, chap, chapterUp: up, card: S.card, picked: S.picked, said: S.said } };
 }
 
 /* Re-run a night from its bar and command log. Same rules, same answer. */
@@ -1162,9 +1252,10 @@ export function goalOf(S, ctx) {
   if (S.phase === 'closed') return { text: 'Lock up.', act: 'lockup', key: 'lockup' };
   if (S.phase === 'after') {
     const cash = cashNow(S);
+    if (S.card && S.picked === null) return { text: cfg.story.cast[cfg.story.cards[S.card].who].name + ' needs an answer.', act: 'pick', i: 0, key: 'pick' };
     for (const id of upgradeList(cfg)) {
       const u = cfg.economy.upgrades[id];
-      if (S.built[id] || cash < u.cost || (u.chapter || 1) > chapterOf(cfg, S.built)) continue;
+      if (S.built[id] || cash < u.cost || (u.chapter || 1) > S.chapter) continue;
       const pad = map.pads[id];
       const here = dist(P.x, P.y, pad.x, pad.y) < 0.9;
       return { text: here ? 'Buy the ' + u.name.toLowerCase() + ' for $' + u.cost + '.' : 'Walk to the ' + u.name.toLowerCase() + ' pad. You can afford it.', act: here ? 'buy' : 'use', k: 'pad', id, key: 'pad:' + id };
