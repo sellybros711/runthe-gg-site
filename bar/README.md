@@ -144,6 +144,17 @@ holds that. Launching is one deliberate commit that flips two flags in that file
   (`intro`). Switching back is free. Crowds lean toward what they like (`likes`), and what is on the
   menu adds to the vibe (`tags`). A tap handle in the room takes its drink's colour.
 
+## Rent and the rival (2026-12-01)
+
+- **Rent** (`rent`, `rentOf`): Mrs. Petrakis takes it at close every Sunday: a base, more each chapter,
+  plus what the lease adds (her lease cards in Chapters 2 and 3). It is a line on the night's card, and
+  Decorate, Events says what it is and when. Short after paying, and she is back the next morning
+  (`rentShort`): pay late with a fee, or borrow from Tommy, who comes to collect.
+- **The rival** (`rival`): Vince opens The Velvet across the street as a Chapter 2 beat. From then on it
+  keeps a share of your crowd each night. When your reputation beats theirs the share shrinks; when it
+  does not, it grows, and theirs keeps climbing. Vince's cards (free shots for your regulars, poaching
+  your staff, an offer to buy you out) push it either way.
+
 ## Scripts
 
 ```

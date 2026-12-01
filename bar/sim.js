@@ -48,7 +48,8 @@ const NAMES = ['Mike', 'Jess', 'Tony', 'Kayla', 'Dev', 'Rosa', 'Chris', 'Tash', 
 export function newBar(cfg, seed = 1) {
   return { v: cfg.version, seed: seed | 0, night: 1, cash: cfg.economy.startCash, rep: cfg.stars.repStart, built: {}, best: 0, nights: [],
     layout: defaultLayout(), stats: { safe: 0, perfect: 0, clean: 0, rep: cfg.stars.repStart, bestTake: 0, nights: 0 }, feats: [], hires: {}, promo: { happy: 0 }, pushover: 0, booked: {},
-    chap: { n: 1, nights: 0, cheers: 0, season: 0 }, cheers: 0, flags: {}, seen: {}, later: [], tmr: null };
+    chap: { n: 1, nights: 0, cheers: 0, season: 0 }, cheers: 0, flags: {}, seen: {}, later: [], tmr: null,
+    rentAdj: 0, rival: { pull: cfg.rival.pull, rep: cfg.rival.rep } };
 }
 /* An older bar gains what a newer one has, so a saved bar always loads. */
 export function upgradeBar(bar, cfg) {
@@ -71,6 +72,8 @@ export function upgradeBar(bar, cfg) {
   if (!b.seen || typeof b.seen !== 'object') b.seen = {};
   if (!Array.isArray(b.later)) b.later = [];
   if (b.tmr === undefined) b.tmr = null;
+  if (typeof b.rentAdj !== 'number') b.rentAdj = 0;
+  if (!b.rival || typeof b.rival !== 'object') b.rival = { pull: cfg.rival.pull, rep: cfg.rival.rep };
   return b;
 }
 export function makeCtx(bar, cfg, mapIgnored) {
@@ -187,6 +190,9 @@ export function nextChapter(cfg, chap) {
   const k = (chap.season || 0) + 1, Z = cfg.season;
   return { n: last, name: 'Season ' + (k + 1), season: k, unlock: { cheers: Z.cheers + Z.step * (k - 1), nightsIn: Z.nights } };
 }
+/* RENT: what Mrs. Petrakis takes each week, and whether tonight is the night */
+export function rentOf(cfg, bar) { return cfg.rent.base + cfg.rent.perChapter * (bar.chap.n - 1) + (bar.rentAdj || 0); }
+export const rentNight = (cfg, night) => dayOf(night) === cfg.rent.day;
 export function chapterLabel(cfg, chap) { return chap.season ? 'Season ' + (chap.season + 1) : 'Chapter ' + chap.n + ': ' + chapterName(cfg, chap.n); }
 /* THE ASKS: two a night, drawn from the open ones by the night's own seed, so a replay draws the same two. */
 export function asksFor(cfg, bar) {
@@ -207,7 +213,7 @@ export function cardFor(cfg, bar) {
   const C = cfg.story.cards, night = bar.night, chap = bar.chap;
   const due = bar.later.filter(l => l.at <= night && C[l.card]).sort((a, b) => a.at - b.at || (a.card < b.card ? -1 : 1))[0];
   if (due) return due.card;
-  const ids = Object.keys(C).filter(id => !C[id].follow && (C[id].chapter || 1) <= chap.n);
+  const ids = Object.keys(C).filter(id => !C[id].follow && (C[id].chapter || 1) <= chap.n && (!C[id].flag || bar.flags[C[id].flag]));
   const beat = ids.find(id => C[id].beat && (C[id].chapter || 1) === chap.n && !bar.seen[id]);
   if (beat) return beat;
   const open = ids.filter(id => !C[id].beat && (bar.seen[id] === undefined || night - bar.seen[id] >= cfg.story.cooldown));
@@ -253,6 +259,8 @@ export function startNight(barIn, cfg, mapIgnored) {
   S.flags = { ...bar.flags }; S.later = bar.later.filter(l => !(S.card && l.card === S.card && l.at <= bar.night)).map(l => ({ ...l }));
   const T = bar.tmr || {};
   S.tmr = T; S.tipMul = T.tips || 1; S.patMul = T.patience || 1;
+  S.rent = rentNight(cfg, bar.night) ? rentOf(cfg, bar) : 0; S.rentAdd = 0; S.rivalAdj = 0;
+  S.rival = bar.flags.rivalOpen ? { ...bar.rival } : null;
   /* THE WEEK: the day, and the night's event (a big night, or what was booked) */
   const info = unlockInfo(cfg, bar.night - 1, bar.built, bar.hires, bar.layout);
   S.day = dayOf(bar.night);
@@ -279,7 +287,7 @@ export function startNight(barIn, cfg, mapIgnored) {
   /* THE ARRIVALS. Drawn once, up front, so the door list never moves with what the player does. */
   const a = cfg.arrive;
   const mul = (a.repMul[0] + a.repMul[1] * bar.rep) * upgradeMul(ctx, 'arrive') * vibeMul(ctx, 'arrive') * (a.seatMul[0] + a.seatMul[1] * ctx.seats.length / 6)
-    * cfg.week.crowd[S.day] * (EV && EV.crowd || 1) * (T.crowd || 1);
+    * cfg.week.crowd[S.day] * (EV && EV.crowd || 1) * (T.crowd || 1) * (S.rival ? 1 - S.rival.pull : 1);
   const span = cfg.night.lastCallMin - cfg.night.openMin;
   /* the room's vibe shifts the crowd: more regulars in a dive, more of the party crowd in a party spot */
   const prof = vibeProfile(cfg, bar.built, bar.layout);
@@ -1105,6 +1113,9 @@ function apply(S, ctx, c) {
       if (c.flag) S.flags[c.flag] = 1;
       if (c.cheer) S.cheerBonus += c.cheer;
       if (c.later) S.later.push({ card: c.later.card, at: S.no + 1 + c.later.in });
+      if (c.rentUp) S.rentAdd += c.rentUp;
+      if (c.rival) S.rivalAdj += c.rival;
+      if (c.late) { const short = -cashNow(S); if (short > 0) S.bank -= Math.round(short * cfg.rent.lateFee); }
       S.tmrNext = c.tomorrow || null;
       fx(S, 'story', P.x, P.y, S.said, { card: S.card, i: a });
       return true;
@@ -1113,7 +1124,7 @@ function apply(S, ctx, c) {
   }
   return false;
 }
-export function cashNow(S) { return S.bank + (S.result ? S.result.take + S.result.bonus - S.result.wages - S.result.lawsuit - S.result.stock : S.take - Math.round(S.stock)) - S.spent; }
+export function cashNow(S) { return S.bank + (S.result ? S.result.take + S.result.bonus - S.result.wages - S.result.lawsuit - S.result.stock - S.result.rent : S.take - Math.round(S.stock)) - S.spent; }
 
 /* ---------------------------------------------------------------- the tick */
 export function step(S, ctx) {
@@ -1190,7 +1201,7 @@ function close(S, ctx) {
   const brideBonus = S.brideSafe && EVc && EVc.brideBonus ? EVc.brideBonus : 0;
   const bonus = (goalMet ? cfg.economy.goalBonus : 0) + brideBonus;
   const rep = Math.round((S.rep * cfg.stars.repKeep + stars * (1 - cfg.stars.repKeep)) * 100) / 100;
-  const r = { no: S.no, day: S.day, event: S.event, brideBonus, take, stock: Math.round(S.stock), wages: S.wages, lawsuit: S.lawsuit, brawls: S.brawls, kicked: S.kicked, fightsWon: S.fightsWon, fightsLost: S.fightsLost, myDrinks: S.myDrinks, sales: S.sales, tips: S.tips, served: S.served, guests: S.guests, safe: S.safe, gaveUp: S.gaveUp,
+  const r = { no: S.no, day: S.day, event: S.event, brideBonus, take, stock: Math.round(S.stock), rent: S.rent, rivalPull: S.rival ? S.rival.pull : 0, wages: S.wages, lawsuit: S.lawsuit, brawls: S.brawls, kicked: S.kicked, fightsWon: S.fightsWon, fightsLost: S.fightsLost, myDrinks: S.myDrinks, sales: S.sales, tips: S.tips, served: S.served, guests: S.guests, safe: S.safe, gaveUp: S.gaveUp,
     overServed: S.overServed, food: S.food, bestStreak: S.bestStreak, turned: S.turned, waste: S.waste, waters: S.waters, perfect: S.perfect, stars, goal: S.goal, goalMet, bonus, rep, stuck: S.stuck, ticks: S.tick };
   /* CHEERS: one for the goal, one for each ask met */
   r.asks = S.asks.map(a => ({ id: a.id, text: a.text, ok: askMet(cfg, a, r) }));
@@ -1236,6 +1247,16 @@ export function endNight(S, ctx, barIn) {
   const info = unlockInfo(ctx.cfg, bar.night, next.built, next.hires, next.layout, chap.n, chap);
   if (nx && needsOf(ctx.cfg, nx.unlock, info).every(x => x.ok)) { chap = { n: nx.n, nights: 0, cheers: 0, season: nx.season }; up = chapterLabel(ctx.cfg, chap); }
   next.chap = chap; next.cheers = (bar.cheers || 0) + won;
+  /* RENT: the lease remembers; short after paying, and she is back in the morning */
+  next.rentAdj = (bar.rentAdj || 0) + S.rentAdd;
+  if (r.rent && next.cash < 0 && !next.later.some(l => l.card === 'rentShort')) next.later = next.later.concat({ card: 'rentShort', at: bar.night + 1 });
+  /* THE RIVAL: a better bar than theirs wins people back; a worse one loses them */
+  if (next.flags.rivalOpen) {
+    const Z = ctx.cfg.rival, rv = { ...(bar.rival || { pull: Z.pull, rep: Z.rep }) };
+    rv.pull = Math.round(clamp(rv.pull + S.rivalAdj + (next.rep >= rv.rep ? -Z.shrink : Z.grow), Z.min, Z.max) * 1000) / 1000;
+    rv.rep = Math.round(Math.min(Z.repMax, rv.rep + Z.repStep) * 1000) / 1000;
+    next.rival = rv;
+  }
   return { bar: next, result: { ...r, spent: S.spent, bought: S.bought.slice(), cashAfter: next.cash, feats: S.newFeats.slice(), cheersWon: won, chap, chapterUp: up, card: S.card, picked: S.picked, said: S.said } };
 }
 

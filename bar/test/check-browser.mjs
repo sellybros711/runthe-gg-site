@@ -189,6 +189,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.waitForTimeout(250);
   ok(await page.evaluate(() => /Tomorrow is Tuesday/.test(document.getElementById('decoList').textContent) && !!document.querySelector('button.item[data-book="trivia"].locked')), name + ': the Events tab did not show tomorrow, or trivia opened too early');
   ok(await page.evaluate(() => /reads as a dive/.test(document.getElementById('decoVibe').textContent)), name + ': the vibe meter does not say the bar reads as a dive');
+  ok(await page.evaluate(() => { const c = window.__bar.ctx().cfg; return document.getElementById('decoList').textContent.includes('Rent is $' + c.rent.base + ', every ' + c.week.days[c.rent.day]); }), name + ': the Events tab does not say what the rent is and when');
   ok(await page.evaluate(() => /Super Bowl Sunday/.test(document.getElementById('decoList').textContent) && /3 TVs \(you have 0\)/.test(document.getElementById('decoList').textContent)), name + ': the big nights list does not show what the Super Bowl needs');
   /* the menu: six lines, what each pours, and a drink that is not open yet says what it needs */
   await tap('#decoTabs button[data-tab="menu"]', () => document.querySelectorAll('#decoList .ln').length === 6);
@@ -267,10 +268,10 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
        marker up in the middle for the next tick, then press the real SWING button (the timing
        itself is held by the unit tests) */
     await page.evaluate(() => { const S = window.__bar.state(), c = window.__bar.ctx().cfg; if (S.fight) S.fight.t0 = S.tick - c.trouble.fight.periodS * c.tickHz * 0.25; window.__bar.scale(0); });
-    const sw = await (await page.$('#fightSwing')).boundingBox();
-    if (vp.hasTouch) await page.touchscreen.tap(sw.x + sw.width / 2, sw.y + sw.height / 2); else await page.mouse.click(sw.x + sw.width / 2, sw.y + sw.height / 2);
+    /* the panel slides in when the fight starts: the safe tap waits for it to settle, and the clock runs
+       until the swing is counted (one swing per tap, so a slow runner cannot lose one) */
+    await tap('#fightSwing');
     await page.evaluate(() => { window.__bar.scale(1); });
-    /* a slow runner can put two swings in one tick, and the second is not a swing: wait for this one to land */
     await page.waitForFunction(n => window.__bar.state().fight && window.__bar.state().fight.hits + window.__bar.state().fight.misses > n, h, { timeout: 8000, polling: 30 }).catch(() => {});
   }
   await page.waitForFunction(() => window.__bar.state().fight && window.__bar.state().fight.down, null, { timeout: 5000 }).catch(() => {});
