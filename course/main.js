@@ -187,7 +187,7 @@ $('shareBtn').addEventListener('click', async () => {
   try {
     const m = await import('./share.js?v=1'), end = endShift(S, ctx, course), r = end.result, low = end.course.records && end.course.records.low[String(S.open.length)];
     const name = S.brand.name && m.nameOk(S.brand.name) ? S.brand.name : 'My course';
-    const card = m.drawCard(R.capture(S, ctx), { name, line: 'Day ' + r.no + (r.goalMet ? ' won' : ' lost') + ' · ' + r.stars.toFixed(2) + ' stars',
+    const card = m.drawCard(R.capture(S, ctx, m.signFor(S.brand.name)), { name, line: 'Day ' + r.no + (r.goalMet ? ' won' : ' lost') + ' · ' + r.stars.toFixed(2) + ' stars',
       tiles: [['Earned today', money(r.cash)], ['Rounds', String(r.rounds)], ['Stars', r.stars.toFixed(2)], ['Course record', low ? String(low) : '-']] });
     const how = await m.shareCard(card, name + ', day ' + r.no);
     if (how === 'saved') banner('Picture saved', 1600);
@@ -785,6 +785,8 @@ window.__course = {
   game: GAME, state: () => S, ctx: () => ctx, info: () => (R ? R.info() : null), store, art: R ? R.artReady : Promise.resolve(false),
   auto(on) { bot = on ? makeBot() : null; }, scale(n) { scale = n; },
   project(x, y, out) { return R ? R.project(x, y, out) : out; },
+  /* the share card's capture, for the browser check: what the gate sign said in the picture, and after it */
+  async capture() { const m = await import('./share.js?v=1'); R.capture(S, ctx, m.signFor(S.brand.name)); return R.signs(); },
   look(x, y, zoom) { lookAt = x === undefined ? null : { x, y, zoom }; },
   summary: () => ({ tier: S.tier, open: S.open.slice(), event: S.event, notes: S.notes.length, no: S.no, tick: S.tick, phase: S.phase, done: S.done, ended, staff: Object.keys(S.staff), levels: S.levels, cash: S.cash, goal: goal && goal.text, mode: S.player.mode, fps })
 };

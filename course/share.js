@@ -17,6 +17,10 @@ export function nameOk(name) {
   return !BLOCKED.some(w => norm.includes(w));
 }
 
+/* the words the gate sign may show in a shared picture: the course's name if it is clean, else nothing (the sign
+   then shows the chapter's own name, as an unnamed course does) */
+export const signFor = name => (name && nameOk(name) ? name : '');
+
 const W = 1080, H = 1350, DEEP = '#173d25', GOLD = '#ffc21a', CREAM = '#fff8e6', FLAG = '#ff6a13';
 const display = n => n + 'px "Lilita One", system-ui, sans-serif', text = (w, n) => w + ' ' + n + 'px Nunito, system-ui, sans-serif';
 function round(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }

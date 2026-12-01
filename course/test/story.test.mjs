@@ -1,6 +1,7 @@
 /* The town's side of the story (story.js): a headline every day, and a scene only on a milestone. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
 import { newCourse, startShift, step, endShift, makeCtx, castOf } from '../sim.js';
@@ -45,4 +46,13 @@ test('a shared card prints a course name only if it is clean, by the site\'s own
   assert.equal(nameOk('Maple Hills'), true);
   assert.equal(nameOk('Sh1t Creek'), false, 'leetspeak folds');
   assert.equal(nameOk('f u c k links'), false, 'spacing folds');
+});
+
+test('the gate sign in a shared picture never shows a blocked name: capture gets the clean words, or none', async () => {
+  const { signFor } = await import('../share.js');
+  assert.equal(signFor('Maple Hills'), 'Maple Hills');
+  assert.equal(signFor('Sh1t Creek'), '', 'a blocked name: the sign shows the chapter instead');
+  assert.equal(signFor(''), '');
+  const main = fs.readFileSync(new URL('../main.js', import.meta.url), 'utf8');
+  assert.match(main, /R\.capture\(S, ctx, m\.signFor\(S\.brand\.name\)\)/, 'the share card captures with signFor');
 });

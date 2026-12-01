@@ -441,7 +441,9 @@ export function createRenderer(canvas, map, cfg) {
       add('Hole ' + h.ord + ' · ' + money(price), h.line[0].x + 2.5, h.line[0].y - 1.5, 6, true, false);
     }
     /* the course's chapter, on a sign at the gate */
-    add(S.brand && S.brand.name ? S.brand.name : cfg.economy.tiers[S.tierDay].name === 'Muni' ? 'Municipal course' : cfg.economy.tiers[S.tierDay].name + ' course', map.gate.x - 6.5, map.gate.y + 1.5, 8, true, S.tierDay !== 'muni');
+    const named = signName !== null ? signName : S.brand && S.brand.name;   // the share card's capture may put a cleaner sign up (capture)
+    gateSign = named || (cfg.economy.tiers[S.tierDay].name === 'Muni' ? 'Municipal course' : cfg.economy.tiers[S.tierDay].name + ' course');
+    add(named ? named : cfg.economy.tiers[S.tierDay].name === 'Muni' ? 'Municipal course' : cfg.economy.tiers[S.tierDay].name + ' course', map.gate.x - 6.5, map.gate.y + 1.5, 8, true, S.tierDay !== 'muni');
     add('Back nine · Semi-Private', map.backNine.sign.x, map.backNine.sign.y, 9, true, true);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -680,6 +682,7 @@ export function createRenderer(canvas, map, cfg) {
     return U.tiles(land.turfMat);
   }
   /* the signs and pads, drawn again on their own (the brand's fonts can arrive after the first build) */
+  let signName = null, gateSign = '', capturedSign = null;   // the gate sign's text, as last drawn and as last captured (capture)
   let fontsOn = false;   // the brand's fonts, once the page says they have loaded (relabel(S, ctx, true))
   function relabel(S, ctx, fonts) {
     if (fonts) fontsOn = true;
@@ -1507,17 +1510,22 @@ export function createRenderer(canvas, map, cfg) {
   let artStart = null;
   const artReady = new Promise(ok => { artStart = () => { artStart = null; loadArt().then(ok, () => ok(false)); }; });
   /* the course as it is drawn now, for the share card: drawn again and handed over in the same moment */
-  function capture(S, ctx) {
-    /* early afternoon light, framed on the clubhouse and the first holes; the next frame is the game's own again */
-    const z0 = zoom, t0 = target.clone();
+  function capture(S, ctx, sign) {
+    /* early afternoon light, framed on the clubhouse and the first holes; the next frame is the game's own again.
+       `sign` puts other words on the gate sign for the picture only ('' for the chapter's own name): a course name
+       with a blocked word in it must not reach a shared picture (share.js signFor) */
+    const z0 = zoom, t0 = target.clone(), swap = sign !== undefined;
     hourAt = 13.5;
-    try { draw(S, ctx, 1, 0, null, { snap: true, focus: { x: map.clubhouse.x + 10, y: map.clubhouse.y + 16, zoom: 30 } }); } finally { hourAt = null; zoom = z0; target.copy(t0); }
+    if (swap) { signName = sign; relabel(S, ctx); }
+    try { draw(S, ctx, 1, 0, null, { snap: true, focus: { x: map.clubhouse.x + 10, y: map.clubhouse.y + 16, zoom: 30 } }); capturedSign = gateSign; }
+    finally { hourAt = null; zoom = z0; target.copy(t0); if (swap) { signName = null; relabel(S, ctx); } }
     return canvas;
   }
   return { rebuild, relabel, capture, snapshot, draw, resize, pick, project, artReady,
     fresh() { const a = anims.find(v => !v.done && v.t0 < 0); return a ? { x: a.x, y: a.y } : null; },
     dust(x, y, r) { dust(x, y, r || 1.4); },
     setHelpers(st, lk, nt) { stationsOf = st; looksOf = lk; if (nt) netOf = nt; },
+    signs: () => ({ gate: gateSign, captured: capturedSign }),
     info() { const t = m => { let n = 0; if (m) m.traverse(o => { if (o.geometry) n += o.geometry.attributes.position.count / 3; }); return Math.round(n); }; return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
     lost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fn(); }); } };
 }
