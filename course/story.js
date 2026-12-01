@@ -42,6 +42,8 @@ export function beatsOf(before, after, r, cfg) {
   if (r.rival && r.stars0 >= r.rival && r.stars < r.rival) out.push({ who: chip, lines: ['Back on top where I belong.', 'Your golfers know where to find me.'] });
   if (after.tier !== before.tier && after.tier === 'public') out.push({ who: chip, lines: ['Public, huh? I went private years ago. Some of us have standards.'] });
   if (after.tier !== before.tier && after.tier === 'semi') out.push({ who: chip, lines: ['Semi-Private? Members? You?', "We'll see how long they stay."] });
+  if (after.tier !== before.tier && after.tier === 'club') out.push({ who: chip, lines: ['A country club. Across the road from me.', 'Fine. You win this one.'] });
+  if (after.tier !== before.tier && after.tier === 'tour') out.push({ who: WALT, lines: ['The tour is coming to our town. To my old course.', "I'm going to need a minute."] });
   if (!(before.members > 0) && after.members > 0) out.push({ who: WALT, lines: [after.members + ' members signed up. They pay every morning, rain or shine.', 'Treat them right and more will come.'] });
   for (const s of [3, 4, 4.5]) if (r.stars0 < s && r.stars >= s) out.push({ who: WALT, lines: [s + ' stars. The paper noticed, and so did I.', s >= 4 ? 'I never got past three. Not once.' : "Not bad for a course I couldn't give away."] });
   for (const d of [10, 25, 50, 100]) if (r.no === d) out.push({ who: WALT, lines: [d + ' days. ' + (d === 10 ? 'I gave you a week, tops.' : d === 25 ? 'The regulars know your name now.' : d === 50 ? "You've made this place your own." : 'A hundred days. Frame something.')] });

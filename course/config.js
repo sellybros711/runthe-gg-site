@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 26,
+  version: 27,
   schema: 1,
 
   shift: {
@@ -216,7 +216,9 @@ export const CONFIG = {
       { id: 'members50', name: '50 members', kind: 'members', at: 50, reward: 3000 },
       { id: 'pavilion', name: 'Open the Events Pavilion', kind: 'built', at: 'pavilion', reward: 4000 },
       { id: 'holes18', name: 'All eighteen holes', kind: 'holes', at: 18, reward: 6000 },
-      { id: 'members100', name: '100 members', kind: 'members', at: 100, reward: 6000 }
+      { id: 'members100', name: '100 members', kind: 'members', at: 100, reward: 6000 },
+      { id: 'club', name: 'Become a Country Club', kind: 'tier', at: 'club', reward: 10000 },
+      { id: 'tour', name: 'Become a Tour Stop', kind: 'tier', at: 'tour', reward: 25000 }
     ]
   },
 
@@ -266,7 +268,8 @@ export const CONFIG = {
   /* MEMBERS (the owner, 2026-12-01: daily dues). A Semi-Private course starts with `start` members. Each pays `dues` every
      morning, played or not. At the end of a day, a day whose reviews average `happy` or better wins `join` new members a star
      above 3.0; one below `sad` loses `leave`. The most a course can hold is `perHole` for every open hole. */
-  members: { start: 10, dues: 6, happy: 3.8, sad: 3, join: 3, leave: 4, perHole: 6 },
+  members: { start: 10, dues: 6, happy: 3.8, sad: 3, join: 3, leave: 4, perHole: 6,
+    byTier: { club: { dues: 10, perHole: 9 }, tour: { dues: 14, perHole: 12 } } },   // a later chapter's members pay more, and more fit
 
   /* TOURNAMENTS (the owner, 2026-12-01: "Tournaments"). From `fromDay`, the clubhouse card books one for
      tomorrow for `cost`, once every `every` days. On the day: `groups` times the groups, every group a foursome,
@@ -282,7 +285,7 @@ export const CONFIG = {
   /* THE RIVAL (the owner, 2026-12-01: "A rival course"). Across the road from `fromDay`. Its star rating
      starts at `start` and climbs `perDay` a day to its cap for your chapter. Each star you are above it
      books `swing` more groups, up to `gain`; each star below it, `swing` fewer, down to `loss`. */
-  rival: { name: 'Pinecrest Links', short: 'Pinecrest', owner: 'Chip Vance', fromDay: 5, start: 2.6, perDay: 0.035, cap: { muni: 3.7, public: 4.5 }, swing: 0.2, gain: 0.08, loss: 0.15 },
+  rival: { name: 'Pinecrest Links', short: 'Pinecrest', owner: 'Chip Vance', fromDay: 5, start: 2.6, perDay: 0.035, cap: { muni: 3.7, public: 4.5, semi: 4.6, club: 4.7, tour: 4.8 }, swing: 0.2, gain: 0.08, loss: 0.15 },
 
   economy: {
     feePerHole: 1,            // dollars a golfer a hole played
@@ -352,7 +355,14 @@ export const CONFIG = {
                 typeOdds: { regular: 0.4, rush: 0.2, tourist: 0.2, league: 0.2 } },
       /* the owner, 2026-12-01: Public, all nine and 4 stars. Opens the back nine and members (CONFIG.members). */
       semi:   { name: 'Semi-Private', after: 'public', cost: 5000, holes: 9, stars: 4, fee: 1.8, bookings: 0.35, goal: 1.8, tees: 2,
-                typeOdds: { regular: 0.45, rush: 0.15, tourist: 0.15, league: 0.25 } }
+                typeOdds: { regular: 0.45, rush: 0.15, tourist: 0.15, league: 0.25 } },
+      /* THE LAST TWO CHAPTERS (the owner, 2026-12-01: "Chapters after Semi-Private"). A Country Club needs all eighteen;
+         its members pay more and more of them fit (CONFIG.members.byTier). A Tour Stop's tournament days bring a crowd
+         that pays `gate` at the gates. */
+      club:   { name: 'Country Club', after: 'semi', cost: 25000, holes: 18, stars: 4.4, fee: 2.2, bookings: 0.4, goal: 2.1, tees: 2,
+                typeOdds: { regular: 0.5, rush: 0.1, tourist: 0.1, league: 0.3 } },
+      tour:   { name: 'Tour Stop', after: 'club', cost: 250000, holes: 18, stars: 4.6, fee: 2.6, bookings: 0.45, goal: 2.4, tees: 2, gate: 3000,
+                typeOdds: { regular: 0.45, rush: 0.1, tourist: 0.2, league: 0.25 } }
     },
     /* Everything that levels up. Each has its own pad. Everything starts at level 1;
        a level costs `cost` times `growth` for each level already bought, to the

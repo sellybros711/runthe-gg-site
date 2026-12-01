@@ -442,9 +442,11 @@ export function createRenderer(canvas, map, cfg) {
     }
     /* the course's chapter, on a sign at the gate */
     const named = signName !== null ? signName : S.brand && S.brand.name;   // the share card's capture may put a cleaner sign up (capture)
-    gateSign = named || (cfg.economy.tiers[S.tierDay].name === 'Muni' ? 'Municipal course' : cfg.economy.tiers[S.tierDay].name + ' course');
-    add(named ? named : cfg.economy.tiers[S.tierDay].name === 'Muni' ? 'Municipal course' : cfg.economy.tiers[S.tierDay].name + ' course', map.gate.x - 6.5, map.gate.y + 1.5, 8, true, S.tierDay !== 'muni');
-    if (!cfg.economy.tiers[S.tierDay] || cfg.economy.tiers[S.tierDay].after !== 'public') add('Back nine · Semi-Private', map.backNine.sign.x, map.backNine.sign.y, 9, true, true);
+    const tn = cfg.economy.tiers[S.tierDay].name, chapter = tn === 'Muni' ? 'Municipal course' : /Club|Stop/.test(tn) ? tn : tn + ' course';   /* "Country Club", not "Country Club course" */
+    gateSign = named || chapter;
+    add(named || chapter, map.gate.x - 6.5, map.gate.y + 1.5, 8, true, S.tierDay !== 'muni');
+    let rank = 0; for (let t = cfg.economy.tiers[S.tierDay]; t && t.after && rank < 20; t = cfg.economy.tiers[t.after]) rank++;   /* the chapter's place in the order: muni 0, public 1, semi 2 */
+    if (rank < 2) add('Back nine · Semi-Private', map.backNine.sign.x, map.backNine.sign.y, 9, true, true);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 4).fill(1), 4));
