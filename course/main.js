@@ -7,12 +7,12 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=21';
+import { CONFIG, GAME } from './config.js?v=22';
 import { MAP } from './map.js?v=12';
-import { castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=24';
+import { castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, recordsOf, trophiesOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=25';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=19';
-import { createStore } from './store.js?v=19';
+import { makeBot } from './bot.js?v=20';
+import { createStore } from './store.js?v=20';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
 import { createRenderer } from './render.js?v=45';
@@ -117,6 +117,15 @@ function dayCard() {
     el.append(face, who); for (const l of b.lines) { const p = document.createElement('p'); p.textContent = l; el.append(p); }
     scene.append(el);
   }
+  /* RECORDS AND TROPHIES the day broke or earned */
+  const rb = $('resRec'); rb.textContent = '';
+  { const a = recordsOf(course.records), b = end.course.records, n = String(S.open.length), lines = [];
+    if (b.low[n] && b.low[n] !== a.low[n]) lines.push('Course record: ' + b.low[n] + ' on ' + n + ' holes.');
+    if (b.cash > a.cash && a.cash > 0) lines.push('Best day yet: ' + money(b.cash) + '.');
+    if (b.best > a.best && b.best >= 2) lines.push('Longest run: ' + b.best + ' won days in a row.');
+    const had = trophiesOf(a, r.no - 1, cfg);
+    for (const id of trophiesOf(b, r.no, cfg)) if (!had.includes(id)) lines.push('Trophy: ' + cfg.trophies.find(t => t.id === id).name + '.');
+    for (const l of lines) { const p = document.createElement('p'); p.textContent = l; rb.append(p); } }
   /* A TOURNAMENT DAY: the top of the leaderboard, to par */
   const lb = $('resBoard'); lb.textContent = '';
   if (r.tourney) {
@@ -359,6 +368,23 @@ function setBrand(key, val) { command(S, 'brand', key, val); step(S, ctx); if (R
 function paintSound() { if (!SND) return; const st = SND.state(); $('sndBtn').textContent = 'Sound: ' + (st.sound ? 'On' : 'Off'); $('musBtn').textContent = 'Music: ' + (st.music ? 'On' : 'Off'); $('sndRow').hidden = false; }
 $('sndBtn').addEventListener('click', () => { if (SND) { SND.set('sound', !SND.state().sound); paintSound(); } });
 $('musBtn').addEventListener('click', () => { if (SND) { SND.set('music', !SND.state().music); paintSound(); } });
+/* RECORDS in the menu: the clubhouse plaque, and every trophy, earned or still to win */
+function paintRecords() {
+  const rec = (S && S.no ? endShift(S, ctx, course).course.records : recordsOf(course && course.records)), box = $('recs'), days = S ? S.no : 0;
+  box.textContent = '';
+  const rows = [['Course record', Object.keys(rec.low).sort((a, b) => b - a).map(k => rec.low[k] + ' on ' + k + ' holes').join(' · ') || '-'], ['Best day', rec.cash ? money(rec.cash) : '-'],
+    ['Longest run', rec.best ? rec.best + (rec.best === 1 ? ' won day' : ' won days') : '-'], ['Rounds played', rec.rounds.toLocaleString('en-US')], ['Aces', String(rec.aces)], ['Best stars', rec.stars ? rec.stars.toFixed(2) : '-']];
+  const plaque = document.createElement('div'); plaque.className = 'plaque';
+  for (const [k, v] of rows) { const r = document.createElement('p'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = k; b.textContent = v; r.append(a, b); plaque.append(r); }
+  box.append(plaque);
+  const have = trophiesOf(rec, days, cfg), wall = document.createElement('div'); wall.className = 'wall';
+  for (const t of cfg.trophies) { const el = document.createElement('div'), nm = document.createElement('b'), how = document.createElement('small'); el.className = 'trophy' + (have.includes(t.id) ? ' got' : '');
+    nm.textContent = t.name; how.textContent = TROPHY_HOW[t.rec](t.at); el.append(nm, how); wall.append(el); }
+  box.append(wall);
+}
+const TROPHY_HOW = { wins: n => 'Win a day', best: n => n + ' won days in a row', rounds: n => n.toLocaleString('en-US') + ' rounds played', aces: n => n === 1 ? 'An ace' : n + ' aces',
+  cash: n => money(n) + ' in a day', stars: n => n + ' stars', days: n => 'Day ' + n, tourneys: n => 'Host a tournament' };
+$('recBtn').addEventListener('click', () => { const box = $('recs'); box.hidden = !box.hidden; if (!box.hidden) paintRecords(); });
 $('brandBtn').addEventListener('click', () => { const box = $('brand'); box.hidden = !box.hidden; if (!box.hidden) paintBrand(); });
 $('bSave').addEventListener('click', () => { setBrand('name', $('bName').value); banner(S.brand.name ? S.brand.name + ' it is' : 'Name cleared', 1800); });
 /* YOUR REGULARS in the menu: everyone you have met, what they care about, their mood and their visits */

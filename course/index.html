@@ -246,6 +246,18 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 #sndRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #sndRow[hidden]{display:none}
 #sndRow .btn{margin-top:12px}
+/* records: new ones on the day's card; the plaque and the trophy wall in the menu */
+#resRec p{margin:0 0 6px;background:var(--gold);color:#3a2600;border:2.5px solid var(--deep);border-radius:12px;padding:7px 12px;font-weight:900;box-shadow:0 3px 0 var(--deep);text-align:left}
+#recs{margin:10px 0 0;text-align:left}
+#recs .plaque{background:#5a3a22;border:3px solid var(--deep);border-radius:14px;padding:10px 14px;box-shadow:0 4px 0 var(--deep)}
+#recs .plaque p{display:flex;justify-content:space-between;gap:10px;margin:0;padding:4px 0;border-bottom:1px solid rgba(255,248,230,.15);color:#f0c27a;font-size:14px}
+#recs .plaque p:last-child{border-bottom:0}
+#recs .plaque b{color:var(--cream);font-variant-numeric:tabular-nums;text-align:right}
+#recs .wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin-top:12px}
+#recs .trophy{border:2.5px solid rgba(23,61,37,.2);border-radius:12px;padding:8px;background:#fff;opacity:.6}
+#recs .trophy.got{border-color:var(--deep);background:var(--gold);box-shadow:0 3px 0 var(--deep);opacity:1}
+#recs .trophy b{display:block;font:15px var(--display);color:var(--deep)}
+#recs .trophy small{display:block;font-size:12px;color:var(--ink2)}
 #brand{margin:10px 0 0;text-align:left}
 #brand label,#brand .bk{display:block;font:16px var(--display);color:var(--deep);margin:10px 0 6px}
 #brand .brow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
@@ -297,6 +309,7 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
     <div id="resPaper"><small>The Daily Divot</small><b id="paperHead"></b><span id="paperSub"></span></div>
     <div id="resScene"></div>
     <div id="resBoard"></div>
+    <div id="resRec"></div>
     <div class="rows" id="resRows"></div>
     <h3 id="resSaidHead">What they said</h3>
     <div id="resSaid"></div>
@@ -358,6 +371,8 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
     <p id="acct"></p>
     <button class="btn small" id="signIn" type="button">Sign in</button>
     <div class="drow" id="sndRow" hidden><button class="btn plain small" id="sndBtn" type="button">Sound: On</button><button class="btn plain small" id="musBtn" type="button">Music: On</button></div>
+    <button class="btn plain small" id="recBtn" type="button">Records</button>
+    <div id="recs" hidden></div>
     <button class="btn plain small" id="brandBtn" type="button">Your course</button>
     <div id="brand" hidden>
       <label for="bName">Course name</label>
@@ -404,6 +419,6 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=59"></script>
+<script type="module" src="main.js?v=60"></script>
 </body>
 </html>
