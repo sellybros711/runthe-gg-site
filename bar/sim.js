@@ -86,21 +86,49 @@ export function goalOfNight(cfg, night, seats) {
 /* ---------------------------------------------------------------- the week */
 export const dayOf = (night) => (night - 1) % 7;
 export function dayName(cfg, night) { return cfg.week.days[dayOf(night)]; }
-/* what an unlock asks of the bar right now: nights run, an upgrade, a chapter, staff, a big table */
-export function unlockInfo(cfg, night, built, hires, layout) {
-  const seats = seatsOf(buildMap(layout), layout, cfg.items), per = {};
-  for (const st of seats) if (st.table) per[st.table] = (per[st.table] || 0) + 1;
-  return { nights: night, built, chapter: chapterOf(cfg, built), hires: Object.keys(hires || {}).length, seats: Math.max(0, ...Object.values(per)) };
+/* VIBE: what the room reads as. Every style, piece and upgrade carries tags; the shares of the
+   tags decide the crowd (see CONFIG.vibes). */
+export function vibeProfile(cfg, built, layout) {
+  const pts = {}; for (const t in cfg.vibes.names) pts[t] = cfg.vibes.start[t] || 0;
+  const add = (tags) => { if (tags) for (const t in tags) pts[t] += tags[t]; };
+  for (const k in layout.styles) { const st = cfg.styles[k] && cfg.styles[k][layout.styles[k]]; if (st) add(st.tags); }
+  for (const it of layout.items) { const d = cfg.items[it.id]; if (d) add(d.tags); }
+  for (const id in built) { const u = cfg.economy.upgrades[id]; if (u) add(u.tags); }
+  let total = 0, top = null; for (const t in pts) { total += pts[t]; if (!top || pts[t] > pts[top]) top = t; }
+  const share = {}; for (const t in pts) share[t] = total ? pts[t] / total : 0;
+  return { pts, share, top, total };
 }
-/* why an event is not open yet, in a few words, or null when it is */
+/* what an unlock asks of the bar right now: nights run, upgrades, chapter, staff, TVs, seats, tables, a stage, taps, a vibe */
+export function unlockInfo(cfg, night, built, hires, layout) {
+  const map = buildMap(layout), seats = seatsOf(map, layout, cfg.items), per = {};
+  for (const st of seats) if (st.table) per[st.table] = (per[st.table] || 0) + 1;
+  const count = (id) => layout.items.filter(o => o.id === id).length;
+  return { nights: night, built, chapter: chapterOf(cfg, built), hires: Object.keys(hires || {}).length,
+    tvs: (built.tv ? 1 : 0) + count('tvwall'), seats: seats.length, tables: Object.keys(per).length, table: Math.max(0, ...Object.values(per)),
+    stage: count('stage'), taps: 2 + (built.tap3 ? 1 : 0), stools: map.stools.length, vibe: vibeProfile(cfg, built, layout).share };
+}
+/* the checklist an unlock asks for: each line, and whether the bar has it */
+export function needsOf(cfg, u, info) {
+  const out = [], have = (label, ok) => out.push({ label, ok });
+  if (!u) return out;
+  if (u.chapter) have('Chapter ' + u.chapter, info.chapter >= u.chapter);
+  if (u.nights) have(u.nights + ' nights in', info.nights >= u.nights);
+  if (u.built) have('The ' + cfg.economy.upgrades[u.built].name.toLowerCase(), !!info.built[u.built]);
+  if (u.tvs) have(u.tvs + ' TVs (you have ' + info.tvs + ')', info.tvs >= u.tvs);
+  if (u.seats) have(u.seats + ' seats (you have ' + info.seats + ')', info.seats >= u.seats);
+  if (u.tables) have(u.tables + ' tables (you have ' + info.tables + ')', info.tables >= u.tables);
+  if (u.table) have('A table for ' + u.table, info.table >= u.table);
+  if (u.stools) have(u.stools + ' stools (you have ' + info.stools + ')', info.stools >= u.stools);
+  if (u.stage) have('A stage', info.stage >= u.stage);
+  if (u.taps) have(u.taps + ' taps (you have ' + info.taps + ')', info.taps >= u.taps);
+  if (u.hires) have(u.hires + ' on staff (you have ' + info.hires + ')', info.hires >= u.hires);
+  if (u.vibe) for (const t in u.vibe) have(cfg.vibes.names[t] + ' vibe ' + Math.round(u.vibe[t] * 100) + '% (you have ' + Math.round(info.vibe[t] * 100) + '%)', info.vibe[t] >= u.vibe[t]);
+  return out;
+}
+/* why something is not open yet, in a few words, or null when it is */
 export function unlockMiss(cfg, ev, info) {
-  const u = ev.unlock || {};
-  if (u.chapter && info.chapter < u.chapter) return 'Opens in Chapter ' + u.chapter + '.';
-  if (u.built && !info.built[u.built]) return 'Needs the ' + cfg.economy.upgrades[u.built].name.toLowerCase() + '.';
-  if (u.nights && info.nights < u.nights) return 'Opens after night ' + u.nights + '.';
-  if (u.hires && info.hires < u.hires) return 'Needs ' + u.hires + ' on staff.';
-  if (u.seats && info.seats < u.seats) return 'Needs a table for ' + u.seats + '.';
-  return null;
+  const miss = needsOf(cfg, ev.unlock, info).find(n => !n.ok);
+  return miss ? 'Needs ' + miss.label.charAt(0).toLowerCase() + miss.label.slice(1) + '.' : null;
 }
 /* the big night on a given night, if any: one a week from Chapter 2, in bigOrder */
 export function bigNightOn(cfg, info, night) {
@@ -162,7 +190,13 @@ export function startNight(barIn, cfg, mapIgnored) {
   const EV = S.event ? cfg.events[S.event] : null;
   S.serviceS = cfg.night.serviceS + (EV && EV.overtimeS || 0);
   S.moments = EV && EV.moments ? EV.moments.map(m => ({ ...m, done: false })) : [];
-  S.green = !!(EV && EV.green); S.brideId = 0; S.brideSafe = false; S.booking = null;
+  S.green = !!(EV && EV.green); S.brideId = 0; S.brideSafe = false; S.booking = null; S.reserved = 0;
+  /* a big party has a reservation: their table is held until they walk in */
+  if (EV && EV.waves && EV.waves.some(w => w.kind === 'bach')) {
+    const per = {}; for (const st of ctx.seats) if (st.table) per[st.table] = (per[st.table] || 0) + 1;
+    let best = 0; for (const t in per) if (!best || per[t] > per[best]) best = +t;
+    S.reserved = best;
+  }
   S.goal = Math.round(S.goal * (cfg.week.goalBase + cfg.week.goalCrowd * cfg.week.crowd[S.day]) * (EV && EV.goal || 1));
   /* the hires who work tonight: the server on the tables, the bartender on the stools; the cook has no body here */
   for (const role of Object.keys(cfg.hires)) {
@@ -177,9 +211,13 @@ export function startNight(barIn, cfg, mapIgnored) {
   const mul = (a.repMul[0] + a.repMul[1] * bar.rep) * upgradeMul(ctx, 'arrive') * vibeMul(ctx, 'arrive') * (a.seatMul[0] + a.seatMul[1] * ctx.seats.length / 6)
     * cfg.week.crowd[S.day] * (EV && EV.crowd || 1);
   const span = cfg.night.lastCallMin - cfg.night.openMin;
+  /* the room's vibe shifts the crowd: more regulars in a dive, more of the party crowd in a party spot */
+  const prof = vibeProfile(cfg, bar.built, bar.layout);
+  S.vibe = prof.top;
+  const vmul = (kind) => { const c = cfg.vibes.crowd[kind]; if (!c) return 1; let m = c.base; for (const t in prof.share) if (c[t]) m += prof.share[t] * c[t]; return m; };
   for (const kind of ['regular', 'afterwork', 'party']) {
     const k = a[kind];
-    let n = Math.round((k.n + k.nPerNight * (bar.night - 1)) * mul);
+    let n = Math.round((k.n + k.nPerNight * (bar.night - 1)) * mul * vmul(kind));
     while (n > 0) {
       const g = k.group ? Math.min(n, rngInt(S, k.group[0], k.group[1])) : 1;
       const at = rngRange(S, k.from, k.to) / span * cfg.night.serviceS;
@@ -190,6 +228,8 @@ export function startNight(barIn, cfg, mapIgnored) {
   /* the rushes, and the happy hour crowd if it was promoted */
   const waves = cfg.arrive.rushes.map(r => ({ ...r, n: r.n + r.nPerNight * (bar.night - 1) }));
   if (bar.promo.happy) waves.push({ ...cfg.happy, n: cfg.happy.extra });
+  /* and some only walk in when the room calls them: fans to a sports bar, couples to a lounge */
+  for (const kind in cfg.vibes.walkIn) { const w = cfg.vibes.walkIn[kind]; waves.push({ ...w, kind, n: w.n * prof.share[w.tag] }); }
   if (EV && EV.waves) for (const w of EV.waves) waves.push({ ...w, fixed: !!EV.big && w.kind === 'bach' });
   for (const w of waves) {
     let n = w.fixed ? w.n : Math.round(w.n * mul);
@@ -278,15 +318,17 @@ const say = (S, p, text) => fx(S, 'say', p.x, p.y, text, { id: p.id });
 
 /* ---------------------------------------------------------------- patrons */
 /* A group of n wants a whole table to itself; a single takes a stool first. */
-function findSeats(S, ctx, n) {
+function findSeats(S, ctx, n, kind) {
   const seats = ctx.seats;
+  /* a reserved table waits for its party */
+  const held = (i) => S.reserved && seats[i].table === S.reserved && kind !== 'bach';
   if (n > 1) {
     const tables = [];
     for (let i = 0; i < seats.length; i++) { const t = seats[i].table; if (t && !tables.includes(t)) tables.push(t); }
     let best = null;
     for (const t of tables) {
       const idx = []; let busy = false;
-      for (let i = 0; i < seats.length; i++) if (seats[i].table === t) { if (S.seats[i]) busy = true; idx.push(i); }
+      for (let i = 0; i < seats.length; i++) if (seats[i].table === t) { if (S.seats[i] || held(i)) busy = true; idx.push(i); }
       if (busy || idx.length < n) continue;
       if (!best || idx.length < best.length) best = idx;
     }
@@ -295,7 +337,7 @@ function findSeats(S, ctx, n) {
   const out = [];
   for (let pass = 0; pass < 2 && out.length < n; pass++) {
     for (let i = 0; i < seats.length && out.length < n; i++) {
-      if (S.seats[i] || out.includes(i)) continue;
+      if (S.seats[i] || out.includes(i) || held(i)) continue;
       if (pass === 0 && seats[i].kind !== 'stool') continue;
       out.push(i);
     }
@@ -310,7 +352,8 @@ function pathToSeat(ctx, seat) {
   return lead.concat([[seat.x, inY + 0.4], [seat.x, seat.y]]);
 }
 function spawnGroup(S, ctx, kind, n) {
-  const idx = findSeats(S, ctx, n);
+  const idx = findSeats(S, ctx, n, kind);
+  if (kind === 'bach') S.reserved = 0;
   if (idx.length < n) S.turned += n - idx.length;
   if (!idx.length) { fx(S, 'turned', ctx.map.doorIn[0], ctx.map.doorIn[1], 'Full. They left.'); return; }
   for (const i of idx) spawn(S, ctx, kind, i);
@@ -452,7 +495,7 @@ function stepPatron(S, ctx, p) {
         const q = S.seats[i] ? S.patrons.find(o => o.id === S.seats[i]) : null;
         if (!q || q === p) continue;
         const o = ctx.seats[i];
-        if ((o.x - seat.x) * (o.x - seat.x) + (o.y - seat.y) * (o.y - seat.y) < 2.0 && stageOf(cfg, q.buzz) === 'loud') { drain *= cfg.buzz.loudAnnoys; break; }
+        if ((o.x - seat.x) * (o.x - seat.x) + (o.y - seat.y) * (o.y - seat.y) < 2.0 && stageOf(cfg, q.buzz) === 'loud') { drain *= cfg.patrons.kinds[p.kind].hatesLoud || cfg.buzz.loudAnnoys; break; }
       }
       p.pat -= drain;
       if (p.pat <= 0) {
@@ -777,7 +820,7 @@ export function ownsStyle(S, cfg, surface, id) {
   if (st.unlock) return S.feats.includes(st.unlock);
   return S.layout.owned.includes(surface + ':' + id);
 }
-export function itemUnlocked(S, cfg, id) { const d = cfg.items[id]; return !!d && (!d.unlock || S.feats.includes(d.unlock)); }
+export function itemUnlocked(S, cfg, id) { const d = cfg.items[id]; return !!d && (!d.unlock || S.feats.includes(d.unlock)) && (d.chapter || 1) <= chapterOf(cfg, S.built); }
 export function liveMap(S) { return buildMap(S.layout); }
 
 function decorate(S, ctx, name, a, b, c, d) {
@@ -888,6 +931,7 @@ function apply(S, ctx, c) {
       if (S.phase !== 'after') return false;
       const h = cfg.hires[a];
       if (!h || S.hires[a] || cashNow(S) < h.cost || (h.chapter || 1) > chapterOf(cfg, S.built) || (h.needs && !S.built[h.needs])) return false;
+      if (h.unlock && unlockMiss(cfg, h, unlockInfo(cfg, S.no, S.built, S.hires, S.layout))) return false;
       S.hires[a] = 1; S.spent += h.cost; S.bought.push('hire:' + a);
       fx(S, 'hired', 4, 4, h.name, { id: a });
       return true;

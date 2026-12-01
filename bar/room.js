@@ -297,6 +297,13 @@ function drawFloorPiece(B, M, G, it, def) {
     }
     case 'popcorn': B.box(cx - 0.3, cx + 0.3, cy - 0.25, cy + 0.25, 0.3, 0.85, 0xc0262b); G.box(cx - 0.26, cx + 0.26, cy - 0.22, cy + 0.22, 0.85, 1.35, 0xffe48a); B.box(cx - 0.32, cx + 0.32, cy - 0.27, cy + 0.27, 1.35, 1.45, 0xc0262b); for (const s of [-1, 1]) B.cyl(cx + s * 0.25, cy, 0.14, 0, 0.3, 0x222222, 8); break;
     case 'firepit': B.cyl(cx, cy, 0.75, 0, 0.35, 0x6a6560, 14, 0x2a2420); G.cyl(cx, cy, 0.45, 0.35, 0.4, 0xff8a2a, 10); G.cyl(cx, cy, 0.25, 0.4, 0.6, 0xffc85a, 8); break;
+    case 'stage': {
+      B.box(x0 + 0.05, x1 - 0.05, y0 + 0.05, y1 - 0.05, 0, 0.35, 0x2a1a12, 0x4a2a1a);
+      M.cyl(cx, cy, 0.02, 0.35, 1.6, 0x222222, 6); M.cyl(cx, cy, 0.05, 1.55, 1.68, 0x888888, 8);
+      B.box(x0 + 0.2, x0 + 0.6, y1 - 0.5, y1 - 0.1, 0.35, 1.0, 0x1a1a1a, 0x2a2a2a);
+      G.box(x0 + 0.1, x1 - 0.1, y1 - 0.12, y1 - 0.06, 2.6, 2.7, 0xff3d8b);
+      break;
+    }
     case 'disco': M.cyl(cx, cy, 0.01, 2.6, 3.4, 0x888888, 4); M.cyl(cx, cy, 0.22, 2.38, 2.62, 0xdfe8f0, 12); break;
   }
 }
@@ -313,6 +320,7 @@ function drawWallPiece(B, M, G, map, it) {
     case 'lights': for (let k = 0; k <= 8; k++) { const u = -0.48 + k * 0.12, h = 2.7 - Math.sin(k / 8 * Math.PI) * 0.25; G.wall(map, w, at, u - 0.03, u + 0.03, h - 0.05, h + 0.02, 0.02, 0.06, [0xffd58a, 0xff9a6a, 0xfff2c0][k % 3]); } break;
     case 'mirror': B.wall(map, w, at, -0.4, 0.4, 1.3, 2.4, 0, 0.03, 0xc9a24a); M.wall(map, w, at, -0.34, 0.34, 1.36, 2.34, 0.03, 0.04, 0xb8c4cc); break;
     case 'jersey': B.wall(map, w, at, -0.4, 0.4, 1.3, 2.3, 0, 0.03, 0x1a1a1a); B.wall(map, w, at, -0.2, 0.2, 1.45, 2.0, 0.03, 0.05, 0x1f4a8a); B.wall(map, w, at, -0.32, 0.32, 1.85, 2.05, 0.03, 0.05, 0x1f4a8a); B.wall(map, w, at, -0.06, 0.06, 1.6, 1.85, 0.05, 0.06, 0xffffff); break;
+    case 'tvwall': B.wall(map, w, at, -0.55, 0.55, 1.75, 2.45, 0, 0.08, 0x111111); G.wall(map, w, at, -0.48, 0.48, 1.81, 2.39, 0.08, 0.09, 0x2f7d3a); G.wall(map, w, at, -0.48, 0.48, 2.1, 2.12, 0.09, 0.1, 0xffffff); break;
     case 'beer': { const c = 0xffb03d; G.wall(map, w, at, -0.3, -0.24, 1.6, 2.2, 0.02, 0.05, c); G.wall(map, w, at, 0.12, 0.18, 1.6, 2.2, 0.02, 0.05, c); G.wall(map, w, at, -0.3, 0.18, 1.6, 1.66, 0.02, 0.05, c); G.wall(map, w, at, -0.3, 0.18, 2.14, 2.2, 0.02, 0.05, 0xffffff); G.wall(map, w, at, 0.18, 0.36, 1.8, 1.86, 0.02, 0.05, c); G.wall(map, w, at, 0.3, 0.36, 1.8, 2.0, 0.02, 0.05, c); break; }
   }
 }

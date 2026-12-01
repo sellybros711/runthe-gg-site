@@ -10,7 +10,7 @@
  * Drawing only: the fill is the sim's (S.player.fill). This file is handed
  * the bar top's colour and the drinks; it imports nothing from the game. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { glow } from './room.js?v=2';
+import { glow } from './room.js?v=3';
 
 export function createPov(cfg) {
   const scene = new THREE.Scene();

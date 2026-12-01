@@ -439,6 +439,8 @@ test('the week: night 1 is a Monday; Saturday draws more and asks more than Mond
 
 test('book trivia for tomorrow (a Tuesday, once open), pay for it, and the regulars come and stay', () => {
   const bar = newBar(CONFIG, 41); bar.night = 8; bar.cash = 500;   // night 8 is a Monday
+  /* trivia needs three tables */
+  bar.layout.items.push({ uid: 80, id: 'table2', gx: 5, gy: 3, rot: 0 }, { uid: 81, id: 'table2', gx: 5, gy: 6, rot: 0 }, { uid: 82, id: 'table2', gx: 5, gy: 9, rot: 0 });
   const { ctx, S } = afterHours(bar);
   const rows = eventsFor(CONFIG, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout), S.no + 1);
   assert.ok(rows.find(r => r.id === 'trivia').ok, 'trivia not open for a Tuesday after week one');
@@ -460,18 +462,56 @@ test('book trivia for tomorrow (a Tuesday, once open), pay for it, and the regul
 
 test('big nights come on their own in Chapter 2; the bride must get home safe, and overtime runs long', () => {
   const ch2 = { tap3: 1, jukebox: 1, tv: 1, kitchen: 1 };
-  const info = (b, l) => unlockInfo(CONFIG, 20, b, { server: 1 }, l || newBar(CONFIG, 1).layout);
+  /* the playoffs need two TVs and sixteen seats: a wall TV, two four-tops and a table for two on top of six stools */
+  const sports = newBar(CONFIG, 1).layout;
+  sports.items.push({ uid: 70, id: 'tvwall', wall: 'e', at: 4.25 }, { uid: 71, id: 'table4', gx: 5, gy: 3, rot: 0 }, { uid: 72, id: 'table4', gx: 5, gy: 6, rot: 0 }, { uid: 73, id: 'table2', gx: 5, gy: 9, rot: 0 });
+  const info = (b, l) => unlockInfo(CONFIG, 20, b, { server: 1 }, l || sports);
   assert.equal(bigNightOn(CONFIG, info({}), 4), null, 'a big night before Chapter 2');
+  assert.equal(bigNightOn(CONFIG, info(ch2, newBar(CONFIG, 1).layout), 4), null, 'the playoffs with one TV and six stools');
   assert.equal(bigNightOn(CONFIG, info(ch2), 4), 'playoff');        // week 1, a Thursday
   const lay = newBar(CONFIG, 1).layout; lay.items.push({ uid: 90, id: 'table4', gx: 5, gy: 4, rot: 0 });
   assert.equal(bigNightOn(CONFIG, info(ch2, lay), 13), 'bach');        // week 2, a Saturday
-  assert.equal(bigNightOn(CONFIG, info(ch2), 13), null, 'a bachelorette party with no table for them');
+  assert.equal(bigNightOn(CONFIG, info(ch2, newBar(CONFIG, 1).layout), 13), null, 'a bachelorette party with no table for them');
   /* the bachelorette party: the bride needs a ride home, and a cab pays the bonus */
   const bar = newBar(CONFIG, 42); bar.night = 13; bar.built = ch2; bar.hires = { server: 1 }; bar.layout = lay;
   const { results } = runNights({ nights: 1, bar, check: true });
   assert.equal(results[0].event, 'bach');
   assert.equal(results[0].brideBonus, CONFIG.events.bach.brideBonus, 'the bride did not get home safe');
   /* the playoffs go to overtime */
-  const P = startNight({ ...newBar(CONFIG, 43), night: 4, built: ch2 }, CONFIG);
+  const P = startNight({ ...newBar(CONFIG, 43), night: 4, built: ch2, layout: sports }, CONFIG);
   assert.equal(P.event, 'playoff'); assert.equal(P.serviceS, CONFIG.night.serviceS + CONFIG.events.playoff.overtimeS);
+});
+
+/* ---------------------------------------------------------------- vibe and requirements */
+import { vibeProfile, needsOf } from '../sim.js';
+
+test('the room decides the crowd: a lounge draws couples, a sports bar draws fans, a dive keeps its regulars', () => {
+  const base = newBar(CONFIG, 50); base.night = 9;
+  assert.equal(vibeProfile(CONFIG, base.built, base.layout).top, 'dive', 'the bar your uncle left is not a dive');
+  const count = (b, kind) => startNight(b, CONFIG).arrivals.filter(a => a.kind === kind).reduce((t, a) => t + a.n, 0);
+  const lounge = JSON.parse(JSON.stringify(base)); lounge.built = { mixers: 1 };
+  Object.assign(lounge.layout.styles, { walls: 'damask', bartop: 'marble', lamps: 'milk', floor: 'terrazzo' });
+  lounge.layout.items.push({ uid: 60, id: 'mirror', wall: 'e', at: 3 }, { uid: 61, id: 'plant', gx: 5, gy: 4, rot: 0 });
+  assert.equal(vibeProfile(CONFIG, lounge.built, lounge.layout).top, 'lounge');
+  assert.ok(count(lounge, 'date') > count(base, 'date'), 'a lounge drew no more couples');
+  const sports = JSON.parse(JSON.stringify(base)); sports.built = { tv: 1 };
+  sports.layout.items.push({ uid: 62, id: 'tvwall', wall: 'e', at: 3 }, { uid: 63, id: 'tvwall', wall: 'e', at: 5.5 }, { uid: 64, id: 'pennant', wall: 'b', at: 6.5 }, { uid: 65, id: 'jersey', wall: 'e', at: 10.5 });
+  assert.ok(count(sports, 'fans') > count(base, 'fans') + 2, 'a sports bar drew no fans');
+  assert.ok(count(base, 'regular') > count(lounge, 'regular'), 'a lounge kept as many regulars as a dive');
+});
+
+test('requirements make sense: a checklist with what you have, and hires and pieces that wait for them', () => {
+  const bar = newBar(CONFIG, 51); bar.cash = 9000;
+  const info = unlockInfo(CONFIG, 1, bar.built, bar.hires, bar.layout);
+  const sb = needsOf(CONFIG, CONFIG.events.superbowl.unlock, info);
+  assert.ok(sb.some(n => /3 TVs \(you have 0\)/.test(n.label) && !n.ok), 'the Super Bowl checklist did not count TVs');
+  assert.ok(sb.some(n => /24 seats \(you have 6\)/.test(n.label) && !n.ok));
+  const { ctx, S } = afterHours(bar);
+  cmd(S, ctx, 'hire', 'server');
+  assert.ok(!S.hires.server, 'hired a server with no tables to run');
+  cmd(S, ctx, 'place', 'table2', 5, 3, 0); cmd(S, ctx, 'place', 'table2', 5, 6, 0);
+  cmd(S, ctx, 'hire', 'server');
+  assert.ok(S.hires.server, 'two tables, and still no server');
+  cmd(S, ctx, 'place', 'stage', 6, 10, 0);
+  assert.ok(!S.layout.items.some(o => o.id === 'stage'), 'built a stage before Chapter 2');
 });

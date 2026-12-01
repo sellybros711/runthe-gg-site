@@ -60,7 +60,30 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(first.title === 'Run The Bar', name + ': the title is "' + first.title + '"');
 
   /* a tap on the ice tile walks there and fills it; then the sign */
-  const tap = async (sel) => { const b = await page.waitForSelector(sel, { state: 'visible', timeout: 8000 }); await b.scrollIntoViewIfNeeded().catch(() => {}); await page.waitForTimeout(120); const r = await b.boundingBox(); if (vp.hasTouch) await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); else await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); };
+  /* a tap that cannot land mid-animation: it waits for the element to stop moving and to be the thing
+     under its own centre, then taps. With `done`, it checks the tap took and tries again (a slow runner
+     can drop a tap while a sheet slides). Every tap here is one a player could repeat safely. */
+  /* `moving` (a bubble over a patron) skips the wait for the element to stop moving. */
+  const tap = async (sel, done, arg, moving) => {
+    for (let tries = 0; ; tries++) {
+      await page.waitForSelector(sel, { state: 'visible', timeout: 15000 });
+      const b = await page.evaluateHandle(s => [...document.querySelectorAll(s)].find(x => x.offsetParent) || document.querySelector(s), sel).then(h => h.asElement());
+      await b.scrollIntoViewIfNeeded().catch(() => {});
+      await page.waitForFunction(([s, moving]) => {
+        const e = [...document.querySelectorAll(s)].find(x => x.offsetParent) || document.querySelector(s); if (!e) return false;
+        const r = e.getBoundingClientRect(), k = [r.x, r.y, r.width, r.height].map(Math.round).join();
+        const same = e.__lastBox === k; e.__lastBox = k;
+        const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return (same || moving) && r.width > 0 && !!hit && (hit === e || e.contains(hit));
+      }, [sel, !!moving], { timeout: 15000, polling: 100 });
+      const r = await b.boundingBox();
+      if (vp.hasTouch) await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); else await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+      if (!done) return;
+      const took = await page.waitForFunction(done, arg, { timeout: 4000, polling: 50 }).then(() => true, () => false);
+      if (took) return;
+      if (tries >= 2) throw new Error(name + ': a tap on ' + sel + ' did not take after 3 tries');
+    }
+  };
   await tap('.tile[aria-label="Ice"]');
   await page.waitForFunction(() => window.__bar.state().iced, null, { timeout: 8000 }).catch(() => {});
   ok(await page.evaluate(() => window.__bar.state().iced), name + ': a tap on the ice tile did not fill the ice');
@@ -123,7 +146,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   notes.push(name + ': night 1 took $' + res.r.take + ' of a $' + res.r.goal + ' goal, ' + res.r.served + ' drinks, ' + res.r.safe + ' safe rides home');
 
   /* lock up, walk to the cheapest pad, buy it, open tomorrow */
-  await tap('#lockBtn');
+  await tap('#lockBtn', () => window.__bar.state().phase === 'after');
   await page.waitForFunction(() => window.__bar.state().phase === 'after', null, { timeout: 5000 });
   const cheap = await page.evaluate(() => { const c = window.__bar.ctx().cfg.economy.upgrades; return Object.keys(c).sort((a, b) => c[a].cost - c[b].cost)[0]; });
   const canBuy = await page.evaluate(id => window.__bar.summary().cash >= window.__bar.ctx().cfg.economy.upgrades[id].cost, cheap);
@@ -138,30 +161,32 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   } else notes.push(name + ': not enough cash after night 1 to buy ' + cheap);
   /* decorate: a new floor, and a four-top placed with the ghost */
   await page.evaluate(() => { const S = window.__bar.state(); S.bank += 2000; });
-  await tap('#decoBtn');
+  await tap('#decoBtn', () => document.body.classList.contains('decorating'));
   await page.waitForTimeout(450);
   /* the week: the Events tab books tomorrow (a Tuesday after night 1, trivia not open yet) */
-  await tap('#decoTabs button[data-tab="events"]');
+  await tap('#decoTabs button[data-tab="events"]', () => !!document.querySelector('#decoList button.item[data-book]'));
   await page.waitForTimeout(250);
   ok(await page.evaluate(() => /Tomorrow is Tuesday/.test(document.getElementById('decoList').textContent) && !!document.querySelector('button.item[data-book="trivia"].locked')), name + ': the Events tab did not show tomorrow, or trivia opened too early');
-  await tap('#decoTabs button[data-tab="look"]');
-  await tap('button.item[data-style="floor:tile"]');
+  ok(await page.evaluate(() => /reads as a dive/.test(document.getElementById('decoVibe').textContent)), name + ': the vibe meter does not say the bar reads as a dive');
+  ok(await page.evaluate(() => /Super Bowl Sunday/.test(document.getElementById('decoList').textContent) && /3 TVs \(you have 0\)/.test(document.getElementById('decoList').textContent)), name + ': the big nights list does not show what the Super Bowl needs');
+  await tap('#decoTabs button[data-tab="look"]', () => !!document.querySelector('button.item[data-style="floor:tile"]'));
+  await tap('button.item[data-style="floor:tile"]', () => window.__bar.state().layout.styles.floor === 'tile');
   await page.waitForFunction(() => window.__bar.state().layout.styles.floor === 'tile', null, { timeout: 5000 }).catch(() => {});
   ok(await page.evaluate(() => window.__bar.state().layout.styles.floor === 'tile'), name + ': buying a floor did not change the floor');
-  await tap('#decoTabs button[data-tab="seats"]');
-  await tap('button.item[data-item="table4"]');
+  await tap('#decoTabs button[data-tab="seats"]', () => !!document.querySelector('button.item[data-item="table4"]'));
+  await tap('button.item[data-item="table4"]', () => { const m = window.__bar.deco().mode; return !!m && m.kind === 'place'; });
   ok(await page.evaluate(() => { const m = window.__bar.deco().mode; return !!m && m.kind === 'place'; }), name + ': picking a four-top did not start placing it');
   const spot2 = await page.evaluate(() => window.__bar.project(6.5, 5.5, 0));
   if (vp.hasTouch) await page.touchscreen.tap(spot2.x, spot2.y); else await page.mouse.click(spot2.x, spot2.y);
   await page.waitForTimeout(200);
   await page.waitForTimeout(300);
-  await tap('#placeOk');
+  await tap('#placeOk', () => window.__bar.state().layout.items.some(o => o.id === 'table4'));
   await page.waitForFunction(() => window.__bar.state().layout.items.some(o => o.id === 'table4'), null, { timeout: 5000 }).catch(() => {});
   ok(await page.evaluate(() => window.__bar.state().layout.items.some(o => o.id === 'table4')), name + ': placing the four-top did not put it in the bar');
   await page.waitForTimeout(500);
-  await tap('#decoClose');
+  await tap('#decoClose', () => !document.body.classList.contains('decorating'));
   await page.waitForFunction(() => !document.body.classList.contains('decorating'), null, { timeout: 5000 }).catch(() => {});
-  await tap('#endNight');
+  await tap('#endNight', () => window.__bar.state().no === 2);
   await page.waitForFunction(() => window.__bar.state().no === 2, null, { timeout: 8000 }).catch(() => {});
   ok(await page.evaluate(() => document.getElementById('nightLabel').textContent).then(t => /^Night 2 · Tue/.test(t)), name + ': opening tomorrow did not start night 2');
 
@@ -174,7 +199,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   if (canBuy) ok(after.built, name + ': a refresh lost the upgrade');
 
   /* CHAPTER 2: a bar with the mixers and the kitchen. A mixed drink is two holds of the real button. */
-  await page.evaluate(() => window.__bar.load({ v: 3, seed: 5, night: 4, cash: 900, rep: 4.2, built: { tap3: 1, jukebox: 1, tv: 1, mixers: 1, kitchen: 1 }, hires: {}, feats: [], promo: { happy: 1 } }));
+  await page.evaluate(() => window.__bar.load({ v: 3, seed: 5, night: 4, cash: 900, rep: 4.2, built: { tap3: 1, jukebox: 1, tv: 1, mixers: 1, kitchen: 1 }, hires: {}, feats: [], promo: { happy: 1 },
+    /* the playoffs need two TVs and sixteen seats */
+    layout: { nextUid: 20, items: [{ uid: 10, id: 'tvwall', wall: 'e', at: 4.25 }, { uid: 11, id: 'table4', gx: 5, gy: 3, rot: 0 }, { uid: 12, id: 'table4', gx: 5, gy: 6, rot: 0 }, { uid: 13, id: 'table2', gx: 5, gy: 9, rot: 0 }] } }));
   await page.waitForTimeout(400);
   await tap('.tile[aria-label="Ice"]');
   await page.waitForFunction(() => window.__bar.state().iced, null, { timeout: 8000 }).catch(() => {});
@@ -201,14 +228,14 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   /* TROUBLE: someone starts it; tap their bubble, choose Fight, two good swings, walk them out */
   await page.evaluate(() => { const S = window.__bar.state(); S.player.tray = []; });
   await page.waitForFunction(() => window.__bar.pov() === 0 && window.__bar.state().patrons.some(p => p.seat >= 0 && p.state !== 'in'), null, { timeout: 60000, polling: 100 }).catch(() => {});
-  const tid = await page.evaluate(() => { const S = window.__bar.state(), p = S.patrons.find(q => q.seat >= 0 && q.state !== 'in'); p.state = 'trouble'; p.t = 60; p.want = null; S.trouble = p.id; return p.id; });
-  await page.waitForTimeout(400);
-  const tb = await page.evaluateHandle(() => [...document.querySelectorAll('.bub.trouble')].find(b => b.offsetParent));
-  ok(!!(await tb.asElement()), name + ': no Trouble bubble on the troublemaker');
-  if (await tb.asElement()) { const r = await tb.asElement().boundingBox(); if (vp.hasTouch) await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); else await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); }
-  await page.waitForFunction(id => window.__bar.state().choice === id, tid, { timeout: 15000, polling: 100 }).catch(() => {});
+  const tid = await page.evaluate(() => { const S = window.__bar.state(), p = S.patrons.find(q => q.seat >= 0 && q.state !== 'in'); p.state = 'trouble'; p.t = 600; p.want = null; S.trouble = p.id; return p.id; });
+  /* a long fuse (600 s of game time), so a slow runner's walk cannot run out the clock into a brawl */
+  await page.waitForFunction(() => [...document.querySelectorAll('.bub.trouble')].some(b => b.offsetParent), null, { timeout: 8000, polling: 100 }).catch(() => {});
+  ok(await page.evaluate(() => [...document.querySelectorAll('.bub.trouble')].some(b => b.offsetParent)), name + ': no Trouble bubble on the troublemaker');
+  await tap('.bub.trouble', id => window.__bar.state().choice === id || window.__bar.state().player.path.length > 0, tid, true);
+  await page.waitForFunction(id => window.__bar.state().choice === id, tid, { timeout: 30000, polling: 100 }).catch(() => {});
   ok(await page.evaluate(() => document.getElementById('troubleCard').classList.contains('on')), name + ': walking up to trouble did not offer the choice');
-  await tap('#fightBtn');
+  await tap('#fightBtn', () => !!window.__bar.state().fight);
   await page.waitForFunction(() => !!window.__bar.state().fight, null, { timeout: 5000 }).catch(() => {});
   for (let h = 0; h < 2; h++) {
     /* a software renderer runs a few frames a second, too slow to time a swing by eye: line the
@@ -222,7 +249,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   }
   await page.waitForFunction(() => window.__bar.state().fight && window.__bar.state().fight.down, null, { timeout: 5000 }).catch(() => {});
   ok(await page.evaluate(() => getComputedStyle(document.getElementById('fightEnd')).display !== 'none'), name + ': after two hits, no choice to walk them out');
-  await tap('#walkBtn');
+  await tap('#walkBtn', () => !window.__bar.state().fight);
   await page.waitForFunction(() => !window.__bar.state().fight, null, { timeout: 5000 }).catch(() => {});
   ok(await page.evaluate(() => !window.__bar.state().fight && window.__bar.state().fightsWon === 1 && window.__bar.state().lawsuit === 0), name + ': walking them out did not end the fight cleanly');
   /* a drink for you, and a few more: the room blurs */
