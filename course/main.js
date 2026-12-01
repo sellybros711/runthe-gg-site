@@ -7,12 +7,12 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=22';
+import { CONFIG, GAME } from './config.js?v=23';
 import { MAP } from './map.js?v=12';
-import { castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, recordsOf, trophiesOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=27';
+import { situationOf, castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, recordsOf, trophiesOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=28';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=22';
-import { createStore } from './store.js?v=22';
+import { makeBot } from './bot.js?v=23';
+import { createStore } from './store.js?v=23';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
 import { createRenderer } from './render.js?v=46';
@@ -96,6 +96,7 @@ function begin() {
   opened = [];
   if (S.event) banner('Day ' + S.no + '. ' + (news ? news + ' ' : '') + EVENT[S.event][1], 4200); else banner('Day ' + S.no + (news ? '. ' + news : ''), news ? 3200 : 0);
   analytics.track('shift_start', { no: S.no });
+  if (S.sit) setTimeout(() => { if (S && S.sit && S.sit.pick < 0) banner('Something came up. Tap the ! to decide.', 2600); }, 4400);
   hud(true);
 }
 /* THE DAY'S CARD comes up when the course closes: the last group is in and the numbers are final.
@@ -117,8 +118,9 @@ function dayCard() {
     el.append(face, who); for (const l of b.lines) { const p = document.createElement('p'); p.textContent = l; el.append(p); }
     scene.append(el);
   }
-  /* RECORDS AND TROPHIES the day broke or earned */
+  /* RECORDS AND TROPHIES the day broke or earned, and the day's situation, how it went */
   const rb = $('resRec'); rb.textContent = '';
+  if (r.sit && r.sit.pick >= 0) { const x = situationOf(cfg, r.sit.id); if (x) { const p = document.createElement('p'); p.className = 'sit'; p.textContent = fill(x.choices[r.sit.pick].say, r.sit); rb.append(p); } }
   { const a = recordsOf(course.records), b = end.course.records, n = String(S.open.length), lines = [];
     if (b.low[n] && b.low[n] !== a.low[n]) lines.push('Course record: ' + b.low[n] + ' on ' + n + ' holes.');
     if (b.cash > a.cash && a.cash > 0) lines.push('Best day yet: ' + money(b.cash) + '.');
@@ -235,6 +237,7 @@ function countTo(v, up) {
   countRaf = requestAnimationFrame(tick);
 }
 function hud(force) {
+  $('sitBtn').hidden = !(S.sit && S.sit.pick < 0 && (S.phase === 'dawn' || S.phase === 'open'));
   const earned = S.tally.fees - S.tally.refunds + S.tally.tips + S.tally.extras;
   if (force || S.cash !== hudCash || earned !== hud.e) {
     const up = hudCash >= 0 && S.cash > hudCash;
@@ -368,7 +371,7 @@ function guide() {
   const e = cfg.economy, R = cfg.regulars, T = cfg.tourney, rv = cfg.rival, pub = e.tiers.public, D = cfg.decor, sh = cfg.shape;
   return [
     ['Your day', ['Dawn: mow the greens before the gates open. Walk into the mower to ride it.', 'Open: check groups in at the counter and send them off tee 1. Stand in a ring to work.',
-      'The orange line at the bottom always says what is next.', 'After the last group: walk the course and spend. Then end the day.']],
+      'The orange line at the bottom always says what is next.', 'Most days something comes up. Tap the ! to make the call.', 'After the last group: walk the course and spend. Then end the day.']],
     ['Winning a day', ['Each day has a goal. Beat it to win the day and earn a bonus.', 'Groups lose patience. Keep them moving and they tip.',
       'Rush groups wait less and tip more. Tourists wait longer and spend more.', 'Check everyone in on time and the last group is in by close.']],
     ['Building', ["Stand on a place's pad to open its card. Build, level up or hire there.", 'Every level adds something you can see.',
@@ -743,6 +746,25 @@ function stand(dt) {
   if (standT > 0.35) { cardFor = pid; paintPlace(pid); openSheet('place'); analytics.track('place_open', { id: pid }); }
 }
 $('closePlace').addEventListener('click', () => closeSheet('place'));
+/* A SITUATION: the manager's call. The card says what came up and each choice; the first is what happens if the
+   gates close first. Choosing is a command (sim.js choose). */
+const fill = (t, sit) => t.replace(/\{reg\}/g, sit && sit.reg ? castOf(cfg, sit.reg).name : '');
+function openSit() {
+  const sit = S.sit, x = sit && situationOf(cfg, sit.id);
+  if (!x || sit.pick >= 0) return;
+  $('sitText').textContent = fill(x.text, sit);
+  const box = $('sitChoices'); box.textContent = '';
+  x.choices.forEach((ch, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (i === 0 ? ' plain' : ''); b.disabled = !!(ch.cost && S.cash < ch.cost);
+    b.textContent = ch.label + (ch.cost ? ' · ' + money(ch.cost) : '');
+    b.addEventListener('click', () => { command(S, 'choose', i); step(S, ctx); closeSheet('sit'); banner(fill(ch.say, sit), 2800); hud(true); analytics.track('situation', { id: sit.id, pick: i }); });
+    box.append(b);
+  });
+  $('sitNote').textContent = 'Leave it, and it goes the first way when the gates close.';
+  openSheet('sit');
+}
+$('sitBtn').addEventListener('click', openSit);
+$('closeSit').addEventListener('click', () => closeSheet('sit'));
 $('bookBtn').addEventListener('click', () => { if (!S || ended) return; paintBook(); openSheet('book'); analytics.track('book_open', { no: S.no }); });
 $('closeBook').addEventListener('click', () => closeSheet('book'));
 /* the whole course at a glance: the day waits while you look */

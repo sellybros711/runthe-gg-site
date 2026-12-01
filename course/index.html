@@ -267,6 +267,13 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 #how details[open] summary::after{content:"-"}
 #how details p{margin:0;padding:0 12px 8px 12px;font-size:14px;color:var(--ink);line-height:1.35}
 #how details p:last-child{padding-bottom:12px}
+/* a situation: the ! button, its card, and how it went on the day's card */
+.round.alert{background:var(--flag);color:#fff;animation:beat 1.6s ease-in-out infinite}
+.round.alert[hidden]{display:none}
+.round.alert b{font:26px/1 var(--display);text-shadow:0 2px 0 var(--flagD)}
+#sitText{font-size:17px;color:var(--ink);font-weight:800}
+#sitNote{font-size:13px}
+#resRec p.sit{background:#fff;color:var(--ink)}
 #brand{margin:10px 0 0;text-align:left}
 #brand label,#brand .bk{display:block;font:16px var(--display);color:var(--deep);margin:10px 0 6px}
 #brand .brow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
@@ -300,6 +307,7 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 </div>
 <div id="side">
   <button class="round" id="bookBtn" type="button" aria-label="Course Book: everything you can build"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z" fill="#ff6a13" stroke="#173d25" stroke-width="1.6" stroke-linejoin="round"/><path d="M20 4h-4a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4z" fill="#173d25"/></svg>Build</button>
+  <button class="round alert" id="sitBtn" type="button" aria-label="Something came up" hidden><b>!</b>Decide</button>
   <button class="round" id="mapBtn" type="button" aria-label="See the whole course"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="#56c45e" stroke="#173d25" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="#173d25" stroke-width="1.8"/></svg>Map</button>
 </div>
 <div id="mapHint">Tap to go back</div>
@@ -366,6 +374,15 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
   <p id="xMsg"></p>
   <button class="btn small" id="xDone" type="button">Done</button>
 </div>
+<div id="sit" class="veil" role="dialog" aria-modal="true" aria-labelledby="sitHead">
+  <div class="card">
+    <h2 id="sitHead">Something came up</h2>
+    <p id="sitText"></p>
+    <div id="sitChoices"></div>
+    <p id="sitNote"></p>
+    <button class="btn plain small" id="closeSit" type="button">Think about it</button>
+  </div>
+</div>
 <div id="place" class="veil" role="dialog" aria-modal="true" aria-labelledby="placeTitle">
   <div class="card wide">
     <h2><span id="placeTitle"></span> <span id="placeCash"></span></h2>
@@ -414,6 +431,6 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=63"></script>
+<script type="module" src="main.js?v=64"></script>
 </body>
 </html>

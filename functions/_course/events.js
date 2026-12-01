@@ -27,6 +27,7 @@ export const EVENTS = Object.freeze({
   tourney: {},
   shape: { ord: int(1, 18) },
   share: { how: str(/^[a-z]+$/) },
+  situation: { id: str(/^[a-z0-9_]+$/), pick: int(0, 3) },
   design_open: { ord: int(1, 18) },
   design: { ord: int(1, 18), points: int(0, 100) },
   upgrade: { id: str(/^[a-z0-9_]+$/), level: int(1, 100) },

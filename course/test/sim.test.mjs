@@ -1043,3 +1043,32 @@ test('every player command is filed: a day with decor, a name, colors and a shap
   assert.equal(again.result.checksum, live.result.checksum);
   assert.equal(again.course.brand.name, 'Maple Hills'); assert.equal(again.course.deco.length, 1); assert.deepEqual(again.course.shapes, { 1: '1:0' });
 });
+
+test('a manager situation: one comes up, never twice in a row, the choice does what it says, and the first is taken at close', () => {
+  const C = CONFIG.situations;
+  let c = newCourse(CONFIG, MAP, 5), seen = [];
+  for (let d = 1; d <= 20; d++) {
+    const ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP), bot = makeBot();
+    if (d < C.fromDay) assert.equal(S.sit, null);
+    if (S.sit) seen.push([d, S.sit.id]);
+    while (!S.done) { bot(S, ctx); step(S, ctx); }
+    if (S.sit) assert.equal(S.sit.pick, 0, 'left alone, it took the first choice');
+    c = endShift(S, ctx, c).course;
+  }
+  assert.ok(seen.length >= 8, seen.length + ' situations in 20 days');
+  for (let i = 0; i < seen.length; i++) for (let j = 0; j < i; j++) if (seen[i][1] === seen[j][1]) assert.ok(seen[i][0] - seen[j][0] >= C.rest, seen[i][1] + ' came back too soon');
+  /* a chosen situation does what it says, once */
+  const x = later(5, 10); x.cash = 1000;
+  for (let seed = 1; seed < 300; seed++) {
+    const y = later(seed, 10); y.cash = 1000;
+    const ctx = makeCtx(y, CONFIG, MAP), S = startShift(y, CONFIG, MAP);
+    if (!S.sit || S.sit.id !== 'bus') continue;
+    const n = S.groups.length;
+    command(S, 'choose', 1); step(S, ctx);
+    assert.equal(S.groups.length, n + 2, 'two more groups');
+    command(S, 'choose', 0); step(S, ctx);
+    assert.equal(S.groups.length, n + 2, 'a choice is made once');
+    return;
+  }
+  assert.fail('no seed gives the bus');
+});
