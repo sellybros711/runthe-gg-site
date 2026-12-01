@@ -34,7 +34,7 @@ export function toCourse(row) {
   const out = openStart({
     schema: c.schema_version, seed: c.seed, name: c.name, tier: CONFIG.economy.tiers[st.tier] ? st.tier : c.tier,
     cash: Number(c.cash), stars: Number(c.stars), reviews: Array.isArray(st.reviews) ? st.reviews : [], shiftsFiled: c.shifts_filed,
-    unlocks, layouts, designs: st.designs && typeof st.designs === 'object' ? st.designs : {}, cleared: Array.isArray(st.cleared) ? st.cleared.filter(v => typeof v === 'string') : [], regs: regsOf(st.regs), tourney: tourneyOf(st.tourney), deco: decoOf(st.deco), brand: brandOf(st.brand, CONFIG), shapes: shapesOf(st.shapes, CONFIG), records: recordsOf(st.records), sits: sitsOf(st.sits), members: Number.isInteger(st.members) && st.members >= 0 && st.members <= 1000 ? st.members : 0, miles: Array.isArray(st.miles) ? st.miles.filter(id => CONFIG.milestones.list.some(m => m.id === id)) : undefined, levels: st.levels || {}, staff: st.staff || {}, pg: Number(st.pg) || 0,
+    unlocks, layouts, designs: st.designs && typeof st.designs === 'object' ? st.designs : {}, cleared: Array.isArray(st.cleared) ? st.cleared.filter(v => typeof v === 'string') : [], regs: regsOf(st.regs), tourney: tourneyOf(st.tourney), deco: decoOf(st.deco), brand: brandOf(st.brand, CONFIG), shapes: shapesOf(st.shapes, CONFIG), records: recordsOf(st.records), sits: sitsOf(st.sits), members: Number.isInteger(st.members) && st.members >= 0 && st.members <= 1000 ? st.members : 0, work: workOf(st.work), season: seasonOf(st.season), miles: Array.isArray(st.miles) ? st.miles.filter(id => CONFIG.milestones.list.some(m => m.id === id)) : undefined, levels: st.levels || {}, staff: staffOf(st.staff), pg: Number(st.pg) || 0,
     baskets: typeof st.baskets === 'number' ? st.baskets : CONFIG.economy.rangeBaskets,
     /* a course made when the map had nine holes has nine rows: the rest are added, closed, as a new course would have them */
     holes: addHoles(row.holes.map(h => ({ ord: h.ord, par: lay(h.ord, h.par), open: h.open || unlocks['hole_' + h.ord] === 'done', green: Number(h.condition.green), fairway: Number(h.condition.fairway) })), CONFIG, MAP)
@@ -42,6 +42,10 @@ export function toCourse(row) {
   if (!Array.isArray(out.miles)) out.miles = milestonesOf(out, CONFIG);
   return out;
 }
+/* days each hire has worked (known roles, whole days), and the season so far (a sum of daily stars and a day count) */
+function staffOf(v) { const out = {}; if (v && typeof v === 'object') for (const k in v) { const l = v[k] === true ? 1 : v[k]; if (CONFIG.economy.staff[k] && Number.isInteger(l) && l >= 1 && l <= CONFIG.economy.grow.max) out[k] = l; } return out; }
+function workOf(v) { const out = {}; if (v && typeof v === 'object') for (const k in v) if (CONFIG.economy.staff[k] && Number.isInteger(v[k]) && v[k] >= 0 && v[k] < 1e6) out[k] = v[k]; return out; }
+function seasonOf(v) { const d = v && Number.isInteger(v.days) && v.days >= 0 && v.days < CONFIG.seasons.length ? v.days : 0, s = v ? Number(v.sum) : 0; return { sum: d && s >= 0 && s <= 5 * d ? s : 0, days: s >= 0 && s <= 5 * d ? d : 0 }; }
 /* the situations seen lately: known ids and whole day numbers, at most a few dozen */
 function sitsOf(v) {
   const seen = v && Array.isArray(v.seen) ? v.seen : [];
@@ -105,7 +109,7 @@ export async function handle({ method, sub, query, body, uid, country }, db, cfg
     filed = await db.file(uid, {
       no: r.no, seed: r.seed, v: r.v,
       result: { rounds: r.rounds, cash: r.cash, tips: r.tips, walk_offs: r.walkOffs, avg_round_s: r.avgRoundS, low_round: r.low || null },
-      cash: c.cash, stars: c.stars, state: { reviews: c.reviews, unlocks: c.unlocks, levels: c.levels, staff: c.staff, pg: c.pg, baskets: c.baskets, layouts: c.layouts, tier: c.tier, designs: c.designs, cleared: c.cleared, regs: c.regs, tourney: c.tourney, deco: c.deco, brand: c.brand, shapes: c.shapes, records: c.records, sits: c.sits, members: c.members, miles: c.miles },
+      cash: c.cash, stars: c.stars, state: { reviews: c.reviews, unlocks: c.unlocks, levels: c.levels, staff: c.staff, pg: c.pg, baskets: c.baskets, layouts: c.layouts, tier: c.tier, designs: c.designs, cleared: c.cleared, regs: c.regs, tourney: c.tourney, deco: c.deco, brand: c.brand, shapes: c.shapes, records: c.records, sits: c.sits, members: c.members, miles: c.miles, work: c.work, season: c.season },
       conditions: c.holes.filter(h => h.open).map(h => ({ ord: h.ord, condition: { green: h.green, fairway: h.fairway } })),
       checksum: r.checksum, verified: 'replay'
     });
