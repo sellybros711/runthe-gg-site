@@ -133,6 +133,11 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const info = await page.evaluate(() => window.__bar.info());
   notes.push(name + ': ' + info.calls + ' draw calls, ' + info.tris + ' triangles');
   ok(info.calls < 150, name + ': ' + info.calls + ' draw calls');
+  /* tonight's cheers: a chip with a pip for the goal and each ask; a tap opens the list */
+  ok(await page.evaluate(() => document.querySelectorAll('#asks .pips i').length === 3), name + ': the cheers chip does not show three pips');
+  await tap('#asks', () => !!document.querySelector('#asks .al'));
+  ok(await page.evaluate(() => document.querySelectorAll('#asks .al em').length === 3 && /Hit \$/.test(document.getElementById('asks').textContent)), name + ': the cheers list does not show the goal and two asks');
+  await tap('#asks', () => !document.querySelector('#asks .al'));
 
   /* the rest of the night: it ends on the night's card */
   await page.evaluate(() => window.__bar.scale(24));
@@ -143,10 +148,17 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(res.on, name + ': the night ended without its card');
   ok(res.r && res.r.stuck === 0, name + ': a patron was stuck');
   ok(res.rows.includes('$' + res.r.take), name + ': the card does not show the take the night played');
+  ok(await page.evaluate(() => { const t = document.getElementById('resCheers').textContent, r = window.__bar.state().result; return new RegExp(r.cheers + ' cheers? tonight').test(t) && /of 10 cheers/.test(t); }), name + ': the night card does not show the cheers and the chapter tally');
   notes.push(name + ': night 1 took $' + res.r.take + ' of a $' + res.r.goal + ' goal, ' + res.r.served + ' drinks, ' + res.r.safe + ' safe rides home');
 
   /* lock up, walk to the cheapest pad, buy it, open tomorrow */
   await tap('#lockBtn', () => window.__bar.state().phase === 'after');
+  /* the morning: a card from the cast, and Open tomorrow waits until it is answered */
+  await page.waitForFunction(() => document.getElementById('story').classList.contains('on'), null, { timeout: 8000 }).catch(() => {});
+  ok(await page.evaluate(() => document.getElementById('story').classList.contains('on') && /Earl/.test(document.getElementById('storyWho').textContent) && getComputedStyle(document.getElementById('endNight')).display === 'none'), name + ': locking up did not bring the morning card, or Open tomorrow showed before it was answered');
+  ok(await page.evaluate(() => /\$/.test(document.getElementById('storyBtns').textContent) || /tomorrow/.test(document.getElementById('storyBtns').textContent)), name + ': the choices do not say what they do');
+  await tap('#storyBtns [data-pick="0"]', () => window.__bar.state().picked === 0);
+  ok(await page.evaluate(() => !document.getElementById('story').classList.contains('on')), name + ': the morning card stayed up after a choice');
   await page.waitForFunction(() => window.__bar.state().phase === 'after', null, { timeout: 5000 });
   const cheap = await page.evaluate(() => { const c = window.__bar.ctx().cfg.economy.upgrades; return Object.keys(c).sort((a, b) => c[a].cost - c[b].cost)[0]; });
   const canBuy = await page.evaluate(id => window.__bar.summary().cash >= window.__bar.ctx().cfg.economy.upgrades[id].cost, cheap);

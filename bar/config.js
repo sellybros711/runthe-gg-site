@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 8,
+  version: 9,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -133,12 +133,192 @@ export const CONFIG = Object.freeze({
      staying for one more drink, up to `max` in all. */
   games: { dart: 0.15, pool: 0.3, max: 0.5 },
 
-  /* CHAPTERS. A chapter opens when everything it `needs` is built. Its upgrades
-     and hires appear from then on. */
+  /* CHAPTERS. The next one opens at the end of a night once the bar has what it
+     `unlock`s with (the same checklist as events), `cheers` earned in this
+     chapter and `nights` played in it. Its upgrades and hires appear from then
+     on. After the last chapter come endless seasons, each asking for more. */
   chapters: [
-    { n: 1, name: 'The Hole-in-the-Wall', needs: [] },
-    { n: 2, name: 'The Local', needs: ['tap3', 'jukebox', 'tv'] },
+    { n: 1, name: 'The Hole-in-the-Wall' },
+    { n: 2, name: 'The Local', unlock: { builds: ['tap3', 'jukebox', 'tv'] }, cheers: 10, nights: 7 },
+    { n: 3, name: 'The Spot', unlock: { seats: 26, hires: 2 }, cheers: 13, nights: 7 },
+    { n: 4, name: 'The Place to Be', unlock: { seats: 32, tvs: 3, built: 'kitchen' }, cheers: 15, nights: 7 },
+    { n: 5, name: 'The Institution', unlock: { seats: 38, hires: 3 }, cheers: 17, nights: 7 },
   ],
+  season: { cheers: 17, step: 1, nights: 7 },
+
+  /* CHEERS. Up to three a night: one for the night's goal and one for each of
+     the night's two asks. Two asks are drawn each night from the open ones.
+     Each asks for `base` plus `step` for every chapter or season past the first
+     (a `max` ask is "at most n" and does not grow). */
+  asks: {
+    drinks:  { text: 'Serve {n} drinks', stat: 'served', base: 22, step: 6 },
+    perfect: { text: '{n} perfect pours', stat: 'perfect', base: 6, step: 3 },
+    streak:  { text: 'A pour streak of {n}', stat: 'bestStreak', base: 4, step: 1 },
+    tips:    { text: '{n} in tips', stat: 'tips', money: true, base: 30, step: 15 },
+    rides:   { text: '{n} safe rides home', stat: 'safe', base: 2, step: 1 },
+    waters:  { text: 'Pour {n} waters', stat: 'waters', base: 2, step: 1 },
+    noWalk:  { text: 'Nobody gives up waiting', stat: 'gaveUp', max: true, base: 0 },
+    noOver:  { text: 'Nobody served past sloppy', stat: 'overServed', max: true, base: 0 },
+    food:    { text: 'Sell {n} plates', stat: 'food', base: 4, step: 2, built: 'kitchen' },
+    noBrawl: { text: 'No brawls', stat: 'brawls', max: true, base: 0, chapter: 2 },
+  },
+
+  /* THE STORY. After you lock up, the morning brings someone with a problem.
+     Each card's choices change things: `cash`, `rep`, a `flag` the story
+     remembers, `tomorrow` (the next night's crowd, tips, patience, goal, extra
+     walk-ins), a `later` card that comes back for you, or a bonus `cheer`.
+     A choice with `test` checks the story's flags: `pass` if any is set, else
+     `fail`. Beats come in order at a chapter's start; other mornings draw from
+     the open cards, none twice within `cooldown` nights. */
+  story: {
+    cooldown: 8,
+    walkIn: { from: 30, to: 300, group: [2, 3] },   // when a morning's extra walk-ins come (minutes after 6 PM)
+    cast: {
+      earl:  { name: 'Earl', role: 'On stool one since forever' },
+      dot:   { name: 'Dot', role: 'A regular since before you were born' },
+      gus:   { name: 'Gus', role: 'The beer guy' },
+      land:  { name: 'Mrs. Petrakis', role: 'Your landlord' },
+      hale:  { name: 'Inspector Hale', role: 'The health department' },
+      tommy: { name: 'Cousin Tommy', role: 'Family. Unfortunately.' },
+      ruth:  { name: 'Ruth', role: 'Runs the neighborhood paper' },
+    },
+    cards: {
+      /* chapter 1 */
+      earlTab: { who: 'earl', beat: 1, text: 'Earl says your uncle let him run a tab. For twenty years.',
+        choices: [
+          { label: 'Earl drinks on a tab', say: 'Earl raises a glass to you.', flag: 'earlTab', tomorrow: { kinds: { regular: 2 } }, later: { card: 'earlPays', in: 5 } },
+          { label: 'Cash only, Earl', say: 'Earl grumbles. He tells his friends.', rep: -0.1, tomorrow: { kinds: { regular: -1 } } },
+        ] },
+      gusKegs: { who: 'gus', beat: 1, text: 'Gus has a pallet of kegs he cannot explain. Half price.',
+        choices: [
+          { label: 'Take the kegs', say: 'Cheap beer. Nobody asks.', cash: 120, flag: 'hotKegs', later: { card: 'haleKegs', in: 4 } },
+          { label: 'No thanks, Gus', say: 'Gus nods. He respects that.', rep: 0.05, flag: 'gusFriend' },
+        ] },
+      leak: { who: 'land', beat: 1, text: 'The roof leaks over the tables. Mrs. Petrakis says that is your problem.',
+        choices: [
+          { label: 'Fix it right', say: 'Dry as a bone.', cash: -150, flag: 'roofFixed' },
+          { label: 'Put a bucket under it', say: 'Drip. Drip. Drip.', tomorrow: { tips: 0.9 }, flag: 'leak', later: { card: 'leakWorse', in: 5 } },
+        ] },
+      dotBday: { who: 'dot', text: 'Dot turns eighty this week. She wants to spend it here.',
+        choices: [
+          { label: 'Throw her a party', say: 'The whole block shows up for Dot.', cash: -60, rep: 0.1, tomorrow: { kinds: { regular: 4 } } },
+          { label: 'A card and a free drink', say: 'Dot cries a little. The good kind.', rep: 0.03 },
+        ] },
+      tommyShift: { who: 'tommy', text: 'Cousin Tommy needs cash. He swears he can work the door.',
+        choices: [
+          { label: 'Give Tommy a night', say: 'Tommy brings every friend he has.', cash: -40, tomorrow: { crowd: 1.15, patience: 0.95 } },
+          { label: 'Not tonight, Tommy', say: 'Tommy tells your aunt.', rep: -0.02 },
+        ] },
+      paper: { who: 'ruth', text: 'Ruth from the paper wants to write about the bar. She asks what makes it special.',
+        choices: [
+          { label: 'The regulars', say: 'Ruth loves it. So do the regulars.', tomorrow: { kinds: { regular: 3 } }, rep: 0.05 },
+          { label: 'The cheap drinks', say: 'A line forms. They are thirsty.', tomorrow: { crowd: 1.2, tips: 0.9 } },
+          { label: 'Nothing yet', say: 'Ruth writes three sentences. One is about the smell.', rep: -0.05 },
+        ] },
+      darts: { who: 'dot', text: 'The darts league lost its bar. Dot says they need a new home.',
+        choices: [
+          { label: 'Welcome them', say: 'Darts fly. Nobody gets hurt. Yet.', tomorrow: { kinds: { regular: 3 } }, rep: 0.03 },
+          { label: 'No room', say: 'They go to the bowling alley.', rep: -0.02 },
+        ] },
+      ring: { who: 'tommy', text: 'Tommy found an engagement ring in the bathroom.',
+        choices: [
+          { label: 'Keep it safe behind the bar', say: 'It sits in the register. You check it twice an hour.', later: { card: 'ringBack', in: 2 } },
+          { label: 'Tommy should hold it', say: 'Tommy loses it in a day. You pay for it.', cash: -120 },
+        ] },
+      chili: { who: 'land', text: 'Mrs. Petrakis judges the block chili cookoff. She wants your entry.',
+        choices: [
+          { label: 'Enter Gus\'s family recipe', test: ['gusFriend'], pass: { say: 'First place. Mrs. Petrakis almost smiles.', rep: 0.1, cheer: 1 }, fail: { say: 'Gus will not share it with you. You enter canned chili.', rep: -0.03 } },
+          { label: 'Sit this one out', say: 'Next year.' },
+        ] },
+      puppies: { who: 'earl', text: 'Earl\'s dog had puppies. He wants to bring them by.',
+        choices: [
+          { label: 'Puppies at the bar', say: 'Nobody has ever been this happy.', tomorrow: { crowd: 1.1, tips: 1.1 } },
+          { label: 'Health code, Earl', say: 'Earl shows you pictures instead.', test: ['honest', 'clean'], pass: { say: 'Hale hears about it. Hale approves.', rep: 0.05 }, fail: { say: 'Earl shows you pictures instead.' } },
+        ] },
+      band: { who: 'ruth', chapter: 2, text: 'A local band wants to play for tips. They are loud. They are okay.',
+        choices: [
+          { label: 'Let them play', say: 'Their friends all come. Their friends drink.', tomorrow: { walkIn: { party: 6 }, patience: 0.95 } },
+          { label: 'Jukebox only', say: 'The jukebox does not ask for a cut.' },
+        ] },
+      /* follow ups: a choice comes back */
+      ringBack: { who: 'tommy', follow: true, text: 'A shaking guy asks about a ring. It was his grandmother\'s.',
+        choices: [ { label: 'Hand it over', say: 'He proposes at the bar. She says yes. Everyone cheers.', cash: 100, rep: 0.05 } ] },
+      earlPays: { who: 'earl', follow: true, text: 'Earl slaps an envelope on the bar. His tab. Every cent.',
+        choices: [ { label: 'Thanks, Earl', say: 'Earl was good for it. Told you.', cash: 90, rep: 0.05 } ] },
+      haleKegs: { who: 'hale', follow: true, text: 'Inspector Hale wants to know where your kegs came from.',
+        choices: [
+          { label: 'Tell the truth', say: 'A fine. But Hale trusts you now.', cash: -150, flag: 'honest' },
+          { label: 'Talk your way out', test: ['honest', 'roofFixed'], pass: { say: 'Hale lets it go. This time.', rep: -0.05 }, fail: { say: 'Hale does not buy it. A bigger fine.', cash: -300, rep: -0.15 } },
+        ] },
+      leakWorse: { who: 'land', follow: true, text: 'The bucket overflowed. The ceiling tile came down on a table.',
+        choices: [
+          { label: 'Fix it now', say: 'Fixed. It cost more now.', cash: -300, flag: 'roofFixed' },
+          { label: 'Comp their drinks', say: 'They laugh about it. Mostly.', cash: -80, rep: -0.1 },
+        ] },
+      /* chapter 2 */
+      league: { who: 'earl', beat: 2, chapter: 2, text: 'The softball league wants a sponsor. Earl plays second base.',
+        choices: [
+          { label: 'Sponsor the team', say: 'Your name is on twelve shirts.', cash: -150, flag: 'team', later: { card: 'leagueWin', in: 6 } },
+          { label: 'Pass', say: 'Earl plays for the funeral home now.', tomorrow: { kinds: { regular: -1 } } },
+        ] },
+      haleVisit: { who: 'hale', beat: 2, chapter: 2, text: 'Inspector Hale is coming tomorrow. Surprise.',
+        choices: [
+          { label: 'Deep clean tonight', say: 'You scrub until the sun comes up.', cash: -100, flag: 'clean', rep: 0.05 },
+          { label: 'Wing it', test: ['clean', 'roofFixed'], pass: { say: 'Hale finds nothing. Hale seems disappointed.', rep: 0.1 }, fail: { say: 'Hale finds plenty. A fine and a sign in the window.', cash: -200, rep: -0.15 } },
+        ] },
+      leagueWin: { who: 'earl', follow: true, text: 'Your team won the league. They want to celebrate here.',
+        choices: [
+          { label: 'First round is on you', say: 'The trophy sits behind the bar now.', cash: -80, rep: 0.1, tomorrow: { kinds: { regular: 4 } }, cheer: 1 },
+          { label: 'Congrats, team', say: 'They celebrate. Somewhere else.', rep: -0.05 },
+        ] },
+      rehearsal: { who: 'ruth', chapter: 2, text: 'A couple met at your bar. They want their rehearsal dinner here.',
+        choices: [
+          { label: 'Say yes', say: 'There are speeches. Somebody cries.', tomorrow: { walkIn: { date: 6 }, goal: 1.1 } },
+          { label: 'We are not that kind of place', say: 'They book the steakhouse.', rep: -0.03 },
+        ] },
+      viral: { who: 'tommy', chapter: 2, text: 'Tommy filmed Earl dancing. Half the city has seen it.',
+        choices: [
+          { label: 'Lean into it', say: 'Strangers ask for the Earl special.', tomorrow: { crowd: 1.35, patience: 0.9 } },
+          { label: 'Make Tommy take it down', say: 'Earl thanks you. Quietly.', rep: 0.05, tomorrow: { kinds: { regular: 2 } } },
+        ] },
+      cooler: { who: 'gus', chapter: 2, text: 'The keg cooler is dying. Gus knows a guy.',
+        choices: [
+          { label: 'New cooler', say: 'Cold beer. Cold bill.', cash: -250 },
+          { label: 'Gus\'s guy', test: ['gusFriend'], pass: { say: 'Gus\'s guy is good. Gus is a friend.', cash: -60 }, fail: { say: 'Gus\'s guy is not good. Warm beer all night.', cash: -60, tomorrow: { tips: 0.8 } } },
+        ] },
+      /* chapter 3 and on: bigger asks */
+      bus: { who: 'tommy', chapter: 3, text: 'A tour bus broke down out front. Forty thirsty people.',
+        choices: [
+          { label: 'Open early for them', say: 'Forty people. One of you.', tomorrow: { walkIn: { party: 10 }, patience: 0.9, goal: 1.15 } },
+          { label: 'Point them down the street', say: 'They wave from the bus.', rep: -0.02 },
+        ] },
+      raise: { who: 'dot', chapter: 3, text: 'Dot says your staff are tired. A bonus would go a long way.',
+        choices: [
+          { label: 'Pay a bonus', say: 'Everybody moves a little faster.', cash: -150, tomorrow: { patience: 1.1 } },
+          { label: 'Maybe next month', say: 'Nobody says anything. That is worse.', tomorrow: { tips: 0.9 } },
+        ] },
+      critic: { who: 'ruth', chapter: 3, text: 'Ruth says a big food and drink writer is coming tomorrow.',
+        choices: [
+          { label: 'Get ready', say: 'Every glass is polished. Twice.', cash: -80, tomorrow: { tips: 1.15, goal: 1.1 } },
+          { label: 'Treat them like anyone', say: 'That is the bar they come for.', rep: 0.05 },
+        ] },
+      blackout: { who: 'land', chapter: 4, text: 'The block lost power. Mrs. Petrakis has candles.',
+        choices: [
+          { label: 'Candles and cash only', say: 'The best night anybody remembers.', tomorrow: { crowd: 0.85, tips: 1.25 } },
+          { label: 'Rent a generator', say: 'The only lights on the street.', cash: -200, tomorrow: { crowd: 1.25 } },
+        ] },
+      reunion: { who: 'earl', chapter: 4, text: 'Earl\'s class is having its reunion. Fifty years.',
+        choices: [
+          { label: 'Host it', say: 'Old songs. Old stories. New tabs.', tomorrow: { kinds: { regular: 6 }, goal: 1.1 }, rep: 0.05 },
+          { label: 'Too busy', say: 'Earl understands. He says so twice.', rep: -0.05 },
+        ] },
+      offer: { who: 'gus', chapter: 5, text: 'Gus says a chain wants to buy your bar. Big money.',
+        choices: [
+          { label: 'Not for sale', say: 'The regulars hear about it. They stay late.', rep: 0.1, tomorrow: { kinds: { regular: 3 } } },
+          { label: 'Hear them out', say: 'You listen. You say no. Word gets around.', rep: -0.05, cash: 100 },
+        ] },
+    },
+  },
 
   /* BUZZ. Every drink adds its `buzz` times the patron's kind; water takes
      some away. It wears off slowly. The stages are where the meter sits. */

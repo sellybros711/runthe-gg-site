@@ -11,10 +11,10 @@
  * fits; a wall piece goes on a wall spot. Everything is a sim command.
  *
  * ?debug shows the frame rate and draw calls. window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=8';
+import { CONFIG, GAME } from './config.js?v=9';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=3';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterOf, chapterName, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf } from './sim.js?v=8';
-import { makeBot } from './bot.js?v=6';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf } from './sim.js?v=9';
+import { makeBot } from './bot.js?v=7';
 import { createStore } from './store.js?v=1';
 import { createRenderer } from './render.js?v=7';
 import { createSound } from './sound.js?v=2';
@@ -43,6 +43,8 @@ const drinkIcon = (d) => { const D = CONFIG.drinks[d]; return D.kind === 'shot' 
 const STAGE_COL = { chatty: 'var(--ok)', loud: 'var(--warn)', sloppy: 'var(--hot)', done: 'var(--bad)' };
 const STAGE_WORD = { fresh: '', chatty: 'Chatty', loud: 'Loud', sloppy: 'Sloppy', done: 'Done' };
 const money = (n) => '$' + n;
+/* a checklist: what a thing needs, each line ticked or crossed */
+const checklist = (list) => '<span class="needs">' + list.map(n => '<i class="' + (n.ok ? 'ok' : 'no') + '">' + (n.ok ? '&#10003; ' : '&#10007; ') + n.label + '</i>').join('') + '</span>';
 
 const sound = createSound();
 const renderer = createRenderer($('view'), { cfg: CONFIG, upgrades: upgradeList(CONFIG) });
@@ -174,12 +176,13 @@ function drawOverlays() {
   for (const f of S.fx) {
     if (f.n <= seen) continue;
     seen = f.n;
-    const sfx = { cash: 'cash', serve: 'clink', last: 'bell', orderup: 'ding', safe: 'ding', built: 'whoosh', placed: 'whoosh', styled: 'whoosh', hired: 'whoosh', chapter: 'whoosh', spill: 'oops', over: 'oops', rush: 'cheer', trouble: 'oops', brawl: 'punch', hit: 'punch', miss: 'punch', knocked: 'oops', cheer: 'cheer', lawsuit: 'oops', mydrink: 'clink' }[f.k];
+    const sfx = { cash: 'cash', serve: 'clink', last: 'bell', orderup: 'ding', safe: 'ding', built: 'whoosh', placed: 'whoosh', styled: 'whoosh', hired: 'whoosh', chapter: 'whoosh', spill: 'oops', over: 'oops', rush: 'cheer', trouble: 'oops', brawl: 'punch', hit: 'punch', miss: 'punch', knocked: 'oops', cheer: 'cheer', lawsuit: 'oops', mydrink: 'clink', story: 'ding' }[f.k];
     if (sfx) sound[sfx]();
     if (pov && f.k !== 'pour') continue;
     const cls = { say: 'say', cash: 'cash', pour: f.q >= 1 ? 'good' : f.q < 0.7 ? 'bad' : '', over: 'bad', spill: 'bad', safe: 'good', turned: 'bad' }[f.k] || '';
     const at = f.id ? S.patrons.find(p => p.id === f.id) : null, x = at ? at.x + 0.3 : f.x, y = at ? at.y : f.y;
     if (f.k === 'last' || f.k === 'lights' || f.k === 'open' || f.k === 'rush' || f.k === 'chapter' || f.k === 'brawl' || f.k === 'knocked' || f.k === 'lawsuit' || f.k === 'moment' || f.k === 'booked') banner(f.text);
+    if (f.k === 'story' && f.text) banner(f.text, 3200);
     else if (f.k === 'hit' || f.k === 'miss') bigFloat(f.text, f.k === 'hit' ? 'good' : 'bad');
     else if (f.k === 'orderup') floatAt(1.2, 13.2, 2.4, f.text, 'good');
     else if (f.k === 'pour') bigFloat(f.text + (f.streak > 1 ? ' x' + f.streak : ''), cls, 'Tip x' + (Math.round(f.tm * 10) / 10));
@@ -191,7 +194,7 @@ function drawOverlays() {
   }
 }
 let bannerT = 0;
-function banner(text) { const b = $('banner'); b.textContent = text; b.classList.add('on'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('on'), 1600); }
+function banner(text, ms) { const b = $('banner'); b.textContent = text; b.classList.add('on'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('on'), ms || 1600); }
 function bigFloat(text, cls, sub) { const el = document.createElement('div'); el.className = 'float big ' + (cls || ''); el.textContent = text; if (sub) { const s2 = document.createElement('small'); s2.textContent = sub; el.appendChild(s2); } el.style.left = '50%'; el.style.top = '34%'; over.appendChild(el); setTimeout(() => el.remove(), 1800); }
 function bump() { const t = $('take'); t.classList.add('bump'); setTimeout(() => t.classList.remove('bump'), 220); }
 
@@ -297,6 +300,11 @@ function showResults() {
     ['Best perfect streak', r.bestStreak || 0], ...(r.kicked ? [['Trouble walked out', r.kicked]] : []), ...(r.brawls ? [['Brawls', r.brawls]] : []),
     ...(r.fightsWon || r.fightsLost ? [['Fights won and lost', r.fightsWon + ' and ' + r.fightsLost]] : []), ...(r.lawsuit ? [['Lawsuit', '-' + money(r.lawsuit)]] : []), ...(r.myDrinks ? [['Your own drinks', r.myDrinks]] : []), ['Gave up waiting', r.gaveUp], ['Over-served', r.overServed], ['Turned away (full)', r.turned], ['Stars', r.stars.toFixed(1)],
   ];
+  /* CHEERS: the goal and the night's two asks */
+  const lines = [{ text: 'Hit ' + money(r.goal), ok: r.goalMet }, ...r.asks];
+  const cl = chapLive(), nx = nextChapter(CONFIG, S.chap);
+  $('resCheers').innerHTML = '<h4>' + r.cheers + (r.cheers === 1 ? ' cheer' : ' cheers') + ' tonight</h4>' + checklist(lines.map(l => ({ label: l.text, ok: l.ok }))) +
+    '<small>' + chapterLabel(CONFIG, S.chap) + '. ' + cl.cheers + ' of ' + nx.unlock.cheers + ' cheers. ' + cl.nights + ' of ' + nx.unlock.nightsIn + ' nights.</small>';
   $('resRows').innerHTML = rows.map(([k, v]) => '<span>' + k + '</span><b>' + v + '</b>').join('');
   $('resFeats').innerHTML = (r.feats || []).map(id => {
     const f = CONFIG.feats[id];
@@ -315,6 +323,64 @@ $('walkBtn').addEventListener('click', () => command(S, 'finish', 'walk'));
 $('keepBtn').addEventListener('click', () => command(S, 'finish', 'keep'));
 $('meBtn').addEventListener('click', (e) => { e.stopPropagation(); command(S, 'drink'); });
 $('dumpBtn').addEventListener('click', (e) => { e.stopPropagation(); command(S, 'dump'); });
+/* the chapter's tally with tonight counted, once the night is over */
+function chapLive() {
+  const c = S.chap, r = S.result;
+  return r ? { ...c, cheers: c.cheers + r.cheers + S.cheerBonus, nights: c.nights + 1 } : c;
+}
+/* TONIGHT'S ASKS: a chip that fills as you go; a tap opens the list */
+let asksOpen = false;
+$('asks').addEventListener('click', (e) => { e.stopPropagation(); asksOpen = !asksOpen; });
+function drawAsks() {
+  const el = $('asks'), on = S.phase === 'service' || S.phase === 'last' || S.phase === 'closing' || S.phase === 'open';
+  el.style.display = on ? '' : 'none';
+  if (!on) return;
+  const lines = [{ text: 'Hit ' + money(S.goal), ok: S.take >= S.goal, live: true }, ...S.asks.map(a => {
+    const A = CONFIG.asks[a.id], v = Math.round(S[A.stat] || 0);
+    return { text: a.text + (A.max ? '' : ' (' + (A.money ? money(v) : v) + ')'), ok: askMet(CONFIG, a, S), max: A.max };
+  })];
+  const key = lines.map(l => l.text + l.ok).join('|') + asksOpen;
+  if (key === el.dataset.key) return;
+  el.dataset.key = key;
+  /* an "at most" ask holds until it breaks, so it shows as kept; the rest fill when they are met */
+  const pip = (l) => '<i class="' + (l.ok ? 'ok' : 'no') + '"></i>';
+  el.innerHTML = '<span class="ah">Cheers</span><span class="pips">' + lines.map(pip).join('') + '</span>' +
+    (asksOpen ? '<span class="al">' + lines.map(l => '<em class="' + (l.ok ? 'ok' : 'no') + '">' + (l.ok ? '✓ ' : '○ ') + l.text + '</em>').join('') + '</span>' : '');
+}
+/* THE MORNING: someone with a problem, once you lock up. Each choice says what it costs and what it brings. */
+function fxChips(c) {
+  if (c.test) return '<i class="gamble">A gamble</i>';
+  const out = [], T = c.tomorrow || {};
+  if (c.cash) out.push('<i class="' + (c.cash > 0 ? 'up' : 'down') + '">' + (c.cash > 0 ? '+' : '-') + money(Math.abs(c.cash)) + '</i>');
+  if (c.rep) out.push('<i class="' + (c.rep > 0 ? 'up' : 'down') + '">Rep ' + (c.rep > 0 ? 'up' : 'down') + '</i>');
+  if (T.crowd) out.push('<i>' + (T.crowd > 1 ? 'Busier' : 'Quieter') + ' tomorrow</i>');
+  if (T.kinds) for (const k in T.kinds) out.push('<i>' + (T.kinds[k] > 0 ? 'More' : 'Fewer') + ' ' + KIND_WORD[k] + ' tomorrow</i>');
+  if (T.walkIn) for (const k in T.walkIn) out.push('<i>' + T.walkIn[k] + ' more ' + KIND_WORD[k] + ' tomorrow</i>');
+  if (T.tips) out.push('<i class="' + (T.tips > 1 ? 'up' : 'down') + '">' + (T.tips > 1 ? 'Better' : 'Worse') + ' tips tomorrow</i>');
+  if (T.patience) out.push('<i class="' + (T.patience > 1 ? 'up' : 'down') + '">' + (T.patience > 1 ? 'More' : 'Less') + ' patience tomorrow</i>');
+  if (T.goal) out.push('<i>' + (T.goal > 1 ? 'Higher' : 'Lower') + ' goal tomorrow</i>');
+  if (c.later) out.push('<i>This comes back</i>');
+  if (c.cheer) out.push('<i class="up">A cheer</i>');
+  return out.join('');
+}
+const KIND_WORD = { regular: 'regulars', afterwork: 'after-work folks', party: 'party people', date: 'couples', fans: 'fans', bach: 'party guests' };
+function drawStory() {
+  const on = S.phase === 'after' && !!S.card && S.picked === null && !document.body.classList.contains('decorating');
+  const el = $('story');
+  el.classList.toggle('on', on);
+  document.body.classList.toggle('morning', on);
+  if (!on || el.dataset.card === S.card) return;
+  const C = CONFIG.story.cards[S.card], who = CONFIG.story.cast[C.who];
+  el.dataset.card = S.card;
+  $('storyWho').textContent = who.name;
+  $('storyRole').textContent = who.role;
+  $('storyText').textContent = C.text;
+  $('storyBtns').innerHTML = C.choices.map((c, i) => '<button class="btn' + (i ? ' ghost' : '') + '" data-pick="' + i + '"><span>' + c.label + '</span><small>' + fxChips(c) + '</small></button>').join('');
+}
+$('storyBtns').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pick]'); if (!b) return;
+  command(S, 'pick', +b.dataset.pick);
+});
 function closeCards() { for (const id of ['results', 'padCard', 'menu']) $(id).classList.remove('on'); $('how').hidden = true; $('how').classList.remove('on'); $('scrim').classList.remove('on'); }
 
 /* the menu, and how it works: only ever opened by a button */
@@ -343,7 +409,6 @@ const deco = (() => {
   const VSHORT = { sports: 'Sports', dive: 'Dive', lounge: 'Lounge', pub: 'Pub', party: 'Party' };
   const tagLine = (tags) => tags ? Object.keys(tags).map(t => VSHORT[t] + ' +' + tags[t]).join(', ') + '.' : '';
   /* a checklist: what it needs, ticked off */
-  const checklist = (list) => '<span class="needs">' + list.map(n => '<i class="' + (n.ok ? 'ok' : 'no') + '">' + (n.ok ? '&#10003; ' : '&#10007; ') + n.label + '</i>').join('') + '</span>';
   /* the vibe meter: what the room reads as, and who that draws */
   const VCOL = { sports: '#3db8ff', dive: '#ff8a3d', lounge: '#c07aff', pub: '#5fd38a', party: '#ff5ab0' };
   const DRAWS = { sports: 'fans', dive: 'regulars', lounge: 'couples on dates', pub: 'regulars and the after-work crowd', party: 'the party crowd' };
@@ -375,11 +440,11 @@ const deco = (() => {
         const e = CONFIG.expand[id], have = !!L[id], needs = e.needs && !L[e.needs];
         out.push(row(e.name, have ? 'Built.' : needs ? 'Needs: ' + CONFIG.expand[e.needs].name + '.' : e.blurb, have ? 'Built' : money(e.cost), 'data-expand="' + id + '"', have || needs || cash() < e.cost));
       }
-      const ch = chapterOf(CONFIG, S.built);
+      const ch = S.chapter;
       for (const id in CONFIG.hires) {
         const h = CONFIG.hires[id], have = !!S.hires[id];
         const later = (h.chapter || 1) > ch, needs = h.needs && !S.built[h.needs];
-        const hn = needsOf(CONFIG, h.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout)), short = hn.some(n => !n.ok);
+        const hn = needsOf(CONFIG, h.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive())), short = hn.some(n => !n.ok);
         const sub = have ? 'On staff. Paid ' + money(h.wage) + ' a night.' : later ? 'Opens in Chapter ' + h.chapter + ': ' + chapterName(CONFIG, h.chapter) + '.' : needs ? 'Needs the ' + CONFIG.economy.upgrades[h.needs].name.toLowerCase() + '.' : h.blurb + ' ' + money(h.wage) + ' a night.' + (short ? checklist(hn) : '');
         out.push(row(h.name, sub, have ? 'Hired' : later || needs || short ? 'Locked' : money(h.cost), 'data-hire="' + id + '"', have || later || needs || short || cash() < h.cost));
       }
@@ -388,7 +453,11 @@ const deco = (() => {
       out.push('<div class="rename"><label for="barName">The sign over the bar</label><div><input id="barName" maxlength="18" value="' + (L.name || '').replace(/[<>"&]/g, '') + '"><button id="nameBtn">Save</button></div></div>');
     } else if (tab === 'events') {
       /* TOMORROW: the day, a big night if one is coming, and the events you can book */
-      const tm = S.no + 1, info = unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout), big = bigNightOn(CONFIG, info, tm);
+      const tm = S.no + 1, info = unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive()), big = bigNightOn(CONFIG, info, tm);
+      /* THE STORY: what the next chapter asks of the bar */
+      const nx = nextChapter(CONFIG, S.chap);
+      out.push('<h4>Next: ' + (nx.season ? nx.name : 'Chapter ' + nx.n + ', ' + nx.name) + '</h4>');
+      out.push('<div class="nextch">' + checklist(needsOf(CONFIG, nx.unlock, info)) + '</div>');
       out.push('<h4>Tomorrow is ' + dayName(CONFIG, tm) + '</h4>');
       if (big) out.push(row(CONFIG.events[big].name, 'A big night. ' + CONFIG.events[big].blurb, 'Coming', '', true));
       for (const e of eventsFor(CONFIG, info, tm)) {
@@ -573,13 +642,13 @@ function frame(now) {
     if (S.phase === 'closed') showResults();
     wasPhase = S.phase;
   }
-  if (S.done) { const end = endNight(S, ctx, bar); bar = end.bar; store.save(bar); begin(); }
+  if (S.done) { const end = endNight(S, ctx, bar); bar = end.bar; store.save(bar); begin(); if (end.result.chapterUp) { banner(end.result.chapterUp, 3200); sound.cheer(); } }
   const ui = deco.ui(); ui.settle = settleFrames > 0;
-  ui.locked = upgradeList(CONFIG).filter(id => (CONFIG.economy.upgrades[id].chapter || 1) > chapterOf(CONFIG, S.built)); if (settleFrames > 0) settleFrames--;
+  ui.locked = upgradeList(CONFIG).filter(id => (CONFIG.economy.upgrades[id].chapter || 1) > S.chapter); if (settleFrames > 0) settleFrames--;
   renderer.draw(S, ctx, now / 1000, ui);
   const open_ = S.phase === 'service' || S.phase === 'last' || S.phase === 'closing';
   sound.frame(S.player.pouring, open_ ? Math.min(1, S.patrons.length / Math.max(6, ctx.seats.length)) : 0, open_ && !!S.built.jukebox);
-  drawOverlays(); drawHud(); deco.slots();
+  drawOverlays(); drawHud(); drawAsks(); drawStory(); deco.slots();
   frames++;
   if (now - fpsT > 1000) { fps = frames; frames = 0; fpsT = now; if (DEBUG) { const i = renderer.info(); $('dbg').textContent = fps + ' fps · ' + i.calls + ' calls · ' + i.tris + ' tris'; } }
   requestAnimationFrame(frame);

@@ -116,6 +116,22 @@ holds that. Launching is one deliberate commit that flips two flags in that file
   seats; a Super Bowl needs more of both and staff. The sim refuses a booking or hire that misses one.
 - New pieces: the **wall TV** (`tvwall`, counts as a TV) and the **stage** (karaoke needs one).
 
+## The story (2026-12-01)
+
+- **Cheers** (`asks`): up to three a night. One for the night's goal, one for each of two asks drawn
+  from the open ones (serve so many drinks, a pour streak, nobody gives up waiting, and so on). The
+  asks grow with the chapter. A chip at the top left fills as you go; a tap lists them.
+- **Chapters open on cheers** (`chapters`, `nextChapter`): the next one needs what the room needs
+  (the three upgrades for Chapter 2; seats, staff, TVs and the kitchen later), the cheers and at least
+  a week in the chapter. Five chapters, then endless seasons that ask for more. Decorate, Events shows
+  the checklist. An older save keeps the chapter its upgrades earned (`chapterByBuilt`).
+- **The morning** (`story`): after you lock up, someone from the cast brings a problem: Earl, Dot,
+  Gus the beer guy, Mrs. Petrakis the landlord, Inspector Hale, Cousin Tommy, Ruth from the paper.
+  Each choice shows what it costs and brings. Choices move cash and reputation, change tomorrow's
+  crowd, tips, patience or goal, and some come back days later (`later`). A gamble reads what the
+  story remembers (`flags`). Open tomorrow waits for an answer. The answer is a sim command (`pick`),
+  so a replay plays the same story.
+
 ## Scripts
 
 ```
