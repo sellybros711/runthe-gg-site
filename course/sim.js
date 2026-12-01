@@ -1227,7 +1227,7 @@ function situationDay(S, cfg, course, no) {
   const C = cfg.situations, R5 = { rng: mixSeed(S.seed, 32452843) }, seen = (course.sits && Array.isArray(course.sits.seen) ? course.sits.seen : []);
   S.sits = { seen: seen.filter(v => Array.isArray(v) && no - (v[1] | 0) < C.rest).map(v => [String(v[0]), v[1] | 0]) };
   if (no < C.fromDay || rngNext(R5) >= C.chance) return;
-  const met = Object.keys(S.regs).filter(id => !S.regs[id].off);
+  const met = Object.keys(S.regs).filter(id => !S.regs[id].off && isRegular(S, cfg, id));
   const can = C.list.filter(x => {
     if (S.sits.seen.some(v => v[0] === x.id)) return false;
     const n = x.need || {};
@@ -1273,7 +1273,8 @@ function regularsDay(S, cfg, course, no) {
   let met = 0;
   for (const c of RG.cast) if (S.regs[c.id]) met++;
   let fresh = null;
-  if (met < RG.cast.length && (no - RG.fromDay) % RG.meetEvery === 0) { fresh = RG.cast[met]; S.regs[fresh.id] = { n: 0, love: RG.love.start, off: 0 }; S.regDay.push({ id: fresh.id, ev: 'hi' }); }
+  /* a stranger today: nobody knows their name until they stop to chat after the round (regMood) */
+  if (met < RG.cast.length && (no - RG.fromDay) % RG.meetEvery === 0) { fresh = RG.cast[met]; S.regs[fresh.id] = { n: 0, love: RG.love.start, off: 0 }; }
   const can = [];
   for (const c of RG.cast) {
     const r = S.regs[c.id];
@@ -1288,15 +1289,20 @@ function regularsDay(S, cfg, course, no) {
     if (!free.length) break;
     const q = free.splice(Math.floor(rngNext(R3) * free.length), 1)[0], gc = cfg.golfers;
     q.reg = c.id; q.type = c.type; q.pm = gc.types[c.type].patience; q.look = c.look;
-    if (S.regs[c.id].love >= RG.love.friend && q.size < 4) { q.size++; q.golfers.push(rngPick(R3, gc.tierOdds)); }
+    if (isRegular(S, cfg, c.id) && S.regs[c.id].love >= RG.love.friend && q.size < 4) { q.size++; q.golfers.push(rngPick(R3, gc.tierOdds)); }
   }
 }
 /* a regular's round moves their mood; a low mood sends them away for a few days, and some visits are a story */
+export const isRegular = (S, cfg, id) => !!S.regs[id] && S.regs[id].n >= cfg.regulars.becomeAt;
 function regMood(S, cfg, id, d) {
   const RG = cfg.regulars, r = S.regs[id];
   r.n++; r.love = clamp(r.love + d, 0, 100);
-  S.regDay.push({ id, ev: d > 0 ? 'happy' : 'sad', n: r.n });
-  if (RG.arcs.includes(r.n)) S.regDay.push({ id, ev: 'arc', n: r.n });
+  /* the first round: they stop to chat, say who they are, and whether they'll be back. The visit that makes
+     them a regular says so. */
+  if (r.n === 1) S.regDay.push({ id, ev: 'hi', good: d > 0 });
+  else S.regDay.push({ id, ev: d > 0 ? 'happy' : 'sad', n: r.n });
+  if (r.n === RG.becomeAt) S.regDay.push({ id, ev: 'joined' });
+  if (RG.arcs.includes(r.n) && r.n >= RG.becomeAt) S.regDay.push({ id, ev: 'arc', n: r.n });
   if (r.love < RG.love.away) { r.off = S.no + RG.love.awayDays + 1; S.regDay.push({ id, ev: 'away' }); }
 }
 
@@ -1316,7 +1322,9 @@ function walkOff(S, g, ctx, why) {
   }
   S.tally.walkOffs++;
   review(S, g, ctx.cfg, ctx.cfg.stars.walkOffReview, why);
-  if (g.reg) regMood(S, ctx.cfg, g.reg, -ctx.cfg.regulars.love.walkOff);
+  /* a stranger who walks off never stopped to chat: still a stranger, a little less keen, and may try again */
+  if (g.reg && S.regs[g.reg].n === 0) S.regs[g.reg].love = clamp(S.regs[g.reg].love - ctx.cfg.regulars.love.walkOff, 0, 100);
+  else if (g.reg) regMood(S, ctx.cfg, g.reg, -ctx.cfg.regulars.love.walkOff);
   if (ctx.fx) ctx.fx('walkoff', g.x, g.y, g.id);
   g.st = 'off'; g.path = walkway(ctx, g.x, g.y, ctx.map.gate); g.pi = 0; g.adv = S.tick;
 }
@@ -1400,7 +1408,7 @@ function settle(S, g, ctx) {
   const service = 1 - (g.wc / (S.fx.patCounter * g.pm) + g.wt / (S.fx.patTee * g.pm)) / 2;
   const pace = 1 - g.wo / S.fx.patCourse;
   const score = clamp(w.condition * cond + w.pace * pace + w.service * service + w.design * S.fx.design - cfg.stars.missPenalty * (g.mk + g.ms), 0, 1);
-  const tip = Math.round(g.paid * S.fx.tipMax * score * ty.tip * (rc ? 1 + cfg.regulars.tip * S.regs[g.reg].love / 100 : 1));
+  const tip = Math.round(g.paid * S.fx.tipMax * score * ty.tip * (rc && isRegular(S, cfg, g.reg) ? 1 + cfg.regulars.tip * S.regs[g.reg].love / 100 : 1));
   /* what the review says: happy, or the worst of the day (a service they went without, if nothing else was poor) */
   let why = 'great';
   if (score < cfg.stars.happy) {
@@ -1410,7 +1418,7 @@ function settle(S, g, ctx) {
   }
   S.cash += tip; S.tally.tips += tip;
   review(S, g, cfg, Math.round((1 + 4 * score) * 10) / 10, why);
-  if (rc) regMood(S, cfg, g.reg, score >= cfg.stars.happy ? cfg.regulars.love.happy : -cfg.regulars.love.sad);
+  if (rc) { regMood(S, cfg, g.reg, score >= cfg.stars.happy ? cfg.regulars.love.happy : -cfg.regulars.love.sad); if (S.regs[g.reg].n === 1 && ctx.fx) ctx.fx('met', ctx.map.shopExit.x, ctx.map.shopExit.y, g.id); }
   S.tally.rounds++; S.tally.golfers += g.size; S.tally.roundS += (S.tick - g.check) / r;
   if (!g.n || g.n === ctx.route.plan.length) for (const t of g.tot) if (!S.tally.low || t < S.tally.low) S.tally.low = t;   // a full round: a nine is no course record
   if (ctx.fx) ctx.fx('tip', ctx.map.shopExit.x, ctx.map.shopExit.y, tip);

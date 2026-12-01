@@ -855,20 +855,42 @@ test('the walks: no path crosses another hole, and every walk a group takes keep
   }
 });
 
-test('your regulars: met one at a time, each leads a group in their own clothes, and they are saved', () => {
+test('your regulars: a stranger first, a name after the round, a regular only after a few visits (the owner, 2026-12-01)', () => {
   const RG = CONFIG.regulars;
   let c = newCourse(CONFIG, MAP, 5);
-  const seen = [];
-  for (let d = 1; d <= RG.fromDay + RG.meetEvery * 2; d++) {
+  const hi = [], joined = [];
+  for (let d = 1; d <= RG.fromDay + RG.meetEvery * 5; d++) {
+    const before = JSON.parse(JSON.stringify(c.regs || {}));
     const { S, end } = play(c);
     for (const q of S.groups) if (q.reg) { const k = RG.cast.find(x => x.id === q.reg); assert.equal(q.look, k.look); assert.equal(q.type, k.type); }
     if (d < RG.fromDay) assert.equal(S.groups.filter(q => q.reg).length, 0, 'nobody before day ' + RG.fromDay);
-    for (const e of end.result.regs) if (e.ev === 'hi') seen.push([d, e.id]);
+    for (const e of end.result.regs) {
+      const was = before[e.id] ? before[e.id].n : 0;
+      /* nobody is named before their first round: the hello comes after it, once */
+      if (e.ev === 'hi') { assert.equal(was, 0, e.id + ' says hello on the first round only'); assert.ok(!hi.some(v => v[1] === e.id)); hi.push([d, e.id]); }
+      if (e.ev === 'joined') { assert.equal(end.course.regs[e.id].n >= RG.becomeAt && was < RG.becomeAt, true, e.id + ' joins on visit ' + RG.becomeAt); joined.push([d, e.id]); }
+      if (e.ev === 'arc') assert.ok(end.course.regs[e.id].n >= RG.becomeAt, 'only a regular has a story');
+    }
     c = JSON.parse(JSON.stringify(end.course));
   }
-  assert.deepEqual(seen, [[RG.fromDay, RG.cast[0].id], [RG.fromDay + RG.meetEvery, RG.cast[1].id], [RG.fromDay + RG.meetEvery * 2, RG.cast[2].id]]);
-  assert.deepEqual(Object.keys(c.regs), RG.cast.slice(0, 3).map(x => x.id));
+  assert.ok(hi.length >= 3, 'met a few: ' + JSON.stringify(hi));
+  assert.deepEqual(hi.map(v => v[1]), RG.cast.slice(0, hi.length).map(x => x.id), 'met in cast order');
+  assert.ok(joined.length >= 1, 'someone became a regular: ' + JSON.stringify(joined));
+  for (const [d, id] of joined) assert.ok(d > hi.find(v => v[1] === id)[0], id + ' was met before they joined');
   for (const id in c.regs) assert.ok(c.regs[id].love >= 0 && c.regs[id].love <= 100);
+});
+
+test('only a regular tips more, brings a friend or turns up in a situation; a familiar face does not', () => {
+  const RG = CONFIG.regulars, c = newCourse(CONFIG, MAP, 8);
+  c.shiftsFiled = 6;
+  const as = n => { const x = clone(c); x.regs = { dale: { n, love: 100, off: 0 } }; return startShift(x, CONFIG, MAP); };
+  const fam = as(RG.becomeAt - 1).groups.find(q => q.reg === 'dale'), reg = as(RG.becomeAt).groups.find(q => q.reg === 'dale');
+  assert.equal(reg.size, Math.min(4, fam.size + (fam.size < 4 ? 1 : 0)), 'a regular brings a friend; a familiar face comes as booked');
+  /* a stranger's walk off: no hello, still a stranger */
+  const x = clone(c); x.regs = {}; x.shiftsFiled = RG.fromDay - 1;
+  const S = startShift(x, CONFIG, MAP), ctx = makeCtx(x, CONFIG, MAP), g = S.groups.find(q => q.reg);
+  assert.ok(g && S.regs[g.reg].n === 0);
+  assert.ok(!S.regDay.some(e => e.ev === 'hi'), 'no name at dawn');
 });
 
 test('your regulars ride their own seed stream: the tee sheet is the same with or without them', () => {
@@ -893,6 +915,7 @@ test('a regular sitting out misses the days, and comes back ready to give you an
 test('a happy regular brings a friend, and every cast member has all their lines', () => {
   const RG = CONFIG.regulars, c = newCourse(CONFIG, MAP, 8);
   c.regs = { dale: { n: 9, love: 100, off: 0 } }; c.shiftsFiled = 6;
+  for (const f of ['good', 'bad']) assert.ok(RG.meet[f]); assert.ok(RG.joined);
   const base = startShift(Object.assign(clone(c), { regs: { dale: { n: 9, love: 50, off: 0 } } }), CONFIG, MAP), S = startShift(c, CONFIG, MAP);
   const g = S.groups.find(q => q.reg === 'dale'), g0 = base.groups.find(q => q.reg === 'dale');
   assert.equal(g.size, Math.min(4, g0.size + (g0.size < 4 ? 1 : 0)));
