@@ -24,6 +24,7 @@ export const EVENTS = Object.freeze({
   goal_step: { key: str(/^[a-z0-9]+$/), no: int(1, 100000) },
   pad_buy: { id: str(/^[a-z0-9_]+$/), layout: str(/^[a-z]+$/) },
   tier: { id: str(/^[a-z]+$/) },
+  tourney: {},
   design_open: { ord: int(1, 18) },
   design: { ord: int(1, 18), points: int(0, 100) },
   upgrade: { id: str(/^[a-z0-9_]+$/), level: int(1, 100) },

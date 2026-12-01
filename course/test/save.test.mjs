@@ -265,3 +265,9 @@ test('the server reads your regulars back as saved, and only the cast', () => {
     holes: MAP.holes.map(h => ({ ord: h.ord, par: h.par, open: h.ord <= 6, condition: { green: 60, fairway: 70 } })) };
   assert.deepEqual(toCourse(row).regs, { dale: { n: 3, love: 66, off: 0 }, linda: { n: 2, love: 100, off: 0 } });
 });
+
+test('the server reads the tournament booking back as whole numbers', () => {
+  const row = { course: { state: { reviews: [], tourney: { next: '12', n: 2.7, last: -4 } }, stars: '2', cash: '0', shifts_filed: 4, seed: 5, schema_version: 1, name: 'X', tier: 'muni' },
+    holes: MAP.holes.map(h => ({ ord: h.ord, par: h.par, open: h.ord <= 6, condition: { green: 60, fairway: 70 } })) };
+  assert.deepEqual(toCourse(row).tourney, { next: 12, n: 2, last: 0 });
+});

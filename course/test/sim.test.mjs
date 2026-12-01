@@ -913,3 +913,35 @@ test('the rival: across the road from its day, climbing to its cap, and it moves
   }
   assert.fail('no seed gives a sale');
 });
+
+test('a tournament: booked from the clubhouse pad for tomorrow, then a full field, a leaderboard and a wait for the next', () => {
+  const T = CONFIG.tourney, at = MAP.places.clubhouse;
+  let c = later(5, T.fromDay - 1); c.cash = 5000;
+  let ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP);
+  S.player.x = at.x; S.player.y = at.y;
+  const item = () => placeCard(S, ctx, 'clubhouse').items.find(i => i.kind === 'tourney');
+  assert.equal(item().name, 'Host the ' + T.names[0]);
+  assert.ok(item().can, 'bookable the day before fromDay');
+  command(S, 'buy', 'tourney', 'host'); step(S, ctx);
+  assert.equal(S.cash, 5000 - T.cost);
+  assert.ok(item().done);
+  const day1 = endShift(S, ctx, c);
+  assert.equal(day1.course.tourney.next, T.fromDay);
+  c = JSON.parse(JSON.stringify(day1.course));
+  const off = clone(c); off.tourney = { next: 0, n: 0, last: 0 };
+  const { S: D, end } = play(c);
+  assert.equal(D.event, 'tourney');
+  assert.ok(D.groups.every(g => g.size === 4), 'every group a foursome');
+  const calm = clone(CONFIG); calm.events.chance = 0;
+  assert.ok(D.groups.length > startShift(off, calm, MAP).groups.length, 'a bigger field than a day with no event');
+  assert.equal(end.result.tourney.name, T.names[0]);
+  const b = end.result.tourney.board;
+  assert.ok(b.length === T.board && b.every((x, i) => !i || x.score >= b[i - 1].score), 'the top five, low to high');
+  assert.equal(new Set(b.map(x => x.name)).size, b.length, 'no two names alike');
+  assert.deepEqual(end.course.tourney, { next: 0, n: 1, last: T.fromDay });
+  /* the next one waits `every` days */
+  const S2 = startShift(end.course, CONFIG, MAP); S2.player.x = at.x; S2.player.y = at.y;
+  const it2 = placeCard(S2, makeCtx(end.course, CONFIG, MAP), 'clubhouse').items.find(i => i.kind === 'tourney');
+  assert.equal(it2.name, 'Host the ' + T.names[1]);
+  assert.ok(it2.locked && it2.wait === T.every - 2, 'bookable again on the day before the next one may run');
+});

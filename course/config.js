@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 15,
+  version: 16,
   schema: 1,
 
   shift: {
@@ -120,6 +120,17 @@ export const CONFIG = {
     /* once the rival is across the road, it can run a sale: `sale.bookings` fewer groups that day */
     oddsRival: { outing: 0.25, rain: 0.2, heat: 0.2, critic: 0.15, sale: 0.2 },
     outing: { bookings: 0.3 }, rain: { greens: 25 }, heat: { snack: 2, wait: 0.8 }, critic: { weight: 4 }, sale: { bookings: 0.25 }
+  },
+
+  /* TOURNAMENTS (the owner, 2026-12-01: "Tournaments"). From `fromDay`, the clubhouse card books one for
+     tomorrow for `cost`, once every `every` days. On the day: `groups` times the groups, every group a foursome,
+     entry at `fee` times the fee, and every review counts `weight` times. The day's card has the winner and the
+     top five. Names go round `names`; the field's golfers are named from `first` and `last`. */
+  tourney: {
+    fromDay: 7, every: 5, cost: 200, groups: 1.25, fee: 1.5, weight: 2, board: 5,
+    names: ['Spring Classic', "Mayor's Cup", 'Founders Open', 'Harvest Scramble', 'Twilight Invitational', 'Club Championship'],
+    first: ['Al', 'Bev', 'Carl', 'Dot', 'Ed', 'Fran', 'Hank', 'Ivy', 'Jo', 'Ken', 'Lou', 'Mo', 'Ned', 'Ora', 'Pete', 'Ruth', 'Sal', 'Ted', 'Vi', 'Wes'],
+    last: ['B', 'C', 'D', 'F', 'G', 'H', 'K', 'L', 'M', 'N', 'P', 'R', 'S', 'T', 'W']
   },
 
   /* THE RIVAL (the owner, 2026-12-01: "A rival course"). Across the road from `fromDay`. Its star rating
