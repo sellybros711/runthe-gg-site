@@ -192,12 +192,12 @@ window.__P = {
     var r=e.getBoundingClientRect(), box=function(q){ var x=document.querySelector(q); if(!x) return null; var b=x.getBoundingClientRect(); return {t:b.top,b:b.bottom,l:b.left,r:b.right}; };
     return {txt:e.innerText.replace(/\\s+/g,' ').trim(), aria:e.getAttribute('aria-label'), tag:e.tagName, acc:e.style.getPropertyValue('--acc').trim(),
       want:(PASS_SEASONS[passSeason().n+1]||{}).accent||null, inRcol:!!e.closest('.ft-rcol'), inTee:!!e.closest('.ft-tee'),
-      afterCard:!!(e.previousElementSibling&&e.previousElementSibling.classList.contains('ft-ptrack')),
+      afterCard:!!(e.previousElementSibling&&e.previousElementSibling.classList.contains('ft-tdpass')), inBar:!!(e.parentElement&&e.parentElement.classList.contains('ft-today')),
       box:{t:r.top,b:r.bottom,l:r.left,r:r.right}, vw:innerWidth, vh:innerHeight, fig:box('.ft-fig'), doors:[].map.call(document.querySelectorAll('.ft-door'),function(d){ var b=d.getBoundingClientRect(); return {t:b.top,b:b.bottom,l:b.left,r:b.right}; })}; },
   cdOpen(){ var e=document.querySelector('.ft-cd'); if(!e) return null; e.click(); var o=S.overlay; S.overlay=null; render(); return o; },
   cdSecret(n){ var d=PASS_SEASONS[n]||{}, out=[]; if(d.name) out.push(d.name);
     window.__P.items().forEach(function(i){ if(i.season===n && i.name) out.push(i.name); }); return out; },
-  cdNow(){ var e=document.querySelector('.ft-cd'), p=document.querySelector('.ft-ptrack .ptk-k'); return {cd:e?e.innerText.replace(/\\s+/g,' ').trim():null, card:p?p.textContent:null, season:passSeason().n, ov:S.overlay}; },
+  cdNow(){ var e=document.querySelector('.ft-cd'), p=document.querySelector('.ft-today .ft-tdpass .ft-tdk'); return {cd:e?e.innerText.replace(/\\s+/g,' ').trim():null, card:p?p.textContent:null, season:passSeason().n, ov:S.overlay}; },
   levelUp(fromTier, toTier){ var s=passState(); s.xp=passXpForTierX(toTier); passSave(s);
     S._passPop={xp0:passXpForTierX(fromTier), tier0:fromTier}; S.overlay=null; S.screen='title';
     var pend=passLevelPending(); flushPassLevel(); var pl=S.passLevel;
@@ -668,7 +668,7 @@ try {
   let CD = await E('cd');
   ok('the clock counts to Eastern midnight on Dec 4 (5d 13h from noon ET Nov 28)', /5d 1[23]h/.test(CD.txt), CD.txt);
   ok('it is a button in Season 3\'s colour', CD.tag === 'BUTTON' && CD.acc === CD.want && CD.acc === '#5fb0f0', CD);
-  ok('desktop: it sits right under the Tour Pass card in the right column, clear of the golfer', CD.inRcol && CD.afterCard && CD.fig && (CD.box.r < CD.fig.l || CD.box.l > CD.fig.r || CD.box.b < CD.fig.t), CD);
+  ok('desktop: it is the Today bar\'s footer, right under the Tour Pass, in the right column, clear of the golfer', CD.inRcol && CD.inBar && CD.afterCard && CD.fig && (CD.box.r < CD.fig.l || CD.box.l > CD.fig.r || CD.box.b < CD.fig.t), CD);
   ok('desktop: on screen, and over no door', CD.box.b <= CD.vh && CD.box.r <= CD.vw && !CD.doors.some(d => CD.box.t < d.b && CD.box.b > d.t && CD.box.l < d.r && CD.box.r > d.l), CD);
   ok('a tap opens the Tour Pass', (await E('cdOpen')) === 'tourpass');
   for (const [w, h] of [[390, 844], [375, 667]]) {
@@ -678,7 +678,7 @@ try {
     await page.waitForTimeout(450);   // the phone home fits itself to the screen after layout
     CD = Object.assign(CD, await page.evaluate(() => { const e = document.querySelector('.ft-cd'), r = e.getBoundingClientRect();
       return { box: { t: r.top, b: r.bottom, l: r.left, r: r.right }, doors: [...document.querySelectorAll('.ft-door')].map(d => { const b = d.getBoundingClientRect(); return { t: b.top, b: b.bottom, l: b.left, r: b.right }; }) }; }));
-    ok(`${w}x${h}: under the Tour Pass card on the tee, inside the screen, over no door`, CD.inTee && CD.afterCard && CD.box.l >= 0 && CD.box.r <= w && CD.box.b <= h
+    ok(`${w}x${h}: the Today bar's footer under the Tour Pass, on the tee, inside the screen, over no door`, CD.inTee && CD.inBar && CD.afterCard && CD.box.l >= 0 && CD.box.r <= w && CD.box.b <= h
       && !CD.doors.some(d => CD.box.t < d.b && CD.box.b > d.t && CD.box.l < d.r && CD.box.r > d.l), CD);
     ok(`${w}x${h}: a tap opens the Tour Pass`, (await E('cdOpen')) === 'tourpass');
   }
