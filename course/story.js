@@ -1,0 +1,58 @@
+/* Run The Course: the town's side of the story (the owner's pre-launch plan, 2026-12-01: "Town and chapter
+ * beats"). Two things on the day's card, both worked out from the course before the day, the course after it
+ * and the day's result, so nothing is saved and the sim is untouched:
+ *
+ *   paperOf   the morning paper's headline about the day (The Daily Divot)
+ *   beatsOf   a short scene when the day reached a milestone: a first building, a first hire, a new hole,
+ *             going Public, a star rating, a round number of days
+ *
+ * The people: Walt, who sold you the course, and Mayor Dee. Every number in a line comes from the config or
+ * the day. Presentation only: nothing here reaches the sim or the server. */
+
+const WALT = 'Walt', MAYOR = 'Mayor Dee';
+const money = v => '$' + Math.round(v).toLocaleString('en-US');
+
+/* the milestones a day can reach, each found from before and after */
+export function beatsOf(before, after, r, cfg) {
+  const out = [], eco = cfg.economy;
+  if (r.no === 1) out.push({ who: WALT, lines: ["Keys are yours, kid. It's a little muni and it needs love.", 'Keep the greens cut and the folks moving. They\'ll come back.'] });
+  for (const id in eco.pads) {
+    const p = eco.pads[id];
+    if (p.kind !== 'unlock' || before.unlocks[id] === 'done' || after.unlocks[id] !== 'done') continue;
+    const first = !Object.keys(eco.pads).some(k => eco.pads[k].kind === 'unlock' && before.unlocks[k] === 'done');
+    out.push({ who: WALT, lines: first ? ['A ' + p.name + '! I never could afford one of those.', "Folks notice when a place gets better. You'll see."] : ['The ' + p.name + ' looks sharp. The old place is coming back.'] });
+  }
+  if (!Object.keys(before.staff || {}).length && Object.keys(after.staff || {}).length) {
+    const id = Object.keys(after.staff)[0];
+    out.push({ who: WALT, lines: ['You hired a ' + eco.staff[id].name + '? Look at you, running a real business.', 'Now go find the next thing that needs your hands.'] });
+  }
+  for (const ord of r.opened || []) {
+    const n = after.holes.filter(h => h.open).length, pub = eco.tiers.public;
+    out.push({ who: MAYOR, lines: n >= pub.holes && after.tier === 'muni'
+      ? [n + ' holes! That\'s a real course now.', 'Get to ' + pub.stars + ' stars and you can go Public.']
+      : ['Hole ' + ord + ' opens tomorrow. The town is talking.', "I might even come play it. Don't tell the council."] });
+  }
+  if (after.tier !== before.tier && eco.tiers[after.tier]) out.push({ who: MAYOR, lines: ['A ' + eco.tiers[after.tier].name + ' course in our town. I\'ll cut the ribbon myself.', 'Bigger crowds from tomorrow. Bigger fees too.'] });
+  for (const s of [3, 4, 4.5]) if (r.stars0 < s && r.stars >= s) out.push({ who: WALT, lines: [s + ' stars. The paper noticed, and so did I.', s >= 4 ? 'I never got past three. Not once.' : "Not bad for a course I couldn't give away."] });
+  for (const d of [10, 25, 50, 100]) if (r.no === d) out.push({ who: WALT, lines: [d + ' days. ' + (d === 10 ? 'I gave you a week, tops.' : d === 25 ? 'The regulars know your name now.' : d === 50 ? "You've made this place your own." : 'A hundred days. Frame something.')] });
+  return out;
+}
+
+/* the paper's headline: the biggest thing that happened, and a line under it */
+export function paperOf(before, after, r, cfg, castOf) {
+  let head;
+  const arc = (r.regs || []).find(e => e.ev === 'arc'), hi = (r.regs || []).find(e => e.ev === 'hi');
+  if (after.tier !== before.tier && cfg.economy.tiers[after.tier]) head = 'Local course goes ' + cfg.economy.tiers[after.tier].name;
+  else if ((r.opened || []).length) head = 'Hole ' + r.opened[r.opened.length - 1] + ' opens tomorrow';
+  else if (r.stars0 < 4 && r.stars >= 4) head = 'Four stars for the local course';
+  else if (arc) head = castOf(cfg, arc.id).arc[arc.n];
+  else if (r.walkOffs >= 3) head = r.walkOffs + ' groups walk off at the local course';
+  else if (r.event === 'rain') head = r.goalMet ? 'Rain or not, the course hits its goal' : 'Rain washes out the day';
+  else if (r.event === 'outing') head = r.goalMet ? 'Big outing, big day' : 'Outing swamps the course';
+  else if (r.event === 'heat') head = r.goalMet ? 'Heat wave sells out the snack shack' : 'Heat wave wilts the course';
+  else if (r.event === 'critic') head = r.stars >= r.stars0 ? 'Critic leaves happy' : 'Critic leaves grumbling';
+  else if (hi) head = 'New face on the first tee: ' + castOf(cfg, hi.id).name;
+  else head = r.goalMet ? 'Course beats its goal by ' + money(r.cash - r.goal) : 'Tough day: ' + money(r.cash) + ' of ' + money(r.goal);
+  const sub = r.rounds + (r.rounds === 1 ? ' round. ' : ' rounds. ') + r.stars.toFixed(1) + ' stars.' + (r.low ? ' Low round ' + r.low + '.' : '');
+  return { head, sub };
+}

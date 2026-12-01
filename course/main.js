@@ -16,6 +16,7 @@ import { createStore } from './store.js?v=14';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
 import { createRenderer } from './render.js?v=42';
+import { paperOf, beatsOf } from './story.js?v=1';
 import './land.js?v=5';   // fetched beside render.js, which uses it, not after it
 
 const $ = id => document.getElementById(id);
@@ -92,12 +93,22 @@ function begin() {
 /* THE DAY'S CARD comes up when the course closes: the last group is in and the numbers are final.
    From it the player walks the course after hours, or goes straight to the next day. */
 function dayCard() {
-  const r = endShift(S, ctx, course).result;
+  const end = endShift(S, ctx, course), r = end.result;
   const mm = Math.floor(r.avgRoundS / 60), ss = Math.round(r.avgRoundS % 60), ds = Math.round((r.stars - r.stars0) * 100) / 100;
   $('resTitle').textContent = 'Day ' + r.no + (r.goalMet ? ' won' : ' lost');
   $('resGoal').innerHTML = '';
   const tag = document.createElement('span'); tag.className = 'tag' + (r.goalMet ? '' : ' miss'); tag.textContent = r.goalMet ? 'Goal met' : 'Goal missed';
   $('resGoal').append(tag, ' ' + money(r.cash) + ' of ' + money(r.goal) + (r.event ? ' · ' + EVENT[r.event][0] : ''));
+  /* THE TOWN: tomorrow's paper about today, and a scene when the day reached a milestone (story.js) */
+  const paper = paperOf(course, end.course, r, cfg, castOf);
+  $('paperHead').textContent = paper.head; $('paperSub').textContent = paper.sub;
+  const scene = $('resScene'); scene.textContent = '';
+  for (const b of beatsOf(course, end.course, r, cfg)) {
+    const el = document.createElement('div'), who = document.createElement('b'), face = document.createElement('span');
+    el.className = 'beat'; face.className = 'face'; face.textContent = b.who === 'Walt' ? 'W' : 'D'; who.textContent = b.who;
+    el.append(face, who); for (const l of b.lines) { const p = document.createElement('p'); p.textContent = l; el.append(p); }
+    scene.append(el);
+  }
   /* THE DAY IN TILES: three big ones (cash, rounds, stars) that count up, then the rest */
   const rows = [['Cash earned', money(r.cash), r.cash, money], ['Rounds played', r.rounds, r.rounds, v => v], ['Star rating', r.stars.toFixed(2), 0, null, (ds >= 0 ? '+' : '') + ds.toFixed(2)],
     ['Average round', r.rounds ? mm + ':' + (ss < 10 ? '0' : '') + ss : '-'], ['Tips', money(r.tips)], ['Goal bonus', r.goalMet ? money(r.bonus) : '-'], ['Golfers', r.golfers], ['Lowest round', r.low || '-'], ['Walk offs', r.walkOffs]];
