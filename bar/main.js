@@ -13,9 +13,9 @@
  * ?debug shows the frame rate and draw calls. window.__bar is for the checks. */
 import { CONFIG, GAME } from './config.js?v=13';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=4';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf } from './sim.js?v=12';
-import { makeBot } from './bot.js?v=10';
-import { createStore } from './store.js?v=3';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf } from './sim.js?v=13';
+import { makeBot } from './bot.js?v=11';
+import { createStore } from './store.js?v=4';
 import { createRenderer } from './render.js?v=12';
 import { createSound } from './sound.js?v=2';
 
@@ -736,6 +736,56 @@ hold.addEventListener('pointerdown', press);
 hold.addEventListener('pointerup', release); hold.addEventListener('pointercancel', release); hold.addEventListener('lostpointercapture', release);
 addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat && S.player.at) { e.preventDefault(); hold.classList.add('down'); command(S, 'pour'); } });
 addEventListener('keyup', (e) => { if (e.code === 'Space') release(); });
+
+/* THE KEYS on a desktop: the arrows or WASD walk the bartender (up the screen is up), E or Enter uses what is
+   within reach (a station, or a patron at the bar), Space pours. A steer is sent only when the keys held change,
+   so the night's log stays small and a replay walks the same way. */
+const KEYS = { ArrowUp: [0, 1], KeyW: [0, 1], ArrowDown: [0, -1], KeyS: [0, -1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
+const held = new Set();
+let steerSent = '0,0';
+const typing = (e) => { const t = e.target; return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable); };
+function sendSteer() {
+  let x = 0, y = 0;
+  for (const k of held) { x += KEYS[k][0]; y += KEYS[k][1]; }
+  x = Math.sign(x); y = Math.sign(y);
+  const key = x + ',' + y;
+  if (key === steerSent) return;
+  steerSent = key;
+  if (x || y) renderer.recenter();
+  command(S, 'steer', x, y);
+}
+/* what E reaches: the nearest station or patron within an arm's length or so */
+function reach() {
+  const P = S.player, map = liveMap(S), R = 1.1;
+  let best = null, bd = R;
+  for (const id in map.stations) {
+    const st = map.stations[id];
+    if (id === 'sign' && S.phase !== 'open') continue;
+    if (!stationOpen(ctx, id) && id !== 'sign') continue;
+    const d = Math.hypot(st.x - P.x, st.y - P.y);
+    if (d < bd) { bd = d; best = { k: 'st', id }; }
+  }
+  for (const p of S.patrons) {
+    const busy = p.state === 'want' || p.state === 'tab' || p.state === 'ride' || p.state === 'trouble';
+    if (!busy) continue;
+    const at = p.seat >= 0 ? ctx.seats[p.seat].serve : [p.x, p.y];
+    const d = Math.hypot(at[0] - P.x, at[1] - P.y);
+    if (d < bd) { bd = d; best = { k: 'p', id: p.id, ride: p.state === 'ride' }; }
+  }
+  return best;
+}
+addEventListener('keydown', (e) => {
+  if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (KEYS[e.code]) { e.preventDefault(); held.add(e.code); sendSteer(); return; }
+  if ((e.code === 'KeyE' || e.code === 'Enter') && !e.repeat) {
+    const t = reach(); if (!t) return;
+    e.preventDefault();
+    if (t.k === 'st') command(S, 'use', 'st', t.id); else command(S, 'use', 'p', t.id, t.ride ? 'cab' : null);
+  }
+});
+addEventListener('keyup', (e) => { if (KEYS[e.code]) { held.delete(e.code); sendSteer(); } });
+/* a key let go while the window was away would walk forever: a lost focus lets go of everything */
+addEventListener('blur', () => { if (held.size) { held.clear(); sendSteer(); } });
 
 /* ---------------------------------------------------------------- the loop */
 let acc = 0, last = performance.now(), frames = 0, fpsT = last, fps = 0, wasPhase = '';
