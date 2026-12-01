@@ -12,7 +12,8 @@
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot } from './room.js?v=4';
-import { createPov } from './pov.js?v=7';
+import { createPeople } from './people.js?v=1';
+import { createPov } from './pov.js?v=9';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=4';
 
 const TAU = Math.PI * 2;
@@ -225,72 +226,28 @@ export function createRenderer(canvas, { cfg, upgrades }) {
 
   /* ---------------------------------------------------------------- people, instanced */
   const MAXF = 64;
-  const box = (w, h, d) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(0, -h / 2, 0); return g; };
-  const eyesGeo = (() => { const a = new THREE.BoxGeometry(0.05, 0.08, 0.05); a.translate(-0.09, 0, 0); const b = new THREE.BoxGeometry(0.05, 0.08, 0.05); b.translate(0.09, 0, 0); const g = new THREE.BufferGeometry(); const pa = a.attributes.position.array, pb = b.attributes.position.array, na = a.attributes.normal.array, nb = b.attributes.normal.array; g.setAttribute('position', new THREE.Float32BufferAttribute([...pa, ...pb], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([...na, ...nb], 3)); g.setIndex([...a.index.array, ...Array.from(b.index.array, i => i + pa.length / 3)]); return g; })();
   const part = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = true; m.count = 0; m.frustumCulled = false; scene.add(m); return m; };
   const P_ = {
-    torso: part(box(0.52, 0.58, 0.32), new THREE.MeshStandardMaterial({ roughness: 0.8 }), MAXF),
-    arm: part(box(0.15, 0.48, 0.16), new THREE.MeshStandardMaterial({ roughness: 0.8 }), MAXF * 2),
-    leg: part(box(0.19, 0.5, 0.2), new THREE.MeshStandardMaterial({ roughness: 0.85 }), MAXF * 2),
-    head: part(new THREE.SphereGeometry(0.27, 14, 10), new THREE.MeshStandardMaterial({ roughness: 0.6 }), MAXF),
-    hair: part(new THREE.SphereGeometry(0.285, 14, 7, 0, TAU, 0, Math.PI * 0.52), new THREE.MeshStandardMaterial({ roughness: 0.9 }), MAXF),
-    eyes: part(eyesGeo, new THREE.MeshBasicMaterial({ color: 0x1a1010 }), MAXF),
-    apron: part(box(0.44, 0.5, 0.04), new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.9 }), 4),
     glass: part(new THREE.CylinderGeometry(0.05, 0.04, 0.16, 8), new THREE.MeshStandardMaterial({ roughness: 0.2, transparent: true, opacity: 0.88 }), MAXF + 80),
     tray: part(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 14), new THREE.MeshStandardMaterial({ color: 0x2a2a2a, metalness: 0.6, roughness: 0.4 }), 4),
   };
-  /* a reusable skeleton: posed per figure, its parts' world matrices copied into the instances */
-  const R = new THREE.Object3D(), H = new THREE.Object3D(), Bd = new THREE.Object3D();
-  R.add(H); H.add(Bd);
-  const N = { torso: new THREE.Object3D(), head: new THREE.Object3D(), hair: new THREE.Object3D(), eyes: new THREE.Object3D(), legL: new THREE.Object3D(), legR: new THREE.Object3D(), armL: new THREE.Object3D(), armR: new THREE.Object3D(), apron: new THREE.Object3D(), hand: new THREE.Object3D() };
-  N.torso.position.y = 0.56; N.head.position.y = 0.86; N.hair.position.y = 0.9; N.eyes.position.set(0, 0.88, 0.235); N.apron.position.set(0, 0.12, 0.17);
-  N.legL.position.set(-0.11, 0.02, 0); N.legR.position.set(0.11, 0.02, 0); N.armL.position.set(-0.345, 0.55, 0); N.armR.position.set(0.345, 0.55, 0);
-  N.hand.position.set(0, -0.5, 0.1); N.armR.add(N.hand);
-  Bd.add(N.torso, N.head, N.hair, N.eyes, N.armL, N.armR, N.apron); H.add(N.legL, N.legR);
+  /* THE PEOPLE: one rig, posed per person, drawn instanced (people.js) */
+  const people = createPeople(THREE, scene, { W, Zof, C, MAXF });
   const col = new THREE.Color(), DRINK_COL = {}; for (const k in cfg.drinks) DRINK_COL[k] = new THREE.Color(cfg.drinks[k].color);
-  const smooth = new Map();   // per figure: displayed position and yaw
-  let nf = 0, ng = 0, na = 0, nt = 0;
-  const tmpV = new THREE.Vector3();
+  let ng = 0, nt = 0, meYaw = Math.PI / 2;
   function putFigure(key, x, y, yaw, mode, t, sway, look, opts) {
-    if (nf >= MAXF) return;
-    let s = smooth.get(key);
-    if (!s) { s = { x, y, yaw, used: 0 }; smooth.set(key, s); }
-    const k = Math.min(1, frameDt * 14);
-    s.x += (x - s.x) * k; s.y += (y - s.y) * k;
-    let dy = yaw - s.yaw; while (dy > Math.PI) dy -= TAU; while (dy < -Math.PI) dy += TAU; s.yaw += dy * Math.min(1, frameDt * 10);
-    s.used = frameNo;
-    R.position.set(W(s.x), opts.lift || 0, Zof(s.y)); R.rotation.set(0, s.yaw, 0);
-    const sn = Math.sin(t * 9);
-    H.position.y = 0.92; Bd.rotation.set(0, 0, 0);
-    for (const n of ['legL', 'legR', 'armL', 'armR', 'head', 'hair', 'eyes']) N[n].rotation.set(0, 0, 0);
-    if (mode === 'walk') { N.legL.rotation.x = sn * 0.6; N.legR.rotation.x = -sn * 0.6; N.armL.rotation.x = -sn * 0.45; N.armR.rotation.x = sn * 0.45; H.position.y = 0.92 + Math.abs(sn) * 0.03; }
-    else if (mode === 'sit') { H.position.y = 0.86; N.legL.rotation.x = -1.35; N.legR.rotation.x = -1.35; N.armL.rotation.x = -0.9; N.armR.rotation.x = -0.9; }
-    else if (mode === 'head-down') { H.position.y = 0.86; N.legL.rotation.x = -1.35; N.legR.rotation.x = -1.35; Bd.rotation.x = 0.75; N.armL.rotation.x = -1.6; N.armR.rotation.x = -1.6; }
-    else if (mode === 'pour') { N.armR.rotation.x = -1.3; N.armL.rotation.x = -0.6; }
-    else if (mode === 'carry') { N.armR.rotation.x = -1.1; if (opts.tray > 1) N.armL.rotation.x = -1.1; }
-    else if (mode === 'cheer') { H.position.y = 0.86; N.legL.rotation.x = -1.35; N.legR.rotation.x = -1.35; N.armR.rotation.x = -2.6; N.armL.rotation.x = -0.9; }
-    if (sway) { Bd.rotation.z = Math.sin(t * 2.1 + look) * sway; N.head.rotation.z = N.hair.rotation.z = N.eyes.rotation.z = Math.sin(t * 1.7 + look) * sway * 1.5; }
-    R.updateMatrixWorld(true);
-    const pick = (arr, sh) => arr[((look >>> sh) & 0xffff) % arr.length];
-    const shirt = opts.shirt != null ? opts.shirt : pick(C.shirts, 0), pants = opts.pants != null ? opts.pants : pick(C.pants, 3);
-    const i = nf++;
-    P_.torso.setMatrixAt(i, N.torso.matrixWorld); P_.torso.setColorAt(i, col.setHex(shirt));
-    P_.head.setMatrixAt(i, N.head.matrixWorld); P_.head.setColorAt(i, col.setHex(pick(C.skin, 6)));
-    N.hair.scale.set(1, (look >>> 12) & 1 ? 1.25 : 1, 1); N.hair.updateMatrixWorld();
-    P_.hair.setMatrixAt(i, N.hair.matrixWorld); P_.hair.setColorAt(i, col.setHex(pick(C.hair, 9)));
-    P_.eyes.setMatrixAt(i, N.eyes.matrixWorld);
-    P_.arm.setMatrixAt(2 * i, N.armL.matrixWorld); P_.arm.setMatrixAt(2 * i + 1, N.armR.matrixWorld); P_.arm.setColorAt(2 * i, col.setHex(shirt)); P_.arm.setColorAt(2 * i + 1, col);
-    P_.leg.setMatrixAt(2 * i, N.legL.matrixWorld); P_.leg.setMatrixAt(2 * i + 1, N.legR.matrixWorld); P_.leg.setColorAt(2 * i, col.setHex(pants)); P_.leg.setColorAt(2 * i + 1, col);
-    if (opts.apron && na < 4) P_.apron.setMatrixAt(na++, N.apron.matrixWorld);
-    /* what is in hand: one glass, or a tray of them */
+    const r = people.put(key, x, y, yaw, mode, t, sway, look, { ...opts, tray: opts.carry ? opts.carry.length : 0 }, frameDt);
+    if (key === 'me') meYaw = yaw;
+    /* what is in hand: one glass, or a tray of them on the right hand */
     if (opts.carry && opts.carry.length) {
-      N.hand.getWorldPosition(tmpV);
-      if (opts.carry.length === 1 && !opts.trayAlways) { putGlass(tmpV.x, tmpV.y + 0.02, tmpV.z, opts.carry[0], opts.fill); }
+      const h = r.hand;
+      if (opts.carry.length === 1 && !opts.trayAlways) putGlass(h.x, h.y + 0.02, h.z, opts.carry[0], opts.fill);
       else {
-        if (nt < 4) { const m = new THREE.Matrix4().makeTranslation(tmpV.x, tmpV.y, tmpV.z); P_.tray.setMatrixAt(nt++, m); }
-        opts.carry.forEach((d, k) => putGlass(tmpV.x + (k - (opts.carry.length - 1) / 2) * 0.13, tmpV.y + 0.09, tmpV.z, d, 1));
+        if (nt < 4) { const m = new THREE.Matrix4().makeTranslation(h.x, h.y + 0.04, h.z); P_.tray.setMatrixAt(nt++, m); }
+        opts.carry.forEach((d, k) => putGlass(h.x + (k - (opts.carry.length - 1) / 2) * 0.13, h.y + 0.13, h.z, d, 1));
       }
     }
+    return r;
   }
   const gm = new THREE.Matrix4(), gs = new THREE.Vector3(), gq = new THREE.Quaternion(), gp = new THREE.Vector3();
   const GREEN = new THREE.Color(0x4fc23a); let green = false;
@@ -301,7 +258,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   }
 
   /* ---------------------------------------------------------------- framing */
-  const target = new THREE.Vector3(), PITCH = 47 * Math.PI / 180;
+  const target = new THREE.Vector3();
+  let PITCH = 47 * Math.PI / 180;   // a phone looks down steeply; a wide screen comes lower, closer to the faces
   let D = 30, halfView = 4.15, follow = false, focusX = 3.75, pan = 0, roomMinX = -0.2, roomMaxX = 8.2;
   function resize() {
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
@@ -313,8 +271,9 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     const roomHalf = (roomMaxX - roomMinX) / 2;
     /* a phone held upright shows 8 metres across and follows; a wide screen shows the room up to 14 metres */
     const maxHalf = camera.aspect < 0.8 ? 4.15 : 7.2;
+    PITCH = (camera.aspect < 0.8 ? 47 : 40) * Math.PI / 180;
     halfView = Math.min(roomHalf, maxHalf);
-    const dW = halfView / th, dH = (14 * Math.sin(PITCH) + 3.4 * Math.cos(PITCH)) / 2 / tv * 1.18;
+    const dW = halfView / th, dH = (14 * Math.sin(PITCH) + 3.4 * Math.cos(PITCH)) / 2 / tv * (camera.aspect < 0.8 ? 1.18 : 1.04);
     D = Math.max(dW, dH);
     follow = roomHalf > halfView + 0.05;
     if (!follow) focusX = (roomMinX + roomMaxX) / 2;
@@ -326,7 +285,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       const want = px + pan, lo = roomMinX + halfView * 0.92, hi = roomMaxX - halfView * 0.92;
       focusX += (Math.max(lo, Math.min(hi, want)) - focusX) * Math.min(1, dt * 5);
     } else focusX = (roomMinX + roomMaxX) / 2 - (camera.aspect < 0.8 ? 0.25 : 0);
-    target.set(W(focusX), 0.6, Zof(7.0));
+    target.set(W(focusX), 0.6, Zof(camera.aspect < 0.8 ? 7.0 : 7.35));   // a wide screen aims a little further back, so the sign clears the HUD
     camera.position.set(target.x, target.y + Math.sin(PITCH) * D, target.z + Math.cos(PITCH) * D);
     camera.lookAt(target);
   }
@@ -355,7 +314,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     frameDt = Math.min(0.1, time - lastT || 0.016); lastT = time; clock = time; frameNo++;
     sync(S.layout, time, ui && ui.settle);
     const P = S.player;
-    nf = 0; ng = 0; na = 0; nt = 0;
+    ng = 0; nt = 0; people.begin();
     /* the bartender */
     /* THE FIGHT: a cartoon dust cloud where the two of them are, until it is over */
     const fq = S.fight ? S.patrons.find(o => o.id === S.fight.id) : null;
@@ -369,7 +328,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     }
     const pmode = P.stun > 0 ? 'head-down' : P.walking ? 'walk' : P.at ? 'pour' : P.tray.length ? 'carry' : 'stand';
     let pyaw = Math.PI / 2;
-    if (P.walking && P.path.length) { const [tx, ty] = P.path[0]; pyaw = Math.abs(tx - P.x) + Math.abs(ty - P.y) > 0.02 ? Math.atan2(tx - P.x, P.y - ty) : (smooth.get('me') || { yaw: pyaw }).yaw; }
+    if (P.walking && P.path.length) { const [tx, ty] = P.path[0]; pyaw = Math.abs(tx - P.x) + Math.abs(ty - P.y) > 0.02 ? Math.atan2(tx - P.x, P.y - ty) : meYaw; }
     if (S.phase === 'after' && !P.walking) pyaw = 0;
     const carry = P.pouring ? [ctx.map.stations[P.at].drink] : P.tray.map(c => c.d);
     putFigure('me', P.x, P.y, pyaw, pmode, time, 0, 4242, { shirt: 0xf3efe6, pants: 0x22252b, apron: true, carry, fill: P.pouring ? P.fill : 1, trayAlways: !P.pouring });
@@ -394,14 +353,16 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         else { mode = stage === 'done' ? 'head-down' : stage === 'loud' && Math.sin(time * 3 + p.id) > 0.6 ? 'cheer' : 'sit'; lift = seatHeight(seat.kind) - 0.82; }
         if (seat.kind === 'stool') x = p.x + 0.05;
       } else if (p.path.length) { const [tx, ty] = p.path[0]; yaw = Math.atan2(tx - p.x, p.y - ty); mode = 'walk'; }
-      putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { lift, shirt: p.kind === 'fans' ? ((p.look >>> 4) & 1 ? 0x1f4a8a : 0xc0262b) : p.bride ? 0xffffff : p.kind === 'bach' ? 0xff7ab0 : p.kind === 'date' ? ((p.look >>> 4) & 1 ? 0x6a1f3d : 0x1c2a44) : undefined });
-      if (seated && p.state === 'drink') { const [dx, dy, dh] = drinkSpot(seat); putGlass(W(dx), dh, Zof(dy), p.lastDrink || 'lager', Math.max(0.2, Math.min(1, p.t / 12))); }
+      const drinking = seated && p.state === 'drink';
+      const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { lift, sip: drinking && seat.kind === 'stool', shirt: p.kind === 'fans' ? ((p.look >>> 4) & 1 ? 0x1f4a8a : 0xc0262b) : p.bride ? 0xffffff : p.kind === 'bach' ? 0xff7ab0 : p.kind === 'date' ? ((p.look >>> 4) & 1 ? 0x6a1f3d : 0x1c2a44) : undefined, hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined });
+      /* the drink: on the bar in front of them, or in hand on its way up for a sip */
+      if (drinking) { const fill = Math.max(0.2, Math.min(1, p.t / 12)); if (fr.sipping) putGlass(fr.hand.x, fr.hand.y + 0.02, fr.hand.z, p.lastDrink || 'lager', fill); else { const [dx, dy, dh] = drinkSpot(seat); putGlass(W(dx), dh, Zof(dy), p.lastDrink || 'lager', fill); } }
     }
     /* the morning's visitor, walking in to see you */
     const vz = ui && ui.visitor;
-    if (vz) putFigure('visitor', vz.x, vz.y, vz.yaw, vz.mode, time, 0, vz.look, { shirt: vz.shirt, pants: vz.pants });
-    for (const [k, s] of smooth) if (s.used !== frameNo) smooth.delete(k);
-    for (const m of Object.values(P_)) { m.count = m === P_.arm || m === P_.leg ? nf * 2 : m === P_.apron ? na : m === P_.glass ? ng : m === P_.tray ? nt : nf; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    if (vz) putFigure('visitor', vz.x, vz.y, vz.yaw, vz.mode, time, 0, vz.look, { shirt: vz.shirt, pants: vz.pants, talk: vz.mode === 'stand' });
+    people.end();
+    for (const m of Object.values(P_)) { m.count = m === P_.glass ? ng : nt; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 
     /* the room's moving light */
     const open = S.phase === 'service' || S.phase === 'last';

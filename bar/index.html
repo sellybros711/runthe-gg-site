@@ -70,9 +70,9 @@ body.pov #rail,body.after #rail{display:none}
 body.pov .edgechip,body.after .edgechip{display:none!important}
 .tag::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c,#8a7d70);flex:none}
 .tag em{font-style:normal;text-transform:uppercase;letter-spacing:.04em;font-size:10px;color:var(--c)}
-.float{position:absolute;left:0;top:0;pointer-events:none;font-weight:900;font-size:16px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 12px rgba(0,0,0,.4);white-space:nowrap;animation:rise 1.6s cubic-bezier(.2,.8,.3,1) forwards}
-.float.say{font-size:13px;font-weight:800;background:#fff3df;color:#2a1a12;text-shadow:none;border-radius:12px;padding:5px 9px;animation-duration:2.4s}
-.float.cash{color:var(--ok);font-size:19px}
+.float{position:absolute;left:0;top:0;pointer-events:none;font:850 14px/1.2 system-ui,sans-serif;color:#fff;white-space:nowrap;padding:4px 10px;border-radius:999px;background:rgba(24,14,10,.86);border:1px solid rgba(255,230,190,.14);box-shadow:0 4px 14px rgba(0,0,0,.4);animation:rise 1.6s cubic-bezier(.2,.8,.3,1) forwards}
+.float.say{font-size:13px;font-weight:800;background:#fff3df;color:#2a1a12;border-color:transparent;border-radius:12px;padding:5px 9px;animation-duration:2.4s}
+.float.cash{color:#7cf0a8;font-size:16px}
 .float.good{color:var(--amber2)}
 .float.bad{color:var(--bad)}
 @keyframes rise{0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}12%{opacity:1;transform:translate(-50%,-80%) scale(1.06)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-190%)}}
@@ -95,8 +95,8 @@ body.pov .edgechip,body.after .edgechip{display:none!important}
 #hold.down{transform:scale(.93);filter:brightness(1.12)}
 body.pov #top .pill:not(:first-child){opacity:.75}
 body.pov #goal{display:none}
-.float.big{font-size:34px;font-weight:900;animation-duration:1.6s}
-.float.big small{display:block;font-size:17px;text-align:center;color:var(--amber2)}
+.float.big{font-size:24px;font-weight:900;padding:10px 20px;border-radius:18px;text-align:center;animation-duration:1.6s}
+.float.big small{display:block;font-size:14px;font-weight:800;text-align:center;color:var(--amber2);margin-top:2px}
 
 /* the tray: always in view during service, a spot for every drink it holds */
 #tray{position:fixed;left:12px;bottom:calc(var(--sb) + 70px);z-index:6;display:none;align-items:center;gap:8px;border-radius:18px;padding:6px 8px 6px 12px}
@@ -206,8 +206,8 @@ body.decorating #goal{bottom:auto;top:calc(var(--st) + 66px)}
 body.after #endNight{display:block}
 #chips{position:fixed;left:10px;top:calc(var(--st) + 66px);z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:calc(100% - 90px)}
 #eventChip{border-radius:999px;padding:6px 12px;font:900 12px system-ui,sans-serif;color:var(--amber2);text-transform:uppercase;letter-spacing:.06em}
-#banner{position:fixed;left:0;right:0;top:38%;z-index:8;text-align:center;font:900 44px system-ui,sans-serif;color:var(--amber2);text-shadow:0 4px 0 rgba(0,0,0,.4),0 0 30px rgba(255,160,60,.6);pointer-events:none;opacity:0;transform:scale(.8);transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.3,1.4)}
-#banner.on{opacity:1;transform:scale(1)}
+#banner{position:fixed;left:50%;top:32%;z-index:8;width:max-content;max-width:calc(100% - 32px);text-align:center;font:900 24px/1.25 system-ui,sans-serif;color:var(--amber2);padding:14px 22px;border-radius:20px;background:rgba(24,14,10,.9);border:1px solid rgba(255,200,120,.35);box-shadow:0 10px 40px rgba(0,0,0,.5),0 0 40px rgba(255,160,60,.18);pointer-events:none;opacity:0;transform:translate(-50%,0) scale(.85);transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.3,1.4)}
+#banner.on{opacity:1;transform:translate(-50%,0) scale(1)}
 #how ul{margin:0 0 14px;padding-left:20px;line-height:1.45;font-weight:650}
 #how li{margin-bottom:6px}
 #scrim{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.35);display:none}
@@ -251,6 +251,9 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 #sayBubble span{display:block;font:800 17px/1.3 system-ui,sans-serif}
 #sayBubble::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:#fff6e6}
 .weekline{flex:none;padding:4px 6px 8px;font:800 13px/1.35 system-ui,sans-serif;color:var(--ink2)}
+/* press feedback: everything you tap gives a little */
+.btn,.tile,.item,.bub,.tag,#decoTabs button,.lines .ln,#asks,#menuBtn,#meBtn,#dumpBtn{transition:transform .09s ease-out,filter .09s}
+.btn:active,.tile:active,.item:active:not(.locked),.bub:active,.tag:active,#decoTabs button:active,.lines .ln:active,#asks:active,#menuBtn:active,#meBtn:active,#dumpBtn:active{transform:scale(.95);filter:brightness(1.12)}
 </style>
 </head>
 <body>
@@ -357,6 +360,6 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
   <div class="btns"><button class="btn" id="howClose">Got it</button></div>
 </section>
 
-<script type="module" src="main.js?v=16"></script>
+<script type="module" src="main.js?v=19"></script>
 </body>
 </html>

@@ -2361,8 +2361,8 @@
   },
   "bar/index.html": {
     "main.js": {
-      "v": "16",
-      "sha": "d852f8d5914a9967"
+      "v": "19",
+      "sha": "24b80c41e87c0a57"
     }
   },
   "baseball/index.html": {
@@ -3527,8 +3527,8 @@
       "sha": "ee0300afe3c491ea"
     },
     "render.js": {
-      "v": "10",
-      "sha": "bcf28eacb357a5f0"
+      "v": "12",
+      "sha": "6bdfacabc64b641c"
     },
     "sound.js": {
       "v": "2",
@@ -3686,9 +3686,13 @@
       "v": "4",
       "sha": "40aadcebf6292252"
     },
+    "people.js": {
+      "v": "1",
+      "sha": "c0196096c0320d4d"
+    },
     "pov.js": {
-      "v": "7",
-      "sha": "66fe56ae3481cd9d"
+      "v": "9",
+      "sha": "50562f7ed9b0f86a"
     },
     "map.js": {
       "v": "4",
