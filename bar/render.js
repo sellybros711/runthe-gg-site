@@ -12,7 +12,7 @@
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot } from './room.js?v=4';
-import { createPov } from './pov.js?v=6';
+import { createPov } from './pov.js?v=7';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=4';
 
 const TAU = Math.PI * 2;
