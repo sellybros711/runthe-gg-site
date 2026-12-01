@@ -10,13 +10,13 @@
  *   EVERYWHERE  the hub, the tier-up, the claim summary, the purchase screen, the store card and the home
  *            card all carry the theme's class and its drawn pieces
  *   NOTHING ELSE  the theme is colour and drawings: no tier, price or reward moves
- *   COLOURS  the First Tee's Tour Pass card names the theme's word (Hallows, Harvest, Winter) or the short dress's
+ *   COLOURS  the First Tee's Tour Pass (in the Today bar) names the theme's word (Hallows, Harvest, Winter) or the short dress's
  *            (Christmas, New Year), never the season's name, in the theme's colours. The Tour Pass page's ribbon, hero frame and kicker take the live accent
  *            from Season 3; Season 2's stay the purple they shipped with.
  *   WINTER   the First Tee's winter look (night sky, snow, lights) shows only from Dec 4 to Feb 1, the Christmas tree
  *            and presents only from Dec 20 to Dec 27, the fireworks only from Dec 31 to Jan 3, and Season 2's dates
  *            and scenes are as they shipped. The snow and the lights hold still for reduced motion.
- *   COVER    at 390 x 844 and 1440 x 900, no winter piece is on top of a button, the pin sheet, the Tour Pass card,
+ *   COVER    at 390 x 844 and 1440 x 900, no winter piece is on top of a button, the pin sheet, the Today bar,
  *            a door, a board row or a price: on the home, the Pro Tour hub, the Shop, Leaders and the Tour Pass.
  */
 import { chromium } from 'playwright';
@@ -104,13 +104,13 @@ try {
     page.on('pageerror', (e) => errs.push(String(e)));
     await page.clock.setSystemTime(new Date(day + 'T16:00:00Z'));
     await page.goto(HOST + '/golf/index.html');
-    await page.waitForFunction(() => typeof ftPassTrack === 'function' && typeof overlayTourPass === 'function');
+    await page.waitForFunction(() => typeof ftPassMini === 'function' && typeof overlayTourPass === 'function');
     const R = await page.evaluate(() => {
       const never = function () { return { then: function () { return this; }, catch: function () { return this; } }; };
       sb = { from: function () { return { select: function () { return { eq: function () { return { limit: never, order: function () { return { limit: never }; } }; }, order: function () { return { limit: never }; }, limit: never }; } }; }, rpc: never, functions: { invoke: never } };
       const n = passSeason().n, col = PASS_THEME_COL[passThemeNow()] || [], out = { n, name: passSeasonDef().name, col };
-      const card = ftPassTrack(false); document.body.appendChild(card);
-      out.kick = card.querySelector('.ptk-k').textContent; out.ac1 = card.style.getPropertyValue('--ac1'); out.ac2 = card.style.getPropertyValue('--ac2');
+      const card = ftPassMini(); document.body.appendChild(card);
+      out.kick = card.querySelector('.ft-tdk').textContent; out.ac1 = card.style.getPropertyValue('--ac1'); out.ac2 = card.style.getPropertyValue('--ac2');
       out.cardTxt = card.textContent.replace(/\s+/g, ' '); out.aria = card.getAttribute('aria-label'); card.remove();
       // what a gradient and a colour built from the live accent compute to, for comparing against the page
       const want = document.createElement('div'); document.body.appendChild(want);
@@ -168,7 +168,7 @@ try {
       render(); }, scr);
     await page.waitForTimeout(350);
   };
-  const wLook = (page) => page.evaluate(() => { const q = (s) => document.querySelectorAll(s).length, sc = document.querySelector('.ft-home .ft-scene'), k = document.querySelector('.ft-ptrack .ptk-k');
+  const wLook = (page) => page.evaluate(() => { const q = (s) => document.querySelectorAll(s).length, sc = document.querySelector('.ft-home .ft-scene'), k = document.querySelector('.ft-today .ft-tdpass .ft-tdk');
     const an = (s) => { const e = document.querySelector(s); return e ? getComputedStyle(e).animationName : null; };
     return { season: passSeason().n, theme: passThemeNow(), dress: passDressNow(), winter: !!(sc && sc.classList.contains('winter')), spooky: !!(sc && sc.classList.contains('spooky')), harvest: !!(sc && sc.classList.contains('harvest')),
       pieces: q('.wl-x'), flakes: q('.wl-snow i'), lights: q('.wl-lights .wl-g i'), moon: q('.wl-moon'), tree: q('.ft-fig .wl-tree'), gifts: q('.ft-fig .wl-gifts'), glow: q('.wl-xglow'), bursts: q('.wl-fw i'),
@@ -227,14 +227,14 @@ try {
     await page.context().close();
   }
 
-  head('nothing covers a button, the pin sheet, the Tour Pass card, a door, a board row or a price');
+  head('nothing covers a button, the Today bar, the pin sheet, a door, a board row or a price');
   // Each control is probed on a grid. First as the page is, to keep only the points where the control itself is on
   // top (a tile scrolled out of its row is not). Then with every winter piece made hit-testable: the element on top
   // at a kept point must still not be a winter piece (one inside the control itself, like the tree in the golfer's
   // button, is the control's own).
   const cover = (page) => page.evaluate(() => {
     const ov = document.querySelector('#app > .ov'), roots = ov ? [ov] : [].slice.call(document.querySelectorAll('#app .ft, #rttnav')), bad = [], pts = []; let n = 0;
-    const sel = 'button,a[href],[role=button],input,select,.ft-sheet,.ft-ptrack,.ft-cd,.ft-door,.ft-prail,.ft-tag,.ft-giftnote,.lb,.lbpod,.gcard,[class*="price"]';
+    const sel = 'button,a[href],[role=button],input,select,.ft-sheet,.ft-today,.ft-tdpass,.ft-tdpins,.ft-cd,.ft-door,.ft-tag,.ft-giftnote,.lb,.lbpod,.gcard,[class*="price"]';
     roots.forEach((root) => root.querySelectorAll(sel).forEach((el) => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
       if (r.width < 2 || r.height < 2 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth || cs.visibility === 'hidden') return; let mine = 0;
       for (const fx of [0.04, 0.27, 0.5, 0.73, 0.96]) for (const fy of [0.06, 0.5, 0.94]) { const x = r.left + r.width * fx, y = r.top + r.height * fy;
@@ -261,13 +261,13 @@ try {
         if (scr === 'pass') ok(`${w}x${h}: the Tour Pass page has its string of lights`, C.passLights === 1, C);
       }
     }
-    // the Christmas tree and presents stay on the screen and off the pin strip, the bag tag and the Tour Pass card
+    // the Christmas tree and presents stay on the screen and off the Today bar, the bag tag and the doors
     if (label === 'Christmas') { await wShow(page, 'home');
       const X = await page.evaluate(() => { const box = (s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
         const hit = (a, c) => !!(a && c && a.l < c.r && a.r > c.l && a.t < c.b && a.b > c.t), tree = box('.wl-tree'), gifts = box('.wl-gifts');
-        // a door is what it shows: its words, its chips and its Play button (the button's own box runs wide of them)
-        const others = ['.ft-tag', '.ft-prail', '.ft-ptrack', '.ft-sheet', '.ft-tb', '.ft-door.pro .ft-dk', '.ft-door.pro .ft-dt', '.ft-door.pro .ft-row', '.ft-door.pro .ft-go', '.ft-door.pro .ft-play',
-          '.ft-door.putt .ft-dk', '.ft-door.putt .ft-dt', '.ft-door.putt .ft-row', '.ft-door.putt .ft-go', '.ft-door.putt .ft-play'].map(box);
+        // a door is what it shows: its title, its hearts and its two buttons (the title button's own box runs wide of them)
+        const others = ['.ft-tag', '.ft-today', '.ft-tb', '.ft-door.pro .ft-dt', '.ft-door.pro .ft-play', '.ft-door.pro .ft-hub',
+          '.ft-door.putt .ft-dt', '.ft-door.putt .ft-row', '.ft-door.putt .ft-play', '.ft-door.putt .ft-hub'].map(box);
         return { tree, gifts, vw: innerWidth, over: others.filter((o) => hit(tree, o) || hit(gifts, o)).length }; });
       ok(`${w}x${h} Christmas: the tree and presents are on screen and over no other control`, X.tree && X.gifts && X.over === 0 && X.tree.r <= X.vw && X.gifts.l >= 0 && X.tree.b - X.tree.t > 30, X); }
     await page.context().close();
