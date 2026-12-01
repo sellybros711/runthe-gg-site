@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt } from '../sim.js';
+import { shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -981,4 +981,30 @@ test('your course: a name and colours, any time, cleaned, saved, and read back b
   const end = endShift(S, ctx, c);
   assert.equal(end.course.brand.club, 'navy');
   assert.deepEqual(brandOf({ name: 'Ok', club: 'nope', roof: 'blue' }, CONFIG), { name: 'Ok', club: 'orange', roof: 'blue', wall: 'cream' });
+});
+
+test('shaping a hole: after hours, paid, bent and its hazards with it, refused when it would crowd something, saved and replayed', () => {
+  const C = CONFIG.shape;
+  let c = later(3, 4); c.cash = 2000;
+  const ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP), was = S.holes[0].line.map(p => ({ x: p.x, y: p.y }));
+  assert.equal(shapeCheck(S, ctx, 1, 1, 0), '', 'hole 1 bends right');
+  command(S, 'shape', 1, '1:0'); step(S, ctx);
+  assert.deepEqual(S.shapes, {}, 'not during the day');
+  while (S.phase !== 'after') step(S, ctx);
+  const cash = S.cash;
+  command(S, 'shape', 1, '1:0'); step(S, ctx);
+  assert.deepEqual(S.shapes, { 1: '1:0' });
+  assert.equal(S.cash, cash - C.cost);
+  const now = S.holes[0].line;
+  assert.equal(now.length, 3, 'a straight par 3 gains a bend in the middle');
+  assert.deepEqual([now[0], now[2]], [was[0], was[was.length - 1]], 'the tee and the green stay put');
+  assert.equal(shapeCheck(S, ctx, 1, -2, 1), 'room', 'a shape into the clubhouse side is refused');
+  command(S, 'shape', 1, '-2:1'); step(S, ctx);
+  assert.deepEqual(S.shapes, { 1: '1:0' }, 'and is not built');
+  const end = endShift(S, ctx, c);
+  assert.deepEqual(end.course.shapes, { 1: '1:0' });
+  /* tomorrow the shot model plays the bent hole */
+  const ctx2 = makeCtx(end.course, CONFIG, MAP);
+  assert.equal(ctx2.route.holes[1].green.x, was[was.length - 1].x);
+  assert.deepEqual(shapesOf({ 1: '1:0', 2: '9:9', x: '1:1', 30: '1:0' }, CONFIG), { 1: '1:0' });
 });
