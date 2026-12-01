@@ -7,16 +7,16 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=17';
+import { CONFIG, GAME } from './config.js?v=18';
 import { MAP } from './map.js?v=12';
-import { castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=20';
+import { castOf, netOf, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, holesOf, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=21';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=15';
-import { createStore } from './store.js?v=15';
+import { makeBot } from './bot.js?v=16';
+import { createStore } from './store.js?v=16';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
 import { createRenderer } from './render.js?v=42';
-import { paperOf, beatsOf } from './story.js?v=2';
+import { paperOf, beatsOf } from './story.js?v=3';
 import './land.js?v=5';   // fetched beside render.js, which uses it, not after it
 
 const $ = id => document.getElementById(id);
@@ -58,6 +58,7 @@ function fx(type, x, y, n, it) {
   else if (type === 'up') { banner(cfg.economy.upgrades[n].name + ' is level ' + S.levels[n]); burst(x, y); analytics.track('upgrade', { id: n, level: S.levels[n] }); if (navigator.vibrate) navigator.vibrate(20); if (R) R.rebuild(S, ctx); pin = null; }
   else if (type === 'built' || type === 'cleared') { if (R) R.rebuild(S, ctx); banner(type === 'built' ? cfg.economy.pads[n].name + ' is open' : 'Plot cleared'); }
   else if (type === 'walkoff') floatText(x, y, 'Walked off', true);
+  else if (type === 'tourney') { floatText(x, y, money(-cfg.tourney.cost), true); burst(x, y); banner(placeCard(S, ctx, 'clubhouse').items.find(i => i.kind === 'tourney').name, 2600); analytics.track('tourney', {}); }
   else if (type === 'regular') { const g = S.groups[n - 1], c = castOf(cfg, g.reg); banner(S.regs[g.reg].n === 0 ? 'New regular: ' + c.name : c.name + ' is here', 2200); }
   else if (type === 'hurry') floatText(x, y, 'Pick it up!');
   else if (type === 'mown') floatText(x, y, n ? 'Green ' + n + ' cut' : 'Putting green cut');
@@ -70,7 +71,8 @@ function banner(text, ms) { const b = $('banner'); b.textContent = text; b.class
 /* ---- the words for the day's event, the kinds of group, and what a review says ---- */
 const EVENT = { outing: ['Outing', 'An outing is booked. Busy day.'], rain: ['Rain', 'It rained overnight. The greens are rough.'],
   heat: ['Heat wave', 'Heat wave. Short tempers. Big thirst.'], critic: ['Critic', 'A critic is playing today.'],
-  sale: [cfg.rival.short + ' sale', cfg.rival.short + ' is running a sale. Fewer groups today.'] };
+  sale: [cfg.rival.short + ' sale', cfg.rival.short + ' is running a sale. Fewer groups today.'],
+  tourney: ['Tournament', 'Tournament day. Every review counts ' + (cfg.tourney.weight === 2 ? 'double' : cfg.tourney.weight + ' times') + '.'] };
 const SAID = { great: 'Great day out.', plain: 'It was fine.', greens: 'The greens were shaggy.', pace: 'Slow going out there.', wait: 'Waited too long to get going.',
   keys: 'Nobody had our cart keys.', snack: 'Nobody was at the Snack Shack.', counter: 'Gave up at the counter.', tee: 'Gave up waiting on tee 1.', course: 'Gave up waiting on the course.' };
 const whoOf = n => (n.critic ? 'The critic' : n.reg ? castOf(cfg, n.reg).name : cfg.golfers.types[n.type].name);
@@ -109,6 +111,17 @@ function dayCard() {
     el.className = 'beat'; face.className = 'face'; face.textContent = b.who.replace(/^Mayor /, '')[0]; if (b.who === cfg.rival.owner) el.classList.add('rival'); who.textContent = b.who;
     el.append(face, who); for (const l of b.lines) { const p = document.createElement('p'); p.textContent = l; el.append(p); }
     scene.append(el);
+  }
+  /* A TOURNAMENT DAY: the top of the leaderboard, to par */
+  const lb = $('resBoard'); lb.textContent = '';
+  if (r.tourney) {
+    const h = document.createElement('h3'); h.textContent = r.tourney.name; lb.append(h);
+    r.tourney.board.forEach((x, i) => {
+      const row = document.createElement('p'), d = x.score - r.tourney.par;
+      const pos = document.createElement('b'), nm = document.createElement('span'), sc = document.createElement('i');
+      pos.textContent = String(i + 1); nm.textContent = x.name; sc.textContent = x.score + ' (' + (d === 0 ? 'E' : d > 0 ? '+' + d : String(d)) + ')';
+      if (x.reg) row.className = 'reg'; row.append(pos, nm, sc); lb.append(row);
+    });
   }
   /* THE DAY IN TILES: three big ones (cash, rounds, stars) that count up, then the rest */
   const rows = [['Cash earned', money(r.cash), r.cash, money], ['Rounds played', r.rounds, r.rounds, v => v], ['Star rating', r.stars.toFixed(2), 0, null, (ds >= 0 ? '+' : '') + ds.toFixed(2)],
@@ -346,8 +359,14 @@ function closeSheet(id) { $(id).classList.remove('on'); paused = document.hidden
 const WHO = { clerk: 'Checks groups in for you.', starter: 'Sends groups off tee 1 for you.', greenskeeper: 'Cuts the greens at dawn for you.', attendant: 'Hands out cart keys for you.',
   cook: 'Serves at the Snack Shack for you.', range_hand: 'Keeps the range in balls for you.',
   driver: 'Takes drinks to waiting groups for you.', marshal: 'Hurries slow groups for you.' };
-const titleOf = (it, here) => (it.kind === 'design' || it.kind === 'clear' ? it.name : it.kind === 'layout' ? 'Rebuild: ' + it.name + ' · ' + it.yards + ' yards' : it.layout ? (here ? '' : 'Hole ' + it.hole + ': ') + it.name + ' · ' + it.yards + ' yards' : it.kind === 'build' ? 'Build the ' + it.name : it.kind === 'hire' ? 'Hire a ' + it.name : it.kind === 'tier' ? it.name : it.name + ' · Level ' + it.level);
-const whatOf = it => (it.kind === 'clear' ? (it.blocks ? 'In the way of the ' + cfg.economy.pads[it.blocks].name + '. Gone at once.' : 'A tidier course. Reviews like it.') : it.kind === 'design' ? (S.phase === 'after' ? 'Bunkers, trees and water. Reviews like a good looking hole. It plays a little slower.' : 'Design it after hours, when the course is empty.') : it.kind === 'layout' ? LAYOUT[it.layout] + (S.designs[it.hole] ? ' Clears your design here.' : '') + (it.locked ? ' After hours only.' : '') : it.layout ? LAYOUT[it.layout] : it.kind === 'build' ? BUILD[it.id] : it.kind === 'hire' ? WHO[it.id] : it.kind === 'tier' ? tierWhat(it) : WHAT[it.id]) || '';
+const titleOf = (it, here) => (it.kind === 'design' || it.kind === 'clear' ? it.name : it.kind === 'layout' ? 'Rebuild: ' + it.name + ' · ' + it.yards + ' yards' : it.layout ? (here ? '' : 'Hole ' + it.hole + ': ') + it.name + ' · ' + it.yards + ' yards' : it.kind === 'build' ? 'Build the ' + it.name : it.kind === 'hire' ? 'Hire a ' + it.name : it.kind === 'tier' || it.kind === 'tourney' ? it.name : it.name + ' · Level ' + it.level);
+const whatOf = it => (it.kind === 'clear' ? (it.blocks ? 'In the way of the ' + cfg.economy.pads[it.blocks].name + '. Gone at once.' : 'A tidier course. Reviews like it.') : it.kind === 'design' ? (S.phase === 'after' ? 'Bunkers, trees and water. Reviews like a good looking hole. It plays a little slower.' : 'Design it after hours, when the course is empty.') : it.kind === 'layout' ? LAYOUT[it.layout] + (S.designs[it.hole] ? ' Clears your design here.' : '') + (it.locked ? ' After hours only.' : '') : it.layout ? LAYOUT[it.layout] : it.kind === 'build' ? BUILD[it.id] : it.kind === 'hire' ? WHO[it.id] : it.kind === 'tier' ? tierWhat(it) : it.kind === 'tourney' ? tourneyWhat(it) : WHAT[it.id]) || '';
+function tourneyWhat(it) {
+  const T = cfg.tourney;
+  if (it.done) return 'Booked. Every group a foursome tomorrow.';
+  const say = Math.round((T.groups - 1) * 100) + '% more groups, all foursomes, at ' + T.fee + ' times the fee. Every review counts ' + (T.weight === 2 ? 'double' : T.weight + ' times') + '.';
+  return it.locked ? say + ' Ready in ' + (it.wait === 1 ? '1 day.' : it.wait + ' days.') : say;
+}
 function tierWhat(it) {
   if (it.done) return 'The new prices start in the morning.';
   const say = 'Higher fees. More groups. League players. A bigger goal.';
@@ -361,6 +380,7 @@ const ICON = {
   tier: '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="#fff"/>',
   design: '<path d="M4 20l1.2-4.8L15.5 4.9l3.6 3.6L8.8 18.8z" fill="#fff"/>',
   layout: '<path d="M4 8h12l-3-3M20 16H8l3 3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  tourney: '<path d="M7 4h10v4a5 5 0 0 1-10 0z" fill="#fff"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" fill="none" stroke="#fff" stroke-width="2"/><path d="M10 13h4l1 5H9z" fill="#fff"/><rect x="7" y="18" width="10" height="3" rx="1" fill="#fff"/>',
   clear: '<path d="M6 18l8.5-8.5M12.5 7.5l2-2 4 4-2 2z" fill="#fff" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 7l1.2-2.6L7.8 3 5.2 1.8" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>'
 };
 function row(it, button, here) {
@@ -377,7 +397,7 @@ function paintBook() {
   $('bookCash').textContent = money(S.cash);
   for (const it of shopList(S, ctx)) {
     const go = document.createElement('button'); go.type = 'button'; go.className = 'go' + (it.can ? ' can' : '');
-    if (it.done) { go.textContent = it.kind === 'hire' ? 'Hired' : it.kind === 'tier' ? 'Soon' : 'Max'; go.disabled = true; }
+    if (it.done) { go.textContent = it.kind === 'hire' ? 'Hired' : it.kind === 'tier' || it.kind === 'tourney' ? 'Soon' : 'Max'; go.disabled = true; }
     else { go.textContent = 'Find'; const c = document.createElement('small'); c.textContent = money(it.cost); go.append(c);
       go.addEventListener('click', () => { pin = { id: it.pid, x: it.x, y: it.y }; closeSheet('book'); }); }
     box.append(row(it, go));
@@ -404,9 +424,9 @@ function paintPlace(pid) {
     : card.st === 'clearing' ? 'Mow the plot clear. It opens the next morning.' : hole && card.st === 'open' && map.layouts[cfg.economy.pads[pl.build].hole] ? 'Pick a layout. You can rebuild it later, after hours.' : card.items.every(i => i.done) ? 'Nothing more to buy here.' : '';
   for (const it of card.items) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'go' + (it.can ? ' can' : '');
-    if (it.done) { b.textContent = it.kind === 'hire' ? 'Hired' : it.kind === 'tier' ? 'Soon' : 'Max'; b.disabled = true; }
+    if (it.done) { b.textContent = it.kind === 'hire' ? 'Hired' : it.kind === 'tier' || it.kind === 'tourney' ? 'Soon' : 'Max'; b.disabled = true; }
     else {
-      b.textContent = it.kind === 'clear' ? 'Clear' : it.kind === 'build' ? 'Build' : it.kind === 'layout' ? (it.locked ? 'Tonight' : 'Rebuild') : it.kind === 'hire' ? 'Hire' : it.kind === 'tier' ? (it.locked ? 'Locked' : 'Step up') : 'Level up'; const c = document.createElement('small'); c.textContent = money(it.cost); b.append(c);
+      b.textContent = it.kind === 'clear' ? 'Clear' : it.kind === 'build' ? 'Build' : it.kind === 'layout' ? (it.locked ? 'Tonight' : 'Rebuild') : it.kind === 'hire' ? 'Hire' : it.kind === 'tier' ? (it.locked ? 'Locked' : 'Step up') : it.kind === 'tourney' ? (it.locked ? 'Soon' : 'Book') : 'Level up'; const c = document.createElement('small'); c.textContent = money(it.cost); b.append(c);
       b.disabled = !it.can;
       b.addEventListener('click', () => { command(S, 'buy', it.kind, it.id); if (R) R.snapshot(S); step(S, ctx); hud(true); paintPlace(pid); const f = R && R.fresh(); if (f) peekAt(f, it.kind === 'clear'); });
     }

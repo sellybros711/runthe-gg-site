@@ -203,6 +203,14 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 #resScene .beat.rival{background:#fff}
 #resScene .beat.rival .face{background:var(--bad)}
 #resScene p{grid-column:2;margin:2px 0 0;color:#3a2600;font-size:14px;line-height:1.3}
+/* a tournament's leaderboard on the day's card */
+#resBoard h3{font:20px var(--display);color:var(--deep);margin:4px 0 6px}
+#resBoard p{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;margin:0 0 4px;background:#fff;border:2px solid rgba(23,61,37,.14);border-radius:10px;padding:6px 10px;font-weight:800}
+#resBoard p:first-of-type{background:var(--gold);border-color:var(--deep);box-shadow:0 3px 0 var(--deep)}
+#resBoard p b{font:18px var(--display);color:var(--deep);text-align:center}
+#resBoard p span{color:var(--deep)}
+#resBoard p i{font-style:normal;font-variant-numeric:tabular-nums;color:var(--deep)}
+#resBoard p.reg span{color:var(--flag)}
 /* your regulars: on the day's card, and in the menu */
 #resRegHead{font:18px var(--display);color:var(--deep);margin:14px 0 6px}
 #resReg{margin:0 0 14px;font-size:14px;text-align:left}
@@ -253,6 +261,7 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
     <p id="resGoal"></p>
     <div id="resPaper"><small>The Daily Divot</small><b id="paperHead"></b><span id="paperSub"></span></div>
     <div id="resScene"></div>
+    <div id="resBoard"></div>
     <div class="rows" id="resRows"></div>
     <h3 id="resSaidHead">What they said</h3>
     <div id="resSaid"></div>
@@ -335,6 +344,6 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <script src="/arcade/auth-ui.js?v=9"></script>
 <!-- the model loader (three.js addons) asks for "three" by name; this says which copy -->
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=53"></script>
+<script type="module" src="main.js?v=54"></script>
 </body>
 </html>
