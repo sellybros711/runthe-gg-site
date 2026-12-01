@@ -718,29 +718,43 @@ async function possessions() {
     ok(sk.rec.length === 1 && sk.rec[0][0] === 0 && sk.rec[0][1] === null && !sk.ps, `14 Skip answers the first option with no touch, and plays nothing (${JSON.stringify(sk.rec)})`);
     await page.keyboard.press('Escape');
 
-    /* Play it: the possession, and the keys reach it */
+    /* Play it: the possession, and the keys reach it. The sim runs on the clock, so on a loaded
+       machine the walk up stretches and a defender can strip you, or the drag can carry you over
+       the line, before the shot is ever taken. That is the game working, not the claim failing:
+       finish that possession through Continue and deal again, at most three times. */
+    let lay, kits, a, k1, k2, s1, rec1;
+    for (let tryNo = 1; ; tryNo++) {
     await deal(page, 'buzzer');
     await toChoice(page);
     await page.click('#scov .ps-go');
     await waitPlay(page);
-    const lay = await page.evaluate(() => { const L = window.RTF_POSS_UI.live().layout(), pad = document.querySelector('.ps .ps-pad').getBoundingClientRect(); return { left: (L.ox - 25 * L.S) / L.dpr, right: (L.ox + 25 * L.S) / L.dpr, bottom: (L.oy + 47 * L.S * L.F) / L.dpr, top: (L.oy + (4 * L.S * L.F) - 12.6 * L.V) / L.dpr, padTop: pad.top, w: innerWidth, hud: document.querySelector('.ps .ps-hud').getBoundingClientRect().bottom, R: L.R, dpr: L.dpr }; });
+    if (!lay) {
+    lay = await page.evaluate(() => { const L = window.RTF_POSS_UI.live().layout(), pad = document.querySelector('.ps .ps-pad').getBoundingClientRect(); return { left: (L.ox - 25 * L.S) / L.dpr, right: (L.ox + 25 * L.S) / L.dpr, bottom: (L.oy + 47 * L.S * L.F) / L.dpr, top: (L.oy + (4 * L.S * L.F) - 12.6 * L.V) / L.dpr, padTop: pad.top, w: innerWidth, hud: document.querySelector('.ps .ps-hud').getBoundingClientRect().bottom, R: L.R, dpr: L.dpr }; });
     ok(lay.left >= 0 && lay.right <= lay.w && lay.top >= lay.hud - 1 && lay.bottom <= lay.padTop, `14 the whole half court is on the screen and none of it is under the controls (${Math.round(lay.left)}..${Math.round(lay.right)} across, ${Math.round(lay.top)}..${Math.round(lay.bottom)} down, controls from ${Math.round(lay.padTop)})`);
     ok(Number.isInteger(lay.R) && lay.R >= 1, `14 a cell is a whole number of device pixels (${lay.R} at ${lay.dpr}x)`);
-    const kits = await page.evaluate(() => window.RTF_POSS_UI.live().kits());
+    kits = await page.evaluate(() => window.RTF_POSS_UI.live().kits());
     ok(kits.def.faceless && kits.mates.every((k, i) => k.faceless || !window.RTF_POSS_UI.live().st.spec.mates[i].real) && !kits.me.faceless, '14 every defender and every real teammate is faceless; you are drawn as you');
-    const a = await live(page);
+    }
+    a = await live(page);
     await page.keyboard.down('ArrowUp'); await page.waitForTimeout(600); await page.keyboard.up('ArrowUp');
-    const k1 = await live(page);
-    ok(k1 && k1.y < a.y - 2, `14 the arrow keys move you toward the rim (${a.y.toFixed(1)} to ${k1.y.toFixed(1)} feet out)`);
+    k1 = await live(page);
     const zb = await page.evaluate(() => { const r = document.querySelector('.ps .ps-zone').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
     await page.mouse.move(zb.x, zb.y); await page.mouse.down(); await page.mouse.move(zb.x + 55, zb.y, { steps: 4 }); await page.waitForTimeout(500);
-    const k2 = await live(page);
+    k2 = await live(page);
     await page.mouse.up();
-    ok(k2 && k2.x > k1.x + 2, `14 a thumb on the stick moves you (${k1.x.toFixed(1)} to ${k2.x.toFixed(1)} across)`);
     await page.keyboard.down('Space'); await page.waitForTimeout(700); await page.keyboard.up('Space');
     await page.waitForTimeout(60);
-    const s1 = await live(page);
-    const rec1 = await page.evaluate(() => window.__rec);
+    s1 = await live(page);
+    rec1 = await page.evaluate(() => window.__rec);
+    const lost = s1 && s1.end && s1.end.kind === 'turnover' ? s1.end : null;   /* stripped or out before the release */
+    if (!lost || tryNo >= 3) break;
+    console.log(`  (try ${tryNo}: lost it before the shot, ${JSON.stringify({ how: lost.how, after: lost.after })}; dealing again)`);
+    await page.waitForSelector('.ps .ps-end:not([hidden])', { timeout: 8000 });
+    await page.evaluate(() => document.querySelector('#scov .ct-go').click());
+    await page.waitForTimeout(200);
+    }
+    ok(k1 && k1.y < a.y - 2, `14 the arrow keys move you toward the rim (${a.y.toFixed(1)} to ${k1.y.toFixed(1)} feet out)`);
+    ok(k2 && k2.x > k1.x + 2, `14 a thumb on the stick moves you (${k1.x.toFixed(1)} to ${k2.x.toFixed(1)} across)`);
     ok(s1 && s1.end && s1.end.kind === 'shot' && s1.end.who === 0 && s1.end.rel > -1 && s1.end.rel <= 1, `14 a held and released shot ends it (${JSON.stringify(s1 && s1.end && { kind: s1.end.kind, rel: s1.end.rel })})`);
     ok(rec1.length === 1 && s1.ans && rec1[0][0] === s1.ans.i && JSON.stringify(rec1[0][1]) === JSON.stringify(s1.ans.extra), `14 the answer sent to C.choose is P.answerOf's (${JSON.stringify(rec1[0])} against ${JSON.stringify(s1.ans && { i: s1.ans.i, extra: s1.ans.extra })})`);
     await page.waitForSelector('.ps .ps-end:not([hidden])', { timeout: 8000 });
