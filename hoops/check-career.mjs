@@ -2857,8 +2857,15 @@ async function browser() {
        it under (cardId: the card's id, or name:at), which a Hall card does not
        always carry, so matching on h.id alone missed it and the walk waited
        for a son button that never came. */
-    const sons = await page.evaluate(() => ({ n: RTF_CAREER_UI.state().hof[0].sons, btn: !!document.querySelector('[data-son]'), life: RTF_CAREER_UI.state().hof[0].life }));
-    ok(typeof sons.n === 'number' && sons.btn === sons.n > 0, `the son button follows the sons (${sons.n} in "${sons.life}", button ${sons.btn})`);
+    /* canFather() asks two things: a son, and a father who played. A walk
+       from high school can end without a single pro season (undrafted, or
+       out before a game), and then there is no son to play whatever the life
+       says. The claim follows the whole rule, and that walk skips the son
+       half below ON PURPOSE, saying so, rather than waiting on a button the
+       rule says is not there. */
+    const sons = await page.evaluate(() => { const h = RTF_CAREER_UI.state().hof[0]; return { n: h.sons, btn: !!document.querySelector('[data-son]'), life: h.life, seasons: (h.totals ? h.totals.seasons : h.seasons) || 0 }; });
+    ok(typeof sons.n === 'number' && sons.btn === (sons.n > 0 && sons.seasons > 0), `the son button follows the sons and the pro seasons (${sons.n} in "${sons.life}", ${sons.seasons} seasons, button ${sons.btn})`);
+    if (!sons.seasons) { console.log('  (this walk\'s career never played a pro season, so it has no son to play: the son half is skipped this run)'); return; }
     if (!sons.n) {
       await page.evaluate(() => { const st = RTF_CAREER_UI.state(), h = st.hof[0], id = String(h.id || (h.name + ':' + (h.at || h.from))); h.sons = 0; (st.arc || []).forEach((a) => { if (a.id === id) a.sons = 0; }); });
       await page.click('[data-vtab="family"]'); await page.click('[data-vtab="careers"]'); await page.click('[data-arc]');
