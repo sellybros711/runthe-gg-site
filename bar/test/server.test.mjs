@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { newBar, startNight, step, endNight, makeCtx, command, upgradeBar } from '../sim.js';
 import { makeBot } from '../bot.js';
-import { createStore, KEY, OLD_KEY } from '../store.js';
+import { createStore, KEY, OLD_KEY, BACKUP_KEY } from '../store.js';
 import { handle, cleanLog, verifyAccount } from '../../functions/_bar/api.js';
 import { memoryDb } from '../../functions/_bar/db-supabase.js';
 
@@ -228,4 +228,53 @@ test('a save needs a real account: no token, a project key or an anonymous sign-
   assert.equal(await verifyAccount(env, req('Bearer svc'), f), null);
   assert.equal(await verifyAccount(env, req(null), f), null);
   assert.equal(await verifyAccount(env, req('Bearer nobody'), f), null);
+});
+
+/* ---------------------------------------------------------------- never swap a bar without asking (the owner, 2026-12-02) */
+test('signed in, an account bar that is behind this phone never replaces it: the player is asked, and can keep the phone\'s', async () => {
+  /* the owner's case: an old save on the phone (night 9), and an account that already has a short bar (night 2) */
+  const db = memoryDb(), ls = memStorage();
+  await call(db, 'GET', 'state', null, { seed: '800' });
+  const n = playNight(newBar(CONFIG, 800));
+  await call(db, 'POST', 'night', { no: 1, v: CONFIG.version, checksum: 'c', log: n.log });
+  const old = { ...newBar(CONFIG, 801), night: 9, cash: 1800 };
+  ls.setItem(OLD_KEY, JSON.stringify(old));
+  const st = createStore({ cfg: CONFIG, storage: ls, fetchFn: fakeFetch(db, () => U), auth: () => ({ token: 't', userId: U }) });
+  assert.equal(await st.sync(), 'choose');
+  assert.equal(st.bar().night, 9, 'the phone\'s bar was swapped before anyone was asked');
+  const c = st.conflict();
+  assert.deepEqual([c.mine.night, c.server.night], [9, 2]);
+  /* a refresh asks again rather than starting over */
+  const again = createStore({ cfg: CONFIG, storage: ls, fetchFn: fakeFetch(db, () => U), auth: () => ({ token: 't', userId: U }) });
+  assert.equal(await again.sync(), 'choose');
+  assert.equal(again.bar().night, 9);
+  const b = await again.choose('mine');
+  assert.equal(b.night, 9);
+  assert.equal(db.bars.get(U).bar.night, 9, 'the account did not take the phone\'s bar');
+  assert.equal(again.conflict(), null);
+  /* and the next night files on top of it */
+  const n9 = playNight(again.bar());
+  assert.equal(await again.finish(n9.end.bar, n9.end.result, n9.log), 'saved');
+  assert.equal(db.bars.get(U).bar.night, 10);
+});
+
+test('choosing the account\'s bar keeps a copy of the phone\'s, and an account that is further on just loads', async () => {
+  const db = memoryDb(), ls = memStorage();
+  await call(db, 'GET', 'state', null, { seed: '810' });
+  const n = playNight(newBar(CONFIG, 810));
+  await call(db, 'POST', 'night', { no: 1, v: CONFIG.version, checksum: 'c', log: n.log });
+  ls.setItem(OLD_KEY, JSON.stringify({ ...newBar(CONFIG, 811), night: 6, cash: 900 }));
+  const st = createStore({ cfg: CONFIG, storage: ls, fetchFn: fakeFetch(db, () => U), auth: () => ({ token: 't', userId: U }) });
+  assert.equal(await st.sync(), 'choose');
+  const b = await st.choose('server');
+  assert.equal(b.night, 2);
+  assert.equal(JSON.parse(ls.getItem(BACKUP_KEY)).night, 6, 'the phone\'s bar was not kept');
+  /* a phone behind the account takes the account's, with no question */
+  const db2 = memoryDb(), ls2 = memStorage();
+  let bar = newBar(CONFIG, 820);
+  await call(db2, 'GET', 'state', null, { seed: '820' });
+  for (let i = 0; i < 3; i++) { const x = playNight(bar); await call(db2, 'POST', 'night', { no: bar.night, v: CONFIG.version, checksum: 'c', log: x.log }); bar = x.end.bar; }
+  const st2 = createStore({ cfg: CONFIG, storage: ls2, fetchFn: fakeFetch(db2, () => U), auth: () => ({ token: 't', userId: U }), randomSeed: () => 821 });
+  assert.equal(await st2.sync(), 'server');
+  assert.equal(st2.bar().night, 4);
 });

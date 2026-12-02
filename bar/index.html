@@ -272,6 +272,9 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 .btn,.tile,.item,.bub,.tag,#decoTabs button,.lines .ln,#asks,#menuBtn,#meBtn,#dumpBtn{transition:transform .09s ease-out,filter .09s}
 .btn:active,.tile:active,.item:active:not(.locked),.bub:active,.tag:active,#decoTabs button:active,.lines .ln:active,#asks:active,#menuBtn:active,#meBtn:active,#dumpBtn:active{transform:scale(.95);filter:brightness(1.12)}
 .acct{font:750 13px/1.4 system-ui,sans-serif;color:var(--ink2);margin:-4px 0 12px}
+#chooseBtns{display:flex;flex-direction:column;gap:8px}
+#chooseBtns .btn{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;height:auto;min-height:56px;padding:10px 14px}
+#chooseBtns small{font:750 13px system-ui,sans-serif;opacity:.85}
 </style>
 </head>
 <body>
@@ -327,6 +330,11 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 
 <div id="scrim"></div>
 <div id="sayBubble" role="status" aria-live="polite"></div>
+<section id="choose" class="card glass" aria-label="Which bar to keep">
+  <h2>Two bars found</h2>
+  <p>This phone has a bar your account does not. Which one do you keep?</p>
+  <div class="btns" id="chooseBtns"></div>
+</section>
 <section id="story" class="card glass" aria-label="The morning">
   <div class="who"><b id="storyWho"></b><span id="storyRole"></span></div>
   <p id="storyText"></p>
@@ -385,6 +393,6 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
-<script type="module" src="main.js?v=23"></script>
+<script type="module" src="main.js?v=24"></script>
 </body>
 </html>

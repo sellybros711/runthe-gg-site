@@ -18,7 +18,7 @@
  * Every storage call is wrapped: private windows and blocked storage throw, and the game must still play. */
 import { newBar, upgradeBar } from './sim.js?v=13';
 
-export const KEY = 'rtbar.v2', OLD_KEY = 'rtbar.v1';
+export const KEY = 'rtbar.v2', OLD_KEY = 'rtbar.v1', BACKUP_KEY = 'rtbar.prev';
 export const QUEUE_MAX = 150;
 
 export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, randomSeed }) {
@@ -49,6 +49,30 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
     if (mem.start === null && mem.kept) mem.start = { seed: mem.bar.seed, night: mem.bar.night };
     write();
     return mem;
+  }
+  /* A BAR IS NEVER REPLACED WITHOUT A COPY (the owner, 2026-12-02: a refresh after signing in "started over").
+     Before a bar gives way to another, the furthest one this device has seen is kept here. */
+  function backup(b) {
+    if (!b || b.night <= 1) return;
+    let prev = null; try { prev = clean(JSON.parse(get(BACKUP_KEY))); } catch (e) { prev = null; }
+    if (prev && prev.night >= b.night) return;
+    try { if (ls) ls.setItem(BACKUP_KEY, JSON.stringify(b)); } catch (e) {}
+  }
+  /* the furthest bar this device holds: the one in play, an older save, a copy kept before a swap */
+  function furthest(d) {
+    const out = [];
+    if (!d.debug) out.push(d.bar);
+    for (const k of [OLD_KEY, BACKUP_KEY]) { try { const b = clean(JSON.parse(get(k))); if (b) out.push(b); } catch (e) {} }
+    return out.sort((a, b) => b.night - a.night || b.cash - a.cash)[0] || null;
+  }
+  const brief = (b) => ({ night: b.night, cash: Math.round(b.cash), name: b.layout && b.layout.name, chapter: b.chap ? b.chap.n : 1 });
+  /* the server's bar is behind this device's: ask, never swap */
+  function askChoice(d, sb) {
+    const mine = furthest(d);
+    if (!mine || mine.night <= sb.night) return null;
+    d.conflict = { mine: brief(mine), server: brief(sb), mineBar: mine, serverBar: sb };
+    write();
+    return 'choose';
   }
   function write() { try { if (ls) ls.setItem(KEY, JSON.stringify(mem)); } catch (e) { /* a browser that will not save keeps the night in memory */ } }
   const who = () => { const s = auth && auth(); return s && s.token ? s : null; };
@@ -108,9 +132,11 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
         if (r.status !== 200 || !r.body || !r.body.bar) return r.status === 401 ? 'signedout' : 'offline';
         const server = r.body, sb = clean(server.bar), never = !server.filed && sb.night === 1 && !server.claimed;
         if (d.uid === s.userId) {
-          /* this account's own copy: send what is waiting, or take the server's */
+          /* this account's own copy: send what is waiting, or take the server's, unless this device is further on */
           if (d.queue.length && d.queue[0].no === sb.night) return drain(d);
-          d.queue = []; d.bar = sb; write(); return 'saved';
+          const c0 = askChoice(d, sb); if (c0) return c0;
+          if (d.bar.night !== sb.night || d.bar.cash !== sb.cash) backup(d.bar);
+          d.queue = []; d.bar = sb; d.conflict = null; write(); return 'saved';
         }
         /* a guest's bar, first sign in on this device */
         d.uid = s.userId;
@@ -122,9 +148,25 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
           if (c && c.status === 200 && c.body && c.body.bar) { d.queue = []; d.bar = clean(c.body.bar); d.kept = true; write(); return 'claimed'; }
           if (!c || c.status >= 500) { d.uid = null; write(); return 'offline'; }
         }
+        /* the account has a bar already (or would not take this one): ask when this device is further on */
+        const c1 = askChoice(d, sb); if (c1) return c1;
+        backup(d.bar);
         d.queue = []; d.bar = sb; d.kept = true; d.start = { seed: sb.seed, night: sb.night }; write();
         return 'server';
       });
+    },
+    /* two bars, and the player said which to keep */
+    conflict() { const c = read().conflict; return c ? { mine: c.mine, server: c.server } : null; },
+    async choose(which) {
+      const d = read(), c = d.conflict;
+      if (!c) return null;
+      if (which === 'server') { backup(c.mineBar); d.bar = clean(c.serverBar); d.queue = []; d.kept = true; d.start = { seed: d.bar.seed, night: d.bar.night }; d.conflict = null; write(); return d.bar; }
+      /* keep this device's: the account's bar is replaced with it (the server checks it against the game's limits) */
+      const r = await call('replace', { bar: c.mineBar });
+      if (!r || r.status !== 200 || !r.body || !r.body.bar) return null;
+      backup(c.serverBar);
+      d.bar = clean(r.body.bar); d.queue = []; d.kept = true; d.start = { seed: d.bar.seed, night: d.bar.night }; d.conflict = null; write();
+      return d.bar;
     },
     /* A night just ended. Keep it, and file it if somebody is signed in. */
     finish(nextBar, result, log, debug) {

@@ -15,7 +15,7 @@ import { CONFIG, GAME } from './config.js?v=13';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=4';
 import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf } from './sim.js?v=13';
 import { makeBot } from './bot.js?v=11';
-import { createStore } from './store.js?v=4';
+import { createStore } from './store.js?v=5';
 import { createRenderer } from './render.js?v=12';
 import { createSound } from './sound.js?v=2';
 
@@ -41,8 +41,26 @@ function took() {
   if (sb !== bar && S && S.phase === 'open' && !S.iced && sb.night === bar.night) { bar = sb; begin(); }
   paintAcct();
 }
+/* TWO BARS: the account's is behind this phone's. Nothing is swapped until the player picks. */
+function showChoose() {
+  const c = store.conflict(), el = $('choose');
+  if (!c) { el.classList.remove('on'); return; }
+  const line = (b) => 'Night ' + b.night + ' · ' + money(b.cash) + (b.name ? ' · ' + b.name : '');
+  $('chooseBtns').innerHTML = '<button class="btn" data-keep="mine"><span>Keep this phone\'s bar</span><small>' + line(c.mine) + '</small></button>' +
+    '<button class="btn ghost" data-keep="server"><span>Use my account\'s bar</span><small>' + line(c.server) + '</small></button>';
+  el.classList.add('on'); paused = true;
+}
+$('chooseBtns').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-keep]'); if (!b) return;
+  for (const x of $('chooseBtns').querySelectorAll('button')) x.disabled = true;
+  const got = await store.choose(b.dataset.keep);
+  if (!got) { for (const x of $('chooseBtns').querySelectorAll('button')) x.disabled = false; paintAcct('Could not reach your account. Try again in a minute.'); return; }
+  $('choose').classList.remove('on'); paused = false;
+  bar = got; begin(); paintAcct();
+});
 function resync() {
-  store.sync().then(() => {
+  store.sync().then((res) => {
+    if (res === 'choose') { showChoose(); paintAcct(); return; }
     const sb = store.bar();
     /* a different bar arrived (the account's): a night not started yet begins again on it */
     if (sb !== bar && (!S || (S.phase === 'open' && !S.iced))) { bar = sb; begin(); }
