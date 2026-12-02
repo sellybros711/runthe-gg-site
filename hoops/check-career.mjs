@@ -2778,14 +2778,23 @@ async function browser() {
         const abs = (x) => new URL(x, link.href).href, icons = m.icons || [];
         const got = await Promise.all(icons.map(async (i) => { const q = await fetch(abs(i.src)); return { sizes: i.sizes, purpose: i.purpose || 'any', ok: q.ok && /image\/png/.test(q.headers.get('content-type') || '') }; }));
         const meta = (document.querySelector('meta[name="theme-color"]') || {}).content;
+        /* the icon's Continue career shortcut, resolved the way a launcher resolves it */
+        const sc = (m.shortcuts || []).find((x) => /continue career/i.test(x.name || ''));
+        const scut = sc ? { url: abs(sc.url), icons: await Promise.all((sc.icons || []).map(async (i) => { const q = await fetch(abs(i.src)); return q.ok && /image\/png/.test(q.headers.get('content-type') || ''); })),
+          known: (sc.icons || []).every((i) => icons.some((j) => abs(j.src) === abs(i.src))) } : null;
         return { link: true, json: true, name: m.name, short: m.short_name, start: abs(m.start_url), scope: abs(m.scope), here: new URL('./', location.href).href, display: m.display,
-          theme: m.theme_color, bg: m.background_color, meta, icons: got };
+          theme: m.theme_color, bg: m.background_color, meta, icons: got, scut };
       });
       const hex = /^#[0-9a-f]{6}$/i;
       ok(man.json && man.name && man.short && man.start === man.here && man.scope === man.here && man.display === 'standalone' && hex.test(man.theme) && hex.test(man.bg) && man.meta === man.theme,
         `the manifest is valid: a name, standalone, start and scope at hoops/, and the theme color the page wears (${man.name}, ${man.display}, ${man.theme})`);
       ok(man.icons && ['192x192', '512x512'].every((sz) => man.icons.some((i) => i.sizes === sz && i.ok && /any/.test(i.purpose))) && man.icons.some((i) => /maskable/.test(i.purpose) && i.ok),
         `and its icons are there: 192, 512 and a maskable one (${(man.icons || []).map((i) => i.sizes + (i.ok ? '' : ' missing')).join(', ')})`);
+      /* the Continue career shortcut: there, inside hoops/, on ?go=career, wearing the game's own icon */
+      const scu = man.scut ? new URL(man.scut.url) : null;
+      ok(!!scu && scu.origin === base && scu.href.indexOf(man.scope) === 0 && scu.pathname === '/hoops/' && scu.searchParams.get('go') === 'career',
+        `the manifest has a Continue career shortcut, inside hoops/, opening /hoops/?go=career (${scu ? scu.pathname + scu.search : 'none'})`);
+      ok(!!man.scut && man.scut.icons.length > 0 && man.scut.icons.every(Boolean) && man.scut.known, `and it wears the game's existing icons (${man.scut ? man.scut.icons.length : 0})`);
       /* the service worker: on hoops/, and nowhere else */
       const reg = await page.evaluate(async () => { if (!navigator.serviceWorker) return null; const r = await Promise.race([navigator.serviceWorker.ready, new Promise((d) => setTimeout(() => d(null), 8000))]); return r ? { scope: r.scope, url: r.active && r.active.scriptURL } : null; });
       ok(!!reg && reg.scope === base + '/hoops/' && /\/hoops\/sw\.js$/.test(reg.url || ''), `the service worker registers on the game's page, scoped to hoops/ (${reg ? reg.scope : 'none'})`);
@@ -2822,6 +2831,24 @@ async function browser() {
       /* no install prompt, ever, from the game */
       const prompt = await page.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); window.dispatchEvent(e); return { held: e.defaultPrevented, words: /\binstall\b/i.test(document.body.innerText) }; });
       ok(prompt.held && !prompt.words, `nothing prompts to install: the browser's offer is held back and the game never asks (held ${prompt.held}, words ${prompt.words})`);
+      /* the shortcut, opened as the launcher opens it: with nothing saved it is the front page,
+         with a career saved it is that career. The URL is the manifest's, not written here. */
+      if (scu) {
+        const viaShortcut = async () => {
+          await page.close().catch(() => {}); page = await newPage();
+          await page.goto(scu.href, { waitUntil: 'domcontentloaded' }); await ready();
+          await page.waitForFunction(() => !/go=career/.test(location.search), null, { timeout: 15000 }).catch(() => {});
+          await page.waitForTimeout(400);
+          return page.evaluate(() => { const a = document.querySelector('.screen.active'); return { scr: a ? a.id : null, cur: !!RTF_CAREER_UI.state().cur, builder: !!document.querySelector('#cr-go') }; });
+        };
+        let at = await viaShortcut();
+        ok(at.scr === 's-home' && !at.cur, `the shortcut with no career saved lands on the front page (${at.scr})`);
+        await page.evaluate(() => document.querySelector('#b-career').click());
+        await page.waitForSelector('#cr-go'); await page.click('#cr-go');
+        await page.waitForFunction(() => !!RTF_CAREER_UI.state().cur, null, { timeout: 15000 }).catch(() => {});
+        at = await viaShortcut();
+        ok(at.scr === 's-car' && at.cur && !at.builder, `and with a career saved it opens into Career (${at.scr}, builder ${at.builder})`);
+      } else ok(false, 'the shortcut is there to open');
       ok(boom.length === 0, `no page errors on the installed walk (${boom.join(' | ') || 'none'})`);
     } finally {
       await ctx.close();
