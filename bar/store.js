@@ -155,13 +155,24 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
         return 'server';
       });
     },
+    /* an earlier bar this phone still holds that is further on than the one in play: the menu offers it back */
+    older() { const d = read(), m = furthest(d); return m && m !== d.bar && m.night > d.bar.night ? brief(m) : null; },
+    /* the player asked for it from the menu: the same question as at sign in */
+    offerOlder() {
+      const d = read(), m = furthest(d);
+      if (!m || m.night <= d.bar.night) return false;
+      d.conflict = { mine: brief(m), server: brief(d.bar), mineBar: m, serverBar: d.bar };
+      write(); return true;
+    },
     /* two bars, and the player said which to keep */
     conflict() { const c = read().conflict; return c ? { mine: c.mine, server: c.server } : null; },
     async choose(which) {
       const d = read(), c = d.conflict;
       if (!c) return null;
       if (which === 'server') { backup(c.mineBar); d.bar = clean(c.serverBar); d.queue = []; d.kept = true; d.start = { seed: d.bar.seed, night: d.bar.night }; d.conflict = null; write(); return d.bar; }
-      /* keep this device's: the account's bar is replaced with it (the server checks it against the game's limits) */
+      /* keep this device's: signed in, the account's bar is replaced with it (the server checks it against the
+         game's limits); a guest just plays it here */
+      if (!who() || !d.uid) { backup(d.bar); d.bar = clean(c.mineBar); d.queue = []; d.kept = false; d.conflict = null; write(); return d.bar; }
       const r = await call('replace', { bar: c.mineBar });
       if (!r || r.status !== 200 || !r.body || !r.body.bar) return null;
       backup(c.serverBar);

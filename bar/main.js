@@ -34,6 +34,9 @@ function paintAcct(note) {
     : 'Playing as a guest. Your bar is saved on this device. Sign in to keep it on any phone.';
   el.textContent = note || line;
   const b = $('signBtn'); if (b) b.style.display = s && s.signedIn ? 'none' : '';
+  /* a bar further on than this one is still on this phone (an older save, or one set aside): offer it back */
+  const o = store.older(), ob = $('olderBtn');
+  if (ob) { ob.style.display = o ? '' : 'none'; if (o) ob.textContent = 'Bring back your bar from night ' + o.night; }
 }
 /* a night was filed (or kept): the server's bar is the bar, so a new night that has not started plays on it */
 function took() {
@@ -42,14 +45,18 @@ function took() {
   paintAcct();
 }
 /* TWO BARS: the account's is behind this phone's. Nothing is swapped until the player picks. */
-function showChoose() {
+function showChoose(fromMenu) {
   const c = store.conflict(), el = $('choose');
   if (!c) { el.classList.remove('on'); return; }
   const line = (b) => 'Night ' + b.night + ' · ' + money(b.cash) + (b.name ? ' · ' + b.name : '');
-  $('chooseBtns').innerHTML = '<button class="btn" data-keep="mine"><span>Keep this phone\'s bar</span><small>' + line(c.mine) + '</small></button>' +
-    '<button class="btn ghost" data-keep="server"><span>Use my account\'s bar</span><small>' + line(c.server) + '</small></button>';
+  const signed = !!auth();
+  $('choose').querySelector('h2').textContent = fromMenu ? 'An earlier bar' : 'Two bars found';
+  $('choose').querySelector('p').textContent = fromMenu ? 'This phone kept a bar that got further than this one.' : 'This phone has a bar your account does not. Which one do you keep?';
+  $('chooseBtns').innerHTML = '<button class="btn" data-keep="mine"><span>' + (fromMenu ? 'Bring it back' : 'Keep this phone\'s bar') + '</span><small>' + line(c.mine) + '</small></button>' +
+    '<button class="btn ghost" data-keep="server"><span>' + (fromMenu ? 'Keep the one I am playing' : signed ? 'Use my account\'s bar' : 'Keep the one I am playing') + '</span><small>' + line(c.server) + '</small></button>';
   el.classList.add('on'); paused = true;
 }
+$('olderBtn').addEventListener('click', () => { if (store.offerOlder()) { $('menu').classList.remove('on'); $('scrim').classList.remove('on'); showChoose(true); } });
 $('chooseBtns').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-keep]'); if (!b) return;
   for (const x of $('chooseBtns').querySelectorAll('button')) x.disabled = true;

@@ -43,3 +43,5 @@ jobs:
           npx playwright install --with-deps chromium
       - name: A whole night at 390x844 and 1440x900
         run: node bar/test/check-browser.mjs
+      - name: Saves signed in, refresh included (a bar further on is never swapped)
+        run: node bar/test/check-saves-browser.mjs
