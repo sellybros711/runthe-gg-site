@@ -10,10 +10,14 @@
  * Drawing only: the fill is the sim's (S.player.fill). This file is handed
  * the bar top's colour and the drinks; it imports nothing from the game. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { glow } from './room.js?v=4';
+import { glow } from './room.js?v=5';
+import { studio, chrome as chromeOf, lacquer, handleGeometry } from './look.js?v=1';
 
-export function createPov(cfg) {
+/* THE RENDERED LOOK (the owner, 2026-12-02): this set is lit like the brand mark. Chrome, the lacquered bar
+   top, the glass and the beer reflect the studio in look.js at full strength. */
+export function createPov(cfg, renderer) {
   const scene = new THREE.Scene();
+  if (renderer) { scene.environment = studio(renderer); scene.environmentIntensity = 1; }
   scene.background = new THREE.Color(0x140c0a);
   scene.fog = new THREE.Fog(0x140c0a, 6, 14);
   const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 40);
@@ -26,9 +30,9 @@ export function createPov(cfg) {
   const rim = new THREE.PointLight(0xff5a9a, 4, 6, 1.5); rim.position.set(-1.6, 1.6, -2.4); scene.add(rim);
 
   /* the bar top, and the back bar out of focus behind it */
-  const topMat = new THREE.MeshStandardMaterial({ color: 0x3a1f12, roughness: 0.5, metalness: 0.1 });
+  const topMat = lacquer({ color: 0x3a1f12, roughness: 0.45, metalness: 0.1 });
   const top = new THREE.Mesh(new THREE.BoxGeometry(6, 0.12, 2.4), topMat); top.position.set(0, -0.06, 0.2); scene.add(top);
-  const drip = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.04, 0.8), new THREE.MeshStandardMaterial({ color: 0x8a9298, metalness: 0.8, roughness: 0.35 })); drip.position.set(0, 0.02, 0); scene.add(drip);
+  const drip = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.04, 0.8), new THREE.MeshStandardMaterial({ color: 0x8a9298, metalness: 0.95, roughness: 0.22 })); drip.position.set(0, 0.02, 0); scene.add(drip);
   const backWall = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), new THREE.MeshStandardMaterial({ color: 0x2a1812, roughness: 1 })); backWall.position.set(0, 2, -4.5); scene.add(backWall);
   const bokehCols = [0xff5a9a, 0xffb060, 0xffe0a8, 0x5ad6ff, 0xffb060, 0xff8a3d];
   for (let i = 0; i < 22; i++) {
@@ -36,22 +40,29 @@ export function createPov(cfg) {
     g.position.set(-4 + (i * 53 % 80) / 10, 0.9 + (i * 29 % 25) / 10, -3.6 - (i % 4) * 0.2); scene.add(g);
   }
   for (let i = 0; i < 14; i++) {
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.55, 8), new THREE.MeshStandardMaterial({ color: [0x3f7a3a, 0x7a3a22, 0xc9a24a, 0x2b4a7a, 0xd8d0c0][i % 5], roughness: 0.2, transparent: true, opacity: 0.6 }));
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.55, 20), new THREE.MeshPhysicalMaterial({ color: [0x3f7a3a, 0x7a3a22, 0xc9a24a, 0x2b4a7a, 0xd8d0c0][i % 5], roughness: 0.08, clearcoat: 1, transparent: true, opacity: 0.7 }));
     b.position.set(-3 + i * 0.45, 1.25, -3.2); scene.add(b);
   }
 
-  /* THE TAP: a chrome tower, a spout, a handle you pull toward you */
-  const chrome = new THREE.MeshStandardMaterial({ color: 0xd0d6da, metalness: 0.6, roughness: 0.25, emissive: 0x1a1a1a });
+  /* THE TAP, as in the brand mark: a chrome tower, a spout that bends down to the nozzle, and a lacquered
+     handle with gold bands that you pull toward you */
+  const chrome = chromeOf();
   const tap = new THREE.Group(); scene.add(tap);
-  const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 1.7, 16), chrome); tower.position.set(0, 0.85, -0.55); tap.add(tower);
-  const spout = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.5), chrome); spout.position.set(0, 1.42, -0.32); tap.add(spout);
-  const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.14, 10), chrome); nozzle.position.set(0, 1.33, -0.1); tap.add(nozzle);
+  const towerPts = [[0, 0], [0.19, 0], [0.19, 0.04], [0.15, 0.08], [0.13, 0.2], [0.13, 1.55], [0.16, 1.6], [0.16, 1.68], [0.1, 1.72], [0, 1.72]];
+  const tower = new THREE.Mesh(new THREE.LatheGeometry(towerPts.map(([r, y]) => new THREE.Vector2(r, y)), 40), chrome); tower.position.set(0, 0, -0.55); tap.add(tower);
+  const bend = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 1.45, -0.45), new THREE.Vector3(0, 1.45, -0.1), new THREE.Vector3(0, 1.38, -0.1));
+  const spout = new THREE.Mesh(new THREE.TubeGeometry(bend, 24, 0.045, 20), chrome); tap.add(spout);
+  const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.1, 24), chrome); nozzle.position.set(0, 1.33, -0.1); tap.add(nozzle);
+  const nozRing = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.01, 10, 28), chrome); nozRing.rotation.x = Math.PI / 2; nozRing.position.set(0, 1.285, -0.1); tap.add(nozRing);
   const pivot = new THREE.Group(); pivot.position.set(0, 1.5, -0.4); tap.add(pivot);
-  const handleMat = new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.4 });
-  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.62, 0.13), handleMat); handle.position.y = 0.33; pivot.add(handle);
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.08, 24), chrome); collar.position.y = 0.02; pivot.add(collar);
+  const handleMat = lacquer({ color: 0xf2c14e, roughness: 0.28 });
+  const handle = new THREE.Mesh(handleGeometry(), handleMat); handle.scale.set(0.62, 0.62, 0.62); handle.position.y = 0.05; pivot.add(handle);
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xffb43d, metalness: 0.75, roughness: 0.22 });
+  for (const y of [0.13, 0.6]) { const r = new THREE.Mesh(new THREE.TorusGeometry(y < 0.3 ? 0.073 : 0.089, 0.012, 10, 32), goldMat); r.rotation.x = Math.PI / 2; r.position.y = y; pivot.add(r); }
   const labelCan = document.createElement('canvas'); labelCan.width = 64; labelCan.height = 256;
   const labelTex = new THREE.CanvasTexture(labelCan); labelTex.colorSpace = THREE.SRGBColorSpace;
-  const label = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.48), new THREE.MeshBasicMaterial({ map: labelTex, transparent: true })); label.position.set(0, 0.33, 0.068); pivot.add(label);
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.36), new THREE.MeshBasicMaterial({ map: labelTex, transparent: true })); label.position.set(0, 0.36, 0.083); label.rotation.x = -0.05; pivot.add(label);
   /* your hand on the handle */
   const skin = new THREE.MeshStandardMaterial({ color: 0xe0b08a, roughness: 0.6 });
   const hand = new THREE.Group(); scene.add(hand);
@@ -103,13 +114,13 @@ export function createPov(cfg) {
      through it, the stream arcs out of a bottle under gravity, and splashes
      and drips are little particles. All of it is drawing: the fill is the
      sim's, smoothed between its ticks. */
-  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.2, side: THREE.DoubleSide, clearcoat: 1, depthWrite: false });
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.16, side: THREE.DoubleSide, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2.2, depthWrite: false });
   const levelPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
   const foamTop = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0), foamBottom = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-  const liquidMat = new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.15, transparent: true, opacity: 0.88, emissive: 0x3a2400, emissiveIntensity: 0.3, clippingPlanes: [levelPlane], side: THREE.DoubleSide });
-  const foamMat = new THREE.MeshStandardMaterial({ color: 0xfff6e2, roughness: 0.95, clippingPlanes: [foamTop, foamBottom], side: THREE.DoubleSide });
+  const liquidMat = new THREE.MeshPhysicalMaterial({ color: 0xf2c14e, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.92, emissive: 0x5a2c00, emissiveIntensity: 0.35, clippingPlanes: [levelPlane], side: THREE.DoubleSide });
+  const foamMat = new THREE.MeshStandardMaterial({ color: 0xfff6e6, roughness: 0.85, clippingPlanes: [foamTop, foamBottom], side: THREE.DoubleSide });
   const surfMat = new THREE.MeshStandardMaterial({ color: 0xf6d27a, roughness: 0.25, transparent: true, opacity: 0.95, emissive: 0x3a2400, emissiveIntensity: 0.25, side: THREE.DoubleSide });
-  const streamMat = new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.1, transparent: true, opacity: 0.85, emissive: 0x3a2400, emissiveIntensity: 0.35 });
+  const streamMat = new THREE.MeshPhysicalMaterial({ color: 0xf2c14e, roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.9, emissive: 0x7a3a00, emissiveIntensity: 0.45 });
   const bubbleMat = new THREE.MeshBasicMaterial({ color: 0xfff8e0, transparent: true, opacity: 0.55, clippingPlanes: [levelPlane] });
   const dropMat = new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.1, transparent: true, opacity: 0.9 });
   const iceMat = new THREE.MeshPhysicalMaterial({ color: 0xeef8ff, roughness: 0.1, transparent: true, opacity: 0.5, clearcoat: 1, depthWrite: false });
@@ -172,7 +183,7 @@ export function createPov(cfg) {
 
   /* the tray beside the glass: three spots, and a glass on each that is poured */
   const tray = new THREE.Group(); tray.position.set(0.95, 0.0, 0.42); scene.add(tray);
-  const trayMat = new THREE.MeshStandardMaterial({ color: 0x2c2c2e, metalness: 0.6, roughness: 0.35 });
+  const trayMat = new THREE.MeshStandardMaterial({ color: 0x3a3a3c, metalness: 0.95, roughness: 0.2 });
   const trayDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.035, 32), trayMat); trayDisc.position.y = 0.018; tray.add(trayDisc);
   const trayRim = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.02, 6, 40), trayMat); trayRim.rotation.x = Math.PI / 2; trayRim.position.y = 0.04; tray.add(trayRim);
   const SLOTS = [[-0.24, 0.12], [0.24, 0.12], [0, -0.22]];
@@ -187,7 +198,7 @@ export function createPov(cfg) {
   function makeGlass(kind) {
     while (glassG.children.length) { const c = glassG.children[0]; glassG.remove(c); if (c.geometry && c.geometry !== surfGeo) c.geometry.dispose(); }
     const s = S0 = shape[kind]; kindNow = kind;
-    const wall = new THREE.Mesh(new THREE.CylinderGeometry(s.r1, s.r0, s.h, 32, 1, true), glassMat); wall.position.y = s.h / 2;
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(s.r1, s.r0, s.h, 48, 1, true), glassMat); wall.position.y = s.h / 2;
     const base = new THREE.Mesh(new THREE.CylinderGeometry(s.r0, s.r0, 0.05, 32), glassMat); base.position.y = 0.025;
     liquid = new THREE.Mesh(new THREE.CylinderGeometry(s.r1 * 0.94, s.r0 * 0.94, s.h * 0.96, 32), liquidMat); liquid.position.y = 0.03 + s.h * 0.48;
     foam = new THREE.Mesh(new THREE.CylinderGeometry(s.r1 * 0.95, s.r0 * 0.95, s.h * 0.96, 32), foamMat); foam.position.y = liquid.position.y;

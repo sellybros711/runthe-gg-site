@@ -80,7 +80,7 @@ export function createPeople(THREE, scene, opt) {
   for (const g of [G.head, G.face, G.brows, ...HAIR]) g.scale(HEAD_K, HEAD_K, HEAD_K);
 
   /* ---------------------------------------------------------------- the instanced parts */
-  const mat = (o) => new THREE.MeshStandardMaterial({ roughness: 0.75, ...o });
+  const mat = (o) => new THREE.MeshStandardMaterial({ roughness: 0.6, ...o });   // a soft satin finish under the studio light
   const part = (geo, m, n) => { const x = new THREE.InstancedMesh(geo, m, n); x.castShadow = true; x.count = 0; x.frustumCulled = false; scene.add(x); return x; };
   const P = {
     torso: part(G.torso, mat({ roughness: 0.85 }), MAXF), pelvis: part(G.pelvis, mat({ roughness: 0.85 }), MAXF),

@@ -30,6 +30,9 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
 - **The room is the bar's layout.** `buildMap(layout)` makes the room; decorating and expanding are sim
   commands after hours (`expand`, `style`, `place`, `hang`, `move`, `remove`, `rename`, `hire`), so a
   replay builds the same room. A layout change must keep an older saved bar loading (`upgradeBar`).
+- **The rendered look** (the owner, 2026-12-02: "I want our game to have the same rendered 3d look to it", of
+  the 3D pour mark). Everything shiny reflects the one studio in `bar/look.js`, the light the mark was rendered
+  in: chrome taps with lacquered handles, a lacquered bar top, glass bottles and pints. Keep new pieces in it.
 - **The pour is up close** (the owner, 2026-11-30): at a tap or the speed rail the camera drops to the
   glass from the bartender's eyes. No pop-up glass at the bottom.
 - **What a thing needs is shown and enforced** (the owner, 2026-12-01). An event, big night or hire with

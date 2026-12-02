@@ -9,11 +9,15 @@
  * follows the bartender, and a drag pans it. At a tap or the speed rail it
  * swoops down into the pour (pov.js), and back out when the drink is poured.
  *
+ * THE RENDERED LOOK (the owner, 2026-12-02): the room and the close-up both reflect the studio in look.js,
+ * the light the brand mark was rendered in. The room takes it softly, so the bar keeps its dim evening.
+ *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot } from './room.js?v=4';
-import { createPeople } from './people.js?v=1';
-import { createPov } from './pov.js?v=9';
+import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=5';
+import { createPeople } from './people.js?v=2';
+import { createPov } from './pov.js?v=10';
+import { studio, chrome, pintGeometry } from './look.js?v=1';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=4';
 
 const TAU = Math.PI * 2;
@@ -36,7 +40,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x120c0b);
   const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 140);
-  const pov = createPov(cfg);
+  scene.environment = studio(renderer); scene.environmentIntensity = 0.6;
+  const pov = createPov(cfg, renderer);
 
   scene.add(new THREE.HemisphereLight(0x8a6a58, 0x20140f, 0.55));
   const key = new THREE.SpotLight(0xffc48a, 90, 30, 0.95, 0.65, 1.1);
@@ -86,7 +91,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
 
   /* ---------------------------------------------------------------- the upgrades */
   const flat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.05 });
-  const shiny = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.75 });
+  const shiny = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.95 });
+  const chromeMat = chrome();
   const ups = {};
   for (const id of upgrades) ups[id] = { piv: new THREE.Group(), rise: -1, anim: null, built: false };
   for (const id in ups) { ups[id].piv.visible = false; scene.add(ups[id].piv); }
@@ -98,9 +104,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       let at;
       if (id === 'tap3') {
         const s = S.tap2;
-        m.box(cn.x0 + 0.1, cn.x0 + 0.24, s.y - 0.08, s.y + 0.08, 1.1, 1.55, 0xc7ccd1);
-        m.box(cn.x0 + 0.1, cn.x0 + 0.24, s.y - 0.08, S.tap1.y, 1.5, 1.6, 0xc7ccd1);
-        b.box(cn.x0 + 0.02, cn.x0 + 0.12, s.y - 0.05, s.y + 0.05, 1.55, 1.85, new THREE.Color(cfg.drinks[s.drink].color).getHex());
+        g.add(tapTower(cn.x0, s.y, new THREE.Color(cfg.drinks[s.drink].color), chromeMat));
+        m.box(cn.x0 + 0.06, cn.x0 + 0.3, s.y - 0.12, s.y + 0.12, 1.02, 1.11, 0x8a9298);
         at = [cn.x0 + 0.2, s.y];
       } else if (id === 'jukebox') {
         const x = map.pads.jukebox.x, y = 13.65;
@@ -228,8 +233,9 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   const MAXF = 64;
   const part = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = true; m.count = 0; m.frustumCulled = false; scene.add(m); return m; };
   const P_ = {
-    glass: part(new THREE.CylinderGeometry(0.05, 0.04, 0.16, 8), new THREE.MeshStandardMaterial({ roughness: 0.2, transparent: true, opacity: 0.88 }), MAXF + 80),
-    tray: part(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 14), new THREE.MeshStandardMaterial({ color: 0x2a2a2a, metalness: 0.6, roughness: 0.4 }), 4),
+    /* a nonic pint, the mark's shape, the drink's colour under a clear coat */
+    glass: part(pintGeometry(14).scale(0.14, 0.16, 0.14), new THREE.MeshPhysicalMaterial({ roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.04, transparent: true, opacity: 0.92 }), MAXF + 80),
+    tray: part(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 28), new THREE.MeshStandardMaterial({ color: 0x3a3a3c, metalness: 0.95, roughness: 0.2 }), 4),
   };
   /* THE PEOPLE: one rig, posed per person, drawn instanced (people.js) */
   const people = createPeople(THREE, scene, { W, Zof, C, MAXF });
@@ -253,7 +259,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   const GREEN = new THREE.Color(0x4fc23a); let green = false;
   function putGlass(x, y, z, d, fill) {
     if (ng >= P_.glass.instanceMatrix.count) return;
-    gp.set(x, y, z); gs.set(1, Math.max(0.15, Math.min(1, fill == null ? 1 : fill)), 1);
+    gp.set(x, y - 0.08, z); gs.set(1, Math.max(0.15, Math.min(1, fill == null ? 1 : fill)), 1);
     gm.compose(gp, gq, gs); P_.glass.setMatrixAt(ng, gm); P_.glass.setColorAt(ng, green && cfg.drinks[d] && cfg.drinks[d].kind === 'beer' ? GREEN : DRINK_COL[d] || DRINK_COL.lager); ng++;
   }
 

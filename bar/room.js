@@ -5,12 +5,14 @@
  * the layout's styles; buildDecor() bakes every placed piece into three
  * meshes (matte, shiny and glowing), so a room full of decor is still a
  * handful of draw calls. Both are rebuilt when the layout changes, which only
- * happens after hours.
+ * happens after hours. Metal is chrome, the bar top and the vinyl are lacquered and the bottles are glass, and
+ * all of it reflects the studio in look.js, the light the brand mark was rendered in.
  *
  * Coordinates: the sim's x (west to east) and y (south to north) on the
  * floor; three's X = x - 4, Z = 7 - y, Y up. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { cellsOf } from './map.js?v=4';
+import { chrome, lacquer, handleGeometry } from './look.js?v=1';
 
 export const W = (x) => x - 4, Zof = (y) => 7 - y;
 const TAU = Math.PI * 2;
@@ -57,6 +59,22 @@ export class Batch {
     g.computeVertexNormals();
     return new THREE.Mesh(g, mat);
   }
+}
+
+/* A TAP on the bar: a chrome column and arm, a nozzle over the drip line, and a lacquered handle in the drink's
+   colour with a gold band. Used for the two starting taps and the third. */
+const tapParts = { col: new THREE.CylinderGeometry(0.045, 0.055, 0.4, 20), arm: new THREE.CylinderGeometry(0.03, 0.03, 0.15, 16), noz: new THREE.CylinderGeometry(0.022, 0.028, 0.08, 16), collar: new THREE.CylinderGeometry(0.04, 0.045, 0.05, 20), band: new THREE.TorusGeometry(0.043, 0.008, 8, 24), handle: handleGeometry() };
+const gold = new THREE.MeshStandardMaterial({ color: 0xffb43d, metalness: 0.7, roughness: 0.25 });
+export function tapTower(x, y, color, chromeMat) {
+  const g = new THREE.Group(), X = W(x), Z = Zof(y);
+  const put = (geo, mat, px, py, rz) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, Z); if (rz) m.rotation.z = rz; m.castShadow = true; g.add(m); return m; };
+  put(tapParts.col, chromeMat, X + 0.17, 1.3);
+  put(tapParts.arm, chromeMat, X + 0.1, 1.5, Math.PI / 2);
+  put(tapParts.noz, chromeMat, X + 0.035, 1.46);
+  put(tapParts.collar, chromeMat, X + 0.06, 1.545);
+  const h = put(tapParts.handle, lacquer({ color }), X + 0.06, 1.57); h.scale.set(0.32, 0.3, 0.32);
+  const b = put(tapParts.band, gold, X + 0.06, 1.57 + 0.3 * 0.88); b.rotation.x = Math.PI / 2;
+  return g;
 }
 
 export function canvasTex(w, h, draw, repeat) {
@@ -111,12 +129,15 @@ const leopardTex = canvasTex(128, 128, (g, w, h) => { const r = grain(7); g.fill
 export function buildRoom(map, layout, cfg) {
   const group = new THREE.Group();
   const st = layout.styles, W8 = map.w;
-  const flat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.05 });
-  const shiny = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.75 });
-  const out = { group, mats: [flat, shiny] };
+  const flat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.66, metalness: 0.05 });
+  const shiny = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.95 });
+  const varnish = lacquer({ vertexColors: true, roughness: 0.42 });
+  const bottleGlass = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03, transparent: true, opacity: 0.9 });
+  const chromeMat = chrome();
+  const out = { group, mats: [flat, shiny, varnish, bottleGlass, chromeMat] };
 
   /* the floor, the patio's pavers */
-  const fw = W8 + 0.4, floor = new THREE.Mesh(new THREE.PlaneGeometry(fw, 14.4), new THREE.MeshStandardMaterial({ map: surfTex('floor', st.floor, [fw / 2, 7.2 / 1]), roughness: 0.55, metalness: 0.05 }));
+  const fw = W8 + 0.4, floor = new THREE.Mesh(new THREE.PlaneGeometry(fw, 14.4), new THREE.MeshStandardMaterial({ map: surfTex('floor', st.floor, [fw / 2, 7.2 / 1]), roughness: 0.38, metalness: 0.05 }));
   floor.rotation.x = -Math.PI / 2; floor.position.set(W(fw / 2), 0, Zof(7)); floor.receiveShadow = true; group.add(floor);
   /* the sidewalk in front of the door, below the cutaway south wall */
   const walk = new THREE.Mesh(new THREE.PlaneGeometry(fw + (map.patio ? 4.8 : 0), 2.4), new THREE.MeshStandardMaterial({ color: 0x3a3836, roughness: 0.95 }));
@@ -132,12 +153,12 @@ export function buildRoom(map, layout, cfg) {
   if (map.patio) { eastPart(-0.2, 6.2); eastPart(9.8, 14.2); const lintel = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.7), sideMat); lintel.rotation.y = -Math.PI / 2; lintel.position.set(W(W8 + 0.2), wallH - 0.35, Zof(8)); group.add(lintel); }
   else eastPart(-0.2, 14.2);
 
-  const B = new Batch(), M = new Batch(), G = new Batch();
+  const B = new Batch(), M = new Batch(), G = new Batch(), T = new Batch(), Bt = new Batch();
   const cn = map.counter, S = map.stations;
   const [topCol, topMetal] = LOOK.bartop[st.bartop] || LOOK.bartop.walnut;
   /* the bar: a wooden front, a top that overhangs, a brass foot rail, the south end wrapping to the wall */
   B.box(cn.x0, cn.x1, cn.y0, cn.y1, 0, 1.02, 0x6b3f22);
-  const topBatch = topMetal > 0.5 ? M : B;
+  const topBatch = topMetal > 0.5 ? M : T;
   topBatch.box(cn.x0 - 0.08, cn.x1 + 0.18, cn.y0 - 0.12, cn.y1 + 0.12, 1.02, 1.1, topCol);
   for (let y = cn.y0 + 0.4; y < cn.y1; y += 0.8) B.box(cn.x1 - 0.02, cn.x1 + 0.02, y, y + 0.04, 0.1, 1.0, 0x5e3a22);
   M.box(cn.x1 + 0.22, cn.x1 + 0.27, cn.y0, cn.y1, 0.22, 0.27, 0xc99a4a);
@@ -150,25 +171,23 @@ export function buildRoom(map, layout, cfg) {
   let bi = 0;
   for (const h of [1.45, 2.0]) for (let y = cn.y0 + 0.3; y < 12.7; y += 0.28) {
     const c = bottleCols[(bi++ * 5) % bottleCols.length], tall = 0.32 + ((bi * 7) % 5) * 0.03;
-    M.cyl(0.18, y, 0.07, h, h + tall, c, 6); M.cyl(0.18, y, 0.028, h + tall, h + tall + 0.1, c, 5);
+    Bt.cyl(0.18, y, 0.07, h, h + tall, c, 12); Bt.cyl(0.18, y, 0.028, h + tall, h + tall + 0.1, c, 10);
   }
   /* the stations: ice bin, taps, the speed rail, the sink, the register and the phone */
   B.box(1.95, 2.1, S.ice.y - 0.45, S.ice.y + 0.45, 0, 0.9, 0x9aa1a6);
   B.box(cn.x0 + 0.02, cn.x0 + 0.5, S.ice.y - 0.4, S.ice.y + 0.4, 0.98, 1.12, 0xe9f4fa, 0xf4fbff);
-  for (const id of ['tap0', 'tap1']) { const s = S[id]; M.box(cn.x0 + 0.1, cn.x0 + 0.24, s.y - 0.08, s.y + 0.08, 1.1, 1.55, 0xc7ccd1); }
-  M.box(cn.x0 + 0.1, cn.x0 + 0.24, S.tap0.y - 0.08, S.tap1.y + 0.08, 1.5, 1.6, 0xc7ccd1);
-  B.box(cn.x0 + 0.02, cn.x0 + 0.12, S.tap0.y - 0.05, S.tap0.y + 0.05, 1.55, 1.85, new THREE.Color(cfg.drinks[S.tap0.drink].color).getHex());
-  B.box(cn.x0 + 0.02, cn.x0 + 0.12, S.tap1.y - 0.05, S.tap1.y + 0.05, 1.55, 1.85, new THREE.Color(cfg.drinks[S.tap1.drink].color).getHex());
+  for (const id of ['tap0', 'tap1']) group.add(tapTower(cn.x0, S[id].y, new THREE.Color(cfg.drinks[S[id].drink].color), chromeMat));
+  M.box(cn.x0 + 0.06, cn.x0 + 0.3, S.tap0.y - 0.12, S.tap1.y + 0.12, 1.02, 1.11, 0x8a9298);   // the drip tray under them
   B.box(cn.x0 + 0.05, cn.x0 + 0.35, S.shot.y - 0.5, S.shot.y + 0.5, 0.85, 0.98, 0x5a5f64);
-  for (let i = 0; i < 4; i++) M.cyl(cn.x0 + 0.2, S.shot.y - 0.36 + i * 0.24, 0.06, 0.98, 1.3, [0xc98a3a, 0xe0e0d0, 0x8a3a22, 0x3a6a3a][i], 6);
+  for (let i = 0; i < 4; i++) { const c = [0xc98a3a, 0xe0e0d0, 0x8a3a22, 0x3a6a3a][i], y = S.shot.y - 0.36 + i * 0.24; Bt.cyl(cn.x0 + 0.2, y, 0.06, 0.98, 1.24, c, 12); Bt.cyl(cn.x0 + 0.2, y, 0.022, 1.24, 1.34, c, 10); }
   M.box(cn.x0 + 0.02, cn.x0 + 0.55, S.sink.y - 0.4, S.sink.y + 0.4, 1.0, 1.1, 0xa9b0b5);
-  M.cyl(cn.x0 + 0.3, S.sink.y + 0.25, 0.025, 1.1, 1.45, 0xc7ccd1, 6);
+  M.cyl(cn.x0 + 0.3, S.sink.y + 0.25, 0.025, 1.1, 1.45, 0xc7ccd1, 14);
   B.box(cn.x0 + 0.05, cn.x0 + 0.6, S.phone.y - 0.35, S.phone.y + 0.35, 1.1, 1.45, 0x2a2a2a, 0x3a3a3a);
   B.box(0.05, 0.45, S.phone.y - 0.15, S.phone.y + 0.15, 1.6, 1.85, 0x111111);
   /* stools: chrome posts; the seats are their own mesh so the vinyl can be any colour or pattern */
-  for (const y of map.stools) { M.cyl(map.stoolX, y, 0.05, 0, 0.72, 0xc7ccd1, 8); M.cyl(map.stoolX, y, 0.22, 0.02, 0.05, 0xc7ccd1, 10); }
-  const seatGeo = new THREE.CylinderGeometry(0.26, 0.26, 0.1, 14);
-  const seatMat = st.stools === 'leopard' ? new THREE.MeshStandardMaterial({ map: leopardTex, roughness: 0.6 }) : new THREE.MeshStandardMaterial({ color: LOOK.stools[st.stools] || LOOK.stools.red, roughness: 0.45 });
+  for (const y of map.stools) { M.cyl(map.stoolX, y, 0.05, 0, 0.72, 0xc7ccd1, 14); M.cyl(map.stoolX, y, 0.22, 0.02, 0.05, 0xc7ccd1, 20); }
+  const seatGeo = new THREE.CylinderGeometry(0.26, 0.26, 0.1, 28);
+  const seatMat = st.stools === 'leopard' ? new THREE.MeshStandardMaterial({ map: leopardTex, roughness: 0.6 }) : lacquer({ color: LOOK.stools[st.stools] || LOOK.stools.red, roughness: 0.4, clearcoat: 0.7 });
   const seats = new THREE.InstancedMesh(seatGeo, seatMat, map.stools.length);
   const m4 = new THREE.Matrix4();
   map.stools.forEach((y, i) => { m4.makeTranslation(W(map.stoolX), 0.77, Zof(y)); seats.setMatrixAt(i, m4); });
@@ -199,6 +218,7 @@ export function buildRoom(map, layout, cfg) {
   const bm = B.mesh(flat), mm = M.mesh(shiny);
   bm.castShadow = mm.castShadow = true; bm.receiveShadow = mm.receiveShadow = true;
   group.add(bm, mm);
+  for (const [b, mat] of [[T, varnish], [Bt, bottleGlass]]) if (b.p.length) { const m = b.mesh(mat); m.castShadow = true; m.receiveShadow = b === T; group.add(m); }
   if (G.p.length) group.add(G.mesh(new THREE.MeshBasicMaterial({ vertexColors: true })));
   /* the windows on the east wall: night outside, headlights sweeping by */
   const winMat = new THREE.MeshBasicMaterial({ color: 0x0d1c33 });
@@ -208,12 +228,12 @@ export function buildRoom(map, layout, cfg) {
     const sweep = glow(0xfff2c8, 1.1, 0); sweep.position.set(W(W8 + 0.1), 1.7, Zof(y)); group.add(sweep); out.wins.push({ y, sweep });
   }
   /* the pendants over the bar, one every three and a bit metres */
-  const shadeMat = new THREE.MeshStandardMaterial({ color: LOOK.lamps[st.lamps] || LOOK.lamps.green, roughness: 0.5, metalness: st.lamps === 'copper' ? 0.8 : 0.3, side: THREE.DoubleSide, emissive: st.lamps === 'milk' ? 0x8a7a5a : 0x000000 });
+  const shadeMat = lacquer({ color: LOOK.lamps[st.lamps] || LOOK.lamps.green, roughness: 0.4, metalness: st.lamps === 'copper' ? 0.85 : 0.2, side: THREE.DoubleSide, emissive: st.lamps === 'milk' ? 0x8a7a5a : 0x000000 });
   const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffe0a8 });
   out.pendants = [];
   for (const y of map.barExt ? [3.2, 6.4, 9.4, 12.0] : [4.6, 8.0, 11.4]) {
     const L = new THREE.PointLight(0xffa860, 7, 7.5, 1.4); L.position.set(W(2.5), 2.55, Zof(y)); group.add(L);
-    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.3, 14, 1, true), shadeMat); shade.position.set(W(2.5), 2.75, Zof(y)); group.add(shade);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.3, 28, 1, true), shadeMat); shade.position.set(W(2.5), 2.75, Zof(y)); group.add(shade);
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), bulbMat); bulb.position.set(W(2.5), 2.6, Zof(y)); group.add(bulb);
     const g = glow(0xffb060, 1.6, 0.55); g.position.set(W(2.5), 2.5, Zof(y)); group.add(g);
     out.pendants.push(L);
@@ -257,12 +277,12 @@ function drawFloorPiece(B, M, G, it, def) {
     case 'table2': case 'table4': {
       const inset = 0.42;
       B.box(x0 + inset, x1 - inset, y0 + inset, y1 - inset, 0.74, 0.8, wood, 0x6b3f22);
-      M.cyl(cx, cy, 0.05, 0, 0.74, 0x222222, 6);
+      M.cyl(cx, cy, 0.05, 0, 0.74, 0x222222, 14);
       if (it.id === 'table2') { if (c.cw >= c.cd) { chair(x0 + 0.3, cy); chair(x1 - 0.3, cy); } else { chair(cx, y0 + 0.3); chair(cx, y1 - 0.3); } }
       else { chair(x0 + 0.25, cy); chair(x1 - 0.25, cy); chair(cx, y0 + 0.25); chair(cx, y1 - 0.25); }
       break;
     }
-    case 'hightop': M.cyl(cx, cy, 0.05, 0, 1.05, 0x1a1412, 6); B.cyl(cx, cy, 0.36, 1.05, 1.1, 0x3a1f12, 14); break;
+    case 'hightop': M.cyl(cx, cy, 0.05, 0, 1.05, 0x1a1412, 14); B.cyl(cx, cy, 0.36, 1.05, 1.1, 0x3a1f12, 14); break;
     case 'booth': {
       const flat = c.cw >= c.cd, vinyl = 0x8a1f24;
       if (flat) {
@@ -274,7 +294,7 @@ function drawFloorPiece(B, M, G, it, def) {
         B.box(x0 + 0.1, x1 - 0.1, y1 - 0.5, y1 - 0.05, 0, 0.46, vinyl); B.box(x0 + 0.1, x1 - 0.1, y1 - 0.18, y1 - 0.05, 0.46, 1.2, vinyl);
         B.box(x0 + 0.25, x1 - 0.25, cy - 0.4, cy + 0.4, 0.72, 0.78, wood);
       }
-      M.cyl(cx, cy, 0.05, 0, 0.72, 0x222222, 6);
+      M.cyl(cx, cy, 0.05, 0, 0.72, 0x222222, 14);
       break;
     }
     case 'picnic': {
@@ -299,7 +319,7 @@ function drawFloorPiece(B, M, G, it, def) {
     case 'firepit': B.cyl(cx, cy, 0.75, 0, 0.35, 0x6a6560, 14, 0x2a2420); G.cyl(cx, cy, 0.45, 0.35, 0.4, 0xff8a2a, 10); G.cyl(cx, cy, 0.25, 0.4, 0.6, 0xffc85a, 8); break;
     case 'stage': {
       B.box(x0 + 0.05, x1 - 0.05, y0 + 0.05, y1 - 0.05, 0, 0.35, 0x2a1a12, 0x4a2a1a);
-      M.cyl(cx, cy, 0.02, 0.35, 1.6, 0x222222, 6); M.cyl(cx, cy, 0.05, 1.55, 1.68, 0x888888, 8);
+      M.cyl(cx, cy, 0.02, 0.35, 1.6, 0x222222, 14); M.cyl(cx, cy, 0.05, 1.55, 1.68, 0x888888, 8);
       B.box(x0 + 0.2, x0 + 0.6, y1 - 0.5, y1 - 0.1, 0.35, 1.0, 0x1a1a1a, 0x2a2a2a);
       G.box(x0 + 0.1, x1 - 0.1, y1 - 0.12, y1 - 0.06, 2.6, 2.7, 0xff3d8b);
       break;
@@ -333,7 +353,7 @@ export function buildDecor(map, layout, cfg, skip) {
     const def = cfg.items[it.id]; if (!def) continue;
     if (it.gx != null) drawFloorPiece(B, M, G, it, def); else drawWallPiece(B, M, G, map, it);
   }
-  const mats = [new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.8 }), new THREE.MeshBasicMaterial({ vertexColors: true })];
+  const mats = [new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.95 }), new THREE.MeshBasicMaterial({ vertexColors: true })];
   [B, M, G].forEach((b, i) => { if (!b.p.length) return; const m = b.mesh(mats[i]); m.castShadow = i < 2; m.receiveShadow = i === 0; group.add(m); });
   /* a few lights for pieces that make their own: the fire pit, the mirror ball, the arcade */
   for (const it of layout.items) {
@@ -353,7 +373,7 @@ export function buildPiece(map, it, cfg, ghostColor) {
   const group = new THREE.Group();
   const mats = ghostColor != null
     ? [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ color: ghostColor, transparent: true, opacity: 0.55, depthWrite: false }))
-    : [new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.8 }), new THREE.MeshBasicMaterial({ vertexColors: true })];
+    : [new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.95 }), new THREE.MeshBasicMaterial({ vertexColors: true })];
   [B, M, G].forEach((b, i) => { if (b.p.length) group.add(b.mesh(mats[i])); });
   return group;
 }
