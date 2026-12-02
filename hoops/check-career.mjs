@@ -2733,7 +2733,7 @@ async function browser() {
   await installWalk(b);
   await b.close();
 
-  /* ── 7j. THE INSTALLED APP (batch 6) ──────────────────────────────────
+  /* ── 7k. THE INSTALLED APP (batch 6) ──────────────────────────────────
      A service worker needs a secure origin, which the stood-in local.test is
      not, so this walk serves the tree from a real server on localhost. It can
      go down (offline) and it can bump one ?v= (a deploy). The manifest is
@@ -2741,7 +2741,7 @@ async function browser() {
      controls nothing outside it; the game opens with no signal; a ?v= bump
      reaches the player on the next load; and nothing prompts to install. */
   async function installWalk(b) {
-    section('7j. the installed app: the manifest, the service worker, offline, a bump, and no prompt');
+    section('7k. the installed app: the manifest, the service worker, offline, a bump, and no prompt');
     const http = await import('node:http');
     const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css',
       '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json' };
