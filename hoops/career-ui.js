@@ -5329,12 +5329,31 @@ window.RTF_CAREER_UI = {
   proChanged: function(){ if (onScreen() && !store().cur && !store().last) { if (form && (form.start === 'hs' || form.start === 'kid') && !proOpen()) form.start = 'gen'; render(); } },
 };
 
+/* ?go=career: THE "CONTINUE CAREER" SHORTCUT (the app icon's long press, the
+   owner's batch 6). It opens the saved career the way the front page's
+   Continue button does, and nothing else: with no career in progress, or a
+   finished one, the page stays where a normal open lands. It opens no guide.
+   The query is taken off once read, so a reload or Back lands on the front
+   page like any other visit. */
+function goLink(){
+  if (!/[?&]go=career(?:&|$)/.test(location.search || '')) return false;
+  try {
+    var q = location.search.replace(/([?&])go=career(?=&|$)&?/, '$1').replace(/[?&]$/, '');
+    history.replaceState(null, '', location.pathname + q + location.hash);
+  } catch (e) {}
+  var L = store().cur;
+  if (!L || L.retired || onScreen()) return false;
+  open();
+  return true;
+}
+
 function boot(){
   var a = P.auth && P.auth();
   if (a && a.onChange && !boot.wired) { boot.wired = true; a.onChange(claimGuests); claimGuests(); }
   renderHero();
   if (!league()) { setTimeout(boot, 250); return; }
   renderHero();
+  goLink();
 }
 boot();
 /* the top bar's coin pill opens the locker, which only now exists */

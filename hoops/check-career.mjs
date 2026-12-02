@@ -2722,6 +2722,7 @@ async function browser() {
   console.log(`  ${presses} presses to retirement`);
   ok(arcSeen, 'the walk reached a career long enough to read the arc');
   await scenesWalk(b, serve);
+  await continueWalk(b, serve);
   await pathsWalk(b, serve);
   await deskWalk(b, serve);
   await appWalk(b, serve);
@@ -5425,5 +5426,80 @@ async function scenesWalk(b, serve) {
   ok(!opened, 'with scenes switched off no scene ever opens');
   ok(boom.length === 0, `no page errors with scenes on (${boom.join(' | ') || 'none'})`);
   console.log(`  ${presses} presses, ${choseInScene} decisions inside scenes, ${movesPlayed} moments played on the court, ${ticks} ticker presses, cast: ${Object.keys(seen).length}`);
+  await ctx.close();
+}
+
+/* ── 7j. ?go=career: the app icon's Continue career ─────────────────────────
+   The owner's batch 6: a shortcut opens straight into the saved career. With
+   nothing saved, or the career finished, it lands where a normal open lands,
+   never on an empty screen, and it opens no guide or sheet by itself. */
+async function continueWalk(b, serve) {
+  section('7j. ?go=career opens the saved career, and with none lands on the front page');
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+  const boom = [];
+  const visit = async (url) => {
+    const pg = await ctx.newPage();
+    pg.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));
+    await pg.route('**/*', serve);
+    await pg.goto(url, { waitUntil: 'domcontentloaded' });
+    await pg.waitForSelector('#b-career:not([disabled])', { state: 'attached', timeout: 30000 });
+    /* the link is read once the league is in, and taken off the address when it is */
+    await pg.waitForFunction(() => !/go=career/.test(location.search), null, { timeout: 15000 }).catch(() => {});
+    await pg.waitForTimeout(400);
+    return pg;
+  };
+  const where = (pg) => pg.evaluate(() => {
+    const act = document.querySelector('.screen.active');
+    const vis = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
+    const pops = [...document.querySelectorAll('[aria-modal="true"], [role="dialog"]')].filter((el) => !el.hidden && vis(el)).map((el) => el.id || el.className);
+    return { scr: act ? act.id : null, search: location.search, builder: !!document.querySelector('#cr-go'),
+      cur: !!(window.RTF_CAREER_UI.state().cur), label: (document.querySelector('#b-career') || {}).textContent || '', pops };
+  });
+
+  /* nothing saved: the front page, as a normal open */
+  await ctx.addInitScript(() => { try { localStorage.setItem('rtf.scenes.v1', 'off'); } catch (e) {} window.RTF_BOARD_URL = 'http://local.test/sb'; });
+  let pg = await visit('http://local.test/hoops/?go=career');
+  let w = await where(pg);
+  ok(w.scr === 's-home' && /start your career/i.test(w.label) && !w.cur, `with no career saved, ?go=career lands on the front page with Start on it (${w.scr}, "${w.label}")`);
+  ok(w.search === '', `and the link is taken off the address (${JSON.stringify(w.search)})`);
+  ok(w.pops.length === 0, `and nothing opens by itself (${w.pops.join(', ') || 'none'})`);
+
+  /* start one, the way a player does: the button, then the builder's start */
+  await pg.evaluate(() => document.querySelector('#b-career').click());
+  await pg.waitForSelector('#cr-go');
+  await pg.click('#cr-go');
+  await pg.waitForFunction(() => !!window.RTF_CAREER_UI.state().cur, null, { timeout: 15000 }).catch(() => {});
+  const name = await pg.evaluate(() => { const L = window.RTF_CAREER_UI.state().cur; return L ? L.name : null; });
+  ok(!!name, `a career is under way to come back to (${name})`);
+  await pg.close();
+
+  /* saved: straight into it, the life and not the builder */
+  pg = await visit('http://local.test/hoops/?go=career');
+  w = await where(pg);
+  ok(w.scr === 's-car' && w.cur && !w.builder, `with a career saved, ?go=career opens it (${w.scr}, builder ${w.builder})`);
+  ok(await pg.evaluate((n) => document.querySelector('#s-car').textContent.includes(n.split(' ').slice(-1)[0]), name), 'and it is the saved player on screen');
+  ok(w.search === '' && w.pops.length === 0, `the link is spent and no guide or sheet opened (${JSON.stringify(w.search)}; ${w.pops.join(', ') || 'none'})`);
+  /* a reload after it is an ordinary visit */
+  await pg.reload({ waitUntil: 'domcontentloaded' });
+  await pg.waitForSelector('#b-career:not([disabled])', { state: 'attached', timeout: 30000 });
+  await pg.waitForTimeout(400);
+  w = await where(pg);
+  ok(w.scr === 's-home' && /continue/i.test(w.label), `a reload after it is the front page, with Continue on it (${w.scr}, "${w.label}")`);
+  /* other query strings ride along untouched */
+  await pg.close();
+  pg = await visit('http://local.test/hoops/?fresh=7&go=career');
+  w = await where(pg);
+  ok(w.scr === 's-car' && w.search === '?fresh=7', `the rest of the query stays (${JSON.stringify(w.search)})`);
+  await pg.close();
+
+  /* a finished career is not one to continue */
+  pg = await visit('http://local.test/hoops/');
+  await pg.evaluate(() => { const k = window.RTF_CAREER_UI.KEY, s = JSON.parse(localStorage.getItem(k)); s.cur.retired = true; localStorage.setItem(k, JSON.stringify(s)); });
+  await pg.close();
+  pg = await visit('http://local.test/hoops/?go=career');
+  w = await where(pg);
+  ok(w.scr === 's-home' && w.pops.length === 0, `with the career finished, ?go=career lands on the front page (${w.scr})`);
+  await pg.close();
+  ok(boom.length === 0, `no page errors on the link (${boom.join(' | ') || 'none'})`);
   await ctx.close();
 }
