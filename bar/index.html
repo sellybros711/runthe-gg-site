@@ -44,6 +44,23 @@ body.pov #rail,body.after #rail{display:none}
 .tile .badge{position:absolute;right:-6px;top:-6px;font-style:normal;font:900 10px system-ui,sans-serif;background:var(--glass2);border-radius:999px;padding:2px 5px;display:none}
 .tile .badge:not(:empty){display:block}
 .tile .badge.up{background:var(--ok);color:#10301c}
+.tile small.sub,.tile .fn{display:none}
+/* THE RAIL BY SCREEN. A phone keeps the compact column above. A wider window grows the tiles with it; a wide
+   desktop turns the rail into a side panel of rows: a big icon, the station's name and its price. */
+@media (min-width:700px){
+  #rail{right:clamp(10px,1.2vw,22px);gap:clamp(6px,.6vw,10px);top:calc(var(--st) + 82px)}
+  .tile{width:clamp(60px,6.2vw,84px);height:clamp(58px,5.8vw,80px);border-radius:clamp(14px,1.4vw,20px);font-size:clamp(10.5px,1vw,13px);gap:3px}
+  .tile svg{width:clamp(24px,2.4vw,32px);height:clamp(24px,2.4vw,32px)}
+}
+@media (min-width:1100px){
+  #rail{flex-wrap:nowrap;max-height:calc(100% - var(--st) - 190px);overflow-y:auto;overscroll-behavior:contain;padding:10px;border-radius:24px;background:rgba(20,12,9,.55);box-shadow:inset 0 0 0 1px rgba(255,230,190,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);scrollbar-width:thin}
+  .tile{width:clamp(200px,14.5vw,260px);height:clamp(56px,4.4vw,72px);flex:none;flex-direction:row;justify-content:flex-start;gap:clamp(10px,.9vw,14px);padding:0 clamp(12px,1vw,16px);font-size:clamp(14px,1.05vw,17px);letter-spacing:0;text-align:left}
+  .tile svg{width:clamp(30px,2.4vw,38px);height:clamp(30px,2.4vw,38px);flex:none}
+  .tile .nm{display:none}
+  .tile .fn{display:block;flex:1;min-width:0;line-height:1.15;overflow:hidden;max-height:2.4em}
+  .tile small.sub{display:block;font:800 clamp(12px,.9vw,14px) system-ui,sans-serif;color:var(--amber2);flex:none}
+  .tile .badge{right:-4px;top:-4px}
+}
 #nightLabel.hh{color:var(--amber2)}
 .tile.hot{box-shadow:0 0 0 3px var(--amber),var(--lift)}
 .tile.off{opacity:.35}
@@ -368,6 +385,6 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
-<script type="module" src="main.js?v=22"></script>
+<script type="module" src="main.js?v=23"></script>
 </body>
 </html>
