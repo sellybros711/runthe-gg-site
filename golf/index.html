@@ -16662,14 +16662,14 @@ function ftStyleOnce(){ if(document.getElementById('ft-css')) return; const st=d
 .ft-pl b{font:400 22px/1 var(--display);text-transform:uppercase;white-space:nowrap}
 .ft-pl small{font:800 10.5px/1.1 var(--body);letter-spacing:.4px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* the hub button: Clubhouse glass, the secondary to the gold play button */
-.ft-hub{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:0 14px;border-radius:12px;background:linear-gradient(180deg,rgba(22,52,36,.84),rgba(12,30,20,.9));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(226,190,104,.6);color:var(--cream)!important;font:800 12.5px var(--body);letter-spacing:1.2px;text-transform:uppercase;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.1)}
-.ft-hub:active{transform:translateY(1px)}
+.ft-dacts .ft-hub{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:0 14px;border-radius:12px;background:linear-gradient(180deg,rgba(22,52,36,.84),rgba(12,30,20,.9));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(226,190,104,.6);color:var(--cream)!important;font:800 12.5px var(--body);letter-spacing:1.2px;text-transform:uppercase;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.1)}
+.ft-dacts .ft-hub:active{transform:translateY(1px)}
 .ft-chev{flex:none;width:8px;height:8px;border:solid var(--gold);border-width:2.5px 2.5px 0 0;transform:rotate(45deg);margin-right:3px}
 .ft-tri{width:0;height:0;border-style:solid;border-width:7px 0 7px 11px;border-color:transparent transparent transparent #2a1a00;flex:none}
 .ft-play:active{transform:translateY(1px)}
 .ft-door.pro{left:max(14px,env(safe-area-inset-left,0px))}
 .ft-door.putt{right:max(14px,env(safe-area-inset-right,0px));align-items:flex-end;text-align:right}
-@media (max-width:360px){ .ft-pl b{font-size:19px} .ft-hub{font-size:11px;letter-spacing:.6px;padding:0 10px} }
+@media (max-width:360px){ .ft-pl b{font-size:19px} .ft-dacts .ft-hub{font-size:11px;letter-spacing:.6px;padding:0 10px} }
 .ft-home.solo .ft-door.pro{width:auto;right:14px}
 .ft-dt{font:400 clamp(30px,9.5vw,40px)/.92 var(--display);text-transform:uppercase;text-shadow:0 6px 24px rgba(0,0,0,.6)}
 .ft-new{display:inline-block;vertical-align:top;margin-left:6px;padding:3px 6px 2px;border-radius:7px;background:#f1d04a;color:#1a1206;font:900 11px/1 var(--mono);letter-spacing:.08em;text-shadow:none;box-shadow:0 0 10px rgba(241,208,74,.6)}
@@ -16846,8 +16846,8 @@ function ftStyleOnce(){ if(document.getElementById('ft-css')) return; const st=d
   .ft-go{display:inline-block}
   .ft-dacts{flex-direction:row;align-self:auto;gap:12px}
   .ft-play{min-height:60px;padding:8px 22px 8px 18px;border-radius:14px} .ft-pl b{font-size:28px} .ft-pl small{font-size:12.5px}
-  .ft-hub{min-height:60px;padding:0 20px;font-size:14px;border-radius:14px}
-  .ft-hub:hover,.ft-hub:focus-visible{border-color:var(--gold)}
+  .ft-dacts .ft-hub{min-height:60px;padding:0 20px;font-size:14px;border-radius:14px}
+  .ft-dacts .ft-hub:hover,.ft-dacts .ft-hub:focus-visible{border-color:var(--gold)}
   .ft-tri{border-width:9px 0 9px 14px}
   .ft-moon{top:70px;right:3%;width:96px}
   .ft-pk1{left:3%;top:47%} .ft-pk2{left:9%;top:50%} .ft-pk3{right:30%;top:47%}
