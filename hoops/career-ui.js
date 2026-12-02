@@ -1218,6 +1218,7 @@ var CSS = [
 '.cr-sm-h{display:block;margin-top:2px;font:500 12.5px/1.35 var(--k-f-text);color:var(--k-ink-2);}',
 '.cr-sm .cr-sm-b{min-height:44px;min-width:0;padding:0 12px;font-size:12px;letter-spacing:.08em;}',
 '#cr-sheet .cr-yr .cr-sm{margin:0;}',
+'#cr-sheet .cr-yr .cr-yr-foot .cr-sm{margin:0 0 8px;background:#0f2a24;}',
 '.cr-smp .k-h1{margin:6px 0 12px;}',
 '.cr-smp .k-opts{margin:0 0 12px;}',
 '.cr-smp-o .cr-smp-on{align-self:center;font:800 10px/1.2 var(--k-f-text);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;}',
@@ -3626,8 +3627,11 @@ function yearHtml(yr){
     + '<div><small>Upkeep a year</small><b id="cr-yr-upkeep">' + money(s.upkeep) + '</b></div></div>'
     + '<div class="cr-yr-meters" id="cr-yr-meters">' + meters + '</div>'
     /* the summer the engine is holding for the year that just opened */
-    + summerLineHtml(store().cur, 'cr-yr-sm')
-    + '<div class="cr-yr-foot"><button class="k-btn k-block k-big" id="cr-yr-go" type="button">Continue</button></div>';
+    /* THE HELD SUMMER rides in the foot, above Continue: the foot is sticky,
+       and a line drawn above it in the column ended under it whenever the
+       sheet had to scroll (51px too tall at 390x844). In the foot it is never
+       covered, however long the season was. */
+    + '<div class="cr-yr-foot">' + summerLineHtml(store().cur, 'cr-yr-sm') + '<button class="k-btn k-block k-big" id="cr-yr-go" type="button">Continue</button></div>';
 }
 /* The summary is a sheet like every other (focus goes in, Escape, back and
    the scrim close it), and every way of closing it is the one tap that
