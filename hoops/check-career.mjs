@@ -3317,6 +3317,50 @@ async function browser() {
         ok(bad.length === 0, `${tag}: his face, name, number, position, club and overall read the same in the app bar and on the player card, from one source (${bad.slice(0, 2).join('; ') || 'all one'})`);
         await show('now');
       } else ok(false, `${tag}: found a career for the identity walk`);
+      /* ADD TO HOME SCREEN (batch 6): a quiet row on Player that does
+         nothing until it is tapped. A held browser offer is handed over on
+         the tap; without one, the tap opens a short how-to. Nothing shows,
+         opens or prompts without a tap, on any tab. */
+      if (await find('mid')) {
+        await page.waitForTimeout(250);
+        /* stand in the browser's offer, with a prompt that counts its calls */
+        await page.evaluate(() => { window.__prompted = 0; const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => { window.__prompted++; return Promise.resolve(); }; window.dispatchEvent(e); window.__held = e.defaultPrevented; });
+        const quiet = [];
+        for (const t of ['now', 'team', 'legacy', 'me']) {
+          await show(t); await page.waitForTimeout(150);
+          const q = await page.evaluate(() => ({ p: window.__prompted, sheet: !document.querySelector('#cr-sheet').hidden && !document.querySelector('#cr-sheet').classList.contains('cr-flat'),
+            row: [...document.querySelectorAll('[data-prow="install"]')].filter((e) => e.getBoundingClientRect().height > 0).length }));
+          if (q.p || q.sheet || (t !== 'me' && q.row)) quiet.push(t + JSON.stringify(q));
+        }
+        const row = await page.evaluate(() => { const r = document.querySelector('[data-prow="install"]'); if (!r) return null; const b = r.getBoundingClientRect(); return { text: r.textContent, h: Math.round(b.height), w: Math.round(b.width) }; });
+        ok(await page.evaluate(() => window.__held) && quiet.length === 0 && !!row && /Add to home screen/.test(row.text) && row.h >= 44,
+          `${tag}: the Add to home screen row is on Player only, and nothing prompts or opens before a tap (${quiet.join('; ') || 'quiet'}; row ${row ? row.h + 'px' : 'missing'})`);
+        await tryPress('[data-prow="install"]'); await page.waitForTimeout(250);
+        const one = await page.evaluate(() => ({ p: window.__prompted, sheet: !document.querySelector('#cr-sheet').hidden }));
+        ok(one.p === 1 && !one.sheet, `${tag}: a tap hands over the browser's held offer, once (${one.p} prompts, sheet ${one.sheet})`);
+        await tryPress('[data-prow="install"]'); await page.waitForTimeout(300);
+        const how = await page.evaluate(() => { const sh = document.querySelector('#cr-sheet'); return { p: window.__prompted, open: !sh.hidden, text: sh.textContent }; });
+        await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+        const shut = await page.evaluate(() => document.querySelector('#cr-sheet').hidden);
+        ok(how.p === 1 && how.open && /browser menu/.test(how.text) && /Add to Home screen/.test(how.text) && shut, `${tag}: with the offer spent, a tap opens the how-to, and it closes (${how.open ? 'opened' : 'did not open'}, ${shut ? 'closed' : 'still up'})`);
+        if (w === 390) {
+          const ictx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: 'reduce', hasTouch: true, isMobile: true,
+            userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+          const ip = await ictx.newPage();
+          await ip.addInitScript(() => { try { localStorage.setItem('rtf.guide.v1', '1'); localStorage.setItem('rtf.scenes.v1', 'off'); } catch (e) {} window.RTF_BOARD_URL = 'http://local.test/sb'; });
+          await ip.route('**/*', serve);
+          await ip.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
+          await ip.waitForSelector('#b-career:not([disabled])', { state: 'attached', timeout: 30000 });
+          await ip.evaluate(() => document.querySelector('#b-career').click()); await ip.waitForSelector('#cr-go'); await ip.click('#cr-go'); await ip.waitForTimeout(400);
+          await ip.tap('#cr-t-me').catch(() => {}); await ip.waitForTimeout(250);
+          const pre = await ip.evaluate(() => !document.querySelector('#cr-sheet').hidden);
+          await ip.tap('[data-prow="install"]').catch(() => {}); await ip.waitForTimeout(300);
+          const ih = await ip.evaluate(() => { const sh = document.querySelector('#cr-sheet'); return { open: !sh.hidden, text: sh.textContent }; });
+          ok(!pre && ih.open && /Tap Share/.test(ih.text) && /Add to Home Screen/.test(ih.text), `${tag}: on an iPhone the tap opens the Share how-to, and nothing before it (${ih.open ? 'opened' : 'did not open'})`);
+          await ictx.close();
+        }
+        await show('now');
+      } else ok(false, `${tag}: found a career for the home screen row`);
       /* NO FULL REPAINT, AND MOTION THAT ASKS FIRST (batch 3). A tab switch
          redraws nothing that did not change: his face in the app bar, the tab
          bar, the player card and the meters are the same nodes after it. A
