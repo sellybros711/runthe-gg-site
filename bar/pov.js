@@ -10,14 +10,14 @@
  * Drawing only: the fill is the sim's (S.player.fill). This file is handed
  * the bar top's colour and the drinks; it imports nothing from the game. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { glow } from './room.js?v=5';
-import { studio, chrome as chromeOf, lacquer, handleGeometry } from './look.js?v=1';
+import { glow } from './room.js?v=6';
+import { studio, chrome as chromeOf, lacquer, handleGeometry, shine } from './look.js?v=2';
 
 /* THE RENDERED LOOK (the owner, 2026-12-02): this set is lit like the brand mark. Chrome, the lacquered bar
    top, the glass and the beer reflect the studio in look.js at full strength. */
 export function createPov(cfg, renderer) {
   const scene = new THREE.Scene();
-  if (renderer) { scene.environment = studio(renderer); scene.environmentIntensity = 1; }
+  const env = renderer ? studio(renderer) : null;
   scene.background = new THREE.Color(0x140c0a);
   scene.fog = new THREE.Fog(0x140c0a, 6, 14);
   const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 40);
@@ -420,5 +420,6 @@ export function createPov(cfg, renderer) {
     camera.position.z = aspect < 0.8 ? 3.6 : 3.7; camY = aspect < 0.8 ? 2.3 : 2.25; lookY = aspect < 0.8 ? 0.78 : 0.92;
     camera.updateProjectionMatrix();
   }
+  if (env) shine(scene, env, 1);
   return { scene, camera, setStation, update, resize };
 }

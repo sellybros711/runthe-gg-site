@@ -32,6 +32,30 @@ export function studio(renderer) {
   return tex;
 }
 
+/* ONLY WHAT SHINES REFLECTS. The studio is given to metal, lacquer and glass one material at a time, never to the
+   whole scene, so the floor, the walls and the people (most of the screen) cost what they did before. `k` scales
+   the reflection: the room takes it softly, the close-up at full strength.
+   LITE (a phone that cannot keep up, or ?lite): no reflections and no clear coat anywhere, the look of before. */
+let lite = /[?&]lite\b/.test(typeof location !== 'undefined' ? location.search : '');
+export const isLite = () => lite;
+const shines = (m) => m && (m.isMeshPhysicalMaterial || (m.isMeshStandardMaterial && m.metalness >= 0.5));
+export function shine(root, env, k) {
+  root.traverse(o => {
+    for (const m of [].concat(o.material || [])) {
+      if (!shines(m) || m.userData.shine) continue;
+      m.userData.shine = { k: m.envMapIntensity, cc: m.clearcoat || 0 };
+      if (lite) { strip(m); continue; }
+      m.envMap = env; m.envMapIntensity = m.userData.shine.k * k; m.needsUpdate = true;
+    }
+  });
+}
+function strip(m) { m.envMap = null; if (m.isMeshPhysicalMaterial) m.clearcoat = 0; m.needsUpdate = true; }
+/* turn lite on for good: every material already shining is stripped, and everything built after starts stripped */
+export function goLite(...roots) {
+  lite = true;
+  for (const r of roots) r.traverse(o => { for (const m of [].concat(o.material || [])) if (m && m.userData.shine) strip(m); });
+}
+
 /* the shared surfaces */
 export const chrome = () => new THREE.MeshStandardMaterial({ color: 0xf2eeee, metalness: 1, roughness: 0.12 });
 export const lacquer = (o) => new THREE.MeshPhysicalMaterial({ roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.06, ...o });

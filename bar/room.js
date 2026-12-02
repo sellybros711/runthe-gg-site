@@ -12,7 +12,7 @@
  * floor; three's X = x - 4, Z = 7 - y, Y up. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { cellsOf } from './map.js?v=4';
-import { chrome, lacquer, handleGeometry } from './look.js?v=1';
+import { chrome, lacquer, handleGeometry } from './look.js?v=2';
 
 export const W = (x) => x - 4, Zof = (y) => 7 - y;
 const TAU = Math.PI * 2;

@@ -10,13 +10,14 @@
  * every surface. A floor piece follows your finger as a ghost, green where it
  * fits; a wall piece goes on a wall spot. Everything is a sim command.
  *
- * ?debug shows the frame rate and draw calls. window.__bar is for the checks. */
+ * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
+ * window.__bar is for the checks. */
 import { CONFIG, GAME } from './config.js?v=13';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=4';
 import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf } from './sim.js?v=13';
 import { makeBot } from './bot.js?v=11';
 import { createStore } from './store.js?v=5';
-import { createRenderer } from './render.js?v=13';
+import { createRenderer } from './render.js?v=14';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -817,6 +818,9 @@ addEventListener('blur', () => { if (held.size) { held.clear(); sendSteer(); } }
 
 /* ---------------------------------------------------------------- the loop */
 let acc = 0, last = performance.now(), frames = 0, fpsT = last, fps = 0, wasPhase = '';
+/* A PHONE THAT CANNOT KEEP UP drops the shine (render.js lite): three slow seconds in a row while the bar is open */
+const SLOW_FPS = 28, SLOW_FOR = 3;
+let slowFor = 0, wentLite = /[?&]shine\b/.test(location.search);   // ?shine keeps the full look whatever the frame rate (to compare)
 function frame(now) {
   const dt = Math.min(0.25, (now - last) / 1000); last = now;
   if (!paused && !document.hidden) {
@@ -850,7 +854,10 @@ function frame(now) {
   sound.frame(S.player.pouring, open_ ? Math.min(1, S.patrons.length / Math.max(6, ctx.seats.length)) : 0, open_ && !!S.built.jukebox);
   drawOverlays(); drawHud(); drawAsks(); drawStory(); drawSay(); deco.slots();
   frames++;
-  if (now - fpsT > 1000) { fps = frames; frames = 0; fpsT = now; if (DEBUG) { const i = renderer.info(); $('dbg').textContent = fps + ' fps · ' + i.calls + ' calls · ' + i.tris + ' tris'; } }
+  if (now - fpsT > 1000) {
+    fps = frames; frames = 0; fpsT = now;
+    if (!wentLite && !document.hidden && (S.phase === 'service' || S.phase === 'last')) { slowFor = fps < SLOW_FPS ? slowFor + 1 : 0; if (slowFor >= SLOW_FOR) { wentLite = true; renderer.lite(); } }
+    if (DEBUG) { const i = renderer.info(); $('dbg').textContent = fps + ' fps · ' + i.calls + ' calls · ' + i.tris + ' tris'; } }
   requestAnimationFrame(frame);
 }
 if (DEBUG) $('dbg').style.display = 'block';
@@ -864,7 +871,7 @@ if (window.RTG_AUTH && window.RTG_AUTH.onChange) {
 
 window.__bar = {
   visit: () => (vis ? vis.phase : null),
-  state: () => S, bar: () => bar, ctx: () => ctx, info: () => renderer.info(), fps: () => fps, pov: () => renderer.pov(),
+  state: () => S, bar: () => bar, ctx: () => ctx, info: () => renderer.info(), fps: () => fps, lite: () => wentLite, pov: () => renderer.pov(),
   project: (x, y, h) => { const o = {}; renderer.project(x, y, h, o); return o; },
   auto(on, all) { bot = on ? makeBot() : null; botAll = !!all; if (on) debugPlay = true; }, scale(n) { scale = n; },
   summary: () => ({ phase: S.phase, night: S.no, take: Math.round(S.take), result: S.result, built: { ...S.built }, cash: cashNow(S) }),

@@ -14,10 +14,10 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=5';
+import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=6';
 import { createPeople } from './people.js?v=2';
-import { createPov } from './pov.js?v=10';
-import { studio, chrome, pintGeometry } from './look.js?v=1';
+import { createPov } from './pov.js?v=11';
+import { studio, chrome, pintGeometry, shine, goLite } from './look.js?v=2';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=4';
 
 const TAU = Math.PI * 2;
@@ -40,7 +40,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x120c0b);
   const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 140);
-  scene.environment = studio(renderer); scene.environmentIntensity = 0.6;
+  const env = studio(renderer), ROOM_SHINE = 0.6;
+  let lit = false;   // something new was built: give what shines in it the studio
   const pov = createPov(cfg, renderer);
 
   scene.add(new THREE.HemisphereLight(0x8a6a58, 0x20140f, 0.55));
@@ -61,7 +62,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       const first = !roomKey; roomKey = sk;
       map = buildMap(L);
       dispose(room && room.group);
-      room = buildRoom(map, L, cfg); scene.add(room.group);
+      room = buildRoom(map, L, cfg); scene.add(room.group); lit = true;
       key.position.set(W(map.w * 0.5 + 0.2), 8.5, Zof(6.5)); key.target.position.set(W(Math.min(4, map.w * 0.4)), 0, Zof(8));
       key.distance = 14 + map.w * 1.4;
       placeUpgrades();
@@ -76,7 +77,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       /* the newest piece rises in on its own, then joins the bake */
       let fresh = null;
       for (const it of L.items) if (!known.has(it.uid)) { if (roomKey && !settle && decor) fresh = it; known.add(it.uid); }
-      dispose(decor); decor = buildDecor(map, L, cfg, fresh ? fresh.uid : -1); scene.add(decor);
+      dispose(decor); decor = buildDecor(map, L, cfg, fresh ? fresh.uid : -1); scene.add(decor); lit = true;
       if (rising) { dispose(rising.g); rising = null; }
       if (fresh) {
         const piv = new THREE.Group(), g = buildPiece(map, fresh, cfg);
@@ -87,6 +88,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       }
       seats = seatsOf(map, L, cfg.items);
     }
+    if (lit) { lit = false; shine(scene, env, ROOM_SHINE); }
   }
 
   /* ---------------------------------------------------------------- the upgrades */
@@ -393,7 +395,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     if (rising) {
       const t = (time - rising.t0) / 0.8, e = t >= 1 ? 1 : 1 - Math.pow(1 - t, 3) + Math.sin(t * Math.PI) * 0.12;
       rising.g.scale.set(1, Math.max(0.01, e), 1);
-      if (t >= 1.05) { dispose(rising.g); dispose(decor); decor = buildDecor(map, S.layout, cfg, -1); scene.add(decor); rising = null; }
+      if (t >= 1.05) { dispose(rising.g); dispose(decor); decor = buildDecor(map, S.layout, cfg, -1); scene.add(decor); rising = null; shine(decor, env, ROOM_SHINE); }
     }
     for (const id in pads) { const pd = map.pads[id]; pads[id].position.set(W(pd.x), 0.02, Zof(pd.y)); pads[id].visible = S.phase === 'after' && !S.built[id] && !(ui && ui.decorating) && !(ui && ui.locked && ui.locked.includes(id)); if (pads[id].visible) pads[id].material.opacity = 0.75 + Math.sin(time * 3) * 0.2; }
     showGrid(!!(ui && ui.decorating && ui.grid));
@@ -437,6 +439,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     draw, resize, project, unproject, dust,
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
     pov: () => povBlend,
+    /* A PHONE THAT CANNOT KEEP UP: no reflections, no clear coat, and fewer pixels. For good, this visit. */
+    lite() { goLite(scene, pov.scene); renderer.setPixelRatio(Math.min(1.25, sharp)); resize(); },
     pan(dxPixels) { const worldPerPx = (halfView * 2) / (canvas.clientWidth || 1); pan = Math.max(-12, Math.min(12, pan - dxPixels * worldPerPx)); },
     recenter() { pan *= 0.9; },
     following: () => follow,
