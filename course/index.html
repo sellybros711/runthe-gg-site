@@ -284,6 +284,9 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 #resRec p.sit{background:#fff;color:var(--ink)}
 #brand{margin:10px 0 0;text-align:left}
 #gear{margin:10px 0 0;text-align:left}
+#backs{margin:10px 0 0;text-align:left}
+#backs p{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 8px;color:var(--deep);font-size:14px}
+#whichChoices{display:flex;flex-direction:column;gap:10px;margin:12px 0}
 #gear .bk{margin:12px 0 6px;font-weight:800;color:var(--deep)}
 #gear .opts{display:flex;flex-wrap:wrap;gap:8px}
 #gear .opts button{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px 6px 6px;border-radius:22px;border:3px solid var(--deep);background:#fff8e6;color:var(--deep);font:700 14px var(--body,system-ui);box-shadow:0 3px 0 var(--deep)}
@@ -440,6 +443,14 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
   <p id="xMsg"></p>
   <button class="btn small" id="xDone" type="button">Done</button>
 </div>
+<div id="which" class="veil" role="dialog" aria-modal="true" aria-labelledby="whichHead">
+  <div class="card">
+    <h2 id="whichHead">Which course?</h2>
+    <p id="whichText"></p>
+    <div id="whichChoices"><button class="btn" id="whichDevice" type="button">Keep this device's course</button><button class="btn plain" id="whichAccount" type="button">Use my account's course</button></div>
+    <p id="whichNote"></p>
+  </div>
+</div>
 <div id="sit" class="veil" role="dialog" aria-modal="true" aria-labelledby="sitHead">
   <div class="card">
     <h2 id="sitHead">Something came up</h2>
@@ -468,6 +479,8 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
     <div id="recs" hidden></div>
     <button class="btn plain small" id="milesBtn" type="button">Milestones</button>
     <div id="miles" hidden></div>
+    <button class="btn plain small" id="backBtn" type="button" hidden>Older courses</button>
+    <div id="backs" hidden></div>
     <button class="btn plain small" id="brandBtn" type="button">Your course</button>
     <div id="brand" hidden>
       <label for="bName">Course name</label>
@@ -501,6 +514,6 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=75"></script>
+<script type="module" src="main.js?v=76"></script>
 </body>
 </html>

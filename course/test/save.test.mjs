@@ -123,9 +123,36 @@ test('the store: an account that already has a course keeps it', async () => {
   const guest = { id: null }, p = page(db, guest, mem(), 999), g = play(p.store.course());
   await p.store.finish(g.end, g.log, false);
   guest.id = 'u1';
-  await p.store.sync();
-  assert.deepEqual(p.store.course(), a.end.course, 'the server copy wins');
+  /* the device holds another course with a day on it: nothing is replaced until the player chooses (2026-12-02) */
+  assert.equal(await p.store.sync(), 'ask');
+  assert.deepEqual(p.store.course(), g.end.course, 'not replaced without asking');
+  assert.deepEqual(p.store.asked(), { device: 1, account: 1, same: false });
+  assert.equal(p.store.choose(true), 'saved');
+  assert.deepEqual(p.store.course(), a.end.course, 'the account copy, when chosen');
+  assert.deepEqual(p.store.backups()[0].course, g.end.course, 'and the device copy it replaced is backed up');
   assert.equal(db.shifts.length, 1);
+});
+
+test('the store: more progress is never overwritten by less without asking, and a replaced course is backed up (2026-12-02)', async () => {
+  const db = memoryDb(), who = { id: 'u1' }, acct = page(db, who);
+  await acct.store.sync();                                   // the account has a course on day 0
+  /* a guest plays three days on this device, then signs in to that account */
+  const guest = { id: null }, p = page(db, guest, mem(), 4242);
+  let c = p.store.course();
+  for (let i = 0; i < 3; i++) { const g = play(c); await p.store.finish(g.end, g.log, false); c = g.end.course; }
+  guest.id = 'u1';
+  assert.equal(await p.store.sync(), 'ask', 'three days here, none there: ask');
+  assert.equal(p.store.course().shiftsFiled, 3);
+  /* keep this device's: never replaced on later loads, and its days stay here */
+  assert.equal(p.store.choose(false), 'kept');
+  assert.equal(await p.store.sync(), 'kept'); assert.equal(p.store.course().shiftsFiled, 3); assert.equal(p.store.keptHere(), true);
+  const g = play(p.store.course()); assert.equal(await p.store.finish(g.end, g.log, false), 'kept'); assert.equal(p.store.course().shiftsFiled, 4);
+  /* another account signs in on this device: the first account's course is backed up before it is set aside */
+  const p3 = page(db, { id: 'u9' }, p.storage); await p3.store.sync();
+  assert.ok(p3.store.backups().some(b => b.course.seed === 4242 && b.course.shiftsFiled === 4), 'backed up before another account takes the device');
+  /* and a restore puts it back, backing up the one it replaces */
+  const back = p3.store.restore(p3.store.backups().findIndex(b => b.course.seed === 4242));
+  assert.equal(back.shiftsFiled, 4); assert.equal(p3.store.course().shiftsFiled, 4); assert.equal(p3.store.keptHere(), true);
 });
 
 test('the store: a shift ended offline is kept and sent on the next load, once', async () => {

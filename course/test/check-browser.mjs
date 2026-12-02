@@ -34,7 +34,7 @@ const s = await serve(0);
 const base = 'http://localhost:' + s.port + '/course/';
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
-async function open(ctxOpts, { signedAs = null, throttle = false, url = base } = {}) {
+async function open(ctxOpts, { signedAs = null, throttle = false, url = base, device = null } = {}) {
   const context = await browser.newContext(ctxOpts);
   const page = await context.newPage();
   const errors = [], sizes = { bytes: 0, art: 0, files: [], pending: [] };
@@ -52,6 +52,8 @@ async function open(ctxOpts, { signedAs = null, throttle = false, url = base } =
     const st = { ready: true, resolved: true, signedIn: !!id, userId: id, name: id ? 'Tester' : null };
     window.RTG_AUTH = { state: () => st, token: () => (id ? 'token-' + id : null), onChange(f) { f(st); }, boot() {} };
   }, signedAs);
+  /* a course already on this device (written once, before the page's own scripts) */
+  if (device) await page.addInitScript(v => { if (!localStorage.getItem('rtc_course_v1')) localStorage.setItem('rtc_course_v1', v); }, JSON.stringify(device));
   if (throttle) {
     const cdp = await context.newCDPSession(page);
     await cdp.send('Network.enable');
@@ -59,7 +61,8 @@ async function open(ctxOpts, { signedAs = null, throttle = false, url = base } =
   }
   const t0 = Date.now();
   await page.goto(url, { waitUntil: 'commit' });
-  await page.waitForFunction(() => window.__course && window.__course.state() && window.__course.state().tick > 0, null, { timeout: 30000 });
+  /* playing, or asking which course to keep (that question pauses the game until it is answered) */
+  await page.waitForFunction(() => window.__course && window.__course.state() && (window.__course.state().tick > 0 || document.getElementById('which').classList.contains('on')), null, { timeout: 30000 });
   return { context, page, errors, sizes, bootMs: Date.now() - t0 };
 }
 const sum = page => page.evaluate(() => window.__course.summary());
@@ -200,6 +203,24 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(there.no === 2 && there.cash === mine.cash, 'a second device did not get the course: ' + JSON.stringify(there));
   notes.push('signed in: one POST shift, filed by replay, and a second device opened on day 2 with $' + there.cash);
   await a.context.close(); await b.context.close();
+}
+
+/* MORE PROGRESS IS NEVER OVERWRITTEN BY LESS WITHOUT ASKING (2026-12-02): a device on day 4 signs in to an account on day 1.
+   The question comes up and nothing is replaced; choosing the account backs the device's course up first. */
+{
+  const { CONFIG } = await import('../config.js'), { MAP } = await import('../map.js'), { newCourse } = await import('../sim.js');
+  const c = newCourse(CONFIG, MAP, 31337); c.shiftsFiled = 3; c.cash = 777;
+  const w = await open({ viewport: { width: 390, height: 844 } }, { signedAs: 'u5', device: { course: c, queue: [], uid: null, lost: false } });
+  await w.page.waitForFunction(() => document.getElementById('which').classList.contains('on'), null, { timeout: 10000 }).catch(() => {});
+  const asked = await w.page.evaluate(() => ({ on: document.getElementById('which').classList.contains('on'), text: document.getElementById('whichText').textContent, day: window.__course.store.course().shiftsFiled }));
+  ok(asked.on && asked.day === 3 && /day 4/.test(asked.text), 'a device ahead of its account was not asked first, or was replaced: ' + JSON.stringify(asked));
+  await w.page.evaluate(() => document.getElementById('whichAccount').click());   // the sheet slides in: click its button directly
+  await w.page.waitForFunction(() => window.__course.store.course().shiftsFiled === 0, null, { timeout: 5000 }).catch(() => {});
+  const after = await w.page.evaluate(() => ({ day: window.__course.store.course().shiftsFiled, backup: window.__course.store.backups().map(b => b.course.shiftsFiled + ':' + b.course.cash) }));
+  ok(after.day === 0 && after.backup.includes('3:777'), 'choosing the account did not load it, or did not back the device course up: ' + JSON.stringify(after));
+  ok(w.errors.length === 0, 'which course: console errors: ' + w.errors.slice(0, 4).join(' | '));
+  notes.push('which course: asked before a day 4 device met a day 1 account; the device course was backed up when the account was chosen');
+  await w.context.close();
 }
 
 await browser.close(); await s.close();
