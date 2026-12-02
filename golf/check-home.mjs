@@ -11,6 +11,7 @@
  *            phone and top right on a desktop, over no door, and the page never scrolls sideways.
  *   SHEET    the pin sheet opens only from the bar: a popover under it on a desktop, the bottom sheet on a phone. Escape,
  *            a click outside and the close button shut it, and the focus goes back to the bar. Nothing opens by itself.
+ *   HUBS     the door's glass button style stays on the doors: the hubs (also class ft-hub) wrap and keep their case.
  *   KEPT     the event pennant and the login gift note are still on the home.
  */
 import { chromium } from 'playwright';
@@ -122,6 +123,20 @@ try {
     r = await stage(page, {});
     await page.evaluate(() => document.querySelector('.ft-door.pro .ft-play').click());
     ok(`${w}x${h}: a guest's Play 18 starts today's round`, (await page.evaluate(() => window.__calls.join(','))) === 'play18');
+    await page.context().close();
+  }
+
+  head('the hubs keep their own type (the glass button\'s look stays on the doors)');
+  for (const [w, h] of [[390, 844], [1440, 900]]) {
+    const page = await open('2026-12-05T16:00:00Z', w, h);
+    await stage(page, { uid: 'h-mid', career: 3, lv: 23 });
+    const door = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('.ft-door.pro .ft-hub')); return { ws: c.whiteSpace, tt: c.textTransform }; });
+    ok(`${w}x${h}: the door's Open button is still one uppercase line`, door.ws === 'nowrap' && door.tt === 'uppercase', door);
+    for (const scr of ['protour', 'putthub']) {
+      const r = await page.evaluate((scr) => { ftGo(scr); const el = document.querySelector('.ft.ft-hub'); const c = el && getComputedStyle(el);
+        const o = el ? { ws: c.whiteSpace, tt: c.textTransform, bw: c.borderTopWidth, ls: c.letterSpacing } : null; S.screen = 'title'; render(); return o; }, scr);
+      ok(`${w}x${h}: the ${scr} screen wraps its text and keeps its case, with no frame round it`, r && r.ws !== 'nowrap' && r.tt === 'none' && r.bw === '0px', r);
+    }
     await page.context().close();
   }
 
