@@ -22,6 +22,10 @@ The site rules in the root `CLAUDE.md` apply too. `course/README.md` says how th
 - **Every player command is in `FILED`** (sim.js). The server's replay refuses any other, so a new command left out
   makes every day that uses it unsaveable (it happened, 2026-12-01). A test reads `applyCommand` and fails on a
   missing one, and replays a day with each kind. A refused day stays on the device and is sent again (store.js).
+- **More progress is never overwritten by less without asking, and a replaced course is backed up first** (2026-12-02,
+  after a refresh in another game replaced a device's many nights with an account's empty new one). `store.js` backs the
+  device course up before any replacement by another or a smaller one, asks which to keep when the device is ahead, and
+  Menu, Older courses restores a backup. `save.test.mjs` and `check-browser` hold it.
 - **Buying is a command** (`buy`, `end`), valid only from the place's own pad, so the server's replay
   buys exactly what the player bought.
 - **No guide opens by itself.** The goal line is part of the HUD.
