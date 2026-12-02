@@ -111,7 +111,10 @@ function labelTiles(map) {
     b.dataset.key = key;
     b.setAttribute('aria-label', label);
     const icon = id === 'ice' ? ICON.ice() : id === 'phone' ? ICON.phone() : id === 'sign' ? ICON.sign() : id === 'pass' ? ICON.kitchen() : drinkIcon(s.drink);
-    b.innerHTML = icon + '<span>' + (D ? (D.kind === 'mixed' ? D.of[0].replace(/^./, c => c.toUpperCase()) : D.name) : s.label) + '</span>' + (id === 'pass' ? '<i class="badge"></i>' : '');
+    /* a phone shows a short name; the side panel on a wide screen names the whole drink and its price */
+    const short = D ? (D.kind === 'mixed' ? D.of[0].replace(/^./, c => c.toUpperCase()) : D.name) : s.label;
+    const sub = D && D.price ? '<small class="sub">' + money(D.price) + '</small>' : '';
+    b.innerHTML = icon + '<span class="nm">' + short + '</span><span class="fn">' + (D ? D.name : s.label) + '</span>' + sub + (id === 'pass' ? '<i class="badge"></i>' : '');
   }
 }
 const pats = new Map();
