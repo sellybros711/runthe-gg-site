@@ -1,0 +1,195 @@
+# Run The Bar (unlisted)
+
+A bar tycoon. Your uncle left you The Corner Tap, a hole-in-the-wall on the corner. Pour, serve, get
+everyone home safe, then spend the night's take on the bar. Phase 1: a playable night on a phone, the
+pour up close, three upgrades, and after hours a Decorate menu (styles, furniture, wall pieces, a
+bigger room, the patio, a server). Saves on the device. The whole game is in the knowledge base.
+
+**Unlisted until launch** (the owner, 2026-11-30): a plain public folder at `runthe.gg/bar`, no tester
+gate, noindexed, linked from nowhere, off the home page and the newsletter list. `check-posture.mjs`
+holds that. Launching is one deliberate commit that flips two flags in that file.
+
+**The notes are in the vault** (`sellybros711/runthe-gg-kb`): start at `games/bar/bar-overview.md`.
+
+## How it is built
+
+| | |
+|---|---|
+| `config.js` | every number the game plays: the night's clock, drinks and the pour, buzz, patrons, arrivals, rides, stars, the economy. Start here |
+| `map.js` | the room in metres, built from the bar's layout (`buildMap`): the bar, the lane, stools, stations, the door, pads, the floor grid, wall spots, the seats every table makes, and the placing rules (`canPlace`, `canHang`, `vibeOf`) |
+| `rng.js` | the seeded generator and the only maths the sim may use |
+| `sim.js` | the simulation: one state object on a fixed tick, a command queue, patrons, the pour, buzz, rides, the goal line, `replay()` |
+| `bot.js` | a player who only follows the goal line. The headless script, the tests and the browser check play nights with it |
+| `render.js` | the renderer: the camera (follows in a wide room, a drag pans), people as instanced parts (the whole crowd is about ten draw calls), upgrades and pieces rising in, the placing ghost |
+| `room.js` | the room and the decor, built from the layout in its styles and baked into a few meshes |
+| `pov.js` | the pour up close, as liquid: the drink is clipped flat at its level in the world (so a tilted pint keeps a level surface), a surface that ripples where the stream lands and sloshes as the glass comes upright, a head of foam, rising bubbles, a stream that arcs from a bottle under gravity, splashes and drips; the fill is smoothed between the sim's ticks. A pint starts tilted under the tap. A finished drink slides onto the tray beside the glass |
+| `sound.js` | every sound, synthesized with Web Audio (no files): the pour, glasses, the register, the bells, the crowd, the jukebox's band. Starts on the first tap; mute is in the menu |
+| `main.js`, `index.html` | the loop, the HUD, the overlays (station tiles, patrons' bubbles and buzz tags), the pour sheet, the cards |
+| `store.js` | the bar on the device (one localStorage key) |
+
+## A night
+
+| part | what you do |
+|---|---|
+| Open | fill the ice, flip the sign. No clock |
+| Service | 6 PM to 1:30 AM. Pour, serve, close tabs, handle the buzz |
+| Last call | to 2 AM. Everyone seated orders one more |
+| Closing | the lights come up. Tabs close, cabs come, the bar empties |
+| The card | the night's take, tips, safe rides home, stars, the goal |
+| After hours | no clock. Walk to a pad and buy. Then open tomorrow |
+
+- **The pour:** tap a tap's tile and the bartender walks there. Hold the button; let go in the green
+  band. Perfect pours tip best; past the band it runs over and is wasted.
+- **Buzz:** chatty, loud, sloppy, done. Chatty and loud tip more; a loud patron wears on the stools
+  next to them; sloppy spills. Water brings it down. The tag cuts them off.
+- **Rides:** a patron who drove and is sloppy, or anyone who is done, leaves needing a ride. They wait
+  by the door until you call a cab from the phone. The night does not close until they are home.
+- **Stars:** each patron rates the night: waits, pours, safe rides, over-serving. Reputation brings
+  more people in.
+- **Upgrades:** the third tap (Dark beer), the jukebox (they stay for one more), the TV (more walk in).
+  Each is a pad after hours, and rises into the room when bought.
+- **The tray:** you carry up to `player.tray` drinks, shown all through service at the bottom left (a spot per drink), in the close-up beside the glass, and in the bartender's hand. The goal line adds another order while the first
+  has time to spare, so a round for a table is one trip.
+- **Decorate (after hours):** every surface has styles (floor, walls, bar top, stools, neon, lamps); a
+  style is bought once and switched back free. Seats (tables, booths, high-tops, picnic tables) and
+  floor pieces go on a 1 m grid as a ghost, green where they fit; wall pieces hang on wall spots. A
+  piece sells back for `sellBack`. Every non-default style and piece adds Vibe: a little more tip,
+  walk-ins and patience, each capped (`vibe`). The sign over the bar can be renamed.
+- **The room:** a longer bar (two more stools), knock out the east wall (four more metres), then the
+  patio. Patrons at tables wait longer and nurse their drinks (`tables`); you walk drinks out to them.
+- **The server (a hire):** runs the tables (pours, runs drinks, waters the sloppy, closes tabs) at
+  `hires.server.speed` of you, for a nightly wage. With a server the goal line keeps you on the stools.
+- **Feats:** counted across nights (`feats`). Each unlocks a style or a piece, free. The night's card says
+  when one lands.
+
+## Chapter 2: The Local (2026-11-30)
+
+- **Chapters** (`chapters`): Chapter 2 opens once the third tap, the jukebox and the TV are in. Its pads
+  and hires appear from then on, and the night's card says so.
+- **Mixed drinks** (the Mixers pad): rum and cola, vodka soda. Two holds at the speed rail: the liquor
+  (its own band, in the bottom third of a highball), then the mixer to the top. The worse hold sets the tip.
+- **The kitchen** (the Kitchen pad): wings and fries. Fire tickets at the pass, they cook for
+  `food.cookS`, grab them when they are up. Food sells and takes buzz off; after eating, drinks hit
+  softer (`food.fedBuzz`). A sloppy patron gets fries fired for them by the goal line.
+- **Hires** (`hires`): the Bartender works the stools like the Server works the tables; the Cook fires
+  food as it is ordered. Food and rides are always yours.
+- **Games**: dartboards and pool tables give patrons a chance of one more drink (`games`).
+- **Rushes** (`arrive.rushes`): the after-work rush and the late crush, bigger every night, with banners.
+- **Happy hour** (`happy`): set after hours in Decorate, Room. Cheaper drinks early, more walk in.
+- **The station rail**: the station tiles sit in a fixed rail down the right edge, in the bar's order.
+
+## Trouble (2026-11-30)
+
+- **Trouble** (`trouble`): a sloppy patron may start it (more often for the party crowd and a bar known
+  as a pushover, less with Security). A red Trouble bubble with a fuse. Left alone, it boils over into a
+  brawl: money, broken glass, the nearest patrons walk, stars drop.
+- **Your call**, when you walk up: kick them out (in a cab if they need one: trouble never ends in a
+  drunk drive home), let them stay (it may boil over anyway), or fight.
+- **The fight** stops the room: a timing meter and a SWING button. Two hits and they are down: walk them
+  out (the bar cheers) or keep swinging (a lawsuit lands on the night's card). Two misses and you are
+  knocked down for a few seconds, and the bar is a pushover for a while (`pushover`, carried across nights).
+- **Security** (a Chapter 2 hire): stands by the door and walks trouble out; trouble starts less often.
+- **A drink for you** (`me`): "Have one" costs the drink from the take. A little makes you good company
+  (tips and patience up); too much and the room blurs, your pours wobble and you walk slower.
+
+## The Week (2026-11-30)
+
+- **Weekdays** (`week`): night 1 is a Monday. Each day has its own crowd (Monday quiet, Friday and
+  Saturday packed) and the night's goal follows it.
+- **Weekly events** (`events`, booked after hours in Decorate, Events, for tomorrow, paid then):
+  Trivia Tuesday (after the first week), a watch party on a game night (with the TV), karaoke on
+  Thursday (jukebox, Chapter 2). Each brings its own crowd and **moments**: a touchdown, a trivia round,
+  a song, and everyone it moves orders at once.
+- **Big nights** (`bigOrder`), one a week from Chapter 2 when the bar has what each needs: Playoff night
+  (overtime runs long), a Bachelorette party (a group of six; get the bride home safe for a bonus), Super
+  Bowl Sunday (needs staff), St. Patrick's Day (green beer, a dollar more, a line all night).
+- New crowds: **Fans** (team jerseys, beer and wings) and the **Bachelorette party** (pink, shots).
+
+## The vibe and what things need (2026-12-01)
+
+- **The vibe** (`vibes`, `vibeProfile`): every style, piece and upgrade carries tags (sports, dive,
+  lounge, pub, party). The mix is the bar's vibe, shown at the top of Decorate. It sets who walks in:
+  a sports room pulls fans on game nights, a lounge pulls dates (who hate a loud room), a dive keeps
+  the regulars.
+- **Everything needs something** (`unlockInfo`, `needsOf`): events, big nights and hires list what they
+  need as a checklist (TVs, seats, tables, a stage, taps, a hire, a chapter). A watch party needs TVs and
+  seats; a Super Bowl needs more of both and staff. The sim refuses a booking or hire that misses one.
+- New pieces: the **wall TV** (`tvwall`, counts as a TV) and the **stage** (karaoke needs one).
+
+## The story (2026-12-01)
+
+- **Cheers** (`asks`): up to three a night. One for the night's goal, one for each of two asks drawn
+  from the open ones (serve so many drinks, a pour streak, nobody gives up waiting, and so on). The
+  asks grow with the chapter. A chip at the top left fills as you go; a tap lists them.
+- **Chapters open on cheers** (`chapters`, `nextChapter`): the next one needs what the room needs
+  (the three upgrades for Chapter 2; seats, staff, TVs and the kitchen later), the cheers and at least
+  a week in the chapter. Five chapters, then endless seasons that ask for more. Decorate, Events shows
+  the checklist. An older save keeps the chapter its upgrades earned (`chapterByBuilt`).
+- **The morning** (`story`): after you lock up, someone from the cast walks in the door, comes up to the
+  bar across from you, and brings a problem (`story.visit`, drawn in `main.js`, never in the sim): Earl, Dot,
+  Gus the beer guy, Mrs. Petrakis the landlord, Inspector Hale, Cousin Tommy, Ruth from the paper.
+  Each choice shows what it costs and brings. Choices move cash and reputation, change tomorrow's
+  crowd, tips, patience or goal, and some come back days later (`later`). A gamble reads what the
+  story remembers (`flags`). Open tomorrow waits for an answer. The answer is a sim command (`pick`),
+  so a replay plays the same story.
+
+## The menu (2026-12-01)
+
+- **Lines** (`menu`): three taps, the shot well and two spots on the speed rail. Decorate, Menu puts a
+  drink on a line after hours (`menu` command). The third tap and the rail open with their upgrades.
+- **Drinks unlock as you play** (`drinks[].unlock`): a pilsner with a TV, a wheat beer after a few
+  nights, Gus's Gold once Gus trusts you (a story flag), an IPA, tequila and a whiskey ginger in
+  Chapter 2, cider, a gin and tonic and a margarita in Chapter 3.
+- **Each drink costs stock** (`cost`, paid at close, a line on the night's card) and its first stocking
+  (`intro`). Switching back is free. Crowds lean toward what they like (`likes`), and what is on the
+  menu adds to the vibe (`tags`). A tap handle in the room takes its drink's colour.
+
+## Rent and the rival (2026-12-01)
+
+- **Rent** (`rent`, `rentOf`): Mrs. Petrakis takes it at close every Sunday: a base, more each chapter,
+  plus what the lease adds (her lease cards in Chapters 2 and 3). It is a line on the night's card, and
+  Decorate, Events says what it is and when. Short after paying, and she is back the next morning
+  (`rentShort`): pay late with a fee, or borrow from Tommy, who comes to collect.
+- **The rival** (`rival`): Vince opens The Velvet across the street as a Chapter 2 beat. From then on it
+  keeps a share of your crowd each night. When your reputation beats theirs the share shrinks; when it
+  does not, it grows, and theirs keeps climbing. Vince's cards (free shots for your regulars, poaching
+  your staff, an offer to buy you out) push it either way.
+
+## The people and the look (2026-12-01)
+
+- **People** (`people.js`): one rig for everyone, drawn instanced. Hips, a shaped torso, a head with a face
+  (eyes, brows, nose, ears, a smile), upper and lower arms with hands, thighs, shins and shoes, and six
+  hairstyles. Build, height, skin, hair, clothes and sleeves come from each person's `look`. The legs stride
+  by the distance walked, so feet do not slide. The upper body acts at the same time: a tray while walking,
+  pouring, a sip lifted from the bar, a cheer. Idle people breathe, shift their weight and look about.
+- **The close-up hands** (`pov.js`) are rounded, with fingers round the tap handle and the glass.
+- **The camera** comes lower on a wide screen (40 degrees, a phone stays at 47) so the room fills it.
+- **Pop-ups** are dark pills and cards you can read over the room, and everything you tap gives a little.
+
+## Server saves (2026-12-01)
+
+- **Signed in** (the site's shared account), the bar lives on the server (`supabase/193_bar.sql`, table
+  `bar_bars`, one row a filed night in `bar_nights`). When a night ends the page files its number, its
+  command log and its checksum to `POST /api/bar/night`. The server plays the night again with `bar/sim.js`
+  from the bar it has stored and keeps its own bar. The page's checksum is only compared.
+- **Local first** (`store.js`): the bar and every unfiled night are in localStorage. A guest plays on the
+  device; on sign in, an account that never played takes the guest's nights, each replayed. An older save
+  (the bar only) moves over once as a claim (`/api/bar/claim`, inside `claim` limits). An account that
+  already has a bar keeps it. Start over, signed in, asks the server (`/api/bar/reset`).
+- **Never dropped**: a refused night stays on the device and is sent again; the bar plays on. A night is
+  never refused for a version. After hours, idle ticks are skipped in the replay, so a night left open
+  for hours still files quickly.
+- The menu says who is playing and whether the bar is saved, with a Sign in button.
+
+## Scripts
+
+```
+node bar/test/serve.mjs                   play locally at http://localhost:8790/bar/ (?debug for the frame rate)
+node --test bar/test/*.test.mjs           determinism, rides, water, the pour, buying, decorating, the story, server saves
+node bar/headless.mjs --nights 20         twenty nights with no renderer; every replay must match
+node bar/check-posture.mjs                unlisted, linked from nowhere
+node bar/test/check-browser.mjs           a whole night at 390x844 and 1440x900 in Chromium
+```
+
+A change to any module here is the edit, its `?v=` bump in every file that imports it, and
+`node scripts/check-cachebust.mjs --update`, in one commit. Bump `CONFIG.version` when a number changes.

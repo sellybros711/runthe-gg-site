@@ -16,12 +16,13 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
 | | |
 |---|---|
 | `config.js` | every number the game plays (shift, golfers, economy, stars, the shot model). Start here. Nothing else holds a tuning number |
-| `map.js` | the property, laid out for 18 holes from day one: holes 1 to 3 open, 4 to 9 as locked plots, the back nine tract across the road |
+| `map.js` | the property, laid out for 18 holes from day one: holes 1 to 6 open, 7 to 18 as locked plots, the back nine in the east field |
 | `rng.js` | the seeded generator and the only maths the sim may use (`+ - * /` and `sqrt`, a summed-uniform normal, headings from a table) |
 | `shot.js` | the shot model, and `playRounds()`: N rounds for a skill on a course with nobody there |
 | `sim.js` | the simulation: one state object on a fixed tick, a command queue, the route graph, the watchdog, the economy, `replay()`, the goal line |
 | `bot.js` | a player who only follows the goal line. The headless script, the tests and the browser check drive shifts with it |
 | `render.js` | the renderer. three.js lives behind this one file: one static mesh, instanced golfers, no allocation in `draw()` |
+| `land.js` | the land, for the renderer: rolling ground (`H(x, y)`, level shelves under tees, greens, pads and ponds), the painted rough, crisp turf (fairways, greens, sand, water, paths) and natural trees, bushes and rocks. Drawing only: the sim plays on its flat plan |
 | `models/`, `build/models.mjs` | the art: five packs of Kenney's CC0 models (trees, cars, buildings, golf pieces, animated people), and the script that packs them from the kits. The game starts on coded shapes and swaps to the models when they land |
 | `input.js` | one thumb: drag for a joystick, tap to travel, WASD |
 | `store.js` | where a course is kept: the device first, the account when signed in, a guest's shifts claimed on sign in |
@@ -57,17 +58,21 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
 - **Won or lost**: the goal is a share of the fees booked at today's prices, rising a little each day
   (`goalShareStep` to `goalShareMax`). Meeting it wins the day and pays `goalBonus` at the close.
 
-## Holes 4 to 6 and the step to Public (2026-11-27)
+## Six holes to start, and the step to Public (2026-11-27, reworked 2026-11-30)
 
+- **The start.** Holes 1 to 6 are open on day one (`MAP.openAtStart`, the owner, 2026-11-30). A round
+  plays every open hole once (`roundPlan`): nobody plays a hole twice. `openStart` gives an older
+  course the six, on the page and on the server, and refunds a hole 4 to 6 it had bought but not opened.
 - **Layouts.** Holes 4, 5 and 6 each come in three layouts (`MAP.layouts`): short, classic and
   signature. Each keeps the hole's tee and has its own line, par and hazards (bunkers and water, in
   world units; `holeGeom` turns them into yards). `holesOf(map, layouts)` gives the holes as built,
   and the route, the shot model and the renderer all read that. What a style costs, pays and adds to
   a review is `CONFIG.economy.layouts`.
-- **Opening a hole.** Buy it from its pad in one layout, mow the plot clear, and it opens the next
-  morning (`endShift` opens it). A hole waits for the one before it (`after`). An old save with a
-  hole bought before there was a choice opens on the classic layout.
-- **Public.** From the Clubhouse card, once six holes are open and the stars are there
+  They open on classic. After hours a hole's card rebuilds it to another layout (`buy` kind `layout`),
+  for that layout's price; it clears the hole's own design.
+- **Opening a hole.** Holes 7 to 9 are bought from their pads in order, mown clear, and open the next
+  morning (`endShift` opens it). A hole waits for the one before it (`after`).
+- **Public.** From the Clubhouse card, once nine holes are open and the stars are there
   (`CONFIG.economy.tiers`). It takes effect the next morning: higher fees, more bookings, a bigger
   goal, and League groups.
 - **Saving needs no SQL.** The chosen layouts and the tier ride in `state` (jsonb). The server's
@@ -75,8 +80,8 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
 
 ## Staff for the Public chapter (2026-11-28)
 
-- **Two starting tees.** A public course whose round plays each hole once (six holes) sends groups
-  off the first hole and the half way hole (`route.starts`). Check in picks the tee with fewer groups
+- **Two starting tees.** A public course sends groups off the first tee and the 4th, beside the
+  clubhouse (`route.starts`). Check in picks the tee with fewer groups
   heading for it. Each tee has its own send off ring (`sendoff`, `sendoff2`), queue and gap. The
   Starter hire covers both. Measured: the walk offs after Public were nearly all on tee 1, which can
   only send a group every `teeGapS`. More holes do not change that; a second tee does.
@@ -112,7 +117,13 @@ marked on the ground with a picture and a price). What is built so far, all in `
 - **The clubhouse** is built in code to face the camera (gable end south), and still grows with its level.
 - **Pads are ground markings** (`buildPads`): a dashed tile with a picture and the cheapest price.
 
-Still to do: the other buildings, ground detail, and a planned map layout. Frame rate on a real phone is
+- **All 18 holes on the map** (the owner, 2026-11-30): holes 10 to 18 are in `MAP.holes`, locked plots in the
+  east field. The back nine starts by the snack shack and finishes south of the clubhouse. The road runs along
+  the south edge (`map.road.y`). A course saved with nine holes gains the other nine, closed (`addHoles`, on the
+  page in `migrateCourse` and on the server in `toCourse`). The back nine opens with the Semi-Private chapter.
+- **A paved plaza** in front of the clubhouse: the counter, the queue, the cart and the barn sit on it.
+
+Still to do: the holes, greens, trees and water in the new style, the menus, and animation when you build and earn. Frame rate on a real phone is
 the owner's to confirm: shadows cost a second pass.
 
 ## The rules the code keeps

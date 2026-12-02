@@ -378,9 +378,12 @@ if ('franchise'.includes(only) || !only) {
   R.ok(N['Hank Aaron'] && N['Hank Aaron'].tk.length === 2, 'Hank Aaron (Milwaukee and Atlanta Braves, Brewers) is two franchises', JSON.stringify(N['Hank Aaron']));
   R.ok(N['Patrick Ewing'] && !N['Patrick Ewing'].t.includes('Oklahoma City Thunder'), 'Patrick Ewing never played for the Thunder', JSON.stringify(N['Patrick Ewing']));
   R.ok(r.fact && /the Houston Oilers \/ Tennessee Titans/.test(r.fact) && !/ the Tennessee Titans\./.test(r.fact), 'his fact line names his one franchise under both names', r.fact);
-  // Stint games show the club as it was called in those seasons.
+  // Stint games show the club as it was called in those seasons. Every pre-2020 Washington
+  // stint, under whichever name the jersey file stores it: it stored "Commanders" for all of
+  // them once, and since the roster bot's late November refresh it stores the name of the day.
+  // Filtering on "Commanders" alone then found nothing and failed on an empty list.
   const nums = await p.evaluate(() => { const F = window.RTGFranchise; return (window.RTG_JERSEYS ? RTG_JERSEYS.stints : [])
-    .filter(s => s.sport === 'NFL' && s.team === 'Washington Commanders' && s.y1 < 2020).slice(0, 50)
+    .filter(s => s.sport === 'NFL' && /^Washington (Redskins|Football Team|Commanders)$/.test(s.team) && s.y1 < 2020).slice(0, 50)
     .map(s => F.nameAt('NFL', s.team, s.y0, s.y1)); });
   R.ok(nums.length > 0 && nums.every(n => n === 'Washington Redskins'), 'pre-2020 Washington stints show as the Redskins', JSON.stringify(nums.slice(0, 3)));
   await ctx.close();

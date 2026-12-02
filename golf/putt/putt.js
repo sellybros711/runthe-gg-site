@@ -6186,6 +6186,7 @@ var SHARE_URL = 'https://runthe.gg/golf/';
 var RTT_PUTT = {
   API_VERSION:API_VERSION,
   SHARE_URL:SHARE_URL,
+  winterDress:winterDress,
   M:M, BALL_R:BALL_R, CUP_R:CUP_R, CUP_R_MINI:CUP_R_MINI, V_MAX:V_MAX, MAX_FT:MAX_FT, V_STIMP:V_STIMP, ART:ART, HOP_MAX:HOP_MAX, CYC_TOP:CYC_TOP,
   THEMES:THEMES, TEMPLATES:TEMPLATES, COURSE_ORDER:COURSE_ORDER, DAILY_POOL:DAILY_POOL,
   hstr:hstr, mulberry:mulberry, hash3:hash3,
@@ -7719,6 +7720,13 @@ function skinCss(){
     '.pt-ov .pp-daily .g{' + gold + ';border-radius:14px}',
     '@media (min-width:900px){.pt-ov .pp-wv .pp-thud{top:136px}.pt-ov .pp-tlist{top:172px}.pt-ov .pp-cx,.pt-ov .pt-x{width:52px;height:52px}.pt-ov .pp-bagb{width:72px;min-height:72px;font-size:12px;right:28px}.pt-ov .pp-bagb.pp-closb{right:28px}' +
       '.pt-ov .pt-bar .pt-bt{min-width:66px;min-height:62px}.pt-ov .pp-rb[data-skip]{font-size:18px}}',
+    // THE WINTER DRESS (wxHub): the snow's canvas and the top string sit over the map and under every control
+    '.pt-ov .pp-wxc{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}',
+    '.pt-ov .pp-wxf{position:absolute;z-index:1;pointer-events:none;line-height:0}.pt-ov .pp-wxf svg{display:block}',
+    '.pt-ov .pp-wxr{position:absolute;left:0;top:0;pointer-events:none}.pt-ov .pp-wxr path{fill:none;stroke-linecap:round}.pt-ov .pp-wxr .w{stroke:#16201a;stroke-width:1.3}',
+    '.pt-ov .pp-wxr .b{stroke-width:6.5;stroke-dasharray:0 65}.pt-ov .pp-wxr .g{stroke-width:12;stroke-dasharray:0 65;opacity:.26}',
+    '.pt-ov .pp-wxb{animation:ppWxTw 2.5s steps(1,end) infinite}@keyframes ppWxTw{0%{opacity:1}80%{opacity:.38}}',
+    '@media (prefers-reduced-motion:reduce){.pt-ov .pp-wxb{animation:none}}',
     '@media (prefers-reduced-motion:reduce){.pt-ov .pt-bt,.pt-ov .pt-go,.pt-ov .pp-bagb{transition:none}}'
   ].join('\n'); }
 
@@ -8238,7 +8246,10 @@ function home(tid){ var t = window.RTT_PUTT_MAPFIRST ? null : tid && worldOk(tid
   var TR = tourOf(t), tp = pload().tours[TR.id], n = Math.min(TR.levels.length, frontier(tp, TR));
   S.tour = t; var r = openTrail(t, n - 1); if (S.trailTo) S.trailTo.home = true; return r; }
 function showHub(tid){
-  stopTrail(); cancelAnimationFrame(S.raf); S.screen = 'menu'; S.tourFrom = null;   // a walk from the Daily card left for the map is no longer from it S.play = null; clearInterval(S.tick);
+  // the last hub's one second tick is stopped here. It sat at the end of the comment below, so a change of tab left the old
+  // tick running, and at Eastern midnight every tick left over redrew the hub once a second for as long as it stayed open.
+  clearInterval(S.tick);
+  stopTrail(); cancelAnimationFrame(S.raf); S.screen = 'menu'; S.tourFrom = null;   // a walk from the Daily card left for the map is no longer from it
   if (!cloudUid()) spareFill();   // this device's lives: a spare kept from before fills any gap (signed in, livesSync does it)
   var st = pload(), dk = today(), dh = dailyHole(dk), dT = THEMES[dh.theme], drec = st.daily[dk];
   // which tour the map shows: the one asked for, else the one last looked at; the Members Tour only when it is open
@@ -8277,6 +8288,7 @@ function showHub(tid){
     if (dc) dc.textContent = hms(msToNextDay());
     var h = S.ov.querySelector('[data-hearts]'); if (h) h.innerHTML = hearts(s2); };
   tick(); S.tick = setInterval(function(){ if (!S || S.screen !== 'menu') return clearInterval(S && S.tick); tick(); }, 1000);
+  wxHub();   // the winter dress, in its season only
 }
 /* THE BAG: what the trails have given you. The Putt Putt putters (built from their parts, one equipped),
    the spare lives banked, each world's trinkets and its golden balls. Nothing here is for sale. */
@@ -8365,7 +8377,7 @@ function drawMap(st, TR){
      the same picture larger rather than a phone's picture in a dark frame. */
   var k = Math.max(1, (box.clientWidth || 390) / (W + 380)); S.mapK = k; S.mapPos = pos; S.mapWS = WS;
   box.innerHTML = '<div class="pp-sizer" style="height:' + Math.ceil(H * k) + 'px"><div class="pp-world" style="height:' + H + 'px;width:' + W + 'px;transform:translateX(-50%) scale(' + k + ')">' + bands +
-    '<svg class="pp-path" width="' + W + '" height="' + H + '"><path d="' + d + '"/></svg>' + badges + clouds +
+    '<svg class="pp-path" width="' + W + '" height="' + H + '"><path d="' + d + '"/></svg>' + (winterDress() ? wxRoute(pos, hid, WS, K, W, H) : '') + badges + clouds +
     '<div class="pp-me" style="left:' + (cp[0] > W / 2 + 50 ? cp[0] - 76 : cp[0] + 34) + 'px;top:' + (cp[1] + 22) + 'px">' + golferFig('pp-meimg') + '</div></div></div>';
   // the golfer on the map walks: tap him and the joystick comes up, heading for the hole in front of him
   var meEl = box.querySelector('.pp-me'); if (meEl && trailOk() && tp.lv <= N){ meEl.classList.add('tap'); meEl.setAttribute('role', 'button'); meEl.setAttribute('aria-label', 'Walk to hole ' + tp.lv);
@@ -8491,18 +8503,20 @@ function pastSheet(dk){
 var MAPART = {};
 function mapArt(box, pos, TR){
   var ML = window.RTT_PUTT_MAPLAND; if (!ML) return;
-  var w = 0, PADX = 200, WS = TR.worlds;
+  var w = 0, PADX = 200, WS = TR.worlds, snow = winterDress();
   (function next(){
     if (!S || S.screen !== 'menu' || w >= WS.length || !box.isConnected) return;
     var band = box.querySelector('.pp-band[data-w="' + w + '"]');
     if (band && !band.classList.contains('cloud')){
       var top = parseFloat(band.style.top), bh = band.offsetHeight, bw = band.offsetWidth, cw = Math.ceil(bw / 2), ch = Math.ceil(bh / 2), key = TR.id + w + ':' + cw + 'x' + ch;
+      var pts = pos.map(function(p){ return [(p[0] + PADX) / 2, (p[1] - top) / 2]; });
       if (MAPART[key] === undefined){
-        var pts = pos.map(function(p){ return [(p[0] + PADX) / 2, (p[1] - top) / 2]; });
         var view = Math.min((box.clientWidth || 390) / (S.mapK || 1), bw), vx0 = Math.round((bw - view) / 4) + 6, vx1 = Math.round((bw + view) / 4) - 6;
         try{ MAPART[key] = ML.make(WS[w].theme, cw, ch, pts, { seed:11 + w * 17 + (TR.members ? 5 : 0), vx0:vx0, vx1:vx1 }); }catch(e){ MAPART[key] = null; }
       }
       var src = MAPART[key];
+      // in the winter dress snow lies on the land, on a copy: the picture mapland drew is kept as it was
+      if (src && snow && !WX_BARE[WS[w].theme]){ var sk = key + ':wx'; if (MAPART[sk] === undefined){ try{ MAPART[sk] = wxSnowLand(src, pts, 11 + w * 17); }catch(e){ MAPART[sk] = null; } } src = MAPART[sk] || src; }
       if (src){ var cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0);
         cv.className = 'pp-land'; cv.style.width = src.width * 2 + 'px'; cv.style.height = src.height * 2 + 'px'; band.style.background = 'none'; band.appendChild(cv); }
     }
@@ -8510,6 +8524,151 @@ function mapArt(box, pos, TR){
   })();
 }
 function toastHub(msg){ var t = S.ov.querySelector('.pp-toast'); if (!t){ t = el('<div class="pp-toast"></div>'); S.ov.appendChild(t); } t.textContent = msg; t.classList.add('on'); clearTimeout(S.tt); S.tt = setTimeout(function(){ t.classList.remove('on'); }, 1800); }
+
+/* ------------------------------------------------------------------------------ the winter dress */
+/* THE MENUS WEAR WINTER FOR ALL OF TOUR PASS SEASON 3 (the owner, 2026-11-29: "the Christmas lights and snow
+   falling can be there for the whole season"). One look from Dec 4 2026 to Feb 1 2027, Eastern dates: snow
+   falls over the hub, snow lies on the map's land, a string of lights hangs along the top, lights are strung
+   from hole to hole, and a sheet over the hub wears a row of them on its top edge. Outside those days none of
+   this runs and the hub is drawn exactly as before.
+
+   The window is the season's own sixty days. This file cannot read the page's PASS_SEASONS, so the two days
+   are written here and check-putt holds them to the page's passSeason(), in node off the page's source and
+   in a browser with the clock moved. It asks for no theme id: the pass may change its look mid season.
+
+   IT IS A DRESS ON THE MENUS ONLY. It never runs on a trail, in a gym or on a hole (its canvas lives in the
+   hub and leaves with it). It never covers a button, a price, the hearts or a level tile: the snow and the
+   top string are one canvas under every control (z-index 1; the header, the cards and the tabs are 2 and up),
+   that canvas is wiped clear over every tile, page and sign on the map each frame, the route's lights are
+   under the tiles, and a sheet's lights stand above its top edge, outside it. The Frosty Hollow is already
+   winter: its land and its route are left alone and the snow stops over it. Snow does not fall when the
+   player asks for less motion, and the lights hold still. QA: ?pdress=winter, ?pdress=none. */
+var WINTER_DRESS = { from:'2026-12-04', to:'2027-02-01' };
+var WX_OWN = { frost:1 };                                   // a world that is its own winter: never dressed
+var WX_BARE = { frost:1, iceage:1, himalayas:1, moon:1, mars:1, saturn:1, crystara:1, jellara:1, underworld:1, volcano:1, neon:1 };   // no snow lies here: already white, or no sky to fall from
+var WX_COL = ['#ff4d5a', '#ffd24d', '#4dd27a', '#5fb0f0', '#ff9a3a'];   // the Tour Pass's own string (tpLightsSVG)
+function winterDress(dk){
+  try{ var f = !dk && typeof location !== 'undefined' && /[?&]pdress=([a-z]+)/.exec(location.search || ''); if (f) return f[1] === 'winter'; }catch(e){}
+  dk = dk || today(); return dk >= WINTER_DRESS.from && dk <= WINTER_DRESS.to; }
+function wxStill(){ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } }
+/* The top string: a wire sagging between hooks along the top of the hub, a cap and a bulb every few pixels, in the Tour
+   Pass's five colours. It is drawn on the snow's canvas, not in the page, so a level that scrolls up under the header is
+   wiped clear of it like everything else. One colour in five is dim at a time, in steps, as a real string blinks. On a
+   phone the header's chips fill the top, so the string hangs just under them, above the Daily card. */
+function wxString(ctx, w, y0, big, t, still){
+  var n = Math.max(2, Math.round(w / (big ? 180 : 66))), span = w / n, D = big ? 30 : 6, top = y0 + (big ? 2 : 40), bw = big ? 3.6 : 2.4, bh = big ? 5 : 3.3, gap = big ? 20 : 13.2, x, i = 0;
+  var sag = function(q){ var k = (q % span) / span; return top + D * 4 * k * (1 - k); };
+  ctx.globalAlpha = 1; ctx.strokeStyle = '#16201a'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(0, top);
+  for (x = 3; x <= w + 3; x += 3) ctx.lineTo(x, sag(x)); ctx.stroke();
+  for (x = gap / 2; x < w; x += gap, i++){ var y = sag(x), j = i % 5, dim = !still && ((t / 1000 + j * 0.5) % 2.5) >= 2, cy = y + 3 + bh;
+    ctx.fillStyle = WX_COL[j];
+    if (!dim){ ctx.globalAlpha = 0.26; ctx.beginPath(); ctx.ellipse(x, cy, bw * 2.3, bh * 1.9, 0, 0, 6.2832); ctx.fill(); }
+    ctx.globalAlpha = dim ? 0.45 : 1; ctx.beginPath(); ctx.ellipse(x, cy, bw, bh, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#3a3f48'; ctx.globalAlpha = 1; ctx.fillRect(x - 1.5, y + 0.4, 3, 2.8);
+    if (!dim){ ctx.fillStyle = '#fff'; ctx.globalAlpha = 0.7; ctx.beginPath(); ctx.ellipse(x - bw * 0.3, y + 2.6 + bh * 0.6, bw * 0.3, bh * 0.34, 0, 0, 6.2832); ctx.fill(); } }
+  ctx.globalAlpha = 1; }
+// the same lights along a roofline: the wire lies on the edge below and the bulbs stand up from it, leaning one way and the other
+function wxRoof(w){
+  var H = 15, gap = 17, n = Math.max(1, Math.floor(w / gap)), off = (w - (n - 1) * gap) / 2, g = ['', '', '', '', ''];
+  for (var i = 0; i < n; i++){ var x = off + i * gap, c = WX_COL[i % 5], a = i % 2 ? 11 : -11;
+    g[i % 5] += '<g transform="rotate(' + a + ' ' + x.toFixed(1) + ' ' + (H - 1) + ')"><ellipse cx="' + x.toFixed(1) + '" cy="' + (H - 8) + '" rx="6.4" ry="7" fill="' + c + '" opacity=".24"/>' +
+      '<rect x="' + (x - 1.6).toFixed(1) + '" y="' + (H - 4.4) + '" width="3.2" height="3" fill="#3a3f48"/><ellipse cx="' + x.toFixed(1) + '" cy="' + (H - 8) + '" rx="2.9" ry="4" fill="' + c + '"/>' +
+      '<ellipse cx="' + (x - 0.9).toFixed(1) + '" cy="' + (H - 9.4) + '" rx=".9" ry="1.4" fill="#fff" opacity=".7"/></g>'; }
+  return '<svg width="' + w + '" height="' + H + '" viewBox="0 0 ' + w + ' ' + H + '" aria-hidden="true"><path d="M0 ' + (H - 1) + 'H' + w + '" stroke="#16201a" stroke-width="1.4"/>' +
+    g.map(function(s, j){ return '<g class="pp-wxb" style="animation-delay:' + (-j * 0.5) + 's">' + s + '</g>'; }).join('') + '</svg>'; }
+/* THE ROUTE'S LIGHTS: one string from hole to hole, sagging between them, drawn under the tiles. A bulb is a
+   round dash on the string's own path, so the whole tour is a handful of paths however many holes it has.
+   Worlds under cloud are not lit (nothing of them shows), and the string stops at the Frosty Hollow's gate. */
+function wxRoute(pos, hid, WS, K, W, H){
+  var d = '', pen = false;
+  for (var i = 0; i < pos.length; i++){ var w = Math.min(WS.length - 1, Math.floor(i / K)), lit = !hid[w] && !WX_OWN[WS[w].theme];
+    if (!lit){ pen = false; continue; }
+    if (!pen) d += 'M' + pos[i][0].toFixed(1) + ' ' + pos[i][1].toFixed(1);
+    else { var a = pos[i - 1], b = pos[i]; d += 'Q' + ((a[0] + b[0]) / 2).toFixed(1) + ' ' + ((a[1] + b[1]) / 2 + 20).toFixed(1) + ' ' + b[0].toFixed(1) + ' ' + b[1].toFixed(1); }
+    pen = true; }
+  if (!d) return '';
+  return '<svg class="pp-wxr" width="' + W + '" height="' + H + '" aria-hidden="true"><path class="w" d="' + d + '"/>' +
+    WX_COL.map(function(c, j){ return '<g class="pp-wxb" style="animation-delay:' + (-j * 0.5) + 's"><path class="g" d="' + d + '" stroke="' + c + '" stroke-dashoffset="' + (-j * 13) + '"/><path class="b" d="' + d + '" stroke="' + c + '" stroke-dashoffset="' + (-j * 13) + '"/></g>'; }).join('') + '</svg>'; }
+/* SNOW ON THE MAP'S LAND. The land comes from mapland.js as one pixel picture, and the snow is laid on a copy
+   of it, cell by cell, so it is still pixel art on the same grid: it lies in drifts (a slow noise), it takes
+   the lighter cells first (open ground and the tops of trees and roofs, never the shade under them), its edge
+   is dithered, and the trail through the holes is left swept. Water, lava and anything lit keep their colour.
+   mapland.js is not touched and draws what it always drew. */
+function wxNoise(x, y, s){ var xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  var a = hash3(xi, yi, s), b = hash3(xi + 1, yi, s), c = hash3(xi, yi + 1, s), e = hash3(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + e) * u * v; }
+var WX_BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function wxSnowLand(src, pts, seed){
+  var w = src.width, h = src.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  var ctx = cv.getContext('2d'); ctx.drawImage(src, 0, 0);
+  var im = ctx.getImageData(0, 0, w, h), D = im.data, i, x, y, o;
+  // the middle brightness of this land: snow takes the cells lighter than it, so a dark world is dusted like a light one
+  var hist = new Uint32Array(256), n = 0; for (o = 0; o < D.length; o += 16){ hist[(D[o] * 77 + D[o + 1] * 150 + D[o + 2] * 29) >> 8]++; n++; }
+  var med = 0, acc = 0; while (med < 255 && acc + hist[med] < n * 0.5){ acc += hist[med]; med++; }
+  // the trail, swept: every cell within reach of the route through the holes
+  var keep = new Uint8Array(w * h), R = 10;
+  for (i = 0; i + 1 < pts.length; i++){ var a = pts[i], b = pts[i + 1]; if (Math.max(a[1], b[1]) < -R || Math.min(a[1], b[1]) > h + R) continue;
+    var len = Math.hypot(b[0] - a[0], b[1] - a[1]), st = Math.max(1, Math.ceil(len / 3));
+    for (var s = 0; s <= st; s++){ var cx = a[0] + (b[0] - a[0]) * s / st, cy = a[1] + (b[1] - a[1]) * s / st;
+      for (y = Math.max(0, Math.floor(cy - R)); y <= Math.min(h - 1, cy + R); y++) for (x = Math.max(0, Math.floor(cx - R)); x <= Math.min(w - 1, cx + R); x++)
+        if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= R * R) keep[y * w + x] = 1; } }
+  // the brightness of each cell and of the few cells round it: the second says what a cell is part of (open ground, or
+  // the dark of a tree), so the ground's own speckle does not speckle the snow
+  var L = new Uint8Array(w * h), B = new Uint8Array(w * h), I = new Float64Array((w + 1) * (h + 1)), q = 2;
+  for (y = 0; y < h; y++) for (x = 0; x < w; x++){ o = (y * w + x) * 4; L[y * w + x] = (D[o] * 77 + D[o + 1] * 150 + D[o + 2] * 29) >> 8; I[(y + 1) * (w + 1) + x + 1] = L[y * w + x] + I[y * (w + 1) + x + 1] + I[(y + 1) * (w + 1) + x] - I[y * (w + 1) + x]; }
+  for (y = 0; y < h; y++) for (x = 0; x < w; x++){ var x0 = Math.max(0, x - q), x1 = Math.min(w, x + q + 1), y0 = Math.max(0, y - q), y1 = Math.min(h, y + q + 1);
+    B[y * w + x] = (I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0)); }
+  for (y = 0; y < h; y++) for (x = 0; x < w; x++){ i = y * w + x; o = i * 4; if (keep[i]) continue;
+    var r = D[o], g = D[o + 1], bl = D[o + 2], mx = Math.max(r, g, bl), mn = Math.min(r, g, bl), sat = mx ? (mx - mn) / mx : 0;
+    if (!(g >= r && g > bl) && sat > 0.5) continue;                      // water, lava, paint and lamps keep their colour; grass and leaves take snow
+    var drift = wxNoise(x / 34, y / 34, seed) * 0.7 + wxNoise(x / 10, y / 10, seed + 5) * 0.3, cover;
+    if (B[i] < med - 20){                                                // the dark of a tree or a roof: snow sits on its top edge only
+      if (y < 3 || B[i - 3 * w] < med - 20 || L[i] < med - 70) continue; cover = 0.9; }
+    else { if (L[i] < med - 40) continue;                                // an outline or a trunk on open ground stays drawn
+      cover = Math.max(0, Math.min(1, (drift - 0.43) * 7)) * Math.max(0, Math.min(1, (B[i] - med + 20) / 12)); }
+    if (cover <= (WX_BAY[(y & 3) * 4 + (x & 3)] + 0.5) / 16) continue;
+    var sh = wxNoise(x / 5, y / 5, seed + 11) > 0.6 ? 0 : 1, k = 0.86;   // two tones of snow, and a little of what is under it
+    D[o] = r + ((sh ? 250 : 220) - r) * k; D[o + 1] = g + ((sh ? 252 : 232) - g) * k; D[o + 2] = bl + ((sh ? 255 : 246) - bl) * k; }
+  ctx.putImageData(im, 0, 0); return cv; }
+/* THE HUB'S OWN PIECES: one canvas over the map and under every control, carrying the falling snow and the top string,
+   and the lights on a sheet's edge. Started by showHub and stopped by the hub going (the canvas leaves the page with
+   it, and the loop stops on the next frame). Asked for less motion, the same canvas carries the string alone, held still. */
+function wxHub(){
+  var hub = S && S.ov.querySelector('.pp-hub'); if (!hub || !winterDress()) return;
+  hub.classList.add('pp-wx');
+  var ov = S.ov, still = wxStill(), map = hub.querySelector('[data-map]');
+  var cv = document.createElement('canvas'); cv.className = 'pp-wxc'; cv.setAttribute('aria-hidden', 'true'); hub.insertBefore(cv, hub.firstChild.nextSibling);
+  var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = 1, flakes = [], last = 0, fade = 1, kids = null, kidsOf = null, safe = 0, tick = 0;
+  function flake(any){ var r = Math.random(), near = r > 0.72; return { x:Math.random() * (W + 80) - 40, y:any ? Math.random() * H : -8, s:near ? (W >= 900 ? 4 : 3) : r > 0.3 ? 2 : 1.5, v:near ? 34 + Math.random() * 16 : 15 + Math.random() * 14, p:Math.random() * 6.28, a:near ? 0.95 : 0.55 + Math.random() * 0.3 }; }
+  // a sheet over the hub wears a row of lights standing on its top edge, outside it; a full screen sheet has no edge to stand on
+  function roof(){
+    var sh = ov.querySelector('.pp-sheet'), card = sh && !sh.classList.contains('pp-oolf') ? sh.querySelector(':scope > .pp-card') : null; if (!card) return;
+    var cr = card.getBoundingClientRect(), sr = sh.getBoundingClientRect(), rw = Math.round(cr.width - 44), f = sh.querySelector(':scope > .pp-wxf');
+    if (cr.top - sr.top < 22 || rw < 60){ if (f) f.remove(); return; }
+    if (!f){ f = el('<div class="pp-wxf" aria-hidden="true"></div>'); sh.appendChild(f); }
+    var key = rw + ':' + Math.round(cr.left - sr.left) + ':' + Math.round(cr.top - sr.top);
+    if (f.getAttribute('data-k') !== key){ f.setAttribute('data-k', key); f.style.left = Math.round(cr.left - sr.left + 22) + 'px'; f.style.top = Math.round(cr.top - sr.top - 15) + 'px'; f.innerHTML = wxRoof(rw); } }
+  function draw(t){
+    var w = hub.clientWidth, h = hub.clientHeight; if (w !== W || h !== H){ W = w; H = h; dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      var hd = hub.querySelector('.pp-hdr'); safe = hd ? Math.max(0, (parseFloat(getComputedStyle(hd).paddingTop) || 0) - (W >= 900 ? 18 : 10)) : 0;   // the notch, as the header allows for it
+      flakes = []; if (!still){ var want = Math.min(130, Math.round(W * H / 8200)); for (var i = 0; i < want; i++) flakes.push(flake(true)); } }
+    var dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016); last = t;
+    // the Frosty Hollow has its own winter: over it the snow stops
+    var own = !!WX_OWN[hub.getAttribute('data-wt')]; fade += ((own ? 0 : 1) - fade) * Math.min(1, dt * 4);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#fff';
+    for (var j = 0; j < flakes.length; j++){ var f = flakes[j]; f.y += f.v * dt; f.x += Math.sin(t / 1400 + f.p) * 9 * dt + 4 * dt;
+      if (f.y > H + 6 || f.x > W + 44){ flakes[j] = f = flake(false); }
+      if (fade < 0.02) continue;
+      ctx.globalAlpha = f.a * fade; ctx.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s); }
+    wxString(ctx, W, safe, W >= 900, t, still);
+    // nothing of it lies over a level, a page, a sign or the golfer: each is wiped clear every frame (a bank of cloud is
+    // scenery, the size of a world, and snow falls in front of it as it does in front of the land)
+    var world = map && map.querySelector('.pp-world'); if (world !== kidsOf || !(++tick % 60)){ kidsOf = world; kids = world ? world.querySelectorAll(':scope > :not(.pp-band):not(.pp-cloudo):not(svg)') : []; }
+    var hr = hub.getBoundingClientRect();
+    for (var q = 0; q < kids.length; q++){ var b = kids[q].getBoundingClientRect(); if (b.bottom < hr.top - 30 || b.top > hr.bottom + 30 || !b.width) continue;
+      ctx.clearRect(Math.floor(b.left - hr.left) - 2, Math.floor(b.top - hr.top) - 14, Math.ceil(b.width) + 4, Math.ceil(b.height) + 36); } }   // and the star over a signature hole, and the stars under a beaten one
+  (function frame(t){ if (!S || S.screen !== 'menu' || !hub.isConnected) return; roof(); draw(t || 0); requestAnimationFrame(frame); })(performance.now());
+}
 
 /* ------------------------------------------------------------------- the walk to the next hole */
 /* THE TOUR IS ONE PLACE. Winning a hole and pressing Next does not cut to the next hole: the map comes
@@ -11659,6 +11818,7 @@ RTT_PUTT.rewardOwned = function(x, host){ try{ var nm = rewardKey(x); return !!(
 RTT_PUTT.rewardHint = function(x, host){ try{ var nm = rewardKey(x); return nm ? rewardHint(nm, rewardRec(host).st) : ''; }catch(e){ return ''; } };
 // the checker's door: start a round at a given hole. Nothing on the page calls it.
 RTT_PUTT._go = function(mode, arg, i){ if (!S) return; startRound(mode, arg); if (i){ S.round.i = i; playHole(); } };
+RTT_PUTT.WINTER_DRESS = WINTER_DRESS;   // written after the table above was made (check-putt holds it to the page's season)
 
 root.RTT_PUTT = RTT_PUTT;
 if (typeof module !== 'undefined' && module.exports) module.exports = RTT_PUTT;

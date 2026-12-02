@@ -1,0 +1,322 @@
+#!/usr/bin/env node
+/* Run The Bar in a real browser: a whole night, on a phone and a desktop.
+ *
+ *   node bar/test/check-browser.mjs
+ *
+ * Chromium, 390x844 and 1440x900, against test/serve.mjs. It holds what only
+ * a browser can:
+ *
+ *   it boots straight into night 1 with no console error and no guide or card open
+ *   the goal line sends a new player to the ice; a tap on a tile walks there
+ *   a tap on the floor walks there
+ *   the pour: the camera drops to the glass; holding the button fills it, letting go puts it on the tray
+ *   a whole night played by the goal line bot ends on the night's card;
+ *   lock up, buy from a pad after hours, decorate (a floor, a four-top), open tomorrow, and it is night 2
+ *   a refresh keeps the bar (on the device)
+ *   trouble: a Trouble bubble, the choice card, a fight won with the SWING timing, your own drinks blur the room
+ *   chapter 2: happy hour shows, the kitchen tile is up, a rum and cola is two holds, sound switches
+ *   under 150 draw calls; every tile, bubble and button a thumb uses is 44 by 44
+ *   what it takes to start playing is under 1.5 MB
+ *
+ * The frame rate on a real phone is not something a software renderer can
+ * say. The page shows its own with ?debug, for a person to read. */
+import { createRequire } from 'node:module';
+import { serve } from './serve.mjs';
+const require = createRequire(import.meta.url);
+let chromium = null;
+try { ({ chromium } = require('playwright')); }
+catch (_) { for (const p of ['/opt/node22/lib/node_modules/playwright', '/root/node-tools/node_modules/playwright']) { try { ({ chromium } = require(p)); break; } catch (e) {} } }
+if (!chromium) { console.error('playwright is not installed'); process.exit(2); }
+
+const problems = [], notes = [];
+const ok = (cond, what) => { if (!cond) problems.push(what); return cond; };
+const s = await serve(0);
+const base = 'http://localhost:' + s.port + '/bar/';
+const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+
+for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ['desktop 1440x900', { viewport: { width: 1440, height: 900 } }]]) {
+  const context = await browser.newContext(vp);
+  const page = await context.newPage();
+  const errors = [];
+  let bytes = 0;
+  /* the site's account needs Supabase, which a check has no way to reach: its library and server are
+     blocked here (a load error for those is expected), and the shared sign-in scripts must fail soft */
+  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  await page.route(/cdn\.jsdelivr\.net|supabase\.co/, r => r.abort());
+  page.on('pageerror', e => errors.push(String(e.message)));
+  page.on('response', async r => { try { bytes += (await r.body()).length; } catch (e) {} });
+  await page.goto(base, { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__bar && window.__bar.state().tick > 3, null, { timeout: 30000 });
+  await page.waitForTimeout(300);
+  notes.push(name + ': ' + (bytes / 1024).toFixed(0) + ' KB to start playing');
+  ok(bytes < 1.5e6, name + ': ' + bytes + ' bytes to start playing, over 1.5 MB');
+
+  /* night 1, nothing open by itself */
+  const first = await page.evaluate(() => ({
+    cards: [...document.querySelectorAll('.card')].filter(c => c.classList.contains('on')).map(c => c.id), how: document.getElementById('how').hidden,
+    goal: document.getElementById('goalText').textContent, night: document.getElementById('nightLabel').textContent,
+    robots: document.querySelector('meta[name=robots]').content, title: document.title }));
+  ok(!first.cards.length && first.how, name + ': something opened by itself: ' + first.cards.join(','));
+  ok(/ice/i.test(first.goal), name + ': the first goal line should send the player to the ice, it says "' + first.goal + '"');
+  ok(/^Night 1 · Mon/.test(first.night), name + ': not night 1');
+  ok(/noindex/.test(first.robots), name + ': the page is not noindexed');
+  ok(first.title === 'Run The Bar', name + ': the title is "' + first.title + '"');
+
+  /* a tap on the ice tile walks there and fills it; then the sign */
+  /* a tap that cannot land mid-animation: it waits for the element to stop moving and to be the thing
+     under its own centre, then taps. With `done`, it checks the tap took and tries again (a slow runner
+     can drop a tap while a sheet slides). Every tap here is one a player could repeat safely. */
+  /* `moving` (a bubble over a patron) skips the wait for the element to stop moving. */
+  const tap = async (sel, done, arg, moving) => {
+    for (let tries = 0; ; tries++) {
+      /* a slow runner can land the last tap late: if it took meanwhile, do not tap again */
+      if (tries && done && await page.evaluate(done, arg)) return;
+      await page.waitForSelector(sel, { state: 'visible', timeout: 15000 });
+      const b = await page.evaluateHandle(s => [...document.querySelectorAll(s)].find(x => x.offsetParent) || document.querySelector(s), sel).then(h => h.asElement());
+      await b.scrollIntoViewIfNeeded().catch(() => {});
+      await page.waitForFunction(([s, moving]) => {
+        const e = [...document.querySelectorAll(s)].find(x => x.offsetParent) || document.querySelector(s); if (!e) return false;
+        const r = e.getBoundingClientRect(), k = [r.x, r.y, r.width, r.height].map(Math.round).join();
+        const same = e.__lastBox === k; e.__lastBox = k;
+        const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return (same || moving) && r.width > 0 && !!hit && (hit === e || e.contains(hit));
+      }, [sel, !!moving], { timeout: 15000, polling: 100 });
+      const r = await b.boundingBox();
+      if (vp.hasTouch) await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); else await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+      if (!done) return;
+      const took = await page.waitForFunction(done, arg, { timeout: 8000, polling: 50 }).then(() => true, () => false);
+      if (took) return;
+      if (tries >= 2) throw new Error(name + ': a tap on ' + sel + ' did not take after 3 tries');
+    }
+  };
+  if (!vp.hasTouch) {
+    /* a desktop walks with the keys: up the lane to the ice bin, then E fills it */
+    const y0 = await page.evaluate(() => window.__bar.state().player.y);
+    await page.keyboard.down('ArrowUp');
+    await page.waitForFunction(() => window.__bar.state().player.y >= 11.6, null, { timeout: 20000, polling: 50 }).catch(() => {});
+    await page.keyboard.up('ArrowUp');
+    ok(await page.evaluate(y0 => window.__bar.state().player.y > y0 + 2, y0), name + ': the up arrow did not walk the bartender up the lane');
+    await page.waitForFunction(() => !window.__bar.state().player.steer, null, { timeout: 5000 }).catch(() => {});
+    ok(await page.evaluate(() => !window.__bar.state().player.steer), name + ': letting go of the arrow did not stop the walk');
+    await page.keyboard.press('KeyE');
+    await page.waitForFunction(() => window.__bar.state().iced, null, { timeout: 8000 }).catch(() => {});
+    ok(await page.evaluate(() => window.__bar.state().iced), name + ': E next to the ice bin did not fill the ice');
+  } else {
+    await tap('.tile[aria-label="Ice"]');
+    await page.waitForFunction(() => window.__bar.state().iced, null, { timeout: 8000 }).catch(() => {});
+    ok(await page.evaluate(() => window.__bar.state().iced), name + ': a tap on the ice tile did not fill the ice');
+  }
+  await tap('.tile[aria-label="Sign"]');
+  await page.waitForFunction(() => window.__bar.state().phase === 'service', null, { timeout: 10000 }).catch(() => {});
+  ok(await page.evaluate(() => window.__bar.state().phase) === 'service', name + ': the sign did not open the bar');
+
+  /* the tray is in view through service, with a spot for every drink it holds */
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(() => document.getElementById('tray').classList.contains('on') && document.querySelectorAll('#trayItems .tslot').length === window.__bar.ctx().cfg.player.tray), name + ': the tray and its spots are not shown during service');
+
+  /* a tap on the floor walks there */
+  const from = await page.evaluate(() => ({ x: window.__bar.state().player.x, y: window.__bar.state().player.y }));
+  const spot = await page.evaluate(() => window.__bar.project(5.5, 6.5, 0));
+  if (vp.hasTouch) await page.touchscreen.tap(spot.x, spot.y); else await page.mouse.click(spot.x, spot.y);
+  await page.waitForTimeout(150);
+  const goal = await page.evaluate(() => { const p = window.__bar.state().player.path; return p.length ? p[p.length - 1] : null; });
+  ok(goal && Math.abs(goal[0] - 5.5) < 0.4 && Math.abs(goal[1] - 6.5) < 0.4, name + ': a floor tap did not walk there (' + JSON.stringify([from, goal]) + ')');
+
+  /* the pour, up close: the camera drops to the glass, the real button pours, letting go puts it on the tray */
+  await tap('.tile[aria-label="Lager tap"]');
+  await page.waitForFunction(() => window.__bar.state().player.at === 'tap0' && window.__bar.pov() >= 1, null, { timeout: 15000, polling: 50 }).catch(() => {});
+  ok(await page.evaluate(() => window.__bar.pov() >= 1), name + ': the camera did not drop into the pour at the tap');
+  ok(await page.evaluate(() => document.getElementById('pour').classList.contains('on')), name + ': the HOLD button did not come up at the tap');
+  ok(await page.evaluate(() => [...document.querySelectorAll('.tile')].every(t => t.style.display === 'none')), name + ': the station tiles stayed up over the close-up');
+  const hb = await (await page.$('#hold')).boundingBox();
+  await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await page.mouse.down();
+  await page.waitForFunction(g => window.__bar.state().player.fill >= g, await page.evaluate(() => window.__bar.ctx().cfg.pour.good), { timeout: 8000, polling: 20 }).catch(() => {});
+  await page.mouse.up();
+  await page.waitForFunction(() => window.__bar.state().player.tray.length > 0, null, { timeout: 5000, polling: 50 }).catch(() => {});
+  const carry = await page.evaluate(() => window.__bar.state().player.tray);
+  ok(carry.length === 1 && carry[0].d === 'lager', name + ': holding and letting go did not pour a Lager (' + JSON.stringify(carry) + ')');
+  await page.waitForFunction(() => window.__bar.pov() === 0, null, { timeout: 8000, polling: 100 }).catch(() => {});
+  ok(await page.evaluate(() => window.__bar.pov() === 0), name + ': the camera did not come back out of the pour');
+  ok(await page.evaluate(() => document.getElementById('tray').classList.contains('on')), name + ': the tray did not show what is in hand');
+  await tap('#dumpBtn');
+  await page.waitForFunction(() => window.__bar.state().player.tray.length === 0, null, { timeout: 5000 }).catch(() => {});
+
+  /* the sizes of what a thumb taps, and the draw budget, mid service */
+  await page.evaluate(() => { window.__bar.auto(true); window.__bar.scale(12); });
+  await page.waitForFunction(() => window.__bar.state().patrons.some(p => p.state === 'want'), null, { timeout: 60000 });
+  await page.evaluate(() => window.__bar.scale(1));
+  await page.waitForTimeout(400);
+  const small = await page.evaluate(() => [...document.querySelectorAll('.tile, .bub, #hold, #menuBtn, #dumpBtn')].filter(e => e.offsetParent && getComputedStyle(e).display !== 'none')
+    .map(e => { const r = e.getBoundingClientRect(); return [e.className || e.id, Math.round(r.width), Math.round(r.height)]; }).filter(([, w, h]) => w < 44 || h < 44));
+  ok(!small.length, name + ': controls under 44 px: ' + JSON.stringify(small));
+  const info = await page.evaluate(() => window.__bar.info());
+  notes.push(name + ': ' + info.calls + ' draw calls, ' + info.tris + ' triangles');
+  ok(info.calls < 150, name + ': ' + info.calls + ' draw calls');
+  /* tonight's cheers: a chip with a pip for the goal and each ask; a tap opens the list */
+  ok(await page.evaluate(() => document.querySelectorAll('#asks .pips i').length === 3), name + ': the cheers chip does not show three pips');
+  await tap('#asks', () => !!document.querySelector('#asks .al'));
+  ok(await page.evaluate(() => document.querySelectorAll('#asks .al em').length === 3 && /Hit \$/.test(document.getElementById('asks').textContent)), name + ': the cheers list does not show the goal and two asks');
+  await tap('#asks', () => !document.querySelector('#asks .al'));
+
+  /* the rest of the night: it ends on the night's card */
+  await page.evaluate(() => window.__bar.scale(24));
+  await page.waitForFunction(() => window.__bar.state().phase === 'closed', null, { timeout: 240000 });
+  await page.evaluate(() => { window.__bar.auto(false); window.__bar.scale(1); });
+  await page.waitForTimeout(500);
+  const res = await page.evaluate(() => ({ on: document.getElementById('results').classList.contains('on'), rows: document.getElementById('resRows').textContent, r: window.__bar.state().result }));
+  ok(res.on, name + ': the night ended without its card');
+  ok(res.r && res.r.stuck === 0, name + ': a patron was stuck');
+  ok(res.rows.includes('$' + res.r.take), name + ': the card does not show the take the night played');
+  ok(await page.evaluate(() => { const t = document.getElementById('resCheers').textContent, r = window.__bar.state().result; return new RegExp(r.cheers + ' cheers? tonight').test(t) && /of 10 cheers/.test(t); }), name + ': the night card does not show the cheers and the chapter tally');
+  notes.push(name + ': night 1 took $' + res.r.take + ' of a $' + res.r.goal + ' goal, ' + res.r.served + ' drinks, ' + res.r.safe + ' safe rides home');
+
+  /* lock up, walk to the cheapest pad, buy it, open tomorrow */
+  await tap('#lockBtn', () => window.__bar.state().phase === 'after');
+  /* the morning: Earl walks in and up to the bar first; his card opens once he is there, and Open tomorrow waits for an answer */
+  await page.waitForFunction(() => window.__bar.visit() === 'in', null, { timeout: 8000 }).catch(() => {});
+  ok(await page.evaluate(() => window.__bar.visit() === 'in' && !document.getElementById('story').classList.contains('on')), name + ': nobody walked in, or the card opened before they reached the bar');
+  await page.waitForFunction(() => document.getElementById('story').classList.contains('on'), null, { timeout: 40000 }).catch(() => {});
+  ok(await page.evaluate(() => window.__bar.visit() === 'talk' && document.getElementById('story').classList.contains('on') && /Earl/.test(document.getElementById('storyWho').textContent) && getComputedStyle(document.getElementById('endNight')).display === 'none'), name + ': the morning card did not open with Earl at the bar, or Open tomorrow showed before it was answered');
+  ok(await page.evaluate(() => /\$/.test(document.getElementById('storyBtns').textContent) || /tomorrow/.test(document.getElementById('storyBtns').textContent)), name + ': the choices do not say what they do');
+  await tap('#storyBtns [data-pick="0"]', () => window.__bar.state().picked === 0);
+  ok(await page.evaluate(() => !document.getElementById('story').classList.contains('on')), name + ': the morning card stayed up after a choice');
+  /* he answers in a bubble you can read, then leaves */
+  await page.waitForFunction(() => document.getElementById('sayBubble').classList.contains('on'), null, { timeout: 5000 }).catch(() => {});
+  ok(await page.evaluate(() => { const b = document.getElementById('sayBubble'); return b.classList.contains('on') && b.textContent.includes(window.__bar.state().said) && parseFloat(getComputedStyle(b.querySelector('span')).fontSize) >= 16; }), name + ': the answer was not said back in a readable bubble');
+  await page.waitForFunction(() => window.__bar.visit() === 'gone' || window.__bar.visit() === 'out', null, { timeout: 30000 }).catch(() => {});
+  ok(await page.evaluate(() => window.__bar.visit() === 'gone' || window.__bar.visit() === 'out'), name + ': the visitor did not leave');
+  await page.waitForFunction(() => window.__bar.state().phase === 'after', null, { timeout: 5000 });
+  const cheap = await page.evaluate(() => { const c = window.__bar.ctx().cfg.economy.upgrades; return Object.keys(c).sort((a, b) => c[a].cost - c[b].cost)[0]; });
+  const canBuy = await page.evaluate(id => window.__bar.summary().cash >= window.__bar.ctx().cfg.economy.upgrades[id].cost, cheap);
+  const pad = await page.evaluate(id => { const p = window.__bar.ctx().map.pads[id]; return window.__bar.project(p.x, p.y, 0); }, cheap);
+  if (vp.hasTouch) await page.touchscreen.tap(pad.x, pad.y); else await page.mouse.click(pad.x, pad.y);
+  await page.waitForFunction(() => document.getElementById('padCard').classList.contains('on'), null, { timeout: 8000 }).catch(() => {});
+  ok(await page.evaluate(() => document.getElementById('padCard').classList.contains('on')), name + ': standing on a pad did not open its card');
+  if (canBuy) {
+    await tap('#buyBtn');
+    await page.waitForFunction(id => !!window.__bar.state().built[id], cheap, { timeout: 5000 }).catch(() => {});
+    ok(await page.evaluate(id => !!window.__bar.state().built[id], cheap), name + ': buying ' + cheap + ' did not build it');
+  } else notes.push(name + ': not enough cash after night 1 to buy ' + cheap);
+  /* decorate: a new floor, and a four-top placed with the ghost */
+  await page.evaluate(() => { const S = window.__bar.state(); S.bank += 2000; });
+  await tap('#decoBtn', () => document.body.classList.contains('decorating'));
+  await page.waitForTimeout(450);
+  /* the week: the Events tab books tomorrow (a Tuesday after night 1, trivia not open yet) */
+  await tap('#decoTabs button[data-tab="events"]', () => !!document.querySelector('#decoList button.item[data-book]'));
+  await page.waitForTimeout(250);
+  ok(await page.evaluate(() => /Tomorrow is Tuesday/.test(document.getElementById('decoList').textContent) && !!document.querySelector('button.item[data-book="trivia"].locked')), name + ': the Events tab did not show tomorrow, or trivia opened too early');
+  ok(await page.evaluate(() => /reads as a dive/.test(document.getElementById('decoVibe').textContent)), name + ': the vibe meter does not say the bar reads as a dive');
+  ok(await page.evaluate(() => { const c = window.__bar.ctx().cfg; return document.getElementById('decoList').textContent.includes('Rent is $' + c.rent.base + ', every ' + c.week.days[c.rent.day]); }), name + ': the Events tab does not say what the rent is and when');
+  ok(await page.evaluate(() => /Super Bowl Sunday/.test(document.getElementById('decoList').textContent) && /3 TVs \(you have 0\)/.test(document.getElementById('decoList').textContent)), name + ': the big nights list does not show what the Super Bowl needs');
+  /* the menu: six lines, what each pours, and a drink that is not open yet says what it needs */
+  await tap('#decoTabs button[data-tab="menu"]', () => document.querySelectorAll('#decoList .ln').length === 6);
+  ok(await page.evaluate(() => /Tap 1\s*Lager/.test(document.querySelector('#decoList .ln[data-line="tap0"]').textContent) && /nights in/.test(document.querySelector('button.item[data-menu="tap0:wheat"]').textContent) && !!document.querySelector('button.item[data-menu="tap0:wheat"].locked')), name + ': the menu does not show the lines, or the wheat beer is not locked with its checklist');
+  await tap('#decoList .ln[data-line="shot"]', () => !!document.querySelector('button.item[data-menu="shot:tequila"]'));
+  await tap('#decoTabs button[data-tab="look"]', () => !!document.querySelector('button.item[data-style="floor:tile"]'));
+  await tap('button.item[data-style="floor:tile"]', () => window.__bar.state().layout.styles.floor === 'tile');
+  await page.waitForFunction(() => window.__bar.state().layout.styles.floor === 'tile', null, { timeout: 5000 }).catch(() => {});
+  ok(await page.evaluate(() => window.__bar.state().layout.styles.floor === 'tile'), name + ': buying a floor did not change the floor');
+  await tap('#decoTabs button[data-tab="seats"]', () => !!document.querySelector('button.item[data-item="table4"]'));
+  await tap('button.item[data-item="table4"]', () => { const m = window.__bar.deco().mode; return !!m && m.kind === 'place' && m.id === 'table4'; });
+  ok(await page.evaluate(() => { const m = window.__bar.deco().mode; return !!m && m.kind === 'place'; }), name + ': picking a four-top did not start placing it');
+  /* a free spot on the floor that is on screen and clear of the placing bar at the bottom */
+  const spot2 = await page.evaluate(() => { const bar = document.getElementById('placeBar').getBoundingClientRect(); for (const y of [5.5, 7.5, 9.5, 4.5]) { const p = window.__bar.project(6.5, y, 0), h = document.elementFromPoint(p.x, p.y); if (p.y < bar.top - 30 && p.y > 90 && h && h.id === 'view') return p; } return window.__bar.project(6.5, 7.5, 0); });
+  if (vp.hasTouch) await page.touchscreen.tap(spot2.x, spot2.y); else await page.mouse.click(spot2.x, spot2.y);
+  await page.waitForTimeout(200);
+  await page.waitForTimeout(300);
+  await tap('#placeOk', () => window.__bar.state().layout.items.some(o => o.id === 'table4'));
+  await page.waitForFunction(() => window.__bar.state().layout.items.some(o => o.id === 'table4'), null, { timeout: 5000 }).catch(() => {});
+  ok(await page.evaluate(() => window.__bar.state().layout.items.some(o => o.id === 'table4')), name + ': placing the four-top did not put it in the bar');
+  await page.waitForTimeout(500);
+  await tap('#decoClose', () => !document.body.classList.contains('decorating'));
+  await page.waitForFunction(() => !document.body.classList.contains('decorating'), null, { timeout: 5000 }).catch(() => {});
+  await tap('#endNight', () => window.__bar.state().no === 2);
+  await page.waitForFunction(() => window.__bar.state().no === 2, null, { timeout: 8000 }).catch(() => {});
+  ok(await page.evaluate(() => document.getElementById('nightLabel').textContent).then(t => /^Night 2 · Tue/.test(t)), name + ': opening tomorrow did not start night 2');
+
+  /* a refresh keeps the bar */
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => window.__bar && window.__bar.state().tick > 3, null, { timeout: 30000 });
+  const after = await page.evaluate(id => ({ night: window.__bar.state().no, built: !!window.__bar.state().built[id], floor: window.__bar.state().layout.styles.floor, table: window.__bar.state().layout.items.some(o => o.id === 'table4') }), cheap);
+  ok(after.floor === 'tile' && after.table, name + ': a refresh lost the decor (' + JSON.stringify(after) + ')');
+  ok(after.night === 2, name + ': a refresh lost the bar (night ' + after.night + ')');
+  if (canBuy) ok(after.built, name + ': a refresh lost the upgrade');
+
+  /* CHAPTER 2: a bar with the mixers and the kitchen. A mixed drink is two holds of the real button. */
+  await page.evaluate(() => window.__bar.load({ v: 3, seed: 5, night: 4, cash: 900, rep: 4.2, built: { tap3: 1, jukebox: 1, tv: 1, mixers: 1, kitchen: 1 }, hires: {}, feats: [], promo: { happy: 1 },
+    /* the playoffs need two TVs and sixteen seats */
+    layout: { nextUid: 20, items: [{ uid: 10, id: 'tvwall', wall: 'e', at: 4.25 }, { uid: 11, id: 'table4', gx: 5, gy: 3, rot: 0 }, { uid: 12, id: 'table4', gx: 5, gy: 6, rot: 0 }, { uid: 13, id: 'table2', gx: 5, gy: 9, rot: 0 }] } }));
+  await page.waitForTimeout(400);
+  await tap('.tile[aria-label="Ice"]');
+  await page.waitForFunction(() => window.__bar.state().iced, null, { timeout: 8000 }).catch(() => {});
+  await tap('.tile[aria-label="Sign"]');
+  await page.waitForFunction(() => window.__bar.state().phase === 'service', null, { timeout: 10000 }).catch(() => {});
+  ok(await page.evaluate(() => /Happy hour/.test(document.getElementById('nightLabel').textContent)), name + ': happy hour did not show once it was on');
+  ok(await page.evaluate(() => document.getElementById('eventChip').textContent === 'Playoff night' && /Thu/.test(document.getElementById('nightLabel').textContent)), name + ': a Chapter 2 Thursday did not bring the playoff night');
+  ok(await page.evaluate(() => document.querySelector('.tile[aria-label="Kitchen"]').style.display !== 'none'), name + ': no kitchen tile with a kitchen');
+  await tap('.tile[aria-label="Rum and Cola"]');
+  await page.waitForFunction(() => window.__bar.state().player.at === 'mix0' && window.__bar.pov() >= 1, null, { timeout: 15000, polling: 50 }).catch(() => {});
+  const good = await page.evaluate(() => window.__bar.ctx().cfg.pour.good);
+  for (const stage of [0, 1]) {
+    const hb2 = await (await page.$('#hold')).boundingBox();
+    await page.mouse.move(hb2.x + hb2.width / 2, hb2.y + hb2.height / 2); await page.mouse.down();
+    await page.waitForFunction(g => window.__bar.state().player.fill >= g, good, { timeout: 8000, polling: 20 }).catch(() => {});
+    await page.mouse.up();
+    if (!stage) {
+      await page.waitForFunction(() => window.__bar.state().player.stage === 1, null, { timeout: 5000, polling: 50 }).catch(() => {});
+      ok(await page.evaluate(() => /cola/i.test(document.getElementById('pourHint').textContent)), name + ': after the rum, the hint did not ask for the cola');
+    }
+  }
+  await page.waitForFunction(() => window.__bar.state().player.tray.some(c => c.d === 'rumcoke'), null, { timeout: 5000, polling: 50 }).catch(() => {});
+  ok(await page.evaluate(() => window.__bar.state().player.tray.some(c => c.d === 'rumcoke')), name + ': two holds at the speed rail did not make a rum and cola');
+  /* TROUBLE: someone starts it; tap their bubble, choose Fight, two good swings, walk them out */
+  await page.evaluate(() => { const S = window.__bar.state(); S.player.tray = []; });
+  await page.waitForFunction(() => window.__bar.pov() === 0 && window.__bar.state().patrons.some(p => p.seat >= 0 && p.state !== 'in'), null, { timeout: 60000, polling: 100 }).catch(() => {});
+  const tid = await page.evaluate(() => { const S = window.__bar.state(), p = S.patrons.find(q => q.seat >= 0 && q.state !== 'in'); p.state = 'trouble'; p.t = 600; p.want = null; S.trouble = p.id; return p.id; });
+  /* a long fuse (600 s of game time), so a slow runner's walk cannot run out the clock into a brawl */
+  await page.waitForFunction(() => [...document.querySelectorAll('.bub.trouble')].some(b => b.offsetParent), null, { timeout: 8000, polling: 100 }).catch(() => {});
+  ok(await page.evaluate(() => [...document.querySelectorAll('.bub.trouble')].some(b => b.offsetParent)), name + ': no Trouble bubble on the troublemaker');
+  await tap('.bub.trouble', id => window.__bar.state().choice === id || window.__bar.state().player.path.length > 0, tid, true);
+  await page.waitForFunction(id => window.__bar.state().choice === id, tid, { timeout: 30000, polling: 100 }).catch(() => {});
+  ok(await page.evaluate(() => document.getElementById('troubleCard').classList.contains('on')), name + ': walking up to trouble did not offer the choice');
+  await tap('#fightBtn', () => !!window.__bar.state().fight);
+  await page.waitForFunction(() => !!window.__bar.state().fight, null, { timeout: 5000 }).catch(() => {});
+  for (let h = 0; h < 2; h++) {
+    /* a software renderer runs a few frames a second, too slow to time a swing by eye: line the
+       marker up in the middle for the next tick, then press the real SWING button (the timing
+       itself is held by the unit tests) */
+    await page.evaluate(() => { const S = window.__bar.state(), c = window.__bar.ctx().cfg; if (S.fight) S.fight.t0 = S.tick - c.trouble.fight.periodS * c.tickHz * 0.25; window.__bar.scale(0); });
+    /* the panel slides in when the fight starts: the safe tap waits for it to settle, and the clock runs
+       until the swing is counted (one swing per tap, so a slow runner cannot lose one) */
+    await tap('#fightSwing');
+    await page.evaluate(() => { window.__bar.scale(1); });
+    await page.waitForFunction(n => window.__bar.state().fight && window.__bar.state().fight.hits + window.__bar.state().fight.misses > n, h, { timeout: 8000, polling: 30 }).catch(() => {});
+  }
+  await page.waitForFunction(() => window.__bar.state().fight && window.__bar.state().fight.down, null, { timeout: 5000 }).catch(() => {});
+  ok(await page.evaluate(() => getComputedStyle(document.getElementById('fightEnd')).display !== 'none'), name + ': after two hits, no choice to walk them out');
+  await tap('#walkBtn', () => !window.__bar.state().fight);
+  await page.waitForFunction(() => !window.__bar.state().fight, null, { timeout: 5000 }).catch(() => {});
+  ok(await page.evaluate(() => !window.__bar.state().fight && window.__bar.state().fightsWon === 1 && window.__bar.state().lawsuit === 0), name + ': walking them out did not end the fight cleanly');
+  /* a drink for you, and a few more: the room blurs */
+  for (let i = 0; i < 3; i++) { await tap('#meBtn'); await page.waitForTimeout(150); }
+  await page.waitForTimeout(800);
+  ok(await page.evaluate(() => window.__bar.state().myDrinks === 3 && /blur/.test(document.getElementById('view').style.filter)), name + ': three drinks of your own did not blur the room');
+
+  /* the menu's sound switch */
+  await tap('#menuBtn');
+  /* the menu says who is playing and where the bar is kept, with a way to sign in */
+  ok(await page.evaluate(() => /Playing as a guest/.test(document.getElementById('acct').textContent) && getComputedStyle(document.getElementById('signBtn')).display !== 'none'), name + ': the menu does not say the bar is on this device, or there is no Sign in');
+  await page.waitForTimeout(400);
+  const s0 = await page.evaluate(() => document.getElementById('soundBtn').textContent);
+  await tap('#soundBtn');
+  ok(await page.evaluate(s0 => document.getElementById('soundBtn').textContent !== s0, s0), name + ': the sound switch did nothing');
+  await tap('#soundBtn');
+  await tap('#closeMenu');
+
+  ok(!errors.length, name + ': console errors: ' + errors.slice(0, 5).join(' | '));
+  await context.close();
+}
+await browser.close(); await s.close();
+for (const n of notes) console.log('  ' + n);
+if (problems.length) { console.error('\nRun The Bar browser check: ' + problems.length + ' problem(s)'); for (const p of problems) console.error('  ' + p); process.exit(1); }
+console.log('Run The Bar browser check: a whole night on a phone and a desktop, ok.');

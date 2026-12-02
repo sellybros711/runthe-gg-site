@@ -1,0 +1,60 @@
+name: Run The Bar SQL
+
+# Run The Bar's server saves (supabase/193_bar.sql) against a real Postgres:
+# the migration twice (it must be safe to run again), then its checks.
+# Path filtered: it runs only when the bar's SQL, its test or its server code
+# changes.
+#
+# Locally (with a Postgres on hand):
+#   createdb ev
+#   psql -d ev -c 'create role authenticated' -c 'create role anon' -c 'create role service_role'
+#   psql -d ev -f supabase/test/game_events_base.sql
+#   psql -d ev -f supabase/193_bar.sql   (twice)
+#   psql -d ev -f supabase/test/bar_test.sql
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/193_bar.sql'
+      - 'supabase/test/bar_test.sql'
+      - 'functions/_bar/**'
+      - 'functions/api/bar/**'
+      - '.github/workflows/bar-sql.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/193_bar.sql'
+      - 'supabase/test/bar_test.sql'
+      - '.github/workflows/bar-sql.yml'
+  workflow_dispatch: {}
+
+concurrency:
+  group: bar-sql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: The migration twice, then its checks
+        run: |
+          createdb ev
+          psql -q -d ev -c 'create role authenticated' -c 'create role anon' -c 'create role service_role'
+          psql -q -d ev -f supabase/test/game_events_base.sql
+          psql -q -d ev -v ON_ERROR_STOP=1 -f supabase/193_bar.sql
+          psql -q -d ev -v ON_ERROR_STOP=1 -f supabase/193_bar.sql
+          psql -q -d ev -f supabase/test/bar_test.sql 2>&1 | tee out.txt
+          test "$(grep -c '^ ok ' out.txt)" -ge 41
+          ! grep -v '^ ok ' out.txt | grep -q .
