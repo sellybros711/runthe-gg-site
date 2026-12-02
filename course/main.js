@@ -12,7 +12,7 @@ import { MAP } from './map.js?v=14';
 import { situationOf, castOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=37';
 import { holeGeom, playRounds } from './shot.js?v=2';
 import { makeBot } from './bot.js?v=32';
-import { createStore } from './store.js?v=33';
+import { createStore } from './store.js?v=34';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
 import { createRenderer } from './render.js?v=50';
@@ -242,7 +242,8 @@ function finish() {
     const text = { debug: 'Debug tools were on. This day was not saved.', device: 'Saved on this device. Sign in to keep it everywhere.', saved: 'Saved to your account.',
       offline: 'Saved on this device. It will send when you are back online.', server: 'Your account had a newer course. That one is loaded.',
       held: 'Not saved yet. It is kept on this device and sent again next time you open the game.',
-      refused: 'That day could not be saved. Your account course is loaded.', signedout: 'Saved on this device. Sign in to keep it everywhere.' }[how] || 'Saved on this device.';
+      refused: 'That day could not be saved. Your account course is loaded.', signedout: 'Saved on this device. Sign in to keep it everywhere.',
+      kept: 'Saved on this device. You chose to keep this course here.' }[how] || 'Saved on this device.';
     $('resSave').textContent = text;
     /* ended from after hours, with the card already put away: straight on to the next morning */
     if (!open) { const news = opened.length; begin(); if (!news) banner(text); }   // a hole opening is the bigger news
@@ -394,7 +395,8 @@ document.addEventListener('visibilitychange', () => {
 /* ---- the menu: sign in, and the guide behind a button ---- */
 function paintAcct() {
   const a = window.RTG_AUTH, s = a && a.state ? a.state() : null;
-  $('acct').textContent = s && s.signedIn ? 'Signed in' + (s.name ? ' as ' + s.name : '') + '. Your course is saved to your account.' : 'Playing as a guest. Your course is saved on this device.';
+  $('acct').textContent = s && s.signedIn ? 'Signed in' + (s.name ? ' as ' + s.name : '') + (store.keptHere() ? '. This course is kept on this device, not in your account.' : '. Your course is saved to your account.') : 'Playing as a guest. Your course is saved on this device.';
+  $('backBtn').hidden = !store.backups().length;
   $('signIn').textContent = s && s.signedIn ? 'Account' : 'Sign in to save everywhere';
 }
 $('menuBtn').addEventListener('click', () => { paintAcct(); $('menu').classList.add('on'); paused = true; input.release(); });
@@ -510,6 +512,19 @@ function paintGear() {
   note.textContent = atShop ? 'You are at the Pro Shop. Tap anything with a price to buy it.' : 'Earn pieces as your course grows. The rest are sold at the Pro Shop.';
   box.append(note);
 }
+/* OLDER COURSES: what this device backed up before replacing it. Restoring one backs up the course it replaces. */
+$('backBtn').addEventListener('click', () => {
+  const box = $('backs'); box.hidden = !box.hidden;
+  if (box.hidden) return;
+  box.textContent = '';
+  store.backups().forEach((b, i) => {
+    const p = document.createElement('p'), t = document.createElement('span'), go = document.createElement('button');
+    t.textContent = (b.course.brand && b.course.brand.name ? b.course.brand.name + ' · ' : '') + 'Day ' + (b.course.shiftsFiled + 1) + ' · ' + money(b.course.cash) + ' · ' + new Date(b.at).toLocaleDateString();
+    go.type = 'button'; go.className = 'btn small'; go.textContent = 'Restore';
+    go.addEventListener('click', () => { if (store.restore(i)) { $('menu').classList.remove('on'); paused = document.hidden; begin(); banner('Restored. This course is kept on this device.', 3000); } });
+    p.append(t, go); box.append(p);
+  });
+});
 $('gearBtn').addEventListener('click', () => { const box = $('gear'); box.hidden = !box.hidden; if (!box.hidden && S) paintGear(); });
 /* MILESTONES in the menu: the next few not yet reached, how far along each is, and what it pays */
 $('milesBtn').addEventListener('click', () => {
@@ -908,8 +923,25 @@ begin();
 analytics.track('open', { first: analytics.first, signed: !!auth() });
 last = performance.now();
 requestAnimationFrame(frame);
+/* WHICH COURSE: this device is further along than the account, or holds another course. Nothing is replaced until the
+   player picks; the one not kept is backed up (Menu, Older courses). */
+function askWhich() {
+  const q = store.asked();
+  if (!q) return;
+  $('whichText').textContent = 'This device has a course on day ' + (q.device + 1) + '. Your account has ' + (q.same ? 'the same course on day ' : 'a course on day ') + (q.account + 1) + '.';
+  $('whichNote').textContent = 'Keep this device\'s and it stays on this device. Use your account\'s and this one is backed up in Menu, Older courses.';
+  openSheet('which');
+}
+function chose(useAccount) {
+  store.choose(useAccount); closeSheet('which');
+  if (keyOf(store.course()) !== courseKey && !ended) begin();
+  banner(useAccount ? 'Your account\'s course is loaded.' : 'Kept this device\'s course.', 2600); paintAcct();
+}
+$('whichDevice').addEventListener('click', () => chose(false));
+$('whichAccount').addEventListener('click', () => chose(true));
 function resync() {
-  store.sync().then(() => {
+  store.sync().then(how => {
+    if (how === 'ask') { askWhich(); return; }
     /* a different course arrived (the account's): the day starts again on it */
     if (keyOf(store.course()) !== courseKey && (!ended || $('results').classList.contains('on'))) { if (!ended) begin(); }
     paintAcct();
