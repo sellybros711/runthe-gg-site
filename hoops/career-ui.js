@@ -1126,6 +1126,7 @@ var CSS = [
 '#cr-sheet.cr-flat{animation:none;-webkit-backdrop-filter:none;backdrop-filter:none;}',
 '#cr-sheet.cr-flat .k-sheet{max-width:560px;max-height:none;overflow:visible;margin:0 auto;box-shadow:none;animation:none;background:none;}',
 '#cr-sheet.cr-flat #cr-sheet-x{display:none;}',
+'.cr-a2h{margin:12px 0 16px;padding-left:22px;color:var(--k-ink);font:600 15px/1.45 var(--k-f-text);}.cr-a2h li{margin:6px 0;}',
 /* motion (batch 3): a tab fades in; the Moves screen fades in; the grid keeps
    its class through a patch, so the fade is removed when it ends */
 '#cr-body > .cr-grid.cr-tabin{animation:cr-tabin 140ms var(--k-e-quick) both;}',
@@ -3117,6 +3118,30 @@ function clubOf(L){
 /* PLAYER: the rows that were buttons in the top bar and at the foot of the
    column. Your look, the Locker with the coins the site bar used to carry,
    sound, the way home, and Retire now last, in red, behind its own sheet. */
+/* ADD TO HOME SCREEN (batch 6, the owner's call). A quiet row on Player that
+   does something only when tapped. Where the browser has offered to install,
+   the game held that offer back (the listener at the foot of this file), and
+   the tap hands it over. On an iPhone, which never offers, and anywhere the
+   offer is gone, the tap opens a short how-to sheet. Nothing opens by itself:
+   no banner, no badge. Once he plays it installed, the row is not drawn. */
+var heldInstall = null;
+function standaloneNow(){ return !!((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone); }
+function iPhoneNow(){ return /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function addToHome(){
+  var e = heldInstall;
+  if (e && e.prompt) {
+    heldInstall = null;
+    try { var r = e.prompt(); if (r && r.catch) r.catch(function(){}); } catch (x) {}
+    return;
+  }
+  var steps = iPhoneNow()
+    ? ['Tap Share at the bottom of Safari.', 'Choose Add to Home Screen.', 'Tap Add.']
+    : ['Open your browser menu.', 'Choose Add to Home screen.'];
+  openSheet('<h3 class="k-h1">Add to home screen</h3><p class="cash">Run The Floor opens like an app. It works with no signal.</p>'
+    + '<ol class="cr-a2h">' + steps.map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>'
+    + '<div class="cr-btnrow"><button class="k-btn k-sec" id="cr-sheet-x" type="button">Got it</button></div>', 'Add to home screen');
+  $('cr-sheet-x').onclick = closeOff;
+}
 function meRows(L){
   var SC = window.RTF_SCENES, SN = window.RTF_SOUND, W = window.RTF_WARD;
   var coins = null; try { coins = W && W.wallet ? W.wallet.balance() : null; } catch (e) {}
@@ -3128,6 +3153,7 @@ function meRows(L){
   if (window.RTF_BALLER) out += row('data-prow="look"', 'shirt', 'Your look', 'Body, off court and on court');
   if (window.RTF_CLOSET && W) out += row('data-prow="locker"', 'bag', 'Locker and shop', coins != null ? coins.toLocaleString('en-US') + ' coins' : '');
   if (SC && SN) out += row('data-prow="sound" aria-pressed="' + SN.on() + '"', SN.on() ? 'sound' : 'mute', 'Sound in scenes', SN.on() ? 'On' : 'Off');
+  if (!standaloneNow()) out += row('data-prow="install"', 'share', 'Add to home screen', 'Opens like an app. Works with no signal.');
   out += row('id="cr-home"', 'home', 'Leave to the front page', 'Your career is saved');
   if (L.phase !== 'after') out += row('id="cr-quit"', 'lock', 'Retire now', 'The career ends here. There is no coming back.', 'k-danger');
   return '<section class="k-panel cr-sec cr-me" aria-label="You"><h3 class="k-eyebrow">You</h3><div class="k-lrows">' + out + '</div></section>';
@@ -3331,7 +3357,7 @@ function wireLife(L, d){
   if (hm) hm.onclick = goHome;
   root.querySelectorAll('[data-prow]').forEach(function(b){
     var w = b.getAttribute('data-prow');
-    b.onclick = w === 'look' ? function(){ openLook(); } : w === 'locker' ? function(){ openLocker('shop'); } : toggleSound;
+    b.onclick = w === 'look' ? function(){ openLook(); } : w === 'locker' ? function(){ openLocker('shop'); } : w === 'install' ? addToHome : toggleSound;
   });
   var nx = $('cr-next');
   if (nx) nx.onclick = function(){ doAge(); };
@@ -5356,6 +5382,21 @@ function boot(){
   goLink();
 }
 boot();
+/* THE INSTALLED APP (batch 6). The service worker (hoops/sw.js) makes the game
+   open like an app and open with no signal. It is registered here, on the
+   game's own page and nowhere else, scoped to hoops/. A page served without a
+   secure origin cannot register one, and nothing changes there.
+   NO INSTALL PROMPT BY ITSELF (the owner's call): the browser's own offer is
+   held back, and nothing in the game asks. A player installs from the
+   browser's menu. Run The Floor is unlaunched, and asking would be launching. */
+(function(){
+  if (typeof window === 'undefined') return;
+  window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); heldInstall = e; });
+  if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+  if (!/\/hoops\/(index\.html)?$/.test(location.pathname)) return;
+  var go = function(){ try { navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }).catch(function(){}); } catch (e) {} };
+  if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
+})();
 /* the top bar's coin pill opens the locker, which only now exists */
 if (window.RTF_PAGE && window.RTF_PAGE.coins) window.RTF_PAGE.coins();
 })();
