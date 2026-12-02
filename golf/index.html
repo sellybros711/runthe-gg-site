@@ -16415,26 +16415,93 @@ function ftHearts(lives,max){ lives=lives|0; max=max||9; const nh=Math.ceil(Math
   for(let i=0;i<nh;i++){ const k=Math.max(0,Math.min(3,lives-i*3)); o+=`<span class="ft-heart" style="opacity:${k?0.45+0.55*k/3:0.3}">♥</span>`; }
   return o+`<span class="ft-hn">${lives}/${max}</span>`; }
 
-/* ── PRO TOUR: the career, Play 18, head to head and the Spotlight, each the card the game already builds,
-   worn in the hub's glass. Today's course sits on a brass plaque; the ad slot is at the foot. ── */
+/* ── PRO TOUR: one gold button, the career as the flagship, everything else a row (the owner's pick C, 2026-12-02).
+   The gold button plays what the home's Pro Tour button plays (ftProPlay). Career is never a row: it is the big card,
+   and when the gold button is "Continue · Career" the button lives on that card. Play 18 (when it is not the gold
+   button), Head to Head and the Spotlight are rows, the tools a grid, the ad at the foot. ── */
+function ptCareerState(){ const cs=careerSaveInfo(), ri=resumeInfo();
+  if(cs && !cs.ended) return {k:'run', cs};
+  if(cs && cs.ended) return {k:'ended', cs};
+  if(ri) return {k:'draft', ri};
+  return {k:'new'}; }
+function ptNewCareer(){ homeSetLastMode('career'); reset(); S.mode='easy'; S.screen='setup'; render(); }
+// the career's big card. `gold` is the hub's gold button when it continues this career, else the card carries its own
+// glass button ("Start a career", "Resume career", "Continue your draft", "View ceremony")
+function ptCareerCard(gold){
+  const st=ptCareerState(), desk=ftDesk(), figH=desk?(innerHeight>=1000?330:270):118;
+  const what=`${CAREER_MAX_YEARS} seasons on tour, then up to ${CIRCUIT_MAX_YEARS} on the Legend Circuit.`;
+  let look=S.look||DEFLOOK, name='Build your golfer', live='', ovr='', depth='', desc=what, btn=null;
+  if(st.k==='run'){ const cs=st.cs, circuit=!!cs.circuitMode, cc=(circuit?cs.circuitCareer:cs.career)||{};
+    const start=((cs.career&&cs.career.startAge)>0)?cs.career.startAge:START_AGE;
+    look=withAge(cs.look||S.look, start+((cs.year||1)-1)); name=esc(cs.name||'Your golfer');
+    live=`<span class="rc-live" aria-label="Live"><i></i>Live</span>`;
+    ovr=`<div class="pt-ovr"><b>${cs.ovr}</b><span>OVR</span></div>`;
+    const yrs=clamp(CAREER_END_AGE-start,18,CAREER_MAX_YEARS);
+    let yl,pct; if(circuit){ const cy=Math.max(1,(cs.year||31)-30); yl=`${calYear(cs.year)} · Legend Circuit Yr ${cy} of ${CIRCUIT_MAX_YEARS}`; pct=Math.min(100,Math.max(7,cy/CIRCUIT_MAX_YEARS*100)); }
+    else { yl=`${calYear(cs.year)} · Yr ${cs.year} of ${yrs}`; pct=Math.min(100,Math.max(7,(cs.year||1)/yrs*100)); }
+    const status=cs.resumeScreen==='summary'?'Season results':cs.resumeScreen==='offseason'?'Off-season':(cs.mid&&cs.mid.season)?`Mid-season · event ${(cs.mid.evtIndex||0)+1}`:'Ready to play';
+    const wins=cc.wins||0, majors=cc.majors||0, net=(cc.net!=null?cc.net:(cc.money||0));
+    const wr=(cs.career&&cs.career.lastWorldRank)||null, ls=(cc.seasons&&cc.seasons.length)?cc.seasons[cc.seasons.length-1]:null;
+    depth=`<div class="pt-cyr"><span>${yl}</span><span class="pt-cst">${status}</span></div><div class="pt-cbar"><i style="width:${pct}%"></i></div>
+      <div class="pt-cstats"><span><b>${wins}</b> ${wins===1?'win':'wins'}</span><span><b>${majors}</b> ${majors===1?'major':'majors'}</span><span><b>${fmtShort(net)}</b> net worth</span>${wr?`<span><b>No. ${wr}</b> world rank</span>`:''}</div>
+      ${ls&&ls.rank?`<div class="pt-clast">Last season: No. ${ls.rank} on the money list${ls.wins?` · ${ls.wins} win${ls.wins===1?'':'s'}`:''}</div>`:''}`;
+    desc=''; if(!gold) btn=['Resume career',resumeCareer]; }
+  else if(st.k==='draft'){ look=(st.ri.r&&st.ri.r.look)||look; name='Your draft';
+    depth=`<div class="pt-cyr"><span>${st.ri.n} of 8 skills drafted</span></div><div class="pt-cbar"><i style="width:${Math.round(st.ri.n/8*100)}%"></i></div>`;
+    if(!gold) btn=['Continue your draft',restoreResume]; }
+  else if(st.k==='ended'){ look=st.cs.look||look; name=esc(st.cs.name||'Your golfer');
+    desc=`Your career is in the books. Start a new golfer from the ceremony. ${what}`; btn=['View ceremony',viewEndedCareer]; }
+  else { desc=`${what} Draft your skills. Chase majors, sponsors and the world ranking.`; if(!gold) btn=['Start a career',ptNewCareer]; }
+  const card=$(`<section class="pt-career${gold?' lead':''}" aria-label="Career Mode">
+    <div class="pt-cfig">${pxFigureHTML(look,figH)}</div>
+    <div class="pt-cbody">
+      <div class="pt-ck">Career Mode ${live}</div>
+      <div class="pt-chead"><h2 class="pt-cname">${name}</h2>${ovr}</div>
+      ${depth}${desc?`<p class="pt-cdesc">${desc}</p>`:''}
+    </div></section>`);
+  // the button sits under the golfer and the words on a phone, and under the words on a desktop
+  if(gold) card.appendChild(gold);
+  else if(btn){ const b=$(`<button type="button" class="pt-cbtn">${btn[0]} <span aria-hidden="true">›</span></button>`); b.onclick=btn[1]; card.appendChild(b); }
+  if(st.k==='draft'){ const nl=$(`<button type="button" class="ft-link">New career · build a new golfer</button>`); nl.onclick=ptNewCareer; card.appendChild(nl); }
+  return card; }
+// a row in the list: the card's own colour and icon, a title, one line, and what it is waiting on
+function ptRow(cls, kick, title, mid, end, go, label){
+  const tag=go?'button':'div';
+  const b=$(`<${tag}${go?' type="button"':' role="group"'} class="gcard ${cls} pt-row" aria-label="${esc(label||title)}">
+    <div class="gc-top"><div style="min-width:0">${kick?`<div class="gc-kick">${kick}</div>`:''}<div class="gc-title">${title}</div></div></div>
+    <div class="gc-mid">${mid}</div><div class="pt-end">${end||''}${go?'<span class="pt-chev" aria-hidden="true">›</span>':''}</div></${tag}>`);
+  if(go) b.onclick=go; return b; }
+function ptTokens(){ try{ return (sbSignedIn() && hasFreeLegends()) ? legendTokensUnused().length : 0; }catch(e){ return 0; } }
 function scrProTour(){
   ftStyleOnce();
   const root=$(`<div class="ft ft-hub ft-protour"></div>`), sc=ftScene();
   wlScene(sc,true);
   root.appendChild(sc); root.appendChild(ftTopBar({back:true}));
-  const body=$(`<div class="ft-body"><div class="ft-hhead"><div class="ft-k">Career · Head to Head · Play 18</div><h1 class="ft-ht">Pro Tour</h1></div><div class="ft-cards"></div></div>`);
-  const cards=body.querySelector('.ft-cards'), list=homeModeList().filter(m=>['career','daily','online','spot'].includes(m.id));
-  const hero=homeHeroPick(list); const order=hero?[hero].concat(list.filter(m=>m!==hero)):list;
-  order.forEach(m=>{ try{ const c=m.make({rail:false}); cards.appendChild(c); }catch(e){} });
-  const cs=careerSaveInfo(), ri=resumeInfo();
-  if(ri && !cs){ const go=$(`<button type="button" class="ft-link">New career · build a new golfer</button>`); go.onclick=()=>{ homeSetLastMode('career'); reset(); S.mode='easy'; S.screen='setup'; render(); }; cards.appendChild(go); }
-  const links=$(`<div class="ft-links"></div>`);
+  const body=$(`<div class="ft-body"><div class="ft-hhead"><h1 class="ft-ht">Pro Tour</h1></div></div>`);
+  const all=homeModeList(), pick=homeHeroPick(all.filter(m=>['career','daily','spot'].includes(m.id))), pp=ftProPlay();
+  const lead=pick?pick.id:'daily', ntok=ptTokens();
+  const gold=$(`<button type="button" class="pt-gold"><span class="pt-gv">${esc(pp.verb)}</span><span class="pt-gs">${esc(pp.sub)}</span></button>`); gold.onclick=pp.go;
+  // the gold button's panel: on the career card when it continues the career, else today's round (or the Spotlight)
+  if(lead==='career'){ body.classList.add('pt-clead'); body.appendChild(ptCareerCard(gold)); }
+  else { const p=$(`<div class="pt-lead"><div class="ft-cards"></div></div>`);
+    try{ const c=pick.make({rail:false});
+      if(lead==='daily' && ntok){ const row=c.querySelector('.gc-row'); if(row) row.appendChild($(`<span class="gc-chip pt-tok">${ic('legendtoken',{size:'13px'})} ${ntok} Legend token${ntok===1?'':'s'}: free</span>`)); }
+      p.firstChild.appendChild(c); }catch(e){}
+    p.appendChild(gold); body.appendChild(p); body.appendChild(ptCareerCard(null)); }
+  const L=$(`<div class="pt-list ft-cards"><div class="pt-lk">Also on the Pro Tour</div></div>`);
+  if(lead!=='daily'){ try{ const dk=todayKey(), ck=dailyCourseKey(dk), c=DAILY_COURSES[ck]||{}, left=dailyAttemptsLeft(), done=dailyAttempts()>0;
+    L.appendChild(ptRow('gc-gold','Daily Challenge','Play 18', `${esc(dShort(c.v||''))} · Par ${c.par} · ${esc(dCondLabel(dailyConditions(dk,ck)))}${ntok?` · ${ntok} Legend token${ntok===1?'':'s'}`:''}`,
+      `<span class="gc-badge">${(PRACTICE||dailyUnlimited()||dailyPassActive())?'∞':left+' '+(left===1?'TRY':'TRIES')}</span><span class="pt-cd">${done?'Back in':''} ${dCd('hm')}${done?'':' left'}</span>`, startDailyChallenge, "Play 18, today's round")); }catch(e){} }
+  L.appendChild(ptRow('gc-teal','Play Online','Head to Head','1v1 or Foursomes. Draft, then watch both rounds.', '<span class="gc-badge">LIVE</span>', ()=>openH2H(), 'Head to Head'));
+  if(lead!=='spot'){ try{ if(spotlightLiveToday()){ const s=monthlySpotlight(todayKey());
+        L.appendChild(ptRow('gc-purple','★ Monthly Spotlight', `${esc(s.month)} Spotlight`, `${esc(dShort(DAILY_COURSES[s.key].v))} · live this week`, `<span class="gc-badge">${spotAttemptsLeft(s.mk)} LEFT</span>`, startSpotlight, `${s.month} Spotlight`)); }
+      else { const ns=nextSpotlight();
+        L.appendChild(ptRow('gc-purple pt-soon','★ Monthly Spotlight', `${esc(ns.month)} Spotlight`, `${esc(dShort(DAILY_COURSES[ns.key].v))} · opens ${MONTH_NAMES[ns.M-1].slice(0,3)} ${ns.dom}`, '<span class="gc-badge">SOON</span>', null)); } }catch(e){} }
+  body.appendChild(L);
+  const links=$(`<div class="ft-links pt-tools"></div>`);
   [['Leaderboards',()=>{ S.overlay='leaderboard'; render(); }],['Course Records',()=>{ S.overlay='courserecords'; render(); }],['Course Passport',()=>{ S.overlay='passport'; render(); }],['How to play',openRules]]
     .forEach(([t,f])=>{ const b=$(`<button type="button" class="ft-chipbtn">${t}</button>`); b.onclick=f; links.appendChild(b); });
-  try{ if(sbSignedIn() && hasFreeLegends()){ const n=legendTokensUnused().length, b=$(`<button type="button" class="ft-chipbtn">${ic('legendtoken',{size:'14px'})} ${n} Legend token${n===1?'':'s'}: a free Play 18</button>`); b.onclick=startDailyChallenge; links.appendChild(b); } }catch(e){}
-  try{ if(!spotlightLiveToday()){ const ns=nextSpotlight(); links.appendChild($(`<span class="ft-note">Next Monthly Spotlight: <b>${esc(dShort(DAILY_COURSES[ns.key].v))}</b></span>`)); } }catch(e){}
-  cards.appendChild(links);
-  try{ const ck=dailyCourseKey(todayKey()), c=DAILY_COURSES[ck]; if(c&&c.v) body.appendChild($(`<div class="ft-plaque"><span>Today's course</span><b>${esc(dShort(c.v))}</b><span>Par ${c.par} · ${esc(dCondLabel(dailyConditions(todayKey(),ck)))}</span></div>`)); }catch(e){}
+  body.appendChild(links);
   body.appendChild(ftAd('hub'));
   root.appendChild(body); add(root);
 }
@@ -16780,10 +16847,7 @@ function ftStyleOnce(){ if(document.getElementById('ft-css')) return; const st=d
 .ft-cards .gc-go{background:var(--gold)!important;color:#2a1a00!important}
 .ft-links{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
 .ft-chipbtn{display:inline-flex;align-items:center;gap:5px;font:700 13px var(--body);background:rgba(6,20,14,.62);border:1px solid rgba(244,227,201,.18);border-radius:8px;padding:7px 11px}
-.ft-note{font:600 12px var(--body);color:var(--soft);align-self:center} .ft-note b{color:var(--gold)}
 .ft-link{background:none;border:0;padding:6px 0;font:800 13px var(--body);letter-spacing:1px;text-transform:uppercase;text-align:left;color:var(--gold)!important}
-.ft-plaque{display:inline-flex;flex-direction:column;gap:2px;margin:16px 0 0;padding:10px 16px;border-radius:8px;background:linear-gradient(180deg,#e7c76c,#b8891f);color:#2a1a00;box-shadow:0 10px 24px rgba(0,0,0,.4);font:800 11px var(--body);letter-spacing:1.5px;text-transform:uppercase}
-.ft-plaque b{font:700 19px var(--serif);letter-spacing:1px;text-transform:none}
 .ft-hub .ft-ad{position:relative;left:auto;right:auto;bottom:auto;margin-top:18px;max-width:640px}
 .ft-mescr .ft-ad{grid-column:1/-1;max-width:420px;margin:16px auto 0}
 .ft-score{max-width:560px;border-radius:16px;overflow:hidden;background:linear-gradient(180deg,rgba(84,58,128,.72),rgba(46,32,78,.82));-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);border:1px solid rgba(220,200,255,.25);box-shadow:0 18px 40px rgba(0,0,0,.4)}
@@ -16863,11 +16927,6 @@ function ftStyleOnce(){ if(document.getElementById('ft-css')) return; const st=d
   .ft-hub .ft-body{top:76px;bottom:0;padding:10px 56px 40px}
   .ft-ht{font-size:96px}
   .ft-cards{max-width:660px}
-  .ft-protour .ft-body{display:grid;grid-template-columns:minmax(0,1fr) 660px;grid-template-rows:auto 1fr;column-gap:40px}
-  .ft-protour .ft-hhead{grid-column:1;grid-row:1}
-  .ft-protour .ft-cards{grid-column:2;grid-row:1/3}
-  .ft-protour .ft-plaque{grid-column:1;grid-row:2;align-self:end;justify-self:start}
-  .ft-protour .ft-ad{grid-column:2}
   .ft-mescr .ft-stage{height:420px;max-width:520px;width:100%}
   .ft-mescr .ft-plinth{width:340px;height:80px}
   .ft-mescr .ft-sth{width:62px;height:62px} .ft-mescr .ft-sth img{max-width:48px;max-height:48px}
@@ -16956,14 +17015,77 @@ body.ftmode .topmask{display:none}
 .ft-protour .ft-cards > .gcard:first-child .gc-go{font-size:21px!important;padding:12px 22px!important}
 .ft-protour .ft-cards > .gcard:first-child::before{width:54px;height:54px;border-radius:17px;background-size:34px,auto}
 .ft-protour .ft-links{gap:8px}
+/* PRO TOUR (pick C): the gold button's panel, the career's big card, the rows, the tools */
+.ft-protour .ft-body{display:flex;flex-direction:column;gap:12px}
+.ft-protour .ft-hhead{margin:2px 0 0}
+.ft-protour .ft-cards{max-width:none;gap:12px}
+.pt-gold{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%;min-height:64px;padding:8px 16px;border:0;border-radius:16px;background:linear-gradient(#ffe07a,#ebb02e);color:#2a1c05!important;box-shadow:0 4px 0 #a5700f,0 10px 22px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.75);cursor:pointer}
+.pt-gold:active{transform:translateY(2px);box-shadow:0 2px 0 #a5700f}
+.pt-gold:focus-visible,.pt-cbtn:focus-visible,.pt-row:focus-visible{outline:3px solid #ffe07a;outline-offset:2px}
+.pt-gv,.pt-gs{color:#2a1c05!important}
+.pt-gv{font:400 30px/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.pt-gv::before{content:"";display:inline-block;margin-right:12px;vertical-align:.08em;border-left:15px solid #2a1c05;border-top:10px solid transparent;border-bottom:10px solid transparent}
+.pt-gs{font:800 12px var(--body);letter-spacing:.4px;opacity:.85}
+.pt-lead{display:flex;flex-direction:column;gap:12px;padding:12px;background:linear-gradient(180deg,rgba(22,52,36,.78),rgba(12,30,20,.84));-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border:1px solid rgba(226,190,104,.5);box-shadow:0 14px 34px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);border-radius:20px;color:var(--cream)}
+.pt-lead .gcard{box-shadow:none!important}
+.pt-lead .gc-go{display:none!important}
+.ft-protour .gc-chip.pt-tok{background:rgba(160,110,255,.22)!important;border-color:rgba(190,150,255,.55)!important}
+.pt-career{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:end;padding:14px 16px 16px;background:linear-gradient(180deg,rgba(22,52,36,.78),rgba(12,30,20,.84));-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border:1px solid rgba(226,190,104,.5);box-shadow:0 14px 34px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);border-radius:20px;color:var(--cream);border:2px solid rgba(255,216,107,.85);box-shadow:0 0 0 1px rgba(255,216,107,.25),0 0 30px rgba(255,216,107,.22),0 14px 34px rgba(0,0,0,.35)}
+.pt-cfig{grid-row:1;align-self:end;filter:drop-shadow(0 10px 14px rgba(0,0,0,.45))}
+.pt-career > .pt-gold,.pt-career > .pt-cbtn,.pt-career > .ft-link{grid-column:1/-1}
+.pt-cbody{display:flex;flex-direction:column;gap:7px;min-width:0}
+.pt-ck{display:flex;align-items:center;gap:8px;font:800 10px var(--body);letter-spacing:1.6px;text-transform:uppercase;color:#e7c66c}
+.pt-chead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.pt-cname{margin:0;font:400 34px/1 var(--display);text-transform:uppercase;color:var(--cream);overflow-wrap:anywhere}
+.pt-ovr{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:58px;padding:6px 8px;border-radius:12px;background:rgba(0,0,0,.28);border:1px solid rgba(255,216,107,.45)}
+.pt-ovr b{font:400 28px/1 var(--display);color:#ffe07a} .pt-ovr span{font:800 9px var(--body);letter-spacing:1.4px;color:var(--soft)}
+.pt-cyr{display:flex;justify-content:space-between;gap:8px;font:800 11.5px var(--body);color:var(--cream)}
+.pt-cst{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--soft);white-space:nowrap}
+.pt-cbar{height:6px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden} .pt-cbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#ffe07a,#ebb02e)}
+.pt-cstats{display:flex;flex-wrap:wrap;gap:6px 14px;font:700 11px var(--body);color:var(--soft)} .pt-cstats b{margin-right:1px;font:400 19px var(--display);color:var(--cream)}
+.pt-clast{font:700 12px var(--body);color:#e7c66c}
+.pt-cdesc{margin:0;font:600 13px/1.35 var(--body);color:#d8e6dc}
+.pt-cbtn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;margin-top:4px;border-radius:14px;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,216,107,.8);color:var(--cream);font:400 22px/1 var(--display);text-transform:uppercase;letter-spacing:.03em;cursor:pointer}
+.pt-cbtn span{color:#ffe07a}
+.pt-cbtn:active{transform:translateY(1px)}
+.pt-career .ft-link{align-self:flex-start;padding:2px 0}
+.pt-career > .pt-gold{margin-top:6px}
+.pt-list{display:flex!important;flex-direction:column;gap:8px!important}
+.pt-lk{margin:4px 2px 0;font:800 10px var(--body);letter-spacing:1.6px;text-transform:uppercase;color:#e7c66c;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.ft-protour .pt-list .gcard.pt-row{grid-template-columns:auto minmax(0,1fr) auto;row-gap:2px;padding:10px 12px!important;border-radius:16px}
+.ft-protour .pt-list .gcard.pt-row::before{grid-row:1/3;align-self:center;width:40px;height:40px;border-radius:12px;background-size:24px,auto}
+.ft-protour .pt-list .gcard.pt-row .gc-top{grid-column:2;grid-row:1}
+.ft-protour .pt-list .gcard.pt-row .gc-mid{grid-column:2;grid-row:2;font-size:12.5px}
+.ft-protour .pt-list .gcard.pt-row .gc-title{font-size:22px!important}
+.pt-end{grid-column:3;grid-row:1/3;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.pt-chev{font:400 24px/1 var(--display);color:#ffe07a}
+.pt-cd{font:700 10.5px var(--body);color:var(--soft);white-space:nowrap}
+.ft-protour .pt-list .gcard.pt-soon{cursor:default}
+.pt-tools{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px!important;margin:0!important}
+.pt-tools .ft-chipbtn{width:100%;justify-content:flex-start;min-height:48px}
+.ft-protour .ft-ad{margin-top:2px;max-width:none}
+@media (min-width:900px) and (min-height:560px){
+  .ft-protour .ft-body{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);grid-template-areas:"head head" "career lead" "career list" "tools list" "ad ad";column-gap:28px;row-gap:14px;align-content:safe center;padding-left:max(56px,calc((100vw - 1440px) / 2));padding-right:max(56px,calc((100vw - 1440px) / 2))}
+  .ft-protour .ft-body.pt-clead{grid-template-areas:"head head" "career list" "tools list" "ad ad"}
+  .ft-protour .ft-hhead{grid-area:head} .ft-protour .pt-lead{grid-area:lead} .ft-protour .pt-career{grid-area:career}
+  .ft-protour .pt-list{grid-area:list} .ft-protour .pt-tools{grid-area:tools;align-self:end;grid-template-columns:repeat(4,minmax(0,1fr))} .ft-protour .ft-ad{grid-area:ad}
+  .ft-protour .ft-ht{font-size:76px}
+  .pt-career{grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-rows:1fr auto auto;gap:14px 22px;padding:24px 28px 26px;align-items:center;align-self:stretch}
+  .pt-cfig{grid-row:1/-1;align-self:center;display:flex;justify-content:center;background:radial-gradient(closest-side,rgba(255,216,107,.18),transparent)}
+  .pt-cbody{align-self:end}
+  .pt-career > .pt-gold,.pt-career > .pt-cbtn,.pt-career > .ft-link{grid-column:2}
+  .pt-cname{font-size:54px} .pt-ovr{min-width:78px;padding:8px 10px} .pt-ovr b{font-size:40px}
+  .pt-cyr{font-size:13px} .pt-cstats{font-size:12px} .pt-cstats b{font-size:24px} .pt-cdesc{font-size:15px}
+  .pt-cbtn{min-height:64px;font-size:26px}
+  .pt-lead .gc-strip{height:clamp(96px,14vh,190px)!important}
+  .ft-protour .pt-list .gcard.pt-row{min-height:70px}
+}
 .ft-protour .ft-chipbtn{background:linear-gradient(180deg,rgba(22,52,36,.78),rgba(12,30,20,.84))!important;-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border:1px solid rgba(226,190,104,.5)!important;box-shadow:0 14px 34px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)!important;border-radius:20px;border-radius:14px;min-height:42px;padding:6px 12px 6px 6px;font:700 13px var(--body);color:var(--cream)}
 .ft-protour .ft-chipbtn:active{transform:translateY(1px)}
 .ft-protour .ft-links > .ft-chipbtn:nth-child(1)::before{content:"";flex:none;width:30px;height:30px;border-radius:10px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20x%3D%229%22%20y%3D%229%22%20width%3D%226%22%20height%3D%2211.5%22%20rx%3D%22.8%22%20fill%3D%22%23fff8e6%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%2212.5%22%20width%3D%226%22%20height%3D%228%22%20rx%3D%22.8%22%20fill%3D%22%23e7c66c%22%2F%3E%3Crect%20x%3D%2215%22%20y%3D%2214.5%22%20width%3D%226%22%20height%3D%226%22%20rx%3D%22.8%22%20fill%3D%22%23d39a5a%22%2F%3E%3Cpath%20d%3D%22M12%202.8l1%202%202.2.3-1.6%201.5.4%202.2-2-1-2%201%20.4-2.2-1.6-1.5%202.2-.3z%22%20fill%3D%22%23ffd24a%22%2F%3E%3C%2Fsvg%3E") center/18px no-repeat,linear-gradient(#ffe07a,#d39a1c);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.18),0 2px 0 #7a5206}
 .ft-protour .ft-links > .ft-chipbtn:nth-child(2)::before{content:"";flex:none;width:30px;height:30px;border-radius:10px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3.5%204.5H10a2%202%200%200%201%202%202v13a2%202%200%200%200-2-2H3.5z%22%20fill%3D%22%23fff8e6%22%2F%3E%3Cpath%20d%3D%22M20.5%204.5H14a2%202%200%200%200-2%202v13a2%202%200%200%201%202-2h6.5z%22%20fill%3D%22%23e7c66c%22%2F%3E%3Cpath%20d%3D%22M15%208h3.5M15%2011h3.5%22%20stroke%3D%22%238a5a06%22%20stroke-width%3D%221.2%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/18px no-repeat,linear-gradient(#8ad66a,#2f8a3e);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.18),0 2px 0 #14401c}
 .ft-protour .ft-links > .ft-chipbtn:nth-child(3)::before{content:"";flex:none;width:30px;height:30px;border-radius:10px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20x%3D%225%22%20y%3D%222.5%22%20width%3D%2214%22%20height%3D%2219%22%20rx%3D%222%22%20fill%3D%22%232a76cc%22%20stroke%3D%22%23123c6e%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2210%22%20r%3D%223.8%22%20fill%3D%22none%22%20stroke%3D%22%23ffe07a%22%20stroke-width%3D%221.4%22%2F%3E%3Cpath%20d%3D%22M8.2%2010h7.6M12%206.2c1.5%201.2%201.5%206.4%200%207.6M12%206.2c-1.5%201.2-1.5%206.4%200%207.6%22%20stroke%3D%22%23ffe07a%22%20stroke-width%3D%221%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M8.5%2017.5h7%22%20stroke%3D%22%23ffe07a%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/18px no-repeat,linear-gradient(#78b8ff,#2a62c8);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.18),0 2px 0 #122e6e}
 .ft-protour .ft-links > .ft-chipbtn:nth-child(4)::before{content:"";flex:none;width:30px;height:30px;border-radius:10px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%229.5%22%20fill%3D%22%23fff8e6%22%2F%3E%3Cpath%20d%3D%22M9.4%209.4a2.7%202.7%200%201%201%203.7%202.5c-.8.4-1.1.9-1.1%201.7v.6%22%20fill%3D%22none%22%20stroke%3D%22%231f5a3a%22%20stroke-width%3D%222.1%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2217.4%22%20r%3D%221.25%22%20fill%3D%22%231f5a3a%22%2F%3E%3C%2Fsvg%3E") center/18px no-repeat,linear-gradient(#56d8c0,#1d8c7a);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.18),0 2px 0 #0c4a40}
-.ft-protour .ft-links > .ft-chipbtn:nth-child(5)::before{content:"";flex:none;width:30px;height:30px;border-radius:10px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%229%22%20fill%3D%22%23ffe07a%22%20stroke%3D%22%238a5a06%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M12%206.5l1.7%203.5%203.8.5-2.8%202.6.7%203.8L12%2015.1l-3.4%201.8.7-3.8-2.8-2.6%203.8-.5z%22%20fill%3D%22%23fff8e6%22%2F%3E%3C%2Fsvg%3E") center/18px no-repeat,linear-gradient(#ffe07a,#d39a1c);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.18),0 2px 0 #7a5206}
-.ft-protour .ft-plaque{background:linear-gradient(180deg,rgba(22,52,36,.78),rgba(12,30,20,.84))!important;-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border:1px solid rgba(226,190,104,.5)!important;box-shadow:0 14px 34px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)!important;border-radius:20px;color:var(--cream);background:linear-gradient(180deg,rgba(22,52,36,.78),rgba(12,30,20,.84))} .ft-protour .ft-plaque b{color:#ffe07a} .ft-protour .ft-plaque span{color:#e7c66c}
 .ft-pp{max-width:560px;display:grid;gap:10px}
 .ft-pp-hero{background:linear-gradient(180deg,rgba(22,52,36,.78),rgba(12,30,20,.84))!important;-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border:1px solid rgba(226,190,104,.5)!important;box-shadow:0 14px 34px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)!important;border-radius:20px;overflow:hidden;padding:10px;display:grid;gap:10px}
 .ft-pp-art{position:relative;gap:6px;min-height:140px;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:12px 14px;background:#163a26}
@@ -16991,15 +17113,7 @@ body.ftmode .topmask{display:none}
 .ft-pp-tile[data-k="members"]::before{content:"";flex:none;width:44px;height:44px;border-radius:14px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%202.5l8%203v6c0%205-3.6%208.6-8%2010-4.4-1.4-8-5-8-10v-6z%22%20fill%3D%22%23fff8e6%22%20stroke%3D%22%233a1660%22%20stroke-width%3D%221.2%22%2F%3E%3Cpath%20d%3D%22M12%207l1.6%203.3%203.6.4-2.7%202.4.8%203.6L12%2015l-3.3%201.7.8-3.6-2.7-2.4%203.6-.4z%22%20fill%3D%22%23ffd24a%22%20stroke%3D%22%238a5a06%22%20stroke-width%3D%22.6%22%2F%3E%3C%2Fsvg%3E") center/27px no-repeat,linear-gradient(#c08aff,#6c3aa0);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.18),0 2px 0 #3a1660}
 .ft-pp-tile[data-k="lives"]::before{content:"";flex:none;width:44px;height:44px;border-radius:14px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%2020.5s-8.5-5.2-8.5-11A4.4%204.4%200%200%201%2012%207a4.4%204.4%200%200%201%208.5%202.5c0%205.8-8.5%2011-8.5%2011z%22%20fill%3D%22%23ff5a6a%22%20stroke%3D%22%236a0c18%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M7.4%209.6a2.2%202.2%200%200%201%202.1-2%22%20stroke%3D%22%23ffd6dc%22%20stroke-width%3D%221.5%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/27px no-repeat,linear-gradient(#ff8a98,#c42a42);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.18),0 2px 0 #5e0c18}
 @media (min-width:900px) and (min-height:560px){
-  .ft-protour .ft-body{grid-template-columns:minmax(0,1fr) minmax(0,560px);grid-template-rows:auto auto auto auto auto 1fr;column-gap:32px;align-content:start}
-  .ft-protour .ft-cards{display:contents}
-  .ft-protour .ft-cards > *{grid-column:2}
-  .ft-protour .ft-cards > .gcard:first-child{grid-column:1;grid-row:2/6;align-self:start;max-width:620px}
-  .ft-protour .ft-cards > .gcard:first-child .gc-title{font-size:52px!important}
-  .ft-protour .ft-cards > .gcard:first-child::before{width:64px;height:64px}
-  .ft-protour .ft-cards > .gcard:first-child .gc-strip{height:210px}
   .ft-protour .ft-cards .gcard .gc-title{font-size:30px!important} .ft-protour .ft-cards .gcard .gc-mid{font-size:14px}
-  .ft-protour .ft-plaque{grid-row:6;align-self:start}
   .ft-putthub .ft-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);column-gap:32px;align-content:start}
   .ft-putthub .ft-hhead{grid-column:1} .ft-putthub .ft-pp{grid-column:2;grid-row:1/3;max-width:none}
   .ft-pp-art{min-height:220px} .ft-pp-art b{font-size:52px;line-height:1.15} .ft-pp-tile{min-height:150px}

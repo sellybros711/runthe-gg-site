@@ -39,6 +39,7 @@ node golf/check-golfer3d.mjs                every look, every aim, every shot (s
 node golf/check-tracer3d.mjs                every course draws, nothing the ball rests on moves (server on :8099)
 node golf/check-boosts.mjs                  every boost from item to golfer, sim and screen; the frozen baseline (server on :8099)
 node golf/check-home.mjs                    the First Tee's doors, the Today bar and the pin sheet popover (server on :8099)
+node golf/check-protour-hub.mjs             the Pro Tour hub: one gold button, Career's big card, the rows and tools (server on :8099)
 node golf/econ-sim.mjs                      a casual, regular and heavy player through a season, then their wins
 ```
 
