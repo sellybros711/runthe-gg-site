@@ -15,7 +15,7 @@ import { CONFIG, GAME } from './config.js?v=13';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=4';
 import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf } from './sim.js?v=13';
 import { makeBot } from './bot.js?v=11';
-import { createStore } from './store.js?v=4';
+import { createStore } from './store.js?v=5';
 import { createRenderer } from './render.js?v=12';
 import { createSound } from './sound.js?v=2';
 
@@ -34,6 +34,9 @@ function paintAcct(note) {
     : 'Playing as a guest. Your bar is saved on this device. Sign in to keep it on any phone.';
   el.textContent = note || line;
   const b = $('signBtn'); if (b) b.style.display = s && s.signedIn ? 'none' : '';
+  /* a bar further on than this one is still on this phone (an older save, or one set aside): offer it back */
+  const o = store.older(), ob = $('olderBtn');
+  if (ob) { ob.style.display = o ? '' : 'none'; if (o) ob.textContent = 'Bring back your bar from night ' + o.night; }
 }
 /* a night was filed (or kept): the server's bar is the bar, so a new night that has not started plays on it */
 function took() {
@@ -41,8 +44,30 @@ function took() {
   if (sb !== bar && S && S.phase === 'open' && !S.iced && sb.night === bar.night) { bar = sb; begin(); }
   paintAcct();
 }
+/* TWO BARS: the account's is behind this phone's. Nothing is swapped until the player picks. */
+function showChoose(fromMenu) {
+  const c = store.conflict(), el = $('choose');
+  if (!c) { el.classList.remove('on'); return; }
+  const line = (b) => 'Night ' + b.night + ' · ' + money(b.cash) + (b.name ? ' · ' + b.name : '');
+  const signed = !!auth();
+  $('choose').querySelector('h2').textContent = fromMenu ? 'An earlier bar' : 'Two bars found';
+  $('choose').querySelector('p').textContent = fromMenu ? 'This phone kept a bar that got further than this one.' : 'This phone has a bar your account does not. Which one do you keep?';
+  $('chooseBtns').innerHTML = '<button class="btn" data-keep="mine"><span>' + (fromMenu ? 'Bring it back' : 'Keep this phone\'s bar') + '</span><small>' + line(c.mine) + '</small></button>' +
+    '<button class="btn ghost" data-keep="server"><span>' + (fromMenu ? 'Keep the one I am playing' : signed ? 'Use my account\'s bar' : 'Keep the one I am playing') + '</span><small>' + line(c.server) + '</small></button>';
+  el.classList.add('on'); paused = true;
+}
+$('olderBtn').addEventListener('click', () => { if (store.offerOlder()) { $('menu').classList.remove('on'); $('scrim').classList.remove('on'); showChoose(true); } });
+$('chooseBtns').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-keep]'); if (!b) return;
+  for (const x of $('chooseBtns').querySelectorAll('button')) x.disabled = true;
+  const got = await store.choose(b.dataset.keep);
+  if (!got) { for (const x of $('chooseBtns').querySelectorAll('button')) x.disabled = false; paintAcct('Could not reach your account. Try again in a minute.'); return; }
+  $('choose').classList.remove('on'); paused = false;
+  bar = got; begin(); paintAcct();
+});
 function resync() {
-  store.sync().then(() => {
+  store.sync().then((res) => {
+    if (res === 'choose') { showChoose(); paintAcct(); return; }
     const sb = store.bar();
     /* a different bar arrived (the account's): a night not started yet begins again on it */
     if (sb !== bar && (!S || (S.phase === 'open' && !S.iced))) { bar = sb; begin(); }

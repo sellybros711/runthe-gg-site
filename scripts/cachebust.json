@@ -2369,8 +2369,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "23",
-      "sha": "545c2cedd811a61a"
+      "v": "25",
+      "sha": "db3407d0e77f0e8d"
     }
   },
   "baseball/index.html": {
@@ -3531,8 +3531,8 @@
       "sha": "01aed24a51830b1f"
     },
     "store.js": {
-      "v": "4",
-      "sha": "453d45e1c92b555f"
+      "v": "5",
+      "sha": "1db8e97b5a25b3af"
     },
     "render.js": {
       "v": "12",

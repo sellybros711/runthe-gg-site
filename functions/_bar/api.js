@@ -5,6 +5,7 @@
  *   POST /api/bar/night          file one night: { no, v, checksum, log }
  *   POST /api/bar/claim          move a bar kept on a device into an account that has none yet: { bar }
  *   POST /api/bar/reset          start over: a new bar at night one, from { seed }
+ *   POST /api/bar/replace        the player chose this device's bar over the account's: { bar }
  *
  * THE SERVER OWNS THE BAR. A filed night is the player's command log, nothing else. The server plays the
  * night again with the game's own simulation (bar/sim.js, the same file the page runs) from the bar it has
@@ -64,7 +65,7 @@ export function claimable(bar, cfg = CONFIG) {
 
 export async function handle({ method, sub, query, body, uid }, db, cfg = CONFIG) {
   const s = String(sub || '').replace(/\/+$/, '');
-  if (s !== 'state' && s !== 'night' && s !== 'claim' && s !== 'reset') return json(404, { error: 'not found' });
+  if (s !== 'state' && s !== 'night' && s !== 'claim' && s !== 'reset' && s !== 'replace') return json(404, { error: 'not found' });
   if (!uid) return json(401, { error: 'sign in' });
   let row = null;
   try {
@@ -88,6 +89,19 @@ export async function handle({ method, sub, query, body, uid }, db, cfg = CONFIG
     try { r = await db.reset(uid, b); } catch (e) { return json(503, { error: 'database' }); }
     if (!r || !r.reset) return json(503, { error: 'database' });
     return json(200, { ok: true, bar: b, filed: 0, claimed: false });
+  }
+  if (s === 'replace') {
+    /* the player was shown both bars and chose this device's. It is checked like a claim, then the account's bar
+       starts over and takes it in, with the two functions 193 already has (no new SQL). */
+    const b = claimable(body.bar, cfg);
+    if (!b) return json(400, { error: 'bar' });
+    try {
+      const z = await db.reset(uid, newBar(cfg, b.seed));
+      if (!z || !z.reset) return json(503, { error: 'database' });
+      const r = await db.claim(uid, b);
+      if (!r || !r.claimed) return json(503, { error: 'database' });
+    } catch (e) { return json(503, { error: 'database' }); }
+    return json(200, { ok: true, bar: b, filed: 0, claimed: true });
   }
   if (s === 'claim') {
     /* only into an account whose bar has never been played */
