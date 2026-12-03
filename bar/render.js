@@ -14,11 +14,11 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=6';
-import { createPeople } from './people.js?v=3';
-import { createPov } from './pov.js?v=12';
+import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=7';
+import { createPeople } from './people.js?v=4';
+import { createPov } from './pov.js?v=15';
 import { studio, chrome, pintGeometry, shine, goLite } from './look.js?v=2';
-import { buildMap, cellsOf, seatsOf } from './map.js?v=4';
+import { buildMap, cellsOf, seatsOf } from './map.js?v=5';
 
 const TAU = Math.PI * 2;
 const C = {
@@ -239,12 +239,13 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   const part = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = true; m.count = 0; m.frustumCulled = false; scene.add(m); return m; };
   const P_ = {
     /* a nonic pint, the mark's shape, the drink's colour under a clear coat */
-    glass: part(pintGeometry(14).scale(0.14, 0.16, 0.14), new THREE.MeshPhysicalMaterial({ roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.04, transparent: true, opacity: 0.92 }), MAXF + 80),
+    glass: part(pintGeometry(14).scale(0.14, 0.16, 0.14), new THREE.MeshPhysicalMaterial({ roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.04, transparent: true, opacity: 0.92 }), MAXF + 160),
     tray: part(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 28), new THREE.MeshStandardMaterial({ color: 0x3a3a3c, metalness: 0.95, roughness: 0.2 }), 4),
   };
   /* THE PEOPLE: one rig, posed per person, drawn instanced (people.js) */
   const people = createPeople(THREE, scene, { W, Zof, C, MAXF });
   const col = new THREE.Color(), DRINK_COL = {}; for (const k in cfg.drinks) DRINK_COL[k] = new THREE.Color(cfg.drinks[k].color);
+  const EMPTY = 'empties'; DRINK_COL[EMPTY] = new THREE.Color(0xd9cdb8);
   let ng = 0, nt = 0, meYaw = Math.PI / 2;
   function putFigure(key, x, y, yaw, mode, t, sway, look, opts) {
     const r = people.put(key, x, y, yaw, mode, t, sway, look, { ...opts, tray: opts.carry ? opts.carry.length : 0 }, frameDt);
@@ -331,6 +332,16 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     const mv = ui && ui.movie;
     if (mv) for (const c of mv.cast) putFigure(c.key, c.x, c.y, c.yaw, c.mode, time, 0, c.look, { shirt: c.shirt, pants: c.pants, hairColor: c.hair, size: c.size, lift: c.lift, talk: c.talk, apron: c.apron, carry: c.carry });
     if (!mv) {
+    /* BUSSING: a seat a guest left keeps their empties, two glasses on the bar or the table, until cleared */
+    if (S.mess) for (let i = 0; i < S.mess.length; i++) {
+      if (!S.mess[i]) continue;
+      const st = ctx.seats[i]; if (!st) continue;
+      let gx, gy, h;
+      if (st.kind === 'stool') { gx = ctx.map.counter.x1 - 0.22; gy = st.y; h = 1.1; }
+      else { const o = 0.36, f = st.face; gx = st.x + (f === 'e' ? o : f === 'w' ? -o : 0); gy = st.y + (f === 'n' ? o : f === 's' ? -o : 0); h = st.kind === 'hightop' ? 1.1 : 0.8; }
+      putGlass(W(gx), h + 0.08, Zof(gy - 0.09), EMPTY, 0.12);
+      putGlass(W(gx + 0.08), h + 0.08, Zof(gy + 0.1), EMPTY, 0.06);
+    }
     /* the bartender */
     /* THE FIGHT: a cartoon dust cloud where the two of them are, until it is over */
     const fq = S.fight ? S.patrons.find(o => o.id === S.fight.id) : null;
@@ -353,8 +364,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       let vy = Math.PI / 2;
       if (V.path.length) { const [tx, ty] = V.path[0]; vy = Math.atan2(tx - V.x, V.y - ty); }
       /* the server in a red polo, the bartender in a blue one */
-      const bt = V.role === 'bartender', sec = V.role === 'security';
-      putFigure(V.role, V.x, V.y, sec && !V.path.length ? 0 : vy, V.walking ? 'walk' : V.pour ? 'pour' : V.tray.length ? 'carry' : 'stand', time, 0, bt ? 9002 : sec ? 9003 : 9001, { shirt: bt ? 0x24508f : sec ? 0x111111 : 0xb8262b, pants: 0x1c1c1c, apron: !sec, carry: V.tray.map(c => c.d), trayAlways: !bt });
+      const bt = V.role === 'bartender', sec = V.role === 'security', bb = V.role === 'barback';
+      putFigure(V.role, V.x, V.y, sec && !V.path.length ? 0 : vy, V.walking ? 'walk' : V.pour ? 'pour' : V.tray.length ? 'carry' : 'stand', time, 0, bt ? 9002 : sec ? 9003 : bb ? 9004 : 9001, { shirt: bt ? 0x24508f : sec ? 0x111111 : bb ? 0x3f6b3a : 0xb8262b, pants: 0x1c1c1c, apron: !sec, carry: V.tray.map(c => c.d), trayAlways: !bt });
     }
     /* the patrons */
     const seatList = ctx.seats;
@@ -370,7 +381,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         if (seat.kind === 'stool') x = p.x + 0.05;
       } else if (p.path.length) { const [tx, ty] = p.path[0]; yaw = Math.atan2(tx - p.x, p.y - ty); mode = 'walk'; }
       const drinking = seated && p.state === 'drink';
-      const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { lift, sip: drinking && seat.kind === 'stool', shirt: shirtOf(p), hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined });
+      const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { lift, wave: p.state === 'want' && !p.taken && Math.sin(time * 0.9 + p.id) > -0.3, sip: drinking && seat.kind === 'stool', shirt: shirtOf(p), hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined });
       /* the drink: on the bar in front of them, or in hand on its way up for a sip */
       if (drinking) { const fill = Math.max(0.2, Math.min(1, p.t / 12)); if (fr.sipping) putGlass(fr.hand.x, fr.hand.y + 0.02, fr.hand.z, p.lastDrink || 'lager', fill); else { const [dx, dy, dh] = drinkSpot(seat); putGlass(W(dx), dh, Zof(dy), p.lastDrink || 'lager', fill); } }
     }
@@ -419,7 +430,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
 
     /* who sits across the bar in the close-up: the ones waiting on this drink first, then anyone else waiting */
     function povGuests(S, d) {
-      const w = S.patrons.filter(p => p.seat >= 0 && p.state === 'want').sort((a, b) => (b.want === d) - (a.want === d) || a.pat - b.pat || a.id - b.id);
+      const w = S.patrons.filter(p => p.seat >= 0 && p.state === 'want' && p.taken).sort((a, b) => (b.want === d) - (a.want === d) || a.pat - b.pat || a.id - b.id);
       return w.slice(0, 3).map(p => ({ id: p.id, look: p.look, shirt: shirtOf(p), sway: STAGE_SWAY[stageOf(p.buzz)] || 0 }));
     }
     /* THE POUR, up close. Swoop in when the bartender is at a tap or the rail; hold on the
