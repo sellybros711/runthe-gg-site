@@ -181,6 +181,45 @@ holds that. Launching is one deliberate commit that flips two flags in that file
   for hours still files quickly.
 - The menu says who is playing and whether the bar is saved, with a Sign in button.
 
+## The home and three pubs (2026-12-03)
+
+- **The home** (`#home` in `index.html`, the HOME section of `main.js`) is the first screen. The 3D room
+  stays behind it: the renderer's movie cast puts you by the bar in your full look (`homeUi()`), with a
+  wider camera on desktop. On top: the account chip, your pub's card (its numbers from the bar), Play or
+  Continue, the pub slots, and three tabs. You is the wardrobe (the same rows as Decorate's look tab).
+  How to play is six clips with a line each (`bar/howto/*.mp4`, a poster `.jpg` each). Settings holds
+  sound, the account, start over, delete and the credits. The frame loop holds the sim while it shows.
+- **Slots**: `createStore({ slot })` keeps slot 1 on the old keys and adds `.s2`/`.s3` for the others. The
+  API takes `slot` (query on GET, body on POST). `GET /api/bar/slots` lists what is in each slot without
+  making anything; `POST /api/bar/drop` deletes one. SQL: `supabase/194_bar_slots.sql`. The slot in use is
+  `rtbar.slot` on the device.
+- **Recording the clips**: a scratch Playwright script with `page.clock` plays the bot at speed until a
+  moment it wants, then taps it at normal speed and screenshots frames; ffmpeg makes a 264x352 h264 mp4.
+  Re-record when the look changes enough that a clip no longer matches the game.
+
+## What you pour decides what you are (2026-12-03)
+
+- **The lines.** `config.js` `menu.lines` maps each station to a line kind: tap, shot, rail, wine, rocks
+  and shaker. `menu.needs` names the upgrade that opens a line (third tap, mixers, top shelf, wine fridge,
+  cocktail station), and `menu.family` gives each line its kind of drink.
+- **The drinks.** Beers, shots, rail mixed drinks, wines (house red and white up to champagne), spirits on
+  the rocks or neat (`ice`), and cocktails. A cocktail names its two steps (`of`), how it is made (`how`:
+  shake, stir or build) and its glass. Mixed drinks and cocktails take two holds (`twoStep`).
+- **Who orders what.** Each crowd has `orders` weights over the kinds of drink on tonight
+  (`drinkFamilies`), then picks a drink by `likes`. The wine crowd orders wine, the cocktail crowd orders
+  cocktails, the regulars order beer.
+- **The vibe.** Drink and upgrade tags set the vibe, so a wine list and the wine fridge read as a wine bar
+  and draw the wine crowd (`vibes.walkIn`). A cocktail station does the same for the cocktail crowd. A new
+  pub still reads as a dive.
+- **Charcuterie.** The boards upgrade needs the kitchen, the wine fridge and some wine vibe (a checklist the
+  buy command enforces). Then the wine crowd orders boards from the pass. A board cooks in its own `cookS`.
+- **A direction is the player's.** The top shelf, wine fridge, cocktail station and boards carry `pick`, so
+  the goal line never pushes them.
+- **The pour.** Wine pours from a green bottle into a stemmed glass. A spirit pours into a rocks glass over a
+  big cube. A shaken or stirred cocktail goes into the tin first, then the tin tips into a martini, coupe or
+  rocks glass. A built one is topped from the gun. No hands.
+- `bar/test/drinks.test.mjs` holds it.
+
 ## Scripts
 
 ```

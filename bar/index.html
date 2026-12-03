@@ -125,7 +125,7 @@ body.pov .edgechip,body.after .edgechip{display:none!important}
 /* the pour, up close: the drink's name over the glass, one big button under the thumb */
 #pour{position:fixed;left:0;right:0;bottom:calc(var(--sb) + 70px);z-index:7;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;opacity:0;transform:translateY(30px);transition:opacity .2s,transform .25s cubic-bezier(.2,.9,.3,1.1);visibility:hidden}
 #pour.on{opacity:1;transform:none;visibility:visible}
-#pourHead{position:fixed;left:50%;top:calc(var(--st) + 74px);transform:translateX(-50%);text-align:center;pointer-events:none}
+#pourHead{position:fixed;left:50%;top:calc(var(--st) + 118px);transform:translateX(-50%);width:min(86vw,520px);text-align:center;pointer-events:none}
 #pourName{display:block;font:900 22px system-ui,sans-serif;color:#fff3df;text-shadow:0 2px 6px rgba(0,0,0,.6)}
 #pourWait{font-weight:800;color:var(--ink2);font-size:13px}
 #pourHint{font-weight:800;font-size:14px;color:#fff3df;text-shadow:0 1px 4px #000;background:rgba(20,12,9,.55);padding:6px 12px;border-radius:12px}
@@ -316,6 +316,63 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 #chooseBtns{display:flex;flex-direction:column;gap:8px}
 #chooseBtns .btn{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;height:auto;min-height:56px;padding:10px 14px}
 #chooseBtns small{font:750 13px system-ui,sans-serif;opacity:.85}
+
+/* THE HOME SCREEN (the owner, 2026-12-03: "a home page for this game before the game where you can see your
+   profile, customize your character, how to play gifs of gameplay with descriptions, a play button that changes to
+   a continue button"). It sits over the pub: the top of the screen is your bartender, behind the bar. */
+#home{position:fixed;inset:0;z-index:12;display:none;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;
+  background:linear-gradient(180deg,rgba(18,12,11,.55) 0,rgba(18,12,11,0) 14%,rgba(18,12,11,0) 30%,rgba(18,12,11,.94) 46%,#120c0b 60%)}
+body.home #home{display:block}
+body.home #scrim{z-index:13}
+body.home .card{z-index:14}
+body.home #top,body.home #rail,body.home #goal,body.home #chips,body.home #tray,body.home #meBtn,body.home #decoBtn,body.home #endNight,body.home #over,body.home #pour,body.home #deco,body.home #placeBar,body.home #fight,body.home #cutMenu,body.home #sayBubble,body.home #slots,body.home .edgechip,
+body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,body.home #menu,body.home #banner{visibility:hidden!important}
+#homeIn{width:min(560px,100%);margin:0 auto;padding:calc(var(--st) + 12px) 14px calc(var(--sb) + 28px)}
+.hHead{display:flex;align-items:center;gap:10px}
+.hHead img{width:40px;height:40px;border-radius:12px;box-shadow:var(--lift)}
+.hHead h1{flex:1;margin:0;font:900 22px/1 system-ui,sans-serif;letter-spacing:.01em;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.hHead h1 small{display:block;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--amber2);margin-top:4px}
+#hAcct{border:0;min-height:44px;border-radius:999px;padding:0 14px;display:flex;align-items:center;gap:8px;font:850 14px system-ui,sans-serif;max-width:52%}
+#hAcct i{font-style:normal;width:28px;height:28px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608;font-weight:900}
+#hAcct span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hStage{height:max(200px,35vh)}
+#hPub{border-radius:26px;padding:16px 16px 14px}
+#hPub .kick{font:900 11px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--amber2)}
+#hPub h2{margin:4px 0 2px;font:900 26px/1.1 system-ui,sans-serif}
+#hPub p{margin:0;color:var(--ink2);font-weight:750}
+.hStats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
+.hStats div{background:rgba(255,230,190,.07);border-radius:14px;padding:8px 10px;min-width:0}
+.hStats small{display:block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--ink2);white-space:nowrap}
+.hStats b{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+#hPlay{min-height:60px;font-size:20px;letter-spacing:.02em}
+.hSec{margin:18px 2px 8px;font:900 11px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2)}
+#hSlots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pubslot{border:0;border-radius:18px;padding:10px;min-height:92px;text-align:left;display:flex;flex-direction:column;gap:2px;background:rgba(255,230,190,.07);box-shadow:var(--edge);min-width:0}
+.pubslot small{font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--ink2)}
+.pubslot b{font-size:14.5px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pubslot span{font-size:12px;color:var(--ink2);font-weight:750}
+.pubslot.on{box-shadow:inset 0 0 0 2px var(--amber),var(--lift);background:rgba(255,179,71,.12)}
+.pubslot.empty b{color:var(--amber2)}
+.pubslot.lock{opacity:.75}
+#hTabs{display:flex;gap:6px;margin:20px 0 10px;position:sticky;top:0;z-index:2;padding:8px 0;background:#120c0b}
+#hTabs button{flex:1;border:0;min-height:44px;border-radius:14px;background:rgba(255,230,190,.08);font:850 14px system-ui,sans-serif}
+#hTabs button.on{background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608}
+.hPane{display:flex;flex-direction:column;gap:6px}
+.hPane[hidden]{display:none}
+.hPane h4{margin:10px 2px 0;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2)}
+.hPane h5{margin:6px 2px 0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#8a7a6a}
+.hPane p.note{margin:2px 2px 6px;color:var(--ink2);font-weight:700;font-size:13.5px}
+.clip{display:flex;gap:12px;align-items:center;background:rgba(255,230,190,.06);border-radius:18px;padding:8px;box-shadow:var(--edge)}
+.clip video{width:132px;height:176px;flex:none;border-radius:12px;object-fit:cover;background:#000}
+.clip b{display:block;font-size:16px;font-weight:900;margin-bottom:4px}
+.clip p{margin:0;color:var(--ink2);font-weight:700;font-size:13.5px;line-height:1.35}
+.hLinks{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.credit{margin:16px 2px 0;color:var(--ink2);font-size:12px;font-weight:700}
+@media (min-width:900px){
+  #home{background:linear-gradient(90deg,#120c0b 0,rgba(18,12,11,.92) 600px,rgba(18,12,11,0) 760px)}
+  #homeIn{margin:0;padding-left:28px}
+  .hStage{height:12px}
+}
 </style>
 </head>
 <body>
@@ -370,6 +427,26 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 <div id="cutMenu" class="glass"><button id="cutBtn">Cut off</button></div>
 <div id="dbg"></div>
 
+
+<section id="home" aria-label="Home">
+  <div id="homeIn">
+    <div class="hHead"><img src="logo.svg" alt=""><h1>Run The Pub<small>Your pub. Your night.</small></h1><button id="hAcct" class="glass" data-rtg-signin><i id="hAv">?</i><span id="hAcctName">Sign in</span></button></div>
+    <div class="hStage"></div>
+    <div id="hPub" class="glass">
+      <div class="kick" id="hKick">Your pub</div>
+      <h2 id="hPubName">The Corner Tap</h2>
+      <p id="hPubLine"></p>
+      <div class="hStats" id="hStats"></div>
+      <button class="btn" id="hPlay">Play</button>
+    </div>
+    <div class="hSec" id="hSlotsHead">Your pubs</div>
+    <div id="hSlots"></div>
+    <div id="hTabs" role="tablist"><button data-ht="you" class="on" role="tab">You</button><button data-ht="how" role="tab">How to play</button><button data-ht="more" role="tab">Settings</button></div>
+    <div class="hPane" id="hYou"></div>
+    <div class="hPane" id="hHow" hidden></div>
+    <div class="hPane" id="hMore" hidden></div>
+  </div>
+</section>
 <div id="scrim"></div>
 <div id="sayBubble" role="status" aria-live="polite"></div>
 <section id="movie" aria-label="The opening">
@@ -408,6 +485,7 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
   <div class="btns">
     <button class="btn" id="signBtn" data-rtg-signin>Sign in to save your pub</button>
     <button class="btn ghost" id="olderBtn" style="display:none">Bring back an earlier pub</button>
+    <button class="btn ghost" id="homeBtn">Home</button>
     <button class="btn ghost" id="howBtn">How it works</button>
     <button class="btn ghost" id="openingBtn">Watch the opening</button>
     <button class="btn ghost" id="soundBtn">Sound: on</button>
@@ -445,6 +523,6 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=36"></script>
+<script type="module" src="main.js?v=38"></script>
 </body>
 </html>

@@ -49,6 +49,11 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
 - **One big game, told as a story** (the owner, 2026-12-01). Chapters open on cheers earned and nights
   played, never on buying alone, and run on in seasons. The morning card is a sim command (`pick`), its
   cards and effects live in `config.js` (`story`), and every choice shows what it does before you pick.
+- **What you pour decides what you are** (the owner, 2026-12-03: "the type of bar you are also depends on what
+  drinks you decide to sell. Which also impacts your crowd"). Every drink fits a line (`menu.lines`), each line
+  opens with its upgrade, drink tags feed the vibe, and each crowd orders by its `orders` weights. A wine list
+  draws the wine crowd, cocktails the cocktail crowd. Charcuterie waits on the kitchen and the wine fridge.
+  A new pub still reads as a dive. `bar/test/drinks.test.mjs` holds it.
 - **The menu is part of the layout** (`layout.menu`, `layout.stocked`), changed by the `menu` command after
   hours, so a replay pours the same drinks. Stations find their drink through the map, never by a fixed id.
 - **You take the order** (the owner, 2026-12-03: "you should have to take the person's order before seeing
@@ -58,6 +63,16 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   until you hire more staff"). A guest who had something leaves empties (`S.mess`); nobody sits there until they
   are cleared to the sink. A Barback clears everything; training (`train`) makes a hire quicker, and a trained
   server or bartender also clears the seats they work.
+- **The home comes first** (the owner, 2026-12-03: "a home page for this game before the game"). The page opens
+  on the home: you in the bar, your pub's card, Play (Continue once a pub has a night behind it), the pub slots,
+  and You, How to play and Settings tabs. The night and the opening wait under it until Play. `?play` skips it
+  for checks. The How to play clips in `bar/howto/` are recorded from real play: no hands, no mock-ups. They
+  play only while on screen, and nothing on the home opens a guide.
+- **Three pubs an account** (the owner, 2026-12-03: "give each signed in user 3 save spaces"). `config.js`
+  `saves.slots`. Slot 1 keeps the old keys and 193's functions, so an older page still works; slots 2 and 3
+  use 194's `bar_slot_*` functions and `.s2`/`.s3` keys. A guest has one pub. Deleting a pub asks first.
+  Wardrobe and the pub's name can change on the home before the ice is in (`wear`, `rename`), and those
+  commands are kept (`store.addPre`) so the server's replay matches.
 - **No guide opens by itself.** The goal line is part of the HUD. How it works is behind the menu.
 - **The name is Run The Pub** (the owner, 2026-12-03: "I want the game to be run the pub and I don't want to
   use bar tycoon"). Never "tycoon" in its name or copy. The place is a pub in player copy; the counter is still

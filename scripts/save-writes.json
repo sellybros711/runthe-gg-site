@@ -25,6 +25,9 @@
 
   "bar_night_file": { "kind": "event", "note": "The bar game (193): one filed night. The night must be the bar's next one, so a resend writes nothing. Opening the game (bar_open) writes only on the first visit." },
   "bar_reset": { "kind": "event", "note": "The bar game (193): start over, when the player asks. Writes the new bar once and deletes the old nights." },
+  "bar_slot_night_file": { "kind": "event", "note": "The bar game (194): one filed night in a slot, the same rule as bar_night_file. A resend writes nothing." },
+  "bar_slot_reset": { "kind": "event", "note": "The bar game (194): start a pub over, when the player asks." },
+  "bar_slot_claim": { "kind": "event", "note": "The bar game (194): a device's pub moved once into a slot never played; a second claim writes nothing." },
   "bar_claim": { "kind": "event", "note": "The bar game (193): a device's bar moved once into an account whose bar was never played; a second claim writes nothing." },
   "course_shift_file": { "kind": "event", "note": "Run The Course (187): one filed shift. The shift number must be the next one, so a resend writes nothing, and a hole's condition is only rewritten when it is distinct. Opening the game (course_open) writes only on the first visit." }
 }

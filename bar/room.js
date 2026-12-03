@@ -11,7 +11,7 @@
  * Coordinates: the sim's x (west to east) and y (south to north) on the
  * floor; three's X = x - 4, Z = 7 - y, Y up. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { cellsOf } from './map.js?v=8';
+import { cellsOf } from './map.js?v=9';
 import { chrome, lacquer, handleGeometry } from './look.js?v=2';
 
 export const W = (x) => x - 4, Zof = (y) => 7 - y;

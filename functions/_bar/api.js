@@ -1,6 +1,9 @@
 /* Run The Pub: the server side of a save, as pure functions so the tests can drive them
  * (functions/api/bar/[[path]].js is the glue).
  *
+ *   Every route takes a slot (?slot= or { slot }), 1 to cfg.saves.slots: an account keeps up to three pubs.
+ *   GET  /api/bar/slots          what is in each slot, for the home screen (makes nothing)
+ *   POST /api/bar/drop           delete the pub in { slot }, its nights with it
  *   GET  /api/bar/state?seed=N   the account's bar (made on the first visit, from that seed)
  *   POST /api/bar/night          file one night: { no, v, checksum, log }
  *   POST /api/bar/claim          move a bar kept on a device into an account that has none yet: { bar }
@@ -27,6 +30,7 @@ import { newBar, upgradeBar, replay, endNight } from '../../bar/sim.js';
 export const MAX_BODY = 400000;
 export const MAX_LOG = 20000;
 const json = (status, body) => ({ status, json: body });
+const slotOf = (v, cfg) => { if (v === undefined || v === null || v === '') return 1; const n = Number(v); return Number.isInteger(n) && n >= 1 && n <= cfg.saves.slots ? n : null; };
 const seedOf = v => { const n = Number(v); return Number.isInteger(n) && n >= -2147483648 && n <= 2147483647 ? n : null; };
 
 /* a log the sim could have written: [tick, name, ...args], ticks never going back, plain values only */
@@ -65,13 +69,24 @@ export function claimable(bar, cfg = CONFIG) {
 
 export async function handle({ method, sub, query, body, uid }, db, cfg = CONFIG) {
   const s = String(sub || '').replace(/\/+$/, '');
-  if (s !== 'state' && s !== 'night' && s !== 'claim' && s !== 'reset' && s !== 'replace') return json(404, { error: 'not found' });
+  if (s !== 'state' && s !== 'night' && s !== 'claim' && s !== 'reset' && s !== 'replace' && s !== 'slots' && s !== 'drop') return json(404, { error: 'not found' });
   if (!uid) return json(401, { error: 'sign in' });
+  if (s === 'slots') {
+    /* the home screen's cards: read only, nothing is made */
+    if (method !== 'GET') return json(405, { error: 'method' });
+    try { const list = await db.slots(uid); return json(200, { slots: Array.isArray(list) ? list : [], max: cfg.saves.slots }); } catch (e) { return json(503, { error: 'database' }); }
+  }
+  const slot = slotOf(method === 'GET' ? query && query.slot : body && body.slot, cfg);
+  if (slot === null) return json(400, { error: 'slot' });
+  if (s === 'drop') {
+    if (method !== 'POST') return json(405, { error: 'method' });
+    try { const r = await db.drop(uid, slot); return json(200, { ok: true, dropped: !!(r && r.dropped) }); } catch (e) { return json(503, { error: 'database' }); }
+  }
   let row = null;
   try {
     const seed = seedOf(query && query.seed);
     const fresh = newBar(cfg, seed === null ? ((Math.random() * 4294967296) | 0) : seed);
-    row = await db.open(uid, fresh.seed, fresh);
+    row = await db.open(uid, fresh.seed, fresh, slot);
   } catch (e) { return json(503, { error: 'database' }); }
   const bar = toBar(row, cfg);
   if (!bar) return json(503, { error: 'database' });
@@ -86,7 +101,7 @@ export async function handle({ method, sub, query, body, uid }, db, cfg = CONFIG
     if (seed === null) return json(400, { error: 'seed' });
     const b = newBar(cfg, seed);
     let r = null;
-    try { r = await db.reset(uid, b); } catch (e) { return json(503, { error: 'database' }); }
+    try { r = await db.reset(uid, b, slot); } catch (e) { return json(503, { error: 'database' }); }
     if (!r || !r.reset) return json(503, { error: 'database' });
     return json(200, { ok: true, bar: b, filed: 0, claimed: false });
   }
@@ -96,9 +111,9 @@ export async function handle({ method, sub, query, body, uid }, db, cfg = CONFIG
     const b = claimable(body.bar, cfg);
     if (!b) return json(400, { error: 'bar' });
     try {
-      const z = await db.reset(uid, newBar(cfg, b.seed));
+      const z = await db.reset(uid, newBar(cfg, b.seed), slot);
       if (!z || !z.reset) return json(503, { error: 'database' });
-      const r = await db.claim(uid, b);
+      const r = await db.claim(uid, b, slot);
       if (!r || !r.claimed) return json(503, { error: 'database' });
     } catch (e) { return json(503, { error: 'database' }); }
     return json(200, { ok: true, bar: b, filed: 0, claimed: true });
@@ -109,7 +124,7 @@ export async function handle({ method, sub, query, body, uid }, db, cfg = CONFIG
     const b = claimable(body.bar, cfg);
     if (!b) return json(400, { error: 'bar' });
     let r = null;
-    try { r = await db.claim(uid, b); } catch (e) { return json(503, { error: 'database' }); }
+    try { r = await db.claim(uid, b, slot); } catch (e) { return json(503, { error: 'database' }); }
     if (!r || !r.claimed) return json(409, { error: 'has bar', bar, ...info });
     return json(200, { ok: true, bar: b, filed: 0, claimed: true });
   }
@@ -124,11 +139,11 @@ export async function handle({ method, sub, query, body, uid }, db, cfg = CONFIG
   const r = end.result;
   let filed = null;
   try {
-    filed = await db.file(uid, { no: bar.night, v: cfg.version, bar: next, take: r.take, cheers: result.cheersWon | 0, stars: r.stars, checksum: r.checksum, match: r.checksum === body.checksum });
+    filed = await db.file(uid, { no: bar.night, v: cfg.version, bar: next, take: r.take, cheers: result.cheersWon | 0, stars: r.stars, checksum: r.checksum, match: r.checksum === body.checksum }, slot);
   } catch (e) { return json(503, { error: 'database' }); }
   if (!filed || !filed.filed) {
     /* somebody filed this night first (a second tab): hand back what is stored */
-    try { const again = await db.open(uid, bar.seed, bar); return json(409, { error: 'night', bar: toBar(again, cfg), filed: again.nights_filed | 0 }); } catch (e) { return json(503, { error: 'database' }); }
+    try { const again = await db.open(uid, bar.seed, bar, slot); return json(409, { error: 'night', bar: toBar(again, cfg), filed: again.nights_filed | 0 }); } catch (e) { return json(503, { error: 'database' }); }
   }
   return json(200, { ok: true, match: r.checksum === body.checksum, bar: next, result: { no: r.no, take: r.take, cheers: result.cheersWon, checksum: r.checksum }, filed: info.filed + 1 });
 }

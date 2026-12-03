@@ -14,11 +14,11 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=10';
+import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=11';
 import { createPeople } from './people.js?v=6';
-import { createPov } from './pov.js?v=19';
+import { createPov } from './pov.js?v=20';
 import { studio, chrome, pintGeometry, shine, goLite } from './look.js?v=2';
-import { buildMap, cellsOf, seatsOf } from './map.js?v=8';
+import { buildMap, cellsOf, seatsOf } from './map.js?v=9';
 
 const TAU = Math.PI * 2;
 const C = {
@@ -155,6 +155,45 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         const L = new THREE.PointLight(0xff9a4a, 3, 4, 1.5); L.position.set(W(1.15), 1.7, Zof(13.4)); g.add(L);
         u_anim(u, (t) => { win.material.color.setHSL(0.07, 1, 0.62 + Math.sin(t * 9) * 0.02); });
         at = [1.15, 13.9];
+      } else if (id === 'shelf') {
+        /* THE TOP SHELF: a lit glass shelf on the back wall behind the lane, good bottles, a rocks glass and a bucket of big cubes */
+        const s = S.rocks0, y0 = s.y - 0.55, y1 = s.y + 0.55;
+        b.box(0.3, 0.45, y0, y1, 1.55, 1.6, 0x2a1810);
+        const L = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, y1 - y0), new THREE.MeshBasicMaterial({ color: 0xffd08a })); L.position.set(W(0.42), 1.54, Zof(s.y)); g.add(L);
+        const cols = [0xb8702a, 0xc98a3a, 0x9a4a1a, 0xc68a3a, 0xa8642a, 0xe8ddb8];
+        for (let i = 0; i < 6; i++) m.cyl(0.38, y0 + 0.1 + i * 0.18, 0.05, 1.6, 1.92 + (i % 2) * 0.06, cols[i], 8);
+        m.box(cn.x0 + 0.06, cn.x0 + 0.3, s.y - 0.18, s.y + 0.18, 1.02, 1.12, 0x8a9298);
+        m.cyl(cn.x0 + 0.18, s.y + 0.32, 0.09, 1.02, 1.2, 0xc7ccd1, 12);
+        const gl2 = glow(0xffc070, 0.9, 0.35); gl2.position.set(W(0.5), 1.75, Zof(s.y)); g.add(gl2);
+        at = [cn.x0 + 0.1, s.y];
+      } else if (id === 'wine') {
+        /* THE WINE FRIDGE: a glass-front cold case under the bar, racked bottles, stemware hung upside down above */
+        const s = S.wine0, y0 = s.y - 0.5, y1 = s.y + 0.5;
+        b.box(0.2, 0.75, y0, y1, 0, 1.0, 0x1a1a1c);
+        const front = new THREE.Mesh(new THREE.PlaneGeometry(y1 - y0 - 0.1, 0.85), new THREE.MeshBasicMaterial({ color: 0x9ad0ff, transparent: true, opacity: 0.22 }));
+        front.rotation.y = Math.PI / 2; front.position.set(W(0.76), 0.5, Zof(s.y)); g.add(front);
+        for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) { const c = (r + i) % 3 === 0 ? 0xe8dc96 : 0x5a1422; m.cyl(0.55, y0 + 0.15 + i * 0.24, 0.04, 0.15 + r * 0.28, 0.4 + r * 0.28, c, 6); }
+        const cold = new THREE.PointLight(0x9ad0ff, 1.6, 2.2, 1.6); cold.position.set(W(0.9), 0.5, Zof(s.y)); g.add(cold);
+        for (let i = 0; i < 4; i++) { const st = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.12, 12, 1, true), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.05 })); st.position.set(W(1.3), 2.2, Zof(y0 + 0.2 + i * 0.2)); g.add(st); }
+        b.box(1.1, 1.5, y0, y1, 2.28, 2.32, 0x3a2416);
+        at = [0.5, s.y];
+      } else if (id === 'cocktails') {
+        /* THE COCKTAIL STATION: a mat of tins and mixing glasses on the bar, bitters, a jar of limes */
+        const s = S.ck0;
+        m.box(cn.x0 + 0.04, cn.x0 + 0.42, s.y - 0.32, s.y + 0.32, 1.02, 1.04, 0x1a1a1a);
+        m.cyl(cn.x0 + 0.14, s.y - 0.18, 0.06, 1.04, 1.32, 0xc7ccd1, 12);
+        m.cyl(cn.x0 + 0.14, s.y - 0.18, 0.045, 1.32, 1.42, 0xc7ccd1, 12);
+        m.cyl(cn.x0 + 0.3, s.y - 0.12, 0.055, 1.04, 1.22, 0xdfeef0, 12);
+        for (let i = 0; i < 3; i++) m.cyl(cn.x0 + 0.12 + i * 0.09, s.y + 0.16, 0.022, 1.04, 1.16, [0x7a2a1a, 0x3a2216, 0xc0302a][i], 8);
+        m.cyl(cn.x0 + 0.3, s.y + 0.18, 0.06, 1.04, 1.18, 0x8fd14f, 10);
+        const gl3 = glow(0xff9ad0, 0.8, 0.35); gl3.position.set(W(cn.x0 + 0.2), 1.4, Zof(s.y)); g.add(gl3);
+        at = [cn.x0 + 0.2, s.y];
+      } else if (id === 'boards') {
+        /* CHARCUTERIE: a board on the pass ledge, cheese and meat on it */
+        const y = 14.0, x = 0.7;
+        b.box(x - 0.22, x + 0.22, y - 0.15, y + 0.05, 1.12, 1.15, 0x9a6a3a);
+        for (let i = 0; i < 4; i++) b.box(x - 0.16 + i * 0.08, x - 0.12 + i * 0.08, y - 0.1, y - 0.04, 1.15, 1.19, i % 2 ? 0xb8443a : 0xf2d27a);
+        at = [x, y - 0.1];
       } else if (id === 'tv') {
         const x = map.pads.tv.x, y = 14.05;
         b.box(x - 0.95, x + 0.95, y - 0.12, y + 0.05, 1.9, 3.0, 0x111111);
@@ -340,7 +379,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     ng = 0; nt = 0; people.begin();
     /* THE OPENING (main.js): a scene of the bar's past and present with its own cast, in place of the night */
     const mv = ui && ui.movie;
-    if (mv) for (const c of mv.cast) putFigure(c.key, c.x, c.y, c.yaw, c.mode, time, 0, c.look, { shirt: c.shirt, pants: c.pants, hairColor: c.hair, hair: c.hairStyle, skin: c.skin, bald: c.bald, body: c.body, face: c.face, size: c.size, lift: c.lift, talk: c.talk, apron: c.apron, carry: c.carry });
+    if (mv) for (const c of mv.cast) putFigure(c.key, c.x, c.y, c.yaw, c.mode, time, 0, c.look, { shirt: c.shirt, pants: c.pants, hairColor: c.hair, hair: c.hairStyle, skin: c.skin, bald: c.bald, body: c.body, face: c.face, size: c.size, lift: c.lift, talk: c.talk, apron: c.apron, carry: c.carry, ...(c.wear || {}) });
     if (!mv) {
     /* BUSSING: a seat a guest left keeps their empties, two glasses on the bar or the table, until cleared */
     if (S.mess) for (let i = 0; i < S.mess.length; i++) {
@@ -453,6 +492,9 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     const wantPov = atPour || time < povHold;
     povBlend = Math.max(0, Math.min(1, povBlend + (wantPov ? 1 : -1) * frameDt / 0.35));
     frameCam(frameDt, P.x);
+    /* a shot can ask for a wider lens (the home screen's portrait of you); back to the room's lens after */
+    const wantFov = mv && mv.cam && mv.cam.fov ? mv.cam.fov : 38;
+    if (camera.fov !== wantFov) { camera.fov = wantFov; camera.updateProjectionMatrix(); if (wantFov === 38) resize(); }
     if (mv && mv.cam) {
       /* the opening's camera: placed by the scene in the room's metres [x, y, height], easing from shot to shot */
       const [a, l] = [mv.cam.at, mv.cam.look], k = mv.cut ? 1 : Math.min(1, frameDt * 1.6);
@@ -464,7 +506,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       /* after a pour: the full glass shows for a moment, then slides onto the tray */
       const showing = time < povHold - 0.45 && !P.pouring, trayNow = P.tray.map(c => c.d);
       pov.update({ fill: P.fill, pouring: P.pouring, t: time, endFill: showing ? povEndFill : null, stage: P.stage || 0, f0: P.f0 || 0,
-        rate: 1 / (pd.kind === 'mixed' && !P.stage ? pd.liquorS : pd.fillS), tray: showing ? trayNow.slice(0, -1) : trayNow, guests: povGuests(S, povDrink) });
+        rate: 1 / ((pd.kind === 'mixed' || pd.kind === 'cocktail') && !P.stage ? pd.liquorS : pd.fillS), tray: showing ? trayNow.slice(0, -1) : trayNow, guests: povGuests(S, povDrink) });
       renderer.render(pov.scene, pov.camera);
     } else {
       if (povBlend > 0) {

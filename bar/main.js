@@ -12,19 +12,24 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=20';
-import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=8';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear } from './sim.js?v=20';
-import { makeBot } from './bot.js?v=18';
-import { createStore } from './store.js?v=12';
-import { createRenderer, wearOpts } from './render.js?v=22';
+import { CONFIG, GAME } from './config.js?v=22';
+import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=9';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear } from './sim.js?v=22';
+import { makeBot } from './bot.js?v=20';
+import { createStore } from './store.js?v=14';
+import { createRenderer, wearOpts } from './render.js?v=24';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const DEBUG = /[?&]debug\b/.test(location.search);
 /* signed in through the site's shared account (/arcade/auth.js): the store files each night to the account */
 const auth = () => { const a = window.RTG_AUTH, s = a && a.state ? a.state() : null; return s && s.signedIn ? { token: a.token(), userId: s.userId } : null; };
-const store = createStore({ cfg: CONFIG, auth });
+/* THREE PUBS (the owner, 2026-12-03): signed in, a player keeps up to CONFIG.saves.slots pubs. The one in play is
+   remembered on this device; a guest always plays slot 1. */
+const SLOT_KEY = 'rtbar.slot';
+function savedSlot() { try { const n = +localStorage.getItem(SLOT_KEY); return n >= 1 && n <= CONFIG.saves.slots ? n : 1; } catch (_) { return 1; } }
+let slot = window.RTG_AUTH ? savedSlot() : 1;
+let store = createStore({ cfg: CONFIG, auth, slot });
 let bar = store.bar(), debugPlay = false;
 /* THE ACCOUNT LINE in the menu: who is playing, and whether the bar is saved */
 function paintAcct(note) {
@@ -72,7 +77,7 @@ function resync() {
     const sb = store.bar();
     /* a different bar arrived (the account's): a night not started yet begins again on it */
     if (sb !== bar && (!S || (S.phase === 'open' && !S.iced))) { bar = sb; begin(); }
-    paintAcct(); decideOpening();
+    paintAcct(); decideOpening(); paintHome();
   }).catch(() => { openingDecided = true; holdOpen = false; });
 }
 let ctx, S, bot = null, botAll = false, scale = 1, settleFrames = 0;
@@ -85,6 +90,10 @@ const ICON = {
   phone: () => '<svg viewBox="0 0 24 24"><path d="M7 3h4l1.5 4.5-2.5 1.5a11 11 0 0 0 5 5l1.5-2.5L21 13v4a2 2 0 0 1-2 2A16 16 0 0 1 5 5a2 2 0 0 1 2-2z" fill="#ffcf7a"/></svg>',
   sign: () => '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="3" fill="none" stroke="#5fe0ff" stroke-width="2"/><path d="M8 3l4 4 4-4" fill="none" stroke="#fff3df" stroke-width="1.6"/></svg>',
   cash: () => '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2" fill="#5fd38a"/><circle cx="12" cy="12" r="3" fill="#1f5a34"/></svg>',
+  wine: (c) => '<svg viewBox="0 0 24 24"><path d="M7.5 3h9l.3 4.5a4.8 4.8 0 0 1-9.6 0z" fill="none" stroke="#fff3df" stroke-width="1.6"/><path d="M7.6 7h8.8a4.4 4.4 0 0 1-8.8 0z" fill="' + c + '"/><path d="M12 12.4V20M8.5 21h7" stroke="#fff3df" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  rocks: (c) => '<svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11.5a1.6 1.6 0 0 1-1.6 1.5H7.8a1.6 1.6 0 0 1-1.6-1.5z" fill="none" stroke="#fff3df" stroke-width="1.6"/><path d="M5.6 13h12.8l-.7 6.3a1.2 1.2 0 0 1-1.2 1.1H7.5a1.2 1.2 0 0 1-1.2-1.1z" fill="' + c + '"/><rect x="9" y="10" width="6" height="6" rx="1" fill="#eaf6ff" opacity=".75"/></svg>',
+  cocktail: (c) => '<svg viewBox="0 0 24 24"><path d="M4 4h16l-8 8z" fill="none" stroke="#fff3df" stroke-width="1.6" stroke-linejoin="round"/><path d="M6.5 6.5h11L12 12z" fill="' + c + '"/><path d="M12 12v8M8.5 21h7" stroke="#fff3df" stroke-width="1.6" stroke-linecap="round"/><circle cx="17" cy="4.5" r="2" fill="#8fd14f"/></svg>',
+  charcuterie: () => '<svg viewBox="0 0 24 24"><rect x="2" y="12" width="20" height="5" rx="1.5" fill="#9a6a3a"/><rect x="4" y="9" width="4" height="3.5" rx=".5" fill="#f2d27a"/><rect x="9" y="9.5" width="4" height="3" rx=".5" fill="#f2d27a"/><circle cx="16" cy="10.5" r="2" fill="#b8443a"/><circle cx="19.5" cy="10.8" r="1.7" fill="#b8443a"/></svg>',
   highball: (c) => '<svg viewBox="0 0 24 24"><path d="M7 5h10l-.8 15a1.5 1.5 0 0 1-1.5 1.4H9.3a1.5 1.5 0 0 1-1.5-1.4z" fill="' + c + '"/><rect x="9" y="8" width="3" height="3" rx=".6" fill="#fff" opacity=".7"/><rect x="12" y="12" width="3" height="3" rx=".6" fill="#fff" opacity=".7"/><path d="M7 5h10l-.8 15a1.5 1.5 0 0 1-1.5 1.4H9.3a1.5 1.5 0 0 1-1.5-1.4z" fill="none" stroke="#fff3df" stroke-width="1.6"/><path d="M14 2l-1 6" stroke="#ff5a5a" stroke-width="1.6"/></svg>',
   wings: () => '<svg viewBox="0 0 24 24"><path d="M3 13h18l-2 7H5z" fill="#c0262b"/><path d="M3 13h18" stroke="#fff" stroke-width="1.4"/><ellipse cx="9" cy="11" rx="3.5" ry="2.4" fill="#c0502a"/><ellipse cx="14.5" cy="10.5" rx="3.5" ry="2.4" fill="#d9642e"/><ellipse cx="12" cy="8.5" rx="3" ry="2" fill="#b8441f"/></svg>',
   fries: () => '<svg viewBox="0 0 24 24"><path d="M6 10h12l-2 11H8z" fill="#c0262b"/><path d="M8 10V4M10.5 10V3M13 10V4M15.5 10V5" stroke="#f2c14e" stroke-width="2.2" stroke-linecap="round"/></svg>',
@@ -93,7 +102,12 @@ const ICON = {
   hand: () => '<svg viewBox="0 0 24 24"><path d="M8 21c-2.2-1.6-3.4-4-3.6-6.6L4 10.5a1.3 1.3 0 0 1 2.5-.4l1 3.2V4.6a1.4 1.4 0 0 1 2.8 0V11V3.4a1.4 1.4 0 0 1 2.8 0V11V4.4a1.4 1.4 0 0 1 2.8 0V11.5V7a1.4 1.4 0 0 1 2.8 0v7.3c0 3-1.3 5.3-3.4 6.7z" fill="#ffd9a8" stroke="#fff3df" stroke-width="1.1" stroke-linejoin="round"/></svg>',
   cab: () => '<svg viewBox="0 0 24 24"><path d="M5 11l2-5h10l2 5" fill="#ffd24a"/><rect x="3" y="11" width="18" height="6" rx="2" fill="#ffd24a"/><circle cx="7.5" cy="17.5" r="2" fill="#222"/><circle cx="16.5" cy="17.5" r="2" fill="#222"/><rect x="10" y="3" width="4" height="2.5" rx=".6" fill="#ffd24a"/></svg>',
 };
-const drinkIcon = (d) => { const D = CONFIG.drinks[d]; if (!D) return ICON.empties(); return D.kind === 'shot' ? ICON.shot(D.color) : D.kind === 'water' ? ICON.water(D.color) : D.kind === 'mixed' ? ICON.highball(D.color) : D.kind === 'food' ? ICON[d]() : ICON.beer(D.color); };
+const drinkIcon = (d) => {
+  const D = CONFIG.drinks[d]; if (!D) return ICON.empties();
+  if (D.kind === 'cocktail') return D.glass === 'tall' || D.glass === 'mug' ? ICON.highball(D.color) : D.glass === 'rocks' ? ICON.rocks(D.color) : D.glass === 'wine' ? ICON.wine(D.color) : ICON.cocktail(D.color);
+  return D.kind === 'shot' ? ICON.shot(D.color) : D.kind === 'water' ? ICON.water(D.color) : D.kind === 'mixed' ? ICON.highball(D.color) : D.kind === 'wine' ? ICON.wine(D.color)
+    : D.kind === 'rocks' ? ICON.rocks(D.color) : D.kind === 'food' ? ICON[d]() : ICON.beer(D.color);
+};
 const STAGE_COL = { chatty: 'var(--ok)', loud: 'var(--warn)', sloppy: 'var(--hot)', done: 'var(--bad)' };
 const STAGE_WORD = { fresh: '', chatty: 'Chatty', loud: 'Loud', sloppy: 'Sloppy', done: 'Done' };
 const money = (n) => '$' + n;
@@ -117,13 +131,16 @@ function begin() {
   vis = null;
   settleFrames = 2;
   store.keep(bar);
+  /* what the player changed on the home screen for this night, kept through a refresh */
+  const pre = store.pre();
+  if (pre.length) { for (const c of pre) command(S, ...c); step(S, ctx); }
   if (movie && bar.night > 1) endMovie();   // the account's bar came in, further on: no opening for it
 }
 
 /* ---------------------------------------------------------------- the overlays */
 const over = $('over'), rail = $('rail');
 const tiles = {};
-for (const id of ['ice', 'pass', 'tap0', 'tap1', 'tap2', 'shot', 'mix0', 'mix1', 'sink', 'phone', 'sign']) {
+for (const id of ['ice', 'pass', 'tap0', 'tap1', 'tap2', 'ck0', 'ck1', 'shot', 'mix0', 'mix1', 'sink', 'rocks0', 'rocks1', 'wine0', 'wine1', 'phone', 'sign']) {
   const b = document.createElement('button');
   b.className = 'tile glass';
   b.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); command(S, 'use', 'st', id); });
@@ -141,7 +158,7 @@ function labelTiles(map) {
     b.setAttribute('aria-label', label);
     const icon = id === 'ice' ? ICON.ice() : id === 'phone' ? ICON.phone() : id === 'sign' ? ICON.sign() : id === 'pass' ? ICON.kitchen() : drinkIcon(s.drink);
     /* a phone shows a short name; the side panel on a wide screen names the whole drink and its price */
-    const short = D ? (D.kind === 'mixed' ? D.of[0].replace(/^./, c => c.toUpperCase()) : D.name) : s.label;
+    const short = D ? (D.short || (D.kind === 'mixed' ? D.of[0].replace(/^./, c => c.toUpperCase()) : D.name)) : s.label;
     const sub = D && D.price ? '<small class="sub">' + money(D.price) + '</small>' : '';
     b.innerHTML = icon + '<span class="nm">' + short + '</span><span class="fn">' + (D ? D.name : s.label) + '</span>' + sub + (id === 'pass' ? '<i class="badge"></i>' : '');
   }
@@ -322,7 +339,8 @@ function drawHud() {
     const dk = ctx.map.stations[P.at].drink, d = CONFIG.drinks[dk];
     $('pourName').textContent = d.name + ' · ' + money(priceOf(S, CONFIG, dk));
     $('pourWait').textContent = waitingLine() + (S.streak > 1 ? ' · Perfect streak ' + S.streak : '');
-    $('pourHint').innerHTML = d.kind === 'mixed' ? (P.stage ? 'Now the ' + d.of[1] + '. Let go between the <i>green rings</i>.' : 'First the ' + d.of[0] + '. Let go between the <i>green rings</i>.') : 'Hold. Let go between the <i>green rings</i>.';
+    const how = d.how === 'shake' ? ' Shaken.' : d.how === 'stir' ? ' Stirred.' : '';
+    $('pourHint').innerHTML = d.of ? (P.stage ? 'Now the ' + d.of[1] + '.' + how + ' Let go between the <i>green rings</i>.' : 'First the ' + d.of[0] + '. Let go between the <i>green rings</i>.') : 'Hold. Let go between the <i>green rings</i>.';
   }
   /* the tray: what is in hand */
   const tray = $('tray');
@@ -369,7 +387,9 @@ function drawHud() {
   if (pad && !S.built[pad]) {
     const u = CONFIG.economy.upgrades[pad], cash = cashNow(S);
     $('padName').textContent = u.name; $('padBlurb').textContent = u.blurb;
-    const b = $('buyBtn'); b.textContent = cash >= u.cost ? 'Buy for ' + money(u.cost) : 'Need ' + money(u.cost) + '. You have ' + money(cash) + '.'; b.disabled = cash < u.cost; b.dataset.id = pad;
+    const miss = u.unlock ? needsOf(CONFIG, u.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive(), S.flags)).filter(n => !n.ok) : [];
+    if (miss.length) $('padBlurb').textContent = u.blurb + ' Needs: ' + miss.map(n => n.label).join(', ') + '.';
+    const b = $('buyBtn'); b.textContent = miss.length ? 'Not yet' : cash >= u.cost ? 'Buy for ' + money(u.cost) : 'Need ' + money(u.cost) + '. You have ' + money(cash) + '.'; b.disabled = cash < u.cost || !!miss.length; b.dataset.id = pad;
     card.classList.add('on');
   } else card.classList.remove('on');
 }
@@ -456,7 +476,8 @@ function fxChips(c) {
   if (c.cheer) out.push('<i class="up">A cheer</i>');
   return out.join('');
 }
-const KIND_WORD = { regular: 'regulars', afterwork: 'after-work folks', party: 'party people', date: 'couples', fans: 'fans', bach: 'party guests' };
+const an = (w) => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
+const KIND_WORD = { regular: 'regulars', afterwork: 'after-work folks', party: 'party people', date: 'couples', fans: 'fans', bach: 'party guests', wine: 'the wine crowd', cocktail: 'the cocktail crowd' };
 /* THE MORNING VISIT: whoever has the problem walks in the door, comes up to the bar across from you, and asks.
    Their card opens once they are standing there. Your answer is said back in a bubble over their head, then
    they leave. All of it is drawing: the choice itself is the sim's pick command, so a replay is the same. */
@@ -536,8 +557,28 @@ $('resetBtn').addEventListener('click', async () => {
   const b = await store.reset();
   if (!b) { paintAcct('Could not reach your account. Try again in a minute.'); return; }
   bar = b; begin(); paused = false; closeCards(); paintAcct();
-  movieShown++; startMovie();   // starting over is a first night again
+  /* starting over is a first night again: from the home screen, the opening plays on Play */
+  if (homeOn) { try { localStorage.removeItem(SEEN_KEY); } catch (_) {} paintHome(); } else { movieShown++; startMovie(); }
 });
+
+/* a row in a list: a piece, a style, a drink, a look */
+function itemRow(label, sub, price, attrs, disabled, swatch) {
+  return '<button class="item' + (disabled ? ' locked' : '') + '" ' + attrs + (disabled ? ' aria-disabled="true"' : '') + '>' + (swatch ? '<i class="sw" style="background:' + swatch + '"></i>' : '') + '<span><b>' + label + '</b><small>' + sub + '</small></span><em>' + price + '</em></button>';
+}
+/* YOUR LOOK as rows: in Decorate after close, and on the home screen before the night opens. Feats hand you some;
+   some cost once. */
+function wearRows() {
+  const WR = CONFIG.wardrobe, me = (S.layout && S.layout.me) || {}, cash = cashNow(S), out = [];
+  for (const part of WR.order) {
+    out.push('<h5>' + WR.names[part] + '</h5>');
+    for (const id in WR[part]) {
+      const w = WR[part][id], cur = me[part] === id, owned = ownsWear(S, CONFIG, part, id), locked = w.unlock && !S.feats.includes(w.unlock);
+      const sub = locked ? 'Locked. ' + CONFIG.feats[w.unlock].text : cur ? 'Wearing it.' : owned ? 'Yours.' : '';
+      out.push(itemRow(w.name, sub, cur ? 'On' : locked ? 'Locked' : owned ? 'Wear' : money(w.cost), 'data-wear="' + part + ':' + id + '"', cur || locked || (!owned && cash < w.cost), w.color || null));
+    }
+  }
+  return out;
+}
 
 /* ---------------------------------------------------------------- DECORATE */
 const deco = (() => {
@@ -550,21 +591,20 @@ const deco = (() => {
   $('decoClose').addEventListener('click', () => api.close());
   const cash = () => cashNow(S);
   /* what a piece does to the room's vibe, as a short line: 'Sports +3, Dive +1' */
-  const VSHORT = { sports: 'Sports', dive: 'Dive', lounge: 'Lounge', pub: 'Pub', party: 'Party' };
+  const VSHORT = { sports: 'Sports', dive: 'Dive', lounge: 'Lounge', pub: 'Pub', party: 'Party', wine: 'Wine', cocktail: 'Cocktail' };
   const tagLine = (tags) => tags ? Object.keys(tags).map(t => VSHORT[t] + ' +' + tags[t]).join(', ') + '.' : '';
   /* a checklist: what it needs, ticked off */
   /* the vibe meter: what the room reads as, and who that draws */
-  const VCOL = { sports: '#3db8ff', dive: '#ff8a3d', lounge: '#c07aff', pub: '#5fd38a', party: '#ff5ab0' };
-  const DRAWS = { sports: 'fans', dive: 'regulars', lounge: 'couples on dates', pub: 'regulars and the after-work crowd', party: 'the party crowd' };
+  const VCOL = { sports: '#3db8ff', dive: '#ff8a3d', lounge: '#c07aff', pub: '#5fd38a', party: '#ff5ab0', wine: '#b8304a', cocktail: '#ffd24a' };
+  const DRAWS = { sports: 'fans', dive: 'regulars', lounge: 'couples on dates', pub: 'regulars and the after-work crowd', party: 'the party crowd', wine: 'the wine crowd and couples', cocktail: 'the cocktail crowd' };
   function vibeMeter() {
     const v = vibeProfile(CONFIG, S.built, S.layout);
-    return '<div class="vibe"><p>Your pub reads as a <b>' + CONFIG.vibes.names[v.top].toLowerCase() + '</b>. It draws ' + DRAWS[v.top] + '.</p>' +
+    const nm = CONFIG.vibes.names[v.top].toLowerCase();
+    return '<div class="vibe"><p>Your pub reads as ' + an(nm).slice(0, -nm.length) + '<b>' + nm + '</b>. It draws ' + DRAWS[v.top] + '.</p>' +
       '<div class="vbar">' + Object.keys(CONFIG.vibes.names).map(t => '<i style="width:' + (v.share[t] * 100).toFixed(1) + '%;background:' + VCOL[t] + '"></i>').join('') + '</div>' +
       '<div class="vkey">' + Object.keys(CONFIG.vibes.names).map(t => '<span style="--c:' + VCOL[t] + '">' + VSHORT[t] + ' ' + Math.round(v.share[t] * 100) + '%</span>').join('') + '</div></div>';
   }
-  function row(label, sub, price, attrs, disabled, swatch) {
-    return '<button class="item' + (disabled ? ' locked' : '') + '" ' + attrs + (disabled ? ' aria-disabled="true"' : '') + '>' + (swatch ? '<i class="sw" style="background:' + swatch + '"></i>' : '') + '<span><b>' + label + '</b><small>' + sub + '</small></span><em>' + price + '</em></button>';
-  }
+  const row = itemRow;
   const SW = {
     floor: { oldwood: 'repeating-linear-gradient(0deg,#4a2c18 0 7px,#5e3a20 7px 13px,#2a170b 13px 14px)', checker: 'repeating-conic-gradient(#43201b 0 25%,#9c8a6c 0 50%) 0 0/12px 12px', planks: 'repeating-linear-gradient(0deg,#6b4428 0 5px,#3a2414 5px 6px)', tile: 'repeating-conic-gradient(#1c1c1c 0 25%,#d8d4c8 0 50%) 0 0/8px 8px', concrete: '#5d5a55', terrazzo: 'radial-gradient(circle,#b5543a 15%,transparent 16%) 0 0/7px 7px,#d9cfc0', taxi: 'repeating-conic-gradient(#1b1b1b 0 25%,#e8b51f 0 50%) 0 0/12px 12px' },
     walls: { brick: '#7c3b2c', wood: '#3a2014', tin: '#8f8a80', damask: '#5a1418', chalk: '#26302b', gold: '#c9a03a' },
@@ -600,9 +640,11 @@ const deco = (() => {
       out.push('<div class="rename"><label for="barName">The sign over the door</label><div><input id="barName" maxlength="18" value="' + (L.name || '').replace(/[<>"&]/g, '') + '"><button id="nameBtn">Save</button></div></div>');
     } else if (tab === 'menu') {
       /* THE MENU: pick a line, then what it pours. Each drink says what it costs, who likes it and what it does to the vibe. */
-      const m = menuOf(CONFIG, S.layout), LN = { tap0: 'Tap 1', tap1: 'Tap 2', tap2: 'Tap 3', shot: 'Shots', mix0: 'Rail 1', mix1: 'Rail 2' };
+      const m = menuOf(CONFIG, S.layout), LN = { tap0: 'Tap 1', tap1: 'Tap 2', tap2: 'Tap 3', shot: 'Shots', mix0: 'Rail 1', mix1: 'Rail 2', wine0: 'Wine 1', wine1: 'Wine 2', rocks0: 'Shelf 1', rocks1: 'Shelf 2', ck0: 'Cocktail 1', ck1: 'Cocktail 2' };
+      /* what you pour is what you are (the owner, 2026-12-03): what each kind of drink brings */
+      out.push('<p class="note">What you pour decides who walks in. Beer brings a pub or sports crowd. Wine brings the wine crowd. Cocktails bring the cocktail crowd.</p>');
       const info = unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive(), S.flags);
-      out.push('<div class="lines">' + Object.keys(LN).map(k => '<button class="ln' + (k === line ? ' on' : '') + (lineOpen(CONFIG, S.built, k) ? '' : ' shut') + '" data-line="' + k + '"><b>' + LN[k] + '</b><small>' + (lineOpen(CONFIG, S.built, k) ? CONFIG.drinks[m[k]].name : k === 'tap2' ? 'Needs the third tap' : 'Needs the mixers') + '</small></button>').join('') + '</div>');
+      out.push('<div class="lines">' + Object.keys(LN).map(k => '<button class="ln' + (k === line ? ' on' : '') + (lineOpen(CONFIG, S.built, k) ? '' : ' shut') + '" data-line="' + k + '"><b>' + LN[k] + '</b><small>' + (lineOpen(CONFIG, S.built, k) ? CONFIG.drinks[m[k]].name : 'Needs the ' + CONFIG.economy.upgrades[CONFIG.menu.needs[k]].name.toLowerCase()) + '</small></button>').join('') + '</div>');
       const kind = CONFIG.menu.lines[line], open_ = lineOpen(CONFIG, S.built, line), stocked = S.layout.stocked || [];
       for (const d in CONFIG.drinks) {
         const D = CONFIG.drinks[d]; if (D.line !== kind) continue;
@@ -640,17 +682,8 @@ const deco = (() => {
       for (const id of CONFIG.bigOrder) { const ev = CONFIG.events[id], list = needsOf(CONFIG, ev.unlock, info); out.push(row(ev.name, ev.blurb + ' ' + CONFIG.week.days[ev.day] + 's.' + checklist(list), list.every(n => n.ok) ? 'Ready' : 'Not yet', '', true)); }
       out.push('<p class="hintp">One event a night. Big nights come once a week from Chapter 2.</p>');
     } else if (tab === 'look') {
-      /* YOU first: what you wear behind the bar. Feats hand you some; some cost once */
-      const WR = CONFIG.wardrobe, me = L.me || {};
-      out.push('<h4>You</h4>');
-      for (const part of WR.order) {
-        out.push('<h5>' + WR.names[part] + '</h5>');
-        for (const id in WR[part]) {
-          const w = WR[part][id], cur = me[part] === id, owned = ownsWear(S, CONFIG, part, id), locked = w.unlock && !S.feats.includes(w.unlock);
-          const sub = locked ? 'Locked. ' + CONFIG.feats[w.unlock].text : cur ? 'Wearing it.' : owned ? 'Yours.' : '';
-          out.push(row(w.name, sub, cur ? 'On' : locked ? 'Locked' : owned ? 'Wear' : money(w.cost), 'data-wear="' + part + ':' + id + '"', cur || locked || (!owned && cash() < w.cost), w.color || null));
-        }
-      }
+      /* YOU first: what you wear behind the bar */
+      out.push('<h4>You</h4>', ...wearRows());
       out.push('<h4>The pub</h4>');
       for (const k in CONFIG.styles) {
         out.push('<h4>' + SURF[k] + '</h4>');
@@ -934,14 +967,161 @@ $('movie').addEventListener('click', () => { if (movie && !OPEN.scenes[movie.i].
 $('mvSkip').addEventListener('click', (e) => { e.stopPropagation(); endMovie(); });
 $('openingBtn').addEventListener('click', () => { $('menu').classList.remove('on'); $('scrim').classList.remove('on'); movieShown++; startMovie(); });
 
+/* ---------------------------------------------------------------- HOME */
+/* THE HOME SCREEN comes first (the owner, 2026-12-03: "a home page for this game before the game where you can see
+   your profile, customize your character, how to play gifs of gameplay with descriptions, a play button that changes
+   to a continue button if you have an active game going", and three save spaces). Your bartender stands behind the
+   bar at the top; under it, your pub and Play or Continue, your pubs, then You, How to play and Settings. The night
+   waits under it. Nothing on it opens by itself: How to play is a tab the player picks. */
+let homeOn = !/[?&]play\b/.test(location.search), homeTab = 'you', slotList = null, homeCut = true;
+/* you behind the bar, facing the room, between two taps. A phone sees you above the card with a wide lens; a wide
+   screen keeps you right of the panel. */
+const HOME_PHONE = { at: [5.1, 10.3, 1.75], look: [1.3, 10.3, 0.5], fov: 62 }, HOME_WIDE = { at: [5.1, 10.3, 1.75], look: [1.3, 8.7, 0.95], fov: 50 };
+let HOME_SHOT = null, HOME_AT = [1.3, 10.3, Math.PI / 2];
+const esc = (t) => String(t == null ? '' : t).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+function homeUi() {
+  if (!homeOn || !S) return null;
+  const cut = homeCut; homeCut = false;
+  return { cast: [{ key: 'm-home', x: HOME_AT[0], y: HOME_AT[1], yaw: HOME_AT[2], mode: 'stand', look: ME_LOOK, wear: { ...wearOpts(CONFIG, S.layout && S.layout.me), pants: 0x22252b } }], cam: HOME_SHOT || (innerWidth >= 900 && innerWidth > innerHeight ? HOME_WIDE : HOME_PHONE), lit: true, cut };
+}
+/* the how to play clips: recorded from the game (bar/howto/), each with what it shows */
+const CLIPS = [
+  ['order', 'Take the order', 'A raised hand is ready to order. Walk over and take it. Then you see what they want.'],
+  ['pour', 'Pour it right', 'At a tap, hold the button. Let go between the green rings. Perfect pours tip the most.'],
+  ['serve', 'Walk it out', 'Your tray holds ' + CONFIG.player.tray + ' drinks. Tap a guest\'s bubble to hand theirs over.'],
+  ['safe', 'Get them home', 'Sloppy? Pour a water. Needs a ride? Tap them for a cab. Nobody drives home drunk.'],
+  ['bus', 'Clear the seats', 'Guests leave their empties. Clear them to the sink. Nobody sits at a dirty seat.'],
+  ['deco', 'Make it yours', 'After close, buy upgrades and decorate. How you build it decides who walks in.'],
+];
+function paintHome() {
+  if (!homeOn || !S) return;
+  const a = window.RTG_AUTH, st = a && a.state ? a.state() : null, signed = !!(st && st.signedIn);
+  const L = S.layout || {}, started = bar.night > 1 || S.iced || S.phase !== 'open', stats = bar.stats || {};
+  $('hAcctName').textContent = signed ? (st.name || 'Your account') : 'Sign in';
+  $('hAv').textContent = signed ? String(st.name || 'You').charAt(0).toUpperCase() : '?';
+  $('hKick').textContent = signed ? 'Pub ' + slot + ' of ' + CONFIG.saves.slots : 'Your pub';
+  $('hPubName').textContent = L.name || 'Your pub';
+  $('hPubLine').textContent = 'Night ' + S.no + ' · ' + dayName(CONFIG, S.no) + ' · ' + chapterLabel(CONFIG, bar.chap);
+  $('hStats').innerHTML = [['Cash', money(Math.round(cashNow(S)))], ['Stars', '&#9733; ' + bar.rep.toFixed(1)], ['Nights', stats.nights | 0],
+    ['Best night', money(stats.bestTake | 0)], ['Cheers', bar.cheers | 0], ['Safe rides', stats.safe | 0]].map(([k, v]) => '<div><small>' + k + '</small><b>' + v + '</b></div>').join('');
+  $('hPlay').textContent = started ? 'Continue' : 'Play';
+  /* YOUR PUBS: three signed in, one for a guest */
+  const out = [];
+  for (let n = 1; n <= CONFIG.saves.slots; n++) {
+    if (!signed && n > 1) { out.push('<button class="pubslot lock" data-signin="1"><small>Pub ' + n + '</small><b>Sign in</b><span>Run up to ' + CONFIG.saves.slots + ' pubs.</span></button>'); continue; }
+    const cur = n === slot, info = cur ? { name: L.name, night: bar.night, cash: cashNow(S) } : slotList ? slotList.find(x => x.slot === n) : undefined;
+    if (info === undefined && !cur) { out.push('<button class="pubslot" disabled><small>Pub ' + n + '</small><b>Loading</b><span>&nbsp;</span></button>'); continue; }
+    if (!info) { out.push('<button class="pubslot empty" data-slot="' + n + '"><small>Pub ' + n + '</small><b>New pub</b><span>Start fresh.</span></button>'); continue; }
+    out.push('<button class="pubslot' + (cur ? ' on' : '') + '" data-slot="' + n + '"><small>Pub ' + n + (cur ? ' · Playing' : '') + '</small><b>' + esc(info.name || 'Your pub') + '</b><span>Night ' + info.night + ' · ' + money(Math.round(+info.cash || 0)) + '</span></button>');
+  }
+  $('hSlots').innerHTML = out.join('');
+  for (const b of $('hTabs').querySelectorAll('button')) b.classList.toggle('on', b.dataset.ht === homeTab);
+  for (const [id, t] of [['hYou', 'you'], ['hHow', 'how'], ['hMore', 'more']]) $(id).hidden = homeTab !== t;
+  if (homeTab === 'you') {
+    const canWear = (S.phase === 'open' && !S.iced) || S.phase === 'after';
+    $('hYou').innerHTML = '<p class="note">' + (signed ? 'Signed in as ' + esc(st.name || 'you') + '. Your pubs are saved to your account.' : 'Playing as a guest. Your pub is saved on this phone. Sign in to keep it anywhere.') + '</p>' +
+      '<h4>Your look</h4>' + (canWear ? '' : '<p class="note">Change your look before the night opens, or after close.</p>') + wearRows().join('');
+  } else if (homeTab === 'how') {
+    $('hHow').innerHTML = CLIPS.map(([id, t, d]) => '<div class="clip"><video muted loop playsinline preload="none" poster="howto/' + id + '.jpg?v=1" data-src="howto/' + id + '.mp4?v=1"></video><div><b>' + t + '</b><p>' + d + '</p></div></div>').join('') +
+      '<div class="hLinks"><button class="btn ghost" data-act="rules">All the rules</button><button class="btn ghost" data-act="opening">Watch the opening</button></div>';
+    playClips();
+  } else {
+    $('hMore').innerHTML = '<div class="hLinks">' +
+      '<button class="btn ghost" data-act="sound">' + (sound.muted ? 'Sound: off' : 'Sound: on') + '</button>' +
+      '<button class="btn ghost" data-signin="1">' + (signed ? 'Your account' : 'Sign in to save your pub') + '</button>' +
+      '<button class="btn ghost" data-act="reset">Start this pub over</button>' +
+      (signed ? '<button class="btn ghost" data-act="drop">Delete this pub</button>' : '') +
+      '<a class="btn ghost" href="/" style="display:flex;align-items:center;justify-content:center;text-decoration:none">More games at runthe.gg</a>' +
+      '</div><p class="credit">The people are Kenney\'s Protagonists (CC0).</p>';
+  }
+}
+/* the clips play only while they are on screen */
+let clipWatch = null;
+function playClips() {
+  if (!('IntersectionObserver' in window)) return;
+  if (!clipWatch) clipWatch = new IntersectionObserver((es) => { for (const e of es) { const v = e.target; if (e.isIntersecting) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause(); } }, { threshold: 0.4 });
+  for (const v of $('hHow').querySelectorAll('video')) clipWatch.observe(v);
+}
+async function loadSlots() {
+  const s = auth();
+  if (!s) { slotList = null; paintHome(); return; }
+  try {
+    const r = await fetch('/api/bar/slots', { headers: { Authorization: 'Bearer ' + s.token }, cache: 'no-store' });
+    if (r.ok) { const j = await r.json(); slotList = Array.isArray(j.slots) ? j.slots : []; }
+    else if (slotList === null) slotList = [];
+  } catch (_) { if (slotList === null) slotList = []; }
+  paintHome();
+}
+function showHome() {
+  homeOn = true; homeCut = true; document.body.classList.add('home');
+  $('menu').classList.remove('on'); $('scrim').classList.remove('on');
+  if (S && S.player.pouring) command(S, 'stop');
+  $('home').scrollTop = 0;
+  paintHome(); loadSlots();
+}
+function hideHome() {
+  homeOn = false; document.body.classList.remove('home');
+  if (clipWatch) for (const v of $('hHow').querySelectorAll('video')) v.pause();
+  paused = false; renderer.recenter();
+}
+function playFromHome() { hideHome(); if (openingDecided) maybeOpening(); }
+/* another pub: tonight in this one is not saved until it ends, so ask first */
+function useSlot(n, quiet) {
+  if (n === slot) return;
+  if (!quiet && S && S.iced && !confirm('Switch pubs? Tonight in this pub is not saved yet.')) return;
+  slot = n; try { localStorage.setItem(SLOT_KEY, String(n)); } catch (_) {}
+  store = createStore({ cfg: CONFIG, auth, slot: n });
+  bar = store.bar(); begin(); homeCut = true;
+  if (auth()) resync();
+  paintAcct(); paintHome();
+}
+$('hPlay').addEventListener('click', playFromHome);
+$('homeBtn').addEventListener('click', showHome);
+$('hTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-ht]'); if (!b) return; homeTab = b.dataset.ht; paintHome(); });
+$('hSlots').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.signin) { $('hAcct').click(); return; }
+  if (b.dataset.slot) useSlot(+b.dataset.slot);
+});
+$('home').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b || b.closest('#hSlots') || b.closest('#hTabs')) return;
+  if (b.dataset.signin && b.id !== 'hAcct') { $('hAcct').click(); return; }
+  if (b.dataset.wear) {
+    if (b.getAttribute('aria-disabled')) return;
+    const [k, id] = b.dataset.wear.split(':');
+    command(S, 'wear', k, id);
+    /* before the night opens, the change is one step of the night (no time passes) and kept for it */
+    if (S.phase === 'open') { step(S, ctx); if (S.layout.me[k] === id) store.addPre(['wear', k, id]); }
+    setTimeout(paintHome, S.phase === 'open' ? 0 : 150);
+    return;
+  }
+  const act = b.dataset.act; if (!act) return;
+  if (act === 'rules') { const h = $('how'); h.hidden = false; $('scrim').classList.add('on'); requestAnimationFrame(() => h.classList.add('on')); }
+  else if (act === 'opening') { hideHome(); movieShown++; startMovie(); }
+  else if (act === 'sound') { sound.setMuted(!sound.muted); soundLabel(); paintHome(); }
+  else if (act === 'reset') $('resetBtn').click();
+  else if (act === 'drop') {
+    if (!confirm('Delete this pub for good? Its nights go with it.')) return;
+    const ok = await store.drop();
+    if (!ok) { paintAcct('Could not reach your account. Try again in a minute.'); return; }
+    store = createStore({ cfg: CONFIG, auth, slot });
+    bar = store.bar(); begin(); homeCut = true;
+    if (auth()) resync();
+    loadSlots();
+  }
+});
+$('howClose').addEventListener('click', () => { if (homeOn) $('scrim').classList.remove('on'); });
+if (homeOn) { document.body.classList.add('home'); }
+
 /* ---------------------------------------------------------------- the loop */
 let acc = 0, last = performance.now(), frames = 0, fpsT = last, fps = 0, wasPhase = '';
+let lockedFor = [];   // upgrades whose checklist is not met yet: their pads stay hidden
 /* A PHONE THAT CANNOT KEEP UP drops the shine (render.js lite): three slow seconds in a row while the bar is open */
 const SLOW_FPS = 28, SLOW_FOR = 3;
 let slowFor = 0, wentLite = /[?&]shine\b/.test(location.search);   // ?shine keeps the full look whatever the frame rate (to compare)
 function frame(now) {
   const dt = Math.min(0.25, (now - last) / 1000); last = now;
-  if (!paused && !holdOpen && !document.hidden) {
+  if (!paused && !holdOpen && !homeOn && !document.hidden) {
     acc += dt * scale;
     const tick = 1 / CONFIG.tickHz;
     let n = 0;
@@ -965,8 +1145,10 @@ function frame(now) {
     store.finish(end.bar, end.result, log, debugPlay).then(took).catch(() => {});
   }
   stepVisit(dt); stepMovie(dt);
-  const ui = deco.ui(); ui.settle = settleFrames > 0; ui.visitor = visitorUi(); ui.movie = movieUi();
-  ui.locked = upgradeList(CONFIG).filter(id => (CONFIG.economy.upgrades[id].chapter || 1) > S.chapter); if (settleFrames > 0) settleFrames--;
+  const ui = deco.ui(); ui.settle = settleFrames > 0; ui.visitor = visitorUi(); ui.movie = movieUi() || homeUi();
+  ui.locked = upgradeList(CONFIG).filter(id => (CONFIG.economy.upgrades[id].chapter || 1) > S.chapter);
+  if (S.phase === 'after' && !(S.tick % 10)) lockedFor = upgradeList(CONFIG).filter(id => { const u = CONFIG.economy.upgrades[id]; return u.unlock && needsOf(CONFIG, u.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive(), S.flags)).some(n => !n.ok); });
+  if (lockedFor.length) ui.locked = ui.locked.concat(lockedFor); if (settleFrames > 0) settleFrames--;
   renderer.draw(S, ctx, now / 1000, ui);
   const open_ = S.phase === 'service' || S.phase === 'last' || S.phase === 'closing';
   sound.frame(S.player.pouring, open_ ? Math.min(1, S.patrons.length / Math.max(6, ctx.seats.length)) : 0, open_ && !!S.built.jukebox);
@@ -980,12 +1162,17 @@ function frame(now) {
 }
 if (DEBUG) $('dbg').style.display = 'block';
 begin();
+paintHome();
 /* WHETHER THE OPENING PLAYS is decided once a page load, and only once the bar is known: a guest's bar at once, a
    signed in player's after the account answers. Only a brand new bar plays it: night 1, no further-on save set
    aside on this phone, nothing done tonight yet. A device that is new to a player never plays it on an older bar. */
 let movieShown = 0;
 function decideOpening() {
   if (openingDecided) return; openingDecided = true; holdOpen = false;
+  if (!homeOn) maybeOpening();
+}
+/* the opening plays when a brand new pub is first played: from Play on the home screen */
+function maybeOpening() {
   if (bar.night === 1 && !store.older() && S.phase === 'open' && !S.iced && !seenOpening() && !/[?&]noopening\b/.test(location.search)) { movieShown++; startMovie(); }
 }
 {
@@ -998,7 +1185,11 @@ requestAnimationFrame(frame);
 /* the account: on load, and whenever someone signs in or out */
 let authSeen = null;
 if (window.RTG_AUTH && window.RTG_AUTH.onChange) {
-  window.RTG_AUTH.onChange(s => { if (!s.resolved) return; const id = s.signedIn ? s.userId : ''; if (id === authSeen) return; authSeen = id; if (id) resync(); else { paintAcct(); decideOpening(); } });
+  window.RTG_AUTH.onChange(s => {
+    if (!s.resolved) return; const id = s.signedIn ? s.userId : ''; if (id === authSeen) return; authSeen = id;
+    if (id) { resync(); loadSlots(); }
+    else { slotList = null; if (slot !== 1) useSlot(1, true); paintAcct(); decideOpening(); paintHome(); }
+  });
 }
 
 window.__bar = {
@@ -1012,4 +1203,5 @@ window.__bar = {
   marker: () => fightMarker(S, CONFIG),
   game: GAME,
   movie: () => (movie ? movie.i : -1), movieShown: () => movieShown, skipMovie: () => endMovie(),
+  home: () => homeOn, slot: () => slot, play: () => playFromHome(), homeShot(at, look, pos, fov) { HOME_SHOT = { at, look, fov }; if (pos) HOME_AT = pos; homeCut = true; },
 };
