@@ -16,7 +16,7 @@
  * rename. The page turns taps into commands; the bot turns the goal line
  * into them. */
 import { rngNext, rngRange, rngInt, mixSeed, dist, clamp, checksum } from './rng.js?v=1';
-import { buildMap, defaultLayout, seatsOf, canPlace, canHang, vibeOf } from './map.js?v=5';
+import { buildMap, defaultLayout, seatsOf, canPlace, canHang, vibeOf } from './map.js?v=8';
 
 /* WHAT PATRONS SAY. Picked by id and stage, never by the generator, so a line
    can change without moving a single draw. */
@@ -61,6 +61,7 @@ export function upgradeBar(bar, cfg) {
   b.layout = { ...d, ...b.layout, styles: { ...d.styles, ...(b.layout.styles || {}) } };
   if (!Array.isArray(b.layout.items)) b.layout.items = d.items;
   if (!Array.isArray(b.layout.owned)) b.layout.owned = [];
+  b.layout.me = { ...d.me, ...(b.layout.me && typeof b.layout.me === 'object' ? b.layout.me : {}) };
   /* the checker floor used to come with the bar: a bar still on it moves to the old planks and keeps the
      checker as its own, so switching back is free */
   if (b.layout.styles.floor === 'checker' && !b.layout.owned.includes('floor:checker')) { b.layout.styles = { ...b.layout.styles, floor: 'oldwood' }; b.layout.owned = b.layout.owned.concat(['floor:checker']); }
@@ -1030,6 +1031,13 @@ export function ownsStyle(S, cfg, surface, id) {
   if (st.unlock) return S.feats.includes(st.unlock);
   return S.layout.owned.includes(surface + ':' + id);
 }
+/* your look: a part of the wardrobe is yours if it is free, a feat handed it to you, or you bought it */
+export function ownsWear(S, cfg, part, id) {
+  const w = cfg.wardrobe[part] && cfg.wardrobe[part][id];
+  if (!w) return false;
+  if (w.unlock) return S.feats.includes(w.unlock);
+  return w.cost === 0 || S.layout.owned.includes('me:' + part + ':' + id);
+}
 export function itemUnlocked(S, cfg, id) { const d = cfg.items[id]; return !!d && (!d.unlock || S.feats.includes(d.unlock)) && (d.chapter || 1) <= S.chapter; }
 export function liveMap(S) { return buildMap(S.layout); }
 
@@ -1051,6 +1059,15 @@ function decorate(S, ctx, name, a, b, c, d) {
       if (!ownsStyle(S, cfg, a, b)) { if (!pay(st.cost)) return false; L.owned.push(a + ':' + b); }
       L.styles[a] = b;
       fx(S, 'styled', 6, 7, st.name, { surface: a });
+      return true;
+    }
+    case 'wear': {
+      const w = cfg.wardrobe[a] && cfg.wardrobe[a][b];
+      if (!w || a === 'order' || a === 'names' || (L.me || {})[a] === b) return false;
+      if (w.unlock && !S.feats.includes(w.unlock)) return false;
+      if (!ownsWear(S, cfg, a, b)) { if (!pay(w.cost)) return false; L.owned.push('me:' + a + ':' + b); }
+      L.me = { ...(L.me || {}), [a]: b };
+      fx(S, 'styled', 6, 7, w.name, { surface: 'me' });
       return true;
     }
     case 'place': case 'hang': {
@@ -1226,7 +1243,7 @@ function apply(S, ctx, c) {
       S.promo.happy = b ? 1 : 0; return true;
     }
     case 'fire': { if (S.phase !== 'after' || !S.hires[a]) return false; delete S.hires[a]; return true; }
-    case 'expand': case 'style': case 'place': case 'hang': case 'move': case 'remove': case 'rename':
+    case 'expand': case 'style': case 'wear': case 'place': case 'hang': case 'move': case 'remove': case 'rename':
       if (S.phase !== 'after') return false;
       return decorate(S, ctx, name, a, b, v, w);
     case 'menu': {

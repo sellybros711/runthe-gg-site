@@ -17,12 +17,15 @@
 export function defaultLayout() {
   return {
     barExt: 0, wide: 0, patio: 0,
-    styles: { floor: 'oldwood', walls: 'brick', bartop: 'walnut', stools: 'red', neon: 'pink', lamps: 'green' },
+    styles: { floor: 'oldwood', walls: 'brick', bartop: 'walnut', stools: 'red', neon: 'amber', lamps: 'green' },
     owned: [],
-    /* the bar came with a tired palm and the photo of your uncle on the back wall */
+    /* the pub came with a tired palm and the photo of your uncle on the back wall. It reads as a dive
+       until you make it more: the crowd is tuned on that start */
     items: [{ uid: 1, id: 'plant', gx: 7, gy: 11, rot: 0 }, { uid: 2, id: 'uncle', wall: 'b', at: 7.5 }],
     nextUid: 3,
     name: 'The Corner Tap',
+    /* you: what you wear behind the bar (the wardrobe in config.js) */
+    me: { body: 'medium', skin: 's2', hair: 'short', hairColor: 'brown', face: 'clean', shirt: 'white', apron: 'black' },
   };
 }
 

@@ -14,11 +14,11 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=7';
-import { createPeople } from './people.js?v=4';
-import { createPov } from './pov.js?v=15';
+import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=10';
+import { createPeople } from './people.js?v=6';
+import { createPov } from './pov.js?v=18';
 import { studio, chrome, pintGeometry, shine, goLite } from './look.js?v=2';
-import { buildMap, cellsOf, seatsOf } from './map.js?v=5';
+import { buildMap, cellsOf, seatsOf } from './map.js?v=8';
 
 const TAU = Math.PI * 2;
 const C = {
@@ -29,6 +29,16 @@ const C = {
 
 /* a patron's shirt for the night: team colours for the fans, white for the bride, pink for her party */
 const shirtOf = (p) => p.kind === 'fans' ? ((p.look >>> 4) & 1 ? 0x1f4a8a : 0xc0262b) : p.bride ? 0xffffff : p.kind === 'bach' ? 0xff7ab0 : p.kind === 'date' ? ((p.look >>> 4) & 1 ? 0x6a1f3d : 0x1c2a44) : undefined;
+
+/* YOU, dressed from your wardrobe (layout.me): the options people.js draws you with */
+const HAIR_I = { short: 0, long: 1, bun: 2, cap: 3, buzzed: 4, curly: 5, bald: 4 };
+export function wearOpts(cfg, me) {
+  const W = cfg.wardrobe, m = me || {}, hex = (part) => { const w = W[part][m[part]]; return w && w.color ? parseInt(w.color.slice(1), 16) : undefined; };
+  const sh = W.shirt[m.shirt], ap = W.apron[m.apron], hr = W.hair[m.hair];
+  return { body: m.body, skin: hex('skin'), hairColor: hex('hairColor'), hair: HAIR_I[m.hair] != null ? HAIR_I[m.hair] : 0, bald: m.hair === 'bald', face: m.face || 'clean',
+    capColor: hr && hr.color ? parseInt(hr.color.slice(1), 16) : undefined, shirt: hex('shirt') != null ? hex('shirt') : 0xf3efe6, pattern: (sh && sh.pattern) || 'plain',
+    apron: !ap || m.apron !== 'none', apronColor: ap && ap.color, sleeves: 1 };
+}
 
 export function createRenderer(canvas, { cfg, upgrades }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -330,7 +340,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     ng = 0; nt = 0; people.begin();
     /* THE OPENING (main.js): a scene of the bar's past and present with its own cast, in place of the night */
     const mv = ui && ui.movie;
-    if (mv) for (const c of mv.cast) putFigure(c.key, c.x, c.y, c.yaw, c.mode, time, 0, c.look, { shirt: c.shirt, pants: c.pants, hairColor: c.hair, size: c.size, lift: c.lift, talk: c.talk, apron: c.apron, carry: c.carry });
+    if (mv) for (const c of mv.cast) putFigure(c.key, c.x, c.y, c.yaw, c.mode, time, 0, c.look, { shirt: c.shirt, pants: c.pants, hairColor: c.hair, hair: c.hairStyle, skin: c.skin, bald: c.bald, body: c.body, face: c.face, size: c.size, lift: c.lift, talk: c.talk, apron: c.apron, carry: c.carry });
     if (!mv) {
     /* BUSSING: a seat a guest left keeps their empties, two glasses on the bar or the table, until cleared */
     if (S.mess) for (let i = 0; i < S.mess.length; i++) {
@@ -358,7 +368,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     if (P.walking && P.path.length) { const [tx, ty] = P.path[0]; pyaw = Math.abs(tx - P.x) + Math.abs(ty - P.y) > 0.02 ? Math.atan2(tx - P.x, P.y - ty) : meYaw; }
     if (S.phase === 'after' && !P.walking) pyaw = 0;
     const carry = P.pouring ? [ctx.map.stations[P.at].drink] : P.tray.map(c => c.d);
-    putFigure('me', P.x, P.y, pyaw, pmode, time, 0, 4242, { shirt: 0xf3efe6, pants: 0x22252b, apron: true, carry, fill: P.pouring ? P.fill : 1, trayAlways: !P.pouring });
+    putFigure('me', P.x, P.y, pyaw, pmode, time, 0, 4242, { ...wearOpts(cfg, S.layout && S.layout.me), pants: 0x22252b, carry, fill: P.pouring ? P.fill : 1, trayAlways: !P.pouring });
     /* the server, in a red polo */
     for (const V of (S.phase !== 'after' && S.phase !== 'closed' ? S.staff || [] : [])) {
       let vy = Math.PI / 2;

@@ -12,12 +12,12 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=17';
-import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=5';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered } from './sim.js?v=17';
-import { makeBot } from './bot.js?v=15';
-import { createStore } from './store.js?v=9';
-import { createRenderer } from './render.js?v=18';
+import { CONFIG, GAME } from './config.js?v=20';
+import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=8';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear } from './sim.js?v=20';
+import { makeBot } from './bot.js?v=18';
+import { createStore } from './store.js?v=12';
+import { createRenderer, wearOpts } from './render.js?v=21';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -570,7 +570,7 @@ const deco = (() => {
     walls: { brick: '#7c3b2c', wood: '#3a2014', tin: '#8f8a80', damask: '#5a1418', chalk: '#26302b', gold: '#c9a03a' },
     bartop: { walnut: '#3a1f12', oak: '#9a6a3a', zinc: '#9aa4a8', marble: '#e8e4dc', copper: '#b8673a' },
     stools: { red: '#a8262b', black: '#1c1c1c', green: '#1f6b3a', blue: '#24508f', leopard: 'radial-gradient(circle,#3a2412 30%,transparent 32%) 0 0/8px 8px,#c99a4f' },
-    neon: { pink: '#ff3d8b', blue: '#3db8ff', green: '#3dff8b', gold: '#ffc83d', rainbow: 'linear-gradient(90deg,#ff3d8b,#ffc83d,#3dff8b,#3db8ff)' },
+    neon: { amber: '#ffa040', pink: '#ff3d8b', blue: '#3db8ff', green: '#3dff8b', gold: '#ffc83d', rainbow: 'linear-gradient(90deg,#ff3d8b,#ffc83d,#3dff8b,#3db8ff)' },
     lamps: { green: '#1e3a2a', copper: '#b8673a', red: '#8a1f1f', milk: '#f2efe6' },
   };
   const SURF = { floor: 'Floor', walls: 'Walls', bartop: 'Bar top', stools: 'Stools', neon: 'Neon', lamps: 'Lamps' };
@@ -640,6 +640,18 @@ const deco = (() => {
       for (const id of CONFIG.bigOrder) { const ev = CONFIG.events[id], list = needsOf(CONFIG, ev.unlock, info); out.push(row(ev.name, ev.blurb + ' ' + CONFIG.week.days[ev.day] + 's.' + checklist(list), list.every(n => n.ok) ? 'Ready' : 'Not yet', '', true)); }
       out.push('<p class="hintp">One event a night. Big nights come once a week from Chapter 2.</p>');
     } else if (tab === 'look') {
+      /* YOU first: what you wear behind the bar. Feats hand you some; some cost once */
+      const WR = CONFIG.wardrobe, me = L.me || {};
+      out.push('<h4>You</h4>');
+      for (const part of WR.order) {
+        out.push('<h5>' + WR.names[part] + '</h5>');
+        for (const id in WR[part]) {
+          const w = WR[part][id], cur = me[part] === id, owned = ownsWear(S, CONFIG, part, id), locked = w.unlock && !S.feats.includes(w.unlock);
+          const sub = locked ? 'Locked. ' + CONFIG.feats[w.unlock].text : cur ? 'Wearing it.' : owned ? 'Yours.' : '';
+          out.push(row(w.name, sub, cur ? 'On' : locked ? 'Locked' : owned ? 'Wear' : money(w.cost), 'data-wear="' + part + ':' + id + '"', cur || locked || (!owned && cash() < w.cost), w.color || null));
+        }
+      }
+      out.push('<h4>The pub</h4>');
       for (const k in CONFIG.styles) {
         out.push('<h4>' + SURF[k] + '</h4>');
         for (const id in CONFIG.styles[k]) {
@@ -673,6 +685,7 @@ const deco = (() => {
     else if (b.dataset.promo != null) { command(S, 'promo', 'happy', +b.dataset.promo); later(); }
     else if (b.dataset.book != null) { if (b.dataset.book) command(S, 'book', b.dataset.book); else command(S, 'unbook'); later(); }
     else if (b.dataset.style) { const [k, id] = b.dataset.style.split(':'); command(S, 'style', k, id); later(); }
+    else if (b.dataset.wear) { const [k, id] = b.dataset.wear.split(':'); command(S, 'wear', k, id); later(); }
     else if (b.dataset.item) start(b.dataset.item);
   });
   function later() { setTimeout(render, 150); }
@@ -869,8 +882,10 @@ const SHOTS = {
 function movieCast(name, t, s) {
   const U = OPEN.uncle, ray = (o) => ({ key: 'm-ray', look: hashLook('ray'), shirt: U.shirt, pants: U.pants, ...o });
   const earl = { key: 'm-earl', x: 3.5, y: 11.6, yaw: -Math.PI / 2, mode: 'sit', look: hashLook('earl'), shirt: CONFIG.story.cast.earl.shirt, pants: CONFIG.story.cast.earl.pants };
-  const kid = (o) => ({ key: 'm-kid', look: ME_LOOK, shirt: 0x3d7fd9, pants: 0x2c3a55, size: KID.size, ...o });
-  const me = (o) => ({ key: 'm-me', look: ME_LOOK, shirt: 0xf3efe6, pants: 0x22252b, ...o });
+  /* you, as you look in your wardrobe: the kid has your face and hair */
+  const you = wearOpts(CONFIG, S && S.layout && S.layout.me), face = { skin: you.skin, hairStyle: you.hair, bald: you.bald, hair: you.hairColor, body: you.body };
+  const kid = (o) => ({ key: 'm-kid', look: ME_LOOK, ...face, shirt: 0x3d7fd9, pants: 0x2c3a55, size: KID.size, ...o });
+  const me = (o) => ({ key: 'm-me', look: ME_LOOK, ...face, face: you.face, shirt: 0xf3efe6, pants: 0x22252b, ...o });
   const oldRay = ray({ x: 3.5, y: 11.6, yaw: -Math.PI / 2, mode: 'sit', hair: U.old });
   if (name === 'past') return [ray({ x: 1.2, y: 10.9, yaw: Math.PI / 2, mode: 'pour', hair: U.young, apron: true }), earl, kid({ x: 3.5, y: 10.3, yaw: -Math.PI / 2 - 0.5, mode: 'sit', lift: KID.lift })];
   if (name === 'pour') return [ray({ x: 1.25, y: 11.2, yaw: Math.PI / 2 + 0.5, mode: 'stand', hair: U.young, apron: true, talk: true }), earl, kid({ x: 1.25, y: 10.0, yaw: Math.PI / 2, mode: 'pour', lift: 0.3, carry: ['lager'] })];

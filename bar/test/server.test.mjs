@@ -64,7 +64,7 @@ test('a night with everything after hours (the card, a floor, a hire, the menu, 
   await call(db, 'POST', 'night', { no: 1, v: CONFIG.version, checksum: one.end.result.checksum, log: one.log });
   bar = one.end.bar;
   const two = playNight(bar, (S, ctx) => {
-    for (const c of [['pick', 0], ['style', 'floor', 'tile'], ['promo', 'happy', 1], ['expand', 'barExt'], ['menu', 'tap1', 'lager'], ['hire', 'server'], ['hire', 'barback'], ['train', 'barback'], ['rename', 'The Hideout']]) { command(S, ...c); step(S, ctx); }
+    for (const c of [['pick', 0], ['style', 'floor', 'tile'], ['promo', 'happy', 1], ['expand', 'barExt'], ['menu', 'tap1', 'lager'], ['hire', 'server'], ['hire', 'barback'], ['train', 'barback'], ['wear', 'shirt', 'denim'], ['rename', 'The Hideout']]) { command(S, ...c); step(S, ctx); }
   });
   assert.ok(two.log.some(c => c[1] === 'style') && two.log.some(c => c[1] === 'pick'), 'the after hours commands did not land: ' + JSON.stringify(two.log.slice(-8)));
   const r = await call(db, 'POST', 'night', { no: 2, v: CONFIG.version, checksum: two.end.result.checksum, log: two.log });

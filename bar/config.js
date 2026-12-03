@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 16,
+  version: 18,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -510,6 +510,26 @@ export const CONFIG = Object.freeze({
 
   /* THE LOOK. One style per surface. The first in each list is what the bar
      came with. `unlock` names a feat: earn it and the style is free. */
+  /* YOUR LOOK (the owner, 2026-12-03: "you should also be able to customize your character and maybe unlock items
+     and stuff like that"). Changed after hours with the `wear` command, in the Look tab. The first of each part is
+     what you start in. cost is paid once, then it is yours; unlock is a feat that hands it to you. */
+  wardrobe: {
+    order: ['body', 'skin', 'hair', 'hairColor', 'face', 'shirt', 'apron'],
+    names: { body: 'Build', skin: 'Skin', hair: 'Hair', hairColor: 'Hair colour', face: 'Face', shirt: 'Shirt', apron: 'Apron' },
+    body: { medium: { name: 'Medium build', cost: 0 }, slim: { name: 'Slim build', cost: 0 }, broad: { name: 'Broad build', cost: 0 } },
+    skin: { s1: { name: 'Fair', cost: 0, color: '#f6d7b8' }, s2: { name: 'Light', cost: 0, color: '#f2c9a1' }, s3: { name: 'Tan', cost: 0, color: '#d9a47a' }, s4: { name: 'Brown', cost: 0, color: '#a86f48' }, s5: { name: 'Deep', cost: 0, color: '#7a4b2e' } },
+    hair: { short: { name: 'Short', cost: 0 }, long: { name: 'Long', cost: 0 }, bun: { name: 'Bun', cost: 0 }, buzzed: { name: 'Buzzed', cost: 0 }, curly: { name: 'Curly', cost: 0 }, bald: { name: 'Shaved', cost: 0 }, cap: { name: 'Pub cap', cost: 60, color: '#1f4a2f' } },
+    hairColor: { brown: { name: 'Brown', cost: 0, color: '#5a3a22' }, black: { name: 'Black', cost: 0, color: '#111111' }, blonde: { name: 'Blonde', cost: 0, color: '#c9a25a' }, auburn: { name: 'Auburn', cost: 0, color: '#8a4a2a' }, grey: { name: 'Grey', cost: 0, color: '#9a9a9a' },
+      pink: { name: 'Hot pink', cost: 0, unlock: 'tenNights', color: '#ff5ab0' }, teal: { name: 'Teal', cost: 0, unlock: 'clean', color: '#2fa89a' } },
+    face: { clean: { name: 'Clean shaven', cost: 0 }, beard: { name: 'Beard', cost: 0 }, stache: { name: 'Moustache', cost: 0 } },
+    shirt: { white: { name: 'White shirt', cost: 0, color: '#f3efe6' }, black: { name: 'Black shirt', cost: 0, color: '#1c1c1e' },
+      denim: { name: 'Denim shirt', cost: 80, color: '#3a5a8a', pattern: 'collar' }, flannel: { name: 'Red flannel', cost: 120, color: '#a8262b', pattern: 'check' },
+      polo: { name: 'Pub green polo', cost: 150, color: '#1f6b3a', pattern: 'collar' }, stripe: { name: 'Rugby stripes', cost: 150, color: '#24508f', pattern: 'stripes' },
+      gold: { name: 'Gold tap shirt', cost: 0, unlock: 'pints', color: '#d9a43a', pattern: 'collar' }, hero: { name: 'Designated hero tee', cost: 0, unlock: 'rides', color: '#2fa89a' },
+      fave: { name: 'Local legend flannel', cost: 0, unlock: 'beloved', color: '#6b4fd0', pattern: 'check' } },
+    apron: { black: { name: 'Black apron', cost: 0, color: '#1b1b1b' }, none: { name: 'No apron', cost: 0 }, green: { name: 'Green apron', cost: 90, color: '#1f4a2f' },
+      leather: { name: 'Leather apron', cost: 220, color: '#6a3f22' }, white: { name: 'Big night whites', cost: 0, unlock: 'bigNight', color: '#f0ece0' } },
+  },
   styles: {
     floor: {
       /* the bar comes with worn old planks (the owner, 2026-12-03: "The checker floor is also very distracting
@@ -545,6 +565,7 @@ export const CONFIG = Object.freeze({
       leopard: { name: 'Leopard', cost: 0, vibe: 3, unlock: 'beloved', tags: { party: 2 } },
     },
     neon: {
+      amber:   { name: 'Warm amber neon', cost: 0, vibe: 0, tags: { pub: 1 } },
       pink:    { name: 'Pink neon', cost: 0, vibe: 0, tags: { party: 1 } },
       blue:    { name: 'Blue neon', cost: 100, vibe: 1, tags: { sports: 1 } },
       green:   { name: 'Green neon', cost: 100, vibe: 1, tags: { pub: 1 } },
