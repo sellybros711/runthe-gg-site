@@ -83,11 +83,12 @@ const people = new Set();
 for (const t of [...allClubs].sort()) {
   const rows = await cached(`club-${t}.json`, async () => {
     const r = await sparql(`
-      SELECT ?clubLabel ?p ?s ?e ?how WHERE {
+      SELECT ?clubLabel ?p ?s ?e ?how ?apps ?goals WHERE {
         BIND(wd:${t} AS ?club)
         OPTIONAL { ?club rdfs:label ?clubLabel FILTER(lang(?clubLabel) = "en") }
         ?p p:P54 ?st. ?st ps:P54 ?club. ?p wdt:P31 wd:Q5.
-        OPTIONAL { ?st pq:P580 ?s } OPTIONAL { ?st pq:P582 ?e } OPTIONAL { ?st pq:P1642 ?how } }`);
+        OPTIONAL { ?st pq:P580 ?s } OPTIONAL { ?st pq:P582 ?e } OPTIONAL { ?st pq:P1642 ?how }
+        OPTIONAL { ?st pq:P1350 ?apps } OPTIONAL { ?st pq:P1351 ?goals } }`);
     await sleep(1000);
     return r;
   });
@@ -95,7 +96,9 @@ for (const t of [...allClubs].sort()) {
   for (const b of rows) {
     const p = qid(val(b, 'p'));
     const k = [p, date(val(b, 's')), date(val(b, 'e'))].join('|');
-    const sp = spells.get(k) || { p, from: date(val(b, 's')), to: date(val(b, 'e')), loan: false };
+    const sp = spells.get(k) || { p, from: date(val(b, 's')), to: date(val(b, 'e')), loan: false, apps: null, goals: null };
+    if (val(b, 'apps') != null) sp.apps = Math.max(sp.apps ?? 0, +val(b, 'apps'));
+    if (val(b, 'goals') != null) sp.goals = Math.max(sp.goals ?? 0, +val(b, 'goals'));
     if (qid(val(b, 'how')) === CFG.loan_qid) sp.loan = true;
     spells.set(k, sp);
   }
@@ -138,6 +141,26 @@ for (let i = 0; i < ids.length; i += 250) {
       const x = val(b, l);
       if (x && !f[k].includes(x)) f[k].push(x);
     }
+  }
+  const caps = await cached(`caps-${i / 250}-${chunk[0]}.json`, async () => {
+    const r = await sparql(`
+      SELECT ?p ?team ?teamLabel ?apps ?goals WHERE {
+        VALUES ?p { ${chunk.map((x) => 'wd:' + x).join(' ')} }
+        ?p p:P54 ?st. ?st ps:P54 ?team. ?team wdt:P31 wd:Q6979593.
+        OPTIONAL { ?st pq:P1350 ?apps } OPTIONAL { ?st pq:P1351 ?goals }
+        SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } }`);
+    await sleep(1000);
+    return r;
+  });
+  for (const b of caps) {
+    const p = qid(val(b, 'p'));
+    const label = val(b, 'teamLabel') || '';
+    // senior side only: youth, Olympic and B teams are separate items with these words in their names
+    if (/under|U-?\d|youth|olympic| B team|amateur/i.test(label)) continue;
+    const f = (facts[p] ||= { name: null, dob: null, sex: null, pos: [], sport: [], cit: [], links: 0 });
+    if (val(b, 'apps') != null) f.caps = Math.max(f.caps || 0, +val(b, 'apps'));
+    if (val(b, 'goals') != null) f.intgoals = Math.max(f.intgoals || 0, +val(b, 'goals'));
+    f.national = f.national || label;
   }
   console.log(`people ${Math.min(i + 250, ids.length)}/${ids.length}`);
 }

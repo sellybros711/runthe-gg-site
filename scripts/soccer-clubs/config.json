@@ -5,7 +5,7 @@
       "id": "premier-league",
       "name": "Premier League",
       "qid": "Q9448",
-      "from_season": 2010,
+      "from_season": 1992,
       "season_teams": {
         "2025": [
           "Q1128631",
@@ -31,14 +31,44 @@
         ]
       },
       "_season_teams": "A season Wikidata lists no clubs for (2025-26 as of 2026-11-26). Wikidata's list wins once it has one."
+    },
+    {
+      "id": "la-liga",
+      "name": "La Liga",
+      "qid": "Q324867",
+      "from_season": 1990,
+      "season_teams": {}
+    },
+    {
+      "id": "serie-a",
+      "name": "Serie A",
+      "qid": "Q15804",
+      "from_season": 1990,
+      "season_teams": {}
+    },
+    {
+      "id": "bundesliga",
+      "name": "Bundesliga",
+      "qid": "Q82595",
+      "from_season": 1990,
+      "season_teams": {}
+    },
+    {
+      "id": "ligue-1",
+      "name": "Ligue 1",
+      "qid": "Q13394",
+      "from_season": 1990,
+      "season_teams": {}
     }
   ],
   "loan_qid": "Q2914547",
   "decades": [
+    1990,
+    2000,
     2010,
     2020
   ],
-  "born_from": 1970,
+  "born_from": 1955,
   "open_spell_years": 10,
   "_open_spell_years": "A spell with no end date counts only if it started within this many years of today. Wikidata often never closes an old spell.",
   "rule_ceiling": 82,
