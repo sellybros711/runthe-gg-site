@@ -84,24 +84,40 @@ export function createPov(cfg, renderer, C) {
     const th = new THREE.Mesh(cap(0.027, 0.07), skin); th.position.set(-0.05, 0.1, -0.05); th.rotation.set(0.6, 0, 0.9); g.add(th);
     const wr = new THREE.Mesh(cap(0.058, 0.12), skin); wr.rotation.z = Math.PI / 2; wr.position.set(0.12, -0.01, 0); g.add(wr);
     const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.09, 0.3, 14), sleeveMat); sl.rotation.z = Math.PI / 2; sl.position.set(0.37, -0.01, 0); g.add(sl);
-    const elbow = new THREE.Object3D(); elbow.position.set(0.5, -0.01, 0); g.add(elbow);
+    const elbow = new THREE.Object3D(); elbow.position.set(0.17, -0.01, 0); g.add(elbow);
     const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.083, 0.022, 6, 16), sleeveMat); cuff.rotation.y = Math.PI / 2; cuff.position.set(0.22, -0.01, 0); g.add(cuff);
+    sl.visible = false; cuff.visible = false;   // the forearm is drawn in the world, from the wrist back to you
     return { g, sleeve: sl, cuff, elbow };
   }
-  const tapHand = makeHand(0.02); hand.add(tapHand.g);
+  const tapHand = makeHand(0.02); hand.add(tapHand.g); tapHand.g.scale.setScalar(1.7);   // a hand about as wide as a pint, as it is
   /* the arm runs off down and to the right of the frame */
   tapHand.g.rotation.z = -0.35;
 
-  /* YOUR ARMS run from each hand back toward you, out of the bottom of the frame, so they read as yours */
-  const armGeo = new THREE.CylinderGeometry(1, 1, 1, 14, 1, true);
-  const arms = [0, 1].map(() => { const m = new THREE.Mesh(armGeo, sleeveMat); m.frustumCulled = false; scene.add(m); return m; });
-  const SHOULDER = [new THREE.Vector3(1.35, 1.0, 2.75), new THREE.Vector3(0.95, -0.15, 2.85)];
+  /* YOUR ARMS, the way a pour looks from behind the bar (the owner, 2026-12-03, with photos: "your arms look
+     crazy"): a bare forearm comes up from the bottom of the frame to each hand, the sleeve pushed up past the
+     elbow, and the upper arm runs back out of view beside you. */
+  const foreGeo = new THREE.CylinderGeometry(0.2, 0.135, 1, 18, 1, true), upperGeo = new THREE.CylinderGeometry(0.25, 0.22, 1, 18, 1, true);
+  const elbowGeo = new THREE.SphereGeometry(0.21, 16, 12), cuffGeo = new THREE.TorusGeometry(0.215, 0.055, 8, 22);
+  const arms = [0, 1].map(() => {
+    const fore = new THREE.Mesh(foreGeo, skin), upper = new THREE.Mesh(upperGeo, sleeveMat), joint = new THREE.Mesh(elbowGeo, sleeveMat), roll = new THREE.Mesh(cuffGeo, sleeveMat);
+    for (const m of [fore, upper, joint, roll]) { m.frustumCulled = false; scene.add(m); }
+    return { fore, upper, joint, roll };
+  });
+  /* where each elbow sits (just under the frame) and the shoulder it hangs from (beside the camera) */
+  const ELBOW = [new THREE.Vector3(0.95, -0.35, 1.45), new THREE.Vector3(0.7, -0.75, 1.35)];
+  const SHOULDER = [new THREE.Vector3(1.2, 0.2, 3.6), new THREE.Vector3(0.9, -0.3, 3.6)];
   const ea = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
-  function armTo(m, from, to, on) {
-    m.visible = on; if (!on) return;
+  function seg(m, from, to) {
     dir.subVectors(to, from); const len = dir.length();
-    m.position.copy(from).addScaledVector(dir, 0.5); m.quaternion.setFromUnitVectors(up, dir.normalize());
-    m.scale.set(0.1, len, 0.1);
+    m.position.copy(from).addScaledVector(dir, 0.5); m.quaternion.setFromUnitVectors(up, dir.normalize()); m.scale.set(1, len, 1);
+  }
+  function armTo(a, wrist, i, on) {
+    for (const k in a) a[k].visible = on; if (!on) return;
+    const el = ELBOW[i];
+    seg(a.fore, wrist, el); seg(a.upper, el, SHOULDER[i]);
+    a.joint.position.copy(el);
+    /* the pushed-up sleeve: a roll just past the elbow, square to the forearm */
+    a.roll.position.copy(el).lerp(wrist, 0.08); a.roll.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.subVectors(wrist, el).normalize());
   }
 
   /* WHO YOU ARE POURING FOR (the owner, 2026-12-03: "you can only see an arm"). The guests waiting at the
@@ -161,7 +177,7 @@ export function createPov(cfg, renderer, C) {
   /* YOUR OTHER HAND holds the pint up under the spout, fingers round the glass, the sleeve running off to the right */
   const gHand = new THREE.Group(); pivotG.add(gHand);
   /* the palm against the glass's side, fingers wrapped round the front of it */
-  const glassHand = makeHand(0.08); glassHand.g.rotation.set(0, -Math.PI / 2 + 0.3, Math.PI / 2); gHand.add(glassHand.g);
+  const glassHand = makeHand(0.08); glassHand.g.rotation.set(0, -Math.PI / 2 + 0.3, Math.PI / 2); glassHand.g.scale.setScalar(1.6); gHand.add(glassHand.g);
   const gSleeve = glassHand.g;
   let curGreen = false, cur = null, kindNow = 'pint', mixed = false, rings = [], liquid = null, foam = null, bubbles = null, S0 = shape.pint;
 
@@ -438,8 +454,8 @@ export function createPov(cfg, renderer, C) {
 
     putGuests(o.guests, t, dt);
     hand.updateMatrixWorld(true); pivotG.updateMatrixWorld(true);
-    armTo(arms[0], tapHand.elbow.getWorldPosition(ea), SHOULDER[0], hand.visible);
-    armTo(arms[1], glassHand.elbow.getWorldPosition(ea), SHOULDER[1], gHand.visible);
+    armTo(arms[0], tapHand.elbow.getWorldPosition(ea), 0, hand.visible);
+    armTo(arms[1], glassHand.elbow.getWorldPosition(ea), 1, gHand.visible);
     camera.position.x = 0.3 + Math.sin(t * 0.7) * 0.02; camera.position.y = camY + Math.sin(t * 1.1) * 0.01;
     camera.lookAt(0.35, lookY, -0.2);
   }
