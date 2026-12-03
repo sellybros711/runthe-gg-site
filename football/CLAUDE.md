@@ -16,7 +16,7 @@ small fix that only touches code can go ahead without it.
 | plans, the bundle, the free meter | `football-plans-pricing.md`, `football-premium-bundle.md`, `football-free-meter.md` |
 | saves, migrations, the live modes | `football-run-on-account.md`, `football-migrations.md` |
 | boards, badges, the broadcast | `football-leaderboards.md`, `football-live-badge.md`, `football-badges.md`, `football-broadcast.md` |
-| the Fantasy Challenge | `fantasy-*.md` (fourteen notes, listed in the overview) |
+| the Fantasy Challenge | `fantasy-*.md` (fifteen notes, listed in the overview) |
 
 After a meaningful change, update the matching note by pull request on the knowledge base. Decisions
 there are append-only: a changed decision is a new dated note that supersedes the old one.
