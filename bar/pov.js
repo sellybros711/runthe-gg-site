@@ -2,7 +2,7 @@
  *
  * When the bartender steps up to a tap or the speed rail, the camera leaves
  * the room and drops into this little set: the bar top in front of you, the
- * glass under the spout, your hand on the tap handle (or the bottle), the
+ * glass on the drip tray under the spout, the tap handle (or the bottle), the
  * back bar's lights soft behind. Hold and the handle pulls, the stream runs
  * and the glass fills with its head of foam. The green rings on the glass
  * are the band: let go between them. Past the top it runs down the side.
@@ -64,77 +64,9 @@ export function createPov(cfg, renderer, C) {
   const labelCan = document.createElement('canvas'); labelCan.width = 64; labelCan.height = 256;
   const labelTex = new THREE.CanvasTexture(labelCan); labelTex.colorSpace = THREE.SRGBColorSpace;
   const label = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.36), new THREE.MeshBasicMaterial({ map: labelTex, transparent: true })); label.position.set(0, 0.36, 0.083); label.rotation.x = -0.05; pivot.add(label);
-  /* your hand on the handle */
-  /* skin with a soft sheen, so it reads as skin under the warm key light and not as painted plastic */
-  const skin = new THREE.MeshPhysicalMaterial({ color: 0xd9a27c, roughness: 0.55, sheen: 0.6, sheenColor: 0xffc9a8, sheenRoughness: 0.5, clearcoat: 0.08 });
-  const hand = new THREE.Group(); scene.add(hand);
-  /* A HAND, rounded like the people's: a palm, four fingers curled round what it holds, a thumb, a wrist and
-     a rolled-up shirt sleeve. `grip` is the radius the fingers wrap; the hand opens along -x. */
-  const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x23262b, roughness: 0.9 });   // a black bar shirt, rolled up
-  const cap = (r, len) => new THREE.CapsuleGeometry(r, len, 3, 10);
-  function makeHand(grip) {
-    const g = new THREE.Group();
-    /* the palm: a rounded slab that runs on into the back of the hand and the wrist, no seams */
-    const palm = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 14), skin); palm.scale.set(1.05, 0.95, 0.5); g.add(palm);
-    const back = new THREE.Mesh(new THREE.SphereGeometry(0.08, 18, 12), skin); back.scale.set(1.2, 0.9, 0.55); back.position.set(0.06, -0.005, 0); g.add(back);
-    const LEN = [0.042, 0.05, 0.047, 0.036];               // index, middle, ring, little: the middle the longest
-    for (let i = 0; i < 4; i++) {
-      /* each finger: three tapering segments with a knuckle between, curling round the grip */
-      const f = new THREE.Group(); f.position.set(-0.085, 0.066 - i * 0.044, 0.012); f.rotation.y = 0.1; g.add(f);
-      const r0 = 0.021 - i * 0.0015, L = LEN[i];
-      let at = f;
-      for (let k = 0; k < 3; k++) {
-        const j = new THREE.Group(); j.position.x = k ? -L * (1 - k * 0.18) : 0; if (k) j.rotation.y = -(0.55 + grip * 4.5); at.add(j);
-        const seg = new THREE.Mesh(cap(r0 * (1 - k * 0.12), L * (1 - (k + 1) * 0.18)), skin); seg.rotation.z = Math.PI / 2; seg.position.x = -L * (1 - (k + 1) * 0.18) / 2; j.add(seg);
-        at = j;
-      }
-    }
-    /* the thumb: a fleshy base out of the palm and two segments across the front */
-    const tb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10), skin); tb.scale.set(1.3, 0.8, 0.8); tb.position.set(-0.01, 0.075, -0.03); g.add(tb);
-    const th = new THREE.Group(); th.position.set(-0.04, 0.095, -0.04); th.rotation.set(0.5, 0.25, 0.7); g.add(th);
-    const t1 = new THREE.Mesh(cap(0.022, 0.045), skin); t1.rotation.z = Math.PI / 2; t1.position.x = -0.03; th.add(t1);
-    const t2g = new THREE.Group(); t2g.position.x = -0.06; t2g.rotation.y = -0.5 - grip * 3; th.add(t2g);
-    const t2 = new THREE.Mesh(cap(0.019, 0.03), skin); t2.rotation.z = Math.PI / 2; t2.position.x = -0.022; t2g.add(t2);
-    const wr = new THREE.Mesh(cap(0.055, 0.1), skin); wr.rotation.z = Math.PI / 2; wr.scale.set(1, 1, 0.8); wr.position.set(0.13, -0.005, 0); g.add(wr);
-    const elbow = new THREE.Object3D(); elbow.position.set(0.17, -0.005, 0); g.add(elbow);
-    return { g, elbow };
-  }
-  const tapHand = makeHand(0.02); hand.add(tapHand.g); tapHand.g.scale.setScalar(1.55);   // a hand about as wide as the pint, as a real one is
-  /* the same hand closed round a bottle's neck, for a shot or the liquor of a mixed drink */
-  const bottleHand = makeHand(0.07); hand.add(bottleHand.g); bottleHand.g.scale.setScalar(1.45); bottleHand.g.visible = false;
-  /* the arm runs off down and to the right of the frame */
-  tapHand.g.rotation.z = -0.35;
-
-  /* YOUR ARMS, the way a pour looks from behind the bar (the owner, 2026-12-03, with photos: "your arms look
-     crazy", then "the hands look like a bunch of geometric shapes"). Each forearm is one smooth shape, wrist to
-     elbow, about as thick as a real one next to the pint, with a black shirt sleeve rolled up to just below the
-     elbow. Your right arm comes in from the bottom right to the tap or the bottle, your left from the bottom left
-     to the glass, so an arm never crosses the glass you are watching. */
-  const lathe = (pts) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 24);
-  /* along +y from the wrist (0) to the elbow (1): the wrist, the belly of the muscle, the elbow */
-  const foreGeo = lathe([[0.09, -0.03], [0.095, 0], [0.1, 0.1], [0.12, 0.35], [0.14, 0.6], [0.142, 0.75], [0.135, 1], [0.0, 1.03]]);
-  const sleeveGeo = lathe([[0.0, -0.01], [0.155, 0], [0.168, 0.05], [0.16, 0.1], [0.17, 1], [0.0, 1.01]]);
-  const arms = [0, 1].map(() => {
-    const fore = new THREE.Mesh(foreGeo, skin), sleeve = new THREE.Mesh(sleeveGeo, sleeveMat);
-    for (const m of [fore, sleeve]) { m.frustumCulled = false; scene.add(m); }
-    return { fore, sleeve };
-  });
-  /* which way each forearm runs from the wrist, out of the frame toward you: the right one down and to the
-     right, the left one down and to the left. A forearm is FORE long, at the set's scale (a pint is about 0.95). */
-  const AWAY = [new THREE.Vector3(0.5, -0.5, 0.7).normalize(), new THREE.Vector3(-0.5, -0.45, 0.75).normalize()], FORE = 1.7;
-  const ELBOW = [new THREE.Vector3(), new THREE.Vector3()];
-  const hx = new THREE.Vector3(), hy = new THREE.Vector3(), hz = new THREE.Vector3(), ea = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), xAxis = new THREE.Vector3(1, 0, 0), dir = new THREE.Vector3(), mid = new THREE.Vector3();
-  function seg(m, from, to, len0) {
-    dir.subVectors(to, from); const len = dir.length();
-    m.position.copy(from); m.quaternion.setFromUnitVectors(up, dir.normalize()); m.scale.set(1, len0 == null ? len : len0, 1);
-  }
-  function armTo(a, wrist, i, on) {
-    a.fore.visible = a.sleeve.visible = on; if (!on) return;
-    const el = ELBOW[i].copy(wrist).addScaledVector(AWAY[i], FORE);
-    seg(a.fore, wrist, el);
-    /* the rolled sleeve covers the far half of the forearm, on to the elbow and past it */
-    mid.copy(wrist).lerp(el, 0.55); seg(a.sleeve, mid, el, mid.distanceTo(el) + 0.6);
-  }
+  /* NO HANDS (the owner, 2026-12-03, of the pour view: "I don't want these type of hands to be in the game.
+     Id also like to minimize the amount of arms and hands in this view as much as we can"). The pint stands on the
+     drip tray under the spout, the tap handle pulls itself, the bottle tips itself. */
 
   /* WHO YOU ARE POURING FOR (the owner, 2026-12-03: "you can only see an arm"). The guests waiting at the
      bar sit across it from you, at their size in this set: the one this drink is for in front, the next
@@ -192,12 +124,6 @@ export function createPov(cfg, renderer, C) {
   const shape = { pint: { h: 0.95, r0: 0.2, r1: 0.27 }, shot: { h: 0.42, r0: 0.14, r1: 0.17 }, highball: { h: 1.0, r0: 0.19, r1: 0.21 } };
   const pivotG = new THREE.Group(); scene.add(pivotG);           // the glass's foot: it tilts about here
   const glassG = new THREE.Group(); pivotG.add(glassG);
-  /* YOUR OTHER HAND holds the pint up under the spout, fingers round the glass, the sleeve running off to the right */
-  const gHand = new THREE.Group(); pivotG.add(gHand);
-  /* the palm against the glass's side, fingers wrapped round the front of it */
-  const glassHand = makeHand(0.06); glassHand.g.rotation.set(0, -Math.PI / 2 + 0.3, Math.PI / 2); glassHand.g.scale.setScalar(1.5); gHand.add(glassHand.g);
-  gHand.scale.x = -1;   // the left hand: the right one, mirrored
-  const gSleeve = glassHand.g;
   let curGreen = false, cur = null, kindNow = 'pint', mixed = false, rings = [], liquid = null, foam = null, bubbles = null, S0 = shape.pint;
 
   /* the surface: a disc of rings and spokes, so it can ripple */
@@ -352,12 +278,11 @@ export function createPov(cfg, renderer, C) {
     tap.visible = !shot; bottleG.visible = shot; gunG.visible = false;
     if (mixed) bottle.material.color.set(D.liquor); else bottle.material.color.set(0x8a4a1a);
     pivotG.position.set(shot ? 0.05 : 0, 0.04, shot ? 0.15 : -0.1);
-    gHand.visible = !shot;
-    tilt = kind === 'pint' ? TILT0 : 0; wave = 0; slosh = 0; lastFill = 0; shown = 0;
+    tilt = 0; wave = 0; slosh = 0; lastFill = 0; shown = 0;
   }
 
   /* the state of the moving parts, smoothed frame to frame */
-  const TILT0 = 0.72, NOZ = { x: 0, y: 1.26, z: -0.1 };             // the starting tip, and the nozzle's mouth
+  const NOZ = { x: 0, y: 1.26, z: -0.1 };             // the nozzle's mouth
   let tilt = 0, tiltV = 0, slosh = 0, wave = 0, shown = 0, lastFill = 0, fillT = 0, bottleTip = 0.7, pull = 0, lastT = 0;
   const colA = new THREE.Color(), colB = new THREE.Color(), wp = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3(), via = new THREE.Vector3();
   let viaOn = false;
@@ -375,20 +300,10 @@ export function createPov(cfg, renderer, C) {
     const f = Math.max(0, shown);
     const beer = D && D.kind === 'beer', foamy = beer || (mixed && stage);
 
-    /* THE TILT, the way a bartender pours a draft: the pint is held up with its mouth just under the spout,
-       tipped about 45 degrees toward the tap so the beer runs down the inside wall, and it comes upright as it
-       fills (from a sixth full to two thirds) so the head builds on top. The glass turns about its foot, so the foot is
-       placed each frame to keep the mouth under the nozzle. */
-    const want = kindNow === 'pint' && endFill == null ? TILT0 * Math.max(0, Math.min(1, 1 - (f - 0.15) / 0.5)) : 0;
-    const prev = tilt; tilt += (want - tilt) * Math.min(1, dt * 6); tiltV = (tilt - prev) / dt;
-    pivotG.rotation.z = tilt;
-    if (kindNow === 'pint') {
-      const sn = Math.sin(tilt), cs = Math.cos(tilt), k = tilt / TILT0;
-      const rimX = NOZ.x + 0.03 + 0.09 * k, rimY = NOZ.y - 0.13 - 0.06 * k;     // the mouth: just under the nozzle, a little toward your hand
-      pivotG.position.set(rimX + S0.h * sn, rimY - S0.h * cs, NOZ.z);
-      gHand.position.set(-(S0.r0 + (S0.r1 - S0.r0) * 0.35 + 0.03), S0.h * 0.35, 0.02);
-      gSleeve.rotation.set(0.2, -0.35, Math.PI / 2 - 0.85 + tilt);                    // the left arm hangs down and off to the left, whatever the glass does
-    }
+    /* THE PINT stands upright on the drip tray, its mouth under the nozzle. Nothing holds it. */
+    const prev = tilt; tilt = 0; tiltV = (tilt - prev) / dt;
+    pivotG.rotation.z = 0;
+    if (kindNow === 'pint') pivotG.position.set(NOZ.x, 0.04, NOZ.z);
     /* a liquid lags its glass: the surface sloshes against the turn, then settles */
     slosh += (-tiltV * 0.5 - slosh) * Math.min(1, dt * 3); slosh *= Math.pow(0.15, dt);
 
@@ -447,27 +362,18 @@ export function createPov(cfg, renderer, C) {
       bubbles.instanceMatrix.needsUpdate = true;
     }
 
-    /* THE TAP HANDLE pulls toward you while you hold, and your hand goes with it */
+    /* THE TAP HANDLE pulls toward you while you hold */
     pull += ((pouring ? 0.55 : 0) - pull) * Math.min(1, dt * 14);
     pivot.rotation.x = pull;
-    const hp = new THREE.Vector3(0.1, 0.5, 0.02); pivot.localToWorld(hp);
-    hand.position.copy(hp); hand.rotation.set(pivot.rotation.x, 0, 0);
     /* THE BOTTLE tips over smoothly; the soda gun sits over the glass */
     if (bottleG.visible) {
       bottleTip += ((pouring ? 2.05 : 0.6) - bottleTip) * Math.min(1, dt * 7);
       bottle.rotation.z = bottleTip;
-      /* to the right of the glass, tipping left over it, so your right arm stays off to the right */
+      /* to the right of the glass, tipping left over it */
       bottleG.position.set(mixed ? 0.5 : 0.52, mixed ? 1.2 : 0.95, mixed ? 0.15 : 0.12);
-      /* the hand closed round the bottle from above: the knuckles along it, the palm against it, the wrist toward you */
-      bottle.updateMatrixWorld(true);
-      hz.set(0.8, -0.4, 0.45).normalize(); hy.set(0, -1, 0); hx.crossVectors(hy, hz);
-      bottle.localToWorld(hand.position.copy(hz).multiplyScalar(0.2).setY(-0.02));
-      hand.quaternion.setFromRotationMatrix(m4.makeBasis(hx, hy, hz)).premultiply(bottle.getWorldQuaternion(q4));
-      hand.rotation.setFromQuaternion(hand.quaternion);
     }
     if (gunG.visible) {
       gunG.position.set(pivotG.position.x + 0.02, 1.25 + (pouring ? -0.04 : 0), pivotG.position.z);
-      hand.position.set(gunG.position.x + 0.12, gunG.position.y + 0.05, gunG.position.z + 0.1); hand.quaternion.setFromUnitVectors(xAxis, AWAY[0]);
     }
 
     /* THE STREAM: from the nozzle (or the pourer's lip) down to the surface */
@@ -534,11 +440,7 @@ export function createPov(cfg, renderer, C) {
     trayN = tn;
 
     putGuests(o.guests, t, dt);
-    hand.updateMatrixWorld(true); pivotG.updateMatrixWorld(true);
-    const onBottle = bottleG.visible; tapHand.g.visible = !onBottle; bottleHand.g.visible = onBottle;
-    hand.updateMatrixWorld(true);
-    armTo(arms[0], (onBottle ? bottleHand : tapHand).elbow.getWorldPosition(ea), 0, hand.visible);
-    armTo(arms[1], glassHand.elbow.getWorldPosition(ea), 1, gHand.visible);
+    pivotG.updateMatrixWorld(true);
     camera.position.x = 0.3 + Math.sin(t * 0.7) * 0.02; camera.position.y = camY + Math.sin(t * 1.1) * 0.01;
     camera.lookAt(0.35, lookY, -0.2);
   }
@@ -548,7 +450,7 @@ export function createPov(cfg, renderer, C) {
   let camY = 2.05, lookY = 0.78;
   function resize(aspect) {
     camera.aspect = aspect;
-    /* the glass, the tap, your hand and the tray in frame: a tall phone stands further back */
+    /* the glass, the tap and the tray in frame: a tall phone stands further back */
     camera.fov = aspect < 0.8 ? 54 : 38;
     camera.position.z = aspect < 0.8 ? 3.6 : 3.7; camY = aspect < 0.8 ? 2.3 : 2.25; lookY = aspect < 0.8 ? 0.78 : 0.92;
     camera.updateProjectionMatrix();

@@ -35,8 +35,9 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   in: chrome taps with lacquered handles, a lacquered bar top, glass bottles and pints. Keep new pieces in it.
 - **The pour is up close** (the owner, 2026-11-30): at a tap or the speed rail the camera drops to the
   glass from the bartender's eyes. No pop-up glass at the bottom.
-  Your right arm comes from the bottom right to the tap or the bottle, your left from the bottom left to the
-  glass: an arm never crosses the glass (the owner, 2026-12-03, of an arm hiding the whiskey). The tray shows real
+  No hands or arms in it (the owner, 2026-12-03: "I don't want these type of hands to be in the game", and "minimize
+  the amount of arms and hands in this view as much as we can"). The pint stands on the drip tray under the spout,
+  the tap handle pulls itself, the bottle tips itself. The tray shows real
   glasses: a pint with its head, a shot, a tall glass with ice, the empties, a basket of food.
 - **The people** (the owner, 2026-12-03: "I like that they have more realistic anatomy", then "Every character in
   the game should be unique, and have the same head size"). Everyone is one of Kenney's Protagonists (CC0,

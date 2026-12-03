@@ -16,7 +16,7 @@
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=10';
 import { createPeople } from './people.js?v=6';
-import { createPov } from './pov.js?v=18';
+import { createPov } from './pov.js?v=19';
 import { studio, chrome, pintGeometry, shine, goLite } from './look.js?v=2';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=8';
 
