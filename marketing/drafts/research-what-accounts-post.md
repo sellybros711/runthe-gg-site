@@ -1,6 +1,6 @@
 # Research: what games like ours post on X (DRAFT, for the owner)
 
-Status: **seven real posts, read from the owner's own screenshots, plus three second-hand Poeltl
+Status: **seven real posts (plus our own three), read from the owner's own screenshots, plus three second-hand Poeltl
 posts.** The brief was 30. This is a start, not the full set. Nothing here is invented. The owner's
 screenshots are the source: the pages themselves could not be opened from this session (x.com,
 archive.org and Reddit are outside its network).
@@ -26,6 +26,32 @@ Line breaks are as the screenshot shows them. Numbers are replies, reposts, like
 | @TheNBPA | `Playing Poeltl? Starting today, get your daily Poeltl clue in the NBPA Brotherhood Deli metaverse! Play Poeltl ⤵️ [link] Get your daily clue ⤵️ [link]` | https://x.com/TheNBPA/status/1810662141633978620 |
 | @TheNBPA | `ICYMI: Poeltl is back to satisfy your daily guessing game needs 📱 Play Poeltl here: [link] Learn about the making and relaunch of Poeltl ⬇️ [link]` | https://x.com/TheNBPA/status/1757091477593702770 |
 | @HoldToReset (third party) | `Here's the Poeltl answer for today. This page updates daily. [link]` | https://x.com/HoldToReset/status/1875065772281942056 |
+
+## Our own posts today (owner screenshots, @RunTheGG)
+
+| # | date | text | media | stats |
+|---|---|---|---|---|
+| A | Oct 19 | `We have finally built our dream game!` / blank / `Putt Putt Tour is free in your browser, click the link and start your journey today!⬇️` / blank / `Runthe.gg/golf` | 28 second clip, "INTRODUCING PUTT PUTT TOUR", laptop and phone | 2, 3, 5, 10K (boost finished) |
+| B | Nov 2 | `They're saying it's impossible to do. Can you win the College Football Playoffs and complete the Perfect Season?` / blank / `Runthe.gg/cfb` | 20 second clip, "SPIN A YEAR. SPIN A SCHOOL." over a dimmed game screen | 1, 1, 3, 69 |
+| C (pinned) | Nov 3 | `Baseball may be locking out, but now YOU can LOCK IN!` / blank / `Play out real MLB scenarios as the closing pitcher. Pressures on, can you shut the door?` / blank / `Free to play in your browser: RunThe.GG/shut-the-door` | 34 second clip, "A REAL ... EVERY DAY." beside a phone | 1, 2, 1, 7.4K (boost finished) |
+
+What this says:
+
+- **These are not lowercase, and they do have line breaks.** They already follow the pattern above.
+  So the "reads as AI" problem is not capitalization alone. The lowercase queue drafts were the
+  worst of it, and those are being replaced.
+- **What reads generic:** `We have finally built our dream game!`, `start your journey today`,
+  `Pressures on, can you shut the door?` (a comma splice) and `YOU can LOCK IN` (shouted words).
+  No post names a number, a player or a real moment the way Immaculate Grid (`562`) or EA
+  (`Team of the Week 11`) does. Nothing is a series.
+- **No hashtag, no ask a player can answer.** Each ends on a link and a question nobody replies to.
+- **Organic reach is tiny.** Post B drew 69 views with no boost. A and C show 10K and 7.4K only
+  after a boost. The same game posts from Backyard (5K organic on a beta tip) and Immaculate Grid
+  (25K on a daily) show what a recurring, specific post earns without paying.
+- **The clips are not finished.** In C the left half is empty black with the headline cut off
+  ("A REAL"), and the phone's game screen is dim in B. The frame needs a real layout (PR 1244).
+- **Posts A and C use the pointer pattern correctly** (`Free to play in your browser:` then the
+  link, a down arrow before the link). Keep that.
 
 ## What the seven show
 
