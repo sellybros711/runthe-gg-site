@@ -12,12 +12,12 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=22';
-import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=9';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear } from './sim.js?v=22';
-import { makeBot } from './bot.js?v=20';
-import { createStore } from './store.js?v=14';
-import { createRenderer, wearOpts } from './render.js?v=24';
+import { CONFIG, GAME } from './config.js?v=23';
+import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=10';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize } from './sim.js?v=23';
+import { makeBot } from './bot.js?v=21';
+import { createStore } from './store.js?v=15';
+import { createRenderer, wearOpts } from './render.js?v=25';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -98,6 +98,7 @@ const ICON = {
   wings: () => '<svg viewBox="0 0 24 24"><path d="M3 13h18l-2 7H5z" fill="#c0262b"/><path d="M3 13h18" stroke="#fff" stroke-width="1.4"/><ellipse cx="9" cy="11" rx="3.5" ry="2.4" fill="#c0502a"/><ellipse cx="14.5" cy="10.5" rx="3.5" ry="2.4" fill="#d9642e"/><ellipse cx="12" cy="8.5" rx="3" ry="2" fill="#b8441f"/></svg>',
   fries: () => '<svg viewBox="0 0 24 24"><path d="M6 10h12l-2 11H8z" fill="#c0262b"/><path d="M8 10V4M10.5 10V3M13 10V4M15.5 10V5" stroke="#f2c14e" stroke-width="2.2" stroke-linecap="round"/></svg>',
   kitchen: () => '<svg viewBox="0 0 24 24"><path d="M4 16a8 8 0 0 1 16 0z" fill="#e0b050"/><rect x="3" y="16" width="18" height="2.4" rx="1" fill="#c7ccd1"/><circle cx="12" cy="7" r="1.6" fill="#e0b050"/></svg>',
+  washer: () => '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="#8a9298"/><circle cx="12" cy="12.5" r="5" fill="#3a5a6a" stroke="#dfeef0" stroke-width="1.5"/><path d="M9.5 12.5a2.5 2.5 0 0 1 5 0" fill="none" stroke="#bfe6ff" stroke-width="1.4"/><rect x="6" y="5.5" width="4" height="1.6" rx=".8" fill="#5fd38a"/></svg>',
   empties: () => '<svg viewBox="0 0 24 24"><path d="M3.5 7h7l-1 13h-5z" fill="rgba(255,243,223,.18)" stroke="#fff3df" stroke-width="1.5" stroke-linejoin="round"/><path d="M13 5h7.5l-1.2 15h-5.1z" fill="rgba(255,243,223,.18)" stroke="#fff3df" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 17h4M14.5 17h4.5" stroke="#f2c14e" stroke-width="1.4" opacity=".7"/></svg>',
   hand: () => '<svg viewBox="0 0 24 24"><path d="M8 21c-2.2-1.6-3.4-4-3.6-6.6L4 10.5a1.3 1.3 0 0 1 2.5-.4l1 3.2V4.6a1.4 1.4 0 0 1 2.8 0V11V3.4a1.4 1.4 0 0 1 2.8 0V11V4.4a1.4 1.4 0 0 1 2.8 0V11.5V7a1.4 1.4 0 0 1 2.8 0v7.3c0 3-1.3 5.3-3.4 6.7z" fill="#ffd9a8" stroke="#fff3df" stroke-width="1.1" stroke-linejoin="round"/></svg>',
   cab: () => '<svg viewBox="0 0 24 24"><path d="M5 11l2-5h10l2 5" fill="#ffd24a"/><rect x="3" y="11" width="18" height="6" rx="2" fill="#ffd24a"/><circle cx="7.5" cy="17.5" r="2" fill="#222"/><circle cx="16.5" cy="17.5" r="2" fill="#222"/><rect x="10" y="3" width="4" height="2.5" rx=".6" fill="#ffd24a"/></svg>',
@@ -112,6 +113,15 @@ const STAGE_COL = { chatty: 'var(--ok)', loud: 'var(--warn)', sloppy: 'var(--hot
 const STAGE_WORD = { fresh: '', chatty: 'Chatty', loud: 'Loud', sloppy: 'Sloppy', done: 'Done' };
 const money = (n) => '$' + n;
 const money2 = (n) => '$' + n.toFixed(2);
+/* GLASSWARE on the tray card: the clean glasses left in each rack tonight's menu uses, and the empties in hand */
+function glassLine() {
+  if (!S || !S.clean) return '';
+  const used = [];
+  for (const id in ctx.map.stations) { const st = ctx.map.stations[id], g = st.drink && stationOpen(ctx, id) && glassFor(CONFIG, CONFIG.drinks[st.drink]); if (g && !used.includes(g)) used.push(g); }
+  const out = used.map(g => { const n = S.clean[g], low = n <= 2; return (low ? '<b class="low">' : '') + n + ' ' + CONFIG.glasses.racks[g].name + (low ? '</b>' : ''); });
+  const held = S.player.dirty.length;
+  return 'Clean: ' + out.join(' · ') + (held ? ' · ' + held + ' empties in hand' : '');
+}
 /* a checklist: what a thing needs, each line ticked or crossed */
 const checklist = (list) => '<span class="needs">' + list.map(n => '<i class="' + (n.ok ? 'ok' : 'no') + '">' + (n.ok ? '&#10003; ' : '&#10007; ') + n.label + '</i>').join('') + '</span>';
 
@@ -140,7 +150,7 @@ function begin() {
 /* ---------------------------------------------------------------- the overlays */
 const over = $('over'), rail = $('rail');
 const tiles = {};
-for (const id of ['ice', 'pass', 'tap0', 'tap1', 'tap2', 'ck0', 'ck1', 'shot', 'mix0', 'mix1', 'sink', 'rocks0', 'rocks1', 'wine0', 'wine1', 'phone', 'sign']) {
+for (const id of ['ice', 'wash', 'pass', 'tap0', 'tap1', 'tap2', 'ck0', 'ck1', 'shot', 'mix0', 'mix1', 'sink', 'rocks0', 'rocks1', 'wine0', 'wine1', 'phone', 'sign']) {
   const b = document.createElement('button');
   b.className = 'tile glass';
   b.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); command(S, 'use', 'st', id); });
@@ -156,11 +166,11 @@ function labelTiles(map) {
     if (b.dataset.key === key) continue;
     b.dataset.key = key;
     b.setAttribute('aria-label', label);
-    const icon = id === 'ice' ? ICON.ice() : id === 'phone' ? ICON.phone() : id === 'sign' ? ICON.sign() : id === 'pass' ? ICON.kitchen() : drinkIcon(s.drink);
+    const icon = id === 'ice' ? ICON.ice() : id === 'wash' ? ICON.washer() : id === 'phone' ? ICON.phone() : id === 'sign' ? ICON.sign() : id === 'pass' ? ICON.kitchen() : drinkIcon(s.drink);
     /* a phone shows a short name; the side panel on a wide screen names the whole drink and its price */
-    const short = D ? (D.short || (D.kind === 'mixed' ? D.of[0].replace(/^./, c => c.toUpperCase()) : D.name)) : s.label;
+    const short = D ? (D.short || (D.kind === 'mixed' ? CONFIG.ingredients[D.recipe[0][0]].name : D.name)) : id === 'wash' ? 'Washer' : s.label;
     const sub = D && D.price ? '<small class="sub">' + money(D.price) + '</small>' : '';
-    b.innerHTML = icon + '<span class="nm">' + short + '</span><span class="fn">' + (D ? D.name : s.label) + '</span>' + sub + (id === 'pass' ? '<i class="badge"></i>' : '');
+    b.innerHTML = icon + '<span class="nm">' + short + '</span><span class="fn">' + (D ? D.name : s.label) + '</span>' + sub + (id === 'pass' || id === 'wash' ? '<i class="badge"></i>' : '');
   }
 }
 const pats = new Map(), messEls = [];
@@ -217,6 +227,8 @@ function drawOverlays() {
     if (!show) continue;
     t.classList.toggle('hot', g.k === 'st' && g.id === id);
     if (id === 'pass') { const n = S.kitchen.filter(k => k.ready).length, c = S.kitchen.length; const bd = t.querySelector('.badge'); bd.textContent = n ? n + ' up' : c ? c + ' on' : ''; bd.classList.toggle('up', n > 0); }
+    /* the washer: a clean rack waiting, the seconds left on a cycle, or the empties in its bin */
+    if (id === 'wash' && S.washer) { const W = S.washer, bd = t.querySelector('.badge'); bd.textContent = W.ready ? 'Clean' : W.t > 0 ? Math.ceil(W.t) + 's' : S.bin.length ? S.bin.length + ' in' : ''; bd.classList.toggle('up', W.ready); }
   }
   const live = new Set(), edges = [0, 0];
   for (const p of S.patrons) {
@@ -339,8 +351,21 @@ function drawHud() {
     const dk = ctx.map.stations[P.at].drink, d = CONFIG.drinks[dk];
     $('pourName').textContent = d.name + ' · ' + money(priceOf(S, CONFIG, dk));
     $('pourWait').textContent = waitingLine() + (S.streak > 1 ? ' · Perfect streak ' + S.streak : '');
-    const how = d.how === 'shake' ? ' Shaken.' : d.how === 'stir' ? ' Stirred.' : '';
-    $('pourHint').innerHTML = d.of ? (P.stage ? 'Now the ' + d.of[1] + '.' + how + ' Let go between the <i>green rings</i>.' : 'First the ' + d.of[0] + '. Let go between the <i>green rings</i>.') : 'Hold. Let go between the <i>green rings</i>.';
+    const how = d.how === 'shake' ? ' Then shake it.' : d.how === 'stir' ? ' Then stir it.' : '';
+    const rec = recipeOf(CONFIG, d), g = glassFor(CONFIG, d), noGlass = !!g && !P.glass && !P.stage && S.clean[g] <= 0;
+    $('hold').classList.toggle('off', noGlass);
+    /* THE RECIPE CARD: every ingredient and its parts, the one you are on lit */
+    const rk = rec ? dk + ':' + P.stage : '';
+    const card = $('recipeCard');
+    if (card.dataset.k !== rk) {
+      card.dataset.k = rk;
+      card.innerHTML = rec ? rec.map((r, i) => '<span class="' + (i < P.stage ? 'done' : i === P.stage ? 'now' : '') + '"><i style="background:' + CONFIG.ingredients[r.ing].color + '"></i>' + CONFIG.ingredients[r.ing].name + ' <b>' + r.n + '</b></span>').join('') : '';
+      card.style.display = rec ? '' : 'none';
+    }
+    const ing = rec && CONFIG.ingredients[rec[Math.min(P.stage, rec.length - 1)].ing].name.toLowerCase();
+    $('pourHint').innerHTML = noGlass ? 'No clean ' + CONFIG.glasses.racks[g].name + '. Hit the washer.'
+      : rec ? (P.stage ? 'Now the ' + ing + '.' : 'Pour the ' + ing + ' first.') + ' Let go at its <i>line</i>.' + (P.stage === rec.length - 1 ? how : '')
+      : 'Hold. Let go between the <i>green rings</i>.';
   }
   /* the tray: what is in hand */
   const tray = $('tray');
@@ -348,13 +373,13 @@ function drawHud() {
   const serving = S.phase === 'service' || S.phase === 'last' || S.phase === 'closing';
   tray.classList.toggle('on', serving && renderer.pov() < 0.2);
   tray.classList.toggle('full', P.tray.length >= CONFIG.player.tray);
-  const tk = P.tray.map(c => c.d).join(',');
+  const tk = P.tray.map(c => c.d).join(',') + '|' + glassLine();
   if (tray.dataset.k !== tk) {
     const grew = tk.length > (tray.dataset.k || '').length;
     tray.dataset.k = tk;
     let html = '<b>Tray</b><span class="slots">';
     for (let i = 0; i < CONFIG.player.tray; i++) html += P.tray[i] ? '<i class="tslot on">' + drinkIcon(P.tray[i].d) + '</i>' : '<i class="tslot"></i>';
-    $('trayItems').innerHTML = html + '</span><small>' + (P.tray.length >= CONFIG.player.tray ? 'Full' : P.tray.length ? (CONFIG.player.tray - P.tray.length) + ' more fit' : 'Holds ' + CONFIG.player.tray) + '</small>';
+    $('trayItems').innerHTML = html + '</span><small>' + (P.tray.length >= CONFIG.player.tray ? 'Full' : P.tray.length ? (CONFIG.player.tray - P.tray.length) + ' more fit' : 'Holds ' + CONFIG.player.tray) + '</small>' + '<small class="glasses">' + glassLine() + '</small>';
     $('dumpBtn').style.display = P.tray.length ? '' : 'none';
     if (grew) { tray.classList.remove('pop'); void tray.offsetWidth; tray.classList.add('pop'); }
   }

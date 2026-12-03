@@ -14,11 +14,12 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=11';
+import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=12';
 import { createPeople } from './people.js?v=6';
-import { createPov } from './pov.js?v=20';
+import { createPov } from './pov.js?v=21';
+import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite } from './look.js?v=2';
-import { buildMap, cellsOf, seatsOf } from './map.js?v=9';
+import { buildMap, cellsOf, seatsOf } from './map.js?v=10';
 
 const TAU = Math.PI * 2;
 const C = {
@@ -137,8 +138,6 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         /* a speed rail of bottles and a soda gun on its hose, at the mixing spot */
         const s = S.mix0;
         m.box(cn.x0 + 0.04, cn.x0 + 0.4, s.y - 0.45, s.y + 0.45, 0.85, 0.95, 0x6a7076);
-        const cols = [0xc98a3a, 0xf2f2ec, 0x7a3a22, 0x2b4a7a, 0xe0b050];
-        for (let i = 0; i < 5; i++) m.cyl(cn.x0 + 0.22, s.y - 0.36 + i * 0.18, 0.055, 0.95, 1.28, cols[i], 6);
         m.box(cn.x0 + 0.05, cn.x0 + 0.17, s.y + 0.42, s.y + 0.5, 1.05, 1.32, 0xc7ccd1);
         b.cyl(cn.x0 + 0.1, s.y + 0.46, 0.03, 0.4, 1.05, 0x151515, 6);
         at = [cn.x0 + 0.2, s.y];
@@ -160,8 +159,6 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         const s = S.rocks0, y0 = s.y - 0.55, y1 = s.y + 0.55;
         b.box(0.3, 0.45, y0, y1, 1.55, 1.6, 0x2a1810);
         const L = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, y1 - y0), new THREE.MeshBasicMaterial({ color: 0xffd08a })); L.position.set(W(0.42), 1.54, Zof(s.y)); g.add(L);
-        const cols = [0xb8702a, 0xc98a3a, 0x9a4a1a, 0xc68a3a, 0xa8642a, 0xe8ddb8];
-        for (let i = 0; i < 6; i++) m.cyl(0.38, y0 + 0.1 + i * 0.18, 0.05, 1.6, 1.92 + (i % 2) * 0.06, cols[i], 8);
         m.box(cn.x0 + 0.06, cn.x0 + 0.3, s.y - 0.18, s.y + 0.18, 1.02, 1.12, 0x8a9298);
         m.cyl(cn.x0 + 0.18, s.y + 0.32, 0.09, 1.02, 1.2, 0xc7ccd1, 12);
         const gl2 = glow(0xffc070, 0.9, 0.35); gl2.position.set(W(0.5), 1.75, Zof(s.y)); g.add(gl2);
@@ -172,7 +169,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         b.box(0.2, 0.75, y0, y1, 0, 1.0, 0x1a1a1c);
         const front = new THREE.Mesh(new THREE.PlaneGeometry(y1 - y0 - 0.1, 0.85), new THREE.MeshBasicMaterial({ color: 0x9ad0ff, transparent: true, opacity: 0.22 }));
         front.rotation.y = Math.PI / 2; front.position.set(W(0.76), 0.5, Zof(s.y)); g.add(front);
-        for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) { const c = (r + i) % 3 === 0 ? 0xe8dc96 : 0x5a1422; m.cyl(0.55, y0 + 0.15 + i * 0.24, 0.04, 0.15 + r * 0.28, 0.4 + r * 0.28, c, 6); }
+        b.box(0.22, 0.74, y0 + 0.05, y1 - 0.05, 0.47, 0.49, 0x3a3a3e);   // the rack shelf inside
         const cold = new THREE.PointLight(0x9ad0ff, 1.6, 2.2, 1.6); cold.position.set(W(0.9), 0.5, Zof(s.y)); g.add(cold);
         for (let i = 0; i < 4; i++) { const st = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.12, 12, 1, true), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.05 })); st.position.set(W(1.3), 2.2, Zof(y0 + 0.2 + i * 0.2)); g.add(st); }
         b.box(1.1, 1.5, y0, y1, 2.28, 2.32, 0x3a2416);
@@ -194,6 +191,12 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         b.box(x - 0.22, x + 0.22, y - 0.15, y + 0.05, 1.12, 1.15, 0x9a6a3a);
         for (let i = 0; i < 4; i++) b.box(x - 0.16 + i * 0.08, x - 0.12 + i * 0.08, y - 0.1, y - 0.04, 1.15, 1.19, i % 2 ? 0xb8443a : 0xf2d27a);
         at = [x, y - 0.1];
+      } else if (id === 'glassware') {
+        /* EXTRA GLASSWARE: racks of clean glasses stacked on the back counter by the washer, upside down */
+        const y = S.wash.y;
+        b.box(0.12, 0.58, y - 0.32, y + 0.32, 0.95, 0.99, 0x3a3a3e);
+        for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) for (let k = 0; k < 2; k++) m.cyl(0.24 + k * 0.2, y - 0.24 + i * 0.16, 0.045, 0.99 + r * 0.17, 1.13 + r * 0.17, 0xe8f2f6, 10);
+        at = [0.35, y];
       } else if (id === 'tv') {
         const x = map.pads.tv.x, y = 14.05;
         b.box(x - 0.95, x + 0.95, y - 0.12, y + 0.05, 1.9, 3.0, 0x111111);
@@ -372,9 +375,51 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   const stageOf = (b) => b >= cfg.buzz.done ? 'done' : b >= cfg.buzz.sloppy ? 'sloppy' : b >= cfg.buzz.loud ? 'loud' : b >= cfg.buzz.chatty ? 'chatty' : 'fresh';
   function facing(face) { return { e: Math.PI / 2, w: -Math.PI / 2, n: Math.PI, s: 0 }[face] || 0; }
 
+  /* ---------------------------------------------------------------- THE STOCK (bottles.js)
+     The open bottle of everything you pour stands where it is poured and goes down as you pour it; the full
+     spares stand on the back bar, near their station. Rebuilt only when the stock or a level changes. */
+  const bottleSet = createBottleSet(env); scene.add(bottleSet.group);
+  let stockKey = '';
+  function stockBottles(S) {
+    if (!map) return;
+    const st = stockOf(cfg, map, S.built || {}, S.layout, S.used);
+    const key = JSON.stringify(Object.values(st).map(b => [b.key, b.where, b.at, b.used])) + map.counter.y0;
+    if (key === stockKey) return; stockKey = key;
+    const cn = map.counter, list = [], groups = {}, spares = [];
+    /* where each line's open bottles stand: [x, base height, spacing]; the wine fridge has two shelves */
+    const WELL = { shot: [cn.x0 + 0.2, 0.98, 0.15], rail: [cn.x0 + 0.22, 0.95, 0.15], shaker: [0.45, 0.95, 0.15], rocks: [0.38, 1.6, 0.16], wine: [0.5, 0.06, 0.17] };
+    for (const b of Object.values(st)) (groups[b.where || ''] = groups[b.where || ''] || []).push(b);
+    for (const w in groups) {
+      const g = groups[w], at = WELL[w];
+      g.forEach((b, i) => {
+        const per = poursOf(b.style), wine = b.style === 'wine' || b.style === 'sparkling';
+        if (at) {
+          const n = w === 'wine' ? Math.ceil(g.length / 2) : g.length, k = w === 'wine' ? Math.floor(i / 2) : i;
+          const y = b.at + (k - (n - 1) / 2) * at[2], h = w === 'wine' && i % 2 ? 0.52 : at[1];
+          list.push({ ...b, level: 1 - (b.used % per) / per, x: W(at[0]), y: h, z: Zof(y), yaw: 0 });
+        }
+        for (let s = 0; s < (wine ? 2 : 1) + (at ? 0 : 1); s++) spares.push({ ...b, level: 1, anchor: at ? b.at : 8 });
+      });
+    }
+    /* the back bar's two shelves, a slot every 16 cm; each spare takes the free slot nearest its station */
+    const slots = [];
+    for (const h of [1.45, 2.0]) for (let y = cn.y0 + 0.3; y < 12.7; y += 0.16) slots.push({ h, y, free: true });
+    spares.sort((a, b) => a.anchor - b.anchor || (a.key < b.key ? -1 : 1));
+    for (const b of spares) {
+      let best = null;
+      for (const sl of slots) if (sl.free && (!best || Math.abs(sl.y - b.anchor) + (sl.h > 1.5 ? 0.5 : 0) < Math.abs(best.y - b.anchor) + (best.h > 1.5 ? 0.5 : 0))) best = sl;
+      if (!best) break;
+      best.free = false;
+      list.push({ ...b, x: W(0.18), y: best.h, z: Zof(best.y), yaw: 0 });
+    }
+    bottleSet.set(list); lit = true;
+    pov.setShelf(Object.values(st).map(b => ({ ...b, level: 1 - (b.used % poursOf(b.style)) / poursOf(b.style) })));
+  }
+
   function draw(S, ctx, time, ui) {
     frameDt = Math.min(0.1, time - lastT || 0.016); lastT = time; clock = time; frameNo++;
     sync(S.layout, time, ui && ui.settle);
+    stockBottles(S);
     const P = S.player;
     ng = 0; nt = 0; people.begin();
     /* THE OPENING (main.js): a scene of the bar's past and present with its own cast, in place of the night */
@@ -382,14 +427,15 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     if (mv) for (const c of mv.cast) putFigure(c.key, c.x, c.y, c.yaw, c.mode, time, 0, c.look, { shirt: c.shirt, pants: c.pants, hairColor: c.hair, hair: c.hairStyle, skin: c.skin, bald: c.bald, body: c.body, face: c.face, size: c.size, lift: c.lift, talk: c.talk, apron: c.apron, carry: c.carry, ...(c.wear || {}) });
     if (!mv) {
     /* BUSSING: a seat a guest left keeps their empties, two glasses on the bar or the table, until cleared */
+    /* GLASSWARE: a guest's finished glasses wait by their seat until somebody picks them up */
     if (S.mess) for (let i = 0; i < S.mess.length; i++) {
-      if (!S.mess[i]) continue;
+      const n = S.mess[i] ? Math.max(2, (S.glassAt && S.glassAt[i].length) || 0) : (S.glassAt && S.glassAt[i] ? S.glassAt[i].length : 0);
+      if (!n) continue;
       const st = ctx.seats[i]; if (!st) continue;
       let gx, gy, h;
       if (st.kind === 'stool') { gx = ctx.map.counter.x1 - 0.22; gy = st.y; h = 1.1; }
       else { const o = 0.36, f = st.face; gx = st.x + (f === 'e' ? o : f === 'w' ? -o : 0); gy = st.y + (f === 'n' ? o : f === 's' ? -o : 0); h = st.kind === 'hightop' ? 1.1 : 0.8; }
-      putGlass(W(gx), h + 0.08, Zof(gy - 0.09), EMPTY, 0.12);
-      putGlass(W(gx + 0.08), h + 0.08, Zof(gy + 0.1), EMPTY, 0.06);
+      for (let k = 0; k < Math.min(4, n); k++) putGlass(W(gx + (k % 2) * 0.08), h + 0.08, Zof(gy - 0.09 + Math.floor(k / 2) * 0.19 - (k % 2) * 0.0), EMPTY, k ? 0.06 : 0.12);
     }
     /* the bartender */
     /* THE FIGHT: a cartoon dust cloud where the two of them are, until it is over */
@@ -505,8 +551,9 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       const pd = cfg.drinks[povDrink] || cfg.drinks.lager;
       /* after a pour: the full glass shows for a moment, then slides onto the tray */
       const showing = time < povHold - 0.45 && !P.pouring, trayNow = P.tray.map(c => c.d);
-      pov.update({ fill: P.fill, pouring: P.pouring, t: time, endFill: showing ? povEndFill : null, stage: P.stage || 0, f0: P.f0 || 0,
-        rate: 1 / ((pd.kind === 'mixed' || pd.kind === 'cocktail') && !P.stage ? pd.liquorS : pd.fillS), tray: showing ? trayNow.slice(0, -1) : trayNow, guests: povGuests(S, povDrink) });
+      const ps = showing && P.lastPour ? P.lastPour.parts || [] : P.parts || [];
+      pov.update({ fill: P.fill, pouring: P.pouring, t: time, endFill: showing ? povEndFill : null, stage: showing ? ps.length : P.stage || 0, parts: ps,
+        rate: pd.recipe ? cfg.ingredients[pd.recipe[Math.min(P.stage || 0, pd.recipe.length - 1)][0]].rate : 1 / pd.fillS, tray: showing ? trayNow.slice(0, -1) : trayNow, guests: povGuests(S, povDrink) });
       renderer.render(pov.scene, pov.camera);
     } else {
       if (povBlend > 0) {

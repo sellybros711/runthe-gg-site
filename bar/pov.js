@@ -12,9 +12,10 @@
  * Drawing only: the fill is the sim's (S.player.fill). This file is handed
  * the bar top's colour and the drinks; it imports nothing from the game. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { glow } from './room.js?v=11';
+import { glow } from './room.js?v=12';
 import { studio, chrome as chromeOf, lacquer, handleGeometry, shine } from './look.js?v=2';
 import { createPeople } from './people.js?v=6';
+import { oneBottle, bottleFor, createBottleSet } from './bottles.js?v=1';
 
 /* THE RENDERED LOOK (the owner, 2026-12-02): this set is lit like the brand mark. Chrome, the lacquered bar
    top, the glass and the beer reflect the studio in look.js at full strength. */
@@ -42,9 +43,15 @@ export function createPov(cfg, renderer, C) {
     const g = glow(bokehCols[i % bokehCols.length], 0.4 + (i * 37 % 7) * 0.08, 0.35 + (i % 3) * 0.1);
     g.position.set(-4 + (i * 53 % 80) / 10, 0.9 + (i * 29 % 25) / 10, -3.6 - (i % 4) * 0.2); scene.add(g);
   }
-  for (let i = 0; i < 14; i++) {
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.55, 20), new THREE.MeshPhysicalMaterial({ color: [0x3f7a3a, 0x7a3a22, 0xc9a24a, 0x2b4a7a, 0xd8d0c0][i % 5], roughness: 0.08, clearcoat: 1, transparent: true, opacity: 0.7 }));
-    b.position.set(-3 + i * 0.45, 1.25, -3.2); scene.add(b);
+  /* the back bar behind, out of focus: your stock (setShelf), the same bottles as in the room, big at this distance */
+  const shelfSet = createBottleSet(env); shelfSet.group.position.set(0, 1.05, -3.3); scene.add(shelfSet.group);
+  const plank = new THREE.Mesh(new THREE.BoxGeometry(7, 0.06, 0.5), new THREE.MeshStandardMaterial({ color: 0x3a2216, roughness: 0.7 }));
+  plank.position.set(0, 1.02, -3.3); scene.add(plank);
+  let shelfKey = '';
+  function setShelf(list) {
+    const k = list.map(b => b.key).join(','); if (k === shelfKey) return; shelfKey = k;
+    const n = Math.min(16, list.length), gap = 0.36;
+    shelfSet.set(list.slice(0, n).map((b, i) => ({ ...b, level: b.level == null ? 1 : b.level, x: (i - (n - 1) / 2) * gap, y: 0, z: 0, yaw: -Math.PI / 2, s: 1.25 })));
   }
 
   /* THE TAP, as in the brand mark: a chrome tower, a spout that bends down to the nozzle, and a lacquered
@@ -88,13 +95,21 @@ export function createPov(cfg, renderer, C) {
 
   /* THE BOTTLE, for a shot: tipped over the glass while you hold */
   const bottleG = new THREE.Group(); scene.add(bottleG);
-  /* one turned shape: the base, the body, the shoulder rounding in to a long neck and its lip */
-  const bottleGeo = new THREE.LatheGeometry([[0, -0.31], [0.125, -0.31], [0.135, -0.29], [0.135, 0.12], [0.125, 0.2], [0.09, 0.27], [0.05, 0.32], [0.042, 0.4], [0.042, 0.49], [0.05, 0.5], [0.05, 0.53], [0, 0.53]].map(([r, y]) => new THREE.Vector2(r, y)), 32);
-  const bottle = new THREE.Mesh(bottleGeo, new THREE.MeshPhysicalMaterial({ color: 0x8a4a1a, roughness: 0.06, clearcoat: 1, transparent: true, opacity: 0.88 }));
+  /* A REAL BOTTLE (bottles.js): the drink's own shape, label, cap and level, with a chrome pourer in its neck.
+     Its base sits 0.31 under the pivot, so it tips about its middle. */
+  const bottle = new THREE.Group(), BK = 0.84, real = oneBottle(env);
+  real.group.scale.setScalar(BK); real.group.position.y = -0.31; bottle.add(real.group);
   const neck = new THREE.Object3D();
   const pourer = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.028, 0.12, 12), chrome); pourer.position.y = 0.58;
-  const bl = new THREE.Mesh(new THREE.CylinderGeometry(0.137, 0.137, 0.22, 24, 1, true, -0.9, 1.8), new THREE.MeshStandardMaterial({ color: 0xf0e4c8, roughness: 0.8 })); bl.position.set(0, -0.06, 0);
-  bottle.add(neck, pourer, bl); bottleG.add(bottle);
+  bottle.add(neck, pourer); bottleG.add(bottle);
+  let bottleKey = '';
+  /* show the bottle a drink (or a recipe's ingredient) is poured from */
+  function showBottle(id, isIng) {
+    const b = bottleFor(cfg, id, isIng) || { style: 'liqueur', name: (isIng ? cfg.ingredients[id] : cfg.drinks[id] || {}).name || '', color: '#c98a3a' };
+    if (bottleKey === id) return; bottleKey = id;
+    real.show({ ...b, level: 0.8 });
+    pourer.position.y = -0.31 + real.top(b.style) * BK + 0.03;
+  }
   /* THE MIXING TIN, for a shaken or stirred cocktail's second step: it shakes (or the spoon turns) while you wait,
      then tips itself over the glass like the bottle */
   const tin = new THREE.Group(); tin.visible = false; bottleG.add(tin);
@@ -130,7 +145,7 @@ export function createPov(cfg, renderer, C) {
   const bubbleMat = new THREE.MeshBasicMaterial({ color: 0xfff8e0, transparent: true, opacity: 0.55, clippingPlanes: [levelPlane] });
   const dropMat = new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.1, transparent: true, opacity: 0.9 });
   const iceMat = new THREE.MeshPhysicalMaterial({ color: 0xeef8ff, roughness: 0.1, transparent: true, opacity: 0.5, clearcoat: 1, depthWrite: false });
-  const ringMat = new THREE.MeshBasicMaterial({ color: 0x5fd38a }), overMat = new THREE.MeshBasicMaterial({ color: 0xff5a5a, transparent: true, opacity: 0.6 });
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0x5fd38a }), dimMat = new THREE.MeshBasicMaterial({ color: 0xfff3df, transparent: true, opacity: 0.45 }), overMat = new THREE.MeshBasicMaterial({ color: 0xff5a5a, transparent: true, opacity: 0.6 });
   /* a straight glass is [h, r0, r1]; a glass on a stem has its bowl as a profile ([radius, height] from the foot),
      where the drink starts (`from`) and how high a full pour reaches (`to`) */
   const shape = { pint: { h: 0.95, r0: 0.2, r1: 0.27 }, shot: { h: 0.42, r0: 0.14, r1: 0.17 }, highball: { h: 1.0, r0: 0.19, r1: 0.21 },
@@ -145,6 +160,14 @@ export function createPov(cfg, renderer, C) {
   const copper = new THREE.MeshStandardMaterial({ color: 0xc8703a, metalness: 0.9, roughness: 0.3 });
   const pivotG = new THREE.Group(); scene.add(pivotG);           // the glass's foot: it tilts about here
   const glassG = new THREE.Group(); pivotG.add(glassG);
+  /* a recipe's steps: each ingredient and the level its line sits at (the sim's recipeOf, drawn) */
+  function stepsOf(D) {
+    if (!D.recipe) return null;
+    let R = 0; for (const x of D.recipe) R += x[1];
+    const full = cfg.recipe.line * cfg.pour.full; let c = 0;
+    return D.recipe.map(([ing, n]) => { c += n; return { ing, to: full * c / R, I: cfg.ingredients[ing] }; });
+  }
+  let recNow = null;
   let curGreen = false, cur = null, kindNow = 'pint', mixed = false, rings = [], liquid = null, foam = null, bubbles = null, S0 = shape.pint, cube = null;
 
   /* the surface: a disc of rings and spokes, so it can ripple */
@@ -318,7 +341,7 @@ export function createPov(cfg, renderer, C) {
     bubbles.userData.b = Array.from({ length: 36 }, (_, i) => ({ x: 0, y: (i / 36) * s.h, z: 0, v: 0.18 + rnd() * 0.3, a: rnd() * 6.28, r: rnd() }));
     glassG.add(bubbles);
     rings = [];
-    for (const m of [ringMat, ringMat, overMat]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.008 / s.r1, 6, 40), m); ring.rotation.x = Math.PI / 2; glassG.add(ring); rings.push(ring); }
+    for (const m of [ringMat, ringMat, dimMat, dimMat, dimMat, overMat]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.008 / s.r1, 6, 40), m); ring.rotation.x = Math.PI / 2; glassG.add(ring); rings.push(ring); }
   }
   /* where the drink starts in this glass, and how much of the glass a full pour fills */
   const floorOf = () => S0.from != null ? S0.from : 0.04;
@@ -333,12 +356,12 @@ export function createPov(cfg, renderer, C) {
 
   function setStation(drink, barTopCol, green) {
     const D = cfg.drinks[drink], kind = glassOf(D);
-    mixed = D.kind === 'mixed' || D.kind === 'cocktail';
+    mixed = !!D.recipe; recNow = stepsOf(D);
     if (cur !== drink || green !== curGreen) {
       makeGlass(kind); cur = drink; curGreen = !!green;
       /* St. Patrick's Day: the beer runs green */
       const col = green && D.kind === 'beer' ? '#4fc23a' : D.color;
-      liquidMat.color.set(col); streamMat.color.set(mixed ? D.liquor : col); dropMat.color.set(col);
+      liquidMat.color.set(col); streamMat.color.set(mixed ? recNow[0].I.color : col); dropMat.color.set(col);
       surfMat.color.set(col).lerp(new THREE.Color(0xffffff), 0.15);
       handleMat.color.set(D.color);
       const g = labelCan.getContext('2d'); g.clearRect(0, 0, 64, 256); g.fillStyle = '#1a110e'; g.fillRect(4, 4, 56, 248);
@@ -349,9 +372,8 @@ export function createPov(cfg, renderer, C) {
     if (barTopCol != null) { topMat.color.setHex(barTopCol[0]).multiplyScalar(0.75); topMat.metalness = barTopCol[1] * 0.35; topMat.roughness = 0.5 - barTopCol[1] * 0.15; }
     const shot = kind !== 'pint';
     tap.visible = !shot; bottleG.visible = shot; gunG.visible = false;
-    /* a wine bottle is tall and green; a top shelf bottle is its whiskey's colour */
-    bottle.material.color.set(mixed ? D.liquor : D.kind === 'wine' ? (new THREE.Color(D.color).getHSL({}).l < 0.4 ? 0x1e3a22 : 0x6a8a52) : D.kind === 'rocks' ? D.color : 0x8a4a1a);
-    bottle.scale.set(1, D.kind === 'wine' ? 1.3 : 1, 1); bl.material.color.set(D.kind === 'wine' ? 0xf6efe0 : 0xf0e4c8);
+    /* the drink's own bottle: a wine in its green glass, a whiskey square, a recipe's first ingredient */
+    if (mixed) showBottle(recNow[0].ing, true); else if (shot) showBottle(drink, false);
     bottle.visible = true; tin.visible = false;
     if (cube) cube.visible = D.kind !== 'rocks' || !!D.ice;
     pivotG.position.set(shot ? 0.05 : 0, 0.04, shot ? 0.15 : -0.1);
@@ -365,7 +387,7 @@ export function createPov(cfg, renderer, C) {
   let viaOn = false;
 
   function update(o) {
-    const { fill, pouring, t, endFill, stage, f0, rate } = o;
+    const { fill, pouring, t, endFill, stage, rate } = o;
     const dt = Math.min(0.05, Math.max(0.001, t - lastT || 0.016)); lastT = t;
     const D = cur ? cfg.drinks[cur] : null;
     /* SMOOTH THE FILL: the sim moves in ticks; between them, carry on at the pour's rate */
@@ -375,7 +397,7 @@ export function createPov(cfg, renderer, C) {
     shown += (target - shown) * Math.min(1, dt * (pouring ? 30 : 10));
     if (!pouring && endFill == null && fill === 0) shown = 0;
     const f = Math.max(0, shown);
-    const beer = D && D.kind === 'beer', foamy = beer || (mixed && stage);
+    const beer = D && D.kind === 'beer', foamy = beer;
 
     /* THE PINT stands upright on the drip tray, its mouth under the nozzle. Nothing holds it. */
     const prev = tilt; tilt = 0; tiltV = (tilt - prev) / dt;
@@ -384,28 +406,34 @@ export function createPov(cfg, renderer, C) {
     /* a liquid lags its glass: the surface sloshes against the turn, then settles */
     slosh += (-tiltV * 0.5 - slosh) * Math.min(1, dt * 3); slosh *= Math.pow(0.15, dt);
 
-    /* THE LEVEL, along the glass; a mixed drink is the liquor's third, then the mixer's rest */
-    const fl = floorOf();
-    let h, bandFrom = fl, bandSpan = usable();
+    /* THE LEVEL, along the glass. A recipe has a line for each ingredient; the one you are on is green */
+    const fl = floorOf(), h = fl + part(f) * usable();
+    const at = (k) => Math.min(S0.h - 0.01, fl + part(k) * usable());
+    const ringAt = (r, y, on) => { r.visible = on; if (!on) return; r.position.y = y; const R = radiusAt(y) + 0.012; r.scale.set(R, R, 1); };
     if (mixed) {
-      const done = stage || endFill != null;
-      const liq = fl + part(done ? f0 : f) * usable() * 0.3;
-      h = done ? liq + part(f) * usable() * 0.7 : liq;
-      bandFrom = done ? liq : fl; bandSpan = usable() * (done ? 0.7 : 0.3);
-      colA.set(D.liquor); colB.set(D.color);
-      liquidMat.color.copy(colA).lerp(colB, done ? Math.min(1, f * 1.1) : 0);
+      const rec = recNow, st = Math.min(stage, rec.length - 1), done = endFill != null, ps = o.parts || [];
+      /* the colour is the mix so far: each ingredient by how much went in */
+      let tot = 0; colA.setRGB(0, 0, 0);
+      const addCol = (c, a) => { colB.set(c); colA.r += colB.r * a; colA.g += colB.g * a; colA.b += colB.b * a; tot += a; };
+      let sum = 0; ps.forEach((a, i) => { if (rec[i]) addCol(rec[i].I.color, a); sum += a; });
+      if (!done && stage < rec.length) addCol(rec[st].I.color, Math.max(0, f - sum));
+      if (tot > 0) colA.multiplyScalar(1 / tot); else colA.set(rec[0].I.color);
+      liquidMat.color.copy(colA);
       surfMat.color.copy(liquidMat.color).lerp(new THREE.Color(0xffffff), 0.15);
-      streamMat.color.set(done ? D.color : D.liquor);
-      /* the second step: the soda gun for a highball or a built cocktail, the mixing tin for a shaken or stirred one */
-      const tinNow = !!done && D.kind === 'cocktail' && (D.how === 'shake' || D.how === 'stir');
-      gunG.visible = !!done && !tinNow; bottleG.visible = !done || tinNow; tin.visible = tinNow; bottle.visible = !tinNow;
-    } else h = fl + part(f) * usable();
-    rings.forEach((r, i) => { const y = Math.min(S0.h - 0.01, bandFrom + part([cfg.pour.good, cfg.pour.full, cfg.pour.over][i]) * bandSpan); r.position.y = y; const R = radiusAt(y) + 0.012; r.scale.set(R, R, 1); });
-    const inBand = f >= cfg.pour.good && f <= cfg.pour.full;
+      streamMat.color.set(rec[st].I.color);
+      /* what pours it: the soda gun for a mixer, else the ingredient's bottle */
+      gunG.visible = !done && !!rec[st].I.gun; bottleG.visible = !done && !gunG.visible; tin.visible = false; bottle.visible = true;
+      if (bottleG.visible) showBottle(rec[st].ing, true);
+      rings.forEach((r, i) => i === rings.length - 1 ? ringAt(r, at(cfg.pour.over), true) : ringAt(r, at(rec[i] ? rec[i].to : 0), !!rec[i] && !done && i >= st));
+      rings.forEach((r, i) => { if (i < rings.length - 1) r.material = i === st ? ringMat : dimMat; });
+    } else {
+      rings.forEach((r, i) => { r.material = i === rings.length - 1 ? overMat : ringMat; ringAt(r, at(i === 0 ? cfg.pour.good : i === 1 ? cfg.pour.full : cfg.pour.over), i < 2 || i === rings.length - 1); });
+    }
+    const inBand = mixed ? !!recNow[stage] && Math.abs(f - recNow[stage].to) < 0.03 : f >= cfg.pour.good && f <= cfg.pour.full;
     ringMat.color.set(inBand ? 0xb8ffcf : 0x5fd38a);
 
     /* THE PLANES: the liquid's flat top in the world, and the head of foam on a beer */
-    const head = beer ? Math.min(0.12, f * 0.15) + (pouring ? 0.025 : 0) : mixed && stage ? 0.012 : 0;
+    const head = beer ? Math.min(0.12, f * 0.15) + (pouring ? 0.025 : 0) : 0;
     const cos = Math.cos(tilt);
     const worldTop = pivotG.position.y + Math.max(0.035, h) * cos;
     const worldBody = worldTop - head * cos;
@@ -540,5 +568,5 @@ export function createPov(cfg, renderer, C) {
     camera.updateProjectionMatrix();
   }
   if (env) shine(scene, env, 1);
-  return { scene, camera, setStation, update, resize };
+  return { scene, camera, setStation, update, resize, setShelf };
 }

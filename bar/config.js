@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 20,
+  version: 21,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -46,12 +46,12 @@ export const CONFIG = Object.freeze({
     tequila: { name: 'Tequila', price: 7, fillS: 1.1, buzz: 22, kind: 'shot', line: 'shot', cost: 1.6, intro: 100, color: '#efe3b0', likes: { bach: 3, party: 2 }, tags: { party: 2 }, unlock: { chapter: 2 } },
     cinnamon: { name: 'Cinnamon Whiskey', short: 'Cinnamon', price: 6, fillS: 1.1, buzz: 21, kind: 'shot', line: 'shot', cost: 1.1, intro: 80, color: '#d05020', likes: { party: 3, bach: 2, fans: 1.5 }, tags: { party: 2, dive: 1 }, unlock: { nights: 6 } },
     water: { name: 'Water', price: 0, fillS: 0.5, buzz: -20, kind: 'water', cost: 0, color: '#bfe6ff' },
-    /* MIXED: two holds at the speed rail. The liquor first (liquorS), then the mixer to the top (fillS). */
-    rumcoke: { name: 'Rum and Cola', of: ['rum', 'cola'], price: 7, liquorS: 0.9, fillS: 1.1, buzz: 18, kind: 'mixed', line: 'rail', cost: 1.5, mix: 0, color: '#4a2214', liquor: '#c98a3a', likes: { party: 1.3 } },
-    vodsoda: { name: 'Vodka Soda', of: ['vodka', 'soda'], price: 7, liquorS: 0.9, fillS: 1.0, buzz: 18, kind: 'mixed', line: 'rail', cost: 1.5, mix: 1, color: '#e4f2ee', liquor: '#f2f2ec', likes: { date: 1.3, bach: 1.5 } },
-    whiskeyginger: { name: 'Whiskey Ginger', of: ['whiskey', 'ginger ale'], price: 8, liquorS: 0.9, fillS: 1.1, buzz: 18, kind: 'mixed', line: 'rail', cost: 2, intro: 120, color: '#c9893a', liquor: '#c98a3a', likes: { regular: 2, afterwork: 1.3 }, tags: { dive: 1, pub: 1 }, unlock: { chapter: 2 } },
-    gintonic: { name: 'Gin and Tonic', of: ['gin', 'tonic'], price: 8, liquorS: 0.9, fillS: 1.0, buzz: 18, kind: 'mixed', line: 'rail', cost: 2, intro: 150, color: '#eaf4ea', liquor: '#f4f6ee', likes: { date: 2, afterwork: 1.5 }, tags: { lounge: 2 }, unlock: { chapter: 3 } },
-    margarita: { name: 'Margarita', of: ['tequila', 'lime mix'], price: 9, liquorS: 0.9, fillS: 1.1, buzz: 19, kind: 'mixed', line: 'rail', cost: 2.4, intro: 180, color: '#cfe08a', liquor: '#efe3b0', likes: { bach: 3, party: 2, date: 1.3 }, tags: { party: 2 }, unlock: { chapter: 3 } },
+    /* MIXED: a recipe at the speed rail (`recipe`, see RECIPES below): the liquor, then the mixer. */
+    rumcoke: { name: 'Rum and Cola', recipe: [['rum', 1], ['cola', 3]], price: 7, buzz: 18, kind: 'mixed', line: 'rail', cost: 1.5, mix: 0, color: '#4a2214', likes: { party: 1.3 } },
+    vodsoda: { name: 'Vodka Soda', recipe: [['vodka', 1], ['soda', 3]], price: 7, buzz: 18, kind: 'mixed', line: 'rail', cost: 1.5, mix: 1, color: '#e4f2ee', likes: { date: 1.3, bach: 1.5 } },
+    whiskeyginger: { name: 'Whiskey Ginger', recipe: [['whiskey', 1], ['gingerale', 3]], price: 8, buzz: 18, kind: 'mixed', line: 'rail', cost: 2, intro: 120, color: '#c9893a', likes: { regular: 2, afterwork: 1.3 }, tags: { dive: 1, pub: 1 }, unlock: { chapter: 2 } },
+    gintonic: { name: 'Gin and Tonic', recipe: [['gin', 1], ['tonic', 3]], price: 8, buzz: 18, kind: 'mixed', line: 'rail', cost: 2, intro: 150, color: '#eaf4ea', likes: { date: 2, afterwork: 1.5 }, tags: { lounge: 2 }, unlock: { chapter: 3 } },
+    margarita: { name: 'Margarita', recipe: [['tequila', 2], ['triplesec', 1], ['lime', 1]], price: 9, buzz: 19, kind: 'mixed', line: 'rail', cost: 2.4, intro: 180, color: '#cfe08a', likes: { bach: 3, party: 2, date: 1.3 }, tags: { party: 2 }, unlock: { chapter: 3 } },
     /* WINE: one hold at the wine fridge, from the bottle into a wine glass. The Wine fridge opens two lines. */
     housered:   { name: 'House Red', short: 'Red', price: 8, fillS: 1.4, buzz: 15, kind: 'wine', line: 'wine', cost: 1.6, color: '#6e1a2a', likes: { wine: 1.2, date: 1.3 }, tags: { wine: 2 } },
     housewhite: { name: 'House White', short: 'White', price: 8, fillS: 1.4, buzz: 15, kind: 'wine', line: 'wine', cost: 1.6, color: '#e8dc96', likes: { wine: 1.2, afterwork: 1.3 }, tags: { wine: 2 } },
@@ -69,19 +69,19 @@ export const CONFIG = Object.freeze({
     rye:     { name: 'Rye on the Rocks', short: 'Rye', price: 9, fillS: 1.0, buzz: 20, kind: 'rocks', line: 'rocks', cost: 2.2, intro: 100, ice: true, color: '#a8642a', likes: { afterwork: 1.5, cocktail: 1.3 }, tags: { pub: 1, cocktail: 1 }, unlock: { nights: 5 } },
     mezcal:  { name: 'Mezcal, Neat', short: 'Mezcal', price: 11, fillS: 1.0, buzz: 21, kind: 'rocks', line: 'rocks', cost: 2.8, intro: 150, color: '#e8ddb8', likes: { cocktail: 2, party: 1.3 }, tags: { cocktail: 2 }, unlock: { chapter: 2 } },
     cognac:  { name: 'Cognac', price: 14, fillS: 1.0, buzz: 19, kind: 'rocks', line: 'rocks', cost: 3.4, intro: 220, color: '#9a4a1a', likes: { wine: 1.3, date: 1.5 }, tags: { lounge: 3 }, unlock: { vibe: { lounge: 0.2 } } },
-    /* COCKTAILS: two holds at the cocktail station, the spirit (liquorS) then the rest (fillS), shaken or
-       stirred (`how`). `glass` is what it is served in. The Cocktail station opens two lines. */
-    oldfash:   { name: 'Old Fashioned', of: ['bourbon', 'bitters and sugar'], how: 'stir', glass: 'rocks', price: 12, liquorS: 0.9, fillS: 0.9, buzz: 20, kind: 'cocktail', line: 'shaker', cost: 2.4, color: '#b0602a', liquor: '#b8702a', likes: { cocktail: 2, regular: 1.3, afterwork: 1.3 }, tags: { cocktail: 2 } },
-    martini:   { name: 'Martini', of: ['gin', 'dry vermouth'], how: 'stir', glass: 'martini', price: 12, liquorS: 0.9, fillS: 0.9, buzz: 21, kind: 'cocktail', line: 'shaker', cost: 2.4, color: '#eef2e4', liquor: '#f4f6ee', likes: { cocktail: 2, date: 1.5 }, tags: { cocktail: 2 } },
-    mojito:    { name: 'Mojito', of: ['rum', 'lime and mint'], how: 'build', glass: 'tall', price: 11, liquorS: 0.9, fillS: 1.1, buzz: 19, kind: 'cocktail', line: 'shaker', cost: 2.2, intro: 120, color: '#cfe8b0', liquor: '#f2f2ec', likes: { cocktail: 1.5, bach: 2, party: 1.5 }, tags: { cocktail: 1, party: 1 } },
-    mule:      { name: 'Moscow Mule', short: 'Mule', of: ['vodka', 'ginger beer'], how: 'build', glass: 'mug', price: 11, liquorS: 0.9, fillS: 1.1, buzz: 19, kind: 'cocktail', line: 'shaker', cost: 2.2, intro: 120, color: '#e8d8a8', liquor: '#f2f2ec', likes: { afterwork: 1.5, fans: 1.3, cocktail: 1.3 }, tags: { cocktail: 1, pub: 1 } },
-    daiquiri:  { name: 'Daiquiri', of: ['rum', 'lime and sugar'], how: 'shake', glass: 'coupe', price: 11, liquorS: 0.9, fillS: 0.9, buzz: 20, kind: 'cocktail', line: 'shaker', cost: 2.2, intro: 120, color: '#eaf0c8', liquor: '#f2f2ec', likes: { cocktail: 1.5, date: 1.3 }, tags: { cocktail: 2 } },
-    cosmo:     { name: 'Cosmopolitan', short: 'Cosmo', of: ['vodka', 'cranberry and lime'], how: 'shake', glass: 'martini', price: 12, liquorS: 0.9, fillS: 0.9, buzz: 20, kind: 'cocktail', line: 'shaker', cost: 2.4, intro: 140, color: '#e0506a', liquor: '#f2f2ec', likes: { bach: 3, date: 1.5 }, tags: { cocktail: 2, party: 1 } },
-    spritz:    { name: 'Aperol Spritz', short: 'Spritz', of: ['Aperol', 'prosecco'], how: 'build', glass: 'wine', price: 11, liquorS: 0.9, fillS: 1.1, buzz: 16, kind: 'cocktail', line: 'shaker', cost: 2.2, intro: 140, color: '#f07a2a', liquor: '#f07a2a', likes: { wine: 2, date: 2, bach: 1.5 }, tags: { cocktail: 1, wine: 1 } },
-    sour2:     { name: 'Whiskey Sour', short: 'Sour', of: ['whiskey', 'lemon and egg white'], how: 'shake', glass: 'rocks', price: 12, liquorS: 0.9, fillS: 0.9, buzz: 20, kind: 'cocktail', line: 'shaker', cost: 2.4, intro: 150, color: '#e8c070', liquor: '#c98a3a', likes: { cocktail: 2, regular: 1.3 }, tags: { cocktail: 2, pub: 1 } },
-    negroni:   { name: 'Negroni', of: ['gin', 'Campari and vermouth'], how: 'stir', glass: 'rocks', price: 12, liquorS: 0.9, fillS: 0.9, buzz: 21, kind: 'cocktail', line: 'shaker', cost: 2.6, intro: 160, color: '#c0302a', liquor: '#f4f6ee', likes: { cocktail: 2.5, wine: 1.3 }, tags: { cocktail: 3 }, unlock: { vibe: { cocktail: 0.15 } } },
-    espresso:  { name: 'Espresso Martini', short: 'Espresso', of: ['vodka', 'espresso'], how: 'shake', glass: 'martini', price: 13, liquorS: 0.9, fillS: 0.9, buzz: 20, kind: 'cocktail', line: 'shaker', cost: 2.8, intro: 180, color: '#3a2216', liquor: '#f2f2ec', likes: { cocktail: 2.5, party: 2, bach: 1.5 }, tags: { cocktail: 2, party: 1 }, unlock: { nights: 10 } },
-    manhattan: { name: 'Manhattan', of: ['rye', 'sweet vermouth'], how: 'stir', glass: 'coupe', price: 13, liquorS: 0.9, fillS: 0.9, buzz: 21, kind: 'cocktail', line: 'shaker', cost: 2.8, intro: 200, color: '#7a2a1a', liquor: '#a8642a', likes: { cocktail: 2, regular: 1.2 }, tags: { cocktail: 2, lounge: 2 }, unlock: { vibe: { cocktail: 0.2 } } },
+    /* COCKTAILS: a recipe at the cocktail station, one ingredient at a time, shaken or stirred (`how`).
+       `glass` is what it is served in. The Cocktail station opens two lines. */
+    oldfash:   { name: 'Old Fashioned', recipe: [['bourbon', 4], ['syrup', 1], ['bitters', 0.5]], how: 'stir', glass: 'rocks', price: 12, buzz: 20, kind: 'cocktail', line: 'shaker', cost: 2.4, color: '#b0602a', likes: { cocktail: 2, regular: 1.3, afterwork: 1.3 }, tags: { cocktail: 2 } },
+    martini:   { name: 'Martini', recipe: [['gin', 5], ['dryverm', 1]], how: 'stir', glass: 'martini', price: 12, buzz: 21, kind: 'cocktail', line: 'shaker', cost: 2.4, color: '#eef2e4', likes: { cocktail: 2, date: 1.5 }, tags: { cocktail: 2 } },
+    mojito:    { name: 'Mojito', recipe: [['rum', 2], ['lime', 1], ['syrup', 1], ['soda', 3]], how: 'build', glass: 'tall', price: 11, buzz: 19, kind: 'cocktail', line: 'shaker', cost: 2.2, intro: 120, color: '#cfe8b0', likes: { cocktail: 1.5, bach: 2, party: 1.5 }, tags: { cocktail: 1, party: 1 } },
+    mule:      { name: 'Moscow Mule', short: 'Mule', recipe: [['vodka', 2], ['lime', 0.5], ['gingerbeer', 4]], how: 'build', glass: 'mug', price: 11, buzz: 19, kind: 'cocktail', line: 'shaker', cost: 2.2, intro: 120, color: '#e8d8a8', likes: { afterwork: 1.5, fans: 1.3, cocktail: 1.3 }, tags: { cocktail: 1, pub: 1 } },
+    daiquiri:  { name: 'Daiquiri', recipe: [['rum', 4], ['lime', 2], ['syrup', 1]], how: 'shake', glass: 'coupe', price: 11, buzz: 20, kind: 'cocktail', line: 'shaker', cost: 2.2, intro: 120, color: '#eaf0c8', likes: { cocktail: 1.5, date: 1.3 }, tags: { cocktail: 2 } },
+    cosmo:     { name: 'Cosmopolitan', short: 'Cosmo', recipe: [['vodka', 3], ['triplesec', 1], ['cranberry', 2], ['lime', 1]], how: 'shake', glass: 'martini', price: 12, buzz: 20, kind: 'cocktail', line: 'shaker', cost: 2.4, intro: 140, color: '#e0506a', likes: { bach: 3, date: 1.5 }, tags: { cocktail: 2, party: 1 } },
+    spritz:    { name: 'Aperol Spritz', short: 'Spritz', recipe: [['aperol', 2], ['bubbly', 3], ['soda', 1]], how: 'build', glass: 'wine', price: 11, buzz: 16, kind: 'cocktail', line: 'shaker', cost: 2.2, intro: 140, color: '#f07a2a', likes: { wine: 2, date: 2, bach: 1.5 }, tags: { cocktail: 1, wine: 1 } },
+    sour2:     { name: 'Whiskey Sour', short: 'Sour', recipe: [['whiskey', 4], ['lemon', 2], ['syrup', 1]], how: 'shake', glass: 'rocks', price: 12, buzz: 20, kind: 'cocktail', line: 'shaker', cost: 2.4, intro: 150, color: '#e8c070', likes: { cocktail: 2, regular: 1.3 }, tags: { cocktail: 2, pub: 1 } },
+    negroni:   { name: 'Negroni', recipe: [['gin', 1], ['campari', 1], ['sweetverm', 1]], how: 'stir', glass: 'rocks', price: 12, buzz: 21, kind: 'cocktail', line: 'shaker', cost: 2.6, intro: 160, color: '#c0302a', likes: { cocktail: 2.5, wine: 1.3 }, tags: { cocktail: 3 }, unlock: { vibe: { cocktail: 0.15 } } },
+    espresso:  { name: 'Espresso Martini', short: 'Espresso', recipe: [['vodka', 2], ['coffee', 1], ['espresso', 2]], how: 'shake', glass: 'martini', price: 13, buzz: 20, kind: 'cocktail', line: 'shaker', cost: 2.8, intro: 180, color: '#3a2216', likes: { cocktail: 2.5, party: 2, bach: 1.5 }, tags: { cocktail: 2, party: 1 }, unlock: { nights: 10 } },
+    manhattan: { name: 'Manhattan', recipe: [['rye', 4], ['sweetverm', 2], ['bitters', 0.5]], how: 'stir', glass: 'coupe', price: 13, buzz: 21, kind: 'cocktail', line: 'shaker', cost: 2.8, intro: 200, color: '#7a2a1a', likes: { cocktail: 2, regular: 1.2 }, tags: { cocktail: 2, lounge: 2 }, unlock: { vibe: { cocktail: 0.2 } } },
     /* FOOD: fired at the kitchen pass, picked up when it is ready. It sells, and it slows the buzz. */
     wings: { name: 'Wings', price: 9, buzz: -10, kind: 'food', cost: 0, color: '#c0502a' },
     fries: { name: 'Fries', price: 5, buzz: -8, kind: 'food', cost: 0, color: '#e8b84a' },
@@ -97,6 +97,53 @@ export const CONFIG = Object.freeze({
     family: { tap: 'beer', shot: 'shot', rail: 'mixed', wine: 'wine', rocks: 'rocks', shaker: 'cocktail' },
     flags: { gusFriend: 'Gus has to trust you' },
   },
+  /* RECIPES (the owner, 2026-12-03: "drink recipes that you have to follow and the better you follow them
+     (ratio of ingredients) the more you get tipped"). A mixed drink or cocktail is poured one ingredient at a
+     time, each to its line in the glass. A drink's `recipe` is [ingredient, parts]. The score is the ratio's
+     match times how close the glass is to `line` (of a full pour). `perfect` and up counts as a perfect pour,
+     under `good` it is sent back as short. The tip is times `tip.min` at a score of `tip.floor` or less, up to
+     `tip.max` at 100%. `rate` is how much of the glass an ingredient pours each second: syrups and bitters
+     pour slow so a dash can be hit. */
+  recipe: { line: 0.92, perfect: 0.92, good: 0.78, tip: { floor: 0.5, min: 0.3, max: 1.6 } },
+  ingredients: {
+    rum:        { name: 'Rum', color: '#c98a3a', rate: 0.32, bottle: 'rum' },
+    vodka:      { name: 'Vodka', color: '#f2f2ec', rate: 0.32, bottle: 'vodka' },
+    whiskey:    { name: 'Whiskey', color: '#c98a3a', rate: 0.32, bottle: 'whiskey' },
+    gin:        { name: 'Gin', color: '#f4f6ee', rate: 0.32, bottle: 'gin' },
+    tequila:    { name: 'Tequila', color: '#efe3b0', rate: 0.32, bottle: 'tequila' },
+    bourbon:    { name: 'Bourbon', color: '#b8702a', rate: 0.3, bottle: 'bourbon' },
+    rye:        { name: 'Rye', color: '#a8642a', rate: 0.3, bottle: 'bourbon' },
+    triplesec:  { name: 'Triple sec', color: '#f6e7c0', rate: 0.25, bottle: 'liqueur' },
+    dryverm:    { name: 'Dry vermouth', color: '#eae6c8', rate: 0.22, bottle: 'vermouth' },
+    sweetverm:  { name: 'Sweet vermouth', color: '#6a1a12', rate: 0.24, bottle: 'vermouth' },
+    campari:    { name: 'Campari', color: '#c0202a', rate: 0.25, bottle: 'liqueur' },
+    aperol:     { name: 'Aperol', color: '#f06a1a', rate: 0.3, bottle: 'liqueur' },
+    coffee:     { name: 'Coffee liqueur', color: '#2a160c', rate: 0.25, bottle: 'liqueur' },
+    bubbly:     { name: 'Prosecco', color: '#f3e6a8', rate: 0.4, bottle: 'wine' },
+    cola:       { name: 'Cola', color: '#3a1a10', rate: 0.45, gun: true },
+    soda:       { name: 'Soda', color: '#e4f2ee', rate: 0.45, gun: true },
+    tonic:      { name: 'Tonic', color: '#eaf4ea', rate: 0.45, gun: true },
+    gingerale:  { name: 'Ginger ale', color: '#e8c47a', rate: 0.45, gun: true },
+    gingerbeer: { name: 'Ginger beer', color: '#e0c890', rate: 0.42, gun: true },
+    lime:       { name: 'Lime', color: '#cfe08a', rate: 0.2, juice: true },
+    lemon:      { name: 'Lemon', color: '#f2e27a', rate: 0.2, juice: true },
+    cranberry:  { name: 'Cranberry', color: '#c0283a', rate: 0.28, juice: true },
+    espresso:   { name: 'Espresso', color: '#2a160c', rate: 0.28, juice: true },
+    syrup:      { name: 'Syrup', color: '#f6f0dc', rate: 0.14, juice: true },
+    bitters:    { name: 'Bitters', color: '#5a1a10', rate: 0.08, juice: true },
+  },
+  /* GLASSWARE (the owner, 2026-12-03: "you should have a certain amount of glasses in stock, so you have to be
+     aware of how many clean ones you have left before having to go get the clean empties from the dishwasher").
+     A drink goes out in a clean glass from its rack. A guest sets the empty down when they finish it, and you
+     pick it up when you visit their seat (up to `carry` in your free hand). Empties go into the glass washer:
+     a cycle washes up to `cap` for `washS` seconds, then the clean rack waits for you to put it up. Every night
+     starts with every rack clean. The Extra glassware adds `more` to each rack. Water goes in a plastic cup. */
+  glasses: {
+    racks: { pint: { name: 'pints', n: 12 }, shot: { name: 'shot glasses', n: 10 }, tall: { name: 'tall glasses', n: 8 },
+      rocks: { name: 'rocks glasses', n: 8 }, stem: { name: 'stemware', n: 8 }, mug: { name: 'copper mugs', n: 6 } },
+    carry: 8, cap: 24, washS: 14, more: 6,
+  },
+
   pour: {
     good: 0.82,     // the band starts here
     full: 1.0,      // and ends here
@@ -541,7 +588,7 @@ export const CONFIG = Object.freeze({
     bartender: { name: 'Bartender', blurb: 'Works the stools with you. Paid each night.', cost: 600, wage: 70, speed: 0.8, pourQ: 0.9, think: 1.0, works: 'stools', chapter: 2, unlock: { stools: 8 } },
     security:  { name: 'Security', blurb: 'Walks trouble out the door. Fewer fights start.', cost: 700, wage: 60, speed: 0.9, works: 'trouble', chapter: 2 },
     cook:      { name: 'Cook', blurb: 'Fires the food the moment it is ordered.', cost: 500, wage: 40, needs: 'kitchen', chapter: 2 },
-    barback:   { name: 'Barback', blurb: 'Clears the empties and wipes the seats. Paid each night.', cost: 250, wage: 25, speed: 0.85, think: 1.0, works: 'mess' },
+    barback:   { name: 'Barback', blurb: 'Clears the empties and runs the glass washer. Paid each night.', cost: 250, wage: 25, speed: 0.85, think: 1.0, works: 'mess' },
   },
   /* TRAINING (the owner, 2026-12-03: "maybe you can upgrade your staff so that they can handle tasks
      autonomously"). Once, after hours: a trained hire is quicker, and the server and the bartender
@@ -553,7 +600,7 @@ export const CONFIG = Object.freeze({
   },
   /* BUSSING (the owner, 2026-12-03: "you have to clean up after the customers and bust the tables until
      you hire more staff"). A guest who had something leaves empties. Nobody sits at a messy seat until
-     it is cleared: the empties go on a tray, one slot a seat, and into the sink. */
+     it is cleared: the empties go on a tray, one slot a seat, and into the glass washer. */
   bus: { slots: 1 },
 
   /* THE LOOK. One style per surface. The first in each list is what the bar
@@ -685,6 +732,8 @@ export const CONFIG = Object.freeze({
       shelf:     { name: 'Top shelf', blurb: 'Good bottles and a big cube of ice. Bourbon on the rocks, scotch neat.', cost: 400, order: 6, pick: true, tags: { lounge: 1 } },
       wine:      { name: 'Wine fridge', blurb: 'A cold case and real stemware. A house red and a house white.', cost: 450, order: 7, pick: true, tags: { wine: 5 } },
       cocktails: { name: 'Cocktail station', blurb: 'Shakers, bitters, fresh limes. An Old Fashioned and a Martini.', cost: 650, order: 8, chapter: 2, pick: true, tags: { cocktail: 6 } },
+      /* more glasses in every rack, so the washer can wait (`glasses.more`) */
+      glassware: { name: 'Extra glassware', blurb: 'Another rack of every glass. The washer can wait.', cost: 250, order: 10, pick: true, tags: {} },
       boards:    { name: 'Charcuterie boards', blurb: 'Meats, cheese and bread. The wine crowd orders them.', cost: 350, order: 9, chapter: 2, pick: true, tags: { wine: 2 }, unlock: { builds: ['kitchen', 'wine'], vibe: { wine: 0.2 } } },
     },
   },

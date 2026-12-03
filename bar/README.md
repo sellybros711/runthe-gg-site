@@ -204,7 +204,7 @@ holds that. Launching is one deliberate commit that flips two flags in that file
   cocktail station), and `menu.family` gives each line its kind of drink.
 - **The drinks.** Beers, shots, rail mixed drinks, wines (house red and white up to champagne), spirits on
   the rocks or neat (`ice`), and cocktails. A cocktail names its two steps (`of`), how it is made (`how`:
-  shake, stir or build) and its glass. Mixed drinks and cocktails take two holds (`twoStep`).
+  shake, stir or build) and its glass. Mixed drinks and cocktails follow a recipe (see below).
 - **Who orders what.** Each crowd has `orders` weights over the kinds of drink on tonight
   (`drinkFamilies`), then picks a drink by `likes`. The wine crowd orders wine, the cocktail crowd orders
   cocktails, the regulars order beer.
@@ -219,6 +219,23 @@ holds that. Launching is one deliberate commit that flips two flags in that file
   big cube. A shaken or stirred cocktail goes into the tin first, then the tin tips into a martini, coupe or
   rocks glass. A built one is topped from the gun. No hands.
 - `bar/test/drinks.test.mjs` holds it.
+
+## Recipes, glasses and real bottles (2026-12-03)
+
+- **Recipes.** A mixed drink or cocktail has `recipe`: ingredients and parts (`config.js` `ingredients` has
+  each one's name, colour, pour rate and bottle, gun or juice). One hold pours one ingredient, and the glass
+  shows a line for each. `recipeScore` grades the ratio and the fill. `recipe.tip` turns that score into
+  the tip: a sloppy drink still sells, a spot on one tips well. The pour view shows the recipe card.
+- **Glasses.** Each glass kind has a rack (`glasses.racks`). A pour takes a clean glass. A guest sets the
+  empty down when they finish. Visiting a seat picks empties up (`glasses.carry` at a time). The glass
+  washer racks what is clean, takes your empties and runs a cycle (`glasses.washS`). Out of clean pints,
+  you cannot pour a beer, and the goal line sends you to the washer. The Barback and trained hires run it
+  too. Extra glassware adds a rack of each.
+- **Bottles.** `bottles.js` builds real bottle shapes (lathe profiles per style, labels on a canvas atlas).
+  `stockOf` decides what shows: the open bottle of each line at its well, the rest of your stock on the
+  back bar, each at the level it is poured down to. Nothing shows that you do not stock. The pour view
+  shows the same bottles on its back shelf.
+- `bar/test/sim.test.mjs` holds the recipe score and the glass counts.
 
 ## Scripts
 

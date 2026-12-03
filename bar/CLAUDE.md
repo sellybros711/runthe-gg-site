@@ -54,6 +54,12 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   opens with its upgrade, drink tags feed the vibe, and each crowd orders by its `orders` weights. A wine list
   draws the wine crowd, cocktails the cocktail crowd. Charcuterie waits on the kitchen and the wine fridge.
   A new pub still reads as a dive. `bar/test/drinks.test.mjs` holds it.
+- **Pour it right, in a clean glass** (the owner, 2026-12-03: "drink recipes that you have to follow and the better
+  you follow them (ratio of ingredients) the more you get tipped", and "a certain amount of glasses in stock").
+  Mixed drinks and cocktails follow `recipe`, and the tip follows the score. Every pour takes a clean glass, the
+  empties go to the glass washer, and the goal line says when you are about to run out. The bottles on the bar
+  are real bottle shapes and show exactly your stock (the owner: "what is in stock should actually reflect what
+  you have in stock"). `bar/test/sim.test.mjs` holds it.
 - **The menu is part of the layout** (`layout.menu`, `layout.stocked`), changed by the `menu` command after
   hours, so a replay pours the same drinks. Stations find their drink through the map, never by a fixed id.
 - **You take the order** (the owner, 2026-12-03: "you should have to take the person's order before seeing
@@ -61,7 +67,7 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   works their seats, have been to them (`p.taken`). A regular having the same again orders the usual.
 - **You bus the seats** (the owner, 2026-12-03: "you have to clean up after the customers and bust the tables
   until you hire more staff"). A guest who had something leaves empties (`S.mess`); nobody sits there until they
-  are cleared to the sink. A Barback clears everything; training (`train`) makes a hire quicker, and a trained
+  are cleared to the glass washer. A Barback clears everything; training (`train`) makes a hire quicker, and a trained
   server or bartender also clears the seats they work.
 - **The home comes first** (the owner, 2026-12-03: "a home page for this game before the game"). The page opens
   on the home: you in the bar, your pub's card, Play (Continue once a pub has a night behind it), the pub slots,
