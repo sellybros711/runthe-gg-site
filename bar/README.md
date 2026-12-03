@@ -251,6 +251,20 @@ holds that. Launching is one deliberate commit that flips two flags in that file
   `glassSpace` (`buy.space`, plus `buy.perRoom` for every expansion). The sets you bought stand on a shelf over
   the washer.
 
+## After hours, as an app (2026-12-03)
+
+- **The sheet.** Icon tabs (the open one slides into view), a title for each tab, the cash as a chip, and a price
+  pill on every row: buy, done (a check), can't afford, or locked (a padlock). Seats and decor are a grid of cards.
+  The vibe meter sits at the bottom, except on Staff and Events. On a desktop the sheet is a panel on the right.
+- **Pictures (`snap.js`).** A second, small offscreen renderer draws a person or a floor piece once in the studio
+  light and keeps it as an image. `<img data-snap="key">` is filled one per frame by `snap.fill(root)`. A person's
+  key is their look and the options people.js draws them with; a piece's key is `i:` and its id. A person waits for
+  the character models. The room's renderer is never touched.
+- **The hire screen (`#hire`).** Posting an ad opens it on the first applicant, one card at a time like a card you
+  flip: name, role, wage, a 3D portrait with their average, a row for each rating, an overall bar, a line they say
+  (`recruit.says`), their tags, the signing fee, and Hire. Swipe or the arrows move through them; a dot each.
+  On a tall phone the portrait goes big on top. Staff on hand show as cards with their portrait in uniform.
+
 ## Scripts
 
 ```

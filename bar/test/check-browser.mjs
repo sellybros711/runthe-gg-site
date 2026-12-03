@@ -228,11 +228,12 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.evaluate(() => { const S = window.__bar.state(); S.bank += 2000; });
   await tap('#decoBtn', () => document.body.classList.contains('decorating'));
   await page.waitForTimeout(450);
+  /* the vibe meter sits under the room's tabs (not staff or events) */
+  ok(await page.evaluate(() => /reads as a dive/.test(document.getElementById('decoVibe').textContent)), name + ': the vibe meter does not say the bar reads as a dive');
   /* the week: the Events tab books tomorrow (a Tuesday after night 1, trivia not open yet) */
   await tap('#decoTabs button[data-tab="events"]', () => !!document.querySelector('#decoList button.item[data-book]'));
   await page.waitForTimeout(250);
   ok(await page.evaluate(() => /Tomorrow is Tuesday/.test(document.getElementById('decoList').textContent) && !!document.querySelector('button.item[data-book="trivia"].locked')), name + ': the Events tab did not show tomorrow, or trivia opened too early');
-  ok(await page.evaluate(() => /reads as a dive/.test(document.getElementById('decoVibe').textContent)), name + ': the vibe meter does not say the bar reads as a dive');
   ok(await page.evaluate(() => { const c = window.__bar.ctx().cfg; return document.getElementById('decoList').textContent.includes('Rent is $' + c.rent.base + ', every ' + c.week.days[c.rent.day]); }), name + ': the Events tab does not say what the rent is and when');
   ok(await page.evaluate(() => /Super Bowl Sunday/.test(document.getElementById('decoList').textContent) && /3 TVs \(you have 0\)/.test(document.getElementById('decoList').textContent)), name + ': the big nights list does not show what the Super Bowl needs');
   /* the menu: every line, what each pours, and a drink that is not open yet says what it needs */
@@ -240,11 +241,15 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await tap('#decoTabs button[data-tab="staff"]', () => !!document.querySelector('#decoList button.item[data-find="barback"]'));
   await tap('button.item[data-find="barback"]', () => !!document.querySelector('button.item[data-ad="barback:paper"]'));
   await tap('button.item[data-ad="barback:paper"]', () => !!window.__bar.state().applicants);
-  await page.waitForFunction(() => document.querySelectorAll('#decoList .cand[data-pick]').length > 0, null, { timeout: 5000 }).catch(() => {});
-  const cands = await page.evaluate(() => ({ n: window.__bar.ctx().cfg.recruit.ads.paper.n, bars: [...document.querySelectorAll('#decoList .cand[data-pick]')].map(b => b.querySelectorAll('.st').length) }));
-  ok(cands.bars.length === cands.n && cands.bars.every(k => k === 2), name + ': the paper ad did not show its applicants with their ratings (' + JSON.stringify(cands) + ')');
+  /* the hire screen opens on the first applicant: one card at a time, a dot for each, their ratings as rows */
+  await page.waitForFunction(() => document.querySelector('#hire.on') && document.querySelectorAll('#hireCard .apSt').length > 0, null, { timeout: 5000 }).catch(() => {});
+  const cands = await page.evaluate(() => ({ n: window.__bar.ctx().cfg.recruit.ads.paper.n, open: !!document.querySelector('#hire.on'), dots: document.querySelectorAll('#hireDots i').length, bars: document.querySelectorAll('#hireCard .apSt').length, fee: !!document.querySelector('#hireBtn') }));
+  ok(cands.open && cands.dots === cands.n && cands.bars === 2 && cands.fee, name + ': the paper ad did not open the hire screen with its applicants and their ratings (' + JSON.stringify(cands) + ')');
+  await tap('#hireNext', () => document.querySelector('#hireDots i.on') === document.querySelectorAll('#hireDots i')[1]);
+  await tap('#hirePrev', () => document.querySelector('#hireDots i.on') === document.querySelectorAll('#hireDots i')[0]);
   const who = await page.evaluate(() => window.__bar.state().applicants.list[0]);
-  await tap('#decoList .cand[data-pick="barback:0"]', () => !!window.__bar.state().hires.barback);
+  await tap('#hireBtn', () => !!window.__bar.state().hires.barback);
+  ok(await page.evaluate(() => !document.querySelector('#hire.on')), name + ': the hire screen did not close after hiring');
   ok(await page.evaluate(n => window.__bar.state().crew.barback && window.__bar.state().crew.barback.name === n, who.name), name + ': hiring the first applicant did not put them on staff');
   ok(await page.evaluate(() => !!document.querySelector('#decoList button.item[data-glass="pint"]')), name + ': the Staff tab does not sell pints');
   await tap('#decoTabs button[data-tab="menu"]', () => document.querySelectorAll('#decoList .ln').length === Object.keys(window.__bar.ctx().cfg.menu.lines).length);

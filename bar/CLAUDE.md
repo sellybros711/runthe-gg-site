@@ -65,6 +65,10 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   a better ad brings more and better applicants (`recruit.ads`). Each has their own ratings, fee and wage, and hiring one
   (`hire` with their place in the list) pays the fee on top. Ratings change how the hire plays (`lean`), and an older
   hire with no ratings is an average one. `bar/test/sim.test.mjs` holds it.
+- **After hours feels like an app** (the owner, 2026-12-03, of Game Dev Story's hire screen: "this is a good layout and
+  I like it", in "our own 3D rendered graphical style", and "anything else that isn't the actual gameplay ... so it
+  feels like a real app"). Hiring is one applicant card at a time with a 3D portrait (`#hire`). Pictures of people
+  and pieces come from `snap.js`, never a second copy of a model. Every price is a pill that shows its state.
 - **You buy glasses as you grow** (the owner, 2026-12-03: "buy more glasses to raise your capacity as you expand your
   bar"). `glasses` buys a set of one kind while the shelves have room. Every room you expand into adds room. What
   you bought stands on the shelf over the washer.

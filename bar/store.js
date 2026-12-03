@@ -23,7 +23,7 @@
  * sends them at the start of the night, so they are in its log and the server plays them too.
  *
  * Every storage call is wrapped: private windows and blocked storage throw, and the game must still play. */
-import { newBar, upgradeBar } from './sim.js?v=24';
+import { newBar, upgradeBar } from './sim.js?v=25';
 
 export const KEY = 'rtbar.v2', OLD_KEY = 'rtbar.v1', BACKUP_KEY = 'rtbar.prev';
 export const QUEUE_MAX = 150;
