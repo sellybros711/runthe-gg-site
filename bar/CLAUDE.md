@@ -44,6 +44,9 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
 - **The menu is part of the layout** (`layout.menu`, `layout.stocked`), changed by the `menu` command after
   hours, so a replay pours the same drinks. Stations find their drink through the map, never by a fixed id.
 - **No guide opens by itself.** The goal line is part of the HUD. How it works is behind the menu.
+- **The opening** (the owner, 2026-12-03): a short movie before the very first night (you grew up in the bar,
+  Uncle Ray hands it to you). It is story, not a guide: once per device, Skip always there, the night waits
+  under it, a bar further on never shows it. Its script is `config.js` `story.opening`; main.js stages it.
 - **Nothing in another game's folder is changed or loaded**, except the site's shared account
   (`/arcade/auth.js` and `auth-ui.js`, the sign-in every game uses). Money and ads are other agents' work.
 - **One phase at a time.** Do not start a later phase without the owner asking.
