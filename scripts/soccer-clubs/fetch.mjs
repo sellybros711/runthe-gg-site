@@ -24,8 +24,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Wikidata's query service gives each client a budget of query time a minute and answers 429
 // (with Retry-After) once it is spent, or 502/504 on a query it gave up on. So: pace every query,
 // wait as long as it asks on a 429, and back off longer each time on the rest.
-async function sparql(q) {
-  for (let a = 0; a < 8; a++) {
+async function sparql(q, tries = 8) {
+  for (let a = 0; a < tries; a++) {
     try {
       const r = await fetch('https://query.wikidata.org/sparql', {
         method: 'POST',
@@ -48,7 +48,16 @@ async function sparql(q) {
       await sleep(15000 * (a + 1));
     }
   }
-  throw new Error('Wikidata query failed eight times');
+  throw new Error(`Wikidata query failed ${tries} times`);
+}
+// One query for many men, split in halves when it keeps timing out: one heavy item can sink a batch.
+async function byChunk(ids, make) {
+  try { return await sparql(make(ids), ids.length > 1 ? 3 : 8); } catch (e) {
+    if (ids.length === 1) { console.error(`  skipped ${ids[0]}: Wikidata could not answer for it`); return []; }
+    const h = Math.ceil(ids.length / 2);
+    console.error(`  splitting a batch of ${ids.length}`);
+    return [...(await byChunk(ids.slice(0, h), make)), ...(await byChunk(ids.slice(h), make))];
+  }
 }
 const val = (b, k) => (b[k] ? b[k].value : null);
 const qid = (u) => (u ? u.slice(u.lastIndexOf('/') + 1) : null);
@@ -132,7 +141,7 @@ const facts = {};
 for (let i = 0; i < ids.length; i += CHUNK) {
   const chunk = ids.slice(i, i + CHUNK);
   const rows = await cached(`people-${i / CHUNK}-${chunk[0]}.json`, async () => {
-    const r = await sparql(`
+    const r = await byChunk(chunk, (chunk) => `
       SELECT ?p ?name ?dob ?sex ?pos ?sport ?cit ?links WHERE {
         VALUES ?p { ${chunk.map((x) => 'wd:' + x).join(' ')} }
         OPTIONAL { ?p rdfs:label ?name FILTER(lang(?name) = "en") }
@@ -157,7 +166,7 @@ for (let i = 0; i < ids.length; i += CHUNK) {
   }
   // national team spells, ids only: naming the teams inside this query timed out at 100 men
   const caps = await cached(`caps-${i / CHUNK}-${chunk[0]}.json`, async () => {
-    const r = await sparql(`
+    const r = await byChunk(chunk, (chunk) => `
       SELECT ?p ?team ?apps ?goals WHERE {
         VALUES ?p { ${chunk.map((x) => 'wd:' + x).join(' ')} }
         ?p p:P54 ?st. ?st ps:P54 ?team. ?team wdt:P31 wd:Q6979593.
