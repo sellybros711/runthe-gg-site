@@ -11,7 +11,7 @@
  * Coordinates: the sim's x (west to east) and y (south to north) on the
  * floor; three's X = x - 4, Z = 7 - y, Y up. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { cellsOf } from './map.js?v=9';
+import { cellsOf } from './map.js?v=10';
 import { chrome, lacquer, handleGeometry } from './look.js?v=2';
 
 export const W = (x) => x - 4, Zof = (y) => 7 - y;
@@ -185,19 +185,17 @@ export function buildRoom(map, layout, cfg) {
   B.box(0.0, 0.32, cn.y0, 13.0, 1.4, 1.45, 0x5e3a22);
   B.box(0.0, 0.32, cn.y0, 13.0, 1.95, 2.0, 0x5e3a22);
   M.box(-0.05, 0.02, cn.y0 + 0.2, 12.8, 1.0, 2.6, 0x88939a);
-  const bottleCols = [0x3f7a3a, 0x7a3a22, 0xc9a24a, 0x2b4a7a, 0xd8d0c0, 0x5a2a4a, 0x9a5a22];
-  let bi = 0;
-  for (const h of [1.45, 2.0]) for (let y = cn.y0 + 0.3; y < 12.7; y += 0.28) {
-    const c = bottleCols[(bi++ * 5) % bottleCols.length], tall = 0.32 + ((bi * 7) % 5) * 0.03;
-    Bt.cyl(0.18, y, 0.07, h, h + tall, c, 12); Bt.cyl(0.18, y, 0.028, h + tall, h + tall + 0.1, c, 10);
-  }
+  /* the bottles on it are your stock (bottles.js, placed by render.js): a new pub's shelves are bare */
   /* the stations: ice bin, taps, the speed rail, the sink, the register and the phone */
   B.box(1.95, 2.1, S.ice.y - 0.45, S.ice.y + 0.45, 0, 0.9, 0x9aa1a6);
   B.box(cn.x0 + 0.02, cn.x0 + 0.5, S.ice.y - 0.4, S.ice.y + 0.4, 0.98, 1.12, 0xe9f4fa, 0xf4fbff);
   for (const id of ['tap0', 'tap1']) group.add(tapTower(cn.x0, S[id].y, new THREE.Color(cfg.drinks[S[id].drink].color), chromeMat));
   M.box(cn.x0 + 0.06, cn.x0 + 0.3, S.tap0.y - 0.12, S.tap1.y + 0.12, 1.02, 1.11, 0x8a9298);   // the drip tray under them
   B.box(cn.x0 + 0.05, cn.x0 + 0.35, S.shot.y - 0.5, S.shot.y + 0.5, 0.85, 0.98, 0x5a5f64);
-  for (let i = 0; i < 4; i++) { const c = [0xc98a3a, 0xe0e0d0, 0x8a3a22, 0x3a6a3a][i], y = S.shot.y - 0.36 + i * 0.24; Bt.cyl(cn.x0 + 0.2, y, 0.06, 0.98, 1.24, c, 12); Bt.cyl(cn.x0 + 0.2, y, 0.022, 1.24, 1.34, c, 10); }
+  /* THE GLASS WASHER under the bar at its station: a steel box with a door, and a rack on top */
+  M.box(cn.x0 + 0.02, cn.x0 + 0.6, S.wash.y - 0.3, S.wash.y + 0.3, 0.98, 1.0, 0xa9b0b5);
+  B.box(0.62, 1.05, S.wash.y - 0.3, S.wash.y + 0.3, 0, 0.85, 0x8a9298, 0x9aa2a8);
+  M.box(0.98, 1.06, S.wash.y - 0.26, S.wash.y + 0.26, 0.5, 0.53, 0xc7ccd1);
   M.box(cn.x0 + 0.02, cn.x0 + 0.55, S.sink.y - 0.4, S.sink.y + 0.4, 1.0, 1.1, 0xa9b0b5);
   M.cyl(cn.x0 + 0.3, S.sink.y + 0.25, 0.025, 1.1, 1.45, 0xc7ccd1, 14);
   B.box(cn.x0 + 0.05, cn.x0 + 0.6, S.phone.y - 0.35, S.phone.y + 0.35, 1.1, 1.45, 0x2a2a2a, 0x3a3a3a);

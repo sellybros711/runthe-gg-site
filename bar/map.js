@@ -78,6 +78,8 @@ export function buildMap(layout) {
     rideSpot: [[6.6, 1.5], [7.2, 1.5], [4.6, 1.5], [6.6, 0.95], [7.2, 0.95], [4.6, 0.95]],
     stations: {
       ice:   { x: 1.2, y: 12.2, label: 'Ice' },
+      /* the glass washer under the bar: empties in, a clean rack out (config `glasses`) */
+      wash:  { x: 1.2, y: 11.55, label: 'Glass washer' },
       tap0:  { x: 1.2, y: 10.9, label: 'Lager tap', drink: 'lager' },
       tap1:  { x: 1.2, y: 10.0, label: 'Amber tap', drink: 'amber' },
       tap2:  { x: 1.2, y: 9.1, label: 'Dark tap', drink: 'dark', needs: 'tap3' },
@@ -98,7 +100,7 @@ export function buildMap(layout) {
     },
     stools, stoolX: 3.45, serveX: 1.85,
     pads: { tap3: { x: 1.4, y: 9.1 }, jukebox: { x: 7.0, y: 12.7 }, tv: { x: 5.0, y: 12.7 }, mixers: { x: 1.4, y: 6.95 }, kitchen: { x: 1.4, y: 12.95 },
-      shelf: { x: 1.4, y: 5.3 }, wine: { x: 1.4, y: 3.6 }, cocktails: { x: 1.4, y: 8.4 }, boards: { x: 1.4, y: 12.95 } },
+      shelf: { x: 1.4, y: 5.3 }, wine: { x: 1.4, y: 3.6 }, cocktails: { x: 1.4, y: 8.4 }, boards: { x: 1.4, y: 12.95 }, glassware: { x: 1.4, y: 11.55 } },
     /* the floor grid: cells are 1 m, (gx, gy) is a cell's south west corner */
     grid: [{ gx0: 4, gx1: W, gy0: 2, gy1: 12 }].concat(patio ? [{ gx0: W + 1, gx1: W + 4, gy0: 4, gy1: 13, patio: true }] : []),
     reserved: ['5,2'],                         // the way in from the door

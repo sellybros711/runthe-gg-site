@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { newBar, startNight, step, endNight, makeCtx, command, replay, goalOf, stageOf, cashNow, drinksOnTap, featsFor, statsAfter } from '../sim.js';
+import { newBar, startNight, step, endNight, makeCtx, command, replay, goalOf, stageOf, cashNow, drinksOnTap, featsFor, statsAfter, recipeOf, recipeScore, rackSize } from '../sim.js';
 import { buildMap, canPlace, seatsOf } from '../map.js';
 import { makeBot } from '../bot.js';
 import { runNights } from '../headless.mjs';
@@ -275,20 +275,65 @@ test('an older bar keeps the chapter its upgrades earned, and chapter 2 pads and
   assert.ok(!S.hires.cook, 'hired a cook with no kitchen');
 });
 
-test('a mixed drink is two holds: the liquor, then the mixer; the worse of the two sets the tip', () => {
-  const bar = newBar(CONFIG, 6); bar.built = { tap3: 1, jukebox: 1, tv: 1, mixers: 1 };
+test('a recipe is poured one ingredient at a time; the closer the ratio, the bigger the tip', () => {
+  const make = (stops) => {
+    const bar = newBar(CONFIG, 6); bar.built = { tap3: 1, jukebox: 1, tv: 1, mixers: 1 };
+    const { ctx, S } = night(bar);
+    playTo(S, ctx, s => s.phase === 'service');
+    cmd(S, ctx, 'use', 'st', 'mix0'); playTo(S, ctx, s => !!s.player.at, null);
+    stops.forEach((at, k) => {
+      cmd(S, ctx, 'pour'); playTo(S, ctx, s => s.player.fill >= at, null);
+      cmd(S, ctx, 'stop');
+      if (k < stops.length - 1) { assert.equal(S.player.stage, k + 1, 'a hold did not move on to the next ingredient'); assert.equal(S.player.tray.length, 0); assert.equal(S.player.at, 'mix0'); }
+    });
+    return S.player.tray[0];
+  };
+  const rec = recipeOf(CONFIG, CONFIG.drinks.rumcoke);
+  assert.deepEqual(rec.map(r => r.ing), ['rum', 'cola']);
+  const good = make(rec.map(r => r.to)), bad = make([rec[1].to * 0.55, rec[1].to]);
+  assert.equal(good.d, 'rumcoke');
+  assert.ok(good.q >= CONFIG.recipe.perfect, 'the recipe poured to its lines scored ' + good.q);
+  assert.ok(bad.q < CONFIG.recipe.good && bad.short, 'twice the rum scored ' + bad.q);
+  assert.ok(good.tm > bad.tm * 2, 'the tip did not follow the recipe: ' + good.tm + ' vs ' + bad.tm);
+  /* the score is the ratio's match times the fill */
+  const sc = recipeScore(CONFIG, CONFIG.drinks.rumcoke, [rec[0].to, rec[1].to - rec[0].to]);
+  assert.ok(sc.ratio > 0.999 && sc.fill > 0.999, JSON.stringify(sc));
+});
+
+test('GLASSWARE: a drink takes a clean glass; out of pints the tap will not pour until the washer runs', () => {
+  const bar = newBar(CONFIG, 6);
   const { ctx, S } = night(bar);
   playTo(S, ctx, s => s.phase === 'service');
-  cmd(S, ctx, 'use', 'st', 'mix0'); playTo(S, ctx, s => !!s.player.at, null);
-  cmd(S, ctx, 'pour'); playTo(S, ctx, s => s.player.fill >= CONFIG.pour.good, null);
-  cmd(S, ctx, 'stop');
-  assert.equal(S.player.stage, 1, 'the first hold did not move on to the mixer');
-  assert.equal(S.player.tray.length, 0);
-  assert.equal(S.player.at, 'mix0');
-  cmd(S, ctx, 'pour'); playTo(S, ctx, s => s.player.fill >= 0.72, null);
-  cmd(S, ctx, 'stop');
-  assert.equal(S.player.tray[0].d, 'rumcoke');
-  assert.equal(S.player.tray[0].q, CONFIG.pour.q.short, 'a short mixer did not lower the drink');
+  const n = rackSize(CONFIG, bar.built, 'pint');
+  assert.equal(S.clean.pint, n);
+  cmd(S, ctx, 'use', 'st', 'tap0'); playTo(S, ctx, s => !!s.player.at, null);
+  cmd(S, ctx, 'pour'); playTo(S, ctx, s => s.player.fill >= CONFIG.pour.good, null); cmd(S, ctx, 'stop');
+  assert.equal(S.clean.pint, n - 1, 'the pour did not take a pint');
+  assert.equal(S.player.tray[0].g, 'pint');
+  /* no clean pints: the pour does not start */
+  S.clean.pint = 0; S.player.tray = []; S.player.at = 'tap0';
+  cmd(S, ctx, 'pour'); assert.ok(!S.player.pouring, 'it poured with no clean pint');
+  /* dirty pints in your hand go in the washer; it runs, and the next visit racks them */
+  S.player.dirty = ['pint', 'pint', 'pint'];
+  cmd(S, ctx, 'use', 'st', 'wash'); playTo(S, ctx, s => s.washer.t > 0, null, S.tick + 400);
+  assert.deepEqual(S.washer.in, ['pint', 'pint', 'pint']); assert.equal(S.player.dirty.length, 0);
+  playTo(S, ctx, s => s.washer.ready, null, S.tick + CONFIG.glasses.washS * CONFIG.tickHz + 5);
+  assert.ok(S.washer.ready, 'the washer never finished');
+  cmd(S, ctx, 'steer', 1, 0); step(S, ctx); cmd(S, ctx, 'steer', 0, 0);
+  cmd(S, ctx, 'use', 'st', 'wash'); playTo(S, ctx, s => s.clean.pint === 3, null, S.tick + 400);
+  assert.equal(S.clean.pint, 3, 'the clean rack was not put up');
+});
+
+test('GLASSWARE: a guest sets the empty down, and a visit to their seat picks it up', () => {
+  const bar = newBar(CONFIG, 8);
+  const { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.phase === 'service' && s.patrons.some(p => p.state === 'want' && p.seat >= 0));
+  const p = S.patrons.find(q => q.state === 'want' && q.seat >= 0);
+  p.glass = 'pint'; p.state = 'drink'; p.t = 0.05; p.pat = 999;
+  step(S, ctx); step(S, ctx);
+  assert.deepEqual(S.glassAt[p.seat], ['pint'], 'the empty was not set down');
+  cmd(S, ctx, 'use', 'p', p.id, 'glass'); playTo(S, ctx, s => s.player.dirty.length > 0, null, S.tick + 600);
+  assert.deepEqual(S.player.dirty, ['pint']); assert.equal(S.glassAt[p.seat].length, 0);
 });
 
 test('the kitchen: fire at the pass, it cooks, pick it up, and food slows the buzz', () => {
@@ -805,7 +850,7 @@ test('TAKING AN ORDER: a guest waves you over, and what they want is hidden unti
   assert.ok(S.fx.some(f => f.k === 'say' && f.id === p.id && f.text.includes(CONFIG.drinks[p.want].name)), 'they did not say what they want');
 });
 
-test('BUSSING: a guest who drank leaves empties; nobody sits there until you clear them into the sink', () => {
+test('BUSSING: a guest who drank leaves empties; nobody sits there until you clear them into the washer', () => {
   const bar = newBar(CONFIG, 6), { ctx, S } = night(bar);
   playTo(S, ctx, s => s.mess.some(m => m), makeBot(), 30000);
   const i = S.mess.findIndex(m => m);
@@ -816,8 +861,8 @@ test('BUSSING: a guest who drank leaves empties; nobody sits there until you cle
   cmd(S, ctx, 'use', 'm', i); playTo(S, ctx, s => !s.mess[i], null, S.tick + 600);
   assert.equal(S.mess[i], 0, 'the visit did not clear the seat');
   assert.deepEqual(S.player.tray.map(c => c.d), ['empties']);
-  cmd(S, ctx, 'use', 'st', 'sink'); playTo(S, ctx, s => !s.player.tray.length, null, S.tick + 600);
-  assert.equal(S.player.tray.length, 0, 'the sink did not take the empties');
+  cmd(S, ctx, 'use', 'st', 'wash'); playTo(S, ctx, s => !s.player.tray.length, null, S.tick + 600);
+  assert.equal(S.player.tray.length, 0, 'the washer did not take the empties');
   cmd(S, ctx, 'dump'); assert.equal(S.waste, S.waste, 'empties are never waste');
 });
 

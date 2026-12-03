@@ -4,14 +4,16 @@
  * script, the tests and the browser check all play nights with it, which is
  * how "a new player gets through a night guided only by the goal line" is
  * held: if the goal line stops being enough, the bot fails first. */
-import { command, goalOf, fightMarker } from './sim.js?v=22';
+import { command, goalOf, fightMarker } from './sim.js?v=23';
 
 export function makeBot({ pourAt = null } = {}) {
   let key = null, since = 0;
   return function bot(S, ctx) {
     const g = goalOf(S, ctx), P = S.player;
     if (g.act === 'pour') {
-      const stopAt = pourAt != null ? pourAt : ctx.cfg.pour.good;
+      /* a recipe stops at each ingredient's line; anything else at the start of the green */
+      const D = ctx.cfg.drinks[ctx.map.stations[P.at].drink];
+      const stopAt = D.recipe ? g.target * (pourAt != null ? pourAt / ctx.cfg.pour.good : 1) : pourAt != null ? pourAt : ctx.cfg.pour.good;
       if (!P.pouring) command(S, 'pour');
       else if (P.fill >= stopAt) command(S, 'stop');
       key = g.key; return;

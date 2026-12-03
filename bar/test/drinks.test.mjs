@@ -5,20 +5,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../config.js';
-import { newBar, startNight, step, endNight, makeCtx, command, replay, vibeProfile, lineOpen, drinkFamilies, unlockInfo, needsOf } from '../sim.js';
+import { newBar, startNight, step, endNight, makeCtx, command, replay, vibeProfile, lineOpen, drinkFamilies, unlockInfo, needsOf, glassFor } from '../sim.js';
 import { buildMap } from '../map.js';
 import { makeBot } from '../bot.js';
 
 const KINDS = Object.keys(CONFIG.patrons.kinds);
 const LINES = new Set(Object.values(CONFIG.menu.lines));
 
-test('every drink fits a line, says who likes it, and a two step drink says both steps', () => {
+test('every drink fits a line, says who likes it, goes out in a glass, and a mixed drink or cocktail has a recipe', () => {
   for (const [id, D] of Object.entries(CONFIG.drinks)) {
     if (D.kind === 'water' || D.kind === 'food') continue;
     assert.ok(LINES.has(D.line), id + ' pours on no line (' + D.line + ')');
     for (const k in D.likes || {}) assert.ok(KINDS.includes(k), id + ' is liked by an unknown crowd ' + k);
     for (const t in D.tags || {}) assert.ok(CONFIG.vibes.names[t], id + ' adds an unknown vibe ' + t);
-    if (D.kind === 'cocktail' || D.kind === 'mixed') assert.ok(Array.isArray(D.of) && D.of.length === 2 && D.liquorS > 0, id + ' needs its two steps');
+    if (D.kind === 'cocktail' || D.kind === 'mixed') {
+      assert.ok(Array.isArray(D.recipe) && D.recipe.length >= 2, id + ' needs a recipe');
+      for (const [ing, n] of D.recipe) assert.ok(CONFIG.ingredients[ing] && n > 0, id + ' uses an unknown ingredient ' + ing);
+    }
+    if (D.kind !== 'water' && D.kind !== 'food') assert.ok(glassFor(CONFIG, D) && CONFIG.glasses.racks[glassFor(CONFIG, D)], id + ' has no rack');
     if (D.kind === 'cocktail') assert.ok(['rocks', 'martini', 'coupe', 'tall', 'mug', 'wine'].includes(D.glass), id + ' has no glass');
     if (D.unlock && D.unlock.built) assert.ok(CONFIG.economy.upgrades[D.unlock.built], id + ' needs an unknown upgrade');
   }
