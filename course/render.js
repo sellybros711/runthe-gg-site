@@ -253,19 +253,32 @@ export function createRenderer(canvas, map, cfg) {
   const FIG = 120, FS = 1.05;        // FS: a person stands about a third of the clubhouse wall (the owner, 2026-11-30: people were too big)
   /* THE PARTS OF A PERSON, one instanced mesh each. A set is made twice: for the course (FIG people) and for one
      portrait (people.portrait), so a profile picture is the same person drawn by the same code. */
-  function figSet(cap, sc) {
+  function figSet(cap, sc, detail) {
     const mk = (geo, n, opt) => instanced(geo, lam(opt || {}), n, sc);
-    return { n: 0, clubs: 0, cap,
-      torso: mk(new THREE.CapsuleGeometry(0.36, 0.4, 3, 10), cap), head: mk(new THREE.SphereGeometry(0.4, 11, 8), cap),
+    /* hair is two shells that fit the head: a cap over the top, and a wrap round the back and sides that leaves the face open */
+    const wrap = new THREE.SphereGeometry(0.43, detail ? 18 : 10, detail ? 8 : 4, Math.PI / 2 + 0.92, Math.PI * 2 - 1.84, Math.PI * 0.24, Math.PI * 0.47);
+    const arm = new THREE.BoxGeometry(0.024, 0.03, 0.43); arm.translate(0, 0, -0.215); arm.rotateY(-0.33);
+    const smile = new THREE.TorusGeometry(0.09, 0.022, 5, 10, Math.PI); smile.rotateZ(Math.PI);
+    const set = { n: 0, clubs: 0, cap, detail: !!detail,
+      torso: mk(new THREE.CapsuleGeometry(0.36, 0.4, 3, 10), cap), head: mk(new THREE.SphereGeometry(0.4, detail ? 20 : 11, detail ? 14 : 8), cap),
       dome: mk(new THREE.SphereGeometry(0.42, 11, 4, 0, Math.PI * 2, 0, Math.PI / 2), cap), brim: mk(new THREE.CylinderGeometry(0.3, 0.3, 0.05, 8, 1, false, -Math.PI / 2, Math.PI), cap),
       leg: mk(new THREE.CapsuleGeometry(0.15, 0.42, 2, 6), cap * 2), arm: mk(new THREE.CapsuleGeometry(0.115, 0.4, 2, 6), cap * 2), club: mk(new THREE.CylinderGeometry(0.035, 0.035, 1.15, 6), cap),
-      /* what makes one person not another: hair under the hat, hair behind and a beard (two blobs), glasses, a hat's
-         crown and wide brim, a stripe or a collar */
-      hair: mk(new THREE.SphereGeometry(0.435, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), cap), blob: mk(new THREE.SphereGeometry(0.3, 7, 5), cap * 2),
-      specs: mk(new THREE.BoxGeometry(0.66, 0.13, 0.05), cap), crown: mk(new THREE.CylinderGeometry(0.33, 0.45, 0.32, 9), cap), wide: mk(new THREE.CylinderGeometry(0.62, 0.62, 0.04, 11), cap),
-      stripe: mk(new THREE.CylinderGeometry(0.375, 0.375, 0.13, 10, 1, true), cap, { side: THREE.DoubleSide }), eye: mk(new THREE.SphereGeometry(0.052, 6, 5), cap * 2) };
+      /* what makes one person not another: the hair (a cap, a wrap, tufts that give it body, and what hangs behind),
+         a beard, ears, a nose, eyes, a hat's crown and wide brim, a stripe or a collar */
+      hair: mk(new THREE.SphereGeometry(0.435, detail ? 16 : 10, detail ? 5 : 3, 0, Math.PI * 2, 0, Math.PI * 0.31), cap), wrap: mk(wrap, cap, { side: THREE.DoubleSide }),
+      tuft: mk(new THREE.IcosahedronGeometry(0.16, detail ? 1 : 0), cap * TUFTS, { flatShading: true }), blob: mk(new THREE.SphereGeometry(0.3, detail ? 12 : 7, detail ? 8 : 5), cap * 2),
+      ear: mk(new THREE.SphereGeometry(0.085, 6, 5), cap * 2), nose: mk(new THREE.SphereGeometry(0.062, 7, 5), cap), eye: mk(new THREE.SphereGeometry(0.052, detail ? 10 : 6, detail ? 8 : 5), cap * 2),
+      lens: mk(new THREE.CircleGeometry(0.105, detail ? 20 : 8), cap * 2), specs: mk(new THREE.BoxGeometry(0.66, 0.13, 0.05), cap),
+      crown: mk(new THREE.CylinderGeometry(0.33, 0.45, 0.32, 9), cap), wide: mk(new THREE.CylinderGeometry(0.62, 0.62, 0.04, 11), cap),
+      stripe: mk(new THREE.CylinderGeometry(0.375, 0.375, 0.13, 10, 1, true), cap, { side: THREE.DoubleSide }) };
+    /* the close-up only: the whites of the eyes, brows, a mouth, cheeks, and glasses with rims and arms over the ears */
+    if (detail) Object.assign(set, { white: mk(new THREE.SphereGeometry(0.088, 12, 9), cap * 2), brow: mk(new THREE.BoxGeometry(0.15, 0.036, 0.04), cap * 2), mouth: mk(smile, cap),
+      cheek: mk(new THREE.SphereGeometry(0.07, 8, 6), cap * 2), rim: mk(new THREE.TorusGeometry(0.105, 0.017, 6, 20), cap * 2), temple: mk(arm, cap * 2, { side: THREE.DoubleSide }) });
+    return set;
   }
-  const SETKEYS = ['torso', 'head', 'dome', 'brim', 'leg', 'arm', 'club', 'hair', 'blob', 'specs', 'crown', 'wide', 'stripe', 'eye'];
+  const TUFTS = 7;
+  const SETKEYS = ['torso', 'head', 'dome', 'brim', 'leg', 'arm', 'club', 'hair', 'wrap', 'tuft', 'blob', 'ear', 'nose', 'eye', 'lens', 'specs', 'crown', 'wide', 'stripe', 'white', 'brow', 'mouth', 'cheek', 'rim', 'temple'];
+  const PER = { leg: 2, arm: 2, blob: 2, ear: 2, eye: 2, lens: 2, white: 2, brow: 2, cheek: 2, rim: 2, temple: 2, tuft: TUFTS };
   const W = figSet(FIG, scene);
   let F = W, level = false;          // the set being drawn into, and whether the ground is level under it (a portrait)
   const hue = h => new THREE.Color(h);
@@ -273,32 +286,39 @@ export function createRenderer(canvas, map, cfg) {
   const CAPS = [0xffffff, 0xe5483b, 0x2f6fd0, 0xf2c230, 0x2c3540, 0x35c26b].map(hue), cClub = hue(0xd9dee2);
   const HAIRS = [0x1f1a17, 0x3b2a1e, 0x6b4a2f, 0x9a6b3f, 0xd9b36a, 0xa8452a, 0x9a9a98, 0xe8e6e0].map(hue), HAIRN = { black: 0, dark: 1, brown: 2, light: 3, blonde: 4, red: 5, grey: 6, white: 7 };
   const TOPS = [0x3d7fd9, 0xd94f4f, 0xe0a030, 0x8a5fd0, 0x2fa89a, 0xe07ab0, 0xf4f1e6, 0x2f3b52, 0x7fbf5a, 0xff8f5a].map(hue);
-  const cHero = hue(0xff7a1a), cHeroCap = hue(0xfffaf0), cStaff = hue(0x2f8a5a), cStaffCap = hue(0x1f5c3c), cShade = hue(0x1d2329), cGlass = hue(0xbcd3e0), cTrim = hue(0xfdfbf4);
+  const cHero = hue(0xff7a1a), cHeroCap = hue(0xfffaf0), cStaff = hue(0x2f8a5a), cStaffCap = hue(0x1f5c3c), cShade = hue(0x1d2329), cWhite2 = hue(0xffffff), cMouth = hue(0x6b2f2a), cBlush = hue(0xff8f8f), cTrim = hue(0xfdfbf4);
   /* WHO SOMEBODY IS, from a number (the owner, 2026-12-03: "not just ... changing shirt colors"). Skin, hair and its
      color, a beard, glasses, a hat, how tall and how broad, a shirt and what is on it, pants. The same number is the
      same person everywhere: on the course, in a portrait, on a card. A regular's is hand picked (config cast `face`). */
-  const HAIRK = ['bald', 'short', 'long', 'pony', 'bun', 'afro', 'flat'], HATK = ['none', 'cap', 'visor', 'bucket', 'flatcap', 'cowboy'];
-  const hsh = (s, k) => { let x = Math.imul((s | 0) * 2654435761 + k * 40503 | 0, 2246822519); x ^= x >>> 15; x = Math.imul(x, 3266489917); x ^= x >>> 13; return (x >>> 0) / 4294967296; };
+    const hsh = (s, k) => { let x = Math.imul((s | 0) * 2654435761 + k * 40503 | 0, 2246822519); x ^= x >>> 15; x = Math.imul(x, 3266489917); x ^= x >>> 13; return (x >>> 0) / 4294967296; };
   const pickW = (r, list) => { let t = 0; for (const e of list) t += e[1]; let v = r * t; for (const e of list) { v -= e[1]; if (v < 0) return e[0]; } return list[0][0]; };
   const FACES = {}; for (const c of (cfg.regulars && cfg.regulars.cast) || []) if (c.face) FACES[c.look] = c.face;
   const LOOKS = new Map();
+  /* the colors worked out from the ones picked: hair a little lighter and darker (so it has body), a nose and cheeks off the skin */
+  function shades(a) {
+    a.hairL = a.hairC.clone().multiplyScalar(1.22); a.hairD = a.hairC.clone().multiplyScalar(0.84);
+    a.skinD = a.skin.clone().multiplyScalar(0.9); a.cheek = a.skin.clone().lerp(cBlush, a.blush ? 0.42 : 0.16);
+    return a;
+  }
   function lookA(seed, over) {
     const key = seed + (over ? '|' + over.k : '');
     let a = LOOKS.get(key);
     if (a) return a;
     const r = k => hsh(seed, k), fem = r(1) < 0.42, old = r(2) < 0.22;
     a = { skin: SKINS[Math.floor(r(3) * SKINS.length)], h: 0.93 + r(4) * 0.15, w: 0.9 + r(5) * 0.26,
-      hair: fem ? pickW(r(6), [['long', 4], ['pony', 4], ['bun', 2], ['short', 2], ['afro', 1]]) : pickW(r(6), [['short', 6], ['bald', 2], ['flat', 2], ['afro', 1], ['long', 1]]),
+      hair: fem ? pickW(r(6), [['long', 4], ['pony', 4], ['bun', 2], ['short', 2], ['afro', 1]]) : pickW(r(6), [['short', 6], ['bald', 1.4], ['balding', old ? 3 : 0.8], ['flat', 2], ['afro', 1], ['long', 1]]),
       hairC: HAIRS[old ? 6 + Math.floor(r(7) * 2) : Math.floor(r(7) * 6)],
       beard: fem ? 'none' : pickW(r(8), [['none', 6], ['full', 2], ['tache', 2], ['goatee', 1]]),
       specs: pickW(r(9), [['none', 7], ['glasses', 2], ['shades', 2]]),
       hat: pickW(r(10), [['cap', 4], ['none', 3], ['visor', 2], ['bucket', 1.2], ['flatcap', 0.8], ['cowboy', 0.3]]), hatC: CAPS[Math.floor(r(11) * CAPS.length)],
       shirt: TOPS[Math.floor(r(12) * TOPS.length)], top: pickW(r(13), [['plain', 4], ['stripe', 3], ['collar', 3], ['vest', 1.5]]), topC: r(14) < 0.5 ? cTrim : TOPS[Math.floor(r(15) * TOPS.length)],
-      pants: PANTS[Math.floor(r(16) * PANTS.length)] };
+      pants: PANTS[Math.floor(r(16) * PANTS.length)], brow: (r(17) - 0.5) * 0.5, mouth: pickW(r(18), [['smile', 5], ['grin', 3], ['flat', 2], ['smirk', 2]]), blush: fem || r(19) < 0.3 };
     const f = FACES[seed];
     if (f) { if (f.hair) a.hair = f.hair; if (f.hairC) a.hairC = HAIRS[HAIRN[f.hairC]]; if (f.beard) a.beard = f.beard; if (f.specs) a.specs = f.specs; if (f.hat) a.hat = f.hat; if (f.skin != null) a.skin = SKINS[f.skin];
       if (f.h) a.h = f.h; if (f.w) a.w = f.w; if (f.top) a.top = f.top; if (f.shirt != null) a.shirt = TOPS[f.shirt]; if (f.hatC != null) a.hatC = CAPS[f.hatC]; }
+    if (f) { if (f.mouth) a.mouth = f.mouth; if (f.brow != null) a.brow = f.brow; }
     if (over) a = Object.assign({}, a, over.v);
+    shades(a);
     LOOKS.set(key, a);
     return a;
   }
@@ -312,13 +332,15 @@ export function createRenderer(canvas, map, cfg) {
     const vest = w && w.vest !== 'none' ? pick('vest', null) : null, hat = w ? w.hat : 'cap';
     gearKey = key;
     gearNow = { skin: pick('skin', SKINS[1]), h: 1, w: 1, hair: 'short', hairC: HAIRS[2], beard: 'none', specs: w && w.glasses === 'shades' ? 'shades' : w && w.glasses === 'aviators' ? 'glasses' : 'none',
-      hat: hat === 'nohat' ? 'none' : hat, hatC: pick('hatColor', cHeroCap), shirt: pick('shirt', cHero), top: vest ? 'vest' : 'plain', topC: vest || cTrim, pants: pick('pants', PANTS[0]) };
+      hat: hat === 'nohat' ? 'none' : hat, hatC: pick('hatColor', cHeroCap), shirt: pick('shirt', cHero), top: vest ? 'vest' : 'plain', topC: vest || cTrim, pants: pick('pants', PANTS[0]), brow: 0, mouth: 'grin', blush: false };
+    shades(gearNow);
     return gearNow;
   }
   const mA = new THREE.Matrix4(), mB = new THREE.Matrix4(), mC = new THREE.Matrix4();
   let fh = 1, fw = 1;                 // the height and breadth of the figure being drawn
   /* one part: at the figure's base, turned to its heading, hung from a pivot, swung, then offset and scaled */
   function partAt(mesh, i, bx, by, bz, yaw, px, py, pz, rx, rz, ox, oy, oz, sx, sy, sz, color) {
+    if (!mesh) return;
     mA.makeRotationY(yaw); mA.setPosition(bx, by, bz);
     mB.makeScale(FS * fw, FS * fh, FS * fw); mA.multiply(mB);
     mB.makeTranslation(px, py, pz); mA.multiply(mB);
@@ -329,6 +351,18 @@ export function createRenderer(canvas, map, cfg) {
     mesh.setMatrixAt(i, mA); mesh.setColorAt(i, color);
   }
   const NIL = 0.0001;
+  /* a part of the head: hung from the neck (set by figure), tilted, offset, scaled */
+  let qx = 0, qy = 0, qz = 0, qw = 0, qh = 0, qd = 0;
+  function hp(mesh, j, rx, rz, ox, oy, oz, sx, sy, sz, color) { partAt(mesh, j, qx, qy, qz, qw, 0, qh, qd, rx, rz, ox, oy, oz, sx, sy, sz, color); }
+  function gone(mesh, j) { partAt(mesh, j, qx, qy, qz, qw, 0, qh, qd, 0, 0, 0, 0, 0, NIL, NIL, NIL, cShade); }
+  /* where a head of hair has its tufts: x, y and z from the middle of the head, then its size each way */
+  const TUFT = {
+    short: [[-0.17, 0.3, 0.27, 0.9, 0.6, 0.8], [0, 0.33, 0.3, 1.05, 0.6, 0.8], [0.17, 0.3, 0.27, 0.9, 0.6, 0.8], [0.12, 0.42, 0.06, 1.1, 0.55, 1.1], [-0.14, 0.41, -0.06, 1.1, 0.55, 1.1], [0, 0.36, -0.22, 1.2, 0.7, 1]],
+    flat: [[-0.2, 0.44, 0.2, 0.9, 0.9, 0.9], [0, 0.47, 0.23, 0.95, 0.95, 0.9], [0.2, 0.44, 0.2, 0.9, 0.9, 0.9], [-0.14, 0.5, -0.02, 1.2, 0.7, 1.3], [0.14, 0.5, -0.02, 1.2, 0.7, 1.3], [0, 0.46, -0.24, 1.4, 0.8, 1]],
+    long: [[-0.2, 0.28, 0.27, 1.1, 0.7, 0.8], [0.06, 0.33, 0.3, 1.2, 0.6, 0.8], [0.24, 0.24, 0.24, 0.8, 0.8, 0.8], [-0.38, -0.16, 0.06, 0.62, 1.9, 0.9], [0.38, -0.16, 0.06, 0.62, 1.9, 0.9], [0.1, 0.42, -0.02, 1.3, 0.55, 1.3], [-0.14, 0.4, -0.12, 1.2, 0.55, 1.2]],
+    pony: [[-0.14, 0.31, 0.28, 1.1, 0.6, 0.8], [0.12, 0.32, 0.28, 1.1, 0.6, 0.8], [0, 0.43, 0.02, 1.4, 0.5, 1.4], [0, 0.26, -0.4, 0.6, 0.6, 0.6], [0, 0.4, -0.2, 1.2, 0.6, 1]],
+    bun: [[-0.16, 0.31, 0.27, 1, 0.55, 0.8], [0.12, 0.33, 0.28, 1.1, 0.55, 0.8], [0, 0.43, 0.02, 1.4, 0.5, 1.4], [-0.39, 0.02, 0.1, 0.4, 1.0, 0.6], [0.39, 0.02, 0.1, 0.4, 1.0, 0.6]],
+    afro: [[0, 0.44, 0.02, 2.2, 1.6, 2.2], [-0.3, 0.3, 0.1, 1.7, 1.7, 1.6], [0.3, 0.3, 0.1, 1.7, 1.7, 1.6], [-0.4, 0.02, -0.08, 1.3, 1.6, 1.5], [0.4, 0.02, -0.08, 1.3, 1.6, 1.5], [0, 0.16, -0.34, 2.2, 2.1, 1.5], [0, 0.44, 0.24, 1.6, 1.0, 1.1]] };
   /* anim: 0 standing, 1 walking, 2 a full swing (t 0..1), 3 riding, 4 a putt (t 0..1). yaw is the heading (0 faces south, the camera). A is who they are (lookA). */
   function figure(x, y, lift, yaw, anim, t, time, A, seed) {
     if (F.n >= F.cap) return;
@@ -345,39 +379,68 @@ export function createRenderer(canvas, map, cfg) {
     else if (A.top === 'collar') partAt(F.stripe, i, x, by, z, yaw, 0, ty, 0, lean, 0, 0, 0.83, 0, 0.62, 0.7, 0.56, A.topC);
     else partAt(F.stripe, i, x, by, z, yaw, 0, ty, 0, 0, 0, 0, 0, 0, NIL, NIL, NIL, A.topC);
     const hy = sit ? 1.52 : 1.62, hz = lean * 0.75;
-    partAt(F.head, i, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0.12, 0, 1, 1, 1, A.skin);
-    /* the hat. A cap or a visor has a peak; a bucket hat, a flat cap and a cowboy hat have a crown and a wide brim */
-    const hat = A.hat, dome = hat === 'cap' ? 1 : NIL, peak = hat === 'cap' || hat === 'visor' || hat === 'flatcap' ? 1 : NIL;
-    partAt(F.dome, i, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.2, 0, dome, dome === 1 ? 0.92 : NIL, dome, A.hatC);
-    partAt(F.brim, i, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, hat === 'cap' ? 0.22 : 0.14, hat === 'cap' ? 0.2 : 0.27, peak, peak, peak * (hat === 'flatcap' ? 0.9 : 1.25), A.hatC);
-    if (hat === 'visor') partAt(F.crown, i, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.16, 0, 1.0, 0.36, 1.0, A.hatC);
-    else if (hat === 'bucket') partAt(F.crown, i, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.3, 0, 1, 1, 1, A.hatC);
-    else if (hat === 'cowboy') partAt(F.crown, i, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.42, 0, 0.85, 1.3, 0.72, A.hatC);
-    else if (hat === 'flatcap') partAt(F.crown, i, x, by, z, yaw, 0, hy, hz, -0.2, 0, 0, 0.3, 0.04, 1.08, 0.42, 1.2, A.hatC);
-    else partAt(F.crown, i, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0, 0, NIL, NIL, NIL, A.hatC);
-    if (hat === 'bucket') partAt(F.wide, i, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.16, 0, 1, 1, 1, A.hatC);
-    else if (hat === 'cowboy') partAt(F.wide, i, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.22, 0, 1.45, 1, 1.15, A.hatC);
-    else partAt(F.wide, i, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0, 0, NIL, NIL, NIL, A.hatC);
-    /* hair: a cap of it on the head (showing round a hat), and what hangs behind: long hair, a ponytail, a bun, an afro */
-    const hair = A.hair, bare = hat === 'none' || hat === 'visor', top = hair === 'bald' ? NIL : 1;
-    if (bare) partAt(F.hair, i, x, by, z, yaw, 0, hy + 0.12, hz, -0.42, 0, 0, hair === 'flat' ? 0.1 : 0.02, 0, top, top === NIL ? NIL : hair === 'flat' ? 1.2 : 1, top, A.hairC);
-    else partAt(F.hair, i, x, by, z, yaw, 0, hy + 0.12, hz, -1.05, 0, 0, -0.02, 0, top * 0.98, top === NIL ? NIL : 0.98, top * 0.98, A.hairC);
-    if (hair === 'long') partAt(F.blob, i * 2, x, by, z, yaw, 0, hy, hz, 0, 0, 0, -0.1, -0.2, 1.3, 1.5, 0.75, A.hairC);
-    else if (hair === 'pony') partAt(F.blob, i * 2, x, by, z, yaw, 0, hy, hz, 0, 0, 0, -0.02, -0.46, 0.5, 0.95, 0.5, A.hairC);
-    else if (hair === 'bun') partAt(F.blob, i * 2, x, by, z, yaw, 0, hy, hz, 0, 0, 0, bare ? 0.5 : 0.1, bare ? -0.12 : -0.44, 0.55, 0.55, 0.55, A.hairC);
-    else if (hair === 'afro' && bare) partAt(F.blob, i * 2, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0.22, -0.06, 1.62, 1.5, 1.6, A.hairC);
-    else if (hair === 'afro') partAt(F.blob, i * 2, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0.0, -0.2, 1.5, 1.1, 1.0, A.hairC);
-    else partAt(F.blob, i * 2, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0, 0, NIL, NIL, NIL, A.hairC);
+    qx = x; qy = by; qz = z; qw = yaw; qh = hy; qd = hz;
+    hp(F.head, i, 0, 0, 0, 0.12, 0, 1, 1, 1, A.skin);
+    for (let k = 0; k < 2; k++) hp(F.ear, i * 2 + k, 0, 0, (k ? 1 : -1) * 0.415, 0.11, -0.02, 0.5, 1, 0.8, A.skin);
+    /* the hat, a size over the hair. A cap or a visor has a peak; a bucket hat, a flat cap and a cowboy hat have a crown and a wide brim */
+    const hat = A.hat, dome = hat === 'cap' ? 1.03 : NIL, peak = hat === 'cap' || hat === 'visor' || hat === 'flatcap' ? 1 : NIL;
+    hp(F.dome, i, -0.1, 0, 0, 0.3, 0, dome, dome === NIL ? NIL : 0.84, dome, A.hatC);
+    hp(F.brim, i, -0.1, 0, 0, hat === 'cap' ? 0.32 : 0.27, hat === 'cap' ? 0.22 : 0.26, peak, peak, peak * (hat === 'flatcap' ? 0.9 : 1.25), A.hatC);
+    if (hat === 'visor') hp(F.crown, i, -0.1, 0, 0, 0.29, 0, 1.06, 0.3, 1.06, A.hatC);
+    else if (hat === 'bucket') hp(F.crown, i, -0.1, 0, 0, 0.44, 0, 1.06, 1, 1.06, A.hatC);
+    else if (hat === 'cowboy') hp(F.crown, i, -0.1, 0, 0, 0.52, 0, 1.0, 1.25, 0.9, A.hatC);
+    else if (hat === 'flatcap') hp(F.crown, i, -0.18, 0, 0, 0.4, 0.04, 1.1, 0.42, 1.2, A.hatC);
+    else gone(F.crown, i);
+    if (hat === 'bucket') hp(F.wide, i, -0.1, 0, 0, 0.29, 0, 1.02, 1, 1.02, A.hatC);
+    else if (hat === 'cowboy') hp(F.wide, i, -0.1, 0, 0, 0.32, 0, 1.4, 1, 1.12, A.hatC);
+    else gone(F.wide, i);
+    /* HAIR. The cap sits on the crown and the wrap goes round the back and sides, both a hair's breadth off the scalp, so
+       it fits the head with or without a hat (a hat hides the cap and leaves the wrap showing under its rim). Tufts in a
+       lighter and a darker shade give it body: a fringe, a crown, curls. Then what hangs behind. */
+    const hair = A.hair, bare = hat === 'none', open = bare || hat === 'visor', some = hair !== 'bald';
+    if (some && open && hair !== 'balding') hp(F.hair, i, -0.14, 0, 0, hair === 'flat' ? 0.16 : 0.12, 0, 1, hair === 'flat' ? 1.25 : 1, 1, A.hairC); else gone(F.hair, i);
+    if (some) { const d = hair === 'long' || hair === 'afro' ? 1 : hair === 'balding' ? 0.62 : hair === 'pony' || hair === 'bun' ? 0.86 : 0.74, f = open ? 1 : 0.975; hp(F.wrap, i, 0, 0, 0, 0.12, 0, f, d, f, A.hairC); } else gone(F.wrap, i);
+    const T = some && hair !== 'balding' ? TUFT[hair] || TUFT.short : null;
+    for (let k = 0; k < TUFTS; k++) {
+      const u = T && T[k];
+      /* a tuft above the hat line goes when there is a hat on (a visor is open on top, so only the fringe goes) */
+      if (!u || (!bare && (hat === 'visor' ? u[2] > 0.15 && u[1] > 0.1 : u[1] > 0.1))) gone(F.tuft, i * TUFTS + k);
+      else hp(F.tuft, i * TUFTS + k, 0, 0, u[0], u[1] + 0.12, u[2], u[3], u[4], u[5], k % 3 === 0 ? A.hairL : k % 3 === 1 ? A.hairC : A.hairD);
+    }
+    if (hair === 'long') hp(F.blob, i * 2, 0, 0, 0, -0.12, -0.2, 1.3, 1.45, 0.72, A.hairD);
+    else if (hair === 'pony') hp(F.blob, i * 2, 0, -0.5, 0, -0.06, -0.5, 0.42, 1.0, 0.42, A.hairD);
+    else if (hair === 'bun') hp(F.blob, i * 2, 0, 0, 0, bare ? 0.5 : 0.08, bare ? -0.2 : -0.46, 0.55, 0.5, 0.55, A.hairD);
+    else gone(F.blob, i * 2);
     /* a beard, a moustache or a goatee */
-    if (A.beard === 'full') partAt(F.blob, i * 2 + 1, x, by, z, yaw, 0, hy, hz, 0, 0, 0, -0.1, 0.2, 1.05, 0.8, 0.8, A.hairC);
-    else if (A.beard === 'tache') partAt(F.blob, i * 2 + 1, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0.0, 0.37, 0.6, 0.16, 0.22, A.hairC);
-    else if (A.beard === 'goatee') partAt(F.blob, i * 2 + 1, x, by, z, yaw, 0, hy, hz, 0, 0, 0, -0.17, 0.3, 0.42, 0.5, 0.36, A.hairC);
-    else partAt(F.blob, i * 2 + 1, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0, 0, NIL, NIL, NIL, A.hairC);
-    /* eyes, and glasses over them: shades hide the eyes; clear glasses are a frame the eyes show through */
-    const eyes = A.specs === 'shades' ? NIL : 1;
-    for (let k = 0; k < 2; k++) partAt(F.eye, i * 2 + k, x, by, z, yaw, 0, hy, hz, 0, 0, (k ? 1 : -1) * 0.15, 0.17, 0.365, eyes, eyes, eyes, cShade);
-    if (A.specs === 'none') partAt(F.specs, i, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0, 0, NIL, NIL, NIL, cShade);
-    else partAt(F.specs, i, x, by, z, yaw, 0, hy, hz, 0, 0, 0, A.specs === 'shades' ? 0.17 : 0.25, A.specs === 'shades' ? 0.375 : 0.36, A.specs === 'shades' ? 1 : 0.92, A.specs === 'shades' ? 1 : 0.3, 1, cShade);
+    if (A.beard === 'full') hp(F.blob, i * 2 + 1, 0, 0, 0, -0.1, 0.17, 1.12, 0.78, 0.86, A.hairC);
+    else if (A.beard === 'tache') hp(F.blob, i * 2 + 1, 0, 0, 0, 0.012, 0.37, 0.56, 0.14, 0.2, A.hairC);
+    else if (A.beard === 'goatee') hp(F.blob, i * 2 + 1, 0, 0, 0, -0.17, 0.3, 0.4, 0.42, 0.36, A.hairC);
+    else gone(F.blob, i * 2 + 1);
+    /* THE FACE. From across the course: two eyes and a nose. Close up: whites and pupils, brows with a tilt of their
+       own, a mouth, cheeks. */
+    const D = F.detail, shade = A.specs === 'shades', eyes = shade ? NIL : 1;
+    hp(F.nose, i, 0, 0, 0, 0.075, 0.4, 1, 0.9, 1, A.skinD);
+    for (let k = 0; k < 2; k++) {
+      const sg = k ? 1 : -1;
+      if (D) { hp(F.white, i * 2 + k, 0, 0, sg * 0.15, 0.17, 0.335, eyes, eyes * 1.12, eyes * 0.5, cWhite2); hp(F.eye, i * 2 + k, 0, 0, sg * 0.142, 0.165, 0.366, eyes * 0.95, eyes * 1.05, eyes * 0.5, cShade); }
+      else hp(F.eye, i * 2 + k, 0, 0, sg * 0.15, 0.17, 0.365, eyes, eyes, eyes, cShade);
+      hp(F.brow, i * 2 + k, 0, sg * A.brow, sg * 0.15, 0.288, 0.345, 1, 1, 1, A.hairD);
+      hp(F.cheek, i * 2 + k, 0, 0, sg * 0.245, 0.02, 0.285, 1, 0.75, 0.4, A.cheek);
+    }
+    if (A.beard === 'full') gone(F.mouth, i);
+    else { const m = A.mouth; hp(F.mouth, i, 0, m === 'smirk' ? 0.22 : 0, m === 'smirk' ? 0.03 : 0, m === 'flat' ? -0.07 : -0.02, 0.365, m === 'grin' ? 1.0 : m === 'flat' ? 0.7 : 0.75, m === 'grin' ? 0.85 : m === 'flat' ? 0.12 : 0.55, 1, cMouth); }
+    /* GLASSES, worn: a rim round each eye, a bridge over the nose and an arm back over each ear. Shades have dark
+       lenses in the rims. From across the course they are two lenses and a bridge. */
+    for (let k = 0; k < 2; k++) {
+      const sg = k ? 1 : -1;
+      if (A.specs === 'none') { gone(F.rim, i * 2 + k); gone(F.temple, i * 2 + k); gone(F.lens, i * 2 + k); continue; }
+      hp(F.rim, i * 2 + k, 0, 0, sg * 0.15, 0.17, 0.412, 1, 1, 1, cShade);
+      hp(F.temple, i * 2 + k, 0, 0, sg * 0.262, 0.18, 0.41, sg, 1, 1, cShade);
+      if (shade) hp(F.lens, i * 2 + k, 0, 0, sg * 0.15, 0.17, 0.412, 1, 1, 1, cShade); else gone(F.lens, i * 2 + k);
+    }
+    if (A.specs === 'none') gone(F.specs, i);
+    else if (D || shade) hp(F.specs, i, 0, 0, 0, 0.18, 0.41, 0.13, 0.22, 0.6, cShade);
+    else hp(F.specs, i, 0, 0, 0, 0.23, 0.385, 0.92, 0.26, 1, cShade);
     /* arms: swinging at the sides, or both hands on the club */
     const sy0 = sit ? 1.22 : 1.32;
     if (anim === 2 || anim === 4) {
@@ -394,7 +457,7 @@ export function createRenderer(canvas, map, cfg) {
   }
   /* A SET IS DRAWN: every part's count follows the number of people in it */
   function figDone(set) {
-    for (const k of SETKEYS) { const m = set[k]; m.count = k === 'club' ? set.clubs : k === 'leg' || k === 'arm' || k === 'blob' || k === 'eye' ? set.n * 2 : set.n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    for (const k of SETKEYS) { const m = set[k]; if (!m) continue; m.count = k === 'club' ? set.clubs : set.n * (PER[k] || 1); m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
   /* A PORTRAIT: the same person, drawn by the same code into a set of one, lit like the course and photographed from
      the chest up by a small renderer of its own. Kept by who they are, so each is taken once. */
@@ -409,8 +472,8 @@ export function createRenderer(canvas, map, cfg) {
         const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, 0.1, 50), cv = document.createElement('canvas');
         const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
         sc.add(new THREE.HemisphereLight(0xdff3ff, 0x6f8f55, 1.25)); const sun2 = new THREE.DirectionalLight(0xfff1d6, 1.9); sun2.position.set(2.5, 4, 5); sc.add(sun2);
-        cam.position.set(1.0, 1.9, 4.0); cam.lookAt(0, 1.6, 0);
-        shot = { sc, cam, cv, r, set: figSet(1, sc) };
+        cam.position.set(0.85, 2.0, 3.8); cam.lookAt(0, 1.72, 0);
+        shot = { sc, cam, cv, r, set: figSet(1, sc, true) };
       }
       const n = size || 192; shot.r.setPixelRatio(1); shot.r.setSize(n, n, false);
       F = shot.set; level = true; F.n = 0; F.clubs = 0;
