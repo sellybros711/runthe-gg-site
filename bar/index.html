@@ -125,7 +125,7 @@ body.pov .edgechip,body.after .edgechip{display:none!important}
 /* the pour, up close: the drink's name over the glass, one big button under the thumb */
 #pour{position:fixed;left:0;right:0;bottom:calc(var(--sb) + 70px);z-index:7;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;opacity:0;transform:translateY(30px);transition:opacity .2s,transform .25s cubic-bezier(.2,.9,.3,1.1);visibility:hidden}
 #pour.on{opacity:1;transform:none;visibility:visible}
-#pourHead{position:fixed;left:50%;top:calc(var(--st) + 74px);transform:translateX(-50%);text-align:center;pointer-events:none}
+#pourHead{position:fixed;left:50%;top:calc(var(--st) + 118px);transform:translateX(-50%);width:min(86vw,520px);text-align:center;pointer-events:none}
 #pourName{display:block;font:900 22px system-ui,sans-serif;color:#fff3df;text-shadow:0 2px 6px rgba(0,0,0,.6)}
 #pourWait{font-weight:800;color:var(--ink2);font-size:13px}
 #pourHint{font-weight:800;font-size:14px;color:#fff3df;text-shadow:0 1px 4px #000;background:rgba(20,12,9,.55);padding:6px 12px;border-radius:12px}
@@ -523,6 +523,6 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=37"></script>
+<script type="module" src="main.js?v=38"></script>
 </body>
 </html>

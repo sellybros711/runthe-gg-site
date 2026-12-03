@@ -85,12 +85,20 @@ export function buildMap(layout) {
       mix0:  { x: 1.2, y: 6.95, label: 'Rum and Cola', drink: 'rumcoke', needs: 'mixers' },
       mix1:  { x: 1.2, y: 6.95, label: 'Vodka Soda', drink: 'vodsoda', needs: 'mixers' },
       pass:  { x: 1.2, y: 13.0, label: 'Kitchen', needs: 'kitchen' },
+      /* the cocktail station between the taps and the well, the top shelf and the wine fridge down the lane */
+      ck0:    { x: 1.2, y: 8.4, label: 'Old Fashioned', drink: 'oldfash', needs: 'cocktails' },
+      ck1:    { x: 1.2, y: 8.4, label: 'Martini', drink: 'martini', needs: 'cocktails' },
       sink:  { x: 1.2, y: 6.2, label: 'Water', drink: 'water' },
+      rocks0: { x: 1.2, y: 5.3, label: 'Bourbon', drink: 'bourbon', needs: 'shelf' },
+      rocks1: { x: 1.2, y: 5.3, label: 'Scotch', drink: 'scotch', needs: 'shelf' },
       phone: { x: 1.2, y: 4.4, label: 'Phone' },
+      wine0:  { x: 1.2, y: 3.6, label: 'House Red', drink: 'housered', needs: 'wine' },
+      wine1:  { x: 1.2, y: 3.6, label: 'House White', drink: 'housewhite', needs: 'wine' },
       sign:  { x: 4.4, y: 1.1, label: 'Sign' },
     },
     stools, stoolX: 3.45, serveX: 1.85,
-    pads: { tap3: { x: 1.4, y: 9.1 }, jukebox: { x: 7.0, y: 12.7 }, tv: { x: 5.0, y: 12.7 }, mixers: { x: 1.4, y: 6.95 }, kitchen: { x: 1.4, y: 12.95 } },
+    pads: { tap3: { x: 1.4, y: 9.1 }, jukebox: { x: 7.0, y: 12.7 }, tv: { x: 5.0, y: 12.7 }, mixers: { x: 1.4, y: 6.95 }, kitchen: { x: 1.4, y: 12.95 },
+      shelf: { x: 1.4, y: 5.3 }, wine: { x: 1.4, y: 3.6 }, cocktails: { x: 1.4, y: 8.4 }, boards: { x: 1.4, y: 12.95 } },
     /* the floor grid: cells are 1 m, (gx, gy) is a cell's south west corner */
     grid: [{ gx0: 4, gx1: W, gy0: 2, gy1: 12 }].concat(patio ? [{ gx0: W + 1, gx1: W + 4, gy0: 4, gy1: 13, patio: true }] : []),
     reserved: ['5,2'],                         // the way in from the door

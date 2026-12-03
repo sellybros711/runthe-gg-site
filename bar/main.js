@@ -12,12 +12,12 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=21';
-import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=8';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear } from './sim.js?v=21';
-import { makeBot } from './bot.js?v=19';
-import { createStore } from './store.js?v=13';
-import { createRenderer, wearOpts } from './render.js?v=23';
+import { CONFIG, GAME } from './config.js?v=22';
+import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=9';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear } from './sim.js?v=22';
+import { makeBot } from './bot.js?v=20';
+import { createStore } from './store.js?v=14';
+import { createRenderer, wearOpts } from './render.js?v=24';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -90,6 +90,10 @@ const ICON = {
   phone: () => '<svg viewBox="0 0 24 24"><path d="M7 3h4l1.5 4.5-2.5 1.5a11 11 0 0 0 5 5l1.5-2.5L21 13v4a2 2 0 0 1-2 2A16 16 0 0 1 5 5a2 2 0 0 1 2-2z" fill="#ffcf7a"/></svg>',
   sign: () => '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="3" fill="none" stroke="#5fe0ff" stroke-width="2"/><path d="M8 3l4 4 4-4" fill="none" stroke="#fff3df" stroke-width="1.6"/></svg>',
   cash: () => '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2" fill="#5fd38a"/><circle cx="12" cy="12" r="3" fill="#1f5a34"/></svg>',
+  wine: (c) => '<svg viewBox="0 0 24 24"><path d="M7.5 3h9l.3 4.5a4.8 4.8 0 0 1-9.6 0z" fill="none" stroke="#fff3df" stroke-width="1.6"/><path d="M7.6 7h8.8a4.4 4.4 0 0 1-8.8 0z" fill="' + c + '"/><path d="M12 12.4V20M8.5 21h7" stroke="#fff3df" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  rocks: (c) => '<svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11.5a1.6 1.6 0 0 1-1.6 1.5H7.8a1.6 1.6 0 0 1-1.6-1.5z" fill="none" stroke="#fff3df" stroke-width="1.6"/><path d="M5.6 13h12.8l-.7 6.3a1.2 1.2 0 0 1-1.2 1.1H7.5a1.2 1.2 0 0 1-1.2-1.1z" fill="' + c + '"/><rect x="9" y="10" width="6" height="6" rx="1" fill="#eaf6ff" opacity=".75"/></svg>',
+  cocktail: (c) => '<svg viewBox="0 0 24 24"><path d="M4 4h16l-8 8z" fill="none" stroke="#fff3df" stroke-width="1.6" stroke-linejoin="round"/><path d="M6.5 6.5h11L12 12z" fill="' + c + '"/><path d="M12 12v8M8.5 21h7" stroke="#fff3df" stroke-width="1.6" stroke-linecap="round"/><circle cx="17" cy="4.5" r="2" fill="#8fd14f"/></svg>',
+  charcuterie: () => '<svg viewBox="0 0 24 24"><rect x="2" y="12" width="20" height="5" rx="1.5" fill="#9a6a3a"/><rect x="4" y="9" width="4" height="3.5" rx=".5" fill="#f2d27a"/><rect x="9" y="9.5" width="4" height="3" rx=".5" fill="#f2d27a"/><circle cx="16" cy="10.5" r="2" fill="#b8443a"/><circle cx="19.5" cy="10.8" r="1.7" fill="#b8443a"/></svg>',
   highball: (c) => '<svg viewBox="0 0 24 24"><path d="M7 5h10l-.8 15a1.5 1.5 0 0 1-1.5 1.4H9.3a1.5 1.5 0 0 1-1.5-1.4z" fill="' + c + '"/><rect x="9" y="8" width="3" height="3" rx=".6" fill="#fff" opacity=".7"/><rect x="12" y="12" width="3" height="3" rx=".6" fill="#fff" opacity=".7"/><path d="M7 5h10l-.8 15a1.5 1.5 0 0 1-1.5 1.4H9.3a1.5 1.5 0 0 1-1.5-1.4z" fill="none" stroke="#fff3df" stroke-width="1.6"/><path d="M14 2l-1 6" stroke="#ff5a5a" stroke-width="1.6"/></svg>',
   wings: () => '<svg viewBox="0 0 24 24"><path d="M3 13h18l-2 7H5z" fill="#c0262b"/><path d="M3 13h18" stroke="#fff" stroke-width="1.4"/><ellipse cx="9" cy="11" rx="3.5" ry="2.4" fill="#c0502a"/><ellipse cx="14.5" cy="10.5" rx="3.5" ry="2.4" fill="#d9642e"/><ellipse cx="12" cy="8.5" rx="3" ry="2" fill="#b8441f"/></svg>',
   fries: () => '<svg viewBox="0 0 24 24"><path d="M6 10h12l-2 11H8z" fill="#c0262b"/><path d="M8 10V4M10.5 10V3M13 10V4M15.5 10V5" stroke="#f2c14e" stroke-width="2.2" stroke-linecap="round"/></svg>',
@@ -98,7 +102,12 @@ const ICON = {
   hand: () => '<svg viewBox="0 0 24 24"><path d="M8 21c-2.2-1.6-3.4-4-3.6-6.6L4 10.5a1.3 1.3 0 0 1 2.5-.4l1 3.2V4.6a1.4 1.4 0 0 1 2.8 0V11V3.4a1.4 1.4 0 0 1 2.8 0V11V4.4a1.4 1.4 0 0 1 2.8 0V11.5V7a1.4 1.4 0 0 1 2.8 0v7.3c0 3-1.3 5.3-3.4 6.7z" fill="#ffd9a8" stroke="#fff3df" stroke-width="1.1" stroke-linejoin="round"/></svg>',
   cab: () => '<svg viewBox="0 0 24 24"><path d="M5 11l2-5h10l2 5" fill="#ffd24a"/><rect x="3" y="11" width="18" height="6" rx="2" fill="#ffd24a"/><circle cx="7.5" cy="17.5" r="2" fill="#222"/><circle cx="16.5" cy="17.5" r="2" fill="#222"/><rect x="10" y="3" width="4" height="2.5" rx=".6" fill="#ffd24a"/></svg>',
 };
-const drinkIcon = (d) => { const D = CONFIG.drinks[d]; if (!D) return ICON.empties(); return D.kind === 'shot' ? ICON.shot(D.color) : D.kind === 'water' ? ICON.water(D.color) : D.kind === 'mixed' ? ICON.highball(D.color) : D.kind === 'food' ? ICON[d]() : ICON.beer(D.color); };
+const drinkIcon = (d) => {
+  const D = CONFIG.drinks[d]; if (!D) return ICON.empties();
+  if (D.kind === 'cocktail') return D.glass === 'tall' || D.glass === 'mug' ? ICON.highball(D.color) : D.glass === 'rocks' ? ICON.rocks(D.color) : D.glass === 'wine' ? ICON.wine(D.color) : ICON.cocktail(D.color);
+  return D.kind === 'shot' ? ICON.shot(D.color) : D.kind === 'water' ? ICON.water(D.color) : D.kind === 'mixed' ? ICON.highball(D.color) : D.kind === 'wine' ? ICON.wine(D.color)
+    : D.kind === 'rocks' ? ICON.rocks(D.color) : D.kind === 'food' ? ICON[d]() : ICON.beer(D.color);
+};
 const STAGE_COL = { chatty: 'var(--ok)', loud: 'var(--warn)', sloppy: 'var(--hot)', done: 'var(--bad)' };
 const STAGE_WORD = { fresh: '', chatty: 'Chatty', loud: 'Loud', sloppy: 'Sloppy', done: 'Done' };
 const money = (n) => '$' + n;
@@ -131,7 +140,7 @@ function begin() {
 /* ---------------------------------------------------------------- the overlays */
 const over = $('over'), rail = $('rail');
 const tiles = {};
-for (const id of ['ice', 'pass', 'tap0', 'tap1', 'tap2', 'shot', 'mix0', 'mix1', 'sink', 'phone', 'sign']) {
+for (const id of ['ice', 'pass', 'tap0', 'tap1', 'tap2', 'ck0', 'ck1', 'shot', 'mix0', 'mix1', 'sink', 'rocks0', 'rocks1', 'wine0', 'wine1', 'phone', 'sign']) {
   const b = document.createElement('button');
   b.className = 'tile glass';
   b.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); command(S, 'use', 'st', id); });
@@ -149,7 +158,7 @@ function labelTiles(map) {
     b.setAttribute('aria-label', label);
     const icon = id === 'ice' ? ICON.ice() : id === 'phone' ? ICON.phone() : id === 'sign' ? ICON.sign() : id === 'pass' ? ICON.kitchen() : drinkIcon(s.drink);
     /* a phone shows a short name; the side panel on a wide screen names the whole drink and its price */
-    const short = D ? (D.kind === 'mixed' ? D.of[0].replace(/^./, c => c.toUpperCase()) : D.name) : s.label;
+    const short = D ? (D.short || (D.kind === 'mixed' ? D.of[0].replace(/^./, c => c.toUpperCase()) : D.name)) : s.label;
     const sub = D && D.price ? '<small class="sub">' + money(D.price) + '</small>' : '';
     b.innerHTML = icon + '<span class="nm">' + short + '</span><span class="fn">' + (D ? D.name : s.label) + '</span>' + sub + (id === 'pass' ? '<i class="badge"></i>' : '');
   }
@@ -330,7 +339,8 @@ function drawHud() {
     const dk = ctx.map.stations[P.at].drink, d = CONFIG.drinks[dk];
     $('pourName').textContent = d.name + ' · ' + money(priceOf(S, CONFIG, dk));
     $('pourWait').textContent = waitingLine() + (S.streak > 1 ? ' · Perfect streak ' + S.streak : '');
-    $('pourHint').innerHTML = d.kind === 'mixed' ? (P.stage ? 'Now the ' + d.of[1] + '. Let go between the <i>green rings</i>.' : 'First the ' + d.of[0] + '. Let go between the <i>green rings</i>.') : 'Hold. Let go between the <i>green rings</i>.';
+    const how = d.how === 'shake' ? ' Shaken.' : d.how === 'stir' ? ' Stirred.' : '';
+    $('pourHint').innerHTML = d.of ? (P.stage ? 'Now the ' + d.of[1] + '.' + how + ' Let go between the <i>green rings</i>.' : 'First the ' + d.of[0] + '. Let go between the <i>green rings</i>.') : 'Hold. Let go between the <i>green rings</i>.';
   }
   /* the tray: what is in hand */
   const tray = $('tray');
@@ -377,7 +387,9 @@ function drawHud() {
   if (pad && !S.built[pad]) {
     const u = CONFIG.economy.upgrades[pad], cash = cashNow(S);
     $('padName').textContent = u.name; $('padBlurb').textContent = u.blurb;
-    const b = $('buyBtn'); b.textContent = cash >= u.cost ? 'Buy for ' + money(u.cost) : 'Need ' + money(u.cost) + '. You have ' + money(cash) + '.'; b.disabled = cash < u.cost; b.dataset.id = pad;
+    const miss = u.unlock ? needsOf(CONFIG, u.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive(), S.flags)).filter(n => !n.ok) : [];
+    if (miss.length) $('padBlurb').textContent = u.blurb + ' Needs: ' + miss.map(n => n.label).join(', ') + '.';
+    const b = $('buyBtn'); b.textContent = miss.length ? 'Not yet' : cash >= u.cost ? 'Buy for ' + money(u.cost) : 'Need ' + money(u.cost) + '. You have ' + money(cash) + '.'; b.disabled = cash < u.cost || !!miss.length; b.dataset.id = pad;
     card.classList.add('on');
   } else card.classList.remove('on');
 }
@@ -464,7 +476,8 @@ function fxChips(c) {
   if (c.cheer) out.push('<i class="up">A cheer</i>');
   return out.join('');
 }
-const KIND_WORD = { regular: 'regulars', afterwork: 'after-work folks', party: 'party people', date: 'couples', fans: 'fans', bach: 'party guests' };
+const an = (w) => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
+const KIND_WORD = { regular: 'regulars', afterwork: 'after-work folks', party: 'party people', date: 'couples', fans: 'fans', bach: 'party guests', wine: 'the wine crowd', cocktail: 'the cocktail crowd' };
 /* THE MORNING VISIT: whoever has the problem walks in the door, comes up to the bar across from you, and asks.
    Their card opens once they are standing there. Your answer is said back in a bubble over their head, then
    they leave. All of it is drawing: the choice itself is the sim's pick command, so a replay is the same. */
@@ -578,15 +591,16 @@ const deco = (() => {
   $('decoClose').addEventListener('click', () => api.close());
   const cash = () => cashNow(S);
   /* what a piece does to the room's vibe, as a short line: 'Sports +3, Dive +1' */
-  const VSHORT = { sports: 'Sports', dive: 'Dive', lounge: 'Lounge', pub: 'Pub', party: 'Party' };
+  const VSHORT = { sports: 'Sports', dive: 'Dive', lounge: 'Lounge', pub: 'Pub', party: 'Party', wine: 'Wine', cocktail: 'Cocktail' };
   const tagLine = (tags) => tags ? Object.keys(tags).map(t => VSHORT[t] + ' +' + tags[t]).join(', ') + '.' : '';
   /* a checklist: what it needs, ticked off */
   /* the vibe meter: what the room reads as, and who that draws */
-  const VCOL = { sports: '#3db8ff', dive: '#ff8a3d', lounge: '#c07aff', pub: '#5fd38a', party: '#ff5ab0' };
-  const DRAWS = { sports: 'fans', dive: 'regulars', lounge: 'couples on dates', pub: 'regulars and the after-work crowd', party: 'the party crowd' };
+  const VCOL = { sports: '#3db8ff', dive: '#ff8a3d', lounge: '#c07aff', pub: '#5fd38a', party: '#ff5ab0', wine: '#b8304a', cocktail: '#ffd24a' };
+  const DRAWS = { sports: 'fans', dive: 'regulars', lounge: 'couples on dates', pub: 'regulars and the after-work crowd', party: 'the party crowd', wine: 'the wine crowd and couples', cocktail: 'the cocktail crowd' };
   function vibeMeter() {
     const v = vibeProfile(CONFIG, S.built, S.layout);
-    return '<div class="vibe"><p>Your pub reads as a <b>' + CONFIG.vibes.names[v.top].toLowerCase() + '</b>. It draws ' + DRAWS[v.top] + '.</p>' +
+    const nm = CONFIG.vibes.names[v.top].toLowerCase();
+    return '<div class="vibe"><p>Your pub reads as ' + an(nm).slice(0, -nm.length) + '<b>' + nm + '</b>. It draws ' + DRAWS[v.top] + '.</p>' +
       '<div class="vbar">' + Object.keys(CONFIG.vibes.names).map(t => '<i style="width:' + (v.share[t] * 100).toFixed(1) + '%;background:' + VCOL[t] + '"></i>').join('') + '</div>' +
       '<div class="vkey">' + Object.keys(CONFIG.vibes.names).map(t => '<span style="--c:' + VCOL[t] + '">' + VSHORT[t] + ' ' + Math.round(v.share[t] * 100) + '%</span>').join('') + '</div></div>';
   }
@@ -626,9 +640,11 @@ const deco = (() => {
       out.push('<div class="rename"><label for="barName">The sign over the door</label><div><input id="barName" maxlength="18" value="' + (L.name || '').replace(/[<>"&]/g, '') + '"><button id="nameBtn">Save</button></div></div>');
     } else if (tab === 'menu') {
       /* THE MENU: pick a line, then what it pours. Each drink says what it costs, who likes it and what it does to the vibe. */
-      const m = menuOf(CONFIG, S.layout), LN = { tap0: 'Tap 1', tap1: 'Tap 2', tap2: 'Tap 3', shot: 'Shots', mix0: 'Rail 1', mix1: 'Rail 2' };
+      const m = menuOf(CONFIG, S.layout), LN = { tap0: 'Tap 1', tap1: 'Tap 2', tap2: 'Tap 3', shot: 'Shots', mix0: 'Rail 1', mix1: 'Rail 2', wine0: 'Wine 1', wine1: 'Wine 2', rocks0: 'Shelf 1', rocks1: 'Shelf 2', ck0: 'Cocktail 1', ck1: 'Cocktail 2' };
+      /* what you pour is what you are (the owner, 2026-12-03): what each kind of drink brings */
+      out.push('<p class="note">What you pour decides who walks in. Beer brings a pub or sports crowd. Wine brings the wine crowd. Cocktails bring the cocktail crowd.</p>');
       const info = unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive(), S.flags);
-      out.push('<div class="lines">' + Object.keys(LN).map(k => '<button class="ln' + (k === line ? ' on' : '') + (lineOpen(CONFIG, S.built, k) ? '' : ' shut') + '" data-line="' + k + '"><b>' + LN[k] + '</b><small>' + (lineOpen(CONFIG, S.built, k) ? CONFIG.drinks[m[k]].name : k === 'tap2' ? 'Needs the third tap' : 'Needs the mixers') + '</small></button>').join('') + '</div>');
+      out.push('<div class="lines">' + Object.keys(LN).map(k => '<button class="ln' + (k === line ? ' on' : '') + (lineOpen(CONFIG, S.built, k) ? '' : ' shut') + '" data-line="' + k + '"><b>' + LN[k] + '</b><small>' + (lineOpen(CONFIG, S.built, k) ? CONFIG.drinks[m[k]].name : 'Needs the ' + CONFIG.economy.upgrades[CONFIG.menu.needs[k]].name.toLowerCase()) + '</small></button>').join('') + '</div>');
       const kind = CONFIG.menu.lines[line], open_ = lineOpen(CONFIG, S.built, line), stocked = S.layout.stocked || [];
       for (const d in CONFIG.drinks) {
         const D = CONFIG.drinks[d]; if (D.line !== kind) continue;
@@ -1099,6 +1115,7 @@ if (homeOn) { document.body.classList.add('home'); }
 
 /* ---------------------------------------------------------------- the loop */
 let acc = 0, last = performance.now(), frames = 0, fpsT = last, fps = 0, wasPhase = '';
+let lockedFor = [];   // upgrades whose checklist is not met yet: their pads stay hidden
 /* A PHONE THAT CANNOT KEEP UP drops the shine (render.js lite): three slow seconds in a row while the bar is open */
 const SLOW_FPS = 28, SLOW_FOR = 3;
 let slowFor = 0, wentLite = /[?&]shine\b/.test(location.search);   // ?shine keeps the full look whatever the frame rate (to compare)
@@ -1129,7 +1146,9 @@ function frame(now) {
   }
   stepVisit(dt); stepMovie(dt);
   const ui = deco.ui(); ui.settle = settleFrames > 0; ui.visitor = visitorUi(); ui.movie = movieUi() || homeUi();
-  ui.locked = upgradeList(CONFIG).filter(id => (CONFIG.economy.upgrades[id].chapter || 1) > S.chapter); if (settleFrames > 0) settleFrames--;
+  ui.locked = upgradeList(CONFIG).filter(id => (CONFIG.economy.upgrades[id].chapter || 1) > S.chapter);
+  if (S.phase === 'after' && !(S.tick % 10)) lockedFor = upgradeList(CONFIG).filter(id => { const u = CONFIG.economy.upgrades[id]; return u.unlock && needsOf(CONFIG, u.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive(), S.flags)).some(n => !n.ok); });
+  if (lockedFor.length) ui.locked = ui.locked.concat(lockedFor); if (settleFrames > 0) settleFrames--;
   renderer.draw(S, ctx, now / 1000, ui);
   const open_ = S.phase === 'service' || S.phase === 'last' || S.phase === 'closing';
   sound.frame(S.player.pouring, open_ ? Math.min(1, S.patrons.length / Math.max(6, ctx.seats.length)) : 0, open_ && !!S.built.jukebox);

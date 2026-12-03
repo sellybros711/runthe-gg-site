@@ -367,7 +367,8 @@ test('trouble: a sloppy patron starts it; walk over and kick them out, in a cab 
 });
 
 test('trouble left alone boils over into a brawl that costs money and customers', () => {
-  const { ctx, S, p } = troubleNight(32);
+  /* a seed with somebody sitting beside the troublemaker (the dice moved when the drink menu grew, 2026-12-03) */
+  const { ctx, S, p } = troubleNight(33);
   const take = S.take, guests = S.patrons.filter(q => q.seat >= 0).length;
   playTo(S, ctx, s => s.brawls > 0, null, S.tick + CONFIG.trouble.fuseS * CONFIG.tickHz + 5);
   assert.equal(S.brawls, 1);
@@ -687,7 +688,7 @@ test('stock: every pour uses its stock, and it comes out of the cash', () => {
 test('what is on the menu adds to the vibe', () => {
   const built = { tap3: 1 }, L = { ...newBar(CONFIG, 33).layout };
   const a = vibeOfBar(CONFIG, built, L), b = vibeOfBar(CONFIG, built, { ...L, menu: { tap2: 'pils' } });
-  assert.ok(b.pts.sports - a.pts.sports === CONFIG.drinks.pils.tags.sports);
+  assert.ok(b.pts.sports - a.pts.sports === CONFIG.drinks.pils.tags.sports * CONFIG.vibes.menuWeight);
 });
 
 /* ---------------------------------------------------------------- rent and the rival */

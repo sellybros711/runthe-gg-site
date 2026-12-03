@@ -232,8 +232,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(await page.evaluate(() => /reads as a dive/.test(document.getElementById('decoVibe').textContent)), name + ': the vibe meter does not say the bar reads as a dive');
   ok(await page.evaluate(() => { const c = window.__bar.ctx().cfg; return document.getElementById('decoList').textContent.includes('Rent is $' + c.rent.base + ', every ' + c.week.days[c.rent.day]); }), name + ': the Events tab does not say what the rent is and when');
   ok(await page.evaluate(() => /Super Bowl Sunday/.test(document.getElementById('decoList').textContent) && /3 TVs \(you have 0\)/.test(document.getElementById('decoList').textContent)), name + ': the big nights list does not show what the Super Bowl needs');
-  /* the menu: six lines, what each pours, and a drink that is not open yet says what it needs */
-  await tap('#decoTabs button[data-tab="menu"]', () => document.querySelectorAll('#decoList .ln').length === 6);
+  /* the menu: every line, what each pours, and a drink that is not open yet says what it needs */
+  await tap('#decoTabs button[data-tab="menu"]', () => document.querySelectorAll('#decoList .ln').length === Object.keys(window.__bar.ctx().cfg.menu.lines).length);
   ok(await page.evaluate(() => /Tap 1\s*Lager/.test(document.querySelector('#decoList .ln[data-line="tap0"]').textContent) && /nights in/.test(document.querySelector('button.item[data-menu="tap0:wheat"]').textContent) && !!document.querySelector('button.item[data-menu="tap0:wheat"].locked')), name + ': the menu does not show the lines, or the wheat beer is not locked with its checklist');
   await tap('#decoList .ln[data-line="shot"]', () => !!document.querySelector('button.item[data-menu="shot:tequila"]'));
   await tap('#decoTabs button[data-tab="look"]', () => !!document.querySelector('button.item[data-style="floor:tile"]'));

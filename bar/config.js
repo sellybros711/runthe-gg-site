@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 19,
+  version: 20,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -31,7 +31,7 @@ export const CONFIG = Object.freeze({
      the menu (switching back later is free), `likes` is how much more each crowd orders it, `tags` add
      to the bar's vibe while it is on the menu, `unlock` is the checklist it needs. */
   drinks: {
-    lager: { name: 'Lager', price: 5, fillS: 1.6, buzz: 14, kind: 'beer', line: 'tap', cost: 1, tap: 0, color: '#f2c14e', likes: { regular: 1.5 } },
+    lager: { name: 'Lager', price: 5, fillS: 1.6, buzz: 14, kind: 'beer', line: 'tap', cost: 1, tap: 0, color: '#f2c14e', likes: { regular: 1.5 }, tags: { sports: 1 } },
     amber: { name: 'Amber', price: 6, fillS: 1.7, buzz: 15, kind: 'beer', line: 'tap', cost: 1.2, tap: 1, color: '#d9782d' },
     dark:  { name: 'Dark', price: 7, fillS: 2.1, buzz: 17, kind: 'beer', line: 'tap', cost: 1.5, tap: 2, color: '#4a2a18', likes: { regular: 1.2 }, tags: { pub: 1 } },
     pils:  { name: 'Pilsner', price: 5, fillS: 1.5, buzz: 13, kind: 'beer', line: 'tap', cost: 1, intro: 60, color: '#f7dc6f', likes: { fans: 2, regular: 1.3 }, tags: { sports: 2 }, unlock: { built: 'tv' } },
@@ -39,8 +39,12 @@ export const CONFIG = Object.freeze({
     gusgold: { name: "Gus's Gold", price: 7, fillS: 1.7, buzz: 15, kind: 'beer', line: 'tap', cost: 1.2, intro: 50, color: '#f0b840', likes: { regular: 2 }, tags: { dive: 2 }, unlock: { flag: 'gusFriend' } },
     ipa:   { name: 'IPA', price: 7, fillS: 1.8, buzz: 17, kind: 'beer', line: 'tap', cost: 1.8, intro: 120, color: '#e0a030', likes: { afterwork: 2, fans: 1.3 }, tags: { pub: 2 }, unlock: { chapter: 2 } },
     cider: { name: 'Cider', price: 7, fillS: 1.6, buzz: 15, kind: 'beer', line: 'tap', cost: 1.6, intro: 150, color: '#e8c25a', likes: { date: 2, bach: 1.5 }, tags: { lounge: 1, party: 1 }, unlock: { chapter: 3 } },
+    light: { name: 'Light Beer', price: 4, fillS: 1.5, buzz: 11, kind: 'beer', line: 'tap', cost: 0.8, intro: 60, color: '#f7e8a0', likes: { fans: 2.5, party: 1.3 }, tags: { sports: 2 }, unlock: { nights: 3 } },
+    stout: { name: 'Stout', price: 7, fillS: 2.3, buzz: 17, kind: 'beer', line: 'tap', cost: 1.6, intro: 90, color: '#1e120c', likes: { regular: 2, fans: 1.2 }, tags: { pub: 3 }, unlock: { nights: 4 } },
+    sour:  { name: 'Sour Ale', price: 8, fillS: 1.7, buzz: 15, kind: 'beer', line: 'tap', cost: 1.8, intro: 150, color: '#e87a5a', likes: { cocktail: 1.5, date: 1.3, afterwork: 1.2 }, tags: { pub: 1, cocktail: 1 }, unlock: { chapter: 2 } },
     shot:  { name: 'Whiskey', price: 6, fillS: 1.1, buzz: 21, kind: 'shot', line: 'shot', cost: 1.2, color: '#c98a3a', likes: { regular: 1.5 } },
     tequila: { name: 'Tequila', price: 7, fillS: 1.1, buzz: 22, kind: 'shot', line: 'shot', cost: 1.6, intro: 100, color: '#efe3b0', likes: { bach: 3, party: 2 }, tags: { party: 2 }, unlock: { chapter: 2 } },
+    cinnamon: { name: 'Cinnamon Whiskey', short: 'Cinnamon', price: 6, fillS: 1.1, buzz: 21, kind: 'shot', line: 'shot', cost: 1.1, intro: 80, color: '#d05020', likes: { party: 3, bach: 2, fans: 1.5 }, tags: { party: 2, dive: 1 }, unlock: { nights: 6 } },
     water: { name: 'Water', price: 0, fillS: 0.5, buzz: -20, kind: 'water', cost: 0, color: '#bfe6ff' },
     /* MIXED: two holds at the speed rail. The liquor first (liquorS), then the mixer to the top (fillS). */
     rumcoke: { name: 'Rum and Cola', of: ['rum', 'cola'], price: 7, liquorS: 0.9, fillS: 1.1, buzz: 18, kind: 'mixed', line: 'rail', cost: 1.5, mix: 0, color: '#4a2214', liquor: '#c98a3a', likes: { party: 1.3 } },
@@ -48,14 +52,49 @@ export const CONFIG = Object.freeze({
     whiskeyginger: { name: 'Whiskey Ginger', of: ['whiskey', 'ginger ale'], price: 8, liquorS: 0.9, fillS: 1.1, buzz: 18, kind: 'mixed', line: 'rail', cost: 2, intro: 120, color: '#c9893a', liquor: '#c98a3a', likes: { regular: 2, afterwork: 1.3 }, tags: { dive: 1, pub: 1 }, unlock: { chapter: 2 } },
     gintonic: { name: 'Gin and Tonic', of: ['gin', 'tonic'], price: 8, liquorS: 0.9, fillS: 1.0, buzz: 18, kind: 'mixed', line: 'rail', cost: 2, intro: 150, color: '#eaf4ea', liquor: '#f4f6ee', likes: { date: 2, afterwork: 1.5 }, tags: { lounge: 2 }, unlock: { chapter: 3 } },
     margarita: { name: 'Margarita', of: ['tequila', 'lime mix'], price: 9, liquorS: 0.9, fillS: 1.1, buzz: 19, kind: 'mixed', line: 'rail', cost: 2.4, intro: 180, color: '#cfe08a', liquor: '#efe3b0', likes: { bach: 3, party: 2, date: 1.3 }, tags: { party: 2 }, unlock: { chapter: 3 } },
+    /* WINE: one hold at the wine fridge, from the bottle into a wine glass. The Wine fridge opens two lines. */
+    housered:   { name: 'House Red', short: 'Red', price: 8, fillS: 1.4, buzz: 15, kind: 'wine', line: 'wine', cost: 1.6, color: '#6e1a2a', likes: { wine: 1.2, date: 1.3 }, tags: { wine: 2 } },
+    housewhite: { name: 'House White', short: 'White', price: 8, fillS: 1.4, buzz: 15, kind: 'wine', line: 'wine', cost: 1.6, color: '#e8dc96', likes: { wine: 1.2, afterwork: 1.3 }, tags: { wine: 2 } },
+    rose:       { name: 'Ros\u00e9', price: 9, fillS: 1.4, buzz: 15, kind: 'wine', line: 'wine', cost: 1.8, intro: 80, color: '#f2a0a8', likes: { bach: 2, date: 1.5 }, tags: { wine: 2, party: 1 } },
+    prosecco:   { name: 'Prosecco', price: 10, fillS: 1.2, buzz: 15, kind: 'wine', line: 'wine', cost: 2, intro: 120, color: '#f3e6a8', fizz: true, likes: { bach: 3, party: 1.5, wine: 1.2 }, tags: { wine: 1, party: 1 }, unlock: { nights: 4 } },
+    pinot:      { name: 'Pinot Noir', short: 'Pinot', price: 11, fillS: 1.5, buzz: 16, kind: 'wine', line: 'wine', cost: 2.4, intro: 150, color: '#7a2030', likes: { wine: 2, date: 1.5 }, tags: { wine: 3, lounge: 1 }, unlock: { vibe: { wine: 0.15 } } },
+    chard:      { name: 'Chardonnay', short: 'Chard', price: 10, fillS: 1.4, buzz: 15, kind: 'wine', line: 'wine', cost: 2.2, intro: 140, color: '#f0d478', likes: { wine: 2, afterwork: 1.3 }, tags: { wine: 2, lounge: 1 }, unlock: { nights: 6 } },
+    sauv:       { name: 'Sauvignon Blanc', short: 'Sauv Blanc', price: 10, fillS: 1.4, buzz: 15, kind: 'wine', line: 'wine', cost: 2.2, intro: 140, color: '#ecebb0', likes: { wine: 2, date: 1.3 }, tags: { wine: 3 }, unlock: { vibe: { wine: 0.15 } } },
+    cab:        { name: 'Cabernet', price: 12, fillS: 1.5, buzz: 17, kind: 'wine', line: 'wine', cost: 2.8, intro: 180, color: '#4e0f1e', likes: { wine: 2.5, regular: 1.1 }, tags: { wine: 3 }, unlock: { vibe: { wine: 0.2 } } },
+    champagne:  { name: 'Champagne', short: 'Bubbly', price: 16, fillS: 1.2, buzz: 15, kind: 'wine', line: 'wine', cost: 4, intro: 300, color: '#f6e9b8', fizz: true, likes: { bach: 3, wine: 1.5, date: 1.5 }, tags: { wine: 2, lounge: 2, party: 1 }, unlock: { chapter: 2 } },
+    /* THE TOP SHELF: one hold into a rocks glass, over a big cube (`ice`) or neat. The Top shelf opens two lines. */
+    bourbon: { name: 'Bourbon on the Rocks', short: 'Bourbon', price: 9, fillS: 1.0, buzz: 20, kind: 'rocks', line: 'rocks', cost: 2, ice: true, color: '#b8702a', likes: { regular: 1.5, afterwork: 1.3 }, tags: { pub: 1, lounge: 1 } },
+    scotch:  { name: 'Scotch, Neat', short: 'Scotch', price: 11, fillS: 1.0, buzz: 20, kind: 'rocks', line: 'rocks', cost: 2.6, color: '#c98a3a', likes: { regular: 1.3, cocktail: 1.2 }, tags: { lounge: 2 } },
+    irish:   { name: 'Irish Whiskey on the Rocks', short: 'Irish', price: 9, fillS: 1.0, buzz: 20, kind: 'rocks', line: 'rocks', cost: 2, intro: 90, ice: true, color: '#c68a3a', likes: { regular: 2, fans: 1.3 }, tags: { pub: 2 }, unlock: { nights: 3 } },
+    rye:     { name: 'Rye on the Rocks', short: 'Rye', price: 9, fillS: 1.0, buzz: 20, kind: 'rocks', line: 'rocks', cost: 2.2, intro: 100, ice: true, color: '#a8642a', likes: { afterwork: 1.5, cocktail: 1.3 }, tags: { pub: 1, cocktail: 1 }, unlock: { nights: 5 } },
+    mezcal:  { name: 'Mezcal, Neat', short: 'Mezcal', price: 11, fillS: 1.0, buzz: 21, kind: 'rocks', line: 'rocks', cost: 2.8, intro: 150, color: '#e8ddb8', likes: { cocktail: 2, party: 1.3 }, tags: { cocktail: 2 }, unlock: { chapter: 2 } },
+    cognac:  { name: 'Cognac', price: 14, fillS: 1.0, buzz: 19, kind: 'rocks', line: 'rocks', cost: 3.4, intro: 220, color: '#9a4a1a', likes: { wine: 1.3, date: 1.5 }, tags: { lounge: 3 }, unlock: { vibe: { lounge: 0.2 } } },
+    /* COCKTAILS: two holds at the cocktail station, the spirit (liquorS) then the rest (fillS), shaken or
+       stirred (`how`). `glass` is what it is served in. The Cocktail station opens two lines. */
+    oldfash:   { name: 'Old Fashioned', of: ['bourbon', 'bitters and sugar'], how: 'stir', glass: 'rocks', price: 12, liquorS: 0.9, fillS: 0.9, buzz: 20, kind: 'cocktail', line: 'shaker', cost: 2.4, color: '#b0602a', liquor: '#b8702a', likes: { cocktail: 2, regular: 1.3, afterwork: 1.3 }, tags: { cocktail: 2 } },
+    martini:   { name: 'Martini', of: ['gin', 'dry vermouth'], how: 'stir', glass: 'martini', price: 12, liquorS: 0.9, fillS: 0.9, buzz: 21, kind: 'cocktail', line: 'shaker', cost: 2.4, color: '#eef2e4', liquor: '#f4f6ee', likes: { cocktail: 2, date: 1.5 }, tags: { cocktail: 2 } },
+    mojito:    { name: 'Mojito', of: ['rum', 'lime and mint'], how: 'build', glass: 'tall', price: 11, liquorS: 0.9, fillS: 1.1, buzz: 19, kind: 'cocktail', line: 'shaker', cost: 2.2, intro: 120, color: '#cfe8b0', liquor: '#f2f2ec', likes: { cocktail: 1.5, bach: 2, party: 1.5 }, tags: { cocktail: 1, party: 1 } },
+    mule:      { name: 'Moscow Mule', short: 'Mule', of: ['vodka', 'ginger beer'], how: 'build', glass: 'mug', price: 11, liquorS: 0.9, fillS: 1.1, buzz: 19, kind: 'cocktail', line: 'shaker', cost: 2.2, intro: 120, color: '#e8d8a8', liquor: '#f2f2ec', likes: { afterwork: 1.5, fans: 1.3, cocktail: 1.3 }, tags: { cocktail: 1, pub: 1 } },
+    daiquiri:  { name: 'Daiquiri', of: ['rum', 'lime and sugar'], how: 'shake', glass: 'coupe', price: 11, liquorS: 0.9, fillS: 0.9, buzz: 20, kind: 'cocktail', line: 'shaker', cost: 2.2, intro: 120, color: '#eaf0c8', liquor: '#f2f2ec', likes: { cocktail: 1.5, date: 1.3 }, tags: { cocktail: 2 } },
+    cosmo:     { name: 'Cosmopolitan', short: 'Cosmo', of: ['vodka', 'cranberry and lime'], how: 'shake', glass: 'martini', price: 12, liquorS: 0.9, fillS: 0.9, buzz: 20, kind: 'cocktail', line: 'shaker', cost: 2.4, intro: 140, color: '#e0506a', liquor: '#f2f2ec', likes: { bach: 3, date: 1.5 }, tags: { cocktail: 2, party: 1 } },
+    spritz:    { name: 'Aperol Spritz', short: 'Spritz', of: ['Aperol', 'prosecco'], how: 'build', glass: 'wine', price: 11, liquorS: 0.9, fillS: 1.1, buzz: 16, kind: 'cocktail', line: 'shaker', cost: 2.2, intro: 140, color: '#f07a2a', liquor: '#f07a2a', likes: { wine: 2, date: 2, bach: 1.5 }, tags: { cocktail: 1, wine: 1 } },
+    sour2:     { name: 'Whiskey Sour', short: 'Sour', of: ['whiskey', 'lemon and egg white'], how: 'shake', glass: 'rocks', price: 12, liquorS: 0.9, fillS: 0.9, buzz: 20, kind: 'cocktail', line: 'shaker', cost: 2.4, intro: 150, color: '#e8c070', liquor: '#c98a3a', likes: { cocktail: 2, regular: 1.3 }, tags: { cocktail: 2, pub: 1 } },
+    negroni:   { name: 'Negroni', of: ['gin', 'Campari and vermouth'], how: 'stir', glass: 'rocks', price: 12, liquorS: 0.9, fillS: 0.9, buzz: 21, kind: 'cocktail', line: 'shaker', cost: 2.6, intro: 160, color: '#c0302a', liquor: '#f4f6ee', likes: { cocktail: 2.5, wine: 1.3 }, tags: { cocktail: 3 }, unlock: { vibe: { cocktail: 0.15 } } },
+    espresso:  { name: 'Espresso Martini', short: 'Espresso', of: ['vodka', 'espresso'], how: 'shake', glass: 'martini', price: 13, liquorS: 0.9, fillS: 0.9, buzz: 20, kind: 'cocktail', line: 'shaker', cost: 2.8, intro: 180, color: '#3a2216', liquor: '#f2f2ec', likes: { cocktail: 2.5, party: 2, bach: 1.5 }, tags: { cocktail: 2, party: 1 }, unlock: { nights: 10 } },
+    manhattan: { name: 'Manhattan', of: ['rye', 'sweet vermouth'], how: 'stir', glass: 'coupe', price: 13, liquorS: 0.9, fillS: 0.9, buzz: 21, kind: 'cocktail', line: 'shaker', cost: 2.8, intro: 200, color: '#7a2a1a', liquor: '#a8642a', likes: { cocktail: 2, regular: 1.2 }, tags: { cocktail: 2, lounge: 2 }, unlock: { vibe: { cocktail: 0.2 } } },
     /* FOOD: fired at the kitchen pass, picked up when it is ready. It sells, and it slows the buzz. */
     wings: { name: 'Wings', price: 9, buzz: -10, kind: 'food', cost: 0, color: '#c0502a' },
     fries: { name: 'Fries', price: 5, buzz: -8, kind: 'food', cost: 0, color: '#e8b84a' },
+    /* a board is put together, not cooked (cookS), once the bar has the Charcuterie boards */
+    charcuterie: { name: 'Charcuterie', price: 18, buzz: -12, kind: 'food', cost: 0, cookS: 5, color: '#c87850', likes: { wine: 4, date: 2.5, cocktail: 1.5 } },
   },
-  /* the lines on the bar, and what each starts with. tap2 opens with the third tap, the rail with the mixers. */
+  /* the lines on the bar, and what each starts with. tap2 opens with the third tap, the rail with the mixers,
+     and each of the others with its upgrade (`needs`). `family` is the kind of drink a line pours. */
   menu: {
-    lines: { tap0: 'tap', tap1: 'tap', tap2: 'tap', shot: 'shot', mix0: 'rail', mix1: 'rail' },
-    start: { tap0: 'lager', tap1: 'amber', tap2: 'dark', shot: 'shot', mix0: 'rumcoke', mix1: 'vodsoda' },
+    lines: { tap0: 'tap', tap1: 'tap', tap2: 'tap', shot: 'shot', mix0: 'rail', mix1: 'rail', wine0: 'wine', wine1: 'wine', rocks0: 'rocks', rocks1: 'rocks', ck0: 'shaker', ck1: 'shaker' },
+    start: { tap0: 'lager', tap1: 'amber', tap2: 'dark', shot: 'shot', mix0: 'rumcoke', mix1: 'vodsoda', wine0: 'housered', wine1: 'housewhite', rocks0: 'bourbon', rocks1: 'scotch', ck0: 'oldfash', ck1: 'martini' },
+    needs: { tap2: 'tap3', mix0: 'mixers', mix1: 'mixers', wine0: 'wine', wine1: 'wine', rocks0: 'shelf', rocks1: 'shelf', ck0: 'cocktails', ck1: 'cocktails' },
+    family: { tap: 'beer', shot: 'shot', rail: 'mixed', wine: 'wine', rocks: 'rocks', shaker: 'cocktail' },
     flags: { gusFriend: 'Gus has to trust you' },
   },
   pour: {
@@ -83,14 +122,16 @@ export const CONFIG = Object.freeze({
      (base + sum of share * weight); fans and date night walk in only when the room calls them,
      `n` of them at a full share. `start` is the room as your uncle left it. */
   vibes: {
-    names: { sports: 'Sports bar', dive: 'Dive', lounge: 'Lounge', pub: 'Pub', party: 'Party spot' },
+    names: { sports: 'Sports bar', dive: 'Dive', lounge: 'Lounge', pub: 'Pub', party: 'Party spot', wine: 'Wine bar', cocktail: 'Cocktail bar' },
     start: { dive: 4, pub: 2 },
+    menuWeight: 1,   // a drink on the menu adds its tags this many times
     crowd: {
       regular:   { base: 0.3, dive: 1.0, pub: 0.6 },
       afterwork: { base: 0.85, pub: 0.6, sports: 0.4 },
-      party:     { base: 0.75, party: 1.6, dive: 0.2 },
+      party:     { base: 0.75, party: 1.6, dive: 0.2, wine: -1.2 },   // a wine bar draws fewer of the party crowd
     },
-    walkIn: { fans: { tag: 'sports', n: 10, from: 30, to: 330, group: [2, 4] }, date: { tag: 'lounge', n: 10, from: 30, to: 300, group: [2, 2] } },
+    walkIn: { fans: { tag: 'sports', n: 10, from: 30, to: 330, group: [2, 4] }, date: { tag: 'lounge', n: 10, from: 30, to: 300, group: [2, 2] },
+      wine: { tag: 'wine', n: 30, from: 20, to: 300, group: [2, 4] }, cocktail: { tag: 'cocktail', n: 30, from: 60, to: 360, group: [2, 4] } },
   },
 
   /* THE WEEK. Night 1 is a Monday. Each day brings its own crowd (arrivals times `crowd`), and the
@@ -437,12 +478,16 @@ export const CONFIG = Object.freeze({
     drinkS: [13, 19],     // one drink, start to finish
     tipRate: 0.2,         // of the tab, at a perfect pour and fresh
     kinds: {
-      regular:   { label: 'Regular', patience: 1.4, buzz: 0.8, drinks: [3, 4], tip: 1.2, shots: 0, mixed: 0.1, food: 0.15, drove: 0.5 },
-      afterwork: { label: 'After work', patience: 1.0, buzz: 1.0, drinks: [2, 3], tip: 1.0, shots: 0.1, mixed: 0.3, food: 0.25, drove: 0.6 },
-      date:      { label: 'Date night', patience: 1.3, buzz: 0.7, drinks: [2, 3], tip: 1.5, shots: 0, mixed: 0.7, food: 0.3, drove: 0.6, hatesLoud: 2 },
-      fans:      { label: 'Fans', patience: 1.0, buzz: 1.1, drinks: [3, 5], tip: 1.1, shots: 0.15, mixed: 0.05, food: 0.35, drove: 0.5 },
-      bach:      { label: 'Bachelorette party', patience: 0.9, buzz: 1.4, drinks: [4, 6], tip: 1.6, shots: 0.6, mixed: 0.3, food: 0.1, drove: 0 },
-      party:     { label: 'Party crowd', patience: 0.8, buzz: 1.35, drinks: [4, 5], tip: 1.4, shots: 0.4, mixed: 0.3, food: 0.2, drove: 0.4 },
+      /* `orders`: how much each crowd leans to each kind of drink the bar has on (CONFIG.menu.family) */
+      regular:   { label: 'Regular', patience: 1.4, buzz: 0.8, drinks: [3, 4], tip: 1.2, food: 0.15, drove: 0.5, orders: { beer: 0.9, mixed: 0.1, rocks: 0.3, wine: 0.05, cocktail: 0.05 } },
+      afterwork: { label: 'After work', patience: 1.0, buzz: 1.0, drinks: [2, 3], tip: 1.0, food: 0.25, drove: 0.6, orders: { beer: 0.63, shot: 0.07, mixed: 0.3, rocks: 0.2, wine: 0.25, cocktail: 0.3 } },
+      date:      { label: 'Date night', patience: 1.3, buzz: 0.7, drinks: [2, 3], tip: 1.5, food: 0.3, drove: 0.6, hatesLoud: 2, orders: { beer: 0.3, mixed: 0.7, rocks: 0.1, wine: 1, cocktail: 1 } },
+      fans:      { label: 'Fans', patience: 1.0, buzz: 1.1, drinks: [3, 5], tip: 1.1, food: 0.35, drove: 0.5, orders: { beer: 0.8, shot: 0.15, mixed: 0.05, rocks: 0.1, cocktail: 0.05 } },
+      bach:      { label: 'Bachelorette party', patience: 0.9, buzz: 1.4, drinks: [4, 6], tip: 1.6, food: 0.1, drove: 0, orders: { beer: 0.28, shot: 0.42, mixed: 0.3, wine: 0.5, cocktail: 0.8 } },
+      party:     { label: 'Party crowd', patience: 0.8, buzz: 1.35, drinks: [4, 5], tip: 1.4, food: 0.2, drove: 0.4, orders: { beer: 0.42, shot: 0.28, mixed: 0.3, cocktail: 0.3, wine: 0.05 } },
+      /* they walk in when the menu calls them: a wine list, a cocktail menu */
+      wine:      { label: 'Wine crowd', patience: 1.5, buzz: 0.6, drinks: [2, 3], tip: 1.5, food: 0.45, drove: 0.6, hatesLoud: 1.5, orders: { wine: 4, cocktail: 0.6, rocks: 0.3, beer: 0.3 } },
+      cocktail:  { label: 'Cocktail crowd', patience: 1.1, buzz: 1.0, drinks: [2, 4], tip: 1.6, food: 0.2, drove: 0.4, orders: { cocktail: 4, rocks: 1, mixed: 0.6, wine: 0.4, beer: 0.3, shot: 0.2 } },
     },
   },
 
@@ -540,24 +585,24 @@ export const CONFIG = Object.freeze({
       oldwood:  { name: 'Old worn planks', cost: 0, vibe: 0, tags: { pub: 1, dive: 1 } },
       checker:  { name: 'Red checker', cost: 150, vibe: 1, tags: { dive: 2 } },
       planks:   { name: 'Pine planks', cost: 300, vibe: 2, tags: { pub: 2 } },
-      tile:     { name: 'Black and white tile', cost: 350, vibe: 2, tags: { lounge: 1, dive: 1 } },
+      tile:     { name: 'Black and white tile', cost: 350, vibe: 2, tags: { lounge: 1, dive: 1, cocktail: 1 } },
       concrete: { name: 'Sealed concrete', cost: 150, vibe: 1, tags: { dive: 2 } },
-      terrazzo: { name: 'Terrazzo', cost: 600, vibe: 3, tags: { lounge: 2 } },
+      terrazzo: { name: 'Terrazzo', cost: 600, vibe: 3, tags: { lounge: 2, wine: 1 } },
       taxi:     { name: 'Taxi checker', cost: 0, vibe: 4, unlock: 'rides', tags: { party: 2, dive: 1 } },
     },
     walls: {
       brick:  { name: 'Old brick', cost: 0, vibe: 0, tags: { dive: 2 } },
       wood:   { name: 'Dark wood paneling', cost: 400, vibe: 2, tags: { pub: 3 } },
       tin:    { name: 'Pressed tin', cost: 500, vibe: 3, tags: { pub: 1, dive: 1 } },
-      damask: { name: 'Red damask', cost: 450, vibe: 2, tags: { lounge: 3 } },
+      damask: { name: 'Red damask', cost: 450, vibe: 2, tags: { lounge: 2, wine: 1 } },
       chalk:  { name: 'Chalkboard', cost: 350, vibe: 2, tags: { pub: 2 } },
-      gold:   { name: 'Gold leaf', cost: 0, vibe: 5, unlock: 'clean', tags: { lounge: 3, party: 1 } },
+      gold:   { name: 'Gold leaf', cost: 0, vibe: 5, unlock: 'clean', tags: { lounge: 3, party: 1, cocktail: 1 } },
     },
     bartop: {
       walnut: { name: 'Walnut', cost: 0, vibe: 0, tags: { pub: 1 } },
       oak:    { name: 'Oak', cost: 300, vibe: 1, tags: { pub: 2 } },
-      zinc:   { name: 'Zinc', cost: 500, vibe: 2, tags: { dive: 1, lounge: 1 } },
-      marble: { name: 'Marble', cost: 700, vibe: 3, tags: { lounge: 3 } },
+      zinc:   { name: 'Zinc', cost: 500, vibe: 2, tags: { dive: 1, lounge: 1, cocktail: 1 } },
+      marble: { name: 'Marble', cost: 700, vibe: 3, tags: { lounge: 2, wine: 1 } },
       copper: { name: 'Hammered copper', cost: 0, vibe: 4, unlock: 'pints', tags: { pub: 2 } },
     },
     stools: {
@@ -635,6 +680,12 @@ export const CONFIG = Object.freeze({
       tv:      { name: 'TV', blurb: 'The game is on. More walk in.', cost: 450, order: 3, arrive: 1.2, tags: { sports: 3 } },
       mixers:  { name: 'Mixers', blurb: 'A soda gun and a speed rail. Rum and cola, vodka soda.', cost: 500, order: 4, chapter: 2, tags: { lounge: 2 } },
       kitchen: { name: 'Kitchen', blurb: 'Wings and fries. Food sells, and it slows the buzz.', cost: 900, order: 5, chapter: 2, tags: { sports: 1, pub: 1 } },
+      /* WHAT YOU POUR DECIDES WHAT YOU ARE (the owner, 2026-12-03). Each opens two lines on the menu. They are a
+         direction, not a must, so the goal line never pushes them (`pick`). */
+      shelf:     { name: 'Top shelf', blurb: 'Good bottles and a big cube of ice. Bourbon on the rocks, scotch neat.', cost: 400, order: 6, pick: true, tags: { lounge: 1 } },
+      wine:      { name: 'Wine fridge', blurb: 'A cold case and real stemware. A house red and a house white.', cost: 450, order: 7, pick: true, tags: { wine: 5 } },
+      cocktails: { name: 'Cocktail station', blurb: 'Shakers, bitters, fresh limes. An Old Fashioned and a Martini.', cost: 650, order: 8, chapter: 2, pick: true, tags: { cocktail: 6 } },
+      boards:    { name: 'Charcuterie boards', blurb: 'Meats, cheese and bread. The wine crowd orders them.', cost: 350, order: 9, chapter: 2, pick: true, tags: { wine: 2 }, unlock: { builds: ['kitchen', 'wine'], vibe: { wine: 0.2 } } },
     },
   },
 });

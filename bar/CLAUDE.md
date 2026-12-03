@@ -49,6 +49,11 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
 - **One big game, told as a story** (the owner, 2026-12-01). Chapters open on cheers earned and nights
   played, never on buying alone, and run on in seasons. The morning card is a sim command (`pick`), its
   cards and effects live in `config.js` (`story`), and every choice shows what it does before you pick.
+- **What you pour decides what you are** (the owner, 2026-12-03: "the type of bar you are also depends on what
+  drinks you decide to sell. Which also impacts your crowd"). Every drink fits a line (`menu.lines`), each line
+  opens with its upgrade, drink tags feed the vibe, and each crowd orders by its `orders` weights. A wine list
+  draws the wine crowd, cocktails the cocktail crowd. Charcuterie waits on the kitchen and the wine fridge.
+  A new pub still reads as a dive. `bar/test/drinks.test.mjs` holds it.
 - **The menu is part of the layout** (`layout.menu`, `layout.stocked`), changed by the `menu` command after
   hours, so a replay pours the same drinks. Stations find their drink through the map, never by a fixed id.
 - **You take the order** (the owner, 2026-12-03: "you should have to take the person's order before seeing
