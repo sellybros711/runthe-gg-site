@@ -14,12 +14,12 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=12';
+import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=13';
 import { createPeople } from './people.js?v=6';
-import { createPov } from './pov.js?v=21';
+import { createPov } from './pov.js?v=22';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite } from './look.js?v=2';
-import { buildMap, cellsOf, seatsOf } from './map.js?v=10';
+import { buildMap, cellsOf, seatsOf } from './map.js?v=11';
 
 const TAU = Math.PI * 2;
 const C = {
@@ -416,10 +416,32 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     pov.setShelf(Object.values(st).map(b => ({ ...b, level: 1 - (b.used % poursOf(b.style)) / poursOf(b.style) })));
   }
 
+  /* BOUGHT GLASSES (the owner, 2026-12-03: "buy more glasses to raise your capacity"): every set you buy stands on
+     the open shelf over the washer, upside down, a row per kind. One shelf plank, one instanced draw for the glass. */
+  const glassShelf = new THREE.Group(); scene.add(glassShelf);
+  const shelfGlass = new THREE.MeshPhysicalMaterial({ color: 0xe8f4f8, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.55, envMap: env, envMapIntensity: 1.2 });
+  let glassKey = '';
+  function boughtGlasses(S) {
+    if (!map) return;
+    const buy = S.glassBuy || {}, key = JSON.stringify(buy) + map.stations.wash.y;
+    if (key === glassKey) return; glassKey = key;
+    while (glassShelf.children.length) { const c = glassShelf.children.pop(); if (c.geometry) c.geometry.dispose(); }
+    const kinds = Object.keys(cfg.glasses.racks).filter(g => buy[g] > 0);
+    if (!kinds.length) return;
+    const y0 = map.stations.wash.y, rows = kinds.map(g => buy[g] * cfg.glasses.buy.n), n = rows.reduce((a, b) => a + b, 0);
+    /* four kinds to a shelf, a second shelf above for the rest; a kind stacks up in layers of 16 */
+    const wood = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.7 }), pg = new THREE.BoxGeometry(0.34, 0.04, 1.36);
+    for (let t = 0; t <= Math.floor((kinds.length - 1) / 4); t++) { const pl = new THREE.Mesh(pg, wood); pl.position.set(W(0.2), 2.3 + t * 0.45, Zof(y0)); glassShelf.add(pl); }
+    const inst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.026, 0.1, 10, 1, true), shelfGlass, n);
+    const m = new THREE.Matrix4(); let k = 0;
+    rows.forEach((cnt, r) => { for (let i = 0; i < cnt; i++) { const col = i % 16, lay = Math.floor(i / 16); m.makeTranslation(W(0.09 + (r % 4) * 0.075), 2.37 + Math.min(lay, 3) * 0.1 + Math.floor(r / 4) * 0.45, Zof(y0 - 0.6 + col * 0.08)); inst.setMatrixAt(k++, m); } });
+    inst.instanceMatrix.needsUpdate = true; glassShelf.add(inst);
+  }
+
   function draw(S, ctx, time, ui) {
     frameDt = Math.min(0.1, time - lastT || 0.016); lastT = time; clock = time; frameNo++;
     sync(S.layout, time, ui && ui.settle);
-    stockBottles(S);
+    stockBottles(S); boughtGlasses(S);
     const P = S.player;
     ng = 0; nt = 0; people.begin();
     /* THE OPENING (main.js): a scene of the bar's past and present with its own cast, in place of the night */
@@ -460,7 +482,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       if (V.path.length) { const [tx, ty] = V.path[0]; vy = Math.atan2(tx - V.x, V.y - ty); }
       /* the server in a red polo, the bartender in a blue one */
       const bt = V.role === 'bartender', sec = V.role === 'security', bb = V.role === 'barback';
-      putFigure(V.role, V.x, V.y, sec && !V.path.length ? 0 : vy, V.walking ? 'walk' : V.pour ? 'pour' : V.tray.length ? 'carry' : 'stand', time, 0, bt ? 9002 : sec ? 9003 : bb ? 9004 : 9001, { shirt: bt ? 0x24508f : sec ? 0x111111 : bb ? 0x3f6b3a : 0xb8262b, pants: 0x1c1c1c, apron: !sec, carry: V.tray.map(c => c.d), trayAlways: !bt });
+      putFigure(V.role, V.x, V.y, sec && !V.path.length ? 0 : vy, V.walking ? 'walk' : V.pour ? 'pour' : V.tray.length ? 'carry' : 'stand', time, 0, V.look != null ? V.look : bt ? 9002 : sec ? 9003 : bb ? 9004 : 9001, { shirt: bt ? 0x24508f : sec ? 0x111111 : bb ? 0x3f6b3a : 0xb8262b, pants: 0x1c1c1c, apron: !sec, carry: V.tray.map(c => c.d), trayAlways: !bt });
     }
     /* the patrons */
     const seatList = ctx.seats;

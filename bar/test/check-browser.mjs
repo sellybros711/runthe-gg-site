@@ -214,8 +214,11 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const canBuy = await page.evaluate(id => window.__bar.summary().cash >= window.__bar.ctx().cfg.economy.upgrades[id].cost, cheap);
   const pad = await page.evaluate(id => { const p = window.__bar.ctx().map.pads[id]; return window.__bar.project(p.x, p.y, 0); }, cheap);
   if (vp.hasTouch) await page.touchscreen.tap(pad.x, pad.y); else await page.mouse.click(pad.x, pad.y);
-  await page.waitForFunction(() => document.getElementById('padCard').classList.contains('on'), null, { timeout: 8000 }).catch(() => {});
-  ok(await page.evaluate(() => document.getElementById('padCard').classList.contains('on')), name + ': standing on a pad did not open its card');
+  /* the cheapest pad can be at the far end of the lane (Extra glassware, by the washer): on a slow runner that walk
+     outlasts a fixed wait, so wait for the card or for the walk to end, whichever comes first */
+  await page.waitForFunction(() => document.getElementById('padCard').classList.contains('on') || (!window.__bar.state().player.walking && !window.__bar.state().player.path.length), null, { timeout: 40000, polling: 100 }).catch(() => {});
+  await page.waitForFunction(() => document.getElementById('padCard').classList.contains('on'), null, { timeout: 2000 }).catch(() => {});
+  ok(await page.evaluate(() => document.getElementById('padCard').classList.contains('on')), name + ': standing on a pad did not open its card (' + await page.evaluate(() => { const P = window.__bar.state().player; return P.x.toFixed(2) + ',' + P.y.toFixed(2); }) + ')');
   if (canBuy) {
     await tap('#buyBtn');
     await page.waitForFunction(id => !!window.__bar.state().built[id], cheap, { timeout: 5000 }).catch(() => {});
@@ -233,6 +236,17 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(await page.evaluate(() => { const c = window.__bar.ctx().cfg; return document.getElementById('decoList').textContent.includes('Rent is $' + c.rent.base + ', every ' + c.week.days[c.rent.day]); }), name + ': the Events tab does not say what the rent is and when');
   ok(await page.evaluate(() => /Super Bowl Sunday/.test(document.getElementById('decoList').textContent) && /3 TVs \(you have 0\)/.test(document.getElementById('decoList').textContent)), name + ': the big nights list does not show what the Super Bowl needs');
   /* the menu: every line, what each pours, and a drink that is not open yet says what it needs */
+  /* staff (the owner, 2026-12-03: recruiting): an ad for a barback brings applicants with their own ratings; hiring one pays their fee */
+  await tap('#decoTabs button[data-tab="staff"]', () => !!document.querySelector('#decoList button.item[data-find="barback"]'));
+  await tap('button.item[data-find="barback"]', () => !!document.querySelector('button.item[data-ad="barback:paper"]'));
+  await tap('button.item[data-ad="barback:paper"]', () => !!window.__bar.state().applicants);
+  await page.waitForFunction(() => document.querySelectorAll('#decoList .cand[data-pick]').length > 0, null, { timeout: 5000 }).catch(() => {});
+  const cands = await page.evaluate(() => ({ n: window.__bar.ctx().cfg.recruit.ads.paper.n, bars: [...document.querySelectorAll('#decoList .cand[data-pick]')].map(b => b.querySelectorAll('.st').length) }));
+  ok(cands.bars.length === cands.n && cands.bars.every(k => k === 2), name + ': the paper ad did not show its applicants with their ratings (' + JSON.stringify(cands) + ')');
+  const who = await page.evaluate(() => window.__bar.state().applicants.list[0]);
+  await tap('#decoList .cand[data-pick="barback:0"]', () => !!window.__bar.state().hires.barback);
+  ok(await page.evaluate(n => window.__bar.state().crew.barback && window.__bar.state().crew.barback.name === n, who.name), name + ': hiring the first applicant did not put them on staff');
+  ok(await page.evaluate(() => !!document.querySelector('#decoList button.item[data-glass="pint"]')), name + ': the Staff tab does not sell pints');
   await tap('#decoTabs button[data-tab="menu"]', () => document.querySelectorAll('#decoList .ln').length === Object.keys(window.__bar.ctx().cfg.menu.lines).length);
   ok(await page.evaluate(() => /Tap 1\s*Lager/.test(document.querySelector('#decoList .ln[data-line="tap0"]').textContent) && /nights in/.test(document.querySelector('button.item[data-menu="tap0:wheat"]').textContent) && !!document.querySelector('button.item[data-menu="tap0:wheat"].locked')), name + ': the menu does not show the lines, or the wheat beer is not locked with its checklist');
   await tap('#decoList .ln[data-line="shot"]', () => !!document.querySelector('button.item[data-menu="shot:tequila"]'));

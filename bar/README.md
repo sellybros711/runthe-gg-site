@@ -237,6 +237,20 @@ holds that. Launching is one deliberate commit that flips two flags in that file
   shows the same bottles on its back shelf.
 - `bar/test/sim.test.mjs` holds the recipe score and the glass counts.
 
+## Recruiting and buying glasses (2026-12-03)
+
+- **Recruiting.** The Staff tab (after hours). For a role you can hire, Find lists the ads in `config.js`
+  `recruit.ads`: each has a cost, a number of applicants and a rating range. `advertise` pays it and draws the
+  applicants from the bar's seed, so a replay draws the same people. A new ad replaces the list. Each applicant
+  rates 1-10 on the role's `stats` and asks a fee and wage that follow their average (`recruit.fee`,
+  `recruit.wage`). `hire` with an index pays the fee and keeps them in `bar.crew`.
+- **What a rating does.** `lean(cfg, st, k)` is 1 at `recruit.mid`, and moves by `recruit[k]` a point. Speed walks
+  faster (or cooks faster). Skill pours better and thinks sooner (or earns a better tip on food). Charm earns
+  tips, and for Security it calms the room. Each hire looks like their own person (`look`).
+- **Glasses.** `glasses` buys `glasses.buy.n` of one kind for its `cost`, while `glassBuy[kind]` is under
+  `glassSpace` (`buy.space`, plus `buy.perRoom` for every expansion). The sets you bought stand on a shelf over
+  the washer.
+
 ## Scripts
 
 ```

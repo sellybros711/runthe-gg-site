@@ -60,6 +60,14 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   empties go to the glass washer, and the goal line says when you are about to run out. The bottles on the bar
   are real bottle shapes and show exactly your stock (the owner: "what is in stock should actually reflect what
   you have in stock"). `bar/test/sim.test.mjs` holds it.
+- **You recruit your staff** (the owner, 2026-12-03: "you pay recruiters to go out and look for hires, and they come back
+  with a list of employees that have different strengths and weaknesses"). After hours you pay for an ad (`advertise`):
+  a better ad brings more and better applicants (`recruit.ads`). Each has their own ratings, fee and wage, and hiring one
+  (`hire` with their place in the list) pays the fee on top. Ratings change how the hire plays (`lean`), and an older
+  hire with no ratings is an average one. `bar/test/sim.test.mjs` holds it.
+- **You buy glasses as you grow** (the owner, 2026-12-03: "buy more glasses to raise your capacity as you expand your
+  bar"). `glasses` buys a set of one kind while the shelves have room. Every room you expand into adds room. What
+  you bought stands on the shelf over the washer.
 - **The menu is part of the layout** (`layout.menu`, `layout.stocked`), changed by the `menu` command after
   hours, so a replay pours the same drinks. Stations find their drink through the map, never by a fixed id.
 - **You take the order** (the owner, 2026-12-03: "you should have to take the person's order before seeing
