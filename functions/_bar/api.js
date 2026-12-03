@@ -63,6 +63,8 @@ export function claimable(bar, cfg = CONFIG) {
   if (JSON.stringify(b).length > cfg.claim.maxBytes) return null;
   for (const id in b.built) if (!cfg.economy.upgrades[id]) return null;
   for (const id in b.hires) if (!cfg.hires[id]) return null;
+  for (const id in b.crew) { const c = b.crew[id]; if (!cfg.hires[id] || !c || typeof c !== 'object' || !num(c.wage, 0, cfg.hires[id].wage * 3)) return null; for (const k in c.st || {}) if (!num(c.st[k], 1, 10)) return null; }
+  for (const id in b.glassBuy) if (!cfg.glasses.racks[id] || !num(b.glassBuy[id], 0, 50)) return null;
   if (!b.chap || !Number.isInteger(b.chap.n) || b.chap.n < 1 || b.chap.n > cfg.chapters[cfg.chapters.length - 1].n) return null;
   return b;
 }

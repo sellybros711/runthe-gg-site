@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 21,
+  version: 22,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -137,11 +137,16 @@ export const CONFIG = Object.freeze({
      A drink goes out in a clean glass from its rack. A guest sets the empty down when they finish it, and you
      pick it up when you visit their seat (up to `carry` in your free hand). Empties go into the glass washer:
      a cycle washes up to `cap` for `washS` seconds, then the clean rack waits for you to put it up. Every night
-     starts with every rack clean. The Extra glassware adds `more` to each rack. Water goes in a plastic cup. */
+     starts with every rack clean. The Extra glassware adds `more` to each rack. Water goes in a plastic cup.
+     BUYING GLASSES (the owner, 2026-12-03: "you should be able to buy more glasses to raise your capacity as you
+     expand your bar"). After hours, `buy` more of one kind, `n` at a time for its `cost`. The shelves hold `space`
+     sets of each kind, and every room you expand into holds `perRoom` more. */
   glasses: {
-    racks: { pint: { name: 'pints', n: 12 }, shot: { name: 'shot glasses', n: 10 }, tall: { name: 'tall glasses', n: 8 },
-      rocks: { name: 'rocks glasses', n: 8 }, stem: { name: 'stemware', n: 8 }, mug: { name: 'copper mugs', n: 6 } },
+    racks: { pint: { name: 'pints', one: 'Pints', n: 12, cost: 30 }, shot: { name: 'shot glasses', one: 'Shot glasses', n: 10, cost: 20 },
+      tall: { name: 'tall glasses', one: 'Tall glasses', n: 8, cost: 25 }, rocks: { name: 'rocks glasses', one: 'Rocks glasses', n: 8, cost: 30 },
+      stem: { name: 'stemware', one: 'Stemware', n: 8, cost: 40 }, mug: { name: 'copper mugs', one: 'Copper mugs', n: 6, cost: 45 } },
     carry: 8, cap: 24, washS: 14, more: 6,
+    buy: { n: 4, space: 2, perRoom: 2 },
   },
 
   pour: {
@@ -583,12 +588,40 @@ export const CONFIG = Object.freeze({
   /* HIRES. A hire runs part of the bar for you, a little slower than you.
      Hired after hours, paid every night they work. The server takes the
      tables (not the stools): pours, runs drinks, waters the sloppy, closes tabs. */
+  /* cost and wage are what an average hire asks; a recruit's own fee and wage follow their ratings (`recruit`).
+     `stats` are the ratings that matter for the role, and `does` says what each one does for them. */
   hires: {
-    server:    { name: 'Server', blurb: 'Runs the tables for you. Paid each night.', cost: 400, wage: 50, speed: 0.8, pourQ: 0.9, think: 1.0, works: 'tables', unlock: { tables: 2 } },
-    bartender: { name: 'Bartender', blurb: 'Works the stools with you. Paid each night.', cost: 600, wage: 70, speed: 0.8, pourQ: 0.9, think: 1.0, works: 'stools', chapter: 2, unlock: { stools: 8 } },
-    security:  { name: 'Security', blurb: 'Walks trouble out the door. Fewer fights start.', cost: 700, wage: 60, speed: 0.9, works: 'trouble', chapter: 2 },
-    cook:      { name: 'Cook', blurb: 'Fires the food the moment it is ordered.', cost: 500, wage: 40, needs: 'kitchen', chapter: 2 },
-    barback:   { name: 'Barback', blurb: 'Clears the empties and runs the glass washer. Paid each night.', cost: 250, wage: 25, speed: 0.85, think: 1.0, works: 'mess' },
+    server:    { name: 'Server', blurb: 'Runs the tables for you.', cost: 400, wage: 50, speed: 0.8, pourQ: 0.9, think: 1.0, works: 'tables', unlock: { tables: 2 },
+      stats: ['speed', 'skill', 'charm'], does: { speed: 'walks', skill: 'pours', charm: 'tips' } },
+    bartender: { name: 'Bartender', blurb: 'Works the stools with you.', cost: 600, wage: 70, speed: 0.8, pourQ: 0.9, think: 1.0, works: 'stools', chapter: 2, unlock: { stools: 8 },
+      stats: ['speed', 'skill', 'charm'], does: { speed: 'walks', skill: 'pours', charm: 'tips' } },
+    security:  { name: 'Security', blurb: 'Walks trouble out the door. Fewer fights start.', cost: 700, wage: 60, speed: 0.9, works: 'trouble', chapter: 2,
+      stats: ['speed', 'charm'], does: { speed: 'gets there', charm: 'calms the room' } },
+    cook:      { name: 'Cook', blurb: 'Fires the food the moment it is ordered.', cost: 500, wage: 40, needs: 'kitchen', chapter: 2,
+      stats: ['speed', 'skill'], does: { speed: 'cooks fast', skill: 'food tips' } },
+    barback:   { name: 'Barback', blurb: 'Clears the empties and runs the glass washer.', cost: 250, wage: 25, speed: 0.85, think: 1.0, works: 'mess',
+      stats: ['speed', 'skill'], does: { speed: 'walks', skill: 'thinks ahead' } },
+  },
+  /* RECRUITING (the owner, 2026-12-03: "you pay recruiters to go out and look for hires, and they come back with a
+     list of employees that have different strengths and weaknesses... based on what you choose decides the level of
+     candidates"). After hours: pick a role and how to look. The ad is paid up front. It brings `n` applicants, each
+     rating from `lo` to `hi` (out of 10) on the role's stats. Hiring one pays their own fee on top. A rating of `mid`
+     is an average hire; each point above or below moves what it does by its rate here (speed, skill, charm). An
+     applicant's fee and wage scale with their average rating: cost * (fee[0] + fee[1] * avg). A new ad replaces the
+     list, and the list keeps until you hire from it. */
+  recruit: {
+    ads: {
+      sign:   { name: 'Help wanted sign', blurb: 'Taped in the window. Whoever walks by.', cost: 20, n: 2, lo: 1, hi: 6 },
+      paper:  { name: 'Local paper', blurb: 'A small ad in the classifieds.', cost: 80, n: 3, lo: 2, hi: 7 },
+      online: { name: 'Job site', blurb: 'More people see it. Better ones apply.', cost: 180, n: 4, lo: 3, hi: 8 },
+      agency: { name: 'Hospitality recruiter', blurb: 'A pro brings you the best in town.', cost: 450, n: 3, lo: 5, hi: 10, chapter: 2 },
+    },
+    mid: 5, speed: 0.05, skill: 0.06, charm: 0.05,
+    fee: [0.4, 0.12], wage: [0.6, 0.08],
+    names: { speed: 'Speed', skill: 'Skill', charm: 'Charm' },
+    good: { speed: 'Quick on their feet.', skill: 'Knows the job cold.', charm: 'People love them.' },
+    bad: { speed: 'Slow on their feet.', skill: 'Still learning.', charm: 'Not a talker.' },
+    goodAt: 8, badAt: 3,
   },
   /* TRAINING (the owner, 2026-12-03: "maybe you can upgrade your staff so that they can handle tasks
      autonomously"). Once, after hours: a trained hire is quicker, and the server and the bartender

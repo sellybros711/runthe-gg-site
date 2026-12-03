@@ -12,12 +12,12 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=23';
-import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=10';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize } from './sim.js?v=23';
-import { makeBot } from './bot.js?v=21';
-import { createStore } from './store.js?v=15';
-import { createRenderer, wearOpts } from './render.js?v=25';
+import { CONFIG, GAME } from './config.js?v=24';
+import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=11';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu } from './sim.js?v=24';
+import { makeBot } from './bot.js?v=22';
+import { createStore } from './store.js?v=16';
+import { createRenderer, wearOpts } from './render.js?v=26';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -608,8 +608,8 @@ function wearRows() {
 /* ---------------------------------------------------------------- DECORATE */
 const deco = (() => {
   const el = $('deco'), list = $('decoList'), tabs = $('decoTabs'), slotsEl = $('slots');
-  let open = false, tab = 'room', mode = null, line = 'tap0';   // mode: { kind: 'place', id, gx, gy, rot, uid? } or { kind: 'hang', id, uid? }
-  const TABS = [['room', 'Room'], ['events', 'Events'], ['menu', 'Menu'], ['seats', 'Seats'], ['floor', 'Decor'], ['wall', 'Walls'], ['look', 'Look']];
+  let open = false, tab = 'room', mode = null, line = 'tap0', findFor = null, letGo = null;   // mode: { kind: 'place', id, gx, gy, rot, uid? } or { kind: 'hang', id, uid? }
+  const TABS = [['room', 'Room'], ['staff', 'Staff'], ['events', 'Events'], ['menu', 'Menu'], ['seats', 'Seats'], ['floor', 'Decor'], ['wall', 'Walls'], ['look', 'Look']];
   tabs.innerHTML = TABS.map(([k, n]) => '<button data-tab="' + k + '">' + n + '</button>').join('');
   tabs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; mode = null; render(); });
   $('decoBtn').addEventListener('click', () => { open = true; mode = null; el.classList.add('on'); document.body.classList.add('decorating'); render(); });
@@ -638,6 +638,55 @@ const deco = (() => {
     neon: { amber: '#ffa040', pink: '#ff3d8b', blue: '#3db8ff', green: '#3dff8b', gold: '#ffc83d', rainbow: 'linear-gradient(90deg,#ff3d8b,#ffc83d,#3dff8b,#3db8ff)' },
     lamps: { green: '#1e3a2a', copper: '#b8673a', red: '#8a1f1f', milk: '#f2efe6' },
   };
+  /* STAFF (the owner, 2026-12-03: "you pay recruiters to go out and look for hires, and they come back with a list of
+     employees that have different strengths and weaknesses"). Each role: who you have, or how to look for one, then
+     the applicants an ad brought. Then the glass shelves. */
+  const R = CONFIG.recruit;
+  const bars = (role, st) => '<span class="stats">' + CONFIG.hires[role].stats.map(k => '<span class="st"><i>' + R.names[k] + '</i><u><s style="width:' + st[k] * 10 + '%"></s></u><b>' + st[k] + '</b></span>').join('') + '</span>';
+  const traits = (st) => { const t = []; for (const k in st) { if (st[k] >= R.goodAt) t.push('<i class="good">' + R.good[k] + '</i>'); else if (st[k] <= R.badAt) t.push('<i class="bad">' + R.bad[k] + '</i>'); } return t.length ? '<span class="traits">' + t.join(' ') + '</span>' : ''; };
+  const does = (role) => { const h = CONFIG.hires[role]; return h.stats.map(k => R.names[k] + ' ' + h.does[k]).join('. ') + '.'; };
+  function staffRows() {
+    const out = [], ch = S.chapter, L = S.applicants;
+    out.push('<p class="note">Run an ad to find a hire. A better ad brings better people. Each one asks their own fee and wage.</p>');
+    for (const id in CONFIG.hires) {
+      const h = CONFIG.hires[id], have = !!S.hires[id];
+      out.push('<h4>' + h.name + '</h4>');
+      if (have) {
+        const c = S.crew[id], st = crewStats(CONFIG, S.crew, id);
+        out.push('<div class="cand on"><span><b>' + (c ? c.name : 'Your ' + h.name.toLowerCase()) + '</b><small>' + h.blurb + ' Paid ' + money(wageOf(CONFIG, S.crew, id)) + ' a night.</small>' + bars(id, st) + traits(st) + '</span></div>');
+        const T = CONFIG.train[id];
+        if (T) { const done = S.hires[id] > 1; out.push(row('Train ' + (c ? c.name : 'them'), done ? 'Trained. ' + T.blurb : T.blurb, done ? 'Trained' : money(T.cost), 'data-train="' + id + '"', done || cash() < T.cost)); }
+        out.push(row(letGo === id ? 'Tap again to let them go' : 'Let ' + (c ? c.name : 'them') + ' go', 'Frees the job for someone new. The fee is not paid back.', letGo === id ? 'Sure?' : 'Let go', 'data-fire="' + id + '"', false));
+        continue;
+      }
+      const later_ = (h.chapter || 1) > ch, needs = h.needs && !S.built[h.needs];
+      const hn = needsOf(CONFIG, h.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive())), short = hn.some(n => !n.ok);
+      if (later_ || needs || short) {
+        const sub = later_ ? 'Opens in Chapter ' + h.chapter + ': ' + chapterName(CONFIG, h.chapter) + '.' : needs ? 'Needs the ' + CONFIG.economy.upgrades[h.needs].name.toLowerCase() + '.' : h.blurb + checklist(hn);
+        out.push(row('Find a ' + h.name.toLowerCase(), sub, 'Locked', '', true));
+        continue;
+      }
+      out.push(row('Find a ' + h.name.toLowerCase(), h.blurb + ' ' + does(id), findFor === id ? 'Close' : 'Find', 'data-find="' + id + '"', false));
+      if (findFor === id) for (const ad in R.ads) {
+        const A = R.ads[ad], soon = (A.chapter || 1) > ch;
+        out.push(row(A.name, (soon ? 'Opens in Chapter ' + A.chapter + '. ' : A.blurb + ' ') + A.n + ' applicants, rated ' + A.lo + '-' + A.hi + '.', soon ? 'Locked' : money(A.cost), 'data-ad="' + id + ':' + ad + '"', soon || cash() < A.cost, null));
+      }
+      if (L && L.role === id) {
+        out.push('<h5>Applicants from the ' + R.ads[L.ad].name.toLowerCase() + '</h5>');
+        L.list.forEach((c, k) => out.push('<button class="item cand' + (cash() < c.fee ? ' locked' : '') + '" data-pick="' + id + ':' + k + '"' + (cash() < c.fee ? ' aria-disabled="true"' : '') + '><span><b>' + c.name + '</b><small>Wants ' + money(c.wage) + ' a night.</small>' + bars(id, c.st) + traits(c.st) + '</span><em>Hire<br>' + money(c.fee) + '</em></button>'));
+      }
+    }
+    /* GLASSES: buy more of a kind while the shelves have room */
+    const space = glassSpace(CONFIG, S.layout), kinds = [];
+    for (const d of onMenu(CONFIG, S.built, S.layout)) { const g = CONFIG.drinks[d] && glassFor(CONFIG, CONFIG.drinks[d]); if (g && !kinds.includes(g)) kinds.push(g); }
+    out.push('<h4>Glasses</h4>');
+    out.push('<p class="note">Your shelves hold ' + space + ' extra sets of each glass. Every room you add holds ' + CONFIG.glasses.buy.perRoom + ' more.</p>');
+    for (const g of kinds) {
+      const G = CONFIG.glasses.racks[g], n = S.glassBuy[g] || 0, full = n >= space;
+      out.push(row(G.one, rackSize(CONFIG, S.built, g, S.glassBuy) + ' on the rack. ' + (full ? 'The shelf is full.' : n + ' of ' + space + ' extra sets.'), full ? 'Full' : '+' + CONFIG.glasses.buy.n + ' · ' + money(G.cost), 'data-glass="' + g + '"', full || cash() < G.cost));
+    }
+    return out;
+  }
   const SURF = { floor: 'Floor', walls: 'Walls', bartop: 'Bar top', stools: 'Stools', neon: 'Neon', lamps: 'Lamps' };
   function render() {
     for (const b of tabs.children) b.classList.toggle('on', b.dataset.tab === tab);
@@ -649,20 +698,11 @@ const deco = (() => {
         const e = CONFIG.expand[id], have = !!L[id], needs = e.needs && !L[e.needs];
         out.push(row(e.name, have ? 'Built.' : needs ? 'Needs: ' + CONFIG.expand[e.needs].name + '.' : e.blurb, have ? 'Built' : money(e.cost), 'data-expand="' + id + '"', have || needs || cash() < e.cost));
       }
-      const ch = S.chapter;
-      for (const id in CONFIG.hires) {
-        const h = CONFIG.hires[id], have = !!S.hires[id];
-        const later = (h.chapter || 1) > ch, needs = h.needs && !S.built[h.needs];
-        const hn = needsOf(CONFIG, h.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive())), short = hn.some(n => !n.ok);
-        const sub = have ? 'On staff. Paid ' + money(h.wage) + ' a night.' : later ? 'Opens in Chapter ' + h.chapter + ': ' + chapterName(CONFIG, h.chapter) + '.' : needs ? 'Needs the ' + CONFIG.economy.upgrades[h.needs].name.toLowerCase() + '.' : h.blurb + ' ' + money(h.wage) + ' a night.' + (short ? checklist(hn) : '');
-        out.push(row(h.name, sub, have ? 'Hired' : later || needs || short ? 'Locked' : money(h.cost), 'data-hire="' + id + '"', have || later || needs || short || cash() < h.cost));
-        /* TRAINING: a hire on staff can be trained once, so they handle more on their own */
-        const T = CONFIG.train[id];
-        if (have && T) { const done = S.hires[id] > 1; out.push(row('Train the ' + h.name.toLowerCase(), done ? 'Trained. ' + T.blurb : T.blurb, done ? 'Trained' : money(T.cost), 'data-train="' + id + '"', done || cash() < T.cost)); }
-      }
       const hp = CONFIG.happy, hon = !!S.promo.happy, mins = (m) => { const t = CONFIG.night.openMin + m, h = Math.floor(t / 60) % 24; return ((h + 11) % 12 + 1) + (h >= 12 ? ' PM' : ' AM'); };
       out.push(row('Happy hour', 'Tomorrow, ' + mins(hp.from) + ' to ' + mins(hp.to) + '. Drinks cost less. More walk in.', hon ? 'On' : 'Off', 'data-promo="' + (hon ? 0 : 1) + '"', false));
       out.push('<div class="rename"><label for="barName">The sign over the door</label><div><input id="barName" maxlength="18" value="' + (L.name || '').replace(/[<>"&]/g, '') + '"><button id="nameBtn">Save</button></div></div>');
+    } else if (tab === 'staff') {
+      out.push(...staffRows());
     } else if (tab === 'menu') {
       /* THE MENU: pick a line, then what it pours. Each drink says what it costs, who likes it and what it does to the vibe. */
       const m = menuOf(CONFIG, S.layout), LN = { tap0: 'Tap 1', tap1: 'Tap 2', tap2: 'Tap 3', shot: 'Shots', mix0: 'Rail 1', mix1: 'Rail 2', wine0: 'Wine 1', wine1: 'Wine 2', rocks0: 'Shelf 1', rocks1: 'Shelf 2', ck0: 'Cocktail 1', ck1: 'Cocktail 2' };
@@ -738,7 +778,11 @@ const deco = (() => {
     const b = e.target.closest('button.item'); if (!b || b.getAttribute('aria-disabled')) return;
     if (b.dataset.expand) { command(S, 'expand', b.dataset.expand); later(); }
     else if (b.dataset.menu) { const [ln, d] = b.dataset.menu.split(':'); command(S, 'menu', ln, d); later(); }
-    else if (b.dataset.hire) { command(S, 'hire', b.dataset.hire); later(); }
+    else if (b.dataset.find) { findFor = findFor === b.dataset.find ? null : b.dataset.find; render(); }
+    else if (b.dataset.ad) { const [r, ad] = b.dataset.ad.split(':'); command(S, 'advertise', r, ad); findFor = null; later(); }
+    else if (b.dataset.pick) { const [r, k] = b.dataset.pick.split(':'); command(S, 'hire', r, +k); later(); }
+    else if (b.dataset.fire) { if (letGo === b.dataset.fire) { command(S, 'fire', letGo); letGo = null; later(); } else { letGo = b.dataset.fire; render(); } }
+    else if (b.dataset.glass) { command(S, 'glasses', b.dataset.glass); later(); }
     else if (b.dataset.train) { command(S, 'train', b.dataset.train); later(); }
     else if (b.dataset.promo != null) { command(S, 'promo', 'happy', +b.dataset.promo); later(); }
     else if (b.dataset.book != null) { if (b.dataset.book) command(S, 'book', b.dataset.book); else command(S, 'unbook'); later(); }

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { newBar, startNight, step, endNight, makeCtx, command, replay, goalOf, stageOf, cashNow, drinksOnTap, featsFor, statsAfter, recipeOf, recipeScore, rackSize } from '../sim.js';
+import { newBar, startNight, step, endNight, makeCtx, command, replay, goalOf, stageOf, cashNow, drinksOnTap, featsFor, statsAfter, recipeOf, recipeScore, rackSize, glassSpace, lean } from '../sim.js';
 import { buildMap, canPlace, seatsOf } from '../map.js';
 import { makeBot } from '../bot.js';
 import { runNights } from '../headless.mjs';
@@ -893,6 +893,65 @@ test('training a hire: once, after hours, for its cost', () => {
   cmd(S, ctx, 'train', 'barback'); cmd(S, ctx, 'train', 'server');
   assert.equal(cashNow(S), cash - CONFIG.train.barback.cost, 'trained twice, or a hire you do not have');
   assert.equal(S.hires.server, undefined);
+});
+
+test('RECRUITING: an ad brings applicants by its level; hiring one pays their fee and keeps their ratings and wage', () => {
+  const bar = newBar(CONFIG, 8); bar.cash = 5000;
+  const { ctx, S } = afterHours(bar);
+  const cash = cashNow(S), A = CONFIG.recruit.ads;
+  cmd(S, ctx, 'advertise', 'barback', 'agency');
+  assert.equal(S.applicants, null, 'the recruiter waits for Chapter 2');
+  cmd(S, ctx, 'advertise', 'barback', 'paper');
+  assert.equal(cashNow(S), cash - A.paper.cost);
+  const L = S.applicants.list;
+  assert.equal(S.applicants.role, 'barback'); assert.equal(L.length, A.paper.n);
+  for (const c of L) for (const k of CONFIG.hires.barback.stats) assert.ok(c.st[k] >= A.paper.lo && c.st[k] <= A.paper.hi, k + ' out of the ad\'s range');
+  assert.equal(new Set(L.map(c => c.name)).size, L.length, 'two applicants with one name');
+  /* the same ad on the same night draws the same people */
+  const again = afterHours(newBar(CONFIG, 8)); again.S.bank = 5000; cmd(again.S, again.ctx, 'advertise', 'barback', 'paper');
+  assert.deepEqual(again.S.applicants.list, L);
+  /* a better applicant asks more */
+  const hi = { ...L[0], st: { speed: 10, skill: 10 } }, avg = (hi.st.speed + hi.st.skill) / 2;
+  assert.ok(CONFIG.hires.barback.cost * (CONFIG.recruit.fee[0] + CONFIG.recruit.fee[1] * avg) > CONFIG.hires.barback.cost);
+  const c = L[1], before = cashNow(S);
+  cmd(S, ctx, 'hire', 'server', 1);
+  assert.equal(S.hires.server, undefined, 'hired from a list for another role');
+  cmd(S, ctx, 'hire', 'barback', 1);
+  assert.equal(S.hires.barback, 1); assert.equal(cashNow(S), before - c.fee);
+  assert.deepEqual(S.crew.barback.st, c.st); assert.equal(S.crew.barback.wage, c.wage); assert.equal(S.applicants, null);
+  /* tomorrow they work, at their own wage and pace */
+  const next = endNight(S, ctx, bar).bar;
+  assert.deepEqual(next.crew.barback.st, c.st);
+  const t = startNight(next, CONFIG);
+  assert.equal(t.wages, c.wage);
+  const V = t.staff.find(v => v.role === 'barback');
+  assert.equal(V.name, c.name); assert.deepEqual(V.st, c.st);
+  cmd(S, ctx, 'fire', 'barback'); assert.equal(S.crew.barback, undefined);
+});
+
+test('RECRUITING: ratings do what they say; an older hire is an average one', () => {
+  assert.equal(lean(CONFIG, { speed: CONFIG.recruit.mid }, 'speed'), 1);
+  assert.ok(lean(CONFIG, { speed: 9 }, 'speed') > 1 && lean(CONFIG, { charm: 2 }, 'charm') < 1);
+  assert.equal(lean(CONFIG, undefined, 'skill'), 1);
+  const bar = newBar(CONFIG, 3); bar.hires = { barback: 1 };
+  const S = startNight(bar, CONFIG);
+  assert.equal(S.wages, CONFIG.hires.barback.wage);
+  assert.equal(S.staff[0].st.speed, CONFIG.recruit.mid);
+});
+
+test('BUYING GLASSES: a set at a time, up to what the shelves hold; expanding adds room', () => {
+  const bar = newBar(CONFIG, 8); bar.cash = 5000;
+  const { ctx, S } = afterHours(bar);
+  const space = glassSpace(CONFIG, S.layout), G = CONFIG.glasses.racks.pint, cash = cashNow(S);
+  for (let i = 0; i < space + 2; i++) cmd(S, ctx, 'glasses', 'pint');
+  assert.equal(S.glassBuy.pint, space, 'bought past the shelf space');
+  assert.equal(cashNow(S), cash - space * G.cost);
+  const first = Object.keys(CONFIG.expand).find(k => !CONFIG.expand[k].needs);
+  cmd(S, ctx, 'expand', first);
+  assert.equal(glassSpace(CONFIG, S.layout), space + CONFIG.glasses.buy.perRoom);
+  cmd(S, ctx, 'glasses', 'pint'); assert.equal(S.glassBuy.pint, space + 1);
+  const t = startNight(endNight(S, ctx, bar).bar, CONFIG);
+  assert.equal(t.clean.pint, G.n + (space + 1) * CONFIG.glasses.buy.n);
 });
 
 test('YOUR LOOK: free parts switch for nothing, a bought one is paid once, a feat part waits for its feat', () => {

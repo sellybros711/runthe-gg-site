@@ -219,6 +219,20 @@ body.decorating #decoBtn,body.decorating #endNight,body.decorating #padCard{disp
 .item small{color:var(--ink2);font-weight:700;font-size:12px}
 .item em{font-style:normal;font-weight:900;color:var(--amber2);white-space:nowrap}
 .item.locked{opacity:.5}
+.cand{display:flex;align-items:center;gap:10px;flex:none;border-radius:16px;padding:8px 12px;text-align:left}
+div.cand.on{background:rgba(95,211,138,.1);box-shadow:inset 0 0 0 1px rgba(95,211,138,.35)}
+.cand>span{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.cand em{text-align:right;line-height:1.15}
+.cand .stats{display:flex;flex:none;flex-direction:column;gap:2px;margin-top:2px}
+.cand .st{display:grid;flex:none;grid-template-columns:52px 1fr 18px;align-items:center;gap:6px;font-size:11px;font-weight:800;width:100%}
+.st i{font-style:normal;color:var(--ink2)}
+.st u{height:6px;border-radius:3px;background:rgba(255,230,190,.12);overflow:hidden;text-decoration:none}
+.st u s{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--amber),var(--amber2))}
+.st b{font-size:12px;text-align:right}
+.cand .traits{display:flex;flex:none;flex-direction:row;flex-wrap:wrap;gap:4px}
+.traits i{font-style:normal;font-size:11px;font-weight:800;padding:1px 7px;border-radius:8px}
+.traits i.good{background:rgba(95,211,138,.16);color:#7fe3a4}
+.traits i.bad{background:rgba(255,90,90,.14);color:#ff9a8a}
 .item .sw{width:34px;height:34px;border-radius:10px;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
 .hintp{color:var(--ink2);font-weight:700;font-size:13px;margin:6px 2px}
 .rename{display:flex;flex-direction:column;gap:6px;margin-top:6px}
@@ -534,6 +548,6 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=39"></script>
+<script type="module" src="main.js?v=40"></script>
 </body>
 </html>

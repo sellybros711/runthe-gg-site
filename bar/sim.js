@@ -13,10 +13,10 @@
  *
  * Every input is a command: goto, use, pour, stop, lockup, buy, end, and
  * after hours the decorating ones: expand, style, place, hang, move, remove,
- * rename. The page turns taps into commands; the bot turns the goal line
+ * rename, and the hiring ones: advertise, hire, train, fire, and glasses. The page turns taps into commands; the bot turns the goal line
  * into them. */
 import { rngNext, rngRange, rngInt, mixSeed, dist, clamp, checksum } from './rng.js?v=1';
-import { buildMap, defaultLayout, seatsOf, canPlace, canHang, vibeOf } from './map.js?v=10';
+import { buildMap, defaultLayout, seatsOf, canPlace, canHang, vibeOf } from './map.js?v=11';
 
 /* WHAT PATRONS SAY. Picked by id and stage, never by the generator, so a line
    can change without moving a single draw. */
@@ -49,7 +49,7 @@ const NAMES = ['Mike', 'Jess', 'Tony', 'Kayla', 'Dev', 'Rosa', 'Chris', 'Tash', 
 /* ---------------------------------------------------------------- the bar */
 export function newBar(cfg, seed = 1) {
   return { v: cfg.version, seed: seed | 0, night: 1, cash: cfg.economy.startCash, rep: cfg.stars.repStart, built: {}, best: 0, nights: [],
-    layout: defaultLayout(), stats: { safe: 0, perfect: 0, clean: 0, rep: cfg.stars.repStart, bestTake: 0, nights: 0 }, feats: [], hires: {}, promo: { happy: 0 }, pushover: 0, booked: {},
+    layout: defaultLayout(), stats: { safe: 0, perfect: 0, clean: 0, rep: cfg.stars.repStart, bestTake: 0, nights: 0 }, feats: [], hires: {}, crew: {}, applicants: null, glassBuy: {}, promo: { happy: 0 }, pushover: 0, booked: {},
     chap: { n: 1, nights: 0, cheers: 0, season: 0 }, cheers: 0, flags: {}, seen: {}, later: [], tmr: null,
     rentAdj: 0, rival: { pull: cfg.rival.pull, rep: cfg.rival.rep } };
 }
@@ -68,6 +68,10 @@ export function upgradeBar(bar, cfg) {
   b.stats = { safe: 0, perfect: 0, clean: 0, rep: b.rep || cfg.stars.repStart, bestTake: b.best || 0, nights: (b.night || 1) - 1, ...(b.stats || {}) };
   if (!Array.isArray(b.feats)) b.feats = [];
   if (!b.hires || typeof b.hires !== 'object') b.hires = {};
+  /* recruiting arrived later: a hire from before it is an average one */
+  if (!b.crew || typeof b.crew !== 'object') b.crew = {};
+  if (b.applicants === undefined) b.applicants = null;
+  if (!b.glassBuy || typeof b.glassBuy !== 'object') b.glassBuy = {};
   if (!b.promo || typeof b.promo !== 'object') b.promo = { happy: 0 };
   if (typeof b.pushover !== 'number') b.pushover = 0;
   if (!b.booked || typeof b.booked !== 'object') b.booked = {};
@@ -147,7 +151,28 @@ export function glassFor(cfg, D) {
   return null;
 }
 function usedUp(S, D, d) { if (D.recipe) { for (const [ing] of D.recipe) S.used[ing] = (S.used[ing] || 0) + 1; } else if (D.kind !== 'water' && D.kind !== 'food') S.used[d] = (S.used[d] || 0) + 1; }
-export function rackSize(cfg, built, g) { return cfg.glasses.racks[g].n + (built && built.glassware ? cfg.glasses.more : 0); }
+export function rackSize(cfg, built, g, buy) { return cfg.glasses.racks[g].n + (built && built.glassware ? cfg.glasses.more : 0) + (buy && buy[g] || 0) * cfg.glasses.buy.n; }
+/* how many sets of each glass the shelves hold: more with every room you expand into */
+export function glassSpace(cfg, layout) { let n = cfg.glasses.buy.space; for (const k in cfg.expand) if (layout && layout[k]) n += cfg.glasses.buy.perRoom; return n; }
+/* RECRUITING: a hire's ratings, and what a rating does. An average hire (no ratings saved) rates mid on everything. */
+export function crewStats(cfg, crew, role) { const c = crew && crew[role], out = {}; for (const k of cfg.hires[role].stats || []) out[k] = c && c.st && typeof c.st[k] === 'number' ? c.st[k] : cfg.recruit.mid; return out; }
+export const lean = (cfg, st, k) => 1 + ((st && typeof st[k] === 'number' ? st[k] : cfg.recruit.mid) - cfg.recruit.mid) * cfg.recruit[k];
+export function wageOf(cfg, crew, role) { const c = crew && crew[role]; return c && typeof c.wage === 'number' ? c.wage : cfg.hires[role].wage; }
+const round5 = (v) => Math.round(v / 5) * 5;
+/* the applicants an ad brings: drawn from the bar's seed, the night and how many ads tonight, so a replay draws the same people */
+export function applicantsFor(cfg, seed, role, ad, k) {
+  const A = cfg.recruit.ads[ad], H = cfg.hires[role], R = cfg.recruit, g = { rng: mixSeed((seed | 0) + 15485863, k) }, out = [], used = [];
+  for (let i = 0; i < A.n; i++) {
+    let name = NAMES[rngInt(g, 0, NAMES.length - 1)];
+    for (let t = 0; t < 6 && used.includes(name); t++) name = NAMES[rngInt(g, 0, NAMES.length - 1)];
+    used.push(name);
+    const st = {}; let sum = 0;
+    for (const s of H.stats) { st[s] = rngInt(g, A.lo, A.hi); sum += st[s]; }
+    const avg = sum / H.stats.length;
+    out.push({ name, look: rngInt(g, 0, 1 << 20), st, fee: round5(H.cost * (R.fee[0] + R.fee[1] * avg)), wage: round5(H.wage * (R.wage[0] + R.wage[1] * avg)) });
+  }
+  return out;
+}
 export function onMenu(cfg, built, layout) { const m = menuOf(cfg, layout), out = []; for (const id in m) if (lineOpen(cfg, built, id)) out.push(m[id]); return out; }
 export function vibeProfile(cfg, built, layout) {
   const pts = {}; for (const t in cfg.vibes.names) pts[t] = cfg.vibes.start[t] || 0;
@@ -293,7 +318,7 @@ export function startNight(barIn, cfg, mapIgnored) {
     v: cfg.version, no: bar.night, seed: mixSeed(bar.seed, bar.night), rng: 0, tick: 0, phase: 'open', t: 0, iced: false,
     built: { ...bar.built }, bank: bar.cash, rep: bar.rep, goal: goalOfNight(cfg, bar.night, ctx.seats.length), spent: 0, bought: [],
     layout: JSON.parse(JSON.stringify(bar.layout)), feats: bar.feats.slice(), stats0: { ...bar.stats }, newFeats: null,
-    hires: { ...bar.hires }, promo: { ...bar.promo }, pushover: bar.pushover, rushAt: 0, wages: 0, claimed: [], staff: [], kitchen: [], food: 0, chapter: bar.chap.n, chap: { ...bar.chap },
+    hires: { ...bar.hires }, crew: JSON.parse(JSON.stringify(bar.crew)), applicants: bar.applicants ? JSON.parse(JSON.stringify(bar.applicants)) : null, ads: 0, glassBuy: { ...bar.glassBuy }, promo: { ...bar.promo }, pushover: bar.pushover, rushAt: 0, wages: 0, claimed: [], staff: [], kitchen: [], food: 0, chapter: bar.chap.n, chap: { ...bar.chap },
     player: { x: 1.4, y: 8.4, face: 1, path: [], steer: null, task: null, at: null, tray: [], fill: 0, pouring: false, walking: false, stage: 0, lvl0: 0, parts: [], dirty: [], glass: null },
     patrons: [], nextId: 1, seats: ctx.seats.map(() => 0), mess: ctx.seats.map(() => 0), glassAt: ctx.seats.map(() => []), bussed: 0, arrivals: [], rides: ctx.map.rideSpot.map(() => 0),
     take: 0, stock: 0, sales: 0, tips: 0, served: 0, safe: 0, gaveUp: 0, overServed: 0, turned: 0, waste: 0, stuck: 0, waters: 0, guests: 0, perfect: 0, streak: 0, bestStreak: 0,
@@ -301,8 +326,11 @@ export function startNight(barIn, cfg, mapIgnored) {
     scores: [], fx: [], fxN: 0, queue: [], log: [], done: false, result: null,
   };
   S.rng = S.seed;
+  /* the cook has no body: their speed cooks faster, their skill earns a better tip on the food */
+  const ck = bar.hires.cook ? crewStats(cfg, bar.crew, 'cook') : null;
+  S.cookMul = ck ? lean(cfg, ck, 'speed') : 1; S.foodMul = ck ? lean(cfg, ck, 'skill') : 1;
   /* every rack starts the night clean; the washer is empty */
-  S.clean = {}; for (const g in cfg.glasses.racks) S.clean[g] = rackSize(cfg, bar.built, g);
+  S.clean = {}; for (const g in cfg.glasses.racks) S.clean[g] = rackSize(cfg, bar.built, g, bar.glassBuy);
   S.bin = []; S.washer = { in: [], t: 0, ready: false };
   /* what was poured from each bottle tonight (a drink, or a recipe's ingredients): the bottles on the bar go down by it */
   S.used = {};
@@ -331,10 +359,11 @@ export function startNight(barIn, cfg, mapIgnored) {
   /* the hires who work tonight: the server on the tables, the bartender on the stools; the cook has no body here */
   for (const role of Object.keys(cfg.hires)) {
     if (!bar.hires[role]) continue;
-    S.wages += cfg.hires[role].wage;
+    S.wages += wageOf(cfg, bar.crew, role);
     if (!cfg.hires[role].works) continue;
     const at = role === 'bartender' ? [1.4, 10.5] : role === 'security' ? [5.0, 1.8] : role === 'barback' ? [1.4, 12.0] : [1.4, 6.0];
-    S.staff.push({ role, trained: bar.hires[role] > 1, x: at[0], y: at[1], face: 1, path: [], tray: [], plan: [], t: 0, pour: null, walking: false, think: 0, claimed: [], dirty: [] });
+    const c = bar.crew[role];
+    S.staff.push({ role, trained: bar.hires[role] > 1, name: c ? c.name : null, look: c ? c.look : null, st: crewStats(cfg, bar.crew, role), x: at[0], y: at[1], face: 1, path: [], tray: [], plan: [], t: 0, pour: null, walking: false, think: 0, claimed: [], dirty: [] });
   }
   /* THE ARRIVALS. Drawn once, up front, so the door list never moves with what the player does. */
   const a = cfg.arrive;
@@ -656,8 +685,8 @@ function stepPatron(S, ctx, p) {
   /* TROUBLE: a sloppy patron may start it, one at a time */
   if (p.seat >= 0 && !S.trouble && !p.cut && (S.phase === 'service' || S.phase === 'last') && (p.state === 'want' || p.state === 'drink' || p.state === 'rest')
     && STAGE_N[stageOf(cfg, p.buzz)] >= STAGE_N.sloppy) {
-    const T = cfg.trouble, sec = S.staff.some(V => V.role === 'security');
-    const ch = T.chancePerS * dt * (T.kind[p.kind] || 1) * (1 + Math.min(T.pushoverMax, S.pushover) * T.pushoverMul) * (sec ? T.securityMul : 1);
+    const T = cfg.trouble, sec = S.staff.find(V => V.role === 'security');
+    const ch = T.chancePerS * dt * (T.kind[p.kind] || 1) * (1 + Math.min(T.pushoverMax, S.pushover) * T.pushoverMul) * (sec ? T.securityMul / lean(cfg, sec.st, 'charm') : 1);
     if (rngNext(S) < ch) startTrouble(S, ctx, p);
   }
   if (p.brawlIn > 0) { p.brawlIn -= dt; if (p.brawlIn <= 0 && p.seat >= 0) { brawl(S, ctx, p); return; } }
@@ -879,7 +908,7 @@ function handOver(S, ctx, P, p) {
     const atTable = ctx.seats[p.seat].kind !== 'stool';
     if (D.kind === 'food') {
       p.tab += D.price;
-      p.tip += D.price * cfg.patrons.tipRate * cfg.buzz.tip[stage] * K.tip * vibeMul(ctx, 'tip') * (atTable ? cfg.tables.tip : 1);
+      p.tip += D.price * cfg.patrons.tipRate * cfg.buzz.tip[stage] * K.tip * vibeMul(ctx, 'tip') * (atTable ? cfg.tables.tip : 1) * (S.foodMul || 1);
       p.ate = true; p.fed = true; p.fired = null; S.food++;
       addBuzz(S, ctx, p, D.buzz);
       say(S, p, pickLine('food', p.id + S.food));
@@ -896,7 +925,7 @@ function handOver(S, ctx, P, p) {
     if (STAGE_N[stage] >= STAGE_N.sloppy) { p.over++; S.overServed++; fx(S, 'over', p.x, p.y, 'Over-served', { id: p.id }); }
     const price = priceOf(S, cfg, c.d);
     p.tab += price;
-    const tipNow = (hosp(S, cfg) ? cfg.me.tip : 1) * price * cfg.patrons.tipRate * (c.tm != null ? c.tm : c.q) * cfg.buzz.tip[stage] * K.tip * upgradeMul(ctx, 'tip') * vibeMul(ctx, 'tip') * (ctx.seats[p.seat].kind !== 'stool' ? cfg.tables.tip : 1);
+    const tipNow = (hosp(S, cfg) ? cfg.me.tip : 1) * price * cfg.patrons.tipRate * (c.tm != null ? c.tm : c.q) * cfg.buzz.tip[stage] * K.tip * upgradeMul(ctx, 'tip') * vibeMul(ctx, 'tip') * (ctx.seats[p.seat].kind !== 'stool' ? cfg.tables.tip : 1) * (P.st ? lean(cfg, P.st, 'charm') : 1);
     p.tip += tipNow;
     p.qSum += c.q; p.qN++; if (c.short) p.shortN++;
     p.drinks++; S.served++; p.lastDrink = c.d;
@@ -958,7 +987,7 @@ export function glassesOut(S, g) {
 const seatWorked = (ctx, V, i) => { const w = ctx.cfg.hires[V.role].works, st = ctx.seats[i]; return w === 'mess' || (w === 'tables' ? st.kind !== 'stool' : w === 'stools' ? st.kind === 'stool' : false); };
 const busses = (ctx, V) => V.role === 'barback' || (V.trained && ctx.cfg.train[V.role] && ctx.cfg.train[V.role].bus);
 export function messCovered(S, ctx, i) { return S.staff.some(V => busses(ctx, V) && seatWorked(ctx, V, i)); }
-const speedOf = (ctx, V) => ctx.cfg.hires[V.role].speed * (V.trained && ctx.cfg.train[V.role] ? ctx.cfg.train[V.role].speed : 1);
+const speedOf = (ctx, V) => ctx.cfg.hires[V.role].speed * lean(ctx.cfg, V.st, 'speed') * (V.trained && ctx.cfg.train[V.role] ? ctx.cfg.train[V.role].speed : 1);
 /* plan a bussing run for a hire: the messy seats they work, nearest first, as the tray allows, then the washer */
 function planBus(S, ctx, V) {
   const taken = new Set(); for (const o of S.staff) if (o !== V) for (const j of o.plan) if (j.do === 'bus') taken.add(j.seat);
@@ -1000,7 +1029,7 @@ function stepBarback(S, ctx, V) {
   V.walking = false;
   if (V.plan.length) { stepBus(S, ctx, V, V.plan[0]); return; }
   V.think -= ctx.dt; if (V.think > 0) return;
-  V.think = H.think;
+  V.think = H.think / lean(cfg, V.st, 'skill');
   if (planBus(S, ctx, V) || planGlass(S, ctx, V)) return;
   const rest = [1.4, 12.0]; if (dist(V.x, V.y, rest[0], rest[1]) > 0.3) V.path = route(ctx.map, V.x, V.y, rest[0], rest[1]);
 }
@@ -1046,7 +1075,7 @@ function atPass(S, ctx, P) {
 }
 function stepKitchen(S, ctx) {
   if (S.hires.cook) fireTickets(S, ctx);
-  for (const k of S.kitchen) if (!k.ready) { k.t -= ctx.dt; if (k.t <= 0) { k.ready = true; fx(S, 'orderup', 1.2, 13, 'Order up! ' + ctx.cfg.drinks[k.d].name + '.'); } }
+  for (const k of S.kitchen) if (!k.ready) { k.t -= ctx.dt * (S.cookMul || 1); if (k.t <= 0) { k.ready = true; fx(S, 'orderup', 1.2, 13, 'Order up! ' + ctx.cfg.drinks[k.d].name + '.'); } }
 }
 
 /* ---------------------------------------------------------------- the hires */
@@ -1078,7 +1107,7 @@ function stepHire(S, ctx, V) {
     if (V.pour.t > 0) return;
     S.stock += cfg.drinks[V.pour.d].cost || 0;
     usedUp(S, cfg.drinks[V.pour.d], V.pour.d);
-    V.tray.push({ d: V.pour.d, q: V.pour.d === 'water' ? 1 : H.pourQ, short: false, g: V.pour.g });
+    V.tray.push({ d: V.pour.d, q: V.pour.d === 'water' ? 1 : Math.min(1, H.pourQ * lean(cfg, V.st, 'skill')), short: false, g: V.pour.g });
     V.pour = null; V.plan.shift();
   }
   const job = V.plan[0];
@@ -1087,7 +1116,7 @@ function stepHire(S, ctx, V) {
     if (V.tray.length) { for (const c of V.tray) if (c.d !== 'water' && c.d !== EMPTIES) { S.waste++; S.take -= cfg.pour.wasteCost; if (c.g) V.dirty.push(c.g); } V.tray = V.tray.filter(c => c.d === EMPTIES); }
     if (V.dirty.length || V.tray.length) { V.plan.push({ do: 'wash' }); return; }
     V.think -= dt; if (V.think > 0) return;
-    V.think = H.think;
+    V.think = H.think / lean(cfg, V.st, 'skill');
     const taken = new Set(); for (const o of S.staff) if (o !== V) for (const id of o.claimed) taken.add(id);
     const wants = S.patrons.filter(p => covers(ctx, V, p) && p.state === 'want' && !isFood(cfg, p.want) && !p.fired && !taken.has(p.id))
       .sort((a, b) => a.pat - b.pat || a.id - b.id).slice(0, cfg.player.tray);
@@ -1163,7 +1192,7 @@ function brawl(S, ctx, p) {
 function stepSecurity(S, ctx, V) {
   const cfg = ctx.cfg, H = cfg.hires.security, dt = ctx.dt, map = ctx.map;
   if (S.phase !== 'service' && S.phase !== 'last' && S.phase !== 'closing') return;
-  if (V.path.length) { V.walking = true; if (!walk(V, cfg.player.speed * H.speed, dt)) return; }
+  if (V.path.length) { V.walking = true; if (!walk(V, cfg.player.speed * H.speed * lean(cfg, V.st, 'speed'), dt)) return; }
   V.walking = false;
   const p = S.trouble ? patronById(S, S.trouble) : null;
   if (p && p.seat >= 0) {
@@ -1176,6 +1205,12 @@ function stepSecurity(S, ctx, V) {
   if (dist(V.x, V.y, 5.0, 1.8) > 0.3) V.path = route(map, V.x, V.y, 5.0, 1.8);
 }
 
+/* a role you can hire for now: not on staff, its chapter reached, what it needs built, its checklist met */
+export function canHire(S, cfg, role) {
+  const h = cfg.hires[role];
+  if (!h || S.hires[role] || (h.chapter || 1) > S.chapter || (h.needs && !S.built[h.needs])) return false;
+  return !(h.unlock && unlockMiss(cfg, h, unlockInfo(cfg, S.no, S.built, S.hires, S.layout)));
+}
 /* ---------------------------------------------------------------- after hours: the room */
 export function ownsStyle(S, cfg, surface, id) {
   const st = cfg.styles[surface] && cfg.styles[surface][id];
@@ -1323,13 +1358,33 @@ function apply(S, ctx, c) {
       fx(S, 'built', pad.x, pad.y, u.name, { id: a });
       return true;
     }
+    case 'advertise': {
+      /* RECRUITING: pay for an ad for one role; it brings a list of applicants (replacing any list before) */
+      if (S.phase !== 'after' || !canHire(S, cfg, a)) return false;
+      const A = cfg.recruit.ads[b];
+      if (!A || (A.chapter || 1) > S.chapter || cashNow(S) < A.cost) return false;
+      S.spent += A.cost; S.bought.push('ad:' + a + ':' + b);
+      S.applicants = { role: a, ad: b, list: applicantsFor(cfg, S.seed, a, b, S.ads++) };
+      return true;
+    }
     case 'hire': {
-      if (S.phase !== 'after') return false;
+      if (S.phase !== 'after' || !canHire(S, cfg, a)) return false;
       const h = cfg.hires[a];
-      if (!h || S.hires[a] || cashNow(S) < h.cost || (h.chapter || 1) > S.chapter || (h.needs && !S.built[h.needs])) return false;
-      if (h.unlock && unlockMiss(cfg, h, unlockInfo(cfg, S.no, S.built, S.hires, S.layout))) return false;
-      S.hires[a] = 1; S.spent += h.cost; S.bought.push('hire:' + a);
-      fx(S, 'hired', 4, 4, h.name, { id: a });
+      /* b: an applicant from the list for this role. Without it (an older page), an average hire at the role's price. */
+      let who = null;
+      if (b != null) { const L = S.applicants; who = L && L.role === a && L.list[b] ? L.list[b] : null; if (!who) return false; }
+      const fee = who ? who.fee : h.cost;
+      if (cashNow(S) < fee) return false;
+      S.hires[a] = 1; S.spent += fee; S.bought.push('hire:' + a);
+      if (who) { S.crew[a] = { name: who.name, look: who.look, st: { ...who.st }, wage: who.wage }; S.applicants = null; }
+      fx(S, 'hired', 4, 4, who ? who.name : h.name, { id: a });
+      return true;
+    }
+    case 'glasses': {
+      /* more of one glass, while the shelves have room (more with every room you expand into) */
+      const G = cfg.glasses.racks[a];
+      if (S.phase !== 'after' || !G || (S.glassBuy[a] || 0) >= glassSpace(cfg, S.layout) || cashNow(S) < G.cost) return false;
+      S.glassBuy[a] = (S.glassBuy[a] || 0) + 1; S.spent += G.cost; S.bought.push('glasses:' + a);
       return true;
     }
     case 'train': {
@@ -1401,7 +1456,7 @@ function apply(S, ctx, c) {
       if (S.phase !== 'after' || a !== 'happy') return false;
       S.promo.happy = b ? 1 : 0; return true;
     }
-    case 'fire': { if (S.phase !== 'after' || !S.hires[a]) return false; delete S.hires[a]; return true; }
+    case 'fire': { if (S.phase !== 'after' || !S.hires[a]) return false; delete S.hires[a]; delete S.crew[a]; return true; }
     case 'expand': case 'style': case 'wear': case 'place': case 'hang': case 'move': case 'remove': case 'rename':
       /* your look and the pub's name can also change on the home screen, before the night opens (the owner,
          2026-12-03: a home page "where you can... customize your character") */
@@ -1556,7 +1611,7 @@ export function endNight(S, ctx, barIn) {
   const r = S.result;
   const next = {
     ...bar, night: bar.night + 1, cash: cashNow(S), built: { ...S.built }, best: Math.max(bar.best || 0, r.take),
-    layout: JSON.parse(JSON.stringify(S.layout)), stats: statsAfter(bar.stats, r, ctx.cfg), feats: S.feats.slice(), hires: { ...S.hires }, promo: { ...S.promo }, booked: S.booking ? { [bar.night + 1]: S.booking } : {}, pushover: Math.max(0, S.pushover - ctx.cfg.trouble.pushoverDecay),
+    layout: JSON.parse(JSON.stringify(S.layout)), stats: statsAfter(bar.stats, r, ctx.cfg), feats: S.feats.slice(), hires: { ...S.hires }, crew: JSON.parse(JSON.stringify(S.crew)), applicants: S.applicants ? JSON.parse(JSON.stringify(S.applicants)) : null, glassBuy: { ...S.glassBuy }, promo: { ...S.promo }, booked: S.booking ? { [bar.night + 1]: S.booking } : {}, pushover: Math.max(0, S.pushover - ctx.cfg.trouble.pushoverDecay),
     nights: [...(bar.nights || []).slice(-29), { no: r.no, take: r.take, stars: r.stars, safe: r.safe, goalMet: r.goalMet, bought: S.bought.slice(), cheers: r.cheers }],
     rep: Math.round(clamp(r.rep + S.storyRep, ctx.cfg.stars.min, ctx.cfg.stars.max) * 100) / 100,
     flags: { ...S.flags }, later: S.later.slice(), tmr: S.tmrNext || null,
