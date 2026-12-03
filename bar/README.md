@@ -162,7 +162,7 @@ holds that. Launching is one deliberate commit that flips two flags in that file
   hairstyles. Build, height, skin, hair, clothes and sleeves come from each person's `look`. The legs stride
   by the distance walked, so feet do not slide. The upper body acts at the same time: a tray while walking,
   pouring, a sip lifted from the bar, a cheer. Idle people breathe, shift their weight and look about.
-- **The close-up hands** (`pov.js`) are rounded, with fingers round the tap handle and the glass.
+- **The close-up has no hands or arms** (`pov.js`). The pint stands on the drip tray under the spout, the tap handle pulls itself and the bottle tips itself.
 - **The camera** comes lower on a wide screen (40 degrees, a phone stays at 47) so the room fills it.
 - **Pop-ups** are dark pills and cards you can read over the room, and everything you tap gives a little.
 

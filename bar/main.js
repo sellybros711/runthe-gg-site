@@ -17,7 +17,7 @@ import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=8';
 import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear } from './sim.js?v=20';
 import { makeBot } from './bot.js?v=18';
 import { createStore } from './store.js?v=12';
-import { createRenderer, wearOpts } from './render.js?v=21';
+import { createRenderer, wearOpts } from './render.js?v=22';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
