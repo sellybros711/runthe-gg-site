@@ -212,6 +212,8 @@ export const CONFIG = {
      signing fee on top of the ad. Hiring into a filled job replaces who was there: their training goes with them. */
   recruit: {
     spd: 0.04, att: 0.1, amEnd: 12, pmStart: 14,
+    /* what a candidate says on their page (the owner's reference, 2026-12-03: one person a page, a line at the foot) */
+    hello: ['Thanks for finding me!', 'When do I start?', "I've always wanted to work at a course.", "I'm good with people. Mostly.", "I'll take good care of the place.", 'I can start tomorrow.', 'You will not regret this.', 'I know every rule of golf. Ask me.'],
     methods: [
       { id: 'sign', name: 'Sign on the gate', cost: 40, n: 3, q: [0, 2.5], tier: 'muni' },
       { id: 'paper', name: 'Newspaper ad', cost: 350, n: 4, q: [1.5, 5], tier: 'muni' },
