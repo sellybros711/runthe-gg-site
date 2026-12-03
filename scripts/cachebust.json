@@ -2648,6 +2648,10 @@
       "v": "4",
       "sha": "d19df33aadff5118"
     },
+    "/arcade/todaycard.js": {
+      "v": "1",
+      "sha": "79c3a57754cdf147"
+    },
     "data/cfb_rankings.json": {
       "v": "9",
       "sha": "a7aee657b01c3630"
@@ -2765,6 +2769,10 @@
     "auth.js": {
       "v": "9",
       "sha": "e24f933c3f024fd0"
+    },
+    "/arcade/todaycard.js": {
+      "v": "1",
+      "sha": "79c3a57754cdf147"
     },
     "data/defender_seasons.json": {
       "v": "1",
