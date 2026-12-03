@@ -46,12 +46,16 @@ const num = (v) => {
 const scoreOf = (v) => (String(v == null ? '' : v).trim() === '' ? null : num(v));
 const played = (g) => scoreOf(g.home_score) != null && scoreOf(g.away_score) != null;
 
-const games = parseCSVObjects(await cachedCSV(GAMES_URL, 'games.csv'))
-  .filter((g) => !g.game_type || g.game_type === 'REG');
+const all = parseCSVObjects(await cachedCSV(GAMES_URL, 'games.csv'));
+const games = all.filter((g) => !g.game_type || g.game_type === 'REG');
 if (!games.length) { console.error('no regular season games in the schedule'); process.exit(1); }
 
 const season = Math.max(...games.map((g) => num(g.season) || 0));
-const mine = games.filter((g) => num(g.season) === season);
+/* THE PLAYOFFS ARE WEEKS 19 TO 22 (the owner's call, 2026-12-03), so their games count here
+   once nflverse lists them: the Wild Card the night week 18 ends, each later round once the
+   one before it is played. Between those two moments every listed week has been started,
+   and this says the season is over, which the build and the watchdog already retry. */
+const mine = all.filter((g) => num(g.season) === season);
 
 const asked = num(arg('--week'));
 let week = asked;
@@ -61,6 +65,15 @@ if (!week) {
   if (!fresh.length) {
     console.error(`every week of ${season} has been started. `
       + 'The season is over, so there is no week to build.');
+    /* `--soft` is the Tuesday build's: the season over is a run with nothing to open, which
+       ends green (it still settles the playoffs), rather than a red run every Tuesday until
+       September. The watchdog reads the exit code and keeps it. */
+    if (process.argv.includes('--soft')) {
+      if (process.env.GITHUB_OUTPUT) {
+        fs.appendFileSync(process.env.GITHUB_OUTPUT, `season=${season}\nover=true\n`);
+      }
+      process.exit(0);
+    }
     process.exit(1);
   }
   week = fresh[0];
@@ -72,7 +85,10 @@ if (!inWeek.length) {
   process.exit(1);
 }
 
-console.log(`${season} ${week}   (${inWeek.length} games)`);
+/* THE WILD CARD ALSO OPENS THE WHOLE PLAYOFFS (week 100), which locks with it. */
+const bracket = week === 19 ? 'true' : 'false';
+console.log(`${season} ${week}   (${inWeek.length} games)`
+  + (bracket === 'true' ? '   and the whole playoffs, week 100' : ''));
 if (process.env.GITHUB_OUTPUT) {
-  fs.appendFileSync(process.env.GITHUB_OUTPUT, `season=${season}\nweek=${week}\n`);
+  fs.appendFileSync(process.env.GITHUB_OUTPUT, `season=${season}\nweek=${week}\nbracket=${bracket}\n`);
 }

@@ -110,7 +110,42 @@ jobs:
       - name: Which week
         id: week
         if: steps.when.outputs.go == 'yes'
-        run: node football/build/next-week.mjs --week '${{ inputs.week }}'
+        run: node football/build/next-week.mjs --soft --week '${{ inputs.week }}'
+
+      # THE SEASON IS OVER (every listed game started). Nothing opens, so the run ends green
+      # rather than red every Tuesday until September, and it settles the last round and the
+      # whole playoffs once their stats are in. The live scorer has already settled both on
+      # the server the night of the Super Bowl; this writes the files the page reads.
+      - name: Settle the playoffs
+        if: steps.when.outputs.go == 'yes' && steps.week.outputs.over == 'true'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          SEASON='${{ steps.week.outputs.season }}'
+          MOVED=no
+          for W in 22 100; do
+            [ -f "football/data/weekly_${SEASON}_w${W}.json" ] || continue
+            F="football/data/results_${SEASON}_w${W}.json"
+            if [ -f "$F" ] && node -e "process.exit(require('./$F').final?0:1)"; then continue; fi
+            node football/build/weekly-results.mjs --season "$SEASON" --week "$W" --write || continue
+            node -e "process.exit(require('./$F').final?0:1)" || { echo "week $W is still waiting on stats"; continue; }
+            if [ -n "${SUPABASE_DB_URL:-}" ]; then
+              command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
+              node football/build/publish-week.mjs --season "$SEASON" --week "$W" --results \
+                | psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q
+            fi
+            MOVED=yes
+          done
+          [ "$MOVED" = "yes" ] || { echo "the season is over and settled. Nothing to do."; exit 0; }
+          git config user.name "fantasy-bot"
+          git config user.email "noreply@anthropic.com"
+          git add football/data/results_*.json
+          git commit -m "Fantasy Challenge: $SEASON playoffs settled"
+          for i in 1 2 3 4 5; do
+            git push && break
+            git pull --rebase origin main || exit 1
+          done
 
       # A SCHEDULED RUN NEVER REBUILDS A WEEK THAT IS ALREADY LIVE. The catch-up entries fire
       # every Wednesday and Thursday, and on a normal week the Tuesday run has already opened
@@ -121,7 +156,7 @@ jobs:
       # plain manual run still builds, because a person asked for it.
       - name: Is it already open
         id: open
-        if: steps.when.outputs.go == 'yes'
+        if: steps.when.outputs.go == 'yes' && steps.week.outputs.over != 'true'
         run: |
           LIVE=$(node -e 'const n=require("./football/data/fantasy_now.json");console.log(n.season+" "+n.week)')
           WANT='${{ steps.week.outputs.season }} ${{ steps.week.outputs.week }}'
@@ -184,7 +219,7 @@ jobs:
           done
 
       - name: Score the week that just ended
-        if: steps.when.outputs.go == 'yes' && steps.open.outputs.done != 'yes'
+        if: steps.when.outputs.go == 'yes' && steps.open.outputs.done != 'yes' && steps.week.outputs.over != 'true'
         run: |
           PREV=$(( ${{ steps.week.outputs.week }} - 1 ))
           if [ "$PREV" -ge 1 ]; then
@@ -202,7 +237,7 @@ jobs:
       # "Settle last week" finishes the scoring later. A plain manual run never waits.
       - name: Is last week in
         id: ready
-        if: steps.when.outputs.go == 'yes' && steps.open.outputs.done != 'yes'
+        if: steps.when.outputs.go == 'yes' && steps.open.outputs.done != 'yes' && steps.week.outputs.over != 'true'
         run: |
           SEASON='${{ steps.week.outputs.season }}'
           PREV=$(( ${{ steps.week.outputs.week }} - 1 ))
@@ -444,6 +479,47 @@ jobs:
           for i in 1 2 3 4 5; do
             git push && break
             echo "push rejected, rebasing onto latest main (attempt $i)"
+            git pull --rebase origin main || exit 1
+          done
+
+      # THE WHOLE PLAYOFFS OPENS WITH THE WILD CARD ROUND (the owner's call, 2026-12-03), as
+      # week 100, beside it. It runs after the round is committed, on any run that reaches the
+      # Wild Card, and it only ever builds a board that is not there yet: a price may never move
+      # once anybody has drafted, so once the file exists this does nothing at all. That is
+      # also what lets a catch-up finish it if the first run stopped between the two.
+      - name: Open the whole playoffs
+        if: steps.when.outputs.go == 'yes' && steps.week.outputs.bracket == 'true' && steps.week.outputs.over != 'true'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          SEASON='${{ steps.week.outputs.season }}'
+          git pull --rebase origin main || true
+          if [ -f "football/data/weekly_${SEASON}_w100.json" ]; then
+            echo "the whole playoffs is already open. Nothing to do."; exit 0
+          fi
+          node football/build/weekly-pool.mjs --season "$SEASON" --week 100 --write
+          node football/build/injuries.mjs --season "$SEASON" --week 100 --write \
+            || echo "the report could not be refreshed, pricing on availability alone"
+          node football/build/weekly-pool.mjs --season "$SEASON" --week 100 --write
+          node football/check-fantasy.mjs --quick --week 100
+          command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
+          node football/build/publish-week.mjs --season "$SEASON" --week 100 \
+            | psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -tAc \
+            "select case when count(*) > 100 then 'ok ' || count(*) || ' priced'
+                    else 'FEW' end from public.fantasy_prices
+              where season = $SEASON and week = 100" | tee /tmp/priced100
+          grep -q '^ok ' /tmp/priced100
+          node football/build/publish-out.mjs --season "$SEASON" --week 100 \
+            | psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q
+          git config user.name "fantasy-bot"
+          git config user.email "noreply@anthropic.com"
+          git add football/data/weekly_${SEASON}_w100.json football/data/fantasy_now.json \
+                  football/data/injuries_*.json
+          git commit -m "Fantasy Challenge: $SEASON whole playoffs"
+          for i in 1 2 3 4 5; do
+            git push && break
             git pull --rebase origin main || exit 1
           done
 

@@ -2559,8 +2559,8 @@
   },
   "cfb/fantasy/index.html": {
     "/football/fantasy/skin.js": {
-      "v": "1",
-      "sha": "8211beb1a8c09cc1"
+      "v": "2",
+      "sha": "841f662a422b78b3"
     },
     "/assets/rtg-ads.js": {
       "v": "5",
@@ -2575,8 +2575,8 @@
       "sha": "a52a3937e36e0f9d"
     },
     "/football/fantasy/draft.js": {
-      "v": "5",
-      "sha": "a539847ded8a1ba6"
+      "v": "6",
+      "sha": "3e57551fd8ce9f6e"
     },
     "/football/fantasy/entries.js": {
       "v": "10",
@@ -2669,8 +2669,8 @@
   },
   "football/fantasy/index.html": {
     "/football/fantasy/skin.js": {
-      "v": "1",
-      "sha": "8211beb1a8c09cc1"
+      "v": "2",
+      "sha": "841f662a422b78b3"
     },
     "/assets/rtg-ads.js": {
       "v": "5",
@@ -2689,8 +2689,8 @@
       "sha": "a52a3937e36e0f9d"
     },
     "draft.js": {
-      "v": "5",
-      "sha": "a539847ded8a1ba6"
+      "v": "6",
+      "sha": "3e57551fd8ce9f6e"
     },
     "entries.js": {
       "v": "10",
