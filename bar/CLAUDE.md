@@ -38,6 +38,10 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   Your right arm comes from the bottom right to the tap or the bottle, your left from the bottom left to the
   glass: an arm never crosses the glass (the owner, 2026-12-03, of an arm hiding the whiskey). The tray shows real
   glasses: a pint with its head, a shot, a tall glass with ice, the empties, a basket of food.
+- **The people** (the owner, 2026-12-03: "I like that they have more realistic anatomy", then "Every character in
+  the game should be unique, and have the same head size"). Everyone is one of Kenney's Protagonists (CC0,
+  `bar/models/`), each head sized to the same 1.3 times, with a skin painted from their look in `people.js`. The
+  rig's joints pose the bones, so every pose (sit, walk, pour, carry, wave, cheer, sip) is the rig's.
 - **What a thing needs is shown and enforced** (the owner, 2026-12-01). An event, big night or hire with
   a requirement lists it as a checklist, and the sim refuses it when one is missed. The bar's design
   (tags on every piece) sets its vibe, and the vibe sets the crowd.

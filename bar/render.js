@@ -14,11 +14,11 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=8';
-import { createPeople } from './people.js?v=4';
-import { createPov } from './pov.js?v=16';
+import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=9';
+import { createPeople } from './people.js?v=5';
+import { createPov } from './pov.js?v=17';
 import { studio, chrome, pintGeometry, shine, goLite } from './look.js?v=2';
-import { buildMap, cellsOf, seatsOf } from './map.js?v=6';
+import { buildMap, cellsOf, seatsOf } from './map.js?v=7';
 
 const TAU = Math.PI * 2;
 const C = {

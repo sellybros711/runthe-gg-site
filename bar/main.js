@@ -12,12 +12,12 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=18';
-import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=6';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered } from './sim.js?v=18';
-import { makeBot } from './bot.js?v=16';
-import { createStore } from './store.js?v=10';
-import { createRenderer } from './render.js?v=19';
+import { CONFIG, GAME } from './config.js?v=19';
+import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=7';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered } from './sim.js?v=19';
+import { makeBot } from './bot.js?v=17';
+import { createStore } from './store.js?v=11';
+import { createRenderer } from './render.js?v=20';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);

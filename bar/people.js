@@ -10,7 +10,26 @@
  * THE MOTION: the legs stride by the distance actually walked (no sliding feet), with knees that bend
  * on the swing, a bob and a counter-swing of the arms. The upper body does its own thing at the same
  * time: carry a tray while walking, pour, sip a drink, cheer. Standing still breathes and shifts its
- * weight; a drunk sways. All of it is drawing: the sim never reads any of it. */
+ * weight; a drunk sways. All of it is drawing: the sim never reads any of it.
+ *
+ * THE PEOPLE YOU SEE (the owner, 2026-12-03: "I like the protagonist ones with the bigger heads ... I like that
+ * they have more realistic anatomy", then "B, but there are 2 outliers with massive heads ... Every character in
+ * the game should be unique, and have the same head size"). Everyone is drawn as one of Kenney's Animated
+ * Characters Protagonists (CC0, bar/models/): four bodies, each head sized to the same 1.3 times, and a skin
+ * painted from the person's look (skin tone, hair, face, beard, shirt, sleeves, apron, pants, shoes), so no two
+ * are alike. The rig above still does the posing: its joints drive the model's bones. Until the models load (a
+ * moment on a first visit) the rig is drawn as it always was. */
+import { GLTFLoader } from '/assets/vendor/three-0.180.0/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from '/assets/vendor/three-0.180.0/addons/utils/SkeletonUtils.js';
+
+const BODIES = ['character-medium', 'character-feminine', 'character-large', 'character-small'];
+const HEAD = 1.3;            // every head, this many times the feminine body's as made
+let models = null, loading = null;
+function loadModels() {
+  if (!loading) loading = Promise.all(BODIES.map(b => new GLTFLoader().loadAsync('/bar/models/' + b + '.glb?v=1'))).then(list => { models = list; }).catch(() => {});
+  return loading;
+}
+
 export function createPeople(THREE, scene, opt) {
   const { W, Zof, C, MAXF } = opt;
   const TAU = Math.PI * 2;
@@ -217,6 +236,9 @@ export function createPeople(THREE, scene, opt) {
     if (sway) { spine.rotation.z = Math.sin(t * 2.1 + look) * sway; head.rotation.z = Math.sin(t * 1.7 + look) * sway * 1.6; if (!seated) hips.position.x += Math.sin(t * 1.3 + look) * sway * 0.4; }
     root.updateMatrixWorld(true);
 
+    /* THE MODEL, once loaded: its bones follow the rig's joints */
+    if (bodies) return drive(key, s, look, opts, { skin, hairC, shirt, pants, shoes, shortSleeves, hairStyle }, sipping);
+
     /* DRAW: every part into its instanced mesh */
     emit(P.pelvis, pelvisN, pants); emit(P.torso, chest, shirt);
     emit(P.head, head, skin); emit(P.face, head); emit(P.brows, head, hairC);
@@ -232,11 +254,167 @@ export function createPeople(THREE, scene, opt) {
   /* the torso's lathe starts at the chest node's origin: draw it from the hips up */
   chest.position.y = 0.0;
 
+  /* ---------------------------------------------------------------- the models
+     Each body is made ready once: its arms and legs straightened to hang down like the rig's at rest (the
+     models come in a T pose), its hips set at the rig's height, its head sized. Then for every bone we keep
+     its rest turn in the model's space and the rig joint that moves it. */
+  let bodies = null;
+  const MAP = { Hips: hips, Spine: spine, Chest: chest, Neck: neck, Head: head };
+  const SIDE = { Shoulder: 'sh', Arm: 'up', ForeArm: 'el', Hand: 'hand', UpLeg: 'thigh', Leg: 'knee', Foot: 'ankle' };
+  const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), va = new THREE.Vector3(), vb = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0);
+  const worldQ = (o, q) => o.getWorldQuaternion(q);
+  function prepare(gltf, i) {
+    const sc = gltf.scene; sc.updateMatrixWorld(true);
+    const bone = (n) => sc.getObjectByName(n);
+    /* which of the model's sides is the rig's +x (Rt) */
+    const lx = bone('LeftArm').getWorldPosition(va).x, plus = lx > 0 ? 'Left' : 'Right', minus = lx > 0 ? 'Right' : 'Left';
+    /* straighten: each limb bone turned so its child hangs straight down */
+    for (const sd of ['Left', 'Right']) for (const [b, c] of [['Arm', 'ForeArm'], ['ForeArm', 'Hand'], ['UpLeg', 'Leg'], ['Leg', 'Foot']]) {
+      sc.updateMatrixWorld(true);
+      const B = bone(sd + b), Cb = bone(sd + c); B.getWorldPosition(va); Cb.getWorldPosition(vb);
+      qa.setFromUnitVectors(vb.sub(va).normalize(), down);
+      worldQ(B.parent, qb); const wq = worldQ(B, new THREE.Quaternion());
+      B.quaternion.copy(qb.clone().invert().multiply(qa).multiply(wq));
+    }
+    sc.updateMatrixWorld(true);
+    /* the size: hips at the rig's height; the head measured from its bone to the top of the model */
+    const hipY = bone('Hips').getWorldPosition(va).y, headY = bone('Head').getWorldPosition(vb).y;
+    const top = new THREE.Box3().setFromObject(sc).max.y, k = HIP_Y / hipY;
+    const info = { sc, k, headH: (top - headY) * k, bones: [] };
+    sc.traverse(o => {
+      if (!o.isBone) return;
+      let node = MAP[o.name] || null;
+      for (const sd of [plus, minus]) if (o.name.startsWith(sd) && SIDE[o.name.slice(sd.length)]) node = (sd === plus ? Rt : L)[SIDE[o.name.slice(sd.length)]];
+      info.bones.push({ name: o.name, node, rest: worldQ(o, new THREE.Quaternion()), parentRest: worldQ(o.parent, new THREE.Quaternion()) });
+    });
+    info.hipsRest = bone('Hips').position.clone();
+    info.hipsParentInv = bone('Hips').parent.matrixWorld.clone().invert();
+    info.hipsWorld = bone('Hips').getWorldPosition(new THREE.Vector3());
+    info.hands = { Rt: plus + 'Hand', L: minus + 'Hand' };
+    return info;
+  }
+  loadModels().then(() => {
+    if (!models) return;
+    bodies = models.map(prepare);
+    /* the same head on everyone: the feminine body's head, HEAD times, at the rig's size */
+    const want = bodies[1].headH * HEAD;
+    bodies.forEach(b => {
+      b.sc.getObjectByName('Head').scale.setScalar(want / b.headH);
+      for (const h of ['LeftHand', 'RightHand']) b.sc.getObjectByName(h).scale.setScalar(0.8);   // the models' mitten hands, a little smaller
+    });
+  });
+
+  /* A SKIN, painted from a look on the models' shared layout (1024 square): the head runs round x 0-640, the face
+     at x 320; the shirt and its sleeves below; the shoes top right; the pants bottom right. */
+  const css = (h) => '#' + new THREE.Color(h).getHexString();
+  function paint(P) {
+    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.scale(0.5, 0.5);
+    const hb = (n) => ((P.look * 2654435761 + n * 40503) >>> 0) % 997 / 997;
+    g.fillStyle = P.skin; g.fillRect(0, 0, 1024, 1024);
+    /* hair: short, long down the back, a bun, a cap, buzzed or curly; some are bald */
+    const style = P.hairStyle, bald = !P.female && hb(1) < 0.12;
+    if (!bald) {
+      g.fillStyle = P.hair; g.globalAlpha = style === 4 ? 0.75 : 1;
+      const back = style === 1 || style === 2 ? 470 : 250, side = style === 1 ? 330 : style === 4 ? 160 : 190, fr = 150 + hb(2) * 25;
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(640, 0); g.lineTo(640, back);
+      g.bezierCurveTo(560, back, 500, side, 470, side - 10); g.bezierCurveTo(440, fr, 400, fr, 380, fr + 15);
+      g.bezierCurveTo(340, fr, 300, fr, 260, fr + 15); g.bezierCurveTo(230, fr, 190, fr, 170, side - 10); g.bezierCurveTo(140, side, 80, back, 0, back); g.closePath(); g.fill();
+      if (style === 5) { g.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 0; i < 60; i++) { g.beginPath(); g.arc(hb(i + 10) * 640, hb(i + 80) * (fr - 10), 9, 0, 7); g.fill(); } }
+      g.globalAlpha = 1;
+    }
+    if (style === 3) { g.fillStyle = P.cap; g.fillRect(0, 0, 640, 120); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, 112, 640, 8); }
+    /* the face: brows, eyes, a nose, a mouth, cheeks; spacing and shapes vary person to person */
+    const sp = 30 + hb(3) * 8, ey = 220 + hb(4) * 8, eyeC = ['#3a2414', '#4a7a3a', '#3a6a9a', '#6a4a2a', '#2a2a2a'][Math.floor(hb(5) * 5)];
+    g.fillStyle = 'rgba(200,90,80,.16)'; for (const x of [322 - sp - 30, 322 + sp + 30]) { g.beginPath(); g.ellipse(x, ey + 42, 20, 12, 0, 0, 7); g.fill(); }
+    for (const x of [322 - sp, 322 + sp]) {
+      g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x, ey, 14, 11, 0, 0, 7); g.fill();
+      g.fillStyle = eyeC; g.beginPath(); g.arc(x + 1, ey + 1, 8, 0, 7); g.fill();
+      g.fillStyle = '#111'; g.beginPath(); g.arc(x + 1, ey + 1, 4, 0, 7); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 4, ey - 3, 2.2, 0, 7); g.fill();
+      const tilt = (hb(6) - 0.5) * 10 * (x < 322 ? 1 : -1);
+      g.strokeStyle = P.hair; g.lineWidth = 4 + hb(7) * 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 15, ey - 22 + tilt); g.quadraticCurveTo(x, ey - 31, x + 15, ey - 21 - tilt); g.stroke();
+      if (P.female) { g.strokeStyle = '#2a1a14'; g.lineWidth = 3; g.beginPath(); g.ellipse(x, ey, 15, 12, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); }
+    }
+    if (hb(8) < 0.14) { g.strokeStyle = '#1a1a1a'; g.lineWidth = 4; for (const x of [322 - sp, 322 + sp]) g.strokeRect(x - 20, ey - 15, 40, 30); g.beginPath(); g.moveTo(322 - sp + 20, ey); g.lineTo(322 + sp - 20, ey); g.stroke(); }
+    if (hb(9) < 0.2) { g.fillStyle = 'rgba(140,70,40,.35)'; for (let i = 0; i < 14; i++) { g.beginPath(); g.arc(322 + (hb(i + 30) - 0.5) * 110, ey + 30 + hb(i + 50) * 25, 2.5, 0, 7); g.fill(); } }
+    g.strokeStyle = 'rgba(120,60,40,.45)'; g.lineWidth = 3; g.beginPath(); g.moveTo(322, ey + 12); g.quadraticCurveTo(315 - hb(10) * 6, ey + 34, 326, ey + 38); g.stroke();
+    const mw = 14 + hb(11) * 10, smile = 4 + hb(12) * 12;
+    g.strokeStyle = P.female ? '#b85060' : 'rgba(120,50,40,.9)'; g.lineWidth = 5; g.beginPath(); g.moveTo(322 - mw, ey + 60); g.quadraticCurveTo(322, ey + 60 + smile, 322 + mw, ey + 60); g.stroke();
+    const beard = !P.female && hb(13) < 0.3, stache = !P.female && !beard && hb(14) < 0.15;
+    if (beard) { g.fillStyle = P.hair; g.globalAlpha = 0.9; g.beginPath(); g.moveTo(240, ey + 30); g.quadraticCurveTo(322, ey + 140, 404, ey + 30); g.quadraticCurveTo(390, ey + 80, 322, ey + 92); g.quadraticCurveTo(254, ey + 80, 240, ey + 30); g.fill(); g.globalAlpha = 1; }
+    if (beard || stache) { g.fillStyle = P.hair; g.fillRect(322 - mw - 6, ey + 46, (mw + 6) * 2, 9); }
+    /* the shirt and its sleeves (x 30-610, y 660-815 run down the arms) */
+    g.fillStyle = P.shirt; g.fillRect(150, 490, 340, 534); g.fillRect(0, 490, 640, 160);
+    if (!P.short) g.fillRect(0, 650, 640, 170); else { g.fillRect(150, 650, 340, 170); g.fillRect(60, 650, 90, 170); g.fillRect(490, 650, 90, 170); }
+    const pat = hb(15);
+    if (pat < 0.15) { g.fillStyle = 'rgba(255,255,255,.18)'; for (let y = 500; y < 1024; y += 44) g.fillRect(150, y, 340, 16); }
+    else if (pat < 0.3) { g.fillStyle = 'rgba(0,0,0,.14)'; for (let x = 150; x < 490; x += 40) g.fillRect(x, 490, 14, 534); for (let y = 500; y < 1024; y += 40) g.fillRect(150, y, 340, 14); }
+    else if (pat < 0.45) { g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.moveTo(270, 490); g.lineTo(322, 560); g.lineTo(374, 490); g.fill(); }
+    if (P.apron) { g.fillStyle = '#1b1b1b'; g.fillRect(230, 760, 180, 264); g.fillRect(150, 790, 340, 18); }
+    /* pants, shoes and their soles */
+    g.fillStyle = P.pants; g.fillRect(610, 765, 414, 259);
+    g.fillStyle = P.shoes; g.fillRect(640, 130, 185, 395); g.fillStyle = '#2a2420'; g.fillRect(640, 0, 384, 130);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; return t;
+  }
+
+  const crowd = new Map();
+  const Wq = new THREE.Quaternion(), rootInv = new THREE.Quaternion(), hand3 = new THREE.Vector3(), hand3L = new THREE.Vector3(), head3 = new THREE.Vector3();
+  /* the rig joint's turn in the rig's own space: its local turns multiplied up to the root */
+  function rigTurn(node, out) { out.identity(); for (let n = node; n && n !== root; n = n.parent) out.premultiply(n.quaternion); return out; }
+  function drive(key, s, look, opts, col, sipping) {
+    const hb = (n) => ((look * 2246822519 + n * 3266489917) >>> 0) % 1000 / 1000;
+    const kid = opts.size && opts.size < 0.9, female = !kid && hb(1) < 0.42, large = !kid && !female && hb(2) < 0.3;
+    const bi = kid ? 3 : female ? 1 : large ? 2 : 0, B = bodies[bi];
+    const texKey = [bi, col.skin, col.hairC, col.shirt, col.pants, col.shoes, col.shortSleeves, col.hairStyle, !!opts.apron, opts.capColor].join(',');
+    let P = crowd.get(key);
+    if (P && P.bi !== bi) { drop(P); crowd.delete(key); P = null; }
+    if (!P) {
+      const obj = cloneSkinned(B.sc), holder = new THREE.Group(); holder.scale.setScalar(B.k); holder.add(obj);
+      const person = new THREE.Group(); person.add(holder); scene.add(person);
+      const mat = new THREE.MeshStandardMaterial({ roughness: 0.72 });
+      obj.traverse(o => { if (o.isMesh) { o.material = mat; o.castShadow = true; o.frustumCulled = false; } });
+      const byName = {}; obj.traverse(o => { if (o.isBone) byName[o.name] = o; });
+      const bones = B.bones.map(b => ({ ...b, bone: byName[b.name], w: new THREE.Quaternion(), o: new THREE.Quaternion(), up: -1 }));
+      bones.forEach(b => { b.up = bones.findIndex(x => x.bone === b.bone.parent); });
+      P = { bi, person, mat, bones, byName, texKey: null };
+      crowd.set(key, P);
+    }
+    if (P.texKey !== texKey) {
+      if (P.mat.map) P.mat.map.dispose();
+      P.mat.map = paint({ look, female: bi === 1, skin: css(col.skin), hair: css(col.hairC), shirt: css(col.shirt), pants: css(col.pants), shoes: css(col.shoes), short: col.shortSleeves, hairStyle: col.hairStyle, apron: !!opts.apron, cap: css(opts.capColor != null ? opts.capColor : col.shirt) });
+      P.mat.needsUpdate = true; P.texKey = texKey;
+    }
+    P.used = frame; P.person.visible = true;
+    /* where they stand: the rig's root, its build and height */
+    P.person.position.copy(root.position); P.person.quaternion.copy(root.quaternion); P.person.scale.copy(root.scale);
+    /* every bone: the rig joint's turn carried onto the bone's rest, in the model's space */
+    const bs = P.bones;
+    for (const b of bs) {
+      const pb = b.up >= 0 ? bs[b.up] : null;
+      if (b.node) rigTurn(b.node, b.o); else if (pb) b.o.copy(pb.o); else b.o.identity();
+      b.w.copy(b.o).multiply(b.rest);
+      b.bone.quaternion.copy(Wq.copy(pb ? pb.w : b.parentRest).invert().multiply(b.w));
+    }
+    /* the hips move with the rig's (seated lower, the weight shifting), in the model's own units */
+    const hp = P.byName.Hips;
+    va.set(hips.position.x, hips.position.y - HIP_Y, hips.position.z).divideScalar(B.k).add(B.hipsWorld);
+    hp.position.copy(va.applyMatrix4(B.hipsParentInv));
+    P.person.updateMatrixWorld(true);
+    P.byName[B.hands.Rt].getWorldPosition(hand3); P.byName[B.hands.L].getWorldPosition(hand3L); P.byName.Head.getWorldPosition(head3);
+    return { hand: hand3, handL: hand3L, head: head3, sipping };
+  }
+  function drop(P) { scene.remove(P.person); if (P.mat.map) P.mat.map.dispose(); P.mat.dispose(); }
+
   function begin() { frame++; for (const m of counts.keys()) counts.set(m, 0); }
   function end() {
     for (const [m, n] of counts) { m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     for (const [k, s] of mem) if (s.used !== frame) mem.delete(k);
+    for (const [k, P] of crowd) if (P.used !== frame) { if (P.used < frame - 120) { drop(P); crowd.delete(k); } else P.person.visible = false; }
   }
-  function stats() { let calls = 0, tris = 0; for (const [m, n] of counts) if (n) { calls++; const g = m.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * n; } return { calls, tris }; }
+  function stats() {
+    let calls = 0, tris = 0; for (const [m, n] of counts) if (n) { calls++; const g = m.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * n; }
+    for (const P of crowd.values()) if (P.person.visible) { calls++; tris += 1100; }
+    return { calls, tris };
+  }
   return { put, begin, end, stats };
 }
