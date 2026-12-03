@@ -375,6 +375,32 @@ test('trouble left alone boils over into a brawl that costs money and customers'
   assert.ok(S.patrons.filter(q => q.seat >= 0).length < guests, 'nobody left after a brawl');
 });
 
+test('a brawl needs somebody to brawl with: alone, trouble storms out', () => {
+  const { ctx, S, p } = troubleNight(32);
+  for (const q of S.patrons.slice()) if (q !== p) { if (q.seat >= 0) S.seats[q.seat] = 0; S.patrons.splice(S.patrons.indexOf(q), 1); }
+  p.t = 0.05; step(S, ctx); step(S, ctx);
+  assert.equal(S.brawls, 0, 'a brawl with one person in the bar');
+  assert.ok(p.seat < 0, 'the troublemaker is still sitting there');
+  assert.equal(S.trouble, 0);
+});
+
+test('two guests want the same beer: you stay at the tap for the second, then step away', () => {
+  const bar = newBar(CONFIG, 5); bar.night = 3;
+  const { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.phase === 'service' && s.patrons.filter(q => q.seat >= 0 && q.state !== 'in').length >= 2 && !s.player.at && !s.player.path.length && !s.player.task);
+  const tap = Object.keys(ctx.map.stations).find(id => /^tap/.test(id) && ctx.map.stations[id].drink && ctx.map.stations[id].drink !== 'water');
+  const d = ctx.map.stations[tap].drink;
+  const seated = S.patrons.filter(q => q.seat >= 0 && q.state !== 'in');
+  for (const q of S.patrons) { q.buzz = 0; if (q.seat >= 0 && q.state !== 'in') { q.state = 'drink'; q.t = 999; q.want = null; } }
+  for (const q of seated.slice(0, 2)) { q.state = 'want'; q.want = d; q.pat = 999; }
+  const P = S.player; P.tray = []; P.at = tap; P.fill = 0; P.stage = 0;
+  const pourOne = () => { cmd(S, ctx, 'pour'); while (P.fill < CONFIG.pour.good) step(S, ctx); cmd(S, ctx, 'stop'); };
+  pourOne();
+  assert.equal(P.tray.length, 1); assert.equal(P.at, tap, 'stepped away with another guest waiting on the same beer');
+  pourOne();
+  assert.equal(P.tray.length, 2); assert.equal(P.at, null, 'stayed at the tap with nobody else waiting on it');
+});
+
 test('a fight: two hits and they are down; walking them out is free, keep swinging and they sue', () => {
   for (const finish of ['walk', 'keep']) {
     const { ctx, S, p } = troubleNight(33);

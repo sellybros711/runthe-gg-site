@@ -12,12 +12,12 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=13';
+import { CONFIG, GAME } from './config.js?v=14';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=4';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf } from './sim.js?v=13';
-import { makeBot } from './bot.js?v=11';
-import { createStore } from './store.js?v=5';
-import { createRenderer } from './render.js?v=14';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf } from './sim.js?v=14';
+import { makeBot } from './bot.js?v=12';
+import { createStore } from './store.js?v=6';
+import { createRenderer } from './render.js?v=15';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -115,6 +115,7 @@ function begin() {
   vis = null;
   settleFrames = 2;
   store.keep(bar);
+  if (movie && bar.night > 1) endMovie();   // the account's bar came in, further on: no opening for it
 }
 
 /* ---------------------------------------------------------------- the overlays */
@@ -513,6 +514,7 @@ $('resetBtn').addEventListener('click', async () => {
   const b = await store.reset();
   if (!b) { paintAcct('Could not reach your account. Try again in a minute.'); return; }
   bar = b; begin(); paused = false; closeCards(); paintAcct();
+  startMovie();   // starting over is a first night again
 });
 
 /* ---------------------------------------------------------------- DECORATE */
@@ -758,6 +760,8 @@ view.addEventListener('pointerup', (e) => {
   if (best && (best.seat >= 0 || best.state === 'ride')) { command(S, 'use', 'p', best.id, best.state === 'ride' ? 'cab' : null); return; }
   if (at) { renderer.recenter(); command(S, 'goto', Math.round(at.x * 10) / 10, Math.round(at.y * 10) / 10); }
 });
+/* STEP AWAY from the tap: you stay at it while someone else waits on the same drink, so this walks you off it */
+$('stepBack').addEventListener('click', () => { const P = S.player; if (P.at && !P.pouring) command(S, 'goto', Math.round(P.x * 10) / 10, Math.round(P.y * 10) / 10); });
 const hold = $('hold');
 const press = (e) => { e.preventDefault(); hold.classList.add('down'); try { hold.setPointerCapture(e.pointerId); } catch (_) {} command(S, 'pour'); };
 const release = () => { if (!hold.classList.contains('down')) return; hold.classList.remove('down'); command(S, 'stop'); };
@@ -816,6 +820,74 @@ addEventListener('keyup', (e) => { if (KEYS[e.code]) { held.delete(e.code); send
 /* a key let go while the window was away would walk forever: a lost focus lets go of everything */
 addEventListener('blur', () => { if (held.size) { held.clear(); sendSteer(); } });
 
+/* ---------------------------------------------------------------- THE OPENING
+   (the owner, 2026-12-03). Once, before the very first night: you grew up in this bar, Uncle Ray ran it, and
+   twenty years on he asks if you want it. Staged in the room with its own cast and camera (render.js draws it);
+   the night waits underneath. Tap to move on, Skip to leave. The menu plays it again. Drawing only. */
+const OPEN = CONFIG.story.opening, SEEN_KEY = 'rtb-opening-seen';
+const hashLook = (w) => [...w].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+const ME_LOOK = 4242, KID = { size: 0.62, lift: 0.33 };
+/* the shots, in the room's metres: where the camera stands [x, y, height] and what it looks at */
+const SHOTS = {
+  wide: { at: [7.4, 4.6, 3.5], look: [2.4, 10.2, 1.0] },
+  stools: { at: [5.9, 8.4, 1.8], look: [3.3, 11.0, 1.05] },
+  taps: { at: [4.7, 8.1, 1.95], look: [1.4, 10.5, 1.15] },
+  door: { at: [6.9, 4.4, 2.7], look: [3.6, 10.3, 1.0] },
+  talk: { at: [8.4, 10.2, 1.9], look: [3.95, 11.9, 1.25] },
+};
+function movieCast(name, t, s) {
+  const U = OPEN.uncle, ray = (o) => ({ key: 'm-ray', look: hashLook('ray'), shirt: U.shirt, pants: U.pants, ...o });
+  const earl = { key: 'm-earl', x: 3.5, y: 11.6, yaw: -Math.PI / 2, mode: 'sit', look: hashLook('earl'), shirt: CONFIG.story.cast.earl.shirt, pants: CONFIG.story.cast.earl.pants };
+  const kid = (o) => ({ key: 'm-kid', look: ME_LOOK, shirt: 0x3d7fd9, pants: 0x2c3a55, size: KID.size, ...o });
+  const me = (o) => ({ key: 'm-me', look: ME_LOOK, shirt: 0xf3efe6, pants: 0x22252b, ...o });
+  const oldRay = ray({ x: 3.5, y: 11.6, yaw: -Math.PI / 2, mode: 'sit', hair: U.old });
+  if (name === 'past') return [ray({ x: 1.2, y: 10.9, yaw: Math.PI / 2, mode: 'pour', hair: U.young, apron: true }), earl, kid({ x: 3.5, y: 10.3, yaw: -Math.PI / 2 - 0.5, mode: 'sit', lift: KID.lift })];
+  if (name === 'pour') return [ray({ x: 1.25, y: 11.2, yaw: Math.PI / 2 + 0.5, mode: 'stand', hair: U.young, apron: true, talk: true }), earl, kid({ x: 1.25, y: 10.0, yaw: Math.PI / 2, mode: 'pour', lift: 0.3, carry: ['lager'] })];
+  if (name === 'alone') return [oldRay];
+  if (name === 'walkin') {
+    const k = Math.min(1, t / Math.max(1, (s || 5) - 0.6)), from = [5.6, 1.2], to = [4.35, 12.25];
+    return [oldRay, me({ x: from[0] + (to[0] - from[0]) * k, y: from[1] + (to[1] - from[1]) * k, yaw: Math.atan2(to[0] - from[0], from[1] - to[1]), mode: k < 1 ? 'walk' : 'stand' })];
+  }
+  if (name === 'talk' || name === 'yes') return [ray({ x: 3.5, y: 11.6, yaw: 1.55, mode: name === 'yes' ? 'cheer' : 'sit', hair: U.old, talk: name === 'talk' }), me({ x: 4.35, y: 12.25, yaw: -0.9, mode: 'stand' })];
+  return [];
+}
+let movie = null;
+function seenOpening() { try { return localStorage.getItem(SEEN_KEY) === '1'; } catch (_) { return false; } }
+function startMovie() {
+  movie = { i: 0, t: 0, cut: true };
+  paused = true; document.body.classList.add('movie'); $('movie').classList.add('on');
+  showScene();
+}
+function showScene() {
+  const sc = OPEN.scenes[movie.i];
+  $('mvCard').textContent = sc.card ? sc.text : ''; $('mvCard').classList.toggle('on', !!sc.card);
+  $('mvWho').textContent = sc.who ? OPEN.uncle.name : '';
+  $('mvText').textContent = sc.card ? '' : sc.who ? '"' + sc.text + '"' : sc.text;
+  const ask = $('mvAsk'); ask.innerHTML = '';
+  if (sc.ask) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = sc.ask; b.addEventListener('click', (e) => { e.stopPropagation(); nextScene(); }); ask.appendChild(b); }
+  movie.cut = !!sc.card || movie.i === 0 || !!(OPEN.scenes[movie.i - 1] || {}).card;
+}
+function nextScene() { if (!movie) return; movie.i++; movie.t = 0; if (movie.i >= OPEN.scenes.length) endMovie(); else showScene(); }
+function endMovie() {
+  movie = null; paused = false; document.body.classList.remove('movie'); $('movie').classList.remove('on'); $('mvCard').classList.remove('on');
+  try { localStorage.setItem(SEEN_KEY, '1'); } catch (_) {}
+  renderer.recenter();
+}
+function stepMovie(dt) {
+  if (!movie) return;
+  const sc = OPEN.scenes[movie.i];
+  movie.t += dt;
+  if (sc.s && movie.t >= sc.s) nextScene();
+}
+function movieUi() {
+  if (!movie) return null;
+  const sc = OPEN.scenes[movie.i], cut = movie.cut; movie.cut = false;
+  return { cast: movieCast(sc.cast, movie.t, sc.s), cam: SHOTS[sc.shot], lit: !!sc.lit, cut };
+}
+$('movie').addEventListener('click', () => { if (movie && !OPEN.scenes[movie.i].ask) nextScene(); });
+$('mvSkip').addEventListener('click', (e) => { e.stopPropagation(); endMovie(); });
+$('openingBtn').addEventListener('click', () => { $('menu').classList.remove('on'); $('scrim').classList.remove('on'); startMovie(); });
+
 /* ---------------------------------------------------------------- the loop */
 let acc = 0, last = performance.now(), frames = 0, fpsT = last, fps = 0, wasPhase = '';
 /* A PHONE THAT CANNOT KEEP UP drops the shine (render.js lite): three slow seconds in a row while the bar is open */
@@ -846,8 +918,8 @@ function frame(now) {
     /* keep the night, and file it to the account: the server's bar comes back and the next night plays on it */
     store.finish(end.bar, end.result, log, debugPlay).then(took).catch(() => {});
   }
-  stepVisit(dt);
-  const ui = deco.ui(); ui.settle = settleFrames > 0; ui.visitor = visitorUi();
+  stepVisit(dt); stepMovie(dt);
+  const ui = deco.ui(); ui.settle = settleFrames > 0; ui.visitor = visitorUi(); ui.movie = movieUi();
   ui.locked = upgradeList(CONFIG).filter(id => (CONFIG.economy.upgrades[id].chapter || 1) > S.chapter); if (settleFrames > 0) settleFrames--;
   renderer.draw(S, ctx, now / 1000, ui);
   const open_ = S.phase === 'service' || S.phase === 'last' || S.phase === 'closing';
@@ -862,6 +934,8 @@ function frame(now) {
 }
 if (DEBUG) $('dbg').style.display = 'block';
 begin();
+/* a brand new bar, never opened: the opening first */
+if (bar.night === 1 && !seenOpening() && !/[?&]noopening\b/.test(location.search)) startMovie();
 requestAnimationFrame(frame);
 /* the account: on load, and whenever someone signs in or out */
 let authSeen = null;
@@ -879,4 +953,5 @@ window.__bar = {
   deco: () => ({ open: deco.open, mode: deco.mode() }),
   marker: () => fightMarker(S, CONFIG),
   game: GAME,
+  movie: () => (movie ? movie.i : -1), skipMovie: () => endMovie(),
 };

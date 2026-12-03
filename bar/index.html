@@ -110,6 +110,7 @@ body.pov .edgechip,body.after .edgechip{display:none!important}
 #pourHint i{font-style:normal;color:var(--ok)}
 #hold{pointer-events:auto;border:0;width:112px;height:112px;border-radius:50%;background:radial-gradient(circle at 50% 35%,var(--amber2),var(--amberD));color:#2a1608;font:900 17px system-ui,sans-serif;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 10px 24px rgba(0,0,0,.5),0 0 0 6px rgba(255,191,92,.18);touch-action:none}
 #hold.down{transform:scale(.93);filter:brightness(1.12)}
+#stepBack{pointer-events:auto;border:0;border-radius:999px;padding:9px 16px;color:var(--ink);font:800 14px system-ui,sans-serif}
 body.pov #top .pill:not(:first-child){opacity:.75}
 body.pov #goal{display:none}
 .float.big{font-size:24px;font-weight:900;padding:10px 20px;border-radius:18px;text-align:center;animation-duration:1.6s}
@@ -228,6 +229,21 @@ body.after #endNight{display:block}
 #how ul{margin:0 0 14px;padding-left:20px;line-height:1.45;font-weight:650}
 #how li{margin-bottom:6px}
 #scrim{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.35);display:none}
+/* THE OPENING: letterbox bars, a caption, a title card between the past and now */
+#movie{position:fixed;inset:0;z-index:30;display:none}
+#movie.on{display:block}
+body.movie>*:not(#view):not(#movie){visibility:hidden}
+#movie .lb{position:absolute;left:0;right:0;background:#000}
+#movie .lb.top{top:0;height:calc(var(--st) + 9vh)}
+#movie .lb.bot{bottom:0;min-height:calc(var(--sb) + 22vh);padding:18px 22px calc(var(--sb) + 22px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
+#mvWho{color:var(--amber);font:900 13px system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase}
+#mvWho:empty{display:none}
+#mvText{margin:0;max-width:560px;color:var(--ink);font:700 clamp(18px,4.6vw,26px)/1.3 system-ui,sans-serif;transition:opacity .35s}
+#mvAsk:empty{display:none}
+#mvAsk .btn{min-width:150px}
+#mvCard{position:absolute;inset:0;background:#000;display:flex;align-items:center;justify-content:center;color:var(--ink);font:900 clamp(26px,7vw,44px) system-ui,sans-serif;opacity:0;pointer-events:none;transition:opacity .5s}
+#mvCard.on{opacity:1;transition:none}
+#mvSkip{position:absolute;top:calc(var(--st) + 12px);right:14px;border:0;border-radius:999px;padding:8px 16px;color:var(--ink);font:800 14px system-ui,sans-serif;z-index:2}
 #scrim.on{display:block}
 #cutMenu{position:fixed;z-index:9;display:none;border-radius:16px;padding:6px;gap:6px;flex-direction:column}
 #cutMenu.on{display:flex}
@@ -293,6 +309,7 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
   <div id="pourHead"><b id="pourName">Lager</b><span id="pourWait"></span><span id="pourTray"></span></div>
   <div id="pourHint">Hold. Let go between the <i>green rings</i>.</div>
   <button id="hold" aria-label="Hold to pour">HOLD</button>
+  <button id="stepBack" class="glass">Step away</button>
 </div>
 
 <div id="goal"><div id="goalText"></div></div>
@@ -330,6 +347,12 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 
 <div id="scrim"></div>
 <div id="sayBubble" role="status" aria-live="polite"></div>
+<section id="movie" aria-label="The opening">
+  <div class="lb top"></div>
+  <div class="lb bot"><b id="mvWho"></b><p id="mvText"></p><div id="mvAsk"></div></div>
+  <div id="mvCard"></div>
+  <button id="mvSkip" class="glass">Skip</button>
+</section>
 <section id="choose" class="card glass" aria-label="Which bar to keep">
   <h2>Two bars found</h2>
   <p>This phone has a bar your account does not. Which one do you keep?</p>
@@ -355,12 +378,13 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 </section>
 <section id="menu" class="card glass" aria-label="Menu">
   <h2>Run The Bar</h2>
-  <p>Your uncle left you The Corner Tap. Make it the best bar in town.</p>
+  <p>Your uncle handed you The Corner Tap. Make it the best bar in town.</p>
   <p id="acct" class="acct"></p>
   <div class="btns">
     <button class="btn" id="signBtn" data-rtg-signin>Sign in to save your bar</button>
     <button class="btn ghost" id="olderBtn" style="display:none">Bring back an earlier bar</button>
     <button class="btn ghost" id="howBtn">How it works</button>
+    <button class="btn ghost" id="openingBtn">Watch the opening</button>
     <button class="btn ghost" id="soundBtn">Sound: on</button>
     <button class="btn ghost" id="resetBtn">Start over</button>
     <button class="btn" id="closeMenu">Back to the bar</button>
@@ -394,6 +418,6 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
-<script type="module" src="main.js?v=27"></script>
+<script type="module" src="main.js?v=28"></script>
 </body>
 </html>

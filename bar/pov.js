@@ -12,10 +12,11 @@
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { glow } from './room.js?v=6';
 import { studio, chrome as chromeOf, lacquer, handleGeometry, shine } from './look.js?v=2';
+import { createPeople } from './people.js?v=3';
 
 /* THE RENDERED LOOK (the owner, 2026-12-02): this set is lit like the brand mark. Chrome, the lacquered bar
    top, the glass and the beer reflect the studio in look.js at full strength. */
-export function createPov(cfg, renderer) {
+export function createPov(cfg, renderer, C) {
   const scene = new THREE.Scene();
   const env = renderer ? studio(renderer) : null;
   scene.background = new THREE.Color(0x140c0a);
@@ -82,13 +83,42 @@ export function createPov(cfg, renderer) {
     }
     const th = new THREE.Mesh(cap(0.027, 0.07), skin); th.position.set(-0.05, 0.1, -0.05); th.rotation.set(0.6, 0, 0.9); g.add(th);
     const wr = new THREE.Mesh(cap(0.058, 0.12), skin); wr.rotation.z = Math.PI / 2; wr.position.set(0.12, -0.01, 0); g.add(wr);
-    const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.9, 14), sleeveMat); sl.rotation.z = Math.PI / 2; sl.position.set(0.66, -0.01, 0); g.add(sl);
+    const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.09, 0.3, 14), sleeveMat); sl.rotation.z = Math.PI / 2; sl.position.set(0.37, -0.01, 0); g.add(sl);
+    const elbow = new THREE.Object3D(); elbow.position.set(0.5, -0.01, 0); g.add(elbow);
     const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.083, 0.022, 6, 16), sleeveMat); cuff.rotation.y = Math.PI / 2; cuff.position.set(0.22, -0.01, 0); g.add(cuff);
-    return { g, sleeve: sl, cuff };
+    return { g, sleeve: sl, cuff, elbow };
   }
   const tapHand = makeHand(0.02); hand.add(tapHand.g);
   /* the arm runs off down and to the right of the frame */
   tapHand.g.rotation.z = -0.35;
+
+  /* YOUR ARMS run from each hand back toward you, out of the bottom of the frame, so they read as yours */
+  const armGeo = new THREE.CylinderGeometry(1, 1, 1, 14, 1, true);
+  const arms = [0, 1].map(() => { const m = new THREE.Mesh(armGeo, sleeveMat); m.frustumCulled = false; scene.add(m); return m; });
+  const SHOULDER = [new THREE.Vector3(1.35, 1.0, 2.75), new THREE.Vector3(0.95, -0.15, 2.85)];
+  const ea = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
+  function armTo(m, from, to, on) {
+    m.visible = on; if (!on) return;
+    dir.subVectors(to, from); const len = dir.length();
+    m.position.copy(from).addScaledVector(dir, 0.5); m.quaternion.setFromUnitVectors(up, dir.normalize());
+    m.scale.set(0.1, len, 0.1);
+  }
+
+  /* WHO YOU ARE POURING FOR (the owner, 2026-12-03: "you can only see an arm"). The guests waiting at the
+     bar sit across it from you, at their size in this set: the one this drink is for in front, the next
+     ones along the bar. Drawn with the room's own people (people.js), so they look the same up close. */
+  const GK = 1.7, crowd = new THREE.Group(); crowd.scale.setScalar(GK); crowd.position.y = -1.15 * GK; scene.add(crowd);
+  const folk = C ? createPeople(THREE, crowd, { W: x => x, Zof: y => y, C, MAXF: 4 }) : null;
+  const SPOTS = [[-1.05, -2.3], [1.75, -2.6], [-2.6, -2.9]];
+  function putGuests(list, t, dt) {
+    if (!folk) return;
+    folk.begin();
+    (list || []).slice(0, SPOTS.length).forEach((g, i) => {
+      const [x, z] = SPOTS[i];
+      folk.put('g' + g.id, x / GK, z / GK, Math.atan2(-x, -z) * 0.5, g.cheer ? 'cheer' : 'sit', t + g.id, g.sway || 0, g.look, { shirt: g.shirt, talk: !g.cheer && i === 0 }, dt);
+    });
+    folk.end();
+  }
 
   /* THE BOTTLE, for a shot: tipped over the glass while you hold */
   const bottleG = new THREE.Group(); scene.add(bottleG);
@@ -406,6 +436,10 @@ export function createPov(cfg, renderer) {
     });
     trayN = tn;
 
+    putGuests(o.guests, t, dt);
+    hand.updateMatrixWorld(true); pivotG.updateMatrixWorld(true);
+    armTo(arms[0], tapHand.elbow.getWorldPosition(ea), SHOULDER[0], hand.visible);
+    armTo(arms[1], glassHand.elbow.getWorldPosition(ea), SHOULDER[1], gHand.visible);
     camera.position.x = 0.3 + Math.sin(t * 0.7) * 0.02; camera.position.y = camY + Math.sin(t * 1.1) * 0.01;
     camera.lookAt(0.35, lookY, -0.2);
   }
