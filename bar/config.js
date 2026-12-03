@@ -204,6 +204,24 @@ export const CONFIG = Object.freeze({
   story: {
     cooldown: 8,
     walkIn: { from: 30, to: 300, group: [2, 3] },   // when a morning's extra walk-ins come (minutes after 6 PM)
+    /* THE OPENING (the owner, 2026-12-03: "a movie of how you grew up around the bar and your uncle had it
+       and he asks you if you want it and you say yes"). It plays once, before the very first night, staged in
+       the room. Tap to move on, Skip to leave it. A scene with `ask` waits for your answer. `s` is how long a
+       scene holds; `shot` and `cast` are how main.js stages it; `lit` is the bar open, lights up. */
+    opening: {
+      uncle: { name: 'Uncle Ray', shirt: 0x7a2a22, pants: 0x34404e, young: 0x3a2618, old: 0xc8c8c8 },
+      scenes: [
+        { s: 4.5, shot: 'wide', cast: 'past', lit: true, text: 'You grew up in this bar.' },
+        { s: 4.5, shot: 'stools', cast: 'past', lit: true, text: 'Homework on stool two. Earl helped with the math. Badly.' },
+        { s: 4.5, shot: 'taps', cast: 'pour', lit: true, text: 'Uncle Ray taught you to pour before you could drink.' },
+        { s: 3, shot: 'wide', cast: 'alone', card: true, text: 'Twenty years later.' },
+        { s: 5, shot: 'door', cast: 'walkin', text: 'You stop by after close. Ray is on stool one.' },
+        { s: 4.5, shot: 'talk', cast: 'talk', who: 'ray', text: 'Forty years, kid. My knees are done.' },
+        { shot: 'talk', cast: 'talk', who: 'ray', text: 'This place needs somebody who loves it. You want it?', ask: 'Yes' },
+        { s: 4, shot: 'talk', cast: 'yes', who: 'ray', text: "Then it's yours. Earl's tab comes with it." },
+        { s: 2.6, shot: 'wide', cast: 'none', card: true, text: 'Your first night.' },
+      ],
+    },
     /* who comes by in the morning: they walk in the door, up to the bar, and ask you themselves.
        `shirt` and `pants` are how they look in the room (colours, not numbers anyone reads). */
     cast: {

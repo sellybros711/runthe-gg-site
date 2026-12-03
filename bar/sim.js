@@ -683,7 +683,11 @@ function stopPour(S, ctx) {
   S.stock += cfg.drinks[d].cost || 0;
   P.tray.push({ d, q, short, tm });
   P.lastPour = { d, f, q, label, tick: S.tick, streak: S.streak, tm };
-  P.at = null; P.fill = 0;
+  P.fill = 0;
+  /* ANOTHER OF THE SAME (the owner, 2026-12-03): while someone else waits on this drink and the tray has room,
+     you stay at the tap for the next one. Any other move steps away. */
+  const owed = S.patrons.filter(p => p.seat >= 0 && p.state === 'want' && p.want === d && !S.staff.some(V => covers(ctx, V, p))).length;
+  if (!(owed > P.tray.filter(c => c.d === d).length && P.tray.length < cfg.player.tray)) P.at = null;
   fx(S, 'pour', P.x, P.y, label, { q, streak: S.streak, tm });
 }
 function arrive(S, ctx, task) {
@@ -902,6 +906,11 @@ function walkOut(S, ctx, p, line) {
 }
 function brawl(S, ctx, p) {
   const T = ctx.cfg.trouble;
+  /* nobody else in the bar: there is nobody to brawl with (the owner, 2026-12-03). They grumble and walk out. */
+  if (!S.patrons.some(q => q !== p && q.seat >= 0)) {
+    fx(S, 'note', p.x, p.y, 'Nobody to fight. ' + p.name + ' storms out.');
+    walkOut(S, ctx, p, null); return;
+  }
   S.brawls++; S.take -= T.brawlCost; S.waste += T.brawlWaste;
   fx(S, 'brawl', p.x, p.y, 'A brawl broke out!', { id: p.id });
   /* the nearest few have had enough */
@@ -1220,7 +1229,7 @@ export function step(S, ctx) {
   if (S.kitchen.length) stepKitchen(S, ctx);
   for (const p of S.patrons.slice()) {
     stepPatron(S, ctx, p);
-    if (S.patrons.includes(p) && p.state !== 'ride' && p.state !== 'cab' && S.tick - p.since > N.watchdogS * cfg.tickHz) {
+    if (S.patrons.includes(p) && p.state !== 'ride' && p.state !== 'cab' && S.tick - p.since > Math.max(N.watchdogS, (p.patMax || 0) + 10) * cfg.tickHz) {
       S.stuck++; if (p.seat >= 0) S.seats[p.seat] = 0;
       p.seat = -1; p.stool = -1; p.path = [[ctx.map.doorIn[0], ctx.map.doorIn[1]], [ctx.map.door[0], ctx.map.door[1]]]; setState(S, p, 'out');
     }
@@ -1353,7 +1362,7 @@ export function goalOf(S, ctx) {
   const st = id => ({ act: 'use', k: 'st', id, key: 'st:' + id });
   if (S.phase === 'done') return { text: '', act: 'none', key: 'done' };
   if (S.phase === 'open') {
-    if (!S.iced) return { text: 'Your uncle left you the bar. Fill the ice bin.', ...st('ice') };
+    if (!S.iced) return { text: S.no === 1 ? 'Your first night. Fill the ice bin.' : 'Fill the ice bin.', ...st('ice') };
     return { text: 'Flip the sign. Time to open.', ...st('sign') };
   }
   if (S.phase === 'closed') return { text: 'Lock up.', act: 'lockup', key: 'lockup' };

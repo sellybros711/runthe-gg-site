@@ -84,6 +84,7 @@ const asked = (page) => page.waitForFunction(() => document.getElementById('choo
   await page.waitForTimeout(1500);
   ok(!(await page.evaluate(() => document.getElementById('choose').classList.contains('on'))), 'asked again after the choice was made');
   ok(await night(page) === 9, 'after the choice a refresh did not keep night 9');
+  ok(await page.evaluate(() => window.__bar.movieShown()) === 0, 'the opening played over a night 9 bar');
   ok(!errors.length, 'page errors: ' + errors.slice(0, 3).join(' | '));
   await context.close();
 }
@@ -97,6 +98,9 @@ const asked = (page) => page.waitForFunction(() => document.getElementById('choo
   await page.waitForFunction(() => window.__bar.state().no === 6, null, { timeout: 15000 }).catch(() => {});
   ok(await night(page) === 6, 'a new phone did not load the account\'s night 6 bar (night ' + await night(page) + ')');
   ok(!(await page.evaluate(() => document.getElementById('choose').classList.contains('on'))), 'a new phone was asked a question it did not need');
+  /* the opening is for a brand new bar: a new phone signing in to a bar further on never plays it, even for a moment */
+  await page.waitForTimeout(4500);
+  ok(await page.evaluate(() => window.__bar.movieShown()) === 0, 'the opening played on a new phone whose account bar is on night 6');
   ok(!errors.length, 'page errors: ' + errors.slice(0, 3).join(' | '));
   await context.close();
 }

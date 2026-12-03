@@ -15,8 +15,8 @@
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=6';
-import { createPeople } from './people.js?v=2';
-import { createPov } from './pov.js?v=11';
+import { createPeople } from './people.js?v=3';
+import { createPov } from './pov.js?v=12';
 import { studio, chrome, pintGeometry, shine, goLite } from './look.js?v=2';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=4';
 
@@ -26,6 +26,9 @@ const C = {
   shirts: [0x3d7fd9, 0xd94f4f, 0xe0a030, 0x6b4fd0, 0x2fa89a, 0xe07ab0, 0x4f8a3a, 0xeeeeee, 0x30475e, 0xb5652e],
   pants: [0x2c3a55, 0x3a3a3a, 0x5b4a36, 0x1f2a44, 0x6a6a72],
 };
+
+/* a patron's shirt for the night: team colours for the fans, white for the bride, pink for her party */
+const shirtOf = (p) => p.kind === 'fans' ? ((p.look >>> 4) & 1 ? 0x1f4a8a : 0xc0262b) : p.bride ? 0xffffff : p.kind === 'bach' ? 0xff7ab0 : p.kind === 'date' ? ((p.look >>> 4) & 1 ? 0x6a1f3d : 0x1c2a44) : undefined;
 
 export function createRenderer(canvas, { cfg, upgrades }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -42,7 +45,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 140);
   const env = studio(renderer), ROOM_SHINE = 0.6;
   let lit = false;   // something new was built: give what shines in it the studio
-  const pov = createPov(cfg, renderer);
+  const pov = createPov(cfg, renderer, C);
 
   scene.add(new THREE.HemisphereLight(0x8a6a58, 0x20140f, 0.55));
   const key = new THREE.SpotLight(0xffc48a, 90, 30, 0.95, 0.65, 1.1);
@@ -314,6 +317,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   /* ---------------------------------------------------------------- a frame */
   const STAGE_SWAY = { fresh: 0, chatty: 0.03, loud: 0.07, sloppy: 0.14, done: 0.05 };
   let lastT = 0, frameDt = 0.016, frameNo = 0;
+  const mvPos = new THREE.Vector3(), mvLook = new THREE.Vector3();
   let povGreen = false, povBlend = 0, povDrink = null, povHold = 0, lastPourTick = -1, povEndFill = null, povAt = 'tap0';
   const stageOf = (b) => b >= cfg.buzz.done ? 'done' : b >= cfg.buzz.sloppy ? 'sloppy' : b >= cfg.buzz.loud ? 'loud' : b >= cfg.buzz.chatty ? 'chatty' : 'fresh';
   function facing(face) { return { e: Math.PI / 2, w: -Math.PI / 2, n: Math.PI, s: 0 }[face] || 0; }
@@ -323,6 +327,10 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     sync(S.layout, time, ui && ui.settle);
     const P = S.player;
     ng = 0; nt = 0; people.begin();
+    /* THE OPENING (main.js): a scene of the bar's past and present with its own cast, in place of the night */
+    const mv = ui && ui.movie;
+    if (mv) for (const c of mv.cast) putFigure(c.key, c.x, c.y, c.yaw, c.mode, time, 0, c.look, { shirt: c.shirt, pants: c.pants, hairColor: c.hair, size: c.size, lift: c.lift, talk: c.talk, apron: c.apron, carry: c.carry });
+    if (!mv) {
     /* the bartender */
     /* THE FIGHT: a cartoon dust cloud where the two of them are, until it is over */
     const fq = S.fight ? S.patrons.find(o => o.id === S.fight.id) : null;
@@ -362,9 +370,10 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         if (seat.kind === 'stool') x = p.x + 0.05;
       } else if (p.path.length) { const [tx, ty] = p.path[0]; yaw = Math.atan2(tx - p.x, p.y - ty); mode = 'walk'; }
       const drinking = seated && p.state === 'drink';
-      const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { lift, sip: drinking && seat.kind === 'stool', shirt: p.kind === 'fans' ? ((p.look >>> 4) & 1 ? 0x1f4a8a : 0xc0262b) : p.bride ? 0xffffff : p.kind === 'bach' ? 0xff7ab0 : p.kind === 'date' ? ((p.look >>> 4) & 1 ? 0x6a1f3d : 0x1c2a44) : undefined, hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined });
+      const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { lift, sip: drinking && seat.kind === 'stool', shirt: shirtOf(p), hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined });
       /* the drink: on the bar in front of them, or in hand on its way up for a sip */
       if (drinking) { const fill = Math.max(0.2, Math.min(1, p.t / 12)); if (fr.sipping) putGlass(fr.hand.x, fr.hand.y + 0.02, fr.hand.z, p.lastDrink || 'lager', fill); else { const [dx, dy, dh] = drinkSpot(seat); putGlass(W(dx), dh, Zof(dy), p.lastDrink || 'lager', fill); } }
+    }
     }
     /* the morning's visitor, walking in to see you */
     const vz = ui && ui.visitor;
@@ -373,7 +382,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     for (const m of Object.values(P_)) { m.count = m === P_.glass ? ng : nt; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 
     /* the room's moving light */
-    const open = S.phase === 'service' || S.phase === 'last';
+    const open = mv ? !!mv.lit : S.phase === 'service' || S.phase === 'last';
     const o = open ? 0.95 + Math.sin(time * 40) * 0.03 : 0.12;
     room.openSign.material.opacity += (o - room.openSign.material.opacity) * Math.min(1, frameDt * 6); room.openGlow.material.opacity = (room.openSign.material.opacity - 0.12) * 0.6;
     room.neon.material.opacity = 0.92 + (Math.sin(time * 31) > 0.97 ? -0.4 : 0);
@@ -408,6 +417,11 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       const s = 0.4 + t * 0.9; p.m.scale.set(s, s, 1); p.m.material.opacity = (1 - t) * 0.8;
     }
 
+    /* who sits across the bar in the close-up: the ones waiting on this drink first, then anyone else waiting */
+    function povGuests(S, d) {
+      const w = S.patrons.filter(p => p.seat >= 0 && p.state === 'want').sort((a, b) => (b.want === d) - (a.want === d) || a.pat - b.pat || a.id - b.id);
+      return w.slice(0, 3).map(p => ({ id: p.id, look: p.look, shirt: shirtOf(p), sway: STAGE_SWAY[stageOf(p.buzz)] || 0 }));
+    }
     /* THE POUR, up close. Swoop in when the bartender is at a tap or the rail; hold on the
        finished drink a moment after letting go; swoop back out. */
     const atPour = !!P.at && !!ctx.map.stations[P.at].drink && ctx.map.stations[P.at].drink !== 'water';
@@ -418,12 +432,18 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     const wantPov = atPour || time < povHold;
     povBlend = Math.max(0, Math.min(1, povBlend + (wantPov ? 1 : -1) * frameDt / 0.35));
     frameCam(frameDt, P.x);
+    if (mv && mv.cam) {
+      /* the opening's camera: placed by the scene in the room's metres [x, y, height], easing from shot to shot */
+      const [a, l] = [mv.cam.at, mv.cam.look], k = mv.cut ? 1 : Math.min(1, frameDt * 1.6);
+      mvPos.lerp(new THREE.Vector3(W(a[0]), a[2], Zof(a[1])), mvPos.lengthSq() ? k : 1); mvLook.lerp(new THREE.Vector3(W(l[0]), l[2], Zof(l[1])), mvLook.lengthSq() ? k : 1);
+      camera.position.copy(mvPos); camera.lookAt(mvLook);
+    }
     if (povBlend >= 0.5) {
       const pd = cfg.drinks[povDrink] || cfg.drinks.lager;
       /* after a pour: the full glass shows for a moment, then slides onto the tray */
-      const showing = time < povHold - 0.45, trayNow = P.tray.map(c => c.d);
+      const showing = time < povHold - 0.45 && !P.pouring, trayNow = P.tray.map(c => c.d);
       pov.update({ fill: P.fill, pouring: P.pouring, t: time, endFill: showing ? povEndFill : null, stage: P.stage || 0, f0: P.f0 || 0,
-        rate: 1 / (pd.kind === 'mixed' && !P.stage ? pd.liquorS : pd.fillS), tray: showing ? trayNow.slice(0, -1) : trayNow });
+        rate: 1 / (pd.kind === 'mixed' && !P.stage ? pd.liquorS : pd.fillS), tray: showing ? trayNow.slice(0, -1) : trayNow, guests: povGuests(S, povDrink) });
       renderer.render(pov.scene, pov.camera);
     } else {
       if (povBlend > 0) {

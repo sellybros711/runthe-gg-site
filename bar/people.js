@@ -127,7 +127,7 @@ export function createPeople(THREE, scene, opt) {
   const handW = new THREE.Vector3(), handLW = new THREE.Vector3(), headW = new THREE.Vector3();
 
   /* mode: 'stand' | 'walk' | 'sit' | 'head-down' | 'pour' | 'carry' | 'cheer'. opts: lift, shirt, pants,
-     apron, tray (how many in hand), sip (seated with a drink: lift it now and then), talk */
+     apron, tray (how many in hand), sip (seated with a drink: lift it now and then), talk, size (a kid is smaller) */
   function put(key, x, y, yaw, mode, t, sway, look, opts, dt) {
     let s = mem.get(key);
     if (!s) { s = { x, y, yaw, phi: 0, speed: 0, moving: 0 }; mem.set(key, s); }
@@ -155,6 +155,7 @@ export function createPeople(THREE, scene, opt) {
 
     rest();
     root.position.set(W(s.x), opts.lift || 0, Zof(s.y)); root.rotation.set(0, s.yaw, 0); root.scale.set(build, tall, Math.min(build, 1.05));
+    if (opts.size) root.scale.multiplyScalar(opts.size);   // a kid, in the opening
     const sn = Math.sin(phi), cs = Math.cos(phi);
 
     /* LEGS */

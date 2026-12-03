@@ -46,6 +46,12 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   page.on('pageerror', e => errors.push(String(e.message)));
   page.on('response', async r => { try { bytes += (await r.body()).length; } catch (e) {} });
   await page.goto(base, { waitUntil: 'load' });
+  /* a brand new bar plays the opening first (the owner, 2026-12-03); Skip leaves it, and the night waits under it */
+  await page.waitForFunction(() => window.__bar && window.__bar.movie() >= 0, null, { timeout: 30000 }).catch(() => {});
+  const mv = await page.evaluate(() => ({ at: window.__bar.movie(), tick: window.__bar.state().tick, skip: !!document.querySelector('#movie.on #mvSkip') }));
+  ok(mv.at === 0 && mv.skip, name + ': a first visit did not open on the opening (' + JSON.stringify(mv) + ')');
+  ok(mv.tick === 0, name + ': the night ran under the opening');
+  await page.click('#mvSkip');
   await page.waitForFunction(() => window.__bar && window.__bar.state().tick > 3, null, { timeout: 30000 });
   await page.waitForTimeout(300);
   notes.push(name + ': ' + (bytes / 1024).toFixed(0) + ' KB to start playing');
@@ -237,6 +243,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   /* a refresh keeps the bar */
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => window.__bar && window.__bar.state().tick > 3, null, { timeout: 30000 });
+  ok(await page.evaluate(() => window.__bar.movie()) === -1, name + ': the opening played again after a refresh');
   const after = await page.evaluate(id => ({ night: window.__bar.state().no, built: !!window.__bar.state().built[id], floor: window.__bar.state().layout.styles.floor, table: window.__bar.state().layout.items.some(o => o.id === 'table4') }), cheap);
   ok(after.floor === 'tile' && after.table, name + ': a refresh lost the decor (' + JSON.stringify(after) + ')');
   ok(after.night === 2, name + ': a refresh lost the bar (night ' + after.night + ')');
