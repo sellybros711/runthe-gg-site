@@ -1,0 +1,602 @@
+/* Run The Pub: every number the game plays.
+ *
+ * Nothing else in bar/ holds a tuning number. A number a player reads is
+ * interpolated from here, never typed into copy. Bump `version` when one
+ * changes, so a saved bar knows which rules it was played under.
+ *
+ * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
+ * dollars, and buzz from 0 to 100. */
+export const CONFIG = Object.freeze({
+  version: 14,
+  tickHz: 10,
+
+  /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
+     clock from 6 PM to last call at 1:30 AM; last call runs to 2 AM; then the
+     lights come up and the bar empties. The close card, then after hours. */
+  night: {
+    openMin: 18 * 60,          // 6 PM, in minutes after midnight
+    lastCallMin: 25 * 60 + 30, // 1:30 AM
+    closeMin: 26 * 60,         // 2 AM
+    serviceS: 210,             // 6 PM to 1:30 AM, in real seconds
+    lastCallS: 30,             // 1:30 to 2 AM
+    watchdogS: 90,             // a patron who has not moved on in this long is walked out and counted
+  },
+
+  player: { speed: 4.6, reach: 0.35, tray: 3, trayWaitS: 9 }, // tray: drinks you carry at once; the goal line adds one more while the first order has trayWaitS to spare
+
+  /* THE POUR. Hold to fill, let go in the band. Fill is 0 to 1 (1 is a full
+     glass with a good head); past `over` it runs down the side and stops. */
+  /* THE MENU. Each drink goes on a line: a `tap`, the `shot` well or a `rail` spot at the speed rail.
+     `cost` is the stock each pour uses (paid at close), `intro` is the first stocking when it goes on
+     the menu (switching back later is free), `likes` is how much more each crowd orders it, `tags` add
+     to the bar's vibe while it is on the menu, `unlock` is the checklist it needs. */
+  drinks: {
+    lager: { name: 'Lager', price: 5, fillS: 1.6, buzz: 14, kind: 'beer', line: 'tap', cost: 1, tap: 0, color: '#f2c14e', likes: { regular: 1.5 } },
+    amber: { name: 'Amber', price: 6, fillS: 1.7, buzz: 15, kind: 'beer', line: 'tap', cost: 1.2, tap: 1, color: '#d9782d' },
+    dark:  { name: 'Dark', price: 7, fillS: 2.1, buzz: 17, kind: 'beer', line: 'tap', cost: 1.5, tap: 2, color: '#4a2a18', likes: { regular: 1.2 }, tags: { pub: 1 } },
+    pils:  { name: 'Pilsner', price: 5, fillS: 1.5, buzz: 13, kind: 'beer', line: 'tap', cost: 1, intro: 60, color: '#f7dc6f', likes: { fans: 2, regular: 1.3 }, tags: { sports: 2 }, unlock: { built: 'tv' } },
+    wheat: { name: 'Wheat', price: 6, fillS: 1.7, buzz: 14, kind: 'beer', line: 'tap', cost: 1.3, intro: 80, color: '#f5d98a', likes: { date: 1.5, afterwork: 1.3 }, tags: { pub: 1, lounge: 1 }, unlock: { nights: 5 } },
+    gusgold: { name: "Gus's Gold", price: 7, fillS: 1.7, buzz: 15, kind: 'beer', line: 'tap', cost: 1.2, intro: 50, color: '#f0b840', likes: { regular: 2 }, tags: { dive: 2 }, unlock: { flag: 'gusFriend' } },
+    ipa:   { name: 'IPA', price: 7, fillS: 1.8, buzz: 17, kind: 'beer', line: 'tap', cost: 1.8, intro: 120, color: '#e0a030', likes: { afterwork: 2, fans: 1.3 }, tags: { pub: 2 }, unlock: { chapter: 2 } },
+    cider: { name: 'Cider', price: 7, fillS: 1.6, buzz: 15, kind: 'beer', line: 'tap', cost: 1.6, intro: 150, color: '#e8c25a', likes: { date: 2, bach: 1.5 }, tags: { lounge: 1, party: 1 }, unlock: { chapter: 3 } },
+    shot:  { name: 'Whiskey', price: 6, fillS: 1.1, buzz: 21, kind: 'shot', line: 'shot', cost: 1.2, color: '#c98a3a', likes: { regular: 1.5 } },
+    tequila: { name: 'Tequila', price: 7, fillS: 1.1, buzz: 22, kind: 'shot', line: 'shot', cost: 1.6, intro: 100, color: '#efe3b0', likes: { bach: 3, party: 2 }, tags: { party: 2 }, unlock: { chapter: 2 } },
+    water: { name: 'Water', price: 0, fillS: 0.5, buzz: -20, kind: 'water', cost: 0, color: '#bfe6ff' },
+    /* MIXED: two holds at the speed rail. The liquor first (liquorS), then the mixer to the top (fillS). */
+    rumcoke: { name: 'Rum and Cola', of: ['rum', 'cola'], price: 7, liquorS: 0.9, fillS: 1.1, buzz: 18, kind: 'mixed', line: 'rail', cost: 1.5, mix: 0, color: '#4a2214', liquor: '#c98a3a', likes: { party: 1.3 } },
+    vodsoda: { name: 'Vodka Soda', of: ['vodka', 'soda'], price: 7, liquorS: 0.9, fillS: 1.0, buzz: 18, kind: 'mixed', line: 'rail', cost: 1.5, mix: 1, color: '#e4f2ee', liquor: '#f2f2ec', likes: { date: 1.3, bach: 1.5 } },
+    whiskeyginger: { name: 'Whiskey Ginger', of: ['whiskey', 'ginger ale'], price: 8, liquorS: 0.9, fillS: 1.1, buzz: 18, kind: 'mixed', line: 'rail', cost: 2, intro: 120, color: '#c9893a', liquor: '#c98a3a', likes: { regular: 2, afterwork: 1.3 }, tags: { dive: 1, pub: 1 }, unlock: { chapter: 2 } },
+    gintonic: { name: 'Gin and Tonic', of: ['gin', 'tonic'], price: 8, liquorS: 0.9, fillS: 1.0, buzz: 18, kind: 'mixed', line: 'rail', cost: 2, intro: 150, color: '#eaf4ea', liquor: '#f4f6ee', likes: { date: 2, afterwork: 1.5 }, tags: { lounge: 2 }, unlock: { chapter: 3 } },
+    margarita: { name: 'Margarita', of: ['tequila', 'lime mix'], price: 9, liquorS: 0.9, fillS: 1.1, buzz: 19, kind: 'mixed', line: 'rail', cost: 2.4, intro: 180, color: '#cfe08a', liquor: '#efe3b0', likes: { bach: 3, party: 2, date: 1.3 }, tags: { party: 2 }, unlock: { chapter: 3 } },
+    /* FOOD: fired at the kitchen pass, picked up when it is ready. It sells, and it slows the buzz. */
+    wings: { name: 'Wings', price: 9, buzz: -10, kind: 'food', cost: 0, color: '#c0502a' },
+    fries: { name: 'Fries', price: 5, buzz: -8, kind: 'food', cost: 0, color: '#e8b84a' },
+  },
+  /* the lines on the bar, and what each starts with. tap2 opens with the third tap, the rail with the mixers. */
+  menu: {
+    lines: { tap0: 'tap', tap1: 'tap', tap2: 'tap', shot: 'shot', mix0: 'rail', mix1: 'rail' },
+    start: { tap0: 'lager', tap1: 'amber', tap2: 'dark', shot: 'shot', mix0: 'rumcoke', mix1: 'vodsoda' },
+    flags: { gusFriend: 'Gus has to trust you' },
+  },
+  pour: {
+    good: 0.82,     // the band starts here
+    full: 1.0,      // and ends here
+    over: 1.12,     // the glass runs over and the pour stops
+    short: 0.7,     // under this it is sent back
+    q: { perfect: 1, short: 0.6, over: 0.75, spilled: 0.35 },
+    /* YOUR POUR IS YOUR TIP. The tip on a drink is times this for how it was poured, and
+       every perfect pour in a row adds streakStep more, up to streakMax (the owner, 2026-11-30). */
+    tip: { perfect: 1.5, short: 0.5, over: 0.7, spilled: 0.2, streakStep: 0.1, streakMax: 0.6 },
+    wasteCost: 2,   // what a poured drink nobody drinks costs, in stock
+  },
+
+  /* THE KITCHEN. A ticket cooks for cookS. The pass holds `tickets` at once.
+     After a patron eats, every drink adds `fedBuzz` of its usual buzz. */
+  food: { cookS: 9, tickets: 4, fedBuzz: 0.7, wasteCost: 3 },
+
+  /* HAPPY HOUR. Set after hours for tomorrow: drinks cost priceMul from `from` to `to` (minutes
+     after 6 PM), and `extra` more people walk in for it, times the night's arrivals. */
+  happy: { from: 0, to: 120, priceMul: 0.6, extra: 6, kind: 'afterwork', group: [1, 3] },
+
+  /* VIBE: what the room reads as decides who walks in. Every style, piece and upgrade carries
+     tags; the room's share of each tag shifts the crowd. A base crowd kind is times
+     (base + sum of share * weight); fans and date night walk in only when the room calls them,
+     `n` of them at a full share. `start` is the room as your uncle left it. */
+  vibes: {
+    names: { sports: 'Sports bar', dive: 'Dive', lounge: 'Lounge', pub: 'Pub', party: 'Party spot' },
+    start: { dive: 4, pub: 2 },
+    crowd: {
+      regular:   { base: 0.3, dive: 1.0, pub: 0.6 },
+      afterwork: { base: 0.85, pub: 0.6, sports: 0.4 },
+      party:     { base: 0.75, party: 1.6, dive: 0.2 },
+    },
+    walkIn: { fans: { tag: 'sports', n: 10, from: 30, to: 330, group: [2, 4] }, date: { tag: 'lounge', n: 10, from: 30, to: 300, group: [2, 2] } },
+  },
+
+  /* THE WEEK. Night 1 is a Monday. Each day brings its own crowd (arrivals times `crowd`), and the
+     night's goal follows it (times goalBase + goalCrowd * crowd). */
+  week: {
+    days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+    crowd: [0.75, 0.8, 0.85, 0.95, 1.25, 1.35, 0.9],
+    goalBase: 0.55, goalCrowd: 0.45,
+  },
+
+  /* EVENTS. A weekly event is booked after hours for tomorrow (on one of its `days`, once its
+     `unlock` is met) and paid for then. A big night comes on its own, one a week from Chapter 2 in
+     the order of `bigOrder`, when the bar has what it needs. An event brings extra `waves` (minutes
+     after 6 PM), may lift the night's `crowd` and `goal`, and its `moments` send people to the bar at
+     once. Unlocks: nights (run so far), built (an upgrade), chapter, hires (how many on staff),
+     seats (a table or booth for a big group). */
+  events: {
+    trivia:    { name: 'Trivia Tuesday', days: [1], cost: 40, unlock: { nights: 7, tables: 3 }, blurb: 'Regulars come in teams and stay for every round.',
+                 waves: [{ kind: 'regular', n: 6, from: 50, to: 110, group: [2, 4] }], stay: 1,
+                 moments: [{ at: 150, text: 'Trivia, round two!', kinds: ['regular'] }, { at: 270, text: 'Final round!', kinds: ['regular'] }] },
+    watch:     { name: 'Watch party', days: [0, 3, 6], cost: 20, unlock: { tvs: 2, seats: 12 }, blurb: 'The game is on. Fans pack in, and every score sends them to the bar.',
+                 waves: [{ kind: 'fans', n: 8, from: 40, to: 140, group: [2, 4] }],
+                 moments: [{ at: 180, text: 'TOUCHDOWN!', kinds: ['fans'] }, { at: 280, text: 'Field goal!', kinds: ['fans'] }, { at: 360, text: 'They won it!', kinds: ['fans'] }] },
+    karaoke:   { name: 'Karaoke night', days: [3], cost: 60, unlock: { built: 'jukebox', stage: 1 }, blurb: 'The loud ones take the mic. The crowd buys rounds.',
+                 waves: [{ kind: 'party', n: 6, from: 150, to: 300, group: [2, 3] }],
+                 moments: [{ at: 220, text: 'Someone is singing!', kinds: null }, { at: 330, text: 'Encore!', kinds: null }] },
+    playoff:   { name: 'Playoff night', big: true, day: 3, unlock: { chapter: 2, tvs: 2, seats: 16 }, blurb: 'Win or go home. Overtime runs past last call.',
+                 waves: [{ kind: 'fans', n: 12, from: 30, to: 150, group: [2, 4] }], crowd: 1.1, goal: 1.3, overtimeS: 30,
+                 moments: [{ at: 200, text: 'TOUCHDOWN!', kinds: ['fans'] }, { at: 330, text: 'OVERTIME!', kinds: ['fans'] }] },
+    bach:      { name: 'Bachelorette party', big: true, day: 5, unlock: { chapter: 2, table: 4 }, blurb: 'A big group, a lot of shots. Get the bride home safe.',
+                 waves: [{ kind: 'bach', n: 6, from: 30, to: 31, group: [6, 6] }], goal: 1.2, brideBonus: 100,
+                 moments: [{ at: 240, text: 'Shots for the bride!', kinds: ['bach'] }] },
+    superbowl: { name: 'Super Bowl Sunday', big: true, day: 6, unlock: { chapter: 2, tvs: 3, seats: 24, hires: 1 }, blurb: 'The biggest game of the year. Everybody comes.',
+                 waves: [{ kind: 'fans', n: 18, from: 0, to: 120, group: [2, 4] }], crowd: 1.3, goal: 1.6,
+                 moments: [{ at: 150, text: 'Kickoff!', kinds: ['fans'] }, { at: 240, text: 'Halftime!', kinds: null }, { at: 360, text: 'TOUCHDOWN!', kinds: ['fans'] }] },
+    stpat:     { name: "St. Patrick's Day", big: true, day: 4, unlock: { chapter: 2, built: 'kitchen', taps: 3, vibe: { pub: 0.25 } }, blurb: 'Green beer. The doors open early and the line never ends.',
+                 waves: [{ kind: 'party', n: 10, from: 0, to: 390, group: [2, 4] }, { kind: 'afterwork', n: 8, from: 0, to: 120, group: [2, 4] }], crowd: 1.3, goal: 1.5, green: true, beerUp: 1,
+                 moments: [{ at: 210, text: 'Everybody is Irish tonight!', kinds: null }] },
+  },
+  bigOrder: ['playoff', 'bach', 'superbowl', 'stpat'],
+
+  /* TROUBLE. A sloppy patron may start trouble (a chance a second, more for the party crowd and
+     for a bar known as a pushover, less with Security on). It simmers for fuseS; if nobody deals
+     with it, a brawl breaks out. Walk over and choose: kick them out, let them stay (it may boil
+     over anyway), or fight: a timing meter, two hits to put them down, two misses and you are down. */
+  trouble: {
+    chancePerS: 0.012, kind: { regular: 0.5, afterwork: 1, party: 2 },
+    fuseS: 20, stayBrawl: 0.6,
+    brawlCost: 60, brawlWaste: 3, brawlLeave: 2, brawlStars: -1.5,
+    pushoverMul: 0.35, pushoverDecay: 0.5, pushoverMax: 3, securityMul: 0.4, nearM: 2.5, nearPatience: 1.5,
+    fight: { periodS: 1.1, zone: 0.26, hitsToWin: 2, missesToLose: 2, stunS: 6, lawsuit: 350, cheerStars: 0.5 },
+  },
+
+  /* A DRINK FOR YOU. It comes out of tonight's take. A little makes you better company (tips and
+     patience up); too much and the room blurs, your pours wobble and you walk slower. */
+  me: { cost: 6, buzz: 25, decayPerS: 0.25, tip: 1.2, patience: 0.85, slowWalk: 0.85, wobble: 0.45 },
+
+  /* GAMES. Each dartboard or pool table gives every patron this much chance of
+     staying for one more drink, up to `max` in all. */
+  games: { dart: 0.15, pool: 0.3, max: 0.5 },
+
+  /* CHAPTERS. The next one opens at the end of a night once the bar has what it
+     `unlock`s with (the same checklist as events), `cheers` earned in this
+     chapter and `nights` played in it. Its upgrades and hires appear from then
+     on. After the last chapter come endless seasons, each asking for more. */
+  chapters: [
+    { n: 1, name: 'The Hole-in-the-Wall' },
+    { n: 2, name: 'The Local', unlock: { builds: ['tap3', 'jukebox', 'tv'] }, cheers: 10, nights: 7 },
+    { n: 3, name: 'The Spot', unlock: { seats: 26, hires: 2 }, cheers: 13, nights: 7 },
+    { n: 4, name: 'The Place to Be', unlock: { seats: 32, tvs: 3, built: 'kitchen' }, cheers: 15, nights: 7 },
+    { n: 5, name: 'The Institution', unlock: { seats: 38, hires: 3 }, cheers: 17, nights: 7 },
+  ],
+  season: { cheers: 17, step: 1, nights: 7 },
+
+  /* CLAIM: the limits a bar kept on a device must sit inside to move into an account (functions/_bar/api.js) */
+  claim: { maxNight: 400, maxCash: 1000000, maxBytes: 30000 },
+
+  /* RENT. Mrs. Petrakis takes it at close every `day` (6 is Sunday): `base`, plus `perChapter` for each
+     chapter past the first, plus whatever the lease has added. Short and she comes by in the morning. */
+  rent: { day: 6, base: 250, perChapter: 150, lateFee: 0.25 },
+
+  /* THE RIVAL. The Velvet opens across the street in Chapter 2 (a story beat). Each night it keeps
+     `pull` of your crowd. When your reputation beats theirs the pull shrinks by `shrink`, and when it
+     does not it grows by `grow`, between `min` and `max`. Their reputation climbs by `repStep` a night. */
+  rival: { name: 'The Velvet', pull: 0.12, min: 0.03, max: 0.32, grow: 0.015, shrink: 0.02, rep: 3.9, repStep: 0.015, repMax: 4.7 },
+
+  /* CHEERS. Up to three a night: one for the night's goal and one for each of
+     the night's two asks. Two asks are drawn each night from the open ones.
+     Each asks for `base` plus `step` for every chapter or season past the first
+     (a `max` ask is "at most n" and does not grow). */
+  asks: {
+    drinks:  { text: 'Serve {n} drinks', stat: 'served', base: 22, step: 6 },
+    perfect: { text: '{n} perfect pours', stat: 'perfect', base: 6, step: 3 },
+    streak:  { text: 'A pour streak of {n}', stat: 'bestStreak', base: 4, step: 1 },
+    tips:    { text: '{n} in tips', stat: 'tips', money: true, base: 30, step: 15 },
+    rides:   { text: '{n} safe rides home', stat: 'safe', base: 2, step: 1 },
+    waters:  { text: 'Pour {n} waters', stat: 'waters', base: 2, step: 1 },
+    noWalk:  { text: 'Nobody gives up waiting', stat: 'gaveUp', max: true, base: 0 },
+    noOver:  { text: 'Nobody served past sloppy', stat: 'overServed', max: true, base: 0 },
+    food:    { text: 'Sell {n} plates', stat: 'food', base: 4, step: 2, built: 'kitchen' },
+    noBrawl: { text: 'No brawls', stat: 'brawls', max: true, base: 0, chapter: 2 },
+  },
+
+  /* THE STORY. After you lock up, the morning brings someone with a problem.
+     Each card's choices change things: `cash`, `rep`, a `flag` the story
+     remembers, `tomorrow` (the next night's crowd, tips, patience, goal, extra
+     walk-ins), a `later` card that comes back for you, or a bonus `cheer`.
+     A choice with `test` checks the story's flags: `pass` if any is set, else
+     `fail`. Beats come in order at a chapter's start; other mornings draw from
+     the open cards, none twice within `cooldown` nights. */
+  story: {
+    cooldown: 8,
+    walkIn: { from: 30, to: 300, group: [2, 3] },   // when a morning's extra walk-ins come (minutes after 6 PM)
+    /* THE OPENING (the owner, 2026-12-03: "a movie of how you grew up around the bar and your uncle had it
+       and he asks you if you want it and you say yes"). It plays once, before the very first night, staged in
+       the room. Tap to move on, Skip to leave it. A scene with `ask` waits for your answer. `s` is how long a
+       scene holds; `shot` and `cast` are how main.js stages it; `lit` is the bar open, lights up. */
+    opening: {
+      uncle: { name: 'Uncle Ray', shirt: 0x7a2a22, pants: 0x34404e, young: 0x3a2618, old: 0xc8c8c8 },
+      scenes: [
+        { s: 4.5, shot: 'wide', cast: 'past', lit: true, text: 'You grew up in this pub.' },
+        { s: 4.5, shot: 'stools', cast: 'past', lit: true, text: 'Homework on stool two. Earl helped with the math. Badly.' },
+        { s: 4.5, shot: 'taps', cast: 'pour', lit: true, text: 'Uncle Ray taught you to pour before you could drink.' },
+        { s: 3, shot: 'wide', cast: 'alone', card: true, text: 'Twenty years later.' },
+        { s: 5, shot: 'door', cast: 'walkin', text: 'You stop by after close. Ray is on stool one.' },
+        { s: 4.5, shot: 'talk', cast: 'talk', who: 'ray', text: 'Forty years, kid. My knees are done.' },
+        { shot: 'talk', cast: 'talk', who: 'ray', text: 'This place needs somebody who loves it. You want it?', ask: 'Yes' },
+        { s: 4, shot: 'talk', cast: 'yes', who: 'ray', text: "Then it's yours. Earl's tab comes with it." },
+        { s: 2.6, shot: 'wide', cast: 'none', card: true, text: 'Your first night.' },
+      ],
+    },
+    /* who comes by in the morning: they walk in the door, up to the bar, and ask you themselves.
+       `shirt` and `pants` are how they look in the room (colours, not numbers anyone reads). */
+    cast: {
+      earl:  { name: 'Earl', role: 'On stool one since forever', shirt: 0x8a2b22, pants: 0x3a3a44 },
+      dot:   { name: 'Dot', role: 'A regular since before you were born', shirt: 0xb59ad6, pants: 0x5a4a6a },
+      gus:   { name: 'Gus', role: 'The beer guy', shirt: 0x2f5a3a, pants: 0x2a2a2a },
+      land:  { name: 'Mrs. Petrakis', role: 'Your landlord', shirt: 0x1c1c1c, pants: 0x1c1c1c },
+      hale:  { name: 'Inspector Hale', role: 'The health department', shirt: 0xe8e8e8, pants: 0x30353d },
+      tommy: { name: 'Cousin Tommy', role: 'Family. Unfortunately.', shirt: 0xe07a2a, pants: 0x34507a },
+      ruth:  { name: 'Ruth', role: 'Runs the neighborhood paper', shirt: 0x2f8a8a, pants: 0x4a3a2a },
+      vince: { name: 'Vince', role: 'Owns The Velvet, across the street', shirt: 0x5a1a6a, pants: 0x111111 },
+    },
+    visit: { speed: 1.7, sayS: 3.5 },   // how fast they walk in, and how long their answer stays up
+    cards: {
+      /* chapter 1 */
+      earlTab: { who: 'earl', beat: 1, text: 'Earl says your uncle let him run a tab. For twenty years.',
+        choices: [
+          { label: 'Earl drinks on a tab', say: 'Earl raises a glass to you.', flag: 'earlTab', tomorrow: { kinds: { regular: 2 } }, later: { card: 'earlPays', in: 5 } },
+          { label: 'Cash only, Earl', say: 'Earl grumbles. He tells his friends.', rep: -0.1, tomorrow: { kinds: { regular: -1 } } },
+        ] },
+      gusKegs: { who: 'gus', beat: 1, text: 'Gus has a pallet of kegs he cannot explain. Half price.',
+        choices: [
+          { label: 'Take the kegs', say: 'Cheap beer. Nobody asks.', cash: 120, flag: 'hotKegs', later: { card: 'haleKegs', in: 4 } },
+          { label: 'No thanks, Gus', say: 'Gus nods. He respects that.', rep: 0.05, flag: 'gusFriend' },
+        ] },
+      leak: { who: 'land', beat: 1, text: 'The roof leaks over the tables. Mrs. Petrakis says that is your problem.',
+        choices: [
+          { label: 'Fix it right', say: 'Dry as a bone.', cash: -150, flag: 'roofFixed' },
+          { label: 'Put a bucket under it', say: 'Drip. Drip. Drip.', tomorrow: { tips: 0.9 }, flag: 'leak', later: { card: 'leakWorse', in: 5 } },
+        ] },
+      dotBday: { who: 'dot', text: 'Dot turns eighty this week. She wants to spend it here.',
+        choices: [
+          { label: 'Throw her a party', say: 'The whole block shows up for Dot.', cash: -60, rep: 0.1, tomorrow: { kinds: { regular: 4 } } },
+          { label: 'A card and a free drink', say: 'Dot cries a little. The good kind.', rep: 0.03 },
+        ] },
+      tommyShift: { who: 'tommy', text: 'Cousin Tommy needs cash. He swears he can work the door.',
+        choices: [
+          { label: 'Give Tommy a night', say: 'Tommy brings every friend he has.', cash: -40, tomorrow: { crowd: 1.15, patience: 0.95 } },
+          { label: 'Not tonight, Tommy', say: 'Tommy tells your aunt.', rep: -0.02 },
+        ] },
+      paper: { who: 'ruth', text: 'Ruth from the paper wants to write about the pub. She asks what makes it special.',
+        choices: [
+          { label: 'The regulars', say: 'Ruth loves it. So do the regulars.', tomorrow: { kinds: { regular: 3 } }, rep: 0.05 },
+          { label: 'The cheap drinks', say: 'A line forms. They are thirsty.', tomorrow: { crowd: 1.2, tips: 0.9 } },
+          { label: 'Nothing yet', say: 'Ruth writes three sentences. One is about the smell.', rep: -0.05 },
+        ] },
+      darts: { who: 'dot', text: 'The darts league lost its bar. Dot says they need a new home.',
+        choices: [
+          { label: 'Welcome them', say: 'Darts fly. Nobody gets hurt. Yet.', tomorrow: { kinds: { regular: 3 } }, rep: 0.03 },
+          { label: 'No room', say: 'They go to the bowling alley.', rep: -0.02 },
+        ] },
+      ring: { who: 'tommy', text: 'Tommy found an engagement ring in the bathroom.',
+        choices: [
+          { label: 'Keep it safe behind the bar', say: 'It sits in the register. You check it twice an hour.', later: { card: 'ringBack', in: 2 } },
+          { label: 'Tommy should hold it', say: 'Tommy loses it in a day. You pay for it.', cash: -120 },
+        ] },
+      chili: { who: 'land', text: 'Mrs. Petrakis judges the block chili cookoff. She wants your entry.',
+        choices: [
+          { label: 'Enter Gus\'s family recipe', test: ['gusFriend'], pass: { say: 'First place. Mrs. Petrakis almost smiles.', rep: 0.1, cheer: 1 }, fail: { say: 'Gus will not share it with you. You enter canned chili.', rep: -0.03 } },
+          { label: 'Sit this one out', say: 'Next year.' },
+        ] },
+      puppies: { who: 'earl', text: 'Earl\'s dog had puppies. He wants to bring them by.',
+        choices: [
+          { label: 'Puppies at the bar', say: 'Nobody has ever been this happy.', tomorrow: { crowd: 1.1, tips: 1.1 } },
+          { label: 'Health code, Earl', say: 'Earl shows you pictures instead.', test: ['honest', 'clean'], pass: { say: 'Hale hears about it. Hale approves.', rep: 0.05 }, fail: { say: 'Earl shows you pictures instead.' } },
+        ] },
+      band: { who: 'ruth', chapter: 2, text: 'A local band wants to play for tips. They are loud. They are okay.',
+        choices: [
+          { label: 'Let them play', say: 'Their friends all come. Their friends drink.', tomorrow: { walkIn: { party: 6 }, patience: 0.95 } },
+          { label: 'Jukebox only', say: 'The jukebox does not ask for a cut.' },
+        ] },
+      /* RENT: the lease, and a short week. Only drawn when its `flag` is set. */
+      lease: { who: 'land', beat: 1, chapter: 2, text: 'Mrs. Petrakis says the lease is up. The rent goes up with it.',
+        choices: [
+          { label: 'Sign it', say: 'She almost smiles. Almost.', rentUp: 100 },
+          { label: 'Ask for a better deal', test: ['roofFixed', 'honest'], pass: { say: 'You kept the place up. She meets you halfway.', rentUp: 50 }, fail: { say: 'She does not like being asked.', rentUp: 150, rep: -0.03 } },
+        ] },
+      leaseThree: { who: 'land', beat: 1, chapter: 3, text: 'Mrs. Petrakis has seen the crowds. She has a new lease.',
+        choices: [
+          { label: 'Sign it', say: 'Business is business.', rentUp: 150 },
+          { label: 'Sign for three years', say: 'More now. Steady after.', rentUp: 200, flag: 'longLease' },
+        ] },
+      /* THE RIVAL: Vince and The Velvet */
+      velvet: { who: 'vince', beat: 2, chapter: 2, text: 'Vince opened The Velvet across the street. Velvet ropes. Sixteen dollar cocktails. He came to say hi.',
+        choices: [
+          { label: 'Buy him a beer', say: 'Vince drinks it. He says it is cute in here.', flag: 'rivalOpen', rival: -0.02, cash: -5 },
+          { label: 'Tell him to get out', say: 'He laughs all the way across the street.', flag: 'rivalOpen', rival: 0.02, rep: 0.02 },
+        ] },
+      poach: { who: 'vince', chapter: 2, flag: 'rivalOpen', text: 'Vince is handing out free shot cards to your regulars on the sidewalk.',
+        choices: [
+          { label: 'A free round for the regulars', say: 'They stay. They remember.', cash: -80, rival: -0.04, tomorrow: { kinds: { regular: 2 } } },
+          { label: 'Let them go', say: 'A few go. A few come back.', rival: 0.03 },
+        ] },
+      vinceHire: { who: 'vince', chapter: 3, flag: 'rivalOpen', text: 'Vince tried to hire away your staff. They told you about it.',
+        choices: [
+          { label: 'Give them a raise', say: 'They stay. Vince sulks.', cash: -150, rival: -0.03 },
+          { label: 'Wish them luck', test: ['team', 'clean'], pass: { say: 'They stay anyway. They like it here.', rival: -0.02 }, fail: { say: 'Nobody leaves. Everybody asks for more.', tomorrow: { patience: 0.9 } } },
+        ] },
+      vinceOffer: { who: 'vince', chapter: 4, flag: 'rivalOpen', text: 'Vince wants to buy you out. He says it nicely. Twice.',
+        choices: [
+          { label: 'Not for sale', say: 'The whole bar hears you say it.', rep: 0.08, tomorrow: { kinds: { regular: 3 } } },
+          { label: 'Throw him out', say: 'Earl holds the door.', rival: -0.04, rep: 0.03 },
+        ] },
+      /* follow ups: a choice comes back */
+      rentShort: { who: 'land', follow: true, text: 'Mrs. Petrakis came for the rent. You are short.',
+        choices: [
+          { label: 'Pay what you have, the rest late', say: 'She writes it in a little book. With a fee.', late: true },
+          { label: 'Borrow from Tommy', say: 'Tommy pays her. Tommy will remember.', cash: 300, later: { card: 'tommyCollects', in: 5 } },
+        ] },
+      tommyCollects: { who: 'tommy', follow: true, text: 'Tommy wants his money back. With a little extra.',
+        choices: [
+          { label: 'Pay him back', say: 'Square. Tommy hugs you too long.', cash: -340 },
+          { label: 'Give him shifts instead', say: 'Tommy works the door. Tommy loves the door.', tomorrow: { crowd: 1.1, patience: 0.9 }, cash: -150 },
+        ] },
+      ringBack: { who: 'tommy', follow: true, text: 'A shaking guy asks about a ring. It was his grandmother\'s.',
+        choices: [ { label: 'Hand it over', say: 'He proposes at the bar. She says yes. Everyone cheers.', cash: 100, rep: 0.05 } ] },
+      earlPays: { who: 'earl', follow: true, text: 'Earl slaps an envelope on the bar. His tab. Every cent.',
+        choices: [ { label: 'Thanks, Earl', say: 'Earl was good for it. Told you.', cash: 90, rep: 0.05 } ] },
+      haleKegs: { who: 'hale', follow: true, text: 'Inspector Hale wants to know where your kegs came from.',
+        choices: [
+          { label: 'Tell the truth', say: 'A fine. But Hale trusts you now.', cash: -150, flag: 'honest' },
+          { label: 'Talk your way out', test: ['honest', 'roofFixed'], pass: { say: 'Hale lets it go. This time.', rep: -0.05 }, fail: { say: 'Hale does not buy it. A bigger fine.', cash: -300, rep: -0.15 } },
+        ] },
+      leakWorse: { who: 'land', follow: true, text: 'The bucket overflowed. The ceiling tile came down on a table.',
+        choices: [
+          { label: 'Fix it now', say: 'Fixed. It cost more now.', cash: -300, flag: 'roofFixed' },
+          { label: 'Comp their drinks', say: 'They laugh about it. Mostly.', cash: -80, rep: -0.1 },
+        ] },
+      /* chapter 2 */
+      league: { who: 'earl', beat: 2, chapter: 2, text: 'The softball league wants a sponsor. Earl plays second base.',
+        choices: [
+          { label: 'Sponsor the team', say: 'Your name is on twelve shirts.', cash: -150, flag: 'team', later: { card: 'leagueWin', in: 6 } },
+          { label: 'Pass', say: 'Earl plays for the funeral home now.', tomorrow: { kinds: { regular: -1 } } },
+        ] },
+      haleVisit: { who: 'hale', beat: 2, chapter: 2, text: 'Inspector Hale is coming tomorrow. Surprise.',
+        choices: [
+          { label: 'Deep clean tonight', say: 'You scrub until the sun comes up.', cash: -100, flag: 'clean', rep: 0.05 },
+          { label: 'Wing it', test: ['clean', 'roofFixed'], pass: { say: 'Hale finds nothing. Hale seems disappointed.', rep: 0.1 }, fail: { say: 'Hale finds plenty. A fine and a sign in the window.', cash: -200, rep: -0.15 } },
+        ] },
+      leagueWin: { who: 'earl', follow: true, text: 'Your team won the league. They want to celebrate here.',
+        choices: [
+          { label: 'First round is on you', say: 'The trophy sits behind the bar now.', cash: -80, rep: 0.1, tomorrow: { kinds: { regular: 4 } }, cheer: 1 },
+          { label: 'Congrats, team', say: 'They celebrate. Somewhere else.', rep: -0.05 },
+        ] },
+      rehearsal: { who: 'ruth', chapter: 2, text: 'A couple met at your pub. They want their rehearsal dinner here.',
+        choices: [
+          { label: 'Say yes', say: 'There are speeches. Somebody cries.', tomorrow: { walkIn: { date: 6 }, goal: 1.1 } },
+          { label: 'We are not that kind of place', say: 'They book the steakhouse.', rep: -0.03 },
+        ] },
+      viral: { who: 'tommy', chapter: 2, text: 'Tommy filmed Earl dancing. Half the city has seen it.',
+        choices: [
+          { label: 'Lean into it', say: 'Strangers ask for the Earl special.', tomorrow: { crowd: 1.35, patience: 0.9 } },
+          { label: 'Make Tommy take it down', say: 'Earl thanks you. Quietly.', rep: 0.05, tomorrow: { kinds: { regular: 2 } } },
+        ] },
+      cooler: { who: 'gus', chapter: 2, text: 'The keg cooler is dying. Gus knows a guy.',
+        choices: [
+          { label: 'New cooler', say: 'Cold beer. Cold bill.', cash: -250 },
+          { label: 'Gus\'s guy', test: ['gusFriend'], pass: { say: 'Gus\'s guy is good. Gus is a friend.', cash: -60 }, fail: { say: 'Gus\'s guy is not good. Warm beer all night.', cash: -60, tomorrow: { tips: 0.8 } } },
+        ] },
+      /* chapter 3 and on: bigger asks */
+      bus: { who: 'tommy', chapter: 3, text: 'A tour bus broke down out front. Forty thirsty people.',
+        choices: [
+          { label: 'Open early for them', say: 'Forty people. One of you.', tomorrow: { walkIn: { party: 10 }, patience: 0.9, goal: 1.15 } },
+          { label: 'Point them down the street', say: 'They wave from the bus.', rep: -0.02 },
+        ] },
+      raise: { who: 'dot', chapter: 3, text: 'Dot says your staff are tired. A bonus would go a long way.',
+        choices: [
+          { label: 'Pay a bonus', say: 'Everybody moves a little faster.', cash: -150, tomorrow: { patience: 1.1 } },
+          { label: 'Maybe next month', say: 'Nobody says anything. That is worse.', tomorrow: { tips: 0.9 } },
+        ] },
+      critic: { who: 'ruth', chapter: 3, text: 'Ruth says a big food and drink writer is coming tomorrow.',
+        choices: [
+          { label: 'Get ready', say: 'Every glass is polished. Twice.', cash: -80, tomorrow: { tips: 1.15, goal: 1.1 } },
+          { label: 'Treat them like anyone', say: 'That is the pub they come for.', rep: 0.05 },
+        ] },
+      blackout: { who: 'land', chapter: 4, text: 'The block lost power. Mrs. Petrakis has candles.',
+        choices: [
+          { label: 'Candles and cash only', say: 'The best night anybody remembers.', tomorrow: { crowd: 0.85, tips: 1.25 } },
+          { label: 'Rent a generator', say: 'The only lights on the street.', cash: -200, tomorrow: { crowd: 1.25 } },
+        ] },
+      reunion: { who: 'earl', chapter: 4, text: 'Earl\'s class is having its reunion. Fifty years.',
+        choices: [
+          { label: 'Host it', say: 'Old songs. Old stories. New tabs.', tomorrow: { kinds: { regular: 6 }, goal: 1.1 }, rep: 0.05 },
+          { label: 'Too busy', say: 'Earl understands. He says so twice.', rep: -0.05 },
+        ] },
+      offer: { who: 'gus', chapter: 5, text: 'Gus says a chain wants to buy your pub. Big money.',
+        choices: [
+          { label: 'Not for sale', say: 'The regulars hear about it. They stay late.', rep: 0.1, tomorrow: { kinds: { regular: 3 } } },
+          { label: 'Hear them out', say: 'You listen. You say no. Word gets around.', rep: -0.05, cash: 100 },
+        ] },
+    },
+  },
+
+  /* BUZZ. Every drink adds its `buzz` times the patron's kind; water takes
+     some away. It wears off slowly. The stages are where the meter sits. */
+  buzz: {
+    decayPerS: 0.06,
+    chatty: 22, loud: 48, sloppy: 70, done: 90,
+    tip: { fresh: 1, chatty: 1.15, loud: 1.3, sloppy: 0.8, done: 0.6 },
+    loudAnnoys: 1.25,     // a loud patron drains the patience of the stools either side this much faster
+    sloppySpill: 0.22,    // the chance a sloppy patron knocks the drink over as it lands
+    waterRestS: 10,       // after a water, this long before the next order
+  },
+
+  /* WHO COMES IN. Each kind multiplies the base numbers. */
+  patrons: {
+    patienceS: 38,        // how long an order waits before they give up (the owner, 2026-11-30: 24 was too fast)
+    tabPatienceS: 30,     // how long a tab waits before they leave cash on the bar
+    settleS: [2, 4],      // sat down to first order
+    drinkS: [13, 19],     // one drink, start to finish
+    tipRate: 0.2,         // of the tab, at a perfect pour and fresh
+    kinds: {
+      regular:   { label: 'Regular', patience: 1.4, buzz: 0.8, drinks: [3, 4], tip: 1.2, shots: 0, mixed: 0.1, food: 0.15, drove: 0.5 },
+      afterwork: { label: 'After work', patience: 1.0, buzz: 1.0, drinks: [2, 3], tip: 1.0, shots: 0.1, mixed: 0.3, food: 0.25, drove: 0.6 },
+      date:      { label: 'Date night', patience: 1.3, buzz: 0.7, drinks: [2, 3], tip: 1.5, shots: 0, mixed: 0.7, food: 0.3, drove: 0.6, hatesLoud: 2 },
+      fans:      { label: 'Fans', patience: 1.0, buzz: 1.1, drinks: [3, 5], tip: 1.1, shots: 0.15, mixed: 0.05, food: 0.35, drove: 0.5 },
+      bach:      { label: 'Bachelorette party', patience: 0.9, buzz: 1.4, drinks: [4, 6], tip: 1.6, shots: 0.6, mixed: 0.3, food: 0.1, drove: 0 },
+      party:     { label: 'Party crowd', patience: 0.8, buzz: 1.35, drinks: [4, 5], tip: 1.4, shots: 0.4, mixed: 0.3, food: 0.2, drove: 0.4 },
+    },
+  },
+
+  /* The arrivals for a night: how many of each kind, and when (minutes after 6 PM). */
+  arrive: {
+    regular:   { n: 4, nPerNight: 0.1, from: 0, to: 360 },
+    afterwork: { n: 7, nPerNight: 0.2, from: 0, to: 150, group: [2, 3] },
+    party:     { n: 6, nPerNight: 0.3, from: 180, to: 390, group: [1, 3] },
+    seatMul: [1, 0],       // arrivals times (a + b * seats / 6). Demand already tops six stools, so more seats seat more of it
+    repMul: [0.85, 0.05], // arrivals times (a + b * reputation stars)
+    /* RUSHES: waves on top of the steady flow, bigger every night. `from` and `to` are minutes after 6 PM. */
+    rushes: [
+      { name: 'After-work rush', kind: 'afterwork', from: 20, to: 75, n: 3, nPerNight: 0.35, group: [2, 3] },
+      { name: 'The late crush', kind: 'party', from: 270, to: 330, n: 4, nPerNight: 0.45, group: [2, 4] },
+    ],
+  },
+
+  /* GETTING HOME. A patron leaves needing a ride when they drove and are
+     sloppy or worse, or when anyone is done. The cab comes in `cabS`. */
+  ride: { cabS: 6, safeHomeStars: 1 },
+
+  /* What one patron thinks of the night, 1 to 5 stars. */
+  stars: {
+    start: 4, gaveUp: -1.5, overServed: -1.5, safeHome: 1, perfectAvg: 0.9, perfectBonus: 0.5,
+    shortPours: -0.5, water: 0.25, min: 1, max: 5,
+    repKeep: 0.7,         // reputation = this much of last night's plus the rest of tonight's
+    repStart: 3,
+  },
+
+  /* TABLE SERVICE. A patron at a table, booth or high-top waits longer,
+     nurses each drink, and tips a little more for the walk. */
+  tables: { patience: 1.8, drinkS: 1.5, tip: 1.2 },
+
+  /* VIBE. Every non-default style and every piece of decor adds vibe. Vibe
+     adds a little to tips, walk-ins and patience, each up to a cap. */
+  vibe: { tip: [0.008, 0.25], arrive: [0.006, 0.2], patience: [0.005, 0.15] },
+
+  /* THE ROOM. Bigger rooms, a longer bar, the patio. Bought after hours from
+     the Decorate menu. `needs` must be built first. */
+  expand: {
+    barExt: { name: 'Longer bar', blurb: 'The bar runs further. Two more stools.', cost: 800 },
+    wide:   { name: 'Knock out the wall', blurb: 'Four more meters of floor to the east.', cost: 1200 },
+    patio:  { name: 'Back patio', blurb: 'A courtyard out the side, string lights and all.', cost: 2000, needs: 'wide' },
+  },
+
+  /* HIRES. A hire runs part of the bar for you, a little slower than you.
+     Hired after hours, paid every night they work. The server takes the
+     tables (not the stools): pours, runs drinks, waters the sloppy, closes tabs. */
+  hires: {
+    server:    { name: 'Server', blurb: 'Runs the tables for you. Paid each night.', cost: 400, wage: 50, speed: 0.8, pourQ: 0.9, think: 1.0, works: 'tables', unlock: { tables: 2 } },
+    bartender: { name: 'Bartender', blurb: 'Works the stools with you. Paid each night.', cost: 600, wage: 70, speed: 0.8, pourQ: 0.9, think: 1.0, works: 'stools', chapter: 2, unlock: { stools: 8 } },
+    security:  { name: 'Security', blurb: 'Walks trouble out the door. Fewer fights start.', cost: 700, wage: 60, speed: 0.9, works: 'trouble', chapter: 2 },
+    cook:      { name: 'Cook', blurb: 'Fires the food the moment it is ordered.', cost: 500, wage: 40, needs: 'kitchen', chapter: 2 },
+  },
+
+  /* THE LOOK. One style per surface. The first in each list is what the bar
+     came with. `unlock` names a feat: earn it and the style is free. */
+  styles: {
+    floor: {
+      checker:  { name: 'Red checker', cost: 0, vibe: 0, tags: { dive: 1 } },
+      planks:   { name: 'Pine planks', cost: 300, vibe: 2, tags: { pub: 2 } },
+      tile:     { name: 'Black and white tile', cost: 350, vibe: 2, tags: { lounge: 1, dive: 1 } },
+      concrete: { name: 'Sealed concrete', cost: 150, vibe: 1, tags: { dive: 2 } },
+      terrazzo: { name: 'Terrazzo', cost: 600, vibe: 3, tags: { lounge: 2 } },
+      taxi:     { name: 'Taxi checker', cost: 0, vibe: 4, unlock: 'rides', tags: { party: 2, dive: 1 } },
+    },
+    walls: {
+      brick:  { name: 'Old brick', cost: 0, vibe: 0, tags: { dive: 2 } },
+      wood:   { name: 'Dark wood paneling', cost: 400, vibe: 2, tags: { pub: 3 } },
+      tin:    { name: 'Pressed tin', cost: 500, vibe: 3, tags: { pub: 1, dive: 1 } },
+      damask: { name: 'Red damask', cost: 450, vibe: 2, tags: { lounge: 3 } },
+      chalk:  { name: 'Chalkboard', cost: 350, vibe: 2, tags: { pub: 2 } },
+      gold:   { name: 'Gold leaf', cost: 0, vibe: 5, unlock: 'clean', tags: { lounge: 3, party: 1 } },
+    },
+    bartop: {
+      walnut: { name: 'Walnut', cost: 0, vibe: 0, tags: { pub: 1 } },
+      oak:    { name: 'Oak', cost: 300, vibe: 1, tags: { pub: 2 } },
+      zinc:   { name: 'Zinc', cost: 500, vibe: 2, tags: { dive: 1, lounge: 1 } },
+      marble: { name: 'Marble', cost: 700, vibe: 3, tags: { lounge: 3 } },
+      copper: { name: 'Hammered copper', cost: 0, vibe: 4, unlock: 'pints', tags: { pub: 2 } },
+    },
+    stools: {
+      red:     { name: 'Red vinyl', cost: 0, vibe: 0, tags: { dive: 1 } },
+      black:   { name: 'Black vinyl', cost: 120, vibe: 1, tags: { dive: 1 } },
+      green:   { name: 'Green vinyl', cost: 120, vibe: 1, tags: { pub: 1 } },
+      blue:    { name: 'Blue vinyl', cost: 120, vibe: 1, tags: { sports: 1 } },
+      leopard: { name: 'Leopard', cost: 0, vibe: 3, unlock: 'beloved', tags: { party: 2 } },
+    },
+    neon: {
+      pink:    { name: 'Pink neon', cost: 0, vibe: 0, tags: { party: 1 } },
+      blue:    { name: 'Blue neon', cost: 100, vibe: 1, tags: { sports: 1 } },
+      green:   { name: 'Green neon', cost: 100, vibe: 1, tags: { pub: 1 } },
+      gold:    { name: 'Gold neon', cost: 150, vibe: 1, tags: { lounge: 1 } },
+      rainbow: { name: 'Rainbow neon', cost: 0, vibe: 3, unlock: 'tenNights', tags: { party: 2 } },
+    },
+    lamps: {
+      green:  { name: 'Green shades', cost: 0, vibe: 0, tags: { pub: 1 } },
+      copper: { name: 'Copper shades', cost: 150, vibe: 1, tags: { pub: 1 } },
+      red:    { name: 'Red shades', cost: 150, vibe: 1, tags: { dive: 1 } },
+      milk:   { name: 'Milk glass', cost: 200, vibe: 2, tags: { lounge: 2 } },
+    },
+  },
+
+  /* THINGS YOU PLACE. Floor pieces sit on a 1 m grid (w by d cells, turned
+     with rot); wall pieces hang on a wall spot. `seats` makes it a table.
+     `wall: true` floor pieces must touch a wall; `patio: true` only go outside. */
+  items: {
+    table2:  { name: 'Table for two', cat: 'seat', cost: 220, vibe: 1, w: 2, d: 1, seats: 2, tags: { lounge: 1 } },
+    table4:  { name: 'Four-top', cat: 'seat', cost: 380, vibe: 1, w: 2, d: 2, seats: 4, tags: { pub: 1 } },
+    booth:   { name: 'Booth', cat: 'seat', cost: 520, vibe: 3, w: 2, d: 2, seats: 4, wall: true, tags: { pub: 2, lounge: 1 } },
+    hightop: { name: 'High-top', cat: 'seat', cost: 160, vibe: 1, w: 1, d: 1, seats: 2, stand: true, tags: { dive: 1, sports: 1 } },
+    picnic:  { name: 'Picnic table', cat: 'seat', cost: 300, vibe: 2, w: 2, d: 2, seats: 6, patio: true, tags: { party: 1 } },
+    plant:   { name: 'Potted palm', cat: 'floor', cost: 60, vibe: 1, w: 1, d: 1, tags: { lounge: 1 } },
+    arcade:  { name: 'Arcade cabinet', cat: 'floor', cost: 450, vibe: 4, w: 1, d: 1, wall: true, tags: { dive: 2, party: 1 } },
+    pool:    { name: 'Pool table', cat: 'floor', cost: 900, vibe: 6, w: 3, d: 2, tags: { dive: 2, sports: 1 } },
+    popcorn: { name: 'Popcorn cart', cat: 'floor', cost: 150, vibe: 2, w: 1, d: 1, tags: { sports: 1 } },
+    firepit: { name: 'Fire pit', cat: 'floor', cost: 400, vibe: 4, w: 2, d: 2, patio: true, tags: { party: 2 } },
+    disco:   { name: 'Mirror ball', cat: 'floor', cost: 0, vibe: 5, w: 1, d: 1, unlock: 'bigNight', tags: { party: 4 } },
+    uncle:   { name: 'Photo of your uncle', cat: 'wall', cost: 0, vibe: 2, max: 1, tags: { dive: 1, pub: 1 } },
+    poster:  { name: 'Concert poster', cat: 'wall', cost: 40, vibe: 1, tags: { dive: 1, party: 1 } },
+    pennant: { name: 'Team pennants', cat: 'wall', cost: 50, vibe: 1, tags: { sports: 2 } },
+    clock:   { name: 'Beer clock', cat: 'wall', cost: 70, vibe: 1, tags: { pub: 1 } },
+    chalk:   { name: 'Specials board', cat: 'wall', cost: 80, vibe: 1, tags: { pub: 2 } },
+    bass:    { name: 'Mounted bass', cat: 'wall', cost: 90, vibe: 2, tags: { dive: 2 } },
+    dart:    { name: 'Dartboard', cat: 'wall', cost: 120, vibe: 2, tags: { dive: 2, pub: 1 } },
+    lights:  { name: 'String lights', cat: 'wall', cost: 120, vibe: 2, tags: { party: 1, lounge: 1 } },
+    mirror:  { name: 'Bar mirror', cat: 'wall', cost: 150, vibe: 2, tags: { lounge: 2 } },
+    jersey:  { name: 'Framed jersey', cat: 'wall', cost: 160, vibe: 2, tags: { sports: 2 } },
+    tvwall:  { name: 'Wall TV', cat: 'wall', cost: 300, vibe: 2, tags: { sports: 3 } },
+    stage:   { name: 'Stage', cat: 'floor', cost: 600, vibe: 4, w: 2, d: 2, wall: true, chapter: 2, tags: { party: 3 } },
+    beer:    { name: 'Neon beer sign', cat: 'wall', cost: 200, vibe: 3, tags: { dive: 2 } },
+  },
+  sellBack: 0.5,          // what a placed piece is worth when you take it out
+
+  /* FEATS. Do the thing, unlock the look. Counted across every night. */
+  feats: {
+    rides:     { name: 'Designated hero', text: 'Get 10 people home safe.', stat: 'safe', at: 10 },
+    pints:     { name: 'Perfect pints', text: 'Pour 100 perfect drinks.', stat: 'perfect', at: 100 },
+    clean:     { name: 'Nobody waits', text: 'Serve 30 in a night with nobody giving up.', stat: 'clean', at: 1 },
+    beloved:   { name: 'Neighborhood favorite', text: 'Reach 4.5 stars of reputation.', stat: 'rep', at: 4.5 },
+    bigNight:  { name: 'Big night', text: 'Take in $500 in one night.', stat: 'bestTake', at: 500 },
+    tenNights: { name: 'Ten nights in', text: 'Run the pub for 10 nights.', stat: 'nights', at: 10 },
+  },
+
+  economy: {
+    startCash: 0,
+    goal: { base: 210, perNight: 30, max: 380, seatCap: 1.6 }, // the max grows with seats / 6, up to seatCap times
+    goalBonus: 50,
+    /* After hours: one pad a place. Each rises into the bar when bought. */
+    upgrades: {
+      tap3:    { name: 'Third tap', blurb: 'A Dark beer on tap.', cost: 300, order: 1, arrive: 1.1, tags: { pub: 1 } },
+      jukebox: { name: 'Jukebox', blurb: 'Music keeps them longer.', cost: 350, order: 2, patience: 1.2, drinks: 1, tip: 1.05, tags: { party: 2, dive: 1 } },
+      tv:      { name: 'TV', blurb: 'The game is on. More walk in.', cost: 450, order: 3, arrive: 1.2, tags: { sports: 3 } },
+      mixers:  { name: 'Mixers', blurb: 'A soda gun and a speed rail. Rum and cola, vodka soda.', cost: 500, order: 4, chapter: 2, tags: { lounge: 2 } },
+      kitchen: { name: 'Kitchen', blurb: 'Wings and fries. Food sells, and it slows the buzz.', cost: 900, order: 5, chapter: 2, tags: { sports: 1, pub: 1 } },
+    },
+  },
+});
+
+export const GAME = Object.freeze({ name: 'Run The Pub', bar: 'The Corner Tap' });

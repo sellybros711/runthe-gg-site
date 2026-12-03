@@ -23,5 +23,8 @@
   "stumpire_save_play": { "kind": "event", "note": "one write per move, each carrying a new version (functions/_stumpire/api.js), so the state always changes" },
   "stumpire_save_play_v2": { "kind": "event", "note": "as stumpire_save_play" },
 
+  "bar_night_file": { "kind": "event", "note": "The bar game (193): one filed night. The night must be the bar's next one, so a resend writes nothing. Opening the game (bar_open) writes only on the first visit." },
+  "bar_reset": { "kind": "event", "note": "The bar game (193): start over, when the player asks. Writes the new bar once and deletes the old nights." },
+  "bar_claim": { "kind": "event", "note": "The bar game (193): a device's bar moved once into an account whose bar was never played; a second claim writes nothing." },
   "course_shift_file": { "kind": "event", "note": "Run The Course (187): one filed shift. The shift number must be the next one, so a resend writes nothing, and a hole's condition is only rewritten when it is distinct. Opening the game (course_open) writes only on the first visit." }
 }

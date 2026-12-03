@@ -1,1 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#8fcf6a"/><circle cx="32" cy="44" r="14" fill="#b2e56f"/><rect x="30" y="12" width="3" height="32" fill="#fffaf0"/><path d="M33 12 L50 18 L33 25 Z" fill="#ff7a1a"/><circle cx="24" cy="46" r="3.5" fill="#fff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+<radialGradient id="bg" cx=".5" cy=".3" r=".7"><stop offset="0" stop-color="#4cbd56"/><stop offset="1" stop-color="#17602b"/></radialGradient>
+<linearGradient id="turf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fd36a"/><stop offset="1" stop-color="#3fae4c"/></linearGradient>
+<linearGradient id="cloth" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a3d"/><stop offset="1" stop-color="#f05a00"/></linearGradient>
+<path id="g" d="M58 132 C50 82 104 46 176 40 C236 35 268 20 330 28 C404 38 436 82 424 124 C413 164 360 186 272 188 C176 190 66 180 58 132Z"/>
+<clipPath id="c"><use href="#g"/></clipPath>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<g transform="translate(-30 92) scale(1.3333) translate(-30 40)">
+<use href="#g" fill="none" stroke="#0d2415" stroke-width="30" transform="translate(0 8)"/>
+<use href="#g" fill="none" stroke="#173d25" stroke-width="30"/>
+<use href="#g" fill="none" stroke="#2f9b45" stroke-width="16"/>
+<use href="#g" fill="url(#turf)"/>
+<g clip-path="url(#c)" fill="#fff" opacity=".13"><path d="M80 200 L170 0 H210 L120 200Z"/><path d="M200 200 L290 0 H330 L240 200Z"/><path d="M320 200 L410 0 H450 L360 200Z"/></g>
+<path d="M206 136 Q250 120 290 104" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round"/>
+<ellipse cx="318" cy="98" rx="22" ry="9" fill="#0d2415"/>
+<rect x="312" y="-30" width="11" height="130" rx="5" fill="#fff8e6" stroke="#173d25" stroke-width="5"/>
+<path d="M323 -26 C345 -30 360 -18 386 -20 C398 -21 404 -24 410 -26 L402 0 L410 26 C392 30 372 22 352 24 C340 25 330 28 323 30Z" fill="url(#cloth)" stroke="#173d25" stroke-width="6" stroke-linejoin="round"/>
+<path d="M330 -14 C348 -17 362 -8 384 -9" fill="none" stroke="#ffc08f" stroke-width="5" stroke-linecap="round"/>
+<circle cx="196" cy="140" r="13" fill="#fff" stroke="#173d25" stroke-width="5"/>
+</g>
+</svg>

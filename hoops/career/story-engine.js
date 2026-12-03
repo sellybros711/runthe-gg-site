@@ -543,8 +543,8 @@ const TITLE_ALT = {
   coach_talk: [() => 'A minute with the coach', () => 'Your turn in the coach\'s office'],
 };
 const MOMENT_SAY = {
-  buzzer: [['Tied, four seconds left. Who takes it?', 'Four seconds. Tied. Your ball.', 'The play broke. The ball found you.'],
-    [(o) => 'Tied with the ' + o + '. The play breaks down and the ball finds you.', (o) => 'The ' + o + ' switch everything. Four seconds, and you have it.', (o) => 'Tie game against the ' + o + '. Your number gets called.']],
+  buzzer: [['Tied, eight seconds left. Who takes it?', 'Eight seconds. Tied. Your ball.', 'The play broke. The ball found you.'],
+    [(o) => 'Tied with the ' + o + '. The play breaks down and the ball finds you.', (o) => 'The ' + o + ' switch everything. Eight seconds, and you have it.', (o) => 'Tie game against the ' + o + '. Your number gets called.']],
   ft: [['Down one, two free throws', 'Two shots to win it', 'The line, down one'],
     [(o) => 'Fouled with two seconds left against the ' + o + '. The whole building\'s trying to get in your head.', (o) => 'Down one to the ' + o + '. Two free throws. Make both.', (o) => 'The ' + o + ' fans are waving everything they own behind the basket.']],
   poster: [['One man between you and the rim', 'A runout, and one big in the way', 'He\'s daring you'],

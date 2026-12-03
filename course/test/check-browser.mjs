@@ -14,7 +14,7 @@
  *   under 150 draw calls and 100,000 triangles with the real models in, every control 44 by 44
  *   what it takes to start playing is under 2 MB and under 3 s on a 4G link;
  *   the model packs load behind that and are counted apart
- *   a guest's course is on the device; a refresh mid-shift starts that day again
+ *   a guest's course is on the device; a refresh mid-shift picks the day up where it was
  *   a guest's shift sends nothing; a signed in shift is filed once, and a
  *   second device gets the course
  *
@@ -34,7 +34,7 @@ const s = await serve(0);
 const base = 'http://localhost:' + s.port + '/course/';
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
-async function open(ctxOpts, { signedAs = null, throttle = false, url = base } = {}) {
+async function open(ctxOpts, { signedAs = null, throttle = false, url = base, device = null } = {}) {
   const context = await browser.newContext(ctxOpts);
   const page = await context.newPage();
   const errors = [], sizes = { bytes: 0, art: 0, files: [], pending: [] };
@@ -52,6 +52,8 @@ async function open(ctxOpts, { signedAs = null, throttle = false, url = base } =
     const st = { ready: true, resolved: true, signedIn: !!id, userId: id, name: id ? 'Tester' : null };
     window.RTG_AUTH = { state: () => st, token: () => (id ? 'token-' + id : null), onChange(f) { f(st); }, boot() {} };
   }, signedAs);
+  /* a course already on this device (written once, before the page's own scripts) */
+  if (device) await page.addInitScript(v => { if (!localStorage.getItem('rtc_course_v1')) localStorage.setItem('rtc_course_v1', v); }, JSON.stringify(device));
   if (throttle) {
     const cdp = await context.newCDPSession(page);
     await cdp.send('Network.enable');
@@ -59,7 +61,8 @@ async function open(ctxOpts, { signedAs = null, throttle = false, url = base } =
   }
   const t0 = Date.now();
   await page.goto(url, { waitUntil: 'commit' });
-  await page.waitForFunction(() => window.__course && window.__course.state() && window.__course.state().tick > 0, null, { timeout: 30000 });
+  /* playing, or asking which course to keep (that question pauses the game until it is answered) */
+  await page.waitForFunction(() => window.__course && window.__course.state() && (window.__course.state().tick > 0 || document.getElementById('which').classList.contains('on')), null, { timeout: 30000 });
   return { context, page, errors, sizes, bootMs: Date.now() - t0 };
 }
 const sum = page => page.evaluate(() => window.__course.summary());
@@ -107,10 +110,13 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const after = await page.evaluate(() => ({ x: window.__course.state().player.x, y: window.__course.state().player.y, dir: window.__course.state().player.dir }));
   ok(after.x < before.x - 1.5 && Math.abs(after.y - before.y) < 0.6, name + ': a drag to the left did not walk west (' + JSON.stringify([before, after]) + ')');
   ok(after.dir === -1, name + ': letting go did not stop');
-  await page.mouse.click(cx - 80, cy + 60);
+  /* tap to the left of where the player IS on screen: after a quick walk the camera is still catching up, so the
+     middle of the screen is not the player (on a slow machine a tap 80 px left of centre landed east of them) */
+  const me = await page.evaluate(() => { const S = window.__course.state(), o = { x: 0, y: 0 }; window.__course.project(S.player.x, S.player.y, o); return o; });
+  await page.mouse.click(Math.max(40, me.x - 80), me.y + 60);
   await page.waitForFunction(x => window.__course.state().player.x < x - 1, after.x, { timeout: 5000 }).catch(() => {});
   const tapped = await page.evaluate(() => ({ x: window.__course.state().player.x, y: window.__course.state().player.y }));
-  ok(tapped.x < after.x - 1, name + ': a tap did not travel there');
+  ok(tapped.x < after.x - 1, name + ': a tap did not travel there (' + JSON.stringify([after, tapped, await page.evaluate(() => ({ go: window.__course.state().player.go, gx: window.__course.state().player.gx, mode: window.__course.state().player.mode, place: document.getElementById('place').classList.contains('on') }))]) + ')');
   if (!phone) {
     await page.keyboard.down('KeyW'); await page.waitForFunction(y => window.__course.state().player.y > y + 1, tapped.y, { timeout: 5000 }).catch(() => {}); await page.keyboard.up('KeyW');
     const w = await page.evaluate(() => window.__course.state().player.y);
@@ -130,7 +136,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const card = await page.evaluate(() => ({ on: document.getElementById('place').classList.contains('on'), title: document.getElementById('placeTitle').textContent,
     rows: [...document.querySelectorAll('#placeList h3')].map(x => x.textContent), buttons: [...document.querySelectorAll('#placeList button')].map(b => [b.textContent, b.disabled, Math.round(b.getBoundingClientRect().height)]), spent: window.__course.state().tally.spent }));
   ok(card.on && card.title === 'Clubhouse', name + ': standing on the clubhouse pad did not open its card: ' + JSON.stringify(card));
-  ok(card.rows.length === 3 && card.buttons.every(b => b[1] && b[2] >= 44), name + ': the clubhouse card should hold three levels, none affordable on day 1: ' + JSON.stringify(card));
+  /* three levels, the next chapter (locked on day 1), a tournament (not until its day) and decor (after hours only), nothing affordable, every button a thumb's size */
+  ok(card.rows.length === 6 && card.rows[3] === 'Go Public' && /^Locked/.test(card.buttons[3][0]) && /^Host the /.test(card.rows[4]) && /^Soon/.test(card.buttons[4][0]) && card.rows[5] === 'Decorate the course' && card.buttons.every(b => b[1] && b[2] >= 44),
+    name + ': the clubhouse card should hold three levels, a locked Go Public and a tournament not yet open, none affordable on day 1: ' + JSON.stringify(card));
   ok(card.spent === 0, name + ': standing on a pad spent money');
   await page.click('#closePlace');
   ok(await page.evaluate(() => !document.getElementById('place').classList.contains('on')), name + ': the card did not close');
@@ -140,20 +148,26 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const small = await page.evaluate(() => [...document.querySelectorAll('button')].filter(b => b.offsetParent !== null && !b.closest('#debug')).map(b => { const r = b.getBoundingClientRect(); return [b.id || b.textContent, Math.round(r.width), Math.round(r.height)]; }).filter(v => v[1] < 44 || v[2] < 44));
   ok(small.length === 0, name + ': controls under 44 px: ' + JSON.stringify(small));
   ok(await page.evaluate(() => document.getElementById('how').hidden), name + ': the guide is open without its button');
-  await page.click('#howBtn'); ok(await page.evaluate(() => !document.getElementById('how').hidden), name + ': How it works did not open');
+  /* a shared picture never shows a blocked course name on the gate sign; the player's own sign comes back after */
+  if (phone) {
+    const sg = await page.evaluate(async () => { const S = window.__course.state(), was = S.brand.name; S.brand.name = 'Sh1t Creek'; const r = await window.__course.capture(); S.brand.name = was; return r; });
+    ok(sg && !/sh1t|shit/i.test(sg.captured) && sg.gate === 'Sh1t Creek', name + ': the share capture put a blocked name on the gate sign, or did not put the sign back: ' + JSON.stringify(sg));
+  }
+  await page.click('#howBtn'); ok(await page.evaluate(() => !document.getElementById('how').hidden), name + ': How to play did not open');
   await page.click('#closeMenu');
 
-  /* a refresh mid-shift starts that same day again */
+  /* a refresh mid-shift picks the same day up where it was (the owner, 2026-12-01: auto saving; until then it restarted) */
+  const pre = await sum(page);
   await page.reload(); await page.waitForFunction(() => window.__course && window.__course.state() && window.__course.state().tick > 0);
-  const re = await sum(page);
-  ok(re.no === 1 && re.tick < 60, name + ': a refresh did not restart day 1 (' + JSON.stringify(re) + ')');
+  const re = await sum(page), said = await page.evaluate(() => document.getElementById('banner').textContent);
+  ok(re.no === pre.no && re.tick >= pre.tick && /Picked up where you left off/.test(said), name + ': a refresh did not pick day ' + pre.no + ' up at tick ' + pre.tick + ' (' + JSON.stringify(re) + ', "' + said + '")');
 
   /* a whole shift on the goal line alone */
   await playShift(page);
   const res = await page.evaluate(() => ({ title: document.getElementById('resTitle').textContent, rows: [...document.querySelectorAll('#resRows span')].map(x => x.textContent),
     save: document.getElementById('resSave').textContent, goal: document.getElementById('resGoal').textContent, info: window.__course.info(), tally: window.__course.state().tally,
     stored: JSON.parse(localStorage.getItem('rtc_course_v1')) }));
-  ok(res.title === 'Day 1 done', name + ': the results card says "' + res.title + '"');
+  ok(/^Day 1 (won|lost)$/.test(res.title), name + ': the results card says "' + res.title + '"');
   for (const label of ['Rounds played', 'Average round', 'Cash earned', 'Tips', 'Star rating', 'Lowest round']) ok(res.rows.includes(label), name + ': the results card has no ' + label);
   ok(/Goal met/.test(res.goal), name + ': the bot missed the day 1 goal: ' + res.goal);
   ok(res.tally.stuck === 0 && res.tally.cutOff === 0, name + ': a group was stuck or cut off');
@@ -189,6 +203,24 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(there.no === 2 && there.cash === mine.cash, 'a second device did not get the course: ' + JSON.stringify(there));
   notes.push('signed in: one POST shift, filed by replay, and a second device opened on day 2 with $' + there.cash);
   await a.context.close(); await b.context.close();
+}
+
+/* MORE PROGRESS IS NEVER OVERWRITTEN BY LESS WITHOUT ASKING (2026-12-02): a device on day 4 signs in to an account on day 1.
+   The question comes up and nothing is replaced; choosing the account backs the device's course up first. */
+{
+  const { CONFIG } = await import('../config.js'), { MAP } = await import('../map.js'), { newCourse } = await import('../sim.js');
+  const c = newCourse(CONFIG, MAP, 31337); c.shiftsFiled = 3; c.cash = 777;
+  const w = await open({ viewport: { width: 390, height: 844 } }, { signedAs: 'u5', device: { course: c, queue: [], uid: null, lost: false } });
+  await w.page.waitForFunction(() => document.getElementById('which').classList.contains('on'), null, { timeout: 10000 }).catch(() => {});
+  const asked = await w.page.evaluate(() => ({ on: document.getElementById('which').classList.contains('on'), text: document.getElementById('whichText').textContent, day: window.__course.store.course().shiftsFiled }));
+  ok(asked.on && asked.day === 3 && /day 4/.test(asked.text), 'a device ahead of its account was not asked first, or was replaced: ' + JSON.stringify(asked));
+  await w.page.evaluate(() => document.getElementById('whichAccount').click());   // the sheet slides in: click its button directly
+  await w.page.waitForFunction(() => window.__course.store.course().shiftsFiled === 0, null, { timeout: 5000 }).catch(() => {});
+  const after = await w.page.evaluate(() => ({ day: window.__course.store.course().shiftsFiled, backup: window.__course.store.backups().map(b => b.course.shiftsFiled + ':' + b.course.cash) }));
+  ok(after.day === 0 && after.backup.includes('3:777'), 'choosing the account did not load it, or did not back the device course up: ' + JSON.stringify(after));
+  ok(w.errors.length === 0, 'which course: console errors: ' + w.errors.slice(0, 4).join(' | '));
+  notes.push('which course: asked before a day 4 device met a day 1 account; the device course was backed up when the account was chosen');
+  await w.context.close();
 }
 
 await browser.close(); await s.close();

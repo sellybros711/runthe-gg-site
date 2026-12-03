@@ -939,7 +939,7 @@ var LOOK_SAY = {
    court rather than read: the choice is still the engine's card, the press
    on the meter is a touch handed to the engine with it, and what the court
    shows next is what the engine said. */
-var PLAY_CLOCK = { buzzer: ['Q4', '0:04'], ft: ['Q4', '0:02'], stop: ['Q4', '0:12'], poster: ['Q3', '4:51'], block: ['Q3', '1:38'], post: ['Q4', '0:21'], lob: ['Q2', '3:17'], steal: ['Q4', '1:05'] };
+var PLAY_CLOCK = { buzzer: ['Q4', '0:08'], ft: ['Q4', '0:02'], stop: ['Q4', '0:12'], poster: ['Q3', '4:51'], block: ['Q3', '1:38'], post: ['Q4', '0:21'], lob: ['Q2', '3:17'], steal: ['Q4', '1:05'] };
 /* What the booth says, several ways, picked by the moment's seed. */
 var CALLS = {
   three: [['BANG! From way downtown!', 'Rises, fires... GOT IT!', 'Splash! Nothing but nylon!', 'From the parking lot! Good!', 'Cash money from deep!'], ['Off the rim.', 'Rattles out.', 'Front iron.', 'Halfway down and out!', 'Long. Off the back.']],
@@ -960,7 +960,7 @@ var INTRO = {
   mid: ['Clock running.', 'Isolation up top.', 'Working the elbow.', 'One on one at the elbow.', 'Cleared out a side.'],
   drive: ['Clock running.', 'He sees a lane.', 'Attack mode.', 'Downhill.', 'Heading for the rim.'],
   pass: ['Clock running.', 'Eyes up.', 'They are loading up on him.', 'Two coming at him.', 'Somebody is open.'],
-  buzzer: ['Four seconds.', 'Nobody\'s sitting.', 'Last shot.', 'Inbound. Clock starts on the catch.', 'This is it.'],
+  buzzer: ['Eight seconds.', 'Nobody\'s sitting.', 'Last shot.', 'Inbound. Clock starts on the catch.', 'This is it.'],
   ft: ['Two shots.', 'Two shots. Quiet in here.', 'The whole building is waving.', 'They called timeout to ice him.', 'Deep breath.'],
   poster: ['Fast break!', 'Off and running!', 'He\'s got a head of steam.', 'One man back.', 'Runout!'],
   stop: ['Here he comes.', 'Clear out. One on one.', 'Get a stop.', 'Their best scorer has it.', 'Everybody on their feet.'],
@@ -1382,6 +1382,7 @@ function play(beats, ctx, opts){
     var card = opts.card && opts.card();
     if (!card) { advance(); return; }
     choosing = true;
+    if (possessionOf(card)) return paintPossession(card);
     $('.sc-skip').hidden = true;
     $('.sc-tap').hidden = true;
     var tones = card.id === 'presser';
@@ -1405,6 +1406,56 @@ function play(beats, ctx, opts){
         advance();
       };
     });
+  }
+  /* A POSSESSION YOU PLAY (possession.js, possession-ui.js). An offensive
+     moment the sim knows is put as its title and text with Play it and Skip.
+     Play it hands the whole screen to the possession; at its end the sim's
+     answer goes to the engine through opts.choose, exactly as a press did, and
+     the court shows what the engine said. Skip answers it the way a one-press
+     moment did with no press: the first answer, no touch. */
+  function possessionOf(card){
+    var PK = window.RTF_POSSESSION, PU = window.RTF_POSS_UI;
+    return !!(PK && PU && PU.ok() && PK.kindOf(card) && ctx.L);
+  }
+  function paintPossession(card){
+    var PU = window.RTF_POSS_UI;
+    $('.sc-skip').hidden = true;
+    $('.sc-tap').hidden = true;
+    var me = dressMe({ look: ctx.look, c1: ctx.c1, c2: ctx.c2, num: ctx.num, age: ctx.age }, 'court');
+    var po = null;
+    try { po = PU.optsFor(ctx.L, card, me); } catch (e) { po = null; }
+    $('.sc-body').innerHTML = '<div class="sc-q"><div class="eye">' + esc(card.eyebrow || '') + '</div><h3>' + esc(card.title) + '</h3>'
+      + (card.text ? '<p>' + esc(card.text) + '</p>' : '')
+      + '<p class="ps-how">One possession. Move, pass, shoot.</p>'
+      + '<div class="sc-ch ps-ask"><button type="button" class="ps-go" data-ps="play">Play it<small>The clock is running</small></button>'
+      + '<button type="button" data-ps="skip">Skip<small>' + esc(card.options[0] ? card.options[0].label : '') + '</small></button></div></div>';
+    if (po) PU.warm(po);
+    $('.sc-body').querySelectorAll('[data-ps]').forEach(function(btn){
+      btn.onclick = function(e){
+        e.stopPropagation();
+        if (!choosing) return;
+        choosing = false;
+        if (btn.getAttribute('data-ps') === 'play' && po) return playPossession(card, po);
+        var res = opts.choose ? opts.choose(0) : null;
+        var tail = aftermath(card, card.options[0], res).concat(opts.follow && res ? opts.follow(res) || [] : []);
+        list.splice.apply(list, [i + 1, 0].concat(tail));
+        advance();
+      };
+    });
+  }
+  function playPossession(card, po){
+    playing = true;
+    po.resolve = function(ans){ return opts.choose ? opts.choose(ans.i, ans.extra) : null; };
+    po.done = function(res){
+      playing = false;
+      moment = null;
+      castKey = ''; room = null;
+      /* the court said the result and its text; what follows is the engine's */
+      var tail = opts.follow && res ? opts.follow(res) || [] : [];
+      list.splice.apply(list, [i + 1, 0].concat(tail));
+      advance();
+    };
+    moment = window.RTF_POSS_UI.play(ov, po);
   }
   /* The court takes the stage, the meter takes the caption. The engine is
      asked once, at the press, and everything after is its answer. */

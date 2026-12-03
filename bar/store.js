@@ -1,0 +1,212 @@
+/* Run The Pub: where a bar is kept.
+ *
+ * SIGNED IN, THE SERVER OWNS THE BAR. When a night ends the page files it: its number, its command log and
+ * its checksum. The server plays the night again with the same sim and keeps its own bar, so cash, stars and
+ * unlocks are never the page's word. Nothing is sent on a timer, a frame or a poll, and a filed night is
+ * never sent again.
+ *
+ * LOCAL FIRST. The bar and every unfiled night are in localStorage, so a guest can play, a dropped
+ * connection loses nothing, and a refresh mid-night starts that same night again.
+ *
+ * A PLAYED NIGHT IS NEVER DROPPED (the hub, 2026-12-01, after another game lost one). A night the server
+ * will not take stays on this device, the bar plays on, and it is sent again the next time the page opens.
+ *
+ * A GUEST'S BAR GOES WITH THEM ON SIGN IN. Into an account that never played, the unfiled nights are filed
+ * one by one and the server plays each. A bar from before its nights were kept (an older save, or more nights
+ * than a device keeps) is moved over once as a claim. An account that already has a bar keeps it.
+ *
+ * Every storage call is wrapped: private windows and blocked storage throw, and the game must still play. */
+import { newBar, upgradeBar } from './sim.js?v=14';
+
+export const KEY = 'rtbar.v2', OLD_KEY = 'rtbar.v1', BACKUP_KEY = 'rtbar.prev';
+export const QUEUE_MAX = 150;
+
+export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, randomSeed }) {
+  const doFetch = fetchFn || ((u, o) => fetch(u, o));
+  const ls = storage !== undefined ? storage : (typeof localStorage !== 'undefined' ? localStorage : null);
+  const seed = randomSeed || (() => ((Date.now() & 0x7fffffff) | 1));
+  let mem = null, busy = null;
+  const fresh = () => ({ bar: newBar(cfg, seed()), queue: [], uid: null, start: null, kept: true });
+  const get = (k) => { try { return ls ? ls.getItem(k) : null; } catch (e) { return null; } };
+  /* a bar as stored on a device: the game's own shape, its upgrades and hires known */
+  function clean(b) {
+    if (!b || typeof b.night !== 'number' || typeof b.cash !== 'number' || b.night < 1) return null;
+    b.built = b.built && typeof b.built === 'object' ? b.built : {};
+    for (const id in b.built) if (!cfg.economy.upgrades[id]) delete b.built[id];
+    b.rep = typeof b.rep === 'number' ? b.rep : cfg.stars.repStart;
+    b.nights = Array.isArray(b.nights) ? b.nights : [];
+    return upgradeBar(b, cfg);
+  }
+  function read() {
+    if (mem) return mem;
+    let d = null;
+    try { d = JSON.parse(get(KEY)); } catch (e) { d = null; }
+    if (d && Array.isArray(d.queue) && clean(d.bar)) { d.bar = clean(d.bar); return (mem = d); }
+    /* an older save kept only the bar: it plays on, and its history is moved over as a claim */
+    let old = null;
+    try { old = clean(JSON.parse(get(OLD_KEY))); } catch (e) { old = null; }
+    mem = old ? { bar: old, queue: [], uid: null, start: null, kept: old.night === 1 } : fresh();
+    if (mem.start === null && mem.kept) mem.start = { seed: mem.bar.seed, night: mem.bar.night };
+    write();
+    return mem;
+  }
+  /* A BAR IS NEVER REPLACED WITHOUT A COPY (the owner, 2026-12-02: a refresh after signing in "started over").
+     Before a bar gives way to another, the furthest one this device has seen is kept here. */
+  function backup(b) {
+    if (!b || b.night <= 1) return;
+    let prev = null; try { prev = clean(JSON.parse(get(BACKUP_KEY))); } catch (e) { prev = null; }
+    if (prev && prev.night >= b.night) return;
+    try { if (ls) ls.setItem(BACKUP_KEY, JSON.stringify(b)); } catch (e) {}
+  }
+  /* the furthest bar this device holds: the one in play, an older save, a copy kept before a swap */
+  function furthest(d) {
+    const out = [];
+    if (!d.debug) out.push(d.bar);
+    for (const k of [OLD_KEY, BACKUP_KEY]) { try { const b = clean(JSON.parse(get(k))); if (b) out.push(b); } catch (e) {} }
+    return out.sort((a, b) => b.night - a.night || b.cash - a.cash)[0] || null;
+  }
+  const brief = (b) => ({ night: b.night, cash: Math.round(b.cash), name: b.layout && b.layout.name, chapter: b.chap ? b.chap.n : 1 });
+  /* the server's bar is behind this device's: ask, never swap */
+  function askChoice(d, sb) {
+    const mine = furthest(d);
+    if (!mine || mine.night <= sb.night) return null;
+    d.conflict = { mine: brief(mine), server: brief(sb), mineBar: mine, serverBar: sb };
+    write();
+    return 'choose';
+  }
+  function write() { try { if (ls) ls.setItem(KEY, JSON.stringify(mem)); } catch (e) { /* a browser that will not save keeps the night in memory */ } }
+  const who = () => { const s = auth && auth(); return s && s.token ? s : null; };
+  async function call(path, body) {
+    const s = who();
+    if (!s) return null;
+    try {
+      const r = await doFetch(api + path, { method: body ? 'POST' : 'GET', cache: 'no-store',
+        headers: body ? { Authorization: 'Bearer ' + s.token, 'Content-Type': 'application/json' } : { Authorization: 'Bearer ' + s.token },
+        body: body ? JSON.stringify(body) : undefined });
+      let j = null;
+      try { j = await r.json(); } catch (e) { j = null; }
+      return { status: r.status, body: j };
+    } catch (e) { return null; }
+  }
+  /* File the unfiled nights, oldest first. Stops at the first one that will not go, and keeps it. */
+  async function drain(d) {
+    while (d.queue.length) {
+      const q = d.queue[0], r = await call('night', { no: q.no, v: q.v, checksum: q.checksum, log: q.log });
+      if (!r) return 'offline';
+      if (r.status === 200 && r.body && r.body.bar) {
+        d.queue.shift();
+        /* the server's bar is the bar; the page plays on from it once nothing is left to send */
+        if (!d.queue.length) d.bar = clean(r.body.bar);
+        write(); continue;
+      }
+      if (r.status === 409 && r.body && r.body.bar) {
+        /* the account is somewhere else (another tab, another phone): its bar wins, and these nights are not its */
+        d.queue = []; d.bar = clean(r.body.bar); write(); return 'server';
+      }
+      if (r.status === 401) return 'signedout';
+      if (r.status >= 500) return 'offline';
+      /* refused: kept on this device and sent again next time; the bar plays on */
+      q.tries = (q.tries | 0) + 1; write();
+      return 'held';
+    }
+    return 'saved';
+  }
+  function once(fn) { if (busy) return busy; busy = fn().finally(() => { busy = null; }); return busy; }
+
+  return {
+    bar() { return read().bar; },
+    pending() { return read().queue.length; },
+    held() { const q = read().queue; return q.length && q[0].tries ? q.length : 0; },
+    /* the night in progress starts from this bar: kept so a refresh plays the same night */
+    keep(bar) { const d = read(); d.bar = bar; write(); },
+    /* On load and on a change of account: take the account's bar, or bring the guest's along. */
+    sync() {
+      return once(async () => {
+        let d = read();
+        const s = who();
+        if (!s) return 'guest';
+        if (d.uid && d.uid !== s.userId) { mem = d = fresh(); d.start = { seed: d.bar.seed, night: 1 }; write(); }   // another account's copy is never used
+        const ask = d.start ? d.start.seed : d.bar.seed;
+        const r = await call('state?seed=' + ask);
+        if (!r) return 'offline';
+        if (r.status !== 200 || !r.body || !r.body.bar) return r.status === 401 ? 'signedout' : 'offline';
+        const server = r.body, sb = clean(server.bar), never = !server.filed && sb.night === 1 && !server.claimed;
+        if (d.uid === s.userId) {
+          /* this account's own copy: send what is waiting, or take the server's, unless this device is further on */
+          if (d.queue.length && d.queue[0].no === sb.night) return drain(d);
+          const c0 = askChoice(d, sb); if (c0) return c0;
+          if (d.bar.night !== sb.night || d.bar.cash !== sb.cash) backup(d.bar);
+          d.queue = []; d.bar = sb; d.conflict = null; write(); return 'saved';
+        }
+        /* a guest's bar, first sign in on this device */
+        d.uid = s.userId;
+        if (never && d.kept && d.start && d.start.seed === sb.seed && d.start.night === 1 && (d.queue.length ? d.queue[0].no === 1 : d.bar.night === 1)) {
+          write(); return d.queue.length ? drain(d) : 'saved';
+        }
+        if (never && d.bar.night > 1 && !d.debug) {
+          const c = await call('claim', { bar: d.bar });
+          if (c && c.status === 200 && c.body && c.body.bar) { d.queue = []; d.bar = clean(c.body.bar); d.kept = true; write(); return 'claimed'; }
+          if (!c || c.status >= 500) { d.uid = null; write(); return 'offline'; }
+        }
+        /* the account has a bar already (or would not take this one): ask when this device is further on */
+        const c1 = askChoice(d, sb); if (c1) return c1;
+        backup(d.bar);
+        d.queue = []; d.bar = sb; d.kept = true; d.start = { seed: sb.seed, night: sb.night }; write();
+        return 'server';
+      });
+    },
+    /* an earlier bar this phone still holds that is further on than the one in play: the menu offers it back */
+    older() { const d = read(), m = furthest(d); return m && m !== d.bar && m.night > d.bar.night ? brief(m) : null; },
+    /* the player asked for it from the menu: the same question as at sign in */
+    offerOlder() {
+      const d = read(), m = furthest(d);
+      if (!m || m.night <= d.bar.night) return false;
+      d.conflict = { mine: brief(m), server: brief(d.bar), mineBar: m, serverBar: d.bar };
+      write(); return true;
+    },
+    /* two bars, and the player said which to keep */
+    conflict() { const c = read().conflict; return c ? { mine: c.mine, server: c.server } : null; },
+    async choose(which) {
+      const d = read(), c = d.conflict;
+      if (!c) return null;
+      if (which === 'server') { backup(c.mineBar); d.bar = clean(c.serverBar); d.queue = []; d.kept = true; d.start = { seed: d.bar.seed, night: d.bar.night }; d.conflict = null; write(); return d.bar; }
+      /* keep this device's: signed in, the account's bar is replaced with it (the server checks it against the
+         game's limits); a guest just plays it here */
+      if (!who() || !d.uid) { backup(d.bar); d.bar = clean(c.mineBar); d.queue = []; d.kept = false; d.conflict = null; write(); return d.bar; }
+      const r = await call('replace', { bar: c.mineBar });
+      if (!r || r.status !== 200 || !r.body || !r.body.bar) return null;
+      backup(c.serverBar);
+      d.bar = clean(r.body.bar); d.queue = []; d.kept = true; d.start = { seed: d.bar.seed, night: d.bar.night }; d.conflict = null; write();
+      return d.bar;
+    },
+    /* A night just ended. Keep it, and file it if somebody is signed in. */
+    finish(nextBar, result, log, debug) {
+      const d = read();
+      d.bar = nextBar;
+      if (debug) { d.kept = false; d.queue = []; write(); return Promise.resolve('debug'); }
+      if (d.kept) {
+        d.queue.push({ no: result.no, v: result.v != null ? result.v : cfg.version, checksum: result.checksum, log });
+        /* past what a device keeps, the oldest history goes and the bar moves over as a claim instead */
+        if (d.queue.length > QUEUE_MAX) { d.queue = []; d.kept = false; }
+      }
+      write();
+      if (!who() || !d.uid) return Promise.resolve('device');
+      return once(() => drain(d));
+    },
+    /* Start over: a guest's bar starts again here; a signed in one asks the server first */
+    async reset() {
+      const s = who();
+      if (s && read().uid === s.userId) {
+        const r = await call('reset', { seed: seed() });
+        if (!r || r.status !== 200 || !r.body || !r.body.bar) return null;
+        const b = clean(r.body.bar);
+        mem = { bar: b, queue: [], uid: s.userId, start: { seed: b.seed, night: 1 }, kept: true }; write();
+        return mem.bar;
+      }
+      mem = fresh(); mem.start = { seed: mem.bar.seed, night: 1 }; write();
+      return mem.bar;
+    },
+    /* the checks load a made-up bar: it is never filed or claimed */
+    debug(bar) { const d = read(); d.bar = bar; d.queue = []; d.kept = false; d.start = null; d.debug = true; write(); },
+  };
+}

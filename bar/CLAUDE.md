@@ -1,0 +1,64 @@
+# Run The Pub: the rules a change must keep
+
+The why behind each rule is in the knowledge base, `games/bar/` (start at `bar-overview.md`).
+The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the game is built.
+
+- **Unlisted until launch** (the owner, 2026-11-30). No link, nav entry, home page tile, sitemap entry,
+  `games.json` entry or newsletter listing, and the page stays noindexed with no ad tag.
+  `node bar/check-posture.mjs`. Launching is one deliberate commit that flips `INDEXED` and `LINKED`
+  in that file. The owner launches it, never the agent.
+- **The sim is pure and deterministic.** `sim.js` and `rng.js` read no clock, no DOM and no
+  `Math.random`, and decide with `+ - * /` and `sqrt` only. `replay()` must give the same night from
+  the same bar and command log. A later phase has the server trust saves that way.
+- **Every number is in `config.js`.** A number a player reads is interpolated from it. Bump
+  `CONFIG.version` when one changes.
+- **Nobody drives home drunk.** There is no outcome where a patron who needs a ride leaves without
+  one: they wait at the door, and the night does not close until a cab comes. A test holds it.
+- **Being a good bartender wins.** Water, a cab and cutting off a sloppy patron earn stars; serving
+  one costs stars. Drunkenness is played warm and funny, never cruel. Trouble is slapstick: kicking a
+  troublemaker out or Security is the safe play; a fight can cost you (a lawsuit, a pushover name), and a
+  kicked-out drunk still leaves in a cab.
+- **Signed in, the server owns the bar** (the owner, 2026-12-01: "start on the server saves"). A night is
+  filed as its command log; `functions/_bar/api.js` plays it again with `bar/sim.js` and keeps its own bar.
+  The page's numbers are never trusted. Server code lives in `functions/_bar/` and `functions/api/bar/`,
+  tables start with `bar_` (`supabase/193_bar.sql`), and SQL goes to the owner in chat before its PR merges.
+- **A played night is never dropped** (the hub, 2026-12-01, after another game lost a day). Every command
+  the page or the bot sends must be one the server's replay knows (`bar/test/server.test.mjs` holds it), a
+  night is never refused for a version, and a refused night stays on the device and is sent again.
+- **Every upgrade is seen.** A bought upgrade, piece, style or expansion is a thing in the room, and a
+  new one rises in with dust.
+- **The room is the bar's layout.** `buildMap(layout)` makes the room; decorating and expanding are sim
+  commands after hours (`expand`, `style`, `place`, `hang`, `move`, `remove`, `rename`, `hire`), so a
+  replay builds the same room. A layout change must keep an older saved bar loading (`upgradeBar`).
+- **The rendered look** (the owner, 2026-12-02: "I want our game to have the same rendered 3d look to it", of
+  the 3D pour mark). Everything shiny reflects the one studio in `bar/look.js`, the light the mark was rendered
+  in: chrome taps with lacquered handles, a lacquered bar top, glass bottles and pints. Keep new pieces in it.
+- **The pour is up close** (the owner, 2026-11-30): at a tap or the speed rail the camera drops to the
+  glass from the bartender's eyes. No pop-up glass at the bottom.
+- **What a thing needs is shown and enforced** (the owner, 2026-12-01). An event, big night or hire with
+  a requirement lists it as a checklist, and the sim refuses it when one is missed. The bar's design
+  (tags on every piece) sets its vibe, and the vibe sets the crowd.
+- **One big game, told as a story** (the owner, 2026-12-01). Chapters open on cheers earned and nights
+  played, never on buying alone, and run on in seasons. The morning card is a sim command (`pick`), its
+  cards and effects live in `config.js` (`story`), and every choice shows what it does before you pick.
+- **The menu is part of the layout** (`layout.menu`, `layout.stocked`), changed by the `menu` command after
+  hours, so a replay pours the same drinks. Stations find their drink through the map, never by a fixed id.
+- **No guide opens by itself.** The goal line is part of the HUD. How it works is behind the menu.
+- **The name is Run The Pub** (the owner, 2026-12-03: "I want the game to be run the pub and I don't want to
+  use bar tycoon"). Never "tycoon" in its name or copy. The place is a pub in player copy; the counter is still
+  the bar. The folder, the URL `/bar` and the server's `bar_` names stay.
+- **The opening** (the owner, 2026-12-03): a short movie before the very first night (you grew up in the bar,
+  Uncle Ray hands it to you). It is story, not a guide: once per device, Skip always there, the night waits
+  under it, a bar further on never shows it. Its script is `config.js` `story.opening`; main.js stages it.
+- **Nothing in another game's folder is changed or loaded**, except the site's shared account
+  (`/arcade/auth.js` and `auth-ui.js`, the sign-in every game uses). Money and ads are other agents' work.
+- **One phase at a time.** Do not start a later phase without the owner asking.
+
+```
+node --test bar/test/*.test.mjs
+node bar/headless.mjs --nights 20
+node bar/check-posture.mjs
+node bar/test/check-browser.mjs
+node scripts/check-dashes.mjs bar
+node scripts/check-cachebust.mjs
+```

@@ -1,0 +1,280 @@
+/* Run The Pub: server saves. The route's logic (functions/_bar/api.js) against the in-memory database, and
+ * the page's store talking to it through a stand-in fetch. The rules:
+ *   - every command the page or the bot can send is one the server's replay accepts (another game lost a
+ *     day to a command its replay list did not know, 2026-12-01)
+ *   - a filed night gives the server the same bar the page has
+ *   - a played night is never dropped: refused, it stays on the device and is sent again
+ *   - a night left open after hours for a long time still files
+ *   - an older page's night still files, under today's rules */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { CONFIG } from '../config.js';
+import { newBar, startNight, step, endNight, makeCtx, command, upgradeBar } from '../sim.js';
+import { makeBot } from '../bot.js';
+import { createStore, KEY, OLD_KEY, BACKUP_KEY } from '../store.js';
+import { handle, cleanLog, verifyAccount } from '../../functions/_bar/api.js';
+import { memoryDb } from '../../functions/_bar/db-supabase.js';
+
+const U = 'user-a';
+/* play one night with the bot on the device, with whatever extra commands `after` sends after hours */
+function playNight(bar, after) {
+  const ctx = makeCtx(bar, CONFIG), S = startNight(bar, CONFIG), bot = makeBot();
+  while (S.phase !== 'closed' && S.tick < 40000) { bot(S, ctx); step(S, ctx); }
+  command(S, 'lockup'); step(S, ctx);
+  if (after) after(S, ctx);
+  if (S.card && S.picked === null) { command(S, 'pick', 0); step(S, ctx); }
+  command(S, 'end'); step(S, ctx);
+  assert.ok(S.done, 'the night did not end');
+  const end = endNight(S, ctx, bar);
+  return { S, end, log: S.log.slice() };
+}
+const call = (db, method, sub, body, query = {}, uid = U) => handle({ method, sub, body, query, uid }, db);
+const strip = (b) => JSON.parse(JSON.stringify(b));
+
+test('every command the page or the bot sends is one the sim, and so the server, knows', () => {
+  const src = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const sim = src('sim.js'), cases = new Set([...sim.matchAll(/case '([a-z]+)'/g)].map(m => m[1]));
+  const sent = new Set();
+  for (const f of ['main.js', 'bot.js']) for (const m of src(f).matchAll(/command\(S,\s*'([a-z]+)'/g)) sent.add(m[1]);
+  assert.ok(sent.size > 15, 'found too few commands: ' + [...sent].join(','));
+  const missing = [...sent].filter(c => !cases.has(c));
+  assert.deepEqual(missing, [], 'commands the page sends that the replay would refuse: ' + missing.join(', '));
+});
+
+test('a filed night gives the server the bar the page has', async () => {
+  const db = memoryDb(), seed = 501;
+  const r0 = await call(db, 'GET', 'state', null, { seed: String(seed) });
+  assert.equal(r0.status, 200);
+  assert.equal(r0.json.bar.seed, seed);
+  const bar = newBar(CONFIG, seed), n = playNight(bar);
+  const r = await call(db, 'POST', 'night', { no: 1, v: CONFIG.version, checksum: n.end.result.checksum, log: n.log });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.equal(r.json.match, true);
+  assert.deepEqual(strip(r.json.bar), strip(n.end.bar));
+  assert.equal(db.bars.get(U).filed, 1);
+});
+
+test('a night with everything after hours (the card, a floor, a hire, the menu, happy hour) files the same', async () => {
+  const db = memoryDb(), seed = 502;
+  await call(db, 'GET', 'state', null, { seed: String(seed) });
+  let bar = newBar(CONFIG, seed);
+  /* night one as usual, then give the bar money the server also has: play a second night with commands */
+  const one = playNight(bar);
+  await call(db, 'POST', 'night', { no: 1, v: CONFIG.version, checksum: one.end.result.checksum, log: one.log });
+  bar = one.end.bar;
+  const two = playNight(bar, (S, ctx) => {
+    for (const c of [['pick', 0], ['style', 'floor', 'tile'], ['promo', 'happy', 1], ['expand', 'barExt'], ['menu', 'tap1', 'lager'], ['hire', 'server'], ['rename', 'The Hideout']]) { command(S, ...c); step(S, ctx); }
+  });
+  assert.ok(two.log.some(c => c[1] === 'style') && two.log.some(c => c[1] === 'pick'), 'the after hours commands did not land: ' + JSON.stringify(two.log.slice(-8)));
+  const r = await call(db, 'POST', 'night', { no: 2, v: CONFIG.version, checksum: two.end.result.checksum, log: two.log });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.deepEqual(strip(r.json.bar), strip(two.end.bar));
+});
+
+test('a night left open after hours for a long time still files, quickly and the same', async () => {
+  const db = memoryDb(), seed = 503;
+  await call(db, 'GET', 'state', null, { seed: String(seed) });
+  const bar = newBar(CONFIG, seed);
+  const n = playNight(bar, (S, ctx) => { for (let i = 0; i < 60000; i++) step(S, ctx); });   // over an hour and a half, standing still
+  const t0 = Date.now();
+  const r = await call(db, 'POST', 'night', { no: 1, v: CONFIG.version, checksum: n.end.result.checksum, log: n.log });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.deepEqual(strip(r.json.bar), strip(n.end.bar));
+  assert.ok(Date.now() - t0 < 3000, 'the replay took ' + (Date.now() - t0) + ' ms');
+});
+
+test('a night from an older page still files, under today\'s rules', async () => {
+  const db = memoryDb(), seed = 504;
+  await call(db, 'GET', 'state', null, { seed: String(seed) });
+  const n = playNight(newBar(CONFIG, seed));
+  const r = await call(db, 'POST', 'night', { no: 1, v: 1, checksum: 'from-an-old-page', log: n.log });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.match, false);
+  assert.equal(r.json.bar.night, 2);
+});
+
+test('a night files once and in order; a bad log is refused and changes nothing', async () => {
+  const db = memoryDb(), seed = 505;
+  await call(db, 'GET', 'state', null, { seed: String(seed) });
+  const n = playNight(newBar(CONFIG, seed));
+  const body = { no: 1, v: CONFIG.version, checksum: n.end.result.checksum, log: n.log };
+  assert.equal((await call(db, 'POST', 'night', body)).status, 200);
+  const again = await call(db, 'POST', 'night', body);
+  assert.equal(again.status, 409);
+  assert.equal(again.json.bar.night, 2);
+  assert.equal((await call(db, 'POST', 'night', { ...body, no: 5 })).status, 409);
+  const bad = await call(db, 'POST', 'night', { no: 2, v: CONFIG.version, checksum: 'x', log: [[5, 'end'], [3, 'lockup']] });
+  assert.equal(bad.status, 400);
+  assert.equal(db.bars.get(U).bar.night, 2);
+  assert.equal(cleanLog([[0, 'goto', 1.5, 2.25], [4, 'use', 'st', 'ice', null]]).length, 2);
+  assert.equal(cleanLog([[0, 'goto', { x: 1 }]]), null);
+  assert.equal((await call(db, 'POST', 'night', body, {}, null)).status, 401);
+});
+
+test('a claim lands once, only in an account that never played, and only inside the game\'s limits', async () => {
+  const db = memoryDb();
+  await call(db, 'GET', 'state', null, { seed: '9' });
+  const dev = { ...newBar(CONFIG, 77), night: 12, cash: 2400 };
+  assert.equal((await call(db, 'POST', 'claim', { bar: { ...dev, cash: 1e9 } })).status, 400);
+  const r = await call(db, 'POST', 'claim', { bar: dev });
+  assert.equal(r.status, 200);
+  assert.equal(db.bars.get(U).bar.night, 12);
+  assert.equal((await call(db, 'POST', 'claim', { bar: { ...dev, night: 40 } })).status, 409);
+  /* and start over makes a new bar at night one */
+  const z = await call(db, 'POST', 'reset', { seed: 31 });
+  assert.equal(z.status, 200);
+  assert.equal(db.bars.get(U).bar.night, 1);
+  assert.equal(db.bars.get(U).bar.seed, 31);
+});
+
+/* ---------------------------------------------------------------- the page's store */
+function memStorage() { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), m }; }
+/* a fetch that answers from the route's logic; `fail` can make it refuse or drop */
+function fakeFetch(db, who, fail) {
+  return async (url, o) => {
+    if (fail && fail.offline) throw new Error('offline');
+    const u = new URL(url, 'https://x.test'), sub = u.pathname.replace(/^\/api\/bar\//, '');
+    if (fail && fail.refuse && sub === 'night') return { status: 400, json: async () => ({ error: 'log' }) };
+    const r = await handle({ method: o.method, sub, query: Object.fromEntries(u.searchParams), body: o.body ? JSON.parse(o.body) : null, uid: who() }, db);
+    return { status: r.status, json: async () => r.json };
+  };
+}
+
+test('a guest\'s nights go with them on sign in: every night replayed, the bars the same', async () => {
+  const db = memoryDb(), ls = memStorage(), fail = {};
+  let signed = null;
+  const st = createStore({ cfg: CONFIG, storage: ls, fetchFn: fakeFetch(db, () => signed, fail), auth: () => (signed ? { token: 't', userId: signed } : null), randomSeed: () => 611 });
+  let bar = st.bar();
+  for (let i = 0; i < 3; i++) { const n = playNight(bar); assert.equal(await st.finish(n.end.bar, n.end.result, n.log), 'device'); bar = n.end.bar; }
+  assert.equal(st.pending(), 3);
+  signed = U;
+  assert.equal(await st.sync(), 'saved');
+  assert.equal(st.pending(), 0);
+  assert.equal(db.bars.get(U).filed, 3);
+  assert.deepEqual(strip(st.bar()), strip(bar));
+  assert.deepEqual(strip(db.bars.get(U).bar), strip(bar));
+});
+
+test('a refused night is never dropped: it stays on the device, the bar plays on, and it is sent again', async () => {
+  const db = memoryDb(), ls = memStorage(), fail = { refuse: true };
+  const st = createStore({ cfg: CONFIG, storage: ls, fetchFn: fakeFetch(db, () => U, fail), auth: () => ({ token: 't', userId: U }), randomSeed: () => 612 });
+  assert.equal(await st.sync(), 'saved');
+  let bar = st.bar();
+  const n1 = playNight(bar);
+  assert.equal(await st.finish(n1.end.bar, n1.end.result, n1.log), 'held');
+  assert.equal(st.pending(), 1); assert.equal(st.held(), 1);
+  bar = n1.end.bar;
+  const n2 = playNight(bar);
+  assert.equal(await st.finish(n2.end.bar, n2.end.result, n2.log), 'held');
+  assert.equal(st.pending(), 2, 'the second night was not kept behind the first');
+  assert.equal(st.bar().night, 3, 'the bar did not play on');
+  /* a reload keeps them */
+  const st2 = createStore({ cfg: CONFIG, storage: ls, fetchFn: fakeFetch(db, () => U, fail), auth: () => ({ token: 't', userId: U }) });
+  assert.equal(st2.pending(), 2);
+  /* the server takes them now */
+  fail.refuse = false;
+  assert.equal(await st2.sync(), 'saved');
+  assert.equal(st2.pending(), 0);
+  assert.equal(db.bars.get(U).bar.night, 3);
+  assert.deepEqual(strip(st2.bar()), strip(n2.end.bar));
+});
+
+test('offline, a night waits on the device and goes when the connection is back', async () => {
+  const db = memoryDb(), ls = memStorage(), fail = {};
+  const st = createStore({ cfg: CONFIG, storage: ls, fetchFn: fakeFetch(db, () => U, fail), auth: () => ({ token: 't', userId: U }), randomSeed: () => 613 });
+  await st.sync();
+  fail.offline = true;
+  const n = playNight(st.bar());
+  assert.equal(await st.finish(n.end.bar, n.end.result, n.log), 'offline');
+  assert.equal(st.pending(), 1);
+  fail.offline = false;
+  assert.equal(await st.sync(), 'saved');
+  assert.equal(db.bars.get(U).filed, 1);
+});
+
+test('an older save (the bar only, no nights kept) moves into a new account as a claim', async () => {
+  const db = memoryDb(), ls = memStorage();
+  const old = { ...newBar(CONFIG, 614), night: 9, cash: 1800 };
+  ls.setItem(OLD_KEY, JSON.stringify(old));
+  const st = createStore({ cfg: CONFIG, storage: ls, fetchFn: fakeFetch(db, () => U), auth: () => ({ token: 't', userId: U }) });
+  assert.equal(st.bar().night, 9, 'the old save did not load');
+  assert.equal(await st.sync(), 'claimed');
+  assert.equal(db.bars.get(U).bar.night, 9);
+  assert.equal(db.bars.get(U).claimed, true);
+  assert.ok(ls.getItem(KEY));
+});
+
+test('an account that already has a bar keeps it; a guest\'s different bar does not replace it', async () => {
+  const db = memoryDb(), ls = memStorage();
+  await call(db, 'GET', 'state', null, { seed: '700' });
+  const n = playNight(newBar(CONFIG, 700));
+  await call(db, 'POST', 'night', { no: 1, v: CONFIG.version, checksum: 'c', log: n.log });
+  const st = createStore({ cfg: CONFIG, storage: ls, fetchFn: fakeFetch(db, () => U), auth: () => ({ token: 't', userId: U }), randomSeed: () => 701 });
+  const g = playNight(st.bar());
+  await st.finish(g.end.bar, g.end.result, g.log);
+  assert.equal(await st.sync(), 'server');
+  assert.equal(st.bar().seed, 700);
+  assert.equal(st.pending(), 0);
+});
+
+test('a save needs a real account: no token, a project key or an anonymous sign-in is a guest', async () => {
+  const env = { SUPABASE_URL: 'https://x.test', SUPABASE_SERVICE_ROLE: 'svc', SUPABASE_ANON: 'anon' };
+  const req = (h) => ({ headers: { get: (k) => (k === 'Authorization' ? h : null) } });
+  const users = { real: { id: 'u-1' }, anon: { id: 'u-2', is_anonymous: true } };
+  const f = async (url, o) => { const t = o.headers.Authorization.slice(7); return users[t] ? { ok: true, json: async () => users[t] } : { ok: false }; };
+  assert.equal(await verifyAccount(env, req('Bearer real'), f), 'u-1');
+  assert.equal(await verifyAccount(env, req('Bearer anon'), f), null);
+  assert.equal(await verifyAccount(env, req('Bearer svc'), f), null);
+  assert.equal(await verifyAccount(env, req(null), f), null);
+  assert.equal(await verifyAccount(env, req('Bearer nobody'), f), null);
+});
+
+/* ---------------------------------------------------------------- never swap a bar without asking (the owner, 2026-12-02) */
+test('signed in, an account bar that is behind this phone never replaces it: the player is asked, and can keep the phone\'s', async () => {
+  /* the owner's case: an old save on the phone (night 9), and an account that already has a short bar (night 2) */
+  const db = memoryDb(), ls = memStorage();
+  await call(db, 'GET', 'state', null, { seed: '800' });
+  const n = playNight(newBar(CONFIG, 800));
+  await call(db, 'POST', 'night', { no: 1, v: CONFIG.version, checksum: 'c', log: n.log });
+  const old = { ...newBar(CONFIG, 801), night: 9, cash: 1800 };
+  ls.setItem(OLD_KEY, JSON.stringify(old));
+  const st = createStore({ cfg: CONFIG, storage: ls, fetchFn: fakeFetch(db, () => U), auth: () => ({ token: 't', userId: U }) });
+  assert.equal(await st.sync(), 'choose');
+  assert.equal(st.bar().night, 9, 'the phone\'s bar was swapped before anyone was asked');
+  const c = st.conflict();
+  assert.deepEqual([c.mine.night, c.server.night], [9, 2]);
+  /* a refresh asks again rather than starting over */
+  const again = createStore({ cfg: CONFIG, storage: ls, fetchFn: fakeFetch(db, () => U), auth: () => ({ token: 't', userId: U }) });
+  assert.equal(await again.sync(), 'choose');
+  assert.equal(again.bar().night, 9);
+  const b = await again.choose('mine');
+  assert.equal(b.night, 9);
+  assert.equal(db.bars.get(U).bar.night, 9, 'the account did not take the phone\'s bar');
+  assert.equal(again.conflict(), null);
+  /* and the next night files on top of it */
+  const n9 = playNight(again.bar());
+  assert.equal(await again.finish(n9.end.bar, n9.end.result, n9.log), 'saved');
+  assert.equal(db.bars.get(U).bar.night, 10);
+});
+
+test('choosing the account\'s bar keeps a copy of the phone\'s, and an account that is further on just loads', async () => {
+  const db = memoryDb(), ls = memStorage();
+  await call(db, 'GET', 'state', null, { seed: '810' });
+  const n = playNight(newBar(CONFIG, 810));
+  await call(db, 'POST', 'night', { no: 1, v: CONFIG.version, checksum: 'c', log: n.log });
+  ls.setItem(OLD_KEY, JSON.stringify({ ...newBar(CONFIG, 811), night: 6, cash: 900 }));
+  const st = createStore({ cfg: CONFIG, storage: ls, fetchFn: fakeFetch(db, () => U), auth: () => ({ token: 't', userId: U }) });
+  assert.equal(await st.sync(), 'choose');
+  const b = await st.choose('server');
+  assert.equal(b.night, 2);
+  assert.equal(JSON.parse(ls.getItem(BACKUP_KEY)).night, 6, 'the phone\'s bar was not kept');
+  /* a phone behind the account takes the account's, with no question */
+  const db2 = memoryDb(), ls2 = memStorage();
+  let bar = newBar(CONFIG, 820);
+  await call(db2, 'GET', 'state', null, { seed: '820' });
+  for (let i = 0; i < 3; i++) { const x = playNight(bar); await call(db2, 'POST', 'night', { no: bar.night, v: CONFIG.version, checksum: 'c', log: x.log }); bar = x.end.bar; }
+  const st2 = createStore({ cfg: CONFIG, storage: ls2, fetchFn: fakeFetch(db2, () => U), auth: () => ({ token: 't', userId: U }), randomSeed: () => 821 });
+  assert.equal(await st2.sync(), 'server');
+  assert.equal(st2.bar().night, 4);
+});

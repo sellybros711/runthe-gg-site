@@ -71,13 +71,12 @@ test('the route: a shift is re-run on the server and its own numbers are filed',
   assert.deepEqual(honest.json.course, end.course, 'what comes back from the database is the same course');
 });
 
-test('the route: a resend, a skipped number, an old version, a debug log and garbage are all refused', async () => {
+test('the route: a resend, a skipped number, a debug log and garbage are all refused', async () => {
   const db = memoryDb();
   const course = (await handle({ method: 'GET', sub: 'state', uid: 'u1', query: { seed: '7' } }, db)).json.course;
   const { end, log } = play(course);
   const send = body => handle({ method: 'POST', sub: 'shift', uid: 'u1', body }, db);
   assert.equal((await send({ no: 2, v: CONFIG.version, log })).status, 409);
-  assert.equal((await send({ no: 1, v: CONFIG.version + 1, log })).status, 400);
   assert.equal((await send({ no: 1, v: CONFIG.version, log: [[3, 'cash', 5000]] })).status, 400);
   assert.equal((await send({ no: 1, v: CONFIG.version, log: 'x' })).status, 400);
   assert.equal((await send(null)).status, 400);
@@ -124,9 +123,36 @@ test('the store: an account that already has a course keeps it', async () => {
   const guest = { id: null }, p = page(db, guest, mem(), 999), g = play(p.store.course());
   await p.store.finish(g.end, g.log, false);
   guest.id = 'u1';
-  await p.store.sync();
-  assert.deepEqual(p.store.course(), a.end.course, 'the server copy wins');
+  /* the device holds another course with a day on it: nothing is replaced until the player chooses (2026-12-02) */
+  assert.equal(await p.store.sync(), 'ask');
+  assert.deepEqual(p.store.course(), g.end.course, 'not replaced without asking');
+  assert.deepEqual(p.store.asked(), { device: 1, account: 1, same: false });
+  assert.equal(p.store.choose(true), 'saved');
+  assert.deepEqual(p.store.course(), a.end.course, 'the account copy, when chosen');
+  assert.deepEqual(p.store.backups()[0].course, g.end.course, 'and the device copy it replaced is backed up');
   assert.equal(db.shifts.length, 1);
+});
+
+test('the store: more progress is never overwritten by less without asking, and a replaced course is backed up (2026-12-02)', async () => {
+  const db = memoryDb(), who = { id: 'u1' }, acct = page(db, who);
+  await acct.store.sync();                                   // the account has a course on day 0
+  /* a guest plays three days on this device, then signs in to that account */
+  const guest = { id: null }, p = page(db, guest, mem(), 4242);
+  let c = p.store.course();
+  for (let i = 0; i < 3; i++) { const g = play(c); await p.store.finish(g.end, g.log, false); c = g.end.course; }
+  guest.id = 'u1';
+  assert.equal(await p.store.sync(), 'ask', 'three days here, none there: ask');
+  assert.equal(p.store.course().shiftsFiled, 3);
+  /* keep this device's: never replaced on later loads, and its days stay here */
+  assert.equal(p.store.choose(false), 'kept');
+  assert.equal(await p.store.sync(), 'kept'); assert.equal(p.store.course().shiftsFiled, 3); assert.equal(p.store.keptHere(), true);
+  const g = play(p.store.course()); assert.equal(await p.store.finish(g.end, g.log, false), 'kept'); assert.equal(p.store.course().shiftsFiled, 4);
+  /* another account signs in on this device: the first account's course is backed up before it is set aside */
+  const p3 = page(db, { id: 'u9' }, p.storage); await p3.store.sync();
+  assert.ok(p3.store.backups().some(b => b.course.seed === 4242 && b.course.shiftsFiled === 4), 'backed up before another account takes the device');
+  /* and a restore puts it back, backing up the one it replaces */
+  const back = p3.store.restore(p3.store.backups().findIndex(b => b.course.seed === 4242));
+  assert.equal(back.shiftsFiled, 4); assert.equal(p3.store.course().shiftsFiled, 4); assert.equal(p3.store.keptHere(), true);
 });
 
 test('the store: a shift ended offline is kept and sent on the next load, once', async () => {
@@ -216,9 +242,104 @@ test('events: the route stores a guest by device, nothing from a blocked country
   assert.deepEqual((await handle({ method: 'GET', sub: 'e', country: 'US' }, db)).json, { on: true });
 });
 
+test('a hole opened on the page is opened by the server\'s own replay', async () => {
+  const db = memoryDb(), uid = 'u7';
+  await handle({ method: 'GET', sub: 'state', uid, query: { seed: '31' } }, db);
+  const row = db.courses.get(uid);
+  row.state = { unlocks: { hole_7: 'clearing' }, layouts: { 4: 'short' }, reviews: [] }; row.cash = 40;
+  const start = (await handle({ method: 'GET', sub: 'state', uid, query: {} }, db)).json.course;
+  assert.equal(start.holes[6].open, false); assert.equal(start.holes[3].open, true); assert.equal(start.layouts[4], 'short');
+  const a = play(start);
+  assert.deepEqual(a.end.result.opened, [7], 'the bot mowed the plot clear');
+  const res = await handle({ method: 'POST', sub: 'shift', uid, body: { no: 1, v: CONFIG.version, log: a.log } }, db);
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  const back = (await handle({ method: 'GET', sub: 'state', uid, query: {} }, db)).json.course;
+  assert.equal(back.holes[6].open, true); assert.equal(back.holes[6].par, MAP.holes[6].par);
+  assert.equal(back.holes[3].par, MAP.layouts[4].short.par);
+  assert.deepEqual(back, a.end.course, 'the server\'s course is the page\'s');
+});
+
+test('a course from when one opened with three holes gets the starting six, and its money back for a hole not yet open', () => {
+  const row = { course: { state: { unlocks: { hole_4: 'clearing' }, layouts: { 4: 'signature' }, reviews: [] }, stars: '2', cash: '40', shifts_filed: 3, seed: 5, schema_version: 1, name: 'X', tier: 'muni' },
+    holes: MAP.holes.map(h => ({ ord: h.ord, par: h.par, open: h.ord <= 3, condition: { green: 60, fairway: 70 } })) };
+  const c = toCourse(row), paid = Math.round(CONFIG.economy.pads.hole_4.cost * CONFIG.economy.layouts.signature.cost / 5) * 5;
+  assert.deepEqual(c.holes.filter(h => h.open).map(h => h.ord), MAP.openAtStart);
+  assert.equal(c.cash, 40 + paid);
+  for (const o of [4, 5, 6]) { assert.equal(c.unlocks['hole_' + o], 'done'); assert.equal(c.layouts[o], 'classic'); }
+  assert.deepEqual(toCourse(JSON.parse(JSON.stringify(row))), c, 'the same every time it is read');
+});
+
+test('a stored course with nine hole rows reads back with all eighteen', () => {
+  const row = { course: { state: { reviews: [] }, stars: '2', cash: '0', shifts_filed: 0, seed: 5, schema_version: 1, name: 'X', tier: 'muni' },
+    holes: MAP.holes.slice(0, 9).map(h => ({ ord: h.ord, par: h.par, open: h.ord <= 3, condition: { green: 60, fairway: 70 } })) };
+  const c = toCourse(row);
+  assert.equal(c.holes.length, 18);
+  assert.deepEqual(c.holes.map(h => h.ord), Array.from({ length: 18 }, (_, i) => i + 1));
+  assert.ok(c.holes.slice(6).every(h => !h.open));
+  assert.deepEqual(c, Object.assign(newCourse(CONFIG, MAP, 5), { name: 'X' }), 'it is the game\'s own new course');
+});
+
 test('a database row reads back as the sim\'s course, whatever order its keys come in', () => {
-  const row = { course: { state: { unlocks: { hole_4: 'clearing', cart_barn: 'done' }, reviews: [3.1] }, stars: '2.40', cash: '80', shifts_filed: 2, seed: 5, schema_version: 1, name: 'X', tier: 'muni' },
+  const row = { course: { state: { unlocks: { hole_7: 'clearing', cart_barn: 'done' }, reviews: [3.1] }, stars: '2.40', cash: '80', shifts_filed: 2, seed: 5, schema_version: 1, name: 'X', tier: 'muni' },
     holes: [{ ord: 1, par: 3, open: true, condition: { fairway: 60, green: 80 } }] };
   const c = toCourse(row);
   assert.equal(c.cash, 80); assert.equal(c.stars, 2.4); assert.deepEqual(c.holes[0], { ord: 1, par: 3, open: true, green: 80, fairway: 60 });
+});
+
+test('the server reads your regulars back as saved, and only the cast', () => {
+  const row = { course: { state: { reviews: [], regs: { dale: { n: 3, love: 66, off: 0 }, nobody: { n: 9, love: 9 }, linda: { n: '2', love: 400, off: -3 } } }, stars: '2', cash: '0', shifts_filed: 4, seed: 5, schema_version: 1, name: 'X', tier: 'muni' },
+    holes: MAP.holes.map(h => ({ ord: h.ord, par: h.par, open: h.ord <= 6, condition: { green: 60, fairway: 70 } })) };
+  assert.deepEqual(toCourse(row).regs, { dale: { n: 3, love: 66, off: 0 }, linda: { n: 2, love: 100, off: 0 } });
+});
+
+test('the server reads the tournament booking back as whole numbers', () => {
+  const row = { course: { state: { reviews: [], tourney: { next: '12', n: 2.7, last: -4 } }, stars: '2', cash: '0', shifts_filed: 4, seed: 5, schema_version: 1, name: 'X', tier: 'muni' },
+    holes: MAP.holes.map(h => ({ ord: h.ord, par: h.par, open: h.ord <= 6, condition: { green: 60, fairway: 70 } })) };
+  assert.deepEqual(toCourse(row).tourney, { next: 12, n: 2, last: 0 });
+});
+
+test('a day from a page a version behind is kept: the server plays it again under today\'s rules and files it', async () => {
+  const db = memoryDb();
+  const course = (await handle({ method: 'GET', sub: 'state', uid: 'u1', query: { seed: '7' } }, db)).json.course;
+  const { end, log } = play(course);
+  const r = await handle({ method: 'POST', sub: 'shift', uid: 'u1', body: { no: 1, v: CONFIG.version - 1, checksum: end.result.checksum, log } }, db);
+  assert.equal(r.status, 200);
+  assert.equal(db.shifts.length, 1, 'filed, not refused');
+  assert.equal(r.json.course.shiftsFiled, 1);
+});
+
+test('the store: a refused day is kept on the device and sent again on the next open; refused twice, it is dropped', async () => {
+  const db = memoryDb(), who = { id: 'u1' }, storage = mem();
+  let p = page(db, who, storage);
+  await p.store.sync();
+  const course = p.store.course(), { end } = play(course);
+  assert.equal(await p.store.finish(end, [[3, 'cash', 5000]], false), 'held', 'refused once: held');
+  assert.equal(p.store.pending(), 1, 'the day is still on the device');
+  p = page(db, who, storage);                                   // the next time the page opens
+  assert.equal(await p.store.sync(), 'refused', 'refused again: dropped');
+  assert.equal(p.store.pending(), 0);
+  assert.equal(db.shifts.length, 0);
+});
+
+test('the store: a server that is down keeps the day for later', async () => {
+  const db = memoryDb(), who = { id: 'u1' }, storage = mem(), w = wire(db, who);
+  const down = async (url, o) => (/shift/.test(url) ? { status: 503, json: async () => ({ error: 'database' }) } : w.fetchFn(url, o));
+  const store = createStore({ cfg: CONFIG, map: MAP, storage, fetchFn: down, auth: w.auth, randomSeed: () => 5 });
+  await store.sync();
+  const { end, log } = play(store.course());
+  assert.equal(await store.finish(end, log, false), 'offline');
+  assert.equal(store.pending(), 1);
+});
+
+test('auto save: a new course is kept at once, and the day in progress lives on the device until it is filed', async () => {
+  const { createStore, DAY_KEY, KEY } = await import('../store.js');
+  const ls = mem(), st = createStore({ cfg: CONFIG, map: MAP, storage: ls, randomSeed: () => 77, fetchFn: () => { throw new Error('no network'); } });
+  const c = st.course(); assert.equal(c.seed, 77);
+  assert.ok(ls.getItem(KEY), 'a brand new course is written straight away, so a reload finds the same one');
+  assert.equal(st.dayOf(), null);
+  st.keepDay({ seed: 77, no: 1, tick: 300, log: [[10, 'dir', 3]] });
+  assert.deepEqual(st.dayOf(), { seed: 77, no: 1, tick: 300, log: [[10, 'dir', 3]] });
+  assert.ok(ls.getItem(DAY_KEY));
+  st.dropDay(); assert.equal(st.dayOf(), null);
+  st.keepDay({ seed: 77, no: 1, tick: 5, log: [] }); st.reset(); assert.equal(st.dayOf(), null, 'a reset forgets the day too');
 });

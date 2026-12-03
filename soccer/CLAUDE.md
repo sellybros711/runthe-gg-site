@@ -1,4 +1,4 @@
-# Run The Pitch (the World Cup squad builder)
+# Run The Pitch (the World Cup squad builder, with a club side in preview)
 
 The repo-wide rules are in the root CLAUDE.md. This file holds only what a change to `soccer/`
 must obey. The why, the history and the full design live in the knowledge base.
@@ -23,8 +23,9 @@ A small fix that only touches code can go ahead without it.
 ```
 node soccer/check-db-reads.mjs                what a finished game reads; no poll while hidden (CI: soccer-checks)
 node soccer/check-guest-daily.mjs             a guest's Daily: the Function, then the page (--quick: the Function only)
-psql -d sdg -f supabase/test/soccer_daily_guest_test.sql    189 against a real Postgres (createdb sdg first)
-node soccer/check-club.mjs                    the club side: names, squads, balance, a whole club run (--quick, --names)
+psql -d sdg -f supabase/test/soccer_daily_guest_test.sql    189 and 192 against a real Postgres (createdb sdg first)
+psql -d scs -f supabase/test/soccer_club_seasons_test.sql   191, the season board (createdb scs first)
+node soccer/check-club.mjs                    the club side: names, squads, balance, the season's odds, a whole season (--quick, --names)
 node scripts/check-dashes.mjs soccer/<file>    soccer/ is not in GUARDED yet: check what you touch
 node scripts/check-cachebust.mjs               gameLogic.js and the assets the page pins
 node scripts/check-adsense.mjs                 the Pitch's banner screens and slots
@@ -44,6 +45,12 @@ node scripts/check-home-games.mjs              the home page card
 
 **Two sides: a club side and a World Cup side** (the owner's call, 2026-11-26)
 
+- **Front screen A is built and is a preview** (the owner's pick: both sides on one screen, the
+  club side in maroon and wider, the World Cup side in teal, each with its own Play). It shows
+  only after `/soccer/?club=1` (`homeTwoSides()` adds `.two` to `#home-sides`); without the
+  switch the front screen is the one START WORLD CUP button. Going public is the owner's word:
+  that PR takes the switch off and renames the game (titles, descriptions, share text, the
+  manifest, how-to-play and About) as a soccer game with two sides.
 - A club draft is a normal draft whose state carries `gs.club`. The two sides share the draft,
   the reveal and the sim; ask `isClub()` where they differ. Never fork a second copy of the flow.
 - **Club names, never brands, never crests.** A club shows as plain text and a three letter chip.
@@ -54,11 +61,31 @@ node scripts/check-home-games.mjs              the home page card
   rename into one name in `NAMES`: that list is for brands and spelling pairs only.
 - The club cup is **The Club Cup**. No club screen says "World Cup" except a man's own
   World Cups line; shared copy goes through `cw()`.
+- **The club side plays a season** (the owner's call, 2026-11-26), not the World Cup run with
+  clubs swapped in: a ten club league in three blocks of three, a transfer window after the first
+  two (one spin: sign one man for the weakest in his position, or keep the XI), and The Club Cup
+  for the top four. The rules and the league's own match model are in `soccer/club.js`
+  (`SEASON`); the screen is `renderSeason()`. `check-club` holds the title odds by squad rating.
+  Change the model, the bands or the pool and rerun it, and move any copy that quotes a chance.
+- **The Club Cup is played on the live match screen, and the season's model still decides it.**
+  `RTPClub.seasonCup` settles each tie first; `seasonCupMatch` turns that result into a match the
+  screen plays (`seasonCupLive`). Never let the match screen simulate a cup tie itself: the
+  table, the board and the title odds would stop agreeing with what the player watched. The
+  season is posted once, by `seasonFinish`, after the last whistle.
 - The cup's sides sit on the World Cup pool's rating scale, and the wheel is weighted by squad
   size, so both sides draft to the same strength and the published odds hold for both.
   `check-club` measures it. Change the spin or the pool and rerun it.
-- Until its boards exist, a club run writes nothing to the server, and its door shows only after
-  `/soccer/?club=1`.
+- **The club pool** (`data/club_players.json`, the Rosters Agent's, refreshed monthly) is who else
+  was at a club besides its World Cup men. Its squads replace the World Cup ones for the clubs and
+  decades it lists (`buildPool`, `mergeUnits`). Load it with `fetch(url, { cache: 'no-cache' })`
+  and **no `?v=`** (the refresh cannot bump one), only for the club side, and never depend on it:
+  with the file missing the club side plays on World Cup squads. A man who never went to a World
+  Cup has an id the server does not know (`wd:` person key, `rated: 'rule'`).
+- **The season board** (`supabase/191`): one post per finished season, an account as itself
+  (`submit_club_season`), a guest through `/api/pitch-guest` under its generated name. It ranks
+  season points, then goal difference, then the cup, then goals. The result is the page's word
+  (as a draft's progress is); the server holds it to what a season can be and never takes points
+  or a name from the page. The board's rows load only when the player opens it.
 
 **Numbers a player reads**
 
@@ -94,6 +121,13 @@ node scripts/check-home-games.mjs              the home page card
   (`pollHidden`). `check-db-reads` holds all of it.
 - The pool fills only while someone's page calls `soccer_wc_pool_state` (it adds the computer
   squads). A change to the polls keeps that true or moves the fill to the server.
+
+- **A board view runs as the reader** (`security_invoker = true`, `supabase/191` and `192`), so
+  Supabase's advisor has no "Security Definer View" to flag. The table under it carries a select
+  policy and column grants for the board's columns only: never `user_id`, `guest` or an IP key.
+  A new board column is a new column grant. Revoke the view down to select as well (Supabase's
+  default privileges give browser roles ALL on a new view). Both SQL tests read the board as
+  `anon` and try to read the ids and to write.
 
 **Online play**
 

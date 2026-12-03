@@ -65,7 +65,9 @@ var NEED_VERSION = 9;
 (function bootCheck(){
   if (E && R && E.API_VERSION === NEED_VERSION && R.API_VERSION === NEED_VERSION) return;
   if (!/[?&]fresh=/.test(location.search)) {
-    location.replace(location.pathname + '?fresh=' + Date.now());
+    /* The query and the hash ride along: ?go=career (the app icon's
+       Continue career) and #play= still land where they were aimed. */
+    location.replace(location.pathname + (location.search ? location.search + '&' : '?') + 'fresh=' + Date.now() + location.hash);
     throw new Error('reloading for a fresh copy');
   }
   document.body.innerHTML = '<div class="wrap"><div class="card" style="margin-top:40px">'

@@ -6,8 +6,8 @@ name: Shut The Door browser check
 # through the mock (door_shut, tie_held, doors_open, walk_off).
 #
 # Its own workflow, with a path filter, unlike shut-the-door-checks.yml: that one has no filter
-# on purpose (the posture check must see every PR) and its jobs take seconds. This one takes
-# minutes, so it runs when the game, its 3D, or this file changes.
+# on purpose (the posture check must see every PR) and takes seconds. This one takes minutes,
+# so it runs when the game, its 3D, or this file changes, like shut-the-door-engine.yml.
 #
 # The runner has no GPU: Chromium draws WebGL with SwiftShader, on the CPU. The check draws
 # only where it reads pixels (its header says why and how), which is what lets it finish here.

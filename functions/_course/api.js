@@ -17,7 +17,7 @@
  * the page files those shifts, in order, after signing in. */
 import { CONFIG } from '../../course/config.js';
 import { MAP } from '../../course/map.js';
-import { newCourse, replay } from '../../course/sim.js';
+import { newCourse, replay, addHoles, openStart, brandOf, shapesOf, recordsOf, milestonesOf, wardrobeOf } from '../../course/sim.js';
 import { cleanBatch, allowed } from './events.js';
 
 export const MAX_BODY = 200000;
@@ -25,14 +25,49 @@ const json = (status, body) => ({ status, json: body });
 
 /* A database row (supabase/187 course_open) as the sim's course object. */
 export function toCourse(row) {
-  const c = row.course, st = c.state || {};
-  return {
-    schema: c.schema_version, seed: c.seed, name: c.name, tier: c.tier,
+  const c = row.course, st = c.state || {}, unlocks = Object.assign({}, st.unlocks), layouts = Object.assign({}, st.layouts);
+  /* a hole opened after the course was made is open by its unlock, on its chosen layout (the table's
+     own columns are written once, at course_open; the state jsonb carries what changes) */
+  const lay = (ord, par) => { const all = MAP.layouts[ord]; return all ? all[all[layouts[ord]] ? layouts[ord] : 'classic'].par : par; };
+  /* and a course from when one opened with three holes gets the starting six (sim.js openStart); one from before
+     milestones counts what it has already reached as had, so nothing old pays */
+  const out = openStart({
+    schema: c.schema_version, seed: c.seed, name: c.name, tier: CONFIG.economy.tiers[st.tier] ? st.tier : c.tier,
     cash: Number(c.cash), stars: Number(c.stars), reviews: Array.isArray(st.reviews) ? st.reviews : [], shiftsFiled: c.shifts_filed,
-    unlocks: st.unlocks || {}, levels: st.levels || {}, staff: st.staff || {}, pg: Number(st.pg) || 0,
+    unlocks, layouts, designs: st.designs && typeof st.designs === 'object' ? st.designs : {}, cleared: Array.isArray(st.cleared) ? st.cleared.filter(v => typeof v === 'string') : [], regs: regsOf(st.regs), tourney: tourneyOf(st.tourney), deco: decoOf(st.deco), brand: brandOf(st.brand, CONFIG), shapes: shapesOf(st.shapes, CONFIG), records: recordsOf(st.records), sits: sitsOf(st.sits), members: Number.isInteger(st.members) && st.members >= 0 && st.members <= 1000 ? st.members : 0, wardrobe: wardrobeOf(st.wardrobe, CONFIG), work: workOf(st.work), season: seasonOf(st.season), miles: Array.isArray(st.miles) ? st.miles.filter(id => CONFIG.milestones.list.some(m => m.id === id)) : undefined, levels: st.levels || {}, staff: staffOf(st.staff), pg: Number(st.pg) || 0,
     baskets: typeof st.baskets === 'number' ? st.baskets : CONFIG.economy.rangeBaskets,
-    holes: row.holes.map(h => ({ ord: h.ord, par: h.par, open: h.open, green: Number(h.condition.green), fairway: Number(h.condition.fairway) }))
-  };
+    /* a course made when the map had nine holes has nine rows: the rest are added, closed, as a new course would have them */
+    holes: addHoles(row.holes.map(h => ({ ord: h.ord, par: lay(h.ord, h.par), open: h.open || unlocks['hole_' + h.ord] === 'done', green: Number(h.condition.green), fairway: Number(h.condition.fairway) })), CONFIG, MAP)
+  }, CONFIG, MAP);
+  if (!Array.isArray(out.miles)) out.miles = milestonesOf(out, CONFIG);
+  return out;
+}
+/* days each hire has worked (known roles, whole days), and the season so far (a sum of daily stars and a day count) */
+function staffOf(v) { const out = {}; if (v && typeof v === 'object') for (const k in v) { const l = v[k] === true ? 1 : v[k]; if (CONFIG.economy.staff[k] && Number.isInteger(l) && l >= 1 && l <= CONFIG.economy.grow.max) out[k] = l; } return out; }
+function workOf(v) { const out = {}; if (v && typeof v === 'object') for (const k in v) if (CONFIG.economy.staff[k] && Number.isInteger(v[k]) && v[k] >= 0 && v[k] < 1e6) out[k] = v[k]; return out; }
+function seasonOf(v) { const d = v && Number.isInteger(v.days) && v.days >= 0 && v.days < CONFIG.seasons.length ? v.days : 0, s = v ? Number(v.sum) : 0; return { sum: d && s >= 0 && s <= 5 * d ? s : 0, days: s >= 0 && s <= 5 * d ? d : 0 }; }
+/* the situations seen lately: known ids and whole day numbers, at most a few dozen */
+function sitsOf(v) {
+  const seen = v && Array.isArray(v.seen) ? v.seen : [];
+  return { seen: seen.filter(x => Array.isArray(x) && CONFIG.situations.list.some(o => o.id === x[0]) && Number.isInteger(x[1]) && x[1] > 0).slice(-40).map(x => [x[0], x[1]]) };
+}
+/* decor as saved: known kinds and finite numbers, at most config decor.max pieces */
+function decoOf(v) {
+  if (!Array.isArray(v)) return [];
+  return v.filter(d => Array.isArray(d) && CONFIG.decor.kinds[d[0]] && Number.isFinite(Number(d[1])) && Number.isFinite(Number(d[2])))
+    .slice(0, CONFIG.decor.max).map(d => [d[0], Math.round(Number(d[1]) * 10) / 10, Math.round(Number(d[2]) * 10) / 10]);
+}
+/* the tournament booking and count, as saved: whole numbers only */
+function tourneyOf(v) {
+  const n = k => Math.max(0, Math.floor(Number(v && v[k]) || 0));
+  return { next: n('next'), n: n('n'), last: n('last') };
+}
+/* your regulars, as saved: only the cast's ids, and whole numbers */
+function regsOf(v) {
+  const out = {};
+  if (!v || typeof v !== 'object') return out;
+  for (const c of CONFIG.regulars.cast) { const r = v[c.id]; if (r && typeof r === 'object') out[c.id] = { n: Math.max(0, Math.floor(Number(r.n) || 0)), love: Math.min(100, Math.max(0, Math.floor(Number(r.love) || 0))), off: Math.max(0, Math.floor(Number(r.off) || 0)) }; }
+  return out;
 }
 function seedHoles() {
   return newCourse(CONFIG, MAP, 0).holes.map(h => ({ ord: h.ord, par: h.par, template: MAP.holes[h.ord - 1].template, open: h.open,
@@ -63,7 +98,9 @@ export async function handle({ method, sub, query, body, uid, country }, db, cfg
   if (method !== 'POST') return json(405, { error: 'method' });
   if (!body || typeof body !== 'object') return json(400, { error: 'body' });
   if (body.no !== course.shiftsFiled + 1) return json(409, { error: 'shift', course });
-  if (body.v !== cfg.version || course.schema !== cfg.schema) return json(400, { error: 'version' });
+  /* A page a deploy or two behind still has its day kept: the server's own replay decides every number anyway, so the
+     day is played again under today's rules (2026-12-01: a played day must never be thrown away for a version). */
+  if (course.schema !== cfg.schema) return json(400, { error: 'version' });
   const end = replay(course, body.log, cfg, map);
   if (!end) return json(400, { error: 'log' });
   const r = end.result, c = end.course;
@@ -72,7 +109,7 @@ export async function handle({ method, sub, query, body, uid, country }, db, cfg
     filed = await db.file(uid, {
       no: r.no, seed: r.seed, v: r.v,
       result: { rounds: r.rounds, cash: r.cash, tips: r.tips, walk_offs: r.walkOffs, avg_round_s: r.avgRoundS, low_round: r.low || null },
-      cash: c.cash, stars: c.stars, state: { reviews: c.reviews, unlocks: c.unlocks, levels: c.levels, staff: c.staff, pg: c.pg, baskets: c.baskets },
+      cash: c.cash, stars: c.stars, state: { reviews: c.reviews, unlocks: c.unlocks, levels: c.levels, staff: c.staff, pg: c.pg, baskets: c.baskets, layouts: c.layouts, tier: c.tier, designs: c.designs, cleared: c.cleared, regs: c.regs, tourney: c.tourney, deco: c.deco, brand: c.brand, shapes: c.shapes, records: c.records, sits: c.sits, members: c.members, miles: c.miles, work: c.work, season: c.season, wardrobe: c.wardrobe },
       conditions: c.holes.filter(h => h.open).map(h => ({ ord: h.ord, condition: { green: h.green, fairway: h.fairway } })),
       checksum: r.checksum, verified: 'replay'
     });

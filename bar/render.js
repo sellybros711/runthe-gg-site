@@ -1,0 +1,469 @@
+/* Run The Pub: the renderer. three.js lives behind this file, room.js and pov.js.
+ *
+ * The room and the decor are built from the layout (room.js) and rebuilt
+ * only when it changes, which is after hours. People are one figure drawn
+ * with instanced parts, so the whole crowd is about ten draw calls however
+ * big the bar gets. A bought upgrade or a placed piece rises in with dust.
+ *
+ * The camera sits south and looks north. In a room wider than the screen it
+ * follows the bartender, and a drag pans it. At a tap or the speed rail it
+ * swoops down into the pour (pov.js), and back out when the drink is poured.
+ *
+ * THE RENDERED LOOK (the owner, 2026-12-02): the room and the close-up both reflect the studio in look.js,
+ * the light the brand mark was rendered in. The room takes it softly, so the bar keeps its dim evening.
+ *
+ * This file imports nothing from the game's rules: main.js hands it state. */
+import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
+import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=6';
+import { createPeople } from './people.js?v=3';
+import { createPov } from './pov.js?v=12';
+import { studio, chrome, pintGeometry, shine, goLite } from './look.js?v=2';
+import { buildMap, cellsOf, seatsOf } from './map.js?v=4';
+
+const TAU = Math.PI * 2;
+const C = {
+  skin: [0xf2c9a1, 0xd9a47a, 0xa86f48, 0x7a4b2e, 0xf6d7b8], hair: [0x2b1d14, 0x5a3a22, 0xc9a25a, 0x111111, 0x8a4a2a, 0x9a9a9a],
+  shirts: [0x3d7fd9, 0xd94f4f, 0xe0a030, 0x6b4fd0, 0x2fa89a, 0xe07ab0, 0x4f8a3a, 0xeeeeee, 0x30475e, 0xb5652e],
+  pants: [0x2c3a55, 0x3a3a3a, 0x5b4a36, 0x1f2a44, 0x6a6a72],
+};
+
+/* a patron's shirt for the night: team colours for the fans, white for the bride, pink for her party */
+const shirtOf = (p) => p.kind === 'fans' ? ((p.look >>> 4) & 1 ? 0x1f4a8a : 0xc0262b) : p.bride ? 0xffffff : p.kind === 'bach' ? 0xff7ab0 : p.kind === 'date' ? ((p.look >>> 4) & 1 ? 0x6a1f3d : 0x1c2a44) : undefined;
+
+export function createRenderer(canvas, { cfg, upgrades }) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  renderer.setPixelRatio(sharp);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  renderer.shadowMap.enabled = true;
+  renderer.localClippingEnabled = true;   // the pour's liquid is clipped flat at its level
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x120c0b);
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 140);
+  const env = studio(renderer), ROOM_SHINE = 0.6;
+  let lit = false;   // something new was built: give what shines in it the studio
+  const pov = createPov(cfg, renderer, C);
+
+  scene.add(new THREE.HemisphereLight(0x8a6a58, 0x20140f, 0.55));
+  const key = new THREE.SpotLight(0xffc48a, 90, 30, 0.95, 0.65, 1.1);
+  key.castShadow = true; key.shadow.mapSize.set(sharp > 1 ? 2048 : 1024, sharp > 1 ? 2048 : 1024); key.shadow.bias = -0.0004; key.shadow.radius = 4;
+  scene.add(key, key.target);
+
+  /* ---------------------------------------------------------------- the room, rebuilt from the layout */
+  let map = null, room = null, decor = null, roomKey = '', decorKey = '', seats = [];
+  const shellKey = (L) => JSON.stringify([L.barExt, L.wide, L.patio, L.styles, L.name]) + JSON.stringify(L.menu || {});
+  const itemsKey = (L) => JSON.stringify(L.items) + map.w + map.patio;
+  function dispose(g) { if (!g) return; scene.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && !o.material.map) o.material.dispose(); }); }
+  const known = new Set();
+  let rising = null;
+  function sync(L, time, settle) {
+    const sk = shellKey(L);
+    if (sk !== roomKey) {
+      const first = !roomKey; roomKey = sk;
+      map = buildMap(L);
+      dispose(room && room.group);
+      room = buildRoom(map, L, cfg); scene.add(room.group); lit = true;
+      key.position.set(W(map.w * 0.5 + 0.2), 8.5, Zof(6.5)); key.target.position.set(W(Math.min(4, map.w * 0.4)), 0, Zof(8));
+      key.distance = 14 + map.w * 1.4;
+      placeUpgrades();
+      if (!first && !settle) dust(map.w / 2, 7, 3);
+      resize();
+      pov.setStation('lager', LOOK.bartop[L.styles.bartop] || LOOK.bartop.walnut);
+      povDrink = null;
+    }
+    const ik = itemsKey(L);
+    if (ik !== decorKey) {
+      decorKey = ik;
+      /* the newest piece rises in on its own, then joins the bake */
+      let fresh = null;
+      for (const it of L.items) if (!known.has(it.uid)) { if (roomKey && !settle && decor) fresh = it; known.add(it.uid); }
+      dispose(decor); decor = buildDecor(map, L, cfg, fresh ? fresh.uid : -1); scene.add(decor); lit = true;
+      if (rising) { dispose(rising.g); rising = null; }
+      if (fresh) {
+        const piv = new THREE.Group(), g = buildPiece(map, fresh, cfg);
+        const at = fresh.gx != null ? (() => { const c = cellsOf(cfg.items[fresh.id], fresh); return [c.cx, c.cy]; })() : fresh.wall === 'b' ? [fresh.at, 14] : [map.w, fresh.at];
+        piv.position.set(W(at[0]), 0, Zof(at[1])); g.position.set(-W(at[0]), 0, -Zof(at[1])); piv.add(g); scene.add(piv);
+        rising = { g: piv, t0: time, at, uid: fresh.uid, L };
+        dust(at[0], at[1], 1.2);
+      }
+      seats = seatsOf(map, L, cfg.items);
+    }
+    if (lit) { lit = false; shine(scene, env, ROOM_SHINE); }
+  }
+
+  /* ---------------------------------------------------------------- the upgrades */
+  const flat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.05 });
+  const shiny = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.95 });
+  const chromeMat = chrome();
+  const ups = {};
+  for (const id of upgrades) ups[id] = { piv: new THREE.Group(), rise: -1, anim: null, built: false };
+  for (const id in ups) { ups[id].piv.visible = false; scene.add(ups[id].piv); }
+  function placeUpgrades() {
+    for (const id in ups) {
+      const u = ups[id];
+      while (u.piv.children.length) { const c = u.piv.children[0]; u.piv.remove(c); c.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+      const g = new THREE.Group(), b = new Batch(), m = new Batch(), cn = map.counter, S = map.stations;
+      let at;
+      if (id === 'tap3') {
+        const s = S.tap2;
+        g.add(tapTower(cn.x0, s.y, new THREE.Color(cfg.drinks[s.drink].color), chromeMat));
+        m.box(cn.x0 + 0.06, cn.x0 + 0.3, s.y - 0.12, s.y + 0.12, 1.02, 1.11, 0x8a9298);
+        at = [cn.x0 + 0.2, s.y];
+      } else if (id === 'jukebox') {
+        const x = map.pads.jukebox.x, y = 13.65;
+        b.box(x - 0.5, x + 0.5, y - 0.35, y + 0.35, 0, 1.3, 0x5a2a18, 0x7a3a22);
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.0, 0.05), new THREE.MeshBasicMaterial({ color: 0xff5ab0 }));
+        strip.position.set(W(x), 0.85, Zof(y - 0.37)); g.add(strip);
+        const arch = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.7, 16, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0x7a3a22, roughness: 0.4 }));
+        arch.rotation.x = Math.PI / 2; arch.rotation.y = Math.PI / 2; arch.position.set(W(x), 1.3, Zof(y)); g.add(arch);
+        const L = new THREE.PointLight(0xff5ab0, 2.5, 4, 1.5); L.position.set(W(x), 1.2, Zof(y - 0.9)); g.add(L);
+        const gl = glow(0xff5ab0, 1.6, 0.5); gl.position.set(W(x), 1.0, Zof(y - 0.45)); g.add(gl);
+        u_anim(u, (t) => { const c = strip.material.color; c.setHSL((t * 0.12) % 1, 0.9, 0.6); L.color.copy(c); gl.material.color.copy(c); });
+        at = [x, y];
+      } else if (id === 'mixers') {
+        /* a speed rail of bottles and a soda gun on its hose, at the mixing spot */
+        const s = S.mix0;
+        m.box(cn.x0 + 0.04, cn.x0 + 0.4, s.y - 0.45, s.y + 0.45, 0.85, 0.95, 0x6a7076);
+        const cols = [0xc98a3a, 0xf2f2ec, 0x7a3a22, 0x2b4a7a, 0xe0b050];
+        for (let i = 0; i < 5; i++) m.cyl(cn.x0 + 0.22, s.y - 0.36 + i * 0.18, 0.055, 0.95, 1.28, cols[i], 6);
+        m.box(cn.x0 + 0.05, cn.x0 + 0.17, s.y + 0.42, s.y + 0.5, 1.05, 1.32, 0xc7ccd1);
+        b.cyl(cn.x0 + 0.1, s.y + 0.46, 0.03, 0.4, 1.05, 0x151515, 6);
+        at = [cn.x0 + 0.2, s.y];
+      } else if (id === 'kitchen') {
+        /* the pass: a lit window in the back wall over the north end of the lane, heat lamps, the bell */
+        const y = 14.1, x0 = 0.3, x1 = 2.0;
+        b.box(x0 - 0.1, x1 + 0.1, y - 0.08, y + 0.05, 1.0, 1.12, 0xa9b0b5);
+        b.box(x0 - 0.1, x0, y - 0.08, y + 0.05, 1.12, 2.3, 0x3a2416); b.box(x1, x1 + 0.1, y - 0.08, y + 0.05, 1.12, 2.3, 0x3a2416);
+        b.box(x0 - 0.1, x1 + 0.1, y - 0.08, y + 0.05, 2.3, 2.42, 0x3a2416);
+        const win = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 1.18), new THREE.MeshBasicMaterial({ color: 0xffb066 }));
+        win.position.set(W((x0 + x1) / 2), 1.71, Zof(y + 0.06)); g.add(win);
+        for (const x of [0.75, 1.55]) { m.box(x - 0.15, x + 0.15, y - 0.25, y - 0.05, 2.12, 2.2, 0x8a1f1f); const hl = glow(0xff5a2a, 0.7, 0.6); hl.position.set(W(x), 2.0, Zof(y - 0.15)); g.add(hl); }
+        m.cyl(1.9, y - 0.1, 0.06, 1.12, 1.2, 0xe0b050, 10);
+        const L = new THREE.PointLight(0xff9a4a, 3, 4, 1.5); L.position.set(W(1.15), 1.7, Zof(13.4)); g.add(L);
+        u_anim(u, (t) => { win.material.color.setHSL(0.07, 1, 0.62 + Math.sin(t * 9) * 0.02); });
+        at = [1.15, 13.9];
+      } else if (id === 'tv') {
+        const x = map.pads.tv.x, y = 14.05;
+        b.box(x - 0.95, x + 0.95, y - 0.12, y + 0.05, 1.9, 3.0, 0x111111);
+        const tvCan = document.createElement('canvas'); tvCan.width = 128; tvCan.height = 72;
+        const tg = tvCan.getContext('2d'), tvTex = new THREE.CanvasTexture(tvCan); tvTex.colorSpace = THREE.SRGBColorSpace;
+        const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.98), new THREE.MeshBasicMaterial({ map: tvTex }));
+        screen.position.set(W(x), 2.45, Zof(y - 0.13)); g.add(screen);
+        const L = new THREE.PointLight(0x7ab8ff, 2.5, 6, 1.4); L.position.set(W(x), 2.2, Zof(y - 1.2)); g.add(L);
+        let last = -1;
+        u_anim(u, (t) => {
+          const f = Math.floor(t * 8); if (f === last) return; last = f;
+          tg.fillStyle = '#2f7d3a'; tg.fillRect(0, 0, 128, 72);
+          tg.strokeStyle = 'rgba(255,255,255,.6)'; tg.lineWidth = 1;
+          for (let i = 1; i < 6; i++) { tg.beginPath(); tg.moveTo(i * 21, 8); tg.lineTo(i * 21, 64); tg.stroke(); }
+          for (let i = 0; i < 11; i++) { const a = t * 0.7 + i * 1.7; tg.fillStyle = i < 5 ? '#e8e8f0' : i < 10 ? '#d94f4f' : '#7a4a22'; tg.fillRect(64 + Math.sin(a) * (30 + i * 2) + Math.sin(t * 0.3) * 18, 36 + Math.cos(a * 1.3) * 18, i === 10 ? 3 : 4, i === 10 ? 2 : 6); }
+          tg.fillStyle = 'rgba(0,0,0,.6)'; tg.fillRect(4, 4, 46, 10); tg.fillStyle = '#fff'; tg.font = 'bold 8px sans-serif'; tg.fillText('HOME 14 . 10 AWAY', 6, 12);
+          tvTex.needsUpdate = true; L.intensity = 2.2 + Math.sin(t * 13) * 0.4;
+        });
+        at = [x, y - 0.5];
+      }
+      if (b.p.length) { const mm = b.mesh(flat); mm.castShadow = true; g.add(mm); }
+      if (m.p.length) { const mm = m.mesh(shiny); mm.castShadow = true; g.add(mm); }
+      u.piv.position.set(W(at[0]), 0, Zof(at[1])); g.position.set(-W(at[0]), 0, -Zof(at[1])); u.piv.add(g); u.at = at;
+    }
+  }
+  function u_anim(u, f) { u.anim = f; }
+
+  /* ---------------------------------------------------------------- pads (after hours) */
+  const pads = {};
+  for (const id of upgrades) {
+    const u = cfg.economy.upgrades[id];
+    const tex = canvasTex(256, 256, (g, w, h) => {
+      g.strokeStyle = 'rgba(255,214,120,.95)'; g.lineWidth = 10; g.setLineDash([22, 14]);
+      g.beginPath(); g.roundRect(10, 10, w - 20, h - 20, 36); g.stroke();
+      g.fillStyle = 'rgba(30,18,10,.55)'; g.fill();
+      g.fillStyle = '#ffe2a0'; g.font = '800 40px system-ui, sans-serif'; g.textAlign = 'center';
+      g.fillText(u.name.toUpperCase(), w / 2, 112);
+      g.font = '900 56px system-ui, sans-serif'; g.fillText('$' + u.cost, w / 2, 182);
+    });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m);
+    pads[id] = m;
+  }
+
+  /* ---------------------------------------------------------------- the placing ghost and the grid */
+  let ghost = null, ghostKey = '';
+  const gridMat = new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.22 });
+  let gridLines = null, gridKey = '';
+  function showGrid(on) {
+    const k = on ? JSON.stringify(map.grid) : '';
+    if (k === gridKey) return; gridKey = k;
+    if (gridLines) { scene.remove(gridLines); gridLines.geometry.dispose(); gridLines = null; }
+    if (!on) return;
+    const pts = [];
+    for (const g of map.grid) {
+      for (let x = g.gx0; x <= g.gx1; x++) pts.push(W(x), 0.02, Zof(g.gy0), W(x), 0.02, Zof(g.gy1));
+      for (let y = g.gy0; y <= g.gy1; y++) pts.push(W(g.gx0), 0.02, Zof(y), W(g.gx1), 0.02, Zof(y));
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    gridLines = new THREE.LineSegments(geo, gridMat); scene.add(gridLines);
+  }
+  function setGhost(it, ok) {
+    const k = it ? JSON.stringify(it) + ok : '';
+    if (k === ghostKey) return; ghostKey = k;
+    if (ghost) { dispose(ghost); ghost = null; }
+    if (!it) return;
+    ghost = buildPiece(map, it, cfg, ok ? 0x5fd38a : 0xff5a5a); scene.add(ghost);
+  }
+
+  /* ---------------------------------------------------------------- dust */
+  const dustTex = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 30, 2, 32, 32, 31); r.addColorStop(0, 'rgba(255,240,220,.95)'); r.addColorStop(1, 'rgba(255,240,220,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+  const puffs = [];
+  for (let i = 0; i < 36; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, color: 0xd8c4a8, transparent: true, depthWrite: false, opacity: 0 })); m.visible = false; scene.add(m); puffs.push({ m, t0: -1 }); }
+  let clock = 0;
+  /* the brawl: a cartoon cloud of dust with stars spinning round it */
+  const brawl = new THREE.Group(); brawl.visible = false; scene.add(brawl);
+  const starTex = canvasTex(64, 64, (g) => { g.fillStyle = '#ffe25a'; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 12 : 28, a = i / 10 * Math.PI * 2 - Math.PI / 2; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } g.closePath(); g.fill(); g.strokeStyle = '#8a5a00'; g.lineWidth = 3; g.stroke(); });
+  for (let i = 0; i < 6; i++) brawl.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, color: 0xfff4e0, transparent: true, opacity: 1, depthWrite: false, toneMapped: false })));
+  for (let i = 0; i < 3; i++) { const st = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, transparent: true, depthWrite: false })); st.scale.set(0.5, 0.5, 1); brawl.add(st); }
+  function dust(x, y, r) {
+    let k = 0;
+    for (const p of puffs) {
+      if (p.t0 >= 0) continue;
+      const a = k / 12 * TAU; k++;
+      p.t0 = clock; p.x = W(x) + Math.cos(a) * r * 0.3; p.z = Zof(y) + Math.sin(a) * r * 0.3; p.vx = Math.cos(a) * r * 1.2; p.vz = Math.sin(a) * r * 1.2; p.m.visible = true;
+      if (k >= 12) break;
+    }
+  }
+
+  /* ---------------------------------------------------------------- people, instanced */
+  const MAXF = 64;
+  const part = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = true; m.count = 0; m.frustumCulled = false; scene.add(m); return m; };
+  const P_ = {
+    /* a nonic pint, the mark's shape, the drink's colour under a clear coat */
+    glass: part(pintGeometry(14).scale(0.14, 0.16, 0.14), new THREE.MeshPhysicalMaterial({ roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.04, transparent: true, opacity: 0.92 }), MAXF + 80),
+    tray: part(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 28), new THREE.MeshStandardMaterial({ color: 0x3a3a3c, metalness: 0.95, roughness: 0.2 }), 4),
+  };
+  /* THE PEOPLE: one rig, posed per person, drawn instanced (people.js) */
+  const people = createPeople(THREE, scene, { W, Zof, C, MAXF });
+  const col = new THREE.Color(), DRINK_COL = {}; for (const k in cfg.drinks) DRINK_COL[k] = new THREE.Color(cfg.drinks[k].color);
+  let ng = 0, nt = 0, meYaw = Math.PI / 2;
+  function putFigure(key, x, y, yaw, mode, t, sway, look, opts) {
+    const r = people.put(key, x, y, yaw, mode, t, sway, look, { ...opts, tray: opts.carry ? opts.carry.length : 0 }, frameDt);
+    if (key === 'me') meYaw = yaw;
+    /* what is in hand: one glass, or a tray of them on the right hand */
+    if (opts.carry && opts.carry.length) {
+      const h = r.hand;
+      if (opts.carry.length === 1 && !opts.trayAlways) putGlass(h.x, h.y + 0.02, h.z, opts.carry[0], opts.fill);
+      else {
+        if (nt < 4) { const m = new THREE.Matrix4().makeTranslation(h.x, h.y + 0.04, h.z); P_.tray.setMatrixAt(nt++, m); }
+        opts.carry.forEach((d, k) => putGlass(h.x + (k - (opts.carry.length - 1) / 2) * 0.13, h.y + 0.13, h.z, d, 1));
+      }
+    }
+    return r;
+  }
+  const gm = new THREE.Matrix4(), gs = new THREE.Vector3(), gq = new THREE.Quaternion(), gp = new THREE.Vector3();
+  const GREEN = new THREE.Color(0x4fc23a); let green = false;
+  function putGlass(x, y, z, d, fill) {
+    if (ng >= P_.glass.instanceMatrix.count) return;
+    gp.set(x, y - 0.08, z); gs.set(1, Math.max(0.15, Math.min(1, fill == null ? 1 : fill)), 1);
+    gm.compose(gp, gq, gs); P_.glass.setMatrixAt(ng, gm); P_.glass.setColorAt(ng, green && cfg.drinks[d] && cfg.drinks[d].kind === 'beer' ? GREEN : DRINK_COL[d] || DRINK_COL.lager); ng++;
+  }
+
+  /* ---------------------------------------------------------------- framing */
+  const target = new THREE.Vector3();
+  let PITCH = 47 * Math.PI / 180;   // a phone looks down steeply; a wide screen comes lower, closer to the faces
+  let D = 30, halfView = 4.15, follow = false, focusX = 3.75, pan = 0, roomMinX = -0.2, roomMaxX = 8.2;
+  function resize() {
+    const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    const tv = Math.tan(camera.fov * Math.PI / 360), th = tv * camera.aspect;
+    if (!map) return;
+    roomMinX = -0.3; roomMaxX = (map.patio ? map.patioBox.x1 + 0.6 : map.w + 0.3);
+    const roomHalf = (roomMaxX - roomMinX) / 2;
+    /* a phone held upright shows 8 metres across and follows; a wide screen shows the room up to 14 metres */
+    const maxHalf = camera.aspect < 0.8 ? 4.15 : 7.2;
+    PITCH = (camera.aspect < 0.8 ? 47 : 40) * Math.PI / 180;
+    halfView = Math.min(roomHalf, maxHalf);
+    const dW = halfView / th, dH = (14 * Math.sin(PITCH) + 3.4 * Math.cos(PITCH)) / 2 / tv * (camera.aspect < 0.8 ? 1.18 : 1.04);
+    D = Math.max(dW, dH);
+    follow = roomHalf > halfView + 0.05;
+    if (!follow) focusX = (roomMinX + roomMaxX) / 2;
+    pov.resize(camera.aspect);
+    camera.updateProjectionMatrix();
+  }
+  function frameCam(dt, px) {
+    if (follow) {
+      const want = px + pan, lo = roomMinX + halfView * 0.92, hi = roomMaxX - halfView * 0.92;
+      focusX += (Math.max(lo, Math.min(hi, want)) - focusX) * Math.min(1, dt * 5);
+    } else focusX = (roomMinX + roomMaxX) / 2 - (camera.aspect < 0.8 ? 0.25 : 0);
+    target.set(W(focusX), 0.6, Zof(camera.aspect < 0.8 ? 7.0 : 7.35));   // a wide screen aims a little further back, so the sign clears the HUD
+    camera.position.set(target.x, target.y + Math.sin(PITCH) * D, target.z + Math.cos(PITCH) * D);
+    camera.lookAt(target);
+  }
+
+  const v = new THREE.Vector3(), ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), ndc = new THREE.Vector2();
+  function project(x, y, h, out) {
+    v.set(W(x), h, Zof(y)).project(camera);
+    out.x = (v.x + 1) / 2 * canvas.clientWidth; out.y = (1 - v.y) / 2 * canvas.clientHeight; out.on = v.z < 1 && v.x > -1.05 && v.x < 1.05;
+    return out;
+  }
+  function unproject(sx, sy) {
+    ndc.set(sx / canvas.clientWidth * 2 - 1, -(sy / canvas.clientHeight) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.ray.intersectPlane(plane, v);
+    return hit ? { x: hit.x + 4, y: 7 - hit.z } : null;
+  }
+
+  /* ---------------------------------------------------------------- a frame */
+  const STAGE_SWAY = { fresh: 0, chatty: 0.03, loud: 0.07, sloppy: 0.14, done: 0.05 };
+  let lastT = 0, frameDt = 0.016, frameNo = 0;
+  const mvPos = new THREE.Vector3(), mvLook = new THREE.Vector3();
+  let povGreen = false, povBlend = 0, povDrink = null, povHold = 0, lastPourTick = -1, povEndFill = null, povAt = 'tap0';
+  const stageOf = (b) => b >= cfg.buzz.done ? 'done' : b >= cfg.buzz.sloppy ? 'sloppy' : b >= cfg.buzz.loud ? 'loud' : b >= cfg.buzz.chatty ? 'chatty' : 'fresh';
+  function facing(face) { return { e: Math.PI / 2, w: -Math.PI / 2, n: Math.PI, s: 0 }[face] || 0; }
+
+  function draw(S, ctx, time, ui) {
+    frameDt = Math.min(0.1, time - lastT || 0.016); lastT = time; clock = time; frameNo++;
+    sync(S.layout, time, ui && ui.settle);
+    const P = S.player;
+    ng = 0; nt = 0; people.begin();
+    /* THE OPENING (main.js): a scene of the bar's past and present with its own cast, in place of the night */
+    const mv = ui && ui.movie;
+    if (mv) for (const c of mv.cast) putFigure(c.key, c.x, c.y, c.yaw, c.mode, time, 0, c.look, { shirt: c.shirt, pants: c.pants, hairColor: c.hair, size: c.size, lift: c.lift, talk: c.talk, apron: c.apron, carry: c.carry });
+    if (!mv) {
+    /* the bartender */
+    /* THE FIGHT: a cartoon dust cloud where the two of them are, until it is over */
+    const fq = S.fight ? S.patrons.find(o => o.id === S.fight.id) : null;
+    brawl.visible = !!fq;
+    if (fq) {
+      brawl.position.set(W((fq.x + P.x) / 2), 1.3, Zof((fq.y + P.y) / 2));
+      brawl.children.forEach((c, i) => {
+        if (i < 6) { const a = time * 5 + i * 1.05; c.position.set(Math.cos(a) * 0.6, Math.sin(a * 1.3) * 0.35, Math.sin(a) * 0.4); const k = 2.3 + Math.sin(time * 9 + i) * 0.35; c.scale.set(k, k, 1); }
+        else { const a = -time * 4 + i * 2.1; c.position.set(Math.cos(a) * 0.8, 0.55 + Math.sin(time * 7 + i) * 0.15, Math.sin(a) * 0.4); c.material.rotation = time * 3 + i; }
+      });
+    }
+    const pmode = P.stun > 0 ? 'head-down' : P.walking ? 'walk' : P.at ? 'pour' : P.tray.length ? 'carry' : 'stand';
+    let pyaw = Math.PI / 2;
+    if (P.walking && P.path.length) { const [tx, ty] = P.path[0]; pyaw = Math.abs(tx - P.x) + Math.abs(ty - P.y) > 0.02 ? Math.atan2(tx - P.x, P.y - ty) : meYaw; }
+    if (S.phase === 'after' && !P.walking) pyaw = 0;
+    const carry = P.pouring ? [ctx.map.stations[P.at].drink] : P.tray.map(c => c.d);
+    putFigure('me', P.x, P.y, pyaw, pmode, time, 0, 4242, { shirt: 0xf3efe6, pants: 0x22252b, apron: true, carry, fill: P.pouring ? P.fill : 1, trayAlways: !P.pouring });
+    /* the server, in a red polo */
+    for (const V of (S.phase !== 'after' && S.phase !== 'closed' ? S.staff || [] : [])) {
+      let vy = Math.PI / 2;
+      if (V.path.length) { const [tx, ty] = V.path[0]; vy = Math.atan2(tx - V.x, V.y - ty); }
+      /* the server in a red polo, the bartender in a blue one */
+      const bt = V.role === 'bartender', sec = V.role === 'security';
+      putFigure(V.role, V.x, V.y, sec && !V.path.length ? 0 : vy, V.walking ? 'walk' : V.pour ? 'pour' : V.tray.length ? 'carry' : 'stand', time, 0, bt ? 9002 : sec ? 9003 : 9001, { shirt: bt ? 0x24508f : sec ? 0x111111 : 0xb8262b, pants: 0x1c1c1c, apron: !sec, carry: V.tray.map(c => c.d), trayAlways: !bt });
+    }
+    /* the patrons */
+    const seatList = ctx.seats;
+    for (const p of S.patrons) {
+      const stage = stageOf(p.buzz);
+      const seat = p.seat >= 0 ? seatList[p.seat] : null;
+      const seated = seat && p.state !== 'in';
+      let mode = 'stand', yaw = 0, x = p.x, y = p.y, lift = 0;
+      if (seated) {
+        yaw = facing(seat.face);
+        if (seat.stand) mode = 'stand';
+        else { mode = stage === 'done' ? 'head-down' : stage === 'loud' && Math.sin(time * 3 + p.id) > 0.6 ? 'cheer' : 'sit'; lift = seatHeight(seat.kind) - 0.82; }
+        if (seat.kind === 'stool') x = p.x + 0.05;
+      } else if (p.path.length) { const [tx, ty] = p.path[0]; yaw = Math.atan2(tx - p.x, p.y - ty); mode = 'walk'; }
+      const drinking = seated && p.state === 'drink';
+      const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { lift, sip: drinking && seat.kind === 'stool', shirt: shirtOf(p), hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined });
+      /* the drink: on the bar in front of them, or in hand on its way up for a sip */
+      if (drinking) { const fill = Math.max(0.2, Math.min(1, p.t / 12)); if (fr.sipping) putGlass(fr.hand.x, fr.hand.y + 0.02, fr.hand.z, p.lastDrink || 'lager', fill); else { const [dx, dy, dh] = drinkSpot(seat); putGlass(W(dx), dh, Zof(dy), p.lastDrink || 'lager', fill); } }
+    }
+    }
+    /* the morning's visitor, walking in to see you */
+    const vz = ui && ui.visitor;
+    if (vz) putFigure('visitor', vz.x, vz.y, vz.yaw, vz.mode, time, 0, vz.look, { shirt: vz.shirt, pants: vz.pants, talk: vz.mode === 'stand' });
+    people.end();
+    for (const m of Object.values(P_)) { m.count = m === P_.glass ? ng : nt; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+
+    /* the room's moving light */
+    const open = mv ? !!mv.lit : S.phase === 'service' || S.phase === 'last';
+    const o = open ? 0.95 + Math.sin(time * 40) * 0.03 : 0.12;
+    room.openSign.material.opacity += (o - room.openSign.material.opacity) * Math.min(1, frameDt * 6); room.openGlow.material.opacity = (room.openSign.material.opacity - 0.12) * 0.6;
+    room.neon.material.opacity = 0.92 + (Math.sin(time * 31) > 0.97 ? -0.4 : 0);
+    if (room.rainbow) room.neonLight.color.setHSL((time * 0.1) % 1, 0.9, 0.6);
+    for (const w of room.wins) { const ph = (time * 0.13 + w.y * 0.17) % 1; w.sweep.material.opacity = ph < 0.12 ? Math.sin(ph / 0.12 * Math.PI) * 0.7 : 0; w.sweep.position.z = Zof(w.y) + (ph / 0.12 - 0.5) * 2; }
+    room.pendants.forEach((L, i) => { L.intensity = 7 + Math.sin(time * 1.3 + i) * 0.25; });
+    if (decor) decor.children.forEach(c => { if (c.userData.flicker) c.material.opacity = 0.55 + Math.sin(time * 17) * 0.1 + Math.sin(time * 7) * 0.08; if (c.userData.spin) c.material.color.setHSL((time * 0.3) % 1, 0.6, 0.8); });
+    /* upgrades: shown when built; a new one rises with a little overshoot and a ring of dust */
+    for (const id in ups) {
+      const u = ups[id], built = !!S.built[id];
+      if (built && !u.piv.visible) {
+        u.piv.visible = true;
+        if (ui && ui.settle) u.piv.scale.set(1, 1, 1); else { u.rise = time; dust(u.at[0], u.at[1], 1.4); }
+      }
+      if (!built) { u.piv.visible = false; continue; }
+      if (u.rise >= 0) { const t = (time - u.rise) / 0.8, e = t >= 1 ? 1 : 1 - Math.pow(1 - t, 3) + Math.sin(t * Math.PI) * 0.12; u.piv.scale.set(1, Math.max(0.01, e), 1); if (t >= 1) u.rise = -1; }
+      if (u.anim) u.anim(time);
+    }
+    if (rising) {
+      const t = (time - rising.t0) / 0.8, e = t >= 1 ? 1 : 1 - Math.pow(1 - t, 3) + Math.sin(t * Math.PI) * 0.12;
+      rising.g.scale.set(1, Math.max(0.01, e), 1);
+      if (t >= 1.05) { dispose(rising.g); dispose(decor); decor = buildDecor(map, S.layout, cfg, -1); scene.add(decor); rising = null; shine(decor, env, ROOM_SHINE); }
+    }
+    for (const id in pads) { const pd = map.pads[id]; pads[id].position.set(W(pd.x), 0.02, Zof(pd.y)); pads[id].visible = S.phase === 'after' && !S.built[id] && !(ui && ui.decorating) && !(ui && ui.locked && ui.locked.includes(id)); if (pads[id].visible) pads[id].material.opacity = 0.75 + Math.sin(time * 3) * 0.2; }
+    showGrid(!!(ui && ui.decorating && ui.grid));
+    setGhost(ui && ui.ghost ? ui.ghost.it : null, ui && ui.ghost ? ui.ghost.ok : false);
+    for (const p of puffs) {
+      if (p.t0 < 0) continue;
+      const t = (time - p.t0) / 0.9;
+      if (t >= 1) { p.t0 = -1; p.m.visible = false; continue; }
+      p.m.position.set(p.x + p.vx * t, 0.15 + t * 0.5, p.z + p.vz * t);
+      const s = 0.4 + t * 0.9; p.m.scale.set(s, s, 1); p.m.material.opacity = (1 - t) * 0.8;
+    }
+
+    /* who sits across the bar in the close-up: the ones waiting on this drink first, then anyone else waiting */
+    function povGuests(S, d) {
+      const w = S.patrons.filter(p => p.seat >= 0 && p.state === 'want').sort((a, b) => (b.want === d) - (a.want === d) || a.pat - b.pat || a.id - b.id);
+      return w.slice(0, 3).map(p => ({ id: p.id, look: p.look, shirt: shirtOf(p), sway: STAGE_SWAY[stageOf(p.buzz)] || 0 }));
+    }
+    /* THE POUR, up close. Swoop in when the bartender is at a tap or the rail; hold on the
+       finished drink a moment after letting go; swoop back out. */
+    const atPour = !!P.at && !!ctx.map.stations[P.at].drink && ctx.map.stations[P.at].drink !== 'water';
+    if (atPour) povAt = P.at;
+    green = !!S.green;
+    if (atPour && (ctx.map.stations[P.at].drink !== povDrink || green !== povGreen)) { povDrink = ctx.map.stations[P.at].drink; povGreen = green; pov.setStation(povDrink, null, green); }
+    if (P.lastPour && P.lastPour.tick !== lastPourTick) { lastPourTick = P.lastPour.tick; if (povBlend > 0.3) { povHold = time + 0.75; povEndFill = P.lastPour.f; } }
+    const wantPov = atPour || time < povHold;
+    povBlend = Math.max(0, Math.min(1, povBlend + (wantPov ? 1 : -1) * frameDt / 0.35));
+    frameCam(frameDt, P.x);
+    if (mv && mv.cam) {
+      /* the opening's camera: placed by the scene in the room's metres [x, y, height], easing from shot to shot */
+      const [a, l] = [mv.cam.at, mv.cam.look], k = mv.cut ? 1 : Math.min(1, frameDt * 1.6);
+      mvPos.lerp(new THREE.Vector3(W(a[0]), a[2], Zof(a[1])), mvPos.lengthSq() ? k : 1); mvLook.lerp(new THREE.Vector3(W(l[0]), l[2], Zof(l[1])), mvLook.lengthSq() ? k : 1);
+      camera.position.copy(mvPos); camera.lookAt(mvLook);
+    }
+    if (povBlend >= 0.5) {
+      const pd = cfg.drinks[povDrink] || cfg.drinks.lager;
+      /* after a pour: the full glass shows for a moment, then slides onto the tray */
+      const showing = time < povHold - 0.45 && !P.pouring, trayNow = P.tray.map(c => c.d);
+      pov.update({ fill: P.fill, pouring: P.pouring, t: time, endFill: showing ? povEndFill : null, stage: P.stage || 0, f0: P.f0 || 0,
+        rate: 1 / (pd.kind === 'mixed' && !P.stage ? pd.liquorS : pd.fillS), tray: showing ? trayNow.slice(0, -1) : trayNow, guests: povGuests(S, povDrink) });
+      renderer.render(pov.scene, pov.camera);
+    } else {
+      if (povBlend > 0) {
+        /* the swoop: the camera drops toward the station */
+        const st = ctx.map.stations[povAt], k = povBlend * 2, e = k * k;
+        const to = new THREE.Vector3(W(st.x + 0.4), 2.2, Zof(st.y - 1.2));
+        camera.position.lerp(to, e); camera.lookAt(target.clone().lerp(new THREE.Vector3(W(st.x + 0.9), 1.1, Zof(st.y)), e));
+      }
+      renderer.render(scene, camera);
+    }
+  }
+  return {
+    draw, resize, project, unproject, dust,
+    info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
+    pov: () => povBlend,
+    /* A PHONE THAT CANNOT KEEP UP: no reflections, no clear coat, and fewer pixels. For good, this visit. */
+    lite() { goLite(scene, pov.scene); renderer.setPixelRatio(Math.min(1.25, sharp)); resize(); },
+    pan(dxPixels) { const worldPerPx = (halfView * 2) / (canvas.clientWidth || 1); pan = Math.max(-12, Math.min(12, pan - dxPixels * worldPerPx)); },
+    recenter() { pan *= 0.9; },
+    following: () => follow,
+    map: () => map,
+  };
+}
