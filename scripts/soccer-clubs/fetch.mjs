@@ -122,13 +122,12 @@ for (let i = 0; i < ids.length; i += CHUNK) {
   const chunk = ids.slice(i, i + CHUNK);
   const rows = await cached(`people-${i / CHUNK}-${chunk[0]}.json`, async () => {
     const r = await sparql(`
-      SELECT ?p ?name ?dob ?sex ?pos ?posLabel ?sport ?sportLabel ?cit ?citLabel ?links WHERE {
+      SELECT ?p ?name ?dob ?sex ?pos ?sport ?cit ?links WHERE {
         VALUES ?p { ${chunk.map((x) => 'wd:' + x).join(' ')} }
         OPTIONAL { ?p rdfs:label ?name FILTER(lang(?name) = "en") }
         OPTIONAL { ?p wdt:P569 ?dob } OPTIONAL { ?p wdt:P21 ?sex } OPTIONAL { ?p wdt:P413 ?pos }
         OPTIONAL { ?p wdt:P1532 ?sport } OPTIONAL { ?p wdt:P27 ?cit }
-        OPTIONAL { ?p wikibase:sitelinks ?links }
-        SERVICE wikibase:label { bd:serviceParam wikibase:language "en". ?pos rdfs:label ?posLabel. ?sport rdfs:label ?sportLabel. ?cit rdfs:label ?citLabel. } }`);
+        OPTIONAL { ?p wikibase:sitelinks ?links } }`);
     await sleep(1000);
     return r;
   });
@@ -139,8 +138,9 @@ for (let i = 0; i < ids.length; i += CHUNK) {
     f.dob ||= date(val(b, 'dob'));
     f.sex ||= qid(val(b, 'sex'));
     f.links = Math.max(f.links, +(val(b, 'links') || 0));
-    for (const [k, l] of [['pos', 'posLabel'], ['sport', 'sportLabel'], ['cit', 'citLabel']]) {
-      const x = val(b, l);
+    // ids now, names once at the end: naming them inside this query timed out
+    for (const k of ['pos', 'sport', 'cit']) {
+      const x = qid(val(b, k));
       if (x && !f[k].includes(x)) f[k].push(x);
     }
   }
@@ -157,6 +157,17 @@ for (let i = 0; i < ids.length; i += CHUNK) {
   for (const b of caps) natSpells.push({ p: qid(val(b, 'p')), team: qid(val(b, 'team')), apps: val(b, 'apps'), goals: val(b, 'goals') });
   console.log(`people ${Math.min(i + CHUNK, ids.length)}/${ids.length}`);
 }
+// name the positions and nations once, and put the names where the ids were
+const named = [...new Set(Object.values(facts).flatMap((f) => [...f.pos, ...f.sport, ...f.cit]))].sort();
+const nameOf = {};
+for (let i = 0; i < named.length; i += 200) {
+  const part = named.slice(i, i + 200);
+  const rows = await cached(`labels-${i / 200}-${part[0]}.json`, () => sparql(`
+    SELECT ?t ?l WHERE { VALUES ?t { ${part.map((x) => 'wd:' + x).join(' ')} } ?t rdfs:label ?l FILTER(lang(?l) = "en") }`));
+  for (const b of rows) nameOf[qid(val(b, 't'))] = val(b, 'l');
+}
+for (const f of Object.values(facts)) for (const k of ['pos', 'sport', 'cit']) f[k] = f[k].map((x) => nameOf[x]).filter(Boolean);
+
 // name the national teams once, then keep the senior side only: youth, Olympic and B teams are
 // separate items with these words in their names
 const teams = [...new Set(natSpells.map((x) => x.team))].sort();
