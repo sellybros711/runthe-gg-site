@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 16,
+  version: 17,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -545,6 +545,7 @@ export const CONFIG = Object.freeze({
       leopard: { name: 'Leopard', cost: 0, vibe: 3, unlock: 'beloved', tags: { party: 2 } },
     },
     neon: {
+      amber:   { name: 'Warm amber neon', cost: 0, vibe: 0, tags: { pub: 1 } },
       pink:    { name: 'Pink neon', cost: 0, vibe: 0, tags: { party: 1 } },
       blue:    { name: 'Blue neon', cost: 100, vibe: 1, tags: { sports: 1 } },
       green:   { name: 'Green neon', cost: 100, vibe: 1, tags: { pub: 1 } },

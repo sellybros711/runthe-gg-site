@@ -10,7 +10,7 @@
  * Drawing only: the fill is the sim's (S.player.fill). This file is handed
  * the bar top's colour and the drinks; it imports nothing from the game. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { glow } from './room.js?v=7';
+import { glow } from './room.js?v=8';
 import { studio, chrome as chromeOf, lacquer, handleGeometry, shine } from './look.js?v=2';
 import { createPeople } from './people.js?v=4';
 
@@ -65,59 +65,75 @@ export function createPov(cfg, renderer, C) {
   const labelTex = new THREE.CanvasTexture(labelCan); labelTex.colorSpace = THREE.SRGBColorSpace;
   const label = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.36), new THREE.MeshBasicMaterial({ map: labelTex, transparent: true })); label.position.set(0, 0.36, 0.083); label.rotation.x = -0.05; pivot.add(label);
   /* your hand on the handle */
-  const skin = new THREE.MeshStandardMaterial({ color: 0xe0b08a, roughness: 0.6 });
+  /* skin with a soft sheen, so it reads as skin under the warm key light and not as painted plastic */
+  const skin = new THREE.MeshPhysicalMaterial({ color: 0xd9a27c, roughness: 0.55, sheen: 0.6, sheenColor: 0xffc9a8, sheenRoughness: 0.5, clearcoat: 0.08 });
   const hand = new THREE.Group(); scene.add(hand);
   /* A HAND, rounded like the people's: a palm, four fingers curled round what it holds, a thumb, a wrist and
      a rolled-up shirt sleeve. `grip` is the radius the fingers wrap; the hand opens along -x. */
-  const sleeveMat = new THREE.MeshStandardMaterial({ color: 0xf3efe6, roughness: 0.85 });
+  const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x23262b, roughness: 0.9 });   // a black bar shirt, rolled up
   const cap = (r, len) => new THREE.CapsuleGeometry(r, len, 3, 10);
   function makeHand(grip) {
     const g = new THREE.Group();
-    const palm = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 10), skin); palm.scale.set(1, 0.95, 0.62); g.add(palm);
+    /* the palm: a rounded slab that runs on into the back of the hand and the wrist, no seams */
+    const palm = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 14), skin); palm.scale.set(1.05, 0.95, 0.5); g.add(palm);
+    const back = new THREE.Mesh(new THREE.SphereGeometry(0.08, 18, 12), skin); back.scale.set(1.2, 0.9, 0.55); back.position.set(0.06, -0.005, 0); g.add(back);
+    const LEN = [0.042, 0.05, 0.047, 0.036];               // index, middle, ring, little: the middle the longest
     for (let i = 0; i < 4; i++) {
-      /* each finger: two segments curling round the grip */
-      const f = new THREE.Group(); f.position.set(-0.075, 0.07 - i * 0.047, 0.03); f.rotation.y = 0.15; g.add(f);
-      const a = new THREE.Mesh(cap(0.024, 0.05), skin); a.rotation.z = Math.PI / 2; a.position.x = -0.035; f.add(a);
-      const k = new THREE.Group(); k.position.x = -0.07; k.rotation.y = -1.2 - grip * 2; f.add(k);
-      const b = new THREE.Mesh(cap(0.022, 0.04), skin); b.rotation.z = Math.PI / 2; b.position.x = -0.03; k.add(b);
+      /* each finger: three tapering segments with a knuckle between, curling round the grip */
+      const f = new THREE.Group(); f.position.set(-0.085, 0.066 - i * 0.044, 0.012); f.rotation.y = 0.1; g.add(f);
+      const r0 = 0.021 - i * 0.0015, L = LEN[i];
+      let at = f;
+      for (let k = 0; k < 3; k++) {
+        const j = new THREE.Group(); j.position.x = k ? -L * (1 - k * 0.18) : 0; if (k) j.rotation.y = -(0.55 + grip * 4.5); at.add(j);
+        const seg = new THREE.Mesh(cap(r0 * (1 - k * 0.12), L * (1 - (k + 1) * 0.18)), skin); seg.rotation.z = Math.PI / 2; seg.position.x = -L * (1 - (k + 1) * 0.18) / 2; j.add(seg);
+        at = j;
+      }
     }
-    const th = new THREE.Mesh(cap(0.027, 0.07), skin); th.position.set(-0.05, 0.1, -0.05); th.rotation.set(0.6, 0, 0.9); g.add(th);
-    const wr = new THREE.Mesh(cap(0.058, 0.12), skin); wr.rotation.z = Math.PI / 2; wr.position.set(0.12, -0.01, 0); g.add(wr);
-    const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.09, 0.3, 14), sleeveMat); sl.rotation.z = Math.PI / 2; sl.position.set(0.37, -0.01, 0); g.add(sl);
-    const elbow = new THREE.Object3D(); elbow.position.set(0.17, -0.01, 0); g.add(elbow);
-    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.083, 0.022, 6, 16), sleeveMat); cuff.rotation.y = Math.PI / 2; cuff.position.set(0.22, -0.01, 0); g.add(cuff);
-    sl.visible = false; cuff.visible = false;   // the forearm is drawn in the world, from the wrist back to you
-    return { g, sleeve: sl, cuff, elbow };
+    /* the thumb: a fleshy base out of the palm and two segments across the front */
+    const tb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10), skin); tb.scale.set(1.3, 0.8, 0.8); tb.position.set(-0.01, 0.075, -0.03); g.add(tb);
+    const th = new THREE.Group(); th.position.set(-0.04, 0.095, -0.04); th.rotation.set(0.5, 0.25, 0.7); g.add(th);
+    const t1 = new THREE.Mesh(cap(0.022, 0.045), skin); t1.rotation.z = Math.PI / 2; t1.position.x = -0.03; th.add(t1);
+    const t2g = new THREE.Group(); t2g.position.x = -0.06; t2g.rotation.y = -0.5 - grip * 3; th.add(t2g);
+    const t2 = new THREE.Mesh(cap(0.019, 0.03), skin); t2.rotation.z = Math.PI / 2; t2.position.x = -0.022; t2g.add(t2);
+    const wr = new THREE.Mesh(cap(0.055, 0.1), skin); wr.rotation.z = Math.PI / 2; wr.scale.set(1, 1, 0.8); wr.position.set(0.13, -0.005, 0); g.add(wr);
+    const elbow = new THREE.Object3D(); elbow.position.set(0.17, -0.005, 0); g.add(elbow);
+    return { g, elbow };
   }
-  const tapHand = makeHand(0.02); hand.add(tapHand.g); tapHand.g.scale.setScalar(1.7);   // a hand about as wide as a pint, as it is
+  const tapHand = makeHand(0.02); hand.add(tapHand.g); tapHand.g.scale.setScalar(1.55);   // a hand about as wide as the pint, as a real one is
+  /* the same hand closed round a bottle's neck, for a shot or the liquor of a mixed drink */
+  const bottleHand = makeHand(0.07); hand.add(bottleHand.g); bottleHand.g.scale.setScalar(1.45); bottleHand.g.visible = false;
   /* the arm runs off down and to the right of the frame */
   tapHand.g.rotation.z = -0.35;
 
   /* YOUR ARMS, the way a pour looks from behind the bar (the owner, 2026-12-03, with photos: "your arms look
-     crazy"): a bare forearm comes up from the bottom of the frame to each hand, the sleeve pushed up past the
-     elbow, and the upper arm runs back out of view beside you. */
-  const foreGeo = new THREE.CylinderGeometry(0.2, 0.135, 1, 18, 1, true), upperGeo = new THREE.CylinderGeometry(0.25, 0.22, 1, 18, 1, true);
-  const elbowGeo = new THREE.SphereGeometry(0.21, 16, 12), cuffGeo = new THREE.TorusGeometry(0.215, 0.055, 8, 22);
+     crazy", then "the hands look like a bunch of geometric shapes"). Each forearm is one smooth shape, wrist to
+     elbow, about as thick as a real one next to the pint, with a black shirt sleeve rolled up to just below the
+     elbow. Your right arm comes in from the bottom right to the tap or the bottle, your left from the bottom left
+     to the glass, so an arm never crosses the glass you are watching. */
+  const lathe = (pts) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 24);
+  /* along +y from the wrist (0) to the elbow (1): the wrist, the belly of the muscle, the elbow */
+  const foreGeo = lathe([[0.09, -0.03], [0.095, 0], [0.1, 0.1], [0.12, 0.35], [0.14, 0.6], [0.142, 0.75], [0.135, 1], [0.0, 1.03]]);
+  const sleeveGeo = lathe([[0.0, -0.01], [0.155, 0], [0.168, 0.05], [0.16, 0.1], [0.17, 1], [0.0, 1.01]]);
   const arms = [0, 1].map(() => {
-    const fore = new THREE.Mesh(foreGeo, skin), upper = new THREE.Mesh(upperGeo, sleeveMat), joint = new THREE.Mesh(elbowGeo, sleeveMat), roll = new THREE.Mesh(cuffGeo, sleeveMat);
-    for (const m of [fore, upper, joint, roll]) { m.frustumCulled = false; scene.add(m); }
-    return { fore, upper, joint, roll };
+    const fore = new THREE.Mesh(foreGeo, skin), sleeve = new THREE.Mesh(sleeveGeo, sleeveMat);
+    for (const m of [fore, sleeve]) { m.frustumCulled = false; scene.add(m); }
+    return { fore, sleeve };
   });
-  /* where each elbow sits (just under the frame) and the shoulder it hangs from (beside the camera) */
-  const ELBOW = [new THREE.Vector3(0.95, -0.35, 1.45), new THREE.Vector3(0.7, -0.75, 1.35)];
-  const SHOULDER = [new THREE.Vector3(1.2, 0.2, 3.6), new THREE.Vector3(0.9, -0.3, 3.6)];
-  const ea = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
-  function seg(m, from, to) {
+  /* which way each forearm runs from the wrist, out of the frame toward you: the right one down and to the
+     right, the left one down and to the left. A forearm is FORE long, at the set's scale (a pint is about 0.95). */
+  const AWAY = [new THREE.Vector3(0.5, -0.5, 0.7).normalize(), new THREE.Vector3(-0.5, -0.45, 0.75).normalize()], FORE = 1.7;
+  const ELBOW = [new THREE.Vector3(), new THREE.Vector3()];
+  const hx = new THREE.Vector3(), hy = new THREE.Vector3(), hz = new THREE.Vector3(), ea = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), xAxis = new THREE.Vector3(1, 0, 0), dir = new THREE.Vector3(), mid = new THREE.Vector3();
+  function seg(m, from, to, len0) {
     dir.subVectors(to, from); const len = dir.length();
-    m.position.copy(from).addScaledVector(dir, 0.5); m.quaternion.setFromUnitVectors(up, dir.normalize()); m.scale.set(1, len, 1);
+    m.position.copy(from); m.quaternion.setFromUnitVectors(up, dir.normalize()); m.scale.set(1, len0 == null ? len : len0, 1);
   }
   function armTo(a, wrist, i, on) {
-    for (const k in a) a[k].visible = on; if (!on) return;
-    const el = ELBOW[i];
-    seg(a.fore, wrist, el); seg(a.upper, el, SHOULDER[i]);
-    a.joint.position.copy(el);
-    /* the pushed-up sleeve: a roll just past the elbow, square to the forearm */
-    a.roll.position.copy(el).lerp(wrist, 0.08); a.roll.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.subVectors(wrist, el).normalize());
+    a.fore.visible = a.sleeve.visible = on; if (!on) return;
+    const el = ELBOW[i].copy(wrist).addScaledVector(AWAY[i], FORE);
+    seg(a.fore, wrist, el);
+    /* the rolled sleeve covers the far half of the forearm, on to the elbow and past it */
+    mid.copy(wrist).lerp(el, 0.55); seg(a.sleeve, mid, el, mid.distanceTo(el) + 0.6);
   }
 
   /* WHO YOU ARE POURING FOR (the owner, 2026-12-03: "you can only see an arm"). The guests waiting at the
@@ -138,10 +154,12 @@ export function createPov(cfg, renderer, C) {
 
   /* THE BOTTLE, for a shot: tipped over the glass while you hold */
   const bottleG = new THREE.Group(); scene.add(bottleG);
-  const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.14, 0.62, 14), new THREE.MeshStandardMaterial({ color: 0x8a4a1a, roughness: 0.15, transparent: true, opacity: 0.85 }));
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.22, 10), bottle.material); neck.position.y = 0.42;
-  const pourer = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.03, 0.12, 8), chrome); pourer.position.y = 0.58;
-  const bl = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.22), new THREE.MeshStandardMaterial({ color: 0xf0e4c8, roughness: 0.8 })); bl.position.set(0, 0, 0.142);
+  /* one turned shape: the base, the body, the shoulder rounding in to a long neck and its lip */
+  const bottleGeo = new THREE.LatheGeometry([[0, -0.31], [0.125, -0.31], [0.135, -0.29], [0.135, 0.12], [0.125, 0.2], [0.09, 0.27], [0.05, 0.32], [0.042, 0.4], [0.042, 0.49], [0.05, 0.5], [0.05, 0.53], [0, 0.53]].map(([r, y]) => new THREE.Vector2(r, y)), 32);
+  const bottle = new THREE.Mesh(bottleGeo, new THREE.MeshPhysicalMaterial({ color: 0x8a4a1a, roughness: 0.06, clearcoat: 1, transparent: true, opacity: 0.88 }));
+  const neck = new THREE.Object3D();
+  const pourer = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.028, 0.12, 12), chrome); pourer.position.y = 0.58;
+  const bl = new THREE.Mesh(new THREE.CylinderGeometry(0.137, 0.137, 0.22, 24, 1, true, -0.9, 1.8), new THREE.MeshStandardMaterial({ color: 0xf0e4c8, roughness: 0.8 })); bl.position.set(0, -0.06, 0);
   bottle.add(neck, pourer, bl); bottleG.add(bottle);
 
   /* THE SODA GUN, for the mixer: a chrome head on a black hose, held over the glass */
@@ -177,7 +195,8 @@ export function createPov(cfg, renderer, C) {
   /* YOUR OTHER HAND holds the pint up under the spout, fingers round the glass, the sleeve running off to the right */
   const gHand = new THREE.Group(); pivotG.add(gHand);
   /* the palm against the glass's side, fingers wrapped round the front of it */
-  const glassHand = makeHand(0.08); glassHand.g.rotation.set(0, -Math.PI / 2 + 0.3, Math.PI / 2); glassHand.g.scale.setScalar(1.6); gHand.add(glassHand.g);
+  const glassHand = makeHand(0.06); glassHand.g.rotation.set(0, -Math.PI / 2 + 0.3, Math.PI / 2); glassHand.g.scale.setScalar(1.5); gHand.add(glassHand.g);
+  gHand.scale.x = -1;   // the left hand: the right one, mirrored
   const gSleeve = glassHand.g;
   let curGreen = false, cur = null, kindNow = 'pint', mixed = false, rings = [], liquid = null, foam = null, bubbles = null, S0 = shape.pint;
 
@@ -234,10 +253,63 @@ export function createPov(cfg, renderer, C) {
   const trayRim = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.02, 6, 40), trayMat); trayRim.rotation.x = Math.PI / 2; trayRim.position.y = 0.04; tray.add(trayRim);
   const SLOTS = [[-0.24, 0.12], [0.24, 0.12], [0, -0.22]];
   const slotRing = SLOTS.map(([x, z]) => { const r = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.008, 6, 28), new THREE.MeshBasicMaterial({ color: 0xffcf7a, transparent: true, opacity: 0.6 })); r.rotation.x = Math.PI / 2; r.position.set(x, 0.045, z); tray.add(r); return r; });
+  /* A DRINK ON THE TRAY, as it looks: a nonic pint with its head, a shot glass with its thick base, a tall
+     glass with ice and a lime, a used glass with the foam's lace down the inside, a basket of food. Each is
+     made once per slot when what is on it changes. */
+  const turn = (pts, n) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), n || 28);
+  const miniGlass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.03, transparent: true, opacity: 0.22, clearcoat: 1, envMapIntensity: 2.4, side: THREE.DoubleSide, depthWrite: false });
+  const miniFoam = new THREE.MeshStandardMaterial({ color: 0xfff4e0, roughness: 0.9 });
+  const lace = new THREE.MeshStandardMaterial({ color: 0xf4ead6, roughness: 0.9, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false });
+  const lime = new THREE.MeshStandardMaterial({ color: 0x8fd14f, roughness: 0.5 });
+  const SHAPES = {
+    /* [outer profile of the glass, the drink's height in it, radius of the drink at the bottom and top] */
+    pint: { glass: [[0, 0], [0.072, 0], [0.074, 0.02], [0.074, 0.03], [0.08, 0.2], [0.088, 0.235], [0.086, 0.27], [0.09, 0.3]], base: 0.02, top: 0.255, r0: 0.068, r1: 0.084 },
+    shot: { glass: [[0, 0], [0.055, 0], [0.056, 0.04], [0.062, 0.13]], base: 0.04, top: 0.115, r0: 0.045, r1: 0.055 },
+    highball: { glass: [[0, 0], [0.064, 0], [0.065, 0.025], [0.068, 0.34]], base: 0.025, top: 0.29, r0: 0.06, r1: 0.063 },
+  };
+  function miniDrink(id) {
+    const g = new THREE.Group(), D = cfg.drinks[id];
+    if (D && D.kind === 'food') {
+      /* a red basket, its paper, and the food piled on it */
+      const basket = new THREE.Mesh(turn([[0, 0], [0.1, 0], [0.13, 0.06], [0.125, 0.065], [0.095, 0.008], [0, 0.008]], 20), new THREE.MeshStandardMaterial({ color: 0xb8322a, roughness: 0.6, side: THREE.DoubleSide }));
+      const paper = new THREE.Mesh(new THREE.CircleGeometry(0.11, 18), new THREE.MeshStandardMaterial({ color: 0xf2ead8, roughness: 1 })); paper.rotation.x = -Math.PI / 2; paper.position.y = 0.02;
+      g.add(basket, paper);
+      const food = new THREE.MeshStandardMaterial({ color: D.color, roughness: 0.55 }), fries = id === 'fries';
+      for (let i = 0; i < (fries ? 14 : 6); i++) {
+        const a = i * 2.4, r = 0.02 + (i % 4) * 0.018;
+        const m = new THREE.Mesh(fries ? new THREE.BoxGeometry(0.016, 0.016, 0.1) : new THREE.CapsuleGeometry(0.022, 0.035, 3, 8), food);
+        m.position.set(Math.cos(a) * r, 0.04 + (i % 3) * 0.012, Math.sin(a) * r); m.rotation.set(i * 0.7, a, i * 0.4); g.add(m);
+      }
+      return g;
+    }
+    const empty = id === 'empties';
+    const kind = empty ? 'pint' : D.kind === 'shot' ? 'shot' : D.kind === 'mixed' ? 'highball' : 'pint', S = SHAPES[kind];
+    const glass = new THREE.Mesh(turn(S.glass), miniGlass); glass.renderOrder = 2; g.add(glass);
+    const thick = new THREE.Mesh(new THREE.CylinderGeometry(S.r0 + 0.004, S.glass[1][0], S.base, 24), miniGlass); thick.position.y = S.base / 2; g.add(thick);
+    if (empty) {
+      /* the dregs, and rings of foam left down the inside */
+      const dreg = new THREE.Mesh(new THREE.CylinderGeometry(S.r0, S.r0, 0.012, 24), new THREE.MeshStandardMaterial({ color: 0xc89a3a, roughness: 0.2, transparent: true, opacity: 0.7 })); dreg.position.y = S.base + 0.006; g.add(dreg);
+      for (const y of [0.09, 0.15, 0.21]) { const rr = S.r0 + (S.r1 - S.r0) * (y / S.top); const l = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr, 0.012, 24, 1, true), lace); l.position.y = y; g.add(l); }
+      return g;
+    }
+    const col = new THREE.Color(D.color), beer = D.kind === 'beer';
+    const liquid = new THREE.Mesh(new THREE.CylinderGeometry(S.r1, S.r0, S.top - S.base, 24), new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.12, clearcoat: 1, transparent: true, opacity: beer ? 0.93 : 0.85, emissive: col, emissiveIntensity: 0.18 }));
+    liquid.position.y = S.base + (S.top - S.base) / 2; g.add(liquid);
+    if (beer) {
+      /* the head: a domed cap of foam just over the rim */
+      const head = new THREE.Mesh(new THREE.SphereGeometry(S.r1 + 0.004, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2), miniFoam);
+      head.position.y = S.top - 0.005; head.scale.y = 0.42; g.add(head);
+    }
+    if (kind === 'highball') {
+      for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.05), iceMat); c.position.set(Math.sin(i * 2.1) * 0.025, S.top - 0.03 - i * 0.05, Math.cos(i * 2.1) * 0.025); c.rotation.set(i, i * 0.6, 0.3); g.add(c); }
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 16, 1, false, 0, Math.PI), lime); w.rotation.set(Math.PI / 2, 0, 0.4); w.position.set(S.r1 - 0.01, S.top + 0.03, 0); g.add(w);
+    }
+    if (kind === 'shot') { const top = new THREE.Mesh(new THREE.CircleGeometry(S.r1, 20), new THREE.MeshStandardMaterial({ color: col.clone().lerp(new THREE.Color(0xffffff), 0.2), roughness: 0.1 })); top.rotation.x = -Math.PI / 2; top.position.y = S.top; g.add(top); }
+    return g;
+  }
   const mini = SLOTS.map(([x, z]) => {
-    const g = new THREE.Group(); g.position.set(x, 0.04, z);
-    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.07, 0.26, 16), new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.2, transparent: true, opacity: 0.9 }));
-    c.position.y = 0.13; g.add(c); g.visible = false; tray.add(g); return { g, c, t0: -1, from: new THREE.Vector3() };
+    const g = new THREE.Group(); g.position.set(x, 0.04, z); g.scale.setScalar(1.05);
+    g.visible = false; tray.add(g); return { g, id: null, t0: -1, from: new THREE.Vector3() };
   });
   let trayN = 0;
 
@@ -314,8 +386,8 @@ export function createPov(cfg, renderer, C) {
       const sn = Math.sin(tilt), cs = Math.cos(tilt), k = tilt / TILT0;
       const rimX = NOZ.x + 0.03 + 0.09 * k, rimY = NOZ.y - 0.13 - 0.06 * k;     // the mouth: just under the nozzle, a little toward your hand
       pivotG.position.set(rimX + S0.h * sn, rimY - S0.h * cs, NOZ.z);
-      gHand.position.set(S0.r0 + (S0.r1 - S0.r0) * 0.4 + 0.05, S0.h * 0.4, 0.02);
-      gSleeve.rotation.set(0.2, -0.35, Math.PI / 2 - 0.85 - tilt);                    // the arm hangs down and off to the right, whatever the glass does
+      gHand.position.set(-(S0.r0 + (S0.r1 - S0.r0) * 0.35 + 0.03), S0.h * 0.35, 0.02);
+      gSleeve.rotation.set(0.2, -0.35, Math.PI / 2 - 0.85 + tilt);                    // the left arm hangs down and off to the left, whatever the glass does
     }
     /* a liquid lags its glass: the surface sloshes against the turn, then settles */
     slosh += (-tiltV * 0.5 - slosh) * Math.min(1, dt * 3); slosh *= Math.pow(0.15, dt);
@@ -384,12 +456,18 @@ export function createPov(cfg, renderer, C) {
     if (bottleG.visible) {
       bottleTip += ((pouring ? 2.05 : 0.6) - bottleTip) * Math.min(1, dt * 7);
       bottle.rotation.z = bottleTip;
-      bottleG.position.set(mixed ? -0.34 : -0.36, mixed ? 1.2 : 0.95, mixed ? 0.15 : 0.12);
-      hand.position.set(bottleG.position.x - 0.2, bottleG.position.y, 0.2); hand.rotation.set(0, 0, bottleTip - 0.6);
+      /* to the right of the glass, tipping left over it, so your right arm stays off to the right */
+      bottleG.position.set(mixed ? 0.5 : 0.52, mixed ? 1.2 : 0.95, mixed ? 0.15 : 0.12);
+      /* the hand closed round the bottle from above: the knuckles along it, the palm against it, the wrist toward you */
+      bottle.updateMatrixWorld(true);
+      hz.set(0.8, -0.4, 0.45).normalize(); hy.set(0, -1, 0); hx.crossVectors(hy, hz);
+      bottle.localToWorld(hand.position.copy(hz).multiplyScalar(0.2).setY(-0.02));
+      hand.quaternion.setFromRotationMatrix(m4.makeBasis(hx, hy, hz)).premultiply(bottle.getWorldQuaternion(q4));
+      hand.rotation.setFromQuaternion(hand.quaternion);
     }
     if (gunG.visible) {
       gunG.position.set(pivotG.position.x + 0.02, 1.25 + (pouring ? -0.04 : 0), pivotG.position.z);
-      hand.position.set(gunG.position.x + 0.12, gunG.position.y + 0.05, gunG.position.z + 0.1); hand.rotation.set(0, 0, 0.3);
+      hand.position.set(gunG.position.x + 0.12, gunG.position.y + 0.05, gunG.position.z + 0.1); hand.quaternion.setFromUnitVectors(xAxis, AWAY[0]);
     }
 
     /* THE STREAM: from the nozzle (or the pourer's lip) down to the surface */
@@ -442,8 +520,11 @@ export function createPov(cfg, renderer, C) {
     mini.forEach((m, i) => {
       const d = o.tray && o.tray[i];
       m.g.visible = !!d; slotRing[i].material.opacity = d ? 0.15 : 0.35 + Math.sin(t * 4 + i) * 0.25;
-      if (!d) { m.t0 = -1; return; }
-      m.c.material.color.set(cfg.drinks[d] ? cfg.drinks[d].color : 0xd9cdb8);
+      if (!d) { m.t0 = -1; m.id = null; return; }
+      if (m.id !== d) {
+        while (m.g.children.length) { const c = m.g.children[0]; m.g.remove(c); c.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+        m.g.add(miniDrink(cfg.drinks[d] || d === 'empties' ? d : 'lager')); m.id = d;
+      }
       if (i >= trayN && m.t0 < 0) { m.t0 = t; tray.worldToLocal(m.from.copy(pivotG.position)); }
       const k = m.t0 < 0 ? 1 : Math.min(1, (t - m.t0) / 0.45), e = 1 - (1 - k) * (1 - k);
       const [sx, sz] = SLOTS[i];
@@ -454,7 +535,9 @@ export function createPov(cfg, renderer, C) {
 
     putGuests(o.guests, t, dt);
     hand.updateMatrixWorld(true); pivotG.updateMatrixWorld(true);
-    armTo(arms[0], tapHand.elbow.getWorldPosition(ea), 0, hand.visible);
+    const onBottle = bottleG.visible; tapHand.g.visible = !onBottle; bottleHand.g.visible = onBottle;
+    hand.updateMatrixWorld(true);
+    armTo(arms[0], (onBottle ? bottleHand : tapHand).elbow.getWorldPosition(ea), 0, hand.visible);
     armTo(arms[1], glassHand.elbow.getWorldPosition(ea), 1, gHand.visible);
     camera.position.x = 0.3 + Math.sin(t * 0.7) * 0.02; camera.position.y = camY + Math.sin(t * 1.1) * 0.01;
     camera.lookAt(0.35, lookY, -0.2);

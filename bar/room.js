@@ -11,7 +11,7 @@
  * Coordinates: the sim's x (west to east) and y (south to north) on the
  * floor; three's X = x - 4, Z = 7 - y, Y up. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { cellsOf } from './map.js?v=5';
+import { cellsOf } from './map.js?v=6';
 import { chrome, lacquer, handleGeometry } from './look.js?v=2';
 
 export const W = (x) => x - 4, Zof = (y) => 7 - y;
@@ -20,7 +20,7 @@ const TAU = Math.PI * 2;
 export const LOOK = {
   bartop: { walnut: [0x3a1f12, 0], oak: [0x9a6a3a, 0], zinc: [0x9aa4a8, 0.8], marble: [0xe8e4dc, 0.1], copper: [0xb8673a, 0.85] },
   stools: { red: 0xa8262b, black: 0x1c1c1c, green: 0x1f6b3a, blue: 0x24508f, leopard: 0xc99a4f },
-  neon: { pink: 0xff3d8b, blue: 0x3db8ff, green: 0x3dff8b, gold: 0xffc83d, rainbow: 0xff3d8b },
+  neon: { amber: 0xffa040, pink: 0xff3d8b, blue: 0x3db8ff, green: 0x3dff8b, gold: 0xffc83d, rainbow: 0xff3d8b },
   lamps: { green: 0x1e3a2a, copper: 0xb8673a, red: 0x8a1f1f, milk: 0xf2efe6 },
 };
 
@@ -271,6 +271,22 @@ export function buildRoom(map, layout, cfg) {
   out.neon.position.set(W(2.6), 2.75, Zof(14.15)); group.add(out.neon);
   out.neonLight = new THREE.PointLight(LOOK.neon[st.neon] || LOOK.neon.pink, 3, 6, 1.5); out.neonLight.position.set(W(2.6), 2.6, Zof(13.5)); group.add(out.neonLight);
   out.rainbow = st.neon === 'rainbow';
+  /* THE PUB SIGN (the owner, 2026-12-03: "a little bit more of a pub feel"): the name painted in gold on a
+     dark green board, hung from an iron bracket by the door, the way a pub's name hangs over its street */
+  const signTex = canvasTex(512, 160, (g, w, h) => {
+    g.fillStyle = '#1d3a2a'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#c9a24a'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20); g.lineWidth = 2; g.strokeRect(20, 20, w - 40, h - 40);
+    const size = Math.min(64, Math.floor(1000 / Math.max(8, name.length)));
+    g.font = '700 ' + size + 'px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#3a2a10'; g.fillText(name, w / 2 + 2, h / 2 + 3); g.fillStyle = '#e8c56a'; g.fillText(name, w / 2, h / 2);
+  });
+  const sx = W(map.doorIn[0] - 1.9), sz = Zof(0.55);
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.47, 0.05), [0, 0, 0, 0, 1, 1].map(k => k ? new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.6 }) : new THREE.MeshStandardMaterial({ color: 0x3a2412, roughness: 0.7 })));
+  sign.position.set(sx, 2.45, sz); group.add(sign);
+  const iron = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.6, roughness: 0.5 });
+  for (const dx of [-0.55, 0.55]) { const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 6), iron); ch.position.set(sx + dx, 2.83, sz); group.add(ch); }
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.04, 0.04), iron); bar.position.set(sx, 2.98, sz); group.add(bar);
+  const signLamp = glow(0xffc070, 1.2, 0.35); signLamp.position.set(sx, 2.75, sz + 0.3); group.add(signLamp);
   /* OPEN, over the door: dark until the sign is flipped */
   const openTex = canvasTex(256, 96, (g, w, h) => { g.font = '900 60px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#3dd6ff'; g.shadowBlur = 18; g.strokeStyle = '#8ae9ff'; g.lineWidth = 4; g.strokeText('OPEN', w / 2, h / 2); });
   out.openSign = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.42), new THREE.MeshBasicMaterial({ map: openTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.12 }));

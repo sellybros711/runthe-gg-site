@@ -35,6 +35,9 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   in: chrome taps with lacquered handles, a lacquered bar top, glass bottles and pints. Keep new pieces in it.
 - **The pour is up close** (the owner, 2026-11-30): at a tap or the speed rail the camera drops to the
   glass from the bartender's eyes. No pop-up glass at the bottom.
+  Your right arm comes from the bottom right to the tap or the bottle, your left from the bottom left to the
+  glass: an arm never crosses the glass (the owner, 2026-12-03, of an arm hiding the whiskey). The tray shows real
+  glasses: a pint with its head, a shot, a tall glass with ice, the empties, a basket of food.
 - **What a thing needs is shown and enforced** (the owner, 2026-12-01). An event, big night or hire with
   a requirement lists it as a checklist, and the sim refuses it when one is missed. The bar's design
   (tags on every piece) sets its vibe, and the vibe sets the crowd.
@@ -54,6 +57,9 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
 - **The name is Run The Pub** (the owner, 2026-12-03: "I want the game to be run the pub and I don't want to
   use bar tycoon"). Never "tycoon" in its name or copy. The place is a pub in player copy; the counter is still
   the bar. The folder, the URL `/bar` and the server's `bar_` names stay.
+- **A little more pub, not a theme** (the owner, 2026-12-03: "I don't want to go full pub theme, but I want it to
+  have a little bit more of a pub feel"). A new pub starts with warm amber neon, the old plank floor and Ray's
+  specials board, and its name hangs on a painted sign by the door. Every other style stays on offer.
 - **The opening** (the owner, 2026-12-03): a short movie before the very first night (you grew up in the bar,
   Uncle Ray hands it to you). It is story, not a guide: once per device, Skip always there, the night waits
   under it, a bar further on never shows it. Its script is `config.js` `story.opening`; main.js stages it.
