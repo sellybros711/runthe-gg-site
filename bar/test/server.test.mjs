@@ -1,4 +1,4 @@
-/* Run The Bar: server saves. The route's logic (functions/_bar/api.js) against the in-memory database, and
+/* Run The Pub: server saves. The route's logic (functions/_bar/api.js) against the in-memory database, and
  * the page's store talking to it through a stand-in fetch. The rules:
  *   - every command the page or the bot can send is one the server's replay accepts (another game lost a
  *     day to a command its replay list did not know, 2026-12-01)

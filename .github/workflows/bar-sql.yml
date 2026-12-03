@@ -1,6 +1,6 @@
-name: Run The Bar SQL
+name: Run The Pub SQL
 
-# Run The Bar's server saves (supabase/193_bar.sql) against a real Postgres:
+# Run The Pub's server saves (supabase/193_bar.sql) against a real Postgres:
 # the migration twice (it must be safe to run again), then its checks.
 # Path filtered: it runs only when the bar's SQL, its test or its server code
 # changes.

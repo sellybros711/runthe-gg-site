@@ -128,7 +128,7 @@
 /assets/vendor/three-0.180.0/*
   Cache-Control: public, max-age=31536000, immutable
 
-# The bar tycoon (unlisted). The page is revalidated like every page; its modules carry ?v=
+# Run The Pub (unlisted). The page is revalidated like every page; its modules carry ?v=
 # (held by scripts/check-cachebust.mjs).
 /bar/
   Cache-Control: no-cache

@@ -1,4 +1,4 @@
-/* Run The Bar is served and unlisted until the owner launches it.
+/* Run The Pub is served and unlisted until the owner launches it.
  *
  *   node bar/check-posture.mjs
  *
@@ -47,7 +47,7 @@ if (INDEXED && !inSitemap) problems.push('INDEXED is true and sitemap.xml does n
    game's own folder. Skipped on purpose: the game, CI workflows, the
    migrations, and the shared checks that list its files. */
 /* case matters: "overrun the bar" is a comment in the arcade */
-const NAMES = [/\bRun The Bar\b/, LINK, /functions\/_bar|api\/bar\b/];
+const NAMES = [/\bRun The Pub\b/, LINK, /functions\/_bar|api\/bar\b/];
 const SKIP_DIRS = new Set(['.git', 'node_modules', '.github', 'supabase', 'docs']);
 const SKIP_PATHS = new Set(['bar', 'functions/_bar', 'functions/api/bar']);
 const SKIP_FILES = new Set(['scripts/check-dashes.mjs', 'scripts/check-copy.mjs', 'scripts/cachebust.json']);
@@ -69,14 +69,14 @@ if (LINKED && !linkers.includes('index.html')) problems.push('LINKED is true and
 for (const f of ['index.html', 'games.json', 'arcade/index.html', 'arcade/nav.js', 'robots.txt', 'scripts/newsletter/games.json', 'manifest.json']) {
   if (!exists(f)) continue;
   const s = read(f);
-  if (!LINKED && (LINK.test(s) || /\bRun The Bar\b/.test(s))) problems.push(f + ' lists Run The Bar before launch.');
+  if (!LINKED && (LINK.test(s) || /\bRun The Pub\b/.test(s))) problems.push(f + ' lists Run The Pub before launch.');
 }
 if (!/^\/functions\/\*\s+\/404\.html\s+404\s*$/m.test(read('_redirects'))) problems.push('_redirects no longer 404s /functions/*');
 
 if (problems.length) {
-  console.error('Run The Bar posture: ' + problems.length + ' problem(s)\n');
+  console.error('Run The Pub posture: ' + problems.length + ' problem(s)\n');
   for (const p of problems) console.error('  ' + p);
   console.error('\nIf one of these is now intentional, change INDEXED or LINKED in this file in the same commit.');
   process.exit(1);
 }
-console.log('Run The Bar posture: ' + (INDEXED ? 'indexed' : 'noindexed, no ad tag, not in the sitemap') + ', ' + (LINKED ? 'linked' : 'linked from nowhere, not on the newsletter list') + '.');
+console.log('Run The Pub posture: ' + (INDEXED ? 'indexed' : 'noindexed, no ad tag, not in the sitemap') + ', ' + (LINKED ? 'linked' : 'linked from nowhere, not on the newsletter list') + '.');

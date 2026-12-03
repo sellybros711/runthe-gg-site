@@ -1,4 +1,4 @@
-/* Run The Bar: the room, in the sim's metres, built from the bar's layout.
+/* Run The Pub: the room, in the sim's metres, built from the bar's layout.
  *
  * x runs west to east, y runs south to north (0 to 14). The camera sits
  * south and looks north. The bar runs north to south along the west side:

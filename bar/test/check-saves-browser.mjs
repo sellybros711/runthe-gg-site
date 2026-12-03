@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Run The Bar: saves in a real browser, signed in (the owner, 2026-12-02: "When I refresh my screen, the
+/* Run The Pub: saves in a real browser, signed in (the owner, 2026-12-02: "When I refresh my screen, the
  * game started over").
  *
  * The page runs as it ships. The site's account script is stood in for by a signed in RTG_AUTH, and every
@@ -106,6 +106,6 @@ const asked = (page) => page.waitForFunction(() => document.getElementById('choo
 }
 
 await browser.close(); s.close && s.close();
-if (problems.length) { console.error('Run The Bar saves in the browser: ' + problems.length + ' problem(s)'); for (const p of problems) console.error('  ' + p); process.exit(1); }
-console.log('Run The Bar saves in the browser: signed in, a phone further on is never swapped (refresh included), the choice moves it into the account, and an account further on loads on a new phone.');
+if (problems.length) { console.error('Run The Pub saves in the browser: ' + problems.length + ' problem(s)'); for (const p of problems) console.error('  ' + p); process.exit(1); }
+console.log('Run The Pub saves in the browser: signed in, a phone further on is never swapped (refresh included), the choice moves it into the account, and an account further on loads on a new phone.');
 process.exit(0);

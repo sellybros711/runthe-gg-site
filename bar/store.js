@@ -1,4 +1,4 @@
-/* Run The Bar: where a bar is kept.
+/* Run The Pub: where a bar is kept.
  *
  * SIGNED IN, THE SERVER OWNS THE BAR. When a night ends the page files it: its number, its command log and
  * its checksum. The server plays the night again with the same sim and keeps its own bar, so cash, stars and

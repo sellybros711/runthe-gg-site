@@ -1,4 +1,4 @@
-/* Run The Bar: the server side of a save, as pure functions so the tests can drive them
+/* Run The Pub: the server side of a save, as pure functions so the tests can drive them
  * (functions/api/bar/[[path]].js is the glue).
  *
  *   GET  /api/bar/state?seed=N   the account's bar (made on the first visit, from that seed)

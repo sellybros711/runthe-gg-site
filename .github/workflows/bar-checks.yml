@@ -1,6 +1,6 @@
-name: Run The Bar checks
+name: Run The Pub checks
 
-# Run The Bar (bar/) is served and unlisted until the owner launches it.
+# Run The Pub (bar/) is served and unlisted until the owner launches it.
 # These checks hold that posture, the simulation (determinism, rides, the
 # pour, buying), twenty headless nights with no stuck patron and every replay
 # matching, and a whole night in a real browser.

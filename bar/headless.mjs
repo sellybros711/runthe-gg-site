@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Run The Bar: nights with no renderer.
+/* Run The Pub: nights with no renderer.
  *
  *   node bar/headless.mjs --nights 20            twenty nights in a row, print each
  *   node bar/headless.mjs --seed 7 --json

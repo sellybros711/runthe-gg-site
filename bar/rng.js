@@ -1,4 +1,4 @@
-/* Run The Bar: the seeded generator and the only maths the sim may use.
+/* Run The Pub: the seeded generator and the only maths the sim may use.
  *
  * DETERMINISM IS THE RULE. The same seed, config and command log give the
  * same night in Node and in every browser, so a later phase can have the

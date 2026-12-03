@@ -1,4 +1,4 @@
-/* Run The Bar: the rendered look (the owner, 2026-12-02, of the 3D pour mark: "I want our game to have the
+/* Run The Pub: the rendered look (the owner, 2026-12-02, of the 3D pour mark: "I want our game to have the
  * same rendered 3d look to it").
  *
  * Everything shiny in the game reflects one small studio: a soft box overhead, a warm card on the right, a pink

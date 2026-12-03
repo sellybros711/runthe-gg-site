@@ -1,4 +1,4 @@
-/* Run The Bar: the sound, made in the browser. No audio files.
+/* Run The Pub: the sound, made in the browser. No audio files.
  *
  * Web Audio only, started on the first tap (browsers block sound before a
  * gesture). Everything is synthesized: the pour is filtered noise, a serve

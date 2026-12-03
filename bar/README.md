@@ -1,6 +1,6 @@
-# Run The Bar (unlisted)
+# Run The Pub (unlisted)
 
-A bar tycoon. Your uncle left you The Corner Tap, a hole-in-the-wall on the corner. Pour, serve, get
+A pub game. Your uncle left you The Corner Tap, a hole-in-the-wall on the corner. Pour, serve, get
 everyone home safe, then spend the night's take on the bar. Phase 1: a playable night on a phone, the
 pour up close, three upgrades, and after hours a Decorate menu (styles, furniture, wall pieces, a
 bigger room, the patio, a server). Saves on the device. The whole game is in the knowledge base.

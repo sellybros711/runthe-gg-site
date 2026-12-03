@@ -1,4 +1,4 @@
-/* Run The Bar: the room and everything placed in it, built from a layout.
+/* Run The Pub: the room and everything placed in it, built from a layout.
  *
  * Drawing only. buildRoom() makes the shell (floor, walls, the bar, the back
  * bar, the stations, stools, pendants, the neon, the door and the patio) in
