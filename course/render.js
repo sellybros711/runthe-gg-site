@@ -43,7 +43,6 @@ const C = {
   accent: 0xff7a1a, accentDark: 0xc85a0c, ok: 0x35c26b, warn: 0xf2c230, bad: 0xe5483b, rope: 0xcaa24a,
   skin: 0xf0c9a0, ball: 0xffffff, cart: 0xf4f1e6, mower: 0xd8402c, dark: 0x2c3540
 };
-const SHIRTS = [0x3d7fd9, 0xd94f4f, 0xe0a030, 0x8a5fd0, 0x2fa89a, 0xe07ab0].map(c => new THREE.Color(c));
 const OFF = [[-0.85, 0.75], [0.85, 0.75], [-0.85, -0.8], [0.85, -0.8]];   // a group stands two by two, a shoulder apart
 
 function shadeHex(hex, f) { const c = new THREE.Color(hex).multiplyScalar(f); return c.getHex(); }
@@ -252,31 +251,76 @@ export function createRenderer(canvas, map, cfg) {
      head under a cap, two arms and two legs that swing as they walk, and a club in the hands on a shot. Each
      part is one instanced mesh, so a full tee sheet is seven draw calls, and every figure casts a shadow. */
   const FIG = 120, FS = 1.05;        // FS: a person stands about a third of the clubhouse wall (the owner, 2026-11-30: people were too big)
-  /* (detail sized for this camera: a person is about 600 triangles, so a full course of golfers stays in budget) */
-  const fTorso = instanced(new THREE.CapsuleGeometry(0.36, 0.4, 3, 10), lam({}), FIG, scene);
-  const fHead = instanced(new THREE.SphereGeometry(0.4, 11, 8), lam({}), FIG, scene);
-  const fCap = instanced(new THREE.SphereGeometry(0.42, 11, 4, 0, Math.PI * 2, 0, Math.PI / 2), lam({}), FIG, scene);
-  const fBrim = instanced(new THREE.CylinderGeometry(0.3, 0.3, 0.05, 8, 1, false, -Math.PI / 2, Math.PI), lam({}), FIG, scene);
-  const fLeg = instanced(new THREE.CapsuleGeometry(0.15, 0.42, 2, 6), lam({}), FIG * 2, scene);
-  const fArm = instanced(new THREE.CapsuleGeometry(0.115, 0.4, 2, 6), lam({}), FIG * 2, scene);
-  const fClub = instanced(new THREE.CylinderGeometry(0.035, 0.035, 1.15, 6), lam({}), FIG, scene);
-  /* YOUR GOLFER'S CLOTHES (config wardrobe): the hats, glasses and vest only the player wears, one of each */
-  const gBand = instanced(new THREE.CylinderGeometry(0.43, 0.43, 0.12, 12, 1, true), lam({ side: THREE.DoubleSide }), 1, scene);
-  const gCrown = instanced(new THREE.CylinderGeometry(0.33, 0.45, 0.32, 12), lam({}), 1, scene);
-  const gTall = instanced(new THREE.CylinderGeometry(0.28, 0.36, 0.42, 10), lam({}), 1, scene);
-  const gWide = instanced(new THREE.CylinderGeometry(0.62, 0.62, 0.04, 14), lam({}), 1, scene);
-  const gShades = instanced(new THREE.BoxGeometry(0.66, 0.13, 0.05), lam({}), 1, scene);
-  const gParts = [gBand, gCrown, gTall, gWide, gShades];
-  const fParts = [fTorso, fHead, fCap, fBrim, fLeg, fArm, fClub];
-  let nFig = 0, nClub = 0;
-  const SKINS = [0xf2c9a0, 0xd9a273, 0xa9714b, 0xf6d7b8].map(c => new THREE.Color(c)), PANTS = [0x2f3b52, 0xcbb994, 0x4a5568, 0xf2efe6].map(c => new THREE.Color(c));
-  const CAPS = [0xffffff, 0xe5483b, 0x2f6fd0, 0xf2c230, 0x2c3540, 0x35c26b].map(c => new THREE.Color(c)), cClub = new THREE.Color(0xd9dee2);
-  const cHero = new THREE.Color(0xff7a1a), cHeroCap = new THREE.Color(0xfffaf0), cStaff = new THREE.Color(0x2f8a5a), cStaffCap = new THREE.Color(0x1f5c3c);
+  /* THE PARTS OF A PERSON, one instanced mesh each. A set is made twice: for the course (FIG people) and for one
+     portrait (people.portrait), so a profile picture is the same person drawn by the same code. */
+  function figSet(cap, sc) {
+    const mk = (geo, n, opt) => instanced(geo, lam(opt || {}), n, sc);
+    return { n: 0, clubs: 0, cap,
+      torso: mk(new THREE.CapsuleGeometry(0.36, 0.4, 3, 10), cap), head: mk(new THREE.SphereGeometry(0.4, 11, 8), cap),
+      dome: mk(new THREE.SphereGeometry(0.42, 11, 4, 0, Math.PI * 2, 0, Math.PI / 2), cap), brim: mk(new THREE.CylinderGeometry(0.3, 0.3, 0.05, 8, 1, false, -Math.PI / 2, Math.PI), cap),
+      leg: mk(new THREE.CapsuleGeometry(0.15, 0.42, 2, 6), cap * 2), arm: mk(new THREE.CapsuleGeometry(0.115, 0.4, 2, 6), cap * 2), club: mk(new THREE.CylinderGeometry(0.035, 0.035, 1.15, 6), cap),
+      /* what makes one person not another: hair under the hat, hair behind and a beard (two blobs), glasses, a hat's
+         crown and wide brim, a stripe or a collar */
+      hair: mk(new THREE.SphereGeometry(0.435, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), cap), blob: mk(new THREE.SphereGeometry(0.3, 7, 5), cap * 2),
+      specs: mk(new THREE.BoxGeometry(0.66, 0.13, 0.05), cap), crown: mk(new THREE.CylinderGeometry(0.33, 0.45, 0.32, 9), cap), wide: mk(new THREE.CylinderGeometry(0.62, 0.62, 0.04, 11), cap),
+      stripe: mk(new THREE.CylinderGeometry(0.375, 0.375, 0.13, 10, 1, true), cap, { side: THREE.DoubleSide }), eye: mk(new THREE.SphereGeometry(0.052, 6, 5), cap * 2) };
+  }
+  const SETKEYS = ['torso', 'head', 'dome', 'brim', 'leg', 'arm', 'club', 'hair', 'blob', 'specs', 'crown', 'wide', 'stripe', 'eye'];
+  const W = figSet(FIG, scene);
+  let F = W, level = false;          // the set being drawn into, and whether the ground is level under it (a portrait)
+  const hue = h => new THREE.Color(h);
+  const SKINS = [0xf6d7b8, 0xf2c9a0, 0xd9a273, 0xb9805a, 0x8f5a3c, 0x6b4430].map(hue), PANTS = [0x2f3b52, 0xcbb994, 0x4a5568, 0xf2efe6, 0x5b4636, 0x22262b].map(hue);
+  const CAPS = [0xffffff, 0xe5483b, 0x2f6fd0, 0xf2c230, 0x2c3540, 0x35c26b].map(hue), cClub = hue(0xd9dee2);
+  const HAIRS = [0x1f1a17, 0x3b2a1e, 0x6b4a2f, 0x9a6b3f, 0xd9b36a, 0xa8452a, 0x9a9a98, 0xe8e6e0].map(hue), HAIRN = { black: 0, dark: 1, brown: 2, light: 3, blonde: 4, red: 5, grey: 6, white: 7 };
+  const TOPS = [0x3d7fd9, 0xd94f4f, 0xe0a030, 0x8a5fd0, 0x2fa89a, 0xe07ab0, 0xf4f1e6, 0x2f3b52, 0x7fbf5a, 0xff8f5a].map(hue);
+  const cHero = hue(0xff7a1a), cHeroCap = hue(0xfffaf0), cStaff = hue(0x2f8a5a), cStaffCap = hue(0x1f5c3c), cShade = hue(0x1d2329), cGlass = hue(0xbcd3e0), cTrim = hue(0xfdfbf4);
+  /* WHO SOMEBODY IS, from a number (the owner, 2026-12-03: "not just ... changing shirt colors"). Skin, hair and its
+     color, a beard, glasses, a hat, how tall and how broad, a shirt and what is on it, pants. The same number is the
+     same person everywhere: on the course, in a portrait, on a card. A regular's is hand picked (config cast `face`). */
+  const HAIRK = ['bald', 'short', 'long', 'pony', 'bun', 'afro', 'flat'], HATK = ['none', 'cap', 'visor', 'bucket', 'flatcap', 'cowboy'];
+  const hsh = (s, k) => { let x = Math.imul((s | 0) * 2654435761 + k * 40503 | 0, 2246822519); x ^= x >>> 15; x = Math.imul(x, 3266489917); x ^= x >>> 13; return (x >>> 0) / 4294967296; };
+  const pickW = (r, list) => { let t = 0; for (const e of list) t += e[1]; let v = r * t; for (const e of list) { v -= e[1]; if (v < 0) return e[0]; } return list[0][0]; };
+  const FACES = {}; for (const c of (cfg.regulars && cfg.regulars.cast) || []) if (c.face) FACES[c.look] = c.face;
+  const LOOKS = new Map();
+  function lookA(seed, over) {
+    const key = seed + (over ? '|' + over.k : '');
+    let a = LOOKS.get(key);
+    if (a) return a;
+    const r = k => hsh(seed, k), fem = r(1) < 0.42, old = r(2) < 0.22;
+    a = { skin: SKINS[Math.floor(r(3) * SKINS.length)], h: 0.93 + r(4) * 0.15, w: 0.9 + r(5) * 0.26,
+      hair: fem ? pickW(r(6), [['long', 4], ['pony', 4], ['bun', 2], ['short', 2], ['afro', 1]]) : pickW(r(6), [['short', 6], ['bald', 2], ['flat', 2], ['afro', 1], ['long', 1]]),
+      hairC: HAIRS[old ? 6 + Math.floor(r(7) * 2) : Math.floor(r(7) * 6)],
+      beard: fem ? 'none' : pickW(r(8), [['none', 6], ['full', 2], ['tache', 2], ['goatee', 1]]),
+      specs: pickW(r(9), [['none', 7], ['glasses', 2], ['shades', 2]]),
+      hat: pickW(r(10), [['cap', 4], ['none', 3], ['visor', 2], ['bucket', 1.2], ['flatcap', 0.8], ['cowboy', 0.3]]), hatC: CAPS[Math.floor(r(11) * CAPS.length)],
+      shirt: TOPS[Math.floor(r(12) * TOPS.length)], top: pickW(r(13), [['plain', 4], ['stripe', 3], ['collar', 3], ['vest', 1.5]]), topC: r(14) < 0.5 ? cTrim : TOPS[Math.floor(r(15) * TOPS.length)],
+      pants: PANTS[Math.floor(r(16) * PANTS.length)] };
+    const f = FACES[seed];
+    if (f) { if (f.hair) a.hair = f.hair; if (f.hairC) a.hairC = HAIRS[HAIRN[f.hairC]]; if (f.beard) a.beard = f.beard; if (f.specs) a.specs = f.specs; if (f.hat) a.hat = f.hat; if (f.skin != null) a.skin = SKINS[f.skin];
+      if (f.h) a.h = f.h; if (f.w) a.w = f.w; if (f.top) a.top = f.top; if (f.shirt != null) a.shirt = TOPS[f.shirt]; if (f.hatC != null) a.hatC = CAPS[f.hatC]; }
+    if (over) a = Object.assign({}, a, over.v);
+    LOOKS.set(key, a);
+    return a;
+  }
+  /* the staff uniform over whoever wears it, and the player's own clothes (S.wardrobe) over the player */
+  const UNIFORM = { k: 'staff', v: { shirt: cStaff, top: 'collar', topC: cTrim, hat: 'cap', hatC: cStaffCap, pants: PANTS[0] } };
+  let gearKey = '', gearNow = null;
+  function gearOf(S) {
+    const w = S.wardrobe && S.wardrobe.wear, key = w ? JSON.stringify(w) : '';
+    if (gearNow && key === gearKey) return gearNow;
+    const pick = (slot, fb) => { const it = w && cfg.wardrobe.items.find(i => i.slot === slot && i.id === w[slot]); return it && it.color != null ? hue(it.color) : fb; };
+    const vest = w && w.vest !== 'none' ? pick('vest', null) : null, hat = w ? w.hat : 'cap';
+    gearKey = key;
+    gearNow = { skin: pick('skin', SKINS[1]), h: 1, w: 1, hair: 'short', hairC: HAIRS[2], beard: 'none', specs: w && w.glasses === 'shades' ? 'shades' : w && w.glasses === 'aviators' ? 'glasses' : 'none',
+      hat: hat === 'nohat' ? 'none' : hat, hatC: pick('hatColor', cHeroCap), shirt: pick('shirt', cHero), top: vest ? 'vest' : 'plain', topC: vest || cTrim, pants: pick('pants', PANTS[0]) };
+    return gearNow;
+  }
   const mA = new THREE.Matrix4(), mB = new THREE.Matrix4(), mC = new THREE.Matrix4();
+  let fh = 1, fw = 1;                 // the height and breadth of the figure being drawn
   /* one part: at the figure's base, turned to its heading, hung from a pivot, swung, then offset and scaled */
   function partAt(mesh, i, bx, by, bz, yaw, px, py, pz, rx, rz, ox, oy, oz, sx, sy, sz, color) {
     mA.makeRotationY(yaw); mA.setPosition(bx, by, bz);
-    mB.makeScale(FS, FS, FS); mA.multiply(mB);
+    mB.makeScale(FS * fw, FS * fh, FS * fw); mA.multiply(mB);
     mB.makeTranslation(px, py, pz); mA.multiply(mB);
     if (rz) { mB.makeRotationZ(rz); mA.multiply(mB); }
     if (rx) { mB.makeRotationX(rx); mA.multiply(mB); }
@@ -284,43 +328,56 @@ export function createRenderer(canvas, map, cfg) {
     mC.makeScale(sx, sy, sz); mA.multiply(mC);
     mesh.setMatrixAt(i, mA); mesh.setColorAt(i, color);
   }
-  /* anim: 0 standing, 1 walking, 2 a full swing (t 0..1), 3 riding, 4 a putt (t 0..1). yaw is the heading (0 faces south, the camera). */
-  /* the player's clothes as colors, from what they wear (S.wardrobe), worked out again only when it changes */
-  let gearKey = '', gearNow = null;
-  const GLASSES = { shades: new THREE.Color(0x1d2329), aviators: new THREE.Color(0x6b5230) };
-  function gearOf(S) {
-    const w = S.wardrobe && S.wardrobe.wear, key = w ? JSON.stringify(w) : '';
-    if (gearNow && key === gearKey) return gearNow;
-    const col = (slot, fb) => { const it = w && cfg.wardrobe.items.find(i => i.slot === slot && i.id === w[slot]); return it && it.color != null ? new THREE.Color(it.color) : fb; };
-    gearKey = key;
-    gearNow = { shirt: col('shirt', cHero), pants: col('pants', PANTS[0]), skin: col('skin', SKINS[0]), cap: col('hatColor', cHeroCap),
-      hat: w ? w.hat : 'cap', glasses: w && GLASSES[w.glasses] || null, vest: w && w.vest !== 'none' ? col('vest', null) : null };
-    return gearNow;
-  }
-  function figure(x, y, lift, yaw, anim, t, time, shirt, pants, skin, cap, seed, gear) {
-    if (nFig >= FIG) return;
-    const i = nFig++, z = -y, ph = time * 11 + seed * 1.7;
+  const NIL = 0.0001;
+  /* anim: 0 standing, 1 walking, 2 a full swing (t 0..1), 3 riding, 4 a putt (t 0..1). yaw is the heading (0 faces south, the camera). A is who they are (lookA). */
+  function figure(x, y, lift, yaw, anim, t, time, A, seed) {
+    if (F.n >= F.cap) return;
+    const i = F.n++, z = -y, ph = time * 11 + seed * 1.7;
+    fh = A.h; fw = A.w;
     const walk = anim === 1 ? Math.sin(ph) : 0, breathe = anim === 1 ? Math.abs(Math.sin(ph)) * 0.07 : Math.sin(time * 2.2 + seed) * 0.018;
-    const by = lift + breathe + hAt(x, y), sit = anim === 3;
+    const by = lift + breathe + (level ? 0 : hAt(x, y)), sit = anim === 3;
     /* legs */
-    for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; partAt(fLeg, i * 2 + k, x, by, z, yaw, sg * 0.17, sit ? 0.62 : 0.72, 0, sit ? -1.35 : sg * walk * 0.75, 0, 0, -0.33, 0, 1, 1, 1, pants); }
-    /* body, head, cap */
-    const lean = anim === 2 || anim === 4 ? 0.22 : anim === 1 ? 0.08 : 0;
-    const vest = gear && gear.vest, sleeve = vest ? shirt : skin;   // a sweater vest over the shirt: the shirt shows on the arms
-    partAt(fTorso, i, x, by, z, yaw, 0, sit ? 0.62 : 0.72, 0, lean, 0, 0, 0.44, 0, 1, 1, 0.86, vest || shirt);
-    const hy = (sit ? 1.52 : 1.62) , hz = lean * 0.75;
-    partAt(fHead, i, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0.12, 0, 1, 1, 1, skin);
-    const hat = gear ? gear.hat : 'cap', none = 0.0001;
-    partAt(fCap, i, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.2, 0, hat === 'cap' ? 1 : none, hat === 'cap' ? 0.92 : none, hat === 'cap' ? 1 : none, cap);
-    const brim = hat === 'cap' || hat === 'visor' ? 1 : none;
-    partAt(fBrim, i, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, hat === 'visor' ? 0.12 : 0.22, hat === 'visor' ? 0.26 : 0.2, brim, brim, brim * 1.25, cap);
-    if (gear) {
-      /* the player's own: a visor's band, a bucket hat, a cowboy hat (a tall crown and a wide brim), glasses */
-      if (hat === 'visor') { partAt(gBand, 0, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.12, 0, 1, 1, 1, cap); gBand.count = 1; }
-      if (hat === 'bucket') { partAt(gCrown, 0, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.3, 0, 1, 1, 1, cap); partAt(gWide, 0, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.16, 0, 1, 1, 1, cap); gCrown.count = gWide.count = 1; }
-      if (hat === 'cowboy') { partAt(gTall, 0, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.42, 0, 1, 1, 0.85, cap); partAt(gWide, 0, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.22, 0, 1.45, 1, 1.15, cap); gTall.count = gWide.count = 1; }
-      if (gear.glasses) { partAt(gShades, 0, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0.04, 0.38, 1, 1, 1, gear.glasses); gShades.count = 1; }
-    }
+    for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; partAt(F.leg, i * 2 + k, x, by, z, yaw, sg * 0.17, sit ? 0.62 : 0.72, 0, sit ? -1.35 : sg * walk * 0.75, 0, 0, -0.33, 0, 1, 1, 1, A.pants); }
+    /* body: a vest goes over the shirt (the shirt shows on the arms); a stripe or a collar goes round it */
+    const lean = anim === 2 || anim === 4 ? 0.22 : anim === 1 ? 0.08 : 0, ty = sit ? 0.62 : 0.72, vest = A.top === 'vest', sleeve = vest ? A.shirt : A.skin;
+    partAt(F.torso, i, x, by, z, yaw, 0, ty, 0, lean, 0, 0, 0.44, 0, 1, 1, 0.86, vest ? A.topC : A.shirt);
+    if (A.top === 'stripe') partAt(F.stripe, i, x, by, z, yaw, 0, ty, 0, lean, 0, 0, 0.5, 0, 1.02, 1, 0.88, A.topC);
+    else if (A.top === 'collar') partAt(F.stripe, i, x, by, z, yaw, 0, ty, 0, lean, 0, 0, 0.83, 0, 0.62, 0.7, 0.56, A.topC);
+    else partAt(F.stripe, i, x, by, z, yaw, 0, ty, 0, 0, 0, 0, 0, 0, NIL, NIL, NIL, A.topC);
+    const hy = sit ? 1.52 : 1.62, hz = lean * 0.75;
+    partAt(F.head, i, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0.12, 0, 1, 1, 1, A.skin);
+    /* the hat. A cap or a visor has a peak; a bucket hat, a flat cap and a cowboy hat have a crown and a wide brim */
+    const hat = A.hat, dome = hat === 'cap' ? 1 : NIL, peak = hat === 'cap' || hat === 'visor' || hat === 'flatcap' ? 1 : NIL;
+    partAt(F.dome, i, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.2, 0, dome, dome === 1 ? 0.92 : NIL, dome, A.hatC);
+    partAt(F.brim, i, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, hat === 'cap' ? 0.22 : 0.14, hat === 'cap' ? 0.2 : 0.27, peak, peak, peak * (hat === 'flatcap' ? 0.9 : 1.25), A.hatC);
+    if (hat === 'visor') partAt(F.crown, i, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.16, 0, 1.0, 0.36, 1.0, A.hatC);
+    else if (hat === 'bucket') partAt(F.crown, i, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.3, 0, 1, 1, 1, A.hatC);
+    else if (hat === 'cowboy') partAt(F.crown, i, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.42, 0, 0.85, 1.3, 0.72, A.hatC);
+    else if (hat === 'flatcap') partAt(F.crown, i, x, by, z, yaw, 0, hy, hz, -0.2, 0, 0, 0.3, 0.04, 1.08, 0.42, 1.2, A.hatC);
+    else partAt(F.crown, i, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0, 0, NIL, NIL, NIL, A.hatC);
+    if (hat === 'bucket') partAt(F.wide, i, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.16, 0, 1, 1, 1, A.hatC);
+    else if (hat === 'cowboy') partAt(F.wide, i, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.22, 0, 1.45, 1, 1.15, A.hatC);
+    else partAt(F.wide, i, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0, 0, NIL, NIL, NIL, A.hatC);
+    /* hair: a cap of it on the head (showing round a hat), and what hangs behind: long hair, a ponytail, a bun, an afro */
+    const hair = A.hair, bare = hat === 'none' || hat === 'visor', top = hair === 'bald' ? NIL : 1;
+    if (bare) partAt(F.hair, i, x, by, z, yaw, 0, hy + 0.12, hz, -0.42, 0, 0, hair === 'flat' ? 0.1 : 0.02, 0, top, top === NIL ? NIL : hair === 'flat' ? 1.2 : 1, top, A.hairC);
+    else partAt(F.hair, i, x, by, z, yaw, 0, hy + 0.12, hz, -1.05, 0, 0, -0.02, 0, top * 0.98, top === NIL ? NIL : 0.98, top * 0.98, A.hairC);
+    if (hair === 'long') partAt(F.blob, i * 2, x, by, z, yaw, 0, hy, hz, 0, 0, 0, -0.1, -0.2, 1.3, 1.5, 0.75, A.hairC);
+    else if (hair === 'pony') partAt(F.blob, i * 2, x, by, z, yaw, 0, hy, hz, 0, 0, 0, -0.02, -0.46, 0.5, 0.95, 0.5, A.hairC);
+    else if (hair === 'bun') partAt(F.blob, i * 2, x, by, z, yaw, 0, hy, hz, 0, 0, 0, bare ? 0.5 : 0.1, bare ? -0.12 : -0.44, 0.55, 0.55, 0.55, A.hairC);
+    else if (hair === 'afro' && bare) partAt(F.blob, i * 2, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0.22, -0.06, 1.62, 1.5, 1.6, A.hairC);
+    else if (hair === 'afro') partAt(F.blob, i * 2, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0.0, -0.2, 1.5, 1.1, 1.0, A.hairC);
+    else partAt(F.blob, i * 2, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0, 0, NIL, NIL, NIL, A.hairC);
+    /* a beard, a moustache or a goatee */
+    if (A.beard === 'full') partAt(F.blob, i * 2 + 1, x, by, z, yaw, 0, hy, hz, 0, 0, 0, -0.1, 0.2, 1.05, 0.8, 0.8, A.hairC);
+    else if (A.beard === 'tache') partAt(F.blob, i * 2 + 1, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0.0, 0.37, 0.6, 0.16, 0.22, A.hairC);
+    else if (A.beard === 'goatee') partAt(F.blob, i * 2 + 1, x, by, z, yaw, 0, hy, hz, 0, 0, 0, -0.17, 0.3, 0.42, 0.5, 0.36, A.hairC);
+    else partAt(F.blob, i * 2 + 1, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0, 0, NIL, NIL, NIL, A.hairC);
+    /* eyes, and glasses over them: shades hide the eyes; clear glasses are a frame the eyes show through */
+    const eyes = A.specs === 'shades' ? NIL : 1;
+    for (let k = 0; k < 2; k++) partAt(F.eye, i * 2 + k, x, by, z, yaw, 0, hy, hz, 0, 0, (k ? 1 : -1) * 0.15, 0.17, 0.365, eyes, eyes, eyes, cShade);
+    if (A.specs === 'none') partAt(F.specs, i, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0, 0, NIL, NIL, NIL, cShade);
+    else partAt(F.specs, i, x, by, z, yaw, 0, hy, hz, 0, 0, 0, A.specs === 'shades' ? 0.17 : 0.25, A.specs === 'shades' ? 0.375 : 0.36, A.specs === 'shades' ? 1 : 0.92, A.specs === 'shades' ? 1 : 0.3, 1, cShade);
     /* arms: swinging at the sides, or both hands on the club */
     const sy0 = sit ? 1.22 : 1.32;
     if (anim === 2 || anim === 4) {
@@ -328,11 +385,42 @@ export function createRenderer(canvas, map, cfg) {
       let a;
       if (anim === 4) a = Math.sin(Math.min(1, t) * Math.PI * 2) * -0.42 * (t < 1 ? 1 : 0);
       else a = t < 0.12 ? 0 : t < 0.5 ? -2.35 * ((t - 0.12) / 0.38) : t < 0.62 ? -2.35 + 2.35 * ((t - 0.5) / 0.12) : 2.3 * Math.min(1, (t - 0.62) / 0.2);
-      for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; partAt(fArm, i * 2 + k, x, by, z, yaw, sg * 0.3, sy0, 0.2 + hz, -0.55, a - sg * 0.38, 0, -0.3, 0, 1, 1, 1, sleeve); }
-      if (nClub < FIG) partAt(fClub, nClub++, x, by, z, yaw, 0, sy0 - 0.05, 0.36 + hz, -0.6, a, 0, -0.98, 0, 1, anim === 4 ? 0.8 : 1, 1, cClub);
+      for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; partAt(F.arm, i * 2 + k, x, by, z, yaw, sg * 0.3, sy0, 0.2 + hz, -0.55, a - sg * 0.38, 0, -0.3, 0, 1, 1, 1, sleeve); }
+      if (F.clubs < F.cap) partAt(F.club, F.clubs++, x, by, z, yaw, 0, sy0 - 0.05, 0.36 + hz, -0.6, a, 0, -0.98, 0, 1, anim === 4 ? 0.8 : 1, 1, cClub);
     } else {
-      for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; partAt(fArm, i * 2 + k, x, by, z, yaw, sg * 0.47, sy0, 0, sit ? -1.1 : -sg * walk * 0.65, sg * 0.1, 0, -0.27, 0, 1, 1, 1, sleeve); }
+      for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; partAt(F.arm, i * 2 + k, x, by, z, yaw, sg * 0.47, sy0, 0, sit ? -1.1 : -sg * walk * 0.65, sg * 0.1, 0, -0.27, 0, 1, 1, 1, sleeve); }
     }
+    fh = 1; fw = 1;
+  }
+  /* A SET IS DRAWN: every part's count follows the number of people in it */
+  function figDone(set) {
+    for (const k of SETKEYS) { const m = set[k]; m.count = k === 'club' ? set.clubs : k === 'leg' || k === 'arm' || k === 'blob' || k === 'eye' ? set.n * 2 : set.n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+  }
+  /* A PORTRAIT: the same person, drawn by the same code into a set of one, lit like the course and photographed from
+     the chest up by a small renderer of its own. Kept by who they are, so each is taken once. */
+  const SHOTS = new Map();
+  let shot = null;
+  function portrait(seed, uniform, size) {
+    const key = seed + (uniform ? 'u' : '') + ':' + (size || 192);
+    if (SHOTS.has(key)) return SHOTS.get(key);
+    let url = '';
+    try {
+      if (!shot) {
+        const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, 0.1, 50), cv = document.createElement('canvas');
+        const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
+        sc.add(new THREE.HemisphereLight(0xdff3ff, 0x6f8f55, 1.25)); const sun2 = new THREE.DirectionalLight(0xfff1d6, 1.9); sun2.position.set(2.5, 4, 5); sc.add(sun2);
+        cam.position.set(1.0, 1.9, 4.0); cam.lookAt(0, 1.6, 0);
+        shot = { sc, cam, cv, r, set: figSet(1, sc) };
+      }
+      const n = size || 192; shot.r.setPixelRatio(1); shot.r.setSize(n, n, false);
+      F = shot.set; level = true; F.n = 0; F.clubs = 0;
+      figure(0, 0, 0, 0.35, 0, 0, 0, uniform ? lookA(seed, UNIFORM) : lookA(seed), 0);
+      figDone(F); F = W; level = false;
+      shot.r.render(shot.sc, shot.cam);
+      url = shot.cv.toDataURL('image/png');
+    } catch (e) { F = W; level = false; url = ''; }
+    SHOTS.set(key, url);
+    return url;
   }
   /* The order of play for a group on a hole: tee shots in turn, then the ball furthest from the pin; putts longest first.
      Kept per hole (keyed by the shots array), so it is worked out once, not every frame. */
@@ -1322,7 +1410,7 @@ export function createRenderer(canvas, map, cfg) {
   /* A figure faces along its own +z, so a heading atan2(dx, -dy) (dy north) is its yaw. Walking, it turns to where it
      is going; given a point (fx, fy) it faces that point: the ball on a shot or a putt, the pin while it waits. */
   function golfer(key, x, y, h, look, squash, anim, fx, fy, t) {
-    figure(x, y, 0, facing(key, x, y, fx, fy, false), anim, t || 0, lastTime, SHIRTS[look % 6], PANTS[(look * 3) % 4], SKINS[(look * 7 + 1) % 4], CAPS[(look * 5 + 2) % 6], key);
+    figure(x, y, 0, facing(key, x, y, fx, fy, false), anim, t || 0, lastTime, lookA(look), key);
   }
   function ball(x, y, h) { if (nBall < 96) put(balls, nBall++, x, y, 0.14 + h, 1, 1, 1, cWhite); }
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -1361,8 +1449,7 @@ export function createRenderer(canvas, map, cfg) {
       p.m.material.opacity = 0.9 * Math.min(1, t * 7) * Math.pow(1 - t, 1.3);
     }
     if (pendingDetail && S.tick >= 2) { const f = pendingDetail; pendingDetail = null; landReady = true; if (flatGround.parent) { scene.remove(flatGround); scene.add(land.ground); } f(); flagged = 0; }
-    nRing = nFill = nShadow = nBody = nBall = nFig = nClub = 0;
-    for (const g of gParts) g.count = 0;
+    nRing = nFill = nShadow = nBody = nBall = 0; W.n = 0; W.clubs = 0;
     frameDt = Math.min(0.1, Math.max(0, time - lastTime)); lastTime = time;
     for (let i = 0; i < chars.length; i++) if (chars[i]) chars[i].root.visible = false;
     /* the player and the two machines */
@@ -1372,8 +1459,7 @@ export function createRenderer(canvas, map, cfg) {
     if (moving) face = Math.atan2(p.vx, -p.vy);                   // the picture's heading only; the sim never sees it
     const bob = moving && p.mode === 'walk' ? Math.abs(Math.sin(time * 11)) * 0.14 : 0;
     player.visible = false;
-    const G = gearOf(S);
-    figure(px, py, p.mode === 'walk' ? 0 : 0.42, face, p.mode !== 'walk' ? 3 : moving ? 1 : 0, 0, time, G.shirt, G.pants, G.skin, G.cap, 250, G);
+    figure(px, py, p.mode === 'walk' ? 0 : 0.42, face, p.mode !== 'walk' ? 3 : moving ? 1 : 0, 0, time, gearOf(S), 250);
     cart.position.set(cx, hAt(cx, cy), -cy); mower.position.set(mx, hAt(mx, my), -my);
     for (const c of cartParts) {
       const want = cartLv >= c.lv;
@@ -1466,7 +1552,7 @@ export function createRenderer(canvas, map, cfg) {
         k++;
         if (!S.staff[role]) continue;
         const at = role === 'clerk' ? map.counter : role === 'starter' ? map.teeRing : role === 'attendant' ? map.keys.ring : role === 'cook' ? map.snack.ring : role === 'range_hand' ? map.rangeRing : role === 'driver' ? map.places.bev_cart : role === 'marshal' ? map.places.marshal : map.mowerPark;
-        figure(at.x + (role === 'clerk' ? 0.9 : 1.1), at.y + (role === 'clerk' ? 1.5 : 0.6), 0, 0, 0, 0, time, cStaff, PANTS[0], SKINS[k % 4], cStaffCap, 230 + k);
+        figure(at.x + (role === 'clerk' ? 0.9 : 1.1), at.y + (role === 'clerk' ? 1.5 : 0.6), 0, 0, 0, 0, time, lookA(S.crew && S.crew[role] ? S.crew[role].look : 900 + k, UNIFORM), 230 + k);   // whoever holds the job, in the staff uniform
       }
     }
     /* golfers, their patience, their shots */
@@ -1539,8 +1625,7 @@ export function createRenderer(canvas, map, cfg) {
       }
     }
     for (const m of [rings, fills, shadows, bodies, heads, balls, greens, tufts]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
-    for (const m of fParts) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
-    fTorso.count = fHead.count = fCap.count = fBrim.count = nFig; fLeg.count = fArm.count = nFig * 2; fClub.count = nClub;
+    figDone(W);
     rings.count = nRing; fills.count = nFill; shadows.count = nShadow; bodies.count = nBody; heads.count = nBody; balls.count = nBall;
 
 
@@ -1595,6 +1680,8 @@ export function createRenderer(canvas, map, cfg) {
     dust(x, y, r) { dust(x, y, r || 1.4); },
     setHelpers(st, lk, nt) { stationsOf = st; looksOf = lk; if (nt) netOf = nt; },
     signs: () => ({ gate: gateSign, captured: capturedSign }),
+    /* a profile picture of somebody, by their number: a data URL, or '' where it cannot be drawn */
+    portrait(seed, uniform, size) { return portrait(seed | 0, !!uniform, size); },
     info() { const t = m => { let n = 0; if (m) m.traverse(o => { if (o.geometry) n += o.geometry.attributes.position.count / 3; }); return Math.round(n); }; return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
     lost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fn(); }); } };
 }

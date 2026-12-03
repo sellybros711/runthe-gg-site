@@ -2663,8 +2663,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "79",
-      "sha": "c90c7b3df74245e2"
+      "v": "80",
+      "sha": "e2e1532fd846549f"
     }
   },
   "football/fantasy/index.html": {
@@ -3545,8 +3545,8 @@
   },
   "course/main.js": {
     "config.js": {
-      "v": "34",
-      "sha": "be20f1d882259d2b"
+      "v": "35",
+      "sha": "f2a81a3c88af0a17"
     },
     "map.js": {
       "v": "15",
@@ -3577,8 +3577,8 @@
       "sha": "2987d27952084469"
     },
     "render.js": {
-      "v": "51",
-      "sha": "5789b4dce9bf4df0"
+      "v": "52",
+      "sha": "f018c40fab2c998c"
     },
     "story.js": {
       "v": "7",

@@ -7,7 +7,7 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=34';
+import { CONFIG, GAME } from './config.js?v=35';
 import { MAP } from './map.js?v=15';
 import { situationOf, castOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=39';
 import { holeGeom, playRounds } from './shot.js?v=2';
@@ -15,7 +15,7 @@ import { makeBot } from './bot.js?v=34';
 import { createStore } from './store.js?v=36';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=51';
+import { createRenderer } from './render.js?v=52';
 import { paperOf, beatsOf } from './story.js?v=7';
 import './land.js?v=5';   // fetched beside render.js, which uses it, not after it
 
@@ -195,6 +195,7 @@ function dayCard() {
     const RG = cfg.regulars, text = e.ev === 'hi' ? 'stopped to chat after the round. "' + c.hi + ' ' + (e.good ? RG.meet.good : RG.meet.bad) + '"'
       : e.ev === 'joined' ? 'is a regular now. "' + RG.joined + '"' : e.ev === 'happy' ? '"' + c.happy + '"' : e.ev === 'sad' ? '"' + c.sad + '"'
       : e.ev === 'arc' ? c.arc[e.n] : e.ev === 'away' ? 'Sitting out the next ' + cfg.regulars.love.awayDays + ' days.' : 'Back to give you another shot.';
+    { const url = R && R.portrait ? R.portrait(c.look | 0, false, 112) : ''; if (url) { const im = document.createElement('img'); im.src = url; im.alt = ''; li.append(im); } }
     if (e.ev === 'arc') li.append(text); else li.append(who, ' ' + text);   // a story line names them itself
     reg.append(li);
   }
@@ -564,6 +565,9 @@ $('regsBtn').addEventListener('click', () => {
     info.textContent = (reg ? 'Regular · Likes ' + RG.likes[c.likes].name : 'Familiar face') + ' · ' + (v.n === 1 ? '1 visit' : v.n + ' visits')
       + (v.off && S && S.no < v.off ? ' · Sitting out' : !reg ? ' · A regular after ' + (left === 1 ? '1 more visit' : left + ' more visits') : next ? ' · Next story at visit ' + next : '');
     const k = Math.round(v.love / 20); mood.textContent = '♥'.repeat(k) + '♡'.repeat(5 - k); mood.setAttribute('aria-label', 'Mood ' + k + ' of 5');
+    /* their face, as the course draws them */
+    const url = R && R.portrait ? R.portrait(c.look | 0, false, 112) : '';
+    if (url) { const im = document.createElement('img'); im.src = url; im.alt = ''; row.classList.add('pic'); row.append(im); }
     row.append(name, mood, info); box.append(row);
   }
   const p = document.createElement('p');
@@ -658,7 +662,9 @@ function paintCrew() {
     const f = items.find(i => i.kind === 'fire'); if (f) acts.append(crewBtn(f.name, '', true, () => { buy('fire', role); paintCrew(); }));
     $('crewSay').textContent = course.work && course.work[role] ? (course.work[role] === 1 ? '1 day on the job' : course.work[role] + ' days on the job') : '';
   }
-  $('crewFace').innerHTML = faceOf(c.look);
+  /* the portrait is the person as the course draws them (R.portrait); the drawn face only where that cannot be made */
+  { const url = R && R.portrait ? R.portrait(c.look | 0, v.mode === 'staff', 224) : '', box = $('crewFace'); box.textContent = '';
+    if (url) { const im = document.createElement('img'); im.src = url; im.alt = ''; box.append(im); } else box.innerHTML = faceOf(c.look); }
   const st = $('crewStats'); st.textContent = '';
   statRow(st, 'Speed', c.spd, 5); statRow(st, 'Attention', c.att, 5); statRow(st, 'Potential', c.pot, 10);
   const tb = $('crewTraits'); tb.textContent = '';
@@ -1052,6 +1058,7 @@ window.__course = {
   game: GAME, state: () => S, ctx: () => ctx, info: () => (R ? R.info() : null), store, art: R ? R.artReady : Promise.resolve(false),
   auto(on) { bot = on ? makeBot() : null; }, scale(n) { scale = n; },
   project(x, y, out) { return R ? R.project(x, y, out) : out; },
+  portrait(seed, uniform, size) { return R && R.portrait ? R.portrait(seed, uniform, size) : ''; },
   /* the share card's capture, for the browser check: what the gate sign said in the picture, and after it */
   async capture() { const m = await import('./share.js?v=1'); R.capture(S, ctx, m.signFor(S.brand.name)); return R.signs(); },
   look(x, y, zoom) { lookAt = x === undefined ? null : { x, y, zoom }; },
