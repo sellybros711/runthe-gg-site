@@ -662,8 +662,12 @@ async function possessions() {
     const bd = SC.build(L, null, card);
     SC.play(bd.beats, bd.ctx, { card: () => L.pending[0], choose: (n, ex) => { window.__rec.push([n, ex === undefined ? null : JSON.parse(JSON.stringify(ex))]); return C.choose(L, n, ex); }, follow: () => [], done: () => { window.__done++; } });
   }, { kind, m });
+  /* Tapped through the scene until its choices are drawn. Twelve tries of
+     120ms was a second and a half of wall time, which a loaded machine spent
+     before the scene had drawn, and the next line clicked a button that was
+     not there. Now it is the choices, or twenty seconds. */
   const toChoice = async (page) => {
-    for (let k = 0; k < 12; k++) {
+    for (const w0 = Date.now(); Date.now() - w0 < 20000;) {
       if (await page.$('#scov .sc-ch button')) return true;
       await page.evaluate(() => document.querySelector('#scov .sc-stage').click());
       await page.waitForTimeout(120);
@@ -671,6 +675,17 @@ async function possessions() {
     return !!(await page.$('#scov .sc-ch button'));
   };
   const live = (page) => page.evaluate(() => { const l = window.RTF_POSS_UI.live(); if (!l) return null; const s = l.st; return { phase: l.phase(), y: s.off[0].y, x: s.off[0].x, clock: s.clock, ball: s.ball.at, fly: !!s.ball.fly, events: s.events.map((e) => e.kind), end: s.end, ans: l.answer() }; });
+  /* THE SIM'S TIME, NOT THE WALL'S. The court steps the sim in fixed ticks,
+     but a frame is capped at 0.1 s, so on a starved machine (a slow CI
+     runner, or another suite on the same box) a second of wall time can be
+     a handful of ticks. A claim that waited 400ms and asked whether the
+     clock moved then measured the machine, not the game. These wait until
+     the sim has run n ticks (or ended), with a long wall cap. */
+  const ticksOn = (page, n) => page.evaluate((n) => new Promise((done) => {
+    const l0 = window.RTF_POSS_UI.live(), t0 = l0 ? l0.st.tick : 0, w0 = performance.now();
+    const look = () => { const l = window.RTF_POSS_UI.live(); if (!l || l.st.end || l.st.tick - t0 >= n || performance.now() - w0 > 20000) return done(l ? l.st.tick - t0 : -1); requestAnimationFrame(look); };
+    requestAnimationFrame(look);
+  }), n);
   const waitPlay = (page) => page.waitForFunction(() => { const l = window.RTF_POSS_UI.live(); return l && l.phase() === 'play'; }, null, { timeout: 8000 });
   /* THE BOT, through the page: possession.js's decent bot reads the state and
      its wish is played on the controls, a thumb on the stick, J to pass and
@@ -732,18 +747,22 @@ async function possessions() {
     lay = await page.evaluate(() => { const L = window.RTF_POSS_UI.live().layout(), pad = document.querySelector('.ps .ps-pad').getBoundingClientRect(); return { left: (L.ox - 25 * L.S) / L.dpr, right: (L.ox + 25 * L.S) / L.dpr, bottom: (L.oy + 47 * L.S * L.F) / L.dpr, top: (L.oy + (4 * L.S * L.F) - 12.6 * L.V) / L.dpr, padTop: pad.top, w: innerWidth, hud: document.querySelector('.ps .ps-hud').getBoundingClientRect().bottom, R: L.R, dpr: L.dpr }; });
     ok(lay.left >= 0 && lay.right <= lay.w && lay.top >= lay.hud - 1 && lay.bottom <= lay.padTop, `14 the whole half court is on the screen and none of it is under the controls (${Math.round(lay.left)}..${Math.round(lay.right)} across, ${Math.round(lay.top)}..${Math.round(lay.bottom)} down, controls from ${Math.round(lay.padTop)})`);
     ok(Number.isInteger(lay.R) && lay.R >= 1, `14 a cell is a whole number of device pixels (${lay.R} at ${lay.dpr}x)`);
-    kits = await page.evaluate(() => window.RTF_POSS_UI.live().kits());
-    ok(kits.def.faceless && kits.mates.every((k, i) => k.faceless || !window.RTF_POSS_UI.live().st.spec.mates[i].real) && !kits.me.faceless, '14 every defender and every real teammate is faceless; you are drawn as you');
+    /* Who is real is read in the page, beside the kits. It was read in node,
+       where there is no window, and only reached when a teammate had a face
+       (an invented one), so it threw now and then rather than checking. */
+    kits = await page.evaluate(() => { const l = window.RTF_POSS_UI.live(), k = l.kits(); k.real = l.st.spec.mates.map((m) => !!(m && m.real)); return k; });
+    const faced = kits.mates.map((k, i) => k.faceless ? null : (kits.real[i] ? 'real' : 'invented')).filter(Boolean);
+    ok(kits.real.length === kits.mates.length && kits.def.faceless && kits.mates.every((k, i) => k.faceless || !kits.real[i]) && !kits.me.faceless, `14 every defender and every real teammate is faceless; you are drawn as you (faces on: ${faced.join(', ') || 'none'})`);
     }
     a = await live(page);
-    await page.keyboard.down('ArrowUp'); await page.waitForTimeout(600); await page.keyboard.up('ArrowUp');
+    await page.keyboard.down('ArrowUp'); await ticksOn(page, 36); await page.keyboard.up('ArrowUp');
     k1 = await live(page);
     const zb = await page.evaluate(() => { const r = document.querySelector('.ps .ps-zone').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
-    await page.mouse.move(zb.x, zb.y); await page.mouse.down(); await page.mouse.move(zb.x + 55, zb.y, { steps: 4 }); await page.waitForTimeout(500);
+    await page.mouse.move(zb.x, zb.y); await page.mouse.down(); await page.mouse.move(zb.x + 55, zb.y, { steps: 4 }); await ticksOn(page, 30);
     k2 = await live(page);
     await page.mouse.up();
     await page.keyboard.down('Space'); await page.waitForTimeout(700); await page.keyboard.up('Space');
-    await page.waitForTimeout(60);
+    await ticksOn(page, 3);
     s1 = await live(page);
     rec1 = await page.evaluate(() => window.__rec);
     const lost = s1 && s1.end && s1.end.kind === 'turnover' ? s1.end : null;   /* stripped or out before the release */
@@ -770,7 +789,7 @@ async function possessions() {
     await page.click('#scov .ps-go');
     await waitPlay(page);
     await page.click('.ps .ps-pass');
-    await page.waitForTimeout(80);
+    await ticksOn(page, 3);
     const p1 = await live(page);
     ok(p1 && p1.events.includes('pass') && (p1.fly || p1.ball > 0 || p1.end), `14 Pass sends the ball to a teammate (${p1 && p1.events.join(',')})`);
     await page.waitForSelector('.ps .ps-end:not([hidden])', { timeout: 9000 });
@@ -785,7 +804,7 @@ async function possessions() {
     await page.evaluate(() => document.querySelector('#scov .sc-ch button').click());
     await waitPlay(page);
     await page.evaluate(() => document.querySelector('#scov .ct-go').click());
-    await page.waitForTimeout(80);
+    await ticksOn(page, 3);
     const c1 = await live(page);
     ok(c1 && c1.end && c1.end.kind === 'shot', `14 a bare click on Shoot, the way the walkers press, takes the shot (${c1 && c1.end && c1.end.kind})`);
     await page.waitForSelector('.ps .ps-end:not([hidden])', { timeout: 8000 });
@@ -798,10 +817,17 @@ async function possessions() {
       await toChoice(page);
       const opt = await page.evaluate(() => ({ ask: !!document.querySelector('#scov .ps-ask'), first: (document.querySelector('#scov .sc-ch button') || {}).textContent || '' }));
       await page.evaluate(() => document.querySelector('#scov .sc-ch button').click());
+      /* Pressed from inside the page, on the first frame the button shows.
+         Polled from node every 100ms, a loaded machine let the moment's own
+         window close between two looks, and it answered itself unpressed. */
       let pressed = 0;
-      for (let k = 0; k < 120 && !(await page.evaluate(() => window.__rec.length >= 1)); k++) {
-        pressed += await page.evaluate(() => { const g = document.querySelector('#scov .ct-go'); if (g && g.offsetParent) { g.click(); return 1; } return 0; });
-        await page.waitForTimeout(100);
+      for (let k = 0; k < 30 && !(await page.evaluate(() => window.__rec.length >= 1)); k++) {
+        pressed += await page.evaluate(() => new Promise((done) => {
+          const w0 = performance.now();
+          const look = () => { if (window.__rec.length >= 1) return done(0); const g = document.querySelector('#scov .ct-go'); if (g && g.offsetParent) { g.click(); return done(1); } if (performance.now() - w0 > 5000) return done(0); requestAnimationFrame(look); };
+          look();
+        }));
+        await page.waitForTimeout(50);
       }
       const r = await page.evaluate(() => ({ rec: window.__rec, ps: !!document.querySelector('.ps') }));
       ok(!opt.ask && /Play it straight/.test(opt.first) && pressed >= 1 && r.rec.length === 1 && r.rec[0][1] && Number.isFinite(r.rec[0][1].touch) && !r.ps, `14 ${m}: still the card's own answers and one press on the court (${pressed} press, ${JSON.stringify(r.rec[0])})`);
@@ -820,7 +846,7 @@ async function possessions() {
       await o.page.waitForSelector('.ps[data-kind="' + kind + '"]', { timeout: 30000 });
       const before = await o.page.evaluate(() => ({ save: localStorage.getItem(window.RTF_CAREER_UI.KEY), hash: location.hash }));
       await waitPlay(o.page);
-      const c0 = await live(o.page); await o.page.waitForTimeout(400); const c2 = await live(o.page);
+      const c0 = await live(o.page); await ticksOn(o.page, 24); const c2 = await live(o.page);
       const r = await botPlay(o.page);
       times.push(r.ms);
       await o.page.waitForTimeout(50);
@@ -849,7 +875,7 @@ async function possessions() {
       /* a tapped move reaches the sim: its event appears */
       const id = await o.page.evaluate(() => document.querySelector('.ps .ps-mv0').getAttribute('data-mv'));
       await o.page.evaluate(() => { const b = document.querySelector('.ps .ps-mv0'); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 3 })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 3 })); });
-      await o.page.waitForTimeout(120);
+      await ticksOn(o.page, 4);
       const ev = await o.page.evaluate(() => { const l = window.RTF_POSS_UI.live(); return l ? { ev: l.st.events.map((e) => e.kind), end: l.st.end && l.st.end.how, cd: getComputedStyle(document.querySelector('.ps .ps-mv0')).getPropertyValue('--cd') } : null; });
       ok(ev && (ev.ev.includes(id) || ev.end === 'charge'), `14 ${pos}: a tap on ${id} reaches the sim (${ev && ev.ev.join(',')})`);
       ok(ev && (+ev.cd > 0 || ev.end), `14 ${pos}: and its button shows it cooling down (${ev && ev.cd})`);
@@ -862,7 +888,7 @@ async function possessions() {
       await o.page.waitForSelector('.ps', { timeout: 30000 });
       await waitPlay(o.page);
       await o.page.keyboard.press('r');
-      await o.page.waitForTimeout(100);
+      await ticksOn(o.page, 4);
       const ev = await o.page.evaluate(() => window.RTF_POSS_UI.live().st.events.map((e) => e.kind));
       ok(ev.includes('stepback'), `14 R is a guard's step back (${ev.join(',')})`);
       await o.ctx.close();
@@ -877,11 +903,14 @@ async function possessions() {
         const st = window.RTF_POSS_UI.live().st, t0 = st.tick, x0 = st.off[0].x;
         zone.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 9, clientX: cx, clientY: cy, bubbles: true, cancelable: true, pointerType: 'touch' }));
         zone.dispatchEvent(new PointerEvent('pointermove', { pointerId: 9, clientX: cx + 30, clientY: cy, bubbles: true, cancelable: true, pointerType: 'touch' }));
+        /* counted in frames the player sees, not milliseconds: a starved
+           machine stretches a frame, it does not make the stick slower */
         const t1 = performance.now();
-        const look = () => { if (st.off[0].vx > 2) return done({ ticks: st.tick - t0, ms: performance.now() - t1, vx: st.off[0].vx }); if (performance.now() - t1 > 500) return done({ ticks: st.tick - t0, ms: 999, vx: st.off[0].vx }); requestAnimationFrame(look); };
+        let frames = 0;
+        const look = () => { frames++; if (st.off[0].vx > 2) return done({ ticks: st.tick - t0, frames, ms: performance.now() - t1, vx: st.off[0].vx }); if (frames > 60 || performance.now() - t1 > 20000) return done({ ticks: st.tick - t0, frames: 999, ms: performance.now() - t1, vx: st.off[0].vx }); requestAnimationFrame(look); };
         requestAnimationFrame(look);
       }));
-      ok(r.ms < 80, `14 a push on the stick moves him at once (${r.ticks} ticks, ${Math.round(r.ms)}ms, ${r.vx.toFixed(1)} ft/s)`);
+      ok(r.frames <= 4, `14 a push on the stick moves him at once (${r.frames} frames, ${r.ticks} ticks, ${Math.round(r.ms)}ms, ${r.vx.toFixed(1)} ft/s)`);
       await o.ctx.close();
     }
   }
