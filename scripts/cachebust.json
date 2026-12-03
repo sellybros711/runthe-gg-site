@@ -2369,8 +2369,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "40",
-      "sha": "64d2d44ef0883eb6"
+      "v": "41",
+      "sha": "92bd7cd7767fe038"
     }
   },
   "baseball/index.html": {
@@ -3515,28 +3515,32 @@
   },
   "bar/main.js": {
     "config.js": {
-      "v": "24",
-      "sha": "784ee46944f5d5c2"
+      "v": "25",
+      "sha": "318beb0f2ac2b122"
     },
     "map.js": {
       "v": "11",
       "sha": "2d2337288558c0bd"
     },
+    "snap.js": {
+      "v": "1",
+      "sha": "2868315c743ec4c4"
+    },
     "sim.js": {
-      "v": "24",
+      "v": "25",
       "sha": "4ad8b75730f2a0d6"
     },
     "bot.js": {
-      "v": "22",
-      "sha": "1e0c4ccee914236f"
+      "v": "23",
+      "sha": "ee5670049da1cc4f"
     },
     "store.js": {
-      "v": "16",
-      "sha": "a005624599fe60ea"
+      "v": "17",
+      "sha": "a65e58cb20aea8e5"
     },
     "render.js": {
-      "v": "26",
-      "sha": "73f95a5c3bf68b46"
+      "v": "27",
+      "sha": "e5f8e5a37ec00995"
     },
     "sound.js": {
       "v": "2",
@@ -3673,6 +3677,24 @@
       "sha": "ae2875ec287a6b01"
     }
   },
+  "bar/snap.js": {
+    "people.js": {
+      "v": "7",
+      "sha": "b4571d140caa5caf"
+    },
+    "look.js": {
+      "v": "2",
+      "sha": "04b59e8528027f00"
+    },
+    "room.js": {
+      "v": "14",
+      "sha": "a7fb70fa51dae8ef"
+    },
+    "render.js": {
+      "v": "27",
+      "sha": "e5f8e5a37ec00995"
+    }
+  },
   "bar/sim.js": {
     "rng.js": {
       "v": "1",
@@ -3685,28 +3707,28 @@
   },
   "bar/bot.js": {
     "sim.js": {
-      "v": "24",
+      "v": "25",
       "sha": "4ad8b75730f2a0d6"
     }
   },
   "bar/store.js": {
     "sim.js": {
-      "v": "24",
+      "v": "25",
       "sha": "4ad8b75730f2a0d6"
     }
   },
   "bar/render.js": {
     "room.js": {
-      "v": "13",
+      "v": "14",
       "sha": "a7fb70fa51dae8ef"
     },
     "people.js": {
-      "v": "6",
-      "sha": "29ef6a7c19c449f6"
+      "v": "7",
+      "sha": "b4571d140caa5caf"
     },
     "pov.js": {
-      "v": "22",
-      "sha": "81e8c49027b895fb"
+      "v": "23",
+      "sha": "afd7b2e66b61240e"
     },
     "bottles.js": {
       "v": "1",
@@ -3839,7 +3861,7 @@
   },
   "bar/pov.js": {
     "room.js": {
-      "v": "13",
+      "v": "14",
       "sha": "a7fb70fa51dae8ef"
     },
     "look.js": {
@@ -3847,8 +3869,8 @@
       "sha": "04b59e8528027f00"
     },
     "people.js": {
-      "v": "6",
-      "sha": "29ef6a7c19c449f6"
+      "v": "7",
+      "sha": "b4571d140caa5caf"
     },
     "bottles.js": {
       "v": "1",

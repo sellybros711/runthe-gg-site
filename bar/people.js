@@ -25,6 +25,7 @@ import { clone as cloneSkinned } from '/assets/vendor/three-0.180.0/addons/utils
 const BODIES = ['character-medium', 'character-feminine', 'character-large', 'character-small'];
 const HEAD = 1.3;            // every head, this many times the feminine body's as made
 let models = null, loading = null;
+export const peopleReady = () => !!models;
 function loadModels() {
   if (!loading) loading = Promise.all(BODIES.map(b => new GLTFLoader().loadAsync('/bar/models/' + b + '.glb?v=1'))).then(list => { models = list; }).catch(() => {});
   return loading;

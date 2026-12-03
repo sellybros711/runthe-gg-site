@@ -12,12 +12,13 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=24';
+import { CONFIG, GAME } from './config.js?v=25';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=11';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu } from './sim.js?v=24';
-import { makeBot } from './bot.js?v=22';
-import { createStore } from './store.js?v=16';
-import { createRenderer, wearOpts } from './render.js?v=26';
+import { createSnap } from './snap.js?v=1';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu } from './sim.js?v=25';
+import { makeBot } from './bot.js?v=23';
+import { createStore } from './store.js?v=17';
+import { createRenderer, wearOpts } from './render.js?v=27';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -587,8 +588,22 @@ $('resetBtn').addEventListener('click', async () => {
 });
 
 /* a row in a list: a piece, a style, a drink, a look */
+/* the price on the right is a pill: amber to buy, green when it is yours or on, grey when it is out of reach,
+   a padlock when it is locked. `swatch` is a colour, or an icon (svg or a picture) when it starts with '<'. */
+const DONE = /^(On|Hired|Built|Placed|Trained|Booked|Full|Coming|Ready|Wearing)$/;
+const SVG_LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
+const SVG_CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const priceState = (price, disabled) => price === 'Locked' || price === 'Not yet' ? 'lock' : DONE.test(price) ? 'done' : disabled ? 'cant' : 'buy';
+const pricePill = (price, st) => '<em class="price ' + st + '">' + (st === 'lock' ? SVG_LOCK : st === 'done' ? SVG_CHECK : '') + '<span>' + price + '</span></em>';
+const picOf = (swatch) => swatch == null || swatch === '' ? '' : swatch[0] === '<' ? '<i class="ic">' + swatch + '</i>' : '<i class="sw" style="background:' + swatch + '"></i>';
 function itemRow(label, sub, price, attrs, disabled, swatch) {
-  return '<button class="item' + (disabled ? ' locked' : '') + '" ' + attrs + (disabled ? ' aria-disabled="true"' : '') + '>' + (swatch ? '<i class="sw" style="background:' + swatch + '"></i>' : '') + '<span><b>' + label + '</b><small>' + sub + '</small></span><em>' + price + '</em></button>';
+  const st = priceState(price, disabled);
+  return '<button class="item ' + st + (disabled ? ' locked' : '') + '" ' + attrs + (disabled ? ' aria-disabled="true"' : '') + '>' + picOf(swatch) + '<span><b>' + label + '</b><small>' + sub + '</small></span>' + pricePill(price, st) + '</button>';
+}
+/* a card in a grid: a picture on top (a rendered piece, a swatch, an icon), the name, a line, the price */
+function itemCard(label, sub, price, attrs, disabled, pic) {
+  const st = priceState(price, disabled);
+  return '<button class="item card2 ' + st + (disabled ? ' locked' : '') + '" ' + attrs + (disabled ? ' aria-disabled="true"' : '') + '><i class="pic">' + (pic || '') + '</i><span><b>' + label + '</b><small>' + sub + '</small></span>' + pricePill(price, st) + '</button>';
 }
 /* YOUR LOOK as rows: in Decorate after close, and on the home screen before the night opens. Feats hand you some;
    some cost once. */
@@ -606,12 +621,27 @@ function wearRows() {
 }
 
 /* ---------------------------------------------------------------- DECORATE */
+/* pictures for the screens that are not the game: portraits and pieces (snap.js) */
+const snap = createSnap(CONFIG);
 const deco = (() => {
   const el = $('deco'), list = $('decoList'), tabs = $('decoTabs'), slotsEl = $('slots');
   let open = false, tab = 'room', mode = null, line = 'tap0', findFor = null, letGo = null;   // mode: { kind: 'place', id, gx, gy, rot, uid? } or { kind: 'hang', id, uid? }
   const TABS = [['room', 'Room'], ['staff', 'Staff'], ['events', 'Events'], ['menu', 'Menu'], ['seats', 'Seats'], ['floor', 'Decor'], ['wall', 'Walls'], ['look', 'Look']];
-  tabs.innerHTML = TABS.map(([k, n]) => '<button data-tab="' + k + '">' + n + '</button>').join('');
-  tabs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; mode = null; render(); });
+  /* each tab has its icon and its own title over the list */
+  const TI = (d) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+  const TAB_ICON = {
+    room: TI('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'),
+    staff: TI('<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/>'),
+    events: TI('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+    menu: TI('<path d="M7 3h10l-1.5 17h-7z"/><path d="M7.6 9h8.8"/>'),
+    seats: TI('<path d="M7 4h10v8H7z"/><path d="M5 12h14v3H5zM7 15v6M17 15v6"/>'),
+    floor: TI('<path d="M8 21h8l-1-6H9z"/><path d="M12 15c0-4-4-5-6-9 4 0 6 2 6 5 0-3 2-6 6-6-1 4-5 5-6 10"/>'),
+    wall: TI('<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 16l5-5 4 4 3-3 4 4"/><circle cx="15.5" cy="8.5" r="1.4"/>'),
+    look: TI('<path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3c-.5 2-2 3-4 3s-3.5-1-4-3z"/>'),
+  };
+  const TITLES = { room: 'Your pub', staff: 'Your staff', events: 'This week', menu: 'The menu', seats: 'Seats', floor: 'Decor', wall: 'Walls', look: 'The look' };
+  tabs.innerHTML = TABS.map(([k, n]) => '<button data-tab="' + k + '">' + TAB_ICON[k] + '<span>' + n + '</span></button>').join('');
+  tabs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (tab !== b.dataset.tab) list.scrollTop = 0; tab = b.dataset.tab; mode = null; render(); });
   $('decoBtn').addEventListener('click', () => { open = true; mode = null; el.classList.add('on'); document.body.classList.add('decorating'); render(); });
   $('decoClose').addEventListener('click', () => api.close());
   const cash = () => cashNow(S);
@@ -645,35 +675,41 @@ const deco = (() => {
   const bars = (role, st) => '<span class="stats">' + CONFIG.hires[role].stats.map(k => '<span class="st"><i>' + R.names[k] + '</i><u><s style="width:' + st[k] * 10 + '%"></s></u><b>' + st[k] + '</b></span>').join('') + '</span>';
   const traits = (st) => { const t = []; for (const k in st) { if (st[k] >= R.goodAt) t.push('<i class="good">' + R.good[k] + '</i>'); else if (st[k] <= R.badAt) t.push('<i class="bad">' + R.bad[k] + '</i>'); } return t.length ? '<span class="traits">' + t.join(' ') + '</span>' : ''; };
   const does = (role) => { const h = CONFIG.hires[role]; return h.stats.map(k => R.names[k] + ' ' + h.does[k]).join('. ') + '.'; };
+  /* the clothes a hire works in: the same as they wear in the room (render.js) */
+  const UNIFORM = { server: { shirt: 0xb8262b, apron: true }, bartender: { shirt: 0x24508f, apron: true }, security: { shirt: 0x111111, apron: false }, barback: { shirt: 0x3f6b3a, apron: true }, cook: { shirt: 0xf3efe6, apron: true } };
+  const uniform = (role) => ({ ...UNIFORM[role], pants: 0x1c1c1c });
+  const portrait = (look, opts, cls) => '<img class="snapImg ' + (cls || '') + '" alt="" data-snap="' + snap.personKey(look, opts) + '">';
+  const roleLook = (role) => ({ server: 9001, bartender: 9002, security: 9003, barback: 9004, cook: 9005 })[role];
   function staffRows() {
     const out = [], ch = S.chapter, L = S.applicants;
-    out.push('<p class="note">Run an ad to find a hire. A better ad brings better people. Each one asks their own fee and wage.</p>');
+    out.push('<p class="note">Post a job to find a hire. A better ad brings better people. Each one asks their own fee and wage.</p>');
     for (const id in CONFIG.hires) {
       const h = CONFIG.hires[id], have = !!S.hires[id];
-      out.push('<h4>' + h.name + '</h4>');
       if (have) {
-        const c = S.crew[id], st = crewStats(CONFIG, S.crew, id);
-        out.push('<div class="cand on"><span><b>' + (c ? c.name : 'Your ' + h.name.toLowerCase()) + '</b><small>' + h.blurb + ' Paid ' + money(wageOf(CONFIG, S.crew, id)) + ' a night.</small>' + bars(id, st) + traits(st) + '</span></div>');
-        const T = CONFIG.train[id];
-        if (T) { const done = S.hires[id] > 1; out.push(row('Train ' + (c ? c.name : 'them'), done ? 'Trained. ' + T.blurb : T.blurb, done ? 'Trained' : money(T.cost), 'data-train="' + id + '"', done || cash() < T.cost)); }
-        out.push(row(letGo === id ? 'Tap again to let them go' : 'Let ' + (c ? c.name : 'them') + ' go', 'Frees the job for someone new. The fee is not paid back.', letGo === id ? 'Sure?' : 'Let go', 'data-fire="' + id + '"', false));
+        const c = S.crew[id], st = crewStats(CONFIG, S.crew, id), nm = c ? c.name : 'Your ' + h.name.toLowerCase();
+        out.push('<div class="staff on"><div class="sPic">' + portrait(c ? c.look : roleLook(id), uniform(id)) + '</div><div class="sMain"><small class="role">' + h.name + (S.hires[id] > 1 ? ' · Trained' : '') + '</small><b>' + nm + '</b>' +
+          '<span class="wage">' + money(wageOf(CONFIG, S.crew, id)) + ' a night</span>' + bars(id, st) + '</div></div>');
+        const T = CONFIG.train[id], acts = [];
+        if (T) { const done = S.hires[id] > 1; acts.push(row(done ? 'Trained' : 'Train ' + (c ? c.name : 'them'), T.blurb, done ? 'Trained' : money(T.cost), 'data-train="' + id + '"', done || cash() < T.cost)); }
+        acts.push(row(letGo === id ? 'Tap again to let them go' : 'Let ' + (c ? c.name : 'them') + ' go', 'Frees the job. The fee is not paid back.', letGo === id ? 'Sure?' : 'Let go', 'data-fire="' + id + '"', false));
+        out.push('<div class="acts">' + acts.join('') + '</div>');
         continue;
       }
       const later_ = (h.chapter || 1) > ch, needs = h.needs && !S.built[h.needs];
       const hn = needsOf(CONFIG, h.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive())), short = hn.some(n => !n.ok);
-      if (later_ || needs || short) {
-        const sub = later_ ? 'Opens in Chapter ' + h.chapter + ': ' + chapterName(CONFIG, h.chapter) + '.' : needs ? 'Needs the ' + CONFIG.economy.upgrades[h.needs].name.toLowerCase() + '.' : h.blurb + checklist(hn);
-        out.push(row('Find a ' + h.name.toLowerCase(), sub, 'Locked', '', true));
-        continue;
-      }
-      out.push(row('Find a ' + h.name.toLowerCase(), h.blurb + ' ' + does(id), findFor === id ? 'Close' : 'Find', 'data-find="' + id + '"', false));
-      if (findFor === id) for (const ad in R.ads) {
-        const A = R.ads[ad], soon = (A.chapter || 1) > ch;
-        out.push(row(A.name, (soon ? 'Opens in Chapter ' + A.chapter + '. ' : A.blurb + ' ') + A.n + ' applicants, rated ' + A.lo + '-' + A.hi + '.', soon ? 'Locked' : money(A.cost), 'data-ad="' + id + ':' + ad + '"', soon || cash() < A.cost, null));
-      }
-      if (L && L.role === id) {
-        out.push('<h5>Applicants from the ' + R.ads[L.ad].name.toLowerCase() + '</h5>');
-        L.list.forEach((c, k) => out.push('<button class="item cand' + (cash() < c.fee ? ' locked' : '') + '" data-pick="' + id + ':' + k + '"' + (cash() < c.fee ? ' aria-disabled="true"' : '') + '><span><b>' + c.name + '</b><small>Wants ' + money(c.wage) + ' a night.</small>' + bars(id, c.st) + traits(c.st) + '</span><em>Hire<br>' + money(c.fee) + '</em></button>'));
+      const shut = later_ || needs || short;
+      const why = later_ ? 'Opens in Chapter ' + h.chapter + ': ' + chapterName(CONFIG, h.chapter) + '.' : needs ? 'Needs the ' + CONFIG.economy.upgrades[h.needs].name.toLowerCase() + '.' : h.blurb + checklist(hn);
+      out.push('<div class="staff open' + (shut ? ' shut' : '') + '"><div class="sPic empty">' + TAB_ICON.staff + '</div><div class="sMain"><small class="role">Open job</small><b>' + h.name + '</b><small>' + (shut ? why : h.blurb + ' ' + does(id)) + '</small></div></div>');
+      if (shut) continue;
+      const list_ = L && L.role === id ? L.list : null;
+      if (list_) out.push('<button class="item see buy" data-see="' + id + '"><span><b>See ' + list_.length + ' applicant' + (list_.length > 1 ? 's' : '') + '</b><small>From the ' + R.ads[L.ad].name.toLowerCase() + '.</small></span>' + pricePill('Open', 'buy') + '</button>');
+      out.push(row(findFor === id ? 'Close' : list_ ? 'Post a new ad' : 'Post a job', 'Pick where to post it. A new ad replaces the list.', findFor === id ? 'Close' : 'Post', 'data-find="' + id + '"', false));
+      if (findFor === id) {
+        const ADI = { sign: '🪧', paper: '📰', online: '💻', agency: '🤝' };
+        out.push('<div class="ads">' + Object.keys(R.ads).map(ad => {
+          const A = R.ads[ad], soon = (A.chapter || 1) > ch;
+          return itemCard(A.name, (soon ? 'Opens in Chapter ' + A.chapter + '.' : A.blurb) + '<span class="adMeta">' + A.n + ' applicants · rated ' + A.lo + '-' + A.hi + '</span>' + stars(A.lo, A.hi), soon ? 'Locked' : money(A.cost), 'data-ad="' + id + ':' + ad + '"', soon || cash() < A.cost, '<span class="emo">' + ADI[ad] + '</span>');
+        }).join('') + '</div>');
       }
     }
     /* GLASSES: buy more of a kind while the shelves have room */
@@ -683,15 +719,64 @@ const deco = (() => {
     out.push('<p class="note">Your shelves hold ' + space + ' extra sets of each glass. Every room you add holds ' + CONFIG.glasses.buy.perRoom + ' more.</p>');
     for (const g of kinds) {
       const G = CONFIG.glasses.racks[g], n = S.glassBuy[g] || 0, full = n >= space;
-      out.push(row(G.one, rackSize(CONFIG, S.built, g, S.glassBuy) + ' on the rack. ' + (full ? 'The shelf is full.' : n + ' of ' + space + ' extra sets.'), full ? 'Full' : '+' + CONFIG.glasses.buy.n + ' · ' + money(G.cost), 'data-glass="' + g + '"', full || cash() < G.cost));
+      out.push(row(G.one, rackSize(CONFIG, S.built, g, S.glassBuy) + ' on the rack. ' + (full ? 'The shelf is full.' : n + ' of ' + space + ' extra sets.') + '<span class="meter">' + '<i></i>'.repeat(n) + '<u></u>'.repeat(Math.max(0, space - n)) + '</span>', full ? 'Full' : '+' + CONFIG.glasses.buy.n + ' · ' + money(G.cost), 'data-glass="' + g + '"', full || cash() < G.cost, ICON.empties()));
     }
     return out;
   }
+  /* THE HIRE SCREEN (the owner, 2026-12-03, of Game Dev Story's: "a good layout and I like it"). One applicant at a
+     time: their name and wage up top, their portrait, their ratings as bars with the number, an overall bar, what
+     they say, the fee, and Hire. Arrows or a swipe page through the list; the dots show where you are. */
+  const hire = (() => {
+    const H = $('hire'); let role = null, at = 0, key = '';
+    const SI = { speed: '<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>', skill: '<svg viewBox="0 0 24 24"><path d="M7 3h10l-1.5 17h-7z" fill="currentColor"/></svg>', charm: '<svg viewBox="0 0 24 24"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z" fill="currentColor"/></svg>' };
+    const saysOf = (c) => { const k = Object.keys(c.st).sort((a, b) => c.st[b] - c.st[a])[0], avg = Object.values(c.st).reduce((a, b) => a + b, 0) / Object.keys(c.st).length; const L = R.says[avg < 4 ? 'green' : k]; return L[c.look % L.length]; };
+    let wait = 0;
+    function draw() {
+      const A = S.applicants;
+      /* a new ad lands on the next step of the sim: wait for it a moment before giving up */
+      if (!A || A.role !== role) { if (role && wait++ < 12) setTimeout(draw, 100); else close(); return; }
+      wait = 0;
+      const list = A.list, n = list.length; at = Math.max(0, Math.min(n - 1, at));
+      const c = list[at], h = CONFIG.hires[role], ks = h.stats, avg = ks.reduce((a, k) => a + c.st[k], 0) / ks.length, can = cash() >= c.fee;
+      $('hireTitle').textContent = 'Hire ' + an(h.name.toLowerCase());
+      $('hireSub').textContent = 'From the ' + R.ads[A.ad].name.toLowerCase() + ' · ' + money(cash()) + ' in the till';
+      $('hireCard').innerHTML =
+        '<div class="apTop"><div class="apName"><b>' + c.name + '</b><small>' + h.name + ' · ' + (at + 1) + ' of ' + n + '</small></div><div class="apWage"><small>Wage</small><b>' + money(c.wage) + '</b><small>a night</small></div></div>' +
+        '<div class="apBody"><div class="apPic">' + portrait(c.look, {}, 'big') + '<span class="apLvl">' + avg.toFixed(1) + '</span></div>' +
+        '<div class="apStats">' + ks.map(k => '<div class="apSt ' + k + '"><i>' + SI[k] + '</i><span><small>' + R.names[k] + '</small><em>' + h.does[k] + '</em></span><b>' + c.st[k] + '</b><u><s style="width:' + c.st[k] * 10 + '%"></s></u></div>').join('') + '</div></div>' +
+        '<div class="apPow"><small>Overall</small><u><s style="width:' + avg * 10 + '%"></s></u></div>' +
+        '<p class="apSay">“' + saysOf(c) + '”</p>' + traits(c.st) +
+        '<div class="apDeal"><span><small>Signing fee</small><b>' + money(c.fee) + '</b></span><button class="btn" id="hireBtn"' + (can ? '' : ' disabled') + '>' + (can ? 'Hire ' + c.name : 'Not enough cash') + '</button></div>';
+      $('hireDots').innerHTML = list.map((_, i) => '<i class="' + (i === at ? 'on' : '') + '"></i>').join('');
+      $('hirePrev').disabled = at === 0; $('hireNext').disabled = at === n - 1;
+      snap.fill($('hireCard'));
+      $('hireBtn').addEventListener('click', () => { const r0 = role; command(S, 'hire', role, at); close(); setTimeout(() => { if (S.hires[r0]) banner((S.crew[r0] ? S.crew[r0].name : CONFIG.hires[r0].name) + ' is hired!'); render(); }, 150); });
+    }
+    function show(r, i) { role = r; at = i || 0; wait = 0; H.classList.add('on'); document.body.classList.add('hiring'); setTimeout(draw, 60); }
+    function close() { H.classList.remove('on'); document.body.classList.remove('hiring'); role = null; }
+    const go = (d) => { at += d; draw(); };
+    $('hirePrev').addEventListener('click', () => go(-1)); $('hireNext').addEventListener('click', () => go(1));
+    $('hireBack').addEventListener('click', () => { close(); render(); });
+    /* a swipe pages too */
+    let sx = null;
+    $('hireCard').addEventListener('pointerdown', (e) => { sx = e.clientX; });
+    $('hireCard').addEventListener('pointerup', (e) => { if (sx == null) return; const d = e.clientX - sx; sx = null; if (Math.abs(d) > 50 && S.applicants) { const n = S.applicants.list.length; if (d < 0 && at < n - 1) go(1); else if (d > 0 && at > 0) go(-1); } });
+    return { show, close, open: () => !!role };
+  })();
+  /* the level an ad brings, as five stars: the low end solid, up to the high end outlined */
+  const stars = (lo, hi) => '<span class="stars">' + [1, 2, 3, 4, 5].map(k => '<i class="' + (k * 2 <= lo ? 'f' : k * 2 - 1 <= hi ? 'h' : '') + '">★</i>').join('') + '</span>';
   const SURF = { floor: 'Floor', walls: 'Walls', bartop: 'Bar top', stools: 'Stools', neon: 'Neon', lamps: 'Lamps' };
   function render() {
-    for (const b of tabs.children) b.classList.toggle('on', b.dataset.tab === tab);
+    for (const b of tabs.children) {
+      b.classList.toggle('on', b.dataset.tab === tab);
+      /* the open tab slides into view when the row scrolls */
+      if (b.dataset.tab === tab && tabs.scrollWidth > tabs.clientWidth) tabs.scrollTo({ left: b.offsetLeft - (tabs.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
+    }
     $('decoCash').textContent = money(cash());
-    $('decoVibe').innerHTML = vibeMeter();
+    $('decoTitle').textContent = TITLES[tab] || 'Your pub';
+    /* the vibe meter where what you pick changes it: the room, the menu and the look */
+    $('decoVibe').innerHTML = tab === 'staff' || tab === 'events' ? '' : vibeMeter();
+    list.classList.toggle('grid', tab === 'seats' || tab === 'floor' || tab === 'wall');
     const L = S.layout, out = [];
     if (tab === 'room') {
       for (const id in CONFIG.expand) {
@@ -748,15 +833,18 @@ const deco = (() => {
       out.push('<p class="hintp">One event a night. Big nights come once a week from Chapter 2.</p>');
     } else if (tab === 'look') {
       /* YOU first: what you wear behind the bar */
-      out.push('<h4>You</h4>', ...wearRows());
+      const you = { ...wearOpts(CONFIG, L.me), pants: 0x22252b };
+      out.push('<div class="youCard">' + portrait(ME_LOOK, you, 'youPic') + '<span><small>Behind the bar</small><b>You</b><small>Change what you wear. Guests see it.</small></span></div>', ...wearRows());
       out.push('<h4>The pub</h4>');
       for (const k in CONFIG.styles) {
         out.push('<h4>' + SURF[k] + '</h4>');
+        const cards = [];
         for (const id in CONFIG.styles[k]) {
           const s = CONFIG.styles[k][id], cur = L.styles[k] === id, owned = ownsStyle(S, CONFIG, k, id), locked = s.unlock && !S.feats.includes(s.unlock);
-          const sub = (locked ? 'Locked. ' + CONFIG.feats[s.unlock].text : cur ? 'In use.' : owned ? 'Yours. Free to switch.' : '') + ' ' + tagLine(s.tags);
-          out.push(row(s.name, sub, cur ? 'On' : locked ? 'Locked' : owned ? 'Use' : money(s.cost), 'data-style="' + k + ':' + id + '"', cur || locked || (!owned && cash() < s.cost), SW[k][id]));
+          const sub = (locked ? 'Locked. ' + CONFIG.feats[s.unlock].text : cur ? 'In use.' : owned ? 'Yours.' : '') + ' ' + tagLine(s.tags);
+          cards.push(itemCard(s.name, sub, cur ? 'On' : locked ? 'Locked' : owned ? 'Use' : money(s.cost), 'data-style="' + k + ':' + id + '"', cur || locked || (!owned && cash() < s.cost), '<i class="sw" style="background:' + SW[k][id] + '"></i>'));
         }
+        out.push('<div class="grid3">' + cards.join('') + '</div>');
       }
     } else {
       const cat = tab === 'seats' ? 'seat' : tab === 'floor' ? 'floor' : 'wall';
@@ -764,11 +852,14 @@ const deco = (() => {
         const d = CONFIG.items[id]; if (d.cat !== cat) continue;
         const locked = !itemUnlocked(S, CONFIG, id), maxed = d.max && L.items.filter(o => o.id === id).length >= d.max;
         const sub = locked ? (d.unlock ? 'Locked. ' + CONFIG.feats[d.unlock].text : 'Opens in Chapter ' + d.chapter + '.') : (d.seats ? 'Seats ' + d.seats + '. ' : '') + (d.patio ? 'Patio only. ' : '') + (d.wall ? 'Against a wall. ' : '') + tagLine(d.tags);
-        out.push(row(d.name, sub, locked ? 'Locked' : maxed ? 'Placed' : d.cost ? money(d.cost) : 'Free', 'data-item="' + id + '"', locked || maxed || cash() < d.cost));
+        /* a floor piece shows its own picture, rendered (snap.js); a wall piece its colour */
+        const pic = d.cat === 'wall' ? '<i class="sw" style="background:radial-gradient(circle at 50% 40%,' + (d.color ? '#' + d.color.toString(16).padStart(6, '0') : '#8a5a3a') + ',#2a170e)"></i>' : '<img class="snapImg" alt="" data-snap="i:' + id + '">';
+        out.push(itemCard(d.name, sub, locked ? 'Locked' : maxed ? 'Placed' : d.cost ? money(d.cost) : 'Free', 'data-item="' + id + '"', locked || maxed || cash() < d.cost, pic));
       }
       out.push('<p class="hintp">Tap a piece in the pub to move it or sell it.</p>');
     }
     list.innerHTML = out.join('');
+    snap.fill(list);
     const nb = $('nameBtn'); if (nb) nb.addEventListener('click', (e) => { e.stopPropagation(); command(S, 'rename', $('barName').value); later(); });
     const ni = $('barName'); if (ni) { ni.addEventListener('keydown', (e) => e.stopPropagation()); ni.addEventListener('pointerdown', (e) => e.stopPropagation()); }
     showMode();
@@ -779,8 +870,8 @@ const deco = (() => {
     if (b.dataset.expand) { command(S, 'expand', b.dataset.expand); later(); }
     else if (b.dataset.menu) { const [ln, d] = b.dataset.menu.split(':'); command(S, 'menu', ln, d); later(); }
     else if (b.dataset.find) { findFor = findFor === b.dataset.find ? null : b.dataset.find; render(); }
-    else if (b.dataset.ad) { const [r, ad] = b.dataset.ad.split(':'); command(S, 'advertise', r, ad); findFor = null; later(); }
-    else if (b.dataset.pick) { const [r, k] = b.dataset.pick.split(':'); command(S, 'hire', r, +k); later(); }
+    else if (b.dataset.ad) { const [r, ad] = b.dataset.ad.split(':'); command(S, 'advertise', r, ad); findFor = null; later(); hire.show(r, 0); }
+    else if (b.dataset.see) { hire.show(b.dataset.see, 0); }
     else if (b.dataset.fire) { if (letGo === b.dataset.fire) { command(S, 'fire', letGo); letGo = null; later(); } else { letGo = b.dataset.fire; render(); } }
     else if (b.dataset.glass) { command(S, 'glasses', b.dataset.glass); later(); }
     else if (b.dataset.train) { command(S, 'train', b.dataset.train); later(); }

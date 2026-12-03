@@ -622,6 +622,13 @@ export const CONFIG = Object.freeze({
     good: { speed: 'Quick on their feet.', skill: 'Knows the job cold.', charm: 'People love them.' },
     bad: { speed: 'Slow on their feet.', skill: 'Still learning.', charm: 'Not a talker.' },
     goodAt: 8, badAt: 3,
+    /* what an applicant says on their card: by what they are best at, or by how keen they are */
+    says: {
+      speed: ['I move fast. You will see.', 'Point me at it. It is done.', 'Busy nights are my favorite.'],
+      skill: ['I have done this a long time.', 'Give me a rush. I like a rush.', 'I keep a tidy station.'],
+      charm: ['People like me. Tips follow.', 'I know half the town by name.', 'I can talk anyone down.'],
+      green: ['Thanks for calling me back!', 'I learn fast. Promise.', 'This would be my first real job.'],
+    },
   },
   /* TRAINING (the owner, 2026-12-03: "maybe you can upgrade your staff so that they can handle tasks
      autonomously"). Once, after hours: a trained hire is quicker, and the server and the bartender
