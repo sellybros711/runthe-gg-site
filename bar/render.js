@@ -340,7 +340,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     ng = 0; nt = 0; people.begin();
     /* THE OPENING (main.js): a scene of the bar's past and present with its own cast, in place of the night */
     const mv = ui && ui.movie;
-    if (mv) for (const c of mv.cast) putFigure(c.key, c.x, c.y, c.yaw, c.mode, time, 0, c.look, { shirt: c.shirt, pants: c.pants, hairColor: c.hair, hair: c.hairStyle, skin: c.skin, bald: c.bald, body: c.body, face: c.face, size: c.size, lift: c.lift, talk: c.talk, apron: c.apron, carry: c.carry });
+    if (mv) for (const c of mv.cast) putFigure(c.key, c.x, c.y, c.yaw, c.mode, time, 0, c.look, { shirt: c.shirt, pants: c.pants, hairColor: c.hair, hair: c.hairStyle, skin: c.skin, bald: c.bald, body: c.body, face: c.face, size: c.size, lift: c.lift, talk: c.talk, apron: c.apron, carry: c.carry, ...(c.wear || {}) });
     if (!mv) {
     /* BUSSING: a seat a guest left keeps their empties, two glasses on the bar or the table, until cleared */
     if (S.mess) for (let i = 0; i < S.mess.length; i++) {
@@ -453,6 +453,9 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     const wantPov = atPour || time < povHold;
     povBlend = Math.max(0, Math.min(1, povBlend + (wantPov ? 1 : -1) * frameDt / 0.35));
     frameCam(frameDt, P.x);
+    /* a shot can ask for a wider lens (the home screen's portrait of you); back to the room's lens after */
+    const wantFov = mv && mv.cam && mv.cam.fov ? mv.cam.fov : 38;
+    if (camera.fov !== wantFov) { camera.fov = wantFov; camera.updateProjectionMatrix(); if (wantFov === 38) resize(); }
     if (mv && mv.cam) {
       /* the opening's camera: placed by the scene in the room's metres [x, y, height], easing from shot to shot */
       const [a, l] = [mv.cam.at, mv.cam.look], k = mv.cut ? 1 : Math.min(1, frameDt * 1.6);

@@ -181,6 +181,22 @@ holds that. Launching is one deliberate commit that flips two flags in that file
   for hours still files quickly.
 - The menu says who is playing and whether the bar is saved, with a Sign in button.
 
+## The home and three pubs (2026-12-03)
+
+- **The home** (`#home` in `index.html`, the HOME section of `main.js`) is the first screen. The 3D room
+  stays behind it: the renderer's movie cast puts you by the bar in your full look (`homeUi()`), with a
+  wider camera on desktop. On top: the account chip, your pub's card (its numbers from the bar), Play or
+  Continue, the pub slots, and three tabs. You is the wardrobe (the same rows as Decorate's look tab).
+  How to play is six clips with a line each (`bar/howto/*.mp4`, a poster `.jpg` each). Settings holds
+  sound, the account, start over, delete and the credits. The frame loop holds the sim while it shows.
+- **Slots**: `createStore({ slot })` keeps slot 1 on the old keys and adds `.s2`/`.s3` for the others. The
+  API takes `slot` (query on GET, body on POST). `GET /api/bar/slots` lists what is in each slot without
+  making anything; `POST /api/bar/drop` deletes one. SQL: `supabase/194_bar_slots.sql`. The slot in use is
+  `rtbar.slot` on the device.
+- **Recording the clips**: a scratch Playwright script with `page.clock` plays the bot at speed until a
+  moment it wants, then taps it at normal speed and screenshots frames; ffmpeg makes a 264x352 h264 mp4.
+  Re-record when the look changes enough that a clip no longer matches the game.
+
 ## Scripts
 
 ```

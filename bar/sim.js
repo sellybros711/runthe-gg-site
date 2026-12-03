@@ -1244,7 +1244,9 @@ function apply(S, ctx, c) {
     }
     case 'fire': { if (S.phase !== 'after' || !S.hires[a]) return false; delete S.hires[a]; return true; }
     case 'expand': case 'style': case 'wear': case 'place': case 'hang': case 'move': case 'remove': case 'rename':
-      if (S.phase !== 'after') return false;
+      /* your look and the pub's name can also change on the home screen, before the night opens (the owner,
+         2026-12-03: a home page "where you can... customize your character") */
+      if (S.phase !== 'after' && !((name === 'wear' || name === 'rename') && S.phase === 'open' && !S.iced)) return false;
       return decorate(S, ctx, name, a, b, v, w);
     case 'menu': {
       /* put a drink on a line: it must fit the line, be open, and not be on another line. The first time costs the stocking. */

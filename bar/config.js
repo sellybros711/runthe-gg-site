@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 18,
+  version: 19,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -167,6 +167,9 @@ export const CONFIG = Object.freeze({
 
   /* CLAIM: the limits a bar kept on a device must sit inside to move into an account (functions/_bar/api.js) */
   claim: { maxNight: 400, maxCash: 1000000, maxBytes: 30000 },
+  /* SAVES (the owner, 2026-12-03: "give each signed in user 3 save spaces"): a signed in player keeps up to
+     this many pubs, each its own; a guest keeps one, on the device. */
+  saves: { slots: 3 },
 
   /* RENT. Mrs. Petrakis takes it at close every `day` (6 is Sunday): `base`, plus `perChapter` for each
      chapter past the first, plus whatever the lease has added. Short and she comes by in the morning. */
