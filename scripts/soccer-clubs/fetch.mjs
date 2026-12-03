@@ -21,23 +21,34 @@ const UA = 'RunTheGG-club-data/1.0 (runthe.gg; club pool from Wikidata)';
 fs.mkdirSync(CACHE, { recursive: true });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Wikidata's query service gives each client a budget of query time a minute and answers 429
+// (with Retry-After) once it is spent, or 502/504 on a query it gave up on. So: pace every query,
+// wait as long as it asks on a 429, and back off longer each time on the rest.
 async function sparql(q) {
-  for (let a = 0; a < 5; a++) {
+  for (let a = 0; a < 8; a++) {
     try {
       const r = await fetch('https://query.wikidata.org/sparql', {
         method: 'POST',
         headers: { 'User-Agent': UA, Accept: 'application/sparql-results+json', 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ query: q }),
       });
-      if (r.status === 429 || r.status >= 500) throw new Error('HTTP ' + r.status);
+      if (r.status === 429) {
+        const wait = Math.min(300, +(r.headers.get('retry-after') || 60));
+        console.error(`  rate limited: waiting ${wait}s`);
+        await sleep(wait * 1000);
+        continue;
+      }
+      if (r.status >= 500) throw new Error('HTTP ' + r.status);
       if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await r.text()).slice(0, 200));
-      return (await r.json()).results.bindings;
+      const out = (await r.json()).results.bindings;
+      await sleep(2000);
+      return out;
     } catch (e) {
       console.error(`  retry ${a + 1}: ${e.message}`);
-      await sleep(5000 * (a + 1));
+      await sleep(15000 * (a + 1));
     }
   }
-  throw new Error('Wikidata query failed five times');
+  throw new Error('Wikidata query failed eight times');
 }
 const val = (b, k) => (b[k] ? b[k].value : null);
 const qid = (u) => (u ? u.slice(u.lastIndexOf('/') + 1) : null);
