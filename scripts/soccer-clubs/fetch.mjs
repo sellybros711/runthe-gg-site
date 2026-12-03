@@ -115,6 +115,7 @@ out.clubs = clubs;
 // The men's facts, a hundred at a time. Sitelinks (how many Wikipedias have an article) is the
 // fame signal the rating rule uses for a man who never went to a World Cup.
 const ids = [...people].sort();
+const natSpells = [];
 const CHUNK = 100; // 250 timed out on a pull of the big four leagues
 const facts = {};
 for (let i = 0; i < ids.length; i += CHUNK) {
@@ -143,27 +144,37 @@ for (let i = 0; i < ids.length; i += CHUNK) {
       if (x && !f[k].includes(x)) f[k].push(x);
     }
   }
+  // national team spells, ids only: naming the teams inside this query timed out at 100 men
   const caps = await cached(`caps-${i / CHUNK}-${chunk[0]}.json`, async () => {
     const r = await sparql(`
-      SELECT ?p ?team ?teamLabel ?apps ?goals WHERE {
+      SELECT ?p ?team ?apps ?goals WHERE {
         VALUES ?p { ${chunk.map((x) => 'wd:' + x).join(' ')} }
         ?p p:P54 ?st. ?st ps:P54 ?team. ?team wdt:P31 wd:Q6979593.
-        OPTIONAL { ?st pq:P1350 ?apps } OPTIONAL { ?st pq:P1351 ?goals }
-        SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } }`);
+        OPTIONAL { ?st pq:P1350 ?apps } OPTIONAL { ?st pq:P1351 ?goals } }`);
     await sleep(1000);
     return r;
   });
-  for (const b of caps) {
-    const p = qid(val(b, 'p'));
-    const label = val(b, 'teamLabel') || '';
-    // senior side only: youth, Olympic and B teams are separate items with these words in their names
-    if (/under|U-?\d|youth|olympic| B team|amateur/i.test(label)) continue;
-    const f = (facts[p] ||= { name: null, dob: null, sex: null, pos: [], sport: [], cit: [], links: 0 });
-    if (val(b, 'apps') != null) f.caps = Math.max(f.caps || 0, +val(b, 'apps'));
-    if (val(b, 'goals') != null) f.intgoals = Math.max(f.intgoals || 0, +val(b, 'goals'));
-    f.national = f.national || label;
-  }
+  for (const b of caps) natSpells.push({ p: qid(val(b, 'p')), team: qid(val(b, 'team')), apps: val(b, 'apps'), goals: val(b, 'goals') });
   console.log(`people ${Math.min(i + CHUNK, ids.length)}/${ids.length}`);
+}
+// name the national teams once, then keep the senior side only: youth, Olympic and B teams are
+// separate items with these words in their names
+const teams = [...new Set(natSpells.map((x) => x.team))].sort();
+const teamLabel = {};
+for (let i = 0; i < teams.length; i += 200) {
+  const part = teams.slice(i, i + 200);
+  const rows = await cached(`nat-teams-${i / 200}-${part[0]}.json`, () => sparql(`
+    SELECT ?t ?l WHERE { VALUES ?t { ${part.map((x) => 'wd:' + x).join(' ')} } ?t rdfs:label ?l FILTER(lang(?l) = "en") }`));
+  for (const b of rows) teamLabel[qid(val(b, 't'))] = val(b, 'l');
+}
+for (const x of natSpells) {
+  const label = teamLabel[x.team] || '';
+  if (!label || /under|U-?\d|youth|olympic| B team|amateur/i.test(label)) continue;
+  const f = facts[x.p];
+  if (!f) continue;
+  if (x.apps != null) f.caps = Math.max(f.caps || 0, +x.apps);
+  if (x.goals != null) f.intgoals = Math.max(f.intgoals || 0, +x.goals);
+  f.national = f.national || label;
 }
 out.people = facts;
 fs.writeFileSync(path.join(CACHE, 'raw.json'), JSON.stringify(out));
