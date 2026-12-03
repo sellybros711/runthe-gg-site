@@ -214,8 +214,11 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const canBuy = await page.evaluate(id => window.__bar.summary().cash >= window.__bar.ctx().cfg.economy.upgrades[id].cost, cheap);
   const pad = await page.evaluate(id => { const p = window.__bar.ctx().map.pads[id]; return window.__bar.project(p.x, p.y, 0); }, cheap);
   if (vp.hasTouch) await page.touchscreen.tap(pad.x, pad.y); else await page.mouse.click(pad.x, pad.y);
-  await page.waitForFunction(() => document.getElementById('padCard').classList.contains('on'), null, { timeout: 8000 }).catch(() => {});
-  ok(await page.evaluate(() => document.getElementById('padCard').classList.contains('on')), name + ': standing on a pad did not open its card');
+  /* the cheapest pad can be at the far end of the lane (Extra glassware, by the washer): on a slow runner that walk
+     outlasts a fixed wait, so wait for the card or for the walk to end, whichever comes first */
+  await page.waitForFunction(() => document.getElementById('padCard').classList.contains('on') || (!window.__bar.state().player.walking && !window.__bar.state().player.path.length), null, { timeout: 40000, polling: 100 }).catch(() => {});
+  await page.waitForFunction(() => document.getElementById('padCard').classList.contains('on'), null, { timeout: 2000 }).catch(() => {});
+  ok(await page.evaluate(() => document.getElementById('padCard').classList.contains('on')), name + ': standing on a pad did not open its card (' + await page.evaluate(() => { const P = window.__bar.state().player; return P.x.toFixed(2) + ',' + P.y.toFixed(2); }) + ')');
   if (canBuy) {
     await tap('#buyBtn');
     await page.waitForFunction(id => !!window.__bar.state().built[id], cheap, { timeout: 5000 }).catch(() => {});
