@@ -10,12 +10,16 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 29,
+  version: 30,
   schema: 1,
 
   shift: {
     tick: 10,                 // simulation ticks a second
     dawnS: 55,                // the mowing phase before the gates open (six greens since 2026-11-30)
+    /* THE FIRST DAY HOOKS (the owner, 2026-12-03: "it doesn't do a good job at pulling in a user right away"). On day one
+       the gates open after `dawnS`, every green starts freshly cut at `green`, and the first group walks in at once, so
+       a new player is taking money within seconds. Mowing at dawn starts on day two. */
+    day1: { dawnS: 3, green: 92 },
     openS: 210,               // gates open, 7:00 to 19:00 in game
     closeMaxS: 150,           // after closing, groups still out get this long to finish
     afterMaxS: 300,           // after hours has no clock for the player; this is only the longest it can run

@@ -327,7 +327,8 @@ test('going Public: it waits for nine holes and the stars, then pays more from t
 });
 
 test('mowing restores a green, and a day wears it down', () => {
-  const course = newCourse(CONFIG, MAP, 2), { S, end } = play(course);
+  const course = newCourse(CONFIG, MAP, 2); course.shiftsFiled = 1;   // day two: mowing at dawn starts here (day one opens at once)
+  const { S, end } = play(course);
   for (const ord of S.open) assert.equal(S.greens[ord], 100, 'green ' + ord + ' was mown');
   for (const h of end.course.holes) if (h.open) assert.equal(h.green, 100 - CONFIG.stars.greenDecay);
 });
@@ -1363,4 +1364,20 @@ test('your golfer\'s clothes: the starting outfit, earned pieces, pieces bought 
   const e = endShift(S, ctx, c); assert.equal(e.course.wardrobe.wear.shirt, 'sky'); assert.deepEqual(e.course.wardrobe.owned, ['shirt:sky']);
   const p = play(e.course, CONFIG, (T, k) => { if (T.tick === 30) { command(T, 'wear', 'hat', 'nohat'); } }); assert.equal(p.S.wardrobe.wear.hat, 'nohat');
   assert.equal(replay(e.course, clone(p.S.log), CONFIG, MAP).result.checksum, p.end.result.checksum);
+});
+
+test('the first day hooks: the gates open at once, the greens are cut, and the first group is walking in (the owner, 2026-12-03)', () => {
+  const D = CONFIG.shift.day1, c = newCourse(CONFIG, MAP, 6), S = startShift(c, CONFIG, MAP), ctx = makeCtx(c, CONFIG, MAP);
+  assert.equal(S.dawnS, D.dawnS); assert.ok(D.dawnS <= 5, 'no long wait before the first golfer');
+  for (const ord of S.open) assert.ok(S.greens[ord] >= D.green, 'green ' + ord + ' starts cut');
+  assert.equal(S.groups[0].arrive, 1, 'the first group arrives as you do');
+  assert.ok(!/mower/i.test(goalOf(S, ctx).text), 'no mowing chore on day one');
+  /* played by the bot: the first money is taken well inside the first half minute, and the day is still won */
+  const bot = makeBot(); let paidAt = 0;
+  while (!S.done) { bot(S, ctx); step(S, ctx); if (!paidAt && S.tally.fees > 0) paidAt = S.tick; }
+  assert.ok(paidAt > 0 && paidAt < 25 * CONFIG.shift.tick, 'first fee at ' + (paidAt / CONFIG.shift.tick).toFixed(1) + ' s');
+  const e = endShift(S, ctx, c); assert.equal(e.result.goalMet, true);
+  /* day two has its dawn, and mowing */
+  const T = startShift(e.course, CONFIG, MAP); assert.equal(T.dawnS, CONFIG.shift.dawnS);
+  assert.equal(replay(c, clone(S.log), CONFIG, MAP).result.checksum, e.result.checksum);
 });

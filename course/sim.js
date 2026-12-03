@@ -425,8 +425,10 @@ export function feeOf(S, ctx) {
   return f * S.fx.feeAll + (S.pg >= cfg.economy.practiceMinCondition ? S.fx.practice : 0);
 }
 
+/* how long dawn lasts on a day: the first day's is a moment (config shift.day1) */
+export const dawnOf = (cfg, no) => (no === 1 ? cfg.shift.day1.dawnS : cfg.shift.dawnS);
 export function clockOf(S, cfg) {
-  const sh = cfg.shift, r = sh.tick, dawn = sh.dawnS * r, open = sh.openS * r;
+  const sh = cfg.shift, r = sh.tick, dawn = (S.dawnS || sh.dawnS) * r, open = sh.openS * r;
   let h;
   if (S.tick < dawn) h = sh.clockOpen - 1 + S.tick / dawn;
   else h = sh.clockOpen + Math.min(1, (S.tick - dawn) / open) * (sh.clockClose - sh.clockOpen);
@@ -460,6 +462,7 @@ export function startShift(course, cfg, map) {
     log: [], pending: []
   };
   S.rng = S.seed;
+  S.dawnS = dawnOf(cfg, no);
   S.holes = holesOf(map, S.layouts, S.designs, cfg, S.shapes);
   for (const h of S.holes) if (h.own && h.own.length) S.slow[h.ord] = designFx(h.own, cfg).slow;
   /* PACE: a round on the open holes takes at most roundS on the holes themselves, so a group that tees off by
@@ -476,7 +479,7 @@ export function startShift(course, cfg, map) {
   /* a tournament booked for today is the day's event (the random draw above still runs, so its stream is unchanged) */
   S.tourney = Object.assign({ next: 0, n: 0, last: 0 }, course.tourney);
   if (S.tourney.next === no) S.event = 'tourney';
-  for (const h of course.holes) if (h.open) { S.greens[h.ord] = S.event === 'rain' ? clamp(h.green - ev.rain.greens, 0, 100) : h.green; S.mow[h.ord] = 0; S.teeQ[h.ord] = []; S.busy[h.ord] = 0; }
+  for (const h of course.holes) if (h.open) { S.greens[h.ord] = S.event === 'rain' ? clamp(h.green - ev.rain.greens, 0, 100) : no === 1 && h.green < sh.day1.green ? sh.day1.green : h.green; S.mow[h.ord] = 0; S.teeQ[h.ord] = []; S.busy[h.ord] = 0; }
   if (S.event === 'rain' && S.pg > 0) S.pg = clamp(S.pg - ev.rain.greens, 0, 100);
   for (const id in cfg.economy.pads) {
     const u = course.unlocks[id];
@@ -492,7 +495,8 @@ export function startShift(course, cfg, map) {
     * (1 + cfg.economy.upgrades.parking.bookings * extra(S, cfg, 'parking')) * (S.event === 'outing' ? 1 + ev.outing.bookings : 1) * (1 + cfg.economy.tiers[S.tierDay].bookings)
     * rivalPull(cfg, course.stars, S.rival) * (S.event === 'sale' ? 1 - ev.sale.bookings : 1) * (S.event === 'tourney' ? cfg.tourney.groups : 1)));
   const span = (sh.lastTeeS - sh.firstTeeS) / Math.max(1, n - 1);
-  for (let i = 0; i < n; i++) addGroup(S, cfg, Math.round((sh.dawnS + sh.firstTeeS + span * i + (rngNext(S) - 0.5) * span * 0.4) * r));
+  for (let i = 0; i < n; i++) addGroup(S, cfg, Math.round((S.dawnS + sh.firstTeeS + span * i + (rngNext(S) - 0.5) * span * 0.4) * r));
+  if (no === 1 && S.groups.length) { S.groups[0].arrive = 1; S.groups[0].adv = 1; }   // day one: the first group is walking in as you arrive
   if (no <= g.gentleDays) for (const q of S.groups) if (q.pace === 'verySlow') q.pace = 'slow';
   const odds = cfg.economy.tiers[S.tierDay].typeOdds || g.typeOdds;
   if (no > g.gentleDays) for (const q of S.groups) { q.type = rngPick(R2, odds); q.pm = g.types[q.type].patience; }
@@ -574,7 +578,7 @@ export function step(S, ctx) {
   const cfg = ctx.cfg, sh = cfg.shift, r = sh.tick, dt = 1 / r;
   while (S.pending.length && S.pending[0][0] <= S.tick) applyCommand(S, S.pending.shift(), ctx);
 
-  const dawnEnd = sh.dawnS * r, openEnd = dawnEnd + sh.openS * r;
+  const dawnEnd = S.dawnS * r, openEnd = dawnEnd + sh.openS * r;
   if (S.phase === 'dawn' && S.tick >= dawnEnd) S.phase = 'open';
   if (S.phase === 'open' && S.tick >= openEnd) { S.phase = 'closing'; if (S.sit && S.sit.pick < 0) choose(S, ctx, 0, true); }   // an open situation takes its first choice at close
 
@@ -1699,7 +1703,7 @@ export function goalOf(S, ctx) {
     return { key: 'end', text: 'After hours. End the day.', x: p.x, y: p.y, act: 'end' };
   }
   if (S.plot && S.plot.left > 0 && S.phase === 'dawn') return { key: 'mower2', text: 'Take the mower to hole ' + S.plot.ord + '.', x: S.mower.x, y: S.mower.y };
-  if (S.phase === 'dawn' && !S.staff.greenskeeper) {
+  if (S.phase === 'dawn' && !S.staff.greenskeeper && S.no > 1) {
     for (const ord of S.open) if (S.greens[ord] < 100) return { key: 'mower', text: 'Greens need a cut. Walk to the mower.', x: S.mower.x, y: S.mower.y };
   }
   for (const g of S.groups) if (g.st === 'toTee' && g.hi === 0 && !S.staff.starter) { const two = g.s !== ctx.route.starts[0], at = two ? ring2(S, map) : map.teeRing; return { key: 'totee' + (two ? 2 : ''), text: 'A group is walking to tee ' + g.ord + '. Meet them.', x: at.x, y: at.y }; }

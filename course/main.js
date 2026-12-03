@@ -7,15 +7,15 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=31';
-import { MAP } from './map.js?v=14';
-import { situationOf, castOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=37';
+import { CONFIG, GAME } from './config.js?v=32';
+import { MAP } from './map.js?v=15';
+import { situationOf, castOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=38';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=32';
-import { createStore } from './store.js?v=34';
+import { makeBot } from './bot.js?v=33';
+import { createStore } from './store.js?v=35';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=50';
+import { createRenderer } from './render.js?v=51';
 import { paperOf, beatsOf } from './story.js?v=7';
 import './land.js?v=5';   // fetched beside render.js, which uses it, not after it
 
@@ -115,6 +115,7 @@ function begin() {
   const news = [S.tally.gate ? 'A crowd came for the tournament. ' + money(S.tally.gate) + ' at the gates.' : '', S.tally.dues ? S.members + ' members paid ' + money(S.tally.dues) + ' in dues.' : '', S.tally.events ? 'A private event at the Pavilion paid ' + money(S.tally.events) + '.' : '', opened.length ? 'Hole ' + opened.join(' and ') + (opened.length > 1 ? ' are' : ' is') + ' open.' : ''].concat(newPlaces()).filter(Boolean).join(' ');
   opened = [];
   if (back) banner('Day ' + S.no + '. Picked up where you left off.', 3200);
+  else if (S.no === 1) banner('Welcome to your course. Your first golfers are walking in.', 4200);
   else if (S.event) banner('Day ' + S.no + '. ' + (news ? news + ' ' : '') + EVENT[S.event][1], 4200); else banner('Day ' + S.no + (news ? '. ' + news : ''), news ? 3200 : 0);
   analytics.track('shift_start', { no: S.no });
   if (S.sit) setTimeout(() => { if (S && S.sit && S.sit.pick < 0) banner('Something came up. Tap the ! to decide.', 2600); }, 4400);
@@ -291,7 +292,7 @@ function hud(force) {
     for (const g of SH) {
       const el = document.createElement('span'); el.className = 'chip' + (g.st === 'sched' ? '' : ' here');
       const t = document.createElement('i');
-      t.textContent = g.st === 'sched' ? clockOf({ tick: g.arrive }, cfg) : 'Here';
+      t.textContent = g.st === 'sched' ? clockOf({ tick: g.arrive, dawnS: S.dawnS }, cfg) : 'Here';
       el.append(g.reg && S.regs[g.reg] && S.regs[g.reg].n > 0 ? castOf(cfg, g.reg).name + (g.size > 1 ? ' + ' + (g.size - 1) : '') : g.critic ? g.size + ' · Critic' : g.type !== 'regular' ? g.size + ' · ' + cfg.golfers.types[g.type].name : g.size === 1 ? '1 golfer' : g.size + ' golfers', t); box.append(el);
     }
     if (!SH.length) { const el = document.createElement('span'); el.className = 'chip'; el.textContent = 'No more groups today'; box.append(el); }

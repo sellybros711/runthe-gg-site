@@ -163,7 +163,7 @@ export function createRenderer(canvas, map, cfg) {
   let hourAt = null;   // the share card's picture is taken at this hour (capture), whatever the game's clock says
   function hourOf(S) {
     if (hourAt !== null) return hourAt;
-    const sh = cfg.shift, r = sh.tick, dawn = sh.dawnS * r, open = sh.openS * r;
+    const sh = cfg.shift, r = sh.tick, dawn = (S.dawnS || sh.dawnS) * r, open = sh.openS * r;
     if (S.phase === 'after') return Math.min(20.4, sh.clockClose + (S.tick - S.afterT) / (60 * r));      // dusk falls over the first minute and a half after hours, to a bright moonlit evening you can still work in
     return S.tick < dawn ? sh.clockOpen - 1 + S.tick / dawn : sh.clockOpen + Math.min(1, (S.tick - dawn) / open) * (sh.clockClose - sh.clockOpen);
   }
