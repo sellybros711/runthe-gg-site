@@ -1,63 +1,71 @@
 # Research: what games like ours post on X (DRAFT, for the owner)
 
-Status: **incomplete on purpose.** The brief was 30 real posts with a source link each. This session
-could reach 3. Nothing below is invented. Anything not seen is marked.
+Status: **seven real posts, read from the owner's own screenshots, plus three second-hand Poeltl
+posts.** The brief was 30. This is a start, not the full set. Nothing here is invented. The owner's
+screenshots are the source: the pages themselves could not be opened from this session (x.com,
+archive.org and Reddit are outside its network).
 
-## What was reachable
+## Posts seen directly (owner screenshots, text copied as shown)
 
-| route | result |
-|---|---|
-| x.com, instagram.com, threads.net | do not resolve from this session |
-| web.archive.org, reddit.com | WebFetch refuses them |
-| nitter mirrors, news sites (nbcnews, forbes, si.com) | do not resolve |
-| WebSearch | returns summaries. Post text appeared only in 3 result titles |
+Line breaks are as the screenshot shows them. Numbers are replies, reposts, likes, views.
 
-Three agents tried (daily puzzle games, fantasy and football games, golf and baseball games). Two
-returned zero posts. One returned three.
+| # | account | date | text | media | hashtag | stats |
+|---|---|---|---|---|---|---|
+| 1 | @_BackyardSports (pinned) | Jul 9, 2026 | `Backyard Baseball is out now on Steam for PC and Mac! Click the link below to download. Are you ready to play like a kid?` / blank / `Play ball 👇` / `store.steampowered.com/app/3935020/Ba…` | key art, portrait | none | 67, 159, 738, 219.2K |
+| 2 | @_BackyardSports | Nov 30 | `Online mode is officially here! Challenge your friends in private games or play with the community in public servers. Celebrate the launch and the holiday season with a major discount. See you on the field! ⚾` / blank / link | 34 second clip of the Online menu (Find Game, Play With A Friend) | none | 28, 63, 546, 35K |
+| 3 | @_BackyardSports | Nov 13 | `ONLINE MODE BETA ⚾` / blank / `Steam users have early access to online mode ->` / blank / numbered steps `1. Update your game` `2. Go to properties` `3. Select online beta` `4. Play Online` / blank / `This open beta will last until Nov 18th.` / blank / `Following the wide release of Online Mode shortly after on Steam, our next focus will be` (cut off by Show more). The arrow in the original is a dash arrow. | none shown | none | 4, 8, 27, 5K |
+| 4 | @immaculategrid | Feb 5, 2025 | `🏀 Immaculate Grid (Men's) 562` / `#immaculategrid` / `immaculategrid.com/basketball/men…` / `Retweet or reply with your score` | image of that day's empty 3x3 grid with the clues | #immaculategrid | 5, 1, 3, 25K |
+| 5 | @EASPORTSFC (pinned) | Sep 18 | `Sound on. Play now. FC 27 Early Access is here and everyone's playing The World's Game.` / blank / `Play #FC27 today with Early Access and step into The Grounds, a social football playground where the streets meet the stadium, and feel greater control in every game mode with more fluid,` (cut off) | 1:22 video | #FC27 inline | 961, 226, 1.4K, 729K |
+| 6 | @EASPORTSFC | Nov 25 | `Statement performances across the matchday.` / blank / `A new wave of difference-makers power Team of the Week 11 in #FC27.` | two image cards, one per half of the squad, branded template with "TEAM OF THE WEEK 11" | #FC27 at the end | 138, 56, 1.1K, 574K |
+| 7 | @SleeperNFL | about 6 hours old (date not in the screenshot) | `Which trio would you rather have? 💬` | one image, six player headshots, three Packers over three Cowboys | none | 19, 13, 166, 35K |
 
-## Posts actually seen (second hand: from search result titles, line breaks unknown)
+## Seen second hand (search result titles, line breaks unknown)
 
-| # | account | text | hashtags | source |
-|---|---|---|---|---|
-| 1 | @TheNBPA (relaunched Poeltl) | `Playing Poeltl? Starting today, get your daily Poeltl clue in the NBPA Brotherhood Deli metaverse! Play Poeltl ⤵️ [link] Get your daily clue ⤵️ [link] [media link]` | none | https://x.com/TheNBPA/status/1810662141633978620 |
-| 2 | @TheNBPA | `ICYMI: Poeltl is back to satisfy your daily guessing game needs 📱 Play Poeltl here: [link] Learn about the making and relaunch of Poeltl ⬇️ [link]` | none | https://x.com/TheNBPA/status/1757091477593702770 |
-| 3 | @HoldToReset (a third-party answer site, not a game account) | `Here's the Poeltl answer for today. This page updates daily. [link]` | none | https://x.com/HoldToReset/status/1875065772281942056 |
+| account | text | source |
+|---|---|---|
+| @TheNBPA | `Playing Poeltl? Starting today, get your daily Poeltl clue in the NBPA Brotherhood Deli metaverse! Play Poeltl ⤵️ [link] Get your daily clue ⤵️ [link]` | https://x.com/TheNBPA/status/1810662141633978620 |
+| @TheNBPA | `ICYMI: Poeltl is back to satisfy your daily guessing game needs 📱 Play Poeltl here: [link] Learn about the making and relaunch of Poeltl ⬇️ [link]` | https://x.com/TheNBPA/status/1757091477593702770 |
+| @HoldToReset (third party) | `Here's the Poeltl answer for today. This page updates daily. [link]` | https://x.com/HoldToReset/status/1875065772281942056 |
 
-What these three show: normal sentence case, one or two sentences, an emoji used as a pointer to the
-link, no hashtags. Three posts is not a pattern. Treat it as a hint.
+## What the seven show
 
-## Second-hand facts, not quotes (do not copy as text)
+- **Capitalization:** all seven are sentence case with normal punctuation. The only caps are a label
+  (`ONLINE MODE BETA`) and a game name. Nobody posts in lowercase.
+- **Line breaks:** a short hook, a blank line, then the next idea or the link. The link sits on its
+  own line. Immaculate Grid stacks the title, the tag, the link and the ask on four lines.
+- **Hashtags:** one, and it is the game's own tag (`#FC27`, `#immaculategrid`). Inline in a sentence
+  or on its own line. Backyard and Sleeper use none. No one stacks three.
+- **Emoji:** one, at the end of a line or the start of a title, and it matches the sport
+  (⚾ 🏀 💬 👇). Never a row of them.
+- **Length:** the best performers are short. The long EA caption is cut by Show more and still got
+  729K views, but that is EA's reach, not the copy.
+- **Media:** every post has media. A video for launches, a branded image template for recurring
+  drops (Team of the Week), an image of the puzzle itself for the daily (Immaculate Grid), a photo
+  grid for a question (Sleeper).
+- **Series:** Immaculate Grid numbers its daily (`562`) and names the sport. EA runs `Team of the
+  Week 11`. The number is how a player knows it is the same thing coming back.
+- **The ask:** Immaculate Grid says exactly what to do: `Retweet or reply with your score`. Sleeper
+  asks one either/or question. Backyard asks `Are you ready to play like a kid?`
+- **Reach is not copy:** EA's 729K and Backyard's 219K are big accounts and a launch moment. The
+  small posts (Backyard beta, 5K; Immaculate Grid that day, 25K) still read the same way.
 
-- Immaculate Grid players share finished grids with `#immaculategrid` (search summary, unverified).
-- @NYTGames announced bonus Wordle, Connections and Strands puzzles, with new drops on Wednesdays
-  (Forbes, 2026-09-02, paraphrase).
-- EA runs code giveaways through announcement posts on X, TikTok and Instagram, and asks entrants
-  to follow @EAMaddenNFL (EA's own rules pages).
-- Golf Clash's handle appears to be @GolfClashGame (unverified).
+## What we copy
 
-## What we copy (proposal, not yet evidence backed)
-
-Each row says what backs it. "Seen" means one of the three posts above. "Convention" means common
-practice on X that this session could not confirm against these accounts.
-
-| pattern | who does it | backing | how we would do it |
+| pattern | who does it | example | how we would do it |
 |---|---|---|---|
-| Sentence case, normal punctuation | the NBPA posts | seen (2 posts) | Every post starts with a capital and ends with a full stop. The lowercase rule is dropped. |
-| One or two short sentences | the NBPA posts | seen (3 posts) | Hook line, then the ask. Nothing else. |
-| Blank line before the link | not confirmed | convention | Hook, blank line, link. Check against real posts when pasted. |
-| An emoji as a pointer to the link | NBPA | seen (2 posts) | One pointer emoji at most, only before a link. |
-| A question opener | NBPA ("Playing Poeltl?") | seen (1 post) | Use when the daily has a real question in it. |
-| A game or sport hashtag where it fits | Immaculate Grid players | second hand | `#NFL`, `#CollegeFootball`, `#MLB`, `#Fantasy` style tags, one or two, only on posts about that sport. A daily tag per game is a choice for the owner. |
-| Daily series with a number ("Daily #12") | Wordle style games | convention | Name each recurring post. See the strategy doc. |
+| Sentence case, full punctuation | all seven | `Statement performances across the matchday.` | Every post starts with a capital and ends with a full stop. The lowercase rule is gone. |
+| Hook, blank line, link on its own line | Backyard, Immaculate Grid | `Play ball 👇` then the link | Hook, blank line, one idea, blank line, link. |
+| One hashtag, the game's own or the sport's | EA (`#FC27`), Immaculate Grid | `#immaculategrid` | Perfect Season posts use `#NFL`. College uses `#CollegeFootball`. Baseball uses `#MLB`. One per post. Never on a post it does not fit. |
+| Numbered daily with a name | Immaculate Grid, EA | `Immaculate Grid (Men's) 562` | `Sportegories #N` for the daily card. `Daily Hole #N` for Putt. Each series keeps one title shape. |
+| Say the exact action | Immaculate Grid | `Retweet or reply with your score` | `Reply with your record.` `Reply with your score.` One ask, last line before the link. |
+| An either/or question with a picture | Sleeper | `Which trio would you rather have?` | A Draft Take post: two real lineups from the game, one question. |
+| A branded image template for the recurring drop | EA Team of the Week | `TEAM OF THE WEEK 11` cards | The frame from PR 1244 (direction A) on every Daily Card and Beat This. |
+| A short clip of the actual menu or play for a feature | Backyard Online mode | 34 second clip of the menu | Real captures, cropped to the moment. |
+| One emoji, topical, end of a line | Backyard, Immaculate Grid, Sleeper | `⚾` `🏀` `💬` | One emoji, only when it points at something. |
+| Cut-off text is fine | EA, Backyard | `Show more` | The hook must fit in the first two lines. The rest can be cut. |
 
-## What we need to finish it
+## Not yet covered
 
-A person with a normal browser can copy a feed in minutes. Any of these closes the gap:
-
-1. Paste 10 to 20 recent posts (text, or a screenshot) from: @NYTGames, @ImmaculateGrid, Sporcle,
-   @MLBTheShow, @EAMaddenNFL, @EACollegeFB, @SleeperApp, @Underdog, @GolfClashGame, plus our own
-   @RunTheGG, and anything else you think we should look like.
-2. Or allow x.com, web.archive.org, reddit.com and a nitter mirror on this session's network. That is
-   the owner's call, and it may not fix the WebFetch refusals.
-
-Then I rewrite the voice guide and the five sample posts from what is real.
+NYT Games, Sporcle, @MLBTheShow, @EAMaddenNFL, @EACollegeFB, Underdog, @GolfClashGame, and our own
+@RunTheGG. Also: posting times, how polls and leaderboards run, and reply behaviour. Screenshots of
+10 more posts, including a couple from @RunTheGG for comparison, would finish the set.
