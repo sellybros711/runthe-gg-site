@@ -296,7 +296,7 @@ test('the kitchen: fire at the pass, it cooks, pick it up, and food slows the bu
   const { ctx, S } = night(bar);
   playTo(S, ctx, s => s.phase === 'service' && s.patrons.some(p => p.state === 'want'));
   const p = S.patrons.find(q => q.state === 'want');
-  p.want = 'wings'; p.pat = 999;
+  p.want = 'wings'; p.pat = 999; p.taken = true;
   for (const q of S.patrons) if (q !== p && q.state === 'want' && q.want && CONFIG.drinks[q.want].kind === 'food') q.want = 'lager';
   cmd(S, ctx, 'use', 'st', 'pass'); playTo(S, ctx, s => s.kitchen.some(k => k.id === p.id), null, S.tick + 200);
   const ticket = () => S.kitchen.find(k => k.id === p.id);
@@ -392,7 +392,7 @@ test('two guests want the same beer: you stay at the tap for the second, then st
   const d = ctx.map.stations[tap].drink;
   const seated = S.patrons.filter(q => q.seat >= 0 && q.state !== 'in');
   for (const q of S.patrons) { q.buzz = 0; if (q.seat >= 0 && q.state !== 'in') { q.state = 'drink'; q.t = 999; q.want = null; } }
-  for (const q of seated.slice(0, 2)) { q.state = 'want'; q.want = d; q.pat = 999; }
+  for (const q of seated.slice(0, 2)) { q.state = 'want'; q.want = d; q.pat = 999; q.taken = true; }
   const P = S.player; P.tray = []; P.at = tap; P.fill = 0; P.stage = 0;
   const pourOne = () => { cmd(S, ctx, 'pour'); while (P.fill < CONFIG.pour.good) step(S, ctx); cmd(S, ctx, 'stop'); };
   pourOne();
@@ -789,4 +789,17 @@ test('a night played with the keys replays the same', () => {
   assert.ok(S.log.some(c => c[1] === 'steer'));
   const again = replay(bar, S.log, CONFIG, null);
   assert.ok(again && again.result.checksum === S.result.checksum, 'the replay walked somewhere else');
+});
+
+test('TAKING AN ORDER: a guest waves you over, and what they want is hidden until you take it', () => {
+  const bar = newBar(CONFIG, 4), { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.phase === 'service' && s.patrons.some(p => p.state === 'want'));
+  const p = S.patrons.find(q => q.state === 'want');
+  assert.equal(p.taken, false, 'a first order came already taken');
+  assert.match(goalOf(S, ctx).text, /order/i, 'the goal line did not say to take an order');
+  S.player.tray = []; p.pat = 999;
+  cmd(S, ctx, 'use', 'p', p.id); playTo(S, ctx, s => p.taken, null, S.tick + 400);
+  assert.ok(p.taken, 'the visit did not take the order');
+  assert.equal(p.state, 'want', 'taking the order served them');
+  assert.ok(S.fx.some(f => f.k === 'say' && f.id === p.id && f.text.includes(CONFIG.drinks[p.want].name)), 'they did not say what they want');
 });

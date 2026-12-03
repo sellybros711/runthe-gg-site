@@ -12,7 +12,7 @@
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { glow } from './room.js?v=6';
 import { studio, chrome as chromeOf, lacquer, handleGeometry, shine } from './look.js?v=2';
-import { createPeople } from './people.js?v=3';
+import { createPeople } from './people.js?v=4';
 
 /* THE RENDERED LOOK (the owner, 2026-12-02): this set is lit like the brand mark. Chrome, the lacquered bar
    top, the glass and the beer reflect the studio in look.js at full strength. */

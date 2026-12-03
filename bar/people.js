@@ -127,7 +127,7 @@ export function createPeople(THREE, scene, opt) {
   const handW = new THREE.Vector3(), handLW = new THREE.Vector3(), headW = new THREE.Vector3();
 
   /* mode: 'stand' | 'walk' | 'sit' | 'head-down' | 'pour' | 'carry' | 'cheer'. opts: lift, shirt, pants,
-     apron, tray (how many in hand), sip (seated with a drink: lift it now and then), talk, size (a kid is smaller) */
+     apron, tray (how many in hand), sip (seated with a drink: lift it now and then), talk, wave (a hand up to order), size (a kid is smaller) */
   function put(key, x, y, yaw, mode, t, sway, look, opts, dt) {
     let s = mem.get(key);
     if (!s) { s = { x, y, yaw, phi: 0, speed: 0, moving: 0 }; mem.set(key, s); }
@@ -205,6 +205,11 @@ export function createPeople(THREE, scene, opt) {
       /* a sip every so often: the glass comes up to the mouth and back down */
       const c = (t * 0.22 + (look & 1023) / 1023) % 1;
       if (c < 0.16) { const e = Math.sin(c / 0.16 * Math.PI); Rt.up.rotation.x = -0.55 - e * 0.55; Rt.up.rotation.z = -0.15 - e * 0.25; Rt.el.rotation.x = -1.05 - e * 1.1; head.rotation.x = -e * 0.25; sipping = e > 0.35; }
+    }
+    if (opts.wave) {
+      /* ready to order: a hand up, waving you over */
+      const k = Math.sin(t * 5 + look);
+      Rt.up.rotation.x = -2.5; Rt.up.rotation.z = 0.35 + k * 0.18; Rt.el.rotation.x = -0.35; Rt.el.rotation.z = k * 0.25; head.rotation.y = 0;
     }
     if (opts.talk) { head.rotation.y = 0; head.rotation.x = Math.sin(t * 6) * 0.04; L.el.rotation.x = -0.6 - Math.max(0, Math.sin(t * 2.3)) * 0.5; }
 

@@ -34,6 +34,8 @@ export const LINES = Object.freeze({
   spill: ['Whoops.', 'My bad!'],
   trouble: ['Who you looking at?', 'I can take anybody in here!', 'That is MY stool!', 'Fight me, jukebox!', 'Say that again!'],
   kicked: ['Fine. FINE.', 'I was leaving anyway.', 'This place stinks. Love you.'],
+  order: ['{d}, please.', "I'll have {an}.", 'Can I get {an}?', '{D} for me.'],
+  usual: ['The usual.', 'You know mine.', 'Same again.'],
   food: ['Ooh, wings!', 'Now we are talking.', 'You read my mind.', 'Carbs. Yes.'],
 });
 /* 'a Lager', 'an Amber' */
@@ -508,10 +510,21 @@ function chooseWant(S, ctx, p) {
   if (K.shots > 0 && rngNext(S) < K.shots) return st.shot.drink;
   return pick(taps);
 }
+/* TAKING AN ORDER (the owner, 2026-12-03: "you should have to take the person's order before seeing what
+   they want"). A patron ready to order waves you over; what they want shows only once you (or a hire who
+   works their seats) have been to take it. A regular having the same again needs no visit: the usual. */
 function orderNext(S, ctx, p) {
   p.want = chooseWant(S, ctx, p);
   p.pat = p.patMax;
+  p.taken = p.kind === 'regular' && p.want === p.lastDrink;
   setState(S, p, 'want');
+  if (p.taken) say(S, p, pickLine('usual', p.id + p.drinks));
+}
+export const waving = (p) => p.state === 'want' && !p.taken;
+function takeOrder(S, ctx, p) {
+  p.taken = true;
+  const name = ctx.cfg.drinks[p.want].name, t = pickLine('order', p.id + p.drinks);
+  say(S, p, t.replace('{d}', name).replace('{D}', name).replace('{an}', an(name)));
 }
 function wantsMore(S, ctx, p) {
   if (p.cut || p.gaveUp) return false;
@@ -686,7 +699,7 @@ function stopPour(S, ctx) {
   P.fill = 0;
   /* ANOTHER OF THE SAME (the owner, 2026-12-03): while someone else waits on this drink and the tray has room,
      you stay at the tap for the next one. Any other move steps away. */
-  const owed = S.patrons.filter(p => p.seat >= 0 && p.state === 'want' && p.want === d && !S.staff.some(V => covers(ctx, V, p))).length;
+  const owed = S.patrons.filter(p => p.seat >= 0 && p.state === 'want' && p.taken && p.want === d && !S.staff.some(V => covers(ctx, V, p))).length;
   if (!(owed > P.tray.filter(c => c.d === d).length && P.tray.length < cfg.player.tray)) P.at = null;
   fx(S, 'pour', P.x, P.y, label, { q, streak: S.streak, tm });
 }
@@ -732,6 +745,13 @@ function arrive(S, ctx, task) {
     if (p.state === 'want') askTab(S, ctx, p);
     return;
   }
+  if (waving(p)) {
+    takeOrder(S, ctx, p);
+    /* the tray already holds it (or a water for a sloppy one): hand it straight over */
+    const sloppy = STAGE_N[stageOf(cfg, p.buzz)] >= STAGE_N.sloppy;
+    if (sloppy && !isFood(cfg, p.want) ? bestOf(P.tray, 'water') >= 0 : bestOf(P.tray, p.want) >= 0) handOver(S, ctx, P, p);
+    return;
+  }
   if (handOver(S, ctx, P, p)) return;
   if (p.state === 'tab') { payTab(S, ctx, p, true); leave(S, ctx, p); }
 }
@@ -744,7 +764,7 @@ function handOver(S, ctx, P, p) {
   if (P.tray.length && !(p.state === 'tab' && !P.tray.some(c => c.d === 'water'))) {
     /* what to hand over: their drink if they are not sloppy, else a water if there is one, else their drink */
     const sloppy = STAGE_N[stageOf(cfg, p.buzz)] >= STAGE_N.sloppy;
-    const mine = p.state === 'want' ? bestOf(P.tray, p.want) : -1, water = bestOf(P.tray, 'water');
+    const mine = p.state === 'want' && p.taken ? bestOf(P.tray, p.want) : -1, water = bestOf(P.tray, 'water');
     /* a sloppy patron gets food if it is on the tray (it sells and it sobers), else a water */
     const plate = p.fired ? bestOf(P.tray, p.fired) : P.tray.findIndex(c => isFood(cfg, c.d));
     let k;
@@ -805,7 +825,7 @@ function handOver(S, ctx, P, p) {
    food.tickets. The cook hire fires as orders come in. */
 function fireTickets(S, ctx) {
   const cfg = ctx.cfg; let n = 0;
-  const wants = S.patrons.filter(p => p.seat >= 0 && p.state === 'want' && !p.fired && !p.ate &&
+  const wants = S.patrons.filter(p => p.seat >= 0 && p.state === 'want' && p.taken && !p.fired && !p.ate &&
     (isFood(cfg, p.want) || STAGE_N[stageOf(cfg, p.buzz)] >= STAGE_N.sloppy)).sort((a, b) => a.pat - b.pat || a.id - b.id);
   for (const p of wants) {
     if (S.kitchen.length >= cfg.food.tickets) break;
@@ -866,6 +886,7 @@ function stepHire(S, ctx, V) {
       for (const d of drinks) V.plan.push({ do: 'pour', d });
       for (const p of wants) V.plan.push({ do: 'serve', id: p.id });
       V.claimed = wants.map(p => p.id);
+      for (const p of wants) if (!p.taken) p.taken = true;
     } else {
       const tab = S.patrons.filter(p => covers(ctx, V, p) && p.state === 'tab' && !taken.has(p.id)).sort((a, b) => a.pat - b.pat || a.id - b.id)[0];
       const rest = V.role === 'bartender' ? [1.5, 9.6] : [3.6, map.counter.y0 - 0.65];
@@ -1408,6 +1429,7 @@ export function goalOf(S, ctx) {
   /* how to get a patron what they want, or null while it is cooking */
   const kitchenOpen = !!ctx.built.kitchen && S.kitchen.length < cfg.food.tickets;
   function action(w) {
+    if (!w.taken) return { text: 'Take ' + w.name + "'s order.", ...pat(w) };
     if (isFood(cfg, w.want)) return w.fired ? null : kitchenOpen ? { text: 'Fire the ' + cfg.drinks[w.want].name + ' for ' + w.name + '.', ...st('pass') } : null;
     if (!ok(w)) {
       if (w.fired) return null;
@@ -1421,6 +1443,7 @@ export function goalOf(S, ctx) {
   if (P.tray.length) {
     const left = P.tray.map(c => c.d), targets = [];
     for (const w of wants) {
+      if (!w.taken) continue;
       const i = left.indexOf(owed(w));
       if (i >= 0) { left.splice(i, 1); targets.push(w); }
     }
