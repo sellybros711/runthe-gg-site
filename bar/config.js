@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 14,
+  version: 16,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -493,13 +493,29 @@ export const CONFIG = Object.freeze({
     bartender: { name: 'Bartender', blurb: 'Works the stools with you. Paid each night.', cost: 600, wage: 70, speed: 0.8, pourQ: 0.9, think: 1.0, works: 'stools', chapter: 2, unlock: { stools: 8 } },
     security:  { name: 'Security', blurb: 'Walks trouble out the door. Fewer fights start.', cost: 700, wage: 60, speed: 0.9, works: 'trouble', chapter: 2 },
     cook:      { name: 'Cook', blurb: 'Fires the food the moment it is ordered.', cost: 500, wage: 40, needs: 'kitchen', chapter: 2 },
+    barback:   { name: 'Barback', blurb: 'Clears the empties and wipes the seats. Paid each night.', cost: 250, wage: 25, speed: 0.85, think: 1.0, works: 'mess' },
   },
+  /* TRAINING (the owner, 2026-12-03: "maybe you can upgrade your staff so that they can handle tasks
+     autonomously"). Once, after hours: a trained hire is quicker, and the server and the bartender
+     also clear the seats they work. */
+  train: {
+    server:    { cost: 350, speed: 1.15, bus: true, blurb: 'Quicker, and clears the tables too.' },
+    bartender: { cost: 450, speed: 1.15, bus: true, blurb: 'Quicker, and clears the stools too.' },
+    barback:   { cost: 200, speed: 1.3, blurb: 'Quicker on their feet.' },
+  },
+  /* BUSSING (the owner, 2026-12-03: "you have to clean up after the customers and bust the tables until
+     you hire more staff"). A guest who had something leaves empties. Nobody sits at a messy seat until
+     it is cleared: the empties go on a tray, one slot a seat, and into the sink. */
+  bus: { slots: 1 },
 
   /* THE LOOK. One style per surface. The first in each list is what the bar
      came with. `unlock` names a feat: earn it and the style is free. */
   styles: {
     floor: {
-      checker:  { name: 'Red checker', cost: 0, vibe: 0, tags: { dive: 1 } },
+      /* the bar comes with worn old planks (the owner, 2026-12-03: "The checker floor is also very distracting
+         maybe we can start with like a rustic old bar wooden floor and then you can upgrade from there") */
+      oldwood:  { name: 'Old worn planks', cost: 0, vibe: 0, tags: { pub: 1, dive: 1 } },
+      checker:  { name: 'Red checker', cost: 150, vibe: 1, tags: { dive: 2 } },
       planks:   { name: 'Pine planks', cost: 300, vibe: 2, tags: { pub: 2 } },
       tile:     { name: 'Black and white tile', cost: 350, vibe: 2, tags: { lounge: 1, dive: 1 } },
       concrete: { name: 'Sealed concrete', cost: 150, vibe: 1, tags: { dive: 2 } },

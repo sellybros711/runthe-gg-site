@@ -10,9 +10,9 @@
  * Drawing only: the fill is the sim's (S.player.fill). This file is handed
  * the bar top's colour and the drinks; it imports nothing from the game. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { glow } from './room.js?v=6';
+import { glow } from './room.js?v=7';
 import { studio, chrome as chromeOf, lacquer, handleGeometry, shine } from './look.js?v=2';
-import { createPeople } from './people.js?v=3';
+import { createPeople } from './people.js?v=4';
 
 /* THE RENDERED LOOK (the owner, 2026-12-02): this set is lit like the brand mark. Chrome, the lacquered bar
    top, the glass and the beer reflect the studio in look.js at full strength. */
@@ -443,7 +443,7 @@ export function createPov(cfg, renderer, C) {
       const d = o.tray && o.tray[i];
       m.g.visible = !!d; slotRing[i].material.opacity = d ? 0.15 : 0.35 + Math.sin(t * 4 + i) * 0.25;
       if (!d) { m.t0 = -1; return; }
-      m.c.material.color.set(cfg.drinks[d].color);
+      m.c.material.color.set(cfg.drinks[d] ? cfg.drinks[d].color : 0xd9cdb8);
       if (i >= trayN && m.t0 < 0) { m.t0 = t; tray.worldToLocal(m.from.copy(pivotG.position)); }
       const k = m.t0 < 0 ? 1 : Math.min(1, (t - m.t0) / 0.45), e = 1 - (1 - k) * (1 - k);
       const [sx, sz] = SLOTS[i];
