@@ -921,7 +921,7 @@ window.GA_ID='G-L29P5MRWKE';
   <h2 id="fx-about-h">About the Fantasy Challenge</h2>
   <p>The Fantasy Challenge is a free weekly NFL fantasy contest from RunThe.GG. Every week you draft one lineup of real players: a quarterback, two running backs, two wide receivers and a tight end.</p>
   <p>Each player is priced on what he should score that week. Your lineup has to stay under the cap, so you can't just take every star. The best lineups find value. Draft a few lineups if you like, then submit the one you trust most.</p>
-  <p>Your players score half PPR on what they really do on the field. Yards, touchdowns and catches all count. The live board follows every game and shows where you stand as the scores come in. The top score of the week wins Pro. Sign in with a free account to enter, then come back next week for a new slate.</p>
+  <p>Your players score half PPR on what they really do on the field. Yards, touchdowns and catches all count. The live board follows every game and shows where you stand as the scores come in. The top score of the week wins Pro. In the playoffs, each round's winner gets Pro and the whole playoffs winner gets a year of Run The Bundle. Sign in with a free account to enter, then come back next week for a new slate.</p>
 </section>
 <footer class="fx-legal"><p><a href="/privacy.html" target="_blank" rel="noopener">Privacy</a><span>&middot;</span><a href="/terms.html" target="_blank" rel="noopener">Terms</a><span>&middot;</span><a href="/disclaimer.html" target="_blank" rel="noopener">Disclaimer</a><span>&middot;</span><a href="/about.html" target="_blank" rel="noopener">About</a><span>&middot;</span><a href="/contact.html" target="_blank" rel="noopener">Contact</a><span>&middot;</span><a href="/football/" target="_blank" rel="noopener">The Perfect Season</a><span>&middot;</span><a href="/" target="_blank" rel="noopener">More games</a></p></footer>
 
@@ -1321,6 +1321,9 @@ window.GA_ID='G-L29P5MRWKE';
     for (var i=0;i<POOL.pool.length;i++){ var b = D.baseId(POOL.pool[i].player_id); if (!seen[b]){ seen[b] = 1; n++; } }
     return n;
   }
+  /* THE PRIZE IN THE WORDS THE SERVER GRANTS IT. 195_fantasy_playoff_bundle.sql: the whole
+     playoffs (week 100) pays a year of Run The Bundle; every other week, 30 days of Pro. */
+  function prizeWords(w){ return Number(w) === 100 ? 'a year of Run The Bundle' : '30 days of Pro'; }
   function prevWeek(w){ w = Number(w); return w === 100 ? 0 : w - 1; }
   /* THE WEEK'S OWN CAP, set from POOL at boot and read by every screen. It is the constant
      until the week arrives, which matters only for the seconds before boot resolves: the
@@ -2659,7 +2662,7 @@ window.GA_ID='G-L29P5MRWKE';
       + '<span class="bp' + (place >= 1 && place <= 3 && +score > 0 ? ' pl' + place : '') + '">'
       + esc(String(place)) + '</span>'
       + '<span class="bnw"><span class="bn">' + esc(name) + '</span>'
-      + (o.lead ? '<span class="bpro" title="First place wins 30 days of Pro">' + TROPHY + 'PRO</span>' : '')
+      + (o.lead ? '<span class="bpro" title="First place wins ' + prizeWords(POOL.week) + '">' + TROPHY + 'PRO</span>' : '')
       + '</span>' + dots
       + '<span class="bs">' + esc(score) + '</span>'
       + (o.roster ? CHEVRON : '') + '</button>'
@@ -3560,10 +3563,10 @@ window.GA_ID='G-L29P5MRWKE';
     if (!PRZ) return;
     var place = Number(PRZ.r.place), won = passWon(PRZ.r);
     $('prize-say').textContent = won
-      ? 'You won week ' + PRZ.week
+      ? 'You won ' + wkIn(PRZ.week)
       : WK(PRZ.week) + ' is settled';
     $('prize-sub').textContent = won
-      ? (PRZ.r.pass_until ? 'Pro is yours until ' + passDay(PRZ.r.pass_until) : 'Your win is in here')
+      ? (PRZ.r.pass_until ? (PRZ.week === 100 ? 'Run The Bundle is yours until ' : 'Pro is yours until ') + passDay(PRZ.r.pass_until) : 'Your win is in here')
       : 'Where you finished, out of ' + PRZ.r.entries;
     $('prize-pl').textContent = ordinal(place);
     $('prize-pl').classList.toggle('pod', place <= 3);
@@ -3604,8 +3607,8 @@ window.GA_ID='G-L29P5MRWKE';
        missing. The win itself is real and stays on their profile. */
     var won = passWon(r);
     if (place === 1 && !won && entries < 2)
-      say = 'You were the only entry this week, so there is no prize. The win still counts.';
-    else if (place === 1) say = 'You won the week. Nobody drafted better.';
+      say = 'You were the only entry in ' + wkIn(PRZ.week) + ', so there is no prize. The win still counts.';
+    else if (place === 1) say = 'You won ' + (PRZ.week <= 18 ? 'the week' : wkIn(PRZ.week)) + '. Nobody drafted better.';
     else if (place === 2) say = 'So close. One spot off the top.';
     else if (place === 3) say = 'Top three. That is a podium finish.';
     else if (entries > 1 && place <= Math.ceil(entries / 2)) say = 'Top half of the field. That is a good week.';
@@ -3629,7 +3632,16 @@ window.GA_ID='G-L29P5MRWKE';
     var till = won && r.pass_until ? passDay(r.pass_until) : '';
     $('prz-win').hidden = !won;
     $('prz-store').hidden = !won || !till;
-    if (won){
+    if (won && PRZ.week === 100){
+      /* A YEAR OF RUN THE BUNDLE (195). The Tour bonus is once per account, so it is said as
+         "if this account has not had it", never promised. */
+      $('prz-pass-head').textContent = 'Run The Bundle is yours';
+      $('prz-pass-till').textContent = till ? 'Until ' + till : 'The games are yours for good';
+      $('prz-win-say').textContent = 'It is on the account you entered with, right now. Every Pro mode in '
+        + 'The Perfect Season and College Football, and the Arcade Card, for a year'
+        + (till ? ', to ' + till : '') + '. Run The Tour coins and a Tour Pack are waiting in Run The Tour, '
+        + 'if this account has not had them. It doesn\'t renew and never charges you.';
+    } else if (won){
       $('prz-pass-head').textContent = till ? 'Pro is yours' : 'Pro is already yours';
       $('prz-pass-till').textContent = till ? 'Until ' + till : 'For good';
       $('prz-win-say').textContent = till
@@ -3915,14 +3927,17 @@ window.GA_ID='G-L29P5MRWKE';
     if (mine){
       $('home-h').innerHTML = 'One lineup.<br><em>The whole playoffs.</em>';
       $('home-s1').innerHTML = '<strong>Draft six</strong>QB, two RB, two WR, TE from the playoff teams. Stay under the cap.';
-      $('home-s3').innerHTML = '<strong>Go deep</strong>Your guys score every game their team plays. Top score after the Super Bowl wins 30 days of Pro.';
+      $('home-s3').innerHTML = '<strong>Go deep</strong>Your guys score every game their team plays. Top score after the Super Bowl wins ' + prizeWords(100) + '.';
     } else if (POOL.week >= 19 && POOL.week <= 22){
       $('home-h').innerHTML = 'One round.<br><em>New six.</em>';
       $('home-rack').innerHTML = '<span class="CPT">CPT</span><span class="QB">QB</span><span class="RB">RB</span>'
         + '<span class="WR">WR</span><span class="WR">WR</span><span class="TE">TE</span>';
       $('home-s1').innerHTML = '<strong>Draft six</strong>A captain at any spot, then QB, RB, two WR, TE. Your captain costs ' + D.CAPTAIN_X + 'x and scores ' + D.CAPTAIN_X + 'x.';
-      $('home-s3').innerHTML = '<strong>Win the round</strong>Half PPR on what your six really do. Top score wins 30 days of Pro.';
+      $('home-s3').innerHTML = '<strong>Win the round</strong>Half PPR on what your six really do. Top score wins ' + prizeWords(POOL.week) + '.';
     }
+    $('lv-boardhow').textContent = 'Tap a name to see the lineup. First place when '
+      + (mine ? 'the Super Bowl ends' : POOL.week >= 19 && POOL.week <= 22 ? 'the round ends' : 'the week ends')
+      + ' wins ' + prizeWords(POOL.week) + '.';
   }
   function boot(){
     fetch('/football/data/fantasy_now.json', { cache: 'no-cache' })

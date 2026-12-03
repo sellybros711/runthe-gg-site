@@ -12661,8 +12661,9 @@ function fantasyPromoPaint(){
         '<span class="fpm-name">Fantasy Challenge</span><span class="fpm-wk">'+fanWeekName(n.week)+'</span></div>'+
         '<p>'+pitch+'</p>'+
         /* The prize in the words the mode and the lock day sheet use. The server grants it
-           (120_fantasy_pro_pass.sql), so a change there is a change here too. */
-        '<div class="fpm-prize"><span class="fpm-pro">PRO</span><b>Top score this '+(round?'round':'week')+' wins 30 days of Pro.</b></div>'+
+           (120_fantasy_pro_pass.sql, and 195 for the whole playoffs), so a change there is a change here too. */
+        '<div class="fpm-prize"><span class="fpm-pro">PRO</span><b>Top score this '+(round?'round':'week')+' wins 30 days of Pro.'
+          +(two?' The whole playoffs winner gets a year of Run The Bundle.':'')+'</b></div>'+
         '<div class="fpm-lock">'+(two?'Both lock ':'Entries lock ')+fpromoLock(lock)+'.</div>'+
         '<a class="fpm-go" id="b-fanpromo" href="/football/fantasy/?from=results">'+(guest?'Sign in and draft':'Draft my lineup')+'</a>'+
         '<button class="fpm-later" type="button" id="b-fanpromo-x">Not this week</button>';
