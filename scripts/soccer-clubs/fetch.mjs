@@ -17,6 +17,8 @@ const CFG = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/soccer-clubs/con
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const CACHE = path.resolve(ROOT, arg('--cache', '.cache/soccer-clubs'));
 const FRESH = process.argv.includes('--fresh');
+// --cached-only: build raw.json from the batches already pulled, skipping the rest (a partial pull, for measuring)
+const CACHED_ONLY = process.argv.includes('--cached-only');
 const UA = 'RunTheGG-club-data/1.0 (runthe.gg; club pool from Wikidata)';
 fs.mkdirSync(CACHE, { recursive: true });
 
@@ -140,6 +142,7 @@ const CHUNK = 100; // 250 timed out on a pull of the big four leagues
 const facts = {};
 for (let i = 0; i < ids.length; i += CHUNK) {
   const chunk = ids.slice(i, i + CHUNK);
+  if (CACHED_ONLY && !fs.existsSync(path.join(CACHE, `people-${i / CHUNK}-${chunk[0]}.json`))) continue;
   const rows = await cached(`people-${i / CHUNK}-${chunk[0]}.json`, async () => {
     const r = await byChunk(chunk, (chunk) => `
       SELECT ?p ?name ?dob ?sex ?pos ?sport ?cit ?links WHERE {
@@ -164,12 +167,13 @@ for (let i = 0; i < ids.length; i += CHUNK) {
       if (x && !f[k].includes(x)) f[k].push(x);
     }
   }
-  // national team spells, ids only: naming the teams inside this query timed out at 100 men
+  // national team spells, ids only. A senior men's side is Q135408445 ("men's national association
+  // football team"); Q6979593 alone holds only the youth sides. naming the teams inside this query timed out at 100 men
   const caps = await cached(`caps-${i / CHUNK}-${chunk[0]}.json`, async () => {
     const r = await byChunk(chunk, (chunk) => `
       SELECT ?p ?team ?apps ?goals WHERE {
         VALUES ?p { ${chunk.map((x) => 'wd:' + x).join(' ')} }
-        ?p p:P54 ?st. ?st ps:P54 ?team. ?team wdt:P31 wd:Q6979593.
+        ?p p:P54 ?st. ?st ps:P54 ?team. VALUES ?cls { wd:Q6979593 wd:Q135408445 } ?team wdt:P31 ?cls.
         OPTIONAL { ?st pq:P1350 ?apps } OPTIONAL { ?st pq:P1351 ?goals } }`);
     await sleep(1000);
     return r;
