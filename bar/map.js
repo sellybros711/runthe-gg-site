@@ -19,9 +19,10 @@ export function defaultLayout() {
     barExt: 0, wide: 0, patio: 0,
     styles: { floor: 'oldwood', walls: 'brick', bartop: 'walnut', stools: 'red', neon: 'amber', lamps: 'green' },
     owned: [],
-    /* the pub came with a tired palm, the photo of your uncle and Ray's specials board on the back wall */
-    items: [{ uid: 1, id: 'plant', gx: 7, gy: 11, rot: 0 }, { uid: 2, id: 'uncle', wall: 'b', at: 7.5 }, { uid: 3, id: 'chalk', wall: 'b', at: 9.5 }],
-    nextUid: 4,
+    /* the pub came with a tired palm and the photo of your uncle on the back wall. It reads as a dive
+       until you make it more: the crowd is tuned on that start */
+    items: [{ uid: 1, id: 'plant', gx: 7, gy: 11, rot: 0 }, { uid: 2, id: 'uncle', wall: 'b', at: 7.5 }],
+    nextUid: 3,
     name: 'The Corner Tap',
   };
 }

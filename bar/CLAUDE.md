@@ -58,8 +58,8 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   use bar tycoon"). Never "tycoon" in its name or copy. The place is a pub in player copy; the counter is still
   the bar. The folder, the URL `/bar` and the server's `bar_` names stay.
 - **A little more pub, not a theme** (the owner, 2026-12-03: "I don't want to go full pub theme, but I want it to
-  have a little bit more of a pub feel"). A new pub starts with warm amber neon, the old plank floor and Ray's
-  specials board, and its name hangs on a painted sign by the door. Every other style stays on offer.
+  have a little bit more of a pub feel"). A new pub starts with warm amber neon and the old plank floor, and its
+  name hangs on a painted sign by the door. It still reads as a dive at the start (the crowd is tuned on that).
 - **The opening** (the owner, 2026-12-03): a short movie before the very first night (you grew up in the bar,
   Uncle Ray hands it to you). It is story, not a guide: once per device, Skip always there, the night waits
   under it, a bar further on never shows it. Its script is `config.js` `story.opening`; main.js stages it.
