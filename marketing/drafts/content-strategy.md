@@ -125,6 +125,71 @@ pinned post do that work.
 - **Review it every Monday** with the players table (once it ships) and the X export. Cut the format
   with the fewest replies per 1,000 impressions for a month. Keep three.
 
+## Seeding the community from zero
+
+The account starts with no followers and no friends. Replies from a mutual follow weigh 20 on X
+instead of 5 (`x-growth-playbook.md`), so the first job is turning a few real people into mutuals. This
+works by being useful in other people's replies, not by posting more.
+
+**The handle problem.** I cannot open x.com from this session, and web search could not confirm
+current handles, so this list is mostly **kinds of accounts, with the X search that finds them**. The few
+names I found in older lists are marked (verify). Do not follow a handle until you have seen it is
+active and real.
+
+### Starter list: 20 kinds of account, and why
+
+| # | who | find them with this X search | why |
+|---|---|---|---|
+| 1 | Fantasy football analysts with 5,000 to 50,000 followers | `fantasy football lineup` (People tab) | Our lineup posts speak to their readers. A reply from a mid size account is seen by thousands. Named in older lists: Matt Waldman @mattwaldman, Scott Pianowski @Scott_Pianowski (verify) |
+| 2 | Weekly start/sit posters | `start sit week` | They ask a question every week. We can answer with a real lineup. |
+| 3 | NFL draft and mock draft accounts | `mock draft 2027` | Our Perfect Season is a draft game. Their audience likes drafts. |
+| 4 | College football draft and transfer portal accounts | `transfer portal` | College Football's NIL budget is their topic. |
+| 5 | Dynasty and best ball fantasy players | `dynasty rookie draft` | Heavy players who post screenshots of boards. They reply to boards. |
+| 6 | Daily puzzle players who post their results | `Wordle 1,` and `Connections puzzle` | They already post results. They know the grid habit. |
+| 7 | Sports trivia accounts | `sports trivia` | The Arcade's audience. They post questions, we post a better one back. |
+| 8 | Baseball trivia and grid players | `immaculate grid` | Closest cousin to Shut The Door and Alma Mater. |
+| 9 | Baseball stats and sabermetric accounts | `baseball savant`, `statcast` | Shut The Door grades pitches on real data. They love that. |
+| 10 | Pitching analysis accounts and clip posters | `pitch design` | Shut The Door is a pitching game. They reply to arguments about a pitch. |
+| 11 | Baseball card and history accounts | `on this day baseball` | A Diamond audience. Easy to add a real fact. |
+| 12 | Indie game devs who post gameplay | `#indiegame sports` and `#gamedev` | The "my indie game for 15 seconds" crowd. They quote each other and follow back. |
+| 13 | Solo devs building sports and management games | `sports management game dev` | Peers. Follow backs come fast and reply weight is 20. |
+| 14 | Browser game and "free games" accounts | `browser game` | Our promise is a free browser game. |
+| 15 | Golf game players and Putt Putt, mini golf fans | `mini golf` and `golf game` | A natural audience for the Daily Hole and the golf career. |
+| 16 | Golf stats and "golf twitter" accounts | `golf twitter` | A big, chatty, friendly crowd. Daily course scores are a topic. |
+| 17 | Soccer and World Cup fans who play games | `world cup draft` | Run The Pitch. The 2026 World Cup is a fresh memory. |
+| 18 | Podcast hosts in our sports | `podcast fantasy football` | They need segments. "Beat this score" is a segment. (The owner's own show, @TheListFinsPod, is one: engage as the owner.) |
+| 19 | Local and team beat writers | `[team] beat` | They post game days and answer fans. A short reply with a real stat gets seen. |
+| 20 | Creators and fans of other daily games | `daily game` | Anyone who builds or plays a daily game is a natural friend. |
+
+(The owner's own accounts, @TheListFinsPod and @SellySports, should follow and reply to the same
+people. Their followers are the first audience and the first mutuals.)
+
+### A 10 minute daily routine for the owner
+
+1. **2 minutes: our replies.** Answer every reply on our own posts first. They are the most valuable
+   thing on X for us.
+2. **5 minutes: five good replies out.** Pick five posts from the kinds above, ones a day old or less
+   with fewer than 100 replies. Reply with something only a person who plays could say. One real number
+   from the game when it fits. No link. No "check out our game".
+3. **2 minutes: two follows.** Follow two accounts whose replies or posts you liked. Real ones only.
+4. **1 minute: log it.** One line in a note: who, what, did they reply. That log is how the Monday
+   report sees what is working.
+
+**Never:** reply with our link to a stranger's post, tag big accounts that did not ask, repeat the same
+reply, or follow and unfollow in bulk. Each of those costs reach (report -234, mute -58.8, from the
+playbook).
+
+### How a replier becomes a mutual
+
+1. Someone replies to us or to a post we replied under. **Reply back within the hour**, one real line.
+2. If it is a real person with a real account, **follow them** that day.
+3. When they follow back, that is a mutual. Their next reply on our posts scores 20.
+4. Put them in a private X List called "mutuals". Open that list first in the daily routine and reply
+   to their posts before anyone else's.
+5. A repeat replier (three or more times) goes in format 5 as a named shoutout, if they agree and the
+   name is a public display name.
+6. Count mutuals each Monday. Target: 10 a week once the account is posting daily.
+
 ## How we measure, and what I need
 
 - **X Analytics export** (last 28 days, Content, Export data): the owner drops the CSV in the chat. It is
@@ -146,5 +211,4 @@ pinned post do that work.
 
 1. May posts show a player's public display name from a board (format 5a)?
 2. May some posts say "I" (you posting your own builder notes), or should the account speak as "we"?
-3. Which accounts are your real friends in baseball, football and golf? Replies from those count
-   four times as much on X (the mutual follow boost).
+3. (Answered: there is no existing X community. See "Seeding the community from zero".)
