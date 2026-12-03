@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 30,
+  version: 31,
   schema: 1,
 
   shift: {
@@ -22,6 +22,10 @@ export const CONFIG = {
     day1: { dawnS: 3, green: 92 },
     openS: 210,               // gates open, 7:00 to 19:00 in game
     closeMaxS: 150,           // after closing, groups still out get this long to finish
+    /* NO WAITING AT THE CLOSE (the owner, 2026-12-03: "waiting for the last group to finish is annoying and redundant").
+       Once the gates close every station serves the last groups by itself, and the page runs the close `closeSpeed` times
+       as fast, so the day's card is seconds away. */
+    closeSpeed: 12,
     afterMaxS: 300,           // after hours has no clock for the player; this is only the longest it can run
     lastTeeS: 90,             // no tee time later than this into the open phase (130 until six holes; 120 until the owner's "earlier last tee", both 2026-11-30)
     firstTeeS: 6,
@@ -200,6 +204,38 @@ export const CONFIG = {
 
   /* RECORDS AND TROPHIES (the owner, 2026-12-01: "Records and trophies"). Records are kept with the course; a trophy
      is earned when a record or the course reaches its mark. Each trophy: a name and what it takes. */
+  /* RECRUITING (the owner, 2026-12-03, after a game he loved: pay to advertise a job, get a list of candidates with
+     strengths and weaknesses, pay the one you pick). A job is posted from its place's card by one of `methods`: the ad
+     costs `cost`, brings `n` candidates the next morning, of quality `q` (low to high, 0 to 10), and is offered from the
+     chapter `tier`. A candidate has speed and attention (1 to 5; each point from 3 is `spd` on their pace and `att` off
+     their beat to notice), a potential (the level training can take them to), maybe a strength, maybe a weakness, and a
+     signing fee on top of the ad. Hiring into a filled job replaces who was there: their training goes with them. */
+  recruit: {
+    spd: 0.04, att: 0.1, amEnd: 12, pmStart: 14,
+    methods: [
+      { id: 'sign', name: 'Sign on the gate', cost: 40, n: 3, q: [0, 2.5], tier: 'muni' },
+      { id: 'paper', name: 'Newspaper ad', cost: 350, n: 4, q: [1.5, 5], tier: 'muni' },
+      { id: 'fair', name: 'Job fair', cost: 2500, n: 5, q: [4, 7.5], tier: 'public' },
+      { id: 'hunter', name: 'Headhunter', cost: 12000, n: 5, q: [6.5, 10], tier: 'semi' }
+    ],
+    /* what each does: `pace` on their pace all day, `am` before amEnd, `pm` from pmStart; `delay` on their beat to notice;
+       `pot` on their potential; `fee` on their signing fee */
+    strengths: {
+      quick: { name: 'Quick hands', say: 'Works faster all day.', pace: 0.1 },
+      sharp: { name: 'Sharp eyes', say: 'Spots a waiting group sooner.', delay: -0.3 },
+      early: { name: 'Early bird', say: 'Much faster in the morning.', am: 0.22 },
+      closer: { name: 'Strong finisher', say: 'Much faster in the afternoon.', pm: 0.22 },
+      natural: { name: 'A natural', say: 'Trains further than most.', pot: 1 }
+    },
+    flaws: {
+      slow: { name: 'Slow starter', say: 'Sluggish in the morning.', am: -0.22 },
+      fades: { name: 'Fades late', say: 'Slows down in the afternoon.', pm: -0.22 },
+      dreamer: { name: 'Daydreamer', say: 'Slow to notice a waiting group.', delay: 0.35 },
+      greedy: { name: 'Drives a hard bargain', say: 'Asks for a bigger signing fee.', fee: 0.4 },
+      set: { name: 'Set in their ways', say: 'Training only takes them so far.', pot: -2 }
+    }
+  },
+
   /* YOUR GOLFER'S CLOTHES (the owner, 2026-12-01: "customization over their character with unlockable clothing items";
      his picks: colors and pieces, some earned and some bought). One item a slot is worn. An item is free, earned (`mile`
      a milestone reached, `trophy` a trophy, `tier` a chapter reached, `coty` that many Course of the Year wins), or bought
@@ -474,21 +510,23 @@ export const CONFIG = {
     /* THE HIRES. Each runs one station for you. They work at `staffSpeed` of your own pace, after a
        beat to notice (`staffDelayS`), so doing it yourself is always quicker. Hired once, kept. */
     staff: {
-      attendant:    { name: 'Cart Attendant', cost: 200, station: 'keys' },
-      clerk:        { name: 'Shop Clerk',     cost: 250, station: 'checkin' },
-      starter:      { name: 'Starter',        cost: 300, station: 'sendoff', also: 'sendoff2' },
-      cook:         { name: 'Cook',           cost: 350, station: 'snack' },
-      greenskeeper: { name: 'Greenskeeper',   cost: 400, station: 'mow' },
-      range_hand:   { name: 'Range Hand',     cost: 450, station: 'range' },
-      driver:       { name: 'Cart Driver',    cost: 600, station: 'bev' },
-      marshal:      { name: 'Marshal',        cost: 700, station: 'hurry' }
+      attendant:    { name: 'Cart Attendant', cost: 100, station: 'keys' },
+      clerk:        { name: 'Shop Clerk',     cost: 80, station: 'checkin' },
+      starter:      { name: 'Starter',        cost: 100, station: 'sendoff', also: 'sendoff2' },
+      cook:         { name: 'Cook',           cost: 150, station: 'snack' },
+      greenskeeper: { name: 'Greenskeeper',   cost: 120, station: 'mow' },
+      range_hand:   { name: 'Range Hand',     cost: 200, station: 'range' },
+      driver:       { name: 'Cart Driver',    cost: 300, station: 'bev' },
+      marshal:      { name: 'Marshal',        cost: 350, station: 'hurry' }
     },
     staffSpeed: 0.8, staffDelayS: 2,
-    /* STAFF WHO GROW (the owner, 2026-12-01). A hire starts at level 1 and gains one every `xpDays` days on the job, up to
-       `xpMax`. Past that, train them from their place's card, up to `max`: a level costs their hire price times `train`
-       for each level they already have. Each level past the first adds `speed` to their pace and takes `delay` off their
-       beat to notice; the greenskeeper cuts `mow` faster. At the top they are still a touch slower than you. */
-    grow: { xpDays: 7, xpMax: 5, max: 10, train: 1.6, speed: 0.02, delay: 0.08, mow: 0.05 },
+    /* STAFF: EASY TO HIRE, A LONG CLIMB TO MAKE GREAT (the owner, 2026-12-03: "make it easier to hire staff but make it a
+       harder and long journey to upgrade them", and "you should upgrade your staff with money just like everything else").
+       A hire is cheap. Training is bought from their place's card, a level at a time up to `max`: a level costs their
+       hire price times `train` for each level they already have, so the top levels are the late game's big spend. Each
+       level past the first adds `speed` to their pace and takes `delay` off their beat to notice; the greenskeeper cuts
+       `mow` faster. At the top they are still a touch slower than you. */
+    grow: { max: 10, train: 1.9, speed: 0.02, delay: 0.08, mow: 0.05 },
     saveShare: 0.3,           // the goal line saves for the next hire or building: it only suggests a level that costs up to this share of it
     greenskeeperCut: 85, greenskeeperS: 5,   // a hired greenskeeper cuts a green to this, one every so many seconds of dawn
     /* THE HANDS-ON STATIONS. A group waits this long for cart keys, or at the snack shack, then goes
