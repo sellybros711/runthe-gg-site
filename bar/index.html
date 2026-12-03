@@ -45,12 +45,31 @@ body.pov #rail,body.after #rail{display:none}
 .tile .badge:not(:empty){display:block}
 .tile .badge.up{background:var(--ok);color:#10301c}
 .tile small.sub,.tile .fn{display:none}
+/* THE CONTROLS (the owner, 2026-12-03: "I don't think it's clear to the users that the buttons on the right side
+   of the screen are the actual like controls"). A phone gets a labeled dock along the bottom, above the goal
+   line, in reach of a thumb. The tile the goal line points at pulses. */
+#railHead{display:none;pointer-events:none;font:900 10.5px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--amber2)}
+@media (max-width:699px){
+  #rail{left:8px;right:8px;top:auto;bottom:calc(var(--sb) + 64px);max-height:none;flex-direction:row;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;
+    padding:22px 8px 8px;border-radius:20px;background:rgba(20,12,9,.72);box-shadow:inset 0 0 0 1px rgba(255,230,190,.1);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  #rail::-webkit-scrollbar{display:none}
+  #railHead{display:block;position:absolute;left:14px;top:6px}
+  .tile{flex:1 0 58px;max-width:84px;height:56px;font-size:11px;gap:2px}
+  .tile svg{width:24px;height:24px}
+  body #tray{bottom:calc(var(--sb) + 160px)}
+  body #meBtn{bottom:calc(var(--sb) + 226px)}
+  body.pov #tray,body.after #tray{bottom:calc(var(--sb) + 70px)}
+}
+.tile.hot{animation:tileCall 1.1s ease-in-out infinite}
+@keyframes tileCall{0%,100%{box-shadow:0 0 0 3px var(--amber),var(--lift)}50%{box-shadow:0 0 0 6px rgba(255,191,92,.45),var(--lift)}}
+@media (prefers-reduced-motion:reduce){.tile.hot{animation:none}}
 /* THE RAIL BY SCREEN. A phone keeps the compact column above. A wider window grows the tiles with it; a wide
    desktop turns the rail into a side panel of rows: a big icon, the station's name and its price. */
 @media (min-width:700px){
   #rail{right:clamp(10px,1.2vw,22px);gap:clamp(6px,.6vw,10px);top:calc(var(--st) + 82px)}
   .tile{width:clamp(60px,6.2vw,84px);height:clamp(58px,5.8vw,80px);border-radius:clamp(14px,1.4vw,20px);font-size:clamp(10.5px,1vw,13px);gap:3px}
   .tile svg{width:clamp(24px,2.4vw,32px);height:clamp(24px,2.4vw,32px)}
+  #railHead{display:block;text-align:center;font-size:9.5px;letter-spacing:.08em}
 }
 @media (min-width:1100px){
   #rail{flex-wrap:nowrap;max-height:calc(100% - var(--st) - 190px);overflow-y:auto;overscroll-behavior:contain;padding:10px;border-radius:24px;background:rgba(20,12,9,.55);box-shadow:inset 0 0 0 1px rgba(255,230,190,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);scrollbar-width:thin}
@@ -60,6 +79,7 @@ body.pov #rail,body.after #rail{display:none}
   .tile .fn{display:block;flex:1;min-width:0;line-height:1.15;overflow:hidden;max-height:2.4em}
   .tile small.sub{display:block;font:800 clamp(12px,.9vw,14px) system-ui,sans-serif;color:var(--amber2);flex:none}
   .tile .badge{right:-4px;top:-4px}
+  #railHead{display:block;padding:2px 6px 4px}
 }
 #nightLabel.hh{color:var(--amber2)}
 .tile.hot{box-shadow:0 0 0 3px var(--amber),var(--lift)}
@@ -297,7 +317,7 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 <body>
 <canvas id="view"></canvas>
 <div id="over"></div>
-<div id="rail"></div>
+<div id="rail"><div id="railHead">Tap to go</div></div>
 
 <div id="top">
   <div class="pill glass"><small id="nightLabel">Night 1</small><b id="clock">6:00 PM</b></div>
