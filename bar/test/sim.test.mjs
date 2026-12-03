@@ -848,3 +848,21 @@ test('training a hire: once, after hours, for its cost', () => {
   assert.equal(cashNow(S), cash - CONFIG.train.barback.cost, 'trained twice, or a hire you do not have');
   assert.equal(S.hires.server, undefined);
 });
+
+test('YOUR LOOK: free parts switch for nothing, a bought one is paid once, a feat part waits for its feat', () => {
+  const bar = newBar(CONFIG, 8); bar.cash = 5000;
+  const { ctx, S } = afterHours(bar);
+  const cash = cashNow(S), W = CONFIG.wardrobe;
+  cmd(S, ctx, 'wear', 'hair', 'curly');
+  assert.equal(S.layout.me.hair, 'curly'); assert.equal(cashNow(S), cash);
+  cmd(S, ctx, 'wear', 'shirt', 'flannel');
+  assert.equal(S.layout.me.shirt, 'flannel'); assert.equal(cashNow(S), cash - W.shirt.flannel.cost);
+  cmd(S, ctx, 'wear', 'shirt', 'white'); cmd(S, ctx, 'wear', 'shirt', 'flannel');
+  assert.equal(cashNow(S), cash - W.shirt.flannel.cost, 'paid twice for one shirt');
+  cmd(S, ctx, 'wear', 'shirt', 'gold');
+  assert.equal(S.layout.me.shirt, 'flannel', 'wore a feat shirt without the feat');
+  S.feats.push(W.shirt.gold.unlock); cmd(S, ctx, 'wear', 'shirt', 'gold');
+  assert.equal(S.layout.me.shirt, 'gold');
+  cmd(S, ctx, 'wear', 'shirt', 'nope'); cmd(S, ctx, 'wear', 'order', 'x');
+  assert.equal(S.layout.me.shirt, 'gold');
+});

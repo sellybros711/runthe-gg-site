@@ -167,7 +167,7 @@ export function createPeople(THREE, scene, opt) {
     const pick = (arr, sh) => arr[((look >>> sh) & 0xffff) % arr.length];
     const bit = (sh, n) => ((look >>> sh) & 0xffff) % n;
     const build = 0.92 + bit(13, 5) * 0.05, tall = 0.95 + bit(17, 5) * 0.025;
-    const hairStyle = opts.hair != null ? opts.hair : bit(21, HAIR.length);
+    const hairStyle = opts.hair != null ? opts.hair : bit(21, HAIR.length);   // the rig draws a shaved head as buzzed
     const shirt = opts.shirt != null ? opts.shirt : pick(C.shirts, 0), pants = opts.pants != null ? opts.pants : pick(C.pants, 3);
     const skin = opts.skin != null ? opts.skin : pick(C.skin, 6), hairC = opts.hairColor != null ? opts.hairColor : pick(C.hair, 9);
     const shoes = pick(C.shoes || [0x1a1a1a, 0x3a2a1c, 0xe8e4dc, 0x5a1a1a], 25), shortSleeves = opts.sleeves != null ? !opts.sleeves : bit(27, 3) === 0;
@@ -312,7 +312,7 @@ export function createPeople(THREE, scene, opt) {
     const hb = (n) => ((P.look * 2654435761 + n * 40503) >>> 0) % 997 / 997;
     g.fillStyle = P.skin; g.fillRect(0, 0, 1024, 1024);
     /* hair: short, long down the back, a bun, a cap, buzzed or curly; some are bald */
-    const style = P.hairStyle, bald = !P.female && hb(1) < 0.12;
+    const style = P.hairStyle, bald = P.bald != null ? P.bald : !P.female && hb(1) < 0.12;
     if (!bald) {
       g.fillStyle = P.hair; g.globalAlpha = style === 4 ? 0.75 : 1;
       const back = style === 1 || style === 2 ? 470 : 250, side = style === 1 ? 330 : style === 4 ? 160 : 190, fr = 150 + hb(2) * 25;
@@ -340,17 +340,17 @@ export function createPeople(THREE, scene, opt) {
     g.strokeStyle = 'rgba(120,60,40,.45)'; g.lineWidth = 3; g.beginPath(); g.moveTo(322, ey + 12); g.quadraticCurveTo(315 - hb(10) * 6, ey + 34, 326, ey + 38); g.stroke();
     const mw = 14 + hb(11) * 10, smile = 4 + hb(12) * 12;
     g.strokeStyle = P.female ? '#b85060' : 'rgba(120,50,40,.9)'; g.lineWidth = 5; g.beginPath(); g.moveTo(322 - mw, ey + 60); g.quadraticCurveTo(322, ey + 60 + smile, 322 + mw, ey + 60); g.stroke();
-    const beard = !P.female && hb(13) < 0.3, stache = !P.female && !beard && hb(14) < 0.15;
+    const beard = P.face ? P.face === 'beard' : !P.female && hb(13) < 0.3, stache = P.face ? P.face === 'stache' : !P.female && !beard && hb(14) < 0.15;
     if (beard) { g.fillStyle = P.hair; g.globalAlpha = 0.9; g.beginPath(); g.moveTo(240, ey + 30); g.quadraticCurveTo(322, ey + 140, 404, ey + 30); g.quadraticCurveTo(390, ey + 80, 322, ey + 92); g.quadraticCurveTo(254, ey + 80, 240, ey + 30); g.fill(); g.globalAlpha = 1; }
     if (beard || stache) { g.fillStyle = P.hair; g.fillRect(322 - mw - 6, ey + 46, (mw + 6) * 2, 9); }
     /* the shirt and its sleeves (x 30-610, y 660-815 run down the arms) */
     g.fillStyle = P.shirt; g.fillRect(150, 490, 340, 534); g.fillRect(0, 490, 640, 160);
     if (!P.short) g.fillRect(0, 650, 640, 170); else { g.fillRect(150, 650, 340, 170); g.fillRect(60, 650, 90, 170); g.fillRect(490, 650, 90, 170); }
-    const pat = hb(15);
+    const pat = P.pattern ? { plain: 1, stripes: 0.1, check: 0.2, collar: 0.4 }[P.pattern] : hb(15);
     if (pat < 0.15) { g.fillStyle = 'rgba(255,255,255,.18)'; for (let y = 500; y < 1024; y += 44) g.fillRect(150, y, 340, 16); }
     else if (pat < 0.3) { g.fillStyle = 'rgba(0,0,0,.14)'; for (let x = 150; x < 490; x += 40) g.fillRect(x, 490, 14, 534); for (let y = 500; y < 1024; y += 40) g.fillRect(150, y, 340, 14); }
     else if (pat < 0.45) { g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.moveTo(270, 490); g.lineTo(322, 560); g.lineTo(374, 490); g.fill(); }
-    if (P.apron) { g.fillStyle = '#1b1b1b'; g.fillRect(230, 760, 180, 264); g.fillRect(150, 790, 340, 18); }
+    if (P.apron) { g.fillStyle = P.apronColor || '#1b1b1b'; g.fillRect(230, 760, 180, 264); g.fillRect(150, 790, 340, 18); }
     /* pants, shoes and their soles */
     g.fillStyle = P.pants; g.fillRect(610, 765, 414, 259);
     g.fillStyle = P.shoes; g.fillRect(640, 130, 185, 395); g.fillStyle = '#2a2420'; g.fillRect(640, 0, 384, 130);
@@ -364,8 +364,8 @@ export function createPeople(THREE, scene, opt) {
   function drive(key, s, look, opts, col, sipping) {
     const hb = (n) => ((look * 2246822519 + n * 3266489917) >>> 0) % 1000 / 1000;
     const kid = opts.size && opts.size < 0.9, female = !kid && hb(1) < 0.42, large = !kid && !female && hb(2) < 0.3;
-    const bi = kid ? 3 : female ? 1 : large ? 2 : 0, B = bodies[bi];
-    const texKey = [bi, col.skin, col.hairC, col.shirt, col.pants, col.shoes, col.shortSleeves, col.hairStyle, !!opts.apron, opts.capColor].join(',');
+    const bi = kid ? 3 : opts.body === 'slim' ? 1 : opts.body === 'broad' ? 2 : opts.body === 'medium' ? 0 : female ? 1 : large ? 2 : 0, B = bodies[bi];
+    const texKey = [bi, col.skin, col.hairC, col.shirt, col.pants, col.shoes, col.shortSleeves, col.hairStyle, !!opts.apron, opts.capColor, opts.bald, opts.face, opts.pattern, opts.apronColor].join(',');
     let P = crowd.get(key);
     if (P && P.bi !== bi) { drop(P); crowd.delete(key); P = null; }
     if (!P) {
@@ -381,7 +381,7 @@ export function createPeople(THREE, scene, opt) {
     }
     if (P.texKey !== texKey) {
       if (P.mat.map) P.mat.map.dispose();
-      P.mat.map = paint({ look, female: bi === 1, skin: css(col.skin), hair: css(col.hairC), shirt: css(col.shirt), pants: css(col.pants), shoes: css(col.shoes), short: col.shortSleeves, hairStyle: col.hairStyle, apron: !!opts.apron, cap: css(opts.capColor != null ? opts.capColor : col.shirt) });
+      P.mat.map = paint({ look, female: bi === 1, skin: css(col.skin), hair: css(col.hairC), shirt: css(col.shirt), pants: css(col.pants), shoes: css(col.shoes), short: col.shortSleeves, hairStyle: col.hairStyle, apron: !!opts.apron, apronColor: opts.apronColor, cap: css(opts.capColor != null ? opts.capColor : col.shirt), bald: opts.bald, face: opts.face, pattern: opts.pattern });
       P.mat.needsUpdate = true; P.texKey = texKey;
     }
     P.used = frame; P.person.visible = true;

@@ -24,6 +24,8 @@ export function defaultLayout() {
     items: [{ uid: 1, id: 'plant', gx: 7, gy: 11, rot: 0 }, { uid: 2, id: 'uncle', wall: 'b', at: 7.5 }],
     nextUid: 3,
     name: 'The Corner Tap',
+    /* you: what you wear behind the bar (the wardrobe in config.js) */
+    me: { body: 'medium', skin: 's2', hair: 'short', hairColor: 'brown', face: 'clean', shirt: 'white', apron: 'black' },
   };
 }
 
