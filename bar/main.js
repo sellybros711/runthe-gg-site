@@ -12,12 +12,12 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=15';
-import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=4';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf } from './sim.js?v=15';
-import { makeBot } from './bot.js?v=13';
-import { createStore } from './store.js?v=7';
-import { createRenderer } from './render.js?v=16';
+import { CONFIG, GAME } from './config.js?v=17';
+import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=5';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered } from './sim.js?v=17';
+import { makeBot } from './bot.js?v=15';
+import { createStore } from './store.js?v=9';
+import { createRenderer } from './render.js?v=18';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -89,10 +89,11 @@ const ICON = {
   wings: () => '<svg viewBox="0 0 24 24"><path d="M3 13h18l-2 7H5z" fill="#c0262b"/><path d="M3 13h18" stroke="#fff" stroke-width="1.4"/><ellipse cx="9" cy="11" rx="3.5" ry="2.4" fill="#c0502a"/><ellipse cx="14.5" cy="10.5" rx="3.5" ry="2.4" fill="#d9642e"/><ellipse cx="12" cy="8.5" rx="3" ry="2" fill="#b8441f"/></svg>',
   fries: () => '<svg viewBox="0 0 24 24"><path d="M6 10h12l-2 11H8z" fill="#c0262b"/><path d="M8 10V4M10.5 10V3M13 10V4M15.5 10V5" stroke="#f2c14e" stroke-width="2.2" stroke-linecap="round"/></svg>',
   kitchen: () => '<svg viewBox="0 0 24 24"><path d="M4 16a8 8 0 0 1 16 0z" fill="#e0b050"/><rect x="3" y="16" width="18" height="2.4" rx="1" fill="#c7ccd1"/><circle cx="12" cy="7" r="1.6" fill="#e0b050"/></svg>',
+  empties: () => '<svg viewBox="0 0 24 24"><path d="M3.5 7h7l-1 13h-5z" fill="rgba(255,243,223,.18)" stroke="#fff3df" stroke-width="1.5" stroke-linejoin="round"/><path d="M13 5h7.5l-1.2 15h-5.1z" fill="rgba(255,243,223,.18)" stroke="#fff3df" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 17h4M14.5 17h4.5" stroke="#f2c14e" stroke-width="1.4" opacity=".7"/></svg>',
   hand: () => '<svg viewBox="0 0 24 24"><path d="M8 21c-2.2-1.6-3.4-4-3.6-6.6L4 10.5a1.3 1.3 0 0 1 2.5-.4l1 3.2V4.6a1.4 1.4 0 0 1 2.8 0V11V3.4a1.4 1.4 0 0 1 2.8 0V11V4.4a1.4 1.4 0 0 1 2.8 0V11.5V7a1.4 1.4 0 0 1 2.8 0v7.3c0 3-1.3 5.3-3.4 6.7z" fill="#ffd9a8" stroke="#fff3df" stroke-width="1.1" stroke-linejoin="round"/></svg>',
   cab: () => '<svg viewBox="0 0 24 24"><path d="M5 11l2-5h10l2 5" fill="#ffd24a"/><rect x="3" y="11" width="18" height="6" rx="2" fill="#ffd24a"/><circle cx="7.5" cy="17.5" r="2" fill="#222"/><circle cx="16.5" cy="17.5" r="2" fill="#222"/><rect x="10" y="3" width="4" height="2.5" rx=".6" fill="#ffd24a"/></svg>',
 };
-const drinkIcon = (d) => { const D = CONFIG.drinks[d]; return D.kind === 'shot' ? ICON.shot(D.color) : D.kind === 'water' ? ICON.water(D.color) : D.kind === 'mixed' ? ICON.highball(D.color) : D.kind === 'food' ? ICON[d]() : ICON.beer(D.color); };
+const drinkIcon = (d) => { const D = CONFIG.drinks[d]; if (!D) return ICON.empties(); return D.kind === 'shot' ? ICON.shot(D.color) : D.kind === 'water' ? ICON.water(D.color) : D.kind === 'mixed' ? ICON.highball(D.color) : D.kind === 'food' ? ICON[d]() : ICON.beer(D.color); };
 const STAGE_COL = { chatty: 'var(--ok)', loud: 'var(--warn)', sloppy: 'var(--hot)', done: 'var(--bad)' };
 const STAGE_WORD = { fresh: '', chatty: 'Chatty', loud: 'Loud', sloppy: 'Sloppy', done: 'Done' };
 const money = (n) => '$' + n;
@@ -145,7 +146,7 @@ function labelTiles(map) {
     b.innerHTML = icon + '<span class="nm">' + short + '</span><span class="fn">' + (D ? D.name : s.label) + '</span>' + sub + (id === 'pass' ? '<i class="badge"></i>' : '');
   }
 }
-const pats = new Map();
+const pats = new Map(), messEls = [];
 /* the edge chips: patrons waiting off the side of the screen; a tap pans there */
 const edgeEls = [0, 1].map(i => { const b = document.createElement('button'); b.className = 'edgechip glass ' + (i ? 'r' : 'l'); b.style.display = 'none'; b.addEventListener('click', (e) => { e.stopPropagation(); renderer.pan(i ? -innerWidth * 0.6 : innerWidth * 0.6); }); document.body.appendChild(b); return b; });
 function patEl(p) {
@@ -245,6 +246,23 @@ function drawOverlays() {
   }
   for (let i = 0; i < 2; i++) { const e = edgeEls[i]; e.style.display = edges[i] ? '' : 'none'; if (edges[i]) e.innerHTML = (i ? '' : '&#8592; ') + edges[i] + ' waiting' + (i ? ' &#8594;' : ''); }
   for (const [id, o] of pats) if (!live.has(id)) { o.el.remove(); pats.delete(id); }
+  /* BUSSING: a Clear chip on every messy seat; a tap walks you over to take the empties */
+  const mess = S.mess || [];
+  for (let i = 0; i < Math.max(mess.length, messEls.length); i++) {
+    const on = !pov && service && !!mess[i] && !!ctx.seats[i];
+    if (!on) { if (messEls[i]) messEls[i].style.display = 'none'; continue; }
+    if (!messEls[i]) {
+      const b = document.createElement('button'); b.className = 'bub mess glass'; b.setAttribute('aria-label', 'Clear the empties');
+      b.innerHTML = ICON.empties() + '<span>Clear</span>';
+      b.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); command(S, 'use', 'm', i); });
+      over.appendChild(b); messEls[i] = b;
+    }
+    const b = messEls[i], st = ctx.seats[i];
+    b.style.display = '';
+    b.classList.toggle('hot', g.k === 'm' && g.id === i);
+    b.classList.toggle('theirs', messCovered(S, ctx, i));
+    place(b, st.kind === 'stool' ? ctx.map.counter.x1 - 0.2 : st.x, st.y, st.kind === 'stool' ? 1.4 : 1.2);
+  }
   for (const f of S.fx) {
     if (f.n <= seen) continue;
     seen = f.n;
@@ -548,7 +566,7 @@ const deco = (() => {
     return '<button class="item' + (disabled ? ' locked' : '') + '" ' + attrs + (disabled ? ' aria-disabled="true"' : '') + '>' + (swatch ? '<i class="sw" style="background:' + swatch + '"></i>' : '') + '<span><b>' + label + '</b><small>' + sub + '</small></span><em>' + price + '</em></button>';
   }
   const SW = {
-    floor: { checker: 'repeating-conic-gradient(#43201b 0 25%,#9c8a6c 0 50%) 0 0/12px 12px', planks: 'repeating-linear-gradient(0deg,#6b4428 0 5px,#3a2414 5px 6px)', tile: 'repeating-conic-gradient(#1c1c1c 0 25%,#d8d4c8 0 50%) 0 0/8px 8px', concrete: '#5d5a55', terrazzo: 'radial-gradient(circle,#b5543a 15%,transparent 16%) 0 0/7px 7px,#d9cfc0', taxi: 'repeating-conic-gradient(#1b1b1b 0 25%,#e8b51f 0 50%) 0 0/12px 12px' },
+    floor: { oldwood: 'repeating-linear-gradient(0deg,#4a2c18 0 7px,#5e3a20 7px 13px,#2a170b 13px 14px)', checker: 'repeating-conic-gradient(#43201b 0 25%,#9c8a6c 0 50%) 0 0/12px 12px', planks: 'repeating-linear-gradient(0deg,#6b4428 0 5px,#3a2414 5px 6px)', tile: 'repeating-conic-gradient(#1c1c1c 0 25%,#d8d4c8 0 50%) 0 0/8px 8px', concrete: '#5d5a55', terrazzo: 'radial-gradient(circle,#b5543a 15%,transparent 16%) 0 0/7px 7px,#d9cfc0', taxi: 'repeating-conic-gradient(#1b1b1b 0 25%,#e8b51f 0 50%) 0 0/12px 12px' },
     walls: { brick: '#7c3b2c', wood: '#3a2014', tin: '#8f8a80', damask: '#5a1418', chalk: '#26302b', gold: '#c9a03a' },
     bartop: { walnut: '#3a1f12', oak: '#9a6a3a', zinc: '#9aa4a8', marble: '#e8e4dc', copper: '#b8673a' },
     stools: { red: '#a8262b', black: '#1c1c1c', green: '#1f6b3a', blue: '#24508f', leopard: 'radial-gradient(circle,#3a2412 30%,transparent 32%) 0 0/8px 8px,#c99a4f' },
@@ -573,6 +591,9 @@ const deco = (() => {
         const hn = needsOf(CONFIG, h.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive())), short = hn.some(n => !n.ok);
         const sub = have ? 'On staff. Paid ' + money(h.wage) + ' a night.' : later ? 'Opens in Chapter ' + h.chapter + ': ' + chapterName(CONFIG, h.chapter) + '.' : needs ? 'Needs the ' + CONFIG.economy.upgrades[h.needs].name.toLowerCase() + '.' : h.blurb + ' ' + money(h.wage) + ' a night.' + (short ? checklist(hn) : '');
         out.push(row(h.name, sub, have ? 'Hired' : later || needs || short ? 'Locked' : money(h.cost), 'data-hire="' + id + '"', have || later || needs || short || cash() < h.cost));
+        /* TRAINING: a hire on staff can be trained once, so they handle more on their own */
+        const T = CONFIG.train[id];
+        if (have && T) { const done = S.hires[id] > 1; out.push(row('Train the ' + h.name.toLowerCase(), done ? 'Trained. ' + T.blurb : T.blurb, done ? 'Trained' : money(T.cost), 'data-train="' + id + '"', done || cash() < T.cost)); }
       }
       const hp = CONFIG.happy, hon = !!S.promo.happy, mins = (m) => { const t = CONFIG.night.openMin + m, h = Math.floor(t / 60) % 24; return ((h + 11) % 12 + 1) + (h >= 12 ? ' PM' : ' AM'); };
       out.push(row('Happy hour', 'Tomorrow, ' + mins(hp.from) + ' to ' + mins(hp.to) + '. Drinks cost less. More walk in.', hon ? 'On' : 'Off', 'data-promo="' + (hon ? 0 : 1) + '"', false));
@@ -648,6 +669,7 @@ const deco = (() => {
     if (b.dataset.expand) { command(S, 'expand', b.dataset.expand); later(); }
     else if (b.dataset.menu) { const [ln, d] = b.dataset.menu.split(':'); command(S, 'menu', ln, d); later(); }
     else if (b.dataset.hire) { command(S, 'hire', b.dataset.hire); later(); }
+    else if (b.dataset.train) { command(S, 'train', b.dataset.train); later(); }
     else if (b.dataset.promo != null) { command(S, 'promo', 'happy', +b.dataset.promo); later(); }
     else if (b.dataset.book != null) { if (b.dataset.book) command(S, 'book', b.dataset.book); else command(S, 'unbook'); later(); }
     else if (b.dataset.style) { const [k, id] = b.dataset.style.split(':'); command(S, 'style', k, id); later(); }
@@ -685,7 +707,7 @@ const deco = (() => {
       $('placeOk').style.display = 'none'; $('placeTurn').style.display = 'none';
       for (const s of map.wallSlots) {
         if (canHang(map, S.layout, CONFIG, m.id, s.wall, s.at, m.uid)) continue;
-        const b = document.createElement('button'); b.className = 'slot'; b.setAttribute('aria-label', 'Wall spot');
+        const b = document.createElement('button'); b.className = 'slot'; b.setAttribute('aria-label', 'Wall spot'); b.innerHTML = '<span>+</span>';
         b.addEventListener('click', (e) => { e.stopPropagation(); if (m.uid) command(S, 'move', m.uid, s.wall, s.at); else command(S, 'hang', m.id, s.wall, s.at); mode = null; later(); });
         b.dataset.wall = s.wall; b.dataset.at = s.at; slotsEl.appendChild(b);
       }
@@ -725,9 +747,14 @@ const deco = (() => {
     slots() {
       if (!slotsEl.children.length) return;
       const map = liveMap(S);
+      /* left and top, never transform: the pulse animates transform, and the two fought (the owner's video,
+         2026-12-03: the spots "are moving all across the screen nonstop") */
       for (const b of slotsEl.children) {
         const at = +b.dataset.at;
-        if (b.dataset.wall === 'b') place(b, at, 13.95, 1.9, 'translate(-50%,-50%)'); else place(b, map.w - 0.1, at, 1.9, 'translate(-50%,-50%)');
+        if (b.dataset.wall === 'b') renderer.project(at, 13.95, 1.9, pt); else renderer.project(map.w - 0.1, at, 1.9, pt);
+        const off = pt.x < 8 || pt.x > innerWidth - 8 || pt.y < 8 || pt.y > innerHeight - 8;
+        b.style.display = off ? 'none' : '';
+        b.style.left = Math.round(pt.x) + 'px'; b.style.top = Math.round(pt.y) + 'px';
       }
     },
     hint() { return mode ? (mode.kind === 'place' ? 'Tap the floor to place it.' : 'Pick a wall spot.') : 'Make it yours.'; },

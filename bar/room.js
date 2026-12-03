@@ -11,7 +11,7 @@
  * Coordinates: the sim's x (west to east) and y (south to north) on the
  * floor; three's X = x - 4, Z = 7 - y, Y up. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { cellsOf } from './map.js?v=4';
+import { cellsOf } from './map.js?v=5';
 import { chrome, lacquer, handleGeometry } from './look.js?v=2';
 
 export const W = (x) => x - 4, Zof = (y) => 7 - y;
@@ -89,6 +89,24 @@ function grain(seed) { let s = seed | 0; return () => { s = (s + 0x6D2B79F5) | 0
 
 /* ---------------------------------------------------------------- surface textures */
 const FLOORS = {
+  /* worn old planks: long boards of uneven tone, staggered seams, grain, a knot here and there, nail heads */
+  oldwood: (g, w, h, r) => {
+    const rowH = 32;
+    for (let y = 0; y < h; y += rowH) {
+      let x = -r() * 120;
+      while (x < w) {
+        const len = 90 + r() * 150, hue = 24 + r() * 8, sat = 30 + r() * 14, lit = 20 + r() * 11;
+        g.fillStyle = 'hsl(' + hue + ',' + sat + '%,' + lit + '%)'; g.fillRect(x, y, len, rowH - 1);
+        for (let k = 0; k < 7; k++) { g.fillStyle = 'rgba(' + (r() < 0.5 ? '25,12,4' : '255,215,160') + ',' + (0.05 + r() * 0.08) + ')'; const gy = y + 2 + r() * (rowH - 5); g.fillRect(x, gy, len, 1 + (r() < 0.3 ? 1 : 0)); }
+        if (r() < 0.35) { const kx = x + 20 + r() * (len - 40), ky = y + 6 + r() * (rowH - 12); g.fillStyle = 'rgba(30,14,5,.55)'; g.beginPath(); g.ellipse(kx, ky, 4 + r() * 4, 2 + r() * 2, 0, 0, TAU); g.fill(); }
+        g.fillStyle = 'rgba(15,7,2,.7)'; g.fillRect(x + len - 1, y, 2, rowH - 1);
+        g.fillStyle = 'rgba(20,10,4,.55)'; g.fillRect(x + 6, y + 6, 2, 2); g.fillRect(x + 6, y + rowH - 9, 2, 2);
+        x += len + 1;
+      }
+      g.fillStyle = 'rgba(10,5,2,.75)'; g.fillRect(0, y + rowH - 1, w, 1);
+    }
+    scuff(g, w, h, r, 160);
+  },
   checker: (g, w, h, r) => { const n = 4, s = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = (i + j) % 2 ? '#43201b' : '#9c8a6c'; g.fillRect(i * s, j * s, s, s); } scuff(g, w, h, r, 220); },
   taxi: (g, w, h, r) => { const n = 4, s = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = (i + j) % 2 ? '#1b1b1b' : '#e8b51f'; g.fillRect(i * s, j * s, s, s); } scuff(g, w, h, r, 160); },
   tile: (g, w, h, r) => { const n = 8, s = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = (i + j) % 2 ? '#1c1c1c' : '#d8d4c8'; g.fillRect(i * s, j * s, s, s); } scuff(g, w, h, r, 120); },
@@ -109,7 +127,7 @@ const texCache = new Map();
 function surfTex(kind, id, repeat) {
   const key = kind + ':' + id + ':' + repeat.join('x');
   if (texCache.has(key)) return texCache.get(key);
-  const fn = (kind === 'floor' ? FLOORS : WALLS)[id] || (kind === 'floor' ? FLOORS.checker : WALLS.brick);
+  const fn = (kind === 'floor' ? FLOORS : WALLS)[id] || (kind === 'floor' ? FLOORS.oldwood : WALLS.brick);
   const t = canvasTex(256, kind === 'floor' ? 256 : 128, (g, w, h) => fn(g, w, h, grain(id.length * 977 + kind.length)), repeat);
   texCache.set(key, t);
   return t;

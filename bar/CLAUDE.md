@@ -46,6 +46,10 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
 - **You take the order** (the owner, 2026-12-03: "you should have to take the person's order before seeing
   what they want"). A guest ready to order waves (`waving(p)`); their drink shows only once you, or a hire who
   works their seats, have been to them (`p.taken`). A regular having the same again orders the usual.
+- **You bus the seats** (the owner, 2026-12-03: "you have to clean up after the customers and bust the tables
+  until you hire more staff"). A guest who had something leaves empties (`S.mess`); nobody sits there until they
+  are cleared to the sink. A Barback clears everything; training (`train`) makes a hire quicker, and a trained
+  server or bartender also clears the seats they work.
 - **No guide opens by itself.** The goal line is part of the HUD. How it works is behind the menu.
 - **The name is Run The Pub** (the owner, 2026-12-03: "I want the game to be run the pub and I don't want to
   use bar tycoon"). Never "tycoon" in its name or copy. The place is a pub in player copy; the counter is still

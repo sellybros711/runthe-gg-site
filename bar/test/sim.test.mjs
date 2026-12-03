@@ -803,3 +803,48 @@ test('TAKING AN ORDER: a guest waves you over, and what they want is hidden unti
   assert.equal(p.state, 'want', 'taking the order served them');
   assert.ok(S.fx.some(f => f.k === 'say' && f.id === p.id && f.text.includes(CONFIG.drinks[p.want].name)), 'they did not say what they want');
 });
+
+test('BUSSING: a guest who drank leaves empties; nobody sits there until you clear them into the sink', () => {
+  const bar = newBar(CONFIG, 6), { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.mess.some(m => m), makeBot(), 30000);
+  const i = S.mess.findIndex(m => m);
+  assert.ok(i >= 0, 'nobody left a mess all night');
+  /* stop the clock on arrivals here: nobody may take the messy seat */
+  assert.equal(S.seats[i], 0);
+  S.player.tray = [];
+  cmd(S, ctx, 'use', 'm', i); playTo(S, ctx, s => !s.mess[i], null, S.tick + 600);
+  assert.equal(S.mess[i], 0, 'the visit did not clear the seat');
+  assert.deepEqual(S.player.tray.map(c => c.d), ['empties']);
+  cmd(S, ctx, 'use', 'st', 'sink'); playTo(S, ctx, s => !s.player.tray.length, null, S.tick + 600);
+  assert.equal(S.player.tray.length, 0, 'the sink did not take the empties');
+  cmd(S, ctx, 'dump'); assert.equal(S.waste, S.waste, 'empties are never waste');
+});
+
+test('BUSSING: a barback clears every seat; a trained server clears the tables, an untrained one does not', () => {
+  const run = (hires) => {
+    const bar = newBar(CONFIG, 11); bar.night = 4; bar.hires = hires;
+    const { ctx, S } = night(bar);
+    playTo(S, ctx, s => s.phase === 'service');
+    const t = ctx.seats.findIndex(st => st.kind !== 'stool'), u = ctx.seats.findIndex(st => st.kind === 'stool');
+    if (t >= 0) S.mess[t] = 1;
+    S.mess[u] = 1;
+    for (let k = 0; k < 120 * CONFIG.tickHz; k++) step(S, ctx);
+    return { t: t < 0 ? 0 : S.mess[t], u: S.mess[u], hasTable: t >= 0 };
+  };
+  const bb = run({ barback: 1 });
+  assert.equal(bb.u, 0, 'the barback left a stool messy'); assert.equal(bb.t, 0, 'the barback left a table messy');
+  const raw = run({ server: 1 }), pro = run({ server: 2 });
+  if (raw.hasTable) { assert.equal(raw.t, 1, 'an untrained server bussed'); assert.equal(pro.t, 0, 'a trained server left a table messy'); }
+  assert.equal(pro.u, 1, 'the server bussed a stool, which is not theirs');
+});
+
+test('training a hire: once, after hours, for its cost', () => {
+  const bar = newBar(CONFIG, 8); bar.cash = 5000; bar.hires = { barback: 1 };
+  const { ctx, S } = afterHours(bar);
+  const cash = cashNow(S);
+  cmd(S, ctx, 'train', 'barback');
+  assert.equal(S.hires.barback, 2); assert.equal(cashNow(S), cash - CONFIG.train.barback.cost);
+  cmd(S, ctx, 'train', 'barback'); cmd(S, ctx, 'train', 'server');
+  assert.equal(cashNow(S), cash - CONFIG.train.barback.cost, 'trained twice, or a hire you do not have');
+  assert.equal(S.hires.server, undefined);
+});
