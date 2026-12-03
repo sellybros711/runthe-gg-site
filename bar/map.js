@@ -17,7 +17,7 @@
 export function defaultLayout() {
   return {
     barExt: 0, wide: 0, patio: 0,
-    styles: { floor: 'checker', walls: 'brick', bartop: 'walnut', stools: 'red', neon: 'pink', lamps: 'green' },
+    styles: { floor: 'oldwood', walls: 'brick', bartop: 'walnut', stools: 'red', neon: 'pink', lamps: 'green' },
     owned: [],
     /* the bar came with a tired palm and the photo of your uncle on the back wall */
     items: [{ uid: 1, id: 'plant', gx: 7, gy: 11, rot: 0 }, { uid: 2, id: 'uncle', wall: 'b', at: 7.5 }],
