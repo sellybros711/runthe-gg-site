@@ -68,12 +68,12 @@ $('chooseBtns').addEventListener('click', async (e) => {
 });
 function resync() {
   store.sync().then((res) => {
-    if (res === 'choose') { showChoose(); paintAcct(); return; }
+    if (res === 'choose') { openingDecided = true; holdOpen = false; showChoose(); paintAcct(); return; }   // two bars: not a new player
     const sb = store.bar();
     /* a different bar arrived (the account's): a night not started yet begins again on it */
     if (sb !== bar && (!S || (S.phase === 'open' && !S.iced))) { bar = sb; begin(); }
-    paintAcct();
-  }).catch(() => {});
+    paintAcct(); decideOpening();
+  }).catch(() => { openingDecided = true; holdOpen = false; });
 }
 let ctx, S, bot = null, botAll = false, scale = 1, settleFrames = 0;
 
@@ -501,6 +501,8 @@ function closeCards() { for (const id of ['results', 'padCard', 'menu']) $(id).c
 
 /* the menu, and how it works: only ever opened by a button */
 let paused = false;
+/* the first night holds still until the page knows whether the opening plays (decideOpening, below) */
+let openingDecided = false, holdOpen = true;
 $('menuBtn').addEventListener('click', () => { paintAcct(); $('menu').classList.add('on'); $('scrim').classList.add('on'); paused = true; });
 $('closeMenu').addEventListener('click', () => { $('menu').classList.remove('on'); $('scrim').classList.remove('on'); paused = false; });
 const soundBtn = $('soundBtn');
@@ -514,7 +516,7 @@ $('resetBtn').addEventListener('click', async () => {
   const b = await store.reset();
   if (!b) { paintAcct('Could not reach your account. Try again in a minute.'); return; }
   bar = b; begin(); paused = false; closeCards(); paintAcct();
-  startMovie();   // starting over is a first night again
+  movieShown++; startMovie();   // starting over is a first night again
 });
 
 /* ---------------------------------------------------------------- DECORATE */
@@ -886,7 +888,7 @@ function movieUi() {
 }
 $('movie').addEventListener('click', () => { if (movie && !OPEN.scenes[movie.i].ask) nextScene(); });
 $('mvSkip').addEventListener('click', (e) => { e.stopPropagation(); endMovie(); });
-$('openingBtn').addEventListener('click', () => { $('menu').classList.remove('on'); $('scrim').classList.remove('on'); startMovie(); });
+$('openingBtn').addEventListener('click', () => { $('menu').classList.remove('on'); $('scrim').classList.remove('on'); movieShown++; startMovie(); });
 
 /* ---------------------------------------------------------------- the loop */
 let acc = 0, last = performance.now(), frames = 0, fpsT = last, fps = 0, wasPhase = '';
@@ -895,7 +897,7 @@ const SLOW_FPS = 28, SLOW_FOR = 3;
 let slowFor = 0, wentLite = /[?&]shine\b/.test(location.search);   // ?shine keeps the full look whatever the frame rate (to compare)
 function frame(now) {
   const dt = Math.min(0.25, (now - last) / 1000); last = now;
-  if (!paused && !document.hidden) {
+  if (!paused && !holdOpen && !document.hidden) {
     acc += dt * scale;
     const tick = 1 / CONFIG.tickHz;
     let n = 0;
@@ -934,13 +936,25 @@ function frame(now) {
 }
 if (DEBUG) $('dbg').style.display = 'block';
 begin();
-/* a brand new bar, never opened: the opening first */
-if (bar.night === 1 && !seenOpening() && !/[?&]noopening\b/.test(location.search)) startMovie();
+/* WHETHER THE OPENING PLAYS is decided once a page load, and only once the bar is known: a guest's bar at once, a
+   signed in player's after the account answers. Only a brand new bar plays it: night 1, no further-on save set
+   aside on this phone, nothing done tonight yet. A device that is new to a player never plays it on an older bar. */
+let movieShown = 0;
+function decideOpening() {
+  if (openingDecided) return; openingDecided = true; holdOpen = false;
+  if (bar.night === 1 && !store.older() && S.phase === 'open' && !S.iced && !seenOpening() && !/[?&]noopening\b/.test(location.search)) { movieShown++; startMovie(); }
+}
+{
+  const a = window.RTG_AUTH, st = a && a.state ? a.state() : null;
+  if (!a || (st && st.resolved && !st.signedIn)) decideOpening();
+  /* the account never answered (offline, blocked): play as the guest this page is */
+  else setTimeout(() => { const s2 = a.state ? a.state() : null; if (!s2 || !s2.signedIn) decideOpening(); }, 4000);
+}
 requestAnimationFrame(frame);
 /* the account: on load, and whenever someone signs in or out */
 let authSeen = null;
 if (window.RTG_AUTH && window.RTG_AUTH.onChange) {
-  window.RTG_AUTH.onChange(s => { if (!s.resolved) return; const id = s.signedIn ? s.userId : ''; if (id === authSeen) return; authSeen = id; if (id) resync(); else paintAcct(); });
+  window.RTG_AUTH.onChange(s => { if (!s.resolved) return; const id = s.signedIn ? s.userId : ''; if (id === authSeen) return; authSeen = id; if (id) resync(); else { paintAcct(); decideOpening(); } });
 }
 
 window.__bar = {
@@ -953,5 +967,5 @@ window.__bar = {
   deco: () => ({ open: deco.open, mode: deco.mode() }),
   marker: () => fightMarker(S, CONFIG),
   game: GAME,
-  movie: () => (movie ? movie.i : -1), skipMovie: () => endMovie(),
+  movie: () => (movie ? movie.i : -1), movieShown: () => movieShown, skipMovie: () => endMovie(),
 };
