@@ -1,4 +1,4 @@
-/* Run The Bar: the renderer. three.js lives behind this file, room.js and pov.js.
+/* Run The Pub: the renderer. three.js lives behind this file, room.js and pov.js.
  *
  * The room and the decor are built from the layout (room.js) and rebuilt
  * only when it changes, which is after hours. People are one figure drawn

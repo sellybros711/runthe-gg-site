@@ -1,4 +1,4 @@
-/* Run The Bar: the simulation.
+/* Run The Pub: the simulation.
  *
  * One state object on a fixed tick (CONFIG.tickHz), a command queue, and
  * nothing else. It reads no clock, no DOM and no Math.random, and decides

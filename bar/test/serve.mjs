@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Run The Bar: a local static server for play and for the browser check.
+/* Run The Pub: a local static server for play and for the browser check.
  *
  *   node bar/test/serve.mjs [port]      then open http://localhost:8790/bar/ (?debug for the frame rate)
  *
@@ -25,5 +25,5 @@ export function serve(port = 0) {
   return new Promise(ok => server.listen(port, () => ok({ server, port: server.address().port, close: () => new Promise(r => server.close(r)) })));
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  serve(+process.argv[2] || 8790).then(s => console.log('Run The Bar at http://localhost:' + s.port + '/bar/  (?debug for the frame rate)'));
+  serve(+process.argv[2] || 8790).then(s => console.log('Run The Pub at http://localhost:' + s.port + '/bar/  (?debug for the frame rate)'));
 }

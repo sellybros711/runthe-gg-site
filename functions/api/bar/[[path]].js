@@ -1,6 +1,6 @@
 /* /api/bar/*  (Cloudflare Pages Function)
  *
- * The server side of Run The Bar's saves. The game itself is a plain public folder (bar/), unlisted until
+ * The server side of Run The Pub's saves. The game itself is a plain public folder (bar/), unlisted until
  * launch; this route is the only server code it has. functions/_bar/api.js is the logic, as pure functions
  * the tests drive.
  *

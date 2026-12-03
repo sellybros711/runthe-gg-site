@@ -1,4 +1,4 @@
-# Run The Bar: the rules a change must keep
+# Run The Pub: the rules a change must keep
 
 The why behind each rule is in the knowledge base, `games/bar/` (start at `bar-overview.md`).
 The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the game is built.
@@ -44,6 +44,9 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
 - **The menu is part of the layout** (`layout.menu`, `layout.stocked`), changed by the `menu` command after
   hours, so a replay pours the same drinks. Stations find their drink through the map, never by a fixed id.
 - **No guide opens by itself.** The goal line is part of the HUD. How it works is behind the menu.
+- **The name is Run The Pub** (the owner, 2026-12-03: "I want the game to be run the pub and I don't want to
+  use bar tycoon"). Never "tycoon" in its name or copy. The place is a pub in player copy; the counter is still
+  the bar. The folder, the URL `/bar` and the server's `bar_` names stay.
 - **The opening** (the owner, 2026-12-03): a short movie before the very first night (you grew up in the bar,
   Uncle Ray hands it to you). It is story, not a guide: once per device, Skip always there, the night waits
   under it, a bar further on never shows it. Its script is `config.js` `story.opening`; main.js stages it.

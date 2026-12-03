@@ -1,4 +1,4 @@
-/* Run The Bar: the people.
+/* Run The Pub: the people.
  *
  * Every person in the room (you, your staff, the patrons, the morning's visitor) is one posed rig whose
  * parts are drawn as instanced meshes: a handful of draw calls for the whole crowd.

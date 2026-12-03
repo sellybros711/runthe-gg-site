@@ -1,4 +1,4 @@
-/* Run The Bar's database calls, over Supabase's REST API with the service role. The four functions are
+/* Run The Pub's database calls, over Supabase's REST API with the service role. The four functions are
  * supabase/193_bar.sql, granted to the service role only: no browser role can read or write a bar. */
 export function supabaseDb(env, fetchFn = fetch) {
   const base = env.SUPABASE_URL.replace(/\/+$/, '') + '/rest/v1/rpc/';

@@ -1,4 +1,4 @@
-/* Run The Bar: the loop, the HUD, the overlays and the cards.
+/* Run The Pub: the loop, the HUD, the overlays and the cards.
  *
  * The sim runs on a fixed tick; this file turns taps into commands, draws
  * through render.js, and lays the HTML overlays (station tiles, patrons'
@@ -12,7 +12,7 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=14';
+import { CONFIG, GAME } from './config.js?v=15';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=4';
 import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf } from './sim.js?v=14';
 import { makeBot } from './bot.js?v=12';
@@ -31,13 +31,13 @@ function paintAcct(note) {
   const el = $('acct'); if (!el) return;
   const a = window.RTG_AUTH, s = a && a.state ? a.state() : null, n = store.pending(), held = store.held();
   const line = s && s.signedIn
-    ? 'Signed in' + (s.name ? ' as ' + s.name : '') + '. ' + (n ? (held ? n + (n === 1 ? ' night is' : ' nights are') + ' waiting to save. We will try again next time.' : 'Saving ' + n + (n === 1 ? ' night' : ' nights') + '.') : 'Your bar is saved to your account.')
-    : 'Playing as a guest. Your bar is saved on this device. Sign in to keep it on any phone.';
+    ? 'Signed in' + (s.name ? ' as ' + s.name : '') + '. ' + (n ? (held ? n + (n === 1 ? ' night is' : ' nights are') + ' waiting to save. We will try again next time.' : 'Saving ' + n + (n === 1 ? ' night' : ' nights') + '.') : 'Your pub is saved to your account.')
+    : 'Playing as a guest. Your pub is saved on this device. Sign in to keep it on any phone.';
   el.textContent = note || line;
   const b = $('signBtn'); if (b) b.style.display = s && s.signedIn ? 'none' : '';
   /* a bar further on than this one is still on this phone (an older save, or one set aside): offer it back */
   const o = store.older(), ob = $('olderBtn');
-  if (ob) { ob.style.display = o ? '' : 'none'; if (o) ob.textContent = 'Bring back your bar from night ' + o.night; }
+  if (ob) { ob.style.display = o ? '' : 'none'; if (o) ob.textContent = 'Bring back your pub from night ' + o.night; }
 }
 /* a night was filed (or kept): the server's bar is the bar, so a new night that has not started plays on it */
 function took() {
@@ -52,7 +52,7 @@ function showChoose(fromMenu) {
   const line = (b) => 'Night ' + b.night + ' · ' + money(b.cash) + (b.name ? ' · ' + b.name : '');
   const signed = !!auth();
   $('choose').querySelector('h2').textContent = fromMenu ? 'An earlier bar' : 'Two bars found';
-  $('choose').querySelector('p').textContent = fromMenu ? 'This phone kept a bar that got further than this one.' : 'This phone has a bar your account does not. Which one do you keep?';
+  $('choose').querySelector('p').textContent = fromMenu ? 'This phone kept a pub that got further than this one.' : 'This phone has a pub your account does not. Which one do you keep?';
   $('chooseBtns').innerHTML = '<button class="btn" data-keep="mine"><span>' + (fromMenu ? 'Bring it back' : 'Keep this phone\'s bar') + '</span><small>' + line(c.mine) + '</small></button>' +
     '<button class="btn ghost" data-keep="server"><span>' + (fromMenu ? 'Keep the one I am playing' : signed ? 'Use my account\'s bar' : 'Keep the one I am playing') + '</span><small>' + line(c.server) + '</small></button>';
   el.classList.add('on'); paused = true;
@@ -512,7 +512,7 @@ soundBtn.addEventListener('click', () => { sound.setMuted(!sound.muted); soundLa
 $('howBtn').addEventListener('click', () => { $('menu').classList.remove('on'); const h = $('how'); h.hidden = false; requestAnimationFrame(() => h.classList.add('on')); });
 $('howClose').addEventListener('click', () => { $('how').classList.remove('on'); $('how').hidden = true; $('scrim').classList.remove('on'); paused = false; });
 $('resetBtn').addEventListener('click', async () => {
-  if (!confirm('Start over from night one? Your bar and cash go back to the start.')) return;
+  if (!confirm('Start over from night one? Your pub and cash go back to the start.')) return;
   const b = await store.reset();
   if (!b) { paintAcct('Could not reach your account. Try again in a minute.'); return; }
   bar = b; begin(); paused = false; closeCards(); paintAcct();
@@ -538,7 +538,7 @@ const deco = (() => {
   const DRAWS = { sports: 'fans', dive: 'regulars', lounge: 'couples on dates', pub: 'regulars and the after-work crowd', party: 'the party crowd' };
   function vibeMeter() {
     const v = vibeProfile(CONFIG, S.built, S.layout);
-    return '<div class="vibe"><p>Your bar reads as a <b>' + CONFIG.vibes.names[v.top].toLowerCase() + '</b>. It draws ' + DRAWS[v.top] + '.</p>' +
+    return '<div class="vibe"><p>Your pub reads as a <b>' + CONFIG.vibes.names[v.top].toLowerCase() + '</b>. It draws ' + DRAWS[v.top] + '.</p>' +
       '<div class="vbar">' + Object.keys(CONFIG.vibes.names).map(t => '<i style="width:' + (v.share[t] * 100).toFixed(1) + '%;background:' + VCOL[t] + '"></i>').join('') + '</div>' +
       '<div class="vkey">' + Object.keys(CONFIG.vibes.names).map(t => '<span style="--c:' + VCOL[t] + '">' + VSHORT[t] + ' ' + Math.round(v.share[t] * 100) + '%</span>').join('') + '</div></div>';
   }
@@ -574,7 +574,7 @@ const deco = (() => {
       }
       const hp = CONFIG.happy, hon = !!S.promo.happy, mins = (m) => { const t = CONFIG.night.openMin + m, h = Math.floor(t / 60) % 24; return ((h + 11) % 12 + 1) + (h >= 12 ? ' PM' : ' AM'); };
       out.push(row('Happy hour', 'Tomorrow, ' + mins(hp.from) + ' to ' + mins(hp.to) + '. Drinks cost less. More walk in.', hon ? 'On' : 'Off', 'data-promo="' + (hon ? 0 : 1) + '"', false));
-      out.push('<div class="rename"><label for="barName">The sign over the bar</label><div><input id="barName" maxlength="18" value="' + (L.name || '').replace(/[<>"&]/g, '') + '"><button id="nameBtn">Save</button></div></div>');
+      out.push('<div class="rename"><label for="barName">The sign over the door</label><div><input id="barName" maxlength="18" value="' + (L.name || '').replace(/[<>"&]/g, '') + '"><button id="nameBtn">Save</button></div></div>');
     } else if (tab === 'menu') {
       /* THE MENU: pick a line, then what it pours. Each drink says what it costs, who likes it and what it does to the vibe. */
       const m = menuOf(CONFIG, S.layout), LN = { tap0: 'Tap 1', tap1: 'Tap 2', tap2: 'Tap 3', shot: 'Shots', mix0: 'Rail 1', mix1: 'Rail 2' };
@@ -633,7 +633,7 @@ const deco = (() => {
         const sub = locked ? (d.unlock ? 'Locked. ' + CONFIG.feats[d.unlock].text : 'Opens in Chapter ' + d.chapter + '.') : (d.seats ? 'Seats ' + d.seats + '. ' : '') + (d.patio ? 'Patio only. ' : '') + (d.wall ? 'Against a wall. ' : '') + tagLine(d.tags);
         out.push(row(d.name, sub, locked ? 'Locked' : maxed ? 'Placed' : d.cost ? money(d.cost) : 'Free', 'data-item="' + id + '"', locked || maxed || cash() < d.cost));
       }
-      out.push('<p class="hintp">Tap a piece in the bar to move it or sell it.</p>');
+      out.push('<p class="hintp">Tap a piece in the pub to move it or sell it.</p>');
     }
     list.innerHTML = out.join('');
     const nb = $('nameBtn'); if (nb) nb.addEventListener('click', (e) => { e.stopPropagation(); command(S, 'rename', $('barName').value); later(); });

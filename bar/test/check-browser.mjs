@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Run The Bar in a real browser: a whole night, on a phone and a desktop.
+/* Run The Pub in a real browser: a whole night, on a phone and a desktop.
  *
  *   node bar/test/check-browser.mjs
  *
@@ -66,7 +66,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(/ice/i.test(first.goal), name + ': the first goal line should send the player to the ice, it says "' + first.goal + '"');
   ok(/^Night 1 · Mon/.test(first.night), name + ': not night 1');
   ok(/noindex/.test(first.robots), name + ': the page is not noindexed');
-  ok(first.title === 'Run The Bar', name + ': the title is "' + first.title + '"');
+  ok(first.title === 'Run The Pub', name + ': the title is "' + first.title + '"');
 
   /* a tap on the ice tile walks there and fills it; then the sign */
   /* a tap that cannot land mid-animation: it waits for the element to stop moving and to be the thing
@@ -325,5 +325,5 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
 }
 await browser.close(); await s.close();
 for (const n of notes) console.log('  ' + n);
-if (problems.length) { console.error('\nRun The Bar browser check: ' + problems.length + ' problem(s)'); for (const p of problems) console.error('  ' + p); process.exit(1); }
-console.log('Run The Bar browser check: a whole night on a phone and a desktop, ok.');
+if (problems.length) { console.error('\nRun The Pub browser check: ' + problems.length + ' problem(s)'); for (const p of problems) console.error('  ' + p); process.exit(1); }
+console.log('Run The Pub browser check: a whole night on a phone and a desktop, ok.');

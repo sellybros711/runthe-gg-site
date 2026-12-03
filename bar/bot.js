@@ -1,4 +1,4 @@
-/* Run The Bar: a player who only reads the goal line.
+/* Run The Pub: a player who only reads the goal line.
  *
  * The bot does what the goal line says and nothing else. The headless
  * script, the tests and the browser check all play nights with it, which is

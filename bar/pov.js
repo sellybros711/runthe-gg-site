@@ -1,4 +1,4 @@
-/* Run The Bar: the pour, up close, from the bartender's eyes.
+/* Run The Pub: the pour, up close, from the bartender's eyes.
  *
  * When the bartender steps up to a tap or the speed rail, the camera leaves
  * the room and drops into this little set: the bar top in front of you, the

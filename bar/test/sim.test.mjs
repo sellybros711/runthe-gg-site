@@ -1,4 +1,4 @@
-/* Run The Bar: the sim's rules, held.
+/* Run The Pub: the sim's rules, held.
  *
  *   node --test bar/test/*.test.mjs */
 import test from 'node:test';

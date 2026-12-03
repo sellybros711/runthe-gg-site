@@ -1,4 +1,4 @@
-/* Run The Bar: every number the game plays.
+/* Run The Pub: every number the game plays.
  *
  * Nothing else in bar/ holds a tuning number. A number a player reads is
  * interpolated from here, never typed into copy. Bump `version` when one
@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 13,
+  version: 14,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -211,7 +211,7 @@ export const CONFIG = Object.freeze({
     opening: {
       uncle: { name: 'Uncle Ray', shirt: 0x7a2a22, pants: 0x34404e, young: 0x3a2618, old: 0xc8c8c8 },
       scenes: [
-        { s: 4.5, shot: 'wide', cast: 'past', lit: true, text: 'You grew up in this bar.' },
+        { s: 4.5, shot: 'wide', cast: 'past', lit: true, text: 'You grew up in this pub.' },
         { s: 4.5, shot: 'stools', cast: 'past', lit: true, text: 'Homework on stool two. Earl helped with the math. Badly.' },
         { s: 4.5, shot: 'taps', cast: 'pour', lit: true, text: 'Uncle Ray taught you to pour before you could drink.' },
         { s: 3, shot: 'wide', cast: 'alone', card: true, text: 'Twenty years later.' },
@@ -262,7 +262,7 @@ export const CONFIG = Object.freeze({
           { label: 'Give Tommy a night', say: 'Tommy brings every friend he has.', cash: -40, tomorrow: { crowd: 1.15, patience: 0.95 } },
           { label: 'Not tonight, Tommy', say: 'Tommy tells your aunt.', rep: -0.02 },
         ] },
-      paper: { who: 'ruth', text: 'Ruth from the paper wants to write about the bar. She asks what makes it special.',
+      paper: { who: 'ruth', text: 'Ruth from the paper wants to write about the pub. She asks what makes it special.',
         choices: [
           { label: 'The regulars', say: 'Ruth loves it. So do the regulars.', tomorrow: { kinds: { regular: 3 } }, rep: 0.05 },
           { label: 'The cheap drinks', say: 'A line forms. They are thirsty.', tomorrow: { crowd: 1.2, tips: 0.9 } },
@@ -366,7 +366,7 @@ export const CONFIG = Object.freeze({
           { label: 'First round is on you', say: 'The trophy sits behind the bar now.', cash: -80, rep: 0.1, tomorrow: { kinds: { regular: 4 } }, cheer: 1 },
           { label: 'Congrats, team', say: 'They celebrate. Somewhere else.', rep: -0.05 },
         ] },
-      rehearsal: { who: 'ruth', chapter: 2, text: 'A couple met at your bar. They want their rehearsal dinner here.',
+      rehearsal: { who: 'ruth', chapter: 2, text: 'A couple met at your pub. They want their rehearsal dinner here.',
         choices: [
           { label: 'Say yes', say: 'There are speeches. Somebody cries.', tomorrow: { walkIn: { date: 6 }, goal: 1.1 } },
           { label: 'We are not that kind of place', say: 'They book the steakhouse.', rep: -0.03 },
@@ -395,7 +395,7 @@ export const CONFIG = Object.freeze({
       critic: { who: 'ruth', chapter: 3, text: 'Ruth says a big food and drink writer is coming tomorrow.',
         choices: [
           { label: 'Get ready', say: 'Every glass is polished. Twice.', cash: -80, tomorrow: { tips: 1.15, goal: 1.1 } },
-          { label: 'Treat them like anyone', say: 'That is the bar they come for.', rep: 0.05 },
+          { label: 'Treat them like anyone', say: 'That is the pub they come for.', rep: 0.05 },
         ] },
       blackout: { who: 'land', chapter: 4, text: 'The block lost power. Mrs. Petrakis has candles.',
         choices: [
@@ -407,7 +407,7 @@ export const CONFIG = Object.freeze({
           { label: 'Host it', say: 'Old songs. Old stories. New tabs.', tomorrow: { kinds: { regular: 6 }, goal: 1.1 }, rep: 0.05 },
           { label: 'Too busy', say: 'Earl understands. He says so twice.', rep: -0.05 },
         ] },
-      offer: { who: 'gus', chapter: 5, text: 'Gus says a chain wants to buy your bar. Big money.',
+      offer: { who: 'gus', chapter: 5, text: 'Gus says a chain wants to buy your pub. Big money.',
         choices: [
           { label: 'Not for sale', say: 'The regulars hear about it. They stay late.', rep: 0.1, tomorrow: { kinds: { regular: 3 } } },
           { label: 'Hear them out', say: 'You listen. You say no. Word gets around.', rep: -0.05, cash: 100 },
@@ -581,7 +581,7 @@ export const CONFIG = Object.freeze({
     clean:     { name: 'Nobody waits', text: 'Serve 30 in a night with nobody giving up.', stat: 'clean', at: 1 },
     beloved:   { name: 'Neighborhood favorite', text: 'Reach 4.5 stars of reputation.', stat: 'rep', at: 4.5 },
     bigNight:  { name: 'Big night', text: 'Take in $500 in one night.', stat: 'bestTake', at: 500 },
-    tenNights: { name: 'Ten nights in', text: 'Run the bar for 10 nights.', stat: 'nights', at: 10 },
+    tenNights: { name: 'Ten nights in', text: 'Run the pub for 10 nights.', stat: 'nights', at: 10 },
   },
 
   economy: {
@@ -599,4 +599,4 @@ export const CONFIG = Object.freeze({
   },
 });
 
-export const GAME = Object.freeze({ name: 'Run The Bar', bar: 'The Corner Tap' });
+export const GAME = Object.freeze({ name: 'Run The Pub', bar: 'The Corner Tap' });
