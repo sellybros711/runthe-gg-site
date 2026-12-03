@@ -112,13 +112,14 @@ for (const t of [...allClubs].sort()) {
 }
 out.clubs = clubs;
 
-// The men's facts, 250 at a time. Sitelinks (how many Wikipedias have an article) is the
+// The men's facts, a hundred at a time. Sitelinks (how many Wikipedias have an article) is the
 // fame signal the rating rule uses for a man who never went to a World Cup.
 const ids = [...people].sort();
+const CHUNK = 100; // 250 timed out on a pull of the big four leagues
 const facts = {};
-for (let i = 0; i < ids.length; i += 250) {
-  const chunk = ids.slice(i, i + 250);
-  const rows = await cached(`people-${i / 250}-${chunk[0]}.json`, async () => {
+for (let i = 0; i < ids.length; i += CHUNK) {
+  const chunk = ids.slice(i, i + CHUNK);
+  const rows = await cached(`people-${i / CHUNK}-${chunk[0]}.json`, async () => {
     const r = await sparql(`
       SELECT ?p ?name ?dob ?sex ?pos ?posLabel ?sport ?sportLabel ?cit ?citLabel ?links WHERE {
         VALUES ?p { ${chunk.map((x) => 'wd:' + x).join(' ')} }
@@ -142,7 +143,7 @@ for (let i = 0; i < ids.length; i += 250) {
       if (x && !f[k].includes(x)) f[k].push(x);
     }
   }
-  const caps = await cached(`caps-${i / 250}-${chunk[0]}.json`, async () => {
+  const caps = await cached(`caps-${i / CHUNK}-${chunk[0]}.json`, async () => {
     const r = await sparql(`
       SELECT ?p ?team ?teamLabel ?apps ?goals WHERE {
         VALUES ?p { ${chunk.map((x) => 'wd:' + x).join(' ')} }
@@ -162,7 +163,7 @@ for (let i = 0; i < ids.length; i += 250) {
     if (val(b, 'goals') != null) f.intgoals = Math.max(f.intgoals || 0, +val(b, 'goals'));
     f.national = f.national || label;
   }
-  console.log(`people ${Math.min(i + 250, ids.length)}/${ids.length}`);
+  console.log(`people ${Math.min(i + CHUNK, ids.length)}/${ids.length}`);
 }
 out.people = facts;
 fs.writeFileSync(path.join(CACHE, 'raw.json'), JSON.stringify(out));
