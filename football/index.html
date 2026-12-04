@@ -8479,6 +8479,10 @@ affiliated with or endorsed by the NFL, the NFLPA or any club.
         <span class="next-dot"></span>
         <button class="btn-text next-foot" id="b-again">Back to start</button>
       </div>
+      <!-- TODAY'S PUZZLE (the owner's call, 2026-12-03): one card to an arcade free game, the last
+           thing in this panel so no button above it moves. Drawn by /arcade/todaycard.js from this
+           page's own tokens; part of the screen, nothing opens by itself. -->
+      <div data-arcade-today data-game="career" data-from="football-result"></div>
     </div>
 
     <!-- 4. EVERYTHING ELSE, IN TABS.
@@ -29501,5 +29505,6 @@ boot();
     }catch(e){}
   })();
 </script>
+<script src="/arcade/todaycard.js?v=1" defer></script>
 </body>
 </html>
