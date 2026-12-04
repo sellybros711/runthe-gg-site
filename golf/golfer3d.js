@@ -110,7 +110,7 @@
 
   // the clubs. A stock set or a recoloured kit is a real club for the shot (driver, iron, putter) in the
   // kit's own finish. A novelty club is the novelty, whatever the shot: a scepter putts too.
-  const NOVELTY={scepter:1,candycane:1,excalibur:1,wand:1,hockey:1,glizzy:1,poolnoodle:1,coffin:1,broomstick:1,pitchfork:1,icicle:1,iceaxe:1};
+  const NOVELTY={scepter:1,candycane:1,excalibur:1,wand:1,hockey:1,glizzy:1,poolnoodle:1,coffin:1,broomstick:1,pitchfork:1,icicle:1,iceaxe:1, snowshovel:1,partyhorn:1};   // the last two: the Winter Shop and the New Year drop
   function clubParts(push,hands,cdir,face,head,kind,id,pal){
     const n3=norm(cross(face,cdir)), along=t=>add(hands,sc(cdir,t)), L=Math.hypot(...sub(head,hands));
     const X=h=>'x:'+h, grip=(c,r)=>push(capsule(along(-2.6),along(3.6),r||0.95,X(c||'#26262e')));
@@ -166,6 +166,15 @@
         push(capsule(add(head,sc(face,-4.2),sc(cdir,1.0)),add(head,sc(face,2.6)),0.55,X(pal.S),{gloss:3}));
         push(ellipsoid(add(head,sc(face,3.0)),AX,[1.2,0.5,0.9],X(pal.L),{gloss:3}));
         push(ellipsoid(head,AX,[0.8,0.8,0.8],X(pal.G),{gloss:2})); return; }
+      // the Winter Shop's Snow Shovel: a wooden shaft, a red D grip, a broad red scoop with a steel edge
+      if(id==='snowshovel'){ push(capsule(along(-1.6),head,0.55,X(pal.W),{gloss:1}));
+        push(capsule(add(along(-2.6),sc(face,-1.1)),add(along(-2.6),sc(face,1.1)),0.45,X(pal.R),{gloss:2}));
+        const bc=add(head,sc(cdir,2.4)); push(ellipsoid(bc,[cdir,face,n3],[2.8,3.2,0.8],X(pal.R),{gloss:2}));
+        push(ellipsoid(add(bc,sc(cdir,2.4)),[cdir,face,n3],[0.45,3.0,0.65],X(pal.S),{gloss:3})); return; }
+      // the New Year drop's Party Horn: a paper cone in bands of gold, purple and teal, a foil rim at the mouth
+      if(id==='partyhorn'){ const C=[pal.y,pal.p,pal.y,pal.c], N=12, a0=-2.6, a1=L+0.6;
+        for(let i=0;i<N;i++){ const a=a0+(a1-a0)*i/N, b=a0+(a1-a0)*(i+1)/N; push(capsule(along(a),along(b),0.4+2.0*(i+0.5)/N,X(C[Math.floor(i/3)%4]),{gloss:2})); }
+        push(ellipsoid(along(a1),[cdir,face,n3],[0.4,2.6,2.6],X(pal.s),{gloss:3})); return; }
     }
     // a real club. Stock is the old finish; a kit (and the two classics) wear their palette.
     const wood=id==='persimmon', blade=id==='blade', kit=!!(pal&&pal.H&&!wood);
@@ -328,6 +337,12 @@
     const body=top==='shacket'?'plaid':'shirt', blz=top==='blazer'||top==='ppchampjacket';
     const tsurf=(v,z)=>add(tc,sc(TAX[0],5.6*1.04*Math.sqrt(Math.max(0,1-v*v-(z/8.3)*(z/8.3)))),sc(TAX[1],7.6*v),sc(TAX[2],z));
     push(ellipsoid(tc,TAX,TR,body));
+    // THE PUFFER JACKET (the Winter Shop): down baffles. Each is a rounded tube standing off the body, lit along its top and
+    // dark where it meets the one below; the sleeves are the same, bead by bead, to the wrist.
+    const puffy=top==='pufferjacket', puffArm=(a,b,r,n)=>{ const d=sub(b,a), L=Math.hypot(...d), ax=norm(d), o1=norm(cross(ax,Math.abs(ax[1])>0.9?[1,0,0]:[0,1,0])), o2=cross(ax,o1);
+      for(let i=0;i<n;i++) push(ellipsoid(add(a,sc(d,(i+.5)/n)),[ax,o1,o2],[L/n*0.66,r,r],body,{paint:l=>({m:body,dt:l[0]<-0.3?1:l[0]>0.62?-1:0})})); };
+    if(puffy) for(let i=0;i<5;i++){ const v=-0.74+i*0.37, w=Math.sqrt(Math.max(0.1,1-v*v*0.85));
+      push(ellipsoid(add(tc,sc(TAX[1],7.6*v)),TAX,[5.6*w+0.7,1.9,8.3*w+0.7],body,{paint:l=>({m:body,dt:l[1]>0.3?1:l[1]<-0.62?-1:0})})); }
     push(capsule(tp(Pu(3.2,28.8,0)),tp(Pu(4.2,30.4,0)),2.6,'skin',{dt:-1}));
     push(ellipsoid(tp(Pu(3.0,28.6,0)),TAX,[3.6,1.3,4.3],body,{dt:1}));
     // the outerwear, over the torso
@@ -364,6 +379,7 @@
       for(const s of [1,-1]){ const carry=s>0, ang=-s*cyc*(carry?0.32:0.55), sh=tp(Pu(2.2,27.6,6.2*s));
         const hand=add(sh,rot(sc(U,-12.2),T,ang),sc(T,s*0.9)), elb=add(sc(add(sh,hand),0.5),sc(F,-0.7+Math.max(0,ang)*1.6),sc(T,s*0.5));
         push(capsule(sh,elb,2.6,body)); push(capsule(elb,hand,1.75,top==='ppspacesuit'?body:'skin'));
+        if(puffy){ puffArm(sh,elb,3.1,2); puffArm(elb,add(elb,sc(sub(hand,elb),0.8)),2.5,2); }
         push(ellipsoid(hand,[F,U,T],[2.1,2.1,2.1],carry&&top!=='ppspacesuit'?'skin':'glove'));
         if(carry){ const cdir=norm(rot(norm(add(sc(U,-0.86),sc(F,0.5))),T,ang*0.8)), head=add(hand,sc(cdir,14.2));
           clubParts(push,add(hand,sc(cdir,0.6)),cdir,F,head,'putt',gear.club||'',gear.clubPal||{}); } }
@@ -376,7 +392,8 @@
       const head=add(handsW,cvec), cdir=norm(cvec);
       for(const s of [1,-1]){ const sh=tp(P(2.2,27.6,6.6*s)); const toH=sub(handsW,sh);
         const elb=add(sh,sc(toH,.5),sc(norm(cross(toH,spine)),-1.0*s));
-        push(capsule(sh,elb,2.6,body)); push(capsule(elb,add(handsW,sc(cdir,-1.2*s)),1.75,top==='ppspacesuit'?body:'skin')); }   // a space suit's sleeves run to the gloves
+        push(capsule(sh,elb,2.6,body)); push(capsule(elb,add(handsW,sc(cdir,-1.2*s)),1.75,top==='ppspacesuit'?body:'skin'));
+        if(puffy){ const wr=add(handsW,sc(cdir,-1.2*s)); puffArm(sh,elb,3.1,2); puffArm(elb,add(elb,sc(sub(wr,elb),0.8)),2.5,2); } }   // a space suit's sleeves run to the gloves
       push(ellipsoid(add(handsW,sc(cdir,-1.0)),[F,U,T],[2.4,2.4,2.4],'glove'));
       push(ellipsoid(add(handsW,sc(cdir,1.2)),[F,U,T],[2.1,2.1,2.1],'skin'));
       const face=norm(rot(T,ax,(pose.phi+pose.hinge)*D2R));
@@ -716,6 +733,24 @@
       for(const k of [-2.3,0,2.3]){ const t0=add(cb,sc(sd,k)); push(capsule(t0,add(t0,sc(d,4.2)),0.36,X(pal.S),{gloss:3}));
         push(ellipsoid(add(t0,sc(d,4.3)),AXd,[0.3,0.3,0.3],X(pal.L),{gloss:3,noCast:1})); }
       return; }
+    // THE WINTER SHOP'S SNOW SHOVEL AND THE NEW YEAR DROP'S PARTY HORN, each the real thing with its wide side to the camera.
+    if(id==='snowshovel'){ // a snow shovel: a wooden shaft, a red D grip above the hand, a broad red scoop edged in steel
+      push(capsule(at(-1.6),at(L-4.6),0.5,X(pal.W),{gloss:1}));
+      const g0=at(-1.7), g1=at(-3.3); for(const k of [1,-1]) push(capsule(add(g0,sc(sd,1.15*k)),add(g1,sc(sd,1.15*k)),0.36,X(pal.R),{gloss:2}));
+      push(capsule(add(g0,sc(sd,-1.15)),add(g0,sc(sd,1.15)),0.4,X(pal.R),{gloss:2})); push(capsule(add(g1,sc(sd,-1.15)),add(g1,sc(sd,1.15)),0.45,X(pal.R),{gloss:2}));
+      push(ellipsoid(at(L-4.7),AXd,[1.0,0.8,0.8],X(pal.G),{gloss:2}));                                                    // the socket
+      const bc=at(L-2.3); push(ellipsoid(bc,AXd,[2.9,3.5,0.75],X(pal.R),{gloss:2,paint:l=>Math.abs(l[0])>0.82?null:{m:X(pal.R),dt:Math.abs(Math.sin(l[1]*9.5))>0.93?-1:0}}));   // the scoop, ribbed
+      push(ellipsoid(add(bc,sc(d,2.35)),AXd,[0.42,3.3,0.6],X(pal.S),{gloss:3}));                                          // its steel edge
+      push(ellipsoid(add(bc,sc(d,-2.35)),AXd,[0.4,3.2,0.7],X(pal.r),{gloss:1}));                                          // the rolled top
+      return; }
+    if(id==='partyhorn'){ // a New Year party horn: a paper cone in bands of gold, purple and teal, a foil fringe round the mouth
+      push(capsule(at(-2.0),at(-1.2),0.4,X(pal.w),{gloss:2}));
+      const N=40, t0=-1.2, t1=L-0.9, C=[pal.y,pal.p,pal.y,pal.c];
+      for(let i=0;i<N;i++){ const a=t0+(t1-t0)*i/N, b=t0+(t1-t0)*(i+1)/N, r=0.45+2.45*((i+.5)/N); push(ellipsoid(at((a+b)/2),AXd,[(b-a)*2.2,r,r],X(C[Math.floor(i/5)%4]),{gloss:2,cut:l=>Math.abs(l[0])<0.32})); }
+      push(ellipsoid(at(L-0.45),AXd,[0.5,3.05,3.05],X(pal.y),{gloss:3}));                                                 // the rim
+      for(let n=0;n<12;n++){ const a=n*30*D2R, o=add(sc(sd,Math.cos(a)),sc(fw,Math.sin(a))); push(capsule(add(at(L-0.4),sc(o,2.9)),add(at(L-0.1),sc(o,4.1)),0.22,X(n%2?pal.s:pal.y),{gloss:3,noCast:1})); }   // foil fringe
+      for(const [t,k,c] of [[L-6,3.2,pal.p],[L-8,-2.6,pal.c],[L-4,-3.9,pal.y],[L-10.5,2.2,pal.y],[L-2.6,4.6,pal.c]]) push(ellipsoid(add(at(t),sc(sd,k),sc(fw,0.6)),AXd,[0.3,0.3,0.3],X(c),{gloss:3,noCast:1}));   // confetti
+      return; }
     if(id==='icicle'){ // a long clear icicle for a shaft, a frozen block for the head with icicles hanging off it
       push(capsule(at(-1.3),at(L-3.2),0.55,X(pal.W),{gloss:3}));
       const hc=add(at(L-1.8),sc(sd,1.2)); push(ellipsoid(hc,[sd,U,fw],[3.0,1.3,1.2],X(pal.I),{gloss:3}));
@@ -765,6 +800,41 @@
     for(let i=0;i<12;i++) push(capsule(ring(i*Math.PI/6),ring((i+1)*Math.PI/6),1.35,X(i%3?scarf:mix2(scarf,'#ffffff',0.7)),{gloss:1}));   // the scarf, striped
     const tl=ring(Math.PI*0.3); push(capsule(tl,add(tl,sc(up,-5.2),sc(gz,0.8)),1.1,X(scarf),{gloss:1}));                                  // its tail
   }
+  /* THE WINTER SHOP'S SKINS (2026-12-04). A head that replaces the golfer's own (W_HEAD: the penguin, the yeti) and
+     pieces added to the golfer's own head and body (W_BODY: the ice sculpture). The clothes stay the player's. B carries
+     the body's frame. */
+  function penguinHead(push,hc,gz,up,sd,hr,z,B){ const AXh=[gz,up,sd], R=[hr*1.04,hr*1.04,hr*1.08], c=hc, X=h=>'x:'+h, blk=z.skin||'#23252e';
+    push(ellipsoid(c,AXh,R,X(blk),{gloss:1,bias:.08}));
+    push(over(c,AXh,R,X('#f6f6f2'),l=>l[0]>0.15&&(Math.hypot((Math.abs(l[2])-0.3)/0.36,(l[1]-0.12)/0.42)<1||(l[1]<0.14&&Math.hypot(l[2]/0.64,(l[1]+0.26)/0.62)<1)),{noCast:1}));   // the white face, two lobes over the eyes
+    const fp=(y,x,k)=>add(c,sc(gz,R[0]*Math.sqrt(Math.max(0,1-y*y-x*x))*(k||1)),sc(up,R[1]*y),sc(sd,R[2]*x));
+    for(const k of [1,-1]){ const e=fp(0.16,0.3*k,1.03); push(ellipsoid(e,AXh,[0.7,1.0,0.95],X('#14161c'),{gloss:3,noCast:1})); push(ellipsoid(add(e,sc(gz,0.6),sc(up,0.35),sc(sd,-0.3)),AXh,[0.25,0.32,0.32],X('#ffffff'),{noCast:1}));
+      push(ellipsoid(fp(-0.2,0.52*k,1.02),AXh,[0.4,0.8,0.8],X('#ffc8c0'),{noCast:1})); }
+    const nb=fp(-0.14,0); push(capsule(nb,add(nb,sc(gz,1.7),sc(up,-0.3)),1.3,X('#f59a2a'),{gloss:2})); push(capsule(add(nb,sc(gz,1.6),sc(up,-0.3)),add(nb,sc(gz,3.4),sc(up,-0.8)),0.62,X('#e8801c'),{gloss:2}));   // the beak
+    push(ellipsoid(add(c,sc(up,-R[1]*0.97),sc(gz,2.6)),AXh,[1.6,1.7,3.4],X('#f6f6f2'),{}));                                                       // a white bib at the throat
+  }
+  function yetiHead(push,hc,gz,up,sd,hr,z,B){ const AXh=[gz,up,sd], R=[hr*1.06,hr*1.08,hr*1.12], c=hc, X=h=>'x:'+h, fur=z.skin||'#eef4fa', sh='#cfdeee', face='#8fb6dc';
+    push(ellipsoid(c,AXh,R,X(fur),{gloss:0,bias:.08}));
+    for(let i=0;i<20;i++){ const a=i/20*2*Math.PI, d=add(sc(up,Math.sin(a)),sc(sd,Math.cos(a))), p=add(c,sc(up,Math.sin(a)*R[1]*0.9),sc(sd,Math.cos(a)*R[2]*0.9),sc(gz,(i%3-1)*1.2));
+      push(capsule(p,add(p,sc(d,1.9),sc(up,-1.0)),0.95,X(i%2?fur:sh),{noCast:1})); }                                                                       // shaggy tufts round the head
+    push(over(c,AXh,R,X(face),l=>l[0]>0.2&&Math.hypot(l[2]/0.66,(l[1]+0.14)/0.5)<1&&!(l[1]>0.18&&Math.abs(l[2])<(l[1]-0.18)*0.5),{noCast:1}));     // the bare blue face
+    const fp=(y,x,k)=>add(c,sc(gz,R[0]*Math.sqrt(Math.max(0,1-y*y-x*x))*(k||1)),sc(up,R[1]*y),sc(sd,R[2]*x));
+    for(const k of [1,-1]){ push(capsule(fp(0.3,0.12*k,1.04),fp(0.36,0.5*k,1.04),0.42,X('#3a5a84'),{noCast:1}));                                    // a heavy brow
+      const e=fp(0.12,0.3*k,1.03); push(ellipsoid(e,AXh,[0.6,0.9,0.9],X('#14161c'),{gloss:3,noCast:1})); push(ellipsoid(add(e,sc(gz,0.5),sc(up,0.3),sc(sd,-0.3)),AXh,[0.25,0.3,0.3],X('#ffffff'),{noCast:1}));
+      push(capsule(fp(-0.55,0.22*k,1.05),fp(-0.44,0.22*k,1.06),0.4,X('#ffffff'),{noCast:1}));                                                       // a fang
+      const hb=add(c,sc(up,R[1]*0.8),sc(sd,k*R[2]*0.52)), hm=add(hb,sc(up,2.6),sc(sd,k*1.8)); push(capsule(hb,hm,1.05,X('#9ab8d8'),{gloss:2,noCast:1})); push(capsule(hm,add(hm,sc(up,2.0),sc(sd,-k*0.5)),0.5,X('#c8dcee'),{gloss:2,noCast:1})); }   // a short horn
+    push(ellipsoid(fp(-0.12,0,1.03),AXh,[0.6,0.6,0.95],X('#4a6a94'),{gloss:2,noCast:1}));                                                          // the nose
+    push(ellipsoid(fp(-0.5,0,1.0),AXh,[0.4,1.0,2.4],X('#26344e'),{noCast:1}));                                                                     // the mouth
+  }
+  const W_HEAD={penguingolfer:penguinHead, yetigolfer:yetiHead};
+  const W_BODY={
+    // the Ice Sculpture: the whole golfer carved from ice, wet with light, icicles hanging off the chin, the elbows and the hem
+    icegolfer(push,parts,hc,gz,up,sd,hr,B){ const {P,U,AW}=B, ice='x:#f6fcff';
+      push(ellipsoid(P(0.6,-0.9,0),[B.F,U,B.T],[8.6,1.7,11.5],'x:#cdeeff',{gloss:3,noCast:1}));   // a block of ice to stand on
+      for(const q of parts) if(q.mat==='skin'||q.mat==='shirt'||q.mat==='polo'||q.mat==='pants') q.o=Object.assign({},q.o,{gloss:3});
+      const drip=(p,len)=>{ push(capsule(p,add(p,sc(U,-len*0.55)),0.55,ice,{gloss:3,noCast:1})); push(capsule(add(p,sc(U,-len*0.5)),add(p,sc(U,-len)),0.24,ice,{gloss:3,noCast:1})); };
+      drip(add(hc,sc(up,-hr*1.0),sc(gz,2.6)),3.6); drip(add(hc,sc(up,-hr*0.95),sc(gz,2.2),sc(sd,1.9)),2.2); drip(add(hc,sc(up,-hr*0.95),sc(gz,2.2),sc(sd,-1.7)),1.6);
+      for(const s of [1,-1]){ drip(P(0.6,22.0,11.6*AW*s),4.0); drip(P(0.2,22.4,10.2*AW*s),2.4); drip(P(1.6,26.0,10.9*AW*s),2.6); drip(add(hc,sc(sd,hr*1.02*s),sc(up,-2.6)),3.0); drip(P(4.6,17.4,3.4*s),3.2); drip(P(4.4,17.4,6.2*s),2.0); drip(P(4.6,17.4,0.6*s),1.6); }
+      for(const [y,t] of [[30.5,-5],[27,4.6],[12,3.2],[38,0]]) push(ellipsoid(P(5.6,y,t),[B.F,U,B.T],[0.25,0.7,0.25],'x:#ffffff',{noCast:1})); } };
   /* THE SCARECROW'S HEAD: a burlap sack stuffed with straw, a little lumpy, a coarse weave, its top corners puckered, twine
      cinched at the neck with straw fanning out under it and out of the top, stitched X eyes and a stitched grin. */
   function sackHead(push,hc,gz,up,sd,hr,z){ const AXh=[gz,up,sd], R=[hr*1.02,hr*1.02,hr*1.08], c=add(hc,sc(up,-0.2)), X=h=>'x:'+h;
@@ -786,8 +856,8 @@
     let tag='';   // the item the parts being pushed belong to, so a tile can draw it alone (MO.only)
     const HD=(MO?MO.K:1)>=2, parts=[], push=p=>{ if(tag) p.o.item=tag; parts.push(p); }, top=gear.top, tpal=gear.topPal||{}, cl=gear.cleats, lg=gear.legPal;
     // the Pro Shop line's tops: long sleeved (PLL), vests over the polo's own sleeves (PLV), and the mock neck
-    const PLL={quarterzip:1,windbreaker:1,hoodie:1,rainjacket:1,argyle:1,pilgrimcoat:1,skijacket:1}, PLV={sweatervest:1,puffervest:1}, pl=!!(PLL[top]||PLV[top]||top==='mockneck');
-    const body=top==='shacket'?'plaid':(top==='cardigan'||top==='sweatervest'||top==='argyle')?'k:'+tpal['1']:'shirt', AX=[F,U,T], blz=top==='blazer'||top==='ppchampjacket';   // a cardigan is knitted (k: is ribbed when painted)
+    const PLL={quarterzip:1,windbreaker:1,hoodie:1,rainjacket:1,argyle:1,pilgrimcoat:1,skijacket:1, pufferjacket:1}, PLV={sweatervest:1,puffervest:1}, pl=!!(PLL[top]||PLV[top]||top==='mockneck');
+    const body=top==='shacket'?'plaid':(top==='cardigan'||top==='sweatervest'||top==='argyle')?'k:'+tpal['1']:'shirt', AX=[F,U,T], blz=top==='blazer'||top==='ppchampjacket'||top==='midnighttux';   // a cardigan is knitted (k: is ribbed when painted)
     // THE BUILD: a lean golfer. BW narrows the torso, hips and belt, AW brings the arms, hands and club in to match.
     const BW=0.84, AW=0.87;
     // THE LEGS AND SHOES, as the real things. Trousers: each leg a straight, slightly tapered tube with a pressed
@@ -829,10 +899,11 @@
             return y>0.3&&y<1.6&&Math.sin(Math.atan2(dot(sub(p,band),T),dot(sub(p,band),F))*9)>0.4?['pants',-1]:null; }}));     // the knickers, puffed over the cuff
         push(field(band,4,p=>sdCone(p,add(band,sc(U,-0.55)),add(band,sc(U,0.55)),2.55,2.55)-0.15,cuffM,{}));                       // the gathered cuff
         push(capsule(add(band,sc(U,-0.5)),P(0.1,3.4,t*1.02),2.3,'sock')); }                                                        // argyle socks
-      else { const ank=P(0.2,3.3,t*1.02), L2=dot(sub(ank,hip),sub(ank,hip)), tart=legId==='tartan';
-        const sett=p=>{ const v=((dot(p,U)/3.4)%1+1)%1, h=(((dot(p,T)+dot(p,F)*0.6)/3.4)%1+1)%1, bv=v<0.3, bh=h<0.3;   // the tartan's sett, in the trouser's own space
+      else { const ank=P(0.2,3.3,t*1.02), L2=dot(sub(ank,hip),sub(ank,hip)), pj=legId==='pjbottoms', tart=legId==='tartan'||pj;   // the Winter Shop's pajama bottoms are checked like the tartan
+        const sett=p=>{ const v=((dot(p,U)/3.4)%1+1)%1, h=(((dot(p,T)+dot(p,F)*0.6)/3.4)%1+1)%1, bv=v<(pj?0.5:0.3), bh=h<(pj?0.5:0.3);   // the tartan's sett, in the trouser's own space
+          if(pj) return bv&&bh?LX(lp.k||'#1c1c22'):bv||bh?LX(lp['2']):'pants';   // pajama flannel: a buffalo check
           if(Math.abs(v-0.15)<0.03||Math.abs(h-0.15)<0.03) return LX(lp['4']||'#f2d24a'); return bv&&bh?LX(mix2(lp['2']||'#1e2f52','#000000',0.25)):bv||bh?LX(lp['2']||'#1e2f52'):'pants'; };
-        push(field(add(hip,sc(sub(ank,hip),0.5)),9.5,p=>sdCone(p,hip,ank,3.3,2.7)-0.1,'pants',{mf:(p,n)=>{ const q=sub(p,hip), tt=dot(q,sub(ank,hip))/L2, sd=dot(q,T)-(dot(sub(ank,hip),T))*tt;
+        push(field(add(hip,sc(sub(ank,hip),0.5)),9.5,p=>sdCone(p,hip,ank,3.3,pj?3.15:2.7)-0.1,'pants',{mf:(p,n)=>{ const q=sub(p,hip), tt=dot(q,sub(ank,hip))/L2, sd=dot(q,T)-(dot(sub(ank,hip),T))*tt;
             if(tart){ const m=sett(p); if(tt>0.975) return [m,-1]; return [m,dot(n,F)>0.55&&Math.abs(sd)<0.22?1:0]; }
             if(tt>0.975) return ['pants',-1];                                                                     // the hem
             if(dot(n,F)>0.55&&Math.abs(sd)<0.22) return ['pants',1];                                            // the pressed crease
@@ -861,6 +932,9 @@
       for(let i=n0;i<parts.length;i++){ parts[i].o.item='shoe'; parts[i].o.side=s; } }
     // hips and belt
     tag=lg?'leg':'pants'; push(ellipsoid(P(0,15.6,0),AX,[4.4,3.1,8.5*BW],'pants'));
+    if(legId==='pjbottoms'){ const HR=[4.4,3.1,8.5*BW], hp=P(0,15.6,0), fr=v=>v-Math.floor(v), bd=l=>{ const p=add(hp,sc(F,l[0]*HR[0]),sc(U,l[1]*HR[1]),sc(T,l[2]*HR[2])); return (fr(dot(p,U)/3.4)<0.5?1:0)+(fr((dot(p,T)+dot(p,F)*0.6)/3.4)<0.5?1:0); };   // the check carries on over the seat
+      push(over(hp,AX,HR.map(v=>v*1.004),LX(lp['2']),l=>bd(l)===1,{noCast:1})); push(over(hp,AX,HR.map(v=>v*1.004),LX(lp.k||'#1c1c22'),l=>bd(l)===2,{noCast:1})); }
+    if(legId==='pjbottoms') for(const sd of [1,-1]) push(capsule(P(4.7,17.0,0.35*sd),P(5.0,14.4,1.0*sd),0.24,'x:#f2efe6',{noCast:1}));   // the drawstring
     if(legId==='tartan'){ const HR=[4.4,3.1,8.5*BW], hp=P(0,15.6,0), at=l=>add(hp,sc(F,l[0]*HR[0]),sc(U,l[1]*HR[1]),sc(T,l[2]*HR[2])), fr=v=>v-Math.floor(v);   // the tartan carries on over the seat
       const bands=l=>{ const p=at(l), v=fr(dot(p,U)/3.4), h=fr((dot(p,T)+dot(p,F)*0.6)/3.4); return [v<0.3,h<0.3,Math.abs(v-0.15)<0.03||Math.abs(h-0.15)<0.03]; };
       push(over(hp,AX,HR.map(v=>v*1.004),LX(lp['2']||'#1e2f52'),l=>{ const b=bands(l); return (b[0]||b[1])&&!b[2]; },{noCast:1}));
@@ -875,7 +949,7 @@
     // The menu's phase (0 to 1) breathes it: the chest swells a touch, the shoulders lift, the folds drift.
     const ph=(MO?MO.phase:0)*2*Math.PI, br=Math.sin(ph), sw=Math.sin(ph+1.1);
     const jacket=top==='cardigan'||blz||top==='shacket'||!!PLL[top]||top==='ppspacesuit'; tag=jacket||pl?'top':'shirt';
-    const puff=top==='puffervest'?1.08:1, tc=P(0,27,0), TR=[4.6*(1+0.012*br)*puff,22,8.55*BW*(1+0.014*br)*(puff>1?1.04:1)], lo=-(27-17.4)/22, hi=(33.6-27)/22, inT=l=>l[1]>lo&&l[1]<hi;
+    const puff=top==='puffervest'||top==='pufferjacket'?1.08:1, tc=P(0,27,0), TR=[4.6*(1+0.012*br)*puff,22,8.55*BW*(1+0.014*br)*(puff>1?1.04:1)], lo=-(27-17.4)/22, hi=(33.6-27)/22, inT=l=>l[1]>lo&&l[1]<hi;
     push(ellipsoid(tc,AX,TR,body,{cut:inT}));
     for(const s of [1,-1]) push(capsule(P(-0.2,32.5+0.12*br,2.6*s),P(-0.2,30.6+0.15*br,6.5*s),2.1,body));    // the shoulders, sloping
     push(ellipsoid(P(0.2,19.0,0),AX,[4.8,1.35,8.75*BW+0.08*sw],body,{dt:0}));                                     // blousing over the belt
@@ -963,6 +1037,14 @@
         ring(32.5,34.6,3.7,3.45,wht,0);
         for(const y of [0.12,0.03,-0.06,-0.15,-0.24,-0.33]) push(ellipsoid(P(4.8,27+22*y,0),AX,[0.42,0.42,0.42],gold,{gloss:3,noCast:1}));
         hemRib(body); }
+      // THE PUFFER JACKET (the Winter Shop): six down baffles round the body, each a bulging tube (a real surface, so the light
+      // rounds it), brightest along its top, dark in the seam under it; a zip down the front and a padded stand collar
+      else if(top==='pufferjacket'){ const per=2.7, fr=v=>v-Math.floor(v), RB=[TR[0]+0.1,22,TR[2]+0.1], hb=p=>dot(sub(p,tc),U)+27-17.4;
+        push(field(P(0,25.5,0),12.5,p=>{ const h=hb(p), k=2*fr(h/per)-1; return Math.max(sdE(p,tc,AX,RB)-0.95*Math.sqrt(Math.max(0,1-k*k)),-h,h-16.2); },body,{mf:(p,n)=>{ const f=fr(hb(p)/per), q=sub(p,tc);
+            if(dot(q,F)>2&&Math.abs(dot(q,T))<0.3) return [trim,f<0.1||f>0.92?-1:0];                         // the zip
+            if(f<0.11||f>0.92) return [body,-1]; if(f>0.5&&f<0.84&&dot(n,U)>0.1) return [body,1]; return null; }}));
+        push(ellipsoid(P(5.05,31.9,0.2),AX,[0.3,0.75,0.4],X2('#c9ced6'),{gloss:3,noCast:1}));                  // the zip pull
+        ring(32.5,35.8,4.1,3.9,body,7); push(over(P(0.5,34.2,0),AX,[4.0,0.5,4.0],body,l=>Math.abs(l[1])<0.3,{dt:-1,noCast:1})); }
       else if(top==='puffervest'){ const fr=v=>v-Math.floor(v);
         push(over(tc,AX,TR.map(v=>v*1.004),body,l=>inT(l)&&fr((l[1]-lo)/0.105)<0.07,{dt:-1,noCast:1}));                       // the baffle seams
         push(over(tc,AX,TR.map(v=>v*1.006),body,l=>inT(l)&&l[0]>0.45&&Math.abs(fr((l[1]-lo)/0.105)-0.55)<0.08,{dt:1,noCast:1}));   // each baffle's puff
@@ -1011,12 +1093,15 @@
         push(ellipsoid(add(cp,sc(F,0.12)),AX,[0.3,1.0,0.82],X(tpal.c),{gloss:3,noCast:1,cut:l=>sh([l[2],l[1]])}));
         push(ellipsoid(add(cp,sc(F,0.28),sc(U,0.1)),AX,[0.2,0.48,0.2],X(tpal.C),{noCast:1})); push(ellipsoid(add(cp,sc(F,0.28),sc(U,0.25)),AX,[0.2,0.17,0.46],X(tpal.C),{noCast:1})); }
       for(const sd of [1,-1]) push(over(tc,AX,TR.map(v=>v*1.012),dkc,l=>l[0]>0.2&&Math.abs(l[1]+0.27)<0.007&&l[2]*sd>0.28&&l[2]*sd<0.66,{noCast:1}));   // the hip pockets
-      for(const u of [20.6,22.6]) push(ellipsoid(P(4.85,u,0),AX,[0.5,0.5,0.5],'x:'+tpal['4'],{gloss:2,noCast:1})); }
+      for(const u of [20.6,22.6]) push(ellipsoid(P(4.85,u,0),AX,[0.5,0.5,0.5],'x:'+tpal['4'],{gloss:2,noCast:1}));
+      if(top==='midnighttux'){ for(const sd of [1,-1]) push(ellipsoid(P(4.2,32.6,1.3*sd),AX,[0.6,1.05,1.3],'x:'+tpal['4'],{gloss:3,noCast:1}));   // the New Year drop's tux: a gold bow tie, and studs down the shirt
+        push(ellipsoid(P(4.6,32.6,0),AX,[0.55,0.6,0.5],'x:'+tpal['4'],{gloss:3,noCast:1}));
+        for(const u of [30.6,28.8]) push(ellipsoid(P(4.75,u,0),AX,[0.3,0.3,0.3],'x:#1a1a22',{gloss:3,noCast:1})); } }
     else if(pl&&HD) proTop();
     else if(HD) poloFront(); // the polo
     // THE ARMS, at rest. Each joins the body only at the shoulder and hangs clear of the shirt. The dominant hand
     // (the right for a righty) holds the club, its head on the grass beside that foot; the other hand wears the glove.
-    const dom=gear.lefty?-1:1, scare=gear.body==='pumpkinhead'||gear.body==='scarecrow', snowy=gear.body==='snowgolfer', zomb=gear.body==='zombie', bp=gear.bodyPal||{};
+    const dom=gear.lefty?-1:1, scare=gear.body==='pumpkinhead'||gear.body==='scarecrow', snowy=gear.body==='snowgolfer', furry=gear.body==='yetigolfer', zomb=gear.body==='zombie', bp=gear.bodyPal||{};
     // the body skins' clothes, as their art draws them
     if(scare&&!jacket){ const pc=P(4.6,24.2,-3.2);   // a burlap patch on the chest, stitched at its corners
       push(ellipsoid(pc,AX,[0.4,1.55,1.5],'x:#a8844e',{noCast:1}));
@@ -1038,7 +1123,10 @@
         // blazer's in a plain cuff with buttons, the shacket's is rolled up to the forearm
         const roll=top==='shacket', s0=add(sh,sc(norm(sub(sh,se)),1.2),sc(U,0.4)), e1=roll?add(el,sc(sub(wr,el),0.5)):add(el,sc(sub(wr,el),0.86));
         const L1=dot(sub(el,s0),sub(el,s0)), L2=dot(sub(e1,el),sub(e1,el)), sm=blz?'x:'+tpal['1']:slv;
-        push(field(add(s0,sc(sub(e1,s0),0.5)),Math.sqrt(dot(sub(e1,s0),sub(e1,s0)))/2+4,p=>smin(sdCone(p,s0,el,2.2,1.95),sdCone(p,el,e1,1.95,blz?1.72:1.68),0.9)-0.1,sm,{mf:p=>{
+        const puffU=p=>{ const b=dot(sub(p,el),sub(e1,el))/L2, a=Math.max(0,Math.min(1,dot(sub(p,s0),sub(el,s0))/L1)), u=b>0?3+Math.min(1,b)*3:a*3; return u-Math.floor(u); };   // where along a puffer's sleeve, in baffles
+        push(field(add(s0,sc(sub(e1,s0),0.5)),Math.sqrt(dot(sub(e1,s0),sub(e1,s0)))/2+4,p=>{ const d0=smin(sdCone(p,s0,el,2.2,1.95),sdCone(p,el,e1,1.95,blz?1.72:1.68),0.9)-0.1; if(top!=='pufferjacket') return d0;
+              const k=2*puffU(p)-1; return d0-0.25-0.75*Math.sqrt(Math.max(0,1-k*k)); },sm,{mf:p=>{
+            if(top==='pufferjacket'){ const f=puffU(p); return f<0.09||f>0.9?[sm,-1]:f>0.14&&f<0.46?[sm,1]:null; }   // each baffle: lit on top, dark in its seam
             const t1=dot(sub(p,s0),sub(el,s0))/L1, t2=dot(sub(p,el),sub(e1,el))/L2;
             if(t2>0.985) return [sm,-1];                                                          // the open cuff
             if(top==='cardigan'&&t2>0.74) return [sm,t2<0.77?-1:0];                               // the ribbed cuff
@@ -1060,11 +1148,11 @@
           return HD&&Math.abs(t-0.5-0.12*dot(sub(p,s0),U)*s)<0.035?[slv,-1]:null; }}));       // a fold across it
         push(capsule(se,el,1.6,'skin')); push(ellipsoid(el,AX,[1.55,1.5,1.6],'skin'));                                  // the upper arm and elbow
         push(capsule(el,mid,1.5,'skin')); push(capsule(mid,wr,1.22,'skin'));                                             // the forearm, to the wrist
-        if(scare||snowy){ const strw='x:'+(bp.straw||'#d8b04e'), dk=snowy?'x:#3a2410':'x:#a8843a';   // the Snowman's are twigs   // straw arms, tufts out of the sleeve and the cuff
+        if(scare||snowy||furry){ const strw='x:'+(bp.straw||'#d8b04e'), dk=snowy?'x:#3a2410':furry?'x:#cfdeee':'x:#a8843a';   // the Snowman's are twigs   // straw arms, tufts out of the sleeve and the cuff
           for(let k=0;k<6;k++){ const a=k*Math.PI/3, o=add(sc(F,Math.cos(a)*1.9),sc(T,Math.sin(a)*1.9*s));
             push(capsule(add(se,o),add(se,sc(o,1.35),sc(U,-1.4)),0.32,k%2?strw:dk,{noCast:1}));
             push(capsule(add(wr,sc(o,0.55)),add(wr,sc(o,0.95),sc(U,-1.5)),0.26,k%2?strw:dk,{noCast:1})); }
-          if(!hold&&!jacket&&!snowy) push(ellipsoid(add(sh,sc(sub(se,sh),0.55),sc(F,2.45)),AX,[0.4,1.25,1.2],'x:#9c3a2e',{noCast:1})); } }   // a red patch on the sleeve
+          if(!hold&&!jacket&&!snowy&&!furry) push(ellipsoid(add(sh,sc(sub(se,sh),0.55),sc(F,2.45)),AX,[0.4,1.25,1.2],'x:#9c3a2e',{noCast:1})); } }   // a red patch on the sleeve
       const hand=add(wr,sc(U,-1.5),sc(F,hold?0.35:0.15));
       push(ellipsoid(hand,AX,[1.75,2.0,1.55],hold?'skin':'glove'));                                                       // a closed hand
       if(hold){ for(let k=0;k<4;k++) push(ellipsoid(add(hand,sc(F,1.45),sc(U,0.95-k*0.62),sc(T,s*0.15)),AX,[0.55,0.42,0.75],'skin',{dt:k===0?1:0}));   // the fingers round the grip
@@ -1114,6 +1202,10 @@
     for(let i=c0;i<parts.length;i++) parts[i].o.item='club';
     // the head: on the collar, the profile's size
     const hc=P(0.7,42.0,0), gaze=norm(add(F,sc(U,-0.04))), hup=norm(cross(cross(gaze,U),gaze)), side=norm(cross(hup,gaze)), hr=7.8;
+    if(W_HEAD[gear.body]){ const z=gear.bodyPal||{}, skn='x:'+(z.straw||z.skin||'#cccccc');   // a Winter Shop skin with its own head
+      for(const q of parts) if(q.mat==='skin') q.mat=skn;
+      W_HEAD[gear.body](push,hc,gaze,hup,side,hr,z,{P,F,U,T,AW});
+      return {parts,hc,look:gaze,hup,Lf:side,hr:hr*1.12,F,U,T,ball:V(0,0,0),tc,noHair:true}; }
     if(gear.body==='pumpkinhead'||gear.body==='scarecrow'||gear.body==='snowgolfer'){ const strw='x:'+((gear.bodyPal||{}).straw||'#d8b04e');
       for(const q of parts) if(q.mat==='skin') q.mat=strw;
       (gear.body==='scarecrow'?sackHead:gear.body==='snowgolfer'?snowHead:pumpkinHead)(push,hc,gaze,hup,side,hr,gear.bodyPal||{});
@@ -1121,6 +1213,7 @@
     push(ellipsoid(hc,[gaze,hup,side],[hr,hr*1.04,hr*0.98],'skin',{bias:.06}));
     push(ellipsoid(add(hc,sc(hup,-3.3),sc(gaze,0.3)),[gaze,hup,side],[hr*0.86,hr*0.6,hr*0.86],'skin',{bias:.06}));   // the jaw
     for(const s of [1,-1]) push(ellipsoid(add(hc,sc(side,hr*0.95*s),sc(gaze,-0.6),sc(hup,-1.4)),[gaze,hup,side],[1.4,1.9,1.2],'skin'));
+    if(W_BODY[gear.body]) W_BODY[gear.body](push,parts,hc,gaze,hup,side,hr,{P,F,U,T,AW});   // a Winter Shop skin worn on the golfer's own head
     return {parts,hc,look:gaze,hup,Lf:side,hr,F,U,T,ball:V(0,0,0),tc};
   }
 
@@ -1166,7 +1259,10 @@
     ppglacier:{as:'round',frame:'%',lens:'Q',strap:'&'},
     // the Frosted Specs (the Season 3 Tour Pass): round wire frames rimed with frost, pale ice lenses
     frostspecs:{as:'round',frame:'%',lens:'Q'},
+    // the New Year drop and the Winter Shop (2026-12-04): each is its own shape, drawn by W_EW in eyewear3D
+    partyglasses:{as:'wparty'}, flakeshades:{as:'wflake'},
     ppphantommask:{as:'mask',frame:'%',trim:'*',inner:'a',mark:'=',strap:'+'} };
+  const W_EW={wparty:1,wflake:1};
   function ewColoursPP(d,EP){ const o={}; for(const k of ['frame','lens','strap','trim','inner','mark']) if(d[k]&&EP[d[k]]) o[k]='x:'+EP[d[k]];
     o.lens=o.lens||'x:#14161e'; o.frame=o.frame||'x:#26272d'; return o; }
   function eyewear3D(M,ew,map,P,cO){ const out=[], {hc,look:lk,hup,Lf,hr}=M, t=ew==='mask'?'mask':EW_SHAPE[ew]||'rect', col=cO||ewColours(map,P);
@@ -1183,6 +1279,24 @@
           const yb=bot+(Math.abs(th)<0.32?(0.32-Math.abs(th))*5.2:0);                                  // up over the nose
           return Math.max(Math.abs(rr-R)-0.32,Math.abs(th)-span,y-top,yb-y); },lens,{gloss:3,mf:(p,n)=>{ const y=dot(sub(p,C),hup);
           return y>top-0.45?[frame,0]:[lens,y>(top+bot)/2?-1:0]; }})); };
+    /* THE NEW YEAR DROP AND THE WINTER SHOP, EYEWEAR (2026-12-04). Party Glasses: gold frames, a gold burst fanned over
+       each dark lens and a spark on it. Snowflake Shades: lenses crossed by a six armed snowflake. */
+    if(W_EW[ew]){ const X2=h=>'x:'+h, gold=X2('#f6cf52'), cen=sd=>face(EV,sd*EH,OFF);
+      const disc=(sd,r,mat,o)=>out.push(ellipsoid(cen(sd),AXl,[0.3,r,r],mat,Object.assign({gloss:3,noCast:1},o||{})));
+      const rim=(sd,r,mat,w)=>{ const c=cen(sd); out.push(field(c,r+1.6,p=>{ const q=sub(p,c); return Math.hypot(Math.hypot(dot(q,hup),dot(q,Lf))-r,dot(q,lk))-(w||0.34); },mat,{gloss:3})); };
+      const bridge=(mat,r)=>out.push(capsule(face(EV+0.4,EH-r,OFF+0.1),face(EV+0.4,-(EH-r),OFF+0.1),0.34,mat,{gloss:2,noCast:1}));
+      const glint=(sd,r)=>out.push(ellipsoid(add(cen(sd),sc(lk,0.32),sc(hup,r*0.45),sc(Lf,-r*0.4)),AXl,[0.15,0.36,0.5],'x:#ffffff',{noCast:1}));
+      if(ew==='wparty'){ for(const sd of [1,-1]){ disc(sd,1.8,X2('#2a2440')); rim(sd,1.8,gold,0.34); glint(sd,1.8);
+          const c=cen(sd), lt=X2('#ffe9a0');
+          for(let k=0;k<5;k++){ const a=(k-2)*0.42, d=add(sc(hup,Math.cos(a)),sc(Lf,Math.sin(a))), q=add(c,sc(d,2.55),sc(lk,0.1));   // a gold burst fanned over the lens
+            out.push(capsule(q,add(q,sc(d,k===2?1.9:1.4)),k===2?0.3:0.24,gold,{gloss:3,noCast:1})); }
+          const sp=add(c,sc(lk,0.36),sc(hup,-0.3),sc(Lf,0.45*sd));
+          for(let k=0;k<2;k++){ const d=k?Lf:hup; out.push(capsule(add(sp,sc(d,-0.6)),add(sp,sc(d,0.6)),0.16,lt,{noCast:1})); } }   // a spark on the lens
+        bridge(gold,1.8); temples(gold,EV+0.6,0.36); return out; }
+      for(const sd of [1,-1]){ disc(sd,1.95,X2('#8fd0ff')); const c=add(cen(sd),sc(lk,0.36));
+        for(let k=0;k<3;k++){ const a=Math.PI/2+k*Math.PI/3, d=add(sc(hup,Math.sin(a)),sc(Lf,Math.cos(a))); out.push(capsule(add(c,sc(d,-2.75)),add(c,sc(d,2.75)),0.3,'x:#ffffff',{gloss:2,noCast:1}));
+          for(const e of [1,-1]) for(const b of [1,-1]){ const a2=a+b*0.9, d2=add(sc(hup,Math.sin(a2)),sc(Lf,Math.cos(a2))), q=add(c,sc(d,e*1.75)); out.push(capsule(q,add(q,sc(d2,e*0.85)),0.24,'x:#ffffff',{noCast:1})); } } }
+      bridge(X2('#ffffff'),1.95); temples(X2('#ffffff'),EV+0.6,0.36); return out; }
     if(t==='shield'){
       if(ew==='cyber'){ shield(col.lens,col.frame,1.0,-1.1,1.05); out.push(field(add(hc,sc(hup,EV),sc(lk,hr)),hr*1.2,p=>{ const q=sub(p,add(hc,sc(hup,EV))); return Math.max(Math.abs(Math.hypot(dot(q,lk),dot(q,Lf))-hr-1.22)-0.12,Math.abs(dot(q,hup)+0.1)-0.18,Math.abs(Math.atan2(dot(q,Lf),dot(q,lk)))-0.95); },'x:#ffe8f4',{gloss:3})); strap(col.frame,EV+0.2,0.7); }
       else if(ew==='visorband'){ shield(col.lens,col.frame,1.4,-1.3,1.12); strap(col.frame,EV+0.4,0.9); }
@@ -1783,7 +1897,72 @@
     out.push(ellipsoid(add(hc,sc(hup,hr*1.36),sc(Lf,hr*0.18)),AXh,[hr*0.22,hr*0.22,hr*0.22],toorie,{gloss:1}));                    // the toorie
     return out; };
   HAT_OVER_HAIR.pptam=1;
-  const HAT_COURSE={pptricorn:1, ppastrohelmet:1, ppbronzehelm:1, ppasphodel:1, ppwingcap:1, pphattop:1, ppknighthelm:1, ppthimble:1, ppstrawhat:1, pptam:1, pptopper:1, ppdeerstalker:1, ppbellhood:1, ppgoatskin:1};   // a modelled hat that is modelled on the course golfer too
+  /* THE NEW YEAR DROP AND THE WINTER SHOP, HEADWEAR (2026-12-04). Each is modelled as the real thing with the hat kit,
+     keyed by its own id, and drawn on the course golfer too. */
+  const WX=h=>'x:'+h, wP=(m,b,d,o)=>Object.assign({m,b,d},o||{});
+  // a hood shaped like an animal's head: a round shell over the whole head, open at the face, trimmed round the opening
+  function critterHood(M,o){ const {hc,look,hup,Lf,hr}=M, out=[], AXh=[look,hup,Lf], C=add(hc,sc(hup,hr*0.1)), R=[hr*1.2,hr*1.24,hr*1.22];
+    const oval=l=>Math.hypot(l[2]/0.6,(l[1]+0.2)/0.52);
+    out.push(ellipsoid(C,AXh,R,o.fur,{gloss:o.gloss||0,cut:l=>l[1]>-0.86&&!(l[0]>0&&oval(l)<1),paint:o.paint}));
+    out.push(over(C,AXh,R,o.trim,l=>l[1]>-0.86&&l[0]>0&&oval(l)>=1&&oval(l)<(o.tw||1.22),{noCast:1}));
+    const at=(y,s,k)=>{ const f=Math.sqrt(Math.max(0,1-y*y-s*s)); return add(C,sc(look,R[0]*f*(k||1)),sc(hup,R[1]*y),sc(Lf,R[2]*s)); };
+    return {out,at,C,R,AXh}; }
+  Object.assign(HAT_MODEL,{
+    // the New Year Tiara: a silver band set with ice gems, a gold star standing at the front, a smaller one each side, a
+    // silver sparkle at each end (no year on it, so it comes back every New Year)
+    nytiara(M){ const {hc,look,hup,Lf,hr}=M, out=[], AXh=[look,hup,Lf], R=hr*1.07, y=hr*0.44, sil=WX('#dfe6f0'), gold=WX('#f6cf52'), lt=WX('#fff3b8');
+      out.push(ellipsoid(add(hc,sc(hup,y)),AXh,[R,1.0,R],sil,{gloss:3,cut:l=>Math.hypot(l[0],l[2])>0.9&&l[0]>-0.45}));
+      const pt=(x,v)=>add(hc,sc(look,Math.sqrt(Math.max(0,R*R-x*x))+0.25),sc(Lf,x),sc(hup,y+v));
+      const star=(c,r)=>{ out.push(ellipsoid(c,AXh,[0.6,r*0.42,r*0.42],gold,{gloss:3}));
+        for(let k=0;k<5;k++){ const a=k*2*Math.PI/5, tip=add(c,sc(hup,r*Math.cos(a)),sc(Lf,r*Math.sin(a))); out.push(capsule(c,add(c,sc(sub(tip,c),0.5)),r*0.3,gold,{gloss:3})); out.push(capsule(add(c,sc(sub(tip,c),0.45)),tip,r*0.14,gold,{gloss:3})); }
+        out.push(ellipsoid(add(c,sc(look,0.5),sc(hup,r*0.14),sc(Lf,-r*0.12)),AXh,[0.15,r*0.15,r*0.15],lt,{noCast:1})); };
+      star(pt(0,4.4),3.3); for(const sd of [1,-1]){ out.push(capsule(pt(sd*4.4,0.5),pt(sd*4.4,1.9),0.3,sil,{gloss:3,noCast:1})); star(pt(sd*4.4,3.0),2.0); }
+      out.push(capsule(pt(0,0.5),pt(0,1.6),0.4,sil,{gloss:3,noCast:1}));
+      for(const sd of [1,-1]){ const c=pt(sd*8.3,1.6); for(let k=0;k<4;k++){ const a=k*Math.PI/4; out.push(capsule(add(c,sc(hup,-1.3*Math.cos(a)),sc(Lf,-1.3*Math.sin(a))),add(c,sc(hup,1.3*Math.cos(a)),sc(Lf,1.3*Math.sin(a))),0.3,sil,{gloss:3,noCast:1})); } }
+      for(let i=0;i<7;i++){ const x=-6+i*2; out.push(ellipsoid(pt(x,0.1),AXh,[0.4,0.45,0.45],i%2?WX('#8fd0ff'):WX('#ffffff'),{gloss:3,noCast:1})); }
+      return out; },
+    // star boppers: a silver band over the crown and a gold star bobbing on a spring at each side
+    starboppers(M){ const {hc,hup,Lf,look,hr}=M, out=[], sil=WX('#cfd6e2'), gold=WX('#f6cf52'), lt=WX('#fff3b8'), rr=hr*1.1, arc=a=>add(hc,sc(hup,Math.cos(a)*rr),sc(Lf,Math.sin(a)*rr));
+      for(let i=0;i<14;i++){ const a0=-1.5+i*3/14; out.push(capsule(arc(a0),arc(a0+3/14),0.6,sil,{gloss:3})); }
+      for(const sd of [1,-1]){ const up=norm(add(hup,sc(Lf,sd*0.34))), ac=norm(cross(up,look)); let p=arc(sd*0.5);
+        for(let k=0;k<8;k++){ const q=add(p,sc(up,0.8),sc(ac,(k%2?1:-1)*1.0*(k===0||k===7?0.5:1))); out.push(capsule(p,q,MO?0.28:0.62,sil,{gloss:3,noCast:1})); p=q; }
+        const c=add(p,sc(up,2.6)); out.push(ellipsoid(c,[look,up,ac],[0.8,1.5,1.5],gold,{gloss:3}));
+        for(let k=0;k<5;k++){ const a=k*2*Math.PI/5, tip=add(c,sc(up,3.3*Math.cos(a)),sc(ac,3.3*Math.sin(a))); out.push(capsule(c,add(c,sc(sub(tip,c),0.5)),1.0,gold,{gloss:3})); out.push(capsule(add(c,sc(sub(tip,c),0.45)),tip,0.45,gold,{gloss:3})); }
+        out.push(ellipsoid(add(c,sc(look,0.8),sc(up,0.4),sc(ac,-0.4)),[look,up,ac],[0.2,0.5,0.5],lt,{noCast:1})); }
+      return out; },
+    // a crown of ice: a clear band and ten jagged spikes, the tallest at the front
+    icecrown(M){ const {hc,look,hup,Lf,hr}=M, out=[], AXh=[look,hup,Lf], R=hr*1.07, y=hr*0.46, ice=WX('#bfe6fb'), lt=WX('#f2fbff'), dp=WX('#7fc4ee');
+      out.push(ellipsoid(add(hc,sc(hup,y)),AXh,[R,1.8,R],ice,{gloss:3,cut:l=>Math.hypot(l[0],l[2])>0.88}));
+      const hs=[8.2,3.6,6.2,3.0,4.6,2.8,4.6,3.0,6.2,3.6];
+      for(let i=0;i<10;i++){ const a=i/10*2*Math.PI, d=add(sc(look,Math.cos(a)),sc(Lf,Math.sin(a))), b0=add(hc,sc(hup,y+0.9),sc(d,R*0.97)), h=hs[i], q=t=>add(b0,sc(hup,h*t),sc(d,0.6*t));
+        out.push(capsule(b0,q(0.3),1.2,i%2?ice:dp,{gloss:3})); out.push(capsule(q(0.28),q(0.55),0.85,i%2?lt:ice,{gloss:3})); out.push(capsule(q(0.52),q(0.8),0.5,i%2?ice:lt,{gloss:3})); out.push(capsule(q(0.78),q(1),0.2,lt,{gloss:3,noCast:1})); }
+      return out; },
+    // a penguin hood: black over the head, a white face, two eyes and an orange beak above the brow
+    penguinhood(M){ const h=critterHood(M,{fur:WX('#23252e'),trim:WX('#f6f6f2'),tw:1.5,gloss:1}), {out,at,AXh}=h, {look,hup}=M;
+      for(const sd of [1,-1]){ const e=at(0.7,0.4*sd,1.0); out.push(ellipsoid(e,AXh,[0.8,1.5,1.5],WX('#ffffff'),{noCast:1})); out.push(ellipsoid(add(e,sc(look,0.5),sc(hup,-0.1)),AXh,[0.5,0.85,0.85],WX('#14161c'),{gloss:3,noCast:1})); }
+      const b=at(0.56,0,1.0); out.push(capsule(b,add(b,sc(look,1.6),sc(hup,-0.4)),1.15,WX('#f59a2a'),{gloss:2})); out.push(capsule(add(b,sc(look,1.5),sc(hup,-0.4)),add(b,sc(look,3.0),sc(hup,-0.9)),0.6,WX('#e8801c'),{gloss:2}));
+      return out; },
+    // a polar bear hood: white fur, round ears, small dark eyes and a black nose on a cream muzzle
+    polarhood(M){ const fur=WX('#f4f7fa'), h=critterHood(M,{fur,trim:WX('#d6dfe8'),paint:l=>({m:fur,dt:Math.sin(l[0]*29+l[2]*23)*Math.sin(l[1]*31)>0.55?-1:0})}), {out,at,AXh,C,R}=h, {look,hup,Lf}=M;
+      for(const sd of [1,-1]){ const ec=add(C,sc(hup,R[1]*0.8),sc(Lf,R[2]*0.66*sd)); out.push(ellipsoid(ec,AXh,[1.5,2.5,2.5],fur,{}));
+        out.push(ellipsoid(add(ec,sc(look,0.9)),AXh,[0.8,1.5,1.5],WX('#b9c4d0'),{noCast:1}));
+        out.push(ellipsoid(at(0.74,0.3*sd,1.0),AXh,[0.5,0.72,0.72],WX('#14161c'),{gloss:3,noCast:1})); }
+      const mz=at(0.5,0,1.0); out.push(ellipsoid(mz,AXh,[1.5,1.25,2.2],WX('#fffaf0'),{})); out.push(ellipsoid(add(mz,sc(look,1.3),sc(hup,0.35)),AXh,[0.7,0.7,1.0],WX('#14161c'),{gloss:3,noCast:1}));
+      return out; },
+    // the Snowman's own top hat: a short black stovepipe, a red band, a sprig of holly, snow on the crown and the brim
+    snowtopper(M){ const H=M.hr, rh=hairR(M), blk=WX('#24242c'), red=WX('#c8302e'), snow=WX('#f6f9fc'), gr=WX('#2f8a3a'), by=WX('#e83a3a');
+      return [hatSolid(M,[
+        HP.crown(H*0.28,H*1.62,rh,rh*1.08,blk,{rr:0.5}),
+        HP.crown(H*0.28,H*1.62,rh,rh*1.08,red,{rr:0.5,grow:0.28,clip:[H*0.3,H*0.62]}),
+        HP.egg(0,H*1.62,0,rh*1.02,H*0.2,rh*1.02,snow,{k:0.5}),
+        HP.brim(H*0.3,H*1.5,0.8,blk,{r0:rh,curl:(L,u)=>{ const sn=L.s/(L.r||1); return H*0.24*u*u*sn*sn-H*0.05*u; }}),
+        HP.band(H*0.3+0.75,rh+1.6,0.75,snow,{}),
+        HP.egg(rh+0.5,H*0.6,2.3,0.5,0.85,1.7,gr,{}), HP.egg(rh+0.5,H*0.6,-2.3,0.5,0.85,1.7,gr,{}),
+        HP.ball(rh+0.9,H*0.52,0.6,0.75,by,{}), HP.ball(rh+0.9,H*0.52,-0.6,0.75,by,{}), HP.ball(rh+1.0,H*0.66,0,0.75,by,{})],
+        {tilt:0.1,R:H*2.2,cy:H*1.0,gloss:1}) ]; } });
+  Object.assign(HAT_OVER_HAIR,{penguinhood:1,polarhood:1,snowtopper:1});
+  const HAT_COURSE={pptricorn:1, ppastrohelmet:1, ppbronzehelm:1, ppasphodel:1, ppwingcap:1, pphattop:1, ppknighthelm:1, ppthimble:1, ppstrawhat:1, pptam:1, pptopper:1, ppdeerstalker:1, ppbellhood:1, ppgoatskin:1,
+    nytiara:1, starboppers:1, icecrown:1, penguinhood:1, polarhood:1, snowtopper:1};   // a modelled hat that is modelled on the course golfer too
   /* THE PUTT PUTT WORLD REWARDS, each modelled as the thing it is and keyed by its own id, so nothing else changes.
      A painted part (o.paint) picks its colour cell by cell from where on it the cell is (its unit coordinates),
      which is how a crack, a scale or a sprinkle follows the surface. Colours are the item's own palette. */
@@ -1915,6 +2094,24 @@
     const k=(f,t)=>add(bc,sc(tA[0],f),sc(tA[1],0.42),sc(tA[2],t)), M=X(P.M), fr=(a,b)=>push(capsule(a,b,0.27,M,{gloss:3,noCast:1}));
     fr(k(-0.85,-1.2),k(0.85,-1.2)); fr(k(-0.85,1.2),k(0.85,1.2)); fr(k(-0.85,-1.2),k(-0.85,1.2)); fr(k(0.85,-1.2),k(0.85,1.2));   // the buckle's frame
     push(capsule(k(0,-1.2),k(0,0.35),0.17,X(P.m||P.M),{gloss:2,noCast:1})); };                                     // its prong
+  // THE WINTER SHOP (2026-12-04). Ice skates: a white lace-up boot on a steel blade. Fuzzy slippers: pink plush bunnies with a fleece collar.
+  Object.assign(CLEAT_MENU,{
+    iceskates(push,Q,AXs,s,P,HD){ const X=h=>'x:'+h, y=1.5;
+      push(ellipsoid(Q(1.3,0.5),AXs,[6.4,0.55,0.5],X(P.S),{gloss:3})); push(capsule(Q(6.9,0.55),Q(7.8,1.7),0.42,X(P.S),{gloss:3}));   // the blade, curled at the toe
+      for(const f of [-2.2,3.6]) push(capsule(Q(f,0.6),Q(f,y+0.3),0.5,X(P.S),{gloss:3}));                                      // the stanchions
+      push(ellipsoid(Q(1.5,y+0.45),AXs,[5.3,0.5,3.0],X(P.s),{gloss:1}));
+      push(ellipsoid(Q(3.9,y+1.8),AXs,[2.75,1.3,2.8],'shoe',{gloss:2})); push(ellipsoid(Q(1.0,y+2.4),AXs,[3.2,1.95,2.8],'shoe',{gloss:2}));
+      push(ellipsoid(Q(-0.2,y+4.4),AXs,[3.5,3.2,3.6],'shoe',{gloss:2}));                                                       // the tall boot
+      for(let i=0;i<4;i++) push(capsule(Q(3.25-0.22*i,y+3.3+i*0.95,-1.25),Q(3.25-0.22*i,y+3.3+i*0.95,1.25),0.3,X(P.L),{noCast:1}));   // laces up the front
+      push(ellipsoid(Q(-3.5,y+3.2),AXs,[0.5,1.6,1.2],X(P.L),{noCast:1}));                                                       // a heel tab
+      push(ellipsoid(Q(-0.2,y+7.0),AXs,[3.6,0.75,3.7],X(P.F),{gloss:0})); },                                                    // a fleece cuff
+    fuzzyslippers(push,Q,AXs,s,P,HD){ const X=h=>'x:'+h, fuzz=l=>({m:'shoe',dt:Math.sin(l[0]*17+l[2]*11)*Math.sin(l[1]*13+l[0]*7)>0.35?-1:Math.sin(l[0]*9-l[2]*15)>0.8?1:0});
+      push(ellipsoid(Q(1.5,0.4),AXs,[5.6,0.45,3.3],X(P.s)));
+      push(ellipsoid(Q(3.4,2.0),AXs,[3.6,1.9,3.3],'shoe',{paint:fuzz})); push(ellipsoid(Q(0.2,2.3),AXs,[3.6,2.1,3.3],'shoe',{paint:fuzz}));   // the plush
+      push(ellipsoid(Q(-0.6,3.8),AXs,[3.3,1.0,3.5],X(P.F),{gloss:0}));                                                          // a fleece collar
+      for(const k of [1,-1]){ push(ellipsoid(Q(2.8,4.7,1.25*k),AXs,[0.7,2.0,0.8],'shoe')); push(ellipsoid(Q(3.2,4.8,1.25*k),AXs,[0.4,1.4,0.45],X(P.n),{noCast:1}));   // ears
+        push(ellipsoid(Q(5.9,2.9,1.15*k),AXs,[0.42,0.42,0.42],X('#1c1c22'),{gloss:3,noCast:1})); }                              // eyes
+      push(ellipsoid(Q(6.95,2.05),AXs,[0.5,0.42,0.6],X(P.n),{gloss:2,noCast:1})); } });                                         // a nose
   Object.assign(CLEAT_MENU,{
     spikeless(push,Q,AXs,s,P,HD){ const X=h=>'x:'+h;
       push(ellipsoid(Q(1.5,0.35),AXs,[5.4,0.42,3.15],X(P.s),{gloss:1,paint:l=>({m:X(P.s),dt:Math.sin(l[0]*22)*Math.sin(l[2]*14)>0.3&&l[1]<0?-1:0})}));   // the nubbed outsole
@@ -1988,6 +2185,19 @@
   const jackMouth=(x,y)=>{ if(Math.abs(x)>0.6||y>-0.12||y<-0.52) return false; const lo=-0.52+0.17*(1-(x/0.6)**2), hi=-0.12-0.1*(x/0.6)**2;
     if(y<lo||y>hi) return false; const t=((x+0.6)/0.2)|0; return !((t%2===0)&&(y>hi-0.1||y<lo+0.1)); };
   const BALL_PP={
+    // the New Year drop's clock at a minute to midnight, and the Winter Shop's snowflake on deep blue
+    midnightclock:{ f:(p,P)=>{ const x=p[0], y=p[1], r=Math.hypot(x,y);
+      if(p[2]>0&&r<0.82){ if(r>0.71||r<0.075) return {c:P.G,gloss:3};
+        if(Math.abs(x)<0.05&&y>0&&y<0.42) return {c:P.k,gloss:1};                                                         // the hour hand, on twelve
+        const al=-x*0.208+y*0.978, pe=x*0.978+y*0.208; if(al>0&&al<0.6&&Math.abs(pe)<0.032) return {c:P.k,gloss:1};        // the minute hand, a minute short
+        const t=(((Math.atan2(x,y)/(Math.PI/6))%1)+1)%1; if(r>0.57&&(t<0.09||t>0.91)) return {c:P.k,gloss:1};             // twelve marks
+        return {c:P.W,gloss:2}; }
+      return Math.sin(x*17+p[2]*13)*Math.sin(y*19+p[2]*7)>0.93?{c:P.G,gloss:3}:{c:P.C,gloss:3}; } },
+    snowflakeball:{ f:(p,P)=>{ const x=p[0], y=p[1], r=Math.hypot(x,y);
+      if(p[2]>0&&r<0.74){ const k=(((Math.atan2(y,x)/(Math.PI/3))%1)+1)%1, da=Math.min(k,1-k)*(Math.PI/3), pe=r*Math.sin(da), al=r*Math.cos(da);
+        if(pe<0.05||r<0.13) return {c:P.W,gloss:3};
+        for(const b of [0.26,0.46]) if(al>b&&al<b+0.15&&Math.abs(pe-(al-b)*1.1)<0.045) return {c:P.W,gloss:3}; }
+      return {c:Math.sin(x*21+p[2]*9)*Math.sin(y*17-p[2]*11)>0.92?P.h:P.C,gloss:3}; } },
     // the Pro Shop line's balls: dimpled, a range ball's red band, a bright optic yellow, an alignment line to aim down
     range:{ f:(p,P)=>Math.abs(p[1])<0.2?{c:P.R,gloss:2}:{c:P.C,dt:Math.sin(p[0]*24)*Math.sin(p[1]*24)>0.75?-1:0} },
     optic:{ f:(p,P)=>({c:P.C,dt:Math.sin(p[0]*24)*Math.sin(p[1]*24)>0.75?-1:0,gloss:2}) },

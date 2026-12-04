@@ -118,6 +118,21 @@ window.__P = {
   consts(){ return {tiers:PASS_TIERS, otMax:PASS_OT_MAX, otCost:PASS_OT_COST, stamp:PASS_STAMP_TIER, marks:PASS_MARKS}; },
   histReset(){ try{ localStorage.removeItem(acctKey('bag_passhist')); }catch(e){} return passHist(); },
   hist(){ return passHist(); },
+  /* ---- the New Year drop and the Winter Shop (2026-12-04) ---- */
+  winterLines(){ var LAD={hw:[1,2,3,4],ew:[1,2,3,4],ball:[1,2,3,4],cleats:[1,2,3,4],club:[1,3,4,5]}, RI={common:0,rare:1,epic:2,legendary:3};
+    var passNames={}; Object.keys(PASS_SEASONS).forEach(function(n){ var d=PASS_SEASONS[n], lanes=d.legacy?(d.excl||{}):{prem:d.items};
+      ['free','prem'].forEach(function(l){ var m=lanes[l]||{}; Object.keys(m).forEach(function(t){ [m[t],m[t].also].forEach(function(c){ if(c&&c.name) passNames[String(c.name).toLowerCase()]=1; }); }); }); });
+    return [['newyear',NEWYEAR_LINE],['wintershop',WINTERSHOP_LINE]].map(function(x){ var d=DROPS.find(function(q){ return q.id===x[0]; });
+      return {id:x[0], window:d&&d.window, n:d?d.items.length:0, items:x[1].map(function(o){ var A=window.__P.audit(o.cat,o.id), b=COS_BOOST[cosKey(o.cat,o.id)]||null, pts=0;
+        if(b) for(var k in b) pts+=b[k]; var rar=packRarityOf(A.base), want=LAD[o.cat]?LAD[o.cat][RI[rar]]:0;
+        return {cat:o.cat,id:o.id,name:o.name,row:o.price,base:A.base,rar:rar,pts:pts,want:want,clubRar:o.cat==='club'?(CLUBS_BY[o.id]||{}).rar:null,
+          listed:A.listed,drawn:A.drawn,worn:window.__P.worn(o.cat,o.id),inDrop:DROP_BY_ITEM[o.cat+'|'+o.id]===x[0],
+          pass:!!passItemOf(o.cat,o.id), passName:!!passNames[String(o.name).toLowerCase()], packOnly:A.packOnly, reward:A.reward}; })}; }); },
+  winterLive(){ var live=DROPS.filter(function(d){ return dropLive(d); }).map(function(d){ return d.id; });
+    var pool=packPool(), inPool=function(c,i){ return pool.some(function(e){ return e.cat===c&&e.id===i; }); };
+    return {today:todayKey(), newyear:live.indexOf('newyear')>=0, wintershop:live.indexOf('wintershop')>=0,
+      nyPool:NEWYEAR_LINE.every(function(o){ return inPool(o.cat,o.id); }), nyNone:NEWYEAR_LINE.every(function(o){ return !inPool(o.cat,o.id); }),
+      wsPool:WINTERSHOP_LINE.every(function(o){ return inPool(o.cat,o.id); }), wsNone:WINTERSHOP_LINE.every(function(o){ return !inPool(o.cat,o.id); })}; },
   /* a stale season's state sitting in storage, as a device carries it across a season boundary */
   staleSeason(n, tier){ LS.set(acctKey('bag_tourpass'), {season:n, xp:passXpForTierX(tier), pro:false, curveV:PASS_CURVE_V, claimed:{free:[],prem:[]}});
     var cur=passState(); return {hist:passHist(), now:cur.season, xp:cur.xp}; },
@@ -707,6 +722,34 @@ try {
   AFT = await E('cdNow');
   ok('...then gone, and Season 3\'s launch popup is up', AFT.cd === null && AFT.season === 3 && AFT.ov === 'seasonlaunch', AFT);
   await page.evaluate(() => { S.overlay = null; });
+  await at('2026-10-10T16:00:00Z');
+
+  head('the New Year drop and the Winter Shop: priced by the ladder, drawn, and on no Tour Pass');
+  for (const L of await E('winterLines')) {
+    ok(L.id + ': a drop, its window and every item', !!L.window && L.n === L.items.length && L.n === (L.id === 'newyear' ? 8 : 21), { window: L.window, n: L.n });
+    for (const it of L.items) {
+      const tag = L.id + ' ' + it.cat + ':' + it.id;
+      ok(tag + ' is listed, drawn and worn', it.listed && it.drawn && it.worn !== false, it);
+      ok(tag + ' is priced from its row, ' + it.rar, it.base === it.row && it.base > 0 && it.packOnly && !it.reward, it);
+      ok(tag + ' carries its ladder power (' + it.want + ')', it.pts === it.want && (it.cat !== 'club' || it.clubRar === it.rar), it);
+      ok(tag + ' is in its own drop and on no Tour Pass', it.inDrop && !it.pass && !it.passName, it);
+    }
+  }
+  head('the windows, either side of Eastern midnight (the New Year drop wraps the year)');
+  const WIN = [
+    ['2026-12-04T04:59:00Z', false, false, 'Dec 3, 11:59 pm ET'], ['2026-12-04T05:01:00Z', false, true, 'Dec 4, 12:01 am ET'],
+    ['2026-12-10T16:00:00Z', false, true, 'Dec 10'],
+    ['2026-12-31T04:59:00Z', false, true, 'Dec 30, 11:59 pm ET'], ['2026-12-31T05:01:00Z', true, true, 'Dec 31, 12:01 am ET'],
+    ['2027-01-01T16:00:00Z', true, true, 'Jan 1'], ['2027-01-04T04:59:00Z', true, true, 'Jan 3, 11:59 pm ET'],
+    ['2027-01-04T05:01:00Z', false, true, 'Jan 4, 12:01 am ET'], ['2027-01-20T16:00:00Z', false, true, 'Jan 20'],
+    ['2027-02-02T04:59:00Z', false, true, 'Feb 1, 11:59 pm ET'], ['2027-02-02T05:01:00Z', false, false, 'Feb 2, 12:01 am ET'],
+    ['2027-06-15T16:00:00Z', false, false, 'June'], ['2027-12-04T05:01:00Z', false, true, 'Dec 4 next year'],
+    ['2027-12-31T05:01:00Z', true, true, 'Dec 31 next year'] ];
+  for (const [iso, ny, ws, lab] of WIN) {
+    await at(iso); const w = await E('winterLive');
+    ok(lab + ': New Year ' + (ny ? 'live' : 'shut') + ', Winter Shop ' + (ws ? 'live' : 'shut') + ', and the packs follow',
+      w.newyear === ny && w.wintershop === ws && (ny ? w.nyPool : w.nyNone) && (ws ? w.wsPool : w.wsNone), w);
+  }
   await at('2026-10-10T16:00:00Z');
 
   head('page errors');
