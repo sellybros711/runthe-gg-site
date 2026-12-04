@@ -23,6 +23,13 @@
  *              in Season 3) the pass's own packs are Tour packs and a saved seasonal credit opens as the
  *              plain Seasonal Pack, at Tour odds, so nothing is ever a pack nobody can open.
  *   SEASONAL PACKS copy the Summer pack's price, odds and pity exactly (the ladder is not re-tuned).
+ *   LAUNCH     the launch popup sells the pass (the owner, 2026-12-04): on the season's first visit everybody sees it,
+ *              guests and new players too, with Buy first (the price read from TOURPASS), then the track, then Let's
+ *              play, then a "Don't show me this again" box. Unticked, it comes back 24 hours later and not before.
+ *              Ticked, never again that season, while the next season still announces itself. A pass owner sees no buy
+ *              button and no repeat. It never opens over another sheet. Checkout is stubbed: nothing goes out.
+ *              In a winter season Buy is dressed for Christmas (the owner: "Don't do gold"), and its lights hold still
+ *              under reduced motion.
  *   COUNTDOWN  the next season's countdown on the First Tee home shows in a season's last 14 days, only when the
  *              next season is written, names its number and nothing it holds, opens the Tour Pass, and leaves
  *              on its own at Eastern midnight.
@@ -198,6 +205,33 @@ window.__P = {
   cdSecret(n){ var d=PASS_SEASONS[n]||{}, out=[]; if(d.name) out.push(d.name);
     window.__P.items().forEach(function(i){ if(i.season===n && i.name) out.push(i.name); }); return out; },
   cdNow(){ var e=document.querySelector('.ft-cd'), p=document.querySelector('.ft-today .ft-tdpass .ft-tdk'); return {cd:e?e.innerText.replace(/\\s+/g,' ').trim():null, card:p?p.textContent:null, season:passSeason().n, ov:S.overlay}; },
+  /* ---- the launch popup that sells the pass ---- */
+  lpReset(){ var n=passSeason().n; [seasonLaunchKey(n), seasonLaunchOffKey(n)].forEach(function(k){ localStorage.removeItem(k); localStorage.removeItem(acctKey(k)); });
+    // off the title while rigging, or the title's own popup timer opens it first
+    S._loginPending=false; S._slOff=false; S.overlay=null; S.screen='setup'; render(); return n; },
+  lpAs(who){ try{ _sbAuthKnown=true; }catch(e){} window.__lpCalls=[];
+    var never=function(){ return {then:function(){ return this; }, catch:function(){ return this; }}; };
+    sb.functions={ invoke:function(name,a){ window.__lpCalls.push(name+':'+((a&&a.body&&a.body.package_id)||'')); return never(); } };
+    sbUser=(who==='guest')?null:{id:'lp-'+who, email:'lp@example.com'};
+    _walletCache=(who==='guest'||who==='pending')?null:{paid:0, lifePurchased:0, lifeGranted:0, tokens:0, passActive:who==='own', passPeriod:'S'+passSeason().n};
+    return who; },
+  lpTry(pre){ S.overlay=pre||null; S.screen='title'; render(); maybeS1LaunchPopup(); var o=document.querySelector('.ov.slov');
+    return {ov:S.overlay, up:!!o, season:passSeason().n, pending:s1LaunchPending(),
+      btns:o?[].map.call(o.querySelectorAll('.s1wrap button'), function(b){ return b.innerText.replace(/\s+/g,' ').trim(); }):[],
+      gold:o?[].map.call(o.querySelectorAll('.s1wrap .s1store'), function(b){ return b.innerText.replace(/\s+/g,' ').trim(); }):[],
+      xmas:(function(){ var b=o&&o.querySelector('.sl-buy'); if(!b) return null; var c=getComputedStyle(b), r=b.getBoundingClientRect(), tr=o.querySelector('.sl-track').getBoundingClientRect();
+        return {on:b.classList.contains('xmasbuy'), ink:c.color, edge:c.borderTopColor, holly:!!b.querySelector('.xholly'), big:r.width*r.height>tr.width*tr.height, first:r.top<tr.top,
+          twinkle:getComputedStyle(b,'::after').animationName}; })(),
+      box:o?(o.querySelector('.sl-off')||{innerText:null}).innerText:null, want:'$'+TOURPASS.usd.toFixed(2)}; },
+  lpClose(tick, how){ var o=document.querySelector('.ov.slov'); if(!o) return null; if(tick){ var i=o.querySelector('.sl-off input'); i.click(); }
+    // a re-render while it is up (the wallet answering) keeps the tick
+    render(); o=document.querySelector('.ov.slov');
+    o.querySelector(how==='play'?'.play':'.x').click();
+    var n=passSeason().n; return {ov:S.overlay, off:LS.get(seasonLaunchOffKey(n),false), offAcct:LS.get(acctKey(seasonLaunchOffKey(n)),false), seen:LS.get(seasonLaunchKey(n),null)}; },
+  lpBuy(){ var b=document.querySelector('.ov.slov .sl-buy'); if(!b) return null; b.click(); var r={calls:window.__lpCalls.slice(), ov:S.overlay, mode:S.acctMode}; S.overlay=null; render(); return r; },
+  lpTwinkle(){ var b=document.querySelector('.ov.slov .sl-buy'); return b?getComputedStyle(b,'::after').animationName:null; },
+  lpSeenTrue(){ LS.set(seasonLaunchKey(passSeason().n), true); },
+  lpSeason4(on){ if(on){ window.__s4=PASS_SEASONS[4]; PASS_SEASONS[4]=Object.assign({}, PASS_SEASONS[3]); } else { if(window.__s4) PASS_SEASONS[4]=window.__s4; else delete PASS_SEASONS[4]; } return !!PASS_SEASONS[4]; },
   levelUp(fromTier, toTier){ var s=passState(); s.xp=passXpForTierX(toTier); passSave(s);
     S._passPop={xp0:passXpForTierX(fromTier), tier0:fromTier}; S.overlay=null; S.screen='title';
     var pend=passLevelPending(); flushPassLevel(); var pl=S.passLevel;
@@ -708,6 +742,76 @@ try {
   ok('...then gone, and Season 3\'s launch popup is up', AFT.cd === null && AFT.season === 3 && AFT.ov === 'seasonlaunch', AFT);
   await page.evaluate(() => { S.overlay = null; });
   await at('2026-10-10T16:00:00Z');
+
+  head('the launch popup sells the pass: first visit, every 24 hours, the box, owners');
+  {
+    const T0 = Date.parse('2026-12-05T17:00:00Z'), H = 3600 * 1000, go = async (ms) => page.clock.setSystemTime(new Date(T0 + ms));
+    // closing a sheet steps history back a moment later; let that land before the next step opens one
+    const settle = () => page.waitForTimeout(700);
+    for (const who of ['guest', 'free']) {
+      await go(0); await E('lpAs', who); const n = await E('lpReset'); await settle();
+      const P = await E('lpTry');
+      const buy = `Buy the Season ${n} Tour Pass · ${P.want}`;
+      ok(`${who}: the first visit of Season ${n} opens it`, P.up && P.ov === 'seasonlaunch' && n === 3, P);
+      ok(`${who}: Buy (${P.want}, read from TOURPASS), then the track, then Let's play, then the box`, P.btns.length === 3 && P.btns[0].toLowerCase() === buy.toLowerCase()
+        && /^See the Season 3 track/i.test(P.btns[1]) && /^Let's play$/i.test(P.btns[2]) && /^Don't show me this again$/.test(P.box || ''), { btns: P.btns, box: P.box });
+      ok(`${who}: Buy is dressed for Christmas, not gold: white type, a deep green edge, a holly sprig, first and the biggest button`,
+        P.gold.length === 0 && P.xmas && P.xmas.on && P.xmas.ink === 'rgb(255, 255, 255)' && P.xmas.edge === 'rgb(27, 106, 58)' && P.xmas.holly && P.xmas.big && P.xmas.first, { gold: P.gold, x: P.xmas });
+      const tw = await E('lpTwinkle'); await page.emulateMedia({ reducedMotion: 'reduce' }); const still = await E('lpTwinkle'); await page.emulateMedia({ reducedMotion: 'no-preference' });
+      ok(`${who}: its lights twinkle, and hold still under reduced motion`, tw === 'xmasTwinkle' && still === 'none', { tw, still });
+      const C = await E('lpClose', false, 'play'); await settle();
+      ok(`${who}: closed without the box, nothing is turned off`, C.ov === null && !C.off && C.seen && Math.abs(C.seen.at - T0) < 5000, C);
+      for (const [ms, why] of [[0, 'straight after'], [2 * H, '2 hours later'], [23 * H + 59 * 60000, '23h59m later']]) { await go(ms); const R = await E('lpTry');
+        ok(`${who}: not back ${why}`, !R.up && R.ov === null && !R.pending, R); }
+      await go(24 * H + 60000); let R = await E('lpTry');
+      ok(`${who}: back 24 hours later, still selling`, R.up && R.btns[0].toLowerCase() === buy.toLowerCase(), R.btns);
+      await E('lpClose', false); await settle();
+      await go(48 * H + 120000); R = await E('lpTry');
+      ok(`${who}: and again 24 hours after that`, R.up, R.ov);
+      const B = await E('lpBuy'); await settle();
+      ok(`${who}: Buy ${who === 'guest' ? 'opens the sign in sheet and no checkout' : 'starts the pass checkout (stubbed)'}`,
+        who === 'guest' ? (B.ov === 'account' && B.mode === 'signup' && B.calls.length === 0) : B.calls.join() === 'create-checkout:tourpass', B);
+      // the box, ticked
+      await go(0); await E('lpReset'); await settle(); await E('lpTry');
+      const X = await E('lpClose', true); await settle();
+      ok(`${who}: ticked, it is off for Season 3 on the device${who === 'guest' ? '' : ' and the account'}`, X.off === true && X.offAcct === true, X);
+      for (const [ms, why] of [[25 * H, 'a day later'], [9 * 24 * H, 'nine days later']]) { await go(ms); const Q = await E('lpTry');
+        ok(`${who}: ticked, not back ${why}`, !Q.up && !Q.pending, Q.ov); }
+    }
+    // the next season still announces itself (Season 4 is not written yet, so it is lent Season 3's words here)
+    await page.clock.setSystemTime(new Date('2027-02-03T17:00:00Z')); await E('lpAs', 'free'); await E('lpSeason4', true);
+    let S4 = await E('lpTry');
+    ok('the box ticked in Season 3 does not silence Season 4', S4.up && S4.season === 4 && /^Buy the Season 4 Tour Pass/i.test(S4.btns[0]), { season: S4.season, b: S4.btns[0] });
+    await E('lpClose', false); await settle(); await E('lpSeason4', false);
+    // an owner
+    await go(0); await E('lpAs', 'own'); await E('lpReset'); await settle();
+    let O = await E('lpTry');
+    ok('an owner: it announces the season, with no buy button and no box', O.up && !O.btns.some((b) => /buy/i.test(b)) && O.box === null && O.gold.length === 1 && /track/i.test(O.gold[0]), O.btns);
+    await E('lpClose', false); await settle();
+    await go(25 * H); O = await E('lpTry');
+    ok('an owner: no repeat a day later', !O.up && !O.pending, O.ov);
+    // signed in, the wallet not answered yet: no buy button for somebody who may own it, and no repeat
+    await go(0); await E('lpAs', 'pending'); await E('lpReset'); await settle();
+    O = await E('lpTry');
+    ok('wallet not loaded: the first visit shows, with no buy button yet', O.up && !O.btns.some((b) => /buy/i.test(b)), O.btns);
+    await E('lpClose', false); await settle(); await go(25 * H); O = await E('lpTry');
+    ok('wallet not loaded: no repeat until it answers', !O.up, O.ov);
+    // never over another sheet; the login bonus waits for it
+    await go(0); await E('lpAs', 'free'); await E('lpReset'); await settle();
+    for (const pre of ['login', 'account', 'shop']) { const L = await E('lpTry', pre);
+      ok(`not over the ${pre} sheet: the ${pre} sheet stays, the popup waits`, L.ov === pre && !L.up && L.pending, L); }
+    const L2 = await E('lpTry');
+    ok('...and it opens once the screen is clear', L2.up, L2.ov);
+    await E('lpClose', false); await settle();
+    // a seen flag from before the repeat existed (`true`) is counted from its first read
+    await go(0); await E('lpReset'); await settle(); await E('lpSeenTrue');
+    let Q = await E('lpTry'); await go(23 * H); const Q2 = await E('lpTry'); await go(24 * H + 60000); const Q3 = await E('lpTry');
+    ok('an old seen flag: not straight away, not at 23 hours, back at 24', !Q.up && !Q2.up && Q3.up, [Q.up, Q2.up, Q3.up]);
+    await E('lpClose', true); await settle();
+    await page.evaluate(() => { S.overlay = null; });
+    await page.clock.setSystemTime(new Date('2026-10-10T16:00:00Z'));
+    await E('signIn');
+  }
 
   head('page errors');
   ok('none', errs.length === 0, errs.slice(0, 3));
