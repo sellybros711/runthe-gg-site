@@ -2369,8 +2369,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "41",
-      "sha": "92bd7cd7767fe038"
+      "v": "43",
+      "sha": "88f9f06e2fd614eb"
     }
   },
   "baseball/index.html": {
@@ -3523,8 +3523,8 @@
       "sha": "2d2337288558c0bd"
     },
     "snap.js": {
-      "v": "1",
-      "sha": "2868315c743ec4c4"
+      "v": "3",
+      "sha": "0034da14d863c6cb"
     },
     "sim.js": {
       "v": "25",
@@ -3539,8 +3539,8 @@
       "sha": "a65e58cb20aea8e5"
     },
     "render.js": {
-      "v": "27",
-      "sha": "e5f8e5a37ec00995"
+      "v": "29",
+      "sha": "f4263145ddfc6532"
     },
     "sound.js": {
       "v": "2",
@@ -3679,8 +3679,8 @@
   },
   "bar/snap.js": {
     "people.js": {
-      "v": "7",
-      "sha": "b4571d140caa5caf"
+      "v": "9",
+      "sha": "087d82cab143cc83"
     },
     "look.js": {
       "v": "2",
@@ -3691,8 +3691,8 @@
       "sha": "a7fb70fa51dae8ef"
     },
     "render.js": {
-      "v": "27",
-      "sha": "e5f8e5a37ec00995"
+      "v": "29",
+      "sha": "f4263145ddfc6532"
     }
   },
   "bar/sim.js": {
@@ -3723,12 +3723,12 @@
       "sha": "a7fb70fa51dae8ef"
     },
     "people.js": {
-      "v": "7",
-      "sha": "b4571d140caa5caf"
+      "v": "9",
+      "sha": "087d82cab143cc83"
     },
     "pov.js": {
-      "v": "23",
-      "sha": "afd7b2e66b61240e"
+      "v": "25",
+      "sha": "c46c5551675375d6"
     },
     "bottles.js": {
       "v": "1",
@@ -3869,8 +3869,8 @@
       "sha": "04b59e8528027f00"
     },
     "people.js": {
-      "v": "7",
-      "sha": "b4571d140caa5caf"
+      "v": "9",
+      "sha": "087d82cab143cc83"
     },
     "bottles.js": {
       "v": "1",

@@ -39,10 +39,11 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   the amount of arms and hands in this view as much as we can"). The pint stands on the drip tray under the spout,
   the tap handle pulls itself, the bottle tips itself. The tray shows real
   glasses: a pint with its head, a shot, a tall glass with ice, the empties, a basket of food.
-- **The people** (the owner, 2026-12-03: "I like that they have more realistic anatomy", then "Every character in
-  the game should be unique, and have the same head size"). Everyone is one of Kenney's Protagonists (CC0,
-  `bar/models/`), each head sized to the same 1.3 times, with a skin painted from their look in `people.js`. The
-  rig's joints pose the bones, so every pose (sit, walk, pour, carry, wave, cheer, sip) is the rig's.
+- **The people are rendered toys** (the owner, 2026-12-04: "I like our characters in [the golf course game] better than this
+  game ... Rendered cartoonish style characters"; before that, 2026-12-03: "Every character in the game should be
+  unique, and have the same head size"). Everyone is drawn in code in `people.js`, like the golf course game's golfers: a
+  round body, one big round head size for all with a simple face, stubby limbs, lit in the studio. The look sets
+  the build, height, hair, skin and clothes, so no two are alike. The rig's joints make every pose.
 - **What a thing needs is shown and enforced** (the owner, 2026-12-01). An event, big night or hire with
   a requirement lists it as a checklist, and the sim refuses it when one is missed. The bar's design
   (tags on every piece) sets its vibe, and the vibe sets the crowd.
