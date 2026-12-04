@@ -10,7 +10,18 @@
  * THE MOTION: the legs stride by the distance actually walked (no sliding feet), with knees that bend
  * on the swing, a bob and a counter-swing of the arms. The upper body does its own thing at the same
  * time: carry a tray while walking, pour, sip a drink, cheer. Standing still breathes and shifts its
- * weight; a drunk sways. All of it is drawing: the sim never reads any of it. */
+ * weight; a drunk sways. All of it is drawing: the sim never reads any of it.
+ *
+ * THE LOOK (the owner, 2026-12-04: "I like our characters in [the golf course game] better than this game ... Rendered
+ * cartoonish style characters"). Toys, like the golf course game's golfers: a round bean of a body, a big round head
+ * with a simple face (dot eyes with a shine, brows, a smile, rosy cheeks), stubby arms with round mitten hands,
+ * short legs in rounded shoes. They are lit in the studio (look.js) with a soft satin finish, so they read as
+ * rendered toys, not flat ones. Every head is the same size; the build, height, hair, skin and clothes come from
+ * the look, so no two are alike. Drawn here in code: nothing to load. */
+
+/* the people are drawn in code, so they are ready at once (snap.js asks before it draws a portrait) */
+export const peopleReady = () => true;
+
 export function createPeople(THREE, scene, opt) {
   const { W, Zof, C, MAXF } = opt;
   const TAU = Math.PI * 2;
@@ -39,55 +50,61 @@ export function createPeople(THREE, scene, opt) {
   const limb = (r, len) => { const g = new THREE.CapsuleGeometry(r, len, 3, 8); g.translate(0, -len / 2, 0); return g; };
   const sph = (r, w = 12, h = 8) => new THREE.SphereGeometry(r, w, h);
 
-  const HEAD_R = 0.17, HEAD_K = 1.2;   // the head is built at life size, then drawn a little big: it reads better from above
+  const HEAD_R = 0.27;   // one head size for everyone: big and round, about a third of the figure
+  const FY = 0.27, FZ = HEAD_R * 0.93;   // the face's centre on the front of the head
   const G = {
-    /* the torso: a lathe from waist to shoulders, flattened front to back */
+    /* the body: a round bean from the hips to the shoulders, a little flat front to back */
     torso: (() => {
-      const pts = [[0.0, 0.16], [0.06, 0.175], [0.2, 0.19], [0.34, 0.225], [0.44, 0.235], [0.5, 0.21], [0.54, 0.12], [0.56, 0.0]].map(([y, r]) => new THREE.Vector2(r, y));
-      const g = new THREE.LatheGeometry(pts, 14); g.scale(1, 1, 0.68); return g;
+      const pts = [[0.0, 0.0], [0.02, 0.17], [0.1, 0.235], [0.24, 0.255], [0.36, 0.245], [0.45, 0.21], [0.51, 0.13], [0.53, 0.0]].map(([y, r]) => new THREE.Vector2(r, y));
+      const g = new THREE.LatheGeometry(pts, 20); g.scale(1, 1, 0.84); return g;
     })(),
-    pelvis: merge([[sph(0.185, 12, 8), M(0, 0, 0, 1, 0.62, 0.74)]]),
-    /* the head, with its neck, ears and nose, all skin */
+    pelvis: merge([[sph(0.2, 14, 10), M(0, 0, 0, 1.05, 0.7, 0.86)]]),
+    /* the head: a big ball, a button nose and ears, all skin, sat on a short neck */
     head: merge([
-      [sph(HEAD_R, 16, 12), M(0, 0.2, 0, 1, 1.08, 1.02)],
-      [new THREE.CylinderGeometry(0.058, 0.066, 0.14, 10), M(0, 0.04, -0.01)],
-      [sph(0.032, 8, 6), M(0, 0.185, HEAD_R + 0.008, 1, 1.1, 1)],
-      [sph(0.034, 8, 6), M(-HEAD_R, 0.2, 0, 0.55, 1, 0.8)], [sph(0.034, 8, 6), M(HEAD_R, 0.2, 0, 0.55, 1, 0.8)],
+      [sph(HEAD_R, 24, 18), M(0, HEAD_R + 0.02, 0, 1, 0.96, 0.98)],
+      [new THREE.CylinderGeometry(0.07, 0.08, 0.08, 10), M(0, 0.02, 0)],
+      [sph(0.034, 10, 8), M(0, FY - 0.05, FZ + 0.012, 1.1, 0.9, 0.9)],
+      [sph(0.05, 10, 8), M(-HEAD_R + 0.01, HEAD_R, -0.01, 0.5, 0.9, 0.75)], [sph(0.05, 10, 8), M(HEAD_R - 0.01, HEAD_R, -0.01, 0.5, 0.9, 0.75)],
     ]),
-    /* the face: eyes and a little smile, drawn dark */
+    /* the face, drawn dark: tall dot eyes and a smile */
     face: merge([
-      [sph(0.024, 8, 6), M(-0.058, 0.225, 0.152, 1, 1.25, 0.6)], [sph(0.024, 8, 6), M(0.058, 0.225, 0.152, 1, 1.25, 0.6)],
-      [new THREE.TorusGeometry(0.03, 0.007, 4, 10, Math.PI), M(0, 0.15, 0.163, 1, 0.8, 1, 0, 0, Math.PI)],
+      [sph(0.036, 12, 10), M(-0.088, FY + 0.03, FZ - 0.012, 0.85, 1.25, 0.5)], [sph(0.036, 12, 10), M(0.088, FY + 0.03, FZ - 0.012, 0.85, 1.25, 0.5)],
+      [new THREE.TorusGeometry(0.045, 0.01, 6, 14, Math.PI), M(0, FY - 0.075, FZ - 0.012, 1, 0.75, 1, -0.25, 0, Math.PI)],
     ]),
-    brows: merge([[new THREE.BoxGeometry(0.05, 0.012, 0.016), M(-0.058, 0.27, 0.153, 1, 1, 1, 0, 0, 0.12)], [new THREE.BoxGeometry(0.05, 0.012, 0.016), M(0.058, 0.27, 0.153, 1, 1, 1, 0, 0, -0.12)]]),
-    upperArm: limb(0.07, 0.21), foreArm: limb(0.062, 0.19), hand: merge([[sph(0.068, 10, 8), M(0, -0.035, 0.005, 0.8, 1.05, 0.66)]]),
-    thigh: limb(0.095, 0.31), shin: limb(0.078, 0.31),
-    shoe: merge([[new THREE.CapsuleGeometry(0.065, 0.13, 3, 8), M(0, -0.035, 0.05, 1.05, 1, 0.8, Math.PI / 2, 0, 0)]]),
-    apron: merge([[new THREE.BoxGeometry(0.36, 0.5, 0.02), M(0, -0.2, 0)]]),
+    /* the shine in each eye */
+    shine: merge([[sph(0.012, 8, 6), M(-0.078, FY + 0.05, FZ + 0.004)], [sph(0.012, 8, 6), M(0.098, FY + 0.05, FZ + 0.004)]]),
+    /* rosy cheeks, just proud of the skin */
+    cheeks: merge([[sph(0.04, 10, 8), M(-0.15, FY - 0.045, FZ - 0.042, 1, 0.62, 0.35, 0, -0.55, 0)], [sph(0.04, 10, 8), M(0.15, FY - 0.045, FZ - 0.042, 1, 0.62, 0.35, 0, 0.55, 0)]]),
+    brows: merge([[new THREE.CapsuleGeometry(0.011, 0.045, 2, 6), M(-0.09, FY + 0.105, FZ - 0.04, 1, 1, 1, -0.2, 0, Math.PI / 2 + 0.12)], [new THREE.CapsuleGeometry(0.011, 0.045, 2, 6), M(0.09, FY + 0.105, FZ - 0.04, 1, 1, 1, -0.2, 0, Math.PI / 2 - 0.12)]]),
+    /* stubby arms and round mitten hands */
+    upperArm: limb(0.078, 0.13), foreArm: limb(0.072, 0.11), hand: merge([[sph(0.082, 12, 10), M(0, -0.04, 0.005, 0.95, 1, 0.85)]]),
+    /* short legs in round toy shoes */
+    thigh: limb(0.105, 0.2), shin: limb(0.095, 0.2),
+    shoe: merge([[new THREE.CapsuleGeometry(0.085, 0.1, 4, 10), M(0, -0.05, 0.045, 1.1, 0.95, 0.85, Math.PI / 2, 0, 0)]]),
+    apron: merge([[new THREE.BoxGeometry(0.36, 0.3, 0.03), M(0, -0.14, 0, 1, 1, 1, -0.12)]]),
   };
   /* hairstyles, each drawn over the same head */
-  const cap = (r, f = 0.55) => new THREE.SphereGeometry(r, 16, 8, 0, TAU, 0, Math.PI * f);
+  const R0 = HEAD_R, HY = HEAD_R + 0.02;
+  const cap = (r, f = 0.55) => new THREE.SphereGeometry(r, 20, 10, 0, TAU, 0, Math.PI * f);
   const HAIR = [
-    /* short */ merge([[cap(HEAD_R + 0.016, 0.5), M(0, 0.21, -0.006, 1, 1.12, 1.06, -0.12)]]),
-    /* long, past the shoulders */ merge([[cap(HEAD_R + 0.02, 0.55), M(0, 0.21, -0.01, 1.02, 1.12, 1.08, -0.1)], [new THREE.CapsuleGeometry(0.15, 0.14, 3, 10), M(0, 0.12, -0.07, 1.12, 1, 0.55)]]),
-    /* a bun */ merge([[cap(HEAD_R + 0.014, 0.5), M(0, 0.21, -0.006, 1, 1.1, 1.05, -0.12)], [sph(0.075, 10, 8), M(0, 0.36, -0.1)]]),
-    /* a cap, brim forward */ merge([[cap(HEAD_R + 0.022, 0.48), M(0, 0.22, 0, 1, 0.95, 1.04)], [new THREE.CylinderGeometry(0.13, 0.13, 0.016, 14, 1, false, -Math.PI / 2, Math.PI), M(0, 0.25, 0.09, 1, 1, 1.1)]]),
-    /* buzzed, close to the head */ merge([[cap(HEAD_R + 0.006, 0.47), M(0, 0.205, -0.004, 1, 1.1, 1.04, -0.15)]]),
-    /* curly: a cloud of little spheres */ merge([...Array.from({ length: 11 }, (_, i) => { const a = i / 11 * TAU, b = (i % 3) * 0.22 + 0.15; return [sph(0.07, 8, 6), M(Math.sin(a) * HEAD_R * Math.cos(b), 0.24 + HEAD_R * Math.sin(b) * 0.9, Math.cos(a) * HEAD_R * Math.cos(b) - 0.02)]; }), [cap(HEAD_R + 0.012, 0.5), M(0, 0.21, -0.006, 1, 1.1, 1.04)]]),
+    /* short */ merge([[cap(R0 + 0.02, 0.5), M(0, HY + 0.02, -0.03, 1, 1.03, 1.04, -0.08)]]),
+    /* long, past the shoulders */ merge([[cap(R0 + 0.024, 0.56), M(0, HY + 0.015, -0.03, 1.02, 1.05, 1.05, -0.06)], [new THREE.CapsuleGeometry(0.2, 0.16, 4, 12), M(0, HY - 0.14, -0.1, 1.2, 1, 0.6)]]),
+    /* a bun */ merge([[cap(R0 + 0.018, 0.5), M(0, HY + 0.02, -0.03, 1, 1.03, 1.04, -0.08)], [sph(0.1, 12, 10), M(0, HY + 0.27, -0.12)]]),
+    /* a cap, brim forward */ merge([[cap(R0 + 0.026, 0.48), M(0, HY + 0.02, 0, 1, 0.92, 1.02)], [new THREE.CylinderGeometry(0.2, 0.2, 0.022, 16, 1, false, -Math.PI / 2, Math.PI), M(0, HY + 0.07, 0.15, 1, 1, 1.15, 0.08)]]),
+    /* buzzed, close to the head */ merge([[cap(R0 + 0.008, 0.46), M(0, HY + 0.02, -0.02, 1, 1.02, 1.02, -0.1)]]),
+    /* curly: a cloud of little balls */ merge([...Array.from({ length: 13 }, (_, i) => { const a = i / 13 * TAU, b = (i % 3) * 0.25 + 0.2; return [sph(0.09, 10, 8), M(Math.sin(a) * R0 * Math.cos(b), HY + 0.05 + R0 * Math.sin(b) * 0.85, Math.cos(a) * R0 * Math.cos(b) - 0.05)]; }), [cap(R0 + 0.016, 0.5), M(0, HY + 0.02, -0.03, 1, 1.03, 1.03, -0.08)]]),
   ];
 
-  /* the whole head (neck, face, brows, every hairstyle) scaled up together from the base of the neck */
-  for (const g of [G.head, G.face, G.brows, ...HAIR]) g.scale(HEAD_K, HEAD_K, HEAD_K);
-
   /* ---------------------------------------------------------------- the instanced parts */
-  const mat = (o) => new THREE.MeshStandardMaterial({ roughness: 0.6, ...o });   // a soft satin finish under the studio light
+  const mat = (o) => new THREE.MeshStandardMaterial({ roughness: 0.55, ...o });   // a soft satin finish under the studio light: a rendered toy
   const part = (geo, m, n) => { const x = new THREE.InstancedMesh(geo, m, n); x.castShadow = true; x.count = 0; x.frustumCulled = false; scene.add(x); return x; };
   const P = {
     torso: part(G.torso, mat({ roughness: 0.85 }), MAXF), pelvis: part(G.pelvis, mat({ roughness: 0.85 }), MAXF),
-    head: part(G.head, mat({ roughness: 0.55 }), MAXF), face: part(G.face, mat({ color: 0x1d1210, roughness: 0.4 }), MAXF), brows: part(G.brows, mat({ roughness: 0.9 }), MAXF),
+    head: part(G.head, mat({ roughness: 0.5 }), MAXF), face: part(G.face, mat({ color: 0x1a110e, roughness: 0.25 }), MAXF), brows: part(G.brows, mat({ roughness: 0.9 }), MAXF),
+    shine: part(G.shine, new THREE.MeshBasicMaterial({ color: 0xffffff }), MAXF), cheeks: part(G.cheeks, mat({ color: 0xf08a7a, roughness: 0.7, transparent: true, opacity: 0.6, depthWrite: false }), MAXF),
     upperArm: part(G.upperArm, mat({ roughness: 0.85 }), MAXF * 2), foreArm: part(G.foreArm, mat({ roughness: 0.75 }), MAXF * 2), hand: part(G.hand, mat({ roughness: 0.55 }), MAXF * 2),
     thigh: part(G.thigh, mat({ roughness: 0.85 }), MAXF * 2), shin: part(G.shin, mat({ roughness: 0.85 }), MAXF * 2), shoe: part(G.shoe, mat({ roughness: 0.5 }), MAXF * 2),
-    apron: part(G.apron, mat({ color: 0x1b1b1b, roughness: 0.9 }), 6),
+    apron: part(G.apron, mat({ color: 0x1b1b1b, roughness: 0.9 }), 8),
   };
   const hairParts = HAIR.map(g => part(g, mat({ roughness: 0.9 }), MAXF));
   const counts = new Map(); [...Object.values(P), ...hairParts].forEach(m => counts.set(m, 0));
@@ -108,11 +125,11 @@ export function createPeople(THREE, scene, opt) {
     chest.add(S.sh); S.sh.add(S.up); S.up.add(S.el); S.el.add(S.fore); S.fore.add(S.hand);
     hips.add(S.hip); S.hip.add(S.thigh); S.thigh.add(S.knee); S.knee.add(S.shin); S.shin.add(S.ankle); S.ankle.add(S.shoe);
   }
-  const HIP_Y = 0.92, THIGH = 0.4, SHIN = 0.39, UPPER = 0.28, FORE = 0.25;
-  spine.position.y = 0.04; neck.position.y = 0.53; apronN.position.set(0, 0.06, 0.13);
+  const HIP_Y = 0.64, THIGH = 0.26, SHIN = 0.25, UPPER = 0.2, FORE = 0.17;
+  spine.position.y = 0.04; neck.position.y = 0.5; apronN.position.set(0, 0.15, 0.2);
   for (const S of [L, Rt]) {
-    S.sh.position.set(S.s * 0.245, 0.46, 0); S.el.position.y = -UPPER; S.hand.position.y = -FORE;
-    S.hip.position.set(S.s * 0.105, -0.02, 0); S.knee.position.y = -THIGH; S.ankle.position.y = -SHIN;
+    S.sh.position.set(S.s * 0.25, 0.38, 0); S.el.position.y = -UPPER; S.hand.position.y = -FORE;
+    S.hip.position.set(S.s * 0.11, -0.02, 0); S.knee.position.y = -THIGH; S.ankle.position.y = -SHIN;
   }
   const rest = () => {
     hips.position.set(0, HIP_Y, 0); hips.rotation.set(0, 0, 0); spine.rotation.set(0, 0, 0); chest.rotation.set(0, 0, 0); chest.scale.set(1, 1, 1);
@@ -148,7 +165,7 @@ export function createPeople(THREE, scene, opt) {
     const pick = (arr, sh) => arr[((look >>> sh) & 0xffff) % arr.length];
     const bit = (sh, n) => ((look >>> sh) & 0xffff) % n;
     const build = 0.92 + bit(13, 5) * 0.05, tall = 0.95 + bit(17, 5) * 0.025;
-    const hairStyle = opts.hair != null ? opts.hair : bit(21, HAIR.length);
+    const hairStyle = opts.hair != null ? opts.hair : bit(21, HAIR.length);   // the rig draws a shaved head as buzzed
     const shirt = opts.shirt != null ? opts.shirt : pick(C.shirts, 0), pants = opts.pants != null ? opts.pants : pick(C.pants, 3);
     const skin = opts.skin != null ? opts.skin : pick(C.skin, 6), hairC = opts.hairColor != null ? opts.hairColor : pick(C.hair, 9);
     const shoes = pick(C.shoes || [0x1a1a1a, 0x3a2a1c, 0xe8e4dc, 0x5a1a1a], 25), shortSleeves = opts.sleeves != null ? !opts.sleeves : bit(27, 3) === 0;
@@ -156,6 +173,7 @@ export function createPeople(THREE, scene, opt) {
     rest();
     root.position.set(W(s.x), opts.lift || 0, Zof(s.y)); root.rotation.set(0, s.yaw, 0); root.scale.set(build, tall, Math.min(build, 1.05));
     if (opts.size) root.scale.multiplyScalar(opts.size);   // a kid, in the opening
+    head.scale.set(1 / build, 1 / tall, 1 / Math.min(build, 1.05));   // the build and height are the body's: every head is the same size
     const sn = Math.sin(phi), cs = Math.cos(phi);
 
     /* LEGS */
@@ -219,7 +237,7 @@ export function createPeople(THREE, scene, opt) {
 
     /* DRAW: every part into its instanced mesh */
     emit(P.pelvis, pelvisN, pants); emit(P.torso, chest, shirt);
-    emit(P.head, head, skin); emit(P.face, head); emit(P.brows, head, hairC);
+    emit(P.head, head, skin); emit(P.face, head); emit(P.shine, head); emit(P.cheeks, head); emit(P.brows, head, hairC);
     emit(hairParts[hairStyle], head, hairStyle === 3 ? (opts.capColor != null ? opts.capColor : shirt) : hairC);
     if (opts.apron) emit(P.apron, apronN);
     for (const S of [L, Rt]) {
@@ -237,6 +255,9 @@ export function createPeople(THREE, scene, opt) {
     for (const [m, n] of counts) { m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     for (const [k, s] of mem) if (s.used !== frame) mem.delete(k);
   }
-  function stats() { let calls = 0, tris = 0; for (const [m, n] of counts) if (n) { calls++; const g = m.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * n; } return { calls, tris }; }
+  function stats() {
+    let calls = 0, tris = 0; for (const [m, n] of counts) if (n) { calls++; const g = m.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * n; }
+    return { calls, tris };
+  }
   return { put, begin, end, stats };
 }

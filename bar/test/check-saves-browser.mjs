@@ -27,7 +27,7 @@ if (!chromium) { console.error('playwright is not installed'); process.exit(2); 
 const problems = [];
 const ok = (cond, what) => { if (!cond) problems.push(what); return cond; };
 const s = await serve(0);
-const base = 'http://localhost:' + s.port + '/bar/';
+const base = 'http://localhost:' + s.port + '/bar/?play';   /* past the home: this check is about which pub loads */
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const UID = 'owner-1';
 

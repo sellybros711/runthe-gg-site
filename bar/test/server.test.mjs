@@ -64,7 +64,7 @@ test('a night with everything after hours (the card, a floor, a hire, the menu, 
   await call(db, 'POST', 'night', { no: 1, v: CONFIG.version, checksum: one.end.result.checksum, log: one.log });
   bar = one.end.bar;
   const two = playNight(bar, (S, ctx) => {
-    for (const c of [['pick', 0], ['style', 'floor', 'tile'], ['promo', 'happy', 1], ['expand', 'barExt'], ['menu', 'tap1', 'lager'], ['hire', 'server'], ['hire', 'barback'], ['train', 'barback'], ['rename', 'The Hideout']]) { command(S, ...c); step(S, ctx); }
+    for (const c of [['pick', 0], ['style', 'floor', 'tile'], ['promo', 'happy', 1], ['expand', 'barExt'], ['menu', 'tap1', 'lager'], ['hire', 'server'], ['advertise', 'barback', 'paper'], ['hire', 'barback', 0], ['train', 'barback'], ['glasses', 'pint'], ['wear', 'shirt', 'denim'], ['rename', 'The Hideout']]) { command(S, ...c); step(S, ctx); }
   });
   assert.ok(two.log.some(c => c[1] === 'style') && two.log.some(c => c[1] === 'pick'), 'the after hours commands did not land: ' + JSON.stringify(two.log.slice(-8)));
   const r = await call(db, 'POST', 'night', { no: 2, v: CONFIG.version, checksum: two.end.result.checksum, log: two.log });
@@ -277,4 +277,58 @@ test('choosing the account\'s bar keeps a copy of the phone\'s, and an account t
   const st2 = createStore({ cfg: CONFIG, storage: ls2, fetchFn: fakeFetch(db2, () => U), auth: () => ({ token: 't', userId: U }), randomSeed: () => 821 });
   assert.equal(await st2.sync(), 'server');
   assert.equal(st2.bar().night, 4);
+});
+
+test('THREE PUBS: each slot is its own pub, the home cards read without making one, and a pub can be deleted', async () => {
+  const db = memoryDb();
+  /* nothing yet: no cards, and listing makes nothing */
+  let r = await call(db, 'GET', 'slots');
+  assert.equal(r.status, 200); assert.deepEqual(r.json.slots, []); assert.equal(r.json.max, CONFIG.saves.slots); assert.equal(db.bars.size, 0);
+  /* slot 1 and slot 2 open as two pubs */
+  const a = await call(db, 'GET', 'state', null, { seed: 11 });
+  const b = await call(db, 'GET', 'state', null, { seed: 22, slot: 2 });
+  assert.equal(a.json.bar.seed, 11); assert.equal(b.json.bar.seed, 22); assert.equal(db.bars.size, 2);
+  /* slot 4 does not exist */
+  assert.equal((await call(db, 'GET', 'state', null, { seed: 44, slot: 4 })).status, 400);
+  assert.equal((await call(db, 'POST', 'drop', { slot: 0 })).status, 400);
+  /* a night files in slot 2 only */
+  const n = playNight(b.json.bar);
+  r = await call(db, 'POST', 'night', { slot: 2, no: 1, v: CONFIG.version, checksum: n.end.result.checksum, log: n.log });
+  assert.equal(r.status, 200);
+  assert.equal(db.bars.get(U + '#2').bar.night, 2); assert.equal(db.bars.get(U).bar.night, 1);
+  r = await call(db, 'GET', 'slots');
+  assert.deepEqual(r.json.slots.map(s => [s.slot, s.night]), [[1, 1], [2, 2]]);
+  /* starting slot 2 over leaves slot 1 alone */
+  r = await call(db, 'POST', 'reset', { slot: 2, seed: 23 });
+  assert.equal(r.status, 200); assert.equal(db.bars.get(U + '#2').bar.night, 1); assert.equal(db.bars.get(U).bar.seed, 11);
+  /* deleting slot 1 frees it; the next open makes a new pub there */
+  r = await call(db, 'POST', 'drop', { slot: 1 });
+  assert.equal(r.status, 200); assert.equal(r.json.dropped, true); assert.equal(db.bars.has(U), false);
+  assert.deepEqual((await call(db, 'GET', 'slots')).json.slots.map(s => s.slot), [2]);
+  /* signed out, there are no cards */
+  assert.equal((await call(db, 'GET', 'slots', null, {}, null)).status, 401);
+});
+
+test('THREE PUBS: a store for slot 2 keeps its own pub on the device and files to slot 2', async () => {
+  const db = memoryDb(), mem = new Map();
+  const storage = { getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k) };
+  const fetchFn = async (url, o) => {
+    const u = new URL(url, 'http://x'); const sub = u.pathname.replace('/api/bar/', '');
+    const r = await handle({ method: o.method, sub, query: Object.fromEntries(u.searchParams), body: o.body ? JSON.parse(o.body) : null, uid: U }, db);
+    return { status: r.status, json: async () => r.json };
+  };
+  const auth = () => ({ token: 't', userId: U });
+  let seedN = 500;
+  const one = createStore({ cfg: CONFIG, storage, fetchFn, auth, randomSeed: () => ++seedN });
+  const two = createStore({ cfg: CONFIG, storage, fetchFn, auth, randomSeed: () => ++seedN, slot: 2 });
+  assert.equal(await one.sync(), 'saved'); assert.equal(await two.sync(), 'saved');
+  assert.notEqual(one.bar().seed, two.bar().seed);
+  assert.ok(mem.has(KEY) && mem.has(KEY + '.s2'), 'slot 2 is not kept under its own key');
+  const n = playNight(two.bar());
+  assert.equal(await two.finish(n.end.bar, n.end.result, n.log), 'saved');
+  assert.equal(db.bars.get(U + '#2').bar.night, 2); assert.equal(db.bars.get(U).bar.night, 1);
+  assert.equal(one.bar().night, 1);
+  /* deleting it clears the device copy too */
+  assert.equal(await two.drop(), true);
+  assert.equal(mem.has(KEY + '.s2'), false); assert.equal(db.bars.has(U + '#2'), false);
 });

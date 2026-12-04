@@ -98,7 +98,8 @@
   <url><loc>https://runthe.gg/soccer/about</loc><lastmod>2026-10-24</lastmod><priority>0.4</priority></url>
   <url><loc>https://runthe.gg/contact</loc><lastmod>2026-10-24</lastmod><priority>0.4</priority></url>
   <url><loc>https://runthe.gg/soccer/contact</loc><lastmod>2026-10-24</lastmod><priority>0.3</priority></url>
-  <url><loc>https://runthe.gg/privacy</loc><lastmod>2026-10-24</lastmod><priority>0.3</priority></url>
+  <url><loc>https://runthe.gg/privacy</loc><lastmod>2026-11-26</lastmod><priority>0.3</priority></url>
+  <url><loc>https://runthe.gg/privacy-choices</loc><lastmod>2026-11-26</lastmod><priority>0.3</priority></url>
   <url><loc>https://runthe.gg/soccer/privacy</loc><lastmod>2026-10-24</lastmod><priority>0.2</priority></url>
   <url><loc>https://runthe.gg/terms</loc><lastmod>2026-10-24</lastmod><priority>0.3</priority></url>
   <url><loc>https://runthe.gg/disclaimer</loc><lastmod>2026-10-24</lastmod><priority>0.3</priority></url>
@@ -147,5 +148,12 @@
     <lastmod>2026-11-10</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://runthe.gg/cfb/commish/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+    <image:image><image:loc>https://runthe.gg/cfb/commish/og.png</image:loc></image:image>
   </url>
 </urlset>

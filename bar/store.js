@@ -15,13 +15,23 @@
  * one by one and the server plays each. A bar from before its nights were kept (an older save, or more nights
  * than a device keeps) is moved over once as a claim. An account that already has a bar keeps it.
  *
+ * THREE PUBS (the owner, 2026-12-03). A store is one slot. Slot 1 keeps the old keys, so a pub saved before
+ * slots came is slot 1; slots 2 and 3 add `.s2` and `.s3`. Only slot 1 ever looks at the oldest save (v1).
+ *
+ * BEFORE THE NIGHT (`pre`): what the player changed on the home screen (their look, the pub's name) is a list
+ * of commands for the night not yet opened, kept here with that night's number so a refresh keeps it. The page
+ * sends them at the start of the night, so they are in its log and the server plays them too.
+ *
  * Every storage call is wrapped: private windows and blocked storage throw, and the game must still play. */
-import { newBar, upgradeBar } from './sim.js?v=17';
+import { newBar, upgradeBar } from './sim.js?v=25';
 
 export const KEY = 'rtbar.v2', OLD_KEY = 'rtbar.v1', BACKUP_KEY = 'rtbar.prev';
 export const QUEUE_MAX = 150;
 
-export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, randomSeed }) {
+export const slotKey = (slot) => (slot && slot !== 1 ? '.s' + slot : '');
+
+export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, randomSeed, slot = 1 }) {
+  const K = KEY + slotKey(slot), BK = BACKUP_KEY + slotKey(slot), OK = slot === 1 ? OLD_KEY : null, PK = 'rtbar.pre' + slotKey(slot);
   const doFetch = fetchFn || ((u, o) => fetch(u, o));
   const ls = storage !== undefined ? storage : (typeof localStorage !== 'undefined' ? localStorage : null);
   const seed = randomSeed || (() => ((Date.now() & 0x7fffffff) | 1));
@@ -40,11 +50,11 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
   function read() {
     if (mem) return mem;
     let d = null;
-    try { d = JSON.parse(get(KEY)); } catch (e) { d = null; }
+    try { d = JSON.parse(get(K)); } catch (e) { d = null; }
     if (d && Array.isArray(d.queue) && clean(d.bar)) { d.bar = clean(d.bar); return (mem = d); }
     /* an older save kept only the bar: it plays on, and its history is moved over as a claim */
     let old = null;
-    try { old = clean(JSON.parse(get(OLD_KEY))); } catch (e) { old = null; }
+    try { old = OK ? clean(JSON.parse(get(OK))) : null; } catch (e) { old = null; }
     mem = old ? { bar: old, queue: [], uid: null, start: null, kept: old.night === 1 } : fresh();
     if (mem.start === null && mem.kept) mem.start = { seed: mem.bar.seed, night: mem.bar.night };
     write();
@@ -54,15 +64,15 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
      Before a bar gives way to another, the furthest one this device has seen is kept here. */
   function backup(b) {
     if (!b || b.night <= 1) return;
-    let prev = null; try { prev = clean(JSON.parse(get(BACKUP_KEY))); } catch (e) { prev = null; }
+    let prev = null; try { prev = clean(JSON.parse(get(BK))); } catch (e) { prev = null; }
     if (prev && prev.night >= b.night) return;
-    try { if (ls) ls.setItem(BACKUP_KEY, JSON.stringify(b)); } catch (e) {}
+    try { if (ls) ls.setItem(BK, JSON.stringify(b)); } catch (e) {}
   }
   /* the furthest bar this device holds: the one in play, an older save, a copy kept before a swap */
   function furthest(d) {
     const out = [];
     if (!d.debug) out.push(d.bar);
-    for (const k of [OLD_KEY, BACKUP_KEY]) { try { const b = clean(JSON.parse(get(k))); if (b) out.push(b); } catch (e) {} }
+    for (const k of [OK, BK]) { if (!k) continue; try { const b = clean(JSON.parse(get(k))); if (b) out.push(b); } catch (e) {} }
     return out.sort((a, b) => b.night - a.night || b.cash - a.cash)[0] || null;
   }
   const brief = (b) => ({ night: b.night, cash: Math.round(b.cash), name: b.layout && b.layout.name, chapter: b.chap ? b.chap.n : 1 });
@@ -74,12 +84,13 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
     write();
     return 'choose';
   }
-  function write() { try { if (ls) ls.setItem(KEY, JSON.stringify(mem)); } catch (e) { /* a browser that will not save keeps the night in memory */ } }
+  function write() { try { if (ls) ls.setItem(K, JSON.stringify(mem)); } catch (e) { /* a browser that will not save keeps the night in memory */ } }
   const who = () => { const s = auth && auth(); return s && s.token ? s : null; };
   async function call(path, body) {
     const s = who();
     if (!s) return null;
     try {
+      if (body) body = { ...body, slot }; else path += (path.includes('?') ? '&' : '?') + 'slot=' + slot;
       const r = await doFetch(api + path, { method: body ? 'POST' : 'GET', cache: 'no-store',
         headers: body ? { Authorization: 'Bearer ' + s.token, 'Content-Type': 'application/json' } : { Authorization: 'Bearer ' + s.token },
         body: body ? JSON.stringify(body) : undefined });
@@ -114,7 +125,20 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
   function once(fn) { if (busy) return busy; busy = fn().finally(() => { busy = null; }); return busy; }
 
   return {
+    slot,
     bar() { return read().bar; },
+    /* is anything kept for this slot on this device (a guest's slot 1 always has a pub; 2 and 3 only once made) */
+    has() { return !!get(K) || (!!OK && !!get(OK)); },
+    /* the home screen's changes for the night not yet opened: [[name, ...args], ...] */
+    pre() { let p = null; try { p = JSON.parse(get(PK)); } catch (e) { p = null; } const b = read().bar; return p && p.night === b.night && p.seed === b.seed && Array.isArray(p.cmds) ? p.cmds : []; },
+    addPre(cmd) { const b = read().bar, cmds = this.pre().concat([cmd]); try { if (ls) ls.setItem(PK, JSON.stringify({ night: b.night, seed: b.seed, cmds })); } catch (e) {} },
+    /* delete this pub: from the account when signed in, and from this device */
+    async drop() {
+      const s = who();
+      if (s) { const r = await call('drop', {}); if (!r || r.status !== 200) return false; }
+      try { if (ls) for (const k of [K, BK, PK, OK]) if (k) ls.removeItem(k); } catch (e) {}
+      mem = null; return true;
+    },
     pending() { return read().queue.length; },
     held() { const q = read().queue; return q.length && q[0].tries ? q.length : 0; },
     /* the night in progress starts from this bar: kept so a refresh plays the same night */
@@ -182,6 +206,7 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
     /* A night just ended. Keep it, and file it if somebody is signed in. */
     finish(nextBar, result, log, debug) {
       const d = read();
+      try { if (ls) ls.removeItem(PK); } catch (e) {}
       d.bar = nextBar;
       if (debug) { d.kept = false; d.queue = []; write(); return Promise.resolve('debug'); }
       if (d.kept) {

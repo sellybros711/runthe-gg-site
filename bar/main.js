@@ -12,19 +12,25 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=17';
-import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=5';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered } from './sim.js?v=17';
-import { makeBot } from './bot.js?v=15';
-import { createStore } from './store.js?v=9';
-import { createRenderer } from './render.js?v=18';
+import { CONFIG, GAME } from './config.js?v=25';
+import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=11';
+import { createSnap } from './snap.js?v=3';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu } from './sim.js?v=25';
+import { makeBot } from './bot.js?v=23';
+import { createStore } from './store.js?v=17';
+import { createRenderer, wearOpts } from './render.js?v=29';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const DEBUG = /[?&]debug\b/.test(location.search);
 /* signed in through the site's shared account (/arcade/auth.js): the store files each night to the account */
 const auth = () => { const a = window.RTG_AUTH, s = a && a.state ? a.state() : null; return s && s.signedIn ? { token: a.token(), userId: s.userId } : null; };
-const store = createStore({ cfg: CONFIG, auth });
+/* THREE PUBS (the owner, 2026-12-03): signed in, a player keeps up to CONFIG.saves.slots pubs. The one in play is
+   remembered on this device; a guest always plays slot 1. */
+const SLOT_KEY = 'rtbar.slot';
+function savedSlot() { try { const n = +localStorage.getItem(SLOT_KEY); return n >= 1 && n <= CONFIG.saves.slots ? n : 1; } catch (_) { return 1; } }
+let slot = window.RTG_AUTH ? savedSlot() : 1;
+let store = createStore({ cfg: CONFIG, auth, slot });
 let bar = store.bar(), debugPlay = false;
 /* THE ACCOUNT LINE in the menu: who is playing, and whether the bar is saved */
 function paintAcct(note) {
@@ -72,7 +78,7 @@ function resync() {
     const sb = store.bar();
     /* a different bar arrived (the account's): a night not started yet begins again on it */
     if (sb !== bar && (!S || (S.phase === 'open' && !S.iced))) { bar = sb; begin(); }
-    paintAcct(); decideOpening();
+    paintAcct(); decideOpening(); paintHome();
   }).catch(() => { openingDecided = true; holdOpen = false; });
 }
 let ctx, S, bot = null, botAll = false, scale = 1, settleFrames = 0;
@@ -85,19 +91,38 @@ const ICON = {
   phone: () => '<svg viewBox="0 0 24 24"><path d="M7 3h4l1.5 4.5-2.5 1.5a11 11 0 0 0 5 5l1.5-2.5L21 13v4a2 2 0 0 1-2 2A16 16 0 0 1 5 5a2 2 0 0 1 2-2z" fill="#ffcf7a"/></svg>',
   sign: () => '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="3" fill="none" stroke="#5fe0ff" stroke-width="2"/><path d="M8 3l4 4 4-4" fill="none" stroke="#fff3df" stroke-width="1.6"/></svg>',
   cash: () => '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2" fill="#5fd38a"/><circle cx="12" cy="12" r="3" fill="#1f5a34"/></svg>',
+  wine: (c) => '<svg viewBox="0 0 24 24"><path d="M7.5 3h9l.3 4.5a4.8 4.8 0 0 1-9.6 0z" fill="none" stroke="#fff3df" stroke-width="1.6"/><path d="M7.6 7h8.8a4.4 4.4 0 0 1-8.8 0z" fill="' + c + '"/><path d="M12 12.4V20M8.5 21h7" stroke="#fff3df" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  rocks: (c) => '<svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11.5a1.6 1.6 0 0 1-1.6 1.5H7.8a1.6 1.6 0 0 1-1.6-1.5z" fill="none" stroke="#fff3df" stroke-width="1.6"/><path d="M5.6 13h12.8l-.7 6.3a1.2 1.2 0 0 1-1.2 1.1H7.5a1.2 1.2 0 0 1-1.2-1.1z" fill="' + c + '"/><rect x="9" y="10" width="6" height="6" rx="1" fill="#eaf6ff" opacity=".75"/></svg>',
+  cocktail: (c) => '<svg viewBox="0 0 24 24"><path d="M4 4h16l-8 8z" fill="none" stroke="#fff3df" stroke-width="1.6" stroke-linejoin="round"/><path d="M6.5 6.5h11L12 12z" fill="' + c + '"/><path d="M12 12v8M8.5 21h7" stroke="#fff3df" stroke-width="1.6" stroke-linecap="round"/><circle cx="17" cy="4.5" r="2" fill="#8fd14f"/></svg>',
+  charcuterie: () => '<svg viewBox="0 0 24 24"><rect x="2" y="12" width="20" height="5" rx="1.5" fill="#9a6a3a"/><rect x="4" y="9" width="4" height="3.5" rx=".5" fill="#f2d27a"/><rect x="9" y="9.5" width="4" height="3" rx=".5" fill="#f2d27a"/><circle cx="16" cy="10.5" r="2" fill="#b8443a"/><circle cx="19.5" cy="10.8" r="1.7" fill="#b8443a"/></svg>',
   highball: (c) => '<svg viewBox="0 0 24 24"><path d="M7 5h10l-.8 15a1.5 1.5 0 0 1-1.5 1.4H9.3a1.5 1.5 0 0 1-1.5-1.4z" fill="' + c + '"/><rect x="9" y="8" width="3" height="3" rx=".6" fill="#fff" opacity=".7"/><rect x="12" y="12" width="3" height="3" rx=".6" fill="#fff" opacity=".7"/><path d="M7 5h10l-.8 15a1.5 1.5 0 0 1-1.5 1.4H9.3a1.5 1.5 0 0 1-1.5-1.4z" fill="none" stroke="#fff3df" stroke-width="1.6"/><path d="M14 2l-1 6" stroke="#ff5a5a" stroke-width="1.6"/></svg>',
   wings: () => '<svg viewBox="0 0 24 24"><path d="M3 13h18l-2 7H5z" fill="#c0262b"/><path d="M3 13h18" stroke="#fff" stroke-width="1.4"/><ellipse cx="9" cy="11" rx="3.5" ry="2.4" fill="#c0502a"/><ellipse cx="14.5" cy="10.5" rx="3.5" ry="2.4" fill="#d9642e"/><ellipse cx="12" cy="8.5" rx="3" ry="2" fill="#b8441f"/></svg>',
   fries: () => '<svg viewBox="0 0 24 24"><path d="M6 10h12l-2 11H8z" fill="#c0262b"/><path d="M8 10V4M10.5 10V3M13 10V4M15.5 10V5" stroke="#f2c14e" stroke-width="2.2" stroke-linecap="round"/></svg>',
   kitchen: () => '<svg viewBox="0 0 24 24"><path d="M4 16a8 8 0 0 1 16 0z" fill="#e0b050"/><rect x="3" y="16" width="18" height="2.4" rx="1" fill="#c7ccd1"/><circle cx="12" cy="7" r="1.6" fill="#e0b050"/></svg>',
+  washer: () => '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="#8a9298"/><circle cx="12" cy="12.5" r="5" fill="#3a5a6a" stroke="#dfeef0" stroke-width="1.5"/><path d="M9.5 12.5a2.5 2.5 0 0 1 5 0" fill="none" stroke="#bfe6ff" stroke-width="1.4"/><rect x="6" y="5.5" width="4" height="1.6" rx=".8" fill="#5fd38a"/></svg>',
   empties: () => '<svg viewBox="0 0 24 24"><path d="M3.5 7h7l-1 13h-5z" fill="rgba(255,243,223,.18)" stroke="#fff3df" stroke-width="1.5" stroke-linejoin="round"/><path d="M13 5h7.5l-1.2 15h-5.1z" fill="rgba(255,243,223,.18)" stroke="#fff3df" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 17h4M14.5 17h4.5" stroke="#f2c14e" stroke-width="1.4" opacity=".7"/></svg>',
   hand: () => '<svg viewBox="0 0 24 24"><path d="M8 21c-2.2-1.6-3.4-4-3.6-6.6L4 10.5a1.3 1.3 0 0 1 2.5-.4l1 3.2V4.6a1.4 1.4 0 0 1 2.8 0V11V3.4a1.4 1.4 0 0 1 2.8 0V11V4.4a1.4 1.4 0 0 1 2.8 0V11.5V7a1.4 1.4 0 0 1 2.8 0v7.3c0 3-1.3 5.3-3.4 6.7z" fill="#ffd9a8" stroke="#fff3df" stroke-width="1.1" stroke-linejoin="round"/></svg>',
   cab: () => '<svg viewBox="0 0 24 24"><path d="M5 11l2-5h10l2 5" fill="#ffd24a"/><rect x="3" y="11" width="18" height="6" rx="2" fill="#ffd24a"/><circle cx="7.5" cy="17.5" r="2" fill="#222"/><circle cx="16.5" cy="17.5" r="2" fill="#222"/><rect x="10" y="3" width="4" height="2.5" rx=".6" fill="#ffd24a"/></svg>',
 };
-const drinkIcon = (d) => { const D = CONFIG.drinks[d]; if (!D) return ICON.empties(); return D.kind === 'shot' ? ICON.shot(D.color) : D.kind === 'water' ? ICON.water(D.color) : D.kind === 'mixed' ? ICON.highball(D.color) : D.kind === 'food' ? ICON[d]() : ICON.beer(D.color); };
+const drinkIcon = (d) => {
+  const D = CONFIG.drinks[d]; if (!D) return ICON.empties();
+  if (D.kind === 'cocktail') return D.glass === 'tall' || D.glass === 'mug' ? ICON.highball(D.color) : D.glass === 'rocks' ? ICON.rocks(D.color) : D.glass === 'wine' ? ICON.wine(D.color) : ICON.cocktail(D.color);
+  return D.kind === 'shot' ? ICON.shot(D.color) : D.kind === 'water' ? ICON.water(D.color) : D.kind === 'mixed' ? ICON.highball(D.color) : D.kind === 'wine' ? ICON.wine(D.color)
+    : D.kind === 'rocks' ? ICON.rocks(D.color) : D.kind === 'food' ? ICON[d]() : ICON.beer(D.color);
+};
 const STAGE_COL = { chatty: 'var(--ok)', loud: 'var(--warn)', sloppy: 'var(--hot)', done: 'var(--bad)' };
 const STAGE_WORD = { fresh: '', chatty: 'Chatty', loud: 'Loud', sloppy: 'Sloppy', done: 'Done' };
 const money = (n) => '$' + n;
 const money2 = (n) => '$' + n.toFixed(2);
+/* GLASSWARE on the tray card: the clean glasses left in each rack tonight's menu uses, and the empties in hand */
+function glassLine() {
+  if (!S || !S.clean) return '';
+  const used = [];
+  for (const id in ctx.map.stations) { const st = ctx.map.stations[id], g = st.drink && stationOpen(ctx, id) && glassFor(CONFIG, CONFIG.drinks[st.drink]); if (g && !used.includes(g)) used.push(g); }
+  const out = used.map(g => { const n = S.clean[g], low = n <= 2; return (low ? '<b class="low">' : '') + n + ' ' + CONFIG.glasses.racks[g].name + (low ? '</b>' : ''); });
+  const held = S.player.dirty.length;
+  return 'Clean: ' + out.join(' · ') + (held ? ' · ' + held + ' empties in hand' : '');
+}
 /* a checklist: what a thing needs, each line ticked or crossed */
 const checklist = (list) => '<span class="needs">' + list.map(n => '<i class="' + (n.ok ? 'ok' : 'no') + '">' + (n.ok ? '&#10003; ' : '&#10007; ') + n.label + '</i>').join('') + '</span>';
 
@@ -117,13 +142,16 @@ function begin() {
   vis = null;
   settleFrames = 2;
   store.keep(bar);
+  /* what the player changed on the home screen for this night, kept through a refresh */
+  const pre = store.pre();
+  if (pre.length) { for (const c of pre) command(S, ...c); step(S, ctx); }
   if (movie && bar.night > 1) endMovie();   // the account's bar came in, further on: no opening for it
 }
 
 /* ---------------------------------------------------------------- the overlays */
 const over = $('over'), rail = $('rail');
 const tiles = {};
-for (const id of ['ice', 'pass', 'tap0', 'tap1', 'tap2', 'shot', 'mix0', 'mix1', 'sink', 'phone', 'sign']) {
+for (const id of ['ice', 'wash', 'pass', 'tap0', 'tap1', 'tap2', 'ck0', 'ck1', 'shot', 'mix0', 'mix1', 'sink', 'rocks0', 'rocks1', 'wine0', 'wine1', 'phone', 'sign']) {
   const b = document.createElement('button');
   b.className = 'tile glass';
   b.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); command(S, 'use', 'st', id); });
@@ -139,11 +167,11 @@ function labelTiles(map) {
     if (b.dataset.key === key) continue;
     b.dataset.key = key;
     b.setAttribute('aria-label', label);
-    const icon = id === 'ice' ? ICON.ice() : id === 'phone' ? ICON.phone() : id === 'sign' ? ICON.sign() : id === 'pass' ? ICON.kitchen() : drinkIcon(s.drink);
+    const icon = id === 'ice' ? ICON.ice() : id === 'wash' ? ICON.washer() : id === 'phone' ? ICON.phone() : id === 'sign' ? ICON.sign() : id === 'pass' ? ICON.kitchen() : drinkIcon(s.drink);
     /* a phone shows a short name; the side panel on a wide screen names the whole drink and its price */
-    const short = D ? (D.kind === 'mixed' ? D.of[0].replace(/^./, c => c.toUpperCase()) : D.name) : s.label;
+    const short = D ? (D.short || (D.kind === 'mixed' ? CONFIG.ingredients[D.recipe[0][0]].name : D.name)) : id === 'wash' ? 'Washer' : s.label;
     const sub = D && D.price ? '<small class="sub">' + money(D.price) + '</small>' : '';
-    b.innerHTML = icon + '<span class="nm">' + short + '</span><span class="fn">' + (D ? D.name : s.label) + '</span>' + sub + (id === 'pass' ? '<i class="badge"></i>' : '');
+    b.innerHTML = icon + '<span class="nm">' + short + '</span><span class="fn">' + (D ? D.name : s.label) + '</span>' + sub + (id === 'pass' || id === 'wash' ? '<i class="badge"></i>' : '');
   }
 }
 const pats = new Map(), messEls = [];
@@ -200,6 +228,8 @@ function drawOverlays() {
     if (!show) continue;
     t.classList.toggle('hot', g.k === 'st' && g.id === id);
     if (id === 'pass') { const n = S.kitchen.filter(k => k.ready).length, c = S.kitchen.length; const bd = t.querySelector('.badge'); bd.textContent = n ? n + ' up' : c ? c + ' on' : ''; bd.classList.toggle('up', n > 0); }
+    /* the washer: a clean rack waiting, the seconds left on a cycle, or the empties in its bin */
+    if (id === 'wash' && S.washer) { const W = S.washer, bd = t.querySelector('.badge'); bd.textContent = W.ready ? 'Clean' : W.t > 0 ? Math.ceil(W.t) + 's' : S.bin.length ? S.bin.length + ' in' : ''; bd.classList.toggle('up', W.ready); }
   }
   const live = new Set(), edges = [0, 0];
   for (const p of S.patrons) {
@@ -322,7 +352,21 @@ function drawHud() {
     const dk = ctx.map.stations[P.at].drink, d = CONFIG.drinks[dk];
     $('pourName').textContent = d.name + ' · ' + money(priceOf(S, CONFIG, dk));
     $('pourWait').textContent = waitingLine() + (S.streak > 1 ? ' · Perfect streak ' + S.streak : '');
-    $('pourHint').innerHTML = d.kind === 'mixed' ? (P.stage ? 'Now the ' + d.of[1] + '. Let go between the <i>green rings</i>.' : 'First the ' + d.of[0] + '. Let go between the <i>green rings</i>.') : 'Hold. Let go between the <i>green rings</i>.';
+    const how = d.how === 'shake' ? ' Then shake it.' : d.how === 'stir' ? ' Then stir it.' : '';
+    const rec = recipeOf(CONFIG, d), g = glassFor(CONFIG, d), noGlass = !!g && !P.glass && !P.stage && S.clean[g] <= 0;
+    $('hold').classList.toggle('off', noGlass);
+    /* THE RECIPE CARD: every ingredient and its parts, the one you are on lit */
+    const rk = rec ? dk + ':' + P.stage : '';
+    const card = $('recipeCard');
+    if (card.dataset.k !== rk) {
+      card.dataset.k = rk;
+      card.innerHTML = rec ? rec.map((r, i) => '<span class="' + (i < P.stage ? 'done' : i === P.stage ? 'now' : '') + '"><i style="background:' + CONFIG.ingredients[r.ing].color + '"></i>' + CONFIG.ingredients[r.ing].name + ' <b>' + r.n + '</b></span>').join('') : '';
+      card.style.display = rec ? '' : 'none';
+    }
+    const ing = rec && CONFIG.ingredients[rec[Math.min(P.stage, rec.length - 1)].ing].name.toLowerCase();
+    $('pourHint').innerHTML = noGlass ? 'No clean ' + CONFIG.glasses.racks[g].name + '. Hit the washer.'
+      : rec ? (P.stage ? 'Now the ' + ing + '.' : 'Pour the ' + ing + ' first.') + ' Let go at its <i>line</i>.' + (P.stage === rec.length - 1 ? how : '')
+      : 'Hold. Let go between the <i>green rings</i>.';
   }
   /* the tray: what is in hand */
   const tray = $('tray');
@@ -330,13 +374,13 @@ function drawHud() {
   const serving = S.phase === 'service' || S.phase === 'last' || S.phase === 'closing';
   tray.classList.toggle('on', serving && renderer.pov() < 0.2);
   tray.classList.toggle('full', P.tray.length >= CONFIG.player.tray);
-  const tk = P.tray.map(c => c.d).join(',');
+  const tk = P.tray.map(c => c.d).join(',') + '|' + glassLine();
   if (tray.dataset.k !== tk) {
     const grew = tk.length > (tray.dataset.k || '').length;
     tray.dataset.k = tk;
     let html = '<b>Tray</b><span class="slots">';
     for (let i = 0; i < CONFIG.player.tray; i++) html += P.tray[i] ? '<i class="tslot on">' + drinkIcon(P.tray[i].d) + '</i>' : '<i class="tslot"></i>';
-    $('trayItems').innerHTML = html + '</span><small>' + (P.tray.length >= CONFIG.player.tray ? 'Full' : P.tray.length ? (CONFIG.player.tray - P.tray.length) + ' more fit' : 'Holds ' + CONFIG.player.tray) + '</small>';
+    $('trayItems').innerHTML = html + '</span><small>' + (P.tray.length >= CONFIG.player.tray ? 'Full' : P.tray.length ? (CONFIG.player.tray - P.tray.length) + ' more fit' : 'Holds ' + CONFIG.player.tray) + '</small>' + '<small class="glasses">' + glassLine() + '</small>';
     $('dumpBtn').style.display = P.tray.length ? '' : 'none';
     if (grew) { tray.classList.remove('pop'); void tray.offsetWidth; tray.classList.add('pop'); }
   }
@@ -369,7 +413,9 @@ function drawHud() {
   if (pad && !S.built[pad]) {
     const u = CONFIG.economy.upgrades[pad], cash = cashNow(S);
     $('padName').textContent = u.name; $('padBlurb').textContent = u.blurb;
-    const b = $('buyBtn'); b.textContent = cash >= u.cost ? 'Buy for ' + money(u.cost) : 'Need ' + money(u.cost) + '. You have ' + money(cash) + '.'; b.disabled = cash < u.cost; b.dataset.id = pad;
+    const miss = u.unlock ? needsOf(CONFIG, u.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive(), S.flags)).filter(n => !n.ok) : [];
+    if (miss.length) $('padBlurb').textContent = u.blurb + ' Needs: ' + miss.map(n => n.label).join(', ') + '.';
+    const b = $('buyBtn'); b.textContent = miss.length ? 'Not yet' : cash >= u.cost ? 'Buy for ' + money(u.cost) : 'Need ' + money(u.cost) + '. You have ' + money(cash) + '.'; b.disabled = cash < u.cost || !!miss.length; b.dataset.id = pad;
     card.classList.add('on');
   } else card.classList.remove('on');
 }
@@ -456,7 +502,8 @@ function fxChips(c) {
   if (c.cheer) out.push('<i class="up">A cheer</i>');
   return out.join('');
 }
-const KIND_WORD = { regular: 'regulars', afterwork: 'after-work folks', party: 'party people', date: 'couples', fans: 'fans', bach: 'party guests' };
+const an = (w) => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
+const KIND_WORD = { regular: 'regulars', afterwork: 'after-work folks', party: 'party people', date: 'couples', fans: 'fans', bach: 'party guests', wine: 'the wine crowd', cocktail: 'the cocktail crowd' };
 /* THE MORNING VISIT: whoever has the problem walks in the door, comes up to the bar across from you, and asks.
    Their card opens once they are standing there. Your answer is said back in a bubble over their head, then
    they leave. All of it is drawing: the choice itself is the sim's pick command, so a replay is the same. */
@@ -536,73 +583,218 @@ $('resetBtn').addEventListener('click', async () => {
   const b = await store.reset();
   if (!b) { paintAcct('Could not reach your account. Try again in a minute.'); return; }
   bar = b; begin(); paused = false; closeCards(); paintAcct();
-  movieShown++; startMovie();   // starting over is a first night again
+  /* starting over is a first night again: from the home screen, the opening plays on Play */
+  if (homeOn) { try { localStorage.removeItem(SEEN_KEY); } catch (_) {} paintHome(); } else { movieShown++; startMovie(); }
 });
 
+/* a row in a list: a piece, a style, a drink, a look */
+/* the price on the right is a pill: amber to buy, green when it is yours or on, grey when it is out of reach,
+   a padlock when it is locked. `swatch` is a colour, or an icon (svg or a picture) when it starts with '<'. */
+const DONE = /^(On|Hired|Built|Placed|Trained|Booked|Full|Coming|Ready|Wearing)$/;
+const SVG_LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
+const SVG_CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const priceState = (price, disabled) => price === 'Locked' || price === 'Not yet' ? 'lock' : DONE.test(price) ? 'done' : disabled ? 'cant' : 'buy';
+const pricePill = (price, st) => '<em class="price ' + st + '">' + (st === 'lock' ? SVG_LOCK : st === 'done' ? SVG_CHECK : '') + '<span>' + price + '</span></em>';
+const picOf = (swatch) => swatch == null || swatch === '' ? '' : swatch[0] === '<' ? '<i class="ic">' + swatch + '</i>' : '<i class="sw" style="background:' + swatch + '"></i>';
+function itemRow(label, sub, price, attrs, disabled, swatch) {
+  const st = priceState(price, disabled);
+  return '<button class="item ' + st + (disabled ? ' locked' : '') + '" ' + attrs + (disabled ? ' aria-disabled="true"' : '') + '>' + picOf(swatch) + '<span><b>' + label + '</b><small>' + sub + '</small></span>' + pricePill(price, st) + '</button>';
+}
+/* a card in a grid: a picture on top (a rendered piece, a swatch, an icon), the name, a line, the price */
+function itemCard(label, sub, price, attrs, disabled, pic) {
+  const st = priceState(price, disabled);
+  return '<button class="item card2 ' + st + (disabled ? ' locked' : '') + '" ' + attrs + (disabled ? ' aria-disabled="true"' : '') + '><i class="pic">' + (pic || '') + '</i><span><b>' + label + '</b><small>' + sub + '</small></span>' + pricePill(price, st) + '</button>';
+}
+/* YOUR LOOK as rows: in Decorate after close, and on the home screen before the night opens. Feats hand you some;
+   some cost once. */
+function wearRows() {
+  const WR = CONFIG.wardrobe, me = (S.layout && S.layout.me) || {}, cash = cashNow(S), out = [];
+  for (const part of WR.order) {
+    out.push('<h5>' + WR.names[part] + '</h5>');
+    for (const id in WR[part]) {
+      const w = WR[part][id], cur = me[part] === id, owned = ownsWear(S, CONFIG, part, id), locked = w.unlock && !S.feats.includes(w.unlock);
+      const sub = locked ? 'Locked. ' + CONFIG.feats[w.unlock].text : cur ? 'Wearing it.' : owned ? 'Yours.' : '';
+      out.push(itemRow(w.name, sub, cur ? 'On' : locked ? 'Locked' : owned ? 'Wear' : money(w.cost), 'data-wear="' + part + ':' + id + '"', cur || locked || (!owned && cash < w.cost), w.color || null));
+    }
+  }
+  return out;
+}
+
 /* ---------------------------------------------------------------- DECORATE */
+/* pictures for the screens that are not the game: portraits and pieces (snap.js) */
+const snap = createSnap(CONFIG);
 const deco = (() => {
   const el = $('deco'), list = $('decoList'), tabs = $('decoTabs'), slotsEl = $('slots');
-  let open = false, tab = 'room', mode = null, line = 'tap0';   // mode: { kind: 'place', id, gx, gy, rot, uid? } or { kind: 'hang', id, uid? }
-  const TABS = [['room', 'Room'], ['events', 'Events'], ['menu', 'Menu'], ['seats', 'Seats'], ['floor', 'Decor'], ['wall', 'Walls'], ['look', 'Look']];
-  tabs.innerHTML = TABS.map(([k, n]) => '<button data-tab="' + k + '">' + n + '</button>').join('');
-  tabs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; mode = null; render(); });
+  let open = false, tab = 'room', mode = null, line = 'tap0', findFor = null, letGo = null;   // mode: { kind: 'place', id, gx, gy, rot, uid? } or { kind: 'hang', id, uid? }
+  const TABS = [['room', 'Room'], ['staff', 'Staff'], ['events', 'Events'], ['menu', 'Menu'], ['seats', 'Seats'], ['floor', 'Decor'], ['wall', 'Walls'], ['look', 'Look']];
+  /* each tab has its icon and its own title over the list */
+  const TI = (d) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+  const TAB_ICON = {
+    room: TI('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'),
+    staff: TI('<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/>'),
+    events: TI('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+    menu: TI('<path d="M7 3h10l-1.5 17h-7z"/><path d="M7.6 9h8.8"/>'),
+    seats: TI('<path d="M7 4h10v8H7z"/><path d="M5 12h14v3H5zM7 15v6M17 15v6"/>'),
+    floor: TI('<path d="M8 21h8l-1-6H9z"/><path d="M12 15c0-4-4-5-6-9 4 0 6 2 6 5 0-3 2-6 6-6-1 4-5 5-6 10"/>'),
+    wall: TI('<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 16l5-5 4 4 3-3 4 4"/><circle cx="15.5" cy="8.5" r="1.4"/>'),
+    look: TI('<path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3c-.5 2-2 3-4 3s-3.5-1-4-3z"/>'),
+  };
+  const TITLES = { room: 'Your pub', staff: 'Your staff', events: 'This week', menu: 'The menu', seats: 'Seats', floor: 'Decor', wall: 'Walls', look: 'The look' };
+  tabs.innerHTML = TABS.map(([k, n]) => '<button data-tab="' + k + '">' + TAB_ICON[k] + '<span>' + n + '</span></button>').join('');
+  tabs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (tab !== b.dataset.tab) list.scrollTop = 0; tab = b.dataset.tab; mode = null; render(); });
   $('decoBtn').addEventListener('click', () => { open = true; mode = null; el.classList.add('on'); document.body.classList.add('decorating'); render(); });
   $('decoClose').addEventListener('click', () => api.close());
   const cash = () => cashNow(S);
   /* what a piece does to the room's vibe, as a short line: 'Sports +3, Dive +1' */
-  const VSHORT = { sports: 'Sports', dive: 'Dive', lounge: 'Lounge', pub: 'Pub', party: 'Party' };
+  const VSHORT = { sports: 'Sports', dive: 'Dive', lounge: 'Lounge', pub: 'Pub', party: 'Party', wine: 'Wine', cocktail: 'Cocktail' };
   const tagLine = (tags) => tags ? Object.keys(tags).map(t => VSHORT[t] + ' +' + tags[t]).join(', ') + '.' : '';
   /* a checklist: what it needs, ticked off */
   /* the vibe meter: what the room reads as, and who that draws */
-  const VCOL = { sports: '#3db8ff', dive: '#ff8a3d', lounge: '#c07aff', pub: '#5fd38a', party: '#ff5ab0' };
-  const DRAWS = { sports: 'fans', dive: 'regulars', lounge: 'couples on dates', pub: 'regulars and the after-work crowd', party: 'the party crowd' };
+  const VCOL = { sports: '#3db8ff', dive: '#ff8a3d', lounge: '#c07aff', pub: '#5fd38a', party: '#ff5ab0', wine: '#b8304a', cocktail: '#ffd24a' };
+  const DRAWS = { sports: 'fans', dive: 'regulars', lounge: 'couples on dates', pub: 'regulars and the after-work crowd', party: 'the party crowd', wine: 'the wine crowd and couples', cocktail: 'the cocktail crowd' };
   function vibeMeter() {
     const v = vibeProfile(CONFIG, S.built, S.layout);
-    return '<div class="vibe"><p>Your pub reads as a <b>' + CONFIG.vibes.names[v.top].toLowerCase() + '</b>. It draws ' + DRAWS[v.top] + '.</p>' +
+    const nm = CONFIG.vibes.names[v.top].toLowerCase();
+    return '<div class="vibe"><p>Your pub reads as ' + an(nm).slice(0, -nm.length) + '<b>' + nm + '</b>. It draws ' + DRAWS[v.top] + '.</p>' +
       '<div class="vbar">' + Object.keys(CONFIG.vibes.names).map(t => '<i style="width:' + (v.share[t] * 100).toFixed(1) + '%;background:' + VCOL[t] + '"></i>').join('') + '</div>' +
       '<div class="vkey">' + Object.keys(CONFIG.vibes.names).map(t => '<span style="--c:' + VCOL[t] + '">' + VSHORT[t] + ' ' + Math.round(v.share[t] * 100) + '%</span>').join('') + '</div></div>';
   }
-  function row(label, sub, price, attrs, disabled, swatch) {
-    return '<button class="item' + (disabled ? ' locked' : '') + '" ' + attrs + (disabled ? ' aria-disabled="true"' : '') + '>' + (swatch ? '<i class="sw" style="background:' + swatch + '"></i>' : '') + '<span><b>' + label + '</b><small>' + sub + '</small></span><em>' + price + '</em></button>';
-  }
+  const row = itemRow;
   const SW = {
     floor: { oldwood: 'repeating-linear-gradient(0deg,#4a2c18 0 7px,#5e3a20 7px 13px,#2a170b 13px 14px)', checker: 'repeating-conic-gradient(#43201b 0 25%,#9c8a6c 0 50%) 0 0/12px 12px', planks: 'repeating-linear-gradient(0deg,#6b4428 0 5px,#3a2414 5px 6px)', tile: 'repeating-conic-gradient(#1c1c1c 0 25%,#d8d4c8 0 50%) 0 0/8px 8px', concrete: '#5d5a55', terrazzo: 'radial-gradient(circle,#b5543a 15%,transparent 16%) 0 0/7px 7px,#d9cfc0', taxi: 'repeating-conic-gradient(#1b1b1b 0 25%,#e8b51f 0 50%) 0 0/12px 12px' },
     walls: { brick: '#7c3b2c', wood: '#3a2014', tin: '#8f8a80', damask: '#5a1418', chalk: '#26302b', gold: '#c9a03a' },
     bartop: { walnut: '#3a1f12', oak: '#9a6a3a', zinc: '#9aa4a8', marble: '#e8e4dc', copper: '#b8673a' },
     stools: { red: '#a8262b', black: '#1c1c1c', green: '#1f6b3a', blue: '#24508f', leopard: 'radial-gradient(circle,#3a2412 30%,transparent 32%) 0 0/8px 8px,#c99a4f' },
-    neon: { pink: '#ff3d8b', blue: '#3db8ff', green: '#3dff8b', gold: '#ffc83d', rainbow: 'linear-gradient(90deg,#ff3d8b,#ffc83d,#3dff8b,#3db8ff)' },
+    neon: { amber: '#ffa040', pink: '#ff3d8b', blue: '#3db8ff', green: '#3dff8b', gold: '#ffc83d', rainbow: 'linear-gradient(90deg,#ff3d8b,#ffc83d,#3dff8b,#3db8ff)' },
     lamps: { green: '#1e3a2a', copper: '#b8673a', red: '#8a1f1f', milk: '#f2efe6' },
   };
+  /* STAFF (the owner, 2026-12-03: "you pay recruiters to go out and look for hires, and they come back with a list of
+     employees that have different strengths and weaknesses"). Each role: who you have, or how to look for one, then
+     the applicants an ad brought. Then the glass shelves. */
+  const R = CONFIG.recruit;
+  const bars = (role, st) => '<span class="stats">' + CONFIG.hires[role].stats.map(k => '<span class="st"><i>' + R.names[k] + '</i><u><s style="width:' + st[k] * 10 + '%"></s></u><b>' + st[k] + '</b></span>').join('') + '</span>';
+  const traits = (st) => { const t = []; for (const k in st) { if (st[k] >= R.goodAt) t.push('<i class="good">' + R.good[k] + '</i>'); else if (st[k] <= R.badAt) t.push('<i class="bad">' + R.bad[k] + '</i>'); } return t.length ? '<span class="traits">' + t.join(' ') + '</span>' : ''; };
+  const does = (role) => { const h = CONFIG.hires[role]; return h.stats.map(k => R.names[k] + ' ' + h.does[k]).join('. ') + '.'; };
+  /* the clothes a hire works in: the same as they wear in the room (render.js) */
+  const UNIFORM = { server: { shirt: 0xb8262b, apron: true }, bartender: { shirt: 0x24508f, apron: true }, security: { shirt: 0x111111, apron: false }, barback: { shirt: 0x3f6b3a, apron: true }, cook: { shirt: 0xf3efe6, apron: true } };
+  const uniform = (role) => ({ ...UNIFORM[role], pants: 0x1c1c1c });
+  const portrait = (look, opts, cls) => '<img class="snapImg ' + (cls || '') + '" alt="" data-snap="' + snap.personKey(look, opts) + '">';
+  const roleLook = (role) => ({ server: 9001, bartender: 9002, security: 9003, barback: 9004, cook: 9005 })[role];
+  function staffRows() {
+    const out = [], ch = S.chapter, L = S.applicants;
+    out.push('<p class="note">Post a job to find a hire. A better ad brings better people. Each one asks their own fee and wage.</p>');
+    for (const id in CONFIG.hires) {
+      const h = CONFIG.hires[id], have = !!S.hires[id];
+      if (have) {
+        const c = S.crew[id], st = crewStats(CONFIG, S.crew, id), nm = c ? c.name : 'Your ' + h.name.toLowerCase();
+        out.push('<div class="staff on"><div class="sPic">' + portrait(c ? c.look : roleLook(id), uniform(id)) + '</div><div class="sMain"><small class="role">' + h.name + (S.hires[id] > 1 ? ' · Trained' : '') + '</small><b>' + nm + '</b>' +
+          '<span class="wage">' + money(wageOf(CONFIG, S.crew, id)) + ' a night</span>' + bars(id, st) + '</div></div>');
+        const T = CONFIG.train[id], acts = [];
+        if (T) { const done = S.hires[id] > 1; acts.push(row(done ? 'Trained' : 'Train ' + (c ? c.name : 'them'), T.blurb, done ? 'Trained' : money(T.cost), 'data-train="' + id + '"', done || cash() < T.cost)); }
+        acts.push(row(letGo === id ? 'Tap again to let them go' : 'Let ' + (c ? c.name : 'them') + ' go', 'Frees the job. The fee is not paid back.', letGo === id ? 'Sure?' : 'Let go', 'data-fire="' + id + '"', false));
+        out.push('<div class="acts">' + acts.join('') + '</div>');
+        continue;
+      }
+      const later_ = (h.chapter || 1) > ch, needs = h.needs && !S.built[h.needs];
+      const hn = needsOf(CONFIG, h.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive())), short = hn.some(n => !n.ok);
+      const shut = later_ || needs || short;
+      const why = later_ ? 'Opens in Chapter ' + h.chapter + ': ' + chapterName(CONFIG, h.chapter) + '.' : needs ? 'Needs the ' + CONFIG.economy.upgrades[h.needs].name.toLowerCase() + '.' : h.blurb + checklist(hn);
+      out.push('<div class="staff open' + (shut ? ' shut' : '') + '"><div class="sPic empty">' + TAB_ICON.staff + '</div><div class="sMain"><small class="role">Open job</small><b>' + h.name + '</b><small>' + (shut ? why : h.blurb + ' ' + does(id)) + '</small></div></div>');
+      if (shut) continue;
+      const list_ = L && L.role === id ? L.list : null;
+      if (list_) out.push('<button class="item see buy" data-see="' + id + '"><span><b>See ' + list_.length + ' applicant' + (list_.length > 1 ? 's' : '') + '</b><small>From the ' + R.ads[L.ad].name.toLowerCase() + '.</small></span>' + pricePill('Open', 'buy') + '</button>');
+      out.push(row(findFor === id ? 'Close' : list_ ? 'Post a new ad' : 'Post a job', 'Pick where to post it. A new ad replaces the list.', findFor === id ? 'Close' : 'Post', 'data-find="' + id + '"', false));
+      if (findFor === id) {
+        const ADI = { sign: '🪧', paper: '📰', online: '💻', agency: '🤝' };
+        out.push('<div class="ads">' + Object.keys(R.ads).map(ad => {
+          const A = R.ads[ad], soon = (A.chapter || 1) > ch;
+          return itemCard(A.name, (soon ? 'Opens in Chapter ' + A.chapter + '.' : A.blurb) + '<span class="adMeta">' + A.n + ' applicants · rated ' + A.lo + '-' + A.hi + '</span>' + stars(A.lo, A.hi), soon ? 'Locked' : money(A.cost), 'data-ad="' + id + ':' + ad + '"', soon || cash() < A.cost, '<span class="emo">' + ADI[ad] + '</span>');
+        }).join('') + '</div>');
+      }
+    }
+    /* GLASSES: buy more of a kind while the shelves have room */
+    const space = glassSpace(CONFIG, S.layout), kinds = [];
+    for (const d of onMenu(CONFIG, S.built, S.layout)) { const g = CONFIG.drinks[d] && glassFor(CONFIG, CONFIG.drinks[d]); if (g && !kinds.includes(g)) kinds.push(g); }
+    out.push('<h4>Glasses</h4>');
+    out.push('<p class="note">Your shelves hold ' + space + ' extra sets of each glass. Every room you add holds ' + CONFIG.glasses.buy.perRoom + ' more.</p>');
+    for (const g of kinds) {
+      const G = CONFIG.glasses.racks[g], n = S.glassBuy[g] || 0, full = n >= space;
+      out.push(row(G.one, rackSize(CONFIG, S.built, g, S.glassBuy) + ' on the rack. ' + (full ? 'The shelf is full.' : n + ' of ' + space + ' extra sets.') + '<span class="meter">' + '<i></i>'.repeat(n) + '<u></u>'.repeat(Math.max(0, space - n)) + '</span>', full ? 'Full' : '+' + CONFIG.glasses.buy.n + ' · ' + money(G.cost), 'data-glass="' + g + '"', full || cash() < G.cost, ICON.empties()));
+    }
+    return out;
+  }
+  /* THE HIRE SCREEN (the owner, 2026-12-03, of Game Dev Story's: "a good layout and I like it"). One applicant at a
+     time: their name and wage up top, their portrait, their ratings as bars with the number, an overall bar, what
+     they say, the fee, and Hire. Arrows or a swipe page through the list; the dots show where you are. */
+  const hire = (() => {
+    const H = $('hire'); let role = null, at = 0, key = '';
+    const SI = { speed: '<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>', skill: '<svg viewBox="0 0 24 24"><path d="M7 3h10l-1.5 17h-7z" fill="currentColor"/></svg>', charm: '<svg viewBox="0 0 24 24"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z" fill="currentColor"/></svg>' };
+    const saysOf = (c) => { const k = Object.keys(c.st).sort((a, b) => c.st[b] - c.st[a])[0], avg = Object.values(c.st).reduce((a, b) => a + b, 0) / Object.keys(c.st).length; const L = R.says[avg < 4 ? 'green' : k]; return L[c.look % L.length]; };
+    let wait = 0;
+    function draw() {
+      const A = S.applicants;
+      /* a new ad lands on the next step of the sim: wait for it a moment before giving up */
+      if (!A || A.role !== role) { if (role && wait++ < 12) setTimeout(draw, 100); else close(); return; }
+      wait = 0;
+      const list = A.list, n = list.length; at = Math.max(0, Math.min(n - 1, at));
+      const c = list[at], h = CONFIG.hires[role], ks = h.stats, avg = ks.reduce((a, k) => a + c.st[k], 0) / ks.length, can = cash() >= c.fee;
+      $('hireTitle').textContent = 'Hire ' + an(h.name.toLowerCase());
+      $('hireSub').textContent = 'From the ' + R.ads[A.ad].name.toLowerCase() + ' · ' + money(cash()) + ' in the till';
+      $('hireCard').innerHTML =
+        '<div class="apTop"><div class="apName"><b>' + c.name + '</b><small>' + h.name + ' · ' + (at + 1) + ' of ' + n + '</small></div><div class="apWage"><small>Wage</small><b>' + money(c.wage) + '</b><small>a night</small></div></div>' +
+        '<div class="apBody"><div class="apPic">' + portrait(c.look, {}, 'big') + '<span class="apLvl">' + avg.toFixed(1) + '</span></div>' +
+        '<div class="apStats">' + ks.map(k => '<div class="apSt ' + k + '"><i>' + SI[k] + '</i><span><small>' + R.names[k] + '</small><em>' + h.does[k] + '</em></span><b>' + c.st[k] + '</b><u><s style="width:' + c.st[k] * 10 + '%"></s></u></div>').join('') + '</div></div>' +
+        '<div class="apPow"><small>Overall</small><u><s style="width:' + avg * 10 + '%"></s></u></div>' +
+        '<p class="apSay">“' + saysOf(c) + '”</p>' + traits(c.st) +
+        '<div class="apDeal"><span><small>Signing fee</small><b>' + money(c.fee) + '</b></span><button class="btn" id="hireBtn"' + (can ? '' : ' disabled') + '>' + (can ? 'Hire ' + c.name : 'Not enough cash') + '</button></div>';
+      $('hireDots').innerHTML = list.map((_, i) => '<i class="' + (i === at ? 'on' : '') + '"></i>').join('');
+      $('hirePrev').disabled = at === 0; $('hireNext').disabled = at === n - 1;
+      snap.fill($('hireCard'));
+      $('hireBtn').addEventListener('click', () => { const r0 = role; command(S, 'hire', role, at); close(); setTimeout(() => { if (S.hires[r0]) banner((S.crew[r0] ? S.crew[r0].name : CONFIG.hires[r0].name) + ' is hired!'); render(); }, 150); });
+    }
+    function show(r, i) { role = r; at = i || 0; wait = 0; H.classList.add('on'); document.body.classList.add('hiring'); setTimeout(draw, 60); }
+    function close() { H.classList.remove('on'); document.body.classList.remove('hiring'); role = null; }
+    const go = (d) => { at += d; draw(); };
+    $('hirePrev').addEventListener('click', () => go(-1)); $('hireNext').addEventListener('click', () => go(1));
+    $('hireBack').addEventListener('click', () => { close(); render(); });
+    /* a swipe pages too */
+    let sx = null;
+    $('hireCard').addEventListener('pointerdown', (e) => { sx = e.clientX; });
+    $('hireCard').addEventListener('pointerup', (e) => { if (sx == null) return; const d = e.clientX - sx; sx = null; if (Math.abs(d) > 50 && S.applicants) { const n = S.applicants.list.length; if (d < 0 && at < n - 1) go(1); else if (d > 0 && at > 0) go(-1); } });
+    return { show, close, open: () => !!role };
+  })();
+  /* the level an ad brings, as five stars: the low end solid, up to the high end outlined */
+  const stars = (lo, hi) => '<span class="stars">' + [1, 2, 3, 4, 5].map(k => '<i class="' + (k * 2 <= lo ? 'f' : k * 2 - 1 <= hi ? 'h' : '') + '">★</i>').join('') + '</span>';
   const SURF = { floor: 'Floor', walls: 'Walls', bartop: 'Bar top', stools: 'Stools', neon: 'Neon', lamps: 'Lamps' };
   function render() {
-    for (const b of tabs.children) b.classList.toggle('on', b.dataset.tab === tab);
+    for (const b of tabs.children) {
+      b.classList.toggle('on', b.dataset.tab === tab);
+      /* the open tab slides into view when the row scrolls */
+      if (b.dataset.tab === tab && tabs.scrollWidth > tabs.clientWidth) tabs.scrollTo({ left: b.offsetLeft - (tabs.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
+    }
     $('decoCash').textContent = money(cash());
-    $('decoVibe').innerHTML = vibeMeter();
+    $('decoTitle').textContent = TITLES[tab] || 'Your pub';
+    /* the vibe meter where what you pick changes it: the room, the menu and the look */
+    $('decoVibe').innerHTML = tab === 'staff' || tab === 'events' ? '' : vibeMeter();
+    list.classList.toggle('grid', tab === 'seats' || tab === 'floor' || tab === 'wall');
     const L = S.layout, out = [];
     if (tab === 'room') {
       for (const id in CONFIG.expand) {
         const e = CONFIG.expand[id], have = !!L[id], needs = e.needs && !L[e.needs];
         out.push(row(e.name, have ? 'Built.' : needs ? 'Needs: ' + CONFIG.expand[e.needs].name + '.' : e.blurb, have ? 'Built' : money(e.cost), 'data-expand="' + id + '"', have || needs || cash() < e.cost));
       }
-      const ch = S.chapter;
-      for (const id in CONFIG.hires) {
-        const h = CONFIG.hires[id], have = !!S.hires[id];
-        const later = (h.chapter || 1) > ch, needs = h.needs && !S.built[h.needs];
-        const hn = needsOf(CONFIG, h.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive())), short = hn.some(n => !n.ok);
-        const sub = have ? 'On staff. Paid ' + money(h.wage) + ' a night.' : later ? 'Opens in Chapter ' + h.chapter + ': ' + chapterName(CONFIG, h.chapter) + '.' : needs ? 'Needs the ' + CONFIG.economy.upgrades[h.needs].name.toLowerCase() + '.' : h.blurb + ' ' + money(h.wage) + ' a night.' + (short ? checklist(hn) : '');
-        out.push(row(h.name, sub, have ? 'Hired' : later || needs || short ? 'Locked' : money(h.cost), 'data-hire="' + id + '"', have || later || needs || short || cash() < h.cost));
-        /* TRAINING: a hire on staff can be trained once, so they handle more on their own */
-        const T = CONFIG.train[id];
-        if (have && T) { const done = S.hires[id] > 1; out.push(row('Train the ' + h.name.toLowerCase(), done ? 'Trained. ' + T.blurb : T.blurb, done ? 'Trained' : money(T.cost), 'data-train="' + id + '"', done || cash() < T.cost)); }
-      }
       const hp = CONFIG.happy, hon = !!S.promo.happy, mins = (m) => { const t = CONFIG.night.openMin + m, h = Math.floor(t / 60) % 24; return ((h + 11) % 12 + 1) + (h >= 12 ? ' PM' : ' AM'); };
       out.push(row('Happy hour', 'Tomorrow, ' + mins(hp.from) + ' to ' + mins(hp.to) + '. Drinks cost less. More walk in.', hon ? 'On' : 'Off', 'data-promo="' + (hon ? 0 : 1) + '"', false));
       out.push('<div class="rename"><label for="barName">The sign over the door</label><div><input id="barName" maxlength="18" value="' + (L.name || '').replace(/[<>"&]/g, '') + '"><button id="nameBtn">Save</button></div></div>');
+    } else if (tab === 'staff') {
+      out.push(...staffRows());
     } else if (tab === 'menu') {
       /* THE MENU: pick a line, then what it pours. Each drink says what it costs, who likes it and what it does to the vibe. */
-      const m = menuOf(CONFIG, S.layout), LN = { tap0: 'Tap 1', tap1: 'Tap 2', tap2: 'Tap 3', shot: 'Shots', mix0: 'Rail 1', mix1: 'Rail 2' };
+      const m = menuOf(CONFIG, S.layout), LN = { tap0: 'Tap 1', tap1: 'Tap 2', tap2: 'Tap 3', shot: 'Shots', mix0: 'Rail 1', mix1: 'Rail 2', wine0: 'Wine 1', wine1: 'Wine 2', rocks0: 'Shelf 1', rocks1: 'Shelf 2', ck0: 'Cocktail 1', ck1: 'Cocktail 2' };
+      /* what you pour is what you are (the owner, 2026-12-03): what each kind of drink brings */
+      out.push('<p class="note">What you pour decides who walks in. Beer brings a pub or sports crowd. Wine brings the wine crowd. Cocktails bring the cocktail crowd.</p>');
       const info = unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive(), S.flags);
-      out.push('<div class="lines">' + Object.keys(LN).map(k => '<button class="ln' + (k === line ? ' on' : '') + (lineOpen(CONFIG, S.built, k) ? '' : ' shut') + '" data-line="' + k + '"><b>' + LN[k] + '</b><small>' + (lineOpen(CONFIG, S.built, k) ? CONFIG.drinks[m[k]].name : k === 'tap2' ? 'Needs the third tap' : 'Needs the mixers') + '</small></button>').join('') + '</div>');
+      out.push('<div class="lines">' + Object.keys(LN).map(k => '<button class="ln' + (k === line ? ' on' : '') + (lineOpen(CONFIG, S.built, k) ? '' : ' shut') + '" data-line="' + k + '"><b>' + LN[k] + '</b><small>' + (lineOpen(CONFIG, S.built, k) ? CONFIG.drinks[m[k]].name : 'Needs the ' + CONFIG.economy.upgrades[CONFIG.menu.needs[k]].name.toLowerCase()) + '</small></button>').join('') + '</div>');
       const kind = CONFIG.menu.lines[line], open_ = lineOpen(CONFIG, S.built, line), stocked = S.layout.stocked || [];
       for (const d in CONFIG.drinks) {
         const D = CONFIG.drinks[d]; if (D.line !== kind) continue;
@@ -640,13 +832,19 @@ const deco = (() => {
       for (const id of CONFIG.bigOrder) { const ev = CONFIG.events[id], list = needsOf(CONFIG, ev.unlock, info); out.push(row(ev.name, ev.blurb + ' ' + CONFIG.week.days[ev.day] + 's.' + checklist(list), list.every(n => n.ok) ? 'Ready' : 'Not yet', '', true)); }
       out.push('<p class="hintp">One event a night. Big nights come once a week from Chapter 2.</p>');
     } else if (tab === 'look') {
+      /* YOU first: what you wear behind the bar */
+      const you = { ...wearOpts(CONFIG, L.me), pants: 0x22252b };
+      out.push('<div class="youCard">' + portrait(ME_LOOK, you, 'youPic') + '<span><small>Behind the bar</small><b>You</b><small>Change what you wear. Guests see it.</small></span></div>', ...wearRows());
+      out.push('<h4>The pub</h4>');
       for (const k in CONFIG.styles) {
         out.push('<h4>' + SURF[k] + '</h4>');
+        const cards = [];
         for (const id in CONFIG.styles[k]) {
           const s = CONFIG.styles[k][id], cur = L.styles[k] === id, owned = ownsStyle(S, CONFIG, k, id), locked = s.unlock && !S.feats.includes(s.unlock);
-          const sub = (locked ? 'Locked. ' + CONFIG.feats[s.unlock].text : cur ? 'In use.' : owned ? 'Yours. Free to switch.' : '') + ' ' + tagLine(s.tags);
-          out.push(row(s.name, sub, cur ? 'On' : locked ? 'Locked' : owned ? 'Use' : money(s.cost), 'data-style="' + k + ':' + id + '"', cur || locked || (!owned && cash() < s.cost), SW[k][id]));
+          const sub = (locked ? 'Locked. ' + CONFIG.feats[s.unlock].text : cur ? 'In use.' : owned ? 'Yours.' : '') + ' ' + tagLine(s.tags);
+          cards.push(itemCard(s.name, sub, cur ? 'On' : locked ? 'Locked' : owned ? 'Use' : money(s.cost), 'data-style="' + k + ':' + id + '"', cur || locked || (!owned && cash() < s.cost), '<i class="sw" style="background:' + SW[k][id] + '"></i>'));
         }
+        out.push('<div class="grid3">' + cards.join('') + '</div>');
       }
     } else {
       const cat = tab === 'seats' ? 'seat' : tab === 'floor' ? 'floor' : 'wall';
@@ -654,11 +852,14 @@ const deco = (() => {
         const d = CONFIG.items[id]; if (d.cat !== cat) continue;
         const locked = !itemUnlocked(S, CONFIG, id), maxed = d.max && L.items.filter(o => o.id === id).length >= d.max;
         const sub = locked ? (d.unlock ? 'Locked. ' + CONFIG.feats[d.unlock].text : 'Opens in Chapter ' + d.chapter + '.') : (d.seats ? 'Seats ' + d.seats + '. ' : '') + (d.patio ? 'Patio only. ' : '') + (d.wall ? 'Against a wall. ' : '') + tagLine(d.tags);
-        out.push(row(d.name, sub, locked ? 'Locked' : maxed ? 'Placed' : d.cost ? money(d.cost) : 'Free', 'data-item="' + id + '"', locked || maxed || cash() < d.cost));
+        /* a floor piece shows its own picture, rendered (snap.js); a wall piece its colour */
+        const pic = d.cat === 'wall' ? '<i class="sw" style="background:radial-gradient(circle at 50% 40%,' + (d.color ? '#' + d.color.toString(16).padStart(6, '0') : '#8a5a3a') + ',#2a170e)"></i>' : '<img class="snapImg" alt="" data-snap="i:' + id + '">';
+        out.push(itemCard(d.name, sub, locked ? 'Locked' : maxed ? 'Placed' : d.cost ? money(d.cost) : 'Free', 'data-item="' + id + '"', locked || maxed || cash() < d.cost, pic));
       }
       out.push('<p class="hintp">Tap a piece in the pub to move it or sell it.</p>');
     }
     list.innerHTML = out.join('');
+    snap.fill(list);
     const nb = $('nameBtn'); if (nb) nb.addEventListener('click', (e) => { e.stopPropagation(); command(S, 'rename', $('barName').value); later(); });
     const ni = $('barName'); if (ni) { ni.addEventListener('keydown', (e) => e.stopPropagation()); ni.addEventListener('pointerdown', (e) => e.stopPropagation()); }
     showMode();
@@ -668,11 +869,16 @@ const deco = (() => {
     const b = e.target.closest('button.item'); if (!b || b.getAttribute('aria-disabled')) return;
     if (b.dataset.expand) { command(S, 'expand', b.dataset.expand); later(); }
     else if (b.dataset.menu) { const [ln, d] = b.dataset.menu.split(':'); command(S, 'menu', ln, d); later(); }
-    else if (b.dataset.hire) { command(S, 'hire', b.dataset.hire); later(); }
+    else if (b.dataset.find) { findFor = findFor === b.dataset.find ? null : b.dataset.find; render(); }
+    else if (b.dataset.ad) { const [r, ad] = b.dataset.ad.split(':'); command(S, 'advertise', r, ad); findFor = null; later(); hire.show(r, 0); }
+    else if (b.dataset.see) { hire.show(b.dataset.see, 0); }
+    else if (b.dataset.fire) { if (letGo === b.dataset.fire) { command(S, 'fire', letGo); letGo = null; later(); } else { letGo = b.dataset.fire; render(); } }
+    else if (b.dataset.glass) { command(S, 'glasses', b.dataset.glass); later(); }
     else if (b.dataset.train) { command(S, 'train', b.dataset.train); later(); }
     else if (b.dataset.promo != null) { command(S, 'promo', 'happy', +b.dataset.promo); later(); }
     else if (b.dataset.book != null) { if (b.dataset.book) command(S, 'book', b.dataset.book); else command(S, 'unbook'); later(); }
     else if (b.dataset.style) { const [k, id] = b.dataset.style.split(':'); command(S, 'style', k, id); later(); }
+    else if (b.dataset.wear) { const [k, id] = b.dataset.wear.split(':'); command(S, 'wear', k, id); later(); }
     else if (b.dataset.item) start(b.dataset.item);
   });
   function later() { setTimeout(render, 150); }
@@ -869,8 +1075,10 @@ const SHOTS = {
 function movieCast(name, t, s) {
   const U = OPEN.uncle, ray = (o) => ({ key: 'm-ray', look: hashLook('ray'), shirt: U.shirt, pants: U.pants, ...o });
   const earl = { key: 'm-earl', x: 3.5, y: 11.6, yaw: -Math.PI / 2, mode: 'sit', look: hashLook('earl'), shirt: CONFIG.story.cast.earl.shirt, pants: CONFIG.story.cast.earl.pants };
-  const kid = (o) => ({ key: 'm-kid', look: ME_LOOK, shirt: 0x3d7fd9, pants: 0x2c3a55, size: KID.size, ...o });
-  const me = (o) => ({ key: 'm-me', look: ME_LOOK, shirt: 0xf3efe6, pants: 0x22252b, ...o });
+  /* you, as you look in your wardrobe: the kid has your face and hair */
+  const you = wearOpts(CONFIG, S && S.layout && S.layout.me), face = { skin: you.skin, hairStyle: you.hair, bald: you.bald, hair: you.hairColor, body: you.body };
+  const kid = (o) => ({ key: 'm-kid', look: ME_LOOK, ...face, shirt: 0x3d7fd9, pants: 0x2c3a55, size: KID.size, ...o });
+  const me = (o) => ({ key: 'm-me', look: ME_LOOK, ...face, face: you.face, shirt: 0xf3efe6, pants: 0x22252b, ...o });
   const oldRay = ray({ x: 3.5, y: 11.6, yaw: -Math.PI / 2, mode: 'sit', hair: U.old });
   if (name === 'past') return [ray({ x: 1.2, y: 10.9, yaw: Math.PI / 2, mode: 'pour', hair: U.young, apron: true }), earl, kid({ x: 3.5, y: 10.3, yaw: -Math.PI / 2 - 0.5, mode: 'sit', lift: KID.lift })];
   if (name === 'pour') return [ray({ x: 1.25, y: 11.2, yaw: Math.PI / 2 + 0.5, mode: 'stand', hair: U.young, apron: true, talk: true }), earl, kid({ x: 1.25, y: 10.0, yaw: Math.PI / 2, mode: 'pour', lift: 0.3, carry: ['lager'] })];
@@ -919,14 +1127,161 @@ $('movie').addEventListener('click', () => { if (movie && !OPEN.scenes[movie.i].
 $('mvSkip').addEventListener('click', (e) => { e.stopPropagation(); endMovie(); });
 $('openingBtn').addEventListener('click', () => { $('menu').classList.remove('on'); $('scrim').classList.remove('on'); movieShown++; startMovie(); });
 
+/* ---------------------------------------------------------------- HOME */
+/* THE HOME SCREEN comes first (the owner, 2026-12-03: "a home page for this game before the game where you can see
+   your profile, customize your character, how to play gifs of gameplay with descriptions, a play button that changes
+   to a continue button if you have an active game going", and three save spaces). Your bartender stands behind the
+   bar at the top; under it, your pub and Play or Continue, your pubs, then You, How to play and Settings. The night
+   waits under it. Nothing on it opens by itself: How to play is a tab the player picks. */
+let homeOn = !/[?&]play\b/.test(location.search), homeTab = 'you', slotList = null, homeCut = true;
+/* you behind the bar, facing the room, between two taps. A phone sees you above the card with a wide lens; a wide
+   screen keeps you right of the panel. */
+const HOME_PHONE = { at: [5.1, 10.3, 1.75], look: [1.3, 10.3, 0.5], fov: 62 }, HOME_WIDE = { at: [5.1, 10.3, 1.75], look: [1.3, 8.7, 0.95], fov: 50 };
+let HOME_SHOT = null, HOME_AT = [1.3, 10.3, Math.PI / 2];
+const esc = (t) => String(t == null ? '' : t).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+function homeUi() {
+  if (!homeOn || !S) return null;
+  const cut = homeCut; homeCut = false;
+  return { cast: [{ key: 'm-home', x: HOME_AT[0], y: HOME_AT[1], yaw: HOME_AT[2], mode: 'stand', look: ME_LOOK, wear: { ...wearOpts(CONFIG, S.layout && S.layout.me), pants: 0x22252b } }], cam: HOME_SHOT || (innerWidth >= 900 && innerWidth > innerHeight ? HOME_WIDE : HOME_PHONE), lit: true, cut };
+}
+/* the how to play clips: recorded from the game (bar/howto/), each with what it shows */
+const CLIPS = [
+  ['order', 'Take the order', 'A raised hand is ready to order. Walk over and take it. Then you see what they want.'],
+  ['pour', 'Pour it right', 'At a tap, hold the button. Let go between the green rings. Perfect pours tip the most.'],
+  ['serve', 'Walk it out', 'Your tray holds ' + CONFIG.player.tray + ' drinks. Tap a guest\'s bubble to hand theirs over.'],
+  ['safe', 'Get them home', 'Sloppy? Pour a water. Needs a ride? Tap them for a cab. Nobody drives home drunk.'],
+  ['bus', 'Clear the seats', 'Guests leave their empties. Clear them to the sink. Nobody sits at a dirty seat.'],
+  ['deco', 'Make it yours', 'After close, buy upgrades and decorate. How you build it decides who walks in.'],
+];
+function paintHome() {
+  if (!homeOn || !S) return;
+  const a = window.RTG_AUTH, st = a && a.state ? a.state() : null, signed = !!(st && st.signedIn);
+  const L = S.layout || {}, started = bar.night > 1 || S.iced || S.phase !== 'open', stats = bar.stats || {};
+  $('hAcctName').textContent = signed ? (st.name || 'Your account') : 'Sign in';
+  $('hAv').textContent = signed ? String(st.name || 'You').charAt(0).toUpperCase() : '?';
+  $('hKick').textContent = signed ? 'Pub ' + slot + ' of ' + CONFIG.saves.slots : 'Your pub';
+  $('hPubName').textContent = L.name || 'Your pub';
+  $('hPubLine').textContent = 'Night ' + S.no + ' · ' + dayName(CONFIG, S.no) + ' · ' + chapterLabel(CONFIG, bar.chap);
+  $('hStats').innerHTML = [['Cash', money(Math.round(cashNow(S)))], ['Stars', '&#9733; ' + bar.rep.toFixed(1)], ['Nights', stats.nights | 0],
+    ['Best night', money(stats.bestTake | 0)], ['Cheers', bar.cheers | 0], ['Safe rides', stats.safe | 0]].map(([k, v]) => '<div><small>' + k + '</small><b>' + v + '</b></div>').join('');
+  $('hPlay').textContent = started ? 'Continue' : 'Play';
+  /* YOUR PUBS: three signed in, one for a guest */
+  const out = [];
+  for (let n = 1; n <= CONFIG.saves.slots; n++) {
+    if (!signed && n > 1) { out.push('<button class="pubslot lock" data-signin="1"><small>Pub ' + n + '</small><b>Sign in</b><span>Run up to ' + CONFIG.saves.slots + ' pubs.</span></button>'); continue; }
+    const cur = n === slot, info = cur ? { name: L.name, night: bar.night, cash: cashNow(S) } : slotList ? slotList.find(x => x.slot === n) : undefined;
+    if (info === undefined && !cur) { out.push('<button class="pubslot" disabled><small>Pub ' + n + '</small><b>Loading</b><span>&nbsp;</span></button>'); continue; }
+    if (!info) { out.push('<button class="pubslot empty" data-slot="' + n + '"><small>Pub ' + n + '</small><b>New pub</b><span>Start fresh.</span></button>'); continue; }
+    out.push('<button class="pubslot' + (cur ? ' on' : '') + '" data-slot="' + n + '"><small>Pub ' + n + (cur ? ' · Playing' : '') + '</small><b>' + esc(info.name || 'Your pub') + '</b><span>Night ' + info.night + ' · ' + money(Math.round(+info.cash || 0)) + '</span></button>');
+  }
+  $('hSlots').innerHTML = out.join('');
+  for (const b of $('hTabs').querySelectorAll('button')) b.classList.toggle('on', b.dataset.ht === homeTab);
+  for (const [id, t] of [['hYou', 'you'], ['hHow', 'how'], ['hMore', 'more']]) $(id).hidden = homeTab !== t;
+  if (homeTab === 'you') {
+    const canWear = (S.phase === 'open' && !S.iced) || S.phase === 'after';
+    $('hYou').innerHTML = '<p class="note">' + (signed ? 'Signed in as ' + esc(st.name || 'you') + '. Your pubs are saved to your account.' : 'Playing as a guest. Your pub is saved on this phone. Sign in to keep it anywhere.') + '</p>' +
+      '<h4>Your look</h4>' + (canWear ? '' : '<p class="note">Change your look before the night opens, or after close.</p>') + wearRows().join('');
+  } else if (homeTab === 'how') {
+    $('hHow').innerHTML = CLIPS.map(([id, t, d]) => '<div class="clip"><video muted loop playsinline preload="none" poster="howto/' + id + '.jpg?v=2" data-src="howto/' + id + '.mp4?v=2"></video><div><b>' + t + '</b><p>' + d + '</p></div></div>').join('') +
+      '<div class="hLinks"><button class="btn ghost" data-act="rules">All the rules</button><button class="btn ghost" data-act="opening">Watch the opening</button></div>';
+    playClips();
+  } else {
+    $('hMore').innerHTML = '<div class="hLinks">' +
+      '<button class="btn ghost" data-act="sound">' + (sound.muted ? 'Sound: off' : 'Sound: on') + '</button>' +
+      '<button class="btn ghost" data-signin="1">' + (signed ? 'Your account' : 'Sign in to save your pub') + '</button>' +
+      '<button class="btn ghost" data-act="reset">Start this pub over</button>' +
+      (signed ? '<button class="btn ghost" data-act="drop">Delete this pub</button>' : '') +
+      '<a class="btn ghost" href="/" style="display:flex;align-items:center;justify-content:center;text-decoration:none">More games at runthe.gg</a>' +
+      '</div>';
+  }
+}
+/* the clips play only while they are on screen */
+let clipWatch = null;
+function playClips() {
+  if (!('IntersectionObserver' in window)) return;
+  if (!clipWatch) clipWatch = new IntersectionObserver((es) => { for (const e of es) { const v = e.target; if (e.isIntersecting) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause(); } }, { threshold: 0.4 });
+  for (const v of $('hHow').querySelectorAll('video')) clipWatch.observe(v);
+}
+async function loadSlots() {
+  const s = auth();
+  if (!s) { slotList = null; paintHome(); return; }
+  try {
+    const r = await fetch('/api/bar/slots', { headers: { Authorization: 'Bearer ' + s.token }, cache: 'no-store' });
+    if (r.ok) { const j = await r.json(); slotList = Array.isArray(j.slots) ? j.slots : []; }
+    else if (slotList === null) slotList = [];
+  } catch (_) { if (slotList === null) slotList = []; }
+  paintHome();
+}
+function showHome() {
+  homeOn = true; homeCut = true; document.body.classList.add('home');
+  $('menu').classList.remove('on'); $('scrim').classList.remove('on');
+  if (S && S.player.pouring) command(S, 'stop');
+  $('home').scrollTop = 0;
+  paintHome(); loadSlots();
+}
+function hideHome() {
+  homeOn = false; document.body.classList.remove('home');
+  if (clipWatch) for (const v of $('hHow').querySelectorAll('video')) v.pause();
+  paused = false; renderer.recenter();
+}
+function playFromHome() { hideHome(); if (openingDecided) maybeOpening(); }
+/* another pub: tonight in this one is not saved until it ends, so ask first */
+function useSlot(n, quiet) {
+  if (n === slot) return;
+  if (!quiet && S && S.iced && !confirm('Switch pubs? Tonight in this pub is not saved yet.')) return;
+  slot = n; try { localStorage.setItem(SLOT_KEY, String(n)); } catch (_) {}
+  store = createStore({ cfg: CONFIG, auth, slot: n });
+  bar = store.bar(); begin(); homeCut = true;
+  if (auth()) resync();
+  paintAcct(); paintHome();
+}
+$('hPlay').addEventListener('click', playFromHome);
+$('homeBtn').addEventListener('click', showHome);
+$('hTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-ht]'); if (!b) return; homeTab = b.dataset.ht; paintHome(); });
+$('hSlots').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.signin) { $('hAcct').click(); return; }
+  if (b.dataset.slot) useSlot(+b.dataset.slot);
+});
+$('home').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b || b.closest('#hSlots') || b.closest('#hTabs')) return;
+  if (b.dataset.signin && b.id !== 'hAcct') { $('hAcct').click(); return; }
+  if (b.dataset.wear) {
+    if (b.getAttribute('aria-disabled')) return;
+    const [k, id] = b.dataset.wear.split(':');
+    command(S, 'wear', k, id);
+    /* before the night opens, the change is one step of the night (no time passes) and kept for it */
+    if (S.phase === 'open') { step(S, ctx); if (S.layout.me[k] === id) store.addPre(['wear', k, id]); }
+    setTimeout(paintHome, S.phase === 'open' ? 0 : 150);
+    return;
+  }
+  const act = b.dataset.act; if (!act) return;
+  if (act === 'rules') { const h = $('how'); h.hidden = false; $('scrim').classList.add('on'); requestAnimationFrame(() => h.classList.add('on')); }
+  else if (act === 'opening') { hideHome(); movieShown++; startMovie(); }
+  else if (act === 'sound') { sound.setMuted(!sound.muted); soundLabel(); paintHome(); }
+  else if (act === 'reset') $('resetBtn').click();
+  else if (act === 'drop') {
+    if (!confirm('Delete this pub for good? Its nights go with it.')) return;
+    const ok = await store.drop();
+    if (!ok) { paintAcct('Could not reach your account. Try again in a minute.'); return; }
+    store = createStore({ cfg: CONFIG, auth, slot });
+    bar = store.bar(); begin(); homeCut = true;
+    if (auth()) resync();
+    loadSlots();
+  }
+});
+$('howClose').addEventListener('click', () => { if (homeOn) $('scrim').classList.remove('on'); });
+if (homeOn) { document.body.classList.add('home'); }
+
 /* ---------------------------------------------------------------- the loop */
 let acc = 0, last = performance.now(), frames = 0, fpsT = last, fps = 0, wasPhase = '';
+let lockedFor = [];   // upgrades whose checklist is not met yet: their pads stay hidden
 /* A PHONE THAT CANNOT KEEP UP drops the shine (render.js lite): three slow seconds in a row while the bar is open */
 const SLOW_FPS = 28, SLOW_FOR = 3;
 let slowFor = 0, wentLite = /[?&]shine\b/.test(location.search);   // ?shine keeps the full look whatever the frame rate (to compare)
 function frame(now) {
   const dt = Math.min(0.25, (now - last) / 1000); last = now;
-  if (!paused && !holdOpen && !document.hidden) {
+  if (!paused && !holdOpen && !homeOn && !document.hidden) {
     acc += dt * scale;
     const tick = 1 / CONFIG.tickHz;
     let n = 0;
@@ -950,8 +1305,10 @@ function frame(now) {
     store.finish(end.bar, end.result, log, debugPlay).then(took).catch(() => {});
   }
   stepVisit(dt); stepMovie(dt);
-  const ui = deco.ui(); ui.settle = settleFrames > 0; ui.visitor = visitorUi(); ui.movie = movieUi();
-  ui.locked = upgradeList(CONFIG).filter(id => (CONFIG.economy.upgrades[id].chapter || 1) > S.chapter); if (settleFrames > 0) settleFrames--;
+  const ui = deco.ui(); ui.settle = settleFrames > 0; ui.visitor = visitorUi(); ui.movie = movieUi() || homeUi();
+  ui.locked = upgradeList(CONFIG).filter(id => (CONFIG.economy.upgrades[id].chapter || 1) > S.chapter);
+  if (S.phase === 'after' && !(S.tick % 10)) lockedFor = upgradeList(CONFIG).filter(id => { const u = CONFIG.economy.upgrades[id]; return u.unlock && needsOf(CONFIG, u.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive(), S.flags)).some(n => !n.ok); });
+  if (lockedFor.length) ui.locked = ui.locked.concat(lockedFor); if (settleFrames > 0) settleFrames--;
   renderer.draw(S, ctx, now / 1000, ui);
   const open_ = S.phase === 'service' || S.phase === 'last' || S.phase === 'closing';
   sound.frame(S.player.pouring, open_ ? Math.min(1, S.patrons.length / Math.max(6, ctx.seats.length)) : 0, open_ && !!S.built.jukebox);
@@ -965,12 +1322,17 @@ function frame(now) {
 }
 if (DEBUG) $('dbg').style.display = 'block';
 begin();
+paintHome();
 /* WHETHER THE OPENING PLAYS is decided once a page load, and only once the bar is known: a guest's bar at once, a
    signed in player's after the account answers. Only a brand new bar plays it: night 1, no further-on save set
    aside on this phone, nothing done tonight yet. A device that is new to a player never plays it on an older bar. */
 let movieShown = 0;
 function decideOpening() {
   if (openingDecided) return; openingDecided = true; holdOpen = false;
+  if (!homeOn) maybeOpening();
+}
+/* the opening plays when a brand new pub is first played: from Play on the home screen */
+function maybeOpening() {
   if (bar.night === 1 && !store.older() && S.phase === 'open' && !S.iced && !seenOpening() && !/[?&]noopening\b/.test(location.search)) { movieShown++; startMovie(); }
 }
 {
@@ -983,7 +1345,11 @@ requestAnimationFrame(frame);
 /* the account: on load, and whenever someone signs in or out */
 let authSeen = null;
 if (window.RTG_AUTH && window.RTG_AUTH.onChange) {
-  window.RTG_AUTH.onChange(s => { if (!s.resolved) return; const id = s.signedIn ? s.userId : ''; if (id === authSeen) return; authSeen = id; if (id) resync(); else { paintAcct(); decideOpening(); } });
+  window.RTG_AUTH.onChange(s => {
+    if (!s.resolved) return; const id = s.signedIn ? s.userId : ''; if (id === authSeen) return; authSeen = id;
+    if (id) { resync(); loadSlots(); }
+    else { slotList = null; if (slot !== 1) useSlot(1, true); paintAcct(); decideOpening(); paintHome(); }
+  });
 }
 
 window.__bar = {
@@ -997,4 +1363,5 @@ window.__bar = {
   marker: () => fightMarker(S, CONFIG),
   game: GAME,
   movie: () => (movie ? movie.i : -1), movieShown: () => movieShown, skipMovie: () => endMovie(),
+  home: () => homeOn, slot: () => slot, play: () => playFromHome(), homeShot(at, look, pos, fov) { HOME_SHOT = { at, look, fov }; if (pos) HOME_AT = pos; homeCut = true; },
 };

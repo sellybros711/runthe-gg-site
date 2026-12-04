@@ -125,11 +125,21 @@ body.pov .edgechip,body.after .edgechip{display:none!important}
 /* the pour, up close: the drink's name over the glass, one big button under the thumb */
 #pour{position:fixed;left:0;right:0;bottom:calc(var(--sb) + 70px);z-index:7;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;opacity:0;transform:translateY(30px);transition:opacity .2s,transform .25s cubic-bezier(.2,.9,.3,1.1);visibility:hidden}
 #pour.on{opacity:1;transform:none;visibility:visible}
-#pourHead{position:fixed;left:50%;top:calc(var(--st) + 74px);transform:translateX(-50%);text-align:center;pointer-events:none}
+#pourHead{position:fixed;left:50%;top:calc(var(--st) + 118px);transform:translateX(-50%);width:min(86vw,520px);text-align:center;pointer-events:none}
 #pourName{display:block;font:900 22px system-ui,sans-serif;color:#fff3df;text-shadow:0 2px 6px rgba(0,0,0,.6)}
 #pourWait{font-weight:800;color:var(--ink2);font-size:13px}
 #pourHint{font-weight:800;font-size:14px;color:#fff3df;text-shadow:0 1px 4px #000;background:rgba(20,12,9,.55);padding:6px 12px;border-radius:12px}
 #pourHint i{font-style:normal;color:var(--ok)}
+/* THE RECIPE CARD under the hint: each ingredient, its parts, the one you are on lit */
+#recipeCard{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--st) + 200px);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:min(92vw,520px);pointer-events:none}
+#recipeCard span{display:inline-flex;align-items:center;gap:5px;font:800 13px system-ui,sans-serif;color:#fff3df;background:rgba(20,12,9,.6);border:1px solid rgba(255,243,223,.18);border-radius:999px;padding:4px 10px;opacity:.7}
+#recipeCard span i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.4)}
+#recipeCard span b{color:var(--warn)}
+#recipeCard span.now{opacity:1;border-color:var(--ok);box-shadow:0 0 0 2px rgba(95,211,138,.35)}
+#recipeCard span.done{opacity:.45;text-decoration:line-through}
+#tray small.glasses{display:block;flex-basis:100%;font-weight:700;opacity:.85;white-space:normal}
+#tray small.glasses b.low{color:var(--hot)}
+#hold.off{opacity:.45;filter:grayscale(1)}
 #hold{pointer-events:auto;border:0;width:112px;height:112px;border-radius:50%;background:radial-gradient(circle at 50% 35%,var(--amber2),var(--amberD));color:#2a1608;font:900 17px system-ui,sans-serif;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 10px 24px rgba(0,0,0,.5),0 0 0 6px rgba(255,191,92,.18);touch-action:none}
 #hold.down{transform:scale(.93);filter:brightness(1.12)}
 #stepBack{pointer-events:auto;border:0;border-radius:999px;padding:9px 16px;color:var(--ink);font:800 14px system-ui,sans-serif}
@@ -139,11 +149,11 @@ body.pov #goal{display:none}
 .float.big small{display:block;font-size:14px;font-weight:800;text-align:center;color:var(--amber2);margin-top:2px}
 
 /* the tray: always in view during service, a spot for every drink it holds */
-#tray{position:fixed;left:12px;bottom:calc(var(--sb) + 70px);z-index:6;display:none;align-items:center;gap:8px;border-radius:18px;padding:6px 8px 6px 12px}
+#tray{position:fixed;left:12px;bottom:calc(var(--sb) + 70px);z-index:6;display:none;align-items:center;gap:8px;border-radius:18px;padding:6px 8px 6px 12px;max-width:calc(100vw - 24px)}
 #tray.on{display:flex}
 #tray.pop{animation:trayPop .35s cubic-bezier(.2,.9,.3,1.4)}
 @keyframes trayPop{40%{transform:scale(1.12)}}
-#trayItems{display:flex;align-items:center;gap:6px}
+#trayItems{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
 #trayItems b{font:900 11px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--amber2)}
 #trayItems .slots{display:flex;gap:4px}
 #trayItems .tslot{width:34px;height:34px;border-radius:50%;border:2px dashed rgba(255,207,122,.45);display:flex;align-items:center;justify-content:center}
@@ -202,12 +212,27 @@ body.decorating #decoBtn,body.decorating #endNight,body.decorating #padCard{disp
 #decoTabs button.on{background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608}
 #decoList{overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px 0 6px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 #decoList h4{flex:none;margin:8px 2px 0;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2)}
+#decoList h5{flex:none;margin:6px 2px 0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3,#8a7a6a)}
 .item{flex:none;border:0;min-height:52px;border-radius:16px;background:rgba(255,230,190,.07);display:flex;align-items:center;gap:10px;padding:6px 12px;text-align:left}
-.item span{flex:1;min-width:0;display:flex;flex-direction:column}
+.item>span{flex:1;min-width:0;display:flex;flex-direction:column}
 .item b{font-size:15px}
 .item small{color:var(--ink2);font-weight:700;font-size:12px}
 .item em{font-style:normal;font-weight:900;color:var(--amber2);white-space:nowrap}
 .item.locked{opacity:.5}
+.cand{display:flex;align-items:center;gap:10px;flex:none;border-radius:16px;padding:8px 12px;text-align:left}
+div.cand.on{background:rgba(95,211,138,.1);box-shadow:inset 0 0 0 1px rgba(95,211,138,.35)}
+.cand>span{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.cand em{text-align:right;line-height:1.15}
+.cand .stats{display:flex;flex:none;flex-direction:column;gap:2px;margin-top:2px}
+.cand .st{display:grid;flex:none;grid-template-columns:52px 1fr 18px;align-items:center;gap:6px;font-size:11px;font-weight:800;width:100%}
+.st i{font-style:normal;color:var(--ink2)}
+.st u{height:6px;border-radius:3px;background:rgba(255,230,190,.12);overflow:hidden;text-decoration:none}
+.st u s{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--amber),var(--amber2))}
+.st b{font-size:12px;text-align:right}
+.cand .traits{display:flex;flex:none;flex-direction:row;flex-wrap:wrap;gap:4px}
+.traits i{font-style:normal;font-size:11px;font-weight:800;padding:1px 7px;border-radius:8px}
+.traits i.good{background:rgba(95,211,138,.16);color:#7fe3a4}
+.traits i.bad{background:rgba(255,90,90,.14);color:#ff9a8a}
 .item .sw{width:34px;height:34px;border-radius:10px;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
 .hintp{color:var(--ink2);font-weight:700;font-size:13px;margin:6px 2px}
 .rename{display:flex;flex-direction:column;gap:6px;margin-top:6px}
@@ -231,6 +256,156 @@ body.decorating #goal{bottom:auto;top:calc(var(--st) + 66px)}
 .feat{margin:0 0 10px;padding:10px 12px;border-radius:16px;background:linear-gradient(180deg,rgba(255,207,122,.22),rgba(255,179,71,.12));box-shadow:inset 0 0 0 1px rgba(255,207,122,.35)}
 .feat b{display:block;color:var(--amber2)}
 .feat span{font-weight:700;font-size:13px}
+
+
+/* ================================================================ AFTER HOURS, AS AN APP
+   (the owner, 2026-12-03: "so it feels like a real app that you would play in the App Store"). A bottom sheet with a
+   grab handle, a title per tab, icon tabs, cards with pictures, price pills. On a wide screen it is a panel on the right. */
+#deco{max-height:78%;padding:6px 14px calc(var(--sb) + 10px);background:linear-gradient(180deg,rgba(46,30,22,.94),rgba(24,15,11,.97));border-top:1px solid rgba(255,220,170,.16)}
+#deco .grab{width:42px;height:5px;border-radius:3px;background:rgba(255,230,190,.28);margin:2px auto 8px;flex:none}
+#decoTop .dt{flex:1;min-width:0;display:flex;flex-direction:column}
+#decoTop .dt small{font:900 10.5px system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--amber2);opacity:.8}
+#decoTop h3{font-size:24px;letter-spacing:-.01em}
+.cashChip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px 7px 9px;border-radius:999px;background:rgba(95,211,138,.14);box-shadow:inset 0 0 0 1px rgba(95,211,138,.35);color:#9af0b8!important;font-size:15px!important}
+.cashChip::before{content:'$';display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:linear-gradient(180deg,#8ee6a8,#3fb46c);color:#0f3a20;font:900 11px system-ui,sans-serif}
+#decoTop #decoClose{background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608;padding:0 16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+#decoTabs{flex:none;gap:4px;padding:4px;margin:0 -2px 8px;border-radius:18px;background:rgba(0,0,0,.28);box-shadow:inset 0 1px 3px rgba(0,0,0,.4)}
+#decoTabs button{flex:1 0 auto;min-width:58px;min-height:52px;padding:4px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:850 11px system-ui,sans-serif;background:transparent;color:var(--ink2);border-radius:14px}
+#decoTabs button svg{width:22px;height:22px}
+#decoTabs button.on{background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608;box-shadow:0 4px 12px rgba(255,160,60,.3),inset 0 1px 0 rgba(255,255,255,.45)}
+#decoVibe{flex:none;order:5;padding-top:6px;border-top:1px solid rgba(255,220,170,.1)}
+#decoVibe:empty{display:none}
+#decoVibe .vibe{margin:0}
+#decoList{flex:1;min-height:120px;gap:8px}
+#decoList.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));grid-auto-rows:max-content;align-content:start}
+#decoList.grid>.item,#decoList .grid3>.item{flex:none;height:auto}
+.item.card2 em.price{margin-top:auto}
+#decoList .grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+#decoList .grid3 .item.card2 .pic{height:64px}
+#decoList.grid h4,#decoList.grid h5,#decoList.grid .hintp,#decoList.grid .note,#decoList.grid .vibe{grid-column:1/-1}
+#decoList .note{margin:2px 2px 4px;color:var(--ink2);font-weight:700;font-size:13px}
+#decoList h4{margin:12px 2px 2px;font:900 12px system-ui,sans-serif;letter-spacing:.12em;color:var(--amber2)}
+.item{min-height:60px;border-radius:18px;background:linear-gradient(180deg,rgba(255,230,190,.09),rgba(255,230,190,.05));box-shadow:inset 0 1px 0 rgba(255,240,210,.08),inset 0 0 0 1px rgba(255,220,170,.07);padding:8px 10px 8px 10px;gap:12px}
+.item b{font-size:15.5px;font-weight:850}
+.item small{line-height:1.3}
+.item.locked{opacity:1}
+.item.locked:not(.done) b,.item.locked:not(.done) small,.item.locked:not(.done) .ic,.item.locked:not(.done) .sw,.item.locked:not(.done) .pic{opacity:.5}
+.item .sw{width:44px;height:44px;border-radius:12px}
+.item .ic{width:44px;height:44px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,rgba(255,220,170,.2),rgba(0,0,0,.25));box-shadow:inset 0 0 0 1px rgba(255,220,170,.12)}
+.item .ic svg{width:28px;height:28px}
+.item em.price{display:inline-flex;align-items:center;gap:4px;flex:none;min-height:34px;padding:0 13px;border-radius:999px;font:900 13.5px system-ui,sans-serif;white-space:nowrap}
+.item em.price svg{width:15px;height:15px}
+.price.buy{background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 3px 8px rgba(0,0,0,.3)}
+.price.done{background:rgba(95,211,138,.16);color:#8ee6a8;box-shadow:inset 0 0 0 1px rgba(95,211,138,.35)}
+.price.cant{background:rgba(255,230,190,.08);color:var(--ink2)}
+.price.lock{background:rgba(0,0,0,.3);color:rgba(255,243,223,.55)}
+.item.card2{flex-direction:column;align-items:stretch;text-align:left;padding:8px;gap:6px;min-height:0}
+.item.card2 .pic{flex:none;display:flex;align-items:center;justify-content:center;height:96px;border-radius:14px;background:radial-gradient(ellipse at 50% 40%,rgba(255,200,140,.22),rgba(0,0,0,.35) 75%);overflow:hidden}
+.item.card2 .pic img{width:100%;height:100%;object-fit:contain}
+.item.card2 .pic svg{width:44px;height:44px}
+.item.card2 .pic .sw{width:100%;height:100%;border-radius:0}
+.item.card2 .emo{font-size:40px;line-height:1}
+.item.card2 em.price{align-self:flex-start}
+.item.card2 small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.youCard{display:flex;align-items:center;gap:14px;padding:10px;margin:4px 0 2px;border-radius:20px;background:linear-gradient(135deg,rgba(255,190,110,.16),rgba(255,230,190,.04));box-shadow:inset 0 0 0 1px rgba(255,220,170,.12)}
+.youCard .youPic{width:96px;height:96px;flex:none;border-radius:16px;background:radial-gradient(ellipse at 50% 35%,rgba(255,200,140,.3),rgba(0,0,0,.35) 75%)}
+.youCard span{display:flex;flex-direction:column;gap:2px}
+.youCard b{font:900 22px system-ui,sans-serif}
+.youCard small{color:var(--ink2);font-weight:700}
+.youCard small:first-child{color:var(--amber2);font:900 11px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.snapImg{opacity:0;transition:opacity .25s}
+.snapImg.on{opacity:1}
+.ads .item.card2 .pic{height:72px}
+.ads .item.card2 small{display:block;-webkit-line-clamp:unset}
+.ads{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.adMeta{display:block;margin-top:3px;color:var(--amber2);font-weight:800}
+.stars{display:block;letter-spacing:1px;font-size:13px;color:rgba(255,230,190,.25)}
+.stars i{font-style:normal}.stars i.f{color:var(--amber)}.stars i.h{color:var(--amber2);opacity:.6}
+.meter{display:flex;gap:3px;margin-top:4px}
+.meter i,.meter u{width:14px;height:6px;border-radius:3px;background:var(--ok)}
+.meter u{background:rgba(255,230,190,.14)}
+/* a hire on staff, or an open job: a card with their portrait */
+.staff{display:flex;gap:12px;align-items:center;padding:10px;border-radius:20px;background:linear-gradient(135deg,rgba(255,207,122,.14),rgba(255,230,190,.04));box-shadow:inset 0 0 0 1px rgba(255,220,170,.14);flex:none;margin-top:6px}
+.staff.open{background:rgba(255,230,190,.05);box-shadow:inset 0 0 0 1px rgba(255,220,170,.1)}
+.staff .sPic{width:76px;height:86px;flex:none;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#6a3f2a,#1f120c 80%);display:flex;align-items:center;justify-content:center}
+.staff .sPic img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.staff .sPic.empty{color:rgba(255,230,190,.3)}
+.staff .sPic.empty svg{width:40px;height:40px}
+.staff .sMain{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.staff .sMain b{font-size:18px;font-weight:900}
+.staff .role{font:900 10.5px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--amber2)}
+.staff .wage{font-size:12.5px;font-weight:800;color:#9af0b8}
+.staff .stats{display:flex;flex-direction:column;gap:2px;margin-top:3px}
+.staff .st{display:grid;grid-template-columns:46px 1fr 18px;align-items:center;gap:6px;font-size:11px;font-weight:800}
+.staff.shut{opacity:.6}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.acts .item{min-height:52px;padding:6px 8px;gap:6px}
+.acts .item small{display:none}
+.acts .item b{font-size:13.5px}
+.item.see{background:linear-gradient(135deg,rgba(95,211,138,.2),rgba(95,211,138,.06));box-shadow:inset 0 0 0 1px rgba(95,211,138,.4)}
+/* THE HIRE SCREEN: one applicant at a time (the owner liked Game Dev Story's), in our own look */
+#hire{position:fixed;inset:0;z-index:12;display:flex;flex-direction:column;padding:calc(var(--st) + 10px) 12px calc(var(--sb) + 14px);background:radial-gradient(ellipse at 50% 0%,rgba(120,60,30,.55),transparent 60%),rgba(14,9,7,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+#hire.on{opacity:1;visibility:visible}
+#hireBar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+#hireBack{border:0;min-height:44px;padding:0 14px;border-radius:14px;background:rgba(255,230,190,.1);font:850 15px system-ui,sans-serif}
+#hireBar .ht{display:flex;flex-direction:column;min-width:0}
+#hireBar h3{margin:0;font-size:22px;font-weight:900}
+#hireBar small{color:var(--ink2);font-weight:750;font-size:12.5px}
+#hireStage{flex:1;display:flex;align-items:center;gap:6px;min-height:0}
+#hireStage .pg{flex:none;width:40px;height:64px;border:0;border-radius:14px;background:rgba(255,230,190,.1);font:900 30px/1 system-ui,sans-serif;color:var(--amber2)}
+#hireStage .pg[disabled]{opacity:.25}
+#hireCard{flex:1;min-width:0;max-width:440px;margin:0 auto;max-height:100%;overflow-y:auto;border-radius:26px;padding:14px;background:linear-gradient(180deg,#3a2519,#1e130d);box-shadow:inset 0 1px 0 rgba(255,230,190,.2),inset 0 0 0 1px rgba(255,207,122,.22),0 20px 50px rgba(0,0,0,.6);touch-action:pan-y}
+.apTop{display:flex;align-items:flex-start;gap:10px;padding-bottom:10px;border-bottom:1px solid rgba(255,220,170,.12)}
+.apName{flex:1;min-width:0;display:flex;flex-direction:column}
+.apName b{font-size:26px;font-weight:950;letter-spacing:-.01em}
+.apName small{font:850 11.5px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--amber2)}
+.apWage{display:flex;flex-direction:column;align-items:flex-end;line-height:1.05}
+.apWage small{font-size:10.5px;font-weight:800;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em}
+.apWage b{font-size:22px;color:#9af0b8}
+.apBody{display:flex;gap:12px;margin:12px 0 10px}
+.apPic{position:relative;flex:none;width:42%;max-width:170px;aspect-ratio:4/5;border-radius:20px;overflow:hidden;background:radial-gradient(ellipse at 50% 25%,#8a5434,#2a170e 75%);box-shadow:inset 0 0 0 1px rgba(255,207,122,.25)}
+.apPic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 15%}
+.apLvl{position:absolute;left:8px;bottom:8px;min-width:40px;padding:3px 8px;border-radius:10px;background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608;font:950 16px system-ui,sans-serif;text-align:center;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+.apStats{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.apSt{display:grid;grid-template-columns:30px 1fr auto;grid-template-rows:auto auto;column-gap:8px;row-gap:4px;align-items:center}
+.apSt i{grid-row:1/3;width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(255,230,190,.1)}
+.apSt i svg{width:18px;height:18px}
+.apSt.speed i{color:#ffd24a}.apSt.skill i{color:#5fe0ff}.apSt.charm i{color:#ff7ab0}
+.apSt span{display:flex;flex-direction:column;line-height:1.1}
+.apSt small{font-size:13px;font-weight:900}
+.apSt em{font-style:normal;font-size:11px;font-weight:750;color:var(--ink2)}
+.apSt b{font-size:24px;font-weight:950;font-variant-numeric:tabular-nums}
+.apSt u{grid-column:2/4;height:7px;border-radius:4px;background:rgba(255,230,190,.12);overflow:hidden;text-decoration:none}
+.apSt u s{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--amber),var(--amber2))}
+.apPow{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.apPow small{font:900 11px system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
+.apPow u{flex:1;height:10px;border-radius:5px;background:repeating-linear-gradient(90deg,rgba(255,230,190,.12) 0 calc(10% - 2px),transparent calc(10% - 2px) 10%);overflow:hidden;text-decoration:none}
+.apPow u{position:relative;background:rgba(255,230,190,.12)}
+.apPow u::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),rgba(20,12,9,.9) calc(10% - 2px) 10%)}
+.apPow u s{display:block;height:100%;background:linear-gradient(90deg,#3fb46c,#8ee6a8)}
+.apSay{margin:4px 0 8px;font-size:16px;font-weight:800;color:var(--amber2);text-align:center;font-style:italic}
+#hireCard .traits{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-bottom:10px}
+.apDeal{display:flex;align-items:center;gap:12px;padding-top:10px;border-top:1px solid rgba(255,220,170,.12)}
+.apDeal span{display:flex;flex-direction:column;line-height:1.1}
+.apDeal small{font-size:10.5px;font-weight:800;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em}
+.apDeal b{font-size:22px;font-weight:950}
+.apDeal .btn{flex:1;min-height:54px}
+/* a tall phone: the portrait goes big on top, like a card you flip through, and the stats sit under it */
+@media (max-width:600px) and (min-height:700px){
+  .apBody{flex-direction:column}
+  .apPic{width:100%;max-width:none;aspect-ratio:auto;height:min(34vh,300px)}
+  .apPic img{object-fit:contain;object-position:50% 50%}
+  .apLvl{font-size:20px;padding:4px 10px}
+}
+#hireDots{display:flex;justify-content:center;gap:6px;padding-top:10px}
+#hireDots i{width:8px;height:8px;border-radius:4px;background:rgba(255,230,190,.25);transition:width .2s}
+#hireDots i.on{width:22px;background:var(--amber)}
+@media (min-width:900px){
+  #deco{left:auto;right:12px;bottom:12px;top:calc(var(--st) + 74px);width:460px;max-height:none;border-radius:26px;transform:translateX(110%)}
+  #deco.on{transform:none}
+  #deco.min{transform:translateX(110%)}
+  #deco .grab{display:none}
+}
 
 /* the cards: the night's results, a pad, the menu, how it works */
 .card{position:fixed;left:50%;bottom:calc(var(--sb) + 14px);z-index:9;width:min(420px,calc(100% - 20px));transform:translate(-50%,130%);visibility:hidden;transition:transform .3s,visibility .3s cubic-bezier(.2,.9,.3,1.05);border-radius:26px;padding:18px 18px 16px;max-height:calc(100% - var(--st) - 40px);overflow:auto}
@@ -315,6 +490,63 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 #chooseBtns{display:flex;flex-direction:column;gap:8px}
 #chooseBtns .btn{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;height:auto;min-height:56px;padding:10px 14px}
 #chooseBtns small{font:750 13px system-ui,sans-serif;opacity:.85}
+
+/* THE HOME SCREEN (the owner, 2026-12-03: "a home page for this game before the game where you can see your
+   profile, customize your character, how to play gifs of gameplay with descriptions, a play button that changes to
+   a continue button"). It sits over the pub: the top of the screen is your bartender, behind the bar. */
+#home{position:fixed;inset:0;z-index:12;display:none;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;
+  background:linear-gradient(180deg,rgba(18,12,11,.55) 0,rgba(18,12,11,0) 14%,rgba(18,12,11,0) 30%,rgba(18,12,11,.94) 46%,#120c0b 60%)}
+body.home #home{display:block}
+body.home #scrim{z-index:13}
+body.home .card{z-index:14}
+body.home #top,body.home #rail,body.home #goal,body.home #chips,body.home #tray,body.home #meBtn,body.home #decoBtn,body.home #endNight,body.home #over,body.home #pour,body.home #deco,body.home #placeBar,body.home #fight,body.home #cutMenu,body.home #sayBubble,body.home #slots,body.home .edgechip,
+body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,body.home #menu,body.home #banner{visibility:hidden!important}
+#homeIn{width:min(560px,100%);margin:0 auto;padding:calc(var(--st) + 12px) 14px calc(var(--sb) + 28px)}
+.hHead{display:flex;align-items:center;gap:10px}
+.hHead img{width:40px;height:40px;border-radius:12px;box-shadow:var(--lift)}
+.hHead h1{flex:1;margin:0;font:900 22px/1 system-ui,sans-serif;letter-spacing:.01em;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.hHead h1 small{display:block;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--amber2);margin-top:4px}
+#hAcct{border:0;min-height:44px;border-radius:999px;padding:0 14px;display:flex;align-items:center;gap:8px;font:850 14px system-ui,sans-serif;max-width:52%}
+#hAcct i{font-style:normal;width:28px;height:28px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608;font-weight:900}
+#hAcct span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hStage{height:max(200px,35vh)}
+#hPub{border-radius:26px;padding:16px 16px 14px}
+#hPub .kick{font:900 11px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--amber2)}
+#hPub h2{margin:4px 0 2px;font:900 26px/1.1 system-ui,sans-serif}
+#hPub p{margin:0;color:var(--ink2);font-weight:750}
+.hStats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
+.hStats div{background:rgba(255,230,190,.07);border-radius:14px;padding:8px 10px;min-width:0}
+.hStats small{display:block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--ink2);white-space:nowrap}
+.hStats b{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+#hPlay{min-height:60px;font-size:20px;letter-spacing:.02em}
+.hSec{margin:18px 2px 8px;font:900 11px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2)}
+#hSlots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pubslot{border:0;border-radius:18px;padding:10px;min-height:92px;text-align:left;display:flex;flex-direction:column;gap:2px;background:rgba(255,230,190,.07);box-shadow:var(--edge);min-width:0}
+.pubslot small{font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--ink2)}
+.pubslot b{font-size:14.5px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pubslot span{font-size:12px;color:var(--ink2);font-weight:750}
+.pubslot.on{box-shadow:inset 0 0 0 2px var(--amber),var(--lift);background:rgba(255,179,71,.12)}
+.pubslot.empty b{color:var(--amber2)}
+.pubslot.lock{opacity:.75}
+#hTabs{display:flex;gap:6px;margin:20px 0 10px;position:sticky;top:0;z-index:2;padding:8px 0;background:#120c0b}
+#hTabs button{flex:1;border:0;min-height:44px;border-radius:14px;background:rgba(255,230,190,.08);font:850 14px system-ui,sans-serif}
+#hTabs button.on{background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608}
+.hPane{display:flex;flex-direction:column;gap:6px}
+.hPane[hidden]{display:none}
+.hPane h4{margin:10px 2px 0;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2)}
+.hPane h5{margin:6px 2px 0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#8a7a6a}
+.hPane p.note{margin:2px 2px 6px;color:var(--ink2);font-weight:700;font-size:13.5px}
+.clip{display:flex;gap:12px;align-items:center;background:rgba(255,230,190,.06);border-radius:18px;padding:8px;box-shadow:var(--edge)}
+.clip video{width:132px;height:176px;flex:none;border-radius:12px;object-fit:cover;background:#000}
+.clip b{display:block;font-size:16px;font-weight:900;margin-bottom:4px}
+.clip p{margin:0;color:var(--ink2);font-weight:700;font-size:13.5px;line-height:1.35}
+.hLinks{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.credit{margin:16px 2px 0;color:var(--ink2);font-size:12px;font-weight:700}
+@media (min-width:900px){
+  #home{background:linear-gradient(90deg,#120c0b 0,rgba(18,12,11,.92) 600px,rgba(18,12,11,0) 760px)}
+  #homeIn{margin:0;padding-left:28px}
+  .hStage{height:12px}
+}
 </style>
 </head>
 <body>
@@ -332,6 +564,7 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 <div id="pour" aria-live="polite">
   <div id="pourHead"><b id="pourName">Lager</b><span id="pourWait"></span><span id="pourTray"></span></div>
   <div id="pourHint">Hold. Let go between the <i>green rings</i>.</div>
+  <div id="recipeCard" style="display:none"></div>
   <button id="hold" aria-label="Hold to pour">HOLD</button>
   <button id="stepBack" class="glass">Step away</button>
 </div>
@@ -357,10 +590,20 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
   <div id="fightEnd"><button class="btn" id="walkBtn">Walk them out</button><button class="btn ghost" id="keepBtn">Keep swinging</button></div>
 </section>
 <section id="deco" class="glass" aria-label="Decorate">
-  <div id="decoTop"><h3>Decorate</h3><span id="decoCash"></span><button id="decoClose" aria-label="Done decorating">Done</button></div>
-  <div id="decoVibe"></div>
-  <div id="decoTabs"></div>
+  <div class="grab"></div>
+  <div id="decoTop"><div class="dt"><small>After hours</small><h3 id="decoTitle">Your pub</h3></div><span id="decoCash" class="cashChip"></span><button id="decoClose" aria-label="Done decorating">Done</button></div>
+  <div id="decoTabs" role="tablist"></div>
   <div id="decoList"></div>
+  <div id="decoVibe"></div>
+</section>
+<section id="hire" aria-label="Applicants">
+  <div id="hireBar"><button id="hireBack" aria-label="Back">‹ Back</button><div class="ht"><h3 id="hireTitle">Hire</h3><small id="hireSub"></small></div></div>
+  <div id="hireStage">
+    <button class="pg" id="hirePrev" aria-label="Previous applicant">‹</button>
+    <div id="hireCard"></div>
+    <button class="pg" id="hireNext" aria-label="Next applicant">›</button>
+  </div>
+  <div id="hireDots"></div>
 </section>
 <div id="placeBar" class="glass">
   <p><b id="placeName"></b><span id="placeText"></span></p>
@@ -369,6 +612,26 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 <div id="cutMenu" class="glass"><button id="cutBtn">Cut off</button></div>
 <div id="dbg"></div>
 
+
+<section id="home" aria-label="Home">
+  <div id="homeIn">
+    <div class="hHead"><img src="logo.svg" alt=""><h1>Run The Pub<small>Your pub. Your night.</small></h1><button id="hAcct" class="glass" data-rtg-signin><i id="hAv">?</i><span id="hAcctName">Sign in</span></button></div>
+    <div class="hStage"></div>
+    <div id="hPub" class="glass">
+      <div class="kick" id="hKick">Your pub</div>
+      <h2 id="hPubName">The Corner Tap</h2>
+      <p id="hPubLine"></p>
+      <div class="hStats" id="hStats"></div>
+      <button class="btn" id="hPlay">Play</button>
+    </div>
+    <div class="hSec" id="hSlotsHead">Your pubs</div>
+    <div id="hSlots"></div>
+    <div id="hTabs" role="tablist"><button data-ht="you" class="on" role="tab">You</button><button data-ht="how" role="tab">How to play</button><button data-ht="more" role="tab">Settings</button></div>
+    <div class="hPane" id="hYou"></div>
+    <div class="hPane" id="hHow" hidden></div>
+    <div class="hPane" id="hMore" hidden></div>
+  </div>
+</section>
 <div id="scrim"></div>
 <div id="sayBubble" role="status" aria-live="polite"></div>
 <section id="movie" aria-label="The opening">
@@ -407,6 +670,7 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
   <div class="btns">
     <button class="btn" id="signBtn" data-rtg-signin>Sign in to save your pub</button>
     <button class="btn ghost" id="olderBtn" style="display:none">Bring back an earlier pub</button>
+    <button class="btn ghost" id="homeBtn">Home</button>
     <button class="btn ghost" id="howBtn">How it works</button>
     <button class="btn ghost" id="openingBtn">Watch the opening</button>
     <button class="btn ghost" id="soundBtn">Sound: on</button>
@@ -443,6 +707,7 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
-<script type="module" src="main.js?v=32"></script>
+<script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
+<script type="module" src="main.js?v=44"></script>
 </body>
 </html>

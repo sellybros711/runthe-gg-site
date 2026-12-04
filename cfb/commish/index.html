@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- IN TESTING, AND THEREFORE NOINDEXED. Same posture the wrestling game and hoops are
-     held to, and for the same reason: an unfinished mode found by search is a first
-     impression nobody chose to make. It comes off when the mode goes live, deliberately,
-     the way the note in CLAUDE.md describes for the others. -->
-<meta name="robots" content="noindex,nofollow">
+<!-- INDEXED SINCE THE MODE WENT LIVE. It was noindexed while it was in testing (an unfinished
+     mode found by search is a first impression nobody chose to make), and that was meant to come
+     off at go-live. Commish went live for everyone with Dynasty and Full Team, the home page card
+     and a sitemap guide point here, and the tag stayed: Search Console listed the page as
+     excluded by noindex (2026-12-03). The canonical is the bare path, as on /cfb/. -->
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<link rel="canonical" href="https://runthe.gg/cfb/commish/">
 <title>Commish Simulator | College Football: Perfect Season</title>
 <!-- THE LINK PREVIEW (the owner's approval, 2026-11-16, the Advisor's review). Marketing posts this
-     URL, and a shared link showed nothing but the address. Noindex stays: a preview is what a
-     friend sees in a chat, not what a search engine lists. The image is cfb/commish/og.png. -->
+     URL, and a shared link showed nothing but the address. The image is cfb/commish/og.png. -->
 <meta name="description" content="You're the commissioner of college football. Rule on the docket, keep the room happy, and see how long they keep you.">
 <meta property="og:title" content="Commish Simulator: you run college football">
 <meta property="og:description" content="Rule on the docket. Keep the room happy. See how long they keep you.">
@@ -2226,8 +2227,8 @@
 </style>
 <!-- GA4, the site's one property (Advisor's review 2026-11-16: Commissioner Mode sent no event at
      all). Consent Mode defaults first, the same as every other page on runthe.gg: in Europe, the
-     UK and Switzerland analytics waits for the consent banner. No ads on this page, so ad storage
-     is only ever denied. Every event carries game_name and nothing about the player. -->
+     UK and Switzerland analytics waits for the consent banner. Every event carries game_name and
+     nothing about the player. -->
 <script>
 window.dataLayer=window.dataLayer||[];
 window.gtag=window.gtag||function(){dataLayer.push(arguments);};
@@ -2246,6 +2247,11 @@ function cfbCommishEvent(ev,p){ try{ if(typeof gtag==='function'){ var o=p||{};
   o.tier=typeof window.cfbCommishTier==='function'?window.cfbCommishTier():'guest';
   gtag('event',ev,o); } }catch(e){} }
 </script>
+<!-- THE ADSENSE TAG, AND NO AD SLOT (2026-12-03). Every indexable page must be able to carry an
+     ad (scripts/check-adsense.mjs), and this page is indexed now. Auto ads are off for the account
+     (the owner, 2026-10-30), so the tag alone draws nothing: a unit here is the Ads Agent's call. -->
+<script src="/assets/rtg-privacy.js?v=2"></script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5952069078178257" crossorigin="anonymous"></script>
 </head>
 <body>
 <div class="wrap">
@@ -2264,7 +2270,7 @@ function cfbCommishEvent(ev,p){ try{ if(typeof gtag==='function'){ var o=p||{};
     <h1>Commish<br>Simulator</h1>
     <p class="lede" id="gate-say">Checking your account.</p>
     <div id="gate-act"></div>
-    <div class="foot">A mode of <a href="/cfb/">College Football: Perfect Season</a>.</div>
+    <div class="foot">A mode of <a href="/cfb/">College Football: Perfect Season</a>.<br><a href="/privacy.html" target="_blank" rel="noopener">Privacy</a> &middot; <a href="/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="/" target="_blank" rel="noopener">More games</a></div>
   </div>
 
   <!-- THE WAIT. A free account plays a season a day, and this is the day in between.
@@ -2282,7 +2288,7 @@ function cfbCommishEvent(ev,p){ try{ if(typeof gtag==='function'){ var o=p||{};
       <span id="w-when"></span>
     </div>
     <div id="w-act"></div>
-    <div class="foot">A mode of <a href="/cfb/">College Football: Perfect Season</a>.</div>
+    <div class="foot">A mode of <a href="/cfb/">College Football: Perfect Season</a>.<br><a href="/privacy.html" target="_blank" rel="noopener">Privacy</a> &middot; <a href="/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="/" target="_blank" rel="noopener">More games</a></div>
   </div>
 
   <!-- The office: where you stand before you rule. -->
