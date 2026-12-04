@@ -132,3 +132,11 @@
 # (held by scripts/check-cachebust.mjs).
 /bar/
   Cache-Control: no-cache
+
+# Game data is fetched by the pages and is never a page itself. Google was listing
+# data paths as pages (2026-12-03). noindex keeps them out of results and still lets
+# a crawler fetch them while it renders a game.
+/:game/data/*
+  X-Robots-Tag: noindex
+/data/*
+  X-Robots-Tag: noindex

@@ -23,7 +23,10 @@ let changed = 0;
 xml = xml.replace(/<url>([\s\S]*?)<\/url>/g, (whole, inner) => {
   const loc = (inner.match(/<loc>https:\/\/runthe\.gg\/([^<]*)<\/loc>/) || [])[1];
   if (loc == null) return whole;
-  const rel = loc === '' || loc.endsWith('/') ? loc + 'index.html' : loc;
+  // The sitemap lists the URL a page answers at, which on Cloudflare Pages drops the .html
+  // (/about.html answers 308 to /about), so a bare path is read as its .html file.
+  const rel = loc === '' || loc.endsWith('/') ? loc + 'index.html'
+    : fs.existsSync(path.join(ROOT, loc)) ? loc : loc + '.html';
   if (!fs.existsSync(path.join(ROOT, rel))) return whole;
   const day = execFileSync('git', ['log', '-1', '--format=%cs', '--', rel], { cwd: ROOT, encoding: 'utf8' }).trim();
   if (!day) return whole;

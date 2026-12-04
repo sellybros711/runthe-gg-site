@@ -143,6 +143,9 @@ if (fs.existsSync(sitemap)) {
   for (const url of urls) {
     let rel = url.replace(/^https?:\/\/runthe\.gg\//, '');
     if (rel === '' || rel.endsWith('/')) rel += 'index.html';
+    // Cloudflare Pages serves about.html at /about (the .html answers 308), so the sitemap
+    // lists the bare path and it is read as its .html file.
+    else if (!fs.existsSync(path.join(ROOT, rel))) rel += '.html';
     const target = path.join(ROOT, rel);
     if (!fs.existsSync(target)) {
       problems.push(`sitemap.xml: ${url} does not resolve to a file`);

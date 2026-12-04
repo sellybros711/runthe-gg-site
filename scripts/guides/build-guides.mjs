@@ -304,7 +304,7 @@ export function build() {
   for (const { meta, body } of guides) {
     const where = `guides/src/${meta.slug}.md`;
     files[`guides/${meta.slug}.html`] = page({
-      title: meta.title, description: meta.description, url: `${SITE}/guides/${meta.slug}.html`,
+      title: meta.title, description: meta.description, url: `${SITE}/guides/${meta.slug}`,
       h1: `      <p class="crumb"><a href="/guides/">Guides</a> · ${GAME_NAME[meta.game]}</p>\n      <h1>${inline(meta.title, where)}</h1>`,
       sub: `A guide to ${esc(GAME_NAME[meta.game])}`,
       main: withAds(bodyHtml(body, where)),
@@ -316,7 +316,7 @@ export function build() {
     `      <p>Guides to the games on RunThe.GG, written for players. Each one explains how a game really works: the rules, the numbers the game plays by, and what wins. Every number in a guide is the number the game uses today.</p>`,
     `      <p>The games are free and run in your browser on a phone or a computer. Read a guide, then play.</p>`,
     ...byGame.map(([g, list]) => `      <h2>${esc(GAME_NAME[g])}</h2>\n      <ul class="list">\n` +
-      list.map(({ meta }) => `        <li><a class="t" href="/guides/${meta.slug}.html">${esc(meta.title)}</a><span class="d">${esc(meta.description)}</span></li>`).join('\n') +
+      list.map(({ meta }) => `        <li><a class="t" href="/guides/${meta.slug}">${esc(meta.title)}</a><span class="d">${esc(meta.description)}</span></li>`).join('\n') +
       '\n      </ul>'),
   ].join('\n\n');
   files['guides/index.html'] = page({
@@ -332,7 +332,7 @@ export function build() {
 const SITEMAP = path.join(ROOT, 'sitemap.xml');
 export function sitemapWith(xml, today) {
   const keep = new Map([...xml.matchAll(/<url><loc>(https:\/\/runthe\.gg\/guides\/[^<]*)<\/loc><lastmod>([^<]*)<\/lastmod>/g)].map((m) => [m[1], m[2]]));
-  const urls = [`${SITE}/guides/`, ...sources().map(({ meta }) => `${SITE}/guides/${meta.slug}.html`)];
+  const urls = [`${SITE}/guides/`, ...sources().map(({ meta }) => `${SITE}/guides/${meta.slug}`)];
   const lines = urls.map((u, i) => `  <url><loc>${u}</loc><lastmod>${keep.get(u) || today}</lastmod><priority>${i ? '0.5' : '0.6'}</priority></url>`);
   return xml.replace(/( *<!-- guides:start[^\n]*-->\n)[\s\S]*?( *<!-- guides:end -->)/, (m, a, b) => a + lines.join('\n') + (lines.length ? '\n' : '') + b);
 }

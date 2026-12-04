@@ -89,7 +89,7 @@ for (const k of Object.keys(pins)) {
 
 // 3. the sitemap lists the hub and every guide, and nothing else under /guides/
 const sitemap = read('sitemap.xml');
-const want = ['https://runthe.gg/guides/', ...[...slugs].map((s) => `https://runthe.gg/guides/${s}.html`)];
+const want = ['https://runthe.gg/guides/', ...[...slugs].map((s) => `https://runthe.gg/guides/${s}`)];
 for (const u of want) if (!sitemap.includes(`<loc>${u}</loc>`)) fail(`sitemap.xml does not list ${u}`);
 for (const [, u] of sitemap.matchAll(/<loc>(https:\/\/runthe\.gg\/guides\/[^<]*)<\/loc>/g)) {
   if (!want.includes(u)) fail(`sitemap.xml lists ${u}, which is not a guide`);
