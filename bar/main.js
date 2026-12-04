@@ -123,6 +123,22 @@ function glassLine() {
   const held = S.player.dirty.length;
   return 'Clean: ' + out.join(' · ') + (held ? ' · ' + held + ' empties in hand' : '');
 }
+/* the pad card's icon: one line drawing for each upgrade */
+const PI = (d) => '<svg viewBox="0 0 24 24">' + d + '</svg>';
+const PAD_IC = {
+  tap3: PI('<path d="M9 3h6M12 3v5M8 8h8l-1 3H9zM10 11v3a2 2 0 0 0 4 0v-3M7 21h10M9 21v-4h6v4"/>'),
+  jukebox: PI('<path d="M5 21V10a7 7 0 0 1 14 0v11zM5 16h14"/><circle cx="12" cy="11" r="2.5"/>'),
+  tv: PI('<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>'),
+  mixers: PI('<path d="M7 3h10l-2 18H9zM8 8h8M14 3l3-2"/>'),
+  kitchen: PI('<path d="M6 3v8a3 3 0 0 0 6 0V3M9 3v18M17 3c-2 2-2 6 0 8v10"/>'),
+  shelf: PI('<path d="M3 8h18M3 16h18M7 8V4h3v4M14 8V3h2v5M6 16v-5h3v5M13 16v-4h3v4"/>'),
+  wine: PI('<path d="M8 3h8c0 5-1 8-4 8s-4-3-4-8zM12 11v8M8 21h8"/>'),
+  cocktails: PI('<path d="M4 4h16l-8 9zM12 13v7M8 20h8M15 4l3-3"/>'),
+  glassware: PI('<path d="M5 4h5l-1 16H6zM14 4h5l-1 16h-3z"/>'),
+  boards: PI('<rect x="3" y="9" width="18" height="6" rx="2"/><path d="M7 12h.01M11 12h.01M15 12h.01"/>'),
+  _: PI('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'),
+};
+const VIBE_WORD = { sports: 'Sports', dive: 'Dive', lounge: 'Lounge', pub: 'Pub', party: 'Party', wine: 'Wine', cocktail: 'Cocktail' };
 /* a checklist: what a thing needs, each line ticked or crossed */
 const checklist = (list) => '<span class="needs">' + list.map(n => '<i class="' + (n.ok ? 'ok' : 'no') + '">' + (n.ok ? '&#10003; ' : '&#10007; ') + n.label + '</i>').join('') + '</span>';
 
@@ -413,9 +429,14 @@ function drawHud() {
   if (pad && !S.built[pad]) {
     const u = CONFIG.economy.upgrades[pad], cash = cashNow(S);
     $('padName').textContent = u.name; $('padBlurb').textContent = u.blurb;
-    const miss = u.unlock ? needsOf(CONFIG, u.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive(), S.flags)).filter(n => !n.ok) : [];
-    if (miss.length) $('padBlurb').textContent = u.blurb + ' Needs: ' + miss.map(n => n.label).join(', ') + '.';
-    const b = $('buyBtn'); b.textContent = miss.length ? 'Not yet' : cash >= u.cost ? 'Buy for ' + money(u.cost) : 'Need ' + money(u.cost) + '. You have ' + money(cash) + '.'; b.disabled = cash < u.cost || !!miss.length; b.dataset.id = pad;
+    const miss = u.unlock ? needsOf(CONFIG, u.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive(), S.flags)) : [];
+    const short = miss.filter(n => !n.ok).length;
+    if (card.dataset.pad !== pad) { card.dataset.pad = pad; $('padIc').innerHTML = PAD_IC[pad] || PAD_IC._; }
+    const tags = u.tags ? '<span class="tags">' + Object.keys(u.tags).map(t => '<i>' + VIBE_WORD[t] + ' +' + u.tags[t] + '</i>').join('') + '</span>' : '';
+    $('padMore').innerHTML = tags + (miss.length ? checklist(miss) : '');
+    const st = short ? 'lock' : cash >= u.cost ? 'buy' : 'cant';
+    $('padPrice').outerHTML = '<em id="padPrice" class="price ' + st + '">' + (st === 'lock' ? SVG_LOCK : '') + '<span>' + money(u.cost) + '</span></em>';
+    const b = $('buyBtn'); b.textContent = short ? 'Not yet' : cash >= u.cost ? 'Buy for ' + money(u.cost) : 'Need ' + money(u.cost) + '. You have ' + money(cash) + '.'; b.disabled = cash < u.cost || !!short; b.dataset.id = pad;
     card.classList.add('on');
   } else card.classList.remove('on');
 }
@@ -428,13 +449,25 @@ function unlockOf(id) {
 }
 function showResults() {
   const r = S.result;
-  $('resTitle').textContent = dayName(CONFIG, r.no) + ', night ' + r.no + (r.event ? ': ' + CONFIG.events[r.event].name : '');
-  $('resLine').textContent = r.goalMet ? 'Goal met. Bonus ' + money(r.bonus) + '.' : 'Goal missed by ' + money(r.goal - r.take) + '. Tomorrow is another night.';
+  $('resEb').textContent = dayName(CONFIG, r.no) + ' · Night ' + r.no + (r.event ? ' · ' + CONFIG.events[r.event].name : '');
+  $('resTitle').textContent = r.goalMet ? 'Goal met' : 'Goal missed';
+  $('results').classList.toggle('won', !!r.goalMet);
+  $('resLine').textContent = r.goalMet ? 'You earned the ' + money(r.bonus) + ' bonus.' : 'Short by ' + money(r.goal - r.take) + '. Tomorrow is another night.';
+  /* the take against the goal, and the stars the guests gave */
+  const full = Math.floor(r.stars), half = r.stars - full >= 0.5;
+  $('resHero').innerHTML = '<div class="hero"><div class="big"><small>Tonight\'s take</small><b>' + money(r.take) + '</b>' +
+    '<div class="bar' + (r.goalMet ? '' : ' miss') + '"><s style="width:' + Math.min(100, Math.round(r.take / Math.max(1, r.goal) * 100)) + '%"></s></div><em>Goal ' + money(r.goal) + '</em></div>' +
+    '<div class="rate"><b>' + r.stars.toFixed(1) + '</b><span class="stars">' + [1, 2, 3, 4, 5].map(k => '<i class="' + (k <= full ? 'f' : k === full + 1 && half ? 'h' : '') + '">★</i>').join('') + '</span><small>Stars</small></div></div>';
+  $('resTiles').innerHTML = [[r.served, 'Drinks served'], [r.perfect, 'Perfect pours'], [money(r.tips), 'Tips'], [r.safe, 'Safe rides home'], [r.waters, 'Waters poured'], [r.bestStreak || 0, 'Best streak']]
+    .map(([v, k]) => '<div><b>' + v + '</b><small>' + k + '</small></div>').join('');
+  /* the money, then the rest of the night behind a tap */
   const rows = [
-    ['Take', money(r.take)], ['Tips in that', money(r.tips)], ['Goal', money(r.goal)], ...(r.brideBonus ? [['The bride got home safe', '+' + money(r.brideBonus)]] : []), ...(r.wages ? [['Wages', '-' + money(r.wages)]] : []), ...(r.stock ? [['Stock poured', '-' + money(r.stock)]] : []), ...(r.rent ? [['Rent to Mrs. Petrakis', '-' + money(r.rent)]] : []), ...(r.rivalPull ? [[CONFIG.rival.name + ' kept', Math.round(r.rivalPull * 100) + '% of your crowd']] : []),
-    ['Drinks served', r.served], ...(r.food ? [['Plates of food', r.food]] : []), ['Perfect pours', r.perfect], ['Safe rides home', r.safe], ['Waters poured', r.waters],
-    ['Best perfect streak', r.bestStreak || 0], ...(r.kicked ? [['Trouble walked out', r.kicked]] : []), ...(r.brawls ? [['Brawls', r.brawls]] : []),
-    ...(r.fightsWon || r.fightsLost ? [['Fights won and lost', r.fightsWon + ' and ' + r.fightsLost]] : []), ...(r.lawsuit ? [['Lawsuit', '-' + money(r.lawsuit)]] : []), ...(r.myDrinks ? [['Your own drinks', r.myDrinks]] : []), ['Gave up waiting', r.gaveUp], ['Over-served', r.overServed], ['Turned away (full)', r.turned], ['Stars', r.stars.toFixed(1)],
+    ['Take', money(r.take)], ...(r.goalMet ? [['Goal bonus', '+' + money(r.bonus)]] : []), ...(r.brideBonus ? [['The bride got home safe', '+' + money(r.brideBonus)]] : []), ...(r.wages ? [['Wages', '-' + money(r.wages)]] : []), ...(r.stock ? [['Stock poured', '-' + money(r.stock)]] : []), ...(r.rent ? [['Rent to Mrs. Petrakis', '-' + money(r.rent)]] : []), ...(r.lawsuit ? [['Lawsuit', '-' + money(r.lawsuit)]] : []),
+  ];
+  const more = [
+    ...(r.rivalPull ? [[CONFIG.rival.name + ' kept', Math.round(r.rivalPull * 100) + '% of your crowd']] : []), ...(r.food ? [['Plates of food', r.food]] : []),
+    ...(r.kicked ? [['Trouble walked out', r.kicked]] : []), ...(r.brawls ? [['Brawls', r.brawls]] : []),
+    ...(r.fightsWon || r.fightsLost ? [['Fights won and lost', r.fightsWon + ' and ' + r.fightsLost]] : []), ...(r.myDrinks ? [['Your own drinks', r.myDrinks]] : []), ['Gave up waiting', r.gaveUp], ['Over-served', r.overServed], ['Turned away (full)', r.turned],
   ];
   /* CHEERS: the goal and the night's two asks */
   const lines = [{ text: 'Hit ' + money(r.goal), ok: r.goalMet }, ...r.asks];
@@ -442,10 +475,12 @@ function showResults() {
   $('resCheers').innerHTML = '<h4>' + r.cheers + (r.cheers === 1 ? ' cheer' : ' cheers') + ' tonight</h4>' + checklist(lines.map(l => ({ label: l.text, ok: l.ok }))) +
     '<small>' + chapterLabel(CONFIG, S.chap) + '. ' + cl.cheers + ' of ' + nx.unlock.cheers + ' cheers. ' + cl.nights + ' of ' + nx.unlock.nightsIn + ' nights.</small>';
   $('resRows').innerHTML = rows.map(([k, v]) => '<span>' + k + '</span><b>' + v + '</b>').join('');
+  $('resMoreRows').innerHTML = more.map(([k, v]) => '<span>' + k + '</span><b>' + v + '</b>').join('');
   $('resFeats').innerHTML = (r.feats || []).map(id => {
     const f = CONFIG.feats[id];
-    return '<div class="feat"><b>' + f.name + '</b><span>' + f.text + ' Unlocked: ' + unlockOf(id) + '.</span></div>';
+    return '<div class="feat"><i class="fi">★</i><div><b>' + f.name + '</b><span>' + f.text + ' Unlocked: ' + unlockOf(id) + '.</span></div></div>';
   }).join('');
+  $('results').scrollTop = 0; $('resMore').open = false;
   $('results').classList.add('on');
 }
 $('lockBtn').addEventListener('click', () => { command(S, 'lockup'); $('results').classList.remove('on'); });
@@ -556,6 +591,8 @@ function drawStory() {
   const C = CONFIG.story.cards[S.card], who = CONFIG.story.cast[C.who];
   el.dataset.card = S.card;
   $('storyWho').textContent = who.name;
+  $('storyPic').innerHTML = '<img alt="" data-snap="' + snap.personKey(vis.look, { shirt: who.shirt, pants: who.pants }) + '">';
+  snap.fill(el);
   $('storyRole').textContent = who.role;
   $('storyText').textContent = C.text;
   $('storyBtns').innerHTML = C.choices.map((c, i) => '<button class="btn' + (i ? ' ghost' : '') + '" data-pick="' + i + '"><span>' + c.label + '</span><small>' + fxChips(c) + '</small></button>').join('');
@@ -570,10 +607,18 @@ function closeCards() { for (const id of ['results', 'padCard', 'menu']) $(id).c
 let paused = false;
 /* the first night holds still until the page knows whether the opening plays (decideOpening, below) */
 let openingDecided = false, holdOpen = true;
-$('menuBtn').addEventListener('click', () => { paintAcct(); $('menu').classList.add('on'); $('scrim').classList.add('on'); paused = true; });
+$('menuBtn').addEventListener('click', () => { paintAcct(); paintMenuHead(); $('menu').classList.add('on'); $('scrim').classList.add('on'); paused = true; });
 $('closeMenu').addEventListener('click', () => { $('menu').classList.remove('on'); $('scrim').classList.remove('on'); paused = false; });
 const soundBtn = $('soundBtn');
-const soundLabel = () => { soundBtn.textContent = sound.muted ? 'Sound: off' : 'Sound: on'; };
+const soundLabel = () => { soundBtn.setAttribute('aria-pressed', sound.muted ? 'false' : 'true'); $('soundWord').textContent = sound.muted ? 'Off' : 'On'; };
+/* the menu's top: you, the pub's name, the night and the cash */
+function paintMenuHead() {
+  const L = S && S.layout;
+  $('menuPub').textContent = (L && L.name) || 'Your pub';
+  $('menuSub').textContent = S ? 'Night ' + S.no + ' · ' + money(cashNow(S)) : '';
+  $('menuPic').innerHTML = '<img alt="" data-snap="' + snap.personKey(ME_LOOK, { ...wearOpts(CONFIG, L && L.me), pants: 0x22252b }) + '">';
+  snap.fill($('menu'));
+}
 soundLabel();
 soundBtn.addEventListener('click', () => { sound.setMuted(!sound.muted); soundLabel(); });
 $('howBtn').addEventListener('click', () => { $('menu').classList.remove('on'); const h = $('how'); h.hidden = false; requestAnimationFrame(() => h.classList.add('on')); });
@@ -646,7 +691,7 @@ const deco = (() => {
   $('decoClose').addEventListener('click', () => api.close());
   const cash = () => cashNow(S);
   /* what a piece does to the room's vibe, as a short line: 'Sports +3, Dive +1' */
-  const VSHORT = { sports: 'Sports', dive: 'Dive', lounge: 'Lounge', pub: 'Pub', party: 'Party', wine: 'Wine', cocktail: 'Cocktail' };
+  const VSHORT = VIBE_WORD;
   const tagLine = (tags) => tags ? Object.keys(tags).map(t => VSHORT[t] + ' +' + tags[t]).join(', ') + '.' : '';
   /* a checklist: what it needs, ticked off */
   /* the vibe meter: what the room reads as, and who that draws */

@@ -102,6 +102,58 @@ function wear(S, ctx, slot, id) {
 }
 /* what a member pays a day, and how many fit a hole, in this chapter */
 export function membersOf(cfg, tier) { const M = cfg.members, t = (M.byTier || {})[tier] || {}; return { dues: t.dues || M.dues, perHole: t.perHole || M.perHole }; }
+/* RECRUITING. A saved crew, cleaned: who holds each job. And the candidates waiting, and the ads out. */
+const NAME = /^[A-Za-z .']{1,24}$/;
+function personOf(v, cfg) {
+  const R = cfg.recruit, n = (x, lo, hi) => (Number.isInteger(x) && x >= lo && x <= hi ? x : null);
+  if (!v || typeof v !== 'object' || typeof v.name !== 'string' || !NAME.test(v.name)) return null;
+  const spd = n(v.spd, 1, 5), att = n(v.att, 1, 5), pot = n(v.pot, 2, 10), fee = n(v.fee, 0, 1000000), look = n(v.look, 0, 999);
+  if (spd === null || att === null || pot === null || fee === null) return null;
+  return { name: v.name, look: look === null ? 0 : look, spd, att, pot, fee, up: R.strengths[v.up] ? v.up : '', down: R.flaws[v.down] ? v.down : '' };
+}
+export function crewOf(v, cfg) { const out = {}; if (v && typeof v === 'object') for (const k in v) { const p = cfg.economy.staff[k] ? personOf(v[k], cfg) : null; if (p) out[k] = p; } return out; }
+export function poolsOf(v, cfg) {
+  const out = {};
+  if (v && typeof v === 'object') for (const k in v) { const c = cfg.economy.staff[k] && v[k] && Array.isArray(v[k].c) ? v[k].c.slice(0, 8).map(x => personOf(x, cfg)).filter(Boolean) : []; if (c.length) out[k] = { c }; }
+  return out;
+}
+export function postsOf(v, cfg) { const out = {}; if (v && typeof v === 'object') for (const k in v) if (cfg.economy.staff[k] && cfg.recruit.methods.some(m => m.id === v[k])) out[k] = v[k]; return out; }
+/* the candidates an ad brings, from the course's own seed, the day and the job: the same list on the page and the server */
+export function candidates(cfg, seed, no, role, methodId) {
+  const R = cfg.recruit, m = R.methods.find(x => x.id === methodId), roles = Object.keys(cfg.economy.staff), T = cfg.tourney, out = [];
+  if (!m || !cfg.economy.staff[role]) return out;
+  const G = { rng: mixSeed(mixSeed(seed, 7331 + roles.indexOf(role) * 97), no * 31 + R.methods.indexOf(m)) }, ups = Object.keys(R.strengths), downs = Object.keys(R.flaws);
+  const stat = q => clamp(Math.round(1 + q * 0.4 + (rngNext(G) - 0.5) * 1.6), 1, 5);
+  let tries = 0;
+  for (let i = 0; i < m.n; i++) {
+    const q = m.q[0] + rngNext(G) * (m.q[1] - m.q[0]), spd = stat(q), att = stat(q);
+    let pot = clamp(Math.round(5 + q * 0.5 + (rngNext(G) - 0.5) * 1.5), 4, 10);
+    const up = rngNext(G) < 0.3 + 0.05 * q ? ups[Math.floor(rngNext(G) * ups.length)] : '', down = rngNext(G) < 0.75 - 0.06 * q ? downs[Math.floor(rngNext(G) * downs.length)] : '';
+    pot = clamp(pot + (up ? R.strengths[up].pot || 0 : 0) + (down ? R.flaws[down].pot || 0 : 0), 2, 10);
+    const fee = Math.round(cfg.economy.staff[role].cost * (0.4 + 0.12 * (spd + att) + 0.18 * (pot - 4)) * (1 + (down ? R.flaws[down].fee || 0 : 0)) / 5) * 5;
+    const name = T.first[Math.floor(rngNext(G) * T.first.length)] + ' ' + T.last[Math.floor(rngNext(G) * T.last.length)] + '.';
+    if (out.some(c => c.name === name) && tries++ < 40) { i--; continue; }   // no two candidates share a name
+    out.push({ name, look: Math.floor(rngNext(G) * 1000), spd, att, pot, fee, up, down });
+  }
+  return out;
+}
+/* how a hire works: their pace and beat to notice from level, stats and traits; `am` and `pm` are their pace by time of day */
+export function crewFx(S, cfg, role) {
+  const eco = cfg.economy, G = eco.grow, R = cfg.recruit, lv = S.staff[role] ? (S.staff[role] | 0) - 1 : 0, c = S.crew && S.crew[role];
+  const u = c && c.up ? R.strengths[c.up] : null, d = c && c.down ? R.flaws[c.down] : null, k = t => (u && u[t] || 0) + (d && d[t] || 0);
+  const pace = eco.staffSpeed * (1 + G.speed * lv) * (c ? 1 + R.spd * (c.spd - 3) : 1) * (1 + k('pace'));
+  return { pace, am: pace * (1 + k('am')), pm: pace * (1 + k('pm')), delay: Math.max(0.2, eco.staffDelayS * (1 - G.delay * lv) * (c ? 1 - R.att * (c.att - 3) : 1) * (1 + k('delay'))) };
+}
+function crewSet(S, cfg) { S.cx = {}; for (const role in cfg.economy.staff) S.cx[role] = crewFx(S, cfg, role); }
+/* is a job there to be worked: its place shows, is built, and its chapter has come */
+function jobOpen(S, cfg, role) {
+  const eco = cfg.economy;
+  for (const pid in eco.places) { const pl = eco.places[pid]; if (pl.hire !== role) continue;
+    return shown(S, cfg, pid) && (!pl.build || (S.pads[pl.build] && S.pads[pl.build].st === 'done')) && (!pl.chapter || tierRank(cfg, S.tierDay) >= tierRank(cfg, pl.chapter)); }
+  return false;
+}
+/* how far training can take whoever holds a job */
+export const potOf = (S, cfg, role) => (S.crew && S.crew[role] ? S.crew[role].pot : cfg.economy.grow.max);
 /* what the next level of training costs a hire at level l */
 export function trainCost(cfg, role, l) { let c = cfg.economy.staff[role].cost; for (let i = 0; i < l; i++) c *= cfg.economy.grow.train; return Math.round(c / 5) * 5; }
 export function milestonesOf(c, cfg) { return cfg.milestones.list.filter(m => milestoneOf(m, c, cfg).done).map(m => m.id); }
@@ -276,7 +328,7 @@ export function newCourse(cfg, map, seed) {
   return openStart({
     schema: cfg.schema, seed: seed | 0, name: 'Your Course', tier: 'muni',
     cash: cfg.economy.startCash, stars: cfg.stars.start, reviews: [], shiftsFiled: 0,
-    unlocks: {}, levels: {}, staff: {}, pg: 0, baskets: cfg.economy.rangeBaskets, layouts: {}, designs: {}, cleared: [], regs: {}, tourney: { next: 0, n: 0, last: 0 }, deco: [], brand: { name: '', club: 'orange', roof: 'green', wall: 'cream' }, shapes: {}, records: recordsOf(null), wardrobe: wardrobeOf(null, cfg), sits: { seen: [] }, members: 0, miles: [], work: {}, season: { sum: 0, days: 0 },
+    unlocks: {}, levels: {}, staff: {}, pg: 0, baskets: cfg.economy.rangeBaskets, layouts: {}, designs: {}, cleared: [], regs: {}, tourney: { next: 0, n: 0, last: 0 }, deco: [], brand: { name: '', club: 'orange', roof: 'green', wall: 'cream' }, shapes: {}, records: recordsOf(null), wardrobe: wardrobeOf(null, cfg), crew: {}, pools: {}, posts: {}, sits: { seen: [] }, members: 0, miles: [], work: {}, season: { sum: 0, days: 0 },
     holes: map.holes.map(h => ({ ord: h.ord, par: h.par, open: map.openAtStart.includes(h.ord),
       green: cfg.stars.greenStart, fairway: cfg.stars.fairwayStart }))
   }, cfg, map);
@@ -330,6 +382,7 @@ export function migrateCourse(c, cfg, map) {
   if (!c.sits || !Array.isArray(c.sits.seen)) c.sits = { seen: [] };   // and from before situations
   if (!(c.members >= 0)) c.members = 0;                                  // and from before members
   if (!Array.isArray(c.miles)) c.miles = milestonesOf(c, cfg);
+  c.crew = crewOf(c.crew, cfg); c.pools = poolsOf(c.pools, cfg); c.posts = postsOf(c.posts, cfg);   // and from before recruiting: old hires keep their jobs
   c.wardrobe = wardrobeOf(c.wardrobe, cfg);                              // and from before clothes
   if (!c.work || typeof c.work !== 'object') c.work = {};                  // and from before staff grew
   if (!c.season || typeof c.season !== 'object') { const d = (c.shiftsFiled | 0) % cfg.seasons.length; c.season = { sum: d * (Number(c.stars) || 0), days: d }; }   // and from before seasons: this one so far, at today's stars           // and from before milestones: what it has already reached pays nothing
@@ -425,8 +478,10 @@ export function feeOf(S, ctx) {
   return f * S.fx.feeAll + (S.pg >= cfg.economy.practiceMinCondition ? S.fx.practice : 0);
 }
 
+/* how long dawn lasts on a day: the first day's is a moment (config shift.day1) */
+export const dawnOf = (cfg, no) => (no === 1 ? cfg.shift.day1.dawnS : cfg.shift.dawnS);
 export function clockOf(S, cfg) {
-  const sh = cfg.shift, r = sh.tick, dawn = sh.dawnS * r, open = sh.openS * r;
+  const sh = cfg.shift, r = sh.tick, dawn = (S.dawnS || sh.dawnS) * r, open = sh.openS * r;
   let h;
   if (S.tick < dawn) h = sh.clockOpen - 1 + S.tick / dawn;
   else h = sh.clockOpen + Math.min(1, (S.tick - dawn) / open) * (sh.clockClose - sh.clockOpen);
@@ -444,7 +499,7 @@ export function startShift(course, cfg, map) {
     tick: 0, phase: 'dawn', done: false, debug: false,
     tgt: { tick: -1, v: [undefined, undefined, undefined, undefined, undefined, undefined] }, cfg, tier: course.tier, tierDay: course.tier, layouts: Object.assign({}, course.layouts), designs: Object.assign({}, course.designs), slow: {}, holes: null,
     cleared: (course.cleared || []).filter(id => (map.obstacles || []).some(o => o.id === id)), tidy: 0,
-    brand: brandOf(course.brand, cfg), wardrobe: wardrobeOf(course.wardrobe, cfg), miles: Array.isArray(course.miles) ? course.miles.slice() : [], records: recordsOf(course.records), shapes: shapesOf(course.shapes, cfg), members: course.members | 0, mods: { fee: 1, pat: 1, tip: 1 }, sit: null,
+    brand: brandOf(course.brand, cfg), wardrobe: wardrobeOf(course.wardrobe, cfg), crew: crewOf(course.crew, cfg), pools: poolsOf(course.pools, cfg), posts: postsOf(course.posts, cfg), cx: null, miles: Array.isArray(course.miles) ? course.miles.slice() : [], records: recordsOf(course.records), shapes: shapesOf(course.shapes, cfg), members: course.members | 0, mods: { fee: 1, pat: 1, tip: 1 }, sit: null,
     deco: (course.deco || []).filter(d => Array.isArray(d) && cfg.decor.kinds[d[0]]).map(d => [d[0], +d[1], +d[2]]),
     cash: course.cash, cash0: course.cash, goal: Math.round(goalFor(no, cfg) * cfg.economy.tiers[course.tier].goal / 10) * 10,
     stars: course.stars, stars0: course.stars, reviews: course.reviews.slice(),
@@ -460,6 +515,8 @@ export function startShift(course, cfg, map) {
     log: [], pending: []
   };
   S.rng = S.seed;
+  S.dawnS = dawnOf(cfg, no);
+  crewSet(S, cfg);
   S.holes = holesOf(map, S.layouts, S.designs, cfg, S.shapes);
   for (const h of S.holes) if (h.own && h.own.length) S.slow[h.ord] = designFx(h.own, cfg).slow;
   /* PACE: a round on the open holes takes at most roundS on the holes themselves, so a group that tees off by
@@ -476,7 +533,7 @@ export function startShift(course, cfg, map) {
   /* a tournament booked for today is the day's event (the random draw above still runs, so its stream is unchanged) */
   S.tourney = Object.assign({ next: 0, n: 0, last: 0 }, course.tourney);
   if (S.tourney.next === no) S.event = 'tourney';
-  for (const h of course.holes) if (h.open) { S.greens[h.ord] = S.event === 'rain' ? clamp(h.green - ev.rain.greens, 0, 100) : h.green; S.mow[h.ord] = 0; S.teeQ[h.ord] = []; S.busy[h.ord] = 0; }
+  for (const h of course.holes) if (h.open) { S.greens[h.ord] = S.event === 'rain' ? clamp(h.green - ev.rain.greens, 0, 100) : no === 1 && h.green < sh.day1.green ? sh.day1.green : h.green; S.mow[h.ord] = 0; S.teeQ[h.ord] = []; S.busy[h.ord] = 0; }
   if (S.event === 'rain' && S.pg > 0) S.pg = clamp(S.pg - ev.rain.greens, 0, 100);
   for (const id in cfg.economy.pads) {
     const u = course.unlocks[id];
@@ -492,7 +549,8 @@ export function startShift(course, cfg, map) {
     * (1 + cfg.economy.upgrades.parking.bookings * extra(S, cfg, 'parking')) * (S.event === 'outing' ? 1 + ev.outing.bookings : 1) * (1 + cfg.economy.tiers[S.tierDay].bookings)
     * rivalPull(cfg, course.stars, S.rival) * (S.event === 'sale' ? 1 - ev.sale.bookings : 1) * (S.event === 'tourney' ? cfg.tourney.groups : 1)));
   const span = (sh.lastTeeS - sh.firstTeeS) / Math.max(1, n - 1);
-  for (let i = 0; i < n; i++) addGroup(S, cfg, Math.round((sh.dawnS + sh.firstTeeS + span * i + (rngNext(S) - 0.5) * span * 0.4) * r));
+  for (let i = 0; i < n; i++) addGroup(S, cfg, Math.round((S.dawnS + sh.firstTeeS + span * i + (rngNext(S) - 0.5) * span * 0.4) * r));
+  if (no === 1 && S.groups.length) { S.groups[0].arrive = 1; S.groups[0].adv = 1; }   // day one: the first group is walking in as you arrive
   if (no <= g.gentleDays) for (const q of S.groups) if (q.pace === 'verySlow') q.pace = 'slow';
   const odds = cfg.economy.tiers[S.tierDay].typeOdds || g.typeOdds;
   if (no > g.gentleDays) for (const q of S.groups) { q.type = rngPick(R2, odds); q.pm = g.types[q.type].patience; }
@@ -574,7 +632,7 @@ export function step(S, ctx) {
   const cfg = ctx.cfg, sh = cfg.shift, r = sh.tick, dt = 1 / r;
   while (S.pending.length && S.pending[0][0] <= S.tick) applyCommand(S, S.pending.shift(), ctx);
 
-  const dawnEnd = sh.dawnS * r, openEnd = dawnEnd + sh.openS * r;
+  const dawnEnd = S.dawnS * r, openEnd = dawnEnd + sh.openS * r;
   if (S.phase === 'dawn' && S.tick >= dawnEnd) S.phase = 'open';
   if (S.phase === 'open' && S.tick >= openEnd) { S.phase = 'closing'; if (S.sit && S.sit.pick < 0) choose(S, ctx, 0, true); }   // an open situation takes its first choice at close
 
@@ -877,10 +935,27 @@ export function placeCard(S, ctx, pid) {
       const l = levelOf(S, cfg, id), full = l >= eco.upgradeMax, cost = full ? 0 : upgradeCost(cfg, id, l);
       items.push({ kind: 'up', id, name: eco.upgrades[id].name, level: l, max: eco.upgradeMax, cost, can: !full && S.cash >= cost, done: full });
     }
-    if (pl.hire) { const h = eco.staff[pl.hire], has = !!S.staff[pl.hire]; items.push({ kind: 'hire', id: pl.hire, name: h.name, cost: has ? 0 : h.cost, can: !has && S.cash >= h.cost, done: has });
-      /* a hire on the job can be trained, once experience has taken them as far as it will */
-      if (has) { const G = eco.grow, l = S.staff[pl.hire] | 0, full = l >= G.max, cost = trainCost(cfg, pl.hire, l), ready = l >= G.xpMax;
-        items.push({ kind: 'train', id: pl.hire, name: h.name, level: l, max: G.max, cost: full ? 0 : cost, locked: !ready, can: ready && !full && S.cash >= cost, done: full }); } }
+    if (pl.hire) {
+      const role = pl.hire, h = eco.staff[role], has = !!S.staff[role], who = S.crew[role] || null, pool = S.pools[role], posted = S.posts[role], R = cfg.recruit;
+      /* who holds the job, and their training (bought, up to their own potential) */
+      if (has) {
+        items.push({ kind: 'hire', id: role, name: who ? who.name + ' · ' + h.name : h.name, cost: 0, can: false, done: true, who });
+        const l = S.staff[role] | 0, top = potOf(S, cfg, role), full = l >= top, cost = trainCost(cfg, role, l);
+        items.push({ kind: 'train', id: role, name: who ? who.name : h.name, level: l, max: top, cost: full ? 0 : cost, locked: false, can: !full && S.cash >= cost, done: full });
+        /* MOVE OR LET GO (the owner, 2026-12-03): to any other job that is open on the course, swapping with whoever holds
+           it; they keep their training. Or let them go, and the job is empty again. */
+        for (const r2 in eco.staff) if (r2 !== role && jobOpen(S, cfg, r2)) items.push({ kind: 'move', id: role + ':' + r2, name: 'Move to ' + eco.staff[r2].name, cost: 0, can: true, done: false, role, to: r2, swap: !!S.staff[r2], choice: true });
+        items.push({ kind: 'fire', id: role, name: 'Let ' + (who ? who.name : 'them') + ' go', cost: 0, can: true, done: false, role, choice: true });
+      }
+      /* RECRUITING: candidates waiting are hired (or sent home); else an ad is out; else post the job by a method */
+      if (pool) {
+        let low = 0; pool.c.forEach((c, k) => { if (c.fee < pool.c[low].fee) low = k; });
+        pool.c.forEach((c, k) => items.push({ kind: 'cand', id: role + ':' + k, name: c.name, cost: c.fee, can: S.cash >= c.fee, done: false, who: c, role, job: h.name, replaces: has, choice: has || k !== low }));
+        items.push({ kind: 'pass', id: role, name: 'Send them home', cost: 0, can: true, done: false, role, choice: true });
+      } else if (posted) items.push({ kind: 'post', id: role + ':' + posted, name: 'Candidates for ' + h.name, cost: 0, can: false, done: true, role, waiting: true });
+      else { let first = true; for (const m of R.methods) { if (tierRank(cfg, S.tierDay) < tierRank(cfg, m.tier)) continue;
+        items.push({ kind: 'post', id: role + ':' + m.id, name: m.name, cost: m.cost, can: S.cash >= m.cost, done: false, role, job: h.name, n: m.n, replaces: has, choice: has || !first }); first = false; } }
+    }
     if (pl.tier) {
       /* the next chapter: it needs the holes open and the stars, then the price */
       for (const id in eco.tiers) {
@@ -979,9 +1054,27 @@ function buy(S, ctx, kind, id) {
   } else if (kind === 'train') {
     S.staff[id] = (S.staff[id] | 0) + 1; S.tally.upgrades++;
     if (ctx.fx) ctx.fx('train', card.x, card.y, id);
-  } else {
-    S.staff[id] = 1; S.tally.hires++;
-    if (ctx.fx) ctx.fx('hire', card.x, card.y, id);
+    crewSet(S, cfg);
+  } else if (kind === 'move') {
+    const a = it.role, b = it.to, la = S.staff[a], lb = S.staff[b], ca = S.crew[a], cb = S.crew[b];
+    if (lb) { S.staff[a] = lb; if (cb) S.crew[a] = cb; else delete S.crew[a]; } else { delete S.staff[a]; delete S.crew[a]; }
+    S.staff[b] = la; if (ca) S.crew[b] = ca; else delete S.crew[b];
+    crewSet(S, cfg);
+    if (ctx.fx) ctx.fx('moved', card.x, card.y, b);
+  } else if (kind === 'fire') {
+    delete S.staff[it.role]; delete S.crew[it.role];
+    crewSet(S, cfg);
+    if (ctx.fx) ctx.fx('fired', card.x, card.y, it.role);
+  } else if (kind === 'post') {
+    S.posts[it.role] = id.slice(id.indexOf(':') + 1);
+    if (ctx.fx) ctx.fx('post', card.x, card.y, it.role);
+  } else if (kind === 'pass') {
+    delete S.pools[it.role];
+  } else if (kind === 'cand') {
+    /* hired: the job is theirs at level 1 (whoever held it leaves, and their training with them) */
+    S.staff[it.role] = 1; S.crew[it.role] = Object.assign({}, it.who); delete S.pools[it.role]; S.tally.hires++;
+    crewSet(S, cfg);
+    if (ctx.fx) ctx.fx('hire', card.x, card.y, it.role);
   }
   S.padList = padsOf(S, cfg, ctx.map, false);
 }
@@ -1025,10 +1118,12 @@ function hireList(ctx) {
   return ctx.hireList;
 }
 function hires(S, ctx, dt) {
-  const eco = ctx.cfg.economy, list = hireList(ctx), golfers = S.phase === 'open' || S.phase === 'closing';
+  const eco = ctx.cfg.economy, list = hireList(ctx), golfers = S.phase === 'open' || S.phase === 'closing', RC = ctx.cfg.recruit, sh = ctx.cfg.shift;
+  const t0 = S.dawnS * sh.tick, hour = S.tick < t0 ? sh.clockOpen - 1 : S.phase === 'open' ? sh.clockOpen + (S.tick - t0) / (sh.openS * sh.tick) * (sh.clockClose - sh.clockOpen) : sh.clockClose;
   for (let h = 0; h < list.length; h++) {
     const role = list[h].role, id = list[h].id;
-    if (!S.staff[role]) continue;
+    /* once the gates close every station looks after the last groups by itself (config shift.closeSpeed), hired or not */
+    if (!S.staff[role] && !(S.phase === 'closing' && id !== 'mow' && id !== 'range')) continue;
     if (!golfers && id !== 'mow' && id !== 'range') continue;     // nobody to serve: every other station is idle
     if (id === 'mow') {
       /* the greenskeeper cuts at dawn, one green at a time, and never quite as well as you */
@@ -1045,8 +1140,8 @@ function hires(S, ctx, dt) {
       const sid = j ? list[h].also : id;
       if (!ringAt(S, ctx.map, sid) || !ringCan(S, ctx, sid, true)) { S.auto[sid] = 0; continue; }
       S.auto[sid] += dt;
-      const lv = (S.staff[role] | 0) - 1, G = eco.grow;   /* a hire who has grown notices sooner and works faster */
-      if (S.auto[sid] >= eco.staffDelayS * (1 - G.delay * lv) + ringSecs(S, ctx.cfg, sid) / (eco.staffSpeed * (1 + G.speed * lv))) { S.auto[sid] = 0; ringDo(S, ctx, sid); }
+      const x = S.cx[role];   /* their pace by the time of day, and their beat to notice (crewFx) */
+      if (S.auto[sid] >= x.delay + ringSecs(S, ctx.cfg, sid) / (hour < RC.amEnd ? x.am : hour >= RC.pmStart ? x.pm : x.pace)) { S.auto[sid] = 0; ringDo(S, ctx, sid); }
     }
   }
 }
@@ -1326,7 +1421,7 @@ function choose(S, ctx, i, auto) {
   if (f.reviews) { for (const v of f.reviews) S.reviews.push(v); S.stars = starsOf(S.reviews, cfg); }
   for (const k of ['fee', 'pat', 'tip']) if (f[k]) S.mods[k] *= f[k];
   if (f.love && sit.reg && S.regs[sit.reg]) S.regs[sit.reg].love = clamp(S.regs[sit.reg].love + f.love, 0, 100);
-  if (f.fire && S.staff[f.fire]) delete S.staff[f.fire];
+  if (f.fire && S.staff[f.fire]) { delete S.staff[f.fire]; delete S.crew[f.fire]; crewSet(S, S.cfg); }
   if (f.baskets !== undefined) S.baskets = f.baskets;
   applyLevels(S, cfg);
   if (ctx.fx) ctx.fx('chose', 0, 0, i);
@@ -1525,11 +1620,14 @@ export function endShift(S, ctx, course) {
   };
   const next = JSON.parse(JSON.stringify(course));
   next.levels = Object.assign({}, S.levels); next.staff = Object.assign({}, S.staff);
-  /* EXPERIENCE: every hire on the job a day counts it; every xpDays days they grow a level, up to xpMax */
-  { const G = cfg.economy.grow, work = Object.assign({}, course.work); result.promoted = [];
-    for (const role in S.staff) { if (!course.staff || !course.staff[role]) continue;   // hired today: tomorrow is their first day
-      work[role] = (work[role] | 0) + 1;
-      if (work[role] % G.xpDays === 0 && (next.staff[role] | 0) < G.xpMax) { next.staff[role] = (next.staff[role] | 0) + 1; result.promoted.push(role); } }
+  /* RECRUITING: who holds each job; the ads out today bring their candidates tomorrow morning */
+  next.crew = {}; for (const k in S.crew) if (S.staff[k]) next.crew[k] = Object.assign({}, S.crew[k]);
+  next.pools = {}; for (const k in S.pools) next.pools[k] = { c: S.pools[k].c.map(c => Object.assign({}, c)) };
+  for (const k in S.posts) next.pools[k] = { c: candidates(cfg, S.seed, S.no, k, S.posts[k]) };
+  next.posts = {};
+  /* days on the job, kept for each hire (a level is bought with training, not earned by time: the owner, 2026-12-03) */
+  { const work = Object.assign({}, course.work); result.promoted = [];
+    for (const role in S.staff) if (course.staff && course.staff[role]) work[role] = (work[role] | 0) + 1;
     next.work = work; }
   next.pg = S.pg < 0 ? 0 : clamp(S.pg - cfg.stars.greenDecay, 0, 100);
   next.baskets = S.staff.range_hand ? cfg.economy.rangeBaskets : S.baskets;
@@ -1595,7 +1693,7 @@ export function endShift(S, ctx, course) {
   }
   /* Canonical: a course that came back from the database has its keys in another order. */
   result.checksum = checksum(JSON.stringify([result, next.cash, next.stars, Object.keys(next.unlocks).sort().map(k => [k, next.unlocks[k]]), Object.keys(next.levels).sort().map(k => [k, next.levels[k]]), Object.keys(next.staff).sort().map(k => [k, next.staff[k]]), Object.keys(next.work).sort().map(k => [k, next.work[k]]), next.pg, next.baskets,
-    next.holes.map(h => [h.ord, h.open, h.par, h.green, h.fairway]), Object.keys(next.layouts).sort().map(k => [k, next.layouts[k]]), next.tier, Object.keys(next.designs).sort().map(k => [k, next.designs[k]]), next.cleared.slice().sort(), Object.keys(next.regs).sort().map(k => [k, next.regs[k].n, next.regs[k].love, next.regs[k].off]), [next.tourney.next, next.tourney.n, next.tourney.last], next.deco, [next.brand.name, next.brand.club, next.brand.roof, next.brand.wall], Object.keys(next.wardrobe.wear).sort().map(k => [k, next.wardrobe.wear[k]]), next.wardrobe.owned.slice().sort(), Object.keys(next.shapes).sort().map(k => [k, next.shapes[k]]), next.sits.seen.map(v => v.join(':')), next.members, next.miles.slice().sort(), [next.season.sum, next.season.days, next.records.seasons | 0, next.records.coty | 0], [next.records.cash, next.records.rounds, next.records.golfers, next.records.aces, next.records.wins, next.records.streak, next.records.best, next.records.tourneys, next.records.stars, Object.keys(next.records.low).sort().map(k => [k, next.records.low[k]])]]));
+    next.holes.map(h => [h.ord, h.open, h.par, h.green, h.fairway]), Object.keys(next.layouts).sort().map(k => [k, next.layouts[k]]), next.tier, Object.keys(next.designs).sort().map(k => [k, next.designs[k]]), next.cleared.slice().sort(), Object.keys(next.regs).sort().map(k => [k, next.regs[k].n, next.regs[k].love, next.regs[k].off]), [next.tourney.next, next.tourney.n, next.tourney.last], next.deco, [next.brand.name, next.brand.club, next.brand.roof, next.brand.wall], Object.keys(next.wardrobe.wear).sort().map(k => [k, next.wardrobe.wear[k]]), next.wardrobe.owned.slice().sort(), Object.keys(next.shapes).sort().map(k => [k, next.shapes[k]]), next.sits.seen.map(v => v.join(':')), next.members, JSON.stringify(Object.keys(next.crew).sort().map(k => [k, next.crew[k]])), JSON.stringify(Object.keys(next.pools).sort().map(k => [k, next.pools[k].c])), next.miles.slice().sort(), [next.season.sum, next.season.days, next.records.seasons | 0, next.records.coty | 0], [next.records.cash, next.records.rounds, next.records.golfers, next.records.aces, next.records.wins, next.records.streak, next.records.best, next.records.tourneys, next.records.stars, Object.keys(next.records.low).sort().map(k => [k, next.records.low[k]])]]));
   return { result, course: next };
 }
 
@@ -1691,15 +1789,15 @@ export function goalOf(S, ctx) {
     const list = shopList(S, ctx), buyIt = it => ({ key: 'buy:' + it.kind + ':' + it.id + ':' + (it.level || 0), text: 'After hours. Open the ' + it.place + ' pad.', x: it.x, y: it.y, act: 'buy', kind: it.kind, id: it.id });
     /* the next big thing is a hire or a building. Buy it when you can; until then only small levels,
        so the cash for it is not frittered away (eco.saveShare of its price is the most a level may cost). */
-    const big = list.find(it => !it.done && !it.locked && it.kind !== 'up' && it.kind !== 'tourney' && !(it.kind === 'clear' && !it.blocks));   // tidying the rough and hosting a tournament are the player's choice, not a next step
+    const big = list.find(it => !it.done && !it.locked && !it.choice && it.kind !== 'up' && it.kind !== 'train' && it.kind !== 'tourney' && !(it.kind === 'clear' && !it.blocks));   // tidying the rough and hosting a tournament are the player's choice, not a next step
     if (big && big.can) return buyIt(big);
-    for (const it of list) if (it.can && it.kind === 'up' && (!big || it.cost <= big.cost * eco.saveShare)) return buyIt(it);
+    for (const it of list) if (it.can && (it.kind === 'up' || it.kind === 'train') && (!big || it.cost <= big.cost * eco.saveShare)) return buyIt(it);
     if (S.plot && S.plot.left > 0) return { key: 'mower2', text: 'After hours. Take the mower to hole ' + S.plot.ord + '.', x: S.mower.x, y: S.mower.y };
-    if (big) return { key: 'end', text: 'After hours. ' + money(big.cost - S.cash) + ' to go for ' + (big.kind === 'clear' ? 'clearing the ' + big.name.replace(/^Clear (the )?/, '').toLowerCase() : 'the ' + big.name) + '. End the day.', x: p.x, y: p.y, act: 'end' };
+    if (big) return { key: 'end', text: 'After hours. ' + money(big.cost - S.cash) + ' to go for ' + (big.kind === 'clear' ? 'clearing the ' + big.name.replace(/^Clear (the )?/, '').toLowerCase() : big.kind === 'post' ? 'a ' + big.job + ' ad' : big.kind === 'cand' ? 'hiring ' + big.name : 'the ' + big.name) + '. End the day.', x: p.x, y: p.y, act: 'end' };
     return { key: 'end', text: 'After hours. End the day.', x: p.x, y: p.y, act: 'end' };
   }
   if (S.plot && S.plot.left > 0 && S.phase === 'dawn') return { key: 'mower2', text: 'Take the mower to hole ' + S.plot.ord + '.', x: S.mower.x, y: S.mower.y };
-  if (S.phase === 'dawn' && !S.staff.greenskeeper) {
+  if (S.phase === 'dawn' && !S.staff.greenskeeper && S.no > 1) {
     for (const ord of S.open) if (S.greens[ord] < 100) return { key: 'mower', text: 'Greens need a cut. Walk to the mower.', x: S.mower.x, y: S.mower.y };
   }
   for (const g of S.groups) if (g.st === 'toTee' && g.hi === 0 && !S.staff.starter) { const two = g.s !== ctx.route.starts[0], at = two ? ring2(S, map) : map.teeRing; return { key: 'totee' + (two ? 2 : ''), text: 'A group is walking to tee ' + g.ord + '. Meet them.', x: at.x, y: at.y }; }
@@ -1719,7 +1817,7 @@ export function shopList(S, ctx) {
   for (const pid in ctx.cfg.economy.places) {
     if (!shown(S, ctx.cfg, pid)) continue;
     const card = placeCard(S, ctx, pid);
-    for (const it of card.items) { if (it.kind === 'layout') continue;   // a rebuild is a choice made at the hole, not a next step
+    for (const it of card.items) { if (it.kind === 'layout' || it.kind === 'move' || it.kind === 'fire' || it.kind === 'pass') continue;   // a rebuild, a move and a goodbye are choices made at the place, not next steps
       it.place = card.name; it.pid = pid; it.x = card.x; it.y = card.y; out.push(it); }
   }
   for (const o of ctx.map.obstacles || []) {

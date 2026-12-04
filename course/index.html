@@ -239,6 +239,8 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 #resReg{margin:0 0 14px;font-size:14px;text-align:left}
 #resReg p{margin:0 0 6px;line-height:1.3;color:var(--ink);background:#fff;border:2px solid rgba(23,61,37,.14);border-radius:12px;padding:8px 12px}
 #resReg b{margin-right:4px;font-weight:900}
+#resReg p{overflow:hidden}
+#resReg img{float:left;width:40px;height:40px;margin:0 10px 0 0;border-radius:10px;border:2px solid var(--deep);background:#cfe8c6;object-fit:cover}
 #resReg .good b{color:var(--ok)}
 #resReg .bad b{color:var(--bad)}
 #resReg .story{background:var(--gold);border-color:var(--deep);box-shadow:0 3px 0 var(--deep)}
@@ -284,6 +286,31 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 #resRec p.sit{background:#fff;color:var(--ink)}
 #brand{margin:10px 0 0;text-align:left}
 #gear{margin:10px 0 0;text-align:left}
+/* ONE PERSON A PAGE (the owner, 2026-12-03): candidates and staff are paged through, arrows either side of the count */
+#crew .pager{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+#crew .pager h2{margin:0;font-size:20px;text-align:center;flex:1}
+#crew .pager .round{width:44px;height:44px;border-radius:50%;background:var(--cream);color:var(--deep);font-size:16px;flex:none}
+#crew .pager .round:disabled{opacity:.3}
+#crew .who{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;border-bottom:3px solid var(--deep);padding-bottom:8px}
+#crew .who b{display:block;font:24px var(--display);color:var(--deep);line-height:1.1}
+#crew .who span{font-size:14px;color:rgba(13,36,21,.7)}
+#crew .fee{text-align:right}
+#crew .fee b{font-size:22px}
+#crew .sheet2{display:grid;grid-template-columns:112px 1fr;gap:14px;align-items:center;margin:14px 0 8px}
+#crew .face{aspect-ratio:1;border-radius:18px;border:3px solid var(--deep);background:#cfe8c6;overflow:hidden}
+#crew .face svg,#crew .face img{display:block;width:100%;height:100%;object-fit:cover}
+#crew dl{margin:0;display:grid;gap:7px}
+#crew dl div{display:grid;grid-template-columns:86px 1fr 24px;align-items:center;gap:8px}
+#crew dt{font-weight:700;color:var(--deep);font-size:14px}
+#crew dd{margin:0;font:18px var(--display);color:var(--deep);text-align:right}
+#crew .pips{display:flex;gap:3px}
+#crew .pips i{flex:1;height:9px;border-radius:5px;background:rgba(13,36,21,.14)}
+#crew .pips i.on{background:var(--flag)}
+#crewTraits{margin:6px 0 0;font-size:14px;color:var(--deep);min-height:2.6em}
+#crewTraits b{display:block}
+#crewActs{display:flex;flex-direction:column;gap:8px;margin:12px 0 6px}
+#crewActs .btn small{display:block;font-weight:600;opacity:.9}
+#crewSay{margin:6px 0 10px;text-align:center;font:17px var(--display);color:var(--fair)}
 #backs{margin:10px 0 0;text-align:left}
 #backs p{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 8px;color:var(--deep);font-size:14px}
 #whichChoices{display:flex;flex-direction:column;gap:10px;margin:12px 0}
@@ -307,6 +334,9 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 #regs .reg b{font:18px var(--display);color:var(--deep)}
 #regs .reg i{font-style:normal;color:var(--flag);letter-spacing:1px;align-self:center}
 #regs .reg span{grid-column:1 / -1;font-size:13px;color:var(--ink2)}
+#regs .reg.pic{grid-template-columns:52px 1fr auto}
+#regs .reg.pic img{grid-row:1 / span 2;width:52px;height:52px;border-radius:12px;border:2px solid var(--deep);background:#cfe8c6;object-fit:cover}
+#regs .reg.pic span{grid-column:2 / -1}
 #debug{position:fixed;left:8px;bottom:calc(var(--sb) + 76px);z-index:7;display:none;background:rgba(34,48,58,.86);color:#fff;border-radius:14px;padding:8px;font:600 12px ui-monospace,monospace;max-width:230px}
 #debug button{min-width:44px;min-height:44px;margin:2px;border:0;border-radius:10px;background:#fff;color:var(--ink);font:800 13px var(--text)}
 #debug pre{margin:4px 2px 0;white-space:pre-wrap}
@@ -443,6 +473,17 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
   <p id="xMsg"></p>
   <button class="btn small" id="xDone" type="button">Done</button>
 </div>
+<div id="crew" class="veil" role="dialog" aria-modal="true" aria-labelledby="crewHead">
+  <div class="card">
+    <div class="pager"><button class="round" id="crewPrev" type="button" aria-label="Previous">&#9664;</button><h2 id="crewHead"></h2><button class="round" id="crewNext" type="button" aria-label="Next">&#9654;</button></div>
+    <div class="who"><div><b id="crewName"></b><span id="crewJob"></span></div><div class="fee"><span id="crewFeeK"></span><b id="crewFee"></b></div></div>
+    <div class="sheet2"><div class="face" id="crewFace"></div><dl id="crewStats"></dl></div>
+    <p id="crewTraits"></p>
+    <div id="crewActs"></div>
+    <p id="crewSay"></p>
+    <button class="btn plain small" id="closeCrew" type="button">Back</button>
+  </div>
+</div>
 <div id="which" class="veil" role="dialog" aria-modal="true" aria-labelledby="whichHead">
   <div class="card">
     <h2 id="whichHead">Which course?</h2>
@@ -491,6 +532,7 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
     </div>
     <button class="btn plain small" id="gearBtn" type="button">Your golfer</button>
     <div id="gear" hidden></div>
+    <button class="btn plain small" id="staffBtn" type="button">Your staff</button>
     <button class="btn plain small" id="regsBtn" type="button">Your regulars</button>
     <div id="regs" hidden></div>
     <button class="btn plain small" id="howBtn" type="button">How to play</button>
@@ -514,6 +556,6 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=76"></script>
+<script type="module" src="main.js?v=82"></script>
 </body>
 </html>

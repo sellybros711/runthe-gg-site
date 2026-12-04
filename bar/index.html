@@ -293,8 +293,9 @@ body.decorating #goal{bottom:auto;top:calc(var(--st) + 66px)}
 .item .sw{width:44px;height:44px;border-radius:12px}
 .item .ic{width:44px;height:44px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,rgba(255,220,170,.2),rgba(0,0,0,.25));box-shadow:inset 0 0 0 1px rgba(255,220,170,.12)}
 .item .ic svg{width:28px;height:28px}
-.item em.price{display:inline-flex;align-items:center;gap:4px;flex:none;min-height:34px;padding:0 13px;border-radius:999px;font:900 13.5px system-ui,sans-serif;white-space:nowrap}
-.item em.price svg{width:15px;height:15px}
+.item em.price,#padPrice{display:inline-flex;align-items:center;gap:4px;flex:none;min-height:34px;padding:0 13px;border-radius:999px;font:900 13.5px system-ui,sans-serif;white-space:nowrap}
+.item em.price svg,#padPrice svg{width:15px;height:15px}
+#padPrice{font-style:normal}
 .price.buy{background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 3px 8px rgba(0,0,0,.3)}
 .price.done{background:rgba(95,211,138,.16);color:#8ee6a8;box-shadow:inset 0 0 0 1px rgba(95,211,138,.35)}
 .price.cant{background:rgba(255,230,190,.08);color:var(--ink2)}
@@ -487,6 +488,86 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 .btn,.tile,.item,.bub,.tag,#decoTabs button,.lines .ln,#asks,#menuBtn,#meBtn,#dumpBtn{transition:transform .09s ease-out,filter .09s}
 .btn:active,.tile:active,.item:active:not(.locked),.bub:active,.tag:active,#decoTabs button:active,.lines .ln:active,#asks:active,#menuBtn:active,#meBtn:active,#dumpBtn:active{transform:scale(.95);filter:brightness(1.12)}
 .acct{font:750 13px/1.4 system-ui,sans-serif;color:var(--ink2);margin:-4px 0 12px}
+/* THE CARDS AS APP SHEETS: the after hours look (a grab handle, a small amber line over a big title, tiles, pills) */
+.card.sheet{background:linear-gradient(180deg,rgba(46,30,22,.95),rgba(24,15,11,.97));border:1px solid rgba(255,220,170,.16);padding:8px 16px 14px;box-shadow:0 -10px 40px rgba(0,0,0,.45)}
+.card.sheet .grab{display:block;width:42px;height:5px;border-radius:3px;background:rgba(255,230,190,.28);margin:0 auto 10px}
+.card .eb{display:block;font:900 10.5px system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--amber2);opacity:.85}
+.card h2{letter-spacing:-.01em}
+.card .sh{margin:14px 2px 2px;font:900 11.5px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--amber2)}
+.card .btns.stick{position:sticky;bottom:-14px;margin:12px -16px -14px;padding:10px 16px 14px;background:linear-gradient(180deg,rgba(24,15,11,0),rgba(24,15,11,.97) 30%)}
+.cPic{flex:none;width:64px;height:64px;border-radius:20px;overflow:hidden;background:radial-gradient(circle at 50% 35%,rgba(255,207,122,.35),rgba(255,179,71,.08) 70%);box-shadow:inset 0 0 0 1px rgba(255,220,170,.18)}
+.cPic img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}.cPic img.on{opacity:1}
+/* the night's card */
+#resTitle{font-size:28px;margin-top:2px}
+#results.won #resTitle{color:var(--amber2)}
+#resLine{margin-bottom:10px}
+.hero{display:flex;align-items:center;gap:14px;padding:14px;border-radius:20px;background:linear-gradient(180deg,rgba(255,207,122,.16),rgba(255,179,71,.05));box-shadow:inset 0 0 0 1px rgba(255,220,170,.16)}
+.hero .big{flex:1;min-width:0}
+.hero .big small{display:block;font:850 11px system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
+.hero .big b{display:block;font:950 38px/1.05 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
+.hero .bar{height:8px;border-radius:4px;background:rgba(255,230,190,.12);margin:8px 0 4px;overflow:hidden}
+.hero .bar s{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--amber),var(--amber2))}
+.hero .bar.miss s{background:linear-gradient(90deg,#c0583a,#e08a5a)}
+.hero .big em{font:800 12px system-ui,sans-serif;font-style:normal;color:var(--ink2)}
+.hero .rate{flex:none;text-align:center}
+.hero .rate b{display:block;font:950 28px/1 system-ui,sans-serif;color:var(--amber2)}
+.hero .rate .stars{display:block;font-size:13px;margin-top:4px;letter-spacing:1px}
+.hero .rate small{display:block;font:850 10.5px system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);margin-top:3px}
+#resTiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px}
+#resTiles div{border-radius:16px;padding:10px 8px;text-align:center;background:rgba(255,230,190,.07);box-shadow:inset 0 0 0 1px rgba(255,220,170,.1)}
+#resTiles b{display:block;font:950 22px/1.1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#resTiles small{display:block;font:800 11px/1.2 system-ui,sans-serif;color:var(--ink2);margin-top:3px}
+#resCheers{margin-top:10px;padding:12px;border-radius:16px;background:rgba(255,230,190,.06)}
+#resCheers .needs{gap:6px}
+#resCheers .needs i{border-radius:999px;padding:3px 9px;background:rgba(255,230,190,.08)}
+#resFeats .feat{display:flex;gap:10px;align-items:center;margin:10px 0 0}
+#resFeats .feat .fi{flex:none;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608;box-shadow:0 3px 10px rgba(255,160,60,.35)}
+#results .rows{margin:6px 2px 4px}
+#resMore{margin:8px 0 0;border-radius:14px;background:rgba(255,230,190,.06)}
+#resMore summary{cursor:pointer;list-style:none;padding:12px 14px;font:850 14px system-ui,sans-serif;color:var(--ink)}
+#resMore summary::-webkit-details-marker{display:none}
+#resMore summary::after{content:'›';float:right;color:var(--amber2);transition:transform .2s}
+#resMore[open] summary::after{transform:rotate(90deg)}
+#resMore .rows{margin:0;padding:0 14px 12px}
+/* the morning */
+#story .who{flex-direction:row;align-items:center;gap:12px;margin-bottom:10px}
+#story .who > span:last-child{display:flex;flex-direction:column;min-width:0;font:inherit;text-transform:none;letter-spacing:0;color:var(--ink)}
+#story .who #storyRole{font:800 12px system-ui,sans-serif;color:var(--ink2);text-transform:none;letter-spacing:0}
+#story .who .eb{font-size:10.5px}
+#storyText{position:relative;padding:12px 14px;border-radius:18px;background:rgba(255,243,223,.1);box-shadow:inset 0 0 0 1px rgba(255,220,170,.14)}
+#storyText::before{content:'';position:absolute;left:24px;top:-7px;width:14px;height:14px;transform:rotate(45deg);background:rgba(58,42,34,1);box-shadow:-1px -1px 0 rgba(255,220,170,.14)}
+#storyBtns .btn{position:relative;padding-right:36px}
+#storyBtns .btn::after{content:'›';position:absolute;right:14px;top:50%;transform:translateY(-50%);font:900 24px system-ui,sans-serif;opacity:.6}
+/* the pad */
+.padTop{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.padTop > span{flex:1;min-width:0}
+.padTop h2{margin:0}
+.padIc{flex:none;width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608;box-shadow:0 4px 12px rgba(255,160,60,.3),inset 0 1px 0 rgba(255,255,255,.45)}
+.padIc svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#padPrice{flex:none}
+#padMore{margin:-4px 0 12px;display:flex;flex-direction:column;gap:6px}
+#padMore .tags{display:flex;flex-wrap:wrap;gap:6px}
+#padMore .tags i{font:850 12px system-ui,sans-serif;font-style:normal;border-radius:999px;padding:4px 10px;background:rgba(255,230,190,.1);color:var(--amber2)}
+/* the menu, as a settings screen */
+.menuHead{display:flex;align-items:center;gap:12px;margin:0 0 10px}
+.menuHead > span{display:flex;flex-direction:column;min-width:0}
+.menuHead b{font-size:22px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menuHead small:last-child{font:800 13px system-ui,sans-serif;color:var(--ink2)}
+.mlist{margin:12px 0 0;border-radius:18px;overflow:hidden;background:rgba(255,230,190,.07);box-shadow:inset 0 0 0 1px rgba(255,220,170,.1)}
+.mrow{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:0 14px;border:0;background:none;color:var(--ink);font:800 16px system-ui,sans-serif;text-align:left}
+.mrow + .mrow{border-top:1px solid rgba(255,220,170,.1)}
+.mrow > span{flex:1}
+.mrow:active{background:rgba(255,230,190,.08)}
+.mi{flex:none;width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(255,191,92,.16);color:var(--amber2)}
+.mi svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mrow .chev{font:900 22px system-ui,sans-serif;color:var(--ink2)}
+.mrow small{font:800 13px system-ui,sans-serif;color:var(--ink2)}
+.mrow.danger{color:#ff9a8a}.mrow.danger .mi{background:rgba(255,110,90,.14);color:#ff9a8a}
+.tog{flex:none;width:46px;height:28px;border-radius:14px;background:rgba(255,230,190,.18);position:relative;transition:background .2s}
+.tog s{position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff3df;box-shadow:0 2px 5px rgba(0,0,0,.35);transition:transform .2s}
+.mrow[aria-pressed="true"] .tog{background:linear-gradient(180deg,var(--amber2),var(--amber))}
+.mrow[aria-pressed="true"] .tog s{transform:translateX(18px)}
+#menu .btns:not(.stick){margin-top:2px}
 #chooseBtns{display:flex;flex-direction:column;gap:8px}
 #chooseBtns .btn{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;height:auto;min-height:56px;padding:10px 14px}
 #chooseBtns small{font:750 13px system-ui,sans-serif;opacity:.85}
@@ -645,36 +726,51 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
   <p>This phone has a pub your account does not. Which one do you keep?</p>
   <div class="btns" id="chooseBtns"></div>
 </section>
-<section id="story" class="card glass" aria-label="The morning">
-  <div class="who"><b id="storyWho"></b><span id="storyRole"></span></div>
+<section id="story" class="card glass sheet" aria-label="The morning">
+  <i class="grab"></i>
+  <div class="who"><span class="cPic" id="storyPic"></span><span><small class="eb">This morning</small><b id="storyWho"></b><span id="storyRole"></span></span></div>
   <p id="storyText"></p>
   <div class="btns" id="storyBtns"></div>
 </section>
-<section id="results" class="card glass" aria-label="The night's card">
+<section id="results" class="card glass sheet" aria-label="The night's card">
+  <i class="grab"></i>
+  <small class="eb" id="resEb"></small>
   <h2 id="resTitle">Night 1 is done</h2>
   <p id="resLine"></p>
-  <div id="resCheers"></div>
-  <div class="rows" id="resRows"></div>
+  <div id="resHero"></div>
+  <div id="resTiles"></div>
   <div id="resFeats"></div>
-  <div class="btns"><button class="btn" id="lockBtn">Lock up</button></div>
+  <div id="resCheers"></div>
+  <h4 class="sh">The money</h4>
+  <div class="rows" id="resRows"></div>
+  <details id="resMore"><summary>More from tonight</summary><div class="rows" id="resMoreRows"></div></details>
+  <div class="btns stick"><button class="btn" id="lockBtn">Lock up</button></div>
 </section>
-<section id="padCard" class="card glass" aria-label="Upgrade">
-  <h2 id="padName"></h2>
+<section id="padCard" class="card glass sheet" aria-label="Upgrade">
+  <i class="grab"></i>
+  <div class="padTop"><i class="padIc" id="padIc"></i><span><small class="eb">Upgrade</small><h2 id="padName"></h2></span><em id="padPrice"></em></div>
   <p id="padBlurb"></p>
+  <div id="padMore"></div>
   <div class="btns"><button class="btn" id="buyBtn"></button></div>
 </section>
-<section id="menu" class="card glass" aria-label="Menu">
-  <h2>Run The Pub</h2>
-  <p>Your uncle handed you The Corner Tap. Make it the best pub in town.</p>
+<section id="menu" class="card glass sheet" aria-label="Menu">
+  <i class="grab"></i>
+  <div class="menuHead"><span class="cPic" id="menuPic"></span><span><small class="eb">Run The Pub</small><b id="menuPub">Your pub</b><small id="menuSub"></small></span></div>
   <p id="acct" class="acct"></p>
   <div class="btns">
     <button class="btn" id="signBtn" data-rtg-signin>Sign in to save your pub</button>
     <button class="btn ghost" id="olderBtn" style="display:none">Bring back an earlier pub</button>
-    <button class="btn ghost" id="homeBtn">Home</button>
-    <button class="btn ghost" id="howBtn">How it works</button>
-    <button class="btn ghost" id="openingBtn">Watch the opening</button>
-    <button class="btn ghost" id="soundBtn">Sound: on</button>
-    <button class="btn ghost" id="resetBtn">Start over</button>
+  </div>
+  <div class="mlist">
+    <button class="mrow" id="homeBtn"><i class="mi"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/></svg></i><span>Home</span><b class="chev">›</b></button>
+    <button class="mrow" id="howBtn"><i class="mi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></i><span>How it works</span><b class="chev">›</b></button>
+    <button class="mrow" id="openingBtn"><i class="mi"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg></i><span>Watch the opening</span><b class="chev">›</b></button>
+    <button class="mrow" id="soundBtn" aria-pressed="true"><i class="mi"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></i><span>Sound</span><small id="soundWord">On</small><em class="tog"><s></s></em></button>
+  </div>
+  <div class="mlist">
+    <button class="mrow danger" id="resetBtn"><i class="mi"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg></i><span>Start over</span><b class="chev">›</b></button>
+  </div>
+  <div class="btns stick">
     <button class="btn" id="closeMenu">Back to the pub</button>
   </div>
 </section>
@@ -708,6 +804,6 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=44"></script>
+<script type="module" src="main.js?v=45"></script>
 </body>
 </html>
