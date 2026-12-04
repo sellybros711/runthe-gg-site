@@ -10,6 +10,8 @@
  *   PRO        Tour Pass Pro adds a second prize to every door and doubles the gelt
  *   FAIR       a guest pays nothing; the dreidel lands the same way every time for one account and night
  *   COPY       every question has four different answers and names no real course
+ *   DROP       the Winter Classic drop's 41 pieces sell from Dec 1 00:00 to Dec 31 23:59 Eastern and not a minute
+ *              either side, and owning all 41 pays the Santa Claus skin, the Sleigh Ride backdrop and 100,000 coins once
  */
 import { chromium } from 'playwright';
 
@@ -111,6 +113,38 @@ try {
     const pn = document.querySelector('.ft-pennant');
     return { pennant: vis(pn) && /Winter Classic/.test(pn.textContent), drop: vis(document.querySelector('.homedrop')) }; });
   ok('the Winter Classic pennant shows, and the drop banner does not', r.pennant && !r.drop, r);
+  await page.close();
+
+  // The Winter Classic drop: its 41 pieces (10 old, 31 of 2026-12) sell and drop in packs from Dec 1 to Dec 31 on the
+  // player's own calendar, so an Eastern player sees it open at their midnight. A minute either side of each edge.
+  head('the drop: 41 pieces, in and out either side of Eastern midnight');
+  for (const [iso, live, label] of [['2026-12-01T04:59:00Z', false, 'Nov 30 23:59'], ['2026-12-01T05:00:00Z', true, 'Dec 1 00:00'],
+    ['2027-01-01T04:59:00Z', true, 'Dec 31 23:59'], ['2027-01-01T05:00:00Z', false, 'Jan 1 00:00']]) {
+    const ctx = await b.newContext({ viewport: { width: 430, height: 900 }, timezoneId: 'America/New_York' });
+    const pg = await ctx.newPage(); pg.on('pageerror', (e) => errs.push(String(e)));
+    await pg.clock.setSystemTime(new Date(iso));
+    await pg.goto(HOST + '/golf/index.html');
+    await pg.waitForFunction(() => typeof dropLive === 'function' && typeof WINTER_CLASSIC_LINE !== 'undefined');
+    const r = await pg.evaluate(() => { const d = dropById('winter'), pool = packPool(), line = WINTER_CLASSIC_LINE;
+      return { live: dropLive(d), shown: dropVisible(d), themed: (liveThemedDrop() || {}).id || null, n: d.items.length,
+        inPool: line.filter((o) => pool.some((e) => e.cat === o.cat && e.id === o.id)).length, locked: line.filter((o) => itemDropLocked(o.cat, o.id)).length }; });
+    ok(`${label} Eastern: the drop is ${live ? 'on, all 31 new pieces in the pool' : 'off, none of the 31 in the pool'}`,
+      r.n === 41 && r.live === live && r.shown === live && (r.themed === 'winter') === live && r.inPool === (live ? 31 : 0) && r.locked === (live ? 0 : 31), r);
+    await ctx.close();
+  }
+
+  head('the drop: completing it pays the Santa Claus skin, the Sleigh Ride backdrop and 100,000 coins once');
+  page = await at('2026-12-10T17:00:00Z');
+  await page.evaluate((RIG) => eval('(' + RIG + ')')(false, 'w3'), RIG.toString());
+  r = await page.evaluate(() => { const d = dropById('winter'), s = coinState(); try { celebrateDropReward = function () {}; } catch (e) {}
+    d.items.slice(0, -1).forEach((ci) => { s.owned[cosKey(ci[0], ci[1])] = 1; }); coinSave(s);
+    const short = dropClaimable(d); const last = d.items[d.items.length - 1]; const s2 = coinState(); s2.owned[cosKey(last[0], last[1])] = 1; coinSave(s2);
+    const ready = dropClaimable(d), b0 = coinBalance(); claimDropReward('winter'); const paid = coinBalance() - b0;
+    const has = cosOwned('body', 'santagolfer') && cosOwned('cardbg', 'sleighride'), b1 = coinBalance(); claimDropReward('winter');
+    return { short, ready, paid, has, again: coinBalance() - b1, after: dropClaimable(d) }; });
+  ok('40 of 41 owned is not claimable, 41 is', r.short === false && r.ready === true, r);
+  ok('the claim pays 100,000 coins and both pieces', r.paid === 100000 && r.has, r);
+  ok('a second claim pays nothing', r.again === 0 && r.after === false, r);
   await page.close();
 
   head('page errors');

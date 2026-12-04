@@ -24,6 +24,8 @@
  *             pack, owned only by what Putt Putt's record holds (a fresh record owns none, world 1 cleared owns the
  *             Clubhouse Visor and the Clubhouse Cleats, an old reward name still counts), with exactly the owner's
  *             boosts, and shown locked only once Putt Putt is open to the player.
+ *   WINTER    the Winter Classic's 31 pieces of 2026-12: the ladder's power and price, listed, pack only, in the pool
+ *             at their rarity, drawn, no Tour Pass piece, and the completion reward reward only and free.
  *   OVER 99   an all-99 golfer in the strongest closet: the sim plays every round to a finite score and
  *             beats the 99, and every number above shows in full at 390x844 and 1440x900 with nothing
  *             clipped, wrapped or past its track.
@@ -478,6 +480,53 @@ try {
         if (!(rar === 'common' || rar === 'rare') || pts !== want || !row.listed || row.pool !== rar || !row.packOnly || !row.art || row.drop) out.bad.push(row); });
       out.n = PRO_LINE.length; out.common = PRO_LINE.filter((o) => packRarityOf(o.price) === 'common').length; return out; });
     ok('all ' + PL.n + ' are common or rare (' + PL.common + ' common), listed, pack only, in the pool at their rarity, drawn, with the ladder\'s power (outerwear and legwear none)', PL.bad.length === 0, PL.bad.slice(0, 4));
+  }
+
+  // The Winter Classic's 31 pieces of 2026-12 (WINTER_CLASSIC_LINE, in the December drop). Each carries the power its
+  // rarity buys on the ladder (headwear, eyewear, balls, cleats and putters 1 to 4, club sets 1, 3, 4, 5, the rest none),
+  // costs the ladder's price for it, is listed, pack only, in the pool at its rarity, never a Tour Pass piece by id or
+  // name, and changes the golfer the menus draw. The completion reward (a skin and a backdrop) is reward only and free.
+  head('The Winter Classic line: 31 pieces, the ladder\'s power and price, all drawn');
+  {
+    // its own page on Dec 10 (Eastern), so the pack pool holds the drop whatever day the check runs
+    const wctx = await b.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', timezoneId: 'America/New_York' });
+    const wpage = await wctx.newPage(); wpage.on('pageerror', (e) => errs.push(String(e)));
+    await wpage.route(/supabase|googlesyndication|google-analytics|googletagmanager|jsdelivr/, (r) => r.abort());
+    await wpage.clock.setSystemTime(new Date('2026-12-10T17:00:00Z'));
+    await wpage.goto(HOST + '/golf/index.html', { waitUntil: 'domcontentloaded' });
+    await wpage.waitForFunction(() => window.RTT_G3D && typeof RTT_G3D.pic === 'function' && typeof WINTER_CLASSIC_LINE !== 'undefined', null, { timeout: 30000 });
+    const WC = await wpage.evaluate(() => { const out = { bad: [], rar: {} }, pool = packPool(), RI = ['common', 'rare', 'epic', 'legendary'];
+      const LAD = { hw: [1, 2, 3, 4], ew: [1, 2, 3, 4], ball: [1, 2, 3, 4], cleats: [1, 2, 3, 4], putter: [1, 2, 3, 4], club: [1, 3, 4, 5] };
+      const KEY = { hw: 'hatStyle', ew: 'eyewear', body: 'body', top: 'top', leg: 'leg', cleats: 'cleats', club: 'club', putter: 'putter', ball: 'ball', pat: 'shirtPat' };
+      const passIds = {}, passNames = {}; Object.keys(PASS_SEASONS).forEach((n) => { const its = PASS_SEASONS[n].items || {};
+        Object.keys(its).forEach((t) => { [its[t], its[t].also].filter(Boolean).forEach((it) => { passIds[it.cat + ':' + it.id] = 1; passNames[String(it.name).toLowerCase()] = 1; }); }); });
+      const bare = RTT_G3D.pic(Object.assign({}, DEFLOOK), 'fig').url;
+      WINTER_CLASSIC_LINE.forEach((o) => { const base = cosmeticPriceBase(o.cat, o.id), rar = packRarityOf(base), b = cosBoost(o.cat, o.id);
+        const pts = b ? Object.values(b).filter((v) => v > 0).reduce((a, v) => a + v, 0) : 0, want = LAD[o.cat] ? LAD[o.cat][RI.indexOf(rar)] : 0;
+        const price = cosmeticPrice(o.cat, o.id), wantPrice = Math.round(RARITY_PRICE[rar] * (1 + BOOST_PREMIUM * pts) / 500) * 500;
+        const pe = pool.find((e) => e.cat === o.cat && e.id === o.id), it = (cosmeticItems(o.cat) || []).find((x) => x.id === o.id);
+        let drawn = false;
+        try { if (o.cat === 'fx') drawn = !!PXFX_BY[o.id] && /<|canvas|img/.test(pxFigureHTML(Object.assign({}, DEFLOOK, { fx: o.id }), 120));
+          else if (o.cat === 'plate') drawn = !!PLATE_STYLE[o.id];
+          else if (o.cat === 'cardbg') drawn = !!CARDBG_ART[o.id] && /^data:image/.test(pxCardBgURL(o.id));
+          else { let look = Object.assign({}, DEFLOOK, { [KEY[o.cat]]: o.id }); if (o.cat === 'putter') look = modeLook(look, 'putt');
+            drawn = RTT_G3D.pic(look, 'fig').url !== bare; } } catch (e) { drawn = false; }
+        let tile = ''; try { tile = cosTileHTML(o.cat, it); } catch (e) {}
+        const row = { key: o.cat + ':' + o.id, name: o.name, rar, pts, want, price, wantPrice, listed: !!it, pool: pe ? pe.rarity : null, packOnly: cosPackOnly(o.cat, o.id),
+          drop: (itemDrop(o.cat, o.id) || {}).id, drawn, tile: tile.length > 40, pass: !!passIds[o.cat + ':' + o.id] || !!passNames[String(o.name).toLowerCase()] || !!passItemOf(o.cat, o.id) };
+        out.rar[rar] = (out.rar[rar] || 0) + 1;
+        if (pts !== want || price !== wantPrice || !row.listed || row.pool !== rar || !row.packOnly || row.drop !== 'winter' || !row.drawn || !row.tile || row.pass) out.bad.push(row); });
+      out.n = WINTER_CLASSIC_LINE.length; out.ids = new Set(WINTER_CLASSIC_LINE.map((o) => o.cat + ':' + o.id)).size;
+      out.names = new Set(WINTER_CLASSIC_LINE.map((o) => o.name)).size;
+      const r = DROP_REWARDS.winter; out.reward = r ? { coins: r.coins, items: r.items.map((it) => ({ k: it.cat + ':' + it.id, only: cosRewardOnly(it.cat, it.id), price: cosmeticPriceBase(it.cat, it.id),
+        pool: pool.some((e) => e.cat === it.cat && e.id === it.id), inLine: WINTER_CLASSIC_LINE.some((o) => o.cat === it.cat && o.id === it.id), pass: !!passIds[it.cat + ':' + it.id] })) } : null;
+      return out; });
+    ok('31 pieces, 31 different ids and names', WC.n === 31 && WC.ids === 31 && WC.names === 31, [WC.n, WC.ids, WC.names]);
+    ok('each has its rarity\'s power and price, is listed, pack only, in the pool at its rarity, in the December drop, drawn on the golfer and as a tile, and is no Tour Pass piece', WC.bad.length === 0, WC.bad.slice(0, 4));
+    info('rarities', WC.rar);
+    ok('the completion reward is 100,000 coins, the Santa Claus skin and the Sleigh Ride backdrop', !!WC.reward && WC.reward.coins === 100000 && WC.reward.items.map((x) => x.k).join() === 'body:santagolfer,cardbg:sleighride', WC.reward);
+    ok('the reward pieces are reward only, free, never in a pack, not among the 31 and not a pass piece', !!WC.reward && WC.reward.items.every((x) => x.only && x.price === 0 && !x.pool && !x.inLine && !x.pass), WC.reward);
+    await wctx.close();
   }
 
   head('ICON: the tier above ELITE, 100 and up');
