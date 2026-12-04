@@ -664,6 +664,14 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
 /* the panels */
 #hDim{position:absolute;inset:0;background:rgba(30,18,12,.45)}
 #hDim[hidden],#hSheet[hidden]{display:none}
+/* the Look panel keeps to the bottom half, so you can see yourself change (the owner, 2026-12-04: "you can't see
+   your character when customizing") */
+.hLogo{transition:opacity .2s}
+@media (max-width:899px){
+  #home.look #hDim{background:none}
+  #home.look .hLogo{opacity:0;pointer-events:none}
+  #home.look #hSheet{max-height:min(52%,calc(100% - var(--st) - 76px))}
+}
 #hSheet{position:absolute;left:50%;transform:translateX(-50%);width:min(500px,calc(100% - 20px));bottom:calc(var(--sb) + 12px);max-height:calc(100% - var(--st) - 76px);border-radius:30px;padding:3px;display:flex;animation:hUp .22s cubic-bezier(.2,.9,.3,1.1)}
 @keyframes hUp{from{transform:translate(-50%,40px);opacity:0}}
 #hSheet>.in{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;border-radius:27px;background:linear-gradient(180deg,#6b4631,#523424 40%,#452b1e);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);padding:18px 16px 16px}
@@ -927,6 +935,6 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=48"></script>
+<script type="module" src="main.js?v=49"></script>
 </body>
 </html>

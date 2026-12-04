@@ -247,7 +247,10 @@ export function createPeople(THREE, scene, opt) {
   const mouthParts = G.mouths.map(g => part(g, inked(), MAXF, false));
   const outfitParts = G.outfits.map((g, i) => part(g, i === 1 ? rimmed(new THREE.MeshStandardMaterial({ roughness: 0.85, vertexColors: true, side: THREE.DoubleSide })) : mat({ roughness: 0.85, side: THREE.DoubleSide }), MAXF, false));
   const hairParts = HAIR.map(g => g && part(g, mat({ roughness: 0.9 }), MAXF));
-  const counts = new Map(); [...Object.values(P), ...mouthParts, ...outfitParts, ...hairParts].forEach(m => m && counts.set(m, 0));
+  /* the bubbles that pop over a drunk head */
+  const bubbles = part(sph(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff1c8, transparent: true, opacity: 0.8, depthWrite: false }), MAXF * 4, false);
+  const bubN = new THREE.Object3D();
+  const counts = new Map(); [...Object.values(P), ...mouthParts, ...outfitParts, ...hairParts, bubbles].forEach(m => m && counts.set(m, 0));
   const col = new THREE.Color();
   function emit(mesh, node, hex) {
     const i = counts.get(mesh); if (i >= mesh.instanceMatrix.count) return;
@@ -257,6 +260,7 @@ export function createPeople(THREE, scene, opt) {
   /* a colour, darker or lighter */
   const shade = (hex, k) => { const r = Math.min(255, ((hex >> 16) & 255) * k) | 0, g = Math.min(255, ((hex >> 8) & 255) * k) | 0, b = Math.min(255, (hex & 255) * k) | 0; return (r << 16) | (g << 8) | b; };
   const lum = (hex) => (((hex >> 16) & 255) * 0.3 + ((hex >> 8) & 255) * 0.59 + (hex & 255) * 0.11) / 255;
+  const FLUSH = new THREE.Color(0xe2553f);
   const EYES = [0x5a3a22, 0x3d6fb0, 0x4f8a4a, 0x8a6a3a, 0x2b1d14, 0x6a7a8a, 0x5a3a22, 0x2b1d14];
   const PATTERN = { plain: 0, collar: 1, check: 1, stripes: 3 };
 
@@ -360,6 +364,17 @@ export function createPeople(THREE, scene, opt) {
       S.up.rotation.x = -Math.sin(ph) * 0.42 * w + 0.03; S.el.rotation.x = -0.18 - Math.max(0, -Math.sin(ph)) * 0.35 * w;
       S.sh.rotation.z = S.s * (0.1 + 0.02 * Math.sin(t * 1.8 + look));
     }
+    /* DRUNK, and it shows (the owner, 2026-12-04: "I also want the characters to get visibly drunk"). Warm and funny:
+       they lean and loll, hiccup, go red in the face, and bubbles pop over their head. `drunk` is 0 to 1. */
+    const drunk = Math.max(0, Math.min(1, opts.drunk || 0));
+    let hic = 0;
+    if (drunk >= 0.4) {
+      const c = (t * (0.32 + drunk * 0.22) + (look % 53) / 53) % 1;
+      if (c < 0.07) hic = Math.sin(c / 0.07 * Math.PI);
+      hips.position.y += hic * 0.035; chest.scale.y += hic * 0.06; neck.rotation.x -= hic * 0.22;
+      spine.rotation.x += Math.sin(t * 0.8 + look) * 0.1 * drunk;
+      for (const S of [L, Rt]) S.sh.rotation.z += S.s * 0.1 * drunk;
+    }
     let sipping = false;
     if (seated) {
       /* elbows on the bar */
@@ -396,8 +411,13 @@ export function createPeople(THREE, scene, opt) {
     else if (opts.wave) { mouth = 1; lift = 0.012; }
     else if (opts.talk) { mouth = 2; gape = 0.55 + Math.abs(Math.sin(t * 7)) * 0.9; }
     else if (sipping) { mouth = 2; gape = 0.7; }
-    if (sway > 0.12 && mode !== 'head-down') { open = Math.min(open, 0.55); mouth = sway > 0.2 ? 1 : mouth; tiltB = 0.1 + Math.sin(t * 1.3 + look) * 0.12; }
-    eyeL.scale.set(1, open, 1); eyeR.scale.set(1, open, 1); mouthN.scale.set(0.78, 0.78 * gape, 1);
+    let openL = 0;
+    if (drunk > 0.15 && mode !== 'head-down') {
+      open = Math.min(open, 1 - drunk * 0.55); openL = drunk > 0.7 ? 0.5 : 0;   // heavy lids, and one eye lower than the other
+      mouth = hic > 0.3 ? 2 : drunk >= 0.45 ? 1 : mouth; tiltB = 0.1 + Math.sin(t * 1.3 + look) * 0.2 * drunk;
+      head.rotation.z += Math.sin(t * 1.1 + look) * 0.22 * drunk;
+    }
+    eyeL.scale.set(1, open * (1 - openL), 1); eyeR.scale.set(1, open, 1); mouthN.scale.set(0.78, 0.78 * gape, 1);
     const by = (open < 0.3 ? -0.012 : 0) + lift;
     browL.position.copy(onHeadBrow[0]); browL.position.y += by; browR.position.copy(onHeadBrow[1]); browR.position.y += by;
     browL.rotation.set(-BROW_AY, -EYE_AX, tiltB, 'YXZ'); browR.rotation.set(-BROW_AY, EYE_AX, -tiltB, 'YXZ');
@@ -408,7 +428,19 @@ export function createPeople(THREE, scene, opt) {
     const light = lum(shirt) > 0.62;
     emit(outfitParts[outfit], chest, outfit === 0 ? shade(shirt, light ? 0.82 : 1.25) : outfit === 1 ? shade(shirt, light ? 0.9 : 1.22) : outfit === 2 ? shade(shirt, 0.84) : outfit === 3 ? (light ? shade(shirt, 0.55) : 0xf2ede2) : (bit(7, 2) ? 0xf2ede2 : 0x2a2a30));
     if (opts.pattern === 'check') emit(outfitParts[3], chest, shade(shirt, 0.6));
-    emit(P.head, head, skin); emit(P.cheeks, head);
+    /* a face that goes red with the drink, and bubbles over the head */
+    const face = drunk > 0.15 ? col.setHex(skin).lerp(FLUSH, drunk * 0.42).getHex() : skin;
+    emit(P.head, head, face); emit(P.cheeks, head); if (drunk >= 0.45) emit(P.cheeks, head);
+    if (drunk >= 0.45) {
+      head.getWorldPosition(headW);
+      const n = drunk >= 0.8 ? 4 : 2, top = headW.y + (HY + R0) * root.scale.y * (opts.size || 1);
+      for (let i = 0; i < n; i++) {
+        const c = (t * 0.45 + i / n + (look % 31) / 31) % 1, a = c * 5 + i * 2.1 + look;
+        bubN.position.set(headW.x + Math.sin(a) * 0.14, top + 0.05 + c * 0.55, headW.z + Math.cos(a) * 0.14);
+        bubN.scale.setScalar((0.5 + (i % 2) * 0.35) * Math.sin(Math.min(1, c * 4) * Math.PI / 2) * (c > 0.85 ? (1 - c) / 0.15 : 1));
+        bubN.updateMatrixWorld(true); emit(bubbles, bubN);
+      }
+    }
     const iris = EYES[bit(19, EYES.length)];
     for (const e of [eyeL, eyeR]) { emit(P.eyeWhite, e); emit(P.eye, e, iris); emit(P.shine, e); }
     emit(P.brow, browL, shade(hairC, 0.85)); emit(P.brow, browR, shade(hairC, 0.85));
