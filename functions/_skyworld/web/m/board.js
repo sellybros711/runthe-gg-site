@@ -1,5 +1,5 @@
 /* The Board: the owner's one page for the whole company (admins only). One list, top to bottom (the owner's
- * pick, layout A, 2026-12-04): what needs you first, then live games, unreleased games with what is left to
+ * pick, layout A, 2026-12-04), in the newspaper look (the owner's pick the same day): what needs you first, then live games, unreleased games with what is left to
  * launch, then website, business, and marketing and ads. One line a game or job; tap a line for its detail,
  * its PRs and its chat. Nothing is sent from here: you answer in the agent's own chat.
  *
@@ -11,50 +11,52 @@ var CSS = '\
 .sw-ideas{ z-index:10 !important; }\
 .sw-board-btn{ pointer-events:auto; width:auto; margin:0; height:34px; padding:0 12px; border-radius:999px; border:0; background:var(--ink); color:#fff; font:inherit; font-size:13px; font-weight:800; cursor:pointer; white-space:nowrap; flex:none; }\
 body.sw-in .sw-board-btn{ display:none; }\
-.sw-board{ position:fixed; inset:0; z-index:9; display:none; background:#f4efe2; overflow-y:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y; overscroll-behavior:contain; }\
+.sw-board{ --ink:#1a1a1a; --mute:#5c5c5c; --line:#1a1a1a; --rule:#9b9b9b; position:fixed; inset:0; z-index:9; display:none; background:#fbf8f1; color:var(--ink); font-family:Inter,system-ui,-apple-system,sans-serif; overflow-y:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y; overscroll-behavior:contain; }\
 .sw-board.on{ display:block; }\
-.sw-board .in{ max-width:860px; margin:0 auto; padding:max(14px,env(safe-area-inset-top)) 16px 40px; }\
-.sw-board .top{ display:flex; align-items:center; gap:10px; margin-bottom:4px; }\
-.sw-board h1{ margin:0; font-size:22px; flex:1; }\
-.sw-board .tb{ width:auto; margin:0; height:34px; padding:0 12px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink); font:inherit; font-size:13px; font-weight:800; cursor:pointer; }\
+.sw-board .in{ max-width:900px; margin:0 auto; padding:max(16px,env(safe-area-inset-top)) 16px 44px; }\
+.sw-board .top{ display:flex; align-items:center; gap:8px; border-bottom:3px double var(--line); padding-bottom:8px; margin-bottom:6px; }\
+.sw-board .mast{ flex:1; }\
+.sw-board h1{ margin:0; font:800 34px/1 Fraunces,Georgia,serif; letter-spacing:-.01em; }\
+.sw-board .kick{ font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.14em; color:var(--mute); margin-top:6px; }\
+.sw-board .tb{ width:auto; margin:0; height:32px; padding:0 11px; border-radius:0; border:1px solid var(--line); background:transparent; color:var(--ink); font:inherit; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; cursor:pointer; }\
 .sw-board .asof{ font-size:12.5px; color:var(--mute); margin-bottom:6px; }\
-.sw-board .h{ font-size:12px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); margin:22px 0 8px; display:flex; align-items:center; gap:8px; }\
-.sw-board .h .n{ background:#e5483a; color:#fff; border-radius:999px; padding:1px 8px; letter-spacing:0; }\
-.sw-board .h .n.z{ background:#2fa84a; }\
-.sw-board .box{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:2px 14px; }\
-.sw-board .need{ display:flex; gap:10px; align-items:flex-start; padding:11px 0; border-top:1px solid var(--line); }\
+.sw-board .h{ font:800 19px/1.2 Fraunces,Georgia,serif; color:var(--ink); border-bottom:1px solid var(--line); padding-bottom:4px; margin:24px 0 2px; display:flex; align-items:center; gap:8px; }\
+.sw-board .h .n{ font:700 11px Inter,system-ui,sans-serif; background:#b3261e; color:#fff; padding:1px 6px; }\
+.sw-board .h .n.z{ background:#15803d; }\
+.sw-board .need{ display:flex; gap:10px; align-items:flex-start; padding:11px 0; border-top:1px dotted var(--rule); }\
 .sw-board .need:first-child, .sw-board .it:first-child{ border-top:0; }\
-.sw-board .dot{ width:10px; height:10px; border-radius:50%; margin-top:5px; flex:none; }\
-.sw-board .need .t{ flex:1; font-size:14.5px; line-height:1.4; white-space:pre-wrap; overflow-wrap:anywhere; }\
+.sw-board .dot{ width:8px; height:8px; border-radius:0; transform:rotate(45deg); margin-top:6px; flex:none; }\
+.sw-board .need .t{ flex:1; font-size:15px; line-height:1.4; white-space:pre-wrap; overflow-wrap:anywhere; }\
 .sw-board .w{ font-size:12px; color:var(--mute); margin-top:2px; white-space:normal; }\
-.sw-board .act{ width:auto; margin:0; border:0; border-radius:9px; padding:7px 12px; font:inherit; font-size:12.5px; font-weight:800; cursor:pointer; white-space:nowrap; text-decoration:none; display:inline-block; flex:none; }\
-.sw-board .go{ background:#2a6fd0; color:#fff; } .sw-board .mg{ background:#2fa84a; color:#fff; } .sw-board .mg[disabled]{ opacity:.6; }\
-.sw-board .it{ border-top:1px solid var(--line); }\
+.sw-board .act{ width:auto; height:auto; line-height:1.3; margin:0; border:1px solid currentColor; border-radius:0; background:transparent; padding:6px 10px; font:inherit; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; cursor:pointer; white-space:nowrap; text-decoration:none; display:inline-block; flex:none; }\
+.sw-board .go{ color:#1d4ed8; } .sw-board .mg{ color:#15803d; } .sw-board .mg[disabled]{ opacity:.6; }\
+.sw-board .it{ border-top:1px dotted var(--rule); }\
 .sw-board .row{ all:unset; box-sizing:border-box; width:100%; display:flex; gap:10px; align-items:center; padding:11px 0; cursor:pointer; }\
-.sw-board .row .nm{ font-weight:800; font-size:14.5px; min-width:170px; }\
+.sw-board .row .nm{ font:600 15.5px/1.3 Fraunces,Georgia,serif; min-width:160px; }\
 .sw-board .row .st{ flex:1; color:var(--mute); font-size:13.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }\
-.sw-board .row .ag{ font-size:12px; color:var(--mute); white-space:nowrap; }\
-.sw-board .row .chev{ color:var(--mute); font-weight:900; transition:transform .15s; }\
+.sw-board .row .chev{ color:var(--mute); font-weight:700; transition:transform .15s; }\
 .sw-board .it.open .chev{ transform:rotate(90deg); }\
-.sw-board .stale .nm, .sw-board .stale .st{ opacity:.55; }\
-.sw-board .pill{ font-size:11px; font-weight:800; border-radius:6px; padding:1px 7px; color:#fff; white-space:nowrap; flex:none; }\
-.sw-board .bar{ height:8px; background:var(--line); border-radius:99px; overflow:hidden; width:90px; flex:none; }\
-.sw-board .bar i{ display:block; height:100%; background:#2fa84a; }\
-.sw-board .cnt{ font-size:12px; color:var(--mute); white-space:nowrap; min-width:44px; }\
-.sw-board .det{ display:none; padding:0 0 14px 20px; font-size:14px; line-height:1.45; }\
+.sw-board .stale .nm, .sw-board .stale .st{ opacity:.5; }\
+.sw-board .pill{ font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; border-radius:0; padding:2px 6px; color:#fff; white-space:nowrap; flex:none; }\
+.sw-board .bar{ height:6px; background:#e7e1d3; overflow:hidden; width:80px; flex:none; }\
+.sw-board .bar i{ display:block; height:100%; background:var(--ink); }\
+.sw-board .prog{ display:flex; gap:10px; align-items:center; flex:none; }\
+.sw-board .cnt{ font-size:12px; color:var(--mute); white-space:nowrap; min-width:40px; }\
+.sw-board .det{ display:none; padding:0 0 14px 18px; font-size:14px; line-height:1.5; }\
 .sw-board .it.open .det{ display:block; }\
-.sw-board .ag2{ border-left:3px solid var(--line); padding:2px 0 2px 10px; margin:8px 0 12px; }\
-.sw-board .ag2 h4{ margin:0 0 4px; font-size:14px; }\
-.sw-board .k{ font-weight:800; }\
+.sw-board .ag2{ border-left:2px solid var(--line); padding:2px 0 2px 12px; margin:6px 0 12px; }\
+.sw-board .ag2 h4{ margin:0 0 4px; font:700 15px Fraunces,Georgia,serif; }\
+.sw-board .k{ font-weight:700; }\
 .sw-board .lst{ margin:4px 0 0; padding:0; list-style:none; }\
 .sw-board .lst li{ padding:2px 0; }\
 .sw-board .pr{ display:flex; gap:8px; align-items:center; padding:3px 0; }\
-.sw-board .pr a{ color:#2a6fd0; font-weight:800; }\
-.sw-board .links{ display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }\
-.sw-board .lnk{ all:unset; cursor:pointer; color:#2a6fd0; font-weight:800; font-size:13px; }\
-.sw-board .empty{ color:var(--mute); padding:12px 0; font-size:14px; }\
-@media (max-width:700px){ .sw-board .row{ flex-wrap:wrap; row-gap:4px; } .sw-board .row .nm{ min-width:0; flex:1; } .sw-board .row .st{ flex-basis:100%; white-space:normal; order:9; } .sw-board .det{ padding-left:4px; } }';
-var RED = '#e5483a', BLUE = '#2a6fd0', GREEN = '#2fa84a', GREY = '#9aa4ae';
+.sw-board .pr a{ color:#1d4ed8; font-weight:700; }\
+.sw-board .links{ display:flex; gap:14px; flex-wrap:wrap; margin-top:8px; }\
+.sw-board .lnk{ all:unset; cursor:pointer; color:#1d4ed8; font-weight:700; font-size:13px; text-decoration:underline; text-underline-offset:3px; }\
+.sw-board .empty{ color:var(--mute); padding:12px 0; font-size:14px; font-style:italic; }\
+@media (min-width:760px){ .sw-board .cols{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:28px; } .sw-board .cols .row .nm{ min-width:110px; } }\
+@media (max-width:700px){ .sw-board h1{ font-size:30px; } .sw-board .row{ flex-wrap:wrap; row-gap:4px; } .sw-board .row .nm{ min-width:auto; flex:1 0 auto; } .sw-board .row .prog{ order:6; flex-basis:100%; padding-left:18px; } .sw-board .row .bar{ width:120px; } .sw-board .row .st{ flex-basis:100%; white-space:normal; order:9; padding-left:18px; } .sw-board .row .chev{ order:5; } .sw-board .det{ padding-left:4px; } }';
+var RED = '#d93a2b', BLUE = '#2563eb', GREEN = '#16a34a', GREY = '#b3b3b3';
 var STATUS = { testers:['Testers', '#d99a16'], unlisted:['Unlisted', '#2a9fd6'], dev:['In development', '#7a5cff'], live:['Live', '#2fa84a'] };
 var root = null, btn = null, data = null, open = {}, loading = false;
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
@@ -99,7 +101,7 @@ function item(key, lightCol, nameHtml, middle, st, detail, stale){
     '<span class="nm">' + nameHtml + '</span>' + (middle || '') + '<span class="st">' + esc(st) + '</span><span class="chev">›</span></button><div class="det">' + detail + '</div></div>'; }
 function gameItem(g){ var L = g.launch, m = '';
   if (g.status !== 'live') { var s = STATUS[g.status] || STATUS.dev; m = '<span class="pill" style="background:' + s[1] + '">' + s[0] + '</span>' +
-    (L && L.total ? '<span class="bar"><i style="width:' + Math.round(100 * L.done / L.total) + '%"></i></span><span class="cnt">' + L.done + ' of ' + L.total + '</span>' : '<span class="cnt">no steps yet</span>'); }
+    '<span class="prog">' + (L && L.total ? '<span class="bar"><i style="width:' + Math.round(100 * L.done / L.total) + '%"></i></span><span class="cnt">' + L.done + ' of ' + L.total + '</span>' : '<span class="cnt">no steps yet</span>') + '</span>'; }
   var det = g.agents.length ? g.agents.map(function(a){ return agentHtml(a, g.agents.length > 1); }).join('') : '<div class="w" style="margin:8px 0">No agent works on this game yet.</div>';
   if (g.where) det += '<div class="links"><a class="lnk" href="' + esc(g.where) + '" target="_blank" rel="noopener">Open the game ›</a></div>';
   return item('g:' + g.id, light(g.agents), esc(g.name), m, summary(g.agents), det, g.agents.length && g.agents.every(function(a){ return a.stale; })); }
@@ -121,9 +123,9 @@ function render(){ var b = root.querySelector('.body'), sub = root.querySelector
     section('Needs you', data.needs.length ? data.needs.map(needHtml).join('') : '<div class="empty">Nothing waits on you right now.</div>', data.needs.length) +
     section('Live games', data.live.map(gameItem).join('') || none) +
     section('Unreleased games · what\'s left to launch', data.unreleased.map(gameItem).join('') || none) +
-    section('Website', data.website.map(deskItem).join('') || none) +
-    section('Business', data.business.map(deskItem).join('') || none) +
-    section('Marketing and ads', data.marketing.map(deskItem).join('') || none);
+    '<div class="cols"><div>' + section('Website', data.website.map(deskItem).join('') || none) +
+    section('Marketing and ads', data.marketing.map(deskItem).join('') || none) + '</div><div>' +
+    section('Business', data.business.map(deskItem).join('') || none) + '</div></div>';
   [].forEach.call(b.querySelectorAll('.it > .row'), function(r){ r.onclick = function(){ var it = r.parentNode, k = it.dataset.key; open[k] = !open[k]; it.classList.toggle('open', open[k]); }; });
   [].forEach.call(b.querySelectorAll('[data-map]'), function(l){ l.onclick = function(){ close(); if (window.SKY_AGENTS) SKY_AGENTS.go(l.dataset.map); }; });
   [].forEach.call(b.querySelectorAll('[data-ideas]'), function(l){ l.onclick = function(){ SKY_IDEAS.open(); }; });
@@ -149,8 +151,12 @@ function show(){ root.classList.add('on'); root.scrollTop = 0; render(); load();
 function close(){ root.classList.remove('on'); }
 
 function mount(){ var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+  // the newspaper type (the owner's pick, 2026-12-04): Fraunces headlines, Inter text. No referrer goes with it,
+  // and if it does not load, Georgia and the system font stand in.
+  var f = document.createElement('link'); f.rel = 'stylesheet'; f.referrerPolicy = 'no-referrer';
+  f.href = 'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;600;700&display=swap'; document.head.appendChild(f);
   root = document.createElement('div'); root.className = 'sw-board'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Board');
-  root.innerHTML = '<div class="in"><div class="top"><h1>Board</h1><button class="tb rf" aria-label="Refresh">Refresh</button><button class="tb mp">Map ›</button></div><div class="asof"></div><div class="body"></div></div>';
+  root.innerHTML = '<div class="in"><div class="top"><div class="mast"><h1>Board</h1><div class="kick">Run The Games · daily</div></div><button class="tb rf" aria-label="Refresh">Refresh</button><button class="tb mp">Map ›</button></div><div class="asof"></div><div class="body"></div></div>';
   document.body.appendChild(root);
   root.querySelector('.mp').onclick = close; root.querySelector('.rf').onclick = function(){ data = null; render(); load(); };
   // while the Board is up, the map behind it hears no keys (arrows would pan it); Escape goes to the map
