@@ -6099,8 +6099,9 @@ function overlaySeasonLaunch(screen){
   };
   ov.querySelector('.x').onclick=close; ov.querySelector('.play').onclick=close;
   ov.querySelector('.sl-track').onclick=()=>{ done(); try{ track('season_launch_track',{season:n}); }catch(e){} S.overlay='tourpass'; render(); };
-  // the pass's own checkout (a guest gets its sign in sheet first). The popup stays under it until checkout loads.
-  const buy=ov.querySelector('.sl-buy');
+  // The owner (2026-12-04): the announcement carries a link to buy the pass. Never shown to a pass holder. It is the
+  // pass's own checkout (a guest gets its sign in sheet first), and the popup stays under it until checkout loads.
+  const buy=ov.querySelector('.s1buy');
   if(buy) buy.onclick=()=>{ done(); try{ track('season_launch_buy',{season:n}); }catch(e){} beginPassPurchase(); };
   screen.appendChild(ov);
 }
