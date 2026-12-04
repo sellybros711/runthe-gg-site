@@ -89,7 +89,9 @@ export async function readAgents(src, games, opt = {}){
   for (const a of reg) {
     const spec = a.spec ? files[a.spec] : null, game = spec && front(spec, 'game');
     const own = games.find(x => x.id === key(a.id));   // an agent named for a place lives there (Marketing)
-    const home = own ? own.id : game && !['all', 'platform'].includes(game) ? (gameKey(game) || 'site') : 'site';
+    // with no spec to say, an agent named for a game is that game's (shut-the-door-ui is Shut The Door's)
+    const prefix = !game && games.filter(x => x.status !== 'hub').find(x => [x.id, key(x.name)].some(k => k.length > 3 && key(a.id).startsWith(k)));
+    const home = own ? own.id : game && !['all', 'platform'].includes(game) ? (gameKey(game) || 'site') : prefix ? prefix.id : 'site';
     const card = a.card ? parseStatus(files[a.card]) : null;
     const at = (card && card.now && home === 'site' && named(card.now, games)) || { game: home, layer: null, how: 'home' };
     const mine = pulls.filter(p => new RegExp('^Agent:\\s*' + a.id + '\\s*$', 'mi').test(p.body || ''));

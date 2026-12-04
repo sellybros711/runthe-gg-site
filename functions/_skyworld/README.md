@@ -17,11 +17,14 @@ exactly as Stumpire does: the site's 404 page, or `{"error":"not_found"}`, statu
 | `layers.js` | which district a file belongs to |
 | `kinds.js` | which landmark an island gets |
 | `github.js`, `world.js` | the GitHub source and the cached world model (ten minutes) |
+| `agents.js`, `board.js` | every agent, read from its spec and its status file in the vault (`agents/<id>/<id>-status.md`), and the Board those make. The Board is for admins only |
+| `merge.js` | the Merge button's rules (admins only) |
 | `web/shell.html` | the sign in screen |
 | `web/m/*.js` | the browser modules, classic scripts sharing `window.SKY_W`. `MODULE_FILES` in `build/pages.mjs` is the one list and its order; `boot.js` loads the rest from it |
 | | `noise.js` the hash and noise · `landmarks.js` each island's landmark · `ui.js` the chrome · `status.js` each status's name, colour and look |
 | | `layout.js` where everything is, and the scenes · `land.js` the ground · `props.js` what stands on it · `paint.js` the pictures and IndexedDB |
 | | `camera.js` · `input.js` · `world.js` drawing, the frame loop, going in and out, the start · `ideas.js` the Advisor's ideas |
+| | `agents.js` the characters · `attention.js` what needs you, on the map · `board.js` the Board, which opens first for an admin |
 | `pages.js` | generated from `web/` by `build/pages.mjs`; never edit it by hand |
 
 The islands are painted by Putt Putt's renderer (`golf/putt/hole3d.js`), owned by the Golf Course
@@ -32,6 +35,7 @@ here. If its `API_VERSION` moves, the world draws a flat map and says so.
 
 `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE`, `SUPABASE_ANON` (already set for the tester games) and
 `SKY_GITHUB_TOKEN`: a fine grained GitHub token, read only, on `runthe-gg-site` and `runthe-gg-kb`.
+`SKY_MERGE_TOKEN` (optional): merges an agent's PR from the Board, for an admin.
 
 ## Checks
 
