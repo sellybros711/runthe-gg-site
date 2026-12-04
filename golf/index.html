@@ -104,7 +104,7 @@
 <!-- Share clips of a hole's putts from the card after it (reads putt.js, never changes it). -->
 <script defer src="putt/clips.js?v=3"></script>
 <!-- The course golfer in the profile style, asked through g3dOn(). -->
-<script defer src="golfer3d.js?v=48"></script>
+<script defer src="golfer3d.js?v=49"></script>
 <script defer src="tracer3d.js?v=2"></script>
 <!-- Google Consent Mode v2 defaults. Advertising storage is denied until the certified CMP (loaded by
      the AdSense tag below) records the user's choice; the CMP then updates these signals automatically,
@@ -1964,6 +1964,9 @@ window.GA_ID='G-L29P5MRWKE';
   .aup-fall{ animation-name:aupFall; animation-timing-function:linear }
   .aup-twinkle{ animation-name:aupTwinkle; animation-timing-function:ease-in-out }
   .aup-drift{ animation-name:aupDrift; animation-timing-function:ease-in-out }
+  /* the Winter Shop's Blizzard: snow blown flat across the golfer */
+  .aup-blow{ animation-name:aupBlow; animation-timing-function:linear }
+  @keyframes aupBlow{ 0%{opacity:0; transform:translate(-240%,-70%) scale(.8)} 14%{opacity:1} 82%{opacity:.9} 100%{opacity:0; transform:translate(340%,100%) scale(1.1)} }
   /* the Winter Classic's Candlelight: a candle that glows where it stands */
   .aup-glow{ animation-name:aupGlow; animation-timing-function:ease-in-out }
   @keyframes aupGlow{ 0%,100%{opacity:.5; transform:scale(.92)} 50%{opacity:1; transform:scale(1.07)} }
@@ -11542,6 +11545,10 @@ const PXFX_PARTS={
   batswarm: {c2:'#e0ccff', p:{t:'drift', s:'bat', cols:['#b98aff','#9a4ad8','#e0ccff'], n:6, d:3.8}},
   fireworks:{c2:'#ffd24d', p:{t:'twinkle', s:'burst', cols:['#ff5a7a','#ffd24d','#5fd0ff','#ffffff'], n:8, d:2.4}},
   aurora:   {c2:'#b48aff', h:'slow', ring:1, p:{t:'drift', s:'ribbon', cols:['#5ff09a','#5fd0ff','#b48aff'], n:7, d:4.2}},
+  // the New Year drop and the Winter Shop: confetti coming down, soft round snow over a drift, and a blizzard blown flat across the golfer
+  nyconfetti:  {c2:'#ffd24d', p:{t:'fall', s:'confetti', cols:['#ff5ab0','#ffd24d','#5fd0ff','#ffffff','#b48aff'], n:10, d:3.4}},
+  snowflurry:  {c2:'#ffffff', h:'slow', ring:1, p:{t:'fall', s:'snow', cols:['#ffffff','#e4f1ff','#cfe6ff'], n:10, d:5}},
+  whiteout:    {c2:'#ffffff', h:'crackle', ring:1, p:{t:'blow', s:'gust', cols:['#ffffff','#dcefff','#b8dcff'], n:10, d:1.5}},
   emerald:  {c2:'#bfffe6'}, crimson:{c2:'#ffc4bc'}, sapphire:{c2:'#c4e2ff'} };
 // the shapes, drawn in a 10 x 10 box and filled (or stroked) with the particle's own colour
 const AURA_SHAPE={
@@ -11560,6 +11567,10 @@ const AURA_SHAPE={
   // Season 3: a firework burst (eight rays round a bright core) and a ribbon of northern light
   burst: '<path fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" d="M5 .4V2.6M5 7.4V9.6M.4 5H2.6M7.4 5H9.6M1.8 1.8L3.3 3.3M6.7 6.7L8.2 8.2M8.2 1.8L6.7 3.3M3.3 6.7L1.8 8.2"/><circle fill="currentColor" cx="5" cy="5" r="1.2"/>',
   ribbon:'<path fill="currentColor" opacity=".9" d="M3.2 10C1.6 7.6 5.6 6.2 3.8 3.4C3.2 2.4 3.6 1 4.4 0H6.4C5.6 1.2 5.4 2.4 6 3.4C7.8 6.4 3.8 7.6 5.4 10Z"/><path fill="currentColor" opacity=".35" d="M1.6 10C0 7.6 4 6.2 2.2 3.4L3.8 3.4C5.6 6.4 1.6 7.6 3.2 10Z"/>',
+  // the New Year drop and the Winter Shop: a scrap of confetti, a soft snowflake, a gust with snow in it
+  confetti:'<rect x="2.4" y="3.5" width="5.2" height="3" rx=".4" fill="currentColor" transform="rotate(-24 5 5)"/>',
+  snow:  '<circle fill="currentColor" opacity=".3" cx="5" cy="5" r="4.2"/><circle fill="currentColor" cx="5" cy="5" r="2.5"/><circle fill="currentColor" opacity=".85" cx="8.6" cy="1.6" r=".9"/>',
+  gust:  '<path fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" opacity=".75" d="M.4 5.4H6M2 3.4H5.4M1.4 7.2H4.6"/><circle fill="currentColor" cx="8" cy="5" r="1.7"/>',
   bat:   '<path fill="currentColor" d="M5 3.4L5.7 2.2L6.4 3.4C7.8 2.6 8.9 3 10 4C8.6 4 8.5 5.4 7.6 6.2C7 5.5 6.2 5.6 5.7 6.4L5 5.9L4.3 6.4C3.8 5.6 3 5.5 2.4 6.2C1.5 5.4 1.4 4 0 4C1.1 3 2.2 2.6 3.6 3.4L4.3 2.2Z"/>' };
 // the Winter Classic's auras: bulbs that twinkle in five colours, candles that glow where they stand, glass baubles drifting up
 Object.assign(PXFX_PARTS,{
@@ -11583,7 +11594,7 @@ function auraShape(s){ return `<svg viewBox="0 0 10 10" aria-hidden="true">${AUR
 function auraParts(au,fs){ const p=au&&au.a.p; if(!p) return '';
   let s='';
   for(let i=0;i<p.n;i++){ const pos=FXP_POS[i%FXP_POS.length];
-    const top=(p.t==='twinkle'||p.t==='drift'||p.t==='glow')?pos[1]:(p.t==='fall'?Math.round(pos[1]*0.45):Math.round(30+pos[1]*0.6));
+    const top=(p.t==='twinkle'||p.t==='drift'||p.t==='blow'||p.t==='glow')?pos[1]:(p.t==='fall'?Math.round(pos[1]*0.45):Math.round(30+pos[1]*0.6));
     const sz=(0.8+((i*37)%5)*0.1).toFixed(2), dur=(p.d+(i%3)*0.3).toFixed(2), off=(i*(p.d/p.n)+pos[1]/97).toFixed(2);
     s+=`<i class="aup aup-${p.t}" style="left:${pos[0]}%;top:${top}%;font-size:${sz}em;color:${p.cols[i%p.cols.length]};--pd:${dur}s;--po:${off}s">${auraShape(p.s)}</i>`; }
   return `<span class="au-parts" aria-hidden="true" style="font-size:${fs||10}px">${s}</span>`; }
@@ -11717,10 +11728,53 @@ const HARVEST_LINE=[
  {cat:'top',id:'pilgrimcoat',name:'Pilgrim Doublet',price:16000,hist:'Black wool and a wide white collar. Pair it with the Pilgrim Hat.'},
  {cat:'leg',id:'breeches',name:'Knee Breeches',price:14000,hist:'Buttoned at the knee. White stockings below.'},
  {cat:'cleats',id:'buckle',name:'Buckle Shoes',price:15000,hist:'Square toes and a brass buckle.'} ];
-const PRO_LINE_BY={}; PRO_LINE.concat(HARVEST_LINE).forEach(function(o){ PRO_LINE_BY[o.cat+':'+o.id]=o; });
+/* ---- THE NEW YEAR DROP AND THE WINTER SHOP (the owner's picks of 2026-12-04, from the winter concept sheets) ----
+   Two themed drops (DROPS: 'newyear' Dec 31 to Jan 3, 'wintershop' Dec 4 to Feb 1, every year), one row an item. This is
+   the price table: `price` is the base price, which picks the rarity (packRarityOf: under 9,000 common, under 16,000
+   rare, under 30,000 epic, then legendary), and `b` is the boost the ladder gives that rarity on the slot's own stats
+   (headwear, eyewear, balls and cleats 1, 2, 3 or 4 points; a club set 1, 3, 4 or 5). Auras, outerwear, legwear, prints,
+   plates, backdrops and skins are style and carry none. Pack only like every unique item, and only while the drop is live.
+   No piece repeats a Season 3 Tour Pass exclusive. The year is drawn off the New Year pieces so they come back every year.
+   Every row is priced and listed through PRO_LINE_BY and proLineItems; the rest of each slot's wiring and the art are at
+   THE NEW YEAR AND WINTER SHOP ART, and the 3D models in golfer3d.js (search NEW YEAR AND WINTER SHOP). */
+const NEWYEAR_LINE=[
+ {cat:'hw',id:'nytiara',name:'New Year Tiara',price:18000,b:{clu:2,app:1},hist:'Silver and gold, made for midnight.'},
+ {cat:'hw',id:'starboppers',name:'Star Boppers',price:12000,b:{clu:1,scr:1},hist:'Two gold stars on springs. They bounce when you do.'},
+ {cat:'ew',id:'partyglasses',name:'Party Glasses',price:12000,b:{clu:1,put:1},hist:'Gold frames with a burst on each lens.'},
+ {cat:'fx',id:'nyconfetti',name:'Midnight Confetti',price:18000,hist:'Confetti falls when the clock strikes twelve.',col:'#b06aff',tracer:{g:'rgba(176,106,255,.55)',c:'#ffe9a0'}},
+ {cat:'top',id:'midnighttux',name:'Midnight Tuxedo',price:30000,hist:'Black tie, a gold bow and studs down the shirt.'},
+ {cat:'club',id:'partyhorn',name:'Party Horn Clubs',price:20000,rar:'epic',b:{dist:3,clu:1},hist:'Blow the horn. Then blow it past them.'},
+ {cat:'ball',id:'midnightclock',name:'Midnight Clock Ball',price:18000,b:{sht:2,acc:1},hist:'A minute to midnight, every shot.',col:'#1a2250',tracer:{g:'rgba(232,192,74,.55)',c:'#fff2b8'}},
+ {cat:'plate',id:'newyearplate',name:'New Year',price:18000,hist:'Gold on midnight, fireworks at both ends.'} ];
+const WINTERSHOP_LINE=[
+ {cat:'hw',id:'snowtopper',name:'Snowman\'s Top Hat',price:18000,b:{clu:2,sht:1},hist:'A sprig of holly and snow on the brim.'},
+ {cat:'hw',id:'icecrown',name:'Ice Crown',price:30000,b:{clu:2,acc:2},hist:'Carved from the lake. It never melts.'},
+ {cat:'hw',id:'penguinhood',name:'Penguin Hood',price:12000,b:{scr:1,bnk:1},hist:'A beak above the brow. Waddle to the tee.'},
+ {cat:'hw',id:'polarhood',name:'Polar Bear Hood',price:12000,b:{dist:1,bnk:1},hist:'Round ears and a warm muzzle.'},
+ {cat:'ew',id:'flakeshades',name:'Snowflake Shades',price:12000,b:{acc:1,app:1},hist:'A snowflake across each lens.'},
+ {cat:'body',id:'penguingolfer',name:'Penguin',price:30000,hist:'Black and white, with a bright orange beak.'},
+ {cat:'body',id:'yetigolfer',name:'Yeti',price:30000,hist:'Shaggy white fur and two short horns.'},
+ {cat:'body',id:'icegolfer',name:'Ice Sculpture',price:30000,hist:'Carved from ice, from the hat to the shoes.'},
+ {cat:'fx',id:'snowflurry',name:'Snowfall',price:18000,hist:'Soft snow falls all round you.',col:'#dcecff',tracer:{g:'rgba(220,236,255,.55)',c:'#ffffff'}},
+ {cat:'fx',id:'whiteout',name:'Blizzard',price:30000,hist:'A white wind blows across the tee.',col:'#9fc8f0',tracer:{g:'rgba(159,200,240,.6)',c:'#ffffff'}},
+ {cat:'top',id:'pufferjacket',name:'Puffer Jacket',price:16000,hist:'Round down baffles from the collar to the cuffs.'},
+ {cat:'leg',id:'pjbottoms',name:'Flannel Pajama Bottoms',price:14000,hist:'Red check flannel and a drawstring.'},
+ {cat:'cleats',id:'iceskates',name:'Ice Skates',price:20000,b:{acc:2,sht:1},hist:'White boots on a steel blade.'},
+ {cat:'cleats',id:'fuzzyslippers',name:'Fuzzy Slippers',price:13000,b:{sht:1,acc:1},hist:'Pink bunnies with a fleece collar.'},
+ {cat:'club',id:'snowshovel',name:'Snow Shovel Clubs',price:20000,rar:'epic',b:{bnk:3,sht:1},hist:'Digs out of snow. Digs out of sand.'},
+ {cat:'ball',id:'snowflakeball',name:'Snowflake Ball',price:13000,b:{acc:1,bnk:1},hist:'A white flake on deep blue.',col:'#2a5a9a',tracer:{g:'rgba(160,210,255,.55)',c:'#ffffff'}},
+ {cat:'pat',id:'snowflakes',name:'Snowflake',price:18000,hist:'White flakes on winter blue.'},
+ {cat:'pat',id:'buffalocheck',name:'Buffalo Check',price:12000,hist:'A lumberjack\'s red and black.'},
+ {cat:'plate',id:'icicles',name:'Icicle',price:18000,hist:'Icicles hang off a frosted edge.'},
+ {cat:'cardbg',id:'snowyvillage',name:'Snowy Village',price:20000,hist:'Lit windows and a church spire in the snow.'},
+ {cat:'cardbg',id:'icerink',name:'Ice Rink',price:20000,hist:'Skaters under the lights, and a snowman.'} ];
+const WINTER_LINES=NEWYEAR_LINE.concat(WINTERSHOP_LINE);
+// their auras join the aura list (the closet, the pack pool and the price all read PXFX)
+WINTER_LINES.forEach(function(o){ if(o.cat!=='fx') return; const f={id:o.id,name:o.name,hist:o.hist,price:o.price,col:o.col,tracer:o.tracer}; PXFX.push(f); PXFX_BY[o.id]=f; });
+const PRO_LINE_BY={}; PRO_LINE.concat(HARVEST_LINE,WINTER_LINES).forEach(function(o){ PRO_LINE_BY[o.cat+':'+o.id]=o; });
 // the Winter Classic prices the same way (clubs, the putter and prints keep their own tables' paths)
 WINTER_CLASSIC_LINE.forEach(function(o){ if(o.cat!=='club'&&o.cat!=='putter'&&o.cat!=='pat') PRO_LINE_BY[o.cat+':'+o.id]=o; });
-function proLineItems(cat){ return PRO_LINE.concat(HARVEST_LINE,WINTER_CLASSIC_LINE).filter(function(o){ return o.cat===cat; }).map(function(o){ const r={id:o.id,name:o.name,hist:o.hist}; r[cat]=1; if(o.col) r.col=o.col; return r; }); }
+function proLineItems(cat){ return PRO_LINE.concat(HARVEST_LINE,WINTER_CLASSIC_LINE,WINTER_LINES).filter(function(o){ return o.cat===cat; }).map(function(o){ const r={id:o.id,name:o.name,hist:o.hist}; r[cat]=1; if(o.col) r.col=o.col; return r; }); }
 // CS414, BALL cosmetics. A ball is a small teed sprite beside the standing golfer (PXG_BALL overlay) plus
 // an optional hole-view tint on the shot ball/tracer. `tracer` recolors the in-play ball (Comet → fire).
 const PXBALL=[
@@ -11754,7 +11808,7 @@ const PXBALL=[
   // the Putt Putt reward balls: price 0, earned only (PP_REWARDS)
   .concat(PP_REWARDS.filter(function(o){ return o.cat==='ball'; }).map(function(o){ return {id:o.id, name:o.name, hist:o.hist, price:0, col:o.col, tracer:o.tracer}; }));
 const PXBALL_BY={}; PXBALL.forEach(function(o){ PXBALL_BY[o.id]=o; });
-PRO_LINE.forEach(function(o){ if(o.cat==='ball') PXBALL_BY[o.id]=o; });   // the Pro Shop line's balls: their price and tracer (they list through proLineItems)
+PRO_LINE.concat(WINTER_LINES).forEach(function(o){ if(o.cat==='ball') PXBALL_BY[o.id]=o; });   // the Pro Shop line's balls: their price and tracer (they list through proLineItems)
 WINTER_CLASSIC_OF('ball').forEach(function(o){ PXBALL_BY[o.id]=o; });   // the Winter Classic's balls, the same way
 function ballOf(look){ var id=(look&&look.ball)||'none'; return (id&&id!=='none'&&PXBALL_BY[id])?PXBALL_BY[id]:null; }
 /* ==== PLAYER CARDS (owner): a collectible flip card of your golfer. Customize the NAMEPLATE + CARD
@@ -11830,6 +11884,9 @@ const CARDBGS=[
  {id:'midnightsky',  name:'Midnight Skyline',  hist:'Season 3 Tour Pass'},
  {id:'hauntedhollow',name:'Haunted Hollow',    hist:'Haunted Links collection reward'},
  {id:'cornfield',    name:'Cornfield Sunset',  hist:'Harvest Classic collection reward'},
+ // THE WINTER SHOP (2026-12-04): two backdrops, priced and sold through WINTERSHOP_LINE
+ {id:'snowyvillage', name:'Snowy Village',     hist:'Winter Shop'},
+ {id:'icerink',      name:'Ice Rink',          hist:'Winter Shop'},
 ];
 // pixel-scene config per background (hand-authored palettes so each reads distinct)
 const CARDBG_ART={
@@ -11861,6 +11918,9 @@ const CARDBG_ART={
  fireside:     {sky:['#0e1a36','#2a4a7a','#8ab0d8'], stars:1, moon:{x:.80,y:.18,r:5,c:'#f4f6ff'}, band:'pines', bandC:'#163024', bandC2:'#e8f0f8', ground:['#eef4fa','#c4d4e4'], snowfall:22, cabin:1, noflag:1},
  midnightsky:  {sky:['#05040e','#160c34','#3a1a5e'], stars:1, skyline:1, fireworks:5, ground:['#1e3a2a','#0e1c14'], stripes:1},
  cornfield:    {sky:['#4a2a5e','#e0703a','#ffd07a'], sun:{x:.5,y:.46,r:9,c:'#ffe29a'}, band:'corn', bandC:'#8a6a1e', bandC2:'#f2d27a', ground:['#b8983a','#7a6420'], hay:3, pumpkins:{n:4}},
+ // THE WINTER SHOP (2026-12-04)
+ snowyvillage: {sky:['#2a2456','#7a4a8a','#f0a48a'], stars:1, band:'pines', bandC:'#1c3a34', bandC2:'#e8f0f8', ground:['#f2f6fc','#c0d0e6'], village:1, snowfall:26, noflag:1},
+ icerink:      {sky:['#0e1838','#2a4a86','#7ab0e0'], stars:1, moon:{x:.18,y:.14,r:5,c:'#f4f6ff'}, band:'pines', bandC:'#163024', bandC2:'#e8f0f8', ground:['#eef4fa','#c4d4e4'], rink:1, lights:1, snowfall:14, noflag:1},
 };
 // the Winter Classic's two plates and its backdrop (WINTER_CLASSIC_LINE), and the Sleigh Ride backdrop its collection pays.
 // Gingerbread: a biscuit iced in scallops, a gumdrop at each end. Candy Cane: a striped border round a dark green panel.
@@ -12286,6 +12346,40 @@ function pxCardBgCanvas(id){
     x.fillStyle='#f6fbff'; for(let k=0;k<8;k++) x.fillRect(cx0-3+k,cy0-k-1,cw+6-2*k,1);
     x.fillStyle='#7a7a82'; x.fillRect(cx0+cw-7,cy0-11,3,6); x.fillStyle='#f6fbff'; x.fillRect(cx0+cw-8,cy0-12,5,1);
     x.fillStyle='rgba(220,228,240,.45)'; for(let k=0;k<5;k++){ x.beginPath(); x.arc(cx0+cw-6+k*1.6+Math.sin(k)*1.2,cy0-15-k*3.4,1.4+k*0.5,0,7); x.fill(); } }
+  // THE WINTER SHOP'S TWO BACKDROPS (2026-12-04): the Snowy Village and the Ice Rink. Everything sits off the centre
+  // column, where the golfer stands on the card. Drawn before the snowfall so the snow comes down over them.
+  if(A.village||A.rink){ const wR=(c,a,b,w,h)=>{ x.fillStyle=c; x.fillRect(Math.round(a),Math.round(b),w,h); };
+    // a house: wall, a snowed gable, lit windows, a door, a chimney
+    const wHouse=(hx,base,w,h,wall,o)=>{ o=o||{}; wR('rgba(0,0,40,.14)',hx+1,base,w,2); wR(wall,hx,base-h,w,h);
+      wR('rgba(0,0,0,.18)',hx+w-2,base-h,2,h);
+      const half=Math.ceil(w/2)+1; for(let k=0;k<half;k++){ wR(o.roof||'#5a3a2a',hx-1+k,base-h-k,w+2-2*k,1); wR('#f6fbff',hx-2+k,base-h-k-1,w+4-2*k,1); }
+      if(o.chim!==false){ wR('#7a4a3a',hx+w-4,base-h-half+1,2,4); wR('#f6fbff',hx+w-5,base-h-half,4,1); }
+      for(let wx=hx+2;wx<hx+w-3;wx+=4){ wR('rgba(255,208,106,.28)',wx-1,base-h+2,4,5); wR('#ffd06a',wx,base-h+3,2,3); }
+      wR(o.door||'#3a2416',hx+Math.floor(w/2)-1,base-4,3,4); };
+    const wTree=(tx,base,hh)=>{ wR('#5a3a20',tx-1,base-2,2,3); for(let k=0;k<hh;k++){ const hw=1+Math.floor((k%4)*0.9+k*0.42); wR(k%4===3?'#1c5a30':'#237a3c',tx-hw,base-3-(hh-1-k),hw*2,1); }
+      const LC=['#ff4d5a','#ffd24d','#5fb0f0','#ffffff']; for(let i=0;i<hh+3;i++){ const k=Math.floor(hsh(i,150)*hh), hw=1+Math.floor((k%4)*0.9+k*0.42); wR(LC[i%4],tx-hw+1+Math.floor(hsh(i,151)*(hw*2-2)),base-3-(hh-1-k),1,1); }
+      wR('#ffe070',tx-1,base-4-hh,2,2); wR('rgba(255,224,112,.35)',tx-2,base-5-hh,4,4); };
+    if(A.lights){ const LC=['#ff4d5a','#ffd24d','#4dd27a','#5fb0f0','#ff9a3a'];   // two strings of lights across the sky
+      [[15,6],[27,7]].forEach((row,ri)=>{ for(let px=0;px<W;px++){ const k=((px+ri*20)%44)/44, ly=row[0]+row[1]*4*k*(1-k); wR('#0a1220',px,ly,1,1);
+          if((px+ri*3)%6===2){ const c=LC[(Math.floor(px/6)+ri)%5]; x.globalAlpha=0.3; wR(c,px-1,ly+1,3,3); x.globalAlpha=1; wR(c,px,ly+1,1,2); } } }); }
+    if(A.village){ const b0=gy+7;
+      wHouse(1,b0+2,13,10,'#b8483a'); wHouse(17,b0,10,8,'#d8b06a',{roof:'#6a4a3a'});
+      wR('#e8e0d0',29,b0-11,7,12); wR('rgba(0,0,0,.15)',34,b0-11,2,12); for(let k=0;k<5;k++){ wR('#4a5a7a',30+k*0.7,b0-12-k*2,Math.max(1,6-Math.round(k*1.4)),2); } wR('#f6fbff',29,b0-12,7,1); wR('#ffe070',32,b0-23,1,2); wR('#ffd06a',32,b0-8,2,3); wR('#3a2416',32,b0-3,2,4);   // the church and its spire
+      wHouse(63,b0,11,9,'#5a7ab0',{roof:'#3a4a6a'}); wHouse(77,b0+3,15,12,'#8a5a3a',{roof:'#4a2e1e'});
+      wTree(70,gy+34,13);
+      wR('#1c2430',12,gy+16,1,13); wR('#1c2430',11,gy+15,3,1); wR('#ffe9a0',11,gy+16,3,3); wR('rgba(255,233,160,.30)',9,gy+14,7,8);                    // a street lamp
+      for(let px=0;px<W;px+=6) if(px<34||px>62){ wR('#6a4a32',px,gy+44,1,5); wR('#6a4a32',px,gy+45,6,1); wR('#f6fbff',px,gy+43,2,1); } }                // a snowed fence
+    if(A.rink){ const rcx=W/2, rcy=gy+30;
+      x.fillStyle='#8a6a4a'; x.beginPath(); x.ellipse(rcx,rcy,46,15,0,0,7); x.fill();
+      x.fillStyle='#f6fbff'; x.beginPath(); x.ellipse(rcx,rcy-1,45,14,0,0,7); x.fill();
+      x.fillStyle='#a8d8f0'; x.beginPath(); x.ellipse(rcx,rcy,43,12.5,0,0,7); x.fill();
+      x.fillStyle='#c8ecfa'; x.beginPath(); x.ellipse(rcx-8,rcy-3,30,6,0,0,7); x.fill();
+      x.strokeStyle='rgba(255,255,255,.75)'; x.lineWidth=0.6; for(let i=0;i<7;i++){ x.beginPath(); x.ellipse(10+hsh(i,160)*76,rcy-6+hsh(i,161)*12,5+hsh(i,162)*7,1.5+hsh(i,163)*2,hsh(i,164)*1.5,0.3,2.6); x.stroke(); }   // skate marks
+      [[13,rcy-2,'#d42a2e'],[24,rcy+5,'#f2c94e'],[78,rcy-4,'#3a9ad8'],[86,rcy+4,'#b48aff']].forEach(k=>{ wR('rgba(0,40,80,.25)',k[0]-1,k[1]+1,4,1);   // skaters
+        wR('#f0c8a0',k[0],k[1]-7,2,2); wR(k[2],k[0]-1,k[1]-5,3,3); wR(k[2],k[0]+2,k[1]-5,2,1); wR('#26303e',k[0]-1,k[1]-2,1,3); wR('#26303e',k[0]+1,k[1]-2,1,2); wR('#e8ecf2',k[0]-2,k[1]+1,2,1); });
+      const sx0=84, sy0=gy+52; x.fillStyle='rgba(0,40,80,.2)'; x.fillRect(sx0-4,sy0+5,10,2);                                                               // a snowman
+      x.fillStyle='#ffffff'; x.beginPath(); x.arc(sx0,sy0,5,0,7); x.fill(); x.beginPath(); x.arc(sx0,sy0-7,3.6,0,7); x.fill(); x.beginPath(); x.arc(sx0,sy0-12.5,2.6,0,7); x.fill();
+      wR('#1c1c22',sx0-3,sy0-17,6,1); wR('#1c1c22',sx0-2,sy0-20,4,3); wR('#f0802a',sx0,sy0-13,3,1); wR('#1c1c22',sx0-1,sy0-14,1,1); wR('#c8302e',sx0-3,sy0-10,6,1); wR('#1c1c22',sx0,sy0-7,1,1); wR('#1c1c22',sx0,sy0-4,1,1); } }
   if(A.snowfall){ for(let i=0;i<A.snowfall;i++){ const sx1=Math.floor(hsh(i,130)*W), sy1=Math.floor(hsh(i,131)*H*0.92);
       x.fillStyle='rgba(255,255,255,'+(0.55+hsh(i,132)*0.4).toFixed(2)+')'; x.fillRect(sx1,sy1,hsh(i,133)<0.3?2:1,hsh(i,133)<0.3?2:1); } }
   if(A.accents){ for(let i=0;i<A.accents.n;i++){ x.fillStyle=A.accents.c[i%A.accents.c.length]; x.fillRect(Math.floor(hsh(i,11)*W), gy+1+Math.floor(hsh(i,12)*8), 2,2); } }
@@ -12410,7 +12504,7 @@ function cosmeticPriceBase(cat,id){
   if(cat==='ball'){ if(id==='none') return 0; return (PXBALL_BY[id]?PXBALL_BY[id].price:0); }   // CS414: featherie epic, comet legendary
   if(cat==='cleats'){ return {rocket:30000,golden:20000,sunday:13000,neon:12000,saddle:6000,phantom:30000,bone:20000,rungames:13000}[id]||0; }   // CS414: Rocket Cleats legendary
   if(cat==='plate')  return (id==='sunsplash'||id==='harvesttable'||id==='graveyard')?18000:0;       // player cards: only the seasonal piece is priced (epic, pack pull); the rest are EARNED
-  if(cat==='body')   return 0;   // full-body skins are collection rewards, never sold or in packs
+  if(cat==='body')   return 0;   // full-body skins are collection rewards and pass capstones, never sold. The three Winter Shop skins are the one exception: priced above, through PRO_LINE_BY, so they are pack pulls while the drop is live
   if(cat==='cardbg') return 0;   // card backgrounds are free-default / EARNED / collection-reward, never directly bought
   return 0;
 }
@@ -12534,6 +12628,10 @@ Object.assign(COS_BOOST,{
   'bl:range':{scr:1}, 'bl:optic':{acc:1}, 'bl:alignment':{put:1,app:1},
   'ct:buckle':{bnk:1,sht:1}   // the Pilgrim outfit's shoes (HARVEST_LINE): rare, 2 points; the doublet and breeches are style
 });
+// THE NEW YEAR DROP AND THE WINTER SHOP (2026-12-04): each piece's boost is on its row (`b`), the ladder's power for its
+// rarity (headwear, eyewear, balls and cleats 1/2/3/4; club sets 1/3/4/5). Auras, outfits, prints, plates, backdrops and
+// skins are style and carry none.
+WINTER_LINES.forEach(function(o){ if(o.b) COS_BOOST[cosKey(o.cat,o.id)]=o.b; });
 // THE WINTER CLASSIC (WINTER_CLASSIC_LINE): the ladder's power for each piece's rarity (common 1, rare 2, epic 3, legendary
 // 4; a club set 1, 3, 4, 5), leaning on the set's own Short Game and the stats gear touches least. Skins, auras, tops,
 // legwear, prints, plates and the backdrop carry none. The putter's +3 is in PUTTERS.
@@ -17847,6 +17945,13 @@ const BODY_SKINS={
       if(y>=35 && (x===15||x===16||x===24||x===28||x===29) && (x+y)%2===0) return skin;   // the hem, torn into strips
       const bx=x-25, by=y-27; if(bx*bx+by*by<3 && (x+y)%3) return '#6a2424';    // old blood at the shoulder
       if((x===21&&y===34)||(x===27&&y===30)||(x===16&&y===33)) return '#3a2618'; return null; } } };   // dirt
+/* THE WINTER SHOP'S SKINS (2026-12-04). A `head` here has its own 3D head in golfer3d.js (W_HEAD); the flat sprite only
+   wears the colours. `tint` is how far the clothes take the skin's colour. The Penguin and the Yeti keep the player's own
+   trousers (no `pants`); the Ice Sculpture is ice all over. */
+Object.assign(BODY_SKINS,{
+  penguingolfer:{ skin:'#343a4a', hair:'#343a4a', grime:'#343a4a', tint:0, eye:'#14161c', mouth:'#f59a2a', head:'penguin', straw:'#343a4a', rags:()=>null },
+  yetigolfer:{ skin:'#eef4fa', hair:'#eef4fa', grime:'#eef4fa', tint:0, eye:'#14161c', mouth:'#26344e', head:'yeti', straw:'#eef4fa', rags:()=>null },
+  icegolfer:{ skin:'#bfe6fb', hair:'#e6f7ff', grime:'#bfe6fb', tint:.72, eye:'#3a6a9a', mouth:'#6fa8d4', pants:'#a8d4ee', rags:()=>null } });
 /* THE WINTER CLASSIC SKINS (2026-12): the Gingerbread Man and the Nutcracker have a head of their own in golfer3d.js
    (WC_HEAD); the flat sprite only wears the colours. `tint` is how far the clothes take the skin's colour. `keep` leaves the
    golfer's own face (the Elf, and Santa Claus, the collection's reward, who brings white hair). No `pants`: the player's
@@ -17876,23 +17981,18 @@ function avLook(L){L=L||DEFLOOK;
   const aged=(gT>0||tanned);
   // FULL-BODY SKIN (owner, Oct 2026: a skin for completing a collection, Haunted Links first). It reskins
   // the body every renderer draws from this resolver: skin, hair, shirt and the face. Gear stays wearable.
-  const wcb=(L.body&&BODY_SKINS[L.body]&&BODY_SKINS[L.body].tint!=null)?BODY_SKINS[L.body]:null;   // a Winter Classic skin with a head of its own
-  if(wcb){ const z=wcb;
+  const zb=(L.body&&BODY_SKINS[L.body])||null;   // a skin with a head of its own carries `head` (the Halloween ones, the Winter Shop's and the Winter Classic's); a `tint` of 0 leaves the clothes alone
+  if(zb&&zb.head){ const z=zb;
     return{ gender:g, skinHex:z.skin, hairHex:z.hair, hairBaseHex:z.hair, hairTempleHex:z.hair, age:age, greyC:0, greyT:0,
-      shirtHex:avMixHex(po.m,z.grime,z.tint), hatHex:ht.m, shoesHex:avMixHex(shoeCol(so),z.grime,z.tint), shirtPat:sp, hatPat:hp,
+      shirtHex:avMixHex(po.m,z.grime,z.tint!=null?z.tint:.3), hatHex:ht.m, shoesHex:avMixHex(shoeCol(so),z.grime,z.tint!=null?z.tint:.55), shirtPat:sp, hatPat:hp,
       body:L.body, pupilHex:z.eye, mouthHex:z.mouth,
       key:g+'_'+L.body+'_'+po.id+'_'+(L.hat||po.id)+'_'+sp+'_'+hp+'_'+so }; }
-  if(L.body==='pumpkinhead'||L.body==='scarecrow'||L.body==='snowgolfer'){ const z=BODY_SKINS[L.body];
+  if(zb&&!zb.keep){ const z=zb;   // the Zombie, and any skin without a head of its own
     return{ gender:g, skinHex:z.skin, hairHex:z.hair, hairBaseHex:z.hair, hairTempleHex:z.hair, age:age, greyC:0, greyT:0,
-      shirtHex:avMixHex(po.m,z.grime,.3), hatHex:ht.m, shoesHex:avMixHex(shoeCol(so),z.grime,.55), shirtPat:sp, hatPat:hp,
+      shirtHex:avMixHex(po.m,z.grime,z.tint!=null?z.tint:.6), hatHex:ht.m, shoesHex:avMixHex(shoeCol(so),z.grime,z.tint!=null?z.tint:.5), shirtPat:sp, hatPat:hp,
       body:L.body, pupilHex:z.eye, mouthHex:z.mouth,
       key:g+'_'+L.body+'_'+po.id+'_'+(L.hat||po.id)+'_'+sp+'_'+hp+'_'+so }; }
-  if(L.body==='zombie'){ const z=BODY_SKINS.zombie;
-    return{ gender:g, skinHex:z.skin, hairHex:z.hair, hairBaseHex:z.hair, hairTempleHex:z.hair, age:age, greyC:0, greyT:0,
-      shirtHex:avMixHex(po.m,z.grime,.6), hatHex:ht.m, shoesHex:avMixHex(shoeCol(so),z.grime,.5), shirtPat:sp, hatPat:hp,
-      body:'zombie', pupilHex:z.eye, mouthHex:z.mouth,
-      key:g+'_zombie_'+po.id+'_'+(L.hat||po.id)+'_'+sp+'_'+hp+'_'+so }; }
-  const kb=(L.body&&BODY_SKINS[L.body]&&BODY_SKINS[L.body].keep)?BODY_SKINS[L.body]:null;   // a skin that keeps the golfer's own face (the Winter Classic's)
+  const kb=(zb&&zb.keep)?zb:null;   // a skin that keeps the golfer's own face (the Winter Classic's Elf and Santa Claus)
   return{ gender:g, skinHex:skinHex, hairHex:(kb&&kb.hair)||(gC>0?avMixHex(hr.m,AGE_GREY_HEX,gC):hr.m),
     hairBaseHex:(kb&&kb.hair)||hr.m, hairTempleHex:(kb&&kb.hair)||(gT>0?avMixHex(hr.m,AGE_GREY_HEX,gT):hr.m),
     age:age, greyC:kb&&kb.hair?0:gC, greyT:kb&&kb.hair?0:gT,
@@ -18029,6 +18129,9 @@ const CLUBS=[
  {id:'iceaxe',name:'Ice Axe Clubs',tag:'Ice Axe',rar:'epic',kind:'pass',b:{},hist:'Season 3 Tour Pass'},
  // milestone gear (MILESTONE_GEAR): earned by completing a career, never sold
  {id:'legenddriver',name:'Legend\'s Driver',tag:'Legend',rar:'legendary',kind:'earn',b:{dist:5,acc:3},hist:'Complete a career'}];
+// THE NEW YEAR DROP AND THE WINTER SHOP (2026-12-04): their club sets, sold in packs while their drop is live. Rarity and
+// boost come from the line (an epic set carries 4 points on the club ladder).
+WINTER_LINES.forEach(function(o){ if(o.cat==='club') CLUBS.push({id:o.id,name:o.name,tag:o.name.replace(/ Clubs$/,''),rar:o.rar,kind:'pack',b:o.b,hist:o.hist}); });
 // the Winter Classic's two sets (WINTER_CLASSIC_LINE): pack clubs, epic, the ladder's four points leaning on Short Game
 CLUBS.push({id:'treeclub',name:'Christmas Tree Clubs',tag:'Christmas Tree',rar:'epic',kind:'pack',b:{sht:2,bnk:1,acc:1},hist:'A little tree on every club.'},
            {id:'hanukkah',name:'Hanukkah Clubs',tag:'Hanukkah',rar:'epic',kind:'pack',b:{acc:2,sht:2},hist:'Blue and silver dreidels.'});
@@ -19605,6 +19708,71 @@ const PXPAT=[
       const t=((y%8)+8)%8, s=Math.sin(t*Math.PI/4), lx=c-4, on=Math.abs(lx-s*1.6)<1.1, on2=Math.abs(lx+s*1.6)<1.1;
       if(on&&(t<4)) return 2; if(on2&&(t>=4)) return 2; if(on||on2) return 1; return 0; } },
 ];
+/* ---- THE NEW YEAR DROP AND THE WINTER SHOP'S ART (2026-12-04). The flat sprites and palettes, drawn from the owner's
+   picks of the winter concepts (branches claude/winter-items-concepts-a and -b). The 3D menu golfer models each piece in
+   golfer3d.js (search NEW YEAR AND WINTER SHOP there); palette keys are shared by the flat art and the model. Prices,
+   boosts and the drop windows are in NEWYEAR_LINE and WINTERSHOP_LINE. ---- */
+// THE HATS
+// New Year Tiara: a silver band set with ice gems, a gold star at the middle and one each side (no year on it, so it returns every New Year)
+PXG_HATS.nytiara=pxgRows([[1,22,'2'],[2,22,'2'],[3,19,'2222222'],[4,16,'2...22222...2'],[5,15,'222...222...222'],[6,16,'2..22.22..2'],
+  [7,16,'1.2.111.2.1'],[8,15,'111111111111111'],[9,15,'131313131313131']]);
+PXG_HERITAGE_HAT_PAL.nytiara={'1':'#dfe6f0','2':'#f6cf52','3':'#8fd0ff'}; PXG_HAT_OPEN.nytiara=1;
+PXG_HATS.starboppers=pxgRows(pxgMirror([[0,15,'2'],[1,13,'22222'],[2,14,'222'],[3,14,'2.2'],[4,16,'1'],[5,17,'1'],[6,18,'11111'],[7,16,'11'],[8,15,'1'],[9,14,'1'],[10,14,'1']]));
+PXG_HERITAGE_HAT_PAL.starboppers={'1':'#cfd6e2','2':'#f6cf52'}; PXG_HAT_OPEN.starboppers=1;
+PXG_HATS.snowtopper=pxgRows([[1,17,'33333333333'],[2,17,'11111111111'],[3,17,'11111111111'],[4,17,'11111111111'],[5,17,'11111111111'],[6,17,'11111111111'],
+  [7,17,'22224542222'],[8,17,'22222222222'],[9,13,'3333333333333333333'],[10,13,'1111111111111111111']]);
+PXG_HERITAGE_HAT_PAL.snowtopper={'1':'#24242c','2':'#c8302e','3':'#f6f9fc','4':'#2f8a3a','5':'#e83a3a'};
+PXG_HATS.icecrown=pxgRows([[3,22,'2'],[4,22,'1'],[5,18,'2..212..2'],[6,16,'2.1..111..1.2'],[7,16,'1.1.31113.1.1'],[8,16,'1313111113131'],[9,16,'1111111111111'],[10,16,'3131313131313']]);
+PXG_HERITAGE_HAT_PAL.icecrown={'1':'#bfe6fb','2':'#f2fbff','3':'#7fc4ee'}; PXG_HAT_OPEN.icecrown=1;
+PXG_HATS.penguinhood=pxgRows([[2,18,'111111111'],[3,16,'1111111111111'],[4,15,'111111111111111'],[5,14,'11112411111421111'],[6,14,'11111113331111111'],
+  [7,14,'11111111311111111'],[8,14,'11222222222222211']].concat(pxgMirror([[9,13,'112'],[10,13,'112'],[11,13,'112'],[12,13,'112'],[13,13,'112'],[14,13,'112'],[15,13,'112'],[16,13,'112'],[17,13,'112'],[18,13,'112'],[19,14,'12'],[20,15,'12']])));
+PXG_HERITAGE_HAT_PAL.penguinhood={'1':'#23252e','2':'#f6f6f2','3':'#f59a2a','4':'#14161c'};
+PXG_HATS.polarhood=pxgRows([[2,18,'111111111'],[3,16,'1111111111111'],[4,15,'111111111111111'],[5,14,'11113111111131111'],[6,14,'11111112221111111'],
+  [7,14,'11111111311111111'],[8,14,'11222222222222211']].concat(pxgMirror([[1,14,'111'],[2,13,'11411'],[3,13,'114'],[9,13,'112'],[10,13,'112'],[11,13,'112'],[12,13,'112'],[13,13,'112'],[14,13,'112'],[15,13,'112'],[16,13,'112'],[17,13,'112'],[18,13,'112'],[19,14,'12'],[20,15,'12']])));
+PXG_HERITAGE_HAT_PAL.polarhood={'1':'#f4f7fa','2':'#d6dfe8','3':'#14161c','4':'#b9c4d0'};
+// THE EYEWEAR
+// Party Glasses: gold frames, a gold burst fanned over each lens, a spark on each dark lens (no year on them either)
+PXG_EYEWEAR.partyglasses=pxgRows([[12,15,'%.%.%.....%.%.%'],[13,15,'.%%%.......%%%.'],[14,14,'%%%%%%%%%%%%%%%%%'],[15,14,'%QQ*QQ%...%QQ*QQ%'],[16,14,'%Q*Q*Q%...%Q*Q*Q%'],[17,15,'%%%%%.....%%%%%']]);
+PXG_EW_PAL.partyglasses={'%':'#f6cf52',Q:'#2a2440','*':'#ffe9a0'};
+PXG_EYEWEAR.flakeshades=pxgRows([[13,15,'%.%.%.....%.%.%'],[14,14,'%QQ%QQ%%%%%QQ%QQ%'],[15,14,'%%%%%%%...%%%%%%%'],[16,14,'%QQ%QQ%...%QQ%QQ%'],[17,15,'%.%.%.....%.%.%']]);
+PXG_EW_PAL.flakeshades={'%':'#ffffff',Q:'#8fd0ff'};
+// THE PRINTS. Snowflake: white flakes on blue. Buffalo Check: a lumberjack's red and black. Their price is the line's.
+[{id:'snowflakes', cols:['#2a5a9a','#ffffff','#bfe0ff'], f:(x,y)=>{
+    const row=Math.floor(y/11), off=row%2?6:0, cx=Math.floor((x+off)/12)*12-off+6, cy=row*11+5, dx=Math.abs(x-cx), dy=Math.abs(y-cy);
+    if((dx===0&&dy<=4)||(dy===0&&dx<=4)) return 1; if(dx===dy&&dx<=3) return 1; if((dx===1&&dy===3)||(dx===3&&dy===1)) return 2;
+    return (((x+off)%12)+12)%12===0&&y%11===10?2:0; } },
+ {id:'buffalocheck', cols:['#c4262e','#7a1c22','#1c1c22'], f:(x,y)=>{ const a=((x%8)+8)%8<4, b=((y%8)+8)%8<4; return a&&b?2:a||b?1:0; } }
+].forEach(function(p){ const o=PRO_LINE_BY['pat:'+p.id]; PXPAT.push({id:p.id,name:o.name,price:o.price,hist:o.hist,fixed:true,cols:p.cols,f:p.f}); });
+// THE TOPS. The Puffer Jacket is cut from the cardigan, in quilted gold baffles; the Midnight Tuxedo is the blazer's cut in
+// black with a white shirt and gold buttons (the model adds a gold bow tie and studs).
+PXG_TOPS.pufferjacket=pxgOver(pxgCut(PXG_CARDIGAN,function(x,y){ if(x===22) return '3'; if(y>=39) return '3'; return ((y-24)%3===2)?'2':'1'; }),[[22,18,'111111111'],[23,18,'211111112']]);
+PXG_TOP_PAL.pufferjacket={'1':'#e8a81e','2':'#c4861a','3':'#3a2a14'};
+PXG_TOPS.midnighttux=PXG_BLAZER;
+PXG_TOP_PAL.midnighttux={'1':'#1a1a22','2':'#0c0c12','3':'#2c2c38','4':'#e8c04a','6':'#f6f4ee','7':'#f6f4ee','8':'#3a3a48'};
+// THE LEGWEAR: red flannel checked in black
+PXG_LEGS.pjbottoms=pxgSpan(pxgLegSp(39,51),function(x,y){ const a=((x-15)%4)<2, b=((y-39)%4)<2; return a&&b?'k':a||b?'2':'1'; });
+PXG_LEG_PAL.pjbottoms={'1':'#c4262e','2':'#7a1c22',k:'#1c1c22'};
+// THE CLEATS (both feet, the left from column 13 and the right from 23)
+const wsFeet=function(rows){ const o=[]; [13,23].forEach(function(x0){ rows.forEach(function(r){ o.push([r[0],x0+r[1],r[2]]); }); }); return pxgRows(o); };
+PXG_CLEATS.iceskates=wsFeet([[48,2,'FFFFF'],[49,2,'TTTTT'],[50,2,'TLTLT'],[51,2,'TTTTT'],[52,1,'TTTTTT'],[53,0,'TTTTTTTT'],[54,1,'S....S'],[55,0,'SSSSSSSS']]);
+PXG_CLEATS_PAL.iceskates={T:'#f4f2ec',F:'#cfe2f2',L:'#6a7688',S:'#aab4c2',s:'#4a525e'};
+PXG_CLEATS.fuzzyslippers=wsFeet([[50,5,'T.T'],[51,5,'n.n'],[52,1,'FFFFF'],[53,0,'TTTTTTkT'],[54,0,'TTTTTTTn'],[55,0,'ssssssss']]);
+PXG_CLEATS_PAL.fuzzyslippers={T:'#f4a8c0',F:'#fff6f8',n:'#e86a94',k:'#1c1c22',s:'#d8c8cc'};
+// THE CLUBS
+PXG_CLUBS.snowshovel=pxgRows([[40,34,'W'],[41,35,'W'],[42,35,'W'],[43,36,'W'],[44,36,'W'],[45,37,'W'],[46,37,'W'],[47,38,'G'],[48,36,'rrrrr'],[49,35,'RRRRRRR'],[50,35,'RRRRRRR'],[51,35,'RRRRRRR'],[52,35,'SSSSSSS']]);
+PXG_CLUB_PAL.snowshovel={W:'#b5854a',R:'#d42a2e',r:'#a81c22',S:'#d0d6de',G:'#3a3f48'};
+PXG_CLUBS.partyhorn=pxgRows([[40,34,'w'],[41,35,'y'],[42,35,'yy'],[43,36,'pp'],[44,36,'ppp'],[45,36,'yyy'],[46,36,'yyyy'],[47,36,'cccc'],[48,36,'ccccc'],[49,35,'yyyyyy'],[50,35,'ppppppp'],[51,34,'yyyyyyyyy'],[52,34,'s.s.s.s.s']]);
+PXG_CLUB_PAL.partyhorn={w:'#f6f4ee',y:'#f2c94e',p:'#8a3ad8',c:'#2ab8b0',s:'#e8ecf2'};
+// THE BALLS (the model paints each from BALL_PP; these are the flat golfer's)
+PXG_BALL.midnightclock=pxgRows([[47,35,'oooo'],[48,34,'oGGGGo'],[49,34,'GWkWWG'],[50,34,'GWkWWG'],[51,34,'oGGGGo'],[52,35,'oooo'],[53,35,'TTTT'],[54,36,'TT'],[55,36,'T']]);
+PXG_BALL_PAL.midnightclock={o:'#0c1030',C:'#1a2250',G:'#e8c04a',W:'#f6f4ee',k:'#14161c',T:'#e8ebf0'};
+PXG_BALL.snowflakeball=pxgRows([[47,35,'oooo'],[48,34,'oWCCWo'],[49,34,'oCWWCo'],[50,34,'oCWWCo'],[51,34,'oWCCWo'],[52,35,'oooo'],[53,35,'TTTT'],[54,36,'TT'],[55,36,'T']]);
+PXG_BALL_PAL.snowflakeball={o:'#143a6a',C:'#2a5a9a',h:'#4a7ac0',W:'#ffffff',T:'#e8ebf0'};
+// THE NAMEPLATES. Icicle: icicles hanging off a frosted top edge over blue ice. New Year: gold on midnight, a firework
+// burst at each end and confetti between (no year, so it returns every New Year).
+PLATE_STYLE.icicles={c1:'#5aa8dc',c2:'#1c4a86',tx:'#f4fbff',bd:'#cfeeff',bg:'linear-gradient(180deg,#f4fbff 0 3px,transparent 3px),conic-gradient(from 166deg at 50% 0,#f4fbff 0 28deg,transparent 28deg) 0 0/9px 9px repeat-x,conic-gradient(from 160deg at 50% 0,#d6efff 0 40deg,transparent 40deg) 4px 0/15px 6px repeat-x,linear-gradient(180deg,#5aa8dc,#1c4a86)'};
+PLATE_STYLE.newyearplate={c1:'#1a1430',c2:'#07060e',tx:'#ffe9a0',bd:'#e8c04a',bg:'radial-gradient(circle at 9% 50%,#fff2b8 0 1.5px,rgba(232,192,74,.85) 2px 3px,transparent 3.5px 5.5px,rgba(255,90,122,.7) 6px 7px,transparent 7.5px 9.5px,rgba(232,192,74,.35) 10px 11px,transparent 11.5px),radial-gradient(circle at 91% 50%,#fff2b8 0 1.5px,rgba(232,192,74,.85) 2px 3px,transparent 3.5px 5.5px,rgba(95,208,255,.7) 6px 7px,transparent 7.5px 9.5px,rgba(232,192,74,.35) 10px 11px,transparent 11.5px),radial-gradient(circle at 26% 22%,#ff5a7a 0 1.5px,transparent 2px),radial-gradient(circle at 74% 24%,#5fd0ff 0 1.5px,transparent 2px),radial-gradient(circle at 30% 82%,#ffd24d 0 1.5px,transparent 2px),radial-gradient(circle at 70% 80%,#b48aff 0 1.5px,transparent 2px),radial-gradient(circle at 50% 10%,#ffffff 0 1px,transparent 1.5px),linear-gradient(180deg,#221a40,#07060e)'};
+WINTER_LINES.forEach(function(o){ if(o.cat==='plate') PLATES.push({id:o.id,name:o.name,hist:o.hist}); });
 /* ---- THE WINTER CLASSIC'S FLAT ART (2026-12, from the winter concepts). The 3D menu golfer models each piece in
    golfer3d.js; these are the flat golfer's sprites and palettes. ---- */
 PXG_HATS.nutshako=pxgRows([[0,21,'444'],[1,21,'333'],[2,21,'333'],[3,16,'1111111111111'],[4,16,'2222222222222'],[5,16,'1111111111111'],[6,16,'1111112111111'],
@@ -40147,10 +40315,22 @@ const DROPS=[
          ['top','pilgrimcoat'],['leg','breeches'],['cleats','buckle']]},
  {id:'biggame', name:'The Big Game', kicker:'Championship Sunday', accent:'#8fce5a', window:[[1,25],[2,15]],
   blurb:'Helmets on. Gridiron leather, eye black and stadium lights for the biggest Sunday in sports.',
-  items:[['hw','football'],['pat','gridiron'],['ball','pigskin'],['ew','eyeblack'],['fx','stadium']]} ];
+  items:[['hw','football'],['pat','gridiron'],['ball','pigskin'],['ew','eyeblack'],['fx','stadium']]},
+ // THE NEW YEAR DROP AND THE WINTER SHOP (the owner, 2026-12-04). Their pieces and prices are NEWYEAR_LINE and
+ // WINTERSHOP_LINE. New Year's window wraps the turn of the year (dropLive handles it). The Winter Shop runs with Tour
+ // Pass Season 3, Dec 4 to Feb 1. Neither has its own pack: their pieces join the pool while they are live, the way
+ // The Big Game's do. Neither has a completion reward.
+ {id:'newyear', name:'New Year Party', kicker:'Midnight Only', accent:'#e8c04a', window:[[12,31],[1,3]],
+  blurb:'A tiara, party glasses and a tux for the countdown. Here for New Year only. Returns every New Year\'s Eve.',
+  items:NEWYEAR_LINE.map(function(o){ return [o.cat,o.id]; })},
+ {id:'wintershop', name:'Winter Shop', kicker:'All Winter Long', accent:'#8fd0ff', window:[[12,4],[2,1]],
+  blurb:'Penguin and polar bear hoods, an ice crown, a puffer jacket and winter skins. Here until the thaw. Returns every December.',
+  items:WINTERSHOP_LINE.map(function(o){ return [o.cat,o.id]; })} ];
 const DROP_BY_ITEM={}; DROPS.forEach(function(d){ d.items.forEach(function(ci){ DROP_BY_ITEM[ci[0]+'|'+ci[1]]=d.id; }); });
 function dropById(id){ return DROPS.find(function(d){ return d.id===id; })||null; }
-function dropLive(d){ if(!d||!d.window) return true; const now=new Date(), m=now.getMonth()+1, day=now.getDate();
+// The day is EASTERN (todayKey), like the Tour Pass and the dailies, so a drop opens and closes at Eastern midnight
+// wherever the player is. The Winter Shop starts and ends on the same night as Tour Pass Season 3.
+function dropLive(d){ if(!d||!d.window) return true; const t=todayKey(), m=Math.floor(t/100)%100, day=t%100;
   const a=d.window[0], b=d.window[1];
   const after=(m>a[0])||(m===a[0]&&day>=a[1]), before=(m<b[0])||(m===b[0]&&day<=b[1]);
   return (a[0]<=b[0]) ? (after&&before) : (after||before); }   // wrap-around windows supported
@@ -41108,7 +41288,7 @@ function celebrateDropReward(d,r){
   document.body.appendChild(ov);
 }
 function packPool(){ const pool=[];
-  [['shirt','sh'],['hat','ht'],['pat','sp'],['pants','pt'],['shoes','so'],['hw','hw'],['ew','ew'],['fx','fx'],['top','tp'],['leg','lg'],['club','cl'],['putter','pu'],['ball','bl'],['cleats','ct'],['plate','np'],['cardbg','cb'],['body','bd']].forEach(function(cp){ var cat=cp[0],pk=cp[1];   // a skin is priced only in a drop (the Winter Classic's), so the rest stay out
+  [['shirt','sh'],['hat','ht'],['pat','sp'],['pants','pt'],['shoes','so'],['hw','hw'],['ew','ew'],['fx','fx'],['top','tp'],['leg','lg'],['club','cl'],['putter','pu'],['ball','bl'],['cleats','ct'],['plate','np'],['cardbg','cb'],['body','bd']].forEach(function(cp){ var cat=cp[0],pk=cp[1];   // a skin is in the pool only if it is priced in a drop (the Winter Classic's and the Winter Shop's), so the rest stay out
     (cosmeticItems(cat)||[]).forEach(function(o){ if(o.id==='none') return;
       if((cat==='shirt'||cat==='hat') && COSMETIC_SHIRTS.find(function(x){return x.id===o.id&&x.earn;})) return;
       if(itemDropLocked(cat,o.id)) return;   // DROPS: a themed drop out of its window isn't in the pack pool
