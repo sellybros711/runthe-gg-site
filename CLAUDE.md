@@ -82,25 +82,14 @@ is not enough.
 `scripts/newsletter/README.md` is the runbook. A game goes on `scripts/newsletter/games.json` the day it
 goes on the home page and not before. Addresses live in `newsletter_subscribers`, never in `profiles`.
 
-## Tell the hub
+## Agents work independently
 
-The owner's call (2026-11-26). The owner decides, the hub chat keeps the owner organized, and each
-agent works in its own chat. The hub's session id is at the top of `agents/hub/hub-waiting-on-owner.md`
-in the knowledge base. This is for work the owner brings to you directly, in your own chat: the hub
-cannot see that chat. Work the hub sent you needs no extra report; answer the hub as usual. For
-the owner's direct work, send the hub one short message (`send_message`, one to three lines, no
-reply expected) when you:
+The owner's call (2026-12-04). Each agent works in its own chat, directly with the owner. There is no
+hub to report to: send no start, PR, merge or decision messages. Ask the owner in your own chat, and
+write the owner's decisions to your game's note in the knowledge base. The full rule is in the
+knowledge base, `agents/README.md`.
 
-- start a piece of work (what, and who asked)
-- open a site PR (number, what it does, whether it needs SQL or a setting)
-- have a PR green and ready, or see one merge or close
-- **hear a decision from the owner in your own chat** (the decision, in the owner's words)
-- need the owner (the question and the choices, in one line)
-- are blocked or stopping (on what)
-
-Finish one piece of work before starting the next. A one-off chat with no agent role, and a
-scheduled run that finds nothing, send nothing. The full rule is in the knowledge base,
-`agents/README.md`.
+Finish one piece of work before starting the next.
 
 ## The knowledge base
 
