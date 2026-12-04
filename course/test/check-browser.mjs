@@ -96,7 +96,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     results: document.getElementById('results').classList.contains('on'), goal: document.getElementById('goalText').textContent, day: document.getElementById('dayLabel').textContent,
     robots: document.querySelector('meta[name=robots]').content, title: document.title }));
   ok(!first.menu && first.how && !first.results, name + ': something opened by itself on the first screen');
-  ok(/mower/i.test(first.goal), name + ': the goal line at dawn should send the player to the mower, it says "' + first.goal + '"');
+  /* day one opens on a golfer, not a chore (the owner, 2026-12-03): the goal line sends the player to the counter */
+  ok(/counter/i.test(first.goal) && !/mower/i.test(first.goal), name + ': the goal line on day one should send the player to the counter, it says "' + first.goal + '"');
   ok(first.day === 'Day 1', name + ': not day 1');
   ok(/noindex/.test(first.robots), name + ': the page is not noindexed');
 

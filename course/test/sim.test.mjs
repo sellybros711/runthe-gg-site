@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { FILED, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf } from '../sim.js';
+import { FILED, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf, candidates, crewFx } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -194,7 +194,7 @@ test('a place: its pad opens a card, and buying from the card builds it', () => 
   assert.equal(S.tally.spent, CONFIG.economy.pads.cart_barn.cost, 'it cannot be bought twice');
   for (let i = 0; i < CONFIG.economy.pads.cart_barn.buildS * CONFIG.shift.tick + 5; i++) step(S, ctx);
   assert.equal(S.pads.cart_barn.st, 'done'); assert.equal(S.carts, true);
-  assert.deepEqual(placeCard(S, ctx, 'cart_barn').items.map(i => i.kind), ['up', 'hire'], 'built, its card offers a level and a hire');
+  assert.deepEqual(placeCard(S, ctx, 'cart_barn').items.map(i => i.kind), ['up', 'post', 'post'], 'built, its card offers a level and two ways to advertise the job');
   /* no cash, nothing on the card can be bought */
   const poor = newCourse(CONFIG, MAP, 1); poor.levels = course.levels; const P = startShift(poor, CONFIG, MAP);
   assert.equal(placeCard(P, ctx, 'cart_barn').items[0].can, false);
@@ -327,7 +327,8 @@ test('going Public: it waits for nine holes and the stars, then pays more from t
 });
 
 test('mowing restores a green, and a day wears it down', () => {
-  const course = newCourse(CONFIG, MAP, 2), { S, end } = play(course);
+  const course = newCourse(CONFIG, MAP, 2); course.shiftsFiled = 1;   // day two: mowing at dawn starts here (day one opens at once)
+  const { S, end } = play(course);
   for (const ord of S.open) assert.equal(S.greens[ord], 100, 'green ' + ord + ' was mown');
   for (const h of end.course.holes) if (h.open) assert.equal(h.green, 100 - CONFIG.stars.greenDecay);
 });
@@ -514,15 +515,65 @@ test('a hire runs a station for you, slower than you would', () => {
   for (const ord of S.open) assert.ok(S.greens[ord] >= CONFIG.economy.greenskeeperCut, 'the greenskeeper cut green ' + ord);
   for (const ord of S.open) assert.ok(S.greens[ord] < 100, 'but not as well as you would');
   assert.ok(CONFIG.economy.staffSpeed < 1 && CONFIG.economy.staffDelayS > 0);
-  /* hiring: from the place's card, once */
+  /* hiring is recruiting now (its own test below): a job is posted from the place's card */
   const rich = JSON.parse(JSON.stringify(course)); rich.cash = 1000;
   const H = startShift(rich, CONFIG, MAP); H.player.x = MAP.places.shop.x; H.player.y = MAP.places.shop.y;
-  command(H, 'buy', 'hire', 'clerk'); step(H, ctx);
-  assert.equal(H.staff.clerk, 1); assert.equal(H.cash, 1000 - CONFIG.economy.staff.clerk.cost); assert.equal(H.tally.hires, 1);
-  command(H, 'buy', 'hire', 'clerk'); step(H, ctx);
-  assert.equal(H.cash, 1000 - CONFIG.economy.staff.clerk.cost, 'nobody is hired twice');
-  while (H.phase !== 'after') step(H, ctx); command(H, 'end'); step(H, ctx);
-  assert.equal(endShift(H, ctx, rich).course.staff.clerk, 1, 'a hire is kept');
+  command(H, 'buy', 'post', 'clerk:sign'); step(H, ctx);
+  assert.equal(H.posts.clerk, 'sign'); assert.equal(H.cash, 1000 - CONFIG.recruit.methods[0].cost); assert.ok(!H.staff.clerk, 'nobody is hired by an ad alone');
+});
+
+test('recruiting: an ad brings candidates the next morning; one is hired for a fee, trained to their potential, moved, replaced, let go (the owner, 2026-12-03)', () => {
+  const R = CONFIG.recruit, ST = CONFIG.economy.staff;
+  const night = (S, ctx, c) => { command(S, 'end'); while (!S.done) { if (S.phase !== 'after') S.phase = 'after'; step(S, ctx); } return endShift(S, ctx, c).course; };
+  const at = (S, pid) => { S.player.x = MAP.places[pid].x; S.player.y = MAP.places[pid].y; };
+  /* better ads bring better people, and each list is the same on the page and the server */
+  const mean = id => { let t = 0, n = 0; for (let d = 1; d <= 40; d++) for (const c of candidates(CONFIG, 77, d, 'clerk', id)) { t += c.spd + c.att + c.pot; n++; } return t / n; };
+  assert.ok(mean('sign') < mean('paper') && mean('paper') < mean('fair') && mean('fair') < mean('hunter'), 'quality rises with the ad');
+  assert.deepEqual(candidates(CONFIG, 77, 3, 'clerk', 'paper'), candidates(CONFIG, 77, 3, 'clerk', 'paper'));
+  for (const m of R.methods) { const L = candidates(CONFIG, 5, 9, 'cook', m.id); assert.equal(L.length, m.n); assert.equal(new Set(L.map(c => c.name)).size, m.n, 'no two share a name');
+    for (const c of L) assert.ok(c.spd >= 1 && c.spd <= 5 && c.att >= 1 && c.att <= 5 && c.pot >= 2 && c.pot <= 10 && c.fee > 0 && (!c.up || R.strengths[c.up]) && (!c.down || R.flaws[c.down])); }
+  /* day one: only the two Muni methods are offered; post the paper ad; nothing arrives until morning */
+  let c = newCourse(CONFIG, MAP, 21); c.cash = 50000; c.shiftsFiled = 4;
+  let S = startShift(c, CONFIG, MAP), ctx = makeCtx(c, CONFIG, MAP); at(S, 'shop');
+  assert.deepEqual(placeCard(S, ctx, 'shop').items.filter(i => i.kind === 'post').map(i => i.id), ['clerk:sign', 'clerk:paper']);
+  command(S, 'buy', 'post', 'clerk:paper'); step(S, ctx);
+  assert.equal(S.cash, c.cash - R.methods[1].cost); assert.equal(placeCard(S, ctx, 'shop').items.find(i => i.kind === 'post').waiting, true);
+  c = night(S, ctx, c);
+  assert.equal(c.pools.clerk.c.length, R.methods[1].n); assert.deepEqual(c.posts, {});
+  /* the morning: the list is on the card; hire one for their fee */
+  S = startShift(c, CONFIG, MAP); ctx = makeCtx(c, CONFIG, MAP); at(S, 'shop');
+  const cands = placeCard(S, ctx, 'shop').items.filter(i => i.kind === 'cand'), pick = cands.reduce((a, b) => (b.who.pot > a.who.pot ? b : a));
+  assert.equal(cands.length, R.methods[1].n);
+  command(S, 'buy', 'cand', pick.id); step(S, ctx);
+  assert.equal(S.staff.clerk, 1); assert.deepEqual(S.crew.clerk, pick.who); assert.equal(S.cash, c.cash - pick.cost); assert.equal(S.pools.clerk, undefined);
+  /* training stops at their potential */
+  for (let l = 1; l < pick.who.pot; l++) { command(S, 'buy', 'train', 'clerk'); step(S, ctx); }
+  assert.equal(S.staff.clerk, pick.who.pot); assert.equal(placeCard(S, ctx, 'shop').items.find(i => i.kind === 'train').done, true);
+  /* stats and traits change how they work */
+  const base = crewFx({ staff: { clerk: 1 }, crew: {} }, CONFIG, 'clerk');
+  const fast = crewFx({ staff: { clerk: 1 }, crew: { clerk: { spd: 5, att: 5, pot: 9, up: 'early', down: 'fades' } } }, CONFIG, 'clerk');
+  assert.ok(fast.pace > base.pace && fast.delay < base.delay && fast.am > fast.pace && fast.pm < fast.pace);
+  /* move them to the starter's job (empty): they keep their training; the shop is empty again */
+  command(S, 'buy', 'move', 'clerk:starter'); step(S, ctx);
+  assert.equal(S.staff.starter, pick.who.pot); assert.deepEqual(S.crew.starter, pick.who); assert.ok(!S.staff.clerk && !S.crew.clerk);
+  /* let them go */
+  at(S, 'starter'); command(S, 'buy', 'fire', 'starter'); step(S, ctx);
+  assert.ok(!S.staff.starter && !S.crew.starter);
+  /* a swap: two hires trade jobs */
+  S.staff.clerk = 3; S.crew.clerk = Object.assign({}, pick.who, { name: 'Al B.' }); S.staff.starter = 5; S.crew.starter = Object.assign({}, pick.who, { name: 'Bev C.' });
+  at(S, 'shop'); command(S, 'buy', 'move', 'clerk:starter'); step(S, ctx);
+  assert.equal(S.crew.starter.name, 'Al B.'); assert.equal(S.staff.starter, 3); assert.equal(S.crew.clerk.name, 'Bev C.'); assert.equal(S.staff.clerk, 5);
+  /* saved, replayed, and a replacement resets training */
+  c = night(S, ctx, c); assert.equal(c.crew.clerk.name, 'Bev C.');
+  const d = clone(c); d.pools = { clerk: { c: candidates(CONFIG, d.seed, 3, 'clerk', 'sign') } };
+  S = startShift(d, CONFIG, MAP); ctx = makeCtx(d, CONFIG, MAP);
+  command(S, 'goto', MAP.places.shop.x, MAP.places.shop.y); for (let i = 0; i < 900 && placeAt(S, ctx) !== 'shop'; i++) step(S, ctx);   // walked there: a replay walks too
+  assert.equal(placeAt(S, ctx), 'shop');
+  command(S, 'buy', 'cand', 'clerk:0'); step(S, ctx);
+  assert.equal(S.staff.clerk, 1, 'the new hire starts at level 1'); assert.equal(S.crew.clerk.name, d.pools.clerk.c[0].name);
+  command(S, 'buy', 'post', 'clerk:sign'); step(S, ctx); command(S, 'buy', 'move', 'clerk:starter'); step(S, ctx);
+  while (S.phase !== 'after') step(S, ctx); command(S, 'end'); while (!S.done) step(S, ctx);
+  assert.equal(replay(d, clone(S.log), CONFIG, MAP).result.checksum, endShift(S, ctx, d).result.checksum);
 });
 
 test('hands on: cart keys, the snack shack and the range each need a hand, or a hire', () => {
@@ -658,7 +709,7 @@ test('the beverage cart and the marshal wait for Public, then serve the course b
   const c = publicCourse(5); c.cash = 5000;
   const ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP);
   assert.deepEqual(placeCard(S, ctx, 'bev_cart').items.map(i => i.kind), ['build']);
-  assert.deepEqual(placeCard(S, ctx, 'marshal').items.map(i => [i.kind, i.id]), [['hire', 'marshal']]);
+  assert.deepEqual(placeCard(S, ctx, 'marshal').items.filter(i => !i.choice).map(i => [i.kind, i.id]), [['post', 'marshal:sign']], 'the job is advertised: the gate sign is the next step');
   /* a group waiting out on the course: drinks take the edge off and earn, once a hole */
   c.unlocks.bev_cart = 'done';
   const T = startShift(c, CONFIG, MAP), tc = makeCtx(c, CONFIG, MAP), bot = makeBot();
@@ -1292,19 +1343,29 @@ test('the last chapters: Country Club needs all eighteen, Tour Stop its stars; m
   const p = play(tour); assert.equal(replay(tour, clone(p.S.log), CONFIG, MAP).result.checksum, p.end.result.checksum);
 });
 
-test('staff who grow: a level every week on the job, then training; seasons: Course of the Year pays its chapter\'s prize (the owner, 2026-12-01)', () => {
-  const G = CONFIG.economy.grow, Z = CONFIG.seasons;
+test('staff: cheap to hire, trained with cash a level at a time; seasons: Course of the Year pays its chapter\'s prize (the owner, 2026-12-03)', () => {
+  const G = CONFIG.economy.grow, Z = CONFIG.seasons, ST = CONFIG.economy.staff;
   const night = c => { const S = startShift(c, CONFIG, MAP), ctx = makeCtx(c, CONFIG, MAP); command(S, 'end'); S.phase = 'after'; return { S, e: endShift(S, ctx, c) }; };
-  /* experience: hired yesterday, a level on the xpDays-th day on the job, never past xpMax */
-  let c = newCourse(CONFIG, MAP, 3); c.staff = { clerk: 1 }; c.shiftsFiled = 3; c.work = { clerk: G.xpDays - 1 };
-  let r = night(c); assert.equal(r.e.course.staff.clerk, 2); assert.deepEqual(r.e.result.promoted, ['clerk']); assert.equal(r.e.course.work.clerk, G.xpDays);
-  c.staff = { clerk: G.xpMax }; c.work = { clerk: G.xpDays * 9 - 1 }; r = night(c); assert.equal(r.e.course.staff.clerk, G.xpMax, 'experience stops at xpMax');
-  /* training: locked until xpMax, then a level for its price, up to max */
-  const t = clone(c); t.cash = 99999; const S = startShift(t, CONFIG, MAP), ctx = makeCtx(t, CONFIG, MAP), at = MAP.places.shop; S.player.x = at.x; S.player.y = at.y;
+  /* time on the job never levels anyone: a level is bought */
+  let c = newCourse(CONFIG, MAP, 3); c.staff = { clerk: 1 }; c.shiftsFiled = 3; c.work = { clerk: 40 };
+  let r = night(c); assert.equal(r.e.course.staff.clerk, 1); assert.deepEqual(r.e.result.promoted, []); assert.equal(r.e.course.work.clerk, 41);
+  /* training: open from level 1, each level dearer than the last, up to max; the whole climb costs many times the hire */
+  const t = clone(c); t.cash = 999999; const S = startShift(t, CONFIG, MAP), ctx = makeCtx(t, CONFIG, MAP), at = MAP.places.shop; S.player.x = at.x; S.player.y = at.y;
   let it = placeCard(S, ctx, 'shop').items.find(i => i.kind === 'train');
-  assert.equal(it.can, true); assert.equal(it.cost, trainCost(CONFIG, 'clerk', G.xpMax));
-  command(S, 'buy', 'train', 'clerk'); step(S, ctx); assert.equal(S.staff.clerk, G.xpMax + 1); assert.equal(S.cash, t.cash - it.cost);
-  const y = clone(c); y.staff = { clerk: 2 }; const Y = startShift(y, CONFIG, MAP); assert.equal(placeCard(Y, makeCtx(y, CONFIG, MAP), 'shop').items.find(i => i.kind === 'train').locked, true);
+  assert.equal(it.can, true); assert.equal(it.locked, false); assert.equal(it.cost, trainCost(CONFIG, 'clerk', 1));
+  let spent = 0, last = 0;
+  for (let l = 1; l < G.max; l++) { it = placeCard(S, ctx, 'shop').items.find(i => i.kind === 'train'); assert.ok(it.cost > last, 'level ' + (l + 1) + ' costs more'); last = it.cost; spent += it.cost; command(S, 'buy', 'train', 'clerk'); step(S, ctx); assert.equal(S.staff.clerk, l + 1); }
+  assert.equal(placeCard(S, ctx, 'shop').items.find(i => i.kind === 'train').done, true);
+  assert.equal(S.cash, t.cash - spent); assert.ok(spent > 100 * ST.clerk.cost, 'the climb is long: ' + spent + ' against a hire of ' + ST.clerk.cost);
+  for (const role in ST) assert.ok(ST[role].cost <= 350, role + ' is cheap to hire');
+  /* the close: every station serves the last groups by itself, hired or not (hands off from the moment the gates shut) */
+  { const k = newCourse(CONFIG, MAP, 9); k.unlocks.cart_barn = 'done'; k.unlocks.snack_shack = 'done'; k.shiftsFiled = 5; k.stars = 3.5;
+    const K = startShift(k, CONFIG, MAP), kx = makeCtx(k, CONFIG, MAP), bot = makeBot();
+    while (K.phase !== 'closing' && !K.done) { bot(K, kx); step(K, kx); }
+    const out = K.groups.filter(g => g.st !== 'gone').length, off = K.tally.walkOffs;
+    while (K.phase === 'closing') step(K, kx);                              // nobody touches anything
+    assert.ok(out > 0, 'groups were still out at the close');
+    assert.equal(K.tally.cutOff, 0, 'the last groups came in'); assert.equal(K.tally.stuck, 0); assert.equal(K.tally.walkOffs, off, 'nobody walked off waiting on a station at the close'); }
   /* a grown hire checks in sooner than a new one */
   const fast = n => { const k = clone(c); k.staff = { clerk: n }; k.shiftsFiled = 0; const P = play(k, CONFIG, () => {}); return P.S.groups.filter(g => g.check).reduce((s, g) => s + g.check - g.arrive, 0) / Math.max(1, P.S.groups.filter(g => g.check).length); };
   assert.ok(fast(G.max) < fast(1), 'a level ' + G.max + ' clerk is quicker than a new one');
@@ -1363,4 +1424,20 @@ test('your golfer\'s clothes: the starting outfit, earned pieces, pieces bought 
   const e = endShift(S, ctx, c); assert.equal(e.course.wardrobe.wear.shirt, 'sky'); assert.deepEqual(e.course.wardrobe.owned, ['shirt:sky']);
   const p = play(e.course, CONFIG, (T, k) => { if (T.tick === 30) { command(T, 'wear', 'hat', 'nohat'); } }); assert.equal(p.S.wardrobe.wear.hat, 'nohat');
   assert.equal(replay(e.course, clone(p.S.log), CONFIG, MAP).result.checksum, p.end.result.checksum);
+});
+
+test('the first day hooks: the gates open at once, the greens are cut, and the first group is walking in (the owner, 2026-12-03)', () => {
+  const D = CONFIG.shift.day1, c = newCourse(CONFIG, MAP, 6), S = startShift(c, CONFIG, MAP), ctx = makeCtx(c, CONFIG, MAP);
+  assert.equal(S.dawnS, D.dawnS); assert.ok(D.dawnS <= 5, 'no long wait before the first golfer');
+  for (const ord of S.open) assert.ok(S.greens[ord] >= D.green, 'green ' + ord + ' starts cut');
+  assert.equal(S.groups[0].arrive, 1, 'the first group arrives as you do');
+  assert.ok(!/mower/i.test(goalOf(S, ctx).text), 'no mowing chore on day one');
+  /* played by the bot: the first money is taken well inside the first half minute, and the day is still won */
+  const bot = makeBot(); let paidAt = 0;
+  while (!S.done) { bot(S, ctx); step(S, ctx); if (!paidAt && S.tally.fees > 0) paidAt = S.tick; }
+  assert.ok(paidAt > 0 && paidAt < 25 * CONFIG.shift.tick, 'first fee at ' + (paidAt / CONFIG.shift.tick).toFixed(1) + ' s');
+  const e = endShift(S, ctx, c); assert.equal(e.result.goalMet, true);
+  /* day two has its dawn, and mowing */
+  const T = startShift(e.course, CONFIG, MAP); assert.equal(T.dawnS, CONFIG.shift.dawnS);
+  assert.equal(replay(c, clone(S.log), CONFIG, MAP).result.checksum, e.result.checksum);
 });

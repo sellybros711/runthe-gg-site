@@ -70,6 +70,8 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   I like it", in "our own 3D rendered graphical style", and "anything else that isn't the actual gameplay ... so it
   feels like a real app"). Hiring is one applicant card at a time with a 3D portrait (`#hire`). Pictures of people
   and pieces come from `snap.js`, never a second copy of a model. Every price is a pill that shows its state.
+  The night's card, the morning card, the pad card and the menu are sheets in the same style (`.card.sheet`): a
+  grab handle, a small amber line over a big title, tiles and pills, the speaker's or your portrait.
 - **You buy glasses as you grow** (the owner, 2026-12-03: "buy more glasses to raise your capacity as you expand your
   bar"). `glasses` buys a set of one kind while the shelves have room. Every room you expand into adds room. What
   you bought stands on the shelf over the washer.

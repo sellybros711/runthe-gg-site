@@ -12,6 +12,11 @@
  *            screen, 1v1 and Foursomes are one tap down. The dailies stay on screen. The tools are a grid of four.
  *   FIT      at 390x844, 1440x900 and 2000x1100 nothing runs off the screen, and a desktop never scrolls.
  *   QUIET    nothing opens by itself; the winter look is under the hub from Dec 4 and not on Oct 10.
+ *   PASS     the Tour Pass buy banner (the owner, 2026-12-04): shown to a guest and to a player without this season's
+ *            pass, never to an owner. It names the season and the price from the page's own constants. One tap is the
+ *            pass's checkout (a guest gets the sign in sheet); the checkout call is stubbed, nothing goes out. Its X
+ *            hides it until the next Eastern day. At 390x844 the Career card and the gold button stay on screen.
+ *            In a winter season it is dressed for Christmas (the owner, 2026-12-04), never gold.
  */
 import { chromium } from 'playwright';
 
@@ -24,13 +29,15 @@ const head = (t) => console.log('\n' + t + '\n' + '-'.repeat(t.length));
 // a player, staged in the page, then the hub drawn
 const STAGE = (o) => {
   sbUser = o.uid ? { id: o.uid, email: 'x@example.com' } : null;
+  try { _sbAuthKnown = true; } catch (e) {}
   const never = function () { return { then: function () { return this; }, catch: function () { return this; } }; };
-  sb = { from: function () { return { select: function () { return { eq: function () { return { limit: never, maybeSingle: never, single: never, order: function () { return { limit: never }; } }; }, order: function () { return { limit: never }; }, limit: never }; } }; }, rpc: never, functions: { invoke: never } };
+  sb = { from: function () { return { select: function () { return { eq: function () { return { limit: never, maybeSingle: never, single: never, order: function () { return { limit: never }; } }; }, order: function () { return { limit: never }; }, limit: never }; } }; }, rpc: never, functions: { invoke: function (name, a) { window.__calls.push('checkout:' + name + ':' + ((a && a.body && a.body.package_id) || '')); return never(); } } };
   try { cloudPush = function () {}; } catch (e) {}
-  const art = localStorage.getItem('bag_dart_v1');
-  localStorage.clear(); localStorage.setItem('bag_tour_done', 'true'); if (art) localStorage.setItem('bag_dart_v1', art);
+  const art = localStorage.getItem('bag_dart_v1'), px = o.keepX ? localStorage.getItem('bag_ptpass_x') : null;
+  localStorage.clear(); if (px) localStorage.setItem('bag_ptpass_x', px); localStorage.setItem('bag_tour_done', 'true'); if (art) localStorage.setItem('bag_dart_v1', art);
   for (let i = 1; i < 6; i++) localStorage.setItem(i === 1 ? 'bag_s1_launch_seen' : 'bag_s' + i + '_launch_seen', '1');
-  if (o.uid) _walletCache = { paid: 0, lifePurchased: 0, lifeGranted: 0, tokens: 0, passActive: false, passPeriod: '' };
+  _walletCache = o.uid ? { paid: 0, lifePurchased: 0, lifeGranted: 0, tokens: 0, passActive: !!o.own, passPeriod: o.own ? 'S' + passSeason().n : '' } : null;
+  if (o.x) LS.set('bag_ptpass_x', o.x === 'yesterday' ? todayKey() - 1 : todayKey());
   if (o.last) LS.set('bag_lastmode', o.last);
   if (o.career) LS.set(acctKey('bag_careersave'), { year: o.career, career: { year: o.career, wins: 6, majors: 1, net: 18400000, lastWorldRank: 14, seasons: [{ year: o.career - 1, rank: 9, wins: 2 }] }, slots: {}, name: 'JJ', look: S.look, ovr: 92, savedAt: Date.now() });
   if (o.draft) { const sl = {}; for (let i = 0; i < o.draft; i++) sl['s' + i] = { id: i }; LS.set(acctKey('bag_resume'), { slots: sl, name: S.name, look: S.look }); }
@@ -54,6 +61,7 @@ const READ = () => {
   const golds = [].filter.call(document.querySelectorAll('.ft-protour .pt-gold, .ft-protour .gc-go, .ft-protour .rc-go'), vis);
   const card = document.querySelector('.ft-protour .pt-career');
   const rows = [].map.call(document.querySelectorAll('.ft-protour .pt-row'), (e) => ({ t: t(e.querySelector('.gc-title')), btn: e.tagName === 'BUTTON', a: box(e).a }));
+  const pass = document.querySelector('.ft-protour .pt-pass'), gEl = document.querySelector('.ft-protour .pt-gold');
   const off = [];
   body.querySelectorAll('*').forEach((e) => { if (!vis(e)) return; const r = e.getBoundingClientRect();
     if (r.left < -0.5 || r.right > innerWidth + 0.5) off.push((e.className || e.tagName).toString().slice(0, 40));
@@ -67,6 +75,10 @@ const READ = () => {
     tools: [].map.call(document.querySelectorAll('.ft-protour .pt-tools .ft-chipbtn'), t), ad: !!document.querySelector('.ft-protour .ft-ad'),
     gone: document.querySelectorAll('.ft-protour .ft-plaque, .ft-protour .ft-note, .ft-protour .ft-hhead .ft-k').length,
     off, sw: document.documentElement.scrollWidth, vw: innerWidth, scroll: [body.scrollHeight, body.clientHeight],
+    xmas: !!(pass && pass.classList.contains('xmasbuy')), passInk: pass ? getComputedStyle(pass.querySelector('.pt-passt')).color : null,
+    pass: !!pass, passText: t(pass), passBox: box(pass), passAcc: pass ? getComputedStyle(pass).borderTopColor : null,
+    want: { name: passSeasonDef(passSeason().n).name, n: passSeason().n, usd: '$' + TOURPASS.usd.toFixed(2) },
+    goldBox: box(gEl), bodyBot: Math.round(body.getBoundingClientRect().bottom), vh: innerHeight,
     winter: !!document.querySelector('.ft-protour .ft-scene.winter'), overlay: S.overlay, tour: !!document.getElementById('tourdim'),
   };
 };
@@ -78,14 +90,18 @@ const open = async (iso, w, h) => {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errs.push(String(e)));
   await page.route(/supabase|googlesyndication|google-analytics|googletagmanager|jsdelivr|doubleclick|adservice/, (r) => r.abort());
-  await page.addInitScript(() => { try { localStorage.setItem('bag_tour_done', 'true'); localStorage.setItem('bag_spooky_2026_seen', 'true'); } catch (e) {} });
+  await page.addInitScript(() => { try { localStorage.setItem('bag_tour_done', 'true'); localStorage.setItem('bag_spooky_2026_seen', 'true');
+    for (let i = 1; i < 6; i++) localStorage.setItem('bag_s' + i + '_launch_seen', '1'); } catch (e) {} });
   await page.clock.setSystemTime(new Date(iso));
   await page.goto(HOST + '/golf/index.html');
   await page.waitForFunction(() => typeof scrProTour === 'function' && typeof ptCareerCard === 'function' && !!document.querySelector('.ft-home'));
   await page.waitForTimeout(400);
   return page;
 };
-const stage = async (page, o) => { await page.evaluate(([f, o]) => eval('(' + f + ')')(o), [STAGE.toString(), o]); await page.waitForTimeout(300); return page.evaluate(READ); };
+// a sheet left open by the step before is closed first: closing one steps history back a moment later, and that
+// back would otherwise land on the freshly staged hub and take it home
+const stage = async (page, o) => { if (await page.evaluate(() => { if (!S.overlay) return false; S.overlay = null; render(); return true; })) await page.waitForTimeout(400);
+  await page.evaluate(([f, o]) => eval('(' + f + ')')(o), [STAGE.toString(), o]); await page.waitForTimeout(300); return page.evaluate(READ); };
 
 const WHO = [
   ['a guest', {}, /^PLAY 18 Today's course$/i, 'new'],
@@ -164,6 +180,53 @@ try {
     const sp = await page.evaluate(() => { const e = [].find.call(document.querySelectorAll('.ft-protour .pt-row'), (x) => /SPOTLIGHT/i.test(x.innerText)); if (!e) return null; e.click(); return { btn: e.tagName === 'BUTTON', call: window.__calls.pop() }; });
     ok('the Spotlight row is a button that starts the Spotlight', live && sp && sp.btn && sp.call === 'spot', { live, sp });
     ok('...and the hub still fits', r.off.length === 0 && r.scroll[0] <= r.scroll[1] + 1, { off: r.off, scroll: r.scroll });
+    await page.context().close();
+  }
+
+  head('the Tour Pass buy banner (Dec 5, Season 3)');
+  for (const [w, h] of [[390, 844], [1440, 900], [2000, 1100]]) {
+    const page = await open('2026-12-05T16:00:00Z', w, h), desk = w > 900, sz = `${w}x${h}`;
+    for (const [who, o, show] of [['a player without the pass', { uid: 'pb-free' }, true], ['a guest', {}, true], ['a pass owner', { uid: 'pb-own', own: true }, false],
+      ['a career player without the pass', { uid: 'pb-car', career: 4, last: 'career' }, true]]) {
+      const r = await stage(page, o);
+      ok(`${sz} ${who}: ${show ? 'the banner shows' : 'no banner'}`, r.pass === show, { pass: r.pass, text: r.passText });
+      if (!show) continue;
+      const kick = `Season ${r.want.n} · ${r.want.name}`.toUpperCase();
+      ok(`${sz} ${who}: it names "${kick}" and the pass's price ${r.want.usd}, read from the page`, r.passText.toUpperCase().includes(kick) && r.passText.includes(r.want.usd), r.passText);
+      ok(`${sz} ${who}: it wears the Christmas dress (the owner: "make it look Christmasy"): red, a deep green edge, white type`, r.xmas && r.passAcc === 'rgb(27, 106, 58)' && r.passInk === 'rgb(255, 255, 255)', { xmas: r.xmas, edge: r.passAcc, ink: r.passInk });
+      ok(`${sz} ${who}: ${desk ? 'beside the heading, under the top bar' : 'above the heading, under the top bar'}`, r.passBox.t >= 56 && (desk ? r.passBox.b <= r.cardBox.t : r.passBox.b <= r.cardBox.t && r.passBox.b <= (r.goldBox ? r.goldBox.t : 1e9)), { pass: r.passBox, card: r.cardBox });
+      ok(`${sz} ${who}: the Career card and the gold button are on screen${desk ? ', and the hub does not scroll' : ''}`,
+        r.cardBox.b <= r.bodyBot && r.goldBox.b <= r.bodyBot && r.off.length === 0 && r.sw === r.vw && (!desk || r.scroll[0] <= r.scroll[1] + 1), { card: r.cardBox, gold: r.goldBox, bodyBot: r.bodyBot, off: r.off.slice(0, 3), scroll: r.scroll });
+      await page.waitForTimeout(900);
+      ok(`${sz} ${who}: it opens nothing by itself`, (await page.evaluate(() => S.overlay === null && S.screen === 'protour' && !document.getElementById('tourdim') && window.__calls.length === 0)));
+    }
+    let r = await stage(page, { uid: 'pb-free' });
+    let tap = await page.evaluate(() => { document.querySelector('.ft-protour .pt-passgo').click(); return { calls: window.__calls.slice(), ov: S.overlay }; });
+    ok(`${sz} a tap starts the pass's own checkout (stubbed)`, tap.calls.join() === 'checkout:create-checkout:tourpass', tap);
+    r = await stage(page, {});
+    tap = await page.evaluate(() => { document.querySelector('.ft-protour .pt-passgo').click(); return { calls: window.__calls.slice(), ov: S.overlay, mode: S.acctMode }; });
+    ok(`${sz} a guest's tap opens the sign in sheet, and no checkout`, tap.ov === 'account' && tap.mode === 'signup' && tap.calls.length === 0, tap);
+    r = await stage(page, { uid: 'pb-free' });
+    const gone = await page.evaluate(() => { document.querySelector('.ft-protour .pt-passx').click(); return { now: !!document.querySelector('.ft-protour .pt-pass'), ov: S.overlay, calls: window.__calls.length }; });
+    ok(`${sz} its X hides it, and opens nothing`, !gone.now && gone.ov === null && gone.calls === 0, gone);
+    const again = await page.evaluate(() => { S.screen = 'title'; render(); S.screen = 'protour'; render(); return !!document.querySelector('.ft-protour .pt-pass'); });
+    ok(`${sz} ...and it stays hidden for the rest of the day`, !again);
+    r = await stage(page, { uid: 'pb-free', x: true });
+    ok(`${sz} ...a dismissal from today still holds on a new visit`, !r.pass);
+    r = await stage(page, { uid: 'pb-free', x: 'yesterday' });
+    ok(`${sz} ...and yesterday's dismissal is over: it is back the next Eastern day`, r.pass);
+    await page.context().close();
+  }
+  {
+    // the dismissal keys on the Eastern day: 11:30pm ET is still the same day, 12:30am ET is the next
+    const page = await open('2026-12-06T04:30:00Z', 390, 844);
+    await stage(page, { uid: 'pb-free' });
+    await page.evaluate(() => document.querySelector('.ft-protour .pt-passx').click());
+    await page.clock.setSystemTime(new Date('2026-12-06T04:50:00Z'));
+    let r = await stage(page, { uid: 'pb-free', keepX: true });
+    await page.clock.setSystemTime(new Date('2026-12-06T05:30:00Z'));
+    const r2 = await page.evaluate(() => { S.screen = 'title'; render(); S.screen = 'protour'; render(); return !!document.querySelector('.ft-protour .pt-pass'); });
+    ok('dismissed at 11:30pm ET: hidden at 11:50pm, back at 12:30am ET', !r.pass && r2, { at1150: r.pass, at0030: r2 });
     await page.context().close();
   }
 
