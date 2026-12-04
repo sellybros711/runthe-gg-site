@@ -43,7 +43,9 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   characters", then "make them as detailed and stylized as real video games do"; before that, 2026-12-03: "Every
   character in the game should be unique, and have the same head size"). Everyone is drawn in `people.js`: a shaped
   head (one size for all), real eyes that blink, brows and a mouth that show what they are doing, sculpted hair,
-  beards, glasses, and clothes with detail, lit in the studio with a rim of light. The look sets the build,
+  beards, glasses, and clothes with detail, lit in the studio with a rim of light. Friendly, never a wide stare,
+  and the body is one silhouette, not parts (the owner, 2026-12-04: "the eyes and face are a little scary and the
+  bodies still look too geometric"). The look sets the build,
   height, hair, skin, eyes and clothes, so no two are alike. The rig's joints make every pose. Nothing loads.
 - **What a thing needs is shown and enforced** (the owner, 2026-12-01). An event, big night or hire with
   a requirement lists it as a checklist, and the sim refuses it when one is missed. The bar's design
