@@ -39,11 +39,12 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   the amount of arms and hands in this view as much as we can"). The pint stands on the drip tray under the spout,
   the tap handle pulls itself, the bottle tips itself. The tray shows real
   glasses: a pint with its head, a shot, a tall glass with ice, the empties, a basket of food.
-- **The people are rendered toys** (the owner, 2026-12-04: "I like our characters in [the golf course game] better than this
-  game ... Rendered cartoonish style characters"; before that, 2026-12-03: "Every character in the game should be
-  unique, and have the same head size"). Everyone is drawn in code in `people.js`, like the golf course game's golfers: a
-  round body, one big round head size for all with a simple face, stubby limbs, lit in the studio. The look sets
-  the build, height, hair, skin and clothes, so no two are alike. The rig's joints make every pose.
+- **The people are stylized game characters, drawn in code** (the owner, 2026-12-04: "Rendered cartoonish style
+  characters", then "make them as detailed and stylized as real video games do"; before that, 2026-12-03: "Every
+  character in the game should be unique, and have the same head size"). Everyone is drawn in `people.js`: a shaped
+  head (one size for all), real eyes that blink, brows and a mouth that show what they are doing, sculpted hair,
+  beards, glasses, and clothes with detail, lit in the studio with a rim of light. The look sets the build,
+  height, hair, skin, eyes and clothes, so no two are alike. The rig's joints make every pose. Nothing loads.
 - **What a thing needs is shown and enforced** (the owner, 2026-12-01). An event, big night or hire with
   a requirement lists it as a checklist, and the sim refuses it when one is missed. The bar's design
   (tags on every piece) sets its vibe, and the vibe sets the crowd.
