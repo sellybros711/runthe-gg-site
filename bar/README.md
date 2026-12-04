@@ -197,7 +197,11 @@ holds that. Launching is one deliberate commit that flips two flags in that file
   `rtbar.slot` on the device.
 - **Recording the clips**: a scratch Playwright script with `page.clock` plays the bot at speed until a
   moment it wants, then taps it at normal speed and screenshots frames; ffmpeg makes a 264x352 h264 mp4.
-  Re-record when the look changes enough that a clip no longer matches the game.
+  Re-record when the look changes enough that a clip no longer matches the game, and bump the clips' `?v=`
+  in `main.js` (`hHow`). Watch for the moment inside the page (a `requestAnimationFrame` check that drops the
+  speed to 1 and turns the bot off), or a fast clock runs past it. Pause the clock a second ahead, then step
+  it 83 ms a frame (12 fps). A rare moment (a guest who needs a ride) is set on one guest in the page's own
+  state rather than waited for: the bot is too careful to make one.
 
 ## What you pour decides what you are (2026-12-03)
 
