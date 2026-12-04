@@ -1,93 +1,131 @@
 # Voice guide (DRAFT, for the owner)
 
-The goal: a post that reads like the guy who built the game typed it on his phone. The brand note
-says so already ("casual, confident, hype saved for the big moments"). This guide makes it
-checkable.
+Rewritten 2026-12-04 after the owner's fourth note: "why are there tweets with only lowercase letters.
+no breaks in spaces. no hashtags. It still looks like AI." The lowercase texting voice is dead. This
+guide replaces every earlier version.
 
-## The owner's own words
+The target is a **brand**, not a person and not a bot. A sports games studio with a scoreboard
+operator's voice: it states the number, gives a verdict and asks one thing. The pattern comes from
+real posts by accounts like ours (`research-what-accounts-post.md`): Immaculate Grid, EA Sports FC,
+Backyard Sports and Sleeper.
 
-Taken from this project's notes and chats. These are the only voice samples I treat as real.
+## The shape of every post
 
-| his words | what it shows |
-|---|---|
-| "i'd rather just find ways to bring more users to the game" | Plain. Goes straight to the point. No setup. |
-| "feel like they look like AI" | He judges by feel, in one short line. |
-| "I need the video to be 4:5 not 5:4" | Exact about the thing, casual about the rest. |
-| "Can we please remove the first clip ... and start with the next shot" | Asks for one specific change at a time. |
-| "approve P1 and queue it" | Short orders. |
-| "merge what's needed to get merged" | No ceremony. |
-| "make the whole game dark" | Four words. |
-| The game's own copy: "Nobody found the end zone." | Short and dry. |
-| "Nobody drafted better." | A verdict, not a description. |
-| "It's meant to be very hard, and almost nobody gets there first try." | Honest about difficulty. A brag with a straight face. |
-| "Don't like the draw? Re-spin the year or the team for $5M, then $10M, then $15M." | A question, then the answer, in the game's own terms. |
-| "Nobody has entered this week. Being first is the prize." | Spots the funny angle and says it flat. |
-| "Nobody is calling this but you. Kickoff." | Hype saved for the moment, then one word. |
+```
+[Series name] [number] [one emoji, optional]
 
-**What I take from them.** Short. Concrete. Dry more than loud. Contractions. Verdicts. A number
-when there is one. Nobody over-explains. The hype is a single word at the right moment.
+[One real thing from the game. A number, a name, a moment.]
+[A verdict, if it earns one.]
 
-I do not have his posts on X (the app was set up to post only, and I cannot open x.com from here).
-If he sends 10 to 20 of his own posts, texts or voice notes, this table gets better. That is the
-fastest fix there is.
+[One answerable ask.]
+[link, on its own line, only on link posts]
+```
 
-## What read as AI in the first batch, and why
+Worked example (the Daily Card, built from the real board of Fri Dec 4):
 
-1. **The same rhythm in every post.** Three short commands in a row ("Spin a nation. Draft a squad.
-   Take them to the World Cup."). People do not write three-beat lists. Models do.
-2. **Slogan endings.** "Beat it." "Build yours." "Chase a perfect season." Nobody ends a text that way.
-3. **A feature list instead of a moment.** "Crossword, Sportegories, Alma Mater, Career Path."
-4. **Nothing specific.** No real score, no name, no number from a run. A caption with no real thing in
-   it is the clearest tell.
-5. **"Link in bio" on every post.** A fill in line.
+```
+The Daily Card · Sportegories #136 🏀
 
-## Do and don't, side by side
+Today's letter is P. Eight categories. Two minutes.
+NFL punter is the one that stalls people.
 
-| don't (the first batch) | do (the same idea, with a real thing in it) |
-|---|---|
-| Draft an offense. Or a defense. Or a whole team. Then try to win every game. | 17-0 with a $140M cap. the QB cost $9M. |
-| Spin a year and a school. Build a roster on an NIL budget. Chase a perfect season. | 12-0 on $11M of NIL money. the whole thing rides on one running back |
-| Four free sports puzzles every day. No account. Crossword, Sportegories, Alma Mater, Career Path. | got 3 of 4 today. the crossword ate me |
-| Sportegories gives you one letter, 8 sports categories and two minutes to fill them. | today's letter is R. i got 6 of 8 and could not find a single R in baseball |
-| Week 14's open. Lineups lock at the first kickoff, so don't leave it for sunday. | lineup's in for week 14. kicker's my captain. that's either genius or a mistake |
-| New mini golf hole every day, and it's the same one for everybody. | today's hole is a sharp dogleg and i took a 6. what'd you shoot |
-| Snow's on the first tee now. | added snow to the first tee. spent way too long on the lights |
+Reply with your score out of 8. #SportsTrivia
+runthe.gg/arcade/sportegories/
+```
 
-(Every "do" line above is a **shape**, not a post. The numbers are placeholders. A real post is only
-written from a real run.)
+## The eight rules
 
-## The rules
+1. **Sentence case and full punctuation.** A capital to start, a full stop to end. Names are spelled
+   as the game spells them. All caps only for a label the game itself shows (`FINAL RECORD`), never
+   for shouting (`YOU can LOCK IN`).
+2. **Line breaks.** The title line, a blank line, the body, a blank line, the ask. The link sits on a
+   line of its own. Nothing longer than three lines runs together.
+3. **One hashtag, and only one that fits.** It goes at the end of the ask line or inside a sentence.
+   Never a stack. The table below sets the tag for each game.
+4. **One emoji at most, and it means something.** The sport's ball (🏈 ⚾ 🏀 ⛳ ⚽) on the title line,
+   or 👇 before a link. Never a row of them. Never 🔥 or 💯.
+5. **A numbered series on every recurring post.** The number is how a follower knows it is the same
+   thing coming back. Use the game's own number where it has one (the Arcade's puzzle number). Count
+   our own where it does not (`Beat This #1`, `The Draft Room #1`).
+6. **One specific number or moment, read from the live game that day.** A record, a cap, a salary, a
+   letter, a distance. If the post would still be true of any other game, it is not done.
+7. **One answerable ask, last before the link.** It names the action and the answer: `Reply with your
+   record.` `Reply with your strokes.` `Which one do you cut?` A person can answer it in one word or one
+   number. Never a question with no answer (`Can you shut the door?`).
+8. **Short sentences. Few commas.** Two clauses are two sentences. Contractions are fine. No dashes.
 
-**Do**
-- Start with the thing: the score, the pick, the number. Not the game's name.
-- Write one idea. Stop.
-- Say a verdict. "That was a mistake." "Worth it."
-- Use contractions, lowercase where it feels right, a fragment where a sentence would be stiff.
-- Save one exclamation mark or one all caps word for a moment that earns it (a 17-0, a record).
-- Ask a real question people can answer in one reply, or give a number to beat.
-- Vary the shape from post to post: one long, one three words, one a question, one a plain number.
-- Use "nobody" and "almost nobody" for rare feats, as the game does.
+## Hashtags by game
 
-**Don't**
-- No three part lists of commands or adjectives.
-- No slogan to close ("Beat it.", "Build yours.", "Your move.").
-- No list of game names or features.
-- No "link in bio" as a fill in. Say where to go only when it matters.
-- No hype words (the check list in `publish.mjs` and the brand note), and no stacks of emoji.
-- No "I" or invented feelings unless the owner said them. The account is not a person it is not.
-- No dashes. No headline with a colon.
-- Never post a score, name or number that was not read from the game that day.
+| game | tag | why |
+|---|---|---|
+| The Perfect Season, Fantasy Challenge | `#NFL` | The sport's tag. The audience searches it on game days. |
+| College Football, Commish Simulator | `#CollegeFootball` | The sport's tag. |
+| Run The Diamond, Shut The Door | `#MLB` | The sport's tag. |
+| Run The Arcade (any daily) | `#SportsTrivia` | The puzzle crowd's tag. Mixed sports, so no league tag. |
+| Run The Tour, Putt Putt Tour | `#Golf` on Run The Tour, `#MiniGolf` on Putt Putt | One that matches what is in the picture. |
+| Run The Pitch | `#WorldCup` | Only while the tournament is a live topic. Otherwise none. |
 
-## Self check before any post goes in front of the owner
+A post with no tag that fits goes out with none. A wrong tag is worse than no tag.
 
-1. Is there one real thing in it (a score, a name, a roster)? If no, stop.
-2. Does it end on a plain word, not a slogan?
-3. Is it a different shape from yesterday's post and the one before?
-4. Could a stranger have written it about any game? If yes, add what is only true of this one.
-5. Read it aloud. If the owner would not say it at a bar, cut it.
-6. `node scripts/marketing/publish.mjs --check` and `node scripts/check-dashes.mjs`.
+## Generic phrases: never, and what to write instead
+
+Every phrase on the left came from one of our own posts or the first draft queue. That is why it is
+on the list.
+
+| don't | why it fails | do |
+|---|---|---|
+| `We have finally built our dream game!` | Says nothing a stranger can check. | `Putt Putt Tour #1 ⛳` then the hole's name and its length. |
+| `start your journey today` | Ad copy. Nobody talks like it. | `Today's hole is The North Pole. 38 ft.` |
+| `YOU can LOCK IN` | Shouting a pun. | `Bottom of the ninth. One run lead. Your pitch.` |
+| `Pressures on, can you shut the door?` | A comma splice, a typo and a question nobody answers. | `Reply with the pitch you'd throw.` |
+| `They're saying it's impossible to do.` | Who is "they"? Invented. | `The game says you need 12 wins. This run got 11.` |
+| `Draft an offense. Or a defense. Or a whole team.` | A three beat list of commands. | One real roster and one take. |
+| `Crossword, Sportegories, Alma Mater, Career Path.` | A feature list. | One game, one board, one number. |
+| `Beat it.` `Build yours.` `Your move.` | A slogan ending. | `Reply with your record.` |
+| `link in bio` on every post | Filler. | Say nothing. The profile link is there. |
+| `got 3 of 4 today. the crossword ate me` | The dead lowercase voice, and "I" from an account that is not a person. | `3 of 4 is the line to beat today.` (only if a real board says so) |
+| `Ready to`, `Introducing`, `Get ready`, `Level up`, `Experience`, `Ultimate`, `Immersive` | The AI tells. `publish.mjs --check` fails these. | Delete the phrase. Start with the number. |
+
+## The do list (signature lines, used the same way every time)
+
+These become ours by repetition. Use the exact words.
+
+- `Run it back.` The game's own line after a loss. Use it as the verdict on a Beat This that fell short.
+- `Reply with your {score, record, strokes}.` The ask on every daily.
+- `Get {N}.` The dare: the number to beat, plus one. Only on Beat This.
+- `Nobody has {done the thing} yet.` Only when a board proves it.
+- `Same hole for everybody.` The Daily Hole's one fact. Use it when the post needs a second line.
+
+## Who speaks
+
+**The brand speaks as the brand.** No "I". No invented feelings. The account says what the game
+shows. Builder notes ("I spent too long on the lights") are the owner's to post from the owner's own account,
+and the brand can repost them.
+
+## Captions on clips
+
+A clip caption is 20 words at most (`publish.mjs` checks it). The shape still holds: title line,
+the number, the ask. The clip shows the rest.
+
+```
+Beat This #1 🏈
+
+11-6 with a 90.8 team overall. Missed the playoffs by one win.
+
+Get 12. Reply with your record. #NFL
+```
+
+## Self check before the owner sees a post
+
+1. Does the title line carry the series name and its number?
+2. Is there one number or moment from today's game, and is it on the image?
+3. Is the last line before the link an ask a person can answer in one reply?
+4. One hashtag that fits, or none? One emoji at most?
+5. Sentence case, full stops, blank lines between the parts?
+6. Is any phrase from the don't table in it?
+7. `node scripts/marketing/publish.mjs --check` and `node scripts/check-dashes.mjs marketing/`.
 
 ## Where this lives
 
-When the owner signs it off I move it, with the strategy, into the vault as
-`agents/marketing/marketing-voice.md` and update the brand note. Until then it is a draft.
+When the owner signs it off it moves into the vault as `agents/marketing/marketing-voice.md`, and the
+brand note (`marketing-brand.md`) is updated to drop "Lowercase is fine". Until then it is a draft.

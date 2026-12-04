@@ -2,7 +2,8 @@
 
 Drafts only. Nothing here posts. This replaces the first batch of posts (site PR 1237, on hold).
 The owner's verdict on that batch: the posts looked like AI, and the job is content that can run for
-years without an intern. This file is the plan. `voice-guide.md` is how it sounds.
+years without an intern. This file is the plan. `voice-guide.md` is how it sounds (rewritten 2026-12-04: sentence case, line
+breaks, one hashtag, a numbered series, one ask). `brand-system.md` (PR 1244) is how it looks.
 
 ## What I found, and how far to trust it
 
@@ -23,7 +24,7 @@ patterns to test, not proof. Our own X export (see the measuring section) is the
 Not found: interviews or numbers for Bandle or Framed. I did not guess.
 
 **What this plan takes from it.** (1) A post shows a real result from a real play. (2) It invites a
-comparison or an argument. (3) It looks like a person wrote it. (4) Replies and shares matter most
+comparison or an argument. (3) It looks like one brand made it: the same frame, the same voice, a numbered series. (4) Replies and shares matter most
 on X (reply 5, share by DM 5, copy link 20, like 0.66, from `x-growth-playbook.md`), so every format
 is built to earn one of those, not a like.
 
@@ -38,8 +39,8 @@ slop: nothing is written from the air.
 **What.** The result of today's daily, as the game itself shares it, posted as an image of the real
 result screen plus one line. Arcade's own share text is already a spoiler-free list (`Run The Arcade ·
 Day #N · 3/4`, a tick or box per game). Shut The Door has a share card. Putt Putt has a copy line.
-**Example.** An image of the day's Arcade result and: "got 3 of 4 today. the crossword ate me."
-(Only if that is what the run really was.)
+**Example.** The day's board in the brand frame and: "The Daily Card · Sportegories #136. Today's letter is P.
+Reply with your score out of 8." (The number and letter are the game's own for that day.)
 **Why it works.** It is the Wordle move: a comparable, spoiler-free result. It asks for "what did you
 get", which earns replies, and the card is the thing people copy.
 **Measure.** Replies per 1,000 impressions, quote posts, and link clicks from the profile (`utm`
@@ -49,7 +50,7 @@ campaign `daily-card`). A week is good if replies grow week on week.
 ### 2. Beat This (2 a week)
 
 **What.** One real score from a real run, stated as a number to beat, with the screenshot.
-**Example.** "went 14-3 with a $140M cap and a rookie QB. bet you can't touch 15." (Real run only.)
+**Example.** "Beat This #1. 11-6 with a 90.8 team overall. Missed the playoffs by one win. Get 12." (Real run only.)
 **Why.** A number is a dare. Replies come back as scores, and every score is free content for format 5.
 **Measure.** Count of replies that contain a score. Aim for 5 a post.
 **Assets.** A run played by a script or by hand, screenshot of the end screen with the record on it.
@@ -58,7 +59,7 @@ campaign `daily-card`). A week is good if replies grow week on week.
 
 **What.** A real lineup or roster screenshot and one opinion about it. The Perfect Season roster,
 a Fantasy lineup for the week, a College Football six.
-**Example.** "my week 14 lineup. the whole thing rides on a kicker. fight me."
+**Example.** "The Draft Room #1. $44.8M on Ekeler. $4.9M on Bryan Gilmore. 5-12. Which one do you cut?"
 **Why.** An opinion that can be argued earns replies and quote posts (each worth 5), and a lineup is
 a reason for football people to answer.
 **Measure.** Replies and quotes per 1,000 impressions. A quote that disagrees counts as a win.
@@ -69,7 +70,7 @@ a reason for football people to answer.
 **What.** One real clip, 10 to 25 seconds. The result shows in the first two seconds, then the play
 that led to it. No title card, no music bed that fights the game. Posted with the game's name and one
 plain line.
-**Example.** A run ending 17-0 from the first frame, caption: "17-0. the rookie QB did it."
+**Example.** A run ending 17-0 from the first frame, caption: "17-0. The rookie QB did it." (Only if a real run did.)
 **Why.** Real gameplay beats trailers, the hook is the result, and a video over 10 seconds counts
 for the video score on X.
 **Measure.** Video views, follows from the post, and plays from the profile link.
@@ -80,7 +81,7 @@ for the video score on X.
 **What.** Two things in one post type, alternating. (a) Board: the week's top lineup or run, with
 the player's public display name, only where the board is public and the owner agrees to the name.
 (b) Builder: one thing the owner built or fixed this week, in the owner's own words, with a screenshot.
-**Example.** (b) "added snow to the first tee. spent way too long on the lights."
+**Example.** (b) the owner, from the owner's own account: "Snow's on the first tee. Through February." The brand reposts it.
 **Why.** A named player replies and tells friends. The owner telling the build story is the one thing
 a bot account cannot fake. Reddit and X both reward the builder voice.
 **Measure.** Replies from the named player, follows, and the owner's own replies.
