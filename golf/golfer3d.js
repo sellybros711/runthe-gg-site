@@ -161,6 +161,14 @@
         push(capsule(add(head,sc(face,-2.2)),add(head,sc(face,2.2)),0.6,X(pal.G),{gloss:2}));
         for(const k of [-2.1,0,2.1]){ const b=add(head,sc(face,k)); push(capsule(b,add(b,sc(cdir,3.8)),0.45,X(pal.S),{gloss:2}));
           push(ellipsoid(add(b,sc(cdir,4.0)),AX,[0.45,0.45,0.45],X(pal.L),{gloss:2})); } return; }
+      if(id==='treeclub'){ push(capsule(along(-2.8),head,0.58,X(pal.W),{gloss:1}));   // a little Christmas tree for a head, baubles on it
+        const tc=add(head,sc(cdir,-0.4)); for(let i=0;i<3;i++){ const r=2.6-i*0.75; push(ellipsoid(add(tc,sc(cdir,-i*1.3)),AX,[r,1.0,r],X(i%2?pal.G:pal.g),{gloss:1})); }
+        push(ellipsoid(add(tc,sc(cdir,-3.6)),AX,[0.7,0.7,0.7],X(pal.y),{gloss:3}));
+        for(const [k,c] of [[-1.6,pal.r],[1.4,pal.b],[0.1,pal.y]]) push(ellipsoid(add(tc,sc(face,k),sc(n3,1.6),sc(cdir,-0.6)),AX,[0.45,0.45,0.45],X(c),{gloss:3,noCast:1})); return; }
+      if(id==='hanukkah'){ push(capsule(along(-2.8),head,0.55,X(pal.S),{gloss:3})); push(capsule(along(-1.4),along(1.6),0.72,X(pal.B)));   // a blue and silver dreidel for a head
+        const dc=add(head,sc(cdir,-1.2)); push(ellipsoid(dc,AX,[2.2,2.0,2.0],X(pal.B),{gloss:3}));
+        push(capsule(add(dc,sc(cdir,1.6)),add(dc,sc(cdir,2.6)),0.6,X(pal.S),{gloss:3})); push(ellipsoid(add(dc,sc(cdir,-2.0)),AX,[1.6,0.4,1.6],X(pal.S),{gloss:3}));
+        push(ellipsoid(add(dc,sc(n3,1.9)),AX,[0.9,0.9,0.25],X(pal.L),{gloss:3,noCast:1})); return; }
       if(id==='icicle'){ push(capsule(along(-2.8),head,0.62,X(pal.W),{gloss:3}));
         const bc=add(head,sc(face,1.4)); push(ellipsoid(bc,AX,[3.4,1.6,1.4],X(pal.I),{gloss:3}));
         push(over(bc,AX,[3.4,1.6,1.4],X(pal.L),l=>l[1]<-0.5,{gloss:3}));
@@ -405,6 +413,8 @@
     const hup=norm(cross(cross(gaze,U),gaze)), side=norm(cross(hup,gaze)), hr=8.3;
     push(ellipsoid(hc,[gaze,hup,side],[hr,hr*1.04,hr*0.98],'skin',{bias:.06}));
     for(const s of [1,-1]) push(ellipsoid(add(hc,sc(side,hr*0.95*s),sc(gaze,-0.6)),[gaze,hup,side],[1.4,1.9,1.2],'skin'));
+    if(gear.body==='elfgolfer') for(const s of [1,-1]){ const e=add(hc,sc(side,hr*0.95*s),sc(gaze,-0.6)), m=add(e,sc(side,2.0*s),sc(hup,2.0)), t=add(e,sc(side,3.8*s),sc(hup,4.6));
+      push(capsule(e,m,1.15,'skin')); push(capsule(m,t,0.55,'skin')); }   // the Elf's pointed ears, on the course too
     const head0Ball=walk?V(0,0,0):add(head0,sc(T,kind==='putt'?4.3:kind==='chip'?3.3:5.0),sc(U,kind==='putt'?0.6:0));
     return {parts,hc,look:gaze,hup,Lf:side,hr,F,U,T,ball:head0Ball,tc};
   }
