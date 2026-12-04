@@ -1,11 +1,11 @@
 /* The characters: every agent, and every chat at work on a game, as a small pixel figure. On the map each walks the
  * bridges from RunThe.GG to the island it is working on and potters about its district; in a world, the ones working
  * there stand at their district. Click one (tap on a phone) for its panel: what it is doing, for how long, its PRs,
- * its last runs, its chat, and a box to give it a task. The data is /skyworld/api/agents (agents.js on the server),
- * fetched again every three minutes; the dispatcher refreshes it on its schedule, and the panel says how fresh it is. */
+ * its last runs and its chat. The data is /skyworld/api/agents (agents.js on the server), fetched again every three
+ * minutes. What each is doing is its own status file in the vault, rewritten at the end of its every run. */
 (function(){
 var S = window.SKY_W, DPR = S.DPR, ART = S.ART;
-var data = null, people = [], tasks = null, runs = {};
+var data = null, people = [], runs = {};
 var STATE = { working:['Working', '#2fa84a'], review_ready:['Waiting on your review', '#2a9fd6'], blocked:['Waiting on you', '#d99a16'], completed:['Done, resting', '#8a8a8a'],
   idle:['Resting', '#8a8a8a'], failed:['Stopped with an error', '#e5483a'] };
 function state(p){ var c = p.a.chat; return STATE[c ? c.state : 'idle'] || STATE.idle; }
@@ -126,58 +126,28 @@ window.SKY_HOVER_CARD = function(h){ var p = h.p, st = state(p), c = p.a.chat;
 window.SKY_PANEL = function(h){ var p = h.p, a = p.a, st = state(p), c = a.chat, R0 = runs[a.id];
   var prs = a.prs.length ? a.prs.map(function(r){ var cl = { pass:['checks pass', '#e3f6e6', '#1e7a34'], fail:['checks failing', '#fde4e0', '#b8342a'], running:['checks running', '#fff3d6', '#9a6a00'], none:['no checks', '#eee', '#666'] }[r.checks];
     return '<div class="sw-row"><span class="k"><a href="' + esc(r.url) + '" target="_blank" rel="noopener">#' + r.n + '</a> ' + esc(r.title) + '</span><span style="font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px;background:' + cl[1] + ';color:' + cl[2] + '">' + cl[0] + '</span></div>'; }).join('') : '<div class="sw-asof">None open.</div>';
-  var mine = tasks ? tasks.queued.concat(tasks.log).filter(function(t){ return t.agent === a.id; }).slice(0, 4) : [];
-  setTimeout(function(){ bindTask(a); if (!R0 && !a.builder) fetchRuns(a); }, 0);
+  setTimeout(function(){ if (!R0 && !a.builder) fetchRuns(a); }, 0);
   var att = window.SKY_ATTENTION ? SKY_ATTENTION.section(a) : '';
   if (att) setTimeout(function(){ SKY_ATTENTION.bind(a); }, 0);
   return '<div class="sw-ph"><button class="sw-x" aria-label="Close">×</button><h2>' + esc(a.name) + '</h2><span class="sw-pill" style="background:' + st[1] + '">' + st[0] + '</span>' +
       (c && busy(p) ? ' <span class="sw-asof">for ' + esc(ago(c.since)) + '</span>' : '') + '</div>' + att +
-    '<div class="sw-sec"><h3>Now</h3>' + (c ? esc(c.summary || c.title) : 'No chat in the last two weeks.') + '<br><span class="sw-asof">' + esc(where(a)) + ' · from its chat, as of ' + esc(data.asOf ? et(data.asOf) : 'never yet') + '</span></div>' +
+    '<div class="sw-sec"><h3>Now</h3>' + (a.card && a.card.now ? esc(a.card.now) : 'No status yet. It writes one at the end of its next run.') +
+      (a.card && a.card.next ? '<br><b>Next:</b> ' + esc(a.card.next) : '') + '<br><span class="sw-asof">' + esc(where(a)) + (a.card && a.card.asOf ? ' · its status, as of ' + esc(ago(a.card.asOf)) + ' ago' : '') + '</span></div>' +
     (a.builder ? '' : '<div class="sw-sec"><h3>Open pull requests</h3>' + prs + '<div class="sw-asof">GitHub as of ' + esc(et(data.fetchedAt)) + '</div></div>' +
       '<div class="sw-sec"><h3>Last runs</h3><div id="sw-runs">' + (R0 ? runsHtml(R0) : '<div class="sw-asof">Loading.</div>') + '</div><div class="sw-asof">From its log in the vault</div></div>') +
-    (c ? '<div class="sw-sec"><a href="' + esc(c.link) + '" target="_blank" rel="noopener" style="font-weight:800;color:#2a6fd0">Open its chat ›</a></div>' : '') +
-    (a.builder ? '' : taskBox(a, mine)); };
+    (c && c.link ? '<div class="sw-sec"><a href="' + esc(c.link) + '" target="_blank" rel="noopener" style="font-weight:800;color:#2a6fd0">Open its chat ›</a></div>' : ''); };
 function runsHtml(r){ return r.length ? r.map(function(l){ return '<div class="sw-row"><span class="k">' + esc(l) + '</span></div>'; }).join('') : '<div class="sw-asof">No runs logged yet.</div>'; }
 function fetchRuns(a){ fetch('/skyworld/api/agent?id=' + encodeURIComponent(a.id), { credentials:'same-origin' }).then(function(r){ return r.ok ? r.json() : { runs:[] }; })
   .then(function(d){ runs[a.id] = d.runs || []; var el = document.getElementById('sw-runs'); if (el) el.innerHTML = runsHtml(runs[a.id]); }).catch(function(){}); }
 
-// ---- tasking: a box on an agent's panel, and on a district's or an island's panel in a world ("ask an agent")
-var TSTATE = { queued:['Queued', '#d99a16'], delivered:['Delivered', '#2fa84a'], started:['New chat', '#2fa84a'], failed:['Failed', '#e5483a'] };
-function taskList(list){ return list.length ? list.map(function(t){ var s = TSTATE[t.state] || TSTATE.queued;
-  return '<div class="sw-row"><span class="k">' + esc(t.text.slice(0, 120)) + '<br><span class="sw-asof">' + esc(t.by || '') + ' · ' + esc(et(t.at)) + '</span></span><span style="font-size:11px;font-weight:800;color:' + s[1] + '">' + s[0] + '</span></div>'; }).join('') : ''; }
-function taskBox(a, mine, picker){ return '<div class="sw-sec"><h3>' + (picker ? 'Ask an agent' : 'Give it a task') + '</h3>' + (picker || '') +
-  '<textarea id="sw-task" rows="3" maxlength="4000" placeholder="What should ' + (picker ? 'it' : esc(a.name.replace(/ Agent$/, ''))) + ' do?" style="width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;resize:vertical;margin-top:4px"></textarea>' +
-  '<button id="sw-send" style="width:auto;margin:8px 0 0;height:36px;padding:0 16px;border:0;border-radius:10px;background:#2f6fd0;color:#fff;font:inherit;font-weight:800;cursor:pointer">Send</button>' +
-  '<div id="sw-task-note" class="sw-asof" style="margin-top:6px">It reaches the agent\'s chat when the dispatcher next runs (every hour, 8am to midnight ET).</div>' +
-  '<div id="sw-task-list">' + taskList(mine || []) + '</div></div>'; }
-function bindTask(a, place){ var b = document.getElementById('sw-send'), t = document.getElementById('sw-task'), n = document.getElementById('sw-task-note'), pick = document.getElementById('sw-task-agent'); if (!b) return;
-  b.onclick = function(){ var text = t.value.trim(), id = pick ? pick.value : a.id; if (text.length < 3){ n.textContent = 'Write a few words first.'; return; }
-    var pl = place || (a.at ? { game:a.at.game, layer:a.at.layer } : {});
-    b.disabled = true; n.textContent = 'Sending.';
-    fetch('/skyworld/api/task', { method:'POST', credentials:'same-origin', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ agent:id, text:text, game:pl.game, layer:pl.layer }) })
-      .then(function(r){ return r.json().then(function(j){ return { ok:r.ok, status:r.status, j:j }; }); })
-      .then(function(x){ b.disabled = false;
-        if (x.ok){ t.value = ''; n.textContent = 'Queued. It reaches the chat on the dispatcher\'s next run.'; loadTasks(); return; }
-        n.textContent = x.j && x.j.error === 'tasking_off' ? 'Tasking is not connected yet: the vault token is missing.' : 'That did not send. Try again.'; })
-      .catch(function(){ b.disabled = false; n.textContent = 'That did not send. Try again.'; }); }; }
-// a district or island panel in a world gets a box to ask one of the agents
-window.SKY_PANEL_EXTRA = function(h){ if (!data || !h || !h.g || !h.g.world) return null;
-  var g = S.cur.g, ids = (data.agents || []).slice().sort(function(x, y){ var hx = (x.at && x.at.game === g.id) || x.home === g.id, hy = (y.at && y.at.game === g.id) || y.home === g.id; return (hy - hx) || x.name.localeCompare(y.name); });
-  var pick = '<select id="sw-task-agent" style="width:100%;height:36px;border:1px solid var(--line);border-radius:10px;padding:0 8px;font:inherit;background:#fff">' + ids.map(function(a){ return '<option value="' + esc(a.id) + '">' + esc(a.name) + '</option>'; }).join('') + '</select>';
-  return { html:taskBox(null, [], pick), bind:function(){ bindTask(null, { game:g.id, layer:h.d ? h.d.id : null }); } }; };
-function loadTasks(){ fetch('/skyworld/api/tasks', { credentials:'same-origin' }).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){ if (d) tasks = d;
-  var el = document.getElementById('sw-task-list'), sel = S.sel && S.sel.p; if (el && sel && tasks) el.innerHTML = taskList(tasks.queued.concat(tasks.log).filter(function(t){ return t.agent === sel.a.id; }).slice(0, 4)); }).catch(function(){}); }
-
 // ---- the data, now and every three minutes
 function load(){ return fetch('/skyworld/api/agents', { credentials:'same-origin' }).then(function(r){ if (!r.ok) throw 0; return r.json(); })
-  .then(function(d){ var first = !data; data = d; build(); if (first) loadTasks(); if (window.SKY_ATTENTION) SKY_ATTENTION.update(d); }).catch(function(){}); }
-function start(){ load(); setInterval(function(){ if (!document.hidden) { load(); loadTasks(); } }, 180000); }
-// what attention.js reads: the agents, finding one, going to one, and sending one a task or an answer
+  .then(function(d){ data = d; build(); if (window.SKY_ATTENTION) SKY_ATTENTION.update(d); }).catch(function(){}); }
+function start(){ load(); setInterval(function(){ if (!document.hidden) load(); }, 180000); }
+// what attention.js and the Board read: the agents, finding one, and going to one
 function go(id){ var p = people.filter(function(x){ return x.a.id === id; })[0]; if (!p) return;
   function pick(){ var q = people.filter(function(x){ return x.a.id === id; })[0]; if (q) S.select({ p:q }); }
   if (S.cur.world && S.cur.g === p.g) pick(); else { S.enter(p.g); var t = setInterval(function(){ if (S.cur.world && !S.moving()){ clearInterval(t); setTimeout(pick, 200); } }, 150); setTimeout(function(){ clearInterval(t); }, 15000); } }
-function post(id, text, kind, place){ return fetch('/skyworld/api/task', { method:'POST', credentials:'same-origin', headers:{ 'Content-Type':'application/json' },
-  body:JSON.stringify({ agent:id, kind:kind || 'task', text:text, game:place && place.game, layer:place && place.layer }) }).then(function(r){ return r.json().then(function(j){ return { ok:r.ok, j:j }; }); }).then(function(x){ if (x.ok) loadTasks(); return x; }); }
-window.SKY_AGENTS = { data:function(){ return data; }, people:function(){ return people; }, go:go, post:post, reload:load, tasks:function(){ return tasks; } };
+window.SKY_AGENTS = { data:function(){ return data; }, people:function(){ return people; }, go:go, reload:load };
 if (window.SKY) start(); else window.addEventListener('sky-ready', start, { once:true });
 })();
