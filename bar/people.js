@@ -12,24 +12,15 @@
  * time: carry a tray while walking, pour, sip a drink, cheer. Standing still breathes and shifts its
  * weight; a drunk sways. All of it is drawing: the sim never reads any of it.
  *
- * THE PEOPLE YOU SEE (the owner, 2026-12-03: "I like the protagonist ones with the bigger heads ... I like that
- * they have more realistic anatomy", then "B, but there are 2 outliers with massive heads ... Every character in
- * the game should be unique, and have the same head size"). Everyone is drawn as one of Kenney's Animated
- * Characters Protagonists (CC0, bar/models/): four bodies, each head sized to the same 1.3 times, and a skin
- * painted from the person's look (skin tone, hair, face, beard, shirt, sleeves, apron, pants, shoes), so no two
- * are alike. The rig above still does the posing: its joints drive the model's bones. Until the models load (a
- * moment on a first visit) the rig is drawn as it always was. */
-import { GLTFLoader } from '/assets/vendor/three-0.180.0/addons/loaders/GLTFLoader.js';
-import { clone as cloneSkinned } from '/assets/vendor/three-0.180.0/addons/utils/SkeletonUtils.js';
+ * THE LOOK (the owner, 2026-12-04: "I like our characters in run the course better than this game ... Rendered
+ * cartoonish style characters"). Toys, like Run The Course's golfers: a round bean of a body, a big round head
+ * with a simple face (dot eyes with a shine, brows, a smile, rosy cheeks), stubby arms with round mitten hands,
+ * short legs in rounded shoes. They are lit in the studio (look.js) with a soft satin finish, so they read as
+ * rendered toys, not flat ones. Every head is the same size; the build, height, hair, skin and clothes come from
+ * the look, so no two are alike. Drawn here in code: nothing to load. */
 
-const BODIES = ['character-medium', 'character-feminine', 'character-large', 'character-small'];
-const HEAD = 1.3;            // every head, this many times the feminine body's as made
-let models = null, loading = null;
-export const peopleReady = () => !!models;
-function loadModels() {
-  if (!loading) loading = Promise.all(BODIES.map(b => new GLTFLoader().loadAsync('/bar/models/' + b + '.glb?v=1'))).then(list => { models = list; }).catch(() => {});
-  return loading;
-}
+/* the people are drawn in code, so they are ready at once (snap.js asks before it draws a portrait) */
+export const peopleReady = () => true;
 
 export function createPeople(THREE, scene, opt) {
   const { W, Zof, C, MAXF } = opt;
@@ -59,55 +50,61 @@ export function createPeople(THREE, scene, opt) {
   const limb = (r, len) => { const g = new THREE.CapsuleGeometry(r, len, 3, 8); g.translate(0, -len / 2, 0); return g; };
   const sph = (r, w = 12, h = 8) => new THREE.SphereGeometry(r, w, h);
 
-  const HEAD_R = 0.17, HEAD_K = 1.2;   // the head is built at life size, then drawn a little big: it reads better from above
+  const HEAD_R = 0.27;   // one head size for everyone: big and round, about a third of the figure
+  const FY = 0.27, FZ = HEAD_R * 0.93;   // the face's centre on the front of the head
   const G = {
-    /* the torso: a lathe from waist to shoulders, flattened front to back */
+    /* the body: a round bean from the hips to the shoulders, a little flat front to back */
     torso: (() => {
-      const pts = [[0.0, 0.16], [0.06, 0.175], [0.2, 0.19], [0.34, 0.225], [0.44, 0.235], [0.5, 0.21], [0.54, 0.12], [0.56, 0.0]].map(([y, r]) => new THREE.Vector2(r, y));
-      const g = new THREE.LatheGeometry(pts, 14); g.scale(1, 1, 0.68); return g;
+      const pts = [[0.0, 0.0], [0.02, 0.17], [0.1, 0.235], [0.24, 0.255], [0.36, 0.245], [0.45, 0.21], [0.51, 0.13], [0.53, 0.0]].map(([y, r]) => new THREE.Vector2(r, y));
+      const g = new THREE.LatheGeometry(pts, 20); g.scale(1, 1, 0.84); return g;
     })(),
-    pelvis: merge([[sph(0.185, 12, 8), M(0, 0, 0, 1, 0.62, 0.74)]]),
-    /* the head, with its neck, ears and nose, all skin */
+    pelvis: merge([[sph(0.2, 14, 10), M(0, 0, 0, 1.05, 0.7, 0.86)]]),
+    /* the head: a big ball, a button nose and ears, all skin, sat on a short neck */
     head: merge([
-      [sph(HEAD_R, 16, 12), M(0, 0.2, 0, 1, 1.08, 1.02)],
-      [new THREE.CylinderGeometry(0.058, 0.066, 0.14, 10), M(0, 0.04, -0.01)],
-      [sph(0.032, 8, 6), M(0, 0.185, HEAD_R + 0.008, 1, 1.1, 1)],
-      [sph(0.034, 8, 6), M(-HEAD_R, 0.2, 0, 0.55, 1, 0.8)], [sph(0.034, 8, 6), M(HEAD_R, 0.2, 0, 0.55, 1, 0.8)],
+      [sph(HEAD_R, 24, 18), M(0, HEAD_R + 0.02, 0, 1, 0.96, 0.98)],
+      [new THREE.CylinderGeometry(0.07, 0.08, 0.08, 10), M(0, 0.02, 0)],
+      [sph(0.034, 10, 8), M(0, FY - 0.05, FZ + 0.012, 1.1, 0.9, 0.9)],
+      [sph(0.05, 10, 8), M(-HEAD_R + 0.01, HEAD_R, -0.01, 0.5, 0.9, 0.75)], [sph(0.05, 10, 8), M(HEAD_R - 0.01, HEAD_R, -0.01, 0.5, 0.9, 0.75)],
     ]),
-    /* the face: eyes and a little smile, drawn dark */
+    /* the face, drawn dark: tall dot eyes and a smile */
     face: merge([
-      [sph(0.024, 8, 6), M(-0.058, 0.225, 0.152, 1, 1.25, 0.6)], [sph(0.024, 8, 6), M(0.058, 0.225, 0.152, 1, 1.25, 0.6)],
-      [new THREE.TorusGeometry(0.03, 0.007, 4, 10, Math.PI), M(0, 0.15, 0.163, 1, 0.8, 1, 0, 0, Math.PI)],
+      [sph(0.036, 12, 10), M(-0.088, FY + 0.03, FZ - 0.012, 0.85, 1.25, 0.5)], [sph(0.036, 12, 10), M(0.088, FY + 0.03, FZ - 0.012, 0.85, 1.25, 0.5)],
+      [new THREE.TorusGeometry(0.045, 0.01, 6, 14, Math.PI), M(0, FY - 0.075, FZ - 0.012, 1, 0.75, 1, -0.25, 0, Math.PI)],
     ]),
-    brows: merge([[new THREE.BoxGeometry(0.05, 0.012, 0.016), M(-0.058, 0.27, 0.153, 1, 1, 1, 0, 0, 0.12)], [new THREE.BoxGeometry(0.05, 0.012, 0.016), M(0.058, 0.27, 0.153, 1, 1, 1, 0, 0, -0.12)]]),
-    upperArm: limb(0.07, 0.21), foreArm: limb(0.062, 0.19), hand: merge([[sph(0.068, 10, 8), M(0, -0.035, 0.005, 0.8, 1.05, 0.66)]]),
-    thigh: limb(0.095, 0.31), shin: limb(0.078, 0.31),
-    shoe: merge([[new THREE.CapsuleGeometry(0.065, 0.13, 3, 8), M(0, -0.035, 0.05, 1.05, 1, 0.8, Math.PI / 2, 0, 0)]]),
-    apron: merge([[new THREE.BoxGeometry(0.36, 0.5, 0.02), M(0, -0.2, 0)]]),
+    /* the shine in each eye */
+    shine: merge([[sph(0.012, 8, 6), M(-0.078, FY + 0.05, FZ + 0.004)], [sph(0.012, 8, 6), M(0.098, FY + 0.05, FZ + 0.004)]]),
+    /* rosy cheeks, just proud of the skin */
+    cheeks: merge([[sph(0.04, 10, 8), M(-0.15, FY - 0.045, FZ - 0.042, 1, 0.62, 0.35, 0, -0.55, 0)], [sph(0.04, 10, 8), M(0.15, FY - 0.045, FZ - 0.042, 1, 0.62, 0.35, 0, 0.55, 0)]]),
+    brows: merge([[new THREE.CapsuleGeometry(0.011, 0.045, 2, 6), M(-0.09, FY + 0.105, FZ - 0.04, 1, 1, 1, -0.2, 0, Math.PI / 2 + 0.12)], [new THREE.CapsuleGeometry(0.011, 0.045, 2, 6), M(0.09, FY + 0.105, FZ - 0.04, 1, 1, 1, -0.2, 0, Math.PI / 2 - 0.12)]]),
+    /* stubby arms and round mitten hands */
+    upperArm: limb(0.078, 0.13), foreArm: limb(0.072, 0.11), hand: merge([[sph(0.082, 12, 10), M(0, -0.04, 0.005, 0.95, 1, 0.85)]]),
+    /* short legs in round toy shoes */
+    thigh: limb(0.105, 0.2), shin: limb(0.095, 0.2),
+    shoe: merge([[new THREE.CapsuleGeometry(0.085, 0.1, 4, 10), M(0, -0.05, 0.045, 1.1, 0.95, 0.85, Math.PI / 2, 0, 0)]]),
+    apron: merge([[new THREE.BoxGeometry(0.36, 0.3, 0.03), M(0, -0.14, 0, 1, 1, 1, -0.12)]]),
   };
   /* hairstyles, each drawn over the same head */
-  const cap = (r, f = 0.55) => new THREE.SphereGeometry(r, 16, 8, 0, TAU, 0, Math.PI * f);
+  const R0 = HEAD_R, HY = HEAD_R + 0.02;
+  const cap = (r, f = 0.55) => new THREE.SphereGeometry(r, 20, 10, 0, TAU, 0, Math.PI * f);
   const HAIR = [
-    /* short */ merge([[cap(HEAD_R + 0.016, 0.5), M(0, 0.21, -0.006, 1, 1.12, 1.06, -0.12)]]),
-    /* long, past the shoulders */ merge([[cap(HEAD_R + 0.02, 0.55), M(0, 0.21, -0.01, 1.02, 1.12, 1.08, -0.1)], [new THREE.CapsuleGeometry(0.15, 0.14, 3, 10), M(0, 0.12, -0.07, 1.12, 1, 0.55)]]),
-    /* a bun */ merge([[cap(HEAD_R + 0.014, 0.5), M(0, 0.21, -0.006, 1, 1.1, 1.05, -0.12)], [sph(0.075, 10, 8), M(0, 0.36, -0.1)]]),
-    /* a cap, brim forward */ merge([[cap(HEAD_R + 0.022, 0.48), M(0, 0.22, 0, 1, 0.95, 1.04)], [new THREE.CylinderGeometry(0.13, 0.13, 0.016, 14, 1, false, -Math.PI / 2, Math.PI), M(0, 0.25, 0.09, 1, 1, 1.1)]]),
-    /* buzzed, close to the head */ merge([[cap(HEAD_R + 0.006, 0.47), M(0, 0.205, -0.004, 1, 1.1, 1.04, -0.15)]]),
-    /* curly: a cloud of little spheres */ merge([...Array.from({ length: 11 }, (_, i) => { const a = i / 11 * TAU, b = (i % 3) * 0.22 + 0.15; return [sph(0.07, 8, 6), M(Math.sin(a) * HEAD_R * Math.cos(b), 0.24 + HEAD_R * Math.sin(b) * 0.9, Math.cos(a) * HEAD_R * Math.cos(b) - 0.02)]; }), [cap(HEAD_R + 0.012, 0.5), M(0, 0.21, -0.006, 1, 1.1, 1.04)]]),
+    /* short */ merge([[cap(R0 + 0.02, 0.5), M(0, HY + 0.02, -0.03, 1, 1.03, 1.04, -0.08)]]),
+    /* long, past the shoulders */ merge([[cap(R0 + 0.024, 0.56), M(0, HY + 0.015, -0.03, 1.02, 1.05, 1.05, -0.06)], [new THREE.CapsuleGeometry(0.2, 0.16, 4, 12), M(0, HY - 0.14, -0.1, 1.2, 1, 0.6)]]),
+    /* a bun */ merge([[cap(R0 + 0.018, 0.5), M(0, HY + 0.02, -0.03, 1, 1.03, 1.04, -0.08)], [sph(0.1, 12, 10), M(0, HY + 0.27, -0.12)]]),
+    /* a cap, brim forward */ merge([[cap(R0 + 0.026, 0.48), M(0, HY + 0.02, 0, 1, 0.92, 1.02)], [new THREE.CylinderGeometry(0.2, 0.2, 0.022, 16, 1, false, -Math.PI / 2, Math.PI), M(0, HY + 0.07, 0.15, 1, 1, 1.15, 0.08)]]),
+    /* buzzed, close to the head */ merge([[cap(R0 + 0.008, 0.46), M(0, HY + 0.02, -0.02, 1, 1.02, 1.02, -0.1)]]),
+    /* curly: a cloud of little balls */ merge([...Array.from({ length: 13 }, (_, i) => { const a = i / 13 * TAU, b = (i % 3) * 0.25 + 0.2; return [sph(0.09, 10, 8), M(Math.sin(a) * R0 * Math.cos(b), HY + 0.05 + R0 * Math.sin(b) * 0.85, Math.cos(a) * R0 * Math.cos(b) - 0.05)]; }), [cap(R0 + 0.016, 0.5), M(0, HY + 0.02, -0.03, 1, 1.03, 1.03, -0.08)]]),
   ];
 
-  /* the whole head (neck, face, brows, every hairstyle) scaled up together from the base of the neck */
-  for (const g of [G.head, G.face, G.brows, ...HAIR]) g.scale(HEAD_K, HEAD_K, HEAD_K);
-
   /* ---------------------------------------------------------------- the instanced parts */
-  const mat = (o) => new THREE.MeshStandardMaterial({ roughness: 0.6, ...o });   // a soft satin finish under the studio light
+  const mat = (o) => new THREE.MeshStandardMaterial({ roughness: 0.55, ...o });   // a soft satin finish under the studio light: a rendered toy
   const part = (geo, m, n) => { const x = new THREE.InstancedMesh(geo, m, n); x.castShadow = true; x.count = 0; x.frustumCulled = false; scene.add(x); return x; };
   const P = {
     torso: part(G.torso, mat({ roughness: 0.85 }), MAXF), pelvis: part(G.pelvis, mat({ roughness: 0.85 }), MAXF),
-    head: part(G.head, mat({ roughness: 0.55 }), MAXF), face: part(G.face, mat({ color: 0x1d1210, roughness: 0.4 }), MAXF), brows: part(G.brows, mat({ roughness: 0.9 }), MAXF),
+    head: part(G.head, mat({ roughness: 0.5 }), MAXF), face: part(G.face, mat({ color: 0x1a110e, roughness: 0.25 }), MAXF), brows: part(G.brows, mat({ roughness: 0.9 }), MAXF),
+    shine: part(G.shine, new THREE.MeshBasicMaterial({ color: 0xffffff }), MAXF), cheeks: part(G.cheeks, mat({ color: 0xf08a7a, roughness: 0.7, transparent: true, opacity: 0.6, depthWrite: false }), MAXF),
     upperArm: part(G.upperArm, mat({ roughness: 0.85 }), MAXF * 2), foreArm: part(G.foreArm, mat({ roughness: 0.75 }), MAXF * 2), hand: part(G.hand, mat({ roughness: 0.55 }), MAXF * 2),
     thigh: part(G.thigh, mat({ roughness: 0.85 }), MAXF * 2), shin: part(G.shin, mat({ roughness: 0.85 }), MAXF * 2), shoe: part(G.shoe, mat({ roughness: 0.5 }), MAXF * 2),
-    apron: part(G.apron, mat({ color: 0x1b1b1b, roughness: 0.9 }), 6),
+    apron: part(G.apron, mat({ color: 0x1b1b1b, roughness: 0.9 }), 8),
   };
   const hairParts = HAIR.map(g => part(g, mat({ roughness: 0.9 }), MAXF));
   const counts = new Map(); [...Object.values(P), ...hairParts].forEach(m => counts.set(m, 0));
@@ -128,11 +125,11 @@ export function createPeople(THREE, scene, opt) {
     chest.add(S.sh); S.sh.add(S.up); S.up.add(S.el); S.el.add(S.fore); S.fore.add(S.hand);
     hips.add(S.hip); S.hip.add(S.thigh); S.thigh.add(S.knee); S.knee.add(S.shin); S.shin.add(S.ankle); S.ankle.add(S.shoe);
   }
-  const HIP_Y = 0.92, THIGH = 0.4, SHIN = 0.39, UPPER = 0.28, FORE = 0.25;
-  spine.position.y = 0.04; neck.position.y = 0.53; apronN.position.set(0, 0.06, 0.13);
+  const HIP_Y = 0.64, THIGH = 0.26, SHIN = 0.25, UPPER = 0.2, FORE = 0.17;
+  spine.position.y = 0.04; neck.position.y = 0.5; apronN.position.set(0, 0.15, 0.2);
   for (const S of [L, Rt]) {
-    S.sh.position.set(S.s * 0.245, 0.46, 0); S.el.position.y = -UPPER; S.hand.position.y = -FORE;
-    S.hip.position.set(S.s * 0.105, -0.02, 0); S.knee.position.y = -THIGH; S.ankle.position.y = -SHIN;
+    S.sh.position.set(S.s * 0.25, 0.38, 0); S.el.position.y = -UPPER; S.hand.position.y = -FORE;
+    S.hip.position.set(S.s * 0.11, -0.02, 0); S.knee.position.y = -THIGH; S.ankle.position.y = -SHIN;
   }
   const rest = () => {
     hips.position.set(0, HIP_Y, 0); hips.rotation.set(0, 0, 0); spine.rotation.set(0, 0, 0); chest.rotation.set(0, 0, 0); chest.scale.set(1, 1, 1);
@@ -176,6 +173,7 @@ export function createPeople(THREE, scene, opt) {
     rest();
     root.position.set(W(s.x), opts.lift || 0, Zof(s.y)); root.rotation.set(0, s.yaw, 0); root.scale.set(build, tall, Math.min(build, 1.05));
     if (opts.size) root.scale.multiplyScalar(opts.size);   // a kid, in the opening
+    head.scale.set(1 / build, 1 / tall, 1 / Math.min(build, 1.05));   // the build and height are the body's: every head is the same size
     const sn = Math.sin(phi), cs = Math.cos(phi);
 
     /* LEGS */
@@ -237,12 +235,9 @@ export function createPeople(THREE, scene, opt) {
     if (sway) { spine.rotation.z = Math.sin(t * 2.1 + look) * sway; head.rotation.z = Math.sin(t * 1.7 + look) * sway * 1.6; if (!seated) hips.position.x += Math.sin(t * 1.3 + look) * sway * 0.4; }
     root.updateMatrixWorld(true);
 
-    /* THE MODEL, once loaded: its bones follow the rig's joints */
-    if (bodies) return drive(key, s, look, opts, { skin, hairC, shirt, pants, shoes, shortSleeves, hairStyle }, sipping);
-
     /* DRAW: every part into its instanced mesh */
     emit(P.pelvis, pelvisN, pants); emit(P.torso, chest, shirt);
-    emit(P.head, head, skin); emit(P.face, head); emit(P.brows, head, hairC);
+    emit(P.head, head, skin); emit(P.face, head); emit(P.shine, head); emit(P.cheeks, head); emit(P.brows, head, hairC);
     emit(hairParts[hairStyle], head, hairStyle === 3 ? (opts.capColor != null ? opts.capColor : shirt) : hairC);
     if (opts.apron) emit(P.apron, apronN);
     for (const S of [L, Rt]) {
@@ -255,166 +250,13 @@ export function createPeople(THREE, scene, opt) {
   /* the torso's lathe starts at the chest node's origin: draw it from the hips up */
   chest.position.y = 0.0;
 
-  /* ---------------------------------------------------------------- the models
-     Each body is made ready once: its arms and legs straightened to hang down like the rig's at rest (the
-     models come in a T pose), its hips set at the rig's height, its head sized. Then for every bone we keep
-     its rest turn in the model's space and the rig joint that moves it. */
-  let bodies = null;
-  const MAP = { Hips: hips, Spine: spine, Chest: chest, Neck: neck, Head: head };
-  const SIDE = { Shoulder: 'sh', Arm: 'up', ForeArm: 'el', Hand: 'hand', UpLeg: 'thigh', Leg: 'knee', Foot: 'ankle' };
-  const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), va = new THREE.Vector3(), vb = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0);
-  const worldQ = (o, q) => o.getWorldQuaternion(q);
-  function prepare(gltf, i) {
-    const sc = gltf.scene; sc.updateMatrixWorld(true);
-    const bone = (n) => sc.getObjectByName(n);
-    /* which of the model's sides is the rig's +x (Rt) */
-    const lx = bone('LeftArm').getWorldPosition(va).x, plus = lx > 0 ? 'Left' : 'Right', minus = lx > 0 ? 'Right' : 'Left';
-    /* straighten: each limb bone turned so its child hangs straight down */
-    for (const sd of ['Left', 'Right']) for (const [b, c] of [['Arm', 'ForeArm'], ['ForeArm', 'Hand'], ['UpLeg', 'Leg'], ['Leg', 'Foot']]) {
-      sc.updateMatrixWorld(true);
-      const B = bone(sd + b), Cb = bone(sd + c); B.getWorldPosition(va); Cb.getWorldPosition(vb);
-      qa.setFromUnitVectors(vb.sub(va).normalize(), down);
-      worldQ(B.parent, qb); const wq = worldQ(B, new THREE.Quaternion());
-      B.quaternion.copy(qb.clone().invert().multiply(qa).multiply(wq));
-    }
-    sc.updateMatrixWorld(true);
-    /* the size: hips at the rig's height; the head measured from its bone to the top of the model */
-    const hipY = bone('Hips').getWorldPosition(va).y, headY = bone('Head').getWorldPosition(vb).y;
-    const top = new THREE.Box3().setFromObject(sc).max.y, k = HIP_Y / hipY;
-    const info = { sc, k, headH: (top - headY) * k, bones: [] };
-    sc.traverse(o => {
-      if (!o.isBone) return;
-      let node = MAP[o.name] || null;
-      for (const sd of [plus, minus]) if (o.name.startsWith(sd) && SIDE[o.name.slice(sd.length)]) node = (sd === plus ? Rt : L)[SIDE[o.name.slice(sd.length)]];
-      info.bones.push({ name: o.name, node, rest: worldQ(o, new THREE.Quaternion()), parentRest: worldQ(o.parent, new THREE.Quaternion()) });
-    });
-    info.hipsRest = bone('Hips').position.clone();
-    info.hipsParentInv = bone('Hips').parent.matrixWorld.clone().invert();
-    info.hipsWorld = bone('Hips').getWorldPosition(new THREE.Vector3());
-    info.hands = { Rt: plus + 'Hand', L: minus + 'Hand' };
-    return info;
-  }
-  loadModels().then(() => {
-    if (!models) return;
-    bodies = models.map(prepare);
-    /* the same head on everyone: the feminine body's head, HEAD times, at the rig's size */
-    const want = bodies[1].headH * HEAD;
-    bodies.forEach(b => {
-      b.sc.getObjectByName('Head').scale.setScalar(want / b.headH);
-      for (const h of ['LeftHand', 'RightHand']) b.sc.getObjectByName(h).scale.setScalar(0.8);   // the models' mitten hands, a little smaller
-    });
-  });
-
-  /* A SKIN, painted from a look on the models' shared layout (1024 square): the head runs round x 0-640, the face
-     at x 320; the shirt and its sleeves below; the shoes top right; the pants bottom right. */
-  const css = (h) => '#' + new THREE.Color(h).getHexString();
-  function paint(P) {
-    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.scale(0.5, 0.5);
-    const hb = (n) => ((P.look * 2654435761 + n * 40503) >>> 0) % 997 / 997;
-    g.fillStyle = P.skin; g.fillRect(0, 0, 1024, 1024);
-    /* hair: short, long down the back, a bun, a cap, buzzed or curly; some are bald */
-    const style = P.hairStyle, bald = P.bald != null ? P.bald : !P.female && hb(1) < 0.12;
-    if (!bald) {
-      g.fillStyle = P.hair; g.globalAlpha = style === 4 ? 0.75 : 1;
-      const back = style === 1 || style === 2 ? 470 : 250, side = style === 1 ? 330 : style === 4 ? 160 : 190, fr = 150 + hb(2) * 25;
-      g.beginPath(); g.moveTo(0, 0); g.lineTo(640, 0); g.lineTo(640, back);
-      g.bezierCurveTo(560, back, 500, side, 470, side - 10); g.bezierCurveTo(440, fr, 400, fr, 380, fr + 15);
-      g.bezierCurveTo(340, fr, 300, fr, 260, fr + 15); g.bezierCurveTo(230, fr, 190, fr, 170, side - 10); g.bezierCurveTo(140, side, 80, back, 0, back); g.closePath(); g.fill();
-      if (style === 5) { g.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 0; i < 60; i++) { g.beginPath(); g.arc(hb(i + 10) * 640, hb(i + 80) * (fr - 10), 9, 0, 7); g.fill(); } }
-      g.globalAlpha = 1;
-    }
-    if (style === 3) { g.fillStyle = P.cap; g.fillRect(0, 0, 640, 120); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, 112, 640, 8); }
-    /* the face: brows, eyes, a nose, a mouth, cheeks; spacing and shapes vary person to person */
-    const sp = 30 + hb(3) * 8, ey = 220 + hb(4) * 8, eyeC = ['#3a2414', '#4a7a3a', '#3a6a9a', '#6a4a2a', '#2a2a2a'][Math.floor(hb(5) * 5)];
-    g.fillStyle = 'rgba(200,90,80,.16)'; for (const x of [322 - sp - 30, 322 + sp + 30]) { g.beginPath(); g.ellipse(x, ey + 42, 20, 12, 0, 0, 7); g.fill(); }
-    for (const x of [322 - sp, 322 + sp]) {
-      g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x, ey, 14, 11, 0, 0, 7); g.fill();
-      g.fillStyle = eyeC; g.beginPath(); g.arc(x + 1, ey + 1, 8, 0, 7); g.fill();
-      g.fillStyle = '#111'; g.beginPath(); g.arc(x + 1, ey + 1, 4, 0, 7); g.fill();
-      g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 4, ey - 3, 2.2, 0, 7); g.fill();
-      const tilt = (hb(6) - 0.5) * 10 * (x < 322 ? 1 : -1);
-      g.strokeStyle = P.hair; g.lineWidth = 4 + hb(7) * 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 15, ey - 22 + tilt); g.quadraticCurveTo(x, ey - 31, x + 15, ey - 21 - tilt); g.stroke();
-      if (P.female) { g.strokeStyle = '#2a1a14'; g.lineWidth = 3; g.beginPath(); g.ellipse(x, ey, 15, 12, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); }
-    }
-    if (hb(8) < 0.14) { g.strokeStyle = '#1a1a1a'; g.lineWidth = 4; for (const x of [322 - sp, 322 + sp]) g.strokeRect(x - 20, ey - 15, 40, 30); g.beginPath(); g.moveTo(322 - sp + 20, ey); g.lineTo(322 + sp - 20, ey); g.stroke(); }
-    if (hb(9) < 0.2) { g.fillStyle = 'rgba(140,70,40,.35)'; for (let i = 0; i < 14; i++) { g.beginPath(); g.arc(322 + (hb(i + 30) - 0.5) * 110, ey + 30 + hb(i + 50) * 25, 2.5, 0, 7); g.fill(); } }
-    g.strokeStyle = 'rgba(120,60,40,.45)'; g.lineWidth = 3; g.beginPath(); g.moveTo(322, ey + 12); g.quadraticCurveTo(315 - hb(10) * 6, ey + 34, 326, ey + 38); g.stroke();
-    const mw = 14 + hb(11) * 10, smile = 4 + hb(12) * 12;
-    g.strokeStyle = P.female ? '#b85060' : 'rgba(120,50,40,.9)'; g.lineWidth = 5; g.beginPath(); g.moveTo(322 - mw, ey + 60); g.quadraticCurveTo(322, ey + 60 + smile, 322 + mw, ey + 60); g.stroke();
-    const beard = P.face ? P.face === 'beard' : !P.female && hb(13) < 0.3, stache = P.face ? P.face === 'stache' : !P.female && !beard && hb(14) < 0.15;
-    if (beard) { g.fillStyle = P.hair; g.globalAlpha = 0.9; g.beginPath(); g.moveTo(240, ey + 30); g.quadraticCurveTo(322, ey + 140, 404, ey + 30); g.quadraticCurveTo(390, ey + 80, 322, ey + 92); g.quadraticCurveTo(254, ey + 80, 240, ey + 30); g.fill(); g.globalAlpha = 1; }
-    if (beard || stache) { g.fillStyle = P.hair; g.fillRect(322 - mw - 6, ey + 46, (mw + 6) * 2, 9); }
-    /* the shirt and its sleeves (x 30-610, y 660-815 run down the arms) */
-    g.fillStyle = P.shirt; g.fillRect(150, 490, 340, 534); g.fillRect(0, 490, 640, 160);
-    if (!P.short) g.fillRect(0, 650, 640, 170); else { g.fillRect(150, 650, 340, 170); g.fillRect(60, 650, 90, 170); g.fillRect(490, 650, 90, 170); }
-    const pat = P.pattern ? { plain: 1, stripes: 0.1, check: 0.2, collar: 0.4 }[P.pattern] : hb(15);
-    if (pat < 0.15) { g.fillStyle = 'rgba(255,255,255,.18)'; for (let y = 500; y < 1024; y += 44) g.fillRect(150, y, 340, 16); }
-    else if (pat < 0.3) { g.fillStyle = 'rgba(0,0,0,.14)'; for (let x = 150; x < 490; x += 40) g.fillRect(x, 490, 14, 534); for (let y = 500; y < 1024; y += 40) g.fillRect(150, y, 340, 14); }
-    else if (pat < 0.45) { g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.moveTo(270, 490); g.lineTo(322, 560); g.lineTo(374, 490); g.fill(); }
-    if (P.apron) { g.fillStyle = P.apronColor || '#1b1b1b'; g.fillRect(230, 760, 180, 264); g.fillRect(150, 790, 340, 18); }
-    /* pants, shoes and their soles */
-    g.fillStyle = P.pants; g.fillRect(610, 765, 414, 259);
-    g.fillStyle = P.shoes; g.fillRect(640, 130, 185, 395); g.fillStyle = '#2a2420'; g.fillRect(640, 0, 384, 130);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; return t;
-  }
-
-  const crowd = new Map();
-  const Wq = new THREE.Quaternion(), rootInv = new THREE.Quaternion(), hand3 = new THREE.Vector3(), hand3L = new THREE.Vector3(), head3 = new THREE.Vector3();
-  /* the rig joint's turn in the rig's own space: its local turns multiplied up to the root */
-  function rigTurn(node, out) { out.identity(); for (let n = node; n && n !== root; n = n.parent) out.premultiply(n.quaternion); return out; }
-  function drive(key, s, look, opts, col, sipping) {
-    const hb = (n) => ((look * 2246822519 + n * 3266489917) >>> 0) % 1000 / 1000;
-    const kid = opts.size && opts.size < 0.9, female = !kid && hb(1) < 0.42, large = !kid && !female && hb(2) < 0.3;
-    const bi = kid ? 3 : opts.body === 'slim' ? 1 : opts.body === 'broad' ? 2 : opts.body === 'medium' ? 0 : female ? 1 : large ? 2 : 0, B = bodies[bi];
-    const texKey = [bi, col.skin, col.hairC, col.shirt, col.pants, col.shoes, col.shortSleeves, col.hairStyle, !!opts.apron, opts.capColor, opts.bald, opts.face, opts.pattern, opts.apronColor].join(',');
-    let P = crowd.get(key);
-    if (P && P.bi !== bi) { drop(P); crowd.delete(key); P = null; }
-    if (!P) {
-      const obj = cloneSkinned(B.sc), holder = new THREE.Group(); holder.scale.setScalar(B.k); holder.add(obj);
-      const person = new THREE.Group(); person.add(holder); scene.add(person);
-      const mat = new THREE.MeshStandardMaterial({ roughness: 0.72 });
-      obj.traverse(o => { if (o.isMesh) { o.material = mat; o.castShadow = true; o.frustumCulled = false; } });
-      const byName = {}; obj.traverse(o => { if (o.isBone) byName[o.name] = o; });
-      const bones = B.bones.map(b => ({ ...b, bone: byName[b.name], w: new THREE.Quaternion(), o: new THREE.Quaternion(), up: -1 }));
-      bones.forEach(b => { b.up = bones.findIndex(x => x.bone === b.bone.parent); });
-      P = { bi, person, mat, bones, byName, texKey: null };
-      crowd.set(key, P);
-    }
-    if (P.texKey !== texKey) {
-      if (P.mat.map) P.mat.map.dispose();
-      P.mat.map = paint({ look, female: bi === 1, skin: css(col.skin), hair: css(col.hairC), shirt: css(col.shirt), pants: css(col.pants), shoes: css(col.shoes), short: col.shortSleeves, hairStyle: col.hairStyle, apron: !!opts.apron, apronColor: opts.apronColor, cap: css(opts.capColor != null ? opts.capColor : col.shirt), bald: opts.bald, face: opts.face, pattern: opts.pattern });
-      P.mat.needsUpdate = true; P.texKey = texKey;
-    }
-    P.used = frame; P.person.visible = true;
-    /* where they stand: the rig's root, its build and height */
-    P.person.position.copy(root.position); P.person.quaternion.copy(root.quaternion); P.person.scale.copy(root.scale);
-    /* every bone: the rig joint's turn carried onto the bone's rest, in the model's space */
-    const bs = P.bones;
-    for (const b of bs) {
-      const pb = b.up >= 0 ? bs[b.up] : null;
-      if (b.node) rigTurn(b.node, b.o); else if (pb) b.o.copy(pb.o); else b.o.identity();
-      b.w.copy(b.o).multiply(b.rest);
-      b.bone.quaternion.copy(Wq.copy(pb ? pb.w : b.parentRest).invert().multiply(b.w));
-    }
-    /* the hips move with the rig's (seated lower, the weight shifting), in the model's own units */
-    const hp = P.byName.Hips;
-    va.set(hips.position.x, hips.position.y - HIP_Y, hips.position.z).divideScalar(B.k).add(B.hipsWorld);
-    hp.position.copy(va.applyMatrix4(B.hipsParentInv));
-    P.person.updateMatrixWorld(true);
-    P.byName[B.hands.Rt].getWorldPosition(hand3); P.byName[B.hands.L].getWorldPosition(hand3L); P.byName.Head.getWorldPosition(head3);
-    return { hand: hand3, handL: hand3L, head: head3, sipping };
-  }
-  function drop(P) { scene.remove(P.person); if (P.mat.map) P.mat.map.dispose(); P.mat.dispose(); }
-
   function begin() { frame++; for (const m of counts.keys()) counts.set(m, 0); }
   function end() {
     for (const [m, n] of counts) { m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     for (const [k, s] of mem) if (s.used !== frame) mem.delete(k);
-    for (const [k, P] of crowd) if (P.used !== frame) { if (P.used < frame - 120) { drop(P); crowd.delete(k); } else P.person.visible = false; }
   }
   function stats() {
     let calls = 0, tris = 0; for (const [m, n] of counts) if (n) { calls++; const g = m.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * n; }
-    for (const P of crowd.values()) if (P.person.visible) { calls++; tris += 1100; }
     return { calls, tris };
   }
   return { put, begin, end, stats };

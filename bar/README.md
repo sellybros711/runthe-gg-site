@@ -157,11 +157,13 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 
 ## The people and the look (2026-12-01)
 
-- **People** (`people.js`): one rig for everyone, drawn instanced. Hips, a shaped torso, a head with a face
-  (eyes, brows, nose, ears, a smile), upper and lower arms with hands, thighs, shins and shoes, and six
-  hairstyles. Build, height, skin, hair, clothes and sleeves come from each person's `look`. The legs stride
-  by the distance walked, so feet do not slide. The upper body acts at the same time: a tray while walking,
-  pouring, a sip lifted from the bar, a cheer. Idle people breathe, shift their weight and look about.
+- **People** (`people.js`): rendered toys, like Run The Course's golfers (the owner, 2026-12-04). One rig for
+  everyone, drawn instanced in code: a round bean of a body, one big round head size for all with a simple face
+  (dot eyes with a shine, brows, a button nose, a smile, rosy cheeks), stubby arms with mitten hands, short legs
+  in round shoes, and six hairstyles. Build, height, skin, hair, clothes and sleeves come from each person's
+  `look`; the head is counter-scaled so it never changes size. The legs stride by the distance walked, so feet
+  do not slide. The upper body acts at the same time: a tray while walking, pouring, a sip lifted from the bar,
+  a cheer. Idle people breathe, shift their weight and look about. Nothing is loaded for them.
 - **The close-up has no hands or arms** (`pov.js`). The pint stands on the drip tray under the spout, the tap handle pulls itself and the bottle tips itself.
 - **The camera** comes lower on a wide screen (40 degrees, a phone stays at 47) so the room fills it.
 - **Pop-ups** are dark pills and cards you can read over the room, and everything you tap gives a little.
@@ -258,8 +260,8 @@ holds that. Launching is one deliberate commit that flips two flags in that file
   The vibe meter sits at the bottom, except on Staff and Events. On a desktop the sheet is a panel on the right.
 - **Pictures (`snap.js`).** A second, small offscreen renderer draws a person or a floor piece once in the studio
   light and keeps it as an image. `<img data-snap="key">` is filled one per frame by `snap.fill(root)`. A person's
-  key is their look and the options people.js draws them with; a piece's key is `i:` and its id. A person waits for
-  the character models. The room's renderer is never touched.
+  key is their look and the options people.js draws them with; a piece's key is `i:` and its id. The room's
+  renderer is never touched.
 - **The hire screen (`#hire`).** Posting an ad opens it on the first applicant, one card at a time like a card you
   flip: name, role, wage, a 3D portrait with their average, a row for each rating, an overall bar, a line they say
   (`recruit.says`), their tags, the signing fee, and Hire. Swipe or the arrows move through them; a dot each.

@@ -14,11 +14,11 @@
  * window.__bar is for the checks. */
 import { CONFIG, GAME } from './config.js?v=25';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=11';
-import { createSnap } from './snap.js?v=1';
+import { createSnap } from './snap.js?v=2';
 import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu } from './sim.js?v=25';
 import { makeBot } from './bot.js?v=23';
 import { createStore } from './store.js?v=17';
-import { createRenderer, wearOpts } from './render.js?v=27';
+import { createRenderer, wearOpts } from './render.js?v=28';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -1192,7 +1192,7 @@ function paintHome() {
       '<button class="btn ghost" data-act="reset">Start this pub over</button>' +
       (signed ? '<button class="btn ghost" data-act="drop">Delete this pub</button>' : '') +
       '<a class="btn ghost" href="/" style="display:flex;align-items:center;justify-content:center;text-decoration:none">More games at runthe.gg</a>' +
-      '</div><p class="credit">The people are Kenney\'s Protagonists (CC0).</p>';
+      '</div>';
   }
 }
 /* the clips play only while they are on screen */

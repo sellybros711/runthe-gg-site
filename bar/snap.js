@@ -4,12 +4,12 @@
  *
  * It draws on its own small offscreen canvas, so the room's renderer and camera are never touched. Pictures are
  * made one at a time between frames (`fill` finds the <img data-snap> that are waiting and fills them), and kept
- * for the visit. Until the character models have loaded (a moment on a first visit) a portrait waits. */
+ * for the visit. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { createPeople, peopleReady } from './people.js?v=7';
+import { createPeople, peopleReady } from './people.js?v=8';
 import { studio } from './look.js?v=2';
 import { buildPiece } from './room.js?v=14';
-import { C } from './render.js?v=27';
+import { C } from './render.js?v=28';
 
 export function createSnap(cfg) {
   let R = null, people = null, scene = null, cam = null, env = null;
@@ -40,7 +40,7 @@ export function createSnap(cfg) {
     /* frame the head and shoulders around the head bone the rig reports */
     const hy = at && at.head && isFinite(at.head.y) && at.head.y > 0.3 && at.head.y < 4 ? at.head.y : 1.6;
     cam.fov = 24; cam.updateProjectionMatrix();
-    cam.position.set(0.35, hy + 0.3, 2.7); cam.lookAt(0, hy + 0.02, 0);
+    cam.position.set(0.35, hy + 0.36, 2.5); cam.lookAt(0, hy + 0.12, 0);
     const url = shot();
     people.begin(); people.end();
     return url;
