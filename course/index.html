@@ -97,7 +97,7 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 @keyframes rise{0%{opacity:0;margin-top:6px;scale:.7}15%{opacity:1;scale:1.1}30%{scale:1}100%{opacity:0;margin-top:-60px}}
 
 /* the banner: news in the middle of the screen, with a tick */
-#banner{position:fixed;left:50%;top:36%;z-index:6;pointer-events:none;background:var(--cream);color:var(--deep);border:3px solid var(--deep);border-radius:18px;padding:12px 22px 12px 14px;font:22px/1.15 var(--display);box-shadow:0 5px 0 var(--deep),var(--soft);opacity:0;transform:translate(-50%,-50%) scale(.85);transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.3,1.35);display:flex;align-items:center;gap:12px;max-width:86vw}
+#banner{position:fixed;left:50%;top:36%;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;z-index:6;pointer-events:none;background:var(--cream);color:var(--deep);border:3px solid var(--deep);border-radius:18px;padding:12px 22px 12px 14px;font:22px/1.15 var(--display);box-shadow:0 5px 0 var(--deep),var(--soft);opacity:0;transform:translate(-50%,-50%) scale(.85);transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.3,1.35);display:flex;align-items:center;gap:12px;max-width:86vw}
 #banner::before{content:"";flex:none;width:34px;height:34px;border-radius:50%;background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat;border:2.5px solid var(--deep);box-shadow:0 2px 0 var(--deep)}
 #banner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 
