@@ -12,8 +12,8 @@
  * time: carry a tray while walking, pour, sip a drink, cheer. Standing still breathes and shifts its
  * weight; a drunk sways. All of it is drawing: the sim never reads any of it.
  *
- * THE LOOK (the owner, 2026-12-04: "I like our characters in run the course better than this game ... Rendered
- * cartoonish style characters"). Toys, like Run The Course's golfers: a round bean of a body, a big round head
+ * THE LOOK (the owner, 2026-12-04: "I like our characters in [the golf course game] better than this game ... Rendered
+ * cartoonish style characters"). Toys, like the golf course game's golfers: a round bean of a body, a big round head
  * with a simple face (dot eyes with a shine, brows, a smile, rosy cheeks), stubby arms with round mitten hands,
  * short legs in rounded shoes. They are lit in the studio (look.js) with a soft satin finish, so they read as
  * rendered toys, not flat ones. Every head is the same size; the build, height, hair, skin and clothes come from

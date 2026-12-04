@@ -157,7 +157,7 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 
 ## The people and the look (2026-12-01)
 
-- **People** (`people.js`): rendered toys, like Run The Course's golfers (the owner, 2026-12-04). One rig for
+- **People** (`people.js`): rendered toys, like the golf course game's golfers (the owner, 2026-12-04). One rig for
   everyone, drawn instanced in code: a round bean of a body, one big round head size for all with a simple face
   (dot eyes with a shine, brows, a button nose, a smile, rosy cheeks), stubby arms with mitten hands, short legs
   in round shoes, and six hairstyles. Build, height, skin, hair, clothes and sleeves come from each person's
