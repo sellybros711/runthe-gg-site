@@ -4,6 +4,9 @@ Drafts only. Nothing here posts. This replaces the "write like the owner" brief:
 someone recognises before they read a word, that looks like a real sports games studio.
 Supersedes the raw screenshot posts in `sample-week/` (those stay as a record of what not to ship).
 
+**Built 2026-12-04:** direction A with B's wordmark as the sign off, for five posts and the X header.
+See `posts/README.md` and `scripts/marketing/brand/posts.mjs`.
+
 ## What the brand already is
 
 It already exists in the repo, so the system builds on it:
@@ -101,7 +104,7 @@ gives the verdict, and dares you. It never explains itself.
 |---|---|---|
 | Avatar | exists | `assets/runthegames-social-avatar_1024.png` (the R mark). Keep. |
 | Header | exists, add a line | `assets/runthegames-x-banner_1500x500.png` says "Free simulation games you play right in your browser". Keep it, and consider a version with the five series names along the bottom. |
-| Bio | to approve | "Free sports games you play in your browser. A new daily every day. Draft it. Play it. Run it back." Link: `runthe.gg`. (Under 160 characters.) |
+| Bio | to approve | "Free sports games in your browser. No download. A new daily puzzle and a new Daily Hole every day." Link: `runthe.gg`. (99 characters. The earlier "Draft it. Play it. Run it back." was a three beat list, which the voice guide now bans.) |
 | Pinned post | to build | The best clip (the Shut The Door trailer or the Perfect Season Beat This clip) in the brand frame, with: "Free sports games you play in your browser. No download. Start with today's Daily Card." and the link. |
 | Name | keep | "Run The Games" with the site handle. |
 
