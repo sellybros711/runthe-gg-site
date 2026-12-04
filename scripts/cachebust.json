@@ -2492,6 +2492,10 @@
     }
   },
   "cfb/commish/index.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    },
     "/assets/store.js": {
       "v": "23",
       "sha": "733a0836581de9eb"
