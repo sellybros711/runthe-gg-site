@@ -7,7 +7,7 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=35';
+import { CONFIG, GAME } from './config.js?v=36';
 import { MAP } from './map.js?v=15';
 import { situationOf, castOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=39';
 import { holeGeom, playRounds } from './shot.js?v=2';
@@ -15,7 +15,7 @@ import { makeBot } from './bot.js?v=34';
 import { createStore } from './store.js?v=36';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=53';
+import { createRenderer } from './render.js?v=54';
 import { paperOf, beatsOf } from './story.js?v=7';
 import './land.js?v=5';   // fetched beside render.js, which uses it, not after it
 
@@ -1058,7 +1058,7 @@ window.__course = {
   game: GAME, state: () => S, ctx: () => ctx, info: () => (R ? R.info() : null), store, art: R ? R.artReady : Promise.resolve(false),
   auto(on) { bot = on ? makeBot() : null; }, scale(n) { scale = n; },
   project(x, y, out) { return R ? R.project(x, y, out) : out; },
-  portrait(seed, uniform, size) { return R && R.portrait ? R.portrait(seed, uniform, size) : ''; },
+  portrait(seed, uniform, size, full) { return R && R.portrait ? R.portrait(seed, uniform, size, full) : ''; },
   /* the share card's capture, for the browser check: what the gate sign said in the picture, and after it */
   async capture() { const m = await import('./share.js?v=1'); R.capture(S, ctx, m.signFor(S.brand.name)); return R.signs(); },
   look(x, y, zoom) { lookAt = x === undefined ? null : { x, y, zoom }; },

@@ -259,6 +259,7 @@ export function createRenderer(canvas, map, cfg) {
     const wrap = new THREE.SphereGeometry(0.43, detail ? 18 : 10, detail ? 8 : 4, Math.PI / 2 + 0.92, Math.PI * 2 - 1.84, Math.PI * 0.24, Math.PI * 0.47);
     const arm = new THREE.BoxGeometry(0.024, 0.03, 0.43); arm.translate(0, 0, -0.215); arm.rotateY(-0.33);
     const smile = new THREE.TorusGeometry(0.09, 0.022, 5, 10, Math.PI); smile.rotateZ(Math.PI);
+    const lash = new THREE.BoxGeometry(0.075, 0.022, 0.02); lash.rotateZ(0.6);
     const set = { n: 0, clubs: 0, cap, detail: !!detail,
       torso: mk(new THREE.CapsuleGeometry(0.36, 0.4, 3, 10), cap), head: mk(new THREE.SphereGeometry(0.4, detail ? 20 : 11, detail ? 14 : 8), cap),
       dome: mk(new THREE.SphereGeometry(0.42, 11, 4, 0, Math.PI * 2, 0, Math.PI / 2), cap), brim: mk(new THREE.CylinderGeometry(0.3, 0.3, 0.05, 8, 1, false, -Math.PI / 2, Math.PI), cap),
@@ -270,15 +271,19 @@ export function createRenderer(canvas, map, cfg) {
       ear: mk(new THREE.SphereGeometry(0.085, 6, 5), cap * 2), nose: mk(new THREE.SphereGeometry(0.062, 7, 5), cap), eye: mk(new THREE.SphereGeometry(0.052, detail ? 10 : 6, detail ? 8 : 5), cap * 2),
       lens: mk(new THREE.CircleGeometry(0.105, detail ? 20 : 8), cap * 2), specs: mk(new THREE.BoxGeometry(0.66, 0.13, 0.05), cap),
       crown: mk(new THREE.CylinderGeometry(0.33, 0.45, 0.32, 9), cap), wide: mk(new THREE.CylinderGeometry(0.62, 0.62, 0.04, 11), cap),
-      stripe: mk(new THREE.CylinderGeometry(0.375, 0.375, 0.13, 10, 1, true), cap, { side: THREE.DoubleSide }) };
+      stripe: mk(new THREE.CylinderGeometry(0.375, 0.375, 0.13, 10, 1, true), cap, { side: THREE.DoubleSide }),
+      /* sleeves and the legs of shorts (four to a person), hands, shoes */
+      cuff: mk(new THREE.CylinderGeometry(0.15, 0.165, 0.3, 8), cap * 4), hand: mk(new THREE.SphereGeometry(0.125, 6, 5), cap * 2), shoe: mk(new THREE.SphereGeometry(0.15, 7, 5), cap * 2) };
     /* the close-up only: the whites of the eyes, brows, a mouth, cheeks, and glasses with rims and arms over the ears */
     if (detail) Object.assign(set, { white: mk(new THREE.SphereGeometry(0.088, 12, 9), cap * 2), brow: mk(new THREE.BoxGeometry(0.15, 0.036, 0.04), cap * 2), mouth: mk(smile, cap),
-      cheek: mk(new THREE.SphereGeometry(0.07, 8, 6), cap * 2), rim: mk(new THREE.TorusGeometry(0.105, 0.017, 6, 20), cap * 2), temple: mk(arm, cap * 2, { side: THREE.DoubleSide }) });
+      cheek: mk(new THREE.SphereGeometry(0.07, 8, 6), cap * 2), rim: mk(new THREE.TorusGeometry(0.105, 0.017, 6, 20), cap * 2), temple: mk(arm, cap * 2, { side: THREE.DoubleSide }),
+      pupil: mk(new THREE.SphereGeometry(0.028, 8, 6), cap * 2), glint: mk(new THREE.SphereGeometry(0.014, 6, 5), cap * 2, { emissive: 0xffffff }), lash: mk(lash, cap * 2, { side: THREE.DoubleSide }),
+      maw: mk(new THREE.CircleGeometry(0.1, 14, Math.PI, Math.PI), cap), teeth: mk(new THREE.BoxGeometry(0.13, 0.034, 0.012), cap), stud: mk(new THREE.SphereGeometry(0.03, 6, 5), cap * 2) });
     return set;
   }
   const TUFTS = 7;
-  const SETKEYS = ['torso', 'head', 'dome', 'brim', 'leg', 'arm', 'club', 'hair', 'wrap', 'tuft', 'blob', 'ear', 'nose', 'eye', 'lens', 'specs', 'crown', 'wide', 'stripe', 'white', 'brow', 'mouth', 'cheek', 'rim', 'temple'];
-  const PER = { leg: 2, arm: 2, blob: 2, ear: 2, eye: 2, lens: 2, white: 2, brow: 2, cheek: 2, rim: 2, temple: 2, tuft: TUFTS };
+  const SETKEYS = ['torso', 'head', 'dome', 'brim', 'leg', 'arm', 'club', 'hair', 'wrap', 'tuft', 'blob', 'ear', 'nose', 'eye', 'lens', 'specs', 'crown', 'wide', 'stripe', 'white', 'brow', 'mouth', 'cheek', 'rim', 'temple', 'cuff', 'hand', 'shoe', 'pupil', 'glint', 'lash', 'maw', 'teeth', 'stud'];
+  const PER = { leg: 2, arm: 2, blob: 2, ear: 2, eye: 2, lens: 2, white: 2, brow: 2, cheek: 2, rim: 2, temple: 2, tuft: TUFTS, cuff: 4, hand: 2, shoe: 2, pupil: 2, glint: 2, lash: 2, stud: 2 };
   const W = figSet(FIG, scene);
   let F = W, level = false;          // the set being drawn into, and whether the ground is level under it (a portrait)
   const hue = h => new THREE.Color(h);
@@ -286,13 +291,14 @@ export function createRenderer(canvas, map, cfg) {
   const CAPS = [0xffffff, 0xe5483b, 0x2f6fd0, 0xf2c230, 0x2c3540, 0x35c26b].map(hue), cClub = hue(0xd9dee2);
   const HAIRS = [0x1f1a17, 0x3b2a1e, 0x6b4a2f, 0x9a6b3f, 0xd9b36a, 0xa8452a, 0x9a9a98, 0xe8e6e0].map(hue), HAIRN = { black: 0, dark: 1, brown: 2, light: 3, blonde: 4, red: 5, grey: 6, white: 7 };
   const TOPS = [0x3d7fd9, 0xd94f4f, 0xe0a030, 0x8a5fd0, 0x2fa89a, 0xe07ab0, 0xf4f1e6, 0x2f3b52, 0x7fbf5a, 0xff8f5a].map(hue);
-  const cHero = hue(0xff7a1a), cHeroCap = hue(0xfffaf0), cStaff = hue(0x2f8a5a), cStaffCap = hue(0x1f5c3c), cShade = hue(0x1d2329), cWhite2 = hue(0xffffff), cMouth = hue(0x6b2f2a), cBlush = hue(0xff8f8f), cTrim = hue(0xfdfbf4);
+  const cHero = hue(0xff7a1a), cHeroCap = hue(0xfffaf0), cStaff = hue(0x2f8a5a), cStaffCap = hue(0x1f5c3c), cShade = hue(0x1d2329), cWhite2 = hue(0xffffff), cMouth = hue(0x6b2f2a), cBlush = hue(0xff8f8f), cGold = hue(0xf2c230), cTeeth = hue(0xfffdf5), cTrim = hue(0xfdfbf4);
   /* WHO SOMEBODY IS, from a number (the owner, 2026-12-03: "not just ... changing shirt colors"). Skin, hair and its
      color, a beard, glasses, a hat, how tall and how broad, a shirt and what is on it, pants. The same number is the
      same person everywhere: on the course, in a portrait, on a card. A regular's is hand picked (config cast `face`). */
     const hsh = (s, k) => { let x = Math.imul((s | 0) * 2654435761 + k * 40503 | 0, 2246822519); x ^= x >>> 15; x = Math.imul(x, 3266489917); x ^= x >>> 13; return (x >>> 0) / 4294967296; };
   const pickW = (r, list) => { let t = 0; for (const e of list) t += e[1]; let v = r * t; for (const e of list) { v -= e[1]; if (v < 0) return e[0]; } return list[0][0]; };
   const FACES = {}; for (const c of (cfg.regulars && cfg.regulars.cast) || []) if (c.face) FACES[c.look] = c.face;
+  const EYES = [0x5a3a22, 0x5a3a22, 0x6b4a2a, 0x2f251d, 0x3f7fbf, 0x4f8f5a, 0x8a6a3a].map(hue), SHOES = [0xfdfbf4, 0xfdfbf4, 0x2c2f36, 0x6b4a2f, 0xe8e2d0].map(hue);
   const LOOKS = new Map();
   /* the colors worked out from the ones picked: hair a little lighter and darker (so it has body), a nose and cheeks off the skin */
   function shades(a) {
@@ -312,18 +318,19 @@ export function createRenderer(canvas, map, cfg) {
       specs: pickW(r(9), [['none', 7], ['glasses', 2], ['shades', 2]]),
       hat: pickW(r(10), [['cap', 4], ['none', 3], ['visor', 2], ['bucket', 1.2], ['flatcap', 0.8], ['cowboy', 0.3]]), hatC: CAPS[Math.floor(r(11) * CAPS.length)],
       shirt: TOPS[Math.floor(r(12) * TOPS.length)], top: pickW(r(13), [['plain', 4], ['stripe', 3], ['collar', 3], ['vest', 1.5]]), topC: r(14) < 0.5 ? cTrim : TOPS[Math.floor(r(15) * TOPS.length)],
-      pants: PANTS[Math.floor(r(16) * PANTS.length)], brow: (r(17) - 0.5) * 0.5, mouth: pickW(r(18), [['smile', 5], ['grin', 3], ['flat', 2], ['smirk', 2]]), blush: fem || r(19) < 0.3 };
+      pants: PANTS[Math.floor(r(16) * PANTS.length)], brow: (r(17) - 0.5) * 0.5, mouth: pickW(r(18), [['smile', 5], ['grin', 3], ['flat', 2], ['smirk', 2]]), blush: fem || r(19) < 0.3,
+      fem, eyeC: EYES[Math.floor(r(20) * EYES.length)], shorts: r(21) < 0.42, shoe: SHOES[Math.floor(r(22) * SHOES.length)], glove: r(23) < 0.6, stud: fem && r(24) < 0.5, belly: 0.82 + r(25) * 0.24 };
     const f = FACES[seed];
     if (f) { if (f.hair) a.hair = f.hair; if (f.hairC) a.hairC = HAIRS[HAIRN[f.hairC]]; if (f.beard) a.beard = f.beard; if (f.specs) a.specs = f.specs; if (f.hat) a.hat = f.hat; if (f.skin != null) a.skin = SKINS[f.skin];
       if (f.h) a.h = f.h; if (f.w) a.w = f.w; if (f.top) a.top = f.top; if (f.shirt != null) a.shirt = TOPS[f.shirt]; if (f.hatC != null) a.hatC = CAPS[f.hatC]; }
-    if (f) { if (f.mouth) a.mouth = f.mouth; if (f.brow != null) a.brow = f.brow; }
+    if (f) { if (f.mouth) a.mouth = f.mouth; if (f.brow != null) a.brow = f.brow; if (f.fem != null) { a.fem = f.fem; a.stud = f.fem && a.stud; } if (f.shorts != null) a.shorts = f.shorts; }
     if (over) a = Object.assign({}, a, over.v);
     shades(a);
     LOOKS.set(key, a);
     return a;
   }
   /* the staff uniform over whoever wears it, and the player's own clothes (S.wardrobe) over the player */
-  const UNIFORM = { k: 'staff', v: { shirt: cStaff, top: 'collar', topC: cTrim, hat: 'cap', hatC: cStaffCap, pants: PANTS[0] } };
+  const UNIFORM = { k: 'staff', v: { shirt: cStaff, top: 'collar', topC: cTrim, hat: 'cap', hatC: cStaffCap, pants: PANTS[0], shorts: false, glove: false, shoe: SHOES[2] } };
   let gearKey = '', gearNow = null;
   function gearOf(S) {
     const w = S.wardrobe && S.wardrobe.wear, key = w ? JSON.stringify(w) : '';
@@ -332,7 +339,7 @@ export function createRenderer(canvas, map, cfg) {
     const vest = w && w.vest !== 'none' ? pick('vest', null) : null, hat = w ? w.hat : 'cap';
     gearKey = key;
     gearNow = { skin: pick('skin', SKINS[1]), h: 1, w: 1, hair: 'short', hairC: HAIRS[2], beard: 'none', specs: w && w.glasses === 'shades' ? 'shades' : w && w.glasses === 'aviators' ? 'glasses' : 'none',
-      hat: hat === 'nohat' ? 'none' : hat, hatC: pick('hatColor', cHeroCap), shirt: pick('shirt', cHero), top: vest ? 'vest' : 'plain', topC: vest || cTrim, pants: pick('pants', PANTS[0]), brow: 0, mouth: 'grin', blush: false };
+      hat: hat === 'nohat' ? 'none' : hat, hatC: pick('hatColor', cHeroCap), shirt: pick('shirt', cHero), top: vest ? 'vest' : 'plain', topC: vest || cTrim, pants: pick('pants', PANTS[0]), brow: 0, mouth: 'grin', blush: false, fem: false, eyeC: EYES[0], shorts: false, shoe: SHOES[0], glove: true, stud: false, belly: 0.86 };
     shades(gearNow);
     return gearNow;
   }
@@ -357,12 +364,18 @@ export function createRenderer(canvas, map, cfg) {
   function gone(mesh, j) { partAt(mesh, j, qx, qy, qz, qw, 0, qh, qd, 0, 0, 0, 0, 0, NIL, NIL, NIL, cShade); }
   /* where a head of hair has its tufts: x, y and z from the middle of the head, then its size each way */
   const TUFT = {
-    short: [[-0.17, 0.3, 0.27, 0.9, 0.6, 0.8], [0, 0.33, 0.3, 1.05, 0.6, 0.8], [0.17, 0.3, 0.27, 0.9, 0.6, 0.8], [0.12, 0.42, 0.06, 1.1, 0.55, 1.1], [-0.14, 0.41, -0.06, 1.1, 0.55, 1.1], [0, 0.36, -0.22, 1.2, 0.7, 1]],
+    short: [[-0.18, 0.27, 0.27, 0.9, 0.5, 0.8], [0, 0.3, 0.3, 1.05, 0.5, 0.8], [0.18, 0.27, 0.27, 0.9, 0.5, 0.8], [0.13, 0.38, 0.08, 1.2, 0.42, 1.2], [-0.14, 0.37, -0.06, 1.2, 0.42, 1.2], [0, 0.33, -0.22, 1.3, 0.55, 1], [0.02, 0.39, 0.16, 1.2, 0.4, 0.9]],
     flat: [[-0.2, 0.44, 0.2, 0.9, 0.9, 0.9], [0, 0.47, 0.23, 0.95, 0.95, 0.9], [0.2, 0.44, 0.2, 0.9, 0.9, 0.9], [-0.14, 0.5, -0.02, 1.2, 0.7, 1.3], [0.14, 0.5, -0.02, 1.2, 0.7, 1.3], [0, 0.46, -0.24, 1.4, 0.8, 1]],
     long: [[-0.2, 0.28, 0.27, 1.1, 0.7, 0.8], [0.06, 0.33, 0.3, 1.2, 0.6, 0.8], [0.24, 0.24, 0.24, 0.8, 0.8, 0.8], [-0.38, -0.16, 0.06, 0.62, 1.9, 0.9], [0.38, -0.16, 0.06, 0.62, 1.9, 0.9], [0.1, 0.42, -0.02, 1.3, 0.55, 1.3], [-0.14, 0.4, -0.12, 1.2, 0.55, 1.2]],
     pony: [[-0.14, 0.31, 0.28, 1.1, 0.6, 0.8], [0.12, 0.32, 0.28, 1.1, 0.6, 0.8], [0, 0.43, 0.02, 1.4, 0.5, 1.4], [0, 0.26, -0.4, 0.6, 0.6, 0.6], [0, 0.4, -0.2, 1.2, 0.6, 1]],
     bun: [[-0.16, 0.31, 0.27, 1, 0.55, 0.8], [0.12, 0.33, 0.28, 1.1, 0.55, 0.8], [0, 0.43, 0.02, 1.4, 0.5, 1.4], [-0.39, 0.02, 0.1, 0.4, 1.0, 0.6], [0.39, 0.02, 0.1, 0.4, 1.0, 0.6]],
     afro: [[0, 0.44, 0.02, 2.2, 1.6, 2.2], [-0.3, 0.3, 0.1, 1.7, 1.7, 1.6], [0.3, 0.3, 0.1, 1.7, 1.7, 1.6], [-0.4, 0.02, -0.08, 1.3, 1.6, 1.5], [0.4, 0.02, -0.08, 1.3, 1.6, 1.5], [0, 0.16, -0.34, 2.2, 2.1, 1.5], [0, 0.44, 0.24, 1.6, 1.0, 1.1]] };
+  /* an arm: bare from the sleeve down, a short sleeve in the shirt's color at the shoulder, a hand (the left one gloved, on a golfer) */
+  function limb(i, k, A, x, by, z, yaw, px, py, pz, rx, rz, off) {
+    partAt(F.arm, i * 2 + k, x, by, z, yaw, px, py, pz, rx, rz, 0, off, 0, 1, 1, 1, A.skin);
+    partAt(F.cuff, i * 4 + k, x, by, z, yaw, px, py, pz, rx, rz, 0, off + 0.2, 0, 1, 0.9, 1, A.shirt);
+    partAt(F.hand, i * 2 + k, x, by, z, yaw, px, py, pz, rx, rz, 0, off - 0.3, 0, 1, 1, 1, k === 0 && A.glove ? cTrim : A.skin);
+  }
   /* anim: 0 standing, 1 walking, 2 a full swing (t 0..1), 3 riding, 4 a putt (t 0..1). yaw is the heading (0 faces south, the camera). A is who they are (lookA). */
   function figure(x, y, lift, yaw, anim, t, time, A, seed) {
     if (F.n >= F.cap) return;
@@ -371,11 +384,16 @@ export function createRenderer(canvas, map, cfg) {
     const walk = anim === 1 ? Math.sin(ph) : 0, breathe = anim === 1 ? Math.abs(Math.sin(ph)) * 0.07 : Math.sin(time * 2.2 + seed) * 0.018;
     const by = lift + breathe + (level ? 0 : hAt(x, y)), sit = anim === 3;
     /* legs */
-    for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; partAt(F.leg, i * 2 + k, x, by, z, yaw, sg * 0.17, sit ? 0.62 : 0.72, 0, sit ? -1.35 : sg * walk * 0.75, 0, 0, -0.33, 0, 1, 1, 1, A.pants); }
+    for (let k = 0; k < 2; k++) {
+      const sg = k ? 1 : -1, lx = sg * 0.17, ly = sit ? 0.62 : 0.72, lr = sit ? -1.35 : sg * walk * 0.75;
+      partAt(F.leg, i * 2 + k, x, by, z, yaw, lx, ly, 0, lr, 0, 0, -0.33, 0, 1, 1, 1, A.shorts ? A.skin : A.pants);
+      partAt(F.cuff, i * 4 + 2 + k, x, by, z, yaw, lx, ly, 0, lr, 0, 0, -0.14, 0, A.shorts ? 1.2 : NIL, A.shorts ? 1.35 : NIL, A.shorts ? 1.2 : NIL, A.pants);
+      partAt(F.shoe, i * 2 + k, x, by, z, yaw, lx, ly, 0, lr, 0, 0, -0.67, 0.07, 1.12, 0.62, 1.6, A.shoe);
+    }
     /* body: a vest goes over the shirt (the shirt shows on the arms); a stripe or a collar goes round it */
-    const lean = anim === 2 || anim === 4 ? 0.22 : anim === 1 ? 0.08 : 0, ty = sit ? 0.62 : 0.72, vest = A.top === 'vest', sleeve = vest ? A.shirt : A.skin;
-    partAt(F.torso, i, x, by, z, yaw, 0, ty, 0, lean, 0, 0, 0.44, 0, 1, 1, 0.86, vest ? A.topC : A.shirt);
-    if (A.top === 'stripe') partAt(F.stripe, i, x, by, z, yaw, 0, ty, 0, lean, 0, 0, 0.5, 0, 1.02, 1, 0.88, A.topC);
+    const lean = anim === 2 || anim === 4 ? 0.22 : anim === 1 ? 0.08 : 0, ty = sit ? 0.62 : 0.72, vest = A.top === 'vest';
+    partAt(F.torso, i, x, by, z, yaw, 0, ty, 0, lean, 0, 0, 0.44, 0, 1, 1, A.belly, vest ? A.topC : A.shirt);
+    if (A.top === 'stripe') partAt(F.stripe, i, x, by, z, yaw, 0, ty, 0, lean, 0, 0, 0.5, 0, 1.02, 1, A.belly + 0.02, A.topC);
     else if (A.top === 'collar') partAt(F.stripe, i, x, by, z, yaw, 0, ty, 0, lean, 0, 0, 0.83, 0, 0.62, 0.7, 0.56, A.topC);
     else partAt(F.stripe, i, x, by, z, yaw, 0, ty, 0, 0, 0, 0, 0, 0, NIL, NIL, NIL, A.topC);
     const hy = sit ? 1.52 : 1.62, hz = lean * 0.75;
@@ -383,9 +401,9 @@ export function createRenderer(canvas, map, cfg) {
     hp(F.head, i, 0, 0, 0, 0.12, 0, 1, 1, 1, A.skin);
     for (let k = 0; k < 2; k++) hp(F.ear, i * 2 + k, 0, 0, (k ? 1 : -1) * 0.415, 0.11, -0.02, 0.5, 1, 0.8, A.skin);
     /* the hat, a size over the hair. A cap or a visor has a peak; a bucket hat, a flat cap and a cowboy hat have a crown and a wide brim */
-    const hat = A.hat, dome = hat === 'cap' ? 1.03 : NIL, peak = hat === 'cap' || hat === 'visor' || hat === 'flatcap' ? 1 : NIL;
-    hp(F.dome, i, -0.1, 0, 0, 0.3, 0, dome, dome === NIL ? NIL : 0.84, dome, A.hatC);
-    hp(F.brim, i, -0.1, 0, 0, hat === 'cap' ? 0.32 : 0.27, hat === 'cap' ? 0.22 : 0.26, peak, peak, peak * (hat === 'flatcap' ? 0.9 : 1.25), A.hatC);
+    const hat = A.hat, dome = hat === 'cap' ? 1.07 : NIL, peak = hat === 'cap' || hat === 'visor' || hat === 'flatcap' ? 1 : NIL;
+    hp(F.dome, i, -0.1, 0, 0, 0.27, 0, dome, dome === NIL ? NIL : 0.86, dome, A.hatC);
+    hp(F.brim, i, -0.1, 0, 0, hat === 'cap' ? 0.29 : 0.27, hat === 'cap' ? 0.24 : 0.26, peak, peak, peak * (hat === 'flatcap' ? 0.9 : 1.25), A.hatC);
     if (hat === 'visor') hp(F.crown, i, -0.1, 0, 0, 0.29, 0, 1.06, 0.3, 1.06, A.hatC);
     else if (hat === 'bucket') hp(F.crown, i, -0.1, 0, 0, 0.44, 0, 1.06, 1, 1.06, A.hatC);
     else if (hat === 'cowboy') hp(F.crown, i, -0.1, 0, 0, 0.52, 0, 1.0, 1.25, 0.9, A.hatC);
@@ -422,12 +440,17 @@ export function createRenderer(canvas, map, cfg) {
     hp(F.nose, i, 0, 0, 0, 0.075, 0.4, 1, 0.9, 1, A.skinD);
     for (let k = 0; k < 2; k++) {
       const sg = k ? 1 : -1;
-      if (D) { hp(F.white, i * 2 + k, 0, 0, sg * 0.15, 0.17, 0.335, eyes, eyes * 1.12, eyes * 0.5, cWhite2); hp(F.eye, i * 2 + k, 0, 0, sg * 0.142, 0.165, 0.366, eyes * 0.95, eyes * 1.05, eyes * 0.5, cShade); }
+      if (D) { hp(F.white, i * 2 + k, 0, 0, sg * 0.15, 0.17, 0.335, eyes, eyes * 1.12, eyes * 0.5, cWhite2); hp(F.eye, i * 2 + k, 0, 0, sg * 0.142, 0.165, 0.366, eyes * 1.1, eyes * 1.2, eyes * 0.5, A.eyeC);
+        hp(F.pupil, i * 2 + k, 0, 0, sg * 0.14, 0.165, 0.386, eyes, eyes, eyes * 0.5, cShade); hp(F.glint, i * 2 + k, 0, 0, sg * 0.14 + 0.022, 0.19, 0.396, eyes, eyes, eyes * 0.5, cWhite2);
+        const ls = A.fem && !shade ? 1 : NIL; hp(F.lash, i * 2 + k, 0, 0, sg * 0.238, 0.235, 0.325, sg * ls, ls, ls, cShade);
+        const st = A.stud ? 1 : NIL; hp(F.stud, i * 2 + k, 0, 0, sg * 0.44, 0.02, 0, st, st, st, cGold); }
       else hp(F.eye, i * 2 + k, 0, 0, sg * 0.15, 0.17, 0.365, eyes, eyes, eyes, cShade);
       hp(F.brow, i * 2 + k, 0, sg * A.brow, sg * 0.15, 0.288, 0.345, 1, 1, 1, A.hairD);
       hp(F.cheek, i * 2 + k, 0, 0, sg * 0.245, 0.02, 0.285, 1, 0.75, 0.4, A.cheek);
     }
-    if (A.beard === 'full') gone(F.mouth, i);
+    const grin = A.mouth === 'grin' && A.beard !== 'full';
+    if (grin) { hp(F.maw, i, 0.35, 0, 0, 0.125, 0.357, 1, 1, 1, cMouth); hp(F.teeth, i, 0.35, 0, 0, 0.108, 0.363, 1, 1, 1, cTeeth); } else { gone(F.maw, i); gone(F.teeth, i); }
+    if (A.beard === 'full' || grin) gone(F.mouth, i);
     else { const m = A.mouth; hp(F.mouth, i, 0, m === 'smirk' ? 0.22 : 0, m === 'smirk' ? 0.03 : 0, m === 'flat' ? -0.07 : -0.02, 0.365, m === 'grin' ? 1.0 : m === 'flat' ? 0.7 : 0.75, m === 'grin' ? 0.85 : m === 'flat' ? 0.12 : 0.55, 1, cMouth); }
     /* GLASSES, worn: a rim round each eye, a bridge over the nose and an arm back over each ear. Shades have dark
        lenses in the rims. From across the course they are two lenses and a bridge. */
@@ -448,10 +471,10 @@ export function createRenderer(canvas, map, cfg) {
       let a;
       if (anim === 4) a = Math.sin(Math.min(1, t) * Math.PI * 2) * -0.42 * (t < 1 ? 1 : 0);
       else a = t < 0.12 ? 0 : t < 0.5 ? -2.35 * ((t - 0.12) / 0.38) : t < 0.62 ? -2.35 + 2.35 * ((t - 0.5) / 0.12) : 2.3 * Math.min(1, (t - 0.62) / 0.2);
-      for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; partAt(F.arm, i * 2 + k, x, by, z, yaw, sg * 0.3, sy0, 0.2 + hz, -0.55, a - sg * 0.38, 0, -0.3, 0, 1, 1, 1, sleeve); }
+      for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; limb(i, k, A, x, by, z, yaw, sg * 0.3, sy0, 0.2 + hz, -0.55, a - sg * 0.38, -0.3); }
       if (F.clubs < F.cap) partAt(F.club, F.clubs++, x, by, z, yaw, 0, sy0 - 0.05, 0.36 + hz, -0.6, a, 0, -0.98, 0, 1, anim === 4 ? 0.8 : 1, 1, cClub);
     } else {
-      for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; partAt(F.arm, i * 2 + k, x, by, z, yaw, sg * 0.47, sy0, 0, sit ? -1.1 : -sg * walk * 0.65, sg * 0.1, 0, -0.27, 0, 1, 1, 1, sleeve); }
+      for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; limb(i, k, A, x, by, z, yaw, sg * 0.47, sy0, 0, sit ? -1.1 : -sg * walk * 0.65, sg * 0.1, -0.27); }
     }
     fh = 1; fw = 1;
   }
@@ -463,8 +486,8 @@ export function createRenderer(canvas, map, cfg) {
      the chest up by a small renderer of its own. Kept by who they are, so each is taken once. */
   const SHOTS = new Map();
   let shot = null;
-  function portrait(seed, uniform, size) {
-    const key = seed + (uniform ? 'u' : '') + ':' + (size || 192);
+  function portrait(seed, uniform, size, full) {
+    const key = seed + (uniform ? 'u' : '') + (full ? 'f' : '') + ':' + (size || 192);
     if (SHOTS.has(key)) return SHOTS.get(key);
     let url = '';
     try {
@@ -472,10 +495,10 @@ export function createRenderer(canvas, map, cfg) {
         const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, 0.1, 50), cv = document.createElement('canvas');
         const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
         sc.add(new THREE.HemisphereLight(0xdff3ff, 0x6f8f55, 1.25)); const sun2 = new THREE.DirectionalLight(0xfff1d6, 1.9); sun2.position.set(2.5, 4, 5); sc.add(sun2);
-        cam.position.set(0.85, 2.0, 3.8); cam.lookAt(0, 1.72, 0);
         shot = { sc, cam, cv, r, set: figSet(1, sc, true) };
       }
       const n = size || 192; shot.r.setPixelRatio(1); shot.r.setSize(n, n, false);
+      if (full) { shot.cam.position.set(1.7, 1.7, 7.4); shot.cam.lookAt(0, 1.02, 0); } else { shot.cam.position.set(0.85, 2.0, 3.8); shot.cam.lookAt(0, 1.72, 0); }
       F = shot.set; level = true; F.n = 0; F.clubs = 0;
       figure(0, 0, 0, 0.35, 0, 0, 0, uniform ? lookA(seed, UNIFORM) : lookA(seed), 0);
       figDone(F); F = W; level = false;
@@ -1744,7 +1767,7 @@ export function createRenderer(canvas, map, cfg) {
     setHelpers(st, lk, nt) { stationsOf = st; looksOf = lk; if (nt) netOf = nt; },
     signs: () => ({ gate: gateSign, captured: capturedSign }),
     /* a profile picture of somebody, by their number: a data URL, or '' where it cannot be drawn */
-    portrait(seed, uniform, size) { return portrait(seed | 0, !!uniform, size); },
+    portrait(seed, uniform, size, full) { return portrait(seed | 0, !!uniform, size, !!full); },
     info() { const t = m => { let n = 0; if (m) m.traverse(o => { if (o.geometry) n += o.geometry.attributes.position.count / 3; }); return Math.round(n); }; return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
     lost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fn(); }); } };
 }
