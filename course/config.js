@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 31,
+  version: 32,
   schema: 1,
 
   shift: {
@@ -214,6 +214,12 @@ export const CONFIG = {
      signing fee on top of the ad. Hiring into a filled job replaces who was there: their training goes with them. */
   recruit: {
     spd: 0.04, att: 0.1, amEnd: 12, pmStart: 14,
+    /* FIVE SKILLS (the owner, 2026-12-04). Four run 1 to 5. Golf is a handicap, 0 to `worst`, lower is better: every
+       `per` strokes is a point of golf skill. A better ad finds better golfers (`perQ` strokes a point of ad quality,
+       give or take `spread`). `fresh` is the range given to a hire saved before handicaps. Each job leans on two skills
+       (economy.staff `skills`): the first sets their pace (`spd` a point), the second how soon they notice (`att`). */
+    skills: { hus: { name: 'Hustle' }, foc: { name: 'Focus' }, cha: { name: 'Charm' }, gro: { name: 'Groundskeeping' } },
+    golf: { worst: 30, per: 6, perQ: 2.2, spread: 10, fresh: [10, 28] },
     /* what a candidate says on their page (the owner's reference, 2026-12-03: one person a page, a line at the foot) */
     hello: ['Thanks for finding me!', 'When do I start?', "I've always wanted to work at a course.", "I'm good with people. Mostly.", "I'll take good care of the place.", 'I can start tomorrow.', 'You will not regret this.', 'I know every rule of golf. Ask me.'],
     methods: [
@@ -379,6 +385,11 @@ export const CONFIG = {
   /* THE RIVAL (the owner, 2026-12-01: "A rival course"). Across the road from `fromDay`. Its star rating
      starts at `start` and climbs `perDay` a day to its cap for your chapter. Each star you are above it
      books `swing` more groups, up to `gain`; each star below it, `swing` fewer, down to `loss`. */
+  /* THE TEACHING PRO (the owner, 2026-12-03): a hire with a handicap of `maxHcp` or better can be moved to the job at
+     the Driving Range. Lessons pay `day` dollars every morning, more a level of training (`perLevel`) and a point of
+     charm over 3 (`charm`), and more with the putting green built (`putting`). Training anyone takes `trainHcp`
+     strokes off their handicap. */
+  pro: { maxHcp: 6, day: 150, perLevel: 0.15, charm: 0.1, putting: 0.25, green: 'putting_green', trainHcp: 1 },
   /* THE TOWN'S FACES: who speaks on the day's card (story.js), drawn like anyone else. And when a regular's portrait
      smiles or frowns: by how they feel about the course (regulars.love runs 0 to 100). */
   townsfolk: {
@@ -492,7 +503,7 @@ export const CONFIG = {
       cart_barn:     { name: 'Cart Barn',     build: 'cart_barn', ups: ['cart_barn'], hire: 'attendant', reveal: { ups: 2 } },
       putting_green: { name: 'Putting Green', build: 'putting_green', ups: ['putting_green'], reveal: { built: 'cart_barn' } },
       snack_shack:   { name: 'Snack Shack',   build: 'snack_shack', ups: ['snack_shack'], hire: 'cook', reveal: { built: 'putting_green' } },
-      driving_range: { name: 'Driving Range', build: 'driving_range', ups: ['driving_range'], hire: 'range_hand', reveal: { built: 'snack_shack' } },
+      driving_range: { name: 'Driving Range', build: 'driving_range', ups: ['driving_range'], hire: 'range_hand', pro: 'pro', reveal: { built: 'snack_shack' } },
       hole_4:        { name: 'Hole 4',        build: 'hole_4', ups: ['hole_4'] },
       hole_5:        { name: 'Hole 5',        build: 'hole_5', ups: ['hole_5'] },
       hole_6:        { name: 'Hole 6',        build: 'hole_6', ups: ['hole_6'] },
@@ -522,14 +533,16 @@ export const CONFIG = {
     /* THE HIRES. Each runs one station for you. They work at `staffSpeed` of your own pace, after a
        beat to notice (`staffDelayS`), so doing it yourself is always quicker. Hired once, kept. */
     staff: {
-      attendant:    { name: 'Cart Attendant', cost: 100, station: 'keys' },
-      clerk:        { name: 'Shop Clerk',     cost: 80, station: 'checkin' },
-      starter:      { name: 'Starter',        cost: 100, station: 'sendoff', also: 'sendoff2' },
-      cook:         { name: 'Cook',           cost: 150, station: 'snack' },
-      greenskeeper: { name: 'Greenskeeper',   cost: 120, station: 'mow' },
-      range_hand:   { name: 'Range Hand',     cost: 200, station: 'range' },
-      driver:       { name: 'Cart Driver',    cost: 300, station: 'bev' },
-      marshal:      { name: 'Marshal',        cost: 350, station: 'hurry' }
+      attendant:    { name: 'Cart Attendant', cost: 100, station: 'keys', skills: ['hus', 'foc'] },
+      clerk:        { name: 'Shop Clerk',     cost: 80, station: 'checkin', skills: ['hus', 'cha'] },
+      starter:      { name: 'Starter',        cost: 100, station: 'sendoff', also: 'sendoff2', skills: ['foc', 'cha'] },
+      cook:         { name: 'Cook',           cost: 150, station: 'snack', skills: ['hus', 'cha'] },
+      greenskeeper: { name: 'Greenskeeper',   cost: 120, station: 'mow', skills: ['gro', 'hus'] },
+      range_hand:   { name: 'Range Hand',     cost: 200, station: 'range', skills: ['gro', 'hus'] },
+      driver:       { name: 'Cart Driver',    cost: 300, station: 'bev', skills: ['cha', 'hus'] },
+      marshal:      { name: 'Marshal',        cost: 350, station: 'hurry', skills: ['foc', 'cha'] },
+      /* a job you assign, never advertise: no station to work, and training costs from this */
+      pro:          { name: 'Teaching Pro',   cost: 350, skills: ['golf', 'cha'], assign: true }
     },
     staffSpeed: 0.8, staffDelayS: 2,
     /* STAFF: EASY TO HIRE, A LONG CLIMB TO MAKE GREAT (the owner, 2026-12-03: "make it easier to hire staff but make it a
