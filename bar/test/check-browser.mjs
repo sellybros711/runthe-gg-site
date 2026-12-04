@@ -212,13 +212,23 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.waitForFunction(() => window.__bar.state().phase === 'after', null, { timeout: 5000 });
   const cheap = await page.evaluate(() => { const c = window.__bar.ctx().cfg.economy.upgrades; return Object.keys(c).sort((a, b) => c[a].cost - c[b].cost)[0]; });
   const canBuy = await page.evaluate(id => window.__bar.summary().cash >= window.__bar.ctx().cfg.economy.upgrades[id].cost, cheap);
+  /* the camera eases back from the morning visitor: on a slow runner it is still moving here, and a pad read off the
+     screen mid-move is tapped somewhere short of it (CI, 2026-12-04: the walk ended at y 10.24 of the pad's 11.55).
+     Wait until the pad holds still on screen for a few frames. */
+  await page.waitForFunction(id => {
+    const p = window.__bar.ctx().map.pads[id], q = window.__bar.project(p.x, p.y, 0), w = window.__padHold || (window.__padHold = { x: -1, y: -1, n: 0 });
+    w.n = Math.hypot(q.x - w.x, q.y - w.y) < 0.5 ? w.n + 1 : 0; w.x = q.x; w.y = q.y;
+    return w.n >= 10;
+  }, cheap, { timeout: 15000, polling: 'raf' }).catch(() => {});
   const pad = await page.evaluate(id => { const p = window.__bar.ctx().map.pads[id]; return window.__bar.project(p.x, p.y, 0); }, cheap);
   if (vp.hasTouch) await page.touchscreen.tap(pad.x, pad.y); else await page.mouse.click(pad.x, pad.y);
+  /* where the tap sent you: the end of the walk, kept for the message if the card does not open */
+  const sent = await page.evaluate(() => { const P = window.__bar.state().player, e = P.path[P.path.length - 1]; return e ? e[0].toFixed(2) + ',' + e[1].toFixed(2) : 'no walk'; });
   /* the cheapest pad can be at the far end of the lane (Extra glassware, by the washer): on a slow runner that walk
      outlasts a fixed wait, so wait for the card or for the walk to end, whichever comes first */
   await page.waitForFunction(() => document.getElementById('padCard').classList.contains('on') || (!window.__bar.state().player.walking && !window.__bar.state().player.path.length), null, { timeout: 40000, polling: 100 }).catch(() => {});
   await page.waitForFunction(() => document.getElementById('padCard').classList.contains('on'), null, { timeout: 2000 }).catch(() => {});
-  ok(await page.evaluate(() => document.getElementById('padCard').classList.contains('on')), name + ': standing on a pad did not open its card (' + await page.evaluate(() => { const P = window.__bar.state().player; return P.x.toFixed(2) + ',' + P.y.toFixed(2); }) + ')');
+  ok(await page.evaluate(() => document.getElementById('padCard').classList.contains('on')), name + ': standing on a pad did not open its card (stood at ' + await page.evaluate(() => { const P = window.__bar.state().player; return P.x.toFixed(2) + ',' + P.y.toFixed(2); }) + ', the tap sent you to ' + sent + ', the pad ' + cheap + ' is at ' + await page.evaluate(id => { const p = window.__bar.ctx().map.pads[id]; return p.x + ',' + p.y; }, cheap) + ')');
   if (canBuy) {
     await tap('#buyBtn');
     await page.waitForFunction(id => !!window.__bar.state().built[id], cheap, { timeout: 5000 }).catch(() => {});
