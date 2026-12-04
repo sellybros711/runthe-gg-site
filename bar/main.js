@@ -1178,7 +1178,7 @@ $('openingBtn').addEventListener('click', () => { $('menu').classList.remove('on
    to a continue button if you have an active game going", and three save spaces). Your bartender stands behind the
    bar at the top; under it, your pub and Play or Continue, your pubs, then You, How to play and Settings. The night
    waits under it. Nothing on it opens by itself: How to play is a tab the player picks. */
-let homeOn = !/[?&]play\b/.test(location.search), homeTab = 'you', slotList = null, homeCut = true;
+let homeOn = !/[?&]play\b/.test(location.search), homeTab = null, wearPart = 'shirt', slotList = null, homeCut = true;
 /* you behind the bar, facing the room, between two taps. A phone sees you above the card with a wide lens; a wide
    screen keeps you right of the panel. */
 const HOME_PHONE = { at: [5.1, 10.3, 1.75], look: [1.3, 10.3, 0.5], fov: 62 }, HOME_WIDE = { at: [5.1, 10.3, 1.75], look: [1.3, 8.7, 0.95], fov: 50 };
@@ -1198,45 +1198,84 @@ const CLIPS = [
   ['bus', 'Clear the seats', 'Guests leave their empties. Clear them to the sink. Nobody sits at a dirty seat.'],
   ['deco', 'Make it yours', 'After close, buy upgrades and decorate. How you build it decides who walks in.'],
 ];
+/* the home's own icons, drawn like the rest of the house style */
+const HI = (d) => '<svg viewBox="0 0 24 24">' + d + '</svg>';
+const H_IC = {
+  body: HI('<circle cx="12" cy="6" r="3"/><path d="M6 21v-6a6 6 0 0 1 12 0v6"/>'),
+  hair: HI('<path d="M5 13a7 7 0 0 1 14 0"/><path d="M5 13c2-1 4-4 4-6M19 13c-3 0-6-3-7-6"/>'),
+  face: HI('<circle cx="12" cy="12" r="8.5"/><path d="M9 10h.01M15 10h.01M8.5 14.5c2 2 5 2 7 0"/>'),
+  apron: HI('<path d="M8 3v4M16 3v4M6 7h12l-1 14H7z"/>'),
+  star: '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>',
+  pint: HI('<path d="M7 4h10l-1 15H8zM7 9h10"/>'),
+  sound: HI('<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>'),
+  user: HI('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
+  redo: HI('<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v4h4"/>'),
+  bin: HI('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),
+  games: HI('<rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 11v3M6.5 12.5h3M15 12h.01M17 14h.01"/>'),
+  book: HI('<path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/>'),
+  film: HI('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5l4.5 2.5-4.5 2.5z"/>'),
+};
+const H_SHEETS = { you: ['Your look', null], pubs: ['Three to an account', 'Your pubs'], how: ['How to play', 'Learn the ropes'], more: ['Run The Pub', 'Settings'] };
 function paintHome() {
   if (!homeOn || !S) return;
   const a = window.RTG_AUTH, st = a && a.state ? a.state() : null, signed = !!(st && st.signedIn);
-  const L = S.layout || {}, started = bar.night > 1 || S.iced || S.phase !== 'open', stats = bar.stats || {};
-  $('hAcctName').textContent = signed ? (st.name || 'Your account') : 'Sign in';
-  $('hAv').textContent = signed ? String(st.name || 'You').charAt(0).toUpperCase() : '?';
-  $('hKick').textContent = signed ? 'Pub ' + slot + ' of ' + CONFIG.saves.slots : 'Your pub';
+  const L = S.layout || {}, started = bar.night > 1 || S.iced || S.phase !== 'open';
+  /* the counters, the account, the sign and Play */
+  $('hRes').innerHTML = '<span><i class="c">$</i>' + money(Math.round(cashNow(S))).replace('$', '') + '</span><span><i class="s">' + H_IC.star + '</i>' + bar.rep.toFixed(1) + '</span><span><i class="p">' + H_IC.pint + '</i>' + (bar.cheers | 0) + '</span>';
+  $('hAcctName').textContent = signed ? (st.name || 'You') : 'Sign in';
+  $('hAv').innerHTML = signed ? esc(String(st.name || 'You').charAt(0).toUpperCase()) : H_IC.user;
+  $('hKick').textContent = 'Night ' + S.no + ' · ' + dayName(CONFIG, S.no);
   $('hPubName').textContent = L.name || 'Your pub';
-  $('hPubLine').textContent = 'Night ' + S.no + ' · ' + dayName(CONFIG, S.no) + ' · ' + chapterLabel(CONFIG, bar.chap);
-  $('hStats').innerHTML = [['Cash', money(Math.round(cashNow(S)))], ['Stars', '&#9733; ' + bar.rep.toFixed(1)], ['Nights', stats.nights | 0],
-    ['Best night', money(stats.bestTake | 0)], ['Cheers', bar.cheers | 0], ['Safe rides', stats.safe | 0]].map(([k, v]) => '<div><small>' + k + '</small><b>' + v + '</b></div>').join('');
-  $('hPlay').textContent = started ? 'Continue' : 'Play';
-  /* YOUR PUBS: three signed in, one for a guest */
+  $('hPlayWord').textContent = started ? 'Continue' : 'Play';
+  $('hPlaySub').textContent = S.phase === 'after' ? 'After close' : 'Goal ' + money(S.goal);
+  $('hPubLine').textContent = chapterLabel(CONFIG, bar.chap).replace(': ', ' · ');
+  /* YOUR PUBS: three signed in, one for a guest. Always drawn, so the panel opens on them. */
   const out = [];
+  const slotRow = (n, cls, small, title, sub, go, attrs) => '<button class="pubslot' + cls + '" ' + attrs + '><span class="n"><span>' + n + '</span></span><span class="t">' + (small ? '<small>' + small + '</small>' : '') + '<b>' + title + '</b><span class="s">' + sub + '</span></span>' + (go ? '<span class="go">' + go + '</span>' : '') + '</button>';
   for (let n = 1; n <= CONFIG.saves.slots; n++) {
-    if (!signed && n > 1) { out.push('<button class="pubslot lock" data-signin="1"><small>Pub ' + n + '</small><b>Sign in</b><span>Run up to ' + CONFIG.saves.slots + ' pubs.</span></button>'); continue; }
+    if (!signed && n > 1) { out.push(slotRow(n, ' lock', '', 'An empty pub', 'Sign in to open it.', 'Sign in', 'data-signin="1"')); continue; }
     const cur = n === slot, info = cur ? { name: L.name, night: bar.night, cash: cashNow(S) } : slotList ? slotList.find(x => x.slot === n) : undefined;
-    if (info === undefined && !cur) { out.push('<button class="pubslot" disabled><small>Pub ' + n + '</small><b>Loading</b><span>&nbsp;</span></button>'); continue; }
-    if (!info) { out.push('<button class="pubslot empty" data-slot="' + n + '"><small>Pub ' + n + '</small><b>New pub</b><span>Start fresh.</span></button>'); continue; }
-    out.push('<button class="pubslot' + (cur ? ' on' : '') + '" data-slot="' + n + '"><small>Pub ' + n + (cur ? ' · Playing' : '') + '</small><b>' + esc(info.name || 'Your pub') + '</b><span>Night ' + info.night + ' · ' + money(Math.round(+info.cash || 0)) + '</span></button>');
+    if (info === undefined && !cur) { out.push(slotRow(n, '', '', 'Loading', '&nbsp;', '', 'disabled')); continue; }
+    if (!info) { out.push(slotRow(n, ' empty', '', 'An empty pub', 'Start a new one here.', 'Open', 'data-slot="' + n + '"')); continue; }
+    out.push(slotRow(n, cur ? ' on' : '', cur ? 'Playing' : '', esc(info.name || 'Your pub'), 'Night ' + info.night + ' · ' + money(Math.round(+info.cash || 0)), cur ? '' : 'Switch', 'data-slot="' + n + '"'));
   }
   $('hSlots').innerHTML = out.join('');
-  for (const b of $('hTabs').querySelectorAll('button')) b.classList.toggle('on', b.dataset.ht === homeTab);
-  for (const [id, t] of [['hYou', 'you'], ['hHow', 'how'], ['hMore', 'more']]) $(id).hidden = homeTab !== t;
+  /* the panel that is open, if one is */
+  const sheet = homeTab && H_SHEETS[homeTab];
+  $('hSheet').hidden = $('hDim').hidden = !sheet;
+  for (const [id, t] of [['hYou', 'you'], ['hPubs', 'pubs'], ['hHow', 'how'], ['hMore', 'more']]) $(id).hidden = homeTab !== t;
+  if (!sheet) return;
+  const WR = CONFIG.wardrobe;
+  $('hSheetEb').textContent = sheet[0];
+  $('hSheetTitle').textContent = sheet[1] || WR.names[wearPart];
   if (homeTab === 'you') {
     const canWear = (S.phase === 'open' && !S.iced) || S.phase === 'after';
-    $('hYou').innerHTML = '<p class="note">' + (signed ? 'Signed in as ' + esc(st.name || 'you') + '. Your pubs are saved to your account.' : 'Playing as a guest. Your pub is saved on this phone. Sign in to keep it anywhere.') + '</p>' +
-      '<h4>Your look</h4>' + (canWear ? '' : '<p class="note">Change your look before the night opens, or after close.</p>') + wearRows().join('');
+    const me = (S.layout && S.layout.me) || {}, cash = cashNow(S), tiles = [];
+    for (const id in WR[wearPart]) {
+      const w = WR[wearPart][id], cur = me[wearPart] === id, owned = ownsWear(S, CONFIG, wearPart, id), locked = w.unlock && !S.feats.includes(w.unlock);
+      const cant = !cur && !locked && !owned && cash < w.cost;
+      const tag = cur ? '<em class="on">Wearing</em>' : locked ? '<em class="own">' + esc(CONFIG.feats[w.unlock].name || 'Locked') + '</em>' : owned ? '<em class="own">' + (w.cost ? 'Owned' : 'Free') + '</em>' : '<em>' + money(w.cost) + '</em>';
+      const pic = w.color ? '<i style="background:' + w.color + '"></i>' : '<i>' + (H_IC[wearPart] || H_IC.body) + '</i>';
+      tiles.push('<button class="hTile' + (cur ? ' on' : '') + (locked ? ' lk' : '') + (cant ? ' cant' : '') + '" data-wear="' + wearPart + ':' + id + '"' + (cur || locked || cant || !canWear ? ' aria-disabled="true"' : '') + (locked ? ' title="' + esc(CONFIG.feats[w.unlock].text) + '"' : '') + '>' + pic + '<b>' + esc(w.name) + '</b>' + tag + '</button>');
+    }
+    $('hYou').innerHTML = '<div class="hSeg">' + WR.order.map(k => '<button data-part="' + k + '"' + (k === wearPart ? ' class="on"' : '') + '>' + WR.names[k] + '</button>').join('') + '</div>' +
+      (canWear ? '' : '<p class="hNote">Change your look before the night opens, or after close.</p>') +
+      '<div class="hGrid">' + tiles.join('') + '</div><div class="hCash"><span>To spend</span><b>' + money(Math.round(cash)) + '</b></div>';
+    const seg = $('hYou').querySelector('.hSeg'), on = seg.querySelector('.on');
+    if (on) seg.scrollLeft = on.offsetLeft - (seg.clientWidth - on.offsetWidth) / 2;
+  } else if (homeTab === 'pubs') {
+    /* drawn above */
   } else if (homeTab === 'how') {
     $('hHow').innerHTML = CLIPS.map(([id, t, d]) => '<div class="clip"><video muted loop playsinline preload="none" poster="howto/' + id + '.jpg?v=2" data-src="howto/' + id + '.mp4?v=2"></video><div><b>' + t + '</b><p>' + d + '</p></div></div>').join('') +
-      '<div class="hLinks"><button class="btn ghost" data-act="rules">All the rules</button><button class="btn ghost" data-act="opening">Watch the opening</button></div>';
+      '<div class="hList"><button class="hRow" data-act="rules"><i>' + H_IC.book + '</i><span>All the rules</span></button><button class="hRow" data-act="opening"><i>' + H_IC.film + '</i><span>Watch the opening</span></button></div>';
     playClips();
   } else {
-    $('hMore').innerHTML = '<div class="hLinks">' +
-      '<button class="btn ghost" data-act="sound">' + (sound.muted ? 'Sound: off' : 'Sound: on') + '</button>' +
-      '<button class="btn ghost" data-signin="1">' + (signed ? 'Your account' : 'Sign in to save your pub') + '</button>' +
-      '<button class="btn ghost" data-act="reset">Start this pub over</button>' +
-      (signed ? '<button class="btn ghost" data-act="drop">Delete this pub</button>' : '') +
-      '<a class="btn ghost" href="/" style="display:flex;align-items:center;justify-content:center;text-decoration:none">More games at runthe.gg</a>' +
+    $('hMore').innerHTML = '<div class="hList">' +
+      '<button class="hRow" data-act="sound" aria-pressed="' + (sound.muted ? 'false' : 'true') + '"><i>' + H_IC.sound + '</i><span>Sound</span><span class="tog"><s></s></span></button>' +
+      '<button class="hRow" data-signin="1"><i>' + H_IC.user + '</i><span>' + (signed ? 'Your account' : 'Sign in') + '<small>' + (signed ? 'Signed in as ' + esc(st.name || 'you') + '. Your pubs are saved.' : 'Playing as a guest. Your pub is on this phone.') + '</small></span></button>' +
+      '<button class="hRow" data-act="reset"><i>' + H_IC.redo + '</i><span>Start this pub over</span></button>' +
+      (signed ? '<button class="hRow warn" data-act="drop"><i>' + H_IC.bin + '</i><span>Delete this pub</span></button>' : '') +
+      '<a class="hRow" href="/"><i>' + H_IC.games + '</i><span>More games<small>runthe.gg</small></span></a>' +
       '</div>';
   }
 }
@@ -1261,7 +1300,7 @@ function showHome() {
   homeOn = true; homeCut = true; document.body.classList.add('home');
   $('menu').classList.remove('on'); $('scrim').classList.remove('on');
   if (S && S.player.pouring) command(S, 'stop');
-  $('home').scrollTop = 0;
+  homeTab = null;
   paintHome(); loadSlots();
 }
 function hideHome() {
@@ -1282,14 +1321,19 @@ function useSlot(n, quiet) {
 }
 $('hPlay').addEventListener('click', playFromHome);
 $('homeBtn').addEventListener('click', showHome);
-$('hTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-ht]'); if (!b) return; homeTab = b.dataset.ht; paintHome(); });
+$('home').addEventListener('click', (e) => { const b = e.target.closest('[data-ht]'); if (!b) return; homeTab = homeTab === b.dataset.ht ? null : b.dataset.ht; paintHome(); });
+const closeSheet = () => { homeTab = null; if (clipWatch) for (const v of $('hHow').querySelectorAll('video')) v.pause(); paintHome(); };
+$('hClose').addEventListener('click', closeSheet);
+$('hDim').addEventListener('click', closeSheet);
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && homeOn && homeTab) closeSheet(); });
 $('hSlots').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.signin) { $('hAcct').click(); return; }
   if (b.dataset.slot) useSlot(+b.dataset.slot);
 });
 $('home').addEventListener('click', async (e) => {
-  const b = e.target.closest('button'); if (!b || b.closest('#hSlots') || b.closest('#hTabs')) return;
+  const b = e.target.closest('button'); if (!b || b.closest('#hSlots') || b.dataset.ht || b.id === 'hClose') return;
+  if (b.dataset.part) { wearPart = b.dataset.part; paintHome(); return; }
   if (b.dataset.signin && b.id !== 'hAcct') { $('hAcct').click(); return; }
   if (b.dataset.wear) {
     if (b.getAttribute('aria-disabled')) return;

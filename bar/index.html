@@ -7,6 +7,9 @@
 <meta name="theme-color" content="#120c0b">
 <title>Run The Pub</title>
 <link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,900&family=Figtree:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
 :root{--amber:#ffb347;--amber2:#ffcf7a;--amberD:#d9831c;--ink:#fff3df;--ink2:rgba(255,243,223,.66);--glass:rgba(34,22,17,.78);--glass2:rgba(52,34,26,.9);--line:rgba(255,220,170,.14);
   --ok:#5fd38a;--warn:#ffd24a;--hot:#ff8a3d;--bad:#ff5a5a;--edge:inset 0 1px 0 rgba(255,230,190,.16),inset 0 0 0 1px rgba(255,220,170,.08);--lift:0 10px 28px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.35);
@@ -575,61 +578,136 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 #chooseBtns .btn{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;height:auto;min-height:56px;padding:10px 14px}
 #chooseBtns small{font:750 13px system-ui,sans-serif;opacity:.85}
 
-/* THE HOME SCREEN (the owner, 2026-12-03: "a home page for this game before the game where you can see your
-   profile, customize your character, how to play gifs of gameplay with descriptions, a play button that changes to
-   a continue button"). It sits over the pub: the top of the screen is your bartender, behind the bar. */
-#home{position:fixed;inset:0;z-index:12;display:none;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;
-  background:linear-gradient(180deg,rgba(18,12,11,.55) 0,rgba(18,12,11,0) 14%,rgba(18,12,11,0) 30%,rgba(18,12,11,.94) 46%,#120c0b 60%)}
+/* THE HOME SCREEN (the owner, 2026-12-03: "a home page for this game before the game"; and 2026-12-04, of the
+   redesign: Pint Pop's layout, "Green play"). One screen, no scrolling: your bartender behind the bar, the counters
+   up top, round buttons down the sides, the pub's name on a sign, one big Play. Everything else is a panel that
+   pops over the scene. Brass rims on warm walnut are the house style. */
+#home{position:fixed;inset:0;z-index:12;display:none;overflow:hidden;font-family:Figtree,system-ui,sans-serif;
+  --foam:#fff4e2;--f80:rgba(255,244,226,.82);--f55:rgba(255,244,226,.6);--f10:rgba(255,244,226,.1);--gold:#f6c46a;--teal:#6ee3cf;
+  --brassG:linear-gradient(180deg,#fbe4a6 0%,#d9a654 38%,#a8742c 70%,#e1b466 100%);--wal:linear-gradient(180deg,#6a4630,#4c3022);
+  background:linear-gradient(180deg,rgba(40,24,16,.6) 0,rgba(40,24,16,0) 22%,rgba(40,24,16,0) 56%,rgba(40,24,16,.6) 80%,rgba(40,24,16,.85) 100%)}
 body.home #home{display:block}
 body.home #scrim{z-index:13}
 body.home .card{z-index:14}
 body.home #top,body.home #rail,body.home #goal,body.home #chips,body.home #tray,body.home #meBtn,body.home #decoBtn,body.home #endNight,body.home #over,body.home #pour,body.home #deco,body.home #placeBar,body.home #fight,body.home #cutMenu,body.home #sayBubble,body.home #slots,body.home .edgechip,
 body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,body.home #menu,body.home #banner{visibility:hidden!important}
-#homeIn{width:min(560px,100%);margin:0 auto;padding:calc(var(--st) + 12px) 14px calc(var(--sb) + 28px)}
-.hHead{display:flex;align-items:center;gap:10px}
-.hHead img{width:40px;height:40px;border-radius:12px;box-shadow:var(--lift)}
-.hHead h1{flex:1;margin:0;font:900 22px/1 system-ui,sans-serif;letter-spacing:.01em;text-shadow:0 2px 10px rgba(0,0,0,.6)}
-.hHead h1 small{display:block;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--amber2);margin-top:4px}
-#hAcct{border:0;min-height:44px;border-radius:999px;padding:0 14px;display:flex;align-items:center;gap:8px;font:850 14px system-ui,sans-serif;max-width:52%}
-#hAcct i{font-style:normal;width:28px;height:28px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608;font-weight:900}
-#hAcct span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hStage{height:max(200px,35vh)}
-#hPub{border-radius:26px;padding:16px 16px 14px}
-#hPub .kick{font:900 11px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--amber2)}
-#hPub h2{margin:4px 0 2px;font:900 26px/1.1 system-ui,sans-serif}
-#hPub p{margin:0;color:var(--ink2);font-weight:750}
-.hStats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
-.hStats div{background:rgba(255,230,190,.07);border-radius:14px;padding:8px 10px;min-width:0}
-.hStats small{display:block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--ink2);white-space:nowrap}
-.hStats b{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
-#hPlay{min-height:60px;font-size:20px;letter-spacing:.02em}
-.hSec{margin:18px 2px 8px;font:900 11px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2)}
-#hSlots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.pubslot{border:0;border-radius:18px;padding:10px;min-height:92px;text-align:left;display:flex;flex-direction:column;gap:2px;background:rgba(255,230,190,.07);box-shadow:var(--edge);min-width:0}
-.pubslot small{font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--ink2)}
-.pubslot b{font-size:14.5px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pubslot span{font-size:12px;color:var(--ink2);font-weight:750}
-.pubslot.on{box-shadow:inset 0 0 0 2px var(--amber),var(--lift);background:rgba(255,179,71,.12)}
-.pubslot.empty b{color:var(--amber2)}
-.pubslot.lock{opacity:.75}
-#hTabs{display:flex;gap:6px;margin:20px 0 10px;position:sticky;top:0;z-index:2;padding:8px 0;background:#120c0b}
-#hTabs button{flex:1;border:0;min-height:44px;border-radius:14px;background:rgba(255,230,190,.08);font:850 14px system-ui,sans-serif}
-#hTabs button.on{background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608}
-.hPane{display:flex;flex-direction:column;gap:6px}
+#home button{border:0;background:none;padding:0;font-family:inherit;color:var(--foam)}
+#home .brass{background:var(--brassG);padding:2.5px}
+#home #hPlay{padding:3px}
+#home svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.brass{background:var(--brassG);padding:2.5px;box-shadow:0 8px 18px rgba(0,0,0,.4)}
+#homeIn{position:relative;width:min(520px,100%);height:100%;margin:0 auto}
+.hBar{position:absolute;top:calc(var(--st) + 12px);left:14px;right:14px;display:flex;gap:8px;align-items:center}
+.hRes{flex:1;display:flex;gap:7px;min-width:0}
+.hRes span{height:38px;border-radius:19px;display:flex;align-items:center;gap:7px;padding:0 13px 0 4px;font:800 15.5px Figtree,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;
+  background:rgba(78,49,33,.86);box-shadow:inset 0 0 0 1px rgba(232,186,110,.45),inset 0 1px 0 rgba(255,255,255,.14),0 6px 16px rgba(0,0,0,.3)}
+.hRes i{width:30px;height:30px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font:900 15px Figtree,sans-serif;font-style:normal;color:#3a2108;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,0,0,.2)}
+.hRes i svg{width:16px;height:16px;stroke-width:2.6}
+.hRes .c{background:linear-gradient(180deg,#ffd27a,#f0a531)}
+.hRes .s{background:linear-gradient(180deg,#ffe7a0,#f5c542)}
+.hRes .s svg{fill:#3a2108;stroke:none}
+.hRes .p{background:linear-gradient(180deg,#ff86b0,#e9407c);color:#fff}
+.hRound{width:44px;height:44px;border-radius:50%;flex:none}
+.hRound>span{width:100%;height:100%;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#8a5a3d,#4d2f20);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.hRound svg{width:21px;height:21px}
+.hLogo{position:absolute;top:calc(var(--st) + 66px);left:50%;transform:translateX(-50%);margin:0;border-radius:22px}
+#home .hLogo{padding:3px}
+.hLogo>span{display:flex;align-items:center;gap:12px;padding:8px 22px 10px 10px;border-radius:19.5px;background:radial-gradient(120% 140% at 50% 0,#7b5038,#3f271b 75%);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -3px 6px rgba(0,0,0,.35)}
+.hLogo img{width:54px;height:54px;border-radius:14px;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+.hLogo small{display:block;font:900 11px Figtree,sans-serif;letter-spacing:.38em;color:var(--gold)}
+.hLogo b{display:block;font:900 46px/.92 Fraunces,Georgia,serif;letter-spacing:-.01em;background:linear-gradient(180deg,#fff8ea 20%,#f4cf86 62%,#d89a3c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #2a170c) drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+.hSide{position:absolute;bottom:calc(var(--sb) + 252px);display:flex;flex-direction:column;gap:12px}
+.hSide.l{left:12px}.hSide.r{right:12px}
+.hBtn{display:flex;flex-direction:column;align-items:center;gap:5px;max-width:96px}
+.hBtn i{width:72px;height:72px;border-radius:50%;padding:3px}
+.hBtn i>span{width:100%;height:100%;border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 28px Fraunces,Georgia,serif;font-style:normal;color:var(--foam);background:radial-gradient(circle at 50% 28%,#8a5a3d,#4d2f20 72%);box-shadow:inset 0 2px 0 rgba(255,255,255,.22),inset 0 -5px 9px rgba(0,0,0,.35)}
+.hBtn i svg{width:31px;height:31px;filter:drop-shadow(0 1px 0 rgba(0,0,0,.4))}
+.hBtn em{font:900 11.5px Figtree,sans-serif;font-style:normal;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:9px;background:rgba(52,31,20,.82);box-shadow:inset 0 0 0 1px rgba(232,186,110,.35);max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hBtn:active i,#hPlay:active,.hRound:active{transform:translateY(2px) scale(.97)}
+.hLow{position:absolute;left:22px;right:22px;bottom:calc(var(--sb) + 18px);display:flex;flex-direction:column;align-items:center}
+.hSign{position:relative;border-radius:16px;margin-bottom:18px;max-width:100%}
+.hSign>span{display:block;padding:9px 20px 11px;border-radius:14px;background:var(--wal);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);text-align:center}
+.hSign small{display:block;font:900 10px Figtree,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--gold)}
+.hSign b{display:block;font:900 23px/1.12 Fraunces,Georgia,serif;margin-top:2px;text-shadow:0 2px 0 rgba(0,0,0,.3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hSign::before,.hSign::after{content:'';position:absolute;top:-24px;width:3px;height:24px;border-radius:2px;background:linear-gradient(90deg,#a8742c,#fbe4a6,#a8742c)}
+.hSign::before{left:30px}.hSign::after{right:30px}
+#hPlay{width:100%;height:84px;border-radius:26px;padding:3px}
+#hPlay>span{height:100%;border-radius:23px;display:flex;align-items:center;justify-content:center;gap:14px;background:linear-gradient(180deg,#3e9a68,#24704a 60%,#1b5a3b);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),inset 0 -6px 0 rgba(0,0,0,.22),inset 0 -14px 22px rgba(0,0,0,.12)}
+#hPlay .tri{width:44px;height:44px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(255,244,226,.95);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+#hPlay .tri svg{width:20px;height:20px;margin-left:3px;stroke:none;fill:#24704a}
+#hPlay b{display:block;font:900 34px/1 Fraunces,Georgia,serif;text-align:left;text-shadow:0 2px 0 rgba(0,0,0,.28)}
+#hPlay small{display:block;font:800 11.5px Figtree,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,244,226,.8);margin-top:4px;text-align:left}
+#hPubLine{margin:12px 0 0;font:800 13px Figtree,sans-serif;color:var(--f80);padding:5px 12px;border-radius:10px;background:rgba(52,31,20,.6);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the panels */
+#hDim{position:absolute;inset:0;background:rgba(30,18,12,.45)}
+#hDim[hidden],#hSheet[hidden]{display:none}
+#hSheet{position:absolute;left:50%;transform:translateX(-50%);width:min(500px,calc(100% - 20px));bottom:calc(var(--sb) + 12px);max-height:calc(100% - var(--st) - 76px);border-radius:30px;padding:3px;display:flex;animation:hUp .22s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes hUp{from{transform:translate(-50%,40px);opacity:0}}
+#hSheet>.in{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;border-radius:27px;background:linear-gradient(180deg,#6b4631,#523424 40%,#452b1e);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);padding:18px 16px 16px}
+.hSheetHead{display:flex;align-items:center;gap:12px;flex:none}
+.hSheetHead>span{flex:1;min-width:0}
+.hSheetHead small{display:block;font:900 10.5px Figtree,sans-serif;letter-spacing:.26em;text-transform:uppercase;color:var(--gold);margin-bottom:3px}
+.hSheetHead b{display:block;font:900 30px/1.1 Fraunces,Georgia,serif;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.hPane{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:14px -4px 0;padding:0 4px 2px;display:flex;flex-direction:column;gap:10px}
 .hPane[hidden]{display:none}
-.hPane h4{margin:10px 2px 0;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2)}
-.hPane h5{margin:6px 2px 0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#8a7a6a}
-.hPane p.note{margin:2px 2px 6px;color:var(--ink2);font-weight:700;font-size:13.5px}
-.clip{display:flex;gap:12px;align-items:center;background:rgba(255,230,190,.06);border-radius:18px;padding:8px;box-shadow:var(--edge)}
-.clip video{width:132px;height:176px;flex:none;border-radius:12px;object-fit:cover;background:#000}
-.clip b{display:block;font-size:16px;font-weight:900;margin-bottom:4px}
-.clip p{margin:0;color:var(--ink2);font-weight:700;font-size:13.5px;line-height:1.35}
-.hLinks{display:flex;flex-direction:column;gap:8px;margin-top:6px}
-.credit{margin:16px 2px 0;color:var(--ink2);font-size:12px;font-weight:700}
+.hSeg{min-width:0;display:flex;gap:4px;padding:4px;border-radius:15px;background:rgba(30,17,10,.45);box-shadow:inset 0 2px 4px rgba(0,0,0,.25);overflow-x:auto;scrollbar-width:none;flex:none}
+.hSeg::-webkit-scrollbar{display:none}
+#home .hSeg button{flex:1 0 auto;height:36px;padding:0 12px;border-radius:11px;font:800 13.5px Figtree,sans-serif;color:var(--f55);white-space:nowrap}
+#home .hSeg button.on{background:var(--brassG);color:#3a2108;font-weight:900;box-shadow:0 2px 4px rgba(0,0,0,.3)}
+.hGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#home .hTile{border-radius:18px;padding:9px;text-align:left;background:rgba(255,236,205,.09);box-shadow:inset 0 0 0 1px var(--f10);min-width:0}
+.hTile i{display:flex;align-items:center;justify-content:center;height:66px;border-radius:12px;background:rgba(30,17,10,.35);color:var(--f80);box-shadow:inset 0 2px 0 rgba(255,255,255,.22),inset 0 -10px 18px rgba(0,0,0,.25)}
+.hTile i svg{width:30px;height:30px}
+.hTile b{display:block;font:800 13px/1.2 Figtree,sans-serif;margin:9px 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hTile em{display:block;font:900 12px Figtree,sans-serif;font-style:normal;color:#ffc35e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hTile em.own{color:var(--f55)}
+.hTile em.on{color:var(--teal)}
+#home .hTile.on{background:rgba(255,236,205,.16);box-shadow:inset 0 0 0 2px #f2c46e}
+.hTile.lk i,.hTile.cant i{opacity:.4}.hTile.lk b{color:var(--f55)}
+.hNote{margin:0;font:700 13.5px/1.4 Figtree,sans-serif;color:var(--f80)}
+.hCash{display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px solid var(--f10);font:700 13px Figtree,sans-serif;color:var(--f55)}
+.hCash b{font:900 16px Figtree,sans-serif;color:var(--foam)}
+#hSlots{display:flex;flex-direction:column;gap:10px}
+#home .pubslot{display:flex;align-items:center;gap:14px;padding:13px;border-radius:18px;text-align:left;background:rgba(255,236,205,.09);box-shadow:inset 0 0 0 1px var(--f10);width:100%}
+.pubslot .n{width:50px;height:50px;border-radius:50%;padding:2.5px;flex:none;background:rgba(255,244,226,.2)}
+.pubslot .n>span{width:100%;height:100%;border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 23px Fraunces,Georgia,serif;color:var(--f55);background:rgba(40,24,16,.6)}
+.pubslot.on .n{background:var(--brassG)}
+.pubslot.on .n>span{color:var(--foam);background:radial-gradient(circle at 50% 30%,#3e9a68,#1b5a3b)}
+.pubslot .t{flex:1;min-width:0}
+.pubslot small{display:block;font:900 10.5px Figtree,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--teal)}
+.pubslot b{display:block;font:800 16px Figtree,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pubslot .s{font:600 13px Figtree,sans-serif;color:var(--f55)}
+.pubslot .go{height:36px;padding:0 16px;border-radius:12px;display:flex;align-items:center;font:900 13px Figtree,sans-serif;color:#3a2108;background:var(--brassG);box-shadow:0 2px 4px rgba(0,0,0,.3);flex:none}
+#home .pubslot.on{background:rgba(255,236,205,.16);box-shadow:inset 0 0 0 2px #f2c46e}
+.pubslot[disabled]{opacity:.6}
+.clip{display:flex;gap:12px;align-items:center;background:rgba(255,236,205,.09);border-radius:18px;padding:8px;box-shadow:inset 0 0 0 1px var(--f10)}
+.clip video{width:112px;height:150px;flex:none;border-radius:12px;object-fit:cover;background:#000}
+.clip b{display:block;font:900 17px Fraunces,Georgia,serif;margin-bottom:4px}
+.clip p{margin:0;color:var(--f80);font:600 13.5px/1.35 Figtree,sans-serif}
+.hList{display:flex;flex-direction:column;gap:8px}
+#home .hRow{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px 8px 8px;border-radius:16px;text-align:left;background:rgba(255,236,205,.09);box-shadow:inset 0 0 0 1px var(--f10);font:800 15px Figtree,sans-serif;text-decoration:none;color:var(--foam);width:100%}
+.hRow i{width:40px;height:40px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(30,17,10,.4);color:var(--gold)}
+.hRow i svg{width:21px;height:21px}
+.hRow>span{flex:1}
+.hRow small{display:block;font:600 12.5px Figtree,sans-serif;color:var(--f55);margin-top:1px}
+.hRow .tog{flex:none}
+.hRow[aria-pressed="true"] .tog{background:linear-gradient(180deg,#5fc28a,#2f8a5a)}
+.hRow[aria-pressed="true"] .tog s{transform:translateX(18px)}
+#home .hRow.warn i{color:#ff8a7a}
+.credit{margin:6px 2px 0;color:var(--f55);font:600 12px Figtree,sans-serif}
+/* short phones: everything moves up together */
+@media (max-height:700px){
+  .hLogo{transform:translateX(-50%) scale(.82);transform-origin:50% 0;top:calc(var(--st) + 58px)}
+  .hBtn i{width:62px;height:62px}.hBtn i svg{width:27px;height:27px}
+  .hSide{gap:8px;bottom:calc(var(--sb) + 232px)}
+  #hPlay{height:74px}
+}
+/* a computer: the pub fills the screen; the home sits in a column on the left */
 @media (min-width:900px){
-  #home{background:linear-gradient(90deg,#120c0b 0,rgba(18,12,11,.92) 600px,rgba(18,12,11,0) 760px)}
-  #homeIn{margin:0;padding-left:28px}
-  .hStage{height:12px}
+  #home{background:linear-gradient(90deg,rgba(40,24,16,.75) 0,rgba(40,24,16,.35) 520px,rgba(40,24,16,0) 760px)}
+  #homeIn{margin:0 0 0 max(24px,4vw);width:480px}
+  #hSheet{left:max(24px,4vw);transform:none;width:480px}
+  @keyframes hUp{from{transform:translateY(40px);opacity:0}}
 }
 </style>
 </head>
@@ -699,22 +777,32 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
 
 <section id="home" aria-label="Home">
   <div id="homeIn">
-    <div class="hHead"><img src="logo.svg" alt=""><h1>Run The Pub<small>Your pub. Your night.</small></h1><button id="hAcct" class="glass" data-rtg-signin><i id="hAv">?</i><span id="hAcctName">Sign in</span></button></div>
-    <div class="hStage"></div>
-    <div id="hPub" class="glass">
-      <div class="kick" id="hKick">Your pub</div>
-      <h2 id="hPubName">The Corner Tap</h2>
+    <div class="hBar"><div class="hRes" id="hRes"></div><button class="brass hRound hGear" data-ht="more" aria-label="Settings"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M2.5 12h3M18.5 12h3M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg></span></button></div>
+    <h1 class="hLogo brass"><span><img src="icon.png?v=1" alt=""><span><small>RUN THE</small><b>Pub</b></span></span></h1>
+    <nav id="hTabs" aria-label="Home">
+      <div class="hSide l">
+        <button class="hBtn" data-ht="you"><i class="brass"><span style="color:#ff86b0"><svg viewBox="0 0 24 24"><path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3c-.5 2-2 3-4 3s-3.5-1-4-3z"/></svg></span></i><em>Look</em></button>
+        <button class="hBtn" data-ht="pubs"><i class="brass"><span style="color:#6ee3cf"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 9v11h14V9M10 20v-6h4v6"/></svg></span></i><em>Pubs</em></button>
+      </div>
+      <div class="hSide r">
+        <button class="hBtn" data-ht="how"><i class="brass"><span style="color:#c8b5ff"><svg viewBox="0 0 24 24"><path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/></svg></span></i><em>Learn</em></button>
+        <button class="hBtn" id="hAcct" data-rtg-signin><i class="brass"><span id="hAv"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span></i><em id="hAcctName">Sign in</em></button>
+      </div>
+    </nav>
+    <div class="hLow">
+      <div class="hSign brass"><span><small id="hKick">Night 1 · Monday</small><b id="hPubName">The Corner Tap</b></span></div>
+      <button class="brass" id="hPlay"><span><i class="tri"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></i><span><b id="hPlayWord">Play</b><small id="hPlaySub"></small></span></span></button>
       <p id="hPubLine"></p>
-      <div class="hStats" id="hStats"></div>
-      <button class="btn" id="hPlay">Play</button>
     </div>
-    <div class="hSec" id="hSlotsHead">Your pubs</div>
-    <div id="hSlots"></div>
-    <div id="hTabs" role="tablist"><button data-ht="you" class="on" role="tab">You</button><button data-ht="how" role="tab">How to play</button><button data-ht="more" role="tab">Settings</button></div>
-    <div class="hPane" id="hYou"></div>
+  </div>
+  <div id="hDim" hidden></div>
+  <div id="hSheet" class="brass" role="dialog" aria-labelledby="hSheetTitle" hidden><div class="in">
+    <div class="hSheetHead"><span><small id="hSheetEb"></small><b id="hSheetTitle"></b></span><button class="brass hRound hX" id="hClose" aria-label="Close"><span><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button></div>
+    <div class="hPane" id="hYou" hidden></div>
+    <div class="hPane" id="hPubs" hidden><div id="hSlots"></div></div>
     <div class="hPane" id="hHow" hidden></div>
     <div class="hPane" id="hMore" hidden></div>
-  </div>
+  </div></div>
 </section>
 <div id="scrim"></div>
 <div id="sayBubble" role="status" aria-live="polite"></div>
@@ -816,6 +904,6 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=45"></script>
+<script type="module" src="main.js?v=46"></script>
 </body>
 </html>
