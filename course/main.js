@@ -7,7 +7,7 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=36';
+import { CONFIG, GAME } from './config.js?v=37';
 import { MAP } from './map.js?v=15';
 import { situationOf, castOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=39';
 import { holeGeom, playRounds } from './shot.js?v=2';
@@ -15,7 +15,7 @@ import { makeBot } from './bot.js?v=34';
 import { createStore } from './store.js?v=36';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=54';
+import { createRenderer } from './render.js?v=55';
 import { paperOf, beatsOf } from './story.js?v=7';
 import './land.js?v=5';   // fetched beside render.js, which uses it, not after it
 
@@ -140,7 +140,9 @@ function dayCard() {
   const scene = $('resScene'); scene.textContent = '';
   for (const b of beatsOf(course, end.course, r, cfg)) {
     const el = document.createElement('div'), who = document.createElement('b'), face = document.createElement('span');
-    el.className = 'beat'; face.className = 'face'; face.textContent = b.who.replace(/^Mayor /, '')[0]; if (b.who === cfg.rival.owner) el.classList.add('rival'); who.textContent = b.who;
+    el.className = 'beat'; face.className = 'face'; face.textContent = b.who.replace(/^Mayor /, '')[0];
+    { const T = cfg.townsfolk, t = b.who === cfg.rival.owner ? T.chip : /^Mayor /.test(b.who) ? T.mayor : T.walt, url = R && R.portrait ? R.portrait(t.look, false, 112) : '';   /* the town has faces too */
+      if (url) { const im = document.createElement('img'); im.src = url; im.alt = ''; face.textContent = ''; face.append(im); } } if (b.who === cfg.rival.owner) el.classList.add('rival'); who.textContent = b.who;
     el.append(face, who); for (const l of b.lines) { const p = document.createElement('p'); p.textContent = l; el.append(p); }
     scene.append(el);
   }
@@ -195,7 +197,8 @@ function dayCard() {
     const RG = cfg.regulars, text = e.ev === 'hi' ? 'stopped to chat after the round. "' + c.hi + ' ' + (e.good ? RG.meet.good : RG.meet.bad) + '"'
       : e.ev === 'joined' ? 'is a regular now. "' + RG.joined + '"' : e.ev === 'happy' ? '"' + c.happy + '"' : e.ev === 'sad' ? '"' + c.sad + '"'
       : e.ev === 'arc' ? c.arc[e.n] : e.ev === 'away' ? 'Sitting out the next ' + cfg.regulars.love.awayDays + ' days.' : 'Back to give you another shot.';
-    { const url = R && R.portrait ? R.portrait(c.look | 0, false, 112) : ''; if (url) { const im = document.createElement('img'); im.src = url; im.alt = ''; li.append(im); } }
+    { const feel = e.ev === 'sad' || e.ev === 'away' || (e.ev === 'hi' && !e.good) ? -1 : e.ev === 'happy' || e.ev === 'joined' || e.ev === 'hi' ? 1 : 0;   /* the face they left with */
+      const url = R && R.portrait ? R.portrait(c.look | 0, false, 112, false, feel) : ''; if (url) { const im = document.createElement('img'); im.src = url; im.alt = ''; li.append(im); } }
     if (e.ev === 'arc') li.append(text); else li.append(who, ' ' + text);   // a story line names them itself
     reg.append(li);
   }
@@ -566,7 +569,7 @@ $('regsBtn').addEventListener('click', () => {
       + (v.off && S && S.no < v.off ? ' · Sitting out' : !reg ? ' · A regular after ' + (left === 1 ? '1 more visit' : left + ' more visits') : next ? ' · Next story at visit ' + next : '');
     const k = Math.round(v.love / 20); mood.textContent = '♥'.repeat(k) + '♡'.repeat(5 - k); mood.setAttribute('aria-label', 'Mood ' + k + ' of 5');
     /* their face, as the course draws them */
-    const url = R && R.portrait ? R.portrait(c.look | 0, false, 112) : '';
+    const url = R && R.portrait ? R.portrait(c.look | 0, false, 112, false, v.love < cfg.faces.sadBelow ? -1 : v.love >= cfg.faces.gladFrom ? 1 : 0) : '';
     if (url) { const im = document.createElement('img'); im.src = url; im.alt = ''; row.classList.add('pic'); row.append(im); }
     row.append(name, mood, info); box.append(row);
   }
@@ -663,7 +666,7 @@ function paintCrew() {
     $('crewSay').textContent = course.work && course.work[role] ? (course.work[role] === 1 ? '1 day on the job' : course.work[role] + ' days on the job') : '';
   }
   /* the portrait is the person as the course draws them (R.portrait); the drawn face only where that cannot be made */
-  { const url = R && R.portrait ? R.portrait(c.look | 0, v.mode === 'staff', 224) : '', box = $('crewFace'); box.textContent = '';
+  { const url = R && R.portrait ? R.portrait(c.look | 0, v.mode === 'staff', 448, true) : '', box = $('crewFace'); box.textContent = '';
     if (url) { const im = document.createElement('img'); im.src = url; im.alt = ''; box.append(im); } else box.innerHTML = faceOf(c.look); }
   const st = $('crewStats'); st.textContent = '';
   statRow(st, 'Speed', c.spd, 5); statRow(st, 'Attention', c.att, 5); statRow(st, 'Potential', c.pot, 10);
@@ -1058,7 +1061,7 @@ window.__course = {
   game: GAME, state: () => S, ctx: () => ctx, info: () => (R ? R.info() : null), store, art: R ? R.artReady : Promise.resolve(false),
   auto(on) { bot = on ? makeBot() : null; }, scale(n) { scale = n; },
   project(x, y, out) { return R ? R.project(x, y, out) : out; },
-  portrait(seed, uniform, size, full) { return R && R.portrait ? R.portrait(seed, uniform, size, full) : ''; },
+  portrait(seed, uniform, size, full, feel) { return R && R.portrait ? R.portrait(seed, uniform, size, full, feel) : ''; },
   /* the share card's capture, for the browser check: what the gate sign said in the picture, and after it */
   async capture() { const m = await import('./share.js?v=1'); R.capture(S, ctx, m.signFor(S.brand.name)); return R.signs(); },
   look(x, y, zoom) { lookAt = x === undefined ? null : { x, y, zoom }; },

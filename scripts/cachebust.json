@@ -2759,8 +2759,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "82",
-      "sha": "7bbc34be42c98278"
+      "v": "83",
+      "sha": "be1b392e6a57d106"
     }
   },
   "disclaimer.html": {
@@ -3817,8 +3817,8 @@
   },
   "course/main.js": {
     "config.js": {
-      "v": "36",
-      "sha": "6dc797ba27cc767a"
+      "v": "37",
+      "sha": "ae190f82f043b7e8"
     },
     "map.js": {
       "v": "15",
@@ -3849,8 +3849,8 @@
       "sha": "2987d27952084469"
     },
     "render.js": {
-      "v": "54",
-      "sha": "b33bd6a9a632f9a9"
+      "v": "55",
+      "sha": "34b4f226630f6989"
     },
     "story.js": {
       "v": "7",

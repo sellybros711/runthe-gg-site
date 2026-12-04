@@ -379,6 +379,14 @@ export const CONFIG = {
   /* THE RIVAL (the owner, 2026-12-01: "A rival course"). Across the road from `fromDay`. Its star rating
      starts at `start` and climbs `perDay` a day to its cap for your chapter. Each star you are above it
      books `swing` more groups, up to `gain`; each star below it, `swing` fewer, down to `loss`. */
+  /* THE TOWN'S FACES: who speaks on the day's card (story.js), drawn like anyone else. And when a regular's portrait
+     smiles or frowns: by how they feel about the course (regulars.love runs 0 to 100). */
+  townsfolk: {
+    walt:  { look: 801, face: { fem: false, hair: 'balding', hairC: 'grey', beard: 'tache', hat: 'none', specs: 'glasses', top: 'vest', h: 0.98, w: 1.1, mouth: 'smile', brow: 0.1, band: false, glove: false, towel: false } },
+    mayor: { look: 802, face: { fem: true, hair: 'bun', hairC: 'dark', beard: 'none', hat: 'none', specs: 'none', top: 'collar', h: 0.97, w: 0.95, mouth: 'smile', brow: 0, band: false, glove: false, towel: false, skirt: true } },
+    chip:  { look: 803, face: { fem: false, hair: 'flat', hairC: 'blonde', beard: 'none', hat: 'none', specs: 'shades', top: 'collar', h: 1.05, w: 1.0, mouth: 'smirk', brow: 0.22, band: false, glove: false, towel: false } }
+  },
+  faces: { sadBelow: 35, gladFrom: 70 },
   rival: { name: 'Pinecrest Links', short: 'Pinecrest', owner: 'Chip Vance', fromDay: 5, start: 2.6, perDay: 0.035, cap: { muni: 3.7, public: 4.5, semi: 4.6, club: 4.7, tour: 4.8 }, swing: 0.2, gain: 0.08, loss: 0.15 },
 
   economy: {
