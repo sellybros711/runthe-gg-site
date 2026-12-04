@@ -962,6 +962,26 @@ window.GA_ID='G-L29P5MRWKE';
   .tpdc-fl2{top:34px;right:44px;width:14px;height:14px;color:rgba(255,255,255,.55)}
   .gc-pass.tpth-holiday{background:linear-gradient(158deg,#d8343a,#9a1c22 50%,#1c4a2a)}
   .gc-pass.tpth-frost{background:linear-gradient(158deg,#4a9ad8,#24508a 50%,#1a1a4a)}
+  /* the Christmas buy button (passXmas): red, a deep green edge, snow on top, lights along the foot, a holly sprig */
+  .xmasbuy{position:relative;overflow:visible!important;background:linear-gradient(180deg,#d22a33 0%,#b3141e 55%,#8f0e17 100%)!important;border:2.5px solid #1b6a3a!important;
+    box-shadow:0 0 0 1.5px #0b3a1e,0 8px 26px rgba(210,42,51,.45),0 0 24px rgba(255,214,120,.18),inset 0 1px 0 rgba(255,255,255,.35)!important;color:#fff!important}
+  .xmasbuy::before{content:"";position:absolute;left:8px;right:8px;top:-5px;height:10px;pointer-events:none;
+    background:radial-gradient(circle at 50% 2px,#fff 5px,transparent 5.6px) 0 0/15px 10px repeat-x,radial-gradient(circle at 50% 2px,#fff 4px,transparent 4.6px) 7px 1px/15px 10px repeat-x;
+    filter:drop-shadow(0 1px 0 rgba(10,30,60,.35))}
+  .xmasbuy::after{content:"";position:absolute;left:14px;right:14px;bottom:3px;height:5px;pointer-events:none;
+    background:radial-gradient(circle,#ffd84a 1.9px,transparent 2.5px) 0 0/27px 5px repeat-x,radial-gradient(circle,#5fd8ff 1.9px,transparent 2.5px) 9px 0/27px 5px repeat-x,radial-gradient(circle,#7dff8a 1.9px,transparent 2.5px) 18px 0/27px 5px repeat-x;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 94%,transparent)}
+  @media (prefers-reduced-motion:no-preference){ .xmasbuy::after{animation:xmasTwinkle 1.6s ease-in-out infinite alternate} }
+  @keyframes xmasTwinkle{from{opacity:.55}to{opacity:1}}
+  .xmasbuy .xholly{width:26px;height:20px;flex:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+  .ov.slov .sl-buy.xmasbuy{display:flex;align-items:center;justify-content:center;gap:8px;padding-bottom:16px;text-shadow:0 1px 0 rgba(80,0,6,.6)}
+  .ov.slov .sl-buy.xmasbuy span{color:#fff}
+  .pt-pass.xmasbuy{border-radius:14px;min-height:50px} .pt-pass.xmasbuy .pt-passgo{padding-bottom:9px}
+  .pt-pass.xmasbuy::after{left:52px;right:auto;width:calc(100% - 210px);bottom:2px}
+  .pt-pass.xmasbuy .pt-passic{background:rgba(255,255,255,.14)}
+  .pt-pass.xmasbuy .pt-passk{color:#ffe9c2} .pt-pass.xmasbuy .pt-passt{text-shadow:0 1px 0 rgba(80,0,6,.6)}
+  .pt-pass.xmasbuy .pt-passpr{background:#fff;color:#a3121b;box-shadow:0 0 0 2px #1b6a3a}
+  .pt-pass.xmasbuy .pt-passx{color:#ffe9c2;border-left-color:rgba(255,255,255,.22)}
   /* featured button (a neat/new feature we want to stand out) + a "NEW" corner sticker */
   .btn.feat{position:relative; animation:featPulse 2.4s ease-in-out infinite}
   @keyframes featPulse{0%,100%{box-shadow:0 8px 20px -8px rgba(90,55,175,.72), 0 0 0 1px rgba(167,139,250,.45), inset 0 1px 0 rgba(255,255,255,.3)}
@@ -5726,10 +5746,42 @@ function maybeLoginBonus(){ if(!sbSignedIn()) return; const t=todayKey(); let s=
 // flag, and a season after the first only announces itself if PASS_SEASONS gives it the words to do it.
 function seasonLaunchKey(n){ return n===1 ? 'bag_s1_launch_seen' : 'bag_s'+n+'_launch_seen'; }
 function seasonLaunchOwed(){ const n=passSeason().n; return n===1 || !!(PASS_SEASONS[n] && PASS_SEASONS[n].launch); }
-function s1LaunchPending(){ try{
+/* The launch popup of a season after the first sells the pass (the owner, 2026-12-04: "every single person should
+   see a buy it now button the first time they log on. There should be a dont show me this again box. If they
+   don't click it, it should re-appear every 24 hours"). So:
+     first visit of the season   everybody, guests and brand new players included
+     24 hours after the last one again, until the box is ticked, and never for a pass owner (it sells the pass)
+     the box ticked              never again this season: on the device and on the account, keyed by the season
+   The seen key holds {at} (when it last showed). A bare `true` is from before the repeat existed: it is counted
+   from the first time it is read, so a player who saw the old popup gets the repeat a day later. */
+const SEASON_LAUNCH_AGAIN=24*3600*1000;
+function seasonLaunchOffKey(n){ return 'bag_s'+n+'_launch_off'; }
+function seasonLaunchOff(n){ return !!(LS.get(seasonLaunchOffKey(n),false) || LS.get(acctKey(seasonLaunchOffKey(n)),false)); }
+function seasonLaunchSetOff(n, on){ try{ [seasonLaunchOffKey(n), acctKey(seasonLaunchOffKey(n))].forEach(function(k){ if(on===false) localStorage.removeItem(k); else LS.set(k,true); }); }catch(e){} }
+function seasonLaunchSeenAt(n){ const v=LS.get(seasonLaunchKey(n),null); if(!v) return 0;
+  if(typeof v==='object' && +v.at>0) return +v.at;
+  const t=Date.now(); LS.set(seasonLaunchKey(n),{at:t}); return t; }
+function seasonLaunchDue(){
   if(!seasonLaunchOwed()) return false;
-  if(LS.get(seasonLaunchKey(passSeason().n),false)) return false;
-  if(typeof isNewPlayer==='function' && isNewPlayer()) return false;
+  const n=passSeason().n; if(seasonLaunchOff(n)) return false;
+  const at=seasonLaunchSeenAt(n); if(!at) return true;
+  if(n===1 || !TOURPASS_ENABLED) return false;              // Season 1's was a store launch, shown once
+  if(Date.now()-at<SEASON_LAUNCH_AGAIN) return false;
+  // a repeat sells the pass, so it waits until the account and its wallet have answered: never to an owner
+  if(!sbAuthSettled()) return false;
+  if(sbSignedIn()){ if(passProActive()) return false; if(!_walletCache || walletStale()) return false; }
+  return true; }
+// What the pass's buy buttons offer this player: 'buy', 'signin' (a guest: the checkout's own sign in path), or
+// null (owns this season's pass, or the account or wallet has not answered yet, so an owner is never sold to).
+function passBuyOffer(){ try{
+  if(!TOURPASS_ENABLED) return null;
+  if(!sbSignedIn()) return sbAuthSettled()?'signin':null;
+  if(passProActive()) return null;
+  if(!_walletCache || walletStale()) return null;
+  return 'buy';
+}catch(e){ return null; } }
+function s1LaunchPending(){ try{
+  if(!seasonLaunchDue()) return false;
   if(!BUCKETS_ENABLED) return false;
   return true;
 }catch(e){ return false; } }
@@ -5778,13 +5830,12 @@ function overlayLogin(screen){
 // overlay is up, so it politely waits out the login-bonus popup and shows on the next title render.
 function maybeS1LaunchPopup(){ try{
   const n=passSeason().n;
-  if(!seasonLaunchOwed()) return;
-  if(LS.get(seasonLaunchKey(n),false)) return;
-  if(S.overlay || S.screen!=='title') return;
+  if(!seasonLaunchDue()) return;
+  if(S.overlay || S.screen!=='title') return;                                  // never on top of a sheet, a sign in or the login bonus
+  if(typeof tourRunning==='function' && tourRunning()) return;
   if(typeof welcomePackPending==='function' && welcomePackPending()) return;   // the welcome gift goes first
-  if(typeof isNewPlayer==='function' && isNewPlayer()) return;
   if(!BUCKETS_ENABLED) return;
-  LS.set(seasonLaunchKey(n),true);
+  LS.set(seasonLaunchKey(n),{at:Date.now()});
   try{ track(n===1?'s1_launch_popup':'season_launch_popup',{season:n}); }catch(e){}
   S.overlay=(n===1)?'s1launch':'seasonlaunch'; render();
 }catch(e){} }
@@ -5975,6 +6026,8 @@ function overlaySeasonLaunch(screen){
   const cap=prem.length?prem[prem.length-1]:null;
   const thumbs=all.slice(0,8).map(c=>`<div class="sl-th" title="${esc(c.name)}">${passCosThumb(c)}</div>`).join('');
   const ld=(typeof liveThemedDrop==='function')?liveThemedDrop():null;
+  // the buy button for anybody without this season's pass (passBuyOffer waits on the wallet, so an owner never sees it)
+  const offer=passBuyOffer(), owns=(function(){ try{ return passProActive(); }catch(e){ return false; } })();
   const ov=$(`<div class="ov s1ov slov${n===passSeason().n?passThemeCls():''}" role="dialog" aria-modal="true" style="text-align:center">
     ${n===passSeason().n?passThemeDeco('page'):''}
     <style>
@@ -5989,6 +6042,16 @@ function overlaySeasonLaunch(screen){
       .ov.slov .sl-th{width:40px;height:40px;border-radius:9px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);padding:3px}
       .ov.slov .sl-th .sthumb{width:100%;height:100%;display:block}
       .ov.slov .sl-th img{width:100%;height:100%;object-fit:contain}
+      .ov.slov .sl-acts{display:flex;flex-direction:column;gap:8px;max-width:360px;margin:0 auto}
+      .ov.slov .sl-acts .s1btn{width:100%;margin:0}
+      /* the box stays on screen: the eight exclusives in one row, and under Buy the track and Let's play side by side */
+      .ov.slov .sl-acts.two{flex-direction:row} .ov.slov .sl-acts.two .s1btn{flex:1;min-width:0;white-space:nowrap} .ov.slov .sl-acts.two .sl-track{flex:1.7}
+      @media(max-width:699px){
+        .ov.slov .sl-row{gap:5px} .ov.slov .sl-th{width:36px;height:36px}
+        .ov.slov .sl-acts.two .s1btn{padding-left:6px;padding-right:6px;font-size:14px}
+      }
+      .ov.slov .sl-off{display:flex;align-items:center;justify-content:center;gap:9px;max-width:360px;min-height:44px;margin:6px auto 0;font:700 14px var(--body);color:${LP.lede};cursor:pointer}
+      .ov.slov .sl-off input{width:20px;height:20px;margin:0;accent-color:${acc};cursor:pointer}
       .ov.slov .s1store{background:linear-gradient(160deg,${LP.btn[0]},${LP.btn[1]} 45%,${LP.btn[2]}) !important;
         color:${LP.ink} !important;border:0 !important;box-shadow:0 6px 22px rgba(${LP.glow},.35),inset 0 1px 0 rgba(255,255,255,.45) !important}
       @media(min-width:700px){
@@ -5998,6 +6061,7 @@ function overlaySeasonLaunch(screen){
         .ov.slov .s1card .small{font-size:16.5px !important;line-height:1.6 !important}
         .ov.slov .sl-th{width:54px;height:54px}
         .ov.slov .s1btn{max-width:460px !important;font-size:20px !important;padding:17px !important}
+        .ov.slov .sl-acts{max-width:460px} .ov.slov .sl-row{max-width:600px} .ov.slov .sl-acts.two .s1btn{font-size:17px !important;padding:15px 10px !important}
       }
     </style>
     <button class="btn ghost x" style="width:auto;padding:8px 12px;font-size:14px">Close ✕</button>
@@ -6019,16 +6083,25 @@ function overlaySeasonLaunch(screen){
       return `<div class="s1card" style="border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:11px 14px;max-width:430px;margin:0 auto 12px;text-align:left;background:rgba(255,255,255,.04)">
         <div style="font:900 10px/1 var(--body);letter-spacing:.16em;color:${acc};margin-bottom:7px">NEW THIS SEASON</div>
         ${li.map(x=>`<div class="small" style="color:#ffeedd;line-height:1.45;margin:4px 0">${x[0]} <b style="color:#fff">${x[1]}.</b> ${esc(x[2])}</div>`).join('')}</div>`; })()}
-    <button class="btn store s1btn s1store" style="max-width:360px;margin:0 auto 8px">See the Season ${n} track ▸</button>
-    <button class="btn ghost play s1btn" style="max-width:360px;margin:0 auto">Let's play</button>
+    ${offer?`<button class="btn s1btn s1buy sl-buy${passXmas()?' xmasbuy':' s1store'}" style="max-width:360px;margin:0 auto 8px">${passXmas()?XMAS_HOLLY:''}<span>Buy the Season ${n} Tour Pass · $${TOURPASS.usd.toFixed(2)}</span></button>`:''}
+    <div class="sl-acts${offer?' two':''}"><button class="btn s1btn sl-track${offer?' ghost':' s1store'}">See the Season ${n} track ▸</button>
+    <button class="btn ghost play s1btn">Let's play</button></div>
+    ${owns?'':`<label class="sl-off"><input type="checkbox"${S._slOff?' checked':''}> Don't show me this again</label>`}
     </div></div>`);
-  const close=()=>{
+  // the box is written the moment it changes, so however the popup closes (a button, Escape, the phone's Back) it holds
+  const box=ov.querySelector('.sl-off input');
+  if(box) box.onchange=()=>{ S._slOff=box.checked; seasonLaunchSetOff(n, box.checked); };
+  const done=()=>{ S._slOff=false; };
+  const close=()=>{ done();
     if(S._loginPending && typeof s1LaunchPending==='function' && !s1LaunchPending()){
       S._loginPending=false; S.overlay='login'; render(); return; }
     S.overlay=null; render();
   };
   ov.querySelector('.x').onclick=close; ov.querySelector('.play').onclick=close;
-  ov.querySelector('.store').onclick=()=>{ try{ track('season_launch_track',{season:n}); }catch(e){} S.overlay='tourpass'; render(); };
+  ov.querySelector('.sl-track').onclick=()=>{ done(); try{ track('season_launch_track',{season:n}); }catch(e){} S.overlay='tourpass'; render(); };
+  // the pass's own checkout (a guest gets its sign in sheet first). The popup stays under it until checkout loads.
+  const buy=ov.querySelector('.sl-buy');
+  if(buy) buy.onclick=()=>{ done(); try{ track('season_launch_buy',{season:n}); }catch(e){} beginPassPurchase(); };
   screen.appendChild(ov);
 }
 function overlayS1Launch(screen){
@@ -10627,6 +10700,11 @@ function passThemeNow(){ try{
   if(f) return PASS_THEME_COL[f[1]]?f[1]:null;
   const t=todayKey(), th=(passSeasonDef().themes||[]).find(x=>t>=x.from&&t<=x.to); return th?th.id:null; }catch(e){ return null; } }
 function passThemeCls(){ const t=passThemeNow(); return t?' tpth-'+t:''; }
+// The pass's buy buttons dress for Christmas in a winter season (the owner, 2026-12-04: "Don't do gold, make it look
+// Christmasy"): Christmas red, a deep green edge, snow along the top, a string of lights along the foot and a holly
+// sprig. White type on the red is 5:1 or better. The lights only twinkle when motion is allowed.
+function passXmas(){ const t=passThemeNow(); return t==='frost' || t==='holiday'; }
+const XMAS_HOLLY='<svg class="xholly" viewBox="0 0 26 20" aria-hidden="true" focusable="false"><path d="M12 11C9 5 4 4 1 6c2 0 3 2 2 4 2-1 4 0 4 2 1-1 3-1 5-1z" fill="#2fa65c" stroke="#0c4524" stroke-width="1.1"/><path d="M14 11c3-6 8-7 11-5-2 0-3 2-2 4-2-1-4 0-4 2-1-1-3-1-5-1z" fill="#2fa65c" stroke="#0c4524" stroke-width="1.1"/><circle cx="11" cy="13.5" r="2.6" fill="#ff4048" stroke="#6e0910"/><circle cx="15.5" cy="13.5" r="2.6" fill="#ff4048" stroke="#6e0910"/><circle cx="13.2" cy="16.6" r="2.6" fill="#ff4048" stroke="#6e0910"/><circle cx="10.3" cy="12.6" r=".8" fill="#fff" opacity=".85"/><circle cx="14.8" cy="12.6" r=".8" fill="#fff" opacity=".85"/></svg>';
 // A season's short extra dress (PASS_SEASONS[n].dress, ET day keys): 'christmas', 'newyear' or null. It rides on top of
 // the theme and never replaces it. QA: ?dress=christmas, ?dress=newyear, ?dress=none.
 const PASS_DRESS=['christmas','newyear'];
@@ -16473,12 +16551,32 @@ function ptRow(cls, kick, title, mid, end, go, label){
     <div class="gc-mid">${mid}</div><div class="pt-end">${end||''}${go?'<span class="pt-chev" aria-hidden="true">›</span>':''}</div></${tag}>`);
   if(go) b.onclick=go; return b; }
 function ptTokens(){ try{ return (sbSignedIn() && hasFreeLegends()) ? legendTokensUnused().length : 0; }catch(e){ return 0; } }
+/* The pass's buy banner (the owner, 2026-12-04: "a banner to buy it across the top of this screen that only appears
+   for people who do not have it"). Above the heading on a phone, beside it on a desktop (where the hub may not
+   scroll). Who sees it is passBuyOffer's; one tap is the pass's own checkout (a guest gets its sign in sheet).
+   Its X hides it until the next Eastern day. It never opens anything itself. */
+function ptPassXKey(){ return 'bag_ptpass_x'; }
+function ptPassHidden(){ try{ return LS.get(ptPassXKey(),0)===todayKey(); }catch(e){ return false; } }
+function ptPassBanner(){
+  const offer=passBuyOffer(); if(!offer || ptPassHidden()) return null;
+  const n=passSeason().n, def=passSeasonDef(n), acc=passAcc(), acc2=passAcc2();
+  const el=$(`<div class="pt-pass${passXmas()?' xmasbuy':''}" style="--pp-acc:${acc};--pp-acc2:${acc2}">
+    <button type="button" class="pt-passgo" aria-label="Buy the Season ${n} Tour Pass, $${TOURPASS.usd.toFixed(2)}">
+      <span class="pt-passic" aria-hidden="true">${passXmas()?XMAS_HOLLY:'🎟️'}</span>
+      <span class="pt-passtx"><span class="pt-passk">Season ${n} · ${esc(def.name)}</span><span class="pt-passt">Get the Tour Pass</span></span>
+      <span class="pt-passpr">$${TOURPASS.usd.toFixed(2)} <span aria-hidden="true">›</span></span>
+    </button>
+    <button type="button" class="pt-passx" aria-label="Hide for today">✕</button></div>`);
+  el.querySelector('.pt-passgo').onclick=()=>{ try{ track('protour_pass_banner',{season:n, offer}); }catch(e){} beginPassPurchase(); };
+  el.querySelector('.pt-passx').onclick=()=>{ try{ LS.set(ptPassXKey(),todayKey()); }catch(e){} el.remove(); };
+  return el; }
 function scrProTour(){
   ftStyleOnce();
   const root=$(`<div class="ft ft-hub ft-protour"></div>`), sc=ftScene();
   wlScene(sc,true);
   root.appendChild(sc); root.appendChild(ftTopBar({back:true}));
   const body=$(`<div class="ft-body"><div class="ft-hhead"><h1 class="ft-ht">Pro Tour</h1></div></div>`);
+  const pb=ptPassBanner(); if(pb){ body.insertBefore(pb, body.firstChild); body.classList.add('pt-haspass'); }
   const all=homeModeList(), pick=homeHeroPick(all.filter(m=>['career','daily','spot'].includes(m.id))), pp=ftProPlay();
   const lead=pick?pick.id:'daily', ntok=ptTokens();
   const gold=$(`<button type="button" class="pt-gold"><span class="pt-gv">${esc(pp.verb)}</span><span class="pt-gs">${esc(pp.sub)}</span></button>`); gold.onclick=pp.go;
@@ -17065,9 +17163,25 @@ body.ftmode .topmask{display:none}
 .pt-tools{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px!important;margin:0!important}
 .pt-tools .ft-chipbtn{width:100%;justify-content:flex-start;min-height:48px}
 .ft-protour .ft-ad{margin-top:2px;max-width:none}
+.pt-pass{position:relative;display:flex;align-items:stretch;min-height:46px;border-radius:14px;background:linear-gradient(100deg,color-mix(in srgb,var(--pp-acc) 34%,#0a1324),rgba(10,19,36,.9) 70%);border:1.5px solid var(--pp-acc);box-shadow:0 0 18px color-mix(in srgb,var(--pp-acc) 30%,transparent),inset 0 1px 0 rgba(255,255,255,.14);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);overflow:hidden}
+.pt-passgo{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:5px 8px 5px 10px;background:none;border:0;color:var(--cream);text-align:left;cursor:pointer}
+.pt-passic{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:color-mix(in srgb,var(--pp-acc) 30%,transparent);font-size:17px}
+.pt-passtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.pt-passk{font:800 9.5px var(--body);letter-spacing:1.3px;text-transform:uppercase;color:var(--pp-acc2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt-passt{font:400 19px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;color:#fff;white-space:nowrap}
+.pt-passpr{flex:none;padding:7px 11px;border-radius:10px;background:var(--pp-acc);color:#06121f;font:900 13.5px var(--body);white-space:nowrap}
+.pt-passpr span{font-size:15px}
+.pt-passx{flex:none;width:40px;background:none;border:0;border-left:1px solid color-mix(in srgb,var(--pp-acc) 40%,transparent);color:var(--pp-acc2);font:700 15px var(--body);cursor:pointer}
+.pt-passgo:active{transform:translateY(1px)}
+.pt-passgo:focus-visible,.pt-passx:focus-visible{outline:3px solid var(--pp-acc2);outline-offset:-3px}
+.ft-protour .ft-body.pt-haspass .ft-hhead{margin-top:-4px}
 @media (min-width:900px) and (min-height:560px){
   .ft-protour .ft-body{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);grid-template-areas:"head head" "career lead" "career list" "tools list" "ad ad";column-gap:28px;row-gap:14px;align-content:safe center;padding-left:max(56px,calc((100vw - 1440px) / 2));padding-right:max(56px,calc((100vw - 1440px) / 2))}
   .ft-protour .ft-body.pt-clead{grid-template-areas:"head head" "career list" "tools list" "ad ad"}
+  .ft-protour .ft-body.pt-haspass{grid-template-areas:"head pass" "career lead" "career list" "tools list" "ad ad"}
+  .ft-protour .ft-body.pt-haspass.pt-clead{grid-template-areas:"head pass" "career list" "tools list" "ad ad"}
+  .ft-protour .pt-pass{grid-area:pass;align-self:end;min-height:56px} .ft-protour .pt-passt{font-size:24px} .ft-protour .pt-passk{font-size:10.5px}
+  .ft-protour .ft-body.pt-haspass .ft-hhead{margin-top:2px}
   .ft-protour .ft-hhead{grid-area:head} .ft-protour .pt-lead{grid-area:lead} .ft-protour .pt-career{grid-area:career}
   .ft-protour .pt-list{grid-area:list} .ft-protour .pt-tools{grid-area:tools;align-self:end;grid-template-columns:repeat(4,minmax(0,1fr))} .ft-protour .ft-ad{grid-area:ad}
   .ft-protour .ft-ht{font-size:76px}
@@ -42876,6 +42990,11 @@ function moneyRow(r,pos,you){return $(`<div class="lb ${you?'you':''}" style="gr
 const SB_URL='https://jcrrxqfpdelrmvjuihnm.supabase.co';
 const SB_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpjcnJ4cWZwZGVscm12anVpaG5tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA3OTY5NjIsImV4cCI6MjA5NjM3Mjk2Mn0.wyjoZpa2yRW-l38-KMGqBvEgTlW9v1KheNye7csWAlM';
 let sb=null, sbUser=null, sbUsername=null, sbProfile=null, lbCache={}, _pendingSeason=null;
+// Has the saved session been read yet? Until it has, a signed in player looks like a guest for a moment, so
+// anything that treats guests differently from owners (the pass's buy offers) waits on this. No client (the
+// script failed or is blocked) means nobody can be signed in, so that counts as answered.
+var _sbAuthKnown=false;
+function sbAuthSettled(){ if(_sbAuthKnown) return true; if(sb) return false; return document.readyState!=='loading'; }
 let lbDailyCache={}, lbWeekCache={};   // CS393: Daily / Weekly leaderboard tabs (keyed by day / week-range)
 let _pendingDaily=null, crCache=null, dbCache=null;   // daily-challenge backend (Phase 3)
 let crCacheLegend=null, dbCacheLegend=null;   // Legend-tier course records / board (separate from the human ones above)
@@ -42929,10 +43048,11 @@ function sbInit(){
     // ALWAYS restore a saved session (persistSession keeps it in localStorage) - once you sign in you stay
     // signed in until you physically sign out (sbSignOut clears the token). No "remember me" auto-sign-out:
     // that gate wrongly logged Google users out on every Chrome refresh whenever the flag wasn't set.
-    sb.auth.getSession().then(({data})=>{ sbApply(data&&data.session); }).catch(()=>{});
+    sb.auth.getSession().then(({data})=>{ sbApply(data&&data.session); }).catch(()=>{ _sbAuthKnown=true; try{ render(); }catch(e){} });
   }catch(e){ sb=null; }
 }
 async function sbApply(session){
+  _sbAuthKnown=true;
   S.authPending=false;   // OAuth round-trip resolved (success or not), drop the "finishing" pill
   try{ flushFeedback(); }catch(e){}   // post any feedback queued while offline / before the migration went live (guests too)
   sbUser=(session&&session.user)||null; sbUsername=null; sbProfile=null;
