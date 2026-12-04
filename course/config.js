@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 32,
+  version: 33,
   schema: 1,
 
   shift: {
@@ -214,12 +214,12 @@ export const CONFIG = {
      signing fee on top of the ad. Hiring into a filled job replaces who was there: their training goes with them. */
   recruit: {
     spd: 0.04, att: 0.1, amEnd: 12, pmStart: 14,
-    /* FIVE SKILLS (the owner, 2026-12-04). Four run 1 to 5. Golf is a handicap, 0 to `worst`, lower is better: every
+    /* FIVE SKILLS (the owner, 2026-12-04). Four run 1 to 5. Golf is a handicap, `best` to `worst`, lower is better (below zero is a plus handicap, shown with a +): every
        `per` strokes is a point of golf skill. A better ad finds better golfers (`perQ` strokes a point of ad quality,
        give or take `spread`). `fresh` is the range given to a hire saved before handicaps. Each job leans on two skills
        (economy.staff `skills`): the first sets their pace (`spd` a point), the second how soon they notice (`att`). */
     skills: { hus: { name: 'Hustle' }, foc: { name: 'Focus' }, cha: { name: 'Charm' }, gro: { name: 'Groundskeeping' } },
-    golf: { worst: 30, per: 6, perQ: 2.2, spread: 10, fresh: [10, 28] },
+    golf: { best: -4, worst: 30, per: 6, perQ: 2.2, spread: 10, fresh: [10, 28] },
     /* what a candidate says on their page (the owner's reference, 2026-12-03: one person a page, a line at the foot) */
     hello: ['Thanks for finding me!', 'When do I start?', "I've always wanted to work at a course.", "I'm good with people. Mostly.", "I'll take good care of the place.", 'I can start tomorrow.', 'You will not regret this.', 'I know every rule of golf. Ask me.'],
     methods: [
@@ -386,10 +386,11 @@ export const CONFIG = {
      starts at `start` and climbs `perDay` a day to its cap for your chapter. Each star you are above it
      books `swing` more groups, up to `gain`; each star below it, `swing` fewer, down to `loss`. */
   /* THE TEACHING PRO (the owner, 2026-12-03): a hire with a handicap of `maxHcp` or better can be moved to the job at
-     the Driving Range. Lessons pay `day` dollars every morning, more a level of training (`perLevel`) and a point of
-     charm over 3 (`charm`), and more with the putting green built (`putting`). Training anyone takes `trainHcp`
+     the Driving Range. Lessons pay `day` dollars every morning (by chapter, so they stay near a tenth of a day's takings: the 400 day
+     run, 2026-12-04), more a level of training (`perLevel`) and a point of charm over 3 (`charm`), and more with the
+     putting green built (`putting`). Training anyone takes `trainHcp`
      strokes off their handicap. */
-  pro: { maxHcp: 6, day: 150, perLevel: 0.15, charm: 0.1, putting: 0.25, green: 'putting_green', trainHcp: 1 },
+  pro: { maxHcp: 10, day: { muni: 100, public: 150, semi: 300, club: 400, tour: 450 }, perLevel: 0.15, charm: 0.1, putting: 0.25, green: 'putting_green', trainHcp: 1 },
   /* THE TOWN'S FACES: who speaks on the day's card (story.js), drawn like anyone else. And when a regular's portrait
      smiles or frowns: by how they feel about the course (regulars.love runs 0 to 100). */
   townsfolk: {
