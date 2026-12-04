@@ -41,7 +41,16 @@ const ok = (label, cond, extra) => {
 const D = (await import('./fantasy/draft.js')).default;
 const ACCESS = (await import('./fantasy-access.js')).default;
 const NOW = JSON.parse(fs.readFileSync(path.join(ROOT, 'football/data/fantasy_now.json'), 'utf8'));
-const POOL = JSON.parse(fs.readFileSync(path.join(ROOT, 'football/data', NOW.file), 'utf8'));
+/* `--week N` checks that week's board instead of the pointer's: the whole playoffs (week
+   100) is built beside the round the pointer names, and has to pass the same gate. `--pool
+   FILE` checks a board anywhere on disk (a rehearsal on last season's playoffs). */
+const WEEK_ARG = (() => { const i = process.argv.indexOf('--week'); return i > 0 ? process.argv[i + 1] : ''; })();
+const POOL_ARG = (() => { const i = process.argv.indexOf('--pool'); return i > 0 ? process.argv[i + 1] : ''; })();
+const POOL = JSON.parse(fs.readFileSync(POOL_ARG ? path.resolve(POOL_ARG)
+  : path.join(ROOT, 'football/data', WEEK_ARG ? `weekly_${NOW.season}_w${WEEK_ARG}.json` : NOW.file), 'utf8'));
+/* THE SLOTS THIS BOARD FILLS: a playoff round adds a captain (draft.js reads them off the
+   pool). */
+const SLOTS_ = D.slotsFor(POOL.pool);
 
 /* ================================================================
    THE FLAG, AND THE LIST THAT GOES WITH IT
@@ -174,13 +183,21 @@ const WEEK_CAP = D.capFor(POOL);
       if (ids(cs, 3, 90) !== ids(cs, 3, 140)) differ++;
     }
   }
-  ok('  the two caps deal the SAME board at pick one, which is why the fixture spends',
-    ids({ seed, men: [], ids: [] }, 0, 90) === ids({ seed, men: [], ids: [] }, 0, 140));
-  ok('  and the CAP CHANGES THE BOARD once there is money spent, so this is not only '
-    + 'a refusal at the submit',
-    differ > 0,
-    spent ? `$${D.spent(spent).toFixed(1)}M spent, ${differ} of 20 seeds deal two boards`
-      : 'no roster that leaves room under both caps');
+  /* A PLAYOFF ROUND'S BOARD IS NOT THIS FIXTURE'S. It fills QB, RB, RB first and reads the
+     fourth slot; a round fills a captain first, and a Super Bowl board is two teams, where
+     the wheel already offers everybody at a slot and no cap can change who is drawn. The
+     engine property is proved on the weekly board, which is the same code. */
+  if (SLOTS_ !== D.SLOTS) {
+    console.log('  --  the cap-changes-the-board fixture is the weekly board\'s; this is a round');
+  } else {
+    ok('  the two caps deal the SAME board at pick one, which is why the fixture spends',
+      ids({ seed, men: [], ids: [] }, 0, 90) === ids({ seed, men: [], ids: [] }, 0, 140));
+    ok('  and the CAP CHANGES THE BOARD once there is money spent, so this is not only '
+      + 'a refusal at the submit',
+      differ > 0,
+      spent ? `$${D.spent(spent).toFixed(1)}M spent, ${differ} of 20 seeds deal two boards`
+        : 'no roster that leaves room under both caps');
+  }
   /* And the default is the constant, so a caller that forgets is wrong in the loud
      direction rather than silently drafting somebody else's week. */
   ok('  boardFor with no cap falls back to the constant',
@@ -199,9 +216,11 @@ console.log('\nTHE POOL IS A BOARD, NOT A FILE THAT PARSES');
     POOL.locks_at);
   /* EVERY SLOT HAS TO BE FILLABLE OR THE MODE CANNOT BE PLAYED AT ALL. A pool missing one
      position renders perfectly and strands every draft at the same spin. */
-  for (const pos of [...new Set(D.SLOTS)]) {
+  for (const pos of [...new Set(SLOTS_)]) {
     const n = POOL.pool.filter((p) => p.position === pos).length;
-    ok(`  ${pos}: enough men to fill a board`, n >= D.DRAW, `${n} men`);
+    /* A Super Bowl board has two quarterbacks, so "enough" is a full spin or everybody the
+       wheel can reach there, whichever is fewer. */
+    ok(`  ${pos}: enough men to fill a board`, n >= Math.min(D.DRAW, D.depthFor(POOL.pool, pos)), `${n} men`);
   }
   /* The cap has to cover the cheapest legal lineup with room to make a choice, or the
      reserve floor eats every board and the wheel picks the team. */
@@ -222,11 +241,12 @@ console.log('\nTHE POOL IS A BOARD, NOT A FILE THAT PARSES');
   const clubs = D.clubsIn(POOL.pool);
   ok('  the wheel reads the week\'s own club count', clubs === POOL.clubs_playing,
     clubs + ' against ' + POOL.clubs_playing);
-  for (const pos of [...new Set(D.SLOTS)]) {
-    const starts = D.SLOTS.filter((s) => s === pos).length;
+  for (const pos of [...new Set(SLOTS_)]) {
+    /* A captain can be anybody a club starts, so he reaches the whole lineup's depth. */
+    const starts = pos === 'CPT' ? SLOTS_.length : SLOTS_.filter((s) => s === pos).length;
     const got = D.depthFor(POOL.pool, pos);
     ok(`  ${pos}: the wheel reaches ${got}`,
-      got === Math.min(D.DEPTH, clubs * starts) && got >= D.DRAW,
+      got === Math.min(D.DEPTH, clubs * starts) && got >= Math.min(D.DRAW, clubs),
       `${starts} a club x ${clubs} clubs, capped at ${D.DEPTH}`);
   }
 }
@@ -258,14 +278,15 @@ console.log('\nA DRAFT ALWAYS FINISHES');
     for (let r = 0; r < 400; r++) {
       const c = { seed: (r * 2654435761 + name.length) >>> 0, men: [] };
       const rnd = D.rngOf(c.seed ^ 0x5bf03635);
-      for (let i = 0; i < D.SLOTS.length; i++) {
+      for (let i = 0; i < SLOTS_.length; i++) {
         const board = D.boardFor(POOL.pool, c, i, WEEK_CAP);
         if (!board.length) { stranded++; break; }
         const left = WEEK_CAP - D.spent(c);
         /* AT LEAST ONE MAN ON EVERY BOARD MUST BE SIGNABLE, which is what replaced "every
            man is". A board of five men the cap refuses is the empty screen with no way on
            that the reserve floor exists to prevent, and it renders perfectly. */
-        const can = board.filter((m) => D.canSign(POOL.pool, i, left, m));
+        const can = board.filter((m) => D.canSign(POOL.pool, i, left, m,
+          c.men.map((x) => x.player_id)));
         shown += board.length; grey += board.length - can.length;
         if (name === 'greedy') {
           spShown += board.length; spGrey += board.length - can.length;
@@ -275,14 +296,15 @@ console.log('\nA DRAFT ALWAYS FINISHES');
         c.men.push(BOTS[name](can, rnd));
       }
       runs++;
-      if (c.men.length < D.SLOTS.length) { short++; continue; }
+      if (c.men.length < SLOTS_.length) { short++; continue; }
       worst = Math.max(worst, D.spent(c));
       if (D.spent(c) > WEEK_CAP + 1e-9) over++;
       /* THE SIX ARE SIX DIFFERENT MEN. Both running back slots draw from the same pool, so
          without the exclusion the same man fills them both and the lineup is illegal in a
          way nothing on the screen would show. */
-      const ids = new Set(c.men.map((m) => m.player_id));
-      if (ids.size !== D.SLOTS.length) short++;
+      /* By the PLAYER: a captain and his own row are one man (194 refuses both). */
+      const ids = new Set(c.men.map((m) => D.baseId(m.player_id)));
+      if (ids.size !== SLOTS_.length) short++;
     }
   }
   ok(`${runs} drafts, three ways, none stranded`, !stranded, `${stranded} stranded`);
