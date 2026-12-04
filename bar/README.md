@@ -157,13 +157,20 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 
 ## The people and the look (2026-12-01)
 
-- **People** (`people.js`): rendered toys, like the golf course game's golfers (the owner, 2026-12-04). One rig for
-  everyone, drawn instanced in code: a round bean of a body, one big round head size for all with a simple face
-  (dot eyes with a shine, brows, a button nose, a smile, rosy cheeks), stubby arms with mitten hands, short legs
-  in round shoes, and six hairstyles. Build, height, skin, hair, clothes and sleeves come from each person's
-  `look`; the head is counter-scaled so it never changes size. The legs stride by the distance walked, so feet
-  do not slide. The upper body acts at the same time: a tray while walking, pouring, a sip lifted from the bar,
-  a cheer. Idle people breathe, shift their weight and look about. Nothing is loaded for them.
+- **People** (`people.js`): stylized game characters, drawn in code (the owner, 2026-12-04). One rig for
+  everyone, drawn instanced. The head is one size for all and shaped by `headWarp` (cheeks, chin, a flat face);
+  hair, beards and the face are bent by the same rule (`onHead`, `MH`) so they sit on it. The face has its own
+  joints: each eye (a white, an iris with a pupil and lash line as vertex colours, two shines) squashes to blink;
+  the brows lift and tilt; the mouth is one of four (smile, grin, O, flat line), picked from what the person is
+  doing. Thirteen hairstyles (the first six are the wardrobe's; 3 and 11 are hats over a buzz cut; 12 is shaved),
+  beards, moustaches and glasses. Clothes: the shirt is a lathe profile (`TORSO`), and an outfit is one more mesh
+  laid on it with `frontPatch` and `band` (crew neck, collar and buttons, hoodie, hoops, open jacket), plus cuffs,
+  turn-ups, soles and the apron. Every material has a rim of light in its own colour (`rimmed`). Build, height,
+  skin, hair, eyes, clothes and sleeves come from each person's `look`; the head is counter-scaled so it never
+  changes size. The legs stride by the distance walked, so feet do not slide. The upper body acts at the same
+  time: a tray while walking, pouring, a sip lifted from the bar, a cheer. Idle people breathe, shift their
+  weight and look about. Nothing is loaded for them. An InstancedMesh cannot mirror, so nothing on the face is
+  flipped by a negative scale.
 - **The close-up has no hands or arms** (`pov.js`). The pint stands on the drip tray under the spout, the tap handle pulls itself and the bottle tips itself.
 - **The camera** comes lower on a wide screen (40 degrees, a phone stays at 47) so the room fills it.
 - **Pop-ups** are dark pills and cards you can read over the room, and everything you tap gives a little.

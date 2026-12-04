@@ -3,8 +3,8 @@
  * Every person in the room (you, your staff, the patrons, the morning's visitor) is one posed rig whose
  * parts are drawn as instanced meshes: a handful of draw calls for the whole crowd.
  *
- * THE RIG: hips, a shaped torso, a neck and head with a face, upper and lower arms with hands, thighs,
- * shins and shoes, and a hairstyle. Builds, heights, skin, hair, clothes and sleeves come from the
+ * THE RIG: hips, a shaped torso, a neck and head, a face with its own joints (two eyes, two brows, a mouth),
+ * upper and lower arms with hands, thighs, shins and shoes, and a hairstyle. Builds, heights, skin, hair, clothes and sleeves come from the
  * person's `look` number, so a crowd is varied and the same person always looks the same.
  *
  * THE MOTION: the legs stride by the distance actually walked (no sliding feet), with knees that bend
@@ -12,12 +12,17 @@
  * time: carry a tray while walking, pour, sip a drink, cheer. Standing still breathes and shifts its
  * weight; a drunk sways. All of it is drawing: the sim never reads any of it.
  *
- * THE LOOK (the owner, 2026-12-04: "I like our characters in [the golf course game] better than this game ... Rendered
- * cartoonish style characters"). Toys, like the golf course game's golfers: a round bean of a body, a big round head
- * with a simple face (dot eyes with a shine, brows, a smile, rosy cheeks), stubby arms with round mitten hands,
- * short legs in rounded shoes. They are lit in the studio (look.js) with a soft satin finish, so they read as
- * rendered toys, not flat ones. Every head is the same size; the build, height, hair, skin and clothes come from
- * the look, so no two are alike. Drawn here in code: nothing to load. */
+ * THE LOOK (the owner, 2026-12-04: "Rendered cartoonish style characters", then "make them as detailed and stylized
+ * as real video games do"). Stylized characters, drawn here in code: nothing to load.
+ *   The head is shaped (full cheeks, a chin, a flat face), never a ball, and every head is the same size.
+ *   The eyes are real eyes: a white, an iris in the person's own colour, a pupil, a lash line and two shines.
+ *   They blink. The brows and the mouth move with what the person is doing: a grin with teeth for a wave or a
+ *   cheer, happy shut eyes for a cheer, an O for talking and sipping, heavy lids when sloppy.
+ *   Hair is sculpted: a cap that follows the skull plus chunky tufts. Thirteen styles, beards, moustaches, glasses.
+ *   Clothes have detail: crew necks, collars with buttons, hoodies, hoops, open jackets, cuffs, turn-ups,
+ *   trainers on a pale sole, an apron with a bib and a pocket.
+ *   Every surface has a soft rim of light in its own colour, and they are lit in the studio (look.js).
+ * The build, height, hair, skin, eyes and clothes come from the look, so no two are alike. */
 
 /* the people are drawn in code, so they are ready at once (snap.js asks before it draws a portrait) */
 export const peopleReady = () => true;
@@ -29,20 +34,22 @@ export function createPeople(THREE, scene, opt) {
   /* ---------------------------------------------------------------- geometry */
   /* join a few small shapes into one geometry (non-indexed), each placed by its own matrix */
   function merge(list) {
-    const pos = [], nor = [];
-    const m3 = new THREE.Matrix3(), v = new THREE.Vector3();
-    for (const [g0, m] of list) {
+    const pos = [], nor = [], colr = [], tint = list.some(e => e[2] != null);
+    const m3 = new THREE.Matrix3(), v = new THREE.Vector3(), c = new THREE.Color();
+    for (const [g0, m, hex] of list) {
       const g = g0.index ? g0.toNonIndexed() : g0;
-      m3.getNormalMatrix(m);
+      m3.getNormalMatrix(m); c.setHex(hex != null ? hex : 0xffffff);
       const p = g.attributes.position, n = g.attributes.normal;
       for (let i = 0; i < p.count; i++) {
         v.fromBufferAttribute(p, i).applyMatrix4(m); pos.push(v.x, v.y, v.z);
         v.fromBufferAttribute(n, i).applyMatrix3(m3).normalize(); nor.push(v.x, v.y, v.z);
+        if (tint) colr.push(c.r, c.g, c.b);
       }
     }
     const out = new THREE.BufferGeometry();
     out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    if (tint) out.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3));
     return out;
   }
   const M = (x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
@@ -50,83 +57,224 @@ export function createPeople(THREE, scene, opt) {
   const limb = (r, len) => { const g = new THREE.CapsuleGeometry(r, len, 3, 8); g.translate(0, -len / 2, 0); return g; };
   const sph = (r, w = 12, h = 8) => new THREE.SphereGeometry(r, w, h);
 
-  const HEAD_R = 0.27;   // one head size for everyone: big and round, about a third of the figure
-  const FY = 0.27, FZ = HEAD_R * 0.93;   // the face's centre on the front of the head
-  const G = {
-    /* the body: a round bean from the hips to the shoulders, a little flat front to back */
-    torso: (() => {
-      const pts = [[0.0, 0.0], [0.02, 0.17], [0.1, 0.235], [0.24, 0.255], [0.36, 0.245], [0.45, 0.21], [0.51, 0.13], [0.53, 0.0]].map(([y, r]) => new THREE.Vector2(r, y));
-      const g = new THREE.LatheGeometry(pts, 20); g.scale(1, 1, 0.84); return g;
-    })(),
-    pelvis: merge([[sph(0.2, 14, 10), M(0, 0, 0, 1.05, 0.7, 0.86)]]),
-    /* the head: a big ball, a button nose and ears, all skin, sat on a short neck */
-    head: merge([
-      [sph(HEAD_R, 24, 18), M(0, HEAD_R + 0.02, 0, 1, 0.96, 0.98)],
-      [new THREE.CylinderGeometry(0.07, 0.08, 0.08, 10), M(0, 0.02, 0)],
-      [sph(0.034, 10, 8), M(0, FY - 0.05, FZ + 0.012, 1.1, 0.9, 0.9)],
-      [sph(0.05, 10, 8), M(-HEAD_R + 0.01, HEAD_R, -0.01, 0.5, 0.9, 0.75)], [sph(0.05, 10, 8), M(HEAD_R - 0.01, HEAD_R, -0.01, 0.5, 0.9, 0.75)],
-    ]),
-    /* the face, drawn dark: tall dot eyes and a smile */
-    face: merge([
-      [sph(0.036, 12, 10), M(-0.088, FY + 0.03, FZ - 0.012, 0.85, 1.25, 0.5)], [sph(0.036, 12, 10), M(0.088, FY + 0.03, FZ - 0.012, 0.85, 1.25, 0.5)],
-      [new THREE.TorusGeometry(0.045, 0.01, 6, 14, Math.PI), M(0, FY - 0.075, FZ - 0.012, 1, 0.75, 1, -0.25, 0, Math.PI)],
-    ]),
-    /* the shine in each eye */
-    shine: merge([[sph(0.012, 8, 6), M(-0.078, FY + 0.05, FZ + 0.004)], [sph(0.012, 8, 6), M(0.098, FY + 0.05, FZ + 0.004)]]),
-    /* rosy cheeks, just proud of the skin */
-    cheeks: merge([[sph(0.04, 10, 8), M(-0.15, FY - 0.045, FZ - 0.042, 1, 0.62, 0.35, 0, -0.55, 0)], [sph(0.04, 10, 8), M(0.15, FY - 0.045, FZ - 0.042, 1, 0.62, 0.35, 0, 0.55, 0)]]),
-    brows: merge([[new THREE.CapsuleGeometry(0.011, 0.045, 2, 6), M(-0.09, FY + 0.105, FZ - 0.04, 1, 1, 1, -0.2, 0, Math.PI / 2 + 0.12)], [new THREE.CapsuleGeometry(0.011, 0.045, 2, 6), M(0.09, FY + 0.105, FZ - 0.04, 1, 1, 1, -0.2, 0, Math.PI / 2 - 0.12)]]),
-    /* stubby arms and round mitten hands */
-    upperArm: limb(0.078, 0.13), foreArm: limb(0.072, 0.11), hand: merge([[sph(0.082, 12, 10), M(0, -0.04, 0.005, 0.95, 1, 0.85)]]),
-    /* short legs in round toy shoes */
-    thigh: limb(0.105, 0.2), shin: limb(0.095, 0.2),
-    shoe: merge([[new THREE.CapsuleGeometry(0.085, 0.1, 4, 10), M(0, -0.05, 0.045, 1.1, 0.95, 0.85, Math.PI / 2, 0, 0)]]),
-    apron: merge([[new THREE.BoxGeometry(0.36, 0.3, 0.03), M(0, -0.14, 0, 1, 1, 1, -0.12)]]),
+  const HEAD_R = 0.27;   // one head size for everyone: big, about a third of the figure
+  const R0 = HEAD_R, HY = HEAD_R + 0.02;   // the head's centre over the neck joint
+  /* THE HEAD'S SHAPE: not a ball. Full cheeks low down, a chin that tapers, a flatter face, a taller crown. Hair,
+     beards and everything on the face are bent by the same rule, so they sit on it. */
+  const sm = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+  function warpPoint(v, R) {
+    const ny = v.y / R;
+    if (ny < 0) {
+      const d = (ny + 0.28) / 0.25;
+      v.x *= (1 - 0.2 * sm((-ny - 0.35) / 0.65)) * (1 + 0.07 * Math.exp(-d * d));
+      v.z *= 1 - 0.1 * sm((-ny - 0.5) / 0.5); v.y *= 0.95;
+    } else v.y *= 1.03;
+    if (v.z > 0) v.z *= 0.95;
+    return v;
+  }
+  function headWarp(g, R) {
+    const p = g.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) { warpPoint(v.fromBufferAttribute(p, i), R); p.setXYZ(i, v.x, v.y, v.z); }
+    g.computeVertexNormals(); return g;
+  }
+  /* a point on the head: `ax` round from the nose, `ay` up from the eye line, `out` proud of the skin */
+  function onHead(ax, ay, out = 0) {
+    const d = new THREE.Vector3(Math.sin(ax) * Math.cos(ay), Math.sin(ay), Math.cos(ax) * Math.cos(ay));
+    const v = warpPoint(d.clone().multiplyScalar(R0), R0).addScaledVector(d, out); v.y += HY; return v;
+  }
+  /* a matrix that lays a shape on the head there, facing out */
+  const MH = (ax, ay, out, sx = 1, sy = 1, sz = 1, rz = 0) => new THREE.Matrix4().compose(onHead(ax, ay, out), new THREE.Quaternion().setFromEuler(new THREE.Euler(-ay, ax, rz, 'YXZ')), new THREE.Vector3(sx, sy, sz));
+  const seat = (node, ax, ay, out) => { node.position.copy(onHead(ax, ay, out)); node.rotation.set(-ay, ax, 0, 'YXZ'); };
+
+  /* THE BODY'S SHAPE: the shirt, hips to shoulders, as a profile turned on a lathe and a little flat front to back */
+  const TORSO = [[-0.1, 0.185], [-0.09, 0.206], [0.04, 0.214], [0.2, 0.23], [0.33, 0.238], [0.41, 0.216], [0.47, 0.165], [0.505, 0.11], [0.525, 0.078]], TZ = 0.82;
+  const torsoR = (y) => { for (let i = 1; i < TORSO.length; i++) if (y <= TORSO[i][0]) { const [y0, r0] = TORSO[i - 1], [y1, r1] = TORSO[i]; return r0 + (r1 - r0) * Math.max(0, (y - y0) / (y1 - y0)); } return TORSO[TORSO.length - 1][1]; };
+  /* a patch of cloth lying on the front of the shirt: from y0 to y1, as wide as half(y) each side */
+  function frontPatch(half, y0, y1, off = 0.008, nx = 6, ny = 6) {
+    const pos = [], idx = [];
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+      const y = y0 + (y1 - y0) * j / ny, r = torsoR(Math.max(y, -0.03)), x = Math.min(r * 0.97, half(y)) * (i / nx * 2 - 1);
+      pos.push(x, y, TZ * Math.sqrt(Math.max(0, r * r - x * x)) + off);
+    }
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, b, d, a, d, c); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  }
+  /* a band right round the shirt at a height */
+  const band = (y, tube, fat = 2.4) => [new THREE.TorusGeometry(torsoR(y) - 0.006, tube, 6, 24), M(0, y, 0, 1, 1, TZ, Math.PI / 2, 0, 0).multiply(new THREE.Matrix4().makeScale(1, 1, fat))];
+  /* a limb that tapers: round at the joint, slimmer at the far end, hanging down */
+  const taper = (r1, r2, len) => {
+    const pts = []; for (let i = 0; i <= 5; i++) { const a = i / 5 * Math.PI / 2; pts.push(new THREE.Vector2(Math.sin(a) * r1, Math.cos(a) * r1)); }
+    for (let i = 0; i <= 5; i++) { const a = i / 5 * Math.PI / 2; pts.push(new THREE.Vector2(Math.cos(a) * r2, -len - Math.sin(a) * r2)); }
+    return new THREE.LatheGeometry(pts.reverse(), 12);
   };
-  /* hairstyles, each drawn over the same head */
-  const R0 = HEAD_R, HY = HEAD_R + 0.02;
-  const cap = (r, f = 0.55) => new THREE.SphereGeometry(r, 20, 10, 0, TAU, 0, Math.PI * f);
+  const I4 = new THREE.Matrix4();
+  const WHITE = 0xffffff, INK = 0x1a110e;
+
+  const G = {
+    torso: (() => { const g = new THREE.LatheGeometry(TORSO.map(([y, r]) => new THREE.Vector2(r, y)), 24); g.scale(1, 1, TZ); return g; })(),
+    pelvis: merge([[sph(0.2, 14, 10), M(0, -0.03, 0, 1.01, 0.62, 0.8)]]),
+    /* the head: the shaped skull, a neck, a button nose and ears */
+    head: merge([
+      [headWarp(sph(R0, 32, 22), R0), M(0, HY, 0)],
+      [new THREE.CylinderGeometry(0.07, 0.085, 0.1, 12), M(0, 0.02, 0)],
+      [sph(0.034, 10, 8), MH(0, -0.25, 0.006, 1.1, 0.85, 0.95)],
+      [sph(0.052, 10, 8), M(-R0 * 1.02, HY - 0.02, -0.015, 0.42, 0.92, 0.7)], [sph(0.052, 10, 8), M(R0 * 1.02, HY - 0.02, -0.015, 0.42, 0.92, 0.7)],
+    ]),
+    /* AN EYE, drawn flat on its own joint so it can blink: the white, then the iris (the person's colour) with its
+       pupil and the lash line over the top, then two shines */
+    eyeWhite: merge([[sph(1, 16, 12), M(0, 0, -0.004, 0.056, 0.068, 0.02)]]),
+    eye: merge([
+      [sph(1, 16, 10), M(0, -0.006, 0.01, 0.04, 0.045, 0.012), WHITE],
+      [sph(1, 12, 8), M(0, -0.006, 0.017, 0.021, 0.025, 0.008), INK],
+      [new THREE.TorusGeometry(0.057, 0.0075, 6, 18, Math.PI), M(0, -0.004, 0.012, 1, 1.2, 1), INK],
+      [sph(0.0075, 6, 6), M(0.057, -0.004, 0.012), INK], [sph(0.0075, 6, 6), M(-0.057, -0.004, 0.012), INK],
+    ]),
+    shine: merge([[sph(0.013, 8, 6), M(-0.015, 0.016, 0.03)], [sph(0.006, 6, 5), M(0.014, -0.022, 0.03)]]),
+    brow: merge([[new THREE.CapsuleGeometry(0.0125, 0.06, 3, 8), M(0, 0, 0, 1, 1, 0.55, 0, 0, Math.PI / 2)]]),
+    /* MOUTHS, on their own joint: a smile, an open grin with teeth and a tongue, a little O, a flat line */
+    mouths: [
+      merge([[new THREE.TorusGeometry(0.05, 0.0095, 6, 16, Math.PI), M(0, 0.02, 0, 1, 0.72, 1, 0, 0, Math.PI), INK], [sph(0.0095, 6, 6), M(-0.05, 0.02, 0), INK], [sph(0.0095, 6, 6), M(0.05, 0.02, 0), INK]]),
+      merge([[new THREE.CircleGeometry(0.056, 20, Math.PI, Math.PI), M(0, 0.022, 0.002, 1, 1.05, 1), 0x3a1016], [new THREE.BoxGeometry(0.084, 0.016, 0.006), M(0, 0.014, 0.004), 0xfdf8f0],
+        [sph(1, 10, 8), M(0, -0.022, 0.003, 0.03, 0.016, 0.005), 0xe8707a], [new THREE.CapsuleGeometry(0.007, 0.112, 2, 6), M(0, 0.023, 0.003, 1, 1, 0.6, 0, 0, Math.PI / 2), INK]]),
+      merge([[sph(1, 12, 8), M(0, 0, 0, 0.024, 0.028, 0.006), 0x3a1016]]),
+      merge([[new THREE.CapsuleGeometry(0.008, 0.05, 2, 6), M(0, 0, 0, 1, 1, 0.6, 0, 0, Math.PI / 2), INK]]),
+    ],
+    cheeks: merge([[sph(0.045, 10, 8), MH(-0.72, -0.33, -0.012, 1, 0.6, 0.3)], [sph(0.045, 10, 8), MH(0.72, -0.33, -0.012, 1, 0.6, 0.3)]]),
+    /* a beard that hugs the jaw, and a moustache */
+    beard: (() => { const g = headWarp(new THREE.SphereGeometry(R0 * 1.035, 24, 8, Math.PI / 2 - 1.75, 3.5, Math.PI * 0.64, Math.PI * 0.36), R0 * 1.035); return merge([[g, M(0, HY, 0.006)], [sph(0.05, 10, 8), MH(-0.95, -0.28, 0.0, 0.5, 1.5, 0.3)], [sph(0.05, 10, 8), MH(0.95, -0.28, 0.0, 0.5, 1.5, 0.3)]]); })(),
+    stache: merge([[sph(1, 10, 8), MH(-0.11, -0.33, 0.008, 0.042, 0.017, 0.014, 0.3)], [sph(1, 10, 8), MH(0.11, -0.33, 0.008, 0.042, 0.017, 0.014, -0.3)]]),
+    /* glasses: two round frames, a bridge and the arms back to the ears */
+    glasses: merge([
+      [new THREE.TorusGeometry(0.068, 0.008, 6, 20), MH(-0.4, -0.07, 0.03)], [new THREE.TorusGeometry(0.068, 0.008, 6, 20), MH(0.4, -0.07, 0.03)],
+      [new THREE.CapsuleGeometry(0.007, 0.05, 2, 6), MH(0, -0.05, 0.036, 1, 1, 1, Math.PI / 2)],
+      [new THREE.CapsuleGeometry(0.006, 0.2, 2, 6), M(-R0 * 0.99, HY - 0.012, 0.1, 1, 1, 1, Math.PI / 2)], [new THREE.CapsuleGeometry(0.006, 0.2, 2, 6), M(R0 * 0.99, HY - 0.012, 0.1, 1, 1, 1, Math.PI / 2)],
+    ]),
+    /* arms: a sleeve with its hem, a forearm, a mitten with a thumb, a cuff for long sleeves */
+    upperArm: merge([[taper(0.086, 0.078, 0.13), I4], [new THREE.TorusGeometry(0.074, 0.011, 6, 14), M(0, -0.14, 0, 1, 1, 1, Math.PI / 2).multiply(new THREE.Matrix4().makeScale(1, 1, 1.6))]]),
+    foreArm: taper(0.072, 0.064, 0.11),
+    hand: merge([[sph(0.08, 12, 10), M(0, -0.04, 0.005, 0.92, 1, 0.8)], [sph(0.034, 8, 8), M(0, -0.03, 0.066, 0.9, 1.35, 1, 0.5)]]),
+    cuff: merge([[new THREE.TorusGeometry(0.062, 0.016, 6, 14), M(0, 0.012, 0, 1, 1, 1, Math.PI / 2).multiply(new THREE.Matrix4().makeScale(1, 1, 1.5))]]),
+    /* legs: tapered trousers with a turn-up, and a trainer on a pale sole */
+    thigh: taper(0.112, 0.1, 0.2),
+    shin: merge([[taper(0.1, 0.09, 0.2), I4], [new THREE.TorusGeometry(0.086, 0.013, 6, 14), M(0, -0.205, 0, 1, 1, 1, Math.PI / 2).multiply(new THREE.Matrix4().makeScale(1, 1, 1.6))]]),
+    shoe: merge([[new THREE.CapsuleGeometry(0.084, 0.11, 4, 10), M(0, -0.042, 0.052, 1.06, 1, 1, Math.PI / 2).multiply(new THREE.Matrix4().makeScale(1, 1, 0.8))]]),
+    sole: merge([[new THREE.CapsuleGeometry(0.088, 0.11, 4, 10), M(0, -0.096, 0.052, 1.06, 1, 1, Math.PI / 2).multiply(new THREE.Matrix4().makeScale(1, 1, 0.24))]]),
+    /* WHAT THEY WEAR over the shirt: a crew neck, a collar with buttons, a hood and pocket, hoops, an open front */
+    outfits: [
+      merge([[new THREE.TorusGeometry(0.086, 0.017, 6, 18), M(0, 0.512, 0, 1, 1, 0.9, Math.PI / 2)]]),
+      merge([
+        [new THREE.BoxGeometry(0.1, 0.055, 0.022), M(-0.052, 0.487, TZ * torsoR(0.487) - 0.004, 1, 1, 1, -0.75, 0.25, 0.55), WHITE], [new THREE.BoxGeometry(0.1, 0.055, 0.022), M(0.052, 0.487, TZ * torsoR(0.487) - 0.004, 1, 1, 1, -0.75, -0.25, -0.55), WHITE],
+        [new THREE.TorusGeometry(0.084, 0.016, 6, 18, Math.PI), M(0, 0.515, 0, 1, 1, 0.9, Math.PI / 2, 0, 0), WHITE],
+        [frontPatch(() => 0.02, -0.02, 0.46, 0.006, 2, 8), I4, WHITE],
+        ...[0.12, 0.23, 0.34].map(y => [sph(0.012, 8, 6), M(0, y, TZ * torsoR(y) + 0.012, 1, 1, 0.6), 0x2a2420]),
+      ]),
+      merge([
+        [new THREE.TorusGeometry(0.115, 0.05, 8, 16, Math.PI * 1.25), M(0, 0.5, -0.02, 1, 1, 0.75, Math.PI / 2, 0, Math.PI * 0.875)],
+        [frontPatch(() => 0.115, 0.03, 0.17, 0.012, 6, 3), I4],
+        [new THREE.CapsuleGeometry(0.006, 0.09, 2, 5), M(-0.035, 0.42, TZ * torsoR(0.42) + 0.006, 1, 1, 1, -0.3)], [new THREE.CapsuleGeometry(0.006, 0.09, 2, 5), M(0.035, 0.42, TZ * torsoR(0.42) + 0.006, 1, 1, 1, -0.3)],
+      ]),
+      merge([band(0.08, 0.012), band(0.19, 0.012), band(0.3, 0.012)]),
+      merge([
+        [frontPatch((y) => 0.014 + Math.max(0, y - 0.02) * 0.19, -0.08, 0.5, 0.007, 4, 8), I4],
+      ]),
+    ],
+    /* the apron: a bib on its neck strap, a skirt to the thighs, a pocket */
+    apron: merge([
+      [frontPatch(() => 0.115, 0.1, 0.41, 0.014, 6, 5), I4], [frontPatch(() => 0.2, -0.2, 0.11, 0.016, 8, 4), I4],
+      [frontPatch(() => 0.075, -0.1, 0.01, 0.024, 4, 2), I4],
+      [new THREE.CapsuleGeometry(0.009, 0.14, 2, 5), M(-0.085, 0.455, TZ * torsoR(0.455) + 0.004, 1, 1, 1, -0.55, 0, -0.35)], [new THREE.CapsuleGeometry(0.009, 0.14, 2, 5), M(0.085, 0.455, TZ * torsoR(0.455) + 0.004, 1, 1, 1, -0.55, 0, 0.35)],
+      band(0.1, 0.014, 1.4),
+    ]),
+  };
+
+  /* HAIR. Each style is a cap that follows the skull, tipped back so the hairline is high in front and low behind,
+     with chunky tufts for the fringe and the shape. `null` is a shaved head. */
+  const shell = (s, f, tilt) => { const g = new THREE.SphereGeometry(R0 * s, 28, 12, 0, TAU, 0, Math.PI * f); g.rotateX(tilt); return [headWarp(g, R0 * s), M(0, HY, 0)]; };
+  const tuft = (ax, ay, out, sx, sy, sz, rz = 0) => [sph(1, 10, 8), MH(ax, ay, out, sx, sy, sz, rz)];
+  const blob = (x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => [sph(1, 12, 10), M(x, HY + y, z, sx, sy, sz, rx, ry, rz)];
+  const fringe = (lean) => [-0.62, -0.22, 0.2, 0.6].map((ax, i) => tuft(ax + lean * 0.1, 0.5 - Math.abs(ax) * 0.12, 0.012, 0.085, 0.052, 0.045, lean * (0.35 + i * 0.05)));
   const HAIR = [
-    /* short */ merge([[cap(R0 + 0.02, 0.5), M(0, HY + 0.02, -0.03, 1, 1.03, 1.04, -0.08)]]),
-    /* long, past the shoulders */ merge([[cap(R0 + 0.024, 0.56), M(0, HY + 0.015, -0.03, 1.02, 1.05, 1.05, -0.06)], [new THREE.CapsuleGeometry(0.2, 0.16, 4, 12), M(0, HY - 0.14, -0.1, 1.2, 1, 0.6)]]),
-    /* a bun */ merge([[cap(R0 + 0.018, 0.5), M(0, HY + 0.02, -0.03, 1, 1.03, 1.04, -0.08)], [sph(0.1, 12, 10), M(0, HY + 0.27, -0.12)]]),
-    /* a cap, brim forward */ merge([[cap(R0 + 0.026, 0.48), M(0, HY + 0.02, 0, 1, 0.92, 1.02)], [new THREE.CylinderGeometry(0.2, 0.2, 0.022, 16, 1, false, -Math.PI / 2, Math.PI), M(0, HY + 0.07, 0.15, 1, 1, 1.15, 0.08)]]),
-    /* buzzed, close to the head */ merge([[cap(R0 + 0.008, 0.46), M(0, HY + 0.02, -0.02, 1, 1.02, 1.02, -0.1)]]),
-    /* curly: a cloud of little balls */ merge([...Array.from({ length: 13 }, (_, i) => { const a = i / 13 * TAU, b = (i % 3) * 0.25 + 0.2; return [sph(0.09, 10, 8), M(Math.sin(a) * R0 * Math.cos(b), HY + 0.05 + R0 * Math.sin(b) * 0.85, Math.cos(a) * R0 * Math.cos(b) - 0.05)]; }), [cap(R0 + 0.016, 0.5), M(0, HY + 0.02, -0.03, 1, 1.03, 1.03, -0.08)]]),
+    /* 0 short, a textured crop */ merge([shell(1.06, 0.52, -0.5), ...fringe(1)]),
+    /* 1 long, past the shoulders */ merge([shell(1.06, 0.58, -0.44), blob(0, -0.17, -0.13, 0.255, 0.27, 0.13), blob(-0.238, -0.11, 0.05, 0.06, 0.18, 0.075), blob(0.238, -0.11, 0.05, 0.06, 0.18, 0.075),
+      tuft(-0.36, 0.5, 0.012, 0.13, 0.055, 0.05, 0.5), tuft(0.36, 0.5, 0.012, 0.13, 0.055, 0.05, -0.5)]),
+    /* 2 a bun */ merge([shell(1.045, 0.52, -0.5), blob(0, 0.31, -0.07, 0.105, 0.1, 0.105), [new THREE.TorusGeometry(0.06, 0.018, 6, 12), M(0, HY + 0.24, -0.06, 1, 1, 1, Math.PI / 2 - 0.2)], tuft(-0.3, 0.5, 0.01, 0.12, 0.05, 0.045, 0.45), tuft(0.34, 0.5, 0.01, 0.1, 0.05, 0.045, -0.4)]),
+    /* 3 a cap, brim forward */ merge([shell(1.09, 0.5, -0.24), blob(0, 0.095, 0.3, 0.185, 0.016, 0.15, 0.14), blob(0, 0.3, 0, 0.026, 0.016, 0.026)]),
+    /* 4 buzzed, close to the head */ merge([shell(1.02, 0.5, -0.5)]),
+    /* 5 curly: a cloud of curls */ merge([shell(1.03, 0.5, -0.5),
+      ...Array.from({ length: 9 }, (_, i) => { const ax = (i - 4) / 4 * 2.9; return tuft(ax, 0.58 - Math.abs(ax) * 0.12, 0.03, 0.092, 0.092, 0.08); }),
+      ...Array.from({ length: 7 }, (_, i) => tuft(i / 7 * TAU + 0.3, 1.02, 0.03, 0.098, 0.09, 0.08)), tuft(0, 1.5, 0.03, 0.1, 0.1, 0.08),
+      ...Array.from({ length: 5 }, (_, i) => tuft(Math.PI + (i - 2) * 0.5, 0.25, 0.03, 0.09, 0.09, 0.075))]),
+    /* 6 a quiff, swept up */ merge([shell(1.04, 0.52, -0.5), blob(0.01, 0.225, 0.13, 0.17, 0.1, 0.12, -0.55)]),
+    /* 7 a bob with a fringe */ merge([shell(1.07, 0.5, -0.46), blob(-0.252, -0.075, -0.02, 0.07, 0.165, 0.15), blob(0.252, -0.075, -0.02, 0.07, 0.165, 0.15), blob(0, -0.085, -0.185, 0.24, 0.175, 0.1),
+      tuft(-0.3, 0.46, 0.014, 0.1, 0.06, 0.045, 0.1), tuft(0, 0.47, 0.014, 0.1, 0.06, 0.045), tuft(0.3, 0.46, 0.014, 0.1, 0.06, 0.045, -0.1)]),
+    /* 8 a ponytail */ merge([shell(1.045, 0.52, -0.5), [taper(0.075, 0.03, 0.3), M(0, HY + 0.13, -0.27, 1, 1, 0.8, -0.55)], blob(0, 0.14, -0.25, 0.05, 0.04, 0.05), tuft(-0.25, 0.5, 0.012, 0.15, 0.055, 0.05, 0.4), tuft(0.4, 0.48, 0.01, 0.08, 0.05, 0.045, -0.5)]),
+    /* 9 a side part with a swoop */ merge([shell(1.05, 0.52, -0.5), tuft(-0.2, 0.52, 0.03, 0.2, 0.075, 0.07, 0.42), tuft(0.62, 0.42, 0.008, 0.06, 0.07, 0.04, -0.3)]),
+    /* 10 an afro */ merge([blob(0, 0.12, -0.09, 0.335, 0.32, 0.325), shell(1.03, 0.5, -0.5)]),
+    /* 11 a beanie with a turn-up and a bobble */ merge([shell(1.1, 0.55, -0.32), [new THREE.TorusGeometry(R0 * 1.08, 0.035, 8, 24), M(0, HY + 0.035, -0.012, 1, 1.04, 1.5, Math.PI / 2 - 0.32)], blob(0, 0.335, -0.02, 0.06, 0.06, 0.06)]),
+    /* 12 shaved */ null,
   ];
+  const HATS = new Set([3, 11]), SOFT = new Set([1, 2, 7, 8]);   // a hat takes the outfit's colour over a buzz cut; these styles go without a beard
 
   /* ---------------------------------------------------------------- the instanced parts */
-  const mat = (o) => new THREE.MeshStandardMaterial({ roughness: 0.55, ...o });   // a soft satin finish under the studio light: a rendered toy
-  const part = (geo, m, n) => { const x = new THREE.InstancedMesh(geo, m, n); x.castShadow = true; x.count = 0; x.frustumCulled = false; scene.add(x); return x; };
-  const P = {
-    torso: part(G.torso, mat({ roughness: 0.85 }), MAXF), pelvis: part(G.pelvis, mat({ roughness: 0.85 }), MAXF),
-    head: part(G.head, mat({ roughness: 0.5 }), MAXF), face: part(G.face, mat({ color: 0x1a110e, roughness: 0.25 }), MAXF), brows: part(G.brows, mat({ roughness: 0.9 }), MAXF),
-    shine: part(G.shine, new THREE.MeshBasicMaterial({ color: 0xffffff }), MAXF), cheeks: part(G.cheeks, mat({ color: 0xf08a7a, roughness: 0.7, transparent: true, opacity: 0.6, depthWrite: false }), MAXF),
-    upperArm: part(G.upperArm, mat({ roughness: 0.85 }), MAXF * 2), foreArm: part(G.foreArm, mat({ roughness: 0.75 }), MAXF * 2), hand: part(G.hand, mat({ roughness: 0.55 }), MAXF * 2),
-    thigh: part(G.thigh, mat({ roughness: 0.85 }), MAXF * 2), shin: part(G.shin, mat({ roughness: 0.85 }), MAXF * 2), shoe: part(G.shoe, mat({ roughness: 0.5 }), MAXF * 2),
-    apron: part(G.apron, mat({ color: 0x1b1b1b, roughness: 0.9 }), 8),
+  /* A RIM OF LIGHT: every surface glows a little in its own colour where it turns away from the eye, the soft edge a
+     rendered character has. Free on a phone: one more term in the shader. */
+  const rimmed = (m, k = 0.55) => {
+    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 3.0) * ' + k.toFixed(2) + ';'); };
+    m.customProgramCacheKey = () => 'rim' + k; return m;
   };
-  const hairParts = HAIR.map(g => part(g, mat({ roughness: 0.9 }), MAXF));
-  const counts = new Map(); [...Object.values(P), ...hairParts].forEach(m => counts.set(m, 0));
+  const mat = (o) => rimmed(new THREE.MeshStandardMaterial({ roughness: 0.55, ...o }));   // a soft satin finish under the studio light: a rendered toy
+  const inked = () => new THREE.MeshStandardMaterial({ roughness: 0.35, vertexColors: true });
+  const part = (geo, m, n, shadow = true) => { const x = new THREE.InstancedMesh(geo, m, n); x.castShadow = shadow; x.count = 0; x.frustumCulled = false; scene.add(x); return x; };
+  const P = {
+    torso: part(G.torso, mat({ roughness: 0.85, side: THREE.DoubleSide }), MAXF), pelvis: part(G.pelvis, mat({ roughness: 0.85 }), MAXF),
+    head: part(G.head, mat({ roughness: 0.5 }), MAXF),
+    eyeWhite: part(G.eyeWhite, new THREE.MeshStandardMaterial({ color: 0xfbf7f0, roughness: 0.3, emissive: 0xfbf7f0, emissiveIntensity: 0.32 }), MAXF * 2, false),
+    eye: part(G.eye, new THREE.MeshStandardMaterial({ roughness: 0.2, vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0.04 }), MAXF * 2, false),
+    shine: part(G.shine, new THREE.MeshBasicMaterial({ color: 0xffffff }), MAXF * 2, false),
+    brow: part(G.brow, mat({ roughness: 0.9 }), MAXF * 2, false),
+    cheeks: part(G.cheeks, new THREE.MeshStandardMaterial({ color: 0xf0806e, roughness: 0.7, transparent: true, opacity: 0.5, depthWrite: false }), MAXF, false),
+    beard: part(G.beard, mat({ roughness: 0.95 }), MAXF, false), stache: part(G.stache, mat({ roughness: 0.95 }), MAXF, false),
+    glasses: part(G.glasses, new THREE.MeshStandardMaterial({ color: 0x1c1a1e, roughness: 0.3, metalness: 0.4 }), MAXF, false),
+    upperArm: part(G.upperArm, mat({ roughness: 0.85 }), MAXF * 2), foreArm: part(G.foreArm, mat({ roughness: 0.75 }), MAXF * 2), hand: part(G.hand, mat({ roughness: 0.55 }), MAXF * 2),
+    cuff: part(G.cuff, mat({ roughness: 0.85 }), MAXF * 2, false),
+    thigh: part(G.thigh, mat({ roughness: 0.85 }), MAXF * 2), shin: part(G.shin, mat({ roughness: 0.85 }), MAXF * 2), shoe: part(G.shoe, mat({ roughness: 0.5 }), MAXF * 2),
+    sole: part(G.sole, mat({ color: 0xefe9df, roughness: 0.6 }), MAXF * 2),
+    apron: part(G.apron, mat({ roughness: 0.9, side: THREE.DoubleSide }), 12),
+  };
+  const mouthParts = G.mouths.map(g => part(g, inked(), MAXF, false));
+  const outfitParts = G.outfits.map((g, i) => part(g, i === 1 ? rimmed(new THREE.MeshStandardMaterial({ roughness: 0.85, vertexColors: true, side: THREE.DoubleSide })) : mat({ roughness: 0.85, side: THREE.DoubleSide }), MAXF, false));
+  const hairParts = HAIR.map(g => g && part(g, mat({ roughness: 0.9 }), MAXF));
+  const counts = new Map(); [...Object.values(P), ...mouthParts, ...outfitParts, ...hairParts].forEach(m => m && counts.set(m, 0));
   const col = new THREE.Color();
   function emit(mesh, node, hex) {
     const i = counts.get(mesh); if (i >= mesh.instanceMatrix.count) return;
     mesh.setMatrixAt(i, node.matrixWorld); if (hex != null) mesh.setColorAt(i, col.setHex(hex));
     counts.set(mesh, i + 1);
   }
+  /* a colour, darker or lighter */
+  const shade = (hex, k) => { const r = Math.min(255, ((hex >> 16) & 255) * k) | 0, g = Math.min(255, ((hex >> 8) & 255) * k) | 0, b = Math.min(255, (hex & 255) * k) | 0; return (r << 16) | (g << 8) | b; };
+  const lum = (hex) => (((hex >> 16) & 255) * 0.3 + ((hex >> 8) & 255) * 0.59 + (hex & 255) * 0.11) / 255;
+  const EYES = [0x5a3a22, 0x3d6fb0, 0x4f8a4a, 0x8a6a3a, 0x2b1d14, 0x6a7a8a, 0x5a3a22, 0x2b1d14];
+  const PATTERN = { plain: 0, collar: 1, check: 1, stripes: 3 };
 
   /* ---------------------------------------------------------------- the skeleton, reused for everyone */
   const O = () => new THREE.Object3D();
-  const root = O(), hips = O(), pelvisN = O(), spine = O(), chest = O(), neck = O(), head = O(), apronN = O();
+  const root = O(), hips = O(), pelvisN = O(), spine = O(), chest = O(), neck = O(), head = O();
   const side = (s) => ({ sh: O(), up: O(), el: O(), fore: O(), hand: O(), hip: O(), thigh: O(), knee: O(), shin: O(), ankle: O(), shoe: O(), s });
   const L = side(-1), Rt = side(1);
-  root.add(hips); hips.add(pelvisN, spine); spine.add(chest); chest.add(neck); neck.add(head); spine.add(apronN);
+  root.add(hips); hips.add(pelvisN, spine); spine.add(chest); chest.add(neck); neck.add(head);
+  /* the face's own joints: an eye and a brow each side, and the mouth */
+  const eyeL = O(), eyeR = O(), browL = O(), browR = O(), mouthN = O();
+  head.add(eyeL, eyeR, browL, browR, mouthN);
+  const EYE_AX = 0.4, EYE_AY = -0.07, BROW_AY = 0.22;
+  seat(eyeL, -EYE_AX, EYE_AY, 0.004); seat(eyeR, EYE_AX, EYE_AY, 0.004); seat(mouthN, 0, -0.43, 0.006);
+  const onHeadBrow = [onHead(-EYE_AX, BROW_AY, 0.008), onHead(EYE_AX, BROW_AY, 0.008)];
   for (const S of [L, Rt]) {
     chest.add(S.sh); S.sh.add(S.up); S.up.add(S.el); S.el.add(S.fore); S.fore.add(S.hand);
     hips.add(S.hip); S.hip.add(S.thigh); S.thigh.add(S.knee); S.knee.add(S.shin); S.shin.add(S.ankle); S.ankle.add(S.shoe);
   }
   const HIP_Y = 0.64, THIGH = 0.26, SHIN = 0.25, UPPER = 0.2, FORE = 0.17;
-  spine.position.y = 0.04; neck.position.y = 0.5; apronN.position.set(0, 0.15, 0.2);
+  spine.position.y = 0.04; neck.position.y = 0.5;
   for (const S of [L, Rt]) {
     S.sh.position.set(S.s * 0.25, 0.38, 0); S.el.position.y = -UPPER; S.hand.position.y = -FORE;
     S.hip.position.set(S.s * 0.11, -0.02, 0); S.knee.position.y = -THIGH; S.ankle.position.y = -SHIN;
@@ -165,10 +313,14 @@ export function createPeople(THREE, scene, opt) {
     const pick = (arr, sh) => arr[((look >>> sh) & 0xffff) % arr.length];
     const bit = (sh, n) => ((look >>> sh) & 0xffff) % n;
     const build = 0.92 + bit(13, 5) * 0.05, tall = 0.95 + bit(17, 5) * 0.025;
-    const hairStyle = opts.hair != null ? opts.hair : bit(21, HAIR.length);   // the rig draws a shaved head as buzzed
+    const hairStyle = opts.hair != null ? opts.hair : bit(21, HAIR.length);
     const shirt = opts.shirt != null ? opts.shirt : pick(C.shirts, 0), pants = opts.pants != null ? opts.pants : pick(C.pants, 3);
     const skin = opts.skin != null ? opts.skin : pick(C.skin, 6), hairC = opts.hairColor != null ? opts.hairColor : pick(C.hair, 9);
-    const shoes = pick(C.shoes || [0x1a1a1a, 0x3a2a1c, 0xe8e4dc, 0x5a1a1a], 25), shortSleeves = opts.sleeves != null ? !opts.sleeves : bit(27, 3) === 0;
+    const shoes = pick(C.shoes || [0x1a1a1a, 0x3a2a1c, 0xe8e4dc, 0x5a1a1a, 0xc23b3b, 0x2f5fa8], 25), shortSleeves = opts.sleeves != null ? !opts.sleeves : bit(27, 3) === 0;
+    const bald = opts.bald || hairStyle === 12, hat = HATS.has(hairStyle);
+    const outfit = opts.pattern != null ? (PATTERN[opts.pattern] || 0) : bit(5, 5);
+    const whiskers = opts.face != null ? opts.face : SOFT.has(hairStyle) ? 'clean' : ['beard', 'stache', 'clean', 'clean', 'clean', 'beard', 'clean'][bit(15, 7)];
+    const specs = opts.glasses != null ? opts.glasses : bit(11, 6) === 0;
 
     rest();
     root.position.set(W(s.x), opts.lift || 0, Zof(s.y)); root.rotation.set(0, s.yaw, 0); root.scale.set(build, tall, Math.min(build, 1.05));
@@ -233,16 +385,40 @@ export function createPeople(THREE, scene, opt) {
 
     /* DRUNK: the body sways and the head wobbles a beat behind */
     if (sway) { spine.rotation.z = Math.sin(t * 2.1 + look) * sway; head.rotation.z = Math.sin(t * 1.7 + look) * sway * 1.6; if (!seated) hips.position.x += Math.sin(t * 1.3 + look) * sway * 0.4; }
+    /* THE FACE: a blink now and then, and a look for what they are doing */
+    const bt = (t * 0.27 + (look % 89) / 89) % 1;
+    let open = bt < 0.03 ? 0.08 : 1, mouth = 0, lift = 0, tiltB = 0.1, gape = 1;
+    if (mode === 'cheer') { open = 0.14; mouth = 1; lift = 0.014; }
+    else if (mode === 'head-down') { open = 0.08; mouth = 3; tiltB = -0.05; }
+    else if (opts.wave) { mouth = 1; lift = 0.012; }
+    else if (opts.talk) { mouth = 2; gape = 0.55 + Math.abs(Math.sin(t * 7)) * 0.9; }
+    else if (sipping) { mouth = 2; gape = 0.7; }
+    if (sway > 0.12 && mode !== 'head-down') { open = Math.min(open, 0.55); mouth = sway > 0.2 ? 1 : mouth; tiltB = 0.1 + Math.sin(t * 1.3 + look) * 0.12; }
+    eyeL.scale.set(1, open, 1); eyeR.scale.set(1, open, 1); mouthN.scale.set(1, gape, 1);
+    const by = (open < 0.3 ? -0.012 : 0) + lift;
+    browL.position.copy(onHeadBrow[0]); browL.position.y += by; browR.position.copy(onHeadBrow[1]); browR.position.y += by;
+    browL.rotation.set(-BROW_AY, -EYE_AX, tiltB, 'YXZ'); browR.rotation.set(-BROW_AY, EYE_AX, -tiltB, 'YXZ');
     root.updateMatrixWorld(true);
 
     /* DRAW: every part into its instanced mesh */
     emit(P.pelvis, pelvisN, pants); emit(P.torso, chest, shirt);
-    emit(P.head, head, skin); emit(P.face, head); emit(P.shine, head); emit(P.cheeks, head); emit(P.brows, head, hairC);
-    emit(hairParts[hairStyle], head, hairStyle === 3 ? (opts.capColor != null ? opts.capColor : shirt) : hairC);
-    if (opts.apron) emit(P.apron, apronN);
+    const light = lum(shirt) > 0.62;
+    emit(outfitParts[outfit], chest, outfit === 0 ? shade(shirt, light ? 0.82 : 1.25) : outfit === 1 ? shade(shirt, light ? 0.9 : 1.22) : outfit === 2 ? shade(shirt, 0.84) : outfit === 3 ? (light ? shade(shirt, 0.55) : 0xf2ede2) : (bit(7, 2) ? 0xf2ede2 : 0x2a2a30));
+    if (opts.pattern === 'check') emit(outfitParts[3], chest, shade(shirt, 0.6));
+    emit(P.head, head, skin); emit(P.cheeks, head);
+    const iris = EYES[bit(19, EYES.length)];
+    for (const e of [eyeL, eyeR]) { emit(P.eyeWhite, e); emit(P.eye, e, iris); emit(P.shine, e); }
+    emit(P.brow, browL, shade(hairC, 0.85)); emit(P.brow, browR, shade(hairC, 0.85));
+    emit(mouthParts[mouth], mouthN);
+    if (whiskers === 'beard') emit(P.beard, head, hairC); else if (whiskers === 'stache') emit(P.stache, head, hairC);
+    if (specs) emit(P.glasses, head);
+    if (hat) { emit(hairParts[hairStyle], head, opts.capColor != null ? opts.capColor : hairStyle === 3 ? shirt : shade(pants, 1.5)); if (!opts.bald) emit(hairParts[4], head, hairC); }
+    else if (!bald) emit(hairParts[hairStyle], head, hairC);
+    if (opts.apron) emit(P.apron, chest, typeof opts.apronColor === 'string' ? parseInt(opts.apronColor.slice(1), 16) : opts.apronColor != null ? opts.apronColor : 0x1b1b1b);
     for (const S of [L, Rt]) {
       emit(P.upperArm, S.up, shirt); emit(P.foreArm, S.el, shortSleeves ? skin : shirt); emit(P.hand, S.hand, skin);
-      emit(P.thigh, S.thigh, pants); emit(P.shin, S.knee, pants); emit(P.shoe, S.ankle, shoes);
+      if (!shortSleeves) emit(P.cuff, S.hand, shade(shirt, light ? 0.85 : 1.2));
+      emit(P.thigh, S.thigh, pants); emit(P.shin, S.knee, pants); emit(P.shoe, S.ankle, shoes); emit(P.sole, S.ankle);
     }
     Rt.hand.getWorldPosition(handW); L.hand.getWorldPosition(handLW); head.getWorldPosition(headW);
     return { hand: handW, handL: handLW, head: headW, sipping };
