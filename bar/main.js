@@ -1182,7 +1182,7 @@ function paintHome() {
     $('hYou').innerHTML = '<p class="note">' + (signed ? 'Signed in as ' + esc(st.name || 'you') + '. Your pubs are saved to your account.' : 'Playing as a guest. Your pub is saved on this phone. Sign in to keep it anywhere.') + '</p>' +
       '<h4>Your look</h4>' + (canWear ? '' : '<p class="note">Change your look before the night opens, or after close.</p>') + wearRows().join('');
   } else if (homeTab === 'how') {
-    $('hHow').innerHTML = CLIPS.map(([id, t, d]) => '<div class="clip"><video muted loop playsinline preload="none" poster="howto/' + id + '.jpg?v=1" data-src="howto/' + id + '.mp4?v=1"></video><div><b>' + t + '</b><p>' + d + '</p></div></div>').join('') +
+    $('hHow').innerHTML = CLIPS.map(([id, t, d]) => '<div class="clip"><video muted loop playsinline preload="none" poster="howto/' + id + '.jpg?v=2" data-src="howto/' + id + '.mp4?v=2"></video><div><b>' + t + '</b><p>' + d + '</p></div></div>').join('') +
       '<div class="hLinks"><button class="btn ghost" data-act="rules">All the rules</button><button class="btn ghost" data-act="opening">Watch the opening</button></div>';
     playClips();
   } else {
