@@ -10,14 +10,22 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 29,
+  version: 31,
   schema: 1,
 
   shift: {
     tick: 10,                 // simulation ticks a second
     dawnS: 55,                // the mowing phase before the gates open (six greens since 2026-11-30)
+    /* THE FIRST DAY HOOKS (the owner, 2026-12-03: "it doesn't do a good job at pulling in a user right away"). On day one
+       the gates open after `dawnS`, every green starts freshly cut at `green`, and the first group walks in at once, so
+       a new player is taking money within seconds. Mowing at dawn starts on day two. */
+    day1: { dawnS: 3, green: 92 },
     openS: 210,               // gates open, 7:00 to 19:00 in game
     closeMaxS: 150,           // after closing, groups still out get this long to finish
+    /* NO WAITING AT THE CLOSE (the owner, 2026-12-03: "waiting for the last group to finish is annoying and redundant").
+       Once the gates close every station serves the last groups by itself, and the page runs the close `closeSpeed` times
+       as fast, so the day's card is seconds away. */
+    closeSpeed: 12,
     afterMaxS: 300,           // after hours has no clock for the player; this is only the longest it can run
     lastTeeS: 90,             // no tee time later than this into the open phase (130 until six holes; 120 until the owner's "earlier last tee", both 2026-11-30)
     firstTeeS: 6,
@@ -76,6 +84,8 @@ export const CONFIG = {
      sit out `awayDays` days and come back at `back`, ready to give you another shot. At `friend` or more they bring a friend (a group of three or fewer grows by one).
      They tip up to `tip` more at full love. Their lines are on the day's card; `arcs` are the visits that
      have a story line of their own.
+     Each has a `face` of their own: hair and its color, a beard, a hat, glasses, a build (render.js lookA), so a
+     regular is known on sight.
      EARNED, NOT ANNOUNCED (the owner, 2026-12-01: "someone shouldn't be a regular until playing a few times
      consistently"). A new one comes as a stranger: no name on the tee sheet. After the round they stop to chat,
      say who they are and that they'll be back. From then they are a familiar face, by name. On visit `becomeAt`
@@ -93,34 +103,34 @@ export const CONFIG = {
       looks:   { name: 'a pretty course', w: { condition: 0.20, pace: 0.15, service: 0.15, design: 0.50 } }
     },
     cast: [
-      { id: 'dale', name: 'Dale', likes: 'greens', type: 'regular', look: 101,
+      { id: 'dale', name: 'Dale', likes: 'greens', type: 'regular', look: 101, face: { fem: false, hair: 'short', hairC: 'grey', beard: 'tache', hat: 'flatcap', specs: 'none', top: 'vest', h: 1.0, w: 1.05, hatC: 4 },
         hi: "Name's Dale. I play every week. Keep those greens quick.", happy: 'Greens rolled true. See you next week.', sad: 'Greens were shaggy. I noticed.',
         arc: { 5: 'Dale brought you a hat from his old club. He says yours is better now.', 10: 'Dale asked if he can keep his own clubs here.', 20: 'Dale says this is his home course now.' } },
-      { id: 'linda', name: 'Linda', likes: 'pace', type: 'rush', look: 214,
+      { id: 'linda', name: 'Linda', likes: 'pace', type: 'rush', look: 214, face: { fem: true, hair: 'bun', hairC: 'dark', beard: 'none', hat: 'visor', specs: 'glasses', top: 'collar', h: 0.98, w: 0.92, hatC: 0 },
         hi: "I'm Linda. I've got a 2:00 meeting. Every single time.", happy: "In and out. That's how I like it.", sad: 'I was late for my meeting. Again.',
         arc: { 5: 'Linda booked her whole office for Friday.', 10: 'Linda wants a company rate. She means it.', 20: 'Linda closes every big deal out here now.' } },
-      { id: 'earl', name: 'Big Earl', likes: 'service', type: 'tourist', look: 327,
+      { id: 'earl', name: 'Big Earl', likes: 'service', type: 'tourist', look: 327, face: { fem: false, hair: 'bald', hairC: 'brown', beard: 'full', hat: 'bucket', specs: 'none', top: 'plain', h: 1.08, w: 1.2, hatC: 3 },
         hi: "Big Earl. I'm here for the hot dogs, honestly.", happy: 'Best dog in the county. Golf was fine too.', sad: "Nobody looked after us. Earl's hungry.",
         arc: { 5: 'Earl named a hot dog after you.', 10: 'Earl is bringing his bowling league.', 20: 'Earl wants his photo on the clubhouse wall.' } },
-      { id: 'rosa', name: 'Rosa', likes: 'looks', type: 'tourist', look: 438,
+      { id: 'rosa', name: 'Rosa', likes: 'looks', type: 'tourist', look: 438, face: { fem: true, hair: 'long', hairC: 'black', beard: 'none', hat: 'none', specs: 'none', top: 'stripe', h: 0.96, w: 0.92 },
         hi: "I'm Rosa. I paint golf courses. Make it pretty.", happy: "I'm painting your course tonight.", sad: 'Nothing here worth painting yet.',
         arc: { 5: 'Rosa hung one of her paintings in your clubhouse.', 10: 'People buy her paintings and ask where this is.', 20: "Rosa's painting of your course is in the town library." } },
-      { id: 'marty', name: 'Marty', likes: 'pace', type: 'regular', look: 549,
+      { id: 'marty', name: 'Marty', likes: 'pace', type: 'regular', look: 549, face: { fem: false, hair: 'bald', hairC: 'white', beard: 'full', hat: 'cap', specs: 'glasses', top: 'collar', h: 0.94, w: 1.0, hatC: 2 },
         hi: "Marty. Retired. I play fast because I'm old.", happy: 'Quick round. My knees thank you.', sad: 'I aged a year out there.',
         arc: { 5: 'Marty started a dawn club. Four guys, every day.', 10: 'Marty taught a kid to putt on your practice green.', 20: "Marty wants his name on a bench by the first tee." } },
-      { id: 'gus', name: 'Gus', likes: 'greens', type: 'regular', look: 652,
+      { id: 'gus', name: 'Gus', likes: 'greens', type: 'regular', look: 652, face: { fem: false, hair: 'short', hairC: 'white', beard: 'tache', hat: 'cowboy', specs: 'none', top: 'plain', h: 1.02, w: 1.1, hatC: 3 },
         hi: "I'm Gus. I kept the greens at the old muni for 30 years.", happy: "You cut 'em like I used to.", sad: "I'd have had that green mowed by six.",
         arc: { 5: 'Gus left you his old mower manual.', 10: "Gus says your greens beat his. He's fibbing, but it's nice.", 20: 'Gus came out of retirement to rake your bunkers. For free.' } },
-      { id: 'patty', name: 'Patty', likes: 'service', type: 'rush', look: 763,
+      { id: 'patty', name: 'Patty', likes: 'service', type: 'rush', look: 763, face: { fem: true, hair: 'afro', hairC: 'red', beard: 'none', hat: 'none', specs: 'none', top: 'collar', h: 0.97, w: 1.0 },
         hi: 'Patty. I run the diner. I know good service.', happy: "Quick check in. Friendly. I'd hire you.", sad: 'We waited at the counter forever.',
         arc: { 5: 'Patty put your course on the diner specials board.', 10: "Patty's whole diner crew plays here on Mondays.", 20: 'Patty says you run a better shop than she does.' } },
-      { id: 'tommy', name: 'Tommy', likes: 'looks', type: 'regular', look: 874,
+      { id: 'tommy', name: 'Tommy', likes: 'looks', type: 'regular', look: 874, face: { fem: false, hair: 'flat', hairC: 'blonde', beard: 'none', hat: 'none', specs: 'none', top: 'stripe', h: 0.9, w: 0.88 },
         hi: "I'm Tommy. I'm 15 and I'm going pro.", happy: "This course is legit. Best round of my life.", sad: 'Kinda boring holes, no offense.',
         arc: { 5: "Tommy's dad got him a season pass. Here.", 10: 'Tommy made the high school team.', 20: 'Tommy won the state junior title. He thanked your course.' } },
-      { id: 'deb', name: 'Deb', likes: 'service', type: 'tourist', look: 985,
+      { id: 'deb', name: 'Deb', likes: 'service', type: 'tourist', look: 985, face: { fem: true, hair: 'pony', hairC: 'blonde', beard: 'none', hat: 'visor', specs: 'shades', top: 'plain', h: 0.97, w: 0.94, hatC: 1 },
         hi: "Hi, I'm Deb. First time golfing. Be nice.", happy: "I didn't know golf could be fun!", sad: "I felt rushed and lost. Maybe golf's not for me.",
         arc: { 5: 'Deb bought her own clubs.', 10: 'Deb finally made a par. She called her mom.', 20: "Deb's teaching her friends now. Here." } },
-      { id: 'ray', name: 'Coach Ray', likes: 'pace', type: 'regular', look: 96,
+      { id: 'ray', name: 'Coach Ray', likes: 'pace', type: 'regular', look: 96, face: { fem: false, hair: 'short', hairC: 'black', beard: 'goatee', hat: 'cap', specs: 'shades', top: 'collar', h: 1.06, w: 1.08, hatC: 4 },
         hi: 'Coach Ray. I coach the high school team. Time is money.', happy: 'Good pace. My kids could learn from this place.', sad: 'Too much standing around. Not on my watch.',
         arc: { 5: "Coach Ray's team practices on your range now.", 10: 'Coach Ray wants to host a team match here.', 20: "Coach Ray's team won state. They're celebrating here." } }
     ]
@@ -196,6 +206,40 @@ export const CONFIG = {
 
   /* RECORDS AND TROPHIES (the owner, 2026-12-01: "Records and trophies"). Records are kept with the course; a trophy
      is earned when a record or the course reaches its mark. Each trophy: a name and what it takes. */
+  /* RECRUITING (the owner, 2026-12-03, after a game he loved: pay to advertise a job, get a list of candidates with
+     strengths and weaknesses, pay the one you pick). A job is posted from its place's card by one of `methods`: the ad
+     costs `cost`, brings `n` candidates the next morning, of quality `q` (low to high, 0 to 10), and is offered from the
+     chapter `tier`. A candidate has speed and attention (1 to 5; each point from 3 is `spd` on their pace and `att` off
+     their beat to notice), a potential (the level training can take them to), maybe a strength, maybe a weakness, and a
+     signing fee on top of the ad. Hiring into a filled job replaces who was there: their training goes with them. */
+  recruit: {
+    spd: 0.04, att: 0.1, amEnd: 12, pmStart: 14,
+    /* what a candidate says on their page (the owner's reference, 2026-12-03: one person a page, a line at the foot) */
+    hello: ['Thanks for finding me!', 'When do I start?', "I've always wanted to work at a course.", "I'm good with people. Mostly.", "I'll take good care of the place.", 'I can start tomorrow.', 'You will not regret this.', 'I know every rule of golf. Ask me.'],
+    methods: [
+      { id: 'sign', name: 'Sign on the gate', cost: 40, n: 3, q: [0, 2.5], tier: 'muni' },
+      { id: 'paper', name: 'Newspaper ad', cost: 350, n: 4, q: [1.5, 5], tier: 'muni' },
+      { id: 'fair', name: 'Job fair', cost: 2500, n: 5, q: [4, 7.5], tier: 'public' },
+      { id: 'hunter', name: 'Headhunter', cost: 12000, n: 5, q: [6.5, 10], tier: 'semi' }
+    ],
+    /* what each does: `pace` on their pace all day, `am` before amEnd, `pm` from pmStart; `delay` on their beat to notice;
+       `pot` on their potential; `fee` on their signing fee */
+    strengths: {
+      quick: { name: 'Quick hands', say: 'Works faster all day.', pace: 0.1 },
+      sharp: { name: 'Sharp eyes', say: 'Spots a waiting group sooner.', delay: -0.3 },
+      early: { name: 'Early bird', say: 'Much faster in the morning.', am: 0.22 },
+      closer: { name: 'Strong finisher', say: 'Much faster in the afternoon.', pm: 0.22 },
+      natural: { name: 'A natural', say: 'Trains further than most.', pot: 1 }
+    },
+    flaws: {
+      slow: { name: 'Slow starter', say: 'Sluggish in the morning.', am: -0.22 },
+      fades: { name: 'Fades late', say: 'Slows down in the afternoon.', pm: -0.22 },
+      dreamer: { name: 'Daydreamer', say: 'Slow to notice a waiting group.', delay: 0.35 },
+      greedy: { name: 'Drives a hard bargain', say: 'Asks for a bigger signing fee.', fee: 0.4 },
+      set: { name: 'Set in their ways', say: 'Training only takes them so far.', pot: -2 }
+    }
+  },
+
   /* YOUR GOLFER'S CLOTHES (the owner, 2026-12-01: "customization over their character with unlockable clothing items";
      his picks: colors and pieces, some earned and some bought). One item a slot is worn. An item is free, earned (`mile`
      a milestone reached, `trophy` a trophy, `tier` a chapter reached, `coty` that many Course of the Year wins), or bought
@@ -470,21 +514,23 @@ export const CONFIG = {
     /* THE HIRES. Each runs one station for you. They work at `staffSpeed` of your own pace, after a
        beat to notice (`staffDelayS`), so doing it yourself is always quicker. Hired once, kept. */
     staff: {
-      attendant:    { name: 'Cart Attendant', cost: 200, station: 'keys' },
-      clerk:        { name: 'Shop Clerk',     cost: 250, station: 'checkin' },
-      starter:      { name: 'Starter',        cost: 300, station: 'sendoff', also: 'sendoff2' },
-      cook:         { name: 'Cook',           cost: 350, station: 'snack' },
-      greenskeeper: { name: 'Greenskeeper',   cost: 400, station: 'mow' },
-      range_hand:   { name: 'Range Hand',     cost: 450, station: 'range' },
-      driver:       { name: 'Cart Driver',    cost: 600, station: 'bev' },
-      marshal:      { name: 'Marshal',        cost: 700, station: 'hurry' }
+      attendant:    { name: 'Cart Attendant', cost: 100, station: 'keys' },
+      clerk:        { name: 'Shop Clerk',     cost: 80, station: 'checkin' },
+      starter:      { name: 'Starter',        cost: 100, station: 'sendoff', also: 'sendoff2' },
+      cook:         { name: 'Cook',           cost: 150, station: 'snack' },
+      greenskeeper: { name: 'Greenskeeper',   cost: 120, station: 'mow' },
+      range_hand:   { name: 'Range Hand',     cost: 200, station: 'range' },
+      driver:       { name: 'Cart Driver',    cost: 300, station: 'bev' },
+      marshal:      { name: 'Marshal',        cost: 350, station: 'hurry' }
     },
     staffSpeed: 0.8, staffDelayS: 2,
-    /* STAFF WHO GROW (the owner, 2026-12-01). A hire starts at level 1 and gains one every `xpDays` days on the job, up to
-       `xpMax`. Past that, train them from their place's card, up to `max`: a level costs their hire price times `train`
-       for each level they already have. Each level past the first adds `speed` to their pace and takes `delay` off their
-       beat to notice; the greenskeeper cuts `mow` faster. At the top they are still a touch slower than you. */
-    grow: { xpDays: 7, xpMax: 5, max: 10, train: 1.6, speed: 0.02, delay: 0.08, mow: 0.05 },
+    /* STAFF: EASY TO HIRE, A LONG CLIMB TO MAKE GREAT (the owner, 2026-12-03: "make it easier to hire staff but make it a
+       harder and long journey to upgrade them", and "you should upgrade your staff with money just like everything else").
+       A hire is cheap. Training is bought from their place's card, a level at a time up to `max`: a level costs their
+       hire price times `train` for each level they already have, so the top levels are the late game's big spend. Each
+       level past the first adds `speed` to their pace and takes `delay` off their beat to notice; the greenskeeper cuts
+       `mow` faster. At the top they are still a touch slower than you. */
+    grow: { max: 10, train: 1.9, speed: 0.02, delay: 0.08, mow: 0.05 },
     saveShare: 0.3,           // the goal line saves for the next hire or building: it only suggests a level that costs up to this share of it
     greenskeeperCut: 85, greenskeeperS: 5,   // a hired greenskeeper cuts a green to this, one every so many seconds of dawn
     /* THE HANDS-ON STATIONS. A group waits this long for cart keys, or at the snack shack, then goes
