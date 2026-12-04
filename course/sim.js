@@ -111,7 +111,7 @@ function personOf(v, cfg) {
   /* FIVE SKILLS (the owner, 2026-12-04): hustle, focus, charm, groundskeeping, each 1 to 5, and a golf handicap (lower
      is better). A person saved before them had speed and attention: those are their hustle and focus, and the rest
      comes from who they are (their look), so it is the same on the page and the server. */
-  let hus = n(v.hus, 1, 5), foc = n(v.foc, 1, 5), cha = n(v.cha, 1, 5), gro = n(v.gro, 1, 5), hcp = n(v.hcp, 0, R.golf.worst);
+  let hus = n(v.hus, 1, 5), foc = n(v.foc, 1, 5), cha = n(v.cha, 1, 5), gro = n(v.gro, 1, 5), hcp = n(v.hcp, R.golf.best, R.golf.worst);
   if (hus === null) hus = n(v.spd, 1, 5);
   if (foc === null) foc = n(v.att, 1, 5);
   if (hus === null || foc === null || pot === null || fee === null) return null;
@@ -140,7 +140,7 @@ export function candidates(cfg, seed, no, role, methodId) {
   let tries = 0;
   for (let i = 0; i < m.n; i++) {
     const q = m.q[0] + rngNext(G) * (m.q[1] - m.q[0]), hus = stat(q), foc = stat(q), cha = stat(q), gro = stat(q);
-    const hcp = clamp(Math.round(R.golf.worst - 4 - q * R.golf.perQ + (rngNext(G) - 0.5) * R.golf.spread), 0, R.golf.worst), who = { hus, foc, cha, gro, hcp }, sk = skillsOf(cfg, role);
+    const hcp = clamp(Math.round(R.golf.worst - 4 - q * R.golf.perQ + (rngNext(G) - 0.5) * R.golf.spread), R.golf.best, R.golf.worst), who = { hus, foc, cha, gro, hcp }, sk = skillsOf(cfg, role);
     let pot = clamp(Math.round(5 + q * 0.5 + (rngNext(G) - 0.5) * 1.5), 4, 10);
     const up = rngNext(G) < 0.3 + 0.05 * q ? ups[Math.floor(rngNext(G) * ups.length)] : '', down = rngNext(G) < 0.75 - 0.06 * q ? downs[Math.floor(rngNext(G) * downs.length)] : '';
     pot = clamp(pot + (up ? R.strengths[up].pot || 0 : 0) + (down ? R.flaws[down].pot || 0 : 0), 2, 10);
@@ -171,12 +171,14 @@ function jobOpen(S, cfg, role) {
 /* THE TEACHING PRO (the owner, 2026-12-03: "they could be like a local pro and give lessons"): a job you assign at
    the Driving Range to somebody who can really play. What a day of lessons brings: more with their training and their
    charm, and more again with a putting green to teach on. */
+/* a handicap as a golfer writes it: -12 gets twelve strokes, 0 is scratch, +2 gives two back */
+export const hcpText = h => (h > 0 ? '-' + h : h < 0 ? '+' + -h : '0');
 export const canTeach = (c, cfg) => !!c && c.hcp <= cfg.pro.maxHcp;
 export function lessonsOf(S, cfg) {
   const P = cfg.pro, c = S.crew && S.crew.pro, lv = S.staff.pro | 0;
   if (!lv || !jobOpen(S, cfg, 'pro')) return 0;
   const green = S.pads[P.green] && S.pads[P.green].st === 'done';
-  return Math.round(P.day * (1 + P.perLevel * (lv - 1)) * (1 + P.charm * ((c ? c.cha : 3) - 3)) * (green ? 1 + P.putting : 1) / 5) * 5;
+  return Math.round((P.day[S.tierDay] || P.day.muni) * (1 + P.perLevel * (lv - 1)) * (1 + P.charm * ((c ? c.cha : 3) - 3)) * (green ? 1 + P.putting : 1) / 5) * 5;
 }
 export const potOf = (S, cfg, role) => (S.crew && S.crew[role] ? S.crew[role].pot : cfg.economy.grow.max);
 /* what the next level of training costs a hire at level l */
@@ -1082,7 +1084,7 @@ function buy(S, ctx, kind, id) {
     if (ctx.fx) ctx.fx('up', card.x, card.y, id);
   } else if (kind === 'train') {
     S.staff[id] = (S.staff[id] | 0) + 1; S.tally.upgrades++;
-    if (S.crew[id]) S.crew[id] = Object.assign({}, S.crew[id], { hcp: Math.max(0, S.crew[id].hcp - cfg.pro.trainHcp) });   /* training is time on the range too */
+    if (S.crew[id]) S.crew[id] = Object.assign({}, S.crew[id], { hcp: Math.max(cfg.recruit.golf.best, S.crew[id].hcp - cfg.pro.trainHcp) });   /* training is time on the range too */
     if (ctx.fx) ctx.fx('train', card.x, card.y, id);
     crewSet(S, cfg);
   } else if (kind === 'move') {

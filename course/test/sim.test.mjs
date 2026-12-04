@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { FILED, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf, candidates, crewFx, crewOf, skillOf, lessonsOf, canTeach } from '../sim.js';
+import { FILED, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf, candidates, crewFx, crewOf, skillOf, lessonsOf, canTeach, hcpText } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -582,6 +582,11 @@ test('recruiting: an ad brings candidates the next morning; one is hired for a f
 
 test('skills and the Teaching Pro: five skills, a handicap, a job you assign at the range, lessons every morning (the owner, 2026-12-04)', () => {
   const P = CONFIG.pro, R = CONFIG.recruit, ST = CONFIG.economy.staff;
+  /* a handicap reads as a golfer writes it (the owner, 2026-12-04): strokes given, scratch, strokes given back */
+  assert.deepEqual([12, 0, -2].map(hcpText), ['-12', '0', '+2']);
+  assert.ok(CONFIG.recruit.golf.best < 0, 'a plus handicap can be reached');
+  /* lessons pay more in a bigger chapter */
+  for (const t in CONFIG.economy.tiers) assert.ok(CONFIG.pro.day[t] > 0, 'lesson pay for ' + t);
   /* every job leans on two skills it knows; golf is read off the handicap */
   for (const role in ST) assert.ok(ST[role].skills.length === 2 && ST[role].skills.every(k => R.skills[k] || k === 'golf'), role + ' has two skills');
   assert.equal(skillOf({ hcp: 0 }, CONFIG, 'golf'), 5); assert.equal(skillOf({ hcp: R.golf.worst }, CONFIG, 'golf'), 1);
@@ -612,7 +617,7 @@ test('skills and the Teaching Pro: five skills, a handicap, a job you assign at 
   /* the next morning the lessons are booked: more for charm and training, more with the putting green */
   const S2 = startShift(end.course, CONFIG, MAP), pay = lessonsOf(S2, CONFIG);
   assert.equal(S2.tally.lessons, pay); assert.equal(S2.cash, end.course.cash + pay + S2.tally.dues);
-  assert.ok(pay > P.day, 'charm 5 and level 2 beat the base: ' + pay);
+  assert.ok(pay > P.day.muni, 'charm 5 and level 2 beat the base: ' + pay);
   const plain = clone(end.course); delete plain.unlocks.putting_green; plain.crew.pro.cha = 3; plain.staff.pro = 1;
   assert.ok(lessonsOf(startShift(plain, CONFIG, MAP), CONFIG) < pay);
 });
