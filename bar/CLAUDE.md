@@ -85,8 +85,10 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   are cleared to the glass washer. A Barback clears everything; training (`train`) makes a hire quicker, and a trained
   server or bartender also clears the seats they work.
 - **The home comes first** (the owner, 2026-12-03: "a home page for this game before the game"). The page opens
-  on the home: you in the bar, your pub's card, Play (Continue once a pub has a night behind it), the pub slots,
-  and You, How to play and Settings tabs. The night and the opening wait under it until Play. `?play` skips it
+  on the home: you in the bar, the counters, the pub's name on a sign, Play (Continue once a pub has a night
+  behind it), and round buttons for Look, Pubs, Learn and the account, each opening a panel over the scene. It
+  is one screen with no scrolling, in brass on walnut with a green Play (the owner, 2026-12-04: Pint Pop's
+  layout, "not how childish it looks", "Green play"). The night and the opening wait under it until Play. `?play` skips it
   for checks. The How to play clips in `bar/howto/` are recorded from real play: no hands, no mock-ups. They
   play only while on screen, and nothing on the home opens a guide.
 - **Three pubs an account** (the owner, 2026-12-03: "give each signed in user 3 save spaces"). `config.js`

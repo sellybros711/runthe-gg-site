@@ -46,23 +46,26 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   page.on('pageerror', e => errors.push(String(e.message)));
   page.on('response', async r => { try { bytes += (await r.body()).length; } catch (e) {} });
   await page.goto(base, { waitUntil: 'load' });
-  /* the home comes first (the owner, 2026-12-03): the pub, Play, the slots, the tabs. The night and the
+  /* the home comes first (the owner, 2026-12-03): the pub, Play, the slots, the side buttons and their panels. The night and the
      opening both wait under it until Play. */
   await page.waitForFunction(() => window.__bar && window.__bar.home(), null, { timeout: 30000 }).catch(() => {});
   await page.evaluate(() => document.querySelector('#hTabs [data-ht="how"]').click());
   const home = await page.evaluate(() => ({
     on: window.__bar.home(), play: (document.getElementById('hPlay') || {}).textContent, movie: window.__bar.movie(), tick: window.__bar.state().tick,
-    slots: document.querySelectorAll('#hSlots .pubslot').length, tabs: document.querySelectorAll('#hTabs button').length,
+    slots: document.querySelectorAll('#hSlots .pubslot').length, tabs: document.querySelectorAll('#hTabs [data-ht]').length, sheet: !document.getElementById('hSheet').hidden,
     clips: document.querySelectorAll('#hHow video').length, hud: getComputedStyle(document.getElementById('goalText')).visibility }));
   ok(home.on, name + ': the page did not open on the home');
   ok(/^Play/.test(home.play || ''), name + ': a new pub\'s button says "' + home.play + '", not Play');
   ok(home.movie < 0 && home.tick === 0, name + ': the night or the opening ran under the home (' + JSON.stringify(home) + ')');
   ok(home.slots === 3, name + ': the home shows ' + home.slots + ' pub slots, not 3');
-  ok(home.tabs === 3 && home.clips === 6, name + ': the home tabs or how to play clips are missing (' + home.tabs + ' tabs, ' + home.clips + ' clips)');
+  ok(home.tabs === 3 && home.clips === 6 && home.sheet, name + ': the home buttons or how to play clips are missing (' + home.tabs + ' buttons, ' + home.clips + ' clips, panel ' + home.sheet + ')');
   ok(home.hud === 'hidden', name + ': the HUD shows over the home');
   const clipFiles = await page.evaluate(async () => Promise.all([...document.querySelectorAll('#hHow video')].map(v => fetch(v.dataset.src || v.src).then(r => r.ok && /video/.test(r.headers.get('content-type') || 'video'), () => false))));
   ok(clipFiles.length === 6 && clipFiles.every(Boolean), name + ': a how to play clip did not load');
+  /* the look panel opens, and its close button shuts it before Play */
   await page.evaluate(() => document.querySelector('#hTabs [data-ht="you"]').click());
+  ok(await page.evaluate(() => document.querySelectorAll('#hYou [data-wear]').length > 0), name + ': the look panel has no tiles');
+  await page.click('#hClose');
   await page.click('#hPlay');
   /* a brand new bar plays the opening first (the owner, 2026-12-03); Skip leaves it, and the night waits under it */
   await page.waitForFunction(() => window.__bar && window.__bar.movie() >= 0, null, { timeout: 30000 }).catch(() => {});

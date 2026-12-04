@@ -187,10 +187,15 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 
 - **The home** (`#home` in `index.html`, the HOME section of `main.js`) is the first screen. The 3D room
   stays behind it: the renderer's movie cast puts you by the bar in your full look (`homeUi()`), with a
-  wider camera on desktop. On top: the account chip, your pub's card (its numbers from the bar), Play or
-  Continue, the pub slots, and three tabs. You is the wardrobe (the same rows as Decorate's look tab).
-  How to play is six clips with a line each (`bar/howto/*.mp4`, a poster `.jpg` each). Settings holds
-  sound, the account, start over, delete and the credits. The frame loop holds the sim while it shows.
+  wider camera on desktop. It is one screen with no scrolling (the owner, 2026-12-04): the counters
+  (cash, stars, cheers) and a gear up top, the logo plate (`icon.png`), four round buttons down the sides
+  (Look, Pubs, Learn, and the account), the pub's name on a hanging sign, and one green Play or Continue
+  with the night's goal. Each side button opens a panel over the scene (`#hSheet`, one pane each:
+  `#hYou`, `#hPubs`, `#hHow`, `#hMore`), shut by its close button, the dim, or Escape. Look is a part
+  row and a three-wide tile grid; Pubs is the three slot rows; Learn is six clips with a line each
+  (`bar/howto/*.mp4`, a poster `.jpg` each); the gear's Settings holds sound, the account, start over,
+  delete and more games. The house style is brass rims on warm walnut, Fraunces for names and titles,
+  Figtree for the rest (Google Fonts). The frame loop holds the sim while it shows.
 - **Slots**: `createStore({ slot })` keeps slot 1 on the old keys and adds `.s2`/`.s3` for the others. The
   API takes `slot` (query on GET, body on POST). `GET /api/bar/slots` lists what is in each slot without
   making anything; `POST /api/bar/drop` deletes one. SQL: `supabase/194_bar_slots.sql`. The slot in use is
