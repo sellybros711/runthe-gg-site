@@ -60,7 +60,7 @@ function decoOf(v) {
 /* the tournament booking and count, as saved: whole numbers only */
 function tourneyOf(v) {
   const n = k => Math.max(0, Math.floor(Number(v && v[k]) || 0));
-  return { next: n('next'), n: n('n'), last: n('last') };
+  return { next: n('next'), n: n('n'), last: n('last'), big: n('big'), bn: n('bn'), bl: n('bl') };
 }
 /* your regulars, as saved: only the cast's ids, and whole numbers */
 function regsOf(v) {

@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 33,
+  version: 34,
   schema: 1,
 
   shift: {
@@ -293,7 +293,7 @@ export const CONFIG = {
   /* SEASONS (the owner, 2026-12-01). Every `length` days a season ends. A season whose average star rating (each day's
      close) reaches `bar` for its chapter is Course of the Year in its class and pays `prize`; one that falls short pays
      `runnerUp` of it. The bar rises with each chapter, so a bigger stage asks for a better course. */
-  seasons: { length: 28, runnerUp: 0.25, bar: { muni: 3.3, public: 3.7, semi: 4.0, club: 4.2, tour: 4.4 },
+  seasons: { length: 28, runnerUp: 0.25, bar: { muni: 3.3, public: 3.7, semi: 4.0, club: 4.2, tour: 4.6 },
     prize: { muni: 500, public: 2000, semi: 6000, club: 15000, tour: 40000 } },
 
   /* MILESTONES (the owner, 2026-12-01: "goals and milestones"): the long road, in order. Each pays `reward` the night it is
@@ -329,6 +329,8 @@ export const CONFIG = {
     { id: 'rounds100', name: '100 rounds', rec: 'rounds', at: 100 },
     { id: 'rounds500', name: '500 rounds', rec: 'rounds', at: 500 },
     { id: 'rounds1000', name: '1,000 rounds', rec: 'rounds', at: 1000 },
+    { id: 'champ1', name: 'A Championship to remember', rec: 'champs', at: 1 },
+    { id: 'champ3', name: 'Major venue', rec: 'champs', at: 3 },
     { id: 'ace', name: 'Hole in one', rec: 'aces', at: 1 },
     { id: 'aces5', name: 'Ace factory', rec: 'aces', at: 5 },
     { id: 'cash500', name: 'Big day', rec: 'cash', at: 500 },
@@ -381,6 +383,13 @@ export const CONFIG = {
     first: ['Al', 'Bev', 'Carl', 'Dot', 'Ed', 'Fran', 'Hank', 'Ivy', 'Jo', 'Ken', 'Lou', 'Mo', 'Ned', 'Ora', 'Pete', 'Ruth', 'Sal', 'Ted', 'Vi', 'Wes'],
     last: ['B', 'C', 'D', 'F', 'G', 'H', 'K', 'L', 'M', 'N', 'P', 'R', 'S', 'T', 'W']
   },
+
+  /* THE CHAMPIONSHIP (the owner, 2026-12-04: "Host a Championship"). From chapter `tier`, booked at the Clubhouse for
+     tomorrow, once every `every` days. It is a tournament day and more: `groups` times the bookings, `fee` times the
+     fee, `gate` at the gates, and every review counts `weight` times. Staging it costs `cost`, and `growth` times more
+     for each one already staged: the purse gets bigger every year, which is where a Tour Stop's money goes. A day whose
+     reviews average `great` stars is a Championship to remember: it goes in the records and the tour pays `bonus`. */
+  championship: { name: 'The Championship', tier: 'tour', cost: 150000, growth: 1.4, every: 28, groups: 1.3, fee: 2, gate: 30000, weight: 3, great: 4.5, bonus: 50000 },
 
   /* THE RIVAL (the owner, 2026-12-01: "A rival course"). Across the road from `fromDay`. Its star rating
      starts at `start` and climbs `perDay` a day to its cap for your chapter. Each star you are above it
@@ -492,9 +501,9 @@ export const CONFIG = {
          player meets a few things at a time and there is always a next one just out of reach (the owner,
          2026-12-01): `day` reached, `ups` levels bought in all, `built` that pad open, `tier` that chapter.
          Once shown, or once anything is bought there, it stays. Rough obstacles show from `obstacles.revealDay`. */
-      clubhouse:     { name: 'Clubhouse',     ups: ['clubhouse', 'boots', 'my_cart'], tier: true },
-      shop:          { name: 'Pro Shop',      ups: ['shop'], hire: 'clerk' },
-      starter:       { name: 'Starter Box',   ups: ['starter'], hire: 'starter' },
+      clubhouse:     { name: 'Clubhouse',     ups: ['clubhouse', 'boots', 'my_cart', 'lounge'], tier: true },
+      shop:          { name: 'Pro Shop',      ups: ['shop', 'caddies'], hire: 'clerk' },
+      starter:       { name: 'Starter Box',   ups: ['starter', 'first_tee'], hire: 'starter' },
       shed:          { name: 'Mower Shed',    ups: ['shed'], hire: 'greenskeeper' },
       parking:       { name: 'Parking Lot',   ups: ['parking'], reveal: { day: 3 } },
       gardens:       { name: 'Gardens',       ups: ['gardens'], reveal: { day: 6 } },
@@ -601,7 +610,14 @@ export const CONFIG = {
       irrigation: { name: 'Irrigation',       cost: 500, needs: 'irrigation', decay: 1.5 },      // every green wears that much less overnight
       halfway:    { name: 'Halfway House',    cost: 700, needs: 'halfway', spend: 1.5 },         // dollars more a golfer spends at the turn of a full eighteen
       fleet:      { name: 'Maintenance Barn', cost: 900, needs: 'fleet', cut: 2, speed: 0.06 },  // the greenskeeper cuts that much better, and that share faster
-      pavilion:   { name: 'Events Pavilion',  cost: 1200, needs: 'pavilion', pay: 250 }          // dollars more an event pays
+      pavilion:   { name: 'Events Pavilion',  cost: 1200, needs: 'pavilion', pay: 250 },         // dollars more an event pays
+      /* TOUR GRADE (the owner, 2026-12-04: a reachable Tour season, tied to spending). The big late spends. Each shows on
+         its place's card from chapter `tier`, has its own `max` and `growth`, and goes at what the 400 day run found holds
+         the rating down at the top: a tee sends a group every `teeGapS`, so the queue outgrows its patience and groups walk
+         off the first tee. */
+      lounge:    { name: "Members' Lounge",      cost: 15000, tier: 'club', max: 6, growth: 1.6, patience: 5 },   // groups wait that much longer at the counter, seconds
+      caddies:   { name: 'Caddie Programme',     cost: 20000, tier: 'club', max: 6, growth: 1.6, pace: 0.03 },    // holes play that share faster
+      first_tee: { name: 'Championship Tees',  cost: 30000, tier: 'club', max: 6, growth: 1.6, gap: 1.5 }          // groups tee off that much closer together, seconds (shift.teeGapS)
     },
     /* What each late build does once built, before any level: the 19th Hole's `bar` and the Halfway House's `halfway`
        dollars a golfer; Irrigation's `decay` less wear on every green overnight; the Maintenance Barn's `cut` better and
