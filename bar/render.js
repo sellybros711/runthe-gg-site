@@ -15,8 +15,8 @@
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=14';
-import { createPeople } from './people.js?v=15';
-import { createPov } from './pov.js?v=31';
+import { createPeople } from './people.js?v=16';
+import { createPov } from './pov.js?v=32';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite } from './look.js?v=2';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=11';
