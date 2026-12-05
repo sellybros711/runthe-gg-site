@@ -4,6 +4,7 @@
  * its PRs and its chat. Nothing is sent from here: you answer in the agent's own chat.
  *
  * The data is /skyworld/api/board (board.js on the server), read from each agent's status file in the vault.
+ * Until an agent writes one, its line shows the newest entry of its log, with its date.
  * It opens first for an admin; "Map" goes to the world, and the Board button comes back to it. A tester who
  * is not an admin never sees the button, and the API answers them 404. */
 (function(){
@@ -13,7 +14,7 @@ var CSS = '\
 body.sw-in .sw-board-btn{ display:none; }\
 .sw-board{ --ink:#1a1a1a; --mute:#5c5c5c; --line:#1a1a1a; --rule:#9b9b9b; position:fixed; inset:0; z-index:9; display:none; background:#fbf8f1; color:var(--ink); font-family:Inter,system-ui,-apple-system,sans-serif; overflow-y:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y; overscroll-behavior:contain; }\
 .sw-board.on{ display:block; }\
-.sw-board .in{ max-width:900px; margin:0 auto; padding:max(16px,env(safe-area-inset-top)) 16px 44px; }\
+.sw-board .in{ max-width:1320px; margin:0 auto; padding:max(16px,env(safe-area-inset-top)) 16px 44px; }\
 .sw-board .top{ display:flex; align-items:center; gap:8px; border-bottom:3px double var(--line); padding-bottom:8px; margin-bottom:6px; }\
 .sw-board .mast{ flex:1; }\
 .sw-board h1{ margin:0; font:800 34px/1 Fraunces,Georgia,serif; letter-spacing:-.01em; }\
@@ -36,7 +37,7 @@ body.sw-in .sw-board-btn{ display:none; }\
 .sw-board .row .st{ flex:1; color:var(--mute); font-size:13.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }\
 .sw-board .row .chev{ color:var(--mute); font-weight:700; transition:transform .15s; }\
 .sw-board .it.open .chev{ transform:rotate(90deg); }\
-.sw-board .stale .nm, .sw-board .stale .st{ opacity:.5; }\
+.sw-board .stale .st{ opacity:.6; }\
 .sw-board .pill{ font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; border-radius:0; padding:2px 6px; color:#fff; white-space:nowrap; flex:none; }\
 .sw-board .bar{ height:6px; background:#e7e1d3; overflow:hidden; width:80px; flex:none; }\
 .sw-board .bar i{ display:block; height:100%; background:var(--ink); }\
@@ -54,26 +55,31 @@ body.sw-in .sw-board-btn{ display:none; }\
 .sw-board .links{ display:flex; gap:14px; flex-wrap:wrap; margin-top:8px; }\
 .sw-board .lnk{ all:unset; cursor:pointer; color:#1d4ed8; font-weight:700; font-size:13px; text-decoration:underline; text-underline-offset:3px; }\
 .sw-board .empty{ color:var(--mute); padding:12px 0; font-size:14px; font-style:italic; }\
-@media (min-width:760px){ .sw-board .cols{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:28px; } .sw-board .cols .row .nm{ min-width:110px; } }\
-@media (max-width:700px){ .sw-board h1{ font-size:30px; } .sw-board .row{ flex-wrap:wrap; row-gap:4px; } .sw-board .row .nm{ min-width:auto; flex:1 0 auto; } .sw-board .row .prog{ order:6; flex-basis:100%; padding-left:18px; } .sw-board .row .bar{ width:120px; } .sw-board .row .st{ flex-basis:100%; white-space:normal; order:9; padding-left:18px; } .sw-board .row .chev{ order:5; } .sw-board .det{ padding-left:4px; } }';
+@media (min-width:760px){ .sw-board .g3{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:28px; } }\
+@media (min-width:1000px){ .sw-board .g2{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:32px; } }\
+@media (min-width:760px){ .sw-board .g2 .row, .sw-board .g3 .row{ flex-wrap:wrap; row-gap:3px; align-items:center; } .sw-board .g2 .row .nm, .sw-board .g3 .row .nm{ min-width:auto; flex:1 0 auto; } .sw-board .g2 .row .prog, .sw-board .g3 .row .prog{ order:6; flex-basis:100%; padding-left:18px; } .sw-board .g2 .row .st, .sw-board .g3 .row .st{ flex-basis:100%; order:9; padding-left:18px; white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; } .sw-board .g2 .row .chev, .sw-board .g3 .row .chev{ order:5; } }\
+@media (max-width:700px){ .sw-board h1{ font-size:30px; } .sw-board .row{ flex-wrap:wrap; row-gap:4px; } .sw-board .row .nm{ min-width:auto; flex:1 0 auto; } .sw-board .row .prog{ order:6; flex-basis:100%; padding-left:18px; } .sw-board .row .bar{ width:120px; } .sw-board .row .st{ flex-basis:100%; white-space:normal; order:9; padding-left:18px; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; } .sw-board .row .chev{ order:5; } .sw-board .det{ padding-left:4px; } }';
 var RED = '#d93a2b', BLUE = '#2563eb', GREEN = '#16a34a', GREY = '#b3b3b3';
 var STATUS = { testers:['Testers', '#d99a16'], unlisted:['Unlisted', '#2a9fd6'], dev:['In development', '#7a5cff'], live:['Live', '#2fa84a'] };
 var root = null, btn = null, data = null, open = {}, loading = false;
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
 function et(iso){ try { return new Date(iso).toLocaleString('en-US', { timeZone:'America/New_York', weekday:'short', hour:'numeric', minute:'2-digit' }) + ' ET'; } catch (e) { return '-'; } }
+function day(d){ try { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month:'short', day:'numeric' }); } catch (e) { return d; } }
 function age(a){ if (!a.asOf) return 'no status yet'; if (a.age >= 1) return a.age + 'd ago'; var h = Math.floor((Date.now() - Date.parse(a.asOf)) / 36e5); return h < 1 ? 'just now' : h + 'h ago'; }
 
 // a line's colour: red when something waits on you or is stuck, blue when a PR is ready, grey when old, else green
 function light(agents){ var any = function(f){ return agents.some(f); };
   if (any(function(a){ return a.needs.length || a.prs.some(function(r){ return r.checks === 'fail' || r.conflict; }); })) return RED;
   if (any(function(a){ return a.prs.some(function(r){ return r.ready; }); })) return BLUE;
-  if (!agents.length || agents.every(function(a){ return a.stale; })) return GREY;
+  if (quiet(agents)) return GREY;
   return GREEN; }
 function summary(agents){ var a = agents.filter(function(x){ return !x.stale && x.now; })[0] || agents.filter(function(x){ return x.now; })[0];
   if (!agents.length) return 'No agent on it yet.';
   var prs = [].concat.apply([], agents.map(function(x){ return x.prs; })), pr = prs.filter(function(r){ return r.ready; })[0] || prs.filter(function(r){ return r.checks === 'fail' || r.conflict; })[0];
   var prLine = pr ? '#' + pr.n + (pr.ready ? ' is ready to merge.' : pr.conflict ? ' has a conflict.' : ' has failing checks.') : '';
-  if (!a) return (prLine ? prLine + ' ' : '') + (agents.every(function(x){ return !x.asOf; }) ? 'No status yet.' : 'No update in ' + Math.min.apply(null, agents.map(function(x){ return x.age; })) + ' days.');
+  if (!a) { var l = agents.filter(function(x){ return x.last; }).sort(function(x, y){ return x.last.date < y.last.date ? 1 : -1; })[0];
+    if (l && agents.every(function(x){ return !x.asOf; })) return (prLine ? prLine + ' ' : '') + 'Last run ' + day(l.last.date) + ': ' + l.last.text;
+    return (prLine ? prLine + ' ' : '') + (agents.every(function(x){ return !x.asOf; }) ? 'No status yet.' : 'No update in ' + Math.min.apply(null, agents.map(function(x){ return x.age; })) + ' days.'); }
   var w = agents.filter(function(x){ return x.needs.length; })[0];
   return (w ? 'Waiting on you. ' : '') + (prLine ? prLine + ' ' : '') + (a.stale ? 'No update in ' + a.age + ' days. ' : '') + a.now; }
 
@@ -82,7 +88,8 @@ function prHtml(r){ var c = r.ready ? ['ready to merge', GREEN] : r.checks === '
   return '<div class="pr"><a href="' + esc(r.url) + '" target="_blank" rel="noopener">#' + r.n + '</a><span style="flex:1">' + esc(r.title) + '</span><span class="w" style="color:' + c[1] + ';font-weight:800">' + c[0] + '</span></div>'; }
 function agentHtml(a, many){
   var h = '<div class="ag2">' + (many ? '<h4>' + esc(a.name) + '</h4>' : '');
-  if (!a.asOf) h += '<div class="w">No status yet. It writes one at the end of its next run.</div>';
+  if (!a.asOf) h += (a.last ? '<div><span class="k">Last run, ' + esc(day(a.last.date)) + ':</span> ' + esc(a.last.text) + '</div><div class="w">From its log. Its own status line starts with its next run.</div>'
+    : '<div class="w">No status yet. It writes one at the end of its next run.</div>');
   else {
     h += '<div><span class="k">Now:</span> ' + esc(a.now || '-') + '</div>';
     if (a.next) h += '<div><span class="k">Next:</span> ' + esc(a.next) + '</div>';
@@ -101,12 +108,13 @@ function item(key, lightCol, nameHtml, middle, st, detail, stale){
     '<span class="nm">' + nameHtml + '</span>' + (middle || '') + '<span class="st">' + esc(st) + '</span><span class="chev">›</span></button><div class="det">' + detail + '</div></div>'; }
 function gameItem(g){ var L = g.launch, m = '';
   if (g.status !== 'live') { var s = STATUS[g.status] || STATUS.dev; m = '<span class="pill" style="background:' + s[1] + '">' + s[0] + '</span>' +
-    '<span class="prog">' + (L && L.total ? '<span class="bar"><i style="width:' + Math.round(100 * L.done / L.total) + '%"></i></span><span class="cnt">' + L.done + ' of ' + L.total + '</span>' : '<span class="cnt">no steps yet</span>') + '</span>'; }
+    (L && L.total ? '<span class="prog"><span class="bar"><i style="width:' + Math.round(100 * L.done / L.total) + '%"></i></span><span class="cnt">' + L.done + ' of ' + L.total + ' steps</span></span>' : ''); }
   var det = g.agents.length ? g.agents.map(function(a){ return agentHtml(a, g.agents.length > 1); }).join('') : '<div class="w" style="margin:8px 0">No agent works on this game yet.</div>';
   if (g.where) det += '<div class="links"><a class="lnk" href="' + esc(g.where) + '" target="_blank" rel="noopener">Open the game ›</a></div>';
-  return item('g:' + g.id, light(g.agents), esc(g.name), m, summary(g.agents), det, g.agents.length && g.agents.every(function(a){ return a.stale; })); }
+  return item('g:' + g.id, light(g.agents), esc(g.name), m, summary(g.agents), det, g.agents.length && quiet(g.agents)); }
+function quiet(agents){ return !agents.length || agents.every(function(a){ return a.stale && !(a.last && !a.asOf && a.lastAge < 7); }); }
 function deskItem(a){ var extra = a.id === 'advisor' && window.SKY_IDEAS ? '<div class="links"><button class="lnk" data-ideas="1">This week\'s ideas ›</button></div>' : '';
-  return item('a:' + a.id, light([a]), esc(a.name.replace(/ Agent$/, '')), '', summary([a]), agentHtml(a, false) + extra, a.stale); }
+  return item('a:' + a.id, light([a]), esc(a.name.replace(/ Agent$/, '')), '', summary([a]), agentHtml(a, false) + extra, quiet([a])); }
 
 function needHtml(n, i){ var col = n.kind === 'merge' ? BLUE : RED, who = (n.where ? '<b>' + esc(n.where) + '</b> · ' : '<b>' + esc(n.agentName.replace(/ Agent$/, '')) + '</b> · ');
   var acts = (n.kind === 'merge' ? '<button class="act mg" data-merge="' + i + '">Merge</button>' : '') + (n.chat ? '<a class="act go" href="' + esc(n.chat) + '" target="_blank" rel="noopener">Open chat</a>' : '');
@@ -121,11 +129,11 @@ function render(){ var b = root.querySelector('.body'), sub = root.querySelector
   var none = '<div class="empty">Nothing here.</div>';
   b.innerHTML =
     section('Needs you', data.needs.length ? data.needs.map(needHtml).join('') : '<div class="empty">Nothing waits on you right now.</div>', data.needs.length) +
-    section('Live games', data.live.map(gameItem).join('') || none) +
-    section('Unreleased games · what\'s left to launch', data.unreleased.map(gameItem).join('') || none) +
-    '<div class="cols"><div>' + section('Website', data.website.map(deskItem).join('') || none) +
-    section('Marketing and ads', data.marketing.map(deskItem).join('') || none) + '</div><div>' +
-    section('Business', data.business.map(deskItem).join('') || none) + '</div></div>';
+    '<div class="g2"><div>' + section('Live games', data.live.map(gameItem).join('') || none) + '</div><div>' +
+    section('Unreleased games · what\'s left to launch', data.unreleased.map(gameItem).join('') || none) + '</div></div>' +
+    '<div class="g3"><div>' + section('Website', data.website.map(deskItem).join('') || none) + '</div><div>' +
+    section('Business', data.business.map(deskItem).join('') || none) + '</div><div>' +
+    section('Marketing and ads', data.marketing.map(deskItem).join('') || none) + '</div></div>';
   [].forEach.call(b.querySelectorAll('.it > .row'), function(r){ r.onclick = function(){ var it = r.parentNode, k = it.dataset.key; open[k] = !open[k]; it.classList.toggle('open', open[k]); }; });
   [].forEach.call(b.querySelectorAll('[data-map]'), function(l){ l.onclick = function(){ close(); if (window.SKY_AGENTS) SKY_AGENTS.go(l.dataset.map); }; });
   [].forEach.call(b.querySelectorAll('[data-ideas]'), function(l){ l.onclick = function(){ SKY_IDEAS.open(); }; });

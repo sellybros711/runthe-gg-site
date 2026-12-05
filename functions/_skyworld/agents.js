@@ -83,7 +83,7 @@ export async function readAgents(src, games, opt = {}){
   const now = opt.now || Date.now();
   const [sitePaths, vaultPaths] = await Promise.all([src.siteTree(), src.vaultTree()]);
   const reg = registry(sitePaths, vaultPaths), pulls = await src.pulls(), out = [];
-  const want = reg.flatMap(a => [a.spec, a.card].filter(Boolean));
+  const want = reg.flatMap(a => [a.spec, a.card, a.log].filter(Boolean));
   const files = src.vaultFiles ? await src.vaultFiles(want) : Object.fromEntries(await Promise.all(want.map(async p => [p, await src.vaultFile(p)])));
   const gameKey = s => { const k = key(s); const g = games.find(x => x.id === k || key(x.name) === k); return g ? g.id : null; };
   for (const a of reg) {
@@ -104,9 +104,23 @@ export async function readAgents(src, games, opt = {}){
     const fresh = card && card.asOf && now - Date.parse(card.asOf) < FRESH;
     const chat = card ? { state: card.needs.length ? 'blocked' : fresh ? 'working' : 'idle', summary: card.now || '', ask: card.needs.join('\n') || null,
       updated: card.asOf, since: card.asOf, link: card.chat } : null;
-    out.push({ id: a.id, name: nameOf(a.id, spec), summary: (spec && front(spec, 'summary')) || '', home, specGame: game || null, at, prs, card, chat });
+    out.push({ id: a.id, name: nameOf(a.id, spec), summary: (spec && front(spec, 'summary')) || '', home, specGame: game || null, at, prs, card, chat, last: a.log ? lastRun(files[a.log]) : null });
   }
   return { asOf: new Date(now).toISOString(), agents: out, builders: [] };
+}
+
+/* an agent's newest run from its log, for the Board while it has no status file yet. Logs are newest first, in
+ * one of two shapes: a list ("- 2026-12-03 · what happened") or a table ("| 2026-11-13 | brief | PR | outcome |"). */
+export function lastRun(md){
+  for (const l of String(md || '').split('\n')) {
+    let m = /^- (\d{4}-\d{2}-\d{2})\s*[·:,]?\s*(.+)$/.exec(l), date, text;
+    if (m) { date = m[1]; text = m[2]; }
+    else if ((m = /^\|\s*(\d{4}-\d{2}-\d{2})\s*\|(.+)\|\s*$/.exec(l))) { date = m[1]; text = m[2].split('|').map(c => c.trim()).filter(Boolean).join(' · '); }
+    else continue;
+    text = text.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, a, b) => b || a).replace(/[*`]/g, '').replace(/\s+/g, ' ').trim();
+    return { date, text: text.length > 400 ? text.slice(0, 399).trimEnd() + '...' : text };
+  }
+  return null;
 }
 
 // the last few runs from an agent's log: its lines that start "- "

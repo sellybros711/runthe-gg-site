@@ -43,3 +43,15 @@ test('the Board: needs first, games by status, the rest by desk, and an old stat
   assert.deepEqual(b.marketing.map(a => a.id), ['ads', 'marketing']); assert.deepEqual(b.website.map(a => a.id), ['home-page']);
   assert.equal(b.business[0].stale, true, 'no status file yet is shown greyed');
 });
+
+import { lastRun } from '../agents.js';
+test('lastRun: the newest entry of a list log or a table log, links and marks stripped', () => {
+  assert.deepEqual(lastRun('---\ntitle: x\n---\n# Log\nNewest first.\n\n- 2026-12-03 · The owner\'s verdicts on [[2026-11-30-week]] · **merged**\n- 2026-11-30 · older'),
+    { date: '2026-12-03', text: 'The owner\'s verdicts on 2026-11-30-week · merged' });
+  assert.deepEqual(lastRun('- 2026-12-04: Site PR 1249 merged.'), { date: '2026-12-04', text: 'Site PR 1249 merged.' });
+  assert.deepEqual(lastRun('| date | brief | PR | outcome |\n|---|---|---|---|\n| 2026-11-13 | The launch plan | site #988 | Approved. |\n| 2026-11-01 | old | - | - |'),
+    { date: '2026-11-13', text: 'The launch plan · site #988 · Approved.' });
+  assert.equal(lastRun('# nothing yet'), null);
+  assert.equal(lastRun(null), null);
+  assert.ok(lastRun('- 2026-12-01 · ' + 'x'.repeat(900)).text.length <= 402);
+});
