@@ -27,6 +27,23 @@ export function registry(sitePaths, vaultPaths){
     .filter(a => a.spec || a.def || a.log);   // a folder with none of them is a record, not an agent (the retired hub's)
 }
 
+/* One agent under two names: a site definition with no vault folder of its own, whose text points at exactly one
+ * other agent's vault folder ("your spec and run log are in the knowledge base at `agents/course/`"), is that
+ * agent. Its definition is folded in and its name kept as an alias, so its PRs ("Agent: run-the-course") still
+ * count. Read from the definitions themselves, in one request, so no list of names is kept by hand. */
+export async function sameAgents(src, reg){
+  const lone = reg.filter(a => a.def && !a.spec && !a.log && !a.card);
+  if (!lone.length || !src.siteFiles) return reg;
+  const files = await src.siteFiles(lone.map(a => '.claude/agents/' + a.id + '.md')), into = {};
+  for (const a of lone) {
+    const refs = [...new Set([...String(files['.claude/agents/' + a.id + '.md'] || '').matchAll(/agents\/([a-z0-9-]+)\//g)].map(m => m[1]))].filter(x => x !== a.id);
+    const t = refs.length === 1 && reg.find(b => b.id === refs[0] && (b.spec || b.log || b.card));
+    if (t) into[a.id] = t.id;
+  }
+  return reg.filter(a => !into[a.id]).map(a => { const aka = Object.keys(into).filter(k => into[k] === a.id);
+    return aka.length ? { ...a, def: true, aka: [a.id, ...aka] } : a; });
+}
+
 const key = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 // a game for a list of paths: the folders each game lives in, and the words its other files are named by
 export function gamePrefixes(g){ const out = [];
@@ -54,22 +71,23 @@ export function githubAgents(env){ return {
   siteTree: async () => ((await gh(env, '/repos/' + OWNER + '/' + SITE + '/git/trees/main?recursive=1')) || { tree: [] }).tree.filter(e => e.type === 'blob').map(e => e.path),
   vaultTree: async () => ((await gh(env, '/repos/' + OWNER + '/' + VAULT + '/git/trees/main?recursive=1')) || { tree: [] }).tree.filter(e => e.type === 'blob').map(e => e.path),
   vaultFile: p => gh(env, '/repos/' + OWNER + '/' + VAULT + '/contents/' + p + '?ref=main', true),
-  vaultFiles: paths => vaultFiles(env, paths),
+  vaultFiles: paths => repoFiles(env, VAULT, paths),
+  siteFiles: paths => repoFiles(env, SITE, paths),
   pulls: async () => (await gh(env, '/repos/' + OWNER + '/' + SITE + '/pulls?state=open&per_page=50')) || [],
   checks: async sha => { const r = await gh(env, '/repos/' + OWNER + '/' + SITE + '/commits/' + sha + '/check-runs?per_page=50'); return (r && r.check_runs) || []; },
   pull: n => gh(env, '/repos/' + OWNER + '/' + SITE + '/pulls/' + n)
 }; }
 
-// many vault files in one request (GraphQL), so a dozen specs and status files cost one subrequest, not two dozen
-async function vaultFiles(env, paths){
+// many files of one repo in one request (GraphQL), so a dozen specs and status files cost one subrequest, not two dozen
+async function repoFiles(env, repo, paths){
   if (!paths.length) return {};
-  const q = 'query{repository(owner:' + JSON.stringify(OWNER) + ',name:' + JSON.stringify(VAULT) + '){' +
+  const q = 'query{repository(owner:' + JSON.stringify(OWNER) + ',name:' + JSON.stringify(repo) + '){' +
     paths.map((p, i) => 'f' + i + ':object(expression:' + JSON.stringify('main:' + p) + '){...on Blob{text}}').join(' ') + '}}';
   const r = await fetch(API + '/graphql', { method: 'POST', body: JSON.stringify({ query: q }), headers: { Authorization: 'Bearer ' + env.SKY_GITHUB_TOKEN,
     'User-Agent': 'runthe-gg-skyworld', 'Content-Type': 'application/json' } });
   if (!r.ok) throw new Error('github graphql ' + r.status);
-  const repo = ((await r.json()).data || {}).repository || {}, out = {};
-  paths.forEach((p, i) => { const o = repo['f' + i]; out[p] = o && typeof o.text === 'string' ? o.text : null; });
+  const got = ((await r.json()).data || {}).repository || {}, out = {};
+  paths.forEach((p, i) => { const o = got['f' + i]; out[p] = o && typeof o.text === 'string' ? o.text : null; });
   return out; }
 
 function verdict(runs){ if (!runs.length) return 'none'; if (runs.some(r => r.status !== 'completed')) return 'running';
@@ -82,7 +100,7 @@ const FRESH = 24 * 36e5;   // a status written in the last day counts as at work
 export async function readAgents(src, games, opt = {}){
   const now = opt.now || Date.now();
   const [sitePaths, vaultPaths] = await Promise.all([src.siteTree(), src.vaultTree()]);
-  const reg = registry(sitePaths, vaultPaths), pulls = await src.pulls(), out = [];
+  const reg = await sameAgents(src, registry(sitePaths, vaultPaths)), pulls = await src.pulls(), out = [];
   const want = reg.flatMap(a => [a.spec, a.card, a.log].filter(Boolean));
   const files = src.vaultFiles ? await src.vaultFiles(want) : Object.fromEntries(await Promise.all(want.map(async p => [p, await src.vaultFile(p)])));
   const gameKey = s => { const k = key(s); const g = games.find(x => x.id === k || key(x.name) === k); return g ? g.id : null; };
@@ -94,7 +112,7 @@ export async function readAgents(src, games, opt = {}){
     const home = own ? own.id : game && !['all', 'platform'].includes(game) ? (gameKey(game) || 'site') : prefix ? prefix.id : 'site';
     const card = a.card ? parseStatus(files[a.card]) : null;
     const at = (card && card.now && home === 'site' && named(card.now, games)) || { game: home, layer: null, how: 'home' };
-    const mine = pulls.filter(p => new RegExp('^Agent:\\s*' + a.id + '\\s*$', 'mi').test(p.body || ''));
+    const mine = pulls.filter(p => (a.aka || [a.id]).some(id => new RegExp('^Agent:\\s*' + id + '\\s*$', 'mi').test(p.body || '')));
     const prs = [];
     for (const p of mine.slice(0, 4)) { const checks = verdict(await src.checks(p.head.sha));
       // ready to merge: checks green, not a draft, and GitHub says it merges cleanly (one more call, only for a green PR)

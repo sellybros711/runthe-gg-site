@@ -70,16 +70,16 @@ async function api(context, path) {
         return { ...w, art };
       },
       ideas: async () => { need(); return ideas(env); },
-      agents: async () => { need(); return cached('agents/v3', 180, async () => { const w = await buildWorld(env); return { fetchedAt: new Date().toISOString(), ...(await readAgents(githubAgents(env), w.games)) }; }); },
+      agents: async () => { need(); return cached('agents/v4', 180, async () => { const w = await buildWorld(env); return { fetchedAt: new Date().toISOString(), ...(await readAgents(githubAgents(env), w.games)) }; }); },
       agent: async id => { need(); return cached('agent/' + id, 600, async () => { const s = githubAgents(env); return { id, runs: lastRuns(await s.vaultFile('agents/' + id + '/' + id + '-log.md')) }; }); },
       // the Board reads the same agents (and their cache), so it costs nothing more than the characters do
-      board: async () => { need(); const w = await buildWorld(env), d = await cached('agents/v3', 180, async () => ({ fetchedAt: new Date().toISOString(), ...(await readAgents(githubAgents(env), w.games)) }));
+      board: async () => { need(); const w = await buildWorld(env), d = await cached('agents/v4', 180, async () => ({ fetchedAt: new Date().toISOString(), ...(await readAgents(githubAgents(env), w.games)) }));
         return { fetchedAt: d.fetchedAt, ...boardOf(w.games, d.agents) }; },
       canMerge: () => !!env.SKY_MERGE_TOKEN,
       merge: async (n, sha) => { need(); const s = githubAgents(env);
         const ids = registry(await s.siteTree(), await s.vaultTree()).map(a => a.id);
         const r = await mergePR(env, n, sha, ids, []);
-        if (r.ok && globalThis.caches) await caches.default.delete('https://skyworld.cache/agents/v3');   // the PR is gone from its agent's list now
+        if (r.ok && globalThis.caches) await caches.default.delete('https://skyworld.cache/agents/v4');   // the PR is gone from its agent's list now
         return r; }
     });
   } catch (e) { res = { status: 404, body: { error: 'not_found' } }; }

@@ -102,3 +102,19 @@ test('the Board is an admin\'s: a tester gets the stranger\'s 404', async () => 
   assert.deepEqual(await handle({ method: 'GET', path: 'board', cookieUid: 'u' }, deps('tester')), { status: 404, body: { error: 'not_found' } });
   assert.deepEqual(await handle({ method: 'GET', path: 'board', cookieUid: null }, deps('admin')), { status: 404, body: { error: 'not_found' } });
 });
+
+import { sameAgents } from '../agents.js';
+test('one agent under two names: a definition that points at another agent\'s vault folder is folded in', async () => {
+  const reg = registry(['.claude/agents/run-the-course.md', '.claude/agents/qa.md', '.claude/agents/shut-the-door-ui.md'],
+    ['agents/course/course-spec.md', 'agents/course/course-status.md', 'agents/qa/qa-spec.md']);
+  let asked = null;
+  const src = { siteFiles: async ps => { asked = ps; return {
+    '.claude/agents/run-the-course.md': 'Your spec and run log are in the knowledge base at `agents/course/`. A line in `agents/course/course-log.md`.',
+    '.claude/agents/shut-the-door-ui.md': 'See `agents/shut-the-door-game/` and `agents/shut-the-door-3d/`.' }; } };
+  const out = await sameAgents(src, reg);
+  assert.deepEqual(asked, ['.claude/agents/run-the-course.md', '.claude/agents/shut-the-door-ui.md'], 'only the definitions with no vault folder, in one read');
+  assert.deepEqual(out.map(a => a.id), ['course', 'qa', 'shut-the-door-ui'], 'run-the-course folds into course; a definition naming two folders stays itself');
+  assert.deepEqual(out.find(a => a.id === 'course').aka, ['course', 'run-the-course']);
+  assert.equal(out.find(a => a.id === 'course').def, true);
+  assert.deepEqual(await sameAgents({}, reg), reg, 'no site reader: unchanged');
+});
