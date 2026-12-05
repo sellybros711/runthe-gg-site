@@ -39,7 +39,23 @@ const ok = (cond, msg) => { console.log((cond ? 'ok   ' : 'FAIL ') + msg); if (!
 const raw = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/players_all.json'), 'utf8'));
 const players = raw.map(p => ({ ...p, overall: p.wc_overall ?? p.skill_rating }));
 // The club side's squads: the World Cup ones, with the club pool's laid over them (as the page does).
-const poolFile = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/club_players.json'), 'utf8'));
+// The pool is one file, or an index with one file per league (C.poolLeagues): read it as the page does.
+const poolIndex = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/club_players.json'), 'utf8'));
+const poolFile = C.poolFromParts(poolIndex, C.poolLeagues(poolIndex).map(l => JSON.parse(fs.readFileSync(path.join(ROOT, l.file), 'utf8'))));
+// The same pool cut into an index and two league files, with every third man in both files and
+// his spells shared out between them: what the Rosters Agent's split looks like to the reader.
+const splitPool = (() => {
+  const ids = Object.keys(poolFile.clubs).sort(), half = new Set(ids.slice(0, Math.ceil(ids.length / 2)));
+  const a = [], b = [];
+  poolFile.players.forEach((m, i) => {
+    const inA = m.spells.some(sp => half.has(sp.club_id)), inB = m.spells.some(sp => !half.has(sp.club_id));
+    if (i % 3 === 0 || (inA && inB)) { a.push(m); b.push({ ...m, spells: m.spells.slice().reverse() }); }
+    else (inA ? a : b).push(m);
+  });
+  const index = { ...poolFile, leagues: { 'league-a': { name: 'League A', file: 'data/club_players/league-a.json' }, 'league-b': { name: 'League B', file: 'data/club_players/league-b.json' } } };
+  delete index.players;
+  return { index, files: { '/data/club_players.json': JSON.stringify(index), '/data/club_players/league-a.json': JSON.stringify({ league: 'league-a', players: a }), '/data/club_players/league-b.json': JSON.stringify({ league: 'league-b', players: b }) }, a, b };
+})();
 const wcById = {}; players.forEach(p => { wcById[p.player_id] = p; });
 const wcUnits = C.build(players);
 const poolUnits = C.buildPool(poolFile, wcById, 2026);
@@ -76,6 +92,16 @@ ok(units.every(u => u.squad.every(p => p.club_side && p.overall >= 1 && p.overal
   const share = poolUnits.reduce((a, u) => a + C.spinWeight(u), 0) / units.reduce((a, u) => a + C.spinWeight(u), 0);
   ok(share > 0.1 && share < 0.4, `the pool's clubs take ${Math.round(share * 100)}% of spins, not the whole wheel`);
   ok(C.mergeUnits(wcUnits, []).length === wcUnits.length && C.buildPool(null, wcById).length === 0, 'with no pool file the club side is the World Cup squads alone');
+  // the two shapes of the file
+  const sig = us => us.map(u => u.key + ':' + u.squad.map(p => p.player_id).join(',')).join('|');
+  const ls = C.poolLeagues(splitPool.index), whole = C.poolFromParts(splitPool.index, [{ players: splitPool.a }, { players: splitPool.b }]);
+  ok(C.poolLeagues(poolFile).length === 0 && C.poolFromParts(poolFile, []) === poolFile, 'a one-file pool is read as it is, and asks for no league file');
+  ok(ls.length === 2 && ls.every(l => /^data\/club_players\/[a-z0-9-]+\.json$/.test(l.file)) && whole.players.length === poolFile.players.length && !('leagues' in whole)
+     && sig(C.buildPool(whole, wcById, 2026)) === sig(poolUnits), `an index with a file per league builds the same ${poolUnits.length} squads, a man in two files kept once`);
+  const onlyA = C.buildPool(C.poolFromParts(splitPool.index, [{ players: splitPool.a }, null]), wcById, 2026);
+  const menIn = us => us.reduce((n, u) => n + u.squad.length, 0);
+  ok(onlyA.length > 0 && menIn(onlyA) < menIn(poolUnits), `a league file that did not load leaves its men out and the rest in (${menIn(onlyA)} of ${menIn(poolUnits)} squad places)`);
+  ok(C.poolLeagues({ clubs: {}, leagues: { x: { file: 'https://evil.test/x.json' }, y: { file: '../secrets.json' }, z: { file: 'data/club_players/ok-1.json' } } }).map(l => l.id).join() === 'z', 'a league file is only ever a path under data/club_players/');
 }
 ok(Object.keys(C.NAMES).every(k => !C.SKIP[k]), 'the name list and the skip list do not overlap');
 const wc = {}; raw.forEach(p => { if (p.team_overall != null && p.year !== 2026) wc[p.country + '|' + p.year] = p.team_overall; });
@@ -177,9 +203,11 @@ if (args.includes('--quick')) { console.log(fails ? `\n${fails} failed` : '\nall
 const { chromium } = require('playwright');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.css': 'text/css' };
 let servePool = true;   // false: the pool file is missing (the club side must still play)
+let served = null;      // { path: body | null }: answers in place of the files on disk (null is a 404)
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (p.endsWith('/')) p += 'index.html';
+  if (served && p in served) { if (served[p] == null) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': 'application/json' }); return res.end(served[p]); }
   const f = path.join(ROOT, p);
   if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory() || (!servePool && p === '/data/club_players.json')) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' });
@@ -306,6 +334,21 @@ const visibleText = (page) => page.evaluate(() => {
   ok(bare.pools === 0 && bare.n >= 400 && c3.errors.length === 0, `with the pool file missing the club side still plays (${bare.n} World Cup squads)`);
   await c3.ctx.close();
   servePool = true;
+  // the pool as an index and a file per league: the same squads; and one league file missing
+  let fullMen = 0;
+  for (const [what, files, want] of [['split by league', splitPool.files, pool.pools], ['split, one league file missing', { ...splitPool.files, '/data/club_players/league-b.json': null }, -1]]) {
+    served = files;
+    const c4 = await open('/soccer/?club=1', { width: 390, height: 844 });
+    const asked = []; c4.page.on('request', r => { if (/club_players/.test(r.url())) asked.push(new URL(r.url()).pathname + new URL(r.url()).search); });
+    await c4.page.click('#btn-club'); await c4.page.click('#btn-setup-go');
+    await c4.page.waitForFunction(() => isClub(), null, { timeout: 15000 });
+    const got = await c4.page.evaluate(() => { const d = clubData(); return { loaded: !!CLUB_POOL, pools: d.units.filter(x => x.pool).length, n: d.units.length, men: d.units.filter(x => x.pool).reduce((a, u) => a + u.squad.length, 0) }; });
+    if (want >= 0) { fullMen = got.men; ok(got.loaded && got.pools === want && c4.errors.length === 0, `the pool ${what}: the page builds the same ${want} pool squads`); }
+    else ok(got.loaded && got.men > 0 && got.men < fullMen && got.n >= 400 && c4.errors.length === 0, `the pool ${what}: the club side plays on with ${got.men} of ${fullMen} pool squad places`);
+    ok(asked.length === 3 && asked.every(u => !u.includes('?')), `the pool ${what}: the index and each league file are asked for once, with no version (${asked.length} requests)`);
+    await c4.ctx.close();
+    served = null;
+  }
 }
 
 for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['desktop', { width: 1440, height: 900 }]]) {
