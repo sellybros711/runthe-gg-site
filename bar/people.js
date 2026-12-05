@@ -269,17 +269,25 @@ function buildModels(THREE) {
     return v.geo(...TO);
   };
   const pelvis = () => { const v = new Vox(); for (let x = 0; x < TW; x++) for (let y = -2; y <= 0; y++) for (let z = 0; z < TD; z++) if (inTorso(x, 0, z)) v.set(x, y, z, S1); for (const x of [2, 9]) for (const y of [-1, 0]) v.set(x, y, zt(x, 0), s1(0.75)); return v.geo(TW / 2, 1, TD / 2); };
-  /* an arm is 4 by 4 with the corners off, rounded over the shoulder. Colours: 1 the sleeve, 2 the arm below it (the
-     sleeve again, or skin), 3 the stripe */
-  const upperArm = (striped) => { const v = new Vox(); column(v, 0, -7, 0, 3, 0, 3, (x, y) => y <= -5 ? S2 : striped ? ((1 - y) >> 1) % 2 ? S3 : S1 : y === -4 ? s1(0.86) : S1); v.box(1, 1, 1, 2, 1, 2, S1); return v.geo(2, 0, 2); };
+  /* LIMBS are round and they taper (the owner, 2026-12-05: "Round the limbs a bit more"). `tube` stacks discs down a
+     limb, each with its own radius: a soft cap over the shoulder, a forearm that narrows to the wrist, a round hand,
+     a calf that narrows to the ankle. A limb is centred on a cube, so its discs come out round: 1.5 is 3 across,
+     2 is a 5 across diamond, 2.5 is 5 across with the corners off. */
+  const tube = (v, y0, y1, r, c) => { for (let y = y0; y <= y1; y++) { const R = typeof r === 'function' ? r(y) : r; for (let x = -3; x <= 3; x++) for (let z = -3; z <= 3; z++) if (x * x + z * z <= R * R) v.set(x, y, z, typeof c === 'function' ? c(x, y, z) : c); } return v; };
+  /* the upper arm. Colours: 1 the sleeve, 2 the arm below it (the sleeve again, or skin), 3 the stripe */
+  const upperArm = (striped) => { const v = new Vox(); tube(v, -8, 1, y => y === 1 ? 1.5 : y >= -1 ? 2.5 : 2, (x, y) => y <= -5 ? S2 : striped ? ((1 - y) >> 1) % 2 ? S3 : S1 : y === -4 ? s1(0.86) : S1); return v.geo(0.5, 0, 0.5); };
   /* the forearm and the hand. Colours: 1 the sleeve (or skin), 2 skin, 3 the cuff */
-  const foreArm = () => { const v = new Vox(); column(v, 0, -6, 0, 3, -1, 3, (x, y) => y === -6 ? S3 : S1); column(v, 0, -8, 0, 3, -7, 3, S2); v.box(1, -9, 1, 2, -9, 2, S2); return v.geo(2, 0, 2); };
-  const thigh = () => { const v = new Vox(); column(v, 0, -9, 0, 4, 0, 5, (x, y, z) => (z === 5 && x === 2 && y < -1) ? s1(0.92) : S1); return v.geo(2.5, 0, 3); };
-  const shin = () => { const v = new Vox(); column(v, 0, -8, 0, 4, -1, 5, (x, y) => y === -8 ? s1(1.3) : S1); return v.geo(2.5, 0, 3); };
+  const foreArm = () => { const v = new Vox(); tube(v, -6, 0, y => y >= -3 ? 2 : 1.5, (x, y) => y === -6 ? S3 : S1); tube(v, -9, -7, y => y === -9 ? 1.5 : 2, S2); return v.geo(0.5, 0, 0.5); };
+  const thigh = () => { const v = new Vox(); tube(v, -9, 0, 2.5, (x, y, z) => (z === 2 && x === 0 && y < -1) ? s1(0.92) : S1); return v.geo(0.5, 0, 0.5); };
+  const shin = () => { const v = new Vox(); tube(v, -8, 0, y => y >= -4 ? 2.5 : 2, (x, y) => y === -8 ? s1(1.3) : S1); return v.geo(0.5, 0, 0.5); };
   const shoe = () => {
-    const v = new Vox(), inShoe = (x, z) => sup(x + 0.5 - 2.5, 0, z + 0.5 - 4, 2.6, 1, 4.2, 2.6);
-    for (let x = 0; x <= 4; x++) for (let z = 0; z <= 7; z++) if (inShoe(x, z)) { v.set(x, -4, z, CREAM); v.set(x, -3, z, z >= 6 ? s1(1.2) : S1); v.set(x, -2, z, z >= 6 ? s1(1.2) : S1); if (z < 6) v.set(x, -1, z, (z >= 3 && x >= 1 && x <= 3) ? WHITE : S1); }
-    return v.geo(2.5, 0, 3);
+    const v = new Vox(), inShoe = (x, z, g = 0) => sup(x, 0, z - 1, 2.6 + g, 1, 4.3 + g, 2.4);
+    for (let x = -3; x <= 3; x++) for (let z = -4; z <= 6; z++) {
+      if (inShoe(x, z)) { v.set(x, -4, z, CREAM); v.set(x, -3, z, z >= 3 ? s1(1.2) : S1); }
+      if (inShoe(x, z, -0.5)) v.set(x, -2, z, z >= 3 ? s1(1.2) : S1);
+      if (inShoe(x, z, -0.5) && z <= 2) v.set(x, -1, z, (z >= 0 && Math.abs(x) <= 1) ? WHITE : S1);
+    }
+    return v.geo(0.5, 0, 0.5);
   };
 
   const G = {
@@ -367,7 +375,7 @@ export function createPeople(THREE, scene, opt) {
   const HIP_Y = 0.64, THIGH = 9 * U, SHIN = 8 * U, UPPER = 7 * U, FORE = 6 * U;
   spine.position.y = U; neck.position.y = (TH + 1) * U;
   for (const S of [L, Rt]) {
-    S.sh.position.set(S.s * 8 * U, (TH - 2) * U, 0); S.el.position.y = -UPPER; S.hand.position.y = -FORE - 2 * U;
+    S.sh.position.set(S.s * 8.5 * U, (TH - 2) * U, 0); S.el.position.y = -UPPER; S.hand.position.y = -FORE - 2 * U;
     S.hip.position.set(S.s * 3.5 * U, -0.01, 0); S.knee.position.y = -THIGH; S.ankle.position.y = -SHIN;
   }
   const rest = () => {
