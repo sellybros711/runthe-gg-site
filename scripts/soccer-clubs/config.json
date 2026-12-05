@@ -44,7 +44,97 @@
       "name": "Serie A",
       "qid": "Q15804",
       "from_season": 1990,
-      "season_teams": {}
+      "season_teams": {
+        "2004": [
+          "Q13391",
+          "Q1422",
+          "Q1457",
+          "Q1543",
+          "Q1886",
+          "Q1893",
+          "Q1900",
+          "Q2037",
+          "Q2052",
+          "Q2609",
+          "Q2674",
+          "Q2693",
+          "Q2739",
+          "Q2756",
+          "Q2798",
+          "Q29390",
+          "Q631",
+          "Q6651",
+          "Q6767",
+          "Q8476"
+        ],
+        "2023": [
+          "Q13391",
+          "Q1422",
+          "Q1543",
+          "Q1886",
+          "Q1893",
+          "Q1900",
+          "Q2052",
+          "Q2074",
+          "Q2609",
+          "Q2641",
+          "Q2739",
+          "Q2768",
+          "Q2798",
+          "Q289482",
+          "Q631",
+          "Q6703",
+          "Q845043",
+          "Q847587",
+          "Q8603",
+          "Q8639"
+        ],
+        "2024": [
+          "Q1120838",
+          "Q13391",
+          "Q1422",
+          "Q1543",
+          "Q1886",
+          "Q1893",
+          "Q1900",
+          "Q2052",
+          "Q2074",
+          "Q2609",
+          "Q2641",
+          "Q2693",
+          "Q2739",
+          "Q2768",
+          "Q2798",
+          "Q289482",
+          "Q501245",
+          "Q631",
+          "Q6703",
+          "Q8639"
+        ],
+        "2025": [
+          "Q1120838",
+          "Q13391",
+          "Q1422",
+          "Q1543",
+          "Q1886",
+          "Q1893",
+          "Q1900",
+          "Q2052",
+          "Q2074",
+          "Q2609",
+          "Q2641",
+          "Q2693",
+          "Q2739",
+          "Q2768",
+          "Q2798",
+          "Q289613",
+          "Q631",
+          "Q759482",
+          "Q8603",
+          "Q8639"
+        ]
+      },
+      "_season_teams": "Seasons Wikidata lists no clubs for (as of 2026-12-05), filled from the season before and that summer's promotions and relegations. Wikidata's list wins once it has one."
     },
     {
       "id": "bundesliga",
@@ -74,7 +164,20 @@
   "rule_ceiling": 82,
   "rule_floor": 50,
   "_rule": "A man with no World Cup is rated from his fame (how many Wikipedias have an article on him), matched to the World Cup ratings of the men at the same clubs, never above rule_ceiling.",
-  "club_ids": {},
+  "club_ids": {
+    "Q10315": "real-sociedad",
+    "Q19482": "wimbledon",
+    "Q7156": "barcelona",
+    "Q8466": "1-fc-kaiserslautern",
+    "Q8687": "athletic-bilbao",
+    "Q8780": "espanyol",
+    "Q704": "lyon",
+    "Q19509": "rennes",
+    "Q2037": "chievo",
+    "Q218372": "brest",
+    "Q131603": "1860-munich",
+    "Q627334": "gazelec-ajaccio"
+  },
   "nations": {
     "Ireland": "Republic of Ireland",
     "Democratic Republic of the Congo": "DR Congo",
@@ -173,5 +276,15 @@
     "FWD": 4
   },
   "max_shrink": 0.9,
-  "_max_shrink": "An automatic refresh fails the gate if it ships fewer than this share of the last file's men, or drops a club decade the last file had."
+  "_max_shrink": "An automatic refresh fails the gate if it ships fewer than this share of the last file's men, or drops a club decade the last file had.",
+  "_club_ids": "A Wikidata club whose World Cup id the name match can't find, or finds wrong (Gazelec Ajaccio is not AC Ajaccio).",
+  "club_names": {
+    "Q20706646": "Ancona"
+  },
+  "_club_names": "A club with no English label in Wikidata.",
+  "club_same": {
+    "Q97905916": "Q15755",
+    "Q19964966": "Q101859"
+  },
+  "_club_same": "A season's club item that is really another item's club: FC Augsburg's men's team has no link to the club, and a VfL Wolfsburg season names the multi-sports club."
 }

@@ -35,16 +35,50 @@ function nation(label) {
 }
 
 // clubs, and the years each was in its league (a season starting in y covers y and y + 1)
+// A club's id is the World Cup file's id for it where that file has the club, so a club row and a
+// World Cup row join. Names are matched on their core: the generic words (FC, Calcio, Club de
+// Futbol, a founding year) dropped. Exact core first; else one World Cup club whose core holds, or
+// is held by, this one. config club_ids settles the rest by hand, and the gate fails on two
+// Wikidata clubs that land on one id.
+const GENERIC = new Set('fc cf ac as ss ssc us sc sv vfl vfb tsv rc rcd cd ud sd ue ca cp club de del la le calcio football futbol fussball foot sad spvgg fsv kfc ogc aj es sco osc fco lr bc cfc afc acf acr fbc sg'.split(' '));
+const core = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\b([a-z])\./g, '$1')
+  .replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((t) => t && !GENERIC.has(t) && !/^\d+$/.test(t));
+const WC_CORE = new Map();
+for (const r of WC) if (r.club_id) { const k = core(r.club_at_tournament).join(' '); (WC_CORE.get(k) || WC_CORE.set(k, new Set()).get(k)).add(r.club_id); }
+const clubLabel = (q) => (CFG.club_names || {})[q] || RAW.clubs[q].label;
+function clubIdOf(q) {
+  if (CFG.club_ids[q]) return CFG.club_ids[q];
+  const c = core(clubLabel(q));
+  const exact = WC_CORE.get(c.join(' '));
+  if (exact && exact.size === 1) return [...exact][0];
+  const cs = new Set(c), cand = new Set();
+  for (const [k, ids] of WC_CORE) {
+    const ks = k.split(' ').filter(Boolean);
+    if (!ks.length || !cs.size) continue;
+    const inter = ks.filter((t) => cs.has(t));
+    if ((inter.length === ks.length || inter.length === cs.size) && inter.some((t) => t.length >= 4)) for (const i of ids) cand.add(i);
+  }
+  if (cand.size === 1) return [...cand][0];
+  return slug(plain(clubLabel(q)));
+}
 const CLUB = {};
 for (const lg of CFG.leagues) {
   const L = RAW.leagues.find((x) => x.id === lg.id);
   for (const [y, teams] of Object.entries(L.seasons)) {
     for (const q of teams) {
-      const c = (CLUB[q] ||= { league: lg.name, years: new Set(), id: CFG.club_ids[q] || slug(plain(RAW.clubs[q].label)) });
+      const c = (CLUB[q] ||= { league: lg.name, years: new Set(), id: clubIdOf(q) });
       c.years.add(+y).add(+y + 1);
     }
   }
 }
+// two Wikidata clubs on one id would merge two clubs' players into one side: stop
+const owner = {};
+const clash = [];
+for (const [q, c] of Object.entries(CLUB)) {
+  if (owner[c.id] && owner[c.id] !== q) clash.push(`${c.id}: ${clubLabel(owner[c.id])} (${owner[c.id]}) and ${clubLabel(q)} (${q})`);
+  owner[c.id] = q;
+}
+if (clash.length) { console.error('two clubs on one id; settle each in config club_ids:\n  ' + clash.join('\n  ')); process.exit(1); }
 
 // World Cup rows by name, for wc_ids and the World Cup rating
 const byName = new Map();
@@ -164,7 +198,7 @@ for (const [q, c] of Object.entries(CLUB)) {
     const seen = {};
     for (const r of WC) if (r.club_id === c.id && decadeOf(r.year) === d) seen[r.club_at_tournament] = (seen[r.club_at_tournament] || 0) + 1;
     const top = Object.entries(seen).sort((a, b) => b[1] - a[1])[0];
-    names[dlabel(d)] = top ? top[0] : plain(RAW.clubs[q].label);
+    names[dlabel(d)] = top ? top[0] : plain(clubLabel(q));
   }
   clubs[c.id] = { league: c.league, wikidata: q, names };
 }

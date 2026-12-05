@@ -94,6 +94,20 @@ for (const lg of CFG.leagues) {
     if (seasons[y] && seasons[y].size) continue; // Wikidata has it now: theirs wins
     seasons[y] = new Set(teams);
   }
+  // A season may list a club's "men's team" item (Q103229495, part of the club by P361) instead of
+  // the club: recent Bundesliga seasons do. Players' spells point to the club, so map it there.
+  // Some link up by P749 (parent organization) instead; config club_same settles the rest.
+  const listed = [...new Set(Object.values(seasons).flatMap((t) => [...t]))].sort();
+  const parent = { ...(CFG.club_same || {}) };
+  for (let i = 0; i < listed.length; i += 200) {
+    const part = listed.slice(i, i + 200);
+    const rows = await cached(`parents2-${lg.id}-${i / 200}-${part[0]}.json`, () => sparql(`
+      SELECT ?t ?club WHERE { VALUES ?t { ${part.map((x) => 'wd:' + x).join(' ')} } ?t wdt:P31 wd:Q103229495; (wdt:P361|wdt:P749) ?club. }`));
+    for (const b of rows) parent[qid(val(b, 't'))] = qid(val(b, 'club'));
+  }
+  // follow the links up: a men's team can be part of a multi-sports club that club_same maps on
+  const up = (q, n = 0) => (parent[q] && parent[q] !== q && n < 5 ? up(parent[q], n + 1) : q);
+  for (const y of Object.keys(seasons)) seasons[y] = new Set([...seasons[y]].map((q) => up(q)));
   const list = Object.keys(seasons).map(Number).sort();
   out.leagues.push({ id: lg.id, seasons: Object.fromEntries(list.map((y) => [y, [...seasons[y]].sort()])) });
   for (const y of list) for (const t of seasons[y]) allClubs.add(t);
@@ -140,20 +154,7 @@ const ids = [...people].sort();
 const natSpells = [];
 const CHUNK = 100; // 250 timed out on a pull of the big four leagues
 const facts = {};
-for (let i = 0; i < ids.length; i += CHUNK) {
-  const chunk = ids.slice(i, i + CHUNK);
-  if (CACHED_ONLY && !fs.existsSync(path.join(CACHE, `people-${i / CHUNK}-${chunk[0]}.json`))) continue;
-  const rows = await cached(`people-${i / CHUNK}-${chunk[0]}.json`, async () => {
-    const r = await byChunk(chunk, (chunk) => `
-      SELECT ?p ?name ?dob ?sex ?pos ?sport ?cit ?links WHERE {
-        VALUES ?p { ${chunk.map((x) => 'wd:' + x).join(' ')} }
-        OPTIONAL { ?p rdfs:label ?name FILTER(lang(?name) = "en") }
-        OPTIONAL { ?p wdt:P569 ?dob } OPTIONAL { ?p wdt:P21 ?sex } OPTIONAL { ?p wdt:P413 ?pos }
-        OPTIONAL { ?p wdt:P1532 ?sport } OPTIONAL { ?p wdt:P27 ?cit }
-        OPTIONAL { ?p wikibase:sitelinks ?links } }`);
-    await sleep(1000);
-    return r;
-  });
+function addPeople(rows) {
   for (const b of rows) {
     const p = qid(val(b, 'p'));
     const f = (facts[p] ||= { name: null, dob: null, sex: null, pos: [], sport: [], cit: [], links: 0 });
@@ -167,6 +168,31 @@ for (let i = 0; i < ids.length; i += CHUNK) {
       if (x && !f[k].includes(x)) f[k].push(x);
     }
   }
+}
+const addCaps = (rows) => { for (const b of rows) natSpells.push({ p: qid(val(b, 'p')), team: qid(val(b, 'team')), apps: val(b, 'apps'), goals: val(b, 'goals') }); };
+if (CACHED_ONLY) {
+  // every batch already pulled, whatever its boundaries were: a changed club list shifts them
+  const want = new Set(ids);
+  for (const f of fs.readdirSync(CACHE)) {
+    const rows = /^(people|caps)-/.test(f) ? JSON.parse(fs.readFileSync(path.join(CACHE, f), 'utf8')).filter((b) => want.has(qid(val(b, 'p')))) : null;
+    if (rows && f.startsWith('people-')) addPeople(rows);
+    if (rows && f.startsWith('caps-')) addCaps(rows);
+  }
+}
+for (let i = 0; i < ids.length && !CACHED_ONLY; i += CHUNK) {
+  const chunk = ids.slice(i, i + CHUNK);
+  const rows = await cached(`people-${i / CHUNK}-${chunk[0]}.json`, async () => {
+    const r = await byChunk(chunk, (chunk) => `
+      SELECT ?p ?name ?dob ?sex ?pos ?sport ?cit ?links WHERE {
+        VALUES ?p { ${chunk.map((x) => 'wd:' + x).join(' ')} }
+        OPTIONAL { ?p rdfs:label ?name FILTER(lang(?name) = "en") }
+        OPTIONAL { ?p wdt:P569 ?dob } OPTIONAL { ?p wdt:P21 ?sex } OPTIONAL { ?p wdt:P413 ?pos }
+        OPTIONAL { ?p wdt:P1532 ?sport } OPTIONAL { ?p wdt:P27 ?cit }
+        OPTIONAL { ?p wikibase:sitelinks ?links } }`);
+    await sleep(1000);
+    return r;
+  });
+  addPeople(rows);
   // national team spells, ids only. A senior men's side is Q135408445 ("men's national association
   // football team"); Q6979593 alone holds only the youth sides. naming the teams inside this query timed out at 100 men
   const caps = await cached(`caps-${i / CHUNK}-${chunk[0]}.json`, async () => {
@@ -178,7 +204,7 @@ for (let i = 0; i < ids.length; i += CHUNK) {
     await sleep(1000);
     return r;
   });
-  for (const b of caps) natSpells.push({ p: qid(val(b, 'p')), team: qid(val(b, 'team')), apps: val(b, 'apps'), goals: val(b, 'goals') });
+  addCaps(caps);
   console.log(`people ${Math.min(i + CHUNK, ids.length)}/${ids.length}`);
 }
 // name the positions and nations once, and put the names where the ids were
