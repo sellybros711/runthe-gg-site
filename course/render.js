@@ -24,7 +24,7 @@
  *
  * World x is east and y is north; three's X is x and Z is minus y. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { createLand, tiled } from './land.js?v=5';
+import { createLand, tiled } from './land.js?v=6';
 
 /* THE ART LOADS AFTER THE GAME HAS STARTED, NOT BESIDE IT. The model loader and the packs are
    1.6 MB between them. Fetched at boot they shared the line with the game's own files and pushed
@@ -984,11 +984,22 @@ export function createRenderer(canvas, map, cfg) {
     /* the rough is alive: clumps of longer grass, a few daisies and stones, kept off the holes, the paths' middle and the buildings */
     const nearHole = (x, y) => { for (const h of HOLES) for (let i = 1; i < h.line.length; i++) { const p0 = h.line[i - 1], p1 = h.line[i], vx = p1.x - p0.x, vy = p1.y - p0.y, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / (vx * vx + vy * vy))); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < d.fairwayHalf + 3.6) return true; } return false; };
     const blocked = (x, y) => Math.abs(x - map.clubhouse.x) < 9 && Math.abs(y - map.clubhouse.y) < 7 || Math.abs(x - 4) < 19 && Math.abs(y + 10) < 7.5 || Math.abs(x - map.entrance.x) < 3 && y < map.parking.y || Math.abs(x - map.parking.x) < 10 && Math.abs(y - map.parking.y) < 6.5 || nearHole(x, y);
-    for (let i = 0; i < 420; i++) {
+    /* and off every pad, the putting green and the walks, so nothing grows through a path or a price */
+    const NE = (netOf(ctx) || {}).edges || [], pgA = map.puttingGreen;
+    const onWalk = (x, y) => { for (const [p0, p1] of NE) { const vx = p1.x - p0.x, vy = p1.y - p0.y, l2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / l2)); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < 1.5) return true; } return false; };
+    const onSpot = (x, y) => { if (Math.hypot(x - pgA.x, y - pgA.y) < pgA.r + 1.6) return true; for (const set of [map.places, map.pads]) for (const k in set || {}) if (Math.hypot(x - set[k].x, y - set[k].y) < 3.4) return true; return false; };
+    for (let i = 0; i < 1500; i++) {
       const gx = b.x0 + hash(i * 3 + 11) * (b.x1 - b.x0), gy = map.road.y + 4 + hash(i * 3 + 12) * (b.y1 - map.road.y - 4);
-      if (blocked(gx, gy)) continue;
+      if (blocked(gx, gy) || onSpot(gx, gy) || onWalk(gx, gy)) continue;
       { let late = false; for (const k in map.late || {}) if (Math.hypot(gx - map.late[k].x, gy - map.late[k].y) < 7) late = true; if (late) continue; }
-      const kind = i % 9;
+      const kind = i < 420 ? i % 9 : 3;   // the first 420 as before; the rest are long grass, and one in eight of those a few wild flowers
+      if (i >= 420 && i % 8 === 0) { for (let k = 0; k < 3; k++) { const fx = gx + (hash(i + k * 7) - 0.5) * 1.2, fy = gy + (hash(i + k * 9) - 0.5) * 0.9, hh = 0.26 + hash(i + k) * 0.14;
+        B.tri(fx - 0.03, 0, -fy, fx + 0.03, 0, -fy, fx, hh, -fy, 0x4f9a3c); B.disc(fx, fy, 0.13, hh, [0xffffff, 0xffe066, 0xf2a0c8][(i + k) % 3], 5); } continue; }
+      /* LONG GRASS: a clump of blades standing out of the rough, darker at the root, so open ground has something on it */
+      if (kind === 3 && i >= 420) { const n = 5 + (i % 3), sc = 0.8 + hash(i * 5 + 3) * 0.8;
+        for (let k = 0; k < n; k++) { const ox = (hash(i * 7 + k) - 0.5) * 0.8 * sc, oy = (hash(i * 11 + k) - 0.5) * 0.5 * sc, hh = (0.4 + hash(i * 13 + k) * 0.55) * sc, w = 0.09 * sc, lean = (hash(i * 17 + k) - 0.5) * 0.5 * hh;
+          B.tri(gx + ox - w, 0, -(gy + oy), gx + ox + w, 0, -(gy + oy), gx + ox + lean, hh, -(gy + oy), [0x4f9a3c, 0x3f8433, 0x62ad48][k % 3]); }   // one blade is one triangle, facing the camera
+        continue; }
       if (kind === 0) { land.rock(O, gx, gy, i, 0.35 + hash(i) * 0.4); continue; }
       if (kind === 2) { land.bush(O, gx, gy, i, 0.55 + hash(i + 1) * 0.4); AO.push(gx, gy, 1.3, 0.2); continue; }
       if (kind === 1) { for (let k = 0; k < 4; k++) { const fx = gx + (hash(i + k * 7) - 0.5) * 1.4, fy = gy + (hash(i + k * 9) - 0.5) * 1.4; B.cyl(fx, fy, 0.03, 0.03, 0, 0.3, C.leaf, 4); B.cyl(fx, fy, 0.14, 0.14, 0.3, 0.05, k % 2 ? 0xffffff : 0xffe066, 6); } continue; }
