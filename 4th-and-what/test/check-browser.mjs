@@ -317,6 +317,24 @@ async function run(name, viewport, scale) {
   await page.click('#hGo');
   ok(hg.first === 'hGo' && /^(Go For It|Resume run)$/.test(hg.t) && await page.isVisible('#vCall') && await page.evaluate(() => window.FAW_GO.active()), "Home's first card is Go For It, and it opens the run: " + hg.t);
   await page.click('#cBack');
+  /* Stop the Push (the owner, 2026-12-05): set the front, jump on the snap, tap the pile, the card */
+  await page.click('.logo');
+  await page.click('#hPush');
+  ok(await page.isVisible('#push') && await page.isVisible('#pB1') && /^4th & 1 · Your 35$/.test(await page.textContent('#pSit')), 'Stop the Push opens on its first beat: ' + await page.textContent('#pSit'));
+  await page.click('#pChips [data-front="top"]');
+  await page.click('#pLine');
+  await page.waitForFunction(() => !document.getElementById('pZone').hidden, null, { timeout: 15000 });
+  await page.evaluate(() => document.getElementById('pGoBtn').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+  const pj = await page.evaluate(() => window.FAW_PUSHV.state().off.grade);
+  ok(pj !== 'offside', 'a jump after the snap is never offside: ' + pj);
+  for (let i = 0; i < 40 && await page.isVisible('#pB3'); i++) { await page.evaluate(() => document.getElementById('pDrive').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await page.waitForTimeout(80); }
+  await page.waitForSelector('#pB4:not([hidden])', { timeout: 8000 });
+  const pr = await page.evaluate(() => ({ s: window.FAW_PUSHV.state(), t: document.getElementById('pStampT').textContent, why: document.getElementById('pWhy').textContent }));
+  ok((pr.s.st.over === 'stuffed') === (pr.t === 'Stuffed!') && pr.why.length > 20 && pr.s.front === 'top', 'the push ends on its card: ' + pr.t + ' ' + pr.why);
+  await page.click('#pNext');
+  ok(await page.isVisible('#pB1'), 'Next push lines them up again');
+  await page.click('#pX');
+  ok(!(await page.isVisible('#push')) && await page.isVisible('#vHome'), 'closing Stop the Push goes back to Home');
   /* today's run (Phase 2): the day's seeds, posted once, the board on the card */
   await page.click('#goDaily');
   const td = await page.evaluate(() => { const G = window.FAW_GO, d = window.FAW_DAILY.day(); return { daily: G.run().daily === d, seed: window.FAW_CALLS.seed() === G.core.dailySeed(d, 0) }; });
