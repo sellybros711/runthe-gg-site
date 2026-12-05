@@ -69,6 +69,12 @@ await page.route('**/*', async (route) => {
     const n = u.search.includes('or=') ? 7 : 40;
     return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'content-range': `0-0/${n}` }, body: '[]' });
   }
+  // supabase/196: the player's own Daily rows come from a function, not a filter on user_id.
+  // `no196` plays a database where 196 has not been run: the function is missing.
+  if (p.endsWith('/rpc/my_daily_results') || p.endsWith('/rpc/my_daily_played')) {
+    if (no196) return route.fulfill({ status: 404, contentType: 'application/json', body: '{"code":"PGRST202"}' });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: p.endsWith('played') ? 'true' : JSON.stringify([{ player_ids: ['ARG_1986_10'], overall: 84, progress: 3 }]) });
+  }
   if (p.endsWith('/rpc/submit_draft')) return route.fulfill({ status: 200, contentType: 'application/json', body: '123' });
   if (p === '/rest/v1/drafts') {   // the solo rank counts, and the board
     if (u.searchParams.get('limit') === '1') return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'content-range': `0-0/${u.search.includes('or=') ? 30 : 900}` }, body: '[]' });
@@ -80,6 +86,7 @@ await page.route('**/*', async (route) => {
   return route.fulfill({ status: 200, contentType: 'application/json', body: 'null' });
 });
 
+let no196 = false;
 const pageErrors = [];
 page.on('pageerror', e => pageErrors.push(e.message));
 await page.goto(base + '/soccer/', { waitUntil: 'load' });
@@ -96,7 +103,7 @@ await page.evaluate(() => {
   } };
 });
 const count = (re) => log.filter(r => re.test(r.path + r.query)).length;
-const HIST = /\/rest\/v1\/(drafts|daily_results)\?user_id=/;
+const HIST = /\/rest\/v1\/((drafts|daily_results)\?user_id=|rpc\/my_daily_results)/;
 const someIds = await page.evaluate(() => window.PLAYERS.slice(0, 11).map(p => String(p.player_id)));
 
 // 3. A game before anything has read the history reads no history.
@@ -109,6 +116,20 @@ ok(count(/rpc\/get_my_stats/) === 1, 'a game makes one get_my_stats call');
 log.length = 0;
 await page.evaluate(async () => { await loadMyDrafts(); await loadMyDrafts(); await loadMyDrafts(); });
 ok(count(HIST) === 2, `three profile opens read the history once, one request per table (read ${count(HIST)})`);
+ok(count(/daily_results\?user_id=/) === 0 && count(/rpc\/my_daily_results/) === 1, 'the Daily history comes from my_daily_results(), never a filter on user_id');
+// before supabase/196 is run the function is missing, and the old read still answers
+{
+  no196 = true; log.length = 0;
+  const got = await page.evaluate(async () => { myDraftsUid = null; myCollected = null; myAch = null; await loadMyDrafts(); return { loaded: myDraftsUid === authUser.id && !!myCollected, n: myCollected ? myCollected.size : 0 }; });
+  ok(got.loaded && got.n > 0 && count(/rpc\/my_daily_results/) === 1 && count(/daily_results\?user_id=/) === 1, `before 196 the history falls back to the old read and still loads (${got.n} players)`);
+  log.length = 0;
+  await page.evaluate(async () => { sbClient.from = () => ({ select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 1 } }) }) }) }) }); dailyPlayedToday = false; await refreshDailyStatus(); });
+  ok(await page.evaluate(() => dailyPlayedToday === true), 'before 196 "played today" falls back to the old read');
+  no196 = false; log.length = 0;
+  await page.evaluate(async () => { sbClient.from = () => { throw new Error('the table was read'); }; dailyPlayedToday = false; await refreshDailyStatus(); });
+  ok(await page.evaluate(() => dailyPlayedToday === true) && count(/rpc\/my_daily_played/) === 1, 'after 196 "played today" is one call to my_daily_played()');
+  log.length = 0;
+}
 
 // 2. After a game: no reread, and the picks join the collection.
 log.length = 0;

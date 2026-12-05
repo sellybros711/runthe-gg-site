@@ -26,7 +26,9 @@ revoke all on public.soccer_daily_guest from public, anon, authenticated;
 grant select (id, date, name, overall, progress, result, furthest, player_ids, slots, created_at)
   on public.soccer_daily_guest to anon, authenticated;
 
-grant select on public.daily_results to anon, authenticated;
+-- the board's columns only: never user_id (196 holds the same list)
+grant select (id, date, theme_id, overall, progress, result, furthest, player_ids, slots, name, flag, created_at)
+  on public.daily_results to anon, authenticated;
 
 create or replace view public.daily_board
 with (security_invoker = true) as
