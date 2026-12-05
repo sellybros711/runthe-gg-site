@@ -604,6 +604,96 @@ function show(canvas, res, ui) {
   };
 }
 
+/* ---------- Stop the Push (pushview.js; the owner, 2026-12-05: "build it as shown") ----------
+   Its own world, so the snap and the film keep theirs. The push lines up as it
+   really does (the top-down broadcast shot the owner sent): the line in tight
+   splits, the center's head over the ball, a tight end and a wing, the QB under
+   center and three backs set to shove. Your front: eight down, two backers over
+   the A-gaps, one safety. The spots are push.js's LINEUP, which the flat
+   fallback draws too. */
+/* the camera: high above and behind your defense, near top down, so every man
+   has his own spot and the two lines never overlap (the owner, 2026-12-04:
+   "the players look too jumbled") */
+const PUSH_CAM = { h: 30, back: 11, aim: 2.5, fov: 46 };
+function push(canvas, o) {
+  o = o || {};
+  const W = build('push'), Y0 = o.Y0 || 65, BX = FIELD_W / 2, need = o.need || 1;
+  const PUSH_O = window.FAW_PUSH.LINEUP.O, PUSH_D = window.FAW_PUSH.LINEUP.D;
+  const r = new THREE.WebGLRenderer({ canvas, antialias: !LITE, powerPreference: 'high-performance' });
+  r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+  const cam = new THREE.PerspectiveCamera(PUSH_CAM.fov, 0.5, 0.5, 500);
+  const size = () => {
+    const w = canvas.clientWidth || 390, h = canvas.clientHeight || 844;
+    r.setPixelRatio(LITE ? 1 : Math.min(2, window.devicePixelRatio || 1)); r.setSize(w, h, false);
+    /* a wide screen keeps the same height of field; a narrow one widens the lens to keep both ends of the line */
+    const a = w / h; cam.aspect = a; cam.fov = a < 0.42 ? PUSH_CAM.fov * 0.42 / a : PUSH_CAM.fov; cam.updateProjectionMatrix();
+    /* on a wide screen the width is free, so the camera comes in and the men read bigger */
+    const near = a > 0.9 ? 0.75 : 1;
+    cam.position.set(wx(BX), PUSH_CAM.h * near, wz(Y0 + PUSH_CAM.aim + (PUSH_CAM.back - PUSH_CAM.aim) * near)); cam.lookAt(wx(BX), 0, wz(Y0 + PUSH_CAM.aim));
+  };
+  size();
+  W.los.position.z = wz(Y0); W.gain.visible = true; W.gain.position.z = wz(Y0 + need); W.gain.material.color.set('#ffd628');
+  W.confetti.visible = false; W.ballShadow.visible = false;
+  if (W.coach) { W.coach.dispose(); W.coach = null; }
+  if (W.trails) { W.trails.dispose(); W.trails = null; }
+  world = W;
+  W.men.forEach((m, i) => {
+    const side = i < 11 ? 'O' : 'D', s = (side === 'O' ? PUSH_O : PUSH_D)[i % 11];
+    m.G.visible = true; m.G.scale.setScalar(1); m.G.rotation.y = side === 'O' ? 0 : Math.PI; setNumber(m, s[2], side);
+  });
+  /* the state the page sets: phase 'set' | 'snap' | 'drive' | 'end', the pile (yards they have gained),
+     whether you jumped, the look (a leap lifts the QB over the pile), the result */
+  const S = { phase: 'set', p: 0, jumped: false, look: 'push', over: null, k: 0 };
+  let raf = 0, last = 0, alive = true;
+  const at = (m, x, y, lift) => { m.G.position.set(wx(BX + x), lift || 0, wz(Y0 + y)); };
+  function place(dt) {
+    const set = S.phase === 'set' || (S.phase === 'snap' && !S.jumped), on = S.phase !== 'set';
+    const ease = Math.min(1, dt * 9);
+    S.k = on ? Math.min(1, S.k + dt * 4) : 0;
+    const k = S.k, p = S.p;
+    W.men.forEach((m, i) => {
+      const O = i < 11, s = (O ? PUSH_O : PUSH_D)[i % 11], j = i % 11;
+      if (O) {
+        if (j === 7) {
+          /* the QB: under center, then in the pile (or over it, on a leap) */
+          const y = s[1] + k * (2.0 + p), lift = S.look === 'leap' ? k * 1.4 : k * 0.7;
+          at(m, s[0], y, lift);
+          const pz = S.over === 'stuffed' ? POSE.down(0, 1, 0, 0) : on ? POSE.carry(0, 1, 0.3, 0) : (S.look === 'leap' ? POSE.stance(0, 1, 0, 0) : POSE.qb(0, 1, 0, 0));
+          applyPose(m, pz, set ? 1 : ease);
+          return;
+        }
+        const fwd = j < 7 ? 1.0 : 1.4;
+        at(m, s[0], s[1] + k * (fwd + p));
+        applyPose(m, on ? POSE.block(0, 1, 0, 1) : (j === 6 || j === 10 ? POSE.stance(0, 1, 0, 0) : j > 7 ? POSE.block(0, 1, 0, 0) : POSE.stance3(0, 1, 0, 0)), set ? 1 : ease);
+      } else {
+        /* your front: off on the jump; a man who has not jumped is still in his stance */
+        const go = S.jumped || S.phase === 'drive' || S.phase === 'end';
+        const kd = go ? k : 0;
+        if (j < 8) { at(m, s[0], s[1] - kd * 0.95 + kd * p); applyPose(m, go ? POSE.block(0, 1, 0, 0) : POSE.stance3(0, 1, 0, 0), set ? 1 : ease); }
+        else { at(m, s[0], s[1] - kd * (j < 10 ? 1.6 : 2.5) + kd * p); applyPose(m, go ? POSE.run(0.3, 1, 0, 0) : (j < 10 ? POSE.stance(0, 1, 0, 0) : POSE.idle(0, 1, 0, 0)), set ? 1 : ease); }
+      }
+    });
+    /* the ball: at the center's hands, then in the QB's */
+    const qb = W.men[7];
+    if (S.phase === 'set') W.ball.position.set(wx(BX), 0.15, wz(Y0 - 0.15));
+    else W.ball.position.set(qb.G.position.x + 0.25, qb.G.position.y + (S.over === 'stuffed' ? 0.4 : 1.25), qb.G.position.z - 0.2);
+    if (S.over) W.gain.material.color.set(S.over === 'stuffed' ? '#ff4a3d' : '#36d399');
+  }
+  function tick(now) {
+    raf = 0; if (!alive) return;
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016; last = now;
+    place(dt); r.render(W.S, cam);
+    raf = requestAnimationFrame(tick);
+  }
+  const onResize = () => size();
+  window.addEventListener('resize', onResize);
+  place(1); r.render(W.S, cam); raf = requestAnimationFrame(tick);
+  return {
+    set(x) { Object.assign(S, x); if (x && x.phase === 'set') { S.k = 0; S.p = 0; S.jumped = false; S.over = null; W.gain.material.color.set('#ffd628'); } },
+    stop() { alive = false; if (raf) cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); r.dispose(); }
+  };
+}
+
 /* build the stadium ahead of time, while Call it is up */
 function prepare() { try { build(); } catch (e) {} }
 
@@ -628,4 +718,4 @@ function sheet(canvas, names) {
   return list;
 }
 
-window.FAW_LIVE3D = { ok, show, prepare, sheet };
+window.FAW_LIVE3D = { ok, show, prepare, sheet, push };

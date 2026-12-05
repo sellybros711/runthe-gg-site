@@ -24,6 +24,10 @@
       "v": "1",
       "sha": "9c6a7e1575b377f0"
     },
+    "push.js": {
+      "v": "1",
+      "sha": "c65914659acfb964"
+    },
     "engine.js": {
       "v": "18",
       "sha": "9d4e2aabd30715a6"
@@ -81,8 +85,8 @@
       "sha": "f47af376ff4c615f"
     },
     "live3d.js": {
-      "v": "8",
-      "sha": "d86834af26d7e1ae"
+      "v": "9",
+      "sha": "4490f5f327e1d2bb"
     },
     "app.js": {
       "v": "16",
@@ -123,6 +127,10 @@
     "goforit.js": {
       "v": "9",
       "sha": "3d9d20f7c92a8a80"
+    },
+    "pushview.js": {
+      "v": "1",
+      "sha": "18f7ccc3d20ab2d3"
     },
     "profile.js": {
       "v": "2",
