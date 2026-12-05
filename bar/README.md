@@ -157,19 +157,31 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 
 ## The people and the look (2026-12-01)
 
-- **People** (`people.js`): 3D pixel characters, built in code from small cubes (the owner, 2026-12-05). One rig for
-  everyone, drawn as instanced meshes, so a full room is a few dozen draw calls. Each part is a little voxel model
-  (`Vox`: set cubes, `geo()` joins the outside faces into big quads). A cube's colour is fixed, or one of three the
-  person brings (`slot` 1 to 3, say shirt, trim and skin), and one material (`voxMat`) picks it in the shader from
-  the instance's colour, `palB` and `palC`. Nothing is a box: the head (`inHead`), the torso (`inTorso`) and the limbs
-  (`column`) are rounded solids (`sup`), hair and hats fill the gap round the head (`shell`), and corner normals lean
-  away from nearby cubes so a form shades as one smooth shape. The head is 18 by 16 by 16 cubes and the same size for everyone. The
-  face is pixels drawn just off the head: four sets of eyes (open, heavy, shut, happy), four mouths, brows that
-  lift, blush. Thirteen hairstyles sit in a shell round the head (`shell`), plus beards, a moustache and glasses.
-  Eight outfits (tee, collared shirt, hoodie, stripes, open jacket, check shirt, jersey, overalls), an apron, and
-  shoes with laces. Every limb length is a whole number of cubes (`U`), so parts meet. Build, height,
-  hair, skin, eyes and clothes come from the `look` number. The motion (stride by distance walked, sip, wave,
-  cheer, drunk sway, hiccup, bubbles) is the rig's and did not change.
+- **People** (`people.js`): 3D pixel characters with a rendered feel, built in code from small cubes (the owner,
+  2026-12-05, from three references: "I want a 3d rendered look and feel"). One rig for everyone, drawn as instanced
+  meshes, so a full room is a few dozen draw calls. A cube is 2 cm (`U`). Each part is a little voxel model (`Vox`:
+  set cubes, `geo()` joins the outside faces). A cube's colour is fixed, or one of three the person brings (`slot` 1
+  to 3, say shirt, trim and skin), and one material (`voxMat`) picks it in the shader from the instance's colour,
+  `palB` and `palC`.
+  The body is a body: the torso (`inTorso`) has hips, a waist, a chest and sloping shoulders, the limbs (`tube`)
+  swell and taper, hands are round with a thumb, trainers have a sole. The head (`inHead`) is 26 by 24 by 24 cubes,
+  round with a jaw, and the same size for everyone. Hair and hats fill the gap round the head (`shell`), in strands
+  and tufts.
+  The rendered feel is light. A corner's normal leans away from the cubes round it (6 cubes each way), so a form
+  shades as one smooth surface, and a corner in a hollow is darkened (baked ambient occlusion). `geo()` joins two
+  faces only where their light matches, so a join never shows as a streak, and each quad runs a hair past its edge
+  so no crack shows. A part can say what it sits on (`on`: a head under hair, hides the faces between and shapes the
+  light), what it joins (`by`: the leg under a hip, shapes the light only), and can swell a touch over what it covers
+  (`puff`).
+  The face is pixels drawn just off the head: big eyes with a lash line, an iris, a pupil and a highlight (open,
+  heavy, shut, happy), four mouths, brows that lift, a nose, blush. Thirteen hairstyles, plus beards, a moustache and
+  glasses. Nine outfits (a tee with a print, collared shirt, hoodie, stripes, open jacket, check shirt, jersey,
+  overalls, a suit and tie), an apron, and trainers with laces.
+  A part is sculpted the first time someone wears it (`makers`, `GEO`), once a page, and shared by the room, the
+  portraits and the pour view. A person is about 14,000 triangles, so the shadow is thrown by a few plain shapes
+  instead (`cast:head`, `cast:body`, `cast:limb`). Build, height, hair, skin, eyes and clothes come from the `look`
+  number. The motion (stride by distance walked, sip, wave, cheer, drunk sway, hiccup, bubbles) is the rig's and did
+  not change.
 - **The close-up has no hands or arms** (`pov.js`). The pint stands on the drip tray under the spout, the tap handle pulls itself and the bottle tips itself.
 - **The camera** comes lower on a wide screen (40 degrees, a phone stays at 47) so the room fills it.
 - **Pop-ups** are dark pills and cards you can read over the room, and everything you tap gives a little.

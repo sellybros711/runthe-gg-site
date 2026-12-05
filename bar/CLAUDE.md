@@ -44,8 +44,10 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   now"). Everyone is built in `people.js` from small cubes: pixel eyes that blink, brows and a mouth that show what
   they are doing, hair, beards, glasses, and clothes with detail (collars, buttons, pockets, laces). Only the
   people are pixel: the room keeps the rendered look until the owner says otherwise. Nothing is a box (the owner,
-  2026-12-05: "I don't want them to have block heads. Or blocky bodies"): heads, bodies and limbs are rounded forms
-  sculpted from the cubes, shaded softly. Still true from before
+  2026-12-05: "I don't want them to have block heads. Or blocky bodies", "Round the limbs a bit more"): heads, bodies
+  and limbs are rounded forms sculpted from the cubes. They have a 3D rendered look and feel (the owner, 2026-12-05,
+  with three references: fine cubes, real body shapes, big eyes, chunky hair, soft studio light). The references are
+  a guide to style only: nothing is copied from them. Still true from before
   (2026-12-03): "Every character in the game should be unique, and have the same head size". Friendly faces, never
   a wide stare (2026-12-04: "a little scary"). The look sets the build, height, hair, skin, eyes and clothes. The
   rig's joints make every pose. Nothing loads.
