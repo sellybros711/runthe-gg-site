@@ -157,21 +157,19 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 
 ## The people and the look (2026-12-01)
 
-- **People** (`people.js`): stylized game characters, drawn in code (the owner, 2026-12-04). One rig for
-  everyone, drawn instanced. The head is one size for all and shaped by `headWarp` (cheeks, chin, a flat face);
-  hair, beards and the face are bent by the same rule (`onHead`, `MH`) so they sit on it. The face has its own
-  joints: each eye (a white, an iris with a pupil and lash line as vertex colours, two shines) squashes to blink;
-  the brows lift and tilt; the mouth is one of four (smile, grin, O, flat line), picked from what the person is
-  doing. Thirteen hairstyles (the first six are the wardrobe's; 3 and 11 are hats over a buzz cut; 12 is shaved),
-  beards, moustaches and glasses. Clothes: the shirt is a lathe profile (`TORSO`), and an outfit is one more mesh
-  laid on it with `frontPatch` and `band` (crew neck, collar and buttons, hoodie, hoops, open jacket), plus soles
-  and the apron. The body is one silhouette: shoulder caps on the shirt, hips flush under its hem, limbs one
-  width through each joint, no rings at hems. The eyes stay soft: the iris nearly fills the white. Every material has a rim of light in its own colour (`rimmed`). Build, height,
-  skin, hair, eyes, clothes and sleeves come from each person's `look`; the head is counter-scaled so it never
-  changes size. The legs stride by the distance walked, so feet do not slide. The upper body acts at the same
-  time: a tray while walking, pouring, a sip lifted from the bar, a cheer. Idle people breathe, shift their
-  weight and look about. Nothing is loaded for them. An InstancedMesh cannot mirror, so nothing on the face is
-  flipped by a negative scale.
+- **People** (`people.js`): 3D pixel characters, built in code from small cubes (the owner, 2026-12-05). One rig for
+  everyone, drawn as instanced meshes, so a full room is a few dozen draw calls. Each part is a little voxel model
+  (`Vox`: set cubes, `geo()` joins the outside faces into big quads). A cube's colour is fixed, or one of three the
+  person brings (`slot` 1 to 3, say shirt, trim and skin), and one material (`voxMat`) picks it in the shader from
+  the instance's colour, `palB` and `palC`. Nothing is a box: the head (`inHead`), the torso (`inTorso`) and the limbs
+  (`column`) are rounded solids (`sup`), hair and hats fill the gap round the head (`shell`), and corner normals lean
+  away from nearby cubes so a form shades as one smooth shape. The head is 18 by 16 by 16 cubes and the same size for everyone. The
+  face is pixels drawn just off the head: four sets of eyes (open, heavy, shut, happy), four mouths, brows that
+  lift, blush. Thirteen hairstyles sit in a shell round the head (`shell`), plus beards, a moustache and glasses.
+  Eight outfits (tee, collared shirt, hoodie, stripes, open jacket, check shirt, jersey, overalls), an apron, and
+  shoes with laces. Every limb length is a whole number of cubes (`U`), so parts meet. Build, height,
+  hair, skin, eyes and clothes come from the `look` number. The motion (stride by distance walked, sip, wave,
+  cheer, drunk sway, hiccup, bubbles) is the rig's and did not change.
 - **The close-up has no hands or arms** (`pov.js`). The pint stands on the drip tray under the spout, the tap handle pulls itself and the bottle tips itself.
 - **The camera** comes lower on a wide screen (40 degrees, a phone stays at 47) so the room fills it.
 - **Pop-ups** are dark pills and cards you can read over the room, and everything you tap gives a little.
