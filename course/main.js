@@ -15,9 +15,9 @@ import { makeBot } from './bot.js?v=39';
 import { createStore } from './store.js?v=41';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=55';
+import { createRenderer } from './render.js?v=56';
 import { paperOf, beatsOf } from './story.js?v=7';
-import './land.js?v=5';   // fetched beside render.js, which uses it, not after it
+import './land.js?v=6';   // fetched beside render.js, which uses it, not after it
 
 const $ = id => document.getElementById(id);
 const money = n => (n < 0 ? '-$' + (-n).toLocaleString('en-US') : '$' + n.toLocaleString('en-US'));

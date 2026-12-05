@@ -134,12 +134,38 @@ export function createLand(THREE, map) {
     const tmp = document.createElement('canvas'); tmp.width = tmp.height = 128; const tg = tmp.getContext('2d'); tg.drawImage(dcv, 0, 0);
     dg.globalAlpha = 0.5; dg.drawImage(tmp, 64, 64); dg.drawImage(tmp, -64, -64); dg.drawImage(tmp, 64, -64); dg.drawImage(tmp, -64, 64); dg.globalAlpha = 1; }
   const grain = new THREE.CanvasTexture(dcv); grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
+  /* THE BLADES (the owner, 2026-12-05: start the look with the ground). The painted surface is about 8 pixels a unit,
+     so close up, where the game is played, the rough was one flat green. This tile is drawn grass: tufts of short
+     strokes, dark at the root and light at the tip, with a few pale seed heads. It is laid over the rough every four
+     units, only where the surface is green, so paths and paving stay clean. */
+  const bcv = document.createElement('canvas'); bcv.width = bcv.height = 256;
+  { const bg = bcv.getContext('2d'); bg.fillStyle = 'rgb(128,128,128)'; bg.fillRect(0, 0, 256, 256); bg.lineCap = 'round';
+    const wrap = (x, y, fn) => { for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) if (x + ox > -24 && x + ox < 280 && y + oy > -24 && y + oy < 280) fn(x + ox, y + oy); };
+    /* soft light and dark drifts under the blades, so no two tufts sit on the same green */
+    for (let n = 0; n < 46; n++) { const x = hashN(n * 5 + 401) * 256, y = hashN(n * 5 + 402) * 256, r = 14 + hashN(n * 5 + 403) * 26, lightP = n % 2;
+      wrap(x, y, (px, py) => { const gr = bg.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, lightP ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.18)'); gr.addColorStop(1, lightP ? 'rgba(255,255,255,0)' : 'rgba(0,0,0,0)'); bg.fillStyle = gr; bg.fillRect(px - r, py - r, r * 2, r * 2); }); }
+    for (let n = 0; n < 300; n++) {
+      const x = hashN(n * 7 + 101) * 256, y = hashN(n * 7 + 102) * 256, k = 3 + Math.floor(hashN(n * 7 + 103) * 3), len = 9 + hashN(n * 7 + 104) * 9, tone = hashN(n * 7 + 105);
+      wrap(x, y, (px, py) => { for (let b2 = 0; b2 < k; b2++) { const a = (b2 - (k - 1) / 2) * 0.42 + (hashN(n * 13 + b2) - 0.5) * 0.3, tx = px + Math.sin(a) * len, ty = py - Math.cos(a) * len;
+        bg.lineWidth = 3.6; bg.strokeStyle = 'rgba(0,0,0,' + (0.2 + tone * 0.16) + ')'; bg.beginPath(); bg.moveTo(px, py); bg.lineTo((px + tx) / 2, (py + ty) / 2); bg.stroke();
+        bg.lineWidth = 2.6; bg.strokeStyle = 'rgba(255,255,255,' + (0.2 + tone * 0.22) + ')'; bg.beginPath(); bg.moveTo((px + tx) / 2, (py + ty) / 2); bg.lineTo(tx, ty); bg.stroke(); } });
+    }
+    for (let n = 0; n < 40; n++) { const x = hashN(n * 3 + 701) * 256, y = hashN(n * 3 + 702) * 256; wrap(x, y, (px, py) => { bg.fillStyle = 'rgba(255,255,255,0.5)'; bg.beginPath(); bg.arc(px, py, 1.5, 0, 6.3); bg.fill(); }); } }
+  const blades = new THREE.CanvasTexture(bcv); blades.wrapS = blades.wrapT = THREE.RepeatWrapping; blades.anisotropy = 4;
   const groundMat = new THREE.MeshLambertMaterial({ map: tex });
   groundMat.onBeforeCompile = sh => {
-    sh.uniforms.grain = { value: grain };
+    sh.uniforms.grain = { value: grain }; sh.uniforms.blades = { value: blades };
     sh.vertexShader = 'varying vec2 vGrain;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vGrain = (modelMatrix * vec4(transformed, 1.0)).xz * 0.25;');
-    sh.fragmentShader = 'uniform sampler2D grain;\nvarying vec2 vGrain;\n' + sh.fragmentShader.replace('#include <map_fragment>',
-      '#include <map_fragment>\n  float gr = texture2D(grain, vGrain).r * 0.6 + texture2D(grain, vGrain * 0.23).r * 0.4;\n  diffuseColor.rgb *= 0.8 + gr * 0.4;');
+    sh.fragmentShader = 'uniform sampler2D grain;\nuniform sampler2D blades;\nvarying vec2 vGrain;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+      '#include <map_fragment>\n  float gr = texture2D(grain, vGrain).r * 0.6 + texture2D(grain, vGrain * 0.23).r * 0.4;\n'
+      /* how green the surface is here: the rough yes, a path or the plaza no */
+      + '  float grassM = smoothstep(0.03, 0.14, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));\n'
+      + '  float bl = texture2D(blades, vGrain).r * 0.75 + texture2D(blades, vGrain * 0.37 + 0.31).r * 0.25;\n'
+      + '  diffuseColor.rgb *= 0.8 + gr * 0.4;\n  diffuseColor.rgb *= mix(1.0, 0.6 + bl * 0.84, grassM);\n'
+      /* drifts of drier, warmer grass, a few units across */
+      + '  float dry = smoothstep(0.47, 0.62, texture2D(grain, vGrain * 0.06 + 0.17).r);\n  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.2, 1.06, 0.7), grassM * dry * 0.8);\n'
+      /* and drifts of deeper, lusher grass between them */
+      + '  float lush = smoothstep(0.5, 0.64, texture2D(grain, vGrain * 0.045 + 0.63).r);\n  diffuseColor.rgb *= mix(1.0, 0.8, grassM * lush * (1.0 - dry));');
   };
   const groundGeo = new THREE.BufferGeometry();
   {
