@@ -228,10 +228,14 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   /* where the tap sent you: the end of the walk, kept for the message if the card does not open */
   const sent = await page.evaluate(() => { const P = window.__bar.state().player, e = P.path[P.path.length - 1]; return e ? e[0].toFixed(2) + ',' + e[1].toFixed(2) : 'no walk'; });
   /* the cheapest pad can be at the far end of the lane (Extra glassware, by the washer): on a slow runner that walk
-     outlasts a fixed wait, so wait for the card or for the walk to end, whichever comes first */
-  await page.waitForFunction(() => document.getElementById('padCard').classList.contains('on') || (!window.__bar.state().player.walking && !window.__bar.state().player.path.length), null, { timeout: 40000, polling: 100 }).catch(() => {});
-  await page.waitForFunction(() => document.getElementById('padCard').classList.contains('on'), null, { timeout: 2000 }).catch(() => {});
-  ok(await page.evaluate(() => document.getElementById('padCard').classList.contains('on')), name + ': standing on a pad did not open its card (stood at ' + await page.evaluate(() => { const P = window.__bar.state().player; return P.x.toFixed(2) + ',' + P.y.toFixed(2); }) + ', the tap sent you to ' + sent + ', the pad ' + cheap + ' is at ' + await page.evaluate(id => { const p = window.__bar.ctx().map.pads[id]; return p.x + ',' + p.y; }, cheap) + ')');
+     outlasts a fixed wait, so wait for the walk itself to end */
+  /* The card must be THIS pad's. You can start in reach of another pad, with its card already up: a wait for "a card
+     is up" ends at once, and the look that follows lands in the gap between the two pads (2026-12-05: it read as "stood
+     at 10.70" and "stood at 10.24", mid-walk). So wait for the walk to end, then for this pad's own card. */
+  const padUp = (id) => { const c = document.getElementById('padCard'); return c.classList.contains('on') && c.dataset.pad === id; };
+  await page.waitForFunction(() => !window.__bar.state().player.walking && !window.__bar.state().player.path.length, null, { timeout: 40000, polling: 100 }).catch(() => {});
+  await page.waitForFunction(padUp, cheap, { timeout: 4000 }).catch(() => {});
+  ok(await page.evaluate(padUp, cheap), name + ': standing on a pad did not open its card (stood at ' + await page.evaluate(() => { const P = window.__bar.state().player; return P.x.toFixed(2) + ',' + P.y.toFixed(2); }) + ', the tap sent you to ' + sent + ', the pad ' + cheap + ' is at ' + await page.evaluate(id => { const p = window.__bar.ctx().map.pads[id]; return p.x + ',' + p.y; }, cheap) + ')');
   if (canBuy) {
     await tap('#buyBtn');
     await page.waitForFunction(id => !!window.__bar.state().built[id], cheap, { timeout: 5000 }).catch(() => {});

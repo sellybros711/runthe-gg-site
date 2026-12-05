@@ -29,11 +29,11 @@
 /* the people are drawn in code, so they are ready at once (snap.js asks before it draws a portrait) */
 export const peopleReady = () => true;
 
-export function createPeople(THREE, scene, opt) {
-  const { W, Zof, C, MAXF } = opt;
-  const TAU = Math.PI * 2;
-  const U = 0.03;   // one voxel, in metres
-
+const U = 0.03;   // one voxel, in metres
+/* THE MODELS are built once a page and shared: the room, the portraits (snap.js) and the pour view (pov.js) each
+   draw their own people from the same geometry, so only the first pays for the sculpting. */
+let MODELS = null;
+function buildModels(THREE) {
   /* ---------------------------------------------------------------- voxels */
   const hash = (x, y, z) => { let h = (x * 374761393 + y * 668265263 + z * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
   const DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
@@ -41,8 +41,8 @@ export function createPeople(THREE, scene, opt) {
   /* A voxel model. A cube's colour is a hex number (fixed), or [slot, k]: the person's colour 1, 2 or 3, times k. */
   class Vox {
     constructor() { this.m = new Map(); }
-    set(x, y, z, c) { if (c === null) this.m.delete(x + ',' + y + ',' + z); else if (c !== undefined) this.m.set(x + ',' + y + ',' + z, c); return this; }
-    has(x, y, z) { return this.m.has(x + ',' + y + ',' + z); }
+    set(x, y, z, c) { const k = ((x + 64) << 14) | ((y + 64) << 7) | (z + 64); if (c === null) this.m.delete(k); else if (c !== undefined) this.m.set(k, c); return this; }
+    has(x, y, z) { return this.m.has(((x + 64) << 14) | ((y + 64) << 7) | (z + 64)); }
     box(x0, y0, z0, x1, y1, z1, c) { for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) this.set(x, y, z, typeof c === 'function' ? c(x, y, z) : c); return this; }
     /* the outside faces, with flat runs of one colour joined into big quads. `only`: just the faces that point this
        way (a face drawn on a head). `push`: lift them off the surface by this many voxels. */
@@ -52,7 +52,7 @@ export function createPeople(THREE, scene, opt) {
          shape and its steps do not catch the light as stripes. The silhouette stays pixel. */
       const normal = (p, dx, dy, dz) => {
         if (only) return [dx, dy, dz];
-        const k = p[0] + ',' + p[1] + ',' + p[2]; let n = soft.get(k);
+        const k = ((p[0] + 64) << 14) | ((p[1] + 64) << 7) | (p[2] + 64); let n = soft.get(k);
         if (!n) {
           n = [0, 0, 0];
           for (let x = -2; x < 2; x++) for (let y = -2; y < 2; y++) for (let z = -2; z < 2; z++) if (this.has(p[0] + x, p[1] + y, p[2] + z)) { n[0] -= x + 0.5; n[1] -= y + 0.5; n[2] -= z + 0.5; }
@@ -65,19 +65,19 @@ export function createPeople(THREE, scene, opt) {
         if (only && (only[0] !== dx || only[1] !== dy || only[2] !== dz)) continue;
         const a = dx ? 0 : dy ? 1 : 2, b = (a + 1) % 3, c = (a + 2) % 3, layers = new Map();
         for (const [k, val] of this.m) {
-          const p = k.split(',').map(Number);
+          const p = [(k >> 14) - 64, ((k >> 7) & 127) - 64, (k & 127) - 64];
           if (this.has(p[0] + dx, p[1] + dy, p[2] + dz)) continue;
           let L = layers.get(p[a]); if (!L) layers.set(p[a], L = new Map());
-          L.set(p[b] + ',' + p[c], val);
+          L.set(((p[b] + 64) << 7) | (p[c] + 64), val);
         }
         for (const [layer, L] of layers) {
-          const done = new Set(), keyOf = (v) => v === undefined ? '' : typeof v === 'number' ? 'f' + v : v[0] + ':' + v[1];
+          const done = new Set(), keyOf = (v) => v === undefined ? '' : typeof v === 'number' ? 'f' + v : v[0] + ':' + v[1], at2 = (u, v) => ((u + 64) << 7) | (v + 64);
           for (const [uv, val] of L) {
             if (done.has(uv)) continue;
-            const [u0, v0] = uv.split(',').map(Number), K = keyOf(val);
-            let u1 = u0; while (!done.has((u1 + 1) + ',' + v0) && keyOf(L.get((u1 + 1) + ',' + v0)) === K) u1++;
-            let v1 = v0; grow: for (;;) { for (let u = u0; u <= u1; u++) if (done.has(u + ',' + (v1 + 1)) || keyOf(L.get(u + ',' + (v1 + 1))) !== K) break grow; v1++; }
-            for (let u = u0; u <= u1; u++) for (let v = v0; v <= v1; v++) done.add(u + ',' + v);
+            const u0 = (uv >> 7) - 64, v0 = (uv & 127) - 64, K = keyOf(val);
+            let u1 = u0; while (!done.has(at2(u1 + 1, v0)) && keyOf(L.get(at2(u1 + 1, v0))) === K) u1++;
+            let v1 = v0; grow: for (;;) { for (let u = u0; u <= u1; u++) if (done.has(at2(u, v1 + 1)) || keyOf(L.get(at2(u, v1 + 1))) !== K) break grow; v1++; }
+            for (let u = u0; u <= u1; u++) for (let v = v0; v <= v1; v++) done.add(at2(u, v));
             const at = layer + (dx + dy + dz > 0 ? 1 : 0), q = [[u0, v0], [u1 + 1, v0], [u1 + 1, v1 + 1], [u0, v1 + 1]].map(([u, v]) => { const p = [0, 0, 0]; p[a] = at; p[b] = u; p[c] = v; return p; });
             if (dx + dy + dz < 0) q.reverse();
             const slot = typeof val === 'number' ? 0 : val[0];
@@ -288,6 +288,14 @@ export function createPeople(THREE, scene, opt) {
     upperArm: upperArm(false), upperArmStripe: upperArm(true), foreArm: foreArm(), thigh: thigh(), shin: shin(), shoe: shoe(),
   };
 
+  return { G, HAIR, UNDER, HATS, SOFT, HH, TH, CREAM };
+}
+
+export function createPeople(THREE, scene, opt) {
+  const { W, Zof, C, MAXF } = opt;
+  const TAU = Math.PI * 2;
+  const { G, HAIR, UNDER, HATS, SOFT, HH, TH, CREAM } = MODELS || (MODELS = buildModels(THREE));
+
   /* ---------------------------------------------------------------- the instanced parts */
   /* ONE MATERIAL dresses everyone: a vertex says which of the person's three colours it takes (`slot`), and the
      instance brings them (its colour, `palB`, `palC`). Slot 0 keeps the vertex's own colour. */
@@ -300,7 +308,8 @@ export function createPeople(THREE, scene, opt) {
     m.customProgramCacheKey = () => 'vox'; return m;
   };
   const SOLID = voxMat(), white = new THREE.Color(0xffffff);
-  const part = (geo, n, shadow = true, m = SOLID) => {
+  const part = (shared, n, shadow = true, m = SOLID) => {
+    const geo = new THREE.BufferGeometry(); for (const k in shared.attributes) geo.setAttribute(k, shared.attributes[k]);   // the shape is shared, the colours are this crowd's
     const x = new THREE.InstancedMesh(geo, m, n); x.castShadow = shadow; x.count = 0; x.frustumCulled = false;
     x.setColorAt(0, white);
     geo.setAttribute('palB', new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3)); geo.setAttribute('palC', new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3));
