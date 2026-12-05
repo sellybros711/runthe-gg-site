@@ -1045,7 +1045,8 @@ function padsOf(S, cfg, map, labels) {
     if (!shown(S, cfg, pid)) continue;
     const card = placeCard(S, ctx, pid);
     let cost = Infinity;
-    for (const it of card.items) if (!it.done && it.cost < cost) cost = it.cost;
+    /* the pad's price is the cheapest thing to BUY there: a move, a goodbye, a job to assign and candidates to send home cost nothing and are not it */
+    for (const it of card.items) if (!it.done && it.cost < cost && it.kind !== 'move' && it.kind !== 'fire' && it.kind !== 'pass' && it.kind !== 'job') cost = it.cost;
     out.push({ id: 'place:' + pid, place: pid, x: card.x, y: card.y, r: cfg.shift.padR, pad: true, st: card.st, cost, can: false,
       label: !labels ? '' : card.st === 'open' ? 'Build ' + card.name + ' · ' + money(cost) : card.st === 'locked' ? card.name + ': ' + card.need.charAt(0).toLowerCase() + card.need.slice(1)
         : card.st === 'clearing' ? card.name + ': mow it clear' : card.st === 'building' ? card.name + (cfg.economy.pads[cfg.economy.places[pid].build].kind === 'hole' ? ': opens tomorrow' : ': building') : card.name });

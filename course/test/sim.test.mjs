@@ -1412,6 +1412,8 @@ test('skills with depth: every job turns its holder\'s skills into something the
   const ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP), at = MAP.places.shop; S.player.x = at.x; S.player.y = at.y;
   const before = S.fx.tipMax; command(S, 'buy', 'cand', 'clerk:0'); step(S, ctx);
   assert.ok(S.crew.clerk && S.fx.tipMax > before, 'tips rise the moment she is hired');
+  /* a pad never reads $0 because somebody works there: moving them or letting them go is not a price */
+  { const st = startShift(plain, CONFIG, MAP); for (const pid of ['shop', 'starter', 'shed']) { const pad = st.padList.find(x => x.place === pid); assert.ok(pad && pad.cost > 0, pid + ' pad shows a real price, not ' + pad.cost); } }
   /* the Teaching Pro: every stroke under the bar pays */
   const pro = clone(base); pro.unlocks.driving_range = 'done'; pro.staff.pro = 1; pro.crew = { pro: who({ hcp: CONFIG.pro.maxHcp }) };
   const plus = clone(pro); plus.crew.pro = who({ hcp: R.golf.best });
