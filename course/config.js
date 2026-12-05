@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 34,
+  version: 35,
   schema: 1,
 
   shift: {
@@ -219,6 +219,28 @@ export const CONFIG = {
        give or take `spread`). `fresh` is the range given to a hire saved before handicaps. Each job leans on two skills
        (economy.staff `skills`): the first sets their pace (`spd` a point), the second how soon they notice (`att`). */
     skills: { hus: { name: 'Hustle' }, foc: { name: 'Focus' }, cha: { name: 'Charm' }, gro: { name: 'Groundskeeping' } },
+    /* WHAT A HIRE BRINGS (the owner, 2026-12-05: "a ton of depth to how the attributes impact your course"). On top of
+       pace and noticing, every job turns its holder's skills into something the course feels. Each row is
+       [skill, what it moves, how much for a point above 3]. A point below 3 costs `under` of that, so a rude clerk
+       loses tips, but a cheap first hire does not sink a new course. Golf is the 1 to 5 read off the handicap. What each moves: `tip` the most a group tips (share of the fee),
+       `patCounter` `patTee` `patCourse` seconds a group will wait there, `fee` every fee (share), `snack` `range`
+       `practice` `rental` `bar` dollars a golfer, `cut` how fine the greens are cut, `cutS` how fast (share), `wear`
+       points of green kept overnight, `pace` every hole played that share faster, `design` the look part of a review. */
+    under: 0.5,
+    perks: {
+      clerk:        [['cha', 'tip', 0.01], ['cha', 'patCounter', 2], ['golf', 'fee', 0.01]],
+      starter:      [['cha', 'patTee', 2], ['golf', 'pace', 0.01]],
+      attendant:    [['cha', 'tip', 0.005], ['gro', 'rental', 0.15]],
+      cook:         [['cha', 'snack', 0.3], ['cha', 'bar', 0.25], ['foc', 'tip', 0.004]],
+      greenskeeper: [['gro', 'cut', 2], ['gro', 'cutS', 0.05], ['foc', 'wear', 0.5], ['golf', 'design', 0.005]],
+      range_hand:   [['gro', 'range', 0.25], ['golf', 'practice', 0.2]],
+      driver:       [['cha', 'tip', 0.005], ['cha', 'patCourse', 1.5]],
+      marshal:      [['cha', 'patCourse', 2], ['golf', 'pace', 0.01]],
+      pro:          []
+    },
+    /* THE WHOLE CREW: the average of a skill across everyone on the payroll moves these, a point above 3. `love` is
+       added to what a happy round does for a regular's mood. */
+    team: [['cha', 'love', 2], ['gro', 'design', 0.01]],
     golf: { best: -4, worst: 30, per: 6, perQ: 2.2, spread: 10, fresh: [10, 28] },
     /* what a candidate says on their page (the owner's reference, 2026-12-03: one person a page, a line at the foot) */
     hello: ['Thanks for finding me!', 'When do I start?', "I've always wanted to work at a course.", "I'm good with people. Mostly.", "I'll take good care of the place.", 'I can start tomorrow.', 'You will not regret this.', 'I know every rule of golf. Ask me.'],
@@ -396,10 +418,10 @@ export const CONFIG = {
      books `swing` more groups, up to `gain`; each star below it, `swing` fewer, down to `loss`. */
   /* THE TEACHING PRO (the owner, 2026-12-03): a hire with a handicap of `maxHcp` or better can be moved to the job at
      the Driving Range. Lessons pay `day` dollars every morning (by chapter, so they stay near a tenth of a day's takings: the 400 day
-     run, 2026-12-04), more a level of training (`perLevel`) and a point of charm over 3 (`charm`), and more with the
+     run, 2026-12-04), more a level of training (`perLevel`), a point of charm over 3 (`charm`) and a stroke under the bar (`stroke`), and more with the
      putting green built (`putting`). Training anyone takes `trainHcp`
      strokes off their handicap. */
-  pro: { maxHcp: 10, day: { muni: 100, public: 150, semi: 300, club: 400, tour: 450 }, perLevel: 0.15, charm: 0.1, putting: 0.25, green: 'putting_green', trainHcp: 1 },
+  pro: { maxHcp: 10, day: { muni: 100, public: 150, semi: 300, club: 400, tour: 450 }, perLevel: 0.15, charm: 0.1, stroke: 0.03, putting: 0.25, green: 'putting_green', trainHcp: 1 },
   /* THE TOWN'S FACES: who speaks on the day's card (story.js), drawn like anyone else. And when a regular's portrait
      smiles or frowns: by how they feel about the course (regulars.love runs 0 to 100). */
   townsfolk: {
