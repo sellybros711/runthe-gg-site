@@ -39,14 +39,16 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   the amount of arms and hands in this view as much as we can"). The pint stands on the drip tray under the spout,
   the tap handle pulls itself, the bottle tips itself. The tray shows real
   glasses: a pint with its head, a shot, a tall glass with ice, the empties, a basket of food.
-- **The people are stylized game characters, drawn in code** (the owner, 2026-12-04: "Rendered cartoonish style
-  characters", then "make them as detailed and stylized as real video games do"; before that, 2026-12-03: "Every
-  character in the game should be unique, and have the same head size"). Everyone is drawn in `people.js`: a shaped
-  head (one size for all), real eyes that blink, brows and a mouth that show what they are doing, sculpted hair,
-  beards, glasses, and clothes with detail, lit in the studio with a rim of light. Friendly, never a wide stare,
-  and the body is one silhouette, not parts (the owner, 2026-12-04: "the eyes and face are a little scary and the
-  bodies still look too geometric"). The look sets the build,
-  height, hair, skin, eyes and clothes, so no two are alike. The rig's joints make every pose. Nothing loads.
+- **The people are 3D pixel characters, built in code** (the owner, 2026-12-05: "Maybe we do 3d pixel characters
+  so we can add a lot more detail? These just look so clunky", then picked "This, but finer" and "People only for
+  now"). Everyone is built in `people.js` from small cubes: pixel eyes that blink, brows and a mouth that show what
+  they are doing, hair, beards, glasses, and clothes with detail (collars, buttons, pockets, laces). Only the
+  people are pixel: the room keeps the rendered look until the owner says otherwise. Nothing is a box (the owner,
+  2026-12-05: "I don't want them to have block heads. Or blocky bodies"): heads, bodies and limbs are rounded forms
+  sculpted from the cubes, shaded softly. Still true from before
+  (2026-12-03): "Every character in the game should be unique, and have the same head size". Friendly faces, never
+  a wide stare (2026-12-04: "a little scary"). The look sets the build, height, hair, skin, eyes and clothes. The
+  rig's joints make every pose. Nothing loads.
   A guest gets visibly drunk (the owner, 2026-12-04: "I also want the characters to get visibly drunk"): each stage
   adds flush, heavy lids, a lean, a hiccup, then bubbles over the head (`STAGE_DRUNK` in `render.js`, `opts.drunk`
   in `people.js`). Warm and funny, never cruel.
