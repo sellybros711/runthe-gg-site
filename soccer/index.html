@@ -4776,7 +4776,7 @@ window.GA_ID='G-L29P5MRWKE';
      a fresh index.html never pairs with a stale gameLogic.js / players file. -->
 <script src="/gameLogic.js?v=0.0.32"></script>
 <!-- The club side: Club Draft and The Club Cup (soccer/club.js, checked by soccer/check-club.mjs). -->
-<script src="/soccer/club.js?v=3"></script>
+<script src="/soccer/club.js?v=4"></script>
 <!-- The player dataset is fetched async by boot() (data/players_all.json), so it
      no longer blocks first paint. The players_all.js wrapper is loaded on demand
      only as a file:// fallback (see loadEmbeddedPlayers). -->
@@ -4958,11 +4958,20 @@ function isClub(){ return !!(gs && gs.club); }
 let CLUB_POOL=null, clubPoolAsk=null;
 function loadClubPool(){
   if(clubPoolAsk) return clubPoolAsk;
-  const ask=fetch('/data/club_players.json', { cache:'no-cache' })
-    .then(r=>r.ok ? r.json() : null)
-    .then(d=>{ if(d && d.clubs && Array.isArray(d.players)){ CLUB_POOL=d; CLUB=null; } return CLUB_POOL; })
+  // One file ({ clubs, players }), or an index with one file per league (RTPClub.poolLeagues).
+  // Every file is asked for with no-cache and no ?v= (the monthly refresh cannot bump one), and
+  // none is needed: a league file that fails leaves its clubs on their World Cup squads.
+  const get=u=>fetch(u, { cache:'no-cache' }).then(r=>r.ok ? r.json() : null).catch(()=>null);
+  const ask=get('/data/club_players.json')
+    .then(idx=>{
+      if(!idx || !idx.clubs) return null;
+      const files=RTPClub.poolLeagues(idx);
+      if(!files.length) return idx;
+      return Promise.all(files.map(l=>get('/'+l.file))).then(parts=>RTPClub.poolFromParts(idx, parts));
+    })
+    .then(d=>{ if(d && d.clubs && Array.isArray(d.players) && d.players.length){ CLUB_POOL=d; CLUB=null; } return CLUB_POOL; })
     .catch(()=>null);
-  clubPoolAsk=Promise.race([ask, new Promise(r=>setTimeout(()=>r(null), 6000))]);
+  clubPoolAsk=Promise.race([ask, new Promise(r=>setTimeout(()=>r(null), 10000))]);
   return clubPoolAsk;
 }
 function clubData(){
