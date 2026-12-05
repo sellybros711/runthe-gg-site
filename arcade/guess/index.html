@@ -27,10 +27,9 @@
 <meta name="twitter:title" content="Guess the Player: Daily Sports Puzzle" />
 <meta name="twitter:description" content="One mystery player a day. Can you get it in 8 guesses?" />
 <meta name="twitter:image" content="https://runthe.gg/arcade/assets/arcade-share.png?v=3" />
-<!-- OUT OF SEARCH AND ADS until AdSense approves runthe.gg (the owner's call, 2026-10-24). A signed out
-     visitor meets the Arcade Card gate here, and AdSense reads a page behind a login as restricted
-     access. The game and the gate are unchanged; the hub still links here. agents/ads/ in the vault. -->
-<meta name="robots" content="noindex">
+<!-- IN SEARCH (the owner's call, 2026-12-05). It was noindex from 2026-10-24 because a signed out visitor met
+     the Arcade Card gate. A visitor now gets this game's one free play without an account (tokens.js,
+     GUEST_TRIAL), so a searcher lands on a game. Turning GUEST_TRIAL off means putting noindex back. -->
 <link rel="canonical" href="https://runthe.gg/arcade/guess/" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -335,7 +334,7 @@ window.GA_ID='G-L29P5MRWKE';
   s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(id);
   document.head.appendChild(s);})();
 </script>
-<script src="/arcade/tokens.js?v=16"></script>
+<script src="/arcade/tokens.js?v=17"></script>
 <script src="/arcade/metrics.js?v=3"></script>
 <script src="/arcade/gamehead.js?v=4"></script>
 </head>
@@ -483,7 +482,7 @@ window.GA_ID='G-L29P5MRWKE';
 <script src="/arcade/leaderboard.js?v=16"></script>
 <script src="/arcade/alltime.js?v=4"></script>
 <script src="/arcade/auth.js?v=4"></script>
-<script src="/arcade/mycard.js?v=14"></script>
+<script src="/arcade/mycard.js?v=15"></script>
 <script src="/arcade/topbanner.js?v=11"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script src="/arcade/card.js?v=24"></script>
@@ -492,7 +491,7 @@ window.GA_ID='G-L29P5MRWKE';
 <script src="/arcade/calendar.js?v=15"></script>
 <script src="/arcade/archivecta.js?v=2"></script>
 <script src="/arcade/demo.js?v=5"></script>
-<script src="/arcade/pregame.js?v=29"></script>
+<script src="/arcade/pregame.js?v=30"></script>
 <script src="/arcade/howto.js?v=26"></script>
 <script src="/arcade/fact.js?v=6"></script>
 <script>

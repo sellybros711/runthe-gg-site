@@ -34,6 +34,7 @@ import path from 'node:path';
 import { serve, launch, page, reporter, GAMES, FREE } from './lib/arcade-harness.mjs';
 import { table, markdown } from './lib/arcade-play-report.mjs';
 
+const GUEST_TRIAL = /var GUEST_TRIAL = true;/.test(fs.readFileSync(new URL('../arcade/tokens.js', import.meta.url), 'utf8'));
 const args = process.argv.slice(2);
 const opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const OUT = opt('--out');
@@ -353,7 +354,8 @@ if (!RECORD) {
   R.section('What every tier must get');
   for (const r of runs) {
     const id = r.game + ' [' + r.tier + ', ' + r.view + ']';
-    const shouldOpen = r.tier !== 'guest' || FREE.includes(r.game);
+    // A guest gets each card game's one free play while tokens.js has GUEST_TRIAL on (2026-12-05).
+    const shouldOpen = r.tier !== 'guest' || FREE.includes(r.game) || GUEST_TRIAL;
     R.ok(r.playable === shouldOpen, id + (shouldOpen ? ' opens' : ' is walled for a guest'), r.notes.join('; '));
     if (!shouldOpen) continue;
     R.ok(r.gateTaps <= 1, id + ' at most one tap before the first move', 'taps ' + r.gateTaps);
@@ -434,6 +436,28 @@ if (!RECORD && !ONLY) {
     R.ok(ret.length === 0, 'a second page the same day does not');
     await ctx.close();
   }
+}
+
+if (!RECORD && GUEST_TRIAL) {
+  R.section('A guest gets one free play of a card game, and only one');
+  const { ctx, p } = await page(browser, base, { tier: 'guest' });
+  await p.goto(base + '/arcade/rankit/', { waitUntil: 'load' }); await sleep(1200);
+  const r = await p.evaluate(() => {
+    const T = window.RTGTokens, g = 'rankit';
+    const before = { tier: T.tier(), open: T.trialOpen(g), can: T.canPlay(g), cardOnly: T.cardOnly(g) };
+    const s = T.startAttempt(g); T.complete(g);
+    return { before, started: !!(s.ok && s.trial),
+      after: { open: T.trialOpen(g), can: T.canPlay(g), why: T.why(g), used: T.trialUsed(g) },
+      other: T.trialOpen('highlow'), stored: !!JSON.parse(localStorage.getItem('rtg:trial:v1') || '{}').used };
+  });
+  R.ok(r.before.tier === 'guest' && r.before.open && r.before.can && !r.before.cardOnly, 'signed out, the free play is open and the tile is not padlocked', JSON.stringify(r.before));
+  R.ok(r.started, 'starting it spends the free play', JSON.stringify(r));
+  R.ok(!r.after.open && !r.after.can && r.after.why === 'tried' && r.after.used, 'after it, the game is closed and says the free play is had', JSON.stringify(r.after));
+  R.ok(r.other && r.stored, 'another card game keeps its own free play, kept on the device');
+  await p.reload({ waitUntil: 'load' }); await sleep(1000);
+  const again = await p.evaluate(() => ({ can: RTGTokens.canPlay('rankit'), why: RTGTokens.why('rankit') }));
+  R.ok(!again.can && again.why === 'tried', 'a reload does not hand it back', JSON.stringify(again));
+  await ctx.close();
 }
 
 await browser.close(); srv.close();
