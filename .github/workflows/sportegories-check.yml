@@ -8,6 +8,9 @@ name: Sportegories answers check
 # Runnable locally with the exact same command:
 #   node scripts/check-sportegories.mjs
 #
+# The deeper answer pool (arcade/sportegories-deep.js) is checked here too:
+#   node scripts/check-sportegories-deep.mjs
+#
 # No secrets, no network, no deploy.
 
 on:
@@ -32,6 +35,17 @@ on:
       - 'functions/api/player-check.js'
       - 'functions/_sportegories/**'
       - 'scripts/check-sportegories-challenge.mjs'
+      - 'arcade/sportegories-deep.js'
+      - 'scripts/build-sportegories-deep.mjs'
+      - 'scripts/check-sportegories-deep.mjs'
+      - 'scripts/sportegories-deep-colleges.json'
+      - 'football/data/player_seasons.json'
+      - 'football/data/defender_seasons.json'
+      - 'football/data/team_seasons.json'
+      - 'hoops/data/teams.json'
+      - 'baseball/data/players.json'
+      - 'baseball/data/colleges.json'
+      - 'baseball/index.html'
       - '.github/workflows/sportegories-check.yml'
   push:
     branches: [main]
@@ -55,6 +69,17 @@ on:
       - 'functions/api/player-check.js'
       - 'functions/_sportegories/**'
       - 'scripts/check-sportegories-challenge.mjs'
+      - 'arcade/sportegories-deep.js'
+      - 'scripts/build-sportegories-deep.mjs'
+      - 'scripts/check-sportegories-deep.mjs'
+      - 'scripts/sportegories-deep-colleges.json'
+      - 'football/data/player_seasons.json'
+      - 'football/data/defender_seasons.json'
+      - 'football/data/team_seasons.json'
+      - 'hoops/data/teams.json'
+      - 'baseball/data/players.json'
+      - 'baseball/data/colleges.json'
+      - 'baseball/index.html'
       - '.github/workflows/sportegories-check.yml'
   workflow_dispatch: {}
 
@@ -75,3 +100,6 @@ jobs:
       - run: node scripts/check-sportegories-leagues.mjs
       # a challenge rules live and is remembered (no network: Wikidata is canned)
       - run: node scripts/check-sportegories-challenge.mjs
+      # the deeper answer pool: moves no board, loaded only here, fresh, versioned, Murray's fixtures.
+      # It is built from the season games' data (the paths above), so a change there must rebuild it.
+      - run: node scripts/check-sportegories-deep.mjs

@@ -432,12 +432,19 @@ window.GA_ID='G-L29P5MRWKE';
 <script src="/arcade/flags.js?v=11"></script>
 <script src="/arcade/sportegories-data.js?v=83"></script>
 <script src="/arcade/type.js?v=6"></script>
-<script src="/arcade/sportegories.js?v=21"></script>
+<script src="/arcade/sportegories.js?v=22"></script>
 <script src="/arcade/livecheck.js?v=11"></script>
 <script>
 (function(){
   'use strict';
   var SP = window.RTG_SPORTEGORIES;
+  /* Start the deeper answer pool's download on the first keystroke in any answer box, so grading
+     never waits on it mid-reveal (SP.deep, arcade/sportegories.js). A player who never types never
+     downloads it. */
+  document.addEventListener('input', function firstKey(){
+    document.removeEventListener('input', firstKey, true);
+    if(SP && SP.deepLoad) SP.deepLoad();
+  }, true);
   var LS = (function(){ try{ localStorage.setItem('__t','1'); localStorage.removeItem('__t'); return localStorage; }catch(e){ return { getItem:function(){return null;}, setItem:function(){}, removeItem:function(){} }; } })();
   var GAME = 'sportegories', attemptFirst = false;
   var SAVE = 'rtg_sportegories_v1';
@@ -728,9 +735,27 @@ window.GA_ID='G-L29P5MRWKE';
        here, at the top of the reveal, so it runs under cover of the animation
        instead of making anyone wait for it. */
     var liveReady=true, liveWait=null;
-    var pendingLive=[];
-    results.forEach(function(r,i){ if(r && r.live===true) pendingLive.push({ i:i, text:inputs[i].value }); });
-    if(pendingLive.length && window.RTG_LIVECHECK){
+    /* The deeper answer pool first (SP.deep, arcade/sportegories.js): about 20,000 retired NFL, NBA
+       and MLB men from the season games, for an answer our file could not confirm (unknown) or
+       refused (category). It only accepts: a fit wins the answer, anything else stays as it was,
+       so an unknown still goes on to the live check below and a refusal stays a refusal. */
+    var deepItems=[];
+    results.forEach(function(r,i){ if(r && (r.live===true || r.reason==='category')) deepItems.push({ i:i, text:inputs[i].value }); });
+    var deepStep = (deepItems.length && SP.deep) ? SP.deep(puz, deepItems, usedNames)['catch'](function(){ return {}; }) : Promise.resolve({});
+    var deepPending = deepItems.length>0;
+    if(deepPending) liveReady=false;
+    deepStep.then(function(won){
+      deepPending=false;
+      Object.keys(won).forEach(function(k){
+        var i=+k, r=won[k]; results[i]=r;
+        total+=r.points; correct++; bonus+=(r.points-1);
+      });
+      var pendingLive=[];
+      results.forEach(function(r,i){ if(r && r.live===true) pendingLive.push({ i:i, text:inputs[i].value }); });
+      if(!(pendingLive.length && window.RTG_LIVECHECK)){
+        if(!liveReady){ liveReady=true; if(liveWait){ var f0=liveWait; liveWait=null; f0(); } }
+        return;
+      }
       liveReady=false;
       RTG_LIVECHECK.resolve(puz, pendingLive, usedNames).then(function(map){
         Object.keys(map).forEach(function(k){
@@ -743,7 +768,7 @@ window.GA_ID='G-L29P5MRWKE';
          results.forEach(function(r,i){ if(r && r.live===true) results[i]={ ok:false, reason:'unknown', msg:'We don’t know that player.' }; });
          if(liveWait){ var f=liveWait; liveWait=null; f(); }
        });
-    }
+    });
 
     var running=0, n=puz.cats.length;
     function paint(i){
@@ -957,7 +982,8 @@ window.GA_ID='G-L29P5MRWKE';
       }
       pend(i);
       revealTimers.push(setTimeout(function(){
-        if(results[i] && results[i].live===true && !liveReady){
+        // a refused row the deeper pool may still win waits for it too
+        if(results[i] && (results[i].live===true || (deepPending && results[i].reason==='category')) && !liveReady){
           $('tallyLab').textContent='Checking the record books…';
           liveWait=function(){ paint(i); revealTimers.push(setTimeout(function(){ step(i+1); }, GAP)); };
           return;
