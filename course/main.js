@@ -7,12 +7,12 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=40';
+import { CONFIG, GAME } from './config.js?v=41';
 import { MAP } from './map.js?v=15';
-import { situationOf, castOf, skillOf, hcpText, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=42';
+import { situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=43';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=37';
-import { createStore } from './store.js?v=39';
+import { makeBot } from './bot.js?v=38';
+import { createStore } from './store.js?v=40';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
 import { createRenderer } from './render.js?v=55';
@@ -441,7 +441,7 @@ function guide() {
       'Holes 4, 5 and 6 come in three layouts. Rebuild one after hours.']],
     ['Seasons', ['A season is ' + cfg.seasons.length + ' days. Its score is your average star rating.', 'Reach ' + cfg.seasons.bar.muni.toFixed(1) + ' stars as a Muni and you are Course of the Year. Every chapter asks for more, and pays more.']],
     ['Your golfer', ['Menu, Your golfer: pick your skin, shirt, pants, hat, glasses and vest.', 'Some pieces are earned as your course grows. The rest are sold at the Pro Shop.']],
-    ['Your staff', ['Post a job from its place. Pick how to advertise. Better ads bring better people.', 'Candidates come the next morning. Each has five skills, a potential, and maybe a strength and a weakness.', 'Every job leans on two skills. They are marked on the person.',
+    ['Your staff', ['Post a job from its place. Pick how to advertise. Better ads bring better people.', 'Candidates come the next morning. Each has five skills, a potential, and maybe a strength and a weakness.', 'Every job leans on two skills. They are marked on the person.', 'Skills do more than that. A charming clerk earns bigger tips. A greenskeeper with the knack cuts finer. Each person\'s page lists what they bring to the job.', 'The whole crew counts too. A charming crew warms your regulars. A crew that knows grass makes the course look better.',
       'Pay the one you pick. Train them with cash, up to their own potential.', 'Move a hire to another job, or let them go, from their card.', 'A hire with a handicap of ' + hcpText(cfg.pro.maxHcp) + ' or better can be your Teaching Pro at the Driving Range. Lessons pay every morning.']],
     ['Records', ['Menu, Records: your course record, best day, longest run and trophies.', 'Menu, Milestones: the next few big goals for your course. Each pays cash the night you reach it.']]
   ];
@@ -688,8 +688,26 @@ function paintCrew() {
     statRow(st, 'Handicap', skillOf(c, cfg, 'golf'), 5, fit.includes('golf'), hcpText(c.hcp)); statRow(st, 'Potential', c.pot, 10); }
   const tb = $('crewTraits'); tb.textContent = '';
   for (const [key, set] of [[c.up, RC.strengths], [c.down, RC.flaws]]) if (key && set[key]) { const b = document.createElement('b'); b.textContent = set[key].name + '. '; const sp = document.createElement('span'); sp.textContent = set[key].say; const line = document.createElement('span'); line.style.display = 'block'; line.append(b, sp); b.style.display = 'inline'; tb.append(line); }
+  /* WHAT THEY BRING TO THIS JOB: every skill the job turns into something, by name, good or bad */
+  { const pk = $('crewPerks'); pk.textContent = '';
+    const lines = perksOf(c, cfg, role).map(p => ({ k: p.k, v: p.v, t: PERK[p.stat](Math.abs(p.v)) }));
+    if (role === 'pro') { const P = cfg.pro, ch = P.charm * (c.cha - 3), st = P.stroke * Math.max(0, P.maxHcp - c.hcp);
+      if (ch) lines.push({ k: 'cha', v: ch, t: 'Lessons ' + pct(Math.abs(ch)) }); if (st) lines.push({ k: 'golf', v: st, t: 'Lessons ' + pct(st) }); }
+    for (const l of lines) { const li = document.createElement('li'), b = document.createElement('b'); li.className = l.v > 0 ? 'up' : 'down';
+      b.textContent = l.k === 'golf' ? 'Golf' : RC.skills[l.k].name; li.append(b, ' ' + (l.v > 0 ? '+' : '-') + l.t); pk.append(li); }
+    /* and what the whole crew adds, on a hire's page */
+    if (v.mode === 'staff') for (const p of teamOf(S, cfg)) lines.push({ k: p.k, v: p.v, t: PERK[p.stat](Math.abs(p.v)) + ' (whole crew)' });
+    for (const l of lines.slice(pk.children.length)) { const li = document.createElement('li'), b = document.createElement('b'); li.className = (l.v > 0 ? 'up' : 'down') + ' wide';
+      b.textContent = RC.skills[l.k].name; li.append(b, ' ' + (l.v > 0 ? '+' : '-') + l.t); pk.append(li); }
+    $('crewPerksH').hidden = !lines.length; }
   $('crewPrev').disabled = v.i <= 0; $('crewNext').disabled = v.i >= list.length - 1;
 }
+/* how each thing a skill moves reads on a person's page (the sign is added by the caller) */
+const pct = v => (Math.round(v * 1000) / 10) + '%', usd = v => '$' + v.toFixed(2), secs = v => (Math.round(v * 10) / 10) + 's';
+const PERK = { tip: v => pct(v) + ' tips', patCounter: v => secs(v) + ' wait at the counter', patTee: v => secs(v) + ' wait on the tee', patCourse: v => secs(v) + ' wait on the course',
+  fee: v => pct(v) + ' fees', snack: v => usd(v) + ' a golfer at the snack shack', bar: v => usd(v) + ' a golfer at the bar', rental: v => usd(v) + ' a golfer on carts', range: v => usd(v) + ' a golfer at the range',
+  practice: v => usd(v) + ' a golfer to warm up', cut: v => (Math.round(v * 10) / 10) + ' cut quality', cutS: v => pct(v) + ' cutting speed', wear: v => (Math.round(v * 10) / 10) + ' green kept overnight',
+  pace: v => pct(v) + ' pace of play', design: v => pct(v) + ' course looks', love: v => (Math.round(v * 10) / 10) + ' regulars\' mood' };
 function openCrew(v) { crewView = v; if ($('place').classList.contains('on')) closeSheet('place'); if ($('menu').classList.contains('on')) $('menu').classList.remove('on'); paintCrew(); if (crewView) openSheet('crew'); }
 function closeCrew() { const v = crewView; crewView = null; closeSheet('crew'); if (v && v.pid && placeAt(S, ctx) === v.pid) { paintPlace(v.pid); openSheet('place'); } }
 $('crewPrev').addEventListener('click', () => { if (crewView) { crewView.i--; paintCrew(); } });

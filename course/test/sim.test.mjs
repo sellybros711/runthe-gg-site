@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { FILED, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf, candidates, crewFx, crewOf, skillOf, lessonsOf, canTeach, hcpText, champCost } from '../sim.js';
+import { FILED, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf, candidates, crewFx, crewOf, skillOf, lessonsOf, canTeach, hcpText, champCost, perksOf, teamOf } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -1387,6 +1387,35 @@ test('the last chapters: Country Club needs all eighteen, Tour Stop its stars; m
   assert.equal(D.tally.dues, tour.members * M.byTier.tour.dues);
   const plain = clone(tour); plain.tourney = { next: 0, n: 1, last: 0 }; assert.equal(startShift(plain, CONFIG, MAP).tally.gate, 0);
   const p = play(tour); assert.equal(replay(tour, clone(p.S.log), CONFIG, MAP).result.checksum, p.end.result.checksum);
+});
+
+test('skills with depth: every job turns its holder\'s skills into something the course feels (the owner, 2026-12-05)', () => {
+  const R = CONFIG.recruit, who = v => Object.assign({ name: 'Al B.', look: 3, hus: 3, foc: 3, cha: 3, gro: 3, hcp: 12, pot: 8, fee: 0, up: '', down: '' }, v);
+  /* every job has rows, each names a real skill, and a plain 3 brings nothing */
+  for (const role in CONFIG.economy.staff) { assert.ok(Array.isArray(R.perks[role]), role);
+    for (const [k, stat, per] of R.perks[role]) assert.ok((k === 'golf' || R.skills[k]) && typeof stat === 'string' && per > 0, role + ' ' + stat);
+    assert.deepEqual(perksOf(who({}), CONFIG, role), []); }
+  /* a point above 3 pays in full; a point below costs `under` of it */
+  const up = perksOf(who({ cha: 5 }), CONFIG, 'clerk'), down = perksOf(who({ cha: 1 }), CONFIG, 'clerk');
+  const tip = l => l.find(x => x.stat === 'tip').v, row = R.perks.clerk.find(x => x[1] === 'tip')[2];
+  assert.ok(Math.abs(tip(up) - 2 * row) < 1e-9); assert.ok(Math.abs(tip(down) + 2 * row * R.under) < 1e-9);
+  /* the course feels it: a charming clerk, a keen greenskeeper, a scratch starter */
+  const base = newCourse(CONFIG, MAP, 4); base.staff = { clerk: 1, greenskeeper: 1, starter: 1 };
+  const plain = clone(base); plain.crew = { clerk: who({}), greenskeeper: who({}), starter: who({}) };
+  const good = clone(base); good.crew = { clerk: who({ cha: 5, hcp: 2 }), greenskeeper: who({ gro: 5, foc: 5 }), starter: who({ cha: 5, hcp: 0 }) };
+  const A = startShift(plain, CONFIG, MAP).fx, B = startShift(good, CONFIG, MAP).fx;
+  for (const k of ['tipMax', 'patCounter', 'patTee', 'feeAll', 'gkCut', 'irrigate', 'love']) assert.ok(B[k] > A[k], k + ' rises');
+  for (const k of ['gkS', 'caddie']) assert.ok(B[k] < A[k], k + ' falls');
+  assert.ok(teamOf(startShift(good, CONFIG, MAP), CONFIG).some(t => t.stat === 'love' && t.v > 0), 'a charming crew warms the regulars');
+  /* hiring changes it at once, and the server replays the same day */
+  const c = newCourse(CONFIG, MAP, 4); c.cash = 5000; c.pools = { clerk: { m: 'paper', c: [who({ name: 'Bev C.', cha: 5, fee: 10 })] } };
+  const ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP), at = MAP.places.shop; S.player.x = at.x; S.player.y = at.y;
+  const before = S.fx.tipMax; command(S, 'buy', 'cand', 'clerk:0'); step(S, ctx);
+  assert.ok(S.crew.clerk && S.fx.tipMax > before, 'tips rise the moment she is hired');
+  /* the Teaching Pro: every stroke under the bar pays */
+  const pro = clone(base); pro.unlocks.driving_range = 'done'; pro.staff.pro = 1; pro.crew = { pro: who({ hcp: CONFIG.pro.maxHcp }) };
+  const plus = clone(pro); plus.crew.pro = who({ hcp: R.golf.best });
+  assert.ok(lessonsOf(startShift(plus, CONFIG, MAP), CONFIG) > lessonsOf(startShift(pro, CONFIG, MAP), CONFIG));
 });
 
 test('the big stage: Tour grade upgrades from Country Club, and a Championship that costs more each time (the owner, 2026-12-04)', () => {

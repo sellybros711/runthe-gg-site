@@ -159,7 +159,26 @@ export function crewFx(S, cfg, role) {
   const pace = eco.staffSpeed * (1 + G.speed * lv) * (1 + R.spd * (one - 3)) * (1 + k('pace'));
   return { pace, am: pace * (1 + k('am')), pm: pace * (1 + k('pm')), delay: Math.max(0.2, eco.staffDelayS * (1 - G.delay * lv) * (1 - R.att * (two - 3)) * (1 + k('delay'))) };
 }
-function crewSet(S, cfg) { S.cx = {}; for (const role in cfg.economy.staff) S.cx[role] = crewFx(S, cfg, role); }
+function crewSet(S, cfg) { S.cx = {}; for (const role in cfg.economy.staff) S.cx[role] = crewFx(S, cfg, role); if (S.fx) applyLevels(S, cfg); }
+/* WHAT A HIRE BRINGS TO A JOB (config recruit.perks): each of the job's rows, as { k, stat, v }, v signed */
+export function perksOf(c, cfg, role) {
+  const out = [];
+  if (c) for (const [k, stat, per] of cfg.recruit.perks[role] || []) { const d = skillOf(c, cfg, k) - 3; if (d) out.push({ k, stat, v: per * d * (d < 0 ? cfg.recruit.under : 1) }); }
+  return out;
+}
+/* THE WHOLE CREW (config recruit.team): each row as { k, stat, v, avg } from the average across everyone hired */
+export function teamOf(S, cfg) {
+  const out = [], who = []; for (const role in S.staff) if (S.staff[role] && S.crew && S.crew[role]) who.push(S.crew[role]);
+  if (who.length) for (const [k, stat, per] of cfg.recruit.team) { let t = 0; for (const c of who) t += skillOf(c, cfg, k); const avg = t / who.length; if (avg !== 3) out.push({ k, stat, v: per * (avg - 3) * (avg < 3 ? cfg.recruit.under : 1), avg }); }
+  return out;
+}
+/* everything the crew's skills add, by what it moves */
+function crewSum(S, cfg) {
+  const P = {};
+  for (const role in S.staff) if (S.staff[role] && S.crew && S.crew[role]) for (const p of perksOf(S.crew[role], cfg, role)) P[p.stat] = (P[p.stat] || 0) + p.v;
+  for (const p of teamOf(S, cfg)) P[p.stat] = (P[p.stat] || 0) + p.v;
+  return P;
+}
 /* is a job there to be worked: its place shows, is built, and its chapter has come */
 function jobOpen(S, cfg, role) {
   const eco = cfg.economy;
@@ -178,7 +197,7 @@ export function lessonsOf(S, cfg) {
   const P = cfg.pro, c = S.crew && S.crew.pro, lv = S.staff.pro | 0;
   if (!lv || !jobOpen(S, cfg, 'pro')) return 0;
   const green = S.pads[P.green] && S.pads[P.green].st === 'done';
-  return Math.round((P.day[S.tierDay] || P.day.muni) * (1 + P.perLevel * (lv - 1)) * (1 + P.charm * ((c ? c.cha : 3) - 3)) * (green ? 1 + P.putting : 1) / 5) * 5;
+  return Math.round((P.day[S.tierDay] || P.day.muni) * (1 + P.perLevel * (lv - 1)) * (1 + P.charm * ((c ? c.cha : 3) - 3)) * (1 + (c ? P.stroke * Math.max(0, P.maxHcp - c.hcp) : 0)) * (green ? 1 + P.putting : 1) / 5) * 5;
 }
 export const potOf = (S, cfg, role) => (S.crew && S.crew[role] ? S.crew[role].pot : cfg.economy.grow.max);
 /* what the next level of training costs a hire at level l */
@@ -451,32 +470,34 @@ export function upgradeCost(cfg, id, level) {
 const extra = (S, cfg, id) => { const l = levelOf(S, cfg, id); return l > 1 ? l - 1 : 0; };
 /* The numbers the levels change, worked out when a shift starts and after each purchase. */
 function applyLevels(S, cfg) {
+  const P = crewSum(S, cfg), p = k => P[k] || 0, plus = (x, k) => (x > 0 ? Math.max(0, x + p(k)) : 0);
   const u = cfg.economy.upgrades, sh = cfg.shift, g = cfg.golfers, e = id => extra(S, cfg, id), hot = (S.event === 'heat' ? cfg.events.heat.wait : 1) * (S.mods ? S.mods.pat : 1);
   S.fx = {
     walk: sh.walk + u.boots.walk * e('boots'), cart: sh.cart + u.my_cart.cart * e('my_cart'), mower: sh.mower + u.shed.mower * e('shed'),
     mow: Math.max(0.5, sh.rings.mow - u.shed.mow * e('shed')),
     checkin: sh.rings.checkin * Math.max(0.2, 1 - u.shop.checkin * e('shop')),
     sendoff: sh.rings.sendoff * Math.max(0.2, 1 - u.starter.sendoff * e('starter')),
-    patCounter: (g.patience.counter + u.clubhouse.patience * e('clubhouse') + u.lounge.patience * e('lounge')) * hot,
-    patTee: (g.patience.tee1 + u.starter.patience * e('starter')) * hot,
+    patCounter: Math.max(5, g.patience.counter + u.clubhouse.patience * e('clubhouse') + u.lounge.patience * e('lounge') + p('patCounter')) * hot,
+    patTee: Math.max(5, g.patience.tee1 + u.starter.patience * e('starter') + p('patTee')) * hot,
     teeGap: Math.max(4, sh.teeGapS - u.first_tee.gap * e('first_tee')),
-    patCourse: g.patience.course + u.putting_green.patience * levelOf(S, cfg, 'putting_green'),
-    feeAll: (1 + u.shop.fee * e('shop')) * (S.mods ? S.mods.fee : 1),
-    rental: u.cart_barn.rental * levelOf(S, cfg, 'cart_barn'),
+    patCourse: Math.max(5, g.patience.course + u.putting_green.patience * levelOf(S, cfg, 'putting_green') + p('patCourse')),
+    feeAll: (1 + u.shop.fee * e('shop')) * (1 + p('fee')) * (S.mods ? S.mods.fee : 1),
+    rental: plus(u.cart_barn.rental * levelOf(S, cfg, 'cart_barn'), 'rental'),
     pace: Math.max(0.4, g.cartFactor - u.cart_barn.pace * e('cart_barn')),
-    caddie: Math.max(0.5, 1 - u.caddies.pace * e('caddies')),
-    tipMax: (cfg.economy.tipMax + u.clubhouse.tip * e('clubhouse')) * (S.mods ? S.mods.tip : 1),
-    design: Math.min(1, cfg.stars.designNeutral + u.gardens.design * e('gardens') + u.short_game.design * levelOf(S, cfg, 'short_game') + layoutDesign(S, cfg) + cfg.economy.obstacles.design * (S.tidy || 0) + decoLook(S, cfg)),
-    practice: u.putting_green.practice * levelOf(S, cfg, 'putting_green') + u.short_game.practice * levelOf(S, cfg, 'short_game'),
+    caddie: Math.max(0.5, 1 - u.caddies.pace * e('caddies') - p('pace')),
+    tipMax: Math.max(0, cfg.economy.tipMax + u.clubhouse.tip * e('clubhouse') + p('tip')) * (S.mods ? S.mods.tip : 1),
+    love: p('love'),
+    design: clamp(p('design') + cfg.stars.designNeutral + u.gardens.design * e('gardens') + u.short_game.design * levelOf(S, cfg, 'short_game') + layoutDesign(S, cfg) + cfg.economy.obstacles.design * (S.tidy || 0) + decoLook(S, cfg), 0, 1),
+    practice: plus(u.putting_green.practice * levelOf(S, cfg, 'putting_green') + u.short_game.practice * levelOf(S, cfg, 'short_game'), 'practice'),
     /* the late builds (economy.late is what each gives once built) */
-    bar: levelOf(S, cfg, 'bar') ? cfg.economy.late.bar + u.bar.spend * e('bar') : 0,
+    bar: levelOf(S, cfg, 'bar') ? plus(cfg.economy.late.bar + u.bar.spend * e('bar'), 'bar') : 0,
     halfway: levelOf(S, cfg, 'halfway') ? cfg.economy.late.halfway + u.halfway.spend * e('halfway') : 0,
-    irrigate: levelOf(S, cfg, 'irrigation') ? cfg.economy.late.decay + u.irrigation.decay * e('irrigation') : 0,
-    gkCut: Math.min(100, cfg.economy.greenskeeperCut + (levelOf(S, cfg, 'fleet') ? cfg.economy.late.cut + u.fleet.cut * e('fleet') : 0)),
-    gkS: cfg.economy.greenskeeperS * (levelOf(S, cfg, 'fleet') ? Math.max(0.3, 1 - cfg.economy.late.speed - u.fleet.speed * e('fleet')) : 1),
+    irrigate: (levelOf(S, cfg, 'irrigation') ? cfg.economy.late.decay + u.irrigation.decay * e('irrigation') : 0) + p('wear'),
+    gkCut: clamp(cfg.economy.greenskeeperCut + (levelOf(S, cfg, 'fleet') ? cfg.economy.late.cut + u.fleet.cut * e('fleet') : 0) + p('cut'), 30, 100),
+    gkS: cfg.economy.greenskeeperS * (levelOf(S, cfg, 'fleet') ? Math.max(0.3, 1 - cfg.economy.late.speed - u.fleet.speed * e('fleet')) : 1) * clamp(1 - p('cutS'), 0.7, 1.3),
     event: levelOf(S, cfg, 'pavilion') ? cfg.economy.late.pay + u.pavilion.pay * e('pavilion') : 0,
-    snack: levelOf(S, cfg, 'snack_shack') ? (cfg.economy.snackBase + u.snack_shack.snack * e('snack_shack')) * (S.event === 'heat' ? cfg.events.heat.snack : 1) : 0,
-    range: levelOf(S, cfg, 'driving_range') ? cfg.economy.rangeBase + u.driving_range.range * e('driving_range') : 0
+    snack: levelOf(S, cfg, 'snack_shack') ? plus(cfg.economy.snackBase + u.snack_shack.snack * e('snack_shack'), 'snack') * (S.event === 'heat' ? cfg.events.heat.snack : 1) : 0,
+    range: levelOf(S, cfg, 'driving_range') ? plus(cfg.economy.rangeBase + u.driving_range.range * e('driving_range'), 'range') : 0
   };
 }
 /* What the open holes' layouts add to the design part of a review. */
@@ -1513,7 +1534,7 @@ function regularsDay(S, cfg, course, no) {
 export const isRegular = (S, cfg, id) => !!S.regs[id] && S.regs[id].n >= cfg.regulars.becomeAt;
 function regMood(S, cfg, id, d) {
   const RG = cfg.regulars, r = S.regs[id];
-  r.n++; r.love = clamp(r.love + d, 0, 100);
+  r.n++; r.love = clamp(r.love + d + (d > 0 ? S.fx.love : 0), 0, 100);   /* a charming crew warms a happy regular faster */
   /* the first round: they stop to chat, say who they are, and whether they'll be back. The visit that makes
      them a regular says so. */
   if (r.n === 1) S.regDay.push({ id, ev: 'hi', good: d > 0 });

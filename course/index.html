@@ -314,6 +314,12 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 #crew .pips i.on{background:var(--flag)}
 #crewTraits{margin:6px 0 0;font-size:14px;color:var(--deep);min-height:2.6em}
 #crewTraits b{display:block}
+#crewPerksH{margin:8px 0 2px;font:15px var(--display);color:var(--deep)}
+#crewPerks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:13px;color:var(--deep)}
+#crewPerks li.up{color:#1c6b36}
+#crewPerks li.down{color:#a23a22}
+#crewPerks b{font-weight:700}
+#crewPerks li.wide{grid-column:1 / -1}
 #crewActs{display:flex;flex-direction:column;gap:8px;margin:12px 0 6px}
 #crewActs .btn small{display:block;font-weight:600;opacity:.9}
 #crewSay{margin:6px 0 10px;text-align:center;font:17px var(--display);color:var(--fair)}
@@ -485,6 +491,8 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
     <div class="who"><div><b id="crewName"></b><span id="crewJob"></span></div><div class="fee"><span id="crewFeeK"></span><b id="crewFee"></b></div></div>
     <div class="sheet2"><div class="face" id="crewFace"></div><dl id="crewStats"></dl></div>
     <p id="crewTraits"></p>
+    <h3 id="crewPerksH" hidden>On this job</h3>
+    <ul id="crewPerks"></ul>
     <div id="crewActs"></div>
     <p id="crewSay"></p>
     <button class="btn plain small" id="closeCrew" type="button">Back</button>
@@ -562,6 +570,6 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=86"></script>
+<script type="module" src="main.js?v=87"></script>
 </body>
 </html>
