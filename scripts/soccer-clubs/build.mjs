@@ -91,15 +91,22 @@ for (const r of WC) {
 }
 const wcBorn = (r) => (r.age_at_tournament ? r.year - r.age_at_tournament : null);
 function wcMatch(f, born, nations) {
-  const fits = (r) => (wcBorn(r) == null || Math.abs(wcBorn(r) - born) <= 1) && (!nations.length || nations.includes(r.country));
-  let m = (byName.get(norm(f.name)) || []).filter(fits);
+  const sameYear = (r) => wcBorn(r) == null || Math.abs(wcBorn(r) - born) <= 1;
+  const fits = (r) => sameYear(r) && (!nations.length || nations.includes(r.country));
+  const one = (rows) => new Set(rows.map((r) => norm(r.name) + '|' + r.country)).size === 1;
+  const exact = (byName.get(norm(f.name)) || []).filter(sameYear);
+  let m = exact.filter(fits);
+  // the same full name and birth year is the same man even when Wikidata's nation list misses his
+  // World Cup country (James Rodriguez listed only as Spanish)
+  if (!m.length && exact.length && one(exact) && exact.every((r) => wcBorn(r) != null)) m = exact;
   if (!m.length) {
-    // "Alisson" in the World Cup file is "Alisson Becker" here: one surname, one birth year, one nation
+    // "Alisson" in the World Cup file is "Alisson Becker" here, and "Dani Alves" is "Daniel Alves":
+    // each World Cup word is a word of his, or the start of one; one man, one birth year, one nation
     const toks = norm(f.name).split(' ');
+    const has = (x) => toks.some((t) => t === x || (x.length >= 3 && t.startsWith(x)));
     const cands = new Map();
-    for (const t of toks) for (const r of bySurname.get(t) || []) if (wcBorn(r) != null && fits(r) && norm(r.name).split(' ').every((x) => toks.includes(x))) cands.set(r.player_id, r);
-    const people = new Set([...cands.values()].map((r) => norm(r.name) + '|' + r.country));
-    if (people.size === 1) m = [...cands.values()];
+    for (const t of toks) for (const r of bySurname.get(t) || []) if (wcBorn(r) != null && fits(r) && norm(r.name).split(' ').every(has)) cands.set(r.player_id, r);
+    if (cands.size && one([...cands.values()])) m = [...cands.values()];
   }
   return m;
 }
@@ -156,7 +163,7 @@ for (const [id, f] of Object.entries(RAW.people)) {
   spells.sort((a, b) => a.from - b.from || (a.to ?? 9999) - (b.to ?? 9999) || a.club_id.localeCompare(b.club_id));
   players.push({
     // the World Cup file's name where he is in it ("John Obi Mikel", not Wikidata's "Mikel John Obi"), so both sides agree
-    id, name: wc.length ? [...wc].sort((a, b) => b.year - a.year)[0].name : f.name, nation: nat, born, pos,
+    id, name: wc.length ? [...wc].sort((a, b) => b.year - a.year)[0].name.replace(/ \*$/, '') : f.name, nation: nat, born, pos,
     overall: wc.length ? Math.max(...wc.map((r) => r.wc_overall)) : null,
     rated: wc.length ? 'wc' : 'rule',
     links: f.links,
@@ -165,28 +172,51 @@ for (const [id, f] of Object.entries(RAW.people)) {
   });
 }
 
-// The rule: a man with no World Cup is rated from his fame (how many Wikipedias carry him),
-// read against the World Cup ratings of men at these clubs with the same fame, minus a step for
-// never having been picked, then held between the floor and the ceiling. The ceiling keeps a
-// formula man below the greats.
-const rated = players.filter((p) => p.rated === 'wc').sort((a, b) => a.links - b.links);
-const BINS = 10;
-const pts = [];
-for (let i = 0; i < BINS; i++) {
-  const b = rated.slice(Math.floor((i * rated.length) / BINS), Math.floor(((i + 1) * rated.length) / BINS));
-  if (!b.length) continue;
-  const o = b.map((p) => p.overall).sort((x, y) => x - y);
-  pts.push([Math.log1p(b[b.length >> 1].links), o[o.length >> 1]]);
+// One World Cup row, one man. A one-word name ("Sergio", "Raul") can match several Wikidata men of
+// that nation and birth year; a row two men claim belongs to neither, and they fall to the rule.
+const claims = {};
+for (const p of players) for (const w of p.wc_ids) (claims[w] ||= []).push(p);
+for (const p of players) {
+  if (!p.wc_ids.some((w) => claims[w].length > 1)) continue;
+  p.wc_ids = p.wc_ids.filter((w) => claims[w].length === 1);
+  if (!p.wc_ids.length) { p.rated = 'rule'; p.overall = null; p.name = RAW.people[p.id].name; }
+  else p.overall = Math.max(...p.wc_ids.map((w) => WC.find((r) => r.player_id === w).wc_overall));
 }
-function rule(links) {
-  const x = Math.log1p(links);
-  let v;
-  if (x <= pts[0][0]) v = pts[0][1] - (pts[0][0] - x) * 4;
-  else if (x >= pts[pts.length - 1][0]) v = pts[pts.length - 1][1];
-  else for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; v = y0 + ((y1 - y0) * (x - x0)) / (x1 - x0); break; }
-  return Math.max(CFG.rule_floor, Math.min(CFG.rule_ceiling, Math.round(v - 3)));
+
+// The rule: a man with no World Cup is rated from what Wikidata says of his career, read against
+// the World Cup ratings of the men in this pool who have both. The inputs: fame (how many
+// Wikipedias carry him), his top-flight appearances at these clubs, goals per game, and senior
+// caps. A straight least-squares fit on the World Cup men, minus a step for never having been
+// picked, then held between the floor and the ceiling, so a formula man stays below the greats.
+const apps = {}, goals = {};
+for (const c of Object.values(RAW.clubs)) for (const s of c.spells) {
+  if (s.apps != null) apps[s.p] = (apps[s.p] || 0) + s.apps;
+  if (s.goals != null) goals[s.p] = (goals[s.p] || 0) + s.goals;
 }
-for (const p of players) { if (p.rated === 'rule') p.overall = rule(p.links); delete p.links; }
+function features(p) {
+  const f = RAW.people[p.id] || {};
+  const a = apps[p.id] || 0;
+  return [1, Math.log1p(p.links), Math.log1p(a), a ? 0 : 1, a ? Math.min(1, (goals[p.id] || 0) / a) : 0, Math.log1p(f.caps || 0), f.caps ? 0 : 1];
+}
+function fit(rows) {
+  // normal equations with a touch of ridge, solved by Gaussian elimination: no dependency, same answer every run
+  const k = rows[0][0].length, A = Array.from({ length: k }, () => new Array(k + 1).fill(0));
+  for (const [x, y] of rows) for (let i = 0; i < k; i++) { for (let j = 0; j < k; j++) A[i][j] += x[i] * x[j]; A[i][k] += x[i] * y; }
+  for (let i = 1; i < k; i++) A[i][i] += 1e-3 * rows.length;
+  for (let i = 0; i < k; i++) {
+    let m = i; for (let r = i + 1; r < k; r++) if (Math.abs(A[r][i]) > Math.abs(A[m][i])) m = r;
+    [A[i], A[m]] = [A[m], A[i]];
+    for (let r = 0; r < k; r++) if (r !== i) { const f = A[r][i] / A[i][i]; for (let c = i; c <= k; c++) A[r][c] -= f * A[i][c]; }
+  }
+  return A.map((row, i) => row[k] / row[i]);
+}
+const train = players.filter((p) => p.rated === 'wc').map((p) => [features(p), p.overall]);
+const coef = fit(train);
+const predict = (x) => x.reduce((s, v, i) => s + v * coef[i], 0);
+const err = train.reduce((s, [x, y]) => s + Math.abs(predict(x) - y), 0) / train.length;
+const rule = (p) => Math.max(CFG.rule_floor, Math.min(CFG.rule_ceiling, Math.round(predict(features(p)) - 3)));
+for (const p of players) { if (p.rated === 'rule') p.overall = rule(p); delete p.links; }
+const pts = [`fit on ${train.length} World Cup men, mean error ${err.toFixed(1)}`, `weights ${coef.map((c) => c.toFixed(2)).join(' ')} (const, fame, apps, no apps, goals/game, caps, no caps)`];
 players.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 
 // each club's name in each decade: the World Cup file's name of the time where it has the club, else Wikidata's
@@ -221,17 +251,26 @@ const ships = (s) => clubs[s.club_id] && Object.keys(clubs[s.club_id].names).som
 for (const p of players) p.spells = p.spells.filter((s) => clubs[s.club_id]);
 const kept = players.filter((p) => p.spells.some(ships));
 
+// One index and one players file per league (agreed with the Run The Pitch Agent): five leagues in
+// one file run past the 3 MB the gate allows. A man who played in two leagues is in both files,
+// whole, under one id; the game merges by id.
+const LEAGUE_ID = Object.fromEntries(CFG.leagues.map((l) => [l.name, l.id]));
 const out = {
-  about: 'Run The Pitch club pool. Facts from Wikidata (CC0). overall: the best World Cup rating where rated is "wc", else the fame rule (scripts/soccer-clubs/build.mjs), never above the ceiling.',
+  about: 'Run The Pitch club pool. Facts from Wikidata (CC0). overall: the best World Cup rating where rated is "wc", else the rule (scripts/soccer-clubs/build.mjs), never above the ceiling. Players are in leagues[id].file.',
   rule_ceiling: CFG.rule_ceiling,
+  leagues: Object.fromEntries(CFG.leagues.filter((l) => Object.values(clubs).some((c) => c.league === l.name)).map((l) => [l.id, { name: l.name, file: `data/club_players/${l.id}.json` }])),
   clubs: Object.fromEntries(Object.entries(clubs).sort()),
-  players: kept,
 };
 fs.writeFileSync(path.join(ROOT, 'data/club_players.json'), JSON.stringify(out) + '\n');
+fs.mkdirSync(path.join(ROOT, 'data/club_players'), { recursive: true });
+for (const [id, l] of Object.entries(out.leagues)) {
+  const mine = kept.filter((p) => p.spells.some((s) => LEAGUE_ID[clubs[s.club_id].league] === id));
+  fs.writeFileSync(path.join(ROOT, l.file), JSON.stringify({ league: id, players: mine }) + '\n');
+}
 const wcN = kept.filter((p) => p.rated === 'wc').length;
 console.log(`data/club_players.json: ${Object.keys(clubs).length} clubs, ${kept.length} men (${wcN} rated from the World Cup, ${kept.length - wcN} by the rule)`);
 console.log('left out:', JSON.stringify(dropped));
-console.log('rule points (log fame, overall):', pts.map(([x, y]) => `${Math.round(Math.expm1(x))}:${y}`).join(' '));
+console.log('the rule:', pts.join('; '));
 console.log(`club decades left out, short of a squad: ${short.length}`);
 for (const x of short) console.log('  ' + x);
 if (Object.keys(unknownNations).length) console.log('nations not mapped:', JSON.stringify(unknownNations));

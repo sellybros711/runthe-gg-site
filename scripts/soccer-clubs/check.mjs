@@ -13,9 +13,30 @@ const CFG = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/soccer-clubs/con
 const FILE = 'data/club_players.json';
 const text = fs.readFileSync(path.join(ROOT, FILE), 'utf8');
 const D = JSON.parse(text);
+const bad0 = [];
+// The pool is an index and one players file per league. A man in two leagues is in both files,
+// and must be the same record in each.
+const files = { [FILE]: text };
+if (!D.players) {
+  const byId = new Map();
+  D.players = [];
+  for (const [lid, l] of Object.entries(D.leagues || {})) {
+    if (l.file !== `data/club_players/${lid}.json`) bad0.push(`league ${lid}: file ${l.file}`);
+    const t = fs.readFileSync(path.join(ROOT, l.file), 'utf8');
+    files[l.file] = t;
+    const L = JSON.parse(t);
+    if (L.league !== lid) bad0.push(`${l.file} says league ${L.league}`);
+    for (const p of L.players) {
+      const prev = byId.get(p.id);
+      if (prev && JSON.stringify(prev) !== JSON.stringify(p)) bad0.push(`${p.name} (${p.id}) differs between league files`);
+      if (!prev) { byId.set(p.id, p); D.players.push(p); }
+      if (!p.spells.some((s) => D.clubs[s.club_id] && D.clubs[s.club_id].league === l.name)) bad0.push(`${p.name} (${p.id}) is in ${l.file} with no spell in that league`);
+    }
+  }
+}
 const WC = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/players_all.json'), 'utf8'));
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
-const bad = [];
+const bad = [...bad0];
 const fail = (m) => bad.length < 60 && bad.push(m);
 
 const WCROW = new Map(WC.map((r) => [r.player_id, r]));
@@ -93,15 +114,19 @@ for (const [id, c] of Object.entries(D.clubs)) for (const d of Object.keys(c.nam
 // the shrink guard: an automatic refresh may grow the pool, never quietly lose it
 const ref = arg('--against', 'HEAD');
 let prev = null;
-try { prev = JSON.parse(execFileSync('git', ['show', `${ref}:${FILE}`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] })); } catch { /* first file */ }
+const show = (f) => execFileSync('git', ['show', `${ref}:${f}`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 27, stdio: ['ignore', 'pipe', 'ignore'] });
+try {
+  prev = JSON.parse(show(FILE));
+  if (!prev.players) { prev.players = []; const seen = new Set(); for (const l of Object.values(prev.leagues || {})) for (const p of JSON.parse(show(l.file)).players) if (!seen.has(p.id)) { seen.add(p.id); prev.players.push(p); } }
+} catch { /* first file */ }
 if (prev && prev !== D) {
   if (D.players.length < prev.players.length * CFG.max_shrink) fail(`men ${prev.players.length} -> ${D.players.length}, below ${CFG.max_shrink * 100}%`);
   for (const [id, c] of Object.entries(prev.clubs)) for (const d of Object.keys(c.names)) if (!D.clubs[id]?.names[d]) fail(`club decade ${id} ${d} was shipped and is gone`);
 }
 
-const gz = zlib.gzipSync(text).length;
-if (text.length > 3e6) fail(`${FILE} is ${text.length} bytes, over 3 MB`);
+let gz = 0;
+for (const [f, t] of Object.entries(files)) { gz += zlib.gzipSync(t).length; if (t.length > 3e6) fail(`${f} is ${t.length} bytes, over 3 MB`); }
 const wcN = D.players.filter((p) => p.rated === 'wc').length;
-console.log(`${FILE}: ${Object.keys(D.clubs).length} clubs, ${units.size} club decades, ${D.players.length} men (${wcN} World Cup rated), ${Math.round(gz / 1024)} KB gzipped`);
+console.log(`${FILE} and ${Object.keys(files).length - 1} league files: ${Object.keys(D.clubs).length} clubs, ${units.size} club decades, ${D.players.length} men (${wcN} World Cup rated), ${Math.round(gz / 1024)} KB gzipped in all`);
 if (bad.length) { console.log('\nFAIL'); for (const b of bad) console.log('  ' + b); process.exit(1); }
 console.log('club pool ok');
