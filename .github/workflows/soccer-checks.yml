@@ -31,6 +31,7 @@ on:
       - 'supabase/test/soccer_daily_guest_test.sql'
       - 'supabase/191_soccer_club_seasons.sql'
       - 'supabase/192_soccer_daily_board_invoker.sql'
+      - 'supabase/196_soccer_daily_results_columns.sql'
       - 'supabase/test/soccer_club_seasons_test.sql'
       - '.github/workflows/soccer-checks.yml'
   push:
@@ -48,6 +49,7 @@ on:
       - 'supabase/test/soccer_daily_guest_test.sql'
       - 'supabase/191_soccer_club_seasons.sql'
       - 'supabase/192_soccer_daily_board_invoker.sql'
+      - 'supabase/196_soccer_daily_results_columns.sql'
       - 'supabase/test/soccer_club_seasons_test.sql'
       - '.github/workflows/soccer-checks.yml'
   workflow_dispatch: {}
@@ -76,7 +78,7 @@ jobs:
         run: |
           sudo systemctl start postgresql.service
           sudo -u postgres createuser -s "$USER"
-      - name: supabase/189 and 192 against a real Postgres (applied twice)
+      - name: supabase/189, 192 and 196 against a real Postgres (applied twice)
         run: |
           createdb sdg
           psql -X -q -v ON_ERROR_STOP=1 -d sdg -f supabase/test/soccer_daily_guest_test.sql
@@ -87,4 +89,4 @@ jobs:
       - name: The club side (data rules, then a whole club run)
         run: node soccer/check-club.mjs
       - name: No em or en dashes in the game's own code
-        run: node scripts/check-dashes.mjs soccer/club.js soccer/check-club.mjs soccer/check-db-reads.mjs soccer/check-guest-daily.mjs soccer/CLAUDE.md functions/_pitchguest functions/api/pitch-guest.js supabase/189_soccer_daily_guest.sql supabase/test/soccer_daily_guest_test.sql supabase/191_soccer_club_seasons.sql supabase/192_soccer_daily_board_invoker.sql supabase/test/soccer_club_seasons_test.sql
+        run: node scripts/check-dashes.mjs soccer/club.js soccer/check-club.mjs soccer/check-db-reads.mjs soccer/check-guest-daily.mjs soccer/CLAUDE.md functions/_pitchguest functions/api/pitch-guest.js supabase/189_soccer_daily_guest.sql supabase/test/soccer_daily_guest_test.sql supabase/191_soccer_club_seasons.sql supabase/192_soccer_daily_board_invoker.sql supabase/196_soccer_daily_results_columns.sql supabase/test/soccer_club_seasons_test.sql
