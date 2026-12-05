@@ -56,7 +56,8 @@ export function boardOf(games, agents, now = Date.now()){
   const card = a => ({ id: a.id, name: a.name, chat: (a.card && a.card.chat) || null, asOf: a.card ? a.card.asOf : null,
     age: a.card ? days(a.card.asOf) : null, stale: !a.card || !a.card.asOf || days(a.card.asOf) >= STALE_DAYS,
     now: a.card ? a.card.now : '', next: a.card ? a.card.next : '', blocked: a.card ? a.card.blocked : '',
-    needs: a.card ? a.card.needs : [], launch: a.card ? a.card.launch : null, prs: a.prs || [] });
+    needs: a.card ? a.card.needs : [], launch: a.card ? a.card.launch : null, prs: a.prs || [],
+    last: a.last || null, lastAge: a.last ? days(a.last.date) : null });   // its newest log line, shown until it writes a status
   const byGame = {}, desks = { website: [], business: [], marketing: [] }, needs = [];
   const gameOf = id => games.find(g => g.id === id);
   for (const a of agents) {
