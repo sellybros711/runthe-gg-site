@@ -43,8 +43,13 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   characters", then "make them as detailed and stylized as real video games do"; before that, 2026-12-03: "Every
   character in the game should be unique, and have the same head size"). Everyone is drawn in `people.js`: a shaped
   head (one size for all), real eyes that blink, brows and a mouth that show what they are doing, sculpted hair,
-  beards, glasses, and clothes with detail, lit in the studio with a rim of light. The look sets the build,
+  beards, glasses, and clothes with detail, lit in the studio with a rim of light. Friendly, never a wide stare,
+  and the body is one silhouette, not parts (the owner, 2026-12-04: "the eyes and face are a little scary and the
+  bodies still look too geometric"). The look sets the build,
   height, hair, skin, eyes and clothes, so no two are alike. The rig's joints make every pose. Nothing loads.
+  A guest gets visibly drunk (the owner, 2026-12-04: "I also want the characters to get visibly drunk"): each stage
+  adds flush, heavy lids, a lean, a hiccup, then bubbles over the head (`STAGE_DRUNK` in `render.js`, `opts.drunk`
+  in `people.js`). Warm and funny, never cruel.
 - **What a thing needs is shown and enforced** (the owner, 2026-12-01). An event, big night or hire with
   a requirement lists it as a checklist, and the sim refuses it when one is missed. The bar's design
   (tags on every piece) sets its vibe, and the vibe sets the crowd.
@@ -97,6 +102,8 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   use 194's `bar_slot_*` functions and `.s2`/`.s3` keys. A guest has one pub. Deleting a pub asks first.
   Wardrobe and the pub's name can change on the home before the ice is in (`wear`, `rename`), and those
   commands are kept (`store.addPre`) so the server's replay matches.
+  You see yourself while you pick (the owner, 2026-12-04: "you can't see your character when customizing"): on a
+  phone the Look panel takes the lower half and the camera frames you above it (`HOME_LOOK`).
 - **No guide opens by itself.** The goal line is part of the HUD. How it works is behind the menu.
 - **The name is Run The Pub** (the owner, 2026-12-03: "I want the game to be run the pub and I don't want to
   use bar tycoon"). Never "tycoon" in its name or copy. The place is a pub in player copy; the counter is still

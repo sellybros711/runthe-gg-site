@@ -14,11 +14,11 @@
  * window.__bar is for the checks. */
 import { CONFIG, GAME } from './config.js?v=25';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=11';
-import { createSnap } from './snap.js?v=4';
+import { createSnap } from './snap.js?v=6';
 import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu } from './sim.js?v=25';
 import { makeBot } from './bot.js?v=23';
 import { createStore } from './store.js?v=17';
-import { createRenderer, wearOpts } from './render.js?v=30';
+import { createRenderer, wearOpts } from './render.js?v=32';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -1181,13 +1181,15 @@ $('openingBtn').addEventListener('click', () => { $('menu').classList.remove('on
 let homeOn = !/[?&]play\b/.test(location.search), homeTab = null, wearPart = 'shirt', slotList = null, homeCut = true;
 /* you behind the bar, facing the room, between two taps. A phone sees you above the card with a wide lens; a wide
    screen keeps you right of the panel. */
+/* HOME_LOOK: the Look panel is open on a phone, so you stand in the top of the screen, over the panel */
+const HOME_LOOK = { at: [4.7, 10.3, 1.75], look: [1.3, 10.3, 0.2], fov: 56 };
 const HOME_PHONE = { at: [5.1, 10.3, 1.75], look: [1.3, 10.3, 0.5], fov: 62 }, HOME_WIDE = { at: [5.1, 10.3, 1.75], look: [1.3, 8.7, 0.95], fov: 50 };
 let HOME_SHOT = null, HOME_AT = [1.3, 10.3, Math.PI / 2];
 const esc = (t) => String(t == null ? '' : t).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 function homeUi() {
   if (!homeOn || !S) return null;
   const cut = homeCut; homeCut = false;
-  return { cast: [{ key: 'm-home', x: HOME_AT[0], y: HOME_AT[1], yaw: HOME_AT[2], mode: 'stand', look: ME_LOOK, wear: { ...wearOpts(CONFIG, S.layout && S.layout.me), pants: 0x22252b } }], cam: HOME_SHOT || (innerWidth >= 900 && innerWidth > innerHeight ? HOME_WIDE : HOME_PHONE), lit: true, cut };
+  return { cast: [{ key: 'm-home', x: HOME_AT[0], y: HOME_AT[1], yaw: HOME_AT[2], mode: 'stand', look: ME_LOOK, wear: { ...wearOpts(CONFIG, S.layout && S.layout.me), pants: 0x22252b } }], cam: HOME_SHOT || (innerWidth >= 900 && innerWidth > innerHeight ? HOME_WIDE : homeTab === 'you' ? HOME_LOOK : HOME_PHONE), lit: true, cut };
 }
 /* the how to play clips: recorded from the game (bar/howto/), each with what it shows */
 const CLIPS = [
@@ -1243,6 +1245,7 @@ function paintHome() {
   /* the panel that is open, if one is */
   const sheet = homeTab && H_SHEETS[homeTab];
   $('hSheet').hidden = $('hDim').hidden = !sheet;
+  $('home').classList.toggle('look', homeTab === 'you');
   for (const [id, t] of [['hYou', 'you'], ['hPubs', 'pubs'], ['hHow', 'how'], ['hMore', 'more']]) $(id).hidden = homeTab !== t;
   if (!sheet) return;
   const WR = CONFIG.wardrobe;

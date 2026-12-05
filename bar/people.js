@@ -15,12 +15,16 @@
  * THE LOOK (the owner, 2026-12-04: "Rendered cartoonish style characters", then "make them as detailed and stylized
  * as real video games do"). Stylized characters, drawn here in code: nothing to load.
  *   The head is shaped (full cheeks, a chin, a flat face), never a ball, and every head is the same size.
- *   The eyes are real eyes: a white, an iris in the person's own colour, a pupil, a lash line and two shines.
+ *   The eyes are soft and friendly: a small white, a big iris in the person's own colour that nearly fills it, a
+ *   pupil, a thin lid line and two shines. Never a wide stare (the owner, 2026-12-04: "a little scary").
  *   They blink. The brows and the mouth move with what the person is doing: a grin with teeth for a wave or a
  *   cheer, happy shut eyes for a cheer, an O for talking and sipping, heavy lids when sloppy.
  *   Hair is sculpted: a cap that follows the skull plus chunky tufts. Thirteen styles, beards, moustaches, glasses.
- *   Clothes have detail: crew necks, collars with buttons, hoodies, hoops, open jackets, cuffs, turn-ups,
- *   trainers on a pale sole, an apron with a bib and a pocket.
+ *   The body is one silhouette, not parts (the owner, 2026-12-04: "shapes thrown together"): the shirt has a soft
+ *   cap over each shoulder, the hips sit flush under its hem, and each limb keeps one width through its joint. No
+ *   rings at the hems.
+ *   Clothes have detail: crew necks, collars with buttons, hoodies, hoops, open jackets, trainers on a pale sole,
+ *   an apron with a bib and a pocket.
  *   Every surface has a soft rim of light in its own colour, and they are lit in the studio (look.js).
  * The build, height, hair, skin, eyes and clothes come from the look, so no two are alike. */
 
@@ -87,7 +91,7 @@ export function createPeople(THREE, scene, opt) {
   const seat = (node, ax, ay, out) => { node.position.copy(onHead(ax, ay, out)); node.rotation.set(-ay, ax, 0, 'YXZ'); };
 
   /* THE BODY'S SHAPE: the shirt, hips to shoulders, as a profile turned on a lathe and a little flat front to back */
-  const TORSO = [[-0.1, 0.185], [-0.09, 0.206], [0.04, 0.214], [0.2, 0.23], [0.33, 0.238], [0.41, 0.216], [0.47, 0.165], [0.505, 0.11], [0.525, 0.078]], TZ = 0.82;
+  const TORSO = [[-0.06, 0.203], [0.04, 0.212], [0.2, 0.228], [0.33, 0.236], [0.41, 0.216], [0.47, 0.165], [0.505, 0.11], [0.525, 0.078]], TZ = 0.82;
   const torsoR = (y) => { for (let i = 1; i < TORSO.length; i++) if (y <= TORSO[i][0]) { const [y0, r0] = TORSO[i - 1], [y1, r1] = TORSO[i]; return r0 + (r1 - r0) * Math.max(0, (y - y0) / (y1 - y0)); } return TORSO[TORSO.length - 1][1]; };
   /* a patch of cloth lying on the front of the shirt: from y0 to y1, as wide as half(y) each side */
   function frontPatch(half, y0, y1, off = 0.008, nx = 6, ny = 6) {
@@ -111,26 +115,27 @@ export function createPeople(THREE, scene, opt) {
   const WHITE = 0xffffff, INK = 0x1a110e;
 
   const G = {
-    torso: (() => { const g = new THREE.LatheGeometry(TORSO.map(([y, r]) => new THREE.Vector2(r, y)), 24); g.scale(1, 1, TZ); return g; })(),
-    pelvis: merge([[sph(0.2, 14, 10), M(0, -0.03, 0, 1.01, 0.62, 0.8)]]),
+    /* the shirt, with a soft cap over each shoulder so the arm grows out of it */
+    torso: (() => { const g = new THREE.LatheGeometry(TORSO.map(([y, r]) => new THREE.Vector2(r, y)), 24); g.scale(1, 1, TZ); return merge([[g, I4], [sph(0.098, 14, 10), M(-0.212, 0.388, 0, 1, 0.92, 0.86)], [sph(0.098, 14, 10), M(0.212, 0.388, 0, 1, 0.92, 0.86)]]); })(),
+    /* the hips: the top of the trousers, flush with the shirt's hem and rounded under */
+    pelvis: (() => { const g = new THREE.LatheGeometry([[-0.115, 0.0], [-0.105, 0.1], [-0.075, 0.17], [-0.035, 0.198], [0.04, 0.2]].map(([y, r]) => new THREE.Vector2(r, y)), 24); g.scale(1, 1, TZ); return g; })(),
     /* the head: the shaped skull, a neck, a button nose and ears */
     head: merge([
       [headWarp(sph(R0, 32, 22), R0), M(0, HY, 0)],
       [new THREE.CylinderGeometry(0.07, 0.085, 0.1, 12), M(0, 0.02, 0)],
-      [sph(0.034, 10, 8), MH(0, -0.25, 0.006, 1.1, 0.85, 0.95)],
+      [sph(0.03, 10, 8), MH(0, -0.28, 0.004, 1.1, 0.85, 0.9)],
       [sph(0.052, 10, 8), M(-R0 * 1.02, HY - 0.02, -0.015, 0.42, 0.92, 0.7)], [sph(0.052, 10, 8), M(R0 * 1.02, HY - 0.02, -0.015, 0.42, 0.92, 0.7)],
     ]),
     /* AN EYE, drawn flat on its own joint so it can blink: the white, then the iris (the person's colour) with its
        pupil and the lash line over the top, then two shines */
-    eyeWhite: merge([[sph(1, 16, 12), M(0, 0, -0.004, 0.056, 0.068, 0.02)]]),
+    eyeWhite: merge([[sph(1, 16, 12), M(0, 0, -0.004, 0.042, 0.052, 0.016)]]),
     eye: merge([
-      [sph(1, 16, 10), M(0, -0.006, 0.01, 0.04, 0.045, 0.012), WHITE],
-      [sph(1, 12, 8), M(0, -0.006, 0.017, 0.021, 0.025, 0.008), INK],
-      [new THREE.TorusGeometry(0.057, 0.0075, 6, 18, Math.PI), M(0, -0.004, 0.012, 1, 1.2, 1), INK],
-      [sph(0.0075, 6, 6), M(0.057, -0.004, 0.012), INK], [sph(0.0075, 6, 6), M(-0.057, -0.004, 0.012), INK],
+      [sph(1, 16, 10), M(0, -0.002, 0.008, 0.034, 0.045, 0.012), WHITE],
+      [sph(1, 12, 8), M(0, -0.002, 0.014, 0.022, 0.031, 0.008), INK],
+      [new THREE.TorusGeometry(0.046, 0.005, 6, 16, Math.PI * 0.7), M(0, 0.006, 0.008, 1, 1.15, 1, 0, 0, Math.PI * 0.15), 0x3a2418],
     ]),
-    shine: merge([[sph(0.013, 8, 6), M(-0.015, 0.016, 0.03)], [sph(0.006, 6, 5), M(0.014, -0.022, 0.03)]]),
-    brow: merge([[new THREE.CapsuleGeometry(0.0125, 0.06, 3, 8), M(0, 0, 0, 1, 1, 0.55, 0, 0, Math.PI / 2)]]),
+    shine: merge([[sph(0.012, 8, 6), M(-0.011, 0.016, 0.026)], [sph(0.005, 6, 5), M(0.011, -0.016, 0.026)]]),
+    brow: merge([[new THREE.CapsuleGeometry(0.009, 0.046, 3, 8), M(0, 0, 0, 1, 1, 0.55, 0, 0, Math.PI / 2)]]),
     /* MOUTHS, on their own joint: a smile, an open grin with teeth and a tongue, a little O, a flat line */
     mouths: [
       merge([[new THREE.TorusGeometry(0.05, 0.0095, 6, 16, Math.PI), M(0, 0.02, 0, 1, 0.72, 1, 0, 0, Math.PI), INK], [sph(0.0095, 6, 6), M(-0.05, 0.02, 0), INK], [sph(0.0095, 6, 6), M(0.05, 0.02, 0), INK]]),
@@ -139,24 +144,23 @@ export function createPeople(THREE, scene, opt) {
       merge([[sph(1, 12, 8), M(0, 0, 0, 0.024, 0.028, 0.006), 0x3a1016]]),
       merge([[new THREE.CapsuleGeometry(0.008, 0.05, 2, 6), M(0, 0, 0, 1, 1, 0.6, 0, 0, Math.PI / 2), INK]]),
     ],
-    cheeks: merge([[sph(0.045, 10, 8), MH(-0.72, -0.33, -0.012, 1, 0.6, 0.3)], [sph(0.045, 10, 8), MH(0.72, -0.33, -0.012, 1, 0.6, 0.3)]]),
+    cheeks: merge([[sph(0.042, 10, 8), MH(-0.7, -0.36, -0.014, 1, 0.6, 0.3)], [sph(0.042, 10, 8), MH(0.7, -0.36, -0.014, 1, 0.6, 0.3)]]),
     /* a beard that hugs the jaw, and a moustache */
     beard: (() => { const g = headWarp(new THREE.SphereGeometry(R0 * 1.035, 24, 8, Math.PI / 2 - 1.75, 3.5, Math.PI * 0.64, Math.PI * 0.36), R0 * 1.035); return merge([[g, M(0, HY, 0.006)], [sph(0.05, 10, 8), MH(-0.95, -0.28, 0.0, 0.5, 1.5, 0.3)], [sph(0.05, 10, 8), MH(0.95, -0.28, 0.0, 0.5, 1.5, 0.3)]]); })(),
     stache: merge([[sph(1, 10, 8), MH(-0.11, -0.33, 0.008, 0.042, 0.017, 0.014, 0.3)], [sph(1, 10, 8), MH(0.11, -0.33, 0.008, 0.042, 0.017, 0.014, -0.3)]]),
     /* glasses: two round frames, a bridge and the arms back to the ears */
     glasses: merge([
-      [new THREE.TorusGeometry(0.068, 0.008, 6, 20), MH(-0.4, -0.07, 0.03)], [new THREE.TorusGeometry(0.068, 0.008, 6, 20), MH(0.4, -0.07, 0.03)],
-      [new THREE.CapsuleGeometry(0.007, 0.05, 2, 6), MH(0, -0.05, 0.036, 1, 1, 1, Math.PI / 2)],
-      [new THREE.CapsuleGeometry(0.006, 0.2, 2, 6), M(-R0 * 0.99, HY - 0.012, 0.1, 1, 1, 1, Math.PI / 2)], [new THREE.CapsuleGeometry(0.006, 0.2, 2, 6), M(R0 * 0.99, HY - 0.012, 0.1, 1, 1, 1, Math.PI / 2)],
+      [new THREE.TorusGeometry(0.06, 0.007, 6, 20), MH(-0.36, -0.1, 0.026)], [new THREE.TorusGeometry(0.06, 0.007, 6, 20), MH(0.36, -0.1, 0.026)],
+      [new THREE.CapsuleGeometry(0.006, 0.04, 2, 6), MH(0, -0.08, 0.03, 1, 1, 1, Math.PI / 2)],
+      [new THREE.CapsuleGeometry(0.006, 0.2, 2, 6), M(-R0 * 0.99, HY - 0.022, 0.1, 1, 1, 1, Math.PI / 2)], [new THREE.CapsuleGeometry(0.006, 0.2, 2, 6), M(R0 * 0.99, HY - 0.022, 0.1, 1, 1, 1, Math.PI / 2)],
     ]),
-    /* arms: a sleeve with its hem, a forearm, a mitten with a thumb, a cuff for long sleeves */
-    upperArm: merge([[taper(0.086, 0.078, 0.13), I4], [new THREE.TorusGeometry(0.074, 0.011, 6, 14), M(0, -0.14, 0, 1, 1, 1, Math.PI / 2).multiply(new THREE.Matrix4().makeScale(1, 1, 1.6))]]),
-    foreArm: taper(0.072, 0.064, 0.11),
-    hand: merge([[sph(0.08, 12, 10), M(0, -0.04, 0.005, 0.92, 1, 0.8)], [sph(0.034, 8, 8), M(0, -0.03, 0.066, 0.9, 1.35, 1, 0.5)]]),
-    cuff: merge([[new THREE.TorusGeometry(0.062, 0.016, 6, 14), M(0, 0.012, 0, 1, 1, 1, Math.PI / 2).multiply(new THREE.Matrix4().makeScale(1, 1, 1.5))]]),
-    /* legs: tapered trousers with a turn-up, and a trainer on a pale sole */
-    thigh: taper(0.112, 0.1, 0.2),
-    shin: merge([[taper(0.1, 0.09, 0.2), I4], [new THREE.TorusGeometry(0.086, 0.013, 6, 14), M(0, -0.205, 0, 1, 1, 1, Math.PI / 2).multiply(new THREE.Matrix4().makeScale(1, 1, 1.6))]]),
+    /* arms: one smooth sleeve from shoulder to wrist, and a mitten with a thumb */
+    upperArm: taper(0.085, 0.079, 0.13),
+    foreArm: taper(0.079, 0.071, 0.11),
+    hand: merge([[sph(0.079, 12, 10), M(0, -0.038, 0.004, 0.94, 1, 0.84)], [sph(0.032, 8, 8), M(0, -0.04, 0.056, 0.9, 1.3, 1, 0.4)]]),
+    /* legs: tapered trousers, and a trainer on a pale sole */
+    thigh: taper(0.108, 0.101, 0.2),
+    shin: taper(0.101, 0.093, 0.2),
     shoe: merge([[new THREE.CapsuleGeometry(0.084, 0.11, 4, 10), M(0, -0.042, 0.052, 1.06, 1, 1, Math.PI / 2).multiply(new THREE.Matrix4().makeScale(1, 1, 0.8))]]),
     sole: merge([[new THREE.CapsuleGeometry(0.088, 0.11, 4, 10), M(0, -0.096, 0.052, 1.06, 1, 1, Math.PI / 2).multiply(new THREE.Matrix4().makeScale(1, 1, 0.24))]]),
     /* WHAT THEY WEAR over the shirt: a crew neck, a collar with buttons, a hood and pocket, hoops, an open front */
@@ -228,7 +232,7 @@ export function createPeople(THREE, scene, opt) {
   const P = {
     torso: part(G.torso, mat({ roughness: 0.85, side: THREE.DoubleSide }), MAXF), pelvis: part(G.pelvis, mat({ roughness: 0.85 }), MAXF),
     head: part(G.head, mat({ roughness: 0.5 }), MAXF),
-    eyeWhite: part(G.eyeWhite, new THREE.MeshStandardMaterial({ color: 0xfbf7f0, roughness: 0.3, emissive: 0xfbf7f0, emissiveIntensity: 0.32 }), MAXF * 2, false),
+    eyeWhite: part(G.eyeWhite, new THREE.MeshStandardMaterial({ color: 0xfbf7f0, roughness: 0.3, emissive: 0xfbf7f0, emissiveIntensity: 0.45 }), MAXF * 2, false),
     eye: part(G.eye, new THREE.MeshStandardMaterial({ roughness: 0.2, vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0.04 }), MAXF * 2, false),
     shine: part(G.shine, new THREE.MeshBasicMaterial({ color: 0xffffff }), MAXF * 2, false),
     brow: part(G.brow, mat({ roughness: 0.9 }), MAXF * 2, false),
@@ -236,7 +240,6 @@ export function createPeople(THREE, scene, opt) {
     beard: part(G.beard, mat({ roughness: 0.95 }), MAXF, false), stache: part(G.stache, mat({ roughness: 0.95 }), MAXF, false),
     glasses: part(G.glasses, new THREE.MeshStandardMaterial({ color: 0x1c1a1e, roughness: 0.3, metalness: 0.4 }), MAXF, false),
     upperArm: part(G.upperArm, mat({ roughness: 0.85 }), MAXF * 2), foreArm: part(G.foreArm, mat({ roughness: 0.75 }), MAXF * 2), hand: part(G.hand, mat({ roughness: 0.55 }), MAXF * 2),
-    cuff: part(G.cuff, mat({ roughness: 0.85 }), MAXF * 2, false),
     thigh: part(G.thigh, mat({ roughness: 0.85 }), MAXF * 2), shin: part(G.shin, mat({ roughness: 0.85 }), MAXF * 2), shoe: part(G.shoe, mat({ roughness: 0.5 }), MAXF * 2),
     sole: part(G.sole, mat({ color: 0xefe9df, roughness: 0.6 }), MAXF * 2),
     apron: part(G.apron, mat({ roughness: 0.9, side: THREE.DoubleSide }), 12),
@@ -244,7 +247,10 @@ export function createPeople(THREE, scene, opt) {
   const mouthParts = G.mouths.map(g => part(g, inked(), MAXF, false));
   const outfitParts = G.outfits.map((g, i) => part(g, i === 1 ? rimmed(new THREE.MeshStandardMaterial({ roughness: 0.85, vertexColors: true, side: THREE.DoubleSide })) : mat({ roughness: 0.85, side: THREE.DoubleSide }), MAXF, false));
   const hairParts = HAIR.map(g => g && part(g, mat({ roughness: 0.9 }), MAXF));
-  const counts = new Map(); [...Object.values(P), ...mouthParts, ...outfitParts, ...hairParts].forEach(m => m && counts.set(m, 0));
+  /* the bubbles that pop over a drunk head */
+  const bubbles = part(sph(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff1c8, transparent: true, opacity: 0.8, depthWrite: false }), MAXF * 4, false);
+  const bubN = new THREE.Object3D();
+  const counts = new Map(); [...Object.values(P), ...mouthParts, ...outfitParts, ...hairParts, bubbles].forEach(m => m && counts.set(m, 0));
   const col = new THREE.Color();
   function emit(mesh, node, hex) {
     const i = counts.get(mesh); if (i >= mesh.instanceMatrix.count) return;
@@ -254,6 +260,7 @@ export function createPeople(THREE, scene, opt) {
   /* a colour, darker or lighter */
   const shade = (hex, k) => { const r = Math.min(255, ((hex >> 16) & 255) * k) | 0, g = Math.min(255, ((hex >> 8) & 255) * k) | 0, b = Math.min(255, (hex & 255) * k) | 0; return (r << 16) | (g << 8) | b; };
   const lum = (hex) => (((hex >> 16) & 255) * 0.3 + ((hex >> 8) & 255) * 0.59 + (hex & 255) * 0.11) / 255;
+  const FLUSH = new THREE.Color(0xe2553f);
   const EYES = [0x5a3a22, 0x3d6fb0, 0x4f8a4a, 0x8a6a3a, 0x2b1d14, 0x6a7a8a, 0x5a3a22, 0x2b1d14];
   const PATTERN = { plain: 0, collar: 1, check: 1, stripes: 3 };
 
@@ -266,8 +273,8 @@ export function createPeople(THREE, scene, opt) {
   /* the face's own joints: an eye and a brow each side, and the mouth */
   const eyeL = O(), eyeR = O(), browL = O(), browR = O(), mouthN = O();
   head.add(eyeL, eyeR, browL, browR, mouthN);
-  const EYE_AX = 0.4, EYE_AY = -0.07, BROW_AY = 0.22;
-  seat(eyeL, -EYE_AX, EYE_AY, 0.004); seat(eyeR, EYE_AX, EYE_AY, 0.004); seat(mouthN, 0, -0.43, 0.006);
+  const EYE_AX = 0.36, EYE_AY = -0.1, BROW_AY = 0.16;
+  seat(eyeL, -EYE_AX, EYE_AY, 0.004); seat(eyeR, EYE_AX, EYE_AY, 0.004); seat(mouthN, 0, -0.45, 0.006);
   const onHeadBrow = [onHead(-EYE_AX, BROW_AY, 0.008), onHead(EYE_AX, BROW_AY, 0.008)];
   for (const S of [L, Rt]) {
     chest.add(S.sh); S.sh.add(S.up); S.up.add(S.el); S.el.add(S.fore); S.fore.add(S.hand);
@@ -357,6 +364,17 @@ export function createPeople(THREE, scene, opt) {
       S.up.rotation.x = -Math.sin(ph) * 0.42 * w + 0.03; S.el.rotation.x = -0.18 - Math.max(0, -Math.sin(ph)) * 0.35 * w;
       S.sh.rotation.z = S.s * (0.1 + 0.02 * Math.sin(t * 1.8 + look));
     }
+    /* DRUNK, and it shows (the owner, 2026-12-04: "I also want the characters to get visibly drunk"). Warm and funny:
+       they lean and loll, hiccup, go red in the face, and bubbles pop over their head. `drunk` is 0 to 1. */
+    const drunk = Math.max(0, Math.min(1, opts.drunk || 0));
+    let hic = 0;
+    if (drunk >= 0.4) {
+      const c = (t * (0.32 + drunk * 0.22) + (look % 53) / 53) % 1;
+      if (c < 0.07) hic = Math.sin(c / 0.07 * Math.PI);
+      hips.position.y += hic * 0.035; chest.scale.y += hic * 0.06; neck.rotation.x -= hic * 0.22;
+      spine.rotation.x += Math.sin(t * 0.8 + look) * 0.1 * drunk;
+      for (const S of [L, Rt]) S.sh.rotation.z += S.s * 0.1 * drunk;
+    }
     let sipping = false;
     if (seated) {
       /* elbows on the bar */
@@ -393,8 +411,13 @@ export function createPeople(THREE, scene, opt) {
     else if (opts.wave) { mouth = 1; lift = 0.012; }
     else if (opts.talk) { mouth = 2; gape = 0.55 + Math.abs(Math.sin(t * 7)) * 0.9; }
     else if (sipping) { mouth = 2; gape = 0.7; }
-    if (sway > 0.12 && mode !== 'head-down') { open = Math.min(open, 0.55); mouth = sway > 0.2 ? 1 : mouth; tiltB = 0.1 + Math.sin(t * 1.3 + look) * 0.12; }
-    eyeL.scale.set(1, open, 1); eyeR.scale.set(1, open, 1); mouthN.scale.set(1, gape, 1);
+    let openL = 0;
+    if (drunk > 0.15 && mode !== 'head-down') {
+      open = Math.min(open, 1 - drunk * 0.55); openL = drunk > 0.7 ? 0.5 : 0;   // heavy lids, and one eye lower than the other
+      mouth = hic > 0.3 ? 2 : drunk >= 0.45 ? 1 : mouth; tiltB = 0.1 + Math.sin(t * 1.3 + look) * 0.2 * drunk;
+      head.rotation.z += Math.sin(t * 1.1 + look) * 0.22 * drunk;
+    }
+    eyeL.scale.set(1, open * (1 - openL), 1); eyeR.scale.set(1, open, 1); mouthN.scale.set(0.78, 0.78 * gape, 1);
     const by = (open < 0.3 ? -0.012 : 0) + lift;
     browL.position.copy(onHeadBrow[0]); browL.position.y += by; browR.position.copy(onHeadBrow[1]); browR.position.y += by;
     browL.rotation.set(-BROW_AY, -EYE_AX, tiltB, 'YXZ'); browR.rotation.set(-BROW_AY, EYE_AX, -tiltB, 'YXZ');
@@ -405,7 +428,19 @@ export function createPeople(THREE, scene, opt) {
     const light = lum(shirt) > 0.62;
     emit(outfitParts[outfit], chest, outfit === 0 ? shade(shirt, light ? 0.82 : 1.25) : outfit === 1 ? shade(shirt, light ? 0.9 : 1.22) : outfit === 2 ? shade(shirt, 0.84) : outfit === 3 ? (light ? shade(shirt, 0.55) : 0xf2ede2) : (bit(7, 2) ? 0xf2ede2 : 0x2a2a30));
     if (opts.pattern === 'check') emit(outfitParts[3], chest, shade(shirt, 0.6));
-    emit(P.head, head, skin); emit(P.cheeks, head);
+    /* a face that goes red with the drink, and bubbles over the head */
+    const face = drunk > 0.15 ? col.setHex(skin).lerp(FLUSH, drunk * 0.42).getHex() : skin;
+    emit(P.head, head, face); emit(P.cheeks, head); if (drunk >= 0.45) emit(P.cheeks, head);
+    if (drunk >= 0.45) {
+      head.getWorldPosition(headW);
+      const n = drunk >= 0.8 ? 4 : 2, top = headW.y + (HY + R0) * root.scale.y * (opts.size || 1);
+      for (let i = 0; i < n; i++) {
+        const c = (t * 0.45 + i / n + (look % 31) / 31) % 1, a = c * 5 + i * 2.1 + look;
+        bubN.position.set(headW.x + Math.sin(a) * 0.14, top + 0.05 + c * 0.55, headW.z + Math.cos(a) * 0.14);
+        bubN.scale.setScalar((0.5 + (i % 2) * 0.35) * Math.sin(Math.min(1, c * 4) * Math.PI / 2) * (c > 0.85 ? (1 - c) / 0.15 : 1));
+        bubN.updateMatrixWorld(true); emit(bubbles, bubN);
+      }
+    }
     const iris = EYES[bit(19, EYES.length)];
     for (const e of [eyeL, eyeR]) { emit(P.eyeWhite, e); emit(P.eye, e, iris); emit(P.shine, e); }
     emit(P.brow, browL, shade(hairC, 0.85)); emit(P.brow, browR, shade(hairC, 0.85));
@@ -417,7 +452,6 @@ export function createPeople(THREE, scene, opt) {
     if (opts.apron) emit(P.apron, chest, typeof opts.apronColor === 'string' ? parseInt(opts.apronColor.slice(1), 16) : opts.apronColor != null ? opts.apronColor : 0x1b1b1b);
     for (const S of [L, Rt]) {
       emit(P.upperArm, S.up, shirt); emit(P.foreArm, S.el, shortSleeves ? skin : shirt); emit(P.hand, S.hand, skin);
-      if (!shortSleeves) emit(P.cuff, S.hand, shade(shirt, light ? 0.85 : 1.2));
       emit(P.thigh, S.thigh, pants); emit(P.shin, S.knee, pants); emit(P.shoe, S.ankle, shoes); emit(P.sole, S.ankle);
     }
     Rt.hand.getWorldPosition(handW); L.hand.getWorldPosition(handLW); head.getWorldPosition(headW);

@@ -15,8 +15,8 @@
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=14';
-import { createPeople } from './people.js?v=10';
-import { createPov } from './pov.js?v=26';
+import { createPeople } from './people.js?v=12';
+import { createPov } from './pov.js?v=28';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite } from './look.js?v=2';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=11';
@@ -368,7 +368,9 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   }
 
   /* ---------------------------------------------------------------- a frame */
-  const STAGE_SWAY = { fresh: 0, chatty: 0.03, loud: 0.07, sloppy: 0.14, done: 0.05 };
+  const STAGE_SWAY = { fresh: 0, chatty: 0.03, loud: 0.09, sloppy: 0.19, done: 0.12 };
+  /* how drunk a stage looks, 0 to 1 (people.js draws it: a flushed face, heavy lids, hiccups, bubbles over the head) */
+  const STAGE_DRUNK = { fresh: 0, chatty: 0.2, loud: 0.5, sloppy: 0.85, done: 1 };
   let lastT = 0, frameDt = 0.016, frameNo = 0;
   const mvPos = new THREE.Vector3(), mvLook = new THREE.Vector3();
   let povGreen = false, povBlend = 0, povDrink = null, povHold = 0, lastPourTick = -1, povEndFill = null, povAt = 'tap0';
@@ -498,7 +500,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         if (seat.kind === 'stool') x = p.x + 0.05;
       } else if (p.path.length) { const [tx, ty] = p.path[0]; yaw = Math.atan2(tx - p.x, p.y - ty); mode = 'walk'; }
       const drinking = seated && p.state === 'drink';
-      const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { lift, wave: p.state === 'want' && !p.taken && Math.sin(time * 0.9 + p.id) > -0.3, sip: drinking && seat.kind === 'stool', shirt: shirtOf(p), hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined });
+      const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { lift, drunk: STAGE_DRUNK[stage], wave: p.state === 'want' && !p.taken && Math.sin(time * 0.9 + p.id) > -0.3, sip: drinking && seat.kind === 'stool', shirt: shirtOf(p), hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined });
       /* the drink: on the bar in front of them, or in hand on its way up for a sip */
       if (drinking) { const fill = Math.max(0.2, Math.min(1, p.t / 12)); if (fr.sipping) putGlass(fr.hand.x, fr.hand.y + 0.02, fr.hand.z, p.lastDrink || 'lager', fill); else { const [dx, dy, dh] = drinkSpot(seat); putGlass(W(dx), dh, Zof(dy), p.lastDrink || 'lager', fill); } }
     }

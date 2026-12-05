@@ -164,8 +164,9 @@ holds that. Launching is one deliberate commit that flips two flags in that file
   the brows lift and tilt; the mouth is one of four (smile, grin, O, flat line), picked from what the person is
   doing. Thirteen hairstyles (the first six are the wardrobe's; 3 and 11 are hats over a buzz cut; 12 is shaved),
   beards, moustaches and glasses. Clothes: the shirt is a lathe profile (`TORSO`), and an outfit is one more mesh
-  laid on it with `frontPatch` and `band` (crew neck, collar and buttons, hoodie, hoops, open jacket), plus cuffs,
-  turn-ups, soles and the apron. Every material has a rim of light in its own colour (`rimmed`). Build, height,
+  laid on it with `frontPatch` and `band` (crew neck, collar and buttons, hoodie, hoops, open jacket), plus soles
+  and the apron. The body is one silhouette: shoulder caps on the shirt, hips flush under its hem, limbs one
+  width through each joint, no rings at hems. The eyes stay soft: the iris nearly fills the white. Every material has a rim of light in its own colour (`rimmed`). Build, height,
   skin, hair, eyes, clothes and sleeves come from each person's `look`; the head is counter-scaled so it never
   changes size. The legs stride by the distance walked, so feet do not slide. The upper body acts at the same
   time: a tray while walking, pouring, a sip lifted from the bar, a cheer. Idle people breathe, shift their
