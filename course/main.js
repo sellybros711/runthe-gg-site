@@ -327,10 +327,25 @@ function finish() {
     if (!open) { const news = opened.length; begin(); if (!news) banner(text); }   // a hole opening is the bigger news
     return how;
   });
+  if (open && nextAsked) goNext();                  // Next day was the tap that ended it: on to the morning, no second tap
+}
+/* NEXT DAY IS ONE TAP (the owner, 2026-12-06: "clicked next day and can't get out of this window"). It used to take two:
+   the first ended and saved the day and left the card up, with only a line below the fold to say so. Now the tap ends
+   the day, the button says it is saving, and the next morning starts as soon as the day is kept. The day is on this
+   device the moment it ends, so a slow or lost connection never holds the morning: after NEXT_WAIT it starts anyway and
+   the day is filed when the answer comes (store.js keeps it queued). */
+const NEXT_WAIT = 4000;
+let nextAsked = false;
+function goNext() {
+  nextAsked = true; $('nextDay').textContent = 'Saving.';
+  const go = () => { if (!nextAsked) return; nextAsked = false; $('nextDay').textContent = 'Next day'; const said = $('resSave').textContent, news = opened.length; begin(); if (!news && said && said !== 'Saving.') banner(said); };   // how it was saved, said over the new morning
+  if (saving) { saving.then(go, go); setTimeout(go, NEXT_WAIT); } else go();
 }
 $('nextDay').addEventListener('click', () => {
-  if (!ended) { endDay(); return; }                 // the card at close: Next day ends the day first
-  const go = () => begin(); if (saving) saving.then(go, go); else go();
+  if (nextAsked) return;                            // already on its way
+  if (ended) { goNext(); return; }
+  if (!S || S.phase !== 'after') return;
+  nextAsked = true; $('nextDay').textContent = 'Saving.'; endDay();   // the card at close: the day ends first, and finish() carries on to the morning
 });
 
 /* ---- the HUD ---- */

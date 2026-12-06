@@ -202,6 +202,18 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok((await sum(page)).no === 2, name + ': Next day did not start day 2');
   ok(errors.length === 0, name + ': console errors: ' + errors.slice(0, 4).join(' | '));
   ok(!s.log.some(l => /shift|state/.test(l)), name + ': a guest sent a save: ' + s.log.join(', '));
+  /* Next day is one tap for a person (the owner, 2026-12-06: it took two, and the first looked like nothing happened).
+     The bot plays day 2 up to the close and lets go, so the card comes up as it does for a player: paused, not ended. */
+  if (phone) {
+    await page.evaluate(() => { window.__course.auto(true); window.__course.scale(16); });
+    await page.waitForFunction(() => { const p = window.__course.state().phase; return p === 'closing' || p === 'after'; }, null, { timeout: 180000 });
+    await page.evaluate(() => { window.__course.auto(false); window.__course.scale(1); });
+    await page.waitForFunction(() => document.getElementById('results').classList.contains('on'), null, { timeout: 120000 });
+    ok(!(await sum(page)).ended, name + ': the day had ended before Next day was pressed');
+    await page.waitForTimeout(500); await page.click('#nextDay');
+    const moved = await page.waitForFunction(() => window.__course.state().no === 3 && !document.getElementById('results').classList.contains('on'), null, { timeout: 8000 }).then(() => true, () => false);
+    ok(moved, name + ': one press of Next day did not start day 3');
+  }
   await context.close();
 }
 
