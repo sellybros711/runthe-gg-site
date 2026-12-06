@@ -15,7 +15,7 @@ import { makeBot } from './bot.js?v=39';
 import { createStore } from './store.js?v=41';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=57';
+import { createRenderer } from './render.js?v=58';
 import { paperOf, beatsOf } from './story.js?v=7';
 import './land.js?v=6';   // fetched beside render.js, which uses it, not after it
 
