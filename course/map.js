@@ -20,6 +20,9 @@ export const MAP = {
   puttingGreen: { x: 25, y: 12.5, r: 4.2 },
   gardens: { x: 0, y: 8.5 },
   clubhouse: { x: 0, y: 0, w: 12, d: 8, h: 4 },
+  /* WALLS (the owner, 2026-12-06: "a group just walked through the clubhouse walls"). The buildings a walk goes round:
+     a straight walk that would pass through one takes the paths instead (sim.js crossesWall). */
+  walls: [{ x: 0, y: 0, w: 12, d: 8 }, { x: -13, y: 8, w: 5, d: 4 }],   // the clubhouse and the shed, as they stand above and below
   counter: { x: 3, y: -6.4 },                 // the ring the player stands in
   queue: { x: 3, y: -10.5, dx: -2.4, dy: 0 },   // groups line up from here
   shopExit: { x: -4, y: -9 },
@@ -93,7 +96,7 @@ export const MAP = {
       /* side paths in the rough beside holes 3 to 9, so every tee and green has a way back that is not a fairway */
       s3: { x: 52, y: 12 }, s4a: { x: -28, y: 14 }, s4b: { x: -48, y: 20 }, s5: { x: -50.5, y: 50 }, s6: { x: -20, y: 63 }, s7: { x: 46, y: 54 }, s7b: { x: 64, y: 55 }, s8: { x: 84, y: 52 }, s9a: { x: 80, y: 18 }, s9b: { x: 60, y: 2 }, s9c: { x: 33, y: -9 },
       /* side paths for the back nine (2026-12-01): every tee and green there has a way home that is not a fairway */
-      x1: { x: 97, y: 4 }, x2: { x: 145, y: 22 }, x3: { x: 128, y: -14 }, x4: { x: 100, y: -50 }, x5: { x: 160, y: 45 }, x6: { x: 104, y: -22 }, x7: { x: 168, y: -6 }, x8: { x: 155, y: -12 } },
+      x1: { x: 97, y: 4 }, x2: { x: 145, y: 22 }, x3: { x: 128, y: -14 }, x4: { x: 100, y: -50 }, x5: { x: 160, y: 45 }, x6: { x: 104, y: -22 }, x7: { x: 174, y: -10.5 }, x8: { x: 155, y: -12 } },
     edges: 'gate-shop shop-c1 c1-j1 j1-t1 g1-t2 g2-t3 g3-a a-j1 j1-b b-t4 g4-t5 g5-t6 g6-t7 g6-c c-d d-e e-b g7-t8 g8-t9 g9-t10 g9-j2 j2-shop ' +
       't3-s3 s3-a g4-s4b s4b-s4a s4a-b t5-s5 s5-t6 t6-s6 s6-c g1-e g7-s7b s7b-s7 s7-t7 g8-s8 s8-t8 t9-s9a s9a-s9b s9b-s9c s9c-j2 ' +
       'g10-t11 g11-t12 g12-t13 g13-t14 g14-t15 g15-t16 g16-t17 g17-t18 g18-f f-h h-shop ' +

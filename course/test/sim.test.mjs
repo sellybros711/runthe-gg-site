@@ -921,6 +921,10 @@ test('the walks: no path crosses another hole, and every walk a group takes keep
       }
     }
   }
+  /* no path of the network passes through a building (the owner, 2026-12-06: "a group just walked through the clubhouse walls") */
+  { const built = holesOf(MAP, {}), route = buildRoute(MAP, built.map(h => h.ord), built), net = pathNet(MAP, route);
+    for (const [a, b] of net.edges) for (let k = 0; k <= 60; k++) { const px = a.x + (b.x - a.x) * k / 60, py = a.y + (b.y - a.y) * k / 60;
+      for (const w of MAP.walls) assert.ok(!(Math.abs(px - w.x) < w.w / 2 + 1 && Math.abs(py - w.y) < w.d / 2 + 1), 'the path ' + JSON.stringify([a, b]) + ' passes through a building'); } }
   /* every point of the network, the back nine's too, can reach the gate: no dead ends, so no walk falls back to a straight line */
   { const built = holesOf(MAP, {}), route = buildRoute(MAP, built.map(h => h.ord), built), net = pathNet(MAP, route), gate = net.ids.indexOf('gate');
     for (let i = 0; i < net.n; i++) { const id = net.ids[i], ord = +id.slice(1); assert.ok(net.hop(i, gate) >= 0, id + ' cannot reach the gate'); } }
@@ -940,12 +944,13 @@ test('the walks: no path crosses another hole, and every walk a group takes keep
     while (!S.done) {
       bot(S, ctx); step(S, ctx);
       for (const g of S.groups) {
+        if (g.st !== 'sched' && g.st !== 'gone') for (const w of MAP.walls) assert.ok(!(Math.abs(g.x - w.x) < w.w / 2 && Math.abs(g.y - w.y) < w.d / 2), 'seed ' + seed + ': group ' + g.id + ' (' + g.st + ') walked through a building at ' + g.x.toFixed(1) + ',' + g.y.toFixed(1));
         if (!['toNext', 'toSnack', 'leave', 'off', 'toTee'].includes(g.st)) continue;
         for (const h of holes) {
           if (!S.open.includes(h.ord)) continue;
           const near = Math.min(Math.hypot(g.x - h.green.x, g.y - h.green.y), Math.hypot(g.x - h.tee.x, g.y - h.tee.y), Math.hypot(g.x - h.wait.x, g.y - h.wait.y));
           if (near < 6) continue;   // at its own end of the walk
-          for (let i = 1; i < h.line.length; i++) assert.ok(segD(g, h.line[i - 1], h.line[i]) > MAP.draw.fairwayHalf, 'seed ' + seed + ': group ' + g.id + ' (' + g.st + ') walked across hole ' + h.ord + ' at ' + g.x.toFixed(1) + ',' + g.y.toFixed(1));
+          for (let i = 1; i < h.line.length; i++) assert.ok(segD(g, h.line[i - 1], h.line[i]) > MAP.draw.fairwayHalf, 'seed ' + seed + ': group ' + g.id + ' (' + g.st + ', on hole ' + g.ord + ') walked across hole ' + h.ord + ' at ' + g.x.toFixed(1) + ',' + g.y.toFixed(1));
         }
       }
     }

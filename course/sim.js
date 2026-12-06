@@ -1319,12 +1319,40 @@ function walkway(ctx, x, y, to) {
   return way;
 }
 export function netOf(ctx) { return ctx.net || (ctx.net = pathNet(ctx.map, ctx.route)); }
+/* does the straight line from (x, y) to a point pass through a building (map.walls), with room for a group's width? */
+function crossesWall(ctx, x, y, tx, ty) {
+  const W = ctx.map.walls;
+  if (!W) return false;
+  const n = Math.max(2, Math.ceil(dist(x, y, tx, ty) / 0.75)), m = 1.3;
+  for (const w of W) {
+    const hw = w.w / 2 + m, hd = w.d / 2 + m;
+    if ((x < w.x - hw && tx < w.x - hw) || (x > w.x + hw && tx > w.x + hw) || (y < w.y - hd && ty < w.y - hd) || (y > w.y + hd && ty > w.y + hd)) continue;   // wholly to one side
+    for (let k = 0; k <= n; k++) { const px = x + (tx - x) * k / n, py = y + (ty - y) * k / n; if (px > w.x - hw && px < w.x + hw && py > w.y - hd && py < w.y + hd) return true; }
+  }
+  return false;
+}
+/* the nearest point of the network that can be walked to without passing through a building or over a hole: the
+   nearest few are tried in turn (a walk used to take the nearest whatever lay between) */
+function nearestClear(ctx, net, x, y) {
+  let from = -1, wallFree = -1;
+  for (let tries = 0; tries < 6; tries++) {
+    let best = -1, bd = 1e18;
+    for (let i = 0; i < net.n; i++) { const d = dist(x, y, net.pts[i].x, net.pts[i].y); if (d < bd && d > from) { bd = d; best = i; } }
+    if (best < 0) break;
+    from = bd;
+    const q = net.pts[best];
+    if (crossesWall(ctx, x, y, q.x, q.y)) continue;
+    if (wallFree < 0) wallFree = best;
+    if (!crossesHole(ctx, x, y, q)) return best;
+  }
+  return wallFree < 0 ? nearestNode(net, x, y) : wallFree;
+}
 function walkway1(ctx, x, y, to) {
-  if (!crossesHole(ctx, x, y, to)) return [to];
+  if (!crossesHole(ctx, x, y, to) && !crossesWall(ctx, x, y, to.x, to.y)) return [to];
   const net = netOf(ctx);
   if (!net) return [to];
-  const a = nearestNode(net, x, y), b = nearestNode(net, to.x, to.y), out = [];
-  if (a === b) return [to];
+  const a = nearestClear(ctx, net, x, y), b = nearestClear(ctx, net, to.x, to.y), out = [];
+  if (a === b) return crossesWall(ctx, x, y, to.x, to.y) ? [net.pts[a], to] : [to];
   for (let i = a, guard = 0; i !== b && guard < 64; guard++) { out.push(net.pts[i]); i = net.hop(i, b); if (i < 0) return [to]; }
   out.push(net.pts[b]);
   if (dist(net.pts[b].x, net.pts[b].y, to.x, to.y) > 0.01) out.push(to);
