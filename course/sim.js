@@ -1914,7 +1914,16 @@ export function goalOf(S, ctx) {
   let next = null;
   for (const g of S.groups) if (g.st === 'sched' && (!next || g.arrive < next.arrive)) next = g;
   if (next) return { key: 'next', text: 'Next group soon. Wait at the counter.', x: map.counter.x, y: map.counter.y };
-  return { key: 'closing', text: 'Last groups are finishing.', x: map.counter.x, y: map.counter.y };
+  /* nobody else is coming: say who is still out and how far the last of them has to go (the owner, 2026-12-06: "it says
+     last golfers are finishing but there's a group only on 4") */
+  let out = 0, most = 0;
+  for (const g of S.groups) {
+    if (g.st === 'sched' || g.st === 'gone' || g.st === 'off' || g.st === 'leave') continue;
+    const left = (g.n || ctx.route.plan.length) - g.hi;
+    out++; if (left > most) most = left;
+  }
+  const holes = most + (most === 1 ? ' hole' : ' holes');
+  return { key: 'closing:' + out + ':' + most, text: !out ? 'The last group is walking in.' : out === 1 ? 'One group is still out. ' + holes + ' to play.' : out + ' groups are still out. The last has ' + holes + ' to play.', x: map.counter.x, y: map.counter.y };
 }
 
 /* Everything that can be bought, cheapest first, for the page's Course Book, the results card and the goal line. */

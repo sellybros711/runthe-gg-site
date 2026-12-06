@@ -1568,3 +1568,20 @@ test('the first day hooks: the gates open at once, the greens are cut, and the f
   const T = startShift(e.course, CONFIG, MAP); assert.equal(T.dawnS, CONFIG.shift.dawnS);
   assert.equal(replay(c, clone(S.log), CONFIG, MAP).result.checksum, e.result.checksum);
 });
+
+test('the goal line at the end of the day says who is still out and how far they have to go (the owner, 2026-12-06)', () => {
+  const course = newCourse(CONFIG, MAP, 4), ctx = makeCtx(course, CONFIG, MAP), S = startShift(course, CONFIG, MAP), bot = makeBot();
+  let seen = 0;
+  while (!S.done && S.phase !== 'after') {
+    bot(S, ctx); step(S, ctx);
+    const g = goalOf(S, ctx);
+    if (!g.key.startsWith('closing')) continue;
+    seen++;
+    const out = S.groups.filter(v => !['sched', 'gone', 'off', 'leave'].includes(v.st)), most = Math.max(0, ...out.map(v => (v.n || ctx.route.plan.length) - v.hi));
+    assert.equal(g.key, 'closing:' + out.length + ':' + most);
+    if (!out.length) assert.equal(g.text, 'The last group is walking in.');
+    else { assert.ok(g.text.includes(most + (most === 1 ? ' hole ' : ' holes ') + 'to play'), g.text); assert.ok(g.text.startsWith(out.length === 1 ? 'One group is' : out.length + ' groups are'), g.text); }
+    assert.ok(!/finishing/.test(g.text));
+  }
+  assert.ok(seen > 0, 'the day never reached its last groups');
+});
