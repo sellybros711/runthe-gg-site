@@ -1087,6 +1087,39 @@ function stand(dt) {
   if (standT > 0.35) { cardFor = pid; paintPlace(pid); openSheet('place'); analytics.track('place_open', { id: pid }); }
 }
 $('closePlace').addEventListener('click', () => closeSheet('place'));
+/* A SHEET SWIPES AWAY (the owner, 2026-12-06: "I should be able to swipe this down in addition to scrolling to the
+   bottom"). On a phone a card is a sheet from the bottom with a grab bar. Drag it down from the bar, or from anywhere
+   once it is scrolled to its top, and it follows the thumb: let go past a third of the way (or with a flick) and it
+   slides off and its own close button is pressed, so a swipe does exactly what that button does. Short of that it
+   springs back. A tap on the dimmed course behind it closes it too. The day's card and the which-course question are
+   left out: they have no plain way back. */
+for (const [id, btn] of [['place', 'closePlace'], ['menu', 'closeMenu'], ['book', 'closeBook'], ['crew', 'closeCrew'], ['sit', 'closeSit']]) {
+  const veil = $(id), card = veil.querySelector('.card'), phone = window.matchMedia ? matchMedia('(max-width:600px)') : { matches: false };
+  let y0 = 0, x0 = 0, t0 = 0, dy = 0, drag = 0, grab = false;   // drag: 0 not yet, 1 dragging, -1 this touch is a scroll
+  const settle = off => {
+    card.style.transition = 'transform .2s cubic-bezier(.3,.8,.3,1)'; card.style.transform = off ? 'translateY(105%)' : '';
+    setTimeout(() => { if (off) $(btn).click(); card.style.transition = ''; card.style.transform = ''; }, off ? 190 : 210);
+  };
+  card.addEventListener('touchstart', e => {
+    if (!phone.matches || e.touches.length !== 1) { drag = -1; return; }
+    const t = e.touches[0]; y0 = t.clientY; x0 = t.clientX; t0 = performance.now(); dy = 0; drag = 0;
+    grab = y0 - card.getBoundingClientRect().top < 44;            // the grab bar and the title row
+  }, { passive: true });
+  card.addEventListener('touchmove', e => {
+    if (drag < 0 || e.touches.length !== 1) return;
+    const t = e.touches[0], my = t.clientY - y0, mx = t.clientX - x0;
+    if (!drag) {
+      if (Math.abs(my) < 8 && Math.abs(mx) < 8) return;
+      if (my > 0 && my > Math.abs(mx) && (grab || card.scrollTop <= 0)) { drag = 1; card.style.animation = 'none'; card.style.transition = 'none'; } else { drag = -1; return; }
+    }
+    dy = Math.max(0, my); card.style.transform = 'translateY(' + dy + 'px)';
+    if (e.cancelable) e.preventDefault();                          // the sheet moves, the list inside does not
+  }, { passive: false });
+  const end = () => { if (drag === 1) settle(dy > card.offsetHeight / 3 || (dy > 40 && dy / Math.max(1, performance.now() - t0) > 0.5)); drag = 0; };
+  card.addEventListener('touchend', end); card.addEventListener('touchcancel', end);
+  $(btn).addEventListener('click', () => { card.style.animation = ''; });   // the slide in is switched off while a thumb has the sheet (or it would replay on a spring back), and comes back once the sheet is closed
+  veil.addEventListener('click', e => { if (e.target === veil && !veil.classList.contains('peek')) $(btn).click(); });
+}
 /* A SITUATION: the manager's call. The card says what came up and each choice; the first is what happens if the
    gates close first. Choosing is a command (sim.js choose). */
 const fill = (t, sit) => t.replace(/\{reg\}/g, sit && sit.reg ? castOf(cfg, sit.reg).name : '');

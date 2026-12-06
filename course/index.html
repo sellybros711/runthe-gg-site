@@ -127,7 +127,7 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 /* CARDS: a modal on a wide screen, a sheet from the bottom on a phone */
 .veil{position:fixed;inset:0;z-index:10;background:rgba(13,36,21,.45);display:none;align-items:center;justify-content:center;padding:16px;touch-action:auto;transition:background .3s}
 .veil.on{display:flex}
-.card{position:relative;background:var(--cream);border:3px solid var(--deep);border-radius:24px;padding:20px;width:100%;max-width:400px;box-shadow:0 6px 0 var(--deep),0 24px 60px rgba(13,36,21,.35);max-height:92%;overflow:auto;transition:transform .38s cubic-bezier(.3,.8,.3,1),opacity .3s}
+.card{position:relative;overscroll-behavior:contain;background:var(--cream);border:3px solid var(--deep);border-radius:24px;padding:20px;width:100%;max-width:400px;box-shadow:0 6px 0 var(--deep),0 24px 60px rgba(13,36,21,.35);max-height:92%;overflow:auto;transition:transform .38s cubic-bezier(.3,.8,.3,1),opacity .3s}
 .veil.on .card{animation:cardIn .34s cubic-bezier(.2,.9,.3,1.12)}
 @keyframes cardIn{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
 .veil.peek{background:transparent;pointer-events:none}
@@ -594,6 +594,6 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=92"></script>
+<script type="module" src="main.js?v=93"></script>
 </body>
 </html>
