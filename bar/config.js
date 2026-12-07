@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 22,
+  version: 24,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -96,6 +96,16 @@ export const CONFIG = Object.freeze({
     needs: { tap2: 'tap3', mix0: 'mixers', mix1: 'mixers', wine0: 'wine', wine1: 'wine', rocks0: 'shelf', rocks1: 'shelf', ck0: 'cocktails', ck1: 'cocktails' },
     family: { tap: 'beer', shot: 'shot', rail: 'mixed', wine: 'wine', rocks: 'rocks', shaker: 'cocktail' },
     flags: { gusFriend: 'Gus has to trust you' },
+    /* THE STATIONS (the owner, 2026-12-07): one button each. You walk to a station, then pick what to pour
+       there: a tap, a bottle, or a recipe and each thing that goes in it. */
+    groups: {
+      taps:      { name: 'Taps', lines: ['tap0', 'tap1', 'tap2'] },
+      cocktails: { name: 'Cocktails', lines: ['ck0', 'ck1'] },
+      shots:     { name: 'Shots', lines: ['shot'] },
+      rail:      { name: 'Mixers', lines: ['mix0', 'mix1'] },
+      shelf:     { name: 'Top shelf', lines: ['rocks0', 'rocks1'] },
+      fridge:    { name: 'Fridge', lines: ['wine0', 'wine1'] },
+    },
   },
   /* RECIPES (the owner, 2026-12-03: "drink recipes that you have to follow and the better you follow them
      (ratio of ingredients) the more you get tipped"). A mixed drink or cocktail is poured one ingredient at a
@@ -649,19 +659,31 @@ export const CONFIG = Object.freeze({
      and stuff like that"). Changed after hours with the `wear` command, in the Look tab. The first of each part is
      what you start in. cost is paid once, then it is yours; unlock is a feat that hands it to you. */
   wardrobe: {
-    order: ['body', 'skin', 'hair', 'hairColor', 'face', 'shirt', 'apron'],
-    names: { body: 'Build', skin: 'Skin', hair: 'Hair', hairColor: 'Hair colour', face: 'Face', shirt: 'Shirt', apron: 'Apron' },
-    body: { medium: { name: 'Medium build', cost: 0 }, slim: { name: 'Slim build', cost: 0 }, broad: { name: 'Broad build', cost: 0 } },
+    order: ['body', 'skin', 'hair', 'hairColor', 'face', 'eyes', 'glasses', 'shirt', 'bottom', 'shoes', 'apron'],
+    names: { body: 'Build', skin: 'Skin', hair: 'Hair', hairColor: 'Hair colour', face: 'Face', eyes: 'Eyes', glasses: 'Glasses', shirt: 'Top', bottom: 'Legs', shoes: 'Shoes', apron: 'Apron' },
+    body: { medium: { name: 'Medium build', cost: 0 }, slim: { name: 'Slim build', cost: 0 }, broad: { name: 'Broad build', cost: 0 }, heavy: { name: 'Big build', cost: 0 } },
     skin: { s1: { name: 'Fair', cost: 0, color: '#f6d7b8' }, s2: { name: 'Light', cost: 0, color: '#f2c9a1' }, s3: { name: 'Tan', cost: 0, color: '#d9a47a' }, s4: { name: 'Brown', cost: 0, color: '#a86f48' }, s5: { name: 'Deep', cost: 0, color: '#7a4b2e' } },
     hair: { short: { name: 'Short', cost: 0 }, long: { name: 'Long', cost: 0 }, bun: { name: 'Bun', cost: 0 }, buzzed: { name: 'Buzzed', cost: 0 }, curly: { name: 'Curly', cost: 0 }, bald: { name: 'Shaved', cost: 0 }, cap: { name: 'Pub cap', cost: 60, color: '#1f4a2f' } },
     hairColor: { brown: { name: 'Brown', cost: 0, color: '#5a3a22' }, black: { name: 'Black', cost: 0, color: '#111111' }, blonde: { name: 'Blonde', cost: 0, color: '#c9a25a' }, auburn: { name: 'Auburn', cost: 0, color: '#8a4a2a' }, grey: { name: 'Grey', cost: 0, color: '#9a9a9a' },
       pink: { name: 'Hot pink', cost: 0, unlock: 'tenNights', color: '#ff5ab0' }, teal: { name: 'Teal', cost: 0, unlock: 'clean', color: '#2fa89a' } },
     face: { clean: { name: 'Clean shaven', cost: 0 }, beard: { name: 'Beard', cost: 0 }, stache: { name: 'Moustache', cost: 0 } },
+    /* the pieces a whole outfit needs (the owner, 2026-12-07). `frame` names the glasses people.js draws, `cut` the
+       legs (0 trousers, 1 jeans with a turn-up, 2 shorts, 3 a skirt) and `kind` the shoe (0 trainer, 1 boot, 2 smart). */
+    eyes: { brown: { name: 'Brown eyes', cost: 0, color: '#6b4423' }, dark: { name: 'Dark eyes', cost: 0, color: '#4a2c16' }, hazel: { name: 'Hazel eyes', cost: 0, color: '#7a8f3a' }, amber: { name: 'Amber eyes', cost: 0, color: '#b9862f' },
+      blue: { name: 'Blue eyes', cost: 0, color: '#2f86d6' }, green: { name: 'Green eyes', cost: 0, color: '#3fa05a' }, grey: { name: 'Grey eyes', cost: 0, color: '#7f9bb0' } },
+    glasses: { none: { name: 'No glasses', cost: 0 }, square: { name: 'Square frames', cost: 0, frame: 'glasses' }, round: { name: 'Round frames', cost: 0, frame: 'glassesRound' }, shades: { name: 'Shades', cost: 40, frame: 'shades' } },
     shirt: { white: { name: 'White shirt', cost: 0, color: '#f3efe6' }, black: { name: 'Black shirt', cost: 0, color: '#1c1c1e' },
       denim: { name: 'Denim shirt', cost: 80, color: '#3a5a8a', pattern: 'collar' }, flannel: { name: 'Red flannel', cost: 120, color: '#a8262b', pattern: 'check' },
-      polo: { name: 'Pub green polo', cost: 150, color: '#1f6b3a', pattern: 'collar' }, stripe: { name: 'Rugby stripes', cost: 150, color: '#24508f', pattern: 'stripes' },
+      polo: { name: 'Pub green polo', cost: 150, color: '#1f6b3a', pattern: 'polo' }, stripe: { name: 'Rugby stripes', cost: 150, color: '#24508f', pattern: 'stripes' },
       gold: { name: 'Gold tap shirt', cost: 0, unlock: 'pints', color: '#d9a43a', pattern: 'collar' }, hero: { name: 'Designated hero tee', cost: 0, unlock: 'rides', color: '#2fa89a' },
-      fave: { name: 'Local legend flannel', cost: 0, unlock: 'beloved', color: '#6b4fd0', pattern: 'check' } },
+      fave: { name: 'Local legend flannel', cost: 0, unlock: 'beloved', color: '#6b4fd0', pattern: 'check' },
+      vneck: { name: 'Grey v-neck', cost: 0, color: '#8a8f96', pattern: 'vneck' }, tank: { name: 'Black tank top', cost: 0, color: '#1c1c1e', pattern: 'tank' },
+      hoodie: { name: 'Grey hoodie', cost: 100, color: '#6f747c', pattern: 'hoodie' }, sweater: { name: 'Navy sweater', cost: 120, color: '#24365a', pattern: 'sweater' },
+      dress: { name: 'Little black dress', cost: 150, color: '#1c1c1e', pattern: 'dress' }, jacket: { name: 'Leather jacket', cost: 200, color: '#2a2422', pattern: 'jacket' },
+      blazer: { name: 'Owner blazer', cost: 250, color: '#2c3440', pattern: 'blazer' } },
+    bottom: { trousers: { name: 'Black trousers', cost: 0, color: '#22252b', cut: 0 }, jeans: { name: 'Blue jeans', cost: 0, color: '#2f4f7f', cut: 1 }, chinos: { name: 'Tan chinos', cost: 0, color: '#a88a5a', cut: 0 },
+      shorts: { name: 'Shorts', cost: 0, color: '#4a5a44', cut: 2 }, skirt: { name: 'Black skirt', cost: 0, color: '#22252b', cut: 3 } },
+    shoes: { trainers: { name: 'White trainers', cost: 0, color: '#e8e4dc', kind: 0 }, black: { name: 'Black trainers', cost: 0, color: '#1a1a1a', kind: 0 }, boots: { name: 'Brown boots', cost: 0, color: '#5a3a22', kind: 1 }, smart: { name: 'Smart shoes', cost: 0, color: '#1a1a1a', kind: 2 } },
     apron: { black: { name: 'Black apron', cost: 0, color: '#1b1b1b' }, none: { name: 'No apron', cost: 0 }, green: { name: 'Green apron', cost: 90, color: '#1f4a2f' },
       leather: { name: 'Leather apron', cost: 220, color: '#6a3f22' }, white: { name: 'Big night whites', cost: 0, unlock: 'bigNight', color: '#f0ece0' } },
   },
@@ -775,6 +797,10 @@ export const CONFIG = Object.freeze({
       /* more glasses in every rack, so the washer can wait (`glasses.more`) */
       glassware: { name: 'Extra glassware', blurb: 'Another rack of every glass. The washer can wait.', cost: 250, order: 10, pick: true, tags: {} },
       boards:    { name: 'Charcuterie boards', blurb: 'Meats, cheese and bread. The wine crowd orders them.', cost: 350, order: 9, chapter: 2, pick: true, tags: { wine: 2 }, unlock: { builds: ['kitchen', 'wine'], vibe: { wine: 0.2 } } },
+      /* BIGGER TRAYS (the owner, 2026-12-07: "upgrade your tray up to 6 drinks"): each carries one more (`tray`) */
+      tray4: { name: 'Bigger tray', blurb: 'Carries 4 drinks.', cost: 350, order: 11, pick: true, tray: 1, tags: {} },
+      tray5: { name: 'Server tray', blurb: 'Carries 5 drinks.', cost: 600, order: 12, pick: true, tray: 1, tags: {}, unlock: { built: 'tray4' } },
+      tray6: { name: 'Banquet tray', blurb: 'Carries 6 drinks.', cost: 900, order: 13, pick: true, tray: 1, tags: {}, unlock: { built: 'tray5' } },
     },
   },
 });

@@ -8,16 +8,16 @@
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
 import { CONFIG, GAME } from './config.js?v=41';
-import { MAP } from './map.js?v=15';
-import { situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=43';
+import { MAP } from './map.js?v=16';
+import { situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=46';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=38';
-import { createStore } from './store.js?v=40';
+import { makeBot } from './bot.js?v=41';
+import { createStore } from './store.js?v=43';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=55';
+import { createRenderer } from './render.js?v=58';
 import { paperOf, beatsOf } from './story.js?v=7';
-import './land.js?v=5';   // fetched beside render.js, which uses it, not after it
+import './land.js?v=6';   // fetched beside render.js, which uses it, not after it
 
 const $ = id => document.getElementById(id);
 const money = n => (n < 0 ? '-$' + (-n).toLocaleString('en-US') : '$' + n.toLocaleString('en-US'));
@@ -39,19 +39,84 @@ const keyOf = c => c.seed + ':' + c.shiftsFiled + ':' + c.cash;
 
 /* ---- floating numbers: a small pool, no allocation in the loop ---- */
 const floats = [], P = { x: 0, y: 0 };
-for (let i = 0; i < 8; i++) { const d = document.createElement('div'); d.className = 'float'; document.body.appendChild(d); floats.push(d); }
+for (let i = 0; i < 12; i++) { const d = document.createElement('div'); d.className = 'float'; document.body.appendChild(d); floats.push(d); }
 let floatAt = 0;
-function floatText(x, y, text, neg) {
+function floatText(x, y, text, neg, cls) {
   if (!R) return;
   const d = floats[floatAt++ % floats.length]; R.project(x, y, P);
-  d.textContent = text; d.style.left = P.x + 'px'; d.style.top = P.y + 'px'; d.className = 'float' + (neg ? ' neg' : '') + (/^[+-]?-?\$/.test(text) ? ' cash' : '');   // money is a pill with a coin
+  d.textContent = text; d.style.left = P.x + 'px'; d.style.top = P.y + 'px'; d.className = 'float' + (neg ? ' neg' : '') + (cls ? ' ' + cls : /^[+-]?-?\$/.test(text) ? ' cash' : '');   // money is a pill with a coin
   void d.offsetWidth; d.classList.add('go');
+}
+/* ---- FEEDBACK (the look, 2026-12-06): what you earn and what they think comes to you ----
+   Money in: coins hop out of the spot and fly to the cash pill, which pops as each lands. Money out: coins leave the
+   pill for the thing you bought. A review: its stars show over the group and one star flies to the rating, which pops
+   and shows how far it moved. The goal met: the bar flashes and throws sparks. All of it is on top of the page (a small
+   pool of elements, moved by the compositor), none of it is in the sim, and a player who asked for less motion gets the
+   numbers without the flights. */
+const CALM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || !document.body.animate;
+const fliers = [], F0 = { x: 0, y: 0 };
+for (let i = 0; i < 20; i++) { const d = document.createElement('i'); d.className = 'fly'; document.body.appendChild(d); fliers.push(d); }
+let flyAt = 0;
+function flyEl(kind, x0, y0, x1, y1, delay, ms, done) {
+  const d = fliers[flyAt++ % fliers.length], hop = 26 + Math.random() * 22, sx = (Math.random() - 0.5) * 44, mx = x0 + sx + (x1 - x0) * 0.2, my = Math.min(y0 - hop, y0 + (y1 - y0) * 0.2);
+  d.className = 'fly ' + kind;
+  const a = d.animate([
+    { transform: 'translate(' + x0 + 'px,' + y0 + 'px) scale(.3)', opacity: 0 },
+    { transform: 'translate(' + (x0 + sx) + 'px,' + (y0 - hop) + 'px) scale(1.15)', opacity: 1, offset: 0.24 },
+    { transform: 'translate(' + mx + 'px,' + my + 'px) scale(1)', opacity: 1, offset: 0.42 },
+    { transform: 'translate(' + x1 + 'px,' + y1 + 'px) scale(.75)', opacity: 1 }], { duration: ms, delay, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'backwards' });
+  if (done) a.onfinish = done;
+}
+const centre = (el, out) => { const r = el.getBoundingClientRect(); out.x = r.left + r.width / 2; out.y = r.top + r.height / 2; return out; };
+const onScreen = q => q.x > -20 && q.y > -20 && q.x < innerWidth + 20 && q.y < innerHeight + 20;
+const pop = el => { if (!CALM) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)', offset: 0.4 }, { transform: 'scale(1)' }], { duration: 220, easing: 'ease-out' }); };
+/* coins between a spot on the course and the cash pill: in when you earn, out when you spend */
+function coins(x, y, n, out) {
+  if (!R || CALM) return;
+  R.project(x, y, P);
+  if (!onScreen(P)) return;
+  const icon = $('cashPill').querySelector('svg'), to = centre(icon, F0), k = out ? 3 : n < 10 ? 2 : n < 40 ? 3 : n < 150 ? 4 : 6;
+  for (let i = 0; i < k; i++) {
+    if (out) flyEl('coin', to.x, to.y, P.x, P.y, i * 70, 520);
+    else flyEl('coin', P.x, P.y, to.x, to.y, i * 60, 560 + i * 30, () => pop(icon));
+  }
+}
+/* a review lands: its stars over the group, and a star to the rating */
+let notesOf = null, notesSeen = 0, starT = 0;
+function reviews() {
+  if (S !== notesOf) { notesOf = S; notesSeen = S.notes.length; return; }   // a day picked up half way does not replay its reviews
+  while (notesSeen < S.notes.length) {
+    const n = S.notes[notesSeen++], g = S.groups[n.id - 1];
+    if (!g || !R) continue;
+    floatText(g.x, g.y, n.stars.toFixed(1) + ' \u2605', n.stars < 2.5, 'star' + (n.stars >= 4 ? ' good' : ''));
+    if (CALM) continue;
+    R.project(g.x, g.y, P);
+    if (!onScreen(P)) continue;
+    const icon = $('stars').parentNode.querySelector('svg'), to = centre(icon, F0);
+    flyEl(n.stars < 2.5 ? 'star bad' : 'star', P.x, P.y - 26, to.x, to.y, 120, 640, () => pop(icon));
+  }
+}
+function starMoved(d) {
+  const el = $('starD'); el.textContent = (d > 0 ? '+' : '') + d.toFixed(2); el.className = d > 0 ? 'up' : 'down';
+  void el.offsetWidth; el.classList.add('go'); clearTimeout(starT); starT = setTimeout(() => { el.className = ''; }, 1500);
+}
+/* the day's goal is met: the bar flashes and throws a few sparks */
+function goalMoment() {
+  banner('Goal met. Everything from here is extra.', 2600);
+  if (SND) SND.fx('chime');
+  if (navigator.vibrate) navigator.vibrate(30);
+  if (CALM) return;
+  const bar = $('bar'), c = centre(bar, F0), w = bar.getBoundingClientRect().width;
+  bar.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(2.4)', offset: 0.3 }, { transform: 'scaleY(1)' }], { duration: 420, easing: 'ease-out' });
+  for (let i = 0; i < 8; i++) { const x0 = c.x - w / 2 + w * (i + 0.5) / 8; flyEl('spark', x0, c.y, x0 + (Math.random() - 0.5) * 60, c.y + 46 + Math.random() * 40, i * 30, 620); }
 }
 const SOUND_OF = { cash: 'cash', tip: 'cash', pad: 'build', up: 'build', built: 'build', cleared: 'build', clear: 'build', layout: 'build', deco: 'build', undeco: 'build', shape: 'build',
   walkoff: 'walkoff', regular: 'chime', tourney: 'chime', hire: 'chime', tier: 'chime' };
+const SPENT = { pad: 1, clear: 1, layout: 1, train: 1, post: 1, hire: 1, up: 1, deco: 1, tourney: 1, champ: 1 };
 function fx(type, x, y, n, it) {
+  if (SPENT[type]) coins(x, y, 0, true);
   if (SND && SOUND_OF[type] && !((type === 'cash' || type === 'tip') && !(n > 0))) SND.fx(SOUND_OF[type]);
-  if (type === 'cash' || type === 'tip') { if (n > 0) floatText(x, y, '+' + money(n)); if (navigator.vibrate) navigator.vibrate(12); }
+  if (type === 'cash' || type === 'tip') { if (n > 0) { floatText(x, y, '+' + money(n)); coins(x, y, n, false); } if (navigator.vibrate) navigator.vibrate(12); }
   else if (type === 'refund') floatText(x, y, money(-n), true);
   else if (type === 'pad') { floatText(x, y, money(-(it ? it.cost : cfg.economy.pads[n].cost)), true); burst(x, y); pin = null; analytics.track('pad_buy', it && it.layout ? { id: n, layout: it.layout } : { id: n }); if (it && it.layout) banner('Mow the plot clear. It opens the next morning.', 3200); if (R) R.rebuild(S, ctx); }
   else if (type === 'clear') { floatText(x, y, money(-it.cost), true); burst(x, y); analytics.track('clear', { id: n }); banner(placeCard(S, ctx, 'ob:' + n).name + ' cleared', 2400); if (R) R.rebuild(S, ctx); }
@@ -135,6 +200,8 @@ function dayCard() {
   $('resGoal').innerHTML = '';
   const tag = document.createElement('span'); tag.className = 'tag' + (r.goalMet ? '' : ' miss'); tag.textContent = r.goalMet ? 'Goal met' : 'Goal missed';
   $('resGoal').append(tag, ' ' + money(r.cash) + ' of ' + money(r.goal) + (r.event ? ' · ' + EVENT[r.event][0] : ''));
+  /* the rating as five stars that land one after another: full, half or empty (the number is in its tile below) */
+  { const row = $('resStars'); row.textContent = ''; for (let i = 0; i < 5; i++) { const st = document.createElement('i'); st.className = r.stars >= i + 0.75 ? 'on' : r.stars >= i + 0.25 ? 'half' : ''; st.style.animationDelay = (0.25 + i * 0.13) + 's'; row.append(st); } }
   /* THE TOWN: tomorrow's paper about today, and a scene when the day reached a milestone (story.js) */
   const paper = paperOf(course, end.course, r, cfg, castOf);
   $('paperHead').textContent = paper.head; $('paperSub').textContent = paper.sub;
@@ -260,10 +327,25 @@ function finish() {
     if (!open) { const news = opened.length; begin(); if (!news) banner(text); }   // a hole opening is the bigger news
     return how;
   });
+  if (open && nextAsked) goNext();                  // Next day was the tap that ended it: on to the morning, no second tap
+}
+/* NEXT DAY IS ONE TAP (the owner, 2026-12-06: "clicked next day and can't get out of this window"). It used to take two:
+   the first ended and saved the day and left the card up, with only a line below the fold to say so. Now the tap ends
+   the day, the button says it is saving, and the next morning starts as soon as the day is kept. The day is on this
+   device the moment it ends, so a slow or lost connection never holds the morning: after NEXT_WAIT it starts anyway and
+   the day is filed when the answer comes (store.js keeps it queued). */
+const NEXT_WAIT = 4000;
+let nextAsked = false;
+function goNext() {
+  nextAsked = true; $('nextDay').textContent = 'Saving.';
+  const go = () => { if (!nextAsked) return; nextAsked = false; $('nextDay').textContent = 'Next day'; const said = $('resSave').textContent, news = opened.length; begin(); if (!news && said && said !== 'Saving.') banner(said); };   // how it was saved, said over the new morning
+  if (saving) { saving.then(go, go); setTimeout(go, NEXT_WAIT); } else go();
 }
 $('nextDay').addEventListener('click', () => {
-  if (!ended) { endDay(); return; }                 // the card at close: Next day ends the day first
-  const go = () => begin(); if (saving) saving.then(go, go); else go();
+  if (nextAsked) return;                            // already on its way
+  if (ended) { goNext(); return; }
+  if (!S || S.phase !== 'after') return;
+  nextAsked = true; $('nextDay').textContent = 'Saving.'; endDay();   // the card at close: the day ends first, and finish() carries on to the morning
 });
 
 /* ---- the HUD ---- */
@@ -284,12 +366,14 @@ function hud(force) {
   const earned = S.tally.fees - S.tally.refunds + S.tally.tips + S.tally.extras;
   if (force || S.cash !== hudCash || earned !== hud.e) {
     const up = hudCash >= 0 && S.cash > hudCash;
-    hudCash = S.cash; hud.e = earned;
+    if (!force && S.goal > 0 && earned >= S.goal && hud.e < S.goal && hud.g === S.goal) goalMoment();   // crossed it just now, on this day's goal
+    hudCash = S.cash; hud.e = earned; hud.g = S.goal;
     countTo(S.cash, up);
     $('goalLabel').textContent = 'Today ' + money(earned) + ' / ' + money(S.goal);
     const f = $('barFill'); f.style.width = Math.min(100, S.goal ? earned / S.goal * 100 : 100) + '%'; f.classList.toggle('met', earned >= S.goal);
   }
-  if (force || S.stars !== hudStars) { hudStars = S.stars; $('stars').textContent = S.stars.toFixed(2); }
+  if (force || S.stars !== hudStars) { const d = Math.round((S.stars - hudStars) * 100) / 100; if (!force && hudStars >= 0 && d) starMoved(d); hudStars = S.stars; $('stars').textContent = S.stars.toFixed(2); }
+  reviews();
   const c = clockOf(S, cfg);
   if (c !== hudClock) { hudClock = c; $('clock').textContent = c; }
   sheetOf(S, S.event ? 2 : 3, SH);
@@ -471,7 +555,7 @@ function paintBrand() {
 }
 function setBrand(key, val) { command(S, 'brand', key, val); step(S, ctx); if (R) R.rebuild(S, ctx); paintBrand(); }
 /* SOUND AND MUSIC in the menu, each on or off, remembered on this device */
-function paintSound() { if (!SND) return; const st = SND.state(); $('sndBtn').textContent = 'Sound: ' + (st.sound ? 'On' : 'Off'); $('musBtn').textContent = 'Music: ' + (st.music ? 'On' : 'Off'); $('sndRow').hidden = false; }
+function paintSound() { if (!SND) return; const st = SND.state(); $('sndBtn').textContent = 'Sound: ' + (st.sound ? 'On' : 'Off'); $('musBtn').textContent = 'Music: ' + (st.music ? 'On' : 'Off'); $('sndBtn').setAttribute('aria-pressed', String(!!st.sound)); $('musBtn').setAttribute('aria-pressed', String(!!st.music)); $('sndRow').hidden = false; }
 $('sndBtn').addEventListener('click', () => { if (SND) { SND.set('sound', !SND.state().sound); paintSound(); } });
 $('musBtn').addEventListener('click', () => { if (SND) { SND.set('music', !SND.state().music); paintSound(); } });
 /* RECORDS in the menu: the clubhouse plaque, and every trophy, earned or still to win */
@@ -489,7 +573,7 @@ function paintRecords() {
   box.append(wall);
 }
 const TROPHY_HOW = { wins: n => 'Win a day', best: n => n + ' won days in a row', rounds: n => n.toLocaleString('en-US') + ' rounds played', aces: n => n === 1 ? 'An ace' : n + ' aces',
-  cash: n => money(n) + ' in a day', stars: n => n + ' stars', days: n => 'Day ' + n, tourneys: n => 'Host a tournament' };
+  cash: n => money(n) + ' in a day', stars: n => n + ' stars', days: n => 'Day ' + n, tourneys: n => 'Host a tournament', champs: n => n === 1 ? 'Host The Championship' : 'Host The Championship ' + n + ' times' };
 $('recBtn').addEventListener('click', () => { const box = $('recs'); box.hidden = !box.hidden; if (!box.hidden) paintRecords(); });
 $('brandBtn').addEventListener('click', () => { const box = $('brand'); box.hidden = !box.hidden; if (!box.hidden) paintBrand(); });
 $('bSave').addEventListener('click', () => { setBrand('name', $('bName').value); banner(S.brand.name ? S.brand.name + ' it is' : 'Name cleared', 1800); });
@@ -753,6 +837,11 @@ const ICON = {
   layout: '<path d="M4 8h12l-3-3M20 16H8l3 3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
   champ: '<path d="M7 4h10v4a5 5 0 0 1-10 0z" fill="#ffd76a"/><path d="M10 13h4l1 5H9z" fill="#ffd76a"/><rect x="7" y="18" width="10" height="3" rx="1" fill="#ffd76a"/>',
   tourney: '<path d="M7 4h10v4a5 5 0 0 1-10 0z" fill="#fff"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" fill="none" stroke="#fff" stroke-width="2"/><path d="M10 13h4l1 5H9z" fill="#fff"/><rect x="7" y="18" width="10" height="3" rx="1" fill="#fff"/>',
+  post: '<path d="M11 12h2v9h-2z" fill="#fff"/><rect x="4" y="3" width="16" height="10" rx="1.6" fill="#fff"/><path d="M7.5 6.6h9M7.5 9.6h6" stroke="#173d25" stroke-width="1.7" stroke-linecap="round"/>',
+  meet: '<circle cx="8" cy="8" r="3.4" fill="#fff"/><circle cx="17" cy="9" r="2.8" fill="#fff"/><path d="M1.5 20c0-4 2.9-6.4 6.5-6.4s6.5 2.4 6.5 6.4zM16 20c0-2-.6-3.8-1.7-5.2a5.4 5.4 0 0 1 8.2 5.2z" fill="#fff"/>',
+  train: '<path d="M6 12.5l6-6 6 6M6 19l6-6 6 6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+  job: '<path d="M6 5h12v16H6z" fill="#fff"/><path d="M9 3h6v4H9z" fill="#fff" stroke="#173d25" stroke-width="1.2"/><path d="M9 11h6M9 15h6" stroke="#173d25" stroke-width="1.8" stroke-linecap="round"/>',
+  clothes: '<path d="M8 3l4 2 4-2 5.5 4-3 3.5-2-1.4V21h-9V9.1l-2 1.4-3-3.5z" fill="#fff"/>',
   clear: '<path d="M6 18l8.5-8.5M12.5 7.5l2-2 4 4-2 2z" fill="#fff" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 7l1.2-2.6L7.8 3 5.2 1.8" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>'
 };
 function row(it, button, here) {
@@ -760,6 +849,8 @@ function row(it, button, here) {
   const h = document.createElement('h3'), p = document.createElement('p'), ico = document.createElement('div'), k = ICON[it.kind] ? it.kind : 'up';
   ico.className = 'ico k-' + k; ico.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + '</svg>';
   h.textContent = titleOf(it, here); p.textContent = whatOf(it);
+  /* in the book, a tile says where it is: five places can each have a sign on the gate */
+  if (!here && it.place && h.textContent.indexOf(it.place) < 0) { const at = document.createElement('small'); at.textContent = it.place; h.prepend(at); }
   el.append(ico, h, button, p);
   if (it.kind === 'up') { const pips = document.createElement('div'); pips.className = 'pips'; for (let i = 1; i <= it.max; i++) { const d = document.createElement('i'); if (i <= it.level) d.className = 'on'; pips.append(d); } el.append(pips); }
   return el;
@@ -1018,6 +1109,39 @@ function stand(dt) {
   if (standT > 0.35) { cardFor = pid; paintPlace(pid); openSheet('place'); analytics.track('place_open', { id: pid }); }
 }
 $('closePlace').addEventListener('click', () => closeSheet('place'));
+/* A SHEET SWIPES AWAY (the owner, 2026-12-06: "I should be able to swipe this down in addition to scrolling to the
+   bottom"). On a phone a card is a sheet from the bottom with a grab bar. Drag it down from the bar, or from anywhere
+   once it is scrolled to its top, and it follows the thumb: let go past a third of the way (or with a flick) and it
+   slides off and its own close button is pressed, so a swipe does exactly what that button does. Short of that it
+   springs back. A tap on the dimmed course behind it closes it too. The day's card and the which-course question are
+   left out: they have no plain way back. */
+for (const [id, btn] of [['place', 'closePlace'], ['menu', 'closeMenu'], ['book', 'closeBook'], ['crew', 'closeCrew'], ['sit', 'closeSit']]) {
+  const veil = $(id), card = veil.querySelector('.card'), phone = window.matchMedia ? matchMedia('(max-width:600px)') : { matches: false };
+  let y0 = 0, x0 = 0, t0 = 0, dy = 0, drag = 0, grab = false;   // drag: 0 not yet, 1 dragging, -1 this touch is a scroll
+  const settle = off => {
+    card.style.transition = 'transform .2s cubic-bezier(.3,.8,.3,1)'; card.style.transform = off ? 'translateY(105%)' : '';
+    setTimeout(() => { if (off) $(btn).click(); card.style.transition = ''; card.style.transform = ''; }, off ? 190 : 210);
+  };
+  card.addEventListener('touchstart', e => {
+    if (!phone.matches || e.touches.length !== 1) { drag = -1; return; }
+    const t = e.touches[0]; y0 = t.clientY; x0 = t.clientX; t0 = performance.now(); dy = 0; drag = 0;
+    grab = y0 - card.getBoundingClientRect().top < 44;            // the grab bar and the title row
+  }, { passive: true });
+  card.addEventListener('touchmove', e => {
+    if (drag < 0 || e.touches.length !== 1) return;
+    const t = e.touches[0], my = t.clientY - y0, mx = t.clientX - x0;
+    if (!drag) {
+      if (Math.abs(my) < 8 && Math.abs(mx) < 8) return;
+      if (my > 0 && my > Math.abs(mx) && (grab || card.scrollTop <= 0)) { drag = 1; card.style.animation = 'none'; card.style.transition = 'none'; } else { drag = -1; return; }
+    }
+    dy = Math.max(0, my); card.style.transform = 'translateY(' + dy + 'px)';
+    if (e.cancelable) e.preventDefault();                          // the sheet moves, the list inside does not
+  }, { passive: false });
+  const end = () => { if (drag === 1) settle(dy > card.offsetHeight / 3 || (dy > 40 && dy / Math.max(1, performance.now() - t0) > 0.5)); drag = 0; };
+  card.addEventListener('touchend', end); card.addEventListener('touchcancel', end);
+  $(btn).addEventListener('click', () => { card.style.animation = ''; });   // the slide in is switched off while a thumb has the sheet (or it would replay on a spring back), and comes back once the sheet is closed
+  veil.addEventListener('click', e => { if (e.target === veil && !veil.classList.contains('peek')) $(btn).click(); });
+}
 /* A SITUATION: the manager's call. The card says what came up and each choice; the first is what happens if the
    gates close first. Choosing is a command (sim.js choose). */
 const fill = (t, sit) => t.replace(/\{reg\}/g, sit && sit.reg ? castOf(cfg, sit.reg).name : '');

@@ -311,6 +311,24 @@ async function run(name, viewport, scale) {
   ok(await page.evaluate(() => window.FAW_GO.run().n === 0 && window.FAW_GO.run().stops === 0), 'Go again starts a fresh run');
   await page.click('#cBack');
   ok(await page.evaluate((b) => !window.FAW_GO.active() && JSON.stringify(window.FAW_APP.SC) === b, scBefore), 'leaving the run puts practice back where it was');
+  /* Stop the Push (the owner, 2026-12-05): set the front, jump on the snap, tap the pile, the card */
+  await page.click('.logo');
+  await page.click('#hPush');
+  ok(await page.isVisible('#push') && await page.isVisible('#pB1') && /^4th & 1 · Your 35$/.test(await page.textContent('#pSit')), 'Stop the Push opens on its first beat: ' + await page.textContent('#pSit'));
+  await page.click('#pChips [data-front="top"]');
+  await page.click('#pLine');
+  await page.waitForFunction(() => !document.getElementById('pZone').hidden, null, { timeout: 15000 });
+  await page.evaluate(() => document.getElementById('pGoBtn').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+  const pj = await page.evaluate(() => window.FAW_PUSHV.state().off.grade);
+  ok(pj !== 'offside', 'a jump after the snap is never offside: ' + pj);
+  for (let i = 0; i < 40 && await page.isVisible('#pB3'); i++) { await page.evaluate(() => document.getElementById('pDrive').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await page.waitForTimeout(80); }
+  await page.waitForSelector('#pB4:not([hidden])', { timeout: 8000 });
+  const pr = await page.evaluate(() => ({ s: window.FAW_PUSHV.state(), t: document.getElementById('pStampT').textContent, why: document.getElementById('pWhy').textContent }));
+  ok((pr.s.st.over === 'stuffed') === (pr.t === 'Stuffed!') && pr.why.length > 20 && pr.s.front === 'top', 'the push ends on its card: ' + pr.t + ' ' + pr.why);
+  await page.click('#pNext');
+  ok(await page.isVisible('#pB1'), 'Next push lines them up again');
+  await page.click('#pX');
+  ok(!(await page.isVisible('#push')) && await page.isVisible('#vHome'), 'closing Stop the Push goes back to Home');
   /* Home leads with Go For It (the owner, 2026-11-16): its card starts or resumes a run */
   await page.click('.logo');
   const hg = await page.evaluate(() => ({ first: document.querySelector('#vHome .modes .mode').id, t: document.getElementById('hGoT').textContent }));

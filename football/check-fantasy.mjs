@@ -1751,8 +1751,8 @@ console.log('\nA WHOLE ENTRY, DRIVEN');
     before.length > 0 && before.join('|') === after.join('|'),
     before.join(', ') + '  ->  ' + after.join(', '));
 
-  /* Fill the rest. THIS IS A FREE ACCOUNT, SO THAT IS THREE: Pro gets five, and the walk
-     in the next section is the Pro one. */
+  /* Fill the rest. THREE, which is everybody's count, Pro's included (the owner's call,
+     2026-12-05). */
   const FREE = 3;
   for (let c = 1; c < FREE; c++) {
     await page.waitForSelector('#s-draft.on', { timeout: 10000 });
@@ -1768,8 +1768,8 @@ console.log('\nA WHOLE ENTRY, DRIVEN');
     const a = el && el.querySelector('a');
     return { shown: !!el && !el.hidden, href: a && a.getAttribute('href') };
   });
-  ok('  and the screen says Pro gets five, with a way to the store',
-    pro.shown && pro.href === '/football/#pro', JSON.stringify(pro));
+  ok('  and the screen sells no extra drafts (Pro buys none, the owner\'s call 2026-12-05)',
+    !pro.shown, JSON.stringify(pro));
 
   /*
    * THE TOTAL HAS TO BE CHECKABLE AGAINST THE SIX FIGURES PRINTED UNDER IT, which is the
@@ -1973,7 +1973,7 @@ for (const [label, server, want] of [
  * That is the boss battle's call box arriving at a different screen, and the same rule:
  * measure the deepest real case, against a PHONE rather than against the harness's window.
  */
-console.log('\nTHREE DRAFTS FOR A FREE ACCOUNT, FIVE FOR PRO');
+console.log('\nTHREE DRAFTS FOR EVERY ACCOUNT, PRO INCLUDED');
 {
   const KEY = `ps_fantasy_${POOL.season}_w${POOL.week}`;
   const tile = async (who, storage) => {
@@ -1988,9 +1988,9 @@ console.log('\nTHREE DRAFTS FOR A FREE ACCOUNT, FIVE FOR PRO');
   };
   const free = await tile(TESTER);
   ok('a free account gets three', free.tile === '0 of 3', free.tile);
-  ok('  and the home screen says Pro gets five', /Pro gets five/.test(free.step), free.step);
+  ok('  and the home screen never says Pro gets more', !/Pro gets/.test(free.step), free.step);
   const pro = await tile({ ...TESTER, pro: true });
-  ok('a Pro account gets five', pro.tile === '0 of 5', pro.tile);
+  ok('a Pro account gets three too: Pro buys no draws in a prize contest', pro.tile === '0 of 3', pro.tile);
   /* AN UNKNOWN ANSWER IS FREE. Read the other way, a dropped request would hand out the
      paid edge in a prize competition. */
   const down = await tile({ ...TESTER, pro: 'error' });
@@ -2008,17 +2008,17 @@ console.log('\nTHREE DRAFTS FOR A FREE ACCOUNT, FIVE FOR PRO');
 console.log('\nA REFUSAL IS ON THE SCREEN AT THE MOMENT IT IS SAID');
 {
   const { page, boom } = await openPage(browser, FANTASY,
-    /* PRO, because five lineups is the deepest this screen gets and that is what the
+    /* Three lineups, the deepest this screen gets for anybody, and that is what the
        refusal has to stay on screen under. */
     { who: { ...TESTER, pro: true }, at: BEFORE,
       server: { submit: 'that lineup is over the cap' } });
   await page.waitForSelector('#s-home.on', { timeout: 15000 });
   await page.click('#b-draft');
-  for (let c = 0; c < D.CHANCES; c++) {
+  for (let c = 0; c < 3; c++) {
     await page.waitForSelector('#s-draft.on', { timeout: 10000 });
     for (let i = 0; i < D.SLOTS.length; i++) await signOne(page, i);
     await page.waitForSelector('#s-review.on', { timeout: 10000 });
-    if (c < D.CHANCES - 1) await page.click('#b-more');
+    if (c < 3 - 1) await page.click('#b-more');
   }
   await page.locator('#r-five .lineup').first().click();
   await page.click('#b-submit');
