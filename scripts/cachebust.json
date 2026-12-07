@@ -24,6 +24,10 @@
       "v": "1",
       "sha": "9c6a7e1575b377f0"
     },
+    "push.js": {
+      "v": "1",
+      "sha": "c65914659acfb964"
+    },
     "engine.js": {
       "v": "18",
       "sha": "9d4e2aabd30715a6"
@@ -81,8 +85,8 @@
       "sha": "f47af376ff4c615f"
     },
     "live3d.js": {
-      "v": "8",
-      "sha": "d86834af26d7e1ae"
+      "v": "9",
+      "sha": "4490f5f327e1d2bb"
     },
     "app.js": {
       "v": "16",
@@ -124,6 +128,10 @@
       "v": "9",
       "sha": "3d9d20f7c92a8a80"
     },
+    "pushview.js": {
+      "v": "1",
+      "sha": "18f7ccc3d20ab2d3"
+    },
     "profile.js": {
       "v": "2",
       "sha": "3017d9de98a45c88"
@@ -149,18 +157,28 @@
       "sha": "730f65c38c3be65e"
     }
   },
+  "about.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    }
+  },
   "arcade/almamater/index.html": {
     "/arcade/icons.js": {
       "v": "3",
       "sha": "96ddcdb15ea90ca2"
+    },
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
     },
     "/assets/rtg-ads.js": {
       "v": "5",
       "sha": "5db35f8b2981e3a6"
     },
     "/arcade/tokens.js": {
-      "v": "16",
-      "sha": "3c874919febd70aa"
+      "v": "17",
+      "sha": "e38da79f72d7859f"
     },
     "/arcade/metrics.js": {
       "v": "3",
@@ -183,16 +201,16 @@
       "sha": "a6e29b6b7f7c1e3d"
     },
     "/arcade/awards.js": {
-      "v": "4",
-      "sha": "c04d30537df36ba9"
+      "v": "5",
+      "sha": "9a344b03aab6f1cb"
     },
     "/arcade/supplement.js": {
       "v": "6",
       "sha": "549a479b48a6c6e2"
     },
     "/arcade/primary.js": {
-      "v": "93",
-      "sha": "461bf924840f5fb7"
+      "v": "97",
+      "sha": "c4239d887337612e"
     },
     "/arcade/franchise.js": {
       "v": "1",
@@ -291,8 +309,8 @@
       "sha": "c71a149f3b8da69e"
     },
     "/arcade/mycard.js": {
-      "v": "14",
-      "sha": "53833ada3258fca2"
+      "v": "15",
+      "sha": "02b488326eca20dd"
     },
     "/arcade/topbanner.js": {
       "v": "11",
@@ -327,8 +345,8 @@
       "sha": "fa1bc6fdf5eef6ac"
     },
     "/arcade/pregame.js": {
-      "v": "29",
-      "sha": "f81423d00da12af8"
+      "v": "30",
+      "sha": "3e7450ed565916c6"
     },
     "/arcade/howto.js": {
       "v": "26",
@@ -357,8 +375,8 @@
       "sha": "51637c7e8598cb9d"
     },
     "/arcade/tokens.js": {
-      "v": "16",
-      "sha": "3c874919febd70aa"
+      "v": "17",
+      "sha": "e38da79f72d7859f"
     },
     "/arcade/day.js": {
       "v": "4",
@@ -381,8 +399,8 @@
       "sha": "c71a149f3b8da69e"
     },
     "/arcade/mycard.js": {
-      "v": "14",
-      "sha": "53833ada3258fca2"
+      "v": "15",
+      "sha": "02b488326eca20dd"
     },
     "/arcade/topbanner.js": {
       "v": "11",
@@ -414,13 +432,17 @@
       "v": "3",
       "sha": "96ddcdb15ea90ca2"
     },
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    },
     "/assets/rtg-ads.js": {
       "v": "5",
       "sha": "5db35f8b2981e3a6"
     },
     "/arcade/tokens.js": {
-      "v": "16",
-      "sha": "3c874919febd70aa"
+      "v": "17",
+      "sha": "e38da79f72d7859f"
     },
     "/arcade/metrics.js": {
       "v": "3",
@@ -443,16 +465,16 @@
       "sha": "a6e29b6b7f7c1e3d"
     },
     "/arcade/awards.js": {
-      "v": "4",
-      "sha": "c04d30537df36ba9"
+      "v": "5",
+      "sha": "9a344b03aab6f1cb"
     },
     "/arcade/supplement.js": {
       "v": "6",
       "sha": "549a479b48a6c6e2"
     },
     "/arcade/primary.js": {
-      "v": "93",
-      "sha": "461bf924840f5fb7"
+      "v": "97",
+      "sha": "c4239d887337612e"
     },
     "/arcade/franchise.js": {
       "v": "1",
@@ -543,8 +565,8 @@
       "sha": "c71a149f3b8da69e"
     },
     "/arcade/mycard.js": {
-      "v": "14",
-      "sha": "53833ada3258fca2"
+      "v": "15",
+      "sha": "02b488326eca20dd"
     },
     "/arcade/topbanner.js": {
       "v": "11",
@@ -579,8 +601,8 @@
       "sha": "fa1bc6fdf5eef6ac"
     },
     "/arcade/pregame.js": {
-      "v": "29",
-      "sha": "f81423d00da12af8"
+      "v": "30",
+      "sha": "3e7450ed565916c6"
     },
     "/arcade/howto.js": {
       "v": "26",
@@ -596,13 +618,17 @@
     }
   },
   "arcade/chain/index.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    },
     "/assets/rtg-ads.js": {
       "v": "5",
       "sha": "5db35f8b2981e3a6"
     },
     "/arcade/tokens.js": {
-      "v": "16",
-      "sha": "3c874919febd70aa"
+      "v": "17",
+      "sha": "e38da79f72d7859f"
     },
     "/arcade/metrics.js": {
       "v": "3",
@@ -677,8 +703,8 @@
       "sha": "fa1bc6fdf5eef6ac"
     },
     "/arcade/pregame.js": {
-      "v": "29",
-      "sha": "f81423d00da12af8"
+      "v": "30",
+      "sha": "3e7450ed565916c6"
     },
     "/arcade/funnel.js": {
       "v": "16",
@@ -709,8 +735,8 @@
       "sha": "c51a588b3f3d2559"
     },
     "/arcade/teammates.js": {
-      "v": "94",
-      "sha": "e78e92699874260c"
+      "v": "98",
+      "sha": "d450231396b880e4"
     },
     "/arcade/livecheck.js": {
       "v": "11",
@@ -734,13 +760,17 @@
       "v": "3",
       "sha": "96ddcdb15ea90ca2"
     },
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    },
     "/assets/rtg-ads.js": {
       "v": "5",
       "sha": "5db35f8b2981e3a6"
     },
     "/arcade/tokens.js": {
-      "v": "16",
-      "sha": "3c874919febd70aa"
+      "v": "17",
+      "sha": "e38da79f72d7859f"
     },
     "/arcade/metrics.js": {
       "v": "3",
@@ -767,8 +797,8 @@
       "sha": "a6e29b6b7f7c1e3d"
     },
     "/arcade/awards.js": {
-      "v": "4",
-      "sha": "c04d30537df36ba9"
+      "v": "5",
+      "sha": "9a344b03aab6f1cb"
     },
     "/arcade/supplement.js": {
       "v": "6",
@@ -779,8 +809,8 @@
       "sha": "d1c6424bc81b200b"
     },
     "/arcade/primary.js": {
-      "v": "93",
-      "sha": "461bf924840f5fb7"
+      "v": "97",
+      "sha": "c4239d887337612e"
     },
     "/arcade/franchise.js": {
       "v": "1",
@@ -875,8 +905,8 @@
       "sha": "c71a149f3b8da69e"
     },
     "/arcade/mycard.js": {
-      "v": "14",
-      "sha": "53833ada3258fca2"
+      "v": "15",
+      "sha": "02b488326eca20dd"
     },
     "/arcade/topbanner.js": {
       "v": "11",
@@ -911,8 +941,8 @@
       "sha": "fa1bc6fdf5eef6ac"
     },
     "/arcade/pregame.js": {
-      "v": "29",
-      "sha": "f81423d00da12af8"
+      "v": "30",
+      "sha": "3e7450ed565916c6"
     },
     "/arcade/howto.js": {
       "v": "26",
@@ -924,13 +954,17 @@
       "v": "3",
       "sha": "96ddcdb15ea90ca2"
     },
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    },
     "/assets/rtg-ads.js": {
       "v": "5",
       "sha": "5db35f8b2981e3a6"
     },
     "/arcade/tokens.js": {
-      "v": "16",
-      "sha": "3c874919febd70aa"
+      "v": "17",
+      "sha": "e38da79f72d7859f"
     },
     "/arcade/metrics.js": {
       "v": "3",
@@ -953,8 +987,8 @@
       "sha": "a6e29b6b7f7c1e3d"
     },
     "/arcade/awards.js": {
-      "v": "4",
-      "sha": "c04d30537df36ba9"
+      "v": "5",
+      "sha": "9a344b03aab6f1cb"
     },
     "/arcade/supplement.js": {
       "v": "6",
@@ -965,8 +999,8 @@
       "sha": "d1c6424bc81b200b"
     },
     "/arcade/primary.js": {
-      "v": "93",
-      "sha": "461bf924840f5fb7"
+      "v": "97",
+      "sha": "c4239d887337612e"
     },
     "/arcade/franchise.js": {
       "v": "1",
@@ -1061,8 +1095,8 @@
       "sha": "c71a149f3b8da69e"
     },
     "/arcade/mycard.js": {
-      "v": "14",
-      "sha": "53833ada3258fca2"
+      "v": "15",
+      "sha": "02b488326eca20dd"
     },
     "/arcade/topbanner.js": {
       "v": "11",
@@ -1097,8 +1131,8 @@
       "sha": "fa1bc6fdf5eef6ac"
     },
     "/arcade/pregame.js": {
-      "v": "29",
-      "sha": "f81423d00da12af8"
+      "v": "30",
+      "sha": "3e7450ed565916c6"
     },
     "/arcade/howto.js": {
       "v": "26",
@@ -1114,13 +1148,17 @@
       "v": "3",
       "sha": "96ddcdb15ea90ca2"
     },
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    },
     "/assets/rtg-ads.js": {
       "v": "5",
       "sha": "5db35f8b2981e3a6"
     },
     "/arcade/tokens.js": {
-      "v": "16",
-      "sha": "3c874919febd70aa"
+      "v": "17",
+      "sha": "e38da79f72d7859f"
     },
     "/arcade/metrics.js": {
       "v": "3",
@@ -1139,12 +1177,12 @@
       "sha": "a6e29b6b7f7c1e3d"
     },
     "/arcade/awards.js": {
-      "v": "4",
-      "sha": "c04d30537df36ba9"
+      "v": "5",
+      "sha": "9a344b03aab6f1cb"
     },
     "/arcade/primary.js": {
-      "v": "93",
-      "sha": "461bf924840f5fb7"
+      "v": "97",
+      "sha": "c4239d887337612e"
     },
     "/arcade/franchise.js": {
       "v": "1",
@@ -1163,8 +1201,8 @@
       "sha": "8eb403844838a3f1"
     },
     "/arcade/jerseys.js": {
-      "v": "93",
-      "sha": "dd576b2bc830232b"
+      "v": "97",
+      "sha": "496ffb691e09632a"
     },
     "/arcade/stats.js": {
       "v": "4",
@@ -1203,8 +1241,8 @@
       "sha": "c71a149f3b8da69e"
     },
     "/arcade/mycard.js": {
-      "v": "14",
-      "sha": "53833ada3258fca2"
+      "v": "15",
+      "sha": "02b488326eca20dd"
     },
     "/arcade/topbanner.js": {
       "v": "11",
@@ -1251,8 +1289,8 @@
       "sha": "fa1bc6fdf5eef6ac"
     },
     "/arcade/pregame.js": {
-      "v": "29",
-      "sha": "f81423d00da12af8"
+      "v": "30",
+      "sha": "3e7450ed565916c6"
     },
     "/arcade/resultstats.js": {
       "v": "4",
@@ -1281,12 +1319,16 @@
       "sha": "51637c7e8598cb9d"
     },
     "/arcade/tokens.js": {
-      "v": "16",
-      "sha": "3c874919febd70aa"
+      "v": "17",
+      "sha": "e38da79f72d7859f"
     },
     "/arcade/metrics.js": {
       "v": "3",
       "sha": "d37ab08269df2f39"
+    },
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
     },
     "/assets/rtg-ads.js": {
       "v": "5",
@@ -1313,8 +1355,8 @@
       "sha": "c71a149f3b8da69e"
     },
     "/arcade/mycard.js": {
-      "v": "14",
-      "sha": "53833ada3258fca2"
+      "v": "15",
+      "sha": "02b488326eca20dd"
     },
     "/arcade/topbanner.js": {
       "v": "11",
@@ -1355,8 +1397,8 @@
       "sha": "51637c7e8598cb9d"
     },
     "/arcade/tokens.js": {
-      "v": "16",
-      "sha": "3c874919febd70aa"
+      "v": "17",
+      "sha": "e38da79f72d7859f"
     },
     "/arcade/day.js": {
       "v": "4",
@@ -1384,13 +1426,17 @@
       "v": "3",
       "sha": "96ddcdb15ea90ca2"
     },
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    },
     "/assets/rtg-ads.js": {
       "v": "5",
       "sha": "5db35f8b2981e3a6"
     },
     "/arcade/tokens.js": {
-      "v": "16",
-      "sha": "3c874919febd70aa"
+      "v": "17",
+      "sha": "e38da79f72d7859f"
     },
     "/arcade/metrics.js": {
       "v": "3",
@@ -1413,16 +1459,16 @@
       "sha": "a6e29b6b7f7c1e3d"
     },
     "/arcade/awards.js": {
-      "v": "4",
-      "sha": "c04d30537df36ba9"
+      "v": "5",
+      "sha": "9a344b03aab6f1cb"
     },
     "/arcade/supplement.js": {
       "v": "6",
       "sha": "549a479b48a6c6e2"
     },
     "/arcade/primary.js": {
-      "v": "93",
-      "sha": "461bf924840f5fb7"
+      "v": "97",
+      "sha": "c4239d887337612e"
     },
     "/arcade/franchise.js": {
       "v": "1",
@@ -1505,8 +1551,8 @@
       "sha": "c71a149f3b8da69e"
     },
     "/arcade/mycard.js": {
-      "v": "14",
-      "sha": "53833ada3258fca2"
+      "v": "15",
+      "sha": "02b488326eca20dd"
     },
     "/arcade/topbanner.js": {
       "v": "11",
@@ -1541,8 +1587,8 @@
       "sha": "fa1bc6fdf5eef6ac"
     },
     "/arcade/pregame.js": {
-      "v": "29",
-      "sha": "f81423d00da12af8"
+      "v": "30",
+      "sha": "3e7450ed565916c6"
     },
     "/arcade/howto.js": {
       "v": "26",
@@ -1554,13 +1600,17 @@
       "v": "3",
       "sha": "96ddcdb15ea90ca2"
     },
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    },
     "/assets/rtg-ads.js": {
       "v": "5",
       "sha": "5db35f8b2981e3a6"
     },
     "/arcade/tokens.js": {
-      "v": "16",
-      "sha": "3c874919febd70aa"
+      "v": "17",
+      "sha": "e38da79f72d7859f"
     },
     "/arcade/metrics.js": {
       "v": "3",
@@ -1583,16 +1633,16 @@
       "sha": "a6e29b6b7f7c1e3d"
     },
     "/arcade/awards.js": {
-      "v": "4",
-      "sha": "c04d30537df36ba9"
+      "v": "5",
+      "sha": "9a344b03aab6f1cb"
     },
     "/arcade/supplement.js": {
       "v": "6",
       "sha": "549a479b48a6c6e2"
     },
     "/arcade/primary.js": {
-      "v": "93",
-      "sha": "461bf924840f5fb7"
+      "v": "97",
+      "sha": "c4239d887337612e"
     },
     "/arcade/franchise.js": {
       "v": "1",
@@ -1675,8 +1725,8 @@
       "sha": "c71a149f3b8da69e"
     },
     "/arcade/mycard.js": {
-      "v": "14",
-      "sha": "53833ada3258fca2"
+      "v": "15",
+      "sha": "02b488326eca20dd"
     },
     "/arcade/topbanner.js": {
       "v": "11",
@@ -1711,8 +1761,8 @@
       "sha": "fa1bc6fdf5eef6ac"
     },
     "/arcade/pregame.js": {
-      "v": "29",
-      "sha": "f81423d00da12af8"
+      "v": "30",
+      "sha": "3e7450ed565916c6"
     },
     "/arcade/howto.js": {
       "v": "26",
@@ -1728,13 +1778,17 @@
       "v": "3",
       "sha": "96ddcdb15ea90ca2"
     },
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    },
     "/assets/rtg-ads.js": {
       "v": "5",
       "sha": "5db35f8b2981e3a6"
     },
     "/arcade/tokens.js": {
-      "v": "16",
-      "sha": "3c874919febd70aa"
+      "v": "17",
+      "sha": "e38da79f72d7859f"
     },
     "/arcade/metrics.js": {
       "v": "3",
@@ -1757,16 +1811,16 @@
       "sha": "a6e29b6b7f7c1e3d"
     },
     "/arcade/awards.js": {
-      "v": "4",
-      "sha": "c04d30537df36ba9"
+      "v": "5",
+      "sha": "9a344b03aab6f1cb"
     },
     "/arcade/supplement.js": {
       "v": "6",
       "sha": "549a479b48a6c6e2"
     },
     "/arcade/primary.js": {
-      "v": "93",
-      "sha": "461bf924840f5fb7"
+      "v": "97",
+      "sha": "c4239d887337612e"
     },
     "/arcade/franchise.js": {
       "v": "1",
@@ -1853,8 +1907,8 @@
       "sha": "c71a149f3b8da69e"
     },
     "/arcade/mycard.js": {
-      "v": "14",
-      "sha": "53833ada3258fca2"
+      "v": "15",
+      "sha": "02b488326eca20dd"
     },
     "/arcade/topbanner.js": {
       "v": "11",
@@ -1889,8 +1943,8 @@
       "sha": "fa1bc6fdf5eef6ac"
     },
     "/arcade/pregame.js": {
-      "v": "29",
-      "sha": "f81423d00da12af8"
+      "v": "30",
+      "sha": "3e7450ed565916c6"
     },
     "/arcade/howto.js": {
       "v": "26",
@@ -1898,13 +1952,17 @@
     }
   },
   "arcade/rollcall/index.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    },
     "/assets/rtg-ads.js": {
       "v": "5",
       "sha": "5db35f8b2981e3a6"
     },
     "/arcade/tokens.js": {
-      "v": "16",
-      "sha": "3c874919febd70aa"
+      "v": "17",
+      "sha": "e38da79f72d7859f"
     },
     "/arcade/metrics.js": {
       "v": "3",
@@ -1983,8 +2041,8 @@
       "sha": "fa1bc6fdf5eef6ac"
     },
     "/arcade/pregame.js": {
-      "v": "29",
-      "sha": "f81423d00da12af8"
+      "v": "30",
+      "sha": "3e7450ed565916c6"
     },
     "/arcade/funnel.js": {
       "v": "16",
@@ -2015,8 +2073,8 @@
       "sha": "c51a588b3f3d2559"
     },
     "/arcade/teammates.js": {
-      "v": "94",
-      "sha": "e78e92699874260c"
+      "v": "98",
+      "sha": "d450231396b880e4"
     },
     "/arcade/livecheck.js": {
       "v": "11",
@@ -2036,13 +2094,17 @@
     }
   },
   "arcade/sportegories/index.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    },
     "/assets/rtg-ads.js": {
       "v": "5",
       "sha": "5db35f8b2981e3a6"
     },
     "/arcade/tokens.js": {
-      "v": "16",
-      "sha": "3c874919febd70aa"
+      "v": "17",
+      "sha": "e38da79f72d7859f"
     },
     "/arcade/metrics.js": {
       "v": "3",
@@ -2113,8 +2175,8 @@
       "sha": "fa1bc6fdf5eef6ac"
     },
     "/arcade/pregame.js": {
-      "v": "29",
-      "sha": "f81423d00da12af8"
+      "v": "30",
+      "sha": "3e7450ed565916c6"
     },
     "/arcade/result.js": {
       "v": "2",
@@ -2149,8 +2211,8 @@
       "sha": "03d8031903bed591"
     },
     "/arcade/sportegories-data.js": {
-      "v": "80",
-      "sha": "5ce80e74bd7f662f"
+      "v": "84",
+      "sha": "4218d41902ddcbaf"
     },
     "/arcade/type.js": {
       "v": "6",
@@ -2174,13 +2236,17 @@
       "v": "3",
       "sha": "96ddcdb15ea90ca2"
     },
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    },
     "/assets/rtg-ads.js": {
       "v": "5",
       "sha": "5db35f8b2981e3a6"
     },
     "/arcade/tokens.js": {
-      "v": "16",
-      "sha": "3c874919febd70aa"
+      "v": "17",
+      "sha": "e38da79f72d7859f"
     },
     "/arcade/metrics.js": {
       "v": "3",
@@ -2203,16 +2269,16 @@
       "sha": "a6e29b6b7f7c1e3d"
     },
     "/arcade/awards.js": {
-      "v": "4",
-      "sha": "c04d30537df36ba9"
+      "v": "5",
+      "sha": "9a344b03aab6f1cb"
     },
     "/arcade/supplement.js": {
       "v": "6",
       "sha": "549a479b48a6c6e2"
     },
     "/arcade/primary.js": {
-      "v": "93",
-      "sha": "461bf924840f5fb7"
+      "v": "97",
+      "sha": "c4239d887337612e"
     },
     "/arcade/franchise.js": {
       "v": "1",
@@ -2235,8 +2301,8 @@
       "sha": "8eb403844838a3f1"
     },
     "/arcade/jerseys.js": {
-      "v": "93",
-      "sha": "dd576b2bc830232b"
+      "v": "97",
+      "sha": "496ffb691e09632a"
     },
     "/arcade/teamcolors.js": {
       "v": "2",
@@ -2307,8 +2373,8 @@
       "sha": "c71a149f3b8da69e"
     },
     "/arcade/mycard.js": {
-      "v": "14",
-      "sha": "53833ada3258fca2"
+      "v": "15",
+      "sha": "02b488326eca20dd"
     },
     "/arcade/topbanner.js": {
       "v": "11",
@@ -2343,8 +2409,8 @@
       "sha": "fa1bc6fdf5eef6ac"
     },
     "/arcade/pregame.js": {
-      "v": "29",
-      "sha": "f81423d00da12af8"
+      "v": "30",
+      "sha": "3e7450ed565916c6"
     },
     "/arcade/howto.js": {
       "v": "26",
@@ -2369,11 +2435,21 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "29",
-      "sha": "966a1d1543d02fb1"
+      "v": "62",
+      "sha": "986b60c4f6d2b235"
+    }
+  },
+  "baseball/how-to-play.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
     }
   },
   "baseball/index.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    },
     "/assets/rtg-ads.js": {
       "v": "5",
       "sha": "5db35f8b2981e3a6"
@@ -2424,6 +2500,10 @@
     }
   },
   "cfb/commish/index.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    },
     "/assets/store.js": {
       "v": "23",
       "sha": "733a0836581de9eb"
@@ -2559,8 +2639,12 @@
   },
   "cfb/fantasy/index.html": {
     "/football/fantasy/skin.js": {
-      "v": "1",
-      "sha": "8211beb1a8c09cc1"
+      "v": "2",
+      "sha": "841f662a422b78b3"
+    },
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
     },
     "/assets/rtg-ads.js": {
       "v": "5",
@@ -2575,15 +2659,25 @@
       "sha": "a52a3937e36e0f9d"
     },
     "/football/fantasy/draft.js": {
-      "v": "5",
-      "sha": "a539847ded8a1ba6"
+      "v": "6",
+      "sha": "3e57551fd8ce9f6e"
     },
     "/football/fantasy/entries.js": {
       "v": "10",
       "sha": "dd8cc0d912efc44f"
     }
   },
+  "cfb/how-to-play.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    }
+  },
   "cfb/index.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    },
     "engine.js": {
       "v": "36",
       "sha": "24d34bfe4cbd5e31"
@@ -2648,9 +2742,19 @@
       "v": "4",
       "sha": "d19df33aadff5118"
     },
+    "/arcade/todaycard.js": {
+      "v": "1",
+      "sha": "79c3a57754cdf147"
+    },
     "data/cfb_rankings.json": {
       "v": "9",
       "sha": "a7aee657b01c3630"
+    }
+  },
+  "contact.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
     }
   },
   "course/index.html": {
@@ -2663,14 +2767,24 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "76",
-      "sha": "68ae321730ea53db"
+      "v": "97",
+      "sha": "c19712de90d6066f"
+    }
+  },
+  "disclaimer.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
     }
   },
   "football/fantasy/index.html": {
     "/football/fantasy/skin.js": {
-      "v": "1",
-      "sha": "8211beb1a8c09cc1"
+      "v": "2",
+      "sha": "841f662a422b78b3"
+    },
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
     },
     "/assets/rtg-ads.js": {
       "v": "5",
@@ -2689,15 +2803,25 @@
       "sha": "a52a3937e36e0f9d"
     },
     "draft.js": {
-      "v": "5",
-      "sha": "a539847ded8a1ba6"
+      "v": "6",
+      "sha": "3e57551fd8ce9f6e"
     },
     "entries.js": {
       "v": "10",
       "sha": "dd8cc0d912efc44f"
     }
   },
+  "football/how-to-play.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    }
+  },
   "football/index.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    },
     "engine.js": {
       "v": "102",
       "sha": "f42f3c6833f06f11"
@@ -2766,6 +2890,10 @@
       "v": "9",
       "sha": "e24f933c3f024fd0"
     },
+    "/arcade/todaycard.js": {
+      "v": "1",
+      "sha": "79c3a57754cdf147"
+    },
     "data/defender_seasons.json": {
       "v": "1",
       "sha": "71a1c259bf762e41"
@@ -2817,6 +2945,12 @@
     "/arcade/auth.js": {
       "v": "4",
       "sha": "c71a149f3b8da69e"
+    }
+  },
+  "golf/how-to-play.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
     }
   },
   "golf/index.html": {
@@ -2985,16 +3119,104 @@
       "sha": "3be4d90ce0bc4423"
     },
     "golfer3d.js": {
-      "v": "47",
-      "sha": "c23c68aef1258738"
+      "v": "49",
+      "sha": "b4922e81d61afa8a"
     },
     "tracer3d.js": {
       "v": "2",
       "sha": "f7a56d5883d63d55"
     },
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    },
     "/assets/rtg-ads.js": {
       "v": "5",
       "sha": "5db35f8b2981e3a6"
+    }
+  },
+  "golf/privacy.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    }
+  },
+  "golf/terms.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    }
+  },
+  "guides/arcade-free-daily-puzzles.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    }
+  },
+  "guides/college-football-commissioner-mode.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    }
+  },
+  "guides/college-football-nil-budget.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    }
+  },
+  "guides/football-full-team-run.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    }
+  },
+  "guides/index.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    }
+  },
+  "guides/perfect-season-salary-cap.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    }
+  },
+  "guides/putt-putt-off-the-trail.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    }
+  },
+  "guides/putt-putt-stars-lives-worlds.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    }
+  },
+  "guides/run-the-diamond-best-eras.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    }
+  },
+  "guides/run-the-diamond-pitching-staff.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    }
+  },
+  "guides/run-the-pitch-world-cup-xi.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    }
+  },
+  "guides/run-the-tour-golfer.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
     }
   },
   "hoops/design/style-guide.html": {
@@ -3192,6 +3414,10 @@
     }
   },
   "index.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    },
     "/assets/rtg-ads.js": {
       "v": "5",
       "sha": "5db35f8b2981e3a6"
@@ -3221,6 +3447,18 @@
     "main.js": {
       "v": "3",
       "sha": "834fcd81fc0e32fd"
+    }
+  },
+  "privacy-choices.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    }
+  },
+  "privacy.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
     }
   },
   "setlist/index.html": {
@@ -3258,6 +3496,10 @@
     }
   },
   "shut-the-door/index.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    },
     "/assets/rtg-ads.js": {
       "v": "5",
       "sha": "5db35f8b2981e3a6"
@@ -3437,7 +3679,29 @@
       "sha": "368a4b38aad57e57"
     }
   },
+  "soccer/about.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    }
+  },
+  "soccer/contact.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    }
+  },
+  "soccer/how-to-play.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    }
+  },
   "soccer/index.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    },
     "/assets/rtg-ads.js": {
       "v": "5",
       "sha": "5db35f8b2981e3a6"
@@ -3453,6 +3717,18 @@
     "/soccer/club.js": {
       "v": "3",
       "sha": "85c5e5de0834f573"
+    }
+  },
+  "soccer/privacy.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    }
+  },
+  "terms.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
     }
   },
   "wrestling/booking/index.html": {
@@ -3515,28 +3791,36 @@
   },
   "bar/main.js": {
     "config.js": {
-      "v": "15",
-      "sha": "df8b09fa565a2b1c"
+      "v": "28",
+      "sha": "f786c4b965e9af1f"
     },
     "map.js": {
-      "v": "4",
-      "sha": "926bd3278dac2b55"
+      "v": "14",
+      "sha": "19bae329a5310b1a"
+    },
+    "snap.js": {
+      "v": "19",
+      "sha": "448381bc4a9d94a0"
     },
     "sim.js": {
-      "v": "14",
-      "sha": "b26da01968101c14"
+      "v": "28",
+      "sha": "295713d2a20bfb9c"
+    },
+    "icons.js": {
+      "v": "1",
+      "sha": "cb8901e25962eae0"
     },
     "bot.js": {
-      "v": "12",
-      "sha": "afe4fab6231b2b89"
+      "v": "26",
+      "sha": "abb351184a0060f3"
     },
     "store.js": {
-      "v": "6",
-      "sha": "3000a17355f5662c"
+      "v": "20",
+      "sha": "64afde4f66bee90e"
     },
     "render.js": {
-      "v": "15",
-      "sha": "b190545ad0bf011c"
+      "v": "45",
+      "sha": "536538ae35c3015f"
     },
     "sound.js": {
       "v": "2",
@@ -3545,28 +3829,28 @@
   },
   "course/main.js": {
     "config.js": {
-      "v": "31",
-      "sha": "9c99417730907338"
+      "v": "41",
+      "sha": "c2324b53146962c8"
     },
     "map.js": {
-      "v": "14",
-      "sha": "fed369ace1f8c55b"
+      "v": "16",
+      "sha": "43434718e578a622"
     },
     "sim.js": {
-      "v": "37",
-      "sha": "a5901166cb789c9a"
+      "v": "46",
+      "sha": "4d211d518b5206bf"
     },
     "shot.js": {
       "v": "2",
       "sha": "4a0385f3282b0338"
     },
     "bot.js": {
-      "v": "32",
-      "sha": "f38017bb34c36e11"
+      "v": "41",
+      "sha": "b0b5597c538eebf7"
     },
     "store.js": {
-      "v": "34",
-      "sha": "2431c04631d61878"
+      "v": "43",
+      "sha": "027568175636ffec"
     },
     "analytics.js": {
       "v": "1",
@@ -3577,8 +3861,8 @@
       "sha": "2987d27952084469"
     },
     "render.js": {
-      "v": "50",
-      "sha": "f6f3aed62bd0a897"
+      "v": "58",
+      "sha": "b44a8418b1853cb1"
     },
     "story.js": {
       "v": "7",
@@ -3673,48 +3957,74 @@
       "sha": "ae2875ec287a6b01"
     }
   },
+  "bar/snap.js": {
+    "people.js": {
+      "v": "21",
+      "sha": "69b4223623e68ca8"
+    },
+    "look.js": {
+      "v": "3",
+      "sha": "bbc407f1413ead74"
+    },
+    "room.js": {
+      "v": "18",
+      "sha": "04605b1a1b4e01cb"
+    },
+    "render.js": {
+      "v": "45",
+      "sha": "536538ae35c3015f"
+    }
+  },
   "bar/sim.js": {
     "rng.js": {
       "v": "1",
       "sha": "05b6dc34802972e9"
     },
     "map.js": {
-      "v": "4",
-      "sha": "926bd3278dac2b55"
+      "v": "14",
+      "sha": "19bae329a5310b1a"
     }
   },
   "bar/bot.js": {
     "sim.js": {
-      "v": "14",
-      "sha": "b26da01968101c14"
+      "v": "28",
+      "sha": "295713d2a20bfb9c"
     }
   },
   "bar/store.js": {
     "sim.js": {
-      "v": "14",
-      "sha": "b26da01968101c14"
+      "v": "28",
+      "sha": "295713d2a20bfb9c"
     }
   },
   "bar/render.js": {
     "room.js": {
-      "v": "6",
-      "sha": "da0568aed4f66726"
+      "v": "18",
+      "sha": "04605b1a1b4e01cb"
     },
     "people.js": {
-      "v": "3",
-      "sha": "2a3857de9e69ec3c"
+      "v": "21",
+      "sha": "69b4223623e68ca8"
     },
     "pov.js": {
-      "v": "12",
-      "sha": "eca0293c1b902723"
+      "v": "40",
+      "sha": "a7cb546e49d03b69"
+    },
+    "bottles.js": {
+      "v": "1",
+      "sha": "0ba0b6eec6d603f2"
     },
     "look.js": {
-      "v": "2",
-      "sha": "04b59e8528027f00"
+      "v": "3",
+      "sha": "bbc407f1413ead74"
     },
     "map.js": {
-      "v": "4",
-      "sha": "926bd3278dac2b55"
+      "v": "14",
+      "sha": "19bae329a5310b1a"
+    },
+    "sim.js": {
+      "v": "28",
+      "sha": "295713d2a20bfb9c"
     }
   },
   "course/sim.js": {
@@ -3735,20 +4045,20 @@
   },
   "course/bot.js": {
     "sim.js": {
-      "v": "37",
-      "sha": "a5901166cb789c9a"
+      "v": "46",
+      "sha": "4d211d518b5206bf"
     }
   },
   "course/store.js": {
     "sim.js": {
-      "v": "37",
-      "sha": "a5901166cb789c9a"
+      "v": "46",
+      "sha": "4d211d518b5206bf"
     }
   },
   "course/render.js": {
     "land.js": {
-      "v": "5",
-      "sha": "b5decad5ca69f625"
+      "v": "6",
+      "sha": "110f4c24eea88b2c"
     }
   },
   "mythiball/proto3d/park.js": {
@@ -3825,26 +4135,30 @@
   },
   "bar/room.js": {
     "map.js": {
-      "v": "4",
-      "sha": "926bd3278dac2b55"
+      "v": "14",
+      "sha": "19bae329a5310b1a"
     },
     "look.js": {
-      "v": "2",
-      "sha": "04b59e8528027f00"
+      "v": "3",
+      "sha": "bbc407f1413ead74"
     }
   },
   "bar/pov.js": {
     "room.js": {
-      "v": "6",
-      "sha": "da0568aed4f66726"
+      "v": "18",
+      "sha": "04605b1a1b4e01cb"
     },
     "look.js": {
-      "v": "2",
-      "sha": "04b59e8528027f00"
+      "v": "3",
+      "sha": "bbc407f1413ead74"
     },
     "people.js": {
-      "v": "3",
-      "sha": "2a3857de9e69ec3c"
+      "v": "21",
+      "sha": "69b4223623e68ca8"
+    },
+    "bottles.js": {
+      "v": "1",
+      "sha": "0ba0b6eec6d603f2"
     }
   },
   "shut-the-door/3d/park.js": {

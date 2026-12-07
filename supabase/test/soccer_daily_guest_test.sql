@@ -248,4 +248,52 @@ select (:anon_rows = :owner_rows and :acct_rows = :owner_rows and :anon_guests =
   \quit 1
 \endif
 
+-- 196: account ids cannot be read or filtered on from daily_results; the board is unchanged;
+-- an account reads its own rows through the two functions. Applied twice, with 192 again after
+-- it (192 restates a table-wide grant on daily_results on a fresh database: 196 must be last).
+select count(*) as board_before from public.daily_board \gset
+\i supabase/196_soccer_daily_results_columns.sql
+\i supabase/196_soccer_daily_results_columns.sql
+do $$ begin
+  if has_column_privilege('anon', 'public.daily_results', 'user_id', 'select') or has_column_privilege('authenticated', 'public.daily_results', 'user_id', 'select')
+     or has_table_privilege('anon', 'public.daily_results', 'select') or has_table_privilege('authenticated', 'public.daily_results', 'insert, update, delete') then
+    raise exception 'a browser role can still read user_id, or write, on daily_results';
+  end if;
+  if has_function_privilege('anon', 'public.my_daily_results()', 'execute') or has_function_privilege('anon', 'public.my_daily_played(date)', 'execute')
+     or not has_function_privilege('authenticated', 'public.my_daily_results()', 'execute') then
+    raise exception 'the own-rows functions are not for accounts only';
+  end if;
+end $$;
+select user_id as some_user, date as some_date from public.daily_results order by id limit 1 \gset
+select count(*) as own_rows from public.daily_results where user_id = :'some_user' \gset
+select public.become(:'some_user');
+set role authenticated;
+select count(*) as board_acct from public.daily_board \gset
+select count(*) as mine from public.my_daily_results() \gset
+select public.my_daily_played(:'some_date') as played, public.my_daily_played(date '1999-01-01') as played_never \gset
+do $$ begin
+  begin perform user_id from public.daily_results; raise exception 'HOLE: an account read user ids';
+  exception when insufficient_privilege then null; end;
+  begin perform 1 from public.daily_results where user_id = auth.uid(); raise exception 'HOLE: an account filtered on user_id';
+  exception when insufficient_privilege then null; end;
+  begin perform * from public.daily_results; raise exception 'HOLE: an account read the whole table';
+  exception when insufficient_privilege then null; end;
+  perform id, name, overall from public.daily_results;   -- the board's columns still read
+end $$;
+set role anon;
+select count(*) as board_anon from public.daily_board \gset
+do $$ begin
+  begin perform user_id from public.daily_results; raise exception 'HOLE: anon read user ids';
+  exception when insufficient_privilege then null; end;
+  begin perform public.my_daily_results(); raise exception 'HOLE: anon called my_daily_results';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+select (:board_acct = :board_before and :board_anon = :board_before and :mine = :own_rows and :own_rows > 0 and :'played' = 't' and :'played_never' = 'f') as ok196 \gset
+\if :ok196
+\else
+  \echo 'FAIL: 196 changed the board, or an account cannot read its own Daily rows'
+  \quit 1
+\endif
+
 \echo 'soccer_daily_guest_test: all passed'

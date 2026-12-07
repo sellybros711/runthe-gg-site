@@ -35,18 +35,101 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   in: chrome taps with lacquered handles, a lacquered bar top, glass bottles and pints. Keep new pieces in it.
 - **The pour is up close** (the owner, 2026-11-30): at a tap or the speed rail the camera drops to the
   glass from the bartender's eyes. No pop-up glass at the bottom.
+  No hands or arms in it (the owner, 2026-12-03: "I don't want these type of hands to be in the game", and "minimize
+  the amount of arms and hands in this view as much as we can"). The pint stands on the drip tray under the spout,
+  the tap handle pulls itself, the bottle tips itself. The tray shows real
+  glasses: a pint with its head, a shot, a tall glass with ice, the empties, a basket of food.
+- **The people are smooth, with pixel detail painted on, built in code** (the owner, 2026-12-07: "Let's try smooth
+  maybe that will look good", after the characters built from cubes on 2026-12-05). Everyone is built in
+  `people.js`: smooth rounded bodies, and small pixel-art textures painted in code for the face, hair and clothes
+  (eyes that blink, brows and a mouth that show what they are doing, collars, buttons, laces). Nothing a guest wears has a print (the owner, 2026-12-07: "I don't like the beer shirts
+  that the customers wear"). This style is settled (2026-12-07: "This style is settled upon"). A new look is
+  painted pixels, never a new shape, so customization stays cheap. Nothing is a box (the owner, 2026-12-05: "I don't
+  want them to have block heads. Or blocky bodies", "Round the limbs a bit more"). They keep a 3D rendered look and
+  feel (2026-12-05). Still true from before
+  (2026-12-03): "Every character in the game should be unique, and have the same head size". Friendly faces, never
+  a wide stare (2026-12-04: "a little scary"). The look sets the build, height, hair, skin, eyes and clothes. The
+  rig's joints make every pose. Nothing loads.
+  A guest gets visibly drunk (the owner, 2026-12-04: "I also want the characters to get visibly drunk"): each stage
+  adds flush, heavy lids, a lean, a hiccup, then bubbles over the head (`STAGE_DRUNK` in `render.js`, `opts.drunk`
+  in `people.js`). Warm and funny, never cruel.
+- **The room is painted in big pixels** (the owner, 2026-12-07: "Yes pixel", of the room next to the pixel people). The
+  floor, walls and signs are shrunk to big pixels in a short palette with hard edges (`canvasTex` in `room.js`), and
+  furniture gets pixel boards painted in the shader (`pixelSurface` in `look.js`). Light, shadow, chrome and glass stay
+  rendered. A new painted surface goes through `canvasTex`; a new piece of furniture uses a `pixelSurface` material.
 - **What a thing needs is shown and enforced** (the owner, 2026-12-01). An event, big night or hire with
   a requirement lists it as a checklist, and the sim refuses it when one is missed. The bar's design
   (tags on every piece) sets its vibe, and the vibe sets the crowd.
 - **One big game, told as a story** (the owner, 2026-12-01). Chapters open on cheers earned and nights
   played, never on buying alone, and run on in seasons. The morning card is a sim command (`pick`), its
   cards and effects live in `config.js` (`story`), and every choice shows what it does before you pick.
+- **What you pour decides what you are** (the owner, 2026-12-03: "the type of bar you are also depends on what
+  drinks you decide to sell. Which also impacts your crowd"). Every drink fits a line (`menu.lines`), each line
+  opens with its upgrade, drink tags feed the vibe, and each crowd orders by its `orders` weights. A wine list
+  draws the wine crowd, cocktails the cocktail crowd. Charcuterie waits on the kitchen and the wine fridge.
+  A new pub still reads as a dive. `bar/test/drinks.test.mjs` holds it.
+- **Pour it right, in a clean glass** (the owner, 2026-12-03: "drink recipes that you have to follow and the better
+  you follow them (ratio of ingredients) the more you get tipped", and "a certain amount of glasses in stock").
+  Mixed drinks and cocktails follow `recipe`, and the tip follows the score. Every pour takes a clean glass, the
+  empties go to the glass washer, and the goal line says when you are about to run out. The bottles on the bar
+  are real bottle shapes and show exactly your stock (the owner: "what is in stock should actually reflect what
+  you have in stock"). `bar/test/sim.test.mjs` holds it.
+- **You recruit your staff** (the owner, 2026-12-03: "you pay recruiters to go out and look for hires, and they come back
+  with a list of employees that have different strengths and weaknesses"). After hours you pay for an ad (`advertise`):
+  a better ad brings more and better applicants (`recruit.ads`). Each has their own ratings, fee and wage, and hiring one
+  (`hire` with their place in the list) pays the fee on top. Ratings change how the hire plays (`lean`), and an older
+  hire with no ratings is an average one. `bar/test/sim.test.mjs` holds it.
+- **After hours feels like an app** (the owner, 2026-12-03, of Game Dev Story's hire screen: "this is a good layout and
+  I like it", in "our own 3D rendered graphical style", and "anything else that isn't the actual gameplay ... so it
+  feels like a real app"). Hiring is one applicant card at a time with a 3D portrait (`#hire`). Pictures of people
+  and pieces come from `snap.js`, never a second copy of a model. Every price is a pill that shows its state.
+  The night's card, the morning card, the pad card and the menu are sheets in the same style (`.card.sheet`): a
+  grab handle, a small amber line over a big title, tiles and pills, the speaker's or your portrait.
+- **You buy glasses as you grow** (the owner, 2026-12-03: "buy more glasses to raise your capacity as you expand your
+  bar"). `glasses` buys a set of one kind while the shelves have room. Every room you expand into adds room. What
+  you bought stands on the shelf over the washer.
 - **The menu is part of the layout** (`layout.menu`, `layout.stocked`), changed by the `menu` command after
   hours, so a replay pours the same drinks. Stations find their drink through the map, never by a fixed id.
+- **You take the order** (the owner, 2026-12-03: "you should have to take the person's order before seeing
+  what they want"). A guest ready to order waves (`waving(p)`); their drink shows only once you, or a hire who
+  works their seats, have been to them (`p.taken`). A regular having the same again orders the usual.
+- **You bus the seats** (the owner, 2026-12-03: "you have to clean up after the customers and bust the tables
+  until you hire more staff"). A guest who had something leaves empties (`S.mess`); nobody sits there until they
+  are cleared to the glass washer. A Barback clears everything; training (`train`) makes a hire quicker, and a trained
+  server or bartender also clears the seats they work.
+- **The home comes first** (the owner, 2026-12-03: "a home page for this game before the game"). The page opens
+  on the home: you in the bar, the counters, the pub's name on a sign, Play (Continue once a pub has a night
+  behind it), and round buttons for Look, Pubs, Learn and the account, each opening a panel over the scene. It
+  is one screen with no scrolling, in brass on walnut with a green Play (the owner, 2026-12-04: Pint Pop's
+  layout, "not how childish it looks", "Green play"). The night and the opening wait under it until Play. `?play` skips it
+  for checks. The How to play clips in `bar/howto/` are recorded from real play: no hands, no mock-ups. They
+  play only while on screen, and nothing on the home opens a guide.
+- **Three pubs an account** (the owner, 2026-12-03: "give each signed in user 3 save spaces"). `config.js`
+  `saves.slots`. Slot 1 keeps the old keys and 193's functions, so an older page still works; slots 2 and 3
+  use 194's `bar_slot_*` functions and `.s2`/`.s3` keys. A guest has one pub. Deleting a pub asks first.
+  Wardrobe and the pub's name can change on the home before the ice is in (`wear`, `rename`), and those
+  commands are kept (`store.addPre`) so the server's replay matches.
+  You see yourself while you pick (the owner, 2026-12-04: "you can't see your character when customizing"): on a
+  phone the Look panel takes the lower half and the camera frames you above it (`HOME_LOOK`). A part below the bar
+  top (build, top, legs, shoes, apron) is picked out on the open floor, head to toe (`HOME_FULL`).
+- **A wide screen is filled by the bar** (the owner, 2026-12-07: "I want the game to have a full screen desktop feel
+  to it, and the bar scene should take up the width of the screen. And if you play on a phone rotated sideways it
+  should also have a horizontal layout"). On a landscape screen the room runs across the screen with the bar at the
+  back. Every screen must work at 844x390 as well as 390x844 and 1440x900.
+- **One button a station, and you pick what to pour** (the owner, 2026-12-07: "Instead of each drink having a button, each
+  station should have a button, like taps, Fridge, cocktail ... so then the user has to select which drink to pour or
+  which ingredients to use", inspired by a pizzeria game where you build each order by hand). A station is a group of
+  lines (`menu.groups`). At the taps every beer on tap is a pick, and you pour until the tray is full or you step back.
+  At a recipe station you see every ingredient on hand (`wellOf`), pick each one, hold, then serve (`mix`): a wrong
+  ingredient costs the score. The tray grows with the bigger trays, up to 6 (`traySize`). Every drink, dish and
+  ingredient has its own picture in `icons.js` ("very clear and visually identifiable"): a new one gets a picture too.
 - **No guide opens by itself.** The goal line is part of the HUD. How it works is behind the menu.
 - **The name is Run The Pub** (the owner, 2026-12-03: "I want the game to be run the pub and I don't want to
   use bar tycoon"). Never "tycoon" in its name or copy. The place is a pub in player copy; the counter is still
   the bar. The folder, the URL `/bar` and the server's `bar_` names stay.
+- **A little more pub, not a theme** (the owner, 2026-12-03: "I don't want to go full pub theme, but I want it to
+  have a little bit more of a pub feel"). A new pub starts with warm amber neon and the old plank floor, and its
+  name hangs on a painted sign by the door. It still reads as a dive at the start (the crowd is tuned on that).
 - **The opening** (the owner, 2026-12-03): a short movie before the very first night (you grew up in the bar,
   Uncle Ray hands it to you). It is story, not a guide: once per device, Skip always there, the night waits
   under it, a bar further on never shows it. Its script is `config.js` `story.opening`; main.js stages it.

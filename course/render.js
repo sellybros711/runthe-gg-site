@@ -24,7 +24,7 @@
  *
  * World x is east and y is north; three's X is x and Z is minus y. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { createLand, tiled } from './land.js?v=5';
+import { createLand, tiled } from './land.js?v=6';
 
 /* THE ART LOADS AFTER THE GAME HAS STARTED, NOT BESIDE IT. The model loader and the packs are
    1.6 MB between them. Fetched at boot they shared the line with the game's own files and pushed
@@ -43,7 +43,6 @@ const C = {
   accent: 0xff7a1a, accentDark: 0xc85a0c, ok: 0x35c26b, warn: 0xf2c230, bad: 0xe5483b, rope: 0xcaa24a,
   skin: 0xf0c9a0, ball: 0xffffff, cart: 0xf4f1e6, mower: 0xd8402c, dark: 0x2c3540
 };
-const SHIRTS = [0x3d7fd9, 0xd94f4f, 0xe0a030, 0x8a5fd0, 0x2fa89a, 0xe07ab0].map(c => new THREE.Color(c));
 const OFF = [[-0.85, 0.75], [0.85, 0.75], [-0.85, -0.8], [0.85, -0.8]];   // a group stands two by two, a shoulder apart
 
 function shadeHex(hex, f) { const c = new THREE.Color(hex).multiplyScalar(f); return c.getHex(); }
@@ -163,7 +162,7 @@ export function createRenderer(canvas, map, cfg) {
   let hourAt = null;   // the share card's picture is taken at this hour (capture), whatever the game's clock says
   function hourOf(S) {
     if (hourAt !== null) return hourAt;
-    const sh = cfg.shift, r = sh.tick, dawn = sh.dawnS * r, open = sh.openS * r;
+    const sh = cfg.shift, r = sh.tick, dawn = (S.dawnS || sh.dawnS) * r, open = sh.openS * r;
     if (S.phase === 'after') return Math.min(20.4, sh.clockClose + (S.tick - S.afterT) / (60 * r));      // dusk falls over the first minute and a half after hours, to a bright moonlit evening you can still work in
     return S.tick < dawn ? sh.clockOpen - 1 + S.tick / dawn : sh.clockOpen + Math.min(1, (S.tick - dawn) / open) * (sh.clockClose - sh.clockOpen);
   }
@@ -252,31 +251,143 @@ export function createRenderer(canvas, map, cfg) {
      head under a cap, two arms and two legs that swing as they walk, and a club in the hands on a shot. Each
      part is one instanced mesh, so a full tee sheet is seven draw calls, and every figure casts a shadow. */
   const FIG = 120, FS = 1.05;        // FS: a person stands about a third of the clubhouse wall (the owner, 2026-11-30: people were too big)
-  /* (detail sized for this camera: a person is about 600 triangles, so a full course of golfers stays in budget) */
-  const fTorso = instanced(new THREE.CapsuleGeometry(0.36, 0.4, 3, 10), lam({}), FIG, scene);
-  const fHead = instanced(new THREE.SphereGeometry(0.4, 11, 8), lam({}), FIG, scene);
-  const fCap = instanced(new THREE.SphereGeometry(0.42, 11, 4, 0, Math.PI * 2, 0, Math.PI / 2), lam({}), FIG, scene);
-  const fBrim = instanced(new THREE.CylinderGeometry(0.3, 0.3, 0.05, 8, 1, false, -Math.PI / 2, Math.PI), lam({}), FIG, scene);
-  const fLeg = instanced(new THREE.CapsuleGeometry(0.15, 0.42, 2, 6), lam({}), FIG * 2, scene);
-  const fArm = instanced(new THREE.CapsuleGeometry(0.115, 0.4, 2, 6), lam({}), FIG * 2, scene);
-  const fClub = instanced(new THREE.CylinderGeometry(0.035, 0.035, 1.15, 6), lam({}), FIG, scene);
-  /* YOUR GOLFER'S CLOTHES (config wardrobe): the hats, glasses and vest only the player wears, one of each */
-  const gBand = instanced(new THREE.CylinderGeometry(0.43, 0.43, 0.12, 12, 1, true), lam({ side: THREE.DoubleSide }), 1, scene);
-  const gCrown = instanced(new THREE.CylinderGeometry(0.33, 0.45, 0.32, 12), lam({}), 1, scene);
-  const gTall = instanced(new THREE.CylinderGeometry(0.28, 0.36, 0.42, 10), lam({}), 1, scene);
-  const gWide = instanced(new THREE.CylinderGeometry(0.62, 0.62, 0.04, 14), lam({}), 1, scene);
-  const gShades = instanced(new THREE.BoxGeometry(0.66, 0.13, 0.05), lam({}), 1, scene);
-  const gParts = [gBand, gCrown, gTall, gWide, gShades];
-  const fParts = [fTorso, fHead, fCap, fBrim, fLeg, fArm, fClub];
-  let nFig = 0, nClub = 0;
-  const SKINS = [0xf2c9a0, 0xd9a273, 0xa9714b, 0xf6d7b8].map(c => new THREE.Color(c)), PANTS = [0x2f3b52, 0xcbb994, 0x4a5568, 0xf2efe6].map(c => new THREE.Color(c));
-  const CAPS = [0xffffff, 0xe5483b, 0x2f6fd0, 0xf2c230, 0x2c3540, 0x35c26b].map(c => new THREE.Color(c)), cClub = new THREE.Color(0xd9dee2);
-  const cHero = new THREE.Color(0xff7a1a), cHeroCap = new THREE.Color(0xfffaf0), cStaff = new THREE.Color(0x2f8a5a), cStaffCap = new THREE.Color(0x1f5c3c);
+  /* THE PARTS OF A PERSON, one instanced mesh each. A set is made twice: for the course (FIG people) and for one
+     portrait (people.portrait), so a profile picture is the same person drawn by the same code. */
+    const hsh = (s, k) => { let x = Math.imul((s | 0) * 2654435761 + k * 40503 | 0, 2246822519); x ^= x >>> 15; x = Math.imul(x, 3266489917); x ^= x >>> 13; return (x >>> 0) / 4294967296; };
+  /* CLOTH AND HAIR have a grain (the owner, 2026-12-04: "more organicness and texture"): a knit for what is worn and
+     strands for hair, drawn once on a small canvas and tinted by each person's own colors. Nothing here is random. */
+  const grain = (hair) => {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64);
+    if (hair) { for (let x = 0; x < 64; x++) { const v = hsh(x, 91), w = hsh(x >> 2, 92); g.fillStyle = 'rgba(0,0,0,' + (0.05 + v * 0.16 + (w < 0.25 ? 0.14 : 0)).toFixed(3) + ')'; g.fillRect(x, 0, 1, 64); }
+      for (let k = 0; k < 40; k++) { g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(Math.floor(hsh(k, 93) * 64), Math.floor(hsh(k, 94) * 64), 1, 6 + Math.floor(hsh(k, 95) * 14)); } }
+    else { for (let y = 0; y < 64; y += 4) { g.fillStyle = 'rgba(0,0,0,0.10)'; g.fillRect(0, y, 64, 1); g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(0, y + 1, 64, 1); }
+      for (let x = 0; x < 64; x += 4) { g.fillStyle = 'rgba(0,0,0,0.07)'; g.fillRect(x, 0, 1, 64); }
+      for (let k = 0; k < 220; k++) { g.fillStyle = 'rgba(0,0,0,' + (hsh(k, 96) * 0.07).toFixed(3) + ')'; g.fillRect(Math.floor(hsh(k, 97) * 64), Math.floor(hsh(k, 98) * 64), 2, 2); } }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(hair ? 3 : 7, hair ? 1 : 7); t.anisotropy = 4; return t;
+  };
+  const KNIT = grain(false), STRAND = grain(true);
+  const lathe = (pts, seg) => new THREE.LatheGeometry(pts.map(q => new THREE.Vector2(q[0], q[1])), seg);
+  /* a head is not a ball: the jaw narrows to a chin */
+  const headGeo = (ws, hs) => { const g = new THREE.SphereGeometry(0.4, ws, hs), q = g.attributes.position;
+    for (let k = 0; k < q.count; k++) { const y = q.getY(k); if (y < 0) { const t = -y / 0.4, t2 = t * t; q.setXYZ(k, q.getX(k) * (1 - 0.2 * t2), y * 1.05, q.getZ(k) * (1 - 0.1 * t2)); } }
+    return g; };
+  /* a tuft of hair is a lump, not a ball */
+  const tuftGeo = (ws, hs) => { const g = new THREE.SphereGeometry(0.16, ws, hs), q = g.attributes.position;
+    for (let k = 0; k < q.count; k++) { const x = q.getX(k), y = q.getY(k), z = q.getZ(k), m = 1 + 0.16 * Math.sin(x * 31 + 1) * Math.sin(y * 27 + 2) + 0.1 * Math.sin(z * 37); q.setXYZ(k, x * m, y * m, z * m); }
+    g.computeVertexNormals(); return g; };
+  function figSet(cap, sc, detail) {
+    const mk = (geo, n, opt) => instanced(geo, lam(opt || {}), n, sc);
+    /* hair is two shells that fit the head: a cap over the top, and a wrap round the back and sides that leaves the face open */
+    const wrap = new THREE.SphereGeometry(0.43, detail ? 18 : 10, detail ? 8 : 4, Math.PI / 2 + 0.92, Math.PI * 2 - 1.84, Math.PI * 0.24, Math.PI * 0.47);
+    const arm = new THREE.BoxGeometry(0.024, 0.03, 0.43); arm.translate(0, 0, -0.215); arm.rotateY(-0.33);
+    const smile = new THREE.TorusGeometry(0.09, 0.022, 5, 10, Math.PI); smile.rotateZ(Math.PI);
+    const lash = new THREE.BoxGeometry(0.075, 0.022, 0.02); lash.rotateZ(0.6);
+    const seg = detail ? 18 : 9;
+    /* a body with hips, a chest and shoulders; limbs that taper to the wrist and the ankle */
+    const body = lathe([[0, -0.54], [0.22, -0.53], [0.31, -0.44], [0.335, -0.25], [0.33, -0.05], [0.355, 0.12], [0.37, 0.24], [0.34, 0.33], [0.24, 0.4], [0.12, 0.44], [0, 0.45]], seg);
+    const armG = lathe([[0, -0.315], [0.08, -0.3], [0.092, -0.2], [0.108, 0], [0.125, 0.2], [0.115, 0.29], [0, 0.315]], detail ? 12 : 6);
+    const legG = lathe([[0, -0.36], [0.115, -0.34], [0.122, -0.2], [0.14, 0], [0.16, 0.2], [0.15, 0.33], [0, 0.36]], detail ? 12 : 6);
+    const set = { n: 0, clubs: 0, cap, detail: !!detail,
+      torso: mk(body, cap, { map: KNIT }), head: mk(headGeo(detail ? 24 : 11, detail ? 16 : 8), cap),
+      dome: mk(new THREE.SphereGeometry(0.42, detail ? 18 : 11, detail ? 6 : 4, 0, Math.PI * 2, 0, Math.PI / 2), cap, { map: KNIT }), brim: mk(new THREE.CylinderGeometry(0.3, 0.3, 0.05, detail ? 14 : 8, 1, false, -Math.PI / 2, Math.PI), cap, { map: KNIT }),
+      leg: mk(legG, cap * 2), arm: mk(armG, cap * 2), club: mk(new THREE.CylinderGeometry(0.035, 0.035, 1.15, 6), cap),
+      /* what makes one person not another: the hair (a cap, a wrap, tufts that give it body, and what hangs behind),
+         a beard, ears, a nose, eyes, a hat's crown and wide brim, a stripe or a collar */
+      hair: mk(new THREE.SphereGeometry(0.435, detail ? 18 : 10, detail ? 5 : 3, 0, Math.PI * 2, 0, Math.PI * 0.31), cap, { map: STRAND }), wrap: mk(wrap, cap, { side: THREE.DoubleSide, map: STRAND }),
+      tuft: mk(detail ? tuftGeo(12, 9) : tuftGeo(6, 4), cap * TUFTS, { map: STRAND }), blob: mk(new THREE.SphereGeometry(0.3, detail ? 14 : 7, detail ? 10 : 5), cap * 2, { map: STRAND }),
+      ear: mk(new THREE.SphereGeometry(0.085, detail ? 10 : 6, detail ? 8 : 5), cap * 2), nose: mk(new THREE.SphereGeometry(0.062, detail ? 10 : 7, detail ? 8 : 5), cap), eye: mk(new THREE.SphereGeometry(0.052, detail ? 10 : 6, detail ? 8 : 5), cap * 2),
+      lens: mk(new THREE.CircleGeometry(0.105, detail ? 20 : 8), cap * 2), specs: mk(new THREE.BoxGeometry(0.66, 0.13, 0.05), cap),
+      crown: mk(new THREE.CylinderGeometry(0.33, 0.45, 0.32, detail ? 16 : 9), cap, { map: KNIT }), wide: mk(new THREE.CylinderGeometry(0.62, 0.62, 0.04, detail ? 18 : 11), cap, { map: KNIT }),
+      stripe: mk(new THREE.CylinderGeometry(0.375, 0.375, 0.13, detail ? 18 : 10, 1, true), cap, { side: THREE.DoubleSide }),
+      /* sleeves and the legs of shorts (four to a person), hands, shoes */
+      cuff: mk(lathe([[0, 0.17], [0.09, 0.16], [0.145, 0.1], [0.158, -0.02], [0.166, -0.15]], detail ? 14 : 8), cap * 4, { map: KNIT, side: THREE.DoubleSide }), hand: mk(new THREE.SphereGeometry(0.125, detail ? 10 : 6, detail ? 8 : 5), cap * 2), shoe: mk(new THREE.SphereGeometry(0.15, detail ? 12 : 7, detail ? 8 : 5), cap * 2),
+      /* what a golfer carries and wears: a skirt, a band round the head, a towel at the hip */
+      skirt: mk(new THREE.CylinderGeometry(0.3, 0.47, 0.42, detail ? 18 : 10, 1, true), cap, { side: THREE.DoubleSide, map: KNIT }),
+      band: mk(new THREE.CylinderGeometry(0.447, 0.452, 0.085, detail ? 20 : 12, 1, true), cap, { side: THREE.DoubleSide, map: KNIT }), towel: mk(new THREE.BoxGeometry(0.16, 0.34, 0.035), cap, { map: KNIT }) };
+    /* the close-up only: the whites of the eyes, lids, brows, a mouth, cheeks, freckles, a watch, and glasses with rims
+       and arms over the ears */
+    if (detail) Object.assign(set, { white: mk(new THREE.SphereGeometry(0.088, 14, 10), cap * 2), brow: mk(new THREE.BoxGeometry(0.15, 0.036, 0.04), cap * 2), mouth: mk(smile, cap, { side: THREE.DoubleSide }),
+      cheek: mk(new THREE.SphereGeometry(0.07, 10, 8), cap * 2), rim: mk(new THREE.TorusGeometry(0.105, 0.017, 6, 24), cap * 2), temple: mk(arm, cap * 2, { side: THREE.DoubleSide }),
+      pupil: mk(new THREE.SphereGeometry(0.028, 8, 6), cap * 2), glint: mk(new THREE.SphereGeometry(0.014, 6, 5), cap * 2, { emissive: 0xffffff }), lash: mk(lash, cap * 2, { side: THREE.DoubleSide }),
+      maw: mk(new THREE.CircleGeometry(0.1, 14, Math.PI, Math.PI), cap), teeth: mk(new THREE.BoxGeometry(0.13, 0.034, 0.012), cap), stud: mk(new THREE.SphereGeometry(0.03, 6, 5), cap * 2),
+      lid: mk(new THREE.SphereGeometry(0.094, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), cap * 2), dot: mk(new THREE.SphereGeometry(0.012, 5, 4), cap * 6), watch: mk(new THREE.CylinderGeometry(0.108, 0.108, 0.055, 12), cap) });
+    return set;
+  }
+  const TUFTS = 7;
+  const SETKEYS = ['torso', 'head', 'dome', 'brim', 'leg', 'arm', 'club', 'hair', 'wrap', 'tuft', 'blob', 'ear', 'nose', 'eye', 'lens', 'specs', 'crown', 'wide', 'stripe', 'white', 'brow', 'mouth', 'cheek', 'rim', 'temple', 'cuff', 'hand', 'shoe', 'pupil', 'glint', 'lash', 'maw', 'teeth', 'stud',
+    'skirt', 'band', 'towel', 'lid', 'dot', 'watch'];
+  const PER = { leg: 2, arm: 2, blob: 2, ear: 2, eye: 2, lens: 2, white: 2, brow: 2, cheek: 2, rim: 2, temple: 2, tuft: TUFTS, cuff: 4, hand: 2, shoe: 2, pupil: 2, glint: 2, lash: 2, stud: 2, lid: 2, dot: 6 };
+  const W = figSet(FIG, scene);
+  let F = W, level = false;          // the set being drawn into, and whether the ground is level under it (a portrait)
+  const hue = h => new THREE.Color(h);
+  const SKINS = [0xf6d7b8, 0xf2c9a0, 0xd9a273, 0xb9805a, 0x8f5a3c, 0x6b4430].map(hue), PANTS = [0x2f3b52, 0xcbb994, 0x4a5568, 0xf2efe6, 0x5b4636, 0x22262b].map(hue);
+  const CAPS = [0xffffff, 0xe5483b, 0x2f6fd0, 0xf2c230, 0x2c3540, 0x35c26b].map(hue), cClub = hue(0xd9dee2);
+  const HAIRS = [0x1f1a17, 0x3b2a1e, 0x6b4a2f, 0x9a6b3f, 0xd9b36a, 0xa8452a, 0x9a9a98, 0xe8e6e0].map(hue), HAIRN = { black: 0, dark: 1, brown: 2, light: 3, blonde: 4, red: 5, grey: 6, white: 7 };
+  const TOPS = [0x3d7fd9, 0xd94f4f, 0xe0a030, 0x8a5fd0, 0x2fa89a, 0xe07ab0, 0xf4f1e6, 0x2f3b52, 0x7fbf5a, 0xff8f5a].map(hue);
+  const cHero = hue(0xff7a1a), cHeroCap = hue(0xfffaf0), cStaff = hue(0x2f8a5a), cStaffCap = hue(0x1f5c3c), cShade = hue(0x1d2329), cWhite2 = hue(0xffffff), cMouth = hue(0x6b2f2a), cBlush = hue(0xff8f8f), cGold = hue(0xf2c230), cTeeth = hue(0xfffdf5), cTrim = hue(0xfdfbf4);
+  /* WHO SOMEBODY IS, from a number (the owner, 2026-12-03: "not just ... changing shirt colors"). Skin, hair and its
+     color, a beard, glasses, a hat, how tall and how broad, a shirt and what is on it, pants. The same number is the
+     same person everywhere: on the course, in a portrait, on a card. A regular's is hand picked (config cast `face`). */
+  const pickW = (r, list) => { let t = 0; for (const e of list) t += e[1]; let v = r * t; for (const e of list) { v -= e[1]; if (v < 0) return e[0]; } return list[0][0]; };
+  const FACES = {}; for (const c of (cfg.regulars && cfg.regulars.cast) || []) if (c.face) FACES[c.look] = c.face;
+  for (const k in cfg.townsfolk || {}) FACES[cfg.townsfolk[k].look] = cfg.townsfolk[k].face;
+  const EYES = [0x5a3a22, 0x5a3a22, 0x6b4a2a, 0x2f251d, 0x3f7fbf, 0x4f8f5a, 0x8a6a3a].map(hue), SHOES = [0xfdfbf4, 0xfdfbf4, 0x2c2f36, 0x6b4a2f, 0xe8e2d0].map(hue);
+  const LOOKS = new Map();
+  /* the colors worked out from the ones picked: hair a little lighter and darker (so it has body), a nose and cheeks off the skin */
+  function shades(a) {
+    a.hairL = a.hairC.clone().multiplyScalar(1.22); a.hairD = a.hairC.clone().multiplyScalar(0.84);
+    a.skinD = a.skin.clone().multiplyScalar(0.9); a.skinF = a.skin.clone().multiplyScalar(0.74); a.lidC = a.skin.clone().multiplyScalar(0.95); a.cheek = a.skin.clone().lerp(cBlush, a.blush ? 0.42 : 0.16);
+    return a;
+  }
+  function lookA(seed, over) {
+    const key = seed + (over ? '|' + over.k : '');
+    let a = LOOKS.get(key);
+    if (a) return a;
+    const r = k => hsh(seed, k), fem = r(1) < 0.42, old = r(2) < 0.22;
+    a = { skin: SKINS[Math.floor(r(3) * SKINS.length)], h: 0.93 + r(4) * 0.15, w: 0.9 + r(5) * 0.26,
+      hair: fem ? pickW(r(6), [['long', 4], ['pony', 4], ['bun', 2], ['short', 2], ['afro', 1]]) : pickW(r(6), [['short', 6], ['bald', 1.4], ['balding', old ? 3 : 0.8], ['flat', 2], ['afro', 1], ['long', 1]]),
+      hairC: HAIRS[old ? 6 + Math.floor(r(7) * 2) : Math.floor(r(7) * 6)],
+      beard: fem ? 'none' : pickW(r(8), [['none', 6], ['full', 2], ['tache', 2], ['goatee', 1]]),
+      specs: pickW(r(9), [['none', 7], ['glasses', 2], ['shades', 2]]),
+      hat: pickW(r(10), [['cap', 4], ['none', 3], ['visor', 2], ['bucket', 1.2], ['flatcap', 0.8], ['cowboy', 0.3]]), hatC: CAPS[Math.floor(r(11) * CAPS.length)],
+      shirt: TOPS[Math.floor(r(12) * TOPS.length)], top: pickW(r(13), [['plain', 4], ['stripe', 3], ['collar', 3], ['vest', 1.5]]), topC: r(14) < 0.5 ? cTrim : TOPS[Math.floor(r(15) * TOPS.length)],
+      pants: PANTS[Math.floor(r(16) * PANTS.length)], brow: (r(17) - 0.5) * 0.5, mouth: pickW(r(18), [['smile', 5], ['grin', 3], ['flat', 2], ['smirk', 2]]), blush: fem || r(19) < 0.3,
+      fem, eyeC: EYES[Math.floor(r(20) * EYES.length)], shorts: r(21) < 0.42, shoe: SHOES[Math.floor(r(22) * SHOES.length)], glove: r(23) < 0.6, stud: fem && r(24) < 0.5, belly: 0.82 + r(25) * 0.24,
+      seed, nose: Math.floor(r(26) * 4), freckles: r(27) < 0.2, lidA: 0.2 + r(28) * 0.16 + (old ? 0.08 : 0), watch: r(29) < 0.4, towel: r(30) < 0.22, band: r(31) < 0.3, skirtR: r(32) };
+    const f = FACES[seed];
+    if (f) { if (f.hair) a.hair = f.hair; if (f.hairC) a.hairC = HAIRS[HAIRN[f.hairC]]; if (f.beard) a.beard = f.beard; if (f.specs) a.specs = f.specs; if (f.hat) a.hat = f.hat; if (f.skin != null) a.skin = SKINS[f.skin];
+      if (f.h) a.h = f.h; if (f.w) a.w = f.w; if (f.top) a.top = f.top; if (f.shirt != null) a.shirt = TOPS[f.shirt]; if (f.hatC != null) a.hatC = CAPS[f.hatC]; }
+    if (f) { if (f.mouth) a.mouth = f.mouth; if (f.brow != null) a.brow = f.brow; if (f.fem != null) { a.fem = f.fem; a.stud = f.fem && a.stud; } if (f.shorts != null) a.shorts = f.shorts; }
+    a.skirt = a.fem && a.skirtR < 0.4; if (a.hair === 'bald' || a.hair === 'balding') a.band = false;
+    if (f) for (const k of ['band', 'glove', 'towel', 'watch', 'skirt', 'freckles']) if (f[k] != null) a[k] = f[k];
+    if (a.skirt) a.shorts = true;
+    if (over) a = Object.assign({}, a, over.v);
+    shades(a);
+    LOOKS.set(key, a);
+    return a;
+  }
+  /* the staff uniform over whoever wears it, and the player's own clothes (S.wardrobe) over the player */
+  const UNIFORM = { k: 'staff', v: { shirt: cStaff, top: 'collar', topC: cTrim, hat: 'cap', hatC: cStaffCap, pants: PANTS[0], shorts: false, skirt: false, glove: false, towel: false, band: false, shoe: SHOES[2] } };
+  let gearKey = '', gearNow = null;
+  function gearOf(S) {
+    const w = S.wardrobe && S.wardrobe.wear, key = w ? JSON.stringify(w) : '';
+    if (gearNow && key === gearKey) return gearNow;
+    const pick = (slot, fb) => { const it = w && cfg.wardrobe.items.find(i => i.slot === slot && i.id === w[slot]); return it && it.color != null ? hue(it.color) : fb; };
+    const vest = w && w.vest !== 'none' ? pick('vest', null) : null, hat = w ? w.hat : 'cap';
+    gearKey = key;
+    gearNow = { skin: pick('skin', SKINS[1]), h: 1, w: 1, hair: 'short', hairC: HAIRS[2], beard: 'none', specs: w && w.glasses === 'shades' ? 'shades' : w && w.glasses === 'aviators' ? 'glasses' : 'none',
+      hat: hat === 'nohat' ? 'none' : hat, hatC: pick('hatColor', cHeroCap), shirt: pick('shirt', cHero), top: vest ? 'vest' : 'plain', topC: vest || cTrim, pants: pick('pants', PANTS[0]), brow: 0, mouth: 'grin', blush: false, fem: false, eyeC: EYES[0], shorts: false, shoe: SHOES[0], glove: true, stud: false, belly: 0.86, seed: 250, nose: 0, freckles: false, lidA: 0.22, watch: true, towel: false, band: false, skirt: false };
+    shades(gearNow);
+    return gearNow;
+  }
   const mA = new THREE.Matrix4(), mB = new THREE.Matrix4(), mC = new THREE.Matrix4();
+  let fh = 1, fw = 1;                 // the height and breadth of the figure being drawn
   /* one part: at the figure's base, turned to its heading, hung from a pivot, swung, then offset and scaled */
   function partAt(mesh, i, bx, by, bz, yaw, px, py, pz, rx, rz, ox, oy, oz, sx, sy, sz, color) {
+    if (!mesh) return;
     mA.makeRotationY(yaw); mA.setPosition(bx, by, bz);
-    mB.makeScale(FS, FS, FS); mA.multiply(mB);
+    mB.makeScale(FS * fw, FS * fh, FS * fw); mA.multiply(mB);
     mB.makeTranslation(px, py, pz); mA.multiply(mB);
     if (rz) { mB.makeRotationZ(rz); mA.multiply(mB); }
     if (rx) { mB.makeRotationX(rx); mA.multiply(mB); }
@@ -284,43 +395,126 @@ export function createRenderer(canvas, map, cfg) {
     mC.makeScale(sx, sy, sz); mA.multiply(mC);
     mesh.setMatrixAt(i, mA); mesh.setColorAt(i, color);
   }
-  /* anim: 0 standing, 1 walking, 2 a full swing (t 0..1), 3 riding, 4 a putt (t 0..1). yaw is the heading (0 faces south, the camera). */
-  /* the player's clothes as colors, from what they wear (S.wardrobe), worked out again only when it changes */
-  let gearKey = '', gearNow = null;
-  const GLASSES = { shades: new THREE.Color(0x1d2329), aviators: new THREE.Color(0x6b5230) };
-  function gearOf(S) {
-    const w = S.wardrobe && S.wardrobe.wear, key = w ? JSON.stringify(w) : '';
-    if (gearNow && key === gearKey) return gearNow;
-    const col = (slot, fb) => { const it = w && cfg.wardrobe.items.find(i => i.slot === slot && i.id === w[slot]); return it && it.color != null ? new THREE.Color(it.color) : fb; };
-    gearKey = key;
-    gearNow = { shirt: col('shirt', cHero), pants: col('pants', PANTS[0]), skin: col('skin', SKINS[0]), cap: col('hatColor', cHeroCap),
-      hat: w ? w.hat : 'cap', glasses: w && GLASSES[w.glasses] || null, vest: w && w.vest !== 'none' ? col('vest', null) : null };
-    return gearNow;
+  const NIL = 0.0001;
+  /* a part of the head: hung from the neck (set by figure), tilted, offset, scaled */
+  let qx = 0, qy = 0, qz = 0, qw = 0, qh = 0, qd = 0;
+  function hp(mesh, j, rx, rz, ox, oy, oz, sx, sy, sz, color) { partAt(mesh, j, qx, qy, qz, qw, 0, qh, qd, rx, rz, ox, oy, oz, sx, sy, sz, color); }
+  function gone(mesh, j) { partAt(mesh, j, qx, qy, qz, qw, 0, qh, qd, 0, 0, 0, 0, 0, NIL, NIL, NIL, cShade); }
+  /* the nose somebody has (wide, tall and deep), where freckles sit on one cheek, and the mood of the face being drawn (a portrait sets it) */
+  const NOSES = [[1, 0.9, 1], [1.35, 0.85, 1], [0.9, 1.3, 1.15], [1.3, 1.15, 1.25]], FRECK = [[0.095, 0.085, 0.385], [0.17, 0.07, 0.36], [0.135, 0.035, 0.372]];
+  let mood = 0;
+  /* where a head of hair has its tufts: x, y and z from the middle of the head, then its size each way */
+  const TUFT = {
+    short: [[-0.18, 0.27, 0.27, 0.9, 0.5, 0.8], [0, 0.3, 0.3, 1.05, 0.5, 0.8], [0.18, 0.27, 0.27, 0.9, 0.5, 0.8], [0.13, 0.38, 0.08, 1.2, 0.42, 1.2], [-0.14, 0.37, -0.06, 1.2, 0.42, 1.2], [0, 0.33, -0.22, 1.3, 0.55, 1], [0.02, 0.39, 0.16, 1.2, 0.4, 0.9]],
+    flat: [[-0.2, 0.4, 0.2, 0.95, 0.5, 0.9], [0, 0.42, 0.23, 1, 0.5, 0.9], [0.2, 0.4, 0.2, 0.95, 0.5, 0.9], [-0.14, 0.45, -0.02, 1.25, 0.42, 1.3], [0.14, 0.45, -0.02, 1.25, 0.42, 1.3], [0, 0.42, -0.24, 1.4, 0.5, 1]],
+    long: [[-0.2, 0.28, 0.27, 1.1, 0.7, 0.8], [0.06, 0.33, 0.3, 1.2, 0.6, 0.8], [0.24, 0.24, 0.24, 0.8, 0.8, 0.8], [-0.38, -0.16, 0.06, 0.62, 1.9, 0.9], [0.38, -0.16, 0.06, 0.62, 1.9, 0.9], [0.1, 0.42, -0.02, 1.3, 0.55, 1.3], [-0.14, 0.4, -0.12, 1.2, 0.55, 1.2]],
+    pony: [[-0.14, 0.31, 0.28, 1.1, 0.6, 0.8], [0.12, 0.32, 0.28, 1.1, 0.6, 0.8], [0, 0.43, 0.02, 1.4, 0.5, 1.4], [0, 0.26, -0.4, 0.6, 0.6, 0.6], [0, 0.4, -0.2, 1.2, 0.6, 1]],
+    bun: [[-0.16, 0.31, 0.27, 1, 0.55, 0.8], [0.12, 0.33, 0.28, 1.1, 0.55, 0.8], [0, 0.43, 0.02, 1.4, 0.5, 1.4], [-0.39, 0.02, 0.1, 0.4, 1.0, 0.6], [0.39, 0.02, 0.1, 0.4, 1.0, 0.6]],
+    afro: [[0, 0.44, 0.02, 2.2, 1.6, 2.2], [-0.3, 0.3, 0.1, 1.7, 1.7, 1.6], [0.3, 0.3, 0.1, 1.7, 1.7, 1.6], [-0.4, 0.02, -0.08, 1.3, 1.6, 1.5], [0.4, 0.02, -0.08, 1.3, 1.6, 1.5], [0, 0.16, -0.34, 2.2, 2.1, 1.5], [0, 0.44, 0.24, 1.6, 1.0, 1.1]] };
+  /* an arm: bare from the sleeve down, a short sleeve in the shirt's color at the shoulder, a hand (the left one gloved, on a golfer) */
+  function limb(i, k, A, x, by, z, yaw, px, py, pz, rx, rz, off) {
+    partAt(F.arm, i * 2 + k, x, by, z, yaw, px, py, pz, rx, rz, 0, off, 0, 1, 1, 1, A.skin);
+    partAt(F.cuff, i * 4 + k, x, by, z, yaw, px, py, pz, rx, rz, 0, off + 0.2, 0, 1, 0.9, 1, A.shirt);
+    partAt(F.hand, i * 2 + k, x, by, z, yaw, px, py, pz, rx, rz, 0, off - 0.3, 0, 1, 1, 1, k === 0 && A.glove ? cTrim : A.skin);
+    if (k === 1) { const wt = A.watch ? 1 : NIL; partAt(F.watch, i, x, by, z, yaw, px, py, pz, rx, rz, 0, off - 0.17, 0, wt, wt, wt, cShade); }
   }
-  function figure(x, y, lift, yaw, anim, t, time, shirt, pants, skin, cap, seed, gear) {
-    if (nFig >= FIG) return;
-    const i = nFig++, z = -y, ph = time * 11 + seed * 1.7;
+  /* anim: 0 standing, 1 walking, 2 a full swing (t 0..1), 3 riding, 4 a putt (t 0..1). yaw is the heading (0 faces south, the camera). A is who they are (lookA). */
+  function figure(x, y, lift, yaw, anim, t, time, A, seed) {
+    if (F.n >= F.cap) return;
+    const i = F.n++, z = -y, ph = time * 11 + seed * 1.7;
+    fh = A.h; fw = A.w;
     const walk = anim === 1 ? Math.sin(ph) : 0, breathe = anim === 1 ? Math.abs(Math.sin(ph)) * 0.07 : Math.sin(time * 2.2 + seed) * 0.018;
-    const by = lift + breathe + hAt(x, y), sit = anim === 3;
+    const by = lift + breathe + (level ? 0 : hAt(x, y)), sit = anim === 3;
     /* legs */
-    for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; partAt(fLeg, i * 2 + k, x, by, z, yaw, sg * 0.17, sit ? 0.62 : 0.72, 0, sit ? -1.35 : sg * walk * 0.75, 0, 0, -0.33, 0, 1, 1, 1, pants); }
-    /* body, head, cap */
-    const lean = anim === 2 || anim === 4 ? 0.22 : anim === 1 ? 0.08 : 0;
-    const vest = gear && gear.vest, sleeve = vest ? shirt : skin;   // a sweater vest over the shirt: the shirt shows on the arms
-    partAt(fTorso, i, x, by, z, yaw, 0, sit ? 0.62 : 0.72, 0, lean, 0, 0, 0.44, 0, 1, 1, 0.86, vest || shirt);
-    const hy = (sit ? 1.52 : 1.62) , hz = lean * 0.75;
-    partAt(fHead, i, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0.12, 0, 1, 1, 1, skin);
-    const hat = gear ? gear.hat : 'cap', none = 0.0001;
-    partAt(fCap, i, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.2, 0, hat === 'cap' ? 1 : none, hat === 'cap' ? 0.92 : none, hat === 'cap' ? 1 : none, cap);
-    const brim = hat === 'cap' || hat === 'visor' ? 1 : none;
-    partAt(fBrim, i, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, hat === 'visor' ? 0.12 : 0.22, hat === 'visor' ? 0.26 : 0.2, brim, brim, brim * 1.25, cap);
-    if (gear) {
-      /* the player's own: a visor's band, a bucket hat, a cowboy hat (a tall crown and a wide brim), glasses */
-      if (hat === 'visor') { partAt(gBand, 0, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.12, 0, 1, 1, 1, cap); gBand.count = 1; }
-      if (hat === 'bucket') { partAt(gCrown, 0, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.3, 0, 1, 1, 1, cap); partAt(gWide, 0, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.16, 0, 1, 1, 1, cap); gCrown.count = gWide.count = 1; }
-      if (hat === 'cowboy') { partAt(gTall, 0, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.42, 0, 1, 1, 0.85, cap); partAt(gWide, 0, x, by, z, yaw, 0, hy, hz, -0.12, 0, 0, 0.22, 0, 1.45, 1, 1.15, cap); gTall.count = gWide.count = 1; }
-      if (gear.glasses) { partAt(gShades, 0, x, by, z, yaw, 0, hy, hz, 0, 0, 0, 0.04, 0.38, 1, 1, 1, gear.glasses); gShades.count = 1; }
+    for (let k = 0; k < 2; k++) {
+      const sg = k ? 1 : -1, lx = sg * 0.17, ly = sit ? 0.62 : 0.72, lr = sit ? -1.35 : sg * walk * 0.75;
+      partAt(F.leg, i * 2 + k, x, by, z, yaw, lx, ly, 0, lr, 0, 0, -0.33, 0, 1, 1, 1, A.shorts ? A.skin : A.pants);
+      { const sh = A.shorts && !A.skirt ? 1 : NIL; partAt(F.cuff, i * 4 + 2 + k, x, by, z, yaw, lx, ly, 0, lr, 0, 0, -0.14, 0, sh * 1.2, sh * 1.35, sh * 1.2, A.pants); }
+      partAt(F.shoe, i * 2 + k, x, by, z, yaw, lx, ly, 0, lr, 0, 0, -0.67, 0.07, 1.12, 0.62, 1.6, A.shoe);
     }
+    /* body: a vest goes over the shirt (the shirt shows on the arms); a stripe or a collar goes round it */
+    const lean = anim === 2 || anim === 4 ? 0.22 : anim === 1 ? 0.08 : 0, ty = sit ? 0.62 : 0.72, vest = A.top === 'vest';
+    partAt(F.torso, i, x, by, z, yaw, 0, ty, 0, lean, 0, 0, 0.44, 0, 1, 1, A.belly, vest ? A.topC : A.shirt);
+    if (A.skirt && !sit) partAt(F.skirt, i, x, by, z, yaw, 0, ty, 0, lean, 0, 0, -0.06, 0, 1, 1, A.belly + 0.04, A.pants); else partAt(F.skirt, i, x, by, z, yaw, 0, ty, 0, 0, 0, 0, 0, 0, NIL, NIL, NIL, A.pants);
+    if (A.towel) partAt(F.towel, i, x, by, z, yaw, 0, ty, 0, lean, 0, 0.24, -0.04, 0.3 * A.belly, 1, 1, 1, cTrim); else partAt(F.towel, i, x, by, z, yaw, 0, ty, 0, 0, 0, 0, 0, 0, NIL, NIL, NIL, cTrim);
+    if (A.top === 'stripe') partAt(F.stripe, i, x, by, z, yaw, 0, ty, 0, lean, 0, 0, 0.5, 0, 1.02, 1, A.belly + 0.02, A.topC);
+    else if (A.top === 'collar') partAt(F.stripe, i, x, by, z, yaw, 0, ty, 0, lean, 0, 0, 0.83, 0, 0.8, 0.75, 0.74, A.topC);
+    else partAt(F.stripe, i, x, by, z, yaw, 0, ty, 0, 0, 0, 0, 0, 0, NIL, NIL, NIL, A.topC);
+    const hy = sit ? 1.6 : 1.7, hz = lean * 0.75;
+    qx = x; qy = by; qz = z; qw = yaw; qh = hy; qd = hz;
+    hp(F.head, i, 0, 0, 0, 0.12, 0, 1, 1, 1, A.skin);
+    for (let k = 0; k < 2; k++) hp(F.ear, i * 2 + k, 0, 0, (k ? 1 : -1) * 0.415, 0.11, -0.02, 0.5, 1, 0.8, A.skin);
+    /* the hat, a size over the hair. A cap or a visor has a peak; a bucket hat, a flat cap and a cowboy hat have a crown and a wide brim */
+    const hat = A.hat, dome = hat === 'cap' ? 1.07 : NIL, peak = hat === 'cap' || hat === 'visor' || hat === 'flatcap' ? 1 : NIL;
+    hp(F.dome, i, -0.1, 0, 0, 0.27, 0, dome, dome === NIL ? NIL : 0.86, dome, A.hatC);
+    hp(F.brim, i, -0.1, 0, 0, hat === 'cap' ? 0.29 : 0.27, hat === 'cap' ? 0.24 : 0.26, peak, peak, peak * (hat === 'flatcap' ? 0.9 : 1.25), A.hatC);
+    if (hat === 'visor') hp(F.crown, i, -0.1, 0, 0, 0.29, 0, 1.06, 0.3, 1.06, A.hatC);
+    else if (hat === 'bucket') hp(F.crown, i, -0.1, 0, 0, 0.44, 0, 1.06, 1, 1.06, A.hatC);
+    else if (hat === 'cowboy') hp(F.crown, i, -0.1, 0, 0, 0.52, 0, 1.0, 1.25, 0.9, A.hatC);
+    else if (hat === 'flatcap') hp(F.crown, i, -0.18, 0, 0, 0.4, 0.04, 1.1, 0.42, 1.2, A.hatC);
+    else gone(F.crown, i);
+    if (hat === 'bucket') hp(F.wide, i, -0.1, 0, 0, 0.29, 0, 1.02, 1, 1.02, A.hatC);
+    else if (hat === 'cowboy') hp(F.wide, i, -0.1, 0, 0, 0.32, 0, 1.4, 1, 1.12, A.hatC);
+    else gone(F.wide, i);
+    if (A.band && hat === 'none') hp(F.band, i, -0.1, 0, 0, 0.34, 0, 1, 1, 1, A.hatC); else gone(F.band, i);
+    /* HAIR. The cap sits on the crown and the wrap goes round the back and sides, both a hair's breadth off the scalp, so
+       it fits the head with or without a hat (a hat hides the cap and leaves the wrap showing under its rim). Tufts in a
+       lighter and a darker shade give it body: a fringe, a crown, curls. Then what hangs behind. */
+    const hair = A.hair, bare = hat === 'none', open = bare || hat === 'visor', some = hair !== 'bald';
+    if (some && open && hair !== 'balding') hp(F.hair, i, -0.14, 0, 0, hair === 'flat' ? 0.16 : 0.12, 0, 1, hair === 'flat' ? 1.25 : 1, 1, A.hairC); else gone(F.hair, i);
+    if (some) { const d = hair === 'long' || hair === 'afro' ? 1 : hair === 'balding' ? 0.62 : hair === 'pony' || hair === 'bun' ? 0.86 : 0.74, f = open ? 1 : 0.975; hp(F.wrap, i, 0, 0, 0, 0.12, 0, f, d, f, A.hairC); } else gone(F.wrap, i);
+    const T = some && hair !== 'balding' ? TUFT[hair] || TUFT.short : null;
+    for (let k = 0; k < TUFTS; k++) {
+      const u = T && T[k];
+      /* a tuft above the hat line goes when there is a hat on (a visor is open on top, so only the fringe goes) */
+      if (!u || (!bare && (hat === 'visor' ? u[2] > 0.15 && u[1] > 0.1 : u[1] > 0.1))) gone(F.tuft, i * TUFTS + k);
+      else { const j1 = hsh(A.seed, 50 + k) - 0.5, j2 = hsh(A.seed, 60 + k) - 0.5, j3 = 1 + (hsh(A.seed, 70 + k) - 0.5) * 0.3;   /* no two heads of hair lie the same */
+        hp(F.tuft, i * TUFTS + k, 0, 0, u[0] + j1 * 0.05, u[1] + 0.12 + j2 * 0.03, u[2], u[3] * j3, u[4] * j3, u[5] * j3, k % 3 === 0 ? A.hairL : k % 3 === 1 ? A.hairC : A.hairD); }
+    }
+    if (hair === 'long') hp(F.blob, i * 2, 0, 0, 0, -0.12, -0.2, 1.3, 1.45, 0.72, A.hairD);
+    else if (hair === 'pony') hp(F.blob, i * 2, 0, -0.5, 0, -0.06, -0.5, 0.42, 1.0, 0.42, A.hairD);
+    else if (hair === 'bun') hp(F.blob, i * 2, 0, 0, 0, bare ? 0.5 : 0.08, bare ? -0.2 : -0.46, 0.55, 0.5, 0.55, A.hairD);
+    else gone(F.blob, i * 2);
+    /* a beard, a moustache or a goatee */
+    if (A.beard === 'full') hp(F.blob, i * 2 + 1, 0, 0, 0, -0.1, 0.17, 1.12, 0.78, 0.86, A.hairC);
+    else if (A.beard === 'tache') hp(F.blob, i * 2 + 1, 0, 0, 0, 0.012, 0.37, 0.56, 0.14, 0.2, A.hairC);
+    else if (A.beard === 'goatee') hp(F.blob, i * 2 + 1, 0, 0, 0, -0.17, 0.3, 0.4, 0.42, 0.36, A.hairC);
+    else gone(F.blob, i * 2 + 1);
+    /* THE FACE. From across the course: two eyes and a nose. Close up: whites and pupils, brows with a tilt of their
+       own, a mouth, cheeks. */
+    const D = F.detail, shade = A.specs === 'shades', eyes = shade ? NIL : 1, glad = mood > 0, sad = mood < 0;
+    { const n = NOSES[A.nose] || NOSES[0]; hp(F.nose, i, 0, 0, 0, 0.075, 0.4, n[0], n[1], n[2], A.skinD); }
+    for (let k = 0; k < 2; k++) {
+      const sg = k ? 1 : -1;
+      if (D) { hp(F.white, i * 2 + k, 0, 0, sg * 0.15, 0.17, 0.335, eyes, eyes * 1.12, eyes * 0.5, cWhite2); hp(F.eye, i * 2 + k, 0, 0, sg * 0.142, 0.165, 0.366, eyes * 1.1, eyes * 1.2, eyes * 0.5, A.eyeC);
+        hp(F.pupil, i * 2 + k, 0, 0, sg * 0.14, 0.165, 0.386, eyes, eyes, eyes * 0.5, cShade); hp(F.glint, i * 2 + k, 0, 0, sg * 0.14 + 0.022, 0.19, 0.396, eyes, eyes, eyes * 0.5, cWhite2);
+        /* a lid over each eye: heavier on a tired face and a sad one, lifted on a glad one */
+        const cover = sad ? A.lidA + 0.22 : glad ? A.lidA - 0.1 : A.lidA; hp(F.lid, i * 2 + k, 0, 0, sg * 0.15, 0.17 + (0.5 - cover) * 0.2, 0.338, eyes * 1.04, eyes * 1.16, eyes * 0.56, A.lidC);
+        const ls = A.fem && !shade ? 1 : NIL; hp(F.lash, i * 2 + k, 0, 0, sg * 0.238, 0.235, 0.325, sg * ls, ls, ls, cShade);
+        const st = A.stud ? 1 : NIL; hp(F.stud, i * 2 + k, 0, 0, sg * 0.44, 0.02, 0, st, st, st, cGold);
+        for (let d = 0; d < 3; d++) { const fr = A.freckles ? 1 : NIL, q = FRECK[d]; hp(F.dot, i * 6 + k * 3 + d, 0, 0, sg * q[0], q[1], q[2], fr, fr, fr * 0.5, A.skinF); } }
+      else hp(F.eye, i * 2 + k, 0, 0, sg * 0.15, 0.17, 0.365, eyes, eyes, eyes, cShade);
+      /* a brow turns where it sits: its own tilt, the outer end down when sad, the whole brow up when glad */
+      partAt(F.brow, i * 2 + k, qx, qy, qz, qw, sg * 0.15, qh + (glad ? 0.305 : 0.288), qd + 0.345, 0, sad ? -sg * 0.38 : sg * A.brow, 0, 0, 0, 1, 1, 1, A.hairD);
+      hp(F.cheek, i * 2 + k, 0, 0, sg * 0.245, 0.02, 0.285, 1, 0.75, 0.4, A.cheek);
+    }
+    const bearded = A.beard === 'full', grin = !bearded && !sad && (glad || A.mouth === 'grin');
+    if (grin) { hp(F.maw, i, 0.35, 0, 0, 0.125, 0.357, 1, 1, 1, cMouth); hp(F.teeth, i, 0.35, 0, 0, 0.108, 0.363, 1, 1, 1, cTeeth); } else { gone(F.maw, i); gone(F.teeth, i); }
+    if (bearded || grin) gone(F.mouth, i);
+    else if (sad) hp(F.mouth, i, 0, 0, 0, -0.1, 0.36, 0.75, -0.55, 1, cMouth);   /* the smile, turned over */
+    else { const m = A.mouth; hp(F.mouth, i, 0, m === 'smirk' ? 0.22 : 0, m === 'smirk' ? 0.03 : 0, m === 'flat' ? -0.07 : -0.02, 0.365, m === 'flat' ? 0.7 : 0.75, m === 'flat' ? 0.12 : 0.55, 1, cMouth); }
+    /* GLASSES, worn: a rim round each eye, a bridge over the nose and an arm back over each ear. Shades have dark
+       lenses in the rims. From across the course they are two lenses and a bridge. */
+    for (let k = 0; k < 2; k++) {
+      const sg = k ? 1 : -1;
+      if (A.specs === 'none') { gone(F.rim, i * 2 + k); gone(F.temple, i * 2 + k); gone(F.lens, i * 2 + k); continue; }
+      hp(F.rim, i * 2 + k, 0, 0, sg * 0.15, 0.17, 0.412, 1, 1, 1, cShade);
+      hp(F.temple, i * 2 + k, 0, 0, sg * 0.262, 0.18, 0.41, sg, 1, 1, cShade);
+      if (shade) hp(F.lens, i * 2 + k, 0, 0, sg * 0.15, 0.17, 0.412, 1, 1, 1, cShade); else gone(F.lens, i * 2 + k);
+    }
+    if (A.specs === 'none') gone(F.specs, i);
+    else if (D || shade) hp(F.specs, i, 0, 0, 0, 0.18, 0.41, 0.13, 0.22, 0.6, cShade);
+    else hp(F.specs, i, 0, 0, 0, 0.23, 0.385, 0.92, 0.26, 1, cShade);
     /* arms: swinging at the sides, or both hands on the club */
     const sy0 = sit ? 1.22 : 1.32;
     if (anim === 2 || anim === 4) {
@@ -328,11 +522,43 @@ export function createRenderer(canvas, map, cfg) {
       let a;
       if (anim === 4) a = Math.sin(Math.min(1, t) * Math.PI * 2) * -0.42 * (t < 1 ? 1 : 0);
       else a = t < 0.12 ? 0 : t < 0.5 ? -2.35 * ((t - 0.12) / 0.38) : t < 0.62 ? -2.35 + 2.35 * ((t - 0.5) / 0.12) : 2.3 * Math.min(1, (t - 0.62) / 0.2);
-      for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; partAt(fArm, i * 2 + k, x, by, z, yaw, sg * 0.3, sy0, 0.2 + hz, -0.55, a - sg * 0.38, 0, -0.3, 0, 1, 1, 1, sleeve); }
-      if (nClub < FIG) partAt(fClub, nClub++, x, by, z, yaw, 0, sy0 - 0.05, 0.36 + hz, -0.6, a, 0, -0.98, 0, 1, anim === 4 ? 0.8 : 1, 1, cClub);
+      for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; limb(i, k, A, x, by, z, yaw, sg * 0.3, sy0, 0.2 + hz, -0.55, a - sg * 0.38, -0.3); }
+      if (F.clubs < F.cap) partAt(F.club, F.clubs++, x, by, z, yaw, 0, sy0 - 0.05, 0.36 + hz, -0.6, a, 0, -0.98, 0, 1, anim === 4 ? 0.8 : 1, 1, cClub);
     } else {
-      for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; partAt(fArm, i * 2 + k, x, by, z, yaw, sg * 0.47, sy0, 0, sit ? -1.1 : -sg * walk * 0.65, sg * 0.1, 0, -0.27, 0, 1, 1, 1, sleeve); }
+      for (let k = 0; k < 2; k++) { const sg = k ? 1 : -1; limb(i, k, A, x, by, z, yaw, sg * 0.47, sy0, 0, sit ? -1.1 : -sg * walk * 0.65, sg * 0.1, -0.27); }
     }
+    fh = 1; fw = 1;
+  }
+  /* A SET IS DRAWN: every part's count follows the number of people in it */
+  function figDone(set) {
+    for (const k of SETKEYS) { const m = set[k]; if (!m) continue; m.count = k === 'club' ? set.clubs : set.n * (PER[k] || 1); m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+  }
+  /* A PORTRAIT: the same person, drawn by the same code into a set of one, lit like the course and photographed from
+     the chest up by a small renderer of its own. Kept by who they are, so each is taken once. */
+  const SHOTS = new Map();
+  let shot = null;
+  function portrait(seed, uniform, size, full, feel) {
+    const key = seed + (uniform ? 'u' : '') + (full ? 'f' : '') + (feel > 0 ? '+' : feel < 0 ? '-' : '') + ':' + (size || 192);
+    if (SHOTS.has(key)) return SHOTS.get(key);
+    let url = '';
+    try {
+      if (!shot) {
+        const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, 0.1, 50), cv = document.createElement('canvas');
+        const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
+        sc.add(new THREE.HemisphereLight(0xdff3ff, 0x6f8f55, 1.25)); const sun2 = new THREE.DirectionalLight(0xfff1d6, 1.9); sun2.position.set(2.5, 4, 5); sc.add(sun2); { const rim = new THREE.DirectionalLight(0xcfe6ff, 0.7); rim.position.set(-4, 2.5, -3); sc.add(rim); }
+        shot = { sc, cam, cv, r, set: figSet(1, sc, true) };
+      }
+      const n = size || 192; shot.r.setPixelRatio(1); shot.r.setSize(n, n, false);
+      if (full) { shot.cam.position.set(1.5, 1.8, 7.0); shot.cam.lookAt(0, 1.18, 0); } else { shot.cam.position.set(0.85, 2.1, 4.1); shot.cam.lookAt(0, 1.82, 0); }
+      mood = feel > 0 ? 1 : feel < 0 ? -1 : 0;
+      F = shot.set; level = true; F.n = 0; F.clubs = 0;
+      figure(0, 0, 0, 0.35, 0, 0, 0, uniform ? lookA(seed, UNIFORM) : lookA(seed), 0);
+      figDone(F); F = W; level = false; mood = 0;
+      shot.r.render(shot.sc, shot.cam);
+      url = shot.cv.toDataURL('image/png');
+    } catch (e) { F = W; level = false; mood = 0; url = ''; }
+    SHOTS.set(key, url);
+    return url;
   }
   /* The order of play for a group on a hole: tee shots in turn, then the ball furthest from the pin; putts longest first.
      Kept per hole (keyed by the shots array), so it is worked out once, not every frame. */
@@ -480,7 +706,7 @@ export function createRenderer(canvas, map, cfg) {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 4).fill(1), 4));
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, vertexColors: true, toneMapped: false }));
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, vertexColors: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 }));   // in front of the painted paths (the turf is pulled forward too: a walk once ran over the Pro Shop's label)
     mesh.userData.fades = fades;
     return mesh;
   }
@@ -529,7 +755,7 @@ export function createRenderer(canvas, map, cfg) {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 4).fill(1), 4));
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, vertexColors: true, depthWrite: false, toneMapped: false }));
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, vertexColors: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7 }));   // a pad is on top of a path that crosses it, never under it
     mesh.userData.index = index; mesh.frustumCulled = false; mesh.renderOrder = 2;
     return mesh;
   }
@@ -555,6 +781,38 @@ export function createRenderer(canvas, map, cfg) {
     B.box(x, y, w, d, 0, 0.8, C.hedge, C.hedge2);
   }
   function bench(B, x, y) { B.box(x, y, 1.6, 0.5, 0.35, 0.1, C.wood); B.box(x, y + 0.25, 1.6, 0.1, 0.45, 0.5, C.wood); B.box(x - 0.65, y, 0.1, 0.4, 0, 0.35, C.dark); B.box(x + 0.65, y, 0.1, 0.4, 0, 0.35, C.dark); }
+  /* THE WALKS' KIT. A beam is a box between any two points (a rail, a signpost's arm), since a box is square to the map. */
+  function beam(B, x0, y0, x1, y1, yb, h, w, color, top) {
+    const l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / l * w / 2, ny = (x1 - x0) / l * w / 2, t = yb + h;
+    B.quad(x0 - nx, t, -(y0 - ny), x1 - nx, t, -(y1 - ny), x1 + nx, t, -(y1 + ny), x0 + nx, t, -(y0 + ny), top === undefined ? color : top);
+    B.quad(x0 - nx, yb, -(y0 - ny), x1 - nx, yb, -(y1 - ny), x1 - nx, t, -(y1 - ny), x0 - nx, t, -(y0 - ny), color);
+    B.quad(x0 + nx, yb, -(y0 + ny), x1 + nx, yb, -(y1 + ny), x1 + nx, t, -(y1 + ny), x0 + nx, t, -(y0 + ny), color);
+    B.quad(x1 - nx, yb, -(y1 - ny), x1 + nx, yb, -(y1 + ny), x1 + nx, t, -(y1 + ny), x1 - nx, t, -(y1 - ny), color);
+  }
+  /* a park bench with slats, arms and a back, facing the camera */
+  function parkBench(B, x, y) {
+    for (const k of [-0.16, 0, 0.16]) B.box(x, y + k, 1.7, 0.13, 0.42, 0.06, 0xb07a45, 0xc48a50);
+    for (const k of [0.62, 0.84]) B.box(x, y + 0.3, 1.7, 0.06, k, 0.16, 0xb07a45, 0xc48a50);
+    for (const sx of [-0.78, 0.78]) { B.box(x + sx, y + 0.3, 0.09, 0.09, 0, 1.02, C.dark); B.box(x + sx, y - 0.22, 0.09, 0.09, 0, 0.62, C.dark); B.box(x + sx, y + 0.04, 0.09, 0.6, 0.62, 0.06, C.dark); }
+  }
+  /* a lantern on a post: a collar, a glass box and a cap */
+  function lantern(B, x, y) {
+    B.cyl(x, y, 0.16, 0.12, 0, 0.3, C.dark, 6); B.cyl(x, y, 0.065, 0.055, 0.3, 2.1, C.dark, 5);
+    B.box(x, y, 0.4, 0.4, 2.4, 0.06, C.dark); B.box(x, y, 0.3, 0.3, 2.46, 0.36, C.glow); B.cyl(x, y, 0.3, 0.04, 2.82, 0.2, C.dark, 4);
+  }
+  /* a fingerpost where walks meet: one arm along each walk, the club's colour on its point */
+  function fingerpost(B, x, y, dirs) {
+    B.cyl(x, y, 0.3, 0.22, 0, 0.26, 0x9c8b6a, 6); B.cyl(x, y, 0.11, 0.095, 0.26, 2.5, 0xf7f5ee, 6); B.cyl(x, y, 0.18, 0.02, 2.76, 0.26, club, 6);
+    for (let i = 0; i < dirs.length && i < 3; i++) {
+      const [ux, uy] = dirs[i], yb = 2.3 - i * 0.42, x1 = x + ux * 1.15, y1 = y + uy * 1.15, px = -uy * 0.06, py = ux * 0.06;
+      beam(B, x + ux * 0.08, y + uy * 0.08, x1, y1, yb, 0.34, 0.12, 0xf7f5ee);
+      for (const sg of [-1, 1]) B.tri(x1 + px * sg, yb, -(y1 + py * sg), x1 + px * sg, yb + 0.34, -(y1 + py * sg), x1 + ux * 0.34 + px * sg, yb + 0.17, -(y1 + uy * 0.34 + py * sg), club);
+    }
+  }
+  /* a low light beside a walk */
+  function bollard(B, x, y) { B.cyl(x, y, 0.13, 0.11, 0, 0.46, 0xb07a45, 5); B.cyl(x, y, 0.15, 0.15, 0.46, 0.24, C.glow, 5); B.cyl(x, y, 0.2, 0.03, 0.7, 0.12, C.dark, 5); }
+  /* a tee marker: a ball on a peg, in the tee's colour */
+  function teeBall(B, x, y, c) { B.cyl(x, y, 0.07, 0.07, 0.05, 0.14, C.dark, 5); B.cyl(x, y, 0.13, 0.25, 0.19, 0.13, c, 8); B.cyl(x, y, 0.25, 0.25, 0.32, 0.1, c, 8); B.cyl(x, y, 0.25, 0.11, 0.42, 0.13, c, 8); }
   function lamp(B, x, y) { B.cyl(x, y, 0.09, 0.07, 0, 2.6, C.dark, 5); B.cyl(x, y, 0.28, 0.2, 2.6, 0.3, C.glow, 6); }
   /* THE PROP KIT: the small things an upgrade adds, one a level (the owner, 2026-11-30: "any time you upgrade
      something, even if it's small, there needs to be a clear visual element added to the course"). */
@@ -758,11 +1016,22 @@ export function createRenderer(canvas, map, cfg) {
     /* the rough is alive: clumps of longer grass, a few daisies and stones, kept off the holes, the paths' middle and the buildings */
     const nearHole = (x, y) => { for (const h of HOLES) for (let i = 1; i < h.line.length; i++) { const p0 = h.line[i - 1], p1 = h.line[i], vx = p1.x - p0.x, vy = p1.y - p0.y, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / (vx * vx + vy * vy))); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < d.fairwayHalf + 3.6) return true; } return false; };
     const blocked = (x, y) => Math.abs(x - map.clubhouse.x) < 9 && Math.abs(y - map.clubhouse.y) < 7 || Math.abs(x - 4) < 19 && Math.abs(y + 10) < 7.5 || Math.abs(x - map.entrance.x) < 3 && y < map.parking.y || Math.abs(x - map.parking.x) < 10 && Math.abs(y - map.parking.y) < 6.5 || nearHole(x, y);
-    for (let i = 0; i < 420; i++) {
+    /* and off every pad, the putting green and the walks, so nothing grows through a path or a price */
+    const NE = (netOf(ctx) || {}).edges || [], pgA = map.puttingGreen;
+    const onWalk = (x, y) => { for (const [p0, p1] of NE) { const vx = p1.x - p0.x, vy = p1.y - p0.y, l2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / l2)); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < 1.5) return true; } return false; };
+    const onSpot = (x, y) => { if (Math.hypot(x - pgA.x, y - pgA.y) < pgA.r + 1.6) return true; for (const set of [map.places, map.pads]) for (const k in set || {}) if (Math.hypot(x - set[k].x, y - set[k].y) < 3.4) return true; return false; };
+    for (let i = 0; i < 1500; i++) {
       const gx = b.x0 + hash(i * 3 + 11) * (b.x1 - b.x0), gy = map.road.y + 4 + hash(i * 3 + 12) * (b.y1 - map.road.y - 4);
-      if (blocked(gx, gy)) continue;
+      if (blocked(gx, gy) || onSpot(gx, gy) || onWalk(gx, gy)) continue;
       { let late = false; for (const k in map.late || {}) if (Math.hypot(gx - map.late[k].x, gy - map.late[k].y) < 7) late = true; if (late) continue; }
-      const kind = i % 9;
+      const kind = i < 420 ? i % 9 : 3;   // the first 420 as before; the rest are long grass, and one in eight of those a few wild flowers
+      if (i >= 420 && i % 8 === 0) { for (let k = 0; k < 3; k++) { const fx = gx + (hash(i + k * 7) - 0.5) * 1.2, fy = gy + (hash(i + k * 9) - 0.5) * 0.9, hh = 0.26 + hash(i + k) * 0.14;
+        B.tri(fx - 0.03, 0, -fy, fx + 0.03, 0, -fy, fx, hh, -fy, 0x4f9a3c); B.disc(fx, fy, 0.13, hh, [0xffffff, 0xffe066, 0xf2a0c8][(i + k) % 3], 5); } continue; }
+      /* LONG GRASS: a clump of blades standing out of the rough, darker at the root, so open ground has something on it */
+      if (kind === 3 && i >= 420) { const n = 5 + (i % 3), sc = 0.8 + hash(i * 5 + 3) * 0.8;
+        for (let k = 0; k < n; k++) { const ox = (hash(i * 7 + k) - 0.5) * 0.8 * sc, oy = (hash(i * 11 + k) - 0.5) * 0.5 * sc, hh = (0.4 + hash(i * 13 + k) * 0.55) * sc, w = 0.09 * sc, lean = (hash(i * 17 + k) - 0.5) * 0.5 * hh;
+          B.tri(gx + ox - w, 0, -(gy + oy), gx + ox + w, 0, -(gy + oy), gx + ox + lean, hh, -(gy + oy), [0x4f9a3c, 0x3f8433, 0x62ad48][k % 3]); }   // one blade is one triangle, facing the camera
+        continue; }
       if (kind === 0) { land.rock(O, gx, gy, i, 0.35 + hash(i) * 0.4); continue; }
       if (kind === 2) { land.bush(O, gx, gy, i, 0.55 + hash(i + 1) * 0.4); AO.push(gx, gy, 1.3, 0.2); continue; }
       if (kind === 1) { for (let k = 0; k < 4; k++) { const fx = gx + (hash(i + k * 7) - 0.5) * 1.4, fy = gy + (hash(i + k * 9) - 0.5) * 1.4; B.cyl(fx, fy, 0.03, 0.03, 0, 0.3, C.leaf, 4); B.cyl(fx, fy, 0.14, 0.14, 0.3, 0.05, k % 2 ? 0xffffff : 0xffe066, 6); } continue; }
@@ -806,7 +1075,6 @@ export function createRenderer(canvas, map, cfg) {
     const net = netOf(ctx), legs = net ? net.edges.map(([a, c]) => [onGreen(a) ? trim(a, c) : a, onGreen(c) ? trim(c, a) : c]) : [];   // a path stops at a green's edge
     legs.push([map.waypoints.toTee[0], map.pads.cart_barn, map.snackShack], [map.waypoints.toTee[1], { x: map.puttingGreen.x - 5, y: map.puttingGreen.y - 1 }], [map.shopExit, { x: map.mowerPark.x + 2, y: map.mowerPark.y - 1 }]);
     /* (the paths are painted on the land, below, as curves) */
-
     /* a pond, for the look of it */
     for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, rx = POND.x + Math.cos(a) * (POND.r + 1.1), ry = POND.y + Math.sin(a) * (POND.r + 1.1); if (i % 3) land.rock(O, rx, ry, i + 30, 0.4 + hash(i) * 0.35, true); else for (let k = 0; k < 5; k++) B.cyl(rx + (hash(i + k) - 0.5) * 1.2, ry + (hash(i + k * 3) - 0.5) * 1.2, 0.05, 0.02, 0, 1.1 + hash(k + i) * 0.6, 0x6f8a3a, 3); }
 
@@ -819,12 +1087,12 @@ export function createRenderer(canvas, map, cfg) {
         { let ti = 0; for (const z of h.hazards || []) if (z.type === 'trees') { ntree(z.x - 0.5, z.y, 700 + h.ord * 20 + ti++); ntree(z.x + 0.7, z.y + 0.6, 700 + h.ord * 20 + ti++); } }
         /* the tee markers, the pin and the hole's sign: a hole that opens overnight rises out of the ground in the morning */
         piece('open:' + h.ord, (B) => {
-          for (const sx of [-1, 1]) B.cyl(tee.x + sx * 0.9, tee.y + 0.5, 0.16, 0.16, 0.058, 0.22, TEES[ht], 6);
+          for (const sx of [-1, 1]) teeBall(B, tee.x + sx * 0.9, tee.y + 0.5, TEES[ht]);
           if (!place(['flag-red', 'flag-red', 'flag-blue', 'flag-green'][ht], gr.x, gr.y, 2.6, Math.PI)) {
             B.cyl(gr.x, gr.y, 0.05, 0.05, 0, 2.5, C.white, 5);
             B.tri(gr.x, 2.5, -gr.y, gr.x + 1.15, 2.18, -gr.y, gr.x, 1.86, -gr.y, FLAGS[ht]);
           }
-          B.cyl(tee.x - 2, tee.y + 0.2, 0.08, 0.08, 0, 1.1, C.wood, 5); B.box(tee.x - 2, tee.y + 0.2, 0.9, 0.12, 1.0, 0.6, C.roof);
+          for (const sx of [-0.5, 0.5]) B.cyl(tee.x - 2 + sx, tee.y + 0.2, 0.07, 0.07, 0, 1.5, 0x8a5a33, 5); B.box(tee.x - 2, tee.y + 0.2, 1.25, 0.1, 0.72, 0.62, 0xf2ead2); B.box(tee.x - 2, tee.y + 0.2, 1.35, 0.14, 1.34, 0.2, TEES[ht] === 0xf7f5ee ? club : TEES[ht]);   // the hole's board: cream, under a band of colour
         });
         /* EVERY LEVEL ADDS ONE THING: a yardage stake, a bench, a ball washer, flowers, a bin, shrubs by the green, a cooler,
            a stone, a flag (HOLE_PROPS). The sand comes with every third level, as before. */
@@ -1050,6 +1318,68 @@ export function createRenderer(canvas, map, cfg) {
 
     /* everything built stands on the land: each point rises with the ground under it (the buildings sit on flat ground) */
     for (let i = 0; i < B.p.length; i += 3) B.p[i + 1] += hAt(B.p[i], -B.p[i + 2]);
+    /* THE WALKS ARE DRESSED (the look, 2026-12-05): a fingerpost where walks meet, a bench and a bin on a long walk, a
+       run of post and rail fence, lanterns on the walks round the clubhouse. Only the walks in use get them: one that
+       leads to a closed hole stays bare, and its props rise with the hole. Everything stands beside the path as drawn
+       (the same curve the paint follows), off the fairways, the greens, the tees, the pads, the paving and the trees
+       (so this comes after everything else is placed). */
+    if (net) {
+      const JN = map.paths.nodes, isJ = new Set(Object.values(JN)), isOpen = new Set(), E = net.edges;
+      for (const ord of S.open) { const rh = ctx.route.holes[ord]; if (rh) { isOpen.add(rh.green); isOpen.add(rh.wait); } }
+      const live = E.map(([a, c]) => (isJ.has(a) || isOpen.has(a)) && (isJ.has(c) || isOpen.has(c)));
+      for (let again = true; again;) {                      // a junction left with one walk leads nowhere yet
+        again = false; const deg = new Map();
+        for (let i = 0; i < E.length; i++) if (live[i]) for (const q of E[i]) deg.set(q, (deg.get(q) || 0) + 1);
+        for (let i = 0; i < E.length; i++) if (live[i]) for (const q of E[i]) if (isJ.has(q) && q !== JN.gate && deg.get(q) < 2) { live[i] = false; again = true; }
+      }
+      const curves = legs.map((l, i) => land.spline(l, 1.0, 300 + i));
+      const pkA = map.parking, paved = (x, y) => Math.abs(x - 4) < 19 && Math.abs(y + 10) < 7.4 || Math.abs(x - pkA.x) < pkA.w / 2 + 3.5 && Math.abs(y - pkA.y) < pkA.d / 2 + 2.5 || Math.abs(x - map.clubhouse.x) < 9 && Math.abs(y - map.clubhouse.y) < 7;
+      const offPath = (x, y, r) => { for (const c of curves) for (const q of c) if (Math.abs(q.x - x) < r && Math.abs(q.y - y) < r && Math.hypot(q.x - x, q.y - y) < r) return false; return true; };
+      const offGolf = (x, y) => { for (const h of HOLES) { if (!S.open.includes(h.ord)) continue; const t0 = h.line[0], g0 = h.line[h.line.length - 1]; if (Math.hypot(x - t0.x, y - t0.y) < 4.6 || Math.hypot(x - g0.x, y - g0.y) < d.greenR + 2.2) return false;
+        for (let i = 1; i < h.line.length; i++) { const p0 = h.line[i - 1], p1 = h.line[i], vx = p1.x - p0.x, vy = p1.y - p0.y, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / (vx * vx + vy * vy))); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < d.fairwayHalf + 1.4) return false; }
+        for (const z of h.hazards || []) if (Math.hypot(x - z.x, y - z.y) < (z.r || 2) + 1.2) return false; } return true; };
+      const offLate = (x, y) => { for (const k in map.late || {}) if (Math.hypot(x - map.late[k].x, y - map.late[k].y) < 6.5) return false; for (const o of map.obstacles || []) if (Math.hypot(x - o.x, y - o.y) < 3) return false; return Math.hypot(x - POND.x, y - POND.y) > POND.r + 1.5; };
+      const nTrees = AO.length, offTree = (x, y) => { for (let i = 0; i < nTrees; i += 4) if (AO[i + 2] >= 2 && Math.hypot(x - AO[i] + 0.5, y - AO[i + 1] - 0.4) < 1.9) return false; return true; };   // every tree planted above has a shadow in AO
+      const free = (x, y, r) => !paved(x, y) && !onSpot(x, y) && offGolf(x, y) && offLate(x, y) && offPath(x, y, r) && offTree(x, y);
+      const taken = [], room = (x, y, r) => { for (let i = 0; i < taken.length; i += 2) if (Math.hypot(x - taken[i], y - taken[i + 1]) < r) return false; return true; };
+      const beside = (c, k, off) => { const a = c[Math.max(0, k - 1)], e = c[Math.min(c.length - 1, k + 1)], l = Math.hypot(e.x - a.x, e.y - a.y) || 1; return { x: c[k].x - (e.y - a.y) / l * off, y: c[k].y + (e.x - a.x) / l * off }; };
+      const home = q => q === JN.gate || q === JN.shop || q === JN.c1 || q === JN.j1 || q === JN.j2 || q === JN.h;
+      const key = (a, c) => Math.round(a.x) + ',' + Math.round(a.y) + ':' + Math.round(c.x) + ',' + Math.round(c.y);
+      /* fingerposts first: they choose their corner, the rest keeps clear of them */
+      const arms = new Map();
+      for (let i = 0; i < E.length; i++) if (live[i]) for (let e = 0; e < 2; e++) { const q = E[i][e], o = E[i][1 - e], c = curves[i], n = c.length, far = e ? c[Math.max(0, n - 4)] : c[Math.min(n - 1, 3)], l = Math.hypot(far.x - q.x, far.y - q.y) || 1; if (!arms.has(q)) arms.set(q, []); arms.get(q).push([(far.x - q.x) / l, (far.y - q.y) / l, o]); }
+      for (const [q, list] of arms) {
+        if (!isJ.has(q) || list.length < 3 && q !== JN.gate) continue;
+        const ang = list.map(v => Math.atan2(v[1], v[0])).sort((a, c) => a - c), gaps = [];
+        for (let i = 0; i < ang.length; i++) { const a0 = ang[i], a1 = i + 1 < ang.length ? ang[i + 1] : ang[0] + 6.2832; gaps.push([a1 - a0, (a0 + a1) / 2]); }
+        gaps.sort((a, c) => c[0] - a[0]);
+        let put = false;
+        for (const [, mid] of gaps) for (const r of [2.0, 2.6, 3.2]) { if (put) break; const x = q.x + Math.cos(mid) * r, y = q.y + Math.sin(mid) * r; if (!free(x, y, 1.3)) continue;
+          put = true;
+          taken.push(x, y); AO.push(x, y, 0.8, 0.22);
+          piece('walk:post:' + key(q, q), (B) => { fingerpost(B, x, y, list); for (let k = 0; k < 3; k++) { const a = k * 2.1 + q.x; B.cyl(x + Math.cos(a) * 0.5, y + Math.sin(a) * 0.5, 0.15, 0.04, 0.02, 0.24, FLOWERS[(k + Math.round(q.x)) % 5], 5); } }); }
+      }
+      for (let i = 0; i < E.length; i++) {
+        if (!live[i]) continue;
+        const c = curves[i], n = c.length, [ea, ec] = E[i], kk = key(ea, ec);
+        /* lanterns, on the walks you start the day on */
+        if (home(ea) && home(ec)) for (let k = 3, j = 0; k < n - 2; k += 6, j++) { const q = beside(c, k, j % 2 ? 1.45 : -1.45); if (!free(q.x, q.y, 1.0) || !room(q.x, q.y, 2)) continue; taken.push(q.x, q.y); AO.push(q.x, q.y, 0.7, 0.2); piece('walk:lamp:' + kk + ':' + j, (B) => lantern(B, q.x, q.y)); }
+        if (n < 12) continue;
+        /* a bench half way, on whichever side has room, and a bin by every other one */
+        let side = 0;
+        for (const sg of (i % 2 ? [1, -1] : [-1, 1])) { const q = beside(c, n >> 1, sg * 1.9); if (!free(q.x, q.y, 1.3) || !free(q.x - 0.8, q.y, 1.0) || !free(q.x + 0.8, q.y, 1.0) || !room(q.x, q.y, 3)) continue;
+          side = sg; taken.push(q.x, q.y); AO.push(q.x, q.y + 0.1, 1.3, 0.25);
+          piece('walk:bench:' + kk, (B) => { parkBench(B, q.x, q.y); if (i % 2 === 0 && free(q.x + 1.45, q.y, 0.9)) { B.cyl(q.x + 1.45, q.y, 0.24, 0.28, 0, 0.72, 0x2f5c3c, 8); B.cyl(q.x + 1.45, q.y, 0.3, 0.3, 0.72, 0.05, C.dark, 8); } });
+          break; }
+        /* a run of post and rail on a long walk, on the other side */
+        if (n >= 18) { const sg = side ? -side : 1, k0 = Math.round(n * 0.14), k1 = Math.round(n * 0.4), pts = [];
+          for (let k = k0; k <= k1; k += 2) { const q = beside(c, k, sg * 1.55); if (free(q.x, q.y, 1.1) && room(q.x, q.y, 1.6)) pts.push(q); else if (pts.length > 1) break; else pts.length = 0; }
+          if (pts.length > 2) piece('walk:rail:' + kk, (B) => { for (let k = 0; k < pts.length; k++) { B.cyl(pts[k].x, pts[k].y, 0.1, 0.09, 0, 0.92, 0x8a5a33, 5); if (k) for (const yb of [0.36, 0.68]) beam(B, pts[k - 1].x, pts[k - 1].y, pts[k].x, pts[k].y, yb, 0.11, 0.07, 0xb07a45, 0xc48a50); } }); for (const q of pts) taken.push(q.x, q.y); }
+        /* and low lights down the rest of it, one side then the other */
+        { const at = []; for (let k = 4, j = 0; k < n - 3; k += 8, j++) { const q = beside(c, k, (j + i) % 2 ? 1.25 : -1.25); if (free(q.x, q.y, 0.95) && room(q.x, q.y, 2.2)) { at.push(q); taken.push(q.x, q.y); } }
+          if (at.length) piece('walk:lights:' + kk, (B) => { for (const q of at) bollard(B, q.x, q.y); }); }
+      }
+    }
     world = tiled(THREE, B.p, null, B.c, worldMat); scene.add(world);   // in tiles: what the camera cannot see is skipped
     /* the new pieces: each its own group, pivoting at the middle of its foot, ready to rise */
     for (const a of anims) { scene.remove(a.g); a.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
@@ -1322,7 +1652,7 @@ export function createRenderer(canvas, map, cfg) {
   /* A figure faces along its own +z, so a heading atan2(dx, -dy) (dy north) is its yaw. Walking, it turns to where it
      is going; given a point (fx, fy) it faces that point: the ball on a shot or a putt, the pin while it waits. */
   function golfer(key, x, y, h, look, squash, anim, fx, fy, t) {
-    figure(x, y, 0, facing(key, x, y, fx, fy, false), anim, t || 0, lastTime, SHIRTS[look % 6], PANTS[(look * 3) % 4], SKINS[(look * 7 + 1) % 4], CAPS[(look * 5 + 2) % 6], key);
+    figure(x, y, 0, facing(key, x, y, fx, fy, false), anim, t || 0, lastTime, lookA(look), key);
   }
   function ball(x, y, h) { if (nBall < 96) put(balls, nBall++, x, y, 0.14 + h, 1, 1, 1, cWhite); }
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -1361,8 +1691,7 @@ export function createRenderer(canvas, map, cfg) {
       p.m.material.opacity = 0.9 * Math.min(1, t * 7) * Math.pow(1 - t, 1.3);
     }
     if (pendingDetail && S.tick >= 2) { const f = pendingDetail; pendingDetail = null; landReady = true; if (flatGround.parent) { scene.remove(flatGround); scene.add(land.ground); } f(); flagged = 0; }
-    nRing = nFill = nShadow = nBody = nBall = nFig = nClub = 0;
-    for (const g of gParts) g.count = 0;
+    nRing = nFill = nShadow = nBody = nBall = 0; W.n = 0; W.clubs = 0;
     frameDt = Math.min(0.1, Math.max(0, time - lastTime)); lastTime = time;
     for (let i = 0; i < chars.length; i++) if (chars[i]) chars[i].root.visible = false;
     /* the player and the two machines */
@@ -1372,8 +1701,7 @@ export function createRenderer(canvas, map, cfg) {
     if (moving) face = Math.atan2(p.vx, -p.vy);                   // the picture's heading only; the sim never sees it
     const bob = moving && p.mode === 'walk' ? Math.abs(Math.sin(time * 11)) * 0.14 : 0;
     player.visible = false;
-    const G = gearOf(S);
-    figure(px, py, p.mode === 'walk' ? 0 : 0.42, face, p.mode !== 'walk' ? 3 : moving ? 1 : 0, 0, time, G.shirt, G.pants, G.skin, G.cap, 250, G);
+    figure(px, py, p.mode === 'walk' ? 0 : 0.42, face, p.mode !== 'walk' ? 3 : moving ? 1 : 0, 0, time, gearOf(S), 250);
     cart.position.set(cx, hAt(cx, cy), -cy); mower.position.set(mx, hAt(mx, my), -my);
     for (const c of cartParts) {
       const want = cartLv >= c.lv;
@@ -1466,7 +1794,7 @@ export function createRenderer(canvas, map, cfg) {
         k++;
         if (!S.staff[role]) continue;
         const at = role === 'clerk' ? map.counter : role === 'starter' ? map.teeRing : role === 'attendant' ? map.keys.ring : role === 'cook' ? map.snack.ring : role === 'range_hand' ? map.rangeRing : role === 'driver' ? map.places.bev_cart : role === 'marshal' ? map.places.marshal : map.mowerPark;
-        figure(at.x + (role === 'clerk' ? 0.9 : 1.1), at.y + (role === 'clerk' ? 1.5 : 0.6), 0, 0, 0, 0, time, cStaff, PANTS[0], SKINS[k % 4], cStaffCap, 230 + k);
+        figure(at.x + (role === 'clerk' ? 0.9 : 1.1), at.y + (role === 'clerk' ? 1.5 : 0.6), 0, 0, 0, 0, time, lookA(S.crew && S.crew[role] ? S.crew[role].look : 900 + k, UNIFORM), 230 + k);   // whoever holds the job, in the staff uniform
       }
     }
     /* golfers, their patience, their shots */
@@ -1539,8 +1867,7 @@ export function createRenderer(canvas, map, cfg) {
       }
     }
     for (const m of [rings, fills, shadows, bodies, heads, balls, greens, tufts]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
-    for (const m of fParts) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
-    fTorso.count = fHead.count = fCap.count = fBrim.count = nFig; fLeg.count = fArm.count = nFig * 2; fClub.count = nClub;
+    figDone(W);
     rings.count = nRing; fills.count = nFill; shadows.count = nShadow; bodies.count = nBody; heads.count = nBody; balls.count = nBall;
 
 
@@ -1595,6 +1922,8 @@ export function createRenderer(canvas, map, cfg) {
     dust(x, y, r) { dust(x, y, r || 1.4); },
     setHelpers(st, lk, nt) { stationsOf = st; looksOf = lk; if (nt) netOf = nt; },
     signs: () => ({ gate: gateSign, captured: capturedSign }),
+    /* a profile picture of somebody, by their number: a data URL, or '' where it cannot be drawn */
+    portrait(seed, uniform, size, full, feel) { return portrait(seed | 0, !!uniform, size, !!full, feel | 0); },
     info() { const t = m => { let n = 0; if (m) m.traverse(o => { if (o.geometry) n += o.geometry.attributes.position.count / 3; }); return Math.round(n); }; return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
     lost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fn(); }); } };
 }

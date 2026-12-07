@@ -23,7 +23,7 @@ A small fix that only touches code can go ahead without it.
 ```
 node soccer/check-db-reads.mjs                what a finished game reads; no poll while hidden (CI: soccer-checks)
 node soccer/check-guest-daily.mjs             a guest's Daily: the Function, then the page (--quick: the Function only)
-psql -d sdg -f supabase/test/soccer_daily_guest_test.sql    189 and 192 against a real Postgres (createdb sdg first)
+psql -d sdg -f supabase/test/soccer_daily_guest_test.sql    189, 192 and 196 against a real Postgres (createdb sdg first)
 psql -d scs -f supabase/test/soccer_club_seasons_test.sql   191, the season board (createdb scs first)
 node soccer/check-club.mjs                    the club side: names, squads, balance, the season's odds, a whole season (--quick, --names)
 node scripts/check-dashes.mjs soccer/<file>    soccer/ is not in GUARDED yet: check what you touch
@@ -60,7 +60,8 @@ node scripts/check-home-games.mjs              the home page card
   decade shows the name most of its men carry then (Zenit Leningrad in the 1980s). Never merge a
   rename into one name in `NAMES`: that list is for brands and spelling pairs only.
 - The club cup is **The Club Cup**. No club screen says "World Cup" except a man's own
-  World Cups line; shared copy goes through `cw()`.
+  World Cups line; shared copy goes through `cw()`. The World Cup side's scoreboard says "WORLD CUP",
+  never the governing body's name (the owner, 2026-12-05).
 - **The club side plays a season** (the owner's call, 2026-11-26), not the World Cup run with
   clubs swapped in: a ten club league in three blocks of three, a transfer window after the first
   two (one spin: sign one man for the weakest in his position, or keep the XI), and The Club Cup
@@ -128,6 +129,10 @@ node scripts/check-home-games.mjs              the home page card
   A new board column is a new column grant. Revoke the view down to select as well (Supabase's
   default privileges give browser roles ALL on a new view). Both SQL tests read the board as
   `anon` and try to read the ids and to write.
+- **A browser never reads or filters on `user_id` in `daily_results`** (`supabase/196`, the
+  owner's yes, 2026-12-05). The player's own Daily rows come from `my_daily_results()` and
+  `my_daily_played()`, which answer only for `auth.uid()`. A new read of a player's own rows is
+  a function, not a `user_id=eq.` filter.
 
 **Online play**
 

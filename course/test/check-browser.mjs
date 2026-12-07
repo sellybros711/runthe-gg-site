@@ -96,7 +96,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     results: document.getElementById('results').classList.contains('on'), goal: document.getElementById('goalText').textContent, day: document.getElementById('dayLabel').textContent,
     robots: document.querySelector('meta[name=robots]').content, title: document.title }));
   ok(!first.menu && first.how && !first.results, name + ': something opened by itself on the first screen');
-  ok(/mower/i.test(first.goal), name + ': the goal line at dawn should send the player to the mower, it says "' + first.goal + '"');
+  /* day one opens on a golfer, not a chore (the owner, 2026-12-03): the goal line sends the player to the counter */
+  ok(/counter/i.test(first.goal) && !/mower/i.test(first.goal), name + ': the goal line on day one should send the player to the counter, it says "' + first.goal + '"');
   ok(first.day === 'Day 1', name + ': not day 1');
   ok(/noindex/.test(first.robots), name + ': the page is not noindexed');
 
@@ -153,8 +154,36 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     const sg = await page.evaluate(async () => { const S = window.__course.state(), was = S.brand.name; S.brand.name = 'Sh1t Creek'; const r = await window.__course.capture(); S.brand.name = was; return r; });
     ok(sg && !/sh1t|shit/i.test(sg.captured) && sg.gate === 'Sh1t Creek', name + ': the share capture put a blocked name on the gate sign, or did not put the sign back: ' + JSON.stringify(sg));
   }
+  /* the menu is a board of tiles: it fits a phone screen without scrolling */
+  if (phone) { const fit = await page.evaluate(() => { const c = document.querySelector('#menu .card'); return [c.scrollHeight, c.clientHeight]; }); ok(fit[0] <= fit[1] + 1, name + ': the menu scrolls on a phone (' + fit + ')'); }
   await page.click('#howBtn'); ok(await page.evaluate(() => !document.getElementById('how').hidden), name + ': How to play did not open');
+  /* Records shows every trophy the game has. The wall once stopped at the first Championship trophy: its line of
+     text was missing, the painter threw, and the rest never drew. */
+  await page.click('#recBtn');
+  const wall = await page.evaluate(() => [document.querySelectorAll('#recs .trophy').length, window.__course.ctx().cfg.trophies.length, [...document.querySelectorAll('#recs .trophy small')].filter(e => !e.textContent).length]);
+  ok(wall[0] === wall[1] && wall[0] > 0 && wall[2] === 0, name + ': the Records wall shows ' + wall[0] + ' of ' + wall[1] + ' trophies, ' + wall[2] + ' with no text');
+  await page.click('#recBtn');
   await page.click('#closeMenu');
+  /* a sheet swipes away on a phone (the owner, 2026-12-06): a short drag springs back, a long one closes it, and a
+     drag on a list that is scrolled down scrolls the list */
+  if (phone) {
+    const cdp = await page.context().newCDPSession(page);
+    const swipe = async (x, y0, y1) => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0 }] });
+      for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 + (y1 - y0) * i / 8 }] }); await page.waitForTimeout(40); }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(450);
+    };
+    const isOn = () => page.evaluate(() => document.getElementById('menu').classList.contains('on'));
+    await page.click('#menuBtn'); await page.waitForTimeout(450);
+    const top = await page.evaluate(() => document.querySelector('#menu .card').getBoundingClientRect().top);
+    await swipe(195, top + 20, top + 80);
+    ok(await isOn(), name + ': a short drag closed the menu');
+    ok(Math.abs(await page.evaluate(() => document.querySelector('#menu .card').getBoundingClientRect().top) - top) < 2, name + ': the menu did not spring back after a short drag');
+    await page.evaluate(() => { document.querySelector('#menu .card').scrollTop = 200; });
+    if (await page.evaluate(() => document.querySelector('#menu .card').scrollTop > 0)) { await swipe(195, top + 200, top + 600); ok(await isOn(), name + ': a drag on a scrolled list closed the menu'); await page.evaluate(() => { document.querySelector('#menu .card').scrollTop = 0; }); }
+    await swipe(195, top + 20, top + 520);
+    ok(!(await isOn()), name + ': a swipe down did not close the menu');
+  }
 
   /* a refresh mid-shift picks the same day up where it was (the owner, 2026-12-01: auto saving; until then it restarted) */
   const pre = await sum(page);
@@ -181,6 +210,18 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok((await sum(page)).no === 2, name + ': Next day did not start day 2');
   ok(errors.length === 0, name + ': console errors: ' + errors.slice(0, 4).join(' | '));
   ok(!s.log.some(l => /shift|state/.test(l)), name + ': a guest sent a save: ' + s.log.join(', '));
+  /* Next day is one tap for a person (the owner, 2026-12-06: it took two, and the first looked like nothing happened).
+     The bot plays day 2 up to the close and lets go, so the card comes up as it does for a player: paused, not ended. */
+  if (phone) {
+    await page.evaluate(() => { window.__course.auto(true); window.__course.scale(16); });
+    await page.waitForFunction(() => { const p = window.__course.state().phase; return p === 'closing' || p === 'after'; }, null, { timeout: 180000 });
+    await page.evaluate(() => { window.__course.auto(false); window.__course.scale(1); });
+    await page.waitForFunction(() => document.getElementById('results').classList.contains('on'), null, { timeout: 120000 });
+    ok(!(await sum(page)).ended, name + ': the day had ended before Next day was pressed');
+    await page.waitForTimeout(500); await page.click('#nextDay');
+    const moved = await page.waitForFunction(() => window.__course.state().no === 3 && !document.getElementById('results').classList.contains('on'), null, { timeout: 8000 }).then(() => true, () => false);
+    ok(moved, name + ': one press of Next day did not start day 3');
+  }
   await context.close();
 }
 

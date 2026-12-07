@@ -4,8 +4,9 @@
  *   stuck (an agent asking you, failing checks, a conflict), blue when it only waits for your review or merge.
  *   In the top bar: "Needs you", the inbox of all of it across every world.
  *   In a world: an agent that waits on you wears a blinking "!" bubble, and its district's sign gets a badge.
- *   On an agent's panel, and in the inbox: what it is waiting on (its question, from its chat), a box to
- *   answer it, and Merge on a PR that is green and clean (admins only; the server checks it all again).
+ *   On an agent's panel, and in the inbox: what it is waiting on (the "Needs you" lines of its status file), a
+ *   link to its chat to answer there, and Merge on a PR that is green and clean (admins only; the server checks
+ *   it all again).
  *
  * It reads the agents through window.SKY_AGENTS (agents.js) and is told when they change. */
 (function(){
@@ -57,24 +58,16 @@ window.SKY_ATTENTION = { update:update,
   section:function(a){ var n = needs(a); return n.length ? '<div class="sw-sec sw-att"><h3 style="color:' + (n.some(function(i){ return i.stuck; }) ? RED : BLUE) + '">Waiting on you</h3>' + body(a, n, 'p') + '</div>' : ''; },
   bind:function(a){ bindItem(a, 'p'); } };
 
-// ---- what it is waiting on, the answer box and the Merge buttons (on its panel, 'p', and in the inbox, 'i<n>')
+// ---- what it is waiting on, its chat and the Merge buttons (on its panel, 'p', and in the inbox, 'i<n>')
 function body(a, n, key){ var ask = n.filter(function(i){ return i.kind === 'ask' || i.kind === 'review'; })[0], html = '';
   if (ask) html += '<div class="sw-ask">' + esc(ask.text) + '</div>';
   n.filter(function(i){ return i.pr; }).forEach(function(i){ var r = i.pr;
     html += '<div class="sw-row"><span class="k"><a href="' + esc(r.url) + '" target="_blank" rel="noopener">#' + r.n + '</a> ' + esc(r.title) + '<br><span class="sw-asof" style="color:' + (i.stuck ? RED : '#2fa84a') + '">' + esc(i.text) + '</span></span>' +
       (i.kind === 'merge' ? (admin ? '<button class="sw-merge" data-k="' + key + '" data-pr="' + r.n + '" data-sha="' + esc(r.sha) + '" data-title="' + esc(r.title) + '">Merge</button>' : '<span class="sw-asof">An admin merges</span>') : '') + '</div>'; });
-  // a builder chat is no agent the dispatcher can reach, so its answer goes in its chat
-  if (!a.builder && (ask || n.some(function(i){ return i.kind === 'failing' || i.kind === 'conflict'; })))
-    html += '<textarea class="sw-ans" data-k="' + key + '" rows="2" maxlength="4000" placeholder="' + (ask ? 'Answer it' : 'Tell it what to do') + '"></textarea><button class="sw-ansgo" data-k="' + key + '">' + (ask ? 'Send answer' : 'Send') + '</button><div class="sw-asof sw-ansnote" data-k="' + key + '">It reaches its chat on the dispatcher\'s next run (hourly, 8am to midnight ET).</div>';
-  if (a.chat) html += '<div style="margin-top:6px"><a href="' + esc(a.chat.link) + '" target="_blank" rel="noopener" style="font-weight:800;color:#2a6fd0;font-size:13px">Or answer in its chat now ›</a></div>';
+  // the answer goes in its own chat: the Sky World passes nothing on (the owner's call, 2026-12-04)
+  if (a.chat && a.chat.link) html += '<div style="margin-top:6px"><a href="' + esc(a.chat.link) + '" target="_blank" rel="noopener" style="font-weight:800;color:#2a6fd0;font-size:13px">Answer in its chat ›</a></div>';
   return html; }
 function bindItem(a, key){ var root = key === 'p' ? document.querySelector('.sw-panel') : inbox; if (!root) return;
-  var ta = root.querySelector('.sw-ans[data-k="' + key + '"]'), go = root.querySelector('.sw-ansgo[data-k="' + key + '"]'), note = root.querySelector('.sw-ansnote[data-k="' + key + '"]');
-  if (go) go.onclick = function(){ var t = ta.value.trim(); if (t.length < 2){ note.textContent = 'Write a few words first.'; return; } go.disabled = true; note.textContent = 'Sending.';
-    var kind = needs(a).some(function(i){ return i.kind === 'ask' || i.kind === 'review'; }) ? 'answer' : 'task';
-    SKY_AGENTS.post(a.id, t, kind, a.at).then(function(x){ go.disabled = false;
-      note.textContent = x.ok ? 'Sent. It reaches its chat on the dispatcher\'s next run.' : x.j && x.j.error === 'tasking_off' ? 'Tasking is not connected yet: the vault token is missing.' : 'That did not send. Try again.';
-      if (x.ok) ta.value = ''; }).catch(function(){ go.disabled = false; note.textContent = 'That did not send. Try again.'; }); };
   [].forEach.call(root.querySelectorAll('.sw-merge[data-k="' + key + '"]'), function(b){ b.onclick = function(){
     if (!confirm('Merge #' + b.dataset.pr + ' "' + b.dataset.title + '" into main? It goes live on runthe.gg.')) return;
     b.disabled = true; b.textContent = 'Merging';
@@ -101,9 +94,7 @@ function mount(){ var st = document.createElement('style'); st.textContent = '\
 body.sw-in .sw-needs-btn{ display:inline-block; }\
 @media (max-width:700px){ .sw-chip.m .l{ display:none; } .sw-needs-btn{ padding:0 10px; } .sw-needs-btn b{ margin-left:0; } .sw-needs-btn:not(.calm) .t{ display:none; } .sw-needs-btn:not(.calm)::before{ content:"!"; margin-right:5px; } }\
 .sw-ask{ white-space:pre-wrap; font-size:14px; line-height:1.45; background:#fff8e6; border:1px solid #f0dca8; border-radius:10px; padding:8px 10px; margin-bottom:8px; max-height:220px; overflow:auto; }\
-.sw-row .sw-merge{ all:unset; box-sizing:border-box; flex:none; height:32px; line-height:32px; padding:0 14px; border-radius:9px; background:#2fa84a; color:#fff; font-size:13px; font-weight:800; cursor:pointer; }\
-.sw-ans{ width:100%; box-sizing:border-box; border:1px solid var(--line); border-radius:10px; padding:8px 10px; font:inherit; font-size:14px; margin-top:8px; resize:vertical; }\
-.sw-ansgo{ width:auto; margin:6px 0 0; height:34px; padding:0 14px; border:0; border-radius:10px; background:#2f6fd0; color:#fff; font:inherit; font-weight:800; cursor:pointer; }';
+.sw-row .sw-merge{ all:unset; box-sizing:border-box; flex:none; height:32px; line-height:32px; padding:0 14px; border-radius:9px; background:#2fa84a; color:#fff; font-size:13px; font-weight:800; cursor:pointer; }';
   document.head.appendChild(st);
   btn = document.createElement('button'); btn.className = 'sw-needs-btn calm'; btn.textContent = 'Needs you';
   btn.onclick = function(){ inbox.classList.add('on'); renderInbox(); };

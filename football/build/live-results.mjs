@@ -47,7 +47,10 @@ import fs from 'fs';
 import path from 'path';
 import { DATA_DIR, cachedCSV, nflverseCSV, parseCSVObjects, GAMES_URL } from './lib.mjs';
 import { buildWeeklyResults } from './weekly-results.mjs';
-import { weekGames } from './weekly-pool.mjs';
+import { easternInstant } from './weekly-pool.mjs';
+import {
+  gameIn, isBracket, isRound, captainId, captainScore, ROUND_SHORT,
+} from './playoffs.mjs';
 import { resultsSQL } from './publish-week.mjs';
 import { buildScores, scoresSQL } from './nfl-scores.mjs';
 import { fetchBoxes, boxScores, crosswalk } from './espn-box.mjs';
@@ -65,8 +68,17 @@ const ESPN_FILE = arg('--espn', null);
    600` or `sleep`. A file rather than an exit code, because an exit code is how this script
    says it FAILED and the loop has to be able to tell the two apart. */
 const STATUS_FILE = arg('--status', null);
-const status = (v) => { if (STATUS_FILE) fs.writeFileSync(STATUS_FILE, v + '\n'); };
-status('sleep');
+/* THE MOST URGENT ANSWER WINS, because one run can score two contests (a playoff round and
+   the whole playoffs) and the second must not put the loop to sleep while the first has a
+   game on. */
+const URGENCY = { sleep: 0, 'watch 600': 1, 'watch 120': 2 };
+let said = 'sleep';
+const status = (v) => {
+  if (URGENCY[v] < URGENCY[said]) return;
+  said = v;
+  if (STATUS_FILE) fs.writeFileSync(STATUS_FILE, v + '\n');
+};
+if (STATUS_FILE) fs.writeFileSync(STATUS_FILE, 'sleep\n');
 
 /* Everything explanatory goes to stderr, so `| psql` only ever receives SQL. A workflow log
    still shows all of it, which is where the cadence question gets answered. */
@@ -95,17 +107,26 @@ const main = async () => {
   const now = JSON.parse(fs.readFileSync(nowFile, 'utf8'));
   const season = Number(arg('--season', now.season));
   const week = Number(arg('--week', now.week));
+  /* THE PLAYOFFS RUN TWO CONTESTS AT ONCE: the round on the pointer and the whole playoffs
+     in its `also`. The round goes first, so the whole playoffs can add the points ESPN has
+     for the round's games before nflverse writes them. */
+  const weeks = [week, ...(arg('--week', null) ? [] : (now.also || []).map(Number))];
   const at = Date.now();
+  const fresh = { maxAgeMs: 0 };
+  const games = parseCSVObjects(await cachedCSV(GAMES_URL, 'games.csv', fresh));
+  const carry = { box: {}, round: null, scores: null };
+  for (const w of weeks) await scoreWeek({ season, week: w, games, at, carry });
+};
 
+const scoreWeek = async ({ season, week, games, at, carry }) => {
   /* FRESH, ALWAYS. The cache never expires, so a run that accepted a cached schedule or a
      cached stats file would poll the same bytes for ever and the board would never move
      again. In a GitHub runner the cache is empty anyway, which is what makes this a
      load-bearing line rather than a redundant one: it is what keeps this correct the day
      somebody adds a cache step to make the workflow faster. */
   const fresh = { maxAgeMs: 0 };
-  const games = parseCSVObjects(await cachedCSV(GAMES_URL, 'games.csv', fresh));
-  const sched = weekGames(games, season, week);
-  if (!sched.size) {
+  const slate = games.filter((g) => gameIn(g, season, week));
+  if (!slate.length) {
     say(`the schedule has no week ${week} of ${season}. Nothing to do.`);
     return;
   }
@@ -114,7 +135,7 @@ const main = async () => {
      so this is DISTINCT KICKOFF TIMES and not games. That is the right set for a window
      (two games starting together are one window) and the wrong word for the log, which
      said "6 games" about a sixteen game week until it was read. */
-  const kicks = [...new Set([...sched.values()].map((g) => g.kick).filter(Boolean))]
+  const kicks = [...new Set(slate.map((g) => easternInstant(g.gameday, g.gametime)).filter(Boolean))]
     .map((k) => Date.parse(k)).filter(Number.isFinite).sort((a, b) => a - b);
   if (!kicks.length) {
     say(`week ${week} has no kickoff times. Nothing to do.`);
@@ -129,7 +150,7 @@ const main = async () => {
   const et = (ms) => new Date(ms).toLocaleString('en-US',
     { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: '2-digit' });
 
-  say(`${season} week ${week}: ${kicks.length} kickoff times across ${sched.size / 2} games, `
+  say(`${season} week ${week}: ${kicks.length} kickoff times across ${slate.length} games, `
     + `first ${et(kicks[0])} ET, last ${et(kicks[kicks.length - 1])} ET`);
 
   if (before && !FORCE) {
@@ -172,7 +193,9 @@ const main = async () => {
    * whose first verification is a run of this workflow.
    */
   let scores = null;
-  try {
+  /* The whole playoffs draws no scoreboard of its own: the round on the pointer is the same
+     games, and its scoreboard is the one the page reads. */
+  if (!isBracket(week)) try {
     scores = await buildScores({ season, week, games, espnFile: ESPN_FILE, at });
     const by = {};
     for (const r of scores.rows) by[r.state] = (by[r.state] || 0) + 1;
@@ -189,6 +212,7 @@ const main = async () => {
     say('  scoreboard: could not be built (' + (e && e.message ? e.message : e)
       + '). The week is still scored.');
   }
+  if (isRound(week) && scores) carry.scores = scores;
 
   /* ─── THE POINTS WHILE THE GAME IS ON ─────────────────────────────────────────────
    *
@@ -215,6 +239,15 @@ const main = async () => {
         const got = boxScores(boxes, xwalk, new Set(Object.keys(built.scores)));
         provisional = Object.keys(got.scores).length;
         Object.assign(built.scores, got.scores);
+        /* A ROUND'S CAPTAINS, off the same box line at 1.5 times; and the round's box
+           points are kept for the whole playoffs, which runs next. */
+        if (isRound(week)) {
+          for (const [id, [half, line]] of Object.entries(got.scores)) {
+            built.scores[captainId(id)] = [captainScore(half), line];
+          }
+          carry.box = got.scores;
+          carry.round = week;
+        }
         say(`  box: ${boxes.length} of ${ids.length} games read, ${provisional} men scored`
           + ` off ESPN until nflverse lands`
           + (got.unmapped ? `, ${got.unmapped} with no crosswalk row` : ''));
@@ -227,6 +260,22 @@ const main = async () => {
       say('  box: could not be read (' + (e && e.message ? e.message : e)
         + '). The week is still scored off nflverse.');
     }
+  }
+  /* THE WHOLE PLAYOFFS takes the round's ESPN points for a man nflverse has not written in
+     that round yet, added to what he has already banked. Never final off these. */
+  if (isBracket(week) && carry.round && !built.final) {
+    const by = built.by_round || (built.by_round = {});
+    let added = 0;
+    for (const [id, [half]] of Object.entries(carry.box)) {
+      const mine = by[id] || {};
+      if (mine[carry.round] != null) continue;
+      by[id] = { ...mine, [carry.round]: half };
+      const was = built.scores[id] ? built.scores[id][0] : 0;
+      built.scores[id] = [Math.round((was + half) * 10) / 10,
+        Object.keys(by[id]).sort().map((w) => `${ROUND_SHORT[w]} ${by[id][w]}`).join(' · ')];
+      added++;
+    }
+    if (added) say(`  the whole playoffs: ${added} men carried from the round's box scores`);
   }
   /* A game on the field is polled every two minutes. Everything else the loop waits for
      (a kickoff inside three hours, a club whose stats have not landed) is ten. */
@@ -242,6 +291,11 @@ const main = async () => {
      the week unscored rather than the other way round. The week is what the Tuesday build
      settles anyway; nothing settles a scoreboard. */
   if (scores && scores.rows.length) process.stdout.write(scoresSQL(season, week, scores.rows));
+  /* THE WHOLE PLAYOFFS' GAMES ARE THE ROUNDS', filed under week 100 as each round is played.
+     `nfl_put_games` upserts a game at a time, so they add up to the whole bracket. */
+  if (isBracket(week) && carry.scores && carry.scores.rows.length) {
+    process.stdout.write(scoresSQL(season, week, carry.scores.rows));
+  }
   process.stdout.write(resultsSQL(built));
   say(`  wrote SQL for ${Object.keys(built.scores).length} men`
     + (built.final ? ' and marked the week final.' : '.'));

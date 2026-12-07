@@ -4,5 +4,7 @@ Allow: /
 Disallow: /scripts/
 Disallow: /supabase/
 Disallow: /functions/
+# Account, checkout and newsletter endpoints, never pages. Nothing a crawler renders needs them.
+Disallow: /api/
 
 Sitemap: https://runthe.gg/sitemap.xml

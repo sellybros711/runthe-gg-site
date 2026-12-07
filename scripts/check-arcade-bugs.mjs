@@ -8,6 +8,7 @@
  *   node scripts/check-arcade-bugs.mjs            every section
  *   node scripts/check-arcade-bugs.mjs lockout    sections whose name matches
  */
+import fsTop from 'node:fs';
 import { serve, launch, page, reporter, today, GAMES, FREE } from './lib/arcade-harness.mjs';
 
 const only = process.argv[2] || '';
@@ -15,6 +16,10 @@ const R = reporter();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const { srv, base } = await serve();
 const browser = await launch();
+/* A guest's counter: the four free games, plus each card game's free play while
+   tokens.js has GUEST_TRIAL on (the owner's call, 2026-12-05), as an account's always had. */
+const GUEST_TRIAL = /var GUEST_TRIAL = true;/.test(fsTop.readFileSync(new URL('../arcade/tokens.js', import.meta.url), 'utf8'));
+const GUEST_LEFT = FREE.length + (GUEST_TRIAL ? GAMES.length - FREE.length : 0);
 
 async function open(game, opts = {}){
   const tier = opts.tier || (FREE.includes(game) ? 'guest' : 'free');
@@ -99,7 +104,7 @@ if ('lockout'.includes(only) || !only) {
     const c0 = await chip();
     await FIRST.almamater(p); await sleep(800);
     const c1 = await chip();
-    R.ok(c0 === c1 && /4 games left/.test(c1), 'first move leaves the counter alone', c0 + ' -> ' + c1);
+    R.ok(c0 === c1 && new RegExp('\\b' + GUEST_LEFT + ' games left').test(c1), 'first move leaves the counter alone', c0 + ' -> ' + c1);
     // a wrong pick ends an Alma Mater run: that is completion
     await p.evaluate(() => { const r = document.querySelectorAll('#choices .choice'); for (const b of r) { if (!b.classList.contains('correct')) { b.click(); return; } } });
     await p.click('#choices .choice >> nth=0').catch(() => {});
@@ -107,7 +112,7 @@ if ('lockout'.includes(only) || !only) {
     await sleep(700); await p.mouse.click(5, 300); await sleep(1500);
     const c2 = await chip();
     const done = await p.evaluate(() => RTGTokens.inProgress('almamater'));
-    R.ok(!done && /3 games left/.test(c2), 'finishing the game drops it', c2);
+    R.ok(!done && new RegExp('\\b' + (GUEST_LEFT - 1) + ' games left').test(c2), 'finishing the game drops it', c2);
     await ctx.close();
   }
 }
@@ -171,7 +176,7 @@ if ('migration'.includes(only) || !only) {
   const m = await p.evaluate(() => ({ left: RTGTokens.remaining(), prog: RTGTokens.inProgress('crossword'), can: RTGTokens.canPlay('crossword'),
     life: RTGTokens.lifetime().plays.crossword, perfect: RTGTokens.lifetime().perfect,
     save: JSON.parse(localStorage.getItem('rtg:crossword:v1')) }));
-  R.ok(m.left === 3 && !m.prog && !m.can, 'an old played game counts as finished, not in progress', JSON.stringify(m));
+  R.ok(m.left === GUEST_LEFT - 1 && !m.prog && !m.can, 'an old played game counts as finished, not in progress', JSON.stringify(m));
   R.ok(m.life === 12 && m.perfect === 3, 'lifetime totals are untouched');
   R.ok(m.save.streak === 9 && m.save.best === 61, 'streak and best are untouched');
   await ctx.close();

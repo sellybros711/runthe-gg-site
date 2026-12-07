@@ -71,3 +71,24 @@ export function pintGeometry(segs = 20) {
   const pts = [[0, 0], [0.245, 0], [0.255, 0.02], [0.337, 0.79], [0.372, 0.857], [0.357, 0.94], [0.367, 1], [0.347, 1], [0.337, 0.94], [0.32, 0.8], [0.235, 0.1], [0, 0.09]];
   return new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), segs);
 }
+
+/* PIXEL SURFACES (the owner, 2026-12-07: "Yes pixel", of the room painted in big pixels to match the people).
+   Furniture is built from plain coloured boxes, so its pixels are painted in the shader: the surface is cut
+   into 7 cm squares in the room's own space, each a touch lighter or darker, in rows like boards, a few
+   steps of the same hue. The light, the shadows and the shine on top stay rendered. */
+export function pixelSurface(mat, size = 14) {
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPxW;\nvarying vec3 vPxN;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvec4 pxw = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\npxw = instanceMatrix * pxw;\n#endif\nvPxW = (modelMatrix * pxw).xyz;\nvPxN = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPxW;\nvarying vec3 vPxN;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec3 pxq = floor(vPxW * ${size.toFixed(1)} + 0.001), pxa = abs(vPxN);
+        vec2 pxc = pxa.y > pxa.x && pxa.y > pxa.z ? pxq.xz : pxa.x > pxa.z ? pxq.zy : pxq.xy;
+        float pxh = fract(sin(dot(pxc, vec2(12.9898, 78.233))) * 43758.5453);
+float pxr = fract(sin(floor(pxc.y / 2.0) * 91.7 + floor(pxc.x / 7.0) * 17.3) * 4375.85);
+        /* one hue, a few steps of light and dark: long boards first, a little speckle on top */
+        diffuseColor.rgb *= 0.82 + 0.06 * floor((0.7 * pxr + 0.3 * pxh) * 6.0);`);
+  };
+  mat.customProgramCacheKey = () => 'px' + size;
+  return mat;
+}

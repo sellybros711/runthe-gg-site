@@ -17,12 +17,15 @@
 export function defaultLayout() {
   return {
     barExt: 0, wide: 0, patio: 0,
-    styles: { floor: 'checker', walls: 'brick', bartop: 'walnut', stools: 'red', neon: 'pink', lamps: 'green' },
+    styles: { floor: 'oldwood', walls: 'brick', bartop: 'walnut', stools: 'red', neon: 'amber', lamps: 'green' },
     owned: [],
-    /* the bar came with a tired palm and the photo of your uncle on the back wall */
+    /* the pub came with a tired palm and the photo of your uncle on the back wall. It reads as a dive
+       until you make it more: the crowd is tuned on that start */
     items: [{ uid: 1, id: 'plant', gx: 7, gy: 11, rot: 0 }, { uid: 2, id: 'uncle', wall: 'b', at: 7.5 }],
     nextUid: 3,
     name: 'The Corner Tap',
+    /* you: what you wear behind the bar (the wardrobe in config.js) */
+    me: { body: 'medium', skin: 's2', hair: 'short', hairColor: 'brown', face: 'clean', eyes: 'brown', glasses: 'none', shirt: 'white', bottom: 'trousers', shoes: 'trainers', apron: 'black' },
   };
 }
 
@@ -75,6 +78,8 @@ export function buildMap(layout) {
     rideSpot: [[6.6, 1.5], [7.2, 1.5], [4.6, 1.5], [6.6, 0.95], [7.2, 0.95], [4.6, 0.95]],
     stations: {
       ice:   { x: 1.2, y: 12.2, label: 'Ice' },
+      /* the glass washer under the bar: empties in, a clean rack out (config `glasses`) */
+      wash:  { x: 1.2, y: 11.55, label: 'Glass washer' },
       tap0:  { x: 1.2, y: 10.9, label: 'Lager tap', drink: 'lager' },
       tap1:  { x: 1.2, y: 10.0, label: 'Amber tap', drink: 'amber' },
       tap2:  { x: 1.2, y: 9.1, label: 'Dark tap', drink: 'dark', needs: 'tap3' },
@@ -82,12 +87,21 @@ export function buildMap(layout) {
       mix0:  { x: 1.2, y: 6.95, label: 'Rum and Cola', drink: 'rumcoke', needs: 'mixers' },
       mix1:  { x: 1.2, y: 6.95, label: 'Vodka Soda', drink: 'vodsoda', needs: 'mixers' },
       pass:  { x: 1.2, y: 13.0, label: 'Kitchen', needs: 'kitchen' },
+      /* the cocktail station between the taps and the well, the top shelf and the wine fridge down the lane */
+      ck0:    { x: 1.2, y: 8.4, label: 'Old Fashioned', drink: 'oldfash', needs: 'cocktails' },
+      ck1:    { x: 1.2, y: 8.4, label: 'Martini', drink: 'martini', needs: 'cocktails' },
       sink:  { x: 1.2, y: 6.2, label: 'Water', drink: 'water' },
+      rocks0: { x: 1.2, y: 5.3, label: 'Bourbon', drink: 'bourbon', needs: 'shelf' },
+      rocks1: { x: 1.2, y: 5.3, label: 'Scotch', drink: 'scotch', needs: 'shelf' },
       phone: { x: 1.2, y: 4.4, label: 'Phone' },
+      wine0:  { x: 1.2, y: 3.6, label: 'House Red', drink: 'housered', needs: 'wine' },
+      wine1:  { x: 1.2, y: 3.6, label: 'House White', drink: 'housewhite', needs: 'wine' },
       sign:  { x: 4.4, y: 1.1, label: 'Sign' },
     },
     stools, stoolX: 3.45, serveX: 1.85,
-    pads: { tap3: { x: 1.4, y: 9.1 }, jukebox: { x: 7.0, y: 12.7 }, tv: { x: 5.0, y: 12.7 }, mixers: { x: 1.4, y: 6.95 }, kitchen: { x: 1.4, y: 12.95 } },
+    pads: { tap3: { x: 1.4, y: 9.1 }, jukebox: { x: 7.0, y: 12.7 }, tv: { x: 5.0, y: 12.7 }, mixers: { x: 1.4, y: 6.95 }, kitchen: { x: 1.4, y: 12.95 },
+      shelf: { x: 1.4, y: 5.3 }, wine: { x: 1.4, y: 3.6 }, cocktails: { x: 1.4, y: 8.4 }, boards: { x: 1.4, y: 12.95 }, glassware: { x: 1.4, y: 11.55 },
+      tray4: { x: 1.4, y: 7.7 }, tray5: { x: 1.4, y: 7.7 }, tray6: { x: 1.4, y: 7.7 } },
     /* the floor grid: cells are 1 m, (gx, gy) is a cell's south west corner */
     grid: [{ gx0: 4, gx1: W, gy0: 2, gy1: 12 }].concat(patio ? [{ gx0: W + 1, gx1: W + 4, gy0: 4, gy1: 13, patio: true }] : []),
     reserved: ['5,2'],                         // the way in from the door

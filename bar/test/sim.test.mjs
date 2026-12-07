@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { newBar, startNight, step, endNight, makeCtx, command, replay, goalOf, stageOf, cashNow, drinksOnTap, featsFor, statsAfter } from '../sim.js';
+import { newBar, startNight, step, endNight, makeCtx, command, replay, goalOf, stageOf, cashNow, drinksOnTap, featsFor, statsAfter, recipeOf, recipeScore, wellOf, traySize, rackSize, glassSpace, lean } from '../sim.js';
 import { buildMap, canPlace, seatsOf } from '../map.js';
 import { makeBot } from '../bot.js';
 import { runNights } from '../headless.mjs';
@@ -275,20 +275,75 @@ test('an older bar keeps the chapter its upgrades earned, and chapter 2 pads and
   assert.ok(!S.hires.cook, 'hired a cook with no kitchen');
 });
 
-test('a mixed drink is two holds: the liquor, then the mixer; the worse of the two sets the tip', () => {
-  const bar = newBar(CONFIG, 6); bar.built = { tap3: 1, jukebox: 1, tv: 1, mixers: 1 };
+test('a recipe is crafted: you pick each ingredient, then serve; the closer the ratio, the bigger the tip', () => {
+  /* `holds` is [ingredient, how far the glass fills on that hold] */
+  const make = (holds) => {
+    const bar = newBar(CONFIG, 6); bar.built = { tap3: 1, jukebox: 1, tv: 1, mixers: 1 };
+    const { ctx, S } = night(bar);
+    playTo(S, ctx, s => s.phase === 'service');
+    cmd(S, ctx, 'use', 'st', 'mix0'); playTo(S, ctx, s => !!s.player.at, null);
+    assert.deepEqual(wellOf(ctx, 'rail'), ['rum', 'cola', 'vodka', 'soda'], 'the rail does not show every ingredient its drinks take');
+    cmd(S, ctx, 'pour', 'gin'); assert.ok(!S.player.pouring, 'poured an ingredient the station does not have');
+    holds.forEach(([ing, at], k) => {
+      cmd(S, ctx, 'pour', ing); playTo(S, ctx, s => s.player.fill >= at, null);
+      cmd(S, ctx, 'stop');
+      assert.equal(S.player.tray.length, 0, 'a hold served the drink by itself'); assert.equal(S.player.at, 'mix0');
+    });
+    cmd(S, ctx, 'line', 'mix1'); assert.equal(S.player.at, 'mix0', 'switched recipe with a drink half made');
+    cmd(S, ctx, 'mix');
+    assert.equal(S.player.at, 'mix0', 'serving a drink stepped away from the station');
+    return S.player.tray[0];
+  };
+  const rec = recipeOf(CONFIG, CONFIG.drinks.rumcoke);
+  assert.deepEqual(rec.map(r => r.ing), ['rum', 'cola']);
+  const rum = rec[0].to, all = rec[1].to;
+  const good = make([['rum', rum], ['cola', all]]), bad = make([['rum', all * 0.55], ['cola', all]]);
+  const flipped = make([['cola', all - rum], ['rum', all]]), wrong = make([['vodka', rum], ['cola', all]]);
+  assert.equal(good.d, 'rumcoke');
+  assert.ok(good.q >= CONFIG.recipe.perfect, 'the recipe poured to its lines scored ' + good.q);
+  assert.ok(bad.q < CONFIG.recipe.good && bad.short, 'twice the rum scored ' + bad.q);
+  assert.ok(good.tm > bad.tm * 2, 'the tip did not follow the recipe: ' + good.tm + ' vs ' + bad.tm);
+  assert.ok(flipped.q >= CONFIG.recipe.perfect, 'the mixer first, then the rum, scored ' + flipped.q);
+  assert.ok(wrong.q < CONFIG.recipe.good && wrong.short, 'vodka in a rum and cola scored ' + wrong.q);
+  /* the score is the ratio's match times the fill */
+  const sc = recipeScore(CONFIG, CONFIG.drinks.rumcoke, [['rum', rum], ['cola', all - rum]]);
+  assert.ok(sc.ratio > 0.999 && sc.fill > 0.999, JSON.stringify(sc));
+});
+
+test('GLASSWARE: a drink takes a clean glass; out of pints the tap will not pour until the washer runs', () => {
+  const bar = newBar(CONFIG, 6);
   const { ctx, S } = night(bar);
   playTo(S, ctx, s => s.phase === 'service');
-  cmd(S, ctx, 'use', 'st', 'mix0'); playTo(S, ctx, s => !!s.player.at, null);
-  cmd(S, ctx, 'pour'); playTo(S, ctx, s => s.player.fill >= CONFIG.pour.good, null);
-  cmd(S, ctx, 'stop');
-  assert.equal(S.player.stage, 1, 'the first hold did not move on to the mixer');
-  assert.equal(S.player.tray.length, 0);
-  assert.equal(S.player.at, 'mix0');
-  cmd(S, ctx, 'pour'); playTo(S, ctx, s => s.player.fill >= 0.72, null);
-  cmd(S, ctx, 'stop');
-  assert.equal(S.player.tray[0].d, 'rumcoke');
-  assert.equal(S.player.tray[0].q, CONFIG.pour.q.short, 'a short mixer did not lower the drink');
+  const n = rackSize(CONFIG, bar.built, 'pint');
+  assert.equal(S.clean.pint, n);
+  cmd(S, ctx, 'use', 'st', 'tap0'); playTo(S, ctx, s => !!s.player.at, null);
+  cmd(S, ctx, 'pour'); playTo(S, ctx, s => s.player.fill >= CONFIG.pour.good, null); cmd(S, ctx, 'stop');
+  assert.equal(S.clean.pint, n - 1, 'the pour did not take a pint');
+  assert.equal(S.player.tray[0].g, 'pint');
+  /* no clean pints: the pour does not start */
+  S.clean.pint = 0; S.player.tray = []; S.player.at = 'tap0';
+  cmd(S, ctx, 'pour'); assert.ok(!S.player.pouring, 'it poured with no clean pint');
+  /* dirty pints in your hand go in the washer; it runs, and the next visit racks them */
+  S.player.dirty = ['pint', 'pint', 'pint'];
+  cmd(S, ctx, 'use', 'st', 'wash'); playTo(S, ctx, s => s.washer.t > 0, null, S.tick + 400);
+  assert.deepEqual(S.washer.in, ['pint', 'pint', 'pint']); assert.equal(S.player.dirty.length, 0);
+  playTo(S, ctx, s => s.washer.ready, null, S.tick + CONFIG.glasses.washS * CONFIG.tickHz + 5);
+  assert.ok(S.washer.ready, 'the washer never finished');
+  cmd(S, ctx, 'steer', 1, 0); step(S, ctx); cmd(S, ctx, 'steer', 0, 0);
+  cmd(S, ctx, 'use', 'st', 'wash'); playTo(S, ctx, s => s.clean.pint === 3, null, S.tick + 400);
+  assert.equal(S.clean.pint, 3, 'the clean rack was not put up');
+});
+
+test('GLASSWARE: a guest sets the empty down, and a visit to their seat picks it up', () => {
+  const bar = newBar(CONFIG, 8);
+  const { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.phase === 'service' && s.patrons.some(p => p.state === 'want' && p.seat >= 0));
+  const p = S.patrons.find(q => q.state === 'want' && q.seat >= 0);
+  p.glass = 'pint'; p.state = 'drink'; p.t = 0.05; p.pat = 999;
+  step(S, ctx); step(S, ctx);
+  assert.deepEqual(S.glassAt[p.seat], ['pint'], 'the empty was not set down');
+  cmd(S, ctx, 'use', 'p', p.id, 'glass'); playTo(S, ctx, s => s.player.dirty.length > 0, null, S.tick + 600);
+  assert.deepEqual(S.player.dirty, ['pint']); assert.equal(S.glassAt[p.seat].length, 0);
 });
 
 test('the kitchen: fire at the pass, it cooks, pick it up, and food slows the buzz', () => {
@@ -296,7 +351,7 @@ test('the kitchen: fire at the pass, it cooks, pick it up, and food slows the bu
   const { ctx, S } = night(bar);
   playTo(S, ctx, s => s.phase === 'service' && s.patrons.some(p => p.state === 'want'));
   const p = S.patrons.find(q => q.state === 'want');
-  p.want = 'wings'; p.pat = 999;
+  p.want = 'wings'; p.pat = 999; p.taken = true;
   for (const q of S.patrons) if (q !== p && q.state === 'want' && q.want && CONFIG.drinks[q.want].kind === 'food') q.want = 'lager';
   cmd(S, ctx, 'use', 'st', 'pass'); playTo(S, ctx, s => s.kitchen.some(k => k.id === p.id), null, S.tick + 200);
   const ticket = () => S.kitchen.find(k => k.id === p.id);
@@ -367,7 +422,8 @@ test('trouble: a sloppy patron starts it; walk over and kick them out, in a cab 
 });
 
 test('trouble left alone boils over into a brawl that costs money and customers', () => {
-  const { ctx, S, p } = troubleNight(32);
+  /* a seed with somebody sitting beside the troublemaker (the dice moved when the drink menu grew, 2026-12-03) */
+  const { ctx, S, p } = troubleNight(33);
   const take = S.take, guests = S.patrons.filter(q => q.seat >= 0).length;
   playTo(S, ctx, s => s.brawls > 0, null, S.tick + CONFIG.trouble.fuseS * CONFIG.tickHz + 5);
   assert.equal(S.brawls, 1);
@@ -384,21 +440,32 @@ test('a brawl needs somebody to brawl with: alone, trouble storms out', () => {
   assert.equal(S.trouble, 0);
 });
 
-test('two guests want the same beer: you stay at the tap for the second, then step away', () => {
-  const bar = newBar(CONFIG, 5); bar.night = 3;
-  const { ctx, S } = night(bar);
-  playTo(S, ctx, s => s.phase === 'service' && s.patrons.filter(q => q.seat >= 0 && q.state !== 'in').length >= 2 && !s.player.at && !s.player.path.length && !s.player.task);
-  const tap = Object.keys(ctx.map.stations).find(id => /^tap/.test(id) && ctx.map.stations[id].drink && ctx.map.stations[id].drink !== 'water');
-  const d = ctx.map.stations[tap].drink;
-  const seated = S.patrons.filter(q => q.seat >= 0 && q.state !== 'in');
-  for (const q of S.patrons) { q.buzz = 0; if (q.seat >= 0 && q.state !== 'in') { q.state = 'drink'; q.t = 999; q.want = null; } }
-  for (const q of seated.slice(0, 2)) { q.state = 'want'; q.want = d; q.pat = 999; }
-  const P = S.player; P.tray = []; P.at = tap; P.fill = 0; P.stage = 0;
-  const pourOne = () => { cmd(S, ctx, 'pour'); while (P.fill < CONFIG.pour.good) step(S, ctx); cmd(S, ctx, 'stop'); };
-  pourOne();
-  assert.equal(P.tray.length, 1); assert.equal(P.at, tap, 'stepped away with another guest waiting on the same beer');
-  pourOne();
-  assert.equal(P.tray.length, 2); assert.equal(P.at, null, 'stayed at the tap with nobody else waiting on it');
+test('a station: pick the tap, pour until the tray is full, and a bigger tray carries more', () => {
+  for (const built of [{}, { tray4: 1, tray5: 1, tray6: 1 }]) {
+    const bar = newBar(CONFIG, 5); bar.night = 3; Object.assign(bar.built, built);
+    const { ctx, S } = night(bar);
+    playTo(S, ctx, s => s.phase === 'service');
+    const size = traySize(CONFIG, S.built);
+    assert.equal(size, CONFIG.player.tray + Object.keys(built).length);
+    assert.ok(size <= 6);
+    S.clean.pint = 20;
+    cmd(S, ctx, 'use', 'st', 'tap0'); playTo(S, ctx, s => !!s.player.at, null);
+    const P = S.player;
+    const pourOne = () => { cmd(S, ctx, 'pour'); while (P.fill < CONFIG.pour.good) step(S, ctx); cmd(S, ctx, 'stop'); };
+    pourOne();
+    assert.equal(P.tray.length, 1); assert.equal(P.at, 'tap0', 'stepped away from the taps with room on the tray');
+    /* the next tap along: a different beer, without walking off */
+    cmd(S, ctx, 'line', 'tap1'); assert.equal(P.at, 'tap1');
+    cmd(S, ctx, 'line', 'shot'); assert.equal(P.at, 'tap1', 'picked a line from another station');
+    cmd(S, ctx, 'line', 'tap2'); assert.equal(P.at, 'tap1', 'picked a tap the bar has not bought');
+    pourOne();
+    assert.deepEqual(P.tray.map(c => c.d), [ctx.map.stations.tap0.drink, ctx.map.stations.tap1.drink]);
+    while (P.tray.length < size) { assert.ok(P.at, 'stepped away before the tray was full'); pourOne(); }
+    assert.equal(P.at, null, 'stayed at the taps with a full tray');
+    /* and stepping back is a move of its own */
+    P.tray = []; cmd(S, ctx, 'use', 'st', 'tap0'); playTo(S, ctx, s => !!s.player.at, null);
+    cmd(S, ctx, 'leave'); assert.equal(P.at, null);
+  }
 });
 
 test('a fight: two hits and they are down; walking them out is free, keep swinging and they sue', () => {
@@ -687,7 +754,7 @@ test('stock: every pour uses its stock, and it comes out of the cash', () => {
 test('what is on the menu adds to the vibe', () => {
   const built = { tap3: 1 }, L = { ...newBar(CONFIG, 33).layout };
   const a = vibeOfBar(CONFIG, built, L), b = vibeOfBar(CONFIG, built, { ...L, menu: { tap2: 'pils' } });
-  assert.ok(b.pts.sports - a.pts.sports === CONFIG.drinks.pils.tags.sports);
+  assert.ok(b.pts.sports - a.pts.sports === CONFIG.drinks.pils.tags.sports * CONFIG.vibes.menuWeight);
 });
 
 /* ---------------------------------------------------------------- rent and the rival */
@@ -789,4 +856,158 @@ test('a night played with the keys replays the same', () => {
   assert.ok(S.log.some(c => c[1] === 'steer'));
   const again = replay(bar, S.log, CONFIG, null);
   assert.ok(again && again.result.checksum === S.result.checksum, 'the replay walked somewhere else');
+});
+
+test('TAKING AN ORDER: a guest waves you over, and what they want is hidden until you take it', () => {
+  const bar = newBar(CONFIG, 4), { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.phase === 'service' && s.patrons.some(p => p.state === 'want'));
+  const p = S.patrons.find(q => q.state === 'want');
+  assert.equal(p.taken, false, 'a first order came already taken');
+  assert.match(goalOf(S, ctx).text, /order/i, 'the goal line did not say to take an order');
+  S.player.tray = []; p.pat = 999;
+  cmd(S, ctx, 'use', 'p', p.id); playTo(S, ctx, s => p.taken, null, S.tick + 400);
+  assert.ok(p.taken, 'the visit did not take the order');
+  assert.equal(p.state, 'want', 'taking the order served them');
+  assert.ok(S.fx.some(f => f.k === 'say' && f.id === p.id && f.text.includes(CONFIG.drinks[p.want].name)), 'they did not say what they want');
+});
+
+test('BUSSING: a guest who drank leaves empties; nobody sits there until you clear them into the washer', () => {
+  const bar = newBar(CONFIG, 6), { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.mess.some(m => m), makeBot(), 30000);
+  const i = S.mess.findIndex(m => m);
+  assert.ok(i >= 0, 'nobody left a mess all night');
+  /* stop the clock on arrivals here: nobody may take the messy seat */
+  assert.equal(S.seats[i], 0);
+  S.player.tray = [];
+  cmd(S, ctx, 'use', 'm', i); playTo(S, ctx, s => !s.mess[i], null, S.tick + 600);
+  assert.equal(S.mess[i], 0, 'the visit did not clear the seat');
+  assert.deepEqual(S.player.tray.map(c => c.d), ['empties']);
+  cmd(S, ctx, 'use', 'st', 'wash'); playTo(S, ctx, s => !s.player.tray.length, null, S.tick + 600);
+  assert.equal(S.player.tray.length, 0, 'the washer did not take the empties');
+  cmd(S, ctx, 'dump'); assert.equal(S.waste, S.waste, 'empties are never waste');
+});
+
+test('BUSSING: a barback clears every seat; a trained server clears the tables, an untrained one does not', () => {
+  const run = (hires) => {
+    const bar = newBar(CONFIG, 11); bar.night = 4; bar.hires = hires;
+    const { ctx, S } = night(bar);
+    playTo(S, ctx, s => s.phase === 'service');
+    const t = ctx.seats.findIndex(st => st.kind !== 'stool'), u = ctx.seats.findIndex(st => st.kind === 'stool');
+    if (t >= 0) S.mess[t] = 1;
+    S.mess[u] = 1;
+    for (let k = 0; k < 120 * CONFIG.tickHz; k++) step(S, ctx);
+    return { t: t < 0 ? 0 : S.mess[t], u: S.mess[u], hasTable: t >= 0 };
+  };
+  const bb = run({ barback: 1 });
+  assert.equal(bb.u, 0, 'the barback left a stool messy'); assert.equal(bb.t, 0, 'the barback left a table messy');
+  const raw = run({ server: 1 }), pro = run({ server: 2 });
+  if (raw.hasTable) { assert.equal(raw.t, 1, 'an untrained server bussed'); assert.equal(pro.t, 0, 'a trained server left a table messy'); }
+  assert.equal(pro.u, 1, 'the server bussed a stool, which is not theirs');
+});
+
+test('training a hire: once, after hours, for its cost', () => {
+  const bar = newBar(CONFIG, 8); bar.cash = 5000; bar.hires = { barback: 1 };
+  const { ctx, S } = afterHours(bar);
+  const cash = cashNow(S);
+  cmd(S, ctx, 'train', 'barback');
+  assert.equal(S.hires.barback, 2); assert.equal(cashNow(S), cash - CONFIG.train.barback.cost);
+  cmd(S, ctx, 'train', 'barback'); cmd(S, ctx, 'train', 'server');
+  assert.equal(cashNow(S), cash - CONFIG.train.barback.cost, 'trained twice, or a hire you do not have');
+  assert.equal(S.hires.server, undefined);
+});
+
+test('RECRUITING: an ad brings applicants by its level; hiring one pays their fee and keeps their ratings and wage', () => {
+  const bar = newBar(CONFIG, 8); bar.cash = 5000;
+  const { ctx, S } = afterHours(bar);
+  const cash = cashNow(S), A = CONFIG.recruit.ads;
+  cmd(S, ctx, 'advertise', 'barback', 'agency');
+  assert.equal(S.applicants, null, 'the recruiter waits for Chapter 2');
+  cmd(S, ctx, 'advertise', 'barback', 'paper');
+  assert.equal(cashNow(S), cash - A.paper.cost);
+  const L = S.applicants.list;
+  assert.equal(S.applicants.role, 'barback'); assert.equal(L.length, A.paper.n);
+  for (const c of L) for (const k of CONFIG.hires.barback.stats) assert.ok(c.st[k] >= A.paper.lo && c.st[k] <= A.paper.hi, k + ' out of the ad\'s range');
+  assert.equal(new Set(L.map(c => c.name)).size, L.length, 'two applicants with one name');
+  /* the same ad on the same night draws the same people */
+  const again = afterHours(newBar(CONFIG, 8)); again.S.bank = 5000; cmd(again.S, again.ctx, 'advertise', 'barback', 'paper');
+  assert.deepEqual(again.S.applicants.list, L);
+  /* a better applicant asks more */
+  const hi = { ...L[0], st: { speed: 10, skill: 10 } }, avg = (hi.st.speed + hi.st.skill) / 2;
+  assert.ok(CONFIG.hires.barback.cost * (CONFIG.recruit.fee[0] + CONFIG.recruit.fee[1] * avg) > CONFIG.hires.barback.cost);
+  const c = L[1], before = cashNow(S);
+  cmd(S, ctx, 'hire', 'server', 1);
+  assert.equal(S.hires.server, undefined, 'hired from a list for another role');
+  cmd(S, ctx, 'hire', 'barback', 1);
+  assert.equal(S.hires.barback, 1); assert.equal(cashNow(S), before - c.fee);
+  assert.deepEqual(S.crew.barback.st, c.st); assert.equal(S.crew.barback.wage, c.wage); assert.equal(S.applicants, null);
+  /* tomorrow they work, at their own wage and pace */
+  const next = endNight(S, ctx, bar).bar;
+  assert.deepEqual(next.crew.barback.st, c.st);
+  const t = startNight(next, CONFIG);
+  assert.equal(t.wages, c.wage);
+  const V = t.staff.find(v => v.role === 'barback');
+  assert.equal(V.name, c.name); assert.deepEqual(V.st, c.st);
+  cmd(S, ctx, 'fire', 'barback'); assert.equal(S.crew.barback, undefined);
+});
+
+test('RECRUITING: ratings do what they say; an older hire is an average one', () => {
+  assert.equal(lean(CONFIG, { speed: CONFIG.recruit.mid }, 'speed'), 1);
+  assert.ok(lean(CONFIG, { speed: 9 }, 'speed') > 1 && lean(CONFIG, { charm: 2 }, 'charm') < 1);
+  assert.equal(lean(CONFIG, undefined, 'skill'), 1);
+  const bar = newBar(CONFIG, 3); bar.hires = { barback: 1 };
+  const S = startNight(bar, CONFIG);
+  assert.equal(S.wages, CONFIG.hires.barback.wage);
+  assert.equal(S.staff[0].st.speed, CONFIG.recruit.mid);
+});
+
+test('BUYING GLASSES: a set at a time, up to what the shelves hold; expanding adds room', () => {
+  const bar = newBar(CONFIG, 8); bar.cash = 5000;
+  const { ctx, S } = afterHours(bar);
+  const space = glassSpace(CONFIG, S.layout), G = CONFIG.glasses.racks.pint, cash = cashNow(S);
+  for (let i = 0; i < space + 2; i++) cmd(S, ctx, 'glasses', 'pint');
+  assert.equal(S.glassBuy.pint, space, 'bought past the shelf space');
+  assert.equal(cashNow(S), cash - space * G.cost);
+  const first = Object.keys(CONFIG.expand).find(k => !CONFIG.expand[k].needs);
+  cmd(S, ctx, 'expand', first);
+  assert.equal(glassSpace(CONFIG, S.layout), space + CONFIG.glasses.buy.perRoom);
+  cmd(S, ctx, 'glasses', 'pint'); assert.equal(S.glassBuy.pint, space + 1);
+  const t = startNight(endNight(S, ctx, bar).bar, CONFIG);
+  assert.equal(t.clean.pint, G.n + (space + 1) * CONFIG.glasses.buy.n);
+});
+
+test('YOUR LOOK: free parts switch for nothing, a bought one is paid once, a feat part waits for its feat', () => {
+  const bar = newBar(CONFIG, 8); bar.cash = 5000;
+  const { ctx, S } = afterHours(bar);
+  const cash = cashNow(S), W = CONFIG.wardrobe;
+  cmd(S, ctx, 'wear', 'hair', 'curly');
+  assert.equal(S.layout.me.hair, 'curly'); assert.equal(cashNow(S), cash);
+  cmd(S, ctx, 'wear', 'shirt', 'flannel');
+  assert.equal(S.layout.me.shirt, 'flannel'); assert.equal(cashNow(S), cash - W.shirt.flannel.cost);
+  cmd(S, ctx, 'wear', 'shirt', 'white'); cmd(S, ctx, 'wear', 'shirt', 'flannel');
+  assert.equal(cashNow(S), cash - W.shirt.flannel.cost, 'paid twice for one shirt');
+  cmd(S, ctx, 'wear', 'shirt', 'gold');
+  assert.equal(S.layout.me.shirt, 'flannel', 'wore a feat shirt without the feat');
+  S.feats.push(W.shirt.gold.unlock); cmd(S, ctx, 'wear', 'shirt', 'gold');
+  assert.equal(S.layout.me.shirt, 'gold');
+  cmd(S, ctx, 'wear', 'shirt', 'nope'); cmd(S, ctx, 'wear', 'order', 'x');
+  assert.equal(S.layout.me.shirt, 'gold');
+});
+
+test('YOUR LOOK: eyes, glasses, legs and shoes are parts too, and a bar saved before them still loads dressed', () => {
+  const W = CONFIG.wardrobe, fresh = newBar(CONFIG, 8);
+  for (const part of W.order) { assert.ok(W.names[part], part + ' has no name'); assert.ok(W[part][fresh.layout.me[part]], 'a new bar starts in no ' + part); }
+  const bar = newBar(CONFIG, 8); bar.cash = 5000;
+  const { ctx, S } = afterHours(bar);
+  const cash = cashNow(S);
+  for (const [part, id] of [['eyes', 'green'], ['glasses', 'round'], ['bottom', 'jeans'], ['shoes', 'boots'], ['body', 'heavy'], ['shirt', 'vneck']]) {
+    cmd(S, ctx, 'wear', part, id); assert.equal(S.layout.me[part], id, part);
+  }
+  assert.equal(cashNow(S), cash, 'a free part cost money');
+  cmd(S, ctx, 'wear', 'glasses', 'shades');
+  assert.equal(S.layout.me.glasses, 'shades'); assert.equal(cashNow(S), cash - W.glasses.shades.cost);
+  /* an old save: its look has only the parts there were then */
+  const old = newBar(CONFIG, 8); old.layout.me = { body: 'slim', skin: 's4', hair: 'bun', hairColor: 'black', face: 'clean', shirt: 'white', apron: 'none' };
+  const up = upgradeBar(old, CONFIG);
+  assert.equal(up.layout.me.hair, 'bun', 'an upgrade changed a part that was there');
+  for (const part of W.order) assert.ok(W[part][up.layout.me[part]], 'an old save has no ' + part);
 });

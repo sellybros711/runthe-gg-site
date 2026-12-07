@@ -104,7 +104,7 @@
 <!-- Share clips of a hole's putts from the card after it (reads putt.js, never changes it). -->
 <script defer src="putt/clips.js?v=3"></script>
 <!-- The course golfer in the profile style, asked through g3dOn(). -->
-<script defer src="golfer3d.js?v=47"></script>
+<script defer src="golfer3d.js?v=49"></script>
 <script defer src="tracer3d.js?v=2"></script>
 <!-- Google Consent Mode v2 defaults. Advertising storage is denied until the certified CMP (loaded by
      the AdSense tag below) records the user's choice; the CMP then updates these signals automatically,
@@ -133,6 +133,7 @@ gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personali
   if(by>1900&&by<=yr&&(yr-by)>=18)npa=0;}catch(e){}
   (window.adsbygoogle=window.adsbygoogle||[]).requestNonPersonalizedAds=npa;})();
 </script>
+<script src="/assets/rtg-privacy.js?v=2"></script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5952069078178257" crossorigin="anonymous"></script>
 <script src="/assets/rtg-ads.js?v=5"></script>
 <!-- Analytics (GA4). Set GA_ID to your Measurement ID (G-XXXXXXXXXX) to activate. While it's the
@@ -961,6 +962,26 @@ window.GA_ID='G-L29P5MRWKE';
   .tpdc-fl2{top:34px;right:44px;width:14px;height:14px;color:rgba(255,255,255,.55)}
   .gc-pass.tpth-holiday{background:linear-gradient(158deg,#d8343a,#9a1c22 50%,#1c4a2a)}
   .gc-pass.tpth-frost{background:linear-gradient(158deg,#4a9ad8,#24508a 50%,#1a1a4a)}
+  /* the Christmas buy button (passXmas): red, a deep green edge, snow on top, lights along the foot, a holly sprig */
+  .xmasbuy{position:relative;overflow:visible!important;background:linear-gradient(180deg,#d22a33 0%,#b3141e 55%,#8f0e17 100%)!important;border:2.5px solid #1b6a3a!important;
+    box-shadow:0 0 0 1.5px #0b3a1e,0 8px 26px rgba(210,42,51,.45),0 0 24px rgba(255,214,120,.18),inset 0 1px 0 rgba(255,255,255,.35)!important;color:#fff!important}
+  .xmasbuy::before{content:"";position:absolute;left:8px;right:8px;top:-5px;height:10px;pointer-events:none;
+    background:radial-gradient(circle at 50% 2px,#fff 5px,transparent 5.6px) 0 0/15px 10px repeat-x,radial-gradient(circle at 50% 2px,#fff 4px,transparent 4.6px) 7px 1px/15px 10px repeat-x;
+    filter:drop-shadow(0 1px 0 rgba(10,30,60,.35))}
+  .xmasbuy::after{content:"";position:absolute;left:14px;right:14px;bottom:3px;height:5px;pointer-events:none;
+    background:radial-gradient(circle,#ffd84a 1.9px,transparent 2.5px) 0 0/27px 5px repeat-x,radial-gradient(circle,#5fd8ff 1.9px,transparent 2.5px) 9px 0/27px 5px repeat-x,radial-gradient(circle,#7dff8a 1.9px,transparent 2.5px) 18px 0/27px 5px repeat-x;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 94%,transparent)}
+  @media (prefers-reduced-motion:no-preference){ .xmasbuy::after{animation:xmasTwinkle 1.6s ease-in-out infinite alternate} }
+  @keyframes xmasTwinkle{from{opacity:.55}to{opacity:1}}
+  .xmasbuy .xholly{width:26px;height:20px;flex:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+  .ov.slov .sl-buy.xmasbuy{display:flex;align-items:center;justify-content:center;gap:8px;padding-bottom:16px;text-shadow:0 1px 0 rgba(80,0,6,.6)}
+  .ov.slov .sl-buy.xmasbuy span{color:#fff}
+  .pt-pass.xmasbuy{border-radius:14px;min-height:50px} .pt-pass.xmasbuy .pt-passgo{padding-bottom:9px}
+  .pt-pass.xmasbuy::after{left:52px;right:auto;width:calc(100% - 210px);bottom:2px}
+  .pt-pass.xmasbuy .pt-passic{background:rgba(255,255,255,.14)}
+  .pt-pass.xmasbuy .pt-passk{color:#ffe9c2} .pt-pass.xmasbuy .pt-passt{text-shadow:0 1px 0 rgba(80,0,6,.6)}
+  .pt-pass.xmasbuy .pt-passpr{background:#fff;color:#a3121b;box-shadow:0 0 0 2px #1b6a3a}
+  .pt-pass.xmasbuy .pt-passx{color:#ffe9c2;border-left-color:rgba(255,255,255,.22)}
   /* featured button (a neat/new feature we want to stand out) + a "NEW" corner sticker */
   .btn.feat{position:relative; animation:featPulse 2.4s ease-in-out infinite}
   @keyframes featPulse{0%,100%{box-shadow:0 8px 20px -8px rgba(90,55,175,.72), 0 0 0 1px rgba(167,139,250,.45), inset 0 1px 0 rgba(255,255,255,.3)}
@@ -1943,6 +1964,12 @@ window.GA_ID='G-L29P5MRWKE';
   .aup-fall{ animation-name:aupFall; animation-timing-function:linear }
   .aup-twinkle{ animation-name:aupTwinkle; animation-timing-function:ease-in-out }
   .aup-drift{ animation-name:aupDrift; animation-timing-function:ease-in-out }
+  /* the Winter Shop's Blizzard: snow blown flat across the golfer */
+  .aup-blow{ animation-name:aupBlow; animation-timing-function:linear }
+  @keyframes aupBlow{ 0%{opacity:0; transform:translate(-240%,-70%) scale(.8)} 14%{opacity:1} 82%{opacity:.9} 100%{opacity:0; transform:translate(340%,100%) scale(1.1)} }
+  /* the Winter Classic's Candlelight: a candle that glows where it stands */
+  .aup-glow{ animation-name:aupGlow; animation-timing-function:ease-in-out }
+  @keyframes aupGlow{ 0%,100%{opacity:.5; transform:scale(.92)} 50%{opacity:1; transform:scale(1.07)} }
   @keyframes aupRise{ 0%{opacity:0; transform:translateY(80%) scale(.5)} 20%{opacity:1} 72%{opacity:.85} 100%{opacity:0; transform:translateY(-260%) scale(1)} }
   @keyframes aupFall{ 0%{opacity:0; transform:translate(0,-140%) rotate(0)} 18%{opacity:1} 50%{transform:translate(45%,50%) rotate(140deg)}
     82%{opacity:.9} 100%{opacity:0; transform:translate(-10%,240%) rotate(280deg)} }
@@ -5725,10 +5752,42 @@ function maybeLoginBonus(){ if(!sbSignedIn()) return; const t=todayKey(); let s=
 // flag, and a season after the first only announces itself if PASS_SEASONS gives it the words to do it.
 function seasonLaunchKey(n){ return n===1 ? 'bag_s1_launch_seen' : 'bag_s'+n+'_launch_seen'; }
 function seasonLaunchOwed(){ const n=passSeason().n; return n===1 || !!(PASS_SEASONS[n] && PASS_SEASONS[n].launch); }
-function s1LaunchPending(){ try{
+/* The launch popup of a season after the first sells the pass (the owner, 2026-12-04: "every single person should
+   see a buy it now button the first time they log on. There should be a dont show me this again box. If they
+   don't click it, it should re-appear every 24 hours"). So:
+     first visit of the season   everybody, guests and brand new players included
+     24 hours after the last one again, until the box is ticked, and never for a pass owner (it sells the pass)
+     the box ticked              never again this season: on the device and on the account, keyed by the season
+   The seen key holds {at} (when it last showed). A bare `true` is from before the repeat existed: it is counted
+   from the first time it is read, so a player who saw the old popup gets the repeat a day later. */
+const SEASON_LAUNCH_AGAIN=24*3600*1000;
+function seasonLaunchOffKey(n){ return 'bag_s'+n+'_launch_off'; }
+function seasonLaunchOff(n){ return !!(LS.get(seasonLaunchOffKey(n),false) || LS.get(acctKey(seasonLaunchOffKey(n)),false)); }
+function seasonLaunchSetOff(n, on){ try{ [seasonLaunchOffKey(n), acctKey(seasonLaunchOffKey(n))].forEach(function(k){ if(on===false) localStorage.removeItem(k); else LS.set(k,true); }); }catch(e){} }
+function seasonLaunchSeenAt(n){ const v=LS.get(seasonLaunchKey(n),null); if(!v) return 0;
+  if(typeof v==='object' && +v.at>0) return +v.at;
+  const t=Date.now(); LS.set(seasonLaunchKey(n),{at:t}); return t; }
+function seasonLaunchDue(){
   if(!seasonLaunchOwed()) return false;
-  if(LS.get(seasonLaunchKey(passSeason().n),false)) return false;
-  if(typeof isNewPlayer==='function' && isNewPlayer()) return false;
+  const n=passSeason().n; if(seasonLaunchOff(n)) return false;
+  const at=seasonLaunchSeenAt(n); if(!at) return true;
+  if(n===1 || !TOURPASS_ENABLED) return false;              // Season 1's was a store launch, shown once
+  if(Date.now()-at<SEASON_LAUNCH_AGAIN) return false;
+  // a repeat sells the pass, so it waits until the account and its wallet have answered: never to an owner
+  if(!sbAuthSettled()) return false;
+  if(sbSignedIn()){ if(passProActive()) return false; if(!_walletCache || walletStale()) return false; }
+  return true; }
+// What the pass's buy buttons offer this player: 'buy', 'signin' (a guest: the checkout's own sign in path), or
+// null (owns this season's pass, or the account or wallet has not answered yet, so an owner is never sold to).
+function passBuyOffer(){ try{
+  if(!TOURPASS_ENABLED) return null;
+  if(!sbSignedIn()) return sbAuthSettled()?'signin':null;
+  if(passProActive()) return null;
+  if(!_walletCache || walletStale()) return null;
+  return 'buy';
+}catch(e){ return null; } }
+function s1LaunchPending(){ try{
+  if(!seasonLaunchDue()) return false;
   if(!BUCKETS_ENABLED) return false;
   return true;
 }catch(e){ return false; } }
@@ -5777,13 +5836,12 @@ function overlayLogin(screen){
 // overlay is up, so it politely waits out the login-bonus popup and shows on the next title render.
 function maybeS1LaunchPopup(){ try{
   const n=passSeason().n;
-  if(!seasonLaunchOwed()) return;
-  if(LS.get(seasonLaunchKey(n),false)) return;
-  if(S.overlay || S.screen!=='title') return;
+  if(!seasonLaunchDue()) return;
+  if(S.overlay || S.screen!=='title') return;                                  // never on top of a sheet, a sign in or the login bonus
+  if(typeof tourRunning==='function' && tourRunning()) return;
   if(typeof welcomePackPending==='function' && welcomePackPending()) return;   // the welcome gift goes first
-  if(typeof isNewPlayer==='function' && isNewPlayer()) return;
   if(!BUCKETS_ENABLED) return;
-  LS.set(seasonLaunchKey(n),true);
+  LS.set(seasonLaunchKey(n),{at:Date.now()});
   try{ track(n===1?'s1_launch_popup':'season_launch_popup',{season:n}); }catch(e){}
   S.overlay=(n===1)?'s1launch':'seasonlaunch'; render();
 }catch(e){} }
@@ -5974,6 +6032,8 @@ function overlaySeasonLaunch(screen){
   const cap=prem.length?prem[prem.length-1]:null;
   const thumbs=all.slice(0,8).map(c=>`<div class="sl-th" title="${esc(c.name)}">${passCosThumb(c)}</div>`).join('');
   const ld=(typeof liveThemedDrop==='function')?liveThemedDrop():null;
+  // the buy button for anybody without this season's pass (passBuyOffer waits on the wallet, so an owner never sees it)
+  const offer=passBuyOffer(), owns=(function(){ try{ return passProActive(); }catch(e){ return false; } })();
   const ov=$(`<div class="ov s1ov slov${n===passSeason().n?passThemeCls():''}" role="dialog" aria-modal="true" style="text-align:center">
     ${n===passSeason().n?passThemeDeco('page'):''}
     <style>
@@ -5988,6 +6048,16 @@ function overlaySeasonLaunch(screen){
       .ov.slov .sl-th{width:40px;height:40px;border-radius:9px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);padding:3px}
       .ov.slov .sl-th .sthumb{width:100%;height:100%;display:block}
       .ov.slov .sl-th img{width:100%;height:100%;object-fit:contain}
+      .ov.slov .sl-acts{display:flex;flex-direction:column;gap:8px;max-width:360px;margin:0 auto}
+      .ov.slov .sl-acts .s1btn{width:100%;margin:0}
+      /* the box stays on screen: the eight exclusives in one row, and under Buy the track and Let's play side by side */
+      .ov.slov .sl-acts.two{flex-direction:row} .ov.slov .sl-acts.two .s1btn{flex:1;min-width:0;white-space:nowrap} .ov.slov .sl-acts.two .sl-track{flex:1.7}
+      @media(max-width:699px){
+        .ov.slov .sl-row{gap:5px} .ov.slov .sl-th{width:36px;height:36px}
+        .ov.slov .sl-acts.two .s1btn{padding-left:6px;padding-right:6px;font-size:14px}
+      }
+      .ov.slov .sl-off{display:flex;align-items:center;justify-content:center;gap:9px;max-width:360px;min-height:44px;margin:6px auto 0;font:700 14px var(--body);color:${LP.lede};cursor:pointer}
+      .ov.slov .sl-off input{width:20px;height:20px;margin:0;accent-color:${acc};cursor:pointer}
       .ov.slov .s1store{background:linear-gradient(160deg,${LP.btn[0]},${LP.btn[1]} 45%,${LP.btn[2]}) !important;
         color:${LP.ink} !important;border:0 !important;box-shadow:0 6px 22px rgba(${LP.glow},.35),inset 0 1px 0 rgba(255,255,255,.45) !important}
       @media(min-width:700px){
@@ -5997,6 +6067,19 @@ function overlaySeasonLaunch(screen){
         .ov.slov .s1card .small{font-size:16.5px !important;line-height:1.6 !important}
         .ov.slov .sl-th{width:54px;height:54px}
         .ov.slov .s1btn{max-width:460px !important;font-size:20px !important;padding:17px !important}
+        .ov.slov .sl-acts{max-width:460px} .ov.slov .sl-row{max-width:600px} .ov.slov .sl-acts.two .s1btn{font-size:17px !important;padding:15px 10px !important}
+      }
+      /* a short laptop screen (1280x720, 1366x768): the two cards sit side by side and the top tightens, so Buy, the track,
+         Let's play and the box all fit without scrolling (the owner's call, 2026-12-05) */
+      @media(min-width:1000px) and (max-height:860px){
+        .ov.slov .sl-cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:920px;margin:0 auto 14px;align-items:stretch}
+        .ov.slov .sl-cards .s1card{max-width:none !important;margin:0 !important;padding:14px 18px !important}
+        .ov.slov .sl-cards .s1card .small{font-size:15px !important;line-height:1.5 !important}
+        .ov.slov .s1head{font-size:40px !important;margin:4px 0 4px !important}
+        .ov.slov .s1lede{font-size:18px !important;margin-bottom:6px !important}
+        .ov.slov .sl-fig .pxfigsm{height:86px !important}
+        .ov.slov .sl-th{width:46px;height:46px} .ov.slov .sl-row{margin:2px auto 10px}
+        .ov.slov .s1btn{padding:14px !important} .ov.slov .sl-acts.two .s1btn{padding:12px 10px !important}
       }
     </style>
     <button class="btn ghost x" style="width:auto;padding:8px 12px;font-size:14px">Close ✕</button>
@@ -6004,8 +6087,9 @@ function overlaySeasonLaunch(screen){
     <div class="tag s1tag" style="color:${acc};border-color:${acc};margin:0 auto">${esc(L.tag||def.name)}</div>
     <h3 class="s1head" style="margin:14px 0 4px;font-size:30px">Season ${n} is here!</h3>
     <p class="lede s1lede" style="max-width:430px;margin:0 auto 10px;color:${LP.lede}">${esc(L.lede||'A new track is live.')}</p>
-    <div style="margin:0 auto 4px">${pxFigureHTML(passCapstoneLook(),120)}</div>
+    <div class="sl-fig" style="margin:0 auto 4px">${pxFigureHTML(passCapstoneLook(),120)}</div>
     <div class="sl-row">${thumbs}</div>
+    <div class="sl-cards">
     <div class="s1card" style="background:linear-gradient(160deg,rgba(${LP.glow},.18),rgba(${LP.glow2},.08));border:1px solid rgba(${LP.glow},.5);border-radius:14px;padding:13px 14px;max-width:430px;margin:0 auto 12px;text-align:left">
       <div class="small" style="color:#ffeedd;line-height:1.55">${PASS_TIERS} new tiers. <b style="color:${acc}">${all.length} season exclusives on the Pro lane</b>${cap?`, ending with the <b style="color:${acc}">${esc(cap.name)}</b>`:''}. The free lane pays out packs. None of the exclusives come back after Season ${n}.${ld?` <br>${esc(ld.name)} is live in the Pro Shop.`:''}</div>
     </div>
@@ -6018,16 +6102,27 @@ function overlaySeasonLaunch(screen){
       return `<div class="s1card" style="border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:11px 14px;max-width:430px;margin:0 auto 12px;text-align:left;background:rgba(255,255,255,.04)">
         <div style="font:900 10px/1 var(--body);letter-spacing:.16em;color:${acc};margin-bottom:7px">NEW THIS SEASON</div>
         ${li.map(x=>`<div class="small" style="color:#ffeedd;line-height:1.45;margin:4px 0">${x[0]} <b style="color:#fff">${x[1]}.</b> ${esc(x[2])}</div>`).join('')}</div>`; })()}
-    <button class="btn store s1btn s1store" style="max-width:360px;margin:0 auto 8px">See the Season ${n} track ▸</button>
-    <button class="btn ghost play s1btn" style="max-width:360px;margin:0 auto">Let's play</button>
+    </div>
+    ${offer?`<button class="btn s1btn s1buy sl-buy${passXmas()?' xmasbuy':' s1store'}" style="max-width:360px;margin:0 auto 8px">${passXmas()?XMAS_HOLLY:''}<span>Buy the Season ${n} Tour Pass · $${TOURPASS.usd.toFixed(2)}</span></button>`:''}
+    <div class="sl-acts${offer?' two':''}"><button class="btn s1btn sl-track${offer?' ghost':' s1store'}">See the Season ${n} track ▸</button>
+    <button class="btn ghost play s1btn">Let's play</button></div>
+    ${owns?'':`<label class="sl-off"><input type="checkbox"${S._slOff?' checked':''}> Don't show me this again</label>`}
     </div></div>`);
-  const close=()=>{
+  // the box is written the moment it changes, so however the popup closes (a button, Escape, the phone's Back) it holds
+  const box=ov.querySelector('.sl-off input');
+  if(box) box.onchange=()=>{ S._slOff=box.checked; seasonLaunchSetOff(n, box.checked); };
+  const done=()=>{ S._slOff=false; };
+  const close=()=>{ done();
     if(S._loginPending && typeof s1LaunchPending==='function' && !s1LaunchPending()){
       S._loginPending=false; S.overlay='login'; render(); return; }
     S.overlay=null; render();
   };
   ov.querySelector('.x').onclick=close; ov.querySelector('.play').onclick=close;
-  ov.querySelector('.store').onclick=()=>{ try{ track('season_launch_track',{season:n}); }catch(e){} S.overlay='tourpass'; render(); };
+  ov.querySelector('.sl-track').onclick=()=>{ done(); try{ track('season_launch_track',{season:n}); }catch(e){} S.overlay='tourpass'; render(); };
+  // The owner (2026-12-04): the announcement carries a link to buy the pass. Never shown to a pass holder. It is the
+  // pass's own checkout (a guest gets its sign in sheet first), and the popup stays under it until checkout loads.
+  const buy=ov.querySelector('.s1buy');
+  if(buy) buy.onclick=()=>{ done(); try{ track('season_launch_buy',{season:n}); }catch(e){} beginPassPurchase(); };
   screen.appendChild(ov);
 }
 function overlayS1Launch(screen){
@@ -10626,6 +10721,11 @@ function passThemeNow(){ try{
   if(f) return PASS_THEME_COL[f[1]]?f[1]:null;
   const t=todayKey(), th=(passSeasonDef().themes||[]).find(x=>t>=x.from&&t<=x.to); return th?th.id:null; }catch(e){ return null; } }
 function passThemeCls(){ const t=passThemeNow(); return t?' tpth-'+t:''; }
+// The pass's buy buttons dress for Christmas in a winter season (the owner, 2026-12-04: "Don't do gold, make it look
+// Christmasy"): Christmas red, a deep green edge, snow along the top, a string of lights along the foot and a holly
+// sprig. White type on the red is 5:1 or better. The lights only twinkle when motion is allowed.
+function passXmas(){ const t=passThemeNow(); return t==='frost' || t==='holiday'; }
+const XMAS_HOLLY='<svg class="xholly" viewBox="0 0 26 20" aria-hidden="true" focusable="false"><path d="M12 11C9 5 4 4 1 6c2 0 3 2 2 4 2-1 4 0 4 2 1-1 3-1 5-1z" fill="#2fa65c" stroke="#0c4524" stroke-width="1.1"/><path d="M14 11c3-6 8-7 11-5-2 0-3 2-2 4-2-1-4 0-4 2-1-1-3-1-5-1z" fill="#2fa65c" stroke="#0c4524" stroke-width="1.1"/><circle cx="11" cy="13.5" r="2.6" fill="#ff4048" stroke="#6e0910"/><circle cx="15.5" cy="13.5" r="2.6" fill="#ff4048" stroke="#6e0910"/><circle cx="13.2" cy="16.6" r="2.6" fill="#ff4048" stroke="#6e0910"/><circle cx="10.3" cy="12.6" r=".8" fill="#fff" opacity=".85"/><circle cx="14.8" cy="12.6" r=".8" fill="#fff" opacity=".85"/></svg>';
 // A season's short extra dress (PASS_SEASONS[n].dress, ET day keys): 'christmas', 'newyear' or null. It rides on top of
 // the theme and never replaces it. QA: ?dress=christmas, ?dress=newyear, ?dress=none.
 const PASS_DRESS=['christmas','newyear'];
@@ -11361,6 +11461,45 @@ function accBoostTotal(){ const b=accBoost(); return Object.values(b).reduce((a,
 // CS410, the EFFECT LAYER: animated glow auras (legendary cosmetics) + a matching hole-view tracer skin.
 // An effect is a DISPLAY-layer treatment (animated CSS drop-shadow on the avatar img + the shot tracer color),
 // not baked into the sprite canvas. Owned like other cosmetics (fx:<id> in coinState.owned); look.fx = equipped id.
+// ==== THE WINTER CLASSIC GROWS (the owner's picks of 2026-12-04, via the hub). 31 pieces join the December drop beside
+// its first ten, drawn from the winter concepts of 2026-11-29. Every piece is priced here; its rarity is packRarityOf of
+// the price (common under 9,000, rare under 16,000, epic under 30,000, then legendary). Clubs and the putter also carry
+// that rarity as `rar` in CLUBS and PUTTERS, and prints their price in PXPAT. Their boosts follow the ladder and lean on
+// the set's Short Game (COS_BOOST, WINTER CLASSIC). Skins, auras, tops, legwear, prints, plates and the backdrop are style.
+// The list is the drop's own order (DROPS winter). Nothing here is a Tour Pass piece. ====
+const WINTER_CLASSIC_LINE=[
+ {cat:'hw',id:'nutshako',name:'Nutcracker Hat',price:18000,hist:'A tall black shako. Gold braid and a plume.'},
+ {cat:'hw',id:'treehat',name:'Christmas Tree Hat',price:20000,hist:'Three snowy tiers and a gold star.'},
+ {cat:'hw',id:'gingerhouse',name:'Gingerbread House Hat',price:30000,hist:'Iced roof. Gumdrops on the ridge.'},
+ {cat:'hw',id:'caneband',name:'Candy Cane Headband',price:12000,hist:'Two little canes. Very sweet.'},
+ {cat:'hw',id:'lightswrap',name:'Tangled Lights',price:8000,hist:'Found them in the box like this.'},
+ {cat:'ew',id:'rednose',name:'Red Reindeer Nose',price:12000,hist:'Leads the way on foggy mornings.'},
+ {cat:'ew',id:'mintshades',name:'Peppermint Shades',price:16000,hist:'Swirled lenses. Cool as a mint.'},
+ {cat:'body',id:'gingergolfer',name:'Gingerbread Man',price:30000,hist:'Baked fresh. Iced by hand.'},
+ {cat:'body',id:'nutgolfer',name:'Nutcracker',price:30000,hist:'Painted wood. Gold epaulettes.'},
+ {cat:'body',id:'elfgolfer',name:'Elf',price:20000,hist:'Pointed ears. A collar of bells.'},
+ {cat:'fx',id:'stringlights',name:'Twinkle Lights',price:18000,hist:'Bulbs in five colours.',col:'#ffd27a',tracer:{g:'rgba(255,210,122,.55)',c:'#fff0c8'}},
+ {cat:'fx',id:'candleglow',name:'Candlelight',price:18000,hist:'A ring of warm candles.',col:'#ffb24a',tracer:{g:'rgba(255,178,74,.55)',c:'#ffe6b8'}},
+ {cat:'fx',id:'baubledrift',name:'Ornament Drift',price:18000,hist:'Glass baubles floating up.',col:'#e0364a',tracer:{g:'rgba(224,54,74,.55)',c:'#ffd0d4'}},
+ {cat:'top',id:'santacoat',name:'Santa Coat',price:16000,hist:'Red, trimmed in white fur.'},
+ {cat:'top',id:'elftunic',name:'Elf Tunic',price:16000,hist:'Green felt. Bells on the collar.'},
+ {cat:'top',id:'reindeersweater',name:'Reindeer Sweater',price:14000,hist:'A knit with a red nose on it.'},
+ {cat:'leg',id:'santatrousers',name:'Santa Trousers',price:14000,hist:'Red, with fur at the cuff.'},
+ {cat:'leg',id:'candytights',name:'Candy Stripe Tights',price:8000,hist:'Red and white, all the way down.'},
+ {cat:'cleats',id:'elfshoes',name:'Elf Shoes',price:15000,hist:'Curled toes. A bell on each.'},
+ {cat:'club',id:'treeclub',name:'Christmas Tree Clubs',price:20000,hist:'A little tree on every club.'},
+ {cat:'club',id:'hanukkah',name:'Hanukkah Clubs',price:20000,hist:'Blue and silver dreidels.'},
+ {cat:'putter',id:'stockingputter',name:'Stocking Putter',price:20000,hist:'Hung by the chimney with care.'},
+ {cat:'ball',id:'giftbox',name:'Gift Box Ball',price:13000,hist:'Wrapped with a gold bow.',col:'#c8262e',tracer:{g:'rgba(242,201,78,.55)',c:'#ffe9a0'}},
+ {cat:'ball',id:'gingerbread',name:'Gingerbread Ball',price:12000,hist:'Smiling and slightly crumbly.',col:'#b8763a',tracer:{g:'rgba(184,118,58,.5)',c:'#fff4e0'}},
+ {cat:'ball',id:'peppermintball',name:'Peppermint Ball',price:16000,hist:'Red swirl. Rolls true.',col:'#fbfbf8',tracer:{g:'rgba(212,42,46,.5)',c:'#ffffff'}},
+ {cat:'pat',id:'candystripe',name:'Candy Stripe',price:8000,hist:'A candy cane, all over.'},
+ {cat:'pat',id:'giftwrap',name:'Gift Wrap',price:15000,hist:'Red paper and a gold bow.'},
+ {cat:'pat',id:'stringlights',name:'String Lights',price:18000,hist:'Bulbs strung across the chest.'},
+ {cat:'plate',id:'gingerbread',name:'Gingerbread',price:18000,hist:'Winter Classic'},
+ {cat:'plate',id:'candycane',name:'Candy Cane',price:18000,hist:'Winter Classic'},
+ {cat:'cardbg',id:'northpole',name:'North Pole Workshop',price:20000,hist:'Winter Classic'} ];
+const WINTER_CLASSIC_OF=function(cat){ return WINTER_CLASSIC_LINE.filter(function(o){ return o.cat===cat; }); };
 const PXFX=[
   {id:'gold',     name:'Golden Aura', hist:'Champion\'s glow',      price:30000, col:'#f1d04a', tracer:{g:'rgba(241,208,74,.55)', c:'#fff2b0'}},
   {id:'prism',    name:'Prismatic',   hist:'Refract the light',         price:30000, col:'#c060ff', tracer:{g:'rgba(180,110,255,.55)', c:'#eaf0ff'}},
@@ -11391,6 +11530,8 @@ const PXFX=[
   // Tour Pass Track capstone (level 50), pass:true keeps it out of the shop + pack pool + shards, so it is
   // ONLY obtainable by maxing that season's Tour Pass. A one-season-only exclusive (genuinely limited).
   {id:'passcrown', name:'Tour Champion Aura', hist:'Only for those who ran the whole Tour Pass', price:0, pass:true, col:'#ffd447', tracer:{g:'rgba(255,212,71,.65)', c:'#fff6cf'}} ];
+// the Winter Classic's three auras (WINTER_CLASSIC_LINE)
+WINTER_CLASSIC_OF('fx').forEach(function(o){ PXFX.push({id:o.id,name:o.name,hist:o.hist,price:o.price,col:o.col,tracer:o.tracer}); });
 const PXFX_BY={}; PXFX.forEach(function(f){ PXFX_BY[f.id]=f; });
 function fxOf(look){ var id=(look&&look.fx)||'none'; return (id&&id!=='none'&&PXFX_BY[id])?PXFX_BY[id]:null; }
 // AURAS (owner overhaul, Oct 2026). Each aura is a HALO behind the golfer, a ground RING under the feet for the
@@ -11418,6 +11559,10 @@ const PXFX_PARTS={
   batswarm: {c2:'#e0ccff', p:{t:'drift', s:'bat', cols:['#b98aff','#9a4ad8','#e0ccff'], n:6, d:3.8}},
   fireworks:{c2:'#ffd24d', p:{t:'twinkle', s:'burst', cols:['#ff5a7a','#ffd24d','#5fd0ff','#ffffff'], n:8, d:2.4}},
   aurora:   {c2:'#b48aff', h:'slow', ring:1, p:{t:'drift', s:'ribbon', cols:['#5ff09a','#5fd0ff','#b48aff'], n:7, d:4.2}},
+  // the New Year drop and the Winter Shop: confetti coming down, soft round snow over a drift, and a blizzard blown flat across the golfer
+  nyconfetti:  {c2:'#ffd24d', p:{t:'fall', s:'confetti', cols:['#ff5ab0','#ffd24d','#5fd0ff','#ffffff','#b48aff'], n:10, d:3.4}},
+  snowflurry:  {c2:'#ffffff', h:'slow', ring:1, p:{t:'fall', s:'snow', cols:['#ffffff','#e4f1ff','#cfe6ff'], n:10, d:5}},
+  whiteout:    {c2:'#ffffff', h:'crackle', ring:1, p:{t:'blow', s:'gust', cols:['#ffffff','#dcefff','#b8dcff'], n:10, d:1.5}},
   emerald:  {c2:'#bfffe6'}, crimson:{c2:'#ffc4bc'}, sapphire:{c2:'#c4e2ff'} };
 // the shapes, drawn in a 10 x 10 box and filled (or stroked) with the particle's own colour
 const AURA_SHAPE={
@@ -11436,7 +11581,20 @@ const AURA_SHAPE={
   // Season 3: a firework burst (eight rays round a bright core) and a ribbon of northern light
   burst: '<path fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" d="M5 .4V2.6M5 7.4V9.6M.4 5H2.6M7.4 5H9.6M1.8 1.8L3.3 3.3M6.7 6.7L8.2 8.2M8.2 1.8L6.7 3.3M3.3 6.7L1.8 8.2"/><circle fill="currentColor" cx="5" cy="5" r="1.2"/>',
   ribbon:'<path fill="currentColor" opacity=".9" d="M3.2 10C1.6 7.6 5.6 6.2 3.8 3.4C3.2 2.4 3.6 1 4.4 0H6.4C5.6 1.2 5.4 2.4 6 3.4C7.8 6.4 3.8 7.6 5.4 10Z"/><path fill="currentColor" opacity=".35" d="M1.6 10C0 7.6 4 6.2 2.2 3.4L3.8 3.4C5.6 6.4 1.6 7.6 3.2 10Z"/>',
+  // the New Year drop and the Winter Shop: a scrap of confetti, a soft snowflake, a gust with snow in it
+  confetti:'<rect x="2.4" y="3.5" width="5.2" height="3" rx=".4" fill="currentColor" transform="rotate(-24 5 5)"/>',
+  snow:  '<circle fill="currentColor" opacity=".3" cx="5" cy="5" r="4.2"/><circle fill="currentColor" cx="5" cy="5" r="2.5"/><circle fill="currentColor" opacity=".85" cx="8.6" cy="1.6" r=".9"/>',
+  gust:  '<path fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" opacity=".75" d="M.4 5.4H6M2 3.4H5.4M1.4 7.2H4.6"/><circle fill="currentColor" cx="8" cy="5" r="1.7"/>',
   bat:   '<path fill="currentColor" d="M5 3.4L5.7 2.2L6.4 3.4C7.8 2.6 8.9 3 10 4C8.6 4 8.5 5.4 7.6 6.2C7 5.5 6.2 5.6 5.7 6.4L5 5.9L4.3 6.4C3.8 5.6 3 5.5 2.4 6.2C1.5 5.4 1.4 4 0 4C1.1 3 2.2 2.6 3.6 3.4L4.3 2.2Z"/>' };
+// the Winter Classic's auras: bulbs that twinkle in five colours, candles that glow where they stand, glass baubles drifting up
+Object.assign(PXFX_PARTS,{
+  stringlights:{c2:'#ff8a8a', p:{t:'twinkle', s:'bulb', cols:['#ff4a4a','#4ade6a','#ffd24d','#4aa8ff','#ff7ad0'], n:10, d:2.2}},
+  candleglow:  {c2:'#ffe2a0', h:'flicker', ring:1, p:{t:'glow', s:'candle', cols:['#ffb020','#ff9a1e','#ffc84a'], n:6, d:2.4}},
+  baubledrift: {c2:'#f6cf52', p:{t:'drift', s:'bauble', cols:['#e0364a','#2fae5a','#f6cf52','#3a8be0'], n:7, d:4.2}} });
+Object.assign(AURA_SHAPE,{
+  bulb:  '<rect x="4" y=".4" width="2" height="2" rx=".3" fill="#4a4a4a"/><path fill="currentColor" d="M5 2.2C7.4 2.2 8 4.6 7.2 6.4C6.6 7.8 5.6 8.6 5 9.6C4.4 8.6 3.4 7.8 2.8 6.4C2 4.6 2.6 2.2 5 2.2Z"/><circle fill="#fff" opacity=".75" cx="4.1" cy="4.3" r=".8"/>',
+  candle:'<rect x="3.7" y="5" width="2.6" height="4.7" rx=".4" fill="#fff4dc"/><rect x="5.4" y="5" width=".9" height="4.7" fill="#e8d4a8"/><path fill="currentColor" d="M5 .3C6.3 2 6.7 2.8 6.7 3.6A1.7 1.7 0 0 1 3.3 3.6C3.3 2.8 3.7 2 5 .3Z"/><circle cx="5" cy="3.7" r=".75" fill="#fff8d0"/>',
+  bauble:'<rect x="4.1" y=".5" width="1.8" height="1.6" rx=".3" fill="#f2d06a"/><circle fill="currentColor" cx="5" cy="5.7" r="3.7"/><circle fill="#fff" opacity=".7" cx="3.7" cy="4.4" r=".95"/>' });
 const FXP_POS=[[8,74],[84,58],[24,86],[66,18],[44,64],[92,38],[2,32],[54,90],[34,10],[74,80]];   // fixed spots, no rng
 // The page clock, read when an aura is drawn. Every aura animation starts at this (negative) delay, so a golfer
 // rebuilt by a re-render carries on from the frame it was showing instead of jumping back to frame zero.
@@ -11450,7 +11608,7 @@ function auraShape(s){ return `<svg viewBox="0 0 10 10" aria-hidden="true">${AUR
 function auraParts(au,fs){ const p=au&&au.a.p; if(!p) return '';
   let s='';
   for(let i=0;i<p.n;i++){ const pos=FXP_POS[i%FXP_POS.length];
-    const top=(p.t==='twinkle'||p.t==='drift')?pos[1]:(p.t==='fall'?Math.round(pos[1]*0.45):Math.round(30+pos[1]*0.6));
+    const top=(p.t==='twinkle'||p.t==='drift'||p.t==='blow'||p.t==='glow')?pos[1]:(p.t==='fall'?Math.round(pos[1]*0.45):Math.round(30+pos[1]*0.6));
     const sz=(0.8+((i*37)%5)*0.1).toFixed(2), dur=(p.d+(i%3)*0.3).toFixed(2), off=(i*(p.d/p.n)+pos[1]/97).toFixed(2);
     s+=`<i class="aup aup-${p.t}" style="left:${pos[0]}%;top:${top}%;font-size:${sz}em;color:${p.cols[i%p.cols.length]};--pd:${dur}s;--po:${off}s">${auraShape(p.s)}</i>`; }
   return `<span class="au-parts" aria-hidden="true" style="font-size:${fs||10}px">${s}</span>`; }
@@ -11584,8 +11742,53 @@ const HARVEST_LINE=[
  {cat:'top',id:'pilgrimcoat',name:'Pilgrim Doublet',price:16000,hist:'Black wool and a wide white collar. Pair it with the Pilgrim Hat.'},
  {cat:'leg',id:'breeches',name:'Knee Breeches',price:14000,hist:'Buttoned at the knee. White stockings below.'},
  {cat:'cleats',id:'buckle',name:'Buckle Shoes',price:15000,hist:'Square toes and a brass buckle.'} ];
-const PRO_LINE_BY={}; PRO_LINE.concat(HARVEST_LINE).forEach(function(o){ PRO_LINE_BY[o.cat+':'+o.id]=o; });
-function proLineItems(cat){ return PRO_LINE.concat(HARVEST_LINE).filter(function(o){ return o.cat===cat; }).map(function(o){ const r={id:o.id,name:o.name,hist:o.hist}; r[cat]=1; if(o.col) r.col=o.col; return r; }); }
+/* ---- THE NEW YEAR DROP AND THE WINTER SHOP (the owner's picks of 2026-12-04, from the winter concept sheets) ----
+   Two themed drops (DROPS: 'newyear' Dec 31 to Jan 3, 'wintershop' Dec 4 to Feb 1, every year), one row an item. This is
+   the price table: `price` is the base price, which picks the rarity (packRarityOf: under 9,000 common, under 16,000
+   rare, under 30,000 epic, then legendary), and `b` is the boost the ladder gives that rarity on the slot's own stats
+   (headwear, eyewear, balls and cleats 1, 2, 3 or 4 points; a club set 1, 3, 4 or 5). Auras, outerwear, legwear, prints,
+   plates, backdrops and skins are style and carry none. Pack only like every unique item, and only while the drop is live.
+   No piece repeats a Season 3 Tour Pass exclusive. The year is drawn off the New Year pieces so they come back every year.
+   Every row is priced and listed through PRO_LINE_BY and proLineItems; the rest of each slot's wiring and the art are at
+   THE NEW YEAR AND WINTER SHOP ART, and the 3D models in golfer3d.js (search NEW YEAR AND WINTER SHOP). */
+const NEWYEAR_LINE=[
+ {cat:'hw',id:'nytiara',name:'New Year Tiara',price:18000,b:{clu:2,app:1},hist:'Silver and gold, made for midnight.'},
+ {cat:'hw',id:'starboppers',name:'Star Boppers',price:12000,b:{clu:1,scr:1},hist:'Two gold stars on springs. They bounce when you do.'},
+ {cat:'ew',id:'partyglasses',name:'Party Glasses',price:12000,b:{clu:1,put:1},hist:'Gold frames with a burst on each lens.'},
+ {cat:'fx',id:'nyconfetti',name:'Midnight Confetti',price:18000,hist:'Confetti falls when the clock strikes twelve.',col:'#b06aff',tracer:{g:'rgba(176,106,255,.55)',c:'#ffe9a0'}},
+ {cat:'top',id:'midnighttux',name:'Midnight Tuxedo',price:30000,hist:'Black tie, a gold bow and studs down the shirt.'},
+ {cat:'club',id:'partyhorn',name:'Party Horn Clubs',price:20000,rar:'epic',b:{dist:3,clu:1},hist:'Blow the horn. Then blow it past them.'},
+ {cat:'ball',id:'midnightclock',name:'Midnight Clock Ball',price:18000,b:{sht:2,acc:1},hist:'A minute to midnight, every shot.',col:'#1a2250',tracer:{g:'rgba(232,192,74,.55)',c:'#fff2b8'}},
+ {cat:'plate',id:'newyearplate',name:'New Year',price:18000,hist:'Gold on midnight, fireworks at both ends.'} ];
+const WINTERSHOP_LINE=[
+ {cat:'hw',id:'snowtopper',name:'Snowman\'s Top Hat',price:18000,b:{clu:2,sht:1},hist:'A sprig of holly and snow on the brim.'},
+ {cat:'hw',id:'icecrown',name:'Ice Crown',price:30000,b:{clu:2,acc:2},hist:'Carved from the lake. It never melts.'},
+ {cat:'hw',id:'penguinhood',name:'Penguin Hood',price:12000,b:{scr:1,bnk:1},hist:'A beak above the brow. Waddle to the tee.'},
+ {cat:'hw',id:'polarhood',name:'Polar Bear Hood',price:12000,b:{dist:1,bnk:1},hist:'Round ears and a warm muzzle.'},
+ {cat:'ew',id:'flakeshades',name:'Snowflake Shades',price:12000,b:{acc:1,app:1},hist:'A snowflake across each lens.'},
+ {cat:'body',id:'penguingolfer',name:'Penguin',price:30000,hist:'Black and white, with a bright orange beak.'},
+ {cat:'body',id:'yetigolfer',name:'Yeti',price:30000,hist:'Shaggy white fur and two short horns.'},
+ {cat:'body',id:'icegolfer',name:'Ice Sculpture',price:30000,hist:'Carved from ice, from the hat to the shoes.'},
+ {cat:'fx',id:'snowflurry',name:'Snowfall',price:18000,hist:'Soft snow falls all round you.',col:'#dcecff',tracer:{g:'rgba(220,236,255,.55)',c:'#ffffff'}},
+ {cat:'fx',id:'whiteout',name:'Blizzard',price:30000,hist:'A white wind blows across the tee.',col:'#9fc8f0',tracer:{g:'rgba(159,200,240,.6)',c:'#ffffff'}},
+ {cat:'top',id:'pufferjacket',name:'Puffer Jacket',price:16000,hist:'Round down baffles from the collar to the cuffs.'},
+ {cat:'leg',id:'pjbottoms',name:'Flannel Pajama Bottoms',price:14000,hist:'Red check flannel and a drawstring.'},
+ {cat:'cleats',id:'iceskates',name:'Ice Skates',price:20000,b:{acc:2,sht:1},hist:'White boots on a steel blade.'},
+ {cat:'cleats',id:'fuzzyslippers',name:'Fuzzy Slippers',price:13000,b:{sht:1,acc:1},hist:'Pink bunnies with a fleece collar.'},
+ {cat:'club',id:'snowshovel',name:'Snow Shovel Clubs',price:20000,rar:'epic',b:{bnk:3,sht:1},hist:'Digs out of snow. Digs out of sand.'},
+ {cat:'ball',id:'snowflakeball',name:'Snowflake Ball',price:13000,b:{acc:1,bnk:1},hist:'A white flake on deep blue.',col:'#2a5a9a',tracer:{g:'rgba(160,210,255,.55)',c:'#ffffff'}},
+ {cat:'pat',id:'snowflakes',name:'Snowflake',price:18000,hist:'White flakes on winter blue.'},
+ {cat:'pat',id:'buffalocheck',name:'Buffalo Check',price:12000,hist:'A lumberjack\'s red and black.'},
+ {cat:'plate',id:'icicles',name:'Icicle',price:18000,hist:'Icicles hang off a frosted edge.'},
+ {cat:'cardbg',id:'snowyvillage',name:'Snowy Village',price:20000,hist:'Lit windows and a church spire in the snow.'},
+ {cat:'cardbg',id:'icerink',name:'Ice Rink',price:20000,hist:'Skaters under the lights, and a snowman.'} ];
+const WINTER_LINES=NEWYEAR_LINE.concat(WINTERSHOP_LINE);
+// their auras join the aura list (the closet, the pack pool and the price all read PXFX)
+WINTER_LINES.forEach(function(o){ if(o.cat!=='fx') return; const f={id:o.id,name:o.name,hist:o.hist,price:o.price,col:o.col,tracer:o.tracer}; PXFX.push(f); PXFX_BY[o.id]=f; });
+const PRO_LINE_BY={}; PRO_LINE.concat(HARVEST_LINE,WINTER_LINES).forEach(function(o){ PRO_LINE_BY[o.cat+':'+o.id]=o; });
+// the Winter Classic prices the same way (clubs, the putter and prints keep their own tables' paths)
+WINTER_CLASSIC_LINE.forEach(function(o){ if(o.cat!=='club'&&o.cat!=='putter'&&o.cat!=='pat') PRO_LINE_BY[o.cat+':'+o.id]=o; });
+function proLineItems(cat){ return PRO_LINE.concat(HARVEST_LINE,WINTER_CLASSIC_LINE,WINTER_LINES).filter(function(o){ return o.cat===cat; }).map(function(o){ const r={id:o.id,name:o.name,hist:o.hist}; r[cat]=1; if(o.col) r.col=o.col; return r; }); }
 // CS414, BALL cosmetics. A ball is a small teed sprite beside the standing golfer (PXG_BALL overlay) plus
 // an optional hole-view tint on the shot ball/tracer. `tracer` recolors the in-play ball (Comet → fire).
 const PXBALL=[
@@ -11619,7 +11822,8 @@ const PXBALL=[
   // the Putt Putt reward balls: price 0, earned only (PP_REWARDS)
   .concat(PP_REWARDS.filter(function(o){ return o.cat==='ball'; }).map(function(o){ return {id:o.id, name:o.name, hist:o.hist, price:0, col:o.col, tracer:o.tracer}; }));
 const PXBALL_BY={}; PXBALL.forEach(function(o){ PXBALL_BY[o.id]=o; });
-PRO_LINE.forEach(function(o){ if(o.cat==='ball') PXBALL_BY[o.id]=o; });   // the Pro Shop line's balls: their price and tracer (they list through proLineItems)
+PRO_LINE.concat(WINTER_LINES).forEach(function(o){ if(o.cat==='ball') PXBALL_BY[o.id]=o; });   // the Pro Shop line's balls: their price and tracer (they list through proLineItems)
+WINTER_CLASSIC_OF('ball').forEach(function(o){ PXBALL_BY[o.id]=o; });   // the Winter Classic's balls, the same way
 function ballOf(look){ var id=(look&&look.ball)||'none'; return (id&&id!=='none'&&PXBALL_BY[id])?PXBALL_BY[id]:null; }
 /* ==== PLAYER CARDS (owner): a collectible flip card of your golfer. Customize the NAMEPLATE + CARD
    BACKGROUND (earned-only starter set + seasonal pack pulls); the frame follows your Tour Rep tier.
@@ -11694,6 +11898,9 @@ const CARDBGS=[
  {id:'midnightsky',  name:'Midnight Skyline',  hist:'Season 3 Tour Pass'},
  {id:'hauntedhollow',name:'Haunted Hollow',    hist:'Haunted Links collection reward'},
  {id:'cornfield',    name:'Cornfield Sunset',  hist:'Harvest Classic collection reward'},
+ // THE WINTER SHOP (2026-12-04): two backdrops, priced and sold through WINTERSHOP_LINE
+ {id:'snowyvillage', name:'Snowy Village',     hist:'Winter Shop'},
+ {id:'icerink',      name:'Ice Rink',          hist:'Winter Shop'},
 ];
 // pixel-scene config per background (hand-authored palettes so each reads distinct)
 const CARDBG_ART={
@@ -11725,7 +11932,21 @@ const CARDBG_ART={
  fireside:     {sky:['#0e1a36','#2a4a7a','#8ab0d8'], stars:1, moon:{x:.80,y:.18,r:5,c:'#f4f6ff'}, band:'pines', bandC:'#163024', bandC2:'#e8f0f8', ground:['#eef4fa','#c4d4e4'], snowfall:22, cabin:1, noflag:1},
  midnightsky:  {sky:['#05040e','#160c34','#3a1a5e'], stars:1, skyline:1, fireworks:5, ground:['#1e3a2a','#0e1c14'], stripes:1},
  cornfield:    {sky:['#4a2a5e','#e0703a','#ffd07a'], sun:{x:.5,y:.46,r:9,c:'#ffe29a'}, band:'corn', bandC:'#8a6a1e', bandC2:'#f2d27a', ground:['#b8983a','#7a6420'], hay:3, pumpkins:{n:4}},
+ // THE WINTER SHOP (2026-12-04)
+ snowyvillage: {sky:['#2a2456','#7a4a8a','#f0a48a'], stars:1, band:'pines', bandC:'#1c3a34', bandC2:'#e8f0f8', ground:['#f2f6fc','#c0d0e6'], village:1, snowfall:26, noflag:1},
+ icerink:      {sky:['#0e1838','#2a4a86','#7ab0e0'], stars:1, moon:{x:.18,y:.14,r:5,c:'#f4f6ff'}, band:'pines', bandC:'#163024', bandC2:'#e8f0f8', ground:['#eef4fa','#c4d4e4'], rink:1, lights:1, snowfall:14, noflag:1},
 };
+// the Winter Classic's two plates and its backdrop (WINTER_CLASSIC_LINE), and the Sleigh Ride backdrop its collection pays.
+// Gingerbread: a biscuit iced in scallops, a gumdrop at each end. Candy Cane: a striped border round a dark green panel.
+WINTER_CLASSIC_OF('plate').forEach(function(o){ PLATES.push({id:o.id,name:o.name,hist:o.hist}); });
+WINTER_CLASSIC_OF('cardbg').forEach(function(o){ CARDBGS.push({id:o.id,name:o.name,hist:o.hist}); });
+CARDBGS.push({id:'sleighride',name:'Sleigh Ride',hist:'Winter Classic collection reward'});
+Object.assign(PLATE_STYLE,{
+  gingerbread: {c1:'#c0803e',c2:'#8e5424',tx:'#fffaf0',bd:'#6a3a14',bg:'radial-gradient(circle at 7% 50%,#e8484e 0 4px,transparent 4.5px),radial-gradient(circle at 93% 50%,#3aa85a 0 4px,transparent 4.5px),radial-gradient(circle at 50% 0,#fffaf0 0 4px,transparent 4.6px) 0 0/10px 6px repeat-x,radial-gradient(circle at 50% 100%,#fffaf0 0 4px,transparent 4.6px) 0 100%/10px 6px repeat-x,linear-gradient(180deg,#c0803e,#8e5424)'},
+  candycane:   {c1:'#123a24',c2:'#0c2a1a',tx:'#ffffff',bd:'#fbfbf8',bg:'linear-gradient(180deg,#14402a,#0c2a1a) center/calc(100% - 14px) calc(100% - 12px) no-repeat,repeating-linear-gradient(45deg,#d42a2e 0 7px,#fbfbf8 7px 14px)'} });
+Object.assign(CARDBG_ART,{
+ northpole:    {sky:['#040a1c','#0c2040','#1c4a5e'], stars:1, wcAurora:1, band2:'peaks', band2C:'#2a3a5e', band2C2:'#dfeaf6', band:'pines', bandC:'#10261e', bandC2:'#e8f0f8', ground:['#eef4fa','#bccde2'], workshop:1, snowfall:20, noflag:1},
+ sleighride:   {sky:['#0c1030','#2a2a6a','#6a5aa8'], stars:1, moon:{x:.28,y:.17,r:10,c:'#fff6d8',glow:'rgba(255,240,200,.45)'}, sleigh:1, band2:'peaks', band2C:'#3a3a78', band2C2:'#e8eefa', ground:['#f2f6fc','#c4d0e8'], snowfall:14, noflag:1} });
 const _cardBgCv={}, _cardBgURL={};
 function pxCardBgCanvas(id){
   if(_cardBgCv[id]) return _cardBgCv[id];
@@ -12099,6 +12320,34 @@ function pxCardBgCanvas(id){
       if(P0.lit){ x.fillStyle='#ffe070'; const ey=Math.round(py0-r*0.2);
         x.fillRect(Math.round(px0-r*0.55),ey,1,1); x.fillRect(Math.round(px0+r*0.45),ey,1,1);
         x.fillRect(Math.round(px0-r*0.5),Math.round(py0+r*0.3),Math.max(2,Math.round(r)),1); } } }
+  // THE WINTER CLASSIC'S BACKDROPS. Everything sits off the centre column, where the golfer stands on the card.
+  const wcR=(c,a,b,w,h)=>{ x.fillStyle=c; x.fillRect(Math.round(a),Math.round(b),w,h); };
+  if(A.wcAurora){ const AC=['rgba(95,240,154,','rgba(95,208,255,','rgba(180,138,255,'];
+    for(let i=0;i<3;i++) for(let px=0;px<W;px++){ const top=5+i*8+Math.sin(px*0.085+i*2.1+seed)*5, len=11+Math.sin(px*0.2+i)*4;
+      for(let k=0;k<len;k++){ x.fillStyle=AC[i]+(0.36*(1-k/len)).toFixed(2)+')'; x.fillRect(px,Math.round(top+k),1,1); } } }
+  if(A.workshop){ const b0=gy+16, wx0=1, ww=31, wh=20;
+    wcR('rgba(0,0,40,.16)',wx0+1,b0,ww,2); wcR('#a8262c',wx0,b0-wh,ww,wh); wcR('#7e1a20',wx0+ww-3,b0-wh,3,wh);
+    for(let ly=b0-wh+3;ly<b0;ly+=4) wcR('rgba(0,0,0,.10)',wx0,ly,ww,1);
+    for(let k=0;k<17;k++){ wcR('#6a3a22',wx0-2+k,b0-wh-k,ww+4-2*k,1); wcR('#f6fbff',wx0-3+k,b0-wh-k-1,ww+6-2*k,k<2?2:1); }
+    for(let k=0;k<6;k++) wcR('#f6fbff',wx0-3+k*6+(k%2),b0-wh+1,2,1+(k%3));                                                                               // icicles off the eave
+    [4,12,24].forEach(a=>{ wcR('rgba(255,208,106,.30)',wx0+a-1,b0-wh+5,6,8); wcR('#ffd06a',wx0+a,b0-wh+6,4,6); wcR('#a8262c',wx0+a,b0-wh+6,1,1); wcR('#a8262c',wx0+a+3,b0-wh+6,1,1); wcR('#7a4a14',wx0+a+2,b0-wh+6,1,6); wcR('#7a4a14',wx0+a,b0-wh+9,4,1); });
+    wcR('#1f6a34',wx0+17,b0-9,6,9); wcR('#2f9a48',wx0+19,b0-7,2,2); wcR('#d42a2e',wx0+19,b0-7,1,1); wcR('#f2c94e',wx0+21,b0-4,1,1);                         // the door and its wreath
+    wcR('#ffd06a',wx0+14,b0-wh-8,3,3); wcR('rgba(255,208,106,.3)',wx0+13,b0-wh-9,5,5);                                                                    // a lit round window in the gable
+    wcR('#7a7a82',wx0+23,b0-wh-15,4,7); wcR('#f6fbff',wx0+22,b0-wh-16,6,1);
+    x.fillStyle='rgba(220,228,240,.45)'; for(let k=0;k<5;k++){ x.beginPath(); x.arc(wx0+25+k*1.5+Math.sin(k)*1.2,b0-wh-19-k*3.4,1.4+k*0.5,0,7); x.fill(); }
+    const px0=79, pb=gy+30; wcR('rgba(0,0,40,.16)',px0-2,pb,8,2); for(let k=0;k<26;k++) wcR(Math.floor((k+0)/3)%2?'#f6fbff':'#d42a2e',px0,pb-1-k,3,1);   // the pole, striped like a candy cane
+    for(let k=0;k<26;k++) if(k%3===1) wcR(Math.floor(k/3)%2?'#d42a2e':'#f6fbff',px0+(k%2?0:2),pb-1-k,1,1);
+    x.fillStyle='#f2c94e'; x.beginPath(); x.arc(px0+1.5,pb-29,3.2,0,7); x.fill(); wcR('#fff6c8',px0,pb-31,1,1);
+    wcR('#f6f2e6',px0-6,pb-21,15,6); wcR('#6a3a22',px0-6,pb-22,15,1); wcR('#6a3a22',px0-6,pb-15,15,1); for(let k=0;k<5;k++) wcR('#c8262e',px0-4+k*3,pb-19,2,2);   // its sign
+    [[66,gy+40,7,6,'#2f9a48','#f2c94e'],[72,gy+43,6,5,'#d42a2e','#ffffff'],[87,gy+41,7,7,'#3a7ad0','#f2c94e'],[8,gy+38,6,5,'#b48aff','#ffffff'],[15,gy+41,7,6,'#d42a2e','#f2c94e']].forEach(g=>{   // presents in the snow
+      wcR('rgba(0,0,40,.16)',g[0]+1,g[1]+g[3],g[2],1); wcR(g[4],g[0],g[1],g[2],g[3]); wcR(g[5],g[0]+Math.floor(g[2]/2),g[1],1,g[3]); wcR(g[5],g[0],g[1]+Math.floor(g[3]/2),g[2],1); wcR(g[5],g[0]+Math.floor(g[2]/2)-1,g[1]-1,3,1); }); }
+  // the Sleigh Ride: a sleigh and two reindeer crossing the moon, in silhouette
+  if(A.sleigh){ const mx=A.moon.x*W, my=A.moon.y*H, k='#1c1838';
+    wcR(k,mx-9,my+1,7,3); wcR(k,mx-9,my-2,2,3); wcR(k,mx-10,my+5,10,1); wcR(k,mx-1,my+4,1,1); wcR(k,mx-11,my+4,1,1);   // the sleigh on its runners
+    wcR(k,mx-6,my-2,3,3); wcR(k,mx-5,my-3,2,1); wcR(k,mx-5,my-4,1,1);                                                 // Santa and his hat
+    [[mx+3,my-2],[mx+10,my-6]].forEach(function(r){ wcR(k,r[0],r[1],5,2); wcR(k,r[0],r[1]+2,1,2); wcR(k,r[0]+4,r[1]+2,1,2);
+      wcR(k,r[0]+5,r[1]-2,1,3); wcR(k,r[0]+6,r[1]-2,1,1); wcR(k,r[0]+5,r[1]-4,1,1); wcR(k,r[0]+6,r[1]-5,1,1); wcR(k,r[0]+4,r[1]-4,1,1); });   // two reindeer, antlers up
+    for(let i=0;i<7;i++) wcR(k,mx-2+i,my+1-Math.round(i*0.45),1,1); for(let i=0;i<6;i++) wcR(k,mx+8+i*0.4,my-1-Math.round(i*0.6),1,1); }   // the harness
   // A log cabin in the snow, off the centre column: a lit window, snow on the roof, smoke from the chimney.
   if(A.cabin){ const cx0=Math.round(W*0.10), cy0=Math.round(gy+(H-gy)*0.30), cw=24, ch=13;
     x.fillStyle='rgba(0,0,0,.18)'; x.fillRect(cx0+2,cy0+ch,cw,2);
@@ -12111,6 +12360,40 @@ function pxCardBgCanvas(id){
     x.fillStyle='#f6fbff'; for(let k=0;k<8;k++) x.fillRect(cx0-3+k,cy0-k-1,cw+6-2*k,1);
     x.fillStyle='#7a7a82'; x.fillRect(cx0+cw-7,cy0-11,3,6); x.fillStyle='#f6fbff'; x.fillRect(cx0+cw-8,cy0-12,5,1);
     x.fillStyle='rgba(220,228,240,.45)'; for(let k=0;k<5;k++){ x.beginPath(); x.arc(cx0+cw-6+k*1.6+Math.sin(k)*1.2,cy0-15-k*3.4,1.4+k*0.5,0,7); x.fill(); } }
+  // THE WINTER SHOP'S TWO BACKDROPS (2026-12-04): the Snowy Village and the Ice Rink. Everything sits off the centre
+  // column, where the golfer stands on the card. Drawn before the snowfall so the snow comes down over them.
+  if(A.village||A.rink){ const wR=(c,a,b,w,h)=>{ x.fillStyle=c; x.fillRect(Math.round(a),Math.round(b),w,h); };
+    // a house: wall, a snowed gable, lit windows, a door, a chimney
+    const wHouse=(hx,base,w,h,wall,o)=>{ o=o||{}; wR('rgba(0,0,40,.14)',hx+1,base,w,2); wR(wall,hx,base-h,w,h);
+      wR('rgba(0,0,0,.18)',hx+w-2,base-h,2,h);
+      const half=Math.ceil(w/2)+1; for(let k=0;k<half;k++){ wR(o.roof||'#5a3a2a',hx-1+k,base-h-k,w+2-2*k,1); wR('#f6fbff',hx-2+k,base-h-k-1,w+4-2*k,1); }
+      if(o.chim!==false){ wR('#7a4a3a',hx+w-4,base-h-half+1,2,4); wR('#f6fbff',hx+w-5,base-h-half,4,1); }
+      for(let wx=hx+2;wx<hx+w-3;wx+=4){ wR('rgba(255,208,106,.28)',wx-1,base-h+2,4,5); wR('#ffd06a',wx,base-h+3,2,3); }
+      wR(o.door||'#3a2416',hx+Math.floor(w/2)-1,base-4,3,4); };
+    const wTree=(tx,base,hh)=>{ wR('#5a3a20',tx-1,base-2,2,3); for(let k=0;k<hh;k++){ const hw=1+Math.floor((k%4)*0.9+k*0.42); wR(k%4===3?'#1c5a30':'#237a3c',tx-hw,base-3-(hh-1-k),hw*2,1); }
+      const LC=['#ff4d5a','#ffd24d','#5fb0f0','#ffffff']; for(let i=0;i<hh+3;i++){ const k=Math.floor(hsh(i,150)*hh), hw=1+Math.floor((k%4)*0.9+k*0.42); wR(LC[i%4],tx-hw+1+Math.floor(hsh(i,151)*(hw*2-2)),base-3-(hh-1-k),1,1); }
+      wR('#ffe070',tx-1,base-4-hh,2,2); wR('rgba(255,224,112,.35)',tx-2,base-5-hh,4,4); };
+    if(A.lights){ const LC=['#ff4d5a','#ffd24d','#4dd27a','#5fb0f0','#ff9a3a'];   // two strings of lights across the sky
+      [[15,6],[27,7]].forEach((row,ri)=>{ for(let px=0;px<W;px++){ const k=((px+ri*20)%44)/44, ly=row[0]+row[1]*4*k*(1-k); wR('#0a1220',px,ly,1,1);
+          if((px+ri*3)%6===2){ const c=LC[(Math.floor(px/6)+ri)%5]; x.globalAlpha=0.3; wR(c,px-1,ly+1,3,3); x.globalAlpha=1; wR(c,px,ly+1,1,2); } } }); }
+    if(A.village){ const b0=gy+7;
+      wHouse(1,b0+2,13,10,'#b8483a'); wHouse(17,b0,10,8,'#d8b06a',{roof:'#6a4a3a'});
+      wR('#e8e0d0',29,b0-11,7,12); wR('rgba(0,0,0,.15)',34,b0-11,2,12); for(let k=0;k<5;k++){ wR('#4a5a7a',30+k*0.7,b0-12-k*2,Math.max(1,6-Math.round(k*1.4)),2); } wR('#f6fbff',29,b0-12,7,1); wR('#ffe070',32,b0-23,1,2); wR('#ffd06a',32,b0-8,2,3); wR('#3a2416',32,b0-3,2,4);   // the church and its spire
+      wHouse(63,b0,11,9,'#5a7ab0',{roof:'#3a4a6a'}); wHouse(77,b0+3,15,12,'#8a5a3a',{roof:'#4a2e1e'});
+      wTree(70,gy+34,13);
+      wR('#1c2430',12,gy+16,1,13); wR('#1c2430',11,gy+15,3,1); wR('#ffe9a0',11,gy+16,3,3); wR('rgba(255,233,160,.30)',9,gy+14,7,8);                    // a street lamp
+      for(let px=0;px<W;px+=6) if(px<34||px>62){ wR('#6a4a32',px,gy+44,1,5); wR('#6a4a32',px,gy+45,6,1); wR('#f6fbff',px,gy+43,2,1); } }                // a snowed fence
+    if(A.rink){ const rcx=W/2, rcy=gy+30;
+      x.fillStyle='#8a6a4a'; x.beginPath(); x.ellipse(rcx,rcy,46,15,0,0,7); x.fill();
+      x.fillStyle='#f6fbff'; x.beginPath(); x.ellipse(rcx,rcy-1,45,14,0,0,7); x.fill();
+      x.fillStyle='#a8d8f0'; x.beginPath(); x.ellipse(rcx,rcy,43,12.5,0,0,7); x.fill();
+      x.fillStyle='#c8ecfa'; x.beginPath(); x.ellipse(rcx-8,rcy-3,30,6,0,0,7); x.fill();
+      x.strokeStyle='rgba(255,255,255,.75)'; x.lineWidth=0.6; for(let i=0;i<7;i++){ x.beginPath(); x.ellipse(10+hsh(i,160)*76,rcy-6+hsh(i,161)*12,5+hsh(i,162)*7,1.5+hsh(i,163)*2,hsh(i,164)*1.5,0.3,2.6); x.stroke(); }   // skate marks
+      [[13,rcy-2,'#d42a2e'],[24,rcy+5,'#f2c94e'],[78,rcy-4,'#3a9ad8'],[86,rcy+4,'#b48aff']].forEach(k=>{ wR('rgba(0,40,80,.25)',k[0]-1,k[1]+1,4,1);   // skaters
+        wR('#f0c8a0',k[0],k[1]-7,2,2); wR(k[2],k[0]-1,k[1]-5,3,3); wR(k[2],k[0]+2,k[1]-5,2,1); wR('#26303e',k[0]-1,k[1]-2,1,3); wR('#26303e',k[0]+1,k[1]-2,1,2); wR('#e8ecf2',k[0]-2,k[1]+1,2,1); });
+      const sx0=84, sy0=gy+52; x.fillStyle='rgba(0,40,80,.2)'; x.fillRect(sx0-4,sy0+5,10,2);                                                               // a snowman
+      x.fillStyle='#ffffff'; x.beginPath(); x.arc(sx0,sy0,5,0,7); x.fill(); x.beginPath(); x.arc(sx0,sy0-7,3.6,0,7); x.fill(); x.beginPath(); x.arc(sx0,sy0-12.5,2.6,0,7); x.fill();
+      wR('#1c1c22',sx0-3,sy0-17,6,1); wR('#1c1c22',sx0-2,sy0-20,4,3); wR('#f0802a',sx0,sy0-13,3,1); wR('#1c1c22',sx0-1,sy0-14,1,1); wR('#c8302e',sx0-3,sy0-10,6,1); wR('#1c1c22',sx0,sy0-7,1,1); wR('#1c1c22',sx0,sy0-4,1,1); } }
   if(A.snowfall){ for(let i=0;i<A.snowfall;i++){ const sx1=Math.floor(hsh(i,130)*W), sy1=Math.floor(hsh(i,131)*H*0.92);
       x.fillStyle='rgba(255,255,255,'+(0.55+hsh(i,132)*0.4).toFixed(2)+')'; x.fillRect(sx1,sy1,hsh(i,133)<0.3?2:1,hsh(i,133)<0.3?2:1); } }
   if(A.accents){ for(let i=0;i<A.accents.n;i++){ x.fillStyle=A.accents.c[i%A.accents.c.length]; x.fillRect(Math.floor(hsh(i,11)*W), gy+1+Math.floor(hsh(i,12)*8), 2,2); } }
@@ -12235,7 +12518,7 @@ function cosmeticPriceBase(cat,id){
   if(cat==='ball'){ if(id==='none') return 0; return (PXBALL_BY[id]?PXBALL_BY[id].price:0); }   // CS414: featherie epic, comet legendary
   if(cat==='cleats'){ return {rocket:30000,golden:20000,sunday:13000,neon:12000,saddle:6000,phantom:30000,bone:20000,rungames:13000}[id]||0; }   // CS414: Rocket Cleats legendary
   if(cat==='plate')  return (id==='sunsplash'||id==='harvesttable'||id==='graveyard')?18000:0;       // player cards: only the seasonal piece is priced (epic, pack pull); the rest are EARNED
-  if(cat==='body')   return 0;   // full-body skins are collection rewards, never sold or in packs
+  if(cat==='body')   return 0;   // full-body skins are collection rewards and pass capstones, never sold. The three Winter Shop skins are the one exception: priced above, through PRO_LINE_BY, so they are pack pulls while the drop is live
   if(cat==='cardbg') return 0;   // card backgrounds are free-default / EARNED / collection-reward, never directly bought
   return 0;
 }
@@ -12359,6 +12642,20 @@ Object.assign(COS_BOOST,{
   'bl:range':{scr:1}, 'bl:optic':{acc:1}, 'bl:alignment':{put:1,app:1},
   'ct:buckle':{bnk:1,sht:1}   // the Pilgrim outfit's shoes (HARVEST_LINE): rare, 2 points; the doublet and breeches are style
 });
+// THE NEW YEAR DROP AND THE WINTER SHOP (2026-12-04): each piece's boost is on its row (`b`), the ladder's power for its
+// rarity (headwear, eyewear, balls and cleats 1/2/3/4; club sets 1/3/4/5). Auras, outfits, prints, plates, backdrops and
+// skins are style and carry none.
+WINTER_LINES.forEach(function(o){ if(o.b) COS_BOOST[cosKey(o.cat,o.id)]=o.b; });
+// THE WINTER CLASSIC (WINTER_CLASSIC_LINE): the ladder's power for each piece's rarity (common 1, rare 2, epic 3, legendary
+// 4; a club set 1, 3, 4, 5), leaning on the set's own Short Game and the stats gear touches least. Skins, auras, tops,
+// legwear, prints, plates and the backdrop carry none. The putter's +3 is in PUTTERS.
+Object.assign(COS_BOOST,{
+  'hw:nutshako':{sht:2,acc:1}, 'hw:treehat':{sht:2,scr:1}, 'hw:gingerhouse':{sht:2,bnk:2}, 'hw:caneband':{sht:1,scr:1}, 'hw:lightswrap':{bnk:1},
+  'ew:rednose':{sht:1,acc:1}, 'ew:mintshades':{acc:2,sht:1},
+  'ct:elfshoes':{sht:1,bnk:1},
+  'bl:giftbox':{sht:1,bnk:1}, 'bl:gingerbread':{scr:1,sht:1}, 'bl:peppermintball':{acc:2,sht:1},
+  'cl:treeclub':{sht:2,bnk:1,acc:1}, 'cl:hanukkah':{acc:2,sht:2}
+});
 function cosBoost(cat,id){ return COS_BOOST[cosKey(cat,id)]||null; }
 // the WORN, OWNED, boost-carrying cosmetics right now - the single source of truth the boost math AND the
 // on-screen "active boosts" breakdown both read, so the display can never drift from what's applied.
@@ -12439,9 +12736,9 @@ function cosmeticItems(cat){
   if(cat==='pants') return PANTS.map(o=>({id:o.id,name:cosTitle(o.id),col:o.a}));
   if(cat==='shoes') return SHOES.map(o=>({id:o.id,name:cosTitle(o.id),col:o.a}));
   if(cat==='hw')    return [{id:'none',name:'No Hat',hw:1},{id:'cap',name:'Ball Cap',hw:1},{id:'visor',name:'Visor',hw:1},{id:'bucket',name:'Bucket Hat',hw:1,hist:'Rainy-day links staple'},{id:'flat',name:'Flat Cap',hw:1,hist:'Early-1900s golf classic'},{id:'cowboy',name:'Cowboy Hat',hw:1,hist:'Yeehaw off the tee'},{id:'wizard',name:'Wizard Hat',hw:1,hist:'Magic on the greens'},{id:'crown',name:'Champion Crown',hw:1,hist:'Rule the leaderboard'},{id:'party',name:'Party Hat',hw:1,hist:'Every round is a celebration'},{id:'tophat',name:'Top Hat',hw:1,hist:'Dapper on the fairway'},{id:'propeller',name:'Propeller Beanie',hw:1,hist:'Pure fun'},{id:'headband',name:'Sweatband',hw:1,hist:'Clutch under pressure'},{id:'beanie',name:'Knit Beanie',hw:1,hist:'Cold-morning warmup'},{id:'fedora',name:'Fedora',hw:1,hist:'Old-school cool'},{id:'sombrero',name:'Sombrero',hw:1,hist:'Sun-drenched swagger'},{id:'halo',name:'Halo',hw:1,hist:'Angel of the greens'},{id:'viking',name:'Viking Helmet',hw:1,hist:'Conquer the course'},{id:'chef',name:'Chef Hat',hw:1,hist:'Cooking up birdies'},{id:'beret',name:'Beret',hw:1,hist:'Artist of the short game'},{id:'headphones',name:'Headphones',hw:1,hist:'In the zone'},{id:'flatbrim',name:'Snapback',hw:1,hist:'Flat-brim flex'},{id:'santa',name:'Santa Hat',hw:1,hist:'Season\u2019s greetings'},{id:'safari',name:'Safari Hat',hw:1,hist:'On expedition'},{id:'tweed',name:'Tweed Cap',hw:1,hist:'Old-money links tweed'},{id:'straw',name:'Straw Boater',hw:1,hist:'Roaring-20s summer golf'},{id:'laurel',name:'Laurel Wreath',hw:1,hist:'Crown of champions'},{id:'backwards',name:'Backwards Cap',hw:1,hist:'Rally-cap energy'},{id:'pirate',name:'Pirate Tricorn',hw:1,hist:'X marks the pin'},{id:'grad',name:'Graduation Cap',hw:1,hist:'Top of the class'},{id:'witch',name:'Witch Hat',hw:1,hist:'Brews birdies at midnight'},{id:'reaperhood',name:'Reaper Hood',hw:1,hist:'Comes for every pin'},{id:'elf',name:'Elf Hat',hw:1,hist:'Workshop-approved'},{id:'antlers',name:'Antlers',hw:1,hist:'Leading the sleigh'},{id:'football',name:'Football Helmet',hw:1,hist:'Built for contact'},{id:'floppy',name:'Sun Floppy Hat',hw:1,hist:'Beach-day shade'},{id:'knight',name:'Knight\u2019s Helm',hw:1,hist:'Armored up the fairway'},{id:'turkey',name:'Turkey Hat',hw:1,hist:'Seconds, anyone?'},{id:'harvestbeanie',name:'Harvest Knit',hw:1,hist:'Season 2 Tour Pass'},{id:'scarecrow',name:'Scarecrow Hat',hw:1,hist:'Season 2 Tour Pass'},{id:'horns',name:'Devil Horns',hw:1,hist:'Season 2 Tour Pass'},{id:'pilgrim',name:'Pilgrim Hat',hw:1,hist:'Season 2 Tour Pass'},{id:'earmuffs',name:'Earmuffs',hw:1,hist:'Season 3 Tour Pass'},{id:'sparkler',name:'Sparkler Crown',hw:1,hist:'Season 3 Tour Pass'},{id:'trapper',name:'Trapper Hat',hw:1,hist:'Season 3 Tour Pass'},{id:'holly',name:'Holly Wreath',hw:1,hist:'Season 3 Tour Pass'},{id:'no1cap',name:'World No.1 Cap',hw:1,hist:'Reach World No.1'}].concat(ppRewardItems('hw'),proLineItems('hw'));
-  if(cat==='ew')    return [{id:'none',name:'None',ew:1},{id:'shades',name:'Shooter Shades',ew:1,hist:'Ice-cold Sunday stare'},{id:'heart',name:'Heart Shades',ew:1,hist:'Crowd charmer'},{id:'star',name:'Star Shades',ew:1,hist:'Superstar swagger'},{id:'threed',name:'3D Glasses',ew:1,hist:'See the line in 3D'},{id:'monocle',name:'Monocle',ew:1,hist:'Distinguished gentleman'},{id:'aviators',name:'Aviators',ew:1,hist:'Top-gun style'},{id:'round',name:'Round Glasses',ew:1,hist:'Retro intellectual'},{id:'goggles',name:'Ski Goggles',ew:1,hist:'Downhill focus'},{id:'eyepatch',name:'Eye Patch',ew:1,hist:'Pirate of the fairways'},{id:'visorband',name:'Shield Shades',ew:1,hist:'Wraparound cool'},{id:'prismshades',name:'Prism Shades',ew:1,hist:'Refract the sun'},{id:'goldshades',name:'Gilded Shades',ew:1,hist:'24-karat stare'},{id:'beach',name:'Beach Shades',ew:1,hist:'Boardwalk cool'},{id:'eyeblack',name:'Eye Black',ew:1,hist:'Game face on'},{id:'wayfarer',name:'Wayfarers',ew:1,hist:'Timeless clubhouse classic'},{id:'sport',name:'Sport Wraps',ew:1,hist:'Built for the wind'},{id:'cateye',name:'Cat-Eye Glasses',ew:1,hist:'Vintage flair'},{id:'readers',name:'Half-Rim Readers',ew:1,hist:'Reading every break'},{id:'rose',name:'Rose-Tinted Glasses',ew:1,hist:'Every round looks great'},{id:'steampunk',name:'Brass Goggles',ew:1,hist:'Inventor of the stinger'},{id:'cyber',name:'Cyber Visor',ew:1,hist:'Scanning the fairway'},{id:'patriot',name:'Patriot Shades',ew:1,hist:'Playing for the flag'},{id:'groucho',name:'Disguise Glasses',ew:1,hist:'Incognito round'},{id:'diamond',name:'Diamond Shades',ew:1,hist:'Ice in the veins'},{id:'ghoulglow',name:'Ghoul Glow Specs',ew:1,hist:'Season 2 Tour Pass'},{id:'frostspecs',name:'Frosted Specs',ew:1,hist:'Season 3 Tour Pass'}].concat(ppRewardItems('ew'));
+  if(cat==='ew')    return [{id:'none',name:'None',ew:1},{id:'shades',name:'Shooter Shades',ew:1,hist:'Ice-cold Sunday stare'},{id:'heart',name:'Heart Shades',ew:1,hist:'Crowd charmer'},{id:'star',name:'Star Shades',ew:1,hist:'Superstar swagger'},{id:'threed',name:'3D Glasses',ew:1,hist:'See the line in 3D'},{id:'monocle',name:'Monocle',ew:1,hist:'Distinguished gentleman'},{id:'aviators',name:'Aviators',ew:1,hist:'Top-gun style'},{id:'round',name:'Round Glasses',ew:1,hist:'Retro intellectual'},{id:'goggles',name:'Ski Goggles',ew:1,hist:'Downhill focus'},{id:'eyepatch',name:'Eye Patch',ew:1,hist:'Pirate of the fairways'},{id:'visorband',name:'Shield Shades',ew:1,hist:'Wraparound cool'},{id:'prismshades',name:'Prism Shades',ew:1,hist:'Refract the sun'},{id:'goldshades',name:'Gilded Shades',ew:1,hist:'24-karat stare'},{id:'beach',name:'Beach Shades',ew:1,hist:'Boardwalk cool'},{id:'eyeblack',name:'Eye Black',ew:1,hist:'Game face on'},{id:'wayfarer',name:'Wayfarers',ew:1,hist:'Timeless clubhouse classic'},{id:'sport',name:'Sport Wraps',ew:1,hist:'Built for the wind'},{id:'cateye',name:'Cat-Eye Glasses',ew:1,hist:'Vintage flair'},{id:'readers',name:'Half-Rim Readers',ew:1,hist:'Reading every break'},{id:'rose',name:'Rose-Tinted Glasses',ew:1,hist:'Every round looks great'},{id:'steampunk',name:'Brass Goggles',ew:1,hist:'Inventor of the stinger'},{id:'cyber',name:'Cyber Visor',ew:1,hist:'Scanning the fairway'},{id:'patriot',name:'Patriot Shades',ew:1,hist:'Playing for the flag'},{id:'groucho',name:'Disguise Glasses',ew:1,hist:'Incognito round'},{id:'diamond',name:'Diamond Shades',ew:1,hist:'Ice in the veins'},{id:'ghoulglow',name:'Ghoul Glow Specs',ew:1,hist:'Season 2 Tour Pass'},{id:'frostspecs',name:'Frosted Specs',ew:1,hist:'Season 3 Tour Pass'}].concat(ppRewardItems('ew'),proLineItems('ew'));
   if(cat==='fx')    return [{id:'none',name:'None',fx:'none'}].concat(PXFX.map(function(f){ return {id:f.id,name:f.name,fx:f.id,hist:f.hist,col:f.col}; }));   // CS410
-  if(cat==='body')  return [{id:'none',name:'No Skin',body:1},{id:'zombie',name:'Zombie',body:1,hist:'Haunted Links collection reward'},{id:'pumpkinhead',name:'Pumpkin Head',body:1,hist:'Season 2 Tour Pass, tier 60'},{id:'snowgolfer',name:'Snowman',body:1,hist:'Season 3 Tour Pass, tier 60'},{id:'scarecrow',name:'Scarecrow',body:1,hist:'Harvest Classic collection reward'}];
+  if(cat==='body')  return [{id:'none',name:'No Skin',body:1},{id:'zombie',name:'Zombie',body:1,hist:'Haunted Links collection reward'},{id:'pumpkinhead',name:'Pumpkin Head',body:1,hist:'Season 2 Tour Pass, tier 60'},{id:'snowgolfer',name:'Snowman',body:1,hist:'Season 3 Tour Pass, tier 60'},{id:'scarecrow',name:'Scarecrow',body:1,hist:'Harvest Classic collection reward'}].concat(proLineItems('body'),[{id:'santagolfer',name:'Santa Claus',body:1,hist:'Winter Classic collection reward'}]);
   if(cat==='top')   return [{id:'none',name:'None',top:1},{id:'cardigan',name:'Cardigan',top:1,hist:'Old-school knit'},{id:'blazer',name:'Champion\'s Blazer',top:1,hist:'Draped on the winner'},{id:'cape',name:'Vampire Cape',top:1,hist:'Out for blood on Sunday'},{id:'shacket',name:'Corduroy Shacket',top:1,hist:'Season 2 Tour Pass'},{id:'skijacket',name:'Ski Jacket',top:1,hist:'Season 3 Tour Pass'},{id:'duckfloatie',name:'Rubber Ducky Floatie',top:1,reward:1,hist:'Own the whole Summer Smash collection. The only way to float.'}].concat(ppRewardItems('top'),proLineItems('top'));   // CS411
   if(cat==='leg')   return [{id:'none',name:'None',leg:1},{id:'plusfours',name:'Plus-Fours',leg:1,hist:'Knickerbockers & argyle socks'},{id:'skibibs',name:'Ski Bibs',leg:1,hist:'Season 3 Tour Pass'}].concat(proLineItems('leg'));   // CS411
   if(cat==='club')  return CLUBS.map(function(c){ return {id:c.id,name:c.name,club:1,hist:c.hist||'',rar:c.rar}; });
@@ -16472,12 +16769,32 @@ function ptRow(cls, kick, title, mid, end, go, label){
     <div class="gc-mid">${mid}</div><div class="pt-end">${end||''}${go?'<span class="pt-chev" aria-hidden="true">›</span>':''}</div></${tag}>`);
   if(go) b.onclick=go; return b; }
 function ptTokens(){ try{ return (sbSignedIn() && hasFreeLegends()) ? legendTokensUnused().length : 0; }catch(e){ return 0; } }
+/* The pass's buy banner (the owner, 2026-12-04: "a banner to buy it across the top of this screen that only appears
+   for people who do not have it"). Above the heading on a phone, beside it on a desktop (where the hub may not
+   scroll). Who sees it is passBuyOffer's; one tap is the pass's own checkout (a guest gets its sign in sheet).
+   Its X hides it until the next Eastern day. It never opens anything itself. */
+function ptPassXKey(){ return 'bag_ptpass_x'; }
+function ptPassHidden(){ try{ return LS.get(ptPassXKey(),0)===todayKey(); }catch(e){ return false; } }
+function ptPassBanner(){
+  const offer=passBuyOffer(); if(!offer || ptPassHidden()) return null;
+  const n=passSeason().n, def=passSeasonDef(n), acc=passAcc(), acc2=passAcc2();
+  const el=$(`<div class="pt-pass${passXmas()?' xmasbuy':''}" style="--pp-acc:${acc};--pp-acc2:${acc2}">
+    <button type="button" class="pt-passgo" aria-label="Buy the Season ${n} Tour Pass, $${TOURPASS.usd.toFixed(2)}">
+      <span class="pt-passic" aria-hidden="true">${passXmas()?XMAS_HOLLY:'🎟️'}</span>
+      <span class="pt-passtx"><span class="pt-passk">Season ${n} · ${esc(def.name)}</span><span class="pt-passt">Get the Tour Pass</span></span>
+      <span class="pt-passpr">$${TOURPASS.usd.toFixed(2)} <span aria-hidden="true">›</span></span>
+    </button>
+    <button type="button" class="pt-passx" aria-label="Hide for today">✕</button></div>`);
+  el.querySelector('.pt-passgo').onclick=()=>{ try{ track('protour_pass_banner',{season:n, offer}); }catch(e){} beginPassPurchase(); };
+  el.querySelector('.pt-passx').onclick=()=>{ try{ LS.set(ptPassXKey(),todayKey()); }catch(e){} el.remove(); };
+  return el; }
 function scrProTour(){
   ftStyleOnce();
   const root=$(`<div class="ft ft-hub ft-protour"></div>`), sc=ftScene();
   wlScene(sc,true);
   root.appendChild(sc); root.appendChild(ftTopBar({back:true}));
   const body=$(`<div class="ft-body"><div class="ft-hhead"><h1 class="ft-ht">Pro Tour</h1></div></div>`);
+  const pb=ptPassBanner(); if(pb){ body.insertBefore(pb, body.firstChild); body.classList.add('pt-haspass'); }
   const all=homeModeList(), pick=homeHeroPick(all.filter(m=>['career','daily','spot'].includes(m.id))), pp=ftProPlay();
   const lead=pick?pick.id:'daily', ntok=ptTokens();
   const gold=$(`<button type="button" class="pt-gold"><span class="pt-gv">${esc(pp.verb)}</span><span class="pt-gs">${esc(pp.sub)}</span></button>`); gold.onclick=pp.go;
@@ -17064,9 +17381,25 @@ body.ftmode .topmask{display:none}
 .pt-tools{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px!important;margin:0!important}
 .pt-tools .ft-chipbtn{width:100%;justify-content:flex-start;min-height:48px}
 .ft-protour .ft-ad{margin-top:2px;max-width:none}
+.pt-pass{position:relative;display:flex;align-items:stretch;min-height:46px;border-radius:14px;background:linear-gradient(100deg,color-mix(in srgb,var(--pp-acc) 34%,#0a1324),rgba(10,19,36,.9) 70%);border:1.5px solid var(--pp-acc);box-shadow:0 0 18px color-mix(in srgb,var(--pp-acc) 30%,transparent),inset 0 1px 0 rgba(255,255,255,.14);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);overflow:hidden}
+.pt-passgo{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:5px 8px 5px 10px;background:none;border:0;color:var(--cream);text-align:left;cursor:pointer}
+.pt-passic{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:color-mix(in srgb,var(--pp-acc) 30%,transparent);font-size:17px}
+.pt-passtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.pt-passk{font:800 9.5px var(--body);letter-spacing:1.3px;text-transform:uppercase;color:var(--pp-acc2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt-passt{font:400 19px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;color:#fff;white-space:nowrap}
+.pt-passpr{flex:none;padding:7px 11px;border-radius:10px;background:var(--pp-acc);color:#06121f;font:900 13.5px var(--body);white-space:nowrap}
+.pt-passpr span{font-size:15px}
+.pt-passx{flex:none;width:40px;background:none;border:0;border-left:1px solid color-mix(in srgb,var(--pp-acc) 40%,transparent);color:var(--pp-acc2);font:700 15px var(--body);cursor:pointer}
+.pt-passgo:active{transform:translateY(1px)}
+.pt-passgo:focus-visible,.pt-passx:focus-visible{outline:3px solid var(--pp-acc2);outline-offset:-3px}
+.ft-protour .ft-body.pt-haspass .ft-hhead{margin-top:-4px}
 @media (min-width:900px) and (min-height:560px){
   .ft-protour .ft-body{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);grid-template-areas:"head head" "career lead" "career list" "tools list" "ad ad";column-gap:28px;row-gap:14px;align-content:safe center;padding-left:max(56px,calc((100vw - 1440px) / 2));padding-right:max(56px,calc((100vw - 1440px) / 2))}
   .ft-protour .ft-body.pt-clead{grid-template-areas:"head head" "career list" "tools list" "ad ad"}
+  .ft-protour .ft-body.pt-haspass{grid-template-areas:"head pass" "career lead" "career list" "tools list" "ad ad"}
+  .ft-protour .ft-body.pt-haspass.pt-clead{grid-template-areas:"head pass" "career list" "tools list" "ad ad"}
+  .ft-protour .pt-pass{grid-area:pass;align-self:end;min-height:56px} .ft-protour .pt-passt{font-size:24px} .ft-protour .pt-passk{font-size:10.5px}
+  .ft-protour .ft-body.pt-haspass .ft-hhead{margin-top:2px}
   .ft-protour .ft-hhead{grid-area:head} .ft-protour .pt-lead{grid-area:lead} .ft-protour .pt-career{grid-area:career}
   .ft-protour .pt-list{grid-area:list} .ft-protour .pt-tools{grid-area:tools;align-self:end;grid-template-columns:repeat(4,minmax(0,1fr))} .ft-protour .ft-ad{grid-area:ad}
   .ft-protour .ft-ht{font-size:76px}
@@ -17626,11 +17959,27 @@ const BODY_SKINS={
       if(y>=35 && (x===15||x===16||x===24||x===28||x===29) && (x+y)%2===0) return skin;   // the hem, torn into strips
       const bx=x-25, by=y-27; if(bx*bx+by*by<3 && (x+y)%3) return '#6a2424';    // old blood at the shoulder
       if((x===21&&y===34)||(x===27&&y===30)||(x===16&&y===33)) return '#3a2618'; return null; } } };   // dirt
+/* THE WINTER SHOP'S SKINS (2026-12-04). A `head` here has its own 3D head in golfer3d.js (W_HEAD); the flat sprite only
+   wears the colours. `tint` is how far the clothes take the skin's colour. The Penguin and the Yeti keep the player's own
+   trousers (no `pants`); the Ice Sculpture is ice all over. */
+Object.assign(BODY_SKINS,{
+  penguingolfer:{ skin:'#343a4a', hair:'#343a4a', grime:'#343a4a', tint:0, eye:'#14161c', mouth:'#f59a2a', head:'penguin', straw:'#343a4a', rags:()=>null },
+  yetigolfer:{ skin:'#eef4fa', hair:'#eef4fa', grime:'#eef4fa', tint:0, eye:'#14161c', mouth:'#26344e', head:'yeti', straw:'#eef4fa', rags:()=>null },
+  icegolfer:{ skin:'#bfe6fb', hair:'#e6f7ff', grime:'#bfe6fb', tint:.72, eye:'#3a6a9a', mouth:'#6fa8d4', pants:'#a8d4ee', rags:()=>null } });
+/* THE WINTER CLASSIC SKINS (2026-12): the Gingerbread Man and the Nutcracker have a head of their own in golfer3d.js
+   (WC_HEAD); the flat sprite only wears the colours. `tint` is how far the clothes take the skin's colour. `keep` leaves the
+   golfer's own face (the Elf, and Santa Claus, the collection's reward, who brings white hair). No `pants`: the player's
+   own trousers stay. */
+Object.assign(BODY_SKINS,{
+  gingergolfer:{ skin:'#b5713a', hair:'#b5713a', grime:'#b5713a', tint:0, eye:'#2a1a12', mouth:'#fbf8f2', head:'ginger', straw:'#b5713a', rags:()=>null },
+  nutgolfer:{ skin:'#f0c9a0', hair:'#f6f4ee', grime:'#f0c9a0', tint:0, eye:'#1c1c22', mouth:'#1c1c22', head:'nut', straw:'#f0c9a0', rags:()=>null },
+  elfgolfer:{ keep:1, rags:()=>null },
+  santagolfer:{ keep:1, hair:'#f6f4ee', rags:()=>null } });
 const ZOMBIE_TEAR={'18,27':1,'17,28':1,'18,28':1,'19,28':1,'17,29':1,'18,29':1,'19,29':1,'20,29':1,'18,30':1,'19,30':1,'20,30':1,'19,31':1,
   '26,32':1,'27,33':1,'26,34':1};
 const ZOMBIE_FRAY={'19,27':1,'16,29':1,'21,30':1,'17,30':1,'20,31':1,'27,32':1,'25,33':1};
 // trouser colour for every golfer renderer: a skin brings its own
-function pantsHexOf(look){ const b=look&&look.body&&BODY_SKINS[look.body]; if(b) return b.pants;
+function pantsHexOf(look){ const b=look&&look.body&&BODY_SKINS[look.body]; if(b&&b.pants) return b.pants;
   return ((typeof PANTS!=='undefined'&&PANTS.find(x=>x.id===((look&&look.pants)||'stone')))||{a:'#c7bfa8'}).a; }
 function avLook(L){L=L||DEFLOOK;
   const sk=SKINS.find(x=>x.id===L.skin)||SKINS[1], hr=HAIRS.find(x=>x.id===L.hair)||HAIRS[1], po=findShirt(L.polo);
@@ -17646,21 +17995,23 @@ function avLook(L){L=L||DEFLOOK;
   const aged=(gT>0||tanned);
   // FULL-BODY SKIN (owner, Oct 2026: a skin for completing a collection, Haunted Links first). It reskins
   // the body every renderer draws from this resolver: skin, hair, shirt and the face. Gear stays wearable.
-  if(L.body==='pumpkinhead'||L.body==='scarecrow'||L.body==='snowgolfer'){ const z=BODY_SKINS[L.body];
+  const zb=(L.body&&BODY_SKINS[L.body])||null;   // a skin with a head of its own carries `head` (the Halloween ones, the Winter Shop's and the Winter Classic's); a `tint` of 0 leaves the clothes alone
+  if(zb&&zb.head){ const z=zb;
     return{ gender:g, skinHex:z.skin, hairHex:z.hair, hairBaseHex:z.hair, hairTempleHex:z.hair, age:age, greyC:0, greyT:0,
-      shirtHex:avMixHex(po.m,z.grime,.3), hatHex:ht.m, shoesHex:avMixHex(shoeCol(so),z.grime,.55), shirtPat:sp, hatPat:hp,
+      shirtHex:avMixHex(po.m,z.grime,z.tint!=null?z.tint:.3), hatHex:ht.m, shoesHex:avMixHex(shoeCol(so),z.grime,z.tint!=null?z.tint:.55), shirtPat:sp, hatPat:hp,
       body:L.body, pupilHex:z.eye, mouthHex:z.mouth,
       key:g+'_'+L.body+'_'+po.id+'_'+(L.hat||po.id)+'_'+sp+'_'+hp+'_'+so }; }
-  if(L.body==='zombie'){ const z=BODY_SKINS.zombie;
+  if(zb&&!zb.keep){ const z=zb;   // the Zombie, and any skin without a head of its own
     return{ gender:g, skinHex:z.skin, hairHex:z.hair, hairBaseHex:z.hair, hairTempleHex:z.hair, age:age, greyC:0, greyT:0,
-      shirtHex:avMixHex(po.m,z.grime,.6), hatHex:ht.m, shoesHex:avMixHex(shoeCol(so),z.grime,.5), shirtPat:sp, hatPat:hp,
-      body:'zombie', pupilHex:z.eye, mouthHex:z.mouth,
-      key:g+'_zombie_'+po.id+'_'+(L.hat||po.id)+'_'+sp+'_'+hp+'_'+so }; }
-  return{ gender:g, skinHex:skinHex, hairHex:(gC>0?avMixHex(hr.m,AGE_GREY_HEX,gC):hr.m),
-    hairBaseHex:hr.m, hairTempleHex:(gT>0?avMixHex(hr.m,AGE_GREY_HEX,gT):hr.m),
-    age:age, greyC:gC, greyT:gT,
+      shirtHex:avMixHex(po.m,z.grime,z.tint!=null?z.tint:.6), hatHex:ht.m, shoesHex:avMixHex(shoeCol(so),z.grime,z.tint!=null?z.tint:.5), shirtPat:sp, hatPat:hp,
+      body:L.body, pupilHex:z.eye, mouthHex:z.mouth,
+      key:g+'_'+L.body+'_'+po.id+'_'+(L.hat||po.id)+'_'+sp+'_'+hp+'_'+so }; }
+  const kb=(zb&&zb.keep)?zb:null;   // a skin that keeps the golfer's own face (the Winter Classic's Elf and Santa Claus)
+  return{ gender:g, skinHex:skinHex, hairHex:(kb&&kb.hair)||(gC>0?avMixHex(hr.m,AGE_GREY_HEX,gC):hr.m),
+    hairBaseHex:(kb&&kb.hair)||hr.m, hairTempleHex:(kb&&kb.hair)||(gT>0?avMixHex(hr.m,AGE_GREY_HEX,gT):hr.m),
+    age:age, greyC:kb&&kb.hair?0:gC, greyT:kb&&kb.hair?0:gT,
     shirtHex:po.m, hatHex:ht.m, shoesHex:shoeCol(so), shirtPat:sp, hatPat:hp,
-    key:g+'_'+skinKey+'_'+hr.id+'_'+po.id+'_'+(L.hat||po.id)+'_'+sp+'_'+hp+'_'+so+(aged?'_a'+Math.round(age):'') };
+    key:g+'_'+skinKey+'_'+hr.id+'_'+po.id+'_'+(L.hat||po.id)+'_'+sp+'_'+hp+'_'+so+(aged?'_a'+Math.round(age):'')+(kb?'_'+L.body:'') };
 }
 // A hand-authored, palette-swappable sprite (24x30). Chars: . transparent · k outline · s skin · e eye
 // · t shirt · d shirt-shade · p pants · o shoe · l club-shaft · g club-head · h hair · c cap · b cap-brim
@@ -17792,6 +18143,12 @@ const CLUBS=[
  {id:'iceaxe',name:'Ice Axe Clubs',tag:'Ice Axe',rar:'epic',kind:'pass',b:{},hist:'Season 3 Tour Pass'},
  // milestone gear (MILESTONE_GEAR): earned by completing a career, never sold
  {id:'legenddriver',name:'Legend\'s Driver',tag:'Legend',rar:'legendary',kind:'earn',b:{dist:5,acc:3},hist:'Complete a career'}];
+// THE NEW YEAR DROP AND THE WINTER SHOP (2026-12-04): their club sets, sold in packs while their drop is live. Rarity and
+// boost come from the line (an epic set carries 4 points on the club ladder).
+WINTER_LINES.forEach(function(o){ if(o.cat==='club') CLUBS.push({id:o.id,name:o.name,tag:o.name.replace(/ Clubs$/,''),rar:o.rar,kind:'pack',b:o.b,hist:o.hist}); });
+// the Winter Classic's two sets (WINTER_CLASSIC_LINE): pack clubs, epic, the ladder's four points leaning on Short Game
+CLUBS.push({id:'treeclub',name:'Christmas Tree Clubs',tag:'Christmas Tree',rar:'epic',kind:'pack',b:{sht:2,bnk:1,acc:1},hist:'A little tree on every club.'},
+           {id:'hanukkah',name:'Hanukkah Clubs',tag:'Hanukkah',rar:'epic',kind:'pack',b:{acc:2,sht:2},hist:'Blue and silver dreidels.'});
 const CLUBS_BY={}; CLUBS.forEach(function(c){ CLUBS_BY[c.id]=c; });
 // ============ PUTTERS (owner): their own closet slot, apart from the club sets ============
 // You equip any putter you own (look.putter), and it is the putter in both games. In Run The Tour it adds its
@@ -17816,6 +18173,8 @@ const PUTTERS=[
  // art (PUTT PUTT REWARD ART), so `shape` is only what it draws before that table is read.
  .concat(PP_REWARDS.filter(function(o){ return o.cat==='putter'; }).map(function(o){ const top=o.id==='ppdiamond';
    return {id:o.id,name:o.name,rar:top?'legendary':'rare',kind:'earn',b:{put:top?4:2},reach:top?3:2,shape:'putter',pal:null,hist:o.hist}; }));
+// the Winter Classic's Stocking Putter: a pack putter, epic, +3 Putting like the other epics
+PUTTERS.push({id:'stockingputter',name:'Stocking Putter',rar:'epic',kind:'pack',b:{put:3},reach:2,shape:'putter',pal:{R:'#c8262e',W:'#f6f2ea',G:'#1f7a3a',H:'#c8262e',F:'#f6f2ea',S:'#ffffff'},hist:'Hung by the chimney with care.'});
 const PUTTERS_BY={}; PUTTERS.forEach(function(p){ PUTTERS_BY[p.id]=p; if(p.b && Object.keys(p.b).length) COS_BOOST['pu:'+p.id]=p.b; PXG_CLUBS['pu_'+p.id]=PXG_CLUBS[p.shape]; if(p.pal) PXG_CLUB_PAL['pu_'+p.id]=p.pal; else if(PXG_CLUB_PAL[p.shape]) PXG_CLUB_PAL['pu_'+p.id]=PXG_CLUB_PAL[p.shape]; });
 const PUTTER_REACH_FT=[5,7,9,11];   // the Putt Putt aim line at each reach (putt.js AIM_FEET)
 // the equipped putter, only if it is owned (a synced choice this device has no record of falls back to Stock)
@@ -19363,6 +19722,136 @@ const PXPAT=[
       const t=((y%8)+8)%8, s=Math.sin(t*Math.PI/4), lx=c-4, on=Math.abs(lx-s*1.6)<1.1, on2=Math.abs(lx+s*1.6)<1.1;
       if(on&&(t<4)) return 2; if(on2&&(t>=4)) return 2; if(on||on2) return 1; return 0; } },
 ];
+/* ---- THE NEW YEAR DROP AND THE WINTER SHOP'S ART (2026-12-04). The flat sprites and palettes, drawn from the owner's
+   picks of the winter concepts (branches claude/winter-items-concepts-a and -b). The 3D menu golfer models each piece in
+   golfer3d.js (search NEW YEAR AND WINTER SHOP there); palette keys are shared by the flat art and the model. Prices,
+   boosts and the drop windows are in NEWYEAR_LINE and WINTERSHOP_LINE. ---- */
+// THE HATS
+// New Year Tiara: a silver band set with ice gems, a gold star at the middle and one each side (no year on it, so it returns every New Year)
+PXG_HATS.nytiara=pxgRows([[1,22,'2'],[2,22,'2'],[3,19,'2222222'],[4,16,'2...22222...2'],[5,15,'222...222...222'],[6,16,'2..22.22..2'],
+  [7,16,'1.2.111.2.1'],[8,15,'111111111111111'],[9,15,'131313131313131']]);
+PXG_HERITAGE_HAT_PAL.nytiara={'1':'#dfe6f0','2':'#f6cf52','3':'#8fd0ff'}; PXG_HAT_OPEN.nytiara=1;
+PXG_HATS.starboppers=pxgRows(pxgMirror([[0,15,'2'],[1,13,'22222'],[2,14,'222'],[3,14,'2.2'],[4,16,'1'],[5,17,'1'],[6,18,'11111'],[7,16,'11'],[8,15,'1'],[9,14,'1'],[10,14,'1']]));
+PXG_HERITAGE_HAT_PAL.starboppers={'1':'#cfd6e2','2':'#f6cf52'}; PXG_HAT_OPEN.starboppers=1;
+PXG_HATS.snowtopper=pxgRows([[1,17,'33333333333'],[2,17,'11111111111'],[3,17,'11111111111'],[4,17,'11111111111'],[5,17,'11111111111'],[6,17,'11111111111'],
+  [7,17,'22224542222'],[8,17,'22222222222'],[9,13,'3333333333333333333'],[10,13,'1111111111111111111']]);
+PXG_HERITAGE_HAT_PAL.snowtopper={'1':'#24242c','2':'#c8302e','3':'#f6f9fc','4':'#2f8a3a','5':'#e83a3a'};
+PXG_HATS.icecrown=pxgRows([[3,22,'2'],[4,22,'1'],[5,18,'2..212..2'],[6,16,'2.1..111..1.2'],[7,16,'1.1.31113.1.1'],[8,16,'1313111113131'],[9,16,'1111111111111'],[10,16,'3131313131313']]);
+PXG_HERITAGE_HAT_PAL.icecrown={'1':'#bfe6fb','2':'#f2fbff','3':'#7fc4ee'}; PXG_HAT_OPEN.icecrown=1;
+PXG_HATS.penguinhood=pxgRows([[2,18,'111111111'],[3,16,'1111111111111'],[4,15,'111111111111111'],[5,14,'11112411111421111'],[6,14,'11111113331111111'],
+  [7,14,'11111111311111111'],[8,14,'11222222222222211']].concat(pxgMirror([[9,13,'112'],[10,13,'112'],[11,13,'112'],[12,13,'112'],[13,13,'112'],[14,13,'112'],[15,13,'112'],[16,13,'112'],[17,13,'112'],[18,13,'112'],[19,14,'12'],[20,15,'12']])));
+PXG_HERITAGE_HAT_PAL.penguinhood={'1':'#23252e','2':'#f6f6f2','3':'#f59a2a','4':'#14161c'};
+PXG_HATS.polarhood=pxgRows([[2,18,'111111111'],[3,16,'1111111111111'],[4,15,'111111111111111'],[5,14,'11113111111131111'],[6,14,'11111112221111111'],
+  [7,14,'11111111311111111'],[8,14,'11222222222222211']].concat(pxgMirror([[1,14,'111'],[2,13,'11411'],[3,13,'114'],[9,13,'112'],[10,13,'112'],[11,13,'112'],[12,13,'112'],[13,13,'112'],[14,13,'112'],[15,13,'112'],[16,13,'112'],[17,13,'112'],[18,13,'112'],[19,14,'12'],[20,15,'12']])));
+PXG_HERITAGE_HAT_PAL.polarhood={'1':'#f4f7fa','2':'#d6dfe8','3':'#14161c','4':'#b9c4d0'};
+// THE EYEWEAR
+// Party Glasses: gold frames, a gold burst fanned over each lens, a spark on each dark lens (no year on them either)
+PXG_EYEWEAR.partyglasses=pxgRows([[12,15,'%.%.%.....%.%.%'],[13,15,'.%%%.......%%%.'],[14,14,'%%%%%%%%%%%%%%%%%'],[15,14,'%QQ*QQ%...%QQ*QQ%'],[16,14,'%Q*Q*Q%...%Q*Q*Q%'],[17,15,'%%%%%.....%%%%%']]);
+PXG_EW_PAL.partyglasses={'%':'#f6cf52',Q:'#2a2440','*':'#ffe9a0'};
+PXG_EYEWEAR.flakeshades=pxgRows([[13,15,'%.%.%.....%.%.%'],[14,14,'%QQ%QQ%%%%%QQ%QQ%'],[15,14,'%%%%%%%...%%%%%%%'],[16,14,'%QQ%QQ%...%QQ%QQ%'],[17,15,'%.%.%.....%.%.%']]);
+PXG_EW_PAL.flakeshades={'%':'#ffffff',Q:'#8fd0ff'};
+// THE PRINTS. Snowflake: white flakes on blue. Buffalo Check: a lumberjack's red and black. Their price is the line's.
+[{id:'snowflakes', cols:['#2a5a9a','#ffffff','#bfe0ff'], f:(x,y)=>{
+    const row=Math.floor(y/11), off=row%2?6:0, cx=Math.floor((x+off)/12)*12-off+6, cy=row*11+5, dx=Math.abs(x-cx), dy=Math.abs(y-cy);
+    if((dx===0&&dy<=4)||(dy===0&&dx<=4)) return 1; if(dx===dy&&dx<=3) return 1; if((dx===1&&dy===3)||(dx===3&&dy===1)) return 2;
+    return (((x+off)%12)+12)%12===0&&y%11===10?2:0; } },
+ {id:'buffalocheck', cols:['#c4262e','#7a1c22','#1c1c22'], f:(x,y)=>{ const a=((x%8)+8)%8<4, b=((y%8)+8)%8<4; return a&&b?2:a||b?1:0; } }
+].forEach(function(p){ const o=PRO_LINE_BY['pat:'+p.id]; PXPAT.push({id:p.id,name:o.name,price:o.price,hist:o.hist,fixed:true,cols:p.cols,f:p.f}); });
+// THE TOPS. The Puffer Jacket is cut from the cardigan, in quilted gold baffles; the Midnight Tuxedo is the blazer's cut in
+// black with a white shirt and gold buttons (the model adds a gold bow tie and studs).
+PXG_TOPS.pufferjacket=pxgOver(pxgCut(PXG_CARDIGAN,function(x,y){ if(x===22) return '3'; if(y>=39) return '3'; return ((y-24)%3===2)?'2':'1'; }),[[22,18,'111111111'],[23,18,'211111112']]);
+PXG_TOP_PAL.pufferjacket={'1':'#e8a81e','2':'#c4861a','3':'#3a2a14'};
+PXG_TOPS.midnighttux=PXG_BLAZER;
+PXG_TOP_PAL.midnighttux={'1':'#1a1a22','2':'#0c0c12','3':'#2c2c38','4':'#e8c04a','6':'#f6f4ee','7':'#f6f4ee','8':'#3a3a48'};
+// THE LEGWEAR: red flannel checked in black
+PXG_LEGS.pjbottoms=pxgSpan(pxgLegSp(39,51),function(x,y){ const a=((x-15)%4)<2, b=((y-39)%4)<2; return a&&b?'k':a||b?'2':'1'; });
+PXG_LEG_PAL.pjbottoms={'1':'#c4262e','2':'#7a1c22',k:'#1c1c22'};
+// THE CLEATS (both feet, the left from column 13 and the right from 23)
+const wsFeet=function(rows){ const o=[]; [13,23].forEach(function(x0){ rows.forEach(function(r){ o.push([r[0],x0+r[1],r[2]]); }); }); return pxgRows(o); };
+PXG_CLEATS.iceskates=wsFeet([[48,2,'FFFFF'],[49,2,'TTTTT'],[50,2,'TLTLT'],[51,2,'TTTTT'],[52,1,'TTTTTT'],[53,0,'TTTTTTTT'],[54,1,'S....S'],[55,0,'SSSSSSSS']]);
+PXG_CLEATS_PAL.iceskates={T:'#f4f2ec',F:'#cfe2f2',L:'#6a7688',S:'#aab4c2',s:'#4a525e'};
+PXG_CLEATS.fuzzyslippers=wsFeet([[50,5,'T.T'],[51,5,'n.n'],[52,1,'FFFFF'],[53,0,'TTTTTTkT'],[54,0,'TTTTTTTn'],[55,0,'ssssssss']]);
+PXG_CLEATS_PAL.fuzzyslippers={T:'#f4a8c0',F:'#fff6f8',n:'#e86a94',k:'#1c1c22',s:'#d8c8cc'};
+// THE CLUBS
+PXG_CLUBS.snowshovel=pxgRows([[40,34,'W'],[41,35,'W'],[42,35,'W'],[43,36,'W'],[44,36,'W'],[45,37,'W'],[46,37,'W'],[47,38,'G'],[48,36,'rrrrr'],[49,35,'RRRRRRR'],[50,35,'RRRRRRR'],[51,35,'RRRRRRR'],[52,35,'SSSSSSS']]);
+PXG_CLUB_PAL.snowshovel={W:'#b5854a',R:'#d42a2e',r:'#a81c22',S:'#d0d6de',G:'#3a3f48'};
+PXG_CLUBS.partyhorn=pxgRows([[40,34,'w'],[41,35,'y'],[42,35,'yy'],[43,36,'pp'],[44,36,'ppp'],[45,36,'yyy'],[46,36,'yyyy'],[47,36,'cccc'],[48,36,'ccccc'],[49,35,'yyyyyy'],[50,35,'ppppppp'],[51,34,'yyyyyyyyy'],[52,34,'s.s.s.s.s']]);
+PXG_CLUB_PAL.partyhorn={w:'#f6f4ee',y:'#f2c94e',p:'#8a3ad8',c:'#2ab8b0',s:'#e8ecf2'};
+// THE BALLS (the model paints each from BALL_PP; these are the flat golfer's)
+PXG_BALL.midnightclock=pxgRows([[47,35,'oooo'],[48,34,'oGGGGo'],[49,34,'GWkWWG'],[50,34,'GWkWWG'],[51,34,'oGGGGo'],[52,35,'oooo'],[53,35,'TTTT'],[54,36,'TT'],[55,36,'T']]);
+PXG_BALL_PAL.midnightclock={o:'#0c1030',C:'#1a2250',G:'#e8c04a',W:'#f6f4ee',k:'#14161c',T:'#e8ebf0'};
+PXG_BALL.snowflakeball=pxgRows([[47,35,'oooo'],[48,34,'oWCCWo'],[49,34,'oCWWCo'],[50,34,'oCWWCo'],[51,34,'oWCCWo'],[52,35,'oooo'],[53,35,'TTTT'],[54,36,'TT'],[55,36,'T']]);
+PXG_BALL_PAL.snowflakeball={o:'#143a6a',C:'#2a5a9a',h:'#4a7ac0',W:'#ffffff',T:'#e8ebf0'};
+// THE NAMEPLATES. Icicle: icicles hanging off a frosted top edge over blue ice. New Year: gold on midnight, a firework
+// burst at each end and confetti between (no year, so it returns every New Year).
+PLATE_STYLE.icicles={c1:'#5aa8dc',c2:'#1c4a86',tx:'#f4fbff',bd:'#cfeeff',bg:'linear-gradient(180deg,#f4fbff 0 3px,transparent 3px),conic-gradient(from 166deg at 50% 0,#f4fbff 0 28deg,transparent 28deg) 0 0/9px 9px repeat-x,conic-gradient(from 160deg at 50% 0,#d6efff 0 40deg,transparent 40deg) 4px 0/15px 6px repeat-x,linear-gradient(180deg,#5aa8dc,#1c4a86)'};
+PLATE_STYLE.newyearplate={c1:'#1a1430',c2:'#07060e',tx:'#ffe9a0',bd:'#e8c04a',bg:'radial-gradient(circle at 9% 50%,#fff2b8 0 1.5px,rgba(232,192,74,.85) 2px 3px,transparent 3.5px 5.5px,rgba(255,90,122,.7) 6px 7px,transparent 7.5px 9.5px,rgba(232,192,74,.35) 10px 11px,transparent 11.5px),radial-gradient(circle at 91% 50%,#fff2b8 0 1.5px,rgba(232,192,74,.85) 2px 3px,transparent 3.5px 5.5px,rgba(95,208,255,.7) 6px 7px,transparent 7.5px 9.5px,rgba(232,192,74,.35) 10px 11px,transparent 11.5px),radial-gradient(circle at 26% 22%,#ff5a7a 0 1.5px,transparent 2px),radial-gradient(circle at 74% 24%,#5fd0ff 0 1.5px,transparent 2px),radial-gradient(circle at 30% 82%,#ffd24d 0 1.5px,transparent 2px),radial-gradient(circle at 70% 80%,#b48aff 0 1.5px,transparent 2px),radial-gradient(circle at 50% 10%,#ffffff 0 1px,transparent 1.5px),linear-gradient(180deg,#221a40,#07060e)'};
+WINTER_LINES.forEach(function(o){ if(o.cat==='plate') PLATES.push({id:o.id,name:o.name,hist:o.hist}); });
+/* ---- THE WINTER CLASSIC'S FLAT ART (2026-12, from the winter concepts). The 3D menu golfer models each piece in
+   golfer3d.js; these are the flat golfer's sprites and palettes. ---- */
+PXG_HATS.nutshako=pxgRows([[0,21,'444'],[1,21,'333'],[2,21,'333'],[3,16,'1111111111111'],[4,16,'2222222222222'],[5,16,'1111111111111'],[6,16,'1111112111111'],
+  [7,16,'1111122211111'],[8,16,'1111112111111'],[9,16,'2222222222222'],[10,15,'111111111111111']]);
+PXG_HERITAGE_HAT_PAL.nutshako={'1':'#20202a','2':'#e8c04a','3':'#c8302e','4':'#f4f1e6'};
+PXG_HATS.caneband=pxgRows(pxgMirror([[0,15,'21'],[1,14,'1'],[1,17,'1'],[2,17,'2'],[3,18,'12121'],[4,16,'21'],[5,15,'1'],[6,14,'2'],[7,14,'1'],[8,13,'2'],[9,13,'1'],[10,13,'2']]));
+PXG_HERITAGE_HAT_PAL.caneband={'1':'#d42a2e','2':'#fbf7f0'}; PXG_HAT_OPEN.caneband=1;
+PXG_HATS.gingerhouse=pxgRows([[0,22,'3'],[1,21,'222'],[2,20,'22122'],[3,19,'2211122'],[4,18,'221141122'],[5,17,'22111111122'],[6,16,'2211111111122'],
+  [7,17,'11113331111'],[8,17,'11113331111'],[9,17,'51113331114'],[10,15,'222222222222222']]);
+PXG_HERITAGE_HAT_PAL.gingerhouse={'1':'#b5713a','2':'#fbf8f2','3':'#d42a2e','4':'#f2c53d','5':'#3aa84a'};
+PXG_HATS.treehat=pxgRows([[0,22,'3'],[1,21,'333'],[2,22,'1'],[3,21,'141'],[4,20,'11111'],[5,19,'2211122'],[6,20,'11511'],[7,19,'1111311'],[8,17,'22211111222'],[9,17,'11411115111'],[10,15,'221111131111122']]);
+PXG_HERITAGE_HAT_PAL.treehat={'1':'#2f8a3a','2':'#f6f9fc','3':'#f6cf52','4':'#d42a2e','5':'#3a8be0'};
+PXG_HATS.lightswrap=pxgRows([[7,16,'2...3...4...5'],[8,15,'111111111111111'],[9,15,'111111111111111'],[10,16,'5...2...3...4']]);
+PXG_HERITAGE_HAT_PAL.lightswrap={'1':'#1c4a2a','2':'#e83a3a','3':'#f6cf52','4':'#3aa84a','5':'#3a8be0'}; PXG_HAT_OPEN.lightswrap=1;
+PXG_EYEWEAR.rednose=pxgRows([[17,21,'%%%'],[18,20,'%*%%%'],[19,20,'%%%%%'],[20,21,'%%%']]);
+PXG_EW_PAL.rednose={'%':'#e0262c','*':'#ffb0b0'};
+PXG_EYEWEAR.mintshades=pxgRows([[13,15,'%%%%%.....%%%%%'],[14,14,'%RQRQR%%%%%RQRQR%'],[15,14,'%QRQRQ%...%QRQRQ%'],[16,14,'%RQRQR%...%RQRQR%'],[17,15,'%%%%%.....%%%%%']]);
+PXG_EW_PAL.mintshades={'%':'#d42a2e',Q:'#fbf7f0',R:'#e0262c'};
+PXG_TOPS.santacoat=pxgOver(pxgCut(PXG_CARDIGAN,function(x,y){
+  if(pxgSlv(x,y)) return y>=32?'4':'1'; if(y>=38) return '4'; if(y===35||y===36) return (x>=21&&x<=23)?'6':'5'; if(x===22) return '4'; return x>=27?'2':'1'; }),[[22,18,'444444444'],[23,18,'444444444']]);
+PXG_TOP_PAL.santacoat={'1':'#c8262e','2':'#9c1c22','4':'#f6f2ea','5':'#1c1c22','6':'#e8c04a'};
+PXG_TOPS.elftunic=pxgOver(pxgCut(PXG_CARDIGAN,function(x,y){ const v=Math.abs(x-22);
+  if(pxgSlv(x,y)) return y>=32?'3':'1'; if(y>=39) return (x%4<2)?'3':'1'; if(y<=24+(v%3===0?2:v%3===1?1:0)) return '3';
+  if(y===35||y===36) return (x>=21&&x<=23)?'4':'5'; return x>=27?'2':'1'; }),[[22,19,'3333333'],[23,18,'333333333']]);
+PXG_TOP_PAL.elftunic={'1':'#2f9a48','2':'#237a38','3':'#c8262e','4':'#f2c94e','5':'#1c1c22'};
+PXG_TOPS.reindeersweater=pxgOver(pxgCut(PXG_CARDIGAN,function(x,y){ const v=Math.abs(x-22);
+  if(y>=39||(pxgSlv(x,y)&&y>=32)) return '4'; if(pxgSlv(x,y)) return y===30?'4':'1'; if(y===37) return (x%2)?'4':'1';
+  if(v<=1&&(y===33||y===34)) return '7'; if(v===2&&y===30) return '8'; if((v*v)/12+((y-31)*(y-31))/14<1) return '5';
+  if((v===3&&y===27)||(v===4&&(y===26||y===25))||(v===5&&y===24)||(v===2&&y===25)||(v===6&&y===26)) return '6';
+  return ((x*5+y*3)%11===0)?'4':(x>=28?'2':'1'); }),[[22,19,'4444444'],[23,19,'4444444']]);
+PXG_TOP_PAL.reindeersweater={'1':'#1f3358','2':'#182848','4':'#f2efe6','5':'#8a5a34','6':'#d8b889','7':'#d42a2e','8':'#14161c'};
+PXG_LEGS.santatrousers=pxgSpan(pxgLegSp(39,51),function(x,y){ if(y>=49) return '3'; return (x===21||x===23)?'2':'1'; });
+PXG_LEG_PAL.santatrousers={'1':'#c8262e','2':'#9c1c22','3':'#f6f2ea'};
+PXG_LEGS.candytights=pxgSpan(pxgLegSp(39,51),function(x,y){ return ((y-39)%4)<2?'1':'2'; });
+PXG_LEG_PAL.candytights={'1':'#f6f2ea','2':'#d42a2e'};
+const wcClassicFeet=function(rows){ const o=[]; [13,23].forEach(function(x0){ rows.forEach(function(r){ o.push([r[0],x0+r[1],r[2]]); }); }); return pxgRows(o); };   // both feet, the left from column 13 and the right from 23
+PXG_CLEATS.elfshoes=wcClassicFeet([[50,2,'MMMMM'],[51,1,'M.M.M.b'],[52,1,'TTTTT.T'],[53,0,'TTTTTTTT'],[54,0,'TTTTTTT'],[55,0,'ssssssss']]);
+PXG_CLEATS_PAL.elfshoes={T:'#2f9a48',M:'#c8262e',b:'#f2c94e',s:'#1c5a30'};
+PXG_CLUBS.treeclub=pxgRows([[40,34,'W'],[41,35,'W'],[42,35,'W'],[43,36,'W'],[44,36,'W'],[45,37,'W'],[46,37,'y'],[47,37,'g'],[48,36,'ggg'],[49,36,'grg'],[50,35,'ggggg'],[51,35,'gyggb'],[52,34,'ggggggg'],[53,34,'Grggygg'],[54,37,'t'],[55,37,'t']]);
+PXG_CLUB_PAL.treeclub={W:'#6a4426',y:'#f2c94e',g:'#2f9a48',G:'#1c6a30',t:'#5a3a20',r:'#e0303a',b:'#4aa3e0'};
+PXG_CLUBS.hanukkah=pxgRows([[40,34,'B'],[41,35,'B'],[42,35,'S'],[43,36,'S'],[44,36,'S'],[45,36,'S'],[46,36,'sss'],[47,35,'SSSSS'],[48,35,'BBLBB'],[49,35,'BLBLB'],[50,35,'BBLBB'],[51,35,'SSSSS'],[52,36,'BBB'],[53,37,'S']]);
+PXG_CLUB_PAL.hanukkah={B:'#2a5ab8',S:'#d0d6de',s:'#9aa4b2',L:'#f2f6ff',l:'#bcd0f4'};
+PXG_CLUBS.pu_stockingputter=pxgRows([[40,34,'G'],[41,35,'G'],[42,35,'R'],[43,36,'W'],[44,36,'R'],[45,37,'W'],[46,37,'R'],[47,36,'WWWW'],[48,36,'WWWW'],[49,37,'RR'],[50,37,'RR'],[51,37,'RR'],[52,36,'WRRRRW'],[53,36,'WRRRRW']]);
+PXG_CLUB_PAL.pu_stockingputter={R:'#c8262e',W:'#f6f2ea',G:'#1f7a3a',H:'#c8262e',F:'#f6f2ea',S:'#ffffff'};
+PXG_BALL.giftbox=pxgRows([[46,35,'G.G'],[47,35,'oGGo'],[48,34,'oCGGCo'],[49,34,'oGGGGo'],[50,34,'oCGGCo'],[51,34,'oCGGCo'],[52,35,'oooo'],[53,35,'TTTT'],[54,36,'TT'],[55,36,'T']]);
+PXG_BALL_PAL.giftbox={o:'#7a141a',C:'#c8262e',G:'#f2c94e',g:'#b8842a',h:'#ffe07a',d:'#9c1c22',W:'#fff6e0',T:'#e8ebf0'};
+PXG_BALL.gingerbread=pxgRows([[47,35,'oooo'],[48,34,'oWWWWo'],[49,34,'oWCCWo'],[50,34,'oCCCCo'],[51,34,'oCWWCo'],[52,35,'oooo'],[53,35,'TTTT'],[54,36,'TT'],[55,36,'T']]);
+PXG_BALL_PAL.gingerbread={o:'#6a3a14',C:'#b8763a',W:'#fffaf0',p:'#e89a8a',R:'#e0303a',G:'#3aa85a',T:'#e8ebf0'};
+PXG_BALL.peppermintball=pxgRows([[47,35,'oooo'],[48,34,'oRCCRo'],[49,34,'oCRRCo'],[50,34,'oCRRCo'],[51,34,'oRCCRo'],[52,35,'oooo'],[53,35,'TTTT'],[54,36,'TT'],[55,36,'T']]);
+PXG_BALL_PAL.peppermintball={o:'#b8b4ac',C:'#fbfbf8',R:'#d42a2e',r:'#f0a0a4',T:'#e8ebf0'};
+// the Winter Classic's three prints, priced and described by WINTER_CLASSIC_LINE. Candy Stripe: a candy cane's red on white, a
+// thin green line. Gift Wrap: red paper with white dots, a gold ribbon crossed on the chest and tied in a bow. String Lights:
+// bulbs on sagging wires over dark green.
+const WCP=function(id,price){ const o=WINTER_CLASSIC_LINE.find(function(x){ return x.cat==='pat'&&x.id===id; }); return price?o.price:o.hist; };
+PXPAT.push(
+  {id:'candystripe', name:'Candy Stripe', hist:WCP('candystripe'), price:WCP('candystripe',1), fixed:true, cols:['#fbfbf8','#d42a2e','#2f9a48'], f:(x,y)=>{ const d=((x+y)%10+10)%10; return d<4?1:d===6?2:0; } },
+  {id:'giftwrap', name:'Gift Wrap', hist:WCP('giftwrap'), price:WCP('giftwrap',1), fixed:true, cols:['#c8262e','#f2c94e','#c8962a','#ffffff','#9c1c22'], f:(x,y)=>{
+      const dx=x-22, dy=y-31;
+      if(dx*dx+dy*dy<=2) return 2;
+      for(const k of [1,-1]){ const a=dx*k; if(a>=2&&a<=6&&Math.abs(dy)<=a*0.7) return (a===6||Math.abs(dy)>a*0.7-1)?2:1; if(dy>=2&&dy<=6&&Math.abs(dx-k*dy*0.6)<1) return 2; }
+      if(Math.abs(dx)<=1||Math.abs(dy)<=1) return 1; if(Math.abs(dx)===2||Math.abs(dy)===2) return 2;
+      return ((x%6)+6)%6===1&&((y%6)+6)%6===2?3:0; } },
+  {id:'stringlights', name:'String Lights', hist:WCP('stringlights'), price:WCP('stringlights',1), fixed:true, cols:['#143a2a','#0a2018','#ff4d5a','#ffd24d','#5fb0f0','#ff9a3a'], f:(x,y)=>{
+      const by=Math.floor(y/8), t=y-(by*8+2+Math.round(1.6*Math.sin((x+by*3)*Math.PI/6)));
+      if(t===0) return 1; if((((x+by*2)%4)+4)%4===1&&(t===1||t===2)) return 2+(((Math.floor((x+by*2)/4)+by)%4)+4)%4; return 0; } } );
 const PXPAT_BY={}; PXPAT.forEach(p=>PXPAT_BY[p.id]=p);
 function pxLum(hex){ hex=(hex||'#888').replace('#',''); if(hex.length<6) return .5; return (parseInt(hex.slice(0,2),16)*.299+parseInt(hex.slice(2,4),16)*.587+parseInt(hex.slice(4,6),16)*.114)/255; }
 const _pxCanvas=new Map();
@@ -39830,8 +40319,9 @@ const DROPS=[
   items:[['hw','witch'],['pat','skeleton'],['pat','pumpkinpatch'],['ball','ghost'],['fx','ecto'],['top','cape'],['cleats','phantom'],
    ['hw','reaperhood'],['pat','mummywrap'],['ball','eyeball'],['club','coffin'],['fx','cauldron'],['cleats','bone'],['plate','graveyard']]},
  {id:'winter', name:'Winter Classic', kicker:'Holiday Collection', accent:'#9fdcff', window:[[12,1],[12,31]],
-  blurb:'Elf hats, holiday knits and a candy-cane putter. The season\'s most festive set, every December.',
-  items:[['hw','elf'],['hw','antlers'],['hw','santa'],['hw','beanie'],['ew','goggles'],['pat','uglysweater'],['ball','snowball'],['ball','frost'],['club','candycane'],['club','frostdriver']]},
+  blurb:'Santa\'s whole outfit, a gingerbread house hat and Hanukkah clubs. Complete it to unlock the Santa Claus skin, the Sleigh Ride card backdrop and 100,000 coins. Returns every December.',
+  items:[['hw','elf'],['hw','antlers'],['hw','santa'],['hw','beanie'],['ew','goggles'],['pat','uglysweater'],['ball','snowball'],['ball','frost'],['club','candycane'],['club','frostdriver']]
+    .concat(WINTER_CLASSIC_LINE.map(function(o){ return [o.cat,o.id]; }))},   // the 31 pieces of 2026-12
  // November had no drop at all, so the month between Halloween and the holidays sold nothing themed.
  {id:'harvest', name:'Harvest Classic', kicker:'November Only', accent:'#d8843a', window:[[11,1],[11,30]],
   blurb:'A roast turkey hat, a pie-crust print, a cranberry off the tee and a full pilgrim outfit. Complete it to unlock the Scarecrow skin, the Cornfield Sunset card backdrop and 100,000 coins. Returns every November.',
@@ -39839,10 +40329,22 @@ const DROPS=[
          ['top','pilgrimcoat'],['leg','breeches'],['cleats','buckle']]},
  {id:'biggame', name:'The Big Game', kicker:'Championship Sunday', accent:'#8fce5a', window:[[1,25],[2,15]],
   blurb:'Helmets on. Gridiron leather, eye black and stadium lights for the biggest Sunday in sports.',
-  items:[['hw','football'],['pat','gridiron'],['ball','pigskin'],['ew','eyeblack'],['fx','stadium']]} ];
+  items:[['hw','football'],['pat','gridiron'],['ball','pigskin'],['ew','eyeblack'],['fx','stadium']]},
+ // THE NEW YEAR DROP AND THE WINTER SHOP (the owner, 2026-12-04). Their pieces and prices are NEWYEAR_LINE and
+ // WINTERSHOP_LINE. New Year's window wraps the turn of the year (dropLive handles it). The Winter Shop runs with Tour
+ // Pass Season 3, Dec 4 to Feb 1. Neither has its own pack: their pieces join the pool while they are live, the way
+ // The Big Game's do. Neither has a completion reward.
+ {id:'newyear', name:'New Year Party', kicker:'Midnight Only', accent:'#e8c04a', window:[[12,31],[1,3]],
+  blurb:'A tiara, party glasses and a tux for the countdown. Here for New Year only. Returns every New Year\'s Eve.',
+  items:NEWYEAR_LINE.map(function(o){ return [o.cat,o.id]; })},
+ {id:'wintershop', name:'Winter Shop', kicker:'All Winter Long', accent:'#8fd0ff', window:[[12,4],[2,1]],
+  blurb:'Penguin and polar bear hoods, an ice crown, a puffer jacket and winter skins. Here until the thaw. Returns every December.',
+  items:WINTERSHOP_LINE.map(function(o){ return [o.cat,o.id]; })} ];
 const DROP_BY_ITEM={}; DROPS.forEach(function(d){ d.items.forEach(function(ci){ DROP_BY_ITEM[ci[0]+'|'+ci[1]]=d.id; }); });
 function dropById(id){ return DROPS.find(function(d){ return d.id===id; })||null; }
-function dropLive(d){ if(!d||!d.window) return true; const now=new Date(), m=now.getMonth()+1, day=now.getDate();
+// The day is EASTERN (todayKey), like the Tour Pass and the dailies, so a drop opens and closes at Eastern midnight
+// wherever the player is. The Winter Shop starts and ends on the same night as Tour Pass Season 3.
+function dropLive(d){ if(!d||!d.window) return true; const t=todayKey(), m=Math.floor(t/100)%100, day=t%100;
   const a=d.window[0], b=d.window[1];
   const after=(m>a[0])||(m===a[0]&&day>=a[1]), before=(m<b[0])||(m===b[0]&&day<=b[1]);
   return (a[0]<=b[0]) ? (after&&before) : (after||before); }   // wrap-around windows supported
@@ -40727,6 +41229,10 @@ const DROP_REWARDS={
   spooky:{ coins:100000, fromSeason:2, v:2, items:[
     {cat:'body',   id:'zombie',       name:'Zombie Skin'},
     {cat:'cardbg', id:'hauntedhollow',name:'Haunted Hollow Backdrop'} ]},
+  // the Winter Classic grew to 41 pieces (2026-12) and gained a reward: Santa Claus and a backdrop, priced 0 here
+  winter:{ coins:100000, items:[
+    {cat:'body',   id:'santagolfer',  name:'Santa Claus Skin'},
+    {cat:'cardbg', id:'sleighride',   name:'Sleigh Ride Backdrop'} ]},
   harvest:{ coins:100000, v:2, items:[
     {cat:'body',   id:'scarecrow',    name:'Scarecrow Skin'},
     {cat:'cardbg', id:'cornfield',    name:'Cornfield Sunset Backdrop'} ]},
@@ -40796,7 +41302,7 @@ function celebrateDropReward(d,r){
   document.body.appendChild(ov);
 }
 function packPool(){ const pool=[];
-  [['shirt','sh'],['hat','ht'],['pat','sp'],['pants','pt'],['shoes','so'],['hw','hw'],['ew','ew'],['fx','fx'],['top','tp'],['leg','lg'],['club','cl'],['putter','pu'],['ball','bl'],['cleats','ct'],['plate','np'],['cardbg','cb']].forEach(function(cp){ var cat=cp[0],pk=cp[1];
+  [['shirt','sh'],['hat','ht'],['pat','sp'],['pants','pt'],['shoes','so'],['hw','hw'],['ew','ew'],['fx','fx'],['top','tp'],['leg','lg'],['club','cl'],['putter','pu'],['ball','bl'],['cleats','ct'],['plate','np'],['cardbg','cb'],['body','bd']].forEach(function(cp){ var cat=cp[0],pk=cp[1];   // a skin is in the pool only if it is priced in a drop (the Winter Classic's and the Winter Shop's), so the rest stay out
     (cosmeticItems(cat)||[]).forEach(function(o){ if(o.id==='none') return;
       if((cat==='shirt'||cat==='hat') && COSMETIC_SHIRTS.find(function(x){return x.id===o.id&&x.earn;})) return;
       if(itemDropLocked(cat,o.id)) return;   // DROPS: a themed drop out of its window isn't in the pack pool
@@ -42875,6 +43381,11 @@ function moneyRow(r,pos,you){return $(`<div class="lb ${you?'you':''}" style="gr
 const SB_URL='https://jcrrxqfpdelrmvjuihnm.supabase.co';
 const SB_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpjcnJ4cWZwZGVscm12anVpaG5tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA3OTY5NjIsImV4cCI6MjA5NjM3Mjk2Mn0.wyjoZpa2yRW-l38-KMGqBvEgTlW9v1KheNye7csWAlM';
 let sb=null, sbUser=null, sbUsername=null, sbProfile=null, lbCache={}, _pendingSeason=null;
+// Has the saved session been read yet? Until it has, a signed in player looks like a guest for a moment, so
+// anything that treats guests differently from owners (the pass's buy offers) waits on this. No client (the
+// script failed or is blocked) means nobody can be signed in, so that counts as answered.
+var _sbAuthKnown=false;
+function sbAuthSettled(){ if(_sbAuthKnown) return true; if(sb) return false; return document.readyState!=='loading'; }
 let lbDailyCache={}, lbWeekCache={};   // CS393: Daily / Weekly leaderboard tabs (keyed by day / week-range)
 let _pendingDaily=null, crCache=null, dbCache=null;   // daily-challenge backend (Phase 3)
 let crCacheLegend=null, dbCacheLegend=null;   // Legend-tier course records / board (separate from the human ones above)
@@ -42928,10 +43439,11 @@ function sbInit(){
     // ALWAYS restore a saved session (persistSession keeps it in localStorage) - once you sign in you stay
     // signed in until you physically sign out (sbSignOut clears the token). No "remember me" auto-sign-out:
     // that gate wrongly logged Google users out on every Chrome refresh whenever the flag wasn't set.
-    sb.auth.getSession().then(({data})=>{ sbApply(data&&data.session); }).catch(()=>{});
+    sb.auth.getSession().then(({data})=>{ sbApply(data&&data.session); }).catch(()=>{ _sbAuthKnown=true; try{ render(); }catch(e){} });
   }catch(e){ sb=null; }
 }
 async function sbApply(session){
+  _sbAuthKnown=true;
   S.authPending=false;   // OAuth round-trip resolved (success or not), drop the "finishing" pill
   try{ flushFeedback(); }catch(e){}   // post any feedback queued while offline / before the migration went live (guests too)
   sbUser=(session&&session.user)||null; sbUsername=null; sbProfile=null;

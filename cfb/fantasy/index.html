@@ -657,7 +657,7 @@
   .pill.red{color:#fca5a5;border-color:rgba(239,68,68,.5)}
   .stack{display:flex;flex-direction:column;gap:10px;margin-top:14px}
 </style>
-<script src="/football/fantasy/skin.js?v=1"></script>
+<script src="/football/fantasy/skin.js?v=2"></script>
 <!-- Consent Mode defaults first (Europe denies all four until the certified CMP answers), then the
      AdSense tag: the same order as every other page on runthe.gg. Added 2026-10-30, the owner: "we should
      also have ads on the CFB weekly contest". The same set as the NFL Fantasy Challenge. -->
@@ -668,6 +668,7 @@ window.gtag=window.gtag||function(){dataLayer.push(arguments);};
 gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',region:['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'],wait_for_update:500});
 gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted',wait_for_update:500});
 </script>
+<script src="/assets/rtg-privacy.js?v=2"></script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5952069078178257" crossorigin="anonymous"></script>
 <script src="/assets/rtg-ads.js?v=5"></script>
 <!-- GA4: same property as the rest of runthe.gg, gated by the consent defaults above. The page had
@@ -719,7 +720,7 @@ window.GA_ID='G-L29P5MRWKE';
       <div class="rack" aria-hidden="true"><span class="QB">QB</span><span class="RB">RB</span><span class="RB">RB</span><span class="WR">WR</span><span class="WR">WR</span><span class="TE">TE</span></div>
       <ol class="steps">
         <li><b>1</b><span id="step-1"><strong>Draft six</strong>QB, two RB, two WR, TE from the week's biggest games. Stay under the cap.</span></li>
-        <li><b>2</b><span><strong>Three tries</strong>Draft up to three lineups and submit the one you like best. Pro gets five.</span></li>
+        <li><b>2</b><span><strong>Three tries</strong>Draft up to three lineups and submit the one you like best. Same for everyone.</span></li>
         <li><b>3</b><span id="step-3"><strong>Win the week</strong>Half PPR. Hurt or benched? Swap him before his game. Top score wins 30 days of Pro.</span></li>
       </ol>
       <div class="tiles">
@@ -782,8 +783,6 @@ window.GA_ID='G-L29P5MRWKE';
          That is the boss battle's own rule (a control the game is waiting on goes above the
          record of it) arriving at the ANSWER rather than at the question. -->
     <p class="refuse" id="r-refuse" hidden></p>
-    <!-- The two drafts Pro adds, said on the screen where a free account runs out. -->
-    <p class="note" id="r-pro" hidden>Pro gets five drafts a week. <a href="/cfb/#pro">Get Pro</a></p>
     <div class="stack">
       <button class="btn" id="b-more">Draft another</button>
       <button class="btn" id="b-submit" disabled>Submit this lineup</button>
@@ -1045,7 +1044,7 @@ window.GA_ID='G-L29P5MRWKE';
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script defer src="/cfb/auth.js?v=10"></script>
 <script src="/football/fantasy/clubs.js?v=2"></script>
-<script src="/football/fantasy/draft.js?v=5"></script>
+<script src="/football/fantasy/draft.js?v=6"></script>
 <script src="/football/fantasy/entries.js?v=10"></script>
 <script>
 (function(){
@@ -1385,7 +1384,7 @@ window.GA_ID='G-L29P5MRWKE';
    * turn away.
    *
    * THE WEEK KEEPS ITS $90M, which the owner chose twice, and the lineup gives way. It is
-   * replaced by a FRESH draft in the same chance, so nobody loses one of their five. Its
+   * replaced by a FRESH draft in the same chance, so nobody loses one of their drafts. Its
    * seed is DERIVED from the old one rather than drawn, so a reload cannot re-roll it: the
    * rule a chance lives by (store the seed, never re-draw it) holds for the reopened one
    * the moment it is saved, and holds even where storage is blocked, because the same old
@@ -1893,7 +1892,6 @@ window.GA_ID='G-L29P5MRWKE';
       : (chancesAllowed() - done) + (chancesAllowed() - done === 1 ? ' draft left.' : ' drafts left.')
         + ' You can submit one of these instead. You do not have to use them all.';
     $('b-more').hidden = last;
-    $('r-pro').hidden = PRO || !last;
     $('b-submit').disabled = state.pick == null;
     /* Red is this page's primary. It follows the thing to do rather than sitting on Submit
        while Submit is refused, which is a disabled red button reading as the main action. */
@@ -3831,27 +3829,30 @@ window.GA_ID='G-L29P5MRWKE';
      alternative is showing a drafting screen to somebody who is already in. */
   /* ---- how many drafts this account gets this week ----
    *
-   * THREE FOR A FREE ACCOUNT AND FIVE FOR PRO, the owner's call. It overturns a rule this
-   * mode was launched on (Pro must not buy draws), so the cost is written down where the
-   * rule was, in CLAUDE.md: two more drafts are worth about a point to a careful drafter
-   * and about a point and a half to a casual one, measured on a real board.
-   *
-   * PRO IS READ OFF premium_products(), the one question every gate on the site asks, so a
-   * yearly plan, a lifetime bundle and a Fantasy prize pass all count and a lapsed one does
-   * not. AN UNKNOWN ANSWER IS FREE: auth.js answers [] on any error, which is the direction
-   * that never hands out a paid edge in a prize competition by accident.
+   * THREE, FOR EVERY ACCOUNT, PRO INCLUDED (the owner's call, 2026-12-05, matching the NFL
+   * page). Pro used to get five, the owner's call of an earlier week. It was undone because a
+   * prize contest with a random board and a paid way to more draws at it has the prize,
+   * chance and consideration shape a free contest is meant to avoid. Pro buys nothing here:
+   * never a draft, a price, a board or a score.
    *
    * A DRAFT ALREADY MADE IS NEVER TAKEN AWAY. The count is at least the drafts that exist,
-   * so a lineup started before this rule, or while a pass was running, can still be
-   * finished, reviewed and submitted. What the limit stops is a NEW one.
+   * so a lineup started while Pro got five can still be finished, reviewed and submitted.
+   * What the limit stops is a NEW one.
    *
-   * It is the browser's rule, the same as the five always were: the server checks a lineup
-   * and never how many drafts it came out of. */
-  var FREE_CHANCES = 3, PRO = false, proFor = null;
+   * It is the browser's rule: the server checks a lineup and never how many drafts it came
+   * out of. Do not read `D.CHANCES` here: draft.js is shared and still says five. */
+  var CHANCES_EACH = 3;
   function chancesAllowed(){
     var made = state ? state.chances.length : 0;
-    return Math.max(PRO ? D.CHANCES : FREE_CHANCES, made);
+    return Math.max(CHANCES_EACH, made);
   }
+  /* ---- the analytics tier, and nothing else ----
+   *
+   * PRO IS READ ONLY FOR THE TIER EVERY GA EVENT CARRIES (`tierNow`), so Pro players are still
+   * counted as Pro. It moves no count, price, board or score: nothing in play reads PRO.
+   * It is read off premium_products(), the question every gate on the site asks. AN UNKNOWN
+   * ANSWER IS FREE: auth.js answers [] on any error. */
+  var PRO = false, proFor = null;
   function askPro(){
     var A = window.PS_AUTH, who = A && A.state ? A.state() : null;
     var uid = who && who.signedIn ? (who.userId || who.name || 'me') : null;
@@ -3862,17 +3863,8 @@ window.GA_ID='G-L29P5MRWKE';
       if (proFor === uid) setPro(Array.isArray(keys) && keys.indexOf('cfb_premium') >= 0);
     }, function(){ if (proFor === uid) setPro(false); });
   }
-  /* Repaints only what the count is printed on, and never re-deals a draft board. */
-  function setPro(v){
-    if (PRO === v) return;
-    PRO = v;
-    if (!state) return;
-    var on = document.querySelector('.screen.on');
-    if (on && on.id === 's-home') paintHome();
-    else if (on && on.id === 's-review') toReview();
-    else if (on && on.id === 's-draft')
-      $('d-chance').textContent = 'Draft ' + (cur+1) + ' of ' + chancesAllowed();
-  }
+  /* Sets the tier and repaints nothing: no screen shows anything that depends on it. */
+  function setPro(v){ PRO = v; }
 
   function begin(){
     state = load();

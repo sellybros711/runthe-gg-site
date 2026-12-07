@@ -3368,6 +3368,7 @@ window.gtag=window.gtag||function(){dataLayer.push(arguments);};
 gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',region:['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'],wait_for_update:500});
 gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted',wait_for_update:500});
 </script>
+<script src="/assets/rtg-privacy.js?v=2"></script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5952069078178257"
      crossorigin="anonymous"></script>
 <script src="/assets/rtg-ads.js?v=5"></script>
@@ -7674,7 +7675,16 @@ async function loadMyDrafts(){
       if(!res.ok) throw new Error(table+' '+res.status);   // never mark a failed read as loaded
       return (await res.json()) || [];
     };
-    const [d1,d2]=await Promise.all([q('drafts'), q('daily_results')]);
+    // The player's own Daily rows come from my_daily_results() (supabase/196): the table no longer
+    // lets a browser read or filter on user_id. Before 196 is run the function is missing (404),
+    // and the old read still works.
+    const qDaily=async()=>{
+      const res=await fetch(`${SUPABASE_URL}/rest/v1/rpc/my_daily_results`, { method:'POST', headers: sbHeaders(), body:'{}' });
+      if(res.status===404) return q('daily_results');
+      if(!res.ok) throw new Error('my_daily_results '+res.status);
+      return (await res.json()) || [];
+    };
+    const [d1,d2]=await Promise.all([q('drafts'), qDaily()]);
     if(!authUser || authUser.id!==uid) return;   // signed out or switched mid-read
     myCollected=new Set();
     myAch={ confedBreadth:0, decadeBreadth:0, underdog_progress:-1 };
@@ -8769,9 +8779,15 @@ async function refreshDailyStatus(){
     updateDailyButton(); return;
   }
   try{
-    const { data } = await sbClient.from('daily_results').select('id')
-      .eq('user_id', authUser.id).eq('date', utcDateStr()).maybeSingle();
-    dailyPlayedToday = !!data;
+    // my_daily_played() (supabase/196) answers for the caller's own account. Before 196 is run it
+    // is missing (404) and the old read of the table still works.
+    const res=await fetch(`${SUPABASE_URL}/rest/v1/rpc/my_daily_played`, { method:'POST', headers: sbHeaders(), body: JSON.stringify({ p_date: utcDateStr() }) });
+    if(res.ok){ dailyPlayedToday = (await res.json())===true; }
+    else if(res.status===404){
+      const { data } = await sbClient.from('daily_results').select('id')
+        .eq('user_id', authUser.id).eq('date', utcDateStr()).maybeSingle();
+      dailyPlayedToday = !!data;
+    }
   }catch(e){}
   dailyStreak = (authProfile && authProfile.current_streak) || 0;
   updateDailyButton();
@@ -12675,7 +12691,8 @@ const code3 = c => COUNTRY_CODE3[c] || ((CLUB && CLUB.names.has(c)) ? RTPClub.ch
 function makeScoreboard(opp, opts={}){
   const youLabel = opts.youLabel || 'YOU';
   const oppLabel = opts.oppLabel || code3(opp.country);
-  const tournament = opts.tournament || cw('FIFA WORLD CUP');
+  // "WORLD CUP", not the governing body's name (the owner, 2026-12-05). The club side names its own cup.
+  const tournament = opts.tournament || (isClub() ? RTPClub.CUP.toUpperCase() : 'WORLD CUP');
   const oppFlag = (opts.oppFlag!==undefined) ? opts.oppFlag : flagChip(opp.country,'sb-flag');
   const youFlag = (opts.youFlag!==undefined) ? opts.youFlag : SB_BALL;
   const wrap=document.createElement('div');

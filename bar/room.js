@@ -11,8 +11,8 @@
  * Coordinates: the sim's x (west to east) and y (south to north) on the
  * floor; three's X = x - 4, Z = 7 - y, Y up. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { cellsOf } from './map.js?v=4';
-import { chrome, lacquer, handleGeometry } from './look.js?v=2';
+import { cellsOf } from './map.js?v=14';
+import { chrome, lacquer, handleGeometry, pixelSurface } from './look.js?v=3';
 
 export const W = (x) => x - 4, Zof = (y) => 7 - y;
 const TAU = Math.PI * 2;
@@ -20,7 +20,7 @@ const TAU = Math.PI * 2;
 export const LOOK = {
   bartop: { walnut: [0x3a1f12, 0], oak: [0x9a6a3a, 0], zinc: [0x9aa4a8, 0.8], marble: [0xe8e4dc, 0.1], copper: [0xb8673a, 0.85] },
   stools: { red: 0xa8262b, black: 0x1c1c1c, green: 0x1f6b3a, blue: 0x24508f, leopard: 0xc99a4f },
-  neon: { pink: 0xff3d8b, blue: 0x3db8ff, green: 0x3dff8b, gold: 0xffc83d, rainbow: 0xff3d8b },
+  neon: { amber: 0xffa040, pink: 0xff3d8b, blue: 0x3db8ff, green: 0x3dff8b, gold: 0xffc83d, rainbow: 0xff3d8b },
   lamps: { green: 0x1e3a2a, copper: 0xb8673a, red: 0x8a1f1f, milk: 0xf2efe6 },
 };
 
@@ -80,6 +80,20 @@ export function tapTower(x, y, color, chromeMat) {
 export function canvasTex(w, h, draw, repeat) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
+  /* PIXEL ART (the owner, 2026-12-07: "Yes pixel"): every painted surface in the room (floor, walls, signs) is
+     shrunk to big pixels in a short palette and shown with hard edges, to match the people. Lettering (512 wide
+     and up) keeps more pixels so it still reads; tiny swatches are left alone. */
+  const K = w >= 512 ? 2 : w >= 128 ? 4 : 0;
+  if (K) {
+    const sw = Math.max(1, w / K | 0), sh = Math.max(1, h / K | 0), sm = document.createElement('canvas'); sm.width = sw; sm.height = sh;
+    const sg = sm.getContext('2d'); sg.imageSmoothingEnabled = true; sg.drawImage(c, 0, 0, sw, sh);
+    const d = sg.getImageData(0, 0, sw, sh), q = 20;
+    for (let i = 0; i < d.data.length; i += 4) for (let k = 0; k < 3; k++) d.data[i + k] = Math.min(255, Math.round(d.data[i + k] / q) * q);
+    sg.putImageData(d, 0, 0);
+    const t = new THREE.CanvasTexture(sm); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapLinearFilter; t.anisotropy = 4;
+    if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
+    return t;
+  }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
   return t;
@@ -89,6 +103,24 @@ function grain(seed) { let s = seed | 0; return () => { s = (s + 0x6D2B79F5) | 0
 
 /* ---------------------------------------------------------------- surface textures */
 const FLOORS = {
+  /* worn old planks: long boards of uneven tone, staggered seams, grain, a knot here and there, nail heads */
+  oldwood: (g, w, h, r) => {
+    const rowH = 32;
+    for (let y = 0; y < h; y += rowH) {
+      let x = -r() * 120;
+      while (x < w) {
+        const len = 90 + r() * 150, hue = 24 + r() * 8, sat = 30 + r() * 14, lit = 20 + r() * 11;
+        g.fillStyle = 'hsl(' + hue + ',' + sat + '%,' + lit + '%)'; g.fillRect(x, y, len, rowH - 1);
+        for (let k = 0; k < 7; k++) { g.fillStyle = 'rgba(' + (r() < 0.5 ? '25,12,4' : '255,215,160') + ',' + (0.05 + r() * 0.08) + ')'; const gy = y + 2 + r() * (rowH - 5); g.fillRect(x, gy, len, 1 + (r() < 0.3 ? 1 : 0)); }
+        if (r() < 0.35) { const kx = x + 20 + r() * (len - 40), ky = y + 6 + r() * (rowH - 12); g.fillStyle = 'rgba(30,14,5,.55)'; g.beginPath(); g.ellipse(kx, ky, 4 + r() * 4, 2 + r() * 2, 0, 0, TAU); g.fill(); }
+        g.fillStyle = 'rgba(15,7,2,.7)'; g.fillRect(x + len - 1, y, 2, rowH - 1);
+        g.fillStyle = 'rgba(20,10,4,.55)'; g.fillRect(x + 6, y + 6, 2, 2); g.fillRect(x + 6, y + rowH - 9, 2, 2);
+        x += len + 1;
+      }
+      g.fillStyle = 'rgba(10,5,2,.75)'; g.fillRect(0, y + rowH - 1, w, 1);
+    }
+    scuff(g, w, h, r, 160);
+  },
   checker: (g, w, h, r) => { const n = 4, s = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = (i + j) % 2 ? '#43201b' : '#9c8a6c'; g.fillRect(i * s, j * s, s, s); } scuff(g, w, h, r, 220); },
   taxi: (g, w, h, r) => { const n = 4, s = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = (i + j) % 2 ? '#1b1b1b' : '#e8b51f'; g.fillRect(i * s, j * s, s, s); } scuff(g, w, h, r, 160); },
   tile: (g, w, h, r) => { const n = 8, s = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = (i + j) % 2 ? '#1c1c1c' : '#d8d4c8'; g.fillRect(i * s, j * s, s, s); } scuff(g, w, h, r, 120); },
@@ -109,7 +141,7 @@ const texCache = new Map();
 function surfTex(kind, id, repeat) {
   const key = kind + ':' + id + ':' + repeat.join('x');
   if (texCache.has(key)) return texCache.get(key);
-  const fn = (kind === 'floor' ? FLOORS : WALLS)[id] || (kind === 'floor' ? FLOORS.checker : WALLS.brick);
+  const fn = (kind === 'floor' ? FLOORS : WALLS)[id] || (kind === 'floor' ? FLOORS.oldwood : WALLS.brick);
   const t = canvasTex(256, kind === 'floor' ? 256 : 128, (g, w, h) => fn(g, w, h, grain(id.length * 977 + kind.length)), repeat);
   texCache.set(key, t);
   return t;
@@ -129,9 +161,9 @@ const leopardTex = canvasTex(128, 128, (g, w, h) => { const r = grain(7); g.fill
 export function buildRoom(map, layout, cfg) {
   const group = new THREE.Group();
   const st = layout.styles, W8 = map.w;
-  const flat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.66, metalness: 0.05 });
+  const flat = pixelSurface(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.66, metalness: 0.05 }));
   const shiny = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.95 });
-  const varnish = lacquer({ vertexColors: true, roughness: 0.42 });
+  const varnish = pixelSurface(lacquer({ vertexColors: true, roughness: 0.42 }));
   const bottleGlass = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03, transparent: true, opacity: 0.9 });
   const chromeMat = chrome();
   const out = { group, mats: [flat, shiny, varnish, bottleGlass, chromeMat] };
@@ -167,19 +199,17 @@ export function buildRoom(map, layout, cfg) {
   B.box(0.0, 0.32, cn.y0, 13.0, 1.4, 1.45, 0x5e3a22);
   B.box(0.0, 0.32, cn.y0, 13.0, 1.95, 2.0, 0x5e3a22);
   M.box(-0.05, 0.02, cn.y0 + 0.2, 12.8, 1.0, 2.6, 0x88939a);
-  const bottleCols = [0x3f7a3a, 0x7a3a22, 0xc9a24a, 0x2b4a7a, 0xd8d0c0, 0x5a2a4a, 0x9a5a22];
-  let bi = 0;
-  for (const h of [1.45, 2.0]) for (let y = cn.y0 + 0.3; y < 12.7; y += 0.28) {
-    const c = bottleCols[(bi++ * 5) % bottleCols.length], tall = 0.32 + ((bi * 7) % 5) * 0.03;
-    Bt.cyl(0.18, y, 0.07, h, h + tall, c, 12); Bt.cyl(0.18, y, 0.028, h + tall, h + tall + 0.1, c, 10);
-  }
+  /* the bottles on it are your stock (bottles.js, placed by render.js): a new pub's shelves are bare */
   /* the stations: ice bin, taps, the speed rail, the sink, the register and the phone */
   B.box(1.95, 2.1, S.ice.y - 0.45, S.ice.y + 0.45, 0, 0.9, 0x9aa1a6);
   B.box(cn.x0 + 0.02, cn.x0 + 0.5, S.ice.y - 0.4, S.ice.y + 0.4, 0.98, 1.12, 0xe9f4fa, 0xf4fbff);
   for (const id of ['tap0', 'tap1']) group.add(tapTower(cn.x0, S[id].y, new THREE.Color(cfg.drinks[S[id].drink].color), chromeMat));
   M.box(cn.x0 + 0.06, cn.x0 + 0.3, S.tap0.y - 0.12, S.tap1.y + 0.12, 1.02, 1.11, 0x8a9298);   // the drip tray under them
   B.box(cn.x0 + 0.05, cn.x0 + 0.35, S.shot.y - 0.5, S.shot.y + 0.5, 0.85, 0.98, 0x5a5f64);
-  for (let i = 0; i < 4; i++) { const c = [0xc98a3a, 0xe0e0d0, 0x8a3a22, 0x3a6a3a][i], y = S.shot.y - 0.36 + i * 0.24; Bt.cyl(cn.x0 + 0.2, y, 0.06, 0.98, 1.24, c, 12); Bt.cyl(cn.x0 + 0.2, y, 0.022, 1.24, 1.34, c, 10); }
+  /* THE GLASS WASHER under the bar at its station: a steel box with a door, and a rack on top */
+  M.box(cn.x0 + 0.02, cn.x0 + 0.6, S.wash.y - 0.3, S.wash.y + 0.3, 0.98, 1.0, 0xa9b0b5);
+  B.box(0.62, 1.05, S.wash.y - 0.3, S.wash.y + 0.3, 0, 0.85, 0x8a9298, 0x9aa2a8);
+  M.box(0.98, 1.06, S.wash.y - 0.26, S.wash.y + 0.26, 0.5, 0.53, 0xc7ccd1);
   M.box(cn.x0 + 0.02, cn.x0 + 0.55, S.sink.y - 0.4, S.sink.y + 0.4, 1.0, 1.1, 0xa9b0b5);
   M.cyl(cn.x0 + 0.3, S.sink.y + 0.25, 0.025, 1.1, 1.45, 0xc7ccd1, 14);
   B.box(cn.x0 + 0.05, cn.x0 + 0.6, S.phone.y - 0.35, S.phone.y + 0.35, 1.1, 1.45, 0x2a2a2a, 0x3a3a3a);
@@ -253,6 +283,22 @@ export function buildRoom(map, layout, cfg) {
   out.neon.position.set(W(2.6), 2.75, Zof(14.15)); group.add(out.neon);
   out.neonLight = new THREE.PointLight(LOOK.neon[st.neon] || LOOK.neon.pink, 3, 6, 1.5); out.neonLight.position.set(W(2.6), 2.6, Zof(13.5)); group.add(out.neonLight);
   out.rainbow = st.neon === 'rainbow';
+  /* THE PUB SIGN (the owner, 2026-12-03: "a little bit more of a pub feel"): the name painted in gold on a
+     dark green board, hung from an iron bracket by the door, the way a pub's name hangs over its street */
+  const signTex = canvasTex(512, 160, (g, w, h) => {
+    g.fillStyle = '#1d3a2a'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#c9a24a'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20); g.lineWidth = 2; g.strokeRect(20, 20, w - 40, h - 40);
+    const size = Math.min(64, Math.floor(1000 / Math.max(8, name.length)));
+    g.font = '700 ' + size + 'px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#3a2a10'; g.fillText(name, w / 2 + 2, h / 2 + 3); g.fillStyle = '#e8c56a'; g.fillText(name, w / 2, h / 2);
+  });
+  const sx = W(map.doorIn[0] - 1.9), sz = Zof(0.55);
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.47, 0.05), [0, 0, 0, 0, 1, 1].map(k => k ? new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.6 }) : new THREE.MeshStandardMaterial({ color: 0x3a2412, roughness: 0.7 })));
+  sign.position.set(sx, 2.45, sz); group.add(sign);
+  const iron = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.6, roughness: 0.5 });
+  for (const dx of [-0.55, 0.55]) { const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 6), iron); ch.position.set(sx + dx, 2.83, sz); group.add(ch); }
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.04, 0.04), iron); bar.position.set(sx, 2.98, sz); group.add(bar);
+  const signLamp = glow(0xffc070, 1.2, 0.35); signLamp.position.set(sx, 2.75, sz + 0.3); group.add(signLamp);
   /* OPEN, over the door: dark until the sign is flipped */
   const openTex = canvasTex(256, 96, (g, w, h) => { g.font = '900 60px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#3dd6ff'; g.shadowBlur = 18; g.strokeStyle = '#8ae9ff'; g.lineWidth = 4; g.strokeText('OPEN', w / 2, h / 2); });
   out.openSign = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.42), new THREE.MeshBasicMaterial({ map: openTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.12 }));
@@ -353,7 +399,7 @@ export function buildDecor(map, layout, cfg, skip) {
     const def = cfg.items[it.id]; if (!def) continue;
     if (it.gx != null) drawFloorPiece(B, M, G, it, def); else drawWallPiece(B, M, G, map, it);
   }
-  const mats = [new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.95 }), new THREE.MeshBasicMaterial({ vertexColors: true })];
+  const mats = [pixelSurface(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 })), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.95 }), new THREE.MeshBasicMaterial({ vertexColors: true })];
   [B, M, G].forEach((b, i) => { if (!b.p.length) return; const m = b.mesh(mats[i]); m.castShadow = i < 2; m.receiveShadow = i === 0; group.add(m); });
   /* a few lights for pieces that make their own: the fire pit, the mirror ball, the arcade */
   for (const it of layout.items) {
@@ -373,7 +419,7 @@ export function buildPiece(map, it, cfg, ghostColor) {
   const group = new THREE.Group();
   const mats = ghostColor != null
     ? [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ color: ghostColor, transparent: true, opacity: 0.55, depthWrite: false }))
-    : [new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.95 }), new THREE.MeshBasicMaterial({ vertexColors: true })];
+    : [pixelSurface(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 })), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.95 }), new THREE.MeshBasicMaterial({ vertexColors: true })];
   [B, M, G].forEach((b, i) => { if (b.p.length) group.add(b.mesh(mats[i])); });
   return group;
 }

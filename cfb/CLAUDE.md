@@ -65,6 +65,10 @@ run against a scratch Postgres; the order of files each needs is in the matching
   `fantasy_*` events under `game_name` 'College Fantasy'; Commish sends six `commish_*` events through
   `cfbCommishEvent`. A new event goes in `test_analytics.mjs` and the vault note in the same PR.
 
+- **Pro buys nothing in a prize contest: never a draft, a price, a board or a score.** Three
+  drafts and one entry for everybody (the owner's call, 2026-12-05, matching the NFL page).
+  `chancesAllowed()` is `Math.max(CHANCES_EACH, made)`, so a draft already made is never taken
+  away. Pro is read only for the analytics tier. Never read `D.CHANCES` (shared, says five).
 - ESPN is the only source. The week locks at the first slate kickoff. There is no results file:
   points live only in `cfb_fantasy_results`.
 - **The results screen offers it only while entries are open.** From the week opening to its

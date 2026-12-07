@@ -56,6 +56,7 @@ gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personali
 gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted',wait_for_update:500});
 </script>
 <!-- Google AdSense (site-wide publisher tag; Auto ads decide placement) -->
+<script src="/assets/rtg-privacy.js?v=2"></script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5952069078178257" crossorigin="anonymous"></script>
 <script src="/assets/rtg-ads.js?v=5"></script>
 
@@ -955,8 +956,8 @@ window.GA_ID='G-L29P5MRWKE';
           <h2 class="today-h" id="today-h"><i aria-hidden="true"></i>Play today</h2>
           <ul class="today-list">
             <li class="today-new"><a class="trow g-base" href="/baseball/" data-slot="today"><img src="/baseball/icon-192.png?v=3" alt="" width="56" height="56" /><span class="tx"><span class="ttag">New</span><b>Run The Diamond</b><small>Twelve legends. One cap. 162 games.</small></span><span class="tgo">Draft your team</span></a></li>
-            <li><a class="trow g-std" href="/shut-the-door/" data-slot="today"><img src="/shut-the-door/icon-192.png?v=2" alt="" width="56" height="56" /><span class="tx"><span class="ttag">New daily</span><b>Shut The Door</b><small>One real save situation a day. You are the closer.</small></span><span class="tgo">Close today's game</span></a></li>
             <li><a class="trow g-arcade" href="/arcade/" data-slot="today"><img src="/arcade/assets/arcade-icon.png?v=3" alt="" width="56" height="56" /><span class="tx"><span class="ttag">Daily</span><b>Run The Arcade</b><small>New sports puzzles every day. Four are free.</small></span><span class="tgo">Play today's puzzles</span></a></li>
+            <li><a class="trow g-std" href="/shut-the-door/" data-slot="today"><img src="/shut-the-door/icon-192.png?v=2" alt="" width="56" height="56" /><span class="tx"><span class="ttag">New daily</span><b>Shut The Door</b><small>One real save situation a day. You are the closer.</small></span><span class="tgo">Close today's game</span></a></li>
             <li><a class="trow g-golf" href="/golf/" data-slot="today"><img src="/golf/icon-192.png?v=3" alt="" width="56" height="56" /><span class="tx"><span class="ttag">Daily</span><b>Run The Tour</b><small>A new course every day. Beat the pro.</small></span><span class="tgo">Play today's course</span></a></li>
             <li><a class="trow g-putt" href="/golf/?putt=daily" data-slot="today"><img src="/golf/icon-192.png?v=3" alt="" width="56" height="56" /><span class="tx"><span class="ttag">Daily Hole</span><b>Putt Putt Tour</b><small>Mini golf in a 3D world. A new Daily Hole every day.</small></span><span class="tgo">Play the Daily Hole</span></a></li>
             <li><a class="trow g-nfl" href="/football/fantasy/" data-slot="today"><img src="/football/icon-192.png" alt="" width="56" height="56" /><span class="tx"><span class="ttag">Weekly</span><b>Fantasy Challenge</b><small id="today-fantasy" data-now="/football/data/fantasy_now.json">Draft six players. Beat the week.</small></span><span class="tgo">Draft your lineup</span></a></li>
@@ -979,10 +980,12 @@ window.GA_ID='G-L29P5MRWKE';
       if(!j||!j.week||!j.locks_at) return;
       var t=Date.parse(j.locks_at); if(isNaN(t)) return;
       var w=Number(j.week); if(!(w>0)) return;
+      /* A playoff contest is built as week 100, and the game calls it the Playoff (cfb/fantasy). */
+      var wk=w>=100?'The Playoff':'Week '+w;
       if(Date.now()<t){
         var when=new Date(t).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit',timeZone:'America/New_York'});
-        el.textContent='Week '+w+' locks '+when+' ET.';
-      } else el.textContent='Week '+w+' is locked. Watch the board.';
+        el.textContent=wk+' locks '+when+' ET.';
+      } else el.textContent=wk+' is locked. Watch the board.';
     }).catch(function(){});
   });
   document.addEventListener('click',function(e){
