@@ -971,3 +971,22 @@ test('YOUR LOOK: free parts switch for nothing, a bought one is paid once, a fea
   cmd(S, ctx, 'wear', 'shirt', 'nope'); cmd(S, ctx, 'wear', 'order', 'x');
   assert.equal(S.layout.me.shirt, 'gold');
 });
+
+test('YOUR LOOK: eyes, glasses, legs and shoes are parts too, and a bar saved before them still loads dressed', () => {
+  const W = CONFIG.wardrobe, fresh = newBar(CONFIG, 8);
+  for (const part of W.order) { assert.ok(W.names[part], part + ' has no name'); assert.ok(W[part][fresh.layout.me[part]], 'a new bar starts in no ' + part); }
+  const bar = newBar(CONFIG, 8); bar.cash = 5000;
+  const { ctx, S } = afterHours(bar);
+  const cash = cashNow(S);
+  for (const [part, id] of [['eyes', 'green'], ['glasses', 'round'], ['bottom', 'jeans'], ['shoes', 'boots'], ['body', 'heavy'], ['shirt', 'vneck']]) {
+    cmd(S, ctx, 'wear', part, id); assert.equal(S.layout.me[part], id, part);
+  }
+  assert.equal(cashNow(S), cash, 'a free part cost money');
+  cmd(S, ctx, 'wear', 'glasses', 'shades');
+  assert.equal(S.layout.me.glasses, 'shades'); assert.equal(cashNow(S), cash - W.glasses.shades.cost);
+  /* an old save: its look has only the parts there were then */
+  const old = newBar(CONFIG, 8); old.layout.me = { body: 'slim', skin: 's4', hair: 'bun', hairColor: 'black', face: 'clean', shirt: 'white', apron: 'none' };
+  const up = upgradeBar(old, CONFIG);
+  assert.equal(up.layout.me.hair, 'bun', 'an upgrade changed a part that was there');
+  for (const part of W.order) assert.ok(W[part][up.layout.me[part]], 'an old save has no ' + part);
+});

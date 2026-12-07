@@ -12,13 +12,13 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=25';
-import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=11';
-import { createSnap } from './snap.js?v=13';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu } from './sim.js?v=25';
-import { makeBot } from './bot.js?v=23';
-import { createStore } from './store.js?v=17';
-import { createRenderer, wearOpts } from './render.js?v=39';
+import { CONFIG, GAME } from './config.js?v=26';
+import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=12';
+import { createSnap } from './snap.js?v=14';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu } from './sim.js?v=26';
+import { makeBot } from './bot.js?v=24';
+import { createStore } from './store.js?v=18';
+import { createRenderer, wearOpts } from './render.js?v=40';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -616,7 +616,7 @@ function paintMenuHead() {
   const L = S && S.layout;
   $('menuPub').textContent = (L && L.name) || 'Your pub';
   $('menuSub').textContent = S ? 'Night ' + S.no + ' · ' + money(cashNow(S)) : '';
-  $('menuPic').innerHTML = '<img alt="" data-snap="' + snap.personKey(ME_LOOK, { ...wearOpts(CONFIG, L && L.me), pants: 0x22252b }) + '">';
+  $('menuPic').innerHTML = '<img alt="" data-snap="' + snap.personKey(ME_LOOK, wearOpts(CONFIG, L && L.me)) + '">';
   snap.fill($('menu'));
 }
 soundLabel();
@@ -878,7 +878,7 @@ const deco = (() => {
       out.push('<p class="hintp">One event a night. Big nights come once a week from Chapter 2.</p>');
     } else if (tab === 'look') {
       /* YOU first: what you wear behind the bar */
-      const you = { ...wearOpts(CONFIG, L.me), pants: 0x22252b };
+      const you = wearOpts(CONFIG, L.me);
       out.push('<div class="youCard">' + portrait(ME_LOOK, you, 'youPic') + '<span><small>Behind the bar</small><b>You</b><small>Change what you wear. Guests see it.</small></span></div>', ...wearRows());
       out.push('<h4>The pub</h4>');
       for (const k in CONFIG.styles) {
@@ -1184,12 +1184,17 @@ let homeOn = !/[?&]play\b/.test(location.search), homeTab = null, wearPart = 'sh
 /* HOME_LOOK: the Look panel is open on a phone, so you stand in the top of the screen, over the panel */
 const HOME_LOOK = { at: [4.7, 10.3, 1.75], look: [1.3, 10.3, 0.2], fov: 56 };
 const HOME_PHONE = { at: [5.1, 10.3, 1.75], look: [1.3, 10.3, 0.5], fov: 62 }, HOME_WIDE = { at: [5.1, 10.3, 1.75], look: [1.3, 8.7, 0.95], fov: 50 };
-let HOME_SHOT = null, HOME_AT = [1.3, 10.3, Math.PI / 2];
+/* HOME_FULL: a part of the look that is below the bar top (a build, a top, legs, shoes, an apron) is picked out on
+   the open floor, head to toe, seen from behind the bar where the light is, so you can see what you are choosing */
+const HOME_FULL = { at: [1.6, 10.3, 2.3], look: [6, 10.3, -0.45], fov: 60 }, HOME_FULL_WIDE = { at: [1.6, 10.3, 2.1], look: [6, 9, 0.75], fov: 42 }, FULL_AT = [6, 10.3, -Math.PI / 2];
+const FULL_PARTS = { body: 1, shirt: 1, bottom: 1, shoes: 1, apron: 1 };
+let HOME_SHOT = null, HOME_AT = [1.3, 10.3, Math.PI / 2], homeFull = false;
 const esc = (t) => String(t == null ? '' : t).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 function homeUi() {
   if (!homeOn || !S) return null;
-  const cut = homeCut; homeCut = false;
-  return { cast: [{ key: 'm-home', x: HOME_AT[0], y: HOME_AT[1], yaw: HOME_AT[2], mode: 'stand', look: ME_LOOK, wear: { ...wearOpts(CONFIG, S.layout && S.layout.me), pants: 0x22252b } }], cam: HOME_SHOT || (innerWidth >= 900 && innerWidth > innerHeight ? HOME_WIDE : homeTab === 'you' ? HOME_LOOK : HOME_PHONE), lit: true, cut };
+  const wide = innerWidth >= 900 && innerWidth > innerHeight, full = !!(!HOME_SHOT && homeTab === 'you' && FULL_PARTS[wearPart]), at = full ? FULL_AT : HOME_AT;
+  const cut = homeCut || full !== homeFull; homeCut = false; homeFull = full;   // the two spots are a cut apart: nobody slides across the room
+  return { cast: [{ key: full ? 'm-full' : 'm-home', x: at[0], y: at[1], yaw: at[2], mode: 'stand', look: ME_LOOK, wear: wearOpts(CONFIG, S.layout && S.layout.me) }], cam: HOME_SHOT || (full ? (wide ? HOME_FULL_WIDE : HOME_FULL) : wide ? HOME_WIDE : homeTab === 'you' ? HOME_LOOK : HOME_PHONE), lit: true, cut };
 }
 /* the how to play clips: recorded from the game (bar/howto/), each with what it shows */
 const CLIPS = [

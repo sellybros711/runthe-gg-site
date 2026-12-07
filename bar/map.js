@@ -25,7 +25,7 @@ export function defaultLayout() {
     nextUid: 3,
     name: 'The Corner Tap',
     /* you: what you wear behind the bar (the wardrobe in config.js) */
-    me: { body: 'medium', skin: 's2', hair: 'short', hairColor: 'brown', face: 'clean', shirt: 'white', apron: 'black' },
+    me: { body: 'medium', skin: 's2', hair: 'short', hairColor: 'brown', face: 'clean', eyes: 'brown', glasses: 'none', shirt: 'white', bottom: 'trousers', shoes: 'trainers', apron: 'black' },
   };
 }
 
