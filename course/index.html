@@ -127,28 +127,55 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 /* CARDS: a modal on a wide screen, a sheet from the bottom on a phone */
 .veil{position:fixed;inset:0;z-index:10;background:rgba(13,36,21,.45);display:none;align-items:center;justify-content:center;padding:16px;touch-action:auto;transition:background .3s}
 .veil.on{display:flex}
-.card{position:relative;overscroll-behavior:contain;background:var(--cream);border:3px solid var(--deep);border-radius:24px;padding:20px;width:100%;max-width:400px;box-shadow:0 6px 0 var(--deep),0 24px 60px rgba(13,36,21,.35);max-height:92%;overflow:auto;transition:transform .38s cubic-bezier(.3,.8,.3,1),opacity .3s}
+.card{--px:20px;--pt:20px;position:relative;overscroll-behavior:contain;background:var(--cream);border:3px solid var(--deep);border-radius:24px;padding:var(--pt) var(--px) 20px;width:100%;max-width:400px;box-shadow:0 6px 0 var(--deep),0 24px 60px rgba(13,36,21,.35);max-height:92%;overflow:auto;transition:transform .38s cubic-bezier(.3,.8,.3,1),opacity .3s}
 .veil.on .card{animation:cardIn .34s cubic-bezier(.2,.9,.3,1.12)}
 @keyframes cardIn{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
 .veil.peek{background:transparent;pointer-events:none}
 .veil.peek .card{transform:translateY(115vh);opacity:.6}
 .card h2{margin:0 0 4px;font:28px/1.1 var(--display);color:var(--deep)}
+/* A SHEET HAS A HEAD: its name on a band of the club's green, the cash on it in gold. It scrolls away with the sheet. */
+.card > h2:first-child,.card > .pager:first-child{margin:calc(-1 * var(--pt)) calc(-1 * var(--px)) 14px;padding:calc(var(--pt) - 2px) var(--px) 13px;background:var(--deep);color:var(--cream);border-radius:20px 20px 0 0;box-shadow:inset 0 -4px 0 var(--deep2);text-shadow:0 2px 0 var(--deep2)}
+.card > h2:first-child::after{content:"";display:block;clear:both}
 /* the menu's head is the logo: the icon and the gold name */
-.card h2.brand{display:flex;align-items:center;gap:12px;margin:2px 0 8px}
-.card h2.brand img{width:76px;height:76px;flex:none;border-radius:18px;box-shadow:0 3px 0 var(--deep)}
+.card h2.brand{display:flex;align-items:center;gap:12px}
+.card h2.brand::after{display:none}
+.card h2.brand img{width:76px;height:76px;flex:none;border-radius:18px;box-shadow:0 3px 0 var(--deep2)}
 .card h2.brand svg{width:190px;height:auto;min-width:0}
 .card p{margin:4px 0 12px;font-weight:600;color:var(--ink2)}
-.card.wide{max-width:460px;padding:18px}
-#placeCash,#bookCash{float:right;font:900 15px var(--text);font-variant-numeric:tabular-nums;background:var(--gold);color:#3a2600;border:2.5px solid var(--deep);border-radius:11px;padding:3px 10px 3px 27px;box-shadow:0 3px 0 var(--deep);position:relative;margin-top:2px}
+.card.wide{--px:18px;--pt:18px;max-width:460px}
+#placeCash,#bookCash{float:right;font:900 15px var(--text);font-variant-numeric:tabular-nums;background:var(--gold);color:#3a2600;border:2.5px solid var(--deep);border-radius:11px;padding:3px 10px 3px 27px;box-shadow:0 3px 0 var(--deep2);position:relative;margin-top:2px;text-shadow:none}
 #placeCash::before,#bookCash::before{content:"";position:absolute;left:8px;top:50%;width:13px;height:13px;margin-top:-7px;border-radius:50%;background:#ffe680;border:2px solid var(--deep)}
 @media (max-width:600px){
   .veil{align-items:flex-end;padding:0}
-  .card,.card.wide{max-width:none;border-radius:24px 24px 0 0;border-bottom:0;padding:22px 16px calc(16px + var(--sb));max-height:84%;box-shadow:0 -4px 0 rgba(13,36,21,.25)}
-  .card::before{content:"";position:absolute;left:50%;top:8px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:rgba(23,61,37,.22)}
+  .card,.card.wide{--px:16px;--pt:24px;max-width:none;border-radius:24px 24px 0 0;border-bottom:0;padding:var(--pt) var(--px) calc(16px + var(--sb));max-height:84%;box-shadow:0 -4px 0 rgba(13,36,21,.25)}
+  .card::before{content:"";position:absolute;left:50%;top:8px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:rgba(255,248,230,.45)}
   .veil.on .card{animation:sheetIn .38s cubic-bezier(.2,.9,.25,1)}
   @keyframes sheetIn{from{transform:translateY(100%)}to{transform:none}}
 }
 
+/* THE MENU IS A BOARD OF TILES: a picture over a word, three across, so the whole menu is on one screen. What a
+   tile opens drops in under its row. */
+#menuGrid{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-flow:dense;gap:10px;margin:12px 0 4px}
+#sndRow{display:contents}
+#sndRow[hidden]{display:none}
+#menuGrid > div:not(#sndRow){grid-column:1 / -1}
+#menuGrid .btn{margin:0;min-height:84px;padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:15px;line-height:1.1;border-radius:18px}
+#menuGrid .btn[hidden]{display:none}
+#menuGrid .btn::before{content:"";width:30px;height:30px;flex:none;background:var(--fair);-webkit-mask:var(--i) center / contain no-repeat;mask:var(--i) center / contain no-repeat}
+#menuGrid .btn:has(+ div:not([hidden])){background:var(--gold)}
+#menuGrid .btn:has(+ div:not([hidden]))::before{background:var(--deep)}
+#menuGrid .btn[aria-pressed="false"]{background:var(--card2);color:var(--ink2)}
+#menuGrid .btn[aria-pressed="false"]::before{background:#9aa69e}
+#sndBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9h4l6-5v16l-6-5H3z'/%3E%3Cpath d='M16.5 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+#musBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6l11-2.5V16a3 3 0 1 1-2.4-2.9V7.6L11.4 9v9a3 3 0 1 1-2.4-2.9z'/%3E%3C/svg%3E")}
+#recBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 3h10v5a5 5 0 0 1-10 0z'/%3E%3Cpath d='M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M10 13h4l1 5H9z'/%3E%3Crect x='7' y='18' width='10' height='3' rx='1'/%3E%3C/svg%3E")}
+#milesBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 3v18' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M6 4h12l-3 4 3 4H6z'/%3E%3C/svg%3E")}
+#backBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12a8 8 0 1 0 2.6-5.9M4 4v4h4M12 8v4.5l3 2' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+#brandBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2.5 11.5L12 4l9.5 7.5-1.3 1.6-1.2-1V20h-5v-5h-4v5H5v-7.9l-1.2 1z'/%3E%3C/svg%3E")}
+#gearBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 3l4 2 4-2 5.5 4-3 3.5-2-1.4V21h-9V9.1l-2 1.4-3-3.5z'/%3E%3C/svg%3E")}
+#staffBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='8' cy='8' r='3.4'/%3E%3Ccircle cx='17' cy='9' r='2.8'/%3E%3Cpath d='M1.5 20c0-4 2.9-6.4 6.5-6.4s6.5 2.4 6.5 6.4zM16 20c0-2-.6-3.8-1.7-5.2a5.4 5.4 0 0 1 8.2 5.2z'/%3E%3C/svg%3E")}
+#regsBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.5S4 15.6 4 9.8A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 20 9.8c0 5.8-8 10.7-8 10.7z'/%3E%3C/svg%3E")}
+#howBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8.6 8.6a3.6 3.6 0 1 1 5.3 3.2c-1.2.7-1.9 1.4-1.9 2.9' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='19' r='1.6'/%3E%3C/svg%3E")}
 /* AN ITEM: a tile with its picture, what it is, its level, and what it costs */
 .item{display:grid;grid-template-columns:46px 1fr auto;gap:2px 12px;align-items:center;padding:12px;margin:10px 0;background:#fff;border:2px solid rgba(23,61,37,.16);border-radius:18px;box-shadow:0 3px 0 rgba(23,61,37,.16);animation:itemIn .4s cubic-bezier(.2,.9,.3,1.1) both}
 #placeList .item:nth-child(2),#bookList .item:nth-child(2){animation-delay:.04s}
@@ -164,7 +191,11 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 .item .ico.k-tier svg [fill="#fff"]{fill:var(--deep)}
 .item .ico.k-tier svg [stroke="#fff"]{stroke:var(--deep)}
 .item .ico.k-clear{background:#8a5a34}
-.item .ico.k-design{background:#8a5fd0}
+.item .ico.k-design,.item .ico.k-shape,.item .ico.k-decor,.item .ico.k-clothes{background:#8a5fd0}
+.item .ico.k-post,.item .ico.k-meet,.item .ico.k-job{background:var(--fair)}
+.item .ico.k-train{background:#159a8c}
+.item .ico.k-tourney,.item .ico.k-champ{background:var(--deep)}
+.item h3 small{display:block;font:900 10.5px var(--text);letter-spacing:.07em;text-transform:uppercase;color:var(--flagD);margin-bottom:1px}
 .item h3{grid-column:2;margin:0;font:18px/1.15 var(--display);color:var(--deep)}
 .item p{grid-column:2;margin:0;font-size:12.5px;font-weight:600;color:var(--ink2)}
 .pips{grid-column:2;display:flex;gap:3px;margin-top:6px}
@@ -175,8 +206,14 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 .item .go small{display:flex;align-items:center;justify-content:center;gap:4px;font:900 12.5px var(--text);margin-top:1px;font-variant-numeric:tabular-nums;text-shadow:none}
 .item .go small::before{content:"";width:10px;height:10px;border-radius:50%;background:#ffe680;border:1.5px solid var(--deep)}
 .item .go:disabled{opacity:.7}
-.item.done{opacity:.55}
-.item.done .ico{filter:grayscale(.6)}
+/* DONE IS A SHORT ROW with a tick, so what is left to buy stands out */
+.item.done{grid-template-columns:34px 1fr auto;padding:7px 12px;margin:6px 0;background:transparent;border-style:dashed;box-shadow:none}
+.item.done .ico{width:34px;height:34px;border-radius:10px;border-width:2px;box-shadow:0 2px 0 var(--deep);filter:grayscale(.7);opacity:.7}
+.item.done .ico svg{width:18px;height:18px}
+.item.done h3{font-size:15.5px;color:var(--ink2)}
+.item.done p{display:none}
+.item.done .go:disabled{min-width:0;min-height:32px;border:0;background:none;box-shadow:none;color:var(--fair);font-size:15px;opacity:1;padding:0 2px}
+.item.done .go:disabled::before{content:"\2713\00a0";font-family:var(--text);font-weight:900}
 
 /* buttons */
 .btn{display:block;width:100%;min-height:52px;border:2.5px solid var(--deep);border-radius:16px;background:var(--flag);color:#fff;font:21px var(--display);text-shadow:0 2px 0 var(--flagD);box-shadow:0 4px 0 var(--deep);margin-top:12px;transition:transform .12s,box-shadow .12s}
@@ -270,9 +307,6 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 #resReg .bad b{color:var(--bad)}
 #resReg .story{background:var(--gold);border-color:var(--deep);box-shadow:0 3px 0 var(--deep)}
 /* your course: its name and colours, in the menu */
-#sndRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#sndRow[hidden]{display:none}
-#sndRow .btn{margin-top:12px}
 /* records: new ones on the day's card; the plaque and the trophy wall in the menu */
 #resRec p{margin:0 0 6px;background:var(--gold);color:#3a2600;border:2.5px solid var(--deep);border-radius:12px;padding:7px 12px;font-weight:900;box-shadow:0 3px 0 var(--deep);text-align:left}
 #recs{margin:10px 0 0;text-align:left}
@@ -312,9 +346,9 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 #brand{margin:10px 0 0;text-align:left}
 #gear{margin:10px 0 0;text-align:left}
 /* ONE PERSON A PAGE (the owner, 2026-12-03): candidates and staff are paged through, arrows either side of the count */
-#crew .pager{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-#crew .pager h2{margin:0;font-size:20px;text-align:center;flex:1}
-#crew .pager .round{width:44px;height:44px;border-radius:50%;background:var(--cream);color:var(--deep);font-size:16px;flex:none}
+#crew .pager{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#crew .pager h2{margin:0;font-size:20px;text-align:center;flex:1;color:var(--cream)}
+#crew .pager .round{width:44px;height:44px;border-radius:50%;background:var(--cream);color:var(--deep);font-size:16px;flex:none;border-color:var(--deep2);box-shadow:0 3px 0 var(--deep2)}
 #crew .pager .round:disabled{opacity:.3}
 #crew .who{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;border-bottom:3px solid var(--deep);padding-bottom:8px}
 #crew .who b{display:block;font:24px var(--display);color:var(--deep);line-height:1.1}
@@ -553,7 +587,8 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
     <h2 id="menuTitle" class="brand"><img src="logo.svg?v=2" alt="" width="76" height="76"><svg viewBox="0 0 372 170" role="img" aria-label="Run The Course"><defs><linearGradient id="goldName" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset=".55" stop-color="#ffc21a"/><stop offset="1" stop-color="#f29a00"/></linearGradient></defs><g font-family="Lilita One,system-ui,sans-serif" text-anchor="middle" stroke-linejoin="round"><g font-size="70"><text x="186" y="74" fill="#0d2415" stroke="#0d2415" stroke-width="16">RUN THE</text><text x="186" y="67" fill="#173d25" stroke="#173d25" stroke-width="16">RUN THE</text><text x="186" y="67" fill="url(#goldName)" stroke="#fff8e6" stroke-width="2.4" paint-order="stroke">RUN THE</text></g><g font-size="86"><text x="186" y="160" fill="#0d2415" stroke="#0d2415" stroke-width="16">COURSE</text><text x="186" y="153" fill="#173d25" stroke="#173d25" stroke-width="16">COURSE</text><text x="186" y="153" fill="url(#goldName)" stroke="#fff8e6" stroke-width="2.4" paint-order="stroke">COURSE</text></g></g></svg></h2>
     <p id="acct"></p>
     <button class="btn small" id="signIn" type="button">Sign in</button>
-    <div class="drow" id="sndRow" hidden><button class="btn plain small" id="sndBtn" type="button">Sound: On</button><button class="btn plain small" id="musBtn" type="button">Music: On</button></div>
+    <div id="menuGrid">
+    <div id="sndRow" hidden><button class="btn plain small" id="sndBtn" type="button">Sound: On</button><button class="btn plain small" id="musBtn" type="button">Music: On</button></div>
     <button class="btn plain small" id="recBtn" type="button">Records</button>
     <div id="recs" hidden></div>
     <button class="btn plain small" id="milesBtn" type="button">Milestones</button>
@@ -575,6 +610,7 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
     <div id="regs" hidden></div>
     <button class="btn plain small" id="howBtn" type="button">How to play</button>
     <div id="how" hidden></div>
+    </div>
     <button class="btn plain small" id="closeMenu" type="button">Back to the course</button>
   </div>
 </div>
@@ -594,6 +630,6 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=96"></script>
+<script type="module" src="main.js?v=97"></script>
 </body>
 </html>

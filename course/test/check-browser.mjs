@@ -154,7 +154,15 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     const sg = await page.evaluate(async () => { const S = window.__course.state(), was = S.brand.name; S.brand.name = 'Sh1t Creek'; const r = await window.__course.capture(); S.brand.name = was; return r; });
     ok(sg && !/sh1t|shit/i.test(sg.captured) && sg.gate === 'Sh1t Creek', name + ': the share capture put a blocked name on the gate sign, or did not put the sign back: ' + JSON.stringify(sg));
   }
+  /* the menu is a board of tiles: it fits a phone screen without scrolling */
+  if (phone) { const fit = await page.evaluate(() => { const c = document.querySelector('#menu .card'); return [c.scrollHeight, c.clientHeight]; }); ok(fit[0] <= fit[1] + 1, name + ': the menu scrolls on a phone (' + fit + ')'); }
   await page.click('#howBtn'); ok(await page.evaluate(() => !document.getElementById('how').hidden), name + ': How to play did not open');
+  /* Records shows every trophy the game has. The wall once stopped at the first Championship trophy: its line of
+     text was missing, the painter threw, and the rest never drew. */
+  await page.click('#recBtn');
+  const wall = await page.evaluate(() => [document.querySelectorAll('#recs .trophy').length, window.__course.ctx().cfg.trophies.length, [...document.querySelectorAll('#recs .trophy small')].filter(e => !e.textContent).length]);
+  ok(wall[0] === wall[1] && wall[0] > 0 && wall[2] === 0, name + ': the Records wall shows ' + wall[0] + ' of ' + wall[1] + ' trophies, ' + wall[2] + ' with no text');
+  await page.click('#recBtn');
   await page.click('#closeMenu');
   /* a sheet swipes away on a phone (the owner, 2026-12-06): a short drag springs back, a long one closes it, and a
      drag on a list that is scrolled down scrolls the list */
