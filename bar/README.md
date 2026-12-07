@@ -199,7 +199,15 @@ holds that. Launching is one deliberate commit that flips two flags in that file
   the `look` number. The motion (stride by distance walked, sip, wave, cheer, drunk sway, hiccup, bubbles) is the
   rig's and did not change.
 - **The close-up has no hands or arms** (`pov.js`). The pint stands on the drip tray under the spout, the tap handle pulls itself and the bottle tips itself.
-- **The camera** comes lower on a wide screen (40 degrees, a phone stays at 47) so the room fills it.
+- **The camera.** A phone held upright looks down the room from the door (47 degrees) and follows you across it.
+  THE WIDE VIEW (the owner, 2026-12-07: "the bar scene should take up the width of the screen", and a phone turned
+  sideways "should also have a horizontal layout"): on any landscape screen (`side` in `render.js`, aspect 1.15 or
+  more) the camera stands on the customers' side and looks at the bar, so the room's 14 metres run across the screen
+  and the bar is the back of the picture. The east wall faces away and is not drawn. `fitHud` (`main.js`) tells the
+  renderer what the HUD covers (`inset`) and the room is fitted and centred in what is left (`setViewOffset`). The
+  arrow keys turn with it. Decorate uses the front view (`front`), because it hangs things on the east wall. A
+  sideways phone has its own HUD (the last `@media` block in `index.html`): a slim top bar, the stations in a column
+  on the right, the home and Decorate as side panels.
 - **Pop-ups** are dark pills and cards you can read over the room, and everything you tap gives a little.
 
 ## Server saves (2026-12-01)

@@ -108,6 +108,10 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   You see yourself while you pick (the owner, 2026-12-04: "you can't see your character when customizing"): on a
   phone the Look panel takes the lower half and the camera frames you above it (`HOME_LOOK`). A part below the bar
   top (build, top, legs, shoes, apron) is picked out on the open floor, head to toe (`HOME_FULL`).
+- **A wide screen is filled by the bar** (the owner, 2026-12-07: "I want the game to have a full screen desktop feel
+  to it, and the bar scene should take up the width of the screen. And if you play on a phone rotated sideways it
+  should also have a horizontal layout"). On a landscape screen the room runs across the screen with the bar at the
+  back. Every screen must work at 844x390 as well as 390x844 and 1440x900.
 - **No guide opens by itself.** The goal line is part of the HUD. How it works is behind the menu.
 - **The name is Run The Pub** (the owner, 2026-12-03: "I want the game to be run the pub and I don't want to
   use bar tycoon"). Never "tycoon" in its name or copy. The place is a pub in player copy; the counter is still

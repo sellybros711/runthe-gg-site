@@ -328,6 +328,19 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   const target = new THREE.Vector3();
   let PITCH = 47 * Math.PI / 180;   // a phone looks down steeply; a wide screen comes lower, closer to the faces
   let D = 30, halfView = 4.15, follow = false, focusX = 3.75, pan = 0, roomMinX = -0.2, roomMaxX = 8.2;
+  /* THE WIDE VIEW (the owner, 2026-12-07: "the bar scene should take up the width of the screen", and a phone
+     turned sideways "should also have a horizontal layout"). The room is 14 metres deep and about 8 wide, so on any
+     landscape screen the camera stands on the customers' side (the east) and looks at the bar: the room's length
+     runs across the screen and the bar, its mirror and its bottles are the back of the picture. The east wall faces
+     away from that camera, so it is not drawn. `side` is true in this view. */
+  let side = false, focusY = 7, roomDepth = 8.6;
+  /* the HUD's edges, in pixels: the wide view fits the room into what they leave and centres it there */
+  const inset = { l: 0, r: 0, t: 0, b: 0 };
+  let offOn = false, front = false;   // Decorate asks for the front view: it hangs things on the east wall, which the wide view does not draw
+  const offset = (on) => {
+    if (on) { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; camera.setViewOffset(w, h, (inset.r - inset.l) / 2, (inset.b - inset.t) / 2, w, h); offOn = true; }
+    else if (offOn) { camera.clearViewOffset(); offOn = false; }
+  };
   function resize() {
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
     renderer.setSize(w, h, false);
@@ -335,6 +348,17 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     const tv = Math.tan(camera.fov * Math.PI / 360), th = tv * camera.aspect;
     if (!map) return;
     roomMinX = -0.3; roomMaxX = (map.patio ? map.patioBox.x1 + 0.6 : map.w + 0.3);
+    side = camera.aspect >= 1.15 && !front;
+    if (side) {
+      roomDepth = roomMaxX - roomMinX;
+      PITCH = 42 * Math.PI / 180;
+      halfView = 7.35;
+      const fw = Math.max(0.4, 1 - (inset.l + inset.r) / w), fh = Math.max(0.4, 1 - (inset.t + inset.b) / h);
+      const dW = halfView / (th * fw), dH = (roomDepth * Math.sin(PITCH) + 2.6 * Math.cos(PITCH)) / 2 / (tv * fh);
+      D = Math.max(dW, dH); follow = false; focusX = (roomMinX + roomMaxX) / 2; focusY = 7;
+      pov.resize(camera.aspect); camera.updateProjectionMatrix();
+      return;
+    }
     const roomHalf = (roomMaxX - roomMinX) / 2;
     /* a phone held upright shows 8 metres across and follows; a wide screen shows the room up to 14 metres */
     const maxHalf = camera.aspect < 0.8 ? 4.15 : 7.2;
@@ -348,6 +372,12 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     camera.updateProjectionMatrix();
   }
   function frameCam(dt, px) {
+    if (side) {
+      target.set(W((roomMinX + roomMaxX) / 2), 0.9, Zof(focusY));
+      camera.position.set(target.x + Math.cos(PITCH) * D, target.y + Math.sin(PITCH) * D, target.z);
+      camera.lookAt(target);
+      return;
+    }
     if (follow) {
       const want = px + pan, lo = roomMinX + halfView * 0.92, hi = roomMaxX - halfView * 0.92;
       focusX += (Math.max(lo, Math.min(hi, want)) - focusX) * Math.min(1, dt * 5);
@@ -565,6 +595,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     const wantPov = atPour || time < povHold;
     povBlend = Math.max(0, Math.min(1, povBlend + (wantPov ? 1 : -1) * frameDt / 0.35));
     frameCam(frameDt, P.x);
+    offset(side && !(mv && mv.cam) && povBlend < 0.5);
     /* a shot can ask for a wider lens (the home screen's portrait of you); back to the room's lens after */
     const wantFov = mv && mv.cam && mv.cam.fov ? mv.cam.fov : 38;
     if (camera.fov !== wantFov) { camera.fov = wantFov; camera.updateProjectionMatrix(); if (wantFov === 38) resize(); }
@@ -601,6 +632,9 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     pan(dxPixels) { const worldPerPx = (halfView * 2) / (canvas.clientWidth || 1); pan = Math.max(-12, Math.min(12, pan - dxPixels * worldPerPx)); },
     recenter() { pan *= 0.9; },
     following: () => follow,
+    side: () => side,
+    front(on) { if (front !== !!on) { front = !!on; resize(); } },
+    inset(l, r, t, b) { if (l === inset.l && r === inset.r && t === inset.t && b === inset.b) return; inset.l = l; inset.r = r; inset.t = t; inset.b = b; resize(); },
     map: () => map,
   };
 }
