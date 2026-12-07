@@ -162,8 +162,10 @@ holds that. Launching is one deliberate commit that flips two flags in that file
   full room is a few dozen draw calls. Nothing loads.
   The shapes: every part is a `loft` (`Geo`): rings stacked up an axis, each with its own size and roundness, with
   smooth normals. The torso has hips, a waist, a chest and sloping shoulders. Limbs swell and taper. An elbow or a
-  knee is a ball: each half of the limb ends in a half ball of the same radius centred on the joint (`limb`, `end0`,
-  `end1`), so there is no ring where they meet however far it bends.
+  knee is a ball on the lower half of the limb, as wide as the limb and centred on the joint (`limb`, `end1: 1`).
+  The upper half stops flat at the joint with its rim tangent to that ball (`end0: 'cut'`, `rim`), so the two meet
+  in a smooth line however far it bends, and no two surfaces share a place. A neckline is painted by `neck` (half
+  widths by row, skin inside, a darker edge).
   WEIGHT (the owner, 2026-12-07: "weight variance"): every body ring has a second, heavier shape (a belly out front,
   wider hips, thicker limbs), stored on the mesh as `bulge`. The shader slides each point toward it by the person's
   `fat` (about -0.3 lean to 1 heavy), so one mesh dresses every build. `BUILDS` maps the player's build (slim, medium,
