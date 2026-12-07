@@ -14,12 +14,12 @@
  * window.__bar is for the checks. */
 import { CONFIG, GAME } from './config.js?v=28';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=14';
-import { createSnap } from './snap.js?v=18';
+import { createSnap } from './snap.js?v=19';
 import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood } from './sim.js?v=28';
 import { drinkArt, ingArt, stationArt } from './icons.js?v=1';
 import { makeBot } from './bot.js?v=26';
 import { createStore } from './store.js?v=20';
-import { createRenderer, wearOpts } from './render.js?v=44';
+import { createRenderer, wearOpts } from './render.js?v=45';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);

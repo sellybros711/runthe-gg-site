@@ -46,13 +46,17 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   that the customers wear"). This style is settled (2026-12-07: "This style is settled upon"). A new look is
   painted pixels, never a new shape, so customization stays cheap. Nothing is a box (the owner, 2026-12-05: "I don't
   want them to have block heads. Or blocky bodies", "Round the limbs a bit more"). They keep a 3D rendered look and
-  feel (2026-12-05). The room keeps the rendered look. Still true from before
+  feel (2026-12-05). Still true from before
   (2026-12-03): "Every character in the game should be unique, and have the same head size". Friendly faces, never
   a wide stare (2026-12-04: "a little scary"). The look sets the build, height, hair, skin, eyes and clothes. The
   rig's joints make every pose. Nothing loads.
   A guest gets visibly drunk (the owner, 2026-12-04: "I also want the characters to get visibly drunk"): each stage
   adds flush, heavy lids, a lean, a hiccup, then bubbles over the head (`STAGE_DRUNK` in `render.js`, `opts.drunk`
   in `people.js`). Warm and funny, never cruel.
+- **The room is painted in big pixels** (the owner, 2026-12-07: "Yes pixel", of the room next to the pixel people). The
+  floor, walls and signs are shrunk to big pixels in a short palette with hard edges (`canvasTex` in `room.js`), and
+  furniture gets pixel boards painted in the shader (`pixelSurface` in `look.js`). Light, shadow, chrome and glass stay
+  rendered. A new painted surface goes through `canvasTex`; a new piece of furniture uses a `pixelSurface` material.
 - **What a thing needs is shown and enforced** (the owner, 2026-12-01). An event, big night or hire with
   a requirement lists it as a checklist, and the sim refuses it when one is missed. The bar's design
   (tags on every piece) sets its vibe, and the vibe sets the crowd.
