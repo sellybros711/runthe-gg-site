@@ -330,3 +330,19 @@ node bar/test/check-browser.mjs           a whole night at 390x844 and 1440x900 
 
 A change to any module here is the edit, its `?v=` bump in every file that imports it, and
 `node scripts/check-cachebust.mjs --update`, in one commit. Bump `CONFIG.version` when a number changes.
+
+## Stations and the pour panel
+
+- The rail has one button a station (`RAIL` in `main.js`): Ice, Washer, Kitchen, Taps, Cocktails, Shots, Mixers, Water,
+  Top shelf, Fridge, Phone, Sign. A pouring station is a group of lines (`config.js` `menu.groups`); its button walks
+  you to the line most owed (`lineFor`) and counts the drinks still owed from it.
+- At a station the pour panel (`#pour`) shows the picks (every drink on that station's lines), and at a recipe
+  station the recipe card and the well (every ingredient those recipes take). Commands: `line` picks another drink,
+  `pour` holds (with the ingredient at a recipe station), `stop` lets go, `mix` serves a recipe, `leave` steps back.
+- A recipe's score is in `recipeScore`: `parts` is `[ingredient, amount]` in any order, and anything that is not in
+  the recipe counts against it. `ingTarget` is the level the picked ingredient's line sits at.
+- The panel sits over the button on a tall screen and down the right on a wide one. `fitHud` measures what it leaves
+  free and `pov.frame` stands the close-up camera back and slides the picture so the glass is in the middle of it.
+- `icons.js` draws every drink, dish, ingredient and station. A drink added to config with no picture falls back to
+  its glass in its colour.
+- The tray carries `traySize(cfg, built)`: 3, plus one for each of `tray4`, `tray5`, `tray6`.

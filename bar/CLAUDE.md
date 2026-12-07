@@ -112,6 +112,13 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   to it, and the bar scene should take up the width of the screen. And if you play on a phone rotated sideways it
   should also have a horizontal layout"). On a landscape screen the room runs across the screen with the bar at the
   back. Every screen must work at 844x390 as well as 390x844 and 1440x900.
+- **One button a station, and you pick what to pour** (the owner, 2026-12-07: "Instead of each drink having a button, each
+  station should have a button, like taps, Fridge, cocktail ... so then the user has to select which drink to pour or
+  which ingredients to use", inspired by a pizzeria game where you build each order by hand). A station is a group of
+  lines (`menu.groups`). At the taps every beer on tap is a pick, and you pour until the tray is full or you step back.
+  At a recipe station you see every ingredient on hand (`wellOf`), pick each one, hold, then serve (`mix`): a wrong
+  ingredient costs the score. The tray grows with the bigger trays, up to 6 (`traySize`). Every drink, dish and
+  ingredient has its own picture in `icons.js` ("very clear and visually identifiable"): a new one gets a picture too.
 - **No guide opens by itself.** The goal line is part of the HUD. How it works is behind the menu.
 - **The name is Run The Pub** (the owner, 2026-12-03: "I want the game to be run the pub and I don't want to
   use bar tycoon"). Never "tycoon" in its name or copy. The place is a pub in player copy; the counter is still
