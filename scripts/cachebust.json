@@ -2435,8 +2435,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "61",
-      "sha": "66103207de626779"
+      "v": "62",
+      "sha": "986b60c4f6d2b235"
     }
   },
   "baseball/how-to-play.html": {
@@ -3799,8 +3799,8 @@
       "sha": "19bae329a5310b1a"
     },
     "snap.js": {
-      "v": "18",
-      "sha": "bb457331290a80a1"
+      "v": "19",
+      "sha": "448381bc4a9d94a0"
     },
     "sim.js": {
       "v": "28",
@@ -3819,8 +3819,8 @@
       "sha": "64afde4f66bee90e"
     },
     "render.js": {
-      "v": "44",
-      "sha": "2d89d65b895e11f6"
+      "v": "45",
+      "sha": "536538ae35c3015f"
     },
     "sound.js": {
       "v": "2",
@@ -3963,16 +3963,16 @@
       "sha": "69b4223623e68ca8"
     },
     "look.js": {
-      "v": "2",
-      "sha": "04b59e8528027f00"
+      "v": "3",
+      "sha": "bbc407f1413ead74"
     },
     "room.js": {
-      "v": "17",
-      "sha": "4b6c6e1195de61bb"
+      "v": "18",
+      "sha": "04605b1a1b4e01cb"
     },
     "render.js": {
-      "v": "44",
-      "sha": "2d89d65b895e11f6"
+      "v": "45",
+      "sha": "536538ae35c3015f"
     }
   },
   "bar/sim.js": {
@@ -3999,24 +3999,24 @@
   },
   "bar/render.js": {
     "room.js": {
-      "v": "17",
-      "sha": "4b6c6e1195de61bb"
+      "v": "18",
+      "sha": "04605b1a1b4e01cb"
     },
     "people.js": {
       "v": "21",
       "sha": "69b4223623e68ca8"
     },
     "pov.js": {
-      "v": "39",
-      "sha": "9cf6414c62275e7b"
+      "v": "40",
+      "sha": "a7cb546e49d03b69"
     },
     "bottles.js": {
       "v": "1",
       "sha": "0ba0b6eec6d603f2"
     },
     "look.js": {
-      "v": "2",
-      "sha": "04b59e8528027f00"
+      "v": "3",
+      "sha": "bbc407f1413ead74"
     },
     "map.js": {
       "v": "14",
@@ -4139,18 +4139,18 @@
       "sha": "19bae329a5310b1a"
     },
     "look.js": {
-      "v": "2",
-      "sha": "04b59e8528027f00"
+      "v": "3",
+      "sha": "bbc407f1413ead74"
     }
   },
   "bar/pov.js": {
     "room.js": {
-      "v": "17",
-      "sha": "4b6c6e1195de61bb"
+      "v": "18",
+      "sha": "04605b1a1b4e01cb"
     },
     "look.js": {
-      "v": "2",
-      "sha": "04b59e8528027f00"
+      "v": "3",
+      "sha": "bbc407f1413ead74"
     },
     "people.js": {
       "v": "21",
