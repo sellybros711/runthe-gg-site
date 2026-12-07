@@ -172,9 +172,15 @@ holds that. Launching is one deliberate commit that flips two flags in that file
   The head's texture is 96 round and 24 up: `fx` puts a face column (0 to 25) on it. The torso's is 64 round and 28
   up: `F` paints the front, `B` the back, `R` a ring.
   The face is painted layers on patches that float just off the head (`headPatch`): eyes (open, heavy, shut, happy),
-  four mouths, brows that lift, blush, a beard, a moustache, glasses. Thirteen hairstyles. Nine outfits (a tee with
-  a print, collared shirt, hoodie, stripes, open jacket, check shirt, jersey, overalls, a suit and tie), an apron,
-  and trainers with laces.
+  four mouths, brows that lift, blush, a beard, a moustache, glasses.
+  THE SET (2026-12-07, the owner: "a complete set of character assets that do not look in progress"): thirteen
+  hairstyles; ten outfits (a tee with a print, collared shirt, hoodie, stripes, open jacket, check shirt, jersey,
+  overalls, a suit and tie, a dress); four bottoms (trousers, jeans with a turn-up, shorts, a skirt); three shoes
+  (trainers, boots, smart shoes); three glasses (square, round, shades); two eye styles (plain, with lashes), two
+  brows, freckles; a beard and a moustache; an apron; a cap and a beanie. The look deals them. A softer look
+  (`femme`: a soft hairstyle and no beard) gets the lashes and is the only one dealt a dress or a skirt.
+  `opts.outfit` and `opts.bottom` force one (the bench uses them). The Look panel still offers what it did: hair,
+  hair colour, face, shirt, apron.
   A part is made the first time someone wears it (`makers`, `GEO`), once a page, and shared by the room, the
   portraits and the pour view. The shadow is thrown by a few plain shapes (`cast:head`, `cast:body`, `cast:limb`),
   because a layer with clear pixels would throw a solid one. Build, height, hair, skin, eyes and clothes come from

@@ -135,7 +135,8 @@ function makers(THREE) {
   const head = () => {
     const g = new Geo().loft(HEAD_YS.slice(1, -1).map(y => { const [rx, rz] = headR(y); return { y, rx, rz, p: HP }; }), 24, HEAD_YS[1] / HH, HEAD_YS[11] / HH);
     for (const s of [-1, 1]) g.ball(s * 12.6, 11, 0.5, 1.7, 2.5, 1.9, [0.02, 0.5], 8);   // ears
-    const t = new Tex(FW, HH, S1); faceBox(t, 12, 6, 13, 7, s1(0.9)); face(t, 12, 5, s1(0.82)); face(t, 13, 5, s1(0.82));   // a small nose, and its shadow
+    const t = new Tex(FW, HH, S1); t.box(0, 20, FW - 1, HH - 1, s1(0.93)); t.box(0, 0, FW - 1, 0, s1(0.9)); faceBox(t, 12, 6, 13, 7, s1(0.9));   // a little shade under the hair and the chin
+    face(t, 12, 5, s1(0.82)); face(t, 13, 5, s1(0.82));   // a small nose, and its shadow
     return part(g, t);
   };
   /* THE EYES: 6 wide and 6 tall, the outer corner first. A lash line, a white, an iris with a pupil and a highlight. */
@@ -146,9 +147,15 @@ function makers(THREE) {
     ['......', '......', '......', 'L....L', '.LLLL.', '......'],   // shut
     ['......', '......', '.LLLL.', 'L....L', '......', '......'],   // happy
   ];
+  const LASH = [
+    ['L.....', '.LLLLL', 'LWHIIW', 'LWIDDW', '.WIDDW', '.WiIIW', '..iii.'],   // open, with lashes
+    ['L.....', '.KKKKK', '.KKKKK', 'LLLLLL', '.WIDDW', '.WiIIW', '..iii.'],   // heavy lids
+  ];
   const FACE = () => headPatch(62, 1, 19, 0.12);
   const eyes = (kind) => part(FACE(), stamp(layer(), 4, 14, EYES[kind], EYE_INK, true));
-  const brows = () => part(FACE(), stamp(layer(), 3, 17, ['.BBBBB', 'BB....'], { B: S1 }, true));
+  const lashes = (kind) => part(FACE(), stamp(layer(), 4, 15, LASH[kind], EYE_INK, true));
+  const brows = (thin) => part(FACE(), stamp(layer(), 3, 17, thin ? ['.BBBBB'] : ['.BBBBB', 'BB....'], { B: S1 }, true));
+  const freckles = () => { const t = layer(), k = s1(0.8); for (const [x, y] of [[5, 8], [7, 9], [6, 7], [8, 8], [11, 9]]) { face(t, x, y, k); face(t, 25 - x, y, k); } return part(headPatch(62, 1, 19, 0.1), t); };
   const mouth = (kind) => {
     const t = layer(), M = 0x7a2a2a;
     if (kind === 0) { faceBox(t, 10, 3, 15, 3, M); face(t, 9, 4, M); face(t, 16, 4, M); }
@@ -174,9 +181,12 @@ function makers(THREE) {
     return part(headPatch(128, 0.2, 11, 0.55, 28, 8), t);
   };
   const stache = () => { const t = layer(), k = (x, y) => s1(0.86 + hash(x, y, 5) * 0.24); faceBox(t, 8, 5, 17, 5, k); faceBox(t, 9, 6, 11, 6, k); faceBox(t, 14, 6, 16, 6, k); face(t, 7, 4, k(7, 4)); face(t, 18, 4, k(18, 4)); return part(headPatch(45, 2, 9, 0.45, 10, 4), t); };
-  const glasses = () => {
+  /* 0 square frames, 1 round frames, 2 shades */
+  const ROUND = ['..XXXX..', '.X....X.', 'X......X', 'X......X', 'X......X', 'X......X', '.X....X.', '..XXXX..'];
+  const glasses = (kind) => () => {
     const t = layer(), g = 0x1c1a1e;
-    for (const x of [4, 16]) faceBox(t, x - 1, 7, x + 6, 15, (X, Y) => (X === x - 1 || X === x + 6 || Y === 7 || Y === 15) ? g : undefined);
+    if (kind === 1) for (const x of [3, 15]) stamp(t, x, 15, ROUND, { X: g });
+    else for (const x of [4, 16]) faceBox(t, x - 1, 7, x + 6, 15, (X, Y) => (X === x - 1 || X === x + 6 || Y === 7 || Y === 15) ? g : kind === 2 ? ((X - x + Y === 13 || X - x + Y === 14) ? 0x55556a : 0x26242c) : undefined);
     faceBox(t, 11, 12, 14, 12, g); t.box(24, 12, fx(2), 12, g); t.box(fx(23), 12, 71, 12, g);   // the arms, back to the ears
     return part(headPatch(100, 5, 17, 0.9, 24, 6), t);
   };
@@ -185,13 +195,13 @@ function makers(THREE) {
      from the front (0 the nose, 180 the back). `th(deg, y, a)` is how thick it is. It thins to nothing at its
      hairline, so it meets the head. Below the jaw it hangs straight down. `lump` breaks it into soft locks. */
   const HT = 48;
-  const strands = (f) => { const t = new Tex(HT, HH); for (let x = 0; x < HT; x++) for (let y = 0; y < HH; y++) t.set(x, y, f ? f(x, y) : s1(0.84 + hash(x >> 1, 3, 0) * 0.16 + Math.max(0, y - 12) * 0.012)); return t; };
+  const strands = (f) => { const t = new Tex(HT, HH); for (let x = 0; x < HT; x++) for (let y = 0; y < HH; y++) t.set(x, y, f ? f(x, y) : s1(0.84 + hash(x >> 1, 3, 0) * 0.16 * sm((22 - y) / 4) + 0.08 * (1 - sm((22 - y) / 4)) + Math.max(0, y - 12) * 0.012)); return t; };
   const hairCap = (g, { line, th, top = 24, lump = 0, seg = 28, rows = 12 }) => {
     let lo = top; for (let i = 0; i <= seg; i++) { const a = (i / seg - 0.5) * TAU; lo = Math.min(lo, line(Math.abs(a) / DEG, a)); }
     return g.grid(seg, rows, true, (i, j) => {
       const a = (i / seg - 0.5) * TAU, deg = Math.abs(a) / DEG, L = Math.min(top, line(deg, a)), y = Math.min(top, Math.max(L, lo + (top - lo) * Math.sin(j / rows * Math.PI / 2)));
       const q = headPt(a, y, Math.max(y, 7)), o = headOut(q);
-      const t = 0.15 + th(deg, y, a) * sm((y - L) / 2.5) * (1 + lump * Math.sin(a * 5 + y * 0.8) * Math.sin(y * 0.9 - a * 3));
+      const t = 0.15 + th(deg, y, a) * sm((y - L) / 2.5) * (1 + lump * sm((23.5 - y) / 5) * Math.sin(a * 5 + y * 0.8) * Math.sin(y * 0.9 - a * 3));
       return { p: [q[0] + o[0] * t, q[1] + o[1] * t, q[2] + o[2] * t], uv: [i / seg, Math.max(0.02, Math.min(0.98, y / HH))], o };
     });
   };
@@ -199,25 +209,25 @@ function makers(THREE) {
   const hair = (f, tex) => () => { const g = new Geo(); f(g); return part(g, tex ? tex() : strands(), { both: true }); };
   const KNOT = [0.5 / HT, 0.9];
   const HAIR = [
-    /* 0 short, a textured crop */ hair(g => hairCap(g, { line: pl([[0, 18], [40, 19], [62, 15], [95, 13], [180, 8]]), th: (d, y) => 2 + 1.4 * crown(y), lump: 0.3 })),
+    /* 0 short, a textured crop */ hair(g => hairCap(g, { line: pl([[0, 18], [40, 19], [62, 15], [95, 11], [135, 6], [180, 5]]), th: (d, y) => 2 + 1.4 * crown(y), lump: 0.3 })),
     /* 1 long, past the shoulders */ hair(g => hairCap(g, { line: pl([[0, 18], [42, 18], [58, 4], [74, -10], [180, -13]]), th: (d, y) => 2.2 + 0.6 * crown(y), lump: 0.12, rows: 16 })),
-    /* 2 a bun */ hair(g => { hairCap(g, { line: pl([[0, 19], [45, 19], [70, 15], [180, 9]]), th: () => 1.5, lump: 0.08 }); g.ball(0, 26.5, -5, 5, 4.6, 5, KNOT); }),
+    /* 2 a bun */ hair(g => { hairCap(g, { line: pl([[0, 19], [45, 19], [70, 15], [100, 11], [140, 7], [180, 6]]), th: () => 1.5, lump: 0.08 }); g.ball(0, 26.5, -5, 5, 4.6, 5, KNOT); }),
     /* 3 a cap, brim forward */ hair(g => {
       hairCap(g, { line: () => 17.5, th: () => 1.3 }); g.ball(0, 25.4, 0, 1.6, 1, 1.6, KNOT, 8);
       g.loft([{ y: 17.6, rx: 11.5, rz: 11, cz: 11, p: 2.3 }, { y: 18.6, rx: 11.5, rz: 11, cz: 11, p: 2.3 }], 16, 0.74, 0.76);
     }, () => { const t = new Tex(HT, HH, S1); t.box(0, 17, HT - 1, 18, s1(0.8)); t.box(19, 19, 28, 22, CREAM); t.box(22, 20, 25, 21, 0xf0a020); return t; }),
-    /* 4 buzzed, close to the head */ hair(g => hairCap(g, { line: pl([[0, 21], [50, 20], [70, 17], [100, 16], [180, 10]]), th: () => 0.45 }), () => strands((x, y) => s1(0.92 + hash(x, y, 2) * 0.12))),
-    /* 5 curly: a cloud of curls */ hair(g => hairCap(g, { line: pl([[0, 18], [50, 18], [70, 14], [100, 12], [180, 8]]), th: () => 3.6, lump: 0.22, seg: 32, rows: 16 }), () => strands((x, y) => s1(0.9 + hash(x >> 1, y >> 1, 1) * 0.14))),
-    /* 6 a quiff, swept up */ hair(g => hairCap(g, { line: pl([[0, 19], [40, 19], [62, 15], [95, 13], [180, 8]]), th: (d, y) => 1.8 + 5.5 * sm((y - 17) / 6) * sm((75 - d) / 55), lump: 0.15 })),
+    /* 4 buzzed, close to the head */ hair(g => hairCap(g, { line: pl([[0, 21], [50, 20], [70, 17], [100, 13], [140, 8], [180, 7]]), th: () => 0.45 }), () => strands((x, y) => s1(0.92 + hash(x, y, 2) * 0.12))),
+    /* 5 curly: a cloud of curls */ hair(g => hairCap(g, { line: pl([[0, 18], [50, 18], [70, 14], [100, 11], [140, 6], [180, 5]]), th: () => 3.6, lump: 0.22, seg: 32, rows: 16 }), () => strands((x, y) => s1(0.9 + hash(x >> 1, y >> 1, 1) * 0.14))),
+    /* 6 a quiff, swept up */ hair(g => hairCap(g, { line: pl([[0, 19], [40, 19], [62, 15], [95, 11], [135, 6], [180, 5]]), th: (d, y) => 1.8 + 3.4 * sm((y - 14) / 8) * sm((95 - d) / 70), lump: 0.12 })),
     /* 7 a bob with a fringe */ hair(g => hairCap(g, { line: pl([[0, 18], [42, 18], [58, 6], [72, 2], [180, 2]]), th: (d, y) => 2.6 + (y < 8 ? 0.6 : 0), lump: 0.1 })),
-    /* 8 a ponytail */ hair(g => { hairCap(g, { line: pl([[0, 19], [45, 18], [70, 15], [180, 9]]), th: () => 1.5, lump: 0.08 }); g.ball(0, 17, -13.5, 2.6, 2.6, 2.2, KNOT, 8); g.ball(0, 8.5, -16, 3.2, 9.5, 2.8, KNOT); }),
-    /* 9 a side part with a swoop */ hair(g => hairCap(g, { line: (d, a) => a < 0 ? pl([[0, 16], [45, 15], [62, 14], [95, 13], [180, 8]])(d) : pl([[0, 18], [40, 19], [62, 15], [95, 13], [180, 8]])(d), th: (d, y, a) => 1.8 + 3.2 * crown(y) * sm((a / DEG + 30) / 60) * sm((150 - d) / 60), lump: 0.15 })),
+    /* 8 a ponytail */ hair(g => { hairCap(g, { line: pl([[0, 19], [45, 18], [70, 15], [100, 11], [140, 7], [180, 6]]), th: () => 1.5, lump: 0.08 }); g.ball(0, 17, -13.5, 2.6, 2.6, 2.2, KNOT, 8); g.ball(0, 8.5, -16, 3.2, 9.5, 2.8, KNOT); }),
+    /* 9 a side part with a swoop */ hair(g => hairCap(g, { line: (d, a) => a < 0 ? pl([[0, 16], [45, 15], [62, 14], [95, 11], [135, 6], [180, 5]])(d) : pl([[0, 18], [40, 19], [62, 15], [95, 11], [135, 6], [180, 5]])(d), th: (d, y, a) => 1.8 + 3.2 * crown(y) * sm((a / DEG + 30) / 60) * sm((150 - d) / 60), lump: 0.15 })),
     /* 10 an afro */ hair(g => hairCap(g, { line: pl([[0, 18], [50, 17], [75, 8], [180, 5]]), th: () => 6.5, seg: 32, rows: 16 }), () => strands((x, y) => s1(0.9 + hash(x >> 1, y >> 1, 1) * 0.14))),
     /* 11 a beanie with a turn-up and a bobble */ hair(g => { hairCap(g, { line: pl([[0, 18], [60, 17], [180, 16]]), th: (d, y) => y < 20 ? 2.4 : 1.7 }); g.ball(0, 27.2, 0, 3.2, 3.2, 3.2, [1.5 / HT, 0.76]); },
       () => { const t = new Tex(HT, HH, S1); t.box(0, 0, HT - 1, 19, (x) => s1(x % 2 ? 1.28 : 1.1)); return t; }),
   ];
   /* the hair that shows under a hat */
-  const under = hair(g => hairCap(g, { line: pl([[0, 99], [70, 99], [78, 12], [180, 8]]), th: () => 0.7, top: 17.5 }));
+  const under = hair(g => hairCap(g, { line: pl([[0, 99], [70, 99], [78, 12], [110, 9], [150, 6], [180, 5]]), th: () => 0.7, top: 17.5 }));
 
   /* ---------------------------------------------------------------- the body. The torso is 26 tall: hips, a waist, a
      chest, and shoulders that slope up to the neck. Its texture is 64 round and 28 up (the top two rows are the
@@ -229,10 +239,10 @@ function makers(THREE) {
   const PRINT = ['.WWWW.', 'WWWWWW', 'AAAAAA', 'AAAAAA', 'AAAAAA', '.AAAA.', '.AAAA.'], SEVEN = ['11111', '00011', '00110', '00110', '01100', '01100', '01100'];
   /* colours: 1 the shirt, 2 its second colour, 3 skin.
      0 a tee with a print, 1 a collared shirt, 2 a hoodie, 3 stripes, 4 an open jacket, 5 a check shirt, 6 a jersey,
-     7 overalls, 8 a suit and tie */
+     7 overalls, 8 a suit and tie, 9 a dress */
   const torso = (kind) => () => {
-    const t = new Tex(TW, TR), tucked = ![2, 6, 8].includes(kind);
-    for (let x = 0; x < TW; x++) for (let y = 0; y < TR; y++) t.set(x, y, y >= 26 ? [3, 0.94] :
+    const t = new Tex(TW, TR), tucked = ![2, 6, 8, 9].includes(kind);
+    for (let x = 0; x < TW; x++) for (let y = 0; y < TR; y++) t.set(x, y, y >= 26 ? [3, y === 26 ? 0.84 : 0.94] :
       (y <= 1 && tucked) ? INK : kind === 3 ? (((y / 3) | 0) % 2 ? S1 : S2) : kind === 5 ? ((x % 5 === 2 && y % 5 === 3) ? s1(0.5) : (x % 5 === 2 || y % 5 === 3) ? S2 : S1) : S1);
     const F = (x0, y0, x1, y1, c) => t.box(22 + x0, y0, 22 + x1, y1, c), B = (x0, y0, x1, y1, c) => t.box(73 - x1, y0, 73 - x0, y1, c), R = (y0, y1, c) => t.box(0, y0, TW - 1, y1, c);
     const glyph = (rows, x, yTop, ink, P = F) => rows.forEach((r, i) => [...r].forEach((ch, j) => { if (ink[ch] !== undefined) P(x + j, yTop - i, x + j, yTop - i, ink[ch]); }));
@@ -261,6 +271,7 @@ function makers(THREE) {
       F(9, 14, 10, 23, S2); F(9, 23, 10, 23, s2(0.8)); F(9, 13, 9, 13, S2); F(9, 24, 10, 25, S3); F(8, 24, 8, 25, WHITE); F(11, 24, 11, 25, WHITE);
       F(9, 5, 10, 5, INK); F(9, 9, 10, 9, INK); F(14, 19, 15, 19, WHITE); F(2, 7, 5, 7, s1(0.75)); F(14, 7, 17, 7, s1(0.75));
     }
+    if (kind === 9) { F(7, 23, 12, 25, S3); F(8, 22, 11, 22, S3); F(6, 22, 6, 25, s1(0.85)); F(13, 22, 13, 25, s1(0.85)); R(1, 2, s1(0.78)); }
     return part(torsoGeo(), t);
   };
   /* the apron lies over the torso and hangs below it: a skirt, a bib, a pocket, straps and a tie round the waist */
@@ -283,26 +294,40 @@ function makers(THREE) {
   const rows = (y0, y1, f) => { const t = new Tex(16, y1 - y0 + 1); for (let y = y0; y <= y1; y++) for (let x = 0; x < 16; x++) t.set(x, y - y0, f(y, x)); return t; };
   const upperArm = (striped) => () => part(limb(-11, 2, y => 2.45 + 0.55 * sm((y + 11) / 10)), rows(-11, 2, y => y <= -7 ? S2 : striped ? (((3 - y) / 3) | 0) % 2 ? S3 : S1 : y === -6 ? s1(0.86) : S1));
   /* the forearm narrows to the wrist, then a round hand. Colours: 1 the sleeve (or skin), 2 skin, 3 the cuff */
+  const thumb = (g) => g.ball(0, -11.4, 2.5, 1, 1.5, 1.3, [0.5, 2.5 / 16], 6);
   const HAND_X = [1.9, 2.2, 2.2, 1.9, 1.4], HAND_Z = [2.3, 2.8, 2.8, 2.5, 1.8];
-  const foreArm = () => part(limb(-14, 1, y => y <= -10 ? HAND_X[-10 - y] : 2.15 + 0.6 * sm((y + 9) / 8), y => y <= -10 ? HAND_Z[-10 - y] : 2.15 + 0.6 * sm((y + 9) / 8)), rows(-14, 1, y => y <= -10 ? S2 : y <= -8 ? S3 : S1));
-  const thigh = () => part(limb(-13, -1, y => 3.4 + 0.75 * sm((y + 13) / 11)), solid(S1));
-  const shin = () => part(limb(-12, 1, y => y >= -4 ? 3.55 - 0.25 * sm((y + 4) / 5) : 2.6 + 0.95 * sm((y + 12) / 8)), rows(-12, 1, y => y === -12 ? s1(1.3) : S1));
+  const foreArm = () => part(thumb(limb(-14, 1, y => y <= -10 ? HAND_X[-10 - y] : 2.15 + 0.6 * sm((y + 9) / 8), y => y <= -10 ? HAND_Z[-10 - y] : 2.15 + 0.6 * sm((y + 9) / 8))), rows(-14, 1, y => y <= -10 ? S2 : y <= -8 ? S3 : S1));
+  /* LEGS. Colours: 1 the trousers, 2 skin (shorts), or 1 skin and 2 the sock (a bare shin) */
+  const thighGeo = () => limb(-13, -1, y => 3.4 + 0.75 * sm((y + 13) / 11)), shinGeo = () => limb(-12, 1, y => y >= -4 ? 3.55 - 0.25 * sm((y + 4) / 5) : 2.6 + 0.95 * sm((y + 12) / 8));
+  const thigh = () => part(thighGeo(), solid(S1));
+  const thighShort = () => part(thighGeo(), rows(-13, -1, y => y <= -9 ? S2 : y === -8 ? s1(0.82) : S1));
+  const shin = () => part(shinGeo(), rows(-12, 1, y => y === -12 ? s1(0.85) : S1));
+  const shinCuff = () => part(shinGeo(), rows(-12, 1, y => y <= -11 ? s1(1.4) : y === -10 ? s1(0.8) : S1));
+  const shinBare = () => part(shinGeo(), rows(-12, 1, y => y <= -10 ? S2 : S1));
+  /* a skirt hangs from the hips and flares */
+  const skirt = () => { const t = new Tex(32, 12); for (let x = 0; x < 32; x++) for (let y = 0; y < 12; y++) t.set(x, y, y === 0 ? s1(0.8) : y >= 10 ? s1(0.86) : x % 4 === 0 ? s1(0.9) : S1); return part(new Geo().loft([{ y: -9, rx: 10.6, rz: 7.8, p: 2.2 }, { y: -6, rx: 10.2, rz: 7.3, p: 2.2 }, { y: -2, rx: 9.2, rz: 6.2, p: 2.3 }, { y: 1.5, rx: 8.4, rz: 5.2, p: 2.4 }], 24, 0, 1), t); };
   /* a trainer: a pale sole, a toe cap, laces, a heel tab */
-  const shoe = () => {
+  /* 0 a trainer, 1 a boot, 2 a smart shoe */
+  const shoe = (kind) => () => {
     const t = new Tex(32, 6);
-    for (let x = 0; x < 32; x++) for (let y = 0; y < 6; y++) { const front = Math.abs(x - 15.5); t.set(x, y, y === 0 ? CREAM : (y <= 2 && front < 5) ? s1(1.2) : (y >= 3 && y <= 4 && front < 2.5) ? WHITE : (y >= 4 && front > 13) ? s1(1.3) : S1); }
+    for (let x = 0; x < 32; x++) for (let y = 0; y < 6; y++) {
+      const front = Math.abs(x - 15.5);
+      t.set(x, y, kind === 0 ? (y === 0 ? CREAM : (y <= 2 && front < 5) ? s1(1.2) : (y >= 3 && y <= 4 && front < 2.5) ? WHITE : (y >= 4 && front > 13) ? s1(1.3) : S1)
+        : kind === 1 ? (y === 0 ? 0x1c1614 : y === 1 ? s1(0.7) : (y >= 3 && front < 2.5) ? (y % 2 ? s1(1.5) : s1(0.7)) : y === 5 ? s1(1.25) : S1)
+        : (y === 0 ? 0x161210 : (y === 2 && front < 4) ? s1(1.6) : (y >= 3 && front < 2.5) ? s1(0.7) : S1));
+    }
     return part(new Geo().loft([{ y: -6, rx: 3.6, rz: 7.2, cz: 2, p: 2.5 }, { y: -5, rx: 3.8, rz: 7.4, cz: 2, p: 2.5 }, { y: -4, rx: 3.7, rz: 7.2, cz: 2, p: 2.5 }, { y: -3, rx: 3.4, rz: 6.2, cz: 1.4, p: 2.4 }, { y: -2, rx: 3.1, rz: 4.6, cz: 0.2, p: 2.2 }, { y: -0.5, rx: 2.8, rz: 3.4, cz: -0.4, p: 2 }], 16, 0, 1), t);
   };
 
   const M = {
-    head, brow: brows, cheeks: () => cheeks(false), cheeksBig: () => cheeks(true), beard, stache, glasses, under, apron, pelvis,
-    upperArm: upperArm(false), upperArmStripe: upperArm(true), foreArm, thigh, shin, shoe,
+    head, brow: () => brows(false), brow1: () => brows(true), freckles, eyesL0: () => lashes(0), eyesL1: () => lashes(1), cheeks: () => cheeks(false), cheeksBig: () => cheeks(true), beard, stache, glasses: glasses(0), glassesRound: glasses(1), shades: glasses(2), under, apron, pelvis, skirt,
+    upperArm: upperArm(false), upperArmStripe: upperArm(true), foreArm, thigh, thighShort, shin, shinCuff, shinBare, shoe: shoe(0), shoeBoot: shoe(1), shoeSmart: shoe(2),
   };
   EYES.forEach((_, i) => { M['eyes' + i] = () => eyes(i); }); [0, 1, 2, 3].forEach(i => { M['mouth' + i] = () => mouth(i); });
-  HAIR.forEach((f, i) => { M['hair' + i] = f; }); for (let i = 0; i < 9; i++) M['torso' + i] = torso(i);
+  HAIR.forEach((f, i) => { M['hair' + i] = f; }); for (let i = 0; i < 10; i++) M['torso' + i] = torso(i);
   return M;
 }
-const HAIRS = 13, OUTFITS = 9;   // style 12 is shaved
+const HAIRS = 13, OUTFITS = 10;   // style 12 is shaved
 
 export function createPeople(THREE, scene, opt) {
   const { W, Zof, C, MAXF } = opt;
@@ -330,7 +355,7 @@ export function createPeople(THREE, scene, opt) {
   const CAST = { 'cast:head': () => moved(new THREE.SphereGeometry(0.27, 8, 6), 0.24), 'cast:body': () => moved(new THREE.CylinderGeometry(0.17, 0.16, 0.56, 8), 0.24), 'cast:limb': () => moved(new THREE.CylinderGeometry(0.07, 0.055, 0.27, 6), -0.13) };
   const unseen = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   /* how many of a part a full room needs */
-  const TWO = new Set(['upperArm', 'upperArmStripe', 'foreArm', 'thigh', 'shin', 'shoe']);
+  const TWO = new Set(['upperArm', 'upperArmStripe', 'foreArm', 'thigh', 'thighShort', 'shin', 'shinCuff', 'shinBare', 'shoe', 'shoeBoot', 'shoeSmart']);
   const counts = new Map(), meshes = new Map();
   /* a part is made the first time someone wears it */
   const mesh = (name) => {
@@ -367,8 +392,9 @@ export function createPeople(THREE, scene, opt) {
   const FLUSH = new THREE.Color(0xe2553f);
   const IRIS = [0x5a3a22, 0x3d6fb0, 0x4f8a4a, 0x8a6a3a, 0x3a2418, 0x6a7a8a, 0x5a3a22, 0x3a2418], TIES = [0xb23a3a, 0x2a4a8a, 0x1f6b3a, 0x8a6a2a];
   /* the outfits: 0 a tee with a print, 1 a collared shirt, 2 a hoodie, 3 stripes, 4 an open jacket, 5 a check shirt,
-     6 a jersey, 7 overalls, 8 a suit and tie */
-  const PATTERN = { plain: 0, collar: 1, check: 5, stripes: 3 }, LONG = new Set([2, 4, 5, 8]), SHORT = new Set([3, 6]);
+     6 a jersey, 7 overalls, 8 a suit and tie, 9 a dress */
+  const PATTERN = { plain: 0, collar: 1, check: 5, stripes: 3 }, LONG = new Set([2, 4, 5, 8]), SHORT = new Set([3, 6, 9]);
+  const DENIM = [0x3f68a8, 0x2f4f7f, 0x5a7fb5];
 
   /* ---------------------------------------------------------------- the skeleton, reused for everyone */
   const O = () => new THREE.Object3D();
@@ -428,10 +454,15 @@ export function createPeople(THREE, scene, opt) {
     const skin = opts.skin != null ? opts.skin : pick(C.skin, 6), hairC = opts.hairColor != null ? opts.hairColor : pick(C.hair, 9);
     const shoes = pick(C.shoes || [0x1a1a1a, 0x3a2a1c, 0xe8e4dc, 0x5a1a1a, 0xc23b3b, 0x2f5fa8], 25);
     const bald = opts.bald || hairStyle === 12, hat = HATS.has(hairStyle);
-    const outfit = opts.pattern != null ? (PATTERN[opts.pattern] || 0) : bit(5, OUTFITS);
+    let outfit = opts.outfit != null ? opts.outfit : opts.pattern != null ? (PATTERN[opts.pattern] || 0) : bit(5, OUTFITS);
     const shortSleeves = SHORT.has(outfit) ? true : LONG.has(outfit) ? false : opts.sleeves != null ? !opts.sleeves : bit(27, 3) !== 0;
     const whiskers = opts.face != null ? opts.face : SOFT.has(hairStyle) ? 'clean' : ['beard', 'stache', 'clean', 'clean', 'clean', 'beard', 'clean'][bit(15, 7)];
     const specs = opts.glasses != null ? opts.glasses : bit(11, 6) === 0;
+    /* a softer look: lashes, a finer brow, and the only ones a dress or a skirt is dealt to */
+    const femme = SOFT.has(hairStyle) && whiskers === 'clean';
+    if (outfit === 9 && !femme && opts.outfit == null) outfit = bit(7, 9);
+    /* 0 trousers, 1 jeans with a turn-up, 2 shorts, 3 a skirt */
+    const bottom = opts.bottom != null ? opts.bottom : outfit === 9 ? 3 : (opts.pants != null || outfit === 7 || outfit === 8) ? 0 : femme ? [0, 1, 2, 3, 3, 1][bit(9, 6)] : [0, 0, 1, 1, 2, 0][bit(9, 6)];
 
     rest();
     root.position.set(W(s.x), opts.lift || 0, Zof(s.y)); root.rotation.set(0, s.yaw, 0); root.scale.set(build, tall, Math.min(build, 1.05));
@@ -525,9 +556,10 @@ export function createPeople(THREE, scene, opt) {
     root.updateMatrixWorld(true);
 
     /* DRAW: every part into its instanced mesh, in this person's colours */
-    const light = lum(shirt) > 0.62, legs = outfit === 7 ? 0x3f68a8 : pants;
+    const light = lum(shirt) > 0.62, legs = outfit === 7 ? 0x3f68a8 : bottom === 1 ? DENIM[bit(2, DENIM.length)] : pants;
     const accent = outfit === 3 ? (light ? shade(shirt, 0.55) : CREAM) : outfit === 4 ? (bit(7, 2) ? CREAM : 0x2a2a30) : outfit === 5 ? shade(shirt, 0.68) : outfit === 6 ? (light ? shade(shirt, 0.5) : 0xf2c94c) : outfit === 7 ? legs : outfit === 8 ? TIES[bit(7, TIES.length)] : shade(shirt, light ? 0.82 : 1.25);
-    emit('pelvis', pelvisN, legs); emit('torso' + outfit, chest, shirt, accent, skin);
+    emit('pelvis', pelvisN, outfit === 9 ? shirt : legs); emit('torso' + outfit, chest, shirt, accent, skin);
+    if (bottom === 3) emit('skirt', pelvisN, outfit === 9 ? shirt : legs);
     /* a face that goes red with the drink, and bubbles over the head */
     const face = drunk > 0.15 ? col.setHex(skin).lerp(FLUSH, drunk * 0.38).getHex() : skin;
     emit('head', head, face); emit('cast:head', head); emit('cast:body', chest); emit(drunk >= 0.45 ? 'cheeksBig' : 'cheeks', head);
@@ -541,18 +573,21 @@ export function createPeople(THREE, scene, opt) {
         bubN.rotation.set(a, a * 0.7, 0); bubN.updateMatrixWorld(true); emit(bubbles, bubN);
       }
     }
-    emit('eyes' + eyes, head, IRIS[bit(19, IRIS.length)], face); emit('brow', browN, shade(hairC, 0.8)); emit('mouth' + mouth, head);
+    emit((femme && eyes < 2 ? 'eyesL' : 'eyes') + eyes, head, IRIS[bit(19, IRIS.length)], face); emit(femme || bit(6, 3) === 0 ? 'brow1' : 'brow', browN, shade(hairC, 0.8)); emit('mouth' + mouth, head);
+    if (bit(3, 7) === 0) emit('freckles', head, face);
     if (whiskers === 'beard') emit('beard', head, hairC); else if (whiskers === 'stache') emit('stache', head, hairC);
-    if (specs) emit('glasses', head);
+    if (specs) emit(opts.glasses != null ? 'glasses' : ['glasses', 'glassesRound', 'glasses', 'shades'][bit(8, 4)], head);
     if (hat) { emit('hair' + hairStyle, head, opts.capColor != null ? opts.capColor : hairStyle === 3 ? shirt : shade(pants, 1.5)); if (!opts.bald) emit('under', head, hairC); }
     else if (!bald) emit('hair' + hairStyle, head, hairC);
     if (opts.apron) emit('apron', chest, typeof opts.apronColor === 'string' ? parseInt(opts.apronColor.slice(1), 16) : opts.apronColor != null ? opts.apronColor : 0x1b1b1b);
-    const cuff = shade(shirt, light ? 0.82 : 1.25);
+    const cuff = shade(shirt, light ? 0.82 : 1.25), shoeKind = outfit === 8 ? 'shoeSmart' : ['shoe', 'shoe', 'shoeBoot', 'shoe', 'shoeSmart'][bit(4, 5)];
     for (const S of [L, Rt]) {
       emit(outfit === 3 ? 'upperArmStripe' : 'upperArm', S.up, shirt, shortSleeves ? skin : shirt, accent);
       emit('foreArm', S.el, shortSleeves ? skin : shirt, skin, shortSleeves ? skin : cuff);
       for (const n of [S.up, S.el, S.thigh, S.knee]) emit('cast:limb', n);
-      emit('thigh', S.thigh, legs); emit('shin', S.knee, legs); emit('shoe', S.ankle, shoes);
+      if (bottom === 3) emit('thigh', S.thigh, skin); else if (bottom === 2) emit('thighShort', S.thigh, legs, skin); else emit('thigh', S.thigh, legs);
+      if (bottom >= 2) emit('shinBare', S.knee, skin, CREAM); else emit(bottom === 1 ? 'shinCuff' : 'shin', S.knee, legs);
+      emit(shoeKind, S.ankle, shoeKind === 'shoeSmart' ? (bit(25, 2) ? 0x1a1a1a : 0x3a2a1c) : shoes);
     }
     Rt.hand.getWorldPosition(handW); L.hand.getWorldPosition(handLW); head.getWorldPosition(headW);
     return { hand: handW, handL: handLW, head: headW, sipping };
