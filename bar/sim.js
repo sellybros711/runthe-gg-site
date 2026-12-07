@@ -16,7 +16,7 @@
  * rename, and the hiring ones: advertise, hire, train, fire, and glasses. The page turns taps into commands; the bot turns the goal line
  * into them. */
 import { rngNext, rngRange, rngInt, mixSeed, dist, clamp, checksum } from './rng.js?v=1';
-import { buildMap, defaultLayout, seatsOf, canPlace, canHang, vibeOf } from './map.js?v=12';
+import { buildMap, defaultLayout, seatsOf, canPlace, canHang, vibeOf } from './map.js?v=14';
 
 /* WHAT PATRONS SAY. Picked by id and stage, never by the generator, so a line
    can change without moving a single draw. */
@@ -121,24 +121,52 @@ export function recipeOf(cfg, D) {
   const full = cfg.recipe.line * cfg.pour.full; let c = 0;
   return D.recipe.map(([ing, n]) => { c += n; return { ing, n, r: n / R, to: full * c / R }; });
 }
-/* how close a recipe came: the ratio's match, times how close the glass is to its line */
+/* how close a recipe came: the ratio's match, times how close the glass is to its line. `parts` is what went
+   in, [ingredient, amount] each. Anything that is not in the recipe counts against the ratio in full. */
 export function recipeScore(cfg, D, parts) {
   const rec = recipeOf(cfg, D); let A = 0;
-  for (const a of parts) A += a;
+  for (const a of parts) A += a[1];
   if (!rec || A <= 0) return { score: 0, ratio: 0, fill: 0 };
   let off = 0;
-  for (let i = 0; i < rec.length; i++) off += Math.abs((parts[i] || 0) / A - rec[i].r);
+  for (const r of rec) off += Math.abs(partOf(parts, r.ing) / A - r.r);
+  for (const a of parts) if (!rec.some(r => r.ing === a[0])) off += a[1] / A;
   const T = rec[rec.length - 1].to, ratio = Math.max(0, 1 - off), fill = Math.max(0, 1 - Math.abs(A - T) / T);
   return { score: ratio * fill, ratio, fill };
 }
+/* how much of one ingredient is in the glass so far */
+export const partOf = (parts, ing) => { let n = 0; for (const a of parts) if (a[0] === ing) n += a[1]; return n; };
+/* the recipe's next ingredient that is not in the glass yet, or null when they all are */
+export function nextIng(cfg, D, parts) { const rec = recipeOf(cfg, D); if (!rec) return null; const r = rec.find(r => partOf(parts, r.ing) <= 0); return r ? r.ing : null; }
 /* how much of the glass a hold pours each second: a recipe's ingredient, or the drink's own pour */
-export function pourRate(cfg, D, stage) { const rec = recipeOf(cfg, D); return rec ? cfg.ingredients[rec[Math.min(stage, rec.length - 1)].ing].rate : 1 / D.fillS; }
+export function pourRate(cfg, D, ing) { return D.recipe ? cfg.ingredients[ing].rate : 1 / D.fillS; }
+/* the level a hold of one ingredient should stop at: where the glass stands, plus what the recipe still wants
+   of it. Null for something the recipe does not take. */
+export function ingTarget(cfg, D, parts, ing, lvl) {
+  const rec = recipeOf(cfg, D), r = rec && rec.find(r => r.ing === ing); if (!r) return null;
+  return lvl + Math.max(0, rec[rec.length - 1].to * r.r - partOf(parts, ing));
+}
 /* the level the current hold should stop at */
 export function pourTarget(S, ctx) {
   const P = S.player, cfg = ctx.cfg; if (!P.at) return null;
-  const D = cfg.drinks[ctx.map.stations[P.at].drink], rec = recipeOf(cfg, D);
-  return rec ? rec[Math.min(P.stage, rec.length - 1)].to : (cfg.pour.good + cfg.pour.full) / 2;
+  const D = cfg.drinks[ctx.map.stations[P.at].drink];
+  if (!D.recipe) return (cfg.pour.good + cfg.pour.full) / 2;
+  const ing = P.pouring ? P.ing : nextIng(cfg, D, P.parts);
+  return ing ? ingTarget(cfg, D, P.parts, ing, P.pouring ? P.lvl0 : P.fill) : null;
 }
+
+/* THE STATIONS (config `menu.groups`; the owner, 2026-12-07: "each station should have a button, like taps,
+   Fridge, cocktail ... so then the user has to select which drink to pour or which ingredients to use").
+   A station is a group of lines. You walk to it, then pick what to pour there. */
+export function groupOf(cfg, line) { for (const g in cfg.menu.groups) if (cfg.menu.groups[g].lines.includes(line)) return g; return null; }
+export function groupLines(ctx, g) { return ctx.cfg.menu.groups[g].lines.filter(id => stationOpen(ctx, id)); }
+/* everything on hand at a recipe station: each ingredient its drinks take, in the order they come up */
+export function wellOf(ctx, g) {
+  const out = [];
+  for (const id of groupLines(ctx, g)) { const D = ctx.cfg.drinks[ctx.map.stations[id].drink]; for (const r of (D && D.recipe) || []) if (!out.includes(r[0])) out.push(r[0]); }
+  return out;
+}
+/* THE TRAY: how many drinks it carries, with the bigger trays bought (config `economy.upgrades`, `tray`) */
+export function traySize(cfg, built) { let n = cfg.player.tray; for (const id in cfg.economy.upgrades) if (built && built[id]) n += cfg.economy.upgrades[id].tray || 0; return n; }
 
 /* GLASSWARE (config `glasses`): the rack a drink goes out from, and how many a rack holds */
 const STEM = { rocks: 'rocks', tall: 'tall', mug: 'mug', martini: 'stem', coupe: 'stem', wine: 'stem' };
@@ -769,22 +797,22 @@ function targetOf(S, ctx, task) {
 function stopPour(S, ctx) {
   const P = S.player, cfg = ctx.cfg, po = cfg.pour, st = ctx.map.stations[P.at];
   P.pouring = false;
-  const f = P.fill, d = st.drink, D = cfg.drinks[d], rec = recipeOf(cfg, D);
+  const f = P.fill, d = st.drink, D = cfg.drinks[d];
   let q, label, grade, tm, short;
-  if (rec) {
-    /* A RECIPE: each hold pours one ingredient; letting go moves on to the next. Running over ends it. */
-    if (f >= po.over) { q = po.q.spilled; label = 'Ran over'; grade = 'spilled'; short = true; tm = po.tip.spilled; S.waste += 1; S.take -= po.wasteCost; }
-    else {
+  if (D.recipe) {
+    /* A RECIPE: each hold pours the ingredient you picked, as much as you hold for. It is not a drink until you
+       serve it (`mix`). Running over ends it. */
+    if (f < po.over) {
       const amt = f - P.lvl0;
       if (amt <= 0) return;
-      P.parts.push(amt); P.stage++;
-      if (P.stage < rec.length) { fx(S, 'pour1', P.x, P.y, 'Now the ' + cfg.ingredients[rec[P.stage].ing].name.toLowerCase() + '.', { q: 1 }); return; }
-      const R = cfg.recipe, sc = recipeScore(cfg, D, P.parts);
-      q = sc.score; short = q < R.good;
-      grade = q >= R.perfect ? 'perfect' : short ? 'short' : 'over';
-      label = (grade === 'perfect' ? 'Spot on. ' : short ? 'Off the recipe. ' : 'Close. ') + Math.round(q * 100) + '%';
-      tm = R.tip.min + (R.tip.max - R.tip.min) * clamp((q - R.tip.floor) / (1 - R.tip.floor), 0, 1);
+      const had = P.parts.find(a => a[0] === P.ing);
+      if (had) had[1] += amt; else P.parts.push([P.ing, amt]);
+      P.stage = P.parts.length;
+      const nx = nextIng(cfg, D, P.parts);
+      fx(S, 'pour1', P.x, P.y, nx ? 'Now the ' + cfg.ingredients[nx].name.toLowerCase() + '.' : 'All in. Serve it.', { q: 1 });
+      return;
     }
+    q = po.q.spilled; label = 'Ran over'; grade = 'spilled'; short = true; tm = po.tip.spilled; S.waste += 1; S.take -= po.wasteCost;
   } else {
     if (f < 0.15) { P.fill = 0; return; }
     if (f >= po.over) { q = po.q.spilled; label = 'Ran over'; S.waste += 1; S.take -= po.wasteCost; }
@@ -796,13 +824,26 @@ function stopPour(S, ctx) {
     grade = q >= po.q.perfect ? 'perfect' : q >= po.q.over ? 'over' : q >= po.q.short ? 'short' : q >= po.q.spilled ? 'spilled' : 'short';
     tm = po.tip[grade];
   }
+  plate(S, ctx, d, q, label, grade, tm, short);
+}
+/* a recipe served: scored on what went in the glass */
+function finishMix(S, ctx) {
+  const P = S.player, cfg = ctx.cfg, d = ctx.map.stations[P.at].drink, D = cfg.drinks[d];
+  const R = cfg.recipe, q = recipeScore(cfg, D, P.parts).score, short = q < R.good;
+  const grade = q >= R.perfect ? 'perfect' : short ? 'short' : 'over';
+  const label = (grade === 'perfect' ? 'Spot on. ' : short ? 'Off the recipe. ' : 'Close. ') + Math.round(q * 100) + '%';
+  plate(S, ctx, d, q, label, grade, R.tip.min + (R.tip.max - R.tip.min) * clamp((q - R.tip.floor) / (1 - R.tip.floor), 0, 1), short);
+}
+/* a finished drink goes on the tray */
+function plate(S, ctx, d, q, label, grade, tm, short) {
+  const P = S.player, cfg = ctx.cfg, po = cfg.pour, D = cfg.drinks[d], f = P.fill;
   if (grade === 'perfect') S.perfect++;
   /* the tip this drink will earn: its grade, and the streak of perfect pours behind it */
   S.streak = grade === 'perfect' ? S.streak + 1 : 0;
   S.bestStreak = Math.max(S.bestStreak, S.streak);
   if (grade === 'perfect') tm *= 1 + Math.min(po.tip.streakMax, (S.streak - 1) * po.tip.streakStep);
-  const parts = P.parts.slice();
-  P.stage = 0; P.parts = [];
+  const parts = P.parts.map(a => a.slice());
+  P.stage = 0; P.parts = []; P.ing = null;
   usedUp(S, D, d);
   S.stock += D.cost || 0;
   /* it goes out in the clean glass taken from its rack when the pour began */
@@ -810,10 +851,9 @@ function stopPour(S, ctx) {
   P.tray.push({ d, q, short, tm, g });
   P.lastPour = { d, f, q, label, tick: S.tick, streak: S.streak, tm, parts };
   P.fill = 0;
-  /* ANOTHER OF THE SAME (the owner, 2026-12-03): while someone else waits on this drink and the tray has room,
-     you stay at the tap for the next one. Any other move steps away. */
-  const owed = S.patrons.filter(p => p.seat >= 0 && p.state === 'want' && p.taken && p.want === d && !S.staff.some(V => covers(ctx, V, p))).length;
-  if (!(owed > P.tray.filter(c => c.d === d).length && P.tray.length < cfg.player.tray && (!g || S.clean[g] > 0))) P.at = null;
+  /* YOU STAY AT THE STATION (the owner, 2026-12-07: "you can pour as many fill your tray"). A full tray steps
+     you back; so does any other move. */
+  if (P.tray.length >= traySize(cfg, S.built)) P.at = null;
   fx(S, 'pour', P.x, P.y, label, { q, streak: S.streak, tm });
 }
 function arrive(S, ctx, task) {
@@ -836,7 +876,7 @@ function arrive(S, ctx, task) {
       fx(S, 'note', P.x, P.y, r.racked ? 'Racked ' + r.racked + ' clean glasses.' + (r.started ? ' Washer is running.' : '') : r.started ? 'Washer is running.' : r.dropped ? 'Empties in the bin.' : washerBusy(S) ? 'Still washing.' : 'Nothing to wash.');
       return;
     }
-    if (P.tray.length >= cfg.player.tray) { fx(S, 'note', P.x, P.y, 'Tray is full.'); return; }
+    if (P.tray.length >= traySize(cfg, S.built)) { fx(S, 'note', P.x, P.y, 'Tray is full.'); return; }
     if (id === 'sink') { P.tray.push({ d: 'water', q: 1, short: false }); return; }
     P.at = id; P.fill = 0; P.pouring = false; P.face = -1; P.stage = 0; P.parts = []; letGo(P);
     return;
@@ -947,7 +987,7 @@ function handOver(S, ctx, P, p) {
 export const EMPTIES = 'empties';
 function bus(S, ctx, P, i) {
   if (!S.mess[i]) return false;
-  if (P.tray.length + ctx.cfg.bus.slots > ctx.cfg.player.tray) { fx(S, 'note', P.x, P.y, 'Tray is full.'); return false; }
+  if (P.tray.length + ctx.cfg.bus.slots > traySize(ctx.cfg, S.built)) { fx(S, 'note', P.x, P.y, 'Tray is full.'); return false; }
   S.mess[i] = 0; S.bussed++;
   for (let k = 0; k < ctx.cfg.bus.slots; k++) P.tray.push({ d: EMPTIES, q: 0, short: false, gs: k ? [] : S.glassAt[i].splice(0) });
   return true;
@@ -1067,7 +1107,7 @@ function fireTickets(S, ctx) {
 }
 function atPass(S, ctx, P) {
   const cfg = ctx.cfg; let got = 0;
-  for (let i = 0; i < S.kitchen.length && P.tray.length < cfg.player.tray;) {
+  for (let i = 0; i < S.kitchen.length && P.tray.length < traySize(cfg, S.built);) {
     if (S.kitchen[i].ready) { P.tray.push({ d: S.kitchen[i].d, q: 1, short: false }); S.kitchen.splice(i, 1); got++; } else i++;
   }
   const fired = fireTickets(S, ctx);
@@ -1331,15 +1371,33 @@ function apply(S, ctx, c) {
       return true;
     }
     case 'pour': {
-      if (!P.at || P.pouring || P.tray.length >= cfg.player.tray) return false;
+      if (!P.at || P.pouring || P.tray.length >= traySize(cfg, S.built)) return false;
       const st = map.stations[P.at]; if (!st || !st.drink || st.drink === 'water') return false;
       const D = cfg.drinks[st.drink], g = glassFor(cfg, D);
       /* a drink needs a clean glass: none left in its rack and the pour does not start */
       if (!P.stage && g && !P.glass && S.clean[g] <= 0) return false;
-      if (!recipeOf(cfg, D) || !P.stage) { P.fill = 0; P.parts = []; P.stage = 0; }
+      /* a recipe pours the ingredient picked (with none named, the recipe's next one) */
+      let ing = null;
+      if (D.recipe) {
+        ing = a == null ? nextIng(cfg, D, P.parts) : String(a);
+        if (!ing || !wellOf(ctx, groupOf(cfg, P.at)).includes(ing)) return false;
+      }
+      if (!D.recipe || !P.stage) { P.fill = 0; P.parts = []; P.stage = 0; }
       if (g && !P.glass) { S.clean[g]--; P.glass = g; }
-      P.lvl0 = P.fill; P.pouring = true; return true;
+      P.ing = ing; P.lvl0 = P.fill; P.pouring = true; return true;
     }
+    /* pick another drink at the station you stand at: the next tap, the other bottle, the other recipe */
+    case 'line': {
+      if (!P.at || P.pouring || P.stage) return false;
+      const gr = groupOf(cfg, P.at), to = String(a);
+      if (!gr || to === P.at || groupOf(cfg, to) !== gr || !stationOpen(ctx, to)) return false;
+      letGo(P); P.at = to; P.fill = 0; P.x = map.stations[to].x; P.y = map.stations[to].y;
+      return true;
+    }
+    /* serve the recipe in the glass as it stands */
+    case 'mix': { if (!P.at || P.pouring || !P.parts.length) return false; finishMix(S, ctx); return true; }
+    /* step back from the station */
+    case 'leave': { if (!P.at || P.pouring) return false; P.at = null; P.fill = 0; P.stage = 0; P.parts = []; letGo(P); return true; }
     case 'stop': { if (!P.pouring) return false; stopPour(S, ctx); return true; }
     case 'dump': {
       if (!P.tray.length) return false;
@@ -1549,7 +1607,7 @@ export function step(S, ctx) {
     const d = cfg.drinks[ctx.map.stations[P.at].drink];
     /* past sloppy yourself, the pour surges and stalls */
     const wob = STAGE_N[stageOf(cfg, S.me.buzz)] >= STAGE_N.sloppy ? 1 + cfg.me.wobble * (tri(S.tick / 7) * 2 - 1) : 1;
-    P.fill += dt * pourRate(cfg, d, P.stage) * wob;
+    P.fill += dt * pourRate(cfg, d, P.ing) * wob;
     if (P.fill >= cfg.pour.over) stopPour(S, ctx);
   }
   for (const V of S.staff) { if (V.role === 'security') stepSecurity(S, ctx, V); else if (V.role === 'barback') stepBarback(S, ctx, V); else stepHire(S, ctx, V); }
@@ -1717,9 +1775,23 @@ export function goalOf(S, ctx) {
   }
   if (P.at) {
     const d = cfg.drinks[map.stations[P.at].drink];
-    const rec = recipeOf(cfg, d), stp = rec && rec[Math.min(P.stage, rec.length - 1)], nm = stp && cfg.ingredients[stp.ing].name.toLowerCase();
-    const what = rec ? (P.stage ? 'Now the ' + nm + '.' : 'Hold to pour the ' + nm + '.') : 'Hold to pour the ' + d.name + '.';
-    return { text: P.pouring ? (rec ? 'Let go at the ' + nm + ' line.' : 'Let go in the green.') : what, act: 'pour', key: 'pour:' + P.at + P.stage, target: pourTarget(S, ctx) };
+    if (P.pouring) return { text: d.recipe ? 'Let go at the ' + cfg.ingredients[P.ing].name.toLowerCase() + ' line.' : 'Let go in the green.', act: 'pour', key: 'pour:' + P.at + P.stage, target: pourTarget(S, ctx) };
+    if (P.stage) {
+      const nx = nextIng(cfg, d, P.parts);
+      if (!nx) return { text: (d.how === 'shake' ? 'Shake it and serve.' : d.how === 'stir' ? 'Stir it and serve.' : 'Serve it.'), act: 'mix', key: 'mix:' + P.at + S.tick };
+      return { text: 'Now the ' + cfg.ingredients[nx].name.toLowerCase() + '.', act: 'pour', ing: nx, key: 'pour:' + P.at + P.stage, target: pourTarget(S, ctx) };
+    }
+    /* what is still owed from this station: this drink first, then another of its lines, else step back */
+    const mine = (p) => p.seat >= 0 && p.state === 'want' && p.taken && !isFood(cfg, p.want) && STAGE_N[stageOf(cfg, p.buzz)] < STAGE_N.sloppy && !S.staff.some(V => covers(ctx, V, p));
+    const short = (dk) => S.patrons.filter(p => mine(p) && p.want === dk).length > P.tray.filter(c => c.d === dk).length;
+    const dry = (D) => { const k = glassFor(cfg, D); return !!k && S.clean[k] <= 0 && P.glass !== k; };
+    if (short(map.stations[P.at].drink) && !dry(d)) {
+      const nx = d.recipe ? nextIng(cfg, d, P.parts) : null;
+      return { text: d.recipe ? 'Pick the ' + cfg.ingredients[nx].name.toLowerCase() + '. Hold to pour.' : 'Hold to pour the ' + d.name + '.', act: 'pour', ing: nx, key: 'pour:' + P.at + P.stage, target: pourTarget(S, ctx) };
+    }
+    const gr = groupOf(cfg, P.at);
+    if (gr) for (const id of groupLines(ctx, gr)) { const dk = map.stations[id].drink; if (id !== P.at && short(dk) && !dry(cfg.drinks[dk])) return { text: 'Pick the ' + cfg.drinks[dk].name + '.', act: 'line', id, key: 'line:' + id + S.tick }; }
+    return { text: P.tray.length ? 'Step back. Take them out.' : 'Nothing to pour here. Step back.', act: 'leave', key: 'leave:' + S.tick };
   }
   /* a hire's part of the bar is theirs (drinks and tabs); food and rides are always yours */
   const hired = (p) => S.staff.some(V => covers(ctx, V, p));
@@ -1739,7 +1811,7 @@ export function goalOf(S, ctx) {
   const wants = seated.filter(p => p.state === 'want').sort(byPat);
   const ok = (p) => STAGE_N[stageOf(cfg, p.buzz)] < STAGE_N.sloppy;
   const ready = S.kitchen.find(k => k.ready);
-  const room = P.tray.length < cfg.player.tray;
+  const room = P.tray.length < traySize(cfg, S.built);
   const grab = () => ({ text: 'Order up! Grab the ' + cfg.drinks[ready.d].name + '.', ...st('pass') });
   /* what a patron should get from the tray: their order, or their plate, or a water */
   const owed = (w) => (isFood(cfg, w.want) ? w.want : ok(w) ? w.want : w.fired && P.tray.some(c => c.d === w.fired) ? w.fired : 'water');

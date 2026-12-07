@@ -168,7 +168,6 @@ body.pov .edgechip,body.after .edgechip{display:none!important}
 #hold.off{opacity:.45;filter:grayscale(1)}
 #hold{pointer-events:auto;border:0;width:112px;height:112px;border-radius:50%;background:radial-gradient(circle at 50% 35%,var(--amber2),var(--amberD));color:#2a1608;font:900 17px system-ui,sans-serif;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 10px 24px rgba(0,0,0,.5),0 0 0 6px rgba(255,191,92,.18);touch-action:none}
 #hold.down{transform:scale(.93);filter:brightness(1.12)}
-#stepBack{pointer-events:auto;border:0;border-radius:999px;padding:9px 16px;color:var(--ink);font:800 14px system-ui,sans-serif}
 body.pov #top .pill:not(:first-child){opacity:.75}
 body.pov #goal{display:none}
 .float.big{font-size:24px;font-weight:900;padding:10px 20px;border-radius:18px;text-align:center;animation-duration:1.6s}
@@ -794,6 +793,73 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
   #hSheet>.in{border-radius:19px;padding:10px 12px 10px}
   @keyframes hUp{from{transform:translateY(40px);opacity:0}}
 }
+/* THE POUR PANEL (the owner, 2026-12-07): pick the drink, pick each ingredient, hold, serve. On a tall screen the
+   picks sit over the button and the recipe under the title. On a wide one it is a panel down the right. */
+#pourTray{display:flex;justify-content:center;gap:5px;margin-top:6px}
+#pourTray .tslot{width:30px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:rgba(20,12,9,.5);box-shadow:inset 0 0 0 1.5px rgba(255,243,223,.28)}
+#pourTray .tslot.on{background:rgba(20,12,9,.8);box-shadow:inset 0 0 0 1.5px var(--amber2)}
+#pourTray .tslot svg{width:22px;height:22px}
+#picks,#well{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:min(96vw,520px);pointer-events:none}
+.pick,.ing{position:relative;pointer-events:auto;border:0;border-radius:14px;color:var(--ink);font:800 12px system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px;min-width:0;transition:transform .09s ease-out,box-shadow .12s}
+.pick{flex:1 1 0;max-width:150px;height:74px}
+.pick svg{width:38px;height:38px;flex:none}
+.ing{flex:0 0 calc(25% - 5px);height:60px;font-size:11px}
+.ing svg{width:30px;height:30px;flex:none}
+.tile small.sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pick span,.ing span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.1}
+.pick.on,.ing.on{box-shadow:0 0 0 3px var(--amber),var(--lift);background:rgba(70,40,18,.92)}
+.pick.off{opacity:.4}
+.pick:active,.ing:active{transform:scale(.95)}
+.pick .badge{position:absolute;right:-4px;top:-6px;font:900 12px system-ui,sans-serif;font-style:normal;background:var(--ok);color:#10301c;border-radius:999px;min-width:20px;padding:2px 6px}
+#well.nudge{animation:wellNudge .35s}
+@keyframes wellNudge{30%{transform:translateX(-6px)}70%{transform:translateX(6px)}}
+#recipeCard .rcT{flex:0 0 100%;text-align:center;font:900 13px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--amber2);text-shadow:0 1px 4px #000}
+#recipeCard span{position:relative;overflow:hidden}
+#recipeCard span svg{width:18px;height:18px;flex:none}
+#recipeCard span u{position:absolute;left:0;bottom:0;height:3px;background:var(--ok);text-decoration:none}
+#recipeCard span.done{opacity:1;text-decoration:none;border-color:var(--ok)}
+#recipeCard span.now{box-shadow:none;border-color:var(--warn)}
+#recipeCard span.bad{opacity:1;border-color:var(--bad);color:#ffd0d0}
+#pourRow{display:flex;align-items:center;justify-content:center;gap:14px;width:min(96vw,520px);pointer-events:none}
+#pourRow #stepBack,#mixBtn{flex:1 1 0;max-width:150px;min-height:48px;pointer-events:auto;border:0;border-radius:999px;padding:9px 12px;color:var(--ink);font:800 14px system-ui,sans-serif}
+#mixBtn.off{opacity:.4;pointer-events:none}
+#mixBtn.hot{background:var(--ok);color:#10301c;box-shadow:0 0 0 3px rgba(95,211,138,.35),var(--lift)}
+body.mixing #hold{width:92px;height:92px}
+body.pov #pour{bottom:calc(var(--sb) + 14px)}
+body.mixing .pick{height:50px;flex-direction:row;gap:6px}
+body.mixing .pick svg{width:30px;height:30px}
+body.mixing .ing{flex:0 0 calc(20% - 5px);height:62px;font-size:10.5px;padding:5px 2px}
+body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
+@media (prefers-reduced-motion:reduce){#well.nudge{animation:none}}
+@media (min-aspect-ratio:1/1){
+  #pour,body.pov #pour{left:auto;right:max(12px,env(safe-area-inset-right));top:calc(var(--st) + 66px);bottom:calc(var(--sb) + 56px);width:min(44vw,480px);justify-content:center;gap:10px;padding:14px;border-radius:24px;background:rgba(20,12,9,.72);box-shadow:inset 0 0 0 1px rgba(255,230,190,.1);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:auto}
+  #pourHead,#recipeCard{position:static;transform:none;width:100%}
+  #picks,#well,#pourRow{width:100%}
+}
+@media (min-width:1100px) and (min-height:700px){
+  #pour,body.pov #pour{width:min(40vw,560px);gap:16px;padding:22px}
+  #pourName{font-size:28px}#pourWait{font-size:15px}
+  #pourTray .tslot{width:40px;height:44px}#pourTray .tslot svg{width:30px;height:30px}
+  .pick{height:112px;max-width:none;font-size:16px;gap:6px}.pick svg{width:58px;height:58px}
+  body.mixing .pick{height:72px;font-size:16px}body.mixing .pick svg{width:44px;height:44px}
+  .ing,body.mixing .ing{height:92px;font-size:13.5px}.ing svg{width:44px;height:44px}
+  #recipeCard span{font-size:16px;padding:6px 14px}#recipeCard span svg{width:24px;height:24px}#recipeCard .rcT{font-size:15px}
+  #pourHint{font-size:17px;padding:8px 16px}
+  #hold,body.mixing #hold{width:140px;height:140px;font-size:21px}
+  #pourRow #stepBack,#mixBtn{min-height:60px;font-size:17px;max-width:190px}
+}
+@media (orientation:landscape) and (max-height:520px){
+  #pour,body.pov #pour{top:calc(var(--st) + 46px);bottom:calc(var(--sb) + 8px);gap:5px;padding:8px 10px;border-radius:18px;width:min(48vw,420px)}
+  #pourName{font-size:15px}#pourWait{display:none}
+  #pourTray{margin-top:2px}#pourTray .tslot{width:24px;height:26px}#pourTray .tslot svg{width:18px;height:18px}
+  .pick{height:48px;flex-direction:row;gap:5px;font-size:11px}.pick svg{width:28px;height:28px}
+  .ing,body.mixing .ing{flex:0 0 calc(25% - 5px);height:38px;flex-direction:row;gap:3px;font-size:10px;padding:3px}.ing svg{width:22px;height:22px}
+  body.mixing .pick{height:40px}
+  #recipeCard{gap:4px}#recipeCard span{font-size:11px;padding:2px 7px}#recipeCard .rcT{display:none}
+  #pourHint{font-size:11.500px;padding:3px 9px}
+  #hold,body.mixing #hold{width:64px;height:64px;font-size:13px}
+  #pourRow #stepBack,#mixBtn{min-height:40px;font-size:12.500px;padding:6px 8px}
+}
 </style>
 </head>
 <body>
@@ -808,12 +874,13 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
   <button id="menuBtn" class="glass" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
 </div>
 
-<div id="pour" aria-live="polite">
-  <div id="pourHead"><b id="pourName">Lager</b><span id="pourWait"></span><span id="pourTray"></span></div>
-  <div id="pourHint">Hold. Let go between the <i>green rings</i>.</div>
+<div id="pour">
+  <div id="pourHead"><b id="pourName">Taps</b><span id="pourWait"></span><span id="pourTray" aria-label="Your tray"></span></div>
+  <div id="picks" role="group" aria-label="What to pour"></div>
   <div id="recipeCard" style="display:none"></div>
-  <button id="hold" aria-label="Hold to pour">HOLD</button>
-  <button id="stepBack" class="glass">Step away</button>
+  <div id="well" role="group" aria-label="Ingredients" style="display:none"></div>
+  <div id="pourHint" aria-live="polite">Hold. Let go between the <i>green rings</i>.</div>
+  <div id="pourRow"><button id="stepBack" class="glass">Done</button><button id="hold" aria-label="Hold to pour">HOLD</button><button id="mixBtn" class="glass" style="display:none">Serve</button></div>
 </div>
 
 <div id="goal"><div id="goalText"></div></div>
@@ -989,6 +1056,6 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=59"></script>
+<script type="module" src="main.js?v=61"></script>
 </body>
 </html>

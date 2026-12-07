@@ -4,7 +4,7 @@
  * script, the tests and the browser check all play nights with it, which is
  * how "a new player gets through a night guided only by the goal line" is
  * held: if the goal line stops being enough, the bot fails first. */
-import { command, goalOf, fightMarker } from './sim.js?v=26';
+import { command, goalOf, fightMarker } from './sim.js?v=28';
 
 export function makeBot({ pourAt = null } = {}) {
   let key = null, since = 0;
@@ -13,11 +13,14 @@ export function makeBot({ pourAt = null } = {}) {
     if (g.act === 'pour') {
       /* a recipe stops at each ingredient's line; anything else at the start of the green */
       const D = ctx.cfg.drinks[ctx.map.stations[P.at].drink];
-      const stopAt = D.recipe ? g.target * (pourAt != null ? pourAt / ctx.cfg.pour.good : 1) : pourAt != null ? pourAt : ctx.cfg.pour.good;
-      if (!P.pouring) command(S, 'pour');
+      const stopAt = D.recipe ? P.lvl0 + (g.target - P.lvl0) * (pourAt != null ? pourAt / ctx.cfg.pour.good : 1) : pourAt != null ? pourAt : ctx.cfg.pour.good;
+      if (!P.pouring) { if (g.ing) command(S, 'pour', g.ing); else command(S, 'pour'); }
       else if (P.fill >= stopAt) command(S, 'stop');
       key = g.key; return;
     }
+    if (g.act === 'line') { if (key !== g.key) { key = g.key; command(S, 'line', g.id); } return; }
+    if (g.act === 'mix') { if (key !== g.key) { key = g.key; command(S, 'mix'); } return; }
+    if (g.act === 'leave') { if (key !== g.key) { key = g.key; command(S, 'leave'); } return; }
     if (g.act === 'lockup') { if (key !== 'lockup') { key = 'lockup'; command(S, 'lockup'); } return; }
     if (g.act === 'choose') { if (key !== g.key) { key = g.key; command(S, 'resolve', 'kick'); } return; }
     if (g.act === 'fight') { const T = ctx.cfg.trouble.fight, m = fightMarker(S, ctx.cfg); if (Math.abs(m - 0.5) < T.zone / 3) command(S, 'swing'); return; }

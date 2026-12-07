@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 23,
+  version: 24,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -96,6 +96,16 @@ export const CONFIG = Object.freeze({
     needs: { tap2: 'tap3', mix0: 'mixers', mix1: 'mixers', wine0: 'wine', wine1: 'wine', rocks0: 'shelf', rocks1: 'shelf', ck0: 'cocktails', ck1: 'cocktails' },
     family: { tap: 'beer', shot: 'shot', rail: 'mixed', wine: 'wine', rocks: 'rocks', shaker: 'cocktail' },
     flags: { gusFriend: 'Gus has to trust you' },
+    /* THE STATIONS (the owner, 2026-12-07): one button each. You walk to a station, then pick what to pour
+       there: a tap, a bottle, or a recipe and each thing that goes in it. */
+    groups: {
+      taps:      { name: 'Taps', lines: ['tap0', 'tap1', 'tap2'] },
+      cocktails: { name: 'Cocktails', lines: ['ck0', 'ck1'] },
+      shots:     { name: 'Shots', lines: ['shot'] },
+      rail:      { name: 'Mixers', lines: ['mix0', 'mix1'] },
+      shelf:     { name: 'Top shelf', lines: ['rocks0', 'rocks1'] },
+      fridge:    { name: 'Fridge', lines: ['wine0', 'wine1'] },
+    },
   },
   /* RECIPES (the owner, 2026-12-03: "drink recipes that you have to follow and the better you follow them
      (ratio of ingredients) the more you get tipped"). A mixed drink or cocktail is poured one ingredient at a
@@ -787,6 +797,10 @@ export const CONFIG = Object.freeze({
       /* more glasses in every rack, so the washer can wait (`glasses.more`) */
       glassware: { name: 'Extra glassware', blurb: 'Another rack of every glass. The washer can wait.', cost: 250, order: 10, pick: true, tags: {} },
       boards:    { name: 'Charcuterie boards', blurb: 'Meats, cheese and bread. The wine crowd orders them.', cost: 350, order: 9, chapter: 2, pick: true, tags: { wine: 2 }, unlock: { builds: ['kitchen', 'wine'], vibe: { wine: 0.2 } } },
+      /* BIGGER TRAYS (the owner, 2026-12-07: "upgrade your tray up to 6 drinks"): each carries one more (`tray`) */
+      tray4: { name: 'Bigger tray', blurb: 'Carries 4 drinks.', cost: 350, order: 11, pick: true, tray: 1, tags: {} },
+      tray5: { name: 'Server tray', blurb: 'Carries 5 drinks.', cost: 600, order: 12, pick: true, tray: 1, tags: {}, unlock: { built: 'tray4' } },
+      tray6: { name: 'Banquet tray', blurb: 'Carries 6 drinks.', cost: 900, order: 13, pick: true, tray: 1, tags: {}, unlock: { built: 'tray5' } },
     },
   },
 });

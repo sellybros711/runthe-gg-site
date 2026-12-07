@@ -14,12 +14,13 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=15';
+import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=17';
 import { createPeople } from './people.js?v=21';
-import { createPov } from './pov.js?v=37';
+import { createPov } from './pov.js?v=39';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite } from './look.js?v=2';
-import { buildMap, cellsOf, seatsOf } from './map.js?v=12';
+import { buildMap, cellsOf, seatsOf } from './map.js?v=14';
+import { ingTarget, traySize } from './sim.js?v=28';
 
 const TAU = Math.PI * 2;
 export const C = {
@@ -200,6 +201,12 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         b.box(0.12, 0.58, y - 0.32, y + 0.32, 0.95, 0.99, 0x3a3a3e);
         for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) for (let k = 0; k < 2; k++) m.cyl(0.24 + k * 0.2, y - 0.24 + i * 0.16, 0.045, 0.99 + r * 0.17, 1.13 + r * 0.17, 0xe8f2f6, 10);
         at = [0.35, y];
+      } else if (id === 'tray4' || id === 'tray5' || id === 'tray6') {
+        /* A BIGGER TRAY: each one bought is another on the stack on the back counter by the shots, a size up */
+        const n = id === 'tray4' ? 0 : id === 'tray5' ? 1 : 2, y = S.shot.y + 0.5;
+        b.cyl(0.36, y, 0.2 + n * 0.03, 0.95 + n * 0.035, 0.975 + n * 0.035, [0x2a2a2e, 0x7a4a22, 0x9a9ea4][n], 20);
+        b.cyl(0.36, y, 0.16 + n * 0.03, 0.975 + n * 0.035, 0.98 + n * 0.035, [0x3a3a40, 0x94602e, 0xc8ced4][n], 20);
+        at = [0.36, y];
       } else if (id === 'tv') {
         const x = map.pads.tv.x, y = 14.05;
         b.box(x - 0.95, x + 0.95, y - 0.12, y + 0.05, 1.9, 3.0, 0x111111);
@@ -311,7 +318,9 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       if (opts.carry.length === 1 && !opts.trayAlways) putGlass(h.x, h.y + 0.02, h.z, opts.carry[0], opts.fill);
       else {
         if (nt < 4) { const m = new THREE.Matrix4().makeTranslation(h.x, h.y + 0.04, h.z); P_.tray.setMatrixAt(nt++, m); }
-        opts.carry.forEach((d, k) => putGlass(h.x + (k - (opts.carry.length - 1) / 2) * 0.13, h.y + 0.13, h.z, d, 1));
+        /* up to three in a row; a bigger tray carries a second row behind */
+        const n = opts.carry.length, cols = n > 3 ? Math.ceil(n / 2) : n;
+        opts.carry.forEach((d, k) => { const row = k < cols ? 0 : 1, inRow = row ? n - cols : cols, c = row ? k - cols : k; putGlass(h.x + (c - (inRow - 1) / 2) * 0.12, h.y + 0.13, h.z + (n > 3 ? (row ? -0.065 : 0.065) : 0), d, 1); });
       }
     }
     return r;
@@ -610,8 +619,11 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       /* after a pour: the full glass shows for a moment, then slides onto the tray */
       const showing = time < povHold - 0.45 && !P.pouring, trayNow = P.tray.map(c => c.d);
       const ps = showing && P.lastPour ? P.lastPour.parts || [] : P.parts || [];
-      pov.update({ fill: P.fill, pouring: P.pouring, t: time, endFill: showing ? povEndFill : null, stage: showing ? ps.length : P.stage || 0, parts: ps,
-        rate: pd.recipe ? cfg.ingredients[pd.recipe[Math.min(P.stage || 0, pd.recipe.length - 1)][0]].rate : 1 / pd.fillS, tray: showing ? trayNow.slice(0, -1) : trayNow, guests: povGuests(S, povDrink) });
+      /* a recipe: the ingredient being poured, or the one picked on the panel, and the level its line sits at */
+      const ing = pd.recipe ? (P.pouring ? P.ing : ui && ui.ing) || null : null;
+      const target = ing && !showing ? ingTarget(cfg, pd, P.parts || [], ing, P.pouring ? P.lvl0 : P.fill) : null;
+      pov.update({ fill: P.fill, pouring: P.pouring, t: time, endFill: showing ? povEndFill : null, parts: ps, ing: showing ? null : ing, target,
+        rate: pd.recipe ? (ing ? cfg.ingredients[ing].rate : 0) : 1 / pd.fillS, tray: showing ? trayNow.slice(0, -1) : trayNow, traySize: traySize(cfg, S.built), guests: povGuests(S, povDrink) });
       renderer.render(pov.scene, pov.camera);
     } else {
       if (povBlend > 0) {
@@ -627,6 +639,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     draw, resize, project, unproject, dust,
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
     pov: () => povBlend,
+    /* the share of the screen the pour panel leaves free, [x0, y0, x1, y1] from 0 to 1 */
+    povFrame: (f) => pov.frame(f),
     /* A PHONE THAT CANNOT KEEP UP: no reflections, no clear coat, and fewer pixels. For good, this visit. */
     lite() { goLite(scene, pov.scene); renderer.setPixelRatio(Math.min(1.25, sharp)); resize(); },
     pan(dxPixels) { const worldPerPx = (halfView * 2) / (canvas.clientWidth || 1); pan = Math.max(-12, Math.min(12, pan - dxPixels * worldPerPx)); },

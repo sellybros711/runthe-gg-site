@@ -151,21 +151,39 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const goal = await page.evaluate(() => { const p = window.__bar.state().player.path; return p.length ? p[p.length - 1] : null; });
   ok(goal && Math.abs(goal[0] - 5.5) < 0.4 && Math.abs(goal[1] - 6.5) < 0.4, name + ': a floor tap did not walk there (' + JSON.stringify([from, goal]) + ')');
 
-  /* the pour, up close: the camera drops to the glass, the real button pours, letting go puts it on the tray */
-  await tap('.tile[aria-label="Lager tap"]');
+  /* THE STATION: one button for the taps. The camera drops to the glass, every beer on tap is a pick, the real
+     button pours the one picked, and you stay for the next until you step back. */
+  ok(await page.evaluate(() => !document.querySelector('.tile[aria-label="Lager tap"]') && document.querySelectorAll('.tile').length === 12), name + ': the rail is not one button a station');
+  await tap('.tile[aria-label="Taps"]');
   await page.waitForFunction(() => window.__bar.state().player.at === 'tap0' && window.__bar.pov() >= 1, null, { timeout: 15000, polling: 50 }).catch(() => {});
-  ok(await page.evaluate(() => window.__bar.pov() >= 1), name + ': the camera did not drop into the pour at the tap');
-  ok(await page.evaluate(() => document.getElementById('pour').classList.contains('on')), name + ': the HOLD button did not come up at the tap');
+  ok(await page.evaluate(() => window.__bar.pov() >= 1), name + ': the camera did not drop into the pour at the taps');
+  ok(await page.evaluate(() => document.getElementById('pour').classList.contains('on')), name + ': the HOLD button did not come up at the taps');
   ok(await page.evaluate(() => [...document.querySelectorAll('.tile')].every(t => t.style.display === 'none')), name + ': the station tiles stayed up over the close-up');
-  const hb = await (await page.$('#hold')).boundingBox();
-  await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await page.mouse.down();
-  await page.waitForFunction(g => window.__bar.state().player.fill >= g, await page.evaluate(() => window.__bar.ctx().cfg.pour.good), { timeout: 8000, polling: 20 }).catch(() => {});
-  await page.mouse.up();
-  await page.waitForFunction(() => window.__bar.state().player.tray.length > 0, null, { timeout: 5000, polling: 50 }).catch(() => {});
-  const carry = await page.evaluate(() => window.__bar.state().player.tray);
-  ok(carry.length === 1 && carry[0].d === 'lager', name + ': holding and letting go did not pour a Lager (' + JSON.stringify(carry) + ')');
+  await page.waitForTimeout(500);
+  const picks = await page.evaluate(() => [...document.querySelectorAll('#picks .pick')].map(b => b.getAttribute('aria-label') + (b.querySelector('svg') ? '' : ' (no picture)')));
+  ok(picks.join() === 'Lager,Amber', name + ': the taps do not show each beer on tap as a pick (' + picks.join() + ')');
+  /* the panel never covers the button or itself, and the picks are a thumb wide */
+  const lay = await page.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(), h = r('hold'), p = r('picks'), d = r('stepBack');
+    return { hold: h.bottom <= innerHeight && h.right <= innerWidth && h.top >= 0, picks: p.bottom <= h.top + 1 || p.right <= h.left || p.top >= h.bottom, done: d.right <= h.left + 1 || d.left >= h.right - 1 || d.bottom <= h.top || d.top >= h.bottom,
+      small: [...document.querySelectorAll('#picks .pick')].filter(b => b.offsetWidth < 44 || b.offsetHeight < 40).length }; });
+  ok(lay.hold && lay.picks && lay.done && !lay.small, name + ': the pour panel overlaps itself or runs off the screen (' + JSON.stringify(lay) + ')');
+  const pourOne = async () => {
+    const n = await page.evaluate(() => window.__bar.state().player.tray.length);
+    const hb = await (await page.$('#hold')).boundingBox();
+    await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await page.mouse.down();
+    await page.waitForFunction(g => window.__bar.state().player.fill >= g, await page.evaluate(() => window.__bar.ctx().cfg.pour.good), { timeout: 8000, polling: 20 }).catch(() => {});
+    await page.mouse.up();
+    await page.waitForFunction(n => window.__bar.state().player.tray.length > n, n, { timeout: 5000, polling: 50 }).catch(() => {});
+  };
+  await pourOne();
+  await tap('#picks .pick[aria-label="Amber"]', () => window.__bar.state().player.at === 'tap1');
+  await pourOne();
+  const carry = await page.evaluate(() => window.__bar.state().player.tray.map(c => c.d));
+  ok(carry.join() === 'lager,amber', name + ': picking a tap and holding did not pour a Lager then an Amber (' + carry.join() + ')');
+  ok(await page.evaluate(() => !!window.__bar.state().player.at && window.__bar.pov() >= 1), name + ': a pour stepped away from the taps with room on the tray');
+  await tap('#stepBack');
   await page.waitForFunction(() => window.__bar.pov() === 0, null, { timeout: 8000, polling: 100 }).catch(() => {});
-  ok(await page.evaluate(() => window.__bar.pov() === 0), name + ': the camera did not come back out of the pour');
+  ok(await page.evaluate(() => window.__bar.pov() === 0), name + ': Done did not step back out of the pour');
   ok(await page.evaluate(() => document.getElementById('tray').classList.contains('on')), name + ': the tray did not show what is in hand');
   await tap('#dumpBtn');
   await page.waitForFunction(() => window.__bar.state().player.tray.length === 0, null, { timeout: 5000 }).catch(() => {});
@@ -321,21 +339,30 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(await page.evaluate(() => /Happy hour/.test(document.getElementById('nightLabel').textContent)), name + ': happy hour did not show once it was on');
   ok(await page.evaluate(() => document.getElementById('eventChip').textContent === 'Playoff night' && /Thu/.test(document.getElementById('nightLabel').textContent)), name + ': a Chapter 2 Thursday did not bring the playoff night');
   ok(await page.evaluate(() => document.querySelector('.tile[aria-label="Kitchen"]').style.display !== 'none'), name + ': no kitchen tile with a kitchen');
-  await tap('.tile[aria-label="Rum and Cola"]');
+  await tap('.tile[aria-label="Mixers"]');
   await page.waitForFunction(() => window.__bar.state().player.at === 'mix0' && window.__bar.pov() >= 1, null, { timeout: 15000, polling: 50 }).catch(() => {});
-  const good = await page.evaluate(() => window.__bar.ctx().cfg.pour.good);
-  for (const stage of [0, 1]) {
+  await page.waitForTimeout(500);
+  /* (the cola stops a little short of its line: a slow runner lets go late, and running over ends the drink) */
+  /* a recipe is crafted: every ingredient at the station is there to pick, the recipe says how much of each */
+  const well = await page.evaluate(() => [...document.querySelectorAll('#well .ing')].map(b => b.dataset.ing + (b.querySelector('svg') ? '' : ' (no picture)')));
+  ok(well.join() === 'rum,cola,vodka,soda', name + ': the rail does not show every ingredient on hand (' + well.join() + ')');
+  ok(await page.evaluate(() => /Rum/.test(document.getElementById('recipeCard').textContent) && /Cola/.test(document.getElementById('recipeCard').textContent)), name + ': no recipe card at the rail');
+  const lines = await page.evaluate(() => { const c = window.__bar.ctx().cfg, full = c.recipe.line * c.pour.full; return { rum: full / 4, cola: full }; });
+  for (const ing of ['rum', 'cola']) {
+    await tap('#well .ing[data-ing="' + ing + '"]', (i) => document.querySelector('#well .ing[data-ing="' + i + '"]').classList.contains('on'), ing);
     const hb2 = await (await page.$('#hold')).boundingBox();
     await page.mouse.move(hb2.x + hb2.width / 2, hb2.y + hb2.height / 2); await page.mouse.down();
-    await page.waitForFunction(g => window.__bar.state().player.fill >= g, good, { timeout: 8000, polling: 20 }).catch(() => {});
+    await page.waitForFunction(g => window.__bar.state().player.fill >= g, lines[ing] - (ing === 'cola' ? 0.1 : 0.02), { timeout: 8000, polling: 20 }).catch(() => {});
     await page.mouse.up();
-    if (!stage) {
+    if (ing === 'rum') {
       await page.waitForFunction(() => window.__bar.state().player.stage === 1, null, { timeout: 5000, polling: 50 }).catch(() => {});
-      ok(await page.evaluate(() => /cola/i.test(document.getElementById('pourHint').textContent)), name + ': after the rum, the hint did not ask for the cola');
+      ok(await page.evaluate(() => window.__bar.state().player.tray.length === 0), name + ': one ingredient served the drink by itself');
     }
   }
-  await page.waitForFunction(() => window.__bar.state().player.tray.some(c => c.d === 'rumcoke'), null, { timeout: 5000, polling: 50 }).catch(() => {});
-  ok(await page.evaluate(() => window.__bar.state().player.tray.some(c => c.d === 'rumcoke')), name + ': two holds at the speed rail did not make a rum and cola');
+  await tap('#mixBtn', () => window.__bar.state().player.tray.some(c => c.d === 'rumcoke'));
+  const made = await page.evaluate(() => window.__bar.state().player.tray.find(c => c.d === 'rumcoke'));
+  ok(made && made.q > 0.7, name + ': rum, then cola, then Serve did not make a good rum and cola (' + JSON.stringify(made) + ')');
+  await tap('#stepBack');
   /* TROUBLE: someone starts it; tap their bubble, choose Fight, two good swings, walk them out */
   await page.evaluate(() => { const S = window.__bar.state(); S.player.tray = []; });
   await page.waitForFunction(() => window.__bar.pov() === 0 && window.__bar.state().patrons.some(p => p.seat >= 0 && p.state !== 'in'), null, { timeout: 60000, polling: 100 }).catch(() => {});
