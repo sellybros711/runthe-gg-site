@@ -14,11 +14,11 @@
  * window.__bar is for the checks. */
 import { CONFIG, GAME } from './config.js?v=26';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=12';
-import { createSnap } from './snap.js?v=15';
+import { createSnap } from './snap.js?v=16';
 import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu } from './sim.js?v=26';
 import { makeBot } from './bot.js?v=24';
 import { createStore } from './store.js?v=18';
-import { createRenderer, wearOpts } from './render.js?v=41';
+import { createRenderer, wearOpts } from './render.js?v=42';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -144,7 +144,14 @@ const checklist = (list) => '<span class="needs">' + list.map(n => '<i class="' 
 
 const sound = createSound();
 const renderer = createRenderer($('view'), { cfg: CONFIG, upgrades: upgradeList(CONFIG) });
-addEventListener('resize', () => renderer.resize());
+/* tell the wide view what the HUD covers: the top bar, the stations when they are a column on the right, the goal line */
+function fitHud() {
+  const r = rail.getBoundingClientRect(), col = r.width > 0 && r.left > innerWidth * 0.5 && r.height > r.width, t = $('top').getBoundingClientRect();
+  renderer.front(document.body.classList.contains('decorating'));
+  renderer.inset(0, col ? Math.round(innerWidth - r.left + 6) : 0, Math.round(Math.max(0, t.bottom)), innerHeight < 520 ? 44 : 60);
+}
+addEventListener('resize', () => { renderer.resize(); fitHud(); });
+setInterval(fitHud, 300);
 
 /* ---------------------------------------------------------------- a night */
 let seen = 0;
@@ -1063,6 +1070,7 @@ function sendSteer() {
   let x = 0, y = 0;
   for (const k of held) { x += KEYS[k][0]; y += KEYS[k][1]; }
   x = Math.sign(x); y = Math.sign(y);
+  if (renderer.side()) [x, y] = [-y || 0, x];   // the wide view looks west: up the screen is toward the bar
   const key = x + ',' + y;
   if (key === steerSent) return;
   steerSent = key;
@@ -1186,13 +1194,13 @@ const HOME_LOOK = { at: [4.7, 10.3, 1.75], look: [1.3, 10.3, 0.2], fov: 56 };
 const HOME_PHONE = { at: [5.1, 10.3, 1.75], look: [1.3, 10.3, 0.5], fov: 62 }, HOME_WIDE = { at: [5.1, 10.3, 1.75], look: [1.3, 8.7, 0.95], fov: 50 };
 /* HOME_FULL: a part of the look that is below the bar top (a build, a top, legs, shoes, an apron) is picked out on
    the open floor, head to toe, seen from behind the bar where the light is, so you can see what you are choosing */
-const HOME_FULL = { at: [1.6, 10.3, 2.3], look: [6, 10.3, -0.45], fov: 60 }, HOME_FULL_WIDE = { at: [1.6, 10.3, 2.1], look: [6, 9, 0.75], fov: 42 }, FULL_AT = [6, 10.3, -Math.PI / 2];
+const HOME_FULL = { at: [1.6, 10.3, 2.3], look: [6, 10.3, -0.45], fov: 60 }, HOME_FULL_WIDE = { at: [1.5, 11.3, 2.0], look: [6, 11.9, 0.7], fov: 42 }, FULL_AT = [6, 10.3, -Math.PI / 2];
 const FULL_PARTS = { body: 1, shirt: 1, bottom: 1, shoes: 1, apron: 1 };
 let HOME_SHOT = null, HOME_AT = [1.3, 10.3, Math.PI / 2], homeFull = false;
 const esc = (t) => String(t == null ? '' : t).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 function homeUi() {
   if (!homeOn || !S) return null;
-  const wide = innerWidth >= 900 && innerWidth > innerHeight, full = !!(!HOME_SHOT && homeTab === 'you' && FULL_PARTS[wearPart]), at = full ? FULL_AT : HOME_AT;
+  const wide = innerWidth > innerHeight && (innerWidth >= 900 || innerHeight < 520), full = !!(!HOME_SHOT && homeTab === 'you' && FULL_PARTS[wearPart]), at = full ? FULL_AT : HOME_AT;
   const cut = homeCut || full !== homeFull; homeCut = false; homeFull = full;   // the two spots are a cut apart: nobody slides across the room
   return { cast: [{ key: full ? 'm-full' : 'm-home', x: at[0], y: at[1], yaw: at[2], mode: 'stand', look: ME_LOOK, wear: wearOpts(CONFIG, S.layout && S.layout.me) }], cam: HOME_SHOT || (full ? (wide ? HOME_FULL_WIDE : HOME_FULL) : wide ? HOME_WIDE : homeTab === 'you' ? HOME_LOOK : HOME_PHONE), lit: true, cut };
 }
@@ -1450,6 +1458,7 @@ if (window.RTG_AUTH && window.RTG_AUTH.onChange) {
 }
 
 window.__bar = {
+  wide: () => renderer.side(),
   visit: () => (vis ? vis.phase : null),
   state: () => S, bar: () => bar, ctx: () => ctx, info: () => renderer.info(), fps: () => fps, lite: () => wentLite, pov: () => renderer.pov(),
   project: (x, y, h) => { const o = {}; renderer.project(x, y, h, o); return o; },
