@@ -6069,14 +6069,27 @@ function overlaySeasonLaunch(screen){
         .ov.slov .s1btn{max-width:460px !important;font-size:20px !important;padding:17px !important}
         .ov.slov .sl-acts{max-width:460px} .ov.slov .sl-row{max-width:600px} .ov.slov .sl-acts.two .s1btn{font-size:17px !important;padding:15px 10px !important}
       }
+      /* a short laptop screen (1280x720, 1366x768): the two cards sit side by side and the top tightens, so Buy, the track,
+         Let's play and the box all fit without scrolling (the owner's call, 2026-12-05) */
+      @media(min-width:1000px) and (max-height:860px){
+        .ov.slov .sl-cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:920px;margin:0 auto 14px;align-items:stretch}
+        .ov.slov .sl-cards .s1card{max-width:none !important;margin:0 !important;padding:14px 18px !important}
+        .ov.slov .sl-cards .s1card .small{font-size:15px !important;line-height:1.5 !important}
+        .ov.slov .s1head{font-size:40px !important;margin:4px 0 4px !important}
+        .ov.slov .s1lede{font-size:18px !important;margin-bottom:6px !important}
+        .ov.slov .sl-fig .pxfigsm{height:86px !important}
+        .ov.slov .sl-th{width:46px;height:46px} .ov.slov .sl-row{margin:2px auto 10px}
+        .ov.slov .s1btn{padding:14px !important} .ov.slov .sl-acts.two .s1btn{padding:12px 10px !important}
+      }
     </style>
     <button class="btn ghost x" style="width:auto;padding:8px 12px;font-size:14px">Close ✕</button>
     <div class="s1wrap">
     <div class="tag s1tag" style="color:${acc};border-color:${acc};margin:0 auto">${esc(L.tag||def.name)}</div>
     <h3 class="s1head" style="margin:14px 0 4px;font-size:30px">Season ${n} is here!</h3>
     <p class="lede s1lede" style="max-width:430px;margin:0 auto 10px;color:${LP.lede}">${esc(L.lede||'A new track is live.')}</p>
-    <div style="margin:0 auto 4px">${pxFigureHTML(passCapstoneLook(),120)}</div>
+    <div class="sl-fig" style="margin:0 auto 4px">${pxFigureHTML(passCapstoneLook(),120)}</div>
     <div class="sl-row">${thumbs}</div>
+    <div class="sl-cards">
     <div class="s1card" style="background:linear-gradient(160deg,rgba(${LP.glow},.18),rgba(${LP.glow2},.08));border:1px solid rgba(${LP.glow},.5);border-radius:14px;padding:13px 14px;max-width:430px;margin:0 auto 12px;text-align:left">
       <div class="small" style="color:#ffeedd;line-height:1.55">${PASS_TIERS} new tiers. <b style="color:${acc}">${all.length} season exclusives on the Pro lane</b>${cap?`, ending with the <b style="color:${acc}">${esc(cap.name)}</b>`:''}. The free lane pays out packs. None of the exclusives come back after Season ${n}.${ld?` <br>${esc(ld.name)} is live in the Pro Shop.`:''}</div>
     </div>
@@ -6089,6 +6102,7 @@ function overlaySeasonLaunch(screen){
       return `<div class="s1card" style="border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:11px 14px;max-width:430px;margin:0 auto 12px;text-align:left;background:rgba(255,255,255,.04)">
         <div style="font:900 10px/1 var(--body);letter-spacing:.16em;color:${acc};margin-bottom:7px">NEW THIS SEASON</div>
         ${li.map(x=>`<div class="small" style="color:#ffeedd;line-height:1.45;margin:4px 0">${x[0]} <b style="color:#fff">${x[1]}.</b> ${esc(x[2])}</div>`).join('')}</div>`; })()}
+    </div>
     ${offer?`<button class="btn s1btn s1buy sl-buy${passXmas()?' xmasbuy':' s1store'}" style="max-width:360px;margin:0 auto 8px">${passXmas()?XMAS_HOLLY:''}<span>Buy the Season ${n} Tour Pass · $${TOURPASS.usd.toFixed(2)}</span></button>`:''}
     <div class="sl-acts${offer?' two':''}"><button class="btn s1btn sl-track${offer?' ghost':' s1store'}">See the Season ${n} track ▸</button>
     <button class="btn ghost play s1btn">Let's play</button></div>

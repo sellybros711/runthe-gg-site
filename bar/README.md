@@ -157,33 +157,57 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 
 ## The people and the look (2026-12-01)
 
-- **People** (`people.js`): 3D pixel characters with a rendered feel, built in code from small cubes (the owner,
-  2026-12-05, from three references: "I want a 3d rendered look and feel"). One rig for everyone, drawn as instanced
-  meshes, so a full room is a few dozen draw calls. A cube is 2 cm (`U`). Each part is a little voxel model (`Vox`:
-  set cubes, `geo()` joins the outside faces). A cube's colour is fixed, or one of three the person brings (`slot` 1
-  to 3, say shirt, trim and skin), and one material (`voxMat`) picks it in the shader from the instance's colour,
-  `palB` and `palC`.
-  The body is a body: the torso (`inTorso`) has hips, a waist, a chest and sloping shoulders, the limbs (`tube`)
-  swell and taper, hands are round with a thumb, trainers have a sole. The head (`inHead`) is 26 by 24 by 24 cubes,
-  round with a jaw, and the same size for everyone. Hair and hats fill the gap round the head (`shell`), in strands
-  and tufts.
-  The rendered feel is light. A corner's normal leans away from the cubes round it (6 cubes each way), so a form
-  shades as one smooth surface, and a corner in a hollow is darkened (baked ambient occlusion). `geo()` joins two
-  faces only where their light matches, so a join never shows as a streak, and each quad runs a hair past its edge
-  so no crack shows. A part can say what it sits on (`on`: a head under hair, hides the faces between and shapes the
-  light), what it joins (`by`: the leg under a hip, shapes the light only), and can swell a touch over what it covers
-  (`puff`).
-  The face is pixels drawn just off the head: big eyes with a lash line, an iris, a pupil and a highlight (open,
-  heavy, shut, happy), four mouths, brows that lift, a nose, blush. Thirteen hairstyles, plus beards, a moustache and
-  glasses. Nine outfits (a tee with a print, collared shirt, hoodie, stripes, open jacket, check shirt, jersey,
-  overalls, a suit and tie), an apron, and trainers with laces.
-  A part is sculpted the first time someone wears it (`makers`, `GEO`), once a page, and shared by the room, the
-  portraits and the pour view. A person is about 14,000 triangles, so the shadow is thrown by a few plain shapes
-  instead (`cast:head`, `cast:body`, `cast:limb`). Build, height, hair, skin, eyes and clothes come from the `look`
-  number. The motion (stride by distance walked, sip, wave, cheer, drunk sway, hiccup, bubbles) is the rig's and did
-  not change.
+- **People** (`people.js`): smooth rounded bodies with the detail painted on in pixels, built in code (the owner,
+  2026-12-07: "Let's try smooth maybe that will look good"). One rig for everyone, drawn as instanced meshes, so a
+  full room is a few dozen draw calls. Nothing loads.
+  The shapes: every part is a `loft` (`Geo`): rings stacked up an axis, each with its own size and roundness, with
+  smooth normals. The torso has hips, a waist, a chest and sloping shoulders. Limbs swell and taper. An elbow or a
+  knee is a ball on the lower half of the limb, as wide as the limb and centred on the joint (`limb`, `end1: 1`).
+  The upper half stops flat at the joint with its rim tangent to that ball (`end0: 'cut'`, `rim`), so the two meet
+  in a smooth line however far it bends, and no two surfaces share a place. A neckline is painted by `neck` (half
+  widths by row, skin inside, a darker edge).
+  WEIGHT (the owner, 2026-12-07: "weight variance"): every body ring has a second, heavier shape (a belly out front,
+  wider hips, thicker limbs), stored on the mesh as `bulge`. The shader slides each point toward it by the person's
+  `fat` (about -0.3 lean to 1 heavy), so one mesh dresses every build. `BUILDS` maps the player's build (slim, medium,
+  broad, heavy) to a frame width and a weight; a guest's come from the look. The head is round with a jaw (`headR`, `headPt`), 26 by 24 by 24 units (`U`, 2 cm), the same size for
+  everyone. Hair is a cap that swells off the head from its hairline (`hairCap`: `line` is the hairline by angle,
+  `th` the thickness, `lump` breaks it into locks), plus balls for a bun, a ponytail, a bobble.
+  The detail: each part has a small texture painted in code (`Tex`), shown with hard pixel edges. A pixel is a fixed
+  colour, or one of three the person brings (`slot` 1 to 3, say shirt, trim and skin) times a shade. The alpha byte
+  carries which (0 clear, 64/128/192 a slot, 255 fixed), and one shader (`pixMat`) picks the colour from the
+  instance's `palA`, `palB` and `palC`. So a new shirt, collar or face is a few painted pixels, never a new shape.
+  The head's texture is 96 round and 24 up: `fx` puts a face column (0 to 25) on it. The torso's is 64 round and 28
+  up: `F` paints the front, `B` the back, `R` a ring.
+  The face is painted layers on patches that float just off the head (`headPatch`): eyes (open, heavy, shut, happy),
+  four mouths, brows that lift, blush, a beard, a moustache, glasses.
+  THE SET (2026-12-07, the owner: "a complete set of character assets that do not look in progress"): thirteen
+  hairstyles; fourteen tops, what people wear to a bar and none with a print (the owner, 2026-12-07: "I don't like
+  the beer shirts that the customers wear"): a plain tee, button-up, hoodie, striped tee, open jacket, flannel, team
+  jersey (the fans only), knit sweater, suit and tie, dress, polo, v-neck, tank top, blazer over a tee. A crowd is
+  dealt from `MIX`, so tees and shirts are common and a suit is rare; staff in an apron wear `WORK`. Four bottoms (trousers, jeans with a turn-up, shorts, a skirt); three shoes
+  (trainers, boots, smart shoes); three glasses (square, round, shades); two eye styles (plain, with lashes), two
+  brows, freckles; a beard and a moustache; an apron; a cap and a beanie. The look deals them. A softer look
+  (`femme`: a soft hairstyle and no beard) gets the lashes and is the only one dealt a dress or a skirt.
+  Eye colour is one of twelve in `IRIS` (browns the most common), or `opts.iris`.
+  `opts.outfit`, `opts.bottom`, `opts.shoe`, `opts.glasses` (a frame's name, or false) and `opts.body` force one.
+  The Look panel offers every piece (`wardrobe` in `config.js`, `wearOpts` in `render.js`): build, skin, hair, hair
+  colour, face, eyes, glasses, top, legs, shoes, apron. A bar saved before a part existed gets its first option
+  (`upgradeBar`).
+  A part is made the first time someone wears it (`makers`, `GEO`), once a page, and shared by the room, the
+  portraits and the pour view. The shadow is thrown by a few plain shapes (`cast:head`, `cast:body`, `cast:limb`),
+  because a layer with clear pixels would throw a solid one. Build, height, hair, skin, eyes and clothes come from
+  the `look` number. The motion (stride by distance walked, sip, wave, cheer, drunk sway, hiccup, bubbles) is the
+  rig's and did not change.
 - **The close-up has no hands or arms** (`pov.js`). The pint stands on the drip tray under the spout, the tap handle pulls itself and the bottle tips itself.
-- **The camera** comes lower on a wide screen (40 degrees, a phone stays at 47) so the room fills it.
+- **The camera.** A phone held upright looks down the room from the door (47 degrees) and follows you across it.
+  THE WIDE VIEW (the owner, 2026-12-07: "the bar scene should take up the width of the screen", and a phone turned
+  sideways "should also have a horizontal layout"): on any landscape screen (`side` in `render.js`, aspect 1.15 or
+  more) the camera stands on the customers' side and looks at the bar, so the room's 14 metres run across the screen
+  and the bar is the back of the picture. The east wall faces away and is not drawn. `fitHud` (`main.js`) tells the
+  renderer what the HUD covers (`inset`) and the room is fitted and centred in what is left (`setViewOffset`). The
+  arrow keys turn with it. Decorate uses the front view (`front`), because it hangs things on the east wall. A
+  sideways phone has its own HUD (the last `@media` block in `index.html`): a slim top bar, the stations in a column
+  on the right, the home and Decorate as side panels.
 - **Pop-ups** are dark pills and cards you can read over the room, and everything you tap gives a little.
 
 ## Server saves (2026-12-01)
@@ -306,3 +330,19 @@ node bar/test/check-browser.mjs           a whole night at 390x844 and 1440x900 
 
 A change to any module here is the edit, its `?v=` bump in every file that imports it, and
 `node scripts/check-cachebust.mjs --update`, in one commit. Bump `CONFIG.version` when a number changes.
+
+## Stations and the pour panel
+
+- The rail has one button a station (`RAIL` in `main.js`): Ice, Washer, Kitchen, Taps, Cocktails, Shots, Mixers, Water,
+  Top shelf, Fridge, Phone, Sign. A pouring station is a group of lines (`config.js` `menu.groups`); its button walks
+  you to the line most owed (`lineFor`) and counts the drinks still owed from it.
+- At a station the pour panel (`#pour`) shows the picks (every drink on that station's lines), and at a recipe
+  station the recipe card and the well (every ingredient those recipes take). Commands: `line` picks another drink,
+  `pour` holds (with the ingredient at a recipe station), `stop` lets go, `mix` serves a recipe, `leave` steps back.
+- A recipe's score is in `recipeScore`: `parts` is `[ingredient, amount]` in any order, and anything that is not in
+  the recipe counts against it. `ingTarget` is the level the picked ingredient's line sits at.
+- The panel sits over the button on a tall screen and down the right on a wide one. `fitHud` measures what it leaves
+  free and `pov.frame` stands the close-up camera back and slides the picture so the glass is in the middle of it.
+- `icons.js` draws every drink, dish, ingredient and station. A drink added to config with no picture falls back to
+  its glass in its colour.
+- The tray carries `traySize(cfg, built)`: 3, plus one for each of `tray4`, `tray5`, `tray6`.

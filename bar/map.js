@@ -25,7 +25,7 @@ export function defaultLayout() {
     nextUid: 3,
     name: 'The Corner Tap',
     /* you: what you wear behind the bar (the wardrobe in config.js) */
-    me: { body: 'medium', skin: 's2', hair: 'short', hairColor: 'brown', face: 'clean', shirt: 'white', apron: 'black' },
+    me: { body: 'medium', skin: 's2', hair: 'short', hairColor: 'brown', face: 'clean', eyes: 'brown', glasses: 'none', shirt: 'white', bottom: 'trousers', shoes: 'trainers', apron: 'black' },
   };
 }
 
@@ -100,7 +100,8 @@ export function buildMap(layout) {
     },
     stools, stoolX: 3.45, serveX: 1.85,
     pads: { tap3: { x: 1.4, y: 9.1 }, jukebox: { x: 7.0, y: 12.7 }, tv: { x: 5.0, y: 12.7 }, mixers: { x: 1.4, y: 6.95 }, kitchen: { x: 1.4, y: 12.95 },
-      shelf: { x: 1.4, y: 5.3 }, wine: { x: 1.4, y: 3.6 }, cocktails: { x: 1.4, y: 8.4 }, boards: { x: 1.4, y: 12.95 }, glassware: { x: 1.4, y: 11.55 } },
+      shelf: { x: 1.4, y: 5.3 }, wine: { x: 1.4, y: 3.6 }, cocktails: { x: 1.4, y: 8.4 }, boards: { x: 1.4, y: 12.95 }, glassware: { x: 1.4, y: 11.55 },
+      tray4: { x: 1.4, y: 7.7 }, tray5: { x: 1.4, y: 7.7 }, tray6: { x: 1.4, y: 7.7 } },
     /* the floor grid: cells are 1 m, (gx, gy) is a cell's south west corner */
     grid: [{ gx0: 4, gx1: W, gy0: 2, gy1: 12 }].concat(patio ? [{ gx0: W + 1, gx1: W + 4, gy0: 4, gy1: 13, patio: true }] : []),
     reserved: ['5,2'],                         // the way in from the door

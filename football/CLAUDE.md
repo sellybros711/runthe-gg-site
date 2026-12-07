@@ -118,7 +118,8 @@ all `node football/<path>`. Their probes are in `football/build/test/`.
   `fantasy-watchdog.yml` (hourly Tuesday from 9am, then every two hours to Thursday, dispatches
   the build if the week is not live), and the issue "Fantasy Challenge: the week did not open".
   A scheduled or watchdog run never rebuilds a week that is already live.
-- Pro buys drafts, never a price, a board or a score. One entry each.
+- Pro buys nothing in a prize contest: never a draft, a price, a board or a score. Three drafts
+  and one entry for everybody (the owner's call, 2026-12-05).
 
 **Accounts and money**
 

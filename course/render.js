@@ -24,7 +24,7 @@
  *
  * World x is east and y is north; three's X is x and Z is minus y. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { createLand, tiled } from './land.js?v=5';
+import { createLand, tiled } from './land.js?v=6';
 
 /* THE ART LOADS AFTER THE GAME HAS STARTED, NOT BESIDE IT. The model loader and the packs are
    1.6 MB between them. Fetched at boot they shared the line with the game's own files and pushed
@@ -706,7 +706,7 @@ export function createRenderer(canvas, map, cfg) {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 4).fill(1), 4));
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, vertexColors: true, toneMapped: false }));
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, vertexColors: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 }));   // in front of the painted paths (the turf is pulled forward too: a walk once ran over the Pro Shop's label)
     mesh.userData.fades = fades;
     return mesh;
   }
@@ -755,7 +755,7 @@ export function createRenderer(canvas, map, cfg) {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 4).fill(1), 4));
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, vertexColors: true, depthWrite: false, toneMapped: false }));
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, vertexColors: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7 }));   // a pad is on top of a path that crosses it, never under it
     mesh.userData.index = index; mesh.frustumCulled = false; mesh.renderOrder = 2;
     return mesh;
   }
@@ -781,6 +781,38 @@ export function createRenderer(canvas, map, cfg) {
     B.box(x, y, w, d, 0, 0.8, C.hedge, C.hedge2);
   }
   function bench(B, x, y) { B.box(x, y, 1.6, 0.5, 0.35, 0.1, C.wood); B.box(x, y + 0.25, 1.6, 0.1, 0.45, 0.5, C.wood); B.box(x - 0.65, y, 0.1, 0.4, 0, 0.35, C.dark); B.box(x + 0.65, y, 0.1, 0.4, 0, 0.35, C.dark); }
+  /* THE WALKS' KIT. A beam is a box between any two points (a rail, a signpost's arm), since a box is square to the map. */
+  function beam(B, x0, y0, x1, y1, yb, h, w, color, top) {
+    const l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / l * w / 2, ny = (x1 - x0) / l * w / 2, t = yb + h;
+    B.quad(x0 - nx, t, -(y0 - ny), x1 - nx, t, -(y1 - ny), x1 + nx, t, -(y1 + ny), x0 + nx, t, -(y0 + ny), top === undefined ? color : top);
+    B.quad(x0 - nx, yb, -(y0 - ny), x1 - nx, yb, -(y1 - ny), x1 - nx, t, -(y1 - ny), x0 - nx, t, -(y0 - ny), color);
+    B.quad(x0 + nx, yb, -(y0 + ny), x1 + nx, yb, -(y1 + ny), x1 + nx, t, -(y1 + ny), x0 + nx, t, -(y0 + ny), color);
+    B.quad(x1 - nx, yb, -(y1 - ny), x1 + nx, yb, -(y1 + ny), x1 + nx, t, -(y1 + ny), x1 - nx, t, -(y1 - ny), color);
+  }
+  /* a park bench with slats, arms and a back, facing the camera */
+  function parkBench(B, x, y) {
+    for (const k of [-0.16, 0, 0.16]) B.box(x, y + k, 1.7, 0.13, 0.42, 0.06, 0xb07a45, 0xc48a50);
+    for (const k of [0.62, 0.84]) B.box(x, y + 0.3, 1.7, 0.06, k, 0.16, 0xb07a45, 0xc48a50);
+    for (const sx of [-0.78, 0.78]) { B.box(x + sx, y + 0.3, 0.09, 0.09, 0, 1.02, C.dark); B.box(x + sx, y - 0.22, 0.09, 0.09, 0, 0.62, C.dark); B.box(x + sx, y + 0.04, 0.09, 0.6, 0.62, 0.06, C.dark); }
+  }
+  /* a lantern on a post: a collar, a glass box and a cap */
+  function lantern(B, x, y) {
+    B.cyl(x, y, 0.16, 0.12, 0, 0.3, C.dark, 6); B.cyl(x, y, 0.065, 0.055, 0.3, 2.1, C.dark, 5);
+    B.box(x, y, 0.4, 0.4, 2.4, 0.06, C.dark); B.box(x, y, 0.3, 0.3, 2.46, 0.36, C.glow); B.cyl(x, y, 0.3, 0.04, 2.82, 0.2, C.dark, 4);
+  }
+  /* a fingerpost where walks meet: one arm along each walk, the club's colour on its point */
+  function fingerpost(B, x, y, dirs) {
+    B.cyl(x, y, 0.3, 0.22, 0, 0.26, 0x9c8b6a, 6); B.cyl(x, y, 0.11, 0.095, 0.26, 2.5, 0xf7f5ee, 6); B.cyl(x, y, 0.18, 0.02, 2.76, 0.26, club, 6);
+    for (let i = 0; i < dirs.length && i < 3; i++) {
+      const [ux, uy] = dirs[i], yb = 2.3 - i * 0.42, x1 = x + ux * 1.15, y1 = y + uy * 1.15, px = -uy * 0.06, py = ux * 0.06;
+      beam(B, x + ux * 0.08, y + uy * 0.08, x1, y1, yb, 0.34, 0.12, 0xf7f5ee);
+      for (const sg of [-1, 1]) B.tri(x1 + px * sg, yb, -(y1 + py * sg), x1 + px * sg, yb + 0.34, -(y1 + py * sg), x1 + ux * 0.34 + px * sg, yb + 0.17, -(y1 + uy * 0.34 + py * sg), club);
+    }
+  }
+  /* a low light beside a walk */
+  function bollard(B, x, y) { B.cyl(x, y, 0.13, 0.11, 0, 0.46, 0xb07a45, 5); B.cyl(x, y, 0.15, 0.15, 0.46, 0.24, C.glow, 5); B.cyl(x, y, 0.2, 0.03, 0.7, 0.12, C.dark, 5); }
+  /* a tee marker: a ball on a peg, in the tee's colour */
+  function teeBall(B, x, y, c) { B.cyl(x, y, 0.07, 0.07, 0.05, 0.14, C.dark, 5); B.cyl(x, y, 0.13, 0.25, 0.19, 0.13, c, 8); B.cyl(x, y, 0.25, 0.25, 0.32, 0.1, c, 8); B.cyl(x, y, 0.25, 0.11, 0.42, 0.13, c, 8); }
   function lamp(B, x, y) { B.cyl(x, y, 0.09, 0.07, 0, 2.6, C.dark, 5); B.cyl(x, y, 0.28, 0.2, 2.6, 0.3, C.glow, 6); }
   /* THE PROP KIT: the small things an upgrade adds, one a level (the owner, 2026-11-30: "any time you upgrade
      something, even if it's small, there needs to be a clear visual element added to the course"). */
@@ -984,11 +1016,22 @@ export function createRenderer(canvas, map, cfg) {
     /* the rough is alive: clumps of longer grass, a few daisies and stones, kept off the holes, the paths' middle and the buildings */
     const nearHole = (x, y) => { for (const h of HOLES) for (let i = 1; i < h.line.length; i++) { const p0 = h.line[i - 1], p1 = h.line[i], vx = p1.x - p0.x, vy = p1.y - p0.y, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / (vx * vx + vy * vy))); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < d.fairwayHalf + 3.6) return true; } return false; };
     const blocked = (x, y) => Math.abs(x - map.clubhouse.x) < 9 && Math.abs(y - map.clubhouse.y) < 7 || Math.abs(x - 4) < 19 && Math.abs(y + 10) < 7.5 || Math.abs(x - map.entrance.x) < 3 && y < map.parking.y || Math.abs(x - map.parking.x) < 10 && Math.abs(y - map.parking.y) < 6.5 || nearHole(x, y);
-    for (let i = 0; i < 420; i++) {
+    /* and off every pad, the putting green and the walks, so nothing grows through a path or a price */
+    const NE = (netOf(ctx) || {}).edges || [], pgA = map.puttingGreen;
+    const onWalk = (x, y) => { for (const [p0, p1] of NE) { const vx = p1.x - p0.x, vy = p1.y - p0.y, l2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / l2)); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < 1.5) return true; } return false; };
+    const onSpot = (x, y) => { if (Math.hypot(x - pgA.x, y - pgA.y) < pgA.r + 1.6) return true; for (const set of [map.places, map.pads]) for (const k in set || {}) if (Math.hypot(x - set[k].x, y - set[k].y) < 3.4) return true; return false; };
+    for (let i = 0; i < 1500; i++) {
       const gx = b.x0 + hash(i * 3 + 11) * (b.x1 - b.x0), gy = map.road.y + 4 + hash(i * 3 + 12) * (b.y1 - map.road.y - 4);
-      if (blocked(gx, gy)) continue;
+      if (blocked(gx, gy) || onSpot(gx, gy) || onWalk(gx, gy)) continue;
       { let late = false; for (const k in map.late || {}) if (Math.hypot(gx - map.late[k].x, gy - map.late[k].y) < 7) late = true; if (late) continue; }
-      const kind = i % 9;
+      const kind = i < 420 ? i % 9 : 3;   // the first 420 as before; the rest are long grass, and one in eight of those a few wild flowers
+      if (i >= 420 && i % 8 === 0) { for (let k = 0; k < 3; k++) { const fx = gx + (hash(i + k * 7) - 0.5) * 1.2, fy = gy + (hash(i + k * 9) - 0.5) * 0.9, hh = 0.26 + hash(i + k) * 0.14;
+        B.tri(fx - 0.03, 0, -fy, fx + 0.03, 0, -fy, fx, hh, -fy, 0x4f9a3c); B.disc(fx, fy, 0.13, hh, [0xffffff, 0xffe066, 0xf2a0c8][(i + k) % 3], 5); } continue; }
+      /* LONG GRASS: a clump of blades standing out of the rough, darker at the root, so open ground has something on it */
+      if (kind === 3 && i >= 420) { const n = 5 + (i % 3), sc = 0.8 + hash(i * 5 + 3) * 0.8;
+        for (let k = 0; k < n; k++) { const ox = (hash(i * 7 + k) - 0.5) * 0.8 * sc, oy = (hash(i * 11 + k) - 0.5) * 0.5 * sc, hh = (0.4 + hash(i * 13 + k) * 0.55) * sc, w = 0.09 * sc, lean = (hash(i * 17 + k) - 0.5) * 0.5 * hh;
+          B.tri(gx + ox - w, 0, -(gy + oy), gx + ox + w, 0, -(gy + oy), gx + ox + lean, hh, -(gy + oy), [0x4f9a3c, 0x3f8433, 0x62ad48][k % 3]); }   // one blade is one triangle, facing the camera
+        continue; }
       if (kind === 0) { land.rock(O, gx, gy, i, 0.35 + hash(i) * 0.4); continue; }
       if (kind === 2) { land.bush(O, gx, gy, i, 0.55 + hash(i + 1) * 0.4); AO.push(gx, gy, 1.3, 0.2); continue; }
       if (kind === 1) { for (let k = 0; k < 4; k++) { const fx = gx + (hash(i + k * 7) - 0.5) * 1.4, fy = gy + (hash(i + k * 9) - 0.5) * 1.4; B.cyl(fx, fy, 0.03, 0.03, 0, 0.3, C.leaf, 4); B.cyl(fx, fy, 0.14, 0.14, 0.3, 0.05, k % 2 ? 0xffffff : 0xffe066, 6); } continue; }
@@ -1032,7 +1075,6 @@ export function createRenderer(canvas, map, cfg) {
     const net = netOf(ctx), legs = net ? net.edges.map(([a, c]) => [onGreen(a) ? trim(a, c) : a, onGreen(c) ? trim(c, a) : c]) : [];   // a path stops at a green's edge
     legs.push([map.waypoints.toTee[0], map.pads.cart_barn, map.snackShack], [map.waypoints.toTee[1], { x: map.puttingGreen.x - 5, y: map.puttingGreen.y - 1 }], [map.shopExit, { x: map.mowerPark.x + 2, y: map.mowerPark.y - 1 }]);
     /* (the paths are painted on the land, below, as curves) */
-
     /* a pond, for the look of it */
     for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, rx = POND.x + Math.cos(a) * (POND.r + 1.1), ry = POND.y + Math.sin(a) * (POND.r + 1.1); if (i % 3) land.rock(O, rx, ry, i + 30, 0.4 + hash(i) * 0.35, true); else for (let k = 0; k < 5; k++) B.cyl(rx + (hash(i + k) - 0.5) * 1.2, ry + (hash(i + k * 3) - 0.5) * 1.2, 0.05, 0.02, 0, 1.1 + hash(k + i) * 0.6, 0x6f8a3a, 3); }
 
@@ -1045,12 +1087,12 @@ export function createRenderer(canvas, map, cfg) {
         { let ti = 0; for (const z of h.hazards || []) if (z.type === 'trees') { ntree(z.x - 0.5, z.y, 700 + h.ord * 20 + ti++); ntree(z.x + 0.7, z.y + 0.6, 700 + h.ord * 20 + ti++); } }
         /* the tee markers, the pin and the hole's sign: a hole that opens overnight rises out of the ground in the morning */
         piece('open:' + h.ord, (B) => {
-          for (const sx of [-1, 1]) B.cyl(tee.x + sx * 0.9, tee.y + 0.5, 0.16, 0.16, 0.058, 0.22, TEES[ht], 6);
+          for (const sx of [-1, 1]) teeBall(B, tee.x + sx * 0.9, tee.y + 0.5, TEES[ht]);
           if (!place(['flag-red', 'flag-red', 'flag-blue', 'flag-green'][ht], gr.x, gr.y, 2.6, Math.PI)) {
             B.cyl(gr.x, gr.y, 0.05, 0.05, 0, 2.5, C.white, 5);
             B.tri(gr.x, 2.5, -gr.y, gr.x + 1.15, 2.18, -gr.y, gr.x, 1.86, -gr.y, FLAGS[ht]);
           }
-          B.cyl(tee.x - 2, tee.y + 0.2, 0.08, 0.08, 0, 1.1, C.wood, 5); B.box(tee.x - 2, tee.y + 0.2, 0.9, 0.12, 1.0, 0.6, C.roof);
+          for (const sx of [-0.5, 0.5]) B.cyl(tee.x - 2 + sx, tee.y + 0.2, 0.07, 0.07, 0, 1.5, 0x8a5a33, 5); B.box(tee.x - 2, tee.y + 0.2, 1.25, 0.1, 0.72, 0.62, 0xf2ead2); B.box(tee.x - 2, tee.y + 0.2, 1.35, 0.14, 1.34, 0.2, TEES[ht] === 0xf7f5ee ? club : TEES[ht]);   // the hole's board: cream, under a band of colour
         });
         /* EVERY LEVEL ADDS ONE THING: a yardage stake, a bench, a ball washer, flowers, a bin, shrubs by the green, a cooler,
            a stone, a flag (HOLE_PROPS). The sand comes with every third level, as before. */
@@ -1276,6 +1318,68 @@ export function createRenderer(canvas, map, cfg) {
 
     /* everything built stands on the land: each point rises with the ground under it (the buildings sit on flat ground) */
     for (let i = 0; i < B.p.length; i += 3) B.p[i + 1] += hAt(B.p[i], -B.p[i + 2]);
+    /* THE WALKS ARE DRESSED (the look, 2026-12-05): a fingerpost where walks meet, a bench and a bin on a long walk, a
+       run of post and rail fence, lanterns on the walks round the clubhouse. Only the walks in use get them: one that
+       leads to a closed hole stays bare, and its props rise with the hole. Everything stands beside the path as drawn
+       (the same curve the paint follows), off the fairways, the greens, the tees, the pads, the paving and the trees
+       (so this comes after everything else is placed). */
+    if (net) {
+      const JN = map.paths.nodes, isJ = new Set(Object.values(JN)), isOpen = new Set(), E = net.edges;
+      for (const ord of S.open) { const rh = ctx.route.holes[ord]; if (rh) { isOpen.add(rh.green); isOpen.add(rh.wait); } }
+      const live = E.map(([a, c]) => (isJ.has(a) || isOpen.has(a)) && (isJ.has(c) || isOpen.has(c)));
+      for (let again = true; again;) {                      // a junction left with one walk leads nowhere yet
+        again = false; const deg = new Map();
+        for (let i = 0; i < E.length; i++) if (live[i]) for (const q of E[i]) deg.set(q, (deg.get(q) || 0) + 1);
+        for (let i = 0; i < E.length; i++) if (live[i]) for (const q of E[i]) if (isJ.has(q) && q !== JN.gate && deg.get(q) < 2) { live[i] = false; again = true; }
+      }
+      const curves = legs.map((l, i) => land.spline(l, 1.0, 300 + i));
+      const pkA = map.parking, paved = (x, y) => Math.abs(x - 4) < 19 && Math.abs(y + 10) < 7.4 || Math.abs(x - pkA.x) < pkA.w / 2 + 3.5 && Math.abs(y - pkA.y) < pkA.d / 2 + 2.5 || Math.abs(x - map.clubhouse.x) < 9 && Math.abs(y - map.clubhouse.y) < 7;
+      const offPath = (x, y, r) => { for (const c of curves) for (const q of c) if (Math.abs(q.x - x) < r && Math.abs(q.y - y) < r && Math.hypot(q.x - x, q.y - y) < r) return false; return true; };
+      const offGolf = (x, y) => { for (const h of HOLES) { if (!S.open.includes(h.ord)) continue; const t0 = h.line[0], g0 = h.line[h.line.length - 1]; if (Math.hypot(x - t0.x, y - t0.y) < 4.6 || Math.hypot(x - g0.x, y - g0.y) < d.greenR + 2.2) return false;
+        for (let i = 1; i < h.line.length; i++) { const p0 = h.line[i - 1], p1 = h.line[i], vx = p1.x - p0.x, vy = p1.y - p0.y, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / (vx * vx + vy * vy))); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < d.fairwayHalf + 1.4) return false; }
+        for (const z of h.hazards || []) if (Math.hypot(x - z.x, y - z.y) < (z.r || 2) + 1.2) return false; } return true; };
+      const offLate = (x, y) => { for (const k in map.late || {}) if (Math.hypot(x - map.late[k].x, y - map.late[k].y) < 6.5) return false; for (const o of map.obstacles || []) if (Math.hypot(x - o.x, y - o.y) < 3) return false; return Math.hypot(x - POND.x, y - POND.y) > POND.r + 1.5; };
+      const nTrees = AO.length, offTree = (x, y) => { for (let i = 0; i < nTrees; i += 4) if (AO[i + 2] >= 2 && Math.hypot(x - AO[i] + 0.5, y - AO[i + 1] - 0.4) < 1.9) return false; return true; };   // every tree planted above has a shadow in AO
+      const free = (x, y, r) => !paved(x, y) && !onSpot(x, y) && offGolf(x, y) && offLate(x, y) && offPath(x, y, r) && offTree(x, y);
+      const taken = [], room = (x, y, r) => { for (let i = 0; i < taken.length; i += 2) if (Math.hypot(x - taken[i], y - taken[i + 1]) < r) return false; return true; };
+      const beside = (c, k, off) => { const a = c[Math.max(0, k - 1)], e = c[Math.min(c.length - 1, k + 1)], l = Math.hypot(e.x - a.x, e.y - a.y) || 1; return { x: c[k].x - (e.y - a.y) / l * off, y: c[k].y + (e.x - a.x) / l * off }; };
+      const home = q => q === JN.gate || q === JN.shop || q === JN.c1 || q === JN.j1 || q === JN.j2 || q === JN.h;
+      const key = (a, c) => Math.round(a.x) + ',' + Math.round(a.y) + ':' + Math.round(c.x) + ',' + Math.round(c.y);
+      /* fingerposts first: they choose their corner, the rest keeps clear of them */
+      const arms = new Map();
+      for (let i = 0; i < E.length; i++) if (live[i]) for (let e = 0; e < 2; e++) { const q = E[i][e], o = E[i][1 - e], c = curves[i], n = c.length, far = e ? c[Math.max(0, n - 4)] : c[Math.min(n - 1, 3)], l = Math.hypot(far.x - q.x, far.y - q.y) || 1; if (!arms.has(q)) arms.set(q, []); arms.get(q).push([(far.x - q.x) / l, (far.y - q.y) / l, o]); }
+      for (const [q, list] of arms) {
+        if (!isJ.has(q) || list.length < 3 && q !== JN.gate) continue;
+        const ang = list.map(v => Math.atan2(v[1], v[0])).sort((a, c) => a - c), gaps = [];
+        for (let i = 0; i < ang.length; i++) { const a0 = ang[i], a1 = i + 1 < ang.length ? ang[i + 1] : ang[0] + 6.2832; gaps.push([a1 - a0, (a0 + a1) / 2]); }
+        gaps.sort((a, c) => c[0] - a[0]);
+        let put = false;
+        for (const [, mid] of gaps) for (const r of [2.0, 2.6, 3.2]) { if (put) break; const x = q.x + Math.cos(mid) * r, y = q.y + Math.sin(mid) * r; if (!free(x, y, 1.3)) continue;
+          put = true;
+          taken.push(x, y); AO.push(x, y, 0.8, 0.22);
+          piece('walk:post:' + key(q, q), (B) => { fingerpost(B, x, y, list); for (let k = 0; k < 3; k++) { const a = k * 2.1 + q.x; B.cyl(x + Math.cos(a) * 0.5, y + Math.sin(a) * 0.5, 0.15, 0.04, 0.02, 0.24, FLOWERS[(k + Math.round(q.x)) % 5], 5); } }); }
+      }
+      for (let i = 0; i < E.length; i++) {
+        if (!live[i]) continue;
+        const c = curves[i], n = c.length, [ea, ec] = E[i], kk = key(ea, ec);
+        /* lanterns, on the walks you start the day on */
+        if (home(ea) && home(ec)) for (let k = 3, j = 0; k < n - 2; k += 6, j++) { const q = beside(c, k, j % 2 ? 1.45 : -1.45); if (!free(q.x, q.y, 1.0) || !room(q.x, q.y, 2)) continue; taken.push(q.x, q.y); AO.push(q.x, q.y, 0.7, 0.2); piece('walk:lamp:' + kk + ':' + j, (B) => lantern(B, q.x, q.y)); }
+        if (n < 12) continue;
+        /* a bench half way, on whichever side has room, and a bin by every other one */
+        let side = 0;
+        for (const sg of (i % 2 ? [1, -1] : [-1, 1])) { const q = beside(c, n >> 1, sg * 1.9); if (!free(q.x, q.y, 1.3) || !free(q.x - 0.8, q.y, 1.0) || !free(q.x + 0.8, q.y, 1.0) || !room(q.x, q.y, 3)) continue;
+          side = sg; taken.push(q.x, q.y); AO.push(q.x, q.y + 0.1, 1.3, 0.25);
+          piece('walk:bench:' + kk, (B) => { parkBench(B, q.x, q.y); if (i % 2 === 0 && free(q.x + 1.45, q.y, 0.9)) { B.cyl(q.x + 1.45, q.y, 0.24, 0.28, 0, 0.72, 0x2f5c3c, 8); B.cyl(q.x + 1.45, q.y, 0.3, 0.3, 0.72, 0.05, C.dark, 8); } });
+          break; }
+        /* a run of post and rail on a long walk, on the other side */
+        if (n >= 18) { const sg = side ? -side : 1, k0 = Math.round(n * 0.14), k1 = Math.round(n * 0.4), pts = [];
+          for (let k = k0; k <= k1; k += 2) { const q = beside(c, k, sg * 1.55); if (free(q.x, q.y, 1.1) && room(q.x, q.y, 1.6)) pts.push(q); else if (pts.length > 1) break; else pts.length = 0; }
+          if (pts.length > 2) piece('walk:rail:' + kk, (B) => { for (let k = 0; k < pts.length; k++) { B.cyl(pts[k].x, pts[k].y, 0.1, 0.09, 0, 0.92, 0x8a5a33, 5); if (k) for (const yb of [0.36, 0.68]) beam(B, pts[k - 1].x, pts[k - 1].y, pts[k].x, pts[k].y, yb, 0.11, 0.07, 0xb07a45, 0xc48a50); } }); for (const q of pts) taken.push(q.x, q.y); }
+        /* and low lights down the rest of it, one side then the other */
+        { const at = []; for (let k = 4, j = 0; k < n - 3; k += 8, j++) { const q = beside(c, k, (j + i) % 2 ? 1.25 : -1.25); if (free(q.x, q.y, 0.95) && room(q.x, q.y, 2.2)) { at.push(q); taken.push(q.x, q.y); } }
+          if (at.length) piece('walk:lights:' + kk, (B) => { for (const q of at) bollard(B, q.x, q.y); }); }
+      }
+    }
     world = tiled(THREE, B.p, null, B.c, worldMat); scene.add(world);   // in tiles: what the camera cannot see is skipped
     /* the new pieces: each its own group, pivoting at the middle of its foot, ready to rise */
     for (const a of anims) { scene.remove(a.g); a.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }

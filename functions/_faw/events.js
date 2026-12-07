@@ -31,7 +31,10 @@ export const EVENTS = Object.freeze({
   share: { kind: oneOf('video', 'line', 'run') },
   save: { kind: oneOf('play', 'card') },
   daily_open: { played: bool },
-  coach_open: { tool: oneOf('hub', 'studio', 'learn', 'books', 'test', 'print') }
+  coach_open: { tool: oneOf('hub', 'studio', 'learn', 'books', 'test', 'print') },
+  /* Stop the Push (2026-12-05): opening it, and each push's end */
+  push_open: {},
+  push_end: { stopped: bool, row: int(0, 10000), front: oneOf('gap', 'low', 'top'), grade: oneOf('great', 'good', 'late', 'offside'), look: oneOf('push', 'leap') }
 });
 
 /* { device, rows } to store, or null for anything that is not a well formed batch. */

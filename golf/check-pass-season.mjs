@@ -799,6 +799,12 @@ try {
         && /^See the Season 3 track/i.test(P.btns[1]) && /^Let's play$/i.test(P.btns[2]) && /^Don't show me this again$/.test(P.box || ''), { btns: P.btns, box: P.box });
       ok(`${who}: Buy is dressed for Christmas, not gold: white type, a deep green edge, a holly sprig, first and the biggest button`,
         P.gold.length === 0 && P.xmas && P.xmas.on && P.xmas.ink === 'rgb(255, 255, 255)' && P.xmas.edge === 'rgb(27, 106, 58)' && P.xmas.holly && P.xmas.big && P.xmas.first, { gold: P.gold, x: P.xmas });
+      if (who === 'free') {   // a 1280x720 laptop: Buy, the track, Let's play and the box all on the first screen (the owner's call, 2026-12-05)
+        const vp = page.viewportSize(); await page.setViewportSize({ width: 1280, height: 720 }); await page.waitForTimeout(150);
+        const F = await page.evaluate(() => { const o = document.querySelector('.ov.slov'), r = s => o.querySelector(s).getBoundingClientRect().bottom; return { vh: innerHeight, buy: r('.sl-buy'), play: r('.play'), box: r('.sl-off') }; });
+        ok(`${who}: on a 1280x720 laptop Buy, Let's play and the box are all on screen with no scrolling`, F.buy <= F.vh && F.play <= F.vh && F.box <= F.vh, F);
+        await page.setViewportSize(vp); await page.waitForTimeout(150);
+      }
       const tw = await E('lpTwinkle'); await page.emulateMedia({ reducedMotion: 'reduce' }); const still = await E('lpTwinkle'); await page.emulateMedia({ reducedMotion: 'no-preference' });
       ok(`${who}: its lights twinkle, and hold still under reduced motion`, tw === 'xmasTwinkle' && still === 'none', { tw, still });
       const C = await E('lpClose', false, 'play'); await settle();

@@ -11,8 +11,8 @@
  * Coordinates: the sim's x (west to east) and y (south to north) on the
  * floor; three's X = x - 4, Z = 7 - y, Y up. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { cellsOf } from './map.js?v=11';
-import { chrome, lacquer, handleGeometry } from './look.js?v=2';
+import { cellsOf } from './map.js?v=14';
+import { chrome, lacquer, handleGeometry, pixelSurface } from './look.js?v=3';
 
 export const W = (x) => x - 4, Zof = (y) => 7 - y;
 const TAU = Math.PI * 2;
@@ -80,6 +80,20 @@ export function tapTower(x, y, color, chromeMat) {
 export function canvasTex(w, h, draw, repeat) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
+  /* PIXEL ART (the owner, 2026-12-07: "Yes pixel"): every painted surface in the room (floor, walls, signs) is
+     shrunk to big pixels in a short palette and shown with hard edges, to match the people. Lettering (512 wide
+     and up) keeps more pixels so it still reads; tiny swatches are left alone. */
+  const K = w >= 512 ? 2 : w >= 128 ? 4 : 0;
+  if (K) {
+    const sw = Math.max(1, w / K | 0), sh = Math.max(1, h / K | 0), sm = document.createElement('canvas'); sm.width = sw; sm.height = sh;
+    const sg = sm.getContext('2d'); sg.imageSmoothingEnabled = true; sg.drawImage(c, 0, 0, sw, sh);
+    const d = sg.getImageData(0, 0, sw, sh), q = 20;
+    for (let i = 0; i < d.data.length; i += 4) for (let k = 0; k < 3; k++) d.data[i + k] = Math.min(255, Math.round(d.data[i + k] / q) * q);
+    sg.putImageData(d, 0, 0);
+    const t = new THREE.CanvasTexture(sm); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapLinearFilter; t.anisotropy = 4;
+    if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
+    return t;
+  }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
   return t;
@@ -147,9 +161,9 @@ const leopardTex = canvasTex(128, 128, (g, w, h) => { const r = grain(7); g.fill
 export function buildRoom(map, layout, cfg) {
   const group = new THREE.Group();
   const st = layout.styles, W8 = map.w;
-  const flat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.66, metalness: 0.05 });
+  const flat = pixelSurface(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.66, metalness: 0.05 }));
   const shiny = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.95 });
-  const varnish = lacquer({ vertexColors: true, roughness: 0.42 });
+  const varnish = pixelSurface(lacquer({ vertexColors: true, roughness: 0.42 }));
   const bottleGlass = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03, transparent: true, opacity: 0.9 });
   const chromeMat = chrome();
   const out = { group, mats: [flat, shiny, varnish, bottleGlass, chromeMat] };
@@ -385,7 +399,7 @@ export function buildDecor(map, layout, cfg, skip) {
     const def = cfg.items[it.id]; if (!def) continue;
     if (it.gx != null) drawFloorPiece(B, M, G, it, def); else drawWallPiece(B, M, G, map, it);
   }
-  const mats = [new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.95 }), new THREE.MeshBasicMaterial({ vertexColors: true })];
+  const mats = [pixelSurface(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 })), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.95 }), new THREE.MeshBasicMaterial({ vertexColors: true })];
   [B, M, G].forEach((b, i) => { if (!b.p.length) return; const m = b.mesh(mats[i]); m.castShadow = i < 2; m.receiveShadow = i === 0; group.add(m); });
   /* a few lights for pieces that make their own: the fire pit, the mirror ball, the arcade */
   for (const it of layout.items) {
@@ -405,7 +419,7 @@ export function buildPiece(map, it, cfg, ghostColor) {
   const group = new THREE.Group();
   const mats = ghostColor != null
     ? [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ color: ghostColor, transparent: true, opacity: 0.55, depthWrite: false }))
-    : [new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.95 }), new THREE.MeshBasicMaterial({ vertexColors: true })];
+    : [pixelSurface(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 })), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.95 }), new THREE.MeshBasicMaterial({ vertexColors: true })];
   [B, M, G].forEach((b, i) => { if (b.p.length) group.add(b.mesh(mats[i])); });
   return group;
 }

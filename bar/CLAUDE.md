@@ -39,21 +39,24 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   the amount of arms and hands in this view as much as we can"). The pint stands on the drip tray under the spout,
   the tap handle pulls itself, the bottle tips itself. The tray shows real
   glasses: a pint with its head, a shot, a tall glass with ice, the empties, a basket of food.
-- **The people are 3D pixel characters, built in code** (the owner, 2026-12-05: "Maybe we do 3d pixel characters
-  so we can add a lot more detail? These just look so clunky", then picked "This, but finer" and "People only for
-  now"). Everyone is built in `people.js` from small cubes: pixel eyes that blink, brows and a mouth that show what
-  they are doing, hair, beards, glasses, and clothes with detail (collars, buttons, pockets, laces). Only the
-  people are pixel: the room keeps the rendered look until the owner says otherwise. Nothing is a box (the owner,
-  2026-12-05: "I don't want them to have block heads. Or blocky bodies", "Round the limbs a bit more"): heads, bodies
-  and limbs are rounded forms sculpted from the cubes. They have a 3D rendered look and feel (the owner, 2026-12-05,
-  with three references: fine cubes, real body shapes, big eyes, chunky hair, soft studio light). The references are
-  a guide to style only: nothing is copied from them. Still true from before
+- **The people are smooth, with pixel detail painted on, built in code** (the owner, 2026-12-07: "Let's try smooth
+  maybe that will look good", after the characters built from cubes on 2026-12-05). Everyone is built in
+  `people.js`: smooth rounded bodies, and small pixel-art textures painted in code for the face, hair and clothes
+  (eyes that blink, brows and a mouth that show what they are doing, collars, buttons, laces). Nothing a guest wears has a print (the owner, 2026-12-07: "I don't like the beer shirts
+  that the customers wear"). This style is settled (2026-12-07: "This style is settled upon"). A new look is
+  painted pixels, never a new shape, so customization stays cheap. Nothing is a box (the owner, 2026-12-05: "I don't
+  want them to have block heads. Or blocky bodies", "Round the limbs a bit more"). They keep a 3D rendered look and
+  feel (2026-12-05). Still true from before
   (2026-12-03): "Every character in the game should be unique, and have the same head size". Friendly faces, never
   a wide stare (2026-12-04: "a little scary"). The look sets the build, height, hair, skin, eyes and clothes. The
   rig's joints make every pose. Nothing loads.
   A guest gets visibly drunk (the owner, 2026-12-04: "I also want the characters to get visibly drunk"): each stage
   adds flush, heavy lids, a lean, a hiccup, then bubbles over the head (`STAGE_DRUNK` in `render.js`, `opts.drunk`
   in `people.js`). Warm and funny, never cruel.
+- **The room is painted in big pixels** (the owner, 2026-12-07: "Yes pixel", of the room next to the pixel people). The
+  floor, walls and signs are shrunk to big pixels in a short palette with hard edges (`canvasTex` in `room.js`), and
+  furniture gets pixel boards painted in the shader (`pixelSurface` in `look.js`). Light, shadow, chrome and glass stay
+  rendered. A new painted surface goes through `canvasTex`; a new piece of furniture uses a `pixelSurface` material.
 - **What a thing needs is shown and enforced** (the owner, 2026-12-01). An event, big night or hire with
   a requirement lists it as a checklist, and the sim refuses it when one is missed. The bar's design
   (tags on every piece) sets its vibe, and the vibe sets the crowd.
@@ -107,7 +110,19 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   Wardrobe and the pub's name can change on the home before the ice is in (`wear`, `rename`), and those
   commands are kept (`store.addPre`) so the server's replay matches.
   You see yourself while you pick (the owner, 2026-12-04: "you can't see your character when customizing"): on a
-  phone the Look panel takes the lower half and the camera frames you above it (`HOME_LOOK`).
+  phone the Look panel takes the lower half and the camera frames you above it (`HOME_LOOK`). A part below the bar
+  top (build, top, legs, shoes, apron) is picked out on the open floor, head to toe (`HOME_FULL`).
+- **A wide screen is filled by the bar** (the owner, 2026-12-07: "I want the game to have a full screen desktop feel
+  to it, and the bar scene should take up the width of the screen. And if you play on a phone rotated sideways it
+  should also have a horizontal layout"). On a landscape screen the room runs across the screen with the bar at the
+  back. Every screen must work at 844x390 as well as 390x844 and 1440x900.
+- **One button a station, and you pick what to pour** (the owner, 2026-12-07: "Instead of each drink having a button, each
+  station should have a button, like taps, Fridge, cocktail ... so then the user has to select which drink to pour or
+  which ingredients to use", inspired by a pizzeria game where you build each order by hand). A station is a group of
+  lines (`menu.groups`). At the taps every beer on tap is a pick, and you pour until the tray is full or you step back.
+  At a recipe station you see every ingredient on hand (`wellOf`), pick each one, hold, then serve (`mix`): a wrong
+  ingredient costs the score. The tray grows with the bigger trays, up to 6 (`traySize`). Every drink, dish and
+  ingredient has its own picture in `icons.js` ("very clear and visually identifiable"): a new one gets a picture too.
 - **No guide opens by itself.** The goal line is part of the HUD. How it works is behind the menu.
 - **The name is Run The Pub** (the owner, 2026-12-03: "I want the game to be run the pub and I don't want to
   use bar tycoon"). Never "tycoon" in its name or copy. The place is a pub in player copy; the counter is still

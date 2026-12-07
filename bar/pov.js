@@ -12,9 +12,9 @@
  * Drawing only: the fill is the sim's (S.player.fill). This file is handed
  * the bar top's colour and the drinks; it imports nothing from the game. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { glow } from './room.js?v=14';
-import { studio, chrome as chromeOf, lacquer, handleGeometry, shine } from './look.js?v=2';
-import { createPeople } from './people.js?v=17';
+import { glow } from './room.js?v=18';
+import { studio, chrome as chromeOf, lacquer, handleGeometry, shine } from './look.js?v=3';
+import { createPeople } from './people.js?v=21';
 import { oneBottle, bottleFor, createBottleSet } from './bottles.js?v=1';
 
 /* THE RENDERED LOOK (the owner, 2026-12-02): this set is lit like the brand mark. Chrome, the lacquered bar
@@ -221,7 +221,8 @@ export function createPov(cfg, renderer, C) {
   const trayMat = new THREE.MeshStandardMaterial({ color: 0x3a3a3c, metalness: 0.95, roughness: 0.2 });
   const trayDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.035, 32), trayMat); trayDisc.position.y = 0.018; tray.add(trayDisc);
   const trayRim = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.02, 6, 40), trayMat); trayRim.rotation.x = Math.PI / 2; trayRim.position.y = 0.04; tray.add(trayRim);
-  const SLOTS = [[-0.24, 0.12], [0.24, 0.12], [0, -0.22]];
+  /* a spot for each drink the biggest tray carries; the rings show for as many as yours does (`traySize`) */
+  const SLOTS = [[-0.27, 0.14], [0, 0.14], [0.27, 0.14], [-0.27, -0.14], [0, -0.14], [0.27, -0.14]];
   const slotRing = SLOTS.map(([x, z]) => { const r = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.008, 6, 28), new THREE.MeshBasicMaterial({ color: 0xffcf7a, transparent: true, opacity: 0.6 })); r.rotation.x = Math.PI / 2; r.position.set(x, 0.045, z); tray.add(r); return r; });
   /* A DRINK ON THE TRAY, as it looks: a nonic pint with its head, a shot glass with its thick base, a tall
      glass with ice and a lime, a used glass with the foam's lace down the inside, a basket of food. Each is
@@ -341,7 +342,7 @@ export function createPov(cfg, renderer, C) {
     bubbles.userData.b = Array.from({ length: 36 }, (_, i) => ({ x: 0, y: (i / 36) * s.h, z: 0, v: 0.18 + rnd() * 0.3, a: rnd() * 6.28, r: rnd() }));
     glassG.add(bubbles);
     rings = [];
-    for (const m of [ringMat, ringMat, dimMat, dimMat, dimMat, overMat]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.008 / s.r1, 6, 40), m); ring.rotation.x = Math.PI / 2; glassG.add(ring); rings.push(ring); }
+    for (const m of [ringMat, ringMat, dimMat, dimMat, dimMat, overMat]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.008 / (s.r1 || 0.2), 6, 40), m); ring.rotation.x = Math.PI / 2; glassG.add(ring); rings.push(ring); }
   }
   /* where the drink starts in this glass, and how much of the glass a full pour fills */
   const floorOf = () => S0.from != null ? S0.from : 0.04;
@@ -373,7 +374,7 @@ export function createPov(cfg, renderer, C) {
     const shot = kind !== 'pint';
     tap.visible = !shot; bottleG.visible = shot; gunG.visible = false;
     /* the drink's own bottle: a wine in its green glass, a whiskey square, a recipe's first ingredient */
-    if (mixed) showBottle(recNow[0].ing, true); else if (shot) showBottle(drink, false);
+    if (!mixed && shot) showBottle(drink, false);
     bottle.visible = true; tin.visible = false;
     if (cube) cube.visible = D.kind !== 'rocks' || !!D.ice;
     pivotG.position.set(shot ? 0.05 : 0, 0.04, shot ? 0.15 : -0.1);
@@ -387,7 +388,7 @@ export function createPov(cfg, renderer, C) {
   let viaOn = false;
 
   function update(o) {
-    const { fill, pouring, t, endFill, stage, rate } = o;
+    const { fill, pouring, t, endFill, rate } = o;
     const dt = Math.min(0.05, Math.max(0.001, t - lastT || 0.016)); lastT = t;
     const D = cur ? cfg.drinks[cur] : null;
     /* SMOOTH THE FILL: the sim moves in ticks; between them, carry on at the pour's rate */
@@ -411,25 +412,32 @@ export function createPov(cfg, renderer, C) {
     const at = (k) => Math.min(S0.h - 0.01, fl + part(k) * usable());
     const ringAt = (r, y, on) => { r.visible = on; if (!on) return; r.position.y = y; const R = radiusAt(y) + 0.012; r.scale.set(R, R, 1); };
     if (mixed) {
-      const rec = recNow, st = Math.min(stage, rec.length - 1), done = endFill != null, ps = o.parts || [];
+      /* A RECIPE: what is in the glass is `parts` ([ingredient, amount]); `ing` is the one picked, `target` the
+         level its line sits at (null for something the recipe does not take) */
+      const rec = recNow, done = endFill != null, ps = o.parts || [], I = o.ing ? cfg.ingredients[o.ing] : null;
       /* the colour is the mix so far: each ingredient by how much went in */
       let tot = 0; colA.setRGB(0, 0, 0);
       const addCol = (c, a) => { colB.set(c); colA.r += colB.r * a; colA.g += colB.g * a; colA.b += colB.b * a; tot += a; };
-      let sum = 0; ps.forEach((a, i) => { if (rec[i]) addCol(rec[i].I.color, a); sum += a; });
-      if (!done && stage < rec.length) addCol(rec[st].I.color, Math.max(0, f - sum));
-      if (tot > 0) colA.multiplyScalar(1 / tot); else colA.set(rec[0].I.color);
+      let sum = 0; for (const [k, a] of ps) { if (cfg.ingredients[k]) addCol(cfg.ingredients[k].color, a); sum += a; }
+      if (!done && pouring && I) addCol(I.color, Math.max(0, f - sum));
+      if (tot > 0) colA.multiplyScalar(1 / tot); else colA.set((I || rec[0].I).color);
       liquidMat.color.copy(colA);
       surfMat.color.copy(liquidMat.color).lerp(new THREE.Color(0xffffff), 0.15);
-      streamMat.color.set(rec[st].I.color);
-      /* what pours it: the soda gun for a mixer, else the ingredient's bottle */
-      gunG.visible = !done && !!rec[st].I.gun; bottleG.visible = !done && !gunG.visible; tin.visible = false; bottle.visible = true;
-      if (bottleG.visible) showBottle(rec[st].ing, true);
-      rings.forEach((r, i) => i === rings.length - 1 ? ringAt(r, at(cfg.pour.over), true) : ringAt(r, at(rec[i] ? rec[i].to : 0), !!rec[i] && !done && i >= st));
-      rings.forEach((r, i) => { if (i < rings.length - 1) r.material = i === st ? ringMat : dimMat; });
+      streamMat.color.set((I || rec[0].I).color);
+      /* what pours it: the soda gun for a mixer, else the ingredient's bottle. Nothing picked, nothing over the glass. */
+      gunG.visible = !done && !!I && !!I.gun; bottleG.visible = !done && !!I && !gunG.visible; tin.visible = false; bottle.visible = true;
+      if (bottleG.visible) showBottle(o.ing, true);
+      const full = rec[rec.length - 1].to;
+      rings.forEach((r, i) => {
+        if (i === rings.length - 1) { r.material = overMat; ringAt(r, at(cfg.pour.over), true); }
+        else if (i === 0) { r.material = ringMat; ringAt(r, at(o.target || 0), !done && o.target != null); }
+        else if (i === 1) { r.material = dimMat; ringAt(r, at(full), !done && (o.target == null || Math.abs(o.target - full) > 0.02)); }
+        else ringAt(r, 0, false);
+      });
     } else {
       rings.forEach((r, i) => { r.material = i === rings.length - 1 ? overMat : ringMat; ringAt(r, at(i === 0 ? cfg.pour.good : i === 1 ? cfg.pour.full : cfg.pour.over), i < 2 || i === rings.length - 1); });
     }
-    const inBand = mixed ? !!recNow[stage] && Math.abs(f - recNow[stage].to) < 0.03 : f >= cfg.pour.good && f <= cfg.pour.full;
+    const inBand = mixed ? o.target != null && Math.abs(f - o.target) < 0.03 : f >= cfg.pour.good && f <= cfg.pour.full;
     ringMat.color.set(inBand ? 0xb8ffcf : 0x5fd38a);
 
     /* THE PLANES: the liquid's flat top in the world, and the head of foam on a beer */
@@ -538,6 +546,7 @@ export function createPov(cfg, renderer, C) {
     mini.forEach((m, i) => {
       const d = o.tray && o.tray[i];
       m.g.visible = !!d; slotRing[i].material.opacity = d ? 0.15 : 0.35 + Math.sin(t * 4 + i) * 0.25;
+      slotRing[i].visible = i < (o.traySize || 3);
       if (!d) { m.t0 = -1; m.id = null; return; }
       if (m.id !== d) {
         while (m.g.children.length) { const c = m.g.children[0]; m.g.remove(c); c.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
@@ -553,20 +562,30 @@ export function createPov(cfg, renderer, C) {
 
     putGuests(o.guests, t, dt);
     pivotG.updateMatrixWorld(true);
-    camera.position.x = 0.3 + Math.sin(t * 0.7) * 0.02; camera.position.y = camY + Math.sin(t * 1.1) * 0.01;
-    camera.lookAt(0.35, lookY, -0.2);
+    camera.position.x = 0.15 + Math.sin(t * 0.7) * 0.02; camera.position.y = camY + Math.sin(t * 1.1) * 0.01;
+    camera.lookAt(0.15, lookY, -0.1);
   }
   /* the spilled puddle on the bar top */
   const spill = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshStandardMaterial({ color: 0xf2c14e, transparent: true, opacity: 0.5, roughness: 0.1 }));
   spill.rotation.x = -Math.PI / 2; spill.scale.setScalar(0.001); scene.add(spill);
   let camY = 2.05, lookY = 0.78;
+  /* the picker panel covers part of the screen: `free` is the share left ([x0, y0, x1, y1], 0 to 1), and the
+     glass is framed in the middle of it */
+  let free = [0, 0, 1, 1], lastAspect = 1;
+  function frame(f) { if (!(f[3] - f[1] > 0.12 && f[2] - f[0] > 0.2)) return; if (f.join() === free.join()) return; free = f.slice(); resize(lastAspect); }
   function resize(aspect) {
+    lastAspect = aspect;
     camera.aspect = aspect;
-    /* the glass, the tap and the tray in frame: a tall phone stands further back */
+    /* the glass and what pours it (a tap, a bottle), bar top to handle, fitted in the free part of the screen:
+       stand back until it fits, then slide the picture so it sits in the middle of that part */
     camera.fov = aspect < 0.8 ? 54 : 38;
-    camera.position.z = aspect < 0.8 ? 3.6 : 3.7; camY = aspect < 0.8 ? 2.3 : 2.25; lookY = aspect < 0.8 ? 0.78 : 0.92;
+    const fw = Math.max(0.3, free[2] - free[0]), fh = Math.max(0.2, free[3] - free[1]), T = Math.tan(camera.fov * Math.PI / 360);
+    const d = Math.min(9.5, Math.max(3.3, 2.35 / (2 * T * fh * 0.94), 1.7 / (2 * T * aspect * fw * 0.94)));
+    lookY = 1.0; camY = lookY + d * 0.36; camera.position.z = -0.1 + d * 0.93;
+    const W = 1000 * aspect, H = 1000;
+    camera.setViewOffset(W, H, (0.5 - (free[0] + free[2]) / 2) * W, (0.5 - (free[1] + free[3]) / 2) * H, W, H);
     camera.updateProjectionMatrix();
   }
   if (env) shine(scene, env, 1);
-  return { scene, camera, setStation, update, resize, setShelf };
+  return { scene, camera, setStation, update, resize, setShelf, frame };
 }

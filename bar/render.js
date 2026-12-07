@@ -14,12 +14,13 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=14';
-import { createPeople } from './people.js?v=17';
-import { createPov } from './pov.js?v=33';
+import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=18';
+import { createPeople } from './people.js?v=21';
+import { createPov } from './pov.js?v=40';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
-import { studio, chrome, pintGeometry, shine, goLite } from './look.js?v=2';
-import { buildMap, cellsOf, seatsOf } from './map.js?v=11';
+import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=3';
+import { buildMap, cellsOf, seatsOf } from './map.js?v=14';
+import { ingTarget, traySize } from './sim.js?v=28';
 
 const TAU = Math.PI * 2;
 export const C = {
@@ -30,15 +31,18 @@ export const C = {
 
 /* a patron's shirt for the night: team colours for the fans, white for the bride, pink for her party */
 const shirtOf = (p) => p.kind === 'fans' ? ((p.look >>> 4) & 1 ? 0x1f4a8a : 0xc0262b) : p.bride ? 0xffffff : p.kind === 'bach' ? 0xff7ab0 : p.kind === 'date' ? ((p.look >>> 4) & 1 ? 0x6a1f3d : 0x1c2a44) : undefined;
+/* and what it is: a team jersey on most of the fans, a dress on the bride. Everyone else is dealt one by people.js. */
+const outfitOf = (p) => p.kind === 'fans' ? ((p.look >>> 6) % 3 ? 6 : 0) : p.bride ? 9 : undefined;
 
 /* YOU, dressed from your wardrobe (layout.me): the options people.js draws you with */
 const HAIR_I = { short: 0, long: 1, bun: 2, cap: 3, buzzed: 4, curly: 5, bald: 4 };
 export function wearOpts(cfg, me) {
   const W = cfg.wardrobe, m = me || {}, hex = (part) => { const w = W[part][m[part]]; return w && w.color ? parseInt(w.color.slice(1), 16) : undefined; };
-  const sh = W.shirt[m.shirt], ap = W.apron[m.apron], hr = W.hair[m.hair];
+  const sh = W.shirt[m.shirt], ap = W.apron[m.apron], hr = W.hair[m.hair], gl = W.glasses[m.glasses], bt = W.bottom[m.bottom] || W.bottom.trousers, so = W.shoes[m.shoes] || W.shoes.trainers;
   return { body: m.body, skin: hex('skin'), hairColor: hex('hairColor'), hair: HAIR_I[m.hair] != null ? HAIR_I[m.hair] : 0, bald: m.hair === 'bald', face: m.face || 'clean',
     capColor: hr && hr.color ? parseInt(hr.color.slice(1), 16) : undefined, shirt: hex('shirt') != null ? hex('shirt') : 0xf3efe6, pattern: (sh && sh.pattern) || 'plain',
-    apron: !ap || m.apron !== 'none', apronColor: ap && ap.color, sleeves: 1 };
+    apron: !ap || m.apron !== 'none', apronColor: ap && ap.color, sleeves: 1,
+    iris: hex('eyes') != null ? hex('eyes') : 0x6b4423, glasses: (gl && gl.frame) || false, bottom: bt.cut, pants: parseInt(bt.color.slice(1), 16), shoe: so.kind, shoeColor: parseInt(so.color.slice(1), 16) };
 }
 
 export function createRenderer(canvas, { cfg, upgrades }) {
@@ -106,7 +110,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   }
 
   /* ---------------------------------------------------------------- the upgrades */
-  const flat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.05 });
+  const flat = pixelSurface(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.05 }));
   const shiny = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.95 });
   const chromeMat = chrome();
   const ups = {};
@@ -197,6 +201,12 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         b.box(0.12, 0.58, y - 0.32, y + 0.32, 0.95, 0.99, 0x3a3a3e);
         for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) for (let k = 0; k < 2; k++) m.cyl(0.24 + k * 0.2, y - 0.24 + i * 0.16, 0.045, 0.99 + r * 0.17, 1.13 + r * 0.17, 0xe8f2f6, 10);
         at = [0.35, y];
+      } else if (id === 'tray4' || id === 'tray5' || id === 'tray6') {
+        /* A BIGGER TRAY: each one bought is another on the stack on the back counter by the shots, a size up */
+        const n = id === 'tray4' ? 0 : id === 'tray5' ? 1 : 2, y = S.shot.y + 0.5;
+        b.cyl(0.36, y, 0.2 + n * 0.03, 0.95 + n * 0.035, 0.975 + n * 0.035, [0x2a2a2e, 0x7a4a22, 0x9a9ea4][n], 20);
+        b.cyl(0.36, y, 0.16 + n * 0.03, 0.975 + n * 0.035, 0.98 + n * 0.035, [0x3a3a40, 0x94602e, 0xc8ced4][n], 20);
+        at = [0.36, y];
       } else if (id === 'tv') {
         const x = map.pads.tv.x, y = 14.05;
         b.box(x - 0.95, x + 0.95, y - 0.12, y + 0.05, 1.9, 3.0, 0x111111);
@@ -308,7 +318,9 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       if (opts.carry.length === 1 && !opts.trayAlways) putGlass(h.x, h.y + 0.02, h.z, opts.carry[0], opts.fill);
       else {
         if (nt < 4) { const m = new THREE.Matrix4().makeTranslation(h.x, h.y + 0.04, h.z); P_.tray.setMatrixAt(nt++, m); }
-        opts.carry.forEach((d, k) => putGlass(h.x + (k - (opts.carry.length - 1) / 2) * 0.13, h.y + 0.13, h.z, d, 1));
+        /* up to three in a row; a bigger tray carries a second row behind */
+        const n = opts.carry.length, cols = n > 3 ? Math.ceil(n / 2) : n;
+        opts.carry.forEach((d, k) => { const row = k < cols ? 0 : 1, inRow = row ? n - cols : cols, c = row ? k - cols : k; putGlass(h.x + (c - (inRow - 1) / 2) * 0.12, h.y + 0.13, h.z + (n > 3 ? (row ? -0.065 : 0.065) : 0), d, 1); });
       }
     }
     return r;
@@ -325,6 +337,19 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   const target = new THREE.Vector3();
   let PITCH = 47 * Math.PI / 180;   // a phone looks down steeply; a wide screen comes lower, closer to the faces
   let D = 30, halfView = 4.15, follow = false, focusX = 3.75, pan = 0, roomMinX = -0.2, roomMaxX = 8.2;
+  /* THE WIDE VIEW (the owner, 2026-12-07: "the bar scene should take up the width of the screen", and a phone
+     turned sideways "should also have a horizontal layout"). The room is 14 metres deep and about 8 wide, so on any
+     landscape screen the camera stands on the customers' side (the east) and looks at the bar: the room's length
+     runs across the screen and the bar, its mirror and its bottles are the back of the picture. The east wall faces
+     away from that camera, so it is not drawn. `side` is true in this view. */
+  let side = false, focusY = 7, roomDepth = 8.6;
+  /* the HUD's edges, in pixels: the wide view fits the room into what they leave and centres it there */
+  const inset = { l: 0, r: 0, t: 0, b: 0 };
+  let offOn = false, front = false;   // Decorate asks for the front view: it hangs things on the east wall, which the wide view does not draw
+  const offset = (on) => {
+    if (on) { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; camera.setViewOffset(w, h, (inset.r - inset.l) / 2, (inset.b - inset.t) / 2, w, h); offOn = true; }
+    else if (offOn) { camera.clearViewOffset(); offOn = false; }
+  };
   function resize() {
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
     renderer.setSize(w, h, false);
@@ -332,6 +357,17 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     const tv = Math.tan(camera.fov * Math.PI / 360), th = tv * camera.aspect;
     if (!map) return;
     roomMinX = -0.3; roomMaxX = (map.patio ? map.patioBox.x1 + 0.6 : map.w + 0.3);
+    side = camera.aspect >= 1.15 && !front;
+    if (side) {
+      roomDepth = roomMaxX - roomMinX;
+      PITCH = 42 * Math.PI / 180;
+      halfView = 7.35;
+      const fw = Math.max(0.4, 1 - (inset.l + inset.r) / w), fh = Math.max(0.4, 1 - (inset.t + inset.b) / h);
+      const dW = halfView / (th * fw), dH = (roomDepth * Math.sin(PITCH) + 2.6 * Math.cos(PITCH)) / 2 / (tv * fh);
+      D = Math.max(dW, dH); follow = false; focusX = (roomMinX + roomMaxX) / 2; focusY = 7;
+      pov.resize(camera.aspect); camera.updateProjectionMatrix();
+      return;
+    }
     const roomHalf = (roomMaxX - roomMinX) / 2;
     /* a phone held upright shows 8 metres across and follows; a wide screen shows the room up to 14 metres */
     const maxHalf = camera.aspect < 0.8 ? 4.15 : 7.2;
@@ -345,6 +381,12 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     camera.updateProjectionMatrix();
   }
   function frameCam(dt, px) {
+    if (side) {
+      target.set(W((roomMinX + roomMaxX) / 2), 0.9, Zof(focusY));
+      camera.position.set(target.x + Math.cos(PITCH) * D, target.y + Math.sin(PITCH) * D, target.z);
+      camera.lookAt(target);
+      return;
+    }
     if (follow) {
       const want = px + pan, lo = roomMinX + halfView * 0.92, hi = roomMaxX - halfView * 0.92;
       focusX += (Math.max(lo, Math.min(hi, want)) - focusX) * Math.min(1, dt * 5);
@@ -477,7 +519,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     if (P.walking && P.path.length) { const [tx, ty] = P.path[0]; pyaw = Math.abs(tx - P.x) + Math.abs(ty - P.y) > 0.02 ? Math.atan2(tx - P.x, P.y - ty) : meYaw; }
     if (S.phase === 'after' && !P.walking) pyaw = 0;
     const carry = P.pouring ? [ctx.map.stations[P.at].drink] : P.tray.map(c => c.d);
-    putFigure('me', P.x, P.y, pyaw, pmode, time, 0, 4242, { ...wearOpts(cfg, S.layout && S.layout.me), pants: 0x22252b, carry, fill: P.pouring ? P.fill : 1, trayAlways: !P.pouring });
+    putFigure('me', P.x, P.y, pyaw, pmode, time, 0, 4242, { ...wearOpts(cfg, S.layout && S.layout.me), carry, fill: P.pouring ? P.fill : 1, trayAlways: !P.pouring });
     /* the server, in a red polo */
     for (const V of (S.phase !== 'after' && S.phase !== 'closed' ? S.staff || [] : [])) {
       let vy = Math.PI / 2;
@@ -500,7 +542,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         if (seat.kind === 'stool') x = p.x + 0.05;
       } else if (p.path.length) { const [tx, ty] = p.path[0]; yaw = Math.atan2(tx - p.x, p.y - ty); mode = 'walk'; }
       const drinking = seated && p.state === 'drink';
-      const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { lift, drunk: STAGE_DRUNK[stage], wave: p.state === 'want' && !p.taken && Math.sin(time * 0.9 + p.id) > -0.3, sip: drinking && seat.kind === 'stool', shirt: shirtOf(p), hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined });
+      const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { lift, drunk: STAGE_DRUNK[stage], wave: p.state === 'want' && !p.taken && Math.sin(time * 0.9 + p.id) > -0.3, sip: drinking && seat.kind === 'stool', shirt: shirtOf(p), outfit: outfitOf(p), hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined });
       /* the drink: on the bar in front of them, or in hand on its way up for a sip */
       if (drinking) { const fill = Math.max(0.2, Math.min(1, p.t / 12)); if (fr.sipping) putGlass(fr.hand.x, fr.hand.y + 0.02, fr.hand.z, p.lastDrink || 'lager', fill); else { const [dx, dy, dh] = drinkSpot(seat); putGlass(W(dx), dh, Zof(dy), p.lastDrink || 'lager', fill); } }
     }
@@ -562,6 +604,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     const wantPov = atPour || time < povHold;
     povBlend = Math.max(0, Math.min(1, povBlend + (wantPov ? 1 : -1) * frameDt / 0.35));
     frameCam(frameDt, P.x);
+    offset(side && !(mv && mv.cam) && povBlend < 0.5);
     /* a shot can ask for a wider lens (the home screen's portrait of you); back to the room's lens after */
     const wantFov = mv && mv.cam && mv.cam.fov ? mv.cam.fov : 38;
     if (camera.fov !== wantFov) { camera.fov = wantFov; camera.updateProjectionMatrix(); if (wantFov === 38) resize(); }
@@ -576,8 +619,11 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       /* after a pour: the full glass shows for a moment, then slides onto the tray */
       const showing = time < povHold - 0.45 && !P.pouring, trayNow = P.tray.map(c => c.d);
       const ps = showing && P.lastPour ? P.lastPour.parts || [] : P.parts || [];
-      pov.update({ fill: P.fill, pouring: P.pouring, t: time, endFill: showing ? povEndFill : null, stage: showing ? ps.length : P.stage || 0, parts: ps,
-        rate: pd.recipe ? cfg.ingredients[pd.recipe[Math.min(P.stage || 0, pd.recipe.length - 1)][0]].rate : 1 / pd.fillS, tray: showing ? trayNow.slice(0, -1) : trayNow, guests: povGuests(S, povDrink) });
+      /* a recipe: the ingredient being poured, or the one picked on the panel, and the level its line sits at */
+      const ing = pd.recipe ? (P.pouring ? P.ing : ui && ui.ing) || null : null;
+      const target = ing && !showing ? ingTarget(cfg, pd, P.parts || [], ing, P.pouring ? P.lvl0 : P.fill) : null;
+      pov.update({ fill: P.fill, pouring: P.pouring, t: time, endFill: showing ? povEndFill : null, parts: ps, ing: showing ? null : ing, target,
+        rate: pd.recipe ? (ing ? cfg.ingredients[ing].rate : 0) : 1 / pd.fillS, tray: showing ? trayNow.slice(0, -1) : trayNow, traySize: traySize(cfg, S.built), guests: povGuests(S, povDrink) });
       renderer.render(pov.scene, pov.camera);
     } else {
       if (povBlend > 0) {
@@ -593,11 +639,16 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     draw, resize, project, unproject, dust,
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
     pov: () => povBlend,
+    /* the share of the screen the pour panel leaves free, [x0, y0, x1, y1] from 0 to 1 */
+    povFrame: (f) => pov.frame(f),
     /* A PHONE THAT CANNOT KEEP UP: no reflections, no clear coat, and fewer pixels. For good, this visit. */
     lite() { goLite(scene, pov.scene); renderer.setPixelRatio(Math.min(1.25, sharp)); resize(); },
     pan(dxPixels) { const worldPerPx = (halfView * 2) / (canvas.clientWidth || 1); pan = Math.max(-12, Math.min(12, pan - dxPixels * worldPerPx)); },
     recenter() { pan *= 0.9; },
     following: () => follow,
+    side: () => side,
+    front(on) { if (front !== !!on) { front = !!on; resize(); } },
+    inset(l, r, t, b) { if (l === inset.l && r === inset.r && t === inset.t && b === inset.b) return; inset.l = l; inset.r = r; inset.t = t; inset.b = b; resize(); },
     map: () => map,
   };
 }
