@@ -122,7 +122,8 @@ body.pov #rail,body.after #rail{display:none}
 .bub.tab{--ring:var(--amber)}
 .bub.ride{--ring:#7ab8ff;animation:beat 1.2s ease-in-out infinite}
 .bub.wave svg{transform-origin:50% 90%;animation:wave 1.1s ease-in-out infinite}@keyframes wave{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(14deg)}}@media (prefers-reduced-motion:reduce){.bub.wave svg{animation:none}}
-.bub.mess{--ring:rgba(255,230,190,.35);padding:4px 9px 4px 6px;font-size:12px}.bub.mess svg{width:20px;height:20px}.bub.mess.theirs{opacity:.55}
+/* the Clear chip is placed by its transform every frame, so the transform never animates (it used to fly in from the corner) */
+.bub.mess{--ring:rgba(255,230,190,.35);padding:4px 9px 4px 6px;font-size:12px;position:absolute;left:0;top:0;transition:filter .09s}.bub.mess svg{width:20px;height:20px}.bub.mess.theirs{opacity:.55}
 .bub.hot{animation:beat 1.2s ease-in-out infinite}
 @keyframes beat{50%{transform:scale(1.08)}}
 .tag{pointer-events:auto;border:0;border-radius:999px;padding:3px 9px 3px 7px;font:850 11px system-ui,sans-serif;display:flex;align-items:center;gap:5px;min-height:28px;background:var(--glass2);box-shadow:var(--lift);white-space:nowrap}
