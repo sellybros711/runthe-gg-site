@@ -10,7 +10,10 @@
  * cart paths already cover the whole site.
  *
  * A hole's `line` is its ideal line: tee, any landing nodes, green. */
+import { LINKS } from './links.js?v=1';
+
 export const MAP = {
+  land: 'home',
   draw: { greenR: 3, fairwayHalf: 2.6, teeR: 1.3 },   // how big the turf is drawn; mowing uses greenR
   bounds: { x0: -72, x1: 196, y0: -58, y1: 86 },
   start: { x: 3, y: -9 },
@@ -149,3 +152,10 @@ export const MAP = {
     [50, -7], [20, -22], [-10, -26], [-62, 10], [-64, -8], [86, -10], [4, 50], [-4, 40], [20, 20], [90, 76],
     [140, 40], [160, 36], [148, 14], [128, 4], [100, 12], [124, -14], [170, -34], [146, -44], [98, -48], [66, -32], [104, -24], [132, 70], [188, 72], [160, -2], [192, -20], [118, 74], [150, 78]]
 };
+
+/* THE PROPERTIES (the owner, 2026-12-07: a second club on a new property). A course says which land it is on
+   (`course.land`); the sim, the page and the server all read the map through `landOf`, so they agree. A map carries
+   the whole list, so code handed one map can reach the other (sim.js landMap). */
+export const LANDS = { home: MAP, links: LINKS };
+MAP.lands = LANDS; LINKS.lands = LANDS;
+export const landOf = id => LANDS[id] || MAP;

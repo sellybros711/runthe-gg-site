@@ -264,6 +264,43 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await w.context.close();
 }
 
+/* ---- TWO CLUBS (the owner, 2026-12-07): the page draws the club you are at, Your clubs shows both, and saying you
+   are travelling starts the next morning on the other property ---- */
+{
+  const { CONFIG } = await import('../config.js'), { MAP } = await import('../map.js'), sim = await import('../sim.js');
+  const home = sim.newCourse(CONFIG, MAP, 77);
+  home.tier = 'tour'; home.cash = CONFIG.clubs.landCost + 400000; home.stars = 4.6; home.shiftsFiled = 300; home.days = 300; home.take = 12000; home.records = sim.recordsOf({ tour: CONFIG.clubs.needTour });
+  for (const h of home.holes) { h.open = true; home.unlocks['hole_' + h.ord] = 'done'; }
+  for (const role in CONFIG.economy.staff) home.staff[role] = 1;   // every desk filled: the manager has a club to run
+  /* the night the land is bought: a manager hired, and the move said */
+  const at = MAP.places.clubhouse, S0 = sim.startShift(home, CONFIG, MAP), c0 = sim.makeCtx(home, CONFIG, MAP);
+  S0.player.x = at.x; S0.player.y = at.y; sim.command(S0, 'buy', 'land', 'links'); sim.command(S0, 'buy', 'gm', 'gm'); sim.command(S0, 'travel', 1); sim.command(S0, 'end');
+  while (!S0.done) { if (S0.phase !== 'after') S0.phase = 'after'; sim.step(S0, c0); }
+  const links = sim.endShift(S0, c0, home).course;
+  ok(links.land === 'links' && links.away && links.away.gm === 1, 'two clubs: the fixture did not move to the Links');
+  const t = await open({ viewport: { width: 390, height: 844 } }, { device: { course: links, queue: [], uid: null, lost: false } });
+  const there = await t.page.evaluate(() => ({ land: window.__course.state().land, map: window.__course.ctx().map.land, sea: !!window.__course.ctx().map.coast, url: location.search }));
+  ok(there.land === 'links' && there.map === 'links' && there.sea, 'two clubs: a course at the Links did not load on the Links: ' + JSON.stringify(there));
+  await t.page.evaluate(() => document.getElementById('menuBtn').click());
+  const tile = await t.page.evaluate(() => { const b = document.getElementById('clubsBtn'); if (b.hidden) return null; b.click(); return { clubs: document.querySelectorAll('#clubs .club').length, text: document.getElementById('clubs').innerText }; });
+  ok(tile && tile.clubs === 2 && /You are here/.test(tile.text) && /General Manager level 1/.test(tile.text) && /Legacy stars: 1/.test(tile.text), 'two clubs: Your clubs did not show both clubs: ' + JSON.stringify(tile));
+  await t.page.evaluate(() => document.querySelector('#clubs .btn').click());
+  const said = await t.page.evaluate(() => ({ travel: window.__course.state().travel, text: document.querySelector('#clubs .btn').textContent, filed: window.__course.state().log.some(e => e[1] === 'travel') }));
+  ok(said.travel === true && /Stay here/.test(said.text) && said.filed, 'two clubs: the travel button did not say it to the sim: ' + JSON.stringify(said));
+  await t.page.evaluate(() => document.getElementById('closeMenu').click());
+  await playShift(t.page);
+  const card = await t.page.evaluate(() => document.getElementById('resClub').innerText);
+  ok(/your manager sent \$[1-9]/.test(card), 'two clubs: the day card did not say what the other club sent: ' + JSON.stringify(card));
+  /* Next day: the page comes back on the home land, and the address is clean again */
+  await Promise.all([t.page.waitForNavigation({ timeout: 30000 }).catch(() => {}), t.page.evaluate(() => document.getElementById('nextDay').click())]);
+  await t.page.waitForFunction(() => window.__course && window.__course.state() && window.__course.state().tick > 0 && window.__course.state().land === 'home', null, { timeout: 40000 }).catch(() => {});
+  const back = await t.page.evaluate(() => ({ land: window.__course.state().land, map: window.__course.ctx().map.land, away: (window.__course.store.course().away || {}).land, url: location.search, day: window.__course.state().no }));
+  ok(back.land === 'home' && back.map === 'home' && back.away === 'links' && !/land=/.test(back.url) && back.day === links.shiftsFiled + 2, 'two clubs: travelling did not start the next day at the other club: ' + JSON.stringify(back));
+  ok(t.errors.length === 0, 'two clubs: console errors: ' + t.errors.slice(0, 4).join(' | '));
+  notes.push('two clubs: loaded on the Links, both clubs listed, travel said, the manager sent ' + (card.match(/\$[\d,]+/) || ['?'])[0] + ', next day began at home');
+  await t.context.close();
+}
+
 await browser.close(); await s.close();
 for (const n of notes) console.log('  ' + n);
 if (problems.length) { console.error('Run The Course browser check: ' + problems.length + ' problem(s)\n  ' + problems.join('\n  ')); process.exit(1); }
