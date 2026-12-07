@@ -221,6 +221,42 @@
     return units;
   }
 
+  /* The pool file comes in two shapes. The first is one file: { clubs, players }. The second is an
+     index, { clubs, leagues: { id: { name, file } } } with no players, and one file per league,
+     { league, players }. `poolLeagues` lists the league files an index asks for; `poolFromParts`
+     puts the parts back into the one-file shape `buildPool` reads. A man who played in two
+     leagues is in both files under the same id: he is kept once, with every spell once. A league
+     file that did not load is simply left out (its clubs stay on their World Cup squads). */
+  function poolLeagues(index) {
+    if (!index || !index.clubs || Array.isArray(index.players) || !index.leagues) return [];
+    return Object.keys(index.leagues).sort().map(function (id) {
+      var l = index.leagues[id] || {};
+      return { id: id, name: l.name || id, file: typeof l.file === 'string' ? l.file : '' };
+    }).filter(function (l) { return /^data\/club_players\/[a-z0-9-]+\.json$/.test(l.file); });
+  }
+  function poolFromParts(index, parts) {
+    if (!index || !index.clubs) return null;
+    if (Array.isArray(index.players)) return index;                 // the one-file shape, as it is
+    var byId = {}, order = [];
+    (parts || []).forEach(function (part) {
+      if (!part || !Array.isArray(part.players)) return;
+      part.players.forEach(function (m) {
+        if (!m || m.id == null) return;
+        var have = byId[m.id];
+        if (!have) { have = byId[m.id] = {}; for (var k in m) have[k] = m[k]; have.spells = []; have._sp = {}; order.push(m.id); }
+        (m.spells || []).forEach(function (sp) {
+          var key = [sp.club_id, sp.from, sp.to, sp.loan ? 1 : 0].join('|');
+          if (have._sp[key]) return;
+          have._sp[key] = 1; have.spells.push(sp);
+        });
+      });
+    });
+    var out = {};
+    for (var k in index) if (k !== 'leagues') out[k] = index[k];
+    out.players = order.map(function (id) { var m = byId[id]; delete m._sp; return m; });
+    return out;
+  }
+
   /* The pool's squads over the World Cup ones: same club and decade, the pool wins. A World Cup
      squad shown under the same name and decade as a pool squad also gives way (one name, one squad). */
   function mergeUnits(base, pool) {
@@ -452,7 +488,7 @@
 
   var api = { CUP: 'The Club Cup', SEASON: SEASON, matchGoals: matchGoals, seasonOpponents: seasonOpponents, seasonStart: seasonStart,
     seasonOpponentAt: seasonOpponentAt, seasonPlay: seasonPlay, seasonTable: seasonTable, seasonCup: seasonCup, swapTarget: swapTarget, MIN_SPIN: MIN_SPIN, MIN_OPP: MIN_OPP, NAMES: NAMES, SKIP: SKIP, BRAND_WORDS: BRAND_WORDS,
-    clubName: clubName, eraOf: eraOf, personKey: personKey, build: build, buildPool: buildPool, mergeUnits: mergeUnits, POOL_SQUAD: POOL_SQUAD, spinWeight: spinWeight, strength: strength, opponents: opponents, spin: spin,
+    clubName: clubName, eraOf: eraOf, personKey: personKey, build: build, buildPool: buildPool, poolLeagues: poolLeagues, poolFromParts: poolFromParts, mergeUnits: mergeUnits, POOL_SQUAD: POOL_SQUAD, spinWeight: spinWeight, strength: strength, opponents: opponents, spin: spin,
     cupWords: cupWords, chip: chip };
   root.RTPClub = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
