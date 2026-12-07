@@ -156,6 +156,26 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   }
   await page.click('#howBtn'); ok(await page.evaluate(() => !document.getElementById('how').hidden), name + ': How to play did not open');
   await page.click('#closeMenu');
+  /* a sheet swipes away on a phone (the owner, 2026-12-06): a short drag springs back, a long one closes it, and a
+     drag on a list that is scrolled down scrolls the list */
+  if (phone) {
+    const cdp = await page.context().newCDPSession(page);
+    const swipe = async (x, y0, y1) => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0 }] });
+      for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 + (y1 - y0) * i / 8 }] }); await page.waitForTimeout(40); }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(450);
+    };
+    const isOn = () => page.evaluate(() => document.getElementById('menu').classList.contains('on'));
+    await page.click('#menuBtn'); await page.waitForTimeout(450);
+    const top = await page.evaluate(() => document.querySelector('#menu .card').getBoundingClientRect().top);
+    await swipe(195, top + 20, top + 80);
+    ok(await isOn(), name + ': a short drag closed the menu');
+    ok(Math.abs(await page.evaluate(() => document.querySelector('#menu .card').getBoundingClientRect().top) - top) < 2, name + ': the menu did not spring back after a short drag');
+    await page.evaluate(() => { document.querySelector('#menu .card').scrollTop = 200; });
+    if (await page.evaluate(() => document.querySelector('#menu .card').scrollTop > 0)) { await swipe(195, top + 200, top + 600); ok(await isOn(), name + ': a drag on a scrolled list closed the menu'); await page.evaluate(() => { document.querySelector('#menu .card').scrollTop = 0; }); }
+    await swipe(195, top + 20, top + 520);
+    ok(!(await isOn()), name + ': a swipe down did not close the menu');
+  }
 
   /* a refresh mid-shift picks the same day up where it was (the owner, 2026-12-01: auto saving; until then it restarted) */
   const pre = await sum(page);
@@ -182,6 +202,18 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok((await sum(page)).no === 2, name + ': Next day did not start day 2');
   ok(errors.length === 0, name + ': console errors: ' + errors.slice(0, 4).join(' | '));
   ok(!s.log.some(l => /shift|state/.test(l)), name + ': a guest sent a save: ' + s.log.join(', '));
+  /* Next day is one tap for a person (the owner, 2026-12-06: it took two, and the first looked like nothing happened).
+     The bot plays day 2 up to the close and lets go, so the card comes up as it does for a player: paused, not ended. */
+  if (phone) {
+    await page.evaluate(() => { window.__course.auto(true); window.__course.scale(16); });
+    await page.waitForFunction(() => { const p = window.__course.state().phase; return p === 'closing' || p === 'after'; }, null, { timeout: 180000 });
+    await page.evaluate(() => { window.__course.auto(false); window.__course.scale(1); });
+    await page.waitForFunction(() => document.getElementById('results').classList.contains('on'), null, { timeout: 120000 });
+    ok(!(await sum(page)).ended, name + ': the day had ended before Next day was pressed');
+    await page.waitForTimeout(500); await page.click('#nextDay');
+    const moved = await page.waitForFunction(() => window.__course.state().no === 3 && !document.getElementById('results').classList.contains('on'), null, { timeout: 8000 }).then(() => true, () => false);
+    ok(moved, name + ': one press of Next day did not start day 3');
+  }
   await context.close();
 }
 
