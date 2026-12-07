@@ -17,27 +17,49 @@ const CFG = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/soccer-clubs/con
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const CACHE = path.resolve(ROOT, arg('--cache', '.cache/soccer-clubs'));
 const FRESH = process.argv.includes('--fresh');
+// --cached-only: build raw.json from the batches already pulled, skipping the rest (a partial pull, for measuring)
+const CACHED_ONLY = process.argv.includes('--cached-only');
 const UA = 'RunTheGG-club-data/1.0 (runthe.gg; club pool from Wikidata)';
 fs.mkdirSync(CACHE, { recursive: true });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function sparql(q) {
-  for (let a = 0; a < 5; a++) {
+// Wikidata's query service gives each client a budget of query time a minute and answers 429
+// (with Retry-After) once it is spent, or 502/504 on a query it gave up on. So: pace every query,
+// wait as long as it asks on a 429, and back off longer each time on the rest.
+async function sparql(q, tries = 8) {
+  for (let a = 0; a < tries; a++) {
     try {
       const r = await fetch('https://query.wikidata.org/sparql', {
         method: 'POST',
         headers: { 'User-Agent': UA, Accept: 'application/sparql-results+json', 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ query: q }),
       });
-      if (r.status === 429 || r.status >= 500) throw new Error('HTTP ' + r.status);
+      if (r.status === 429) {
+        const wait = Math.min(300, +(r.headers.get('retry-after') || 60));
+        console.error(`  rate limited: waiting ${wait}s`);
+        await sleep(wait * 1000);
+        continue;
+      }
+      if (r.status >= 500) throw new Error('HTTP ' + r.status);
       if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await r.text()).slice(0, 200));
-      return (await r.json()).results.bindings;
+      const out = (await r.json()).results.bindings;
+      await sleep(2000);
+      return out;
     } catch (e) {
       console.error(`  retry ${a + 1}: ${e.message}`);
-      await sleep(5000 * (a + 1));
+      await sleep(15000 * (a + 1));
     }
   }
-  throw new Error('Wikidata query failed five times');
+  throw new Error(`Wikidata query failed ${tries} times`);
+}
+// One query for many men, split in halves when it keeps timing out: one heavy item can sink a batch.
+async function byChunk(ids, make) {
+  try { return await sparql(make(ids), ids.length > 1 ? 3 : 8); } catch (e) {
+    if (ids.length === 1) { console.error(`  skipped ${ids[0]}: Wikidata could not answer for it`); return []; }
+    const h = Math.ceil(ids.length / 2);
+    console.error(`  splitting a batch of ${ids.length}`);
+    return [...(await byChunk(ids.slice(0, h), make)), ...(await byChunk(ids.slice(h), make))];
+  }
 }
 const val = (b, k) => (b[k] ? b[k].value : null);
 const qid = (u) => (u ? u.slice(u.lastIndexOf('/') + 1) : null);
@@ -72,6 +94,20 @@ for (const lg of CFG.leagues) {
     if (seasons[y] && seasons[y].size) continue; // Wikidata has it now: theirs wins
     seasons[y] = new Set(teams);
   }
+  // A season may list a club's "men's team" item (Q103229495, part of the club by P361) instead of
+  // the club: recent Bundesliga seasons do. Players' spells point to the club, so map it there.
+  // Some link up by P749 (parent organization) instead; config club_same settles the rest.
+  const listed = [...new Set(Object.values(seasons).flatMap((t) => [...t]))].sort();
+  const parent = { ...(CFG.club_same || {}) };
+  for (let i = 0; i < listed.length; i += 200) {
+    const part = listed.slice(i, i + 200);
+    const rows = await cached(`parents2-${lg.id}-${i / 200}-${part[0]}.json`, () => sparql(`
+      SELECT ?t ?club WHERE { VALUES ?t { ${part.map((x) => 'wd:' + x).join(' ')} } ?t wdt:P31 wd:Q103229495; (wdt:P361|wdt:P749) ?club. }`));
+    for (const b of rows) parent[qid(val(b, 't'))] = qid(val(b, 'club'));
+  }
+  // follow the links up: a men's team can be part of a multi-sports club that club_same maps on
+  const up = (q, n = 0) => (parent[q] && parent[q] !== q && n < 5 ? up(parent[q], n + 1) : q);
+  for (const y of Object.keys(seasons)) seasons[y] = new Set([...seasons[y]].map((q) => up(q)));
   const list = Object.keys(seasons).map(Number).sort();
   out.leagues.push({ id: lg.id, seasons: Object.fromEntries(list.map((y) => [y, [...seasons[y]].sort()])) });
   for (const y of list) for (const t of seasons[y]) allClubs.add(t);
@@ -83,11 +119,12 @@ const people = new Set();
 for (const t of [...allClubs].sort()) {
   const rows = await cached(`club-${t}.json`, async () => {
     const r = await sparql(`
-      SELECT ?clubLabel ?p ?s ?e ?how WHERE {
+      SELECT ?clubLabel ?p ?s ?e ?how ?apps ?goals WHERE {
         BIND(wd:${t} AS ?club)
         OPTIONAL { ?club rdfs:label ?clubLabel FILTER(lang(?clubLabel) = "en") }
         ?p p:P54 ?st. ?st ps:P54 ?club. ?p wdt:P31 wd:Q5.
-        OPTIONAL { ?st pq:P580 ?s } OPTIONAL { ?st pq:P582 ?e } OPTIONAL { ?st pq:P1642 ?how } }`);
+        OPTIONAL { ?st pq:P580 ?s } OPTIONAL { ?st pq:P582 ?e } OPTIONAL { ?st pq:P1642 ?how }
+        OPTIONAL { ?st pq:P1350 ?apps } OPTIONAL { ?st pq:P1351 ?goals } }`);
     await sleep(1000);
     return r;
   });
@@ -95,7 +132,9 @@ for (const t of [...allClubs].sort()) {
   for (const b of rows) {
     const p = qid(val(b, 'p'));
     const k = [p, date(val(b, 's')), date(val(b, 'e'))].join('|');
-    const sp = spells.get(k) || { p, from: date(val(b, 's')), to: date(val(b, 'e')), loan: false };
+    const sp = spells.get(k) || { p, from: date(val(b, 's')), to: date(val(b, 'e')), loan: false, apps: null, goals: null };
+    if (val(b, 'apps') != null) sp.apps = Math.max(sp.apps ?? 0, +val(b, 'apps'));
+    if (val(b, 'goals') != null) sp.goals = Math.max(sp.goals ?? 0, +val(b, 'goals'));
     if (qid(val(b, 'how')) === CFG.loan_qid) sp.loan = true;
     spells.set(k, sp);
   }
@@ -109,24 +148,13 @@ for (const t of [...allClubs].sort()) {
 }
 out.clubs = clubs;
 
-// The men's facts, 250 at a time. Sitelinks (how many Wikipedias have an article) is the
+// The men's facts, a hundred at a time. Sitelinks (how many Wikipedias have an article) is the
 // fame signal the rating rule uses for a man who never went to a World Cup.
 const ids = [...people].sort();
+const natSpells = [];
+const CHUNK = 100; // 250 timed out on a pull of the big four leagues
 const facts = {};
-for (let i = 0; i < ids.length; i += 250) {
-  const chunk = ids.slice(i, i + 250);
-  const rows = await cached(`people-${i / 250}-${chunk[0]}.json`, async () => {
-    const r = await sparql(`
-      SELECT ?p ?name ?dob ?sex ?pos ?posLabel ?sport ?sportLabel ?cit ?citLabel ?links WHERE {
-        VALUES ?p { ${chunk.map((x) => 'wd:' + x).join(' ')} }
-        OPTIONAL { ?p rdfs:label ?name FILTER(lang(?name) = "en") }
-        OPTIONAL { ?p wdt:P569 ?dob } OPTIONAL { ?p wdt:P21 ?sex } OPTIONAL { ?p wdt:P413 ?pos }
-        OPTIONAL { ?p wdt:P1532 ?sport } OPTIONAL { ?p wdt:P27 ?cit }
-        OPTIONAL { ?p wikibase:sitelinks ?links }
-        SERVICE wikibase:label { bd:serviceParam wikibase:language "en". ?pos rdfs:label ?posLabel. ?sport rdfs:label ?sportLabel. ?cit rdfs:label ?citLabel. } }`);
-    await sleep(1000);
-    return r;
-  });
+function addPeople(rows) {
   for (const b of rows) {
     const p = qid(val(b, 'p'));
     const f = (facts[p] ||= { name: null, dob: null, sex: null, pos: [], sport: [], cit: [], links: 0 });
@@ -134,12 +162,80 @@ for (let i = 0; i < ids.length; i += 250) {
     f.dob ||= date(val(b, 'dob'));
     f.sex ||= qid(val(b, 'sex'));
     f.links = Math.max(f.links, +(val(b, 'links') || 0));
-    for (const [k, l] of [['pos', 'posLabel'], ['sport', 'sportLabel'], ['cit', 'citLabel']]) {
-      const x = val(b, l);
+    // ids now, names once at the end: naming them inside this query timed out
+    for (const k of ['pos', 'sport', 'cit']) {
+      const x = qid(val(b, k));
       if (x && !f[k].includes(x)) f[k].push(x);
     }
   }
-  console.log(`people ${Math.min(i + 250, ids.length)}/${ids.length}`);
+}
+const addCaps = (rows) => { for (const b of rows) natSpells.push({ p: qid(val(b, 'p')), team: qid(val(b, 'team')), apps: val(b, 'apps'), goals: val(b, 'goals') }); };
+if (CACHED_ONLY) {
+  // every batch already pulled, whatever its boundaries were: a changed club list shifts them
+  const want = new Set(ids);
+  for (const f of fs.readdirSync(CACHE)) {
+    const rows = /^(people|caps)-/.test(f) ? JSON.parse(fs.readFileSync(path.join(CACHE, f), 'utf8')).filter((b) => want.has(qid(val(b, 'p')))) : null;
+    if (rows && f.startsWith('people-')) addPeople(rows);
+    if (rows && f.startsWith('caps-')) addCaps(rows);
+  }
+}
+for (let i = 0; i < ids.length && !CACHED_ONLY; i += CHUNK) {
+  const chunk = ids.slice(i, i + CHUNK);
+  const rows = await cached(`people-${i / CHUNK}-${chunk[0]}.json`, async () => {
+    const r = await byChunk(chunk, (chunk) => `
+      SELECT ?p ?name ?dob ?sex ?pos ?sport ?cit ?links WHERE {
+        VALUES ?p { ${chunk.map((x) => 'wd:' + x).join(' ')} }
+        OPTIONAL { ?p rdfs:label ?name FILTER(lang(?name) = "en") }
+        OPTIONAL { ?p wdt:P569 ?dob } OPTIONAL { ?p wdt:P21 ?sex } OPTIONAL { ?p wdt:P413 ?pos }
+        OPTIONAL { ?p wdt:P1532 ?sport } OPTIONAL { ?p wdt:P27 ?cit }
+        OPTIONAL { ?p wikibase:sitelinks ?links } }`);
+    await sleep(1000);
+    return r;
+  });
+  addPeople(rows);
+  // national team spells, ids only. A senior men's side is Q135408445 ("men's national association
+  // football team"); Q6979593 alone holds only the youth sides. naming the teams inside this query timed out at 100 men
+  const caps = await cached(`caps-${i / CHUNK}-${chunk[0]}.json`, async () => {
+    const r = await byChunk(chunk, (chunk) => `
+      SELECT ?p ?team ?apps ?goals WHERE {
+        VALUES ?p { ${chunk.map((x) => 'wd:' + x).join(' ')} }
+        ?p p:P54 ?st. ?st ps:P54 ?team. VALUES ?cls { wd:Q6979593 wd:Q135408445 } ?team wdt:P31 ?cls.
+        OPTIONAL { ?st pq:P1350 ?apps } OPTIONAL { ?st pq:P1351 ?goals } }`);
+    await sleep(1000);
+    return r;
+  });
+  addCaps(caps);
+  console.log(`people ${Math.min(i + CHUNK, ids.length)}/${ids.length}`);
+}
+// name the positions and nations once, and put the names where the ids were
+const named = [...new Set(Object.values(facts).flatMap((f) => [...f.pos, ...f.sport, ...f.cit]))].sort();
+const nameOf = {};
+for (let i = 0; i < named.length; i += 200) {
+  const part = named.slice(i, i + 200);
+  const rows = await cached(`labels-${i / 200}-${part[0]}.json`, () => sparql(`
+    SELECT ?t ?l WHERE { VALUES ?t { ${part.map((x) => 'wd:' + x).join(' ')} } ?t rdfs:label ?l FILTER(lang(?l) = "en") }`));
+  for (const b of rows) nameOf[qid(val(b, 't'))] = val(b, 'l');
+}
+for (const f of Object.values(facts)) for (const k of ['pos', 'sport', 'cit']) f[k] = f[k].map((x) => nameOf[x]).filter(Boolean);
+
+// name the national teams once, then keep the senior side only: youth, Olympic and B teams are
+// separate items with these words in their names
+const teams = [...new Set(natSpells.map((x) => x.team))].sort();
+const teamLabel = {};
+for (let i = 0; i < teams.length; i += 200) {
+  const part = teams.slice(i, i + 200);
+  const rows = await cached(`nat-teams-${i / 200}-${part[0]}.json`, () => sparql(`
+    SELECT ?t ?l WHERE { VALUES ?t { ${part.map((x) => 'wd:' + x).join(' ')} } ?t rdfs:label ?l FILTER(lang(?l) = "en") }`));
+  for (const b of rows) teamLabel[qid(val(b, 't'))] = val(b, 'l');
+}
+for (const x of natSpells) {
+  const label = teamLabel[x.team] || '';
+  if (!label || /under|U-?\d|youth|olympic| B team|amateur/i.test(label)) continue;
+  const f = facts[x.p];
+  if (!f) continue;
+  if (x.apps != null) f.caps = Math.max(f.caps || 0, +x.apps);
+  if (x.goals != null) f.intgoals = Math.max(f.intgoals || 0, +x.goals);
+  f.national = f.national || label;
 }
 out.people = facts;
 fs.writeFileSync(path.join(CACHE, 'raw.json'), JSON.stringify(out));

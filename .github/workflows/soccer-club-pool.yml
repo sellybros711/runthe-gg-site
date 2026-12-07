@@ -9,7 +9,12 @@ name: Soccer club pool refresh (Wikidata)
 #
 # A pull request opened with the workflow token starts no other workflow, so the gate runs HERE.
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      propose:
+        description: 'Open and merge the pull request (false: build, gate and upload the files as an artifact only)'
+        type: boolean
+        default: true
   schedule:
     - cron: '23 9 3 * *'   # the 3rd of each month, after the windows close on the 1st of Sep and Feb
 permissions:
@@ -21,6 +26,8 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    # 33,000 men against Wikidata's rate limit take hours; a job may run six
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,7 +40,8 @@ jobs:
       - name: Anything to propose?
         id: diff
         run: |
-          if git diff --quiet -- data/club_players.json; then
+          git add -N data/club_players data/club_players.json
+          if git diff --quiet -- data/club_players.json data/club_players; then
             echo "The pool did not change. Nothing to propose." | tee -a "$GITHUB_STEP_SUMMARY"
             echo "changed=0" >> "$GITHUB_OUTPUT"
           else
@@ -42,8 +50,18 @@ jobs:
       - name: The gate (full squads, ratings, ids, nations, no shrink)
         if: steps.diff.outputs.changed == '1'
         run: node scripts/soccer-clubs/check.mjs --against HEAD | tee /tmp/gate.txt
+      - name: Keep the files (a dispatch with propose off)
+        if: always() && steps.diff.outputs.changed == '1' && github.event_name == 'workflow_dispatch' && !inputs.propose
+        uses: actions/upload-artifact@v4
+        with:
+          name: club-pool
+          path: |
+            data/club_players.json
+            data/club_players/
+            /tmp/build.txt
+            /tmp/gate.txt
       - name: Push the branch and open (or update) the pull request
-        if: steps.diff.outputs.changed == '1'
+        if: steps.diff.outputs.changed == '1' && (github.event_name != 'workflow_dispatch' || inputs.propose)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -51,7 +69,7 @@ jobs:
           git config user.email "noreply@anthropic.com"
           TITLE="Run The Pitch: club pool refresh from Wikidata, $(date -u +%Y-%m-%d)"
           git checkout -B soccer-club-pool-refresh
-          git add data/club_players.json
+          git add data/club_players.json data/club_players
           git commit -m "$TITLE"
           git push -f origin soccer-club-pool-refresh
           {
@@ -67,7 +85,7 @@ jobs:
             gh pr create --base main --head soccer-club-pool-refresh --title "$TITLE" --body-file /tmp/body.md
           fi
       - name: Go live (merge the pull request)
-        if: steps.diff.outputs.changed == '1'
+        if: steps.diff.outputs.changed == '1' && (github.event_name != 'workflow_dispatch' || inputs.propose)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
