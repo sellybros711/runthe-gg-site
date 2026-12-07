@@ -89,8 +89,12 @@ ok(units.every(u => u.squad.every(p => p.club_side && p.overall >= 1 && p.overal
   const loaned = new Set(); poolFile.players.forEach(m => m.spells.forEach(sp => { if (sp.loan) loaned.add(m.id + '|' + sp.club_id); }));
   const onlyLoan = (m, id) => loaned.has(m + '|' + id) && !poolFile.players.find(x => x.id === m).spells.some(sp => sp.club_id === id && !sp.loan);
   ok(!poolUnits.some(u => u.squad.some(p => p.person && onlyLoan(p.player_id, u.id))), 'a man only ever on loan at a club is not in its squad');
-  const share = poolUnits.reduce((a, u) => a + C.spinWeight(u), 0) / units.reduce((a, u) => a + C.spinWeight(u), 0);
-  ok(share > 0.1 && share < 0.4, `the pool's clubs take ${Math.round(share * 100)}% of spins, not the whole wheel`);
+  // The wheel belongs to no one league. With one league in the pool it took a quarter of the
+  // spins; with five it is most of the wheel, shared between them.
+  const wheel = units.reduce((a, u) => a + C.spinWeight(u), 0), byLeague = {};
+  poolUnits.forEach(u => { const l = (poolFile.clubs[u.id] || {}).league || '?'; byLeague[l] = (byLeague[l] || 0) + C.spinWeight(u) / wheel; });
+  const top = Object.entries(byLeague).sort((x, y) => y[1] - x[1])[0];
+  ok(top[1] < 0.4 && !byLeague['?'], `no league takes the wheel: ${Object.entries(byLeague).sort((x, y) => y[1] - x[1]).map(([l, v]) => l + ' ' + Math.round(v * 100) + '%').join(', ')}`);
   ok(C.mergeUnits(wcUnits, []).length === wcUnits.length && C.buildPool(null, wcById).length === 0, 'with no pool file the club side is the World Cup squads alone');
   // the two shapes of the file
   const sig = us => us.map(u => u.key + ':' + u.squad.map(p => p.player_id).join(',')).join('|');
