@@ -66,7 +66,7 @@ function makers(THREE) {
      `Geo` gathers smooth surfaces into one mesh. A surface is a grid of points: f(i, j) gives a point (in units), its
      place on the texture, and which way is out. Normals come from the grid, so the surface shades smooth. */
   class Geo {
-    constructor() { this.P = []; this.N = []; this.T = []; this.I = []; }
+    constructor() { this.P = []; this.N = []; this.T = []; this.I = []; this.M = []; }
     grid(cols, rows, wrap, f) {
       const pts = [], base = this.P.length / 3, at = (i, j) => pts[j * (cols + 1) + i];
       for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) pts.push(f(i, j));
@@ -79,7 +79,7 @@ function makers(THREE) {
         if (l < 1e-6) { n = o; l = Math.hypot(n[0], n[1], n[2]) || 1; } else if (dot(n, o) < 0) l = -l;
         ns.push([n[0] / l, n[1] / l, n[2] / l]);
       }
-      pts.forEach((q, k) => { this.P.push(q.p[0] * U, q.p[1] * U, q.p[2] * U); this.N.push(...ns[k]); this.T.push(q.uv[0], q.uv[1]); });
+      pts.forEach((q, k) => { this.P.push(q.p[0] * U, q.p[1] * U, q.p[2] * U); const m = q.m || q.p; this.M.push((m[0] - q.p[0]) * U, (m[1] - q.p[1]) * U, (m[2] - q.p[2]) * U); this.N.push(...ns[k]); this.T.push(q.uv[0], q.uv[1]); });
       for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
         const a = j * (cols + 1) + i, b = a + 1, c = a + cols + 1, d = c + 1;
         for (const [x, y, z] of [[a, b, d], [a, d, c]]) {
@@ -94,12 +94,14 @@ function makers(THREE) {
        wraps once round (its middle is the front, +z) and runs v0 to v1 up the stack. The ends are closed. */
     loft(rings, seg, v0, v1, open) {
       const y0 = rings[0].y, y1 = rings[rings.length - 1].y, mid = (y0 + y1) / 2;
-      const R = open ? rings : [{ ...rings[0], rx: 0, rz: 0 }, ...rings, { ...rings[rings.length - 1], rx: 0, rz: 0 }];
+      const shut = (r) => ({ ...r, rx: 0, rz: 0, f: r.f && { ...r.f, rx: 0, rz: 0 } });
+      const R = open ? rings : [shut(rings[0]), ...rings, shut(rings[rings.length - 1])];
       return this.grid(seg, R.length - 1, true, (i, j) => {
         const r = R[j], a = (i / seg - 0.5) * TAU, p = r.p || 2, s = Math.sin(a), c = Math.cos(a);
         const sx = Math.sign(s) * Math.pow(Math.abs(s), 2 / p), cz = Math.sign(c) * Math.pow(Math.abs(c), 2 / p);
         const end = !open && (j === 0 || j === R.length - 1);
-        return { p: [(r.cx || 0) + r.rx * sx, r.y, (r.cz || 0) + r.rz * cz], uv: [i / seg, v0 + (v1 - v0) * (r.y - y0) / (y1 - y0 || 1)], o: end ? [0, j ? 1 : -1, 0] : [sx * (r.rz || 1), (r.y - mid) * 0.15, cz * (r.rx || 1)] };
+        const f = r.f;
+        return { p: [(r.cx || 0) + r.rx * sx, r.y, (r.cz || 0) + r.rz * cz], m: f && [(r.cx || 0) + f.rx * sx, r.y, (f.cz != null ? f.cz : r.cz || 0) + f.rz * cz], uv: [i / seg, v0 + (v1 - v0) * (r.y - y0) / (y1 - y0 || 1)], o: end ? [0, j ? 1 : -1, 0] : [sx * (r.rz || 1), (r.y - mid) * 0.15, cz * (r.rx || 1)] };
       });
     }
     /* a ball, painted with one pixel of the texture */
@@ -109,7 +111,7 @@ function makers(THREE) {
     geo() {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(this.T, 2)); g.setIndex(this.I); return g;
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(this.T, 2)); g.setAttribute('bulge', new THREE.Float32BufferAttribute(this.M, 3)); g.setIndex(this.I); return g;
     }
   }
   const part = (geo, tex, o) => ({ geo: geo.geo(), tex: tex.tex(), ...o });
@@ -123,7 +125,7 @@ function makers(THREE) {
   const headOut = (q) => { const d = [q[0], (q[1] - 12) * (q[1] < 8 ? 0 : 1), q[2]], l = Math.hypot(d[0], d[1], d[2]) || 1; return [d[0] / l, d[1] / l, d[2] / l]; };
   const HEAD_YS = Array.from({ length: 13 }, (_, k) => 12 - 12 * Math.cos(Math.PI * k / 12));
   /* a patch of the head's surface, lifted off it: what a painted face layer is drawn on */
-  const headPatch = (deg, y0, y1, off, seg = 16, rows = 8) => new Geo().grid(seg, rows, false, (i, j) => {
+  const headPatch = (deg, y0, y1, off, seg = 12, rows = 6) => new Geo().grid(seg, rows, false, (i, j) => {
     const a = (i / seg * 2 - 1) * deg * DEG, y = y0 + (y1 - y0) * j / rows, q = headPt(a, y), o = headOut(q);
     return { p: [q[0] + o[0] * off, q[1] + o[1] * off, q[2] + o[2] * off], uv: [a / TAU + 0.5, y / HH], o };
   });
@@ -234,23 +236,39 @@ function makers(THREE) {
      neck). `F` paints the front in the old 20 columns, `B` the back, `R` a ring all the way round. */
   const halfW = (y) => y <= 9 ? mixk(8.2, 7.3, sm(y / 9)) : y <= 19 ? mixk(7.3, 9.0, sm((y - 9) / 10)) : y <= 21 ? 9.0 : y <= 22 ? 8.8 : [8.0, 6.6, 4.8][Math.min(2, Math.round(y) - 23)];
   const halfD = (y) => y <= 9 ? mixk(5.0, 4.6, sm(y / 9)) : y <= 19 ? mixk(4.6, 5.4, sm((y - 9) / 10)) : y <= 22 ? 5.3 : [4.7, 4.0, 3.2][Math.min(2, Math.round(y) - 23)];
+  /* THE HEAVY SHAPE: every body ring has a second, bigger one (a belly out front, wider hips, a fuller chest). The
+     shader slides each point between the two by the person's weight, so one mesh dresses every build. */
+  const fatW = (y) => y >= 23 ? 0.4 : 1.4 + 2.2 * Math.exp(-(((y - 7) / 7) ** 2)), fatD = (y) => y >= 23 ? 0.4 : 1.1 + 4.4 * Math.exp(-(((y - 8) / 6.5) ** 2)), fatC = (y) => y >= 23 ? 0 : 2.3 * Math.exp(-(((y - 8) / 6.5) ** 2));
+  const bodyRing = (y, pad = 0) => { const q = Math.max(0, Math.min(25, y)), rx = halfW(q) + pad, rz = halfD(q) + pad; return { y, rx, rz, p: 2.4, f: { rx: rx + fatW(q), rz: rz + fatD(q), cz: fatC(q) } }; };
   const TW = 64, TR = 28, BODY_YS = [0, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 22, 23, 24, 25];
-  const torsoGeo = () => new Geo().loft([...BODY_YS.map(y => ({ y, rx: halfW(y), rz: halfD(y), p: 2.4 })), { y: 25.6, rx: 3.4, rz: 3.4 }, { y: 28, rx: 3.2, rz: 3.2 }], 24, 0, 1);
-  const PRINT = ['.WWWW.', 'WWWWWW', 'AAAAAA', 'AAAAAA', 'AAAAAA', '.AAAA.', '.AAAA.'], SEVEN = ['11111', '00011', '00110', '00110', '01100', '01100', '01100'];
+  const torsoGeo = () => new Geo().loft([...BODY_YS.map(y => bodyRing(y)), { y: 25.6, rx: 3.4, rz: 3.4, f: { rx: 3.9, rz: 3.9 } }, { y: 28, rx: 3.2, rz: 3.2, f: { rx: 3.6, rz: 3.6 } }], 20, 0, 1);
+  const SEVEN = ['11111', '00011', '00110', '00110', '01100', '01100', '01100'];
   /* colours: 1 the shirt, 2 its second colour, 3 skin.
-     0 a tee with a print, 1 a collared shirt, 2 a hoodie, 3 stripes, 4 an open jacket, 5 a check shirt, 6 a jersey,
-     7 overalls, 8 a suit and tie, 9 a dress */
+     WHAT PEOPLE WEAR TO A BAR (the owner, 2026-12-07: "more realistic bar outfit variance. I don't like the beer
+     shirts that the customers wear"). Nothing has a print on it.
+     0 a plain tee, 1 a button-up shirt, 2 a hoodie, 3 a striped tee, 4 an open jacket over a tee, 5 a flannel,
+     6 a team jersey, 7 a knit sweater over a collar, 8 a suit and tie, 9 a dress, 10 a polo, 11 a v-neck tee,
+     12 a tank top, 13 a blazer over a tee */
   const torso = (kind) => () => {
-    const t = new Tex(TW, TR), tucked = ![2, 6, 8, 9].includes(kind);
+    const t = new Tex(TW, TR), tucked = [1, 4, 10].includes(kind), rib = (x) => s1(x % 2 ? 0.78 : 0.92);
     for (let x = 0; x < TW; x++) for (let y = 0; y < TR; y++) t.set(x, y, y >= 26 ? [3, y === 26 ? 0.84 : 0.94] :
-      (y <= 1 && tucked) ? INK : kind === 3 ? (((y / 3) | 0) % 2 ? S1 : S2) : kind === 5 ? ((x % 5 === 2 && y % 5 === 3) ? s1(0.5) : (x % 5 === 2 || y % 5 === 3) ? S2 : S1) : S1);
+      (y <= 1 && tucked) ? INK : kind === 3 ? (((y / 3) | 0) % 2 ? S1 : S2) : kind === 5 ? ((x % 5 === 2 && y % 5 === 3) ? s1(0.5) : (x % 5 === 2 || y % 5 === 3) ? S2 : S1) : kind === 7 ? ((x + y) % 2 ? s1(0.95) : S1) : S1);
     const F = (x0, y0, x1, y1, c) => t.box(22 + x0, y0, 22 + x1, y1, c), B = (x0, y0, x1, y1, c) => t.box(73 - x1, y0, 73 - x0, y1, c), R = (y0, y1, c) => t.box(0, y0, TW - 1, y1, c);
     const glyph = (rows, x, yTop, ink, P = F) => rows.forEach((r, i) => [...r].forEach((ch, j) => { if (ink[ch] !== undefined) P(x + j, yTop - i, x + j, yTop - i, ink[ch]); }));
     const crew = (c) => { F(8, 25, 11, 25, S3); F(7, 25, 7, 25, c); F(12, 25, 12, 25, c); F(8, 24, 11, 24, c); };
     const shirtFront = () => { F(9, 24, 10, 25, S3); F(6, 23, 8, 25, s1(1.25)); F(11, 23, 13, 25, s1(1.25)); F(9, 2, 10, 23, s1(0.9)); for (const y of [5, 9, 13, 17, 21]) F(9, y, 10, y, CREAM); };
     if (tucked) F(9, 0, 10, 1, BRASS);   // a belt and its buckle
-    if (kind === 0) { crew(s1(0.8)); R(2, 2, s1(0.9)); glyph(PRINT, 7, 19, { W: WHITE, A: 0xf0a020 }); }
-    if (kind === 3) crew(s1(0.8));
+    if (kind === 0 || kind === 3) { crew(s1(0.8)); R(0, 0, s1(0.84)); }
+    if (kind === 11) { R(0, 0, s1(0.84)); F(7, 25, 12, 25, S3); F(8, 24, 11, 24, S3); F(9, 22, 10, 23, S3); F(7, 24, 7, 24, s1(0.8)); F(12, 24, 12, 24, s1(0.8)); F(8, 23, 8, 23, s1(0.8)); F(11, 23, 11, 23, s1(0.8)); F(9, 21, 10, 21, s1(0.8)); }
+    if (kind === 10) { F(9, 24, 10, 25, S3); F(6, 23, 8, 25, s1(1.22)); F(11, 23, 13, 25, s1(1.22)); F(9, 18, 10, 23, s1(0.88)); F(9, 20, 9, 20, CREAM); F(9, 22, 9, 22, CREAM); B(5, 24, 14, 25, s1(1.22)); }
+    if (kind === 12) {
+      R(22, 25, S3); R(0, 0, s1(0.84)); F(7, 21, 12, 21, S3); F(8, 20, 11, 20, S3); F(7, 20, 7, 20, s1(0.82)); F(12, 20, 12, 20, s1(0.82));
+      for (const P of [F, B]) { P(5, 22, 6, 25, S1); P(13, 22, 14, 25, S1); } B(7, 22, 12, 22, S1);
+    }
+    if (kind === 13) {
+      for (let y = 9; y <= 25; y++) { const w = Math.min(3, ((y - 8) >> 2)); F(9 - w, y, 10 + w, y, S2); F(8 - w, y, 8 - w, y, s1(0.72)); F(11 + w, y, 11 + w, y, s1(0.72)); }
+      F(8, 25, 11, 25, S3); F(7, 25, 7, 25, s2(0.8)); F(12, 25, 12, 25, s2(0.8)); F(8, 24, 11, 24, s2(0.8)); F(9, 6, 10, 6, INK); F(2, 7, 5, 7, s1(0.75)); F(14, 7, 17, 7, s1(0.75)); F(14, 19, 15, 19, s1(0.75));
+    }
     if (kind === 1) { shirtFront(); F(12, 15, 15, 19, s1(0.9)); F(12, 19, 15, 19, s1(1.2)); }
     if (kind === 5) shirtFront();
     if (kind === 2) {
@@ -262,10 +280,7 @@ function makers(THREE) {
       F(6, 2, 6, 17, 0xb8b8b8); F(13, 2, 13, 17, 0xb8b8b8); F(2, 8, 4, 8, s1(0.7)); F(15, 8, 17, 8, s1(0.7)); F(15, 20, 15, 20, BRASS); R(0, 1, s1(0.8)); F(7, 0, 12, 1, S2);
     }
     if (kind === 6) { R(0, 2, S2); F(8, 25, 11, 25, S3); F(7, 25, 7, 25, S2); F(12, 25, 12, 25, S2); F(8, 24, 11, 24, S2); glyph(SEVEN, 8, 19, { 1: WHITE }); glyph(SEVEN, 8, 19, { 1: WHITE }, (x0, y0, x1, y1, c) => B(19 - x0, y0, 19 - x0, y1, c)); }
-    if (kind === 7) {
-      crew(s1(0.8)); R(2, 8, S2); F(5, 9, 14, 18, S2); F(8, 12, 11, 16, s2(0.8)); F(8, 16, 11, 16, s2(1.25)); F(5, 19, 6, 25, S2); F(13, 19, 14, 25, S2); F(5, 18, 6, 18, BRASS); F(13, 18, 14, 18, BRASS);
-      B(5, 9, 6, 25, S2); B(13, 9, 14, 25, S2); F(2, 5, 4, 5, s2(0.8)); F(15, 5, 17, 5, s2(0.8));
-    }
+    if (kind === 7) { R(0, 2, rib); F(7, 25, 12, 25, rib); F(8, 24, 11, 24, rib); F(8, 25, 11, 25, S3); F(6, 24, 7, 25, S2); F(12, 24, 13, 25, S2); }
     if (kind === 8) {
       for (let y = 13; y <= 25; y++) { const w = Math.min(3, ((y - 12) >> 2)); F(9 - w, y, 10 + w, y, WHITE); F(8 - w, y, 8 - w, y, s1(0.72)); F(11 + w, y, 11 + w, y, s1(0.72)); }
       F(9, 14, 10, 23, S2); F(9, 23, 10, 23, s2(0.8)); F(9, 13, 9, 13, S2); F(9, 24, 10, 25, S3); F(8, 24, 8, 25, WHITE); F(11, 24, 11, 25, WHITE);
@@ -280,32 +295,40 @@ function makers(THREE) {
     at(2, -6, 17, 13, S1); at(5, 14, 14, 21, S1); at(6, 9, 13, 9, s1(1.5)); at(6, 4, 13, 4, s1(1.25)); at(6, 4, 6, 8, s1(1.25)); at(13, 4, 13, 8, s1(1.25));
     at(5, 22, 6, 25, s1(1.4)); at(13, 22, 14, 25, s1(1.4)); t.box(0, 19, TW - 1, 19, s1(1.4)); at(9, 17, 10, 18, 0xffc94a);   // a tie round the waist, and a pin
     const ys = [-6, -3, 0, 3, 6, 9, 11, 13, 15, 17, 19, 21, 22, 23, 24, 25, 26];
-    return part(new Geo().loft(ys.map(y => ({ y, rx: halfW(Math.max(0, Math.min(25, y))) + 0.7, rz: halfD(Math.max(0, Math.min(25, y))) + 0.7, p: 2.4 })), 24, 0, 1, true), t);
+    return part(new Geo().loft(ys.map(y => bodyRing(y, 0.7)), 20, 0, 1, true), t);
   };
-  const pelvis = () => part(new Geo().loft([{ y: -5.6, rx: 3, rz: 2, p: 2.2 }, { y: -4.6, rx: 6.6, rz: 3.5, p: 2.4 }, { y: -3, rx: 7.8, rz: 4.7, p: 2.4 }, { y: 0.5, rx: 8.1, rz: 4.9, p: 2.4 }], 20, 0, 1), solid(S1));
+  const wide = (r, kx, kz, cz) => ({ ...r, f: { rx: r.rx * kx, rz: r.rz * kz, cz } });
+  const pelvis = () => part(new Geo().loft([{ y: -5.6, rx: 3, rz: 2, p: 2.2 }, { y: -4.6, rx: 6.6, rz: 3.5, p: 2.4 }, { y: -3, rx: 7.8, rz: 4.7, p: 2.4 }, { y: 0.5, rx: 8.1, rz: 4.9, p: 2.4 }].map((r, i) => wide(r, 1.2, 1.3, i * 0.4)), 16, 0, 1), solid(S1));
   /* THE LIMBS hang from a joint. A limb's texture is 16 round and one row a unit.
      The upper arm: colours 1 the sleeve, 2 the arm below it (the sleeve again, or skin), 3 the stripe */
-  /* both ends are rounded off, so a bent joint reads as one limb and not two cans */
-  const limb = (y0, y1, r, rz, seg = 12) => {
-    const rings = [], z = rz || r, H = y1 - y0 + 1; for (let y = y0; y <= y1; y++) rings.push({ y, rx: r(y), rz: z(y) });
-    rings.unshift({ y: y0 - 0.9, rx: r(y0) * 0.62, rz: z(y0) * 0.62 }); rings.push({ y: y1 + 0.9, rx: r(y1) * 0.62, rz: z(y1) * 0.62 });
-    return new Geo().loft(rings, seg, -0.4 / H, (H + 0.4) / H);
+  /* A LIMB is rings up its length (`ys`), painted from a texture that covers rows `tr`. An end that is a JOINT (an
+     elbow, a knee) closes in a half ball as wide as the limb, centred on the joint, and the limb on the other side
+     does the same with the same radius: the two halves are one ball however far the joint bends, so there is no ring
+     where they meet. Other ends close in a shallow dome. `fat` is how much thicker the heavy shape is, by height. */
+  const limb = (ys, tr, r, o = {}) => {
+    const z = o.rz || r, fk = o.fat || (() => 1), H = tr[1] - tr[0] + 1;
+    const ring = (y, k, at) => ({ y, rx: r(at) * k, rz: z(at) * k, f: { rx: r(at) * k * fk(at), rz: z(at) * k * fk(at) } });
+    /* the lower half of a joint is a hair smaller, so the two balls never fight over a pixel */
+    const dome = (at, dir, h, k = 1) => [[0.42, 0.91], [0.77, 0.64], [0.97, 0.26]].map(([s, c]) => ring(at + dir * h * r(at) * s * k, c * k, at));
+    const rings = [...dome(ys[0], -1, o.end0 || 0.4).reverse(), ...ys.map(y => ring(y, 1, y)), ...dome(ys[ys.length - 1], 1, o.end1 || 0.4, o.end1 === 1 ? 0.95 : 1)];
+    return new Geo().loft(rings, o.seg || 10, (rings[0].y - tr[0] + 0.5) / H, (rings[rings.length - 1].y - tr[0] + 0.5) / H);
   };
   const rows = (y0, y1, f) => { const t = new Tex(16, y1 - y0 + 1); for (let y = y0; y <= y1; y++) for (let x = 0; x < 16; x++) t.set(x, y - y0, f(y, x)); return t; };
-  const upperArm = (striped) => () => part(limb(-11, 2, y => 2.45 + 0.55 * sm((y + 11) / 10)), rows(-11, 2, y => y <= -7 ? S2 : striped ? (((3 - y) / 3) | 0) % 2 ? S3 : S1 : y === -6 ? s1(0.86) : S1));
+  const upperArm = (striped) => () => part(limb([-10, -7, -4, -1, 2], [-11, 2], y => 2.5 + 0.5 * sm((y + 10) / 10), { end0: 1, end1: 0.55, fat: y => 1.15 + 0.13 * sm((y + 10) / 12) }), rows(-11, 2, y => y <= -7 ? S2 : striped ? (((3 - y) / 3) | 0) % 2 ? S3 : S1 : y === -6 ? s1(0.86) : S1));
   /* the forearm narrows to the wrist, then a round hand. Colours: 1 the sleeve (or skin), 2 skin, 3 the cuff */
   const thumb = (g) => g.ball(0, -11.4, 2.5, 1, 1.5, 1.3, [0.5, 2.5 / 16], 6);
   const HAND_X = [1.9, 2.2, 2.2, 1.9, 1.4], HAND_Z = [2.3, 2.8, 2.8, 2.5, 1.8];
-  const foreArm = () => part(thumb(limb(-14, 1, y => y <= -10 ? HAND_X[-10 - y] : 2.15 + 0.6 * sm((y + 9) / 8), y => y <= -10 ? HAND_Z[-10 - y] : 2.15 + 0.6 * sm((y + 9) / 8))), rows(-14, 1, y => y <= -10 ? S2 : y <= -8 ? S3 : S1));
+  const foreArm = () => part(thumb(limb([-14, -13, -12, -11, -10, -9, -6, -3, 0], [-14, 1], y => y <= -10 ? HAND_X[-10 - y] : 2.1 + 0.4 * sm((y + 9) / 9), { rz: y => y <= -10 ? HAND_Z[-10 - y] : 2.1 + 0.4 * sm((y + 9) / 9), end1: 1, fat: y => y <= -10 ? 1.04 : 1.04 + 0.11 * sm((y + 9) / 9) })), rows(-14, 1, y => y <= -10 ? S2 : y <= -8 ? S3 : S1));
   /* LEGS. Colours: 1 the trousers, 2 skin (shorts), or 1 skin and 2 the sock (a bare shin) */
-  const thighGeo = () => limb(-13, -1, y => 3.4 + 0.75 * sm((y + 13) / 11)), shinGeo = () => limb(-12, 1, y => y >= -4 ? 3.55 - 0.25 * sm((y + 4) / 5) : 2.6 + 0.95 * sm((y + 12) / 8));
+  const thighGeo = () => limb([-13, -10, -7, -4, -1], [-13, -1], y => 3.4 + 0.75 * sm((y + 13) / 11), { end0: 1, end1: 0.5, fat: y => 1.12 + 0.16 * sm((y + 13) / 12) });
+  const shinGeo = () => limb([-12, -10, -8, -6, -4, -2, 0], [-12, 1], y => y >= -4 ? 3.55 - 0.15 * sm((y + 4) / 4) : 2.6 + 0.95 * sm((y + 12) / 8), { end0: 0.3, end1: 1, fat: y => 1 + 0.12 * sm((y + 12) / 12) });
   const thigh = () => part(thighGeo(), solid(S1));
   const thighShort = () => part(thighGeo(), rows(-13, -1, y => y <= -9 ? S2 : y === -8 ? s1(0.82) : S1));
   const shin = () => part(shinGeo(), rows(-12, 1, y => y === -12 ? s1(0.85) : S1));
   const shinCuff = () => part(shinGeo(), rows(-12, 1, y => y <= -11 ? s1(1.4) : y === -10 ? s1(0.8) : S1));
   const shinBare = () => part(shinGeo(), rows(-12, 1, y => y <= -10 ? S2 : S1));
   /* a skirt hangs from the hips and flares */
-  const skirt = () => { const t = new Tex(32, 12); for (let x = 0; x < 32; x++) for (let y = 0; y < 12; y++) t.set(x, y, y === 0 ? s1(0.8) : y >= 10 ? s1(0.86) : x % 4 === 0 ? s1(0.9) : S1); return part(new Geo().loft([{ y: -9, rx: 10.6, rz: 7.8, p: 2.2 }, { y: -6, rx: 10.2, rz: 7.3, p: 2.2 }, { y: -2, rx: 9.2, rz: 6.2, p: 2.3 }, { y: 1.5, rx: 8.4, rz: 5.2, p: 2.4 }], 24, 0, 1), t); };
+  const skirt = () => { const t = new Tex(32, 12); for (let x = 0; x < 32; x++) for (let y = 0; y < 12; y++) t.set(x, y, y === 0 ? s1(0.8) : y >= 10 ? s1(0.86) : x % 4 === 0 ? s1(0.9) : S1); return part(new Geo().loft([{ y: -9, rx: 10.6, rz: 7.8, p: 2.2 }, { y: -6, rx: 10.2, rz: 7.3, p: 2.2 }, { y: -2, rx: 9.2, rz: 6.2, p: 2.3 }, { y: 1.5, rx: 8.4, rz: 5.2, p: 2.4 }].map((r, i) => wide(r, 1.15, 1.22, 0.5 + i * 0.3)), 20, 0, 1), t); };
   /* a trainer: a pale sole, a toe cap, laces, a heel tab */
   /* 0 a trainer, 1 a boot, 2 a smart shoe */
   const shoe = (kind) => () => {
@@ -324,10 +347,10 @@ function makers(THREE) {
     upperArm: upperArm(false), upperArmStripe: upperArm(true), foreArm, thigh, thighShort, shin, shinCuff, shinBare, shoe: shoe(0), shoeBoot: shoe(1), shoeSmart: shoe(2),
   };
   EYES.forEach((_, i) => { M['eyes' + i] = () => eyes(i); }); [0, 1, 2, 3].forEach(i => { M['mouth' + i] = () => mouth(i); });
-  HAIR.forEach((f, i) => { M['hair' + i] = f; }); for (let i = 0; i < 10; i++) M['torso' + i] = torso(i);
+  HAIR.forEach((f, i) => { M['hair' + i] = f; }); for (let i = 0; i < OUTFITS; i++) M['torso' + i] = torso(i);
   return M;
 }
-const HAIRS = 13, OUTFITS = 10;   // style 12 is shaved
+const HAIRS = 13, OUTFITS = 14;   // style 12 is shaved
 
 export function createPeople(THREE, scene, opt) {
   const { W, Zof, C, MAXF } = opt;
@@ -342,12 +365,12 @@ export function createPeople(THREE, scene, opt) {
     const m = new THREE.MeshStandardMaterial({ roughness: 0.82, envMapIntensity: 0.45, ...o });
     m.onBeforeCompile = (sh) => {
       sh.uniforms.pix = { value: tex };
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 palA;\nattribute vec3 palB;\nattribute vec3 palC;\nvarying vec3 vPalA;\nvarying vec3 vPalB;\nvarying vec3 vPalC;\nvarying vec2 vPix;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vPalA = palA; vPalB = palB; vPalC = palC; vPix = uv;');
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 palA;\nattribute vec3 palB;\nattribute vec3 palC;\nattribute vec3 bulge;\nattribute float fat;\nvarying vec3 vPalA;\nvarying vec3 vPalB;\nvarying vec3 vPalC;\nvarying vec2 vPix;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += bulge * fat;\n  vPalA = palA; vPalB = palB; vPalC = palC; vPix = uv;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D pix;\nvarying vec3 vPalA;\nvarying vec3 vPalB;\nvarying vec3 vPalC;\nvarying vec2 vPix;')
         .replace('#include <map_fragment>', '  vec4 px = texture2D(pix, vPix);\n  if (px.a < 0.1) discard;\n  float sl = floor(px.a * 3.984 + 0.5);\n  diffuseColor.rgb = sl > 3.5 ? pow(px.rgb, vec3(2.2)) : px.rgb * 2.0 * (sl < 1.5 ? vPalA : sl < 2.5 ? vPalB : vPalC);');
     };
-    m.customProgramCacheKey = () => 'pix1'; return m;
+    m.customProgramCacheKey = () => 'pix2'; return m;
   };
   /* THE SHADOW is thrown by a few plain shapes, never by the parts: a head, a body, four limbs. Nobody can tell on
      the floor, and a painted layer with clear pixels would throw a solid one. */
@@ -365,6 +388,7 @@ export function createPeople(THREE, scene, opt) {
     for (const k in shared.geo.attributes) geo.setAttribute(k, shared.geo.attributes[k]);   // the shape is shared, the colours are this crowd's
     geo.setIndex(shared.geo.index);
     for (const k of ['palA', 'palB', 'palC']) geo.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3));
+    geo.setAttribute('fat', new THREE.InstancedBufferAttribute(new Float32Array(n), 1));   // how heavy this one is
     const mat = pixMat(shared.tex, name.startsWith('cheeks') ? { transparent: true, opacity: 0.5, depthWrite: false } : shared.both ? { side: THREE.DoubleSide } : {});
     x = new THREE.InstancedMesh(geo, mat, n); x.count = 0; x.frustumCulled = false; x.name = name;
     scene.add(x); meshes.set(name, x); counts.set(x, 0); return x;
@@ -374,12 +398,13 @@ export function createPeople(THREE, scene, opt) {
   bubbles.count = 0; bubbles.frustumCulled = false; scene.add(bubbles); counts.set(bubbles, 0);
   const bubN = new THREE.Object3D();
   const col = new THREE.Color();
+  let fatNow = 0;   // the weight of the person being drawn
   /* draw one part at a joint, in the person's colours */
   function emit(name, node, c1, c2, c3) {
     const m = name === bubbles ? bubbles : mesh(name), i = counts.get(m); if (i >= m.instanceMatrix.count) return;
     m.setMatrixAt(i, node.matrixWorld);
     if (m !== bubbles && m.material !== unseen) {
-      const g = m.geometry.attributes;
+      const g = m.geometry.attributes; g.fat.setX(i, fatNow);
       col.setHex(c1 != null ? c1 : 0xffffff); g.palA.setXYZ(i, col.r, col.g, col.b);
       if (c2 != null) { col.setHex(c2); g.palB.setXYZ(i, col.r, col.g, col.b); }
       if (c3 != null) { col.setHex(c3); g.palC.setXYZ(i, col.r, col.g, col.b); }
@@ -390,10 +415,17 @@ export function createPeople(THREE, scene, opt) {
   const shade = (hex, k) => { const r = Math.min(255, ((hex >> 16) & 255) * k) | 0, g = Math.min(255, ((hex >> 8) & 255) * k) | 0, b = Math.min(255, (hex & 255) * k) | 0; return (r << 16) | (g << 8) | b; };
   const lum = (hex) => (((hex >> 16) & 255) * 0.3 + ((hex >> 8) & 255) * 0.59 + (hex & 255) * 0.11) / 255;
   const FLUSH = new THREE.Color(0xe2553f);
-  const IRIS = [0x5a3a22, 0x3d6fb0, 0x4f8a4a, 0x8a6a3a, 0x3a2418, 0x6a7a8a, 0x5a3a22, 0x3a2418], TIES = [0xb23a3a, 0x2a4a8a, 0x1f6b3a, 0x8a6a2a];
-  /* the outfits: 0 a tee with a print, 1 a collared shirt, 2 a hoodie, 3 stripes, 4 an open jacket, 5 a check shirt,
-     6 a jersey, 7 overalls, 8 a suit and tie, 9 a dress */
-  const PATTERN = { plain: 0, collar: 1, check: 5, stripes: 3 }, LONG = new Set([2, 4, 5, 8]), SHORT = new Set([3, 6, 9]);
+  /* EYE COLOUR: browns are the most common, as they are, and every one is bright enough to read at a pixel's size */
+  const IRIS = [0x6b4423, 0x2f86d6, 0x3fa05a, 0x4a2c16, 0xb9862f, 0x6b4423, 0x7f9bb0, 0x5fb7e6, 0x4a2c16, 0x7a8f3a, 0x8a5a2a, 0x2f86d6], TIES = [0xb23a3a, 0x2a4a8a, 0x1f6b3a, 0x8a6a2a];
+  /* the outfits, by number (the makers list them). A crowd is dealt from MIX, so tees and shirts are common and a suit
+     is rare; a dress or a tank top goes to a softer look only, and the rest take one from EVERYDAY. */
+  const PATTERN = { plain: 0, collar: 1, check: 5, stripes: 3, hoodie: 2, jacket: 4, sweater: 7, dress: 9, polo: 10, vneck: 11, tank: 12, blazer: 13 };
+  const LONG = new Set([2, 4, 5, 7, 8, 13]), SHORT = new Set([3, 6, 9, 10, 12]);
+  const MIX = [0, 0, 0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 7, 7, 8, 9, 9, 10, 10, 11, 11, 12, 13, 13], EVERYDAY = [0, 1, 2, 4, 5, 7, 10, 11], WORK = [0, 1, 10, 11];
+  const GLASSES = ['glasses', 'glassesRound', 'glasses', 'shades'], SHOES = ['shoe', 'shoeBoot', 'shoeSmart'];
+  /* a build: how wide the frame is, and how heavy (the shader's weight, 0 lean to 1 heavy) */
+  const BUILDS = { slim: [0.9, -0.3], medium: [1, 0.05], broad: [1.1, 0.3], heavy: [1.1, 1] };
+  const WEIGHTS = [-0.25, -0.1, 0, 0, 0.1, 0.2, 0.35, 0.5, 0.7, 0.9, 1, 0.05];
   const DENIM = [0x3f68a8, 0x2f4f7f, 0x5a7fb5];
 
   /* ---------------------------------------------------------------- the skeleton, reused for everyone */
@@ -448,26 +480,29 @@ export function createPeople(THREE, scene, opt) {
     /* WHO THEY ARE: build, height, hair, clothes, from their look */
     const pick = (arr, sh) => arr[((look >>> sh) & 0xffff) % arr.length];
     const bit = (sh, n) => ((look >>> sh) & 0xffff) % n;
-    const build = 0.92 + bit(13, 5) * 0.05, tall = 0.95 + bit(17, 5) * 0.025;
+    const B = BUILDS[opts.body], build = B ? B[0] : 0.92 + bit(13, 5) * 0.045, tall = 0.95 + bit(17, 5) * 0.025;
+    /* WEIGHT: lean to heavy, apart from how wide the frame is */
+    const fat = B ? B[1] : WEIGHTS[bit(23, WEIGHTS.length)];
     const hairStyle = opts.hair != null ? opts.hair : bit(21, HAIRS);
     const shirt = opts.shirt != null ? opts.shirt : pick(C.shirts, 0), pants = opts.pants != null ? opts.pants : pick(C.pants, 3);
     const skin = opts.skin != null ? opts.skin : pick(C.skin, 6), hairC = opts.hairColor != null ? opts.hairColor : pick(C.hair, 9);
     const shoes = pick(C.shoes || [0x1a1a1a, 0x3a2a1c, 0xe8e4dc, 0x5a1a1a, 0xc23b3b, 0x2f5fa8], 25);
     const bald = opts.bald || hairStyle === 12, hat = HATS.has(hairStyle);
-    let outfit = opts.outfit != null ? opts.outfit : opts.pattern != null ? (PATTERN[opts.pattern] || 0) : bit(5, OUTFITS);
+    let outfit = opts.outfit != null ? opts.outfit : opts.pattern != null ? (PATTERN[opts.pattern] || 0) : opts.apron ? WORK[bit(5, WORK.length)] : MIX[bit(5, MIX.length)];
     const shortSleeves = SHORT.has(outfit) ? true : LONG.has(outfit) ? false : opts.sleeves != null ? !opts.sleeves : bit(27, 3) !== 0;
     const whiskers = opts.face != null ? opts.face : SOFT.has(hairStyle) ? 'clean' : ['beard', 'stache', 'clean', 'clean', 'clean', 'beard', 'clean'][bit(15, 7)];
-    const specs = opts.glasses != null ? opts.glasses : bit(11, 6) === 0;
+    const specs = opts.glasses != null ? opts.glasses : bit(11, 6) === 0 ? GLASSES[bit(8, 4)] : null;
     /* a softer look: lashes, a finer brow, and the only ones a dress or a skirt is dealt to */
     const femme = SOFT.has(hairStyle) && whiskers === 'clean';
-    if (outfit === 9 && !femme && opts.outfit == null) outfit = bit(7, 9);
+    if ((outfit === 9 || outfit === 12) && !femme && opts.outfit == null && opts.pattern == null) outfit = EVERYDAY[bit(7, EVERYDAY.length)];
     /* 0 trousers, 1 jeans with a turn-up, 2 shorts, 3 a skirt */
-    const bottom = opts.bottom != null ? opts.bottom : outfit === 9 ? 3 : (opts.pants != null || outfit === 7 || outfit === 8) ? 0 : femme ? [0, 1, 2, 3, 3, 1][bit(9, 6)] : [0, 0, 1, 1, 2, 0][bit(9, 6)];
+    const bottom = outfit === 9 ? 3 : opts.bottom != null ? opts.bottom : (opts.pants != null || outfit === 8 || outfit === 13) ? 0 : femme ? [0, 1, 2, 3, 3, 1][bit(9, 6)] : [0, 0, 1, 1, 2, 0][bit(9, 6)];
 
     rest();
     root.position.set(W(s.x), opts.lift || 0, Zof(s.y)); root.rotation.set(0, s.yaw, 0); root.scale.set(build, tall, Math.min(build, 1.05));
     if (opts.size) root.scale.multiplyScalar(opts.size);   // a kid, in the opening
     head.scale.set(1 / build, 1 / tall, 1 / Math.min(build, 1.05));   // the build and height are the body's: every head is the same size
+    fatNow = fat;
     const sn = Math.sin(phi), cs = Math.cos(phi);
 
     /* LEGS */
@@ -497,7 +532,7 @@ export function createPeople(THREE, scene, opt) {
     for (const S of [L, Rt]) {
       const ph = S.s < 0 ? phi + Math.PI : phi;
       S.up.rotation.x = -Math.sin(ph) * 0.42 * w + 0.03; S.el.rotation.x = -0.18 - Math.max(0, -Math.sin(ph)) * 0.35 * w;
-      S.sh.rotation.z = S.s * (0.1 + 0.02 * Math.sin(t * 1.8 + look));
+      S.sh.rotation.z = S.s * (0.1 + Math.max(0, fat) * 0.1 + 0.02 * Math.sin(t * 1.8 + look));   // a bigger body holds its arms a little wider
     }
     /* DRUNK, and it shows (the owner, 2026-12-04: "I also want the characters to get visibly drunk"). Warm and funny:
        they lean and loll, hiccup, go red in the face, and bubbles pop over their head. `drunk` is 0 to 1. */
@@ -556,8 +591,8 @@ export function createPeople(THREE, scene, opt) {
     root.updateMatrixWorld(true);
 
     /* DRAW: every part into its instanced mesh, in this person's colours */
-    const light = lum(shirt) > 0.62, legs = outfit === 7 ? 0x3f68a8 : bottom === 1 ? DENIM[bit(2, DENIM.length)] : pants;
-    const accent = outfit === 3 ? (light ? shade(shirt, 0.55) : CREAM) : outfit === 4 ? (bit(7, 2) ? CREAM : 0x2a2a30) : outfit === 5 ? shade(shirt, 0.68) : outfit === 6 ? (light ? shade(shirt, 0.5) : 0xf2c94c) : outfit === 7 ? legs : outfit === 8 ? TIES[bit(7, TIES.length)] : shade(shirt, light ? 0.82 : 1.25);
+    const light = lum(shirt) > 0.62, legs = bottom === 1 && opts.pants == null ? DENIM[bit(2, DENIM.length)] : pants;
+    const accent = outfit === 3 ? (light ? shade(shirt, 0.55) : CREAM) : outfit === 4 ? (bit(7, 2) ? CREAM : 0x2a2a30) : outfit === 5 ? shade(shirt, 0.68) : outfit === 6 ? (light ? shade(shirt, 0.5) : 0xf2c94c) : outfit === 7 ? (bit(7, 2) ? CREAM : 0xdfe6ee) : outfit === 13 ? [CREAM, 0x2a2a30, 0x9aa7b5][bit(7, 3)] : outfit === 8 ? TIES[bit(7, TIES.length)] : shade(shirt, light ? 0.82 : 1.25);
     emit('pelvis', pelvisN, outfit === 9 ? shirt : legs); emit('torso' + outfit, chest, shirt, accent, skin);
     if (bottom === 3) emit('skirt', pelvisN, outfit === 9 ? shirt : legs);
     /* a face that goes red with the drink, and bubbles over the head */
@@ -573,21 +608,21 @@ export function createPeople(THREE, scene, opt) {
         bubN.rotation.set(a, a * 0.7, 0); bubN.updateMatrixWorld(true); emit(bubbles, bubN);
       }
     }
-    emit((femme && eyes < 2 ? 'eyesL' : 'eyes') + eyes, head, IRIS[bit(19, IRIS.length)], face); emit(femme || bit(6, 3) === 0 ? 'brow1' : 'brow', browN, shade(hairC, 0.8)); emit('mouth' + mouth, head);
+    emit((femme && eyes < 2 ? 'eyesL' : 'eyes') + eyes, head, opts.iris != null ? opts.iris : IRIS[bit(19, IRIS.length)], face); emit(femme || bit(6, 3) === 0 ? 'brow1' : 'brow', browN, shade(hairC, 0.8)); emit('mouth' + mouth, head);
     if (bit(3, 7) === 0) emit('freckles', head, face);
     if (whiskers === 'beard') emit('beard', head, hairC); else if (whiskers === 'stache') emit('stache', head, hairC);
-    if (specs) emit(opts.glasses != null ? 'glasses' : ['glasses', 'glassesRound', 'glasses', 'shades'][bit(8, 4)], head);
+    if (specs) emit(specs === true ? 'glasses' : specs, head);
     if (hat) { emit('hair' + hairStyle, head, opts.capColor != null ? opts.capColor : hairStyle === 3 ? shirt : shade(pants, 1.5)); if (!opts.bald) emit('under', head, hairC); }
     else if (!bald) emit('hair' + hairStyle, head, hairC);
     if (opts.apron) emit('apron', chest, typeof opts.apronColor === 'string' ? parseInt(opts.apronColor.slice(1), 16) : opts.apronColor != null ? opts.apronColor : 0x1b1b1b);
-    const cuff = shade(shirt, light ? 0.82 : 1.25), shoeKind = outfit === 8 ? 'shoeSmart' : ['shoe', 'shoe', 'shoeBoot', 'shoe', 'shoeSmart'][bit(4, 5)];
+    const cuff = shade(shirt, light ? 0.82 : 1.25), shoeKind = opts.shoe != null ? SHOES[opts.shoe] || 'shoe' : outfit === 8 ? 'shoeSmart' : ['shoe', 'shoe', 'shoeBoot', 'shoe', 'shoeSmart'][bit(4, 5)], bare = outfit === 12;
     for (const S of [L, Rt]) {
-      emit(outfit === 3 ? 'upperArmStripe' : 'upperArm', S.up, shirt, shortSleeves ? skin : shirt, accent);
+      emit(outfit === 3 ? 'upperArmStripe' : 'upperArm', S.up, bare ? skin : shirt, shortSleeves ? skin : shirt, accent);
       emit('foreArm', S.el, shortSleeves ? skin : shirt, skin, shortSleeves ? skin : cuff);
       for (const n of [S.up, S.el, S.thigh, S.knee]) emit('cast:limb', n);
       if (bottom === 3) emit('thigh', S.thigh, skin); else if (bottom === 2) emit('thighShort', S.thigh, legs, skin); else emit('thigh', S.thigh, legs);
       if (bottom >= 2) emit('shinBare', S.knee, skin, CREAM); else emit(bottom === 1 ? 'shinCuff' : 'shin', S.knee, legs);
-      emit(shoeKind, S.ankle, shoeKind === 'shoeSmart' ? (bit(25, 2) ? 0x1a1a1a : 0x3a2a1c) : shoes);
+      emit(shoeKind, S.ankle, opts.shoeColor != null ? opts.shoeColor : shoeKind === 'shoeSmart' ? (bit(25, 2) ? 0x1a1a1a : 0x3a2a1c) : shoes);
     }
     Rt.hand.getWorldPosition(handW); L.hand.getWorldPosition(handLW); head.getWorldPosition(headW);
     return { hand: handW, handL: handLW, head: headW, sipping };
@@ -597,7 +632,7 @@ export function createPeople(THREE, scene, opt) {
   function end() {
     for (const [m, n] of counts) {
       m.count = n; m.instanceMatrix.needsUpdate = true; 
-      const g = m.geometry.attributes; if (g.palA) { g.palA.needsUpdate = true; g.palB.needsUpdate = true; g.palC.needsUpdate = true; }
+      const g = m.geometry.attributes; if (g.palA) { g.palA.needsUpdate = true; g.palB.needsUpdate = true; g.palC.needsUpdate = true; g.fat.needsUpdate = true; }
     }
     for (const [k, s] of mem) if (s.used !== frame) mem.delete(k);
   }

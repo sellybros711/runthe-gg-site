@@ -42,7 +42,8 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
 - **The people are smooth, with pixel detail painted on, built in code** (the owner, 2026-12-07: "Let's try smooth
   maybe that will look good", after the characters built from cubes on 2026-12-05). Everyone is built in
   `people.js`: smooth rounded bodies, and small pixel-art textures painted in code for the face, hair and clothes
-  (eyes that blink, brows and a mouth that show what they are doing, collars, buttons, prints, laces). A new look is
+  (eyes that blink, brows and a mouth that show what they are doing, collars, buttons, laces). Nothing a guest wears has a print (the owner, 2026-12-07: "I don't like the beer shirts
+  that the customers wear"). This style is settled (2026-12-07: "This style is settled upon"). A new look is
   painted pixels, never a new shape, so customization stays cheap. Nothing is a box (the owner, 2026-12-05: "I don't
   want them to have block heads. Or blocky bodies", "Round the limbs a bit more"). They keep a 3D rendered look and
   feel (2026-12-05). The room keeps the rendered look. Still true from before
@@ -105,7 +106,8 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   Wardrobe and the pub's name can change on the home before the ice is in (`wear`, `rename`), and those
   commands are kept (`store.addPre`) so the server's replay matches.
   You see yourself while you pick (the owner, 2026-12-04: "you can't see your character when customizing"): on a
-  phone the Look panel takes the lower half and the camera frames you above it (`HOME_LOOK`).
+  phone the Look panel takes the lower half and the camera frames you above it (`HOME_LOOK`). A part below the bar
+  top (build, top, legs, shoes, apron) is picked out on the open floor, head to toe (`HOME_FULL`).
 - **No guide opens by itself.** The goal line is part of the HUD. How it works is behind the menu.
 - **The name is Run The Pub** (the owner, 2026-12-03: "I want the game to be run the pub and I don't want to
   use bar tycoon"). Never "tycoon" in its name or copy. The place is a pub in player copy; the counter is still

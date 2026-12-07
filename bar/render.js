@@ -14,12 +14,12 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=14';
-import { createPeople } from './people.js?v=19';
-import { createPov } from './pov.js?v=35';
+import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=15';
+import { createPeople } from './people.js?v=20';
+import { createPov } from './pov.js?v=36';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite } from './look.js?v=2';
-import { buildMap, cellsOf, seatsOf } from './map.js?v=11';
+import { buildMap, cellsOf, seatsOf } from './map.js?v=12';
 
 const TAU = Math.PI * 2;
 export const C = {
@@ -30,15 +30,18 @@ export const C = {
 
 /* a patron's shirt for the night: team colours for the fans, white for the bride, pink for her party */
 const shirtOf = (p) => p.kind === 'fans' ? ((p.look >>> 4) & 1 ? 0x1f4a8a : 0xc0262b) : p.bride ? 0xffffff : p.kind === 'bach' ? 0xff7ab0 : p.kind === 'date' ? ((p.look >>> 4) & 1 ? 0x6a1f3d : 0x1c2a44) : undefined;
+/* and what it is: a team jersey on most of the fans, a dress on the bride. Everyone else is dealt one by people.js. */
+const outfitOf = (p) => p.kind === 'fans' ? ((p.look >>> 6) % 3 ? 6 : 0) : p.bride ? 9 : undefined;
 
 /* YOU, dressed from your wardrobe (layout.me): the options people.js draws you with */
 const HAIR_I = { short: 0, long: 1, bun: 2, cap: 3, buzzed: 4, curly: 5, bald: 4 };
 export function wearOpts(cfg, me) {
   const W = cfg.wardrobe, m = me || {}, hex = (part) => { const w = W[part][m[part]]; return w && w.color ? parseInt(w.color.slice(1), 16) : undefined; };
-  const sh = W.shirt[m.shirt], ap = W.apron[m.apron], hr = W.hair[m.hair];
+  const sh = W.shirt[m.shirt], ap = W.apron[m.apron], hr = W.hair[m.hair], gl = W.glasses[m.glasses], bt = W.bottom[m.bottom] || W.bottom.trousers, so = W.shoes[m.shoes] || W.shoes.trainers;
   return { body: m.body, skin: hex('skin'), hairColor: hex('hairColor'), hair: HAIR_I[m.hair] != null ? HAIR_I[m.hair] : 0, bald: m.hair === 'bald', face: m.face || 'clean',
     capColor: hr && hr.color ? parseInt(hr.color.slice(1), 16) : undefined, shirt: hex('shirt') != null ? hex('shirt') : 0xf3efe6, pattern: (sh && sh.pattern) || 'plain',
-    apron: !ap || m.apron !== 'none', apronColor: ap && ap.color, sleeves: 1 };
+    apron: !ap || m.apron !== 'none', apronColor: ap && ap.color, sleeves: 1,
+    iris: hex('eyes') != null ? hex('eyes') : 0x6b4423, glasses: (gl && gl.frame) || false, bottom: bt.cut, pants: parseInt(bt.color.slice(1), 16), shoe: so.kind, shoeColor: parseInt(so.color.slice(1), 16) };
 }
 
 export function createRenderer(canvas, { cfg, upgrades }) {
@@ -477,7 +480,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     if (P.walking && P.path.length) { const [tx, ty] = P.path[0]; pyaw = Math.abs(tx - P.x) + Math.abs(ty - P.y) > 0.02 ? Math.atan2(tx - P.x, P.y - ty) : meYaw; }
     if (S.phase === 'after' && !P.walking) pyaw = 0;
     const carry = P.pouring ? [ctx.map.stations[P.at].drink] : P.tray.map(c => c.d);
-    putFigure('me', P.x, P.y, pyaw, pmode, time, 0, 4242, { ...wearOpts(cfg, S.layout && S.layout.me), pants: 0x22252b, carry, fill: P.pouring ? P.fill : 1, trayAlways: !P.pouring });
+    putFigure('me', P.x, P.y, pyaw, pmode, time, 0, 4242, { ...wearOpts(cfg, S.layout && S.layout.me), carry, fill: P.pouring ? P.fill : 1, trayAlways: !P.pouring });
     /* the server, in a red polo */
     for (const V of (S.phase !== 'after' && S.phase !== 'closed' ? S.staff || [] : [])) {
       let vy = Math.PI / 2;
@@ -500,7 +503,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         if (seat.kind === 'stool') x = p.x + 0.05;
       } else if (p.path.length) { const [tx, ty] = p.path[0]; yaw = Math.atan2(tx - p.x, p.y - ty); mode = 'walk'; }
       const drinking = seated && p.state === 'drink';
-      const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { lift, drunk: STAGE_DRUNK[stage], wave: p.state === 'want' && !p.taken && Math.sin(time * 0.9 + p.id) > -0.3, sip: drinking && seat.kind === 'stool', shirt: shirtOf(p), hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined });
+      const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { lift, drunk: STAGE_DRUNK[stage], wave: p.state === 'want' && !p.taken && Math.sin(time * 0.9 + p.id) > -0.3, sip: drinking && seat.kind === 'stool', shirt: shirtOf(p), outfit: outfitOf(p), hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined });
       /* the drink: on the bar in front of them, or in hand on its way up for a sip */
       if (drinking) { const fill = Math.max(0.2, Math.min(1, p.t / 12)); if (fr.sipping) putGlass(fr.hand.x, fr.hand.y + 0.02, fr.hand.z, p.lastDrink || 'lager', fill); else { const [dx, dy, dh] = drinkSpot(seat); putGlass(W(dx), dh, Zof(dy), p.lastDrink || 'lager', fill); } }
     }

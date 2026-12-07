@@ -161,26 +161,36 @@ holds that. Launching is one deliberate commit that flips two flags in that file
   2026-12-07: "Let's try smooth maybe that will look good"). One rig for everyone, drawn as instanced meshes, so a
   full room is a few dozen draw calls. Nothing loads.
   The shapes: every part is a `loft` (`Geo`): rings stacked up an axis, each with its own size and roundness, with
-  smooth normals. The torso has hips, a waist, a chest and sloping shoulders. Limbs swell and taper and are rounded
-  at both ends. The head is round with a jaw (`headR`, `headPt`), 26 by 24 by 24 units (`U`, 2 cm), the same size for
+  smooth normals. The torso has hips, a waist, a chest and sloping shoulders. Limbs swell and taper. An elbow or a
+  knee is a ball: each half of the limb ends in a half ball of the same radius centred on the joint (`limb`, `end0`,
+  `end1`), so there is no ring where they meet however far it bends.
+  WEIGHT (the owner, 2026-12-07: "weight variance"): every body ring has a second, heavier shape (a belly out front,
+  wider hips, thicker limbs), stored on the mesh as `bulge`. The shader slides each point toward it by the person's
+  `fat` (about -0.3 lean to 1 heavy), so one mesh dresses every build. `BUILDS` maps the player's build (slim, medium,
+  broad, heavy) to a frame width and a weight; a guest's come from the look. The head is round with a jaw (`headR`, `headPt`), 26 by 24 by 24 units (`U`, 2 cm), the same size for
   everyone. Hair is a cap that swells off the head from its hairline (`hairCap`: `line` is the hairline by angle,
   `th` the thickness, `lump` breaks it into locks), plus balls for a bun, a ponytail, a bobble.
   The detail: each part has a small texture painted in code (`Tex`), shown with hard pixel edges. A pixel is a fixed
   colour, or one of three the person brings (`slot` 1 to 3, say shirt, trim and skin) times a shade. The alpha byte
   carries which (0 clear, 64/128/192 a slot, 255 fixed), and one shader (`pixMat`) picks the colour from the
-  instance's `palA`, `palB` and `palC`. So a new shirt, print or face is a few painted pixels, never a new shape.
+  instance's `palA`, `palB` and `palC`. So a new shirt, collar or face is a few painted pixels, never a new shape.
   The head's texture is 96 round and 24 up: `fx` puts a face column (0 to 25) on it. The torso's is 64 round and 28
   up: `F` paints the front, `B` the back, `R` a ring.
   The face is painted layers on patches that float just off the head (`headPatch`): eyes (open, heavy, shut, happy),
   four mouths, brows that lift, blush, a beard, a moustache, glasses.
   THE SET (2026-12-07, the owner: "a complete set of character assets that do not look in progress"): thirteen
-  hairstyles; ten outfits (a tee with a print, collared shirt, hoodie, stripes, open jacket, check shirt, jersey,
-  overalls, a suit and tie, a dress); four bottoms (trousers, jeans with a turn-up, shorts, a skirt); three shoes
+  hairstyles; fourteen tops, what people wear to a bar and none with a print (the owner, 2026-12-07: "I don't like
+  the beer shirts that the customers wear"): a plain tee, button-up, hoodie, striped tee, open jacket, flannel, team
+  jersey (the fans only), knit sweater, suit and tie, dress, polo, v-neck, tank top, blazer over a tee. A crowd is
+  dealt from `MIX`, so tees and shirts are common and a suit is rare; staff in an apron wear `WORK`. Four bottoms (trousers, jeans with a turn-up, shorts, a skirt); three shoes
   (trainers, boots, smart shoes); three glasses (square, round, shades); two eye styles (plain, with lashes), two
   brows, freckles; a beard and a moustache; an apron; a cap and a beanie. The look deals them. A softer look
   (`femme`: a soft hairstyle and no beard) gets the lashes and is the only one dealt a dress or a skirt.
-  `opts.outfit` and `opts.bottom` force one (the bench uses them). The Look panel still offers what it did: hair,
-  hair colour, face, shirt, apron.
+  Eye colour is one of twelve in `IRIS` (browns the most common), or `opts.iris`.
+  `opts.outfit`, `opts.bottom`, `opts.shoe`, `opts.glasses` (a frame's name, or false) and `opts.body` force one.
+  The Look panel offers every piece (`wardrobe` in `config.js`, `wearOpts` in `render.js`): build, skin, hair, hair
+  colour, face, eyes, glasses, top, legs, shoes, apron. A bar saved before a part existed gets its first option
+  (`upgradeBar`).
   A part is made the first time someone wears it (`makers`, `GEO`), once a page, and shared by the room, the
   portraits and the pour view. The shadow is thrown by a few plain shapes (`cast:head`, `cast:body`, `cast:limb`),
   because a layer with clear pixels would throw a solid one. Build, height, hair, skin, eyes and clothes come from
