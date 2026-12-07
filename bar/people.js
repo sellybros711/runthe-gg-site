@@ -75,7 +75,7 @@ function makers(THREE) {
       for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
         const iA = wrap ? (i + cols - 1) % cols : Math.max(0, i - 1), iB = wrap ? (i + 1) % cols : Math.min(cols, i + 1);
         let n = cross(sub(at(iB, j).p, at(iA, j).p), sub(at(i, Math.min(rows, j + 1)).p, at(i, Math.max(0, j - 1)).p));
-        const o = at(i, j).o; let l = Math.hypot(n[0], n[1], n[2]);
+        const o = at(i, j).o; if (at(i, j).n) n = at(i, j).n; let l = Math.hypot(n[0], n[1], n[2]);
         if (l < 1e-6) { n = o; l = Math.hypot(n[0], n[1], n[2]) || 1; } else if (dot(n, o) < 0) l = -l;
         ns.push([n[0] / l, n[1] / l, n[2] / l]);
       }
@@ -101,7 +101,7 @@ function makers(THREE) {
         const sx = Math.sign(s) * Math.pow(Math.abs(s), 2 / p), cz = Math.sign(c) * Math.pow(Math.abs(c), 2 / p);
         const end = !open && (j === 0 || j === R.length - 1);
         const f = r.f;
-        return { p: [(r.cx || 0) + r.rx * sx, r.y, (r.cz || 0) + r.rz * cz], m: f && [(r.cx || 0) + f.rx * sx, r.y, (f.cz != null ? f.cz : r.cz || 0) + f.rz * cz], uv: [i / seg, v0 + (v1 - v0) * (r.y - y0) / (y1 - y0 || 1)], o: end ? [0, j ? 1 : -1, 0] : [sx * (r.rz || 1), (r.y - mid) * 0.15, cz * (r.rx || 1)] };
+        return { n: r.rim && !end ? [sx * (r.rz || 1), 0, cz * (r.rx || 1)] : null, p: [(r.cx || 0) + r.rx * sx, r.y, (r.cz || 0) + r.rz * cz], m: f && [(r.cx || 0) + f.rx * sx, r.y, (f.cz != null ? f.cz : r.cz || 0) + f.rz * cz], uv: [i / seg, v0 + (v1 - v0) * (r.y - y0) / (y1 - y0 || 1)], o: end ? [0, j ? 1 : -1, 0] : [sx * (r.rz || 1), (r.y - mid) * 0.15, cz * (r.rx || 1)] };
       });
     }
     /* a ball, painted with one pixel of the texture */
@@ -174,8 +174,8 @@ function makers(THREE) {
   const beard = () => {
     const t = layer();
     for (let x = 14; x <= 81; x++) for (let y = 0; y <= 10; y++) {
-      const side = Math.abs(x - 47.5), top = side > 14 ? 10 : 8;
-      if (y > top - (hash(x, 7, 1) > 0.6 ? 1 : 0)) continue;
+      const side = Math.abs(x - 47.5), top = side > 18 ? 10 : side > 15 ? 9 : 8;   // it climbs to the sideburn in steps, not in one block
+      if (y > top - (side <= 14 && hash(x, 7, 1) > 0.6 ? 1 : 0)) continue;   // a ragged edge on the cheek, a clean one up the sideburn
       if (side < 4.5 && y >= 3 && y <= 4) continue;   // the mouth shows
       if (side < 7 && y >= 6) continue;               // and the nose
       t.set(x, y, s1(0.86 + hash(x, y, 3) * 0.24));
@@ -259,15 +259,18 @@ function makers(THREE) {
     const shirtFront = () => { F(9, 24, 10, 25, S3); F(6, 23, 8, 25, s1(1.25)); F(11, 23, 13, 25, s1(1.25)); F(9, 2, 10, 23, s1(0.9)); for (const y of [5, 9, 13, 17, 21]) F(9, y, 10, y, CREAM); };
     if (tucked) F(9, 0, 10, 1, BRASS);   // a belt and its buckle
     if (kind === 0 || kind === 3) { crew(s1(0.8)); R(0, 0, s1(0.84)); }
-    if (kind === 11) { R(0, 0, s1(0.84)); F(7, 25, 12, 25, S3); F(8, 24, 11, 24, S3); F(9, 22, 10, 23, S3); F(7, 24, 7, 24, s1(0.8)); F(12, 24, 12, 24, s1(0.8)); F(8, 23, 8, 23, s1(0.8)); F(11, 23, 11, 23, s1(0.8)); F(9, 21, 10, 21, s1(0.8)); }
-    if (kind === 10) { F(9, 24, 10, 25, S3); F(6, 23, 8, 25, s1(1.22)); F(11, 23, 13, 25, s1(1.22)); F(9, 18, 10, 23, s1(0.88)); F(9, 20, 9, 20, CREAM); F(9, 22, 9, 22, CREAM); B(5, 24, 14, 25, s1(1.22)); }
+    /* a neckline: `h` is half its width by row from the top down, skin inside and a darker edge round it */
+    const neck = (hs, edge) => { hs.forEach((h, i) => { const y = 25 - i; F(10 - h, y, 9 + h, y, S3); F(9 - h, y, 9 - h, y, edge); F(10 + h, y, 10 + h, y, edge); }); const y = 25 - hs.length, h = hs[hs.length - 1]; F(10 - h, y, 9 + h, y, edge); };
+    if (kind === 11) { R(0, 0, s1(0.84)); neck([4, 4, 4, 3, 3, 2, 2, 1], s1(0.78)); }
+    if (kind === 10) { for (const y of [23, 24, 25]) { F(5, y, 8, y, s1(1.25)); F(11, y, 14, y, s1(1.25)); } F(5, 22, 8, 22, s1(0.78)); F(11, 22, 14, 22, s1(0.78)); B(5, 24, 14, 25, s1(1.25)); F(9, 23, 10, 25, S3); F(9, 17, 10, 22, s1(0.86)); F(9, 18, 10, 18, CREAM); F(9, 21, 10, 21, CREAM); }
     if (kind === 12) {
       R(22, 25, S3); R(0, 0, s1(0.84)); F(7, 21, 12, 21, S3); F(8, 20, 11, 20, S3); F(7, 20, 7, 20, s1(0.82)); F(12, 20, 12, 20, s1(0.82));
       for (const P of [F, B]) { P(5, 22, 6, 25, S1); P(13, 22, 14, 25, S1); } B(7, 22, 12, 22, S1);
     }
     if (kind === 13) {
-      for (let y = 9; y <= 25; y++) { const w = Math.min(3, ((y - 8) >> 2)); F(9 - w, y, 10 + w, y, S2); F(8 - w, y, 8 - w, y, s1(0.72)); F(11 + w, y, 11 + w, y, s1(0.72)); }
-      F(8, 25, 11, 25, S3); F(7, 25, 7, 25, s2(0.8)); F(12, 25, 12, 25, s2(0.8)); F(8, 24, 11, 24, s2(0.8)); F(9, 6, 10, 6, INK); F(2, 7, 5, 7, s1(0.75)); F(14, 7, 17, 7, s1(0.75)); F(14, 19, 15, 19, s1(0.75));
+      /* open over a tee: a wide front, a lapel down each side */
+      for (let y = 10; y <= 25; y++) { const w = Math.min(4, (y - 8) >> 1); F(9 - w, y, 10 + w, y, S2); F(8 - w, y, 8 - w, y, s1(1.3)); F(11 + w, y, 11 + w, y, s1(1.3)); F(7 - w, y, 7 - w, y, s1(0.7)); F(12 + w, y, 12 + w, y, s1(0.7)); }
+      F(8, 24, 11, 25, S3); F(7, 23, 12, 23, s2(0.8)); F(7, 24, 7, 25, s2(0.8)); F(12, 24, 12, 25, s2(0.8)); F(9, 6, 10, 6, INK); F(2, 7, 5, 7, s1(0.75)); F(14, 7, 17, 7, s1(0.75));
     }
     if (kind === 1) { shirtFront(); F(12, 15, 15, 19, s1(0.9)); F(12, 19, 15, 19, s1(1.2)); }
     if (kind === 5) shirtFront();
@@ -286,7 +289,7 @@ function makers(THREE) {
       F(9, 14, 10, 23, S2); F(9, 23, 10, 23, s2(0.8)); F(9, 13, 9, 13, S2); F(9, 24, 10, 25, S3); F(8, 24, 8, 25, WHITE); F(11, 24, 11, 25, WHITE);
       F(9, 5, 10, 5, INK); F(9, 9, 10, 9, INK); F(14, 19, 15, 19, WHITE); F(2, 7, 5, 7, s1(0.75)); F(14, 7, 17, 7, s1(0.75));
     }
-    if (kind === 9) { F(7, 23, 12, 25, S3); F(8, 22, 11, 22, S3); F(6, 22, 6, 25, s1(0.85)); F(13, 22, 13, 25, s1(0.85)); R(1, 2, s1(0.78)); }
+    if (kind === 9) { neck([5, 5, 5, 4, 3], s1(0.8)); R(1, 2, s1(0.78)); }
     return part(torsoGeo(), t);
   };
   /* the apron lies over the torso and hangs below it: a skirt, a bib, a pocket, straps and a tie round the waist */
@@ -301,26 +304,27 @@ function makers(THREE) {
   const pelvis = () => part(new Geo().loft([{ y: -5.6, rx: 3, rz: 2, p: 2.2 }, { y: -4.6, rx: 6.6, rz: 3.5, p: 2.4 }, { y: -3, rx: 7.8, rz: 4.7, p: 2.4 }, { y: 0.5, rx: 8.1, rz: 4.9, p: 2.4 }].map((r, i) => wide(r, 1.2, 1.3, i * 0.4)), 16, 0, 1), solid(S1));
   /* THE LIMBS hang from a joint. A limb's texture is 16 round and one row a unit.
      The upper arm: colours 1 the sleeve, 2 the arm below it (the sleeve again, or skin), 3 the stripe */
-  /* A LIMB is rings up its length (`ys`), painted from a texture that covers rows `tr`. An end that is a JOINT (an
-     elbow, a knee) closes in a half ball as wide as the limb, centred on the joint, and the limb on the other side
-     does the same with the same radius: the two halves are one ball however far the joint bends, so there is no ring
-     where they meet. Other ends close in a shallow dome. `fat` is how much thicker the heavy shape is, by height. */
+  /* A LIMB is rings up its length (`ys`), painted from a texture that covers rows `tr`. A JOINT (an elbow, a knee) is
+     a ball on the LOWER half only (`end1: 1`): as wide as the limb and centred on the joint. The upper half stops flat
+     at the joint (`end0: 'cut'`), its rim tangent to that ball and lit as the side of the limb (`rim`). So the two
+     meet in a smooth line however far the joint bends, with no ring and no two surfaces in one place. Other ends
+     close in a shallow dome. `fat` is how much thicker the heavy shape is, by height. */
   const limb = (ys, tr, r, o = {}) => {
     const z = o.rz || r, fk = o.fat || (() => 1), H = tr[1] - tr[0] + 1;
     const ring = (y, k, at) => ({ y, rx: r(at) * k, rz: z(at) * k, f: { rx: r(at) * k * fk(at), rz: z(at) * k * fk(at) } });
-    /* the lower half of a joint is a hair smaller, so the two balls never fight over a pixel */
-    const dome = (at, dir, h, k = 1) => [[0.42, 0.91], [0.77, 0.64], [0.97, 0.26]].map(([s, c]) => ring(at + dir * h * r(at) * s * k, c * k, at));
-    const rings = [...dome(ys[0], -1, o.end0 || 0.4).reverse(), ...ys.map(y => ring(y, 1, y)), ...dome(ys[ys.length - 1], 1, o.end1 || 0.4, o.end1 === 1 ? 0.95 : 1)];
+    const dome = (at, dir, h) => [[0.42, 0.91], [0.77, 0.64], [0.97, 0.26]].map(([s, c]) => ring(at + dir * h * r(at) * s, c, at));
+    const body = ys.map(y => ring(y, 1, y)); if (o.end0 === 'cut') body[0].rim = true;
+    const rings = [...(o.end0 === 'cut' ? [] : dome(ys[0], -1, o.end0 || 0.4).reverse()), ...body, ...dome(ys[ys.length - 1], 1, o.end1 || 0.4)];
     return new Geo().loft(rings, o.seg || 10, (rings[0].y - tr[0] + 0.5) / H, (rings[rings.length - 1].y - tr[0] + 0.5) / H);
   };
   const rows = (y0, y1, f) => { const t = new Tex(16, y1 - y0 + 1); for (let y = y0; y <= y1; y++) for (let x = 0; x < 16; x++) t.set(x, y - y0, f(y, x)); return t; };
-  const upperArm = (striped) => () => part(limb([-10, -7, -4, -1, 2], [-11, 2], y => 2.5 + 0.5 * sm((y + 10) / 10), { end0: 1, end1: 0.55, fat: y => 1.15 + 0.13 * sm((y + 10) / 12) }), rows(-11, 2, y => y <= -7 ? S2 : striped ? (((3 - y) / 3) | 0) % 2 ? S3 : S1 : y === -6 ? s1(0.86) : S1));
+  const upperArm = (striped) => () => part(limb([-10, -7, -4, -1, 2], [-11, 2], y => 2.5 + 0.5 * sm((y + 10) / 10), { end0: 'cut', end1: 0.55, fat: y => 1.15 + 0.13 * sm((y + 10) / 12) }), rows(-11, 2, y => y <= -7 ? S2 : striped ? (((3 - y) / 3) | 0) % 2 ? S3 : S1 : y === -6 ? S3 : S1));   // colour 3 on a plain arm is the hem of a short sleeve
   /* the forearm narrows to the wrist, then a round hand. Colours: 1 the sleeve (or skin), 2 skin, 3 the cuff */
   const thumb = (g) => g.ball(0, -11.4, 2.5, 1, 1.5, 1.3, [0.5, 2.5 / 16], 6);
   const HAND_X = [1.9, 2.2, 2.2, 1.9, 1.4], HAND_Z = [2.3, 2.8, 2.8, 2.5, 1.8];
   const foreArm = () => part(thumb(limb([-14, -13, -12, -11, -10, -9, -6, -3, 0], [-14, 1], y => y <= -10 ? HAND_X[-10 - y] : 2.1 + 0.4 * sm((y + 9) / 9), { rz: y => y <= -10 ? HAND_Z[-10 - y] : 2.1 + 0.4 * sm((y + 9) / 9), end1: 1, fat: y => y <= -10 ? 1.04 : 1.04 + 0.11 * sm((y + 9) / 9) })), rows(-14, 1, y => y <= -10 ? S2 : y <= -8 ? S3 : S1));
   /* LEGS. Colours: 1 the trousers, 2 skin (shorts), or 1 skin and 2 the sock (a bare shin) */
-  const thighGeo = () => limb([-13, -10, -7, -4, -1], [-13, -1], y => 3.4 + 0.75 * sm((y + 13) / 11), { end0: 1, end1: 0.5, fat: y => 1.12 + 0.16 * sm((y + 13) / 12) });
+  const thighGeo = () => limb([-13, -10, -7, -4, -1], [-13, -1], y => 3.4 + 0.75 * sm((y + 13) / 11), { end0: 'cut', end1: 0.5, fat: y => 1.12 + 0.16 * sm((y + 13) / 12) });
   const shinGeo = () => limb([-12, -10, -8, -6, -4, -2, 0], [-12, 1], y => y >= -4 ? 3.55 - 0.15 * sm((y + 4) / 4) : 2.6 + 0.95 * sm((y + 12) / 8), { end0: 0.3, end1: 1, fat: y => 1 + 0.12 * sm((y + 12) / 12) });
   const thigh = () => part(thighGeo(), solid(S1));
   const thighShort = () => part(thighGeo(), rows(-13, -1, y => y <= -9 ? S2 : y === -8 ? s1(0.82) : S1));
@@ -617,7 +621,7 @@ export function createPeople(THREE, scene, opt) {
     if (opts.apron) emit('apron', chest, typeof opts.apronColor === 'string' ? parseInt(opts.apronColor.slice(1), 16) : opts.apronColor != null ? opts.apronColor : 0x1b1b1b);
     const cuff = shade(shirt, light ? 0.82 : 1.25), shoeKind = opts.shoe != null ? SHOES[opts.shoe] || 'shoe' : outfit === 8 ? 'shoeSmart' : ['shoe', 'shoe', 'shoeBoot', 'shoe', 'shoeSmart'][bit(4, 5)], bare = outfit === 12;
     for (const S of [L, Rt]) {
-      emit(outfit === 3 ? 'upperArmStripe' : 'upperArm', S.up, bare ? skin : shirt, shortSleeves ? skin : shirt, accent);
+      emit(outfit === 3 ? 'upperArmStripe' : 'upperArm', S.up, bare ? skin : shirt, shortSleeves ? skin : shirt, outfit === 3 ? accent : bare ? skin : shortSleeves ? shade(shirt, 0.86) : shirt);
       emit('foreArm', S.el, shortSleeves ? skin : shirt, skin, shortSleeves ? skin : cuff);
       for (const n of [S.up, S.el, S.thigh, S.knee]) emit('cast:limb', n);
       if (bottom === 3) emit('thigh', S.thigh, skin); else if (bottom === 2) emit('thighShort', S.thigh, legs, skin); else emit('thigh', S.thigh, legs);
