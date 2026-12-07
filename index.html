@@ -980,10 +980,12 @@ window.GA_ID='G-L29P5MRWKE';
       if(!j||!j.week||!j.locks_at) return;
       var t=Date.parse(j.locks_at); if(isNaN(t)) return;
       var w=Number(j.week); if(!(w>0)) return;
+      /* A playoff contest is built as week 100, and the game calls it the Playoff (cfb/fantasy). */
+      var wk=w>=100?'The Playoff':'Week '+w;
       if(Date.now()<t){
         var when=new Date(t).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit',timeZone:'America/New_York'});
-        el.textContent='Week '+w+' locks '+when+' ET.';
-      } else el.textContent='Week '+w+' is locked. Watch the board.';
+        el.textContent=wk+' locks '+when+' ET.';
+      } else el.textContent=wk+' is locked. Watch the board.';
     }).catch(function(){});
   });
   document.addEventListener('click',function(e){
