@@ -39,15 +39,13 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   the amount of arms and hands in this view as much as we can"). The pint stands on the drip tray under the spout,
   the tap handle pulls itself, the bottle tips itself. The tray shows real
   glasses: a pint with its head, a shot, a tall glass with ice, the empties, a basket of food.
-- **The people are 3D pixel characters, built in code** (the owner, 2026-12-05: "Maybe we do 3d pixel characters
-  so we can add a lot more detail? These just look so clunky", then picked "This, but finer" and "People only for
-  now"). Everyone is built in `people.js` from small cubes: pixel eyes that blink, brows and a mouth that show what
-  they are doing, hair, beards, glasses, and clothes with detail (collars, buttons, pockets, laces). Only the
-  people are pixel: the room keeps the rendered look until the owner says otherwise. Nothing is a box (the owner,
-  2026-12-05: "I don't want them to have block heads. Or blocky bodies", "Round the limbs a bit more"): heads, bodies
-  and limbs are rounded forms sculpted from the cubes. They have a 3D rendered look and feel (the owner, 2026-12-05,
-  with three references: fine cubes, real body shapes, big eyes, chunky hair, soft studio light). The references are
-  a guide to style only: nothing is copied from them. Still true from before
+- **The people are smooth, with pixel detail painted on, built in code** (the owner, 2026-12-07: "Let's try smooth
+  maybe that will look good", after the characters built from cubes on 2026-12-05). Everyone is built in
+  `people.js`: smooth rounded bodies, and small pixel-art textures painted in code for the face, hair and clothes
+  (eyes that blink, brows and a mouth that show what they are doing, collars, buttons, prints, laces). A new look is
+  painted pixels, never a new shape, so customization stays cheap. Nothing is a box (the owner, 2026-12-05: "I don't
+  want them to have block heads. Or blocky bodies", "Round the limbs a bit more"). They keep a 3D rendered look and
+  feel (2026-12-05). The room keeps the rendered look. Still true from before
   (2026-12-03): "Every character in the game should be unique, and have the same head size". Friendly faces, never
   a wide stare (2026-12-04: "a little scary"). The look sets the build, height, hair, skin, eyes and clothes. The
   rig's joints make every pose. Nothing loads.
