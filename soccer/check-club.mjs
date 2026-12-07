@@ -108,6 +108,16 @@ ok(units.every(u => u.squad.every(p => p.club_side && p.overall >= 1 && p.overal
   ok(C.poolLeagues({ clubs: {}, leagues: { x: { file: 'https://evil.test/x.json' }, y: { file: '../secrets.json' }, z: { file: 'data/club_players/ok-1.json' } } }).map(l => l.id).join() === 'z', 'a league file is only ever a path under data/club_players/');
 }
 ok(Object.keys(C.NAMES).every(k => !C.SKIP[k]), 'the name list and the skip list do not overlap');
+// Plain common names (the owner's ruling): no pool club shows under its registered form.
+{
+  const FORMAL = /^(\d\. |[A-Z]\.[A-Z]\. |(FC|CF|AC|AS|SC|SD|UD|US|SSC|VfL|TSG|SpVgg|MSV|RC|CS|SG|CD) )| (CF|UD|FC|Calcio|Club de Fútbol)$| Calcio | \d{4}$|^Calcio /;
+  const shown = [...new Set(Object.values(poolFile.clubs).flatMap(c => Object.values(c.names)).map(C.clubName))];
+  const formal = shown.filter(n => FORMAL.test(n));
+  ok(formal.length === 0, `every pool club shows under a plain name (${shown.length} names)${formal.length ? ': ' + formal.slice(0, 8).join(', ') : ''}`);
+  const seen = {}, clash = [];
+  Object.entries(poolFile.clubs).forEach(([id, c]) => Object.entries(c.names).forEach(([era, n]) => { const k = C.clubName(n) + '|' + era; if (seen[k] && seen[k] !== id) clash.push(k); seen[k] = id; }));
+  ok(clash.length === 0, `no two pool clubs share a shown name in one decade${clash.length ? ': ' + clash.slice(0, 5).join(', ') : ''}`);
+}
 const wc = {}; raw.forEach(p => { if (p.team_overall != null && p.year !== 2026) wc[p.country + '|' + p.year] = p.team_overall; });
 const opp = C.opponents(units, Object.values(wc));
 ok(opp.every(o => o.squad.length >= C.MIN_OPP), `every cup side holds at least ${C.MIN_OPP} men`);
