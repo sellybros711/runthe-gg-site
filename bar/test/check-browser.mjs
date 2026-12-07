@@ -342,6 +342,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await tap('.tile[aria-label="Mixers"]');
   await page.waitForFunction(() => window.__bar.state().player.at === 'mix0' && window.__bar.pov() >= 1, null, { timeout: 15000, polling: 50 }).catch(() => {});
   await page.waitForTimeout(500);
+  /* (the cola stops a little short of its line: a slow runner lets go late, and running over ends the drink) */
   /* a recipe is crafted: every ingredient at the station is there to pick, the recipe says how much of each */
   const well = await page.evaluate(() => [...document.querySelectorAll('#well .ing')].map(b => b.dataset.ing + (b.querySelector('svg') ? '' : ' (no picture)')));
   ok(well.join() === 'rum,cola,vodka,soda', name + ': the rail does not show every ingredient on hand (' + well.join() + ')');
@@ -351,7 +352,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     await tap('#well .ing[data-ing="' + ing + '"]', (i) => document.querySelector('#well .ing[data-ing="' + i + '"]').classList.contains('on'), ing);
     const hb2 = await (await page.$('#hold')).boundingBox();
     await page.mouse.move(hb2.x + hb2.width / 2, hb2.y + hb2.height / 2); await page.mouse.down();
-    await page.waitForFunction(g => window.__bar.state().player.fill >= g, lines[ing] - 0.01, { timeout: 8000, polling: 20 }).catch(() => {});
+    await page.waitForFunction(g => window.__bar.state().player.fill >= g, lines[ing] - (ing === 'cola' ? 0.1 : 0.02), { timeout: 8000, polling: 20 }).catch(() => {});
     await page.mouse.up();
     if (ing === 'rum') {
       await page.waitForFunction(() => window.__bar.state().player.stage === 1, null, { timeout: 5000, polling: 50 }).catch(() => {});

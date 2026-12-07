@@ -2435,8 +2435,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "60",
-      "sha": "c8e1e6ccd24148f1"
+      "v": "61",
+      "sha": "66103207de626779"
     }
   },
   "baseball/how-to-play.html": {
@@ -3791,36 +3791,36 @@
   },
   "bar/main.js": {
     "config.js": {
-      "v": "27",
+      "v": "28",
       "sha": "f786c4b965e9af1f"
     },
     "map.js": {
-      "v": "13",
+      "v": "14",
       "sha": "19bae329a5310b1a"
     },
     "snap.js": {
-      "v": "17",
-      "sha": "89fde27c174c0984"
+      "v": "18",
+      "sha": "bb457331290a80a1"
     },
     "sim.js": {
-      "v": "27",
-      "sha": "c67e18a54fac60bc"
+      "v": "28",
+      "sha": "295713d2a20bfb9c"
     },
     "icons.js": {
       "v": "1",
       "sha": "cb8901e25962eae0"
     },
     "bot.js": {
-      "v": "25",
-      "sha": "2c9b58a686dedc68"
+      "v": "26",
+      "sha": "abb351184a0060f3"
     },
     "store.js": {
-      "v": "19",
-      "sha": "58b605d2bd4e5272"
+      "v": "20",
+      "sha": "64afde4f66bee90e"
     },
     "render.js": {
-      "v": "43",
-      "sha": "9249440d6160857f"
+      "v": "44",
+      "sha": "2d89d65b895e11f6"
     },
     "sound.js": {
       "v": "2",
@@ -3967,12 +3967,12 @@
       "sha": "04b59e8528027f00"
     },
     "room.js": {
-      "v": "16",
-      "sha": "225a26eae14d7010"
+      "v": "17",
+      "sha": "4b6c6e1195de61bb"
     },
     "render.js": {
-      "v": "43",
-      "sha": "9249440d6160857f"
+      "v": "44",
+      "sha": "2d89d65b895e11f6"
     }
   },
   "bar/sim.js": {
@@ -3981,34 +3981,34 @@
       "sha": "05b6dc34802972e9"
     },
     "map.js": {
-      "v": "13",
+      "v": "14",
       "sha": "19bae329a5310b1a"
     }
   },
   "bar/bot.js": {
     "sim.js": {
-      "v": "27",
-      "sha": "c67e18a54fac60bc"
+      "v": "28",
+      "sha": "295713d2a20bfb9c"
     }
   },
   "bar/store.js": {
     "sim.js": {
-      "v": "27",
-      "sha": "c67e18a54fac60bc"
+      "v": "28",
+      "sha": "295713d2a20bfb9c"
     }
   },
   "bar/render.js": {
     "room.js": {
-      "v": "16",
-      "sha": "225a26eae14d7010"
+      "v": "17",
+      "sha": "4b6c6e1195de61bb"
     },
     "people.js": {
       "v": "21",
       "sha": "69b4223623e68ca8"
     },
     "pov.js": {
-      "v": "38",
-      "sha": "69a37343f0c3a1dd"
+      "v": "39",
+      "sha": "9cf6414c62275e7b"
     },
     "bottles.js": {
       "v": "1",
@@ -4019,12 +4019,12 @@
       "sha": "04b59e8528027f00"
     },
     "map.js": {
-      "v": "13",
+      "v": "14",
       "sha": "19bae329a5310b1a"
     },
     "sim.js": {
-      "v": "27",
-      "sha": "c67e18a54fac60bc"
+      "v": "28",
+      "sha": "295713d2a20bfb9c"
     }
   },
   "course/sim.js": {
@@ -4135,7 +4135,7 @@
   },
   "bar/room.js": {
     "map.js": {
-      "v": "13",
+      "v": "14",
       "sha": "19bae329a5310b1a"
     },
     "look.js": {
@@ -4145,8 +4145,8 @@
   },
   "bar/pov.js": {
     "room.js": {
-      "v": "16",
-      "sha": "225a26eae14d7010"
+      "v": "17",
+      "sha": "4b6c6e1195de61bb"
     },
     "look.js": {
       "v": "2",
