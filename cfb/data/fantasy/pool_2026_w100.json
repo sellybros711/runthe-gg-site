@@ -148,7 +148,7 @@
    "kick": "2026-12-19T17:00Z",
    "neutral": false,
    "spread": -4,
-   "total": 37.5,
+   "total": 36.5,
    "tv": [
     "ABC",
     "ESPN"
@@ -183,8 +183,7 @@
    "spread": -20.5,
    "total": 51.5,
    "tv": [
-    "TNT",
-    "TBS"
+    "TNT"
    ],
    "note": "College Football Playoff First Round Game",
    "round": 1,
@@ -214,10 +213,9 @@
    "kick": "2026-12-20T00:30Z",
    "neutral": false,
    "spread": -6.5,
-   "total": 63.5,
+   "total": 64.5,
    "tv": [
-    "TNT",
-    "TBS"
+    "TNT"
    ],
    "note": "College Football Playoff First Round Game",
    "round": 1,
@@ -249,8 +247,7 @@
    "spread": null,
    "total": null,
    "tv": [
-    "TNT",
-    "TBS"
+    "TNT"
    ],
    "note": "College Football Playoff Quarterfinal at the Vrbo Fiesta Bowl",
    "round": 2,
@@ -282,8 +279,7 @@
    "spread": null,
    "total": null,
    "tv": [
-    "TNT",
-    "TBS"
+    "TNT"
    ],
    "note": "College Football Playoff Quarterfinal at the Goodyear Cotton Bowl Classic",
    "round": 2,
@@ -380,8 +376,7 @@
    "spread": null,
    "total": null,
    "tv": [
-    "TNT",
-    "TBS"
+    "TNT"
    ],
    "note": "College Football Playoff Semifinal at the Capital One Orange Bowl",
    "round": 3,
