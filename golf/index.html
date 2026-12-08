@@ -5755,7 +5755,7 @@ function seasonLaunchOwed(){ const n=passSeason().n; return n===1 || !!(PASS_SEA
 /* The launch popup of a season after the first sells the pass (the owner, 2026-12-04: "every single person should
    see a buy it now button the first time they log on. There should be a dont show me this again box. If they
    don't click it, it should re-appear every 24 hours"). So:
-     first visit of the season   everybody, guests and brand new players included
+     first visit of the season   everybody who has played a round (playedOnce, the owner's call of 2026-12-08)
      24 hours after the last one again, until the box is ticked, and never for a pass owner (it sells the pass)
      the box ticked              never again this season: on the device and on the account, keyed by the season
    The seen key holds {at} (when it last showed). A bare `true` is from before the repeat existed: it is counted
@@ -5767,9 +5767,23 @@ function seasonLaunchSetOff(n, on){ try{ [seasonLaunchOffKey(n), acctKey(seasonL
 function seasonLaunchSeenAt(n){ const v=LS.get(seasonLaunchKey(n),null); if(!v) return 0;
   if(typeof v==='object' && +v.at>0) return +v.at;
   const t=Date.now(); LS.set(seasonLaunchKey(n),{at:t}); return t; }
+/* A FIRST ROUND FIRST (the owner, 2026-12-08, reversing the call of 12-05). A brand new player's first screen was a
+   sales popup. Now the launch popup waits until the player has played something: a round of any mode, a daily,
+   a career, Putt Putt, or any Tour Pass XP on the account. bag_played1 is set by render() on the screens a round
+   ends on, so a guest's first round counts too. */
+const PLAYED_SCREENS={dailyresult:1, h2hresult:1, summary:1, season:1, careerend:1, circuitend:1};
+function playedOnce(){ try{
+  if(LS.get('bag_played1',false)) return true;
+  if(localStorage.getItem('bag_putt_seen')) return true;
+  if(typeof dailyStats==='function' && dailyStats().played>0) return true;
+  if(typeof careerSaveInfo==='function' && careerSaveInfo()) return true;
+  const c=(typeof career==='function')?career():null; if(c && c.builds>0) return true;
+  if(sbSignedIn() && (passState().xp||0)>0) return true;
+}catch(e){} return false; }
 function seasonLaunchDue(){
   if(!seasonLaunchOwed()) return false;
   const n=passSeason().n; if(seasonLaunchOff(n)) return false;
+  if(n>1 && !playedOnce()) return false;
   const at=seasonLaunchSeenAt(n); if(!at) return true;
   if(n===1 || !TOURPASS_ENABLED) return false;              // Season 1's was a store launch, shown once
   if(Date.now()-at<SEASON_LAUNCH_AGAIN) return false;
@@ -6103,7 +6117,7 @@ function overlaySeasonLaunch(screen){
         <div style="font:900 10px/1 var(--body);letter-spacing:.16em;color:${acc};margin-bottom:7px">NEW THIS SEASON</div>
         ${li.map(x=>`<div class="small" style="color:#ffeedd;line-height:1.45;margin:4px 0">${x[0]} <b style="color:#fff">${x[1]}.</b> ${esc(x[2])}</div>`).join('')}</div>`; })()}
     </div>
-    ${offer?`<button class="btn s1btn s1buy sl-buy${passXmas()?' xmasbuy':' s1store'}" style="max-width:360px;margin:0 auto 8px">${passXmas()?XMAS_HOLLY:''}<span>Buy the Season ${n} Tour Pass · $${TOURPASS.usd.toFixed(2)}</span></button>`:''}
+    ${offer?`<button class="btn s1btn s1buy sl-buy${passXmas()?' xmasbuy':' s1store'}" style="max-width:360px;margin:0 auto 8px">${passXmas()?XMAS_HOLLY:''}<span>${offer==='signin'?'Sign in to get the Tour Pass':passBoostTiers(n)?`Buy now, start at tier ${passBoostTiers(n)} · $${TOURPASS.usd.toFixed(2)}`:`Buy the Season ${n} Tour Pass · $${TOURPASS.usd.toFixed(2)}`}</span></button>`:''}
     <div class="sl-acts${offer?' two':''}"><button class="btn s1btn sl-track${offer?' ghost':' s1store'}">See the Season ${n} track ▸</button>
     <button class="btn ghost play s1btn">Let's play</button></div>
     ${owns?'':`<label class="sl-off"><input type="checkbox"${S._slOff?' checked':''}> Don't show me this again</label>`}
@@ -10403,6 +10417,14 @@ const PASS_TIERS=60;
    full price for a third of the rewards. Both numbers live here so the popup, the store card and the
    grant can never disagree about what was promised. */
 const PASS_S1_BOOST_TIERS=20;
+/* SEASON 3 BUY NOW BOOST (the owner, 2026-12-08: "buy now and unlock 20 tiers"). The same floor as Season 1's,
+   for the whole season: buying the Season 3 pass starts the track at tier 20 (a buyer already past it keeps
+   every point). passBoostTiers() is what every buy spot says and what maybePassRewards grants, so the copy and
+   the grant read one number. 0 means the season has no boost. */
+const PASS_BOOST={1:PASS_S1_BOOST_TIERS, 3:20};
+function passBoostTiers(n){ try{ return PASS_BOOST[n==null?passSeason().n:n]||0; }catch(e){ return 0; } }
+// the tiers a buy would add to this player's track right now (0 for a guest, an owner, or a player past the floor)
+function passBoostGain(){ try{ const bt=passBoostTiers(); if(!bt||!sbSignedIn()) return bt; return Math.max(0, bt-passTierAt(passState().xp||0)); }catch(e){ return 0; } }
 // The last DAY of a season, derived rather than written down: a hardcoded date is a promise the game
 // stops keeping the moment anybody edits the epoch or the length.
 function passSeasonEndUTC(n){ return (TOURPASS_EPOCH + (Math.max(1,n|0))*TOURPASS_LEN - 1) * 86400000; }
@@ -12564,14 +12586,15 @@ function cosBuy(cat,id){
   if(!sbSignedIn()) return {ok:false,msg:'Sign in to buy'};
   if(cosOwned(cat,id)) return {ok:false,msg:'Already owned'};
   if(cosRewardOnly(cat,id)) return {ok:false,msg:'Collection reward. Own the whole collection to earn it.'};
-  if(cosPackOnly(cat,id)) return {ok:false,msg:'Pack exclusive. Pull it from a pack or redeem shards.'};
+  const sale=winterSaleOpen(cat,id);
+  if(cosPackOnly(cat,id) && !sale) return {ok:false,msg:'Pack exclusive. Pull it from a pack or redeem shards.'};
   if(cosmeticPriceBase(cat,id)<=0) return {ok:false,msg:'That one is earned, not bought'};   // earned colorways can never be a 0-coin buy
   const _dl=(typeof itemDropLocked==='function')?itemDropLocked(cat,id):null;
   if(_dl) return {ok:false,msg:_dl.name+' is out of season · '+dropReturnsLabel(_dl)};
-  const price=cosmeticPrice(cat,id);
+  const price=sale?winterSalePrice(cat,id):cosmeticPrice(cat,id);
   if(coinBalance()<price) return {ok:false,msg:'Not enough coins'};
   coinCharge(price); const s=coinState(); s.owned[cosKey(cat,id)]=1; coinSave(s);
-  track('shop_buy_cos',{cat,id,price}); return {ok:true};
+  track(sale?'winter_sale_buy':'shop_buy_cos',{cat,id,price}); return {ok:true};
 }
 // the selectable items in a cosmetic category (id, display name, swatch color / pattern id)
 // Pro Shop relaunch: the VISUAL cosmetics (headwear, eyewear, patterns, special/unlockable shirts) now carry
@@ -13065,6 +13088,7 @@ function render(){
   const savedY=window.scrollY;
   const prevOv=app.querySelector('.ov'); const savedOvY=prevOv?prevOv.scrollTop:0;   // keep overlay scroll across async re-renders
   if(S.screen!=='dailyround') clearDailyTimer();   // stop daily auto-advance if we left the round
+  if(PLAYED_SCREENS[S.screen]){ try{ if(!LS.get('bag_played1',false)) LS.set('bag_played1',true); }catch(e){} }   // a round ended: the season popup may show now (playedOnce)
   const view=S.screen+'|'+(S.overlay||'')+'|'+(S.recapEvent==null?'':S.recapEvent)+'|'+(S.recapYear==null?'':S.recapYear);
   const sameView=(view===_lastView);
   // Opening an overlay is a view change, so the page behind it was being scrolled to the top - which you
@@ -16480,9 +16504,9 @@ const PTK_THEME={ halloween:{name:'Hallows', bg:'linear-gradient(150deg,#2c1846,
   holiday:{name:'Holiday', bg:'linear-gradient(150deg,#4a1216,#2a0b0e 55%,#10201a)', ac1:PASS_THEME_COL.holiday[1], ac2:PASS_THEME_COL.holiday[0], bd:PASS_THEME_COL.holiday[0], glow:'rgba(216,52,58,.45)', rin:'radial-gradient(circle at 50% 30%,#3a1418,#120608)'},
   frost:{name:'Winter', bg:'linear-gradient(150deg,#173456,#0c1c34 58%,#08111f)', ac1:PASS_THEME_COL.frost[1], ac2:PASS_THEME_COL.frost[0], bd:PASS_THEME_COL.frost[0], glow:'rgba(95,176,240,.42)', rin:'radial-gradient(circle at 50% 30%,#1a3050,#08111f)'} };
 function ftTodayStyleOnce(){ if(document.getElementById('ftd-css')) return; const s=document.createElement('style'); s.id='ftd-css';
-  s.textContent='.ft-today{position:relative;z-index:6;display:grid;grid-template-columns:auto minmax(0,1fr);width:calc(100vw - 24px);max-width:520px;margin-top:12px;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,rgba(40,56,44,.74),rgba(24,36,28,.82));-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(226,190,104,.5);box-shadow:0 12px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.1);text-align:left}'+
+  s.textContent='.ft-today{position:relative;z-index:6;display:grid;grid-template-columns:minmax(0,1fr);width:calc(100vw - 24px);max-width:520px;margin-top:12px;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,rgba(40,56,44,.74),rgba(24,36,28,.82));-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(226,190,104,.5);box-shadow:0 12px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.1);text-align:left}'+
     '.ft-tdpins,.ft-tdpass{position:relative;display:flex;align-items:center;gap:9px;min-height:56px;padding:8px 12px;background:none;border:0;color:var(--cream)!important;text-align:left;font:inherit;cursor:pointer}'+
-    '.ft-tdpins{flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;border-right:1px solid var(--glt)}'+
+    '.ft-tdpins{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--glt);min-height:48px;padding:6px 12px}'+
     '.ft-tdl{font:800 9.5px/1 var(--body);letter-spacing:1.4px;text-transform:uppercase;color:var(--soft);white-space:nowrap} .ft-tdl b{color:var(--gold)} .ft-tdl .ft-gold{margin-left:4px}'+
     '.ft-tdt{display:flex;gap:5px} .ft-tdt .ft-pf{width:26px;height:26px;border-radius:7px} .ft-tdt .ft-pi,.ft-tdt .ft-pi svg{width:17px;height:17px}'+
     '.ft-tdt .ft-ck,.ft-tdt .ft-ck svg{width:13px;height:13px} .ft-tdt .ft-ck{right:-4px;bottom:-4px} .ft-tdt .ft-pf.ready::after{inset:-3px;border-radius:9px}'+
@@ -16490,13 +16514,21 @@ function ftTodayStyleOnce(){ if(document.getElementById('ftd-css')) return; cons
     '.ft-today.many .ft-tdt{gap:4px} .ft-today.many .ft-tdt .ft-pf{width:22px;height:22px;border-radius:6px} .ft-today.many .ft-tdt .ft-pi,.ft-today.many .ft-tdt .ft-pi svg{width:15px;height:15px}'+
     '.ft-tdpass{--ac1:#ffe27a;--ac2:#f1b62a;--bg:linear-gradient(150deg,rgb(46,36,12),rgb(20,16,8));min-width:0;background:var(--bg)}'+
     '.ft-tdpass::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(24,36,28,.55),transparent 40%)}'+
-    '.ft-tdring{position:relative;flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--ac1) calc(var(--p)*1%),rgba(255,255,255,.16) 0)}'+
-    '.ft-tdring>b{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--rin,radial-gradient(circle at 50% 30%,#2e2014,#0e0a06));font:400 16px/1 var(--display);color:#fff}'+
+    '.ft-tdpass{gap:11px;padding:10px 12px;min-height:74px}'+
+    '.ft-tdpro{font:900 9px/1 var(--body);letter-spacing:.1em;color:#2a1a04;background:linear-gradient(90deg,var(--ac1),var(--ac2));border-radius:999px;padding:3px 6px;margin-left:6px;vertical-align:3px}'+
+    '.ft-tdbar{height:6px;border-radius:4px;background:rgba(255,255,255,.13);overflow:hidden;margin:3px 0 1px}'+
+    '.ft-tdbar i{position:relative;display:block;height:100%;border-radius:4px;overflow:hidden;background:linear-gradient(90deg,var(--ac2),var(--ac1))}'+
+    '.ft-tdbar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);transform:translateX(-100%);animation:ftTdShine 2.8s ease-in-out infinite}'+
+    '@keyframes ftTdShine{60%,100%{transform:translateX(100%)}}@media (prefers-reduced-motion:reduce){.ft-tdbar i::after{animation:none}}'+
+    '.ft-tdv{font:800 11px/1.3 var(--body);color:var(--ac1)}'+
+    '.ft-tdgo{position:relative;flex:none;font:900 12px/1 var(--body);color:#1a1206;background:linear-gradient(160deg,var(--ac1),var(--ac2));border-radius:999px;padding:8px 10px;white-space:nowrap}'+
+    '.ft-tdring{position:relative;flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--ac1) calc(var(--p)*1%),rgba(255,255,255,.16) 0)}'+
+    '.ft-tdring>b{width:39px;height:39px;border-radius:50%;display:grid;place-items:center;background:var(--rin,radial-gradient(circle at 50% 30%,#2e2014,#0e0a06));font:400 16px/1 var(--display);color:#fff}'+
     '.ft-tdring i{font-style:normal;font-size:15px}'+
     '.ft-tdbadge{position:absolute;right:-5px;top:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#d62a2a;color:#fff;font:900 10px/17px var(--body);text-align:center;box-shadow:0 0 0 2px rgba(0,0,0,.35)}'+
     '.ft-tdb{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}'+
     '.ft-tdk{font:800 9px/1.1 var(--body);letter-spacing:1px;text-transform:uppercase;color:var(--ac1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
-    '.ft-tdn{font:400 18px/1 var(--display);text-transform:uppercase;white-space:nowrap}'+
+    '.ft-tdn{font:400 20px/1 var(--display);text-transform:uppercase;white-space:nowrap}'+
     '.ft-tds{font:700 11px/1.2 var(--body);color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
     '.ft-tdpass .ft-chev{position:relative;border-color:var(--ac1)}'+
     '.ft-tdpins:focus-visible,.ft-tdpass:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}'+
@@ -16507,7 +16539,8 @@ function ftTodayStyleOnce(){ if(document.getElementById('ftd-css')) return; cons
     '.ft-rcol .ft-tdpins{border-right:0;border-bottom:1px solid var(--glt);padding:12px 16px;gap:8px;flex-direction:row;justify-content:space-between;align-items:center}'+
     '.ft-rcol .ft-tdl{font-size:11.5px} .ft-rcol .ft-tdt{gap:8px} .ft-rcol .ft-tdt .ft-pf{width:34px;height:34px;border-radius:9px} .ft-rcol .ft-tdt .ft-pi,.ft-rcol .ft-tdt .ft-pi svg{width:23px;height:23px}'+
     '.ft-rcol .ft-tdt .ft-ck,.ft-rcol .ft-tdt .ft-ck svg{width:16px;height:16px}'+
-    '.ft-rcol .ft-tdpass{padding:12px 16px;gap:12px;min-height:66px} .ft-rcol .ft-tdring{width:46px;height:46px} .ft-rcol .ft-tdring>b{width:37px;height:37px;font-size:20px}'+
+    '.ft-rcol .ft-tdpass{padding:14px 16px;gap:13px;min-height:92px} .ft-rcol .ft-tdring{width:58px;height:58px} .ft-rcol .ft-tdring>b{width:47px;height:47px;font-size:24px}'+
+    '.ft-rcol .ft-tdv{font-size:12.5px} .ft-rcol .ft-tdbar{height:7px} .ft-rcol .ft-tdgo{font-size:13px;padding:9px 12px}'+
     '.ft-rcol .ft-tdk{font-size:10.5px;letter-spacing:1.4px} .ft-rcol .ft-tdn{font-size:23px} .ft-rcol .ft-tds{font-size:12.5px}'+
     // the desktop's pin sheet: a popover hung from the Today bar. A clear layer under it takes a click outside to close it.
     '.ft-popx{position:absolute;inset:0;z-index:13;background:transparent}'+
@@ -16519,21 +16552,32 @@ function ftTodayStyleOnce(){ if(document.getElementById('ftd-css')) return; cons
     '@media (prefers-reduced-motion:no-preference){ .ft-pop{animation:ftPop .18s ease-out} }'+
     '@keyframes ftPop{from{opacity:0;transform:translateY(-6px)}}';
   document.head.appendChild(s); }
-// the pass's half of the Today bar: the tier ring, the theme's word, the days left, and a badge for rewards to claim
+/* THE TOUR PASS CARD, the Today bar's full-width second row (the owner, 2026-12-08: put the pass back in full view;
+   the Dec 1 declutter had squeezed it into half the bar). The tier ring, the theme's word, a bar to the next tier,
+   the days left and, for anybody without the pass, what it holds and its price. Tapping it opens the Tour Pass.
+   The name stays ftPassMini, since the checks and the theme preview call it. */
 function ftPassMini(){
   ftTodayStyleOnce();
-  const ssn=passSeason(), signed=sbSignedIn(), th=PTK_THEME[passThemeNow()]||null; let pct=0, cl=0, tier=0;
+  const ssn=passSeason(), signed=sbSignedIn(), th=PTK_THEME[passThemeNow()]||null; let pct=0, cl=0, tier=0, nxt='';
+  const pro=signed&&passProActive();
   if(signed){ const st=passState(), xp=st.xp||0; tier=passTierAt(xp); cl=passClaimable();
     const base=tier>0?passXpForTier(tier):0, next=tier<PASS_TIERS?passXpForTier(tier+1):null;
-    pct=next?Math.max(0,Math.min(100,(xp-base)/(next-base)*100)):100; }
+    pct=next?Math.max(0,Math.min(100,(xp-base)/(next-base)*100)):100;
+    nxt=next?`${Math.max(0,Math.ceil(next-xp)).toLocaleString()} XP to tier ${tier+1}`:'Top tier'; }
   const left=`${ssn.daysLeft} day${ssn.daysLeft>1?'s':''} left`;
   const thid=th?passThemeNow():null, dress=thid==='frost'?passDressNow():null;
   const kick=`Season ${ssn.n}${th?' · '+(dress==='christmas'?'Christmas':dress==='newyear'?'New Year':th.name):''}`;
+  // the value line: what the pass holds, every number read from the thing it describes
+  let val='';
+  if(!pro && TOURPASS_ENABLED){ const ex=passLootSummary('prem').cos.length, bt=passBoostGain()>0?passBoostTiers():0;
+    val=(bt?`Start at tier ${bt} · `:'')+(ex?`${ex} ${th?th.name.toLowerCase()+' ':''}exclusives · `:'')+`${coinFmt(TOURPASS.coins)} coins · ${TOURPASS.packs} packs`; }
   const ring=`<span class="ft-tdring" style="--p:${pct.toFixed(1)}"><b>${signed?tier:'<i>🎟️</i>'}</b>${cl>0?`<span class="ft-tdbadge">${Math.min(99,cl)}</span>`:''}</span>`;
   const style=th?` style="--ac1:${th.ac1};--ac2:${th.ac2};--bg:${th.bg}${th.rin?';--rin:'+th.rin:''}"`:'';
-  const el=$(`<button type="button" class="ft-tdpass"${style} aria-label="Tour Pass, season ${ssn.n}${signed?', tier '+tier:''}${cl>0?', '+cl+' to claim':''}. ${signed?'':'Sign in to climb '+PASS_TIERS+' tiers. '}${left}. Open the pass.">${ring}
-    <span class="ft-tdb"><span class="ft-tdk">${kick}</span><span class="ft-tdn">Tour Pass</span><span class="ft-tds">${signed?left:'Sign in to climb'}</span></span><i class="ft-chev" aria-hidden="true"></i></button>`);
-  el.onclick=()=>{ S.overlay='tourpass'; render(); };
+  const go=pro||!TOURPASS_ENABLED?'<i class="ft-chev" aria-hidden="true"></i>':`<span class="ft-tdgo">$${TOURPASS.usd.toFixed(2)} ›</span>`;
+  const sub=signed?`${nxt} · ${left}`:`Sign in to climb · ${left}`;
+  const el=$(`<button type="button" class="ft-tdpass"${style} aria-label="Tour Pass, season ${ssn.n}${signed?', tier '+tier:''}${cl>0?', '+cl+' to claim':''}. ${esc(sub)}.${val?' '+esc(val)+'.':''} Open the pass.">${ring}
+    <span class="ft-tdb"><span class="ft-tdk">${kick}</span><span class="ft-tdn">Tour Pass${pro?'<span class="ft-tdpro">PRO</span>':''}</span>${signed?`<span class="ft-tdbar"><i style="width:${pct.toFixed(1)}%"></i></span>`:''}<span class="ft-tds">${sub}</span>${val?`<span class="ft-tdv">${val}</span>`:''}</span>${go}</button>`);
+  el.onclick=()=>{ try{ track('home_pass_card',{season:ssn.n, pro:!!pro}); }catch(e){} S.overlay='tourpass'; render(); };
   return el; }
 function ftTodayBar(cd){
   ftTodayStyleOnce();
@@ -16593,7 +16637,7 @@ function scrTitle(){
   const pend=loginPend();
   // the golfer takes what the Today bar and the doors leave: a phone gives it up to 225px (the bar is far shorter than
   // the Tour Pass card and the pin rail it replaced), and ftFitHome takes it back on a short screen
-  const cd=ftSeasonCd(), tdh=72+(cd?36:0);
+  const cd=ftSeasonCd(), tdh=72+(passEnabled()?78:0)+(cd?36:0);
   const h=desk?Math.round(Math.max(200,Math.min(300,innerHeight*0.30))):Math.round(Math.max(96,Math.min(225,innerHeight-400-tdh-ftSafeB()-(pend?54:0))));
   const tee=$(`<div class="ft-tee"><div class="ft-teebox"></div><div class="ft-markers"><i></i><i></i></div><button type="button" class="ft-fig" aria-label="Your golfer. Open the closet">${pxFigureHTML(S.look,h)}${decorLive()==='spooky'?(spkStyleOnce(),'<span class="ft-pk">'+spkEl('pumpkin',22)+'</span>'):''}${wlFigHTML()}</button></div>`);
   tee.querySelector('.ft-fig').onclick=()=>ftCloset();
@@ -16779,9 +16823,9 @@ function ptPassBanner(){
   const offer=passBuyOffer(); if(!offer || ptPassHidden()) return null;
   const n=passSeason().n, def=passSeasonDef(n), acc=passAcc(), acc2=passAcc2();
   const el=$(`<div class="pt-pass${passXmas()?' xmasbuy':''}" style="--pp-acc:${acc};--pp-acc2:${acc2}">
-    <button type="button" class="pt-passgo" aria-label="Buy the Season ${n} Tour Pass, $${TOURPASS.usd.toFixed(2)}">
+    <button type="button" class="pt-passgo" aria-label="${offer==='signin'?'Sign in to get the Tour Pass':`Buy the Season ${n} Tour Pass, $${TOURPASS.usd.toFixed(2)}`}">
       <span class="pt-passic" aria-hidden="true">${passXmas()?XMAS_HOLLY:'🎟️'}</span>
-      <span class="pt-passtx"><span class="pt-passk">Season ${n} · ${esc(def.name)}</span><span class="pt-passt">Get the Tour Pass</span></span>
+      <span class="pt-passtx"><span class="pt-passk">Season ${n} · ${esc(def.name)}</span><span class="pt-passt">${offer==='signin'?'Sign in to get the Tour Pass':'Get the Tour Pass'}</span></span>
       <span class="pt-passpr">$${TOURPASS.usd.toFixed(2)} <span aria-hidden="true">›</span></span>
     </button>
     <button type="button" class="pt-passx" aria-label="Hide for today">✕</button></div>`);
@@ -39506,7 +39550,10 @@ function puttHeartIcon(sz){ try{ const svg=window.RTT_PUTT&&window.RTT_PUTT.hear
 // The Pro perk stack (the $14.99 value story), used on both the sales page and the in-track upsell.
 function passPerksHTML(){
   const PL=puttPassLives();
+  const bg=passBoostGain(), bt=passBoostTiers();
   const rows=[
+    ...(bg>0?[['bolt','Start at tier '+bt,(sbSignedIn()?bg+' tier'+(bg===1?'':'s')+' of rewards unlock':'Tiers 1 to '+bt+' unlock')+' the moment you buy']]:[]),
+    ...(winterSaleLive()?[['cart','Winter Shop: '+winterSalePct()+'% off','Buy Winter Shop pieces outright with coins. No pack needed. Through Christmas']]:[]),
     ...(PL?[['heart','Double lives in Putt Putt Tour',PL.pass+' lives instead of '+PL.free+', and the Members Tour']]:[]),
     ['crown','Every PRO reward, all '+PASS_TIERS+' tiers','Packs, shards, coins and '+passProExclusivesTxt()],
     ['target','Unlimited daily plays','Play Beat the Pro as much as you want, all season'],
@@ -39518,6 +39565,7 @@ function passPerksHTML(){
 }
 // The giant, unmissable price CTA.
 function passBuyButtonHTML(label){
+  if(!sbSignedIn()) label='Sign in to get the Tour Pass';
   return `<button class="tps-buy" data-buypass>${esc(label||'Unlock the PRO lane')}
     <span class="tps-price">$${TOURPASS.usd.toFixed(2)}</span>
     <span class="tps-fine">One purchase · the full ${TOURPASS_LEN}-day season · no subscription</span></button>`;
@@ -39608,7 +39656,7 @@ function overlayTourPass(screen){
           <div class="tps-htxt">
             <div class="tps-kick">PRO LANE · LOCKED</div>
             <h2 class="tps-title" style="font-size:clamp(26px,7.5vw,36px)">Go <b>Pro</b></h2>
-            <p class="tps-sub">${locked>0?`<b style="color:var(--gold)">${locked} Pro reward${locked===1?'':'s'} are already waiting</b> on tiers you have reached. `:''}Unlock all ${PASS_TIERS} Pro rewards and ${esc(passProExclusivesTxt())} for the rest of Season ${ssn.n}.</p>
+            <p class="tps-sub">${locked>0?`<b style="color:var(--gold)">${locked} Pro reward${locked===1?'':'s'} are already waiting</b> on tiers you have reached. `:''}Unlock all ${PASS_TIERS} Pro rewards and ${esc(passProExclusivesTxt())} for the rest of Season ${ssn.n}.${passBoostGain()>0?` <b style="color:var(--gold)">Buy now and start at tier ${passBoostTiers()}.</b>`:''}</p>
           </div>
         </div>
         <div class="tps-chips"><span class="tps-chip hot">⏳ ${ssn.daysLeft} DAY${ssn.daysLeft===1?'':'S'} LEFT</span><span class="tps-chip">SEASON EXCLUSIVE</span><span class="tps-chip tps-gobuy">GO PRO · $${TOURPASS.usd.toFixed(2)} ▸</span></div></div>`));
@@ -39834,7 +39882,8 @@ function shopPreviewRarity(pv){ try{
 function shopPreviewNode(){ const pv=S.shopPreview; if(!pv) return $(`<span></span>`);
   const bal=coinBalance(), afford=bal>=pv.price, after=Math.max(0,bal-pv.price);
   const rar=shopPreviewRarity(pv);
-  const packOnly=(pv.kind==='acc') || (pv.kind==='cos' && typeof cosPackOnly==='function' && cosPackOnly(pv.cat,pv.id));
+  const packOnly=(pv.kind==='acc') || (pv.kind==='cos' && typeof cosPackOnly==='function' && cosPackOnly(pv.cat,pv.id) && !winterSaleOpen(pv.cat,pv.id));
+  const saleTease=pv.kind==='cos' && winterSaleOn(pv.cat,pv.id) && !winterSaleOpen(pv.cat,pv.id);   // the sale, for a player without the pass
   if(packOnly){   // PACK EXCLUSIVE detail card: no coin buy - open packs, or redeem with shards
     let lore2='', boostTxt2='';
     try{ if(pv.kind==='cos'){ const it=(cosmeticItems(pv.cat)||[]).find(x=>x.id===pv.id); lore2=(it&&it.hist)||'';
@@ -39847,8 +39896,10 @@ function shopPreviewNode(){ const pv=S.shopPreview; if(!pv) return $(`<span></sp
       ${rarChip2}
       ${lore2?`<div class="small" style="margin-top:6px;color:#bcd3c6;font-style:italic">“${esc(lore2)}”</div>`:''}
       ${boostTxt2?`<div class="small" style="margin-top:5px;color:#8fe0c4;font-weight:800">${boostTxt2}</div>`:''}
-      <div class="small" style="margin-top:9px;color:#bcd3c6">Coins can't buy this one. <b>Pull it from packs</b>.</div>
+      <div class="small" style="margin-top:9px;color:#bcd3c6">${saleTease?'':'Coins can\'t buy this one. '}<b>Pull it from packs</b>.</div>
       <div class="small" style="margin-top:7px;color:${rar?ACC_RARITY[rar].c:'#bcd3c6'}">◆ Got duplicate shards? Trade ${EXCHANGE_COST} up a rarity in the <b>Shard Exchange</b>.</div>
+      ${saleTease?`<div class="small" style="margin-top:9px;padding:9px 10px;border-radius:12px;border:1px solid rgba(143,208,255,.45);background:rgba(143,208,255,.08);color:#d8eeff">🎟️ <b>Tour Pass holders buy it outright.</b> ${coinFmt(winterSalePrice(pv.cat,pv.id))} coins, ${winterSalePct()}% off. Through Christmas.</div>
+      <button class="btn goldfill" id="pv-pass" style="margin-top:10px">${sbSignedIn()?'Get the Tour Pass · $'+TOURPASS.usd.toFixed(2):'Sign in to get the Tour Pass'}</button>`:''}
       <div class="small" style="margin-top:5px;color:#8fe0c4">Previewing on your golfer above.</div>
       <div style="display:flex;gap:10px;margin-top:14px">
         <button class="btn ghost" id="pv-cancel" style="flex:1;margin:0">Close</button>
@@ -39859,6 +39910,7 @@ function shopPreviewNode(){ const pv=S.shopPreview; if(!pv) return $(`<span></sp
     card2.querySelector('#pv-cancel').onclick=()=>{ S.shopPreview=null; render(); };
     card2.querySelector('#pv-packs').onclick=()=>{ S.shopPreview=null; S.overlay='shop'; S.shopSec='packs'; S.shopDrop=null; render(); };
     card2.querySelector('#pv-exch').onclick=()=>{ S.shopPreview=null; S.overlay='shop'; S.shopSec='shards'; render(); };
+    const pvp=card2.querySelector('#pv-pass'); if(pvp) pvp.onclick=()=>{ try{ track('winter_sale_pass',{cat:pv.cat,id:pv.id}); }catch(e){} beginPassPurchase(); };
     return card2;
   }
   // look pass: the confirm card doubles as the item DETAIL view - rarity chip + lore line + boost chips
@@ -39874,6 +39926,7 @@ function shopPreviewNode(){ const pv=S.shopPreview; if(!pv) return $(`<span></sp
     ${lore?`<div class="small" style="margin-top:6px;color:#bcd3c6;font-style:italic">“${esc(lore)}”</div>`:''}
     ${boostTxt?`<div class="small" style="margin-top:5px;color:#8fe0c4;font-weight:800">${boostTxt}</div>`:''}
     <div style="display:inline-flex;align-items:center;gap:6px;margin-top:7px;font-weight:800;font-size:19px;color:var(--gold)"><span style="width:18px;height:18px">${ic('coin',{size:'18px'})}</span>${coinFmt(pv.price)}</div>
+    ${pv.kind==='cos'&&winterSaleOpen(pv.cat,pv.id)?`<div class="small" style="margin-top:4px;color:#8fd0ff;font-weight:800">🎟️ Tour Pass price: ${winterSalePct()}% off, through Christmas</div>`:''}
     <div class="small muted" style="margin-top:5px">${afford
       ? `Balance ${coinFmt(bal)} &rarr; <b style="color:#35d6a0">${coinFmt(after)}</b> after`
       : `Balance ${coinFmt(bal)} · short by <b style="color:#e2554e">${coinFmt(pv.price-bal)}</b>`}</div>
@@ -40016,10 +40069,16 @@ function cosTileHTML(cat,o){
   if(inShopStore()){   // STORE: buy only. Owned → green "Owned", not clickable. Locked → preview + buy.
     if(owned) return shopTile({thumb,name:o.name,state:'own',sub:bsub,cls:'noeq',rar});
     if(itemDropLocked(cat,o.id)) return '';   // DROPS: an unreleased/out-of-window themed item is HIDDEN from the store
+    if(winterSaleOpen(cat,o.id)){   // THE WINTER SHOP PASS SALE: a holder buys it outright
+      const sp=winterSalePrice(cat,o.id);
+      return shopTile({thumb,name:o.name,state:'lock',price:sp,afford:coinBalance()>=sp,rar,isNew:cosIsNew(cat,o.id),
+        sub:(bsub?bsub+' · ':'')+`<span style="color:#8fd0ff">🎟️ ${winterSalePct()}% off</span>`,
+        data:`data-tile data-kind="cos" data-cat="${cat}" data-id="${esc(o.id)}"`});
+    }
     if(cosPackOnly(cat,o.id)){   // PACK EXCLUSIVE: no coin price - packs or shards only (tap for details)
       const prar=packRarityOf(cosmeticPriceBase(cat,o.id))||'common', sh=shardBal(prar), need=EXCHANGE_COST;
       return shopTile({thumb,name:o.name,state:'lock',noFoot:true,rar,isNew:cosIsNew(cat,o.id),
-        sub:(bsub?bsub+' · ':'')+`<span style="color:${ACC_RARITY[prar].c}">🎁 Packs · ◆ ${sh}/${need}</span>`,
+        sub:(bsub?bsub+' · ':'')+(winterSaleOn(cat,o.id)?`<span style="color:#8fd0ff">🎟️ Pass ${winterSalePct()}% off</span>`:`<span style="color:${ACC_RARITY[prar].c}">🎁 Packs · ◆ ${sh}/${need}</span>`),
         data:`data-tile data-kind="cos" data-cat="${cat}" data-id="${esc(o.id)}"`});
     }
     return shopTile({thumb,name:o.name,state:'lock',price,afford:coinBalance()>=price,sub:bsub,isNew:cosIsNew(cat,o.id),rar,
@@ -40042,7 +40101,7 @@ function shopTileClick(b){
       else cosEquip(cat,id);
     } else {   // LOCKED → preview it on the golfer + confirm before spending coins (no instant buy)
       const it=(cosmeticItems(cat)||[]).find(o=>o.id===id);
-      S.shopPreview={kind:'cos', cat, id, name:(it&&it.name)||id, price:cosmeticPrice(cat,id)};
+      S.shopPreview={kind:'cos', cat, id, name:(it&&it.name)||id, price:winterSaleOpen(cat,id)?winterSalePrice(cat,id):cosmeticPrice(cat,id)};
     }
   }
   else if(kind==='cos-req'){ try{ toast('🔒 '+(b.getAttribute('data-req')||'Locked')); }catch(e){} return; }   // earned Legend gear: show the requirement
@@ -40349,6 +40408,18 @@ function dropLive(d){ if(!d||!d.window) return true; const t=todayKey(), m=Math.
   const after=(m>a[0])||(m===a[0]&&day>=a[1]), before=(m<b[0])||(m===b[0]&&day<=b[1]);
   return (a[0]<=b[0]) ? (after&&before) : (after||before); }   // wrap-around windows supported
 function itemDrop(cat,id){ const did=DROP_BY_ITEM[cat+'|'+id]; return did?dropById(did):null; }
+/* THE WINTER SHOP PASS SALE (the owner, 2026-12-08: "a discount to the winter shop through christmas"). Winter Shop
+   pieces are pack pulls. Through Christmas Day (Eastern, the drop's own clock) a Tour Pass holder can also buy one
+   outright for coins, at WINTER_SALE.off below its normal coin price. Everybody sees the sale on the tile, so it
+   sells the pass; only a holder can use it. It ends by itself at Eastern midnight after Dec 25. */
+const WINTER_SALE={drop:'wintershop', off:0.25, until:[12,25]};
+function winterSalePct(){ return Math.round(WINTER_SALE.off*100); }
+function winterSaleLive(){ try{ if(!TOURPASS_ENABLED) return false; const d=dropById(WINTER_SALE.drop); if(!d||!dropLive(d)) return false;
+  const t=todayKey(), m=Math.floor(t/100)%100, day=t%100; return m===WINTER_SALE.until[0] && day<=WINTER_SALE.until[1]; }catch(e){ return false; } }
+function winterSaleItem(cat,id){ return DROP_BY_ITEM[cat+'|'+id]===WINTER_SALE.drop; }
+function winterSaleOn(cat,id){ return winterSaleItem(cat,id) && winterSaleLive(); }                    // on sale today, for anybody to see
+function winterSaleOpen(cat,id){ try{ return winterSaleOn(cat,id) && sbSignedIn() && passProActive(); }catch(e){ return false; } }   // and this player can buy it
+function winterSalePrice(cat,id){ return Math.max(500, Math.round(cosmeticPrice(cat,id)*(1-WINTER_SALE.off)/500)*500); }
 // a themed-drop item OUT of its window: not buyable / not in packs (owned = keep + equip forever)
 function itemDropLocked(cat,id){ const d=itemDrop(cat,id); return (d&&!dropLive(d))?d:null; }
 // a drop is PUBLIC only while it's live (or has no window). Future/rotated-out drops are fully hidden
@@ -41728,14 +41799,15 @@ function maybePassRewards(){ try{
   // point they earned. Idempotent by the same period flag that gates the packs above, so it runs once.
   var boost=0;
   try{
-    if(passSeason().n===1 && passEnabled()){
+    var bt=passBoostTiers();   // Season 1's closing boost, and Season 3's buy now boost
+    if(bt>0 && passEnabled()){
       var ps=passState(), t0=passTierAt(ps.xp);
-      if(t0<PASS_S1_BOOST_TIERS){ ps.xp=Math.max(ps.xp, passXpForTier(PASS_S1_BOOST_TIERS));
-        passSave(ps); boost=PASS_S1_BOOST_TIERS-t0; }
+      if(t0<bt){ ps.xp=Math.max(ps.xp, passXpForTier(bt));
+        passSave(ps); boost=bt-t0; }
     }
   }catch(e){}
   try{ cloudPush(); }catch(e){}
-  if(boost>0){ try{ toast('<span style="color:#a24be0;font-weight:800">🎟️ Season 1 boost applied</span><br><span class="small">Jumped to tier '+PASS_S1_BOOST_TIERS+'. '+passClaimable()+' rewards ready to claim.</span>', 6000); }catch(e){} }
+  if(boost>0){ try{ toast('<span style="color:'+passAcc2()+';font-weight:800">🎟️ Season '+passSeason().n+' boost applied</span><br><span class="small">Jumped to tier '+passBoostTiers()+'. '+passClaimable()+' rewards ready to claim.</span>', 6000); }catch(e){} }
   var pkNm=''; try{ pkNm=packType(tier).name; }catch(e){}
   try{ toast('<span style="color:'+passAcc2()+';font-weight:800">🎟️ '+esc(passThemeName())+' active!</span><br><span class="small">PRO lane unlocked, unlimited daily plays'+(puttPassLives()?', double Putt Putt lives':'')+' &amp; '+PASS_REWARD_MULT+'× rewards'+(n>0?', plus '+n+' FREE '+esc(pkNm||'pack')+(n>1?'s':'')+' (Pro Shop → Packs)':'')+'.</span>', 6000); }catch(e){}
 }catch(e){} }
@@ -42543,7 +42615,10 @@ function bucketShopNode(focus){
     pc.appendChild($('<div class="tphead" style="font-family:var(--display);font-size:24px;text-align:center;--tp-acc:'+passCol+'">'+esc(passThemeName())+'</div>'));
     pc.appendChild($('<div class="small" style="text-align:center;color:#cfe6d8;margin:2px 0 8px">A 60-day season pass · '+ssn.daysLeft+' day'+(ssn.daysLeft>1?'s':'')+' left in Season '+ssn.n+'</div>'));
     var perks=$('<div style="display:flex;flex-direction:column;gap:5px;margin:0 auto;max-width:300px"></div>');
-    [['🎟️','Unlocks the PRO lane of the Season '+ssn.n+' Tour Pass track'],['♾️','Unlimited daily plays at any course'],['🪙','+'+coinFmt(TOURPASS.coins)+' coins, instantly'],['🎁',TOURPASS.packs+' seasonal packs'],['⭐','Earn '+PASS_REWARD_MULT+'× coins in Play 18, Career and Head to Head'],['🕒','Fast sim: the quickest pace in Career Mode']].concat((function(){ var PL=puttPassLives(); return PL?[[puttHeartIcon('16px'),'Double lives in Putt Putt: '+PL.pass+', not '+PL.free]]:[]; })()).forEach(function(p){
+    var bgain=passBoostGain();
+    [...(bgain>0?[['⏩','Start at tier '+passBoostTiers()+' the moment you buy']]:[]),
+     ...(winterSaleLive()?[['❄️','Winter Shop pieces '+winterSalePct()+'% off for coins, through Christmas']]:[]),
+     ['🎟️','Unlocks the PRO lane of the Season '+ssn.n+' Tour Pass track'],['♾️','Unlimited daily plays at any course'],['🪙','+'+coinFmt(TOURPASS.coins)+' coins, instantly'],['🎁',TOURPASS.packs+' seasonal packs'],['⭐','Earn '+PASS_REWARD_MULT+'× coins in Play 18, Career and Head to Head'],['🕒','Fast sim: the quickest pace in Career Mode']].concat((function(){ var PL=puttPassLives(); return PL?[[puttHeartIcon('16px'),'Double lives in Putt Putt: '+PL.pass+', not '+PL.free]]:[]; })()).forEach(function(p){
       perks.appendChild($('<div class="small" style="display:flex;gap:8px;align-items:center;color:#eaf5ee"><span style="flex:0 0 auto">'+p[0]+'</span><span>'+esc(p[1])+'</span></div>'));
     });
     pc.appendChild(perks);
@@ -42551,7 +42626,7 @@ function bucketShopNode(focus){
       pc.appendChild($('<div style="margin-top:11px;text-align:center;font:900 14px var(--body);color:#35d6a0;background:rgba(53,214,160,.12);border:1px solid rgba(53,214,160,.4);border-radius:12px;padding:9px">✓ Active · PRO lane, unlimited plays &amp; '+PASS_REWARD_MULT+'× rewards</div>'));
       pc.appendChild($('<div class="small muted" style="text-align:center;margin-top:6px">Yours for the rest of Season '+ssn.n+' ('+ssn.daysLeft+' day'+(ssn.daysLeft>1?'s':'')+' left). The Season '+(ssn.n+1)+' pass goes on sale when the new season starts.</div>'));
     } else {
-      var pbuy=$('<button class="btn tpgo" style="width:100%;margin:11px 0 0;font-weight:900;font-size:16px;--tp-acc:'+passCol+'">Get the Season '+ssn.n+' Pass · $'+TOURPASS.usd.toFixed(2)+'</button>');
+      var pbuy=$('<button class="btn tpgo" style="width:100%;margin:11px 0 0;font-weight:900;font-size:16px;--tp-acc:'+passCol+'">'+(sbSignedIn()?'Get the Season '+ssn.n+' Pass · $'+TOURPASS.usd.toFixed(2):'Sign in to get the Tour Pass')+'</button>');
       pbuy.onclick=function(){ beginPassPurchase(); };
       pc.appendChild(pbuy);
     }
