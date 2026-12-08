@@ -196,11 +196,14 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   /* A REFRESH MID NIGHT comes back to the same night at the same minute, behind the home's Continue */
   await page.evaluate(() => window.__bar.auto(false));
   await page.waitForTimeout(300);
+  /* the clock is stopped first, so what is read here is what the page keeps as it goes */
+  await page.evaluate(() => window.__bar.scale(0));
+  await page.waitForTimeout(150);
   const was = await page.evaluate(() => { const S = window.__bar.state(); return { tick: S.tick, take: S.take, pats: S.patrons.length, no: S.no }; });
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => window.__bar && window.__bar.home() && window.__bar.state(), null, { timeout: 30000 }).catch(() => {});
   const back = await page.evaluate(() => { const S = window.__bar.state(), o = document.getElementById('hOver'); return { tick: S.tick, take: S.take, pats: S.patrons.length, no: S.no, phase: S.phase, play: document.getElementById('hPlayWord').textContent, over: !o.hidden && o.getBoundingClientRect().height >= 44 }; });
-  ok(back.no === was.no && back.tick >= was.tick && back.tick <= was.tick + 3 && back.take === was.take && back.pats === was.pats, name + ': a refresh mid night did not come back to it (' + JSON.stringify(was) + ' then ' + JSON.stringify(back) + ')');
+  ok(back.no === was.no && back.tick === was.tick && back.take === was.take && back.pats === was.pats, name + ': a refresh mid night did not come back to it (' + JSON.stringify(was) + ' then ' + JSON.stringify(back) + ')');
   ok(back.play === 'Continue' && back.over, name + ': a night in progress does not offer Continue and Start over on the home (' + JSON.stringify(back) + ')');
   await page.waitForTimeout(600);
   ok(await page.evaluate(t => window.__bar.state().tick === t, back.tick), name + ': the saved night ran on under the home');
