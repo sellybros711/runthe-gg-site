@@ -11,7 +11,7 @@
  * Coordinates: the sim's x (west to east) and y (south to north) on the
  * floor; three's X = x - 4, Z = 7 - y, Y up. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { cellsOf } from './map.js?v=15';
+import { cellsOf } from './map.js?v=16';
 import { chrome, lacquer, handleGeometry, pixelSurface } from './look.js?v=3';
 
 /* THE WORLD'S SCALE (the owner, 2026-12-08: "make the scale of everything smaller so we can fit more into the scene and
@@ -284,6 +284,13 @@ export function buildRoom(map, layout, cfg) {
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), bulbMat); bulb.position.set(W(2.5), 2.6, Zof(y)); group.add(bulb);
     const g = glow(0xffb060, 1.6, 0.55); g.position.set(W(2.5), 2.5, Zof(y)); group.add(g);
     out.pendants.push(L);
+  }
+  /* a lamp over each bay of floor the pub has grown into, so the new room is as warm as the old one */
+  for (let x = 10; x < W8; x += 4) for (const y of [4.5, 10]) {
+    const L = new THREE.PointLight(0xffa860, 6, 8, 1.4); L.position.set(W(x), 2.55, Zof(y)); group.add(L);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.3, 28, 1, true), shadeMat); shade.position.set(W(x), 2.75, Zof(y)); group.add(shade);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), bulbMat); bulb.position.set(W(x), 2.6, Zof(y)); group.add(bulb);
+    const g = glow(0xffb060, 1.6, 0.55); g.position.set(W(x), 2.5, Zof(y)); group.add(g);
   }
   /* the neon on the back wall: the bar's name, in the colour chosen */
   const nc = '#' + new THREE.Color(LOOK.neon[st.neon] || LOOK.neon.pink).getHexString();

@@ -12,14 +12,14 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=28';
-import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=15';
-import { createSnap } from './snap.js?v=21';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood } from './sim.js?v=29';
+import { CONFIG, GAME } from './config.js?v=29';
+import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=16';
+import { createSnap } from './snap.js?v=22';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood } from './sim.js?v=30';
 import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
-import { makeBot } from './bot.js?v=27';
-import { createStore } from './store.js?v=21';
-import { createRenderer, wearOpts } from './render.js?v=47';
+import { makeBot } from './bot.js?v=28';
+import { createStore } from './store.js?v=22';
+import { createRenderer, wearOpts } from './render.js?v=48';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);

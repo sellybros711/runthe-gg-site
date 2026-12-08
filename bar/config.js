@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 24,
+  version: 25,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -593,6 +593,9 @@ export const CONFIG = Object.freeze({
     barExt: { name: 'Longer bar', blurb: 'The bar runs further. Two more stools.', cost: 800 },
     wide:   { name: 'Knock out the wall', blurb: 'Four more meters of floor to the east.', cost: 1200 },
     patio:  { name: 'Back patio', blurb: 'A courtyard out the side, string lights and all.', cost: 2000, needs: 'wide' },
+    /* the pub you start with is the starter size, and the floor grows as you buy it (the owner, 2026-12-08: "we keep what
+       we have as the starter size, and you can expand your grid") */
+    wide2:  { name: 'Take the shop next door', blurb: 'Four more meters of floor again.', cost: 3500, needs: 'wide' },
   },
 
   /* HIRES. A hire runs part of the bar for you, a little slower than you.

@@ -16,7 +16,7 @@
  * rename, and the hiring ones: advertise, hire, train, fire, and glasses. The page turns taps into commands; the bot turns the goal line
  * into them. */
 import { rngNext, rngRange, rngInt, mixSeed, dist, clamp, checksum } from './rng.js?v=1';
-import { buildMap, defaultLayout, seatsOf, canPlace, canHang, vibeOf } from './map.js?v=15';
+import { buildMap, defaultLayout, seatsOf, canPlace, canHang, vibeOf } from './map.js?v=16';
 
 /* WHAT PATRONS SAY. Picked by id and stage, never by the generator, so a line
    can change without moving a single draw. */
@@ -1276,6 +1276,8 @@ function decorate(S, ctx, name, a, b, c, d) {
     case 'expand': {
       const e = cfg.expand[a];
       if (!e || L[a] || (e.needs && !L[e.needs]) || !pay(e.cost)) return false;
+      /* the patio sits past the east wall, so when that wall moves the patio and what stands on it move with it */
+      if (a === 'wide2' && L.patio) { const edge = buildMap(L).w; for (const it of L.items) if (it.gx != null && it.gx > edge) it.gx += 4; }
       L[a] = 1; S.bought.push(a);
       fx(S, 'built', 6, 7, e.name, { id: a, room: true });
       return true;
