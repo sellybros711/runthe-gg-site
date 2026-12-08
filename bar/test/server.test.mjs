@@ -332,3 +332,23 @@ test('THREE PUBS: a store for slot 2 keeps its own pub on the device and files t
   assert.equal(await two.drop(), true);
   assert.equal(mem.has(KEY + '.s2'), false); assert.equal(db.bars.has(U + '#2'), false);
 });
+
+test('the night in progress is kept on the device, for the night the pub is on and no other', () => {
+  const ls = memStorage();
+  const st = createStore({ cfg: CONFIG, storage: ls, fetchFn: async () => ({ status: 500, json: async () => ({}) }), auth: () => null, randomSeed: () => 77 });
+  const b = st.bar();
+  assert.equal(st.mid(), null, 'a new pub came with a saved night');
+  st.keepMid(420, [[3, 'goto', 1, 2]], 'x');
+  const m = createStore({ cfg: CONFIG, storage: ls, fetchFn: async () => ({ status: 500, json: async () => ({}) }), auth: () => null }).mid();
+  assert.deepEqual([m.tick, m.log, m.sum], [420, [[3, 'goto', 1, 2]], 'x'], 'the saved night did not survive a reload');
+  /* the pub moved on a night: the old night is not offered */
+  st.keep({ ...b, night: b.night + 1 });
+  assert.equal(st.mid(), null, 'a finished night was offered again');
+  st.keep(b);
+  assert.ok(st.mid());
+  /* the game's numbers changed: a night played on the old ones cannot be picked up */
+  const st2 = createStore({ cfg: { ...CONFIG, version: CONFIG.version + 1 }, storage: ls, fetchFn: async () => ({ status: 500, json: async () => ({}) }), auth: () => null });
+  assert.equal(st2.mid(), null, 'a night from older numbers was offered');
+  st.dropMid();
+  assert.equal(st.mid(), null);
+});

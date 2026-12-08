@@ -143,6 +143,14 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   and "I double tapped a few times and the game scrolled out of screen and I can't get it back"). The body is fixed. The
   second tap of a quick pair is sent on as a plain click, a pinch is refused, and a page that moved is put back (`main.js`).
   An element placed by its own `transform` (the Clear chip) never takes an animation of `transform`: pulse what is inside it.
+- **A night in progress is kept** (the owner, 2026-12-08: "if you refresh mid day I don't want it to restart you"). The page
+  keeps the night's command log and tick on the device every few seconds and when it is hidden (`store.keepMid`). On load,
+  `resume` in `sim.js` runs the same night to that tick, and `midSum` must match or the night starts fresh. The home says
+  Continue, with Start night over beside it. It works only because the sim is deterministic, so that rule now guards this too.
+  A change of `CONFIG.version` drops a kept night.
+- **A long room is looked along by dragging** (the owner, 2026-12-08: "it should be pannable ... so you can see the entire bar").
+  Upright the drag is sideways, in the wide view it is up and down. It reaches both end walls, starts from a bubble as well
+  as the floor, and the camera comes back to you once you walk (`pan` and `settlePan` in `render.js`).
 - **No guide opens by itself.** The goal line is part of the HUD. How it works is behind the menu.
 - **The name is Run The Pub** (the owner, 2026-12-03: "I want the game to be run the pub and I don't want to
   use bar tycoon"). Never "tycoon" in its name or copy. The place is a pub in player copy; the counter is still

@@ -723,6 +723,7 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
 #hPlay .tri svg{width:20px;height:20px;margin-left:3px;stroke:none;fill:#24704a}
 #hPlay b{display:block;font:900 34px/1 Fraunces,Georgia,serif;text-align:left;text-shadow:0 2px 0 rgba(0,0,0,.28)}
 #hPlay small{display:block;font:800 11.5px Figtree,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,244,226,.8);margin-top:4px;text-align:left}
+#hOver{border:0;background:none;min-height:44px;margin:4px 0 -8px;padding:0 14px;font:800 13px Figtree,sans-serif;color:var(--f80);text-decoration:underline;text-underline-offset:3px}#hOver[hidden]{display:none}
 #hPubLine{margin:12px 0 0;font:800 13px Figtree,sans-serif;color:var(--f80);padding:5px 12px;border-radius:10px;background:rgba(52,31,20,.6);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* the panels */
 #hDim{position:absolute;inset:0;background:rgba(30,18,12,.45)}
@@ -1010,6 +1011,7 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
     <div class="hLow">
       <div class="hSign brass"><span><small id="hKick">Night 1 · Monday</small><b id="hPubName">The Corner Tap</b></span></div>
       <button class="brass" id="hPlay"><span><i class="tri"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></i><span><b id="hPlayWord">Play</b><small id="hPlaySub"></small></span></span></button>
+      <button id="hOver" hidden></button>
       <p id="hPubLine"></p>
     </div>
   </div>
@@ -1122,6 +1124,6 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=68"></script>
+<script type="module" src="main.js?v=69"></script>
 </body>
 </html>

@@ -20,7 +20,7 @@ import { createPov } from './pov.js?v=42';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=3';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=16';
-import { ingTarget, traySize } from './sim.js?v=30';
+import { ingTarget, traySize } from './sim.js?v=31';
 
 const TAU = Math.PI * 2;
 export const C = {
@@ -392,14 +392,24 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     pov.resize(camera.aspect);
     camera.updateProjectionMatrix();
   }
+/* A DRAG LOOKS ALONG A ROOM LONGER THAN THE SCREEN, to either end wall and no further. The look is yours while you stand
+     still. Once you walk, the camera comes back to you. */
+  let lastPx = 0;
+  const panHalf = () => (side ? sideHalf : halfView * 0.92);
+  function settlePan(dt, px) {
+    if (Math.abs(px - lastPx) > 1e-4) pan *= Math.max(0, 1 - dt * 1.6);
+    lastPx = px;
+  }
   function frameCam(dt, px) {
     if (side) {
-      if (follow) focusX += (Math.max(roomMinX + sideHalf, Math.min(roomMaxX - sideHalf, px)) - focusX) * Math.min(1, dt * 3);
+      settlePan(dt, px);
+      if (follow) focusX += (Math.max(roomMinX + sideHalf, Math.min(roomMaxX - sideHalf, px + pan)) - focusX) * Math.min(1, dt * 3);
       target.set(WX(focusX), 0.9 * K, WZ(focusY));
       camera.position.set(target.x + Math.cos(PITCH) * D, target.y + Math.sin(PITCH) * D, target.z);
       camera.lookAt(target);
       return;
     }
+    settlePan(dt, px);
     if (follow) {
       const want = px + pan, lo = roomMinX + halfView * 0.92, hi = roomMaxX - halfView * 0.92;
       focusX += (Math.max(lo, Math.min(hi, want)) - focusX) * Math.min(1, dt * 5);
@@ -663,7 +673,13 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     povFrame: (f) => pov.frame(f),
     /* A PHONE THAT CANNOT KEEP UP: no reflections, no clear coat, and fewer pixels. For good, this visit. */
     lite() { goLite(scene, pov.scene); renderer.setPixelRatio(Math.min(1.25, sharp)); resize(); },
-    pan(dxPixels) { const worldPerPx = (halfView * 2) / (canvas.clientWidth || 1); pan = Math.max(-12, Math.min(12, pan - dxPixels * worldPerPx)); },
+    /* upright the room runs across the screen; in the wide view it runs up the screen, and a drag down looks toward the bar */
+    pan(dxPixels, dyPixels) {
+      const d = side ? (dyPixels || 0) * (sideHalf * 2) / ((canvas.clientHeight || 1) * Math.sin(PITCH)) : dxPixels * (halfView * 2) / (canvas.clientWidth || 1);
+      const lo = roomMinX + panHalf() - lastPx, hi = roomMaxX - panHalf() - lastPx;
+      if (hi < lo) return;
+      pan = Math.max(lo, Math.min(hi, Math.max(lo, Math.min(hi, pan)) - d));   // from where the camera is, so a drag moves it at once
+    },
     recenter() { pan *= 0.9; },
     following: () => follow,
     side: () => side,
