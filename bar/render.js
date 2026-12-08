@@ -355,8 +355,10 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     if (on) { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; camera.setViewOffset(w, h, (inset.r - inset.l) / 2, (inset.b - inset.t) / 2, w, h); offOn = true; }
     else if (offOn) { camera.clearViewOffset(); offOn = false; }
   };
+  let sizedW = 0, sizedH = 0;
   function resize() {
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+    sizedW = canvas.clientWidth; sizedH = canvas.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const tv = Math.tan(camera.fov * Math.PI / 360), th = tv * camera.aspect;
@@ -489,6 +491,9 @@ export function createRenderer(canvas, { cfg, upgrades }) {
 
   function draw(S, ctx, time, ui) {
     frameDt = Math.min(0.1, time - lastT || 0.016); lastT = time; clock = time; frameNo++;
+    /* a phone that is turned can fire its resize before the page has its new shape, or not at all, and the picture
+       was then drawn for the old shape and stretched to the new one. So the canvas is measured every frame. */
+    if (canvas.clientWidth !== sizedW || canvas.clientHeight !== sizedH) resize();
     sync(S.layout, time, ui && ui.settle);
     stockBottles(S); boughtGlasses(S);
     const P = S.player;
