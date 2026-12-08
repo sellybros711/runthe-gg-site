@@ -123,6 +123,12 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   At a recipe station you see every ingredient on hand (`wellOf`), pick each one, hold, then serve (`mix`): a wrong
   ingredient costs the score. The tray grows with the bigger trays, up to 6 (`traySize`). Every drink, dish and
   ingredient has its own picture in `icons.js` ("very clear and visually identifiable"): a new one gets a picture too.
+- **The HUD is pub fittings** (the owner, 2026-12-07: the top pills should be "much more on theme with the game and look a lot
+  less generic", "a little visual counter for glasses ... a little icon and then a number next to it for each one", and "I
+  don't like how the tray is currently visualized"). The top bar is walnut plaques on a brass rail: a pub clock with hands,
+  the take as a pint that fills to the goal, the stars on a brass medal. Events and cheers are chalkboards. The tray is a
+  bar tray seen from above with a ring for every drink it holds. Over it the rack shows a glass and a number for each kind
+  of clean glass (`glassArt` in `icons.js`) and the empties in hand. A new HUD piece is a thing from a pub, never a blurred pill.
 - **No guide opens by itself.** The goal line is part of the HUD. How it works is behind the menu.
 - **The name is Run The Pub** (the owner, 2026-12-03: "I want the game to be run the pub and I don't want to
   use bar tycoon"). Never "tycoon" in its name or copy. The place is a pub in player copy; the counter is still

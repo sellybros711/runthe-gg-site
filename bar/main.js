@@ -16,7 +16,7 @@ import { CONFIG, GAME } from './config.js?v=28';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=14';
 import { createSnap } from './snap.js?v=19';
 import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood } from './sim.js?v=28';
-import { drinkArt, ingArt, stationArt } from './icons.js?v=1';
+import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
 import { makeBot } from './bot.js?v=26';
 import { createStore } from './store.js?v=20';
 import { createRenderer, wearOpts } from './render.js?v=45';
@@ -101,14 +101,16 @@ const STAGE_COL = { chatty: 'var(--ok)', loud: 'var(--warn)', sloppy: 'var(--hot
 const STAGE_WORD = { fresh: '', chatty: 'Chatty', loud: 'Loud', sloppy: 'Sloppy', done: 'Done' };
 const money = (n) => '$' + n;
 const money2 = (n) => '$' + n.toFixed(2);
-/* GLASSWARE on the tray card: the clean glasses left in each rack tonight's menu uses, and the empties in hand */
-function glassLine() {
+/* THE RACK over the tray: a small glass and a number for each kind of clean glass tonight's menu takes, red when it
+   is about to run out, and the empties in hand */
+function rackHtml() {
   if (!S || !S.clean) return '';
   const used = [];
   for (const id in ctx.map.stations) { const st = ctx.map.stations[id], g = st.drink && stationOpen(ctx, id) && glassFor(CONFIG, CONFIG.drinks[st.drink]); if (g && !used.includes(g)) used.push(g); }
-  const out = used.map(g => { const n = S.clean[g], low = n <= 2; return (low ? '<b class="low">' : '') + n + ' ' + CONFIG.glasses.racks[g].name + (low ? '</b>' : ''); });
+  let h = used.map(g => { const n = S.clean[g], R = CONFIG.glasses.racks[g]; return '<span class="gl' + (n <= 0 ? ' low out' : n <= 2 ? ' low' : '') + '" title="' + n + ' clean ' + R.name + '">' + glassArt(g) + '<b>' + n + '</b></span>'; }).join('');
   const held = S.player.dirty.length;
-  return 'Clean: ' + out.join(' · ') + (held ? ' · ' + held + ' empties in hand' : '');
+  if (held) h += '<span class="gl held" title="' + held + ' empties in hand">' + ICON.empties() + '<b>' + held + '</b></span>';
+  return h;
 }
 /* the pad card's icon: one line drawing for each upgrade */
 const PI = (d) => '<svg viewBox="0 0 24 24">' + d + '</svg>';
@@ -355,19 +357,27 @@ function waitingLine() {
   return n ? n + ' waiting' : 'Nobody waiting';
 }
 function drawHud() {
-  $('clock').textContent = clockOf(S, CONFIG);
+  const ck = clockOf(S, CONFIG), hm = /(\d+):(\d+)/.exec(ck);
+  if ($('clock').dataset.k !== ck) {
+    $('clock').dataset.k = ck; $('clock').innerHTML = ck.replace(/ ?([AP]M)$/, '<i>$1</i>');
+    /* the pub clock's hands follow the night */
+    if (hm) { const dial = $('dial'); dial.children[0].style.setProperty('--a', ((+hm[1] % 12) * 30 + +hm[2] / 2) + 'deg'); dial.children[1].style.setProperty('--a', (+hm[2] * 6) + 'deg'); }
+  }
   const hh = happyNow(S, CONFIG);
-  $('nightLabel').textContent = 'Night ' + S.no + ' · ' + dayName(CONFIG, S.no).slice(0, 3) + (hh ? ' · Happy hour' : '');
+  /* happy hour is on its own chalkboard under the clock; the label keeps the words for a screen reader */
+  const nl = 'Night ' + S.no + ' · ' + dayName(CONFIG, S.no).slice(0, 3) + (hh ? '<u> · Happy hour</u>' : '');
+  if ($('nightLabel').dataset.k !== nl) { $('nightLabel').dataset.k = nl; $('nightLabel').innerHTML = nl; }
+  $('hhChip').style.display = hh && S.phase !== 'after' && S.phase !== 'closed' ? '' : 'none';
   const evc = $('eventChip'); const evOn = !!S.event && S.phase !== 'after' && S.phase !== 'closed';
   evc.style.display = evOn ? '' : 'none'; if (evOn) evc.textContent = CONFIG.events[S.event].name;
   $('nightLabel').classList.toggle('hh', hh);
   const after = S.phase === 'after';
   const take = Math.round(S.take);
-  $('goalLabel').textContent = after ? 'Cash' : 'Tonight';
-  $('goalOf').textContent = after ? '' : '/ ' + money(S.goal);
+  $('goalLabel').textContent = after ? 'Cash' : 'Goal';
+  $('goalOf').textContent = after ? '' : money(S.goal);
   $('take').textContent = money(after ? cashNow(S) : take);
   const f = after ? 1 : Math.max(0, Math.min(1, take / S.goal));
-  $('goalFill').style.width = (f * 100).toFixed(1) + '%';
+  $('goalFill').style.height = (f * 100).toFixed(1) + '%';
   $('goalFill').classList.toggle('met', !after && take >= S.goal);
   const st = S.scores.length ? S.scores.reduce((a, b) => a + b, 0) / S.scores.length : bar.rep;
   $('stars').textContent = st.toFixed(1);
@@ -431,13 +441,14 @@ function drawHud() {
   const serving = S.phase === 'service' || S.phase === 'last' || S.phase === 'closing';
   tray.classList.toggle('on', serving && renderer.pov() < 0.2);
   tray.classList.toggle('full', P.tray.length >= traySz);
-  const tk = P.tray.map(c => c.d).join(',') + '|' + traySz + '|' + glassLine();
+  const tk = P.tray.map(c => c.d).join(',') + '|' + traySz + '|' + rackHtml();
   if (tray.dataset.k !== tk) {
     const grew = tk.length > (tray.dataset.k || '').length;
     tray.dataset.k = tk;
-    let html = '<b>Tray</b><span class="slots">';
+    const full = P.tray.length >= traySz;
+    let html = '<b class="tcount">' + (full ? 'Tray full' : 'Tray ' + P.tray.length + '/' + traySz) + '</b>';
     for (let i = 0; i < traySz; i++) html += P.tray[i] ? '<i class="tslot on">' + drinkIcon(P.tray[i].d) + '</i>' : '<i class="tslot"></i>';
-    $('trayItems').innerHTML = html + '</span><small>' + (P.tray.length >= traySz ? 'Full' : P.tray.length ? (traySz - P.tray.length) + ' more fit' : 'Holds ' + traySz) + '</small>' + '<small class="glasses">' + glassLine() + '</small>';
+    $('trayItems').innerHTML = html; $('rack').innerHTML = rackHtml(); tray.dataset.n = traySz;
     $('dumpBtn').style.display = P.tray.length ? '' : 'none';
     if (grew) { tray.classList.remove('pop'); void tray.offsetWidth; tray.classList.add('pop'); }
   }

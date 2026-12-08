@@ -175,3 +175,15 @@ const STATION = {
     + fill('M15.200 10c0-1 .5-1.200.5-2V6h1.200v2c0 .8.500 1 .500 2v8.500h-2.200z', '#f2a0a8') + line('M5.500 4l4 16', 0.7, 'rgba(255,255,255,.25)') + box(18.200, 9, 1, 5, 0.5, '#c8ced4'),
 };
 export const stationArt = (id) => svg(STATION[id] ? STATION[id]() : '');
+
+/* THE EMPTY GLASSES on the rack over the tray: one for each kind of glass you stock, clean and waiting */
+const CLEAR = 'rgba(190,228,255,.2)';
+const GLASS = {
+  pint: () => fill('M7 3.600h10l-1.100 16a1.500 1.500 0 0 1-1.500 1.400H9.600a1.500 1.500 0 0 1-1.500-1.400z', CLEAR) + line('M7 3.600h10l-1.100 16a1.500 1.500 0 0 1-1.500 1.400H9.600a1.500 1.500 0 0 1-1.500-1.400z') + line('M9.600 6.500l.5 9', 1, 'rgba(255,255,255,.55)'),
+  shot: () => fill('M6.600 6h10.800l-1.800 14.200H8.400z', CLEAR) + line('M6.600 6h10.800l-1.800 14.200H8.400z', 1.600) + line('M8.600 18.300h6.800', 2.400),
+  tall: () => fill('M8 2.800h8l-.7 17a1.300 1.300 0 0 1-1.300 1.200h-4a1.300 1.300 0 0 1-1.300-1.200z', CLEAR) + line('M8 2.800h8l-.7 17a1.300 1.300 0 0 1-1.300 1.200h-4a1.300 1.300 0 0 1-1.300-1.200z') + line('M10.300 5.500l.3 11', 1, 'rgba(255,255,255,.55)'),
+  rocks: () => fill('M5 8h14l-1.300 11.600a1.500 1.500 0 0 1-1.500 1.400H7.800a1.500 1.500 0 0 1-1.500-1.400z', CLEAR) + line('M5 8h14l-1.300 11.600a1.500 1.500 0 0 1-1.500 1.400H7.800a1.500 1.500 0 0 1-1.500-1.400z') + line('M7 18.500h10', 2.200),
+  stem: () => fill('M7.600 3h8.800l.3 4.400a4.700 4.700 0 0 1-9.400 0z', CLEAR) + line('M7.600 3h8.800l.3 4.400a4.700 4.700 0 0 1-9.400 0z') + line('M12 12.200V20M8.500 21h7'),
+  mug: () => G.copper('#b8622f'),
+};
+export const glassArt = (kind) => svg(GLASS[kind] ? GLASS[kind]() : GLASS.pint());
