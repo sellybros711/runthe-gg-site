@@ -14,12 +14,12 @@
  * window.__bar is for the checks. */
 import { CONFIG, GAME } from './config.js?v=29';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=16';
-import { createSnap } from './snap.js?v=22';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood } from './sim.js?v=30';
+import { createSnap } from './snap.js?v=23';
+import { newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood } from './sim.js?v=31';
 import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
-import { makeBot } from './bot.js?v=28';
-import { createStore } from './store.js?v=22';
-import { createRenderer, wearOpts } from './render.js?v=48';
+import { makeBot } from './bot.js?v=29';
+import { createStore } from './store.js?v=23';
+import { createRenderer, wearOpts } from './render.js?v=49';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -151,9 +151,24 @@ setInterval(fitHud, 300);
 
 /* ---------------------------------------------------------------- a night */
 let seen = 0;
+/* keeping the night in progress: every few seconds, and whenever the page is hidden or closed */
+let midTick = 0, midAt = 0;
+function keepMid() {
+  if (!S || S.done || S.tick === midTick) return;
+  midTick = S.tick;
+  if (S.phase === 'open' && !S.log.length) return;
+  store.keepMid(S.tick, S.log, midSum(S));
+}
+addEventListener('pagehide', keepMid);
+document.addEventListener('visibilitychange', () => { if (document.hidden) keepMid(); });
 function begin() {
   ctx = makeCtx(bar, CONFIG);
   S = startNight(bar, CONFIG);
+  /* a night left part way through (a refresh, a closed tab) picks up where it was */
+  let back = false;
+  const m = store.mid();
+  if (m) { const r = resume(bar, m.log, m.tick, CONFIG); if (r && midSum(r.S) === m.sum) { S = r.S; ctx = r.ctx; back = true; } else store.dropMid(); }
+  midTick = S.tick;
   seen = 0; for (const f of S.fx) seen = Math.max(seen, f.n);
   closeCards(); deco.close(); document.body.classList.remove('after');
   $('nightLabel').textContent = 'Night ' + S.no;
@@ -163,7 +178,7 @@ function begin() {
   store.keep(bar);
   /* what the player changed on the home screen for this night, kept through a refresh */
   const pre = store.pre();
-  if (pre.length) { for (const c of pre) command(S, ...c); step(S, ctx); }
+  if (pre.length && !back) { for (const c of pre) command(S, ...c); step(S, ctx); }
   if (movie && bar.night > 1) endMovie();   // the account's bar came in, further on: no opening for it
 }
 
@@ -1089,13 +1104,22 @@ let downAt = null, panning = false;
   if (window.visualViewport) { visualViewport.addEventListener('scroll', home); visualViewport.addEventListener('resize', home); }
   addEventListener('orientationchange', home); addEventListener('pageshow', home);
 }
-view.addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY, lx: e.clientX }; panning = false; });
-view.addEventListener('pointermove', (e) => {
+const panDown = (e) => { downAt = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY }; panning = false; };
+view.addEventListener('pointerdown', panDown);
+const panMove = (e) => {
   if (!downAt) return;
+  if (e.pointerType === 'mouse' && !e.buttons) { downAt = null; return; }   // the button came up outside the window
   /* a drag pans the camera along a room wider than the screen */
-  if (!panning && Math.abs(e.clientX - downAt.x) > 14 && renderer.following()) panning = true;
-  if (panning) { renderer.pan(e.clientX - downAt.lx); downAt.lx = e.clientX; }
-});
+  if (!panning && Math.abs(renderer.side() ? e.clientY - downAt.y : e.clientX - downAt.x) > 14 && renderer.following()) panning = true;
+  if (panning) { renderer.pan(e.clientX - downAt.lx, e.clientY - downAt.ly); downAt.lx = e.clientX; downAt.ly = e.clientY; }
+};
+view.addEventListener('pointermove', panMove);
+/* a busy room is covered in bubbles, so a drag that starts on one looks along the room too, and does not count as a tap on it */
+let pannedAt = -1e9;
+over.addEventListener('pointerdown', panDown);
+over.addEventListener('pointermove', panMove);
+for (const k of ['pointerup', 'pointercancel']) over.addEventListener(k, () => { if (panning) pannedAt = performance.now(); downAt = null; });
+over.addEventListener('click', (e) => { if (performance.now() - pannedAt < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
 view.addEventListener('pointerup', (e) => {
   if (!downAt) return;
   const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
@@ -1311,7 +1335,9 @@ function paintHome() {
   $('hKick').textContent = 'Night ' + S.no + ' · ' + dayName(CONFIG, S.no);
   $('hPubName').textContent = L.name || 'Your pub';
   $('hPlayWord').textContent = started ? 'Continue' : 'Play';
-  $('hPlaySub').textContent = S.phase === 'after' ? 'After close' : 'Goal ' + money(S.goal);
+  const midNight = S.phase !== 'open' && S.phase !== 'after';
+  $('hPlaySub').textContent = S.phase === 'after' ? 'After close' : midNight ? clockOf(S, CONFIG) + ' · ' + money(Math.round(S.take)) + ' of ' + money(S.goal) : 'Goal ' + money(S.goal);
+  $('hOver').hidden = S.phase === 'open'; $('hOver').textContent = 'Start night ' + S.no + ' over';
   $('hPubLine').textContent = chapterLabel(CONFIG, bar.chap).replace(': ', ' · ');
   /* YOUR PUBS: three signed in, one for a guest. Always drawn, so the panel opens on them. */
   const out = [];
@@ -1393,11 +1419,16 @@ function hideHome() {
   if (clipWatch) for (const v of $('hHow').querySelectorAll('video')) v.pause();
   paused = false; renderer.recenter();
 }
+/* the other choice a saved night gives: throw it away and play the night from its start */
+$('hOver').addEventListener('click', () => {
+  if (!confirm('Start night ' + S.no + ' over? What you did tonight is lost.')) return;
+  store.dropMid(); begin(); store.dropMid(); paintHome();
+});
 function playFromHome() { hideHome(); if (openingDecided) maybeOpening(); }
-/* another pub: tonight in this one is not saved until it ends, so ask first */
+/* another pub */
 function useSlot(n, quiet) {
   if (n === slot) return;
-  if (!quiet && S && S.iced && !confirm('Switch pubs? Tonight in this pub is not saved yet.')) return;
+  midTick = -1; keepMid();   // tonight in the pub you leave is kept, and is there when you come back
   slot = n; try { localStorage.setItem(SLOT_KEY, String(n)); } catch (_) {}
   store = createStore({ cfg: CONFIG, auth, slot: n });
   bar = store.bar(); begin(); homeCut = true;
@@ -1478,6 +1509,7 @@ function frame(now) {
     /* keep the night, and file it to the account: the server's bar comes back and the next night plays on it */
     store.finish(end.bar, end.result, log, debugPlay).then(took).catch(() => {});
   }
+  if (now - midAt > 3000) { midAt = now; keepMid(); }
   stepVisit(dt); stepMovie(dt);
   const ui = deco.ui(); ui.settle = settleFrames > 0; ui.visitor = visitorUi(); ui.movie = movieUi() || homeUi(); ui.ing = selIng;
   ui.locked = upgradeList(CONFIG).filter(id => (CONFIG.economy.upgrades[id].chapter || 1) > S.chapter);

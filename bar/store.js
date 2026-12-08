@@ -23,7 +23,7 @@
  * sends them at the start of the night, so they are in its log and the server plays them too.
  *
  * Every storage call is wrapped: private windows and blocked storage throw, and the game must still play. */
-import { newBar, upgradeBar } from './sim.js?v=30';
+import { newBar, upgradeBar } from './sim.js?v=31';
 
 export const KEY = 'rtbar.v2', OLD_KEY = 'rtbar.v1', BACKUP_KEY = 'rtbar.prev';
 export const QUEUE_MAX = 150;
@@ -31,7 +31,7 @@ export const QUEUE_MAX = 150;
 export const slotKey = (slot) => (slot && slot !== 1 ? '.s' + slot : '');
 
 export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, randomSeed, slot = 1 }) {
-  const K = KEY + slotKey(slot), BK = BACKUP_KEY + slotKey(slot), OK = slot === 1 ? OLD_KEY : null, PK = 'rtbar.pre' + slotKey(slot);
+  const K = KEY + slotKey(slot), BK = BACKUP_KEY + slotKey(slot), OK = slot === 1 ? OLD_KEY : null, PK = 'rtbar.pre' + slotKey(slot), MK = 'rtbar.mid' + slotKey(slot);
   const doFetch = fetchFn || ((u, o) => fetch(u, o));
   const ls = storage !== undefined ? storage : (typeof localStorage !== 'undefined' ? localStorage : null);
   const seed = randomSeed || (() => ((Date.now() & 0x7fffffff) | 1));
@@ -132,11 +132,16 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
     /* the home screen's changes for the night not yet opened: [[name, ...args], ...] */
     pre() { let p = null; try { p = JSON.parse(get(PK)); } catch (e) { p = null; } const b = read().bar; return p && p.night === b.night && p.seed === b.seed && Array.isArray(p.cmds) ? p.cmds : []; },
     addPre(cmd) { const b = read().bar, cmds = this.pre().concat([cmd]); try { if (ls) ls.setItem(PK, JSON.stringify({ night: b.night, seed: b.seed, cmds })); } catch (e) {} },
+    /* THE NIGHT IN PROGRESS, so a refresh or a closed tab picks up where it was: the commands so far and the tick, for the
+       night this slot's bar is on. Kept on this device only. A change to the game's numbers drops it. */
+    mid() { let m = null; try { m = JSON.parse(get(MK)); } catch (e) { m = null; } const b = read().bar; return m && m.night === b.night && m.seed === b.seed && m.v === cfg.version && Array.isArray(m.log) && m.tick > 0 ? m : null; },
+    keepMid(tick, log, sum) { const b = read().bar; try { if (ls) ls.setItem(MK, JSON.stringify({ night: b.night, seed: b.seed, v: cfg.version, tick, log, sum })); } catch (e) {} },
+    dropMid() { try { if (ls) ls.removeItem(MK); } catch (e) {} },
     /* delete this pub: from the account when signed in, and from this device */
     async drop() {
       const s = who();
       if (s) { const r = await call('drop', {}); if (!r || r.status !== 200) return false; }
-      try { if (ls) for (const k of [K, BK, PK, OK]) if (k) ls.removeItem(k); } catch (e) {}
+      try { if (ls) for (const k of [K, BK, PK, MK, OK]) if (k) ls.removeItem(k); } catch (e) {}
       mem = null; return true;
     },
     pending() { return read().queue.length; },

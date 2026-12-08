@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { newBar, startNight, step, endNight, makeCtx, command, replay, goalOf, stageOf, cashNow, drinksOnTap, featsFor, statsAfter, recipeOf, recipeScore, wellOf, traySize, rackSize, glassSpace, lean } from '../sim.js';
+import { newBar, startNight, step, endNight, makeCtx, command, replay, resume, midSum, goalOf, stageOf, cashNow, drinksOnTap, featsFor, statsAfter, recipeOf, recipeScore, wellOf, traySize, rackSize, glassSpace, lean } from '../sim.js';
 import { buildMap, canPlace, seatsOf } from '../map.js';
 import { makeBot } from '../bot.js';
 import { runNights } from '../headless.mjs';
@@ -1033,4 +1033,23 @@ test('YOUR LOOK: eyes, glasses, legs and shoes are parts too, and a bar saved be
   const up = upgradeBar(old, CONFIG);
   assert.equal(up.layout.me.hair, 'bun', 'an upgrade changed a part that was there');
   for (const part of W.order) assert.ok(W[part][up.layout.me[part]], 'an old save has no ' + part);
+});
+
+test('a night left part way through comes back the same, from its commands so far', () => {
+  const bar = newBar(CONFIG, 21);
+  const ctx = makeCtx(bar, CONFIG), S = startNight(bar, CONFIG), bot = makeBot();
+  const strip = (s) => JSON.stringify({ ...s, queue: [] });
+  for (const stop of [300, 900, 1500, 2100]) {
+    while (S.tick < stop) { bot(S, ctx); step(S, ctx); }
+    assert.ok(!S.done, "the night ended before tick " + stop);
+    assert.ok(S.log.length, 'the bot did nothing');
+    /* what the page keeps: the log and the tick, through JSON */
+    const kept = JSON.parse(JSON.stringify({ tick: S.tick, log: S.log, sum: midSum(S) }));
+    const r = resume(bar, kept.log, kept.tick, CONFIG);
+    assert.ok(r, 'the night did not resume at tick ' + stop);
+    assert.equal(midSum(r.S), kept.sum);
+    assert.equal(strip(r.S), strip(S), 'the resumed night differs at tick ' + stop);
+  }
+  assert.equal(resume(bar, [[5, 'goto', 1, 1], [2, 'goto', 2, 2]], 50, CONFIG), null, 'a log out of order resumed');
+  assert.equal(resume(bar, [], 0, CONFIG), null);
 });

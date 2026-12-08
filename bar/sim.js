@@ -1718,6 +1718,22 @@ export function replay(bar, log, cfg, mapIgnored, maxTicks) {
   }
   return S.done ? { S, ctx, result: S.result } : null;
 }
+/* THE NIGHT UP TO NOW, for a page that was closed or refreshed part way through: the same night from the same bar and the
+ * commands so far, run to the tick it was left at. The bar is the one the night started from, as the page holds it. */
+export function resume(bar, log, tick, cfg) {
+  if (!Array.isArray(log) || !(tick > 0)) return null;
+  const ctx = makeCtx(bar, cfg), S = startNight(bar, cfg);
+  let i = 0;
+  while (!S.done && S.tick < tick) {
+    while (i < log.length && log[i][0] === S.tick) { S.queue.push(log[i].slice(1)); i++; }
+    if (i < log.length && log[i][0] < S.tick) return null;
+    if (!S.queue.length && idle(S)) { S.tick = i < log.length ? Math.min(log[i][0], tick) : tick; continue; }
+    step(S, ctx);
+  }
+  return S.done || i < log.length ? null : { S, ctx };
+}
+/* a few numbers of a night in progress: a resumed night must land on the same ones, or it is not the same night */
+export function midSum(S) { return [S.tick, S.phase, Math.round(S.take * 100), S.served, S.patrons.length, S.fxN].join(':'); }
 /* nothing in the room can change this tick: no one is in, nobody walks, nothing wears off */
 export function idle(S) {
   const P = S.player;
