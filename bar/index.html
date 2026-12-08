@@ -39,7 +39,7 @@
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#120c0b;color:var(--ink);font:600 15px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;-webkit-font-smoothing:antialiased}
-body{touch-action:none;user-select:none;-webkit-user-select:none}
+html{touch-action:none}body{position:fixed;inset:0;width:100%;touch-action:none;user-select:none;-webkit-user-select:none}
 button{font-family:inherit;cursor:pointer;color:inherit}
 button:focus-visible{outline:3px solid var(--amber2);outline-offset:2px}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -158,7 +158,7 @@ body.pov #rail,body.after #rail{display:none}
 /* the Clear chip is placed by its transform every frame, so the transform never animates (it used to fly in from the corner) */
 .bub.mess{--ring:rgba(255,230,190,.35);padding:8px 13px 8px 11px;font-size:11px;position:absolute;left:0;top:0;transition:filter .09s}.bub.mess svg{width:17px;height:17px}.bub.mess.theirs{opacity:.55}
 .bub.hot{animation:beat 1.2s ease-in-out infinite}
-@keyframes beat{50%{transform:scale(1.08)}}
+@keyframes beat{50%{transform:scale(1.08)}}.bub.mess.hot{animation:none}.bub.mess.hot::before,.bub.mess.hot::after,.bub.mess.hot>*{animation:beat 1.2s ease-in-out infinite}
 .tag{pointer-events:auto;border:0;border-radius:999px;padding:2px 8px 2px 6px;font:850 10px system-ui,sans-serif;display:flex;align-items:center;gap:4px;min-height:22px;background:var(--glass2);box-shadow:var(--lift);white-space:nowrap}
 .pat.mini .tag{display:none}
 .pat.mini .bub{padding:8px;min-width:44px;justify-content:center}
@@ -1122,6 +1122,6 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=67"></script>
+<script type="module" src="main.js?v=68"></script>
 </body>
 </html>

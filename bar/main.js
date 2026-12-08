@@ -1069,6 +1069,26 @@ const deco = (() => {
 /* ---------------------------------------------------------------- input: one thumb */
 const view = $('view');
 let downAt = null, panning = false;
+/* THE PAGE STAYS PUT. A phone can zoom or scroll the page away on a quick double tap, whatever the viewport tag says, and
+   then the game is off the screen with no way back. So the second tap of a pair never reaches the browser's own gesture
+   (it is sent on as a plain click), a pinch is refused, and a page that moved anyway is put back. */
+{
+  let lastEnd = 0, startX = 0, startY = 0;
+  const typing = (t) => !!(t && t.closest && t.closest('input,textarea,select'));
+  addEventListener('touchstart', (e) => { const t = e.touches[0]; startX = t.clientX; startY = t.clientY; if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+  addEventListener('touchend', (e) => {
+    const t = e.changedTouches[0], still = Math.hypot(t.clientX - startX, t.clientY - startY) < 12, quick = e.timeStamp - lastEnd < 400;
+    lastEnd = e.timeStamp;
+    if (!quick || !still || typing(e.target) || !e.cancelable) return;
+    e.preventDefault();
+    if (e.target !== view && e.target.click) e.target.click();
+  }, { passive: false });
+  for (const k of ['gesturestart', 'gesturechange', 'dblclick']) addEventListener(k, (e) => { if (!typing(e.target)) e.preventDefault(); }, { passive: false });
+  const home = () => { if (typing(document.activeElement)) return; if (scrollX || scrollY) scrollTo(0, 0); const d = document.scrollingElement; if (d && (d.scrollTop || d.scrollLeft)) d.scrollTop = d.scrollLeft = 0; if (document.body.scrollTop) document.body.scrollTop = 0; };
+  addEventListener('scroll', home, { passive: true });
+  if (window.visualViewport) { visualViewport.addEventListener('scroll', home); visualViewport.addEventListener('resize', home); }
+  addEventListener('orientationchange', home); addEventListener('pageshow', home);
+}
 view.addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY, lx: e.clientX }; panning = false; });
 view.addEventListener('pointermove', (e) => {
   if (!downAt) return;
