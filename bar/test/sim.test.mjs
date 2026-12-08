@@ -227,6 +227,29 @@ test('expanding: the wide room comes before the patio; tables add seats the nigh
   assert.equal(results[0].wages, CONFIG.hires.server.wage);
 });
 
+test('expanding again: the shop next door adds floor, and the patio moves out with the wall', () => {
+  const bar = newBar(CONFIG, 9); bar.cash = 20000;
+  const { ctx, S } = afterHours(bar);
+  cmd(S, ctx, 'expand', 'wide2');
+  assert.ok(!S.layout.wide2, 'the shop next door came before the first wall');
+  cmd(S, ctx, 'expand', 'wide'); cmd(S, ctx, 'expand', 'patio');
+  cmd(S, ctx, 'place', 'picnic', 13, 5, 0);
+  cmd(S, ctx, 'expand', 'wide2');
+  assert.ok(S.layout.wide2);
+  const map = buildMap(S.layout);
+  assert.equal(map.w, 16);
+  const pic = S.layout.items.find(i => i.id === 'picnic');
+  assert.equal(pic.gx, 17, 'the picnic table did not move out with the patio');
+  assert.equal(canPlace(map, S.layout, CONFIG, 'table4', 13, 5, 0), null, 'the new floor does not take a table');
+  /* an older saved pub has no wide2 and loads as it was */
+  const old = upgradeBar({ ...bar, layout: { ...bar.layout, wide: 1 } }, CONFIG);
+  assert.equal(buildMap(old.layout).w, 12);
+  cmd(S, ctx, 'end');
+  const next = endNight(S, ctx, bar).bar;
+  const { results } = runNights({ nights: 2, bar: next, check: true });
+  assert.ok(results.every(r => r.stuck === 0));
+});
+
 test('feats unlock their look, counted across nights', () => {
   const st = statsAfter({ safe: 9, perfect: 0, clean: 0, rep: 3, bestTake: 0, nights: 0 }, { safe: 1, perfect: 0, gaveUp: 0, served: 31, rep: 3.2, take: 200 }, CONFIG);
   const got = featsFor(st, CONFIG, []);

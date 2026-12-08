@@ -16,7 +16,7 @@
 
 export function defaultLayout() {
   return {
-    barExt: 0, wide: 0, patio: 0,
+    barExt: 0, wide: 0, wide2: 0, patio: 0,
     styles: { floor: 'oldwood', walls: 'brick', bartop: 'walnut', stools: 'red', neon: 'amber', lamps: 'green' },
     owned: [],
     /* the pub came with a tired palm and the photo of your uncle on the back wall. It reads as a dive
@@ -62,7 +62,7 @@ function itemSeats(def, it, uid) {
 
 export function buildMap(layout) {
   const L = layout || defaultLayout();
-  const W = L.wide ? 12 : 8;                 // the inside of the east wall
+  const W = 8 + (L.wide ? 4 : 0) + (L.wide && L.wide2 ? 4 : 0);   // the inside of the east wall: 8 to start, 4 more for each wall knocked out
   const patio = !!(L.wide && L.patio);
   const counter = { x0: 2.1, x1: 2.9, y0: L.barExt ? 1.9 : 3.0, y1: 12.6 };
   const stools = L.barExt ? BASE_STOOLS.concat(EXT_STOOLS) : BASE_STOOLS.slice();

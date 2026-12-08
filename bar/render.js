@@ -14,13 +14,13 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=19';
+import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=20';
 import { createPeople } from './people.js?v=21';
-import { createPov } from './pov.js?v=41';
+import { createPov } from './pov.js?v=42';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=3';
-import { buildMap, cellsOf, seatsOf } from './map.js?v=15';
-import { ingTarget, traySize } from './sim.js?v=29';
+import { buildMap, cellsOf, seatsOf } from './map.js?v=16';
+import { ingTarget, traySize } from './sim.js?v=30';
 
 const TAU = Math.PI * 2;
 export const C = {
@@ -73,7 +73,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
 
   /* ---------------------------------------------------------------- the room, rebuilt from the layout */
   let map = null, room = null, decor = null, roomKey = '', decorKey = '', seats = [];
-  const shellKey = (L) => JSON.stringify([L.barExt, L.wide, L.patio, L.styles, L.name]) + JSON.stringify(L.menu || {});
+  const shellKey = (L) => JSON.stringify([L.barExt, L.wide, L.wide2, L.patio, L.styles, L.name]) + JSON.stringify(L.menu || {});
   const itemsKey = (L) => JSON.stringify(L.items) + map.w + map.patio;
   function dispose(g) { if (!g) return; world.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && !o.material.map) o.material.dispose(); }); }
   const known = new Set();
@@ -85,7 +85,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       map = buildMap(L);
       dispose(room && room.group);
       room = buildRoom(map, L, cfg); world.add(room.group); lit = true;
-      key.position.set(WX(map.w * 0.5 + 0.2), 8.5, WZ(6.5)); key.target.position.set(WX(Math.min(4, map.w * 0.4)), 0, WZ(8));
+      key.position.set(WX(map.w * 0.5 + 0.2), 8.5, WZ(6.5)); key.target.position.set(WX(Math.min(6.5, map.w * 0.4)), 0, WZ(8));
       key.distance = 14 + map.w * 1.4;
       placeUpgrades();
       if (!first && !settle) dust(map.w / 2, 7, 3);
@@ -347,7 +347,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
      landscape screen the camera stands on the customers' side (the east) and looks at the bar: the room's length
      runs across the screen and the bar, its mirror and its bottles are the back of the picture. The east wall faces
      away from that camera, so it is not drawn. `side` is true in this view. */
-  let side = false, focusY = 7, roomDepth = 8.6;
+  let side = false, focusY = 7, roomDepth = 8.6, sideHalf = 4.3;
+  const SIDE_FIT = 13;
   /* the HUD's edges, in pixels: the wide view fits the room into what they leave and centres it there */
   const inset = { l: 0, r: 0, t: 0, b: 0 };
   let offOn = false, front = false;   // Decorate asks for the front view: it hangs things on the east wall, which the wide view does not draw
@@ -370,8 +371,12 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       PITCH = 42 * Math.PI / 180;
       halfView = 7.35;
       const fw = Math.max(0.4, 1 - (inset.l + inset.r) / w), fh = Math.max(0.4, 1 - (inset.t + inset.b) / h);
-      const dW = halfView / (th * fw), dH = (roomDepth * Math.sin(PITCH) + 2.6 * K * Math.cos(PITCH)) / 2 / (tv * fh);
-      D = Math.max(dW, dH); follow = false; focusX = (roomMinX + roomMaxX) / 2; focusY = 7;
+      /* a room up to SIDE_FIT metres deep is shown whole. A deeper one (the shop next door, the patio) would shrink
+         to a strip, so the camera shows that much of it and follows you front to back. */
+      sideHalf = Math.min(roomDepth, SIDE_FIT) / 2;
+      const dW = halfView / (th * fw), dH = (sideHalf * 2 * Math.sin(PITCH) + 2.6 * K * Math.cos(PITCH)) / 2 / (tv * fh);
+      D = Math.max(dW, dH); follow = roomDepth > SIDE_FIT + 0.05; focusY = 7;
+      focusX = follow ? Math.max(roomMinX + sideHalf, Math.min(roomMaxX - sideHalf, focusX)) : (roomMinX + roomMaxX) / 2;
       pov.resize(camera.aspect); camera.updateProjectionMatrix();
       return;
     }
@@ -389,7 +394,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   }
   function frameCam(dt, px) {
     if (side) {
-      target.set(WX((roomMinX + roomMaxX) / 2), 0.9 * K, WZ(focusY));
+      if (follow) focusX += (Math.max(roomMinX + sideHalf, Math.min(roomMaxX - sideHalf, px)) - focusX) * Math.min(1, dt * 3);
+      target.set(WX(focusX), 0.9 * K, WZ(focusY));
       camera.position.set(target.x + Math.cos(PITCH) * D, target.y + Math.sin(PITCH) * D, target.z);
       camera.lookAt(target);
       return;

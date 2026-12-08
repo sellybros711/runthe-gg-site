@@ -30,6 +30,10 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
 - **The room is the bar's layout.** `buildMap(layout)` makes the room; decorating and expanding are sim
   commands after hours (`expand`, `style`, `place`, `hang`, `move`, `remove`, `rename`, `hire`), so a
   replay builds the same room. A layout change must keep an older saved bar loading (`upgradeBar`).
+- **The pub you start with is the starter size, and the floor grows** (the owner, 2026-12-08: "we keep what we have as the
+  starter size, and you can expand your grid"). The floor is 8 m across to start and each wall knocked out adds 4 (`expand`:
+  `wide`, then `wide2`). The patio sits past the east wall and moves out with it, with what stands on it. A deep room is
+  not shrunk to fit a wide screen: the camera follows you through it (`SIDE_FIT` in `render.js`). Each new bay gets its lamps.
 - **The rendered look** (the owner, 2026-12-02: "I want our game to have the same rendered 3d look to it", of
   the 3D pour mark). Everything shiny reflects the one studio in `bar/look.js`, the light the mark was rendered
   in: chrome taps with lacquered handles, a lacquered bar top, glass bottles and pints. Keep new pieces in it.
