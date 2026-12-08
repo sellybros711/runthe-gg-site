@@ -193,6 +193,17 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.waitForFunction(() => window.__bar.state().patrons.some(p => p.state === 'want'), null, { timeout: 60000 });
   await page.evaluate(() => window.__bar.scale(1));
   await page.waitForTimeout(400);
+  /* a chip that is placed by its own transform must not pulse by its transform: the Clear chip flew to the corner and back */
+  const drift = await page.evaluate(async () => {
+    const e = document.createElement('button'); e.className = 'bub mess glass hot'; e.innerHTML = '<span>Clear</span>';
+    e.style.transform = 'translate(200px,300px) translate(-50%,-100%)'; document.getElementById('over').appendChild(e);
+    let lo = 1e9, hi = -1e9;
+    for (let i = 0; i < 14; i++) { const r = e.getBoundingClientRect(), x = r.x + r.width / 2; lo = Math.min(lo, x); hi = Math.max(hi, x); await new Promise(f => setTimeout(f, 100)); }
+    e.remove(); return hi - lo;
+  });
+  ok(drift < 2, name + ': the Clear chip moves ' + Math.round(drift) + ' px while it pulses');
+  /* the page cannot be scrolled or zoomed away from the game */
+  ok(await page.evaluate(() => { scrollTo(0, 400); document.body.scrollTop = 400; return new Promise(f => setTimeout(() => f(scrollY === 0 && document.body.scrollTop === 0 && getComputedStyle(document.body).position === 'fixed'), 150)); }), name + ': the page can scroll away from the game');
   const small = await page.evaluate(() => [...document.querySelectorAll('.tile, .bub, #hold, #menuBtn, #dumpBtn')].filter(e => e.offsetParent && getComputedStyle(e).display !== 'none')
     .map(e => { const r = e.getBoundingClientRect(); return [e.className || e.id, Math.round(r.width), Math.round(r.height)]; }).filter(([, w, h]) => w < 44 || h < 44));
   ok(!small.length, name + ': controls under 44 px: ' + JSON.stringify(small));

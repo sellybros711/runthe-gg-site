@@ -139,6 +139,10 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   sim's and does not change. The renderer draws the world in one group scaled by `K`. A new piece that stands on its own is
   drawn around a pivot (`Batch.at`), and a guest sits where the shrunken chair is (`seat.mid`). Never size one thing by hand.
   On screen, a bubble is a 34 px chip inside its 44 px tap.
+- **The page stays put, and a chip stays where it is placed** (the owner, 2026-12-08: "Clear still flies around the screen",
+  and "I double tapped a few times and the game scrolled out of screen and I can't get it back"). The body is fixed. The
+  second tap of a quick pair is sent on as a plain click, a pinch is refused, and a page that moved is put back (`main.js`).
+  An element placed by its own `transform` (the Clear chip) never takes an animation of `transform`: pulse what is inside it.
 - **No guide opens by itself.** The goal line is part of the HUD. How it works is behind the menu.
 - **The name is Run The Pub** (the owner, 2026-12-03: "I want the game to be run the pub and I don't want to
   use bar tycoon"). Never "tycoon" in its name or copy. The place is a pub in player copy; the counter is still
