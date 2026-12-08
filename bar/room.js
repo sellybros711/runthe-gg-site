@@ -11,10 +11,18 @@
  * Coordinates: the sim's x (west to east) and y (south to north) on the
  * floor; three's X = x - 4, Z = 7 - y, Y up. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { cellsOf } from './map.js?v=14';
+import { cellsOf } from './map.js?v=15';
 import { chrome, lacquer, handleGeometry, pixelSurface } from './look.js?v=3';
 
-export const W = (x) => x - 4, Zof = (y) => 7 - y;
+/* THE WORLD'S SCALE (the owner, 2026-12-08: "make the scale of everything smaller so we can fit more into the scene and
+   also space it out more", then "make people smaller and make sure everything is scaled properly"). The room keeps its
+   floor plan, and everything standing in it is K of its old size: people, furniture, the bar's height, the walls. The
+   renderer draws the whole world inside one group scaled by K, and W and Zof place things in that group so a spot on
+   the floor stays where the sim has it. So a height or a mesh's own size is scaled for free. A length along the floor
+   that passes through W and Zof is NOT scaled: that is right for the bar and the walls, and a thing that stands on its
+   own (a table, a chair, a door) is drawn around a pivot (`Batch.at`) so it shrinks toward its own middle. */
+export const K = 0.8;
+export const W = (x) => (x - 4) / K, Zof = (y) => (7 - y) / K;
 const TAU = Math.PI * 2;
 
 export const LOOK = {
@@ -26,12 +34,16 @@ export const LOOK = {
 
 /* ---------------------------------------------------------------- a vertex coloured batch */
 export class Batch {
-  constructor() { this.p = []; this.c = []; this.k = new THREE.Color(); }
+  constructor() { this.p = []; this.c = []; this.k = new THREE.Color(); this.pv = null; }
+  /* draw what follows around this spot on the floor, at the world's scale; no arguments ends it */
+  at(x, y) { this.pv = x == null ? null : [x, y]; return this; }
+  px(x) { return this.pv ? this.pv[0] + (x - this.pv[0]) * K : x; }
+  py(y) { return this.pv ? this.pv[1] + (y - this.pv[1]) * K : y; }
   quad(a, b, c, d, col) { this.tri(a, b, c, col); this.tri(a, c, d, col); }
   tri(a, b, c, col) { this.p.push(...a, ...b, ...c); this.k.set(col); for (let i = 0; i < 3; i++) this.c.push(this.k.r, this.k.g, this.k.b); }
   /* a box from x0..x1 and y0..y1 (sim), height h0..h1 */
   box(x0, x1, y0, y1, h0, h1, col, top) {
-    const X0 = W(x0), X1 = W(x1), Z0 = Zof(y0), Z1 = Zof(y1);
+    const X0 = W(this.px(x0)), X1 = W(this.px(x1)), Z0 = Zof(this.py(y0)), Z1 = Zof(this.py(y1));
     this.quad([X0, h1, Z0], [X1, h1, Z0], [X1, h1, Z1], [X0, h1, Z1], top == null ? col : top);
     this.quad([X0, h0, Z0], [X1, h0, Z0], [X1, h1, Z0], [X0, h1, Z0], col);
     this.quad([X1, h0, Z1], [X0, h0, Z1], [X0, h1, Z1], [X1, h1, Z1], col);
@@ -39,7 +51,7 @@ export class Batch {
     this.quad([X1, h0, Z0], [X1, h0, Z1], [X1, h1, Z1], [X1, h1, Z0], col);
   }
   cyl(x, y, r, h0, h1, col, n = 10, top) {
-    const X = W(x), Z = Zof(y);
+    const X = W(this.px(x)), Z = Zof(this.py(y));
     for (let i = 0; i < n; i++) {
       const a = i / n * TAU, b = (i + 1) / n * TAU;
       const pa = [X + Math.cos(a) * r, Z + Math.sin(a) * r], pb = [X + Math.cos(b) * r, Z + Math.sin(b) * r];
@@ -49,6 +61,7 @@ export class Batch {
   }
   /* a box hung on a wall: u along the wall from `at`, v up, d out from the wall face */
   wall(map, wall, at, u0, u1, v0, v1, d0, d1, col) {
+    u0 *= K; u1 *= K; d0 *= K; d1 *= K;   // a piece on the wall shrinks toward its own middle
     if (wall === 'b') this.box(at + u0, at + u1, 14.18 - d1, 14.18 - d0, v0, v1, col);
     else this.box(map.w + 0.18 - d1, map.w + 0.18 - d0, at + u0, at + u1, v0, v1, col);
   }
@@ -169,20 +182,20 @@ export function buildRoom(map, layout, cfg) {
   const out = { group, mats: [flat, shiny, varnish, bottleGlass, chromeMat] };
 
   /* the floor, the patio's pavers */
-  const fw = W8 + 0.4, floor = new THREE.Mesh(new THREE.PlaneGeometry(fw, 14.4), new THREE.MeshStandardMaterial({ map: surfTex('floor', st.floor, [fw / 2, 7.2 / 1]), roughness: 0.38, metalness: 0.05 }));
-  floor.rotation.x = -Math.PI / 2; floor.position.set(W(fw / 2), 0, Zof(7)); floor.receiveShadow = true; group.add(floor);
+  const fw = W8 + 0.4, floor = new THREE.Mesh(new THREE.PlaneGeometry(fw, 14.4), new THREE.MeshStandardMaterial({ map: surfTex('floor', st.floor, [fw / 2 / K, 7.2 / K]), roughness: 0.38, metalness: 0.05 }));
+  floor.scale.set(1 / K, 1 / K, 1); floor.rotation.x = -Math.PI / 2; floor.position.set(W(fw / 2), 0, Zof(7)); floor.receiveShadow = true; group.add(floor);
   /* the sidewalk in front of the door, below the cutaway south wall */
   const walk = new THREE.Mesh(new THREE.PlaneGeometry(fw + (map.patio ? 4.8 : 0), 2.4), new THREE.MeshStandardMaterial({ color: 0x3a3836, roughness: 0.95 }));
-  walk.rotation.x = -Math.PI / 2; walk.position.set(W((fw + (map.patio ? 4.8 : 0)) / 2), -0.01, Zof(-1.2)); group.add(walk);
-  const wallH = 3.4, wt = surfTex('walls', st.walls, [Math.max(2, fw / 2), 2]);
+  walk.scale.set(1 / K, 1 / K, 1); walk.rotation.x = -Math.PI / 2; walk.position.set(W((fw + (map.patio ? 4.8 : 0)) / 2), -0.01, Zof(-1.2)); group.add(walk);
+  const wallH = 3.4, wt = surfTex('walls', st.walls, [Math.max(2, fw / 2) / K, 2]);
   const wallMat = new THREE.MeshStandardMaterial({ map: wt, roughness: 0.9 });
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(fw, wallH), wallMat); back.position.set(W(fw / 2), wallH / 2, Zof(14.2)); back.receiveShadow = true; group.add(back);
-  const sideTex = surfTex('walls', st.walls, [6, 2]);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(fw, wallH), wallMat); back.scale.x = 1 / K; back.position.set(W(fw / 2), wallH / 2, Zof(14.2)); back.receiveShadow = true; group.add(back);
+  const sideTex = surfTex('walls', st.walls, [6 / K, 2]);
   const sideMat = new THREE.MeshStandardMaterial({ map: sideTex, roughness: 0.9 });
-  const west = new THREE.Mesh(new THREE.PlaneGeometry(14.4, wallH), sideMat); west.rotation.y = Math.PI / 2; west.position.set(W(-0.2), wallH / 2, Zof(7)); group.add(west);
+  const west = new THREE.Mesh(new THREE.PlaneGeometry(14.4, wallH), sideMat); west.scale.x = 1 / K; west.rotation.y = Math.PI / 2; west.position.set(W(-0.2), wallH / 2, Zof(7)); group.add(west);
   /* the east wall, with a wide opening to the patio when there is one */
-  const eastPart = (y0, y1) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(y1 - y0, wallH), sideMat); m.rotation.y = -Math.PI / 2; m.position.set(W(W8 + 0.2), wallH / 2, Zof((y0 + y1) / 2)); m.receiveShadow = true; group.add(m); };
-  if (map.patio) { eastPart(-0.2, 6.2); eastPart(9.8, 14.2); const lintel = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.7), sideMat); lintel.rotation.y = -Math.PI / 2; lintel.position.set(W(W8 + 0.2), wallH - 0.35, Zof(8)); group.add(lintel); }
+  const eastPart = (y0, y1) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(y1 - y0, wallH), sideMat); m.scale.x = 1 / K; m.rotation.y = -Math.PI / 2; m.position.set(W(W8 + 0.2), wallH / 2, Zof((y0 + y1) / 2)); m.receiveShadow = true; group.add(m); };
+  if (map.patio) { eastPart(-0.2, 6.2); eastPart(9.8, 14.2); const lintel = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.7), sideMat); lintel.scale.x = 1 / K; lintel.rotation.y = -Math.PI / 2; lintel.position.set(W(W8 + 0.2), wallH - 0.35, Zof(8)); group.add(lintel); }
   else eastPart(-0.2, 14.2);
 
   const B = new Batch(), M = new Batch(), G = new Batch(), T = new Batch(), Bt = new Batch();
@@ -223,19 +236,23 @@ export function buildRoom(map, layout, cfg) {
   map.stools.forEach((y, i) => { m4.makeTranslation(W(map.stoolX), 0.77, Zof(y)); seats.setMatrixAt(i, m4); });
   seats.castShadow = true; group.add(seats);
   /* the door: a frame and a mat in the cutaway south wall, and the sidewalk sign */
+  B.at(map.doorIn[0], -0.05);
   B.box(map.doorIn[0] - 0.75, map.doorIn[0] - 0.6, -0.15, 0.05, 0, 2.3, 0x3a2416);
   B.box(map.doorIn[0] + 0.6, map.doorIn[0] + 0.75, -0.15, 0.05, 0, 2.3, 0x3a2416);
   B.box(map.doorIn[0] - 0.75, map.doorIn[0] + 0.75, -0.15, 0.05, 2.3, 2.45, 0x3a2416);
+  B.at();
   B.box(map.doorIn[0] - 0.5, map.doorIn[0] + 0.5, 0.2, 0.9, 0, 0.02, 0x2a2a2a);
   const sg = S.sign;
+  B.at(sg.x, sg.y - 0.15);
   B.box(sg.x - 0.3, sg.x + 0.3, sg.y - 0.18, sg.y - 0.12, 0, 0.9, 0x2a2a2a);
   B.box(sg.x - 0.26, sg.x + 0.26, sg.y - 0.19, sg.y - 0.18, 0.15, 0.85, 0x26302b);
+  B.at();
   /* the patio: pavers, a fence, string lights overhead */
   if (map.patio) {
     const pb = map.patioBox;
     const pav = canvasTex(128, 128, (g, w, h) => { const r = grain(3); g.fillStyle = '#4a3a30'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) for (let x = (y / 16 % 2) * 16; x < w; x += 32) { g.fillStyle = 'hsl(12,' + (25 + r() * 15) + '%,' + (28 + r() * 10) + '%)'; g.fillRect(x + 1, y + 1, 30, 14); } }, [3, 6]);
     const pf = new THREE.Mesh(new THREE.PlaneGeometry(pb.x1 - pb.x0 + 0.8, pb.y1 - pb.y0 + 0.6), new THREE.MeshStandardMaterial({ map: pav, roughness: 0.9 }));
-    pf.rotation.x = -Math.PI / 2; pf.position.set(W((pb.x0 + pb.x1) / 2 + 0.1), 0.005, Zof((pb.y0 + pb.y1) / 2)); pf.receiveShadow = true; group.add(pf);
+    pf.scale.set(1 / K, 1 / K, 1); pf.rotation.x = -Math.PI / 2; pf.position.set(W((pb.x0 + pb.x1) / 2 + 0.1), 0.005, Zof((pb.y0 + pb.y1) / 2)); pf.receiveShadow = true; group.add(pf);
     for (let y = pb.y0 - 0.3; y <= pb.y1 + 0.35; y += 0.5) B.box(pb.x1 + 0.35, pb.x1 + 0.45, y, y + 0.08, 0, 1.2, 0x6b4a2a);
     for (let x = W8 + 0.4; x <= pb.x1 + 0.4; x += 0.5) { B.box(x, x + 0.08, pb.y0 - 0.35, pb.y0 - 0.25, 0, 1.2, 0x6b4a2a); B.box(x, x + 0.08, pb.y1 + 0.3, pb.y1 + 0.4, 0, 1.2, 0x6b4a2a); }
     B.box(pb.x1 + 0.35, pb.x1 + 0.45, pb.y0 - 0.3, pb.y1 + 0.4, 1.0, 1.08, 0x7a5a32);
@@ -318,6 +335,11 @@ export function drinkSpot(seat) {
 
 function drawFloorPiece(B, M, G, it, def) {
   const c = cellsOf(def, it), x0 = c.x0, x1 = c.x0 + c.cw, y0 = c.y0, y1 = c.y0 + c.cd, cx = c.cx, cy = c.cy;
+  B.at(cx, cy); M.at(cx, cy); G.at(cx, cy);   // the piece shrinks toward its middle; render.js seats its guests the same way
+  drawFloorPieceAt(B, M, G, it, c, x0, x1, y0, y1, cx, cy);
+  B.at(); M.at(); G.at();
+}
+function drawFloorPieceAt(B, M, G, it, c, x0, x1, y0, y1, cx, cy) {
   const wood = 0x5a3420, dark = 0x2a1a12, chair = (x, y) => { B.box(x - 0.2, x + 0.2, y - 0.2, y + 0.2, 0.44, 0.5, 0x6b3f22); for (const [a, b] of [[-0.16, -0.16], [0.16, -0.16], [-0.16, 0.16], [0.16, 0.16]]) B.box(x + a - 0.02, x + a + 0.02, y + b - 0.02, y + b + 0.02, 0, 0.44, dark); };
   switch (it.id) {
     case 'table2': case 'table4': {
@@ -375,6 +397,7 @@ function drawFloorPiece(B, M, G, it, def) {
 }
 function drawWallPiece(B, M, G, map, it) {
   const w = it.wall, at = it.at;
+  B.at(); M.at(); G.at();
   switch (it.id) {
     case 'uncle': B.wall(map, w, at, -0.32, 0.32, 1.4, 2.1, 0, 0.05, 0x3a2414); B.wall(map, w, at, -0.25, 0.25, 1.47, 2.03, 0.05, 0.06, 0xc9a77a); B.wall(map, w, at, -0.08, 0.08, 1.5, 1.8, 0.06, 0.07, 0x5a3a22); B.wall(map, w, at, -0.06, 0.06, 1.8, 1.92, 0.06, 0.07, 0x8a6a4a); break;
     case 'poster': B.wall(map, w, at, -0.35, 0.35, 1.2, 2.2, 0, 0.02, 0x2a3a6a); B.wall(map, w, at, -0.3, 0.3, 1.8, 2.05, 0.02, 0.03, 0xffc83d); B.wall(map, w, at, -0.3, 0.3, 1.3, 1.45, 0.02, 0.03, 0xff5a5a); break;

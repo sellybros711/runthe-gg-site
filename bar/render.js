@@ -14,13 +14,13 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=18';
+import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=19';
 import { createPeople } from './people.js?v=21';
-import { createPov } from './pov.js?v=40';
+import { createPov } from './pov.js?v=41';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=3';
-import { buildMap, cellsOf, seatsOf } from './map.js?v=14';
-import { ingTarget, traySize } from './sim.js?v=28';
+import { buildMap, cellsOf, seatsOf } from './map.js?v=15';
+import { ingTarget, traySize } from './sim.js?v=29';
 
 const TAU = Math.PI * 2;
 export const C = {
@@ -62,6 +62,10 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   let lit = false;   // something new was built: give what shines in it the studio
   const pov = createPov(cfg, renderer, C);
 
+  /* THE WORLD: everything in the room lives in one group at the world's scale (room.js, K). The lights and the camera
+     stay outside it, in the room's own metres. */
+  const world = new THREE.Group(); world.scale.setScalar(K); scene.add(world);
+  const WX = (x) => x - 4, WZ = (y) => 7 - y;   // a spot on the floor, outside the group
   scene.add(new THREE.HemisphereLight(0x8a6a58, 0x20140f, 0.55));
   const key = new THREE.SpotLight(0xffc48a, 90, 30, 0.95, 0.65, 1.1);
   key.castShadow = true; key.shadow.mapSize.set(sharp > 1 ? 2048 : 1024, sharp > 1 ? 2048 : 1024); key.shadow.bias = -0.0004; key.shadow.radius = 4;
@@ -71,7 +75,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   let map = null, room = null, decor = null, roomKey = '', decorKey = '', seats = [];
   const shellKey = (L) => JSON.stringify([L.barExt, L.wide, L.patio, L.styles, L.name]) + JSON.stringify(L.menu || {});
   const itemsKey = (L) => JSON.stringify(L.items) + map.w + map.patio;
-  function dispose(g) { if (!g) return; scene.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && !o.material.map) o.material.dispose(); }); }
+  function dispose(g) { if (!g) return; world.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && !o.material.map) o.material.dispose(); }); }
   const known = new Set();
   let rising = null;
   function sync(L, time, settle) {
@@ -80,8 +84,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       const first = !roomKey; roomKey = sk;
       map = buildMap(L);
       dispose(room && room.group);
-      room = buildRoom(map, L, cfg); scene.add(room.group); lit = true;
-      key.position.set(W(map.w * 0.5 + 0.2), 8.5, Zof(6.5)); key.target.position.set(W(Math.min(4, map.w * 0.4)), 0, Zof(8));
+      room = buildRoom(map, L, cfg); world.add(room.group); lit = true;
+      key.position.set(WX(map.w * 0.5 + 0.2), 8.5, WZ(6.5)); key.target.position.set(WX(Math.min(4, map.w * 0.4)), 0, WZ(8));
       key.distance = 14 + map.w * 1.4;
       placeUpgrades();
       if (!first && !settle) dust(map.w / 2, 7, 3);
@@ -95,12 +99,12 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       /* the newest piece rises in on its own, then joins the bake */
       let fresh = null;
       for (const it of L.items) if (!known.has(it.uid)) { if (roomKey && !settle && decor) fresh = it; known.add(it.uid); }
-      dispose(decor); decor = buildDecor(map, L, cfg, fresh ? fresh.uid : -1); scene.add(decor); lit = true;
+      dispose(decor); decor = buildDecor(map, L, cfg, fresh ? fresh.uid : -1); world.add(decor); lit = true;
       if (rising) { dispose(rising.g); rising = null; }
       if (fresh) {
         const piv = new THREE.Group(), g = buildPiece(map, fresh, cfg);
         const at = fresh.gx != null ? (() => { const c = cellsOf(cfg.items[fresh.id], fresh); return [c.cx, c.cy]; })() : fresh.wall === 'b' ? [fresh.at, 14] : [map.w, fresh.at];
-        piv.position.set(W(at[0]), 0, Zof(at[1])); g.position.set(-W(at[0]), 0, -Zof(at[1])); piv.add(g); scene.add(piv);
+        piv.position.set(W(at[0]), 0, Zof(at[1])); g.position.set(-W(at[0]), 0, -Zof(at[1])); piv.add(g); world.add(piv);
         rising = { g: piv, t0: time, at, uid: fresh.uid, L };
         dust(at[0], at[1], 1.2);
       }
@@ -115,7 +119,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   const chromeMat = chrome();
   const ups = {};
   for (const id of upgrades) ups[id] = { piv: new THREE.Group(), rise: -1, anim: null, built: false };
-  for (const id in ups) { ups[id].piv.visible = false; scene.add(ups[id].piv); }
+  for (const id in ups) { ups[id].piv.visible = false; world.add(ups[id].piv); }
   function placeUpgrades() {
     for (const id in ups) {
       const u = ups[id];
@@ -247,7 +251,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       g.font = '900 56px system-ui, sans-serif'; g.fillText('$' + u.cost, w / 2, 182);
     });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
-    m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m);
+    m.rotation.x = -Math.PI / 2; m.visible = false; world.add(m);
     pads[id] = m;
   }
 
@@ -258,7 +262,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   function showGrid(on) {
     const k = on ? JSON.stringify(map.grid) : '';
     if (k === gridKey) return; gridKey = k;
-    if (gridLines) { scene.remove(gridLines); gridLines.geometry.dispose(); gridLines = null; }
+    if (gridLines) { world.remove(gridLines); gridLines.geometry.dispose(); gridLines = null; }
     if (!on) return;
     const pts = [];
     for (const g of map.grid) {
@@ -266,23 +270,23 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       for (let y = g.gy0; y <= g.gy1; y++) pts.push(W(g.gx0), 0.02, Zof(y), W(g.gx1), 0.02, Zof(y));
     }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    gridLines = new THREE.LineSegments(geo, gridMat); scene.add(gridLines);
+    gridLines = new THREE.LineSegments(geo, gridMat); world.add(gridLines);
   }
   function setGhost(it, ok) {
     const k = it ? JSON.stringify(it) + ok : '';
     if (k === ghostKey) return; ghostKey = k;
     if (ghost) { dispose(ghost); ghost = null; }
     if (!it) return;
-    ghost = buildPiece(map, it, cfg, ok ? 0x5fd38a : 0xff5a5a); scene.add(ghost);
+    ghost = buildPiece(map, it, cfg, ok ? 0x5fd38a : 0xff5a5a); world.add(ghost);
   }
 
   /* ---------------------------------------------------------------- dust */
   const dustTex = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 30, 2, 32, 32, 31); r.addColorStop(0, 'rgba(255,240,220,.95)'); r.addColorStop(1, 'rgba(255,240,220,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
   const puffs = [];
-  for (let i = 0; i < 36; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, color: 0xd8c4a8, transparent: true, depthWrite: false, opacity: 0 })); m.visible = false; scene.add(m); puffs.push({ m, t0: -1 }); }
+  for (let i = 0; i < 36; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, color: 0xd8c4a8, transparent: true, depthWrite: false, opacity: 0 })); m.visible = false; world.add(m); puffs.push({ m, t0: -1 }); }
   let clock = 0;
   /* the brawl: a cartoon cloud of dust with stars spinning round it */
-  const brawl = new THREE.Group(); brawl.visible = false; scene.add(brawl);
+  const brawl = new THREE.Group(); brawl.visible = false; world.add(brawl);
   const starTex = canvasTex(64, 64, (g) => { g.fillStyle = '#ffe25a'; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 12 : 28, a = i / 10 * Math.PI * 2 - Math.PI / 2; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } g.closePath(); g.fill(); g.strokeStyle = '#8a5a00'; g.lineWidth = 3; g.stroke(); });
   for (let i = 0; i < 6; i++) brawl.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, color: 0xfff4e0, transparent: true, opacity: 1, depthWrite: false, toneMapped: false })));
   for (let i = 0; i < 3; i++) { const st = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, transparent: true, depthWrite: false })); st.scale.set(0.5, 0.5, 1); brawl.add(st); }
@@ -298,14 +302,14 @@ export function createRenderer(canvas, { cfg, upgrades }) {
 
   /* ---------------------------------------------------------------- people, instanced */
   const MAXF = 64;
-  const part = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = true; m.count = 0; m.frustumCulled = false; scene.add(m); return m; };
+  const part = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = true; m.count = 0; m.frustumCulled = false; world.add(m); return m; };
   const P_ = {
     /* a nonic pint, the mark's shape, the drink's colour under a clear coat */
     glass: part(pintGeometry(14).scale(0.14, 0.16, 0.14), new THREE.MeshPhysicalMaterial({ roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.04, transparent: true, opacity: 0.92 }), MAXF + 160),
     tray: part(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 28), new THREE.MeshStandardMaterial({ color: 0x3a3a3c, metalness: 0.95, roughness: 0.2 }), 4),
   };
   /* THE PEOPLE: one rig, posed per person, drawn instanced (people.js) */
-  const people = createPeople(THREE, scene, { W, Zof, C, MAXF });
+  const people = createPeople(THREE, world, { W, Zof, C, MAXF });
   const col = new THREE.Color(), DRINK_COL = {}; for (const k in cfg.drinks) DRINK_COL[k] = new THREE.Color(cfg.drinks[k].color);
   const EMPTY = 'empties'; DRINK_COL[EMPTY] = new THREE.Color(0xd9cdb8);
   let ng = 0, nt = 0, meYaw = Math.PI / 2;
@@ -327,6 +331,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   }
   const gm = new THREE.Matrix4(), gs = new THREE.Vector3(), gq = new THREE.Quaternion(), gp = new THREE.Vector3();
   const GREEN = new THREE.Color(0x4fc23a); let green = false;
+  const pull = (seat, s) => seat.mid ? [seat.mid[0] + (s[0] - seat.mid[0]) * K, seat.mid[1] + (s[1] - seat.mid[1]) * K, s[2]] : s;
   function putGlass(x, y, z, d, fill) {
     if (ng >= P_.glass.instanceMatrix.count) return;
     gp.set(x, y - 0.08, z); gs.set(1, Math.max(0.15, Math.min(1, fill == null ? 1 : fill)), 1);
@@ -363,7 +368,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       PITCH = 42 * Math.PI / 180;
       halfView = 7.35;
       const fw = Math.max(0.4, 1 - (inset.l + inset.r) / w), fh = Math.max(0.4, 1 - (inset.t + inset.b) / h);
-      const dW = halfView / (th * fw), dH = (roomDepth * Math.sin(PITCH) + 2.6 * Math.cos(PITCH)) / 2 / (tv * fh);
+      const dW = halfView / (th * fw), dH = (roomDepth * Math.sin(PITCH) + 2.6 * K * Math.cos(PITCH)) / 2 / (tv * fh);
       D = Math.max(dW, dH); follow = false; focusX = (roomMinX + roomMaxX) / 2; focusY = 7;
       pov.resize(camera.aspect); camera.updateProjectionMatrix();
       return;
@@ -373,7 +378,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     const maxHalf = camera.aspect < 0.8 ? 4.15 : 7.2;
     PITCH = (camera.aspect < 0.8 ? 47 : 40) * Math.PI / 180;
     halfView = Math.min(roomHalf, maxHalf);
-    const dW = halfView / th, dH = (14 * Math.sin(PITCH) + 3.4 * Math.cos(PITCH)) / 2 / tv * (camera.aspect < 0.8 ? 1.18 : 1.04);
+    const dW = halfView / th, dH = (14 * Math.sin(PITCH) + 3.4 * K * Math.cos(PITCH)) / 2 / tv * (camera.aspect < 0.8 ? 1.18 : 1.04);
     D = Math.max(dW, dH);
     follow = roomHalf > halfView + 0.05;
     if (!follow) focusX = (roomMinX + roomMaxX) / 2;
@@ -382,7 +387,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   }
   function frameCam(dt, px) {
     if (side) {
-      target.set(W((roomMinX + roomMaxX) / 2), 0.9, Zof(focusY));
+      target.set(WX((roomMinX + roomMaxX) / 2), 0.9 * K, WZ(focusY));
       camera.position.set(target.x + Math.cos(PITCH) * D, target.y + Math.sin(PITCH) * D, target.z);
       camera.lookAt(target);
       return;
@@ -391,14 +396,14 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       const want = px + pan, lo = roomMinX + halfView * 0.92, hi = roomMaxX - halfView * 0.92;
       focusX += (Math.max(lo, Math.min(hi, want)) - focusX) * Math.min(1, dt * 5);
     } else focusX = (roomMinX + roomMaxX) / 2 - (camera.aspect < 0.8 ? 0.25 : 0);
-    target.set(W(focusX), 0.6, Zof(camera.aspect < 0.8 ? 7.0 : 7.35));   // a wide screen aims a little further back, so the sign clears the HUD
+    target.set(WX(focusX), 0.6 * K, WZ(camera.aspect < 0.8 ? 7.0 : 7.35));   // a wide screen aims a little further back, so the sign clears the HUD
     camera.position.set(target.x, target.y + Math.sin(PITCH) * D, target.z + Math.cos(PITCH) * D);
     camera.lookAt(target);
   }
 
   const v = new THREE.Vector3(), ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), ndc = new THREE.Vector2();
   function project(x, y, h, out) {
-    v.set(W(x), h, Zof(y)).project(camera);
+    v.set(WX(x), h * K, WZ(y)).project(camera);
     out.x = (v.x + 1) / 2 * canvas.clientWidth; out.y = (1 - v.y) / 2 * canvas.clientHeight; out.on = v.z < 1 && v.x > -1.05 && v.x < 1.05;
     return out;
   }
@@ -422,7 +427,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   /* ---------------------------------------------------------------- THE STOCK (bottles.js)
      The open bottle of everything you pour stands where it is poured and goes down as you pour it; the full
      spares stand on the back bar, near their station. Rebuilt only when the stock or a level changes. */
-  const bottleSet = createBottleSet(env); scene.add(bottleSet.group);
+  const bottleSet = createBottleSet(env); world.add(bottleSet.group);
   let stockKey = '';
   function stockBottles(S) {
     if (!map) return;
@@ -462,7 +467,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
 
   /* BOUGHT GLASSES (the owner, 2026-12-03: "buy more glasses to raise your capacity"): every set you buy stands on
      the open shelf over the washer, upside down, a row per kind. One shelf plank, one instanced draw for the glass. */
-  const glassShelf = new THREE.Group(); scene.add(glassShelf);
+  const glassShelf = new THREE.Group(); world.add(glassShelf);
   const shelfGlass = new THREE.MeshPhysicalMaterial({ color: 0xe8f4f8, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.55, envMap: env, envMapIntensity: 1.2 });
   let glassKey = '';
   function boughtGlasses(S) {
@@ -501,6 +506,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       let gx, gy, h;
       if (st.kind === 'stool') { gx = ctx.map.counter.x1 - 0.22; gy = st.y; h = 1.1; }
       else { const o = 0.36, f = st.face; gx = st.x + (f === 'e' ? o : f === 'w' ? -o : 0); gy = st.y + (f === 'n' ? o : f === 's' ? -o : 0); h = st.kind === 'hightop' ? 1.1 : 0.8; }
+      if (st.mid) { gx = st.mid[0] + (gx - st.mid[0]) * K; gy = st.mid[1] + (gy - st.mid[1]) * K; }
       for (let k = 0; k < Math.min(4, n); k++) putGlass(W(gx + (k % 2) * 0.08), h + 0.08, Zof(gy - 0.09 + Math.floor(k / 2) * 0.19 - (k % 2) * 0.0), EMPTY, k ? 0.06 : 0.12);
     }
     /* the bartender */
@@ -540,11 +546,12 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         if (seat.stand) mode = 'stand';
         else { mode = stage === 'done' ? 'head-down' : stage === 'loud' && Math.sin(time * 3 + p.id) > 0.6 ? 'cheer' : 'sit'; lift = seatHeight(seat.kind) - 0.82; }
         if (seat.kind === 'stool') x = p.x + 0.05;
+        else if (seat.mid) { x = seat.mid[0] + (x - seat.mid[0]) * K; y = seat.mid[1] + (y - seat.mid[1]) * K; }   // the table shrank toward its middle, and its chairs with it
       } else if (p.path.length) { const [tx, ty] = p.path[0]; yaw = Math.atan2(tx - p.x, p.y - ty); mode = 'walk'; }
       const drinking = seated && p.state === 'drink';
       const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { lift, drunk: STAGE_DRUNK[stage], wave: p.state === 'want' && !p.taken && Math.sin(time * 0.9 + p.id) > -0.3, sip: drinking && seat.kind === 'stool', shirt: shirtOf(p), outfit: outfitOf(p), hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined });
       /* the drink: on the bar in front of them, or in hand on its way up for a sip */
-      if (drinking) { const fill = Math.max(0.2, Math.min(1, p.t / 12)); if (fr.sipping) putGlass(fr.hand.x, fr.hand.y + 0.02, fr.hand.z, p.lastDrink || 'lager', fill); else { const [dx, dy, dh] = drinkSpot(seat); putGlass(W(dx), dh, Zof(dy), p.lastDrink || 'lager', fill); } }
+      if (drinking) { const fill = Math.max(0.2, Math.min(1, p.t / 12)); if (fr.sipping) putGlass(fr.hand.x, fr.hand.y + 0.02, fr.hand.z, p.lastDrink || 'lager', fill); else { const [dx, dy, dh] = pull(seat, drinkSpot(seat)); putGlass(W(dx), dh, Zof(dy), p.lastDrink || 'lager', fill); } }
     }
     }
     /* the morning's visitor, walking in to see you */
@@ -576,7 +583,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     if (rising) {
       const t = (time - rising.t0) / 0.8, e = t >= 1 ? 1 : 1 - Math.pow(1 - t, 3) + Math.sin(t * Math.PI) * 0.12;
       rising.g.scale.set(1, Math.max(0.01, e), 1);
-      if (t >= 1.05) { dispose(rising.g); dispose(decor); decor = buildDecor(map, S.layout, cfg, -1); scene.add(decor); rising = null; shine(decor, env, ROOM_SHINE); }
+      if (t >= 1.05) { dispose(rising.g); dispose(decor); decor = buildDecor(map, S.layout, cfg, -1); world.add(decor); rising = null; shine(decor, env, ROOM_SHINE); }
     }
     for (const id in pads) { const pd = map.pads[id]; pads[id].position.set(W(pd.x), 0.02, Zof(pd.y)); pads[id].visible = S.phase === 'after' && !S.built[id] && !(ui && ui.decorating) && !(ui && ui.locked && ui.locked.includes(id)); if (pads[id].visible) pads[id].material.opacity = 0.75 + Math.sin(time * 3) * 0.2; }
     showGrid(!!(ui && ui.decorating && ui.grid));
@@ -611,7 +618,9 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     if (mv && mv.cam) {
       /* the opening's camera: placed by the scene in the room's metres [x, y, height], easing from shot to shot */
       const [a, l] = [mv.cam.at, mv.cam.look], k = mv.cut ? 1 : Math.min(1, frameDt * 1.6);
-      mvPos.lerp(new THREE.Vector3(W(a[0]), a[2], Zof(a[1])), mvPos.lengthSq() ? k : 1); mvLook.lerp(new THREE.Vector3(W(l[0]), l[2], Zof(l[1])), mvLook.lengthSq() ? k : 1);
+      /* people are K of their old size, so the camera stands K of its old distance from what it looks at: the same picture */
+      const lk = new THREE.Vector3(WX(l[0]), l[2] * K, WZ(l[1])), ps = new THREE.Vector3((a[0] - l[0]) * K, (a[2] - l[2]) * K, (l[1] - a[1]) * K).add(lk);
+      mvPos.lerp(ps, mvPos.lengthSq() ? k : 1); mvLook.lerp(lk, mvLook.lengthSq() ? k : 1);
       camera.position.copy(mvPos); camera.lookAt(mvLook);
     }
     if (povBlend >= 0.5) {
@@ -629,8 +638,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       if (povBlend > 0) {
         /* the swoop: the camera drops toward the station */
         const st = ctx.map.stations[povAt], k = povBlend * 2, e = k * k;
-        const to = new THREE.Vector3(W(st.x + 0.4), 2.2, Zof(st.y - 1.2));
-        camera.position.lerp(to, e); camera.lookAt(target.clone().lerp(new THREE.Vector3(W(st.x + 0.9), 1.1, Zof(st.y)), e));
+        const to = new THREE.Vector3(WX(st.x + 0.4), 2.2 * K, WZ(st.y - 1.2));
+        camera.position.lerp(to, e); camera.lookAt(target.clone().lerp(new THREE.Vector3(WX(st.x + 0.9), 1.1 * K, WZ(st.y)), e));
       }
       renderer.render(scene, camera);
     }
