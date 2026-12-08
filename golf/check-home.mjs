@@ -54,6 +54,9 @@ const READ = () => {
     puttChips: [].map.call(document.querySelectorAll('.ft-door.putt .ft-chip'), (e) => e.innerText.replace(/\s+/g, ' ').trim()),
     pins: t('.ft-today .ft-tdpins .ft-tdl'), tiles: document.querySelectorAll('.ft-today .ft-tdpins .ft-pf').length, nPins: ftPins().length,
     passK: t('.ft-today .ft-tdpass .ft-tdk'), passN: t('.ft-today .ft-tdpass .ft-tdn'), passS: t('.ft-today .ft-tdpass .ft-tds'),
+    passV: t('.ft-today .ft-tdpass .ft-tdv'), passGo: t('.ft-today .ft-tdpass .ft-tdgo'), passBar: !!document.querySelector('.ft-today .ft-tdpass .ft-tdbar'),
+    passFull: (() => { const p = document.querySelector('.ft-today .ft-tdpass'), t = document.querySelector('.ft-today'); return !!(p && t) && Math.abs(p.getBoundingClientRect().width - t.clientWidth) < 2; })(),
+    passWant: (() => { const ex = passLootSummary('prem').cos.length; return { v: `Start at tier ${passBoostTiers()} · ${ex} winter exclusives · ${coinFmt(TOURPASS.coins)} coins · ${TOURPASS.packs} packs`, go: '$' + TOURPASS.usd.toFixed(2) + ' ›', ex }; })(),
     cdIn: !!document.querySelector('.ft-today > .ft-cd'), cdAny: document.querySelectorAll('.ft-cd').length,
     cdAfterPass: (() => { const c = document.querySelector('.ft-today > .ft-cd'); return !!(c && c.previousElementSibling && c.previousElementSibling.classList.contains('ft-tdpass')); })(),
     old: document.querySelectorAll('.ft-prail,.ft-ptrack,.ft-home > .ft-sheet,.ft-rcol > .ft-sheet').length,
@@ -146,7 +149,10 @@ try {
     let r = await stage(page, { uid: 'h-mid', career: 3, lv: 23 });
     const desk = w > 900;
     ok(`${w}x${h}: one bar with the pins, "Today ${r.nPins ? '0/' + r.nPins : ''}", a tile a pin`, /^TODAY 0\/\d$/i.test(r.pins || '') && r.pins.endsWith('/' + r.nPins) && r.tiles === r.nPins, r);
-    ok(`${w}x${h}: the Tour Pass in it says Season 3 · Winter and the days left`, /^SEASON 3 · WINTER$/i.test(r.passK || '') && /^TOUR PASS$/i.test(r.passN || '') && /^\d+ days left$/.test(r.passS || ''), r);
+    ok(`${w}x${h}: the Tour Pass in it says Season 3 · Winter, the next tier and the days left`, /^SEASON 3 · WINTER$/i.test(r.passK || '') && /^TOUR PASS$/i.test(r.passN || '') && /^[\d,]+ XP to tier \d+ · \d+ days left$/.test(r.passS || '') && r.passBar, r);
+    // the owner, 2026-12-08: the pass back in full view, with what it holds (every number read from the page)
+    ok(`${w}x${h}: the Tour Pass is the bar's full width, under the pins`, r.passFull, r.passFull);
+    ok(`${w}x${h}: it says what the pass holds: "${r.passWant.v}", and its price`, r.passWant.ex === 22 && r.passV === r.passWant.v && r.passGo === r.passWant.go, { v: r.passV, go: r.passGo, want: r.passWant });
     ok(`${w}x${h}: the pin rail, the big Tour Pass card and the standing pin sheet are gone`, r.old === 0, r);
     ok(`${w}x${h}: it sits ${desk ? 'top right' : 'under the tag'}`, desk ? r.inRcol : r.inTee, r);
     ok(`${w}x${h}: over no door and clear of the golfer, inside the screen`, r.bar && !r.doors.some((d) => hit(r.bar, d)) && !hit(r.bar, r.fig) && r.bar.l >= 0 && r.bar.r <= r.vw && r.bar.b <= r.vh && r.sw === r.vw, r);
@@ -154,7 +160,7 @@ try {
     const pass = await page.evaluate(() => { document.querySelector('.ft-today .ft-tdpass').click(); const o = S.overlay; S.overlay = null; render(); return o; });
     ok(`${w}x${h}: the Tour Pass opens the pass`, pass === 'tourpass', pass);
     r = await stage(page, {});
-    ok(`${w}x${h}: a guest's pass says sign in`, /^Sign in to climb$/.test(r.passS || ''), r.passS);
+    ok(`${w}x${h}: a guest's pass says sign in, the days left and what it holds`, /^Sign in to climb · \d+ days left$/.test(r.passS || '') && !r.passBar && /exclusives/.test(r.passV || ''), { s: r.passS, v: r.passV });
     r = await stage(page, { uid: 'h-gift', gift: true });
     ok(`${w}x${h}: the login gift note is still on the home`, /day 3 gift is here/i.test(r.gift || ''), r.gift);
     ok(`${w}x${h}: ...and over no door${desk ? '' : ' or the bar'}`, r.gift && await page.evaluate(([desk]) => { const g = document.querySelector('.ft-giftnote').getBoundingClientRect(), bx = document.querySelector('.ft-today').getBoundingClientRect();

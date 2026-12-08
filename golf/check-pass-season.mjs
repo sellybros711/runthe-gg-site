@@ -23,8 +23,8 @@
  *              in Season 3) the pass's own packs are Tour packs and a saved seasonal credit opens as the
  *              plain Seasonal Pack, at Tour odds, so nothing is ever a pack nobody can open.
  *   SEASONAL PACKS copy the Summer pack's price, odds and pity exactly (the ladder is not re-tuned).
- *   LAUNCH     the launch popup sells the pass (the owner, 2026-12-04): on the season's first visit everybody sees it,
- *              guests and new players too, with Buy first (the price read from TOURPASS), then the track, then Let's
+ *   LAUNCH     the launch popup sells the pass (the owner, 2026-12-04): on the season's first visit everybody who has
+ *              played a round sees it (the owner, 2026-12-08: never a new player's first screen), with Buy first (the price read from TOURPASS), then the track, then Let's
  *              play, then a "Don't show me this again" box. Unticked, it comes back 24 hours later and not before.
  *              Ticked, never again that season, while the next season still announces itself. A pass owner sees no buy
  *              button and no repeat. It never opens over another sheet. Checkout is stubbed: nothing goes out.
@@ -221,7 +221,9 @@ window.__P = {
     window.__P.items().forEach(function(i){ if(i.season===n && i.name) out.push(i.name); }); return out; },
   cdNow(){ var e=document.querySelector('.ft-cd'), p=document.querySelector('.ft-today .ft-tdpass .ft-tdk'); return {cd:e?e.innerText.replace(/\\s+/g,' ').trim():null, card:p?p.textContent:null, season:passSeason().n, ov:S.overlay}; },
   /* ---- the launch popup that sells the pass ---- */
-  lpReset(){ var n=passSeason().n; [seasonLaunchKey(n), seasonLaunchOffKey(n)].forEach(function(k){ localStorage.removeItem(k); localStorage.removeItem(acctKey(k)); });
+  lpReset(fresh){ var n=passSeason().n; [seasonLaunchKey(n), seasonLaunchOffKey(n)].forEach(function(k){ localStorage.removeItem(k); localStorage.removeItem(acctKey(k)); });
+    // a player who has played a round (the popup waits for one); fresh: nothing played on this device
+    if(fresh){ localStorage.removeItem('bag_played1'); localStorage.removeItem('bag_putt_seen'); } else LS.set('bag_played1',true);
     // off the title while rigging, or the title's own popup timer opens it first
     S._loginPending=false; S._slOff=false; S.overlay=null; S.screen='setup'; render(); return n; },
   lpAs(who){ try{ _sbAuthKnown=true; }catch(e){} window.__lpCalls=[];
@@ -245,6 +247,22 @@ window.__P = {
     var n=passSeason().n; return {ov:S.overlay, off:LS.get(seasonLaunchOffKey(n),false), offAcct:LS.get(acctKey(seasonLaunchOffKey(n)),false), seen:LS.get(seasonLaunchKey(n),null)}; },
   lpBuy(){ var b=document.querySelector('.ov.slov .sl-buy'); if(!b) return null; b.click(); var r={calls:window.__lpCalls.slice(), ov:S.overlay, mode:S.acctMode}; S.overlay=null; render(); return r; },
   lpTwinkle(){ var b=document.querySelector('.ov.slov .sl-buy'); return b?getComputedStyle(b,'::after').animationName:null; },
+  lpPlayed(){ return {played:playedOnce(), flag:LS.get('bag_played1',false), screens:Object.keys(PLAYED_SCREENS).sort().join()}; },
+  boostRun(startTier){ var ps=passState(); ps.xp=startTier>0?passXpForTier(startTier)+10:0; passSave(ps);
+    localStorage.removeItem(acctKey('bag_pass')); maybePassRewards(); var t1=passTierAt(passState().xp);
+    maybePassRewards(); var t2=passTierAt(passState().xp);
+    return {n:passSeason().n, bt:passBoostTiers(), b2:passBoostTiers(2), t1:t1, t2:t2}; },
+  saleNow(){ return {live:winterSaleLive(), today:todayKey()}; },
+  saleTry(cat,id,coins){ var before=coinBalance(); if(coins) addBonusCoins(coins,{silent:true,nolog:true});
+    var s=coinState(); delete s.owned[cosKey(cat,id)]; coinSave(s);
+    var bal=coinBalance(), want=winterSalePrice(cat,id), full=cosmeticPrice(cat,id), r=cosBuy(cat,id);
+    return {ok:r.ok, msg:r.msg||'', paid:bal-coinBalance(), want:want, full:full, open:winterSaleOpen(cat,id), on:winterSaleOn(cat,id), owned:cosOwned(cat,id)}; },
+  saleTile(cat,id){ S.overlay='shop'; S.shopSec='drops'; S.shopDrop='wintershop'; render();
+    var t=document.querySelector('[data-tile][data-cat="'+cat+'"][data-id="'+id+'"]'); var txt=t?t.textContent.replace(/\s+/g,' ').trim():null;
+    if(t) shopTileClick(t); var pv=S.shopPreview?Object.assign({},S.shopPreview):null;
+    var card=document.querySelector('#pv-pass'), buy=document.querySelector('#pv-buy');
+    var out={tile:txt, pv:pv, passBtn:card?card.innerText.trim():null, buyBtn:!!buy};
+    S.shopPreview=null; S.overlay=null; render(); return out; },
   lpSeenTrue(){ LS.set(seasonLaunchKey(passSeason().n), true); },
   lpSeason4(on){ if(on){ window.__s4=PASS_SEASONS[4]; PASS_SEASONS[4]=Object.assign({}, PASS_SEASONS[3]); } else { if(window.__s4) PASS_SEASONS[4]=window.__s4; else delete PASS_SEASONS[4]; } return !!PASS_SEASONS[4]; },
   levelUp(fromTier, toTier){ var s=passState(); s.xp=passXpForTierX(toTier); passSave(s);
@@ -749,7 +767,7 @@ try {
   let AFT = await E('cdNow');
   ok('...and when the clock runs out it leaves on its own, and the home redraws as Season 3', AFT.cd === null && AFT.season === 3 && AFT.ov === null && /Season 3/.test(AFT.card || ''), AFT);
   // with the launch popup still owed, it is the popup that takes over (its own code, untouched)
-  await page.evaluate(() => localStorage.removeItem('bag_s3_launch_seen'));
+  await page.evaluate(() => { localStorage.removeItem('bag_s3_launch_seen'); LS.set('bag_played1', true); });   // a player who has played a round
   await at('2026-12-04T04:59:58Z');
   ok('a second run at the turnover, popup owed: on screen first', !!(await E('cd')));
   await page.waitForTimeout(4500);
@@ -791,11 +809,18 @@ try {
     // closing a sheet steps history back a moment later; let that land before the next step opens one
     const settle = () => page.waitForTimeout(700);
     for (const who of ['guest', 'free']) {
-      await go(0); await E('lpAs', who); const n = await E('lpReset'); await settle();
+      // a first round first (the owner, 2026-12-08): a player who has not played yet never sees it
+      await go(0); await E('lpAs', who); await E('lpReset', true); await settle();
+      const F0 = await E('lpTry'), D0 = await E('lpPlayed');
+      ok(`${who}: no round played yet, so the first visit stays on the home`, !F0.up && F0.ov === null && !F0.pending && !D0.played, { F0, D0 });
+      ok(`${who}: a round counts once it ends (a daily, a match, a round's summary, a career season)`,
+        D0.screens === 'careerend,circuitend,dailyresult,h2hresult,season,summary', D0.screens);
+      await go(0); const n = await E('lpReset'); await settle();
       const P = await E('lpTry');
-      const buy = `Buy the Season ${n} Tour Pass · ${P.want}`;
+      // a guest's button says what it does; a buyer's carries the buy now boost (passBoostTiers, Season 3: tier 20)
+      const buy = who === 'guest' ? 'Sign in to get the Tour Pass' : `Buy now, start at tier 20 · ${P.want}`;
       ok(`${who}: the first visit of Season ${n} opens it`, P.up && P.ov === 'seasonlaunch' && n === 3, P);
-      ok(`${who}: Buy (${P.want}, read from TOURPASS), then the track, then Let's play, then the box`, P.btns.length === 3 && P.btns[0].toLowerCase() === buy.toLowerCase()
+      ok(`${who}: ${who === 'guest' ? 'Sign in' : 'Buy (' + P.want + ', read from TOURPASS)'}, then the track, then Let's play, then the box`, P.btns.length === 3 && P.btns[0].toLowerCase() === buy.toLowerCase()
         && /^See the Season 3 track/i.test(P.btns[1]) && /^Let's play$/i.test(P.btns[2]) && /^Don't show me this again$/.test(P.box || ''), { btns: P.btns, box: P.box });
       ok(`${who}: Buy is dressed for Christmas, not gold: white type, a deep green edge, a holly sprig, first and the biggest button`,
         P.gold.length === 0 && P.xmas && P.xmas.on && P.xmas.ink === 'rgb(255, 255, 255)' && P.xmas.edge === 'rgb(27, 106, 58)' && P.xmas.holly && P.xmas.big && P.xmas.first, { gold: P.gold, x: P.xmas });
@@ -859,6 +884,37 @@ try {
     await page.evaluate(() => { S.overlay = null; });
     await page.clock.setSystemTime(new Date('2026-10-10T16:00:00Z'));
     await E('signIn');
+  }
+
+  head('the Season 3 buy now boost and the Winter Shop pass sale (the owner, 2026-12-08)');
+  {
+    await page.clock.setSystemTime(new Date('2026-12-08T17:00:00Z')); await E('lpAs', 'own');
+    let R = await E('boostRun', 4);
+    ok('Season 3 boosts to tier 20 and Season 2 had none', R.n === 3 && R.bt === 20 && R.b2 === 0, R);
+    ok('a buyer on tier 4 lands on tier 20, once (a second run changes nothing)', R.t1 === 20 && R.t2 === 20, R);
+    R = await E('boostRun', 31);
+    ok('a buyer past tier 20 keeps every point', R.t1 === 31 && R.t2 === 31, R);
+    for (const [iso, live, lab] of [['2026-12-04T05:01:00Z', true, 'Dec 4, 12:01 am ET'], ['2026-12-08T17:00:00Z', true, 'Dec 8'],
+      ['2026-12-26T04:59:00Z', true, 'Dec 25, 11:59 pm ET'], ['2026-12-26T05:01:00Z', false, 'Dec 26, 12:01 am ET'], ['2026-12-03T17:00:00Z', false, 'Dec 3'], ['2027-01-10T17:00:00Z', false, 'Jan 10']]) {
+      await page.clock.setSystemTime(new Date(iso)); const L = await E('saleNow');
+      ok(`${lab}: the sale is ${live ? 'on' : 'off'}`, L.live === live, L);
+    }
+    await page.clock.setSystemTime(new Date('2026-12-08T17:00:00Z'));
+    let B = await E('saleTry', 'hw', 'icecrown', 2000000);
+    ok('a pass holder buys a Winter Shop piece outright, 25% off its coin price, rounded to 500', B.ok && B.owned && B.paid === B.want && B.want === Math.round(B.full * 0.75 / 500) * 500 && B.want < B.full, B);
+    B = await E('saleTry', 'hw', 'turkey', 0);
+    ok('...and only a Winter Shop piece: another pack exclusive stays packs only', !B.ok && !B.on && /Pack exclusive/.test(B.msg), B);
+    let T = await E('saleTile', 'hw', 'penguinhood');
+    ok('a holder\'s tile shows the sale price and opens a Buy card at it', /25% off/.test(T.tile || '') && T.pv && T.pv.price === (await E('saleTry', 'hw', 'penguinhood', 0)).want && T.buyBtn, T);
+    await E('lpAs', 'free');
+    B = await E('saleTry', 'hw', 'icecrown', 2000000);
+    ok('a player without the pass cannot buy it, and is told it is a pack exclusive', !B.ok && B.on && !B.open && /Pack exclusive/.test(B.msg), B);
+    T = await E('saleTile', 'hw', 'icecrown');
+    ok('...but the tile says the pass gets 25% off, and its card sells the pass', /25% off/.test(T.tile || '') && !/Packs/.test(T.tile || '') && /^Get the Tour Pass · \$14\.99$/i.test(T.passBtn || '') && !T.buyBtn, T);
+    await page.clock.setSystemTime(new Date('2026-12-26T17:00:00Z')); await E('lpAs', 'own');
+    B = await E('saleTry', 'hw', 'icecrown', 2000000);
+    ok('Dec 26: the sale is over, even for a holder', !B.ok && !B.on, B);
+    await page.clock.setSystemTime(new Date('2026-10-10T16:00:00Z')); await E('signIn');
   }
 
   head('page errors');
