@@ -1259,7 +1259,7 @@ const CLIPS = [
   ['pour', 'Pour it right', 'Walk to a station and pick the drink. Hold the button. Let go between the green rings. Perfect pours tip the most.'],
   ['serve', 'Walk it out', 'Your tray holds ' + CONFIG.player.tray + ' drinks. Tap a guest\'s bubble to hand theirs over. A bigger tray carries up to ' + traySize(CONFIG, Object.fromEntries(Object.keys(CONFIG.economy.upgrades).map(k => [k, 1]))) + '.'],
   ['safe', 'Get them home', 'Sloppy? Pour a water. Needs a ride? Tap them for a cab. Nobody drives home drunk.'],
-  ['bus', 'Clear the seats', 'Guests leave their empties. Clear them to the sink. Nobody sits at a dirty seat.'],
+  ['bus', 'Clear the seats', 'Guests leave their empties. Clear them to the glass washer. Nobody sits at a dirty seat.'],
   ['deco', 'Make it yours', 'After close, buy upgrades and decorate. How you build it decides who walks in.'],
 ];
 /* the home's own icons, drawn like the rest of the house style */
@@ -1331,7 +1331,7 @@ function paintHome() {
   } else if (homeTab === 'pubs') {
     /* drawn above */
   } else if (homeTab === 'how') {
-    $('hHow').innerHTML = CLIPS.map(([id, t, d]) => '<div class="clip"><video muted loop playsinline preload="none" poster="howto/' + id + '.jpg?v=2" data-src="howto/' + id + '.mp4?v=2"></video><div><b>' + t + '</b><p>' + d + '</p></div></div>').join('') +
+    $('hHow').innerHTML = CLIPS.map(([id, t, d]) => '<div class="clip"><video muted loop playsinline preload="none" poster="howto/' + id + '.jpg?v=3" data-src="howto/' + id + '.mp4?v=3"></video><div><b>' + t + '</b><p>' + d + '</p></div></div>').join('') +
       '<div class="hList"><button class="hRow" data-act="rules"><i>' + H_IC.book + '</i><span>All the rules</span></button><button class="hRow" data-act="opening"><i>' + H_IC.film + '</i><span>Watch the opening</span></button></div>';
     playClips();
   } else {
