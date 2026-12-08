@@ -129,6 +129,12 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   the take as a pint that fills to the goal, the stars on a brass medal. Events and cheers are chalkboards. The tray is a
   bar tray seen from above with a ring for every drink it holds. Over it the rack shows a glass and a number for each kind
   of clean glass (`glassArt` in `icons.js`) and the empties in hand. A new HUD piece is a thing from a pub, never a blurred pill.
+- **Everything in the room is one scale, and it is small** (the owner, 2026-12-08: "make the scale of everything smaller so we
+  can fit more into the scene and also space it out more so it doesn't feel overwhelming", then "make people smaller and make
+  sure everything is scaled properly"). `K` in `room.js` is the size of everything standing in the room. The floor plan is the
+  sim's and does not change. The renderer draws the world in one group scaled by `K`. A new piece that stands on its own is
+  drawn around a pivot (`Batch.at`), and a guest sits where the shrunken chair is (`seat.mid`). Never size one thing by hand.
+  On screen, a bubble is a 34 px chip inside its 44 px tap.
 - **No guide opens by itself.** The goal line is part of the HUD. How it works is behind the menu.
 - **The name is Run The Pub** (the owner, 2026-12-03: "I want the game to be run the pub and I don't want to
   use bar tycoon"). Never "tycoon" in its name or copy. The place is a pub in player copy; the counter is still

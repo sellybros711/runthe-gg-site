@@ -39,7 +39,7 @@ export function cellsOf(def, it) {
 /* The seats a table makes, each with the spot the bartender serves it from. */
 function itemSeats(def, it, uid) {
   const c = cellsOf(def, it), out = [];
-  const add = (x, y, face, stand) => out.push({ x, y, face, stand: !!stand, kind: it.id, table: uid });
+  const add = (x, y, face, stand) => out.push({ x, y, face, stand: !!stand, kind: it.id, table: uid, mid: [c.cx, c.cy] });
   const flat = c.cw >= c.cd;
   if (it.id === 'table2') {
     if (flat) { add(c.x0 + 0.35, c.cy, 'e'); add(c.x0 + c.cw - 0.35, c.cy, 'w'); }
