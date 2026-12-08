@@ -7,25 +7,40 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=41';
-import { MAP } from './map.js?v=16';
-import { situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints } from './sim.js?v=46';
+import { CONFIG, GAME } from './config.js?v=42';
+import { MAP } from './map.js?v=17';
+import { situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, gmShare, hereAfter } from './sim.js?v=47';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=41';
-import { createStore } from './store.js?v=43';
+import { makeBot } from './bot.js?v=42';
+import { createStore } from './store.js?v=44';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=58';
+import { createRenderer } from './render.js?v=59';
 import { paperOf, beatsOf } from './story.js?v=7';
-import './land.js?v=6';   // fetched beside render.js, which uses it, not after it
+import './land.js?v=7';   // fetched beside render.js, which uses it, not after it
+import './links.js?v=1';   // and the second property beside map.js, which carries it
 
 const $ = id => document.getElementById(id);
 const money = n => (n < 0 ? '-$' + (-n).toLocaleString('en-US') : '$' + n.toLocaleString('en-US'));
 const DEBUG = new URLSearchParams(location.search).has('debug');
-const cfg = CONFIG, map = MAP, TICK = 1 / cfg.shift.tick;
+const cfg = CONFIG, TICK = 1 / cfg.shift.tick;
 
 const auth = () => { const a = window.RTG_AUTH, s = a && a.state ? a.state() : null; return s && s.signedIn ? { token: a.token(), userId: s.userId } : null; };
-const store = createStore({ cfg, map, auth });
+const store = createStore({ cfg, map: MAP, auth });
+/* TWO CLUBS: the page draws one property, the one the course is at when it loads. A move to the other club loads the
+   page again on that land (begin). The land asked for in the address wins once, so a browser that will not keep a
+   course on the device still lands on the right ground; then it is taken out of the address. */
+const LAND_ASK = new URLSearchParams(location.search).get('land');
+const map = landMap(MAP, { land: cfg.clubs.lands[LAND_ASK] ? LAND_ASK : store.course().land });
+if (LAND_ASK) try { const u = new URL(location.href); u.searchParams.delete('land'); history.replaceState(null, '', u); } catch (e) { /* the address stays as it is */ }
+const landName = id => cfg.clubs.lands[id].name, pc0 = v => Math.round(v * 100) + '%';
+let moving = false;
+function moveTo(land) {
+  if (moving) return; moving = true; paused = true;
+  $('results').classList.remove('on'); banner('Travelling to ' + landName(land) + '.', 0);
+  const go = () => { const u = new URL(location.href); u.searchParams.set('land', land); location.replace(u); };
+  if (saving) { saving.then(go, go); setTimeout(go, NEXT_WAIT); } else go();
+}
 const analytics = createAnalytics({ token: () => { const a = auth(); return a && a.token; } });
 
 let R = null;
@@ -111,8 +126,8 @@ function goalMoment() {
   for (let i = 0; i < 8; i++) { const x0 = c.x - w / 2 + w * (i + 0.5) / 8; flyEl('spark', x0, c.y, x0 + (Math.random() - 0.5) * 60, c.y + 46 + Math.random() * 40, i * 30, 620); }
 }
 const SOUND_OF = { cash: 'cash', tip: 'cash', pad: 'build', up: 'build', built: 'build', cleared: 'build', clear: 'build', layout: 'build', deco: 'build', undeco: 'build', shape: 'build',
-  walkoff: 'walkoff', regular: 'chime', tourney: 'chime', hire: 'chime', tier: 'chime' };
-const SPENT = { pad: 1, clear: 1, layout: 1, train: 1, post: 1, hire: 1, up: 1, deco: 1, tourney: 1, champ: 1 };
+  walkoff: 'walkoff', regular: 'chime', tourney: 'chime', hire: 'chime', tier: 'chime', land: 'chime', gm: 'chime' };
+const SPENT = { pad: 1, clear: 1, layout: 1, train: 1, post: 1, hire: 1, up: 1, deco: 1, tourney: 1, champ: 1, land: 1, gm: 1 };
 function fx(type, x, y, n, it) {
   if (SPENT[type]) coins(x, y, 0, true);
   if (SND && SOUND_OF[type] && !((type === 'cash' || type === 'tip') && !(n > 0))) SND.fx(SOUND_OF[type]);
@@ -134,6 +149,8 @@ function fx(type, x, y, n, it) {
   else if (type === 'walkoff') floatText(x, y, 'Walked off', true);
   else if (type === 'deco') { if (R) { R.rebuild(S, ctx); R.dust(x, y, 1.2); } floatText(x, y, money(-cfg.decor.kinds[n].cost), true); }
   else if (type === 'undeco') { if (R) { R.rebuild(S, ctx); R.dust(x, y, 1.2); } floatText(x, y, '+' + money(n)); }
+  else if (type === 'land') { floatText(x, y, money(-cfg.clubs.landCost), true); burst(x, y); banner('The land is yours. Travel there from Your clubs in the menu.', 4200); analytics.track('pad_buy', { id: 'land_' + n }); if (navigator.vibrate) navigator.vibrate(30); }
+  else if (type === 'gm') { burst(x, y); banner('General Manager is level ' + S.gm + '. This club runs while you are away.', 3200); analytics.track('upgrade', { id: 'gm', level: S.gm }); }
   else if (type === 'champ') { burst(x, y); banner(cfg.championship.name + ' is tomorrow.', 3200); analytics.track('tourney', {}); }
   else if (type === 'tourney') { floatText(x, y, money(-cfg.tourney.cost), true); burst(x, y); banner(placeCard(S, ctx, 'clubhouse').items.find(i => i.kind === 'tourney').name, 2600); analytics.track('tourney', {}); }
   else if (type === 'regular') { const g = S.groups[n - 1], c = castOf(cfg, g.reg), v = S.regs[g.reg].n; if (v > 0) banner(c.name + (v < cfg.regulars.becomeAt ? ' is back' : ' is here'), 2200); }   // a stranger arrives unannounced
@@ -171,6 +188,7 @@ const whoOf = n => (n.critic ? 'The critic' : n.reg ? castOf(cfg, n.reg).name : 
 /* ---- a shift ---- */
 function begin() {
   course = store.course(); courseKey = keyOf(course);
+  if ((course.land || 'home') !== map.land) { moveTo(course.land); return; }   // the other club is another piece of ground
   ctx = makeCtx(course, cfg, map); ctx.fx = fx;
   /* a day this device was in the middle of picks up where it was (store.keepDay): same course, same day */
   const kept = store.dayOf(), back = kept && kept.seed === course.seed && kept.no === course.shiftsFiled + 1 ? resume(course, kept.log, kept.tick, cfg, map) : null;
@@ -203,10 +221,11 @@ function dayCard() {
   /* the rating as five stars that land one after another: full, half or empty (the number is in its tile below) */
   { const row = $('resStars'); row.textContent = ''; for (let i = 0; i < 5; i++) { const st = document.createElement('i'); st.className = r.stars >= i + 0.75 ? 'on' : r.stars >= i + 0.25 ? 'half' : ''; st.style.animationDelay = (0.25 + i * 0.13) + 's'; row.append(st); } }
   /* THE TOWN: tomorrow's paper about today, and a scene when the day reached a milestone (story.js) */
-  const paper = paperOf(course, end.course, r, cfg, castOf);
+  const here = hereAfter(end);   // this club tonight, even on a night you travel (end.course is then the other one)
+  const paper = paperOf(course, here, r, cfg, castOf);
   $('paperHead').textContent = paper.head; $('paperSub').textContent = paper.sub;
   const scene = $('resScene'); scene.textContent = '';
-  for (const b of beatsOf(course, end.course, r, cfg)) {
+  for (const b of beatsOf(course, here, r, cfg)) {
     const el = document.createElement('div'), who = document.createElement('b'), face = document.createElement('span');
     el.className = 'beat'; face.className = 'face'; face.textContent = b.who.replace(/^Mayor /, '')[0];
     { const T = cfg.townsfolk, t = b.who === cfg.rival.owner ? T.chip : /^Mayor /.test(b.who) ? T.mayor : T.walt, url = R && R.portrait ? R.portrait(t.look, false, 112) : '';   /* the town has faces too */
@@ -226,6 +245,12 @@ function dayCard() {
     if (r.season) lines.push('Season ' + r.season.n + ': ' + r.season.avg.toFixed(2) + ' stars. ' + (r.season.won ? 'Course of the Year! ' : 'Course of the Year needed ' + r.season.bar.toFixed(1) + '. ') + money(r.season.prize) + '.');
     for (const id of r.miles || []) { const m = cfg.milestones.list.find(x => x.id === id); lines.push('Milestone: ' + m.name + '. ' + money(m.reward) + '.'); }
     for (const l of lines) { const p = document.createElement('p'); p.textContent = l; rb.append(p); } }
+  /* THE OTHER CLUB: what it sent today, and where tomorrow starts */
+  { const cb = $('resClub'); cb.textContent = ''; const a = r.away;
+    const line = t => { const p = document.createElement('p'); p.textContent = t; cb.append(p); };
+    if (a && !a.idle) line(a.managed ? landName(a.land) + ': your manager sent ' + money(a.income) + '.' : landName(a.land) + ' has no manager. It made ' + money(a.income) + '. Its rating slipped to ' + a.stars.toFixed(2) + '.');
+    if (r.opened2) line(landName(r.opened2) + ' is yours. One Legacy star.');
+    if (owns2() && !ended) cb.append(travelBtn(() => { dayCard(); })); }
   /* A TOURNAMENT DAY: the top of the leaderboard, to par */
   const lb = $('resBoard'); lb.textContent = '';
   if (r.tourney) {
@@ -492,13 +517,14 @@ function paintAcct() {
   const a = window.RTG_AUTH, s = a && a.state ? a.state() : null;
   $('acct').textContent = s && s.signedIn ? 'Signed in' + (s.name ? ' as ' + s.name : '') + (store.keptHere() ? '. This course is kept on this device, not in your account.' : '. Your course is saved to your account.') : 'Playing as a guest. Your course is saved on this device.';
   $('backBtn').hidden = !store.backups().length;
+  $('clubsBtn').hidden = !owns2(); if (!owns2()) $('clubs').hidden = true; else if (!$('clubs').hidden) paintClubs();
   $('signIn').textContent = s && s.signedIn ? 'Account' : 'Sign in to save everywhere';
 }
 $('menuBtn').addEventListener('click', () => { paintAcct(); $('menu').classList.add('on'); paused = true; input.release(); });
 $('closeMenu').addEventListener('click', () => { $('menu').classList.remove('on'); paused = document.hidden; last = performance.now(); });
 /* HOW TO PLAY, behind its button (nothing opens by itself): a section a topic, every number from the config */
 function guide() {
-  const e = cfg.economy, R = cfg.regulars, T = cfg.tourney, rv = cfg.rival, pub = e.tiers.public, D = cfg.decor, sh = cfg.shape;
+  const e = cfg.economy, R = cfg.regulars, T = cfg.tourney, rv = cfg.rival, pub = e.tiers.public, D = cfg.decor, sh = cfg.shape, K = cfg.clubs;
   return [
     ['Your day', ['Dawn: mow the greens before the gates open. Walk into the mower to ride it.', 'Open: check groups in at the counter and send them off tee 1. Stand in a ring to work.',
       'The orange line at the bottom always says what is next.', 'Most days something comes up. Tap the ! to make the call.', 'After the last group: walk the course and spend. Then end the day.']],
@@ -520,6 +546,11 @@ function guide() {
       'The day card has the leaderboard.']],
     ['The big stage', ['A Country Club can buy Tour grade upgrades. They cost a lot. They stop groups walking off the first tee.', 'A ' + e.tiers[cfg.championship.tier].name + ' can host ' + cfg.championship.name + '. Book it at the Clubhouse. It costs more every time.',
       'Reviews average ' + cfg.championship.great + ' stars that day and it goes in your records.']],
+    ['A second club', ['Win Course of the Year as a ' + e.tiers.tour.name + ' and the Clubhouse sells land by the sea. ' + money(K.landCost) + '.',
+      'It is a new club. It starts small, with its own cash.', 'Opening it earns a Legacy star. Green fees go up ' + pc0(K.legacyFee) + ' at every club you own.',
+      'Hire a General Manager at the Clubhouse before you go. They send ' + pc0(K.gm.share[0]) + ' of a usual day, up to ' + pc0(K.gm.share[1]) + ' at level ' + K.gm.max + '.',
+      'An empty desk costs some of it. Keep your staff.', 'With no manager the club earns ' + pc0(K.unmanaged.share) + ' and its rating slips.',
+      'Menu, Your clubs: see both, and say where tomorrow starts.']],
     ['Make it yours', ['Menu, Your course: a name and colors.', 'After hours, the Clubhouse card opens Decorate. Up to ' + D.max + ' pieces. Reviews like a pretty course.',
       "After hours, a hole's card opens Design (bunkers, trees, water) and Shape (bend it, move the tee). A shape costs " + money(sh.cost) + '.',
       'Holes 4, 5 and 6 come in three layouts. Rebuild one after hours.']],
@@ -574,6 +605,38 @@ function paintRecords() {
 }
 const TROPHY_HOW = { wins: n => 'Win a day', best: n => n + ' won days in a row', rounds: n => n.toLocaleString('en-US') + ' rounds played', aces: n => n === 1 ? 'An ace' : n + ' aces',
   cash: n => money(n) + ' in a day', stars: n => n + ' stars', days: n => 'Day ' + n, tourneys: n => 'Host a tournament', champs: n => n === 1 ? 'Host The Championship' : 'Host The Championship ' + n + ' times' };
+/* YOUR CLUBS: both of them, what the one you are not at is doing, and the way between them. Travel is a command to
+   the sim like any other: say it any time in the day, and tomorrow starts at the other club. */
+const owns2 = () => !!(S && (S.hasAway || S.landNew));
+function travelBtn(after) {
+  const b = document.createElement('button'), other = S.land === 'links' ? 'home' : 'links'; b.type = 'button'; b.className = 'btn small' + (S.travel ? ' plain' : '');
+  b.textContent = S.travel ? 'Stay here tomorrow' : 'Start tomorrow at ' + landName(other);
+  b.addEventListener('click', () => { command(S, 'travel', S.travel ? 0 : 1); step(S, ctx); keepDay(); after(); });
+  return b;
+}
+function paintClubs() {
+  const box = $('clubs'), C = cfg.clubs; box.textContent = '';
+  /* today's club as it stands now; the other as it was left */
+  const list = clubsOf(Object.assign({}, course, { cash: S.cash, stars: S.stars, gm: S.gm }), cfg);
+  if (S.landNew && list.length < 2) list.push({ land: 'links', here: false, fresh: true });
+  for (const c of list) {
+    const el = document.createElement('div'), h = document.createElement('b'), p = document.createElement('p'); el.className = 'club' + (c.here ? ' here' : '');
+    h.textContent = (c.name || landName(c.land)) + (c.here ? ' · You are here' : '');
+    p.textContent = c.fresh ? 'Yours tonight. It starts small.'
+      : c.stars.toFixed(2) + ' stars · ' + money(c.cash) + ' · ' + c.holes + ' holes · ' + (c.days ? 'A usual day is ' + money(c.take) + '.' : 'Not open yet.');
+    el.append(h, p);
+    if (!c.fresh) { const m = document.createElement('p'); m.className = 'gm';
+      m.textContent = c.gm ? 'General Manager level ' + c.gm + '. Sends ' + pc0(gmShare(cfg, c.gm) * c.fill) + ' of a usual day while you are away.' + (c.fill < 1 ? ' Fill the empty desks for more.' : '')
+        : c.here ? 'No General Manager. Hire one at the Clubhouse before you go.' : c.days ? 'No General Manager. It earns ' + pc0(C.unmanaged.share * c.fill) + ' and its rating slips.' : 'Nobody there yet.';
+      el.append(m); }
+    box.append(el);
+  }
+  const leg = document.createElement('p'); leg.className = 'legacy'; const n = (course.legacy | 0) + (S.landNew ? 1 : 0);
+  leg.textContent = 'Legacy stars: ' + n + '. Green fees up ' + pc0(n * C.legacyFee) + ' at every club.' + (S.landNew ? ' From tomorrow.' : ''); box.append(leg);
+  box.append(travelBtn(paintClubs));
+  if (S.travel) { const t = document.createElement('p'); t.textContent = 'You leave when the day ends.'; box.append(t); }
+}
+$('clubsBtn').addEventListener('click', () => { const box = $('clubs'); box.hidden = !box.hidden; if (!box.hidden) paintClubs(); });
 $('recBtn').addEventListener('click', () => { const box = $('recs'); box.hidden = !box.hidden; if (!box.hidden) paintRecords(); });
 $('brandBtn').addEventListener('click', () => { const box = $('brand'); box.hidden = !box.hidden; if (!box.hidden) paintBrand(); });
 $('bSave').addEventListener('click', () => { setBrand('name', $('bName').value); banner(S.brand.name ? S.brand.name + ' it is' : 'Name cleared', 1800); });
@@ -694,8 +757,19 @@ function closeSheet(id) { if (id === 'place') managing = null; $(id).classList.r
 const WHO = { clerk: 'Checks groups in for you.', starter: 'Sends groups off tee 1 for you.', greenskeeper: 'Cuts the greens at dawn for you.', attendant: 'Hands out cart keys for you.',
   cook: 'Serves at the Snack Shack for you.', range_hand: 'Keeps the range in balls for you.',
   driver: 'Takes drinks to waiting groups for you.', marshal: 'Hurries slow groups for you.', pro: 'Gives lessons at the range.' };
-const titleOf = (it, here) => (it.kind === 'meet' || it.kind === 'champ' || it.kind === 'job' || it.kind === 'post' || it.kind === 'cand' || it.kind === 'pass' || it.kind === 'move' || it.kind === 'fire' || (it.kind === 'hire' && it.done) || it.kind === 'design' || it.kind === 'clear' || it.kind === 'decor' || it.kind === 'clothes' || it.kind === 'shape' ? it.name : it.kind === 'layout' ? 'Rebuild: ' + it.name + ' · ' + it.yards + ' yards' : it.layout ? (here ? '' : 'Hole ' + it.hole + ': ') + it.name + ' · ' + it.yards + ' yards' : it.kind === 'build' ? 'Build the ' + it.name : it.kind === 'hire' ? 'Hire a ' + it.name : it.kind === 'tier' || it.kind === 'tourney' ? it.name : it.name + ' · Level ' + it.level);
-const whatOf = it => (it.kind === 'meet' ? 'Flip through them and pick one. Or send them home.' : it.kind === 'job' ? 'A job you assign. Move a hire with a handicap of ' + hcpText(it.max) + ' or better here. Lessons pay every morning.' : it.kind === 'post' || it.kind === 'cand' || it.kind === 'pass' || it.kind === 'move' || it.kind === 'fire' || (it.kind === 'hire' && it.done) ? crewWhat(it) : it.kind === 'clothes' ? 'Hats, shirts, glasses and more. Some you earn. The rest are sold here.' : it.kind === 'train' ? trainWhat(it) : it.kind === 'clear' ? (it.blocks ? 'In the way of the ' + cfg.economy.pads[it.blocks].name + '. Gone at once.' : 'A tidier course. Reviews like it.') : it.kind === 'design' ? (S.phase === 'after' ? 'Bunkers, trees and water. Reviews like a good looking hole. It plays a little slower.' : 'Design it after hours, when the course is empty.') : it.kind === 'layout' ? LAYOUT[it.layout] + (S.designs[it.hole] ? ' Clears your design here.' : '') + (it.locked ? ' After hours only.' : '') : it.layout ? LAYOUT[it.layout] : it.kind === 'build' ? BUILD[it.id] : it.kind === 'hire' ? WHO[it.id] : it.kind === 'tier' ? tierWhat(it) : it.kind === 'tourney' ? tourneyWhat(it) : it.kind === 'champ' ? champWhat(it) : it.kind === 'shape' ? (S.phase === 'after' ? 'Bend it, or move the tee. Par stays. Clears your design here. ' + money(cfg.shape.cost) + ' a change.' : 'Shape it after hours, when the course is empty.') : it.kind === 'decor' ? (S.phase === 'after' ? 'Flowers, benches, a fountain. Reviews like a pretty course.' : 'Decorate after hours, when the course is empty.') : WHAT[it.id]) || '';
+const titleOf = (it, here) => (it.kind === 'gm' && !it.level ? 'Hire a General Manager' : it.kind === 'land' || it.kind === 'meet' || it.kind === 'champ' || it.kind === 'job' || it.kind === 'post' || it.kind === 'cand' || it.kind === 'pass' || it.kind === 'move' || it.kind === 'fire' || (it.kind === 'hire' && it.done) || it.kind === 'design' || it.kind === 'clear' || it.kind === 'decor' || it.kind === 'clothes' || it.kind === 'shape' ? it.name : it.kind === 'layout' ? 'Rebuild: ' + it.name + ' · ' + it.yards + ' yards' : it.layout ? (here ? '' : 'Hole ' + it.hole + ': ') + it.name + ' · ' + it.yards + ' yards' : it.kind === 'build' ? 'Build the ' + it.name : it.kind === 'hire' ? 'Hire a ' + it.name : it.kind === 'tier' || it.kind === 'tourney' ? it.name : it.name + ' · Level ' + it.level);
+const whatOf = it => (it.kind === 'land' ? landWhat(it) : it.kind === 'gm' ? gmWhat(it) : it.kind === 'meet' ? 'Flip through them and pick one. Or send them home.' : it.kind === 'job' ? 'A job you assign. Move a hire with a handicap of ' + hcpText(it.max) + ' or better here. Lessons pay every morning.' : it.kind === 'post' || it.kind === 'cand' || it.kind === 'pass' || it.kind === 'move' || it.kind === 'fire' || (it.kind === 'hire' && it.done) ? crewWhat(it) : it.kind === 'clothes' ? 'Hats, shirts, glasses and more. Some you earn. The rest are sold here.' : it.kind === 'train' ? trainWhat(it) : it.kind === 'clear' ? (it.blocks ? 'In the way of the ' + cfg.economy.pads[it.blocks].name + '. Gone at once.' : 'A tidier course. Reviews like it.') : it.kind === 'design' ? (S.phase === 'after' ? 'Bunkers, trees and water. Reviews like a good looking hole. It plays a little slower.' : 'Design it after hours, when the course is empty.') : it.kind === 'layout' ? LAYOUT[it.layout] + (S.designs[it.hole] ? ' Clears your design here.' : '') + (it.locked ? ' After hours only.' : '') : it.layout ? LAYOUT[it.layout] : it.kind === 'build' ? BUILD[it.id] : it.kind === 'hire' ? WHO[it.id] : it.kind === 'tier' ? tierWhat(it) : it.kind === 'tourney' ? tourneyWhat(it) : it.kind === 'champ' ? champWhat(it) : it.kind === 'shape' ? (S.phase === 'after' ? 'Bend it, or move the tee. Par stays. Clears your design here. ' + money(cfg.shape.cost) + ' a change.' : 'Shape it after hours, when the course is empty.') : it.kind === 'decor' ? (S.phase === 'after' ? 'Flowers, benches, a fountain. Reviews like a pretty course.' : 'Decorate after hours, when the course is empty.') : WHAT[it.id]) || '';
+/* A SECOND CLUB and the manager who runs the one you leave: every number from the config */
+function landWhat(it) {
+  const C = cfg.clubs;
+  return it.done ? 'Yours. Travel there from Your clubs in the menu.' : 'A second club by the sea. It starts small, with its own cash. Opening it earns a Legacy star: green fees up ' + pc0(C.legacyFee) + ' at every club you own.';
+}
+function gmWhat(it) {
+  const U = cfg.clubs.unmanaged;
+  return it.done ? 'Runs this club while you are away. Sends ' + pc0(it.share) + ' of a usual day.'
+    : it.level ? 'Sends ' + pc0(it.share) + ' of a usual day while you are away. Next level: ' + pc0(it.next) + '. An empty desk costs some of it.'
+    : 'Runs this club while you are at the other. Sends ' + pc0(it.next) + ' of a usual day. Without one it earns ' + pc0(U.share) + ' and its rating slips.';
+}
 /* THE CHAMPIONSHIP: what the day brings and what it asks */
 const CHAMP_DAY = cfg.championship.name + ' is here. Every review counts ' + cfg.championship.weight + ' times.';
 function champWhat(it) {
@@ -835,6 +909,8 @@ const ICON = {
   shape: '<path d="M5 19c3-1 4-5 7-7s5-5 7-7" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/><circle cx="5" cy="19" r="2.2" fill="#fff"/><path d="M19 5v-3l3 1.5z" fill="#fff"/>',
   decor: '<circle cx="12" cy="9" r="3" fill="#fff"/><circle cx="7.5" cy="11" r="2.6" fill="#fff"/><circle cx="16.5" cy="11" r="2.6" fill="#fff"/><path d="M11 13h2v8h-2z" fill="#fff"/>',
   layout: '<path d="M4 8h12l-3-3M20 16H8l3 3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  land: '<path d="M3 20c3-6 6-9 9-9s6 3 9 9z" fill="#fff"/><path d="M12 11V3l6 2.5-6 2.5" fill="#ffd76a" stroke="#ffd76a" stroke-width="1.2" stroke-linejoin="round"/>',
+  gm: '<circle cx="12" cy="7.5" r="4" fill="#fff"/><path d="M4 21c0-4.6 3.6-7.5 8-7.5s8 2.9 8 7.5z" fill="#fff"/><path d="M12 14l-1.6 2 1.6 4 1.6-4z" fill="#173d25"/>',
   champ: '<path d="M7 4h10v4a5 5 0 0 1-10 0z" fill="#ffd76a"/><path d="M10 13h4l1 5H9z" fill="#ffd76a"/><rect x="7" y="18" width="10" height="3" rx="1" fill="#ffd76a"/>',
   tourney: '<path d="M7 4h10v4a5 5 0 0 1-10 0z" fill="#fff"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" fill="none" stroke="#fff" stroke-width="2"/><path d="M10 13h4l1 5H9z" fill="#fff"/><rect x="7" y="18" width="10" height="3" rx="1" fill="#fff"/>',
   post: '<path d="M11 12h2v9h-2z" fill="#fff"/><rect x="4" y="3" width="16" height="10" rx="1.6" fill="#fff"/><path d="M7.5 6.6h9M7.5 9.6h6" stroke="#173d25" stroke-width="1.7" stroke-linecap="round"/>',
@@ -852,7 +928,7 @@ function row(it, button, here) {
   /* in the book, a tile says where it is: five places can each have a sign on the gate */
   if (!here && it.place && h.textContent.indexOf(it.place) < 0) { const at = document.createElement('small'); at.textContent = it.place; h.prepend(at); }
   el.append(ico, h, button, p);
-  if (it.kind === 'up') { const pips = document.createElement('div'); pips.className = 'pips'; for (let i = 1; i <= it.max; i++) { const d = document.createElement('i'); if (i <= it.level) d.className = 'on'; pips.append(d); } el.append(pips); }
+  if (it.kind === 'up' || (it.kind === 'gm' && it.level)) { const pips = document.createElement('div'); pips.className = 'pips'; for (let i = 1; i <= it.max; i++) { const d = document.createElement('i'); if (i <= it.level) d.className = 'on'; pips.append(d); } el.append(pips); }
   return el;
 }
 function paintBook() {
@@ -860,7 +936,7 @@ function paintBook() {
   $('bookCash').textContent = money(S.cash);
   for (const it of shopList(S, ctx)) {
     const go = document.createElement('button'); go.type = 'button'; go.className = 'go' + (it.can ? ' can' : '');
-    if (it.done) { go.textContent = it.kind === 'hire' ? 'Hired' : it.kind === 'post' ? 'Posted' : it.kind === 'tier' || it.kind === 'tourney' || it.kind === 'champ' ? 'Soon' : 'Max'; go.disabled = true; }
+    if (it.done) { go.textContent = it.kind === 'hire' ? 'Hired' : it.kind === 'post' ? 'Posted' : it.kind === 'land' ? 'Yours' : it.kind === 'tier' || it.kind === 'tourney' || it.kind === 'champ' ? 'Soon' : 'Max'; go.disabled = true; }
     else { go.textContent = 'Find'; const c = document.createElement('small'); c.textContent = money(it.cost); go.append(c);
       go.addEventListener('click', () => { pin = { id: it.pid, x: it.x, y: it.y }; closeSheet('book'); }); }
     box.append(row(it, go));
@@ -898,9 +974,9 @@ function paintPlace(pid) {
       vb.addEventListener('click', () => openCrew({ mode: 'staff', role: it.id, pid }));
       box.append(row(it, vb, true)); continue; }
     const b = document.createElement('button'); b.type = 'button'; b.className = 'go' + (it.can ? ' can' : '');
-    if (it.done) { b.textContent = it.kind === 'hire' ? 'Hired' : it.kind === 'post' ? 'Posted' : it.kind === 'tier' || it.kind === 'tourney' || it.kind === 'champ' ? 'Soon' : 'Max'; b.disabled = true; }
+    if (it.done) { b.textContent = it.kind === 'hire' ? 'Hired' : it.kind === 'post' ? 'Posted' : it.kind === 'land' ? 'Yours' : it.kind === 'tier' || it.kind === 'tourney' || it.kind === 'champ' ? 'Soon' : 'Max'; b.disabled = true; }
     else {
-      b.textContent = it.kind === 'post' ? 'Post' : it.kind === 'cand' ? 'Hire' : it.kind === 'pass' ? 'Send' : it.kind === 'move' ? 'Move' : it.kind === 'fire' ? 'Let go' : it.kind === 'job' ? 'Assign' : it.kind === 'clear' ? 'Clear' : it.kind === 'build' ? 'Build' : it.kind === 'layout' ? (it.locked ? 'Tonight' : 'Rebuild') : it.kind === 'hire' ? 'Hire' : it.kind === 'tier' ? (it.locked ? 'Locked' : 'Step up') : it.kind === 'tourney' || it.kind === 'champ' ? (it.locked ? 'Soon' : 'Book') : it.kind === 'train' ? (it.locked ? 'Learning' : 'Train') : 'Level up'; const c = document.createElement('small'); c.textContent = money(it.cost); b.append(c);
+      b.textContent = it.kind === 'post' ? 'Post' : it.kind === 'cand' ? 'Hire' : it.kind === 'pass' ? 'Send' : it.kind === 'move' ? 'Move' : it.kind === 'fire' ? 'Let go' : it.kind === 'job' ? 'Assign' : it.kind === 'clear' ? 'Clear' : it.kind === 'build' ? 'Build' : it.kind === 'layout' ? (it.locked ? 'Tonight' : 'Rebuild') : it.kind === 'hire' ? 'Hire' : it.kind === 'tier' ? (it.locked ? 'Locked' : 'Step up') : it.kind === 'tourney' || it.kind === 'champ' ? (it.locked ? 'Soon' : 'Book') : it.kind === 'train' ? (it.locked ? 'Learning' : 'Train') : it.kind === 'land' ? 'Buy' : it.kind === 'gm' && !it.level ? 'Hire' : 'Level up'; const c = document.createElement('small'); c.textContent = money(it.cost); b.append(c);
       b.disabled = !it.can;
       b.addEventListener('click', () => { command(S, 'buy', it.kind, it.id); if (R) R.snapshot(S); step(S, ctx); hud(true); paintPlace(pid); const f = R && R.fresh(); if (f) peekAt(f, it.kind === 'clear'); });
     }

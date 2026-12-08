@@ -168,6 +168,7 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 #menuGrid .btn[aria-pressed="false"]::before{background:#9aa69e}
 #sndBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9h4l6-5v16l-6-5H3z'/%3E%3Cpath d='M16.5 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 #musBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6l11-2.5V16a3 3 0 1 1-2.4-2.9V7.6L11.4 9v9a3 3 0 1 1-2.4-2.9z'/%3E%3C/svg%3E")}
+#clubsBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 20c1.5-4 3.5-6 5.5-6s4 2 5.5 6z'/%3E%3Cpath d='M11 20c1.5-4 3.5-6 5.5-6s4 2 5.5 6z'/%3E%3Cpath d='M7.5 14V5l4 1.8-4 1.8M16.5 14V5l4 1.8-4 1.8' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E")}
 #recBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 3h10v5a5 5 0 0 1-10 0z'/%3E%3Cpath d='M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M10 13h4l1 5H9z'/%3E%3Crect x='7' y='18' width='10' height='3' rx='1'/%3E%3C/svg%3E")}
 #milesBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 3v18' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M6 4h12l-3 4 3 4H6z'/%3E%3C/svg%3E")}
 #backBtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12a8 8 0 1 0 2.6-5.9M4 4v4h4M12 8v4.5l3 2' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
@@ -309,6 +310,16 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 /* your course: its name and colours, in the menu */
 /* records: new ones on the day's card; the plaque and the trophy wall in the menu */
 #resRec p{margin:0 0 6px;background:var(--gold);color:#3a2600;border:2.5px solid var(--deep);border-radius:12px;padding:7px 12px;font-weight:900;box-shadow:0 3px 0 var(--deep);text-align:left}
+#clubs{margin:10px 0 0;text-align:left}
+#clubs .club{background:#fff;border:2.5px solid rgba(23,61,37,.25);border-radius:14px;padding:9px 12px;margin:0 0 8px}
+#clubs .club.here{border-color:var(--deep);box-shadow:0 3px 0 var(--deep)}
+#clubs .club b{display:block;font:17px var(--display);color:var(--deep)}
+#clubs p{margin:3px 0 0;font-size:14px;color:var(--ink2)}
+#clubs .legacy{color:var(--deep);font-weight:900;margin:0 0 8px}
+#menuGrid #clubs .btn{margin:4px 0 0;min-height:52px;flex-direction:row;font-size:17px;padding:10px 14px}
+#menuGrid #clubs .btn::before{content:none}
+#resClub p{margin:0 0 6px;background:#fff;color:var(--ink);border:2.5px solid var(--deep);border-radius:12px;padding:7px 12px;font-weight:900;box-shadow:0 3px 0 var(--deep);text-align:left}
+#resClub .btn{margin:0 0 8px}
 #recs{margin:10px 0 0;text-align:left}
 #miles{margin:10px 0 0;text-align:left}
 #miles .mile{background:#fff8e6;border:3px solid var(--deep);border-radius:14px;padding:10px 14px;margin:0 0 8px;box-shadow:0 3px 0 var(--deep)}
@@ -496,6 +507,7 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
     <div id="resScene"></div>
     <div id="resBoard"></div>
     <div id="resRec"></div>
+    <div id="resClub"></div>
     <div class="rows" id="resRows"></div>
     <h3 id="resSaidHead">What they said</h3>
     <div id="resSaid"></div>
@@ -589,6 +601,8 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
     <button class="btn small" id="signIn" type="button">Sign in</button>
     <div id="menuGrid">
     <div id="sndRow" hidden><button class="btn plain small" id="sndBtn" type="button">Sound: On</button><button class="btn plain small" id="musBtn" type="button">Music: On</button></div>
+    <button class="btn plain small" id="clubsBtn" type="button" hidden>Your clubs</button>
+    <div id="clubs" hidden></div>
     <button class="btn plain small" id="recBtn" type="button">Records</button>
     <div id="recs" hidden></div>
     <button class="btn plain small" id="milesBtn" type="button">Milestones</button>
@@ -630,6 +644,6 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=97"></script>
+<script type="module" src="main.js?v=98"></script>
 </body>
 </html>

@@ -24,7 +24,7 @@
  *
  * World x is east and y is north; three's X is x and Z is minus y. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { createLand, tiled } from './land.js?v=6';
+import { createLand, tiled } from './land.js?v=7';
 
 /* THE ART LOADS AFTER THE GAME HAS STARTED, NOT BESIDE IT. The model loader and the packs are
    1.6 MB between them. Fetched at boot they shared the line with the game's own files and pushed
@@ -235,6 +235,24 @@ export function createRenderer(canvas, map, cfg) {
     sh.fragmentShader = 'uniform float uTime;\nvarying vec2 vWater;\n' + sh.fragmentShader.replace('#include <normal_fragment_begin>',
       '#include <normal_fragment_begin>\n  vec2 wq = vWater * 1.7;\n  normal = normalize(normal + vec3(sin(wq.x + uTime * 1.3) * 0.12 + sin(wq.y * 1.6 - uTime) * 0.08, 0.0, cos(wq.y + uTime * 1.1) * 0.12 + sin(wq.x * 1.3 + uTime * 0.7) * 0.06));');
   };
+  /* THE SEA (a property with a shore, land.coast): one sheet of the same rippling glass, just under the beach, out to
+     the horizon. It has no depth offset: a pond's surface is pulled toward the eye to sit on its bed, and a sheet this
+     wide pulled the same way would lie over the land at a low angle. Made once: the shore never moves. */
+  if (land.coast) {
+    const seaMat = new THREE.MeshPhongMaterial({ color: 0x2a7fc0, specular: 0xffffff, shininess: 120, transparent: true, opacity: 0.55, depthWrite: false });
+    seaMat.onBeforeCompile = waterMat.onBeforeCompile;
+    /* only where the sea is: from the shore line out. Low ground inland is below the sheet's height and must stay dry. */
+    const E = land.bounds, FS = 420, FX = E.X0 + E.W + FS, FY = E.Y0 + E.D + FS, h = -0.2, cs = land.coast, pos = [], nor = [];
+    const quad = (ax, ay, bx, by, cx, cy, dx, dy) => { pos.push(ax, h, -ay, bx, h, -by, cx, h, -cy, ax, h, -ay, cx, h, -cy, dx, h, -dy); for (let i = 0; i < 6; i++) nor.push(0, 1, 0); };
+    /* the shore runs east along the north to the corner (its most north-easterly point), then south down the east */
+    let k = 0; for (let i = 1; i < cs.length; i++) if (cs[i].x + cs[i].y > cs[k].x + cs[k].y) k = i;
+    quad(cs[0].x - FS, cs[0].y, cs[0].x, cs[0].y, cs[0].x, FY, cs[0].x - FS, FY);
+    for (let i = 1; i < cs.length; i++) { const a = cs[i - 1], c = cs[i]; if (i <= k) quad(a.x, a.y, c.x, c.y, c.x, FY, a.x, FY); else quad(a.x, a.y, c.x, c.y, FX, c.y, FX, a.y); }
+    quad(cs[k].x, cs[k].y, FX, cs[k].y, FX, FY, cs[k].x, FY);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    seaMat.side = THREE.DoubleSide;
+    const sea = new THREE.Mesh(geo, seaMat); sea.frustumCulled = false; sea.renderOrder = 1; sea.userData.flat = true; scene.add(sea);
+  }
   let world = null, labels = null, zoom = 14, viewW = 1, viewH = 1, dpr = 1;
   const k = cfg.shot.yardsPerUnit;
 
@@ -905,6 +923,38 @@ export function createRenderer(canvas, map, cfg) {
   }
   function car(B, x, y, i) { if (place(AUTOS[i % AUTOS.length], x, y, 1.15, i % 2 ? Math.PI : 0)) return; const c = CARS[i % CARS.length]; B.box(x, y, 1.5, 2.8, 0.25, 0.6, c); B.box(x, y - 0.15, 1.3, 1.5, 0.85, 0.5, C.glass, c); }
 
+  /* THE SEASIDE (the Links, 2026-12-07): a lighthouse on the point, a footbridge over the inlet, marram grass on the
+     dunes and rocks at the water's edge. Drawn into the world like any other fixed thing. */
+  function seaside(B, O, AO, S) {
+    const hA = (x, y) => land.H(x, y), b0 = map.bounds;
+    if (map.lighthouse) { const { x, y } = map.lighthouse, h0 = hA(x, y), W0 = 0xf4f1e8, RED = 0xc8402f;
+      B.cyl(x, y, 3.1, 2.7, h0 - 0.4, 1.3, 0x8d8f93, 12);                                 // the stone base
+      for (let k = 0; k < 5; k++) B.cyl(x, y, 2.0 - k * 0.2, 1.8 - k * 0.2, h0 + 0.9 + k * 2.3, 2.3, k % 2 ? RED : W0, 12);   // the tower, banded
+      B.cyl(x, y, 1.7, 1.7, h0 + 12.4, 0.3, 0x2c3137, 12);                                // the gallery
+      B.cyl(x, y, 0.85, 0.85, h0 + 12.7, 1.5, 0xffe9a0, 10);                              // the lamp
+      B.cyl(x, y, 1.25, 0.1, h0 + 14.2, 1.3, RED, 10);                                    // the cap
+      B.box(x, y - 2.0, 0.9, 0.2, h0 + 0.9, 1.7, 0x5a3a22);                               // the door
+      AO.push(x, y - 0.6, 4.2, 0.4); }
+    if (map.bridge) { const a = map.bridge.a, c = map.bridge.b, n = 9, vx = c.x - a.x, vy = c.y - a.y, l = Math.hypot(vx, vy) || 1, nx = -vy / l, ny = vx / l, top = 0.55;
+      for (let i = 0; i <= n; i++) { const t = i / n, px = a.x + vx * t, py = a.y + vy * t, arch = Math.sin(t * Math.PI) * 0.35;
+        B.box(px, py, l / n * 0.92, 2.6, top + arch - 0.12, 0.12, 0xb07a45, 0xc48a50);                                  // the planks
+        if (i % 3 === 0) for (const sd of [-1.25, 1.25]) B.box(px + nx * sd, py + ny * sd, 0.16, 0.16, -1.2, top + arch + 2.0, 0x6b4a2e); }   // posts down to the bed
+      for (const sd of [-1.25, 1.25]) for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, px = a.x + vx * t + nx * sd, py = a.y + vy * t + ny * sd; B.box(px, py, l / n, 0.1, top + Math.sin(t * Math.PI) * 0.35 + 0.7, 0.1, 0x6b4a2e); } }
+    /* marram grass: pale tufts on the dunes, thick where the dune is high */
+    for (let i = 0; i < 2600; i++) {
+      const gx = b0.x0 + hash(i * 3 + 5011) * (b0.x1 + 12 - b0.x0), gy = map.road.y + 6 + hash(i * 3 + 5012) * (b0.y1 + 12 - map.road.y - 6), sd = land.shoreD(gx, gy);
+      if (sd < 3.5 || sd > 17 || hash(i + 5013) > 0.35 + land.H(gx, gy) * 0.5) continue;
+      const h0 = hA(gx, gy), col = [0xb9b56a, 0xa3a85c, 0xcdc47a][i % 3];
+      for (let k = 0; k < 4; k++) { const a = hash(i * 7 + k) * 6.28, r = 0.1 + hash(i + k * 5) * 0.22, hh = 0.45 + hash(i * 3 + k) * 0.5, bx = gx + Math.cos(a) * r, by = gy + Math.sin(a) * r;
+        B.tri(bx - 0.05, h0, -by, bx + 0.05, h0, -by, bx + Math.cos(a) * 0.28, h0 + hh, -(by + Math.sin(a) * 0.28), col); }
+    }
+    /* rocks where the water meets the sand, in a few clusters */
+    for (let i = 0; i < 260; i++) {
+      const gx = b0.x0 + hash(i * 3 + 6011) * (b0.x1 + 12 - b0.x0), gy = map.road.y + 6 + hash(i * 3 + 6012) * (b0.y1 + 12 - map.road.y - 6), sd = land.shoreD(gx, gy);
+      if (sd < -2.5 || sd > 1.5 || land.noise(gx / 18, gy / 18, 61) < 0.56) continue;
+      land.rock(O, gx, gy, i + 600, 0.35 + hash(i + 6013) * 0.7, true);
+    }
+  }
   /* THE GROUND'S DETAIL. Painted on the land (land.P), the soft things: the overgrown plots and the shade under every
      tree, bush and building. Built as turf (land.Turf), the crisp things: cart paths that bend, each open hole's
      semi rough, a fairway that swells and narrows with mowing stripes, the tee box, collar, sand with a lip, ponds
@@ -992,13 +1042,14 @@ export function createRenderer(canvas, map, cfg) {
     for (const m of [natural, greenMesh, waterMesh, turf]) if (m) { scene.remove(m); m.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
     natural = greenMesh = waterMesh = turf = null; pendingDetail = null;
     /* THE LAND: a level shelf under every tee, green, pad and pond, then the ground follows the hills */
-    const POND = { x: 22.5, y: 49.5, r: 5.5 }, shelves = [{ x: POND.x, y: POND.y, r: POND.r + 1.5 }];
+    /* the pond is the land's own (map.pond): a property by the sea has none */
+    const POND = map.pond === undefined ? { x: 22.5, y: 49.5, r: 5.5 } : map.pond, shelves = POND ? [{ x: POND.x, y: POND.y, r: POND.r + 1.5 }] : [], SEA = !!land.coast;
     for (const h of HOLES) { const t0 = h.line[0], g0 = h.line[h.line.length - 1]; shelves.push({ x: t0.x, y: t0.y, r: 3 }, { x: g0.x, y: g0.y, r: d.greenR + 2 }); for (const z of h.hazards || []) if (z.type === 'water') shelves.push({ x: z.x, y: z.y, r: z.r + 1 }); }
     for (const id in map.places) shelves.push({ x: map.places[id].x, y: map.places[id].y, r: 3 });
     for (const id in map.late || {}) shelves.push({ x: map.late[id].x, y: map.late[id].y, r: 5 });   // a late build sits level
     for (const o of map.obstacles || []) shelves.push({ x: o.x, y: o.y - 1.4, r: 3.2 });
     land.setShelves(shelves); land.lift();
-    const O = new land.Organic(), AO = [], WATER = [POND], BUNK = [];
+    const O = new land.Organic(), AO = [], WATER = POND ? [POND] : [], BUNK = [];
     /* PIECES. Anything an upgrade, a build or a new morning adds is a piece with a name. One seen before is drawn into the
        world; one new since the last rebuild gets a little mesh of its own and rises out of the ground (draw). */
     cartLv = L['my_cart:lv'] || 1;
@@ -1009,10 +1060,16 @@ export function createRenderer(canvas, map, cfg) {
       const nb = new Batch(), no = new land.Organic(), keep = buckets; buckets = {};
       fn(nb, no); fresh.push({ nb, no, art: buckets }); buckets = keep;
     };
-    const ntree = (x, y, i, sc, far) => { land.tree(O, x, y, i, sc, far); AO.push(x + 0.5, y - 0.4, 2.6 * (sc || 1), 0.32); };
+    const ntree = (x, y, i, sc, far) => { if (SEA && land.shoreD(x, y) < 15) return;   /* no trees on the beach or in the water */
+      land.tree(O, x, y, i, sc, far); AO.push(x + 0.5, y - 0.4, 2.6 * (sc || 1), 0.32); };
     /* the ground beyond the property, flat, under the land's edge */
     { const E = land.bounds, F = 140, c0 = 0x5c9f48, x0 = E.X0, x1 = E.X0 + E.W, y0 = E.Y0, y1 = E.Y0 + E.D;   // a frame round the land, not under it
-      B.rect((x0 + x1) / 2, y1 + F / 2, E.W + F * 2, F, 0, c0); B.rect((x0 + x1) / 2, y0 - F / 2, E.W + F * 2, F, 0, c0); B.rect(x0 - F / 2, (y0 + y1) / 2, F, E.D, 0, c0); B.rect(x1 + F / 2, (y0 + y1) / 2, F, E.D, 0, c0); }
+      B.rect((x0 + x1) / 2, y0 - F / 2, E.W + F * 2, F, 0, c0); B.rect(x0 - F / 2, (y0 + y1) / 2, F, E.D, 0, c0);
+      if (!SEA) { B.rect((x0 + x1) / 2, y1 + F / 2, E.W + F * 2, F, 0, c0); B.rect(x1 + F / 2, (y0 + y1) / 2, F, E.D, 0, c0); }
+      /* BY THE SEA: the north and the east are open water. The deep is a floor well under the surface; the surface is
+         the same glass as a pond, one sheet over the sea bed the land paints (land.js), out to the horizon. */
+      else { const deep = 0x2f79ad, FS = 420; B.rect((x0 + x1) / 2 + FS / 2, y1 + FS / 2, E.W + FS * 3, FS, -1.7, deep); B.rect(x1 + FS / 2, (y0 + y1) / 2, FS, E.D, -1.7, deep); B.rect(x0 - FS, y1 + FS / 2, FS * 2, FS, -1.7, deep); } }
+    if (SEA) seaside(B, O, AO, S);
     /* the rough is alive: clumps of longer grass, a few daisies and stones, kept off the holes, the paths' middle and the buildings */
     const nearHole = (x, y) => { for (const h of HOLES) for (let i = 1; i < h.line.length; i++) { const p0 = h.line[i - 1], p1 = h.line[i], vx = p1.x - p0.x, vy = p1.y - p0.y, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / (vx * vx + vy * vy))); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < d.fairwayHalf + 3.6) return true; } return false; };
     const blocked = (x, y) => Math.abs(x - map.clubhouse.x) < 9 && Math.abs(y - map.clubhouse.y) < 7 || Math.abs(x - 4) < 19 && Math.abs(y + 10) < 7.5 || Math.abs(x - map.entrance.x) < 3 && y < map.parking.y || Math.abs(x - map.parking.x) < 10 && Math.abs(y - map.parking.y) < 6.5 || nearHole(x, y);
@@ -1023,6 +1080,7 @@ export function createRenderer(canvas, map, cfg) {
     for (let i = 0; i < 1500; i++) {
       const gx = b.x0 + hash(i * 3 + 11) * (b.x1 - b.x0), gy = map.road.y + 4 + hash(i * 3 + 12) * (b.y1 - map.road.y - 4);
       if (blocked(gx, gy) || onSpot(gx, gy) || onWalk(gx, gy)) continue;
+      if (SEA && land.shoreD(gx, gy) < 7) continue;   // the beach is bare sand
       { let late = false; for (const k in map.late || {}) if (Math.hypot(gx - map.late[k].x, gy - map.late[k].y) < 7) late = true; if (late) continue; }
       const kind = i < 420 ? i % 9 : 3;   // the first 420 as before; the rest are long grass, and one in eight of those a few wild flowers
       if (i >= 420 && i % 8 === 0) { for (let k = 0; k < 3; k++) { const fx = gx + (hash(i + k * 7) - 0.5) * 1.2, fy = gy + (hash(i + k * 9) - 0.5) * 0.9, hh = 0.26 + hash(i + k) * 0.14;
@@ -1076,7 +1134,7 @@ export function createRenderer(canvas, map, cfg) {
     legs.push([map.waypoints.toTee[0], map.pads.cart_barn, map.snackShack], [map.waypoints.toTee[1], { x: map.puttingGreen.x - 5, y: map.puttingGreen.y - 1 }], [map.shopExit, { x: map.mowerPark.x + 2, y: map.mowerPark.y - 1 }]);
     /* (the paths are painted on the land, below, as curves) */
     /* a pond, for the look of it */
-    for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, rx = POND.x + Math.cos(a) * (POND.r + 1.1), ry = POND.y + Math.sin(a) * (POND.r + 1.1); if (i % 3) land.rock(O, rx, ry, i + 30, 0.4 + hash(i) * 0.35, true); else for (let k = 0; k < 5; k++) B.cyl(rx + (hash(i + k) - 0.5) * 1.2, ry + (hash(i + k * 3) - 0.5) * 1.2, 0.05, 0.02, 0, 1.1 + hash(k + i) * 0.6, 0x6f8a3a, 3); }
+    if (POND) for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, rx = POND.x + Math.cos(a) * (POND.r + 1.1), ry = POND.y + Math.sin(a) * (POND.r + 1.1); if (i % 3) land.rock(O, rx, ry, i + 30, 0.4 + hash(i) * 0.35, true); else for (let k = 0; k < 5; k++) B.cyl(rx + (hash(i + k) - 0.5) * 1.2, ry + (hash(i + k * 3) - 0.5) * 1.2, 0.05, 0.02, 0, 1.1 + hash(k + i) * 0.6, 0x6f8a3a, 3); }
 
     /* holes: turf for the open ones, overgrowth and rope for the rest */
     for (const h of HOLES) {
@@ -1310,7 +1368,7 @@ export function createRenderer(canvas, map, cfg) {
     const clear = (x, y, m) => { for (const h of HOLES) for (let i = 1; i < h.line.length; i++) { const p0 = h.line[i - 1], p1 = h.line[i], vx = p1.x - p0.x, vy = p1.y - p0.y, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / (vx * vx + vy * vy))); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < m) return false; } return true; };
     for (let c = 0; c < 44; c++) {
       const cx = b.x0 + 10 + hash(c * 5 + 900) * (b.x1 - b.x0 - 20), cy = map.road.y + 14 + hash(c * 5 + 901) * (b.y1 - map.road.y - 24);
-      if (!clear(cx, cy, d.fairwayHalf + 9) || cx > -36 && cx < 46 && cy > -52 && cy < 26 || Math.hypot(cx - POND.x, cy - POND.y) < 12) continue;
+      if (!clear(cx, cy, d.fairwayHalf + 9) || cx > -36 && cx < 46 && cy > -52 && cy < 26 || (POND && Math.hypot(cx - POND.x, cy - POND.y) < 12) || (SEA && land.shoreD(cx, cy) < 16)) continue;
       const n = 3 + Math.floor(hash(c + 77) * 4);
       for (let k = 0; k < n; k++) { const tx = cx + (hash(c * 9 + k) - 0.5) * 9, ty = cy + (hash(c * 9 + k + 40) - 0.5) * 7; if (clear(tx, ty, d.fairwayHalf + 5) && !nearLate(tx, ty)) ntree(tx, ty, c * 11 + k + 1000, 0.85 + hash(k + c) * 0.4); }
       for (let k = 0; k < 3; k++) { const tx = cx + (hash(c * 4 + k + 5) - 0.5) * 12, ty = cy + (hash(c * 4 + k + 9) - 0.5) * 9; if (clear(tx, ty, d.fairwayHalf + 4)) { land.bush(O, tx, ty, c + k, 0.7 + hash(c + k) * 0.5); AO.push(tx, ty, 1.5, 0.22); } }
@@ -1338,7 +1396,7 @@ export function createRenderer(canvas, map, cfg) {
       const offGolf = (x, y) => { for (const h of HOLES) { if (!S.open.includes(h.ord)) continue; const t0 = h.line[0], g0 = h.line[h.line.length - 1]; if (Math.hypot(x - t0.x, y - t0.y) < 4.6 || Math.hypot(x - g0.x, y - g0.y) < d.greenR + 2.2) return false;
         for (let i = 1; i < h.line.length; i++) { const p0 = h.line[i - 1], p1 = h.line[i], vx = p1.x - p0.x, vy = p1.y - p0.y, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / (vx * vx + vy * vy))); if (Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t) < d.fairwayHalf + 1.4) return false; }
         for (const z of h.hazards || []) if (Math.hypot(x - z.x, y - z.y) < (z.r || 2) + 1.2) return false; } return true; };
-      const offLate = (x, y) => { for (const k in map.late || {}) if (Math.hypot(x - map.late[k].x, y - map.late[k].y) < 6.5) return false; for (const o of map.obstacles || []) if (Math.hypot(x - o.x, y - o.y) < 3) return false; return Math.hypot(x - POND.x, y - POND.y) > POND.r + 1.5; };
+      const offLate = (x, y) => { for (const k in map.late || {}) if (Math.hypot(x - map.late[k].x, y - map.late[k].y) < 6.5) return false; for (const o of map.obstacles || []) if (Math.hypot(x - o.x, y - o.y) < 3) return false; if (SEA && land.shoreD(x, y) < 6) return false; return !POND || Math.hypot(x - POND.x, y - POND.y) > POND.r + 1.5; };
       const nTrees = AO.length, offTree = (x, y) => { for (let i = 0; i < nTrees; i += 4) if (AO[i + 2] >= 2 && Math.hypot(x - AO[i] + 0.5, y - AO[i + 1] - 0.4) < 1.9) return false; return true; };   // every tree planted above has a shadow in AO
       const free = (x, y, r) => !paved(x, y) && !onSpot(x, y) && offGolf(x, y) && offLate(x, y) && offPath(x, y, r) && offTree(x, y);
       const taken = [], room = (x, y, r) => { for (let i = 0; i < taken.length; i += 2) if (Math.hypot(x - taken[i], y - taken[i + 1]) < r) return false; return true; };

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { FILED, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf, candidates, crewFx, crewOf, skillOf, lessonsOf, canTeach, hcpText, champCost, perksOf, teamOf } from '../sim.js';
+import { FILED, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf, candidates, crewFx, crewOf, skillOf, lessonsOf, canTeach, hcpText, champCost, perksOf, teamOf, landMap, staffingOf, gmShare, gmCost, clubsOf, hereAfter } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -904,7 +904,8 @@ test('obstacles: one on a plot blocks the build until it is cleared; one in the 
   assert.ok(!goalOf(startShift(Object.assign(JSON.parse(JSON.stringify(next)), { cash: 0 }), CONFIG, MAP), makeCtx(next, CONFIG, MAP)).text.includes('Thick brush'));
 });
 
-test('the walks: no path crosses another hole, and every walk a group takes keeps to them (the owner, 2026-11-30)', () => {
+/* held on every property: the Home Club and the Links (2026-12-07) */
+function walks(MAP) {
   const segD = (p, a, b) => { const vx = b.x - a.x, vy = b.y - a.y, t = Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / (vx * vx + vy * vy || 1))); return Math.hypot(p.x - a.x - vx * t, p.y - a.y - vy * t); };
   for (const key of ['classic', 'short', 'signature']) {
     const layouts = { 4: key, 5: key, 6: key }, built = holesOf(MAP, layouts), route = buildRoute(MAP, built.map(h => h.ord), built), net = pathNet(MAP, route);
@@ -955,6 +956,16 @@ test('the walks: no path crosses another hole, and every walk a group takes keep
       }
     }
   }
+}
+test('the walks: no path crosses another hole, and every walk a group takes keeps to them (the owner, 2026-11-30)', () => walks(MAP));
+test('the walks at the Links: the same rules on the second property (the owner, 2026-12-07)', () => {
+  const L = MAP.lands.links;
+  assert.equal(L.holes.length, 18); assert.deepEqual(L.holes.map(h => h.par), MAP.holes.map(h => h.par), 'the same pars by number: the row keeps one set');
+  assert.deepEqual(L.openAtStart, MAP.openAtStart);
+  for (const h of L.holes) for (const p of h.line) assert.ok(p.x > L.bounds.x0 && p.x < L.bounds.x1 && p.y > L.road.y + 6 && p.y < L.bounds.y1, 'hole ' + h.ord + ' is on the property');
+  /* tees 1, 4 and 10 start groups, so each is beside the clubhouse */
+  for (const o of [1, 4, 10]) assert.ok(Math.hypot(L.holes[o - 1].line[0].x - L.clubhouse.x, L.holes[o - 1].line[0].y - L.clubhouse.y) < 50, 'tee ' + o);
+  walks(L);
 });
 
 test('your regulars: a stranger first, a name after the round, a regular only after a few visits (the owner, 2026-12-01)', () => {
@@ -1154,7 +1165,7 @@ test('records: kept with the course day by day, and trophies earned from them', 
   const got = trophiesOf(R, 12, CONFIG);
   assert.ok(got.includes('days10') && !got.includes('days50'));
   assert.equal(got.includes('first_win'), wins > 0);
-  assert.deepEqual(recordsOf({ cash: -5, rounds: '12', low: { 6: 20, 99: 3, x: 4 }, stars: 9 }), { low: { 6: 20 }, cash: 0, rounds: 12, golfers: 0, aces: 0, wins: 0, streak: 0, best: 0, tourneys: 0, champs: 0, seasons: 0, coty: 0, stars: 0 });
+  assert.deepEqual(recordsOf({ cash: -5, rounds: '12', low: { 6: 20, 99: 3, x: 4 }, stars: 9 }), { low: { 6: 20 }, cash: 0, rounds: 12, golfers: 0, aces: 0, wins: 0, streak: 0, best: 0, tourneys: 0, champs: 0, seasons: 0, coty: 0, tour: 0, stars: 0 });
 });
 
 test('every player command is filed: a day with decor, a name, colors and a shaped hole replays to the same result', () => {
@@ -1584,4 +1595,82 @@ test('the goal line at the end of the day says who is still out and how far they
     assert.ok(!/finishing/.test(g.text));
   }
   assert.ok(seen > 0, 'the day never reached its last groups');
+});
+
+test('two clubs: land after a won Tour season, a General Manager, travel, and what the other club does each day (the owner, 2026-12-07)', () => {
+  const C = CONFIG.clubs, at = MAP.places.clubhouse, LINKS = MAP.lands.links;
+  const night = (c, each) => { const S = startShift(c, CONFIG, MAP), ctx = makeCtx(c, CONFIG, MAP); S.player.x = at.x; S.player.y = at.y; if (each) each(S, ctx);
+    command(S, 'end'); while (!S.done) { if (S.phase !== 'after') S.phase = 'after'; step(S, ctx); } return { S, ctx, end: endShift(S, ctx, c) }; };
+  const c = newCourse(CONFIG, MAP, 21);
+  c.tier = 'tour'; c.shiftsFiled = 300; c.days = 300; c.cash = 5000000; c.stars = 4.8; c.take = 20000;
+  for (const h of c.holes) { h.open = true; c.unlocks['hole_' + h.ord] = 'done'; }
+  assert.equal(c.land, 'home'); assert.equal(landMap(MAP, c), MAP); assert.equal(landMap(MAP, { land: 'links' }), LINKS);
+  /* the land is not for sale before a Tour season is won, and travel does nothing with one club */
+  let S = startShift(c, CONFIG, MAP), ctx = makeCtx(c, CONFIG, MAP);
+  const row = (S, ctx, kind) => placeCard(S, ctx, 'clubhouse').items.find(i => i.kind === kind);
+  assert.ok(!row(S, ctx, 'land') && !row(S, ctx, 'gm'));
+  command(S, 'travel', 1); step(S, ctx); assert.equal(S.travel, false);
+  /* won: buy the land, hire a manager, a level at a time and dearer each time */
+  c.records = recordsOf({ ...c.records, tour: C.needTour });
+  let log;
+  const bought = night(c, (S, ctx) => {
+    const land = row(S, ctx, 'land');
+    assert.ok(land.can && land.cost === C.landCost); assert.ok(!row(S, ctx, 'gm'), 'no manager to hire with one club');
+    const cash = S.cash; command(S, 'buy', 'land', 'links'); step(S, ctx);
+    assert.equal(S.cash, cash - C.landCost); assert.ok(row(S, ctx, 'land').done);
+    const gm = row(S, ctx, 'gm'); assert.ok(gm.can && gm.cost === C.gm.cost && gm.level === 0);
+    command(S, 'buy', 'gm', 'gm'); step(S, ctx); command(S, 'buy', 'gm', 'gm'); step(S, ctx);
+    assert.equal(S.gm, 2); assert.equal(S.cash, cash - C.landCost - gmCost(CONFIG, 0) - gmCost(CONFIG, 1)); assert.ok(gmCost(CONFIG, 1) > gmCost(CONFIG, 0));
+    command(S, 'travel', 1); step(S, ctx); assert.equal(S.travel, true); log = S.log;
+  });
+  const r = bought.end.result, links = bought.end.course;
+  assert.equal(r.opened2, 'links'); assert.equal(r.travel, 'links');
+  { const h = hereAfter(bought.end); assert.equal(h.land, 'home'); assert.equal(h.cash, bought.end.course.away.cash); assert.equal(h.shiftsFiled, c.shiftsFiled + 1); assert.ok(!h.away); assert.equal(hereAfter({ result: {}, course: c }), c); }
+  assert.equal(links.land, 'links'); assert.equal(links.away.land, 'home'); assert.equal(links.legacy, 1);
+  assert.equal(links.away.gm, 2); assert.equal(links.gm, 0); assert.equal(links.days, 0);
+  assert.equal(links.shiftsFiled, c.shiftsFiled + 1); assert.equal(links.seed, c.seed); assert.equal(links.records.tour, C.needTour);
+  assert.ok(links.cash < 100000 && links.away.cash > 1000000, 'each club has its own cash');
+  assert.equal(links.holes.filter(h => h.open).length, newCourse(CONFIG, LINKS, 21).holes.filter(h => h.open).length);
+  for (const k of ['away', 'legacy', 'records', 'shiftsFiled', 'seed']) assert.ok(!(k in links.away), k + ' is not kept twice');
+  assert.ok(FILED.includes('travel') && log.some(e => e[1] === 'travel'));
+  assert.deepEqual(clubsOf(links, CONFIG).map(x => [x.land, x.here]), [['links', true], ['home', false]]);
+  /* a day at the Links, played on its own map: the managed Home Club sends its share */
+  const fill = staffingOf(links.away, CONFIG), T = links.away.take;
+  assert.equal(T, Math.round(20000 * (1 - C.takeBlend) + r.cash * C.takeBlend), 'the usual day is a running average');
+  const day = play(clone(links)), d = day.end.result;
+  assert.equal(day.ctx.map, LINKS); assert.equal(d.stuck + d.cutOff, 0);
+  assert.equal(d.away.land, 'home'); assert.ok(d.away.managed);
+  assert.equal(d.away.income, Math.round(T * gmShare(CONFIG, 2) * fill));
+  assert.equal(day.end.course.away.take, links.away.take, 'a managed club keeps its usual day');
+  assert.equal(day.end.course.away.stars, links.away.stars);
+  assert.equal(day.end.course.days, 1); assert.equal(day.end.course.take, d.cash);
+  assert.equal(replay(clone(links), clone(day.S.log), CONFIG, MAP).result.checksum, d.checksum, 'and at the Links');
+  /* the Legacy star lifts green fees at every club */
+  { const one = startShift(links, CONFIG, MAP), cx = makeCtx(links, CONFIG, MAP), none = clone(links); none.legacy = 0;
+    const zero = startShift(none, CONFIG, MAP), cz = makeCtx(none, CONFIG, MAP);
+    assert.ok(Math.abs(feeOf(one, cx) / feeOf(zero, cz) - (1 + C.legacyFee)) < 0.02); }
+  /* staffing: a manager with nobody at the desks brings in nothing */
+  const full = clone(links); full.away.staff = {}; for (const role in CONFIG.economy.staff) full.away.staff[role] = 1;
+  assert.equal(staffingOf(full.away, CONFIG), 1); assert.equal(staffingOf({ ...full.away, staff: {} }, CONFIG), 0);
+  assert.equal(night(clone(full)).end.result.away.income, Math.round(T * gmShare(CONFIG, 2)));
+  /* no manager: it opens anyway, earns a small part, and slips */
+  const lone = clone(full); lone.away.gm = 0; lone.away.reviews = [5, 5, 4.5, 5];
+  const bad = night(lone).end, b = bad.result.away;
+  assert.ok(!b.managed); assert.equal(b.income, Math.round(T * C.unmanaged.share));
+  assert.equal(bad.course.away.take, Math.round(T * (1 - C.unmanaged.fade)));
+  assert.deepEqual(bad.course.away.reviews, lone.away.reviews.map(v => Math.round((v - C.unmanaged.slip) * 100) / 100));
+  /* it slips to a floor and its usual day fades to a least: a club left for a season can still be won back */
+  { let x = clone(lone); x.away.reviews = [C.unmanaged.floor + 0.01, 2, 5]; x.away.take = C.unmanaged.least + 1;
+    for (let i = 0; i < 3; i++) x = night(x).end.course;
+    assert.deepEqual(x.away.reviews.slice(0, 2), [C.unmanaged.floor, 2]); assert.equal(x.away.take, C.unmanaged.least); }
+  assert.equal(bad.course.away.stars, starsOf(bad.course.away.reviews, CONFIG)); assert.ok(b.income < night(clone(full)).end.result.away.income);
+  assert.equal(bad.course.cash, lone.cash + bad.result.cash + b.income);
+  /* and back again: the same two clubs, the other way round */
+  const back = night(clone(day.end.course), (S, ctx) => { command(S, 'travel', 1); step(S, ctx); command(S, 'travel', 0); step(S, ctx); assert.equal(S.travel, false); command(S, 'travel', 1); step(S, ctx); }).end.course;
+  assert.equal(back.land, 'home'); assert.equal(back.away.land, 'links'); assert.equal(back.gm, 2); assert.equal(back.away.days, 2); assert.equal(back.legacy, 1);
+  assert.equal(gmShare(CONFIG, 0), 0); assert.equal(gmShare(CONFIG, 1), C.gm.share[0]); assert.equal(gmShare(CONFIG, C.gm.max), C.gm.share[1]);
+  /* a save from before two clubs still loads */
+  const old = clone(c); for (const k of ['land', 'gm', 'take', 'days', 'legacy']) delete old[k];
+  const m = migrateCourse(old, CONFIG, MAP); assert.equal(m.land, 'home'); assert.equal(m.gm, 0); assert.equal(m.days, m.shiftsFiled); assert.ok(!m.away);
+  const junk = clone(links); junk.away = { land: 'links' }; assert.ok(!migrateCourse(junk, CONFIG, MAP).away);
 });

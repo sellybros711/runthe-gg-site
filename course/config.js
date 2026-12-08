@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 35,
+  version: 36,
   schema: 1,
 
   shift: {
@@ -312,6 +312,16 @@ export const CONFIG = {
     ]
   },
 
+  /* TWO CLUBS (the owner, 2026-12-07). After a won Tour season (`needTour`) the Clubhouse sells the land by the sea.
+     Opening a club earns a Legacy star: `legacyFee` more on every green fee, at every club. Each club has its own
+     cash. The club you are not at sends you part of its usual day (`take`, a running average that moves `takeBlend`
+     toward each day you run it): with a General Manager, `share` of it from level 1 to level `max`, times the part of
+     its jobs that are filled; with none, `unmanaged.share` of it, and each day its usual day fades by `fade` and
+     every review it holds slips `slip` of a star. */
+  clubs: { needTour: 1, landCost: 400000, takeBlend: 0.2, legacyFee: 0.1,
+    gm: { cost: 60000, growth: 1.6, max: 5, share: [0.5, 0.9] },
+    unmanaged: { share: 0.2, fade: 0.02, slip: 0.03, floor: 3, least: 2000 },
+    lands: { home: { name: 'The Home Club' }, links: { name: 'The Links', buy: 'Buy the land by the sea' } } },
   /* SEASONS (the owner, 2026-12-01). Every `length` days a season ends. A season whose average star rating (each day's
      close) reaches `bar` for its chapter is Course of the Year in its class and pays `prize`; one that falls short pays
      `runnerUp` of it. The bar rises with each chapter, so a bigger stage asks for a better course. */

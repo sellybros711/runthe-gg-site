@@ -343,3 +343,49 @@ test('auto save: a new course is kept at once, and the day in progress lives on 
   st.dropDay(); assert.equal(st.dayOf(), null);
   st.keepDay({ seed: 77, no: 1, tick: 5, log: [] }); st.reset(); assert.equal(st.dayOf(), null, 'a reset forgets the day too');
 });
+
+test('two clubs: the land, the manager and the move are the server\'s own replay, and both clubs come back (the owner, 2026-12-07)', async () => {
+  const db = memoryDb(), uid = 'u2c', C = CONFIG.clubs, at = MAP.places.clubhouse;
+  await handle({ method: 'GET', sub: 'state', uid, query: { seed: '44' } }, db);
+  const row = db.courses.get(uid);
+  row.state = { tier: 'tour', records: { tour: C.needTour }, reviews: [] }; row.cash = C.landCost + 500000;
+  const start = (await handle({ method: 'GET', sub: 'state', uid, query: {} }, db)).json.course;
+  assert.equal(start.land, 'home'); assert.ok(!('away' in start));
+  /* walk to the Clubhouse, buy the land, hire a manager, say you are moving, then play the day out */
+  const ctx = makeCtx(start, CONFIG, MAP), S = startShift(start, CONFIG, MAP), bot = makeBot(); let did = 0;
+  while (!S.done) {
+    const near = (S.player.x - at.x) * (S.player.x - at.x) + (S.player.y - at.y) * (S.player.y - at.y) < 2.2;
+    if (did === 0) { command(S, 'goto', at.x, at.y); did = 1; }
+    else if (did === 1 && near) { command(S, 'buy', 'land', 'links'); command(S, 'buy', 'gm', 'gm'); command(S, 'travel', 1); did = 2; }
+    else if (did === 2) bot(S, ctx);
+    step(S, ctx);
+  }
+  const end = endShift(S, ctx, start);
+  assert.equal(end.result.travel, 'links'); assert.equal(end.course.land, 'links'); assert.ok(end.course.away.gm >= 1);
+  let res = await handle({ method: 'POST', sub: 'shift', uid, body: { no: 1, v: CONFIG.version, log: S.log } }, db);
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  assert.deepEqual(res.json.course, end.course);
+  let back = (await handle({ method: 'GET', sub: 'state', uid, query: {} }, db)).json.course;
+  assert.deepEqual(back, end.course, 'the Links, with the Home Club kept whole');
+  assert.equal(db.courses.get(uid).cash, end.course.cash, 'the row is the club you are at');
+  /* a page cannot make a second club, or a manager, by saying so: only a replayed purchase does */
+  const cheat = memoryDb(); await handle({ method: 'GET', sub: 'state', uid, query: { seed: '44' } }, cheat);
+  const plain = (await handle({ method: 'GET', sub: 'state', uid, query: {} }, cheat)).json.course, p0 = play(plain);
+  res = await handle({ method: 'POST', sub: 'shift', uid, body: { no: 1, v: CONFIG.version, log: p0.log.concat([[1, 'travel', 1]]), land: 'links', gm: 9, away: end.course.away, legacy: 5 } }, cheat);
+  assert.ok(res.status !== 200 || (res.json.course.land === 'home' && !res.json.course.away && res.json.course.gm === 0 && res.json.course.legacy === 0));
+  /* a day at the Links, then home again */
+  const d = play(back);
+  assert.equal(d.end.result.away.land, 'home'); assert.ok(d.end.result.away.managed);
+  res = await handle({ method: 'POST', sub: 'shift', uid, body: { no: 2, v: CONFIG.version, log: d.log } }, db);
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  back = (await handle({ method: 'GET', sub: 'state', uid, query: {} }, db)).json.course;
+  assert.deepEqual(back, d.end.course);
+  const c2 = makeCtx(back, CONFIG, MAP), S2 = startShift(back, CONFIG, MAP), b2 = makeBot(); command(S2, 'travel', 1);
+  while (!S2.done) { b2(S2, c2); step(S2, c2); }
+  const home = endShift(S2, c2, back);
+  res = await handle({ method: 'POST', sub: 'shift', uid, body: { no: 3, v: CONFIG.version, log: S2.log } }, db);
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  back = (await handle({ method: 'GET', sub: 'state', uid, query: {} }, db)).json.course;
+  assert.deepEqual(back, home.course); assert.equal(back.land, 'home'); assert.equal(back.away.land, 'links'); assert.equal(back.away.days, 2);
+  assert.ok(JSON.stringify(db.courses.get(uid).state).length < 14000, 'two clubs fit the row');
+});

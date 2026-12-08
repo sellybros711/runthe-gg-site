@@ -88,9 +88,27 @@ export function createLand(THREE, map) {
   /* ---- the height field, kept at the ground mesh's own points (every 3 units) ---- */
   const GS = 3, GX = Math.ceil(W / GS) + 1, GY = Math.ceil(D / GS) + 1, mh = new Float32Array(GX * GY);
   /* flat ground: the clubhouse grounds, tee 1 and the starter, the range, and the road along the south */
-  const FLAT = [[-34, 44, -52, 16], [-16, 18, 12, 25], [-68, -24, -35, -6]];
+  const FLAT = [[-34, 44, -52, 16], [-16, 18, 12, 25]].concat(map.land && map.land !== 'home' && map.range ? [[map.range.x - map.range.w / 2 - 4, map.range.x + map.range.w / 2 + 4, map.range.y - map.range.d / 2 - 5, map.range.y + map.range.d / 2 + 5]] : [[-68, -24, -35, -6]]);   // the range is where the land puts it
   const roadTop = map.road.y + 7;
+  /* THE SHORE (a property by the sea has map.coast, the line where the land meets the water, west to east along the
+     north and then down the east side). shoreD is how far a point is from it: more than 0 on land, less in the sea. */
+  const coast = map.coast ? map.coast.map(p => ({ x: p[0], y: p[1] })) : null;
+  const seaPoly = coast ? coast.concat([{ x: coast[coast.length - 1].x, y: Y0 - 400 }, { x: X0 - 600, y: Y0 - 400 }, { x: X0 - 600, y: coast[0].y }]) : null;
+  function shoreD(x, y) {
+    if (!coast) return 1e6;
+    let best = 1e9, inside = false;
+    for (let i = 1; i < coast.length; i++) { const a = coast[i - 1], c = coast[i], vx = c.x - a.x, vy = c.y - a.y, t = Math.max(0, Math.min(1, ((x - a.x) * vx + (y - a.y) * vy) / (vx * vx + vy * vy || 1))), dd = Math.hypot(x - a.x - vx * t, y - a.y - vy * t); if (dd < best) best = dd; }
+    for (let i = 0, j = seaPoly.length - 1; i < seaPoly.length; j = i++) { const a = seaPoly[i], c = seaPoly[j]; if ((a.y > y) !== (c.y > y) && x < (c.x - a.x) * (y - a.y) / (c.y - a.y) + a.x) inside = !inside; }
+    return inside ? best : -best;
+  }
   function rawAt(x, y) {
+    if (coast) { const sd = shoreD(x, y);
+      if (sd <= 0) return Math.max(-1.7, sd * 0.32);                       // the sea bed falls away from the beach
+      if (sd < 26) { let wf = y < roadTop ? 1 : 1 - step(roadTop, roadTop + 6, y); for (const [x0, x1, y0, y1] of FLAT) { const dx = Math.max(x0 - x, 0, x - x1), dy = Math.max(y0 - y, 0, y - y1); wf = Math.max(wf, 1 - step(0, 9, Math.hypot(dx, dy))); }
+        /* the beach is level with the water's edge, then the dunes stand behind it, then the land is the land */
+        const dune = step(3, 8, sd) * (1 - step(11, 18, sd)) * (0.25 + vnoise(x / 6, y / 6, 7) * 1.5), inland = step(6, 26, sd);
+        const n = (vnoise(x / 36, y / 36, 1) - 0.5) * 3.6 + (vnoise(x / 16, y / 16, 2) - 0.5) * 1.4;
+        return (n * inland + dune) * (1 - wf) + 0.02; } }
     let wf = y < roadTop ? 1 : 1 - step(roadTop, roadTop + 6, y);
     for (const [x0, x1, y0, y1] of FLAT) { const dx = Math.max(x0 - x, 0, x - x1), dy = Math.max(y0 - y, 0, y - y1); wf = Math.max(wf, 1 - step(0, 9, Math.hypot(dx, dy))); }
     const edge = step(0, 14, Math.min(x - b.x0, b.x1 - x, y - b.y0, b.y1 - y));
@@ -207,9 +225,30 @@ export function createLand(THREE, map) {
     bg.setTransform(S, 0, 0, -S, -X0 * S, (Y0 + D) * S);
     /* meadow flowers and darker clumps, scattered in drifts */
     const COL = ['rgba(255,255,255,0.75)', 'rgba(255,224,102,0.8)', 'rgba(196,140,255,0.6)', 'rgba(40,90,36,0.35)', 'rgba(40,90,36,0.35)', 'rgba(40,90,36,0.35)'];
+    /* the sea bed and the beach, on a property that has a shore: blue water over sand, pale at the edge */
+    if (coast) {
+      const run = () => { bg.beginPath(); bg.moveTo(coast[0].x, coast[0].y); for (let i = 1; i < coast.length; i++) bg.lineTo(coast[i].x, coast[i].y); };
+      bg.lineJoin = 'round'; bg.lineCap = 'round';
+      bg.fillStyle = '#2f79ad'; bg.beginPath(); bg.moveTo(coast[0].x, coast[0].y); for (const q of coast) bg.lineTo(q.x, q.y);
+      bg.lineTo(X0 + W + 40, coast[coast.length - 1].y); bg.lineTo(X0 + W + 40, Y0 + D + 40); bg.lineTo(coast[0].x, Y0 + D + 40); bg.closePath(); bg.fill();
+      const sea = () => { bg.beginPath(); bg.moveTo(coast[0].x, coast[0].y); for (const q of coast) bg.lineTo(q.x, q.y);
+        bg.lineTo(X0 + W + 40, coast[coast.length - 1].y); bg.lineTo(X0 + W + 40, Y0 + D + 40); bg.lineTo(coast[0].x, Y0 + D + 40); bg.closePath(); };
+      /* the shallows, in the sea only: pale water over the sand, then the deep */
+      bg.save(); sea(); bg.clip();
+      for (const [w, a, c] of [[30, 0.35, '#7fc4d6'], [19, 0.6, '#cfe3c4']]) { bg.globalAlpha = a; bg.strokeStyle = c; bg.lineWidth = w; run(); bg.stroke(); }
+      bg.restore();
+      /* the beach: sand that thins into the grass in a soft, uneven edge */
+      for (const [w, a, c] of [[17, 0.18, '#ead9a6'], [14.5, 0.35, '#ead9a6'], [12, 1, '#ead9a6'], [4, 0.5, '#f4e8c0']]) { bg.globalAlpha = a; bg.strokeStyle = c; bg.lineWidth = w; run(); bg.stroke(); }
+      bg.globalAlpha = 0.55; bg.fillStyle = '#ead9a6';
+      for (let n = 0; n < 1400; n++) { const t = hashN(n * 3 + 811) * (coast.length - 1), i = Math.floor(t), f = t - i, a = coast[i], c = coast[i + 1], l = Math.hypot(c.x - a.x, c.y - a.y) || 1, off = 5 + hashN(n * 3 + 812) * 4.5, r = 0.5 + hashN(n * 3 + 813) * 1.3;
+        const px = a.x + (c.x - a.x) * f, py = a.y + (c.y - a.y) * f; let ox = (c.y - a.y) / l * off, oy = -(c.x - a.x) / l * off; if (shoreD(px + ox, py + oy) < 0) { ox = -ox; oy = -oy; }
+        bg.beginPath(); bg.arc(px + ox, py + oy, r, 0, 6.3); bg.fill(); }
+      bg.globalAlpha = 1;
+    }
     for (let n = 0; n < 9000; n++) {
       const x = X0 + hashN(n * 3 + 1) * W, y = Y0 + hashN(n * 3 + 2) * D, c = n % COL.length;
       if (c < 3 && vnoise(x / 14, y / 14, 31) < 0.6) continue;     // flowers grow in drifts
+      if (coast && shoreD(x, y) < 7) continue;                      // none on the sand or in the sea
       bg.fillStyle = COL[c]; bg.fillRect(x, y, c < 3 ? 0.18 : 0.45, c < 3 ? 0.18 : 0.3);
     }
   }
@@ -363,5 +402,5 @@ export function createLand(THREE, map) {
       '#include <color_fragment>\n  float gr = texture2D(grain, vGrain).r * 0.6 + texture2D(grain, vGrain * 0.23).r * 0.4;\n  diffuseColor.rgb *= 0.84 + gr * 0.32;');
   };
 
-  return { H, setShelves, lift, ground, P, Organic, Turf, turfMat, tree, bush, rock, spline, blobPts, hash: hashN, noise: vnoise, bounds: { X0, Y0, W, D } };
+  return { H, setShelves, lift, ground, P, Organic, Turf, turfMat, tree, bush, rock, spline, blobPts, hash: hashN, noise: vnoise, bounds: { X0, Y0, W, D }, shoreD, coast };
 }
