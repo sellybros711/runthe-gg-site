@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 25,
+  version: 26,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -558,6 +558,7 @@ export const CONFIG = Object.freeze({
     regular:   { n: 4, nPerNight: 0.1, from: 0, to: 360 },
     afterwork: { n: 7, nPerNight: 0.2, from: 0, to: 150, group: [2, 3] },
     party:     { n: 6, nPerNight: 0.3, from: 180, to: 390, group: [1, 3] },
+    gapS: 7,               // the least time between two parties at the door, in seconds
     seatMul: [1, 0],       // arrivals times (a + b * seats / 6). Demand already tops six stools, so more seats seat more of it
     repMul: [0.85, 0.05], // arrivals times (a + b * reputation stars)
     /* RUSHES: waves on top of the steady flow, bigger every night. `from` and `to` are minutes after 6 PM. */
@@ -581,7 +582,7 @@ export const CONFIG = Object.freeze({
 
   /* TABLE SERVICE. A patron at a table, booth or high-top waits longer,
      nurses each drink, and tips a little more for the walk. */
-  tables: { patience: 1.8, drinkS: 1.5, tip: 1.2 },
+  tables: { patience: 1.8, drinkS: 1.5, tip: 1.2, roundS: 6 },   // roundS: a tablemate this close to done drinks up and orders with the table
 
   /* VIBE. Every non-default style and every piece of decor adds vibe. Vibe
      adds a little to tips, walk-ins and patience, each up to a cap. */

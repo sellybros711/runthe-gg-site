@@ -151,6 +151,13 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
 - **A long room is looked along by dragging** (the owner, 2026-12-08: "it should be pannable ... so you can see the entire bar").
   Upright the drag is sideways, in the wide view it is up and down. It reaches both end walls, starts from a bubble as well
   as the floor, and the camera comes back to you once you walk (`pan` and `settlePan` in `render.js`).
+- **A table is one stop, and one chip** (the owner, 2026-12-08: "let the tables order all together so you don't need to take 4
+  peoples orders", and "so many buttons crowding the screen"). In the sim a visit to anyone at a table takes every order
+  there, hands over every drink on the tray that someone there is owed, settles every tab and (`bus`) clears every messy
+  seat. Tablemates nearly done drink up and order the round together (`tables.roundS`). On screen a table shows one chip:
+  a hand, the drinks owed with counts, the tabs as one sum. A stool guest ready to order shows a hand and no words, and a
+  name tag is hidden beside a bubble until the drink shows on them. Parties are spaced at the door (`arrive.gapS`).
+  Do not add a bubble a guest at a table again.
 - **No guide opens by itself.** The goal line is part of the HUD. How it works is behind the menu.
 - **The name is Run The Pub** (the owner, 2026-12-03: "I want the game to be run the pub and I don't want to
   use bar tycoon"). Never "tycoon" in its name or copy. The place is a pub in player copy; the counter is still

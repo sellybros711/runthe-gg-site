@@ -14,6 +14,8 @@ import { runNights } from '../headless.mjs';
 function playTo(S, ctx, done, bot = makeBot(), max = 30000) { while (!done(S) && S.tick < max) { bot && bot(S, ctx); step(S, ctx); } }
 /* a command takes effect on the next tick */
 function cmd(S, ctx, ...a) { command(S, ...a); step(S, ctx); }
+/* step until something is true, or for so many ticks */
+function run(S, ctx, ticks, until) { for (let i = 0; i < ticks && !until(); i++) step(S, ctx); }
 function night(bar, opts = {}) {
   const ctx = makeCtx(bar, CONFIG, MAP), S = startNight(bar, CONFIG, MAP);
   return { ctx, S };
@@ -1052,4 +1054,51 @@ test('a night left part way through comes back the same, from its commands so fa
   }
   assert.equal(resume(bar, [[5, 'goto', 1, 1], [2, 'goto', 2, 2]], 50, CONFIG), null, 'a log out of order resumed');
   assert.equal(resume(bar, [], 0, CONFIG), null);
+});
+
+test('one visit serves the table: every order taken, every drink on the tray handed over, every tab settled, the whole table cleared', () => {
+  const bar = newBar(CONFIG, 31);
+  bar.layout = { ...bar.layout, items: [{ uid: 11, id: 'table4', gx: 5, gy: 6, rot: 0 }], nextUid: 12 };
+  const ctx = makeCtx(bar, CONFIG), S = startNight(bar, CONFIG);
+  S.arrivals = [{ at: 0.1, kind: 'afterwork', n: 4 }];
+  cmd(S, ctx, 'use', 'st', 'ice'); run(S, ctx, 400, () => S.iced);
+  cmd(S, ctx, 'use', 'st', 'sign'); run(S, ctx, 400, () => S.phase === 'service');
+  run(S, ctx, 600, () => S.patrons.length === 4 && S.patrons.every(p => p.state === 'want'));
+  const tbl = ctx.seats[S.patrons[0].seat].table;
+  assert.ok(tbl && S.patrons.every(p => ctx.seats[p.seat].table === tbl), 'the four did not share a table');
+  assert.ok(S.patrons.every(p => !p.taken), 'an order was taken before the visit');
+  /* one visit: all four orders */
+  cmd(S, ctx, 'use', 'p', S.patrons[0].id); run(S, ctx, 400, () => S.patrons.some(p => p.taken));
+  assert.ok(S.patrons.every(p => p.taken), 'one visit did not take the whole table\'s orders');
+  /* their drinks on the tray: one visit hands them all over */
+  S.player.tray = S.patrons.slice(0, 3).map(p => ({ d: p.want, q: 1, short: false }));
+  const fourth = S.patrons[3];
+  cmd(S, ctx, 'use', 'p', fourth.id); run(S, ctx, 400, () => S.player.tray.length === 0);
+  assert.equal(S.player.tray.length, 0, 'the tray still holds ' + S.player.tray.length);
+  assert.equal(S.patrons.filter(p => p.state === 'drink').length, 3, 'three were not served on the one visit');
+  assert.equal(S.patrons.filter(p => p.state === 'want').length, 1, 'the one with no drink on the tray was served something');
+  /* every tab at once */
+  for (const p of S.patrons) { p.state = 'tab'; p.want = null; p.pat = 30; p.tab = 8; p.drinks = Math.max(1, p.drinks); }
+  const seats = S.patrons.map(p => p.seat), take = S.take;
+  cmd(S, ctx, 'use', 'p', S.patrons[1].id); run(S, ctx, 400, () => S.patrons.every(p => p.state !== 'tab'));
+  assert.ok(S.patrons.every(p => p.state !== 'tab'), 'a tab was left on the table');
+  assert.ok(S.take >= take + 32, 'the four tabs were not all paid');
+  /* and the table is cleared in one trip */
+  run(S, ctx, 600, () => seats.every(i => S.mess[i]));
+  assert.ok(seats.every(i => S.mess[i]), 'the seats were not left messy');
+  cmd(S, ctx, 'use', 'm', seats[2]); run(S, ctx, 400, () => !S.mess[seats[2]]);
+  assert.ok(seats.every(i => !S.mess[i]), 'one trip did not clear the whole table');
+});
+
+test('parties are spaced at the door', () => {
+  for (const [seed, night] of [[3, 1], [5, 9], [8, 20]]) {
+    const bar = { ...newBar(CONFIG, seed), night };
+    const S = startNight(bar, CONFIG), A = S.arrivals, gap = Math.min(CONFIG.arrive.gapS, CONFIG.night.serviceS * 0.8 / A.length);
+    assert.ok(A.length > 3);
+    for (let i = 1; i < A.length; i++) {
+      assert.ok(A[i].at >= A[i - 1].at, 'arrivals out of order on night ' + night);
+      if (A[i].at < CONFIG.night.serviceS * 0.97) assert.ok(A[i].at - A[i - 1].at >= gap - 0.11, 'two parties ' + (A[i].at - A[i - 1].at).toFixed(1) + ' s apart on night ' + night);
+    }
+    assert.ok(A[A.length - 1].at <= CONFIG.night.serviceS, 'a party was pushed past last call');
+  }
 });
