@@ -20,7 +20,7 @@ import { createPov } from './pov.js?v=42';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=3';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=16';
-import { ingTarget, traySize } from './sim.js?v=31';
+import { ingTarget, traySize } from './sim.js?v=32';
 
 const TAU = Math.PI * 2;
 export const C = {

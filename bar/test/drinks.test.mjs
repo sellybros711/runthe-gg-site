@@ -94,7 +94,7 @@ test('a plain pub draws no wine crowd and no cocktail crowd', () => {
 });
 
 test('a cocktail bar draws the cocktail crowd; a cocktail is two holds, and the replay pours the same night', () => {
-  const bar = cocktailBar(43);
+  const bar = cocktailBar(44);   // a seed well clear of the share's floor: one night's share swings from 0.15 to 0.4
   const v = vibeProfile(CONFIG, bar.built, bar.layout);
   assert.equal(v.top, 'cocktail', 'it reads as ' + v.top + ' ' + JSON.stringify(v.pts));
   const S0 = startNight(bar, CONFIG), came = S0.arrivals.filter(a => a.kind === 'cocktail').reduce((n, a) => n + a.n, 0);

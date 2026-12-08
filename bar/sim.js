@@ -430,6 +430,14 @@ export function startNight(barIn, cfg, mapIgnored) {
     }
   }
   S.arrivals.sort((p, q) => p.at - q.at || (p.kind < q.kind ? -1 : 1));
+  /* SPACED AT THE DOOR (the owner, 2026-12-08: "we should stagger guests more"): two parties never walk in on each other's
+     heels. Each waits `gapS` after the one before, less on a night so full that the gaps would not fit. */
+  const gap = Math.min(a.gapS, cfg.night.serviceS * 0.8 / Math.max(1, S.arrivals.length)), endAt = cfg.night.serviceS * 0.97;
+  let lastAt = -1e9;
+  for (const ar of S.arrivals) {
+    if (ar.at - lastAt < gap) ar.at = Math.min(Math.max(ar.at, endAt), Math.round((lastAt + gap) * cfg.tickHz) / cfg.tickHz);
+    lastAt = ar.at;
+  }
   S.regularNo = 0;
   return S;
 }
@@ -637,6 +645,9 @@ export function drinkFamilies(ctx) {
    they want"). A patron ready to order waves you over; what they want shows only once you (or a hire who
    works their seats) have been to take it. A regular having the same again needs no visit: the usual. */
 function orderNext(S, ctx, p) {
+  /* A TABLE ORDERS ITS ROUND TOGETHER: whoever there is nearly done drinks up and orders with you */
+  const tbl = ctx.seats[p.seat].table;
+  if (tbl) for (const q of S.patrons) if (q !== p && q.seat >= 0 && ctx.seats[q.seat].table === tbl && (q.state === 'drink' || q.state === 'rest' || q.state === 'settle') && q.t > 0 && q.t <= ctx.cfg.tables.roundS) q.t = 0;
   p.want = chooseWant(S, ctx, p);
   p.pat = p.patMax;
   p.taken = p.kind === 'regular' && p.want === p.lastDrink;
@@ -906,15 +917,29 @@ function arrive(S, ctx, task) {
     if (p.state === 'want') askTab(S, ctx, p);
     return;
   }
+  const tbl = ctx.seats[p.seat].table;
   if (waving(p)) {
     takeOrder(S, ctx, p);
     /* the tray already holds it (or a water for a sloppy one): hand it straight over */
     const sloppy = STAGE_N[stageOf(cfg, p.buzz)] >= STAGE_N.sloppy;
     if (sloppy && !isFood(cfg, p.want) ? bestOf(P.tray, 'water') >= 0 : bestOf(P.tray, p.want) >= 0) handOver(S, ctx, P, p);
+    tableToo(S, ctx, P, tbl, p);
     return;
   }
-  if (handOver(S, ctx, P, p)) return;
-  if (p.state === 'tab') { payTab(S, ctx, p, true); leave(S, ctx, p); }
+  if (!handOver(S, ctx, P, p) && p.state === 'tab') { payTab(S, ctx, p, true); leave(S, ctx, p); }
+  tableToo(S, ctx, P, tbl, p);
+}
+/* ONE VISIT SERVES THE TABLE (the owner, 2026-12-08: "let the tables order all together so you don't need to take 4 peoples
+   orders"). Everyone else there who is waving gives their order, whoever's drink is on the tray gets it, and every tab
+   waiting is settled. A stool is its own seat: nothing here applies to it. */
+function tableToo(S, ctx, P, tbl, p) {
+  if (!tbl) return;
+  for (const q of S.patrons.slice()) {
+    if (q === p || q.seat < 0 || ctx.seats[q.seat].table !== tbl) continue;
+    if (waving(q)) q.taken = true;
+    if (q.state === 'want' && q.taken && bestOf(P.tray, q.want) >= 0) handOver(S, ctx, P, q);
+    else if (q.state === 'tab') { payTab(S, ctx, q, true); leave(S, ctx, q); }
+  }
 }
 
 /* Hand something on the tray to a patron: their drink, or a water. Shared by
@@ -988,8 +1013,13 @@ export const EMPTIES = 'empties';
 function bus(S, ctx, P, i) {
   if (!S.mess[i]) return false;
   if (P.tray.length + ctx.cfg.bus.slots > traySize(ctx.cfg, S.built)) { fx(S, 'note', P.x, P.y, 'Tray is full.'); return false; }
-  S.mess[i] = 0; S.bussed++;
-  for (let k = 0; k < ctx.cfg.bus.slots; k++) P.tray.push({ d: EMPTIES, q: 0, short: false, gs: k ? [] : S.glassAt[i].splice(0) });
+  /* a table is cleared in one go: every messy seat at it, for the one trip */
+  const tbl = ctx.seats[i].table, gs = [];
+  for (let j = 0; j < ctx.seats.length; j++) {
+    if (j !== i && !(tbl && ctx.seats[j].table === tbl && S.mess[j])) continue;
+    S.mess[j] = 0; S.bussed++; gs.push(...S.glassAt[j].splice(0));
+  }
+  for (let k = 0; k < ctx.cfg.bus.slots; k++) P.tray.push({ d: EMPTIES, q: 0, short: false, gs: k ? [] : gs });
   return true;
 }
 /* THE GLASS WASHER (config `glasses`). A visit puts a clean rack back up, drops the empties in its bin, and
