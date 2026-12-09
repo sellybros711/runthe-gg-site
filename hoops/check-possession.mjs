@@ -19,6 +19,11 @@
  *   8. your moves are your position's: guards and wings cross and step back,
  *      bigs start on the block, back down, drop step, fake and shoot hooks,
  *      and the ratings decide how well each works
+ *   10. the offense plays like basketball (the owner's call, 2026-12-09): a
+ *      ball screen that frees you and rolls, a defense that answers it by
+ *      its look, teammates who space a drive and cut off the post, a shot on
+ *      the move that is a layup or a dunk, a sprint that runs out, and a
+ *      dribble move that reads the stick
  *
  *   node hoops/check-possession.mjs
  */
@@ -232,6 +237,109 @@ section('8. your moves are your position\'s');
   /* the pass goes where the stick points */
   const pt = P.start(sp('buzzer', 'pt', 'PG'));
   ok(P.passTarget(pt, [-1, 0]) !== P.passTarget(pt, [1, 0]) && pt.off[P.passTarget(pt, [-1, 0])].x < 0 && pt.off[P.passTarget(pt, [1, 0])].x > 0, 'a pass goes to the man the stick points at');
+}
+
+section('10. the offense plays like basketball');
+{
+  const sp = (kind, i, pos, look, rt) => Object.assign(spec(kind, 'of' + i, look, rt), { you: { n: 'You', rt: rt || RT, pos } });
+  const dRim = (m) => Math.hypot(m.x - P.RIM.x, m.y - P.RIM.y);
+  const gap = (st) => Math.hypot(st.def[st.on].x - st.off[0].x, st.def[st.on].y - st.off[0].y);
+  /* wait for the screen, then dribble off it (way 1) or away from it (way -1) for half a second */
+  const offScreen = (i, look, way) => {
+    const st = P.start(sp('buzzer', i, 'PG', look)); let n = 0, after = -1;
+    while (!st.end && n++ < 300) {
+      const sc = st.screen;
+      if (sc.phase === 'come') P.step(st, {}); else { if (after < 0) after = 0; P.step(st, { stick: [sc.side * way, 0.2] }); if (++after >= 36) break; }
+    }
+    return st;
+  };
+  let set = 0, rolled = 0, near = 0, sepOn = 0, sepOff = 0, m = 0;
+  for (let i = 0; i < 120; i++) {
+    const a = offScreen(i, null, 1), b = offScreen(i, null, -1);
+    if (a.events.some((e) => e.kind === 'screen')) set++;
+    if (a.end || b.end) continue;
+    m++; sepOn += gap(a); sepOff += gap(b);
+    for (let t = 0; t < 110 && !a.end; t++) P.step(a, {});
+    if (a.events.some((e) => e.kind === 'roll')) { rolled++; if (dRim(a.off[a.screen.k]) < 9) near++; }
+  }
+  console.log(`  a ball screen: set ${set} of 120; the man on you is ${(sepOn / m).toFixed(1)} ft off coming off it, ${(sepOff / m).toFixed(1)} ft going away from it; the screener rolled ${rolled} times, ${near} to the rim`);
+  ok(set >= 110, `on a set play a guard gets a ball screen (${set} of 120)`);
+  ok(sepOn / m > sepOff / m + 1.5, 'coming off the screen frees you more than going away from it');
+  ok(rolled >= 100 && near >= rolled * 0.9, `the screener rolls to the rim (${near} of ${rolled})`);
+  ok(!P.start(sp('buzzer', 0, 'C')).screen && !P.start(sp('poster', 0, 'PG')).screen, 'a big on the block and a runout get no screen');
+  /* the look answers the screen */
+  const sw = (look) => { let k = 0; for (let i = 0; i < 60; i++) { const st = offScreen(i, look, 1); if (st.on !== 0 && st.events.some((e) => e.kind === 'switch')) k++; } return k; };
+  const swS = sw('switch'), swD = sw('drop'), swN = sw(null);
+  ok(swS >= 50 && swD === 0 && swN === 0, `a switching defense switches the screen, and no other does (${swS}, ${swD}, ${swN} of 60)`);
+  let hungN = 0, hungC = 0;
+  for (let i = 0; i < 80; i++) { const a = offScreen(i, null, 1), b = offScreen(i, 'chase', 1); hungN += a.screen.hang; hungC += b.screen.hang; }
+  ok(hungN > hungC * 1.3, `a defense that chases fights over the screen quicker (hung ${(hungN / 80).toFixed(2)} s against ${(hungC / 80).toFixed(2)} s)`);
+
+  /* teammates space a drive, and nobody ends up on top of anybody */
+  let spaced = 0, moved = 0, stacked = 0;
+  for (let i = 0; i < 80; i++) {
+    const st = P.start(sp('buzzer', 'dr' + i, 'SG', LOOKS[i % 4])), side = i % 2 ? 1 : -1;
+    for (let t = 0; t < 120 && !st.end; t++) { const y = st.off[0], tx = side * 9, ty = 8, d = Math.hypot(tx - y.x, ty - y.y) || 1; P.step(st, d < 2 ? {} : { stick: [(tx - y.x) / d, (y.y - ty) / d] }); }
+    if (st.events.some((e) => e.kind === 'space')) spaced++;
+    if (st.home.some((h, k) => Math.hypot(h.x - st.set.mates[k][0], h.y - st.set.mates[k][1]) > 6 && k !== st.screen.k - 1)) moved++;
+    for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) if (Math.hypot(st.home[a].x - st.home[b].x, st.home[a].y - st.home[b].y) < 4) stacked++;
+  }
+  ok(spaced >= 70 && moved >= 60 && stacked === 0, `teammates space the floor around a drive, and no two share a spot (${spaced} drives, ${moved} moved, ${stacked} stacked)`);
+  /* a big holding it on the block gets a cutter */
+  let cuts = 0, inside = 0;
+  for (let i = 0; i < 60; i++) {
+    const st = P.start(sp('post', 'ct' + i, 'C'));
+    for (let t = 0; t < 170 && !st.end; t++) P.step(st, {});
+    if (st.events.some((e) => e.kind === 'cut') && st.cutter) { cuts++; if (dRim(st.off[st.cutter]) < 10) inside++; }
+  }
+  ok(cuts >= 55 && inside >= cuts * 0.9, `a man cuts through the lane when a big holds it on the block (${inside} of ${cuts} got inside)`);
+
+  /* a shot held on the way to the rim is a finish */
+  const drive = (rt, clear, hold, relAt) => {
+    const st = P.start(sp('buzzer', 'ga', 'SG', null, rt));
+    st.off[0].x = 0; st.off[0].y = 22; st.screen.phase = 'roll'; st.screen.rolled = true;
+    if (clear) st.def.forEach((d, k) => { d.x = -20 + k * 10; d.y = 44; });
+    let h = 0;
+    for (let t = 0; t < 200 && !st.end; t++) {
+      const d = dRim(st.off[0]);
+      if (clear) st.def.forEach((dd, k) => { dd.x = -20 + k * 10; dd.y = 44; dd.vx = dd.vy = 0; });
+      if (st.gather) { h++; P.step(st, d <= relAt ? { shoot: { rel: 0.6 } } : { hold: true }); }
+      else P.step(st, { stick: [0, 1], hold: hold && d < 12 });
+    }
+    return st;
+  };
+  const lay = drive(RT, true, true, 8), dnk = drive(Object.assign({}, RT, { fin: 88, ath: 90 }), true, true, 5), flt = drive(RT, true, true, 11.5);
+  ok(lay.end && lay.end.fin === 'layup' && lay.end.zone === 'rim' && lay.events.some((e) => e.kind === 'gather'), `Shoot held on a drive is a gather and a layup (${lay.end && (lay.end.fin || lay.end.kind)})`);
+  ok(dnk.end && dnk.end.fin === 'dunk', `with the lane clear and the legs for it, it is a dunk (${dnk.end && (dnk.end.fin || dnk.end.kind)})`);
+  ok(flt.end && flt.end.fin === 'floater' && flt.end.zone !== 'rim', `let go early, it is a floater (${flt.end && (flt.end.fin || flt.end.kind)})`);
+  const still = P.start(sp('buzzer', 'st', 'SG')); for (let t = 0; t < 20; t++) P.step(still, { hold: true });
+  ok(!still.gather && Math.hypot(still.off[0].x, still.off[0].y - 30) < 0.5, 'Shoot held standing up top is a jump shot: you do not move');
+  const T = (o) => P.answerOf(cardOf('buzzer'), { kind: 'buzzer', end: Object.assign({ kind: 'shot', who: 0, zone: 'rim', open: -0.4, rel: 0.5 }, o) }).extra.touch;
+  ok(T({ fin: 'layup' }) > T({}) && T({ zone: 'mid', fin: 'floater' }) < T({ zone: 'mid', open: 0.4 }), 'a finish on the move beats the same shot standing still, and a floater is the harder shot');
+
+  /* sprint is held, and it runs out */
+  const walk = P.start(sp('buzzer', 'sp', 'PG')), run = P.start(sp('buzzer', 'sp', 'PG'));
+  for (let t = 0; t < 50; t++) { P.step(walk, { stick: [1, 0] }); P.step(run, { stick: [1, 0], sprint: true }); }
+  const lead = run.off[0].x - walk.off[0].x, left = run.stamina;
+  for (let t = 0; t < 130 && !run.end; t++) P.step(run, { stick: [t % 40 < 30 ? -1 : 1, 0], sprint: true });
+  const spent = run.tired;
+  for (let t = 0; t < 150 && !run.end; t++) P.step(run, {});
+  ok(lead > 2 && left < 0.75 && walk.stamina === 1, `sprinting is quicker and spends the legs (${lead.toFixed(1)} ft ahead in under a second, ${(left * 100).toFixed(0)}% left)`);
+  ok(spent && !run.tired && run.stamina > 0.35, 'held too long the legs go, and a breather brings them back');
+
+  /* the dribble move reads the stick */
+  const cross = (stick, close) => {
+    const st = P.start(sp('buzzer', 'cr', 'PG'));
+    if (close) for (let t = 0; t < 14; t++) P.step(st, { stick: [0, 1] });
+    const x0 = st.off[0].x;
+    P.step(st, { stick, move: 'cross' });
+    const ev = st.events.find((e) => e.kind === 'cross');
+    for (let t = 0; t < 9 && !st.end; t++) P.step(st, { stick });
+    return { as: ev && ev.as, dx: st.off[0].x - x0 };
+  };
+  const cR = cross([1, 0]), cL = cross([-1, 0]), hz = cross([0, 0]), spn = cross([0, 1], true);
+  ok(cR.as === 'cross' && cL.as === 'cross' && cR.dx > 1.5 && cL.dx < -1.5, `a crossover is a hard step the way the stick points (${cR.dx.toFixed(1)} ft, ${cL.dx.toFixed(1)} ft)`);
+  ok(hz.as === 'hesi' && Math.abs(hz.dx) < 0.5 && spn.as === 'spin', `at rest it is a hesitation, into the man a spin (${hz.as}, ${spn.as})`);
 }
 
 section('9. quick enough for a phone');
