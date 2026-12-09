@@ -343,15 +343,24 @@ export function buildRoom(map, layout, cfg) {
      bar has in its window. A black board in a frame, OPEN in red tube and a blue tube round it. The tubes are there, cold and
      grey, when the pub is shut; flipping the sign lights them (`openSign` is the lit layer, faded in by the renderer). */
   const openArt = (lit) => canvasTex(512, 224, (g, w, h) => {
-    const tube = (col, glowCol, lw, path) => { g.lineJoin = g.lineCap = 'round'; if (lit) { g.shadowColor = glowCol; g.shadowBlur = 22; } g.strokeStyle = lit ? glowCol : '#3b3b40'; g.lineWidth = lw + (lit ? 6 : 0); path(); if (lit) { g.shadowBlur = 0; g.strokeStyle = col; g.lineWidth = lw * 0.45; path(); } };
+    const tube = (col, glowCol, lw, path) => { g.lineJoin = g.lineCap = 'round'; if (lit) { g.shadowColor = glowCol; g.shadowBlur = 5; } g.strokeStyle = lit ? glowCol : '#3b3b40'; g.lineWidth = lw + (lit ? 6 : 0); path(); if (lit) { g.shadowBlur = 0; g.strokeStyle = col; g.lineWidth = lw * 0.45; path(); } };
     if (!lit) { g.fillStyle = '#0b0b0d'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2a2a2e'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10); }
-    tube('#e6f6ff', '#2f8dff', 12, () => { g.beginPath(); g.roundRect(22, 22, w - 44, h - 44, 44); g.stroke(); });
-    g.font = '900 118px "Arial Rounded MT Bold", "Helvetica Rounded", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    /* the letters are solid light, not outlines: at the size they are seen an outline closes up */
-    if (lit) { g.shadowColor = '#ff3b2f'; g.shadowBlur = 26; } g.fillStyle = lit ? '#ff5548' : '#3b3b40'; g.fillText('OPEN', w / 2, h / 2 + 8); if (lit) { g.shadowBlur = 0; g.fillStyle = '#ffd9d2'; g.globalAlpha = 0.5; g.fillText('OPEN', w / 2, h / 2 + 8); g.globalAlpha = 1; }
+    tube('#5aa2ff', '#1f5cff', 12, () => { g.beginPath(); g.roundRect(22, 22, w - 44, h - 44, 44); g.stroke(); });
+    /* the letters are bent tube, one line each, the way a real neon OPEN is made (the owner's reference photos, 2026-12-09):
+       red glass on a black board with a blue tube round it. No font: a font's outline closes up at this size. */
+    const T = 56, Bt = 170, M = (T + Bt) / 2, X = [72, 172, 272, 366];
+    tube('#ff8a5c', '#ff2a12', 13, () => {
+      g.beginPath();
+      g.ellipse(X[0] + 37, M, 37, (Bt - T) / 2, 0, 0, Math.PI * 2);
+      g.moveTo(X[1], Bt); g.lineTo(X[1], T); g.lineTo(X[1] + 40, T); g.bezierCurveTo(X[1] + 84, T, X[1] + 84, M + 4, X[1] + 40, M + 4); g.lineTo(X[1], M + 4);
+      g.moveTo(X[2] + 68, T); g.lineTo(X[2], T); g.lineTo(X[2], Bt); g.lineTo(X[2] + 68, Bt); g.moveTo(X[2], M); g.lineTo(X[2] + 54, M);
+      g.moveTo(X[3], Bt); g.lineTo(X[3], T); g.lineTo(X[3] + 72, Bt); g.lineTo(X[3] + 72, T);
+      g.stroke();
+    });
   });
   const openG = hang(W(map.doorIn[0]), 2.95, Zof(-0.05));
-  const openBoard = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.76, 0.05), [0, 0, 0, 0, 1, 1].map(k => k ? new THREE.MeshStandardMaterial({ map: openArt(false), roughness: 0.5 }) : new THREE.MeshStandardMaterial({ color: 0x0b0b0d, roughness: 0.6 })));
+  const openBoard = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.76, 0.05), /* unlit on purpose: a shiny black board picks up the studio's reflections and goes grey */
+    [0, 0, 0, 0, 1, 1].map(k => k ? new THREE.MeshBasicMaterial({ map: openArt(false) }) : new THREE.MeshBasicMaterial({ color: 0x0b0b0d })));
   openG.add(openBoard);
   for (const dx of [-0.55, 0.55]) { const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.16, 6), iron); ch.position.set(dx, 0.46, 0); openG.add(ch); }
   out.openSign = new THREE.Group();
