@@ -73,7 +73,8 @@ const seeds = {};
 for (const g of pool.games) for (const t of [g.home, g.away]) if (t && t.abbr && t.rank) seeds[t.abbr] = t.rank;
 ok('twelve teams, each seeded as the Playoff board ranks it',
   Object.keys(B.teams).length === 12 && Object.entries(B.teams).every(([a, t]) => seeds[a] === t.seed));
-ok('the lock is the Playoff board\'s lock', Date.parse(pool.locks_at) === Date.parse(B.locks_at));
+ok('the lock is 7pm ET, an hour before the first kickoff (the owner, 2026-12-09)',
+  Date.parse(pool.locks_at) - Date.parse(B.locks_at) === 3600000, `${B.locks_at} / ${pool.locks_at}`);
 const leaves = B.slots.flatMap((s) => [s.a, s.b]).filter((x) => !B.slots.some((s) => s.slot === x));
 ok('every team enters the bracket exactly once', leaves.length === 12 && new Set(leaves).size === 12
   && leaves.every((a) => B.teams[a]));
@@ -228,7 +229,9 @@ console.log('\nOPEN, A MEMBER');
   const pg = h.pg;
   ok('a member who entered sees their bracket from the server', await pg.locator('button.pick').count() === 11
     && await pg.inputValue('#tb') === '44');
-  ok('  and is told it is in', /Your bracket is in/.test(await txt(pg, 'msg-say')));
+  ok('  and is told it is in, and when it locks, in Eastern time',
+    /Your bracket is in\. Change it as much as you like until \w{3} \d{1,2}(:\d\d)?[ap]m ET\./.test(await txt(pg, 'msg-say')), await txt(pg, 'msg-say'));
+  ok('  the rules say the same time', /^\w{3} \d{1,2}(:\d\d)?[ap]m ET$/.test(await txt(pg, 'lock-when')), await txt(pg, 'lock-when'));
   await tap(pg, 'F', 'UTAH'); await pg.click('#go'); await pg.waitForTimeout(400);
   ok('a refusal is shown in the server\'s words', (await txt(pg, 'err')) === 'Brackets are locked.');
   await pg.close();

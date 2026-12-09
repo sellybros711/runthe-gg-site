@@ -6260,7 +6260,7 @@ function ensureBracketDoor(){
   const ms=Date.parse(cfbBrk.locks_at)-Date.now();
   const h=Math.floor(ms/3600000), d=Math.floor(h/24);
   const left=!(ms>0)?null:d>=1?d+'d '+(h%24)+'h':h>=1?h+'h '+Math.floor(ms%3600000/60000)+'m':Math.max(1,Math.floor(ms/60000))+'m';
-  const sub=phase==='open'?(inn?'Your bracket is in. Change it until kickoff.'
+  const sub=phase==='open'?(inn?'Your bracket is in. You can change it until it locks.'
       :'Pick the Playoff. Locks in '+left+'. Best bracket wins a year of Pro.')
     :(inn?'Brackets are locked. See where yours stands.':'Brackets are locked. Follow the standings.');
   cfbBrkDoor.innerHTML=CFB_CREST.replace('hp-ico','')

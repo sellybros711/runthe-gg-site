@@ -11,7 +11,8 @@
 --             the title game. Four, four, two and one games, so 4 + 8 + 8 + 8 = 28 at most.
 --   TIES      the title game's combined score, closest guess wins. Still level: whoever
 --             sent their bracket first (its last change).
---   LOCK      the whole bracket at the first kickoff. Edit freely until then.
+--   LOCK      the whole bracket at 7pm ET on the first game's day, an hour before the first
+--             kickoff (the owner, 2026-12-09). Edit freely until then.
 --   PRIZE     365 days of `cfb_premium`. A lifetime unlock is never touched: that winner
 --             keeps the title and the sheet says Pro is already theirs.
 --
@@ -465,7 +466,7 @@ create trigger cfb_bracket_settle_on_final
 -- 4/5/12 and 2/7/10 against 3/6/11. cfb/data/bracket/bracket_2026.json is the same bracket
 -- for the page, and test_bracket_challenge.mjs holds the two to each other.
 insert into public.cfb_bracket_seasons (season, locks_at, slots, games, title_game)
-values (2026, '2026-12-19T01:00:00Z',
+values (2026, '2026-12-19T00:00:00Z',
   '[
     {"slot":"R1-8v9",  "round":1, "a":"BYU",  "b":"IU"},
     {"slot":"R1-7v10", "round":1, "a":"MIA",  "b":"TTU"},
@@ -483,6 +484,6 @@ values (2026, '2026-12-19T01:00:00Z',
     "401874299":2,"401874320":2,"401874342":2,"401874321":2,
     "401874300":3,"401874301":3,"401874322":4}'::jsonb,
   '401874322')
-on conflict (season) do nothing;
+on conflict (season) do update set locks_at = excluded.locks_at;
 
 commit;

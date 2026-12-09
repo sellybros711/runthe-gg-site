@@ -119,7 +119,8 @@ run against a scratch Postgres; the order of files each needs is in the matching
 **The CFP Bracket Challenge** (`/cfb/bracket/`, the owner's call, 2026-12-08)
 
 - **The server holds every rule** (`supabase/197_cfb_bracket.sql`). One bracket per free account
-  (`is_full_account()`), editable until `locks_at`, the first Playoff kickoff. Points 1, 2, 4, 8.
+  (`is_full_account()`), editable until `locks_at`: 7pm ET on the first game's day, an hour before
+  kickoff (the owner, 2026-12-09). Copy reads the time off the file, never typed. Points 1, 2, 4, 8.
   Ties go to the closer title game total, then the earlier bracket.
 - **Graded by round, never by bowl.** A pick is right once its team won a game of that round,
   dead once it lost any game. The rows come from `cfb_fantasy_games` week 100, which the live job

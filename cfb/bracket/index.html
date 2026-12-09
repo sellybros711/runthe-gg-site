@@ -216,7 +216,7 @@ window.GA_ID='G-L29P5MRWKE';
       <li>A pick counts when your team wins its game in that round. It doesn't matter which bowl it's in.</li>
       <li>Once a team loses, every later pick you made on it is dead. The Max column shows the most you can still reach.</li>
       <li>Guess the total points in the title game. It breaks a tie on points: the closest guess wins. If that's tied too, the bracket that was finished first wins.</li>
-      <li>You can change your bracket as often as you like until the first game kicks off. Then every bracket locks.</li>
+      <li>You can change your bracket as often as you like until <span id="lock-when">the lock</span>, an hour before the first game kicks off. Then every bracket locks.</li>
       <li>The standings open at the lock. You can tap anybody's row to see their picks.</li>
     </ul>
     <h2>The prize</h2>
@@ -240,7 +240,7 @@ window.GA_ID='G-L29P5MRWKE';
   'use strict';
   /* THE BRACKET CHALLENGE (the owner's call, 2026-12-08). One bracket per free account, points
    * double each round (1, 2, 4, 8), the title game's total breaks a tie, everything locks at the
-   * first kickoff, and the best bracket wins a year of College Pro. The SERVER holds every rule
+   * lock (7pm ET on the first game's day, an hour before kickoff: the owner, 2026-12-09), and the best bracket wins a year of College Pro. The SERVER holds every rule
    * (`supabase/197_cfb_bracket.sql`): it refuses a late or broken bracket and grades off the
    * Playoff games the College Fantasy live job writes. This page draws and asks.
    * The slots here come from `/cfb/data/bracket/bracket_<season>.json`, which
@@ -278,6 +278,15 @@ window.GA_ID='G-L29P5MRWKE';
     return a.rpc(fn, args);
   }
 
+  /* The lock, said the way an Eastern fan reads it: "Thu 7pm ET". Off the file, never typed. */
+  function lockWhen(){
+    try {
+      var d = new Date(B.locks_at), tz = 'America/New_York';
+      var day = d.toLocaleDateString('en-US', { weekday: 'short', timeZone: tz });
+      var t = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: tz }).replace(':00', '').replace(' ', '').toLowerCase();
+      return day + ' ' + t + ' ET';
+    } catch (e) { return 'the lock'; }
+  }
   var locked = function(){ return B && Date.now() >= Date.parse(B.locks_at); };
   var DRAFT = function(){ return 'cfb_bracket_draft_' + B.season; };
   var DONE = function(){ return 'cfb_bracket_' + B.season; };
@@ -443,7 +452,7 @@ window.GA_ID='G-L29P5MRWKE';
     store(DONE(), { submitted: Date.now() });
     store(DRAFT(), null);
     ga('bracket_entered', { edit: edit, champion_seed: B.teams[picks.F].seed });
-    say(edit ? 'Saved. Your changes are in.' : 'You\'re in. Change it as much as you like until kickoff.', 'good');
+    say(edit ? 'Saved. Your changes are in.' : 'You\'re in. Change it as much as you like until ' + lockWhen() + '.', 'good');
     paintAction(); refreshCount();
   }
 
@@ -471,7 +480,7 @@ window.GA_ID='G-L29P5MRWKE';
     if (!who.ready && !who.waiting) return say('Accounts aren\'t loading right now. You can fill in a bracket, but you can\'t enter it until they\'re back.', 'bad');
     if (!who.signedIn) return say('Fill in your bracket, then sign in to enter. Your picks wait on this phone while you do.');
     if (who.guest) return say('You\'re playing as a guest. Make a free account to enter. Your picks wait on this phone.');
-    if (mineIn) return say('Your bracket is in. Change it as much as you like until kickoff.', 'good');
+    if (mineIn) return say('Your bracket is in. Change it as much as you like until ' + lockWhen() + '.', 'good');
     return say('Tap a team to pick it. Your picks carry into the next round.');
   }
 
@@ -555,6 +564,7 @@ window.GA_ID='G-L29P5MRWKE';
     } catch (e) { say('The bracket didn\'t load. Refresh to try again.', 'bad'); return; }
     B.slots.forEach(function(s){ SLOT[s.slot] = s; });
     $('eyebrow').textContent = 'College Football Playoff · ' + B.season;
+    $('lock-when').textContent = lockWhen();
     var d = load(DRAFT());
     if (d && d.picks){ picks = d.picks; prune(picks); if (d.total) $('tb').value = d.total; }
     draw(); paintStats(); refreshCount();

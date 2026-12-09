@@ -1,7 +1,7 @@
 {
- "_note": "The 2026 bracket. slots and the game ids must match the cfb_bracket_seasons row in supabase/197_cfb_bracket.sql; test_bracket_challenge.mjs holds them together. A slot's game is shown for its date only: grading is by round, never by slot.",
+ "_note": "The 2026 bracket. slots and the game ids must match the cfb_bracket_seasons row in supabase/197_cfb_bracket.sql; test_bracket_challenge.mjs holds them together. A slot's game is shown for its date only: grading is by round, never by slot. The lock is 7pm ET on the first game's day, an hour before kickoff (the owner, 2026-12-09).",
  "season": 2026,
- "locks_at": "2026-12-19T01:00:00Z",
+ "locks_at": "2026-12-19T00:00:00Z",
  "title_game": "401874322",
  "points": [
   1,
