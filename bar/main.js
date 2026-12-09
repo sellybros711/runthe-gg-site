@@ -499,7 +499,7 @@ function drawOverlays() {
     else if (f.k === 'pour') bigFloat(f.text + (f.streak > 1 ? ' x' + f.streak : ''), cls, 'Tip x' + (Math.round(f.tm * 10) / 10));
     else if (f.k === 'serve' && f.tip) floatAt(x, y, 2.6, '+$' + f.tip.toFixed(2) + ' tip', f.q >= 1 ? 'good' : f.q < 0.7 ? 'bad' : '');
     else if (f.k === 'cash') { floatAt(x, y, 2.6, f.text, cls); bump(); }
-    else if (f.k === 'leveled') { const at = lvAt(f.id); if (at) floatAt(at[0], at[1], at[2], f.text + ' level ' + f.lv + '!', 'good'); sound.cash(); renderer.leveled && renderer.leveled(f.id, f.lv, at); }
+    else if (f.k === 'leveled') { const at = lvAt(f.id); if (at) floatAt(at[0], at[1], at[2], f.text + ' level ' + f.lv + '!', 'good'); sound.cash(); renderer.leveled(f.id, f.lv, at, S.layout); setTimeout(() => sound.cheer(), 800); }
     else if (f.k === 'built' || f.k === 'placed' || f.k === 'hired') { if (f.room) banner(f.text + '!'); else floatAt(x, y, 1.6, f.text + (f.k === 'hired' ? ' hired!' : ' is in!'), 'good'); }
     else if (f.k === 'styled') banner(f.text + '!');
     else if (f.k === 'story') { /* said back in the visitor's bubble */ }
@@ -716,7 +716,7 @@ function showResults() {
   $('results').classList.add('on');
 }
 $('lockBtn').addEventListener('click', () => { command(S, 'lockup'); $('results').classList.remove('on'); });
-$('buyBtn').addEventListener('click', () => { const id = $('buyBtn').dataset.id, lv = $('buyBtn').dataset.lv; if (lv) command(S, 'level', lv); else if (id) command(S, 'buy', id); });
+$('buyBtn').addEventListener('click', () => { const id = $('buyBtn').dataset.id, lv = $('buyBtn').dataset.lv; if (lv) { command(S, 'level', lv); closeCards(); /* the card gets out of the way: the upgrade is watched in the room */ } else if (id) command(S, 'buy', id); });
 $('endNight').addEventListener('click', () => { deco.close(); command(S, 'end'); });
 $('kickBtn').addEventListener('click', () => command(S, 'resolve', 'kick'));
 $('stayBtn').addEventListener('click', () => command(S, 'resolve', 'stay'));

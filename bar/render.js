@@ -79,17 +79,53 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   function dispose(g) { if (!g) return; world.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && !o.material.map) o.material.dispose(); }); }
   const known = new Set();
   let rising = null;
+  /* THE UPGRADE MOMENT (the owner, 2026-12-09: "Let's build the upgrade moment fully"). A piece that gains a level is lifted
+     out of the room: the old one shakes where it stands, goes in a puff of dust, and the new one drops in, bounces and
+     sparkles. The room is built without that piece while it plays (`buildRoom`'s `skip` and `only`). */
+  const ROOM_PIECES = new Set(['stools', 'bartop', 'taps', 'shelf', 'washer', 'door', 'lamps', 'open']);
+  const HUNG = { lamps: 2.75, open: 2.86 };
+  let moment = null, shell = '';
+  const pivot = (g, at, h) => { const piv = new THREE.Group(); piv.position.set(W(at[0]), h, Zof(at[1])); g.position.set(-W(at[0]), -h, -Zof(at[1])); piv.add(g); world.add(piv); return piv; };
+  function leveled(id, lv, at, L) {
+    if (moment) { dispose(moment.old); dispose(moment.neu); moment = null; }
+    if (!map || !at) return;
+    moment = { id, at, t0: clock, stage: 0, old: null, neu: null };
+    if (ROOM_PIECES.has(id)) {
+      const h = HUNG[id] || 0, was = buildRoom(map, L, cfg, { only: id, lv: { [id]: lv - 1 } }).group;
+      /* a long piece (the row of stools, the bar top) gets its dust and its stars along its whole length */
+      was.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(was);
+      if (isFinite(bx.min.x)) { const sx = bx.max.x - bx.min.x, sz = bx.max.z - bx.min.z, cx = (bx.min.x + bx.max.x) / 2 * K + 4, cy = 7 - (bx.min.z + bx.max.z) / 2 * K; moment.run = sx > sz ? [cx, cy, sx * K * 0.36, 0] : [cx, cy, 0, sz * K * 0.36]; }
+      moment.old = pivot(was, at, h);
+      moment.neu = pivot(buildRoom(map, L, cfg, { only: id }).group, at, h); moment.neu.visible = false;
+      lit = true;
+    }
+  }
+  const spot = (m, k) => m.run ? [m.run[0] + m.run[2] * k, m.run[1] + m.run[3] * k, m.at[2]] : m.at;
+  function playMoment() {
+    const m = moment, t = clock - m.t0, u = t - 0.5;
+    if (m.old) { const a = Math.min(1, t / 0.5); m.old.position.x = W(m.at[0]) + Math.sin(t * 70) * 0.04 * a; m.old.position.z = Zof(m.at[1]) + Math.cos(t * 55) * 0.03 * a; m.old.rotation.z = Math.sin(t * 46) * 0.012 * a; }
+    if (m.stage === 0 && u >= 0) { m.stage = 1; for (const k of [-1, 0, 1]) dust(spot(m, k)[0], spot(m, k)[1], 1.5, 6); dispose(m.old); m.old = null; if (m.neu) m.neu.visible = true; }
+    if (m.neu && u >= 0) {
+      /* a fall, then two bounces that die away, with a squash as it lands */
+      const v = u - 0.26, base = HUNG[m.id] || 0;
+      m.neu.position.y = base + (v < 0 ? 1.9 * (1 - Math.pow(u / 0.26, 2)) : Math.abs(Math.sin(v * 9)) * 0.22 * Math.exp(-v * 5));
+      m.neu.scale.y = v < 0 ? 1.04 : 1 - Math.sin(Math.min(1, v / 0.5) * Math.PI * 3) * 0.09 * Math.exp(-v * 5);
+    }
+    if (m.stage === 1 && u >= 0.26) { m.stage = 2; sparkle(m); }
+    if (t >= 1.7) m.done = true;
+  }
   function sync(L, time, settle) {
-    const sk = shellKey(L);
+    if (moment && moment.done) { dispose(moment.neu); moment = null; }
+    const sh = shellKey(L), sk = sh + JSON.stringify(L.lv || {}) + (moment && ROOM_PIECES.has(moment.id) ? moment.id : '');
     if (sk !== roomKey) {
-      const first = !roomKey; roomKey = sk;
+      const first = !roomKey, same = sh === shell; roomKey = sk; shell = sh;
       map = buildMap(L);
       dispose(room && room.group);
-      room = buildRoom(map, L, cfg); world.add(room.group); lit = true;
+      room = buildRoom(map, L, cfg, moment && ROOM_PIECES.has(moment.id) ? { skip: moment.id } : {}); world.add(room.group); lit = true;
       key.position.set(WX(map.w * 0.5 + 0.2), 8.5, WZ(6.5)); key.target.position.set(WX(Math.min(6.5, map.w * 0.4)), 0, WZ(8));
       key.distance = 14 + map.w * 1.4;
       placeUpgrades();
-      if (!first && !settle) dust(map.w / 2, 7, 3);
+      if (!first && !settle && !same) dust(map.w / 2, 7, 3);
       resize();
       pov.setStation('lager', LOOK.bartop[L.styles.bartop] || LOOK.bartop.walnut);
       povDrink = null;
@@ -291,13 +327,19 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   const starTex = canvasTex(64, 64, (g) => { g.fillStyle = '#ffe25a'; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 12 : 28, a = i / 10 * Math.PI * 2 - Math.PI / 2; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } g.closePath(); g.fill(); g.strokeStyle = '#8a5a00'; g.lineWidth = 3; g.stroke(); });
   for (let i = 0; i < 6; i++) brawl.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, color: 0xfff4e0, transparent: true, opacity: 1, depthWrite: false, toneMapped: false })));
   for (let i = 0; i < 3; i++) { const st = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, transparent: true, depthWrite: false })); st.scale.set(0.5, 0.5, 1); brawl.add(st); }
-  function dust(x, y, r) {
+  /* the sparkle on a new piece: gold stars thrown up and out from it, turning as they fade */
+  const sparks = [];
+  for (let i = 0; i < 8; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, transparent: true, depthWrite: false, depthTest: false, toneMapped: false, opacity: 0 })); m.visible = false; world.add(m); sparks.push({ m, t0: -1 }); }
+  function sparkle(m) {
+    sparks.forEach((p, i) => { const a = i / sparks.length * TAU + 0.3, at = spot(m, i / (sparks.length - 1) * 2 - 1); p.t0 = clock + (i % 3) * 0.05; p.x = W(at[0]); p.z = Zof(at[1]); p.y = Math.max(0.9, at[2] - 0.5); p.vx = Math.cos(a) * (0.8 + (i % 4) * 0.25); p.vz = Math.sin(a) * (0.8 + (i % 4) * 0.25); p.vy = 1.3 + (i % 3) * 0.5; });
+  }
+  function dust(x, y, r, n = 12) {
     let k = 0;
     for (const p of puffs) {
       if (p.t0 >= 0) continue;
-      const a = k / 12 * TAU; k++;
+      const a = k / n * TAU; k++;
       p.t0 = clock; p.x = W(x) + Math.cos(a) * r * 0.3; p.z = Zof(y) + Math.sin(a) * r * 0.3; p.vx = Math.cos(a) * r * 1.2; p.vz = Math.sin(a) * r * 1.2; p.m.visible = true;
-      if (k >= 12) break;
+      if (k >= n) break;
     }
   }
 
@@ -650,6 +692,15 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     for (const id in pads) { const pd = map.pads[id]; pads[id].position.set(W(pd.x), 0.02, Zof(pd.y)); pads[id].visible = S.phase === 'after' && !S.built[id] && !(ui && ui.decorating) && !(ui && ui.locked && ui.locked.includes(id)); if (pads[id].visible) pads[id].material.opacity = 0.75 + Math.sin(time * 3) * 0.2; }
     showGrid(!!(ui && ui.decorating && ui.grid));
     setGhost(ui && ui.ghost ? ui.ghost.it : null, ui && ui.ghost ? ui.ghost.ok : false);
+    if (moment && !moment.done) playMoment();
+    for (const p of sparks) {
+      if (p.t0 < 0) continue;
+      const t = (time - p.t0) / 0.9;
+      if (t >= 1) { p.t0 = -1; p.m.visible = false; continue; }
+      if (t < 0) continue;
+      p.m.visible = true; p.m.position.set(p.x + p.vx * t, p.y + p.vy * t - 1.6 * t * t, p.z + p.vz * t);
+      const k = Math.sin(Math.min(1, t * 4) * Math.PI / 2) * (1 - t * t) * 0.62; p.m.scale.set(k, k, 1); p.m.material.opacity = 1 - t * t; p.m.material.rotation = t * 3 + p.vx;
+    }
     for (const p of puffs) {
       if (p.t0 < 0) continue;
       const t = (time - p.t0) / 0.9;
@@ -709,7 +760,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     }
   }
   return {
-    draw, resize, project, unproject, dust,
+    draw, resize, project, unproject, dust, leveled,
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
     pov: () => povBlend,
     season: () => (street ? street.season : null),

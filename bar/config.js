@@ -824,12 +824,15 @@ export const CONFIG = Object.freeze({
      tip (all tips), tipStool and tipTable, wash (the washer runs faster), cook (the kitchen is faster). */
   upgrade: {
     max: 10, step: 0.03, round: 5,
+    /* MOSTLY PRICE (the owner, 2026-12-09: "We could lock certain things behind chapters to help with the storyline but I
+       think most things should be price"). Nine levels are bought with cash alone. Only the last, Legend, waits for the
+       story: a pub is a legend when it is an institution. */
     tiers: [
       { name: 'Worn', from: 1, chapter: 1 },
       { name: 'Fixed up', from: 2, chapter: 1 },
-      { name: 'Proper', from: 4, chapter: 2 },
-      { name: 'Fine', from: 6, chapter: 3 },
-      { name: 'Grand', from: 8, chapter: 4 },
+      { name: 'Proper', from: 4, chapter: 1 },
+      { name: 'Fine', from: 6, chapter: 1 },
+      { name: 'Grand', from: 8, chapter: 1 },
       { name: 'Legend', from: 10, chapter: 5 },
     ],
     pieces: {

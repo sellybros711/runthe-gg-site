@@ -34,13 +34,17 @@ export const LOOK = {
 
 /* ---------------------------------------------------------------- a vertex coloured batch */
 export class Batch {
-  constructor() { this.p = []; this.c = []; this.k = new THREE.Color(); this.pv = null; }
+  constructor() { this.p = []; this.c = []; this.k = new THREE.Color(); this.pv = null; this.tg = []; this.cur = null; }
+  /* what follows belongs to one piece of the pub (`CONFIG.upgrade.pieces`); no argument ends it. `part` keeps only
+     the triangles a test passes, so the room can be built without one piece, or one piece built alone. */
+  tag(t) { this.cur = t || null; return this; }
+  part(keep) { const b = new Batch(); for (let i = 0; i < this.tg.length; i++) if (keep(this.tg[i])) { for (let k = i * 9; k < i * 9 + 9; k++) { b.p.push(this.p[k]); b.c.push(this.c[k]); } b.tg.push(this.tg[i]); } return b; }
   /* draw what follows around this spot on the floor, at the world's scale; no arguments ends it */
   at(x, y) { this.pv = x == null ? null : [x, y]; return this; }
   px(x) { return this.pv ? this.pv[0] + (x - this.pv[0]) * K : x; }
   py(y) { return this.pv ? this.pv[1] + (y - this.pv[1]) * K : y; }
   quad(a, b, c, d, col) { this.tri(a, b, c, col); this.tri(a, c, d, col); }
-  tri(a, b, c, col) { this.p.push(...a, ...b, ...c); this.k.set(col); for (let i = 0; i < 3; i++) this.c.push(this.k.r, this.k.g, this.k.b); }
+  tri(a, b, c, col) { this.tg.push(this.cur); this.p.push(...a, ...b, ...c); this.k.set(col); for (let i = 0; i < 3; i++) this.c.push(this.k.r, this.k.g, this.k.b); }
   /* a box from x0..x1 and y0..y1 (sim), height h0..h1 */
   box(x0, x1, y0, y1, h0, h1, col, top) {
     const X0 = W(this.px(x0)), X1 = W(this.px(x1)), Z0 = Zof(this.py(y0)), Z1 = Zof(this.py(y1));
@@ -173,8 +177,13 @@ export function glow(color, size, opacity = 0.8) {
 const leopardTex = canvasTex(128, 128, (g, w, h) => { const r = grain(7); g.fillStyle = '#c99a4f'; g.fillRect(0, 0, w, h); for (let k = 0; k < 40; k++) { const x = r() * w, y = r() * h; g.fillStyle = '#3a2412'; g.beginPath(); g.ellipse(x, y, 6, 4, r() * 3, 0, TAU); g.fill(); g.fillStyle = '#8a5a2a'; g.beginPath(); g.ellipse(x, y, 3, 2, 0, 0, TAU); g.fill(); } });
 
 /* ---------------------------------------------------------------- the shell */
-export function buildRoom(map, layout, cfg) {
+/* `opt` is for the upgrade moment (`render.js` `leveled`): `skip` builds the room without one piece, `only` returns that
+   piece alone, and `lv` overrides a piece's level, so the old one can stand in the room while the new one is on its way. */
+export function buildRoom(map, layout, cfg, opt = {}) {
   const group = new THREE.Group();
+  const lvOf = (id) => opt.lv && opt.lv[id] != null ? opt.lv[id] : Math.max(1, (layout.lv && layout.lv[id]) | 0);
+  const keep = (t) => opt.only ? t === opt.only : !(opt.skip && t === opt.skip);
+  const padd = (id, ...os) => { for (const o of os) { o.userData.piece = id; group.add(o); } return os[0]; };
   const st = layout.styles, W8 = map.w;
   const flat = pixelSurface(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.66, metalness: 0.05 }));
   const shiny = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.95 });
@@ -206,43 +215,49 @@ export function buildRoom(map, layout, cfg) {
   /* the bar: a wooden front, a top that overhangs, a brass foot rail, the south end wrapping to the wall */
   B.box(cn.x0, cn.x1, cn.y0, cn.y1, 0, 1.02, 0x6b3f22);
   const topBatch = topMetal > 0.5 ? M : T;
-  topBatch.box(cn.x0 - 0.08, cn.x1 + 0.18, cn.y0 - 0.12, cn.y1 + 0.12, 1.02, 1.1, topCol);
+  topBatch.tag('bartop').box(cn.x0 - 0.08, cn.x1 + 0.18, cn.y0 - 0.12, cn.y1 + 0.12, 1.02, 1.1, topCol); topBatch.tag();
   for (let y = cn.y0 + 0.4; y < cn.y1; y += 0.8) B.box(cn.x1 - 0.02, cn.x1 + 0.02, y, y + 0.04, 0.1, 1.0, 0x5e3a22);
   M.box(cn.x1 + 0.22, cn.x1 + 0.27, cn.y0, cn.y1, 0.22, 0.27, 0xc99a4a);
   /* the back bar, its mirror and its bottles */
+  B.tag('shelf'); M.tag('shelf');
   B.box(0.0, 0.62, cn.y0, 13.0, 0, 0.95, 0x4a2c1c, 0x2a1a12);
   B.box(0.0, 0.32, cn.y0, 13.0, 1.4, 1.45, 0x5e3a22);
   B.box(0.0, 0.32, cn.y0, 13.0, 1.95, 2.0, 0x5e3a22);
   M.box(-0.05, 0.02, cn.y0 + 0.2, 12.8, 1.0, 2.6, 0x88939a);
+  B.tag(); M.tag();
   /* the bottles on it are your stock (bottles.js, placed by render.js): a new pub's shelves are bare */
   /* the stations: ice bin, taps, the speed rail, the sink, the register and the phone */
   B.box(1.95, 2.1, S.ice.y - 0.45, S.ice.y + 0.45, 0, 0.9, 0x9aa1a6);
   B.box(cn.x0 + 0.02, cn.x0 + 0.5, S.ice.y - 0.4, S.ice.y + 0.4, 0.98, 1.12, 0xe9f4fa, 0xf4fbff);
-  for (const id of ['tap0', 'tap1']) group.add(tapTower(cn.x0, S[id].y, new THREE.Color(cfg.drinks[S[id].drink].color), chromeMat));
-  M.box(cn.x0 + 0.06, cn.x0 + 0.3, S.tap0.y - 0.12, S.tap1.y + 0.12, 1.02, 1.11, 0x8a9298);   // the drip tray under them
+  for (const id of ['tap0', 'tap1']) padd('taps', tapTower(cn.x0, S[id].y, new THREE.Color(cfg.drinks[S[id].drink].color), chromeMat));
+  M.tag('taps').box(cn.x0 + 0.06, cn.x0 + 0.3, S.tap0.y - 0.12, S.tap1.y + 0.12, 1.02, 1.11, 0x8a9298); M.tag();   // the drip tray under them
   B.box(cn.x0 + 0.05, cn.x0 + 0.35, S.shot.y - 0.5, S.shot.y + 0.5, 0.85, 0.98, 0x5a5f64);
   /* THE GLASS WASHER under the bar at its station: a steel box with a door, and a rack on top */
+  B.tag('washer'); M.tag('washer');
   M.box(cn.x0 + 0.02, cn.x0 + 0.6, S.wash.y - 0.3, S.wash.y + 0.3, 0.98, 1.0, 0xa9b0b5);
   B.box(0.62, 1.05, S.wash.y - 0.3, S.wash.y + 0.3, 0, 0.85, 0x8a9298, 0x9aa2a8);
   M.box(0.98, 1.06, S.wash.y - 0.26, S.wash.y + 0.26, 0.5, 0.53, 0xc7ccd1);
+  B.tag(); M.tag();
   M.box(cn.x0 + 0.02, cn.x0 + 0.55, S.sink.y - 0.4, S.sink.y + 0.4, 1.0, 1.1, 0xa9b0b5);
   M.cyl(cn.x0 + 0.3, S.sink.y + 0.25, 0.025, 1.1, 1.45, 0xc7ccd1, 14);
   B.box(cn.x0 + 0.05, cn.x0 + 0.6, S.phone.y - 0.35, S.phone.y + 0.35, 1.1, 1.45, 0x2a2a2a, 0x3a3a3a);
   B.box(0.05, 0.45, S.phone.y - 0.15, S.phone.y + 0.15, 1.6, 1.85, 0x111111);
   /* stools: chrome posts; the seats are their own mesh so the vinyl can be any colour or pattern */
+  M.tag('stools');
   for (const y of map.stools) { M.cyl(map.stoolX, y, 0.05, 0, 0.72, 0xc7ccd1, 14); M.cyl(map.stoolX, y, 0.22, 0.02, 0.05, 0xc7ccd1, 20); }
+  M.tag();
   const seatGeo = new THREE.CylinderGeometry(0.26, 0.26, 0.1, 28);
   const seatMat = st.stools === 'leopard' ? new THREE.MeshStandardMaterial({ map: leopardTex, roughness: 0.6 }) : lacquer({ color: LOOK.stools[st.stools] || LOOK.stools.red, roughness: 0.4, clearcoat: 0.7 });
   const seats = new THREE.InstancedMesh(seatGeo, seatMat, map.stools.length);
   const m4 = new THREE.Matrix4();
   map.stools.forEach((y, i) => { m4.makeTranslation(W(map.stoolX), 0.77, Zof(y)); seats.setMatrixAt(i, m4); });
-  seats.castShadow = true; group.add(seats);
+  seats.castShadow = true; padd('stools', seats);
   /* the door: a frame and a mat in the cutaway south wall, and the sidewalk sign */
-  B.at(map.doorIn[0], -0.05);
+  B.at(map.doorIn[0], -0.05); B.tag('door');
   B.box(map.doorIn[0] - 0.75, map.doorIn[0] - 0.6, -0.15, 0.05, 0, 2.3, 0x3a2416);
   B.box(map.doorIn[0] + 0.6, map.doorIn[0] + 0.75, -0.15, 0.05, 0, 2.3, 0x3a2416);
   B.box(map.doorIn[0] - 0.75, map.doorIn[0] + 0.75, -0.15, 0.05, 2.3, 2.45, 0x3a2416);
-  B.at();
+  B.at(); B.tag();
   B.box(map.doorIn[0] - 0.5, map.doorIn[0] + 0.5, 0.2, 0.9, 0, 0.02, 0x2a2a2a);
   const sg = S.sign;
   B.at(sg.x, sg.y - 0.15);
@@ -264,10 +279,12 @@ export function buildRoom(map, layout, cfg) {
     }
     out.patioLight = new THREE.PointLight(0xffc27a, 6, 9, 1.4); out.patioLight.position.set(W((pb.x0 + pb.x1) / 2), 2.4, Zof(8.5)); group.add(out.patioLight);
   }
-  const bm = B.mesh(flat), mm = M.mesh(shiny);
+  const cut = (b) => opt.only || opt.skip ? b.part(keep) : b;
+  const bm = cut(B).mesh(flat), mm = cut(M).mesh(shiny);
   bm.castShadow = mm.castShadow = true; bm.receiveShadow = mm.receiveShadow = true;
+  if (opt.only) bm.userData.piece = mm.userData.piece = opt.only;
   group.add(bm, mm);
-  for (const [b, mat] of [[T, varnish], [Bt, bottleGlass]]) if (b.p.length) { const m = b.mesh(mat); m.castShadow = true; m.receiveShadow = b === T; group.add(m); }
+  for (const [b, mat] of [[T, varnish], [Bt, bottleGlass]]) if (cut(b).p.length) { const m = cut(b).mesh(mat); m.castShadow = true; m.receiveShadow = b === T; if (opt.only) m.userData.piece = opt.only; group.add(m); }
   if (G.p.length) group.add(G.mesh(new THREE.MeshBasicMaterial({ vertexColors: true })));
   /* the windows on the east wall: night outside, headlights sweeping by */
   const winMat = new THREE.MeshBasicMaterial({ color: 0x0d1c33 });
@@ -282,17 +299,17 @@ export function buildRoom(map, layout, cfg) {
   out.pendants = [];
   for (const y of map.barExt ? [3.2, 6.4, 9.4, 12.0] : [4.6, 8.0, 11.4]) {
     const L = new THREE.PointLight(0xffa860, 7, 7.5, 1.4); L.position.set(W(2.5), 2.55, Zof(y)); group.add(L);
-    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.3, 28, 1, true), shadeMat); shade.position.set(W(2.5), 2.75, Zof(y)); group.add(shade);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), bulbMat); bulb.position.set(W(2.5), 2.6, Zof(y)); group.add(bulb);
-    const g = glow(0xffb060, 1.6, 0.55); g.position.set(W(2.5), 2.5, Zof(y)); group.add(g);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.3, 28, 1, true), shadeMat); shade.position.set(W(2.5), 2.75, Zof(y)); padd('lamps', shade);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), bulbMat); bulb.position.set(W(2.5), 2.6, Zof(y)); padd('lamps', bulb);
+    const g = glow(0xffb060, 1.6, 0.55); g.position.set(W(2.5), 2.5, Zof(y)); padd('lamps', g);
     out.pendants.push(L);
   }
   /* a lamp over each bay of floor the pub has grown into, so the new room is as warm as the old one */
   for (let x = 10; x < W8; x += 4) for (const y of [4.5, 10]) {
     const L = new THREE.PointLight(0xffa860, 6, 8, 1.4); L.position.set(W(x), 2.55, Zof(y)); group.add(L);
-    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.3, 28, 1, true), shadeMat); shade.position.set(W(x), 2.75, Zof(y)); group.add(shade);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), bulbMat); bulb.position.set(W(x), 2.6, Zof(y)); group.add(bulb);
-    const g = glow(0xffb060, 1.6, 0.55); g.position.set(W(x), 2.5, Zof(y)); group.add(g);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.3, 28, 1, true), shadeMat); shade.position.set(W(x), 2.75, Zof(y)); padd('lamps', shade);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), bulbMat); bulb.position.set(W(x), 2.6, Zof(y)); padd('lamps', bulb);
+    const g = glow(0xffb060, 1.6, 0.55); g.position.set(W(x), 2.5, Zof(y)); padd('lamps', g);
   }
   /* the neon on the back wall: the bar's name, in the colour chosen */
   const nc = '#' + new THREE.Color(LOOK.neon[st.neon] || LOOK.neon.pink).getHexString();
@@ -331,8 +348,8 @@ export function buildRoom(map, layout, cfg) {
      the scene"). Turned to the camera they read well but floated like stickers. So each lies on one of the room's own axes,
      as every wall does: the name hangs out from the front wall on its bracket, the way a pub's sign hangs over the street,
      and OPEN sits square in the wall over the door. They are big enough to read at that slant. */
-  const hang = (x, y, z, turn) => { const G = new THREE.Group(); G.rotation.y = turn; G.position.set(x, y, z); group.add(G); return G; };
-  const nameG = hang(sx, 2.75, sz, Math.PI / 2);
+  const hang = (x, y, z, turn, id) => { const G = new THREE.Group(); G.rotation.y = turn; G.position.set(x, y, z); return padd(id, G); };
+  const nameG = hang(sx, 2.75, sz, Math.PI / 2, 'door');
   const sign = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.17, 0.06), [0, 0, 0, 0, 1, 1].map(k => k ? new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.6 }) : new THREE.MeshStandardMaterial({ color: 0x3a2412, roughness: 0.7 })));
   nameG.add(sign);
   const iron = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.6, roughness: 0.5 });
@@ -358,7 +375,7 @@ export function buildRoom(map, layout, cfg) {
       g.stroke();
     });
   });
-  const openG = hang(W(map.doorIn[0]), 2.86, Zof(-0.05), 0);
+  const openG = hang(W(map.doorIn[0]), 2.86, Zof(-0.05), 0, 'open');
   const openBoard = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.65, 0.06), /* unlit on purpose: a shiny black board picks up the studio's reflections and goes grey */
     [0, 0, 0, 0, 1, 1].map(k => k ? new THREE.MeshBasicMaterial({ map: openArt(false) }) : new THREE.MeshBasicMaterial({ color: 0x0b0b0d })));
   openG.add(openBoard);
@@ -369,6 +386,12 @@ export function buildRoom(map, layout, cfg) {
   /* a lamp inside the door, over where the line waits: the lamps over the bar do not reach this far */
   { const L = new THREE.PointLight(0xffb878, 5, 5.5, 1.4); L.position.set(W(map.doorIn[0] - 1.2), 2.3, Zof(0.15)); group.add(L); }
   out.openGlow = glow(0xff5a4a, 1.4, 0); out.openGlow.position.set(0, 0, 0.15); openG.add(out.openGlow);
+  out.lvOf = lvOf;
+  if (opt.only || opt.skip) {
+    const mine = group.children.filter(o => o.userData.piece === (opt.only || opt.skip));
+    if (opt.skip) for (const o of mine) group.remove(o);
+    else { const g = new THREE.Group(); for (const o of mine) if (!o.isMesh || !o.geometry.attributes.position || o.geometry.attributes.position.count) g.add(o); out.group = g; }
+  }
   return out;
 }
 
