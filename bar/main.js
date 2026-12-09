@@ -12,14 +12,14 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=31';
+import { CONFIG, GAME } from './config.js?v=32';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=16';
-import { createSnap } from './snap.js?v=25';
-import { newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood } from './sim.js?v=33';
+import { createSnap } from './snap.js?v=26';
+import { newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood } from './sim.js?v=34';
 import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
-import { makeBot } from './bot.js?v=31';
-import { createStore } from './store.js?v=25';
-import { createRenderer, wearOpts } from './render.js?v=51';
+import { makeBot } from './bot.js?v=32';
+import { createStore } from './store.js?v=26';
+import { createRenderer, wearOpts } from './render.js?v=52';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -284,10 +284,10 @@ function drawOverlays() {
     live.add(p.id);
     const o = patEl(p), stage = stageOf(CONFIG, p.buzz);
     const seat = p.seat >= 0 ? ctx.seats[p.seat] : null;
-    /* AT A TABLE the order, the drinks owed and the tabs are the table's: one chip for all of it (below), none a guest */
-    const tbl = seat && seat.table && (p.state === 'want' || p.state === 'tab') ? seat.table : 0;
+    /* AT A TABLE the order and the drinks owed are the table's: one chip for all of it (below), none a guest */
+    const tbl = seat && seat.table && p.state === 'want' ? seat.table : 0;
     if (tbl) { let T = tbls.get(tbl); if (!T) tbls.set(tbl, T = { ps: [], seat }); T.ps.push(p); }
-    const key = p.state + '|' + (p.want || '') + '|' + !!p.taken + '|' + stage + '|' + p.tab + '|' + pov + '|' + tbl;
+    const key = p.state + '|' + (p.want || '') + '|' + !!p.taken + '|' + stage + '|' + pov + '|' + tbl;
     if (key !== o.key) {
       o.key = key;
       o.bub.className = 'bub glass';
@@ -295,7 +295,6 @@ function drawOverlays() {
       if (tbl) o.bub.style.display = 'none';
       else if (p.state === 'want' && !p.taken) { o.bub.classList.add('wave', 'solo'); o.bub.setAttribute('aria-label', 'Ready to order'); o.bub.innerHTML = ICON.hand(); }
       else if (p.state === 'want') o.bub.innerHTML = drinkIcon(p.want) + '<span>' + CONFIG.drinks[p.want].name + '</span>';
-      else if (p.state === 'tab') { o.bub.classList.add('tab'); o.bub.innerHTML = ICON.cash() + '<span>Tab ' + money(p.tab) + '</span>'; }
       else if (p.state === 'trouble') { o.bub.classList.add('trouble'); o.bub.innerHTML = '<b class="bang">!</b><span>Trouble</span>'; }
       else if (p.state === 'ride' || p.state === 'cab') { o.bub.classList.add('ride'); o.bub.innerHTML = ICON.cab() + '<span>' + (p.state === 'cab' ? 'Cab coming' : 'Needs a ride') + '</span>'; }
       else o.bub.style.display = 'none';
@@ -309,16 +308,16 @@ function drawOverlays() {
     }
     if (pov) continue;
     if (p.state === 'trouble') o.bub.style.setProperty('--p', Math.max(0, p.t / CONFIG.trouble.fuseS).toFixed(3));
-    if (p.state === 'want' || p.state === 'tab') {
-      const f = Math.max(0, p.pat / (p.state === 'tab' ? tabPatienceOf(ctx, p) : p.patMax));
+    if (p.state === 'want') {
+      const f = Math.max(0, p.pat / p.patMax);
       o.bub.style.setProperty('--p', f.toFixed(3));
-      if (p.state === 'want') o.bub.style.setProperty('--ring', f > 0.5 ? 'var(--ok)' : f > 0.25 ? 'var(--warn)' : 'var(--bad)');
+      o.bub.style.setProperty('--ring', f > 0.5 ? 'var(--ok)' : f > 0.25 ? 'var(--warn)' : 'var(--bad)');
     }
     if (p.state === 'cab') o.bub.style.setProperty('--p', Math.max(0, p.t / CONFIG.ride.cabS).toFixed(3));
     o.bub.classList.toggle('hot', g.k === 'p' && g.id === p.id);
     /* off the screen (a room wider than the phone): counted on an edge chip instead */
     renderer.project(p.x, p.y, 2.0, pt);
-    const needs = !tbl && (p.state === 'want' || p.state === 'tab' || p.state === 'ride' || p.state === 'cab');
+    const needs = !tbl && (p.state === 'want' || p.state === 'ride' || p.state === 'cab');
     if (pt.x < 24 || pt.x > innerWidth - 24) { o.el.style.visibility = 'hidden'; if (needs) edges[pt.x < 24 ? 0 : 1]++; continue; }
     o.el.style.visibility = '';
     if (seat && seat.kind === 'stool') { o.el.classList.remove('up', 'mini'); place(o.el, p.x + 0.45, p.y, 1.3, 'translate(0,-50%)'); }
@@ -331,8 +330,8 @@ function drawOverlays() {
   for (let i = 0; i < 2; i++) { const e = edgeEls[i]; e.style.display = edges[i] ? '' : 'none'; if (edges[i]) e.innerHTML = (i ? '' : '&#8592; ') + edges[i] + ' waiting' + (i ? ' &#8594;' : ''); }
   for (const [id, o] of pats) if (!live.has(id)) { o.el.remove(); pats.delete(id); }
   /* THE TABLE'S CHIP (the owner, 2026-12-08: "let the tables order all together", and "so many buttons crowding the
-     screen"). One a table: a hand while anyone there is ready to order, each drink owed with its count, and the tabs
-     waiting as one sum. A tap walks you over, and the sim serves the whole table on that visit. */
+     screen"). One a table: a hand while anyone there is ready to order, and each drink owed with its count.
+     A tap walks you over, and the sim serves the whole table on that visit. */
   for (const [t, T] of tbls) {
     let o = tblEls.get(t);
     if (!o) {
@@ -340,22 +339,21 @@ function drawOverlays() {
       el.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); if (o.go) command(S, 'use', 'p', o.go); });
       over.appendChild(el); tblEls.set(t, o = { el, key: '', go: 0 });
     }
-    const wave = T.ps.filter(p => p.state === 'want' && !p.taken), owed = T.ps.filter(p => p.state === 'want' && p.taken), tabs = T.ps.filter(p => p.state === 'tab');
+    const wave = T.ps.filter(p => !p.taken), owed = T.ps.filter(p => p.taken);
     const by = {}; for (const p of owed) by[p.want] = (by[p.want] || 0) + 1;
-    let tab = 0; for (const p of tabs) tab += p.tab;
-    const key = wave.length + '|' + Object.keys(by).map(d => d + by[d]).join(',') + '|' + tabs.length + ':' + tab;
+    const key = wave.length + '|' + Object.keys(by).map(d => d + by[d]).join(',');
     if (key !== o.key) {
       o.key = key;
       o.el.classList.toggle('wave', wave.length > 0);
-      o.el.innerHTML = (wave.length ? ICON.hand() : '') + Object.keys(by).map(d => '<span class="dk">' + drinkIcon(d) + (by[d] > 1 ? '<b>' + by[d] + '</b>' : '') + '</span>').join('') + (tabs.length ? '<span class="dk">' + ICON.cash() + '<b>' + money(tab) + '</b></span>' : '');
-      o.el.setAttribute('aria-label', [wave.length ? 'Ready to order' : '', ...Object.keys(by).map(d => by[d] + ' ' + CONFIG.drinks[d].name), tabs.length ? 'Tab ' + money(tab) : ''].filter(Boolean).join(', '));
+      o.el.innerHTML = (wave.length ? ICON.hand() : '') + Object.keys(by).map(d => '<span class="dk">' + drinkIcon(d) + (by[d] > 1 ? '<b>' + by[d] + '</b>' : '') + '</span>').join('');
+      o.el.setAttribute('aria-label', [wave.length ? 'Ready to order' : '', ...Object.keys(by).map(d => by[d] + ' ' + CONFIG.drinks[d].name)].filter(Boolean).join(', '));
     }
     /* the ring is the least patient of them, and the tap goes to that guest: whoever has waited longest */
     let f = 1, go = T.ps[0];
-    for (const p of T.ps) { const x = Math.max(0, p.pat / (p.state === 'tab' ? tabPatienceOf(ctx, p) : p.patMax)); if (x < f) { f = x; go = p; } }
+    for (const p of T.ps) { const x = Math.max(0, p.pat / p.patMax); if (x < f) { f = x; go = p; } }
     o.go = go.id;
     o.el.style.setProperty('--p', f.toFixed(3));
-    o.el.style.setProperty('--ring', tabs.length === T.ps.length ? 'var(--amber)' : f > 0.5 ? 'var(--ok)' : f > 0.25 ? 'var(--warn)' : 'var(--bad)');
+    o.el.style.setProperty('--ring', f > 0.5 ? 'var(--ok)' : f > 0.25 ? 'var(--warn)' : 'var(--bad)');
     o.el.classList.toggle('hot', g.k === 'p' && T.ps.some(p => p.id === g.id));
     const mid = T.seat.mid || [T.seat.x, T.seat.y];
     renderer.project(mid[0], mid[1], 1.9, pt);
@@ -364,7 +362,8 @@ function drawOverlays() {
     place(o.el, mid[0], mid[1], 1.9);
   }
   for (const [t, o] of tblEls) if (!tbls.has(t)) { o.el.remove(); tblEls.delete(t); }
-  /* BUSSING: a Clear chip on every messy seat; a tap walks you over to take the empties */
+  /* BUSSING: a Clear chip on every messy seat; a tap walks you over to take the empties. With cash lying there the
+     chip is the money: its sum, in gold. Walking up picks the cash up, and the chip goes back to Clear. */
   const mess = S.mess || [];
   for (let i = 0; i < Math.max(mess.length, messEls.length); i++) {
     /* a table is cleared in one visit, so it shows one chip: on its first messy seat, over the middle of the table */
@@ -374,7 +373,6 @@ function drawOverlays() {
     if (!on) { if (messEls[i]) messEls[i].style.display = 'none'; continue; }
     if (!messEls[i]) {
       const b = document.createElement('button'); b.className = 'bub mess glass'; b.setAttribute('aria-label', 'Clear the empties');
-      b.innerHTML = ICON.empties() + '<span>Clear</span>';
       b.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); command(S, 'use', 'm', i); });
       over.appendChild(b); messEls[i] = b;
     }
@@ -382,8 +380,11 @@ function drawOverlays() {
     b.style.display = '';
     b.classList.toggle('hot', g.k === 'm' && g.id === i);
     b.classList.toggle('theirs', messCovered(S, ctx, i));
+    const due = S.cash[cashSeat(ctx, i)] || 0;
+    if (b.dataset.due !== '' + due) { b.dataset.due = due; b.classList.toggle('paid', due > 0); b.innerHTML = due ? ICON.cash() + '<span>' + money(due) + '</span>' : ICON.empties() + '<span>Clear</span>'; b.setAttribute('aria-label', due ? 'Pick up ' + money(due) + ' and clear the empties' : 'Clear the empties'); }
     const at = st.kind !== 'stool' && st.mid ? st.mid : [st.x, st.y];
-    place(b, st.kind === 'stool' ? ctx.map.counter.x1 - 0.2 : at[0], at[1], st.kind === 'stool' ? 1.4 : 1.2);
+    /* a table that still has guests ordering keeps its own chip above: this one drops to the table's foot, clear of it */
+    place(b, st.kind === 'stool' ? ctx.map.counter.x1 - 0.2 : at[0], at[1], st.kind === 'stool' ? 1.4 : tb && tbls.has(tb) ? 0.1 : 1.2);
   }
   for (const f of S.fx) {
     if (f.n <= seen) continue;
@@ -413,7 +414,7 @@ function bump() { const t = $('take'); t.classList.add('bump'); setTimeout(() =>
 /* ---------------------------------------------------------------- the HUD */
 let lastGoal = '', selIng = null, selAt = null;
 function waitingLine() {
-  const n = S.patrons.filter(p => p.state === 'want' || p.state === 'tab' || p.state === 'ride').length;
+  const n = S.patrons.filter(p => p.state === 'want' || p.state === 'ride').length;
   return n ? n + ' waiting' : 'Nobody waiting';
 }
 function drawHud() {
@@ -1230,7 +1231,7 @@ function reach() {
     if (d < bd) { bd = d; best = { k: 'st', id }; }
   }
   for (const p of S.patrons) {
-    const busy = p.state === 'want' || p.state === 'tab' || p.state === 'ride' || p.state === 'trouble';
+    const busy = p.state === 'want' || p.state === 'ride' || p.state === 'trouble';
     if (!busy) continue;
     const at = p.seat >= 0 ? ctx.seats[p.seat].serve : [p.x, p.y];
     const d = Math.hypot(at[0] - P.x, at[1] - P.y);
@@ -1351,7 +1352,7 @@ const CLIPS = [
   ['pour', 'Pour it right', 'Walk to a station and pick the drink. Hold the button. Let go between the green rings. Perfect pours tip the most.'],
   ['serve', 'Walk it out', 'Your tray holds ' + CONFIG.player.tray + ' drinks. Tap a guest\'s bubble to hand theirs over. A bigger tray carries up to ' + traySize(CONFIG, Object.fromEntries(Object.keys(CONFIG.economy.upgrades).map(k => [k, 1]))) + '.'],
   ['safe', 'Get them home', 'Sloppy? Pour a water. Needs a ride? Tap them for a cab. Nobody drives home drunk.'],
-  ['bus', 'Clear the seats', 'Guests leave their empties. Clear them to the glass washer. Nobody sits at a dirty seat.'],
+  ['bus', 'Cash and empties', 'Guests leave their money and their empties. Walk up for the cash. Clear the empties to the glass washer. Nobody sits at a dirty seat.'],
   ['deco', 'Make it yours', 'After close, buy upgrades and decorate. How you build it decides who walks in.'],
 ];
 /* the home's own icons, drawn like the rest of the house style */
@@ -1425,7 +1426,7 @@ function paintHome() {
   } else if (homeTab === 'pubs') {
     /* drawn above */
   } else if (homeTab === 'how') {
-    $('hHow').innerHTML = CLIPS.map(([id, t, d]) => '<div class="clip"><video muted loop playsinline preload="none" poster="howto/' + id + '.jpg?v=4" data-src="howto/' + id + '.mp4?v=4"></video><div><b>' + t + '</b><p>' + d + '</p></div></div>').join('') +
+    $('hHow').innerHTML = CLIPS.map(([id, t, d]) => '<div class="clip"><video muted loop playsinline preload="none" poster="howto/' + id + '.jpg?v=5" data-src="howto/' + id + '.mp4?v=5"></video><div><b>' + t + '</b><p>' + d + '</p></div></div>').join('') +
       '<div class="hList"><button class="hRow" data-act="rules"><i>' + H_IC.book + '</i><span>All the rules</span></button><button class="hRow" data-act="opening"><i>' + H_IC.film + '</i><span>Watch the opening</span></button></div>';
     playClips();
   } else {

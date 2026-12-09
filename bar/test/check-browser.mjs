@@ -12,7 +12,8 @@
  *   the pour: the camera drops to the glass; holding the button fills it, letting go puts it on the tray
  *   a whole night played by the goal line bot ends on the night's card;
  *   lock up, buy from a pad after hours, decorate (a floor, a four-top), open tomorrow, and it is night 2
- *   a refresh keeps the bar (on the device); a party in line at the door shows on the chalk chip
+ *   a refresh keeps the bar (on the device); a party in line at the door shows on the chalk chip;
+ *   cash left at a seat shows as its sum on the Clear chip
  *   trouble: a Trouble bubble, the choice card, a fight won with the SWING timing, your own drinks blur the room
  *   chapter 2: happy hour shows, the kitchen tile is up, a rum and cola is two holds, sound switches
  *   under 150 draw calls; every tile, bubble and button a thumb uses is 44 by 44
@@ -207,6 +208,17 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(door.text === '3 at the door' && door.shown, name + ': a party in line is not on the chalk chip (' + JSON.stringify(door) + ')');
   await page.waitForTimeout(250);
   ok(await page.evaluate(() => getComputedStyle(document.getElementById('lineChip')).display === 'none'), name + ': the door chip stayed up with nobody waiting');
+  /* CASH ON THE TABLE: with the clock still stopped, money left at a messy seat shows as the sum on its Clear chip, in gold,
+     and no guest ever shows a tab to close */
+  const seatNo = await page.evaluate(() => { const S = window.__bar.state(), seats = window.__bar.ctx().seats; let i = seats.findIndex((st, k) => st.kind === 'stool' && !S.seats[k] && !S.cash[k]); if (i < 0) return -1; window.__was = S.mess[i]; S.mess[i] = 1; S.cash[i] = 12; S.cashN++; return i; });
+  if (seatNo >= 0) {
+    await page.waitForTimeout(250);
+    const chip = await page.evaluate(() => { const b = [...document.querySelectorAll('.bub.mess.paid')].find(e => e.style.display !== 'none'); const r = b && b.getBoundingClientRect(); return b ? { text: b.textContent, w: r.width, h: r.height } : null; });
+    ok(chip && chip.text === '$12' && chip.w >= 44 && chip.h >= 44, name + ': cash left at a seat is not on its Clear chip (' + JSON.stringify(chip) + ')');
+    await page.evaluate((i) => { const S = window.__bar.state(); S.cash[i] = 0; S.cashN--; S.mess[i] = window.__was; }, seatNo);
+    await page.waitForTimeout(150);
+  }
+  ok(await page.evaluate(() => !document.querySelector('.bub.tab') && !window.__bar.state().patrons.some(p => p.state === 'tab')), name + ': a guest is waiting to have a tab closed');
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => window.__bar && window.__bar.home() && window.__bar.state(), null, { timeout: 30000 }).catch(() => {});
   const back = await page.evaluate(() => { const S = window.__bar.state(), o = document.getElementById('hOver'); return { tick: S.tick, take: S.take, pats: S.patrons.length, no: S.no, phase: S.phase, play: document.getElementById('hPlayWord').textContent, over: !o.hidden && o.getBoundingClientRect().height >= 44 }; });

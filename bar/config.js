@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 27,
+  version: 28,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -535,7 +535,6 @@ export const CONFIG = Object.freeze({
   /* WHO COMES IN. Each kind multiplies the base numbers. */
   patrons: {
     patienceS: 38,        // how long an order waits before they give up (the owner, 2026-11-30: 24 was too fast)
-    tabPatienceS: 30,     // how long a tab waits before they leave cash on the bar
     settleS: [2, 4],      // sat down to first order
     drinkS: [13, 19],     // one drink, start to finish
     tipRate: 0.2,         // of the tab, at a perfect pour and fresh
@@ -659,6 +658,10 @@ export const CONFIG = Object.freeze({
      you hire more staff"). A guest who had something leaves empties. Nobody sits at a messy seat until
      it is cleared: the empties go on a tray, one slot a seat, and into the glass washer. */
   bus: { slots: 1 },
+
+  /* CASH ON THE TABLE (the owner, 2026-12-09). A guest who is done leaves the money where they sat and goes.
+     It is picked up by walking within this many metres of it, or by clearing the seat. */
+  cash: { reachM: 1.5 },
 
   /* THE LOOK. One style per surface. The first in each list is what the bar
      came with. `unlock` names a feat: earn it and the style is free. */
