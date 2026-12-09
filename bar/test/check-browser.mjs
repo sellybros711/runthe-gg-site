@@ -118,7 +118,11 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
         const same = e.__lastBox === k; e.__lastBox = k;
         const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
         return (same || moving) && r.width > 0 && !!hit && (hit === e || e.contains(hit));
-      }, [sel, !!moving], { timeout: 15000, polling: 100 });
+      }, [sel, !!moving], { timeout: 15000, polling: 100 }).catch(async (e) => {
+        /* say what sits on top of the button, so a covered button names its cover */
+        const over = await page.evaluate((s) => { const el = [...document.querySelectorAll(s)].find(x => x.offsetParent) || document.querySelector(s); if (!el) return 'gone'; const r = el.getBoundingClientRect(), h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return h ? (h.id || h.className) + ' ' + (h.getAttribute('aria-label') || '') + ' in ' + ((h.closest('section,[id]') || {}).id || '') : 'nothing'; }, sel);
+        throw new Error(name + ': ' + sel + ' is covered by: ' + over + '. ' + e.message.split('\n')[0]);
+      });
       const r = await b.boundingBox();
       if (!r) { await page.waitForTimeout(200); continue; }   // the page drew it again between the wait and the tap: go round
       if (vp.hasTouch) await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); else await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
@@ -368,6 +372,19 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     await page.waitForFunction(id => !!window.__bar.state().built[id], cheap, { timeout: 5000 }).catch(() => {});
     ok(await page.evaluate(id => !!window.__bar.state().built[id], cheap), name + ': buying ' + cheap + ' did not build it');
   } else notes.push(name + ': not enough cash after night 1 to buy ' + cheap);
+  /* a level: the star on the stools opens its card, buying it levels the piece, and the room plays the moment and is whole after */
+  await page.evaluate(() => { window.__bar.state().bank += 1000; });
+  await page.waitForFunction(() => !!document.querySelector('.bub.lv[aria-label^="Stools"]'), null, { timeout: 5000 }).catch(() => {});
+  ok(await page.evaluate(() => document.querySelectorAll('.bub.lv').length >= 8), name + ': fewer than eight level stars after hours');
+  await page.evaluate(() => document.querySelector('.bub.lv[aria-label^="Stools"]').click());
+  await page.waitForFunction(() => { const c = document.getElementById('padCard'); return c.classList.contains('on') && c.dataset.pad === 'lv:stools'; }, null, { timeout: 4000 }).catch(() => {});
+  ok(await page.evaluate(() => document.getElementById('padCard').dataset.pad === 'lv:stools' && /Level 1/.test(document.getElementById('padMore').textContent) && /Level 2/.test(document.getElementById('padMore').textContent)), name + ': the level card does not show now and next');
+  await page.evaluate(() => document.getElementById('buyBtn').click());
+  await page.waitForFunction(() => (window.__bar.state().layout.lv || {}).stools === 2, null, { timeout: 5000 }).catch(() => {});
+  ok(await page.evaluate(() => (window.__bar.state().layout.lv || {}).stools === 2), name + ': buying a level did not level the stools');
+  ok(await page.evaluate(() => !document.getElementById('padCard').classList.contains('on')), name + ': the level card stayed in the way of the upgrade');
+  await page.waitForTimeout(2600);
+  ok(await page.evaluate(() => /level 2/.test(document.querySelector('.bub.lv[aria-label^="Stools"]').getAttribute('aria-label')) && window.__bar.info().calls > 20 && window.__bar.info().calls < 150), name + ': the room is not whole after the upgrade moment');
   /* decorate: a new floor, and a four-top placed with the ghost */
   await page.evaluate(() => { const S = window.__bar.state(); S.bank += 2000; });
   await tap('#decoBtn', () => document.body.classList.contains('decorating'));

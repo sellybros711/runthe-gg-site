@@ -200,6 +200,18 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   frowning, fuming. It is the share of patience left, and a table or the line shows its least patient guest. The bubble's
   ring takes the mood's colour and no longer drains. The face is drawn by the page from what the sim already keeps: it adds
   no state and no command. A guest at a table still has no bubble of their own, so the face is on the table's chip.
+- **Everything levels up, and every level is seen** (the owner, 2026-12-09: "upgrade everything in their bar", "I don't
+  want people maxing out their upgrades quickly this is meant to be a long game", "10 levels is good", "most things should
+  be price"). Thirteen pieces (`CONFIG.upgrade.pieces`) have ten levels each, bought after hours with the `level` command.
+  Nine levels cost cash alone. Only Legend, the tenth, waits for the last chapter. Keep these true:
+  - Each level adds one thing you can point at in the room and keeps the rest (`lvOf` in `room.js`, `room.lvOf` in
+    `render.js`, `setTableLevel` for tables). A new level with no new look is a bug.
+  - Level 1 of the OPEN sign is the boxed neon sign the owner approved. The ladder above it follows the owner's photos.
+  - Stars show only after hours. A star never sits on an unbought pad (`PAD_SPOT`), and a tap on the room closes the card.
+  - Buying closes the card and plays the moment in the room (`leveled` in `render.js`): the old piece shakes, dust, the
+    new one drops and bounces, stars, the till, a cheer. The room is built without the piece while it plays (`buildRoom`
+    `skip` and `only`), so tag new geometry with `tag(id)` or `padd(id, ...)`.
+  - The moment stays under 150 draw calls. Prices and steps come from `CONFIG.upgrade`, never from copy.
 - **No guide opens by itself.** The goal line is part of the HUD. How it works is behind the menu.
 - **The name is Run The Pub** (the owner, 2026-12-03: "I want the game to be run the pub and I don't want to
   use bar tycoon"). Never "tycoon" in its name or copy. The place is a pub in player copy; the counter is still

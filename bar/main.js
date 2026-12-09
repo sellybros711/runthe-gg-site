@@ -12,14 +12,14 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=35';
-import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=18';
-import { createSnap } from './snap.js?v=41';
-import { pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood } from './sim.js?v=37';
+import { CONFIG, GAME } from './config.js?v=36';
+import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=19';
+import { createSnap } from './snap.js?v=42';
+import { pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood } from './sim.js?v=38';
 import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
-import { makeBot } from './bot.js?v=35';
-import { createStore } from './store.js?v=29';
-import { createRenderer, wearOpts } from './render.js?v=67';
+import { makeBot } from './bot.js?v=36';
+import { createStore } from './store.js?v=30';
+import { createRenderer, wearOpts } from './render.js?v=68';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -289,6 +289,7 @@ let lvPick = null;
 const lvEls = {};
 const LV_COL = ['#8a7d70', '#c98a4a', '#cfd5da', '#f0c24a', '#ffd76a', '#ff9de0'];
 const LV_STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4L2.8 9.3l6.4-.8z"/></svg>';
+const PAD_SPOT = { offsetWidth: 68, offsetHeight: 68, style: {} };
 function lvAt(id) {
   const m = ctx.map, c = m.counter, st = m.stations, mid = (c.y0 + c.y1) / 2;
   switch (id) {
@@ -484,6 +485,13 @@ function drawOverlays() {
     chips.push([b, pt.x, pt.y, false]);
   }
   if (!lvOn) lvPick = null;
+  /* a star never sits on a pad you have yet to buy: the pad is where you tap to walk there, so it holds its ground and
+     the star steps aside */
+  if (lvOn) for (const id in ctx.map.pads) {
+    if (S.built[id]) continue;
+    const pd = ctx.map.pads[id]; renderer.project(pd.x, pd.y, 0, pt);
+    if (!offScreen(pt)) chips.push([PAD_SPOT, pt.x, pt.y + 34, true]);
+  }
   spread();
   for (const f of S.fx) {
     if (f.n <= seen) continue;
@@ -1292,6 +1300,7 @@ view.addEventListener('pointerup', (e) => {
   downAt = null; hideCut();
   if (moved > 14 || paused || panning) return;
   const at = renderer.unproject(e.clientX, e.clientY);
+  lvPick = null;   // a tap on the room puts the level card away
   if (deco.open && at && deco.tap(at)) return;
   /* a patron under the finger first: their body, not just the bubble */
   let best = null, bd = 46;
