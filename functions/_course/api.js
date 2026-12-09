@@ -36,7 +36,7 @@ export function toCourse(row) {
   /* and a course from when one opened with three holes gets the starting six (sim.js openStart); one from before
      milestones counts what it has already reached as had, so nothing old pays */
   const out = openStart({
-    schema: c.schema_version, seed: c.seed, name: c.name, land, gm: whole(st.gm), take: whole(st.take), days: Number.isInteger(st.days) ? whole(st.days) : c.shifts_filed, legacy: whole(st.legacy), away, tier: CONFIG.economy.tiers[st.tier] ? st.tier : c.tier,
+    schema: c.schema_version, seed: c.seed, name: c.name, land, gm: whole(st.gm), take: whole(st.take), days: Number.isInteger(st.days) ? whole(st.days) : c.shifts_filed, legacy: whole(st.legacy), price: Number.isInteger(st.price) ? st.price : 0, away, tier: CONFIG.economy.tiers[st.tier] ? st.tier : c.tier,
     cash: Number(c.cash), stars: Number(c.stars), reviews: Array.isArray(st.reviews) ? st.reviews : [], shiftsFiled: c.shifts_filed,
     unlocks, layouts, designs: st.designs && typeof st.designs === 'object' ? st.designs : {}, cleared: Array.isArray(st.cleared) ? st.cleared.filter(v => typeof v === 'string') : [], regs: regsOf(st.regs), tourney: tourneyOf(st.tourney), deco: decoOf(st.deco), brand: brandOf(st.brand, CONFIG), shapes: shapesOf(st.shapes, CONFIG), records: recordsOf(st.records), sits: sitsOf(st.sits), members: Number.isInteger(st.members) && st.members >= 0 && st.members <= 1000 ? st.members : 0, wardrobe: wardrobeOf(st.wardrobe, CONFIG), crew: crewOf(st.crew, CONFIG), pools: poolsOf(st.pools, CONFIG), posts: postsOf(st.posts, CONFIG), work: workOf(st.work), season: seasonOf(st.season), miles: Array.isArray(st.miles) ? st.miles.filter(id => CONFIG.milestones.list.some(m => m.id === id)) : undefined, levels: st.levels || {}, staff: staffOf(st.staff), pg: Number(st.pg) || 0,
     baskets: typeof st.baskets === 'number' ? st.baskets : CONFIG.economy.rangeBaskets,
@@ -115,7 +115,7 @@ export async function handle({ method, sub, query, body, uid, country }, db, cfg
       no: r.no, seed: r.seed, v: r.v,
       result: { rounds: r.rounds, cash: r.cash, tips: r.tips, walk_offs: r.walkOffs, avg_round_s: r.avgRoundS, low_round: r.low || null },
       cash: c.cash, stars: c.stars, state: { reviews: c.reviews, unlocks: c.unlocks, levels: c.levels, staff: c.staff, pg: c.pg, baskets: c.baskets, layouts: c.layouts, tier: c.tier, designs: c.designs, cleared: c.cleared, regs: c.regs, tourney: c.tourney, deco: c.deco, brand: c.brand, shapes: c.shapes, records: c.records, sits: c.sits, members: c.members, miles: c.miles, work: c.work, season: c.season, wardrobe: c.wardrobe, crew: c.crew, pools: c.pools, posts: c.posts,
-        land: c.land, gm: c.gm, take: c.take, days: c.days, legacy: c.legacy, away: c.away },
+        land: c.land, gm: c.gm, take: c.take, days: c.days, legacy: c.legacy, price: c.price, away: c.away },
       /* after a move the row is the other club: every hole's condition is written, not only the open ones */
       conditions: c.holes.filter(h => h.open || r.travel).map(h => ({ ord: h.ord, condition: { green: h.green, fairway: h.fairway } })),
       checksum: r.checksum, verified: 'replay'

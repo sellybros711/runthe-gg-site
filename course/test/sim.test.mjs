@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { FILED, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf, candidates, crewFx, crewOf, skillOf, lessonsOf, canTeach, hcpText, champCost, perksOf, teamOf, landMap, staffingOf, gmShare, gmCost, clubsOf, hereAfter } from '../sim.js';
+import { FILED, moodOf, priceOf, priceList, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf, candidates, crewFx, crewOf, skillOf, lessonsOf, canTeach, hcpText, champCost, perksOf, teamOf, landMap, staffingOf, gmShare, gmCost, clubsOf, hereAfter } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -1673,4 +1673,75 @@ test('two clubs: land after a won Tour season, a General Manager, travel, and wh
   const old = clone(c); for (const k of ['land', 'gm', 'take', 'days', 'legacy']) delete old[k];
   const m = migrateCourse(old, CONFIG, MAP); assert.equal(m.land, 'home'); assert.equal(m.gm, 0); assert.equal(m.days, m.shiftsFiled); assert.ok(!m.away);
   const junk = clone(links); junk.away = { land: 'links' }; assert.ok(!migrateCourse(junk, CONFIG, MAP).away);
+});
+
+test('the green fee: set for tomorrow, it prices the round and books the tee sheet; the usual fee changes nothing (the owner, 2026-12-09)', () => {
+  const P = CONFIG.price, top = P.steps.length - 1 - P.std, low = -P.std;
+  assert.equal(P.steps[P.std].fee, 1); assert.equal(P.steps[P.std].book, 1); assert.equal(P.steps[P.std].score, 0); assert.equal(P.steps[P.std].tip, 1); assert.equal(P.steps[P.std].pat, 1);
+  for (let i = 1; i < P.steps.length; i++) { assert.ok(P.steps[i].fee > P.steps[i - 1].fee, 'each step is dearer'); assert.ok(P.steps[i].book < P.steps[i - 1].book, 'and brings fewer groups'); assert.ok(P.steps[i].score <= P.steps[i - 1].score); }
+  assert.ok(FILED.includes('price'), 'the command is filed, so the server replays it');
+  /* too early: the first days are the usual fee whatever is asked */
+  let c = newCourse(CONFIG, MAP, 11);
+  { const ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP); command(S, 'price', top); step(S, ctx); assert.equal(S.priceNext, 0, 'not before day ' + P.fromDay); }
+  while (c.shiftsFiled < P.fromDay) c = play(c).end.course;
+  assert.equal(c.price, 0);
+  const old = clone(c); delete old.price;
+  assert.deepEqual(play(migrateCourse(old, CONFIG, MAP)).end, play(c).end, 'a course from before the fee plays the same day');
+  /* asked today, in force tomorrow: today is untouched */
+  const usual = play(c), asked = play(c, CONFIG, (S, ctx) => { if (S.tick === 0) command(S, 'price', top); makeBotOnce(S, ctx); });
+  assert.equal(asked.S.price, 0); assert.equal(asked.end.course.price, top);
+  assert.equal(asked.end.result.cash, usual.end.result.cash, 'the day it is set is the same day');
+  /* the three sheets for the same morning */
+  const at = step0 => { const k = clone(usual.end.course); k.price = step0; const S = startShift(k, CONFIG, MAP); return { S, ctx: makeCtx(k, CONFIG, MAP), live: S.groups.filter(g => g.st === 'sched') }; };
+  const a = at(0), d = at(top), b = at(low), n = a.S.groups.length;
+  assert.equal(a.live.length, n);
+  assert.ok(d.live.length < n && d.live.length >= 2, 'a dear day has fewer groups');
+  assert.ok(Math.abs(d.live.length - n * P.steps[P.std + top].book) <= 2, 'about the share the config says');
+  for (const g of d.live) { const u = a.S.groups[g.id - 1]; assert.equal(g.arrive, u.arrive); assert.equal(g.size, u.size); assert.equal(g.reg, u.reg); }
+  for (const g of d.S.groups) if (g.reg || g.critic) assert.equal(g.st, 'sched', 'a regular and the critic still come');
+  assert.equal(b.live.length, n + Math.round(n * (P.steps[0].book - 1)), 'a cheap day has more');
+  for (let i = 0; i < n; i++) { assert.equal(b.S.groups[i].arrive, a.S.groups[i].arrive); assert.equal(b.S.groups[i].size, a.S.groups[i].size); assert.equal(b.S.groups[i].type, a.S.groups[i].type); }
+  assert.equal(b.S.rng, a.S.rng, 'the extra groups come from their own stream');
+  const fa = feeOf(a.S, a.ctx), fd = feeOf(d.S, d.ctx), fb = feeOf(b.S, b.ctx);
+  assert.ok(Math.abs(fd / fa - P.steps[P.std + top].fee) < 1e-9); assert.ok(Math.abs(fb / fa - P.steps[0].fee) < 1e-9);
+  assert.ok(d.S.fx.patCounter < a.S.fx.patCounter && b.S.fx.patCounter > a.S.fx.patCounter, 'a dear round waits less');
+  assert.ok(d.S.goal <= a.S.goal && d.S.goal > 0, 'the goal is within reach of the sheet that came');
+  /* what the page shows is what the sim charges */
+  const list = priceList(d.S, d.ctx);
+  assert.equal(list.length, P.steps.length); assert.equal(list.find(x => x.on).step, top);
+  assert.equal(list.find(x => x.step === top).fee, Math.round(fd)); assert.equal(list.find(x => x.step === 0).fee, Math.round(fa));
+  /* a dear round is judged harder: a played day at the top fee has reviews that say so, and the same seed replays */
+  const k = clone(usual.end.course); k.price = top;
+  const dear = play(k), again = play(k);
+  assert.deepEqual(dear.end, again.end);
+  assert.ok(dear.S.notes.some(x => x.why === 'price'), 'somebody said it was too dear');
+  assert.equal(usual.S.notes.some(x => x.why === 'price'), false);
+  assert.equal(dear.end.course.price, top, 'the fee stays until it is changed');
+  /* a tournament's field has paid its entry: the step waits a day */
+  const t = clone(usual.end.course); t.price = top; t.tourney = Object.assign({}, t.tourney, { next: t.shiftsFiled + 1 });
+  const T = startShift(t, CONFIG, MAP);
+  assert.equal(T.event, 'tourney'); assert.equal(T.price, 0); assert.equal(T.priceNext, top);
+});
+
+test('mood bubbles: a group feels what the sim says it is waiting on, and no rule reads it (the owner, 2026-12-09)', () => {
+  const M = CONFIG.mood, c = newCourse(CONFIG, MAP, 3), S = startShift(c, CONFIG, MAP), out = { why: '', lvl: 0 }, g = S.groups[0];
+  const feel = () => { const m = moodOf(S, g, CONFIG, out); return m ? m.why + m.lvl : ''; };
+  g.st = 'sched'; assert.equal(feel(), '');
+  g.st = 'queue'; g.wc = 0; assert.equal(feel(), '');
+  g.wc = S.fx.patCounter * g.pm * (M.show + 0.01); assert.equal(feel(), 'counter1');
+  g.wc = S.fx.patCounter * g.pm * (M.cross + 0.01); assert.equal(feel(), 'counter2');
+  g.st = 'keys'; g.wk = CONFIG.economy.keysWaitS; assert.equal(feel(), 'keys2');
+  g.st = 'snack'; g.ws = CONFIG.economy.snackWaitS * (M.show + 0.01); assert.equal(feel(), 'snack1');
+  g.st = 'teeWait'; g.hi = 0; g.wt = S.fx.patTee * g.pm; assert.equal(feel(), 'tee2');
+  g.hi = 2; g.wo = S.fx.patCourse * (M.show + 0.01); assert.equal(feel(), 'pace1');
+  g.st = 'toQueue'; assert.equal(feel(), '');
+  S.price = 1; assert.equal(feel(), 'price1'); S.price = -1; assert.equal(feel(), 'price0'); S.price = 0;
+  g.st = 'play'; g.ord = S.open[0]; g.wo = 0; g.hi = 0; g.id = M.happyEvery; g.t0 = S.tick; g.t1 = S.tick + 100;
+  S.greens[g.ord] = 100; assert.equal(feel(), 'great0');
+  S.greens[g.ord] = M.shaggy - 1; assert.equal(feel(), 'greens1');
+  S.greens[g.ord] = M.rough - 1; assert.equal(feel(), 'greens2');
+  S.greens[g.ord] = 100; g.ms = 1; assert.equal(feel(), 'snack1'); g.ms = 0;
+  g.t0 = S.tick - 99; assert.equal(feel(), '', 'a thought on the tee, not a sign they carry');
+  const src = fs.readFileSync(new URL('../sim.js', import.meta.url), 'utf8');
+  assert.equal(src.split('moodOf(').length, 2, 'the sim defines it and never calls it');
 });

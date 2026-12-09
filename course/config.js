@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 36,
+  version: 37,
   schema: 1,
 
   shift: {
@@ -318,6 +318,21 @@ export const CONFIG = {
      toward each day you run it): with a General Manager, `share` of it from level 1 to level `max`, times the part of
      its jobs that are filled; with none, `unmanaged.share` of it, and each day its usual day fades by `fade` and
      every review it holds slips `slip` of a star. */
+  /* MOOD BUBBLES over groups (the owner, 2026-12-09): the page only, no rule reads them. A wait shows at `show` of
+     the patience and turns angry at `cross`; a green under `shaggy` gets a look and under `rough` a glare; a thought
+     on a hole lasts the first `hole` of it; a happy group says so every `happyEvery` holes. */
+  mood: { show: 0.35, cross: 0.7, shaggy: 45, rough: 25, hole: 0.3, happyEvery: 3 },
+  /* THE GREEN FEE (the owner, 2026-12-09). You set tomorrow's fee: a step off the usual one. `fee` times what a
+     golfer pays, `book` times the tee sheet, `score` onto each review's score (a dear round is judged harder),
+     `tip` times the tips and `pat` times the patience at the counter and on tee 1. The step at `std` changes
+     nothing. A tournament's field has paid its entry: the step waits a day. */
+  price: { fromDay: 3, std: 2, steps: [
+    { name: 'Bargain', fee: 0.6, book: 1.7, score: 0.04, tip: 0.85, pat: 1.1 },
+    { name: 'Cheap', fee: 0.8, book: 1.3, score: 0.02, tip: 0.9, pat: 1.05 },
+    { name: 'Usual', fee: 1, book: 1, score: 0, tip: 1, pat: 1 },
+    { name: 'Dear', fee: 1.25, book: 0.78, score: -0.06, tip: 1, pat: 0.9 },
+    { name: 'Premium', fee: 1.5, book: 0.6, score: -0.12, tip: 1, pat: 0.8 },
+    { name: 'Top dollar', fee: 2, book: 0.4, score: -0.2, tip: 1, pat: 0.7 }] },
   clubs: { needTour: 1, landCost: 400000, takeBlend: 0.2, legacyFee: 0.1,
     gm: { cost: 60000, growth: 1.6, max: 5, share: [0.5, 0.9] },
     unmanaged: { share: 0.2, fade: 0.02, slip: 0.03, floor: 3, least: 2000 },
