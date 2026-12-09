@@ -8,6 +8,8 @@
   "rtd_career_merge": { "kind": "save", "note": "Kept for cached pages. Since 172 it rewrites rtd_career.rows only when a season is new." },
   "rtd_career_sync": { "kind": "save", "note": "Run The Diamond's career (172). The page sends only seasons the server has not kept, once a visit; the row is written only when one is new." },
 
+  "cfb_bracket_submit": { "kind": "event", "note": "the Bracket Challenge's Enter and Save buttons (197): one write a press, refused after the lock" },
+  "cfb_bracket_settle": { "kind": "event", "note": "pays the Bracket Challenge once a season (197), off the title game's final row; returns before any write once the prize row is not 'none'" },
   "cfb_fantasy_grant_pass": { "kind": "event", "note": "once, when a College Fantasy pass is bought" },
   "fantasy_grant_pass": { "kind": "event", "note": "once, when a Fantasy pass is bought" },
   "premium_grant_bundle": { "kind": "event", "note": "once per purchase or webhook" },

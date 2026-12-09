@@ -198,6 +198,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://runthe.gg/cfb/bracket/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://runthe.gg/cfb/commish/</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
