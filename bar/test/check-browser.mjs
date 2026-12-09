@@ -12,7 +12,7 @@
  *   the pour: the camera drops to the glass; holding the button fills it, letting go puts it on the tray
  *   a whole night played by the goal line bot ends on the night's card;
  *   lock up, buy from a pad after hours, decorate (a floor, a four-top), open tomorrow, and it is night 2
- *   a refresh keeps the bar (on the device)
+ *   a refresh keeps the bar (on the device); a party in line at the door shows on the chalk chip
  *   trouble: a Trouble bubble, the choice card, a fight won with the SWING timing, your own drinks blur the room
  *   chapter 2: happy hour shows, the kitchen tile is up, a rum and cola is two holds, sound switches
  *   under 150 draw calls; every tile, bubble and button a thumb uses is 44 by 44
@@ -200,6 +200,13 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.evaluate(() => window.__bar.scale(0));
   await page.waitForTimeout(150);
   const was = await page.evaluate(() => { const S = window.__bar.state(); return { tick: S.tick, take: S.take, pats: S.patrons.length, no: S.no }; });
+  /* THE LINE AT THE DOOR: with the clock still stopped, a party waiting shows on the chalk chip and is drawn without an error */
+  await page.evaluate(() => { window.__bar.state().line.push({ id: 99999, kind: 'party', n: 3, t: 30, look: 7, x: 4.9, y: 0.6, face: -1, path: [] }); });
+  await page.waitForTimeout(250);
+  const door = await page.evaluate(() => { const c = document.getElementById('lineChip'), r = c.getBoundingClientRect(); const out = { text: c.textContent, shown: r.width > 0 && r.right <= innerWidth && r.left >= 0 }; window.__bar.state().line.pop(); return out; });
+  ok(door.text === '3 at the door' && door.shown, name + ': a party in line is not on the chalk chip (' + JSON.stringify(door) + ')');
+  await page.waitForTimeout(250);
+  ok(await page.evaluate(() => getComputedStyle(document.getElementById('lineChip')).display === 'none'), name + ': the door chip stayed up with nobody waiting');
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => window.__bar && window.__bar.home() && window.__bar.state(), null, { timeout: 30000 }).catch(() => {});
   const back = await page.evaluate(() => { const S = window.__bar.state(), o = document.getElementById('hOver'); return { tick: S.tick, take: S.take, pats: S.patrons.length, no: S.no, phase: S.phase, play: document.getElementById('hPlayWord').textContent, over: !o.hidden && o.getBoundingClientRect().height >= 44 }; });

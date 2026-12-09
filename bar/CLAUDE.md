@@ -158,6 +158,13 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   a hand, the drinks owed with counts, the tabs as one sum. A stool guest ready to order shows a hand and no words, and a
   name tag is hidden beside a bubble until the drink shows on them. Parties are spaced at the door (`arrive.gapS`).
   Do not add a bubble a guest at a table again.
+- **A full bar has a line at the door** (the owner, 2026-12-09, picking it from a list of ideas: "4,5, and 2 for sure"). A
+  party with nowhere to sit waits inside the door (`S.line`, `joinLine`, `stepLine`; `config.js` `door`) and is no longer
+  turned away on the spot. One figure holds each party's place (`lineSpot`, along the front wall and clear of the sidewalk
+  sign). They sit the moment enough seats are free and clean, so clearing a table moves the line. They leave after
+  `door.waitS`, a line of `door.lineMax` parties turns the next one away, and last call sends the line home; each of those
+  counts as turned away. The booked party still sits as it can. The chalk chip says how many are waiting, and the lamp
+  inside the door is there so the line can be seen. A party in line takes no tap and has no bubble.
 - **No guide opens by itself.** The goal line is part of the HUD. How it works is behind the menu.
 - **The name is Run The Pub** (the owner, 2026-12-03: "I want the game to be run the pub and I don't want to
   use bar tycoon"). Never "tycoon" in its name or copy. The place is a pub in player copy; the counter is still

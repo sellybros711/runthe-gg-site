@@ -348,7 +348,7 @@ export function startNight(barIn, cfg, mapIgnored) {
     layout: JSON.parse(JSON.stringify(bar.layout)), feats: bar.feats.slice(), stats0: { ...bar.stats }, newFeats: null,
     hires: { ...bar.hires }, crew: JSON.parse(JSON.stringify(bar.crew)), applicants: bar.applicants ? JSON.parse(JSON.stringify(bar.applicants)) : null, ads: 0, glassBuy: { ...bar.glassBuy }, promo: { ...bar.promo }, pushover: bar.pushover, rushAt: 0, wages: 0, claimed: [], staff: [], kitchen: [], food: 0, chapter: bar.chap.n, chap: { ...bar.chap },
     player: { x: 1.4, y: 8.4, face: 1, path: [], steer: null, task: null, at: null, tray: [], fill: 0, pouring: false, walking: false, stage: 0, lvl0: 0, parts: [], dirty: [], glass: null },
-    patrons: [], nextId: 1, seats: ctx.seats.map(() => 0), mess: ctx.seats.map(() => 0), glassAt: ctx.seats.map(() => []), bussed: 0, arrivals: [], rides: ctx.map.rideSpot.map(() => 0),
+    patrons: [], nextId: 1, seats: ctx.seats.map(() => 0), mess: ctx.seats.map(() => 0), glassAt: ctx.seats.map(() => []), bussed: 0, arrivals: [], line: [], rides: ctx.map.rideSpot.map(() => 0),
     take: 0, stock: 0, sales: 0, tips: 0, served: 0, safe: 0, gaveUp: 0, overServed: 0, turned: 0, waste: 0, stuck: 0, waters: 0, guests: 0, perfect: 0, streak: 0, bestStreak: 0,
     trouble: 0, choice: 0, fight: null, lawsuit: 0, brawls: 0, kicked: 0, fightsWon: 0, fightsLost: 0, myDrinks: 0, me: { buzz: 0 },
     scores: [], fx: [], fxN: 0, queue: [], log: [], done: false, result: null,
@@ -575,10 +575,43 @@ function pathToSeat(ctx, seat) {
 }
 function spawnGroup(S, ctx, kind, n) {
   const idx = findSeats(S, ctx, n, kind);
+  /* no room for all of them: they wait at the door. The booked party is the one that sits as it can. */
+  if (idx.length < n && kind !== 'bach') { joinLine(S, ctx, kind, n); return; }
   if (kind === 'bach') S.reserved = 0;
   if (idx.length < n) S.turned += n - idx.length;
   if (!idx.length) { fx(S, 'turned', ctx.map.doorIn[0], ctx.map.doorIn[1], 'Full. They left.'); return; }
   for (const i of idx) spawn(S, ctx, kind, i);
+}
+/* THE LINE AT THE DOOR (the owner, 2026-12-09). A party with nowhere to sit waits just inside the door, one of them
+   holding the place, and is seated the moment the room has seats for all of them. They wait `door.waitS` and then
+   leave. The line holds `door.lineMax` parties: past that the door is turned away from, as it always was. */
+export const lineSpot = (map, i) => [map.doorIn[0] - 0.7 - 0.5 * i, 0.6];   // along the front wall, clear of the sidewalk sign
+function joinLine(S, ctx, kind, n) {
+  const D = ctx.cfg.door, map = ctx.map;
+  if (S.line.length >= D.lineMax) { S.turned += n; fx(S, 'turned', map.doorIn[0], map.doorIn[1], 'Full. They left.'); return; }
+  S.line.push({ id: S.nextId++, kind, n, t: D.waitS, look: rngInt(S, 0, 1 << 20), x: map.door[0], y: map.door[1], face: -1, path: [] });
+  if (S.line.length === 1) fx(S, 'note', map.doorIn[0], map.doorIn[1], 'No seats. They wait.');
+}
+function stepLine(S, ctx) {
+  const map = ctx.map, dt = ctx.dt;
+  for (let i = 0; i < S.line.length; i++) {
+    const e = S.line[i];
+    /* first in the line that fits: a pair is not kept out by the four ahead of them */
+    const idx = findSeats(S, ctx, e.n, e.kind);
+    if (idx.length >= e.n) {
+      S.line.splice(i--, 1);
+      let lead = true;
+      for (const k of idx) { const p = spawn(S, ctx, e.kind, k); if (lead) { p.x = e.x; p.y = e.y; p.look = e.look; lead = false; } }
+      continue;
+    }
+    e.t -= dt;
+    if (e.t <= 0) { S.line.splice(i--, 1); S.turned += e.n; fx(S, 'turned', e.x, Math.max(0.6, e.y), 'Tired of waiting. They left.'); continue; }
+    const [sx, sy] = lineSpot(map, i);
+    if (e.y < sy - 0.01 && !e.path.length) e.path = [[map.door[0], sy], [sx, sy]];
+    else if (e.y >= sy - 0.01) e.path = Math.abs(e.x - sx) > 0.01 ? [[sx, sy]] : [];
+    else e.path[e.path.length - 1] = [sx, sy];
+    walk(e, 2.1, dt);
+  }
 }
 function spawn(S, ctx, kind, seatIdx) {
   const cfg = ctx.cfg, map = ctx.map, K = cfg.patrons.kinds[kind], seat = ctx.seats[seatIdx];
@@ -599,6 +632,7 @@ function spawn(S, ctx, kind, seatIdx) {
   S.seats[seatIdx] = id;
   S.patrons.push(p);
   S.guests++;
+  return p;
 }
 function moment(S, ctx, m) {
   m.done = true;
@@ -1614,10 +1648,13 @@ export function step(S, ctx) {
       const a = S.arrivals.shift();
       spawnGroup(S, ctx, a.kind, a.n);
     }
+    if (S.line.length) stepLine(S, ctx);
     /* the night's moments: a touchdown, a trivia round, a song: everybody it moves orders at once */
     if (S.phase === 'service') for (const m of S.moments) if (!m.done && now >= m.at) moment(S, ctx, m);
     if (S.phase === 'service' && S.t >= S.serviceS) {
       S.phase = 'last'; S.arrivals.length = 0;
+      for (const e of S.line) S.turned += e.n;
+      S.line.length = 0;
       fx(S, 'last', 4, 8, 'Last call!');
       for (const p of S.patrons) if (p.seat >= 0 && !p.cut && !p.lastCall && stageOf(cfg, p.buzz) !== 'done') {
         p.lastCall = true;
