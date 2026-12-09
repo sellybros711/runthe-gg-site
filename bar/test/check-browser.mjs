@@ -131,9 +131,11 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     /* a desktop walks with the keys: up the lane to the ice bin, then E fills it */
     const y0 = await page.evaluate(() => window.__bar.state().player.y);
     /* the corner view looks north-west, so north up the lane is up and right together */
-    await page.keyboard.down('ArrowUp'); await page.keyboard.down('ArrowRight');
+    /* both keys go down in one step: a slow runner would otherwise walk north-west on the first key alone, off the lane */
+    const keys = (type) => page.evaluate((t) => { for (const code of ['ArrowUp', 'ArrowRight']) window.dispatchEvent(new KeyboardEvent(t, { code, key: code, bubbles: true })); }, type);
+    await keys('keydown');
     await page.waitForFunction(() => window.__bar.state().player.y >= 11.6, null, { timeout: 20000, polling: 50 }).catch(() => {});
-    await page.keyboard.up('ArrowUp'); await page.keyboard.up('ArrowRight');
+    await keys('keyup');
     ok(await page.evaluate(y0 => window.__bar.state().player.y > y0 + 2, y0), name + ': the arrow key did not walk the bartender up the lane');
     await page.waitForFunction(() => !window.__bar.state().player.steer, null, { timeout: 5000 }).catch(() => {});
     ok(await page.evaluate(() => !window.__bar.state().player.steer), name + ': letting go of the arrow did not stop the walk');
