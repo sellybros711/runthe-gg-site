@@ -32,8 +32,8 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   replay builds the same room. A layout change must keep an older saved bar loading (`upgradeBar`).
 - **The pub you start with is the starter size, and the floor grows** (the owner, 2026-12-08: "we keep what we have as the
   starter size, and you can expand your grid"). The floor is 8 m across to start and each wall knocked out adds 4 (`expand`:
-  `wide`, then `wide2`). The patio sits past the east wall and moves out with it, with what stands on it. A deep room is
-  not shrunk to fit a wide screen: the camera follows you through it (`SIDE_FIT` in `render.js`). Each new bay gets its lamps.
+  `wide`, then `wide2`). The patio sits past the east wall and moves out with it, with what stands on it. A big room is
+  not shrunk to fit the screen: the camera follows you through it (`MIN_PX` in `render.js`). Each new bay gets its lamps.
 - **The rendered look** (the owner, 2026-12-02: "I want our game to have the same rendered 3d look to it", of
   the 3D pour mark). Everything shiny reflects the one studio in `bar/look.js`, the light the mark was rendered
   in: chrome taps with lacquered handles, a lacquered bar top, glass bottles and pints. Keep new pieces in it.
@@ -116,10 +116,14 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   You see yourself while you pick (the owner, 2026-12-04: "you can't see your character when customizing"): on a
   phone the Look panel takes the lower half and the camera frames you above it (`HOME_LOOK`). A part below the bar
   top (build, top, legs, shoes, apron) is picked out on the open floor, head to toe (`HOME_FULL`).
-- **A wide screen is filled by the bar** (the owner, 2026-12-07: "I want the game to have a full screen desktop feel
-  to it, and the bar scene should take up the width of the screen. And if you play on a phone rotated sideways it
-  should also have a horizontal layout"). On a landscape screen the room runs across the screen with the bar at the
-  back. Every screen must work at 844x390 as well as 390x844 and 1440x900.
+- **The room is seen from its corner, at 45 degrees** (the owner, 2026-12-09: "Can I see how this game would look if it
+  were at a 45 degree angle? Like an isometric drawing", then picked that view over the straight-on one). One camera for
+  every screen (`frameCam` in `render.js`): off the south-east corner, looking down at the bar through a long lens. The
+  front wall and the east wall face away and are not drawn. Do not bring back a second view for landscape. A room that
+  fits is shown whole; otherwise a metre of floor is never smaller than `MIN_PX` and the camera follows you. Decorate
+  steps round to the south-west corner so the east wall can be dressed (`front`). The opening's shots and the swoop into
+  a pour keep a normal lens. A landscape screen still gets its own HUD layout (the owner, 2026-12-07: "a full screen
+  desktop feel"). Every screen must work at 844x390 as well as 390x844 and 1440x900.
 - **One button a station, and you pick what to pour** (the owner, 2026-12-07: "Instead of each drink having a button, each
   station should have a button, like taps, Fridge, cocktail ... so then the user has to select which drink to pour or
   which ingredients to use", inspired by a pizzeria game where you build each order by hand). A station is a group of
@@ -149,8 +153,9 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   Continue, with Start night over beside it. It works only because the sim is deterministic, so that rule now guards this too.
   A change of `CONFIG.version` drops a kept night.
 - **A long room is looked along by dragging** (the owner, 2026-12-08: "it should be pannable ... so you can see the entire bar").
-  Upright the drag is sideways, in the wide view it is up and down. It reaches both end walls, starts from a bubble as well
-  as the floor, and the camera comes back to you once you walk (`pan` and `settlePan` in `render.js`).
+  The drag moves the look across and up the screen. It reaches the room's edges, starts from a bubble as well
+  as the floor, and the camera comes back to you once you walk (`pan` in `render.js`). A guest waiting off any edge is
+  counted on an edge chip, and a tap on it looks right at them (`look`). Trouble pulls the look to it.
 - **A table is one stop, and one chip** (the owner, 2026-12-08: "let the tables order all together so you don't need to take 4
   peoples orders", and "so many buttons crowding the screen"). In the sim a visit to anyone at a table takes every order
   there, hands over every drink on the tray that someone there is owed and (`bus`) clears every messy

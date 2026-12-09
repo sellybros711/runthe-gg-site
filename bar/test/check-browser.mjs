@@ -99,7 +99,17 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     for (let tries = 0; ; tries++) {
       /* a slow runner can land the last tap late: if it took meanwhile, do not tap again */
       if (tries && done && await page.evaluate(done, arg)) return;
-      await page.waitForSelector(sel, { state: 'visible', timeout: 15000 });
+      /* a bubble can be off the edge of a phone: do what a player does, and tap the edge chip to look over there */
+      if (/\.bub/.test(sel)) for (let k = 0; k < 3; k++) {
+        if (await page.evaluate(q => [...document.querySelectorAll(q)].some(x => x.offsetParent && getComputedStyle(x).visibility !== 'hidden'), sel)) break;
+        if (!await page.evaluate(() => { const e = [...document.querySelectorAll('.edgechip')].find(x => x.style.display !== 'none'); if (e) e.click(); return !!e; })) break;
+        await page.waitForTimeout(700);
+      }
+      await page.waitForSelector(sel, { state: 'visible', timeout: 15000 }).catch(async (e) => {
+        /* say what the page was doing, so a runner's log explains a button that never showed */
+        const what = await page.evaluate(() => { const S = window.__bar.state(), P = S.player; return JSON.stringify({ body: document.body.className, phase: S.phase, pov: window.__bar.pov(), at: P.at, x: P.x, y: P.y, walking: P.walking, task: P.task, path: P.path.length, cards: [...document.querySelectorAll('.card.on, .on.sheet, #movie.on')].map(c => c.id) }); }).catch(() => '?');
+        throw new Error(name + ': ' + sel + ' never showed. ' + what + ' ' + e.message.split('\n')[0]);
+      });
       const b = await page.evaluateHandle(s => [...document.querySelectorAll(s)].find(x => x.offsetParent) || document.querySelector(s), sel).then(h => h.asElement());
       await b.scrollIntoViewIfNeeded().catch(() => {});
       await page.waitForFunction(([s, moving]) => {
@@ -120,11 +130,12 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   if (!vp.hasTouch) {
     /* a desktop walks with the keys: up the lane to the ice bin, then E fills it */
     const y0 = await page.evaluate(() => window.__bar.state().player.y);
-    /* the wide view looks west across the bar, so north up the lane is the right arrow there */
-    const north = await page.evaluate(() => window.__bar.wide()) ? 'ArrowRight' : 'ArrowUp';
-    await page.keyboard.down(north);
+    /* the corner view looks north-west, so north up the lane is up and right together */
+    /* both keys go down in one step: a slow runner would otherwise walk north-west on the first key alone, off the lane */
+    const keys = (type) => page.evaluate((t) => { for (const code of ['ArrowUp', 'ArrowRight']) window.dispatchEvent(new KeyboardEvent(t, { code, key: code, bubbles: true })); }, type);
+    await keys('keydown');
     await page.waitForFunction(() => window.__bar.state().player.y >= 11.6, null, { timeout: 20000, polling: 50 }).catch(() => {});
-    await page.keyboard.up(north);
+    await keys('keyup');
     ok(await page.evaluate(y0 => window.__bar.state().player.y > y0 + 2, y0), name + ': the arrow key did not walk the bartender up the lane');
     await page.waitForFunction(() => !window.__bar.state().player.steer, null, { timeout: 5000 }).catch(() => {});
     ok(await page.evaluate(() => !window.__bar.state().player.steer), name + ': letting go of the arrow did not stop the walk');
@@ -146,7 +157,16 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
 
   /* a tap on the floor walks there */
   const from = await page.evaluate(() => ({ x: window.__bar.state().player.x, y: window.__bar.state().player.y }));
-  const spot = await page.evaluate(() => window.__bar.project(5.5, 6.5, 0));
+  /* a phone shows part of the room and follows you: look at the spot first and let the camera settle, so the tap lands on
+     the floor and not on the HUD */
+  const spot = await page.evaluate(async () => {
+    window.__bar.look(5.5, 6.5);
+    let a = window.__bar.project(5.5, 6.5, 0);
+    for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 100)); const b = window.__bar.project(5.5, 6.5, 0); if (Math.hypot(b.x - a.x, b.y - a.y) < 0.5) return b; a = b; }
+    return a;
+  });
+  { const hit = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? e.id || e.className || e.tagName : null; }, [spot.x, spot.y]);
+    ok(hit === 'view', name + ': the floor spot the check taps is under something (' + hit + ', ' + Math.round(spot.x) + ',' + Math.round(spot.y) + ')'); }
   if (vp.hasTouch) await page.touchscreen.tap(spot.x, spot.y); else await page.mouse.click(spot.x, spot.y);
   await page.waitForTimeout(150);
   const goal = await page.evaluate(() => { const p = window.__bar.state().player.path; return p.length ? p[p.length - 1] : null; });
@@ -172,7 +192,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     const n = await page.evaluate(() => window.__bar.state().player.tray.length);
     const hb = await (await page.$('#hold')).boundingBox();
     await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await page.mouse.down();
-    await page.waitForFunction(g => window.__bar.state().player.fill >= g, await page.evaluate(() => window.__bar.ctx().cfg.pour.good), { timeout: 8000, polling: 20 }).catch(() => {});
+    await page.waitForFunction(g => window.__bar.state().player.fill >= g, await page.evaluate(() => window.__bar.ctx().cfg.pour.good), { timeout: 40000, polling: 20 }).catch(() => {});
     await page.mouse.up();
     await page.waitForFunction(n => window.__bar.state().player.tray.length > n, n, { timeout: 5000, polling: 50 }).catch(() => {});
   };
@@ -416,9 +436,13 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   for (const ing of ['rum', 'cola']) {
     await tap('#well .ing[data-ing="' + ing + '"]', (i) => document.querySelector('#well .ing[data-ing="' + i + '"]').classList.contains('on'), ing);
     const hb2 = await (await page.$('#hold')).boundingBox();
+    /* poured in slow motion: a runner that draws a few frames a second pours a gulp a frame, and the gulp would be the score */
+    await page.evaluate(() => window.__bar.scale(0.2));
     await page.mouse.move(hb2.x + hb2.width / 2, hb2.y + hb2.height / 2); await page.mouse.down();
-    await page.waitForFunction(g => window.__bar.state().player.fill >= g, lines[ing] - (ing === 'cola' ? 0.1 : 0.02), { timeout: 8000, polling: 20 }).catch(() => {});
+    await page.waitForFunction(g => window.__bar.state().player.fill >= g, lines[ing] - (ing === 'cola' ? 0.1 : 0.02), { timeout: 40000, polling: 20 }).catch(() => {});   // a slow runner plays slower than the clock: wait for the fill, not for a time
     await page.mouse.up();
+    await page.waitForTimeout(200);
+    await page.evaluate(() => window.__bar.scale(1));
     if (ing === 'rum') {
       await page.waitForFunction(() => window.__bar.state().player.stage === 1, null, { timeout: 5000, polling: 50 }).catch(() => {});
       ok(await page.evaluate(() => window.__bar.state().player.tray.length === 0), name + ': one ingredient served the drink by itself');

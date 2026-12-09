@@ -57,7 +57,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x120c0b);
-  const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 140);
+  const camera = new THREE.PerspectiveCamera(12, 1, 1, 500);
   const env = studio(renderer), ROOM_SHINE = 0.6;
   let lit = false;   // something new was built: give what shines in it the studio
   const pov = createPov(cfg, renderer, C);
@@ -357,82 +357,74 @@ export function createRenderer(canvas, { cfg, upgrades }) {
 
   /* ---------------------------------------------------------------- framing */
   const target = new THREE.Vector3();
-  let PITCH = 47 * Math.PI / 180;   // a phone looks down steeply; a wide screen comes lower, closer to the faces
-  let D = 30, halfView = 4.15, follow = false, focusX = 3.75, pan = 0, roomMinX = -0.2, roomMaxX = 8.2;
-  /* THE WIDE VIEW (the owner, 2026-12-07: "the bar scene should take up the width of the screen", and a phone
-     turned sideways "should also have a horizontal layout"). The room is 14 metres deep and about 8 wide, so on any
-     landscape screen the camera stands on the customers' side (the east) and looks at the bar: the room's length
-     runs across the screen and the bar, its mirror and its bottles are the back of the picture. The east wall faces
-     away from that camera, so it is not drawn. `side` is true in this view. */
-  let side = false, focusY = 7, roomDepth = 8.6, sideHalf = 4.3;
-  const SIDE_FIT = 13;
-  /* the HUD's edges, in pixels: the wide view fits the room into what they leave and centres it there */
+  /* THE CORNER VIEW (the owner, 2026-12-09: "Can I see how this game would look if it were at a 45 degree angle? Like an
+     isometric drawing", then picked it). One camera for every screen: it stands off the room's south-east corner and looks
+     down at the bar, through a long lens so the room reads as a drawing and nothing far away shrinks. The front wall and
+     the east wall face away from it, so they are not drawn and the room is open like a model. A room that fits is shown
+     whole. One that does not (an upright phone, the shop next door) is shown at a size where people still read, and the
+     camera follows you; a drag looks around. */
+  const ISO_PITCH = 35 * Math.PI / 180, ISO_FOV = 12, MIN_PX = 34;   // MIN_PX: a metre of floor is never drawn smaller than this
+  let yaw = Math.PI / 4, yawTo = Math.PI / 4;
+  let D = 90, follow = false, roomMinX = -0.3, roomMaxX = 8.3;
+  let side = false;   // a landscape screen: the page lays the HUD out for it; the camera is the same one
+  /* the screen's own axes in the world: R runs to the right, U up the screen, C toward the camera */
+  const axR = new THREE.Vector3(), axU = new THREE.Vector3(), axC = new THREE.Vector3();
+  const setAxes = () => {
+    const cp = Math.cos(ISO_PITCH), sp = Math.sin(ISO_PITCH), cy = Math.cos(yaw), sy = Math.sin(yaw);
+    axC.set(cp * sy, sp, cp * cy); axR.set(cy, 0, -sy); axU.set(-sp * sy, cp, -sp * cy);
+  };
+  setAxes();
+  /* what the room covers on the screen, in metres along R and U, and how much of that the screen shows */
+  const box = { r0: 0, r1: 1, u0: 0, u1: 1 }, half = { r: 8, u: 6 }, at = { r: 0, u: 0 }, panBy = { r: 0, u: 0 };
+  const sv = new THREE.Vector3();
+  const measure = () => {
+    box.r0 = box.u0 = 1e9; box.r1 = box.u1 = -1e9;
+    for (const x of [roomMinX, roomMaxX]) for (const y of [-0.5, 14.3]) for (const h of [0, 2.9 * K]) {
+      sv.set(WX(x), h, WZ(y)); const r = sv.dot(axR), u = sv.dot(axU);
+      box.r0 = Math.min(box.r0, r); box.r1 = Math.max(box.r1, r); box.u0 = Math.min(box.u0, u); box.u1 = Math.max(box.u1, u);
+    }
+  };
+  /* the HUD's edges, in pixels: the room is fitted into what they leave and centred there */
   const inset = { l: 0, r: 0, t: 0, b: 0 };
-  let offOn = false, front = false;   // Decorate asks for the front view: it hangs things on the east wall, which the wide view does not draw
+  let offOn = false, front = false;   // Decorate asks to see the east wall: the camera steps round to the south-west corner
   const offset = (on) => {
     if (on) { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; camera.setViewOffset(w, h, (inset.r - inset.l) / 2, (inset.b - inset.t) / 2, w, h); offOn = true; }
     else if (offOn) { camera.clearViewOffset(); offOn = false; }
   };
-  let sizedW = 0, sizedH = 0;
+  let sizedW = 0, sizedH = 0, pxPerM = 40;
   function resize() {
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
     sizedW = canvas.clientWidth; sizedH = canvas.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    const tv = Math.tan(camera.fov * Math.PI / 360), th = tv * camera.aspect;
+    const tv = Math.tan(ISO_FOV * Math.PI / 360), th = tv * camera.aspect;
     if (!map) return;
     roomMinX = -0.3; roomMaxX = (map.patio ? map.patioBox.x1 + 0.6 : map.w + 0.3);
-    side = camera.aspect >= 1.15 && !front;
-    if (side) {
-      roomDepth = roomMaxX - roomMinX;
-      PITCH = 42 * Math.PI / 180;
-      halfView = 7.35;
-      const fw = Math.max(0.4, 1 - (inset.l + inset.r) / w), fh = Math.max(0.4, 1 - (inset.t + inset.b) / h);
-      /* a room up to SIDE_FIT metres deep is shown whole. A deeper one (the shop next door, the patio) would shrink
-         to a strip, so the camera shows that much of it and follows you front to back. */
-      sideHalf = Math.min(roomDepth, SIDE_FIT) / 2;
-      const dW = halfView / (th * fw), dH = (sideHalf * 2 * Math.sin(PITCH) + 2.6 * K * Math.cos(PITCH)) / 2 / (tv * fh);
-      D = Math.max(dW, dH); follow = roomDepth > SIDE_FIT + 0.05; focusY = 7;
-      focusX = follow ? Math.max(roomMinX + sideHalf, Math.min(roomMaxX - sideHalf, focusX)) : (roomMinX + roomMaxX) / 2;
-      pov.resize(camera.aspect); camera.updateProjectionMatrix();
-      return;
-    }
-    const roomHalf = (roomMaxX - roomMinX) / 2;
-    /* a phone held upright shows 8 metres across and follows; a wide screen shows the room up to 14 metres */
-    const maxHalf = camera.aspect < 0.8 ? 4.15 : 7.2;
-    PITCH = (camera.aspect < 0.8 ? 47 : 40) * Math.PI / 180;
-    halfView = Math.min(roomHalf, maxHalf);
-    const dW = halfView / th, dH = (14 * Math.sin(PITCH) + 3.4 * K * Math.cos(PITCH)) / 2 / tv * (camera.aspect < 0.8 ? 1.18 : 1.04);
-    D = Math.max(dW, dH);
-    follow = roomHalf > halfView + 0.05;
-    if (!follow) focusX = (roomMinX + roomMaxX) / 2;
+    side = camera.aspect >= 1.15;
+    measure();
+    const fw = Math.max(0.4, 1 - (inset.l + inset.r) / w), fh = Math.max(0.4, 1 - (inset.t + inset.b) / h);
+    const fit = Math.max((box.r1 - box.r0) / 2 / (th * fw), (box.u1 - box.u0) / 2 / (tv * fh)) * 1.03;
+    D = Math.min(fit, h / (2 * tv * MIN_PX));
+    pxPerM = h / (2 * tv * D);
+    half.r = D * th * fw; half.u = D * tv * fh;
+    follow = (box.r1 - box.r0) / 2 > half.r + 0.05 || (box.u1 - box.u0) / 2 > half.u + 0.05;
     pov.resize(camera.aspect);
     camera.updateProjectionMatrix();
   }
-/* A DRAG LOOKS ALONG A ROOM LONGER THAN THE SCREEN, to either end wall and no further. The look is yours while you stand
+  /* A DRAG LOOKS AROUND A ROOM BIGGER THAN THE SCREEN, to its edges and no further. The look is yours while you stand
      still. Once you walk, the camera comes back to you. */
-  let lastPx = 0;
-  const panHalf = () => (side ? sideHalf : halfView * 0.92);
-  function settlePan(dt, px) {
-    if (Math.abs(px - lastPx) > 1e-4) pan *= Math.max(0, 1 - dt * 1.6);
-    lastPx = px;
-  }
-  function frameCam(dt, px) {
-    if (side) {
-      settlePan(dt, px);
-      if (follow) focusX += (Math.max(roomMinX + sideHalf, Math.min(roomMaxX - sideHalf, px + pan)) - focusX) * Math.min(1, dt * 3);
-      target.set(WX(focusX), 0.9 * K, WZ(focusY));
-      camera.position.set(target.x + Math.cos(PITCH) * D, target.y + Math.sin(PITCH) * D, target.z);
-      camera.lookAt(target);
-      return;
-    }
-    settlePan(dt, px);
-    if (follow) {
-      const want = px + pan, lo = roomMinX + halfView * 0.92, hi = roomMaxX - halfView * 0.92;
-      focusX += (Math.max(lo, Math.min(hi, want)) - focusX) * Math.min(1, dt * 5);
-    } else focusX = (roomMinX + roomMaxX) / 2 - (camera.aspect < 0.8 ? 0.25 : 0);
-    target.set(WX(focusX), 0.6 * K, WZ(camera.aspect < 0.8 ? 7.0 : 7.35));   // a wide screen aims a little further back, so the sign clears the HUD
-    camera.position.set(target.x, target.y + Math.sin(PITCH) * D, target.z + Math.cos(PITCH) * D);
+  let lastPx = 0, lastPy = 0;
+  const clampAx = (v, lo, hi, h) => (hi - lo <= h * 2 ? (lo + hi) / 2 : Math.max(lo + h, Math.min(hi - h, v)));
+  function frameCam(dt, px, py) {
+    if (Math.abs(yawTo - yaw) > 1e-3) { yaw += (yawTo - yaw) * Math.min(1, dt * 6); setAxes(); measure(); } else if (yaw !== yawTo) { yaw = yawTo; setAxes(); measure(); }
+    if (Math.abs(px - lastPx) + Math.abs(py - lastPy) > 1e-4) { const k = Math.max(0, 1 - dt * 1.6); panBy.r *= k; panBy.u *= k; }
+    lastPx = px; lastPy = py;
+    sv.set(WX(px), 0.9 * K, WZ(py));
+    const wr = clampAx(sv.dot(axR) + panBy.r, box.r0, box.r1, half.r), wu = clampAx(sv.dot(axU) + panBy.u, box.u0, box.u1, half.u);
+    const k = follow ? Math.min(1, dt * 5) : 1;
+    at.r += (wr - at.r) * k; at.u += (wu - at.u) * k;
+    target.set(0, 0, 0).addScaledVector(axR, at.r).addScaledVector(axU, at.u);
+    camera.position.copy(target).addScaledVector(axC, D);
     camera.lookAt(target);
   }
 
@@ -661,11 +653,13 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     if (P.lastPour && P.lastPour.tick !== lastPourTick) { lastPourTick = P.lastPour.tick; if (povBlend > 0.3) { povHold = time + 0.75; povEndFill = P.lastPour.f; } }
     const wantPov = atPour || time < povHold;
     povBlend = Math.max(0, Math.min(1, povBlend + (wantPov ? 1 : -1) * frameDt / 0.35));
-    frameCam(frameDt, P.x);
-    offset(side && !(mv && mv.cam) && povBlend < 0.5);
+    frameCam(frameDt, P.x, P.y);
+    offset(!(mv && mv.cam) && povBlend < 0.5);
     /* a shot can ask for a wider lens (the home screen's portrait of you); back to the room's lens after */
-    const wantFov = mv && mv.cam && mv.cam.fov ? mv.cam.fov : 38;
-    if (camera.fov !== wantFov) { camera.fov = wantFov; camera.updateProjectionMatrix(); if (wantFov === 38) resize(); }
+    /* the room is drawn through the long lens; the opening's shots and the swoop into a pour use a normal one */
+    const swoop = povBlend > 0 && povBlend < 0.5 ? Math.min(1, povBlend * 2) : 0;
+    const wantFov = mv && mv.cam ? mv.cam.fov || 38 : ISO_FOV + (38 - ISO_FOV) * swoop * swoop;
+    if (camera.fov !== wantFov) { camera.fov = wantFov; camera.updateProjectionMatrix(); }
     if (mv && mv.cam) {
       /* the opening's camera: placed by the scene in the room's metres [x, y, height], easing from shot to shot */
       const [a, l] = [mv.cam.at, mv.cam.look], k = mv.cut ? 1 : Math.min(1, frameDt * 1.6);
@@ -703,17 +697,26 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     povFrame: (f) => pov.frame(f),
     /* A PHONE THAT CANNOT KEEP UP: no reflections, no clear coat, and fewer pixels. For good, this visit. */
     lite() { goLite(scene, pov.scene); renderer.setPixelRatio(Math.min(1.25, sharp)); resize(); },
-    /* upright the room runs across the screen; in the wide view it runs up the screen, and a drag down looks toward the bar */
+    /* a drag moves the look by what the finger moved, across and up the screen, from where the camera is */
     pan(dxPixels, dyPixels) {
-      const d = side ? (dyPixels || 0) * (sideHalf * 2) / ((canvas.clientHeight || 1) * Math.sin(PITCH)) : dxPixels * (halfView * 2) / (canvas.clientWidth || 1);
-      const lo = roomMinX + panHalf() - lastPx, hi = roomMaxX - panHalf() - lastPx;
-      if (hi < lo) return;
-      pan = Math.max(lo, Math.min(hi, Math.max(lo, Math.min(hi, pan)) - d));   // from where the camera is, so a drag moves it at once
+      if (!follow) return;
+      sv.set(WX(lastPx), 0.9 * K, WZ(lastPy));
+      const pr = sv.dot(axR), pu = sv.dot(axU);
+      const nr = clampAx(clampAx(pr + panBy.r, box.r0, box.r1, half.r) - dxPixels / pxPerM, box.r0, box.r1, half.r);
+      const nu = clampAx(clampAx(pu + panBy.u, box.u0, box.u1, half.u) + (dyPixels || 0) / pxPerM, box.u0, box.u1, half.u);
+      panBy.r = nr - pr; panBy.u = nu - pu;
     },
-    recenter() { pan *= 0.9; },
+    recenter() { panBy.r *= 0.9; panBy.u *= 0.9; },
+    /* look at a spot in the room (trouble starting, a guest waiting off the edge): it holds until you walk */
+    look(x, y) {
+      if (!follow) return;
+      sv.set(WX(lastPx), 0.9 * K, WZ(lastPy)); const pr = sv.dot(axR), pu = sv.dot(axU);
+      sv.set(WX(x), 0.9 * K, WZ(y));
+      panBy.r = clampAx(sv.dot(axR), box.r0, box.r1, half.r) - pr; panBy.u = clampAx(sv.dot(axU), box.u0, box.u1, half.u) - pu;
+    },
     following: () => follow,
     side: () => side,
-    front(on) { if (front !== !!on) { front = !!on; resize(); } },
+    front(on) { if (front !== !!on) { front = !!on; yawTo = front ? -Math.PI / 4 : Math.PI / 4; } },
     inset(l, r, t, b) { if (l === inset.l && r === inset.r && t === inset.t && b === inset.b) return; inset.l = l; inset.r = r; inset.t = t; inset.b = b; resize(); },
     map: () => map,
   };
