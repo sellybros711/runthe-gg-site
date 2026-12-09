@@ -149,8 +149,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     ok(await page.evaluate(() => window.__bar.state().iced), name + ': a tap on the ice tile did not fill the ice');
   }
   await tap('.tile[aria-label="Sign"]');
-  await page.waitForFunction(() => window.__bar.state().phase === 'service', null, { timeout: 10000 }).catch(() => {});
-  ok(await page.evaluate(() => window.__bar.state().phase) === 'service', name + ': the sign did not open the bar');
+  /* the walk to the door is counted in frames, and a slow runner draws few of them: give it time, and say where it got to */
+  await page.waitForFunction(() => window.__bar.state().phase === 'service', null, { timeout: 40000 }).catch(() => {});
+  ok(await page.evaluate(() => window.__bar.state().phase) === 'service', name + ': the sign did not open the bar (' + await page.evaluate(() => { const S = window.__bar.state(), P = S.player; return JSON.stringify({ phase: S.phase, x: P.x, y: P.y, walking: P.walking, task: P.task }); }) + ')');
 
   /* the tray is in view through service, with a spot for every drink it holds */
   await page.waitForTimeout(300);
