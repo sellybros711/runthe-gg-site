@@ -76,6 +76,10 @@ node scripts/check-home-games.mjs              the home page card
 - The cup's sides sit on the World Cup pool's rating scale, and the wheel is weighted by squad
   size, so both sides draft to the same strength and the published odds hold for both.
   `check-club` measures it. Change the spin or the pool and rerun it.
+- **Full squads only** (the owner, 2026-12-09). Once the pool holds `FULL_MIN` squads the club
+  side's wheel, league and cup are the pool's clubs alone (`RTPClub.clubUnits`): no club known
+  only from the men it sent to a World Cup. Under `FULL_MIN` (the pool missing or mostly failed)
+  the World Cup squads stay in, so there is always a wheel.
 - **The club pool** (`data/club_players.json`, the Rosters Agent's, refreshed monthly) is who else
   was at a club besides its World Cup men. Its squads replace the World Cup ones for the clubs and
   decades it lists (`buildPool`, `mergeUnits`). The file is one file (`{ clubs, players }`) or an

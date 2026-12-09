@@ -59,7 +59,7 @@ const splitPool = (() => {
 const wcById = {}; players.forEach(p => { wcById[p.player_id] = p; });
 const wcUnits = C.build(players);
 const poolUnits = C.buildPool(poolFile, wcById, 2026);
-const units = C.mergeUnits(wcUnits, poolUnits);
+const units = C.clubUnits(wcUnits, poolUnits);   // full squads only, once the pool is in (as the page does)
 const clubs = [...new Set(units.map(u => u.club))].sort();
 
 if (args.includes('--names')) {
@@ -96,6 +96,12 @@ ok(units.every(u => u.squad.every(p => p.club_side && p.overall >= 1 && p.overal
   const top = Object.entries(byLeague).sort((x, y) => y[1] - x[1])[0];
   ok(top[1] < 0.4 && !byLeague['?'], `no league takes the wheel: ${Object.entries(byLeague).sort((x, y) => y[1] - x[1]).map(([l, v]) => l + ' ' + Math.round(v * 100) + '%').join(', ')}`);
   ok(C.mergeUnits(wcUnits, []).length === wcUnits.length && C.buildPool(null, wcById).length === 0, 'with no pool file the club side is the World Cup squads alone');
+  // full squads only (the owner, 2026-12-09)
+  const sizes = units.map(u => u.squad.length).sort((x, y) => x - y);
+  ok(poolUnits.length >= C.FULL_MIN && units.length === poolUnits.length && units.every(u => u.pool), `the wheel, the league and the cup are full squads only: ${units.length} pool squads, no club known only from a World Cup`);
+  ok(sizes[0] >= 16 && sizes[Math.floor(sizes.length / 2)] >= 30, `every club on the wheel has a squad to pick from (smallest ${sizes[0]}, typical ${sizes[Math.floor(sizes.length / 2)]})`);
+  const few = poolUnits.slice(0, C.FULL_MIN - 1);
+  ok(C.clubUnits(wcUnits, few).length > few.length && C.clubUnits(wcUnits, []).length === wcUnits.length, 'a thin or missing pool keeps the World Cup squads in, so there is always a wheel');
   // the two shapes of the file
   const sig = us => us.map(u => u.key + ':' + u.squad.map(p => p.player_id).join(',')).join('|');
   const ls = C.poolLeagues(splitPool.index), whole = C.poolFromParts(splitPool.index, [{ players: splitPool.a }, { players: splitPool.b }]);

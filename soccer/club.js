@@ -334,6 +334,17 @@
     return base.filter(function (u) { return !keys[u.key] && !shown[u.club + '|' + u.era]; }).concat(pool);
   }
 
+  /* The club side's units: FULL SQUADS ONLY (the owner, 2026-12-09). Once the pool is a real
+     pool (FULL_MIN squads or more) the wheel, the league and the cup are the pool's clubs alone:
+     a club known only from the few men it sent to a World Cup is a page of unknowns, not a club.
+     Under FULL_MIN (the pool missing, or a league file or two failing) the World Cup squads
+     stay in, so the club side always has a wheel to spin. */
+  var FULL_MIN = 200;
+  function clubUnits(base, pool) {
+    if (pool && pool.length >= FULL_MIN) return pool.slice();
+    return mergeUnits(base, pool);
+  }
+
   /* How good a unit's best eleven is, before it is placed on the World Cup scale. */
   function strength(squad) {
     var ovs = squad.map(ovOf).sort(function (a, b) { return b - a; }).slice(0, 11);
@@ -556,7 +567,7 @@
 
   var api = { CUP: 'The Club Cup', SEASON: SEASON, matchGoals: matchGoals, seasonOpponents: seasonOpponents, seasonStart: seasonStart,
     seasonOpponentAt: seasonOpponentAt, seasonPlay: seasonPlay, seasonTable: seasonTable, seasonCup: seasonCup, swapTarget: swapTarget, MIN_SPIN: MIN_SPIN, MIN_OPP: MIN_OPP, NAMES: NAMES, SKIP: SKIP, BRAND_WORDS: BRAND_WORDS,
-    clubName: clubName, eraOf: eraOf, personKey: personKey, build: build, buildPool: buildPool, poolLeagues: poolLeagues, poolFromParts: poolFromParts, mergeUnits: mergeUnits, POOL_SQUAD: POOL_SQUAD, spinWeight: spinWeight, strength: strength, opponents: opponents, spin: spin,
+    clubName: clubName, eraOf: eraOf, personKey: personKey, build: build, buildPool: buildPool, poolLeagues: poolLeagues, poolFromParts: poolFromParts, mergeUnits: mergeUnits, clubUnits: clubUnits, FULL_MIN: FULL_MIN, POOL_SQUAD: POOL_SQUAD, spinWeight: spinWeight, strength: strength, opponents: opponents, spin: spin,
     cupWords: cupWords, chip: chip };
   root.RTPClub = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

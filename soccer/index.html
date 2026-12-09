@@ -4776,7 +4776,7 @@ window.GA_ID='G-L29P5MRWKE';
      a fresh index.html never pairs with a stale gameLogic.js / players file. -->
 <script src="/gameLogic.js?v=0.0.32"></script>
 <!-- The club side: Club Draft and The Club Cup (soccer/club.js, checked by soccer/check-club.mjs). -->
-<script src="/soccer/club.js?v=5"></script>
+<script src="/soccer/club.js?v=6"></script>
 <!-- The player dataset is fetched async by boot() (data/players_all.json), so it
      no longer blocks first paint. The players_all.js wrapper is loaded on demand
      only as a file:// fallback (see loadEmbeddedPlayers). -->
@@ -4981,7 +4981,7 @@ function clubData(){
   let units=RTPClub.build(all);
   if(CLUB_POOL){   // the pool's squads replace the World Cup ones for the clubs and decades it lists
     const byId={}; all.forEach(p=>{ byId[p.player_id]=p; });
-    units=RTPClub.mergeUnits(units, RTPClub.buildPool(CLUB_POOL, byId));
+    units=RTPClub.clubUnits(units, RTPClub.buildPool(CLUB_POOL, byId));   // full squads only, once the pool is in
   }
   const byKey={}, wc={};
   units.forEach(u=>{ byKey[u.club+'|'+u.era]=u; });
