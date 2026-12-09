@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 28,
+  version: 29,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -811,6 +811,41 @@ export const CONFIG = Object.freeze({
       tray4: { name: 'Bigger tray', blurb: 'Carries 4 drinks.', cost: 350, order: 11, pick: true, tray: 1, tags: {} },
       tray5: { name: 'Server tray', blurb: 'Carries 5 drinks.', cost: 600, order: 12, pick: true, tray: 1, tags: {}, unlock: { built: 'tray4' } },
       tray6: { name: 'Banquet tray', blurb: 'Carries 6 drinks.', cost: 900, order: 13, pick: true, tray: 1, tags: {}, unlock: { built: 'tray5' } },
+    },
+  },
+  /* UPGRADES ARE A LONG GAME (the owner, 2026-12-09: "I want players to be able to upgrade everything in their bar and i want
+     it to be a satisfying visual upgrade each time", then, shown three levels a piece: "I want more than just 3
+     upgrades....I don't want people maxing out their upgrades quickly this is meant to be a long game").
+     Every piece climbs from level 1 to `max`. A level costs `base` times `grow` for every level already bought, rounded to
+     `round`. Each level above the first is worth `step` of the piece's effect (`fx`), so a full piece is worth
+     (max - 1) * step. Levels come in tiers: a tier's first level is a new material, the rest add its trim, and a tier
+     opens at its `chapter` so cash alone never buys the top early. A piece with `needs` shows once that is built.
+     `fx`: arrive (more walk in), patience (everyone waits longer), patStool and patTable (at the bar, at tables),
+     tip (all tips), tipStool and tipTable, wash (the washer runs faster), cook (the kitchen is faster). */
+  upgrade: {
+    max: 10, step: 0.03, round: 5,
+    tiers: [
+      { name: 'Worn', from: 1, chapter: 1 },
+      { name: 'Fixed up', from: 2, chapter: 1 },
+      { name: 'Proper', from: 4, chapter: 2 },
+      { name: 'Fine', from: 6, chapter: 3 },
+      { name: 'Grand', from: 8, chapter: 4 },
+      { name: 'Legend', from: 10, chapter: 5 },
+    ],
+    pieces: {
+      stools: { name: 'Stools', does: 'Bar guests wait longer.', fx: 'patStool', base: 150, grow: 1.58 },
+      bartop: { name: 'Bar top', does: 'Bigger tips at the bar.', fx: 'tipStool', base: 220, grow: 1.58 },
+      taps:   { name: 'Taps', does: 'Bigger tips all round.', fx: 'tip', base: 220, grow: 1.6 },
+      shelf:  { name: 'Back shelf', does: 'Everyone waits a little longer.', fx: 'patience', base: 190, grow: 1.6 },
+      lamps:  { name: 'Lamps', does: 'Table guests wait longer.', fx: 'patTable', base: 150, grow: 1.58 },
+      tables: { name: 'Tables', does: 'Bigger tips at tables.', fx: 'tipTable', base: 190, grow: 1.58 },
+      floor:  { name: 'Floor', does: 'More walk in.', fx: 'arrive', base: 190, grow: 1.6 },
+      door:   { name: 'Door and sign', does: 'More walk in.', fx: 'arrive', base: 190, grow: 1.6 },
+      open:   { name: 'OPEN sign', does: 'More walk in.', fx: 'arrive', base: 150, grow: 1.58 },
+      washer: { name: 'Glass washer', does: 'Glasses wash faster.', fx: 'wash', base: 190, grow: 1.58 },
+      jukebox: { name: 'Jukebox', does: 'Everyone waits a little longer.', fx: 'patience', base: 220, grow: 1.6, needs: 'jukebox' },
+      tv:     { name: 'TV', does: 'More walk in.', fx: 'arrive', base: 260, grow: 1.6, needs: 'tv' },
+      pass:   { name: 'Kitchen pass', does: 'Food comes out faster.', fx: 'cook', base: 220, grow: 1.6, needs: 'kitchen' },
     },
   },
 });

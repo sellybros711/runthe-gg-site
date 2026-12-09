@@ -8,8 +8,8 @@
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { createPeople, peopleReady } from './people.js?v=21';
 import { studio } from './look.js?v=4';
-import { buildPiece } from './room.js?v=29';
-import { C } from './render.js?v=65';
+import { buildPiece } from './room.js?v=30';
+import { C } from './render.js?v=66';
 
 export function createSnap(cfg) {
   let R = null, people = null, scene = null, cam = null, env = null;
