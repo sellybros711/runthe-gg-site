@@ -389,3 +389,27 @@ test('two clubs: the land, the manager and the move are the server\'s own replay
   assert.deepEqual(back, home.course); assert.equal(back.land, 'home'); assert.equal(back.away.land, 'links'); assert.equal(back.away.days, 2);
   assert.ok(JSON.stringify(db.courses.get(uid).state).length < 14000, 'two clubs fit the row');
 });
+
+test('the green fee: the server replays the price command and the club comes back at that fee (the owner, 2026-12-09)', async () => {
+  const db = memoryDb(), uid = 'fee1', top = CONFIG.price.steps.length - 1 - CONFIG.price.std;
+  let course = (await handle({ method: 'GET', sub: 'state', uid, query: { seed: '21' } }, db)).json.course;
+  const day = async set => {
+    const ctx = makeCtx(course, CONFIG, MAP), S = startShift(course, CONFIG, MAP), bot = makeBot();
+    if (set !== undefined) command(S, 'price', set);
+    while (!S.done) { bot(S, ctx); step(S, ctx); }
+    const end = endShift(S, ctx, course);
+    const r = await handle({ method: 'POST', sub: 'shift', uid, body: { no: end.result.no, v: CONFIG.version, checksum: end.result.checksum, log: S.log } }, db);
+    assert.equal(r.status, 200); assert.equal(r.json.match, true, 'day ' + end.result.no + ' replays the same');
+    assert.deepEqual(r.json.course, end.course);
+    course = (await handle({ method: 'GET', sub: 'state', uid, query: {} }, db)).json.course;
+    assert.deepEqual(course, end.course, 'and comes back from the database the same');
+    return S;
+  };
+  while (course.shiftsFiled < CONFIG.price.fromDay - 1) await day();
+  await day(top);
+  assert.equal(course.price, top); assert.equal(db.courses.get(uid).state.price, top);
+  const S = await day();
+  assert.equal(S.price, top, 'the next day is played at it, on the page and on the server');
+  await day(-CONFIG.price.std);
+  assert.equal(course.price, -CONFIG.price.std, 'a cheap fee is a negative step, and it is kept');
+});

@@ -320,6 +320,19 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 #menuGrid #clubs .btn::before{content:none}
 #resClub p{margin:0 0 6px;background:#fff;color:var(--ink);border:2.5px solid var(--deep);border-radius:12px;padding:7px 12px;font-weight:900;box-shadow:0 3px 0 var(--deep);text-align:left}
 #resClub .btn{margin:0 0 8px}
+.fee{margin:0 0 10px;background:#fff;color:var(--ink);border:2.5px solid var(--deep);border-radius:14px;padding:9px 12px 8px;box-shadow:0 3px 0 var(--deep);text-align:left}
+.fee b{display:block;font-weight:900;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2)}
+.fee .v{display:block;font:24px var(--display);color:var(--deep);margin:2px 0 4px}
+.fee input{display:block;width:100%;height:36px;margin:0;accent-color:var(--flag);touch-action:pan-y}
+.fee .ends{display:flex;justify-content:space-between;font-weight:800;font-size:12px;color:var(--ink2)}
+.fee .ends i{font-style:normal}
+.fee p{margin:4px 0 0;font-weight:800;font-size:14px;line-height:1.3;color:var(--ink)}
+#placeList .fee{margin:10px 0 0}
+.mood{position:fixed;left:0;top:0;z-index:3;display:none;align-items:center;gap:2px;pointer-events:none;color:var(--deep2);background:#fff;border:2.5px solid var(--deep2);border-radius:14px;padding:2px 4px;box-shadow:0 3px 0 rgba(13,36,21,.55);will-change:transform}
+.mood::after{content:"";position:absolute;left:50%;bottom:-8px;width:10px;height:10px;margin-left:-5px;background:#fff;border-right:2.5px solid var(--deep2);border-bottom:2.5px solid var(--deep2);transform:rotate(45deg)}
+.mood .f{width:22px;height:22px;flex:none}
+.mood .w{width:17px;height:17px;flex:none}
+body.map .mood{display:none !important}
 #recs{margin:10px 0 0;text-align:left}
 #miles{margin:10px 0 0;text-align:left}
 #miles .mile{background:#fff8e6;border:3px solid var(--deep);border-radius:14px;padding:10px 14px;margin:0 0 8px;box-shadow:0 3px 0 var(--deep)}
@@ -513,6 +526,7 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
     <div id="resSaid"></div>
     <h3 id="resRegHead">Your regulars</h3>
     <div id="resReg"></div>
+    <div id="resFee"></div>
     <p id="resNext"></p>
     <p id="resSave"></p>
     <button class="btn plain small" id="shareBtn" type="button">Share the day</button>
@@ -644,6 +658,6 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=98"></script>
+<script type="module" src="main.js?v=99"></script>
 </body>
 </html>
