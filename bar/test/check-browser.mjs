@@ -192,7 +192,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     const n = await page.evaluate(() => window.__bar.state().player.tray.length);
     const hb = await (await page.$('#hold')).boundingBox();
     await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await page.mouse.down();
-    await page.waitForFunction(g => window.__bar.state().player.fill >= g, await page.evaluate(() => window.__bar.ctx().cfg.pour.good), { timeout: 8000, polling: 20 }).catch(() => {});
+    await page.waitForFunction(g => window.__bar.state().player.fill >= g, await page.evaluate(() => window.__bar.ctx().cfg.pour.good), { timeout: 40000, polling: 20 }).catch(() => {});
     await page.mouse.up();
     await page.waitForFunction(n => window.__bar.state().player.tray.length > n, n, { timeout: 5000, polling: 50 }).catch(() => {});
   };
@@ -437,7 +437,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     await tap('#well .ing[data-ing="' + ing + '"]', (i) => document.querySelector('#well .ing[data-ing="' + i + '"]').classList.contains('on'), ing);
     const hb2 = await (await page.$('#hold')).boundingBox();
     await page.mouse.move(hb2.x + hb2.width / 2, hb2.y + hb2.height / 2); await page.mouse.down();
-    await page.waitForFunction(g => window.__bar.state().player.fill >= g, lines[ing] - (ing === 'cola' ? 0.1 : 0.02), { timeout: 8000, polling: 20 }).catch(() => {});
+    await page.waitForFunction(g => window.__bar.state().player.fill >= g, lines[ing] - (ing === 'cola' ? 0.1 : 0.02), { timeout: 40000, polling: 20 }).catch(() => {});   // a slow runner plays slower than the clock: wait for the fill, not for a time
     await page.mouse.up();
     if (ing === 'rum') {
       await page.waitForFunction(() => window.__bar.state().player.stage === 1, null, { timeout: 5000, polling: 50 }).catch(() => {});
