@@ -325,6 +325,20 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(f.errors.length === 0, 'the green fee: console errors: ' + f.errors.slice(0, 4).join(' | '));
   notes.push('the green fee: ' + (fee ? fee.before + ' to ' + fee.after : '?') + ' at the Pro Shop; a waiting group got a mood bubble');
   await f.context.close();
+  /* ---- UPGRADES YOU CAN WATCH (the owner, 2026-12-09): a buy is still one tap; then the price counts down at the
+     spot, the piece is built, and the card comes back ---- */
+  const rich = sim.newCourse(CONFIG, MAP, 78); rich.cash = 5000;
+  const u = await open({ viewport: { width: 390, height: 844 } }, { device: { course: rich, queue: [], uid: null, lost: false } });
+  await u.page.evaluate(() => { const C = window.__course, S = C.state(), at = C.ctx().map.places.shop; S.player.x = at.x; S.player.y = at.y; S.player.go = false; S.player.dir = -1; });
+  await u.page.waitForSelector('#place.on #placeList button.go.can', { timeout: 15000 }).catch(() => {});
+  const bought = await u.page.evaluate(() => { const S = window.__course.state(), b = document.querySelector('#placeList button.go.can'), cash = S.cash; if (!b) return null; const items = [...document.querySelectorAll('#placeList button.go')].map(x => x.textContent); b.click(); return { spent: cash - S.cash, items, log: S.log.filter(e => e[1] === 'buy').length, peek: document.getElementById('place').classList.contains('peek') }; });
+  const tag = await u.page.waitForFunction(() => { const t = document.getElementById('payTag'); return t.classList.contains('on') && /^\$\d/.test(t.textContent) ? t.textContent : false; }, null, { timeout: 3000 }).then(h => h.jsonValue()).catch(() => null);
+  const backAgain = await u.page.waitForFunction(() => !document.getElementById('place').classList.contains('peek') && !document.getElementById('payTag').classList.contains('on'), null, { timeout: 8000 }).then(() => true).catch(() => false);
+  const tagN = tag ? +tag.replace(/[^0-9]/g, '') : -1;
+  ok(bought && bought.spent > 0 && bought.peek && tag && tagN <= bought.spent && backAgain, 'upgrades you can watch: a buy did not show its price counting down and come back: ' + JSON.stringify({ bought, tag, backAgain, items: bought && bought.items }));
+  ok(u.errors.length === 0, 'upgrades you can watch: console errors: ' + u.errors.slice(0, 4).join(' | '));
+  notes.push('upgrades you can watch: one tap spent $' + (bought ? bought.spent : '?') + ', the tag counted down from ' + tag + ', the card came back');
+  await u.context.close();
 }
 
 await browser.close(); await s.close();

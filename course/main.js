@@ -15,7 +15,7 @@ import { makeBot } from './bot.js?v=43';
 import { createStore } from './store.js?v=45';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=59';
+import { createRenderer } from './render.js?v=60';
 import { paperOf, beatsOf } from './story.js?v=7';
 import './land.js?v=7';   // fetched beside render.js, which uses it, not after it
 import './links.js?v=1';   // and the second property beside map.js, which carries it
@@ -998,11 +998,33 @@ let cardFor = null, standing = null, standT = 0;
 /* A PURCHASE YOU CAN SEE: the card slides down out of the way, the camera goes to what was just added, it rises out
    of the ground, and the card comes back for the next one. The game stays paused the whole time. */
 let peeking = false, peekTimer = 0;
-function peekAt(spot, close) {
+function peekAt(spot, close, built) {
   const el = $('place'); el.classList.add('peek'); peeking = true; lookAt = { x: spot.x, y: spot.y, zoom: 8.5 };
-  clearTimeout(peekTimer);
+  clearTimeout(peekTimer); clearTimeout(backTimer);
+  /* the camera pulls back as the new piece lands, so you see it in its place */
+  if (built) backTimer = setTimeout(() => { if (peeking && lookAt) lookAt = { x: spot.x, y: spot.y, zoom: 12.5 }; }, (built - 0.45) * 1000);
   /* a cleared obstacle leaves nothing to buy there, so its card does not come back */
-  peekTimer = setTimeout(() => { if (close) closeSheet('place'); el.classList.remove('peek'); peeking = false; lookAt = null; }, 1800);
+  peekTimer = setTimeout(() => { if (close) closeSheet('place'); el.classList.remove('peek'); peeking = false; lookAt = null; }, built ? built * 1000 + 750 : 1800);
+}
+/* PAYING YOU CAN WATCH (the owner, 2026-12-09): the purchase is still one tap and already made. This only shows it:
+   bills fly from your cash to the spot, a price tag there counts down to nothing, and then the thing is built (the
+   renderer holds its new pieces that long). Returns how long until it stands, in seconds. */
+const PAY_S = 0.85, PAY = { x: 0, y: 0 };
+let backTimer = 0, payRaf = 0;
+function payShow(spot, cost) {
+  if (!R || CALM || !(cost > 0)) return R ? R.hold(0) : 0;
+  const total = R.hold(PAY_S), tag = $('payTag'), t0 = performance.now(), icon = $('cashPill').querySelector('svg');
+  for (let i = 0; i < 7; i++) setTimeout(() => { if (!R) return; R.project(spot.x, spot.y, PAY); const from = centre(icon, F0); flyEl('bill', from.x, from.y, PAY.x, PAY.y, 0, 430); }, 120 + i * 80);
+  cancelAnimationFrame(payRaf); tag.className = 'on';
+  const tick = now => {
+    const q = Math.max(0, Math.min(1, (now - t0) / (PAY_S * 1000)));   // a frame's own time can be a little before the tap: never count from above the price
+    R.project(spot.x, spot.y, PAY);
+    tag.style.transform = 'translate(' + Math.round(PAY.x) + 'px,' + Math.round(PAY.y) + 'px) translate(-50%,-190%)';
+    tag.textContent = money(Math.round(cost * (1 - q)));
+    if (q < 1) payRaf = requestAnimationFrame(tick); else { tag.className = 'on paid'; setTimeout(() => { tag.className = ''; }, 260); }
+  };
+  payRaf = requestAnimationFrame(tick);
+  return total;
 }
 function paintPlace(pid) {
   const card = placeCard(S, ctx, pid), box = $('placeList'); box.textContent = '';
@@ -1028,7 +1050,8 @@ function paintPlace(pid) {
     else {
       b.textContent = it.kind === 'post' ? 'Post' : it.kind === 'cand' ? 'Hire' : it.kind === 'pass' ? 'Send' : it.kind === 'move' ? 'Move' : it.kind === 'fire' ? 'Let go' : it.kind === 'job' ? 'Assign' : it.kind === 'clear' ? 'Clear' : it.kind === 'build' ? 'Build' : it.kind === 'layout' ? (it.locked ? 'Tonight' : 'Rebuild') : it.kind === 'hire' ? 'Hire' : it.kind === 'tier' ? (it.locked ? 'Locked' : 'Step up') : it.kind === 'tourney' || it.kind === 'champ' ? (it.locked ? 'Soon' : 'Book') : it.kind === 'train' ? (it.locked ? 'Learning' : 'Train') : it.kind === 'land' ? 'Buy' : it.kind === 'gm' && !it.level ? 'Hire' : 'Level up'; const c = document.createElement('small'); c.textContent = money(it.cost); b.append(c);
       b.disabled = !it.can;
-      b.addEventListener('click', () => { command(S, 'buy', it.kind, it.id); if (R) R.snapshot(S); step(S, ctx); hud(true); paintPlace(pid); const f = R && R.fresh(); if (f) peekAt(f, it.kind === 'clear'); });
+      b.addEventListener('click', () => { const paid = it.cost, kind = it.kind;   /* what was paid, read before the card is painted again */
+        command(S, 'buy', kind, it.id); if (R) R.snapshot(S); step(S, ctx); hud(true); paintPlace(pid); const f = R && R.fresh(); if (f) peekAt(f, kind === 'clear', kind === 'clear' ? 0 : payShow(f, paid)); });
     }
     box.append(row(it, b, true));
   }

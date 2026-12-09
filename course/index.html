@@ -109,6 +109,7 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 .fly.coin{width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#ffe680;border:2.5px solid var(--deep);box-shadow:inset -2px -2px 0 #f0b400}
 .fly.star{width:22px;height:22px;margin:-11px 0 0 -11px;background:#ffc21a;clip-path:polygon(50% 0,63% 34%,100% 38%,72% 62%,81% 100%,50% 79%,19% 100%,28% 62%,0 38%,37% 34%)}
 .fly.star.bad{background:#ff8a73}
+.fly.bill{width:24px;height:14px;margin:-7px 0 0 -12px;border-radius:3px;background:#6fd07a;border:2.5px solid var(--deep);box-shadow:inset 0 0 0 2px #b9f0c0}
 .fly.spark{width:13px;height:13px;margin:-6px 0 0 -6px;background:var(--fair);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
 #resStars{display:flex;justify-content:center;gap:6px;margin:6px 0 2px}
 #resStars i{width:30px;height:30px;background:rgba(23,61,37,.16);clip-path:polygon(50% 0,63% 34%,100% 38%,72% 62%,81% 100%,50% 79%,19% 100%,28% 62%,0 38%,37% 34%);animation:starIn .45s cubic-bezier(.3,1.7,.5,1) both}
@@ -130,6 +131,9 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 .card{--px:20px;--pt:20px;position:relative;overscroll-behavior:contain;background:var(--cream);border:3px solid var(--deep);border-radius:24px;padding:var(--pt) var(--px) 20px;width:100%;max-width:400px;box-shadow:0 6px 0 var(--deep),0 24px 60px rgba(13,36,21,.35);max-height:92%;overflow:auto;transition:transform .38s cubic-bezier(.3,.8,.3,1),opacity .3s}
 .veil.on .card{animation:cardIn .34s cubic-bezier(.2,.9,.3,1.12)}
 @keyframes cardIn{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
+#payTag{position:fixed;left:0;top:0;z-index:6;display:none;pointer-events:none;font:900 22px var(--text);color:#3a2600;background:var(--gold);border:3px solid var(--deep);border-radius:14px;padding:4px 14px;box-shadow:0 4px 0 var(--deep);white-space:nowrap;will-change:transform}
+#payTag.on{display:block}
+#payTag.paid{background:#6fd07a;color:var(--deep2)}
 .veil.peek{background:transparent;pointer-events:none}
 .veil.peek .card{transform:translateY(115vh);opacity:.6}
 .card h2{margin:0 0 4px;font:28px/1.1 var(--display);color:var(--deep)}
@@ -511,6 +515,7 @@ body.map .mood{display:none !important}
 <div id="stick"><div></div></div>
 <div id="banner"></div>
 
+<div id="payTag" aria-hidden="true"></div>
 <div id="results" class="veil" role="dialog" aria-modal="true" aria-labelledby="resTitle">
   <div class="card">
     <h2 id="resTitle">Day done</h2>
@@ -658,6 +663,6 @@ body.map .mood{display:none !important}
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=99"></script>
+<script type="module" src="main.js?v=100"></script>
 </body>
 </html>
