@@ -42,7 +42,7 @@ for (const d of fs.readdirSync(path.join(ROOT, 'arcade'))) {
 console.log('\nTHE TAG IS ON EVERY GAME');
 for (const [f, g] of Object.entries(PAGES)) {
   const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
-  const priv = s.indexOf('/assets/rtg-privacy.js'), tag = s.indexOf(`/assets/rtg-promo.js?v=1" data-game="${g}"`);
+  const priv = s.indexOf('/assets/rtg-privacy.js'), tag = s.indexOf(`/assets/rtg-promo.js?v=2" data-game="${g}"`);
   ok(`${f} (${g})`, priv > 0 && tag > priv);
 }
 const sql = fs.readFileSync(path.join(ROOT, 'supabase/198_promo_once.sql'), 'utf8');
@@ -67,7 +67,7 @@ async function visit(ctx, rel, w = {}) {
   const boom = [];
   pg.on('pageerror', (e) => boom.push(String(e).slice(0, 160)));
   const asks = [];
-  await pg.addInitScript((now) => { if (now) window.__RTG_PROMO_NOW = () => now; }, w.now || (LOCK - 2 * 86400000));
+  await pg.addInitScript((now) => { window.__RTG_PROMO_TEST = true; if (now) window.__RTG_PROMO_NOW = () => now; }, w.now || (LOCK - 2 * 86400000));
   await pg.route('**/*', async (r) => {
     const u = new URL(r.request().url());
     if (u.pathname === '/rest/v1/rpc/promo_claim') {
@@ -106,6 +106,24 @@ for (const [f, g] of Object.entries(PAGES)) {
 }
 
 console.log('\nTHE RULES');
+{
+  const ctx = await browser.newContext();
+  const pg = await ctx.newPage();
+  const asks = [];
+  await pg.route('**/*', async (r) => {
+    const u = new URL(r.request().url());
+    if (u.pathname === '/rest/v1/rpc/promo_claim') { asks.push(1); return r.fulfill({ status: 200, contentType: 'application/json', body: 'true' }); }
+    if (u.hostname !== 'local.test') return r.abort();
+    let p = decodeURIComponent(u.pathname); if (p.endsWith('/')) p += 'index.html';
+    const f = path.join(ROOT, p); if (!fs.existsSync(f)) return r.abort();
+    await r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
+  });
+  await pg.goto('http://local.test/arcade/', { waitUntil: 'load' });
+  await pg.waitForTimeout(2600);
+  ok('another game\'s automated test never asks the server or draws it',
+    asks.length === 0 && await pg.evaluate(() => !document.getElementById('rtg-promo')));
+  await ctx.close();
+}
 {
   const ctx = await browser.newContext();
   const h = await visit(ctx, 'cfb/index.html', { answer: false });

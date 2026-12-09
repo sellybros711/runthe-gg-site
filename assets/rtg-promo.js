@@ -29,6 +29,10 @@
 
   var me = document.currentScript;
   var GAME = ((me && me.getAttribute('data-game')) || '').replace(/[^a-z_]/g, '').slice(0, 16) || 'site';
+  /* NOT IN AN AUTOMATED BROWSER. Every game's own tests run in one with the network shut, and a
+     refused request there is a console error that fails them; a test run should never spend a
+     real IP's one showing either. test_bracket_promo.mjs turns it on with __RTG_PROMO_TEST. */
+  if (navigator.webdriver && !window.__RTG_PROMO_TEST) return;
   var now = (window.__RTG_PROMO_NOW || Date.now)();
   if (!(now < LOCK)) return;
   if (location.pathname.indexOf(HREF) === 0) return;
