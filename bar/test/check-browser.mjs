@@ -105,7 +105,11 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
         if (!await page.evaluate(() => { const e = [...document.querySelectorAll('.edgechip')].find(x => x.style.display !== 'none'); if (e) e.click(); return !!e; })) break;
         await page.waitForTimeout(700);
       }
-      await page.waitForSelector(sel, { state: 'visible', timeout: 15000 });
+      await page.waitForSelector(sel, { state: 'visible', timeout: 15000 }).catch(async (e) => {
+        /* say what the page was doing, so a runner's log explains a button that never showed */
+        const what = await page.evaluate(() => { const S = window.__bar.state(), P = S.player; return JSON.stringify({ body: document.body.className, phase: S.phase, pov: window.__bar.pov(), at: P.at, x: P.x, y: P.y, walking: P.walking, task: P.task, path: P.path.length, cards: [...document.querySelectorAll('.card.on, .on.sheet, #movie.on')].map(c => c.id) }); }).catch(() => '?');
+        throw new Error(name + ': ' + sel + ' never showed. ' + what + ' ' + e.message.split('\n')[0]);
+      });
       const b = await page.evaluateHandle(s => [...document.querySelectorAll(s)].find(x => x.offsetParent) || document.querySelector(s), sel).then(h => h.asElement());
       await b.scrollIntoViewIfNeeded().catch(() => {});
       await page.waitForFunction(([s, moving]) => {
