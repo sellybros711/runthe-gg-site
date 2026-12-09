@@ -172,6 +172,11 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   (`bus`). A table keeps one pile, in its middle (`cashSeat`). What is still lying there when the last guest has gone is
   swept into the till in `close`, so none is lost. The Clear chip turns gold and shows the sum while cash is under it: no
   second chip. Someone who storms out, is thrown out or is caught in a brawl still pays at once, with no tip (`payTab`).
+- **Patience is a face, not a ring** (the owner, 2026-12-09, picking it from a list of ideas: "4,5, and 2 for sure"). Every
+  guest bubble, every table chip and the door chip carries a little face (`moodFace`, `moodOf` in `main.js`): happy, flat,
+  frowning, fuming. It is the share of patience left, and a table or the line shows its least patient guest. The bubble's
+  ring takes the mood's colour and no longer drains. The face is drawn by the page from what the sim already keeps: it adds
+  no state and no command. A guest at a table still has no bubble of their own, so the face is on the table's chip.
 - **No guide opens by itself.** The goal line is part of the HUD. How it works is behind the menu.
 - **The name is Run The Pub** (the owner, 2026-12-03: "I want the game to be run the pub and I don't want to
   use bar tycoon"). Never "tycoon" in its name or copy. The place is a pub in player copy; the counter is still
