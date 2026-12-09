@@ -2435,8 +2435,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "85",
-      "sha": "2c087d4d404d6cd9"
+      "v": "86",
+      "sha": "3e9d64b53e6d46f0"
     }
   },
   "baseball/how-to-play.html": {
@@ -3799,8 +3799,8 @@
       "sha": "4482f585cacc24cf"
     },
     "snap.js": {
-      "v": "38",
-      "sha": "131274ddf08985be"
+      "v": "39",
+      "sha": "7d4d194d97b56365"
     },
     "sim.js": {
       "v": "35",
@@ -3819,8 +3819,8 @@
       "sha": "c9bfee65a5cea9bc"
     },
     "render.js": {
-      "v": "64",
-      "sha": "c6431eab07d10e38"
+      "v": "65",
+      "sha": "d3bd05947638e4ba"
     },
     "sound.js": {
       "v": "2",
@@ -3967,12 +3967,12 @@
       "sha": "bbd11fcdb0af15bb"
     },
     "room.js": {
-      "v": "28",
-      "sha": "7f0deebe83336bbd"
+      "v": "29",
+      "sha": "6ee47d9f98315ec5"
     },
     "render.js": {
-      "v": "64",
-      "sha": "c6431eab07d10e38"
+      "v": "65",
+      "sha": "d3bd05947638e4ba"
     }
   },
   "bar/sim.js": {
@@ -3999,16 +3999,16 @@
   },
   "bar/render.js": {
     "room.js": {
-      "v": "28",
-      "sha": "7f0deebe83336bbd"
+      "v": "29",
+      "sha": "6ee47d9f98315ec5"
     },
     "people.js": {
       "v": "21",
       "sha": "69b4223623e68ca8"
     },
     "pov.js": {
-      "v": "50",
-      "sha": "b70e41eb857f462e"
+      "v": "51",
+      "sha": "3ef53e671a5771a4"
     },
     "bottles.js": {
       "v": "1",
@@ -4027,8 +4027,8 @@
       "sha": "1330707acf44f8de"
     },
     "street.js": {
-      "v": "8",
-      "sha": "04805ca4f04856d5"
+      "v": "9",
+      "sha": "b46b957c21c4b060"
     }
   },
   "course/map.js": {
@@ -4155,8 +4155,8 @@
   },
   "bar/pov.js": {
     "room.js": {
-      "v": "28",
-      "sha": "7f0deebe83336bbd"
+      "v": "29",
+      "sha": "6ee47d9f98315ec5"
     },
     "look.js": {
       "v": "4",
@@ -4173,8 +4173,8 @@
   },
   "bar/street.js": {
     "room.js": {
-      "v": "28",
-      "sha": "7f0deebe83336bbd"
+      "v": "29",
+      "sha": "6ee47d9f98315ec5"
     },
     "look.js": {
       "v": "4",
