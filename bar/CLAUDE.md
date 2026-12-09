@@ -124,6 +124,14 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   steps round to the south-west corner so the east wall can be dressed (`front`). The opening's shots and the swoop into
   a pour keep a normal lens. A landscape screen still gets its own HUD layout (the owner, 2026-12-07: "a full screen
   desktop feel"). Every screen must work at 844x390 as well as 390x844 and 1440x900.
+- **The pub sits on a street, and the street is small** (the owner, 2026-12-09: "sitting on an actual street with people
+  walking and cars driving by and other establishments around you that you can pan and see around your bar ... the world
+  around the bar can change with the seasons", then "let's make sure the focus is on the bar and the scenery doesn't take
+  up too much"). `street.js` draws a thin ring: your sidewalk and a road along the front, shops next door, flats behind,
+  green across the road and past the east wall. It is scenery only: no state, no command, nothing the sim reads. Nothing
+  tall stands between the camera and the room. It is painted flat in night colours and kept to a handful of draw calls.
+  The season follows the night number (`seasonOf`, a season every `season.nights`) and only changes how it is dressed. A
+  drag looks `SEE_STREET` metres past the room and no further.
 - **One button a station, and you pick what to pour** (the owner, 2026-12-07: "Instead of each drink having a button, each
   station should have a button, like taps, Fridge, cocktail ... so then the user has to select which drink to pour or
   which ingredients to use", inspired by a pizzeria game where you build each order by hand). A station is a group of

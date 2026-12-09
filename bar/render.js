@@ -21,6 +21,7 @@ import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=3';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=16';
 import { ingTarget, traySize } from './sim.js?v=35';
+import { buildStreet, seasonOf } from './street.js?v=1';
 
 const TAU = Math.PI * 2;
 export const C = {
@@ -375,6 +376,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   };
   setAxes();
   /* what the room covers on the screen, in metres along R and U, and how much of that the screen shows */
+  const SEE_STREET = 3.5;   // how far past the room a drag can look, in metres on the screen: a little of the street, never a tour
   const box = { r0: 0, r1: 1, u0: 0, u1: 1 }, half = { r: 8, u: 6 }, at = { r: 0, u: 0 }, panBy = { r: 0, u: 0 };
   const sv = new THREE.Vector3();
   const measure = () => {
@@ -407,21 +409,31 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     D = Math.min(fit, h / (2 * tv * MIN_PX));
     pxPerM = h / (2 * tv * D);
     half.r = D * th * fw; half.u = D * tv * fh;
-    follow = (box.r1 - box.r0) / 2 > half.r + 0.05 || (box.u1 - box.u0) / 2 > half.u + 0.05;
+    snap = true;
     pov.resize(camera.aspect);
     camera.updateProjectionMatrix();
   }
   /* A DRAG LOOKS AROUND A ROOM BIGGER THAN THE SCREEN, to its edges and no further. The look is yours while you stand
      still. Once you walk, the camera comes back to you. */
   let lastPx = 0, lastPy = 0;
-  const clampAx = (v, lo, hi, h) => (hi - lo <= h * 2 ? (lo + hi) / 2 : Math.max(lo + h, Math.min(hi - h, v)));
+  /* where the camera aims along one screen axis. With no drag it is you, held inside the room; or the room's middle when
+     the room fits the screen. A drag adds to that, out to a little of the street and no further. [aim, lo, hi] */
+  const span = [0, 0, 0];
+  const aimAx = (p, lo, hi, h) => {
+    const base = hi - lo <= h * 2 ? (lo + hi) / 2 : Math.max(lo + h, Math.min(hi - h, p));
+    span[0] = base; span[1] = Math.min(base, lo - SEE_STREET + h); span[2] = Math.max(base, hi + SEE_STREET - h);
+    return span;
+  };
+  const within = (v) => Math.max(span[1], Math.min(span[2], v));
+  let snap = true;
   function frameCam(dt, px, py) {
     if (Math.abs(yawTo - yaw) > 1e-3) { yaw += (yawTo - yaw) * Math.min(1, dt * 6); setAxes(); measure(); } else if (yaw !== yawTo) { yaw = yawTo; setAxes(); measure(); }
     if (Math.abs(px - lastPx) + Math.abs(py - lastPy) > 1e-4) { const k = Math.max(0, 1 - dt * 1.6); panBy.r *= k; panBy.u *= k; }
     lastPx = px; lastPy = py;
     sv.set(WX(px), 0.9 * K, WZ(py));
-    const wr = clampAx(sv.dot(axR) + panBy.r, box.r0, box.r1, half.r), wu = clampAx(sv.dot(axU) + panBy.u, box.u0, box.u1, half.u);
-    const k = follow ? Math.min(1, dt * 5) : 1;
+    aimAx(sv.dot(axR), box.r0, box.r1, half.r); const wr = within(span[0] + panBy.r); follow = span[2] - span[1] > 0.05;
+    aimAx(sv.dot(axU), box.u0, box.u1, half.u); const wu = within(span[0] + panBy.u); follow = follow || span[2] - span[1] > 0.05;
+    const k = snap ? 1 : Math.min(1, dt * 5); snap = false;
     at.r += (wr - at.r) * k; at.u += (wu - at.u) * k;
     target.set(0, 0, 0).addScaledVector(axR, at.r).addScaledVector(axU, at.u);
     camera.position.copy(target).addScaledVector(axC, D);
@@ -514,6 +526,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     inst.instanceMatrix.needsUpdate = true; glassShelf.add(inst);
   }
 
+  let street = null, streetKey = '';
   function draw(S, ctx, time, ui) {
     frameDt = Math.min(0.1, time - lastT || 0.016); lastT = time; clock = time; frameNo++;
     /* a phone that is turned can fire its resize before the page has its new shape, or not at all, and the picture
@@ -521,6 +534,10 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     if (canvas.clientWidth !== sizedW || canvas.clientHeight !== sizedH) resize();
     sync(S.layout, time, ui && ui.settle);
     stockBottles(S); boughtGlasses(S);
+    /* THE STREET OUTSIDE: built for this room's width and this season, and built again when either changes */
+    { const sn = seasonOf(cfg, S.no), sk = sn + '|' + roomMaxX;
+      if (sk !== streetKey && map) { streetKey = sk; if (street) { world.remove(street.group); street.dispose(); } street = buildStreet(map, sn, roomMaxX); world.add(street.group); }
+      if (street) street.update(time); }
     const P = S.player;
     ng = 0; nt = 0; nb = 0; nc = 0; people.begin();
     /* THE OPENING (main.js): a scene of the bar's past and present with its own cast, in place of the night */
@@ -600,6 +617,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     /* the morning's visitor, walking in to see you */
     const vz = ui && ui.visitor;
     if (vz) putFigure('visitor', vz.x, vz.y, vz.yaw, vz.mode, time, 0, vz.look, { shirt: vz.shirt, pants: vz.pants, talk: vz.mode === 'stand' });
+    /* people passing on the sidewalk: the same rig, walking the way they are headed */
+    if (street && povBlend < 0.5) for (const w of street.walkers) putFigure('sw' + w.look, w.at, w.y, w.v > 0 ? Math.PI / 2 : -Math.PI / 2, 'walk', time + w.look, 0, w.look * 9173, {});
     people.end();
     for (const m of Object.values(P_)) { m.count = m === P_.glass ? ng : m === P_.bill ? nb : m === P_.coin ? nc : nt; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 
@@ -693,26 +712,25 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     draw, resize, project, unproject, dust,
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
     pov: () => povBlend,
+    season: () => (street ? street.season : null),
     /* the share of the screen the pour panel leaves free, [x0, y0, x1, y1] from 0 to 1 */
     povFrame: (f) => pov.frame(f),
     /* A PHONE THAT CANNOT KEEP UP: no reflections, no clear coat, and fewer pixels. For good, this visit. */
     lite() { goLite(scene, pov.scene); renderer.setPixelRatio(Math.min(1.25, sharp)); resize(); },
     /* a drag moves the look by what the finger moved, across and up the screen, from where the camera is */
     pan(dxPixels, dyPixels) {
-      if (!follow) return;
       sv.set(WX(lastPx), 0.9 * K, WZ(lastPy));
       const pr = sv.dot(axR), pu = sv.dot(axU);
-      const nr = clampAx(clampAx(pr + panBy.r, box.r0, box.r1, half.r) - dxPixels / pxPerM, box.r0, box.r1, half.r);
-      const nu = clampAx(clampAx(pu + panBy.u, box.u0, box.u1, half.u) + (dyPixels || 0) / pxPerM, box.u0, box.u1, half.u);
-      panBy.r = nr - pr; panBy.u = nu - pu;
+      aimAx(pr, box.r0, box.r1, half.r); panBy.r = within(within(span[0] + panBy.r) - dxPixels / pxPerM) - span[0];
+      aimAx(pu, box.u0, box.u1, half.u); panBy.u = within(within(span[0] + panBy.u) + (dyPixels || 0) / pxPerM) - span[0];
     },
     recenter() { panBy.r *= 0.9; panBy.u *= 0.9; },
     /* look at a spot in the room (trouble starting, a guest waiting off the edge): it holds until you walk */
     look(x, y) {
-      if (!follow) return;
       sv.set(WX(lastPx), 0.9 * K, WZ(lastPy)); const pr = sv.dot(axR), pu = sv.dot(axU);
-      sv.set(WX(x), 0.9 * K, WZ(y));
-      panBy.r = clampAx(sv.dot(axR), box.r0, box.r1, half.r) - pr; panBy.u = clampAx(sv.dot(axU), box.u0, box.u1, half.u) - pu;
+      sv.set(WX(x), 0.9 * K, WZ(y)); const tr = sv.dot(axR), tu = sv.dot(axU);
+      aimAx(pr, box.r0, box.r1, half.r); panBy.r = within(tr) - span[0];
+      aimAx(pu, box.u0, box.u1, half.u); panBy.u = within(tu) - span[0];
     },
     following: () => follow,
     side: () => side,
