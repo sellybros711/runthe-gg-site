@@ -201,6 +201,10 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.evaluate(() => window.__bar.scale(0));
   await page.waitForTimeout(150);
   const was = await page.evaluate(() => { const S = window.__bar.state(); return { tick: S.tick, take: S.take, pats: S.patrons.length, no: S.no }; });
+  /* the bot can stop with its nose in a pour, and the pour view hides every chip over the room (and, on an upright phone, the chalk chips). The clock is stopped, so
+     the player is lifted out of the station for the length of this check and put back after it */
+  await page.evaluate(() => { const P = window.__bar.state().player; window.__at = [P.at, P.pouring]; P.at = null; P.pouring = false; });
+  await page.waitForFunction(() => window.__bar.pov() === 0, null, { timeout: 8000, polling: 50 }).catch(() => {});
   /* THE LINE AT THE DOOR: with the clock still stopped, a party waiting shows on the chalk chip and is drawn without an error */
   await page.evaluate(() => { window.__bar.state().line.push({ id: 99999, kind: 'party', n: 3, t: 30, look: 7, x: 4.9, y: 0.6, face: -1, path: [] }); });
   await page.waitForTimeout(250);
@@ -210,10 +214,17 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(await page.evaluate(() => getComputedStyle(document.getElementById('lineChip')).display === 'none'), name + ': the door chip stayed up with nobody waiting');
   /* CASH ON THE TABLE: with the clock still stopped, money left at a messy seat shows as the sum on its Clear chip, in gold,
      and no guest ever shows a tab to close */
-  /* the bot can stop with its nose in a pour, and the pour view hides every chip over the room. The clock is stopped, so
-     the player is lifted out of the station for the length of this check and put back after it */
-  await page.evaluate(() => { const P = window.__bar.state().player; window.__at = [P.at, P.pouring]; P.at = null; P.pouring = false; });
-  await page.waitForFunction(() => window.__bar.pov() === 0, null, { timeout: 8000, polling: 50 }).catch(() => {});
+  /* MOOD FACES: a waiting guest's bubble (or their table's chip) carries a face, and a guest out of patience shows the fuming one.
+     The player is out of the pour view here, so the bubbles are up */
+  const moods = await page.evaluate(async () => {
+    const S = window.__bar.state(); const q = S.patrons.find(p => p.state === 'want' && p.seat >= 0); const was = q && q.pat;
+    if (q) q.pat = q.patMax * 0.05;
+    await new Promise(r => setTimeout(r, 300));
+    /* counted whether or not the bubble is on this screen: a guest past the edge of a phone still has their face */
+    const out = { asked: !!q, up: document.querySelectorAll('.bub svg.mood').length, fuming: document.querySelectorAll('.bub svg.mood.m3').length };
+    if (q) q.pat = was; return out;
+  });
+  ok(moods.asked ? moods.up >= 1 && moods.fuming >= 1 : true, name + ': a waiting guest has no mood face, or a guest out of patience is not fuming (' + JSON.stringify(moods) + ')');
   const seatNo = await page.evaluate(() => { const S = window.__bar.state(), seats = window.__bar.ctx().seats; let i = seats.findIndex((st, k) => st.kind === 'stool' && !S.seats[k] && !S.cash[k]); if (i < 0) return -1; window.__was = S.mess[i]; S.mess[i] = 1; S.cash[i] = 12; S.cashN++; return i; });
   if (seatNo >= 0) {
     await page.waitForFunction(() => [...document.querySelectorAll('.bub.mess.paid')].some(e => e.style.display !== 'none'), null, { timeout: 5000, polling: 50 }).catch(() => {});

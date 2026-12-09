@@ -12,14 +12,14 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=32';
+import { CONFIG, GAME } from './config.js?v=33';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=16';
-import { createSnap } from './snap.js?v=26';
-import { newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood } from './sim.js?v=34';
+import { createSnap } from './snap.js?v=27';
+import { newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood } from './sim.js?v=35';
 import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
-import { makeBot } from './bot.js?v=32';
-import { createStore } from './store.js?v=26';
-import { createRenderer, wearOpts } from './render.js?v=52';
+import { makeBot } from './bot.js?v=33';
+import { createStore } from './store.js?v=27';
+import { createRenderer, wearOpts } from './render.js?v=53';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -101,6 +101,16 @@ const STAGE_COL = { chatty: 'var(--ok)', loud: 'var(--warn)', sloppy: 'var(--hot
 const STAGE_WORD = { fresh: '', chatty: 'Chatty', loud: 'Loud', sloppy: 'Sloppy', done: 'Done' };
 const money = (n) => '$' + n;
 const money2 = (n) => '$' + n.toFixed(2);
+/* MOOD FACES (the owner, 2026-12-09, picking it from a list of ideas: "4,5, and 2 for sure"). How long a guest will go on
+   waiting is a small face on the chip they already have, not a ring that drains: smiling, flat, tense, scowling. The
+   chip's border takes the face's colour. A table's face is its least patient guest; the door's is its least patient party. */
+const MOOD_COL = ['var(--ok)', 'var(--warn)', 'var(--hot)', 'var(--bad)'], MOOD_SAY = ['', 'waiting', 'getting impatient', 'about to walk out'];
+const moodOf = (f) => f > 0.66 ? 0 : f > 0.4 ? 1 : f > 0.18 ? 2 : 3;
+const MOOD_MOUTH = ['M7.6 13.8Q12 18.8 16.4 13.8', 'M8 15.4Q12 17 16 15.4', 'M8.2 16.2H15.8', 'M8 17.6Q12 13.4 16 17.6'];
+const moodFace = (m) => '<svg class="mood m' + m + '" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.6" fill="' + MOOD_COL[m] + '" stroke="#24160f" stroke-width="1.6"/>'
+  + '<circle cx="8.6" cy="10" r="1.55" fill="#24160f"/><circle cx="15.4" cy="10" r="1.55" fill="#24160f"/>'
+  + (m === 3 ? '<path d="M6.2 6.6L10.2 8.4M17.8 6.6L13.8 8.4" stroke="#24160f" stroke-width="1.7" stroke-linecap="round" fill="none"/>' : '')
+  + '<path d="' + MOOD_MOUTH[m] + '" stroke="#24160f" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>';
 /* THE RACK over the tray: a small glass and a number for each kind of clean glass tonight's menu takes, red when it
    is about to run out, and the empties in hand */
 function rackHtml() {
@@ -287,14 +297,16 @@ function drawOverlays() {
     /* AT A TABLE the order and the drinks owed are the table's: one chip for all of it (below), none a guest */
     const tbl = seat && seat.table && p.state === 'want' ? seat.table : 0;
     if (tbl) { let T = tbls.get(tbl); if (!T) tbls.set(tbl, T = { ps: [], seat }); T.ps.push(p); }
-    const key = p.state + '|' + (p.want || '') + '|' + !!p.taken + '|' + stage + '|' + pov + '|' + tbl;
+    const mood = p.state === 'want' ? moodOf(Math.max(0, p.pat / p.patMax)) : -1;
+    const key = p.state + '|' + (p.want || '') + '|' + !!p.taken + '|' + stage + '|' + pov + '|' + tbl + '|' + mood;
     if (key !== o.key) {
       o.key = key;
       o.bub.className = 'bub glass';
       o.bub.style.display = ''; o.bub.removeAttribute('aria-label');
       if (tbl) o.bub.style.display = 'none';
-      else if (p.state === 'want' && !p.taken) { o.bub.classList.add('wave', 'solo'); o.bub.setAttribute('aria-label', 'Ready to order'); o.bub.innerHTML = ICON.hand(); }
-      else if (p.state === 'want') o.bub.innerHTML = drinkIcon(p.want) + '<span>' + CONFIG.drinks[p.want].name + '</span>';
+      else if (p.state === 'want' && !p.taken) { o.bub.classList.add('wave', 'solo'); o.bub.setAttribute('aria-label', 'Ready to order' + (mood ? ', ' + MOOD_SAY[mood] : '')); o.bub.innerHTML = ICON.hand() + moodFace(mood); }
+      else if (p.state === 'want') o.bub.innerHTML = drinkIcon(p.want) + '<span>' + CONFIG.drinks[p.want].name + '</span>' + moodFace(mood);
+      if (p.state === 'want') { o.bub.style.setProperty('--p', '1'); o.bub.style.setProperty('--ring', MOOD_COL[mood]); }
       else if (p.state === 'trouble') { o.bub.classList.add('trouble'); o.bub.innerHTML = '<b class="bang">!</b><span>Trouble</span>'; }
       else if (p.state === 'ride' || p.state === 'cab') { o.bub.classList.add('ride'); o.bub.innerHTML = ICON.cab() + '<span>' + (p.state === 'cab' ? 'Cab coming' : 'Needs a ride') + '</span>'; }
       else o.bub.style.display = 'none';
@@ -308,11 +320,6 @@ function drawOverlays() {
     }
     if (pov) continue;
     if (p.state === 'trouble') o.bub.style.setProperty('--p', Math.max(0, p.t / CONFIG.trouble.fuseS).toFixed(3));
-    if (p.state === 'want') {
-      const f = Math.max(0, p.pat / p.patMax);
-      o.bub.style.setProperty('--p', f.toFixed(3));
-      o.bub.style.setProperty('--ring', f > 0.5 ? 'var(--ok)' : f > 0.25 ? 'var(--warn)' : 'var(--bad)');
-    }
     if (p.state === 'cab') o.bub.style.setProperty('--p', Math.max(0, p.t / CONFIG.ride.cabS).toFixed(3));
     o.bub.classList.toggle('hot', g.k === 'p' && g.id === p.id);
     /* off the screen (a room wider than the phone): counted on an edge chip instead */
@@ -341,19 +348,19 @@ function drawOverlays() {
     }
     const wave = T.ps.filter(p => !p.taken), owed = T.ps.filter(p => p.taken);
     const by = {}; for (const p of owed) by[p.want] = (by[p.want] || 0) + 1;
-    const key = wave.length + '|' + Object.keys(by).map(d => d + by[d]).join(',');
-    if (key !== o.key) {
-      o.key = key;
-      o.el.classList.toggle('wave', wave.length > 0);
-      o.el.innerHTML = (wave.length ? ICON.hand() : '') + Object.keys(by).map(d => '<span class="dk">' + drinkIcon(d) + (by[d] > 1 ? '<b>' + by[d] + '</b>' : '') + '</span>').join('');
-      o.el.setAttribute('aria-label', [wave.length ? 'Ready to order' : '', ...Object.keys(by).map(d => by[d] + ' ' + CONFIG.drinks[d].name)].filter(Boolean).join(', '));
-    }
-    /* the ring is the least patient of them, and the tap goes to that guest: whoever has waited longest */
+    /* the face is the least patient of them, and the tap goes to that guest: whoever has waited longest */
     let f = 1, go = T.ps[0];
     for (const p of T.ps) { const x = Math.max(0, p.pat / p.patMax); if (x < f) { f = x; go = p; } }
     o.go = go.id;
-    o.el.style.setProperty('--p', f.toFixed(3));
-    o.el.style.setProperty('--ring', f > 0.5 ? 'var(--ok)' : f > 0.25 ? 'var(--warn)' : 'var(--bad)');
+    const mood = moodOf(f);
+    const key = wave.length + '|' + Object.keys(by).map(d => d + by[d]).join(',') + '|' + mood;
+    if (key !== o.key) {
+      o.key = key;
+      o.el.classList.toggle('wave', wave.length > 0);
+      o.el.innerHTML = (wave.length ? ICON.hand() : '') + Object.keys(by).map(d => '<span class="dk">' + drinkIcon(d) + (by[d] > 1 ? '<b>' + by[d] + '</b>' : '') + '</span>').join('') + moodFace(mood);
+      o.el.setAttribute('aria-label', [wave.length ? 'Ready to order' : '', ...Object.keys(by).map(d => by[d] + ' ' + CONFIG.drinks[d].name), MOOD_SAY[mood]].filter(Boolean).join(', '));
+      o.el.style.setProperty('--p', '1'); o.el.style.setProperty('--ring', MOOD_COL[mood]);
+    }
     o.el.classList.toggle('hot', g.k === 'p' && T.ps.some(p => p.id === g.id));
     const mid = T.seat.mid || [T.seat.x, T.seat.y];
     renderer.project(mid[0], mid[1], 1.9, pt);
@@ -434,7 +441,8 @@ function drawHud() {
   $('nightLabel').classList.toggle('hh', hh);
   /* the line at the door: how many people are waiting on a seat */
   const lc = $('lineChip'), waiting = S.line.reduce((n, e) => n + e.n, 0);
-  lc.style.display = waiting ? '' : 'none'; if (waiting && lc.dataset.n !== '' + waiting) { lc.dataset.n = waiting; lc.textContent = waiting + ' at the door'; }
+  const lm = waiting ? moodOf(Math.min(...S.line.map(e => e.t / CONFIG.door.waitS))) : 0, lk = waiting + ':' + lm;
+  lc.style.display = waiting ? '' : 'none'; if (waiting && lc.dataset.n !== lk) { lc.dataset.n = lk; lc.innerHTML = moodFace(lm) + waiting + ' at the door'; lc.setAttribute('aria-label', waiting + ' at the door' + (lm ? ', ' + MOOD_SAY[lm] : '')); }
   const after = S.phase === 'after';
   const take = Math.round(S.take);
   $('goalLabel').textContent = after ? 'Cash' : 'Goal';
