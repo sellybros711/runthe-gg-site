@@ -463,7 +463,7 @@ create trigger cfb_bracket_settle_on_final
 -- pairing is 5-12, 6-11, 7-10 and 8-9). The top four have byes and host the quarterfinals:
 -- 1 meets the 8-9 winner, 2 the 7-10, 3 the 6-11, 4 the 5-12. The semifinals are 1/8/9 against
 -- 4/5/12 and 2/7/10 against 3/6/11. cfb/data/bracket/bracket_2026.json is the same bracket
--- for the page, and test_bracket.mjs holds the two to each other.
+-- for the page, and test_bracket_challenge.mjs holds the two to each other.
 insert into public.cfb_bracket_seasons (season, locks_at, slots, games, title_game)
 values (2026, '2026-12-19T01:00:00Z',
   '[
