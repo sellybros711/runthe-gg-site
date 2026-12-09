@@ -120,6 +120,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
         return (same || moving) && r.width > 0 && !!hit && (hit === e || e.contains(hit));
       }, [sel, !!moving], { timeout: 15000, polling: 100 });
       const r = await b.boundingBox();
+      if (!r) { await page.waitForTimeout(200); continue; }   // the page drew it again between the wait and the tap: go round
       if (vp.hasTouch) await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); else await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
       if (!done) return;
       const took = await page.waitForFunction(done, arg, { timeout: 8000, polling: 50 }).then(() => true, () => false);
