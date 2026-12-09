@@ -291,14 +291,14 @@ const STICKY_SCREENS = {
  * between the rows of a long board, rolled out one game at a time: a page not in ROW_AD_PAGES that
  * asks for one fails (and so does every tester only or unreleased game, which is never on it). A
  * page that carries it keeps its unit in a ROW_SLOT table and drops it when the board closes. The
- * library keeps the owner's numbers: none under 80 rows, three at most, a fixed 300x250 with 40px
+ * library keeps the owner's numbers: none under 30 rows (80 until 2026-12-09), three at most, a fixed 300x250 with 40px
  * of clear space above and below, nothing while the desktop rails are up. */
 const ROW_AD_PAGES = new Set(['football/index.html']);
 {
   const lib = fs.readFileSync(path.join(ROOT, 'assets/rtg-ads.js'), 'utf8');
   if (!/var ROW_CLEAR = (\d+)/.test(lib) || +lib.match(/var ROW_CLEAR = (\d+)/)[1] < 40) problems.push('assets/rtg-ads.js: the row ad needs 40px of clear space above and below (ROW_CLEAR)');
   if (!/ROW_MAX = 3\b/.test(lib)) problems.push('assets/rtg-ads.js: the row ad is capped at three a board (ROW_MAX = 3)');
-  if (!/if \(!\(n >= 80\)\) return \[\];/.test(lib)) problems.push('assets/rtg-ads.js: a board under 80 rows carries no row ad (rowRanks)');
+  if (!/if \(!\(n >= 30\)\) return \[\];/.test(lib)) problems.push('assets/rtg-ads.js: a board under 30 rows carries no row ad (rowRanks)');
   if (!/\.rtg-rowad ins\.adsbygoogle\{display:block;width:300px;height:250px\}/.test(lib)) problems.push('assets/rtg-ads.js: the row ad is a fixed 300x250');
   if (!/if \(railsUp\(\)\) return;/.test(lib)) problems.push('assets/rtg-ads.js: the row ad stays off while the desktop rails are up');
   for (const file of walkCode(ROOT)) {

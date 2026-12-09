@@ -44,8 +44,9 @@
  *    the column, and removed when the window gets too narrow. So never on a phone.
  *  - Moving between two screens that both carry an ad keeps the one already up. A unit is never
  *    rebuilt in place, so no screen change reloads an ad that is still showing.
- *  - The leaderboard row ad (the owner, 2026-11-19): under 80 rows, none. 80 to 149, one, in the
- *    middle. 150 or more, after rows 50, 100 and 150, each only with 30 rows below it. Never more
+ *  - The leaderboard row ad (the owner, 2026-11-19; the floor lowered from 80 to 30 rows on
+ *    2026-12-09, after it served once in its first week): under 30 rows, none. 30 to 149, one, in
+ *    the middle. 150 or more, after rows 50, 100 and 150, each only with 30 rows below it. Never more
  *    than three. Each is asked for once, when its place has been near the screen for half a
  *    second (so a jump to your own row far down asks for nothing), and never again on a sort, a
  *    tab or a redraw: the ad sits in a layer beside the list, over an empty gap the list keeps for
@@ -238,7 +239,7 @@
   var rowState = null;
   /* Where the ads go, by rank, from how many rows the board has in all. */
   function rowRanks(n) {
-    if (!(n >= 80)) return [];
+    if (!(n >= 30)) return [];
     if (n < 150) return [Math.floor(n / 2)];
     return [50, 100, 150].filter(function (r) { return n - r >= 30; }).slice(0, ROW_MAX);
   }
