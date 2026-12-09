@@ -14,14 +14,14 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=21';
+import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=22';
 import { createPeople } from './people.js?v=21';
-import { createPov } from './pov.js?v=43';
+import { createPov } from './pov.js?v=44';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=3';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=16';
 import { ingTarget, traySize } from './sim.js?v=35';
-import { buildStreet, seasonOf } from './street.js?v=1';
+import { buildStreet, seasonOf } from './street.js?v=2';
 
 const TAU = Math.PI * 2;
 export const C = {
@@ -364,7 +364,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
      the east wall face away from it, so they are not drawn and the room is open like a model. A room that fits is shown
      whole. One that does not (an upright phone, the shop next door) is shown at a size where people still read, and the
      camera follows you; a drag looks around. */
-  const ISO_PITCH = 35 * Math.PI / 180, ISO_FOV = 12, MIN_PX = 34;   // MIN_PX: a metre of floor is never drawn smaller than this
+  const ISO_PITCH = 45 * Math.PI / 180, ISO_FOV = 12, MIN_PX = 44;   // MIN_PX: a metre of floor is never drawn smaller than this
   let yaw = Math.PI / 4, yawTo = Math.PI / 4;
   let D = 90, follow = false, roomMinX = -0.3, roomMaxX = 8.3;
   let side = false;   // a landscape screen: the page lays the HUD out for it; the camera is the same one
@@ -536,7 +536,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     stockBottles(S); boughtGlasses(S);
     /* THE STREET OUTSIDE: built for this room's width and this season, and built again when either changes */
     { const sn = seasonOf(cfg, S.no), sk = sn + '|' + roomMaxX;
-      if (sk !== streetKey && map) { streetKey = sk; if (street) { world.remove(street.group); street.dispose(); } street = buildStreet(map, sn, roomMaxX); world.add(street.group); }
+      if (sk !== streetKey && map) { streetKey = sk; if (street) { world.remove(street.group); street.dispose(); } street = buildStreet(map, sn, roomMaxX); world.add(street.group); lit = true; }
       if (street) street.update(time); }
     const P = S.player;
     ng = 0; nt = 0; nb = 0; nc = 0; people.begin();

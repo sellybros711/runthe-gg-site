@@ -159,6 +159,8 @@ function surfTex(kind, id, repeat) {
   texCache.set(key, t);
   return t;
 }
+/* the street outside paints its walls with the pub's own bricks (`street.js`) */
+export const paintWall = (g, w, h, id, seed) => (WALLS[id] || WALLS.brick)(g, w, h, grain(seed || 977));
 export const glowTex = canvasTex(64, 64, (g) => {
   const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)');
