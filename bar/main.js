@@ -12,14 +12,14 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=33';
-import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=16';
-import { createSnap } from './snap.js?v=39';
-import { newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood } from './sim.js?v=35';
+import { CONFIG, GAME } from './config.js?v=37';
+import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=20';
+import { createSnap } from './snap.js?v=43';
+import { pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood } from './sim.js?v=39';
 import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
-import { makeBot } from './bot.js?v=33';
-import { createStore } from './store.js?v=27';
-import { createRenderer, wearOpts } from './render.js?v=65';
+import { makeBot } from './bot.js?v=37';
+import { createStore } from './store.js?v=31';
+import { createRenderer, wearOpts } from './render.js?v=69';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -284,6 +284,31 @@ function spread() {
   }
   for (const b of B) { const t = b.dx || b.dy ? Math.round(b.dx) + 'px ' + Math.round(b.dy) + 'px' : ''; if (b.el.style.translate !== t) b.el.style.translate = t; }
 }
+/* where each piece you can upgrade stands, for its star: [x, y, height] on the floor plan, or null if the pub has none */
+let lvPick = null;
+const lvEls = {};
+const LV_COL = ['#8a7d70', '#c98a4a', '#cfd5da', '#f0c24a', '#ffd76a', '#ff9de0'];
+const LV_STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4L2.8 9.3l6.4-.8z"/></svg>';
+const PAD_SPOT = { offsetWidth: 68, offsetHeight: 68, style: {} };
+function lvAt(id) {
+  const m = ctx.map, c = m.counter, st = m.stations, mid = (c.y0 + c.y1) / 2;
+  switch (id) {
+    case 'stools': return m.stools.length ? [m.stoolX, m.stools[m.stools.length >> 1], 1.3] : null;
+    case 'bartop': return [(c.x0 + c.x1) / 2, mid + 1.6, 1.5];
+    case 'taps': return [c.x0 + 0.2, st.tap0.y, 2.0];
+    case 'shelf': return [0.3, mid - 1.5, 2.6];
+    case 'lamps': return [2.5, m.barExt ? 6.4 : 8.0, 3.2];
+    case 'tables': { const t = ctx.seats.find(x => x.table); return t ? [(t.mid || [t.x, t.y])[0], (t.mid || [t.x, t.y])[1], 1.4] : null; }
+    case 'floor': return [m.doorIn[0] + 1.2, 4.2, 0.2];
+    case 'door': return [m.doorIn[0] - 1.9, 0.55, 3.6];
+    case 'open': return [m.doorIn[0], -0.05, 3.4];
+    case 'washer': return [c.x0 + 0.3, st.wash.y, 1.5];
+    case 'jukebox': return [m.pads.jukebox.x, m.pads.jukebox.y, 2.0];
+    case 'tv': return [m.pads.tv.x, m.pads.tv.y, 2.8];
+    case 'pass': return [m.pads.kitchen.x, m.pads.kitchen.y, 2.2];
+  }
+  return null;
+}
 function place(el, x, y, h, how) {
   renderer.project(x, y, h, pt);
   const edge = pt.x < 30 || pt.x > innerWidth - 30;
@@ -432,6 +457,41 @@ function drawOverlays() {
     place(b, st.kind === 'stool' ? ctx.map.counter.x1 - 0.2 : at[0], at[1], st.kind === 'stool' ? 1.4 : tb && tbls.has(tb) ? 0.1 : 1.2);
     chips.push([b, pt.x, pt.y, false]);
   }
+  /* LEVELS, after hours (the owner, 2026-12-09: "upgrade everything in their bar"): every piece you can upgrade wears a
+     brass star with its level, where the piece stands. A tap opens its card: now and next, the price, what it does. They are
+     chips over the room like any other, so they never overlap (`spread`). Nothing shows while the pub is open. */
+  const lvOn = S.phase === 'after' && !pov && !deco.open && !document.body.classList.contains('morning');
+  for (const id in CONFIG.upgrade.pieces) {
+    const at = lvOn && !(CONFIG.upgrade.pieces[id].needs && !S.built[CONFIG.upgrade.pieces[id].needs]) ? lvAt(id) : null;
+    let b = lvEls[id];
+    if (!at) { if (b) b.style.display = 'none'; continue; }
+    if (!b) {
+      b = lvEls[id] = document.createElement('button'); b.className = 'bub lv glass';
+      b.addEventListener('click', (e) => { e.stopPropagation(); lvPick = lvPick === id ? null : id; });
+      over.appendChild(b);
+    }
+    const lv = pieceLevel(S.layout, id), tier = levelTier(CONFIG, lv), key = lv + '|' + (lvPick === id);
+    if (b.dataset.k !== key) {
+      b.dataset.k = key;
+      b.innerHTML = LV_STAR + '<b>' + lv + '</b>';
+      b.style.setProperty('--ring', LV_COL[tier]); b.style.setProperty('--p', '1');
+      b.classList.toggle('hot', lvPick === id);
+      b.setAttribute('aria-label', CONFIG.upgrade.pieces[id].name + ', level ' + lv);
+    }
+    renderer.project(at[0], at[1], at[2], pt);
+    if (offScreen(pt)) { b.style.display = 'none'; continue; }
+    b.style.display = '';
+    place(b, at[0], at[1], at[2]);
+    chips.push([b, pt.x, pt.y, false]);
+  }
+  if (!lvOn) lvPick = null;
+  /* a star never sits on a pad you have yet to buy: the pad is where you tap to walk there, so it holds its ground and
+     the star steps aside */
+  if (lvOn) for (const id in ctx.map.pads) {
+    if (S.built[id]) continue;
+    const pd = ctx.map.pads[id]; renderer.project(pd.x, pd.y, 0, pt);
+    if (!offScreen(pt)) chips.push([PAD_SPOT, pt.x, pt.y + 34, true]);
+  }
   spread();
   for (const f of S.fx) {
     if (f.n <= seen) continue;
@@ -447,6 +507,7 @@ function drawOverlays() {
     else if (f.k === 'pour') bigFloat(f.text + (f.streak > 1 ? ' x' + f.streak : ''), cls, 'Tip x' + (Math.round(f.tm * 10) / 10));
     else if (f.k === 'serve' && f.tip) floatAt(x, y, 2.6, '+$' + f.tip.toFixed(2) + ' tip', f.q >= 1 ? 'good' : f.q < 0.7 ? 'bad' : '');
     else if (f.k === 'cash') { floatAt(x, y, 2.6, f.text, cls); bump(); }
+    else if (f.k === 'leveled') { const at = lvAt(f.id); if (at) floatAt(at[0], at[1], at[2], f.text + ' level ' + f.lv + '!', 'good'); sound.cash(); renderer.leveled(f.id, f.lv, at, S.layout); setTimeout(() => sound.cheer(), 800); }
     else if (f.k === 'built' || f.k === 'placed' || f.k === 'hired') { if (f.room) banner(f.text + '!'); else floatAt(x, y, 1.6, f.text + (f.k === 'hired' ? ' hired!' : ' is in!'), 'good'); }
     else if (f.k === 'styled') banner(f.text + '!');
     else if (f.k === 'story') { /* said back in the visitor's bubble */ }
@@ -589,7 +650,23 @@ function drawHud() {
 
   /* the pad under the player, after hours */
   const pad = !deco.open && padAt(S, ctx), card = $('padCard');
-  if (pad && !S.built[pad]) {
+  if (lvPick) {
+    /* THE LEVEL CARD: now and next side by side, the price, what it does, and why not when it cannot be bought */
+    const U = CONFIG.upgrade, d = U.pieces[lvPick], lv = pieceLevel(S.layout, lvPick), cash = cashNow(S);
+    const block = levelBlock(CONFIG, S.layout, S.built, S.chapter, lvPick), top = block === 'max';
+    const cost = top ? 0 : levelCost(CONFIG, lvPick, lv), tn = U.tiers[levelTier(CONFIG, lv)], tx = top ? null : U.tiers[levelTier(CONFIG, lv + 1)];
+    const pct = (n) => Math.round((n - 1) * U.step * 100);
+    $('padName').textContent = d.name; $('padBlurb').textContent = d.does;
+    if (card.dataset.pad !== 'lv:' + lvPick) { card.dataset.pad = 'lv:' + lvPick; $('padIc').innerHTML = LV_STAR; }
+    $('padMore').innerHTML = '<div class="lvRow"><span><small>Now</small><b>Level ' + lv + '</b><i>' + tn.name + '</i><em>+' + pct(lv) + '%</em></span>'
+      + (top ? '<span class="nx"><small>Top</small><b>Legend</b><i>Nothing finer</i></span>' : '<u></u><span class="nx"><small>Next</small><b>Level ' + (lv + 1) + '</b><i>' + tx.name + '</i><em>+' + pct(lv + 1) + '%</em></span>') + '</div>'
+      + (block === 'chapter' ? checklist([{ ok: false, label: tx.name + ' opens in chapter ' + tx.chapter }]) : '');
+    const stt = top ? 'done' : block ? 'lock' : cash >= cost ? 'buy' : 'cant';
+    $('padPrice').outerHTML = '<em id="padPrice" class="price ' + stt + '">' + (stt === 'lock' ? SVG_LOCK : '') + '<span>' + (top ? 'Level ' + lv : money(cost)) + '</span></em>';
+    const b = $('buyBtn'); b.textContent = top ? 'As good as it gets' : block ? 'Not yet' : cash >= cost ? 'Upgrade for ' + money(cost) : 'Need ' + money(cost) + '. You have ' + money(cash) + '.';
+    b.disabled = top || !!block || cash < cost; b.dataset.id = ''; b.dataset.lv = lvPick;
+    card.classList.add('on');
+  } else if (pad && !S.built[pad]) {
     const u = CONFIG.economy.upgrades[pad], cash = cashNow(S);
     $('padName').textContent = u.name; $('padBlurb').textContent = u.blurb;
     const miss = u.unlock ? needsOf(CONFIG, u.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive(), S.flags)) : [];
@@ -599,7 +676,7 @@ function drawHud() {
     $('padMore').innerHTML = tags + (miss.length ? checklist(miss) : '');
     const st = short ? 'lock' : cash >= u.cost ? 'buy' : 'cant';
     $('padPrice').outerHTML = '<em id="padPrice" class="price ' + st + '">' + (st === 'lock' ? SVG_LOCK : '') + '<span>' + money(u.cost) + '</span></em>';
-    const b = $('buyBtn'); b.textContent = short ? 'Not yet' : cash >= u.cost ? 'Buy for ' + money(u.cost) : 'Need ' + money(u.cost) + '. You have ' + money(cash) + '.'; b.disabled = cash < u.cost || !!short; b.dataset.id = pad;
+    const b = $('buyBtn'); b.textContent = short ? 'Not yet' : cash >= u.cost ? 'Buy for ' + money(u.cost) : 'Need ' + money(u.cost) + '. You have ' + money(cash) + '.'; b.disabled = cash < u.cost || !!short; b.dataset.id = pad; b.dataset.lv = '';
     card.classList.add('on');
   } else card.classList.remove('on');
 }
@@ -647,7 +724,7 @@ function showResults() {
   $('results').classList.add('on');
 }
 $('lockBtn').addEventListener('click', () => { command(S, 'lockup'); $('results').classList.remove('on'); });
-$('buyBtn').addEventListener('click', () => { const id = $('buyBtn').dataset.id; if (id) command(S, 'buy', id); });
+$('buyBtn').addEventListener('click', () => { const id = $('buyBtn').dataset.id, lv = $('buyBtn').dataset.lv; if (lv) { command(S, 'level', lv); closeCards(); /* the card gets out of the way: the upgrade is watched in the room */ } else if (id) command(S, 'buy', id); });
 $('endNight').addEventListener('click', () => { deco.close(); command(S, 'end'); });
 $('kickBtn').addEventListener('click', () => command(S, 'resolve', 'kick'));
 $('stayBtn').addEventListener('click', () => command(S, 'resolve', 'stay'));
@@ -764,7 +841,7 @@ $('storyBtns').addEventListener('click', (e) => {
   const b = e.target.closest('[data-pick]'); if (!b) return;
   command(S, 'pick', +b.dataset.pick);
 });
-function closeCards() { for (const id of ['results', 'padCard', 'menu']) $(id).classList.remove('on'); $('how').hidden = true; $('how').classList.remove('on'); $('scrim').classList.remove('on'); }
+function closeCards() { lvPick = null; for (const id of ['results', 'padCard', 'menu']) $(id).classList.remove('on'); $('how').hidden = true; $('how').classList.remove('on'); $('scrim').classList.remove('on'); }
 
 /* the menu, and how it works: only ever opened by a button */
 let paused = false;
@@ -1223,6 +1300,7 @@ view.addEventListener('pointerup', (e) => {
   downAt = null; hideCut();
   if (moved > 14 || paused || panning) return;
   const at = renderer.unproject(e.clientX, e.clientY);
+  lvPick = null;   // a tap on the room puts the level card away
   if (deco.open && at && deco.tap(at)) return;
   /* a patron under the finger first: their body, not just the bubble */
   let best = null, bd = 46;
@@ -1475,7 +1553,7 @@ function paintHome() {
   } else if (homeTab === 'pubs') {
     /* drawn above */
   } else if (homeTab === 'how') {
-    $('hHow').innerHTML = CLIPS.map(([id, t, d]) => '<div class="clip"><video muted loop playsinline preload="none" poster="howto/' + id + '.jpg?v=8" data-src="howto/' + id + '.mp4?v=8"></video><div><b>' + t + '</b><p>' + d + '</p></div></div>').join('') +
+    $('hHow').innerHTML = CLIPS.map(([id, t, d]) => '<div class="clip"><video muted loop playsinline preload="none" poster="howto/' + id + '.jpg?v=9" data-src="howto/' + id + '.mp4?v=9"></video><div><b>' + t + '</b><p>' + d + '</p></div></div>').join('') +
       '<div class="hList"><button class="hRow" data-act="rules"><i>' + H_IC.book + '</i><span>All the rules</span></button><button class="hRow" data-act="opening"><i>' + H_IC.film + '</i><span>Watch the opening</span></button></div>';
     playClips();
   } else {

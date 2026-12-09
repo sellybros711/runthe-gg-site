@@ -19,6 +19,8 @@ export function defaultLayout() {
     barExt: 0, wide: 0, wide2: 0, patio: 0,
     styles: { floor: 'oldwood', walls: 'brick', bartop: 'walnut', stools: 'red', neon: 'amber', lamps: 'green' },
     owned: [],
+    /* the level of each piece you have upgraded (`config.js` `upgrade`): a piece not here is level 1 */
+    lv: {},
     /* the pub came with a tired palm and the photo of your uncle on the back wall. It reads as a dive
        until you make it more: the crowd is tuned on that start */
     items: [{ uid: 1, id: 'plant', gx: 7, gy: 11, rot: 0 }, { uid: 2, id: 'uncle', wall: 'b', at: 7.5 }],

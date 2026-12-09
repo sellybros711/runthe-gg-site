@@ -14,14 +14,14 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=29';
+import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=33';
 import { createPeople } from './people.js?v=21';
-import { createPov } from './pov.js?v=51';
+import { createPov } from './pov.js?v=55';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=4';
-import { buildMap, cellsOf, seatsOf } from './map.js?v=16';
-import { ingTarget, traySize } from './sim.js?v=35';
-import { buildStreet, seasonOf } from './street.js?v=9';
+import { buildMap, cellsOf, seatsOf } from './map.js?v=20';
+import { ingTarget, traySize } from './sim.js?v=39';
+import { buildStreet, seasonOf } from './street.js?v=13';
 
 const TAU = Math.PI * 2;
 export const C = {
@@ -75,21 +75,60 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   /* ---------------------------------------------------------------- the room, rebuilt from the layout */
   let map = null, room = null, decor = null, roomKey = '', decorKey = '', seats = [];
   const shellKey = (L) => JSON.stringify([L.barExt, L.wide, L.wide2, L.patio, L.styles, L.name]) + JSON.stringify(L.menu || {});
-  const itemsKey = (L) => JSON.stringify(L.items) + map.w + map.patio;
-  function dispose(g) { if (!g) return; world.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && !o.material.map) o.material.dispose(); }); }
+  const itemsKey = (L) => JSON.stringify(L.items) + map.w + map.patio + ((L.lv || {}).tables || 1);
+  function dispose(g) {
+    if (!g) return; world.remove(g);
+    g.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of o.material ? [].concat(o.material) : []) { const own = m.map && m.map.userData.temp; if (own) m.map.dispose(); if (!m.map || own) m.dispose(); } });
+  }
   const known = new Set();
   let rising = null;
+  /* THE UPGRADE MOMENT (the owner, 2026-12-09: "Let's build the upgrade moment fully"). A piece that gains a level is lifted
+     out of the room: the old one shakes where it stands, goes in a puff of dust, and the new one drops in, bounces and
+     sparkles. The room is built without that piece while it plays (`buildRoom`'s `skip` and `only`). */
+  const ROOM_PIECES = new Set(['stools', 'bartop', 'taps', 'shelf', 'washer', 'door', 'lamps', 'open']);
+  const HUNG = { lamps: 2.75, open: 2.86 };
+  let moment = null, shell = '';
+  const pivot = (g, at, h) => { const piv = new THREE.Group(); piv.position.set(W(at[0]), h, Zof(at[1])); g.position.set(-W(at[0]), -h, -Zof(at[1])); piv.add(g); world.add(piv); return piv; };
+  function leveled(id, lv, at, L) {
+    if (moment) { dispose(moment.old); dispose(moment.neu); moment = null; }
+    if (!map || !at) return;
+    moment = { id, at, t0: clock, stage: 0, old: null, neu: null };
+    if (ROOM_PIECES.has(id)) {
+      const h = HUNG[id] || 0, was = buildRoom(map, L, cfg, { only: id, lv: { [id]: lv - 1 } }).group;
+      /* a long piece (the row of stools, the bar top) gets its dust and its stars along its whole length */
+      was.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(was);
+      if (isFinite(bx.min.x)) { const sx = bx.max.x - bx.min.x, sz = bx.max.z - bx.min.z, cx = (bx.min.x + bx.max.x) / 2 * K + 4, cy = 7 - (bx.min.z + bx.max.z) / 2 * K; moment.run = sx > sz ? [cx, cy, sx * K * 0.36, 0] : [cx, cy, 0, sz * K * 0.36]; }
+      moment.old = pivot(was, at, h);
+      moment.neu = pivot(buildRoom(map, L, cfg, { only: id }).group, at, h); moment.neu.visible = false;
+      lit = true;
+    }
+  }
+  const spot = (m, k) => m.run ? [m.run[0] + m.run[2] * k, m.run[1] + m.run[3] * k, m.at[2]] : m.at;
+  function playMoment() {
+    const m = moment, t = clock - m.t0, u = t - 0.5;
+    if (m.old) { const a = Math.min(1, t / 0.5); m.old.position.x = W(m.at[0]) + Math.sin(t * 70) * 0.04 * a; m.old.position.z = Zof(m.at[1]) + Math.cos(t * 55) * 0.03 * a; m.old.rotation.z = Math.sin(t * 46) * 0.012 * a; }
+    if (m.stage === 0 && u >= 0) { m.stage = 1; for (const k of [-1, 0, 1]) dust(spot(m, k)[0], spot(m, k)[1], 1.5, 6); dispose(m.old); m.old = null; if (m.neu) m.neu.visible = true; }
+    if (m.neu && u >= 0) {
+      /* a fall, then two bounces that die away, with a squash as it lands */
+      const v = u - 0.26, base = HUNG[m.id] || 0;
+      m.neu.position.y = base + (v < 0 ? 1.9 * (1 - Math.pow(u / 0.26, 2)) : Math.abs(Math.sin(v * 9)) * 0.22 * Math.exp(-v * 5));
+      m.neu.scale.y = v < 0 ? 1.04 : 1 - Math.sin(Math.min(1, v / 0.5) * Math.PI * 3) * 0.09 * Math.exp(-v * 5);
+    }
+    if (m.stage === 1 && u >= 0.26) { m.stage = 2; sparkle(m); }
+    if (t >= 1.7) m.done = true;
+  }
   function sync(L, time, settle) {
-    const sk = shellKey(L);
+    if (moment && moment.done) { dispose(moment.neu); moment = null; }
+    const sh = shellKey(L), sk = sh + JSON.stringify(L.lv || {}) + (moment && ROOM_PIECES.has(moment.id) ? moment.id : '');
     if (sk !== roomKey) {
-      const first = !roomKey; roomKey = sk;
+      const first = !roomKey, same = sh === shell; roomKey = sk; shell = sh;
       map = buildMap(L);
       dispose(room && room.group);
-      room = buildRoom(map, L, cfg); world.add(room.group); lit = true;
+      room = buildRoom(map, L, cfg, moment && ROOM_PIECES.has(moment.id) ? { skip: moment.id } : {}); world.add(room.group); lit = true;
       key.position.set(WX(map.w * 0.5 + 0.2), 8.5, WZ(6.5)); key.target.position.set(WX(Math.min(6.5, map.w * 0.4)), 0, WZ(8));
       key.distance = 14 + map.w * 1.4;
       placeUpgrades();
-      if (!first && !settle) dust(map.w / 2, 7, 3);
+      if (!first && !settle && !same) dust(map.w / 2, 7, 3);
       resize();
       pov.setStation('lager', LOOK.bartop[L.styles.bartop] || LOOK.bartop.walnut);
       povDrink = null;
@@ -129,7 +168,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       let at;
       if (id === 'tap3') {
         const s = S.tap2;
-        g.add(tapTower(cn.x0, s.y, new THREE.Color(cfg.drinks[s.drink].color), chromeMat));
+        g.add(tapTower(cn.x0, s.y, new THREE.Color(cfg.drinks[s.drink].color), chromeMat, room.lvOf('taps')));
         m.box(cn.x0 + 0.06, cn.x0 + 0.3, s.y - 0.12, s.y + 0.12, 1.02, 1.11, 0x8a9298);
         at = [cn.x0 + 0.2, s.y];
       } else if (id === 'jukebox') {
@@ -142,6 +181,15 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         const L = new THREE.PointLight(0xff5ab0, 2.5, 4, 1.5); L.position.set(W(x), 1.2, Zof(y - 0.9)); g.add(L);
         const gl = glow(0xff5ab0, 1.6, 0.5); gl.position.set(W(x), 1.0, Zof(y - 0.45)); g.add(gl);
         u_anim(u, (t) => { const c = strip.material.color; c.setHSL((t * 0.12) % 1, 0.9, 0.6); L.color.copy(c); gl.material.color.copy(c); });
+        /* its levels: a kick plate, pipes, a grille, a plinth, brass, speakers, a brighter glow, a topper, and gold */
+        { const jl = room.lvOf('jukebox'), jt = jl >= 10 ? 0xffc83d : jl >= 6 ? 0xc99a4a : 0xc7ccd1;
+          if (jl >= 2) m.box(x - 0.5, x + 0.5, y - 0.37, y - 0.35, 0, 0.12, jt);
+          if (jl >= 3) for (const k of [-1, 1]) m.cyl(x + k * 0.46, y - 0.37, 0.035, 0.12, 1.3, jt, 8);
+          if (jl >= 4) b.box(x - 0.34, x + 0.34, y - 0.38, y - 0.35, 0.14, 0.33, 0x151515);
+          if (jl >= 5) b.box(x - 0.58, x + 0.58, y - 0.43, y + 0.35, 0, 0.07, 0x2a1810);
+          if (jl >= 7) for (const k of [-1, 1]) { b.box(x + k * 0.78 - 0.2, x + k * 0.78 + 0.2, y - 0.28, y + 0.3, 0, 0.95, 0x2a1810, 0x3a2416); b.box(x + k * 0.78 - 0.14, x + k * 0.78 + 0.14, y - 0.295, y - 0.28, 0.3, 0.85, 0x111111); }
+          if (jl >= 8) { L.intensity = 4; gl.scale.setScalar(2.1); }
+          if (jl >= 9) { m.cyl(x, y, 0.05, 1.8, 1.92, jt, 8); m.cyl(x, y, 0.12, 1.92, 1.96, jt, 12); } }
         at = [x, y];
       } else if (id === 'mixers') {
         /* a speed rail of bottles and a soda gun on its hose, at the mixing spot */
@@ -160,6 +208,15 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         win.position.set(W((x0 + x1) / 2), 1.71, Zof(y + 0.06)); g.add(win);
         for (const x of [0.75, 1.55]) { m.box(x - 0.15, x + 0.15, y - 0.25, y - 0.05, 2.12, 2.2, 0x8a1f1f); const hl = glow(0xff5a2a, 0.7, 0.6); hl.position.set(W(x), 2.0, Zof(y - 0.15)); g.add(hl); }
         m.cyl(1.9, y - 0.1, 0.06, 1.12, 1.2, 0xe0b050, 10);
+        /* its levels: a steel sill, a ticket rail, tickets, a third heat lamp, brass, a hood, plates, trim on the hood, gold */
+        { const kl = room.lvOf('pass'), kt = kl >= 10 ? 0xffc83d : kl >= 6 ? 0xc99a4a : 0xc7ccd1;
+          if (kl >= 2) m.box(x0 - 0.1, x1 + 0.1, y - 0.24, y - 0.08, 1.1, 1.13, kt);
+          if (kl >= 3) m.box(x0, x1, y - 0.12, y - 0.09, 2.22, 2.25, kt);
+          if (kl >= 4) for (let k = 0; k < 5; k++) b.box(x0 + 0.2 + k * 0.3, x0 + 0.32 + k * 0.3, y - 0.115, y - 0.105, 2.02 + (k % 2) * 0.04, 2.22, 0xf4f0e0);
+          if (kl >= 5) { m.box(1.0, 1.3, y - 0.25, y - 0.05, 2.12, 2.2, 0x8a1f1f); const hl = glow(0xff5a2a, 0.7, 0.6); hl.position.set(W(1.15), 2.0, Zof(y - 0.15)); g.add(hl); }
+          if (kl >= 7) b.box(x0 - 0.16, x1 + 0.16, y - 0.42, y + 0.05, 2.42, 2.56, 0x7a1f1f, 0x8a2626);
+          if (kl >= 8) for (let k = 0; k < 4; k++) m.cyl(0.5, y - 0.16, 0.11, 1.13 + k * 0.025, 1.15 + k * 0.025, 0xf0f0f0, 12);
+          if (kl >= 9) m.box(x0 - 0.17, x1 + 0.17, y - 0.43, y + 0.05, 2.42, 2.45, kt); }
         const L = new THREE.PointLight(0xff9a4a, 3, 4, 1.5); L.position.set(W(1.15), 1.7, Zof(13.4)); g.add(L);
         u_anim(u, (t) => { win.material.color.setHSL(0.07, 1, 0.62 + Math.sin(t * 9) * 0.02); });
         at = [1.15, 13.9];
@@ -215,6 +272,17 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       } else if (id === 'tv') {
         const x = map.pads.tv.x, y = 14.05;
         b.box(x - 0.95, x + 0.95, y - 0.12, y + 0.05, 1.9, 3.0, 0x111111);
+        /* its levels: a trim bar, a sound bar, a wooden surround, pennants, a brass top, a shelf with a trophy, more
+           trophies, banners, and gold */
+        { const vl = room.lvOf('tv'), vt = vl >= 10 ? 0xffc83d : 0xc99a4a;
+          if (vl >= 2) m.box(x - 0.95, x + 0.95, y - 0.135, y - 0.12, 1.9, 1.95, vl >= 10 ? vt : 0x8a9298);
+          if (vl >= 3) b.box(x - 0.8, x + 0.8, y - 0.16, y + 0.05, 1.72, 1.86, 0x1c1c1e);
+          if (vl >= 4) b.box(x - 1.07, x + 1.07, y - 0.09, y + 0.05, 1.66, 3.08, 0x4a2c1c);
+          if (vl >= 5) for (let k = -3; k <= 3; k++) b.box(x + k * 0.28 - 0.1, x + k * 0.28 + 0.1, y - 0.06, y + 0.05, 3.1, 3.3 - Math.abs(k % 2) * 0.05, [0xd94f4f, 0xf4f0e0, 0x2f5fa8][(k + 3) % 3]);
+          if (vl >= 6) m.box(x - 1.09, x + 1.09, y - 0.11, y + 0.05, 3.08, 3.11, vt);
+          if (vl >= 7) { b.box(x - 0.7, x + 0.7, y - 0.34, y + 0.05, 1.6, 1.66, 0x4a2c1c); m.cyl(x, y - 0.2, 0.06, 1.66, 1.7, vt, 10); m.cyl(x, y - 0.2, 0.025, 1.7, 1.78, vt, 6); m.cyl(x, y - 0.2, 0.075, 1.78, 1.9, vt, 10); }
+          if (vl >= 8) for (const k of [-1, 1]) { m.cyl(x + k * 0.45, y - 0.2, 0.045, 1.66, 1.7, vt, 8); m.cyl(x + k * 0.45, y - 0.2, 0.055, 1.7, 1.82, vt, 8); }
+          if (vl >= 9) for (const k of [-1, 1]) b.box(x + k * 1.3 - 0.14, x + k * 1.3 + 0.14, y - 0.03, y + 0.05, 1.9, 3.0, k < 0 ? 0xa82a2a : 0x2f5fa8); }
         const tvCan = document.createElement('canvas'); tvCan.width = 128; tvCan.height = 72;
         const tg = tvCan.getContext('2d'), tvTex = new THREE.CanvasTexture(tvCan); tvTex.colorSpace = THREE.SRGBColorSpace;
         const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.98), new THREE.MeshBasicMaterial({ map: tvTex }));
@@ -291,13 +359,19 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   const starTex = canvasTex(64, 64, (g) => { g.fillStyle = '#ffe25a'; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 12 : 28, a = i / 10 * Math.PI * 2 - Math.PI / 2; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } g.closePath(); g.fill(); g.strokeStyle = '#8a5a00'; g.lineWidth = 3; g.stroke(); });
   for (let i = 0; i < 6; i++) brawl.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, color: 0xfff4e0, transparent: true, opacity: 1, depthWrite: false, toneMapped: false })));
   for (let i = 0; i < 3; i++) { const st = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, transparent: true, depthWrite: false })); st.scale.set(0.5, 0.5, 1); brawl.add(st); }
-  function dust(x, y, r) {
+  /* the sparkle on a new piece: gold stars thrown up and out from it, turning as they fade */
+  const sparks = [];
+  for (let i = 0; i < 8; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, transparent: true, depthWrite: false, depthTest: false, toneMapped: false, opacity: 0 })); m.visible = false; world.add(m); sparks.push({ m, t0: -1 }); }
+  function sparkle(m) {
+    sparks.forEach((p, i) => { const a = i / sparks.length * TAU + 0.3, at = spot(m, i / (sparks.length - 1) * 2 - 1); p.t0 = clock + (i % 3) * 0.05; p.x = W(at[0]); p.z = Zof(at[1]); p.y = Math.max(0.9, at[2] - 0.5); p.vx = Math.cos(a) * (0.8 + (i % 4) * 0.25); p.vz = Math.sin(a) * (0.8 + (i % 4) * 0.25); p.vy = 1.3 + (i % 3) * 0.5; });
+  }
+  function dust(x, y, r, n = 12) {
     let k = 0;
     for (const p of puffs) {
       if (p.t0 >= 0) continue;
-      const a = k / 12 * TAU; k++;
+      const a = k / n * TAU; k++;
       p.t0 = clock; p.x = W(x) + Math.cos(a) * r * 0.3; p.z = Zof(y) + Math.sin(a) * r * 0.3; p.vx = Math.cos(a) * r * 1.2; p.vz = Math.sin(a) * r * 1.2; p.m.visible = true;
-      if (k >= 12) break;
+      if (k >= n) break;
     }
   }
 
@@ -629,7 +703,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     room.neon.material.opacity = 0.92 + (Math.sin(time * 31) > 0.97 ? -0.4 : 0);
     if (room.rainbow) room.neonLight.color.setHSL((time * 0.1) % 1, 0.9, 0.6);
     for (const w of room.wins) { const ph = (time * 0.13 + w.y * 0.17) % 1; w.sweep.material.opacity = ph < 0.12 ? Math.sin(ph / 0.12 * Math.PI) * 0.7 : 0; w.sweep.position.z = Zof(w.y) + (ph / 0.12 - 0.5) * 2; }
-    room.pendants.forEach((L, i) => { L.intensity = 7 + Math.sin(time * 1.3 + i) * 0.25; });
+    room.pendants.forEach((L, i) => { L.intensity = room.lampGain + Math.sin(time * 1.3 + i) * 0.25; });
     if (decor) decor.children.forEach(c => { if (c.userData.flicker) c.material.opacity = 0.55 + Math.sin(time * 17) * 0.1 + Math.sin(time * 7) * 0.08; if (c.userData.spin) c.material.color.setHSL((time * 0.3) % 1, 0.6, 0.8); });
     /* upgrades: shown when built; a new one rises with a little overshoot and a ring of dust */
     for (const id in ups) {
@@ -650,6 +724,15 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     for (const id in pads) { const pd = map.pads[id]; pads[id].position.set(W(pd.x), 0.02, Zof(pd.y)); pads[id].visible = S.phase === 'after' && !S.built[id] && !(ui && ui.decorating) && !(ui && ui.locked && ui.locked.includes(id)); if (pads[id].visible) pads[id].material.opacity = 0.75 + Math.sin(time * 3) * 0.2; }
     showGrid(!!(ui && ui.decorating && ui.grid));
     setGhost(ui && ui.ghost ? ui.ghost.it : null, ui && ui.ghost ? ui.ghost.ok : false);
+    if (moment && !moment.done) playMoment();
+    for (const p of sparks) {
+      if (p.t0 < 0) continue;
+      const t = (time - p.t0) / 0.9;
+      if (t >= 1) { p.t0 = -1; p.m.visible = false; continue; }
+      if (t < 0) continue;
+      p.m.visible = true; p.m.position.set(p.x + p.vx * t, p.y + p.vy * t - 1.6 * t * t, p.z + p.vz * t);
+      const k = Math.sin(Math.min(1, t * 4) * Math.PI / 2) * (1 - t * t) * 0.62; p.m.scale.set(k, k, 1); p.m.material.opacity = 1 - t * t; p.m.material.rotation = t * 3 + p.vx;
+    }
     for (const p of puffs) {
       if (p.t0 < 0) continue;
       const t = (time - p.t0) / 0.9;
@@ -709,7 +792,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     }
   }
   return {
-    draw, resize, project, unproject, dust,
+    draw, resize, project, unproject, dust, leveled,
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
     pov: () => povBlend,
     season: () => (street ? street.season : null),

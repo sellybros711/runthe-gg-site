@@ -4,7 +4,7 @@
  * script, the tests and the browser check all play nights with it, which is
  * how "a new player gets through a night guided only by the goal line" is
  * held: if the goal line stops being enough, the bot fails first. */
-import { command, goalOf, fightMarker } from './sim.js?v=35';
+import { command, goalOf, fightMarker } from './sim.js?v=39';
 
 export function makeBot({ pourAt = null } = {}) {
   let key = null, since = 0;

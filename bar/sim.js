@@ -16,7 +16,7 @@
  * rename, and the hiring ones: advertise, hire, train, fire, and glasses. The page turns taps into commands; the bot turns the goal line
  * into them. */
 import { rngNext, rngRange, rngInt, mixSeed, dist, clamp, checksum } from './rng.js?v=1';
-import { buildMap, defaultLayout, seatsOf, canPlace, canHang, vibeOf } from './map.js?v=16';
+import { buildMap, defaultLayout, seatsOf, canPlace, canHang, vibeOf } from './map.js?v=20';
 
 /* WHAT PATRONS SAY. Picked by id and stage, never by the generator, so a line
    can change without moving a single draw. */
@@ -61,6 +61,7 @@ export function upgradeBar(bar, cfg) {
   b.layout = { ...d, ...b.layout, styles: { ...d.styles, ...(b.layout.styles || {}) } };
   if (!Array.isArray(b.layout.items)) b.layout.items = d.items;
   if (!Array.isArray(b.layout.owned)) b.layout.owned = [];
+  if (!b.layout.lv || typeof b.layout.lv !== 'object' || Array.isArray(b.layout.lv)) b.layout.lv = {};
   b.layout.me = { ...d.me, ...(b.layout.me && typeof b.layout.me === 'object' ? b.layout.me : {}) };
   /* the checker floor used to come with the bar: a bar still on it moves to the old planks and keeps the
      checker as its own, so switching back is free */
@@ -395,7 +396,7 @@ export function startNight(barIn, cfg, mapIgnored) {
   }
   /* THE ARRIVALS. Drawn once, up front, so the door list never moves with what the player does. */
   const a = cfg.arrive;
-  const mul = (a.repMul[0] + a.repMul[1] * bar.rep) * upgradeMul(ctx, 'arrive') * vibeMul(ctx, 'arrive') * (a.seatMul[0] + a.seatMul[1] * ctx.seats.length / 6)
+  const mul = (a.repMul[0] + a.repMul[1] * bar.rep) * upgradeMul(ctx, 'arrive') * levelMul(ctx, 'arrive') * vibeMul(ctx, 'arrive') * (a.seatMul[0] + a.seatMul[1] * ctx.seats.length / 6)
     * cfg.week.crowd[S.day] * (EV && EV.crowd || 1) * (T.crowd || 1) * (S.rival ? 1 - S.rival.pull : 1);
   const span = cfg.night.lastCallMin - cfg.night.openMin;
   /* the room's vibe shifts the crowd: more regulars in a dive, more of the party crowd in a party spot */
@@ -440,6 +441,29 @@ export function startNight(barIn, cfg, mapIgnored) {
   }
   S.regularNo = 0;
   return S;
+}
+/* LEVELS (`config.js` `upgrade`): what a piece is at, what the next one costs, and what all of them are worth */
+export function pieceLevel(layout, id) { return Math.max(1, ((layout && layout.lv) || {})[id] | 0); }
+export function levelTier(cfg, lv) { let t = 0; cfg.upgrade.tiers.forEach((x, i) => { if (lv >= x.from) t = i; }); return t; }
+export function levelCost(cfg, id, lv) {
+  const u = cfg.upgrade, d = u.pieces[id]; let c = d.base;
+  for (let k = 1; k < lv; k++) c *= d.grow;
+  return Math.round(c / u.round) * u.round;
+}
+/* why the next level cannot be bought yet, or null when it can (cash aside) */
+export function levelBlock(cfg, layout, built, chapter, id) {
+  const u = cfg.upgrade, d = u.pieces[id];
+  if (!d) return 'none';
+  if (d.needs && !(built || {})[d.needs]) return 'needs';
+  const lv = pieceLevel(layout, id);
+  if (lv >= u.max) return 'max';
+  if (u.tiers[levelTier(cfg, lv + 1)].chapter > chapter) return 'chapter';
+  return null;
+}
+export function levelMul(ctx, key) {
+  const u = ctx.cfg.upgrade; let n = 0;
+  for (const id in u.pieces) if (u.pieces[id].fx === key) n += pieceLevel(ctx.layout, id) - 1;
+  return 1 + u.step * n;
 }
 function upgradeMul(ctx, key) {
   let m = 1;
@@ -617,7 +641,7 @@ function spawn(S, ctx, kind, seatIdx) {
   const cfg = ctx.cfg, map = ctx.map, K = cfg.patrons.kinds[kind], seat = ctx.seats[seatIdx];
   const id = S.nextId++;
   const name = kind === 'regular' ? REGULARS[(S.regularNo++ + S.no) % REGULARS.length] : NAMES[rngInt(S, 0, NAMES.length - 1)];
-  const patMul = upgradeMul(ctx, 'patience') * vibeMul(ctx, 'patience') * (seat.kind === 'stool' ? 1 : cfg.tables.patience) * (S.patMul || 1);
+  const patMul = upgradeMul(ctx, 'patience') * levelMul(ctx, 'patience') * levelMul(ctx, seat.kind === 'stool' ? 'patStool' : 'patTable') * vibeMul(ctx, 'patience') * (seat.kind === 'stool' ? 1 : cfg.tables.patience) * (S.patMul || 1);
   const p = {
     id, kind, name, look: rngInt(S, 0, 1 << 20), x: map.door[0], y: map.door[1], face: -1, path: pathToSeat(ctx, seat),
     state: 'in', seat: seatIdx, stool: seatIdx, t: 0, since: S.tick, want: null, pat: 0, patMax: cfg.patrons.patienceS * K.patience * patMul,
@@ -1038,7 +1062,7 @@ function handOver(S, ctx, P, p) {
     if (STAGE_N[stage] >= STAGE_N.sloppy) { p.over++; S.overServed++; fx(S, 'over', p.x, p.y, 'Over-served', { id: p.id }); }
     const price = priceOf(S, cfg, c.d);
     p.tab += price;
-    const tipNow = (hosp(S, cfg) ? cfg.me.tip : 1) * price * cfg.patrons.tipRate * (c.tm != null ? c.tm : c.q) * cfg.buzz.tip[stage] * K.tip * upgradeMul(ctx, 'tip') * vibeMul(ctx, 'tip') * (ctx.seats[p.seat].kind !== 'stool' ? cfg.tables.tip : 1) * (P.st ? lean(cfg, P.st, 'charm') : 1);
+    const tipNow = (hosp(S, cfg) ? cfg.me.tip : 1) * price * cfg.patrons.tipRate * (c.tm != null ? c.tm : c.q) * cfg.buzz.tip[stage] * K.tip * upgradeMul(ctx, 'tip') * levelMul(ctx, 'tip') * levelMul(ctx, ctx.seats[p.seat].kind === 'stool' ? 'tipStool' : 'tipTable') * vibeMul(ctx, 'tip') * (ctx.seats[p.seat].kind !== 'stool' ? cfg.tables.tip : 1) * (P.st ? lean(cfg, P.st, 'charm') : 1);
     p.tip += tipNow;
     p.qSum += c.q; p.qN++; if (c.short) p.shortN++;
     p.drinks++; S.served++; p.lastDrink = c.d;
@@ -1083,7 +1107,7 @@ function washerVisit(S, ctx, V) {
   for (const c of V.tray) if (c.d === EMPTIES) for (const g of c.gs || []) { S.bin.push(g); dropped++; }
   V.tray = V.tray.filter(c => c.d !== EMPTIES);
   dropped += V.dirty.length; S.bin.push(...V.dirty); V.dirty = [];
-  if (!W.t && !W.ready && S.bin.length) { W.in = S.bin.splice(0, cfg.glasses.cap); W.t = cfg.glasses.washS; started = W.in.length; }
+  if (!W.t && !W.ready && S.bin.length) { W.in = S.bin.splice(0, cfg.glasses.cap); W.t = cfg.glasses.washS / levelMul(ctx, 'wash'); started = W.in.length; }
   return { racked, dropped, started };
 }
 /* empties picked up at a seat (and the rest of its table) while you are there, as your free hand allows */
@@ -1179,7 +1203,7 @@ function fireTickets(S, ctx) {
   for (const p of wants) {
     if (S.kitchen.length >= cfg.food.tickets) break;
     const d = isFood(cfg, p.want) ? p.want : 'fries';
-    S.kitchen.push({ d, t: cfg.drinks[d].cookS || cfg.food.cookS, ready: false, id: p.id });
+    S.kitchen.push({ d, t: (cfg.drinks[d].cookS || cfg.food.cookS) / levelMul(ctx, 'cook'), ready: false, id: p.id });
     p.fired = d; n++;
   }
   return n;
@@ -1356,6 +1380,15 @@ function decorate(S, ctx, name, a, b, c, d) {
       if (a === 'wide2' && L.patio) { const edge = buildMap(L).w; for (const it of L.items) if (it.gx != null && it.gx > edge) it.gx += 4; }
       L[a] = 1; S.bought.push(a);
       fx(S, 'built', 6, 7, e.name, { id: a, room: true });
+      return true;
+    }
+    case 'level': {
+      /* one level of one piece: paid for, and the piece in the room is a new one (`fx` 'leveled') */
+      if (levelBlock(cfg, L, S.built, S.chapter, a)) return false;
+      const lv = pieceLevel(L, a), cost = levelCost(cfg, a, lv);
+      if (!pay(cost)) return false;
+      L.lv = { ...(L.lv || {}), [a]: lv + 1 };
+      fx(S, 'leveled', 6, 7, cfg.upgrade.pieces[a].name, { id: a, lv: lv + 1, tier: levelTier(cfg, lv + 1) });
       return true;
     }
     case 'style': {
@@ -1593,7 +1626,7 @@ function apply(S, ctx, c) {
       S.promo.happy = b ? 1 : 0; return true;
     }
     case 'fire': { if (S.phase !== 'after' || !S.hires[a]) return false; delete S.hires[a]; delete S.crew[a]; return true; }
-    case 'expand': case 'style': case 'wear': case 'place': case 'hang': case 'move': case 'remove': case 'rename':
+    case 'expand': case 'style': case 'wear': case 'place': case 'hang': case 'move': case 'remove': case 'rename': case 'level':
       /* your look and the pub's name can also change on the home screen, before the night opens (the owner,
          2026-12-03: a home page "where you can... customize your character") */
       if (S.phase !== 'after' && !((name === 'wear' || name === 'rename') && S.phase === 'open' && !S.iced)) return false;

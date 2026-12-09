@@ -163,6 +163,16 @@ body.pov #rail,body.after #rail{display:none}
 @keyframes beat{50%{transform:scale(1.08)}}.bub.mess.hot{animation:none}.bub.mess.hot::before,.bub.mess.hot::after,.bub.mess.hot>*{animation:beat 1.2s ease-in-out infinite}
 .bub.solo{padding:8px;justify-content:center}
 .pat.quiet .tag{display:none}
+/* a piece's level, after hours: a brass star and a number, in the tier's colour */
+.bub.lv{position:absolute;left:0;top:0;padding:8px 10px;gap:2px;justify-content:center;color:var(--ring);font:900 13px Figtree,system-ui,sans-serif;transition:filter .09s}
+.bub.lv svg{width:15px;height:15px}.bub.lv b{color:#fff3df}
+.bub.lv.hot::before{box-shadow:0 0 0 2px #fff3df,var(--lift)}
+.lvRow{display:flex;align-items:center;gap:10px;margin:4px 0 10px}
+.lvRow span{flex:1;display:flex;flex-direction:column;gap:1px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.22);min-width:0}
+.lvRow span.nx{background:rgba(255,200,110,.13);box-shadow:inset 0 0 0 1.5px rgba(255,200,110,.45)}
+.lvRow small{font:800 10px Figtree,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--ink2)}
+.lvRow b{font:900 17px Figtree,system-ui,sans-serif}.lvRow i{font-style:normal;font-size:12px;color:var(--ink2)}.lvRow em{font-style:normal;font:800 12px Figtree,system-ui,sans-serif;color:var(--ok)}
+.lvRow u{flex:none;width:0;height:0;border:7px solid transparent;border-left-color:var(--amber);text-decoration:none}
 .bub.tbl{position:absolute;left:0;top:0;padding:8px 11px;gap:6px;justify-content:center;transition:filter .09s}
 .bub.tbl .dk{flex-direction:row;align-items:center;gap:1px;font:900 12px Figtree,system-ui,sans-serif}.bub.tbl .dk b{font-weight:900}
 .bub.tbl.hot{animation:none}.bub.tbl.hot::before,.bub.tbl.hot::after,.bub.tbl.hot>*{animation:beat 1.2s ease-in-out infinite}
@@ -1134,6 +1144,6 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=86"></script>
+<script type="module" src="main.js?v=90"></script>
 </body>
 </html>
