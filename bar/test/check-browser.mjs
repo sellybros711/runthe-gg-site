@@ -210,14 +210,19 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(await page.evaluate(() => getComputedStyle(document.getElementById('lineChip')).display === 'none'), name + ': the door chip stayed up with nobody waiting');
   /* CASH ON THE TABLE: with the clock still stopped, money left at a messy seat shows as the sum on its Clear chip, in gold,
      and no guest ever shows a tab to close */
+  /* the bot can stop with its nose in a pour, and the pour view hides every chip over the room. The clock is stopped, so
+     the player is lifted out of the station for the length of this check and put back after it */
+  await page.evaluate(() => { const P = window.__bar.state().player; window.__at = [P.at, P.pouring]; P.at = null; P.pouring = false; });
+  await page.waitForFunction(() => window.__bar.pov() === 0, null, { timeout: 8000, polling: 50 }).catch(() => {});
   const seatNo = await page.evaluate(() => { const S = window.__bar.state(), seats = window.__bar.ctx().seats; let i = seats.findIndex((st, k) => st.kind === 'stool' && !S.seats[k] && !S.cash[k]); if (i < 0) return -1; window.__was = S.mess[i]; S.mess[i] = 1; S.cash[i] = 12; S.cashN++; return i; });
   if (seatNo >= 0) {
-    await page.waitForTimeout(250);
+    await page.waitForFunction(() => [...document.querySelectorAll('.bub.mess.paid')].some(e => e.style.display !== 'none'), null, { timeout: 5000, polling: 50 }).catch(() => {});
     const chip = await page.evaluate(() => { const b = [...document.querySelectorAll('.bub.mess.paid')].find(e => e.style.display !== 'none'); const r = b && b.getBoundingClientRect(); return b ? { text: b.textContent, w: r.width, h: r.height } : null; });
-    ok(chip && chip.text === '$12' && chip.w >= 44 && chip.h >= 44, name + ': cash left at a seat is not on its Clear chip (' + JSON.stringify(chip) + ')');
+    ok(chip && chip.text === '$12' && chip.w >= 44 && chip.h >= 44, name + ': cash left at a seat is not on its Clear chip (' + JSON.stringify(chip) + ', ' + await page.evaluate(() => window.__bar.state().phase + ' pov ' + window.__bar.pov()) + ')');
     await page.evaluate((i) => { const S = window.__bar.state(); S.cash[i] = 0; S.cashN--; S.mess[i] = window.__was; }, seatNo);
     await page.waitForTimeout(150);
   }
+  await page.evaluate(() => { const P = window.__bar.state().player; P.at = window.__at[0]; P.pouring = window.__at[1]; });
   ok(await page.evaluate(() => !document.querySelector('.bub.tab') && !window.__bar.state().patrons.some(p => p.state === 'tab')), name + ': a guest is waiting to have a tab closed');
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => window.__bar && window.__bar.home() && window.__bar.state(), null, { timeout: 30000 }).catch(() => {});
