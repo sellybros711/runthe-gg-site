@@ -153,9 +153,9 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   as the floor, and the camera comes back to you once you walk (`pan` and `settlePan` in `render.js`).
 - **A table is one stop, and one chip** (the owner, 2026-12-08: "let the tables order all together so you don't need to take 4
   peoples orders", and "so many buttons crowding the screen"). In the sim a visit to anyone at a table takes every order
-  there, hands over every drink on the tray that someone there is owed, settles every tab and (`bus`) clears every messy
+  there, hands over every drink on the tray that someone there is owed and (`bus`) clears every messy
   seat. Tablemates nearly done drink up and order the round together (`tables.roundS`). On screen a table shows one chip:
-  a hand, the drinks owed with counts, the tabs as one sum. A stool guest ready to order shows a hand and no words, and a
+  a hand and the drinks owed with counts. A stool guest ready to order shows a hand and no words, and a
   name tag is hidden beside a bubble until the drink shows on them. Parties are spaced at the door (`arrive.gapS`).
   Do not add a bubble a guest at a table again.
 - **A full bar has a line at the door** (the owner, 2026-12-09, picking it from a list of ideas: "4,5, and 2 for sure"). A
@@ -165,6 +165,13 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   `door.waitS`, a line of `door.lineMax` parties turns the next one away, and last call sends the line home; each of those
   counts as turned away. The booked party still sits as it can. The chalk chip says how many are waiting, and the lamp
   inside the door is there so the line can be seen. A party in line takes no tap and has no bubble.
+- **Cash is left on the table** (the owner, 2026-12-09, picking it from a list of ideas: "4,5, and 2 for sure"). A guest who
+  is done does not wait to be settled up. They leave what they owe and the tip where they sat (`settleUp`, `S.cash`) and walk
+  out by themselves. There is no `tab` state, no tab bubble and no tab stop: do not bring one back. The money counts toward
+  the take when you or anyone on your staff comes within `cash.reachM` of it (`stepCash`), or when the seat is cleared
+  (`bus`). A table keeps one pile, in its middle (`cashSeat`). What is still lying there when the last guest has gone is
+  swept into the till in `close`, so none is lost. The Clear chip turns gold and shows the sum while cash is under it: no
+  second chip. Someone who storms out, is thrown out or is caught in a brawl still pays at once, with no tip (`payTab`).
 - **No guide opens by itself.** The goal line is part of the HUD. How it works is behind the menu.
 - **The name is Run The Pub** (the owner, 2026-12-03: "I want the game to be run the pub and I don't want to
   use bar tycoon"). Never "tycoon" in its name or copy. The place is a pub in player copy; the counter is still

@@ -152,7 +152,7 @@ body.pov #rail,body.after #rail{display:none}
 .bub svg{width:20px;height:20px;flex:none}
 .bub i{display:block;font-style:normal;font-size:10px;color:var(--ink2);font-weight:800;margin-top:-1px}
 .bub span{display:flex;flex-direction:column;line-height:1.1}
-.bub.tab{--ring:var(--amber)}
+.bub.mess.paid{--ring:var(--amber);color:#ffe08a}
 .bub.ride{--ring:#7ab8ff;animation:beat 1.2s ease-in-out infinite}
 .bub.wave svg{transform-origin:50% 90%;animation:wave 1.1s ease-in-out infinite}@keyframes wave{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(14deg)}}@media (prefers-reduced-motion:reduce){.bub.wave svg{animation:none}}
 /* the Clear chip is placed by its transform every frame, so the transform never animates (it used to fly in from the corner) */
@@ -1104,7 +1104,8 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
   </div>
   <h4 class="sh">Your guests</h4>
   <div class="mlist hlist">
-      <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 10V4a1.5 1.5 0 0 1 3 0v6M14 10V5.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1a5 5 0 0 1-4-2l-3-4a1.5 1.5 0 0 1 2.3-2L8 14"/></svg></i><span><b>Take the order</b>A raised hand means ready to order. Tap it to take the order. Then you see what they want. Tap again to serve them or close their tab. A table is one stop: one visit takes every order, serves every drink you carry and closes every tab.</span></div>
+      <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 10V4a1.5 1.5 0 0 1 3 0v6M14 10V5.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1a5 5 0 0 1-4-2l-3-4a1.5 1.5 0 0 1 2.3-2L8 14"/></svg></i><span><b>Take the order</b>A raised hand means ready to order. Tap it to take the order. Then you see what they want. Tap again to serve them. A table is one stop: one visit takes every order and serves every drink you carry.</span></div>
+      <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 10v4M17.5 10v4"/></svg></i><span><b>Cash on the table</b>Guests pay when they go. The money waits where they sat. Walk up to it and it is yours. Clearing the seat picks it up too.</span></div>
       <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg></i><span><b>Their buzz</b>The colored tag is their buzz: chatty, loud, sloppy, done. Loud and chatty tip more. Sloppy? Pour them a water. Tap the tag to cut them off.</span></div>
       <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><path d="M5 16V11l2-5h10l2 5v5M3 16h18v3H3zM7 19v2M17 19v2M5 11h14"/></svg></i><span><b>A safe ride home</b>Nobody drives home drunk. Call them a cab from the phone. A safe ride home earns stars.</span></div>
       <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><path d="M5 9a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v3a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM9 6v4M13 6v4M9 20h6"/></svg></i><span><b>Trouble</b>Sloppy patrons can start trouble. Walk over and choose: kick them out, let them stay, or fight. A brawl costs you. Swing too long and they sue. Lose and word gets out. Security handles it for you.</span></div>
@@ -1129,6 +1130,6 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=71"></script>
+<script type="module" src="main.js?v=72"></script>
 </body>
 </html>

@@ -423,7 +423,7 @@ test('your pour is your tip: a perfect pour tips more than a sloppy one, and a s
 });
 
 /* ---------------------------------------------------------------- trouble */
-import { fightMarker, lineSpot } from '../sim.js';
+import { fightMarker, lineSpot, cashSeat, cashSpot } from '../sim.js';
 function troubleNight(seed, hires) {
   const bar = newBar(CONFIG, seed); bar.night = 4; if (hires) bar.hires = hires;
   const { ctx, S } = night(bar);
@@ -1057,7 +1057,7 @@ test('a night left part way through comes back the same, from its commands so fa
   assert.equal(resume(bar, [], 0, CONFIG), null);
 });
 
-test('one visit serves the table: every order taken, every drink on the tray handed over, every tab settled, the whole table cleared', () => {
+test('one visit serves the table: every order taken, every drink on the tray handed over, the cash and the whole table cleared', () => {
   const bar = newBar(CONFIG, 31);
   bar.layout = { ...bar.layout, items: [{ uid: 11, id: 'table4', gx: 5, gy: 6, rot: 0 }], nextUid: 12 };
   const ctx = makeCtx(bar, CONFIG), S = startNight(bar, CONFIG);
@@ -1078,17 +1078,20 @@ test('one visit serves the table: every order taken, every drink on the tray han
   assert.equal(S.player.tray.length, 0, 'the tray still holds ' + S.player.tray.length);
   assert.equal(S.patrons.filter(p => p.state === 'drink').length, 3, 'three were not served on the one visit');
   assert.equal(S.patrons.filter(p => p.state === 'want').length, 1, 'the one with no drink on the tray was served something');
-  /* every tab at once */
-  for (const p of S.patrons) { p.state = 'tab'; p.want = null; p.pat = 30; p.tab = 8; p.drinks = Math.max(1, p.drinks); }
-  const seats = S.patrons.map(p => p.seat), take = S.take;
-  cmd(S, ctx, 'use', 'p', S.patrons[1].id); run(S, ctx, 400, () => S.patrons.every(p => p.state !== 'tab'));
-  assert.ok(S.patrons.every(p => p.state !== 'tab'), 'a tab was left on the table');
-  assert.ok(S.take >= take + 32, 'the four tabs were not all paid');
+  /* done drinking: all four leave what they owe on the table and go, with nobody settling them up */
+  for (const p of S.patrons) { p.state = 'rest'; p.t = 0.01; p.want = null; p.cut = true; p.tab = 8; p.tip = 0; p.drinks = Math.max(1, p.drinks); }
+  const seats = S.patrons.map(p => p.seat), take = S.take, at = cashSeat(ctx, seats[0]);
+  S.player.x = 1.5; S.player.y = 12;   // well away from the table
+  step(S, ctx);
+  assert.ok(S.patrons.every(p => p.seat < 0 && p.state !== 'tab'), 'somebody is waiting to be settled up');
+  assert.equal(S.cash[at], 32, 'the four did not leave one pile on the table');
+  assert.equal(S.take, take, 'money nobody picked up was counted');
   /* and the table is cleared in one trip */
   run(S, ctx, 600, () => seats.every(i => S.mess[i]));
   assert.ok(seats.every(i => S.mess[i]), 'the seats were not left messy');
   cmd(S, ctx, 'use', 'm', seats[2]); run(S, ctx, 400, () => !S.mess[seats[2]]);
   assert.ok(seats.every(i => !S.mess[i]), 'one trip did not clear the whole table');
+  assert.equal(S.cash[at], 0); assert.equal(S.take, take + 32, 'clearing the table did not pick up the cash');
 });
 
 test('parties are spaced at the door', () => {
@@ -1164,3 +1167,65 @@ test('the line at the door: last call sends the line home', () => {
   assert.equal(S.line.length, 0);
   assert.equal(S.turned, 5);
 });
+
+/* a guest at stool 2 who has finished, with the bartender far from them */
+function paidUp(seed, tab = 9, tip = 3) {
+  const bar = newBar(CONFIG, seed); bar.night = 2;
+  const { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.phase === 'service');
+  S.patrons.length = 0; S.arrivals.length = 0; S.moments.length = 0; S.line.length = 0;
+  S.seats.fill(0); S.mess.fill(0);
+  S.arrivals.push({ at: S.t, kind: 'regular', n: 1 });
+  S.player.path = []; S.player.task = null; S.player.x = 1.85; S.player.y = 12.5;
+  run(S, ctx, 600, () => S.patrons.length === 1 && S.patrons[0].state === 'want');
+  const p = S.patrons[0], seat = p.seat;
+  S.player.y = ctx.seats[seat].y > 8 ? 4.5 : 12.5;   // the far end of the bar from them
+  Object.assign(p, { state: 'rest', t: 0.01, want: null, cut: true, tab, tip, drinks: 1 });
+  return { ctx, S, p, seat };
+}
+
+test('cash on the table: a guest who is done leaves the money and goes; it is yours when you walk up to it', () => {
+  const { ctx, S, p, seat } = paidUp(71);
+  const [cx, cy] = cashSpot(ctx, seat);
+  assert.ok(dist2(S.player, cx, cy) > CONFIG.cash.reachM, 'the test stands too close to the seat');
+  const take = S.take, sales = S.sales, tips = S.tips;
+  step(S, ctx);
+  assert.equal(p.seat, -1, 'they did not get up');
+  assert.equal(p.state, 'out');
+  assert.equal(S.cash[seat], 9 + Math.round(3 * (S.tipMul || 1)), 'what they owe and the tip are not on the bar');
+  assert.equal(S.take, take, 'the till has money nobody picked up');
+  assert.equal(S.sales, sales + 9); assert.equal(S.tips, tips + Math.round(3 * (S.tipMul || 1)));
+  assert.ok(S.mess[seat], 'the seat is not messy');
+  /* nobody sits on it, and it waits */
+  run(S, ctx, 200, () => false);
+  assert.ok(S.cash[seat] > 0, 'the cash went by itself');
+  /* walk up behind the bar */
+  const due = S.cash[seat];
+  cmd(S, ctx, 'goto', cx - 0.8, cy); run(S, ctx, 400, () => !S.cash[seat]);
+  assert.equal(S.cash[seat], 0, 'walking up to it did not pick it up');
+  assert.equal(S.take, take + due);
+  assert.ok(S.fx.some(f => f.k === 'cash' && f.text === '+$' + due), 'no cash pop');
+});
+
+test('cash on the table: what is still lying there at close goes in the till', () => {
+  const { ctx, S, seat } = paidUp(72, 14, 0);
+  const take = S.take;
+  step(S, ctx);
+  assert.equal(S.cash[seat], 14);
+  S.arrivals.length = 0; S.t = S.serviceS + CONFIG.night.lastCallS;
+  run(S, ctx, 3000, () => S.phase === 'closed');
+  assert.equal(S.phase, 'closed');
+  assert.equal(S.cash[seat], 0);
+  assert.equal(S.result.take, Math.round(take + 14), 'the cash on the bar at close was lost');
+});
+
+test('cash on the table: nobody ever waits to be settled up, and a bot night banks every dollar it sells', () => {
+  const bar = newBar(CONFIG, 73); bar.night = 3;
+  const { ctx, S } = night(bar);
+  const bot = makeBot();
+  while (S.phase !== 'closed' && S.tick < 40000) { bot(S, ctx); step(S, ctx); assert.ok(!S.patrons.some(p => p.state === 'tab')); }
+  assert.equal(S.phase, 'closed');
+  assert.equal(S.cashN, 0); assert.ok(S.cash.every(c => !c));
+  assert.ok(S.sales > 0 && S.tips > 0);
+});
+function dist2(P, x, y) { return Math.sqrt((P.x - x) * (P.x - x) + (P.y - y) * (P.y - y)); }

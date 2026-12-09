@@ -20,7 +20,7 @@ import { createPov } from './pov.js?v=43';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=3';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=16';
-import { ingTarget, traySize } from './sim.js?v=33';
+import { ingTarget, traySize } from './sim.js?v=34';
 
 const TAU = Math.PI * 2;
 export const C = {
@@ -307,12 +307,29 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     /* a nonic pint, the mark's shape, the drink's colour under a clear coat */
     glass: part(pintGeometry(14).scale(0.14, 0.16, 0.14), new THREE.MeshPhysicalMaterial({ roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.04, transparent: true, opacity: 0.92 }), MAXF + 160),
     tray: part(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 28), new THREE.MeshStandardMaterial({ color: 0x3a3a3c, metalness: 0.95, roughness: 0.2 }), 4),
+    /* cash left where a guest sat: a fan of notes and a few coins (drawn bigger than life, to read on a phone) */
+    bill: part(new THREE.BoxGeometry(0.36, 0.014, 0.18), new THREE.MeshStandardMaterial({ roughness: 0.85, emissive: 0x0f5a26, emissiveIntensity: 0.9 }), 96),
+    coin: part(new THREE.CylinderGeometry(0.055, 0.055, 0.02, 12), new THREE.MeshStandardMaterial({ color: 0xffc533, metalness: 0.6, roughness: 0.35, emissive: 0x8a5a00, emissiveIntensity: 0.9 }), 64),
   };
   /* THE PEOPLE: one rig, posed per person, drawn instanced (people.js) */
   const people = createPeople(THREE, world, { W, Zof, C, MAXF });
   const col = new THREE.Color(), DRINK_COL = {}; for (const k in cfg.drinks) DRINK_COL[k] = new THREE.Color(cfg.drinks[k].color);
   const EMPTY = 'empties'; DRINK_COL[EMPTY] = new THREE.Color(0xd9cdb8);
-  let ng = 0, nt = 0, meYaw = Math.PI / 2;
+  let ng = 0, nt = 0, nb = 0, nc = 0, meYaw = Math.PI / 2;
+  const BILLS = [new THREE.Color(0x2fa552), new THREE.Color(0x23893f), new THREE.Color(0x3fbf66)], bq = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1);
+  /* a pile of cash on a bar or a table: more notes for more money, each turned a little, and three coins beside them */
+  function putCash(x, y, z, amt, seed) {
+    const n = Math.max(1, Math.min(5, Math.ceil(amt / 12)));
+    for (let k = 0; k < n && nb < P_.bill.instanceMatrix.count; k++) {
+      const a = ((seed * 37 + k * 71) % 100) / 100 * 1.6 - 0.8;
+      gp.set(x + Math.sin(k * 2.1) * 0.04, y + 0.009 + k * 0.015, z + Math.cos(k * 1.7) * 0.04); bq.setFromAxisAngle(UP, a);
+      gm.compose(gp, bq, ONE); P_.bill.setMatrixAt(nb, gm); P_.bill.setColorAt(nb, BILLS[(seed + k) % 3]); nb++;
+    }
+    for (let k = 0; k < 3 && nc < P_.coin.instanceMatrix.count; k++) {
+      gp.set(x + 0.27 + (k === 2 ? -0.07 : 0), y + 0.01 + (k === 1 ? 0.02 : 0), z + (k === 2 ? 0.12 : 0) - 0.04); bq.identity();
+      gm.compose(gp, bq, ONE); P_.coin.setMatrixAt(nc, gm); nc++;
+    }
+  }
   function putFigure(key, x, y, yaw, mode, t, sway, look, opts) {
     const r = people.put(key, x, y, yaw, mode, t, sway, look, { ...opts, tray: opts.carry ? opts.carry.length : 0 }, frameDt);
     if (key === 'me') meYaw = yaw;
@@ -513,7 +530,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     sync(S.layout, time, ui && ui.settle);
     stockBottles(S); boughtGlasses(S);
     const P = S.player;
-    ng = 0; nt = 0; people.begin();
+    ng = 0; nt = 0; nb = 0; nc = 0; people.begin();
     /* THE OPENING (main.js): a scene of the bar's past and present with its own cast, in place of the night */
     const mv = ui && ui.movie;
     if (mv) for (const c of mv.cast) putFigure(c.key, c.x, c.y, c.yaw, c.mode, time, 0, c.look, { shirt: c.shirt, pants: c.pants, hairColor: c.hair, hair: c.hairStyle, skin: c.skin, bald: c.bald, body: c.body, face: c.face, size: c.size, lift: c.lift, talk: c.talk, apron: c.apron, carry: c.carry, ...(c.wear || {}) });
@@ -581,11 +598,18 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       if (e.path.length) { const [tx, ty] = e.path[0]; yaw = Math.atan2(tx - e.x, e.y - ty); mode = 'walk'; }
       putFigure('q' + e.id, e.x, e.y, yaw, mode, time + e.id, 0, e.look, { shirt: shirtOf(e), outfit: outfitOf(e) });
     }
+    /* CASH ON THE TABLE: what a guest left when they went, on the bar by their stool or in the middle of their table */
+    if (S.cashN) for (let i = 0; i < S.cash.length; i++) {
+      if (!S.cash[i]) continue;
+      const st = ctx.seats[i]; if (!st) continue;
+      if (st.kind === 'stool') putCash(W(ctx.map.counter.x1 - 0.55), 1.1, Zof(st.y + 0.02), S.cash[i], i);
+      else { const m = st.mid || [st.x, st.y]; putCash(W(m[0]), st.kind === 'hightop' ? 1.1 : st.kind === 'picnic' ? 0.76 : 0.8, Zof(m[1]), S.cash[i], i); }
+    }
     /* the morning's visitor, walking in to see you */
     const vz = ui && ui.visitor;
     if (vz) putFigure('visitor', vz.x, vz.y, vz.yaw, vz.mode, time, 0, vz.look, { shirt: vz.shirt, pants: vz.pants, talk: vz.mode === 'stand' });
     people.end();
-    for (const m of Object.values(P_)) { m.count = m === P_.glass ? ng : nt; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    for (const m of Object.values(P_)) { m.count = m === P_.glass ? ng : m === P_.bill ? nb : m === P_.coin ? nc : nt; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 
     /* the room's moving light */
     const open = mv ? !!mv.lit : S.phase === 'service' || S.phase === 'last';

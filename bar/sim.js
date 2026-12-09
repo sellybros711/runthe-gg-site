@@ -348,7 +348,7 @@ export function startNight(barIn, cfg, mapIgnored) {
     layout: JSON.parse(JSON.stringify(bar.layout)), feats: bar.feats.slice(), stats0: { ...bar.stats }, newFeats: null,
     hires: { ...bar.hires }, crew: JSON.parse(JSON.stringify(bar.crew)), applicants: bar.applicants ? JSON.parse(JSON.stringify(bar.applicants)) : null, ads: 0, glassBuy: { ...bar.glassBuy }, promo: { ...bar.promo }, pushover: bar.pushover, rushAt: 0, wages: 0, claimed: [], staff: [], kitchen: [], food: 0, chapter: bar.chap.n, chap: { ...bar.chap },
     player: { x: 1.4, y: 8.4, face: 1, path: [], steer: null, task: null, at: null, tray: [], fill: 0, pouring: false, walking: false, stage: 0, lvl0: 0, parts: [], dirty: [], glass: null },
-    patrons: [], nextId: 1, seats: ctx.seats.map(() => 0), mess: ctx.seats.map(() => 0), glassAt: ctx.seats.map(() => []), bussed: 0, arrivals: [], line: [], rides: ctx.map.rideSpot.map(() => 0),
+    patrons: [], nextId: 1, seats: ctx.seats.map(() => 0), mess: ctx.seats.map(() => 0), glassAt: ctx.seats.map(() => []), bussed: 0, arrivals: [], line: [], cash: ctx.seats.map(() => 0), cashN: 0, rides: ctx.map.rideSpot.map(() => 0),
     take: 0, stock: 0, sales: 0, tips: 0, served: 0, safe: 0, gaveUp: 0, overServed: 0, turned: 0, waste: 0, stuck: 0, waters: 0, guests: 0, perfect: 0, streak: 0, bestStreak: 0,
     trouble: 0, choice: 0, fight: null, lawsuit: 0, brawls: 0, kicked: 0, fightsWon: 0, fightsLost: 0, myDrinks: 0, me: { buzz: 0 },
     scores: [], fx: [], fxN: 0, queue: [], log: [], done: false, result: null,
@@ -700,12 +700,32 @@ function wantsMore(S, ctx, p) {
   if (stageOf(ctx.cfg, p.buzz) === 'done') return false;
   return p.drinks < p.plan;
 }
-function askTab(S, ctx, p) {
-  p.want = null;
-  p.pat = ctx.cfg.patrons.tabPatienceS * (p.kind === 'regular' ? 1.3 : 1) * (ctx.seats[p.seat].kind === 'stool' ? 1 : ctx.cfg.tables.patience);
-  setState(S, p, 'tab');
+/* CASH ON THE TABLE (the owner, 2026-12-09, picking it from a list of ideas). A guest who is done does not wait to be
+   settled up: they leave what they owe and the tip where they sat, and walk out by themselves. The money is yours when
+   you, or anyone on your staff, comes within reach of it (`cash.reachM`) or clears the seat. A table keeps one pile, in
+   its middle. What is still lying there when the last guest has gone is swept into the till, so none of it is lost. */
+export function cashSeat(ctx, i) { const t = ctx.seats[i].table; if (!t) return i; for (let j = 0; j < i; j++) if (ctx.seats[j].table === t) return j; return i; }
+export function cashSpot(ctx, i) { const st = ctx.seats[i]; return st.mid || [(st.x + st.serve[0]) / 2, (st.y + st.serve[1]) / 2]; }
+function settleUp(S, ctx, p) {
+  const tip = Math.round(p.tip * (S.tipMul || 1)), due = p.tab + tip;
+  if (due > 0) { const i = cashSeat(ctx, p.seat); if (!S.cash[i]) S.cashN++; S.cash[i] += due; S.sales += p.tab; S.tips += tip; }
+  p.tab = 0; p.tip = 0;
+  leave(S, ctx, p);
 }
-export function tabPatienceOf(ctx, p) { return ctx.cfg.patrons.tabPatienceS * (p.kind === 'regular' ? 1.3 : 1) * (p.seat >= 0 && ctx.seats[p.seat].kind !== 'stool' ? ctx.cfg.tables.patience : 1); }
+function scoop(S, ctx, i) {
+  const amt = S.cash[i]; if (!amt) return;
+  S.cash[i] = 0; S.cashN--; S.take += amt;
+  const [x, y] = cashSpot(ctx, i);
+  fx(S, 'cash', x, y, '+$' + amt);
+}
+function stepCash(S, ctx) {
+  const R = ctx.cfg.cash.reachM, P = S.player;
+  for (let i = 0; i < S.cash.length; i++) {
+    if (!S.cash[i]) continue;
+    const [x, y] = cashSpot(ctx, i);
+    if (dist(P.x, P.y, x, y) <= R || S.staff.some(V => dist(V.x, V.y, x, y) <= R)) scoop(S, ctx, i);
+  }
+}
 function needsRide(cfg, p) { return p.bride || p.buzz >= cfg.buzz.done || (p.drove && p.buzz >= cfg.buzz.sloppy); }
 function leave(S, ctx, p) {
   const map = ctx.map, seat = ctx.seats[p.seat];
@@ -746,10 +766,10 @@ function finish(S, ctx, p) {
 export function minutesIn(S, cfg) { return S.t / (S.serviceS || cfg.night.serviceS) * (cfg.night.lastCallMin - cfg.night.openMin); }
 export function happyNow(S, cfg) { if (!S.promo.happy || S.phase !== 'service') return false; const m = minutesIn(S, cfg); return m >= cfg.happy.from && m < cfg.happy.to; }
 export function priceOf(S, cfg, d) { const D = cfg.drinks[d]; const base = D.price + (S.green && D.kind === 'beer' ? cfg.events.stpat.beerUp : 0); return D.kind === 'food' || !happyNow(S, cfg) ? base : Math.round(base * cfg.happy.priceMul); }
-function payTab(S, ctx, p, withTip) {
-  const tip = withTip ? Math.round(p.tip * (S.tipMul || 1)) : 0;
-  S.take += p.tab + tip; S.sales += p.tab; S.tips += tip;
-  fx(S, 'cash', p.x, p.y, '+$' + (p.tab + tip), { id: p.id, tip });
+/* someone who storms out, is thrown out or is caught in a brawl pays what they owe at once, and no tip */
+function payTab(S, ctx, p) {
+  S.take += p.tab; S.sales += p.tab;
+  if (p.tab) fx(S, 'cash', p.x, p.y, '+$' + p.tab, { id: p.id });
   p.tab = 0; p.tip = 0;
 }
 
@@ -773,9 +793,8 @@ function stepPatron(S, ctx, p) {
       p.t -= dt;
       if (p.t <= 0) {
         if (p.glass) { S.glassAt[p.seat].push(p.glass); p.glass = null; }
-        if (S.phase === 'closing') askTab(S, ctx, p);
-        else if (wantsMore(S, ctx, p)) orderNext(S, ctx, p);
-        else askTab(S, ctx, p);
+        if (S.phase !== 'closing' && wantsMore(S, ctx, p)) orderNext(S, ctx, p);
+        else settleUp(S, ctx, p);
       }
       break;
     case 'trouble':
@@ -796,14 +815,10 @@ function stepPatron(S, ctx, p) {
       p.pat -= drain;
       if (p.pat <= 0) {
         p.gaveUp = true; S.gaveUp++; say(S, p, pickLine('gaveUp', p.id));
-        payTab(S, ctx, p, false); leave(S, ctx, p);
+        payTab(S, ctx, p); leave(S, ctx, p);
       }
       break;
     }
-    case 'tab':
-      p.pat -= dt;
-      if (p.pat <= 0) { fx(S, 'note', p.x, p.y, 'Left cash on the table.', { id: p.id }); payTab(S, ctx, p, false); leave(S, ctx, p); }
-      break;
     case 'ride':
       walk(p, 1.6, dt);
       break;
@@ -948,7 +963,7 @@ function arrive(S, ctx, task) {
     const stage = stageOf(cfg, p.buzz);
     if (STAGE_N[stage] < STAGE_N.loud) { p.rude = true; say(S, p, pickLine('rude', p.id)); }
     else say(S, p, pickLine('cutoff', p.id));
-    if (p.state === 'want') askTab(S, ctx, p);
+    if (p.state === 'want') settleUp(S, ctx, p);
     return;
   }
   const tbl = ctx.seats[p.seat].table;
@@ -960,19 +975,18 @@ function arrive(S, ctx, task) {
     tableToo(S, ctx, P, tbl, p);
     return;
   }
-  if (!handOver(S, ctx, P, p) && p.state === 'tab') { payTab(S, ctx, p, true); leave(S, ctx, p); }
+  handOver(S, ctx, P, p);
   tableToo(S, ctx, P, tbl, p);
 }
 /* ONE VISIT SERVES THE TABLE (the owner, 2026-12-08: "let the tables order all together so you don't need to take 4 peoples
-   orders"). Everyone else there who is waving gives their order, whoever's drink is on the tray gets it, and every tab
-   waiting is settled. A stool is its own seat: nothing here applies to it. */
+   orders"). Everyone else there who is waving gives their order, and whoever's drink is on the tray gets it.
+   A stool is its own seat: nothing here applies to it. */
 function tableToo(S, ctx, P, tbl, p) {
   if (!tbl) return;
   for (const q of S.patrons.slice()) {
     if (q === p || q.seat < 0 || ctx.seats[q.seat].table !== tbl) continue;
     if (waving(q)) q.taken = true;
     if (q.state === 'want' && q.taken && bestOf(P.tray, q.want) >= 0) handOver(S, ctx, P, q);
-    else if (q.state === 'tab') { payTab(S, ctx, q, true); leave(S, ctx, q); }
   }
 }
 
@@ -981,7 +995,7 @@ function tableToo(S, ctx, P, tbl, p) {
 function handOver(S, ctx, P, p) {
   const cfg = ctx.cfg;
   const seated = p.state === 'want' || p.state === 'drink' || p.state === 'settle' || p.state === 'rest';
-  if (P.tray.some(c => c.d !== EMPTIES) && !(p.state === 'tab' && !P.tray.some(c => c.d === 'water'))) {
+  if (P.tray.some(c => c.d !== EMPTIES)) {
     /* what to hand over: their drink if they are not sloppy, else a water if there is one, else their drink */
     const sloppy = STAGE_N[stageOf(cfg, p.buzz)] >= STAGE_N.sloppy;
     const mine = p.state === 'want' && p.taken ? bestOf(P.tray, p.want) : -1, water = bestOf(P.tray, 'water');
@@ -992,7 +1006,7 @@ function handOver(S, ctx, P, p) {
     else if (sloppy && seated && plate >= 0) k = plate;
     else if (water >= 0 && seated) k = water;
     else k = mine;
-    if (k < 0) { if (p.state === 'tab') { payTab(S, ctx, p, true); leave(S, ctx, p); } else say(S, p, pickLine('wrong', 0)); return true; }
+    if (k < 0) { say(S, p, pickLine('wrong', 0)); return true; }
     const c = P.tray[k];
     if (c.d === 'water') {
       if (!seated) return true;
@@ -1053,6 +1067,7 @@ function bus(S, ctx, P, i) {
     if (j !== i && !(tbl && ctx.seats[j].table === tbl && S.mess[j])) continue;
     S.mess[j] = 0; S.bussed++; gs.push(...S.glassAt[j].splice(0));
   }
+  scoop(S, ctx, cashSeat(ctx, i));
   for (let k = 0; k < ctx.cfg.bus.slots; k++) P.tray.push({ d: EMPTIES, q: 0, short: false, gs: k ? [] : gs });
   return true;
 }
@@ -1231,10 +1246,8 @@ function stepHire(S, ctx, V) {
       V.claimed = wants.map(p => p.id);
       for (const p of wants) if (!p.taken) p.taken = true;
     } else {
-      const tab = S.patrons.filter(p => covers(ctx, V, p) && p.state === 'tab' && !taken.has(p.id)).sort((a, b) => a.pat - b.pat || a.id - b.id)[0];
       const rest = V.role === 'bartender' ? [1.5, 9.6] : [3.6, map.counter.y0 - 0.65];
-      if (tab) { V.plan.push({ do: 'tab', id: tab.id }); V.claimed = [tab.id]; }
-      else if (busses(ctx, V) && planBus(S, ctx, V)) return;
+      if (busses(ctx, V) && planBus(S, ctx, V)) return;
       else if (dist(V.x, V.y, rest[0], rest[1]) > 0.3) { V.path = route(map, V.x, V.y, rest[0], rest[1]); }
       return;
     }
@@ -1259,8 +1272,7 @@ function stepHire(S, ctx, V) {
   if (dist(V.x, V.y, sv[0], sv[1]) > 0.05) { V.path = route(map, V.x, V.y, sv[0], sv[1]); return; }
   V.plan.shift();
   collect(S, ctx, V, p.seat);
-  if (j.do === 'tab') { if (p.state === 'tab') { payTab(S, ctx, p, true); leave(S, ctx, p); } return; }
-  if (!handOver(S, ctx, V, p) && p.state === 'tab') { payTab(S, ctx, p, true); leave(S, ctx, p); }
+  handOver(S, ctx, V, p);
 }
 
 /* ---------------------------------------------------------------- trouble */
@@ -1275,7 +1287,7 @@ function endTrouble(S, p) { if (S.trouble === p.id) S.trouble = 0; if (S.choice 
 function walkOut(S, ctx, p, line) {
   endTrouble(S, p); p.brawlIn = 0;
   if (line) say(S, p, pickLine(line, p.id));
-  payTab(S, ctx, p, false); leave(S, ctx, p);
+  payTab(S, ctx, p); leave(S, ctx, p);
 }
 function brawl(S, ctx, p) {
   const T = ctx.cfg.trouble;
@@ -1288,7 +1300,7 @@ function brawl(S, ctx, p) {
   fx(S, 'brawl', p.x, p.y, 'A brawl broke out!', { id: p.id });
   /* the nearest few have had enough */
   const near = S.patrons.filter(q => q !== p && q.seat >= 0 && q.state !== 'trouble').sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y) || a.id - b.id).slice(0, T.brawlLeave);
-  for (const q of near) { q.brawled = true; payTab(S, ctx, q, false); leave(S, ctx, q); }
+  for (const q of near) { q.brawled = true; payTab(S, ctx, q); leave(S, ctx, q); }
   p.brawled = true;
   walkOut(S, ctx, p, null);
 }
@@ -1659,13 +1671,12 @@ export function step(S, ctx) {
       for (const p of S.patrons) if (p.seat >= 0 && !p.cut && !p.lastCall && stageOf(cfg, p.buzz) !== 'done') {
         p.lastCall = true;
         if (p.drinks >= p.plan) p.plan = p.drinks + 1;
-        if (p.state === 'tab') orderNext(S, ctx, p);
       }
     }
     if (S.phase === 'last' && S.t >= S.serviceS + N.lastCallS) {
       S.phase = 'closing';
       fx(S, 'lights', 4, 8, 'Lights up. Time to go home.');
-      for (const p of S.patrons) if (p.state === 'want' || p.state === 'settle' || p.state === 'rest') askTab(S, ctx, p);
+      for (const p of S.patrons.slice()) if (p.state === 'want' || p.state === 'settle' || p.state === 'rest') settleUp(S, ctx, p);
     }
   }
   const pace = cfg.player.speed * (STAGE_N[stageOf(cfg, S.me.buzz)] >= STAGE_N.sloppy ? cfg.me.slowWalk : 1);
@@ -1681,6 +1692,7 @@ export function step(S, ctx) {
   }
   for (const V of S.staff) { if (V.role === 'security') stepSecurity(S, ctx, V); else if (V.role === 'barback') stepBarback(S, ctx, V); else stepHire(S, ctx, V); }
   if (S.kitchen.length) stepKitchen(S, ctx);
+  if (S.cashN) stepCash(S, ctx);
   if (S.washer.t > 0) { S.washer.t -= dt; if (S.washer.t <= 0) { S.washer.t = 0; S.washer.ready = true; const w = ctx.map.stations.wash; fx(S, 'note', w.x, w.y, 'Glasses are clean.'); } }
   for (const p of S.patrons.slice()) {
     stepPatron(S, ctx, p);
@@ -1698,6 +1710,9 @@ function close(S, ctx) {
   /* plates nobody picked up */
   for (const k of S.kitchen) { S.waste++; S.take -= cfg.food.wasteCost; }
   S.kitchen = [];
+  /* cash still on the tables goes in the till */
+  for (let i = 0; i < S.cash.length; i++) if (S.cash[i]) { S.take += S.cash[i]; S.cash[i] = 0; }
+  S.cashN = 0;
   const stars = S.scores.length ? Math.round(S.scores.reduce((a, b) => a + b, 0) / S.scores.length * 10) / 10 : cfg.stars.repStart;
   const take = Math.round(S.take);
   const goalMet = take >= S.goal;
@@ -1959,21 +1974,18 @@ export function goalOf(S, ctx) {
   for (let i = 0; i < S.mess.length; i++) if (S.mess[i] && !messCovered(S, ctx, i)) messy.push(i);
   const seatD = (i) => dist(P.x, P.y, ctx.seats[i].serve[0], ctx.seats[i].serve[1]);
   messy.sort((a, b) => seatD(a) - seatD(b) || a - b);
-  const clear = (i) => ({ text: 'Clear the empties.', act: 'use', k: 'm', id: i, key: 'm:' + i });
+  const clear = (i) => ({ text: S.cash[cashSeat(ctx, i)] ? 'Grab the cash. Clear the empties.' : 'Clear the empties.', act: 'use', k: 'm', id: i, key: 'm:' + i });
   if (empties && (!room || !messy.length)) return { text: 'Drop the empties at the washer.', ...st('wash') };
   if (P.dirty.length >= cfg.glasses.carry) return { text: 'Hands full of empties. Drop them at the washer.', ...st('wash') };
   if (ride) return { text: ride.name + ' needs a ride. Call a cab.', ...pat(ride, 'cab') };
   if (ready && room) return grab();
-  const tab = seated.filter(p => p.state === 'tab').sort(byPat)[0];
   /* the most urgent order that can be acted on, unless one nearly as urgent is much closer */
   const can = wants.filter(w => action(w));
   let want = can[0];
   for (const w of can) if (w.pat < want.pat + 5 && near(w) + 3 < near(want)) want = w;
-  if (tab && (!want || tab.pat < want.pat + 4)) return { text: 'Close ' + tab.name + "'s tab.", ...pat(tab) };
   /* a messy seat while the door has guests waiting to sit beats a calm order */
   if (messy.length && room && (!want || want.pat > cfg.player.trayWaitS)) return clear(messy[0]);
   if (want) return action(want);
-  if (tab) return { text: 'Close ' + tab.name + "'s tab.", ...pat(tab) };
   if (messy.length && room) return clear(messy[0]);
   if (empties) return { text: 'Drop the empties at the washer.', ...st('wash') };
   /* a quiet moment: keep the glasses coming */
