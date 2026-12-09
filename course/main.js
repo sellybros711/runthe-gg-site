@@ -15,7 +15,7 @@ import { makeBot } from './bot.js?v=43';
 import { createStore } from './store.js?v=45';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=60';
+import { createRenderer } from './render.js?v=61';
 import { paperOf, beatsOf } from './story.js?v=7';
 import './land.js?v=7';   // fetched beside render.js, which uses it, not after it
 import './links.js?v=1';   // and the second property beside map.js, which carries it
@@ -476,7 +476,8 @@ function moods() {
 /* ---- input: every action is a command ---- */
 const T = { x: 0, y: 0 };
 const input = createInput($('view'), $('stick'), {
-  onDir(h) { if (S && !ended && !bot) command(S, 'dir', h); },
+  /* the stick steers on the SCREEN: the view is turned off north (render.js), so a heading is turned with it */
+  onDir(h) { if (S && !ended && !bot) command(S, 'dir', h < 0 || !R ? h : (h + R.turn) % 16); },
   onTap(x, y) { if (!S || ended || bot || !R) return; R.pick(x, y, T); command(S, 'goto', Math.round(T.x * 10) / 10, Math.round(T.y * 10) / 10); },
   onLeave() { if (S && !ended && S.player.mode !== 'walk') command(S, 'exit'); }
 });
