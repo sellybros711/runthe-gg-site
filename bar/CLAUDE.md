@@ -131,9 +131,10 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   up too much"). `street.js` draws a thin ring: your sidewalk and a road along the front, shops next door, flats behind,
   green across the road and past the east wall. It is scenery only: no state, no command, nothing the sim reads. Nothing
   tall stands between the camera and the room. It gets the room's own treatment (the owner, 2026-12-09: "the scenery needs to have the exact same design treatment as the
-  bar"): walls in the pub's bricks through `canvasTex` (`paintWall`), everything else in `pixelSurface`, cars in lacquer,
-  warm lamps that leave pools of light. Its one pixel light map (`SKY`) is the night's fill: never light the street with a
-  scene light, which would wash the room too. The ground runs past what a drag can reach, so no void shows.
+  bar"): walls in the pub's bricks through `canvasTex` (`paintWall`), everything else in `pixelSurface`. Its light is painted, not worked out (`night` in `street.js`): unlit pixel boards with
+  the night's fill and a warm pool under each lamp in the colour. A street lit by the room's own shading halved the frame
+  rate, because the ground fills the screen. Two real lamps light the people walking by. Keep street surfaces unlit.
+  The ground runs past what a drag can reach, so no void shows.
   The season follows the night number (`seasonOf`, a season every `season.nights`) and only changes how it is dressed. A
   drag looks `SEE_STREET` metres past the room and no further.
 - **One button a station, and you pick what to pour** (the owner, 2026-12-07: "Instead of each drink having a button, each
@@ -175,6 +176,11 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   a hand and the drinks owed with counts. A stool guest ready to order shows a hand and no words, and a
   name tag is hidden beside a bubble until the drink shows on them. Parties are spaced at the door (`arrive.gapS`).
   Do not add a bubble a guest at a table again.
+- **No two chips overlap** (the owner, 2026-12-09: "The biggest issue I have with the game right now is that the buttons to
+  interact with each guest are overlapping. We need to solve this"). A guest at the bar wears their chip over their own head,
+  and it is the picture alone: a hand, or the drink, with the face. Words stay only for a ride home and for trouble. Every
+  chip over the room is listed each frame (`chips` in `main.js`) and `spread` pushes apart any two that touch, with the CSS
+  `translate` property. A new chip over the room joins that list. The browser check counts overlaps and wants none.
 - **A full bar has a line at the door** (the owner, 2026-12-09, picking it from a list of ideas: "4,5, and 2 for sure"). A
   party with nowhere to sit waits inside the door (`S.line`, `joinLine`, `stepLine`; `config.js` `door`) and is no longer
   turned away on the spot. One figure holds each party's place (`lineSpot`, along the front wall and clear of the sidewalk
@@ -201,10 +207,12 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
 - **A little more pub, not a theme** (the owner, 2026-12-03: "I don't want to go full pub theme, but I want it to
   have a little bit more of a pub feel"). A new pub starts with warm amber neon and the old plank floor, and its
   name hangs on a painted sign by the door. It still reads as a dive at the start (the crowd is tuned on that).
-- **The signs face you and can be read** (the owner, 2026-12-09: "The name gets cut off on the bar sign and I want the open
-  sign to look like a true open sign"). The name board breaks a long name into two lines and shrinks the letters to fit
-  inside its border. OPEN is a neon sign: a black board, red letters, a blue tube round it, cold and grey when shut. Both
-  hang in groups the renderer turns to the camera and tips back (`room.facing`). Do not hang a sign square to a wall again.
+- **The signs can be read, and they belong to the building** (the owner, 2026-12-09: "The name gets cut off on the bar sign
+  and I want the open sign to look like a true open sign", then "they need to be at the right perspective and angle to fit
+  into the scene"). The name board breaks a long name into two lines and shrinks the letters to fit inside its border. It
+  hangs out from the front wall on a bracket, as a pub's sign hangs over the street. OPEN is a neon sign square in the wall
+  over the door: a black board, red tube letters, a blue tube round it, cold and grey when shut. Both lie on the room's own
+  axes. Never turn a thing in the room to face the camera: it reads as a sticker. Make it bigger instead.
 - **The opening** (the owner, 2026-12-03): a short movie before the very first night (you grew up in the bar,
   Uncle Ray hands it to you). It is story, not a guide: once per device, Skip always there, the night waits
   under it, a bar further on never shows it. Its script is `config.js` `story.opening`; main.js stages it.

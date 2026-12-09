@@ -14,8 +14,8 @@
  * sim reads. The season follows the night number and only changes how it is dressed.
  */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, Batch, canvasTex, glowTex, paintWall } from './room.js?v=25';
-import { pixelSurface, lacquer } from './look.js?v=3';
+import { W, Zof, K, Batch, canvasTex, glowTex, paintWall } from './room.js?v=28';
+import { pixelSurface } from './look.js?v=4';
 
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 /* a season lasts as long as one of the game's own seasons (`config.js` `season.nights`); a new pub opens in spring */
@@ -27,18 +27,38 @@ const DRESS = {
   autumn: { leaf: [0xd17f2a, 0xb4521f, 0xe0a13a], grass: 0x756a35, walk: 0x8a847c, road: 0x2a2b31, roof: 0x34343a, bits: 0xc9772a },
   winter: { leaf: [0xe6ecf3, 0xd3dce7, 0xf4f7fb], grass: 0xd5dde6, walk: 0xc3cbd4, road: 0x3a3d45, roof: 0xdde4ec, bits: 0 },
 };
-/* THE NIGHT SKY'S OWN LIGHT. The room is lit by its lamps and nothing else, so anything outside their reach would be
-   black. Every street material carries a one pixel light map: a cool, even fill that touches the street and not the pub. */
-const SKY = new THREE.DataTexture(new Uint8Array([150, 165, 215, 255]), 1, 1); SKY.channel = 0; SKY.colorSpace = THREE.SRGBColorSpace; SKY.needsUpdate = true;
-const night = (m, k = 1) => { m.lightMap = SKY; m.lightMapIntensity = 1.5 * k; return m; };
+/* THE STREET'S LIGHT IS PAINTED, NOT WORKED OUT. The first lit street used the room's own shading with four more lamps,
+   and it halved the frame rate: the ground fills the screen, and every pixel of it was paying for every light in the pub.
+   So street surfaces are unlit pixel boards (`pixelSurface` on a basic material) with the night worked into the colour:
+   a cool even fill, tops a little brighter than sides, and a warm pool under each lamp that fades with distance. It looks
+   the same and costs a few multiplies. `POOLS` is where the lamps stand, in the world's own metres. */
+const POOLS = [];
+const NIGHT = 'vec3(0.13, 0.16, 0.27)', WARM = 'vec3(1.0, 0.7, 0.4)';
+const night = (o, size) => {
+  const m = pixelSurface(new THREE.MeshBasicMaterial(o), size), px = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (sh) => {
+    px(sh);
+    sh.uniforms.pools = { value: POOLS };
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 pools[5];')
+      .replace('#include <opaque_fragment>', `float pool = 0.0;
+        for (int i = 0; i < 5; i++) { float d = distance(vPxW.xz, pools[i].xy) / pools[i].z; pool += max(0.0, 1.0 - d) * max(0.0, 1.0 - d); }
+        outgoingLight *= ${NIGHT} * (0.8 + 0.35 * abs(vPxN.y)) + ${WARM} * min(1.0, pool) * 0.5;
+        #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => key + 'night';
+  return m;
+};
+/* the same night, as a tint, for what is painted on a canvas */
+const DUSK = '#6a7396';
 const rnd = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 /* A FRONT, painted the way the pub's walls are: its bricks, washed with the building's own colour, then windows, an
    awning, a name board and a door on top. `glow` paints only what is lit, for the emissive map. */
-const face = (glow, o) => canvasTex(512, 384, (g, w, h) => {
+const face = (o) => canvasTex(512, 384, (g, w, h) => {
+  const glow = false;
   const lit = (x, y, ww, hh, on) => { g.fillStyle = glow ? (on ? '#ffffff' : '#000000') : on ? o.lit : '#1c2029'; g.fillRect(x, y, ww, hh); if (!glow) { g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(x + ww / 2 - 2, y, 4, hh); g.fillRect(x, y + hh / 2 - 2, ww, 4); g.fillStyle = '#2a1c14'; g.fillRect(x - 4, y + hh, ww + 8, 6); } };
   if (glow) { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); }
-  else { paintWall(g, w, h, 'brick', o.seed); g.globalCompositeOperation = 'multiply'; g.fillStyle = o.wash; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; }
+  else { paintWall(g, w, h, 'brick', o.seed); g.globalCompositeOperation = 'multiply'; g.fillStyle = o.wash; g.fillRect(0, 0, w, h); g.fillStyle = DUSK; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; }
   const r = rnd(o.seed);
   if (o.shop) {
     const top = o.floors > 1 ? 150 : 56;
@@ -55,8 +75,8 @@ export function buildStreet(map, season, east) {
   const D = DRESS[season] || DRESS.summer, snow = season === 'winter';
   const group = new THREE.Group();
   /* the same two materials the room's own pieces are made of */
-  const flat = pixelSurface(night(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.02 })));
-  const paint = night(lacquer({ vertexColors: true, roughness: 0.3 }));
+  const flat = night({ vertexColors: true });
+  const paint = night({ vertexColors: true }, 30);
   const B = new Batch();
   const X0 = -15, X1 = east + 9, door = map.door[0];
   const WALK = D.walk, ROAD = D.road, LINE = snow ? 0xaab2bc : 0xd8c26a, KERB = snow ? 0xdfe6ee : 0xa39d94, SNOW = 0xeef2f7;
@@ -80,11 +100,11 @@ export function buildStreet(map, season, east) {
   const faces = (x0, x1, y0, y1, h, o) => {
     B.box(x0, x1, y0 + 0.05, y1, 0, h - 0.02, o.body, snow ? SNOW : D.roof);
     B.box(x0 - 0.12, x1 + 0.12, y0 - 0.12, y1 + 0.12, h, h + 0.22, snow ? SNOW : 0x4a4a50);
-    const mat = night(new THREE.MeshStandardMaterial({ map: face(false, o), emissiveMap: face(true, o), emissive: 0xffd9a0, emissiveIntensity: 0.9, roughness: 0.9 }));
+    const mat = new THREE.MeshBasicMaterial({ map: face(o) });
     const f = new THREE.Mesh(new THREE.PlaneGeometry((x1 - x0) / K, h), mat); f.position.set(W((x0 + x1) / 2), h / 2, Zof(y0) + 0.02); group.add(f);
     /* the side that faces the camera: plain brick in the same wash */
     const so = { ...o, shop: false, floors: 0, seed: o.seed + 3 };
-    const side = new THREE.Mesh(new THREE.PlaneGeometry((y1 - y0) / K, h), night(new THREE.MeshStandardMaterial({ map: face(false, so), roughness: 0.9 })));
+    const side = new THREE.Mesh(new THREE.PlaneGeometry((y1 - y0) / K, h), new THREE.MeshBasicMaterial({ map: face(so) }));
     side.rotation.y = Math.PI / 2; side.position.set(W(x1) + 0.02, h / 2, Zof((y0 + y1) / 2)); group.add(side);
   };
   faces(-7.0, -0.45, -0.2, 7, 3.9, { shop: 1, floors: 1, name: 'SLICE HOUSE', wash: '#d9a79a', awn: '#b3261e', lit: '#f6c56a', body: 0x5a3026, seed: 31 });
@@ -139,9 +159,9 @@ export function buildStreet(map, season, east) {
   /* ---- trees: instanced trunks and blobs of leaves in the pixel material, dressed for the season ---- */
   const spots = [[-12.2, -2.1, 1], [-5.0, -2.1, 1], [east + 6, 3, 1.1], [east + 7, 9.5, 1.3], [east + 5.6, 15, 1.2]];
   { const r = rnd(7); for (let x = X0 - 6; x < X1 + 6; x += 2.6 + r() * 1.6) spots.push([x, -12.2 - r() * 3.6, 1.2 + r() * 0.6]); }
-  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.14, 1, 6), pixelSurface(night(new THREE.MeshStandardMaterial({ color: 0x5a3d28, roughness: 0.9 }))), spots.length);
+  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.14, 1, 6), night({ color: 0x5a3d28 }), spots.length);
   const blobs = snow ? [[0, 1.95, 0, 0.42], [0.32, 1.7, 0.1, 0.26], [-0.28, 1.62, -0.1, 0.22]] : [[0, 2.15, 0, 0.9], [0.52, 1.85, 0.2, 0.62], [-0.48, 1.8, -0.2, 0.58], [0.1, 2.7, -0.1, 0.52]];
-  const leaves = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), pixelSurface(night(new THREE.MeshStandardMaterial({ roughness: 0.85, flatShading: true })), 9), spots.length * blobs.length);
+  const leaves = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), night({}, 9), spots.length * blobs.length);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
   spots.forEach(([x, y, s], i) => {
     m4.compose(v.set(W(x), 0.8 * s, Zof(y)), q, sc.set(s, 1.6 * s, s)); trunks.setMatrixAt(i, m4);
@@ -152,11 +172,14 @@ export function buildStreet(map, season, east) {
   });
   group.add(trunks, leaves);
 
-  /* ---- the lamps: a glow on every head, and four real warm lights that leave pools on the pavement, as the pub's do ---- */
+  /* ---- the lamps: a glow on every head, and a warm pool painted on the pavement under five of them (`POOLS`) ---- */
   const lp = []; for (const [x, y] of lamps) lp.push(W(x), 3.3, Zof(y));
   group.add(new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)),
     new THREE.PointsMaterial({ map: glowTex, color: 0xffd9a0, size: 3.4, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false })));
-  for (const [x, y, p] of [[-10.5, -2.2, 70], [-3.6, -1.8, 70], [door + 2.5, -1.7, 60], [1, -9.2, 60]]) { const L = new THREE.PointLight(0xffc98a, p, 15, 1.25); L.position.set(W(x), 3.1, Zof(y)); group.add(L); }
+  /* two real lamps, as the street has had since it was built: they light the people walking by, who are not painted */
+  for (const [x, y] of [[-6.5, -1.6], [door + 2.5, -1.5]]) { const L = new THREE.PointLight(0xffcf90, 60, 13, 1.3); L.position.set(W(x), 3.1, Zof(y)); group.add(L); }
+  POOLS.length = 0;
+  for (const [x, y, r] of [[-10.5, -2.2, 6.5], [-3.6, -1.8, 6.5], [door + 2.5, -1.7, 6], [1, -9.2, 6.5], [east + 3, -9.2, 6]]) POOLS.push(new THREE.Vector3(x - 4, 7 - y, r));
   let flakes = null;
   if (snow) {
     const r = rnd(5), n = 420, a = new Float32Array(n * 3);
@@ -178,6 +201,6 @@ export function buildStreet(map, season, east) {
   }
   update(0);
   /* a new season or a bigger pub builds the street again: what this one made is let go */
-  const dispose = () => group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { for (const k of ['map', 'emissiveMap']) if (o.material[k] && o.material[k] !== glowTex && o.material[k] !== SKY) o.material[k].dispose(); o.material.dispose(); } });
+  const dispose = () => group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { for (const k of ['map', 'emissiveMap']) if (o.material[k] && o.material[k] !== glowTex) o.material[k].dispose(); o.material.dispose(); } });
   return { group, update, walkers, season, dispose };
 }
