@@ -111,6 +111,9 @@
     email: session && session.user && session.user.email,
     userId: session && session.user && session.user.id,
     name: profile && profile.username,
+    /* An anonymous (guest) session is signed in to the server but is not an account. The
+       Bracket Challenge reads this to say "make a free account" before a guest fills it in. */
+    guest: !!(session && session.user && session.user.is_anonymous),
   });
 
   /* The profile row is created by the handle_new_user trigger at sign-up, so this
@@ -399,15 +402,31 @@
     return null;
   }
 
+  /* ANY PUBLIC FUNCTION, BY NAME. The Bracket Challenge (`supabase/197_cfb_bracket.sql`) asks
+   * the server for six things, and one helper beats six wrappers. Returns { data, error }, with
+   * error as the server's own words (its refusals are written to be shown), and gives up after
+   * eight seconds so a page never waits on a dead network forever. */
+  async function rpc(fn, args) {
+    if (!sb) return { data: null, error: 'Accounts aren\'t available right now.' };
+    try {
+      const r = await Promise.race([
+        sb.rpc(fn, args || {}),
+        new Promise((res) => setTimeout(() => res({ error: { message: 'The server didn\'t answer. Try again.' } }), 8000)),
+      ]);
+      return { data: r.data === undefined ? null : r.data, error: r.error ? (r.error.message || String(r.error)) : null };
+    } catch (e) { return { data: null, error: (e && e.message) || 'that didn\'t work' }; }
+  }
+
   window.PS_CFB_AUTH = {
     /* 2: `premiumPlans`, and billingPortal takes a scope.
        3: `fantasyMyEntry`, which the results screen's Fantasy card asks for, and only if it
-       is here, so a browser holding the version before this one degrades to its own record. */
-    API_VERSION: 3,
+       is here, so a browser holding the version before this one degrades to its own record.
+       4: `rpc` and `state().guest`, for the Bracket Challenge. */
+    API_VERSION: 4,
     boot, state, onChange: (f) => { listeners.push(f); return () => {}; },
     signIn, signUp, signInGoogle, signOut,
     available, setName, claim, token, deleteAccount,
     premiumProducts, premiumUnlocks, premiumPlans, billingPortal,
-    fantasyMyEntry,
+    fantasyMyEntry, rpc,
   };
 })();

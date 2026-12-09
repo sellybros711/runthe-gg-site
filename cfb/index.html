@@ -718,6 +718,24 @@ window.GA_ID='G-L29P5MRWKE';
   .hp-cfbfan .hp-sub{font-family:var(--fn);font-size:11.5px;font-weight:700;
     color:rgba(255,232,232,.72);line-height:1.35;text-align:center;max-width:34ch}
   .hp-cfbfan.in .hp-sub{color:rgba(220,252,231,.72)}
+  /* THE BRACKET CHALLENGE'S DOOR, gold for the prize, full width on every screen. Green once
+     this browser has entered a bracket. See ensureBracketDoor(). */
+  .hp-cfbbrk{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;
+    text-decoration:none;color:#fff3d6;grid-column:1/-1;
+    background:radial-gradient(180px 70px at 0% 50%,rgba(240,201,107,.2),transparent 75%),
+      linear-gradient(180deg,rgba(38,30,12,.92),rgba(20,16,8,.92));
+    border:1.5px solid rgba(240,201,107,.8);
+    box-shadow:0 0 18px -6px rgba(240,201,107,.6),inset 0 0 14px -8px rgba(240,201,107,.5)}
+  .hp-cfbbrk.in{border-color:rgba(34,197,94,.82);
+    box-shadow:0 0 18px -6px rgba(34,197,94,.7),inset 0 0 14px -8px rgba(34,197,94,.55)}
+  .hp-cfbbrk:active{transform:translateY(1px)}
+  .hp-cfbbrk svg{width:34px;height:34px;flex:0 0 auto}
+  .hp-cfbbrk .hp-bt{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .hp-cfbbrk .hp-name{font-family:var(--fd);font-size:19px;font-weight:800;letter-spacing:.02em;line-height:1}
+  .hp-cfbbrk .hp-sub{font-family:var(--fn);font-size:11.5px;font-weight:700;color:rgba(255,243,214,.75);line-height:1.35}
+  .hp-cfbbrk .hp-new{margin-left:auto;flex:0 0 auto;font-family:var(--fn);font-size:9.5px;font-weight:900;
+    letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border-radius:6px;color:#2a1c00;
+    background:linear-gradient(180deg,#ffe08a,#e0a423)}
   /* The results screen's Fantasy card: the door's red, as a card, above the buttons. */
   .cfbpromo{margin:4px 0 12px;padding:14px 15px 12px;border-radius:14px;
     border:1.5px solid rgba(239,68,68,.7);
@@ -6137,6 +6155,7 @@ function cfbFanEntered(){
   }catch(_){ return false; }
 }
 function ensureFantasyDoor(){
+  ensureBracketDoor();
   if(!cfbFanAsked){
     cfbFanAsked=true;
     fetch('/cfb/data/fantasy/now.json',{cache:'no-cache'})
@@ -6193,6 +6212,66 @@ function ensureFantasyDoor(){
   }
   else if(three){ if(cfbFanDoor.nextSibling!==three) ctas.insertBefore(cfbFanDoor,three); }
   else if(cfbFanDoor.parentNode!==ctas) ctas.appendChild(cfbFanDoor);
+  ensureBracketDoor();
+}
+
+/* ── THE BRACKET CHALLENGE'S DOOR ──────────────────────────────────────────────────
+ *
+ * /cfb/bracket/ (the owner's call, 2026-12-08): pick the Playoff, points double each round, the
+ * best bracket wins a year of College Pro. Drawn off the bracket file alone: open until the lock,
+ * then "follow it" until two days after the title game, then gone until next season's file.
+ * Green once this browser has entered (the page writes `cfb_bracket_<season>` after the server
+ * says yes). Full width, ABOVE the Commish and Fantasy pair, so it never splits that pair. */
+let cfbBrk=null, cfbBrkAsked=false, cfbBrkDoor=null;
+function cfbBrkPhase(b,now=Date.now()){
+  const lock=Date.parse(b.locks_at);
+  const t=b.games&&b.games[b.title_game]&&Date.parse(b.games[b.title_game].kick);
+  if(t>0&&now>t+2*86400000) return 'off';
+  return lock>now?'open':'live';
+}
+function ensureBracketDoor(){
+  if(!cfbBrkAsked){
+    cfbBrkAsked=true;
+    fetch('/cfb/data/bracket/current.json',{cache:'no-cache'})
+      .then(r=>r.ok?r.json():null)
+      .then(c=>c&&c.season?fetch('/cfb/data/bracket/bracket_'+c.season+'.json',{cache:'no-cache'}):null)
+      .then(r=>r&&r.ok?r.json():null)
+      .then(b=>{
+        if(!b||!b.locks_at) return;
+        cfbBrk=b; ensureBracketDoor();
+        setInterval(ensureBracketDoor,60000);
+      })
+      .catch(()=>{});
+    return;
+  }
+  const ctas=document.querySelector('.ctas');
+  if(!ctas||!cfbBrk) return;
+  const phase=cfbBrkPhase(cfbBrk);
+  if(phase==='off'){ if(cfbBrkDoor&&cfbBrkDoor.parentNode) cfbBrkDoor.parentNode.removeChild(cfbBrkDoor); return; }
+  if(!cfbBrkDoor){
+    cfbBrkDoor=document.createElement('a');
+    cfbBrkDoor.className='hp-cfbbrk'; cfbBrkDoor.id='b-hp-bracket';
+    cfbBrkDoor.href='/cfb/bracket/?from=home';
+    cfbBrkDoor.onclick=()=>{ ga('mode_opened',{mode:'bracket',from:'home'}); };
+  }
+  let inn=false;
+  try{ const r=JSON.parse(localStorage.getItem('cfb_bracket_'+cfbBrk.season)||'null'); inn=!!(r&&r.submitted); }catch(_){}
+  cfbBrkDoor.classList.toggle('in',inn);
+  const ms=Date.parse(cfbBrk.locks_at)-Date.now();
+  const h=Math.floor(ms/3600000), d=Math.floor(h/24);
+  const left=!(ms>0)?null:d>=1?d+'d '+(h%24)+'h':h>=1?h+'h '+Math.floor(ms%3600000/60000)+'m':Math.max(1,Math.floor(ms/60000))+'m';
+  const sub=phase==='open'?(inn?'Your bracket is in. Change it until kickoff.'
+      :'Pick the Playoff. Locks in '+left+'. Best bracket wins a year of Pro.')
+    :(inn?'Brackets are locked. See where yours stands.':'Brackets are locked. Follow the standings.');
+  cfbBrkDoor.innerHTML=CFB_CREST.replace('hp-ico','')
+    +'<span class="hp-bt"><span class="hp-name">CFP Bracket Challenge</span><span class="hp-sub">'+sub+'</span></span>'
+    +(phase==='open'&&!inn?'<span class="hp-new">Free</span>':'');
+  /* Before the lead-in of the Commish door, else before the Fantasy door, else before the store
+     card or the row of three: always above the pair, so the pair's own placing never moves it. */
+  const before=[commishLead,cfbFanDoor,premiumCard,ctas.querySelector('.cta3')]
+    .find(n=>n&&n.parentNode===ctas&&n!==cfbBrkDoor);
+  if(before){ if(cfbBrkDoor.nextSibling!==before) ctas.insertBefore(cfbBrkDoor,before); }
+  else if(cfbBrkDoor.parentNode!==ctas) ctas.appendChild(cfbBrkDoor);
 }
 
 /* ── THE RESULTS SCREEN'S FANTASY CARD ─────────────────────────────────────────────

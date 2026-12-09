@@ -2499,6 +2499,20 @@
       "sha": "23065dab2aa1c706"
     }
   },
+  "cfb/bracket/index.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    },
+    "/assets/rtg-ads.js": {
+      "v": "5",
+      "sha": "5db35f8b2981e3a6"
+    },
+    "/cfb/auth.js": {
+      "v": "11",
+      "sha": "77f9d7cd85fc0555"
+    }
+  },
   "cfb/commish/index.html": {
     "/assets/rtg-privacy.js": {
       "v": "2",
@@ -2613,8 +2627,8 @@
       "sha": "f8c8d8db3e957b72"
     },
     "/cfb/auth.js": {
-      "v": "10",
-      "sha": "0379db2899acd50e"
+      "v": "11",
+      "sha": "77f9d7cd85fc0555"
     },
     "/assets/cloudsave.js": {
       "v": "4",
@@ -2651,8 +2665,8 @@
       "sha": "5db35f8b2981e3a6"
     },
     "/cfb/auth.js": {
-      "v": "10",
-      "sha": "0379db2899acd50e"
+      "v": "11",
+      "sha": "77f9d7cd85fc0555"
     },
     "/football/fantasy/clubs.js": {
       "v": "2",
@@ -2692,7 +2706,7 @@
     },
     "auth.js": {
       "v": "10",
-      "sha": "0379db2899acd50e"
+      "sha": "77f9d7cd85fc0555"
     },
     "board.js": {
       "v": "7",
