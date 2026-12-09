@@ -261,6 +261,29 @@ $('cutBtn').addEventListener('click', (e) => { e.stopPropagation(); if (cutFor) 
 
 const tblEls = new Map();
 const pt = { x: 0, y: 0, on: true };
+/* NO TWO CHIPS OVERLAP (the owner, 2026-12-09: "The biggest issue I have with the game right now is that the buttons to
+   interact with each guest are overlapping"). Every chip over the room this frame is listed with where it was placed
+   (`chips`: the element, its anchor on screen, and whether it must not move). Any two whose drawn chips touch are pushed
+   apart, along whichever way is shorter, a few times over. The push is the CSS `translate` property, which sits beside
+   the `transform` that places the chip, so nothing here animates a placed element. */
+const chips = [];
+function spread() {
+  const B = chips.map(([el, x, y, pin]) => { const w = el.offsetWidth - 6, h = el.offsetHeight - 6; return { el, x, y: y - h / 2 - 3, w, h, pin, dx: 0, dy: 0 }; });
+  for (let pass = 0; pass < 6; pass++) {
+    let moved = false;
+    for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
+      const a = B[i], b = B[j], ex = a.x + a.dx - b.x - b.dx, ey = a.y + a.dy - b.y - b.dy;
+      const ox = (a.w + b.w) / 2 - Math.abs(ex), oy = (a.h + b.h) / 2 - Math.abs(ey);
+      if (ox <= 0 || oy <= 0) continue;
+      moved = true;
+      const fa = a.pin ? 0 : b.pin ? 1 : 0.5, fb = b.pin ? 0 : a.pin ? 1 : 0.5;
+      if (ox < oy) { const d = (ex > 0 || (ex === 0 && i < j) ? 1 : -1) * ox; a.dx += d * fa; b.dx -= d * fb; }
+      else { const d = (ey > 0 || (ey === 0 && i < j) ? 1 : -1) * oy; a.dy += d * fa; b.dy -= d * fb; }
+    }
+    if (!moved) break;
+  }
+  for (const b of B) { const t = b.dx || b.dy ? Math.round(b.dx) + 'px ' + Math.round(b.dy) + 'px' : ''; if (b.el.style.translate !== t) b.el.style.translate = t; }
+}
 function place(el, x, y, h, how) {
   renderer.project(x, y, h, pt);
   const edge = pt.x < 30 || pt.x > innerWidth - 30;
@@ -295,6 +318,7 @@ function drawOverlays() {
     if (id === 'wash' && S.washer) { const W = S.washer, bd = t.querySelector('.badge'); bd.textContent = W.ready ? 'Clean' : W.t > 0 ? Math.ceil(W.t) + 's' : S.bin.length ? S.bin.length + ' in' : ''; bd.classList.toggle('up', W.ready); }
   }
   const live = new Set(), edges = [0, 0], tbls = new Map();
+  chips.length = 0;
   edgeAt[0] = edgeAt[1] = null;
   for (const p of S.patrons) {
     live.add(p.id);
@@ -311,7 +335,7 @@ function drawOverlays() {
       o.bub.style.display = ''; o.bub.removeAttribute('aria-label');
       if (tbl) o.bub.style.display = 'none';
       else if (p.state === 'want' && !p.taken) { o.bub.classList.add('wave', 'solo'); o.bub.setAttribute('aria-label', 'Ready to order' + (mood ? ', ' + MOOD_SAY[mood] : '')); o.bub.innerHTML = ICON.hand() + moodFace(mood); }
-      else if (p.state === 'want') o.bub.innerHTML = drinkIcon(p.want) + '<span>' + CONFIG.drinks[p.want].name + '</span>' + moodFace(mood);
+      else if (p.state === 'want') { o.bub.setAttribute('aria-label', 'Wants ' + CONFIG.drinks[p.want].name + (mood ? ', ' + MOOD_SAY[mood] : '')); o.bub.innerHTML = drinkIcon(p.want) + '<span>' + CONFIG.drinks[p.want].name + '</span>' + moodFace(mood); }
       if (p.state === 'want') { o.bub.style.setProperty('--p', '1'); o.bub.style.setProperty('--ring', MOOD_COL[mood]); }
       else if (p.state === 'trouble') { renderer.look(p.x, p.y); o.bub.classList.add('trouble'); o.bub.innerHTML = '<b class="bang">!</b><span>Trouble</span>'; }
       else if (p.state === 'ride' || p.state === 'cab') { o.bub.classList.add('ride'); o.bub.innerHTML = ICON.cab() + '<span>' + (p.state === 'cab' ? 'Cab coming' : 'Needs a ride') + '</span>'; }
@@ -333,12 +357,19 @@ function drawOverlays() {
     const needs = !tbl && (p.state === 'want' || p.state === 'ride' || p.state === 'cab' || p.state === 'trouble');
     if (offScreen(pt)) { o.el.style.visibility = 'hidden'; if (needs) edges[edgeOf(pt, p.x, p.y)]++; continue; }
     o.el.style.visibility = '';
-    if (seat && seat.kind === 'stool') { o.el.classList.remove('up', 'mini'); place(o.el, p.x + 0.45, p.y, 1.3, 'translate(0,-50%)'); }
-    else {
+    const shown = o.bub.style.display !== 'none';
+    if (seat && seat.kind === 'stool') {
+      /* AT THE BAR the chip sits over the guest's own head and is just the picture (the owner, 2026-12-09: "the buttons to
+         interact with each guest are overlapping. We need to solve this"). Beside the stool, with the drink's name spelled out,
+         a row of stools seen from the corner stacked every chip on its neighbour. Words stay for a ride home and for trouble. */
+      const words = p.state === 'ride' || p.state === 'cab' || p.state === 'trouble';
+      o.el.classList.add('up'); o.el.classList.toggle('mini', shown && !words); place(o.el, p.x, p.y, 2.15);
+    } else {
       /* at a table: just the icon, and the name only when they need watching */
       const watch = stage === 'sloppy' || stage === 'done' || p.state === 'ride' || p.state === 'cab';
       o.el.classList.add('up'); o.el.classList.toggle('mini', !watch); place(o.el, p.x, p.y, 2.4);
     }
+    if (shown) chips.push([o.el, pt.x, pt.y, p.state === 'trouble' || p.state === 'ride']); else if (o.el.style.translate) o.el.style.translate = '';
   }
   for (let i = 0; i < 2; i++) { const e = edgeEls[i]; e.style.display = edges[i] ? '' : 'none'; if (edges[i]) e.innerHTML = (i ? '' : '&#8592; ') + edges[i] + ' waiting' + (i ? ' &#8594;' : ''); }
   for (const [id, o] of pats) if (!live.has(id)) { o.el.remove(); pats.delete(id); }
@@ -373,6 +404,7 @@ function drawOverlays() {
     if (pov || offScreen(pt)) { o.el.style.display = 'none'; if (!pov) edges[edgeOf(pt, mid[0], mid[1])]++; continue; }
     o.el.style.display = '';
     place(o.el, mid[0], mid[1], 1.9);
+    chips.push([o.el, pt.x, pt.y, false]);
   }
   for (const [t, o] of tblEls) if (!tbls.has(t)) { o.el.remove(); tblEls.delete(t); }
   /* BUSSING: a Clear chip on every messy seat; a tap walks you over to take the empties. With cash lying there the
@@ -398,7 +430,9 @@ function drawOverlays() {
     const at = st.kind !== 'stool' && st.mid ? st.mid : [st.x, st.y];
     /* a table that still has guests ordering keeps its own chip above: this one drops to the table's foot, clear of it */
     place(b, st.kind === 'stool' ? ctx.map.counter.x1 - 0.2 : at[0], at[1], st.kind === 'stool' ? 1.4 : tb && tbls.has(tb) ? 0.1 : 1.2);
+    chips.push([b, pt.x, pt.y, false]);
   }
+  spread();
   for (const f of S.fx) {
     if (f.n <= seen) continue;
     seen = f.n;

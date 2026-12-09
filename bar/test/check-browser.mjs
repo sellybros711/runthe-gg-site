@@ -259,6 +259,21 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     await page.evaluate((i) => { const S = window.__bar.state(); S.cash[i] = 0; S.cashN--; S.mess[i] = window.__was; }, seatNo);
     await page.waitForTimeout(150);
   }
+  /* NO TWO CHIPS OVERLAP (the owner, 2026-12-09: "the buttons to interact with each guest are overlapping. We need to solve this").
+     With the clock stopped every seated guest is made to want something, half of them with the drink showing, and two seats are left
+     messy. The drawn chips (5 px inside each 44 px tap) must not touch. */
+  const crowd = await page.evaluate(async () => {
+    const S = window.__bar.state(), was = S.patrons.map(q => [q.state, q.taken, q.want]), mess = S.mess.slice();
+    const drink = (S.patrons.find(q => q.want) || {}).want;
+    S.patrons.forEach((q, i) => { if (q.seat >= 0 && drink && (q.state === 'want' || q.state === 'drink')) { q.state = 'want'; q.want = q.want || drink; q.taken = i % 2 === 0; } });
+    await new Promise(r => setTimeout(r, 500));
+    const R = [...document.querySelectorAll('.bub')].filter(e => e.offsetParent && getComputedStyle(e).visibility !== 'hidden').map(e => { const r = e.getBoundingClientRect(); return [r.x + 5, r.y + 5, r.right - 5, r.bottom - 5]; });
+    let n = 0; for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) if (R[i][0] < R[j][2] - 1 && R[j][0] < R[i][2] - 1 && R[i][1] < R[j][3] - 1 && R[j][1] < R[i][3] - 1) n++;
+    S.patrons.forEach((q, i) => { [q.state, q.taken, q.want] = was[i]; }); S.mess = mess;
+    return { chips: R.length, overlapping: n };
+  });
+  ok(crowd.overlapping === 0, name + ': chips over the room overlap (' + JSON.stringify(crowd) + ')');
+  await page.waitForTimeout(200);
   await page.evaluate(() => { const P = window.__bar.state().player; P.at = window.__at[0]; P.pouring = window.__at[1]; });
   ok(await page.evaluate(() => !document.querySelector('.bub.tab') && !window.__bar.state().patrons.some(p => p.state === 'tab')), name + ': a guest is waiting to have a tab closed');
   await page.reload({ waitUntil: 'load' });

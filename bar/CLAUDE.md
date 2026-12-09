@@ -175,6 +175,11 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   a hand and the drinks owed with counts. A stool guest ready to order shows a hand and no words, and a
   name tag is hidden beside a bubble until the drink shows on them. Parties are spaced at the door (`arrive.gapS`).
   Do not add a bubble a guest at a table again.
+- **No two chips overlap** (the owner, 2026-12-09: "The biggest issue I have with the game right now is that the buttons to
+  interact with each guest are overlapping. We need to solve this"). A guest at the bar wears their chip over their own head,
+  and it is the picture alone: a hand, or the drink, with the face. Words stay only for a ride home and for trouble. Every
+  chip over the room is listed each frame (`chips` in `main.js`) and `spread` pushes apart any two that touch, with the CSS
+  `translate` property. A new chip over the room joins that list. The browser check counts overlaps and wants none.
 - **A full bar has a line at the door** (the owner, 2026-12-09, picking it from a list of ideas: "4,5, and 2 for sure"). A
   party with nowhere to sit waits inside the door (`S.line`, `joinLine`, `stepLine`; `config.js` `door`) and is no longer
   turned away on the spot. One figure holds each party's place (`lineSpot`, along the front wall and clear of the sidewalk
