@@ -14,12 +14,12 @@
  * window.__bar is for the checks. */
 import { CONFIG, GAME } from './config.js?v=33';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=16';
-import { createSnap } from './snap.js?v=27';
+import { createSnap } from './snap.js?v=28';
 import { newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood } from './sim.js?v=35';
 import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
 import { makeBot } from './bot.js?v=33';
 import { createStore } from './store.js?v=27';
-import { createRenderer, wearOpts } from './render.js?v=53';
+import { createRenderer, wearOpts } from './render.js?v=54';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -231,7 +231,12 @@ function labelTiles(map) {
 }
 const pats = new Map(), messEls = [];
 /* the edge chips: patrons waiting off the side of the screen; a tap pans there */
-const edgeEls = [0, 1].map(i => { const b = document.createElement('button'); b.className = 'edgechip glass ' + (i ? 'r' : 'l'); b.style.display = 'none'; b.addEventListener('click', (e) => { e.stopPropagation(); renderer.pan(i ? -innerWidth * 0.6 : innerWidth * 0.6); }); document.body.appendChild(b); return b; });
+/* off the screen: past either side, or (a room taller than a sideways phone) above or below it. `edgeAt` is where the
+   first such guest on each side is, so a tap on the chip looks right at them */
+const edgeAt = [null, null];
+const offScreen = (pt) => pt.x < 24 || pt.x > innerWidth - 24 || pt.y < 34 || pt.y > innerHeight - 34;
+const edgeOf = (pt, x, y) => { const i = pt.x < 24 ? 0 : pt.x > innerWidth - 24 ? 1 : pt.x < innerWidth / 2 ? 0 : 1; if (!edgeAt[i]) edgeAt[i] = [x, y]; return i; };
+const edgeEls = [0, 1].map(i => { const b = document.createElement('button'); b.className = 'edgechip glass ' + (i ? 'r' : 'l'); b.style.display = 'none'; b.addEventListener('click', (e) => { e.stopPropagation(); if (edgeAt[i]) renderer.look(edgeAt[i][0], edgeAt[i][1]); else renderer.pan(i ? -innerWidth * 0.6 : innerWidth * 0.6); }); document.body.appendChild(b); return b; });
 function patEl(p) {
   let o = pats.get(p.id);
   if (o) return o;
@@ -290,6 +295,7 @@ function drawOverlays() {
     if (id === 'wash' && S.washer) { const W = S.washer, bd = t.querySelector('.badge'); bd.textContent = W.ready ? 'Clean' : W.t > 0 ? Math.ceil(W.t) + 's' : S.bin.length ? S.bin.length + ' in' : ''; bd.classList.toggle('up', W.ready); }
   }
   const live = new Set(), edges = [0, 0], tbls = new Map();
+  edgeAt[0] = edgeAt[1] = null;
   for (const p of S.patrons) {
     live.add(p.id);
     const o = patEl(p), stage = stageOf(CONFIG, p.buzz);
@@ -307,7 +313,7 @@ function drawOverlays() {
       else if (p.state === 'want' && !p.taken) { o.bub.classList.add('wave', 'solo'); o.bub.setAttribute('aria-label', 'Ready to order' + (mood ? ', ' + MOOD_SAY[mood] : '')); o.bub.innerHTML = ICON.hand() + moodFace(mood); }
       else if (p.state === 'want') o.bub.innerHTML = drinkIcon(p.want) + '<span>' + CONFIG.drinks[p.want].name + '</span>' + moodFace(mood);
       if (p.state === 'want') { o.bub.style.setProperty('--p', '1'); o.bub.style.setProperty('--ring', MOOD_COL[mood]); }
-      else if (p.state === 'trouble') { o.bub.classList.add('trouble'); o.bub.innerHTML = '<b class="bang">!</b><span>Trouble</span>'; }
+      else if (p.state === 'trouble') { renderer.look(p.x, p.y); o.bub.classList.add('trouble'); o.bub.innerHTML = '<b class="bang">!</b><span>Trouble</span>'; }
       else if (p.state === 'ride' || p.state === 'cab') { o.bub.classList.add('ride'); o.bub.innerHTML = ICON.cab() + '<span>' + (p.state === 'cab' ? 'Cab coming' : 'Needs a ride') + '</span>'; }
       else o.bub.style.display = 'none';
       o.tag.style.setProperty('--c', STAGE_COL[stage] || '#8a7d70');
@@ -324,8 +330,8 @@ function drawOverlays() {
     o.bub.classList.toggle('hot', g.k === 'p' && g.id === p.id);
     /* off the screen (a room wider than the phone): counted on an edge chip instead */
     renderer.project(p.x, p.y, 2.0, pt);
-    const needs = !tbl && (p.state === 'want' || p.state === 'ride' || p.state === 'cab');
-    if (pt.x < 24 || pt.x > innerWidth - 24) { o.el.style.visibility = 'hidden'; if (needs) edges[pt.x < 24 ? 0 : 1]++; continue; }
+    const needs = !tbl && (p.state === 'want' || p.state === 'ride' || p.state === 'cab' || p.state === 'trouble');
+    if (offScreen(pt)) { o.el.style.visibility = 'hidden'; if (needs) edges[edgeOf(pt, p.x, p.y)]++; continue; }
     o.el.style.visibility = '';
     if (seat && seat.kind === 'stool') { o.el.classList.remove('up', 'mini'); place(o.el, p.x + 0.45, p.y, 1.3, 'translate(0,-50%)'); }
     else {
@@ -364,7 +370,7 @@ function drawOverlays() {
     o.el.classList.toggle('hot', g.k === 'p' && T.ps.some(p => p.id === g.id));
     const mid = T.seat.mid || [T.seat.x, T.seat.y];
     renderer.project(mid[0], mid[1], 1.9, pt);
-    if (pov || pt.x < 24 || pt.x > innerWidth - 24) { o.el.style.display = 'none'; if (!pov) edges[pt.x < 24 ? 0 : 1]++; continue; }
+    if (pov || offScreen(pt)) { o.el.style.display = 'none'; if (!pov) edges[edgeOf(pt, mid[0], mid[1])]++; continue; }
     o.el.style.display = '';
     place(o.el, mid[0], mid[1], 1.9);
   }
@@ -1167,7 +1173,7 @@ const panMove = (e) => {
   if (!downAt) return;
   if (e.pointerType === 'mouse' && !e.buttons) { downAt = null; return; }   // the button came up outside the window
   /* a drag pans the camera along a room wider than the screen */
-  if (!panning && Math.abs(renderer.side() ? e.clientY - downAt.y : e.clientX - downAt.x) > 14 && renderer.following()) panning = true;
+  if (!panning && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 14 && renderer.following()) panning = true;
   if (panning) { renderer.pan(e.clientX - downAt.lx, e.clientY - downAt.ly); downAt.lx = e.clientX; downAt.ly = e.clientY; }
 };
 view.addEventListener('pointermove', panMove);
@@ -1220,7 +1226,8 @@ function sendSteer() {
   let x = 0, y = 0;
   for (const k of held) { x += KEYS[k][0]; y += KEYS[k][1]; }
   x = Math.sign(x); y = Math.sign(y);
-  if (renderer.side()) [x, y] = [-y || 0, x];   // the wide view looks west: up the screen is toward the bar
+  /* the corner view looks north-west: up the screen is toward the bar and the back wall at once, right is toward the back and the east */
+  [x, y] = [Math.sign(x - y), Math.sign(x + y)];
   const key = x + ',' + y;
   if (key === steerSent) return;
   steerSent = key;
