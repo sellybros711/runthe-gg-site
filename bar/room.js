@@ -327,17 +327,17 @@ export function buildRoom(map, layout, cfg) {
     lines.forEach((l, k) => { const y = h / 2 + (k - (lines.length - 1) / 2) * size * 1.08; g.fillStyle = '#3a2a10'; g.fillText(l, w / 2 + 2, y + 3); g.fillStyle = '#e8c56a'; g.fillText(l, w / 2, y); });
   });
   const sx = W(map.doorIn[0] - 1.9), sz = Zof(0.55);
-  /* BOTH SIGNS FACE YOU: hung square to the front wall they were seen at a slant from the corner, too small to read. Each
-     hangs in its own group and the renderer turns it to the camera (`out.facing`), in Decorate's view too. */
-  out.facing = [];
-  /* tipped back as well: the camera looks down, and an upright board would be squashed */
-  const hang = (x, y, z) => { const G = new THREE.Group(); G.rotation.order = 'YXZ'; G.rotation.x = -0.55; G.position.set(x, y, z); group.add(G); out.facing.push(G); return G; };
-  const nameG = hang(sx, 2.6, sz);
-  const sign = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.98, 0.05), [0, 0, 0, 0, 1, 1].map(k => k ? new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.6 }) : new THREE.MeshStandardMaterial({ color: 0x3a2412, roughness: 0.7 })));
+  /* THE SIGNS BELONG TO THE BUILDING (the owner, 2026-12-09: "they need to be at the right perspective and angle to fit into
+     the scene"). Turned to the camera they read well but floated like stickers. So each lies on one of the room's own axes,
+     as every wall does: the name hangs out from the front wall on its bracket, the way a pub's sign hangs over the street,
+     and OPEN sits square in the wall over the door. They are big enough to read at that slant. */
+  const hang = (x, y, z, turn) => { const G = new THREE.Group(); G.rotation.y = turn; G.position.set(x, y, z); group.add(G); return G; };
+  const nameG = hang(sx, 2.75, sz, Math.PI / 2);
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.17, 0.06), [0, 0, 0, 0, 1, 1].map(k => k ? new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.6 }) : new THREE.MeshStandardMaterial({ color: 0x3a2412, roughness: 0.7 })));
   nameG.add(sign);
   const iron = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.6, roughness: 0.5 });
-  for (const dx of [-0.8, 0.8]) { const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 6), iron); ch.position.set(dx, 0.63, 0); nameG.add(ch); }
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.04, 0.04), iron); bar.position.set(0, 0.78, 0); nameG.add(bar);
+  for (const dx of [-0.95, 0.95]) { const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.3, 6), iron); ch.position.set(dx, 0.73, 0); nameG.add(ch); }
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.05, 0.05), iron); bar.position.set(0, 0.88, 0); nameG.add(bar);
   const signLamp = glow(0xffc070, 1.2, 0.35); signLamp.position.set(0, 0.3, 0.3); nameG.add(signLamp);
   /* OPEN, over the door (the owner, 2026-12-09: "I want the open sign to look like a true open sign"): the neon sign every
      bar has in its window. A black board in a frame, OPEN in red tube and a blue tube round it. The tubes are there, cold and
@@ -358,13 +358,13 @@ export function buildRoom(map, layout, cfg) {
       g.stroke();
     });
   });
-  const openG = hang(W(map.doorIn[0]), 2.95, Zof(-0.05));
-  const openBoard = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.76, 0.05), /* unlit on purpose: a shiny black board picks up the studio's reflections and goes grey */
+  const openG = hang(W(map.doorIn[0]), 3.0, Zof(-0.05), 0);
+  const openBoard = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.94, 0.06), /* unlit on purpose: a shiny black board picks up the studio's reflections and goes grey */
     [0, 0, 0, 0, 1, 1].map(k => k ? new THREE.MeshBasicMaterial({ map: openArt(false) }) : new THREE.MeshBasicMaterial({ color: 0x0b0b0d })));
   openG.add(openBoard);
-  for (const dx of [-0.55, 0.55]) { const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.16, 6), iron); ch.position.set(dx, 0.46, 0); openG.add(ch); }
+  for (const dx of [-0.55, 0.55]) { const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.16, 6), iron); ch.position.set(dx, 0.55, 0); openG.add(ch); }
   out.openSign = new THREE.Group();
-  for (const dz of [0.03, -0.03]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.76), new THREE.MeshBasicMaterial({ map: openArt(true), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, toneMapped: false })); m.position.z = dz; if (dz < 0) m.rotation.y = Math.PI; out.openSign.add(m); }
+  for (const dz of [0.035, -0.035]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.94), new THREE.MeshBasicMaterial({ map: openArt(true), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, toneMapped: false })); m.position.z = dz; if (dz < 0) m.rotation.y = Math.PI; out.openSign.add(m); }
   openG.add(out.openSign);
   /* a lamp inside the door, over where the line waits: the lamps over the bar do not reach this far */
   { const L = new THREE.PointLight(0xffb878, 5, 5.5, 1.4); L.position.set(W(map.doorIn[0] - 1.2), 2.3, Zof(0.15)); group.add(L); }
