@@ -131,9 +131,10 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   up too much"). `street.js` draws a thin ring: your sidewalk and a road along the front, shops next door, flats behind,
   green across the road and past the east wall. It is scenery only: no state, no command, nothing the sim reads. Nothing
   tall stands between the camera and the room. It gets the room's own treatment (the owner, 2026-12-09: "the scenery needs to have the exact same design treatment as the
-  bar"): walls in the pub's bricks through `canvasTex` (`paintWall`), everything else in `pixelSurface`, cars in lacquer,
-  warm lamps that leave pools of light. Its one pixel light map (`SKY`) is the night's fill: never light the street with a
-  scene light, which would wash the room too. The ground runs past what a drag can reach, so no void shows.
+  bar"): walls in the pub's bricks through `canvasTex` (`paintWall`), everything else in `pixelSurface`. Its light is painted, not worked out (`night` in `street.js`): unlit pixel boards with
+  the night's fill and a warm pool under each lamp in the colour. A street lit by the room's own shading halved the frame
+  rate, because the ground fills the screen. Two real lamps light the people walking by. Keep street surfaces unlit.
+  The ground runs past what a drag can reach, so no void shows.
   The season follows the night number (`seasonOf`, a season every `season.nights`) and only changes how it is dressed. A
   drag looks `SEE_STREET` metres past the room and no further.
 - **One button a station, and you pick what to pour** (the owner, 2026-12-07: "Instead of each drink having a button, each

@@ -79,7 +79,7 @@ export function pintGeometry(segs = 20) {
 export function pixelSurface(mat, size = 14) {
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPxW;\nvarying vec3 vPxN;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvec4 pxw = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\npxw = instanceMatrix * pxw;\n#endif\nvPxW = (modelMatrix * pxw).xyz;\nvPxN = normalize(mat3(modelMatrix) * objectNormal);');
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvec4 pxw = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\npxw = instanceMatrix * pxw;\n#endif\nvPxW = (modelMatrix * pxw).xyz;\nvPxN = normalize(mat3(modelMatrix) * ' + (mat.isMeshBasicMaterial ? 'normal' : 'objectNormal') + ');');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPxW;\nvarying vec3 vPxN;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 pxq = floor(vPxW * ${size.toFixed(1)} + 0.001), pxa = abs(vPxN);
@@ -89,6 +89,6 @@ float pxr = fract(sin(floor(pxc.y / 2.0) * 91.7 + floor(pxc.x / 7.0) * 17.3) * 4
         /* one hue, a few steps of light and dark: long boards first, a little speckle on top */
         diffuseColor.rgb *= 0.82 + 0.06 * floor((0.7 * pxr + 0.3 * pxh) * 6.0);`);
   };
-  mat.customProgramCacheKey = () => 'px' + size;
+  mat.customProgramCacheKey = () => 'px' + size + (mat.isMeshBasicMaterial ? 'b' : '');
   return mat;
 }
