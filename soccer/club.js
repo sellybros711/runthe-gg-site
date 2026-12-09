@@ -368,7 +368,7 @@
     return pool.map(function (x, i) {
       var q = n > 1 ? i / (n - 1) : 1;
       var teamOverall = m ? scale[Math.round(q * (m - 1))] : Math.round(x.s);
-      return { country: x.u.club, year: x.u.era, squad: x.u.squad, teamOverall: teamOverall, tournamentResult: null, club: true };
+      return { country: x.u.club, year: x.u.era, squad: x.u.squad, teamOverall: teamOverall, tournamentResult: null, club: true, clubId: x.u.id || x.u.club };
     });
   }
 
@@ -460,7 +460,11 @@
           if (best < 0) return;
           idx = [best];
         }
-        out.push(left.splice(idx[Math.floor(rnd() * idx.length)], 1)[0]);
+        var got = left.splice(idx[Math.floor(rnd() * idx.length)], 1)[0];
+        out.push(got);
+        // ONE SQUAD A CLUB (the owner, 2026-12-09): a league never holds two decades of one club.
+        var club = got.clubId || got.country;
+        left = left.filter(function (o) { return (o.clubId || o.country) !== club; });
       }
     });
     return out;

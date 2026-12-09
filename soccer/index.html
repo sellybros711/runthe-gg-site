@@ -4776,7 +4776,7 @@ window.GA_ID='G-L29P5MRWKE';
      a fresh index.html never pairs with a stale gameLogic.js / players file. -->
 <script src="/gameLogic.js?v=0.0.32"></script>
 <!-- The club side: Club Draft and The Club Cup (soccer/club.js, checked by soccer/check-club.mjs). -->
-<script src="/soccer/club.js?v=6"></script>
+<script src="/soccer/club.js?v=7"></script>
 <!-- The player dataset is fetched async by boot() (data/players_all.json), so it
      no longer blocks first paint. The players_all.js wrapper is loaded on demand
      only as a file:// fallback (see loadEmbeddedPlayers). -->
@@ -5017,6 +5017,14 @@ function clubOpponentPool(){
 }
 function startClubSetup(){ sideClub=true; loadClubPool(); goToDraftSetup(); }
 
+// What a drafted man is tagged with. On the World Cup side, his World Cup year. On the club side,
+// the club and decade he was drafted from ("Barcelona '10s"; three letters where there is no room).
+function pickTag(p, short){
+  const c = isClub() && p && p.club_side;
+  if(!c) return (p && p.year) || '';
+  const era = "'" + String(c.era).slice(2);
+  return short ? RTPClub.chip(c.club) + ' ' + era : c.club + ' ' + era;
+}
 function clubPreviewOn(){ try{ return localStorage.getItem('rtp_club_preview')==='1'; }catch(e){ return false; } }
 // Front screen A, switched on: both sides, each with its own Play, and the two-sides wording.
 function homeTwoSides(){
@@ -6242,7 +6250,7 @@ function setPitchSlot(id, player, color, emptyLabel, noPop){
     // year + overall badge below the circle
     let badge=el.querySelector('.psl-badge');
     if(!badge){ badge=document.createElement('div'); badge.className='psl-badge'; el.appendChild(badge); }
-    badge.innerHTML=`<span class="psl-badge-year">${player.year}</span><span class="psl-badge-ov ${ovTier(player.overall)}">${player.overall}</span>`;
+    badge.innerHTML=`<span class="psl-badge-year">${escapeHtml(String(pickTag(player, true)))}</span><span class="psl-badge-ov ${ovTier(player.overall)}">${player.overall}</span>`;
     // captain + award corner badges, captain always top-left, awards clockwise: TR, BR, BL
     el.querySelectorAll('.psl-corner').forEach(c=>c.remove());
     const corners=['tl','tr','br','bl'];
@@ -6986,7 +6994,7 @@ function runRevealOverlay(){
     const row=document.createElement('div'); row.className='rv-entry';
     row.style.setProperty('--pos', slotColor(pick.slot,p));  // position-colour the accent
     row.innerHTML=`<span class="rv-badge" style="${slotBadgeStyle(pick.slot,p)}">${pick.slot}</span>
-      <span class="rv-name">${flagChip(p.country)} ${p.name} <span class="rv-year">${p.year}</span></span>
+      <span class="rv-name">${flagChip(p.country)} ${p.name} <span class="rv-year">${escapeHtml(String(pickTag(p)))}</span></span>
       <span class="rv-right"><span class="rv-ov red"><span class="rv-ov-num" data-ov="${p.overall}">0</span><small>OVR</small></span></span>`;
     stack.appendChild(row);
   });

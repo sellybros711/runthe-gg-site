@@ -126,6 +126,18 @@ ok(Object.keys(C.NAMES).every(k => !C.SKIP[k]), 'the name list and the skip list
 }
 const wc = {}; raw.forEach(p => { if (p.team_overall != null && p.year !== 2026) wc[p.country + '|' + p.year] = p.team_overall; });
 const opp = C.opponents(units, Object.values(wc));
+// one squad a club in a league (the owner, 2026-12-09)
+{
+  const oppPool = opp;
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let twice = 0, short = 0;
+  for (let k = 0; k < 2000; k++) {
+    const lg = C.seasonOpponents(oppPool, rnd), ids = lg.map(o => o.clubId || o.country);
+    if (new Set(ids).size !== ids.length) twice++;
+    if (lg.length !== C.SEASON.clubs - 1) short++;
+  }
+  ok(twice === 0 && short === 0, `a league never holds two decades of one club, and is always full (2000 leagues, ${twice} with a club twice)`);
+}
 ok(opp.every(o => o.squad.length >= C.MIN_OPP), `every cup side holds at least ${C.MIN_OPP} men`);
 // ROUND_OPPONENTS in the page: each round draws from a rating band. Each needs a real choice.
 const bands = { 'group (easy)': [50, 65, 3], 'Round of 32': [58, 72, 10], 'Round of 16': [65, 78, 10], 'Quarter-final': [75, 84, 10], 'Semi-final': [83, 91, 10], 'Final': [90, 99, 10] };
@@ -421,6 +433,12 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
   await page.waitForFunction(() => { const b = document.getElementById('btn-reveal-go'); return b && b.classList.contains('show'); }, null, { timeout: 60000 });
   said.push(await visibleText(page));
   ok(await page.evaluate(() => document.getElementById('btn-reveal-go').textContent === 'START THE SEASON'), `${label}: the reveal's button starts the season`);
+  {
+    const tags = await page.evaluate(() => ({ rows: [...document.querySelectorAll('#reveal-stack .rv-year')].map(n => n.textContent), want: gs.result.scoredPicks.map(pk => pk.player.club_side.club + " '" + pk.player.club_side.era.slice(2)),
+      pitch: [...document.querySelectorAll('.psl-badge-year')].map(n => n.textContent).filter(Boolean) }));
+    ok(tags.rows.length === 11 && tags.rows.every(t => tags.want.includes(t)) && !tags.rows.some(t => /^(19|20)\d\d$/.test(t)) && !tags.pitch.some(t => /^(19|20)\d\d$/.test(t)),
+      `${label}: the starting XI names the club and decade each man was drafted from, not a World Cup year (${tags.rows.slice(0, 3).join(', ')})`);
+  }
   await shot('reveal');
   await page.click('#btn-reveal-go');
   await page.waitForFunction(() => document.getElementById('screen-season').classList.contains('active') && SEASONRUN, null, { timeout: 20000 });
