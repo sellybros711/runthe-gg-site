@@ -132,7 +132,8 @@ run against a scratch Postgres; the order of files each needs is in the matching
   `current.json` names the season. `test_bracket_challenge.mjs` fails if they drift. A new season
   is a new SQL row and a new file, in one PR.
 - **`rpc` is in `auth.js` (API_VERSION 4).** The page needs it, so it moves with auth.js's `?v=`.
-- **No ad unit on the page yet.** Adding one is a named unit and the owner's call (check-adsense).
+- **One ad unit, `college-bracket`, at the bottom under the rules** (the owner, 2026-12-09), a page
+  zone like College Fantasy's. Never near the bracket or the enter button.
 
 **On the clock** (`workers/clock`, shared with the NFL game)
 
