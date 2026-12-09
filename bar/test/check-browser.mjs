@@ -99,6 +99,12 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     for (let tries = 0; ; tries++) {
       /* a slow runner can land the last tap late: if it took meanwhile, do not tap again */
       if (tries && done && await page.evaluate(done, arg)) return;
+      /* a bubble can be off the edge of a phone: do what a player does, and tap the edge chip to look over there */
+      if (/\.bub/.test(sel)) for (let k = 0; k < 3; k++) {
+        if (await page.evaluate(q => [...document.querySelectorAll(q)].some(x => x.offsetParent && getComputedStyle(x).visibility !== 'hidden'), sel)) break;
+        if (!await page.evaluate(() => { const e = [...document.querySelectorAll('.edgechip')].find(x => x.style.display !== 'none'); if (e) e.click(); return !!e; })) break;
+        await page.waitForTimeout(700);
+      }
       await page.waitForSelector(sel, { state: 'visible', timeout: 15000 });
       const b = await page.evaluateHandle(s => [...document.querySelectorAll(s)].find(x => x.offsetParent) || document.querySelector(s), sel).then(h => h.asElement());
       await b.scrollIntoViewIfNeeded().catch(() => {});
@@ -145,7 +151,16 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
 
   /* a tap on the floor walks there */
   const from = await page.evaluate(() => ({ x: window.__bar.state().player.x, y: window.__bar.state().player.y }));
-  const spot = await page.evaluate(() => window.__bar.project(5.5, 6.5, 0));
+  /* a phone shows part of the room and follows you: look at the spot first and let the camera settle, so the tap lands on
+     the floor and not on the HUD */
+  const spot = await page.evaluate(async () => {
+    window.__bar.look(5.5, 6.5);
+    let a = window.__bar.project(5.5, 6.5, 0);
+    for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 100)); const b = window.__bar.project(5.5, 6.5, 0); if (Math.hypot(b.x - a.x, b.y - a.y) < 0.5) return b; a = b; }
+    return a;
+  });
+  { const hit = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? e.id || e.className || e.tagName : null; }, [spot.x, spot.y]);
+    ok(hit === 'view', name + ': the floor spot the check taps is under something (' + hit + ', ' + Math.round(spot.x) + ',' + Math.round(spot.y) + ')'); }
   if (vp.hasTouch) await page.touchscreen.tap(spot.x, spot.y); else await page.mouse.click(spot.x, spot.y);
   await page.waitForTimeout(150);
   const goal = await page.evaluate(() => { const p = window.__bar.state().player.path; return p.length ? p[p.length - 1] : null; });
