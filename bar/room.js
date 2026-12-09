@@ -358,13 +358,13 @@ export function buildRoom(map, layout, cfg) {
       g.stroke();
     });
   });
-  const openG = hang(W(map.doorIn[0]), 3.0, Zof(-0.05), 0);
-  const openBoard = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.94, 0.06), /* unlit on purpose: a shiny black board picks up the studio's reflections and goes grey */
+  const openG = hang(W(map.doorIn[0]), 2.86, Zof(-0.05), 0);
+  const openBoard = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.65, 0.06), /* unlit on purpose: a shiny black board picks up the studio's reflections and goes grey */
     [0, 0, 0, 0, 1, 1].map(k => k ? new THREE.MeshBasicMaterial({ map: openArt(false) }) : new THREE.MeshBasicMaterial({ color: 0x0b0b0d })));
   openG.add(openBoard);
-  for (const dx of [-0.55, 0.55]) { const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.16, 6), iron); ch.position.set(dx, 0.55, 0); openG.add(ch); }
+  for (const dx of [-0.55, 0.55]) { const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.16, 6), iron); ch.position.set(dx * 0.7, 0.4, 0); openG.add(ch); }
   out.openSign = new THREE.Group();
-  for (const dz of [0.035, -0.035]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.94), new THREE.MeshBasicMaterial({ map: openArt(true), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, toneMapped: false })); m.position.z = dz; if (dz < 0) m.rotation.y = Math.PI; out.openSign.add(m); }
+  for (const dz of [0.035, -0.035]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 0.65), new THREE.MeshBasicMaterial({ map: openArt(true), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, toneMapped: false })); m.position.z = dz; if (dz < 0) m.rotation.y = Math.PI; out.openSign.add(m); }
   openG.add(out.openSign);
   /* a lamp inside the door, over where the line waits: the lamps over the bar do not reach this far */
   { const L = new THREE.PointLight(0xffb878, 5, 5.5, 1.4); L.position.set(W(map.doorIn[0] - 1.2), 2.3, Zof(0.15)); group.add(L); }
