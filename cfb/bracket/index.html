@@ -86,34 +86,59 @@
     letter-spacing:.045em;text-align:center;text-decoration:none;box-shadow:var(--shadow)}
   .btn:disabled{opacity:.4;cursor:default}
   .btn.quiet{background:none;border:1px solid var(--line-2);color:var(--dim);box-shadow:none}
-  .round{margin:20px 0 8px;display:flex;align-items:baseline;justify-content:space-between}
-  .round h2{font-family:var(--fd);font-weight:400;font-size:24px;text-transform:uppercase;letter-spacing:.02em}
-  .round .pts{font-family:var(--fn);font-size:12px;font-weight:800;letter-spacing:.08em;
-    text-transform:uppercase;color:var(--gold)}
-  .games{display:grid;grid-template-columns:1fr;gap:10px}
-  @media (min-width:560px){ .games{grid-template-columns:1fr 1fr} }
-  .game{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-  .game .meta{display:flex;justify-content:space-between;gap:8px;padding:7px 11px;
-    font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--dim-2);
-    border-bottom:1px solid var(--line);font-family:var(--fn);text-transform:uppercase}
-  .team{display:flex;align-items:center;gap:9px;width:100%;padding:10px 11px;text-align:left;
-    border-left:4px solid var(--tc,#334155);min-height:46px;position:relative}
+  /* THE BRACKET (the owner, 2026-12-09: "make it look more like a bracket"). Rounds run left to
+     right, each game sits level with the two games that feed it, and lines join them (drawn
+     by wire() off the real boxes, so they follow any width). On a phone it swipes sideways;
+     on a desk it breaks out of the column and shows whole. */
+  .bk-scroll{position:relative;margin:6px -16px 0;padding:4px 16px 14px;overflow-x:auto;
+    -webkit-overflow-scrolling:touch;scrollbar-width:thin}
+  @media (min-width:1000px){ .bk-scroll{width:min(1120px,calc(100vw - 32px));margin:6px 0 0;padding:4px 0 14px;
+    position:relative;left:50%;transform:translateX(-50%);overflow:visible} }
+  .bk{position:relative;display:grid;grid-template-columns:repeat(4,minmax(176px,1fr)) minmax(132px,.8fr);
+    grid-template-rows:auto repeat(8,minmax(52px,auto));column-gap:30px;row-gap:8px;min-width:1000px}
+  .bk svg.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+  .bk svg.wires path{fill:none;stroke:rgba(255,255,255,.16);stroke-width:1.5}
+  .bk svg.wires path.on{stroke:rgba(240,201,107,.75);stroke-width:2}
+  .bk svg.wires path.ok{stroke:rgba(34,197,94,.8);stroke-width:2}
+  .bk-h{align-self:end;padding:0 2px 4px;border-bottom:1px solid var(--line)}
+  .bk-h b{display:block;font-family:var(--fd);font-weight:400;font-size:19px;text-transform:uppercase;letter-spacing:.02em;line-height:1.1}
+  .bk-h span{font-family:var(--fn);font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+  .swipe{display:flex;justify-content:space-between;align-items:center;margin:16px 0 0;font-size:12.5px;color:var(--dim-2);
+    font-family:var(--fn);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+  @media (min-width:1000px){ .swipe{display:none} }
+  .game{position:relative;z-index:1;align-self:center;background:var(--panel);border:1px solid var(--line-2);
+    border-radius:10px;overflow:hidden;box-shadow:0 8px 20px -12px rgba(0,0,0,.9)}
+  .game .meta{display:flex;justify-content:space-between;gap:6px;padding:5px 9px;
+    font-size:9.5px;font-weight:800;letter-spacing:.06em;color:var(--dim-2);background:rgba(255,255,255,.03);
+    border-bottom:1px solid var(--line);font-family:var(--fn);text-transform:uppercase;white-space:nowrap}
+  .game.f{border-color:rgba(240,201,107,.55);box-shadow:0 0 22px -8px rgba(240,201,107,.45)}
+  .game.f .meta{color:var(--gold)}
+  .team{display:flex;align-items:center;gap:7px;width:100%;padding:7px 9px;text-align:left;
+    border-left:3px solid var(--tc,#334155);min-height:36px;position:relative}
+  button.team:hover{background:rgba(255,255,255,.05)}
   .team + .team{border-top:1px solid var(--line)}
-  .team .sd{font-family:var(--fd);font-size:15px;color:var(--dim-2);min-width:18px;text-align:right}
-  .team .nm{font-weight:700;font-size:15.5px;flex:1}
-  .team .nm small{display:block;font-weight:500;font-size:12px;color:var(--dim)}
-  .team .tag{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+  .team .sd{font-family:var(--fd);font-size:13px;color:var(--dim-2);min-width:15px;text-align:right}
+  .team .nm{font-weight:700;font-size:14px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .team .tag{font-size:10px;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
   .team.tbd{color:var(--dim-2);cursor:default;border-left-color:#1f2937}
-  .team.tbd .nm{font-weight:500;font-size:13.5px}
-  .team.pick{background:linear-gradient(90deg,rgba(240,201,107,.18),rgba(240,201,107,.04))}
-  .team.pick .nm::after{content:'\2713';margin-left:7px;color:var(--gold)}
-  .team.right{background:linear-gradient(90deg,rgba(34,197,94,.22),rgba(34,197,94,.04))}
-  .team.right .nm::after{content:'\2713';margin-left:7px;color:var(--green)}
+  .team.tbd .nm{font-weight:500;font-size:12px;font-style:italic}
+  .team.pick{background:linear-gradient(90deg,rgba(240,201,107,.2),rgba(240,201,107,.05))}
+  .team.pick .nm::after{content:' \2713';color:var(--gold)}
+  .team.right{background:linear-gradient(90deg,rgba(34,197,94,.24),rgba(34,197,94,.05))}
+  .team.right .nm::after{content:' \2713';color:var(--green)}
   .team.dead{background:linear-gradient(90deg,rgba(239,68,68,.16),rgba(239,68,68,.03))}
   .team.dead .nm{text-decoration:line-through;color:#fca5a5}
   .team.dead .nm::after{content:none}
-  .team .sc{font-family:var(--fd);font-size:18px;min-width:26px;text-align:right}
+  .team .sc{font-family:var(--fd);font-size:15px;min-width:18px;text-align:right;color:var(--dim-2)}
   .team.won .sc{color:var(--gold)}
+  .trophy{position:relative;z-index:1;align-self:center;text-align:center;padding:14px 10px;border-radius:12px;
+    border:1.5px solid rgba(240,201,107,.6);box-shadow:0 0 26px -8px rgba(240,201,107,.5);
+    background:radial-gradient(140px 70px at 50% 0%,rgba(240,201,107,.2),transparent 75%),var(--panel)}
+  .trophy svg{width:34px;height:34px;display:block;margin:0 auto 4px}
+  .trophy .k{font-family:var(--fn);font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+  .trophy .t{font-family:var(--fd);font-size:21px;text-transform:uppercase;letter-spacing:.02em;line-height:1.05;margin-top:4px;
+    overflow-wrap:anywhere}
+  .trophy .t.tbd{font-family:var(--fb);font-size:13px;text-transform:none;color:var(--dim-2);font-style:italic}
   .champ{text-align:center}
   .champ .who{font-family:var(--fd);font-size:30px;text-transform:uppercase;letter-spacing:.02em;margin:4px 0 10px}
   .tb{display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap}
@@ -185,7 +210,8 @@ window.GA_ID='G-L29P5MRWKE';
   <div id="mine" class="card" hidden></div>
 
   <div id="viewing" class="viewing" hidden><span id="viewing-who"></span><button id="viewing-off">Back to mine</button></div>
-  <div id="bracket"></div>
+  <div class="swipe" id="swipe"><span>Swipe for every round</span><span>&rarr;</span></div>
+  <div class="bk-scroll" id="bk-scroll"><div id="bracket" class="bk"></div></div>
 
   <div class="card champ" id="champ" hidden>
     <div class="eyebrow">Your champion</div>
@@ -341,11 +367,14 @@ window.GA_ID='G-L29P5MRWKE';
   }
   function tbdLabel(x){
     var s = SLOT[x]; if (!s) return 'TBD';
-    if (s.round === 1) return 'Winner of ' + B.teams[s.a].school + ' / ' + B.teams[s.b].school;
-    return 'Winner of the ' + (s.round === 2 ? 'quarterfinal' : 'semifinal') + ' above';
+    if (s.round === 1) return B.teams[s.a].school + ' / ' + B.teams[s.b].school;
+    return 'Winner ' + (s.round === 2 ? 'of the quarterfinal' : 'of the semifinal');
+  }
+  function shortWhen(iso){
+    try { return new Date(iso).toLocaleString(undefined, { month:'short', day:'numeric' }); } catch (e) { return ''; }
   }
   function teamRow(s, team, x, p, mode){
-    if (!team) return '<div class="team tbd"><span class="sd"></span><span class="nm">' + esc(tbdLabel(x)) + '</span></div>';
+    if (!team) return '<div class="team tbd" data-side="' + x + '"><span class="sd"></span><span class="nm">' + esc(tbdLabel(x)) + '</span></div>';
     var t = B.teams[team] || { school: team, seed: '', color: '#334155' };
     var cls = 'team', g = '';
     var mine = p[s.slot] === team;
@@ -357,35 +386,87 @@ window.GA_ID='G-L29P5MRWKE';
       if (won) cls += ' won';
       sc = '<span class="sc">' + (won ? 'W' : 'L') + '</span>';
     }
-    var tag = mode !== 'edit' && mine ? '<span class="tag" style="color:' + (g === 'right' ? 'var(--green)' : g === 'dead' ? '#fca5a5' : 'var(--gold)') + '">' + (g === 'right' ? '+' + B.points[s.round - 1] : g === 'dead' ? 'Busted' : 'Your pick') + '</span>' : '';
-    var inner = '<span class="sd">' + esc(t.seed) + '</span><span class="nm">' + esc(t.school) + '<small>' + esc(t.name || '') + '</small></span>' + tag + sc;
-    var style = ' style="--tc:' + esc(t.color) + '"';
-    if (mode === 'edit') return '<button class="' + cls + '"' + style + ' data-slot="' + s.slot + '" data-team="' + esc(team) + '" aria-pressed="' + mine + '">' + inner + '</button>';
-    return '<div class="' + cls + '"' + style + '>' + inner + '</div>';
+    var tag = mode !== 'edit' && mine && g !== 'pick' ? '<span class="tag" style="color:' + (g === 'right' ? 'var(--green)' : '#fca5a5') + '">' + (g === 'right' ? '+' + B.points[s.round - 1] : 'Out') + '</span>' : '';
+    var inner = '<span class="sd">' + esc(t.seed) + '</span><span class="nm" title="' + esc(t.school + ' ' + (t.name || '')) + '">' + esc(t.school) + '</span>' + tag + sc;
+    var attrs = ' style="--tc:' + esc(t.color) + '" data-side="' + x + '"';
+    if (mode === 'edit') return '<button class="' + cls + '"' + attrs + ' data-slot="' + s.slot + '" data-team="' + esc(team) + '" aria-pressed="' + mine + '">' + inner + '</button>';
+    return '<div class="' + cls + '"' + attrs + '>' + inner + '</div>';
   }
+  /* Where each game sits: the title game spans all eight rows, each slot splits its rows
+     between the two slots that feed it, and a slot fed by one slot and one seeded team (a bye
+     team's quarterfinal) hands its feeder the same rows, so the first round game sits level
+     with the quarterfinal it leads to. Read off the tree, so a new season's bracket just works. */
+  function layout(){
+    var at = {};
+    (function place(x, lo, hi){
+      var s = SLOT[x]; if (!s) return;
+      at[x] = { col: s.round, lo: lo, hi: hi };
+      var kids = [s.a, s.b].filter(function(k){ return !!SLOT[k]; });
+      if (kids.length === 2){ var mid = (lo + hi) / 2; place(kids[0], lo, mid); place(kids[1], mid, hi); }
+      else if (kids.length === 1) place(kids[0], lo, hi);
+    })('F', 0, 8);
+    return at;
+  }
+  var AT = null;
   function draw(){
     var mode = locked() ? 'read' : 'edit';
     var p = view || picks;
     /* After the lock with no bracket of mine, the board still shows who actually advanced. */
     var shown = mode === 'read' && !view && !mineIn ? actualPicks() : p;
-    var html = '';
-    for (var r = 1; r <= 4; r++){
-      html += '<div class="round"><h2>' + esc(B.rounds[r - 1]) + '</h2><span class="pts">' + B.points[r - 1] + (B.points[r - 1] === 1 ? ' pt' : ' pts') + ' each</span></div><div class="games">';
-      B.slots.filter(function(s){ return s.round === r; }).forEach(function(s){
-        var g = s.game && B.games[s.game];
-        var meta = (g && g.bowl) || (r === 3 ? 'Semifinal' : r === 1 ? 'First round' : '');
-        var sd = mode === 'read' && !view && !mineIn ? [actualWinner(s.a), actualWinner(s.b)] : sides(s, shown);
-        html += '<div class="game"><div class="meta"><span>' + esc(meta) + '</span><span>' + (g ? esc(when(g.kick)) : '') + '</span></div>'
-          + teamRow(s, sd[0], s.a, shown, mode) + teamRow(s, sd[1], s.b, shown, mode) + '</div>';
-      });
-      html += '</div>';
-    }
+    if (!AT) AT = layout();
+    var html = '<svg class="wires" aria-hidden="true"></svg>';
+    for (var r = 1; r <= 4; r++)
+      html += '<div class="bk-h" style="grid-column:' + r + ';grid-row:1"><b>' + esc(B.rounds[r - 1]) + '</b><span>' + B.points[r - 1] + (B.points[r - 1] === 1 ? ' pt' : ' pts') + ' each</span></div>';
+    html += '<div class="bk-h" style="grid-column:5;grid-row:1"><b>Champion</b><span>&nbsp;</span></div>';
+    B.slots.forEach(function(s){
+      var a = AT[s.slot]; if (!a) return;
+      var g = s.game && B.games[s.game];
+      var meta = (g && g.bowl ? g.bowl.replace(' Bowl', '').replace('National Championship', 'Title game') : (s.round === 3 ? 'Semifinal' : s.round === 1 ? 'First round' : ''));
+      var sd = mode === 'read' && !view && !mineIn ? [actualWinner(s.a), actualWinner(s.b)] : sides(s, shown);
+      html += '<div class="game' + (s.slot === 'F' ? ' f' : '') + '" data-game="' + s.slot + '" style="grid-column:' + a.col + ';grid-row:' + (2 + a.lo) + ' / ' + (2 + a.hi) + '">'
+        + '<div class="meta"><span>' + esc(meta) + '</span><span>' + (g ? esc(shortWhen(g.kick)) : '') + '</span></div>'
+        + teamRow(s, sd[0], s.a, shown, mode) + teamRow(s, sd[1], s.b, shown, mode) + '</div>';
+    });
+    var champ = shown.F;
+    html += '<div class="trophy" data-game="champ" style="grid-column:5;grid-row:2 / 10">'
+      + '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 6h10v5.5a5 5 0 0 1-10 0Z" fill="#f0c96b"/><path d="M11 7.5H7.6a3 3 0 0 0 3.6 4.6M21 7.5h3.4a3 3 0 0 1-3.6 4.6" fill="none" stroke="#f0c96b" stroke-width="1.6"/><rect x="15" y="16.5" width="2" height="4" fill="#d9a13a"/><rect x="11" y="20.5" width="10" height="3" rx="1.2" fill="#f0c96b"/></svg>'
+      + '<div class="k">' + (mode === 'edit' || view || mineIn ? 'Champion' : 'National champion') + '</div>'
+      + (champ ? '<div class="t">' + esc(B.teams[champ].school) + '</div>' : '<div class="t tbd">' + (mode === 'edit' ? 'Pick the title game' : 'TBD') + '</div>')
+      + '</div>';
     $('bracket').innerHTML = html;
-    var champ = (view || picks).F;
-    $('champ').hidden = mode !== 'edit' && !champ;
-    $('champ-who').textContent = champ ? B.teams[champ].school : 'Pick a champion';
+    wire(shown);
+    var mc = (view || picks).F;
+    $('champ').hidden = mode !== 'edit' && !mc;
+    $('champ-who').textContent = mc ? B.teams[mc].school : 'Pick a champion';
     $('tb').disabled = mode !== 'edit';
     paintAction();
+  }
+  /* The lines, off the boxes as drawn: from the middle of a game's right edge to the row its
+     winner fills in the next round, with an elbow halfway. Gold once that pick is made,
+     green once it's right. */
+  function wire(p){
+    var bk = $('bracket'), svg = bk.querySelector('svg.wires');
+    if (!svg) return;
+    var box = bk.getBoundingClientRect(), d = '';
+    var paths = [];
+    B.slots.forEach(function(s){
+      [s.a, s.b].forEach(function(x){
+        if (!SLOT[x]) return;
+        var from = bk.querySelector('.game[data-game="' + x + '"]');
+        var to = bk.querySelector('.game[data-game="' + s.slot + '"] [data-side="' + x + '"]');
+        if (from && to) paths.push({ from: from, to: to, slot: x });
+      });
+    });
+    var fin = bk.querySelector('.game[data-game="F"]'), tro = bk.querySelector('.trophy');
+    if (fin && tro) paths.push({ from: fin, to: tro, slot: 'F' });
+    svg.innerHTML = paths.map(function(w){
+      var a = w.from.getBoundingClientRect(), b = w.to.getBoundingClientRect();
+      var x1 = a.right - box.left, y1 = a.top + a.height / 2 - box.top;
+      var x2 = b.left - box.left, y2 = b.top + b.height / 2 - box.top, xm = (x1 + x2) / 2;
+      var g = p[w.slot] ? (locked() && (view || mineIn) ? grade(SLOT[w.slot], p[w.slot]) : 'pick') : '';
+      var cls = g === 'right' ? 'ok' : (g === 'pick' || (locked() && !view && !mineIn && p[w.slot])) ? 'on' : '';
+      return '<path class="' + cls + '" d="M' + x1 + ' ' + y1 + 'H' + xm + 'V' + y2 + 'H' + x2 + '"/>';
+    }).join('');
   }
   function actualPicks(){
     var p = {};
@@ -572,6 +653,9 @@ window.GA_ID='G-L29P5MRWKE';
     var wasLocked = locked();
     setInterval(function(){ paintStats(); if (locked() && !wasLocked) { wasLocked = true; loadLocked(); } }, 30000);
 
+    var rewire = function(){ if (B) wire(view || (locked() && !mineIn ? actualPicks() : picks)); };
+    window.addEventListener('resize', rewire);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(rewire);
     $('bracket').addEventListener('click', function(e){
       var b = e.target.closest('button[data-slot]');
       if (b) pick(b.getAttribute('data-slot'), b.getAttribute('data-team'));
