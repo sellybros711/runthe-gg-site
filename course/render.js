@@ -141,9 +141,16 @@ export function createRenderer(canvas, map, cfg) {
   renderer.setClearColor(C.rough);
   const scene = new THREE.Scene();
   /* A real camera with depth: 43 degrees above the ground, looking north, a narrow lens. Walls and faces show, not only roofs. */
-  const FOV = 30, ELEV = 0.75, TANH = Math.tan(FOV * Math.PI / 360);
-  const cam = new THREE.PerspectiveCamera(FOV, 1, 2, 3000);
-  const camOff = new THREE.Vector3(0, Math.sin(ELEV), Math.cos(ELEV));
+  /* THE CAMERA (the owner, 2026-12-09: "definitely 45 degree angle", "true orthogonal works"): a true orthographic
+     view from the south east, turned YAW off north. Nothing shrinks with distance and every line stays parallel.
+     UPX/UPY is "up the screen" on the ground in the sim's x,y, and RTX/RTY is "right". Anything that lies flat and
+     must read (a label, a pad's picture) is turned by spin() to face this view; the page turns the stick by TURN. */
+  const YAW = Math.PI / 4, ELEV = 0.66, CAM_D = 600;
+  const SY = Math.sin(YAW), CY = Math.cos(YAW), UPX = -SY, UPY = CY, RTX = CY, RTY = SY;
+  /* turn a flat offset (dx along the old screen right, dz along the old screen down, both in world x,z) to the view */
+  const spinX = (dx, dz) => dx * CY + dz * SY, spinZ = (dx, dz) => -dx * SY + dz * CY;
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 2, 3000);
+  const camOff = new THREE.Vector3(Math.cos(ELEV) * SY, Math.sin(ELEV), Math.cos(ELEV) * CY);
   const target = new THREE.Vector3(map.start.x, 0, -map.start.y);
   /* THE SUN FOLLOWS THE CLOCK. It rises in the east, climbs to the south at midday and sets in the west;
      its height, colour and strength and the sky's fill light come from the hour, and everything casts a
@@ -713,16 +720,20 @@ export function createRenderer(canvas, map, cfg) {
       g.fillStyle = ink; g.fillText(text, cx + CW / 2, ly + lh / 2 + 1);
       const u0 = cx / cv.width, u1 = (cx + CW) / cv.width, v1 = 1 - cy / cv.height, v0 = 1 - (cy + CH) / cv.height, h = w / 4;
       const z = -y, gh = hAt(x, y);
-      if (stand) { const b = 1.6 + gh, t = b + h * 0.94, zb = z, zt = z - h * 0.34; pos.push(x - w / 2, b, zb, x + w / 2, b, zb, x + w / 2, t, zt, x - w / 2, b, zb, x + w / 2, t, zt, x - w / 2, t, zt); }
-      else { const e = 0.07 + gh; pos.push(x - w / 2, e, z + h / 2, x + w / 2, e, z + h / 2, x + w / 2, e, z - h / 2, x - w / 2, e, z + h / 2, x + w / 2, e, z - h / 2, x - w / 2, e, z - h / 2); }
+      /* every tag is turned to the camera (spin): a flat one reads level across the screen, a standing one faces it */
+      const q = (dx, e, dz) => pos.push(x + spinX(dx, dz), e, z + spinZ(dx, dz));
+      if (stand) { const b = 1.6 + gh, t = b + h * 0.94, zt = -h * 0.34; q(-w / 2, b, 0); q(w / 2, b, 0); q(w / 2, t, zt); q(-w / 2, b, 0); q(w / 2, t, zt); q(-w / 2, t, zt); }
+      else { const e = 0.07 + gh; q(-w / 2, e, h / 2); q(w / 2, e, h / 2); q(w / 2, e, -h / 2); q(-w / 2, e, h / 2); q(w / 2, e, -h / 2); q(-w / 2, e, -h / 2); }
       uv.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1);
     }
     const money = v => '$' + v.toLocaleString('en-US'), pads = cfg.economy.pads;
-    add('Check in', map.counter.x, map.counter.y - 3.3, 5, false, true);
-    add('Tee ' + ctx.route.first, map.teeRing.x - 4.6, map.teeRing.y, 4, false, true);
-    if (ctx.route.starts.length > 1) { const o = ctx.route.plan[ctx.route.starts[1]], at = o === 10 && map.teeRing10 ? map.teeRing10 : map.teeRing2; add('Tee ' + o, at.x, at.y - 3.3, 4, false, true); }
+    /* a tag sits below its ring ON THE SCREEN, which on the ground is toward the camera */
+    const below = (at, d, f) => f(at.x - UPX * d, at.y - UPY * d);
+    below(map.counter, 3.3, (x, y) => add('Check in', x, y, 5, false, true));
+    below(map.teeRing, 3.3, (x, y) => add('Tee ' + ctx.route.first, x, y, 4, false, true));
+    if (ctx.route.starts.length > 1) { const o = ctx.route.plan[ctx.route.starts[1]], at = o === 10 && map.teeRing10 ? map.teeRing10 : map.teeRing2; below(at, 3.3, (x, y) => add('Tee ' + o, x, y, 4, false, true)); }
     /* every pad says what it is, its next level and its price (the sim words it) */
-    for (const st of stationsOf(S, ctx, [], true)) if (st.pad && st.label) add(st.label.replace(/^Build /, '').replace(/ · .*$/, '').replace(/:.*$/, ''), st.x, st.y - 2.9, 5, false, false, true);
+    for (const st of stationsOf(S, ctx, [], true)) if (st.pad && st.label) add(st.label.replace(/^Build /, '').replace(/ · .*$/, '').replace(/:.*$/, ''), st.x - UPX * PAD_TAG, st.y - UPY * PAD_TAG, 5, false, false, true);
     for (const h of S.holes || map.holes) {
       /* a hole with a place of its own has its pad's label; the rest show their price at the tee */
       if (S.open.includes(h.ord) || cfg.economy.places['hole_' + h.ord] || h.ord > 9) continue;
@@ -763,6 +774,8 @@ export function createRenderer(canvas, map, cfg) {
       g.fillStyle = pg2; g.beginPath(); g.roundRect(m, m, CELL - m * 2, CELL - m * 2, 34); g.fill();
       g.strokeStyle = '#fff8e6'; g.lineWidth = 6; g.beginPath(); g.roundRect(m + 3, m + 3, CELL - m * 2 - 6, CELL - m * 2 - 6, 31); g.stroke();
       g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 3; g.beginPath(); g.roundRect(m + 12, m + 12, CELL - m * 2 - 24, CELL - m * 2 - 24, 24); g.stroke();
+      /* the plate lies square on the ground, so it is a diamond on the screen. Its picture and price are turned inside it to read level. */
+      g.translate(CELL / 2, CELL / 2); g.rotate(-YAW); g.scale(0.84, 0.84); g.translate(-CELL / 2, -CELL / 2 - 6);
       g.fillStyle = 'rgba(255,255,255,0.18)'; g.beginPath(); g.arc(CELL / 2, 62, 34, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#ffffff'; g.strokeStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
       /* the picture: a hammer to build, a padlock when locked, an arrow up to level, a tick when nothing is left */
@@ -793,7 +806,7 @@ export function createRenderer(canvas, map, cfg) {
     const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, vertexColors: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7 }));   // a pad is on top of a path that crosses it, never under it
     mesh.userData.index = index; mesh.frustumCulled = false; mesh.renderOrder = 2;
     /* THE FILL (the owner, 2026-12-09: "pads that fill as you can afford them"): a second quad on each pad, inside its
-       rim, that grows from the near edge as your cash nears the price (draw). Gold on the way, green when you can buy. */
+       rim, that grows from the near corner as your cash nears the price (draw), its area the share you have. Gold on the way, green when you can buy. */
     const fgeo = new THREE.BufferGeometry();
     fgeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(pos), 3));
     fgeo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 4), 4));
@@ -1641,7 +1654,7 @@ export function createRenderer(canvas, map, cfg) {
     cAccent = new THREE.Color(C.accent), cOk = new THREE.Color(C.ok), cWarn = new THREE.Color(C.warn), cBadc = new THREE.Color(C.bad),
     cSkin = new THREE.Color(C.skin), cWhite = new THREE.Color(0xffffff), cGrey = new THREE.Color(0xb9c2c9), cPad = new THREE.Color(0xf6eed8), cPadEdge = new THREE.Color(0xd8cba6), V = new THREE.Vector3();
   const BUILD_S = 1.35;   // how long a new piece takes to be built: scaffold up, drop in, land
-  const PAD_SIZE = 4.2, PAD_NEAR = 15, PAD_FAR = 24, LABEL_NEAR = 13, LABEL_FAR = 20;
+  const PAD_SIZE = 4.2, PAD_TAG = 3.7 /* a pad is a diamond on the screen: its tag sits past the near corner */, PAD_NEAR = 15, PAD_FAR = 24, LABEL_NEAR = 13, LABEL_FAR = 20;
   const ST = [];
 
   /* ---- the art: Kenney's CC0 model packs, loaded behind the game ---- */
@@ -1944,9 +1957,9 @@ export function createRenderer(canvas, map, cfg) {
           /* the fill: how near your cash is to the cheapest thing here */
           const F = padMesh.userData.fill, fp = F.geometry.attributes.position.array, fc = F.geometry.attributes.color.array;
           const f = isFinite(s.cost) && s.cost > 0 && s.st !== 'locked' && s.st !== 'clearing' && s.st !== 'building' ? Math.min(1, S.cash / s.cost) : 0;
-          const hh = PAD_SIZE / 2 * 0.8, z0 = -s.y + hh, z1 = z0 - 2 * hh * f, fa = f > 0 ? al * (active ? 0.5 + Math.sin(time * 4) * 0.08 : 0.5) : 0;
-          fp[k * 3] = s.x - hh; fp[k * 3 + 2] = z0; fp[k * 3 + 3] = s.x + hh; fp[k * 3 + 5] = z0; fp[k * 3 + 6] = s.x + hh; fp[k * 3 + 8] = z1;
-          fp[k * 3 + 9] = s.x - hh; fp[k * 3 + 11] = z0; fp[k * 3 + 12] = s.x + hh; fp[k * 3 + 14] = z1; fp[k * 3 + 15] = s.x - hh; fp[k * 3 + 17] = z1;
+          const hh = PAD_SIZE / 2 * 0.8, L = 2 * hh * Math.sqrt(f), xl = s.x + hh - L, z0 = -s.y + hh, z1 = z0 - L, fa = f > 0 ? al * (active ? 0.5 + Math.sin(time * 4) * 0.08 : 0.5) : 0;
+          fp[k * 3] = xl; fp[k * 3 + 2] = z0; fp[k * 3 + 3] = s.x + hh; fp[k * 3 + 5] = z0; fp[k * 3 + 6] = s.x + hh; fp[k * 3 + 8] = z1;
+          fp[k * 3 + 9] = xl; fp[k * 3 + 11] = z0; fp[k * 3 + 12] = s.x + hh; fp[k * 3 + 14] = z1; fp[k * 3 + 15] = xl; fp[k * 3 + 17] = z1;
           for (let v = k; v < k + 6; v++) { fc[v * 4] = active ? 0.36 : 1; fc[v * 4 + 1] = active ? 0.86 : 0.76; fc[v * 4 + 2] = active ? 0.34 : 0.1; fc[v * 4 + 3] = fa; }
         }
       } else ring(s.x, s.y, s.r * pulse, active ? cAccent : cGrey);
@@ -2070,16 +2083,18 @@ export function createRenderer(canvas, map, cfg) {
     /* the camera: soft follow, a little wider when driving */
     const over = opts && opts.overview, foc = opts && opts.focus;
     const asp0 = viewW / viewH, fitW = (map.bounds.x1 - map.bounds.x0) / 2 * 1.02, fitH = (map.bounds.y1 - map.bounds.y0) / 2 * 1.02;
-    const fit = asp0 < 1 ? Math.max(fitW / 0.88, fitH * asp0 / 0.88) : Math.max(fitH / 1.05, fitW / (1.05 * asp0));
+    /* the land is turned on the screen: its width across is both sides' share, and its height is the ground seen at ELEV */
+    const acr = fitW * CY + fitH * SY, tall = (fitW * SY + fitH * CY) * Math.sin(ELEV) + 6;
+    const fit = asp0 < 1 ? Math.max(acr / 0.88, tall * asp0 / 0.88) : Math.max(tall / 1.05, acr / (1.05 * asp0));
     const want = foc ? foc.zoom : over ? fit : p.mode === 'walk' ? 9.5 : 13;
     const snap = !!(opts && opts.snap);
     zoom += (want - zoom) * (snap ? 1 : over || foc || zoom > 30 ? 0.14 : 0.05);
     const lead = opts && opts.snap ? 1 : 0.1;
-    const tx = foc ? foc.x : over ? (map.bounds.x0 + map.bounds.x1) / 2 : clampv(px + p.vx * 0.5, map.bounds.x0 + 8, map.bounds.x1 - 8), ty = foc ? foc.y : over ? (map.bounds.y0 + map.bounds.y1) / 2 : clampv(py + p.vy * 0.5 + 3, map.bounds.y0 + 8, map.bounds.y1 - 8);
+    const tx = foc ? foc.x : over ? (map.bounds.x0 + map.bounds.x1) / 2 : clampv(px + p.vx * 0.5 + UPX * 3, map.bounds.x0 + 8, map.bounds.x1 - 8), ty = foc ? foc.y : over ? (map.bounds.y0 + map.bounds.y1) / 2 : clampv(py + p.vy * 0.5 + UPY * 3, map.bounds.y0 + 8, map.bounds.y1 - 8);
     target.x += (tx - target.x) * (snap ? 1 : over || foc ? 0.14 : lead); target.z += (-ty - target.z) * (snap ? 1 : over || foc ? 0.14 : lead);
     target.y += (hAt(target.x, -target.z) - target.y) * (snap ? 1 : 0.1);
     const asp = viewW / viewH, halfH = asp < 1 ? zoom * 0.88 / asp : zoom * 1.05;
-    cam.aspect = asp; cam.position.copy(target).addScaledVector(camOff, halfH / TANH); cam.lookAt(target); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    cam.left = -halfH * asp; cam.right = halfH * asp; cam.top = halfH; cam.bottom = -halfH; cam.position.copy(target).addScaledVector(camOff, CAM_D); cam.lookAt(target); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     daylight(S); shadowFlags();
     routeLines.visible = !!(opts && opts.route);
     renderer.render(scene, cam);
@@ -2091,11 +2106,11 @@ export function createRenderer(canvas, map, cfg) {
   function resize(w, h, ratio) { viewW = w; viewH = h; dpr = ratio; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); }
   const ray = new THREE.Vector3(), dir = new THREE.Vector3();
   function pick(sx, sy, out) {
-    ray.set(sx / viewW * 2 - 1, -(sy / viewH) * 2 + 1, 0.5).unproject(cam);
-    dir.copy(ray).sub(cam.position).normalize();
-    let t = -cam.position.y / dir.y;
-    out.x = cam.position.x + dir.x * t; out.y = -(cam.position.z + dir.z * t);
-    for (let k = 0; k < 3; k++) { t = (hAt(out.x, out.y) - cam.position.y) / dir.y; out.x = cam.position.x + dir.x * t; out.y = -(cam.position.z + dir.z * t); }   // onto the hills
+    ray.set(sx / viewW * 2 - 1, -(sy / viewH) * 2 + 1, -1).unproject(cam);   // orthographic: the ray starts at the pixel, and every ray runs the same way
+    dir.copy(camOff).negate();
+    let t = -ray.y / dir.y;
+    out.x = ray.x + dir.x * t; out.y = -(ray.z + dir.z * t);
+    for (let k = 0; k < 3; k++) { t = (hAt(out.x, out.y) - ray.y) / dir.y; out.x = ray.x + dir.x * t; out.y = -(ray.z + dir.z * t); }   // onto the hills
     return out;
   }
   function project(x, y, out) { V.set(x, 1.5 + hAt(x, y), -y).project(cam); out.x = (V.x + 1) / 2 * viewW; out.y = (1 - V.y) / 2 * viewH; return out; }
@@ -2124,6 +2139,7 @@ export function createRenderer(canvas, map, cfg) {
     /* a profile picture of somebody, by their number: a data URL, or '' where it cannot be drawn */
     portrait(seed, uniform, size, full, feel) { return portrait(seed | 0, !!uniform, size, !!full, feel | 0); },
     ghosts: () => ghosts.length,
+    turn: Math.round(YAW / (Math.PI / 8)),   // the stick's sixteen headings, turned to the screen (main.js)
     info() { const t = m => { let n = 0; if (m) m.traverse(o => { if (o.geometry) n += o.geometry.attributes.position.count / 3; }); return Math.round(n); }; return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
     lost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fn(); }); } };
 }
