@@ -219,6 +219,23 @@ export function createRenderer(canvas, map, cfg) {
       p.m.material.color.setHex(k % 3 ? 0xe2d6bc : 0xcfc2a6); p.m.visible = true; p.m.material.opacity = 0;
     }
   }
+  /* SPARKLES (the owner, 2026-12-09: "the old piece bursts into sparkles"): small gold stars that fly out and up from
+     a thing being built, and again as it lands. A pool of sprites, like the dust. */
+  const sparkTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, r = i % 2 ? 7 : 30; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } g.closePath(); g.fill();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const sparks = [];
+  for (let i = 0; i < 36; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, color: 0xffd84a, transparent: true, depthWrite: false, depthTest: false, opacity: 0, toneMapped: false })); m.visible = false; m.renderOrder = 6; scene.add(m); sparks.push({ m, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1, life: 1, t0: -1 }); }
+  let sparkNext = 0;
+  function sparkle(x, y, r, up) {
+    const h = hAt(x, y) + (up || 0);
+    for (let k = 0; k < 12; k++) {
+      const p = sparks[sparkNext++ % sparks.length], a = k / 12 * 6.283 + Math.random() * 0.5, sp = r * (1.1 + Math.random() * 1.2);
+      p.x = x + Math.cos(a) * r * 0.3; p.y = h + 0.5 + Math.random() * 0.8; p.z = -(y + Math.sin(a) * r * 0.3);
+      p.vx = Math.cos(a) * sp; p.vz = -Math.sin(a) * sp; p.vy = 2.2 + Math.random() * 2.4; p.s = 0.38 + Math.random() * 0.4; p.life = 0.6 + Math.random() * 0.45; p.t0 = -1;
+      p.m.material.color.setHex(k % 3 === 0 ? 0xffffff : k % 3 === 1 ? 0xffd84a : 0xff9a3c); p.m.material.rotation = Math.random() * 3; p.m.visible = true; p.m.material.opacity = 0;
+    }
+  }
   const greenAt = {}; let greenF = null;
   /* THE MOWING MARK (the owner, 2026-11-30: "take the exact shape of the green"): an orange edge round each green, in
      its own shape, and an orange fill in the same shape that grows from the cup as you cut. Drawn over the turf. */
@@ -775,6 +792,13 @@ export function createRenderer(canvas, map, cfg) {
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, vertexColors: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7 }));   // a pad is on top of a path that crosses it, never under it
     mesh.userData.index = index; mesh.frustumCulled = false; mesh.renderOrder = 2;
+    /* THE FILL (the owner, 2026-12-09: "pads that fill as you can afford them"): a second quad on each pad, inside its
+       rim, that grows from the near edge as your cash nears the price (draw). Gold on the way, green when you can buy. */
+    const fgeo = new THREE.BufferGeometry();
+    fgeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(pos), 3));
+    fgeo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 4), 4));
+    const fill = new THREE.Mesh(fgeo, new THREE.MeshBasicMaterial({ transparent: true, vertexColors: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 }));
+    fill.frustumCulled = false; fill.renderOrder = 3; mesh.add(fill); mesh.userData.fill = fill;
     return mesh;
   }
 
@@ -1027,20 +1051,81 @@ export function createRenderer(canvas, map, cfg) {
     if (fonts) fontsOn = true;
     if (labels) { scene.remove(labels); labels.geometry.dispose(); labels.material.map.dispose(); labels.material.dispose(); }
     labels = buildLabels(S, ctx); labels.frustumCulled = false; labels.renderOrder = 4; scene.add(labels);
-    if (padMesh) { scene.remove(padMesh); padMesh.geometry.dispose(); padMesh.material.map.dispose(); padMesh.material.dispose(); }
+    if (padMesh) { scene.remove(padMesh); padMesh.geometry.dispose(); padMesh.material.map.dispose(); padMesh.material.dispose(); padMesh.userData.fill.geometry.dispose(); padMesh.userData.fill.material.dispose(); }
     padMesh = buildPads(S, ctx); scene.add(padMesh);
   }
+  /* A GHOST OF THE NEXT UPGRADE (the owner, 2026-12-09). After the world is built, the same code runs once more as a
+     DRY pass: every upgrade one level on, every pad you could build built, nothing drawn. A piece the real world does
+     not have yet is caught instead of built: that is exactly what the next purchase adds, and where. Each place's
+     pieces become one faint white shape that shows when you are near. The dry pass writes to sinks that swallow
+     everything, skips the land, the trees and the models, and stops before any mesh is made, so it costs a fraction
+     of a rebuild and never needs a second list of what each level adds. */
+  const SINK = new Proxy(function () {}, { get: (t, k) => (k === 'length' ? 0 : k === Symbol.toPrimitive ? () => 0 : SINK), apply: () => SINK, set: () => true });
+  let dryRun = false, catching = 0;
+  /* a piece's footprint, pegged out on the ground in dashes */
+  function foot(db, box) {
+    const x0 = box.min.x - 0.3, x1 = box.max.x + 0.3, y0 = -box.max.z - 0.3, y1 = -box.min.z + 0.3, W = 0.11;
+    const dash = (ax, ay, bx, by) => { const len = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(len / 0.9)), ux = (bx - ax) / len, uy = (by - ay) / len;
+      for (let k = 0; k < n; k++) { const t0 = k * len / n, t1 = t0 + len / n * 0.6, mx = ax + ux * (t0 + t1) / 2, my = ay + uy * (t0 + t1) / 2; db.box(mx, my, Math.abs(ux) * (t1 - t0) + W, Math.abs(uy) * (t1 - t0) + W, hAt(mx, my) + 0.07, 0.03, 0xffffff); } };
+    dash(x0, y0, x1, y0); dash(x1, y0, x1, y1); dash(x1, y1, x0, y1); dash(x0, y1, x0, y0);
+  }
+  const ghosts = [];
+  /* the ghosts are made a moment after the world (draw), never in the way of the first frame or of a purchase */
+  let ghostsDue = 0;
   function rebuild(S, ctx) {
+    const first = !builtOnce;
+    build(S, ctx, null);
+    for (const q of ghosts) { scene.remove(q.g); q.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); q.mat.dispose(); }
+    ghosts.length = 0;
+    ghostsDue = performance.now() + (first ? 3000 : 350);
+  }
+  function makeGhosts(S, ctx) {
+    const caught = [];
+    dryRun = true;
+    try { build(S, ctx, caught); } catch (e) { caught.length = 0; } finally { dryRun = false; catching = 0; }
+    const by = {};
+    for (const f of caught) { const id = f.key.split(':')[0]; if (id === 'walk' || id === 'deco' || id === 'open') continue; (by[id] || (by[id] = [])).push(f); }
+    for (const id in by) {
+      const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }), g = new THREE.Group(), box = new THREE.Box3();
+      const db = new Batch();
+      for (const f of by[id]) {
+        for (let i = 0; i < f.nb.p.length; i += 3) f.nb.p[i + 1] += hAt(f.nb.p[i], -f.nb.p[i + 2]);
+        const ms = [], fb = new THREE.Box3();
+        if (f.nb.p.length) ms.push(f.nb.mesh(mat));
+        if (f.no.p.length) ms.push(f.no.mesh(mat));
+        if (ART) for (const key in f.art) { const geo = mergeGeometries(f.art[key], false), pa = geo.attributes.position.array; for (let i = 0; i < pa.length; i += 3) pa[i + 1] += hAt(pa[i], -pa[i + 2]); ms.push(new THREE.Mesh(geo, mat)); for (const q of f.art[key]) q.dispose(); }
+        for (const m of ms) { m.geometry.deleteAttribute('color'); m.geometry.computeBoundingBox(); fb.union(m.geometry.boundingBox); m.frustumCulled = false; m.renderOrder = 4; g.add(m); }
+        if (ms.length) { box.union(fb); foot(db, fb); }
+      }
+      if (!g.children.length) { mat.dispose(); continue; }
+      { const dm = db.mesh(mat); dm.geometry.deleteAttribute('color'); dm.frustumCulled = false; dm.renderOrder = 4; g.add(dm); }
+      g.visible = false; scene.add(g);
+      ghosts.push({ g, mat, x: (box.min.x + box.max.x) / 2, y: -(box.min.z + box.max.z) / 2 });
+    }
+  }
+  function build(S, ctx, dry) {
     const HOLES = S.holes || map.holes;
-    lastS = S; lastCtx = ctx; buckets = {}; flagged = 0;
     club = cfg.brand.club[S.brand ? S.brand.club : 'orange'] || C.accent;
-    if (artGroup) { scene.remove(artGroup); for (const m of artGroup.children) m.geometry.dispose(); artGroup = null; }
-    for (let i = 0; i < PLAYER_SLOT; i++) if (chars[i]) { scene.remove(chars[i].root); chars[i].mixer.stopAllAction(); chars[i] = null; }
-    if (world) { scene.remove(world); world.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
-    const B = new Batch(), b = map.bounds, d = map.draw, L = looksOf(S, cfg, {});
+    const L = looksOf(S, cfg, {});
+    if (dry) {
+      /* the looks one purchase on: each upgrade a level up, each place you could build now built at its first level */
+      const every = cfg.economy.tierEvery, can = {};
+      for (const st of stationsOf(S, ctx, [], true)) if (st.pad && st.st === 'open' && cfg.economy.places[st.place] && cfg.economy.places[st.place].build) can[cfg.economy.places[st.place].build] = true;
+      for (const id in cfg.economy.upgrades) {
+        const u = cfg.economy.upgrades[id], lv = L[id + ':lv'];
+        if (lv > 0) { if (lv < (u.max || cfg.economy.upgradeMax)) { L[id + ':lv'] = lv + 1; L[id] = Math.floor(lv / every); } }
+        else if (u.needs && can[u.needs]) { L[u.needs + ':st'] = 'done'; L[id + ':lv'] = 1; L[id] = 0; }
+      }
+    } else {
+      lastS = S; lastCtx = ctx; buckets = {}; flagged = 0;
+      if (artGroup) { scene.remove(artGroup); for (const m of artGroup.children) m.geometry.dispose(); artGroup = null; }
+      for (let i = 0; i < PLAYER_SLOT; i++) if (chars[i]) { scene.remove(chars[i].root); chars[i].mixer.stopAllAction(); chars[i] = null; }
+      if (world) { scene.remove(world); world.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+      for (const m of [natural, greenMesh, waterMesh, turf]) if (m) { scene.remove(m); m.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+      natural = greenMesh = waterMesh = turf = null; pendingDetail = null;
+    }
+    const B = dry ? SINK : new Batch(), b = map.bounds, d = map.draw;
     const T = id => (L[id] === undefined ? 0 : L[id]);
-    for (const m of [natural, greenMesh, waterMesh, turf]) if (m) { scene.remove(m); m.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
-    natural = greenMesh = waterMesh = turf = null; pendingDetail = null;
     /* THE LAND: a level shelf under every tee, green, pad and pond, then the ground follows the hills */
     /* the pond is the land's own (map.pond): a property by the sea has none */
     const POND = map.pond === undefined ? { x: 22.5, y: 49.5, r: 5.5 } : map.pond, shelves = POND ? [{ x: POND.x, y: POND.y, r: POND.r + 1.5 }] : [], SEA = !!land.coast;
@@ -1048,19 +1133,25 @@ export function createRenderer(canvas, map, cfg) {
     for (const id in map.places) shelves.push({ x: map.places[id].x, y: map.places[id].y, r: 3 });
     for (const id in map.late || {}) shelves.push({ x: map.late[id].x, y: map.late[id].y, r: 5 });   // a late build sits level
     for (const o of map.obstacles || []) shelves.push({ x: o.x, y: o.y - 1.4, r: 3.2 });
-    land.setShelves(shelves); land.lift();
-    const O = new land.Organic(), AO = [], WATER = POND ? [POND] : [], BUNK = [];
+    if (!dry) { land.setShelves(shelves); land.lift(); }
+    const O = dry ? SINK : new land.Organic(), AO = [], WATER = POND ? [POND] : [], BUNK = [];
     /* PIECES. Anything an upgrade, a build or a new morning adds is a piece with a name. One seen before is drawn into the
        world; one new since the last rebuild gets a little mesh of its own and rises out of the ground (draw). */
-    cartLv = L['my_cart:lv'] || 1;
+    if (!dry) cartLv = L['my_cart:lv'] || 1;
     const fresh = [];
     const piece = (key, fn) => {
+      if (dry) {
+        if (seen.has(key)) return;
+        const nb = new Batch(), no = new land.Organic(), keep = buckets; buckets = {};
+        catching++; fn(nb, no); catching--; dry.push({ key, nb, no, art: buckets }); buckets = keep;
+        return;
+      }
       const isNew = builtOnce && !seen.has(key); seen.add(key);
       if (!isNew) { fn(B, O); return; }
       const nb = new Batch(), no = new land.Organic(), keep = buckets; buckets = {};
       fn(nb, no); fresh.push({ nb, no, art: buckets }); buckets = keep;
     };
-    const ntree = (x, y, i, sc, far) => { if (SEA && land.shoreD(x, y) < 15) return;   /* no trees on the beach or in the water */
+    const ntree = (x, y, i, sc, far) => { if (dry || (SEA && land.shoreD(x, y) < 15)) return;   /* no trees on the beach or in the water */
       land.tree(O, x, y, i, sc, far); AO.push(x + 0.5, y - 0.4, 2.6 * (sc || 1), 0.32); };
     /* the ground beyond the property, flat, under the land's edge */
     { const E = land.bounds, F = 140, c0 = 0x5c9f48, x0 = E.X0, x1 = E.X0 + E.W, y0 = E.Y0, y1 = E.Y0 + E.D;   // a frame round the land, not under it
@@ -1438,9 +1529,10 @@ export function createRenderer(canvas, map, cfg) {
           if (at.length) piece('walk:lights:' + kk, (B) => { for (const q of at) bollard(B, q.x, q.y); }); }
       }
     }
+    if (dry) return;
     world = tiled(THREE, B.p, null, B.c, worldMat); scene.add(world);   // in tiles: what the camera cannot see is skipped
     /* the new pieces: each its own group, pivoting at the middle of its foot, ready to rise */
-    for (const a of anims) { scene.remove(a.g); a.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+    for (const a of anims) { scene.remove(a.g); a.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); if (a.sc) { scene.remove(a.sc); a.sc.geometry.dispose(); } }
     anims.length = 0;
     fresh.forEach((f, n) => {
       for (let i = 0; i < f.nb.p.length; i += 3) f.nb.p[i + 1] += hAt(f.nb.p[i], -f.nb.p[i + 2]);
@@ -1454,7 +1546,15 @@ export function createRenderer(canvas, map, cfg) {
       const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2, by = box.min.y, g = new THREE.Group();
       for (const m of meshes) { m.geometry.translate(-cx, -by, -cz); m.frustumCulled = false; g.add(m); }
       g.position.set(cx, by, cz); g.scale.setScalar(f.out ? 1 : 0.001); scene.add(g);
-      anims.push({ g, t0: -1, delay: f.out ? 0.25 : n * 0.12, x: cx, y: -cz, r: Math.max(1.2, Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) * 0.6), done: false, out: !!f.out });
+      /* THE SCAFFOLD a new piece is built inside (the owner, 2026-12-09): four posts and two rounds of rails, its size */
+      let sc = null;
+      if (!f.out) {
+        const w = Math.max(1, box.max.x - box.min.x) + 0.5, dd = Math.max(1, box.max.z - box.min.z) + 0.5, hh = Math.min(6, Math.max(1.4, box.max.y - box.min.y + 0.4)), sb = new Batch(), wood = 0xb9853f, dark = 0x8a5a33;
+        for (const sx of [-1, 1]) for (const sy of [-1, 1]) sb.box(sx * w / 2, sy * dd / 2, 0.16, 0.16, 0, hh, wood, dark);
+        for (const yb of [hh * 0.45, hh - 0.14]) { for (const sy of [-1, 1]) sb.box(0, sy * dd / 2, w + 0.3, 0.1, yb, 0.12, dark, wood); for (const sx of [-1, 1]) sb.box(sx * w / 2, 0, 0.1, dd + 0.3, yb, 0.12, dark, wood); }
+        sc = sb.mesh(worldMat); sc.frustumCulled = false; sc.position.set(cx, by, cz); sc.scale.set(1, 0.001, 1); sc.visible = false; scene.add(sc);
+      }
+      anims.push({ g, sc, by, top: box.max.y - by, t0: -1, delay: f.out ? 0.25 : n * 0.12, x: cx, y: -cz, r: Math.max(1.2, Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) * 0.6), done: false, out: !!f.out });
     });
     builtOnce = true;
     /* THE LAND'S DETAIL (trees, turf, greens, water) is built on a frame after the game is playable the first time,
@@ -1540,6 +1640,7 @@ export function createRenderer(canvas, map, cfg) {
   const M = new THREE.Matrix4(), col = new THREE.Color(), cGood = new THREE.Color(C.greenGood), cBad = new THREE.Color(C.greenBad),
     cAccent = new THREE.Color(C.accent), cOk = new THREE.Color(C.ok), cWarn = new THREE.Color(C.warn), cBadc = new THREE.Color(C.bad),
     cSkin = new THREE.Color(C.skin), cWhite = new THREE.Color(0xffffff), cGrey = new THREE.Color(0xb9c2c9), cPad = new THREE.Color(0xf6eed8), cPadEdge = new THREE.Color(0xd8cba6), V = new THREE.Vector3();
+  const BUILD_S = 1.35;   // how long a new piece takes to be built: scaffold up, drop in, land
   const PAD_SIZE = 4.2, PAD_NEAR = 15, PAD_FAR = 24, LABEL_NEAR = 13, LABEL_FAR = 20;
   const ST = [];
 
@@ -1618,6 +1719,7 @@ export function createRenderer(canvas, map, cfg) {
   function place(name, x, y, scale, rot, lift) {
     const parts = ART && ART.models[name];
     if (!parts) return false;
+    if (dryRun && !catching) return true;   // a dry pass keeps only the pieces it is catching
     PM.compose(PP.set(x, lift || 0, -y), PQ.setFromAxisAngle(UP, rot || 0), PS.set(scale, scale, scale));
     for (const part of parts) (buckets[part.key] || (buckets[part.key] = [])).push(part.geo.clone().applyMatrix4(PM));
     return true;
@@ -1719,13 +1821,14 @@ export function createRenderer(canvas, map, cfg) {
     const p = S.player, sh = cfg.shift;
     if (artStart && S.tick >= 3) artStart();          // the game is running: now fetch the art
     waterTime.value = time;
-    /* NEW THINGS RISE: out of the ground with a little overshoot, and a ring of dust spreads at their foot */
+    /* NEW THINGS ARE BUILT (the owner, 2026-12-09: "a real swap when something levels up"): sparkles where it will
+       stand, a scaffold goes up, the piece drops in and lands with a squash and a ring of dust, the scaffold comes down. */
     for (const a of anims) {
       if (a.done) continue;
       if (a.t0 < 0) a.t0 = time + a.delay;
-      const t = (time - a.t0) / 0.75;
-      if (t < 0) continue;
       if (a.out) {
+        const t = (time - a.t0) / 0.75;
+        if (t < 0) continue;
         /* a cleared obstacle: a little lift, then it sinks and shrinks away with a twist, leaving its dust */
         if (t >= 1) { a.g.visible = false; a.done = true; continue; }
         const inb = 2.70158 * t * t * t - 1.70158 * t * t, k = Math.max(0.001, 1 - inb);
@@ -1733,10 +1836,23 @@ export function createRenderer(canvas, map, cfg) {
         if (!a.puffed && t > 0.1) { a.puffed = true; dust(a.x, a.y, a.r * 0.9); }
         continue;
       }
-      if (t >= 1) { a.g.scale.set(1, 1, 1); a.done = true; continue; }
-      const u = t - 1, back = 1 + 2.70158 * u * u * u + 1.70158 * u * u, out = 1 - Math.pow(1 - t, 3);
-      a.g.scale.set(0.55 + 0.45 * out, Math.max(0.001, back), 0.55 + 0.45 * out);
-      if (!a.puffed) { a.puffed = true; dust(a.x, a.y, a.r * 0.8); }
+      const t = (time - a.t0) / BUILD_S;
+      if (t < 0) continue;
+      if (t >= 1) { a.g.scale.set(1, 1, 1); a.g.position.y = a.by; if (a.sc) a.sc.visible = false; a.done = true; continue; }
+      if (!a.puffed) { a.puffed = true; sparkle(a.x, a.y, a.r * 0.7, 0); dust(a.x, a.y, a.r * 0.6); }
+      const UP = 0.26, DOWN = 0.7;
+      if (a.sc) {
+        a.sc.visible = true;
+        if (t < UP) { const u = t / UP - 1; a.sc.scale.set(1, Math.max(0.001, 1 + 2.70158 * u * u * u + 1.70158 * u * u), 1); }
+        else if (t < DOWN) a.sc.scale.set(1, 1, 1);
+        else { const v = (t - DOWN) / (1 - DOWN); a.sc.scale.set(1 + v * 0.15, Math.max(0.001, 1 - v * v), 1 + v * 0.15); }
+      }
+      if (t < UP) { a.g.scale.setScalar(0.001); continue; }
+      if (t < DOWN) { const u = (t - UP) / (DOWN - UP); a.g.scale.set(1, 1, 1); a.g.position.y = a.by + (1 - u * u) * (a.top + 4); continue; }
+      /* landed: a squash that springs back */
+      if (!a.landed) { a.landed = true; dust(a.x, a.y, a.r * 0.9); sparkle(a.x, a.y, a.r * 0.8, a.top * 0.5); }
+      const v = (t - DOWN) / (1 - DOWN), sq = Math.sin(v * Math.PI * 2.5) * (1 - v) * 0.16;
+      a.g.position.y = a.by; a.g.scale.set(1 + sq * 0.6, Math.max(0.001, 1 - sq), 1 + sq * 0.6);
     }
     for (const p of puffs) {
       if (!p.m.visible) continue;
@@ -1747,6 +1863,15 @@ export function createRenderer(canvas, map, cfg) {
       p.m.position.set(p.x + p.vx * e, p.y + p.vy * e, p.z + p.vz * e);
       p.m.scale.setScalar(p.s * (0.55 + t * 1.5));
       p.m.material.opacity = 0.9 * Math.min(1, t * 7) * Math.pow(1 - t, 1.3);
+    }
+    for (const p of sparks) {
+      if (!p.m.visible) continue;
+      if (p.t0 < 0) p.t0 = time;
+      const t = (time - p.t0) / p.life;
+      if (t >= 1) { p.m.visible = false; continue; }
+      p.m.position.set(p.x + p.vx * t * p.life, p.y + (p.vy * t - 3.4 * t * t) * p.life, p.z + p.vz * t * p.life);
+      p.m.scale.setScalar(p.s * (1 - t * 0.6)); p.m.material.rotation += 0.12;
+      p.m.material.opacity = Math.min(1, t * 9) * (1 - t * t);
     }
     if (pendingDetail && S.tick >= 2) { const f = pendingDetail; pendingDetail = null; landReady = true; if (flatGround.parent) { scene.remove(flatGround); scene.add(land.ground); } f(); flagged = 0; }
     nRing = nFill = nShadow = nBody = nBall = 0; W.n = 0; W.clubs = 0;
@@ -1792,6 +1917,12 @@ export function createRenderer(canvas, map, cfg) {
     greens.count = 0;
     if (greenMesh && ng) greenMesh.geometry.attributes.color.needsUpdate = true;
 
+    if (ghostsDue && lastS && performance.now() > ghostsDue) { ghostsDue = 0; makeGhosts(lastS, lastCtx); }
+    /* the ghosts of what comes next: near the player, breathing; none on the map */
+    for (const q of ghosts) {
+      const dx = q.x - px, dy = q.y - py, dd = Math.sqrt(dx * dx + dy * dy), near = opts && opts.overview ? 0 : dd < PAD_NEAR ? 1 : dd > PAD_FAR ? 0 : 1 - (dd - PAD_NEAR) / (PAD_FAR - PAD_NEAR);
+      q.g.visible = near > 0.02; if (q.g.visible) q.mat.opacity = near * (0.36 + Math.sin(time * 2.4) * 0.1);
+    }
     /* stand-to-work rings and pads */
     const wide = !!(opts && (opts.overview || opts.focus));
     stationsOf(S, ctx, ST);
@@ -1809,7 +1940,14 @@ export function createRenderer(canvas, map, cfg) {
           if (padBorn[s.id] === undefined) padBorn[s.id] = builtOnce && padsSeen ? time : -9;
           const born = Math.min(1, (time - padBorn[s.id]) / 0.6);
           const al = (active ? Math.max(near, 0.6) * (0.92 + Math.sin(time * 4) * 0.08) : near * 0.75) * born;
-          for (let v = k; v < k + 6; v++) { a[v * 4] = 1; a[v * 4 + 1] = active ? 0.72 : 1; a[v * 4 + 2] = active ? 0.3 : 1; a[v * 4 + 3] = al; }
+          for (let v = k; v < k + 6; v++) { a[v * 4] = active ? 0.62 : 1; a[v * 4 + 1] = 1; a[v * 4 + 2] = active ? 0.5 : 1; a[v * 4 + 3] = al; }
+          /* the fill: how near your cash is to the cheapest thing here */
+          const F = padMesh.userData.fill, fp = F.geometry.attributes.position.array, fc = F.geometry.attributes.color.array;
+          const f = isFinite(s.cost) && s.cost > 0 && s.st !== 'locked' && s.st !== 'clearing' && s.st !== 'building' ? Math.min(1, S.cash / s.cost) : 0;
+          const hh = PAD_SIZE / 2 * 0.8, z0 = -s.y + hh, z1 = z0 - 2 * hh * f, fa = f > 0 ? al * (active ? 0.5 + Math.sin(time * 4) * 0.08 : 0.5) : 0;
+          fp[k * 3] = s.x - hh; fp[k * 3 + 2] = z0; fp[k * 3 + 3] = s.x + hh; fp[k * 3 + 5] = z0; fp[k * 3 + 6] = s.x + hh; fp[k * 3 + 8] = z1;
+          fp[k * 3 + 9] = s.x - hh; fp[k * 3 + 11] = z0; fp[k * 3 + 12] = s.x + hh; fp[k * 3 + 14] = z1; fp[k * 3 + 15] = s.x - hh; fp[k * 3 + 17] = z1;
+          for (let v = k; v < k + 6; v++) { fc[v * 4] = active ? 0.36 : 1; fc[v * 4 + 1] = active ? 0.86 : 0.76; fc[v * 4 + 2] = active ? 0.34 : 0.1; fc[v * 4 + 3] = fa; }
         }
       } else ring(s.x, s.y, s.r * pulse, active ? cAccent : cGrey);
       if (S.work.id === s.id) fill(s.x, s.y, s.r * Math.min(1, S.work.t / s.secs), cAccent);
@@ -1824,7 +1962,7 @@ export function createRenderer(canvas, map, cfg) {
       }
       colr.needsUpdate = true;
     }
-    if (padMesh) { padMesh.geometry.attributes.color.needsUpdate = true; padsSeen = true; }
+    if (padMesh) { padMesh.geometry.attributes.color.needsUpdate = true; padMesh.userData.fill.geometry.attributes.position.needsUpdate = true; padMesh.userData.fill.geometry.attributes.color.needsUpdate = true; padsSeen = true; }
     if (goal && goal.key !== 'park' && goal.key !== 'done' && !goal.key.startsWith('mow:')) { const r = 1.1 + (time * 1.3 % 1) * 1.2; ring(goal.x, goal.y, r, cWhite, 0.13); }
     if (opts && opts.pin) { const r = 1.3 + (time * 1.6 % 1) * 1.6; ring(opts.pin.x, opts.pin.y, r, cWarn, 0.14); ring(opts.pin.x, opts.pin.y, 2.9, cWarn, 0.14); }
 
@@ -1977,11 +2115,15 @@ export function createRenderer(canvas, map, cfg) {
   }
   return { rebuild, relabel, capture, snapshot, draw, resize, pick, project, artReady,
     fresh() { const a = anims.find(v => !v.done && v.t0 < 0); return a ? { x: a.x, y: a.y } : null; },
+    /* the new pieces wait this long before they are built: the page shows the money going in first */
+    hold(sec) { let n = 0; for (const a of anims) if (!a.done && !a.out && a.t0 < 0) { a.delay += sec; n++; } return n ? sec + BUILD_S : 0; },
+    sparkle(x, y, r) { sparkle(x, y, r || 1.2, 0); },
     dust(x, y, r) { dust(x, y, r || 1.4); },
     setHelpers(st, lk, nt) { stationsOf = st; looksOf = lk; if (nt) netOf = nt; },
     signs: () => ({ gate: gateSign, captured: capturedSign }),
     /* a profile picture of somebody, by their number: a data URL, or '' where it cannot be drawn */
     portrait(seed, uniform, size, full, feel) { return portrait(seed | 0, !!uniform, size, !!full, feel | 0); },
+    ghosts: () => ghosts.length,
     info() { const t = m => { let n = 0; if (m) m.traverse(o => { if (o.geometry) n += o.geometry.attributes.position.count / 3; }); return Math.round(n); }; return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
     lost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fn(); }); } };
 }

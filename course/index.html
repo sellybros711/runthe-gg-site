@@ -109,6 +109,7 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 .fly.coin{width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#ffe680;border:2.5px solid var(--deep);box-shadow:inset -2px -2px 0 #f0b400}
 .fly.star{width:22px;height:22px;margin:-11px 0 0 -11px;background:#ffc21a;clip-path:polygon(50% 0,63% 34%,100% 38%,72% 62%,81% 100%,50% 79%,19% 100%,28% 62%,0 38%,37% 34%)}
 .fly.star.bad{background:#ff8a73}
+.fly.bill{width:24px;height:14px;margin:-7px 0 0 -12px;border-radius:3px;background:#6fd07a;border:2.5px solid var(--deep);box-shadow:inset 0 0 0 2px #b9f0c0}
 .fly.spark{width:13px;height:13px;margin:-6px 0 0 -6px;background:var(--fair);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
 #resStars{display:flex;justify-content:center;gap:6px;margin:6px 0 2px}
 #resStars i{width:30px;height:30px;background:rgba(23,61,37,.16);clip-path:polygon(50% 0,63% 34%,100% 38%,72% 62%,81% 100%,50% 79%,19% 100%,28% 62%,0 38%,37% 34%);animation:starIn .45s cubic-bezier(.3,1.7,.5,1) both}
@@ -130,6 +131,9 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 .card{--px:20px;--pt:20px;position:relative;overscroll-behavior:contain;background:var(--cream);border:3px solid var(--deep);border-radius:24px;padding:var(--pt) var(--px) 20px;width:100%;max-width:400px;box-shadow:0 6px 0 var(--deep),0 24px 60px rgba(13,36,21,.35);max-height:92%;overflow:auto;transition:transform .38s cubic-bezier(.3,.8,.3,1),opacity .3s}
 .veil.on .card{animation:cardIn .34s cubic-bezier(.2,.9,.3,1.12)}
 @keyframes cardIn{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
+#payTag{position:fixed;left:0;top:0;z-index:6;display:none;pointer-events:none;font:900 22px var(--text);color:#3a2600;background:var(--gold);border:3px solid var(--deep);border-radius:14px;padding:4px 14px;box-shadow:0 4px 0 var(--deep);white-space:nowrap;will-change:transform}
+#payTag.on{display:block}
+#payTag.paid{background:#6fd07a;color:var(--deep2)}
 .veil.peek{background:transparent;pointer-events:none}
 .veil.peek .card{transform:translateY(115vh);opacity:.6}
 .card h2{margin:0 0 4px;font:28px/1.1 var(--display);color:var(--deep)}
@@ -320,6 +324,19 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 #menuGrid #clubs .btn::before{content:none}
 #resClub p{margin:0 0 6px;background:#fff;color:var(--ink);border:2.5px solid var(--deep);border-radius:12px;padding:7px 12px;font-weight:900;box-shadow:0 3px 0 var(--deep);text-align:left}
 #resClub .btn{margin:0 0 8px}
+.fee{margin:0 0 10px;background:#fff;color:var(--ink);border:2.5px solid var(--deep);border-radius:14px;padding:9px 12px 8px;box-shadow:0 3px 0 var(--deep);text-align:left}
+.fee b{display:block;font-weight:900;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2)}
+.fee .v{display:block;font:24px var(--display);color:var(--deep);margin:2px 0 4px}
+.fee input{display:block;width:100%;height:36px;margin:0;accent-color:var(--flag);touch-action:pan-y}
+.fee .ends{display:flex;justify-content:space-between;font-weight:800;font-size:12px;color:var(--ink2)}
+.fee .ends i{font-style:normal}
+.fee p{margin:4px 0 0;font-weight:800;font-size:14px;line-height:1.3;color:var(--ink)}
+#placeList .fee{margin:10px 0 0}
+.mood{position:fixed;left:0;top:0;z-index:3;display:none;align-items:center;gap:2px;pointer-events:none;color:var(--deep2);background:#fff;border:2.5px solid var(--deep2);border-radius:14px;padding:2px 4px;box-shadow:0 3px 0 rgba(13,36,21,.55);will-change:transform}
+.mood::after{content:"";position:absolute;left:50%;bottom:-8px;width:10px;height:10px;margin-left:-5px;background:#fff;border-right:2.5px solid var(--deep2);border-bottom:2.5px solid var(--deep2);transform:rotate(45deg)}
+.mood .f{width:22px;height:22px;flex:none}
+.mood .w{width:17px;height:17px;flex:none}
+body.map .mood{display:none !important}
 #recs{margin:10px 0 0;text-align:left}
 #miles{margin:10px 0 0;text-align:left}
 #miles .mile{background:#fff8e6;border:3px solid var(--deep);border-radius:14px;padding:10px 14px;margin:0 0 8px;box-shadow:0 3px 0 var(--deep)}
@@ -498,6 +515,7 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <div id="stick"><div></div></div>
 <div id="banner"></div>
 
+<div id="payTag" aria-hidden="true"></div>
 <div id="results" class="veil" role="dialog" aria-modal="true" aria-labelledby="resTitle">
   <div class="card">
     <h2 id="resTitle">Day done</h2>
@@ -513,6 +531,7 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
     <div id="resSaid"></div>
     <h3 id="resRegHead">Your regulars</h3>
     <div id="resReg"></div>
+    <div id="resFee"></div>
     <p id="resNext"></p>
     <p id="resSave"></p>
     <button class="btn plain small" id="shareBtn" type="button">Share the day</button>
@@ -644,6 +663,6 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=98"></script>
+<script type="module" src="main.js?v=100"></script>
 </body>
 </html>

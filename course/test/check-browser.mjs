@@ -299,6 +299,46 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(t.errors.length === 0, 'two clubs: console errors: ' + t.errors.slice(0, 4).join(' | '));
   notes.push('two clubs: loaded on the Links, both clubs listed, travel said, the manager sent ' + (card.match(/\$[\d,]+/) || ['?'])[0] + ', next day began at home');
   await t.context.close();
+  /* ---- THE GREEN FEE AND THE MOOD BUBBLES (the owner, 2026-12-09): the slider at the Pro Shop says it to the sim, in
+     dollars the sim worked out; a group kept waiting gets a face over it ---- */
+  const f = await open({ viewport: { width: 390, height: 844 } }, { device: { course: home, queue: [], uid: null, lost: false } });
+  await f.page.evaluate(() => { const C = window.__course, S = C.state(), at = C.ctx().map.places.shop; S.player.x = at.x; S.player.y = at.y; });
+  await f.page.waitForSelector('#place.on #placeList .fee input', { timeout: 15000 }).catch(() => {});
+  const fee = await f.page.evaluate(() => {
+    const sl = document.querySelector('#placeList .fee input'); if (!sl) return null;
+    const before = document.querySelector('#placeList .fee .v').textContent;
+    sl.value = sl.max; sl.dispatchEvent(new Event('input', { bubbles: true })); sl.dispatchEvent(new Event('change', { bubbles: true }));
+    const S = window.__course.state(), box = document.querySelector('#placeList .fee');
+    return { before, after: box.querySelector('.v').textContent, text: box.innerText, next: S.priceNext, today: S.price, max: +sl.max, filed: S.log.some(e => e[1] === 'price'), h: box.querySelector('input').getBoundingClientRect().height };
+  });
+  ok(fee && /^\$\d/.test(fee.before) && fee.after !== fee.before && fee.next === fee.max && fee.today === 0 && fee.filed && /fewer groups/.test(fee.text) && fee.h >= 30,
+    'the green fee: the slider at the Pro Shop did not set tomorrow\'s fee: ' + JSON.stringify(fee));
+  await f.page.evaluate(() => document.getElementById('closePlace').click());
+  const mood = await f.page.evaluate(async () => {
+    const C = window.__course, S = C.state(), g = S.groups[0], at = C.ctx().map.counter;
+    g.st = 'queue'; g.x = at.x; g.y = at.y + 3; g.wc = S.fx.patCounter * g.pm * 0.8; S.player.x = at.x + 6; S.player.y = at.y + 8; C.look(at.x, at.y, 14);
+    for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 100)); g.st = 'queue'; g.wc = S.fx.patCounter * g.pm * 0.8; if ([...document.querySelectorAll('.mood')].some(e => e.style.display === 'flex')) break; }
+    const on = [...document.querySelectorAll('.mood')].filter(e => e.style.display === 'flex');
+    return { pool: document.querySelectorAll('.mood').length, on: on.length, face: on.length ? !!on[0].querySelector('svg.f') : false, icon: on.length ? !!on[0].querySelector('svg.w') : false };
+  });
+  ok(mood.pool === 8 && mood.on >= 1 && mood.face && mood.icon, 'mood bubbles: a group kept at the counter got no face over it: ' + JSON.stringify(mood));
+  ok(f.errors.length === 0, 'the green fee: console errors: ' + f.errors.slice(0, 4).join(' | '));
+  notes.push('the green fee: ' + (fee ? fee.before + ' to ' + fee.after : '?') + ' at the Pro Shop; a waiting group got a mood bubble');
+  await f.context.close();
+  /* ---- UPGRADES YOU CAN WATCH (the owner, 2026-12-09): a buy is still one tap; then the price counts down at the
+     spot, the piece is built, and the card comes back ---- */
+  const rich = sim.newCourse(CONFIG, MAP, 78); rich.cash = 5000;
+  const u = await open({ viewport: { width: 390, height: 844 } }, { device: { course: rich, queue: [], uid: null, lost: false } });
+  await u.page.evaluate(() => { const C = window.__course, S = C.state(), at = C.ctx().map.places.shop; S.player.x = at.x; S.player.y = at.y; S.player.go = false; S.player.dir = -1; });
+  await u.page.waitForSelector('#place.on #placeList button.go.can', { timeout: 15000 }).catch(() => {});
+  const bought = await u.page.evaluate(() => { const S = window.__course.state(), b = document.querySelector('#placeList button.go.can'), cash = S.cash; if (!b) return null; const items = [...document.querySelectorAll('#placeList button.go')].map(x => x.textContent); b.click(); return { spent: cash - S.cash, items, log: S.log.filter(e => e[1] === 'buy').length, peek: document.getElementById('place').classList.contains('peek') }; });
+  const tag = await u.page.waitForFunction(() => { const t = document.getElementById('payTag'); return t.classList.contains('on') && /^\$\d/.test(t.textContent) ? t.textContent : false; }, null, { timeout: 3000 }).then(h => h.jsonValue()).catch(() => null);
+  const backAgain = await u.page.waitForFunction(() => !document.getElementById('place').classList.contains('peek') && !document.getElementById('payTag').classList.contains('on'), null, { timeout: 8000 }).then(() => true).catch(() => false);
+  const tagN = tag ? +tag.replace(/[^0-9]/g, '') : -1;
+  ok(bought && bought.spent > 0 && bought.peek && tag && tagN <= bought.spent && backAgain, 'upgrades you can watch: a buy did not show its price counting down and come back: ' + JSON.stringify({ bought, tag, backAgain, items: bought && bought.items }));
+  ok(u.errors.length === 0, 'upgrades you can watch: console errors: ' + u.errors.slice(0, 4).join(' | '));
+  notes.push('upgrades you can watch: one tap spent $' + (bought ? bought.spent : '?') + ', the tag counted down from ' + tag + ', the card came back');
+  await u.context.close();
 }
 
 await browser.close(); await s.close();

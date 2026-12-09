@@ -7,15 +7,15 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=42';
+import { CONFIG, GAME } from './config.js?v=43';
 import { MAP } from './map.js?v=17';
-import { situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, gmShare, hereAfter } from './sim.js?v=47';
+import { situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter } from './sim.js?v=48';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=42';
-import { createStore } from './store.js?v=44';
+import { makeBot } from './bot.js?v=43';
+import { createStore } from './store.js?v=45';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=59';
+import { createRenderer } from './render.js?v=60';
 import { paperOf, beatsOf } from './story.js?v=7';
 import './land.js?v=7';   // fetched beside render.js, which uses it, not after it
 import './links.js?v=1';   // and the second property beside map.js, which carries it
@@ -182,7 +182,7 @@ const EVENT = { outing: ['Outing', 'An outing is booked. Busy day.'], rain: ['Ra
   sale: [cfg.rival.short + ' sale', cfg.rival.short + ' is running a sale. Fewer groups today.'],
   tourney: ['Tournament', 'Tournament day. Every review counts ' + (cfg.tourney.weight === 2 ? 'double' : cfg.tourney.weight + ' times') + '.'] };
 const SAID = { great: 'Great day out.', plain: 'It was fine.', greens: 'The greens were shaggy.', pace: 'Slow going out there.', wait: 'Waited too long to get going.',
-  keys: 'Nobody had our cart keys.', snack: 'Nobody was at the Snack Shack.', counter: 'Gave up at the counter.', tee: 'Gave up waiting on tee 1.', course: 'Gave up waiting on the course.' };
+  keys: 'Nobody had our cart keys.', snack: 'Nobody was at the Snack Shack.', counter: 'Gave up at the counter.', tee: 'Gave up waiting on tee 1.', course: 'Gave up waiting on the course.', price: 'Too dear for what it was.' };
 const whoOf = n => (n.critic ? 'The critic' : n.reg ? castOf(cfg, n.reg).name : cfg.golfers.types[n.type].name);
 
 /* ---- a shift ---- */
@@ -251,6 +251,7 @@ function dayCard() {
     if (a && !a.idle) line(a.managed ? landName(a.land) + ': your manager sent ' + money(a.income) + '.' : landName(a.land) + ' has no manager. It made ' + money(a.income) + '. Its rating slipped to ' + a.stars.toFixed(2) + '.');
     if (r.opened2) line(landName(r.opened2) + ' is yours. One Legacy star.');
     if (owns2() && !ended) cb.append(travelBtn(() => { dayCard(); })); }
+  { const fb = $('resFee'); fb.textContent = ''; if (feeOpen() && !ended && !S.travel) fb.append(feeBox(() => { const y = $('results').firstElementChild.scrollTop; dayCard(); $('results').firstElementChild.scrollTop = y; })); }
   /* A TOURNAMENT DAY: the top of the leaderboard, to par */
   const lb = $('resBoard'); lb.textContent = '';
   if (r.tourney) {
@@ -335,6 +336,7 @@ function endDay() { if (S && !ended && S.phase === 'after') { command(S, 'end');
 $('endDay').addEventListener('click', endDay);
 function finish() {
   ended = true; input.release(); store.dropDay();   // the day is over: it is filed, not resumed
+  { const sl = $('resFee').querySelector('input'); if (sl) sl.disabled = true; }   // and tomorrow's fee is set
   const end = endShift(S, ctx, course), r = end.result, debug = S.debug, open = $('results').classList.contains('on');
   opened = r.opened.slice();
   $('endDay').style.display = 'none'; $('afterBtn').style.display = 'none'; $('place').classList.remove('on');
@@ -441,6 +443,36 @@ function arrow() {
   el.style.transform = 'rotate(' + Math.atan2(dx, -dy) + 'rad)';
 }
 
+/* MOOD BUBBLES (the owner, 2026-12-09): a face over a group, and an icon for what is on its mind. The sim says how each
+   group feels (moodOf); this only puts a bubble there. A small pool, the angriest first, moved by the compositor. */
+const MOOD_F = ['#7ed957', '#ffd84a', '#ff7a5c'].map((c, i) => '<svg class="f" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="' + c + '" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="10.5" r="1.5" fill="currentColor"/><circle cx="15.5" cy="10.5" r="1.5" fill="currentColor"/>'
+  + '<path d="' + ['M7.5 14.5q4.5 4 9 0', 'M8 16h8', 'M7.5 17.5q4.5-4 9 0M6 7l4 1.6M18 7l-4 1.6'][i] + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>');
+const MOOD_I = { counter: 'M4 18h16M6 18a6 6 0 0 1 12 0M12 12V9M10 9h4', tee: 'M7 21V4l10 3.5L7 11', pace: 'M7 4h10M7 20h10M8 4c0 5 8 5 8 16M16 4c0 5-8 5-8 16',
+  keys: 'M11.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0zM11.5 12H20M17 12v3M20 12v2.5', snack: 'M5 11a7 5 0 0 1 14 0zM4 14.5h16M6 18h12',
+  greens: 'M5 20c0-6 1-9 2-11 1 3 1 6 1 11M10 20c0-8 1-12 2-15 1 3 2 7 2 15M16 20c0-5 1-8 3-10 0 4-.5 7-1 10',
+  price: 'M15.5 8.5c-.6-1.3-1.9-2-3.5-2-2 0-3.5 1.1-3.5 2.8 0 3.9 7.2 1.6 7.2 5.4 0 1.7-1.6 2.8-3.7 2.8-1.8 0-3.2-.8-3.8-2.2M12 4v16' };
+const MOODS = [], MO = { why: '', lvl: 0 }, MP = { x: 0, y: 0 };
+for (let i = 0; i < 8; i++) { const d = document.createElement('div'); d.className = 'mood'; d.setAttribute('aria-hidden', 'true'); document.body.appendChild(d); MOODS.push({ el: d, key: '', on: false }); }
+function moods() {
+  let n = 0;
+  if (S && R && !ended && !overview && !designing && !shaping && !decor) {
+    const w = innerWidth, h = innerHeight;
+    for (let lvl = 2; lvl >= 0; lvl--) for (let i = 0; i < S.groups.length && i < 64 && n < MOODS.length; i++) {
+      const g = S.groups[i];
+      if (g.st === 'sched' || g.st === 'gone') continue;
+      const m = moodOf(S, g, cfg, MO);
+      if (!m || m.lvl !== lvl) continue;
+      R.project(g.x, g.y, MP);
+      if (MP.x < 20 || MP.x > w - 20 || MP.y < 110 || MP.y > h - 60) continue;
+      const b = MOODS[n++], key = m.why + lvl;
+      if (b.key !== key) { b.key = key; b.el.innerHTML = MOOD_F[lvl] + (MOOD_I[m.why] ? '<svg class="w" viewBox="0 0 24 24"><path d="' + MOOD_I[m.why] + '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''); }
+      if (!b.on) { b.on = true; b.el.style.display = 'flex'; }
+      b.el.style.transform = 'translate(' + Math.round(MP.x) + 'px,' + Math.round(MP.y) + 'px) translate(-50%,-165%)';
+    }
+  }
+  for (let i = n; i < MOODS.length; i++) if (MOODS[i].on) { MOODS[i].on = false; MOODS[i].el.style.display = 'none'; }
+}
+
 /* ---- input: every action is a command ---- */
 const T = { x: 0, y: 0 };
 const input = createInput($('view'), $('stick'), {
@@ -491,7 +523,7 @@ function frame(now) {
     if (!ended) { hud(false); stand(dt); }
   }
   if (pin && S && Math.hypot(S.player.x - pin.x, S.player.y - pin.y) < 2.4) pin = null;
-  if (R) { DRAW.route = showRoute; DRAW.overview = overview; DRAW.pin = pin; R.draw(S, ctx, ended ? 1 : acc / TICK, now / 1000, ended || pin ? null : goal, DRAW); arrow(); }
+  if (R) { DRAW.route = showRoute; DRAW.overview = overview; DRAW.pin = pin; R.draw(S, ctx, ended ? 1 : acc / TICK, now / 1000, ended || pin ? null : goal, DRAW); arrow(); moods(); }
   /* dynamic resolution: drop a step when frames run long, climb back when they are short */
   frames++; frameMs += dt * 1000;
   if (frames >= 90) {
@@ -530,6 +562,8 @@ function guide() {
       'The orange line at the bottom always says what is next.', 'Most days something comes up. Tap the ! to make the call.', 'After the last group: walk the course and spend. Then end the day.']],
     ['Winning a day', ['Each day has a goal. Beat it to win the day and earn a bonus.', 'Groups lose patience. Keep them moving and they tip.',
       'Rush groups wait less and tip more. Tourists wait longer and spend more.', 'Check everyone in on time and the last group is in by close.']],
+    ['The green fee', ['From day ' + cfg.price.fromDay + ', set tomorrow\'s fee on the day card or at the Pro Shop.', 'A dear round brings fewer groups. They wait less and review harder.', 'A cheap round packs the tee sheet. They tip less.',
+      'Faces pop up over groups. The icon says why.', 'A bell is the counter. A flag is tee 1. An hourglass is a slow group ahead.', 'Grass is a shaggy green. A key is no cart keys. A burger is hungry.']],
     ['Building', ["Stand on a place's pad to open its card. Build, level up or hire there.", 'Every level adds something you can see.',
       'Buy the next hole from its pad. Mow its plot clear and it opens the next morning.', 'With ' + pub.holes + ' holes and ' + pub.stars + ' stars, the Clubhouse card lets you go Public.']],
     ['Semi-Private', ['A Public course with ' + e.tiers.semi.stars + ' stars can go ' + e.tiers.semi.name + ' at the Clubhouse.', 'It opens the back nine. Buy holes 10 to 18 in order.',
@@ -605,6 +639,22 @@ function paintRecords() {
 }
 const TROPHY_HOW = { wins: n => 'Win a day', best: n => n + ' won days in a row', rounds: n => n.toLocaleString('en-US') + ' rounds played', aces: n => n === 1 ? 'An ace' : n + ' aces',
   cash: n => money(n) + ' in a day', stars: n => n + ' stars', days: n => 'Day ' + n, tourneys: n => 'Host a tournament', champs: n => n === 1 ? 'Host The Championship' : 'Host The Championship ' + n + ' times' };
+/* THE GREEN FEE: a slider for tomorrow's fee, on the day card and at the Pro Shop. Each move is a 'price' command, so
+   it is saved and replayed. Tomorrow's tee sheet is booked at it: every number here is read from the sim. */
+const feeOpen = () => !!S && S.no + 1 >= cfg.price.fromDay;
+function feeBox(after) {
+  const list = priceList(S, ctx), now = list.find(x => x.on) || list[cfg.price.std], today = list.find(x => x.step === S.price);
+  const box = document.createElement('div'), h = document.createElement('b'), v = document.createElement('span'), sl = document.createElement('input'), p = document.createElement('p'), ends = document.createElement('div');
+  box.className = 'fee'; h.textContent = "Tomorrow's green fee"; v.className = 'v'; v.textContent = money(now.fee) + ' · ' + now.name;
+  sl.type = 'range'; sl.min = String(list[0].step); sl.max = String(list[list.length - 1].step); sl.step = '1'; sl.value = String(now.step); sl.setAttribute('aria-label', "Tomorrow's green fee");
+  ends.className = 'ends'; { const a = document.createElement('i'), b = document.createElement('i'); a.textContent = money(list[0].fee); b.textContent = money(list[list.length - 1].fee); ends.append(a, b); }
+  p.textContent = (now.book > 1 ? 'About ' + pc0(now.book - 1) + ' more groups. They tip less.' : now.book < 1 ? 'About ' + pc0(1 - now.book) + ' fewer groups. They review harder.' : 'The usual crowd.')
+    + (S.tourney.next === S.no + 1 ? ' Tomorrow is a tournament. This starts the day after.' : '') + (today && today.step !== now.step ? ' Today it is ' + money(today.fee) + '.' : '');
+  sl.addEventListener('change', () => { if (ended) return; command(S, 'price', +sl.value); step(S, ctx); keepDay(); after(); });
+  sl.addEventListener('input', () => { const x = list.find(q => q.step === +sl.value); if (x) v.textContent = money(x.fee) + ' · ' + x.name; });
+  box.append(h, v, sl, ends, p);
+  return box;
+}
 /* YOUR CLUBS: both of them, what the one you are not at is doing, and the way between them. Travel is a command to
    the sim like any other: say it any time in the day, and tomorrow starts at the other club. */
 const owns2 = () => !!(S && (S.hasAway || S.landNew));
@@ -948,11 +998,33 @@ let cardFor = null, standing = null, standT = 0;
 /* A PURCHASE YOU CAN SEE: the card slides down out of the way, the camera goes to what was just added, it rises out
    of the ground, and the card comes back for the next one. The game stays paused the whole time. */
 let peeking = false, peekTimer = 0;
-function peekAt(spot, close) {
+function peekAt(spot, close, built) {
   const el = $('place'); el.classList.add('peek'); peeking = true; lookAt = { x: spot.x, y: spot.y, zoom: 8.5 };
-  clearTimeout(peekTimer);
+  clearTimeout(peekTimer); clearTimeout(backTimer);
+  /* the camera pulls back as the new piece lands, so you see it in its place */
+  if (built) backTimer = setTimeout(() => { if (peeking && lookAt) lookAt = { x: spot.x, y: spot.y, zoom: 12.5 }; }, (built - 0.45) * 1000);
   /* a cleared obstacle leaves nothing to buy there, so its card does not come back */
-  peekTimer = setTimeout(() => { if (close) closeSheet('place'); el.classList.remove('peek'); peeking = false; lookAt = null; }, 1800);
+  peekTimer = setTimeout(() => { if (close) closeSheet('place'); el.classList.remove('peek'); peeking = false; lookAt = null; }, built ? built * 1000 + 750 : 1800);
+}
+/* PAYING YOU CAN WATCH (the owner, 2026-12-09): the purchase is still one tap and already made. This only shows it:
+   bills fly from your cash to the spot, a price tag there counts down to nothing, and then the thing is built (the
+   renderer holds its new pieces that long). Returns how long until it stands, in seconds. */
+const PAY_S = 0.85, PAY = { x: 0, y: 0 };
+let backTimer = 0, payRaf = 0;
+function payShow(spot, cost) {
+  if (!R || CALM || !(cost > 0)) return R ? R.hold(0) : 0;
+  const total = R.hold(PAY_S), tag = $('payTag'), t0 = performance.now(), icon = $('cashPill').querySelector('svg');
+  for (let i = 0; i < 7; i++) setTimeout(() => { if (!R) return; R.project(spot.x, spot.y, PAY); const from = centre(icon, F0); flyEl('bill', from.x, from.y, PAY.x, PAY.y, 0, 430); }, 120 + i * 80);
+  cancelAnimationFrame(payRaf); tag.className = 'on';
+  const tick = now => {
+    const q = Math.max(0, Math.min(1, (now - t0) / (PAY_S * 1000)));   // a frame's own time can be a little before the tap: never count from above the price
+    R.project(spot.x, spot.y, PAY);
+    tag.style.transform = 'translate(' + Math.round(PAY.x) + 'px,' + Math.round(PAY.y) + 'px) translate(-50%,-190%)';
+    tag.textContent = money(Math.round(cost * (1 - q)));
+    if (q < 1) payRaf = requestAnimationFrame(tick); else { tag.className = 'on paid'; setTimeout(() => { tag.className = ''; }, 260); }
+  };
+  payRaf = requestAnimationFrame(tick);
+  return total;
 }
 function paintPlace(pid) {
   const card = placeCard(S, ctx, pid), box = $('placeList'); box.textContent = '';
@@ -978,7 +1050,8 @@ function paintPlace(pid) {
     else {
       b.textContent = it.kind === 'post' ? 'Post' : it.kind === 'cand' ? 'Hire' : it.kind === 'pass' ? 'Send' : it.kind === 'move' ? 'Move' : it.kind === 'fire' ? 'Let go' : it.kind === 'job' ? 'Assign' : it.kind === 'clear' ? 'Clear' : it.kind === 'build' ? 'Build' : it.kind === 'layout' ? (it.locked ? 'Tonight' : 'Rebuild') : it.kind === 'hire' ? 'Hire' : it.kind === 'tier' ? (it.locked ? 'Locked' : 'Step up') : it.kind === 'tourney' || it.kind === 'champ' ? (it.locked ? 'Soon' : 'Book') : it.kind === 'train' ? (it.locked ? 'Learning' : 'Train') : it.kind === 'land' ? 'Buy' : it.kind === 'gm' && !it.level ? 'Hire' : 'Level up'; const c = document.createElement('small'); c.textContent = money(it.cost); b.append(c);
       b.disabled = !it.can;
-      b.addEventListener('click', () => { command(S, 'buy', it.kind, it.id); if (R) R.snapshot(S); step(S, ctx); hud(true); paintPlace(pid); const f = R && R.fresh(); if (f) peekAt(f, it.kind === 'clear'); });
+      b.addEventListener('click', () => { const paid = it.cost, kind = it.kind;   /* what was paid, read before the card is painted again */
+        command(S, 'buy', kind, it.id); if (R) R.snapshot(S); step(S, ctx); hud(true); paintPlace(pid); const f = R && R.fresh(); if (f) peekAt(f, kind === 'clear', kind === 'clear' ? 0 : payShow(f, paid)); });
     }
     box.append(row(it, b, true));
   }
@@ -1004,6 +1077,7 @@ function paintPlace(pid) {
   }
   /* the Pro Shop sells clothes for your golfer: its card opens the wardrobe, where buying works while you stand here */
   if (pid === 'shop') {
+    if (feeOpen()) box.append(feeBox(() => paintPlace(pid)));
     const b = document.createElement('button'); b.type = 'button'; b.className = 'go can'; b.textContent = 'Look';
     b.addEventListener('click', () => { closeSheet('place'); $('menuBtn').click(); $('gear').hidden = false; paintGear(); $('gear').scrollIntoView({ block: 'start' }); });
     box.append(row({ kind: 'clothes', name: 'Clothes for your golfer', done: false }, b, true));
