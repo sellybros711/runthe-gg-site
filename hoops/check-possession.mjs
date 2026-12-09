@@ -24,6 +24,10 @@
  *      its look, teammates who space a drive and cut off the post, a shot on
  *      the move that is a layup or a dunk, a sprint that runs out, and a
  *      dribble move that reads the stick
+ *   11. nobody stands still (the owner's call, 2026-12-09): teammates work
+ *      to get open and make room for you, the weak side trades places,
+ *      defenders off the ball shift their feet, and the next man over
+ *      covers for a helper
  *
  *   node hoops/check-possession.mjs
  */
@@ -340,6 +344,52 @@ section('10. the offense plays like basketball');
   const cR = cross([1, 0]), cL = cross([-1, 0]), hz = cross([0, 0]), spn = cross([0, 1], true);
   ok(cR.as === 'cross' && cL.as === 'cross' && cR.dx > 1.5 && cL.dx < -1.5, `a crossover is a hard step the way the stick points (${cR.dx.toFixed(1)} ft, ${cL.dx.toFixed(1)} ft)`);
   ok(hz.as === 'hesi' && Math.abs(hz.dx) < 0.5 && spn.as === 'spin', `at rest it is a hesitation, into the man a spin (${hz.as}, ${spn.as})`);
+}
+
+section('11. nobody stands still');
+{
+  const sp = (kind, i, pos, look) => Object.assign(spec(kind, 'mo' + i, look), { you: { n: 'You', rt: RT, pos } });
+  /* you hold the ball for three seconds: how far does everyone else travel? */
+  let mateFt = 0, defFt = 0, far = 0, off = 0, ex = 0, n = 0, still = 0;
+  for (let i = 0; i < 60; i++) {
+    const st = P.start(sp(i % 2 ? 'buzzer' : 'clutch', i, 'PG', LOOKS[i % 4]));
+    const path = { m: [0, 0, 0, 0], d: [0, 0, 0, 0, 0] }, last = { m: st.off.slice(1).map((o) => ({ x: o.x, y: o.y })), d: st.def.map((o) => ({ x: o.x, y: o.y })) };
+    for (let t = 0; t < 240 && !st.end; t++) {
+      P.step(st, {});
+      st.off.slice(1).forEach((o, k) => { path.m[k] += Math.hypot(o.x - last.m[k].x, o.y - last.m[k].y); last.m[k] = { x: o.x, y: o.y }; if (Math.abs(o.x) > 25 || o.y < 0 || o.y > 47) off++; });
+      st.def.forEach((o, k) => { path.d[k] += Math.hypot(o.x - last.d[k].x, o.y - last.d[k].y); last.d[k] = { x: o.x, y: o.y }; });
+    }
+    if (st.end) continue;
+    n++;
+    const sk = st.screen.k - 1;
+    path.m.forEach((p, k) => { if (k !== sk) { mateFt += p / 3; if (p < 6) still++; } });
+    path.d.forEach((p, k) => { if (k !== st.on && k !== st.screen.k) { defFt += p / 3; if (p < 2) still++; } });
+    st.off.slice(1).forEach((o, k) => { if (k !== sk && Math.hypot(o.vx, o.vy) < 3 && Math.hypot(o.x - st.home[k].x, o.y - st.home[k].y) > 9) far++; });
+    if (st.events.some((e) => e.kind === 'exchange')) ex++;
+  }
+  console.log(`  four seconds with the ball in your hands: a teammate travels ${(mateFt / n).toFixed(1)} ft, a defender off the ball ${(defFt / n).toFixed(1)} ft`);
+  ok(n >= 50 && still === 0, `no teammate and no defender off the ball stands still (${still} did, over ${n} possessions)`);
+  ok(far === 0 && off === 0, `and nobody settles far off his spot, or leaves the floor (${far} far, ${off} off)`);
+  ok(ex >= n * 0.9, `the weak side wing and corner trade places (${ex} of ${n})`);
+  /* dribble at a teammate and he makes room */
+  let room = 0, tried = 0;
+  for (let i = 0; i < 40; i++) {
+    const st = P.start(sp('buzzer', 'rm' + i, 'PG')), h = st.home[1];
+    for (let t = 0; t < 150 && !st.end; t++) { const y = st.off[0], d = Math.hypot(h.x - y.x, h.y - y.y); P.step(st, d > 6 ? { stick: [(st.home[1].x - y.x) / d, (y.y - st.home[1].y) / d] } : {}); }
+    if (st.end) continue;
+    tried++; if (Math.hypot(st.off[2].x - st.off[0].x, st.off[2].y - st.off[0].y) > 8) room++;
+  }
+  ok(tried >= 25 && room >= tried * 0.9, `a teammate you dribble at makes room (${room} of ${tried})`);
+  /* help the helper */
+  const st = P.start(sp('buzzer', 'hh', 'SG'));
+  for (let t = 0; t < 30; t++) P.step(st, {});
+  st.off[0].x = 0; st.off[0].y = 13; st.hist.length = 0; st.hist.push({ x: 0, y: 13 });
+  st.def[0].x = 0; st.def[0].y = 9;
+  const calm = P.defTargets(st);
+  st.def[0].y = 22;
+  const beat = P.defTargets(st);
+  const movedN = beat.filter((t, k) => k !== 0 && Math.hypot(t.x - calm[k].x, t.y - calm[k].y) > 0.5).length;
+  ok(movedN >= 2, `beaten, one man helps and the next one over sinks to cover for him (${movedN} defenders change their spot)`);
 }
 
 section('9. quick enough for a phone');

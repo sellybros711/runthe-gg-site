@@ -54,6 +54,15 @@
  *     stick: sideways is a crossover, into the man is a spin, at rest is a
  *     hesitation.
  *
+ * NOBODY STANDS STILL (the owner's call, 2026-12-09, after playing the
+ * offense pass: "the players should all move around more naturally on both
+ * sides"). Off the ball a teammate works to get open: a step in and a pop
+ * back out, a shuffle along the arc, room made for you when you dribble at
+ * him, and the weak side wing and corner trade places. A defender off the
+ * ball follows his man a beat late and shifts his feet; when one man helps,
+ * the next one over sinks to cover for him. All of it draws from its own
+ * seeded stream (st.rm), so the play's own draws are what they were.
+ *
  * window.RTF_POSSESSION (and module.exports): KINDS, ROLES, MOVES, roleOf,
  * movesOf, kindOf(card), specOf(C, L, card), start(spec), step(st, input),
  * answerOf(card, st), bots, zoneOf, openOf, passTarget, RIM.
@@ -179,6 +188,10 @@ function start(spec){
     home: S.mates.map(function(p){ return { x: p[0], y: p[1] }; }), slid: [0, 0, 0, 0], drove: false, cutter: 0,
     /* which defender is on you (a switch changes it) */
     on: 0,
+    /* the men off the ball: each teammate's step off his spot (mo), each
+       defender's smoothed target and shuffle (dtg, dj), and their own stream */
+    rm: rngOf(spec.seed + ':motion'), mo: [0, 1, 2, 3].map(function(k){ return { next: 0.2 + k * 0.23, ph: k % 2, ox: 0, oy: 0 }; }),
+    dtg: [null, null, null, null, null], dj: [0, 1, 2, 3, 4].map(function(k){ return { next: 0.3 + k * 0.17, x: 0, y: 0 }; }), swapped: false, swapAt: 0,
     /* how you move: speed and handle off your ratings */
     vmax: 13 + ((rt.ath || 60) - 60) * 0.12, handle: ((rt.pla || 60) + (rt.ath || 60)) / 2,
     /* a big's strength on the block, his finish, and his read */
@@ -195,6 +208,7 @@ function start(spec){
     st.def.push(man(g.x, g.y, 'def', i));
   }
   if (S.run) st.off[0].vy = -12;
+  st.swapAt = 1.8 + st.rm() * 1.4;
   /* the ball screen: the screener, the side he sets it on, and where he is in it */
   if (S.screen && role !== 'big') st.screen = { k: S.screen, side: st.rng() < 0.5 ? -1 : 1, phase: 'come', t: 0, at: 0, used: false, pos: null, hang: 0 };
   return st;
@@ -233,6 +247,12 @@ function defTargets(st){
     /* the screener's man shows on a screen he is not dropping or switching: a step out at you, then back */
     if (sc && j === sc.k && j !== on && look !== 'drop' && sc.phase === 'set' && st.ball.at === 0 && j !== helper) tg = { x: tg.x + (you.x - tg.x) * 0.3, y: tg.y + (you.y - tg.y) * 0.3 };
     T.push(tg);
+  }
+  /* help the helper: the next man over sinks toward the man the helper left */
+  if (helper >= 0) {
+    var hm = (helper === 0 && on !== 0) ? on : helper, left = st.off[hm], kk = -1, kd = 1e9;
+    for (var q = 0; q < 5; q++) { if (q === on || q === helper) continue; var qd = dist(st.def[q], left); if (qd < kd) { kd = qd; kk = q; } }
+    if (kk >= 0) { var gs = guardSpot(left, 4); T[kk] = { x: T[kk].x + (gs.x - T[kk].x) * 0.4, y: T[kk].y + (gs.y - T[kk].y) * 0.4 }; }
   }
   return T;
 }
@@ -352,7 +372,17 @@ function step(st, input){
     var spd = 13 * (1 + st.dq * 0.1) * (i === st.on ? (st.on !== 0 ? 0.92 : 1.02) : 0.95);
     var hung = scr && scr.phase === 'set' && i === st.on && i !== scr.k && scr.hang < (st.spec.look === 'chase' ? 0.25 : 0.6) && dist(d, st.off[scr.k]) < 3.4;
     if (hung) { scr.hang += DT; spd *= 0.35; }
-    moveToward(d, T[i], spd, 38);
+    /* off the ball he follows a beat late and never quite stands still */
+    var tgI = T[i];
+    /* (a man chasing a cutter or a roller has no time for that: he runs with him) */
+    var hk = (st.on !== 0 && i === 0) ? st.on : i, hisMan = st.off[hk], going = (scr && hk === scr.k) || hk === st.cutter || Math.hypot(hisMan.vx, hisMan.vy) > 8;
+    if (i !== st.on && st.ball.at === 0 && !st.set.run && !going) {
+      var pv = st.dtg[i] || tgI, jj = st.dj[i];
+      pv = st.dtg[i] = { x: pv.x + (tgI.x - pv.x) * 0.14, y: pv.y + (tgI.y - pv.y) * 0.14 };
+      if (st.t >= jj.next) { jj.next = st.t + 0.5 + st.rm() * 0.8; jj.x = (st.rm() * 2 - 1) * 0.7; jj.y = (st.rm() * 2 - 1) * 0.7; }
+      tgI = { x: pv.x + jj.x, y: pv.y + jj.y };
+    } else st.dtg[i] = null;
+    moveToward(d, tgI, spd, 38);
   }
   /* nobody runs through a set screen: the man on you goes around it */
   if (scr && scr.phase === 'set' && st.on !== scr.k && scr.hang < (st.spec.look === 'chase' ? 0.25 : 0.6)) {
@@ -509,7 +539,7 @@ function matesMove(st){
     }
     if (st.tick % 8 === 0 && st.t > 0.6) for (j = 1; j < 5; j++) {
       h = st.home[j - 1]; o = st.off[j];
-      if ((sc && j === sc.k) || j === st.cutter || st.slid[j - 1] >= 2 || dist(h, RIM) < 16 || dist(o, h) > 2) continue;
+      if ((sc && j === sc.k) || j === st.cutter || st.slid[j - 1] >= 2 || dist(h, RIM) < 16 || dist(o, h) > 6) continue;
       var s0 = laneSafe(st, j);
       if (s0 > 0.8) continue;
       var ox = o.x, oy = o.y, bestH = null, bs = s0 + 0.12;
@@ -518,18 +548,55 @@ function matesMove(st){
         cx = clamp(cx, -23, 23); cy = clamp(cy, 3, 44);
         o.x = cx; o.y = cy;
         var v = laneSafe(st, j);
-        if (v > bs) { bs = v; bestH = { x: cx, y: cy }; }
+        if (v > bs && slotFree(st, j, { x: cx, y: cy })) { bs = v; bestH = { x: cx, y: cy }; }
       }
       o.x = ox; o.y = oy;
       if (bestH) { st.home[j - 1] = bestH; st.slid[j - 1]++; }
     }
   }
+  /* the weak side trades places: the wing sinks to the corner and the corner lifts */
+  if (!S.run && mine && !st.swapped && st.t > st.swapAt) {
+    /* (the far side first; the near side if you are not over there) */
+    var ws = you.x >= 0 ? -1 : 1, wing = 0, corner = 0;
+    for (var tryS = 0; tryS < 2 && !(wing && corner); tryS++) {
+      if (tryS) { ws = -ws; if (you.x * ws > 6) break; }
+      wing = 0; corner = 0;
+      for (j = 1; j < 5; j++) {
+        h = st.home[j - 1];
+        if ((sc && j === sc.k) || j === st.cutter) continue;
+        if (h.x * ws <= 8) continue;
+        if (!wing) wing = j; else corner = j;
+      }
+      /* the higher man is the wing, and they have to be two different spots */
+      if (wing && corner) {
+        if (st.home[corner - 1].y > st.home[wing - 1].y) { var sw2 = wing; wing = corner; corner = sw2; }
+        if (st.home[wing - 1].y - st.home[corner - 1].y < 5) { wing = 0; corner = 0; }
+      }
+    }
+    if (wing && corner) { var hw = st.home[wing - 1]; st.home[wing - 1] = st.home[corner - 1]; st.home[corner - 1] = hw; st.swapped = true; st.events.push({ t: st.t, kind: 'exchange' }); }
+  }
   for (j = 1; j < 5; j++) {
     o = st.off[j]; h = st.home[j - 1];
     if (sc && j === sc.k && sc.phase === 'set' && mine) { o.vx = 0; o.vy = 0; continue; }
-    var tgt = { x: h.x, y: S.run ? Math.max(14, h.y - st.t * 8) : h.y };
-    if (st.ball.at === j && st.catchAt != null && st.t - st.catchAt > 0.45 && openOf(st, o) < 0) tgt = { x: o.x * 0.7, y: Math.max(6, o.y - 8) };
-    moveToward(o, tgt, (sc && j === sc.k) || j === st.cutter ? 14 : 12, 35);
+    var tgt = { x: h.x, y: S.run ? Math.max(14, h.y - st.t * 8) : h.y }, jog = false;
+    if (!S.run && !(sc && j === sc.k && sc.phase === 'come')) {
+      /* working to get open: a step in and a pop back out, a shuffle along the arc */
+      var mo = st.mo[j - 1], out = dist(h, RIM) > 14;
+      if (st.t >= mo.next && !(st.ball.fly && st.ball.fly.to === j)) {
+        mo.ph = 1 - mo.ph; mo.next = st.t + 0.7 + st.rm() * 1.1;
+        var hx = RIM.x - h.x, hy = RIM.y - h.y, hn = Math.hypot(hx, hy) || 1, ain = out ? (mo.ph ? 2.5 + st.rm() * 1.5 : -0.5) : 0, bs2 = (st.rm() * 2 - 1) * (out ? 2 : 1.6);
+        hx /= hn; hy /= hn;
+        mo.ox = hx * ain - hy * bs2; mo.oy = hy * ain + hx * bs2;
+      }
+      jog = dist(o, h) < 5;
+      tgt.x += mo.ox; tgt.y += mo.oy;
+      /* and room for you when you dribble at him */
+      var dy2 = dist(you, tgt);
+      if (mine && dy2 < 11 && dy2 > 0.1 && j !== st.cutter && !(sc && j === sc.k)) { tgt.x += (tgt.x - you.x) / dy2 * (11 - dy2) * 0.7; tgt.y += (tgt.y - you.y) / dy2 * (11 - dy2) * 0.7; }
+      tgt.x = clamp(tgt.x, -23.5, 23.5); tgt.y = clamp(tgt.y, 2, 45);
+    }
+    if (st.ball.at === j && st.catchAt != null && st.t - st.catchAt > 0.45 && openOf(st, o) < 0) { tgt = { x: o.x * 0.7, y: Math.max(6, o.y - 8) }; jog = false; }
+    moveToward(o, tgt, (sc && j === sc.k) || j === st.cutter ? 14 : jog ? 7 : 12, 35);
   }
 }
 
@@ -699,7 +766,7 @@ function play(spec, bot, cap){
   return st;
 }
 
-var api = { nearestFront: nearestFront, lanes: lanes, laneSafe: laneSafe, passTarget: passTarget, ROLES: ROLES, MOVES: MOVES, roleOf: roleOf, movesOf: movesOf, KINDS: KINDS, kindOf: kindOf, specOf: specOf, start: start, step: step, answerOf: answerOf, bots: bots, play: play, zoneOf: zoneOf, openOf: openOf, RIM: RIM, DT: DT };
+var api = { defTargets: defTargets, nearestFront: nearestFront, lanes: lanes, laneSafe: laneSafe, passTarget: passTarget, ROLES: ROLES, MOVES: MOVES, roleOf: roleOf, movesOf: movesOf, KINDS: KINDS, kindOf: kindOf, specOf: specOf, start: start, step: step, answerOf: answerOf, bots: bots, play: play, zoneOf: zoneOf, openOf: openOf, RIM: RIM, DT: DT };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (root) root.RTF_POSSESSION = api;
 })(typeof window !== 'undefined' ? window : null);

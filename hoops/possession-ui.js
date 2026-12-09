@@ -615,16 +615,26 @@ function play(host, o){
   /* ── the animation of everyone, from the sim's state ── */
   function animate(dt){
     var all = [['off', st.off], ['def', st.def]];
+    /* where the ball is, for everyone's eyes */
+    var bk = st.ball.at != null ? st.ball.at : st.ball.fly ? st.ball.fly.to : 0, bx = (st.off[bk] || st.off[0]).x;
     all.forEach(function(p){
       p[1].forEach(function(m, i){
         var a = anim[p[0]][i], sp = hyp(m.vx || 0, m.vy || 0);
         if (phase === 'play' || phase === 'ready') a.ph += dt * (sp > 1 ? 1.6 + sp * 0.18 : 0.9);
+        else if (crashing()) a.ph += dt * 2.6;
+        /* A man off the ball watches it. A defender slides with his chest to
+           the ball until he has to turn and run; a teammate jogging to a spot
+           keeps his eyes on you. Only a man at a run faces where he is going. */
+        var watch = !(p[0] === 'off' && i === bk) && (p[0] === 'def' ? sp < 9 : sp < 5);
         if (p[0] === 'off' && i === 0 && st.move && st.move.id === 'drop') a.flip = Math.floor(st.move.t / 0.09) % 2 === 0;
+        else if (watch) { if (Math.abs(bx - m.x) > 1.5) a.flip = p[0] === 'off' ? bx < m.x : bx > m.x; }
         else if (Math.abs(m.vx || 0) > 1.2) a.flip = p[0] === 'off' ? m.vx < 0 : m.vx > 0;
         a.sp = phase === 'play' ? sp : 0;
       });
     });
   }
+  /* a shot is up: for a beat everybody goes to the glass */
+  function crashing(){ return !!(out && out.e.kind === 'shot' && (phase === 'result' || phase === 'end') && resT < 0.9); }
   function poseOf(side, i){
     var a = anim[side][i], m = side === 'off' ? st.off[i] : st.def[i];
     var walk = 'walk' + (Math.floor(a.ph * 2) % 4);
@@ -656,6 +666,7 @@ function play(host, o){
         if (i === 0) return 'dribble' + (Math.floor(IN.dribble * 4) % 4);
         return 'ball';
       }
+      if (crashing() && i !== out.shooter) return walk;
       return a.sp > 1 ? walk : 'stand';
     }
     if (out && out.shooter >= 0 && phase !== 'play' && i === closest(st.off[out.shooter]) && resT < out.fly) return resT < 0.15 ? 'block1' : 'block2';
@@ -664,6 +675,7 @@ function play(host, o){
     /* a man who bit: off his feet on a fake, off balance on a cross */
     if (m.air > 0) return 'block2';
     if (m.bite > 0) return 'sad2';
+    if (crashing()) return walk;
     return a.sp > 1.5 ? walk : 'block0';
   }
   function closest(m){ var b = 0, bd = 1e9; for (var i = 0; i < 5; i++) { var d = hyp(st.def[i].x - m.x, st.def[i].y - m.y); if (d < bd) { bd = d; b = i; } } return b; }
@@ -679,10 +691,18 @@ function play(host, o){
         else jump = Math.max(0, 2.2 * (1 - resT / 0.4)) * out.rise;
       }
       if (side === 'def' && out.thief === i) { var t = Math.max(0, resT - 0.3); y = Math.min(52, m.y + t * 13); }
+      /* the shot is up: everyone but the shooter takes a few steps to the glass,
+         the defense a little farther (they box out), the men out deep less */
+      if (out.e.kind === 'shot' && !(side === 'off' && i === out.shooter) && !REDUCED) {
+        var cr = hyp(P.RIM.x - m.x, P.RIM.y - m.y), ca = Math.min(side === 'def' ? 3 : 2.4, Math.max(0, cr - 5)) * clamp(resT / 0.9, 0, 1) * (cr > 20 ? 0.4 : 1);
+        if (cr > 0.1) { x += (P.RIM.x - m.x) / cr * ca; y += (P.RIM.y - m.y) / cr * ca; }
+      }
     } else if (side === 'off' && i === 0 && IN.holding && st.gather) jump = IN.pos < 0.45 ? 0 : Math.sin(Math.min(1, (IN.pos - 0.45) / 0.55) * Math.PI / 2) * 2.4;
     else if (side === 'off' && i === 0 && IN.holding) jump = Math.sin(Math.min(1, IN.pos) * Math.PI / 2) * 2.2;
     else if (side === 'off' && i === 0 && st.move && st.move.id === 'stepback') jump = Math.sin(clamp(st.move.t / st.move.dur, 0, 1) * Math.PI) * 0.8;
     else if (side === 'def' && m.air > 0) jump = Math.sin(clamp((0.75 - m.air) / 0.75, 0, 1) * Math.PI) * 2.4;
+    /* a defender in his stance is on the balls of his feet */
+    else if (side === 'def' && phase === 'play' && !REDUCED && !(m.bite > 0)) jump = Math.abs(Math.sin(anim.def[i].ph * 2.4 + i * 1.3)) * 0.16;
     return { x: x, y: y, jump: jump };
   }
 
