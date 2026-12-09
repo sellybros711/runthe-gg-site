@@ -2435,8 +2435,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "77",
-      "sha": "3e3ac673080d0b29"
+      "v": "81",
+      "sha": "92e0595f2c5079f2"
     }
   },
   "baseball/how-to-play.html": {
@@ -3799,8 +3799,8 @@
       "sha": "4482f585cacc24cf"
     },
     "snap.js": {
-      "v": "31",
-      "sha": "785406edb061aba2"
+      "v": "35",
+      "sha": "8868a7f2a96f025d"
     },
     "sim.js": {
       "v": "35",
@@ -3819,8 +3819,8 @@
       "sha": "c9bfee65a5cea9bc"
     },
     "render.js": {
-      "v": "57",
-      "sha": "e4ed7df6d8dc46fc"
+      "v": "61",
+      "sha": "94a9b1f0a43f7569"
     },
     "sound.js": {
       "v": "2",
@@ -3967,12 +3967,12 @@
       "sha": "bbc407f1413ead74"
     },
     "room.js": {
-      "v": "21",
-      "sha": "4007c0adf6d8cb68"
+      "v": "25",
+      "sha": "73abb4bd86d92a64"
     },
     "render.js": {
-      "v": "57",
-      "sha": "e4ed7df6d8dc46fc"
+      "v": "61",
+      "sha": "94a9b1f0a43f7569"
     }
   },
   "bar/sim.js": {
@@ -3999,16 +3999,16 @@
   },
   "bar/render.js": {
     "room.js": {
-      "v": "21",
-      "sha": "4007c0adf6d8cb68"
+      "v": "25",
+      "sha": "73abb4bd86d92a64"
     },
     "people.js": {
       "v": "21",
       "sha": "69b4223623e68ca8"
     },
     "pov.js": {
-      "v": "43",
-      "sha": "540002b14f487931"
+      "v": "47",
+      "sha": "f8012e31e5794169"
     },
     "bottles.js": {
       "v": "1",
@@ -4027,8 +4027,8 @@
       "sha": "1330707acf44f8de"
     },
     "street.js": {
-      "v": "1",
-      "sha": "291576368d40133b"
+      "v": "5",
+      "sha": "96c3277667b97ee5"
     }
   },
   "course/map.js": {
@@ -4155,8 +4155,8 @@
   },
   "bar/pov.js": {
     "room.js": {
-      "v": "21",
-      "sha": "4007c0adf6d8cb68"
+      "v": "25",
+      "sha": "73abb4bd86d92a64"
     },
     "look.js": {
       "v": "3",
@@ -4173,8 +4173,12 @@
   },
   "bar/street.js": {
     "room.js": {
-      "v": "21",
-      "sha": "4007c0adf6d8cb68"
+      "v": "25",
+      "sha": "73abb4bd86d92a64"
+    },
+    "look.js": {
+      "v": "3",
+      "sha": "bbc407f1413ead74"
     }
   },
   "shut-the-door/3d/park.js": {

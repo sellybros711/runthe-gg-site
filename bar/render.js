@@ -14,14 +14,14 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=21';
+import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=25';
 import { createPeople } from './people.js?v=21';
-import { createPov } from './pov.js?v=43';
+import { createPov } from './pov.js?v=47';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=3';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=16';
 import { ingTarget, traySize } from './sim.js?v=35';
-import { buildStreet, seasonOf } from './street.js?v=1';
+import { buildStreet, seasonOf } from './street.js?v=5';
 
 const TAU = Math.PI * 2;
 export const C = {
@@ -364,7 +364,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
      the east wall face away from it, so they are not drawn and the room is open like a model. A room that fits is shown
      whole. One that does not (an upright phone, the shop next door) is shown at a size where people still read, and the
      camera follows you; a drag looks around. */
-  const ISO_PITCH = 35 * Math.PI / 180, ISO_FOV = 12, MIN_PX = 34;   // MIN_PX: a metre of floor is never drawn smaller than this
+  const ISO_PITCH = 45 * Math.PI / 180, ISO_FOV = 12, MIN_PX = 44;   // MIN_PX: a metre of floor is never drawn smaller than this
   let yaw = Math.PI / 4, yawTo = Math.PI / 4;
   let D = 90, follow = false, roomMinX = -0.3, roomMaxX = 8.3;
   let side = false;   // a landscape screen: the page lays the HUD out for it; the camera is the same one
@@ -536,7 +536,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     stockBottles(S); boughtGlasses(S);
     /* THE STREET OUTSIDE: built for this room's width and this season, and built again when either changes */
     { const sn = seasonOf(cfg, S.no), sk = sn + '|' + roomMaxX;
-      if (sk !== streetKey && map) { streetKey = sk; if (street) { world.remove(street.group); street.dispose(); } street = buildStreet(map, sn, roomMaxX); world.add(street.group); }
+      if (sk !== streetKey && map) { streetKey = sk; if (street) { world.remove(street.group); street.dispose(); } street = buildStreet(map, sn, roomMaxX); world.add(street.group); lit = true; }
       if (street) street.update(time); }
     const P = S.player;
     ng = 0; nt = 0; nb = 0; nc = 0; people.begin();
@@ -624,8 +624,9 @@ export function createRenderer(canvas, { cfg, upgrades }) {
 
     /* the room's moving light */
     const open = mv ? !!mv.lit : S.phase === 'service' || S.phase === 'last';
-    const o = open ? 0.95 + Math.sin(time * 40) * 0.03 : 0.12;
-    room.openSign.material.opacity += (o - room.openSign.material.opacity) * Math.min(1, frameDt * 6); room.openGlow.material.opacity = (room.openSign.material.opacity - 0.12) * 0.6;
+    const o = open ? 0.95 + Math.sin(time * 40) * 0.03 : 0;
+    for (const G of room.facing) G.rotation.y = yaw;
+    { const tubes = room.openSign.children, m0 = tubes[0].material; m0.opacity += (o - m0.opacity) * Math.min(1, frameDt * 6); for (const t of tubes) t.material.opacity = m0.opacity; room.openGlow.material.opacity = m0.opacity * 0.1; }
     room.neon.material.opacity = 0.92 + (Math.sin(time * 31) > 0.97 ? -0.4 : 0);
     if (room.rainbow) room.neonLight.color.setHSL((time * 0.1) % 1, 0.9, 0.6);
     for (const w of room.wins) { const ph = (time * 0.13 + w.y * 0.17) % 1; w.sweep.material.opacity = ph < 0.12 ? Math.sin(ph / 0.12 * Math.PI) * 0.7 : 0; w.sweep.position.z = Zof(w.y) + (ph / 0.12 - 0.5) * 2; }

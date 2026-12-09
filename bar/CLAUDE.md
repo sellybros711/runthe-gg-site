@@ -122,14 +122,18 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   front wall and the east wall face away and are not drawn. Do not bring back a second view for landscape. A room that
   fits is shown whole; otherwise a metre of floor is never smaller than `MIN_PX` and the camera follows you. Decorate
   steps round to the south-west corner so the east wall can be dressed (`front`). The opening's shots and the swoop into
-  a pour keep a normal lens. A landscape screen still gets its own HUD layout (the owner, 2026-12-07: "a full screen
+  a pour keep a normal lens. It looks down from 45 degrees (`ISO_PITCH`; the owner, 2026-12-09: "the camera feels a little too low to
+  the ground"). A landscape screen still gets its own HUD layout (the owner, 2026-12-07: "a full screen
   desktop feel"). Every screen must work at 844x390 as well as 390x844 and 1440x900.
 - **The pub sits on a street, and the street is small** (the owner, 2026-12-09: "sitting on an actual street with people
   walking and cars driving by and other establishments around you that you can pan and see around your bar ... the world
   around the bar can change with the seasons", then "let's make sure the focus is on the bar and the scenery doesn't take
   up too much"). `street.js` draws a thin ring: your sidewalk and a road along the front, shops next door, flats behind,
   green across the road and past the east wall. It is scenery only: no state, no command, nothing the sim reads. Nothing
-  tall stands between the camera and the room. It is painted flat in night colours and kept to a handful of draw calls.
+  tall stands between the camera and the room. It gets the room's own treatment (the owner, 2026-12-09: "the scenery needs to have the exact same design treatment as the
+  bar"): walls in the pub's bricks through `canvasTex` (`paintWall`), everything else in `pixelSurface`, cars in lacquer,
+  warm lamps that leave pools of light. Its one pixel light map (`SKY`) is the night's fill: never light the street with a
+  scene light, which would wash the room too. The ground runs past what a drag can reach, so no void shows.
   The season follows the night number (`seasonOf`, a season every `season.nights`) and only changes how it is dressed. A
   drag looks `SEE_STREET` metres past the room and no further.
 - **One button a station, and you pick what to pour** (the owner, 2026-12-07: "Instead of each drink having a button, each
@@ -197,6 +201,10 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
 - **A little more pub, not a theme** (the owner, 2026-12-03: "I don't want to go full pub theme, but I want it to
   have a little bit more of a pub feel"). A new pub starts with warm amber neon and the old plank floor, and its
   name hangs on a painted sign by the door. It still reads as a dive at the start (the crowd is tuned on that).
+- **The signs face you and can be read** (the owner, 2026-12-09: "The name gets cut off on the bar sign and I want the open
+  sign to look like a true open sign"). The name board breaks a long name into two lines and shrinks the letters to fit
+  inside its border. OPEN is a neon sign: a black board, red letters, a blue tube round it, cold and grey when shut. Both
+  hang in groups the renderer turns to the camera and tips back (`room.facing`). Do not hang a sign square to a wall again.
 - **The opening** (the owner, 2026-12-03): a short movie before the very first night (you grew up in the bar,
   Uncle Ray hands it to you). It is story, not a guide: once per device, Skip always there, the night waits
   under it, a bar further on never shows it. Its script is `config.js` `story.opening`; main.js stages it.

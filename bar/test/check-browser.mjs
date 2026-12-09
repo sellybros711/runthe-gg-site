@@ -120,6 +120,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
         return (same || moving) && r.width > 0 && !!hit && (hit === e || e.contains(hit));
       }, [sel, !!moving], { timeout: 15000, polling: 100 });
       const r = await b.boundingBox();
+      if (!r) { await page.waitForTimeout(200); continue; }   // the page drew it again between the wait and the tap: go round
       if (vp.hasTouch) await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); else await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
       if (!done) return;
       const took = await page.waitForFunction(done, arg, { timeout: 8000, polling: 50 }).then(() => true, () => false);
@@ -229,12 +230,14 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.evaluate(() => { const P = window.__bar.state().player; window.__at = [P.at, P.pouring]; P.at = null; P.pouring = false; });
   await page.waitForFunction(() => window.__bar.pov() === 0, null, { timeout: 8000, polling: 50 }).catch(() => {});
   /* THE LINE AT THE DOOR: with the clock still stopped, a party waiting shows on the chalk chip and is drawn without an error */
+  /* a real party can already be waiting there: the chip counts them too */
+  const queued = await page.evaluate(() => window.__bar.state().line.reduce((n, g) => n + (g.n || 1), 0));
   await page.evaluate(() => { window.__bar.state().line.push({ id: 99999, kind: 'party', n: 3, t: 30, look: 7, x: 4.9, y: 0.6, face: -1, path: [] }); });
   await page.waitForTimeout(250);
   const door = await page.evaluate(() => { const c = document.getElementById('lineChip'), r = c.getBoundingClientRect(); const out = { text: c.textContent, shown: r.width > 0 && r.right <= innerWidth && r.left >= 0 }; window.__bar.state().line.pop(); return out; });
-  ok(door.text === '3 at the door' && door.shown, name + ': a party in line is not on the chalk chip (' + JSON.stringify(door) + ')');
+  ok(door.text === (queued + 3) + ' at the door' && door.shown, name + ': a party in line is not on the chalk chip (' + JSON.stringify(door) + ')');
   await page.waitForTimeout(250);
-  ok(await page.evaluate(() => getComputedStyle(document.getElementById('lineChip')).display === 'none'), name + ': the door chip stayed up with nobody waiting');
+  ok(await page.evaluate(() => (getComputedStyle(document.getElementById('lineChip')).display === 'none') === !window.__bar.state().line.length), name + ': the door chip stayed up with nobody waiting');
   /* CASH ON THE TABLE: with the clock still stopped, money left at a messy seat shows as the sum on its Clear chip, in gold,
      and no guest ever shows a tab to close */
   /* MOOD FACES: a waiting guest's bubble (or their table's chip) carries a face, and a guest out of patience shows the fuming one.
