@@ -503,8 +503,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.waitForFunction(() => !window.__bar.state().fight, null, { timeout: 5000 }).catch(() => {});
   ok(await page.evaluate(() => !window.__bar.state().fight && window.__bar.state().fightsWon === 1 && window.__bar.state().lawsuit === 0), name + ': walking them out did not end the fight cleanly');
   /* a drink for you, and a few more: the room blurs */
-  for (let i = 0; i < 3; i++) { await tap('#meBtn'); await page.waitForTimeout(150); }
-  await page.waitForTimeout(800);
+  /* each tap is waited on, and the blur is waited for: a slow runner draws it late */
+  for (let i = 0; i < 3; i++) { await tap('#meBtn', (n) => window.__bar.state().myDrinks >= n, i + 1); await page.waitForTimeout(150); }
+  await page.waitForFunction(() => /blur/.test(document.getElementById('view').style.filter), null, { timeout: 10000, polling: 100 }).catch(() => {});
   ok(await page.evaluate(() => window.__bar.state().myDrinks === 3 && /blur/.test(document.getElementById('view').style.filter)), name + ': three drinks of your own did not blur the room');
 
   /* the menu's sound switch */
