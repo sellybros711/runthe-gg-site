@@ -423,7 +423,7 @@ test('your pour is your tip: a perfect pour tips more than a sloppy one, and a s
 });
 
 /* ---------------------------------------------------------------- trouble */
-import { fightMarker } from '../sim.js';
+import { fightMarker, lineSpot } from '../sim.js';
 function troubleNight(seed, hires) {
   const bar = newBar(CONFIG, seed); bar.night = 4; if (hires) bar.hires = hires;
   const { ctx, S } = night(bar);
@@ -459,6 +459,7 @@ test('trouble left alone boils over into a brawl that costs money and customers'
 test('a brawl needs somebody to brawl with: alone, trouble storms out', () => {
   const { ctx, S, p } = troubleNight(32);
   for (const q of S.patrons.slice()) if (q !== p) { if (q.seat >= 0) S.seats[q.seat] = 0; S.patrons.splice(S.patrons.indexOf(q), 1); }
+  S.line.length = 0; /* and nobody waiting at the door to take the empty seats */
   p.t = 0.05; step(S, ctx); step(S, ctx);
   assert.equal(S.brawls, 0, 'a brawl with one person in the bar');
   assert.ok(p.seat < 0, 'the troublemaker is still sitting there');
@@ -1101,4 +1102,65 @@ test('parties are spaced at the door', () => {
     }
     assert.ok(A[A.length - 1].at <= CONFIG.night.serviceS, 'a party was pushed past last call');
   }
+});
+
+/* a full bar with one party walking in, so a test can say what the door does */
+function fullBar(seed, parties = [['regular', 2]]) {
+  const bar = newBar(CONFIG, seed); bar.night = 2;
+  const { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.phase === 'service');
+  S.patrons.length = 0; S.arrivals.length = 0; S.moments.length = 0;
+  for (let i = 0; i < S.seats.length; i++) S.seats[i] = -1;
+  for (const [kind, n] of parties) S.arrivals.push({ at: S.t, kind, n });
+  return { ctx, S };
+}
+
+test('the line at the door: no seats means they wait, and they sit when seats open', () => {
+  const { ctx, S } = fullBar(61);
+  step(S, ctx);
+  assert.equal(S.line.length, 1, 'the party did not queue');
+  assert.equal(S.turned, 0, 'a party that is waiting was counted as turned away');
+  assert.equal(S.patrons.length, 0);
+  run(S, ctx, CONFIG.tickHz * 6, () => false);
+  const e = S.line[0], [sx, sy] = lineSpot(ctx.map, 0);
+  assert.ok(Math.abs(e.x - sx) < 0.02 && Math.abs(e.y - sy) < 0.02, 'the first in line is at ' + e.x.toFixed(2) + ', ' + e.y.toFixed(2));
+  /* one seat is not enough for two */
+  S.seats[1] = 0; step(S, ctx);
+  assert.equal(S.line.length, 1, 'half the party sat down');
+  S.seats[2] = 0; step(S, ctx);
+  assert.equal(S.line.length, 0, 'two seats opened and the line did not move');
+  assert.deepEqual(S.patrons.map(p => p.seat).sort(), [1, 2], 'they sat somewhere else');
+  assert.ok(S.patrons.some(p => Math.abs(p.x - sx) < 0.5 && Math.abs(p.y - sy) < 0.5), 'the one who held the place walks from the line');
+  assert.equal(S.turned, 0);
+});
+
+test('the line at the door: they give up after the wait, and a full line turns the next party away', () => {
+  const D = CONFIG.door;
+  const { ctx, S } = fullBar(62);
+  step(S, ctx);
+  run(S, ctx, CONFIG.tickHz * (D.waitS - 1), () => false);
+  assert.equal(S.line.length, 1, 'they left before the wait was up');
+  run(S, ctx, CONFIG.tickHz * 2, () => false);
+  assert.equal(S.line.length, 0, 'they are still waiting');
+  assert.equal(S.turned, 2);
+
+  const many = []; for (let i = 0; i <= D.lineMax; i++) many.push(['regular', 1]);
+  const B = fullBar(63, many);
+  step(B.S, B.ctx);
+  assert.equal(B.S.line.length, D.lineMax);
+  assert.equal(B.S.turned, 1, 'the party past the end of the line was not turned away');
+  /* nobody stands on anybody */
+  run(B.S, B.ctx, CONFIG.tickHz * 8, () => false);
+  const xs = B.S.line.map(e => e.x);
+  for (let i = 1; i < xs.length; i++) assert.ok(xs[i - 1] - xs[i] > 0.4, 'two in line are ' + (xs[i - 1] - xs[i]).toFixed(2) + ' apart');
+});
+
+test('the line at the door: last call sends the line home', () => {
+  const { ctx, S } = fullBar(64, [['regular', 2], ['party', 3]]);
+  step(S, ctx);
+  assert.equal(S.line.length, 2);
+  S.t = S.serviceS; step(S, ctx);
+  assert.equal(S.phase, 'last');
+  assert.equal(S.line.length, 0);
+  assert.equal(S.turned, 5);
 });

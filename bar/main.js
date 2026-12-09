@@ -12,14 +12,14 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=30';
+import { CONFIG, GAME } from './config.js?v=31';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=16';
-import { createSnap } from './snap.js?v=24';
-import { newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood } from './sim.js?v=32';
+import { createSnap } from './snap.js?v=25';
+import { newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, tabPatienceOf, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood } from './sim.js?v=33';
 import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
-import { makeBot } from './bot.js?v=30';
-import { createStore } from './store.js?v=24';
-import { createRenderer, wearOpts } from './render.js?v=50';
+import { makeBot } from './bot.js?v=31';
+import { createStore } from './store.js?v=25';
+import { createRenderer, wearOpts } from './render.js?v=51';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -431,6 +431,9 @@ function drawHud() {
   const evc = $('eventChip'); const evOn = !!S.event && S.phase !== 'after' && S.phase !== 'closed';
   evc.style.display = evOn ? '' : 'none'; if (evOn) evc.textContent = CONFIG.events[S.event].name;
   $('nightLabel').classList.toggle('hh', hh);
+  /* the line at the door: how many people are waiting on a seat */
+  const lc = $('lineChip'), waiting = S.line.reduce((n, e) => n + e.n, 0);
+  lc.style.display = waiting ? '' : 'none'; if (waiting && lc.dataset.n !== '' + waiting) { lc.dataset.n = waiting; lc.textContent = waiting + ' at the door'; }
   const after = S.phase === 'after';
   const take = Math.round(S.take);
   $('goalLabel').textContent = after ? 'Cash' : 'Goal';

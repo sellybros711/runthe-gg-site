@@ -516,7 +516,7 @@ body.after #endNight{display:block}
 /* under the plaques, the pub's CHALKBOARDS: tonight's event, happy hour, and the cheers */
 #chips{position:fixed;left:10px;top:calc(var(--st) + 70px);z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:calc(100% - 90px);font-family:Figtree,system-ui,sans-serif}
 .chalk{background:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.07),transparent 60%),linear-gradient(180deg,#2e3d37,#1e2925);box-shadow:inset 0 0 0 3px #7c5232,inset 0 0 0 4px rgba(0,0,0,.45),0 4px 10px rgba(0,0,0,.45);border-radius:7px;color:#f6f1e4}
-#eventChip,#hhChip{padding:6px 10px;font:900 10.5px Figtree,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em}
+#eventChip,#hhChip,#lineChip{padding:6px 10px;font:900 10.5px Figtree,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em}
 #hhChip{color:#ffe08a}
 #banner{position:fixed;left:50%;top:32%;z-index:8;width:max-content;max-width:calc(100% - 32px);text-align:center;font:900 24px/1.25 system-ui,sans-serif;color:var(--amber2);padding:14px 22px;border-radius:20px;background:rgba(24,14,10,.9);border:1px solid rgba(255,200,120,.35);box-shadow:0 10px 40px rgba(0,0,0,.5),0 0 40px rgba(255,160,60,.18);pointer-events:none;opacity:0;transform:translate(-50%,0) scale(.85);transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.3,1.4)}
 #banner.on{opacity:1;transform:translate(-50%,0) scale(1)}
@@ -820,7 +820,7 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
   .plq b{font-size:15px}
   #dial{font-size:24px}#goalBar{width:17px;height:25px}.star{width:18px;height:18px;font-size:11px}
   #menuBtn{width:38px;height:38px}
-  #chips{top:calc(var(--st) + 56px)}#eventChip,#hhChip{padding:5px 10px;font-size:11px}
+  #chips{top:calc(var(--st) + 56px)}#eventChip,#hhChip,#lineChip{padding:5px 10px;font-size:11px}
   #rail{left:auto;right:max(6px,env(safe-area-inset-right));top:calc(var(--st) + 50px);bottom:auto;max-height:calc(100% - var(--st) - 58px);flex-direction:column;flex-wrap:wrap-reverse;align-content:flex-start;gap:4px;
     overflow:visible;padding:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
   #railHead{display:none}
@@ -957,7 +957,7 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
 
 <div id="goal"><div id="goalText"></div></div>
 <div id="banner"></div>
-<div id="chips"><div class="crow"><div id="eventChip" class="chalk" style="display:none"></div><div id="hhChip" class="chalk" style="display:none">Happy hour</div></div><button id="asks" class="chalk" style="display:none" aria-label="Tonight's cheers"></button></div>
+<div id="chips"><div class="crow"><div id="eventChip" class="chalk" style="display:none"></div><div id="hhChip" class="chalk" style="display:none">Happy hour</div><div id="lineChip" class="chalk" style="display:none"></div></div><button id="asks" class="chalk" style="display:none" aria-label="Tonight's cheers"></button></div>
 <button id="endNight" class="btn">Open tomorrow</button>
 <button id="decoBtn" class="btn ghost glass">Decorate</button>
 <div id="tray"><div id="rack" aria-label="Clean glasses"></div><div id="trayRow"><div id="trayItems"></div><button id="dumpBtn">Pour<br>out</button></div></div>
@@ -1129,6 +1129,6 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=70"></script>
+<script type="module" src="main.js?v=71"></script>
 </body>
 </html>

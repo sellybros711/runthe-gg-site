@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 26,
+  version: 27,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -567,6 +567,9 @@ export const CONFIG = Object.freeze({
       { name: 'The late crush', kind: 'party', from: 270, to: 330, n: 4, nPerNight: 0.45, group: [2, 4] },
     ],
   },
+
+  /* THE LINE AT THE DOOR: how long a party with no seats waits (seconds), and how many parties the line holds */
+  door: { waitS: 30, lineMax: 4 },
 
   /* GETTING HOME. A patron leaves needing a ride when they drove and are
      sloppy or worse, or when anyone is done. The cab comes in `cabS`. */

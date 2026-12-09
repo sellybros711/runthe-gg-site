@@ -14,13 +14,13 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=20';
+import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=21';
 import { createPeople } from './people.js?v=21';
-import { createPov } from './pov.js?v=42';
+import { createPov } from './pov.js?v=43';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=3';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=16';
-import { ingTarget, traySize } from './sim.js?v=32';
+import { ingTarget, traySize } from './sim.js?v=33';
 
 const TAU = Math.PI * 2;
 export const C = {
@@ -574,6 +574,12 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       /* the drink: on the bar in front of them, or in hand on its way up for a sip */
       if (drinking) { const fill = Math.max(0.2, Math.min(1, p.t / 12)); if (fr.sipping) putGlass(fr.hand.x, fr.hand.y + 0.02, fr.hand.z, p.lastDrink || 'lager', fill); else { const [dx, dy, dh] = pull(seat, drinkSpot(seat)); putGlass(W(dx), dh, Zof(dy), p.lastDrink || 'lager', fill); } }
     }
+    }
+    /* the line at the door: one figure holds each party's place. They look about for a seat. */
+    for (const e of S.line || []) {
+      let yaw = Math.PI * 0.3 + Math.sin(time * 0.4 + e.id * 1.7) * 0.5, mode = 'stand';   // glancing about, faces to the room's open side
+      if (e.path.length) { const [tx, ty] = e.path[0]; yaw = Math.atan2(tx - e.x, e.y - ty); mode = 'walk'; }
+      putFigure('q' + e.id, e.x, e.y, yaw, mode, time + e.id, 0, e.look, { shirt: shirtOf(e), outfit: outfitOf(e) });
     }
     /* the morning's visitor, walking in to see you */
     const vz = ui && ui.visitor;

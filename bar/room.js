@@ -327,6 +327,8 @@ export function buildRoom(map, layout, cfg) {
   const openTex = canvasTex(256, 96, (g, w, h) => { g.font = '900 60px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#3dd6ff'; g.shadowBlur = 18; g.strokeStyle = '#8ae9ff'; g.lineWidth = 4; g.strokeText('OPEN', w / 2, h / 2); });
   out.openSign = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.42), new THREE.MeshBasicMaterial({ map: openTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.12 }));
   out.openSign.position.set(W(map.doorIn[0]), 2.75, Zof(-0.05)); group.add(out.openSign);
+  /* a lamp inside the door, over where the line waits: the lamps over the bar do not reach this far */
+  { const L = new THREE.PointLight(0xffb878, 5, 5.5, 1.4); L.position.set(W(map.doorIn[0] - 1.2), 2.3, Zof(0.15)); group.add(L); }
   out.openGlow = glow(0x3dd6ff, 1.4, 0); out.openGlow.position.set(W(map.doorIn[0]), 2.75, Zof(0.1)); group.add(out.openGlow);
   return out;
 }
