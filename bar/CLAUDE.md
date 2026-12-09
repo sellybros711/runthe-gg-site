@@ -201,6 +201,10 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
 - **A little more pub, not a theme** (the owner, 2026-12-03: "I don't want to go full pub theme, but I want it to
   have a little bit more of a pub feel"). A new pub starts with warm amber neon and the old plank floor, and its
   name hangs on a painted sign by the door. It still reads as a dive at the start (the crowd is tuned on that).
+- **The signs face you and can be read** (the owner, 2026-12-09: "The name gets cut off on the bar sign and I want the open
+  sign to look like a true open sign"). The name board breaks a long name into two lines and shrinks the letters to fit
+  inside its border. OPEN is a neon sign: a black board, red letters, a blue tube round it, cold and grey when shut. Both
+  hang in groups the renderer turns to the camera and tips back (`room.facing`). Do not hang a sign square to a wall again.
 - **The opening** (the owner, 2026-12-03): a short movie before the very first night (you grew up in the bar,
   Uncle Ray hands it to you). It is story, not a guide: once per device, Skip always there, the night waits
   under it, a bar further on never shows it. Its script is `config.js` `story.opening`; main.js stages it.

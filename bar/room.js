@@ -311,27 +311,55 @@ export function buildRoom(map, layout, cfg) {
   out.rainbow = st.neon === 'rainbow';
   /* THE PUB SIGN (the owner, 2026-12-03: "a little bit more of a pub feel"): the name painted in gold on a
      dark green board, hung from an iron bracket by the door, the way a pub's name hangs over its street */
-  const signTex = canvasTex(512, 160, (g, w, h) => {
+  const signTex = canvasTex(512, 240, (g, w, h) => {
     g.fillStyle = '#1d3a2a'; g.fillRect(0, 0, w, h);
     g.strokeStyle = '#c9a24a'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20); g.lineWidth = 2; g.strokeRect(20, 20, w - 40, h - 40);
-    const size = Math.min(64, Math.floor(1000 / Math.max(8, name.length)));
-    g.font = '700 ' + size + 'px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = '#3a2a10'; g.fillText(name, w / 2 + 2, h / 2 + 3); g.fillStyle = '#e8c56a'; g.fillText(name, w / 2, h / 2);
+    /* THE NAME FITS THE BOARD (the owner, 2026-12-09: "The name gets cut off on the bar sign"): a long name breaks into two
+       lines at the space nearest its middle, and the letters shrink until the widest line is inside the gold border */
+    const words = name.split(' '); let lines = [name];
+    if (name.length > 11 && words.length > 1) {
+      let best = 1; for (let k = 1; k < words.length; k++) if (Math.abs(words.slice(0, k).join(' ').length - name.length / 2) < Math.abs(words.slice(0, best).join(' ').length - name.length / 2)) best = k;
+      lines = [words.slice(0, best).join(' '), words.slice(best).join(' ')];
+    }
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    let size = lines.length > 1 ? 84 : 96;
+    for (; size > 14; size -= 2) { g.font = '700 ' + size + 'px Georgia, "Times New Roman", serif'; if (Math.max(...lines.map(l => g.measureText(l).width)) <= w - 72) break; }
+    lines.forEach((l, k) => { const y = h / 2 + (k - (lines.length - 1) / 2) * size * 1.08; g.fillStyle = '#3a2a10'; g.fillText(l, w / 2 + 2, y + 3); g.fillStyle = '#e8c56a'; g.fillText(l, w / 2, y); });
   });
   const sx = W(map.doorIn[0] - 1.9), sz = Zof(0.55);
-  const sign = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.47, 0.05), [0, 0, 0, 0, 1, 1].map(k => k ? new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.6 }) : new THREE.MeshStandardMaterial({ color: 0x3a2412, roughness: 0.7 })));
-  sign.position.set(sx, 2.45, sz); group.add(sign);
+  /* BOTH SIGNS FACE YOU: hung square to the front wall they were seen at a slant from the corner, too small to read. Each
+     hangs in its own group and the renderer turns it to the camera (`out.facing`), in Decorate's view too. */
+  out.facing = [];
+  /* tipped back as well: the camera looks down, and an upright board would be squashed */
+  const hang = (x, y, z) => { const G = new THREE.Group(); G.rotation.order = 'YXZ'; G.rotation.x = -0.55; G.position.set(x, y, z); group.add(G); out.facing.push(G); return G; };
+  const nameG = hang(sx, 2.6, sz);
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.98, 0.05), [0, 0, 0, 0, 1, 1].map(k => k ? new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.6 }) : new THREE.MeshStandardMaterial({ color: 0x3a2412, roughness: 0.7 })));
+  nameG.add(sign);
   const iron = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.6, roughness: 0.5 });
-  for (const dx of [-0.55, 0.55]) { const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 6), iron); ch.position.set(sx + dx, 2.83, sz); group.add(ch); }
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.04, 0.04), iron); bar.position.set(sx, 2.98, sz); group.add(bar);
-  const signLamp = glow(0xffc070, 1.2, 0.35); signLamp.position.set(sx, 2.75, sz + 0.3); group.add(signLamp);
-  /* OPEN, over the door: dark until the sign is flipped */
-  const openTex = canvasTex(256, 96, (g, w, h) => { g.font = '900 60px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#3dd6ff'; g.shadowBlur = 18; g.strokeStyle = '#8ae9ff'; g.lineWidth = 4; g.strokeText('OPEN', w / 2, h / 2); });
-  out.openSign = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.42), new THREE.MeshBasicMaterial({ map: openTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.12 }));
-  out.openSign.position.set(W(map.doorIn[0]), 2.75, Zof(-0.05)); group.add(out.openSign);
+  for (const dx of [-0.8, 0.8]) { const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 6), iron); ch.position.set(dx, 0.63, 0); nameG.add(ch); }
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.04, 0.04), iron); bar.position.set(0, 0.78, 0); nameG.add(bar);
+  const signLamp = glow(0xffc070, 1.2, 0.35); signLamp.position.set(0, 0.3, 0.3); nameG.add(signLamp);
+  /* OPEN, over the door (the owner, 2026-12-09: "I want the open sign to look like a true open sign"): the neon sign every
+     bar has in its window. A black board in a frame, OPEN in red tube and a blue tube round it. The tubes are there, cold and
+     grey, when the pub is shut; flipping the sign lights them (`openSign` is the lit layer, faded in by the renderer). */
+  const openArt = (lit) => canvasTex(512, 224, (g, w, h) => {
+    const tube = (col, glowCol, lw, path) => { g.lineJoin = g.lineCap = 'round'; if (lit) { g.shadowColor = glowCol; g.shadowBlur = 22; } g.strokeStyle = lit ? glowCol : '#3b3b40'; g.lineWidth = lw + (lit ? 6 : 0); path(); if (lit) { g.shadowBlur = 0; g.strokeStyle = col; g.lineWidth = lw * 0.45; path(); } };
+    if (!lit) { g.fillStyle = '#0b0b0d'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2a2a2e'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10); }
+    tube('#e6f6ff', '#2f8dff', 12, () => { g.beginPath(); g.roundRect(22, 22, w - 44, h - 44, 44); g.stroke(); });
+    g.font = '900 118px "Arial Rounded MT Bold", "Helvetica Rounded", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    /* the letters are solid light, not outlines: at the size they are seen an outline closes up */
+    if (lit) { g.shadowColor = '#ff3b2f'; g.shadowBlur = 26; } g.fillStyle = lit ? '#ff5548' : '#3b3b40'; g.fillText('OPEN', w / 2, h / 2 + 8); if (lit) { g.shadowBlur = 0; g.fillStyle = '#ffd9d2'; g.globalAlpha = 0.5; g.fillText('OPEN', w / 2, h / 2 + 8); g.globalAlpha = 1; }
+  });
+  const openG = hang(W(map.doorIn[0]), 2.95, Zof(-0.05));
+  const openBoard = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.76, 0.05), [0, 0, 0, 0, 1, 1].map(k => k ? new THREE.MeshStandardMaterial({ map: openArt(false), roughness: 0.5 }) : new THREE.MeshStandardMaterial({ color: 0x0b0b0d, roughness: 0.6 })));
+  openG.add(openBoard);
+  for (const dx of [-0.55, 0.55]) { const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.16, 6), iron); ch.position.set(dx, 0.46, 0); openG.add(ch); }
+  out.openSign = new THREE.Group();
+  for (const dz of [0.03, -0.03]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.76), new THREE.MeshBasicMaterial({ map: openArt(true), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, toneMapped: false })); m.position.z = dz; if (dz < 0) m.rotation.y = Math.PI; out.openSign.add(m); }
+  openG.add(out.openSign);
   /* a lamp inside the door, over where the line waits: the lamps over the bar do not reach this far */
   { const L = new THREE.PointLight(0xffb878, 5, 5.5, 1.4); L.position.set(W(map.doorIn[0] - 1.2), 2.3, Zof(0.15)); group.add(L); }
-  out.openGlow = glow(0x3dd6ff, 1.4, 0); out.openGlow.position.set(W(map.doorIn[0]), 2.75, Zof(0.1)); group.add(out.openGlow);
+  out.openGlow = glow(0xff5a4a, 1.4, 0); out.openGlow.position.set(0, 0, 0.15); openG.add(out.openGlow);
   return out;
 }
 
