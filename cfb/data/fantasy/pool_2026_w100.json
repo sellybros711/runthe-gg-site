@@ -212,7 +212,7 @@
    "id": "401874298",
    "kick": "2026-12-20T00:30Z",
    "neutral": false,
-   "spread": -6.5,
+   "spread": -7,
    "total": 64.5,
    "tv": [
     "TNT"
@@ -441,7 +441,8 @@
    "spread": null,
    "total": null,
    "tv": [
-    "ABC"
+    "ABC",
+    "ESPN"
    ],
    "note": "College Football Playoff National Championship Presented by AT&T",
    "round": 4,
