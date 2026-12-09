@@ -814,7 +814,7 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
   @keyframes hUp{from{transform:translateY(40px);opacity:0}}
 }
 /* A PHONE TURNED SIDEWAYS (the owner, 2026-12-07: "if you play on a phone rotated sideways it should also have a
-   horizontal layout"). The room runs across the screen (render.js, the wide view). The HUD shrinks to the edges:
+   horizontal layout"). The room is fitted into what the HUD leaves (render.js, `resize`). The HUD shrinks to the edges:
    a slim top bar, the stations in a column of small tiles on the right, the tray and the goal along the bottom. */
 @media (orientation:landscape) and (max-height:520px){
   #top{padding:calc(var(--st) + 12px) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));gap:6px}
@@ -1134,6 +1134,6 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=74"></script>
+<script type="module" src="main.js?v=75"></script>
 </body>
 </html>
