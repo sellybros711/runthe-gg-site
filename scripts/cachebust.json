@@ -2435,8 +2435,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "76",
-      "sha": "4c6d4cdf9a6b5f54"
+      "v": "77",
+      "sha": "3e3ac673080d0b29"
     }
   },
   "baseball/how-to-play.html": {
@@ -3799,8 +3799,8 @@
       "sha": "4482f585cacc24cf"
     },
     "snap.js": {
-      "v": "30",
-      "sha": "75d28ca957a626ba"
+      "v": "31",
+      "sha": "785406edb061aba2"
     },
     "sim.js": {
       "v": "35",
@@ -3819,8 +3819,8 @@
       "sha": "c9bfee65a5cea9bc"
     },
     "render.js": {
-      "v": "56",
-      "sha": "0ceb47672a719a7d"
+      "v": "57",
+      "sha": "e4ed7df6d8dc46fc"
     },
     "sound.js": {
       "v": "2",
@@ -3971,8 +3971,8 @@
       "sha": "4007c0adf6d8cb68"
     },
     "render.js": {
-      "v": "56",
-      "sha": "0ceb47672a719a7d"
+      "v": "57",
+      "sha": "e4ed7df6d8dc46fc"
     }
   },
   "bar/sim.js": {
@@ -4025,6 +4025,10 @@
     "sim.js": {
       "v": "35",
       "sha": "1330707acf44f8de"
+    },
+    "street.js": {
+      "v": "1",
+      "sha": "291576368d40133b"
     }
   },
   "course/map.js": {
@@ -4165,6 +4169,12 @@
     "bottles.js": {
       "v": "1",
       "sha": "0ba0b6eec6d603f2"
+    }
+  },
+  "bar/street.js": {
+    "room.js": {
+      "v": "21",
+      "sha": "4007c0adf6d8cb68"
     }
   },
   "shut-the-door/3d/park.js": {

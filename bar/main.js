@@ -14,12 +14,12 @@
  * window.__bar is for the checks. */
 import { CONFIG, GAME } from './config.js?v=33';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=16';
-import { createSnap } from './snap.js?v=30';
+import { createSnap } from './snap.js?v=31';
 import { newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood } from './sim.js?v=35';
 import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
 import { makeBot } from './bot.js?v=33';
 import { createStore } from './store.js?v=27';
-import { createRenderer, wearOpts } from './render.js?v=56';
+import { createRenderer, wearOpts } from './render.js?v=57';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -1625,6 +1625,7 @@ if (window.RTG_AUTH && window.RTG_AUTH.onChange) {
 window.__bar = {
   wide: () => renderer.side(),
   look: (x, y) => renderer.look(x, y),
+  season: () => renderer.season(),
   visit: () => (vis ? vis.phase : null),
   state: () => S, bar: () => bar, ctx: () => ctx, info: () => renderer.info(), fps: () => fps, lite: () => wentLite, pov: () => renderer.pov(),
   project: (x, y, h) => { const o = {}; renderer.project(x, y, h, o); return o; },

@@ -155,6 +155,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.waitForTimeout(300);
   ok(await page.evaluate(() => document.getElementById('tray').classList.contains('on') && document.querySelectorAll('#trayItems .tslot').length === window.__bar.ctx().cfg.player.tray), name + ': the tray and its spots are not shown during service');
 
+  /* THE STREET OUTSIDE is built, dressed for the season of night 1, and a drag looks out at it without an error */
+  ok(await page.evaluate(() => window.__bar.season()) === 'spring', name + ': the street outside is not dressed for spring on night 1 (' + await page.evaluate(() => window.__bar.season()) + ')');
+
   /* a tap on the floor walks there */
   const from = await page.evaluate(() => ({ x: window.__bar.state().player.x, y: window.__bar.state().player.y }));
   /* a phone shows part of the room and follows you: look at the spot first and let the camera settle, so the tap lands on
