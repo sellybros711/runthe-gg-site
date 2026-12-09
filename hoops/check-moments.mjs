@@ -870,7 +870,7 @@ async function possessions() {
       await waitPlay(o.page);
       const big = pos === 'PF' || pos === 'C';
       const want = big ? ['Drop step', 'Fake'] : ['Cross', 'Step back'], not = big ? 'Cross' : 'Drop step';
-      ok(want.every((x) => at.btn.includes(x)) && !at.btn.includes(not) && at.btn.includes('Burst') && at.on, `14 #play=${kind}&pos=${pos} opens a ${at.role}, with ${at.btn.join(', ')} on the screen and no ${not}`);
+      ok(want.every((x) => at.btn.includes(x)) && !at.btn.includes(not) && at.btn.includes('Sprint') && at.on, `14 #play=${kind}&pos=${pos} opens a ${at.role}, with ${at.btn.join(', ')} on the screen and no ${not}`);
       if (big && kind === 'buzzer') ok(Math.hypot(at.x - at.set[0], at.y - at.set[1]) < 0.5 && Math.hypot(at.x + 8, at.y - 9) < 2, `14 a big on a buzzer card starts on the block (${at.x.toFixed(1)}, ${at.y.toFixed(1)})`);
       /* a tapped move reaches the sim: its event appears */
       const id = await o.page.evaluate(() => document.querySelector('.ps .ps-mv0').getAttribute('data-mv'));

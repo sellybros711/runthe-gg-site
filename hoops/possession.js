@@ -36,6 +36,24 @@
  * order the court lays out its buttons; movesOf(st) is what this possession
  * offers.
  *
+ * THE OFFENSE PLAYS LIKE BASKETBALL (the owner's call, 2026-12-09: "play
+ * like a phone basketball sim and feel authentically basketball").
+ *   A SCREEN. On a set play a guard or a wing gets a ball screen: the big
+ *     comes up from the elbow, sets it on the man guarding you, and rolls to
+ *     the rim once you come off it. The look decides what the defense does
+ *     with it (drop, switch, chase over, double), so reading the look is
+ *     reading the pick and roll.
+ *   TEAMMATES MOVE. When you drive they space the floor (the strong side
+ *     wing drifts to the corner, the weak side fills behind you), a man whose
+ *     passing lane is covered slides into the window, and when a big holds it
+ *     on the block a man cuts through the lane.
+ *   A SHOT ON THE MOVE IS A FINISH. Hold Shoot going at the rim and you
+ *     gather and keep going: a layup, a dunk when the lane is clear and the
+ *     legs are there, a floater if you let it go early.
+ *   SPRINT IS HELD and it runs out (st.stamina). A dribble move reads the
+ *     stick: sideways is a crossover, into the man is a spin, at rest is a
+ *     hesitation.
+ *
  * window.RTF_POSSESSION (and module.exports): KINDS, ROLES, MOVES, roleOf,
  * movesOf, kindOf(card), specOf(C, L, card), start(spec), step(st, input),
  * answerOf(card, st), bots, zoneOf, openOf, passTarget, RIM.
@@ -71,7 +89,7 @@ function zoneOf(p){
 var KINDS = {
   /* Tied, the ball finds you up top. Option 0 is your shot, option 1 the kick. */
   buzzer: { clock: 8, title: 'Tied, eight seconds left. Who takes it?',
-    set: { you: [0, 30], mates: [[-17, 24], [17, 24], [-22, 4], [9, 7]] } },
+    set: { you: [0, 30], mates: [[-17, 24], [17, 24], [-22, 4], [7, 17]], screen: 4 } },
   /* Down one on the left block, back to the rim. 0 is your shot, 1 the kick out. */
   post: { clock: 8, set: { you: [-8, 8], mates: [[0, 28], [-18, 22], [17, 22], [22, 3]] } },
   /* A runout with one man back. 0 is going at him (a shot at the rim with him in
@@ -79,7 +97,7 @@ var KINDS = {
   poster: { clock: 6, set: { you: [0, 38], mates: [[-14, 42], [14, 44], [-20, 46], [20, 46]], run: true } },
   /* Game 7 or a tournament tie: four plays (the three, the drive, the fadeaway,
      the open man), read off what you did. */
-  clutch: { clock: 9, set: { you: [0, 30], mates: [[-17, 24], [17, 24], [-22, 4], [9, 7]] } },
+  clutch: { clock: 9, set: { you: [0, 30], mates: [[-17, 24], [17, 24], [-22, 4], [7, 17]], screen: 4 } },
 };
 /* A big who gets the ball on a set play gets it where bigs get it: on the
    block, back to the rim, with the floor spaced around him. */
@@ -88,9 +106,9 @@ var BIG_SET = { you: [-8, 9], mates: [[0, 28], [-18, 22], [17, 22], [22, 3]] };
 /* WHO YOU ARE ON THE FLOOR. A guard or a wing handles it; a big posts up. */
 var ROLES = { PG: 'guard', SG: 'guard', SF: 'wing', PF: 'big', C: 'big' };
 var MOVES = {
-  guard: [{ id: 'cross', label: 'Cross' }, { id: 'stepback', label: 'Step back' }, { id: 'burst', label: 'Burst' }],
-  wing: [{ id: 'cross', label: 'Cross' }, { id: 'stepback', label: 'Step back' }, { id: 'burst', label: 'Burst' }],
-  big: [{ id: 'drop', label: 'Drop step' }, { id: 'fake', label: 'Fake' }, { id: 'burst', label: 'Burst' }],
+  guard: [{ id: 'cross', label: 'Cross' }, { id: 'stepback', label: 'Step back' }, { id: 'burst', label: 'Sprint' }],
+  wing: [{ id: 'cross', label: 'Cross' }, { id: 'stepback', label: 'Step back' }, { id: 'burst', label: 'Sprint' }],
+  big: [{ id: 'drop', label: 'Drop step' }, { id: 'fake', label: 'Fake' }, { id: 'burst', label: 'Sprint' }],
 };
 function roleOf(spec){ return ROLES[spec && spec.you && spec.you.pos] || 'wing'; }
 function movesOf(st){ return MOVES[st.role]; }
@@ -153,6 +171,14 @@ function start(spec){
     cool: { cross: 0, burst: 0, stepback: 0, drop: 0, fake: 0 }, burst: 0, shooting: null, catchAt: null, passer: null,
     /* a move in progress carries you along its own path: { id, t, dur, vx, vy } */
     move: null, lastMove: null, backing: false,
+    /* the legs: sprinting spends them, anything else gives them back */
+    stamina: 1, tired: false, sprinting: false,
+    /* a shot held on the way to the rim: { t, v } while you gather */
+    gather: null,
+    /* where each teammate wants to stand right now (it moves: see matesMove) */
+    home: S.mates.map(function(p){ return { x: p[0], y: p[1] }; }), slid: [0, 0, 0, 0], drove: false, cutter: 0,
+    /* which defender is on you (a switch changes it) */
+    on: 0,
     /* how you move: speed and handle off your ratings */
     vmax: 13 + ((rt.ath || 60) - 60) * 0.12, handle: ((rt.pla || 60) + (rt.ath || 60)) / 2,
     /* a big's strength on the block, his finish, and his read */
@@ -169,6 +195,8 @@ function start(spec){
     st.def.push(man(g.x, g.y, 'def', i));
   }
   if (S.run) st.off[0].vy = -12;
+  /* the ball screen: the screener, the side he sets it on, and where he is in it */
+  if (S.screen && role !== 'big') st.screen = { k: S.screen, side: st.rng() < 0.5 ? -1 : 1, phase: 'come', t: 0, at: 0, used: false, pos: null, hang: 0 };
   return st;
 }
 
@@ -183,15 +211,17 @@ function spec_react(st){ return st.spec.look === 'chase' ? 0.1 : REACT - st.dq *
 /* Who is guarding whom this tick, and where each defender wants to be. */
 function defTargets(st){
   var you = st.off[0], ballMan = st.off[st.ball.at == null ? 0 : st.ball.at] || you;
-  var look = st.spec.look, T = [];
-  var beaten = st.ball.at === 0 && dist(you, RIM) < 15 && dist(st.def[0], RIM) > dist(you, RIM) + 1;
+  var look = st.spec.look, T = [], on = st.on, sc = st.screen;
+  var beaten = st.ball.at === 0 && dist(you, RIM) < 15 && dist(st.def[on], RIM) > dist(you, RIM) + 1;
   /* the nearest other defender helps when you have beaten your man */
   var helper = -1;
-  if (beaten) { var best = 1e9; for (var i = 1; i < 5; i++) { var d = dist(st.def[i], you); if (d < best) { best = d; helper = i; } } }
+  if (beaten) { var best = 1e9; for (var i = 0; i < 5; i++) { if (i === on) continue; var d = dist(st.def[i], you); if (d < best) { best = d; helper = i; } } }
   for (var j = 0; j < 5; j++) {
-    var o = st.off[j], gap = j === (st.ball.at == null ? -1 : st.ball.at) ? (look === 'chase' ? 2 : 3) : (look === 'switch' ? 4 : 6);
-    var tg = guardSpot(j === 0 ? lagged(st) : o, gap);
-    if (j !== 0 && st.ball.at === 0) {
+    /* whose man he is: after a switch the screener's man has you, and yours has the screener */
+    var mi = j === on ? 0 : (on !== 0 && j === 0) ? on : j;
+    var o = st.off[mi], gap = mi === (st.ball.at == null ? -1 : st.ball.at) ? (look === 'chase' ? 2 : 3) : (look === 'switch' ? 4 : 6);
+    var tg = guardSpot(mi === 0 ? lagged(st) : o, gap);
+    if (mi !== 0 && st.ball.at === 0) {
       /* off the ball, sag toward the ball: the farther from it, the more */
       var dBall = dist(o, ballMan);
       tg = { x: tg.x + (ballMan.x - tg.x) * clamp(dBall / 60, 0, 0.35), y: tg.y + (ballMan.y - tg.y) * clamp(dBall / 60, 0, 0.35) };
@@ -199,7 +229,9 @@ function defTargets(st){
     if (st.set.run && j !== 0 && st.t < 2.5) tg = { x: o.x * 0.8, y: Math.min(H, o.y + 3) };
     if (j === helper) tg = { x: you.x + (RIM.x - you.x) * 0.25, y: you.y + (RIM.y - you.y) * 0.25 };
     if (look === 'double' && j === 1 && st.ball.at === 0 && you.y < 32) tg = { x: you.x + 2.5, y: you.y - 1.5 };
-    if (look === 'drop' && j === 4) tg = { x: 0, y: 9 };
+    if (look === 'drop' && j === 4 && j !== on) tg = { x: 0, y: 9 };
+    /* the screener's man shows on a screen he is not dropping or switching: a step out at you, then back */
+    if (sc && j === sc.k && j !== on && look !== 'drop' && sc.phase === 'set' && st.ball.at === 0 && j !== helper) tg = { x: tg.x + (you.x - tg.x) * 0.3, y: tg.y + (you.y - tg.y) * 0.3 };
     T.push(tg);
   }
   return T;
@@ -236,7 +268,8 @@ function finish(st, end){ st.end = end; st.events.push({ t: st.t, kind: 'end', e
 
 /* ONE TICK. input: { stick: [x, y] (-1..1, y up the floor is toward the rim),
    pass: mate index 1..4, shoot: { rel, green } on the release (the court's
-   hold meter judges the release, as it always has), move: 'cross' | 'burst' }. */
+   hold meter judges the release, as it always has), move: a move's id,
+   sprint: true while Sprint is held, hold: true while Shoot is held }. */
 function step(st, input){
   if (st.end) return st;
   input = input || {};
@@ -262,29 +295,40 @@ function step(st, input){
   if (mv && mv !== 'burst' && mv !== 'cross' && st.ball.at === 0 && st.cool[mv] === 0) {
     if (moveOf(st, mv, sx)) return st;
   }
-  if (mv === 'cross' && st.cool.cross === 0 && st.ball.at === 0) {
-    st.cool.cross = 1.2;
-    var d0 = st.def[0], near = dist(d0, you) < 5;
-    var p = clamp(0.35 + (st.handle - 60) * 0.012 - st.dq * 0.2, 0.1, 0.8);
-    var bit = near && r() < p;
-    if (bit) { d0.bite = 0.5; d0.x += (d0.x > you.x ? 1 : -1) * 2.5; }
-    st.events.push({ t: st.t, kind: 'cross', bit: bit });
-    if (dist(d0, you) < 2.5 && !bit && r() < 0.08) { finish(st, { kind: 'turnover', how: 'stripped', by: 0, after: 'dribble' }); return st; }
-  }
-  var vmax = st.vmax * (st.burst > 0 ? 1.35 : 1) * (st.ball.at === 0 ? 1 : 1.08);
-  var d0 = st.def[0];
+  if (mv === 'cross' && st.cool.cross === 0 && st.ball.at === 0) { if (crossOf(st, sx, sy, mag)) return st; }
+  /* SPRINT is held, and the legs run out: about two and a half seconds flat
+     out, then a breather before they come back */
+  var spr = !!input.sprint && !st.tired && st.stamina > 0 && mag > 0.3 && !st.move;
+  if (spr) { st.stamina = Math.max(0, st.stamina - DT / 2.6); if (!st.sprinting) st.events.push({ t: st.t, kind: 'burst', held: true }); if (st.stamina === 0) st.tired = true; }
+  else { st.stamina = Math.min(1, st.stamina + DT / 5); if (st.tired && st.stamina > 0.35) st.tired = false; }
+  st.sprinting = spr;
+  var vmax = st.vmax * (st.burst > 0 || spr ? 1.35 : 1) * (st.ball.at === 0 ? 1 : 1.08);
+  var d0 = st.def[st.on];
   /* BACKING DOWN: a big with the ball, driving into the man in front of him
      on the block, moves him. Slowly, and as fast as his strength says. */
   var toRim = (sy > 0.3) && st.ball.at === 0 && st.role === 'big';
   st.backing = toRim && !st.move && dist(d0, you) < 3.4 && dist(d0, RIM) < dist(you, RIM) && dist(you, RIM) < 18 && d0.bite === 0 && d0.air === 0;
   if (st.backing && !st.wasBacking) st.events.push({ t: st.t, kind: 'backdown' });
   st.wasBacking = st.backing;
+  /* THE GATHER: Shoot held on the way to the rim is a finish, not a pull up.
+     You pick the ball up and keep going at the rim while the meter fills. */
+  var hold = !!input.hold && st.ball.at === 0 && !st.ball.fly;
+  if (hold && !st.gather && !st.move && !st.backing) {
+    var gR = dist(you, RIM), gv = (you.vx * (RIM.x - you.x) + you.vy * (RIM.y - you.y)) / (gR || 1);
+    if (gR < 13 && gR > 3 && gv > 5) { st.gather = { t: 0, v: Math.max(9, gv) }; st.events.push({ t: st.t, kind: 'gather' }); }
+  }
+  if (st.gather && !hold && !input.shoot) st.gather = null;
   if (st.move) {
     /* a move carries you along its own path; the stick waits */
     var M = st.move;
     you.vx = M.vx; you.vy = M.vy; you.x += M.vx * DT; you.y += M.vy * DT;
     M.t += DT;
     if (M.t >= M.dur) { st.lastMove = { id: M.id, at: st.t, bit: M.bit }; st.move = null; you.vx *= 0.4; you.vy *= 0.4; }
+  } else if (st.gather) {
+    var G = st.gather, gd = dist(you, RIM);
+    G.t += DT;
+    if (gd > 2.6) moveToward(you, { x: RIM.x + (you.x - RIM.x) / gd * 2.6, y: RIM.y + (you.y - RIM.y) / gd * 2.6 }, G.v, 40);
+    else { you.vx *= 0.6; you.vy *= 0.6; }
   } else if (st.backing) {
     var push = clamp(0.35 + (st.strength - 60) * 0.012 - st.dq * 0.25, 0.1, 0.75);
     var bv = 3 + 6 * push;
@@ -298,21 +342,24 @@ function step(st, input){
   if (st.hist.length > 120) st.hist.shift();
 
   /* the defense */
-  var T = defTargets(st);
+  var T = defTargets(st), scr = st.screen;
   for (var i = 0; i < 5; i++) {
     var d = st.def[i];
     if (d.bite > 0 || d.air > 0) { d.vx *= 0.7; d.vy *= 0.7; d.x += d.vx * DT; d.y += d.vy * DT; continue; }
     /* backed down, he gives ground at your pace: he stays on your chest */
     if (i === 0 && st.backing) { var g0 = guardSpot(you, 2.3); d.vx = (g0.x - d.x) / DT * 0.5; d.vy = (g0.y - d.y) / DT * 0.5; d.x += (g0.x - d.x) * 0.5; d.y += (g0.y - d.y) * 0.5; continue; }
-    moveToward(d, T[i], 13 * (1 + st.dq * 0.1) * (i === 0 ? 1.02 : 0.95), 38);
+    /* a big switched onto you is a step slow; a man running into a screen is hung up on it */
+    var spd = 13 * (1 + st.dq * 0.1) * (i === st.on ? (st.on !== 0 ? 0.92 : 1.02) : 0.95);
+    var hung = scr && scr.phase === 'set' && i === st.on && i !== scr.k && scr.hang < (st.spec.look === 'chase' ? 0.25 : 0.6) && dist(d, st.off[scr.k]) < 3.4;
+    if (hung) { scr.hang += DT; spd *= 0.35; }
+    moveToward(d, T[i], spd, 38);
   }
-  /* teammates hold their spots, and a man with the ball goes to the rim if he is covered */
-  for (var j = 1; j < 5; j++) {
-    var o = st.off[j], spot = st.set.mates[j - 1];
-    var tgt = { x: spot[0], y: st.set.run ? Math.max(14, spot[1] - st.t * 8) : spot[1] };
-    if (st.ball.at === j && st.catchAt != null && st.t - st.catchAt > 0.45 && openOf(st, o) < 0) tgt = { x: o.x * 0.7, y: Math.max(6, o.y - 8) };
-    moveToward(o, tgt, 12, 35);
+  /* nobody runs through a set screen: the man on you goes around it */
+  if (scr && scr.phase === 'set' && st.on !== scr.k && scr.hang < (st.spec.look === 'chase' ? 0.25 : 0.6)) {
+    var sm = st.off[scr.k], dm = st.def[st.on], sdx = dm.x - sm.x, sdy = dm.y - sm.y, sdd = Math.hypot(sdx, sdy);
+    if (sdd > 0 && sdd < 2.6) { dm.x = sm.x + sdx / sdd * 2.6; dm.y = sm.y + sdy / sdd * 2.6; }
   }
+  matesMove(st);
   for (var a = 0; a < 5; a++) for (var c = 0; c < 5; c++) separate(st.off[a], st.def[c], 2.2);
 
   /* out of bounds is a turnover */
@@ -326,7 +373,7 @@ function step(st, input){
     if (dd < 2.4 && d1.bite === 0 && dist(d1, RIM) < dist(you, RIM)) {
       var away = (you.vx * (you.x - d1.x) + you.vy * (you.y - d1.y)) > 0;
       /* about one steal in twelve drives into a set defense: real handlers lose it rarely */
-      var rate = 0.07 * (1 + st.dq) * (1 - (st.handle - 50) / 100) * (away ? 0.5 : 1) * (st.backing ? 0.35 : st.role === 'big' && dist(you, RIM) < 16 ? 0.5 : 1);
+      var rate = 0.07 * (1 + st.dq) * (1 - (st.handle - 50) / 100) * (away ? 0.5 : 1) * (st.backing ? 0.35 : st.role === 'big' && dist(you, RIM) < 16 ? 0.5 : 1) * (st.sprinting ? 1.3 : 1);
       /* a big on the block keeps the ball high and his body between; backing down, more so */
       if (r() < rate * DT) { finish(st, { kind: 'turnover', how: 'stripped', by: d1.k, after: 'dribble' }); return st; }
     }
@@ -346,9 +393,16 @@ function step(st, input){
   /* your shot: the release is the court's hold meter */
   if (input.shoot && st.ball.at === 0 && !st.ball.fly) {
     var rel = clamp(+input.shoot.rel || 0, -1, 1), z = zoneOf(you), op = openOf(st, you);
+    /* let go inside nine feet on a gather, the last steps carry you to the rim */
+    if (st.gather && dist(you, RIM) < 9.5) z = 'rim';
     var sh = { kind: 'shot', who: 0, zone: z, open: op, rel: rel, green: !!input.shoot.green, at: { x: you.x, y: you.y }, front: frontOf(st, you) };
     /* a big's shot from the post is a hook: it goes up over the man, not through him */
-    if (st.role === 'big' && dist(you, RIM) < 14 && z !== 'rim') sh.hook = true;
+    /* a shot on the way to the rim is a finish: a layup, a dunk when nobody is
+       in front and the legs are there, a floater when it goes up early */
+    var toRimV = (you.vx * (RIM.x - you.x) + you.vy * (RIM.y - you.y)) / (dist(you, RIM) || 1);
+    if (st.gather || (z === 'rim' && toRimV > 4)) { sh.drive = true; sh.fin = z !== 'rim' ? 'floater' : (st.finish >= 72 && !sh.front) ? 'dunk' : 'layup'; }
+    st.gather = null;
+    if (!sh.fin && st.role === 'big' && dist(you, RIM) < 14 && z !== 'rim') sh.hook = true;
     /* the shot off a move: a step back, a drop step, a fake (or in the middle of one) */
     var lm = st.move ? { id: st.move.id, bit: st.move.bit } : (st.lastMove && st.t - st.lastMove.at < 0.9 ? st.lastMove : null);
     if (lm) { sh.off = lm.id; sh.bit = !!lm.bit; }
@@ -362,6 +416,8 @@ function step(st, input){
     /* open on the catch, he lets it go in a quarter second, and the closeout
        only half counts; covered, he puts it on the floor and goes at the rim */
     var opn = st.catchOpen >= 0 ? 0.6 * st.catchOpen + 0.4 * now : now;
+    /* a cutter or a roller hit in stride at the rim: the pass that found him open still counts */
+    if (dist(mt, RIM) < 6 && st.passOpen != null) opn = Math.max(opn, 0.5 * st.passOpen + 0.5 * now);
     if ((wait > 0.25 && st.catchOpen >= 0) || wait > 1.6 || dist(mt, RIM) < 5) {
       finish(st, { kind: 'shot', who: st.ball.at, zone: zoneOf(mt), open: opn, rel: 0, green: false, at: { x: mt.x, y: mt.y }, passOpen: st.passOpen });
       return st;
@@ -371,6 +427,112 @@ function step(st, input){
   if (st.clock <= 0) finish(st, { kind: 'clock', after: st.ball.at === 0 ? 'dribble' : 'pass' });
   return st;
 }
+/* THE DRIBBLE MOVE reads the stick. Sideways is a crossover: a hard step that
+   way. Into a man on your chest is a spin around him. At rest is a
+   hesitation: nothing moves but him, if he buys it. The handle decides how
+   often he does. Returns true when it ended the possession. */
+function crossOf(st, sx, sy, mag){
+  var you = st.off[0], r = st.rng, f0 = nearestFront(st), dd = f0 ? dist(f0, you) : 99, near = dd < 5;
+  var infront = f0 && dist(f0, RIM) < dist(you, RIM);
+  var p = clamp(0.35 + (st.handle - 60) * 0.012 - st.dq * 0.2, 0.1, 0.8);
+  var as = mag < 0.25 ? 'hesi' : (sy > 0.55 && Math.abs(sx) < 0.6 && infront && dd < 3.8) ? 'spin' : 'cross';
+  var side = Math.abs(sx) > 0.2 ? (sx > 0 ? 1 : -1) : (f0 && you.x < f0.x ? -1 : 1);
+  var bit = !!(near && r() < p * (as === 'hesi' ? 0.85 : 1));
+  st.cool.cross = 1.1;
+  st.events.push({ t: st.t, kind: 'cross', as: as, bit: bit });
+  if (as === 'spin') {
+    var tx = f0.x + side * 2.7 + (RIM.x - f0.x) * 0.2, ty = f0.y + (RIM.y - f0.y) * 0.25, dur = 0.3;
+    if (bit) f0.bite = 0.5;
+    st.move = { id: 'cross', as: as, t: 0, dur: dur, vx: (tx - you.x) / dur, vy: (ty - you.y) / dur, bit: bit };
+  } else if (as === 'hesi') {
+    if (bit) f0.bite = 0.45;
+    st.move = { id: 'cross', as: as, t: 0, dur: 0.16, vx: you.vx * 0.25, vy: you.vy * 0.25, bit: bit };
+  } else {
+    /* he leans the way you were going, and you are gone the other way */
+    if (bit) { f0.bite = 0.5; f0.x -= side * 1.2; }
+    st.move = { id: 'cross', as: as, t: 0, dur: 0.16, vx: side * 15, vy: you.vy * 0.6, bit: bit };
+  }
+  if (!bit && dd < 2.5 && r() < (as === 'spin' ? 0.1 : 0.08)) { finish(st, { kind: 'turnover', how: 'stripped', by: f0.k, after: 'dribble' }); return true; }
+  return false;
+}
+
+/* THE OTHER FOUR. Nobody stands and watches. st.home is where each teammate
+   wants to be, and it moves with the play:
+     the screen: the screener comes to the man on you, sets it, and rolls
+     the drive: the strong side wing drifts to the corner, the weak side fills behind
+     the post: a man cuts through the lane when a big holds it on the block
+     the window: a man whose passing lane is covered slides along the arc into one that is not
+   A man who has the ball and is covered still goes at the rim. */
+function slotFree(st, j, slot){
+  for (var k = 1; k < 5; k++) if (k !== j && dist(st.home[k - 1], slot) < 8) return false;
+  return true;
+}
+function matesMove(st){
+  var you = st.off[0], mine = st.ball.at === 0 && !st.ball.fly, sc = st.screen, S = st.set, dR = dist(you, RIM), j, o, h;
+  if (!S.run && mine) {
+    if (sc) {
+      var s = st.off[sc.k], dOn = st.def[st.on];
+      sc.t += DT;
+      if (sc.phase === 'come') {
+        /* beside the man on you, square to your path to the rim, on his side */
+        var ux = RIM.x - you.x, uy = RIM.y - you.y, un = Math.hypot(ux, uy) || 1, px = -uy / un, py = ux / un;
+        if (px * sc.side < 0) { px = -px; py = -py; }
+        st.home[sc.k - 1] = { x: dOn.x + px * 2.7, y: dOn.y + py * 2.7 };
+        if (dist(s, st.home[sc.k - 1]) < 1.3) { sc.phase = 'set'; sc.at = st.t; sc.pos = { x: s.x, y: s.y }; st.home[sc.k - 1] = sc.pos; st.events.push({ t: st.t, kind: 'screen', side: sc.side }); }
+        else if (dR < 15 || sc.t > 4) sc.phase = 'roll';
+      } else if (sc.phase === 'set') {
+        if (dist(you, s) < 5) sc.used = true;
+        if (sc.used && st.spec.look === 'switch' && st.on === 0) { st.on = sc.k; st.events.push({ t: st.t, kind: 'switch' }); }
+        if ((sc.used && (dist(you, s) > 6 || st.t - sc.at > 1.4)) || st.t - sc.at > 2.4) sc.phase = 'roll';
+      }
+      if (sc.phase === 'roll' && !sc.rolled) { sc.rolled = true; st.home[sc.k - 1] = { x: (you.x >= 0 ? -1 : 1) * 3.5, y: 7.5 }; st.events.push({ t: st.t, kind: 'roll' }); }
+    }
+    if (!st.drove && st.t > 0.4 && dR < 16 && st.role !== 'big') {
+      st.drove = true;
+      var side = you.x >= 0 ? 1 : -1;
+      for (j = 1; j < 5; j++) {
+        h = st.home[j - 1];
+        if ((sc && j === sc.k) || dist(h, RIM) < 14 || h.y < 12) continue;
+        var slot = h.x * side > 4 ? { x: side * 22, y: 5 } : h.x * side < -4 ? { x: -side * 5, y: 27 } : null;
+        if (slot && slotFree(st, j, slot)) st.home[j - 1] = slot;
+      }
+      st.events.push({ t: st.t, kind: 'space' });
+    }
+    if (st.role === 'big' && !st.cutter && st.t > 1.2 && dR < 16) {
+      var top = 1, ty = -1;
+      for (j = 1; j < 5; j++) if (st.home[j - 1].y > ty) { ty = st.home[j - 1].y; top = j; }
+      st.cutter = top;
+      st.home[top - 1] = { x: (you.x >= 0 ? -1 : 1) * 4.5, y: 7.5 };
+      /* and the wing on your side lifts to the top behind him */
+      for (j = 1; j < 5; j++) { h = st.home[j - 1]; if (j !== top && h.y > 16 && h.x * you.x > 0) { st.home[j - 1] = { x: you.x >= 0 ? 6 : -6, y: 27 }; break; } }
+      st.events.push({ t: st.t, kind: 'cut', who: top });
+    }
+    if (st.tick % 8 === 0 && st.t > 0.6) for (j = 1; j < 5; j++) {
+      h = st.home[j - 1]; o = st.off[j];
+      if ((sc && j === sc.k) || j === st.cutter || st.slid[j - 1] >= 2 || dist(h, RIM) < 16 || dist(o, h) > 2) continue;
+      var s0 = laneSafe(st, j);
+      if (s0 > 0.8) continue;
+      var ox = o.x, oy = o.y, bestH = null, bs = s0 + 0.12;
+      for (var sg = -1; sg <= 1; sg += 2) {
+        var ang = 0.24 * sg, cx = RIM.x + (h.x - RIM.x) * Math.cos(ang) - (h.y - RIM.y) * Math.sin(ang), cy = RIM.y + (h.x - RIM.x) * Math.sin(ang) + (h.y - RIM.y) * Math.cos(ang);
+        cx = clamp(cx, -23, 23); cy = clamp(cy, 3, 44);
+        o.x = cx; o.y = cy;
+        var v = laneSafe(st, j);
+        if (v > bs) { bs = v; bestH = { x: cx, y: cy }; }
+      }
+      o.x = ox; o.y = oy;
+      if (bestH) { st.home[j - 1] = bestH; st.slid[j - 1]++; }
+    }
+  }
+  for (j = 1; j < 5; j++) {
+    o = st.off[j]; h = st.home[j - 1];
+    if (sc && j === sc.k && sc.phase === 'set' && mine) { o.vx = 0; o.vy = 0; continue; }
+    var tgt = { x: h.x, y: S.run ? Math.max(14, h.y - st.t * 8) : h.y };
+    if (st.ball.at === j && st.catchAt != null && st.t - st.catchAt > 0.45 && openOf(st, o) < 0) tgt = { x: o.x * 0.7, y: Math.max(6, o.y - 8) };
+    moveToward(o, tgt, (sc && j === sc.k) || j === st.cutter ? 14 : 12, 35);
+  }
+}
+
 /* A MOVE: a step back, a drop step or a fake. Each one is a short committed
    path (the stick waits until it ends) and a read by the man on you: he bites
    or he does not, as the ratings say. Returns true when the move ended it. */
@@ -464,6 +626,10 @@ function answerOf(card, st){
   var wOpen = kind === 'poster' && e.front ? 0 : kind === 'post' ? 0.25 : 0.4;
   /* a hook goes up over the man: a contest counts half */
   var op = e.hook && e.open < 0 ? e.open * 0.5 : e.open;
+  /* going at the rim with a head of steam, the men chasing count for less;
+     a floater goes up over the man in front, and is the harder shot for it */
+  if (e.who === 0 && (e.fin === 'layup' || e.fin === 'dunk')) op = Math.min(1, op + 0.15);
+  if (e.fin === 'floater' && op < 0) op *= 0.7;
   var shotT = function(){ return clamp((1 - wOpen) * e.rel + wOpen * op, -1, 1); };
   var mateT = function(){ return clamp(0.9 * e.open, -1, 1); };
   var green = e.kind === 'shot' && e.who === 0 && e.green && e.rel >= 1 && op > -0.3;
@@ -478,6 +644,7 @@ function answerOf(card, st){
   if (kind === 'poster' && e.kind === 'shot' && e.who === 0 && e.zone !== 'rim') touch = clamp(touch - 0.8, -1, 1);
   /* a step back buys space and costs balance: the jumper off it is a harder one */
   if (e.kind === 'shot' && e.who === 0 && e.off === 'stepback') touch = clamp(touch - 0.15, -1, 1);
+  if (e.kind === 'shot' && e.who === 0 && e.fin === 'floater') touch = clamp(touch - 0.1, -1, 1);
   var extra = { touch: green ? 1 : touch };
   if (green) extra.green = true;
   if (lost) extra.lost = true;
@@ -496,13 +663,14 @@ var bots = {
     for (var i = 1; i < 5; i++) if (dist(st.def[i], you) < 5) helped = true;
     if (helped || (st.spec.look === 'double' && st.t > 0.8)) { var best = 0, bo = -2; for (var j = 1; j < 5; j++) { var o = openOf(st, st.off[j]) * laneSafe(st, j); if (o > bo) { bo = o; best = j; } } if (bo > 0.1) return { pass: best }; }
     if (op > 0.2 && (dRim < 22 || st.clock < 2) && st.kind !== 'poster') return { shoot: { rel: rel, green: rel >= 1 } };
+    if (st.gather) return st.gather.t > 0.3 || dRim < 4 ? { shoot: { rel: rel, green: rel >= 1 } } : { hold: true };
     if (dRim < 5 || st.clock < 0.8) return { shoot: { rel: rel, green: rel >= 1 } };
     /* the moves of his position, once each: a guard steps back off a man on his chest,
        a big drops off the man he is backing down, and fakes when it did not work */
     var f0 = nearestFront(st), close = f0 && dist(f0, you) < 3.6 && dist(f0, RIM) < dRim;
     if (st.move) return {};
     if (st.lastMove && st.lastMove.id === 'stepback' && st.lastMove.bit && st.t - st.lastMove.at < 0.5) return { shoot: { rel: rel, green: rel >= 1 } };
-    if (st.role !== 'big' && st.kind !== 'poster' && close && dRim > 19 && dRim < 27 && !st.lastMove && st.cool.stepback === 0) return { move: 'stepback' };
+    if (st.role !== 'big' && st.kind !== 'poster' && close && dRim > 19 && dRim < 27 && !(st.lastMove && st.lastMove.id === 'stepback') && st.cool.stepback === 0) return { move: 'stepback' };
     if (st.role === 'big' && close && dRim < 11 && !st.lastMove) return { move: 'drop' };
     if (st.role === 'big' && close && dRim < 9 && st.lastMove && st.lastMove.id === 'drop' && !st.lastMove.bit && st.cool.fake === 0) return { move: 'fake' };
     if (st.role === 'big' && st.lastMove && st.lastMove.id === 'fake' && st.lastMove.bit) return { shoot: { rel: rel, green: rel >= 1 } };
@@ -511,7 +679,9 @@ var bots = {
     /* on the block and on a runout you go through him: that is the play */
     if (st.kind !== 'post' && st.kind !== 'poster' && st.role !== 'big' && dist(d0, you) < 5 && dist(d0, RIM) < dRim) tg = { x: clamp(d0.x + (you.x >= d0.x ? 4 : -4), -20, 20), y: Math.max(5, d0.y) };
     var dx = tg.x - you.x, dy = you.y - tg.y, n = Math.hypot(dx, dy) || 1;
-    return { stick: [dx / n, dy / n], move: st.t > 0.5 && st.t < 0.6 && st.role !== 'big' ? 'cross' : null };
+    /* in the lane with nobody square in front, he picks it up and finishes on the move */
+    var gath = st.role !== 'big' && st.kind !== 'post' && dRim < 10 && !close;
+    return { stick: [dx / n, dy / n], hold: gath, move: st.t > 0.5 && st.t < 0.6 && st.role !== 'big' ? 'cross' : null };
   }; },
   /* shoots at once wherever it is */
   careless: function(rel){ return function(st){ return st.ball.at === 0 ? { shoot: { rel: rel, green: false } } : {}; }; },
@@ -529,7 +699,7 @@ function play(spec, bot, cap){
   return st;
 }
 
-var api = { lanes: lanes, laneSafe: laneSafe, passTarget: passTarget, ROLES: ROLES, MOVES: MOVES, roleOf: roleOf, movesOf: movesOf, KINDS: KINDS, kindOf: kindOf, specOf: specOf, start: start, step: step, answerOf: answerOf, bots: bots, play: play, zoneOf: zoneOf, openOf: openOf, RIM: RIM, DT: DT };
+var api = { nearestFront: nearestFront, lanes: lanes, laneSafe: laneSafe, passTarget: passTarget, ROLES: ROLES, MOVES: MOVES, roleOf: roleOf, movesOf: movesOf, KINDS: KINDS, kindOf: kindOf, specOf: specOf, start: start, step: step, answerOf: answerOf, bots: bots, play: play, zoneOf: zoneOf, openOf: openOf, RIM: RIM, DT: DT };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (root) root.RTF_POSSESSION = api;
 })(typeof window !== 'undefined' ? window : null);

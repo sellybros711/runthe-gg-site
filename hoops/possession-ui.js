@@ -27,9 +27,11 @@
  * is the release and a touch of 1 is a green. Pass goes to the teammate the
  * stick points at, or with the stick at rest the most open man with a safe
  * lane; the target and how safe the lane is are drawn before you let it go.
- * Move: a tap is a crossover, a hold or a double tap is a burst. Keys: WASD or
- * the arrows, Space to shoot (held), J or E to pass, Q a crossover, Shift a
- * burst. A bare click on Shoot (a checker's element.click()) is a press and
+ * The dribble move reads the stick (sideways a crossover, into the man a
+ * spin, at rest a hesitation). Sprint is held, and its button empties as the
+ * legs go (st.stamina). Shoot held on the way to the rim is a gather: you keep
+ * going and it is a layup or a dunk. Keys: WASD or the arrows, Space to shoot
+ * (held), J or E to pass, Q and R the moves, Shift to sprint (held). A bare click on Shoot (a checker's element.click()) is a press and
  * an instant release, the court.js rule, so every walker that clicks .ct-go
  * still finishes a possession.
  *
@@ -106,7 +108,7 @@ var CSS = [
 '.ps-mv span{position:relative;z-index:1;}',
 '.ps-mv0{right:120px;bottom:calc(112px + env(safe-area-inset-bottom,0px));}',
 '.ps-mv1{right:34px;bottom:calc(124px + env(safe-area-inset-bottom,0px));}',
-'.ps-mv2{right:192px;bottom:calc(46px + env(safe-area-inset-bottom,0px));width:52px;height:52px;background:#ff9f6b;}',
+'.ps-mv2{right:192px;bottom:calc(46px + env(safe-area-inset-bottom,0px));width:52px;height:52px;background:#ff9f6b;font-size:7px;}',
 /* the cooldown: the face fills back up as the move comes back */
 '.ps-mv:before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(5,7,13,.62) calc(var(--cd,0) * 360deg),transparent 0);pointer-events:none;}',
 '.ps-mv.cd{color:rgba(5,7,13,.55);}',
@@ -270,9 +272,11 @@ var CALLS = {
   three: ['BANG!', 'FROM DEEP!', 'SPLASH!'], mid: ['GOT IT!', 'MONEY!', 'WET!'], rim: ['THROWS IT DOWN!', 'AND THE FINISH!', 'HAMMER!'],
   mate: ['FOUND HIM. BUCKET!', 'WHAT A PASS!', 'THE OPEN MAN. YES!'],
   miss: ['NO GOOD', 'OFF THE IRON', 'RIMS OUT'], mateMiss: ['GOOD LOOK. NO GOOD.', 'OFF THE RIM'],
-  picked: ['PICKED OFF'], stripped: ['STRIPPED'], charge: ['CHARGE'], hook: ['HOOK SHOT. GOOD!', 'SKY HOOK!'], out: ['OUT OF BOUNDS'], clock: ['OUT OF TIME'],
+  picked: ['PICKED OFF'], stripped: ['STRIPPED'], charge: ['CHARGE'], hook: ['HOOK SHOT. GOOD!', 'SKY HOOK!'], layup: ['LAYS IT IN!', 'OFF THE GLASS!', 'AND THE FINISH!'], floater: ['THE FLOATER. GOOD!', 'TEARDROP!'], out: ['OUT OF BOUNDS'], clock: ['OUT OF TIME'],
 };
-var MOVE_WORD = { cross: 'Crossover', stepback: 'Step back', drop: 'Drop step', fake: 'Pump fake' };
+var MOVE_WORD = { cross: 'Crossover', spin: 'Spin move', hesi: 'Hesitation', stepback: 'Step back', drop: 'Drop step', fake: 'Pump fake' };
+/* how open the shot was, said with the release */
+function lookWord(op){ return op > 0.6 ? 'Wide open' : op > 0 ? 'Open' : op > -0.6 ? 'Contested' : 'Smothered'; }
 var CTX_WORD = { buzzer: 'TIED', clutch: 'TIED', post: 'DOWN 1', poster: 'RUNOUT' };
 var KEYS = { w: [0, 1], arrowup: [0, 1], s: [0, -1], arrowdown: [0, -1], a: [-1, 0], arrowleft: [-1, 0], d: [1, 0], arrowright: [1, 0] };
 
@@ -287,7 +291,7 @@ function play(host, o){
      gives this man (guards and wings cross and step back, bigs drop step and
      fake), in its order, on Q, R and Shift */
   var st = P.start(spec);
-  var MV = (P.movesOf ? P.movesOf(st) : [{ id: 'cross', label: 'Cross' }, { id: 'burst', label: 'Burst' }]).slice(0, 3);
+  var MV = (P.movesOf ? P.movesOf(st) : [{ id: 'cross', label: 'Cross' }, { id: 'burst', label: 'Sprint' }]).slice(0, 3);
   var MVKEY = ['Q', 'R', 'Shift'];
   var root = document.createElement('div');
   root.className = 'ps sc-court';
@@ -339,7 +343,7 @@ function play(host, o){
   for (var a0 = 0; a0 < 5; a0++) { anim.off.push({ ph: 0, flip: a0 % 2 === 1 }); anim.def.push({ ph: 0, flip: a0 % 2 === 0 }); }
 
   /* ── input ── */
-  var IN = { stick: [0, 0], ptr: null, keys: {}, pass: 0, move: null, shoot: null, holding: false, holdT: 0, zone: 0.08, pos: 0, dribble: 0 };
+  var IN = { stick: [0, 0], ptr: null, keys: {}, pass: 0, move: null, shoot: null, holding: false, holdT: 0, zone: 0.08, pos: 0, dribble: 0, sprint: false, sprintMin: 0 };
   var keyStick = function(){ var x = 0, y = 0; for (var k in IN.keys) if (IN.keys[k] && KEYS[k]) { x += KEYS[k][0]; y += KEYS[k][1]; } var m = hyp(x, y); return m ? [x / m, y / m] : null; };
   var stickNow = function(){ return keyStick() || IN.stick; };
   /* where the stick sits when no thumb is on it */
@@ -396,7 +400,8 @@ function play(host, o){
     if (phase !== 'play' || !haveBall()) return;
     var q = Math.round(holdTouch(IN.pos, IN.zone) * 100) / 100, d = IN.pos - HOLD_C;
     var words = IN.pos >= 1 ? 'Held too long' : q >= 1 ? 'Green' : (q >= 0.4 ? 'Good, ' : '') + (d < 0 ? 'early' : 'late');
-    feedback(words.charAt(0).toUpperCase() + words.slice(1), q >= 1 ? 'p' : q >= 0.4 ? 'g' : 'b');
+    /* the release and the look, together: what the shot was */
+    feedback(words.charAt(0).toUpperCase() + words.slice(1) + ' \u00b7 ' + lookWord(P.openOf(st, st.off[0])), q >= 1 ? 'p' : q >= 0.4 ? 'g' : 'b');
     IN.shoot = { rel: q, green: q >= 1 };
     IN.relPos = IN.pos;
   }
@@ -428,11 +433,14 @@ function play(host, o){
   /* THE MOVES: a tap is the move. Each button darkens as it cools down and
      fills back up as it comes back (st.cool). */
   var cdMax = {};
-  function doMove(id){ if (phase !== 'play' || IN.holding || !id) return; IN.move = id; }
+  /* SPRINT is held: down is on, up is off, and a tap is a few quick steps */
+  function doMove(id){ if (phase !== 'play' || IN.holding || !id) return; if (id === 'burst') { IN.sprintMin = Math.max(IN.sprintMin, 40); return; } IN.move = id; }
+  function sprintOn(){ if (phase !== 'play') return; IN.sprint = true; IN.sprintMin = Math.max(IN.sprintMin, 12); }
+  function sprintOff(){ IN.sprint = false; }
   bMv.forEach(function(bt){
     var id = bt.getAttribute('data-mv');
-    bt.addEventListener('pointerdown', function(e){ e.preventDefault(); e.stopPropagation(); bt.classList.add('dn'); bt._t = performance.now(); doMove(id); });
-    var up = function(){ bt.classList.remove('dn'); };
+    bt.addEventListener('pointerdown', function(e){ e.preventDefault(); e.stopPropagation(); bt.classList.add('dn'); bt._t = performance.now(); if (id === 'burst') sprintOn(); else doMove(id); });
+    var up = function(){ bt.classList.remove('dn'); if (id === 'burst') sprintOff(); };
     bt.addEventListener('pointerup', up); bt.addEventListener('pointercancel', up); bt.addEventListener('pointerleave', up);
     bt.addEventListener('click', function(e){ e.stopPropagation(); if (performance.now() - (bt._t || 0) < 1500) return; doMove(id); });
     bt.addEventListener('contextmenu', function(e){ e.preventDefault(); });
@@ -447,16 +455,17 @@ function play(host, o){
     if (k === ' ' || k === 'spacebar') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) holdStart(); return; }
     if (k === 'j' || k === 'e') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) doPass(); return; }
     var mk = k === 'q' ? 0 : k === 'r' ? 1 : k === 'shift' ? 2 : -1;
-    if (mk >= 0) { e.preventDefault(); e.stopPropagation(); if (!e.repeat && MV[mk]) doMove(MV[mk].id); return; }
+    if (mk >= 0) { e.preventDefault(); e.stopPropagation(); if (!e.repeat && MV[mk]) { if (MV[mk].id === 'burst') sprintOn(); else doMove(MV[mk].id); } return; }
     if (k === 'escape' || k === 'enter') { e.preventDefault(); e.stopPropagation(); }
   }
   function keyUp(e){
     var k = String(e.key || '').toLowerCase();
     if (KEYS[k]) { IN.keys[k] = false; e.preventDefault(); return; }
+    if (k === 'shift') { sprintOff(); return; }
     if (k === ' ' || k === 'spacebar') { e.preventDefault(); holdRelease(); }
   }
   /* losing the window lets every press go, so a call never leaves a shot held */
-  function blur(){ IN.keys = {}; IN.stick = [0, 0]; IN.ptr = null; zone.classList.remove('on'); restStick(); holdRelease(); moveUp(); }
+  function blur(){ IN.keys = {}; IN.stick = [0, 0]; IN.ptr = null; zone.classList.remove('on'); restStick(); holdRelease(); moveUp(); sprintOff(); }
   window.addEventListener('keydown', keyDown, true);
   window.addEventListener('keyup', keyUp, true);
   window.addEventListener('blur', blur);
@@ -498,13 +507,20 @@ function play(host, o){
     if (IN.pass) { inp.pass = IN.pass; IN.pass = 0; }
     if (IN.move) { inp.move = IN.move; IN.move = null; }
     if (IN.shoot) { inp.shoot = IN.shoot; IN.shoot = null; }
+    if (IN.holding) inp.hold = true;
+    if (IN.sprint || IN.sprintMin > 0) inp.sprint = true;
+    if (IN.sprintMin > 0) IN.sprintMin--;
     var n0 = st.events.length;
     P.step(st, inp);
     for (var i = n0; i < st.events.length; i++) {
       var ev = st.events[i];
-      if (ev.kind === 'cross' || ev.kind === 'stepback' || ev.kind === 'drop' || ev.kind === 'fake') { feedback(ev.bit ? 'Bit!' : MOVE_WORD[ev.kind], ev.bit ? 'g' : 'b'); SND().cue('squeak'); }
+      if (ev.kind === 'cross' || ev.kind === 'stepback' || ev.kind === 'drop' || ev.kind === 'fake') { feedback(ev.bit ? 'Bit!' : MOVE_WORD[ev.as || ev.kind], ev.bit ? 'g' : 'b'); SND().cue('squeak'); }
+      else if (ev.kind === 'screen') feedback('Screen set', 'g');
+      else if (ev.kind === 'switch') feedback('Switch', 'b');
+      else if (ev.kind === 'roll') feedback('He rolls', 'g');
+      else if (ev.kind === 'cut') feedback('Cutter', 'g');
       else if (ev.kind === 'backdown') feedback('Backing down', 'g');
-      else if (ev.kind === 'burst') feedback('Burst', 'g');
+      else if (ev.kind === 'burst' && !ev.held) feedback('Burst', 'g');
       else if (ev.kind === 'pass') SND().cue('swish');
     }
   }
@@ -549,11 +565,13 @@ function play(host, o){
     out = { e: e, made: made, shooter: e.kind === 'shot' ? e.who : -1, at: e.at || null };
     if (e.kind === 'shot') {
       var from = st.off[e.who], dist = hyp(from.x - P.RIM.x, from.y - P.RIM.y);
-      out.dunk = e.who === 0 && e.zone === 'rim' && (kind === 'poster' || e.rel >= 0.5);
-      out.fly = clamp(0.5 + dist * 0.02, 0.5, 1.15) * (out.dunk ? 0.55 : 1);
+      /* at the rim: a dunk when the sim says so (and a runout is always one), else a layup off the glass */
+      out.dunk = e.who === 0 && e.zone === 'rim' && (kind === 'poster' || e.fin === 'dunk');
+      out.layup = e.zone === 'rim' && !out.dunk && !e.hook;
+      out.fly = clamp(0.5 + dist * 0.02, 0.5, 1.15) * (out.dunk ? 0.55 : out.layup ? 0.8 : 1);
       out.rise = e.who === 0 ? (IN.relPos || 0.7) : 0.7;
       out.hook = !!(e.hook && e.who === 0);
-      out.call = e.who === 0 ? (made ? pick(out.hook ? CALLS.hook : CALLS[e.zone] || CALLS.mid) : pick(CALLS.miss)) : (made ? pick(CALLS.mate) : pick(CALLS.mateMiss));
+      out.call = e.who === 0 ? (made ? pick(out.hook ? CALLS.hook : out.layup ? CALLS.layup : e.fin === 'floater' ? CALLS.floater : CALLS[e.zone] || CALLS.mid) : pick(CALLS.miss)) : (made ? pick(CALLS.mate) : pick(CALLS.mateMiss));
       out.land = out.fly + (REDUCED ? 0.3 : 0.15);
     } else {
       var how = e.kind === 'clock' ? 'clock' : e.how;
@@ -623,6 +641,8 @@ function play(host, o){
         if (out.hook) return resT < 0.4 ? 'block1' : 'shot4';
         return resT < 0.12 ? 'shot2' : resT < 0.45 ? 'shot3' : 'shot4';
       }
+      /* a gather is two more steps and then the ball goes up */
+      if (i === 0 && IN.holding && st.gather) return IN.pos < 0.45 ? 'walk' + (Math.floor(IN.holdT / 0.08) % 4) : 'shot1';
       if (i === 0 && IN.holding) return IN.pos < 0.25 ? 'shot0' : 'shot1';
       /* the moves, as they run: a pump fake is the ball up and down, a step
          back a hop, a drop step a spin */
@@ -655,10 +675,12 @@ function play(host, o){
     if (out && phase !== 'play') {
       if (side === 'off' && i === out.shooter) {
         if (out.dunk) { var u = clamp(resT / (out.fly * 0.8), 0, 1); x = m.x + (P.RIM.x - m.x) * u * 0.8; y = m.y + (P.RIM.y + 1 - m.y) * u * 0.8; jump = Math.sin(clamp(resT / out.land, 0, 1) * Math.PI) * 3.2; }
+        else if (out.layup) { var ul = clamp(resT / (out.fly * 0.9), 0, 1); x = m.x + (P.RIM.x - m.x) * ul * 0.55; y = m.y + (P.RIM.y + 1.5 - m.y) * ul * 0.55; jump = Math.sin(clamp(resT / out.land, 0, 1) * Math.PI) * 2.6; }
         else jump = Math.max(0, 2.2 * (1 - resT / 0.4)) * out.rise;
       }
       if (side === 'def' && out.thief === i) { var t = Math.max(0, resT - 0.3); y = Math.min(52, m.y + t * 13); }
-    } else if (side === 'off' && i === 0 && IN.holding) jump = Math.sin(Math.min(1, IN.pos) * Math.PI / 2) * 2.2;
+    } else if (side === 'off' && i === 0 && IN.holding && st.gather) jump = IN.pos < 0.45 ? 0 : Math.sin(Math.min(1, (IN.pos - 0.45) / 0.55) * Math.PI / 2) * 2.4;
+    else if (side === 'off' && i === 0 && IN.holding) jump = Math.sin(Math.min(1, IN.pos) * Math.PI / 2) * 2.2;
     else if (side === 'off' && i === 0 && st.move && st.move.id === 'stepback') jump = Math.sin(clamp(st.move.t / st.move.dur, 0, 1) * Math.PI) * 0.8;
     else if (side === 'def' && m.air > 0) jump = Math.sin(clamp((0.75 - m.air) / 0.75, 0, 1) * Math.PI) * 2.4;
     return { x: x, y: y, jump: jump };
@@ -814,7 +836,7 @@ function play(host, o){
       var t = resT, fly = out.fly;
       if (t < fly) {
         var u = t / fly, s0 = out.from, ex = hp.x, ey = hp.y - 2 * R;
-        var apex = out.dunk ? 6 * R : out.hook ? 44 * R : clamp(Math.abs(s0.y - ey) * 0.4 + 26 * R, 20 * R, 70 * R);
+        var apex = out.dunk ? 6 * R : out.layup ? 12 * R : out.hook ? 44 * R : clamp(Math.abs(s0.y - ey) * 0.4 + 26 * R, 20 * R, 70 * R);
         ballAt(s0.x + (ex - s0.x) * u, s0.y + (ey - s0.y) * u - Math.sin(u * Math.PI) * apex, spin);
         if (!out.shotCue) { out.shotCue = 1; }
       } else {
@@ -853,6 +875,8 @@ function play(host, o){
     bPass.classList.toggle('off', !haveBall());
     bMv.forEach(function(bt){
       var id = bt.getAttribute('data-mv'), c = (st.cool && st.cool[id]) || 0;
+      /* Sprint shows the legs: it empties as you run and is dark while you are spent */
+      if (id === 'burst') { bt.style.setProperty('--cd', (1 - (st.stamina == null ? 1 : st.stamina)).toFixed(3)); bt.classList.toggle('cd', !!st.tired); bt.classList.toggle('dn', !!st.sprinting); return; }
       if (c > (cdMax[id] || 0)) cdMax[id] = c;
       if (c <= 0) cdMax[id] = 0;
       bt.style.setProperty('--cd', cdMax[id] ? (c / cdMax[id]).toFixed(3) : '0');
