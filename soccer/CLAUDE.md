@@ -80,6 +80,9 @@ node scripts/check-home-games.mjs              the home page card
   side's wheel, league and cup are the pool's clubs alone (`RTPClub.clubUnits`): no club known
   only from the men it sent to a World Cup. Under `FULL_MIN` (the pool missing or mostly failed)
   the World Cup squads stay in, so there is always a wheel.
+- **One squad a club in a league, and a drafted man is tagged with his club** (the owner,
+  2026-12-09). `seasonOpponents` never puts two decades of one club in a league. On the club side
+  a pick shows the club and decade he was drafted from (`pickTag`), not a World Cup year.
 - **The club pool** (`data/club_players.json`, the Rosters Agent's, refreshed monthly) is who else
   was at a club besides its World Cup men. Its squads replace the World Cup ones for the clubs and
   decades it lists (`buildPool`, `mergeUnits`). The file is one file (`{ clubs, players }`) or an
