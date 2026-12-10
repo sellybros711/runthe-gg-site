@@ -248,10 +248,11 @@ Under a browser driver the page sends nothing, not even the probe, unless a chec
 | `scenario.js` | the one scenario object: score, clock, rosters, every tuning number. Start here |
 | `playbook.js` | the play format, the order rule, screen names, what makes a play illegal |
 | `sim.js` | the possession as a pure fixed-step sim (60 Hz, no DOM, no Math.random) |
-| `motion.js`, `defense.js`, `shot.js` | how bodies move; man to man and the three screen schemes; shot quality |
+| `motion.js`, `defense.js`, `shot.js` | how bodies move; man to man and the three screen schemes; shot quality (with the deep three: free to 3 ft past the arc, then the `deepFeet`/`deepShare` table in `scenario.js`, a heave from half court about 2%) |
 | `reads.js` | the scoring options a drawing makes, the lane risk, the read's choice and its words |
 | `board.js` | the clipboard: Move, Screen, Pass, Shoot, Undo, Clear, Run It (pointer events) |
 | `run-view.js`, `court2d.js`, `view.js` | the renderer switch and the frame tween; the live court (the tactics board and its coaching layer); feet to pixels, shared with the clipboard |
+| `nav.js` | the phone's Back: one history entry per step into the game, out only from home; a tap beside a sheet closes it |
 | `client.js`, `share.js`, `sound.js` | home, the page flow (the hold, the run, the answer cutaway), the result and the share line; the sounds |
 | `starters.js` | the four starter plays behind Plays (and the first run's play) |
 | `levels.js`, `ladder-ui.js` | the ladder's levels, sets and star rules; its storage, unlocks and screen |
@@ -282,6 +283,7 @@ node functions/_lastshot/test/check-beat.mjs      Beat my play links: watch, bea
 node functions/_lastshot/test/check-starters.mjs  Plays (the starters, replace, undo, a level's scout) and Save this play
 node functions/_lastshot/test/check-analytics.mjs the tester round's events: every name, the beacon on hide, the probe (off sends nothing), inert under automation
 node functions/_lastshot/test/check-shotcam.mjs   the 3D shot cam: the cut in the span only, the timing, the fallbacks, the watchdog
+node functions/_lastshot/test/check-phone.mjs     360x640 and 390x844: the court 250 px in every mode, loading, the options line, the cards, storage blocked, Back, a phone on its side (SHOTS=dir)
 ```
 
 The seed for any result is behind **Seed** on the result screen. The same seed and the same play
