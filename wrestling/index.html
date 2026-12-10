@@ -991,6 +991,12 @@
   .cmd:active:not(:disabled),.cmd.press{transform:translateY(3px);box-shadow:0 1px 0 #0b080b;}
   .cmd:disabled{opacity:.38;cursor:default;}
   .cmd .c-h{display:flex;align-items:center;font-family:var(--display);font-size:15px;letter-spacing:.05em;text-transform:uppercase;color:var(--cc,#c8b273);}
+  .exgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:6px;max-height:42vh;overflow:auto;}
+  .exo{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.02);color:var(--text);cursor:pointer;}
+  .exo-n{font-weight:800;font-size:13px;} .exo-v{font-size:11px;color:var(--text-faint);font-family:var(--mono);}
+  .exstips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+  .exs{padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--text-dim);font-size:12px;cursor:pointer;}
+  .exo.on,.exs.on{border-color:var(--gold);background:rgba(201,162,77,.14);color:var(--cream);box-shadow:inset 0 0 0 1px var(--gold);}
   .cmd .c-seen{margin-left:auto;padding:1px 5px 0;border-radius:3px;background:#a32a1e;color:#fff4ec;font-size:9px;letter-spacing:.12em;line-height:1.4;}
   .cmd .c-m{font-size:12px;font-weight:700;line-height:1.2;color:var(--cream);}
   .cmd .c-r{font:800 9.5px/1.2 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--text-faint);margin-top:auto;}
@@ -4808,6 +4814,7 @@ function cosmById(id){ return COSM.find(c=>c.id===id); }
    come back to a slightly stale career. */
 function save(){
   if(!G) return;
+  if(typeof EXHIB!=='undefined' && EXHIB) return;   // an exhibition never writes
   try{
     G.savedAt = Date.now();
     G.rng = RNG>>>0;            // the stream carries on from here after a resume
@@ -7593,6 +7600,7 @@ function firstVisit(s){
 function go(s){
   applyPromoTheme(); syncTimingBtn();
   if(s!=='fight' && typeof PAD!=='undefined') PAD.flushMatch();
+  if(s!=='fight' && typeof EXHIB!=='undefined' && EXHIB){ if(MS) MS.ended=true; exhibitionRestore(); }
   if(s!=='fight' && typeof INPUT_MODE!=='undefined' && INPUT_MODE==='pad') setTimeout(padLand,80);
   // the walkthrough is anchored to the hub; leaving it must not strand the overlay
   if(TOUR_I>=0 && TOURN==='hub' && s!=='career') endTour();
@@ -8744,7 +8752,7 @@ function renderWeek(){
     </div>
     ${prep}
     ${_daily}${_season}
-    <div class="wk-extras-toggle"><button class="ghost" onclick="toggleWkExtras()">${wkOpen?'Hide':'Show'} game plan &amp; goals</button></div>
+    <div class="wk-extras-toggle"><button class="ghost" onclick="toggleWkExtras()">${wkOpen?'Hide':'Show'} game plan &amp; goals</button> <button class="ghost" onclick="exhibitionOpen()">Exhibition match</button></div>
     ${wkOpen ? `
       <div class="flab" style="margin-top:12px;">Game plan <span class="hint" style="text-transform:none;letter-spacing:0;">(the two things you emphasize in every match)</span></div>
       <div class="row" style="margin-bottom:6px;">
@@ -9814,6 +9822,56 @@ async function doFireUp(){
   }
   FIG.me.el.classList.remove('glow'); await settle(300);
 }
+/* EXHIBITION. A match with nothing on it: pick anybody on your roster and a
+   stipulation, and play. The save is copied before the bell and put back
+   after it, so no number in the career moves (no purse, no rating, no
+   injury, no story, not even the dice). Saving is held while it runs, so
+   closing the tab mid match leaves the career as it was. It is the place to
+   learn the pad, and the console staple of a match right now. */
+var EXHIB=null, EXHIB_PICK=null;
+const EXHIB_STIPS=['singles','hardcore','cage','ladder','sub','lms','iquit','iron'];
+function exhibitionOvr(ch){ return Math.round(clamp(ovr(G.w)+((ch.over||55)-55)*0.3,12,99)); }
+function exhibitionOpen(){
+  if(!G || !G.car || G.car.retired) return;
+  const roster=houseRoster(myPromoId()).slice(0,12);
+  if(!roster.length){ toast('Nobody on the roster to wrestle yet.'); return; }
+  EXHIB_PICK=EXHIB_PICK||{opp:null,stip:'singles'};
+  if(!roster.find(x=>x.id===EXHIB_PICK.opp)) EXHIB_PICK.opp=roster[0].id;
+  const opp=x=>`<button type="button" class="exo${x.id===EXHIB_PICK.opp?' on':''}" data-o="${x.id}"><span class="exo-n">${x.name}</span><span class="exo-v">OVR ${exhibitionOvr(x)}</span></button>`;
+  const st=k=>`<button type="button" class="exs${k===EXHIB_PICK.stip?' on':''}" data-s="${k}">${(STIP_RULES[k]||{}).label||k}</button>`;
+  modal('Exhibition match', `<p class="log">Nothing on it. Your career doesn't move: no purse, no rating, no injuries.</p>
+    <div class="flab">Opponent</div><div class="exgrid">${roster.map(opp).join('')}</div>
+    <div class="flab" style="margin-top:12px;">Match</div><div class="exstips">${EXHIB_STIPS.map(st).join('')}</div>`,
+    [{label:'Cancel',cls:'ghost',fn:closeModal},{label:'Ring the bell',cls:'primary',fn:exhibitionStart}]);
+  const body=$('modalBody');
+  body.querySelectorAll('.exo').forEach(b=>b.onclick=()=>{ EXHIB_PICK.opp=b.dataset.o; body.querySelectorAll('.exo').forEach(x=>x.classList.toggle('on',x===b)); sfx('select'); });
+  body.querySelectorAll('.exs').forEach(b=>b.onclick=()=>{ EXHIB_PICK.stip=b.dataset.s; body.querySelectorAll('.exs').forEach(x=>x.classList.toggle('on',x===b)); sfx('select'); });
+}
+function exhibitionStart(){
+  const ch=charById(EXHIB_PICK&&EXHIB_PICK.opp); if(!ch){ closeModal(); return; }
+  const stip=EXHIB_STIPS.includes(EXHIB_PICK.stip)?EXHIB_PICK.stip:'singles';
+  closeModal();
+  EXHIB={ snap:JSON.stringify(G), rng:RNG>>>0, back:G.screen||'career' };
+  const o={oppId:ch.id, oppName:ch.name, oppNick:ch.nick, oppOvr:exhibitionOvr(ch), stip, stipLabel:(STIP_RULES[stip]||{}).label||'Singles Match',
+           mult:1, purse:0, stakes:'standard', card:'Exhibition', exhibition:true};
+  G.car.booking={type:'match',o};
+  startFight(o);
+}
+// put the career back exactly as it was before the bell
+function exhibitionRestore(){
+  if(!EXHIB) return; const e=EXHIB; EXHIB=null;
+  try{ G=JSON.parse(e.snap); RNG=e.rng>>>0; save(); }catch(_){}
+  return e;
+}
+function exhibitionEnd(o, iWon){
+  const draw=iWon==null, f=MS.finish||{};
+  const heat=crowdHeatLive(o, MS.nearFalls, MS.decWon, MS);
+  const e=exhibitionRestore(); go((e&&e.back)||'career');
+  modal(draw?'Exhibition: a draw':iWon?'Exhibition: you won':'Exhibition: you lost',
+    `<p class="log">${o.stipLabel} with ${o.oppName}. ${clockStr()} on the clock${MS.nearFalls?`, ${fallNoun(o,MS.nearFalls)}`:''}.</p>
+     <p class="log">The crowd was <b>${heatBand(heat)}</b>. Your career is right where you left it.</p>`,
+    [{label:'Back',cls:'ghost',fn:closeModal},{label:'Run it back',cls:'primary',fn:()=>{ closeModal(); EXHIB_PICK={opp:o.oppId,stip:o.stip}; exhibitionStart(); }}]);
+}
 /* the tag out: partner on the apron, the reach, the slap, a breather. The
    sim takes it once in the shine; on the pad it is yours to call, once. */
 async function doTagOut(){
@@ -9939,7 +9997,7 @@ const MATCH_GUIDE=`
         <li>Moves and taunts fill your <b>special meter</b>. Full, it arms your <b>finisher</b>.</li>
         <li>Big moments still stop and ask you to <b>call a spot</b>. Pause any time.</li>
       </ul>
-      <p class="log">Controls: tap the buttons, or keys <b>1 2 3 4</b> and <b>Space</b>, or a controller (<b>A X Y B</b> and <b>RT</b>). Prefer to watch? Set your offense to Auto in the pause menu.</p>
+      <p class="log">Controls: tap the buttons, or keys <b>1 2 3 4</b> and <b>Space</b>, or a controller (<b>A X Y B</b> and <b>RT</b>). Prefer to watch? Set your offense to Auto in the pause menu. Want practice? Play an <b>Exhibition match</b> from the hub. It never touches your career.</p>
       <p class="log">Remember: you're graded on <b>how good the match is</b>, not just whether you win. The <b>crowd</b> lights under the clock show how it's going.</p>`;
 async function matchGuide(){
   const live=!!(MS && !MS.ended && G && G.screen==='fight');
@@ -13693,6 +13751,7 @@ function finalizeFight(iWon){
   const res={ quality:Math.round(clamp(quality)), win:iWon, good, bad, used,
     decWon:MS.decWon, decisions:MS.decisions, finish:MS.finish||{type:'pin',by:iWon},
     time:clockStr(), nearFalls:nf, limb:lm, draw:iWon===null };
+  if(o.exhibition){ exhibitionEnd(o,iWon); return; }
   applyMatch(o,res);
   if(G.car.retired){ go('hof'); return; }
   renderMatch(o,res); go('match');
