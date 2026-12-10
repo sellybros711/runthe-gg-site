@@ -47,5 +47,5 @@ test('a fine pub that has everything hears nothing', () => {
 });
 
 test('every line is short, and has no dash in it', () => {
-  for (const k in LINES) if (k.startsWith('moan_')) for (const l of LINES[k]) { assert.ok(l.length <= 40, l); assert.ok(!/[–—]/.test(l), l); }
+  for (const k in LINES) if (k.startsWith('moan_')) for (const l of LINES[k]) { assert.ok(l.length <= 40, l); assert.ok(![8211, 8212].some(c => l.includes(String.fromCharCode(c))), l); }
 });
