@@ -40,6 +40,8 @@ for (const d of DATES) {
   const live = await p.evaluate(() => window.__rtgDeal ? window.__rtgDeal() : null);
   R.ok(live && same(live, crossword(d)), 'Crossword ' + d, live ? live.id : 'no __rtgDeal');
   await p.goto(base + '/arcade/sportegories/', { waitUntil: 'load' });
+  // the data file loads in the background; the page deals once it is in
+  await p.waitForFunction(() => !!(window.RTG_SPORTEGORIES_DATA && window.RTG_SPORTEGORIES && RTG_SPORTEGORIES.data()), null, { timeout: 30000 });
   const spg = await p.evaluate((d) => window.RTG_SPORTEGORIES ? RTG_SPORTEGORIES.daily(d) : null, d);
   R.ok(spg && same(spg, sportegories(d)), 'Sportegories ' + d, spg ? spg.letter : 'no engine');
   await ctx.close();
