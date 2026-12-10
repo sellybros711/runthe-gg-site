@@ -12,14 +12,14 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=42';
+import { CONFIG, GAME } from './config.js?v=43';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=23';
-import { createSnap } from './snap.js?v=49';
-import { nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood } from './sim.js?v=45';
+import { createSnap } from './snap.js?v=50';
+import { nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor } from './sim.js?v=46';
 import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
-import { makeBot } from './bot.js?v=43';
-import { createStore } from './store.js?v=37';
-import { createRenderer, wearOpts } from './render.js?v=75';
+import { makeBot } from './bot.js?v=44';
+import { createStore } from './store.js?v=38';
+import { createRenderer, wearOpts } from './render.js?v=76';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -796,7 +796,38 @@ const KIND_WORD = { regular: 'regulars', afterwork: 'after-work folks', party: '
    Their card opens once they are standing there. Your answer is said back in a bubble over their head, then
    they leave. All of it is drawing: the choice itself is the sim's pick command, so a replay is the same. */
 let vis = null;
+/* THE HIRING AGENT (the owner, 2026-12-10: "a hiring agent to come in the next day and hand you the list"). An ad
+   posted after hours brings her in before you open. She walks to the bar, the list opens, and when it is closed
+   she says a word and leaves. The hiring itself is the sim's hire and dismiss commands. */
+function stepAgent(dt) {
+  const V = CONFIG.story.visit, map = liveMap(S), P = S.player, C = CONFIG.story.cast.agent;
+  if (!vis) {
+    if (!agentIn(S)) return;
+    const at = [map.stoolX + 0.55, P.y];
+    vis = { agent: true, who: 'agent', x: map.door[0], y: map.door[1], path: route(map, map.door[0], map.door[1], at[0], at[1]), phase: 'in', t: 0, look: 7741, said: C.hand, had: Object.keys(S.hires).length };
+  }
+  if (vis.phase === 'in' || vis.phase === 'out') {
+    walkVis(V.speed * dt);
+    if (!vis.path.length) {
+      if (vis.phase === 'out') { vis.phase = 'gone'; return; }
+      vis.phase = 'talk'; vis.yaw = -Math.PI / 2;
+    }
+  }
+  if (vis.phase === 'talk') {
+    if (agentIn(S)) deco.agent();
+    else { vis.phase = 'say'; vis.t = V.sayS; vis.said = Object.keys(S.hires).length > vis.had ? C.bye : C.none; }
+  }
+  if (vis.phase === 'say') { vis.t -= dt; if (vis.t <= 0) { vis.phase = 'out'; vis.path = route(map, vis.x, vis.y, map.door[0], map.door[1]); } }
+}
+function walkVis(go) {
+  while (go > 0 && vis.path.length) {
+    const [tx, ty] = vis.path[0], dx = tx - vis.x, dy = ty - vis.y, d = Math.sqrt(dx * dx + dy * dy);
+    vis.yaw = Math.atan2(dx, -dy);
+    if (d <= go) { vis.x = tx; vis.y = ty; vis.path.shift(); go -= d; } else { vis.x += dx / d * go; vis.y += dy / d * go; go = 0; }
+  }
+}
 function stepVisit(dt) {
+  if (agentIn(S) || (vis && vis.agent && S.phase !== 'after' && S.phase !== 'closed' && S.phase !== 'done')) { stepAgent(dt); return; }
   if (S.phase !== 'after' || !S.card) { vis = null; return; }
   const V = CONFIG.story.visit, map = liveMap(S), P = S.player;
   if (!vis) {
@@ -805,12 +836,7 @@ function stepVisit(dt) {
     vis = { card: S.card, who, x: map.door[0], y: map.door[1], path: route(map, map.door[0], map.door[1], at[0], at[1]), phase: 'in', t: 0, look: [...who].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) };
   }
   if (vis.phase === 'in' || vis.phase === 'out') {
-    let go = V.speed * dt;
-    while (go > 0 && vis.path.length) {
-      const [tx, ty] = vis.path[0], dx = tx - vis.x, dy = ty - vis.y, d = Math.sqrt(dx * dx + dy * dy);
-      vis.yaw = Math.atan2(dx, -dy);
-      if (d <= go) { vis.x = tx; vis.y = ty; vis.path.shift(); go -= d; } else { vis.x += dx / d * go; vis.y += dy / d * go; go = 0; }
-    }
+    walkVis(V.speed * dt);
     if (!vis.path.length) {
       if (vis.phase === 'out') { vis.phase = 'gone'; return; }
       vis.phase = 'talk'; vis.yaw = -Math.PI / 2;           // facing you across the bar
@@ -826,10 +852,12 @@ function visitorUi() {
 }
 /* their answer, in a bubble over their head that you can read */
 function drawSay() {
-  const el = $('sayBubble'), on = !!vis && vis.phase === 'say' && !!S.said;
+  /* the agent says what she is here for on the way in, and a word on the way out */
+  const said = vis && vis.agent ? vis.said : S.said;
+  const el = $('sayBubble'), on = !!vis && (vis.phase === 'say' || (!!vis.agent && vis.phase === 'in')) && !!said;
   el.classList.toggle('on', on);
   if (!on) return;
-  if (el.dataset.t !== S.said) { el.dataset.t = S.said; el.innerHTML = '<span></span>'; el.querySelector('span').textContent = S.said; }
+  if (el.dataset.t !== said) { el.dataset.t = said; el.innerHTML = '<span></span>'; el.querySelector('span').textContent = said; }
   renderer.project(vis.x, vis.y, 2.15, pt);
   el.style.transform = 'translate(' + Math.round(Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, pt.x - el.offsetWidth / 2))) + 'px,' + Math.round(Math.max(70, pt.y - el.offsetHeight)) + 'px)';
 }
@@ -994,14 +1022,18 @@ const deco = (() => {
   const does = (role) => { const h = CONFIG.hires[role]; return h.stats.map(k => R.names[k] + ' ' + h.does[k]).join('. ') + '.'; };
   /* the clothes a hire works in: the same as they wear in the room (render.js) */
   const UNIFORM = { server: { shirt: 0xb8262b, apron: true }, bartender: { shirt: 0x24508f, apron: true }, security: { shirt: 0x111111, apron: false }, barback: { shirt: 0x3f6b3a, apron: true }, cook: { shirt: 0xf3efe6, apron: true } };
-  const uniform = (role) => ({ ...UNIFORM[role], pants: 0x1c1c1c });
+  const uniform = (role) => ({ ...UNIFORM[jobOf(CONFIG, role)], pants: 0x1c1c1c });
   const portrait = (look, opts, cls) => '<img class="snapImg ' + (cls || '') + '" alt="" data-snap="' + snap.personKey(look, opts) + '">';
-  const roleLook = (role) => ({ server: 9001, bartender: 9002, security: 9003, barback: 9004, cook: 9005 })[role];
+  const roleLook = (role) => ({ server: 9001, bartender: 9002, security: 9003, barback: 9004, cook: 9005 })[jobOf(CONFIG, role)];
   function staffRows() {
     const out = [], ch = S.chapter, L = S.applicants;
-    out.push('<p class="note">Post a job to find a hire. A better ad brings better people. Each one asks their own fee and wage.</p>');
-    for (const id in CONFIG.hires) {
-      const h = CONFIG.hires[id], have = !!S.hires[id];
+    out.push('<p class="note">Post a job tonight. The hiring agent brings the list tomorrow, before you open. A better ad brings better people.</p>');
+    /* a second pair of hands sits right under the job it doubles */
+    const jobs = Object.keys(CONFIG.hires).filter(k => !CONFIG.hires[k].same).flatMap(k => [k, ...Object.keys(CONFIG.hires).filter(j => CONFIG.hires[j].same === k)]);
+    for (const id of jobs) {
+      const h = CONFIG.hires[id], have = !!S.hires[id], job = jobOf(CONFIG, id);
+      /* a second pair of hands is a job only once the first is filled */
+      if (h.same && !S.hires[h.same]) continue;
       if (have) {
         const c = S.crew[id], st = crewStats(CONFIG, S.crew, id), nm = c ? c.name : 'Your ' + h.name.toLowerCase();
         out.push('<div class="staff on"><div class="sPic">' + portrait(c ? c.look : roleLook(id), uniform(id)) + '</div><div class="sMain"><small class="role">' + h.name + (S.hires[id] > 1 ? ' · Trained' : '') + '</small><b>' + nm + '</b>' +
@@ -1016,11 +1048,13 @@ const deco = (() => {
       const hn = needsOf(CONFIG, h.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive())), short = hn.some(n => !n.ok);
       const shut = later_ || needs || short;
       const why = later_ ? 'Opens in Chapter ' + h.chapter + ': ' + chapterName(CONFIG, h.chapter) + '.' : needs ? 'Needs the ' + CONFIG.economy.upgrades[h.needs].name.toLowerCase() + '.' : h.blurb + checklist(hn);
-      out.push('<div class="staff open' + (shut ? ' shut' : '') + '"><div class="sPic empty">' + TAB_ICON.staff + '</div><div class="sMain"><small class="role">Open job</small><b>' + h.name + '</b><small>' + (shut ? why : h.blurb + ' ' + does(id)) + '</small></div></div>');
+      out.push('<div class="staff open' + (shut ? ' shut' : '') + '"><div class="sPic empty">' + TAB_ICON.staff + '</div><div class="sMain"><small class="role">Open job' + (h.same ? ' · a second one' : '') + '</small><b>' + h.name + '</b><small>' + (shut ? why : h.blurb + ' ' + does(id)) + '</small></div></div>');
       if (shut) continue;
-      const list_ = L && L.role === id ? L.list : null;
+      const list_ = L && L.role === job && !L.agent ? L.list : null;
+      /* an ad is out: the agent brings its list in the morning, and one ad is out at a time */
+      if (S.adOut) { out.push(row(S.adOut.role === job ? 'Ad posted' : 'Post a job', S.adOut.role === job ? R.ads[S.adOut.ad].name + '. The hiring agent brings the list tomorrow.' : 'One ad at a time. The agent comes tomorrow.', S.adOut.role === job ? 'Posted' : 'Post', 'data-none="1"', true)); continue; }
       if (list_) out.push('<button class="item see buy" data-see="' + id + '"><span><b>See ' + list_.length + ' applicant' + (list_.length > 1 ? 's' : '') + '</b><small>From the ' + R.ads[L.ad].name.toLowerCase() + '.</small></span>' + pricePill('Open', 'buy') + '</button>');
-      out.push(row(findFor === id ? 'Close' : list_ ? 'Post a new ad' : 'Post a job', 'Pick where to post it. A new ad replaces the list.', findFor === id ? 'Close' : 'Post', 'data-find="' + id + '"', false));
+      out.push(row(findFor === id ? 'Close' : list_ ? 'Post a new ad' : 'Post a job', 'Pick where to post it. The agent brings the list tomorrow.', findFor === id ? 'Close' : 'Post', 'data-find="' + id + '"', false));
       if (findFor === id) {
         const ADI = { sign: '🪧', paper: '📰', online: '💻', agency: '🤝' };
         out.push('<div class="ads">' + Object.keys(R.ads).map(ad => {
@@ -1051,34 +1085,51 @@ const deco = (() => {
     function draw() {
       const A = S.applicants;
       /* a new ad lands on the next step of the sim: wait for it a moment before giving up */
-      if (!A || A.role !== role) { if (role && wait++ < 12) setTimeout(draw, 100); else close(); return; }
+      if (!A || A.role !== role) { if (role && !ag && wait++ < 12) setTimeout(draw, 100); else close(); return; }
       wait = 0;
+      /* the job this list fills next: the job itself, or its second pair of hands. None left: the list is done. */
+      const slot = slotFor(S, CONFIG, role);
+      if (ag && !slot && A.hired) { close(); return; }
       const list = A.list, n = list.length; at = Math.max(0, Math.min(n - 1, at));
-      const c = list[at], h = CONFIG.hires[role], ks = h.stats, avg = ks.reduce((a, k) => a + c.st[k], 0) / ks.length, can = cash() >= c.fee;
-      $('hireTitle').textContent = 'Hire ' + an(h.name.toLowerCase());
-      $('hireSub').textContent = 'From the ' + R.ads[A.ad].name.toLowerCase() + ' · ' + money(cash()) + ' in the till';
+      const c = list[at], h = CONFIG.hires[role], ks = h.stats, avg = ks.reduce((a, k) => a + c.st[k], 0) / ks.length, can = cash() >= c.fee && !!slot;
+      $('hireTitle').textContent = ag ? 'Who applied' : 'Hire ' + an(h.name.toLowerCase());
+      $('hireSub').textContent = (ag ? h.name + ' · from the ' : 'From the ') + R.ads[A.ad].name.toLowerCase() + ' · ' + money(cash()) + ' in the till';
+      $('hireBack').textContent = ag ? (A.hired ? 'Done' : 'Decline') : '‹ Back';
       $('hireCard').innerHTML =
         '<div class="apTop"><div class="apName"><b>' + c.name + '</b><small>' + h.name + ' · ' + (at + 1) + ' of ' + n + '</small></div><div class="apWage"><small>Wage</small><b>' + money(c.wage) + '</b><small>a night</small></div></div>' +
         '<div class="apBody"><div class="apPic">' + portrait(c.look, {}, 'big') + '<span class="apLvl">' + avg.toFixed(1) + '</span></div>' +
         '<div class="apStats">' + ks.map(k => '<div class="apSt ' + k + '"><i>' + SI[k] + '</i><span><small>' + R.names[k] + '</small><em>' + h.does[k] + '</em></span><b>' + c.st[k] + '</b><u><s style="width:' + c.st[k] * 10 + '%"></s></u></div>').join('') + '</div></div>' +
         '<div class="apPow"><small>Overall</small><u><s style="width:' + avg * 10 + '%"></s></u></div>' +
         '<p class="apSay">“' + saysOf(c) + '”</p>' + traits(c.st) +
-        '<div class="apDeal"><span><small>Signing fee</small><b>' + money(c.fee) + '</b></span><button class="btn" id="hireBtn"' + (can ? '' : ' disabled') + '>' + (can ? 'Hire ' + c.name : 'Not enough cash') + '</button></div>';
+        '<div class="apDeal"><span><small>Signing fee</small><b>' + money(c.fee) + '</b></span><button class="btn" id="hireBtn"' + (can ? '' : ' disabled') + '>' + (can ? 'Hire ' + c.name : slot ? 'Not enough cash' : 'No job open') + '</button></div>';
+      /* a new face starts at the top of the card (the card scrolls on a wide phone) */
+      if (key !== c.name) { key = c.name; $('hireCard').scrollTop = 0; }
       $('hireDots').innerHTML = list.map((_, i) => '<i class="' + (i === at ? 'on' : '') + '"></i>').join('');
       $('hirePrev').disabled = at === 0; $('hireNext').disabled = at === n - 1;
       snap.fill($('hireCard'));
-      $('hireBtn').addEventListener('click', () => { const r0 = role; command(S, 'hire', role, at); close(); setTimeout(() => { if (S.hires[r0]) banner((S.crew[r0] ? S.crew[r0].name : CONFIG.hires[r0].name) + ' is hired!'); render(); }, 150); });
+      $('hireBtn').addEventListener('click', () => {
+        const r0 = role, nm = c.name; command(S, 'hire', role, at);
+        /* the agent's list stays up: you can hire another, or close it */
+        if (ag) { $('hireBtn').disabled = true; setTimeout(() => { if (role) draw(); }, 200); return; }
+        close(); setTimeout(() => { if (S.crew[r0] && S.crew[r0].name === nm || S.hires[r0]) banner(nm + ' is hired!'); render(); }, 150);
+      });
     }
-    function show(r, i) { role = r; at = i || 0; wait = 0; H.classList.add('on'); document.body.classList.add('hiring'); setTimeout(draw, 60); }
-    function close() { H.classList.remove('on'); document.body.classList.remove('hiring'); role = null; }
+    /* `ag`: the hiring agent handed you this list before opening (the owner, 2026-12-10). Nothing else can be done
+       until it is closed, by hiring or by declining, and closing it hands the list back (`dismiss`). */
+    let ag = false, sent = null;
+    function show(r, i, agent) { role = r; at = i || 0; wait = 0; ag = !!agent; H.classList.add('on'); H.classList.toggle('agent', ag); document.body.classList.add('hiring'); setTimeout(draw, 60); }
+    function close() {
+      if (ag && agentIn(S)) { command(S, 'dismiss'); sent = S; }
+      H.classList.remove('on'); document.body.classList.remove('hiring'); role = null; ag = false;
+    }
     const go = (d) => { at += d; draw(); };
     $('hirePrev').addEventListener('click', () => go(-1)); $('hireNext').addEventListener('click', () => go(1));
-    $('hireBack').addEventListener('click', () => { close(); render(); });
+    $('hireBack').addEventListener('click', () => { const was = ag; close(); if (!was) render(); });
     /* a swipe pages too */
     let sx = null;
     $('hireCard').addEventListener('pointerdown', (e) => { sx = e.clientX; });
     $('hireCard').addEventListener('pointerup', (e) => { if (sx == null) return; const d = e.clientX - sx; sx = null; if (Math.abs(d) > 50 && S.applicants) { const n = S.applicants.list.length; if (d < 0 && at < n - 1) go(1); else if (d > 0 && at > 0) go(-1); } });
-    return { show, close, open: () => !!role };
+    return { show, close, open: () => !!role, agent: () => { if (!role && sent !== S && agentIn(S)) show(S.applicants.role, 0, true); } };
   })();
   /* the level an ad brings, as five stars: the low end solid, up to the high end outlined */
   const stars = (lo, hi) => '<span class="stars">' + [1, 2, 3, 4, 5].map(k => '<i class="' + (k * 2 <= lo ? 'f' : k * 2 - 1 <= hi ? 'h' : '') + '">★</i>').join('') + '</span>';
@@ -1187,7 +1238,7 @@ const deco = (() => {
     if (b.dataset.expand) { command(S, 'expand', b.dataset.expand); later(); }
     else if (b.dataset.menu) { const [ln, d] = b.dataset.menu.split(':'); command(S, 'menu', ln, d); later(); }
     else if (b.dataset.find) { findFor = findFor === b.dataset.find ? null : b.dataset.find; render(); }
-    else if (b.dataset.ad) { const [r, ad] = b.dataset.ad.split(':'); command(S, 'advertise', r, ad); findFor = null; later(); hire.show(r, 0); }
+    else if (b.dataset.ad) { const [r, ad] = b.dataset.ad.split(':'); command(S, 'advertise', r, ad); findFor = null; later(); banner('Ad posted. The agent comes tomorrow.', 2400); }
     else if (b.dataset.see) { hire.show(b.dataset.see, 0); }
     else if (b.dataset.fire) { if (letGo === b.dataset.fire) { command(S, 'fire', letGo); letGo = null; later(); } else { letGo = b.dataset.fire; render(); } }
     else if (b.dataset.glass) { command(S, 'glasses', b.dataset.glass); later(); }
@@ -1283,6 +1334,8 @@ const deco = (() => {
     hint() { return mode ? (mode.kind === 'place' ? 'Tap the floor to place it.' : 'Pick a wall spot.') : 'Make it yours.'; },
     mode: () => mode,
     render,
+    /* the hiring agent's list, opened by the agent reaching the bar */
+    agent: () => hire.agent(),
   };
   return api;
 })();

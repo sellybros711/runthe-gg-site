@@ -23,6 +23,8 @@ function take(S, ctx, st) {
   else if (st.act === 'pad') { S.built[st.id] = 1; S.spent += st.cost; }   // a pad is walked to: here it is simply paid for
   else if (st.act === 'hire') { if (st.pick >= 0) command(S, 'hire', st.id, st.pick); else command(S, 'advertise', st.id, st.ad); }
   step(S, ctx);
+  /* the agent brings the list in the morning: here the morning is now, and the list is read after hours */
+  if (S.adOut) { S.applicants = S.adOut; S.adOut = null; }
 }
 
 test('a new pub is pointed at a stool first, and told what it has when it cannot pay', () => {

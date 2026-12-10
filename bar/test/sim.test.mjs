@@ -951,16 +951,21 @@ test('RECRUITING: an ad brings applicants by its level; hiring one pays their fe
   const { ctx, S } = afterHours(bar);
   const cash = cashNow(S), A = CONFIG.recruit.ads;
   cmd(S, ctx, 'advertise', 'barback', 'agency');
-  assert.equal(S.applicants, null, 'the recruiter waits for Chapter 2');
+  assert.equal(S.adOut, null, 'the recruiter waits for Chapter 2');
   cmd(S, ctx, 'advertise', 'barback', 'paper');
   assert.equal(cashNow(S), cash - A.paper.cost);
-  const L = S.applicants.list;
+  cmd(S, ctx, 'advertise', 'barback', 'sign');
+  assert.equal(cashNow(S), cash - A.paper.cost, 'a second ad went out while one was out');
+  assert.equal(S.applicants, null, 'the list showed before the agent brought it');
+  /* the list is drawn when the ad is paid for. Here it is read after hours, the way a list kept from before is. */
+  S.applicants = S.adOut; S.adOut = null;
+  const L = S.applicants.list.slice();
   assert.equal(S.applicants.role, 'barback'); assert.equal(L.length, A.paper.n);
   for (const c of L) for (const k of CONFIG.hires.barback.stats) assert.ok(c.st[k] >= A.paper.lo && c.st[k] <= A.paper.hi, k + ' out of the ad\'s range');
   assert.equal(new Set(L.map(c => c.name)).size, L.length, 'two applicants with one name');
   /* the same ad on the same night draws the same people */
   const again = afterHours(newBar(CONFIG, 8)); again.S.bank = 5000; cmd(again.S, again.ctx, 'advertise', 'barback', 'paper');
-  assert.deepEqual(again.S.applicants.list, L);
+  assert.deepEqual(again.S.adOut.list, L);
   /* a better applicant asks more */
   const hi = { ...L[0], st: { speed: 10, skill: 10 } }, avg = (hi.st.speed + hi.st.skill) / 2;
   assert.ok(CONFIG.hires.barback.cost * (CONFIG.recruit.fee[0] + CONFIG.recruit.fee[1] * avg) > CONFIG.hires.barback.cost);
@@ -969,7 +974,8 @@ test('RECRUITING: an ad brings applicants by its level; hiring one pays their fe
   assert.equal(S.hires.server, undefined, 'hired from a list for another role');
   cmd(S, ctx, 'hire', 'barback', 1);
   assert.equal(S.hires.barback, 1); assert.equal(cashNow(S), before - c.fee);
-  assert.deepEqual(S.crew.barback.st, c.st); assert.equal(S.crew.barback.wage, c.wage); assert.equal(S.applicants, null);
+  assert.deepEqual(S.crew.barback.st, c.st); assert.equal(S.crew.barback.wage, c.wage);
+  assert.equal(S.applicants.list.length, L.length - 1, 'the one you hired is still on the list');
   /* tomorrow they work, at their own wage and pace */
   const next = endNight(S, ctx, bar).bar;
   assert.deepEqual(next.crew.barback.st, c.st);
@@ -1260,4 +1266,59 @@ test('a hire runs their part of the bar alone: nobody gives up at a covered seat
     lo += a.take; hi += b.take;
   }
   assert.ok(hi > lo, 'nines took ' + hi + ', twos took ' + lo);
+});
+
+import { agentIn, slotFor } from '../sim.js';
+test('THE HIRING AGENT: an ad tonight brings the list tomorrow; nothing opens until you hire or decline; a hire starts that night', () => {
+  const bar = newBar(CONFIG, 21); bar.cash = 5000;
+  bar.layout.items.push({ uid: 60, id: 'table4', gx: 5, gy: 4, rot: 0 }, { uid: 61, id: 'table4', gx: 5, gy: 8, rot: 0 }, { uid: 62, id: 'table4', gx: 7, gy: 4, rot: 0 }, { uid: 63, id: 'table4', gx: 7, gy: 8, rot: 0 });
+  const a = afterHours(bar);
+  if (a.S.card && a.S.picked === null) cmd(a.S, a.ctx, 'pick', 0);
+  cmd(a.S, a.ctx, 'advertise', 'server', 'online');
+  assert.ok(a.S.adOut && a.S.adOut.role === 'server');
+  cmd(a.S, a.ctx, 'end');
+  const next = endNight(a.S, a.ctx, bar).bar;
+  assert.ok(next.adOut && !next.applicants, 'the ad did not carry to the morning');
+  const { ctx, S } = night(next);
+  assert.ok(agentIn(S) && S.applicants.list.length === CONFIG.recruit.ads.online.n && S.adOut === null);
+  assert.equal(goalOf(S, ctx).act, 'agent');
+  /* the sign stays shut while the agent waits */
+  cmd(S, ctx, 'use', 'st', 'ice'); run(S, ctx, 400, () => S.iced);
+  cmd(S, ctx, 'use', 'st', 'sign'); run(S, ctx, 400, () => S.phase !== 'open');
+  assert.equal(S.phase, 'open', 'the pub opened with the agent still waiting');
+  /* hire two off one list: the server, then the second pair of hands; both are on the floor tonight */
+  const one = S.applicants.list[0], two = S.applicants.list[1], cash = cashNow(S);
+  cmd(S, ctx, 'hire', 'server', 0);
+  assert.equal(S.hires.server, 1); assert.equal(S.crew.server.name, one.name);
+  assert.equal(slotFor(S, CONFIG, 'server'), 'server2');
+  cmd(S, ctx, 'hire', 'server', 0);
+  assert.equal(S.hires.server2, 1); assert.equal(S.crew.server2.name, two.name);
+  assert.equal(cashNow(S), cash - one.fee - two.fee);
+  assert.deepEqual(S.staff.map(V => V.role), ['server', 'server2']); assert.equal(S.wages, one.wage + two.wage);
+  /* nobody left to hire for: a third is refused, and declining sends the agent off */
+  const left = S.applicants.list.length; cmd(S, ctx, 'hire', 'server', 0);
+  assert.equal(S.applicants.list.length, left);
+  cmd(S, ctx, 'dismiss');
+  assert.equal(S.applicants, null); assert.ok(!agentIn(S));
+  cmd(S, ctx, 'use', 'st', 'sign'); run(S, ctx, 400, () => S.phase !== 'open');
+  assert.equal(S.phase, 'service');
+  /* the whole night replays, and the two are kept */
+  playTo(S, ctx, s => s.done, makeBot(), 60000);
+  assert.ok(S.done);
+  const end = endNight(S, ctx, next);
+  assert.equal(replay(next, S.log, CONFIG, null).result.checksum, end.result.checksum);
+  assert.ok(end.bar.hires.server2 && end.bar.crew.server2.name === two.name && !end.bar.applicants && !end.bar.adOut);
+});
+
+test('THE HIRING AGENT: the auto-player hires who it can pay for, then opens; a pub saved with a list keeps it', () => {
+  const bar = newBar(CONFIG, 22); bar.cash = 3000; bar.night = 5;
+  bar.layout.items.push({ uid: 60, id: 'table4', gx: 5, gy: 4, rot: 0 }, { uid: 61, id: 'table4', gx: 5, gy: 8, rot: 0 });
+  bar.adOut = { role: 'server', ad: 'sign', list: [{ name: 'Pat', look: 5, st: { speed: 4, skill: 4, charm: 4 }, fee: 300, wage: 40 }, { name: 'Sam', look: 6, st: { speed: 9, skill: 9, charm: 9 }, fee: 99999, wage: 90 }] };
+  const { results } = runNights({ nights: 1, bar, check: true });
+  assert.ok(results[0].bought.includes('hire:server'), 'the auto-player did not hire: ' + results[0].bought);
+  assert.equal(results[0].wages, 40);
+  const old = upgradeBar({ ...newBar(CONFIG, 23), applicants: { role: 'barback', ad: 'sign', list: [{ name: 'Lee', look: 1, st: { speed: 5, skill: 5 }, fee: 100, wage: 20 }] } }, CONFIG);
+  delete old.adOut;
+  const S = startNight(upgradeBar(old, CONFIG), CONFIG);
+  assert.ok(S.applicants && !agentIn(S) && S.applicants.list.length === 1, 'a list from before the agent was lost, or held the door shut');
 });

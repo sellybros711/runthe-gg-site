@@ -4,7 +4,7 @@
  * script, the tests and the browser check all play nights with it, which is
  * how "a new player gets through a night guided only by the goal line" is
  * held: if the goal line stops being enough, the bot fails first. */
-import { command, goalOf, fightMarker } from './sim.js?v=45';
+import { command, goalOf, fightMarker } from './sim.js?v=46';
 
 export function makeBot({ pourAt = null } = {}) {
   let key = null, since = 0;
@@ -33,6 +33,8 @@ export function makeBot({ pourAt = null } = {}) {
     if (g.act === 'place') { if (key !== g.key) { key = g.key; command(S, 'place', g.id, g.gx, g.gy, 0); } return; }
     if (g.act === 'hang') { if (key !== g.key) { key = g.key; command(S, 'hang', g.id, g.wall, g.at); } return; }
     if (g.act === 'hire') { if (key !== g.key) { key = g.key; if (g.pick >= 0) command(S, 'hire', g.id, g.pick); else command(S, 'advertise', g.id, g.ad); } return; }
+    /* the hiring agent's list: hire who the goal picked, or hand it back */
+    if (g.act === 'agent') { if (key !== g.key) { key = g.key; if (g.pick >= 0) command(S, 'hire', g.id, g.pick); else command(S, 'dismiss'); } return; }
     if (g.act === 'level') { if (key !== g.key) { key = g.key; command(S, 'level', g.id); } return; }
     if (g.act === 'buy') { if (key !== g.key + '!') { key = g.key + '!'; command(S, 'buy', g.id); } return; }
     const idle = !P.path.length && !P.task;

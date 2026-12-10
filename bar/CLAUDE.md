@@ -83,6 +83,18 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   a better ad brings more and better applicants (`recruit.ads`). Each has their own ratings, fee and wage, and hiring one
   (`hire` with their place in the list) pays the fee on top. Ratings change how the hire plays (`lean`), and an older
   hire with no ratings is an average one. `bar/test/sim.test.mjs` holds it.
+- **The hiring agent brings the list the next day** (the owner, 2026-12-10: "if you put out an ad I want a hiring agent
+  to come in the next day and hand you the list of potential hires and then it will pop up on the screen, pause the
+  time of your game until you close the pop up by either hiring one or more of them or declining"). `advertise` pays
+  and stores the ad on the bar (`adOut`, one at a time, its list drawn then so a replay matches). `startNight` turns it
+  into `S.applicants` with `agent: true`. While `agentIn(S)` the sign will not flip. She walks in (`stepAgent` in
+  main.js), the hire screen opens by itself, and it closes by hiring or by Decline or Done (`dismiss`). `hire` takes
+  an applicant off the list and leaves the rest, and before opening the new hire is on the floor and on the wage bill
+  that same night (`clockIn`). The auto-player hires the cheapest it can pay for, then dismisses. A list saved by an
+  older pub (no `agent` flag) is still read after hours from the Staff tab.
+- **A job can have a second pair of hands** (`server2`, `bartender2`, each with `same`). It opens once the first is
+  filled, one ad for the job fills either (`slotFor`), and it shares the first's uniform and training. A new slot is a
+  full entry in `CONFIG.hires` and `CONFIG.train`, because saves and the server check hires by their key.
 - **After hours feels like an app** (the owner, 2026-12-03, of Game Dev Story's hire screen: "this is a good layout and
   I like it", in "our own 3D rendered graphical style", and "anything else that isn't the actual gameplay ... so it
   feels like a real app"). Hiring is one applicant card at a time with a 3D portrait (`#hire`). Pictures of people
