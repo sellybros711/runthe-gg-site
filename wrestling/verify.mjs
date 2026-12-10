@@ -1546,6 +1546,10 @@ section('the console match: your call, the read, the meter, the pause');
     out.done=!!(LAST_RESULT&&LAST_RESULT.o===o);
     out.revHit=(MS.trace||[]).filter(t=>t==='reversal').length;
     out.padGone=!document.querySelector('#fPad.on');
+    // the crowd lights are the match's own quality, at the log's thresholds
+    { MS.quality=72; paintCrowd(); const lit=document.querySelectorAll('#fCrowd i.on').length;
+      MS.quality=20; paintCrowd(); const off=document.querySelectorAll('#fCrowd i.on').length;
+      out.crowd=[lit,off]; }
     // the read on its own, both ways: left alone it resolves to nothing (it
     // once threw and froze the match), and pressed as the rings meet it lands
     { const t0=performance.now(); out.letR=await reversalPrompt(false,'a test elbow'); out.letMs=Math.round(performance.now()-t0);
@@ -1575,6 +1579,7 @@ section('the console match: your call, the read, the meter, the pause');
   (r.fin>=1) ? ok('a full meter arms the finisher, and it fires') : bad('the finisher was never armed');
   (r.sig>=1) ? ok('half a meter arms a signature') : bad('a signature was never offered');
   (r.paused && r.resumed) ? ok('pause holds the match and Start resumes it') : bad(`pause ${r.paused} resume ${r.resumed}`);
+  (r.crowd && r.crowd[0]===3 && r.crowd[1]===0) ? ok('the crowd gauge lights off the match quality') : bad(`crowd gauge lit ${r.crowd}`);
   r.padGone ? ok('the pad is put away when the match ends') : bad('the pad is still up after the result');
   (r.stackAfter===0) ? ok('no prompt of the match keeps the keys after it') : bad(`${r.stackAfter} match handlers left on the input stack`);
   (r.skipPadSeen && r.skipStack===0 && !r.skipPad) ? ok('Skip in the middle of your call puts the pad and its keys away') : bad(`skip mid call: pad seen ${r.skipPadSeen}, handlers left ${r.skipStack}, pad up ${r.skipPad}`);

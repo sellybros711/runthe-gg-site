@@ -578,13 +578,23 @@
     border:1px solid rgba(244,232,219,.16);box-shadow:inset 0 -2px 0 var(--brandred),0 4px 10px rgba(0,0,0,.5);
     font-variant-numeric:tabular-nums;}
   .fphase{margin-top:4px;}
+  /* THE CROWD GAUGE. Four lights off the same match quality the crowd lines
+     in the log read (55, 70, 85), plus one for a room that has woken up. */
+  .fcrowd{display:flex;align-items:center;justify-content:center;gap:3px;margin-top:5px;}
+  .fcrowd-l{font-size:9px;letter-spacing:.18em;color:var(--text-faint);font-weight:800;margin-right:3px;}
+  .fcrowd i{width:13px;height:7px;border-radius:2px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(244,232,219,.16);transition:background .3s,box-shadow .3s;}
+  .fcrowd i.on{background:var(--gold);box-shadow:0 0 8px -1px var(--gold);}
+  .fcrowd.hot i.on{background:var(--brandred-bright);box-shadow:0 0 10px -1px var(--brandred-bright);}
+  .fcrowd.pop{animation:crowdPop .5s ease-out;}
+  @keyframes crowdPop{0%{transform:scale(1)}35%{transform:scale(1.25)}100%{transform:scale(1)}}
+  @media (prefers-reduced-motion: reduce){ .fcrowd.pop{animation:none;} }
   /* a phone has no room for three columns: the clock goes on its own row above
      the two plates, so each name gets half the screen instead of a third */
   @media(max-width:640px){
     .fhud{grid-template-columns:1fr 1fr;grid-template-areas:"mid mid" "l r";gap:6px 12px;}
     .fmid{grid-area:mid;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:10px;}
     .fstip{flex-basis:100%;} .frules{order:3;flex-basis:100%;margin:2px auto 0;}
-    .fclock{margin:2px 0 0;font-size:20px;} .fphase{margin:2px 0 0;}
+    .fclock{margin:2px 0 0;font-size:20px;} .fphase{margin:2px 0 0;} .fcrowd{margin:2px 0 0;padding-left:10px;border-left:1px solid rgba(244,232,219,.18);}
     .fs.left{grid-area:l;} .fs.right{grid-area:r;}
     .fs{gap:7px;}
     .fpt{width:40px;height:40px;border-radius:8px;}
@@ -2368,6 +2378,7 @@
       <div class="frules" id="fRules" onclick="this.classList.toggle('open')"></div>
       <div class="fclock" id="fClock">0:00</div>
       <div class="fphase" id="fPhase">BELL</div>
+      <div class="fcrowd" id="fCrowd" role="img" aria-label="Crowd: quiet"><span class="fcrowd-l">CROWD</span><i></i><i></i><i></i><i></i></div>
     </div>
     <div class="fs right">
       <div class="fpt" id="fOppPt"></div>
@@ -9875,7 +9886,7 @@ const MATCH_GUIDE=`
         <li>Big moments still stop and ask you to <b>call a spot</b>. Pause any time.</li>
       </ul>
       <p class="log">Controls: tap the buttons, or keys <b>1 2 3 4</b> and <b>Space</b>, or a controller (<b>A X Y B</b> and <b>RT</b>). Prefer to watch? Set your offense to Auto in the pause menu.</p>
-      <p class="log">Remember: you're graded on <b>how good the match is</b>, not just whether you win.</p>`;
+      <p class="log">Remember: you're graded on <b>how good the match is</b>, not just whether you win. The <b>crowd</b> lights under the clock show how it's going.</p>`;
 async function matchGuide(){
   const live=!!(MS && !MS.ended && G && G.screen==='fight');
   const held=live && !PAUSED;
@@ -9988,7 +9999,17 @@ function oppLook(id,name){
   return L;
 }
 
-function fLog(html,cls){ const el=$('fLog'); const d=document.createElement('div'); if(cls)d.className=cls; d.innerHTML=html; el.appendChild(d); el.scrollTop=el.scrollHeight; }
+/* the crowd gauge reads MS.quality: the thresholds are the ones the log's
+   crowd lines use, so the lights and the words never disagree */
+const CROWD_AT=[40,55,70,85], CROWD_WORD=['quiet','waking up','coming alive','on their feet','unglued'];
+function paintCrowd(){ const g=document.getElementById('fCrowd'); if(!g || !MS) return;
+  if(g._gen!==MS.gen){ g._gen=MS.gen; g._n=null; }
+  const q=MS.quality||0, n=CROWD_AT.filter(t=>q>=t).length;
+  if(g._n===n) return; const up=g._n!=null && n>g._n; g._n=n;
+  g.querySelectorAll('i').forEach((el,k)=>el.classList.toggle('on',k<n));
+  g.classList.toggle('hot',n>=4); g.setAttribute('aria-label','Crowd: '+CROWD_WORD[n]);
+  if(up){ g.classList.remove('pop'); void g.offsetWidth; g.classList.add('pop'); } }
+function fLog(html,cls){ try{ paintCrowd(); }catch(_){} const el=$('fLog'); const d=document.createElement('div'); if(cls)d.className=cls; d.innerHTML=html; el.appendChild(d); el.scrollTop=el.scrollHeight; }
 // A shared tap window. Shows a big prompt with a Tap button for `ms` and
 // resolves true if the player taps in time. Used by the kickout beat, the
 // submission escape and the ladder climb. One primitive, three uses.
