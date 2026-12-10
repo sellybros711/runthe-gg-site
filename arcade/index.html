@@ -16,7 +16,14 @@
     t = (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
     try { localStorage.setItem('runthegrid_theme', t); } catch (e) {}   // pin resolved theme so every page matches
   }
-  document.documentElement.setAttribute('data-theme', t);
+  /* THE ARCADE FLOOR IS A DARK ROOM (the owner's pick, 2026-12-10): the hub is neon on black
+     whatever the saved theme is. The preference above is still pinned for the game pages. */
+  document.documentElement.setAttribute('data-theme', 'dark');
+  /* The cabinets wait, unseen, until the first view has made room for the bottom banner (the
+     script at the end of the page), so they appear where they stay instead of jumping. This timer
+     shows them anyway if that script never runs. */
+  document.documentElement.classList.add('fl-wait');
+  setTimeout(function(){ document.documentElement.classList.remove('fl-wait'); }, 800);
 })();
 </script>
 <meta name="description" content="Twelve quick daily sports puzzles on RunThe.GG. Four are free every day, no account needed: Daily Crossword, Sportegories, Alma Mater and Career Path. Play today’s board and keep your streak going." />
@@ -37,10 +44,11 @@
 <link rel="canonical" href="https://runthe.gg/arcade/" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wght@0,600;0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wght@0,600;0,700;0,800;0,900;1,800;1,900&family=Press+Start+2P&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="/arcade/arcade.css?v=7" />
 <script src="/arcade/icons.js?v=3"></script>
 <script src="/arcade/gamemarks.js?v=4"></script>
+<script src="/arcade/sfx.js?v=5"></script>
 <!-- pure localStorage and synchronous, so it can load before the tiles and
      their order can be set before the first paint -->
 <script src="/arcade/tokens.js?v=17"></script>
@@ -780,6 +788,166 @@
   .iv-kicker{font-family:var(--f); font-size:10.5px; font-weight:900; letter-spacing:.18em;}
   .double{border-radius:20px;}
   @media (prefers-reduced-motion:reduce){ *{transition:none !important; animation:none !important;} }
+
+  /* ============================ THE ARCADE FLOOR ============================
+     The owner's pick, 2026-12-10: the hub should feel like a real arcade. A dark
+     room, a neon sign, a credits line, and every game a cabinet with a marquee, a
+     screen (the game's own mark) and a start button. Layout only: what each tile
+     says and when it is open is still decided by paint() and tokens.js.
+     The four free games are full cabinets. Without the card the other eight are
+     small tiles in "the back room": lit while their free credit is there, grey
+     with no colour once it is spent. A member's floor is twelve full cabinets. */
+  :root, :root[data-theme="light"], :root[data-theme="dark"]{
+    --bg:#0A0518; --card:#1A1033; --card2:#150C2B; --card3:#22163F;
+    --ink:#FFFFFF; --mut:#B8A8E8; --dim:#9A8FC4;
+    --line:rgba(184,168,232,.14); --line2:rgba(184,168,232,.3);
+    --px:'Press Start 2P', ui-monospace, monospace;
+  }
+  html body{background-color:#0A0518;
+    background-image:linear-gradient(rgba(255,60,172,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,60,172,.07) 1px, transparent 1px);
+    background-size:26px 26px;}
+  .themeBtn{display:none !important;}        /* the floor has one look; the game pages keep the toggle */
+  .zone-head{display:none;}                   /* still painted and read; the sign and the HUD stand in for it */
+  .fl-sign{border:2px solid #FF3CAC; border-radius:16px; padding:14px 14px 12px; text-align:center; margin:8px 0 14px;
+    box-shadow:0 0 18px rgba(255,60,172,.65), inset 0 0 14px rgba(255,60,172,.35);}
+  .fl-name{margin:0; font-family:var(--hero); font-weight:400; font-size:clamp(36px, 10.4vw, 68px); line-height:1; letter-spacing:.04em;
+    text-transform:uppercase; color:#FFE9F6; text-shadow:0 0 8px #FF3CAC, 0 0 22px #FF3CAC;}
+  .fl-open{display:block; margin-top:8px; font-family:var(--px); font-size:10px; line-height:1.6; text-transform:uppercase;
+    color:#3DF5FF; text-shadow:0 0 8px #3DF5FF;}
+  .fl-sign{position:relative;}
+  .fl-snd{position:absolute; top:8px; right:8px; width:44px; height:44px; display:grid; place-items:center; padding:0; cursor:pointer;
+    appearance:none; background:transparent; border:0; border-radius:10px; color:#9A8FC4;}
+  .fl-snd .ic-snd-on{display:none;} .fl-snd.snd-on .ic-snd-on{display:block;} .fl-snd.snd-on .ic-snd-off{display:none;}
+  .fl-snd.snd-on{color:#3DF5FF; filter:drop-shadow(0 0 6px #3DF5FF);}
+  .fl-hud{display:flex; justify-content:space-between; align-items:center; gap:8px; min-height:16px; margin:0 2px 16px;
+    font-family:var(--px); font-size:10px; line-height:1.6; text-transform:uppercase;}
+  .fl-cr{color:#FFE14D; text-shadow:0 0 8px rgba(255,225,77,.8);}
+  .fl-dt{color:var(--mut);}
+  .fl-st{color:#7CFF6B; text-shadow:0 0 8px rgba(124,255,107,.8);}
+  @media (min-width:900px){ .fl-open, .fl-hud{font-size:12px;} }
+
+  html body .tiles{grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px;}
+  @media (min-width:900px){ html body .tiles{grid-template-columns:repeat(8, minmax(0,1fr)); gap:16px;} }
+  .tiles .tsec{text-align:center; margin:8px 0 -2px;}
+  .tiles .tsec b{font-family:var(--px); font-size:10px; line-height:1.6; letter-spacing:0; color:#FFE14D; text-shadow:0 0 8px rgba(255,225,77,.7);}
+  .tiles .tsec span{font-size:16px;}   /* body text: 16px (check-arcade-phase4) */
+
+  .tiles .tile{--onC:#12081F; grid-column:span 2; border-radius:14px 14px 8px 8px; background:#1A1033; border:2px solid var(--c);
+    box-shadow:0 0 18px color-mix(in srgb, var(--c) 75%, transparent), inset 0 0 12px color-mix(in srgb, var(--c) 22%, transparent);}
+  /* Neon, not the site's game colours: the floor is lit like the mockup the owner picked. A
+     marquee is bright, so its name is dark. */
+  .tiles .tile.cross{--c:#3DF5FF;} .tiles .tile.spg{--c:#FF3CAC;} .tiles .tile.alma{--c:#7CFF6B;} .tiles .tile.career{--c:#FF9A3D;}
+  .tiles .tile.match{--c:#4D9CFF;} .tiles .tile.roll{--c:#2BFFD0;} .tiles .tile.chain{--c:#D4FF3D;} .tiles .tile.rankit{--c:#FF5FA8;}
+  .tiles .tile.guess{--c:#FF5A4D;} .tiles .tile.table{--c:#FFD23D;} .tiles .tile.oddone{--c:#B77BFF;} .tiles .tile.highlow{--c:#FF7A3D;}
+  .tiles .tile{--onC:#12081F;}
+  .tiles .tile:hover{transform:translateY(-3px); box-shadow:0 0 24px color-mix(in srgb, var(--c) 80%, transparent);}
+  .tiles .tile .body{display:contents;}
+  .tiles .tile .nm{order:0; background:var(--c); color:var(--onC); font-family:var(--hero); font-style:normal; font-weight:400;
+    font-size:17px; line-height:1.1; letter-spacing:.04em; text-transform:uppercase; text-align:center; padding:7px 4px;}
+  .tiles .tile .cap{order:1; margin:10px 10px 0; height:96px; border-radius:8px; border:2px solid #26304A;
+    background:radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--c) 30%, transparent), transparent 70%), #04070F;}
+  .tiles .tile:not(.mini) .cap svg{width:68px; height:68px; filter:drop-shadow(0 0 10px color-mix(in srgb, var(--c) 85%, transparent));}
+  .tiles .tile .desc{order:2; margin:8px 10px 0; font-size:12px; line-height:1.4; color:var(--mut); min-height:34px;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  .tiles .tile .foot{order:3; margin:auto 10px 12px; padding-top:10px;}
+  .tiles .tile .play{border-radius:8px; min-height:44px; background:#FFE14D; color:#1A1033; font-family:var(--px); font-style:normal;
+    font-weight:400; font-size:10px; letter-spacing:0; text-shadow:none; box-shadow:0 4px 0 #A88A00;}
+  .tiles .tile.solved .play{background:transparent; color:#7CFF6B; border:2px solid #7CFF6B; box-shadow:none;}
+  .tiles .tile.locked .play{background:#22163F; color:var(--mut); border:1px solid var(--line2); box-shadow:none;}
+
+  .tiles .tile .foot{display:block;}
+  .tiles .tile .play{width:100%; padding:0 6px;}
+  /* The phone rules above lay a tile out as a row (art left, words right). A cabinet is a column at
+     every width, so the row's settings are undone here. */
+  @media (max-width:640px){
+    .tiles .tile{flex-direction:column;}
+    .tiles .tile .nm{font-size:15px; text-align:center; padding:7px 4px;}
+    .tiles .tile .cap{flex:0 0 auto; height:84px; position:relative; margin:8px 8px 0;}
+    .tiles .tile .status{top:6px; right:6px;}
+    .tiles .tile .desc{margin:8px 8px 0; font-size:11.5px; -webkit-line-clamp:2; min-height:32px;}
+    .tiles .tile .foot{margin:auto 8px 10px; padding-top:8px;}
+    .tiles .tile .play{min-height:40px; font-size:9px;}
+    .tiles .tile.mini .nm{font-size:11.5px; padding:0;}
+    .tiles .tile.mini .cap{height:auto; margin:0; position:static;}
+  }
+  /* THE GAP UNDER THE BANNER. The first view keeps every game out from under the bottom banner
+     (the owner's rule, 2026-10-29), so a row of cabinets is pushed below it and leaves a band.
+     When the ad is there it covers the band. When it is not, the band says something. */
+  #puzzles{position:relative;}
+  .fl-gap{position:absolute; left:0; right:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:10px;
+    font-family:var(--px); font-size:10px; line-height:1.6; text-transform:uppercase; text-align:center; pointer-events:none;}
+  .fl-gap.on{display:flex;}
+  .fl-gap b{font-weight:400; color:#FFE14D; text-shadow:0 0 10px rgba(255,225,77,.9); animation:flBlink 1.2s steps(1) infinite;}
+  .fl-gap span{color:#3DF5FF; text-shadow:0 0 8px rgba(61,245,255,.8);}
+  @keyframes flBlink{50%{opacity:0;}}
+  /* the back room */
+  .tiles .tile.mini{grid-column:span 1; min-height:64px; border-radius:10px; background:#150C2B; box-shadow:none;
+    align-items:center; justify-content:center; text-align:center; gap:6px; padding:6px 4px;}
+  .tiles .tile.mini .nm{background:none; color:#fff; font-family:var(--f); font-weight:800; font-size:12px; line-height:1.2;
+    letter-spacing:0; text-transform:none; padding:0;}
+  .tiles .tile.mini .cap{order:2; margin:0; height:auto; border:0; border-radius:0; background:none; display:block; overflow:visible;}
+  .tiles .tile.mini .cap > *:not(.status){display:none;}
+  .tiles .tile.mini .status{position:static; display:block; padding:0; border:0; background:none; font-family:var(--px); font-weight:400;
+    font-size:8px; line-height:1.5; letter-spacing:0; color:#FFE14D;}
+  .tiles .tile.mini .status svg{display:none;}
+  .tiles .tile.mini .desc, .tiles .tile.mini .foot{display:none;}
+  .tiles .tile.mini.locked{background:#121218; border-color:#3A3A46;}
+  .tiles .tile.mini.locked .nm, .tiles .tile.mini.locked .status{color:#9A9AA8;}
+
+  .fl-hi{margin:18px 0 0; background:#04070F; border:2px solid #26304A; border-radius:12px; padding:12px 14px;
+    font-family:var(--px); font-size:9px; line-height:2; text-transform:uppercase;}
+  .fl-hi-l li{min-height:18px;}
+  /* the ticket's measured height (12 holes in two rows), so it lands with no shift */
+  html.fl-wait #puzzles .tiles{visibility:hidden;}
+  .aticket-hold{margin:18px 0 0; height:226px;}
+  @media (max-width:380px){ .aticket-hold{height:214px;} }
+  /* ATTRACT MODE. A cabinet nobody is on still glows: scanlines on every screen, a slow pulse on
+     the start button of a game not played yet, and the sign's tube buzzing now and then. All of
+     it is decoration, and all of it stops for a reader who asked for less motion. */
+  .tiles .tile:not(.mini) .cap::after{content:''; position:absolute; inset:0; z-index:1; pointer-events:none;
+    background:repeating-linear-gradient(to bottom, rgba(255,255,255,.05) 0 1px, transparent 1px 3px);}
+  .tiles .tile:not(.mini) .cap{box-shadow:inset 0 0 18px color-mix(in srgb, var(--c) 30%, transparent);}
+  @keyframes flBuzz{0%,91%,95%,100%{opacity:1;} 93%{opacity:.62;} 97%{opacity:.8;}}
+  @keyframes flStart{0%,100%{box-shadow:0 4px 0 #A88A00, 0 0 0 rgba(255,225,77,0);} 50%{box-shadow:0 4px 0 #A88A00, 0 0 16px rgba(255,225,77,.75);}}
+  .fl-name{animation:flBuzz 7s linear infinite;}
+  .tiles .tile.unplayed:not(.locked) .play{animation:flStart 2.2s ease-in-out infinite;}
+  .tiles .tile.unplayed .play::after{display:none;}
+  .fl-hi-h{color:#FFE14D; text-align:center;}
+  .fl-hi-l{list-style:none; margin:0; padding:0;}
+  .fl-hi-l li{display:flex; justify-content:space-between; gap:10px; color:#7CFF6B;}
+  .fl-hi-l li:nth-child(1){color:#3DF5FF;} .fl-hi-l li:nth-child(2){color:#FF3CAC;}
+  .fl-hi-l li span:first-child{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+
+  /* THE REST OF THE ROOM: the ticket, the Vault door, the Arcade Card offer, the editions, the
+     invite. Each panel is a lit sign in its own neon, like the cabinets above it. Look only:
+     every button, link and line of copy is the same. The ticket's own styles are injected by
+     its script, so these rules carry "html body" to outrank them. */
+  html body .aticket, html body .vaultbtn, html body .cardpitch, html body .editions, html body .invite{
+    --n:#FFE14D; background:#120A26 !important;
+    background-image:repeating-linear-gradient(to bottom, rgba(255,255,255,.025) 0 1px, transparent 1px 3px) !important;
+    border:2px solid var(--n) !important; border-radius:14px !important;
+    box-shadow:0 0 16px color-mix(in srgb, var(--n) 55%, transparent), inset 0 0 12px color-mix(in srgb, var(--n) 16%, transparent) !important;}
+  html body .vaultbtn{--n:#3DF5FF;}
+  html body .cardpitch{--n:#FF3CAC;}
+  html body .editions{--n:#4D9CFF;}
+  html body .invite{--n:#7CFF6B;}
+  html body .aticket .tk-h, html body .cp-head, html body .ed-h, html body .iv-head, html body .vaultbtn .vb-t b{
+    color:#fff; text-shadow:0 0 8px color-mix(in srgb, var(--n) 85%, transparent), 0 0 20px color-mix(in srgb, var(--n) 45%, transparent);}
+  html body .cp-head b, html body .iv-head b{color:var(--n);}
+  html body .cp-kicker, html body .iv-kicker{font-family:var(--px); font-weight:400; font-size:9px; letter-spacing:0; color:var(--n);}
+  html body .aticket .tk-seam{border-top-color:color-mix(in srgb, var(--n) 45%, transparent);}
+  html body .aticket .tk-seam:before, html body .aticket .tk-seam:after{background:#0A0518; border-color:var(--n);}
+  html body .aticket .tk-n, html body .aticket .tk-share{font-family:var(--px); font-weight:400; font-size:8px; letter-spacing:0;}
+  html body .aticket .tk-share{border-color:var(--n); background:transparent; color:var(--n);}
+  html body .aticket .tk-g.on .tk-hole{box-shadow:0 0 12px var(--tc), 0 0 0 3px color-mix(in srgb, var(--tc) 25%, transparent);}
+  html body .vaultbtn .vb-ic{background:color-mix(in srgb, var(--n) 16%, transparent); color:var(--n);}
+  html body .vaultbtn .vb-end{color:var(--n);}
+  /* the two calls to action are start buttons in their panel's colour */
+  html body .cp-cta, html body .iv-cta{background:var(--n) !important; color:#12081F !important; border-radius:8px !important;
+    font-family:var(--px); font-weight:400; font-size:11px; letter-spacing:0; text-transform:uppercase; line-height:1.5;
+    box-shadow:0 4px 0 color-mix(in srgb, var(--n) 55%, #000) !important;}
+  html body .cp-perks li i{background:transparent; color:#7CFF6B; text-shadow:0 0 6px rgba(124,255,107,.8);}
+  html body .cp-save{background:#FFE14D; color:#12081F;}
 </style>
 <script>
 window.dataLayer=window.dataLayer||[];
@@ -825,6 +993,23 @@ window.GA_ID='G-L29P5MRWKE';
       <!-- today's puzzles (the player HUD now lives in the Arcade Card, opened
            from the top banner; the hub is games-first, edge to edge) -->
       <main id="puzzles">
+        <!-- THE ARCADE FLOOR (the owner's pick, 2026-12-10). A neon sign, a credits line, and every
+             game a cabinet. The old header below stays in the page, hidden: its ring, pips and
+             streak are still painted and read by the checks. -->
+        <div class="fl-sign">
+          <h1 class="fl-name">Run The Arcade</h1>
+          <span class="fl-open" id="flOpen">Open &middot; new games every day</span>
+          <!-- The suite's sound switch (sfx.js): off until a player turns it on, kept across games. -->
+          <button class="fl-snd snd-off" data-sound-toggle type="button" aria-label="Sound off, tap to unmute" title="Sound off">
+            <svg class="ic-snd-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+            <svg class="ic-snd-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M22 9l-5 6M17 9l5 6"/></svg>
+          </button>
+        </div>
+        <div class="fl-hud" aria-live="polite">
+          <span class="fl-cr" id="flCredits">Credits</span>
+          <span class="fl-dt" id="flDate"></span>
+          <span class="fl-st" id="flStreak">Streak 0</span>
+        </div>
         <div class="zone-head">
           <span class="kicker">
             <i aria-hidden="true">
@@ -839,6 +1024,7 @@ window.GA_ID='G-L29P5MRWKE';
           <span class="zhint">Tap a game to play. Four are free every day.</span>
         </div>
 
+        <div class="fl-gap" id="flGap" aria-hidden="true"><b>Insert coin</b><span>More games below</span></div>
         <div class="tiles">
           <!-- The two headers are retitled and repositioned by paint(), because the
                grouping that helps depends on who is looking: cost for a visitor,
@@ -855,7 +1041,7 @@ window.GA_ID='G-L29P5MRWKE';
               <span class="nm">Common Ground</span>
               <span class="desc" id="descM">Can you spot what sixteen athletes have in common? Four hidden groups. Four mistakes allowed.</span>
               <span class="foot">
-                <span class="play" id="playM">PLAY <span class="arw">→</span></span>
+                <span class="play" id="playM">PRESS START</span>
               </span>
             </span>
           </a>
@@ -868,7 +1054,7 @@ window.GA_ID='G-L29P5MRWKE';
               <span class="nm">Daily Crossword</span>
               <span class="desc">How deep does your sports knowledge go? A mini crossword against the clock.</span>
               <span class="foot">
-                <span class="play" id="playC">PLAY <span class="arw">→</span></span>
+                <span class="play" id="playC">PRESS START</span>
               </span>
             </span>
           </a>
@@ -882,7 +1068,7 @@ window.GA_ID='G-L29P5MRWKE';
               <span class="nm">Guess the Player</span>
               <span class="desc">Can you name the mystery athlete? Eight guesses, and each one tells you more.</span>
               <span class="foot">
-                <span class="play" id="playG">PLAY <span class="arw">→</span></span>
+                <span class="play" id="playG">PRESS START</span>
               </span>
             </span>
           </a>
@@ -895,7 +1081,7 @@ window.GA_ID='G-L29P5MRWKE';
               <span class="nm">Number Game</span>
               <span class="desc">How well do you know jersey numbers? Go as long as you can.</span>
               <span class="foot">
-                <span class="play" id="playT">PLAY <span class="arw">→</span></span>
+                <span class="play" id="playT">PRESS START</span>
               </span>
             </span>
           </a>
@@ -908,7 +1094,7 @@ window.GA_ID='G-L29P5MRWKE';
               <span class="nm">Odd One Out</span>
               <span class="desc">Can you spot which of five athletes doesn’t belong? Name the link too and keep your run going.</span>
               <span class="foot">
-                <span class="play" id="playO">PLAY <span class="arw">→</span></span>
+                <span class="play" id="playO">PRESS START</span>
               </span>
             </span>
           </a>
@@ -921,7 +1107,7 @@ window.GA_ID='G-L29P5MRWKE';
               <span class="nm">Career Path</span>
               <span class="desc">How many teams does it take before you know the player? The sooner you call it, the more points you get.</span>
               <span class="foot">
-                <span class="play" id="playR">PLAY <span class="arw">→</span></span>
+                <span class="play" id="playR">PRESS START</span>
               </span>
             </span>
           </a>
@@ -934,7 +1120,7 @@ window.GA_ID='G-L29P5MRWKE';
               <span class="nm">Rank It</span>
               <span class="desc">Think you know who tops the all-time lists? Put five athletes in order. Fewest tries wins.</span>
               <span class="foot">
-                <span class="play" id="playK">PLAY <span class="arw">→</span></span>
+                <span class="play" id="playK">PRESS START</span>
               </span>
             </span>
           </a>
@@ -947,7 +1133,7 @@ window.GA_ID='G-L29P5MRWKE';
               <span class="nm">Alma Mater</span>
               <span class="desc">Do you know where athletes went to college? Keep naming schools until you miss.</span>
               <span class="foot">
-                <span class="play" id="playA">PLAY <span class="arw">→</span></span>
+                <span class="play" id="playA">PRESS START</span>
               </span>
             </span>
           </a>
@@ -960,7 +1146,7 @@ window.GA_ID='G-L29P5MRWKE';
               <span class="nm">Sportegories</span>
               <span class="desc">How many athletes can you name off one letter? Eight categories, two minutes.</span>
               <span class="foot">
-                <span class="play" id="playS">PLAY <span class="arw">→</span></span>
+                <span class="play" id="playS">PRESS START</span>
               </span>
             </span>
           </a>
@@ -973,7 +1159,7 @@ window.GA_ID='G-L29P5MRWKE';
               <span class="nm">Roll Call</span>
               <span class="desc">How much of that team do you still remember? One team, one season, 90 seconds.</span>
               <span class="foot">
-                <span class="play" id="playL">PLAY <span class="arw">→</span></span>
+                <span class="play" id="playL">PRESS START</span>
               </span>
             </span>
           </a>
@@ -986,7 +1172,7 @@ window.GA_ID='G-L29P5MRWKE';
               <span class="nm">Chain</span>
               <span class="desc">Can you get from one player to another through teammates? Fill in the two names in the middle.</span>
               <span class="foot">
-                <span class="play" id="playN">PLAY <span class="arw">→</span></span>
+                <span class="play" id="playN">PRESS START</span>
               </span>
             </span>
           </a>
@@ -999,7 +1185,7 @@ window.GA_ID='G-L29P5MRWKE';
               <span class="nm">High Low</span>
               <span class="desc">Higher or lower? Pick a stat and keep calling it until you miss.</span>
               <span class="foot">
-                <span class="play" id="playH">PLAY <span class="arw">→</span></span>
+                <span class="play" id="playH">PRESS START</span>
               </span>
             </span>
           </a>
@@ -1062,20 +1248,19 @@ window.GA_ID='G-L29P5MRWKE';
          try. A try it has SPENT leaves the page for good, the same day it is
          used: a dead door was an ad the first time and clutter every time
          after. Both rungs keep their own order, always. */
+      /* THE BACK ROOM (the owner's call, 2026-12-10). Everyone without the card sees all eight
+         card games, as small tiles under the four cabinets: one with its free credit still there
+         is lit in its own colour, and one whose credit is spent stays on the floor, greyed out
+         with no colour. It used to leave the page for good, and a visitor saw none of the eight;
+         since a visitor has the free play too (tokens.js GUEST_TRIAL) that hid games they could
+         open. A member's floor is twelve full cabinets (above). */
       var guest = !(TOK.signedIn && TOK.signedIn());
       var free = FREE4.slice();
-      var cards = guest ? [] : ALL.filter(function(k){
-          if(FREE4.indexOf(k)>=0) return false;
-          return !(TOK.cardOnly && TOK.cardOnly(k));
-        });
+      var cards = ALL.filter(function(k){ return FREE4.indexOf(k)<0; });
       return [ { label:'Free every day',
-                 /* The guest line says the two things a visitor needs in the
-                    order they need them: you can play right now, and an
-                    account is what keeps the result. It is one sentence in a
-                    header rather than eight tiles that open a sign-up box. */
                  sub: guest ? 'One play of each, every day. No account needed. Make one to save your streak.'
                             : 'One play of each, every day. They’re yours to keep.', keys:free },
-               { label:'One free try each', sub:'Play each one once, free. The Arcade Card opens all of them, no limits.', keys:cards } ];
+               { label:'The back room', sub:'One free credit each. The Arcade Card opens all of them, no limits.', keys:cards, mini:true } ];
     }
     var LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
     function paint(){
@@ -1111,6 +1296,7 @@ window.GA_ID='G-L29P5MRWKE';
           var going = !!(TOK.inProgress && TOK.inProgress(k));
           var lock = !going && !!(TOK.cardOnly && TOK.cardOnly(k));
           el.classList.toggle('locked', lock);
+          el.classList.toggle('mini', !!sec.mini);
           var play = el.querySelector('.play');
           if(lock && play) play.innerHTML = LOCK+'ARCADE CARD';
           var st = el.querySelector('.status');
@@ -1124,7 +1310,9 @@ window.GA_ID='G-L29P5MRWKE';
           var tryFree = !lock && !member && !!(TOK.trialOffer && TOK.trialOffer(k));
           if(lock){
             st.className='status members';
-            st.innerHTML=LOCK+'<span class="bfull">Members only</span><span class="bshort">Members</span>';
+            // a spent free credit says so; a game with none to spend names the card
+            var spent = !!(TOK.trialUsed && TOK.trialUsed(k));
+            st.innerHTML = spent ? 'Used' : LOCK+'<span class="bfull">Members only</span><span class="bshort">Members</span>';
           } else if(tryFree){
             /* A card game whose one free play is still there for the taking.
                The badge says the whole entitlement, once: it is free, there is
@@ -1133,7 +1321,7 @@ window.GA_ID='G-L29P5MRWKE';
                TRY FREE over a button reading PLAY IT FREE said free twice and
                the number nowhere. */
             st.className='status tryfree';
-            st.textContent='1 free try';
+            st.textContent='1 credit';
           } else if(!member){
             st.className='status free'; st.textContent='Free';
           } else {
@@ -1172,6 +1360,22 @@ window.GA_ID='G-L29P5MRWKE';
   })();
 })();
 </script>
+
+        <!-- The ticket's place, held from the first paint. Its script builds it a moment later and
+             puts it here; it used to push everything under it down when it arrived. -->
+        <div class="aticket-hold" id="aticketHold" aria-hidden="true"></div>
+
+        <!-- TODAY'S HIGH SCORES: the top three of a daily board, one board at a time, the way a
+             cabinet left alone cycles its score table. The box and its three rows are in the
+             markup at their full height, so nothing below moves when the scores arrive. -->
+        <div class="fl-hi" id="flHi">
+          <div class="fl-hi-h" id="flHiH">Today&rsquo;s high scores</div>
+          <ol class="fl-hi-l" id="flHiL">
+            <li><span>1st</span><span>-</span></li>
+            <li><span>2nd</span><span>-</span></li>
+            <li><span>3rd</span><span>-</span></li>
+          </ol>
+        </div>
 
         <!-- The Vault gets its own front door. It used to be reachable only by
              tapping a game you had already finished, which meant it was hidden
@@ -1417,7 +1621,7 @@ window.GA_ID='G-L29P5MRWKE';
   function applyThemeMeta() {
     var t = document.documentElement.getAttribute('data-theme');
     var m = document.getElementById('themeMeta');
-    if (m) m.setAttribute('content', t === 'light' ? '#EEF2F7' : '#071426');
+    if (m) m.setAttribute('content', '#0A0518');
   }
   applyThemeMeta();
 
@@ -1624,7 +1828,9 @@ window.GA_ID='G-L29P5MRWKE';
        the doing; the dot row in the zone head already carries the count up top. */
     var host=document.getElementById('puzzles');
     var after=host && host.querySelector('.tiles');
-    if(after) after.parentNode.insertBefore(el, after.nextSibling);
+    var hold=document.getElementById('aticketHold');
+    if(hold) hold.parentNode.replaceChild(el, hold);
+    else if(after) after.parentNode.insertBefore(el, after.nextSibling);
     else if(host) host.appendChild(el);
     try{ if(window.RTGGameMarks) RTGGameMarks.fill(el); }catch(e){}
     el.querySelector('.tk-share').addEventListener('click', function(){
@@ -1692,7 +1898,7 @@ window.GA_ID='G-L29P5MRWKE';
       // Not played yet, whoever you are: PLAY. What the play COSTS is the
       // badge's job in the corner, which is where free, members only and the
       // one free try all live.
-      play.innerHTML = 'PLAY' + ARW;
+      play.innerHTML = 'PRESS START';
     }
   }
   // Career Path, Odd One Out and Alma Mater post POINTS now, not a count of
@@ -1912,6 +2118,78 @@ window.GA_ID='G-L29P5MRWKE';
   }
   paintStreak();
   document.addEventListener('rtg:tokens', paintStreak);
+  /* THE FLOOR'S HUD: credits (the games this player can still open today, the same count the
+     top bar keeps), the date, and the day streak. A member is on free play. */
+  function paintHud() {
+    try {
+      var member = !!(TOK && TOK.hasCard && TOK.hasCard());
+      var c = document.getElementById('flCredits');
+      if (c) c.textContent = member ? 'Free play' : 'Credits ' + ((TOK && TOK.remaining) ? TOK.remaining() : 0);
+      var o = document.getElementById('flOpen');
+      if (o) o.textContent = member ? 'Arcade Card · all access' : 'Open · new games every day';
+      var d = document.getElementById('flDate');
+      if (d) d.textContent = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).replace(',', '');
+      RTGDay.streak(function (st) { var e = document.getElementById('flStreak'); if (e) e.textContent = 'Streak ' + ((st && st.streak) || 0); });
+    } catch (e) {}
+  }
+  paintHud();
+
+  /* A COIN IN THE SLOT. With sound on, PRESS START drops a coin and the game opens a beat
+     later, so the sound is heard. With sound off nothing waits. A locked tile opens the
+     card offer as before, and a click that opens a new tab is left alone. */
+  document.addEventListener('click', function (e) {
+    try {
+      var a = e.target && e.target.closest && e.target.closest('#puzzles a.tile');
+      if (!a || a.classList.contains('locked') || e.defaultPrevented) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+      if (!(window.RTGSound && RTGSound.isOn())) return;
+      e.preventDefault(); RTGSound.coin();
+      var href = a.href; setTimeout(function () { location.href = href; }, 260);
+    } catch (err) {}
+  });
+  document.addEventListener('rtg:tokens', paintHud);
+  try { if (window.RTG_BOARD && RTG_BOARD.onChange) RTG_BOARD.onChange(paintHud); } catch (e) {}
+
+  /* TODAY'S HIGH SCORES: the top three of three daily boards, read once each, shown one board at
+     a time. Names are set as text. A board nobody has posted to yet says so. With no network the
+     rows keep their resting dashes. It stops turning while the tab is hidden. */
+  (function () {
+    try {
+      if (!(window.RTG_BOARD && RTG_BOARD.leaderboard && TOK && TOK.today)) return;
+      var BOARDS = [
+        { game: 'almamater', name: 'Alma Mater', val: function (r) { return r.run_len == null ? null : String(r.run_len); } },
+        { game: 'crossword', name: 'Daily Crossword', val: function (r) {
+            if (r.base_seconds == null) return null;
+            var t = Math.max(0, Math.round(+r.base_seconds || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); } },
+        { game: 'career', name: 'Career Path', val: function (r) { return r.run_len == null ? null : String(r.run_len); } }
+      ];
+      var got = [], at = -1, timer = 0;
+      var head = document.getElementById('flHiH'), list = document.getElementById('flHiL');
+      if (!head || !list) return;
+      function show(i) {
+        var b = got[i]; if (!b) return;
+        at = i;
+        head.textContent = b.name + ' · today’s high scores';
+        var lis = list.children;
+        for (var k = 0; k < 3; k++) {
+          var r = b.rows[k], li = lis[k]; if (!li) continue;
+          var v = r ? b.val(r) : null;
+          li.children[0].textContent = ['1st', '2nd', '3rd'][k] + (v != null ? ' ' + (r.display_name || 'Player') : (k === 0 && !b.rows.length ? ' Be the first' : ''));
+          li.children[1].textContent = v != null ? v : '-';
+        }
+      }
+      function turn() { if (!document.hidden && got.length > 1) show((at + 1) % got.length); }
+      BOARDS.forEach(function (b) {
+        RTG_BOARD.leaderboard(b.game, TOK.today(), 3).then(function (rows) {
+          if (!rows) return;                       // null is a failed read, not an empty board
+          got.push({ name: b.name, val: b.val, rows: rows.slice(0, 3) });
+          if (at < 0) show(0);
+          if (got.length === 2 && !timer) timer = setInterval(turn, 5000);
+        })['catch'](function () {});
+      });
+    } catch (e) {}
+  })();
+
   try { if (window.RTG_BOARD && RTG_BOARD.onChange) RTG_BOARD.onChange(paintStreak); } catch (e) {}
   if (n === total) {
     document.getElementById('dprog').classList.add('all');
@@ -2011,6 +2289,20 @@ window.GA_ID='G-L29P5MRWKE';
   }
   function reset(){
     [].slice.call(document.querySelectorAll('[' + MARK + ']')).forEach(function(e){ e.style.marginTop = ''; e.removeAttribute(MARK); });
+    var g = document.getElementById('flGap'); if(g) g.classList.remove('on');
+  }
+  /* The floor's sign for the band the push leaves (see .fl-gap). It sits outside .tiles, so
+     showing it is not a change the watcher below reacts to. */
+  function band(above, below){
+    var g = document.getElementById('flGap'), host = document.getElementById('puzzles');
+    if(!g || !host) return;
+    var sy = scrollY, b = 0, t = Infinity;
+    above.els.forEach(function(e){ b = Math.max(b, e.getBoundingClientRect().bottom + sy); });
+    below.els.forEach(function(e){ t = Math.min(t, e.getBoundingClientRect().top + sy); });
+    if(!(t - b >= 70)) return;
+    var h0 = host.getBoundingClientRect().top + sy;
+    g.style.top = (b - h0) + 'px'; g.style.height = (t - b) + 'px';
+    g.classList.add('on');
   }
   function add(row, px){
     if(px <= 0) return;
@@ -2019,16 +2311,37 @@ window.GA_ID='G-L29P5MRWKE';
       e.setAttribute(MARK, '');
     });
   }
+  /* THE BANNER BEFORE IT IS THERE. The hub asks for the banner on load (above), a few hundred ms
+     after the games have painted, and moving a row then was the hub's layout shift (CLS 0.142 on a
+     member's desktop, check-arcade-phase4). Where it will stand is known before it exists: on the
+     nav, at a fixed height, unless this tab closed it or a page-wide ad holds the bottom. So the
+     rows are placed for it at once, and the banner lands where they already left room.
+     Returns the banner's bottom padding, or null when there will be no banner. */
+  function banner(){
+    var s = document.querySelector('[data-ad-zone="sticky"] .rtg-sticky-in');
+    if(s) return document.body.classList.contains('rtg-sticky-on') ? (parseFloat(getComputedStyle(s).paddingBottom) || 4) : null;
+    if(!window.RTG_ADS) return null;
+    try{ if(sessionStorage.getItem('rtg_sticky_off:site') === '1') return null; }catch(e){}
+    if(document.querySelector('[data-ad-zone="draft"],[data-ad-zone="season"]')) return null;
+    return 4;
+  }
+  /* the same reading as rtg-ads.js lift(): from the bottom of the window to the top of the nav */
+  function liftNow(){
+    var v = getComputedStyle(document.documentElement).getPropertyValue('--rtg-sticky-lift');
+    if(v && v.trim() !== '') return parseFloat(v) || 0;
+    var el = document.querySelector('.rtgnav');
+    if(!el) return null;   // the nav mounts on DOMContentLoaded; until then there is nothing to measure
+    return (el.offsetWidth && getComputedStyle(el).display !== 'none') ? Math.max(0, Math.round(innerHeight - el.getBoundingClientRect().top)) : 0;
+  }
   function fit(){
     try{
       reset();
-      var s = document.querySelector('[data-ad-zone="sticky"] .rtg-sticky-in');
-      if(!s || !document.body.classList.contains('rtg-sticky-on')) return;
+      var pb = banner(); if(pb == null) return;
       if(!H || innerWidth !== W){ H = innerHeight; W = innerWidth; }
       /* the banner's filled height: its 22px top line, the 50px ad, its bottom padding */
-      var lift = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rtg-sticky-lift')) || 0;
+      var lift = liftNow(); if(lift == null) return;
       /* a pixel each way, so a row that ends or starts on the banner's edge is never under it */
-      var bot = Math.ceil(H - lift) + 1, top = bot - 2 - (72 + (parseFloat(getComputedStyle(s).paddingBottom) || 4));
+      var bot = Math.ceil(H - lift) + 1, top = bot - 2 - (72 + pb);
       var sy = scrollY, rows = [];
       items().forEach(function(e){
         var r = e.getBoundingClientRect(), t = Math.round(r.top + sy), b = Math.round(r.bottom + sy), row = null;
@@ -2044,12 +2357,19 @@ window.GA_ID='G-L29P5MRWKE';
       /* a section's title goes with the games under it */
       while(k > 0 && rows[k - 1].sec) k--;
       if(k === 0 || (k === 1 && rows[0].sec)) return;
-      var room = top - 8 - rows[k - 1].b, per = room > 0 ? Math.min(40, Math.floor(room / k)) : 0;
+      /* on the floor the band carries a sign, so the rows above take only a little of the room */
+      var room = top - 8 - rows[k - 1].b, per = room > 0 ? Math.min(document.getElementById('flGap') ? 12 : 40, Math.floor(room / k)) : 0;
       for(i = 0; i < k; i++) add(rows[i], per);
       add(rows[k], bot - rows[k].t - per * k);
+      band(rows[k - 1], rows[k]);
     }catch(e){}
   }
   function soon(){ clearTimeout(timer); timer = setTimeout(function(){ if(scrollY < 10 || !document.body.classList.contains('rtg-sticky-on')) fit(); }, 120); }
+  /* the first placement, as soon as the games and the nav are on the page */
+  if(scrollY < 10) fit();
+  function shown(){ document.documentElement.classList.remove('fl-wait'); }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ if(scrollY < 10) fit(); shown(); });
+  else shown();
   addEventListener('rtg-sticky', soon);
   addEventListener('resize', function(){ if(innerWidth !== W){ H = 0; soon(); } });
   function watch(){

@@ -643,22 +643,28 @@ function push(canvas, o) {
   });
   /* the state the page sets: phase 'set' | 'snap' | 'drive' | 'end', the pile (yards they have gained),
      whether you jumped, the look (a leap lifts the QB over the pile), the result */
-  const S = { phase: 'set', p: 0, jumped: false, look: 'push', over: null, k: 0 };
+  const S = { phase: 'set', p: 0, jumped: false, look: 'push', over: null, k: 0, air: 0 };
+  /* the leap: from the snap the QB goes up and over the pile in an arc, LEAP seconds long, then rides it */
+  const LEAP = 0.9;
   let raf = 0, last = 0, alive = true;
   const at = (m, x, y, lift) => { m.G.position.set(wx(BX + x), lift || 0, wz(Y0 + y)); };
   function place(dt) {
     const set = S.phase === 'set' || (S.phase === 'snap' && !S.jumped), on = S.phase !== 'set';
     const ease = Math.min(1, dt * 9);
     S.k = on ? Math.min(1, S.k + dt * 4) : 0;
+    S.air = on && S.look === 'leap' ? S.air + dt : 0;
     const k = S.k, p = S.p;
     W.men.forEach((m, i) => {
       const O = i < 11, s = (O ? PUSH_O : PUSH_D)[i % 11], j = i % 11;
       if (O) {
         if (j === 7) {
           /* the QB: under center, then in the pile (or over it, on a leap) */
-          const y = s[1] + k * (2.0 + p), lift = S.look === 'leap' ? k * 1.4 : k * 0.7;
+          const leap = S.look === 'leap', u = Math.min(1, S.air / LEAP), flying = leap && on && u < 1;
+          const rest = S.over === 'stuffed' ? 0.5 : 1.0;
+          const y = s[1] + k * (2.0 + p) + (leap ? 0.6 * u : 0);
+          const lift = leap ? rest * u + 2.4 * Math.sin(Math.PI * u) : k * 0.7;
           at(m, s[0], y, lift);
-          const pz = S.over === 'stuffed' ? POSE.down(0, 1, 0, 0) : on ? POSE.carry(0, 1, 0.3, 0) : (S.look === 'leap' ? POSE.stance(0, 1, 0, 0) : POSE.qb(0, 1, 0, 0));
+          const pz = S.over === 'stuffed' && !flying ? POSE.down(0, 1, 0, 0) : flying ? POSE.dive(0, 1, 0, 0) : on ? POSE.carry(0, 1, 0.3, 0) : (leap ? POSE.stance(0, 1, 0, 0) : POSE.qb(0, 1, 0, 0));
           applyPose(m, pz, set ? 1 : ease);
           return;
         }
@@ -689,7 +695,7 @@ function push(canvas, o) {
   window.addEventListener('resize', onResize);
   place(1); r.render(W.S, cam); raf = requestAnimationFrame(tick);
   return {
-    set(x) { Object.assign(S, x); if (x && x.phase === 'set') { S.k = 0; S.p = 0; S.jumped = false; S.over = null; W.gain.material.color.set('#ffd628'); } },
+    set(x) { Object.assign(S, x); if (x && x.phase === 'set') { S.k = 0; S.air = 0; S.p = 0; S.jumped = false; S.over = null; W.gain.material.color.set('#ffd628'); } },
     stop() { alive = false; if (raf) cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); r.dispose(); }
   };
 }

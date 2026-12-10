@@ -105,6 +105,11 @@ for (const lg of CFG.leagues) {
       SELECT ?t ?club WHERE { VALUES ?t { ${part.map((x) => 'wd:' + x).join(' ')} } ?t wdt:P31 wd:Q103229495; (wdt:P361|wdt:P749) ?club. }`));
     for (const b of rows) parent[qid(val(b, 't'))] = qid(val(b, 'club'));
   }
+  // Config has the last word. Wikidata's links lead some of the biggest clubs away from the item
+  // their players point to: Juventus to its owner (Exor), Roma to its holding company, Lazio and
+  // Barcelona to the multi-sports club. Each came back with no players and shipped no squad
+  // (found 2026-12-10). club_same pins such a club to itself.
+  Object.assign(parent, CFG.club_same || {});
   // follow the links up: a men's team can be part of a multi-sports club that club_same maps on
   const up = (q, n = 0) => (parent[q] && parent[q] !== q && n < 5 ? up(parent[q], n + 1) : q);
   for (const y of Object.keys(seasons)) seasons[y] = new Set([...seasons[y]].map((q) => up(q)));
