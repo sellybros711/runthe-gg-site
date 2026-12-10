@@ -57,9 +57,12 @@ import { shareText, dailyShareText } from './share.js';
 import { freshSeed } from './rng.js';
 import { createSound } from './sound.js';
 import { track, trackOpen, flushNow } from './analytics.js';
+import { initNav } from './nav.js';
 
 const $ = id => document.getElementById(id);
 const KEY = 'last_shot_play_v1', SPEED_KEY = 'last_shot_speed';
+/* the filed Daily card is up with no run under it (a later visit): Back is its Home */
+let filedUp = false;
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 /* Set on this browser's first run (2026-11-16). Until then Home leads with
@@ -137,8 +140,10 @@ function defaultHint() {
   if (!board) return '';
   if (!play.steps.length && !board.tool && mode === 'daily') return 'Tap Plays to start from one. Or draw your own.';
   if (!play.steps.length && !board.tool) return 'Drag players to set the floor. Then pick a tool.';
-  if (!problems(SCX(), play).length) return starterLocked(play) ? OWN_HINT : 'Ready. Run It.';
-  return board.tool ? '' : 'Pick a tool.';
+  const why = problems(SCX(), play);
+  if (!why.length) return starterLocked(play) ? OWN_HINT : 'Ready. Run It.';
+  /* Run It is off: say why (playbook.js problems, "Pick a shooter.") */
+  return play.steps.length ? why[0] : '';
 }
 
 function savePlay(p) {
@@ -694,12 +699,13 @@ function banner(text) {
   el.hidden = !text;
   if (text) { el.textContent = text; void el.offsetWidth; el.classList.add('on'); }
 }
-/* The answer cutaway's words: their ball and the time they got, then how it went. */
+/* The answer cutaway's words: their ball, then how it went. No time on it:
+   the scoreboard's clock is running theirs down right above. */
 function cutUi(A) {
   const el = $('cut');
   el.hidden = !A;
   if (!A) return;
-  $('cutHead').textContent = 'Their ball, ' + A.startAt.toFixed(1) + ' left';
+  $('cutHead').textContent = 'Their ball.';
   const v = $('cutV'); v.textContent = ''; v.className = 'cutv'; $('cutSub').textContent = '';
 }
 function cutVerdict(A, res) {
@@ -849,6 +855,7 @@ function showLevelResult(res) {
   add('p', 'lvlname', L.id + ' · ' + L.title);
   verdictBlock(add, win, scoreOfRun(res), n, reduce);
   if (better && n > 0) add('p', 'newbest', prev ? 'New best. Up from ' + prev + '.' : 'New best.');
+  if (win && !nextOf(L.id)) add('p', 'cleared', 'You cleared the Ladder.').id = 'lvlCleared';   // the last level, won
   checklist(add, n, factsOf(res)).classList.add('xtra');
   add('p', 'reason', res.reason);
   filmUnder(c, res);
@@ -908,10 +915,10 @@ function party(c, word = 'PERFECT') {
 }
 
 function backToBoard() {
-  live = null; clearStars();
+  live = null; clearStars(); filedUp = false;
   $('vGame').classList.remove('lres');
   $('sheet').classList.remove('on', 'peek');
-  banner(null); cutUi(null); $('clock').classList.remove('them'); $('stage').classList.remove('slow');
+  banner(null); cutUi(null); $('clock').classList.remove('them', 'zero'); $('stage').classList.remove('slow');
   caps.q = []; $('pop').classList.remove('on', 'final', 'shot');
   $('court').hidden = true; $('board').hidden = false; $('framesRow').hidden = false;
   clipTools(true);
@@ -969,7 +976,7 @@ function goHome() {
   if (mode === 'edit') books.flush();   // leaving a playbook play: write its runs once
   if (live) backToBoard();
   clearStars();
-  mode = 'game'; edit = null; lvl = null; dly = null; chal = null; bars(); homeSync(); show('vHome');
+  mode = 'game'; filedUp = false; edit = null; lvl = null; dly = null; chal = null; bars(); homeSync(); show('vHome');
 }
 /* The edit bar shows for a playbook play, the level bar for a level, the
    day bar for the Daily, the challenge bar for a Beat my play link. Run It
@@ -1159,7 +1166,7 @@ function showDailyCard(result, res) {
     dock: (c, row) => dock(c, row, !res)
   });
   if (res) { filmUnder($('card'), res); cardUp(res, parts.n); }
-  else { cardUp(null, 0); }
+  else { cardUp(null, 0); filedUp = true; }
   fillBoard(parts);
 }
 /* The scored run's play, to save: the one just run, or the one filed
@@ -1342,6 +1349,14 @@ homeSync();
 /* the first event of the page load: where it came in, and whether this
    browser ever opened Last Shot before */
 { const h = readHash(location.hash); trackOpen(h && h.kind === 'beat' ? 'beat' : h && h.kind === 'daily' ? 'daily' : 'home'); }
+/* The phone's Back button (nav.js): one step back in the page, the way the
+   page itself would go, and out only from home. */
+initNav(() => {
+  if (document.querySelector('.fsheet.on')) closeSheets();
+  else if (filedUp) goHome();   // the filed Daily card, opened from home: its Home button
+  else if (live || $('sheet').classList.contains('on')) backToBoard();
+  else if ($('back').dataset.to !== 'arcade') $('back').click();
+});
 /* A link in (#beat= a challenge, #daily the Daily), else home. */
 function fromHash() {
   const h = readHash(location.hash);
@@ -1356,6 +1371,11 @@ board.reset();
 $('hint').textContent = defaultHint();
 /* Build the court's floor in the background while the coach draws (run-view.js). */
 warm();
+/* HOME IS READY. play.html ships home's buttons off and marked Loading, so a
+   tap before this module (and everything it imports) has run does not look
+   like a dead button on a slow connection. Everything above has run. */
+document.querySelectorAll('#vHome button').forEach(b => { b.disabled = false; });
+APP.classList.remove('loading');
 /* The ladder's account copy, once the sign in has said who this is: a merge
    that brings stars or plays in shows at once. The write interval can be
    shortened by a check (window.__lastShotSyncMs). */

@@ -96,13 +96,28 @@ function bodyOf(d) {
 }
 export const sameLadder = (a, b) => bodyOf(a) === bodyOf(b);
 
+/* STORAGE BLOCKED (2026-12-10). A browser that refuses localStorage (cookies
+   blocked, some private modes, a full disk) used to lose every star the
+   moment the Ladder was opened again, and say nothing. Now a write that fails
+   keeps the record in memory, so progress lasts as long as the page does, and
+   the Ladder says so in one line (CANT_SAVE, renderLadder). */
+let mem = null, blocked = false;
+export const CANT_SAVE = 'Progress can\'t be saved in this browser.';
 function readLocal() {
+  if (mem) return cleanLadder(JSON.parse(mem));
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(LADDER_KEY) || 'null'); } catch (e) { raw = null; }
   return cleanLadder(raw);
 }
 function writeLocal(d) {
-  try { localStorage.setItem(LADDER_KEY, JSON.stringify(d)); return true; } catch (e) { return false; }
+  const text = JSON.stringify(d);
+  try { localStorage.setItem(LADDER_KEY, text); mem = null; blocked = false; return true; } catch (e) { mem = text; blocked = true; return false; }
+}
+/* Can this browser keep the ladder? Asked when the Ladder is drawn: a write
+   that already failed, or a probe key that will not go in. */
+export function canSave() {
+  if (blocked) return false;
+  try { const k = LADDER_KEY + '_probe'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return true; } catch (e) { blocked = true; return false; }
 }
 export const loadLadder = readLocal;
 /* Every change goes through here: localStorage now, the account's copy behind it. */
@@ -240,6 +255,7 @@ export function renderLadder(root, d, pick) {
   head.appendChild(el('h2', null, 'Ladder'));
   head.appendChild(el('p', 'lsum', starsIn(d) + ' of ' + maxStars() + ' stars'));
   root.appendChild(head);
+  if (!canSave()) { const w = el('p', 'lwarn', CANT_SAVE); w.id = 'ladWarn'; w.setAttribute('role', 'status'); root.appendChild(w); }
   for (const ch of CHAPTERS) {
     const list = LEVELS.filter(l => l.chapter === ch.id);
     const sec = el('section', 'chap');
