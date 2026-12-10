@@ -12,14 +12,14 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=44';
+import { CONFIG, GAME } from './config.js?v=45';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=23';
-import { createSnap } from './snap.js?v=51';
-import { nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor } from './sim.js?v=47';
+import { createSnap } from './snap.js?v=52';
+import { nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen } from './sim.js?v=48';
 import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
-import { makeBot } from './bot.js?v=45';
-import { createStore } from './store.js?v=39';
-import { createRenderer, wearOpts } from './render.js?v=77';
+import { makeBot } from './bot.js?v=46';
+import { createStore } from './store.js?v=40';
+import { createRenderer, wearOpts } from './render.js?v=78';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -1160,6 +1160,17 @@ const deco = (() => {
       /* THE MENU: pick a line, then what it pours. Each drink says what it costs, who likes it and what it does to the vibe. */
       const m = menuOf(CONFIG, S.layout), LN = { tap0: 'Tap 1', tap1: 'Tap 2', tap2: 'Tap 3', shot: 'Shots', mix0: 'Rail 1', mix1: 'Rail 2', wine0: 'Wine 1', wine1: 'Wine 2', rocks0: 'Shelf 1', rocks1: 'Shelf 2', ck0: 'Cocktail 1', ck1: 'Cocktail 2' };
       /* what you pour is what you are (the owner, 2026-12-03): what each kind of drink brings */
+      /* TONIGHT'S PRICES (the owner, 2026-12-10: one setting each for beer, mixed drinks and food). Three buttons a
+         group. The line under the name is one real drink at that price, and what the setting does. */
+      out.push('<h4>Prices for tomorrow</h4>');
+      const PR = CONFIG.prices, onNow = onMenu(CONFIG, S.built, S.layout);
+      for (const g of priceGroupsOpen(CONFIG, S.built, S.layout)) {
+        const cur = S.prices[g] || 'fair', L = PR.levels[cur];
+        const eg = g === 'food' ? 'wings' : onNow.find(d => priceGroup(CONFIG, d) === g), D = CONFIG.drinks[eg];
+        out.push('<div class="prow"><span class="pt"><b>' + PR.groups[g].name + '</b><small>' + D.name + ' ' + money(Math.round(D.price * L.price)) + '. ' + L.blurb + '</small></span><span class="seg">' +
+          Object.keys(PR.levels).map(k => '<button class="sg' + (k === cur ? ' on' : '') + '" data-price="' + g + ':' + k + '" aria-pressed="' + (k === cur) + '">' + PR.levels[k].name + '</button>').join('') + '</span></div>');
+      }
+      out.push('<h4>What each line pours</h4>');
       out.push('<p class="note">What you pour decides who walks in. Beer brings a pub or sports crowd. Wine brings the wine crowd. Cocktails bring the cocktail crowd.</p>');
       const info = unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive(), S.flags);
       out.push('<div class="lines">' + Object.keys(LN).map(k => '<button class="ln' + (k === line ? ' on' : '') + (lineOpen(CONFIG, S.built, k) ? '' : ' shut') + '" data-line="' + k + '"><b>' + LN[k] + '</b><small>' + (lineOpen(CONFIG, S.built, k) ? CONFIG.drinks[m[k]].name : 'Needs the ' + CONFIG.economy.upgrades[CONFIG.menu.needs[k]].name.toLowerCase()) + '</small></button>').join('') + '</div>');
@@ -1170,7 +1181,7 @@ const deco = (() => {
         const list = needsOf(CONFIG, D.unlock, info), short = list.some(n => !n.ok), cur = m[line] === d;
         const fresh = !!D.intro && !stocked.includes(d);
         const likes = D.likes ? Object.keys(D.likes).filter(k => D.likes[k] > 1).map(k => KIND_WORD[k]).join(', ') : '';
-        const sub = money(D.price) + ' a pour. Stock ' + money2(D.cost) + '.' + (likes ? ' Liked by ' + likes + '.' : '') + (D.tags ? ' ' + tagLine(D.tags) : '') + (elsewhere ? ' On ' + LN[elsewhere] + '.' : '') + (short ? checklist(list) : '');
+        const sub = money(Math.round(D.price * PR.levels[S.prices[priceGroup(CONFIG, d)] || 'fair'].price)) + ' a pour. Stock ' + money2(D.cost) + '.' + (likes ? ' Liked by ' + likes + '.' : '') + (D.tags ? ' ' + tagLine(D.tags) : '') + (elsewhere ? ' On ' + LN[elsewhere] + '.' : '') + (short ? checklist(list) : '');
         out.push(row(D.name, sub, cur ? 'On' : short ? 'Locked' : fresh ? money(D.intro) : 'Free', 'data-menu="' + line + ':' + d + '"', cur || short || !!elsewhere || !open_ || (fresh && cash() < D.intro), '' + D.color));
       }
     } else if (tab === 'events') {
@@ -1234,6 +1245,7 @@ const deco = (() => {
   }
   list.addEventListener('click', (e) => {
     const lb = e.target.closest('button.ln'); if (lb) { line = lb.dataset.line; render(); return; }
+    const sg = e.target.closest('button.sg'); if (sg) { const [g, k] = sg.dataset.price.split(':'); command(S, 'price', g, k); later(); return; }
     const b = e.target.closest('button.item'); if (!b || b.getAttribute('aria-disabled')) return;
     if (b.dataset.expand) { command(S, 'expand', b.dataset.expand); later(); }
     else if (b.dataset.menu) { const [ln, d] = b.dataset.menu.split(':'); command(S, 'menu', ln, d); later(); }
