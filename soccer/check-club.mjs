@@ -255,8 +255,9 @@ const shots = (args.find(a => a.startsWith('--shots=')) || '').slice(8);
 // database behind it faked, so a guest's season goes through the code that will run in production.
 const fnEnv = { SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE: 'service-secret', SUPABASE_ANON: 'anon' };
 const realFetch = globalThis.fetch;
-async function open(url, viewport) {
+async function open(url, viewport, seed) {
   const ctx = await browser.newContext({ viewport });
+  if (seed) await ctx.addInitScript(([k, v]) => { try { if (!sessionStorage.getItem('seeded')) { localStorage.setItem(k, v); sessionStorage.setItem('seeded', '1'); } } catch (e) {} }, seed);   // a visit that starts with something saved
   const page = await ctx.newPage();
   const supa = [], errors = [], guestPosts = [], rpcBodies = {};
   page.on('pageerror', e => errors.push(e.message));
@@ -433,6 +434,7 @@ const visibleText = (page) => page.evaluate(() => {
   }
 }
 
+const savedSeason = {};   // each run's season as it was saved after its first block
 for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['desktop', { width: 1440, height: 900 }]]) {
   const { ctx, page, supa, errors, guestPosts, rpcBodies } = await open('/soccer/', viewport);
   const signedIn = label === 'desktop';   // the phone plays as a guest, the desktop as an account
@@ -504,7 +506,7 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
     said.push(await visibleText(page));
     const st = await page.evaluate(() => ({ md: SEASONRUN.season.md, stage: SEASONRUN.stage, mine: SEASONRUN.season.mine.length, pts: SEASONRUN.season.rows.reduce((a, r) => a + r.p, 0) }));
     ok(st.md === (block + 1) * 3 && st.mine === (block + 1) * 3 && st.pts === (block + 1) * 30 && st.stage === (block < 2 ? 'results' : 'final'), `${label}: block ${block + 1} plays three matchdays for all ten sides`);
-    if (block === 0) await shot('season-results');
+    if (block === 0) { await shot('season-results'); savedSeason[label] = await page.evaluate(() => localStorage.getItem('rtp_season')); }
     if (block < 2) {
       await page.click('#cs-window');
       await page.waitForFunction(() => SEASONRUN.stage === 'window' && !document.getElementById('spin-overlay').classList.contains('show'), null, { timeout: 20000 });
@@ -622,10 +624,45 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
   const wcSaid = said.join('\n').split('\n').filter(l => /world cup/i.test(l));
   ok(wcSaid.length === 0, `${label}: no screen of a club run says "World Cup"${wcSaid.length ? ': ' + wcSaid.slice(0, 4).join(' | ') : ''}`);
   // another season stays on the club side
+  ok(await page.evaluate(() => localStorage.getItem('rtp_season') === null), `${label}: a finished season is no longer saved`);
   await page.click('#cs-again');
   await page.click('#btn-setup-go');
   ok(await page.evaluate(() => isClub()), `${label}: Play another season starts another club draft`);
   ok(errors.length === 0, `${label}: no page errors${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
+  await ctx.close();
+}
+
+// a season survives a reload: a visit that starts with a saved season is offered it, and carries on
+{
+  const saved = savedSeason.phone;
+  ok(!!saved && JSON.parse(saved).R.season.md === 3 && JSON.parse(saved).R.stage === 'results', 'a season is saved on the device after every screen (here, after the first three matches)');
+  const fresh = await open('/soccer/', { width: 390, height: 844 });
+  ok(await fresh.page.evaluate(() => document.getElementById('ko-resume').hidden), 'with nothing saved the front screen shows no carry on bar');
+  await fresh.ctx.close();
+  const { ctx, page, errors } = await open('/soccer/', { width: 390, height: 844 }, ['rtp_season', saved]);
+  const bar = await page.evaluate(() => ({ shown: !document.getElementById('ko-resume').hidden, sub: document.getElementById('ko-resume-sub').textContent, w: document.getElementById('ko-resume-go').getBoundingClientRect().width }));
+  ok(bar.shown && bar.sub === 'Matchday 4 of 9' && bar.w > 200, `a saved season is offered on the front screen (${bar.sub})`);
+  const want = JSON.parse(saved);
+  await page.click('#ko-resume-go');
+  await page.waitForFunction(() => document.getElementById('screen-season').classList.contains('active') && !!SEASONRUN, null, { timeout: 30000 });
+  const got = await page.evaluate(() => { const me = RTPClub.seasonTable(SEASONRUN.season).find(r => r.you);
+    return { md: SEASONRUN.season.md, stage: SEASONRUN.stage, pts: me.pts, picks: gs.picks.map(pk => pk.player.player_id).join(), club: isClub(), ovr: seasonOvr(), rows: document.querySelectorAll('.cs-table tr:not(.hd)').length, btn: !!document.getElementById('cs-window') }; });
+  const wantPts = want.R.season.rows[0].pts;
+  ok(got.md === 3 && got.stage === 'results' && got.pts === wantPts && got.picks === want.gs.picks.map(pk => pk.player.player_id).join() && got.club && got.rows === 10 && got.btn,
+    `carrying on restores the season where it stopped: matchday ${got.md}, ${got.pts} points, the same eleven`);
+  await page.click('#cs-window');
+  await page.waitForFunction(() => SEASONRUN.stage === 'window', null, { timeout: 30000 });
+  const win = await page.evaluate(() => ({ unit: SEASONRUN.unit.club + ' ' + SEASONRUN.unit.era, n: document.querySelectorAll('.cs-pl').length, saved: JSON.parse(localStorage.getItem('rtp_season')).R.unit.club + ' ' + JSON.parse(localStorage.getItem('rtp_season')).R.unit.era }));
+  ok(win.n >= 1 && win.saved === win.unit, `the carried on season plays on, and an open transfer window is saved with its club and decade (${win.unit})`);
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => Array.isArray(window.PLAYERS) && window.PLAYERS.length > 0 && !document.getElementById('btn-start').disabled, null, { timeout: 30000 });
+  await page.click('#ko-resume-go');
+  await page.waitForFunction(() => !!SEASONRUN && SEASONRUN.stage === 'window', null, { timeout: 30000 });
+  ok(await page.evaluate((u) => SEASONRUN.unit.club + ' ' + SEASONRUN.unit.era === u, win.unit), 'a reload in a transfer window comes back to the same wheel, not a new spin');
+  await page.evaluate(() => showScreen('start'));
+  await page.click('#ko-resume-x');
+  ok(await page.evaluate(() => document.getElementById('ko-resume').hidden && localStorage.getItem('rtp_season') === null), 'the saved season can be dropped from the front screen');
+  ok(errors.length === 0, 'carry on: no page errors' + (errors.length ? ': ' + errors.slice(0, 2).join(' | ') : ''));
   await ctx.close();
 }
 
