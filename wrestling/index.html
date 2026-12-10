@@ -9753,6 +9753,28 @@ async function doTagOut(){
       MS.quality += 2;
       await sleep(320);
 }
+async function instantReplay(lb, W, Lz){
+  const c=$('fCine'), t=$('fCineT'), k=c&&c.querySelector('.cb-k'); if(!c) return;
+  const was=k?k.textContent:'';
+  if(k) k.textContent='Instant replay'; t.textContent=lb.name||'';
+  c.classList.add('on');
+  let skipped=false, off=()=>{}, chip=null;
+  try{
+    R3D.flashScreen(0.5); R3D.slowmo(0.5, 6);
+    const ar=$('arena');
+    chip=document.createElement('button'); chip.type='button'; chip.className='skipintro'; chip.innerHTML=`${glyph('B')}Skip`; ar.appendChild(chip);
+    const skip=new Promise(res=>{ const go=()=>{ skipped=true; res(); }; chip.addEventListener('click',go);
+      off=PAD.push(k2=>{ if(k2==='A'||k2==='B'||k2==='START'){ go(); } return true; }); });
+    const play=R3D.play(lb.key, lb.name, lb.A, lb.D, {hit:()=>{}, big:true, finisher:!!lb.fin});
+    await Promise.race([play, skip, new Promise(r=>setTimeout(r,7000))]);
+    if(R3D.job){ try{ R3D.finishJob(R3D.job); }catch(_){} }
+  }catch(_){}
+  off(); if(chip) chip.remove();
+  try{ R3D.slowmo(1,0); R3D.flashScreen(0.4); }catch(_){}
+  c.classList.remove('on'); if(k) k.textContent=was||'Finisher';
+  fmv(Lz,{pose:'prone',fwd:0,up:0,rot:0,sc:1},0);
+  fmv(W,{pose:'celebrate',fwd:0,up:0,rot:0,sc:1.04},0);
+}
 /* ---- THE COVER ----
    When the sim would cover after your move, you decide: hook the leg, or
    pull them up and keep building the match. A short clock; if it runs out
@@ -10720,6 +10742,8 @@ async function exchange(byMe, mvName, dmg, momShift, tag, cat){
   }};
   let key = cat||'strike';
   if(key==='strike' && (dmg>=25 || rnd()<0.34)) key='runner';
+  // the last big one each side threw, for the instant replay after the bell
+  if(MS && (dmg>=14 || tag==='FINISHER!')){ MS._lastBig=MS._lastBig||{}; MS._lastBig[A]={key, name:mvName, A, D, fin:tag==='FINISHER!'}; }
   if(ST.r3d && R3D) await R3D.play(key,mvName,A,D,{hit:ctx.hit,big:ctx.big,finisher:tag==='FINISHER!'});
   else await (CHOREO[key]||chStrike)(A,D,ctx);
   apply();
@@ -13371,6 +13395,12 @@ async function endFight(iWon){
            : iWon?'WINNER!':'DEFEATED';
   sfx('bell'); await callout(cw);
   if(stale()) return;
+  /* INSTANT REPLAY: on the 3D ring, the winner's last big move again, slowed
+     down under a letterbox, before the hand is raised. Skippable. */
+  if(ST.r3d && R3D && !window.RTR_AUTO && (f.type==='pin'||f.type==='sub') && !noWinner && MS._lastBig && MS._lastBig[W]){
+    await instantReplay(MS._lastBig[W], W, Lz);
+    if(stale()) return;
+  }
   if(iWon===true) sfx('pop');
   else if(f.type==='dq' || f.type==='nc') sfx('boo');
   // ---- the official raises the winner's arm (skip if no winner) ----
