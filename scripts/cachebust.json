@@ -241,8 +241,8 @@
       "sha": "24ca5490805bb4a1"
     },
     "/arcade/sfx.js": {
-      "v": "4",
-      "sha": "c51a588b3f3d2559"
+      "v": "5",
+      "sha": "1c87e5ebe059d078"
     },
     "/arcade/result.js": {
       "v": "2",
@@ -505,8 +505,8 @@
       "sha": "a87d04996195b81f"
     },
     "/arcade/sfx.js": {
-      "v": "4",
-      "sha": "c51a588b3f3d2559"
+      "v": "5",
+      "sha": "1c87e5ebe059d078"
     },
     "/arcade/result.js": {
       "v": "2",
@@ -743,8 +743,8 @@
       "sha": "1b39e3fb22e52841"
     },
     "/arcade/sfx.js": {
-      "v": "4",
-      "sha": "c51a588b3f3d2559"
+      "v": "5",
+      "sha": "1c87e5ebe059d078"
     },
     "/arcade/teammates.js": {
       "v": "101",
@@ -857,8 +857,8 @@
       "sha": "6a145da15c170d42"
     },
     "/arcade/sfx.js": {
-      "v": "4",
-      "sha": "c51a588b3f3d2559"
+      "v": "5",
+      "sha": "1c87e5ebe059d078"
     },
     "/arcade/result.js": {
       "v": "2",
@@ -1047,8 +1047,8 @@
       "sha": "a87d04996195b81f"
     },
     "/arcade/sfx.js": {
-      "v": "4",
-      "sha": "c51a588b3f3d2559"
+      "v": "5",
+      "sha": "1c87e5ebe059d078"
     },
     "/arcade/result.js": {
       "v": "2",
@@ -1285,8 +1285,8 @@
       "sha": "492d83f0120cb5a0"
     },
     "/arcade/sfx.js": {
-      "v": "4",
-      "sha": "c51a588b3f3d2559"
+      "v": "5",
+      "sha": "1c87e5ebe059d078"
     },
     "/arcade/share.js": {
       "v": "11",
@@ -1341,6 +1341,10 @@
     "/arcade/gamemarks.js": {
       "v": "4",
       "sha": "51637c7e8598cb9d"
+    },
+    "/arcade/sfx.js": {
+      "v": "5",
+      "sha": "1c87e5ebe059d078"
     },
     "/arcade/tokens.js": {
       "v": "17",
@@ -1515,8 +1519,8 @@
       "sha": "f93261dce1ecfb47"
     },
     "/arcade/sfx.js": {
-      "v": "4",
-      "sha": "c51a588b3f3d2559"
+      "v": "5",
+      "sha": "1c87e5ebe059d078"
     },
     "/arcade/result.js": {
       "v": "2",
@@ -1697,8 +1701,8 @@
       "sha": "8eb403844838a3f1"
     },
     "/arcade/sfx.js": {
-      "v": "4",
-      "sha": "c51a588b3f3d2559"
+      "v": "5",
+      "sha": "1c87e5ebe059d078"
     },
     "/arcade/funnel.js": {
       "v": "16",
@@ -1879,8 +1883,8 @@
       "sha": "a87d04996195b81f"
     },
     "/arcade/sfx.js": {
-      "v": "4",
-      "sha": "c51a588b3f3d2559"
+      "v": "5",
+      "sha": "1c87e5ebe059d078"
     },
     "/arcade/funnel.js": {
       "v": "16",
@@ -2113,8 +2117,8 @@
       "sha": "1b39e3fb22e52841"
     },
     "/arcade/sfx.js": {
-      "v": "4",
-      "sha": "c51a588b3f3d2559"
+      "v": "5",
+      "sha": "1c87e5ebe059d078"
     },
     "/arcade/teammates.js": {
       "v": "101",
@@ -2251,8 +2255,8 @@
       "sha": "1b39e3fb22e52841"
     },
     "/arcade/sfx.js": {
-      "v": "4",
-      "sha": "c51a588b3f3d2559"
+      "v": "5",
+      "sha": "1c87e5ebe059d078"
     },
     "/arcade/flags.js": {
       "v": "11",
@@ -2361,8 +2365,8 @@
       "sha": "a87d04996195b81f"
     },
     "/arcade/sfx.js": {
-      "v": "4",
-      "sha": "c51a588b3f3d2559"
+      "v": "5",
+      "sha": "1c87e5ebe059d078"
     },
     "/arcade/funnel.js": {
       "v": "16",
