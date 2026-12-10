@@ -12326,6 +12326,7 @@ async function runFight(){
       if(cmdOn() && (MS.rev||0)>0 && !MS.third && (isFin || window.RTR_REVALL || rnd()<0.40)){
         busy(true);
         fmv('opp',{pose:'wind',fwd:ST.close*0.4},220);
+        MS.readsOffered=(MS.readsOffered||0)+1;
         rev=await reversalPrompt(isFin, name);
         if(MS.ended || MS.gen!==gen) return;
       }
@@ -13751,6 +13752,10 @@ function finalizeFight(iWon){
   const res={ quality:Math.round(clamp(quality)), win:iWon, good, bad, used,
     decWon:MS.decWon, decisions:MS.decisions, finish:MS.finish||{type:'pin',by:iWon},
     time:clockStr(), nearFalls:nf, limb:lm, draw:iWon===null };
+  if(MS.readsOffered || (MS.trace||[]).includes('reversed') || MS.fired){
+    const tr=MS.trace||[];
+    res.pad={ reads:tr.filter(t=>t==='reversal').length, offered:MS.readsOffered||0, turned:tr.filter(t=>t==='reversed').length, fired:!!MS.fired };
+  }
   if(o.exhibition){ exhibitionEnd(o,iWon); return; }
   applyMatch(o,res);
   if(G.car.retired){ go('hof'); return; }
@@ -14980,6 +14985,8 @@ function renderMatch(o,res){
       <span><b>${res.time||'-'}</b> time</span>
       <span><b>${res.nearFalls||0}</b> ${fallNoun(o,res.nearFalls||0).replace(/^\d+\s*/,'')}</span>
       <span><b>${res.used.length}</b> moves called</span>
+      ${res.pad&&res.pad.offered?`<span><b>${res.pad.reads} of ${res.pad.offered}</b> reads landed</span>`:''}
+      ${res.pad&&res.pad.turned?`<span><b>${res.pad.turned}</b> reversed on you</span>`:''}
       ${res.limb?`<span>worked the <b>${LIMB_NAME[res.limb]||res.limb}</b></span>`:''}
       ${res.win&&c.streak>=2?`<span class="streakchip">${pico('fire',12)} ${c.streak} straight</span>`:''}
     </div>

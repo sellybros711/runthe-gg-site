@@ -1559,6 +1559,8 @@ section('the console match: your call, the read, the meter, the pause');
     out.done=!!(LAST_RESULT&&LAST_RESULT.o===o);
     out.revHit=(MS.trace||[]).filter(t=>t==='reversal').length;
     out.padGone=!document.querySelector('#fPad.on');
+    { const pd=LAST_RESULT&&LAST_RESULT.res&&LAST_RESULT.res.pad; out.padStats=pd?[pd.reads,pd.offered]:null;
+      out.padShown=/reads landed/.test((document.getElementById('mBody')||{}).innerHTML||''); }
     // they learn your habits: two strikes in a row make a third easier to read
     { const mv=(commandOptions()||{}).strike; const hp0=MS.opp.hp; MS.opp.hp=90; MS._lastFam=[]; const a0=counterChance('strike',mv);
       MS._lastFam=['strike','strike']; out.seen=[a0, counterChance('strike',mv), famSeen('strike')]; MS._lastFam=[]; MS.opp.hp=hp0; }
@@ -1621,6 +1623,7 @@ section('the console match: your call, the read, the meter, the pause');
   (r.seen && r.seen[1]>r.seen[0] && r.seen[2]===2) ? ok(`the same move family three times running is easier to read (${r.seen[0].toFixed(3)} to ${r.seen[1].toFixed(3)})`) : bad(`repeating a family does not change the read: ${r.seen}`);
   (r.crowd && r.crowd[0]===r.crowd[2] && r.crowd[0]>r.crowd[1]) ? ok(`the crowd gauge is the crowd heat the result reports (${r.crowd[0]} lights at ${r.crowd[3]})`) : bad(`crowd gauge lit ${r.crowd}`);
   (r.fire && r.fired && r.fireLanded) ? ok('hurt and behind, Taunt becomes Fire up, and the mash swings it') : bad(`fire up: offered ${r.fire}, used ${r.fired}, landed ${r.fireLanded} ${(r.fdbg||[]).slice(-25).join(' ')}`);
+  (r.padStats && r.padStats[1]===r.revs && r.padShown) ? ok(`the result counts your reads: ${r.padStats[0]} of ${r.padStats[1]}`) : bad(`result read stats ${JSON.stringify(r.padStats)} vs ${r.revs} offered, shown ${r.padShown}`);
   r.padGone ? ok('the pad is put away when the match ends') : bad('the pad is still up after the result');
   (r.stackAfter===0) ? ok('no prompt of the match keeps the keys after it') : bad(`${r.stackAfter} match handlers left on the input stack`);
   (r.skipPadSeen && r.skipStack===0 && !r.skipPad) ? ok('Skip in the middle of your call puts the pad and its keys away') : bad(`skip mid call: pad seen ${r.skipPadSeen}, handlers left ${r.skipStack}, pad up ${r.skipPad}`);
