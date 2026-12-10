@@ -62,7 +62,7 @@
 <!-- The release newsletter checkbox in the menu's Account section. See supabase/121_newsletter.sql. -->
 <script defer src="/assets/newsletter.js?v=2"></script>
 <!-- Putt Putt Tour. It draws nothing until puttOn() opens it. -->
-<script defer src="putt/putt.js?v=155"></script>
+<script defer src="putt/putt.js?v=156"></script>
 <script defer src="putt/land.js?v=37"></script>
 <script defer src="putt/hole3d.js?v=24"></script>
 <script defer src="putt/trip3d.js?v=22"></script>
@@ -5800,6 +5800,25 @@ function passBuyOffer(){ try{
   if(!_walletCache || walletStale()) return null;
   return 'buy';
 }catch(e){ return null; } }
+/* THE COMEBACK OFFER (the owner, 2026-12-10): a player who bought an earlier season's pass and has not bought this one
+   is greeted on the Today bar, the pass page and the season popup with the season they had. Never a popup of its own.
+   Who bought is the server's answer (runtour_pass_history, migration 200, the account's own tour_pass periods); before
+   that migration runs, or while it has not answered, the season archive's own Pro proof stands in (passHadPro). It is
+   only ever shown with a buy offer, so an owner of this season's pass, a guest and a tester never see it. */
+var _passHist=null, _passHistUid=null;
+function loadPassHistory(){ try{
+  const uid=(sbUser&&sbUser.id)||null; if(!sb||!uid){ _passHist=null; _passHistUid=null; return; }
+  if(_passHistUid===uid) return; _passHistUid=uid;
+  sb.rpc('runtour_pass_history').then(function(r){ if(r && !r.error && Array.isArray(r.data) && _passHistUid===uid){
+    const was=passComeback(); _passHist=r.data.map(String); if(passComeback()!==was){ try{ render(); }catch(e){} } } }).catch(function(){});
+}catch(e){} }
+function passComeback(){ try{
+  if(passBuyOffer()!=='buy' || passTester() || devMode()) return 0;
+  const cur=passSeason().n; let best=0;
+  (_passHist||[]).forEach(function(p){ const m=/^S(\d+)$/.exec(p); if(m && +m[1]<cur) best=Math.max(best,+m[1]); });
+  if(!best){ const a=passArchive(); Object.keys(a).forEach(function(k){ const n=+k; if(n>0 && n<cur && passHadPro(n,a[k])) best=Math.max(best,n); }); }
+  return best;
+}catch(e){ return 0; } }
 function s1LaunchPending(){ try{
   if(!seasonLaunchDue()) return false;
   if(!BUCKETS_ENABLED) return false;
@@ -6101,6 +6120,7 @@ function overlaySeasonLaunch(screen){
     <div class="tag s1tag" style="color:${acc};border-color:${acc};margin:0 auto">${esc(L.tag||def.name)}</div>
     <h3 class="s1head" style="margin:14px 0 4px;font-size:30px">Season ${n} is here!</h3>
     <p class="lede s1lede" style="max-width:430px;margin:0 auto 10px;color:${LP.lede}">${esc(L.lede||'A new track is live.')}</p>
+    ${passComeback()?`<p class="sl-wb" style="max-width:430px;margin:0 auto 10px;font:900 15px/1.35 var(--body);color:var(--gold)">Welcome back. You had the Season ${passComeback()} pass.</p>`:''}
     <div class="sl-fig" style="margin:0 auto 4px">${pxFigureHTML(passCapstoneLook(),120)}</div>
     <div class="sl-row">${thumbs}</div>
     <div class="sl-cards">
@@ -10228,6 +10248,7 @@ function loadWallet(cb){ if(!sb||!sbSignedIn()){ _walletCache=null; return; }
       // pass just went active (a purchase landed) → re-pull the holder set so the gold name shows up for
       // everyone straight away instead of after the cache TTL
       if(_walletCache.passActive && !wasPro){ try{ proLoad(true); }catch(e){} }
+      try{ loadPassHistory(); }catch(e){}
       if(cb){ try{cb();}catch(e){} } else { try{render();}catch(e){} } } }).catch(function(){}); }catch(e){} }
 // coinBalance = spendable EARNED coins + PURCHASED coins (server wallet).
 function coinBalance(){ return Math.max(0, coinsEarned()-coinState().spent) + paidCoins(); }
@@ -16521,6 +16542,20 @@ function ftTodayStyleOnce(){ if(document.getElementById('ftd-css')) return; cons
     '.ft-tdbar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);transform:translateX(-100%);animation:ftTdShine 2.8s ease-in-out infinite}'+
     '@keyframes ftTdShine{60%,100%{transform:translateX(100%)}}@media (prefers-reduced-motion:reduce){.ft-tdbar i::after{animation:none}}'+
     '.ft-tdv{font:800 11px/1.3 var(--body);color:var(--ac1)}'+
+    '.ft-cb{--ac1:#ffe27a;--ac2:#f1b62a;--bg:linear-gradient(150deg,rgb(46,36,12),rgb(20,16,8));position:relative;z-index:6;width:calc(100vw - 24px);max-width:520px;margin-top:12px;border-radius:16px;background:var(--bg);border:1.5px solid var(--ac1);box-shadow:0 14px 34px rgba(0,0,0,.45),0 0 26px rgba(255,214,120,.18),inset 0 1px 0 rgba(255,255,255,.14);padding:12px 12px 12px;text-align:center;box-sizing:border-box}'+
+    '.ft-cbtop{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;background:none;border:0;padding:0;color:var(--cream)!important;font:inherit;cursor:pointer}'+
+    '.ft-cbk{font:900 10px/1 var(--body);letter-spacing:2px;text-transform:uppercase;color:var(--gold)}'+
+    '.ft-cbt{font:400 23px/1.05 var(--display);text-transform:uppercase;color:#fff}'+
+    '.ft-cbs{font:800 13px/1.3 var(--body);color:var(--ac1)}'+
+    '.ft-cbrow{display:flex;gap:5px;justify-content:center;margin:4px 0 2px}'+
+    '.ft-cbth{width:38px;height:38px;border-radius:9px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);padding:3px;box-sizing:border-box}'+
+    '.ft-cbth .sthumb,.ft-cbth img,.ft-cbth canvas,.ft-cbth svg{width:100%;height:100%;display:block;object-fit:contain}'+
+    '.ft-cbv{font:700 11.5px/1.3 var(--body);color:var(--soft)}'+
+    '.ft-cbbuy{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin-top:10px;border-radius:13px;border:0;font:900 15px/1.1 var(--body);color:#1a1206;background:linear-gradient(160deg,var(--ac1),var(--ac2));cursor:pointer;padding:10px 12px 12px}'+
+    '.ft-cbbuy.xmasbuy span{color:#fff;text-shadow:0 1px 0 rgba(80,0,6,.6)}'+
+    '.ft-cbx{position:absolute;z-index:2;right:6px;top:6px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.25);color:var(--soft)!important;font:700 19px/1 var(--body);display:grid;place-items:center;padding:0;cursor:pointer}'+
+    '.ft-cb button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}'+
+    '.ft-rcol .ft-cb{width:100%;max-width:none;margin:0;padding:16px} .ft-rcol .ft-cbt{font-size:27px} .ft-rcol .ft-cbth{width:44px;height:44px} .ft-rcol .ft-cbs{font-size:14px} .ft-rcol .ft-cbv{font-size:12.5px}'+
     '.ft-tdgo{position:relative;flex:none;font:900 12px/1 var(--body);color:#1a1206;background:linear-gradient(160deg,var(--ac1),var(--ac2));border-radius:999px;padding:8px 10px;white-space:nowrap}'+
     '.ft-tdring{position:relative;flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--ac1) calc(var(--p)*1%),rgba(255,255,255,.16) 0)}'+
     '.ft-tdring>b{width:39px;height:39px;border-radius:50%;display:grid;place-items:center;background:var(--rin,radial-gradient(circle at 50% 30%,#2e2014,#0e0a06));font:400 16px/1 var(--display);color:#fff}'+
@@ -16559,7 +16594,7 @@ function ftTodayStyleOnce(){ if(document.getElementById('ftd-css')) return; cons
 function ftPassMini(){
   ftTodayStyleOnce();
   const ssn=passSeason(), signed=sbSignedIn(), th=PTK_THEME[passThemeNow()]||null; let pct=0, cl=0, tier=0, nxt='';
-  const pro=signed&&passProActive();
+  const pro=signed&&passProActive(), back=passComeback();
   if(signed){ const st=passState(), xp=st.xp||0; tier=passTierAt(xp); cl=passClaimable();
     const base=tier>0?passXpForTier(tier):0, next=tier<PASS_TIERS?passXpForTier(tier+1):null;
     pct=next?Math.max(0,Math.min(100,(xp-base)/(next-base)*100)):100;
@@ -16577,7 +16612,37 @@ function ftPassMini(){
   const sub=signed?`${nxt} · ${left}`:`Sign in to climb · ${left}`;
   const el=$(`<button type="button" class="ft-tdpass"${style} aria-label="Tour Pass, season ${ssn.n}${signed?', tier '+tier:''}${cl>0?', '+cl+' to claim':''}. ${esc(sub)}.${val?' '+esc(val)+'.':''} Open the pass.">${ring}
     <span class="ft-tdb"><span class="ft-tdk">${kick}</span><span class="ft-tdn">Tour Pass${pro?'<span class="ft-tdpro">PRO</span>':''}</span>${signed?`<span class="ft-tdbar"><i style="width:${pct.toFixed(1)}%"></i></span>`:''}<span class="ft-tds">${sub}</span>${val?`<span class="ft-tdv">${val}</span>`:''}</span>${go}</button>`);
-  el.onclick=()=>{ try{ track('home_pass_card',{season:ssn.n, pro:!!pro}); }catch(e){} S.overlay='tourpass'; render(); };
+  el.onclick=()=>{ try{ track('home_pass_card',{season:ssn.n, pro:!!pro, back:back}); }catch(e){} S.overlay='tourpass'; render(); };
+  return el; }
+/* THE WELCOME BACK CARD (the owner, 2026-12-10: "I don't like just the gold bar"). A player who had an earlier season's
+   pass and not this one (passComeback) gets a card of its own on the home, above the Today bar: the season they had,
+   this season's exclusives, the head start and a Buy button. It is part of the home, never a popup, and the x puts it
+   away for the season (bag_cb_hide), when the plain pass row comes back. */
+var _ftBackSeen=0;
+function ftComebackOn(){ try{ const b=passComeback(); if(!b) return 0; if(LS.get(acctKey('bag_cb_hide'),'')==='S'+passSeason().n) return 0; return b; }catch(e){ return 0; } }
+function ftComeback(){
+  const back=ftComebackOn(); if(!back) return null; ftTodayStyleOnce();
+  const ssn=passSeason();
+  if(_ftBackSeen!==ssn.n){ _ftBackSeen=ssn.n; try{ track('pass_comeback_seen',{season:ssn.n, had:back}); }catch(e){} }
+  const def=passSeasonDef(), th=PTK_THEME[passThemeNow()]||null, bt=passBoostGain()>0?passBoostTiers():0;
+  const prem=passLootSummary('prem').cos, thumbs=prem.slice(0,6).map(c=>`<span class="ft-cbth" title="${esc(c.name)}">${passCosThumb(c)}</span>`).join('');
+  const style=th?` style="--ac1:${th.ac1};--ac2:${th.ac2};--bg:${th.bg}"`:'';
+  const price='$'+TOURPASS.usd.toFixed(2), left=`${ssn.daysLeft} day${ssn.daysLeft>1?'s':''} left`;
+  const buy=bt?`Buy now, start at tier ${bt} · ${price}`:`Get the Season ${ssn.n} pass · ${price}`;
+  const el=$(`<div class="ft-cb"${style} role="region" aria-label="Welcome back">
+    <button type="button" class="ft-cbx" aria-label="Not now. Hide this for the season">×</button>
+    <button type="button" class="ft-cbtop" aria-label="Open the Season ${ssn.n} track">
+      <span class="ft-cbk">Welcome back</span>
+      <span class="ft-cbt">You had the Season ${back} pass</span>
+      <span class="ft-cbs">Season ${ssn.n} is ${esc(def.name||'live')}.${bt?` Start at tier ${bt}.`:''}</span>
+      ${thumbs?`<span class="ft-cbrow">${thumbs}</span>`:''}
+      <span class="ft-cbv">${prem.length?prem.length+' exclusives · ':''}${coinFmt(TOURPASS.coins)} coins · ${TOURPASS.packs} packs · ${left}</span>
+    </button>
+    <button type="button" class="ft-cbbuy${passXmas()?' xmasbuy':''}">${passXmas()?XMAS_HOLLY:''}<span>${buy}</span></button>
+  </div>`);
+  el.querySelector('.ft-cbbuy').onclick=()=>{ try{ track('home_comeback_buy',{season:ssn.n, had:back}); }catch(e){} beginPassPurchase(); };
+  el.querySelector('.ft-cbtop').onclick=()=>{ try{ track('home_comeback_card',{season:ssn.n, had:back}); }catch(e){} S.overlay='tourpass'; render(); };
+  el.querySelector('.ft-cbx').onclick=()=>{ try{ track('home_comeback_hide',{season:ssn.n, had:back}); }catch(e){} LS.set(acctKey('bag_cb_hide'),'S'+ssn.n); render(); };
   return el; }
 function ftTodayBar(cd){
   ftTodayStyleOnce();
@@ -16587,7 +16652,8 @@ function ftTodayBar(cd){
     <span class="ft-tdl">Today <b>${done}/${pins.length}</b>${claims?`<b class="ft-gold">· ${claims} to claim</b>`:''}</span><span class="ft-tdt">${pins.map(p=>ftPinTile(p)).join('')}</span></button>`);
   pb.onclick=()=>{ S.ftSheetOpen=!S.ftSheetOpen; render(); };
   bar.appendChild(pb);
-  if(passEnabled()) bar.appendChild(ftPassMini());
+  // the welcome back card stands in for the pass row while it shows (it is the pass's own entry, bigger)
+  if(passEnabled() && !ftComebackOn()) bar.appendChild(ftPassMini());
   if(cd) bar.appendChild(cd);
   return bar; }
 /* THE NEXT SEASON'S COUNTDOWN, under the Tour Pass card on the home (phone and desktop), so it reads as the card's own
@@ -16637,7 +16703,7 @@ function scrTitle(){
   const pend=loginPend();
   // the golfer takes what the Today bar and the doors leave: a phone gives it up to 225px (the bar is far shorter than
   // the Tour Pass card and the pin rail it replaced), and ftFitHome takes it back on a short screen
-  const cd=ftSeasonCd(), tdh=72+(passEnabled()?78:0)+(cd?36:0);
+  const cd=ftSeasonCd(), tdh=72+(passEnabled()?(ftComebackOn()?222:78):0)+(cd?36:0);
   const h=desk?Math.round(Math.max(200,Math.min(300,innerHeight*0.30))):Math.round(Math.max(96,Math.min(225,innerHeight-400-tdh-ftSafeB()-(pend?54:0))));
   const tee=$(`<div class="ft-tee"><div class="ft-teebox"></div><div class="ft-markers"><i></i><i></i></div><button type="button" class="ft-fig" aria-label="Your golfer. Open the closet">${pxFigureHTML(S.look,h)}${decorLive()==='spooky'?(spkStyleOnce(),'<span class="ft-pk">'+spkEl('pumpkin',22)+'</span>'):''}${wlFigHTML()}</button></div>`);
   tee.querySelector('.ft-fig').onclick=()=>ftCloset();
@@ -16648,12 +16714,13 @@ function scrTitle(){
   // the Today bar: today's pins, the Tour Pass and the countdown in one bar. Top right on a desktop, under the tag on a phone.
   // On a desktop its pins open the pin sheet as a popover hung under it; a phone keeps the bottom sheet (below).
   const today=ftTodayBar(cd);
-  if(desk){ const col=$(`<div class="ft-rcol"></div>`); col.appendChild(today);
+  const cbk=ftComeback();
+  if(desk){ const col=$(`<div class="ft-rcol"></div>`); if(cbk) col.appendChild(cbk); col.appendChild(today);
     if(S.ftSheetOpen){ const x=$(`<div class="ft-popx"></div>`); x.onclick=()=>ftSheetClose(); root.appendChild(x);
       const pop=$(`<div class="ft-pop" role="dialog" aria-label="Today's pin sheet" tabindex="-1"><button type="button" class="ft-popc" aria-label="Close the pin sheet">×</button></div>`);
       pop.querySelector('.ft-popc').onclick=()=>ftSheetClose(); pop.appendChild(ftSheet(false)); col.appendChild(pop); }
     root.appendChild(col); }
-  else tee.appendChild(today);
+  else { if(cbk) tee.appendChild(cbk); tee.appendChild(today); }
   // THE TWO DOORS (the owner's pick, 2026-12-01). Each says what it is and has two buttons that say what they do: the gold
   // one plays (Continue, with what it resumes, or Play 18, or Play hole 1) and the glass one opens the tour's hub. The
   // title taps to the hub too, for a thumb that lands there, but the keyboard goes play, then hub.
@@ -24862,6 +24929,8 @@ function puttHost(){
     dayPlayed:function(){ try{ if(sbSignedIn()) bumpStreak(); }catch(e){} },
     balance:function(){ try{ return coinBalance(); }catch(e){ return 0; } },
     passActive:function(){ try{ return dailyPassActive(); }catch(e){ return false; } },
+    // what Putt Putt's Get Tour Pass buttons offer: null for an owner or an unanswered wallet, else the price and the head start
+    passOffer:function(){ try{ const o=passBuyOffer(); if(!o) return null; return {offer:o, usd:TOURPASS.usd, boost:passBoostGain()>0?passBoostTiers():0, back:passComeback()}; }catch(e){ return null; } },
     // THE PUTTER IN YOUR CLOSET: how far its aim dots reach (0 to 3), and the putter itself. A Putt Putt putter
     // built from trail parts is granted to the closet here, and equipping one is equipping it for both games.
     putter:function(){ try{ const p=PUTTERS_BY[puttEquippedId()]; return Math.max(p?p.reach|0:0, bagActiveTier('putter')); }catch(e){ return 0; } },
@@ -39667,7 +39736,7 @@ function overlayTourPass(screen){
           <div class="tps-htxt">
             <div class="tps-kick">PRO LANE · LOCKED</div>
             <h2 class="tps-title" style="font-size:clamp(26px,7.5vw,36px)">Go <b>Pro</b></h2>
-            <p class="tps-sub">${locked>0?`<b style="color:var(--gold)">${locked} Pro reward${locked===1?'':'s'} are already waiting</b> on tiers you have reached. `:''}Unlock all ${PASS_TIERS} Pro rewards and ${esc(passProExclusivesTxt())} for the rest of Season ${ssn.n}.${passBoostGain()>0?` <b style="color:var(--gold)">Buy now and start at tier ${passBoostTiers()}.</b>`:''}</p>
+            <p class="tps-sub">${passComeback()?`<b style="color:var(--gold)">Welcome back. You had the Season ${passComeback()} pass.</b> `:''}${locked>0?`<b style="color:var(--gold)">${locked} Pro reward${locked===1?'':'s'} are already waiting</b> on tiers you have reached. `:''}Unlock all ${PASS_TIERS} Pro rewards and ${esc(passProExclusivesTxt())} for the rest of Season ${ssn.n}.${passBoostGain()>0?` <b style="color:var(--gold)">Buy now and start at tier ${passBoostTiers()}.</b>`:''}</p>
           </div>
         </div>
         <div class="tps-chips"><span class="tps-chip hot">⏳ ${ssn.daysLeft} DAY${ssn.daysLeft===1?'':'S'} LEFT</span><span class="tps-chip">SEASON EXCLUSIVE</span><span class="tps-chip tps-gobuy">GO PRO · $${TOURPASS.usd.toFixed(2)} ▸</span></div></div>`));
