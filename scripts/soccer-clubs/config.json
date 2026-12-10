@@ -329,5 +329,21 @@
     "Q97905916": "Q15755",
     "Q19964966": "Q101859"
   },
-  "_club_same": "A season's club item that is really another item's club: FC Augsburg's men's team has no link to the club, and a VfL Wolfsburg season names the multi-sports club."
+  "_club_same": "A season's club item that is really another item's club: FC Augsburg's men's team has no link to the club, and a VfL Wolfsburg season names the multi-sports club.",
+  "name_fix": {
+    "Q3779221": "Guido Carrillo",
+    "Q133760": "Jordan Spence",
+    "Q294204": "Joaquín",
+    "Q6509701": "Leandro Montagud",
+    "Q2557773": "Fabián Rinaudo",
+    "Q529244": "Julio César de León",
+    "Q3830332": "Leonardo Augusto Gomes Aro",
+    "Q1459686": "Warley Silva dos Santos",
+    "Q936015": "Ciprian Deac",
+    "Q2706611": "Franco Sosa",
+    "Q10555877": "Joao Rodríguez",
+    "Q946473": "Umut Bulut",
+    "Q15044075": "Zana Allée"
+  },
+  "_name_fix": "A man whose English Wikidata label was vandalised (or is another man's name), by Wikidata id, with the name his other labels agree on (checked 2026-12-10). check.mjs fails on a name that looks vandalised until it is fixed here or upstream."
 }
