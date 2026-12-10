@@ -28,6 +28,7 @@
   var E = function () { return isNode ? require('./engine.js') : root.FAW_ENGINE; };
   var N = function () { return isNode ? require('./names.js') : root.FAW_NAMES; };
   var DG = function () { return isNode ? require('./diagram.js') : root.FAW_DIAGRAM; };
+  var R = function () { return isNode ? require('./routes.js') : root.FAW_ROUTES; };
 
   var LETTER = { QB: 'Q', RB: 'R', WR1: 'X', WR2: 'Z', SLOT: 'H', TE: 'Y' };
   var BY_LETTER = { Q: 'QB', R: 'RB', X: 'WR1', Z: 'WR2', H: 'SLOT', Y: 'TE' };
@@ -64,10 +65,25 @@
   function blockOf(play, id) { var b = null; (play.blocks || []).forEach(function (x) { if (x && x.who === id && x.to) b = x; }); return b; }
   function isRun(play) { return !!(play.handoff && play.handoff.to); }
 
-  /* A route, read off what was drawn: its type and its depth at the break. */
-  function routeInfo(start, pts) {
+  /* A route: its type and its depth at the break. A route from the library (Studio's route list,
+     a concept) keeps its type, so it is said as what it is; a hand drawn one is read off its shape.
+     QA, 2026-12-10: read off the shape, a seam (released at 4, then up) printed as "Go at 4 yards"
+     and a back's flat as "Fade behind the line". The vertical ones are said to their depth. */
+  var VERTICAL = { go: true, seam: true, fade: true, wheel: true };
+  function routeInfo(start, pts, r) {
+    var lib = r && r.type ? R().BY[r.type] : null;
+    if (lib) {
+      var one = !!VERTICAL[r.type], at = one ? pts[pts.length - 1] : DG().breakPoint(start, pts);
+      return { type: lib.label.toLowerCase(), depth: Math.round(at[1]), oneLeg: one };
+    }
     var type = E().routeName(start, pts), bp = DG().breakPoint(start, pts);
     return { type: type, depth: Math.round(bp[1]), oneLeg: pts.length === 1 };
+  }
+  /* what one player's route is, for Learn: { type, depth, oneLeg }, or null without a route */
+  function routeOfPlayer(play, id) {
+    var r = routeOf(play, id); if (!r) return null;
+    var A = FM().place(play.formation, play.moved);
+    return routeInfo(DG().snapSpots(play, A)[id], r.pts, r);
   }
   function motionWord(play, A) {
     var m = DG().motionOf(play); if (!m) return null;
@@ -94,7 +110,7 @@
     if (run && play.handoff.to === id) text = 'Carries it on ' + runName(play, opt.terms);
     else if (bk) text = run ? (FM().isBackfield(O[id]) ? 'Leads on the run' : 'Blocks his man') : 'Stays in to block';
     else if (r) {
-      var ri = routeInfo(O[id], r.pts), ph = routePhrase(ri.type, ri.depth, ri.oneLeg);
+      var ri = routeInfo(O[id], r.pts, r), ph = routePhrase(ri.type, ri.depth, ri.oneLeg);
       text = run ? 'Decoy ' + low(ph) : ph;
     } else text = 'No assignment drawn';
     if (play.playAction && !run && id === 'RB') text = bk || r ? 'Fake, then ' + low(text) : 'Runs the fake';
@@ -121,7 +137,7 @@
     else if (run) qb = 'QB: hand it to the ' + LETTER[play.handoff.to] + '.';
     else {
       var reads = readsOf(play);
-      var parts = reads.map(function (id, i) { return (i + 1) + ' ' + LETTER[id] + ' ' + routeInfo(O[id], routeOf(play, id).pts).type; });
+      var parts = reads.map(function (id, i) { return (i + 1) + ' ' + LETTER[id] + ' ' + routeInfo(O[id], routeOf(play, id).pts, routeOf(play, id)).type; });
       qb = 'QB: ' + (play.playAction ? 'fake to the R. ' : '') + (parts.length ? parts.join(', ') + '.' : 'no reads set.');
       if (reads.length > 1) qb += ' Pocket gone: check it down to the ' + LETTER[reads[reads.length - 1]] + '.';
       else if (reads.length === 1) qb += ' Pocket gone: throw it away.';
@@ -138,7 +154,7 @@
     var id = BY_LETTER[who] || who, letter = LETTER[id] || who;
     var right = assignment(play, id, {});
     var r = routeOf(play, id), rt = null;
-    if (r) { var A = FM().place(play.formation, play.moved); rt = routeInfo(DG().snapSpots(play, A)[id], r.pts).type; }
+    if (r) { var A = FM().place(play.formation, play.moved); rt = routeInfo(DG().snapSpots(play, A)[id], r.pts, r).type; }
     var pool = Object.keys(USUAL).filter(function (t) { return t !== rt; }).map(function (t) { return routePhrase(t, USUAL[t], !!ONE_LEG[t]); });
     pool.push('Stays in to block');
     pool = pool.filter(function (t) { return t !== right; });
@@ -171,7 +187,7 @@
     return f;
   }
 
-  var API = { back: back, quiz: quiz, flipPlay: flipPlay, assignment: assignment, readsOf: readsOf, routePhrase: routePhrase,
+  var API = { routeOfPlayer: routeOfPlayer, back: back, quiz: quiz, flipPlay: flipPlay, assignment: assignment, readsOf: readsOf, routePhrase: routePhrase,
     hash: hash, LETTER: LETTER, BY_LETTER: BY_LETTER, ORDER: ORDER, CALL_KEYS: CALL_KEYS, CALL_NAME: CALL_NAME };
   if (isNode) module.exports = API;
   else root.FAW_CARDS = API;

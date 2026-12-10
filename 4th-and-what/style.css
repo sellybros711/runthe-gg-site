@@ -350,6 +350,10 @@ h3 { font: 800 13px/1.2 'Inter', sans-serif; text-transform: uppercase; letter-s
 .legal { text-align: center; color: #9fb2c8; font-size: 13px; padding: 20px 12px 14px; background: #0f1c2b; border: 1px solid #1f3349; border-radius: 16px; }
 .legal img { width: 180px; height: auto; opacity: .85; margin-bottom: 8px; }
 .legal p { margin: 6px 0; }
+/* the links wrap as whole words: the markup has no spaces between them, so inline they broke
+   inside "More games" and ran off a 360 wide phone (QA, 2026-12-10) */
+.legal p:first-of-type { display: flex; flex-wrap: wrap; justify-content: center; row-gap: 2px; }
+.legal p:first-of-type a { white-space: nowrap; }
 .legal a { color: #c8d4e2; font-weight: 700; text-decoration: none; }
 .legal a:hover { color: #fff; text-decoration: underline; }
 .legal span { margin: 0 7px; opacity: .6; }
@@ -981,6 +985,9 @@ html:has(#vPlay:not([hidden])), html:has(#vStudio:not([hidden])), html:has(#vPla
 
 /* ---------- the card that hits (the launch plan, 1D) ---------- */
 .rescard { padding: 14px 14px 10px; border-color: #23405e; box-shadow: 0 -10px 40px rgba(0, 0, 0, .5); }
+/* a short phone (360x640): the card scrolls inside the stage, below the Coach view and the close
+   button, so its top (the down, the big word) and the close are never cut off (QA, 2026-12-10) */
+.rescard { max-height: calc(100% - 74px); overflow-y: auto; overscroll-behavior: contain; }
 .rescard h2 { font-size: clamp(46px, 12vw, 64px); text-transform: uppercase; margin: 2px 0 2px; letter-spacing: .01em; }
 .rescard.win h2 { color: #49e07a; text-shadow: 0 0 18px rgba(73, 224, 122, .45); }
 .rescard.td h2 { color: var(--gold); text-shadow: 0 0 22px rgba(245, 183, 42, .6); }

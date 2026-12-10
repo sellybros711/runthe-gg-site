@@ -266,9 +266,13 @@
     card = null;
     $('dbgTxt').textContent = 'seed ' + r.seed + ' · replay this exact snap: ?seed=' + r.seed;
   }
+  /* the situation the shown snap was played in: Go For It has already moved A.SC on to the next
+     down, so the card, the picture and the video read this (QA, 2026-12-10: they said the next down) */
+  function atSnap() { return shown && res && shown.seed === res.seed ? shown.sc : A.SC; }
   /* the card a player keeps: the play on turf, the result and the situation */
   function makeCard() {
     if (card) return card;
+    var at = atSnap(), sit = A.sitText(at);
     var W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
     var x = c.getContext('2d');
     var g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0f1c2b'); g.addColorStop(1, '#0a1420');
@@ -278,8 +282,8 @@
     x.fillStyle = '#19c6a7'; x.fillText('&', 60 + w1 + 6, 50); var w2 = x.measureText('&').width;
     x.fillStyle = '#fff'; x.fillText('WHAT', 60 + w1 + w2 + 12, 50);
     x.fillStyle = '#8fa2b8'; x.font = '700 34px Inter, sans-serif'; x.textAlign = 'right';
-    x.fillText(A.sitText().down + ' · ' + A.sitText().spot, W - 60, 70); x.textAlign = 'left';
-    var t = T.thumb(played, W - 120, 760, { distance: A.SC.distance });
+    x.fillText(sit.down + ' · ' + sit.spot, W - 60, 70); x.textAlign = 'left';
+    var t = T.thumb(played, W - 120, 760, { distance: at.distance });
     x.save(); x.beginPath(); x.roundRect ? x.roundRect(60, 160, W - 120, 760, 24) : x.rect(60, 160, W - 120, 760); x.clip();
     x.drawImage(t, 60, 160, W - 120, 760); x.restore();
     x.fillStyle = res.win ? '#36d399' : '#ef4b3f'; x.font = 'italic 900 120px "Barlow Condensed", Inter, sans-serif';
@@ -335,7 +339,7 @@
     $('rShare').textContent = 'Share';
     if (!CL || !CL.supported()) return;
     var gained = r.outcome === 'incomplete' || r.outcome === 'throwaway' || r.outcome === 'interception' ? 'No gain' : (r.yards >= 0 ? 'Gained ' + r.yards : 'Lost ' + (-r.yards));
-    var D = window.FAW_DAILY, s = A.sitText();
+    var D = window.FAW_DAILY, s = A.sitText(atSnap());
     CL.start(r, { situation: (D && D.active() ? 'Daily #' + D.number() + ' · ' : '') + s.down + ' · ' + s.spot,
       name: A.draft.name || A.nameFor(played), title: r.title, line: gained + ' · vs ' + r.callName, win: r.win });
   }

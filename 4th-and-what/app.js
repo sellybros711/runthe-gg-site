@@ -119,6 +119,7 @@
   /* ---------- the views ---------- */
   function show(v, o) {
     if (VIEWS.indexOf(v) < 0) v = 'home';
+    var was = current, wasHash = location.hash;
     if (v === 'studio') mode = o && o.mode === 'game' ? 'game' : 'build';
     document.body.classList.toggle('gamemode', v === 'studio' && mode === 'game');
     current = v;
@@ -131,7 +132,9 @@
     Array.prototype.forEach.call(document.querySelectorAll('.tabs .tab'), function (t) { if (t.dataset.view === (coach ? 'coach' : tabOf)) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
     Array.prototype.forEach.call(document.querySelectorAll('.subtabs .tab'), function (t) { if (t.dataset.view === tabOf) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
     var hash = v === 'studio' && mode === 'game' ? 'draw' : v;
-    if (location.hash !== '#' + hash) history.replaceState(null, '', '#' + hash);
+    /* THE BACK BUTTON (QA, 2026-12-10): a new view is a new history entry, so a phone's back goes
+       to the screen before it, not off the site. The first view of a visit replaces */
+    if (wasHash !== '#' + hash) { if (was) history.pushState(null, '', '#' + hash); else history.replaceState(null, '', '#' + hash); }
     (hooks[v] || []).forEach(function (fn) { try { fn(); } catch (e) { console.error(e); } });
     if (!(v === 'studio' && mode === 'game')) seen(v);
     window.scrollTo(0, 0);
@@ -148,7 +151,18 @@
   document.querySelector('.logo').addEventListener('click', function (ev) { ev.preventDefault(); show('home'); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) { b.addEventListener('click', function () { show(b.dataset.go); }); });
   function fromHash(h) { return h === 'draw' ? show('studio', { mode: 'game' }) : show(h); }
-  window.addEventListener('hashchange', function () { var v = location.hash.slice(1); if (v !== current && !(v === 'draw' && current === 'studio')) fromHash(v); });
+  window.addEventListener('hashchange', function () { var v = location.hash.slice(1); if (v !== current && !(v === 'draw' && current === 'studio')) { closeOver(); fromHash(v); } });
+  /* back (or a typed #view) with the stadium or Stop the Push up: close it first, the way its own
+     close button does, so the screen it goes to is not left under it */
+  function closeOver() {
+    if (!$('watch').hidden) { if (live) live.stop(); live = null; $('watch').hidden = true; $('filmBar').hidden = true; $('rCard').hidden = true; }
+    var P = window.FAW_PUSHV, pe = $('push'); if (P && pe && !pe.hidden) P.close();
+  }
+  /* Escape closes the stadium like its close button, unless a dialog is up (it closes that) */
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape' || $('watch').hidden || document.querySelector('dialog[open]')) return;
+    $('bClose3d').click();
+  });
 
   /* ---------- save a play into a playbook ---------- */
   function saveDialog(play, o) {

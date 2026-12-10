@@ -25,7 +25,7 @@
       "sha": "9c6a7e1575b377f0"
     },
     "push.js": {
-      "v": "2",
+      "v": "3",
       "sha": "5c7b3e9e2a56caad"
     },
     "engine.js": {
@@ -45,8 +45,8 @@
       "sha": "e54cd639d097a96d"
     },
     "cards.js": {
-      "v": "1",
-      "sha": "02e0a0d0a1aeb909"
+      "v": "2",
+      "sha": "a92d436191d0680f"
     },
     "diagram.js": {
       "v": "2",
@@ -85,12 +85,12 @@
       "sha": "f47af376ff4c615f"
     },
     "live3d.js": {
-      "v": "10",
+      "v": "11",
       "sha": "a06dd212574f32fe"
     },
     "app.js": {
-      "v": "16",
-      "sha": "391df2413dc51e76"
+      "v": "17",
+      "sha": "cc96a326558ade79"
     },
     "home.js": {
       "v": "5",
@@ -109,27 +109,27 @@
       "sha": "91723c27f9e613b6"
     },
     "flow.js": {
-      "v": "22",
-      "sha": "73e60761ab8c8071"
+      "v": "23",
+      "sha": "8fb1a13417121858"
     },
     "daily.js": {
-      "v": "10",
-      "sha": "917c5bc2e8ddc2d4"
+      "v": "11",
+      "sha": "ded9924b31561042"
     },
     "trivia.js": {
-      "v": "7",
-      "sha": "baef9753b7b44131"
+      "v": "8",
+      "sha": "ff4b9e0f7be689e5"
     },
     "calls.js": {
       "v": "14",
       "sha": "7993309117f44928"
     },
     "goforit.js": {
-      "v": "9",
-      "sha": "3d9d20f7c92a8a80"
+      "v": "10",
+      "sha": "1f6178df60d06915"
     },
     "pushview.js": {
-      "v": "2",
+      "v": "3",
       "sha": "8e4adf14ac607e08"
     },
     "profile.js": {
@@ -141,8 +141,8 @@
       "sha": "0e10656847809bfa"
     },
     "learn.js": {
-      "v": "3",
-      "sha": "f0262551cf8af7a6"
+      "v": "4",
+      "sha": "e53222b872f1c28e"
     },
     "testview.js": {
       "v": "2",
