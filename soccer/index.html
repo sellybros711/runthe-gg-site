@@ -5461,10 +5461,10 @@ async function boot(){
   const b = $('btn-start');
   b.disabled = false;
   const bLabel = b.querySelector('.btn-label');
-  if(bLabel) bLabel.textContent = 'Play World Cup'; else b.textContent = 'Play World Cup';
+  if(bLabel) bLabel.textContent = 'Draft Your Squad'; else b.textContent = 'Draft Your Squad';
   // Both halves are open. The club pool still loads only when the club door is used
   // (startClubSetup), never on a World Cup visit.
-  { const bc=$('btn-club'), n=bc && bc.querySelector('.btn-label'); if(bc){ bc.disabled=false; if(n) n.textContent='Play Club Season'; } }
+  { const bc=$('btn-club'), n=bc && bc.querySelector('.btn-label'); if(bc){ bc.disabled=false; if(n) n.textContent='Draft Your Squad'; } }
   const bd = $('btn-daily');
   if(bd){ bd.style.display=''; }   // Daily Challenge is live
   const bdb = $('btn-daily-board');

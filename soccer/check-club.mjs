@@ -343,7 +343,7 @@ const visibleText = (page) => page.evaluate(() => {
         daily: r('btn-daily').width > 300, tiles: [...document.querySelectorAll('.ko-tile .btn-label')].map(n => n.textContent).join(), wide: document.documentElement.scrollWidth <= innerWidth,
         mast: document.querySelector('.masthead .edition').textContent, sub: document.getElementById('ko-mark-sub').textContent, title: document.title, preview: localStorage.getItem('rtp_club_preview') };
     });
-    ok(front.both && front.stacked && front.even && front.onLine && front.fits && front.clipped === 0 && front.labels === 'Play Club Season,Play World Cup' && front.names === 'Club Season,World Cup',
+    ok(front.both && front.stacked && front.even && front.onLine && front.fits && front.clipped === 0 && front.labels === 'Draft Your Squad,Draft Your Squad' && front.names === 'Club Season,World Cup',
       `a phone shows both halves, club on top, the wordmark on the halfway line, each with its own Play (${front.names})`);
     ok(/^RUN THE PITCH/i.test(front.mark) && front.h1 === 1 && !front.mastShown, `the wordmark sits in the centre circle, and the masthead steps aside (${front.mark})`);
     ok(front.daily && front.tiles === 'Online Friendly,World Cup Pool,Leaderboard,How to Play' && front.wide, `the scoreboard carries the Daily and the four doors (${front.tiles})`);
