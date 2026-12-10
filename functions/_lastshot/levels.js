@@ -6,7 +6,9 @@
  *
  * Stars grade the play, not the bounce:
  *   1  you won
- *   2  and the look was open (the shot's make chance was LOOK or better)
+ *   2  and it was a good look (the shot's make chance was LOOK or better; the
+ *      card's "open" and "contested" are feet to the defender, another thing,
+ *      so the star is not called an open look: a contested layup can be good)
  *   3  and it went up with CLUTCH or less on the clock, as the play (not a
  *      heave at the bail-out mark)
  * No stars for a loss, however good the look. A level with a short clock
@@ -87,4 +89,4 @@ export function starsOf(res) {
 }
 
 /* What each star asks, for the level card. */
-export const STAR_RULES = Object.freeze(['Win', 'Win with an open look', 'And let it go with ' + CLUTCH.toFixed(1) + ' or less']);
+export const STAR_RULES = Object.freeze(['Win', 'Win with a good look', 'And let it go with ' + CLUTCH.toFixed(1) + ' or less']);

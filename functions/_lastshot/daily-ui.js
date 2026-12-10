@@ -203,9 +203,9 @@ export function dailyCard(c, o, h) {
   const meta = add('div', 'dmeta');
   const rank = add('b', 'drank', '', meta); rank.id = 'dRank';
   if (o.streak && o.streak.best > 0) add('span', 'dstreak', streakLine(o.streak), meta).id = 'dStreak';
-  const box = add('div', 'dboardbox xtra'); box.id = 'dBoard';
-  add('p', 'muted', 'Loading the board.', box);
-  const count = add('p', 'dcount xtra', nextLine()); count.id = 'dCount';
+  /* The buttons come before the board (2026-12-10): opened whole on a short
+     phone (the filed card on a later visit), Share, Practice and Home used to
+     sit under the top ten, below the fold. Docked, the order reads the same. */
   const btn = (label, cls, fn, id, to) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = label; b.id = id; b.addEventListener('click', () => fn(b)); to.appendChild(b); return b; };
   const row = add('div', 'row');
   btn('Share', 'go', h.share, 'bDayShare', row);
@@ -214,6 +214,9 @@ export function dailyCard(c, o, h) {
   if (h.save) h.save(row2);
   btn('Practice', 'alt', h.practice, 'bDayPractice', row2);
   btn('Home', 'alt', h.home, 'bDayHome', row2);
+  const box = add('div', 'dboardbox xtra'); box.id = 'dBoard';
+  add('p', 'muted', 'Loading the board.', box);
+  const count = add('p', 'dcount xtra', nextLine()); count.id = 'dCount';
   if (h.dock) h.dock(c, row);
   return { n, rank, box, count };
 }

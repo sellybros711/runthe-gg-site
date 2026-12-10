@@ -186,9 +186,10 @@ Line 3 of home's practice plan. 24 levels in four chapters (Down 1, Down 2, Zone
 with its own clock, score, starting set and sometimes a defense the scout already told you about
 ("Scout: 2-3 zone", shown on the tile and above the clipboard, and the X's set up that way). A
 level opens once the one before it is won; 1-1 is always open. Three stars a level: win, win with
-an open look, and let it go late. The result card lands the stars one at a time with the rules
-as a checklist, says New best, and offers Next level, Try again and Back to Ladder. Three stars
-gets a party. Down 2 and down 3 bring overtime (a coin flip), which gets its own OVERTIME beat.
+a good look (the make chance, not the feet: the release chip's "Open look" is feet), and let it go
+late. The result card lands the stars one at a time with the rules as a checklist, says New best,
+and offers Next level, Run it again and Back to Ladder. Winning 4-6, the last level, adds one line:
+"You cleared the Ladder." Three stars gets a party. Down 2 and down 3 bring overtime (a coin flip), which gets its own OVERTIME beat.
 
 **A level runs only your own play** (the owner, 2026-11-23). In the playtest the unedited Pin-down
 starter won 1-1 to 1-5 with no drawing, so a new player was never pushed to draw. In a level the
@@ -281,11 +282,12 @@ Under a browser driver the page sends nothing, not even the probe, unless a chec
 | `scenario.js` | the one scenario object: score, clock, rosters, every tuning number. Start here |
 | `playbook.js` | the play format, the order rule, screen names, what makes a play illegal |
 | `sim.js` | the possession as a pure fixed-step sim (60 Hz, no DOM, no Math.random) |
-| `motion.js`, `defense.js`, `shot.js` | how bodies move; man to man and the three screen schemes; shot quality |
+| `motion.js`, `defense.js`, `shot.js` | how bodies move; man to man and the three screen schemes; shot quality (with the deep three: free to 3 ft past the arc, then the `deepFeet`/`deepShare` table in `scenario.js`, a heave from half court about 2%) |
 | `reads.js` | the scoring options a drawing makes, the coach's read order, the lane risk, the read's choice and its words |
 | `film.js` | the film room: one coaching line a run, from the result |
 | `board.js` | the clipboard: Move, Screen, Pass, Shoot, Undo, Clear, Run It (pointer events) |
 | `run-view.js`, `court2d.js`, `view.js` | the renderer switch and the frame tween; the live court (the tactics board and its coaching layer); feet to pixels, shared with the clipboard |
+| `nav.js` | the phone's Back: one history entry per step into the game, out only from home; a tap beside a sheet closes it |
 | `client.js`, `share.js`, `sound.js` | home, the page flow (the hold, the run, the answer cutaway), the result and the share line; the sounds |
 | `starters.js` | the eight starter plays behind Plays (and the first run's play), and the old shapes that still count |
 | `levels.js`, `ladder-ui.js` | the ladder's levels, sets and star rules; its storage, unlocks and screen |
@@ -316,6 +318,7 @@ node functions/_lastshot/test/check-beat.mjs      Beat my play links: watch, bea
 node functions/_lastshot/test/check-starters.mjs  Plays (the starters, replace, undo, a level's scout) and Save this play
 node functions/_lastshot/test/check-analytics.mjs the tester round's events: every name, the beacon on hide, the probe (off sends nothing), inert under automation
 node functions/_lastshot/test/check-shotcam.mjs   the 3D shot cam: the cut in the span only, the timing, the fallbacks, the watchdog
+node functions/_lastshot/test/check-phone.mjs     360x640 and 390x844: the court 250 px in every mode, loading, the options line, the cards, storage blocked, Back, a phone on its side (SHOTS=dir)
 ```
 
 The seed for any result is behind **Seed** on the result screen. The same seed and the same play
