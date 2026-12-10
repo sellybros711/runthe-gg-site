@@ -123,8 +123,13 @@ export function stationOpen(ctx, id) { const s = ctx.map.stations[id]; return !!
 export function drinksOnTap(ctx) {
   return ['tap0', 'tap1', 'tap2'].filter(id => stationOpen(ctx, id)).map(id => ctx.map.stations[id].drink);
 }
-export function goalOfNight(cfg, night, seats) {
-  const g = cfg.economy.goal, cap = Math.round(g.max * Math.min(g.seatCap, Math.max(g.seatFloor, (seats || 6) / 6)));
+/* THE GOAL FOLLOWS YOUR STAFF (the owner, 2026-12-10). Seats count toward the goal only as far as there are hands to
+   serve them: you, and everyone hired who pours (`hands`), `perHand` seats each. Tables with nobody to work them do
+   not raise the goal. */
+export function handsOf(cfg, hires) { let n = 1; for (const k in hires || {}) if (hires[k] && cfg.hires[k] && (cfg.hires[k].works === 'tables' || cfg.hires[k].works === 'stools')) n++; return n; }
+export function goalOfNight(cfg, night, seats, hands) {
+  const g = cfg.economy.goal, served = Math.min(seats || 6, (hands || 1) * g.perHand);
+  const cap = Math.round(g.max * Math.min(g.seatCap, Math.max(g.seatFloor, served / 6)));
   return Math.min(cap, g.base + g.perNight * (night - 1));
 }
 /* ---------------------------------------------------------------- the week */
@@ -367,7 +372,7 @@ export function startNight(barIn, cfg, mapIgnored) {
   const ctx = makeCtx(bar, cfg);
   const S = {
     v: cfg.version, no: bar.night, seed: mixSeed(bar.seed, bar.night), rng: 0, tick: 0, phase: 'open', t: 0, iced: false,
-    built: { ...bar.built }, bank: bar.cash, rep: bar.rep, goal: goalOfNight(cfg, bar.night, ctx.seats.length), spent: 0, bought: [],
+    built: { ...bar.built }, bank: bar.cash, rep: bar.rep, goal: goalOfNight(cfg, bar.night, ctx.seats.length, handsOf(cfg, bar.hires)), spent: 0, bought: [],
     layout: JSON.parse(JSON.stringify(bar.layout)), feats: bar.feats.slice(), stats0: { ...bar.stats }, newFeats: null,
     hires: { ...bar.hires }, crew: JSON.parse(JSON.stringify(bar.crew)), applicants: bar.adOut ? { ...JSON.parse(JSON.stringify(bar.adOut)), agent: true } : bar.applicants ? JSON.parse(JSON.stringify(bar.applicants)) : null, adOut: null, ads: 0, glassBuy: { ...bar.glassBuy }, promo: { ...bar.promo }, pushover: bar.pushover, rushAt: 0, wages: 0, claimed: [], staff: [], kitchen: [], food: 0, chapter: bar.chap.n, chap: { ...bar.chap },
     player: { x: 1.4, y: 8.4, face: 1, path: [], steer: null, task: null, at: null, tray: [], fill: 0, pouring: false, walking: false, stage: 0, lvl0: 0, parts: [], dirty: [], glass: null },
@@ -2040,6 +2045,15 @@ export function nextStep(S, cfg) {
   const stool = ['stool5', 'stool6', 'barExt'].find(id => !L[id]);
   const stoolStep = (lead) => { const e = cfg.expand[stool]; return out({ kind: 'expand', act: 'expand', id: stool, tab: 'room', cost: e.cost, key: 'expand:' + stool, lead, text: (stool === 'barExt' ? 'a longer bar' : 'a ' + e.name.toLowerCase()) + ', $' + e.cost + '.', where: 'Decorate, then Room.' }); };
   if (stool && stool !== 'barExt' && cash >= cfg.expand[stool].cost) return stoolStep('Next: ');
+  /* glasses: a rack smaller than the room runs dry mid-rush (the auto-play, 2026-12-10). Pints for every seat, half
+     that of the others on the menu. */
+  { const seen = [], space = glassSpace(cfg, L), seatsNow = info.seats;
+    for (const d of onMenu(cfg, S.built, L)) {
+      const g = cfg.drinks[d] && glassFor(cfg, cfg.drinks[d]); if (!g || seen.includes(g)) continue; seen.push(g);
+      const G = cfg.glasses.racks[g], need = g === 'pint' ? seatsNow : seatsNow / 2;
+      if (rackSize(cfg, S.built, g, S.glassBuy) >= need || (S.glassBuy[g] || 0) >= space || cash < G.cost) continue;
+      return out({ kind: 'glasses', act: 'glasses', id: g, tab: 'staff', cost: G.cost, key: 'glasses:' + g + ':' + (S.glassBuy[g] || 0), lead: 'Next: ', text: 'more ' + G.name + ', $' + G.cost + '. They run out in a rush.', where: 'Decorate, then Staff.' });
+    } }
   /* a pad that can be paid for now: the next thing to pour or play, in the order they open */
   for (const id of upgradeList(cfg)) {
     const b = cfg.economy.upgrades[id];
@@ -2065,17 +2079,22 @@ export function nextStep(S, cfg) {
     return stool ? stoolStep(lead) : null;
   };
   /* staff before more seats: a room one person cannot serve loses its stars (the auto-play, 2026-12-10) */
-  const role = Object.keys(cfg.hires).find(r => canHire(S, cfg, r));
+  /* someone who pours comes first: a server as soon as there are tables for one, then whoever else can be hired */
+  const pourer = ['server', 'bartender', 'server2', 'bartender2'].find(r => canHire(S, cfg, r));
+  /* more seats than the hands you have can serve (the same sum the goal uses): the next pair of hands comes first */
+  const stretched = info.seats > handsOf(cfg, S.hires) * cfg.economy.goal.perHand;
+  const role = pourer || (S.hires.server || S.hires.bartender ? Object.keys(cfg.hires).find(r => canHire(S, cfg, r)) : null);
+  const hireLead = pourer && stretched ? 'Next: ' : pre;
   /* an ad is out: the agent brings the list in the morning, so tonight there is nothing more to do about staff */
   const adOut = !!S.adOut;
   if (!role && u.seats && info.seats < u.seats) { const st = seat(pre); if (st) return st; }
-  if (u.hires && info.hires < u.hires && !adOut) {
+  if (((u.hires && info.hires < u.hires) || (pourer && stretched)) && !adOut) {
     if (role) {
       const h = cfg.hires[role], ad = Object.keys(cfg.recruit.ads)[0], list = S.applicants && S.applicants.role === jobOf(cfg, role) ? S.applicants.list : null;
       /* an ad first, then the cheapest of who applied */
       let pick = -1; if (list) list.forEach((w, i) => { if (pick < 0 || w.fee < list[pick].fee) pick = i; });
       const adCost = cfg.recruit.ads[ad].cost, cost = pick >= 0 ? list[pick].fee : adCost + h.cost;
-      return out({ kind: 'hire', act: 'hire', id: role, ad, pick, tab: 'staff', cost, key: 'hire:' + role + ':' + (pick >= 0 ? 'pick' : 'ad'), lead: pre, text: pick >= 0 ? 'hire a ' + h.name.toLowerCase() + '.' : 'post a ' + h.name.toLowerCase() + ' job, $' + adCost + '. Keep $' + h.cost + ' to hire.', where: 'Decorate, then Staff.' });
+      return out({ kind: 'hire', act: 'hire', id: role, ad, pick, tab: 'staff', cost, key: 'hire:' + role + ':' + (pick >= 0 ? 'pick' : 'ad'), lead: hireLead, text: pick >= 0 ? 'hire a ' + h.name.toLowerCase() + '.' : 'post a ' + h.name.toLowerCase() + ' job, $' + adCost + '. Keep $' + h.cost + ' to hire.', where: 'Decorate, then Staff.' });
     }
     /* nobody can be hired yet: the first hire waits on tables */
     const st = seat(pre + 'staff need tables first. Add '); if (st) return st;
