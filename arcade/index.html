@@ -19,6 +19,11 @@
   /* THE ARCADE FLOOR IS A DARK ROOM (the owner's pick, 2026-12-10): the hub is neon on black
      whatever the saved theme is. The preference above is still pinned for the game pages. */
   document.documentElement.setAttribute('data-theme', 'dark');
+  /* The cabinets wait, unseen, until the first view has made room for the bottom banner (the
+     script at the end of the page), so they appear where they stay instead of jumping. This timer
+     shows them anyway if that script never runs. */
+  document.documentElement.classList.add('fl-wait');
+  setTimeout(function(){ document.documentElement.classList.remove('fl-wait'); }, 800);
 })();
 </script>
 <meta name="description" content="Twelve quick daily sports puzzles on RunThe.GG. Four are free every day, no account needed: Daily Crossword, Sportegories, Alma Mater and Career Path. Play today’s board and keep your streak going." />
@@ -892,6 +897,10 @@
   .fl-hi{margin:18px 0 0; background:#04070F; border:2px solid #26304A; border-radius:12px; padding:12px 14px;
     font-family:var(--px); font-size:9px; line-height:2; text-transform:uppercase;}
   .fl-hi-l li{min-height:18px;}
+  /* the ticket's measured height (12 holes in two rows), so it lands with no shift */
+  html.fl-wait #puzzles .tiles{visibility:hidden;}
+  .aticket-hold{margin:18px 0 0; height:226px;}
+  @media (max-width:380px){ .aticket-hold{height:214px;} }
   /* ATTRACT MODE. A cabinet nobody is on still glows: scanlines on every screen, a slow pulse on
      the start button of a game not played yet, and the sign's tube buzzing now and then. All of
      it is decoration, and all of it stops for a reader who asked for less motion. */
@@ -1351,6 +1360,10 @@ window.GA_ID='G-L29P5MRWKE';
   })();
 })();
 </script>
+
+        <!-- The ticket's place, held from the first paint. Its script builds it a moment later and
+             puts it here; it used to push everything under it down when it arrived. -->
+        <div class="aticket-hold" id="aticketHold" aria-hidden="true"></div>
 
         <!-- TODAY'S HIGH SCORES: the top three of a daily board, one board at a time, the way a
              cabinet left alone cycles its score table. The box and its three rows are in the
@@ -1815,7 +1828,9 @@ window.GA_ID='G-L29P5MRWKE';
        the doing; the dot row in the zone head already carries the count up top. */
     var host=document.getElementById('puzzles');
     var after=host && host.querySelector('.tiles');
-    if(after) after.parentNode.insertBefore(el, after.nextSibling);
+    var hold=document.getElementById('aticketHold');
+    if(hold) hold.parentNode.replaceChild(el, hold);
+    else if(after) after.parentNode.insertBefore(el, after.nextSibling);
     else if(host) host.appendChild(el);
     try{ if(window.RTGGameMarks) RTGGameMarks.fill(el); }catch(e){}
     el.querySelector('.tk-share').addEventListener('click', function(){
@@ -2296,16 +2311,37 @@ window.GA_ID='G-L29P5MRWKE';
       e.setAttribute(MARK, '');
     });
   }
+  /* THE BANNER BEFORE IT IS THERE. The hub asks for the banner on load (above), a few hundred ms
+     after the games have painted, and moving a row then was the hub's layout shift (CLS 0.142 on a
+     member's desktop, check-arcade-phase4). Where it will stand is known before it exists: on the
+     nav, at a fixed height, unless this tab closed it or a page-wide ad holds the bottom. So the
+     rows are placed for it at once, and the banner lands where they already left room.
+     Returns the banner's bottom padding, or null when there will be no banner. */
+  function banner(){
+    var s = document.querySelector('[data-ad-zone="sticky"] .rtg-sticky-in');
+    if(s) return document.body.classList.contains('rtg-sticky-on') ? (parseFloat(getComputedStyle(s).paddingBottom) || 4) : null;
+    if(!window.RTG_ADS) return null;
+    try{ if(sessionStorage.getItem('rtg_sticky_off:site') === '1') return null; }catch(e){}
+    if(document.querySelector('[data-ad-zone="draft"],[data-ad-zone="season"]')) return null;
+    return 4;
+  }
+  /* the same reading as rtg-ads.js lift(): from the bottom of the window to the top of the nav */
+  function liftNow(){
+    var v = getComputedStyle(document.documentElement).getPropertyValue('--rtg-sticky-lift');
+    if(v && v.trim() !== '') return parseFloat(v) || 0;
+    var el = document.querySelector('.rtgnav');
+    if(!el) return null;   // the nav mounts on DOMContentLoaded; until then there is nothing to measure
+    return (el.offsetWidth && getComputedStyle(el).display !== 'none') ? Math.max(0, Math.round(innerHeight - el.getBoundingClientRect().top)) : 0;
+  }
   function fit(){
     try{
       reset();
-      var s = document.querySelector('[data-ad-zone="sticky"] .rtg-sticky-in');
-      if(!s || !document.body.classList.contains('rtg-sticky-on')) return;
+      var pb = banner(); if(pb == null) return;
       if(!H || innerWidth !== W){ H = innerHeight; W = innerWidth; }
       /* the banner's filled height: its 22px top line, the 50px ad, its bottom padding */
-      var lift = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rtg-sticky-lift')) || 0;
+      var lift = liftNow(); if(lift == null) return;
       /* a pixel each way, so a row that ends or starts on the banner's edge is never under it */
-      var bot = Math.ceil(H - lift) + 1, top = bot - 2 - (72 + (parseFloat(getComputedStyle(s).paddingBottom) || 4));
+      var bot = Math.ceil(H - lift) + 1, top = bot - 2 - (72 + pb);
       var sy = scrollY, rows = [];
       items().forEach(function(e){
         var r = e.getBoundingClientRect(), t = Math.round(r.top + sy), b = Math.round(r.bottom + sy), row = null;
@@ -2329,6 +2365,11 @@ window.GA_ID='G-L29P5MRWKE';
     }catch(e){}
   }
   function soon(){ clearTimeout(timer); timer = setTimeout(function(){ if(scrollY < 10 || !document.body.classList.contains('rtg-sticky-on')) fit(); }, 120); }
+  /* the first placement, as soon as the games and the nav are on the page */
+  if(scrollY < 10) fit();
+  function shown(){ document.documentElement.classList.remove('fl-wait'); }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ if(scrollY < 10) fit(); shown(); });
+  else shown();
   addEventListener('rtg-sticky', soon);
   addEventListener('resize', function(){ if(innerWidth !== W){ H = 0; soon(); } });
   function watch(){
