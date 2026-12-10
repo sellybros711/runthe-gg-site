@@ -621,13 +621,8 @@ window.GA_ID='G-L29P5MRWKE';
 <script>
 /* TODAY'S PUZZLE FROM ITS FILE. scripts/build-daily.mjs deals each day ahead of time with these
    same files (arcade/daily/crossword/<date>.json, checked against this page by check-daily.mjs).
-<<<<<<< ours
    When the page is on today, or on a Vault day that has a file, with no preview flags, it reads that
    file (about 1.6 KB) and skips the pool. Otherwise, or when the file is missing or wrong, the pool is
-=======
-   When the page is on today with no preview flags and no archive date, it reads that file (about
-   1.6 KB) and skips the pool. Otherwise, or when the file is missing or wrong, the pool is
->>>>>>> theirs
    written in and the page deals as it always has. The read is synchronous on purpose: the game
    below picks its puzzle as it parses, and one small same-origin request costs less than the pool. */
 (function(){
@@ -636,7 +631,6 @@ window.GA_ID='G-L29P5MRWKE';
     var q = new URLSearchParams(location.search), ov = null;
     try{ ov = localStorage.getItem('rtg:flags'); }catch(e){}
     var overridden = q.has('flags') || (ov && ov !== '{}');
-<<<<<<< ours
     var n = new Date(), d = n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');
     /* A Vault day is played from its file too (the owner, 2026-12-10: a past day is frozen once its
        file exists, so the Vault replays the day as it was played and a data refresh cannot change
@@ -645,10 +639,6 @@ window.GA_ID='G-L29P5MRWKE';
     var raw = q.get('date');
     if(raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) && raw >= '2026-07-22' && raw < d && window.RTGTokens && RTGTokens.isPro && RTGTokens.isPro()) d = raw;
     if(!q.has('pz') && !overridden){
-=======
-    if(!q.has('date') && !q.has('pz') && !overridden){
-      var n = new Date(), d = n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');
->>>>>>> theirs
       var x = new XMLHttpRequest();
       x.open('GET', '/arcade/daily/crossword/'+d+'.json', false);
       x.send(null);
