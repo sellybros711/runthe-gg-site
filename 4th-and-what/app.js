@@ -212,7 +212,8 @@
      drawn play, off for a card, until the player says otherwise */
   function coachPref(kind) { try { var o = JSON.parse(localStorage.getItem('faw_coach') || '{}'); if (o[kind] != null) return !!o[kind]; } catch (e) {} return kind !== 'cards'; }
   function coachKeep(kind, on) { try { var o = JSON.parse(localStorage.getItem('faw_coach') || '{}'); o[kind] = !!on; localStorage.setItem('faw_coach', JSON.stringify(o)); } catch (e) {} }
-  /* watch3d(res, done, o): o.play is what was snapped (its reads), o.kind 'drawn' or 'cards' */
+  /* watch3d(res, done, o): o.play is what was snapped (its reads), o.kind 'drawn' or 'cards';
+     o.tick(k, res) hears the play's progress and o.stamp words the stamp (the drill's clock) */
   function watch3d(res, done, o) {
     o = o || {};
     var w = $('watch'); w.hidden = false; $('cap').textContent = ''; $('bSkip').hidden = false; $('rCard').hidden = true; $('filmBar').hidden = true;
@@ -235,7 +236,7 @@
       caption: function (t) { $('cap').textContent = t; },
       pressure: function (p) { $('pressFill').style.width = Math.round(p * 100) + '%'; $('press').style.opacity = res.isRun ? '0' : '1'; },
       snap: function () { if (FE) FE.play('snap'); },
-      progress: function (k) { if (FE) FE.crowdLevel(k); },
+      progress: function (k) { if (FE) FE.crowdLevel(k); if (o.tick) o.tick(k, res); },
       event: function (e) { if (FE) FE.event(e); },
       measure: function () { meas.hidden = false; $('cap').textContent = 'Bring out the chains.'; if (FE) { FE.play('whistle'); setTimeout(function () { FE.play('chains'); }, 450); } },
       final: function (r) {
@@ -245,6 +246,8 @@
         $('stampBig').textContent = td ? 'Touchdown' : r.win ? 'First down' : r.outcome === 'interception' ? 'Picked' : 'Stopped';
         $('stampSub').textContent = marginText(r);
         stamp.className = 'stamp ' + (td ? 'td' : r.win ? 'win' : 'lose');
+        /* the Two-Minute Drill says it in its own words (drive.js) */
+        if (o.stamp) o.stamp(r, $('stampBig'), $('stampSub'), stamp);
         stamp.hidden = false;
         if (FE) FE.result(r);
       },
