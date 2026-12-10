@@ -1660,6 +1660,7 @@ let lockedFor = [];   // upgrades whose checklist is not met yet: their pads sta
 /* A PHONE THAT CANNOT KEEP UP drops the shine (render.js lite): three slow seconds in a row while the bar is open */
 const SLOW_FPS = 28, SLOW_FOR = 3;
 let slowFor = 0, wentLite = /[?&]shine\b/.test(location.search);   // ?shine keeps the full look whatever the frame rate (to compare)
+let drawn = 0;
 function frame(now) {
   const dt = Math.min(0.25, (now - last) / 1000); last = now;
   if (!paused && !holdOpen && !homeOn && !document.hidden) {
@@ -1692,6 +1693,8 @@ function frame(now) {
   if (S.phase === 'after' && !(S.tick % 10)) lockedFor = upgradeList(CONFIG).filter(id => { const u = CONFIG.economy.upgrades[id]; return u.unlock && needsOf(CONFIG, u.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive(), S.flags)).some(n => !n.ok); });
   if (lockedFor.length) ui.locked = ui.locked.concat(lockedFor); if (settleFrames > 0) settleFrames--;
   renderer.draw(S, ctx, now / 1000, ui);
+  /* the room is on screen: lift the loading screen (index.html #loading). Two frames, so the first slow one has landed. */
+  if (drawn < 2 && ++drawn === 2) { document.body.classList.add('ready'); const ld = $('loading'); if (ld) setTimeout(() => ld.remove(), 700); }
   const open_ = S.phase === 'service' || S.phase === 'last' || S.phase === 'closing';
   sound.frame(S.player.pouring, open_ ? Math.min(1, S.patrons.length / Math.max(6, ctx.seats.length)) : 0, open_ && !!S.built.jukebox);
   drawOverlays(); drawHud(); drawAsks(); drawStory(); drawSay(); deco.slots();

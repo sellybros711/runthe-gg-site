@@ -46,7 +46,13 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.route(/cdn\.jsdelivr\.net|supabase\.co/, r => r.abort());
   page.on('pageerror', e => errors.push(String(e.message)));
   page.on('response', async r => { try { bytes += (await r.body()).length; } catch (e) {} });
-  await page.goto(base, { waitUntil: 'load' });
+  /* the loading screen (the owner, 2026-12-10: a black page "looks broken") is in the page before any script runs, and it
+     lifts once the room is drawn */
+  await page.goto(base, { waitUntil: 'commit' });
+  await page.waitForSelector('#loading svg', { state: 'attached', timeout: 30000 });
+  await page.waitForLoadState('load');
+  await page.waitForFunction(() => window.__bar && document.body.classList.contains('ready') && !document.getElementById('loading'), null, { timeout: 30000 })
+    .catch(() => { throw new Error('the loading screen never lifted'); });
   /* the home comes first (the owner, 2026-12-03): the pub, Play, the slots, the side buttons and their panels. The night and the
      opening both wait under it until Play. */
   await page.waitForFunction(() => window.__bar && window.__bar.home(), null, { timeout: 30000 }).catch(() => {});
