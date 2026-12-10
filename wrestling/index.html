@@ -942,7 +942,7 @@
   body.in-key .kg{border-radius:5px;background:#e9e2d6;color:#141010;box-shadow:inset 0 -2px 0 #9c9488;}
   body.in-pad .kg[data-k="A"]{background:#5fbf5a;} body.in-pad .kg[data-k="B"]{background:#e0574a;color:#fff;}
   body.in-pad .kg[data-k="X"]{background:#4f8fe0;color:#fff;} body.in-pad .kg[data-k="Y"]{background:#e9c143;}
-  body.in-pad .kg[data-k="RT"],body.in-pad .kg[data-k="START"]{border-radius:6px;background:#4a4550;color:#f4e8db;}
+  body.in-pad .kg[data-k="RT"],body.in-pad .kg[data-k="START"],body.in-pad .kg[data-k="LB"],body.in-pad .kg[data-k="RB"]{border-radius:6px;background:#4a4550;color:#f4e8db;}
   .fspecrow{display:flex;align-items:center;gap:8px;margin-top:5px;}
   .fspec{flex:1;max-width:190px;height:7px;background:rgba(0,0,0,.55);border-radius:2px;transform:skewX(-20deg);overflow:hidden;
     box-shadow:inset 0 0 0 1px rgba(244,232,219,.18);}
@@ -960,6 +960,9 @@
   .fpad .ph{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
   .fpad .ph-t{font-family:var(--display);font-size:17px;letter-spacing:.06em;text-transform:uppercase;color:var(--cream);}
   .fpad .ph-s{font-size:11px;color:var(--text-faint);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .fpad .ph-tg{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text-dim);white-space:nowrap;}
+  .fpad .ph-tg b{color:#7dc4e8;}
+  .fpad .tgt{min-height:28px;min-width:30px;padding:2px 6px;font-size:11px;}
   .fpad .ph-clock{width:72px;height:5px;border-radius:3px;background:#3a1614;overflow:hidden;flex:none;}
   .fpad .ph-clock i{display:block;height:100%;width:100%;background:var(--gold);}
   .fpad .cmds{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
@@ -1024,7 +1027,7 @@
   .arena.paused *, .arena.paused{animation-play-state:paused!important;}
   /* the tale of the tape: the versus card a fight broadcast puts up before the bell */
   .tape{position:absolute;inset:0;z-index:9;display:none;align-items:center;justify-content:center;gap:2%;padding:4% 3%;
-    background:linear-gradient(90deg,rgba(20,40,70,.92),rgba(6,5,8,.94) 42%,rgba(6,5,8,.94) 58%,rgba(70,18,14,.92));}
+    background:linear-gradient(90deg,rgba(20,40,70,.97),rgba(6,5,8,.98) 42%,rgba(6,5,8,.98) 58%,rgba(70,18,14,.97));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);}
   .tape.on{display:flex;}
   .tape .tp-side{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;animation:tpInL .45s cubic-bezier(.2,.8,.3,1) both;}
   .tape .tp-side.opp{animation-name:tpInR;}
@@ -1050,8 +1053,12 @@
     .tape .tp-mid{flex:0 0 100%;order:2;} .tape .tp-vs{display:none;}
     .tape table{font-size:10.5px;} .tape td{padding:2px 3px;} .tape .tp-nk{display:none;} }
   @media (prefers-reduced-motion: reduce){ .tape .tp-side,.tape .tp-mid{animation:none;} }
+  .poseprompt{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:9;display:flex;align-items:center;cursor:pointer;
+    padding:8px 14px;background:rgba(8,6,8,.88);border:2px solid #f6d97a;font-family:var(--display);font-size:17px;letter-spacing:.08em;
+    color:var(--cream);text-transform:uppercase;animation:decA .2s ease-out;}
+  .poseprompt.hit{border-color:var(--green);color:#f6d97a;}
   /* PRESS START: the title screen waits for you, the way a console game's does */
-  .pressstart{position:absolute;left:0;right:0;bottom:7%;z-index:6;text-align:center;pointer-events:none;
+  .pressstart{position:relative;margin:14px 0 -4px;z-index:6;text-align:center;pointer-events:none;
     font-family:var(--display);font-size:22px;letter-spacing:.22em;color:var(--cream);text-shadow:0 3px 0 #000,0 0 16px rgba(224,179,65,.6);
     animation:psBlink 1.1s steps(2,jump-none) infinite;}
   .pressstart.gone{display:none;}
@@ -1061,6 +1068,10 @@
   .padhints{display:none;position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:55;gap:12px;align-items:center;
     padding:7px 12px;background:rgba(8,6,8,.86);border:1px solid rgba(244,232,219,.18);font:800 10px/1 var(--mono);letter-spacing:.12em;color:var(--cream);text-transform:uppercase;pointer-events:none;}
   body.in-pad .padhints{display:flex;}
+  /* the main action on every screen wears the A button while a pad is the input */
+  body.in-pad button.big::before{content:"A";display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-right:8px;
+    border-radius:50%!important;background:#5fbf5a;color:#0c0a0a;font:800 11px/1 var(--mono);vertical-align:-3px;}
+  body.in-pad .fpause button.big::before,body.in-pad .revpick button.big::before{content:none;}
   body.in-pad.inmatch .padhints{display:none;}
   .padhints span{display:inline-flex;align-items:center;}
   .fpause{display:none;position:fixed;inset:0;z-index:60;background:rgba(5,4,6,.82);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);
@@ -2138,8 +2149,8 @@
       <div class="ringback"></div>
       <div class="hr-cast" id="hrCast"></div>
       <div class="ringfront"></div>
-      <div class="pressstart" id="pressStart">Press Start</div>
     </div>
+    <div class="pressstart" id="pressStart">Press Start</div>
 
     <div id="homeCont"></div>
     <div class="row" style="margin-top:18px;justify-content:center;">
@@ -2400,7 +2411,7 @@
   </div>
   <div class="fpause" id="fPause" role="dialog" aria-modal="true" aria-label="Paused"></div>
 </div>
-<div class="padhints" aria-hidden="true"><span><span class="kg" data-k="A">A</span>Select</span><span><span class="kg" data-k="B">B</span>Back</span><span><span class="kg" data-k="UP">+</span>Move</span></div>
+<div class="padhints" aria-hidden="true"><span><span class="kg" data-k="A">A</span>Select</span><span><span class="kg" data-k="B">B</span>Back</span><span><span class="kg" data-k="UP">+</span>Move</span><span><span class="kg" data-k="LB">LB</span><span class="kg" data-k="RB">RB</span>Tabs</span></div>
 
 <!-- ============ MATCH RESULT ============ -->
 <div class="screen" id="s-match">
@@ -9410,14 +9421,17 @@ const PAD={ stack:[],
   push(h){ this.stack.push(h); return ()=>{ const i=this.stack.indexOf(h); if(i>=0) this.stack.splice(i,1); }; },
   fire(b){ for(let i=this.stack.length-1;i>=0;i--){ const r=this.stack[i](b); if(r!==false) return true; if(this.stack[i].modal) return true; } return false; } };
 let INPUT_MODE='touch';
+// a desktop with a mouse starts on key caps, a phone on plain buttons; the
+// first real input after that decides
+try{ if(matchMedia('(hover:hover) and (pointer:fine)').matches){ INPUT_MODE='key'; document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('in-key')); if(document.body) document.body.classList.add('in-key'); } }catch(_){}
 function setInputMode(m){ if(INPUT_MODE===m) return; INPUT_MODE=m;
   document.body.classList.remove('in-pad','in-key','in-touch'); document.body.classList.add('in-'+m); paintGlyphs(); }
-const KEY_LABEL={A:'1',X:'2',Y:'3',B:'4',RT:'SPC',START:'ESC',UP:'↑'};
-const PAD_LABEL={A:'A',B:'B',X:'X',Y:'Y',RT:'RT',START:'≡',UP:'+'};
+const KEY_LABEL={A:'1',X:'2',Y:'3',B:'4',RT:'SPC',START:'ESC',UP:'↑',LB:'Q',RB:'E'};
+const PAD_LABEL={A:'A',B:'B',X:'X',Y:'Y',RT:'RT',START:'≡',UP:'+',LB:'LB',RB:'RB'};
 function glyph(k){ return `<span class="kg" data-k="${k}">${(INPUT_MODE==='pad'?PAD_LABEL:KEY_LABEL)[k]||k}</span>`; }
 function paintGlyphs(){ document.querySelectorAll('.kg[data-k]').forEach(g=>{ const k=g.dataset.k; g.textContent=(INPUT_MODE==='pad'?PAD_LABEL:KEY_LABEL)[k]||k; }); }
 const KEYMAP={'1':'A','j':'A','2':'X','k':'X','3':'Y','l':'Y','4':'B',';':'B',' ':'RT','r':'RT','f':'RT','enter':'OK',
-  'escape':'START','p':'START','arrowup':'UP','arrowdown':'DOWN','arrowleft':'LEFT','arrowright':'RIGHT'};
+  'escape':'START','p':'START','q':'LB','e':'RB','arrowup':'UP','arrowdown':'DOWN','arrowleft':'LEFT','arrowright':'RIGHT'};
 document.addEventListener('keydown',e=>{
   if(e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   const t=e.target; if(t && (t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable)) return;
@@ -9429,13 +9443,14 @@ document.addEventListener('keydown',e=>{
   PAD.lastRaw=(e.key||'').toLowerCase();
   if(PAD.fire(b==='OK'?'A':b)){ e.preventDefault(); }
   else if(b==='START' && G && G.screen==='fight' && MS && !MS.ended){ e.preventDefault(); pauseOpen(); }
+  else if((b==='LB'||b==='RB') && tabStep(b==='LB'?-1:1)) e.preventDefault();
   PAD.lastRaw=null;
 },true);
 document.addEventListener('pointerdown',e=>{ if(e.pointerType==='touch'||e.pointerType==='pen') setInputMode('touch'); },true);
 /* The gamepad is polled, not evented: the API only says a pad arrived. Edge
    detection turns held buttons into single presses, and the left stick acts
    as a d-pad past a deadzone. The loop only runs while a pad is connected. */
-const GP_MAP={0:'A',1:'B',2:'X',3:'Y',7:'RT',5:'RT',9:'START',12:'UP',13:'DOWN',14:'LEFT',15:'RIGHT'};
+const GP_MAP={0:'A',1:'B',2:'X',3:'Y',7:'RT',4:'LB',5:'RB',9:'START',12:'UP',13:'DOWN',14:'LEFT',15:'RIGHT'};
 let GP_PREV={}, GP_ON=false;
 function gpLoop(){
   const pads=(navigator.getGamepads?navigator.getGamepads():[])||[];
@@ -9460,10 +9475,24 @@ function padPress(b){
       const f=document.querySelector('#homeCont button'); if(f){ f.focus(); f.scrollIntoView({block:'center'}); } return; } }
   // no prompt on screen: the controller drives whatever menu is showing
   if(b==='START'){ if(G && G.screen==='fight' && MS && !MS.ended){ pauseOpen(); return; } }
+  if(b==='LB'||b==='RB'){ tabStep(b==='LB'?-1:1); return; }
   if(b==='UP'||b==='DOWN'||b==='LEFT'||b==='RIGHT') return spatialMove(b);
-  if(b==='A'){ const f=document.activeElement; if(f && f!==document.body && f.click){ f.click(); } else spatialMove('DOWN'); return; }
+  if(b==='A'){ const f=document.activeElement; if(f && f!==document.body && f.click){ f.click(); return; }
+    // nothing focused: A is the screen's main action, the way a console menu's is
+    const scope=document.querySelector('#modalBack.open') || document.querySelector('#momentBack.open') || document.querySelector('.screen.active');
+    const big=scope && [...scope.querySelectorAll('button.big')].find(x=>x.offsetWidth>0 && !x.disabled);
+    if(big){ big.click(); return; }
+    spatialMove('DOWN'); return; }
   if(b==='B'){ const mb=document.getElementById('modalBack'); if(mb && mb.classList.contains('open') && typeof closeModal==='function'){ closeModal(); return; }
     if(G && G.screen && G.screen!=='career' && G.screen!=='home' && G.screen!=='fight' && G.screen!=='promo' && typeof go==='function') go('career'); }
+}
+/* LB and RB (Q and E on a keyboard) flip through the tabs, the way a console
+   menu's shoulder buttons do. Only between screens a player can be on. */
+function tabStep(d){
+  if(!G || !G.car || !G.screen || G.screen==='fight' || G.screen==='promo' || G.screen==='home' || G.screen==='create' || G.screen==='start') return false;
+  if(document.querySelector('#modalBack.open')) return false;
+  const ids=NAVG.map(x=>x.id), g=groupOf(G.screen)||NAVG[0];
+  const i=Math.max(0,ids.indexOf(g.id)); goGroup(ids[(i+d+ids.length)%ids.length]); return true;
 }
 // the next control in the direction pressed, measured from the focused one
 function spatialMove(dir){
@@ -9561,15 +9590,15 @@ function commandOptions(){
 // how likely the other man is to read it and turn it around
 function counterChance(fam, mv){
   if(fam==='taunt') return 0;
-  const base={strike:0.05, grapple:0.11, risk:0.22, fin:0.10}[fam]||0.1;
+  const base={strike:0.03, grapple:0.07, risk:0.15, fin:0.08}[fam]||0.07;
   const oppOvr=MS.opp.ovr||MS.o.oppOvr, meOvr=MS.me.ovr||ovr(G.w);
   let p=base + (MS.opp.hp-60)/600 + (oppOvr-meOvr)/240;
   if(fam==='risk' && mv && mv.risk) p+=mv.risk*0.5;
   // a man who is out on his feet cannot read anything
   if(MS.opp.hp<25) p*=0.5;
-  return clamp(p,0.02,0.42);
+  return clamp(p,0.02,0.32);
 }
-function riskWord(p){ return p<0.08?'Safe':p<0.16?'Low risk':p<0.26?'Risky':'Gamble'; }
+function riskWord(p){ return p<0.06?'Safe':p<0.12?'Low risk':p<0.2?'Risky':'Gamble'; }
 // the pad on screen, waiting on you; resolves to {fam, mv} (mv null for a taunt)
 function commandPick(){
   const opts=commandOptions(), ready=(MS.spec||0)>=100, fin=ready?finisherMove():null;
@@ -9583,7 +9612,14 @@ function commandPick(){
     return `<button class="cmd" data-c="${f}" type="button" ${off?'disabled':''}><span class="c-h">${glyph(FAM_KEY[f])}${FAM_NAME[f]}</span><span class="c-m">${name}</span><span class="c-r">${r}</span></button>`;
   }).join('');
   const ph=phaseNow();
-  el.innerHTML=`<div class="ph"><span class="ph-t">Your call</span><span class="ph-s">${ph.name} · ${ph.say}</span>${timingOff()?'':'<span class="ph-clock"><i id="_cmdClock"></i></span>'}</div><div class="cmds">${rows}</div>`;
+  const tgt=()=>`<button class="ghost tgt" type="button" data-t="-1" aria-label="Previous target">◀</button><span class="tgt-n">Working the <b>${LIMB_NAME[MS.me.target||'leg']||'leg'}</b></span><button class="ghost tgt" type="button" data-t="1" aria-label="Next target">▶</button>`;
+  el.innerHTML=`<div class="ph"><span class="ph-t">Your call</span><span class="ph-s">${ph.name} · ${ph.say}</span><span class="ph-tg" id="_cmdTgt">${tgt()}</span>${timingOff()?'':'<span class="ph-clock"><i id="_cmdClock"></i></span>'}</div><div class="cmds">${rows}</div>`;
+  /* the body part you work: holds and mat work go there, and enough of it and
+     that part gives out. The d-pad or the arrow keys change it. */
+  const LIMBS=['head','arm','back','leg'];
+  const turn=d=>{ const i=LIMBS.indexOf(MS.me.target||'leg'); MS.me.target=LIMBS[(i+d+LIMBS.length)%LIMBS.length]; const t=$('_cmdTgt'); if(t){ t.innerHTML=tgt(); wireT(); } };
+  const wireT=()=>el.querySelectorAll('.tgt').forEach(b=>b.onclick=()=>turn(+b.dataset.t));
+  wireT();
   el.classList.add('on');
   // on a phone the pad sits under the ring: make sure the whole of it is on screen
   try{ const r=el.getBoundingClientRect(); if(r.bottom>innerHeight-4) window.scrollBy({top:r.bottom-innerHeight+10,behavior:'smooth'}); }catch(_){}
@@ -9597,6 +9633,7 @@ function commandPick(){
     el.querySelectorAll('.cmd').forEach(b=>b.addEventListener('click',()=>{ if(!b.disabled) finish(b.dataset.c); }));
     const handler=(k)=>{ const f=Object.keys(FAM_KEY).find(x=>FAM_KEY[x]===k);
       if(k==='START'){ pauseOpen(); return true; }
+      if(k==='LEFT'||k==='UP'){ turn(-1); return true; } if(k==='RIGHT'||k==='DOWN'){ turn(1); return true; }
       if(f && can(f)){ const b=el.querySelector(`.cmd[data-c="${f}"]`); if(b){ b.classList.add('press'); setTimeout(()=>b.classList.remove('press'),90); } finish(f); }
       return true; };
     const off=PAD.push(handler);
@@ -9643,7 +9680,7 @@ function reversalPrompt(isFin, mvName){
     const approach=isFin?620:820, win=revWindowMs()*(isFin?0.8:1), t0=performance.now();
     let done=false, raf=0;
     const end=(r)=>{ if(done) return; done=true; cancelAnimationFrame(raf); off();
-      w.classList.add(r==='hit'?'hit':r==='miss'?'miss':'');
+      if(r==='hit'||r==='miss') w.classList.add(r);
       setTimeout(()=>{ try{ arena.removeChild(w); }catch(_){} },r==='none'?0:180); res(r); };
     const press=()=>{ const dt=performance.now()-t0-approach; end(Math.abs(dt)<=win/2?'hit':'miss'); };
     w.querySelector('.rw-tap').addEventListener('pointerdown',e=>{ e.preventDefault(); press(); });
@@ -9686,7 +9723,7 @@ function taleOfTape(o){
   const el=$('fTape'); if(!el) return Promise.resolve();
   const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const ch=charById(o.oppId)||{}, R=rel(o.oppId);
-  const myFin=G.w.finisherName || ((moveById(G.w.finisher)||{}).name) || '-';
+  const myFin=G.w.finisherName || ((moveById(G.w.finisher)||{}).name) || 'None yet';
   const sty=x=>{ const st=STYLES.find(y=>y.id===x); return st?st.name:(x?String(x).replace(/^./,c=>c.toUpperCase()):'-'); };
   const meO=ovr(G.w), opO=o.oppOvr||ch.over||'-';
   const h2h=(R.matches||0)>0 ? `${R.wins||0}-${R.losses||0}` : 'First meeting';
@@ -9700,7 +9737,7 @@ function taleOfTape(o){
       ${row(sty(G.w.style),'Style',sty(ch.style))}
       ${row(esc(myFin),'Finisher',esc(ch.finisher||'-'))}
       ${row(G.w.align==='heel'?'Heel':G.w.align==='face'?'Face':'Tweener','Side',ch.align==='heel'?'Heel':ch.align==='face'?'Face':'Tweener')}
-      ${(R.matches||0)>0?row(R.wins||0,'Head to head',R.losses||0,(R.wins||0)>(R.losses||0)?'l':(R.losses||0)>(R.wins||0)?'r':''):row('','Head to head','')}
+      ${(R.matches||0)>0?row(R.wins||0,'Head to head',R.losses||0,(R.wins||0)>(R.losses||0)?'l':(R.losses||0)>(R.wins||0)?'r':''):''}
     </table>${(R.matches||0)>0?'':'<div class="tp-nk" style="text-align:center;margin-top:6px;">First meeting</div>'}</div>
     <div class="tp-side opp"><div class="tp-pt">${oface}</div><div class="tp-nm">${esc(o.oppName)}</div><div class="tp-nk">${esc(ch.nick||'')}</div></div>
     <div class="tp-skip">${glyph('A')}Skip</div>`;
@@ -10184,7 +10221,24 @@ async function playEntrance(nameEl, themeText, nameText, nickText){
   const ar=$('arena');
   if(ar){ ar.classList.add('entering'); if(!/lights out/.test(themeText||'')) pyro(ar); }
   if(ST.r3d&&R3D){ R3D.setMood({entering:true}); R3D.setCamera('entrance'); if(!/lights out/.test(themeText||'')) R3D.pyro(); }
+  /* YOUR ENTRANCE IS YOURS TO HIT. On your own walk, a prompt: press as the
+     music hits and you play to the building, which fills a little of the
+     special meter and warms the crowd. Miss it and nothing is lost. */
+  let offPose=()=>{}, poseEl=null;
+  if(nameEl==='me' && MS && cmdOn() && ar){
+    poseEl=document.createElement('div'); poseEl.className='poseprompt';
+    poseEl.innerHTML=`${glyph('A')}Hit your pose`;
+    poseEl.addEventListener('click',()=>hitPose());
+    ar.appendChild(poseEl);
+    const hitPose=()=>{ if(!poseEl || MS.posed) return; MS.posed=true; offPose();
+      poseEl.classList.add('hit'); poseEl.innerHTML='The building pops';
+      fmv('me',{pose:'taunt',sc:1.05},200); try{ sfx('pop'); }catch(_){}
+      if(ST.r3d&&R3D){ try{ R3D.flashScreen(0.35); R3D.setCamera('face'); }catch(_){} }
+      specAdd(15); G.car.reaction=clamp((G.car.reaction||G.car.pop)+1,0,100); };
+    offPose=PAD.push(k=>{ if(k==='A'||k==='RT'||k==='X'||k==='Y'||k==='B') hitPose(); return true; });
+  }
   await sleep(1000);
+  offPose(); if(poseEl){ const pe=poseEl; setTimeout(()=>pe.remove(), MS&&MS.posed?380:0); }
   el.classList.remove('show'); if(ar) ar.classList.remove('entering'); await sleep(220);
   if(ST.r3d&&R3D){ R3D.setMood({entering:false}); R3D.setCamera('match'); }
 }
@@ -11927,7 +11981,7 @@ async function runFight(){
       /* THE READ. Not every beat: about two in five, and always their finisher.
          A clean reversal turns their move into yours. */
       let rev='none';
-      if(cmdOn() && (MS.rev||0)>0 && !MS.third && (isFin || rnd()<0.40)){
+      if(cmdOn() && (MS.rev||0)>0 && !MS.third && (isFin || window.RTR_REVALL || rnd()<0.40)){
         busy(true);
         fmv('opp',{pose:'wind',fwd:ST.close*0.4},220);
         rev=await reversalPrompt(isFin, name);
