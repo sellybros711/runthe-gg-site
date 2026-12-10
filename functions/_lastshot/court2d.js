@@ -101,6 +101,27 @@ function wood() {
   }
   return (WOOD = cv);
 }
+/* THE COURT'S PAINT, in feet, on both halves (the far one mirrored at half
+   court): the lane in the home navy, the centre logo, the wordmark behind
+   each baseline and a gold pinstripe round the floor. Our own words, nobody's
+   marks. The board's floor and the 3D shot cam's floor both call this, so
+   the cut from one to the other lands on the same court. */
+export function courtArt(g) {
+  const lx = RIM.x - COURT.LANE / 2, H2 = COURT.H * 2;
+  for (const far of [false, true]) {
+    const gr = g.createLinearGradient(0, far ? H2 : 0, 0, far ? H2 - COURT.FT : COURT.FT);
+    gr.addColorStop(0, 'rgba(22,58,96,.93)'); gr.addColorStop(1, 'rgba(36,88,136,.88)');
+    g.fillStyle = gr; g.fillRect(lx, far ? H2 - COURT.FT : 0, COURT.LANE, COURT.FT);
+  }
+  g.fillStyle = 'rgba(27,70,110,.93)'; g.beginPath(); g.arc(RIM.x, COURT.H, 6, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(255,210,63,.95)'; g.lineWidth = 0.3; g.beginPath(); g.arc(RIM.x, COURT.H, 5.1, 0, TAU); g.stroke();
+  g.fillStyle = 'rgba(255,210,63,.96)'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '900 4.4px ' + FONT; g.fillText('LS', RIM.x, COURT.H + 0.25);
+  g.strokeStyle = 'rgba(255,210,63,.5)'; g.lineWidth = 0.18; g.strokeRect(-1.3, -1.3, COURT.W + 2.6, H2 + 2.6);
+  g.fillStyle = 'rgba(255,210,63,.9)'; g.font = '900 2.3px ' + FONT;
+  g.fillText('LAST SHOT', RIM.x, -3.05);
+  g.save(); g.translate(RIM.x, H2 + 3.05); g.rotate(Math.PI); g.fillText('LAST SHOT', 0, 0); g.restore();
+}
 let FLOOR = null;
 function floorTex() {
   if (FLOOR) return FLOOR;
@@ -110,15 +131,22 @@ function floorTex() {
   const pat = g.createPattern(wood(), 'repeat');
   pat.setTransform(new DOMMatrix().scale(1 / 64));
   g.fillStyle = pat; g.fillRect(0, 0, COURT.W, COURT.H * 2);
-  // the lane in the home navy, both ends, and the centre circle
-  const lx = RIM.x - COURT.LANE / 2;
-  g.fillStyle = 'rgba(31,78,121,.86)';
-  g.fillRect(lx, 0, COURT.LANE, COURT.FT); g.fillRect(lx, COURT.H * 2 - COURT.FT, COURT.LANE, COURT.FT);
-  g.beginPath(); g.arc(RIM.x, COURT.H, 6, 0, TAU); g.fill();
-  // a soft pool of light on the paint
-  const pool = g.createRadialGradient(RIM.x, 12, 0, RIM.x, 12, 30);
-  pool.addColorStop(0, 'rgba(255,248,230,.20)'); pool.addColorStop(0.6, 'rgba(255,248,230,.05)'); pool.addColorStop(1, 'rgba(255,248,230,0)');
-  g.fillStyle = pool; g.fillRect(RIM.x - 30, -18, 60, 60);
+  courtArt(g);
+  // the arena's light on a polished floor: a soft pool on each paint, the
+  // banks overhead as long faint streaks, and the far half a little dimmer
+  for (const cy of [12, COURT.H * 2 - 12]) {
+    const pool = g.createRadialGradient(RIM.x, cy, 0, RIM.x, cy, 30);
+    pool.addColorStop(0, 'rgba(255,248,230,.22)'); pool.addColorStop(0.6, 'rgba(255,248,230,.05)'); pool.addColorStop(1, 'rgba(255,248,230,0)');
+    g.fillStyle = pool; g.fillRect(RIM.x - 30, cy - 30, 60, 60);
+  }
+  for (const x of [8.5, 41.5]) {
+    const st = g.createLinearGradient(x - 3.2, 0, x + 3.2, 0);
+    st.addColorStop(0, 'rgba(255,255,255,0)'); st.addColorStop(0.5, 'rgba(255,255,255,.075)'); st.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = st; g.fillRect(x - 3.2, 0, 6.4, COURT.H * 2);
+  }
+  const far = g.createLinearGradient(0, COURT.H - 6, 0, COURT.H * 2);
+  far.addColorStop(0, 'rgba(8,12,22,0)'); far.addColorStop(1, 'rgba(8,12,22,.3)');
+  g.fillStyle = far; g.fillRect(FX0, COURT.H - 6, FW, COURT.H + 12);
   return (FLOOR = cv);
 }
 /* Build the floor (and the wood under it) before the first Run It, when the
@@ -156,13 +184,20 @@ function disc(team, label, px) {
   let cv = SPR.get(key);
   if (cv) return cv;
   const T = team === 'home' ? HOME : AWAY, g = (cv = mk(n, n)).getContext('2d'), c = n / 2, r = n / 2 - 1;
-  const gr = g.createLinearGradient(c - r, c - r, c + r, c + r);
-  gr.addColorStop(0, T.lit); gr.addColorStop(1, T.c1);
-  g.fillStyle = gr; g.beginPath(); g.arc(c, c, r - n * 0.05, 0, TAU); g.fill();
-  g.strokeStyle = T.c2; g.lineWidth = n * 0.075; g.stroke();
+  // a dark edge to lift it off the floor, the team colour lit from the top left, a bright ring
+  g.fillStyle = 'rgba(8,10,16,.55)'; g.beginPath(); g.arc(c, c, r, 0, TAU); g.fill();
+  const gr = g.createRadialGradient(c - r * 0.35, c - r * 0.4, r * 0.1, c, c, r);
+  gr.addColorStop(0, T.lit); gr.addColorStop(0.7, T.c1); gr.addColorStop(1, T.c3);
+  g.fillStyle = gr; g.beginPath(); g.arc(c, c, r - n * 0.055, 0, TAU); g.fill();
+  g.strokeStyle = T.c2; g.lineWidth = n * 0.07; g.stroke();
+  // the gloss: a soft highlight across the top
+  const gl = g.createLinearGradient(0, c - r, 0, c + r * 0.1);
+  gl.addColorStop(0, 'rgba(255,255,255,.34)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gl; g.beginPath(); g.ellipse(c, c - r * 0.36, r * 0.62, r * 0.42, 0, 0, TAU); g.fill();
   if (label) {
-    g.fillStyle = T.c2; g.font = '800 ' + Math.round(n * 0.56) + 'px ' + FONT;
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, c, c + n * 0.03);
+    g.font = '900 ' + Math.round(n * (label === 'X' ? 0.46 : 0.56)) + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillText(label, c + n * 0.015, c + n * 0.05);
+    g.fillStyle = label === 'X' ? 'rgba(244,239,228,.92)' : T.c2; g.fillText(label, c, c + n * 0.03);
   }
   SPR.set(key, cv);
   return cv;
@@ -183,8 +218,9 @@ function ballSprite(px) {
   if (cv) return cv;
   const g = (cv = mk(n, n)).getContext('2d'), c = n / 2, r = n / 2 - 1;
   const gr = g.createRadialGradient(c - r * 0.35, c - r * 0.4, r * 0.1, c, c, r);
-  gr.addColorStop(0, '#ffb066'); gr.addColorStop(0.6, '#f07a22'); gr.addColorStop(1, '#b4480c');
+  gr.addColorStop(0, '#ffc48a'); gr.addColorStop(0.55, '#f07a22'); gr.addColorStop(1, '#a23f08');
   g.fillStyle = gr; g.beginPath(); g.arc(c, c, r, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(40,16,4,.55)'; g.lineWidth = Math.max(1, n * 0.03); g.stroke();
   SPR.set(key, cv);
   return cv;
 }
@@ -384,7 +420,10 @@ export function createCourt2d(cv) {
   }
   function aim(b, w, h) {
     const full = Math.min((w - 24) / COURT.W, (h - 24) / COURT.H);
-    const s = Math.max(full, Math.min(full * (b.shot ? SHOT_ZOOM : ZOOM), w / (b.x1 - b.x0), h / (b.y1 - b.y0)));
+    /* never wider than the box allows: a man out on the wing past the
+       sideline stays in (QA 2026-12-10: the Pin-down shooter's ring was half
+       off the right edge at 360 and 390 wide) */
+    const s = Math.min(w / (b.x1 - b.x0), Math.max(full, Math.min(full * (b.shot ? SHOT_ZOOM : ZOOM), w / (b.x1 - b.x0), h / (b.y1 - b.y0))));
     const hw = w / (2 * s), hh = h / (2 * s);
     let cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
     /* room to spare up and down goes below the action (toward half court,
@@ -392,6 +431,8 @@ export function createCourt2d(cv) {
     if (2 * hh > b.y1 - b.y0) cy = b.shot ? cy + hh * 0.18 : b.y0 + hh;
     const lo = hw - 1, hi = COURT.W + 1 - hw;
     cx = lo <= hi ? Math.max(lo, Math.min(hi, cx)) : COURT.W / 2;
+    // the court's edge never pushes the action out of the picture
+    cx = Math.max(b.x1 - hw, Math.min(b.x0 + hw, cx));
     cy = Math.max(hh - (b.shot ? 2 : 8), Math.min(COURT.H * 2 - hh, cy));
     return { cx, cy, s };
   }
@@ -414,6 +455,14 @@ export function createCourt2d(cv) {
       a.cx += (want.cx - a.cx) * k; a.cy += (want.cy - a.cy) * k; a.s = Math.exp(Math.log(a.s) + (Math.log(want.s) - Math.log(a.s)) * k);
     }
     cam.t = now; cam.w = w; cam.h = h;
+    /* the easing never lets a man run out of the side of the picture: the
+       box (less a little of its pad) is held inside, side to side */
+    if (!cam.fixed) {
+      const a = cam.at, bx0 = box.x0 + 0.8, bx1 = box.x1 - 0.8;
+      if (bx1 - bx0 > w / a.s) a.s = w / (bx1 - bx0);
+      const hw = w / (2 * a.s);
+      a.cx = Math.max(bx1 - hw, Math.min(bx0 + hw, a.cx));
+    }
     const { cx, cy, s } = cam.at;
     VV.s = s; VV.ox = w / 2 - cx * s; VV.oy = h / 2 - cy * s; VV.w = w; VV.h = h;
     return VV;
@@ -487,8 +536,8 @@ export function createCourt2d(cv) {
         const a = j0 + Math.floor((fi - j0) * band / 3), b = j0 + Math.floor((fi - j0) * (band + 1) / 3);
         if (b <= a) continue;
         const u = (band + 1) / 3;
-        ctx.strokeStyle = team ? 'rgba(217,71,58,' + (u * u * 0.5).toFixed(3) + ')' : 'rgba(40,110,180,' + (u * u * 0.55).toFixed(3) + ')';
-        ctx.lineWidth = 0.25 + 1.0 * u;
+        ctx.strokeStyle = team ? 'rgba(217,71,58,' + (u * u * 0.3).toFixed(3) + ')' : 'rgba(40,110,180,' + (u * u * 0.36).toFixed(3) + ')';
+        ctx.lineWidth = 0.2 + 0.75 * u;
         ctx.beginPath();
         for (let i = 0; i < 5; i++) {
           const arr = team ? 'x' : 'o';
@@ -558,6 +607,13 @@ export function createCourt2d(cv) {
       ctx.beginPath(); ctx.moveTo(p.a.x, p.a.y); ctx.lineTo(ex, ey); ctx.stroke();
       ctx.strokeStyle = p.lost ? 'rgba(255,84,72,.95)' : 'rgba(255,214,90,.95)'; ctx.lineWidth = lw * 0.85; ctx.stroke();
       ctx.setLineDash([]);
+      // the catch: a ring off the hands for a beat
+      const since = inAir || p.lost || reduce ? 1 : D.F[p.ib].t - T;
+      if (since >= 0 && since < 0.3) {
+        const q = since / 0.3;
+        ctx.strokeStyle = 'rgba(255,226,122,' + ((1 - q) * 0.9).toFixed(3) + ')'; ctx.lineWidth = lw * (1.6 - q);
+        ctx.beginPath(); ctx.arc(p.b.x, p.b.y, 1.3 + q * 2.6, 0, TAU); ctx.stroke();
+      }
     }
   }
 
@@ -586,6 +642,13 @@ export function createCourt2d(cv) {
         const ang = Math.atan2(b.y - a.y, b.x - a.x), c = Math.cos(ang), s = Math.sin(ang), hx = b.x + c * 1.4, hy = b.y + s * 1.4;
         ctx.fillStyle = 'rgba(255,82,82,.95)'; ctx.beginPath();
         ctx.moveTo(hx + c * 0.6, hy + s * 0.6); ctx.lineTo(hx - c * 0.6 + s * 0.6, hy - s * 0.6 - c * 0.6); ctx.lineTo(hx - c * 0.6 - s * 0.6, hy - s * 0.6 + c * 0.6); ctx.closePath(); ctx.fill();
+      }
+      // the contact: a ring where he met the screen, for a beat
+      const hit = reduce ? 1 : u.t - T;
+      if (hit >= 0 && hit < 0.35) {
+        const q = hit / 0.35, at = u.path.find(p => D.F[p.f].t <= u.t) || b;
+        ctx.strokeStyle = 'rgba(255,255,255,' + ((1 - q) * 0.85).toFixed(3) + ')'; ctx.lineWidth = lw * (1.5 - q);
+        ctx.beginPath(); ctx.arc(at.x, at.y, 1 + q * 2.4, 0, TAU); ctx.stroke();
       }
       ctx.globalAlpha = 1;
       chips.push({ x: b.x, y: b.y - 2.6, text: u.word, bg: '#e5403a', fg: '#fff', a: fade, side: -1 });
@@ -652,27 +715,32 @@ export function createCourt2d(cv) {
     }
   }
 
-  /* A player: shadow, shoulders and hands turned to his facing, the facing
-     pointer, then the disc upright with his number. */
-  function body(x, y, face, team, label, pose, bob, hot) {
+  /* A player from above: a soft shadow, his arms and shoulders turned to his
+     facing (the arms reach to where the pose has his hands), the facing
+     pointer, then the disc upright with his number. n: which man, for his skin. */
+  function body(x, y, face, team, label, pose, bob, hot, n = 0) {
     const T = team === 'home' ? HOME : AWAY, r = (team === 'home' ? 1.2 : 1.12) * (1 + bob);
     feet();
-    ctx.drawImage(blob(), x + 0.35 - r * 1.9, y + 0.55 - r * 1.9, r * 3.8, r * 3.8);
+    ctx.drawImage(blob(), x + 0.4 - r * 2, y + 0.65 - r * 2, r * 4, r * 4);
     if (hot) {
-      ctx.strokeStyle = 'rgba(255,200,40,.28)'; ctx.lineWidth = Math.max(0.5, px1(5)); ctx.beginPath(); ctx.arc(x, y, r * 1.38, 0, TAU); ctx.stroke();
+      // the man with the ball: a gold ring that breathes
+      const q = reduce ? 0 : Math.sin(performance.now() / 170) * 0.5 + 0.5;
+      ctx.strokeStyle = 'rgba(255,200,40,' + (0.2 + q * 0.14).toFixed(3) + ')'; ctx.lineWidth = Math.max(0.5, px1(5)) * (1 + q * 0.5); ctx.beginPath(); ctx.arc(x, y, r * (1.4 + q * 0.08), 0, TAU); ctx.stroke();
       ctx.strokeStyle = 'rgba(255,210,63,.98)'; ctx.lineWidth = Math.max(0.16, px1(1.6)); ctx.stroke();
     }
     const a = face * Math.PI / 180, c = Math.cos(a) * K, s = Math.sin(a) * K;
     ctx.setTransform(c, s, -s, c, DPR * V.ox + K * x, DPR * V.oy + K * y);
-    ctx.fillStyle = T.c3; ctx.beginPath(); ctx.roundRect(-0.48 * r, -1.28 * r, 0.96 * r, 2.56 * r, 0.48 * r); ctx.fill();
-    ctx.fillStyle = '#6b4a35';
-    const H = HANDS[pose];
-    if (H) {
-      ctx.beginPath();
-      for (let n = 0; n < H.length; n += 2) { ctx.moveTo((H[n] + 0.26) * r, H[n + 1] * r); ctx.arc(H[n] * r, H[n + 1] * r, 0.26 * r, 0, TAU); }
-      ctx.fill();
-    }
-    ctx.fillStyle = T.c2; ctx.beginPath(); ctx.moveTo(1.42 * r, 0); ctx.lineTo(1.08 * r, -0.32 * r); ctx.lineTo(1.08 * r, 0.32 * r); ctx.closePath(); ctx.fill();
+    // the arms, from the shoulders to the hands
+    const H = HANDS[pose] || HANDS.rest;
+    ctx.lineCap = 'round'; ctx.strokeStyle = SKIN[n % SKIN.length]; ctx.lineWidth = 0.44 * r;
+    ctx.beginPath();
+    ctx.moveTo(0.1 * r, -1.02 * r); ctx.lineTo(H[0] * r, H[1] * r);
+    if (H.length > 2) { ctx.moveTo(0.1 * r, 1.02 * r); ctx.lineTo(H[2] * r, H[3] * r); } else { ctx.moveTo(0.1 * r, 1.02 * r); ctx.lineTo(0.5 * r, 1.12 * r); }
+    ctx.stroke();
+    // the shoulders, in the jersey
+    ctx.fillStyle = T.c3; ctx.beginPath(); ctx.roundRect(-0.5 * r, -1.3 * r, 1.0 * r, 2.6 * r, 0.5 * r); ctx.fill();
+    ctx.fillStyle = T.c1; ctx.beginPath(); ctx.roundRect(-0.2 * r, -1.18 * r, 0.56 * r, 2.36 * r, 0.28 * r); ctx.fill();
+    ctx.fillStyle = T.c2; ctx.beginPath(); ctx.moveTo(1.46 * r, 0); ctx.lineTo(1.08 * r, -0.34 * r); ctx.lineTo(1.08 * r, 0.34 * r); ctx.closePath(); ctx.fill();
     feet();
     ctx.drawImage(disc(team, label, 2 * r * K), x - r, y - r, 2 * r, 2 * r);
   }
@@ -732,7 +800,9 @@ export function createCourt2d(cv) {
 
   const B = { x: 0, y: 0, z: 0 };
   /* where the hands are, by pose, in disc radii (x toward his facing) */
-  const HANDS = { shoot: [0.9, -0.3, 0.95, 0.25], arms: [0.75, -1.2, 0.75, 1.2], contest: [1.15, -0.35], catch: [1.05, -0.45, 1.05, 0.45] };
+  const HANDS = { rest: [0.5, -1.12, 0.5, 1.12], shoot: [1.0, -0.3, 1.05, 0.25], arms: [0.8, -1.45, 0.8, 1.45], contest: [1.3, -0.4], catch: [1.15, -0.45, 1.15, 0.45] };
+  /* skin, man by man, the same five the 3D figures wear (figures3d.js) */
+  const SKIN = ['#8d5a3b', '#c58c62', '#5a3825', '#e0b18c', '#6e4630'];
   const POSE_O = { 4: 'shoot', 5: 'arms', 6: 'catch', 8: 'catch' };
   /* opts: cam (the run's camera), focus (where the shot went up: the shot
      cam), after ({ t, made, seed }: the ball playing out), spin (ball turns),
@@ -744,6 +814,8 @@ export function createCourt2d(cv) {
     const focus = opts.focus && fr && (fr.sk != null || opts.after) ? opts.focus : null;
     V = opts.cam && cam && fr ? camView(w, h, fr, focus) : fitView(w, h, 12);
     K = DPR * V.s;
+    // for the framing checks only (read only): the frame and the view it got
+    if (typeof window !== 'undefined' && window.__probe2d && fr) window.__probe2d(fr, { s: V.s, ox: V.ox, oy: V.oy, w, h }, opts);
     ctx.imageSmoothingEnabled = true;
     floor(w, h);
     if (!fr) { hoop(null); screen(); ctx.drawImage(vignette(cv.width, cv.height), 0, 0, w, h); return; }
@@ -765,13 +837,13 @@ export function createCourt2d(cv) {
     for (let j = 0; j < 5; j++) {
       const code = fr.k ? fr.k[5 + j] : 0, g = fr.g ? fr.g[5 + j] / 100 : 0;
       const bob = !reduce && (code === 1 || code === 2) ? Math.sin(g * Math.PI * 4) * 0.05 : 0;
-      body(fr.x[2 * j], fr.x[2 * j + 1], fr.f ? fr.f[5 + j] : 90, 'away', '', code === 4 ? 'contest' : code === 0 || code === 3 ? 'arms' : '', bob, false);
+      body(fr.x[2 * j], fr.x[2 * j + 1], fr.f ? fr.f[5 + j] : 90, 'away', 'X', code === 4 ? 'contest' : code === 0 || code === 3 ? 'arms' : '', bob, false, 5 + j);
     }
     for (let i = 0; i < 5; i++) {
       const code = fr.k ? fr.k[i] : 0, g = fr.g ? fr.g[i] / 100 : 0;
       let bob = 0;
       if (!reduce) bob = code === 1 || code === 2 ? Math.sin(g * Math.PI * 4) * 0.05 : code === 4 && fr.sk != null ? Math.sin(Math.PI * Math.min(1, fr.sk * 2.2)) * 0.18 : 0;
-      body(fr.o[2 * i], fr.o[2 * i + 1], fr.f ? fr.f[i] : 270, 'home', String(i + 1), POSE_O[code] || '', bob, fr.h === IDS[i]);
+      body(fr.o[2 * i], fr.o[2 * i + 1], fr.f ? fr.f[i] : 270, 'home', String(i + 1), POSE_O[code] || '', bob, fr.h === IDS[i], i);
     }
     // the defense's answer to the screen goes over the bodies, as a telestrator draws it
     if (run) { feet(); schemes(fi, opts.hold ? run.F[0] : fr, shotUp); if (!opts.hold) readMarks(fr, shotUp); }
@@ -785,12 +857,40 @@ export function createCourt2d(cv) {
       ctx.strokeStyle = 'rgba(255,214,90,.95)'; ctx.lineWidth = lw; ctx.stroke();
     }
     ballAt(fr, after, B);
+    // in the air (a pass, the shot) the ball drags a short tail
+    if (run && !after && !fr.h && !opts.hold && !reduce && fi > 2) {
+      const p = run.F[fi - 3];
+      if (p && !p.h && p.b) {
+        const lw = Math.max(0.3, px1(3));
+        feet(); ctx.lineCap = 'round';
+        for (let q = 0; q < 3; q++) {
+          const u0 = q / 3, u1 = (q + 1) / 3;
+          ctx.strokeStyle = 'rgba(255,170,70,' + (0.1 + u1 * 0.3).toFixed(3) + ')'; ctx.lineWidth = lw * (0.5 + u1 * 0.9);
+          ctx.beginPath(); ctx.moveTo(lerp(p.b[0], B.x, u0), lerp(p.b[1], B.y, u0)); ctx.lineTo(lerp(p.b[0], B.x, u1), lerp(p.b[1], B.y, u1)); ctx.stroke();
+        }
+      }
+    }
     if (!after || after.t < 6) ball(B, (opts.spin || 0) * 0.6);
     if (opts.debug) debug(fr);
     screen();
     ctx.drawImage(vignette(cv.width, cv.height), 0, 0, w, h);
+    if (after && run) finish(after, run, w, h);
     drawChips(w, h);
     if (after && after.made && run && run.winner && after.t > 0.2) drawConfetti(after.t - 0.2, w, h);
+  }
+
+  /* THE FINISH, over the whole stage. A made winner: the room lights up gold
+     round the edges and pulses. A miss that loses it: the lights come down. */
+  function finish(after, run, w, h) {
+    const t = after.t;
+    let col = null, a = 0;
+    if (after.made && run.winner) { col = '255,205,60'; a = Math.min(1, t / 0.25) * (reduce ? 0.2 : 0.2 + 0.1 * Math.sin(t * 7)); }
+    else if (!after.made && run.res && run.res.outcome === 'lose') { col = '6,8,14'; a = Math.min(1, t / 0.6) * 0.42; }
+    if (!col || a <= 0) return;
+    screen();
+    const g = ctx.createRadialGradient(w / 2, h * 0.42, Math.min(w, h) * 0.28, w / 2, h * 0.42, Math.max(w, h) * 0.72);
+    g.addColorStop(0, 'rgba(' + col + ',0)'); g.addColorStop(1, 'rgba(' + col + ',' + a.toFixed(3) + ')');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
   }
 
   function debug(fr) {
@@ -826,8 +926,8 @@ export function createCourt2d(cv) {
     const after = o.after || null;
     hoop(after);
     const up = !reduce && o.k < 0.35 && !after ? Math.sin(Math.PI * Math.min(1, o.k / 0.35)) * 0.18 : 0;
-    body(close.x, close.y, (face + 180) % 360, 'home', '', 'arms', 0, false);
-    body(from.x, from.y, face, 'away', '', o.k < 0.2 && !after ? 'shoot' : '', up, false);
+    body(close.x, close.y, (face + 180) % 360, 'home', '', 'arms', 0, false, 1);
+    body(from.x, from.y, face, 'away', 'X', o.k < 0.2 && !after ? 'shoot' : '', up, false, 6);
     if (after) ballAt({ b: [RIM.x, RIM.y, 0] }, after, AB);
     else {
       const k = clamp(o.k, 0, 1), far = Math.hypot(RIM.x - from.x, RIM.y - from.y);
