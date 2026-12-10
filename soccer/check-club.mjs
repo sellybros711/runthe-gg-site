@@ -351,10 +351,17 @@ const visibleText = (page) => page.evaluate(() => {
     gs = clubConfirm(u.club, u.era); showScreen('select'); paintSquad();
     const grid = document.getElementById('player-grid'), rule = u.squad.find(p => p.club_side.rated === 'rule');
     openProfile(rule);
-    return { loaded: !!CLUB_POOL, pools: d.units.filter(x => x.pool).length, cards: grid.querySelectorAll('.pcard').length, n: u.squad.length, text: grid.innerText, header: document.getElementById('select-country').textContent };
+    // a full squad's list scrolls: no card may be cut off (auto rows once collapsed to the card's min-height)
+    const big = d.units.filter(x => x.pool).sort((p, q) => q.squad.length - p.squad.length)[0];
+    gs = clubConfirm(big.club, big.era); paintSquad();
+    const cards = [...grid.querySelectorAll('.pcard')];
+    const cut = cards.filter(c => c.scrollHeight > c.clientHeight + 1).length, scrolls = grid.scrollHeight > grid.clientHeight + 1;
+    gs = clubConfirm(u.club, u.era); paintSquad();
+    return { loaded: !!CLUB_POOL, pools: d.units.filter(x => x.pool).length, cards: grid.querySelectorAll('.pcard').length, n: u.squad.length, text: grid.innerText, header: document.getElementById('select-country').textContent, cut, scrolls, big: cards.length };
   });
   ok(pool.loaded && pool.pools >= 40, `the club side loads the pool: ${pool.pools} pool squads on the wheel`);
   ok(pool.cards === pool.n && /Born \d{4}/.test(pool.text) && !/undefined|null|NaN/.test(pool.text), `a pool squad draws every man, with a birth year for one who never went to a World Cup (${pool.header})`);
+  ok(pool.scrolls && pool.big >= 40 && pool.cut === 0, `a full squad's list scrolls and no card is cut off (${pool.big} cards, ${pool.cut} cut)`);
   ok(c2.errors.length === 0, `a pool man's card and profile tap raise no error${c2.errors.length ? ': ' + c2.errors[0] : ''}`);
   await c2.ctx.close();
   // the file missing: the club side plays on the World Cup squads alone
