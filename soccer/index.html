@@ -736,6 +736,7 @@
   .ko-tile:not(:disabled):hover .btn-label,.ko-daily:hover .btn-label{color:#FFC82E;}
   .ko-board-link{display:block;width:100%;text-align:center;padding:13px 10px 15px;border-top:2px solid #1B2438;font-weight:700;font-size:12.5px;color:#8D97B3;}
   .ko-board-link:hover{color:#F6F3EA;}
+  .ko-links{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:#05080F;} .ko-links .ko-board-link + .ko-board-link{border-left:2px solid #1B2438;}
   /* the front screen carries its own wordmark, so the masthead steps aside on it */
   .app:has(#screen-start.active) .masthead{display:none;}
   @media (max-width:374px){ .ko-pitch .side{padding-left:20px;padding-right:20px;} .ko-play{font-size:21px;} .ko-go{padding:10px 12px;} .ko-daily,.ko-tile{padding-left:12px;padding-right:12px;} }
@@ -761,7 +762,7 @@
     .ko-pitch.two .ko-box-a{left:20px;border-left:0;} .ko-pitch.two .ko-box-b{right:20px;border-right:0;}
     .ko-pitch.two .ko-mark{width:clamp(220px,21vw,300px);height:clamp(220px,21vw,300px);margin:0;transform:translate(-50%,-50%);border-width:3px;font-size:clamp(56px,5.3vw,76px);box-shadow:0 0 0 10px rgba(10,15,28,.35),0 24px 60px rgba(0,0,0,.45);}
     .hero.ko{display:grid;grid-template-columns:minmax(0,2.6fr) minmax(0,4fr);}
-    .ko-pitch,.ko-board-link{grid-column:1 / -1;}
+    .ko-pitch,.ko-links{grid-column:1 / -1;}
     .ko-daily{gap:18px;padding:18px 26px;border-top-width:4px;}
     .ko-daily .btn-label{font-size:clamp(26px,2.5vw,36px);} .ko-daily .btn-sub{font-size:14px;} .ko-daily .ko-led{font-size:12px;letter-spacing:2px;}
     .ko-go{font-size:22px;padding:11px 18px;}
@@ -3427,7 +3428,10 @@ window.GA_ID='G-L29P5MRWKE';
           <span class="btn-label">How to Play</span>
         </button>
       </div>
-      <button id="btn-daily-board" type="button" class="ko-board-link" style="display:none">View today’s leaderboard ›</button>
+      <div class="ko-links">
+        <button id="btn-daily-board" type="button" class="ko-board-link" style="display:none">Today’s Daily board ›</button>
+        <button id="btn-season-board" type="button" class="ko-board-link">Club Season board ›</button>
+      </div>
     </div>
   </section>
 
@@ -5406,7 +5410,7 @@ function roundLabel(){const total=draftTotalSlots();return `Round ${Math.min(gs.
 // How to Play's Club Season block. Its numbers are the engine's (RTPClub.SEASON), never typed.
 function howtoClub(){
   const box=$('htp-club'), body=$('htp-club-body'); if(!box || !body) return;
-  if(!clubPreviewOn() || !window.RTPClub){ box.hidden=true; return; }
+  if(!window.RTPClub){ box.hidden=true; return; }
   const S=RTPClub.SEASON;
   body.innerHTML=`<p>The front screen has two halves. <b>Club Season</b> spins a <b>club and a decade</b> instead of a nation and a year. The draft works the same.</p>
     <ul>
@@ -9888,7 +9892,8 @@ $('btn-home-leaderboard').addEventListener('click', openLeaderboardView);
   on('home-howto','click',openHowTo);
   // Anyone can open the Daily Challenge intro; the Start button is gated there.
   on('btn-daily','click',openDailyIntro);
-  on('btn-daily-board','click',()=>openDailyBoard('today'));   // viewing the board is open to all
+  on('btn-daily-board','click',()=>openDailyBoard('today'));
+  on('btn-season-board','click',()=>openSeasonBoard());   // the Season board, without playing a season first   // viewing the board is open to all
   on('daily-intro-board','click',()=>openDailyBoard('today'));
   on('daily-intro-streak','click',()=>openDailyBoard('streak'));
   on('daily-intro-start','click',startDailyChallenge);

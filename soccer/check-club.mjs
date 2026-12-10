@@ -353,6 +353,19 @@ const visibleText = (page) => page.evaluate(() => {
       ok(desk.errors.length === 0, 'desktop front screen: no page errors' + (desk.errors.length ? ': ' + desk.errors[0] : ''));
       await desk.ctx.close();
     }
+    {   // the Season board and the Club Season's rules are one tap from the front screen
+      const f = await open('/soccer/', { width: 390, height: 844 });
+      await f.page.click('#btn-season-board');
+      const board = await f.page.evaluate(() => document.getElementById('season-bg').classList.contains('show'));
+      await f.page.evaluate(() => document.getElementById('season-bg').classList.remove('show'));
+      await f.page.click('#home-howto');
+      const how = await f.page.evaluate(() => ({ on: document.getElementById('screen-howto').classList.contains('active'), club: !document.getElementById('htp-club').hidden, text: document.getElementById('htp-club-body').innerText }));
+      ok(board, 'the front screen opens the Club Season board');
+      ok(how.on && how.club && how.text.includes(`${C.SEASON.clubs} club league`) && how.text.includes(`${C.SEASON.matches} matches`) && how.text.includes(`top ${C.SEASON.cupSpots}`) && how.text.includes(C.CUP),
+        `How to Play explains the Club Season with the engine's numbers (${C.SEASON.clubs} clubs, ${C.SEASON.matches} matches)`);
+      ok(f.errors.length === 0, 'front screen doors: no page errors' + (f.errors.length ? ': ' + f.errors[0] : ''));
+      await f.ctx.close();
+    }
     const two = await open('/soccer/', { width: 390, height: 844 });
     await two.page.click('#btn-start');
     ok(await two.page.evaluate(() => !sideClub && !document.getElementById('screen-start').classList.contains('active')), 'the World Cup side\'s Play starts a World Cup draft');
