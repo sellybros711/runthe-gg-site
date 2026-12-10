@@ -73,8 +73,15 @@ The why behind each rule is in the knowledge base, `games/4th-and-what/` (start 
   push from the owner's top-down photos: tight splits, a tight end and a wing, the QB under center,
   three backs) with the camera high and near top down behind your defense (the owner, 2026-12-04:
   "the players look too jumbled"); without WebGL a flat top-down picture draws the same spots. Every
-  number on it is push.js's. The best streak is kept on the device (`faw_push`). `test/push.test.mjs`
-  holds the tune: a retune moves its bands on purpose. Events `push_open` and `push_end`.
+  number on it is push.js's. **Today's push** (v2, 2026-12-10): push k of the day's first streak is
+  `push.js` `dailySeed(day, k)` on the Eastern day, the same for everybody; the first streak of the day
+  that ends is today's, and every streak after it is practice with fresh seeds. The card's step says
+  `Stop the Push · Today` or `· Practice`. Leaving a push of today's after Line up counts as their
+  first down. Kept on the device (`faw_push`: the best, today's streak, the one in progress); no SQL,
+  no board. Share on the card sends `push.js` `shareText` (the day or Practice and the streak, never
+  the looks), share kind `push`. The Home card's sub line shows today's streak and the best once there
+  is one. `test/push.test.mjs` holds the tune: a retune moves its bands on purpose. Events `push_open`
+  and `push_end` (with `daily`).
 - **Your record and the moments** (the launch plan, Phase 2). `profile.js`, on the device (`faw_profile`):
   snaps, conversions, the longest 4th down converted, the best run, the signature play, and eight
   football moments, each earned once and read straight off the engine's result. No currencies, no pay

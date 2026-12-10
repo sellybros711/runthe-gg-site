@@ -499,6 +499,7 @@ body.gamemode .view.studio { grid-template-columns: 230px minmax(0, 1fr); grid-t
   .modes .mode b { font-size: 17px; }
   .modes .mode.go b { font-size: 36px; }
   .modes .mode:not(.go) .mtext > span { display: none; }
+  .modes .mode.push .mtext > span.scored { display: block; font-size: 12px; line-height: 1.25; color: #ffd36b; font-weight: 700; }
   .mode .mfoot { padding: 8px 9px; }
   .mode .mgo { width: 44px; height: 44px; font-size: 17px; }
 }
@@ -1109,3 +1110,11 @@ body.pushing { overflow: hidden; }
 .stp .pboard b { display: block; margin-top: 5px; font: 900 30px/1 'Barlow Condensed', sans-serif; color: #ffd36b; }
 .stp .pboard b.good { color: #36d399; } .stp .pboard b.bad { color: #ff8a80; }
 .stp .pwhy { margin: 0; font: 600 13px/1.35 Inter, sans-serif; color: #c9d2dc; }
+/* v2: Share beside Next push, its toast, and the hard count rattling the meter */
+.stp .pacts { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 12px; }
+.stp .pacts .pgo { margin-top: 0; }
+.stp .pshare { height: 54px; border-radius: 14px; border: 1.5px solid rgba(245, 183, 42, .7); background: rgba(245, 183, 42, .08); color: #ffd36b; font: italic 900 22px/1 'Barlow Condensed', sans-serif; text-transform: uppercase; cursor: pointer; }
+.stp .ptoast { position: absolute; z-index: 2; top: calc(max(12px, env(safe-area-inset-top)) + 104px); left: 50%; transform: translateX(-50%); margin: 0; white-space: nowrap; background: rgba(6, 30, 28, .94); box-shadow: 0 6px 20px rgba(0, 0, 0, .5); }
+.stp .pmeter.shake { animation: pshake .32s ease-out; }
+@keyframes pshake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+@media (prefers-reduced-motion: reduce) { .stp .pmeter.shake { animation: none; } }

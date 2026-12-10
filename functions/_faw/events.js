@@ -28,13 +28,14 @@ export const EVENTS = Object.freeze({
     shell: oneOf('two', 'one', 'zero'), distance: int(1, 99) },
   run_start: { daily: bool },
   run_end: { daily: bool, converted: int(0, 200), yards: int(0, 20000) },
-  share: { kind: oneOf('video', 'line', 'run') },
+  share: { kind: oneOf('video', 'line', 'run', 'push') },
   save: { kind: oneOf('play', 'card') },
   daily_open: { played: bool },
   coach_open: { tool: oneOf('hub', 'studio', 'learn', 'books', 'test', 'print') },
-  /* Stop the Push (2026-12-05): opening it, and each push's end */
+  /* Stop the Push (2026-12-05): opening it, and each push's end (daily: a push of today's
+     streak, v2 2026-12-10). Its card's Share is share kind 'push'. */
   push_open: {},
-  push_end: { stopped: bool, row: int(0, 10000), front: oneOf('gap', 'low', 'top'), grade: oneOf('great', 'good', 'late', 'offside'), look: oneOf('push', 'leap') }
+  push_end: { stopped: bool, row: int(0, 10000), front: oneOf('gap', 'low', 'top'), grade: oneOf('great', 'good', 'late', 'offside'), look: oneOf('push', 'leap'), daily: bool }
 });
 
 /* { device, rows } to store, or null for anything that is not a well formed batch. */

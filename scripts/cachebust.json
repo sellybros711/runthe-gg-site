@@ -25,8 +25,8 @@
       "sha": "9c6a7e1575b377f0"
     },
     "push.js": {
-      "v": "1",
-      "sha": "c65914659acfb964"
+      "v": "2",
+      "sha": "5c7b3e9e2a56caad"
     },
     "engine.js": {
       "v": "18",
@@ -85,8 +85,8 @@
       "sha": "f47af376ff4c615f"
     },
     "live3d.js": {
-      "v": "9",
-      "sha": "4490f5f327e1d2bb"
+      "v": "10",
+      "sha": "a06dd212574f32fe"
     },
     "app.js": {
       "v": "16",
@@ -129,8 +129,8 @@
       "sha": "3d9d20f7c92a8a80"
     },
     "pushview.js": {
-      "v": "1",
-      "sha": "18f7ccc3d20ab2d3"
+      "v": "2",
+      "sha": "8e4adf14ac607e08"
     },
     "profile.js": {
       "v": "2",
