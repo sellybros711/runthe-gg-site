@@ -96,6 +96,9 @@ export const SCENARIO = Object.freeze({
     /* The read (sim.js): the man with the ball keeps the drawn option while
        its value is at least readStay of the best look on the floor. */
     readStay: 0.9,
+    /* With a read order of the coach's own (play.reads) he takes the first
+       man in it whose look is worth at least readOrderStay of the best one. */
+    readOrderStay: 0.75,
     /* A big guarding a guard on the perimeter gives him this much more room,
        per point of size, so he cannot be blown by. */
     cushion: 1.0,
