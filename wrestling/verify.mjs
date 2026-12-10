@@ -1516,6 +1516,9 @@ section('the console match: your call, the read, the meter, the pause');
     const bot=setInterval(()=>{
       if(document.querySelector('#fTape.on')){ out.tape=true; PAD.fire('A'); }
       const pad=document.querySelector('#fPad.on');
+      // their comeback is proven in its own match below; here it would add
+      // a prompt that is not a reversal read
+      if(MS && !MS.oppFired && out.pads<99) MS.oppFired=true;
       if(pad && !seen.has(pad.firstChild)){ seen.add(pad.firstChild); out.pads++;
         if(!out.glyphs) out.glyphs=pad.querySelectorAll('.kg[data-k]').length>=4;
         if(out.pads===2 && !out.paused){ pauseOpen(); out.paused=PAUSED && document.getElementById('fPause').classList.contains('on');
@@ -1532,7 +1535,7 @@ section('the console match: your call, the read, the meter, the pause');
         // reads landed fill it fast, so hold it at half until the signature
         // has been offered, or it can go straight past to the finisher
         if(out.pads>=3 && !out.sig && ((MS.spec||0)<50 || (MS.spec||0)>=85)) MS.spec=55;
-        else if(out.pads>=5 && out.sig && !out.fin && (MS.spec||0)<100){ MS.spec=99.9; }
+        else if(out.pads>=4 && out.sig && !out.fin && (MS.spec||0)<100){ MS.spec=99.9; }
         const fin=pad.querySelector('.cmd[data-c=fin]:not([disabled]):not([data-mode])');
         const sig=pad.querySelector('.cmd[data-c=fin][data-mode=sig]:not([disabled])');
         const fams=['strike','grapple','risk','taunt'];
@@ -1578,8 +1581,13 @@ section('the console match: your call, the read, the meter, the pause');
     out.stackAfter=PAD.stack.filter(h=>h.inMatch).length;
     // the comeback, in a match of its own: hurt and behind after your first
     // call, the next one turns Taunt into Fire up, and mashing it lands
+    // a match can end before either comes up (a pin, a decision's finish), so
+    // a fresh one gets up to three tries
+    for(let tryN=0; tryN<3 && !(out.fireLanded && out.oppFire); tryN++)
     { const o3=Object.assign({},o); G.car.booking={type:'match',o:o3}; window.RTR_REVALL=false;
       startFight(o3); const t3=Date.now(); let mash=null; out.fdbg=[];
+      // kick out of everything, so neither comeback is lost to a pin
+      const kick=setInterval(()=>{ const tw=document.querySelector('.tapwin .tw-b'); if(tw) for(let k=0;k<3;k++) tw.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); },25);
       let sawTap=false;
       while(Date.now()-t3<30000 && !(sawTap && !document.querySelector('.tapwin'))){
         await new Promise(r=>setTimeout(r,60));
@@ -1595,6 +1603,15 @@ section('the console match: your call, the read, the meter, the pause');
       }
       await new Promise(r=>setTimeout(r,300)); clearInterval(mash);
       out.fired=!!MS.fired; out.fireLanded=(MS.trace||[]).includes('fireup');
+      // and theirs: beaten up and behind, they rally; a read left alone lets it through
+      MS.opp.hp=30; MS.mom=60; window.RTR_OPPFIRE=true; const t4=Date.now();
+      while(Date.now()-t4<20000 && !(MS.trace||[]).some(t=>t==='oppfire'||t==='cutoff') && !MS.ended){
+        await new Promise(r=>setTimeout(r,60));
+        const d=document.querySelector('#fDec.on .decopt'); if(d) d.click();
+        const wt=document.querySelector('#fPad.on .cmd[data-c=wait]'); if(wt){ wt.click(); continue; }
+        const pad=document.querySelector('#fPad.on .cmds .cmd[data-c=taunt]'); if(pad){ PAD.fire(FAM_KEY.taunt); MS.opp.hp=30; MS.mom=60; } }
+      window.RTR_OPPFIRE=false; clearInterval(kick);
+      out.oppFire=(MS.trace||[]).includes('oppfire') && !!MS.oppFired;
       skipFight(); await new Promise(r=>setTimeout(r,400)); }
     // skip in the middle of your call: nothing of the match may keep the keys
     const o2=Object.assign({},o); G.car.booking={type:'match',o:o2};
@@ -1624,6 +1641,7 @@ section('the console match: your call, the read, the meter, the pause');
   (r.crowd && r.crowd[0]===r.crowd[2] && r.crowd[0]>r.crowd[1]) ? ok(`the crowd gauge is the crowd heat the result reports (${r.crowd[0]} lights at ${r.crowd[3]})`) : bad(`crowd gauge lit ${r.crowd}`);
   (r.fire && r.fired && r.fireLanded) ? ok('hurt and behind, Taunt becomes Fire up, and the mash swings it') : bad(`fire up: offered ${r.fire}, used ${r.fired}, landed ${r.fireLanded} ${(r.fdbg||[]).slice(-25).join(' ')}`);
   (r.padStats && r.padStats[1]===r.revs && r.padShown) ? ok(`the result counts your reads: ${r.padStats[0]} of ${r.padStats[1]}`) : bad(`result read stats ${JSON.stringify(r.padStats)} vs ${r.revs} offered, shown ${r.padShown}`);
+  r.oppFire ? ok('beaten and behind, they fire up, and a read left alone lets it through') : bad('the opponent never fired up');
   r.padGone ? ok('the pad is put away when the match ends') : bad('the pad is still up after the result');
   (r.stackAfter===0) ? ok('no prompt of the match keeps the keys after it') : bad(`${r.stackAfter} match handlers left on the input stack`);
   (r.skipPadSeen && r.skipStack===0 && !r.skipPad) ? ok('Skip in the middle of your call puts the pad and its keys away') : bad(`skip mid call: pad seen ${r.skipPadSeen}, handlers left ${r.skipStack}, pad up ${r.skipPad}`);
