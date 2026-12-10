@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 33,
+  version: 34,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -613,7 +613,7 @@ export const CONFIG = Object.freeze({
   /* cost and wage are what an average hire asks; a recruit's own fee and wage follow their ratings (`recruit`).
      `stats` are the ratings that matter for the role, and `does` says what each one does for them. */
   hires: {
-    server:    { name: 'Server', blurb: 'Runs the tables: orders, drinks, food, empties.', cost: 400, wage: 50, speed: 0.8, pourQ: 0.9, think: 0.6, works: 'tables', unlock: { tables: 2 },
+    server:    { name: 'Server', blurb: 'Runs the tables: orders, drinks, food, empties.', cost: 300, wage: 50, speed: 0.8, pourQ: 0.9, think: 0.6, works: 'tables', unlock: { tables: 2 },
       stats: ['speed', 'skill', 'charm'], does: { speed: 'walks', skill: 'pours', charm: 'tips' } },
     bartender: { name: 'Bartender', blurb: 'Runs the stools: orders, drinks, food, empties.', cost: 600, wage: 70, speed: 0.8, pourQ: 0.9, think: 0.6, works: 'stools', chapter: 2, unlock: { stools: 8 },
       stats: ['speed', 'skill', 'charm'], does: { speed: 'walks', skill: 'pours', charm: 'tips' } },
@@ -804,7 +804,7 @@ export const CONFIG = Object.freeze({
 
   economy: {
     startCash: 0,
-    goal: { base: 210, perNight: 30, max: 380, seatCap: 1.6, seatFloor: 0.7 }, // the max grows with seats / 6, from seatFloor (a pub of four stools) up to seatCap times
+    goal: { base: 210, perNight: 30, max: 380, seatCap: 1.9, seatFloor: 0.7, perHand: 6 }, // the max grows with seats / 6, from seatFloor (a pub of four stools) up to seatCap times
     goalBonus: 50,
     /* After hours: one pad a place. Each rises into the bar when bought. */
     upgrades: {

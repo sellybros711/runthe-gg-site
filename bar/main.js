@@ -12,14 +12,14 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=43';
+import { CONFIG, GAME } from './config.js?v=44';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=23';
-import { createSnap } from './snap.js?v=50';
-import { nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor } from './sim.js?v=46';
+import { createSnap } from './snap.js?v=51';
+import { nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor } from './sim.js?v=47';
 import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
-import { makeBot } from './bot.js?v=44';
-import { createStore } from './store.js?v=38';
-import { createRenderer, wearOpts } from './render.js?v=76';
+import { makeBot } from './bot.js?v=45';
+import { createStore } from './store.js?v=39';
+import { createRenderer, wearOpts } from './render.js?v=77';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);

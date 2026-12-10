@@ -92,6 +92,11 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   an applicant off the list and leaves the rest, and before opening the new hire is on the floor and on the wage bill
   that same night (`clockIn`). The auto-player hires the cheapest it can pay for, then dismisses. A list saved by an
   older pub (no `agent` flag) is still read after hours from the Staff tab.
+- **The goal follows your staff** (the owner, 2026-12-10, after the auto-play showed a bigger pub made nights worse).
+  Seats raise the night's goal only as far as there are hands to serve them: you and every hire who pours
+  (`handsOf`), `economy.goal.perHand` seats each (`goalOfNight`). The next step uses the same sum: more seats than
+  hands can serve means the next pair of hands comes before anything else, someone who pours is always the first
+  hire, and a rack smaller than the room is topped up (`glasses` step).
 - **A job can have a second pair of hands** (`server2`, `bartender2`, each with `same`). It opens once the first is
   filled, one ad for the job fills either (`slotFor`), and it shares the first's uniform and training. A new slot is a
   full entry in `CONFIG.hires` and `CONFIG.train`, because saves and the server check hires by their key.

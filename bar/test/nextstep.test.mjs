@@ -20,6 +20,7 @@ function take(S, ctx, st) {
   else if (st.act === 'place') command(S, 'place', st.id, st.gx, st.gy, 0);
   else if (st.act === 'hang') command(S, 'hang', st.id, st.wall, st.at);
   else if (st.act === 'level') command(S, 'level', st.id);
+  else if (st.act === 'glasses') command(S, 'glasses', st.id);
   else if (st.act === 'pad') { S.built[st.id] = 1; S.spent += st.cost; }   // a pad is walked to: here it is simply paid for
   else if (st.act === 'hire') { if (st.pick >= 0) command(S, 'hire', st.id, st.pick); else command(S, 'advertise', st.id, st.ad); }
   step(S, ctx);
@@ -64,7 +65,7 @@ test('staff come before more seats once someone can be hired, and the lines are 
   bar.layout.items.push({ uid: 50, id: 'table4', gx: 4, gy: 3, rot: 0 }, { uid: 51, id: 'table4', gx: 4, gy: 6, rot: 0 }); bar.layout.nextUid = 60;
   const { ctx, S } = afterHours(upgradeBar(bar, CONFIG));
   let st = nextStep(S, CONFIG);
-  for (let i = 0; i < 12 && (st.kind === 'build' || st.id === 'barExt'); i++) { take(S, ctx, st); st = nextStep(S, CONFIG); }
+  for (let i = 0; i < 12 && (st.kind === 'build' || st.kind === 'glasses' || st.id === 'barExt'); i++) { take(S, ctx, st); st = nextStep(S, CONFIG); }
   assert.equal(st.kind, 'hire', 'with two tables and a server to hire, the step was ' + st.text);
   for (let i = 0; i < 60 && st.act !== 'end'; i++) {
     assert.ok(st.text.length <= 90, 'a step too long for the goal line: ' + st.text);
@@ -84,4 +85,37 @@ test('the goal line after hours is the next step, and the auto-player can act on
   assert.ok(S.done, 'the auto-player never opened tomorrow');
   assert.ok(S.layout.stool5 && S.layout.stool6, 'the auto-player did not buy the stools the goal line named');
   assert.ok(seatsOf(buildMap(S.layout), S.layout, CONFIG.items).length >= 6);
+});
+
+import { goalOfNight, handsOf, rackSize } from '../sim.js';
+test('the goal follows your staff: seats nobody can serve do not raise it, and a pair of hands does', () => {
+  const g = CONFIG.economy.goal, late = 60;
+  assert.equal(handsOf(CONFIG, {}), 1); assert.equal(handsOf(CONFIG, { server: 1, security: 1, cook: 1, barback: 1 }), 2); assert.equal(handsOf(CONFIG, { server: 1, server2: 1, bartender: 2 }), 4);
+  /* alone, twenty seats ask what six do */
+  assert.equal(goalOfNight(CONFIG, late, 20, 1), goalOfNight(CONFIG, late, g.perHand, 1));
+  assert.ok(goalOfNight(CONFIG, late, 20, 2) > goalOfNight(CONFIG, late, 20, 1), 'a server did not raise the goal of a room with tables');
+  assert.equal(goalOfNight(CONFIG, late, 6, 3), goalOfNight(CONFIG, late, 6, 1), 'staff raised the goal of a room with no more seats');
+  assert.ok(goalOfNight(CONFIG, late, 200, 20) <= Math.round(g.max * g.seatCap));
+  /* the night uses it */
+  const bar = newBar(CONFIG, 3); bar.night = late;
+  bar.layout.items.push({ uid: 60, id: 'table4', gx: 5, gy: 4, rot: 0 }, { uid: 61, id: 'table4', gx: 5, gy: 8, rot: 0 }, { uid: 62, id: 'table4', gx: 7, gy: 4, rot: 0 });
+  const alone = startNight(upgradeBar(bar, CONFIG), CONFIG, MAP).goal, staffed = startNight(upgradeBar({ ...bar, hires: { server: 1 } }, CONFIG), CONFIG, MAP).goal;
+  assert.ok(staffed > alone, 'the night goal ignored the server: ' + alone + ' and ' + staffed);
+});
+
+test('the next step buys glasses for a room that outgrew its rack, and puts someone who pours first', () => {
+  const bar = newBar(CONFIG, 7); bar.cash = 60000;
+  bar.built = { tap3: 1, jukebox: 1, tv: 1 }; bar.chap = { n: 2, nights: 0, cheers: 0, season: 0 };
+  Object.assign(bar.layout, { stool5: 1, stool6: 1 });
+  [[4, 3], [4, 6], [4, 9], [6, 4]].forEach((p, i) => bar.layout.items.push({ uid: 50 + i, id: 'table4', gx: p[0], gy: p[1], rot: 0 })); bar.layout.nextUid = 60;
+  const { ctx, S } = afterHours(upgradeBar(bar, CONFIG));
+  let st = nextStep(S, CONFIG);
+  for (let i = 0; i < 20 && (st.kind === 'build' || st.id === 'barExt'); i++) { take(S, ctx, st); st = nextStep(S, CONFIG); }
+  assert.equal(st.kind, 'glasses'); assert.equal(st.id, 'pint');
+  assert.ok(st.text.includes('$' + CONFIG.glasses.racks.pint.cost));
+  const before = rackSize(CONFIG, S.built, 'pint', S.glassBuy);
+  take(S, ctx, st);
+  assert.equal(rackSize(CONFIG, S.built, 'pint', S.glassBuy), before + CONFIG.glasses.buy.n);
+  for (let i = 0; i < 20 && st.kind !== 'hire'; i++) { take(S, ctx, st); st = nextStep(S, CONFIG); }
+  assert.equal(st.kind, 'hire'); assert.equal(st.id, 'server', 'the first hire was not someone who pours: ' + st.id);
 });
