@@ -89,16 +89,16 @@
       "sha": "4490f5f327e1d2bb"
     },
     "app.js": {
-      "v": "16",
-      "sha": "391df2413dc51e76"
+      "v": "17",
+      "sha": "ff2b383f918a78bd"
     },
     "home.js": {
       "v": "5",
       "sha": "02c26b377d40b35d"
     },
     "studio.js": {
-      "v": "8",
-      "sha": "3ba1ac1249ac2647"
+      "v": "9",
+      "sha": "ca8086e1b23209be"
     },
     "game.js": {
       "v": "8",
@@ -131,6 +131,14 @@
     "pushview.js": {
       "v": "1",
       "sha": "18f7ccc3d20ab2d3"
+    },
+    "h2h.js": {
+      "v": "1",
+      "sha": "4b6de4601974e545"
+    },
+    "h2hview.js": {
+      "v": "1",
+      "sha": "cd90d0bbd556d5b9"
     },
     "profile.js": {
       "v": "2",

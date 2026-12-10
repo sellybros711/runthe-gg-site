@@ -26,7 +26,7 @@
   var C = window.FAW_CONFIG, E = window.FAW_ENGINE, B = window.FAW_BOOK, N = window.FAW_NAMES, R = window.FAW_ROUTES, F = window.FAW_FORMATIONS;
   var $ = function (id) { return document.getElementById(id); };
   var COACH = ['studio', 'learn', 'books', 'test', 'print'];
-  var VIEWS = ['home', 'daily', 'trivia', 'play', 'call', 'coach', 'studio', 'replay', 'learn', 'books', 'test', 'print'];
+  var VIEWS = ['home', 'daily', 'trivia', 'play', 'call', 'coach', 'studio', 'replay', 'learn', 'books', 'test', 'print', 'h2h'];
   /* the Studio has two modes: 'game' (Play's draw step: the field, the tools, Snap it) and 'build' */
   var mode = 'build';
   var hooks = {}, current = null;
@@ -303,5 +303,6 @@
     saveDialog: saveDialog, watch3d: watch3d, film: film, marginText: marginText
   };
   /* the views register themselves after this file; the first view is shown once they have */
-  window.addEventListener('DOMContentLoaded', function () { fromHash(location.hash.slice(1) || 'home'); });
+  /* a Head to Head link (?h2h=) opens the shootout it carries (h2hview.js) */
+  window.addEventListener('DOMContentLoaded', function () { fromHash(/[?&]h2h=/.test(location.search) ? 'h2h' : location.hash.slice(1) || 'home'); });
 })();

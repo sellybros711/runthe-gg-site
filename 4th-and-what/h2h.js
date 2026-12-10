@@ -83,10 +83,11 @@
 
   /* ---------- names ---------- */
   function cleanName(s) {
-    s = String(s == null ? '' : s).replace(/[–—]/g, ' ');
+    s = String(s == null ? '' : s);
     var out = '';
     for (var i = 0; i < s.length && out.length < NAME_MAX; i++) {
-      var ch = s.charAt(i);
+      var ch = s.charAt(i), code = s.charCodeAt(i);
+      if (code >= 8208 && code <= 8213) { out += ' '; continue; } // any dash becomes a space
       if (/[A-Za-z0-9 '.]/.test(ch) || (ch.charCodeAt(0) > 191 && ch.toLowerCase() !== ch.toUpperCase())) out += ch;
     }
     return out.replace(/\s+/g, ' ').trim();

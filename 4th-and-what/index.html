@@ -59,6 +59,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Barlow+Condensed:ital,wght@0,700;0,800;1,800;1,900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=40">
+<link rel="stylesheet" href="h2h.css?v=1">
 </head>
 <body>
 <header class="topbar">
@@ -117,6 +118,12 @@ document.documentElement.setAttribute('data-theme', 'dark');
           </svg>
         </span>
         <span class="mfoot"><span class="mtext"><b id="hGoT">Go For It</b><span id="hGoSub">Convert 4th down after 4th down. How far can you go?</span></span><span class="mgo" aria-hidden="true">&#9654;</span></span>
+      </button>
+      <!-- HEAD TO HEAD (the owner, 2026-12-10: "build it as shown"): the shootout from the 10 with a
+           friend, by link. Opens its own view (h2hview.js) -->
+      <button type="button" class="mode h2h" id="hH2h" aria-label="Head to Head. Call a defense. Your friend draws a play to beat it. Then switch.">
+        <span class="mboard" aria-hidden="true"><span class="h2art"><i></i><i>You</i><i>Friend</i><i>R1</i><i class="td">TD</i><i class="td">TD</i><i>R2</i><i class="st">Stop</i><i class="st">Stop</i><i>R3</i><i class="td">TD</i><i class="now">?</i></span></span>
+        <span class="mfoot"><span class="mtext"><b>Head to Head</b><span>Call a defense. Your friend draws a play to beat it. Then switch.</span></span></span>
       </button>
       <!-- STOP THE PUSH (the owner, 2026-12-05: "build it as shown"): you are the defense against
            the push. Opens its own full screen stage (pushview.js) -->
@@ -697,9 +704,9 @@ document.documentElement.setAttribute('data-theme', 'dark');
 <script src="feel.js?v=4"></script>
 <script src="play.js?v=5"></script>
 <script type="module" src="live3d.js?v=9"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 <script src="home.js?v=5"></script>
-<script src="studio.js?v=8"></script>
+<script src="studio.js?v=9"></script>
 <script src="game.js?v=8"></script>
 <script src="clip.js?v=3"></script>
 <script src="flow.js?v=22"></script>
@@ -708,6 +715,8 @@ document.documentElement.setAttribute('data-theme', 'dark');
 <script src="calls.js?v=14"></script>
 <script src="goforit.js?v=9"></script>
 <script src="pushview.js?v=1"></script>
+<script src="h2h.js?v=1"></script>
+<script src="h2hview.js?v=1"></script>
 <script src="profile.js?v=2"></script>
 <script src="library.js?v=3"></script>
 <script src="learn.js?v=3"></script>

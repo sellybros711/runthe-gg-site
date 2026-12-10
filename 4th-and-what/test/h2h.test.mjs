@@ -162,7 +162,7 @@ test('names: short, plain, no dashes', () => {
   assert.equal(H.cleanName('  Kai  '), 'Kai');
   assert.equal(H.cleanName('A very long name indeed'), 'A very long');
   assert.equal(H.cleanName('<b>x</b>'), 'bxb');
-  assert.equal(H.cleanName('Jo—Jo'), 'Jo Jo');
+  assert.equal(H.cleanName('Jo' + String.fromCharCode(8212) + 'Jo'), 'Jo Jo');
   assert.equal(H.cleanName('Zoë'), 'Zoë');
 });
 

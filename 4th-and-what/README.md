@@ -37,6 +37,9 @@ the defensive calls, the look, and the owner's decisions. Read
 | `home.js` | Home's banner: a package of hundreds of plays (every concept, formation, side and jet motion) run by the engine, rotating |
 | `daily.js` | The daily 4th down: the day's play (Eastern day, a fixed shuffle by rank), Home's Daily card, the situation screen, one scored snap, what really happened, the share line, the server calls (supabase/162) |
 | `data/fourths.json` | The daily's plays: every crucial 4th down go-for-it since 1999, from nflverse play-by-play (CC-BY 4.0), built by `build/fourths.mjs` |
+| `h2h.js` | Head to Head's rules, pure: the turns, the round seeds, the link (encode, decode, the light mask on the call) and the replay that scores every snap with the engine |
+| `h2hview.js` | Head to Head's screens: the hub, the call, the friend's draw (the Studio in game mode), the snaps, the cards, the link and the share card. Kept on the device in `faw_h2h` |
+| `h2h.css` | Head to Head's styles |
 | `trivia.js` | Daily Defense: one play a day, pick the call that stops it; the engine snaps it against every call to answer |
 | `data/defense.json` | Daily Defense's schedule: the play and distance each day, only days with a clear answer, built by `build/trivia.mjs` |
 | `clip.js` | The video of a snap for Share: the stadium replay recorded with the logo, the situation, the captions and the result |
@@ -59,6 +62,7 @@ the defensive calls, the look, and the owner's decisions. Read
 | `test/engine.test.mjs` | the four plays, determinism, the rates |
 | `test/playbook.test.mjs` | names from terminology, which rule wins, Test it's calls, the playbook file |
 | `test/print.test.mjs` | card backs, the quiz, flip, play numbers, wristband codes, the call sheet's if and then |
+| `test/h2h.test.mjs` | Head to Head: the turn order, the link round trip and its mask, bad links, lying claims replayed to the truth, the round seeds, who wins |
 | `test/check-browser.mjs` | the whole game in Chromium, phone and desktop |
 
 The painter, PXHD, is not copied here: the page imports `/setlist/pxhd.js`,
