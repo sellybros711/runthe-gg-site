@@ -67,6 +67,14 @@
     var h = clamp(z / 2, -3, 3), th = h * (27 + h * h) / (27 + 9 * h * h);
     return 0.5 + 0.5 * clamp(th, -1, 1);
   }
+  /* What the length of a throw costs the catch, in logit units: perTen per ten
+     yards over 12 up to far yards, farPerTen per ten past that, and deep times
+     the square of the yards past deepFrom, over 100. The catch and the QB's
+     value() both read it, so they never disagree. */
+  function throwCost(C, d) {
+    var far = C.far != null ? C.far : 1e9, deepBy = Math.max(0, d - C.deepFrom);
+    return C.perTen * (Math.min(d, far) - 12) / 10 + (C.farPerTen || 0) * Math.max(0, d - far) / 10 + C.deep * deepBy * deepBy / 100;
+  }
   /* A heading in whole degrees for the picture: 0 is downfield, 90 toward
      the right sideline. Drawing only; no decision reads it. */
   function heading(vx, vy) {
@@ -484,8 +492,9 @@
         : [[-15, 16, 1, ['cb']], [0, 18, 1, ['s']], [15, 16, 1, ['cb']], [-12, 8, 0, null], [12, 8, 0, null], [-5, 10, 0, null], [5, 10, 0, null]];
       /* a fire zone, three under: two seam-curl-flat players and one hook in the middle */
       if (call.coverage === 'cover3' && coverers.length <= 6) L = L.slice(0, 3).concat(T.zone.fire);
+      /* on 4th down a deep landmark sinks zone.deepSink a yard to go past 7: 4th and long plays the sticks deep too */
       L.forEach(function (z) {
-        var pt = landmark(z[0], z[2] ? z[1] : under(z[1])), d = takeNearest(coverers, pt, z[3]);
+        var pt = landmark(z[0], z[2] ? z[1] + (S.down === 4 ? (T.zone.deepSink || 0) * Math.max(0, distance - 7) : 0) : under(z[1])), d = takeNearest(coverers, pt, z[3]);
         if (d) { d.plan = 'zone'; d.mark = pt; d.deep = !!z[2]; d.width = call.coverage === 'cover2' ? 13.5 : 9; }
       });
       coverers.forEach(function (d) { if (d.plan === 'stand') { d.plan = 'zone'; d.mark = landmark(0, under(6)); } });
@@ -728,8 +737,8 @@
     function value(e) {
       var sep = openBy(e), p = e, tf = 0;
       for (var it = 0; it < 2; it++) { var d1 = len(p.x - QB.x, p.y - QB.y); tf = d1 / QB.arch.arm + T.ball.loft * d1 * d1; p = along(e, tf); }
-      var d2 = len(p.x - QB.x, p.y - QB.y), deepBy = Math.max(0, d2 - T.catch.deepFrom);
-      var z = T.catch.base + T.catch.perSep * (Math.min(sep, T.catch.sepCap) - 2) - T.catch.perTen * (d2 - 12) / 10 - T.catch.deep * deepBy * deepBy / 100
+      var d2 = len(p.x - QB.x, p.y - QB.y);
+      var z = T.catch.base + T.catch.perSep * (Math.min(sep, T.catch.sepCap) - 2) - throwCost(T.catch, d2)
         - T.catch.pressure * (pressure || 0) - (sep < 1 ? T.catch.tight : 0) + (e.arch.hands || 0) + (QB.arch.accuracy || 0);
       return chance(z) * (p.y >= marker ? 1 : Math.max(0, 1 - (marker - p.y) / T.read.yac));
     }
@@ -877,8 +886,7 @@
       /* -- the catch -- */
       if (ball.air && t >= ball.air.t1 && !caught) {
         var r = thrownTo, sep = contested(r, ball.air.from), I = ball.air;
-        var deepBy = Math.max(0, I.dist - T.catch.deepFrom);
-        var z = T.catch.base + T.catch.perSep * (Math.min(sep, T.catch.sepCap) - 2) - T.catch.perTen * (I.dist - 12) / 10 - T.catch.deep * deepBy * deepBy / 100
+        var z = T.catch.base + T.catch.perSep * (Math.min(sep, T.catch.sepCap) - 2) - throwCost(T.catch, I.dist)
           - T.catch.pressure * I.pressure + T.catch.toward * I.toward - (sep < 1 ? T.catch.tight : 0)
           + (r.arch.hands || 0) + (QB.arch.accuracy || 0);
         var pc = chance(z), roll = rnd();
