@@ -120,13 +120,15 @@ test('plans() is the setup run() plays, for every call', () => {
   }
 });
 
-test('the down changes only the call, and 4th down calls as before', () => {
+test('the down changes the call and, on 4th down, the coverage; 4th down calls as before', () => {
   const rnd = (s) => { let x = s; return () => { x = (x * 16807) % 2147483647; return x / 2147483647; }; };
   for (const d of [1, 5, 10]) for (let s = 1; s < 50; s++) {
     assert.deepEqual(E.rollCall(T, d, 7, rnd(s), 4), E.rollCall(T, d, 7, rnd(s)), 'down 4 is the default');
   }
-  /* the same call forced on any down plays the same */
-  const a = E.run(at({ down: 1, distance: 5 }), PLAYBOOK.mesh, 9, { call: 'cover2' }), b = E.run(at({ down: 4, distance: 5 }), PLAYBOOK.mesh, 9, { call: 'cover2' });
+  /* the same call forced on any down plays the same, with 4th down's tighter
+     coverage (the owner, 2026-12-10) switched off; engine.test holds the patch */
+  const T0 = JSON.parse(JSON.stringify(T)); T0.fourth = null;
+  const a = E.run(at({ down: 1, distance: 5 }), PLAYBOOK.mesh, 9, { call: 'cover2', tuning: T0 }), b = E.run(at({ down: 4, distance: 5 }), PLAYBOOK.mesh, 9, { call: 'cover2', tuning: T0 });
   assert.equal(JSON.stringify(a.frames), JSON.stringify(b.frames));
   /* early downs blitz less */
   let b1 = 0, b4 = 0;

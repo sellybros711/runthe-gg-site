@@ -13,8 +13,8 @@
       "sha": "9f0e387d6587c96d"
     },
     "config.js": {
-      "v": "18",
-      "sha": "f3bb4db145a1046c"
+      "v": "19",
+      "sha": "9d33b9d34976ede1"
     },
     "formations.js": {
       "v": "1",
@@ -29,8 +29,8 @@
       "sha": "c65914659acfb964"
     },
     "engine.js": {
-      "v": "20",
-      "sha": "61a44df4fd04e3c8"
+      "v": "21",
+      "sha": "21c1a111e97745e0"
     },
     "names.js": {
       "v": "4",
@@ -117,8 +117,8 @@
       "sha": "917c5bc2e8ddc2d4"
     },
     "trivia.js": {
-      "v": "7",
-      "sha": "baef9753b7b44131"
+      "v": "8",
+      "sha": "f2ca3414bb3c15f2"
     },
     "calls.js": {
       "v": "14",

@@ -113,8 +113,15 @@
        far yards a throw now costs farPerTen a ten, the square only starts at
        deepFrom 38 (the bombs), and toward is 0.15, so deep falls off the way
        the NFL's does. Measured over the concept pool on 1st to 3rd down: 20 to
-       30 air yards 36%, 30+ 31%; short and middle throws up 1 to 3 points. */
-    catch: { base: 1.25, perSep: 0.55, sepCap: 4, perTen: 0.6, far: 28, farPerTen: 0.15, deepFrom: 38, deep: 0.2, trail: 1.5, pressure: 1.2, toward: 0.15, tight: 0,
+       30 air yards 36%, 30+ 31%; short and middle throws up 1 to 3 points.
+       COMPLETION ON EVERY DOWN (2026-12-10). Pressure counted from the snap,
+       so every throw paid for it: a man 5 yards open at 5 to 10 air yards
+       caught 62%, and 1st to 3rd down completed 49% (the NFL 64%). Now a
+       throw pays no pressure before pressureFrom of the pocket is gone, then
+       up to all of it; base 1.25 to 1.0, perTen 0.6 to 0.4 and farPerTen 0.15
+       to 0.7 keep the short and the deep ends where the NFL has them. 4th down
+       holds its rates by covering tighter (fourth, below). */
+    catch: { base: 1.0, perSep: 0.55, sepCap: 4, perTen: 0.4, far: 28, farPerTen: 0.7, deepFrom: 38, deep: 0.2, trail: 1.5, pressure: 1.2, pressureFrom: 0.6, toward: 0.15, tight: 0,
       /* why a miss fell (it never changes whether it fell): a drop is drop of
          all targets (the NFL drops about 3 to 4%), dropHands less per point of
          the receiver's hands; inside brokenSep yards it was broken up */
@@ -282,6 +289,14 @@
        pocket seconds of protection. */
     pa: { fake: 0.55, carry: 0.35, freeze: 0.7, box: 0.15, step: 0.7, bite: 3, recover: 0.5, pocket: 0.2 },
 
+    /* 4TH DOWN COVERS TIGHTER (the owner, 2026-12-10: "yes, tighten 4th down
+       coverage"). A patch laid over this tuning on 4th down only (engine.js
+       fourthOf): man coverage sits closer and reads sooner, and everybody
+       breaks on the ball sooner and harder. Early downs play the tuning as it
+       stands, so the NFL's 1st to 3rd down completion and its 4th down rates
+       both hold. A level patches its own (LEVELS). */
+    fourth: { man: { cushion: 0.7, lagDB: 0.2 }, breakSpeed: 0.9, breakOnBall: 0.15 },
+
     /* PLAYBACK: how much slower the picture runs near the moments that decide it. */
     slow: { throw: 0.45, catch: 0.35, tackle: 0.4, window: 0.35 }
   };
@@ -301,11 +316,13 @@
     college: { name: 'College', hash: 6.67, offense: 0.95, defense: 0.94, arm: 24, accuracy: -0.12, patch: {
       man: { lagDB: 0.28, cushion: 1.35 }, zone: { react: 0.36 }, breakSpeed: 0.6, breakOnBall: 0.28,
       pocket: { base: 2.25, jitter: 0.55 }, catch: { drop: 0.05 },
-      tackle: { broken: 0.08, runBroken: 0.23 }, readRun: { lb: 0.66, db: 1.05 } } },
+      tackle: { broken: 0.08, runBroken: 0.23 }, readRun: { lb: 0.66, db: 1.05 },
+      fourth: { man: { cushion: 0.8, lagDB: 0.23 }, breakSpeed: 0.83, breakOnBall: 0.18 } } },
     hs: { name: 'High School', hash: 8.89, offense: 0.86, defense: 0.84, arm: 21, accuracy: -0.35, patch: {
       man: { lagDB: 0.34, lagLB: 0.55, cushion: 1.7 }, zone: { react: 0.45, deepLag: 0.45 }, breakSpeed: 0.5, breakOnBall: 0.32,
       pocket: { base: 2.45, jitter: 0.7, free: 0.22 }, catch: { drop: 0.07 },
-      tackle: { broken: 0.12, runBroken: 0.26, fumble: 0.015 }, readRun: { lb: 0.72, db: 1.15 } } }
+      tackle: { broken: 0.12, runBroken: 0.26, fumble: 0.015 }, readRun: { lb: 0.72, db: 1.15 },
+      fourth: { man: { cushion: 1.0, lagDB: 0.28 }, breakSpeed: 0.7, breakOnBall: 0.22 } } }
   };
   var LEVEL_KEYS = ['hs', 'college', 'nfl'];
   function merge(a, b) {
