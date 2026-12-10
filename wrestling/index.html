@@ -4183,7 +4183,9 @@ function toast(m){ const t=$('toast'); t.innerHTML=m; t.classList.add('show'); c
    button. Nothing throws. Same guard the match engine runs on MS.gen. */
 let MODAL_GEN=0;
 function modal(title,body,btns){ MODAL_GEN++; $('modalTitle').textContent=title; $('modalBody').innerHTML=body; const b=$('modalBtns'); b.innerHTML='';
-  (btns||[{label:'OK',fn:closeModal}]).forEach(x=>{const el=document.createElement('button'); el.textContent=x.label; if(x.cls)el.className=x.cls; el.onclick=x.fn; b.appendChild(el);}); $('modalBack').classList.add('open'); }
+  (btns||[{label:'OK',fn:closeModal}]).forEach(x=>{const el=document.createElement('button'); el.textContent=x.label; if(x.cls)el.className=x.cls; el.onclick=x.fn; b.appendChild(el);}); $('modalBack').classList.add('open');
+  // a controller lands on the modal's first button
+  if(typeof INPUT_MODE!=='undefined' && INPUT_MODE==='pad') setTimeout(()=>{ const f=b.querySelector('button'); if(f) f.focus(); },60); }
 function closeModal(){ MODAL_GEN++; $('modalBack').classList.remove('open'); }
 $('modalBack').addEventListener('click',e=>{ if(e.target===$('modalBack')) closeModal(); });
 $('momentBack').addEventListener('click',e=>{ if(e.target===$('momentBack')) nextMoment(); });
@@ -7554,6 +7556,7 @@ function firstVisit(s){
 function go(s){
   applyPromoTheme(); syncTimingBtn();
   if(s!=='fight' && typeof PAD!=='undefined') PAD.flushMatch();
+  if(s!=='fight' && typeof INPUT_MODE!=='undefined' && INPUT_MODE==='pad') setTimeout(padLand,80);
   // the walkthrough is anchored to the hub; leaving it must not strand the overlay
   if(TOUR_I>=0 && TOURN==='hub' && s!=='career') endTour();
   if(G) G.screen=s;
@@ -9423,7 +9426,7 @@ function cycleSpeed(){ FIGHT_SPEED = FIGHT_SPEED===1?2:FIGHT_SPEED===2?4:1; $('f
    keyboard player sees keys. Off a prompt, a controller drives the
    menus: the d-pad moves focus, A presses, B backs out.
    ============================================================ */
-const PAD={ stack:[],
+var PAD={ stack:[],
   push(h){ h.inMatch=!!(G && G.screen==='fight'); this.stack.push(h); return ()=>{ const i=this.stack.indexOf(h); if(i>=0) this.stack.splice(i,1); }; },
   /* a match that ends early (Skip, a screen change) leaves its prompts waiting;
      their handlers must not go on eating keys in the menus afterwards */
@@ -9432,7 +9435,7 @@ const PAD={ stack:[],
       document.querySelectorAll('#arena .revwin,#arena .revpick,#arena .tapwin,#arena .poseprompt').forEach(e=>e.remove());
       const t=document.getElementById('fTape'); if(t){ t.classList.remove('on'); t.innerHTML=''; } }catch(_){} },
   fire(b){ for(let i=this.stack.length-1;i>=0;i--){ const r=this.stack[i](b); if(r!==false) return true; if(this.stack[i].modal) return true; } return false; } };
-let INPUT_MODE='touch';
+var INPUT_MODE='touch';
 // a desktop with a mouse starts on key caps, a phone on plain buttons; the
 // first real input after that decides
 try{ if(matchMedia('(hover:hover) and (pointer:fine)').matches){ INPUT_MODE='key'; document.addEventListener('DOMContentLoaded',()=>document.body.classList.add('in-key')); if(document.body) document.body.classList.add('in-key'); } }catch(_){}
@@ -9506,6 +9509,18 @@ function tabStep(d){
   const ids=NAVG.map(x=>x.id), g=groupOf(G.screen)||NAVG[0];
   const i=Math.max(0,ids.indexOf(g.id)); goGroup(ids[(i+d+ids.length)%ids.length]); return true;
 }
+/* where a controller lands on a fresh screen: its main button if it has one,
+   else the first control that is not the header or the tab rail */
+function padFirst(els){
+  const body=els.filter(el=>!el.closest('header,.gnav,.sitebar,.sb-nav,#topbar,#botnav,.ghead'));
+  return body.find(el=>el.classList.contains('big')) || body[0] || els[0];
+}
+function padLand(){
+  if(INPUT_MODE!=='pad') return;
+  const scope=document.querySelector('#modalBack.open') || document.querySelector('.screen.active'); if(!scope) return;
+  const els=[...scope.querySelectorAll('button,a[href],[onclick],.decopt,input,select')].filter(el=>{ const r=el.getBoundingClientRect(); return r.width>0&&r.height>0&&!el.disabled; });
+  if(els.length){ const f=padFirst(els); try{ f.focus({preventScroll:true}); }catch(_){ f.focus(); } }
+}
 // the next control in the direction pressed, measured from the focused one
 function spatialMove(dir){
   const scope=document.querySelector('#modalBack.open') || document.querySelector('.screen.active') || document.body;
@@ -9514,7 +9529,7 @@ function spatialMove(dir){
   if(!els.length) return;
   els.forEach(el=>{ if(!el.hasAttribute('tabindex') && !/^(BUTTON|A|INPUT|SELECT)$/.test(el.tagName)) el.setAttribute('tabindex','0'); });
   const cur=document.activeElement;
-  if(!cur || cur===document.body || !els.includes(cur)){ els[0].focus(); els[0].scrollIntoView({block:'nearest'}); return; }
+  if(!cur || cur===document.body || !els.includes(cur)){ const f=padFirst(els); f.focus(); f.scrollIntoView({block:'nearest'}); return; }
   const r0=cur.getBoundingClientRect(), cx=r0.left+r0.width/2, cy=r0.top+r0.height/2;
   let best=null, bd=1e9;
   els.forEach(el=>{ if(el===cur) return; const r=el.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2, dx=x-cx, dy=y-cy;
