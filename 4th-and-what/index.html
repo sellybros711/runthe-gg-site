@@ -58,7 +58,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Barlow+Condensed:ital,wght@0,700;0,800;1,800;1,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=40">
+<link rel="stylesheet" href="style.css?v=41">
 </head>
 <body>
 <header class="topbar">
@@ -122,7 +122,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
            the push. Opens its own full screen stage (pushview.js) -->
       <button type="button" class="mode push" id="hPush" aria-label="Stop the Push. You're the defense. They push. You stop it.">
         <span class="mboard" aria-hidden="true"><svg viewBox="0 0 110 74" preserveAspectRatio="xMidYMid meet"><path d="M4 37 H106" stroke="#3d9bff" stroke-width="2"/><g fill="#f4f6fa"><circle cx="17" cy="26" r="5"/><circle cx="33" cy="25" r="5"/><circle cx="49" cy="24" r="5"/><circle cx="61" cy="24" r="5"/><circle cx="77" cy="25" r="5"/><circle cx="93" cy="26" r="5"/></g><g fill="#ef4b3f"><circle cx="31" cy="48" r="5"/><circle cx="43" cy="47" r="5"/><circle cx="55" cy="46" r="5"/><circle cx="67" cy="47" r="5"/><circle cx="79" cy="48" r="5"/><circle cx="55" cy="58" r="4.5"/><circle cx="49" cy="68" r="4.5"/><circle cx="61" cy="68" r="4.5"/></g><path d="M55 20 V8 M50 13 L55 7 L60 13" stroke="#ffd36b" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="rotate(180 55 14)"/></svg></span>
-        <span class="mfoot"><span class="mtext"><b>Stop the Push</b><span>You're the defense. They push. You stop it.</span></span></span>
+        <span class="mfoot"><span class="mtext"><b>Stop the Push</b><span id="hPushSub">You're the defense. They push. You stop it.</span></span></span>
       </button>
       <button type="button" class="mode play" data-go="play" aria-label="Draw a play. Draw any play you want, from any distance you want, and see if you can convert.">
         <span class="mboard" aria-hidden="true"><svg viewBox="0 0 110 74" preserveAspectRatio="xMidYMid meet"><g stroke="#ffe36b" stroke-width="3" fill="none" stroke-linecap="round"><path d="M20 62 C24 40 30 30 46 26"/><path d="M60 62 L60 30 L84 20"/></g><path d="M80 52 l14 -14 4 4 -14 14 -6 2z" fill="#f4f1e6"/></svg></span>
@@ -620,6 +620,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
   <div class="ptop"><span class="pushlogo"><span class="g">4TH</span><span class="t">&amp;</span>WHAT</span><span class="ppill">Stop the Push</span><button type="button" class="px" id="pX" aria-label="Close">&times;</button></div>
   <div class="pbug"><b id="pSit"></b><span>Stops in a row<br><b class="pstreak" id="pRow">0</b></span></div>
   <div class="pstamp" id="pStamp" hidden><b id="pStampT"></b><span id="pStampS"></span></div>
+  <p class="toast ptoast" id="pToast" role="status" hidden></p>
   <div class="pbeat" id="pB1">
     <div class="pstep">1 of 3 · Set your front</div><h2>They're pushing.</h2>
     <p class="psub" id="pTell"></p>
@@ -647,10 +648,10 @@ document.documentElement.setAttribute('data-theme', 'dark');
     <button type="button" class="ptap" id="pDrive">Drive!</button>
   </div>
   <div class="pbeat" id="pB4" hidden>
-    <div class="presult"><div class="pstep">Stop the Push</div>
+    <div class="presult"><div class="pstep" id="pStep4">Stop the Push</div>
       <div class="pboard"><div><small>Stops in a row</small><b id="pR1"></b></div><div><small>Best</small><b id="pR2"></b></div><div><small>Get off</small><b id="pR3"></b></div></div>
       <p class="pwhy" id="pWhy"></p>
-      <button type="button" class="pgo" id="pNext">Next push</button></div>
+      <div class="pacts"><button type="button" class="pshare" id="pShare">Share</button><button type="button" class="pgo" id="pNext">Next push</button></div></div>
   </div>
 </div>
 
@@ -681,7 +682,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
 <script src="config.js?v=16"></script>
 <script src="formations.js?v=1"></script>
 <script src="rng.js?v=1"></script>
-<script src="push.js?v=1"></script>
+<script src="push.js?v=2"></script>
 <script src="engine.js?v=18"></script>
 <script src="names.js?v=4"></script>
 <script src="routes.js?v=4"></script>
@@ -696,7 +697,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
 <script src="share.js?v=2"></script>
 <script src="feel.js?v=4"></script>
 <script src="play.js?v=5"></script>
-<script type="module" src="live3d.js?v=9"></script>
+<script type="module" src="live3d.js?v=10"></script>
 <script src="app.js?v=16"></script>
 <script src="home.js?v=5"></script>
 <script src="studio.js?v=8"></script>
@@ -707,7 +708,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
 <script src="trivia.js?v=7"></script>
 <script src="calls.js?v=14"></script>
 <script src="goforit.js?v=9"></script>
-<script src="pushview.js?v=1"></script>
+<script src="pushview.js?v=2"></script>
 <script src="profile.js?v=2"></script>
 <script src="library.js?v=3"></script>
 <script src="learn.js?v=3"></script>

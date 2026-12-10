@@ -315,6 +315,8 @@ async function run(name, viewport, scale) {
   await page.click('.logo');
   await page.click('#hPush');
   ok(await page.isVisible('#push') && await page.isVisible('#pB1') && /^4th & 1 · Your 35$/.test(await page.textContent('#pSit')), 'Stop the Push opens on its first beat: ' + await page.textContent('#pSit'));
+  const pd = await page.evaluate(() => { const v = window.FAW_PUSHV.state(); return { daily: v.daily, day: v.day === window.FAW_DAILY.core.dayOf(), seed: v.s.seed === window.FAW_PUSH.dailySeed(v.day, 0) }; });
+  ok(pd.daily && pd.day && pd.seed, "the day's first streak is today's push: push 0 is the day's seed: " + JSON.stringify(pd));
   await page.click('#pChips [data-front="top"]');
   await page.click('#pLine');
   await page.waitForFunction(() => !document.getElementById('pZone').hidden, null, { timeout: 15000 });
@@ -325,10 +327,37 @@ async function run(name, viewport, scale) {
   await page.waitForSelector('#pB4:not([hidden])', { timeout: 8000 });
   const pr = await page.evaluate(() => ({ s: window.FAW_PUSHV.state(), t: document.getElementById('pStampT').textContent, why: document.getElementById('pWhy').textContent }));
   ok((pr.s.st.over === 'stuffed') === (pr.t === 'Stuffed!') && pr.why.length > 20 && pr.s.front === 'top', 'the push ends on its card: ' + pr.t + ' ' + pr.why);
+  ok(await page.textContent('#pStep4') === 'Stop the Push · Today', "today's push says so on the card: " + await page.textContent('#pStep4'));
+  /* Share: without navigator.share the line is copied, and the toast says so */
+  await page.evaluate(() => { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); });
+  await page.click('#pShare');
+  await page.waitForSelector('#pToast:not([hidden])', { timeout: 5000 });
+  const ps = await page.evaluate(async () => ({ clip: await navigator.clipboard.readText(), toast: document.getElementById('pToast').textContent, row: window.FAW_PUSHV.state().row, stop: !document.getElementById('push').classList.contains('lost') }));
+  ok(/^Stop the Push · [A-Z][a-z]{2} \d{1,2} · (No stops|1 stop|\d+ stops in a row)\nhttps:\/\/runthe\.gg\/4th-and-what$/.test(ps.clip) && /^Copied/.test(ps.toast), 'Share copies a spoiler free line and says so: ' + JSON.stringify(ps.clip) + ' ' + ps.toast);
   await page.click('#pNext');
   ok(await page.isVisible('#pB1'), 'Next push lines them up again');
+  /* jumping at once is offside: their first down ends today's streak, and the next is practice */
+  const offside = async () => {
+    await page.click('#pLine');
+    await page.evaluate(() => document.getElementById('pGoBtn').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+    await page.waitForSelector('#pB4:not([hidden])', { timeout: 8000 });
+    return page.evaluate(() => ({ label: document.getElementById('pStep4').textContent, v: window.FAW_PUSHV.state() }));
+  };
+  /* a stop carries today's streak on; the first push that goes to them ends it */
+  const lastToday = ps.stop ? await offside() : { label: 'Stop the Push · Today', v: await page.evaluate(() => window.FAW_PUSHV.state()) };
+  ok(lastToday.label === 'Stop the Push · Today' && lastToday.v.done && lastToday.v.done.row === (ps.stop ? 1 : 0) && !lastToday.v.daily && !lastToday.v.live, "the streak that ends first is today's, kept on the device: " + JSON.stringify(lastToday.v.done));
+  if (ps.stop) await page.click('#pNext');
+  const pseed = await page.evaluate(() => { const v = window.FAW_PUSHV.state(); return v.s.seed !== window.FAW_PUSH.dailySeed(v.day, 0) && !v.daily; });
+  const prac = await offside();
+  ok(pseed && prac.label === 'Stop the Push · Practice', 'every streak after it is practice, with fresh seeds: ' + prac.label);
+  await page.click('#pNext');
   await page.click('#pX');
   ok(!(await page.isVisible('#push')) && await page.isVisible('#vHome'), 'closing Stop the Push goes back to Home');
+  const hsub = await page.textContent('#hPushSub');
+  ok(/^Today: (1 stop|\d+ stops)\.( Best: \d+\.)?$/.test(hsub), "Home's card shows today's streak and the best: " + hsub);
+  await page.click('#hPush');
+  ok(await page.evaluate(() => !window.FAW_PUSHV.state().daily), 'reopened the same day, it is practice');
+  await page.click('#pX');
   /* Home leads with Go For It (the owner, 2026-11-16): its card starts or resumes a run */
   await page.click('.logo');
   const hg = await page.evaluate(() => ({ first: document.querySelector('#vHome .modes .mode').id, t: document.getElementById('hGoT').textContent }));
