@@ -66,6 +66,27 @@ R.section('Today, the Crossword draws from its file and never asks for the pool'
   await ctx.close();
 }
 
+R.section('A Vault day with a file is played from it (frozen, the owner 2026-12-10)');
+{
+  const dir = path.join(ROOT, 'arcade', 'daily', 'crossword');
+  const past = fs.readdirSync(dir).filter(f => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).map(f => f.slice(0, 10)).filter(d => d < today).sort().pop();
+  if (!past) console.log('  note no past day with a file yet');
+  else {
+    const { ctx, p } = await page(browser, base, { tier: 'card', vp: { width: 390, height: 844 }, mobile: true, time: new Date(today + 'T12:00:00') });
+    const asked = []; p.on('request', r => { if (/former\.js|gen\.js/.test(r.url())) asked.push(r.url()); });
+    await p.goto(base + '/arcade/crossword/?date=' + past, { waitUntil: 'load' });
+    const s = await p.evaluate(() => ({ pool: window.RTG_CW_POOL, deal: window.__rtgDeal ? window.__rtgDeal() : null, date: window.RTGArchive && RTGArchive.date() }));
+    const file = JSON.parse(fs.readFileSync(path.join(dir, past + '.json'), 'utf8'));
+    R.ok(s.date === past && s.pool === false && asked.length === 0 && same(s.deal, file.deal), 'a member\'s Vault ' + past + ' is its file', JSON.stringify({ date: s.date, pool: s.pool, asked: asked.length }));
+    await ctx.close();
+    const g = await page(browser, base, { tier: 'guest', vp: { width: 390, height: 844 }, mobile: true, time: new Date(today + 'T12:00:00') });
+    await g.p.goto(base + '/arcade/crossword/?date=' + past, { waitUntil: 'load' });
+    const t = await g.p.evaluate(() => ({ date: window.RTGArchive && RTGArchive.date(), deal: window.__rtgDeal ? window.__rtgDeal() : null }));
+    R.ok(t.date === today && t.deal && t.deal.date === today, 'a guest asking for a past day gets today, as the Vault rule says', JSON.stringify({ date: t.date, deal: t.deal && t.deal.date }));
+    await g.ctx.close();
+  }
+}
+
 R.section('The files for today and ahead match');
 const DEAL = { crossword, sportegories };
 for (const game of Object.keys(DEAL)) {
