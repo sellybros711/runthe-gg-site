@@ -822,13 +822,20 @@
   .tiles .tsec span{font-size:13px;}
 
   .tiles .tile{--onC:#12081F; grid-column:span 2; border-radius:14px 14px 8px 8px; background:#1A1033; border:2px solid var(--c);
-    box-shadow:0 0 14px color-mix(in srgb, var(--c) 55%, transparent);}
-  .tiles .tile.cross{--c:#3DF5FF;} .tiles .tile.match{--c:#4D9CFF;}
+    box-shadow:0 0 18px color-mix(in srgb, var(--c) 75%, transparent), inset 0 0 12px color-mix(in srgb, var(--c) 22%, transparent);}
+  /* Neon, not the site's game colours: the floor is lit like the mockup the owner picked. A
+     marquee is bright, so its name is dark. */
+  .tiles .tile.cross{--c:#3DF5FF;} .tiles .tile.spg{--c:#FF3CAC;} .tiles .tile.alma{--c:#7CFF6B;} .tiles .tile.career{--c:#FF9A3D;}
+  .tiles .tile.match{--c:#4D9CFF;} .tiles .tile.roll{--c:#2BFFD0;} .tiles .tile.chain{--c:#D4FF3D;} .tiles .tile.rankit{--c:#FF5FA8;}
+  .tiles .tile.guess{--c:#FF5A4D;} .tiles .tile.table{--c:#FFD23D;} .tiles .tile.oddone{--c:#B77BFF;} .tiles .tile.highlow{--c:#FF7A3D;}
+  .tiles .tile{--onC:#12081F;}
   .tiles .tile:hover{transform:translateY(-3px); box-shadow:0 0 24px color-mix(in srgb, var(--c) 80%, transparent);}
   .tiles .tile .body{display:contents;}
   .tiles .tile .nm{order:0; background:var(--c); color:var(--onC); font-family:var(--hero); font-style:normal; font-weight:400;
     font-size:17px; line-height:1.1; letter-spacing:.04em; text-transform:uppercase; text-align:center; padding:7px 4px;}
-  .tiles .tile .cap{order:1; margin:10px 10px 0; height:96px; border-radius:8px; background:#04070F; border:2px solid #26304A;}
+  .tiles .tile .cap{order:1; margin:10px 10px 0; height:96px; border-radius:8px; border:2px solid #26304A;
+    background:radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--c) 30%, transparent), transparent 70%), #04070F;}
+  .tiles .tile:not(.mini) .cap svg{width:68px; height:68px; filter:drop-shadow(0 0 10px color-mix(in srgb, var(--c) 85%, transparent));}
   .tiles .tile .desc{order:2; margin:8px 10px 0; font-size:12px; line-height:1.4; color:var(--mut); min-height:34px;
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
   .tiles .tile .foot{order:3; margin:auto 10px 12px; padding-top:10px;}
@@ -852,6 +859,16 @@
     .tiles .tile.mini .nm{font-size:11.5px; padding:0;}
     .tiles .tile.mini .cap{height:auto; margin:0; position:static;}
   }
+  /* THE GAP UNDER THE BANNER. The first view keeps every game out from under the bottom banner
+     (the owner's rule, 2026-10-29), so a row of cabinets is pushed below it and leaves a band.
+     When the ad is there it covers the band. When it is not, the band says something. */
+  #puzzles{position:relative;}
+  .fl-gap{position:absolute; left:0; right:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:10px;
+    font-family:var(--px); font-size:10px; line-height:1.6; text-transform:uppercase; text-align:center; pointer-events:none;}
+  .fl-gap.on{display:flex;}
+  .fl-gap b{font-weight:400; color:#FFE14D; text-shadow:0 0 10px rgba(255,225,77,.9); animation:flBlink 1.2s steps(1) infinite;}
+  .fl-gap span{color:#3DF5FF; text-shadow:0 0 8px rgba(61,245,255,.8);}
+  @keyframes flBlink{50%{opacity:0;}}
   /* the back room */
   .tiles .tile.mini{grid-column:span 1; min-height:64px; border-radius:10px; background:#150C2B; box-shadow:none;
     align-items:center; justify-content:center; text-align:center; gap:6px; padding:6px 4px;}
@@ -956,6 +973,7 @@ window.GA_ID='G-L29P5MRWKE';
           <span class="zhint">Tap a game to play. Four are free every day.</span>
         </div>
 
+        <div class="fl-gap" id="flGap" aria-hidden="true"><b>Insert coin</b><span>More games below</span></div>
         <div class="tiles">
           <!-- The two headers are retitled and repositioned by paint(), because the
                grouping that helps depends on who is looking: cost for a visitor,
@@ -2200,6 +2218,20 @@ window.GA_ID='G-L29P5MRWKE';
   }
   function reset(){
     [].slice.call(document.querySelectorAll('[' + MARK + ']')).forEach(function(e){ e.style.marginTop = ''; e.removeAttribute(MARK); });
+    var g = document.getElementById('flGap'); if(g) g.classList.remove('on');
+  }
+  /* The floor's sign for the band the push leaves (see .fl-gap). It sits outside .tiles, so
+     showing it is not a change the watcher below reacts to. */
+  function band(above, below){
+    var g = document.getElementById('flGap'), host = document.getElementById('puzzles');
+    if(!g || !host) return;
+    var sy = scrollY, b = 0, t = Infinity;
+    above.els.forEach(function(e){ b = Math.max(b, e.getBoundingClientRect().bottom + sy); });
+    below.els.forEach(function(e){ t = Math.min(t, e.getBoundingClientRect().top + sy); });
+    if(!(t - b >= 70)) return;
+    var h0 = host.getBoundingClientRect().top + sy;
+    g.style.top = (b - h0) + 'px'; g.style.height = (t - b) + 'px';
+    g.classList.add('on');
   }
   function add(row, px){
     if(px <= 0) return;
@@ -2233,9 +2265,11 @@ window.GA_ID='G-L29P5MRWKE';
       /* a section's title goes with the games under it */
       while(k > 0 && rows[k - 1].sec) k--;
       if(k === 0 || (k === 1 && rows[0].sec)) return;
-      var room = top - 8 - rows[k - 1].b, per = room > 0 ? Math.min(40, Math.floor(room / k)) : 0;
+      /* on the floor the band carries a sign, so the rows above take only a little of the room */
+      var room = top - 8 - rows[k - 1].b, per = room > 0 ? Math.min(document.getElementById('flGap') ? 12 : 40, Math.floor(room / k)) : 0;
       for(i = 0; i < k; i++) add(rows[i], per);
       add(rows[k], bot - rows[k].t - per * k);
+      band(rows[k - 1], rows[k]);
     }catch(e){}
   }
   function soon(){ clearTimeout(timer); timer = setTimeout(function(){ if(scrollY < 10 || !document.body.classList.contains('rtg-sticky-on')) fit(); }, 120); }
