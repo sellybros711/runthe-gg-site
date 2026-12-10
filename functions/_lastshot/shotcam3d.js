@@ -195,9 +195,10 @@ export function createScene(THREE, canvas) {
   const CROWD = { n: 0, at: null, mesh: null, u: null };
   steps.push(() => {
     // one fan: a body and a head (the shader tells them apart by aPart)
-    // (40 triangles a fan: there are thousands of them)
-    const bodyG = new THREE.CylinderGeometry(0.66, 0.5, 1.5, 5).toNonIndexed(); bodyG.scale(1, 1, 0.62); bodyG.translate(0, 0.75, 0);
-    const headG = new THREE.SphereGeometry(0.36, 5, 3).toNonIndexed(); headG.translate(0, 1.9, 0);
+    // (18 triangles a fan: there are thousands of them, and a phone pays for each one;
+    // an open topped body is never seen from below, and a head is a rough ball from the floor)
+    const bodyG = new THREE.CylinderGeometry(0.66, 0.5, 1.5, 5, 1, true).toNonIndexed(); bodyG.scale(1, 1, 0.62); bodyG.translate(0, 0.75, 0);
+    const headG = new THREE.SphereGeometry(0.36, 4, 2).toNonIndexed(); headG.translate(0, 1.9, 0);
     const nb = bodyG.attributes.position.count, nh = headG.attributes.position.count;
     const pos = new Float32Array((nb + nh) * 3), part = new Float32Array(nb + nh);
     pos.set(bodyG.attributes.position.array, 0); pos.set(headG.attributes.position.array, nb * 3); part.fill(1, nb);
