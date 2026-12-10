@@ -304,6 +304,13 @@ const visibleText = (page) => page.evaluate(() => {
   return mt + '\n' + t.innerText + '\n' + ov;
 });
 
+// no page in soccer/ ships a merge's leftovers (one did, for ten minutes on a branch, 2026-12-10)
+{
+  const left = fs.readdirSync(path.join(ROOT, 'soccer')).filter(f => /\.(html|js|mjs|json|md|webmanifest)$/.test(f))
+    .filter(f => /^(<{7} |>{7} |={7}$)/m.test(fs.readFileSync(path.join(ROOT, 'soccer', f), 'utf8')));
+  ok(left.length === 0, 'no file in soccer/ holds merge conflict markers' + (left.length ? ': ' + left.join(', ') : ''));
+}
+
 // how-to-play.html is a static page: the season's numbers it quotes are the engine's
 {
   const how = fs.readFileSync(path.join(ROOT, 'soccer/how-to-play.html'), 'utf8');
