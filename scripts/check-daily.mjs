@@ -66,6 +66,7 @@ R.section('Today, the Crossword draws from its file and never asks for the pool'
   await ctx.close();
 }
 
+<<<<<<< ours
 R.section('A Vault day with a file is played from it (frozen, the owner 2026-12-10)');
 {
   const dir = path.join(ROOT, 'arcade', 'daily', 'crossword');
@@ -87,6 +88,8 @@ R.section('A Vault day with a file is played from it (frozen, the owner 2026-12-
   }
 }
 
+=======
+>>>>>>> theirs
 R.section('The files for today and ahead match');
 const DEAL = { crossword, sportegories };
 for (const game of Object.keys(DEAL)) {
