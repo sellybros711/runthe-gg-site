@@ -19,8 +19,10 @@
  *   - a guide has no pins at all, or a pin names a guide that does not exist;
  *   - a page is not what its source builds (scripts/guides/build-guides.mjs --check);
  *   - a guide is missing from the sitemap, or the sitemap names one that does not exist;
- *   - anything other than the home page links to /guides/ (the owner's rule, 2026-10-24:
- *     the guides are reached from the home page footer only, never from a game).
+ *   - anything other than the home page links to /guides/, except a game's How to play page
+ *     linking that game's own guides. The owner's rule of 2026-10-24 was the home page footer
+ *     only, never from a game. The owner's call of 2026-12-10 added the How to play pages,
+ *     which are static help pages, not game screens. A game screen still may not link here.
  *
  *   node scripts/guides/check-guides.mjs
  */
@@ -95,7 +97,8 @@ for (const [, u] of sitemap.matchAll(/<loc>(https:\/\/runthe\.gg\/guides\/[^<]*)
   if (!want.includes(u)) fail(`sitemap.xml lists ${u}, which is not a guide`);
 }
 
-// 4. reached from the home page footer only
+// 4. reached from the home page footer, and a How to play page may link its own game's guides
+const gameOf = new Map(guides.map((g) => [g.meta.slug, g.meta.game]));
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (['.git', 'node_modules', 'guides', 'scripts', 'supabase'].includes(e.name)) continue;
@@ -108,8 +111,12 @@ function walk(dir, out = []) {
 for (const f of walk(ROOT)) {
   const rel = path.relative(ROOT, f);
   if (rel === 'index.html') continue;
-  if (/href=["'][^"']*\/guides\//.test(fs.readFileSync(f, 'utf8'))) {
-    fail(`${rel} links to /guides/. The guides are reached from the home page footer only`);
+  const howTo = rel.match(/^([a-z]+)\/how-to-play\.html$/);
+  for (const [, href] of fs.readFileSync(f, 'utf8').matchAll(/href=["']([^"']*\/guides\/[^"']*)["']/g)) {
+    if (!howTo) { fail(`${rel} links to ${href}. Only the home page and a game's How to play page link the guides`); continue; }
+    const slug = (href.match(/^\/guides\/([a-z0-9-]+)$/) || [])[1];
+    if (!slug || !gameOf.has(slug)) fail(`${rel} links to ${href}, which is not a guide. Link /guides/<slug> with no .html`);
+    else if (gameOf.get(slug) !== howTo[1]) fail(`${rel} links to ${href}, a ${gameOf.get(slug)} guide. A How to play page links its own game's guides only`);
   }
 }
 
@@ -118,4 +125,4 @@ if (problems.length) {
   for (const p of problems) console.error('  ' + p);
   process.exit(1);
 }
-console.log(`guides ok: ${guides.length} guide(s), ${held} numbers held to the games, the sitemap and the footer rule`);
+console.log(`guides ok: ${guides.length} guide(s), ${held} numbers held to the games, the sitemap and the link rule`);

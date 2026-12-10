@@ -4,6 +4,7 @@ title: "Commissioner Mode: running the sport for a term"
 description: How Commissioner Mode in College Football works. What you rule on, who can fire you, how the sport grows and what a term really is.
 game: cfb
 play_url: /cfb/
+published: 2026-10-24
 ---
 
 In Commissioner Mode you don't coach a team. You run college football. You decide who's in which conference, how many teams play for the title, what a player is owed and where the money goes. Here's what you can change and what a term means.

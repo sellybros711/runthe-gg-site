@@ -4,6 +4,7 @@ title: Building a college roster with an NIL budget
 description: How to split the $11M NIL budget across six spots in Perfect Season College Football, when to re-spin, and what wins a 12-game season.
 game: cfb
 play_url: /cfb/
+published: 2026-10-24
 ---
 
 Perfect Season: College Football gives you six spins, six signings and one NIL budget. Then it plays a 12-game season with the team you built. This guide covers how to split the money and why.

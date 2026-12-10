@@ -103,6 +103,7 @@
 <meta name="twitter:image" content="https://runthe.gg/assets/runthepitch-og-image_1200x630.png?v=5" />
 <meta name="twitter:image:alt" content="RunThePitch World Cup Game, Spin. Pick. Conquer." />
 
+<link rel="preload" href="/soccer/fonts/barlow-condensed-900-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;700;900&display=swap" rel="stylesheet">
@@ -368,104 +369,6 @@
     text-transform:uppercase;padding:4px 8px;opacity:.92;text-decoration:underline;
     text-underline-offset:3px;-webkit-tap-highlight-color:transparent;}
   .roster-link:hover,.roster-link:active{opacity:1;}
-
-  /* ===== redesigned landing: one primary CTA + demoted secondary links ===== */
-  .home-primary{position:relative;z-index:2;width:100%;max-width:460px;margin:2px auto 0;
-    flex-direction:column;gap:2px;line-height:1.05;}
-  .home-primary .btn-label{font-size:20px;letter-spacing:.5px;white-space:nowrap;}
-  .home-primary .btn-sub{font-weight:400;font-size:9px;letter-spacing:.3px;
-    text-transform:uppercase;opacity:.92;white-space:nowrap;}
-  .home-secondary{position:relative;z-index:2;display:flex;flex-wrap:wrap;justify-content:center;
-    align-items:stretch;gap:10px;max-width:440px;margin:14px auto 0;}
-  /* secondary buttons: outlined/ghost pills, clearly buttons, but quieter than
-     the solid primary CTA above them */
-  .home-2nd{cursor:pointer;color:#F5C518;font-family:inherit;font-weight:800;font-size:13px;
-    letter-spacing:.5px;text-transform:uppercase;white-space:nowrap;min-width:190px;
-    display:inline-flex;align-items:center;justify-content:center;gap:8px;
-    background:rgba(7,11,26,.55);border:2px solid rgba(244,180,19,.6);border-radius:12px;
-    padding:12px 22px;box-shadow:0 3px 10px rgba(0,0,0,.35);
-    -webkit-tap-highlight-color:transparent;transition:transform .1s ease,background .15s ease,border-color .15s ease;}
-  .home-2nd:hover{background:rgba(7,11,26,.72);border-color:rgba(244,180,19,.85);}
-  .home-2nd:active{transform:translateY(1px);}
-  .home-2nd .tl-ico{height:15px;width:auto;flex:0 0 auto;}
-  /* How to Play, centred just above the primary CTA */
-  .home-howto-top{position:relative;z-index:2;display:flex;justify-content:center;margin:0 0 10px;}
-
-  /* ===== Play Online: promoted to a main home-screen feature =====
-     Deliberately teal, not red (Solo) or gold-bordered (Daily) — the same
-     accent used throughout the Online screens themselves, so the colour
-     alone tells you "this is the online stuff" before you even read it. */
-  .online-home-block{position:relative;z-index:2;width:100%;max-width:460px;margin:14px auto 0;}
-  .online-home-label{display:flex;align-items:center;justify-content:center;gap:7px;
-    color:#5FE8D2;font-weight:900;font-size:11.5px;letter-spacing:1.5px;text-transform:uppercase;
-    margin-bottom:8px;text-shadow:0 1px 3px rgba(0,0,0,.4);}
-  .online-home-dot{width:7px;height:7px;border-radius:50%;background:#3ce8b8;
-    box-shadow:0 0 0 0 rgba(60,232,184,.6);animation:onlineDotPulse 2s ease-out infinite;}
-  @keyframes onlineDotPulse{
-    0%{box-shadow:0 0 0 0 rgba(60,232,184,.55);}
-    70%{box-shadow:0 0 0 7px rgba(60,232,184,0);}
-    100%{box-shadow:0 0 0 0 rgba(60,232,184,0);}
-  }
-  .online-home-badge{background:#3ce8b8;color:#06251e;font-size:9px;font-weight:900;
-    letter-spacing:.5px;border-radius:7px;padding:2px 7px;}
-  .online-home-row{display:flex;gap:8px;}
-  .online-home-btn{flex:1 1 0;background:rgba(6,20,26,.72);color:#fff;
-    border:2px solid var(--teal);flex-direction:column;gap:2px;line-height:1.15;
-    padding:12px 8px;box-shadow:0 6px 16px rgba(0,0,0,.35);}
-  .online-home-btn .btn-label{font-size:15px;letter-spacing:.3px;white-space:nowrap;color:#fff;}
-  .online-home-btn .btn-sub{font-weight:400;font-size:8.5px;letter-spacing:.2px;
-    text-transform:uppercase;opacity:.92;white-space:nowrap;color:#bdf3ea;}
-  .online-home-btn:hover{filter:brightness(1.12);}
-  @media (max-width:360px){ .online-home-row{flex-direction:column;} }
-
-  /* micro-demo: two looping scenes (draft → simulate) + a varying caption */
-  .home-demo{position:relative;z-index:2;margin:15px auto 17px;max-width:340px;
-    display:flex;flex-direction:column;align-items:center;gap:9px;perspective:600px;}
-  .hd-scene{display:flex;flex-direction:column;align-items:center;justify-content:center;
-    gap:8px;min-height:96px;}
-  .hd-scene[hidden]{display:none;}
-  /* scene 1: draft */
-  .hd-stage{display:flex;align-items:center;justify-content:center;gap:10px;}
-  .hd-chip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
-    width:84px;height:72px;border-radius:12px;background:rgba(7,11,26,.62);
-    border:2px solid rgba(244,180,19,.45);box-shadow:0 4px 12px rgba(0,0,0,.4);}
-  .hd-chip.spinning{border-color:rgba(244,180,19,.85);}
-  .hd-flag .flag-ico{width:32px;height:21px;border-radius:4px;}
-  .hd-yr{font-family:'Anton',Impact,sans-serif;font-size:16px;color:#FCEFA8;letter-spacing:1px;}
-  .hd-arrow{color:#F5C518;font-size:28px;font-weight:900;line-height:1;opacity:.75;}
-  .hd-card{width:100px;height:72px;border-radius:12px;background:rgba(7,11,26,.62);
-    border:2px solid rgba(244,180,19,.45);box-shadow:0 4px 12px rgba(0,0,0,.4);
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-    transform:rotateY(90deg);opacity:0;transform-origin:left center;
-    transition:transform .45s cubic-bezier(.2,.7,.2,1),opacity .3s;}
-  .hd-card.flipped{transform:rotateY(0);opacity:1;}
-  .hd-pos{font-size:9px;font-weight:900;letter-spacing:.8px;color:#FCEFA8;
-    background:rgba(244,180,19,.16);border:1px solid rgba(244,180,19,.5);
-    padding:1px 7px;border-radius:6px;}
-  .hd-name{font-family:'Anton',Impact,sans-serif;font-size:16px;color:#FCEFA8;line-height:1.05;}
-  .hd-ovr{font-family:'Anton',Impact,sans-serif;font-size:12px;color:#2FD673;letter-spacing:.5px;
-    background:rgba(7,11,26,.55);padding:1px 8px;border-radius:6px;}
-  /* scene 2: simulate */
-  .hd-match{display:flex;align-items:center;justify-content:center;gap:12px;
-    background:rgba(7,11,26,.62);border:2px solid rgba(244,180,19,.45);border-radius:12px;
-    padding:10px 16px;box-shadow:0 4px 12px rgba(0,0,0,.4);}
-  .hd-side{display:flex;align-items:center;gap:5px;font-family:'Anton',Impact,sans-serif;
-    font-size:15px;color:#FCEFA8;letter-spacing:.5px;}
-  .hd-side.hd-you{color:#fff;}
-  .hd-match .hd-flag .flag-ico{width:26px;height:17px;}
-  .hd-score{font-family:'Anton',Impact,sans-serif;font-size:23px;color:#fff;
-    min-width:56px;text-align:center;transition:color .2s;}
-  .hd-score.ticking{color:#FCEFA8;}
-  .hd-result{font-weight:900;font-size:12px;letter-spacing:.6px;text-transform:uppercase;
-    color:#2FD673;background:rgba(7,11,26,.55);padding:4px 11px;border-radius:8px;
-    opacity:0;transform:translateY(4px);transition:opacity .3s,transform .3s;}
-  .hd-result.show{opacity:1;transform:none;}
-  .hd-result.champ{color:#F5C518;}
-  /* caption */
-  .hd-cap{font-weight:800;font-size:13px;letter-spacing:.3px;color:#F4ECDA;min-height:17px;
-    text-shadow:0 1px 3px rgba(0,0,0,.85);opacity:0;transition:opacity .18s;}
-  .hd-cap.show{opacity:1;}
-  @media (prefers-reduced-motion:reduce){ .hd-card{transition:opacity .2s;} }
 
   /* roster-updates popup (reuses the lineup overlay shell) */
   .roster-sub{font-weight:600;font-size:12px;color:var(--muted);margin-top:4px;text-align:center;}
@@ -741,131 +644,6 @@
   /* gold top-accent stripe framing the card */
   .hero::before{content:"";position:absolute;top:0;left:0;right:0;height:6px;z-index:5;
     background:linear-gradient(90deg,#9C6C18,#F4B413 32%,#FCEFA8 50%,#F4B413 68%,#9C6C18);}
-  /* stadium scene fills the hero; a dark veil deepens contrast for bright text */
-  .hero .stadium{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
-  /* ---- day / night stadium: light mode = daytime pitch, dark mode = night ----
-     CSS beats the SVG's hardcoded (night) presentation attributes, so DAY is
-     applied by default and NIGHT is restored under html.dark. ---- */
-  .hero .stadium .sky-a{stop-color:#3f86cc;}   /* day sky */
-  .hero .stadium .sky-b{stop-color:#6aabde;}
-  .hero .stadium .sky-c{stop-color:#a9d6f2;}
-  .hero .stadium .pitch-a{stop-color:#1aa051;} /* brighter day turf */
-  .hero .stadium .pitch-b{stop-color:#128440;}
-  .hero .stadium .stripes{fill:#0f9048;}
-  .hero .stadium .fl-pole{fill:#8496b0;}       /* silver stanchions by day */
-  .hero .stadium .fl-head{fill:#a6b4c8;}
-  .hero .stadium .day-cloud{opacity:.92;}      /* clouds by day (behind the towers) */
-  .hero .stadium .stars{opacity:0;}            /* no stars by day */
-  .hero .stadium .flood{display:none;}         /* floodlight glow + lamps off by day */
-  .hero .stadium .mark-neon{opacity:0;}        /* no neon glow on the lines */
-  .hero .stadium .horizon-glow{opacity:0;}
-  .hero .stadium .horizon-line{opacity:0;}
-  /* side stands — DAY: sunlit concrete + light crowd */
-  .hero .stadium .stand-base{fill:#8a97ab;}
-  .hero .stadium .stand-row{fill:#727f93;}
-  .hero .stadium .stand-c1{fill:#eef2f7;}
-  .hero .stadium .stand-c2{fill:#d4dbe4;}
-  .hero .stadium .stand-edge{stroke:#f0f4f9;stroke-width:.5;opacity:.5;}
-  /* NIGHT — restore the original arcade-neon night scene in dark mode */
-  html.dark .hero .stadium .sky-a{stop-color:#070d22;}
-  html.dark .hero .stadium .sky-b{stop-color:#122253;}
-  html.dark .hero .stadium .sky-c{stop-color:#1c3a7e;}
-  html.dark .hero .stadium .pitch-a{stop-color:#0c6e38;}
-  html.dark .hero .stadium .pitch-b{stop-color:#0a4f2a;}
-  html.dark .hero .stadium .stripes{fill:#0a5a2e;}
-  html.dark .hero .stadium .fl-pole{fill:#22335f;}
-  html.dark .hero .stadium .fl-head{fill:#16213f;}
-  html.dark .hero .stadium .day-cloud{display:none;}
-  html.dark .hero .stadium .stars{opacity:.9;}
-  html.dark .hero .stadium .flood{display:inline;}
-  html.dark .hero .stadium .mark-neon{opacity:.5;}
-  html.dark .hero .stadium .horizon-glow{opacity:1;}
-  html.dark .hero .stadium .horizon-line{opacity:.55;}
-  /* side stands — NIGHT: dark tiers with a dim, floodlit crowd */
-  html.dark .hero .stadium .stand-base{fill:#1a2942;}
-  html.dark .hero .stadium .stand-row{fill:#111e33;}
-  html.dark .hero .stadium .stand-c1{fill:#4a5c82;}
-  html.dark .hero .stadium .stand-c2{fill:#33436a;}
-  html.dark .hero .stadium .stand-edge{stroke:#9af7c8;stroke-width:.45;opacity:.4;}
-  /* ---- daytime blimp overlay — positioned in the hero's sky band so it's always
-     visible no matter how the stadium SVG is cropped. Flies nose-first (right→
-     left). Clouds live in the stadium SVG so the light stands sit in front. ---- */
-  .hero .sky-day{position:absolute;left:0;right:0;top:0;height:100%;z-index:1;
-    pointer-events:none;overflow:hidden;}
-  html.dark .hero .sky-day{display:none;}      /* night has its own sky */
-  .hero .sd-blimp{position:absolute;top:12%;left:110%;width:clamp(76px,13vw,150px);height:auto;
-    filter:drop-shadow(0 4px 7px rgba(30,50,80,.28));animation:sdBlimp 42s linear infinite;}
-  @keyframes sdBlimp{0%{left:110%;}100%{left:-18%;}}
-  @media (prefers-reduced-motion:reduce){
-    .hero .sd-blimp{animation:none;left:52%;}
-  }
-  /* DAY veil — lighter up top so the sky, sun and blimp read bright; still darkens
-     the lower pitch for button/text contrast. Night restores the deep veil below. */
-  .hero .veil{position:absolute;inset:0;pointer-events:none;
-    background:
-      /* soft reading scrim behind the headline/tagline so cream text stays legible
-         over bright sky + clouds, without darkening the sun/blimp/corners */
-      radial-gradient(72% 34% at 50% 45%, rgba(6,15,32,.52) 0%, rgba(6,15,32,.28) 46%, rgba(6,15,32,0) 74%),
-      radial-gradient(120% 72% at 50% 44%, rgba(10,22,44,0) 0%, rgba(10,22,44,.08) 66%, rgba(6,14,30,.26) 100%),
-      linear-gradient(180deg,
-        rgba(10,22,44,.16) 0%,
-        rgba(10,22,44,.02) 24%,
-        rgba(10,22,44,.02) 58%,
-        rgba(4,10,24,.34) 100%);}
-  html.dark .hero .veil{
-    background:
-      radial-gradient(120% 72% at 50% 40%, rgba(8,10,26,0) 0%, rgba(8,10,26,.24) 66%, rgba(5,7,18,.5) 100%),
-      linear-gradient(180deg,
-        rgba(8,10,26,.55) 0%,
-        rgba(8,10,26,.10) 26%,
-        rgba(8,10,26,.10) 60%,
-        rgba(4,4,14,.42) 100%);}
-  /* CRT scanlines for an arcade-cabinet feel */
-  .hero .crt{position:absolute;inset:0;pointer-events:none;z-index:4;opacity:.5;
-    background:repeating-linear-gradient(rgba(0,0,0,.16) 0 1px, rgba(0,0,0,0) 1px 3px);}
-  .hero .ball{position:relative;display:inline-block;animation:trophyFloat 3.4s ease-in-out infinite;
-    filter:drop-shadow(0 9px 11px rgba(0,0,0,.5));}
-  /* gold halo glow behind the trophy */
-  .hero .ball::before{content:"";position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);
-    width:168px;height:168px;border-radius:50%;z-index:-1;pointer-events:none;
-    background:radial-gradient(circle,rgba(244,180,19,.6) 0%,rgba(244,180,19,.24) 38%,rgba(244,180,19,0) 70%);
-    animation:haloPulse 3.4s ease-in-out infinite;}
-  @keyframes haloPulse{
-    0%,100%{opacity:.65;transform:translate(-50%,-50%) scale(.94);}
-    50%{opacity:1;transform:translate(-50%,-50%) scale(1.08);}
-  }
-  @keyframes trophyFloat{
-    0%,100%{transform:translateY(0) rotate(-3.5deg);}
-    50%{transform:translateY(-7px) rotate(3.5deg);}
-  }
-  /* stadium floodlights flicker every few seconds */
-  .hero .flood{animation:floodFlicker 7s ease-in-out infinite;}
-  .hero .flood.alt{animation-duration:5.5s;animation-delay:1.4s;}
-  @keyframes floodFlicker{
-    0%,100%{opacity:1;}
-    48%{opacity:1;} 49%{opacity:.82;} 50%{opacity:.94;} 51%{opacity:.85;} 52%{opacity:1;}
-    78%{opacity:1;} 79%{opacity:.88;} 80%{opacity:1;}
-  }
-  @media (prefers-reduced-motion:reduce){ .hero .flood{animation:none;} }
-  .trophy-svg{width:76px;height:110px;display:inline-block;}
-  /* travelling highlight that glints across the cup */
-  .trophy-glint{animation:trophyGlint 3.4s ease-in-out infinite;}
-  @keyframes trophyGlint{
-    0%,100%{opacity:.0;}
-    45%{opacity:.0;}
-    60%{opacity:.85;}
-    75%{opacity:.0;}
-  }
-  .hero h1{position:relative;color:#FDF6E3;font-size:clamp(29px,8vw,42px);
-    margin:13px 0 5px;line-height:1;white-space:nowrap;letter-spacing:.5px;
-    text-shadow:0 2px 3px rgba(3,10,26,.62), 0 0 12px rgba(3,10,26,.55), 0 0 22px rgba(244,180,19,.36);}
-  /* one-line tagline under the headline */
-  .hero-sub{position:relative;z-index:2;color:#EAE1CC;font-weight:600;font-size:13.5px;
-    line-height:1.4;letter-spacing:.2px;margin:6px auto 0;max-width:360px;
-    text-shadow:0 1px 2px rgba(3,10,26,.95), 0 0 6px rgba(3,10,26,.9), 0 0 14px rgba(3,10,26,.6);}
-  .hero p{position:relative;color:#EAE1CC;font-weight:600;font-size:14.5px;
-    line-height:1.45;letter-spacing:.2px;margin:5px auto 18px;max-width:440px;
-    text-shadow:0 1px 2px rgba(3,10,26,.95), 0 0 6px rgba(3,10,26,.9), 0 0 14px rgba(3,10,26,.6);}
   .rules{position:relative;z-index:2;text-align:left;margin:0 auto 17px;max-width:340px;display:grid;gap:12px;
     background:rgba(7,11,26,.58);border:1.5px solid rgba(244,180,19,.25);border-radius:14px;
     padding:14px 15px;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
@@ -876,40 +654,14 @@
     background:linear-gradient(180deg,#FCEFA8,#F4B413);color:var(--ink);
     display:grid;place-items:center;font-weight:900;font-size:15px;
     border:none;box-shadow:0 3px 8px rgba(0,0,0,.4);}
-  /* flag cards, scrollable row with subtle labels underneath */
-  /* marquee lanes scrolling in opposite directions (one above trophy, one below button) */
-  .flag-marquee{position:relative;z-index:2;display:flex;overflow:hidden;padding:2px 0;
-    -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%);
-            mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%);}
-  .flag-marquee.top{margin:0 -22px 10px;}
   /* EVERY BANNER SCREEN MAKES ROOM FOR THE BOTTOM BANNER (the owner, 2026-10-29: the banner may never sit
      over a main control on the first view). pitchClear() measures, and only where a control would sit
      under the banner does anything give: first the masthead's blurb and logo and, on the start screen,
-     the flag strip, the demo scoreline and the trophy's size (pitch-tight), then the start screen's
-     subtitle and trophy (pitch-tighter). A block that would still sit under the banner moves below the
+     each side's copy (pitch-tight), then the tags and the size of the centre circle (pitch-tighter).
+     A block that would still sit under the banner moves below the
      fold whole. Screens with room keep everything. The footer scrolls under it like any long page. */
   body.pitch-tight .acct-bar .fa-lock{display:none}
   body.pitch-tight .masthead .logo-badge img{height:48px}
-  body.pitch-tight #screen-start .flag-marquee.top,
-  body.pitch-tight #screen-start .home-demo{display:none}
-  body.pitch-tight #screen-start .trophy-svg{width:42px;height:60px}
-  body.pitch-tighter #screen-start .hero-sub,
-  body.pitch-tighter #screen-start .ball{display:none}
-  .flag-marquee.bottom{margin:14px -22px 0;}
-  .flag-lane{display:flex;gap:12px;width:max-content;flex:0 0 auto;will-change:transform;}
-  .flag-lane.left{animation:flagScrollLeft linear infinite;}
-  .flag-lane.right{animation:flagScrollRight linear infinite;}
-  @keyframes flagScrollLeft{from{transform:translateX(0);}to{transform:translateX(-50%);}}
-  @keyframes flagScrollRight{from{transform:translateX(-50%);}to{transform:translateX(0);}}
-  @media (prefers-reduced-motion:reduce){
-    .flag-lane.left,.flag-lane.right{animation:none;}
-  }
-  .flag-card{flex:0 0 auto;display:flex;align-items:center;}
-  .flag-card .flag-ico{width:51px;height:34px;border-radius:9px;
-    border:2px solid rgba(255,255,255,.85);box-shadow:0 3px 8px rgba(0,0,0,.5);}
-  /* keep the Kick Off button above the stadium veil overlay */
-  #btn-start{position:relative;z-index:2;}
-
   /* ---------- flag icons (flat designed chips, no emoji) ---------- */
   .flag-ico{display:inline-block;width:1.55em;height:1.04em;border-radius:3px;
     background-size:cover;background-position:center;background-repeat:no-repeat;background-color:#e9e4d8;
@@ -930,27 +682,128 @@
   .reel-item .reel-club{font-family:Anton,sans-serif;font-size:30px;line-height:1.02;letter-spacing:.5px;text-transform:uppercase;
     text-align:center;padding:0 10px;color:var(--ink);overflow-wrap:anywhere;}
   .pcard .club-wcs{font-size:11px;font-weight:700;opacity:.8;margin:2px 0 4px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  /* Front screen A: two sides on one screen. Club in maroon and wider, World Cup in teal. */
-  .sides{position:relative;z-index:2;width:100%;max-width:460px;margin:2px auto 0;}
-  .sides:not(.two) .side-club,.sides:not(.two) .side-kicker,.sides:not(.two) .side-name{display:none;}
-  .sides.two{display:grid;grid-template-columns:1.25fr 1fr;gap:8px;margin-top:4px;text-align:left;}
-  .sides.two .side{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;min-width:0;min-height:176px;padding:28px 10px 10px;border-radius:14px;color:#fff;overflow:hidden;box-shadow:var(--shadow-sm);}
-  .sides.two .side-club{background:radial-gradient(120% 90% at 20% 0%,#B23A5E 0%,#8A1538 45%,#3d0a1c 100%);border:2px solid var(--gold);}
-  .sides.two .side-wc{background:radial-gradient(120% 90% at 80% 0%,#1FA886 0%,#0f6f57 45%,#07362b 100%);border:2px solid rgba(255,255,255,.28);}
-  .side-tag{position:absolute;top:8px;left:8px;background:var(--gold);color:#1a1205;font-weight:900;font-size:9px;letter-spacing:1px;text-transform:uppercase;padding:3px 7px;border-radius:5px;}
-  .side-kicker{font-weight:800;font-size:9.5px;letter-spacing:.8px;text-transform:uppercase;line-height:1.3;opacity:.92;}
-  .side-club .side-kicker{color:#FFC9D6;} .side-wc .side-kicker{color:#B9F5E3;}
-  .side-name{font-family:'Anton',Impact,sans-serif;font-weight:400;font-size:30px;line-height:.98;letter-spacing:.5px;text-transform:uppercase;color:#F7EBD0;}
-  .side-wc .side-name{font-size:25px;}
-  .side-chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:2px;}
-  .side-chips span{font-weight:800;font-size:8.5px;letter-spacing:.6px;text-transform:uppercase;padding:3px 6px;border-radius:5px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.22);white-space:nowrap;}
-  .side-play{width:100%;flex-direction:column;gap:2px;line-height:1.05;padding:10px 6px 9px;margin-top:3px;}
-  .side-play .btn-label{font-size:20px;letter-spacing:.5px;white-space:nowrap;}
-  .side-play .btn-sub{font-weight:700;font-size:9px;letter-spacing:.4px;text-transform:uppercase;opacity:.95;white-space:nowrap;}
-  #btn-club.side-play{background:var(--red);color:#fff;}
-  #btn-start.side-play{background:var(--gold);color:#1a1205;}
-  .sides.two .side-club{padding-top:36px;}
-  @media (max-width:359px){ .sides.two{gap:6px;} .sides.two .side{padding:26px 8px 8px;} .side-name{font-size:26px;} .side-wc .side-name{font-size:21px;} .side-play .btn-label{font-size:17px;} }
+  /* The front screen's faces are served from /soccer/fonts/ (latin only), so the wordmark never
+     falls back to a wider face and pushes a headline into the centre circle. */
+  @font-face{font-family:'Barlow Condensed';font-style:italic;font-weight:900;font-display:swap;src:url(/soccer/fonts/barlow-condensed-900-italic.woff2) format('woff2');}
+  @font-face{font-family:'Barlow Condensed';font-style:italic;font-weight:800;font-display:swap;src:url(/soccer/fonts/barlow-condensed-800-italic.woff2) format('woff2');}
+  @font-face{font-family:'Silkscreen';font-style:normal;font-weight:400;font-display:swap;src:url(/soccer/fonts/silkscreen-400.woff2) format('woff2');}
+  /* ===== THE FRONT SCREEN: PICK YOUR HALF (the owner's pick, 2026-12-10) =====
+     The pitch from above. One layout rule set: a single side (no .two) is always the upright pitch
+     with the centre circle at the top; two sides stack on a phone and sit left and right from 900px. */
+  .hero.ko{padding:0;text-align:left;background:#0A0F1C;color:#F6F3EA;border-radius:0 0 18px 18px;}
+  .hero.ko::before{display:none;}
+  .ko-pitch{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:1fr;width:100%;}
+  .ko-pitch .side{position:relative;display:flex;flex-direction:column;gap:9px;min-width:0;padding:26px 26px 28px;}
+  .ko-pitch .side-club{background:repeating-linear-gradient(180deg,#8E1538 0 54px,#7B1030 54px 108px);align-items:flex-start;}
+  .ko-pitch .side-wc{background:repeating-linear-gradient(180deg,#0B6C59 0 54px,#0E7C66 54px 108px);align-items:flex-end;text-align:right;}
+  .ko-pitch .side-tag{font-family:'Silkscreen',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#0A0F1C;padding:4px 9px;transform:skewX(-8deg);}
+  .side-club .side-tag{background:#FF4D7E;} .side-wc .side-tag{background:#5CF2C4;}
+  .ko-pitch .side-name{font-family:'Barlow Condensed','Anton',Impact,sans-serif;font-style:italic;font-weight:900;font-size:clamp(54px,17.5vw,72px);line-height:.82;letter-spacing:-1px;text-transform:uppercase;color:#F6F3EA;white-space:nowrap;}
+  .ko-pitch .side-name br{display:none;}
+  .side-club .side-name{text-shadow:4px 4px 0 #4C0A1E;} .side-wc .side-name{text-shadow:4px 4px 0 #063D32;}
+  .ko-pitch .side-kicker{margin:0;max-width:400px;font-weight:600;font-size:14px;line-height:1.3;}
+  .side-club .side-kicker{color:#FFDCE5;} .side-wc .side-kicker{color:#D6FFF2;}
+  .ko-play{align-self:stretch;margin:4px 6px 0 0;min-height:48px;padding:11px 14px;border:0;border-radius:0;cursor:pointer;background:#F6F3EA;
+    font-family:'Barlow Condensed','Anton',Impact,sans-serif;font-style:italic;font-weight:900;font-size:24px;letter-spacing:1px;text-transform:uppercase;text-align:center;
+    transform:skewX(-6deg);transition:transform .1s ease,box-shadow .1s ease;-webkit-tap-highlight-color:transparent;}
+  .ko-play:not(:disabled) .btn-label::after{content:" \25B8";}
+  .ko-play:disabled{opacity:.7;cursor:default;}
+  .ko-play:not(:disabled):active{transform:skewX(-6deg) translate(3px,3px);}
+  #btn-club.ko-play{color:#8E1538;box-shadow:5px 5px 0 #FF4D7E;} #btn-club.ko-play:not(:disabled):active{box-shadow:2px 2px 0 #FF4D7E;}
+  #btn-start.ko-play{color:#0B6C59;box-shadow:5px 5px 0 #5CF2C4;} #btn-start.ko-play:not(:disabled):active{box-shadow:2px 2px 0 #5CF2C4;}
+  .ko-play:focus-visible,.ko-daily:focus-visible,.ko-tile:focus-visible,.ko-board-link:focus-visible{outline:3px solid #FFC82E;outline-offset:3px;}
+  /* the chalk: touchline, halfway line, the two penalty boxes (wide screens), the centre circle */
+  .ko-chalk{position:absolute;pointer-events:none;}
+  .ko-touch{inset:10px;border:2px solid rgba(246,243,234,.5);}
+  .ko-mid{left:10px;right:10px;top:50%;height:2px;margin-top:-1px;background:rgba(246,243,234,.5);}
+  .ko-box{display:none;}
+  .ko-mark{position:absolute;left:50%;top:50%;width:128px;height:128px;margin:-64px 0 0 -64px;box-sizing:border-box;border-radius:50%;
+    background:#0A0F1C;border:2px solid #F6F3EA;box-shadow:0 0 0 6px rgba(10,15,28,.35),0 12px 28px rgba(0,0,0,.45);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-family:'Barlow Condensed','Anton',Impact,sans-serif;font-style:italic;font-weight:900;font-size:34px;line-height:.8;letter-spacing:0;text-transform:uppercase;color:#F6F3EA;white-space:nowrap;text-shadow:none;}
+  .ko-mark .ko-the{font-weight:800;font-size:.44em;line-height:1.1;letter-spacing:4px;color:#FFC82E;}
+  .ko-mark small{display:none;font-family:'Silkscreen',monospace;font-style:normal;font-weight:400;font-size:11px;line-height:1;letter-spacing:2px;color:#8D97B3;margin-top:12px;}
+  /* two sides on a phone: club on top, World Cup below, the circle on the halfway line */
+  .ko-pitch.two .side-club{justify-content:flex-start;padding-bottom:82px;}
+  .ko-pitch.two .side-wc{justify-content:flex-end;padding-top:82px;}
+  /* one side: the whole pitch is the World Cup, the circle sits at the top */
+  .ko-pitch:not(.two) .side-club,.ko-pitch:not(.two) .side-tag{display:none;}
+  .ko-pitch:not(.two) .side-wc{align-items:center;text-align:center;padding:182px 26px 34px;}
+  .ko-pitch:not(.two) .ko-play{align-self:center;width:100%;max-width:420px;margin-right:0;}
+  .ko-pitch:not(.two) .ko-mark{top:28px;margin-top:0;}
+  .ko-pitch:not(.two) .ko-mid{top:92px;}
+  /* the scoreboard */
+  .ko-daily,.ko-tiles,.ko-board-link{position:relative;background:#05080F;}
+  .ko-daily,.ko-tile,.ko-board-link{font-family:inherit;color:#F6F3EA;border:0;border-radius:0;margin:0;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent;}
+  .ko-tile{background:none;}
+  .ko-daily .btn-label,.ko-tile .btn-label{display:block;font-family:'Barlow Condensed','Anton',Impact,sans-serif;font-style:italic;font-weight:800;font-size:clamp(19px,5.6vw,22px);line-height:.95;text-transform:uppercase;white-space:nowrap;}
+  .ko-led{display:block;font-family:'Silkscreen',monospace;font-size:10px;line-height:1.2;letter-spacing:1px;text-transform:uppercase;color:#8D97B3;}
+  .ko-daily{display:flex;align-items:center;gap:10px;width:100%;padding:12px 16px;border-top:3px solid #FFC82E;}
+  .ko-daily-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px;}
+  .ko-daily .ko-led{color:#FFC82E;}
+  .ko-daily .ko-led i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#FFC82E;margin-right:6px;animation:koLive 2s ease-in-out infinite;}
+  @keyframes koLive{0%,100%{opacity:1}50%{opacity:.25}}
+  @media (prefers-reduced-motion:reduce){ .ko-daily .ko-led i{animation:none;} }
+  .ko-daily .btn-label{font-weight:900;font-size:clamp(22px,7.2vw,28px);line-height:.9;}
+  .ko-daily .btn-sub{font-weight:600;font-size:12px;line-height:1.25;color:#8D97B3;}
+  .ko-go{flex:0 0 auto;margin-right:4px;padding:11px 16px;background:#FFC82E;color:#0A0F1C;transform:skewX(-8deg);white-space:nowrap;
+    font-family:'Barlow Condensed','Anton',Impact,sans-serif;font-style:italic;font-weight:900;font-size:clamp(17px,5.1vw,20px);letter-spacing:1px;text-transform:uppercase;}
+  .ko-go::after{content:" \25B8";}
+  .ko-tiles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+  .ko-tile{display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0;min-height:62px;padding:12px 16px;border-top:2px solid #1B2438;}
+  .ko-tile:nth-child(odd){border-right:2px solid #1B2438;}
+  .ko-tile:disabled{opacity:.55;cursor:default;}
+  .ko-tile:not(:disabled):hover .btn-label,.ko-daily:hover .btn-label{color:#FFC82E;}
+  .ko-board-link{display:block;width:100%;text-align:center;padding:13px 10px 15px;border-top:2px solid #1B2438;font-weight:700;font-size:12.5px;color:#8D97B3;}
+  .ko-board-link:hover{color:#F6F3EA;}
+  /* the front screen carries its own wordmark, so the masthead steps aside on it */
+  .app:has(#screen-start.active) .masthead{display:none;}
+  @media (max-width:374px){ .ko-pitch .side{padding-left:20px;padding-right:20px;} .ko-play{font-size:21px;} .ko-go{padding:10px 12px;} .ko-daily,.ko-tile{padding-left:12px;padding-right:12px;} }
+  @media (min-width:900px){
+    .ko-pitch .side{gap:16px;}
+    .ko-pitch .side-tag{font-size:13px;letter-spacing:2px;padding:6px 12px;}
+    .ko-pitch .side-kicker{font-size:19px;line-height:1.35;}
+    .ko-play{align-self:auto;font-size:clamp(22px,2.1vw,30px);padding:14px clamp(18px,2.4vw,34px);margin:8px 0 0;white-space:nowrap;transform:skewX(-8deg);}
+    .ko-play:not(:disabled):hover{transform:skewX(-8deg) translate(-2px,-2px);}
+    .ko-play:not(:disabled):active{transform:skewX(-8deg) translate(3px,3px);}
+    #btn-club.ko-play{box-shadow:6px 6px 0 #FF4D7E;} #btn-start.ko-play{box-shadow:6px 6px 0 #5CF2C4;}
+    .ko-touch{inset:20px;border-width:3px;} .ko-mid{height:3px;}
+    .ko-mark small{display:block;}
+    .ko-pitch.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:clamp(420px,calc(100vh - 372px),600px);}
+    .ko-pitch.two .side{justify-content:center;}
+    .ko-pitch.two .side-club{background:repeating-linear-gradient(90deg,#8E1538 0 96px,#7B1030 96px 192px);padding:56px clamp(130px,13vw,190px) 56px clamp(48px,6vw,96px);}
+    .ko-pitch.two .side-wc{background:repeating-linear-gradient(90deg,#0B6C59 0 96px,#0E7C66 96px 192px);padding:56px clamp(48px,6vw,96px) 56px clamp(130px,13vw,190px);}
+    .ko-pitch.two .side-name{font-size:clamp(88px,10.2vw,150px);letter-spacing:-2px;}
+    .ko-pitch.two .side-name br{display:inline;}
+    .ko-pitch.two .side-club .side-name{text-shadow:6px 6px 0 #4C0A1E;} .ko-pitch.two .side-wc .side-name{text-shadow:6px 6px 0 #063D32;}
+    .ko-pitch.two .ko-mid{left:50%;right:auto;top:20px;bottom:20px;width:3px;height:auto;margin:0 0 0 -1.5px;}
+    .ko-pitch.two .ko-box{display:block;top:50%;width:46px;height:250px;margin-top:-125px;border:3px solid rgba(246,243,234,.4);}
+    .ko-pitch.two .ko-box-a{left:20px;border-left:0;} .ko-pitch.two .ko-box-b{right:20px;border-right:0;}
+    .ko-pitch.two .ko-mark{width:clamp(220px,21vw,300px);height:clamp(220px,21vw,300px);margin:0;transform:translate(-50%,-50%);border-width:3px;font-size:clamp(56px,5.3vw,76px);box-shadow:0 0 0 10px rgba(10,15,28,.35),0 24px 60px rgba(0,0,0,.45);}
+    .ko-pitch:not(.two) .side-wc{padding:246px 40px 44px;}
+    .ko-pitch:not(.two) .side-name{font-size:112px;letter-spacing:-2px;text-shadow:6px 6px 0 #063D32;}
+    .ko-pitch:not(.two) .ko-mark{width:196px;height:196px;margin-left:-98px;top:32px;border-width:3px;font-size:51px;}
+    .ko-pitch:not(.two) .ko-mark small{font-size:9px;letter-spacing:1.5px;margin-top:9px;}
+    .ko-pitch:not(.two) .ko-mid{top:130px;}
+    .hero.ko{display:grid;grid-template-columns:minmax(0,2.6fr) minmax(0,4fr);}
+    .ko-pitch,.ko-board-link{grid-column:1 / -1;}
+    .ko-daily{gap:18px;padding:18px 26px;border-top-width:4px;}
+    .ko-daily .btn-label{font-size:clamp(26px,2.5vw,36px);} .ko-daily .btn-sub{font-size:14px;} .ko-daily .ko-led{font-size:12px;letter-spacing:2px;}
+    .ko-go{font-size:22px;padding:11px 18px;}
+    .ko-tiles{grid-template-columns:repeat(4,minmax(0,1fr));border-top:4px solid #FFC82E;border-left:2px solid #1B2438;}
+    .ko-tile{border-top:0;border-right:2px solid #1B2438;padding:18px clamp(12px,1.4vw,20px);}
+    .ko-tile:last-child{border-right:0;}
+    .ko-tile .btn-label{font-size:clamp(19px,1.8vw,26px);} .ko-tile .ko-led{font-size:11px;letter-spacing:1.5px;}
+  }
+  /* the bottom banner (pitchClear): the copy steps aside first, then the tags and the circle shrink */
+  body.pitch-tight #screen-start .side-kicker{display:none;}
+  body.pitch-tighter #screen-start .side-tag{display:none;}
+  body.pitch-tighter #screen-start .ko-pitch .side{padding-top:18px;padding-bottom:20px;}
+  body.pitch-tighter #screen-start .ko-pitch.two .side-club{padding-bottom:62px;}
+  body.pitch-tighter #screen-start .ko-pitch.two .side-wc{padding-top:62px;}
+  body.pitch-tighter #screen-start .ko-pitch:not(.two) .side-wc{padding-top:150px;}
+  body.pitch-tighter #screen-start .ko-pitch:not(.two) .ko-mark{top:14px;} body.pitch-tighter #screen-start .ko-pitch:not(.two) .ko-mid{top:78px;}
+  @media (max-width:899px){ body.pitch-tighter #screen-start .ko-mark{width:104px;height:104px;margin-left:-52px;font-size:27px;} body.pitch-tighter #screen-start .ko-pitch.two .ko-mark{margin-top:-52px;} body.pitch-tighter #screen-start .ko-pitch:not(.two) .ko-mid{top:66px;} body.pitch-tighter #screen-start .ko-pitch:not(.two) .side-wc{padding-top:128px;} }
   /* Club Season. The World Cup side's look with maroon where that side uses teal (the owner's call). */
   .cs-wrap{--cs:#C2456B;--cs-deep:#8A1538;max-width:560px;margin:0 auto;padding:4px 0 24px;display:flex;flex-direction:column;gap:12px;color:#F3E7CF;}
   .cs-card{border-radius:14px;background:#141024;border:1.5px solid #3a2140;padding:12px;}
@@ -2641,8 +2494,6 @@
     text-transform:uppercase;letter-spacing:.6px;}
 
   /* dark fill so white text reads on the cream page, with a thin gold outline */
-  .daily-home-btn{background:var(--fill-ink);color:#fff;border:2px solid var(--gold);margin-top:10px;}
-  .daily-home-btn .btn-label,.daily-home-btn .btn-sub{color:#fff;}
   .daily-board-link{display:block;margin:7px auto 0;background:none;border:0;color:var(--muted);
     font:inherit;font-weight:600;font-size:12.5px;cursor:pointer;padding:4px 8px;}
   .daily-board-link:hover{color:var(--ink);}
@@ -3057,8 +2908,6 @@
   /* Coloured solid buttons keep white text; ghost/dark-fill buttons keep cream. */
   html.dark .btn.red,html.dark .btn.green,html.dark .btn.teal,
   html.dark .btn.blue,html.dark .btn.x-btn,
-  html.dark .daily-home-btn,
-  html.dark .daily-home-btn .btn-label,html.dark .daily-home-btn .btn-sub{ color:#fff; }
   html.dark .btn.ghost{ color:var(--ink); }
   /* Mode-card "Full" gold label needs to lift on dark. */
   html.dark .mode-card.full .mc-label,html.dark .mode-card.full .mc-headline{ color:var(--gold); }
@@ -3527,300 +3376,61 @@ window.GA_ID='G-L29P5MRWKE';
 
   <!-- ===== START (intro) ===== -->
   <section id="screen-start" class="screen active">
-    <div class="hero">
-      <!-- ===== retro neon stadium backdrop (night pitch, arcade style) ===== -->
-      <svg class="stadium" viewBox="0 0 100 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <defs>
-          <linearGradient id="nightSky" x1="0" y1="0" x2="0" y2="1">
-            <stop class="sky-a" offset="0"   stop-color="#070d22"/>
-            <stop class="sky-b" offset=".55" stop-color="#122253"/>
-            <stop class="sky-c" offset="1"   stop-color="#1c3a7e"/>
-          </linearGradient>
-          <linearGradient id="pitchGreen" x1="0" y1="0" x2="0" y2="1">
-            <stop class="pitch-a" offset="0" stop-color="#0c6e38"/>
-            <stop class="pitch-b" offset="1" stop-color="#0a4f2a"/>
-          </linearGradient>
-          <radialGradient id="sunGlow" cx=".5" cy=".5" r=".5">
-            <stop offset="0" stop-color="#FFF3B0" stop-opacity=".95"/>
-            <stop offset=".5" stop-color="#FFD65A" stop-opacity=".5"/>
-            <stop offset="1" stop-color="#FFD65A" stop-opacity="0"/>
-          </radialGradient>
-          <radialGradient id="floodGlow" cx=".5" cy=".5" r=".5">
-            <stop offset="0" stop-color="#fff7d6" stop-opacity=".9"/>
-            <stop offset="1" stop-color="#fff7d6" stop-opacity="0"/>
-          </radialGradient>
-          <radialGradient id="horizonGlow" cx=".5" cy="1" r=".7">
-            <stop offset="0" stop-color="#2FD673" stop-opacity=".35"/>
-            <stop offset="1" stop-color="#2FD673" stop-opacity="0"/>
-          </radialGradient>
-          <filter id="neonBlur" x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation=".9"/>
-          </filter>
-          <clipPath id="pitchClip"><path d="M30 66 L70 66 L112 130 L-12 130 Z"/></clipPath>
-          <!-- side-stand crowd texture (rows of seats + speckled spectators) -->
-          <pattern id="crowdPat" width="2.4" height="1.9" patternUnits="userSpaceOnUse">
-            <rect class="stand-base" width="2.4" height="1.9"/>
-            <rect class="stand-row" width="2.4" height="0.42"/>
-            <circle class="stand-c1" cx="0.7" cy="1.15" r="0.36"/>
-            <circle class="stand-c2" cx="1.8" cy="1.5" r="0.36"/>
-          </pattern>
-          <clipPath id="standLclip"><path d="M0 66 L30 66 L0 112 Z"/></clipPath>
-          <clipPath id="standRclip"><path d="M100 66 L70 66 L100 112 Z"/></clipPath>
-          <!-- all pitch markings, defined once and re-used for the neon glow pass -->
-          <g id="marks" fill="none" stroke-linecap="round">
-            <path d="M30 66 L70 66 L112 130 L-12 130 Z"/>            <!-- touch/goal lines -->
-            <line x1="27.6" y1="70" x2="72.4" y2="70"/>             <!-- halfway line -->
-            <ellipse cx="50" cy="70" rx="11" ry="3"/>               <!-- centre circle -->
-            <circle cx="50" cy="70" r=".5"/>                        <!-- centre spot -->
-            <path d="M30 106 L70 106 L84 130 L16 130 Z"/>           <!-- penalty box -->
-            <path d="M40 119 L60 119 L66 130 L34 130 Z"/>           <!-- six-yard box -->
-            <path d="M41 104.6 A 10 5 0 0 0 59 104.6"/>             <!-- penalty arc -->
-            <circle cx="50" cy="116" r=".6"/>                       <!-- penalty spot -->
-          </g>
-        </defs>
-
-        <!-- sky (day palette in light mode, night palette in dark mode via CSS) -->
-        <rect x="0" y="0" width="100" height="66" fill="url(#nightSky)"/>
-
-        <!-- starfield -->
-        <g class="stars" fill="#EAF2FF" opacity=".9">
-          <circle cx="9"  cy="9"  r=".5"/><circle cx="21" cy="6"  r=".4"/><circle cx="34" cy="13" r=".45"/>
-          <circle cx="47" cy="5"  r=".4"/><circle cx="63" cy="8"  r=".45"/><circle cx="79" cy="11" r=".5"/>
-          <circle cx="91" cy="6"  r=".45"/><circle cx="15" cy="20" r=".4"/><circle cx="70" cy="18" r=".35"/>
-          <circle cx="86" cy="22" r=".4"/><circle cx="29" cy="24" r=".35"/><circle cx="96" cy="16" r=".4"/>
-          <circle cx="5"  cy="30" r=".35"/><circle cx="55" cy="21" r=".3"/><circle cx="40" cy="28" r=".3"/>
-        </g>
-
-        <!-- daytime clouds (day only) — drawn BEFORE the towers so the light stands
-             sit in front of them; kept low enough to survive the wide-screen crop -->
-        <g class="day-cloud" fill="#ffffff">
-          <g transform="translate(16 43)">
-            <ellipse cx="0" cy="1" rx="7" ry="2.4"/><circle cx="-3.4" cy="0" r="2.4"/><circle cx="0" cy="-1.6" r="3.2"/><circle cx="3.6" cy="-.2" r="2.6"/>
-          </g>
-          <g transform="translate(64 49) scale(.82)">
-            <ellipse cx="0" cy="1" rx="7" ry="2.4"/><circle cx="-3.4" cy="0" r="2.4"/><circle cx="0" cy="-1.6" r="3.2"/><circle cx="3.6" cy="-.2" r="2.6"/>
-          </g>
-          <g transform="translate(41 39) scale(.66)">
-            <ellipse cx="0" cy="1" rx="7" ry="2.4"/><circle cx="-3.4" cy="0" r="2.4"/><circle cx="0" cy="-1.6" r="3.2"/><circle cx="3.6" cy="-.2" r="2.6"/>
-          </g>
-          <g transform="translate(82 43) scale(.58)">
-            <ellipse cx="0" cy="1" rx="7" ry="2.4"/><circle cx="-3.4" cy="0" r="2.4"/><circle cx="0" cy="-1.6" r="3.2"/><circle cx="3.6" cy="-.2" r="2.6"/>
-          </g>
-        </g>
-
-        <!-- floodlight towers (silver stanchions by day; glow + lamps flicker at night) -->
-        <g>
-          <rect class="fl-pole" x="13.4" y="40" width="1.2" height="26"/>
-          <rect class="fl-head" x="8.5" y="36" width="11" height="5" rx="1"/>
-          <circle class="flood" cx="14" cy="40" r="15" fill="url(#floodGlow)"/>
-          <g class="flood flood-lamp" fill="#fff7d6"><circle cx="10.5" cy="38.5" r=".5"/><circle cx="13" cy="38.5" r=".5"/><circle cx="15.5" cy="38.5" r=".5"/><circle cx="18" cy="38.5" r=".5"/></g>
-          <rect class="fl-pole" x="85.4" y="40" width="1.2" height="26"/>
-          <rect class="fl-head" x="80.5" y="36" width="11" height="5" rx="1"/>
-          <circle class="flood alt" cx="86" cy="40" r="15" fill="url(#floodGlow)"/>
-          <g class="flood flood-lamp alt" fill="#fff7d6"><circle cx="82.5" cy="38.5" r=".5"/><circle cx="85" cy="38.5" r=".5"/><circle cx="87.5" cy="38.5" r=".5"/><circle cx="90" cy="38.5" r=".5"/></g>
-        </g>
-
-        <!-- side stands: fill the wedges beside the pitch so they read as a stadium
-             rather than dark voids. Crowd texture is themed for day + night. -->
-        <g class="stands">
-          <rect x="0" y="64" width="100" height="50" fill="url(#crowdPat)" clip-path="url(#standLclip)"/>
-          <rect x="0" y="64" width="100" height="50" fill="url(#crowdPat)" clip-path="url(#standRclip)"/>
-          <path class="stand-edge" d="M30 66 L0 112" fill="none"/>
-          <path class="stand-edge" d="M70 66 L100 112" fill="none"/>
-        </g>
-
-        <!-- pitch (perspective trapezoid) -->
-        <path d="M30 66 L70 66 L112 130 L-12 130 Z" fill="url(#pitchGreen)"/>
-        <!-- mowing stripes -->
-        <g class="stripes" clip-path="url(#pitchClip)" fill="#0a5a2e" opacity=".55">
-          <path d="M38 66 L46 66 L38 130 L14 130 Z"/>
-          <path d="M54 66 L62 66 L86 130 L62 130 Z"/>
-        </g>
-        <!-- horizon glow + glow line where the pitch meets the stands -->
-        <rect class="horizon-glow" x="0" y="62" width="100" height="8" fill="url(#horizonGlow)"/>
-        <rect class="horizon-line" x="0" y="65.4" width="100" height="1.1" fill="#9af7c8" opacity=".55"/>
-
-        <!-- neon pitch markings: soft glow pass (night only), then a crisp white pass -->
-        <use class="mark-neon" href="#marks" stroke="#2FD673" stroke-width="1.8" opacity=".5" filter="url(#neonBlur)"/>
-        <use href="#marks" stroke="#eafff3" stroke-width=".5" opacity=".95"/>
-      </svg>
-      <div class="veil"></div>
-      <div class="crt"></div>
-
-      <!-- daytime sky dressing: sits in the hero's sky band so it's always visible
-           regardless of how the stadium SVG is cropped. Hidden in dark mode. -->
-      <div class="sky-day" aria-hidden="true">
-        <!-- blimp is drawn nose-first in its travel direction; it crosses over the top -->
-        <svg class="sd-blimp" viewBox="0 0 46 20">
-          <ellipse cx="21" cy="9" rx="16.5" ry="6" fill="#dfe4ec" stroke="#a7afbe" stroke-width=".7"/>
-          <ellipse cx="15" cy="6.6" rx="7.5" ry="2.6" fill="#fff" opacity=".55"/>
-          <rect x="6.5" y="7.4" width="18" height="2.6" rx="1.2" fill="#E5402A" opacity=".85"/>
-          <path d="M36 9 L42.5 4 L42.5 14 Z" fill="#c6cdd8" stroke="#a7afbe" stroke-width=".6" stroke-linejoin="round"/>
-          <rect x="15" y="15" width="12" height="3.2" rx="1.4" fill="#33405e"/>
-          <line x1="17.5" y1="15" x2="17.5" y2="13" stroke="#8a93a5" stroke-width=".7"/>
-          <line x1="24.5" y1="15" x2="24.5" y2="13" stroke="#8a93a5" stroke-width=".7"/>
-        </svg>
-      </div>
-
-      <!-- flag lane (scrolls left) above the trophy -->
-      <div class="flag-marquee top"><div class="flag-lane left" id="flag-lane-1"></div></div>
-
-      <div class="ball"><svg class="trophy-svg" viewBox="0 0 64 92" aria-hidden="true">
-        <defs>
-          <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#FCEFA8"/>
-            <stop offset=".35" stop-color="#E8C25A"/>
-            <stop offset=".7" stop-color="#C18F22"/>
-            <stop offset="1" stop-color="#8A5E12"/>
-          </linearGradient>
-          <linearGradient id="goldRim" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#F6DC82"/>
-            <stop offset="1" stop-color="#9C6C18"/>
-          </linearGradient>
-          <radialGradient id="globe" cx=".38" cy=".32" r=".8">
-            <stop offset="0" stop-color="#FCEFA8"/>
-            <stop offset=".55" stop-color="#DDB047"/>
-            <stop offset="1" stop-color="#946614"/>
-          </radialGradient>
-          <linearGradient id="malachite" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#2F6B4D"/>
-            <stop offset="1" stop-color="#173A2A"/>
-          </linearGradient>
-        </defs>
-
-        <!-- ===== malachite base with gold rings ===== -->
-        <ellipse cx="32" cy="90" rx="15" ry="2.4" fill="#0c2419" opacity=".45"/>
-        <rect x="18.5" y="83" width="27" height="6.6" rx="1.6" fill="url(#malachite)" stroke="#123124" stroke-width=".6"/>
-        <rect x="20" y="79.4" width="24" height="3.8" fill="url(#goldRim)" stroke="#6e4b10" stroke-width=".5"/>
-        <rect x="22" y="76.2" width="20" height="3.4" fill="url(#malachite)" stroke="#123124" stroke-width=".5"/>
-        <rect x="23.5" y="73.4" width="17" height="3" fill="url(#goldRim)" stroke="#6e4b10" stroke-width=".5"/>
-
-        <!-- ===== trophy body: twin athletes flaring up to cradle the globe ===== -->
-        <path d="M32 73.5
-                 C 28 73 26.6 67 27 61
-                 C 27.3 55 26.8 51 27.4 47
-                 C 28 41 25 36 22.5 28.5
-                 C 25 26.5 28 25.8 32 25.6
-                 C 36 25.8 39 26.5 41.5 28.5
-                 C 39 36 36 41 36.6 47
-                 C 37.2 51 36.7 55 37 61
-                 C 37.4 67 36 73 32 73.5 Z"
-              fill="url(#gold)" stroke="#7a5414" stroke-width="1"/>
-        <!-- centre seam + contours suggesting the two figures -->
-        <g fill="none" stroke="#8a5e16" stroke-width=".6" opacity=".5" stroke-linecap="round">
-          <path d="M32 71 C 31 60 32.5 50 32 40 C 31.6 33 32 29 32 26.6"/>
-          <path d="M28 33 C 26 39 27 45 28.5 50"/>
-          <path d="M36 33 C 38 39 37 45 35.5 50"/>
-        </g>
-        <!-- soft highlight running down the figures -->
-        <path d="M28.5 66 C 25.5 60 26 53 28.5 48" fill="none" stroke="#fdeeb0" stroke-width="1" opacity=".45" stroke-linecap="round"/>
-
-        <!-- ===== globe held aloft ===== -->
-        <circle cx="32" cy="13.4" r="12" fill="url(#globe)" stroke="#7a5414" stroke-width="1"/>
-        <g fill="none" stroke="#8a5e16" stroke-width=".7" opacity=".55">
-          <ellipse cx="32" cy="13.4" rx="5.3" ry="12"/>
-          <line x1="20.2" y1="13.4" x2="43.8" y2="13.4"/>
-          <path d="M21.8 7 Q32 10 42.2 7"/>
-          <path d="M21.8 19.8 Q32 16.8 42.2 19.8"/>
-        </g>
-        <!-- continents hint -->
-        <g fill="#8a5e16" opacity=".4">
-          <path d="M27 8.6 q3 -2 5 .3 q.6 3 -2.3 3.7 q-3.6 -.4 -2.7 -4 z"/>
-          <path d="M34 14.4 q3.6 .2 3.4 3 q-1 2.6 -3.8 1.6 q-1.6 -2.8 .4 -4.6 z"/>
-        </g>
-
-        <!-- travelling glint -->
-        <path class="trophy-glint" d="M25 5.5 C 22 10.5 22 18.5 26 23.5 C 23 17.5 23 10.5 27 5.5 Z" fill="#fff" opacity="0"/>
-      </svg></div>
-      <h1 class="display">Spin. Pick. Conquer.</h1>
-      <p class="hero-sub" id="hero-sub">Draft a squad of World Cup legends and simulate your run to the trophy.</p>
-
-      <!-- 3-second micro-demo (replaces the wall of rules): a spin locks a random
-           nation + year, then a player card flips in, "that's it, your turn." -->
-      <div class="home-demo" id="home-demo" aria-hidden="true">
-        <!-- scene 1: draft, a spin locks a nation+year, a player card flips in -->
-        <div class="hd-scene" id="hd-scene-draft">
-          <div class="hd-stage">
-            <div class="hd-chip" id="hd-chip"><span class="hd-flag" id="hd-flag"></span><span class="hd-yr" id="hd-yr">1970</span></div>
-            <div class="hd-arrow">›</div>
-            <div class="hd-card" id="hd-card">
-              <span class="hd-pos" id="hd-pos">FWD</span>
-              <span class="hd-name" id="hd-name">Pelé</span>
-              <span class="hd-ovr" id="hd-ovr">99 OVR</span>
-            </div>
-          </div>
-        </div>
-        <!-- scene 2: simulate, a knockout match score ticks, then the result -->
-        <div class="hd-scene" id="hd-scene-sim" hidden>
-          <div class="hd-match">
-            <span class="hd-side hd-you">YOU</span>
-            <span class="hd-score" id="hd-score">0–0</span>
-            <span class="hd-side"><span class="hd-flag" id="hd-opp-flag"></span><span class="hd-yr" id="hd-opp-yr">'98</span></span>
-          </div>
-          <div class="hd-result" id="hd-result"></div>
-        </div>
-        <div class="hd-cap" id="hd-cap">Draft your squad.</div>
-      </div>
-
-      <!-- How to Play sits just above the primary action -->
-      <div class="home-howto-top">
-        <button id="home-howto" type="button" class="home-2nd"><svg class="tl-ico" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.6 2.2-2.6 4"/><circle cx="12" cy="17.4" r="1" fill="currentColor" stroke="none"/></svg> How to Play</button>
-      </div>
-
-      <!-- TWO SIDES ON ONE SCREEN (the owner's pick, front screen A, 2026-11-26): the club side
-           in maroon and wider, the World Cup side in teal, each with its own Play. Golf's home
-           does the same with the Tour and Putt Putt. A PREVIEW: homeTwoSides() adds .two after
-           /soccer/?club=1. Without it this block is today's one START WORLD CUP button. -->
-      <div class="sides" id="home-sides">
+    <!-- THE FRONT SCREEN: PICK YOUR HALF (the owner's pick, 2026-12-10). The page is the pitch seen
+         from above. The claret half is Club Season, the teal half is the World Cup, the wordmark
+         sits in the centre circle and the Daily runs along the bottom like a stadium scoreboard.
+         The club half is still a PREVIEW: homeTwoSides() adds .two after /soccer/?club=1. Without
+         it the whole pitch is the World Cup side, with the centre circle at the top. -->
+    <div class="hero ko">
+      <div class="sides ko-pitch" id="home-sides">
         <div class="side side-club">
           <span class="side-tag">New · In season</span>
-          <div class="side-kicker">Draft a club XI. Play a season.</div>
-          <div class="side-name">Club Season</div>
-          <div class="side-chips"><span>A league table</span><span>Transfer windows</span><span>The Club Cup</span></div>
-          <button id="btn-club" type="button" class="btn big side-play" disabled>
-            <span class="btn-label">Loading…</span>
-            <span class="btn-sub">Win the league</span>
-          </button>
+          <div class="side-name">Club <br>Season</div>
+          <p class="side-kicker">Spin a club and a decade. Draft your XI. Win the league, then The Club Cup.</p>
+          <button id="btn-club" type="button" class="ko-play" disabled><span class="btn-label">Loading…</span></button>
         </div>
         <div class="side side-wc">
-          <div class="side-kicker">Spin a nation and a year.</div>
-          <div class="side-name">World Cup Side</div>
-          <button id="btn-start" type="button" class="btn red big home-primary" disabled>
-            <span class="btn-label">Loading squads…</span>
-            <span class="btn-sub">Draft a squad &amp; win the World Cup</span>
-          </button>
+          <span class="side-tag">The original</span>
+          <div class="side-name">World <br>Cup</div>
+          <p class="side-kicker" id="hero-sub">Spin a nation and a year. Draft your XI. Get out of the group. Lift the trophy.</p>
+          <button id="btn-start" type="button" class="ko-play" disabled><span class="btn-label">Loading squads…</span></button>
         </div>
+        <span class="ko-chalk ko-touch" aria-hidden="true"></span>
+        <span class="ko-chalk ko-mid" aria-hidden="true"></span>
+        <span class="ko-chalk ko-box ko-box-a" aria-hidden="true"></span>
+        <span class="ko-chalk ko-box ko-box-b" aria-hidden="true"></span>
+        <h1 class="ko-mark"><span>Run</span><span class="ko-the">The</span><span>Pitch</span><small id="ko-mark-sub">World Cup Game</small></h1>
       </div>
 
-      <!-- Daily Challenge: one themed draft a day, same for everyone -->
-      <button id="btn-daily" class="btn big home-primary daily-home-btn" style="display:none">
-        <span class="btn-label">Daily Challenge</span>
-        <span class="btn-sub" id="daily-btn-sub">Today’s themed draft</span>
+      <!-- the scoreboard: the Daily, the online modes, the boards and the guide. Three blocks, so the
+           bottom banner (pitchClear) can move the ones it would cover and leave the rest. -->
+      <button id="btn-daily" type="button" class="ko-daily" style="display:none">
+        <span class="ko-daily-txt">
+          <span class="ko-led"><i></i>Live today</span>
+          <span class="btn-label">Daily Challenge</span>
+          <span class="btn-sub" id="daily-btn-sub">Today’s themed draft</span>
+        </span>
+        <span class="ko-go">Play today</span>
       </button>
-      <button id="btn-daily-board" type="button" class="daily-board-link" style="display:none">View today’s leaderboard ›</button>
-
-      <!-- PLAY ONLINE: promoted to a main, clearly-differentiated feature (teal,
-           not red/gold, ties visually to the Online screens themselves) -->
-      <div class="online-home-block">
-        <div class="online-home-label"><span class="online-home-dot"></span>PLAY ONLINE <span class="online-home-badge">NEW</span></div>
-        <div class="online-home-row">
-          <button id="home-btn-h2h" type="button" class="btn online-home-btn" disabled>
-            <span class="btn-label">Online Friendly</span>
-            <span class="btn-sub">1v1 · live match</span>
-          </button>
-          <button id="home-btn-wc" type="button" class="btn online-home-btn" disabled>
-            <span class="btn-label">World Cup Pool</span>
-            <span class="btn-sub">48 players · full tournament</span>
-          </button>
-        </div>
+      <div class="ko-tiles">
+        <button id="home-btn-h2h" type="button" class="ko-tile" disabled>
+          <span class="ko-led">1v1 · live match</span>
+          <span class="btn-label">Online Friendly</span>
+        </button>
+        <button id="home-btn-wc" type="button" class="ko-tile" disabled>
+          <span class="ko-led">48 players · full tournament</span>
+          <span class="btn-label">World Cup Pool</span>
+        </button>
+        <button id="btn-home-leaderboard" type="button" class="ko-tile">
+          <span class="ko-led">Who is top</span>
+          <span class="btn-label">Leaderboard</span>
+        </button>
+        <button id="home-howto" type="button" class="ko-tile">
+          <span class="ko-led">New here</span>
+          <span class="btn-label">How to Play</span>
+        </button>
       </div>
-
-      <!-- secondary actions, demoted to small links -->
-      <div class="home-secondary">
-        <button id="btn-home-leaderboard" type="button" class="home-2nd"><svg class="tl-ico" viewBox="0 0 24 28" aria-hidden="true"><defs><linearGradient id="tlTrophy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FCEFA8"/><stop offset=".5" stop-color="#E8C25A"/><stop offset="1" stop-color="#8A5E12"/></linearGradient></defs><path d="M5 4 C2.5 4 2.5 9 5.6 9.5" fill="none" stroke="#E8C25A" stroke-width="1.4"/><path d="M19 4 C21.5 4 21.5 9 18.4 9.5" fill="none" stroke="#E8C25A" stroke-width="1.4"/><path d="M6 3 H18 V8 C18 13 14.5 15 12 15 C9.5 15 6 13 6 8 Z" fill="url(#tlTrophy)" stroke="#00000033" stroke-width=".6"/><rect x="11" y="15" width="2" height="4" fill="url(#tlTrophy)"/><rect x="8" y="19" width="8" height="2" rx="1" fill="url(#tlTrophy)"/><rect x="6.5" y="21" width="11" height="2.6" rx="1.3" fill="url(#tlTrophy)" stroke="#00000022" stroke-width=".5"/></svg> Leaderboard</button>
-      </div>
-      <!-- flag lane (scrolls right) below the kickoff button -->
-      <div class="flag-marquee bottom"><div class="flag-lane right" id="flag-lane-2"></div></div>
+      <button id="btn-daily-board" type="button" class="ko-board-link" style="display:none">View today’s leaderboard ›</button>
     </div>
   </section>
 
@@ -4846,34 +4456,6 @@ function flagChip(country, cls){
   const klass='flag-ico'+(cls?' '+cls:'')+(url?'':' flag-none');
   return `<span class="${klass}"${url?` style="background-image:url('${url}')"`:''} role="img" aria-label="${country||''}"></span>`;
 }
-// Two flag lanes that scroll continuously in opposite directions. Every nation
-// is split across the lanes; each lane's content is duplicated so the linear
-// translate (-50%) loops seamlessly.
-function startFlagMarquee(){
-  const lane1=document.getElementById('flag-lane-1');
-  const lane2=document.getElementById('flag-lane-2');
-  if(!lane1||!lane2) return;
-  // dedupe the "USA" alias of United States so a nation isn't shown twice
-  const all=Object.keys(FLAG_CODES).filter(c=>c!=='USA').sort(()=>Math.random()-0.5);
-  const top=[], bottom=[];
-  all.forEach((c,i)=>(i%2?bottom:top).push(c));
-
-  const card=c=>{
-    const url=flagImg(c,160);
-    return `<div class="flag-card">`+
-      `<span class="flag-ico${url?'':' flag-none'}"${url?` style="background-image:url('${url}')"`:''} role="img" aria-label="${c}"></span></div>`;
-  };
-  // duplicate the list so translateX(-50%) lands exactly one copy onward
-  const fill=list=>list.map(card).join('')+list.map(card).join('');
-  lane1.innerHTML=fill(top);
-  lane2.innerHTML=fill(bottom);
-
-  // keep both lanes the same visual speed; ~63px per card (51 flag + 12 gap)
-  const speed=56; // px per second (20% slower than before)
-  const dur=l=>Math.max(20, (l.length*63)/speed);
-  lane1.style.animationDuration=dur(top)+'s';
-  lane2.style.animationDuration=dur(bottom)+'s';
-}
 const SLOT_LABELS = {GK:"Goalkeeper",DEF:"Defender",MID:"Midfielder",FWD:"Forward",FLEX:"Flex (MID/FWD)"};
 
 // ---------- engine state ----------
@@ -5035,11 +4617,10 @@ function clubPreviewOn(){ try{ return localStorage.getItem('rtp_club_preview')==
 function homeTwoSides(){
   const box=$('home-sides'), b=$('btn-start'), bc=$('btn-club'); if(!box || !b || !bc) return;
   box.classList.add('two');
-  b.classList.remove('red','home-primary'); b.classList.add('side-play');
-  const set=(el,sel,t)=>{ const n=el.querySelector(sel); if(n) n.textContent=t; };
-  set(b,'.btn-label','PLAY'); set(b,'.btn-sub','Draft a World Cup XI');
-  bc.disabled=false; set(bc,'.btn-label','PLAY');
-  const hs=$('hero-sub'); if(hs) hs.textContent='Draft a squad of legends. Win a club season or the World Cup.';
+  const set=(el,t)=>{ const n=el.querySelector('.btn-label'); if(n) n.textContent=t; };
+  set(b,'Play World Cup');
+  bc.disabled=false; set(bc,'Play Club Season');
+  const ms=$('ko-mark-sub'); if(ms) ms.textContent='Club · Country';
   const ed=document.querySelector('.masthead .edition'); if(ed) ed.textContent='Club & Country';
 }
 // ============================================================
@@ -5677,9 +5258,9 @@ async function boot(){
   const b = $('btn-start');
   b.disabled = false;
   const bLabel = b.querySelector('.btn-label');
-  if(bLabel) bLabel.textContent = 'START WORLD CUP'; else b.textContent = 'START WORLD CUP';
+  if(bLabel) bLabel.textContent = 'Play World Cup'; else b.textContent = 'Play World Cup';
   // Front screen A (two sides on one screen) is a preview: it shows only after /soccer/?club=1.
-  // Without the switch the front screen is today's, one START WORLD CUP button. The club pool
+  // Without the switch the whole pitch is the World Cup side, one Play World Cup button. The club pool
   // still loads only when the club door is used (startClubSetup), never on a World Cup visit.
   if(clubPreviewOn()) homeTwoSides();
   const bd = $('btn-daily');
@@ -5691,108 +5272,10 @@ async function boot(){
   const bwc  = $('home-btn-wc');  if(bwc)  bwc.disabled  = false;
   updateDailyButton();             // show today's theme + status
   refreshDailyStatus();            // (async) pull played/streak if signed in
-  startFlagMarquee();
-  startHomeDemo();              // kick off the looping landing micro-demo
   // If a fresh OAuth login already opened the profile before player data loaded,
   // re-run its data now so the legends/achievements aren't stuck empty.
   const pp=document.getElementById('screen-profile');
   if(pp && pp.classList.contains('active') && isSignedIn()){ loadMyStats(); loadMyDrafts(); loadMyTopDrafts(); }
-}
-
-// ---- landing micro-demo: two looping scenes (draft → simulate) ----
-// Replaces the old wall of text rules with a "show, don't tell" loop using the
-// same flag graphics as the rest of the app.
-const HOME_DEMO=[
-  {country:'Brazil',yr:1970,pos:'FWD',name:'Pelé',ovr:99},
-  {country:'Argentina',yr:1986,pos:'MID',name:'Maradona',ovr:99},
-  {country:'France',yr:1998,pos:'MID',name:'Zidane',ovr:96},
-  {country:'Netherlands',yr:1974,pos:'FWD',name:'Cruyff',ovr:96},
-  {country:'Germany',yr:1990,pos:'MID',name:'Matthäus',ovr:92},
-  {country:'Italy',yr:1982,pos:'FWD',name:'Rossi',ovr:90},
-  {country:'England',yr:1966,pos:'FWD',name:'Hurst',ovr:88},
-];
-const HOME_SPIN=[
-  {country:'Brazil',yr:1970},{country:'Argentina',yr:1986},{country:'France',yr:1998},
-  {country:'Germany',yr:2014},{country:'Italy',yr:1982},{country:'Spain',yr:2010},
-  {country:'Netherlands',yr:1974},{country:'Portugal',yr:2006},{country:'Uruguay',yr:1970},
-  {country:'England',yr:1966},
-];
-const HOME_DRAFT_CAPS=['Draft your squad.','Pick a legend each round.','Your XI, your way.',
-  'Build from 60 years of legends.','Spin. Pick. Repeat.','One pick at a time.'];
-const HOME_SIM_CAPS=['Then simulate the World Cup.','Play your way to the final.','Win it all.',
-  'Knockout football, simulated.','Chase the trophy.','See how far your squad goes.'];
-const HOME_SIM_RESULTS=[
-  {score:'2–1',tag:'→ Quarter-final'},{score:'3–0',tag:'→ Semi-final'},
-  {score:'2–2',tag:'Won on penalties'},{score:'4–1',tag:'→ Into the Final'},
-  {score:'1–0',tag:'🏆 Champions',champ:true},{score:'3–2',tag:'🏆 Champions',champ:true},
-];
-let homeDemoStarted=false;
-function startHomeDemo(){
-  if(homeDemoStarted) return; homeDemoStarted=true;
-  const E=id=>document.getElementById(id);
-  if(!E('home-demo')||!E('hd-card')) return;
-  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const sleep = ms => new Promise(r=>setTimeout(r,ms));
-  const active = () => { const s=E('screen-start'); return s && s.classList.contains('active'); };
-  const setFlag = (node,country) => { node.innerHTML = flagChip(country); };
-  const pick = a => a[(Math.random()*a.length)|0];
-
-  async function draftBeat(){
-    const d=pick(HOME_DEMO);
-    E('hd-scene-draft').hidden=false; E('hd-scene-sim').hidden=true;
-    E('hd-pos').textContent=d.pos; E('hd-name').textContent=d.name; E('hd-ovr').textContent=d.ovr+' OVR';
-    // Start the caption fade-OUT now, but only swap in the new text once it's
-    // fully hidden (at the reveal) so the upcoming line never flashes early.
-    E('hd-card').classList.remove('flipped'); E('hd-cap').classList.remove('show');
-    if(reduce){
-      setFlag(E('hd-flag'),d.country); E('hd-yr').textContent=d.yr;
-      E('hd-card').classList.add('flipped');
-      E('hd-cap').textContent=pick(HOME_DRAFT_CAPS); E('hd-cap').classList.add('show'); await sleep(2400); return;
-    }
-    E('hd-chip').classList.add('spinning');
-    for(let i=0;i<9;i++){ const s=pick(HOME_SPIN); setFlag(E('hd-flag'),s.country); E('hd-yr').textContent=s.yr; await sleep(115); }
-    setFlag(E('hd-flag'),d.country); E('hd-yr').textContent=d.yr; E('hd-chip').classList.remove('spinning');
-    await sleep(220); E('hd-card').classList.add('flipped');
-    await sleep(150); E('hd-cap').textContent=pick(HOME_DRAFT_CAPS); E('hd-cap').classList.add('show');
-    await sleep(2000);
-  }
-
-  async function simBeat(){
-    const opp=pick(HOME_SPIN), res=pick(HOME_SIM_RESULTS);
-    E('hd-scene-draft').hidden=true; E('hd-scene-sim').hidden=false;
-    setFlag(E('hd-opp-flag'),opp.country); E('hd-opp-yr').textContent="'"+String(opp.yr).slice(2);
-    // Keep the result + caption empty/hidden until their reveal so neither flashes early.
-    const result=E('hd-result'); result.className='hd-result'; result.textContent='';
-    E('hd-cap').classList.remove('show');
-    const score=E('hd-score'); score.textContent='0–0';
-    const showResult=()=>{ result.className='hd-result'+(res.champ?' champ':''); result.textContent=res.tag; result.classList.add('show'); };
-    if(reduce){
-      score.textContent=res.score; showResult();
-      E('hd-cap').textContent=pick(HOME_SIM_CAPS); E('hd-cap').classList.add('show'); await sleep(2400); return;
-    }
-    const [a,b]=res.score.split('–').map(Number);
-    let ca=0, cb=0; const steps=Math.max(a,b);
-    score.classList.add('ticking');
-    for(let i=0;i<steps;i++){
-      await sleep(360);
-      if(ca<a) ca++;
-      if(cb<b && (b>=a || Math.random()<0.6)) cb++;
-      score.textContent=ca+'–'+cb;
-    }
-    score.textContent=res.score; score.classList.remove('ticking');   // settle on the exact final
-    await sleep(260); showResult();
-    await sleep(150); E('hd-cap').textContent=pick(HOME_SIM_CAPS); E('hd-cap').classList.add('show');
-    await sleep(2000);
-  }
-
-  (async function loop(){
-    // eslint-disable-next-line no-constant-condition
-    while(true){
-      if(!active()){ await sleep(1000); continue; }
-      await draftBeat();
-      if(active()) await simBeat();
-    }
-  })();
 }
 
 // Warm the browser cache with every nation's flag (both sizes used in the UI)

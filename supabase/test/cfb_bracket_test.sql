@@ -4,6 +4,7 @@
 --   the chain in cfb_fantasy_test.sql's header, then
 --   psql -d cfbb -f supabase/186_contests_need_account.sql
 --   psql -d cfbb -f supabase/197_cfb_bracket.sql
+--   psql -d cfbb -f supabase/199_cfb_bracket_entrants.sql
 --   psql -d cfbb -f supabase/test/cfb_bracket_test.sql
 --
 -- The claims: one bracket an account, never a guest's, editable until the lock and never
@@ -146,6 +147,27 @@ begin
 end $$;
 
 \echo ''
+\echo '---------- who is in, before the lock (199) ----------'
+do $$
+begin
+  perform public.become('c1000000-0000-0000-0000-00000000000c');
+  perform public.claim('before the lock every entrant is listed, in the order they entered',
+    (select count(*) from public.cfb_bracket_entrants(2026)) = 4
+    and (select array_agg(entry_no order by entry_no) from public.cfb_bracket_entrants(2026)) = array[1,2,3,4]);
+  perform public.claim('  and exactly one row is mine',
+    (select count(*) from public.cfb_bracket_entrants(2026) where is_me) = 1
+    and (select entry_no from public.cfb_bracket_entrants(2026) where is_me) = 3);
+  perform public.become(null);
+  perform public.claim('  a signed out reader sees the list and no row is theirs',
+    (select count(*) from public.cfb_bracket_entrants(2026)) = 4
+    and not (select bool_or(is_me) from public.cfb_bracket_entrants(2026)));
+  perform public.claim('  the list carries a name and nothing else: no pick, no guess',
+    (select array_to_string(proargnames, ',') from pg_proc
+      where proname = 'cfb_bracket_entrants') = 'p_season,p_limit,entry_no,display_name,is_me');
+  perform public.claim('  the limit holds', (select count(*) from public.cfb_bracket_entrants(2026, 2)) = 2);
+end $$;
+
+\echo ''
 \echo '---------- the lock ----------'
 update public.cfb_bracket_seasons set locks_at = now() - interval '1 minute' where season = 2026;
 do $$
@@ -156,6 +178,8 @@ begin
   perform public.claim('after the lock nothing changes', r = 'brackets are locked');
   perform public.claim('after the lock the board shows every bracket',
     (select count(*) from public.cfb_bracket_standings(2026)) = 4);
+  perform public.claim('  and the names only list goes quiet, so the two never both answer',
+    (select count(*) from public.cfb_bracket_entrants(2026)) = 0);
   perform public.claim('  and nobody has a point yet, and all 28 are reachable',
     (select bool_and(score = 0 and max_possible = 28) from public.cfb_bracket_standings(2026)));
 end $$;
