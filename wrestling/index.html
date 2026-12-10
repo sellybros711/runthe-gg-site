@@ -991,6 +991,7 @@
   .cmd:active:not(:disabled),.cmd.press{transform:translateY(3px);box-shadow:0 1px 0 #0b080b;}
   .cmd:disabled{opacity:.38;cursor:default;}
   .cmd .c-h{display:flex;align-items:center;font-family:var(--display);font-size:15px;letter-spacing:.05em;text-transform:uppercase;color:var(--cc,#c8b273);}
+  .cmd .c-seen{margin-left:auto;padding:1px 5px 0;border-radius:3px;background:#a32a1e;color:#fff4ec;font-size:9px;letter-spacing:.12em;line-height:1.4;}
   .cmd .c-m{font-size:12px;font-weight:700;line-height:1.2;color:var(--cream);}
   .cmd .c-r{font:800 9.5px/1.2 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--text-faint);margin-top:auto;}
   .cmd[data-c="strike"]{--cc:#7fcf73;} .cmd[data-c="grapple"]{--cc:#6aa7e6;} .cmd[data-c="risk"]{--cc:#e9c143;}
@@ -9716,11 +9717,16 @@ function counterChance(fam, mv){
   const oppOvr=MS.opp.ovr||MS.o.oppOvr, meOvr=MS.me.ovr||ovr(G.w);
   let p=base + (MS.opp.hp-60)/600 + (oppOvr-meOvr)/240;
   if(fam==='risk' && mv && mv.risk) p+=mv.risk*0.5;
+  // THEY LEARN YOUR HABITS. The same kind of move again is easier to see
+  // coming: each of your last two calls of this family adds to the read. The
+  // pad's risk word moves with it, and a SEEN tag says why.
+  p+=famSeen(fam)*0.035;
   // a man who is out on his feet cannot read anything
   if(MS.opp.hp<25) p*=0.5;
   if(gassed()) p+=0.06;
   return clamp(p*diff().ctr,0.02,0.32);
 }
+function famSeen(fam){ if(!MS || fam==='taunt' || fam==='fin' || fam==='sig') return 0; return (MS._lastFam||[]).slice(0,2).filter(f=>f===fam).length; }
 function riskWord(p){ return p<0.06?'Safe':p<0.12?'Low risk':p<0.2?'Risky':'Gamble'; }
 // the pad on screen, waiting on you; resolves to {fam, mv} (mv null for a taunt)
 function commandPick(){
@@ -9738,7 +9744,7 @@ function commandPick(){
     const name = (f==='taunt'&&canTag) ? 'Tag your partner in' : f==='taunt' ? 'Play to the crowd' : f==='fin' ? (fin?(G.w.finisherName||fin.name):sig?sig.name:'Fill the meter') : (mv?mv.name:'Nothing here yet');
     const cost=stamCost(isSig?'sig':f,mv);
     const r = (f==='taunt'&&canTag) ? 'Rest · once a match' : f==='taunt' ? 'Special · breather' : f==='fin' ? (ready?'Ready':sig?'Half the meter':'Special '+Math.round(MS.spec||0)+'%') : (mv?riskWord(counterChance(f,mv))+' · '+cost+' stam':'');
-    return `<button class="cmd" data-c="${f}" ${isSig?'data-mode="sig"':''} type="button" ${off?'disabled':''}><span class="c-h">${glyph(FAM_KEY[f])}${isSig?'Signature':(f==='taunt'&&canTag)?'Tag out':FAM_NAME[f]}</span><span class="c-m">${name}</span><span class="c-r">${r}</span></button>`;
+    return `<button class="cmd" data-c="${f}" ${isSig?'data-mode="sig"':''} type="button" ${off?'disabled':''}><span class="c-h">${glyph(FAM_KEY[f])}${isSig?'Signature':(f==='taunt'&&canTag)?'Tag out':FAM_NAME[f]}${(!isSig && famSeen(f)>=2)?'<span class="c-seen" title="Two in a row: they are waiting for a third">SEEN</span>':''}</span><span class="c-m">${name}</span><span class="c-r">${r}</span></button>`;
   }).join('');
   const ph=phaseNow();
   const tgt=()=>`<button class="ghost tgt" type="button" data-t="-1" aria-label="Previous target">◀</button><span class="tgt-n">Working the <b>${LIMB_NAME[MS.me.target||'leg']||'leg'}</b></span><button class="ghost tgt" type="button" data-t="1" aria-label="Next target">▶</button>`;
@@ -9898,7 +9904,7 @@ const MATCH_GUIDE=`
         <li>The bars up top are <b>damage taken</b>, not health. Nobody loses by running out.</li>
         <li>Matches end like real ones: a <b>pinfall</b>, a <b>submission</b>, a <b>count-out</b>, a <b>DQ</b>, or whatever the stipulation says. Only a title match that goes the distance ends in a draw.</li>
         <li><b>Momentum</b> in the middle shows who's in control.</li>
-        <li>On your beat, <b>you call the move</b> from the pad under the ring: strike, grapple, high risk or a taunt. High risk hits hardest and gets read most.</li>
+        <li>On your beat, <b>you call the move</b> from the pad under the ring: strike, grapple, high risk or a taunt. High risk hits hardest and gets read most. Call the same kind three times running and they see it coming.</li>
         <li>When the outer ring closes on yours, press to <b>reverse</b> their move. You get three.</li>
         <li>Moves and taunts fill your <b>special meter</b>. Full, it arms your <b>finisher</b>.</li>
         <li>Big moments still stop and ask you to <b>call a spot</b>. Pause any time.</li>
@@ -12176,6 +12182,7 @@ async function runFight(){
       stamAdd(-stamCost(called.fam, called.mv));
       await callout('REVERSED!');
       fLog(`<span class="bad">${MS.opp.name} saw ${mv.name} coming and turned it around.</span>`);
+      if(famSeen(called.fam)>=2 && !MS._seenSaid){ MS._seenSaid=true; fLog(`<span class="hint">Three ${FAM_NAME[called.fam].toLowerCase()} calls in a row. They were waiting for it. Mix it up.</span>`); }
       comboBreak();
       await exchange(false, cm.name, dmg, -(9+rnd()*5), null, cm.cat);
       hurtLimb(MS.me, limbFor(cm.cat, MS.opp), dmg*0.9);
