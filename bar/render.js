@@ -20,7 +20,7 @@ import { createPov } from './pov.js?v=58';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=4';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=23';
-import { ingTarget, traySize } from './sim.js?v=45';
+import { ingTarget, traySize } from './sim.js?v=46';
 import { buildStreet, seasonOf } from './street.js?v=16';
 
 const TAU = Math.PI * 2;
@@ -652,7 +652,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       let vy = Math.PI / 2;
       if (V.path.length) { const [tx, ty] = V.path[0]; vy = Math.atan2(tx - V.x, V.y - ty); }
       /* the server in a red polo, the bartender in a blue one */
-      const bt = V.role === 'bartender', sec = V.role === 'security', bb = V.role === 'barback';
+      const bt = V.role === 'bartender' || V.role === 'bartender2', sec = V.role === 'security', bb = V.role === 'barback';
       putFigure(V.role, V.x, V.y, sec && !V.path.length ? 0 : vy, V.walking ? 'walk' : V.pour ? 'pour' : V.tray.length ? 'carry' : 'stand', time, 0, V.look != null ? V.look : bt ? 9002 : sec ? 9003 : bb ? 9004 : 9001, { shirt: bt ? 0x24508f : sec ? 0x111111 : bb ? 0x3f6b3a : 0xb8262b, pants: 0x1c1c1c, apron: !sec, carry: V.tray.map(c => c.d), trayAlways: !bt });
     }
     /* the patrons */

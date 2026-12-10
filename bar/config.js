@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 32,
+  version: 33,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -339,6 +339,10 @@ export const CONFIG = Object.freeze({
       tommy: { name: 'Cousin Tommy', role: 'Family. Unfortunately.', shirt: 0xe07a2a, pants: 0x34507a },
       ruth:  { name: 'Ruth', role: 'Runs the neighborhood paper', shirt: 0x2f8a8a, pants: 0x4a3a2a },
       vince: { name: 'Vince', role: 'Owns The Velvet, across the street', shirt: 0x5a1a6a, pants: 0x111111 },
+      /* THE HIRING AGENT (the owner, 2026-12-10): post an ad after hours and she walks in the next day, before you
+         open, and hands you the list. `hand` is what she says on the way in, `bye` and `none` on the way out. */
+      agent: { name: 'June', role: 'The hiring agent', shirt: 0x2c4a6e, pants: 0x23262e,
+        hand: 'Here is who answered your ad.', bye: 'Good pick. They start tonight.', none: 'No hard feelings. Post again any time.' },
     },
     visit: { speed: 1.7, sayS: 3.5 },   // how fast they walk in, and how long their answer stays up
     cards: {
@@ -619,6 +623,12 @@ export const CONFIG = Object.freeze({
       stats: ['speed', 'skill'], does: { speed: 'cooks fast', skill: 'food tips' } },
     barback:   { name: 'Barback', blurb: 'Clears the empties and runs the glass washer.', cost: 250, wage: 25, speed: 0.85, think: 1.0, works: 'mess',
       stats: ['speed', 'skill'], does: { speed: 'walks', skill: 'thinks ahead' } },
+    /* A SECOND PAIR OF HANDS (the owner, 2026-12-10: "hiring one or more of them"). `same` names the job it doubles:
+       it opens once that job is filled, and one ad for the job can fill both from the same list. */
+    server2:   { name: 'Server', same: 'server', blurb: 'A second server. One cannot run a full floor.', cost: 400, wage: 50, speed: 0.8, pourQ: 0.9, think: 0.6, works: 'tables', unlock: { tables: 4 },
+      stats: ['speed', 'skill', 'charm'], does: { speed: 'walks', skill: 'pours', charm: 'tips' } },
+    bartender2: { name: 'Bartender', same: 'bartender', blurb: 'A second bartender for a long bar.', cost: 600, wage: 70, speed: 0.8, pourQ: 0.9, think: 0.6, works: 'stools', chapter: 3, unlock: { stools: 8 },
+      stats: ['speed', 'skill', 'charm'], does: { speed: 'walks', skill: 'pours', charm: 'tips' } },
   },
   /* RECRUITING (the owner, 2026-12-03: "you pay recruiters to go out and look for hires, and they come back with a
      list of employees that have different strengths and weaknesses... based on what you choose decides the level of
@@ -655,6 +665,8 @@ export const CONFIG = Object.freeze({
     server:    { cost: 350, speed: 1.15, bus: true, blurb: 'Quicker on their feet and at the taps.' },
     bartender: { cost: 450, speed: 1.15, bus: true, blurb: 'Quicker on their feet and at the taps.' },
     barback:   { cost: 200, speed: 1.3, blurb: 'Quicker on their feet.' },
+    server2:   { cost: 350, speed: 1.15, bus: true, blurb: 'Quicker on their feet and at the taps.' },
+    bartender2: { cost: 450, speed: 1.15, bus: true, blurb: 'Quicker on their feet and at the taps.' },
   },
   /* BUSSING (the owner, 2026-12-03: "you have to clean up after the customers and bust the tables until
      you hire more staff"). A guest who had something leaves empties. Nobody sits at a messy seat until
