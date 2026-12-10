@@ -118,6 +118,12 @@ document.documentElement.setAttribute('data-theme', 'dark');
         </span>
         <span class="mfoot"><span class="mtext"><b id="hGoT">Go For It</b><span id="hGoSub">Convert 4th down after 4th down. How far can you go?</span></span><span class="mgo" aria-hidden="true">&#9654;</span></span>
       </button>
+      <!-- THE TWO-MINUTE DRILL (the owner, 2026-12-10: "Yes 2 minute drill"): one drive against the
+           clock, every down through Call it (drive.js). Starts a drive, or resumes one -->
+      <button type="button" class="mode drive" id="hDrive" aria-describedby="hDriveSub">
+        <span class="mboard" aria-hidden="true"><svg viewBox="0 0 110 74" preserveAspectRatio="xMidYMid meet"><rect x="8" y="12" width="94" height="44" rx="8" fill="#05090f" stroke="#2a4a66" stroke-width="2"/><text x="55" y="46" text-anchor="middle" font-family="Barlow Condensed, Inter, sans-serif" font-style="italic" font-weight="900" font-size="34" fill="#ffd36b">2:00</text><circle cx="20" cy="64" r="3.5" fill="#ff5a4a"/><rect x="28" y="62" width="14" height="4" rx="2" fill="#ffd36b"/><rect x="46" y="62" width="14" height="4" rx="2" fill="#ffd36b"/></svg></span>
+        <span class="mfoot"><span class="mtext"><b id="hDriveT">Two-Minute Drill</b><span id="hDriveSub"></span></span></span>
+      </button>
       <!-- STOP THE PUSH (the owner, 2026-12-05: "build it as shown"): you are the defense against
            the push. Opens its own full screen stage (pushview.js) -->
       <button type="button" class="mode push" id="hPush" aria-label="Stop the Push. You're the defense. They push. You stop it.">
@@ -292,6 +298,18 @@ document.documentElement.setAttribute('data-theme', 'dark');
        dealt three plays (a run, a quick pass, a shot) or draw your own, then Snap it -->
   <section class="view call" id="vCall" hidden>
     <div class="callwrap">
+      <!-- THE TWO-MINUTE DRILL on Call it (drive.js): the score bug, the intro, the last snap -->
+      <div class="drvbug" id="drvBug" hidden></div>
+      <div class="drvlast" id="drvLast" hidden><b id="drvLastTag"></b><span id="drvLastTxt"></span></div>
+      <div class="drvintro" id="drvIntro" hidden>
+        <p class="drvkick">Two-Minute Drill</p>
+        <h2 id="drvHead"></h2>
+        <p class="drvsub" id="drvSub"></p>
+        <div class="drvrules"><div><b>The clock</b><small>Every snap burns its own time.</small></div><div><b>In bounds</b><small>The clock keeps running.</small></div><div><b>4th down</b><small>Miss it and the game's over.</small></div></div>
+        <button type="button" class="playnow drvgo" id="drvStart"><span>Start the drive</span></button>
+        <button type="button" class="link drvprev" id="drvPrev" hidden>Your last drive</button>
+      </div>
+      <!-- end of the drill's block -->
       <div class="callhead">
         <button type="button" class="chip" id="cBack" aria-label="Change the down and distance"><span id="cSit"></span></button>
         <span class="crun" id="cRun" hidden></span>
@@ -303,6 +321,12 @@ document.documentElement.setAttribute('data-theme', 'dark');
         <p class="cminehead">Your playbook <button type="button" class="link" id="cMineClose">Close</button></p>
         <div class="cminelist" id="cMineList"></div>
         <button type="button" class="btn" id="cMineNew">Draw a new one</button>
+      </div>
+      <!-- the drill's clock between snaps (drive.js) -->
+      <div class="drvclockrow" id="drvClock" hidden>
+        <div class="drvtile" id="drvHurry"><b></b><small></small></div>
+        <button type="button" class="drvtile" id="drvSpike"><b>Spike it</b><small></small></button>
+        <button type="button" class="drvtile" id="drvTO"><b>Timeout</b><small></small></button>
       </div>
       <button type="button" class="playnow csnap" id="cSnap" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><span id="cSnapTxt">Pick a play</span></button>
     </div>
@@ -556,6 +580,25 @@ document.documentElement.setAttribute('data-theme', 'dark');
     <div class="stamp" id="stamp" hidden><b id="stampBig"></b><span id="stampSub"></span></div>
     <button type="button" class="skip" id="bSkip">Skip</button>
     <button type="button" class="close" id="bClose3d" aria-label="Close">&#10005;</button>
+    <!-- THE TWO-MINUTE DRILL in the stadium (drive.js): the bug and the clock while the ball is live -->
+    <div class="drvbug drvw" id="drvWBug" aria-hidden="true"></div>
+    <div class="drvbig" id="drvBig" aria-hidden="true"><b id="drvBigT"></b><span>The clock runs while the ball's live</span></div>
+    <div class="drvnote" id="drvNote" aria-hidden="true"><p id="drvNoteStep"></p><span id="drvNoteTxt"></span></div>
+    <!-- the drive card: the drive, every snap (film, save), next drive -->
+    <div class="drvcard" id="drvCard" hidden>
+      <p class="drvstep" id="drvStep"></p>
+      <p class="drvbest" id="drvBest" hidden></p>
+      <div class="drvtiles"><div><small>Yards</small><b id="drvYds"></b></div><div><small>Snaps</small><b id="drvSnaps"></b></div><div><small>Clock used</small><b id="drvUsed"></b></div></div>
+      <p class="drvstep dim">Every snap</p>
+      <div class="drvrows" id="drvRows"></div>
+      <p class="drvwhy" id="drvWhy"></p>
+      <button type="button" class="playnow drvgo" id="drvNext"><span></span></button>
+      <div class="drvrow2"><button type="button" class="btn" id="drvFilm">Watch the film</button><button type="button" class="btn" id="drvShare">Share the drive</button></div>
+      <button type="button" class="btn drvall" id="drvSaveAll">Save all</button>
+      <div class="drvallbox" id="drvAll" hidden><label class="field"><span>Playbook</span><select id="drvAllBook"></select></label><button type="button" class="btn gold" id="drvAllGo">Save them</button><button type="button" class="link" id="drvAllNo">Cancel</button></div>
+      <p class="toast" id="drvToast" hidden></p>
+    </div>
+    <!-- end of the drill's block -->
     <div class="rescard" id="rCard" hidden>
       <p class="rdown" id="rDown"></p>
       <h2 id="rTitle"></h2>
@@ -698,16 +741,17 @@ document.documentElement.setAttribute('data-theme', 'dark');
 <script src="feel.js?v=4"></script>
 <script src="play.js?v=5"></script>
 <script type="module" src="live3d.js?v=12"></script>
-<script src="app.js?v=18"></script>
+<script src="app.js?v=19"></script>
 <script src="home.js?v=5"></script>
 <script src="studio.js?v=8"></script>
 <script src="game.js?v=8"></script>
 <script src="clip.js?v=3"></script>
-<script src="flow.js?v=24"></script>
+<script src="flow.js?v=25"></script>
 <script src="daily.js?v=12"></script>
 <script src="trivia.js?v=9"></script>
 <script src="calls.js?v=14"></script>
 <script src="goforit.js?v=11"></script>
+<script src="drive.js?v=1"></script>
 <script src="pushview.js?v=4"></script>
 <script src="profile.js?v=2"></script>
 <script src="library.js?v=3"></script>

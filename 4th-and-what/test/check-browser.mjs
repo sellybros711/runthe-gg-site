@@ -415,6 +415,86 @@ async function run(name, viewport, scale) {
   await page.click('#hPush');
   ok(await page.evaluate(() => !window.FAW_PUSHV.state().daily), 'reopened the same day, it is practice');
   await page.click('#pX');
+  /* ---------- the Two-Minute Drill (the owner, 2026-12-10: "Yes 2 minute drill") ---------- */
+  await page.click('.logo');
+  await page.click('#hDrive');
+  const dv0 = await page.evaluate(() => ({ d: window.FAW_DRIVE.drive(), head: document.getElementById('drvHead').textContent, hash: location.hash }));
+  ok(await page.isVisible('#drvIntro') && !(await page.isVisible('#cSnap')) && dv0.head === 'Down 4. 1:47 left.' && !dv0.d.started && dv0.hash === '#drive', 'the drill opens on its intro: ' + dv0.head);
+  await page.click('#drvStart');
+  const dv1 = await page.evaluate(() => ({ seed: window.FAW_CALLS.seed(), d: window.FAW_DRIVE.drive(), sit: window.FAW_APP.SC.down + ' ' + window.FAW_APP.SC.distance + ' ' + window.FAW_APP.SC.ballOn }));
+  ok(await page.isVisible('#cCards') && await page.isVisible('#drvClock') && dv1.seed === dv1.d.seed && dv1.sit === '1 10 75', 'Start the drive: Call it at 1st and 10 on your own 25, the drive\'s seed on the field');
+  await shot('dr-call');
+  const driveSnap = async () => {
+    const k = await page.evaluate(() => { const h = window.FAW_CALLS.hand(), d = window.FAW_DRIVE.drive(); return Math.min(d.distance, d.ballOn) <= 2 ? 1 : 2; });
+    await page.click('#cCards .ccard:nth-child(' + k + ')'); await page.click('#cSnap');
+    await page.waitForTimeout(300); if (await page.isVisible('#bSkip')) await page.click('#bSkip').catch(() => {});
+    await page.waitForFunction(() => document.getElementById('watch').hidden || !document.getElementById('drvCard').hidden, null, { timeout: 30000 });
+  };
+  await driveSnap();
+  const dv2 = await page.evaluate(() => window.FAW_DRIVE.drive());
+  ok(dv2.log.length === 1 && dv2.clock < 1070 && dv2.clock === 1070 - dv2.log[0].t && dv2.log[0].play && dv2.log[0].seed === dv1.seed, 'a snap burns its own play time off the clock: ' + (dv2.clock / 10) + ' s left');
+  if (!dv2.over) {
+    ok(await page.isVisible('#drvLast') && (await page.textContent('#drvLastTag')).length > 2 && await page.evaluate(() => window.FAW_CALLS.seed() === window.FAW_DRIVE.drive().seed), 'back on Call it: the last snap\'s line, the next snap\'s look');
+    /* a reload resumes the same down against the same look */
+    const p2 = await ctx.newPage();
+    await p2.route(/cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com/, r => r.abort());
+    await p2.goto(BASE + '/4th-and-what/#drive');
+    await p2.waitForFunction(() => !!window.FAW_DRIVE && window.FAW_DRIVE.active(), null, { timeout: 10000 });
+    const rs = await p2.evaluate(() => ({ seed: window.FAW_CALLS.seed(), n: window.FAW_DRIVE.drive().log.length, call: !document.getElementById('vCall').hidden }));
+    ok(rs.call && rs.seed === dv2.seed && rs.n === 1, 'a reload resumes the drive on the same look');
+    await p2.close();
+  }
+  let spiked = false;
+  for (let i = 0; i < 40 && !(await page.isVisible('#drvCard')); i++) {
+    const d = await page.evaluate(() => { const d = window.FAW_DRIVE.drive(); return { run: d.running, down: d.down, clock: d.clock, spike: !document.getElementById('drvSpike').disabled }; });
+    if (!spiked && d.run && d.spike) {
+      await page.click('#drvSpike');
+      const a = await page.evaluate(() => { const d = window.FAW_DRIVE.drive(); return { down: d.down, clock: d.clock, run: d.running, seed: window.FAW_CALLS.seed() === d.seed, line: document.getElementById('drvLastTxt').textContent }; });
+      ok(a.down === d.down + 1 && a.clock === d.clock - 30 && !a.run && a.seed && /Spiked/.test(a.line), 'Spike it: a down, 3 seconds, the clock stops, a new look');
+      spiked = true; continue;
+    }
+    await driveSnap();
+  }
+  const dv3 = await page.evaluate(() => ({ d: window.FAW_DRIVE.drive(), rows: document.querySelectorAll('#drvRows .drvrow').length, films: document.querySelectorAll('#drvRows button.drvb:not(.sv)').length,
+    step: document.getElementById('drvStep').textContent, next: document.querySelector('#drvNext span').textContent, best: localStorage.getItem('faw_drive_best') }));
+  ok(await page.isVisible('#drvCard') && dv3.d.over && dv3.rows === dv3.d.log.length && dv3.films === dv3.d.log.filter(e => e.kind === 'play').length && /^The drive · Them \d+ · You \d+$/.test(dv3.step),
+    'the drive ends on its card, every snap a row: ' + dv3.d.over + ', ' + dv3.rows + ' snaps, ' + dv3.d.yards + ' yards');
+  ok(dv3.d.over === 'td' ? /^Next drive: \d:\d\d, down \d$/.test(dv3.next) && JSON.parse(dv3.best).row >= 1 : dv3.next === 'New drive', 'the card\'s button: ' + dv3.next);
+  await shot('dr-card');
+  /* a row's film: the same snap from its kept seed, then back to the card */
+  await page.click('#drvRows button.drvb:not(.sv)');
+  if (await page.isVisible('#filmBar')) { await page.waitForTimeout(300); await page.click('#bClose3d'); }
+  else { await page.waitForTimeout(300); if (await page.isVisible('#bSkip')) await page.click('#bSkip').catch(() => {}); }
+  await page.waitForSelector('#drvCard:not([hidden])', { timeout: 20000 });
+  ok(true, 'a row opens its film, and the card comes back');
+  /* signed out: Save and Save all show the sign in wall */
+  await page.click('#drvRows button.drvb.sv');
+  ok(await page.isVisible('#saveDlg') && /Sign in/.test(await page.textContent('#saveOut')), 'signed out, a row\'s Save asks you to sign in');
+  await page.click('#bSaveCancel');
+  await page.click('#drvSaveAll');
+  ok(await page.isVisible('#saveDlg') && /Sign in/.test(await page.textContent('#saveOut')), 'signed out, Save all asks you to sign in');
+  await page.click('#bSaveCancel');
+  /* signed in (another page, its own account and cloud): the card after a reload, a row saved, then all of them, each once */
+  {
+    const p2 = await ctx.newPage();
+    await p2.route(/cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com/, r => r.abort());
+    await p2.goto(BASE + '/4th-and-what/#drive');
+    await p2.waitForSelector('#drvCard:not([hidden])', { timeout: 10000 });
+    await p2.evaluate(() => { window.RTG_AUTH.state = () => ({ ready: true, resolved: true, signedIn: true, userId: 'drill-user', name: 'Coach' }); window.RTG_AUTH.token = () => 'check'; });
+    await p2.click('#drvRows button.drvb.sv');
+    await p2.waitForSelector('#bSaveOk:not([hidden])'); await p2.click('#bSaveOk');
+    await p2.waitForTimeout(300);
+    const one = await p2.evaluate(() => ({ t: document.getElementById('drvToast').textContent, n: window.FAW_APP.store.books()[0].plays.length }));
+    ok(/^Saved to /.test(one.t) && one.n === 1, 'signed in, a row saves to a playbook after a reload: ' + one.t);
+    await p2.click('#drvSaveAll'); await p2.waitForSelector('#drvAll:not([hidden])'); await p2.click('#drvAllGo');
+    const all = await p2.evaluate(() => ({ t: document.getElementById('drvToast').textContent, n: window.FAW_APP.store.books()[0].plays.length, want: window.FAW_DRIVE.core.savable(window.FAW_DRIVE.drive()).length }));
+    ok(all.n === all.want && (all.want === 1 ? /already/.test(all.t) : new RegExp('^Saved ' + (all.want - 1) + ' plays? to .* 1 already in it\\.$').test(all.t)), 'Save all saves the rest, each once: ' + all.t);
+    await p2.close();
+  }
+  await page.click('#drvNext');
+  ok(await page.isVisible('#drvIntro') && await page.evaluate(() => !window.FAW_DRIVE.drive().started && !window.FAW_DRIVE.drive().over), 'the card\'s button lines up the next drive');
+  await page.click('.logo');
+  ok(await page.evaluate(() => !window.FAW_DRIVE.active()) && !(await page.isVisible('#drvCard')), 'Home leaves the drill');
   /* Home leads with Go For It (the owner, 2026-11-16): its card starts or resumes a run */
   await page.click('.logo');
   const hg = await page.evaluate(() => ({ first: document.querySelector('#vHome .modes .mode').id, t: document.getElementById('hGoT').textContent }));
@@ -644,6 +724,7 @@ async function run(name, viewport, scale) {
   const kept = sent.map(b => cleanBatch(b));
   ok(sent.length > 0 && kept.every(k => k) && kept.reduce((a, k) => a + k.rows.length, 0) === evs.length && kept.every((k, i) => k.rows.every((r, j) => JSON.stringify(r.props) === JSON.stringify(sent[i].ev[j].p))),
     'every launch event the page sends is one the collector keeps, props and all: ' + [...names].join(', '));
+  ok(['drive_start', 'drive_end'].every(n => names.has(n)) && evs.some(e => e.n === 'snap' && e.p.mode === 'drive'), 'the drill\'s drives and snaps are counted');
   ok(['open', 'snap', 'run_start', 'run_end', 'coach_open'].every(n => names.has(n)) && evs.some(e => e.n === 'snap' && ['run', 'quick', 'shot'].includes(e.p.card)), 'opens, snaps (with the card), runs and the coach are all counted');
   ok(errs.length === 0, 'no console errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await ctx.close();
