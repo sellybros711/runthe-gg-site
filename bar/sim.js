@@ -16,7 +16,7 @@
  * rename, and the hiring ones: advertise, hire, train, fire, and glasses. The page turns taps into commands; the bot turns the goal line
  * into them. */
 import { rngNext, rngRange, rngInt, mixSeed, dist, clamp, checksum } from './rng.js?v=1';
-import { buildMap, defaultLayout, seatsOf, canPlace, canHang, vibeOf } from './map.js?v=20';
+import { buildMap, defaultLayout, seatsOf, canPlace, canHang, vibeOf } from './map.js?v=21';
 
 /* WHAT PATRONS SAY. Picked by id and stage, never by the generator, so a line
    can change without moving a single draw. */
@@ -73,9 +73,12 @@ export function newBar(cfg, seed = 1) {
 /* An older bar gains what a newer one has, so a saved bar always loads. */
 export function upgradeBar(bar, cfg) {
   const b = { ...bar };
+  /* a bar saved when the pub came with six stools keeps its six */
+  const sixStools = !b.layout || b.layout.stool5 === undefined;
   if (!b.layout) b.layout = defaultLayout();
   const d = defaultLayout();
   b.layout = { ...d, ...b.layout, styles: { ...d.styles, ...(b.layout.styles || {}) } };
+  if (sixStools) { b.layout.stool5 = 1; b.layout.stool6 = 1; }
   if (!Array.isArray(b.layout.items)) b.layout.items = d.items;
   if (!Array.isArray(b.layout.owned)) b.layout.owned = [];
   if (!b.layout.lv || typeof b.layout.lv !== 'object' || Array.isArray(b.layout.lv)) b.layout.lv = {};
@@ -119,7 +122,7 @@ export function drinksOnTap(ctx) {
   return ['tap0', 'tap1', 'tap2'].filter(id => stationOpen(ctx, id)).map(id => ctx.map.stations[id].drink);
 }
 export function goalOfNight(cfg, night, seats) {
-  const g = cfg.economy.goal, cap = Math.round(g.max * Math.min(g.seatCap, Math.max(1, (seats || 6) / 6)));
+  const g = cfg.economy.goal, cap = Math.round(g.max * Math.min(g.seatCap, Math.max(g.seatFloor, (seats || 6) / 6)));
   return Math.min(cap, g.base + g.perNight * (night - 1));
 }
 /* ---------------------------------------------------------------- the week */
@@ -1951,6 +1954,13 @@ export function goalOf(S, ctx) {
       const pad = map.pads[id];
       const here = dist(P.x, P.y, pad.x, pad.y) < 0.9;
       return { text: here ? 'Buy the ' + u.name.toLowerCase() + ' for $' + u.cost + '.' : 'Walk to the ' + u.name.toLowerCase() + ' pad. You can afford it.', act: here ? 'buy' : 'use', k: 'pad', id, key: 'pad:' + id };
+    }
+    /* the stools the pub did not come with: cheap, and the first way to seat more */
+    for (const id of ['stool5', 'stool6']) {
+      const e = cfg.expand[id];
+      if (S.layout[id]) continue;
+      if (cash >= e.cost) return { text: 'Add a stool for $' + e.cost + '. Decorate, then Room.', act: 'expand', id, key: 'expand:' + id };
+      break;
     }
     return { text: 'Decorate, or open tomorrow.', act: 'end', key: 'end' };
   }

@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 30,
+  version: 31,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -593,7 +593,9 @@ export const CONFIG = Object.freeze({
   /* THE ROOM. Bigger rooms, a longer bar, the patio. Bought after hours from
      the Decorate menu. `needs` must be built first. */
   expand: {
-    barExt: { name: 'Longer bar', blurb: 'The bar runs further. Two more stools.', cost: 800 },
+    stool5: { name: 'Fifth stool', blurb: 'One more seat at the bar.', cost: 120 },
+    stool6: { name: 'Sixth stool', blurb: 'One more seat at the bar.', cost: 160, needs: 'stool5' },
+    barExt: { name: 'Longer bar', blurb: 'The bar runs further. Two more stools.', cost: 800, needs: 'stool6' },
     wide:   { name: 'Knock out the wall', blurb: 'Four more meters of floor to the east.', cost: 1200 },
     patio:  { name: 'Back patio', blurb: 'A courtyard out the side, string lights and all.', cost: 2000, needs: 'wide' },
     /* the pub you start with is the starter size, and the floor grows as you buy it (the owner, 2026-12-08: "we keep what
@@ -790,7 +792,7 @@ export const CONFIG = Object.freeze({
 
   economy: {
     startCash: 0,
-    goal: { base: 210, perNight: 30, max: 380, seatCap: 1.6 }, // the max grows with seats / 6, up to seatCap times
+    goal: { base: 210, perNight: 30, max: 380, seatCap: 1.6, seatFloor: 0.7 }, // the max grows with seats / 6, from seatFloor (a pub of four stools) up to seatCap times
     goalBonus: 50,
     /* After hours: one pad a place. Each rises into the bar when bought. */
     upgrades: {

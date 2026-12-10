@@ -14,14 +14,14 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=33';
+import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=34';
 import { createPeople } from './people.js?v=21';
-import { createPov } from './pov.js?v=55';
+import { createPov } from './pov.js?v=56';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=4';
-import { buildMap, cellsOf, seatsOf } from './map.js?v=20';
-import { ingTarget, traySize } from './sim.js?v=40';
-import { buildStreet, seasonOf } from './street.js?v=13';
+import { buildMap, cellsOf, seatsOf } from './map.js?v=21';
+import { ingTarget, traySize } from './sim.js?v=41';
+import { buildStreet, seasonOf } from './street.js?v=14';
 
 const TAU = Math.PI * 2;
 export const C = {
@@ -74,7 +74,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
 
   /* ---------------------------------------------------------------- the room, rebuilt from the layout */
   let map = null, room = null, decor = null, roomKey = '', decorKey = '', seats = [];
-  const shellKey = (L) => JSON.stringify([L.barExt, L.wide, L.wide2, L.patio, L.styles, L.name]) + JSON.stringify(L.menu || {});
+  const shellKey = (L) => JSON.stringify([L.barExt, L.wide, L.wide2, L.patio, L.styles, L.name, L.stool5, L.stool6]) + JSON.stringify(L.menu || {});
   const itemsKey = (L) => JSON.stringify(L.items) + map.w + map.patio + ((L.lv || {}).tables || 1);
   function dispose(g) {
     if (!g) return; world.remove(g);

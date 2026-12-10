@@ -213,6 +213,10 @@ test('expanding: the wide room comes before the patio; tables add seats the nigh
   cmd(S, ctx, 'expand', 'patio');
   assert.ok(!S.layout.patio, 'the patio came before the wall was knocked out');
   cmd(S, ctx, 'expand', 'wide'); cmd(S, ctx, 'expand', 'patio'); cmd(S, ctx, 'expand', 'barExt');
+  assert.ok(!S.layout.barExt, 'the longer bar came before the sixth stool');
+  cmd(S, ctx, 'expand', 'stool6');
+  assert.ok(!S.layout.stool6, 'the sixth stool came before the fifth');
+  cmd(S, ctx, 'expand', 'stool5'); cmd(S, ctx, 'expand', 'stool6'); cmd(S, ctx, 'expand', 'barExt');
   assert.ok(S.layout.wide && S.layout.patio && S.layout.barExt);
   cmd(S, ctx, 'place', 'picnic', 13, 5, 0);
   cmd(S, ctx, 'place', 'booth', 10, 6, 0);
@@ -586,7 +590,7 @@ test('book trivia for tomorrow (a Tuesday, once open), pay for it, and the regul
 test('big nights come on their own in Chapter 2; the bride must get home safe, and overtime runs long', () => {
   const ch2 = { tap3: 1, jukebox: 1, tv: 1, kitchen: 1 };
   /* the playoffs need two TVs and sixteen seats: a wall TV, two four-tops and a table for two on top of six stools */
-  const sports = newBar(CONFIG, 1).layout;
+  const sports = newBar(CONFIG, 1).layout; sports.stool5 = sports.stool6 = 1;
   sports.items.push({ uid: 70, id: 'tvwall', wall: 'e', at: 4.25 }, { uid: 71, id: 'table4', gx: 5, gy: 3, rot: 0 }, { uid: 72, id: 'table4', gx: 5, gy: 6, rot: 0 }, { uid: 73, id: 'table2', gx: 5, gy: 9, rot: 0 });
   const info = (b, l) => unlockInfo(CONFIG, 20, b, { server: 1 }, l || sports);
   assert.equal(bigNightOn(CONFIG, info({}), 4), null, 'a big night before Chapter 2');
@@ -628,7 +632,7 @@ test('requirements make sense: a checklist with what you have, and hires and pie
   const info = unlockInfo(CONFIG, 1, bar.built, bar.hires, bar.layout);
   const sb = needsOf(CONFIG, CONFIG.events.superbowl.unlock, info);
   assert.ok(sb.some(n => /3 TVs \(you have 0\)/.test(n.label) && !n.ok), 'the Super Bowl checklist did not count TVs');
-  assert.ok(sb.some(n => /24 seats \(you have 6\)/.test(n.label) && !n.ok));
+  assert.ok(sb.some(n => /24 seats \(you have 4\)/.test(n.label) && !n.ok));
   const { ctx, S } = afterHours(bar);
   cmd(S, ctx, 'hire', 'server');
   assert.ok(!S.hires.server, 'hired a server with no tables to run');
@@ -1229,3 +1233,13 @@ test('cash on the table: nobody ever waits to be settled up, and a bot night ban
   assert.ok(S.sales > 0 && S.tips > 0);
 });
 function dist2(P, x, y) { return Math.sqrt((P.x - x) * (P.x - x) + (P.y - y) * (P.y - y)); }
+
+test('a new pub opens with four stools, and a pub saved with six keeps them', () => {
+  const fresh = newBar(CONFIG, 3);
+  assert.equal(buildMap(fresh.layout).stools.length, 4, 'a new pub did not open with four stools');
+  const old = newBar(CONFIG, 3); delete old.layout.stool5; delete old.layout.stool6;
+  assert.equal(buildMap(upgradeBar(old, CONFIG).layout).stools.length, 6, 'a pub saved with six stools lost some');
+  assert.equal(buildMap(upgradeBar({ night: 5, cash: 10 }, CONFIG).layout).stools.length, 6, 'a pub saved before layouts lost stools');
+  const all = newBar(CONFIG, 3); Object.assign(all.layout, { stool5: 1, stool6: 1, barExt: 1 });
+  assert.deepEqual(buildMap(all.layout).stools, [11.6, 10.3, 9.0, 7.7, 6.4, 5.1, 3.8, 2.5], 'the eight stools changed order: an older replay would seat guests elsewhere');
+});
