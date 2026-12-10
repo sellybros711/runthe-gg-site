@@ -16746,6 +16746,15 @@ function ftFitHome(root){
   window.removeEventListener('resize', ftFitHome._on); ftFitHome._on=soon;
   window.addEventListener('resize', soon, {passive:true});
 }
+/* THE BIG SCREEN (the owner, 2026-12-10, on a 2000 px wide screen: the Tour Pass card was a fifth of the width, the
+   middle was empty sky and the golfer sat at the bottom). The home was drawn for a 1440 x 900 desktop in fixed pixels.
+   Past that, the Today bar and the pass, the golfer and its tag, the doors and the gift note grow with the screen,
+   by --ftk (the smaller of width/1440 and height/900, from 1 up to FT_BIG_MAX), through CSS zoom, so their own
+   margins grow with them. 1440 x 900 and anything smaller, and every phone, stay exactly as they were. */
+const FT_BIG_MAX=1.75;
+function ftBigK(){ try{ return Math.max(1, Math.min(FT_BIG_MAX, innerWidth/1440, innerHeight/900)); }catch(e){ return 1; } }
+function ftBigSet(){ try{ document.documentElement.style.setProperty('--ftk', ftBigK().toFixed(3)); }catch(e){} }
+ftBigSet(); try{ window.addEventListener('resize', ftBigSet, {passive:true}); }catch(e){}
 // Measured once and on a resize or rotation: measuring forces a layout of the whole page, and the home asked on every draw.
 let _ftSafeB=null;
 function ftSafeB(){ if(_ftSafeB!==null) return _ftSafeB;
@@ -17281,6 +17290,8 @@ function ftStyleOnce(){ if(document.getElementById('ft-css')) return; const st=d
   .ft-home .ft-giftnote,.ft-home.has-gift .ft-giftnote{left:auto;right:56px;top:94px;bottom:auto;width:360px}
   .ft-home .ft-ad{left:50%;right:auto;transform:translateX(-50%);bottom:12px;width:min(468px,40vw)}
   .ft-home .ft-tee{bottom:24px} .ft-home.has-ad .ft-tee{bottom:76px}
+  /* the big screen: these grow with the screen past 1440 x 900 (ftBigK, the owner's call of 2026-12-10) */
+  .ft-home .ft-rcol,.ft-home .ft-door,.ft-home .ft-tee,.ft-home > .ft-giftnote{zoom:var(--ftk,1)}
   /* the closeable bottom banner (/assets/rtg-ads.js): the golfer, the doors and a hub's foot rise by its height */
   body.rtg-sticky-on .ft-home .ft-tee{bottom:calc(24px + var(--sticky-ad-h,0px))}
   body.rtg-sticky-on .ft-door{bottom:calc(64px + var(--sticky-ad-h,0px))}
