@@ -27,7 +27,7 @@
  * opens with the last level of the chapter before it. */
 import { LEVELS, CHAPTERS } from './levels.js';
 import { SCHEME_NAMES, isZone } from './scenario.js';
-import { IDS } from './playbook.js';
+import { IDS, cleanReads } from './playbook.js';
 
 export const LADDER_KEY = 'last_shot_ladder';
 const KINDS = ['move', 'screen', 'pass', 'shoot'];
@@ -51,6 +51,9 @@ export function cleanPlay(p) {
   const out = { spots: {}, steps: JSON.parse(JSON.stringify(p.steps)) };
   for (const id of IDS) out.spots[id] = { x: p.spots[id].x, y: p.spots[id].y };
   if (num(p.goAt)) out.goAt = p.goAt;
+  /* the coach's read order (reads.js); a bad one is dropped, the play stays */
+  const reads = cleanReads(p.reads);
+  if (reads) out.reads = reads;
   return out;
 }
 

@@ -30,6 +30,23 @@ test('the back: a line a player, the line, and the QB read in order', () => {
   assert.equal(b.qb, 'QB: 1 X slant, 2 H flat, 3 Z comeback. Pocket gone: check it down to the Z.');
 });
 
+/* QA, 2026-12-10: read off the shape, a library seam printed as "Go at 4 yards" (its release) and a
+   back's flat as "Fade behind the line". A route from the library is said as its own type. */
+test('a route from the library is named by its type, a vertical one to its depth', () => {
+  const R = require('../routes.js');
+  const of = (c, f) => C.back(R.apply({ formation: f || 'gun3x1', moved: {}, routes: [], blocks: [], handoff: null, targets: [] }, c));
+  const fv = of('Four Verts');
+  assert.equal(line(fv, 'H'), 'Seam to 18 yards');
+  assert.equal(line(fv, 'X'), 'Go to 20 yards');
+  assert.match(fv.qb, /^QB: 1 H seam, 2 X go\./);
+  assert.equal(line(of('Flood'), 'R'), 'Flat behind the line');
+  assert.equal(line(of('Flood'), 'Z'), 'Post at 12 yards');
+  assert.equal(line(of('Snag'), 'H'), 'Hitch at 7 yards');
+  assert.equal(line(of('Levels'), 'H'), 'In at 6 yards');
+  /* a hand drawn route, no type, is still read off what was drawn */
+  assert.equal(line(C.back(SNAG), 'X'), 'Slant at 2 yards');
+});
+
 test('the back of a run: the carrier says the run by name, a back leads', () => {
   const b = C.back(POWER);
   assert.equal(line(b, 'R'), 'Carries it on ' + N.suggest(POWER, { pattern: ['play'] }).name);

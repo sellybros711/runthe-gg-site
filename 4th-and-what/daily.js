@@ -351,6 +351,11 @@
   A.on('home', function () { leave(); renderHome(); });
   A.on('play', leave);
   A.on('books', leave); A.on('trivia', leave); A.on('learn', leave); A.on('test', leave); A.on('print', leave); A.on('replay', function () {});
+  /* the Coach hub and the Studio's build mode leave it too (QA, 2026-12-10): left on, a Run play in
+     the Studio was the day's one scored snap, drawn on the daily's board */
+  A.on('coach', leave);
+  /* the Studio drew before this hook ran: draw it again on the situation and the play put back */
+  A.on('studio', function () { if (A.mode() !== 'game' && active) { leave(); A.fire('studio'); } });
 
   fetch(DATA).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
     if (!d || !d.plays || !d.plays.length) return;

@@ -178,10 +178,10 @@
   button{font-family:inherit;cursor:pointer;}
   .app{max-width:640px;margin:0 auto;padding:18px 16px 48px;}
 
-  /* RunThe.GG cross-promo banners — top (hub) + bottom (more games). Full-width
+  /* RunThe.GG cross-promo banners: top (hub) + bottom (more games). Full-width
      slim strips with a centred pill button; kept clear of the fixed corner
      toggles by generous side padding. Themed via the shared palette vars. */
-  /* Bottom cross-promo ad card — dark navy panel with a teal glow, the R·GAMES
+  /* Bottom cross-promo ad card: dark navy panel with a teal glow, the R·GAMES
      badge, copy, and a green Play button. Kept dark in both themes (brand look). */
   .rtg-ad{display:flex;align-items:center;gap:14px;text-decoration:none;margin:4px 0 16px;padding:13px 15px;
     background:linear-gradient(180deg,#102338,#0a1725);border:1.5px solid var(--teal);border-radius:16px;
@@ -219,7 +219,7 @@
   .topbar .tb-right{flex:1 1 0;display:flex;justify-content:flex-end;align-items:center;gap:8px;}
   /* the re-parented toggles flow inside the bar instead of floating in fixed corners */
   .topbar .menu-toggle,.topbar .theme-toggle{position:static;top:auto;left:auto;right:auto;z-index:auto;}
-  /* profile bubble — round avatar button matching the toggle chips */
+  /* profile bubble: round avatar button matching the toggle chips */
   .profile-bubble{width:38px;height:38px;border-radius:50%;flex:0 0 auto;padding:0;
     display:inline-flex;align-items:center;justify-content:center;
     border:1.5px solid var(--border-soft);background:var(--white);color:var(--ink);
@@ -560,7 +560,7 @@
   .wc-match-side.won{color:var(--ink);font-weight:900;}
   .wc-match-vs{flex:0 0 auto;font-size:11px;color:var(--muted);font-weight:900;}
 
-  /* the Final gets its own bigger, gold treatment — it's the whole point */
+  /* the Final gets its own bigger, gold treatment: it's the whole point */
   .wc-round-title.final-title{color:var(--gold);font-size:15px;letter-spacing:2px;}
   .wc-match-row.final-row{
     border:2px solid var(--gold);border-radius:14px;padding:16px 14px;margin:4px 0 14px;font-size:15px;
@@ -582,7 +582,7 @@
   .wc-reveal-skip{display:none;margin:0 auto 14px;font-size:12px;padding:6px 16px;width:auto;}
 
   /* Best Third-Place Teams: a flat cross-group table, not a collapsible
-     block like the group-of-4 tables above — it's a single ranked list. */
+     block like the group-of-4 tables above. It's a single ranked list. */
   .wc-third-table{background:var(--white);border:1.5px solid var(--border-soft);border-radius:12px;
     padding:4px 12px;margin-bottom:14px;text-align:left;}
   .wc-grp-tag{font-size:11px;font-weight:700;color:var(--muted);margin-left:4px;}
@@ -591,7 +591,7 @@
   .wc-third-cutoff{font-weight:900;font-size:11px;letter-spacing:1px;text-transform:uppercase;
     color:var(--gold);text-align:center;padding:6px 0;border-top:1.5px dashed var(--gold);}
 
-  /* "your World Cup is ready" banner — fixed to the top, persists until
+  /* "your World Cup is ready" banner: fixed to the top, persists until
      tapped/dismissed (a transient toast isn't enough for something the
      player needs to act on after coming back to the app). */
   .wc-ready-banner{position:fixed;top:-100px;left:12px;right:12px;z-index:9000;
@@ -618,11 +618,6 @@
   .masthead{text-align:center;margin-bottom:14px;}
   .masthead .kicker{font-weight:900;letter-spacing:3px;font-size:11px;color:var(--red);text-transform:uppercase;}
   /* transparent logo (cream/teal wordmark) on a clean brand-navy panel */
-  .masthead .logo-badge{display:inline-block;background:#01122A;border-radius:18px;
-    padding:14px 28px;margin:6px 0 8px;line-height:0;box-shadow:0 6px 20px rgba(1,18,42,.35);}
-  .masthead .logo-badge img{display:block;height:clamp(58px,16vw,84px);width:auto;}
-  .masthead .logo{font-size:30px;line-height:.95;margin:2px 0 4px;}
-  .masthead .logo .pitch{color:var(--teal);}
   .masthead .edition{
     display:inline-block;background:linear-gradient(180deg,#FCEFA8,#F4B413);color:var(--ink);
     font-weight:900;font-size:11.5px;letter-spacing:3px;padding:5px 14px;border-radius:9px;text-transform:uppercase;
@@ -661,7 +656,6 @@
      A block that would still sit under the banner moves below the
      fold whole. Screens with room keep everything. The footer scrolls under it like any long page. */
   body.pitch-tight .acct-bar .fa-lock{display:none}
-  body.pitch-tight .masthead .logo-badge img{height:48px}
   /* ---------- flag icons (flat designed chips, no emoji) ---------- */
   .flag-ico{display:inline-block;width:1.55em;height:1.04em;border-radius:3px;
     background-size:cover;background-position:center;background-repeat:no-repeat;background-color:#e9e4d8;
@@ -732,6 +726,15 @@
   .ko-pitch:not(.two) .ko-play{align-self:center;width:100%;max-width:420px;margin-right:0;}
   .ko-pitch:not(.two) .ko-mark{top:28px;margin-top:0;}
   .ko-pitch:not(.two) .ko-mid{top:92px;}
+  /* a saved season: one bar above the pitch */
+  .ko-resume{display:flex;align-items:stretch;background:#FFC82E;color:#0A0F1C;}
+  .ko-resume[hidden]{display:none;}
+  .ko-resume-go{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;padding:12px 16px;background:none;border:0;color:inherit;font-family:inherit;text-align:left;cursor:pointer;}
+  .ko-resume-go .ko-led{color:#5a4300;flex:1 0 100%;}
+  .ko-resume-go b{font-family:'Barlow Condensed','Anton',Impact,sans-serif;font-style:italic;font-weight:900;font-size:26px;line-height:.95;text-transform:uppercase;}
+  .ko-resume-go b::after{content:" \25B8";}
+  .ko-resume-go small{font-weight:700;font-size:13px;}
+  .ko-resume-x{flex:0 0 52px;background:none;border:0;border-left:2px solid rgba(10,15,28,.2);color:inherit;font-size:24px;line-height:1;cursor:pointer;}
   /* the scoreboard */
   .ko-daily,.ko-tiles,.ko-board-link{position:relative;background:#05080F;}
   .ko-daily,.ko-tile,.ko-board-link{font-family:inherit;color:#F6F3EA;border:0;border-radius:0;margin:0;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent;}
@@ -786,7 +789,7 @@
     .ko-pitch:not(.two) .ko-mark small{font-size:9px;letter-spacing:1.5px;margin-top:9px;}
     .ko-pitch:not(.two) .ko-mid{top:130px;}
     .hero.ko{display:grid;grid-template-columns:minmax(0,2.6fr) minmax(0,4fr);}
-    .ko-pitch,.ko-board-link{grid-column:1 / -1;}
+    .ko-pitch,.ko-board-link,.ko-resume{grid-column:1 / -1;}
     .ko-daily{gap:18px;padding:18px 26px;border-top-width:4px;}
     .ko-daily .btn-label{font-size:clamp(26px,2.5vw,36px);} .ko-daily .btn-sub{font-size:14px;} .ko-daily .ko-led{font-size:12px;letter-spacing:2px;}
     .ko-go{font-size:22px;padding:11px 18px;}
@@ -794,6 +797,13 @@
     .ko-tile{border-top:0;border-right:2px solid #1B2438;padding:18px clamp(12px,1.4vw,20px);}
     .ko-tile:last-child{border-right:0;}
     .ko-tile .btn-label{font-size:clamp(19px,1.8vw,26px);} .ko-tile .ko-led{font-size:11px;letter-spacing:1.5px;}
+  }
+  /* a short phone: both Plays on the first view, so each side's copy steps aside */
+  @media (max-width:899px) and (max-height:720px){
+    #screen-start .ko-pitch.two .side-kicker{display:none;}
+    #screen-start .ko-pitch.two .side{padding-top:18px;padding-bottom:20px;}
+    #screen-start .ko-pitch.two .side-club{padding-bottom:70px;} #screen-start .ko-pitch.two .side-wc{padding-top:70px;}
+    #screen-start .ko-pitch.two .ko-mark{width:112px;height:112px;margin:-56px 0 0 -56px;font-size:29px;}
   }
   /* the bottom banner (pitchClear): the copy steps aside first, then the tags and the circle shrink */
   body.pitch-tight #screen-start .side-kicker{display:none;}
@@ -817,7 +827,8 @@
   .cs-win{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;font-weight:900;font-size:9px;letter-spacing:1.2px;color:#8d83a3;text-transform:uppercase;margin-top:5px;}
   .cs-table{width:100%;border-collapse:collapse;font-weight:700;font-size:13px;}
   .cs-table td{padding:6px 4px;border-top:1px solid #2a2238;}
-  .cs-table tr:first-child td{border-top:0;}
+  .cs-table tr:first-child td,.cs-table tr.hd + tr td{border-top:0;}
+  .cs-table th{font-family:var(--ko-led);font-weight:400;font-size:9px;letter-spacing:1px;color:#8d83a3;padding:0 4px 4px;text-align:left;} .cs-table th.r{text-align:right;}
   .cs-table td.n{width:22px;color:#8d83a3;}.cs-table td.r{text-align:right;width:34px;}
   .cs-table td.ovr{font-family:Anton,sans-serif;font-weight:400;font-size:15px;color:#9fb0cf;}
   .cs-table td.pts{font-family:Anton,sans-serif;font-weight:400;font-size:16px;color:var(--gold);}
@@ -837,6 +848,12 @@
   .cs-btn small{display:block;font-weight:700;font-size:10px;letter-spacing:1px;margin-top:2px;opacity:.9;}
   .cs-btn.ghost{background:transparent;border:2px solid #b9922a;color:var(--gold);font-size:13.5px;padding:10px;}
   .cs-btn[disabled]{opacity:.45;cursor:default;}
+  /* the next step is always in reach: it rides the bottom of the screen until its own place scrolls in */
+  .cs-btn.main,.cs-bar{position:sticky;bottom:10px;z-index:4;} .cs-btn.main{box-shadow:0 8px 22px rgba(0,0,0,.5);} .cs-btn.main[disabled]{opacity:1;filter:saturate(.45) brightness(.62);}
+  .cs-bar{display:grid;gap:8px;padding:10px;border-radius:14px;background:#0A0F1C;border:1.5px solid #2a2238;box-shadow:0 8px 22px rgba(0,0,0,.5);}
+  .cs-bar .cs-swap{margin:0;} .cs-more{display:block;width:100%;margin:8px 0 0;padding:10px;background:none;border:1.5px dashed #4a4062;border-radius:10px;color:#b9b0cf;font-family:inherit;font-weight:800;font-size:12.5px;cursor:pointer;}
+  #screen-setup > .stack,#screen-home .home-spin{position:sticky;bottom:10px;z-index:4;}
+  @media (max-height:500px){ .cs-btn.main,.cs-bar,#screen-setup > .stack,#screen-home .home-spin,.reveal-overlay .reveal-go.show{position:static;} }
   .cs-wheel{display:grid;grid-template-columns:1.5fr 1fr;gap:8px;margin:10px 0 10px;}
   .cs-wheel div{border-radius:10px;padding:12px 8px;text-align:center;background:#F3E7CF;color:#16120F;}
   .cs-wheel div.y{background:var(--gold);}
@@ -911,7 +928,7 @@
   .reel-vp::before{top:0;background:linear-gradient(var(--white),rgba(255,255,255,0));}
   .reel-vp::after{bottom:0;background:linear-gradient(rgba(255,255,255,0),var(--white));}
   .reel-strip{position:absolute;left:0;right:0;top:0;will-change:transform;}
-  /* gold pointer notches at the centre payline — the classic slot "you are here" */
+  /* gold pointer notches at the centre payline: the classic slot "you are here" */
   .reel-notch{position:absolute;top:50%;transform:translateY(-50%);z-index:4;width:0;height:0;pointer-events:none;
     border-top:7px solid transparent;border-bottom:7px solid transparent;
     filter:drop-shadow(0 1px 1px rgba(var(--shadow-rgb),.3));}
@@ -1017,7 +1034,7 @@
   .draft-status .ds-side{flex:0 0 auto;text-align:right;}
   .draft-status .ds-cap{font-weight:900;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);}
   /* Anton sits low in its line box, so give it head/foot room (line-height + a
-     little padding) — otherwise the descender area clips against the progress
+     little padding), otherwise the descender area clips against the progress
      bar on devices where Anton actually loads. */
   .draft-status .ds-big{font-family:'Anton',Impact,sans-serif;font-weight:400;font-size:25px;line-height:1.16;
     letter-spacing:.5px;color:var(--ink);margin-top:3px;padding-bottom:2px;}
@@ -1412,7 +1429,6 @@
   .sim-skip-btn:active{ transform:translate(1px,1px); }
   body.sim-mode .sim-wrap{ flex:1 1 auto; min-height:0; }
   body.sim-mode .masthead{ margin-bottom:6px; }
-  body.sim-mode .masthead .logo{ font-size:42px; }
   body.sim-mode .masthead .kicker{ font-size:12px; }
   body.sim-mode .masthead .edition{ font-size:13px; }
   .sim-round-header{
@@ -1625,7 +1641,7 @@
   .sim-summary::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;
     border-radius:16px 16px 0 0;background:var(--res-acc,transparent);}
   .res-headline{color:#f0e8d8;}
-  /* WON — the title. Gold border, gold wash from the top, glowing gold headline. */
+  /* WON: the title. Gold border, gold wash from the top, glowing gold headline. */
   .sim-summary.won{--res-acc:linear-gradient(90deg,#8A5E12,#FCEFA8,#F4B413,#FCEFA8,#8A5E12);
     border-color:rgba(244,180,19,.6);
     background:radial-gradient(130% 80% at 50% -12%,rgba(244,180,19,.22),transparent 62%),var(--fill-ink);
@@ -1636,15 +1652,15 @@
     filter:drop-shadow(0 4px 16px rgba(244,180,19,.6));}
   @keyframes wonGlow{0%,100%{text-shadow:0 0 14px rgba(244,180,19,.4)}50%{text-shadow:0 0 26px rgba(244,180,19,.8)}}
   @keyframes wonPop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.15)}100%{transform:none;opacity:1}}
-  /* DEEP — a respectable run (runner-up / semi / quarter): cool silver-blue tone */
+  /* DEEP: a respectable run (runner-up / semi / quarter): cool silver-blue tone */
   .sim-summary.deep{--res-acc:linear-gradient(90deg,#2A4B9B,#7fb0ff,#4ecf8a);
     border-color:rgba(127,176,255,.32);}
   .sim-summary.deep .res-headline{color:#9dc0ff;text-shadow:0 0 14px rgba(127,176,255,.3);}
-  /* OUT — an early exit: muted red accent, honest but motivating */
+  /* OUT: an early exit: muted red accent, honest but motivating */
   .sim-summary.out{--res-acc:linear-gradient(90deg,#6e2820,#E5402A,#6e2820);}
   .sim-summary.out .res-headline{color:#ff8f80;}
   .sim-summary h2{font-family:'Anton',sans-serif; font-size:20px; margin:0 0 10px; letter-spacing:1px;}
-  /* result stat strip — big data-forward header tiles (squad rating / KO / goals) */
+  /* result stat strip: big data-forward header tiles (squad rating / KO / goals) */
   .sim-summary .res-statstrip{display:flex;gap:8px;margin:2px 0 14px;}
   .sim-summary .res-stat{flex:1 1 0;text-align:center;background:rgba(255,255,255,.05);
     border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:9px 6px;}
@@ -1858,8 +1874,10 @@
 
   /* ---------- post-draft dark reveal overlay ---------- */
   .reveal-overlay{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;
-    align-items:center;justify-content:center;gap:14px;padding:28px 18px;
+    align-items:center;justify-content:flex-start;gap:14px;padding:28px 18px;
     background:rgba(0,0,0,.9);opacity:0;transition:opacity .5s ease;overflow-y:auto;}
+  /* centred when it fits, top aligned and scrollable when it does not (centring cut the heading off) */
+  .reveal-overlay > :first-child{margin-top:auto;} .reveal-overlay > :last-child{margin-bottom:auto;}
   .reveal-overlay.show{display:flex;opacity:1;}
   .reveal-stack{width:100%;max-width:460px;display:flex;flex-direction:column;gap:10px;}
   /* reveal header: a kicker that resolves into the squad's tactical identity */
@@ -1949,6 +1967,8 @@
   .reveal-team-num.merge{animation:rcMergePulse .5s ease, rcGoldFlash .3s ease;}
   .reveal-go{width:100%;max-width:460px;opacity:0;transition:opacity .4s ease;}
   .reveal-go.show{opacity:1;}
+  /* a full XI fills a small phone: the button rides the bottom of the overlay until its place scrolls in */
+  .reveal-overlay .reveal-go.show{position:sticky;bottom:12px;z-index:3;box-shadow:0 8px 24px rgba(0,0,0,.6);}
 
   /* ---------- player profile modal ---------- */
   .profile-bg{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;
@@ -2960,27 +2980,10 @@
   html.dark .lineup-meta .lu-ov.green,
   html.dark .res-squad-row .r-ov.green{ color:#3ad17a; }
 
-  /* ---------- masthead logo (theme-swapped) + theme toggle ---------- */
-  /* Light mode shows the navy-text logo; dark mode shows the cream-text logo,
-     so the wordmark is always legible against the page. No backing panel. */
-  .masthead{margin-bottom:10px;}
-  .masthead .logo-badge{display:block;background:none;border-radius:0;padding:0;
-    margin:4px auto -2px;width:90%;max-width:500px;overflow:hidden;line-height:0;box-shadow:none;}
-  /* the PNG carries ~24% empty space on top and ~17% on the bottom; crop it with
-     negative margins (badge clips via overflow:hidden) so the wordmark sits tight */
-  .masthead .logo-badge img{display:block;width:100%;height:auto;margin:-9.7% 0 -6.8%;}
-  /* "World Cup Game" is now a slim subtitle, not a heavy gold sticker */
-  .masthead .edition{display:inline-block;background:none;border:none;box-shadow:none;
-    border-radius:0;padding:0;margin:0;color:var(--teal);
-    font-weight:900;font-size:12px;letter-spacing:5px;text-transform:uppercase;}
-  html.dark .masthead .edition{color:#3bbfa9;}
   /* tighter sign-in row under the masthead */
   .acct-bar{margin:6px 0 12px;}
   .acct-bar-btn{padding:7px 14px;font-size:11.5px;}
   .acct-bar .fa-lock{font-size:12px;}
-  .masthead .logo-badge .logo-dark{display:none;}
-  html.dark .masthead .logo-badge .logo-light{display:none;}
-  html.dark .masthead .logo-badge .logo-dark{display:block;}
   /* fixed top-right light/dark toggle */
   .theme-toggle{position:fixed;top:10px;right:10px;z-index:30;
     width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;
@@ -3031,6 +3034,7 @@
      player profile) down so the same information fits. */
   @media (max-width:380px){
     .app{padding-left:13px;padding-right:13px;}
+    .topbar{margin-left:-13px;margin-right:-13px;} .hero{margin-left:-13px;margin-right:-13px;}
     /* leaderboard / entry modal */
     .entry-card{padding:18px 15px;}
     .entry-title{font-size:23px;}
@@ -3209,6 +3213,32 @@
      sensitive screens: simulation, results/share, draft select, pitch reveal. */
   body.rtp-hide-ads .rtp-ad-mobile-bottom{ display:none !important; }
   @media (max-width:1199px){ body.rtp-hide-ads{ padding-bottom:0 !important; } }
+
+  /* ===== THE REBRAND, CARRIED THROUGH (2026-12-10) =====
+     The front screen's look on every other screen: the wordmark set in type (no logo image),
+     screen titles in the condensed italic, labels in the scoreboard face. Sizes are unchanged,
+     so nothing reflows except the masthead, which is now one slim row. */
+  :root{--ko-display:'Barlow Condensed','Anton',Impact,sans-serif;--ko-led:'Silkscreen',ui-monospace,monospace;--ko-gold:#D99A00;}
+  html.dark{--ko-gold:#FFC82E;}
+  .masthead{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 12px;margin:4px 0 10px;text-align:left;}
+  .masthead .ko-word{font-family:var(--ko-display);font-style:italic;font-weight:900;font-size:30px;line-height:.9;letter-spacing:0;
+    text-transform:uppercase;color:var(--ink);white-space:nowrap;}
+  .masthead .ko-word b{font-weight:800;color:var(--ko-gold);}
+  .masthead .edition{display:inline-block;background:none;border:none;box-shadow:none;border-radius:0;padding:0;margin:0;
+    font-family:var(--ko-led);font-weight:400;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--teal);}
+  html.dark .masthead .edition{color:#5CF2C4;}
+  body.sim-mode .masthead .edition{font-size:10px;}
+  /* the long account blurb belongs to the front screen; in a game it is one Sign In button */
+  .app:not(:has(#screen-start.active)) .acct-bar .fa-lock{display:none;}
+  /* screen titles */
+  .mode-title,.cs-head,.htp-title,.fr-title,.entry-title,.lb-title,.dit-name,.sel-title,.squad-head .t,.sim-round-header,
+  .landed-name,.online-card-title,.menu-title,.prof-name,.profile-h-name,.sheet h3,.info-card h3,.sim-summary h2,
+  .lineup-name,.rate-title,.a2hs-card h3,.res-result{font-family:var(--ko-display);font-style:italic;font-weight:900;letter-spacing:0;}
+  /* the big buttons speak in the same voice */
+  .btn.big,.btn.red{font-family:var(--ko-display);font-style:italic;font-weight:900;}
+  /* your side of the match scoreboard never cuts "YOU" short */
+  .sb-team:not(.sb-team-opp){flex:0 1 auto;}
+  .sb-team:not(.sb-team-opp) .sb-team-label{overflow:visible;text-overflow:clip;}
 </style>
 <!-- Google Consent Mode v2 defaults: deny ad storage until the certified CMP (loaded by the
      AdSense tag) records the user's choice, then updates these signals. Must run BEFORE the ad
@@ -3357,7 +3387,7 @@ window.GA_ID='G-L29P5MRWKE';
   </script>
 
   <div class="masthead">
-    <span class="logo-badge"><img class="logo-light" src="/assets/runthepitch-logo-full_navytext_filled-shield_transparent.png" alt="RunThePitch" width="1983" height="793" /><img class="logo-dark" src="/assets/runthepitch-logo-full_shield-navy_transparent.png" alt="RunThePitch" width="1983" height="793" /></span>
+    <span class="ko-word">Run <b>The</b> Pitch</span>
     <span class="edition">World Cup Game</span>
   </div>
 
@@ -3382,6 +3412,11 @@ window.GA_ID='G-L29P5MRWKE';
          The club half is still a PREVIEW: homeTwoSides() adds .two after /soccer/?club=1. Without
          it the whole pitch is the World Cup side, with the centre circle at the top. -->
     <div class="hero ko">
+      <!-- a saved Club Season waits: carry on, or let it go (seasonResumeOffer) -->
+      <div class="ko-resume" id="ko-resume" hidden>
+        <button type="button" id="ko-resume-go" class="ko-resume-go"><span class="ko-led">Your season is saved</span><b>Carry on</b><small id="ko-resume-sub"></small></button>
+        <button type="button" id="ko-resume-x" class="ko-resume-x" aria-label="Drop the saved season">×</button>
+      </div>
       <div class="sides ko-pitch" id="home-sides">
         <div class="side side-club">
           <span class="side-tag">New · In season</span>
@@ -3665,11 +3700,11 @@ window.GA_ID='G-L29P5MRWKE';
       <div class="reel-card">
         <div class="reel-stage">
           <div class="reel-block year">
-            <div class="reel-cap">Year</div>
+            <div class="reel-cap" id="reel-cap-year">Year</div>
             <div class="reel-vp"><span class="reel-notch l"></span><span class="reel-notch r"></span><div class="reel-strip" id="reel-year"></div></div>
           </div>
           <div class="reel-block country">
-            <div class="reel-cap">Nation</div>
+            <div class="reel-cap" id="reel-cap-country">Nation</div>
             <div class="reel-vp"><span class="reel-notch l"></span><span class="reel-notch r"></span><div class="reel-strip" id="reel-country"></div></div>
           </div>
         </div>
@@ -3696,7 +3731,7 @@ window.GA_ID='G-L29P5MRWKE';
       </div>
       <div class="ds-side" id="ds-side">
         <div class="ds-cap">Squad rating</div>
-        <div class="ds-big ds-ovr" id="ds-ovr">—</div>
+        <div class="ds-big ds-ovr" id="ds-ovr">-</div>
       </div>
       <div class="ds-bar"><div class="ds-bar-fill" id="ds-bar-fill"></div></div>
     </div>
@@ -3881,21 +3916,27 @@ window.GA_ID='G-L29P5MRWKE';
       <div class="htp-tagline">Draft legends from every World Cup, build your XI, and simulate your run to the trophy. Here's how it all works.</div>
 
       <div class="htp-intro">
-        <div class="htp-step"><span class="htp-step-n">1</span><div><b>Draft</b> a squad — each round you spin a nation &amp; year and pick a legend from that team.</div></div>
+        <div class="htp-step"><span class="htp-step-n">1</span><div><b>Draft</b> a squad. Each round you spin a nation &amp; year and pick a legend from that team.</div></div>
         <div class="htp-step"><span class="htp-step-n">2</span><div><b>Build</b> your best XI. Your players' ratings, leaders and the shape you end up with all matter.</div></div>
-        <div class="htp-step"><span class="htp-step-n">3</span><div><b>Simulate</b> your World Cup — group stage through the Final — and climb the leaderboard.</div></div>
+        <div class="htp-step"><span class="htp-step-n">3</span><div><b>Simulate</b> your World Cup (group stage through the Final) and climb the leaderboard.</div></div>
       </div>
+
+      <!-- the Club Season, written by howtoClub() from the engine's own numbers; shown with the club side -->
+      <details class="htp-acc" id="htp-club" open hidden>
+        <summary>The Club Season</summary>
+        <div class="htp-body" id="htp-club-body"></div>
+      </details>
 
       <details class="htp-acc" open>
         <summary><span class="htp-emoji"><svg class="eico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5.5" y="6" width="9" height="12.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(-9 10 12)"/><rect x="9.5" y="5.5" width="9" height="12.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(9 14 12)"/></svg></span> Drafting your squad<span class="htp-chev">›</span></summary>
         <div class="htp-body">
-          <p>Every round the wheel lands on a <b>country and a World Cup year</b> (1966–2026). You draft one player from that squad into an open slot. Great teams come from reading the spin — knowing which nations were stacked in which year.</p>
+          <p>Every round the wheel lands on a <b>country and a World Cup year</b> (1966-2026). You draft one player from that squad into an open slot. Great teams come from reading the spin: knowing which nations were stacked in which year.</p>
           <p><b>Two draft sizes:</b></p>
           <ul>
-            <li><b>Quick Draft</b> — 6 fast rounds: GK, DEF, DEF, MID, FWD, FLEX. A quick hit.</li>
-            <li><b>Full Team</b> — a complete 11-man XI over 11 rounds: 1 GK, 3 DEF, 2 MID, 2 FWD, and <b>3 FLEX</b> slots you can fill with any outfield player (DEF, MID or FWD). Your FLEX picks decide your formation — see Formations &amp; Tactics below.</li>
+            <li><b>Quick Draft</b>: 6 fast rounds: GK, DEF, DEF, MID, FWD, FLEX. A quick hit.</li>
+            <li><b>Full Team</b>: a complete 11-man XI over 11 rounds: 1 GK, 3 DEF, 2 MID, 2 FWD, and <b>3 FLEX</b> slots you can fill with any outfield player (DEF, MID or FWD). Your FLEX picks decide your formation. See Formations &amp; Tactics below.</li>
           </ul>
-          <p><b>Two difficulties:</b> <b>Easy</b> shows overall ratings while you draft so you can chase the strongest lineup. <b>Hard</b> hides them — you draft on name and gut alone, a pure test of ball knowledge.</p>
+          <p><b>Two difficulties:</b> <b>Easy</b> shows overall ratings while you draft so you can chase the strongest lineup. <b>Hard</b> hides them. You draft on name and gut alone, a pure test of ball knowledge.</p>
         </div>
       </details>
 
@@ -3905,20 +3946,20 @@ window.GA_ID='G-L29P5MRWKE';
           <p>Your <b>Team OVR</b> is the number that ranks you on the leaderboard. It's your XI's quality, built up like this:</p>
           <ul>
             <li>Start with the <b>average overall</b> of your drafted players.</li>
-            <li><b>99-rated legends</b> each add a little extra on top — stacking all-time greats pays off.</li>
+            <li><b>99-rated legends</b> each add a little extra on top. Stacking all-time greats pays off.</li>
             <li><b>Captains</b> give a small leadership boost (each one multiplies your rating up slightly).</li>
             <li><b>Major individual awards</b> (Golden Boot, Golden Ball, etc.) add a further boost per award.</li>
           </ul>
-          <p>The strongest squads push past 100 OVR. This rating is pure squad quality — <b>your formation does not change it</b> (it changes how you play, not your leaderboard number).</p>
+          <p>The strongest squads push past 100 OVR. This rating is pure squad quality: <b>your formation does not change it</b> (it changes how you play, not your leaderboard number).</p>
         </div>
       </details>
 
       <details class="htp-acc">
         <summary><span class="htp-emoji"><svg class="eico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 8.5h3.1a2 2 0 1 1 3.9 0H14v3.1a2 2 0 1 1 0 3.9V19h-3.1a2 2 0 1 0-3.9 0H4v-3.1a2 2 0 1 0 0-3.9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span> Formations &amp; Tactics<span class="htp-chev">›</span></summary>
         <div class="htp-body">
-          <p>In <b>Full Team</b> drafts, the positions you pick — especially your 3 FLEX slots — settle your XI into a real <b>formation</b> (like 4-3-3 or 5-3-2) and one of four <b>tactical identities</b>. Your identity shapes how your matches play out:</p>
+          <p>In <b>Full Team</b> drafts, the positions you pick (especially your 3 FLEX slots) settle your XI into a real <b>formation</b> (like 4-3-3 or 5-3-2) and one of four <b>tactical identities</b>. Your identity shapes how your matches play out:</p>
           <div id="htp-identities" class="htp-ids"></div>
-          <p>It's a <b>real but secondary</b> lever: a smart shape gives you an edge in a matchup and changes your scorelines, but a clearly stronger squad still wins most of the time. Aiming your strength at an opponent's weakness is worth a few percent — not a free win.</p>
+          <p>It's a <b>real but secondary</b> lever: a smart shape gives you an edge in a matchup and changes your scorelines, but a clearly stronger squad still wins most of the time. Aiming your strength at an opponent's weakness is worth a few percent, not a free win.</p>
         </div>
       </details>
 
@@ -3927,7 +3968,7 @@ window.GA_ID='G-L29P5MRWKE';
         <div class="htp-body">
           <p>Your opponents are <b>real historical World Cup squads</b>, drawn to match the round. Each match is decided by a calibrated model, not a coin flip:</p>
           <ul>
-            <li><b>Quality leads.</b> The bigger your Team OVR edge, the more likely you win — but an upset is always possible.</li>
+            <li><b>Quality leads.</b> The bigger your Team OVR edge, the more likely you win, but an upset is always possible.</li>
             <li><b>The title is meant to be hard.</b> Winning it all realistically needs an elite squad. Roughly: an <b>86</b> OVR side lifts the trophy a couple percent of the time, <b>90</b> ≈ 1-in-5, <b>92</b> ≈ 2-in-5, and a <b>99</b> super-team ≈ 80%+. Below 86 it's a long-shot by design.</li>
             <li><b>Weak sides get punished early.</b> Squads in the low 80s and below face an extra hurdle in the first knockout rounds, so they tend to bow out early rather than fluke a deep run.</li>
             <li><b>Group stage</b> is a strength gate: 90+ sides go through automatically, 86+ almost always, and it scales down from there.</li>
@@ -3940,11 +3981,11 @@ window.GA_ID='G-L29P5MRWKE';
         <summary><span class="htp-emoji"><svg class="eico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h12v3a6 6 0 0 1-12 0V4Z"/><path d="M6 5H3v2a3 3 0 0 0 3 3M18 5h3v2a3 3 0 0 1-3 3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 13h4v3h-4z"/><path d="M8 20h8v1.5H8z"/><path d="M9.5 17h5v2h-5z"/></svg></span> Game modes<span class="htp-chev">›</span></summary>
         <div class="htp-body">
           <ul>
-            <li><b>World Cup (solo)</b> — the main event. Draft, then simulate group stage → knockouts → Final. Reach the trophy and top the all-time board.</li>
-            <li><b>Daily Challenge</b> — one themed draft, the same for everyone, every day. Build a streak.</li>
-            <li><b>Online Friendly</b> — draft and get matched 1v1 against another player (or a quick opponent), then watch the match play out live. Your formation matters here too.</li>
-            <li><b>Online World Cup</b> — join a 48-player pool. When it fills it's split into 12 groups of 4; the top 2 of each group plus the 8 best third-place teams reach a 32-team knockout that plays out to a champion.</li>
-            <li><b>Leaderboards</b> — every mode ranks you. One free account carries your record, streaks and titles.</li>
+            <li><b>World Cup (solo)</b>: the main event. Draft, then simulate group stage → knockouts → Final. Reach the trophy and top the all-time board.</li>
+            <li><b>Daily Challenge</b>: one themed draft, the same for everyone, every day. Build a streak.</li>
+            <li><b>Online Friendly</b>: draft and get matched 1v1 against another player (or a quick opponent), then watch the match play out live. Your formation matters here too.</li>
+            <li><b>Online World Cup</b>: join a 48-player pool. When it fills it's split into 12 groups of 4; the top 2 of each group plus the 8 best third-place teams reach a 32-team knockout that plays out to a champion.</li>
+            <li><b>Leaderboards</b>: every mode ranks you. One free account carries your record, streaks and titles.</li>
           </ul>
         </div>
       </details>
@@ -4369,7 +4410,7 @@ window.GA_ID='G-L29P5MRWKE';
       <button type="button" class="fb-cat" data-cat="Other"><svg class="eico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M7.5 9.5h9M7.5 12.5h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Other</button>
     </div>
     <label class="rate-field">Your message<textarea id="fb-msg" rows="5" maxlength="1500" placeholder="What happened, or what would you like to see?"></textarea></label>
-    <label class="rate-field">Email <span class="fb-optional">(optional — only if you'd like a reply)</span><input id="fb-email" type="email" maxlength="120" autocomplete="email"></label>
+    <label class="rate-field">Email <span class="fb-optional">(optional, only if you'd like a reply)</span><input id="fb-email" type="email" maxlength="120" autocomplete="email"></label>
     <button class="btn red" id="fb-submit">Send Feedback</button>
   </div>
 </div>
@@ -4409,7 +4450,7 @@ const FLAGS = {
 const flag = c => FLAGS[c] || "🏳️";
 
 // ISO codes for flat flag images (flagcdn). England/Wales/Scotland/N.Ireland
-// use the GB subdivisions. Covers every nation in the 1966–2026 dataset.
+// use the GB subdivisions. Covers every nation in the 1966-2026 dataset.
 // Defunct states that flagcdn can't serve (USSR, Yugoslavia, etc.) fall back to
 // the inline SVGs in FLAG_SVG below. West Germany reuses Germany's flag and
 // Czechoslovakia reuses the (identical) modern Czech flag.
@@ -4603,6 +4644,8 @@ function clubOpponentPool(){
   return RTPClub.opponents(d.units, d.wcScale).map(o=>Object.assign({}, o, getOpponentPositionalRatings(o.squad, o.teamOverall)));
 }
 function startClubSetup(){ sideClub=true; loadClubPool(); goToDraftSetup(); }
+// A new draft on either side drops a saved season (the bar on the front screen was the offer to keep it).
+function seasonDropForNewDraft(){ try{ localStorage.removeItem(SEASON_KEY); }catch(e){} const b=$('ko-resume'); if(b) b.hidden=true; }
 
 // What a drafted man is tagged with. On the World Cup side, his World Cup year. On the club side,
 // the club and decade he was drafted from ("Barcelona '10s"; three letters where there is no room).
@@ -4635,6 +4678,68 @@ function homeTwoSides(){
 //   the top four  ->  The Club Cup, a semi-final and a final
 // One screen (screen-season) drawn from SEASONRUN.stage. Nothing is sent to the
 // server: the season's board is the next step.
+// ---- a season survives a reload ----
+// A Full Team season takes several minutes, and a reload, a closed tab or a sign-in redirect used
+// to end it (a playtest, 2026-12-10). The season and its squad are plain data, so every screen of
+// a season is saved on this device, and the front screen offers to carry on. One season is kept,
+// for a day. It is dropped when the season ends or a new draft starts. The cup's draw is saved
+// before the cup is played, so a reload cannot draw it again; nor can it spin a window again.
+const SEASON_KEY='rtp_season', SEASON_KEEP_MS=24*60*60*1000;
+// A saved season is played in one tab. Each run carries an owner; a tab whose season another tab
+// carried on stops, so one season cannot be played two ways and posted twice (a playtest, 2026-12-10).
+const SEASON_TAB=Math.random().toString(36).slice(2);
+function seasonOwned(){
+  const R=SEASONRUN; if(!R) return false;
+  try{ const s=JSON.parse(localStorage.getItem(SEASON_KEY)||'null'); if(s && s.R && s.R.owner && s.R.owner!==R.owner) throw 0; }
+  catch(e){ SEASONRUN=null; if(typeof showToast==='function') showToast('This season carried on in another tab'); showScreen('start'); return false; }
+  return true;
+}
+function seasonSave(){
+  try{
+    const R=SEASONRUN;
+    if(R && !seasonOwned()) return;
+    if(!R || R.stage==='done'){ localStorage.removeItem(SEASON_KEY); return; }
+    if(R.stage==='spinning') return;                      // mid-spin: the screen before it stays saved
+    const keep={ ...R, stage:R.stage==='cup'?'final':R.stage, board:undefined, pick:null, showAll:false };
+    localStorage.setItem(SEASON_KEY, JSON.stringify({ v:1, ts:Date.now(), R:keep, gs, draftType, gameMode }));
+  }catch(e){ try{ localStorage.removeItem(SEASON_KEY); }catch(_){} }
+}
+function seasonSaved(){
+  try{
+    const s=JSON.parse(localStorage.getItem(SEASON_KEY)||'null');
+    if(!s || s.v!==1 || !s.R || !s.R.season || !s.gs || !s.gs.club || !s.gs.result || Date.now()-(s.ts||0)>SEASON_KEEP_MS) return null;
+    const S=s.R.season, n=RTPClub.SEASON.clubs;
+    if(!Array.isArray(S.teams) || S.teams.length!==n || !Array.isArray(S.rows) || S.rows.length!==n || !Array.isArray(S.rounds) || !Array.isArray(S.mine)
+       || !Number.isInteger(S.md) || S.md<0 || S.md>RTPClub.SEASON.matches || !Array.isArray(s.gs.picks) || !s.gs.picks.length
+       || !['block','results','window','final'].includes(s.R.stage) || (s.R.stage==='window' && !(s.R.unit && Array.isArray(s.R.unit.squad)))) return null;
+    return s;
+  }catch(e){ return null; }
+}
+function seasonForget(){ try{ localStorage.removeItem(SEASON_KEY); }catch(e){} seasonResumeOffer(); }
+// The front screen's "carry on" bar: shown only while a saved season waits.
+function seasonResumeOffer(){
+  const bar=$('ko-resume'); if(!bar) return;
+  const s=seasonSaved();
+  if(!s){ bar.hidden=true; return; }
+  const md=s.R.season.md, n=RTPClub.SEASON.matches;
+  let next=`Matchday ${md+1} of ${n}`;
+  if(md>=n){ let pos=99; try{ pos=RTPClub.seasonTable(s.R.season).find(r=>r.you).pos; }catch(e){}
+    next = pos<=RTPClub.SEASON.cupSpots ? `The league is done. ${RTPClub.CUP} is next.` : 'The league is done. See your final table.'; }
+  $('ko-resume-sub').textContent = next;
+  bar.hidden=false;
+}
+async function seasonResume(){
+  const s=seasonSaved(); if(!s){ seasonResumeOffer(); return; }
+  sideClub=true;
+  try{ await loadClubPool(); clubData(); }catch(e){}
+  gs=s.gs; draftType=s.draftType||gs.draftType||'full'; gameMode=s.gameMode||'easy';
+  SEASONRUN=s.R; SEASONRUN.owner=SEASON_TAB+Date.now();
+  try{ const keep=JSON.parse(localStorage.getItem(SEASON_KEY)); keep.R.owner=SEASONRUN.owner; localStorage.setItem(SEASON_KEY, JSON.stringify(keep)); }catch(e){}
+  ga('club_season_resumed',{matchday:SEASONRUN.season.md});
+  showScreen('season');
+  renderSeason();
+  window.scrollTo({top:0});
+}
 let SEASONRUN=null;   // { season, block, stage, last, unit, pick, cup, signed }
 function seasonOvr(){ return (gs && gs.result && gs.result.teamOverall) || 0; }
 // The official squad rating for a set of picks (the average, the 99s, captains and awards).
@@ -4643,7 +4748,8 @@ function clubRatingOf(picks){
   return Math.round(r.teamOverall * getLeadershipBonus(r.scoredPicks||picks).multiplier * 10)/10;
 }
 function runSeasonScreen(){
-  SEASONRUN={ season:RTPClub.seasonStart(clubOpponentPool(), Math.random), block:0, stage:'block', last:null, unit:null, pick:null, cup:null, signed:0 };
+  seasonDropForNewDraft();
+  SEASONRUN={ owner:SEASON_TAB+Date.now(), season:RTPClub.seasonStart(clubOpponentPool(), Math.random), block:0, stage:'block', last:null, unit:null, pick:null, cup:null, signed:0 };
   SEASONRUN.season.teams[0].ovr=seasonOvr();
   ga('club_season_started',{team_overall:seasonOvr(),draft_type:draftType,game_mode:gameMode});
   showScreen('season');
@@ -4655,7 +4761,7 @@ function seasonScorers(n){
   return names.join(', ');
 }
 function seasonPlayBlock(){
-  const R=SEASONRUN; if(!R || R.stage!=='block') return;
+  const R=SEASONRUN; if(!R || R.stage!=='block' || !seasonOwned()) return;
   R.last=RTPClub.seasonPlay(R.season, seasonOvr(), 3, Math.random).map(m=>Object.assign(m,{ scorers:seasonScorers(m.gf) }));
   R.block++;
   R.stage = R.block<3 ? 'results' : 'final';
@@ -4663,11 +4769,12 @@ function seasonPlayBlock(){
 }
 // The transfer window: one spin of the wheel, on a club and decade that holds a man worth a look.
 async function seasonOpenWindow(){
-  const R=SEASONRUN; if(!R || R.stage!=='results') return;
+  const R=SEASONRUN; if(!R || R.stage!=='results' || !seasonOwned()) return;
   const people=clubPickedPeople();
   const fits=u=>u.squad.some(p=>!people.has(RTPClub.personKey(p)) && RTPClub.swapTarget(gs.picks,p)>=0);
   const unit=RTPClub.spin(clubData().units, fits);
   if(!unit){ R.stage='block'; return renderSeason(); }
+  R.unit=unit; R.pick=null; R.stage='window'; seasonSave();   // the wheel's answer is kept before the reels turn
   R.stage='spinning';
   openSpinOverlay();
   $('spin-round-label').textContent='Transfer window';
@@ -4698,17 +4805,18 @@ function seasonSign(){
   ga('club_season_signing',{overall:man.overall,team_overall:seasonOvr(),window:R.block});
   seasonCloseWindow();
 }
-function seasonCloseWindow(){ const R=SEASONRUN; R.unit=null; R.pick=null; R.stage='block'; renderSeason(); }
+function seasonCloseWindow(){ const R=SEASONRUN; R.unit=null; R.pick=null; R.showAll=false; R.stage='block'; renderSeason(); }
 // ---- The Club Cup, played live ----
 // The season's model decides the tie (RTPClub.seasonCup: the title odds check-club holds).
 // The match screen then plays that result out, goal by goal, as it does a World Cup knockout.
 // So the screen can never show a score the table does not. The season is posted after the
 // last whistle, exactly once, by seasonFinish().
 function seasonPlayCup(){
-  const R=SEASONRUN; if(!R || R.stage!=='final') return;
-  R.cup=RTPClub.seasonCup(R.season, seasonOvr(), Math.random);
+  const R=SEASONRUN; if(!R || R.stage!=='final' || !seasonOwned()) return;
+  if(!R.cup) R.cup=RTPClub.seasonCup(R.season, seasonOvr(), Math.random);   // a resumed season already holds its draw
   if(!R.cup.qualified){ seasonFinish(); return; }
   R.stage='cup';
+  seasonSave();
   seasonCupLive(R).catch(e=>{ console.error('club cup', e); }).then(()=>{ if(SEASONRUN===R && R.stage==='cup') seasonFinish(); });
 }
 // A decided cup tie as a match the screen can play: the goals get minutes and scorers, a
@@ -4745,7 +4853,7 @@ async function seasonCupLive(R){
     const m=seasonCupMatch(R, tie, round);
     const card=simNewSlide();
     buildMatchCard(card, m);
-    if(i>0) simSwipeTo(i);
+    if(i>0){ simSwipeTo(i); window.scrollTo({top:0}); }   // the final starts with its clock and score in view
     await simDelay(550);
     const won=await playMatchAnimation(m, card, isFinal, {
       wait:simDelay,
@@ -4775,18 +4883,20 @@ async function seasonCupLive(R){
       simResolveCurrentPopup=finish;      // Skip to result moves on too
       wrap.appendChild(btn); card.appendChild(wrap);
       simScrollEnd(wrap);
+      try{ wrap.scrollIntoView({block:'end',behavior:'smooth'}); }catch(e){}   // the cup card is not a goals box: bring the button up
     });
   }
   if(ctrls) ctrls.classList.add('hidden');
 }
 function seasonFinish(){
-  const R=SEASONRUN; if(!R || R.stage==='done') return;
+  const R=SEASONRUN; if(!R || R.stage==='done' || !seasonOwned()) return;
   R.stage='done';
   const me=RTPClub.seasonTable(R.season).find(r=>r.you);
   ga('club_season_finished',{position:me.pos,points:me.pts,cup:R.cup.result||'none',team_overall:seasonOvr(),signings:R.signed});
   showScreen('season');
   if(me.pos===1 || R.cup.result==='winner'){ try{ launchConfetti(); }catch(e){} }
   renderSeason();
+  seasonSave();   // done: the saved season is dropped
   window.scrollTo({top:0});
   seasonPost(R, me);   // onto the season board, then its rank (the screen is already up)
 }
@@ -4878,7 +4988,7 @@ async function refreshSeasonBoard(){
 const ORDINALS=['','1st','2nd','3rd','4th','5th','6th','7th','8th','9th','10th'];
 function seasonTableHtml(){
   const rows=RTPClub.seasonTable(SEASONRUN.season);
-  return `<table class="cs-table">${rows.map(r=>`<tr class="${r.you?'you':''}${r.pos===RTPClub.SEASON.cupSpots+1?' cut':''}">
+  return `<table class="cs-table"><tr class="hd"><th></th><th></th><th class="r">OVR</th><th class="r">GD</th><th class="r">PTS</th></tr>${rows.map(r=>`<tr class="${r.you?'you':''}${r.pos===RTPClub.SEASON.cupSpots+1?' cut':''}">
       <td class="n">${r.pos}</td>
       <td>${r.you?'YOUR XI':escapeHtml(r.name)+' '+escapeHtml(r.era)}</td>
       <td class="r ovr">${Math.round(r.you?seasonOvr():r.ovr)}</td>
@@ -4889,6 +4999,102 @@ function seasonTableHtml(){
 function seasonResultRow(m, label){
   return `<div class="cs-row"><span><span class="rs ${m.res}">${m.res}</span>${label} ${escapeHtml(m.opp.name)} ${escapeHtml(m.opp.era||'')}
       ${m.scorers?`<small>${escapeHtml(m.scorers)}</small>`:''}</span><span class="sc">${m.gf}-${m.ga}${m.pens?' (pens)':''}</span></div>`;
+}
+// How a finished season is named, on its last screen and on the picture a player shares.
+function seasonHeadline(R, me){
+  const cup=R.cup, champ=me.pos===1, won=cup.result==='winner';
+  const title = champ&&won ? 'The double' : (champ ? 'League champions' : (won ? `${RTPClub.CUP} winners` : `Finished ${ORDINALS[me.pos]}`));
+  const cupLine = !cup.qualified ? 'No cup this year.' : (won ? (champ ? `And you won ${RTPClub.CUP}.` : `${ORDINALS[me.pos]} in the league.`) : (cup.result==='finalist' ? `Beaten in ${RTPClub.CUP} final.` : `Out in ${RTPClub.CUP} semi-final.`));
+  return { champ, won, title, cupLine };
+}
+// ---- a finished season as a picture (1080 x 1350) ----
+// The front screen's claret pitch: the wordmark, the headline, the nine results, four numbers
+// and the XI with the club and decade each man came from. Every number is read from the
+// season the player just finished, never typed here.
+async function buildSeasonShareCanvas(){
+  const R=SEASONRUN, S=R.season, me=RTPClub.seasonTable(S).find(r=>r.you), mine=S.mine;
+  const { champ, won, title } = seasonHeadline(R, me);
+  try{ await (document.fonts && document.fonts.ready);
+       await Promise.all(['italic 900 60px "Barlow Condensed"','italic 800 60px "Barlow Condensed"','400 20px Silkscreen'].map(f=>document.fonts.load(f))); }catch(e){}
+  const picks=groupFlexByPosition(orderPicksForDisplay(gs.result.scoredPicks, draftSlotOrder())).reverse();
+  const W=1080, H=1350, CX=W/2, chalk='#F6F3EA', night='#0A0F1C', gold='#FFC82E';
+  const DISP='"Barlow Condensed", Anton, Impact, sans-serif', LED='Silkscreen, monospace';
+  const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
+  const fit=(text, font, size, max)=>{ let z=size; do{ x.font=font.replace('%', z); if(x.measureText(text).width<=max) break; z-=2; }while(z>12); return z; };
+  // the pitch: mown stripes, the touchline, a centre circle behind the headline
+  for(let y=0,i=0;y<H;y+=90,i++){ x.fillStyle=i%2?'#7B1030':'#8E1538'; x.fillRect(0,y,W,90); }
+  x.strokeStyle='rgba(246,243,234,.5)'; x.lineWidth=4; x.strokeRect(26,26,W-52,H-52);
+  x.strokeStyle='rgba(246,243,234,.16)'; x.lineWidth=4; x.beginPath(); x.arc(CX,330,250,0,Math.PI*2); x.stroke();
+  // the wordmark and the side
+  x.textBaseline='alphabetic'; x.textAlign='left'; x.font='italic 900 62px '+DISP;
+  const seg=[['RUN ',chalk],['THE ',gold],['PITCH',chalk]];
+  let tot=0; for(const [t] of seg) tot+=x.measureText(t).width; let lx=CX-tot/2;
+  for(const [t,col] of seg){ x.fillStyle=col; x.fillText(t,lx,112); lx+=x.measureText(t).width; }
+  x.textAlign='center'; x.font='400 22px '+LED; const tag='CLUB SEASON', tw=x.measureText(tag).width+40;
+  x.fillStyle='#FF4D7E'; x.save(); x.transform(1,0,-0.14,1,0,0); x.fillRect(CX-tw/2+22,138,tw,40); x.restore();
+  x.fillStyle=night; x.fillText(tag,CX,166);
+  // the headline
+  const head=title.toUpperCase(), hz=fit(head,'italic 900 %px '+DISP,190,W-120);
+  x.font='italic 900 '+hz+'px '+DISP; x.fillStyle='#4C0A1E'; x.fillText(head,CX+7,360+7);
+  x.fillStyle=(champ||won)?gold:chalk; x.fillText(head,CX,360);
+  // the nine results
+  const cw=64, gap=14, rowW=mine.length*cw+(mine.length-1)*gap; let rx=CX-rowW/2;
+  const col={W:'#1F9E57',D:'#5d6784',L:'#E5402A'};
+  mine.forEach(m=>{ rrect(null,x,rx,408,cw,cw,12); x.fillStyle=col[m.res]||'#5d6784'; x.fill();
+    x.fillStyle='#fff'; x.font='italic 900 44px '+DISP; x.fillText(m.res,rx+cw/2-2,408+47); rx+=cw+gap; });
+  // four numbers on the scoreboard
+  const cupWord = !R.cup.qualified ? 'NO CUP' : (won ? 'WON' : (R.cup.result==='finalist' ? 'FINAL' : 'SEMI'));
+  const stats=[['LEAGUE',ORDINALS[me.pos].toUpperCase()],['POINTS',String(me.pts)],['SQUAD',seasonOvr().toFixed(1)],[RTPClub.CUP.toUpperCase(),cupWord]];
+  const bw=234, bh=128, bg=18, bx0=CX-(4*bw+3*bg)/2, by=506;
+  stats.forEach(([k,v],i)=>{ const bx=bx0+i*(bw+bg);
+    x.fillStyle=night; x.fillRect(bx,by,bw,bh); x.fillStyle=gold; x.fillRect(bx,by,bw,5);
+    x.fillStyle='#8D97B3'; x.font='400 18px '+LED; x.fillText(k,bx+bw/2,by+38);
+    const vz=fit(v,'italic 900 %px '+DISP,76,bw-28); x.font='italic 900 '+vz+'px '+DISP; x.fillStyle=chalk; x.fillText(v,bx+bw/2,by+108); });
+  // the XI
+  const top=664, bottom=H-150, rh=Math.min(picks.length<=6?92:64,Math.floor((bottom-top)/picks.length)), ph=rh-8;
+  const posCol={GK:'#F4B413',DEF:'#2A4B9B',MID:'#1F9E57',FWD:'#E5402A'};
+  picks.forEach((pk,i)=>{ const p=pk.player, y=top+i*rh, mid=y+ph/2;
+    x.fillStyle='rgba(10,15,28,.62)'; x.fillRect(60,y,W-120,ph);
+    x.fillStyle=posCol[p.position]||'#5d6784'; x.fillRect(60,y,92,ph);
+    x.textBaseline='middle'; x.textAlign='center'; x.fillStyle=p.position==='GK'?night:'#fff'; x.font='900 '+Math.round(ph*.42)+'px Archivo'; x.fillText(p.position,106,mid+1);
+    x.textAlign='right'; x.fillStyle=chalk; x.font='italic 900 '+Math.round(ph*.74)+'px '+DISP; x.fillText(String(p.overall),W-78,mid+2);
+    const ow=x.measureText('100').width+30;
+    x.fillStyle='#FF9DB6'; x.font='400 '+Math.max(14,Math.round(ph*.3))+'px '+LED; const tagT=String(pickTag(p,false)||'').toUpperCase().replace(/&/g,'AND'); let tg=tagT;
+    while(tg.length>4 && x.measureText(tg).width>300) tg=tg.slice(0,-2);
+    x.fillText(tg,W-78-ow,mid+1); const tgw=x.measureText(tg).width;
+    x.textAlign='left'; x.fillStyle=chalk; const nz=fit(p.name,'800 %px Archivo',Math.round(ph*.5),W-120-92-24-ow-tgw-40);
+    x.font='800 '+nz+'px Archivo'; x.fillText(p.name,172,mid+1); });
+  // the foot of the card
+  x.textBaseline='alphabetic'; x.fillStyle='#05080F'; x.fillRect(26,H-128,W-52,102); x.fillStyle=gold; x.fillRect(26,H-128,W-52,5);
+  x.textAlign='left'; x.fillStyle=chalk; x.font='italic 900 46px '+DISP; x.fillText('CAN YOU RUN A BETTER SEASON?',60,H-62);
+  x.textAlign='right'; x.fillStyle=gold; x.font='400 24px '+LED; x.fillText('RUNTHE.GG/SOCCER',W-60,H-66);
+  return c;
+}
+function seasonShareText(){
+  const R=SEASONRUN, S=R.season, me=RTPClub.seasonTable(S).find(r=>r.you), m=S.mine, n=r=>m.filter(q=>q.res===r).length;
+  const { title, cupLine } = seasonHeadline(R, me);
+  return `${title} in my Club Season on Run The Pitch. ${me.pts} points (W${n('W')} D${n('D')} L${n('L')}), squad rating ${seasonOvr().toFixed(1)}. ${cupLine} Can you run a better season?`;
+}
+// The picture where the phone can share a file, a download and a copied caption on a desktop,
+// the words alone as the last resort. The same ladder as the World Cup side's share.
+async function seasonShare(){
+  const R=SEASONRUN; if(!R || R.stage!=='done' || R.sharing) return;
+  R.sharing=true; setTimeout(()=>{ R.sharing=false; },2500);
+  const url='https://runthe.gg/soccer/?utm_source=native_share&utm_medium=social&utm_campaign=club_season', text=seasonShareText();
+  ga('club_season_share',{});
+  let file=null;
+  try{ const canvas=await buildSeasonShareCanvas(); const blob=await new Promise(res=>canvas.toBlob(res,'image/png',0.95));
+       if(blob) file=new File([blob],'runthepitch-season.png',{type:'image/png'}); }catch(e){}
+  if(file && navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({ files:[file], text, title:'Run The Pitch: Club Season', url }); return; }catch(e){ if(e && e.name==='AbortError') return; }
+  }
+  if(file){
+    try{ const u=URL.createObjectURL(file), a=document.createElement('a'); a.href=u; a.download='runthepitch-season.png';
+         document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000);
+         await copyToClipboard(text+' '+url); showToast('Image saved · caption copied ✓'); return; }catch(e){}
+  }
+  if(navigator.share){ try{ await navigator.share({ text, title:'Run The Pitch: Club Season', url }); return; }catch(e){ if(e && e.name==='AbortError') return; } }
+  await copyToClipboard(text+' '+url); showToast('Copied to clipboard ✓');
 }
 function renderSeason(){
   const R=SEASONRUN, c=$('season-content'); if(!R || !c) return;
@@ -4907,25 +5113,34 @@ function renderSeason(){
     const next=[0,1,2].map(k=>RTPClub.seasonOpponentAt(S, S.md+k));
     body = head + table + `<div class="cs-card"><div class="cs-tag" style="margin-bottom:4px">Next three</div>${next.map((o,k)=>
         `<div class="cs-row"><span>MD${S.md+k+1} ${escapeHtml(o.name)} ${escapeHtml(o.era)}</span><span class="sc" style="color:#9fb0cf">${Math.round(o.ovr)}</span></div>`).join('')}</div>`
-      + `<button type="button" class="cs-btn" id="cs-play">${R.block===2?'Play the run-in':`Play Matchdays ${S.md+1} to ${S.md+3}`}<small>${R.block===2?`Matchdays 7 to 9, then ${RTPClub.CUP} for the top four`:'Then a transfer window'}</small></button>`;
+      + `<button type="button" class="cs-btn main" id="cs-play">${R.block===2?'Play the run-in':`Play Matchdays ${S.md+1} to ${S.md+3}`}<small>${R.block===2?`Matchdays 7 to 9, then ${RTPClub.CUP} for the top four`:'Then a transfer window'}</small></button>`;
   } else if(R.stage==='results' || R.stage==='spinning'){
     body = head + last + table
-      + `<button type="button" class="cs-btn" id="cs-window"${R.stage==='spinning'?' disabled':''}>Open the transfer window<small>One spin. Sign one man, or keep your XI.</small></button>`;
+      + `<button type="button" class="cs-btn main" id="cs-window"${R.stage==='spinning'?' disabled':''}>Open the transfer window<small>One spin. Sign one man, or keep your XI.</small></button>`;
   } else if(R.stage==='window'){
     const opts=seasonWindowOptions(), pick=R.pick;
+    // Most men on a wheel are weaker than the man they would replace. The ones who lift the squad
+    // rating come first; the rest are one tap away. Nothing is taken off the wheel.
+    const ups=opts.filter(o=>o.to>o.from), all=R.showAll || !ups.length, shown=all?opts:ups;
     body = `<div class="cs-card">
         <div class="cs-tag" style="text-align:center">Transfer window ${R.block} of 2 · Squad rating ${seasonOvr().toFixed(1)}</div>
         <div class="cs-wheel"><div><i>Club</i><b>${escapeHtml(R.unit.club)}</b></div><div class="y"><i>Era</i><b>${escapeHtml(R.unit.era)}</b></div></div>
-        ${opts.map((o,k)=>`<button type="button" class="cs-pl${pick&&pick.man.player_id===o.man.player_id?' sel':''}" data-k="${k}">
+        <div class="cs-sub" style="margin:2px 0 8px">${ups.length ? `${ups.length} ${ups.length===1?'man lifts':'men lift'} your squad rating.` : 'Nobody on this wheel lifts your squad rating.'}</div>
+        ${shown.map(o=>`<button type="button" class="cs-pl${pick&&pick.man.player_id===o.man.player_id?' sel':''}" data-k="${opts.indexOf(o)}">
             <span class="pos">${o.man.position}</span>
-            <span><b>${escapeHtml(o.man.name)}</b><small>${escapeHtml(o.man.country)} · for ${escapeHtml(surnameOf(o.out.name))} (${o.out.overall})</small></span>
+            <span><b>${escapeHtml(o.man.name)}</b><small>${o.man.country?escapeHtml(o.man.country)+' · ':''}for ${escapeHtml(surnameOf(o.out.name))} (${o.out.overall})</small></span>
             <span class="ov">${o.man.overall}</span></button>`).join('')}
-        ${pick?`<div class="cs-swap">Signing <b>${escapeHtml(pick.man.name)}</b> (${pick.man.overall}) drops <b>${escapeHtml(pick.out.name)}</b> (${pick.out.overall}).<br>Squad rating <b>${pick.from.toFixed(1)}</b> to <b>${pick.to.toFixed(1)}</b></div>`:''}
+        ${!all && opts.length>ups.length ? `<button type="button" class="cs-more" id="cs-more">Show the other ${opts.length-ups.length}</button>` : ''}
       </div>
-      <button type="button" class="cs-btn" id="cs-sign"${pick?'':' disabled'}>${pick?'Sign him':'Pick a man to sign'}</button>
-      <button type="button" class="cs-btn ghost" id="cs-keep">Keep my XI</button>`;
+      <div class="cs-bar">
+        ${pick?`<div class="cs-swap">Signing <b>${escapeHtml(pick.man.name)}</b> (${pick.man.overall}) drops <b>${escapeHtml(pick.out.name)}</b> (${pick.out.overall}).<br>Squad rating <b>${pick.from.toFixed(1)}</b> to <b>${pick.to.toFixed(1)}</b></div>`:''}
+        <button type="button" class="cs-btn" id="cs-sign"${pick?'':' disabled'}>${pick?'Sign him':'Pick a man to sign'}</button>
+        <button type="button" class="cs-btn ghost" id="cs-keep">Keep my XI</button>
+      </div>`;
     c.innerHTML=body;
+    if(!R.pick && !R.showAll) seasonSave();   // the window as it opened: the same club and decade after a reload
     c.querySelectorAll('.cs-pl').forEach(b=>b.addEventListener('click',()=>{ R.pick=opts[+b.dataset.k]; renderSeason(); }));
+    { const m=$('cs-more'); if(m) m.addEventListener('click',()=>{ R.showAll=true; renderSeason(); }); }
     $('cs-sign').addEventListener('click', seasonSign);
     $('cs-keep').addEventListener('click', seasonCloseWindow);
     if(!pick) window.scrollTo({top:0});   // a fresh window opens at its top; picking a man keeps the place
@@ -4935,13 +5150,11 @@ function renderSeason(){
     body = `<div class="cs-card"><div class="cs-head${champ?' gold':''}">${champ?'League champions':`Finished ${ORDINALS[me.pos]}`}</div>
         <div class="cs-sub">${me.pts} points. ${inCup?`You're in ${RTPClub.CUP}.`:`The top four go to ${RTPClub.CUP}.`}</div></div>`
       + head + last + table
-      + `<button type="button" class="cs-btn" id="cs-cup">${inCup?`Play ${RTPClub.CUP}`:'See your season'}<small>${inCup?'Semi-final, then the final. Live.':'The final table'}</small></button>`;
+      + `<button type="button" class="cs-btn main" id="cs-cup">${inCup?`Play ${RTPClub.CUP}`:'See your season'}<small>${inCup?'Semi-final, then the final. Live.':'The final table'}</small></button>`;
   } else if(R.stage==='cup'){   // the cup is on the match screen; nothing to draw here
     return;
   } else {   // done
-    const cup=R.cup, champ=me.pos===1, won=cup.result==='winner';
-    const title = champ&&won ? 'The double' : (champ ? 'League champions' : (won ? `${RTPClub.CUP} winners` : `Finished ${ORDINALS[me.pos]}`));
-    const cupLine = !cup.qualified ? 'No cup this year.' : (won ? `And you won ${RTPClub.CUP}.` : (cup.result==='finalist' ? `Beaten in ${RTPClub.CUP} final.` : `Out in ${RTPClub.CUP} semi-final.`));
+    const cup=R.cup, { champ, won, title, cupLine } = seasonHeadline(R, me);
     const cupCard = cup.qualified ? `<div class="cs-card"><div class="cs-tag" style="margin-bottom:4px">${RTPClub.CUP}</div>
         ${seasonResultRow(Object.assign({ res:cup.semi.won?'W':'L' }, cup.semi), 'Semi-final')}
         ${cup.final?seasonResultRow(Object.assign({ res:cup.final.won?'W':'L' }, cup.final), 'Final'):''}</div>` : '';
@@ -4949,16 +5162,21 @@ function renderSeason(){
         <div class="cs-sub">${me.pts} points from nine matches. ${cupLine}</div></div>
       <div class="cs-stats"><div><b>${me.pts}</b><span>Points</span></div><div><b>${me.gd>0?'+':''}${me.gd}</b><span>Goal difference</span></div><div><b>${seasonOvr().toFixed(1)}</b><span>Squad rating</span></div></div>`
       + `<div class="cs-card" id="cs-board-line">${seasonBoardLineHtml()}</div>`
+      + `<button type="button" class="cs-btn" id="cs-share">Share my season<small>A picture of your season and your XI</small></button>`
       + cupCard + head + table
       + `<button type="button" class="cs-btn" id="cs-again">Play another season<small>Draft a new club XI</small></button>
       <button type="button" class="cs-btn ghost" id="cs-board">Season board</button>
       <button type="button" class="cs-btn ghost" id="cs-home">Home</button>`;
   }
   c.innerHTML=body;
+  seasonSave();
   const on=(id,fn)=>{ const b=$(id); if(b) b.addEventListener('click',fn); };
+  // the results get a beat before the next button takes a tap (a double tap used to skip them)
+  if(R.stage==='results'){ const b=$('cs-window'); if(b){ b.disabled=true; setTimeout(()=>{ if(SEASONRUN===R && R.stage==='results'){ const x=$('cs-window'); if(x) x.disabled=false; } },700); } }
   on('cs-play', seasonPlayBlock);
   on('cs-window', seasonOpenWindow);
   on('cs-cup', seasonPlayCup);
+  on('cs-share', seasonShare);
   on('cs-again', newGame);
   on('cs-board', openSeasonBoard);
   on('cs-acct', ()=>openAccountModal());
@@ -5109,7 +5327,10 @@ function pitchClear(){
   B.classList.remove('pitch-tight','pitch-tighter');
   document.querySelectorAll('[data-pitch-push]').forEach(e=>{ e.style.removeProperty('margin-top'); e.removeAttribute('data-pitch-push'); });
   const z=document.querySelector('[data-ad-zone="sticky"] .rtg-sticky-in'), sc=document.querySelector('.screen.active');
-  if(!z||!z.offsetHeight||!sc||STICKY_ON.indexOf(sc.id.replace(/^screen-/,''))<0) return;
+  // An unfilled banner is collapsed to no height by rtg-ads.js while its inner box still measures 76px:
+  // ask the zone itself, or the front screen makes room for a banner that is not there.
+  const zone=z&&z.closest('[data-ad-zone="sticky"]');
+  if(!z||!z.offsetHeight||!zone||zone.offsetHeight<4||!sc||STICKY_ON.indexOf(sc.id.replace(/^screen-/,''))<0) return;
   const sy=window.scrollY, fold=window.innerHeight, bannerTop=()=>z.getBoundingClientRect().top+sy;
   const ctl=()=>[...sc.querySelectorAll('a[href],button,[role="button"]')].filter(e=>e.offsetWidth&&!e.closest('footer,.site-footer'));
   const under=e=>{ const b=e.getBoundingClientRect(); return b.bottom+sy>bannerTop()-4&&b.top+sy<fold; };
@@ -5137,6 +5358,7 @@ window.addEventListener('load',()=>{ try{
   if(a) stickyAd(a.id.replace(/^screen-/,''));
 }catch(e){} });
 function showScreen(name){
+  if(name==='start'){ try{ seasonResumeOffer(); }catch(e){} }   // a saved season waits on the front screen
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   $('screen-'+name).classList.add('active');
   menuAd(name);
@@ -5205,7 +5427,7 @@ function loadEmbeddedPlayers(){
 async function boot(){
   let fetchErr = null;
 
-  // Single source of truth: the comprehensive dataset (1966–2026), fetched async
+  // Single source of truth: the comprehensive dataset (1966-2026), fetched async
   // so it never blocks the page. Cached between visits via the stable ?v=.
   let players = await fetchPlayers('/data/players_all.json?v=' + DATA_VERSION);
 
@@ -5270,6 +5492,8 @@ async function boot(){
   // Online modes need the same loaded player dataset as everything else.
   const bh2h = $('home-btn-h2h'); if(bh2h) bh2h.disabled = false;
   const bwc  = $('home-btn-wc');  if(bwc)  bwc.disabled  = false;
+  seasonResumeOffer();             // a saved Club Season waits on this device
+  { const g=$('ko-resume-go'), x=$('ko-resume-x'); if(g) g.addEventListener('click', seasonResume); if(x) x.addEventListener('click', seasonForget); }
   updateDailyButton();             // show today's theme + status
   refreshDailyStatus();            // (async) pull played/streak if signed in
   // If a fresh OAuth login already opened the profile before player data loaded,
@@ -5302,7 +5526,23 @@ function renderDots(containerId){
     c.appendChild(d);
   }
 }
-function roundLabel(){const total=draftTotalSlots();return `Round ${gs.picks.length+1} / ${total}`;}
+function roundLabel(){const total=draftTotalSlots();return `Round ${Math.min(gs.picks.length+1,total)} / ${total}`;}
+// How to Play's Club Season block. Its numbers are the engine's (RTPClub.SEASON), never typed.
+function howtoClub(){
+  const box=$('htp-club'), body=$('htp-club-body'); if(!box || !body) return;
+  if(!clubPreviewOn() || !window.RTPClub){ box.hidden=true; return; }
+  const S=RTPClub.SEASON;
+  body.innerHTML=`<p>The front screen has two halves. <b>Club Season</b> spins a <b>club and a decade</b> instead of a nation and a year. The draft works the same.</p>
+    <ul>
+      <li>Your XI joins a <b>${S.clubs} club league</b> and plays <b>${S.matches} matches</b>, ${S.blocks[0]} at a time.</li>
+      <li>After the first and second block a <b>transfer window</b> opens. One spin. Sign one man, or keep your XI.</li>
+      <li>The <b>top ${S.cupSpots}</b> play <b>${escapeHtml(RTPClub.CUP)}</b>: a semi-final and a final, live.</li>
+      <li>The Season board ranks points first, then goal difference, then the cup.</li>
+    </ul>`;
+  box.hidden=false;
+}
+// What the wheel's two reels are called: a year and a nation, or a decade and a club.
+function spinCaps(){ const y=$('reel-cap-year'), c=$('reel-cap-country'), club=isClub(); if(y) y.textContent=club?'Decade':'Year'; if(c) c.textContent=club?'Club':'Nation'; }
 
 function shortName(n){const parts=n.split(' ');return parts.length>1?parts[parts.length-1]:n;}
 
@@ -5366,6 +5606,7 @@ function openSpinOverlay(){
   $('reel-year').innerHTML='';
   $('spin-round-label').textContent=roundLabel();
   renderDots('spin-dots');
+  spinCaps();
   $('spin-overlay').classList.add('show');
   document.body.classList.add('spin-lock');
 }
@@ -5485,6 +5726,7 @@ function openSpinOverlayForCountry(year){
   $('reel-country').innerHTML='';
   $('spin-round-label').textContent=roundLabel();
   renderDots('spin-dots');
+  spinCaps();
   $('spin-overlay').classList.add('show');
   document.body.classList.add('spin-lock');
 }
@@ -6023,7 +6265,7 @@ function paintSquad(){
 
 // Draft status header: round progress + a live running squad rating (average
 // overall of who you've drafted so far). Hard mode hides ratings, so the squad
-// rating is suppressed there — only the round + progress bar show.
+// rating is suppressed there: only the round + progress bar show.
 function updateDraftStatus(){
   const el=$('draft-status'); if(!el) return;
   const total=isFullDraft()?11:6;
@@ -6037,7 +6279,7 @@ function updateDraftStatus(){
     side.style.visibility='visible';
     const ovrs=gs.picks.map(pk=>pk.player.wc_overall ?? pk.player.overall).filter(v=>v!=null);
     const avg=ovrs.length?Math.round(ovrs.reduce((a,b)=>a+b,0)/ovrs.length):null;
-    const v=$('ds-ovr'); if(v) v.textContent=avg==null?'—':avg;
+    const v=$('ds-ovr'); if(v) v.textContent=avg==null?'-':avg;
   }
 }
 
@@ -6175,7 +6417,7 @@ function renderGrid(squad){
     return hard ? (surnameOf(a.name).localeCompare(surnameOf(b.name)) || a.name.localeCompare(b.name))
                 : ((ov(b)-ov(a)) || a.name.localeCompare(b.name));
   });
-  // the single strongest player you can still pick right now — a "top pick on the
+  // the single strongest player you can still pick right now: a "top pick on the
   // board" cue. Easy mode only (hard hides ratings, so no rating-based hint).
   let bestId=null;
   if(!hard){
@@ -6226,11 +6468,13 @@ function openSheet(player){
   if(!elig.length){
     selectedPlayer=null;
     try{ paintSquad(); }catch(e){}
-    if(typeof showToast==='function') showToast('That pick just updated — choose again');
+    if(typeof showToast==='function') showToast('That pick just updated. Choose again');
     return;
   }
   $('sheet-name').textContent=player.name;
-  $('sheet-sub').innerHTML=`${player.position} · ${flagChip(player.country)} ${player.country} ${player.year}`;
+  $('sheet-sub').innerHTML = (isClub() && gs.currentSpin && gs.currentSpin.club)
+    ? `${player.position} · ${escapeHtml(gs.currentSpin.country)} ${escapeHtml(String(gs.currentSpin.year))}`
+    : `${player.position} · ${flagChip(player.country)} ${player.country} ${player.year}`;
   const opts=$('slot-opts'); opts.innerHTML='';
   const POS_NAME={GK:'Goalkeeper',DEF:'Defender',MID:'Midfielder',FWD:'Forward'};
   elig.forEach(slot=>{
@@ -6438,7 +6682,7 @@ function lbAwardIcon(award){
 //  POST-DRAFT DARK REVEAL OVERLAY  (over the live pitch)
 // ============================================================
 // Overall-rating tier colour, shared by the reveal overlay and the results
-// squad list. red ≤70, orange 71–80, gold 81–90, green 91+ (the top tier is
+// squad list. red ≤70, orange 71-80, gold 81-90, green 91+ (the top tier is
 // green so the best players stand out brightest).
 function ovTier(o){ return o>=100?'over100':o>=90?'green':o>=80?'gold':o>=70?'orange':'red'; }
 
@@ -6503,7 +6747,7 @@ function runRevealOverlay(){
   // team-overall maths rolls.
   const lastCardAt = 300 + (rows.length-1)*450 + 520;
   setTimeout(()=>{
-    if(kicker) kicker.textContent='Your starting XI';
+    if(kicker) kicker.textContent = draftTotalSlots()===6 ? 'Your starting VI' : 'Your starting XI';
     if(head)   head.classList.add('done');
     if(fslot){
       try{ fslot.innerHTML = formationBadgeHtml(gs.result.scoredPicks); }catch(e){ fslot.innerHTML=''; }
@@ -6700,7 +6944,7 @@ async function applySession(session){
   // we just close the sign-in modal and refresh the top bar (syncAuthUI already
   // ran) so you can resume exactly where you were. The profile-discovery
   // redirect and the username prompts only surface from truly idle screens
-  // (the landing / profile, or the results screen — a natural moment), never
+  // (the landing / profile, or the results screen, a natural moment), never
   // mid-draft, mid-sim or mid-match.
   const rev=document.getElementById('screen-reveal');
   const onReveal=!!(rev && rev.classList.contains('active'));
@@ -6712,7 +6956,7 @@ async function applySession(session){
   if(justLoggedIn && typeof closeAccountModal==='function') closeAccountModal();
   if(justLoggedIn && idleScreen && !onReveal && !pendingInvite && !resuming) openProfilePage();
   // Username prompts: a legacy "Anonymous" account is forced to rename, and a
-  // fresh sign-in with no username is prompted (skippable) — but only on an
+  // fresh sign-in with no username is prompted (skippable), but only on an
   // idle screen so an in-progress draft/match is never interrupted.
   if(idleScreen && !resuming){
     if(authUser && isAnonName(authUsername())) showUsernamePrompt({ force:true });
@@ -6770,7 +7014,7 @@ function restoreResumeState(){
     if(typeof friendlyMyFlag!=='undefined' && snap.friendlyMyFlag!=null) friendlyMyFlag = snap.friendlyMyFlag;
     if(snap.challenger) window.CHALLENGER_DATA = snap.challenger;
     goToHome();   // the pitch/spin screen rebuilds from gs → resumes a partial XI
-    if(typeof showToast==='function') showToast('Signed in — back to your draft ⚽');
+    if(typeof showToast==='function') showToast('Signed in. Back to your draft ⚽');
     return true;
   }catch(e){ return false; }
 }
@@ -7537,7 +7781,7 @@ async function acctSubmit(){
   try{
     if(acctTab==='signup'){
       const uname=($('acct-username').value||'').trim();
-      if(!/^[A-Za-z0-9_]{3,20}$/.test(uname)) throw new Error('Username must be 3–20 letters, numbers or underscores.');
+      if(!/^[A-Za-z0-9_]{3,20}$/.test(uname)) throw new Error('Username must be 3-20 letters, numbers or underscores.');
       if(isBannedName(uname)) throw new Error('Please choose a different username.');
       if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Enter a valid email address.');
       if(pass.length<6) throw new Error('Password must be at least 6 characters.');
@@ -7572,7 +7816,7 @@ async function acctGoogle(){
     try{ localStorage.setItem('rtp_oauth_pending','1'); }catch(e){}
     snapshotResumeState();   // preserve an in-progress draft across the full-page redirect
     // Return to THIS game page (not the site root) so Google users land back on
-    // the game, signed in — and the snapshot above restores their draft.
+    // the game, signed in, and the snapshot above restores their draft.
     const { error } = await sbClient.auth.signInWithOAuth({ provider:'google', options:{ redirectTo: location.origin + location.pathname } });
     if(error) throw error;
   }catch(e){ try{ localStorage.removeItem('rtp_oauth_pending'); }catch(_){} acctError('Google sign-in isn’t enabled yet.'); }
@@ -7653,7 +7897,7 @@ function closeUsernamePrompt(){ const bg=$('username-prompt-bg'); if(bg) bg.clas
 async function unpSaveUsername(){
   const uname=($('unp-input').value||'').trim();
   const err=$('unp-error'); if(err) err.classList.remove('show');
-  if(!/^[A-Za-z0-9_]{3,20}$/.test(uname)){ if(err){ err.textContent='3–20 letters, numbers or underscores.'; err.classList.add('show'); } return; }
+  if(!/^[A-Za-z0-9_]{3,20}$/.test(uname)){ if(err){ err.textContent='3-20 letters, numbers or underscores.'; err.classList.add('show'); } return; }
   if(typeof isBannedName==='function' && isBannedName(uname)){ if(err){ err.textContent='Please choose a different username.'; err.classList.add('show'); } return; }
   try{
     const { error } = await sbClient.rpc('set_username',{ p_username: uname });
@@ -7667,7 +7911,7 @@ async function unpSaveUsername(){
 async function acctSaveUsername(){
   const uname=($('acct-username2').value||'').trim();
   const err=$('acct-error2'); if(err) err.classList.remove('show');
-  if(!/^[A-Za-z0-9_]{3,20}$/.test(uname)){ if(err){ err.textContent='3–20 letters, numbers or underscores.'; err.classList.add('show'); } return; }
+  if(!/^[A-Za-z0-9_]{3,20}$/.test(uname)){ if(err){ err.textContent='3-20 letters, numbers or underscores.'; err.classList.add('show'); } return; }
   if(isBannedName(uname)){ if(err){ err.textContent='Please choose a different username.'; err.classList.add('show'); } return; }
   try{
     const { error } = await sbClient.rpc('set_username',{ p_username: uname });
@@ -8230,11 +8474,11 @@ function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.im
 // ---- Online-match determinism -----------------------------------------------
 // Every outcome-affecting sim call (simulateMatch/computeMatchStats/etc.) reads
 // Math.random() directly. For an online match, two independent clients must
-// compute the IDENTICAL result from nothing but a shared seed — so instead of
+// compute the IDENTICAL result from nothing but a shared seed, so instead of
 // forking parallel copies of the sim, temporarily point Math.random at a seeded
 // stream for the duration of one synchronous computation, then restore it.
 // Callers MUST pass a canonical (host-squad, guest-squad) argument order that
-// is the same on every client (e.g. by lobby-creator id) — simulateMatch's
+// is the same on every client (e.g. by lobby-creator id): simulateMatch's
 // per-side multipliers (belowThresholdPenalty/eliteBoost/earlyRoundPenalty)
 // are NOT symmetric under swapping "user" and "opponent", so if each client
 // plugged in "myself" as userSquad the two sides could each compute themselves
@@ -8265,7 +8509,7 @@ function dailyPoolForTheme(theme){
 function buildDailySequence(theme){
   const pool=dailyPoolForTheme(theme);
   const rng=mulberry32(hashStr(utcDateStr()+'|'+theme.id));
-  // seeded Fisher–Yates over a copy, then take the first 11 (pools are always ≥16)
+  // seeded Fisher-Yates over a copy, then take the first 11 (pools are always ≥16)
   const arr=pool.slice();
   for(let i=arr.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); const t=arr[i]; arr[i]=arr[j]; arr[j]=t; }
   return arr.slice(0, Math.min(11, arr.length)).map(x=>({ country:x.country, year:x.year }));
@@ -8787,7 +9031,7 @@ function goToResults(){
     <div class="res-redraft">
       <div class="res-redraft-hook" id="res-redraft-hook"></div>
       <div class="stack" style="margin-top:10px;">
-        <button class="btn beatmine" id="res-beatmine">⚔️ Beat My Squad — challenge a friend</button>
+        <button class="btn beatmine" id="res-beatmine">⚔️ Beat My Squad: challenge a friend</button>
         <button class="btn teal" id="res-again">Draft a New Squad</button>
         <button class="btn blue" id="res-boxscores">📊 Tournament Recap</button>
         <button class="btn ghost" id="res-home">Home</button>
@@ -9072,7 +9316,7 @@ function shareRecapLines(){
   }
   (r.matches||[]).slice(0,3).forEach(m=>{
     const won=m.winner==='user'; const pen=m.penalties?` (pens ${won?'W':'L'})`:'';
-    lines.push({ t:`${ABBR[m.round]||m.round}  You ${m.userGoals}–${m.opponentGoals} ${m.opponent.country} ${m.opponent.year}${pen}`, won });
+    lines.push({ t:`${ABBR[m.round]||m.round}  You ${m.userGoals}-${m.opponentGoals} ${m.opponent.country} ${m.opponent.year}${pen}`, won });
   });
   let topId='', topGoals=0;
   Object.entries(r.userGoalScorers||{}).forEach(([id,g])=>{ if(g>topGoals){ topGoals=g; topId=id; } });
@@ -9103,6 +9347,7 @@ function shareHeaderHeight(isChamp, isElim, recapCount){
 
 async function buildShareCanvas(){
   await (document.fonts && document.fonts.ready);
+  try{ await document.fonts.load('italic 900 60px "Barlow Condensed"'); }catch(e){}
   const W=1080,CX=W/2;
   // Size the canvas so the player bubbles get a CONSISTENT height. For the 11-man
   // roster, the trophy + recap length would otherwise squeeze the rows, so we
@@ -9135,8 +9380,8 @@ async function buildShareCanvas(){
 
   // header, wordmark + edition pill
   x.textAlign='center'; x.textBaseline='alphabetic';
-  x.font='400 60px Anton';
-  const seg=[['RUN',cream],['THE','#138A6B'],['PITCH',cream]];
+  x.font='italic 900 60px "Barlow Condensed", Anton';
+  const seg=[['RUN ',cream],['THE ','#FFC82E'],['PITCH',cream]];   // the wordmark, as on the front screen
   let tot=0; for(const [t] of seg) tot+=x.measureText(t).width; let lx=CX-tot/2;
   x.textAlign='left'; x.save(); x.shadowColor='rgba(0,0,0,.4)'; x.shadowBlur=6; x.shadowOffsetY=2;
   for(const [t,col] of seg){ x.fillStyle=col; x.fillText(t,lx,98); lx+=x.measureText(t).width; } x.restore();
@@ -9172,7 +9417,7 @@ async function buildShareCanvas(){
     for(const ch of elw){ x.fillText(ch, ex, y+20); ex+=x.measureText(ch).width+esp; }
     y+=34;
   }
-  x.textAlign='center'; x.font='400 70px Anton'; x.fillStyle=cream;
+  x.textAlign='center'; x.font='italic 900 70px "Barlow Condensed", Anton'; x.fillStyle=cream;
   x.save(); x.shadowColor='rgba(244,180,19,.3)'; x.shadowBlur=16;
   const headingLabel = isElim ? shareEliminatedRound(simResult) : (oc.label||'');
   x.fillText(headingLabel.toUpperCase(), CX, y+56); x.restore(); y+=86;
@@ -9258,7 +9503,7 @@ async function buildShareCanvas(){
     const ovrGap=4;
     const topY=cy-(ovrFont+ovrGap+numFont)/2;
     x.textBaseline='top';
-    x.font='800 '+ovrFont+'px Archivo'; x.fillStyle='var(--muted)';
+    x.font='800 '+ovrFont+'px Archivo'; x.fillStyle='#8a7d70';
     x.fillText('OVR', ovX, topY);
     x.font='400 '+numFont+'px Anton'; x.fillStyle=ovc;
     x.fillText(String(ov), ovX, topY+ovrFont+ovrGap);
@@ -9427,7 +9672,7 @@ function drawCanvasBracket(x, cx, cy, r, isChamp){
   }
   x.textAlign='left';
 }
-// Signature 9:16 "team card" — the XI laid out on a pitch as flag-filled
+// Signature 9:16 "team card": the XI laid out on a pitch as flag-filled
 // tokens, topped with the result, team OVR and the formation identity. Built
 // for full-draft results (the shape only exists there); story-optimised so it
 // reads as a real all-star team, not a stat list.
@@ -9450,19 +9695,19 @@ async function buildTeamCardCanvas(){
   x.fillStyle=stripe; x.fillRect(0,0,W,14);
 
   // ---- wordmark ----
-  x.textBaseline='alphabetic'; x.textAlign='left'; x.font='400 66px Anton';
-  const seg=[['RUN',cream],['THE','#138A6B'],['PITCH',cream]];
+  x.textBaseline='alphabetic'; x.textAlign='left'; x.font='italic 900 66px "Barlow Condensed", Anton';
+  const seg=[['RUN ',cream],['THE ','#FFC82E'],['PITCH',cream]];   // the wordmark, as on the front screen
   let tot=0; for(const [t] of seg) tot+=x.measureText(t).width; let lx=CX-tot/2;
   for(const [t,col] of seg){ x.fillStyle=col; x.fillText(t,lx,108); lx+=x.measureText(t).width; }
 
   // ---- result headline ----
   x.textAlign='center';
   if(isChamp){
-    x.font='400 60px Anton'; x.fillStyle='#F4B413';
+    x.font='italic 900 60px "Barlow Condensed", Anton'; x.fillStyle='#F4B413';
     x.save(); x.shadowColor='rgba(244,180,19,.5)'; x.shadowBlur=20; x.fillText('WORLD CUP CHAMPIONS 🏆', CX, 196); x.restore();
   } else {
     x.font='800 30px Archivo'; x.fillStyle='#ff6a5a'; x.fillText('REACHED THE', CX, 170);
-    x.font='400 58px Anton'; x.fillStyle=cream;
+    x.font='italic 900 58px "Barlow Condensed", Anton'; x.fillStyle=cream;
     x.save(); x.shadowColor='rgba(0,0,0,.4)'; x.shadowBlur=10; x.fillText(shareEliminatedRound(r).toUpperCase(), CX, 228); x.restore();
   }
 
@@ -9530,7 +9775,7 @@ async function buildTeamCardCanvas(){
   });
 
   // ---- footer ----
-  x.textAlign='center'; x.font='400 50px Anton'; x.fillStyle=cream;
+  x.textAlign='center'; x.font='italic 900 50px "Barlow Condensed", Anton'; x.fillStyle=cream;
   x.save(); x.shadowColor='rgba(0,0,0,.4)'; x.shadowBlur=12; x.fillText('Can you win the World Cup?', CX, H-96); x.restore();
   x.font='900 46px Archivo'; x.fillStyle='#F4B413'; x.fillText('runthe.gg', CX, H-40);
   x.textAlign='left';
@@ -9539,6 +9784,7 @@ async function buildTeamCardCanvas(){
 
 async function buildSimpleShareCanvas(){
   await (document.fonts && document.fonts.ready);
+  try{ await document.fonts.load('italic 900 60px "Barlow Condensed"'); }catch(e){}
   const W=1080, CX=W/2, ink='#16120F', cream='#FDF6E3';
   const ovColor=o=> o>=90?'#1F9E57':o>=80?'#F4B413':o>=70?'#F47B20':'#E5402A';
   const r=simResult;
@@ -9558,8 +9804,8 @@ async function buildSimpleShareCanvas(){
   x.fillStyle=stripe; x.fillRect(0,0,W,12);
 
   // wordmark
-  x.textBaseline='alphabetic'; x.textAlign='left'; x.font='400 58px Anton';
-  const seg=[['RUN',cream],['THE','#138A6B'],['PITCH',cream]];
+  x.textBaseline='alphabetic'; x.textAlign='left'; x.font='italic 900 58px "Barlow Condensed", Anton';
+  const seg=[['RUN ',cream],['THE ','#FFC82E'],['PITCH',cream]];   // the wordmark, as on the front screen
   let tot=0; for(const [t] of seg) tot+=x.measureText(t).width; let lx=CX-tot/2;
   for(const [t,col] of seg){ x.fillStyle=col; x.fillText(t,lx,88); lx+=x.measureText(t).width; }
 
@@ -9568,13 +9814,13 @@ async function buildSimpleShareCanvas(){
 
   // result headline
   if(isChamp){
-    x.textAlign='center'; x.font='400 58px Anton'; x.fillStyle='#F4B413';
+    x.textAlign='center'; x.font='italic 900 58px "Barlow Condensed", Anton'; x.fillStyle='#F4B413';
     x.save(); x.shadowColor='rgba(244,180,19,.5)'; x.shadowBlur=18;
     x.fillText('WORLD CUP CHAMPIONS', CX, 280); x.restore();
   } else {
     x.textAlign='center'; x.font='800 26px Archivo'; x.fillStyle='#ff6a5a';
     x.fillText('ELIMINATED IN', CX, 228);
-    x.font='400 54px Anton'; x.fillStyle=cream;
+    x.font='italic 900 54px "Barlow Condensed", Anton'; x.fillStyle=cream;
     x.save(); x.shadowColor='rgba(0,0,0,.4)'; x.shadowBlur=12;
     x.fillText(shareEliminatedRound(r).toUpperCase(), CX, 286); x.restore();
   }
@@ -9614,7 +9860,7 @@ async function buildSimpleShareCanvas(){
     // OVR label + number sit tight together, centred vertically in the card
     const topY=cy-(ovrFont+ovrGap+numFont)/2;
     x.textAlign='right'; x.textBaseline='top';
-    x.font='800 '+ovrFont+'px Archivo'; x.fillStyle='var(--muted)'; x.fillText('OVR', ovX, topY);
+    x.font='800 '+ovrFont+'px Archivo'; x.fillStyle='#8a7d70'; x.fillText('OVR', ovX, topY);
     x.font='400 '+numFont+'px Anton'; x.fillStyle=ovc; x.fillText(String(ov), ovX, topY+ovrFont+ovrGap);
     x.textBaseline='alphabetic'; x.textAlign='left';
     let rightX=ovX - x.measureText('00').width - 78;
@@ -9645,7 +9891,7 @@ async function buildSimpleShareCanvas(){
 
   // footer
   x.textAlign='center';
-  x.font='400 44px Anton'; x.fillStyle=cream;
+  x.font='italic 900 44px "Barlow Condensed", Anton'; x.fillStyle=cream;
   x.save(); x.shadowColor='rgba(0,0,0,.4)'; x.shadowBlur=10;
   x.fillText('Can you win the World Cup?', CX, H-84); x.restore();
   x.font='900 40px Archivo'; x.fillStyle='#F4B413';
@@ -9943,7 +10189,7 @@ function openInfo(key){
 }
 function closeInfo(){ $('info-bg').classList.remove('show'); }
 
-// How to Play — the tactical-identity legend is injected live from the
+// How to Play: the tactical-identity legend is injected live from the
 // formation engine so it can never drift from the real profiles.
 function openHowTo(){
   const box = document.getElementById('htp-identities');
@@ -9955,6 +10201,7 @@ function openHowTo(){
         `<div class="htp-id-blurb">${escapeHtml(p.blurb)}</div></div>`;
     }).join('');
   }
+  howtoClub();
   showScreen('howto');
   window.scrollTo({ top:0, behavior:'auto' });
 }
@@ -10394,7 +10641,7 @@ async function submitFeedbackForm(){
     try{
       const res=await fetch(FORMSPREE_ENDPOINT,{
         method:'POST', headers:{ 'Content-Type':'application/json', 'Accept':'application/json' },
-        body:JSON.stringify({ _subject:`RunThePitch — ${fbCategory} feedback`,
+        body:JSON.stringify({ _subject:`RunThePitch: ${fbCategory} feedback`,
           category:fbCategory, message:msg, reply_email:email||'-', context:ctx })
       });
       if(res.ok){ btn.disabled=false; btn.textContent=label; closeFeedbackForm(); showToast('Thanks! Feedback sent ✓'); return; }
@@ -10402,7 +10649,7 @@ async function submitFeedbackForm(){
     btn.disabled=false; btn.textContent=label;
   }
   const body=`Category: ${fbCategory}\n\n${msg}\n\n--- context ---\n${ctx}${email?('\nReply to: '+email):''}`;
-  window.location.href=`mailto:${RATING_FEEDBACK_EMAIL}?subject=${encodeURIComponent('RunThePitch — '+fbCategory+' feedback')}&body=${encodeURIComponent(body)}`;
+  window.location.href=`mailto:${RATING_FEEDBACK_EMAIL}?subject=${encodeURIComponent('RunThePitch: '+fbCategory+' feedback')}&body=${encodeURIComponent(body)}`;
   closeFeedbackForm();
 }
 document.querySelectorAll('#fb-cats .fb-cat').forEach(b=>b.addEventListener('click',()=>{
@@ -10771,24 +11018,24 @@ function simMakeGoalEvent(beneficiary, userSquad, opponent, extraTime, usedMinut
   const minute = simAssignMinute(usedMinutes, scorerMinutes, scorer.name, !!extraTime);
   // scorerId is the unique identity (player_id) so two squad members who share a
   // name (e.g. Messi '18 and Messi '26) are never merged in the stats/scorer tally.
-  return { minute, scorer:scorer.name, scorerId:scorer.player_id, scorerCountry:scorer.country, team:beneficiary, isOG };
+  return { minute, scorer:scorer.name, scorerId:scorer.player_id, scorerCountry:(isClub() && scorer.club_side && scorer.club_side.club) || scorer.country, team:beneficiary, isOG };   // on the club side a scorer is tagged with his club
 }
 
 // ============================================================================
-//  FORMATION ENGINE  —  the shape you draft becomes a real tactical identity
+//  FORMATION ENGINE: the shape you draft becomes a real tactical identity
 // ============================================================================
 // Full Team Draft has no fixed formation: the 3 FLEX slots resolve to whatever
 // positions you draft, so your XI lands on a real shape (e.g. 4-3-3, 5-3-2,
 // 3-4-3). deriveFormation() reads that shape off your outfield ten and maps it
 // to one of four tactical identities, each of which shifts how your team plays
-// — more bodies forward create more but concede more; a packed back line grinds
-// out low-scoring games. It shapes matches NOTICEABLY but stays secondary to
+// (more bodies forward create more but concede more; a packed back line grinds
+// out low-scoring games). It shapes matches NOTICEABLY but stays secondary to
 // squad quality (see the bounded tactical nudge in simulateMatch). It never
 // touches the leaderboard OVR, which is pure squad quality.
 const FORMATION_PROFILES = {
   ATTACKING:  { key:'ATTACKING',  label:'Attacking',  emoji:'⚔️', color:'#E5402A',
     attackMod:1.06, defenseMod:0.95, userXgMul:1.12, oppXgMul:1.06,
-    blurb:'Extra bodies forward. You create — and concede — more; expect open, high-scoring games.' },
+    blurb:'Extra bodies forward. You create more and concede more; expect open, high-scoring games.' },
   BALANCED:   { key:'BALANCED',   label:'Balanced',   emoji:'⚖️', color:'#138A6B',
     attackMod:1.00, defenseMod:1.00, userXgMul:1.00, oppXgMul:0.95,
     blurb:'No weak link. Solid at both ends and adapts to whoever you draw.' },
@@ -10797,7 +11044,7 @@ const FORMATION_PROFILES = {
     blurb:'A stacked midfield keeps the ball and starves the opponent of chances. Patient and low-risk.' },
   DEFENSIVE:  { key:'DEFENSIVE',  label:'Defensive',  emoji:'🛡️', color:'#8A6D3B',
     attackMod:0.93, defenseMod:1.06, userXgMul:0.90, oppXgMul:0.78,
-    blurb:'Hard to break down. You grind out tight games and frustrate stronger sides — but rarely run riot.' },
+    blurb:'Hard to break down. You grind out tight games and frustrate stronger sides, but rarely run riot.' },
 };
 
 // Classify a shape (outfield counts) into a tactical identity. Tuned across the
@@ -10859,9 +11106,9 @@ function ovBadgeClass(ov){
   if(ov>=90) return 'gold'; if(ov>=82) return 'orange';
   if(ov>=74) return 'green'; return 'red';
 }
-// Circular, flag-filled player tokens — the same characterful treatment the
+// Circular, flag-filled player tokens: the same characterful treatment the
 // draft pitch uses (nation flag as the token fill, position-coloured ring,
-// name pill + OVR badge) — so the formation card and share image read as a
+// name pill + OVR badge), so the formation card and share image read as a
 // real all-star XI instead of anonymous white pills.
 function renderFormationPitch(squad){
   const byPos = pos => (squad||[]).filter(p=>p && p.position===pos);
@@ -11187,7 +11434,7 @@ function generateCardEvents(picks, box, isQuickDraft){
   };
 
   // Yellow cards, weighted, WITHOUT replacement so a single match's yellows land
-  // on distinct players (spread across the match, 5'–88').
+  // on distinct players (spread across the match, 5'-88').
   const ycPool=weighted.slice();
   for(let i=0;i<Math.min(totalYC,ycPool.length);i++){
     const idx=drawWeighted(ycPool);
@@ -11258,7 +11505,7 @@ function simulateTournament(userSquad, userOverall, playerPool, userRatings){
       result.eliminated=true;
       // Losing the Semi-final drops the user into the third-place play-off:
       // one more real match (bronze on the line) before the run ends. This is
-      // solo-only — furthestRound stays 'Semi-final' so every server/leaderboard
+      // solo-only: furthestRound stays 'Semi-final' so every server/leaderboard
       // /progress path is untouched; only the extra match + medal flags are new.
       if(rounds[i]==='Semi-final'){
         const tpOpp = drawOpponentForRound(playerPool, 'Third Place');
@@ -11755,7 +12002,7 @@ function knockoutResultMsg(opts){
   const margin = Math.abs(us - them);
   const pens = !!m.penalties, et = !!m.extraTime;
   const round = opts.currentRound;
-  const score = `${Math.max(us,them)}–${Math.min(us,them)}`; // winner's score first
+  const score = `${Math.max(us,them)}-${Math.min(us,them)}`; // winner's score first
   // squad's standout scorer in this match (keyed by player_id so two same-name
   // players aren't falsely combined into one brace/hat-trick)
   const sc={}, scName={};
@@ -11774,7 +12021,7 @@ function knockoutResultMsg(opts){
     if(pens){
       pool.push(`${opp} beaten on penalties, ice in the veins.`,
                 `A shootout for the ages. ${opp} sent home.`,
-                `${us}–${them}, then nerve from twelve yards. Through.`,
+                `${us}-${them}, then nerve from twelve yards. Through.`,
                 `Every kick a heartbeat, and ${opp} blinked first.`,
                 `They turned the shootout into ${opp}'s worst nightmare.`,
                 `120 minutes couldn't separate them, twelve yards could. Past ${opp}.`,
@@ -11807,7 +12054,7 @@ function knockoutResultMsg(opts){
                 `Grit over glamour, past ${opp} ${score}.`);
     }
     if(cleanSheet) pool.push(`Clean sheet, job done, ${opp} kept off the board.`, `Not a single goal for ${opp}. The back line stood tall.`);
-    if(goalFest) pool.push(`A ${us}–${them} slugfest, ${opp} traded punches and lost.`, `Forget defending, this one was a ${us}–${them} track meet, and they won it.`);
+    if(goalFest) pool.push(`A ${us}-${them} slugfest, ${opp} traded punches and lost.`, `Forget defending, this one was a ${us}-${them} track meet, and they won it.`);
     if(starG>=3) pool.push(`Hat-trick hero ${who} fires them past ${opp}!`, `${who} with THREE, ${opp} had no answer.`, `Somebody get ${who} the matchball. Hat-trick.`);
     else if(starG===2) pool.push(`${who}'s brace sinks ${opp}.`, `Two from ${who}, and ${opp} are out.`);
     if(underdog) pool.push(`Giant-killers! ${opp} (${oppOv} OVR) stunned.`, `The underdogs roll on, ${opp} never saw it coming.`, `On paper they had no business winning. Lucky it's played on grass.`);
@@ -11817,7 +12064,7 @@ function knockoutResultMsg(opts){
     pool.push(...KNOCKOUT_WIN_LINES);
   } else {
     if(pens){
-      pool.push(`${us}–${them}, then penalty heartbreak against ${opp}.`,
+      pool.push(`${us}-${them}, then penalty heartbreak against ${opp}.`,
                 `So cruel, out to ${opp} from the spot.`,
                 `120 minutes for nothing. ${opp} win the lottery.`,
                 ...KNOCKOUT_LOSS_PENS_LINES);
@@ -11861,7 +12108,7 @@ function showMatchResultPopup(opts){
     if(simSkip){
       // Terminal popups jump to results: any elimination, plus the bronze/fourth
       // third-place finish. A semi-final loss with a play-off still to come is NOT
-      // terminal — let the loop race into the bronze match, which navigates itself.
+      // terminal: let the loop race into the bronze match, which navigates itself.
       const terminal = (!opts.won && !opts.playoffAhead) || (opts.won && opts.isThirdPlace);
       if(terminal) goToResults();
       return resolve();
@@ -11895,7 +12142,7 @@ function showMatchResultPopup(opts){
     const ov=document.createElement('div');
     ov.className='match-popup-overlay';
     let roundIdx=BRACKET_ROUNDS.indexOf(opts.currentRound);
-    // 'Third Place' is not a bracket node — it sits at the Semi-final tier, so
+    // 'Third Place' is not a bracket node. It sits at the Semi-final tier, so
     // the bracket shows the SF exit (bronze or not, the user left at the semis).
     if(roundIdx<0) roundIdx=BRACKET_ROUNDS.indexOf('Semi-final');
     // A third-place result and the SF-loss play-off banner are both "did not
@@ -11934,7 +12181,7 @@ function showMatchResultPopup(opts){
       msgLine=pickOne(['The play-off got away. Fourth place, just off the podium.','So close to bronze. Fourth at the World Cup still means a top-four run.','One game from a medal. Fourth place stings, but few teams get this far.']);
     } else if(opts.playoffAhead){
       stamp='PLAY-OFF'; popupCls='playoff';
-      msgLine=pickOne(['Beaten in the semi-final. One game left: the third-place play-off, bronze on the line.','The final slips away, but a medal is still there to be won. Play-off next.','Semi-final heartbreak. Regroup — the third-place play-off is your shot at bronze.']);
+      msgLine=pickOne(['Beaten in the semi-final. One game left: the third-place play-off, bronze on the line.','The final slips away, but a medal is still there to be won. Play-off next.','Semi-final heartbreak. Regroup. The third-place play-off is your shot at bronze.']);
     } else if(opts.won){
       stamp=isGroupStage?'QUALIFIED':'ADVANCED'; popupCls='win';
       // The next-round line is dropped, the bracket animation already shows it.
@@ -12353,7 +12600,7 @@ function simPlayerStats(picks, box, goalEvents, liveGoals, {hideCards=false, car
   // Tackles: defenders most, midfielders next, forwards rarely; keepers never.
   const TACKLE_W = {GK:0, DEF:1.0, MID:0.45, FWD:0.10};
 
-  // Rating multiplier: normalises overall (60–99) to a [0.5, 1.5] range so
+  // Rating multiplier: normalises overall (60-99) to a [0.5, 1.5] range so
   // higher-rated players get meaningfully more shots and are more likely to assist.
   const ratingMult = pk => {
     const ov = Math.max(60, Math.min(99, pk.player.overall || 75));
@@ -12627,7 +12874,7 @@ function openBoxScores(){
     const uid=`bsm-${idx}`;
     return `<div class="bsm-match">
       <div class="bsm-top"><span class="bsm-round">${escapeHtml(it.round)}</span>
-        <span class="bsm-score ${rc}">${it.us}–${it.them}${it.pens?' (p)':''}</span></div>
+        <span class="bsm-score ${rc}">${it.us}-${it.them}${it.pens?' (p)':''}</span></div>
       <div class="bsm-opp">vs ${flagChip(it.country)} ${escapeHtml(it.country||'')} ${it.year||''}</div>
       <div class="bsm-tabs">
         <button class="bsm-tab active" data-bsm="${uid}" data-panel="players">PLAYERS</button>
@@ -12769,7 +13016,7 @@ function closeRosterUpdates(){ $('roster-bg').classList.remove('show'); }
 
 // CHANGE 1, dynamic slow-motion. Returns the speed the clock should advance at
 // for the given moment: 2.5× slower in the closing minutes of a close game
-// (regulation 65–90 or extra time 95–120, margin ≤ 1), normal otherwise.
+// (regulation 65-90 or extra time 95-120, margin ≤ 1), normal otherwise.
 // The score passed in is the LIVE running score at that simulated minute, so the
 // effect reacts as goals are revealed, a goal that widens the margin past 1
 // returns play to normal speed for the rest.
@@ -12897,7 +13144,7 @@ function simChampionConfetti(){
   })(start);
 }
 
-// Build the match card's static content (round, opponent, scoreboard at 0–0)
+// Build the match card's static content (round, opponent, scoreboard at 0-0)
 // BEFORE it swipes in, so the box arrives fully sized, no empty-box flash.
 function buildMatchCard(card, m){
   const opp=m.opponent;
@@ -12965,7 +13212,7 @@ async function playMatchAnimation(m, card, isFinal, opts){
   const goalsSeenSoFar = [];
   const cardsSeenSoFar = [];
 
-  // Track overall match time fraction (0–1) so player stats scale with the clock.
+  // Track overall match time fraction (0-1) so player stats scale with the clock.
   let matchTimeProgress = 0;
   const lbOpts = boxPanel ? {picks: opts.picks, goalEvents: m.goalEvents,
                              goalsSeenSoFar, cardEvents: cardsSeenSoFar} : null;
@@ -13075,7 +13322,7 @@ function buildSummaryCard(){
       <span class="m-round">${m.round}</span>
       <span class="m-line">
         <span class="m-you">You</span>
-        <span class="m-score">${m.userGoals}–${m.opponentGoals}</span>
+        <span class="m-score">${m.userGoals}-${m.opponentGoals}</span>
         <span class="m-opp">${m.opponent.country} ${m.opponent.year}${pen}</span>
         <span class="${won?'win-marker':'loss-marker'}">${won?'W':'L'}</span>
       </span>
@@ -13085,16 +13332,16 @@ function buildSummaryCard(){
   const mot = r.manOfTournament ? r.manOfTournament.player : '-';
 
   // Data-forward stat strip (echoes the draft status header + Perfect Season's
-  // big stat headers): final squad rating, knockout W–L, goals for–against.
+  // big stat headers): final squad rating, knockout W-L, goals for-against.
   const koW = r.matches.filter(m=>m.winner==='user').length;
   const koL = Math.max(0, r.matches.length - koW);
   const gf = r.matches.reduce((a,m)=>a+(+m.userGoals||0),0);
   const ga = r.matches.reduce((a,m)=>a+(+m.opponentGoals||0),0);
   const teamOv = Math.round((r&&r.userOverall) || (typeof gs!=='undefined'&&gs&&gs.result&&gs.result.teamOverall) || 0) || null;
   const statStrip = `<div class="res-statstrip">
-    <div class="res-stat"><div class="rs-val">${teamOv==null?'—':teamOv}</div><div class="rs-cap">Squad rating</div></div>
-    <div class="res-stat"><div class="rs-val">${koW}<span class="rs-sep">–</span>${koL}</div><div class="rs-cap">Knockout</div></div>
-    <div class="res-stat"><div class="rs-val">${gf}<span class="rs-sep">–</span>${ga}</div><div class="rs-cap">Goals</div></div>
+    <div class="res-stat"><div class="rs-val">${teamOv==null?'-':teamOv}</div><div class="rs-cap">Squad rating</div></div>
+    <div class="res-stat"><div class="rs-val">${koW}<span class="rs-sep">-</span>${koL}</div><div class="rs-cap">Knockout</div></div>
+    <div class="res-stat"><div class="rs-val">${gf}<span class="rs-sep">-</span>${ga}</div><div class="rs-cap">Goals</div></div>
   </div>`;
 
   // Build tournament totals player stats table
@@ -13231,7 +13478,7 @@ async function runSimulationScreen(){
       <div class="md-row md-${res}">
         <span class="md-tag">MD${i+1}</span>
         <span class="md-opp">${flagChip(o.country)}<span class="md-opp-nm">${o.country} <span class="md-yr">${o.year}</span></span></span>
-        <span class="md-score">${us}<span class="md-dash">–</span>${them}</span>
+        <span class="md-score">${us}<span class="md-dash">-</span>${them}</span>
         <span class="md-res">${res}</span>
       </div>
       <div class="md-note">${simPlayerLine(userSquad, us, them)}</div>`;
@@ -13291,7 +13538,7 @@ async function runSimulationScreen(){
     const kbWait = simDelay;       // honours the live speed toggle + skip-to-result
     await kbWait(350);             // let the swipe land
     await kbWait(200);             // brief beat before kickoff
-    // Derive the frame from the match itself, not a fixed round ladder — a
+    // Derive the frame from the match itself, not a fixed round ladder: a
     // semi-final loss appends a Third Place match, so the array can run past
     // 'Final' and the "next game" is whatever match actually follows.
     const nextMatch = simResult.matches[i+1];
@@ -13309,7 +13556,7 @@ async function runSimulationScreen(){
       picks: gs.picks
     });
 
-    // A semi-final loss with a bronze match still to play isn't elimination —
+    // A semi-final loss with a bronze match still to play isn't elimination,
     // it's the play-off. Frame the popup that way and keep the loop running.
     const playoffAhead = !won && m.round === 'Semi-final' && nextMatch && nextMatch.round === 'Third Place';
 
@@ -13328,9 +13575,9 @@ async function runSimulationScreen(){
       goToResults();
       return;
     }
-    if(isThirdPlace) break;        // bronze or fourth — the run ends here (popup → results)
+    if(isThirdPlace) break;        // bronze or fourth: the run ends here (popup → results)
     if(!won && !playoffAhead) break;  // ordinary elimination
-    // else: a win (advance) or the SF-loss play-off — fall through to the next match
+    // else: a win (advance) or the SF-loss play-off: fall through to the next match
   }
 
   await simSleep(400);
@@ -13597,7 +13844,7 @@ function friendlySquadFromPicks(picks){
 }
 
 // ============================================================================
-//  ONLINE MULTIPLAYER  —  Online Friendly (1v1) + Online World Cup (48-pool)
+//  ONLINE MULTIPLAYER: Online Friendly (1v1) + Online World Cup (48-pool)
 // ============================================================================
 // Generic Supabase RPC caller (mirrors sbCreateChallenge/sbFetchChallenge's
 // fetch pattern). Throws on a non-2xx response or a Postgres RAISE EXCEPTION
@@ -13619,15 +13866,15 @@ async function sbRpc(fn, params){
 
 // ---- undisclosed AI backfill --------------------------------------------
 // Keeps Online Friendly's queue and the World Cup pool feeling alive before a
-// real player base exists. NEVER surfaced as "AI"/"bot" anywhere in the UI —
+// real player base exists. NEVER surfaced as "AI"/"bot" anywhere in the UI:
 // bots draft real players from the same dataset a human would, so a bot
 // opponent's squad looks exactly like a real draft.
-// Flag-gated — turn OFF once there's a real player base, and this MUST be off
+// Flag-gated: turn OFF once there's a real player base, and this MUST be off
 // before any real-money/wagering feature.
 const ONLINE_BOTS_ENABLED = true;
 const ONLINE_BOT_WAIT_MIN = 5200, ONLINE_BOT_WAIT_MAX = 9000; // ms before an EMPTY lobby backfills
 // Longer wait used whenever a real opponent IS present (joined and/or mid-
-// draft) but has gone stalled/inactive — give a slow-but-real person a fair
+// draft) but has gone stalled/inactive: give a slow-but-real person a fair
 // window before we give up and convert their slot to a bot. Matches the
 // server-side 20s floor in soccer_h2h_take_over_stalled with headroom so the
 // client's own timer is what actually fires the call in the common case.
@@ -13643,8 +13890,8 @@ const ONLINE_BOT_NAMES = [
   'BoxOfficeBaller','ClinicalFinisher','ManOfTheMatch','TrebleChaser','TrophyHunter7',
   'PitchInvader','GroupStageGrinder','KnockoutKid','ExtraTimeEddie'
 ];
-// FLAG_CODES is keyed by full country names (or the literal 'USA') — NOT
-// 3-letter ISO codes — so these must match those exact keys or flagChip()
+// FLAG_CODES is keyed by full country names (or the literal 'USA'), NOT
+// 3-letter ISO codes, so these must match those exact keys or flagChip()
 // renders a blank/gray placeholder.
 const ONLINE_BOT_FLAGS = ['USA','Brazil','Argentina','Germany','France','Spain','England',
   'Portugal','Netherlands','Italy','Mexico','Japan','South Korea','Morocco','Senegal',
@@ -13700,7 +13947,7 @@ function onlineBotSquad(){
 }
 
 // ---- shared online state ----
-let onlineMode   = null;   // null | 'h2h' | 'wc' — which online flow the in-progress draft belongs to
+let onlineMode   = null;   // null | 'h2h' | 'wc': which online flow the in-progress draft belongs to
 let h2hMatchId   = null;
 let h2hRole      = null;   // 'host' | 'guest'
 let h2hIsPublic  = true;
@@ -13735,10 +13982,10 @@ function genActivityItems(n){
   const wrap=(icon, inner)=>`<span class="oa-ico">${icon}</span><span class="oa-txt">${inner}</span>`;
   const builders=[
     ()=>{ const ov=(88+Math.random()*14).toFixed(1); const id=_actIdentity();
-      return wrap('🏆', `${flagChip(_actFlag())} <b>${_actName()}</b> won the World Cup — <b>${ov}</b> OVR <span class="oa-id" style="color:${id.color}">${id.emoji} ${id.label}</span>`); },
+      return wrap('🏆', `${flagChip(_actFlag())} <b>${_actName()}</b> won the World Cup · <b>${ov}</b> OVR <span class="oa-id" style="color:${id.color}">${id.emoji} ${id.label}</span>`); },
     ()=>wrap('⚽', `${flagChip(_actFlag())} <b>${_actName()}</b> reached ${_actRoundName()} with a <b>${(84+Math.random()*12).toFixed(1)}</b> OVR side`),
     ()=>{ const [a,b]=_actTwoNames(); const ga=Math.floor(Math.random()*4)+1, gb=Math.floor(Math.random()*ga);
-      return wrap('🔥', `${flagChip(_actFlag())} <b>${a}</b> beat <b>${b}</b> ${ga}–${gb} in an Online Friendly`); },
+      return wrap('🔥', `${flagChip(_actFlag())} <b>${a}</b> beat <b>${b}</b> ${ga}-${gb} in an Online Friendly`); },
     ()=>{ const l=_actLegend(); return l ? wrap('✍️', `${flagChip(_actFlag())} <b>${_actName()}</b> drafted ${escapeHtml(l.name)} (${escapeHtml(l.country)} ${l.year})`) : null; },
     ()=>wrap('🌍', `${flagChip(_actFlag())} <b>${_actName()}</b> joined the World Cup pool`),
     ()=>wrap('📊', `<b>${(1000+Math.floor(Math.random()*1400)).toLocaleString()}</b> squads drafted today`),
@@ -13790,17 +14037,17 @@ async function refreshOnlinePoolStatus(){
     const entry = await sbRpc('soccer_wc_my_entry', {});
     const btn = $('online-go-wc');
     if(btn) btn.textContent = (entry && entry.season_id && entry.status!=='done') ? 'RETURN TO POOL →' : 'JOIN THE POOL →';
-  }catch(e){ /* not signed in yet, or no entry — leave the default label */ }
+  }catch(e){ /* not signed in yet, or no entry: leave the default label */ }
 }
 
 // ---- Online invite links (?wcinvite=1, ?h2h=CODE) --------------------------
-// A single global pool, so a World Cup invite needs no code — the link just
+// A single global pool, so a World Cup invite needs no code: the link just
 // has to land the recipient straight in the "join the pool" flow. Signing in
 // is required (online play always is); if they aren't signed in yet, the
 // invite is remembered and resumed the moment they finish signing in.
 async function wcShareInvite(){
   const url = `${window.location.origin}/soccer/?wcinvite=1`;
-  const shareData = { title:'RunThePitch: Online World Cup', text:'Join my Online World Cup pool — draft your squad and see who wins it all.', url };
+  const shareData = { title:'RunThePitch: Online World Cup', text:'Join my Online World Cup pool. Draft your squad and see who wins it all.', url };
   if(navigator.canShare && navigator.canShare(shareData)){
     try{ await navigator.share(shareData); return; }catch(e){ if(e && e.name==='AbortError') return; }
   }
@@ -13921,9 +14168,9 @@ async function h2hPoll(){
 
   // arm stalled-opponent recovery once MY draft is in and the other side
   // hasn't finished theirs. Nobody-ever-joined-yet (host, guest still null)
-  // gets the original short wait — there's truly no one there to lose. Every
-  // other case — a real opponent joined (or exists, for a guest's host) but
-  // hasn't finished drafting — gets a longer, fairer wait so a slow-but-real
+  // gets the original short wait: there's truly no one there to lose. Every
+  // other case (a real opponent joined (or exists, for a guest's host) but
+  // hasn't finished drafting) gets a longer, fairer wait so a slow-but-real
   // person isn't cut off. A still-empty PRIVATE lobby never arms at all:
   // that link was sent to one specific friend, so keep waiting for them.
   if(h2hMyPicksSubmitted(st) && !h2hOppPicksSubmitted(st) && !h2hBotTimer){
@@ -13983,7 +14230,7 @@ function h2hRenderLobby(st){
 
 async function h2hShareCode(code){
   const url = `${window.location.origin}/soccer/?h2h=${encodeURIComponent(code)}`;
-  const shareData = { title:'RunThePitch: Online Friendly', text:`Join my Online Friendly match — code ${code}`, url };
+  const shareData = { title:'RunThePitch: Online Friendly', text:`Join my Online Friendly match: code ${code}`, url };
   if(navigator.canShare && navigator.canShare(shareData)){
     try{ await navigator.share(shareData); return; }catch(e){ if(e && e.name==='AbortError') return; }
   }
@@ -14084,18 +14331,18 @@ async function h2hRunMatch(st){
   await h2hPlayAndShow(m, st, iAmGuest);
 }
 
-// Takes over WHICHEVER side stalled — could be the host (if I'm the guest
+// Takes over WHICHEVER side stalled: could be the host (if I'm the guest
 // and the host never showed up/never drafted) or the guest (the original
 // case: I'm the host and the guest slot is empty or stuck mid-draft). My own
 // squad is always simulateMatch's canonical "user" side here, regardless of
-// my literal host/guest role, so the result is already in "me" terms — see
+// my literal host/guest role, so the result is already in "me" terms: see
 // the skipPerspective flag on h2hPlayAndShow below.
 async function h2hRunTakeOverMatch(st){
   const iAmGuest = h2hRole==='guest';
   const mySquad = h2hHydrateSquad(iAmGuest ? st.guest_picks : st.host_picks);
   const myOverall = iAmGuest ? st.guest_overall : st.host_overall;
   const bot = onlineBotSquad();
-  // Fallback identity in case the RPC below fails — the persistent identity
+  // Fallback identity in case the RPC below fails: the persistent identity
   // it returns (one of soccer_bots' fixed roster, with an accumulating W/L
   // record) is what actually gets shown once it comes back.
   let botName = onlineBotName(), botFlag = onlineBotFlag();
@@ -14206,7 +14453,7 @@ const WC_STAGE_LABELS = { r32:'Round of 32', r16:'Round of 16', qf:'Quarter-Fina
 const WC_STAGE_ORDER = ['r32','r16','qf','sf','final'];
 
 // Tapping "join the pool" should NOT force a fresh draft if the player already
-// has a squad locked into the currently-open (not yet resolved) pool — that
+// has a squad locked into the currently-open (not yet resolved) pool. That
 // was the bug: "return home, your spot is saved" had no way back in, so it
 // just silently drafted (and joined) a SECOND entry. Resume the wait screen
 // instead whenever an active entry exists.
@@ -14218,7 +14465,7 @@ async function wcBeginDraft(){
       wcResumeWaiting();
       return;
     }
-  }catch(e){ /* no existing entry (or lookup failed) — fall through to a fresh draft */ }
+  }catch(e){ /* no existing entry (or lookup failed): fall through to a fresh draft */ }
   onlineMode='wc';
   gameMode='easy'; draftType='full';
   gs = G.createGameState({ draftType:'full', openSlots:FULL_OPEN_SLOTS, respins:{ full:2 } });
@@ -14273,7 +14520,7 @@ async function wcPoll(){
   }catch(e){ /* transient hiccup, keep polling */ }
 }
 
-// A bracket is only ever suspensefully REVEALED once per season — coming back
+// A bracket is only ever suspensefully REVEALED once per season: coming back
 // to look at an old result later (leaderboard, replaying the notification
 // link, etc.) shows it fully drawn immediately instead of replaying the wait.
 function wcBracketSeenKey(seasonId){ return 'rtp_wc_bracket_seen_'+seasonId; }
@@ -14300,7 +14547,7 @@ async function wcShowBracket(seasonId, myEntrantId){
 
 function wcResultLabel(me){
   if(me.eliminated_round==='champion') return 'YOU WON THE WORLD CUP! 🏆';
-  if(me.eliminated_round==='final') return 'RUNNER-UP — lost the Final';
+  if(me.eliminated_round==='final') return 'RUNNER-UP: lost the Final';
   if(me.eliminated_round==='group'){
     return (me.group_rank===3 && me.third_rank>8)
       ? 'So close! Missed out among the third-place teams.'
@@ -14336,7 +14583,7 @@ function wcGroupsHtml(entrants, myGroupNo, myEntrantId){
 }
 
 // The 8 best third-place finishers (out of 12) join the 24 group winners/
-// runners-up in the Round of 32 — the real 2026 World Cup format. Rows are
+// runners-up in the Round of 32: the real 2026 World Cup format. Rows are
 // already in the client's own group blocks above; this is the separate
 // cross-group table that decides which thirds make it.
 function wcThirdRowHtml(r, myEntrantId, pending){
@@ -14353,13 +14600,13 @@ function wcThirdPlaceHtml(entrants, myEntrantId){
   let html = '<div class="wc-round-title">Best Third-Place Teams</div><div class="wc-third-table">';
   thirds.forEach(r=>{
     html += wcThirdRowHtml(r, myEntrantId, false);
-    if(r.third_rank===8) html += '<div class="wc-third-cutoff">— top 8 advance —</div>';
+    if(r.third_rank===8) html += '<div class="wc-third-cutoff">top 8 advance</div>';
   });
   html += '</div>';
   return html;
 }
 
-// Fully-drawn match row (used for the instant re-view path — identical
+// Fully-drawn match row (used for the instant re-view path: identical
 // markup to what the suspense reveal below settles into).
 function wcMatchRowMarkup(a, b, mine, isFinal, goalsA, goalsB, aWon){
   const cls = ['wc-match-row']; if(mine) cls.push('mine'); if(isFinal) cls.push('final-row');
@@ -14369,7 +14616,7 @@ function wcMatchRowMarkup(a, b, mine, isFinal, goalsA, goalsB, aWon){
     `<span class="wc-match-side${!aWon?' won':''}"><span class="m-nm">${flagChip(b.flag)} ${escapeHtml(b.name)}</span><span class="wc-score">${goalsB}</span></span>`+
     `</div>`;
 }
-// Same row, scores hidden — this is what gets inserted first during a
+// Same row, scores hidden: this is what gets inserted first during a
 // suspense reveal, then mutated in place once the "result" lands.
 function wcMatchRowSkeleton(a, b, mine, isFinal){
   const cls = ['wc-match-row','pending']; if(mine) cls.push('mine'); if(isFinal) cls.push('final-row');
@@ -14430,7 +14677,7 @@ function wcRenderBracket(data, myEntrantId){
 let wcRevealToken = 0;
 let wcRevealSkip = false;
 const WC_STAGE_REVEAL_DELAY = { r32:500, r16:650, qf:850, sf:1150, final:1700 };
-// Group stage + third-place table move quickly — the real suspense is the
+// Group stage + third-place table move quickly: the real suspense is the
 // knockout bracket above, so this section is paced to get there fast rather
 // than dwell on 12 standings tables.
 const WC_GROUP_REVEAL_DELAY = 150, WC_GROUP_REVEAL_DELAY_MINE = 400;
@@ -14493,7 +14740,7 @@ async function wcRevealBracket(data, myEntrantId){
       row.classList.remove('wc-third-pending');
       row.classList.add(r.third_rank<=8 ? 'advanced' : 'wc-eliminated');
       if(r.third_rank===8){
-        table.insertAdjacentHTML('beforeend', '<div class="wc-third-cutoff">— top 8 advance —</div>');
+        table.insertAdjacentHTML('beforeend', '<div class="wc-third-cutoff">top 8 advance</div>');
         await wcRevealSleep(WC_THIRD_CUTOFF_PAUSE);
       } else {
         await wcRevealSleep(WC_THIRD_ROW_PAUSE);
@@ -14561,10 +14808,10 @@ function wcRenderBoard(rows){
 }
 
 // ============================================================================
-//  ONLINE WORLD CUP — "your run is ready" notification
+//  ONLINE WORLD CUP: "your run is ready" notification
 // ============================================================================
 // Runs independently of whichever screen is active (the wc-waiting screen's
-// own 4s poll only exists while that screen is open — once a player leaves
+// own 4s poll only exists while that screen is open: once a player leaves
 // to do something else, or closes and reopens the app later, this is what
 // tells them to come back). Deliberately low-frequency: only runs at all
 // while the player actually has a pool entry to watch, so someone who's never
@@ -14594,13 +14841,13 @@ async function wcCheckPendingOnLoad(){
   if(!isSignedIn()) return;
   try{
     const entry = await sbRpc('soccer_wc_my_entry', {});
-    if(!entry || !entry.entrant_id) return;   // never played World Cup online — nothing to watch
+    if(!entry || !entry.entrant_id) return;   // never played World Cup online: nothing to watch
     if(entry.status==='done'){
       if(!wcAlreadyNotified(entry.entrant_id)) wcAnnounceReady(entry.season_id, entry.entrant_id);
     } else {
       startWcNotifyWatcher();
     }
-  }catch(e){ /* not signed in yet, or transient — try again on the next trigger */ }
+  }catch(e){ /* not signed in yet, or transient: try again on the next trigger */ }
 }
 
 async function wcNotifyCheck(){
@@ -14626,7 +14873,7 @@ function wcAnnounceReady(seasonId, entrantId){
   wcNotifyBrowser();
 }
 
-// Persistent (not auto-dismissing) in-app banner — a toast that vanishes in
+// Persistent (not auto-dismissing) in-app banner: a toast that vanishes in
 // 1.6s isn't enough for something the player needs to act on when they get
 // back to the app.
 function showWcReadyBanner(seasonId, entrantId){
@@ -14649,7 +14896,7 @@ function showWcReadyBanner(seasonId, entrantId){
   el.querySelector('.wcrb-close').addEventListener('click', ()=>{ el.classList.remove('show'); });
 }
 
-// Opt-in only — never prompted proactively (that requires a user gesture
+// Opt-in only: never prompted proactively (that requires a user gesture
 // anyway). See the "🔔 Notify me" button on the waiting screen.
 function wcNotifyBrowser(){
   try{
@@ -14658,7 +14905,7 @@ function wcNotifyBrowser(){
       body: "Tap to see how your run finished.", tag:'rtp-wc-ready'
     });
     n.onclick = ()=>{ try{ window.focus(); }catch(e){} n.close(); };
-  }catch(e){ /* Notification not supported in this browser — banner still shows */ }
+  }catch(e){ /* Notification not supported in this browser: banner still shows */ }
 }
 
 // Explicit opt-in button on the waiting screen (browsers require a user
@@ -14745,7 +14992,7 @@ async function generateChallengeLink(){
 }
 
 // "Beat My Squad" one-tap from the results screen: turn the squad you just ran
-// with into a shareable challenge (async — the friend drafts their own XI and
+// with into a shareable challenge (async: the friend drafts their own XI and
 // plays yours), reusing the existing friendly-challenge service. No need to
 // re-enter Friendly mode; frBuildPayload reads straight from gs.result.
 async function beatMySquadShare(){
@@ -14764,7 +15011,7 @@ async function beatMySquadShare(){
   }catch(e){
     showToast("Couldn't create your challenge link. Try again.");
   }finally{
-    if(btn){ btn.disabled=false; btn.innerHTML = orig || '⚔️ Beat My Squad — challenge a friend'; }
+    if(btn){ btn.disabled=false; btn.innerHTML = orig || '⚔️ Beat My Squad: challenge a friend'; }
   }
 }
 
@@ -15125,14 +15372,14 @@ async function buildFriendlyResultCanvas(R){
   x.textAlign='left';
   x.fillText(String(R.challengerScore), Wc/2+16, 152);
   x.fillStyle='#F4B413'; x.textAlign='center'; x.font='900 38px Archivo';
-  x.fillText('–', Wc/2, 150);
+  x.fillText('-', Wc/2, 150);
   x.font='900 15px Archivo';
   x.fillStyle = draw?'#F4B413':(youWin?'#1F9E57':'#E5402A');
   const winnerName = R.winnerShort || (youWin?youShort:friendShort);
   x.fillText(draw?'DRAW':fit(winnerName+' WINS', Wc-40), Wc/2, 182);
   if(R.pens && R.penScore){
     x.font='800 12px Archivo'; x.fillStyle='rgba(255,255,255,.85)';
-    x.fillText(`Penalties ${R.penScore.user}–${R.penScore.opp}`, Wc/2, 197);
+    x.fillText(`Penalties ${R.penScore.user}-${R.penScore.opp}`, Wc/2, 197);
   }
 
   // SECTION 3, box score (expanded)
@@ -15173,7 +15420,7 @@ async function buildFriendlyResultCanvas(R){
              ...R.challengerGoals.map(g=>({...g,team:friendShort}))].sort((a,b)=>a.minute-b.minute);
   if(!all.length){
     x.textAlign='center'; x.fillStyle='var(--muted-2)'; x.font='800 14px Archivo';
-    x.fillText('0–0, Goalless draw', Wc/2, goY+50);
+    x.fillText('0-0, Goalless draw', Wc/2, goY+50);
   } else {
     const shown=all.slice(0,5);
     shown.forEach((g,i)=>{
@@ -15460,7 +15707,7 @@ boot().then(async ()=>{
   <p><b>RunThePitch</b> is a free, browser-based World Cup squad-building game. You spin for a nation and a
      year, draft a legendary player each round, assemble your dream squad and formation, then simulate your run
      through the tournament to see how far your side can go. There is nothing to download and no sign-up
-     required — pick a team and start building in seconds on any phone, tablet, or computer.</p>
+     required. Pick a team and start building in seconds on any phone, tablet, or computer.</p>
 
   <h2>How to play</h2>
   <ol>
@@ -15471,7 +15718,7 @@ boot().then(async ()=>{
     <li><b>Build your dream squad.</b> Lock in your formation and starting eleven from the players you drafted,
         balancing attack, midfield, and defense.</li>
     <li><b>Simulate your World Cup run.</b> Play out your matches and see how your squad performs against the
-        field — then try to go further on your next run.</li>
+        field, then try to go further on your next run.</li>
   </ol>
 
   <h2>Play online, head-to-head</h2>
@@ -15481,14 +15728,14 @@ boot().then(async ()=>{
      everyone each day, so your placing comes down purely to who you pick.</p>
 
   <h2>What makes it different</h2>
-  <p>RunThePitch is less about twitch reflexes and more about the <b>draft and the decisions</b> — reading the
+  <p>RunThePitch is less about twitch reflexes and more about the <b>draft and the decisions</b>: reading the
      board, valuing players, and shaping a balanced squad under pressure. Make a free RunThe.GG account and your
      trophies, streaks, and leaderboard rank follow you across every device and every game on the site.</p>
 
   <h2>Frequently asked questions</h2>
   <p><b>Is RunThePitch free to play?</b> Yes. It is completely free, with no download and no account required.
      Ads keep the game free.</p>
-  <p><b>Do I need an account?</b> No — you can play as a guest. A free account is optional and saves your
+  <p><b>Do I need an account?</b> No. You can play as a guest. A free account is optional and saves your
      progress, streaks, and leaderboard rank across devices.</p>
   <p><b>Is this an official World Cup or FIFA game?</b> No. RunThePitch is an independent, unofficial, fan-made
      game and is not affiliated with, endorsed by, or sponsored by FIFA or any football organization, team, or

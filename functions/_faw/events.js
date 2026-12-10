@@ -23,18 +23,25 @@ const oneOf = (...xs) => v => (xs.includes(v) ? v : undefined);
 /* Each event's props: key -> cleaner. A key not listed is dropped. */
 export const EVENTS = Object.freeze({
   open: { first: bool, entry: oneOf('home', 'play', 'call', 'daily', 'coach', 'other') },
-  snap: { mode: oneOf('go', 'today', 'practice', 'daily'), card: oneOf('run', 'quick', 'shot', 'mine', 'own'), win: bool,
+  snap: { mode: oneOf('go', 'today', 'practice', 'daily', 'drive'), card: oneOf('run', 'quick', 'shot', 'mine', 'own'), win: bool,
     outcome: oneOf('down', 'touchdown', 'incomplete', 'interception', 'sack', 'throwaway', 'fumble', 'safety', 'oob'),
     shell: oneOf('two', 'one', 'zero'), distance: int(1, 99) },
   run_start: { daily: bool },
   run_end: { daily: bool, converted: int(0, 200), yards: int(0, 20000) },
-  share: { kind: oneOf('video', 'line', 'run') },
-  save: { kind: oneOf('play', 'card') },
+  share: { kind: oneOf('video', 'line', 'run', 'push', 'drive', 'h2h') },
+  save: { kind: oneOf('play', 'card', 'drive') },
   daily_open: { played: bool },
   coach_open: { tool: oneOf('hub', 'studio', 'learn', 'books', 'test', 'print') },
-  /* Stop the Push (2026-12-05): opening it, and each push's end */
+  /* Stop the Push (2026-12-05): opening it, and each push's end (daily: a push of today's
+     streak, v2 2026-12-10). Its card's Share is share kind 'push'. */
   push_open: {},
-  push_end: { stopped: bool, row: int(0, 10000), front: oneOf('gap', 'low', 'top'), grade: oneOf('great', 'good', 'late', 'offside'), look: oneOf('push', 'leap') }
+  push_end: { stopped: bool, row: int(0, 10000), front: oneOf('gap', 'low', 'top'), grade: oneOf('great', 'good', 'late', 'offside'), look: oneOf('push', 'leap'), daily: bool },
+  /* the Two-Minute Drill (2026-12-10): a drive started, and how it ended (level is drives won before it) */
+  drive_start: { level: int(0, 10000) },
+  drive_end: { won: bool, snaps: int(0, 200), yards: int(0, 1000), level: int(0, 10000), how: oneOf('td', 'downs', 'time', 'pick', 'fumble', 'safety') },
+  /* Head to Head (2026-12-10; hth, since game_events names take no digits): a link sent (a call, a snap, the final, or sent again), and a link opened */
+  hth_send: { round: int(1, 200), role: oneOf('a', 'b'), step: oneOf('call', 'play', 'final', 'again') },
+  hth_open: { round: int(1, 200), role: oneOf('a', 'b'), link: oneOf('new', 'reply', 'own', 'old', 'bad') }
 });
 
 /* { device, rows } to store, or null for anything that is not a well formed batch. */

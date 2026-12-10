@@ -17,7 +17,7 @@
  * percent (the look, which also breaks ties). A loss is the look alone. */
 import { SCENARIO } from './scenario.js';
 import { simulate } from './sim.js';
-import { problems, scenarioFor, IDS } from './playbook.js';
+import { problems, scenarioFor, IDS, cleanReads } from './playbook.js';
 import { SETS, starsOf } from './levels.js';
 import { SCHEME_NAMES } from './scenario.js';
 import { COURT } from './court-geo.js';
@@ -87,6 +87,8 @@ export function cleanPlay(play) {
   }
   const out = { spots, steps };
   if (play.goAt != null) { if (!num(play.goAt)) return null; out.goAt = play.goAt; }
+  /* the coach's read order (reads.js): ids only, or the play is not one */
+  if (play.reads != null) { const r = cleanReads(play.reads); if (!r) return null; out.reads = r; }
   return out;
 }
 

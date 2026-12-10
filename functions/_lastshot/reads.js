@@ -30,9 +30,17 @@
  *
  * Nothing here draws a random number. */
 import { COURT, dist, toRim, zoneOf, segDist } from './court-geo.js';
-import { IDS, planOf, spotsAfter, holderAfter } from './playbook.js';
+import { IDS, planOf, spotsAfter, holderAfter, cleanReads } from './playbook.js';
 
 export const MAX_OPTIONS = 5;
+/* THE COACH'S READ ORDER (2026-12-10). play.reads is a list of player ids,
+   the coach's progression: who the man with the ball looks at first, second,
+   third. A play with none (every play before this, and any play left in the
+   game's order) reads exactly as it always did. The words for a place in it. */
+export const READ_WORDS = Object.freeze(['', 'first', 'second', 'third', 'fourth', 'fifth']);
+export { cleanReads };
+/* The clipboard's one line on what the order does. */
+export const READ_NOTE = 'He reads top to bottom. First good look gets the ball.';
 export const MIN_DESIGN = 0.3;
 /* How the play frees each kind of option, for the design ranking only. */
 const HOW = { cut: 1, roll: 0.97, pop: 0.92, spot: 0.85, post: 0.8 };
@@ -68,8 +76,47 @@ export function deciderOf(sc, play) {
   return { who: holderAfter(sc, steps), call: shooter, pass: -1 };
 }
 
-/* Every scoring option the drawing makes. Pure: the same play, the same list. */
+/* Every scoring option the drawing makes, in the order the man with the
+   ball reads them: the game's (the drawn Shoot first, then by design) or the
+   coach's own (play.reads), numbered from 1 either way. Pure: the same play,
+   the same list. */
 export function optionsOf(sc, play) {
+  const base = gameOptions(sc, play), order = orderIn(play, base);
+  if (!order) return base;
+  return order.map((who, k) => ({ ...base.find(o => o.who === who), n: k + 1 }));
+}
+
+/* The coach's order over the options the drawing makes now, as player ids,
+   or null when it is the game's order (none saved, or the same thing). An id
+   the drawing no longer makes an option is dropped, and an option the order
+   does not name goes after the ones it does, in the game's order. */
+function orderIn(play, base) {
+  const r = cleanReads(play && play.reads);
+  if (!r || base.length < 2) return null;
+  const mine = r.filter(id => base.some(o => o.who === id));
+  const out = [...mine, ...base.filter(o => !mine.includes(o.who)).map(o => o.who)];
+  return out.every((id, k) => base[k].who === id) ? null : out;
+}
+/* Does this play carry a read order of the coach's own? */
+export const hasReadOrder = (sc, play) => !!orderIn(play, gameOptions(sc, play));
+
+/* The play with option `who` moved one place up (dir -1) or down (dir 1) the
+   read order, or back to the game's order (who null). A new play object; an
+   order that comes out as the game's is not kept. */
+export function moveRead(sc, play, who, dir) {
+  const out = { ...play };
+  delete out.reads;
+  if (who == null) return out;
+  const ids = optionsOf(sc, play).map(o => o.who), i = ids.indexOf(who), j = i + (dir < 0 ? -1 : 1);
+  if (i < 0 || j < 0 || j >= ids.length) return play.reads ? { ...play } : out;
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  if (orderIn({ reads: ids }, gameOptions(sc, play))) out.reads = ids;
+  return out;
+}
+
+const lastRoute = (steps, j, who) => { for (let i = j - 1; i >= 0; i--) if ((steps[i].kind === 'move' || steps[i].kind === 'screen') && steps[i].who === who) return i; return -1; };
+/* The options in the game's own order. */
+function gameOptions(sc, play) {
   if (!play || !play.spots || !Array.isArray(play.steps)) return [];
   let plan;
   try { plan = planOf(sc, play); } catch (e) { return []; }
@@ -88,6 +135,12 @@ export function optionsOf(sc, play) {
        options but his own shot: the defense is set, and a one tap shot stays
        a one tap shot. Once anything is drawn, everybody on the floor counts. */
     if (!action && id !== dec.who && id !== dec.call) continue;
+    /* A SCREEN FOR NOBODY (2026-12-10, from QA). A man whose last job is a
+       screen no cut comes off is standing in it with his back to the ball:
+       the coach did not draw him a shot, and the read threw him passes
+       nobody drew (and lost some). He is not an option until a cut uses his
+       screen or he is given a move after it. */
+    if (j >= 0 && steps[j].kind === 'screen' && !plan[j].usedBy.length && id !== dec.who && id !== dec.call) continue;
     let kind = 'spot', label;
     const where = spotWord(at);
     const P = j >= 0 ? plan[j] : null;
@@ -96,7 +149,10 @@ export function optionsOf(sc, play) {
       label = zone === 'rim' ? 'drive to the rim' : zone === 'three' ? 'pull-up three' : 'pull-up jumper';
     } else if (P && P.uses.length) {
       kind = 'cut';
-      label = (zone === 'rim' ? 'cut to the rim' : where) + ' off the ' + P.name;
+      /* a screener who then comes off a screen himself is rolling (the Spain
+         pick and roll's big, off the back screen): a roll, not a cut */
+      const prev = lastRoute(steps, j, id), rolling = prev >= 0 && steps[prev].kind === 'screen' && plan[prev].usedBy.length > 0;
+      label = P.name === 'curl' && zone === 'rim' && !rolling ? 'curl to the rim' : (zone === 'rim' ? (rolling ? 'roll' : 'cut to the rim') : where) + ' off the ' + P.name;
     } else if (P && P.start && P.start.mode === 'used') {
       kind = toRim(at) <= 9 ? 'roll' : 'pop';
       label = kind === 'roll' ? 'roll to the rim' : zone === 'three' ? 'pop for three' : 'pop to the ' + where.replace(/ jumper$/, '');
@@ -143,18 +199,27 @@ export function laneRisk(T, defenders, a, b, o = {}) {
 }
 
 /* THE CHOICE. cands: [{ n, who, value, open, call }]. The call is the drawn
-   option (n 1): he runs it while its value is at least `stay` of the best
-   look, and goes to the best look when the defense took it away.
+   shooter: he runs it while its value is at least `stay` of the best look,
+   and goes to the best look when the defense took it away.
 
-   THE SEAM FOR A COACH'S ORDER (a future rule, not built): `order`, a list of
-   option numbers, would make it a progression: the first one in that order
-   that is open (4 ft or more) gets the ball, and with nobody open the best
-   look does. Nothing passes it yet, so every read is the default rule. */
-export function choose(cands, stay, order) {
+   THE COACH'S ORDER (2026-12-10). With `order` (the option numbers as the
+   coach ranked them) the read is a progression: the man with the ball takes
+   the first one in that order whose value is at least `orderStay` of the best
+   look on the floor. So the order matters (a first read that is a fair look
+   gets the ball over a better second read), and a first read the defense
+   took away is passed up. rank is how far down the order he went, from 1.
+   The best look always passes its own bar, so the progression always ends. */
+export function choose(cands, stay, order, orderStay = 0.75) {
   if (!cands.length) return null;
   const best = cands.reduce((b, c) => (c.value > b.value + 1e-9 ? c : b), cands[0]);
   if (Array.isArray(order) && order.length) {
-    for (const n of order) { const c = cands.find(q => q.n === n); if (c && c.open >= 4) return { pick: c, why: 'order' }; }
+    let rank = 0;
+    for (const n of order) {
+      const c = cands.find(q => q.n === n);
+      if (!c) continue;
+      rank++;
+      if (c.value >= best.value * orderStay - 1e-9) return { pick: c, why: 'order', rank };
+    }
     return { pick: best, why: best.open >= 4 ? 'open' : 'best' };
   }
   const call = cands.find(c => c.call);
@@ -162,11 +227,59 @@ export function choose(cands, stay, order) {
   return { pick: best, why: best.open >= 4 ? 'open' : 'best' };
 }
 
+/* "O2", "O2 and O5", "O2, O5 and O1". */
+export const listWho = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+/* The men the progression passed up before it got to the pick, in order. */
+export const passedOpts = read => (read && read.order && read.rank > 1 ? read.options.filter(o => o.n < read.rank).sort((a, b) => a.n - b.n) : []);
+export const passedUp = read => passedOpts(read).map(o => o.who);
+
+/* WHY A MAN WAS PASSED UP, in the words the board's rings use (from QA,
+   2026-12-10: the caption said "covered" about a man with a green ring).
+   Late: the read saw him get his shot off only at the bail-out mark. Then
+   the ring's own thresholds: under COVERED_FT feet he is covered (red), under
+   OPEN_FT a hand is up (amber), and past that he was open and somebody else
+   was simply the better look. */
+export const COVERED_FT = 2, OPEN_FT = 4;
+export const lookOf = o => (o.late ? 'late' : o.open < COVERED_FT ? 'covered' : o.open < OPEN_FT ? 'hand' : 'open');
+/* One short sentence on the man (or men) the read went past. past: true for
+   the reason's past tense ("O2 was covered."). */
+export function passedLine(opts, past) {
+  const who = listWho(opts.map(o => o.who)), kinds = new Set(opts.map(lookOf)), many = opts.length > 1;
+  const k = kinds.size === 1 ? [...kinds][0] : 'mixed';
+  if (k === 'late') return who + (past ? (many ? ' were late.' : ' was late.') : ' late.');
+  if (k === 'covered') return who + (past ? (many ? ' were covered.' : ' was covered.') : ' covered.');
+  if (k === 'hand') return who + (past ? ' had a hand up.' : ' hand up.');
+  return who + (past ? (many ? ' were passed up.' : ' was passed up.') : ' passed up.');
+}
+
 /* The read's own words, short. lead: what the defense did ("They switched."). */
 export function readCaption(read, lead) {
   const c = read.options.find(o => o.call), p = read.options.find(o => o.who === read.pick);
+  /* the coach's order: say how far down it he went, and nothing when the
+     first read is the drawn shot (the play ran as drawn) */
+  if (read.order && p) {
+    if (read.rank <= 1) return p.call ? null : p.who + ' was the first read.';
+    return passedLine(passedOpts(read)) + ' ' + p.who + ' was the ' + READ_WORDS[read.rank] + ' read.';
+  }
   if (!c || !p || read.why === 'call') return null;
-  const head = (lead ? lead + ' ' : '') + c.who + ' covered.';
+  const look = lookOf(c);
+  /* the call was open and somebody else was better: no "covered", and no
+     word on the defense, which did not take him away */
+  if (look === 'open') return c.who + ' open. ' + (p.who === read.by ? p.who + ' keeps it.' : p.who + ' the better look.');
+  const head = (lead ? lead + ' ' : '') + passedLine([c]);
   if (p.who === read.by) return head + ' ' + p.who + ' keeps it.';
-  return head + ' ' + p.who + (p.open >= 4 ? ' open.' : ' the best look.');
+  return head + ' ' + p.who + (p.open >= OPEN_FT ? ' open.' : ' the best look.');
+}
+/* What the reason leads with when the read went off the call (past tense). */
+export function readReason(read) {
+  const c = read.options.find(o => o.call), p = read.options.find(o => o.who === read.pick);
+  if (!p) return '';
+  if (read.order) {
+    const up = passedOpts(read);
+    return up.length ? passedLine(up, true) + ' ' + p.who + ' was the ' + READ_WORDS[read.rank] + ' read. ' : p.call ? '' : p.who + ' was the first read. ';
+  }
+  if (!c || read.pick === read.call) return '';
+  const go = read.pick === read.by ? read.by + ' kept it. ' : read.by + ' found ' + read.pick + '. ';
+  if (lookOf(c) === 'open') return read.pick === read.by ? read.by + ' had the better look and kept it. ' : read.pick + ' was the better look. ' + read.by + ' found him. ';
+  return passedLine([c], true) + ' ' + go;
 }

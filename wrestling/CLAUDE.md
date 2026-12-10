@@ -57,5 +57,11 @@ node wrestling/ring3d/check.mjs      poses, clips, builds, a real match, and bot
   contact frame, which is when damage lands; a clip that never calls it is a move that never lands.
 - **A device without WebGL plays the classic SVG ring**, exactly as before.
 - **Every pose name the engine uses must be in `POSES`.**
+- **Auto is the old sim, exactly.** The command pad, reads, stamina and the special meter only run
+  when `cmdOn()` (no `RTR_AUTO`, offense not set to Auto). `myMove` must draw from the stream in the
+  same order, because every other verify case runs that path. The pad has its own verify section.
+- **Every match prompt goes through `PAD`** (keyboard, gamepad, touch) and is flushed when the match
+  is left (`PAD.flushMatch`). A prompt that never resolves freezes the match; a handler left on the
+  stack eats keys in the menus. Both have happened.
 - **The ring's modules version each other** (`stage.js` imports `./rig.js?v=1`). Change a file and
   bump its number where it is imported, all the way up to `boot.js?v=` in `index.html`.
