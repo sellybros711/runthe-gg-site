@@ -178,10 +178,10 @@
   button{font-family:inherit;cursor:pointer;}
   .app{max-width:640px;margin:0 auto;padding:18px 16px 48px;}
 
-  /* RunThe.GG cross-promo banners — top (hub) + bottom (more games). Full-width
+  /* RunThe.GG cross-promo banners: top (hub) + bottom (more games). Full-width
      slim strips with a centred pill button; kept clear of the fixed corner
      toggles by generous side padding. Themed via the shared palette vars. */
-  /* Bottom cross-promo ad card — dark navy panel with a teal glow, the R·GAMES
+  /* Bottom cross-promo ad card: dark navy panel with a teal glow, the R·GAMES
      badge, copy, and a green Play button. Kept dark in both themes (brand look). */
   .rtg-ad{display:flex;align-items:center;gap:14px;text-decoration:none;margin:4px 0 16px;padding:13px 15px;
     background:linear-gradient(180deg,#102338,#0a1725);border:1.5px solid var(--teal);border-radius:16px;
@@ -219,7 +219,7 @@
   .topbar .tb-right{flex:1 1 0;display:flex;justify-content:flex-end;align-items:center;gap:8px;}
   /* the re-parented toggles flow inside the bar instead of floating in fixed corners */
   .topbar .menu-toggle,.topbar .theme-toggle{position:static;top:auto;left:auto;right:auto;z-index:auto;}
-  /* profile bubble — round avatar button matching the toggle chips */
+  /* profile bubble: round avatar button matching the toggle chips */
   .profile-bubble{width:38px;height:38px;border-radius:50%;flex:0 0 auto;padding:0;
     display:inline-flex;align-items:center;justify-content:center;
     border:1.5px solid var(--border-soft);background:var(--white);color:var(--ink);
@@ -560,7 +560,7 @@
   .wc-match-side.won{color:var(--ink);font-weight:900;}
   .wc-match-vs{flex:0 0 auto;font-size:11px;color:var(--muted);font-weight:900;}
 
-  /* the Final gets its own bigger, gold treatment — it's the whole point */
+  /* the Final gets its own bigger, gold treatment: it's the whole point */
   .wc-round-title.final-title{color:var(--gold);font-size:15px;letter-spacing:2px;}
   .wc-match-row.final-row{
     border:2px solid var(--gold);border-radius:14px;padding:16px 14px;margin:4px 0 14px;font-size:15px;
@@ -582,7 +582,7 @@
   .wc-reveal-skip{display:none;margin:0 auto 14px;font-size:12px;padding:6px 16px;width:auto;}
 
   /* Best Third-Place Teams: a flat cross-group table, not a collapsible
-     block like the group-of-4 tables above — it's a single ranked list. */
+     block like the group-of-4 tables above. It's a single ranked list. */
   .wc-third-table{background:var(--white);border:1.5px solid var(--border-soft);border-radius:12px;
     padding:4px 12px;margin-bottom:14px;text-align:left;}
   .wc-grp-tag{font-size:11px;font-weight:700;color:var(--muted);margin-left:4px;}
@@ -591,7 +591,7 @@
   .wc-third-cutoff{font-weight:900;font-size:11px;letter-spacing:1px;text-transform:uppercase;
     color:var(--gold);text-align:center;padding:6px 0;border-top:1.5px dashed var(--gold);}
 
-  /* "your World Cup is ready" banner — fixed to the top, persists until
+  /* "your World Cup is ready" banner: fixed to the top, persists until
      tapped/dismissed (a transient toast isn't enough for something the
      player needs to act on after coming back to the app). */
   .wc-ready-banner{position:fixed;top:-100px;left:12px;right:12px;z-index:9000;
@@ -905,7 +905,7 @@
   .reel-vp::before{top:0;background:linear-gradient(var(--white),rgba(255,255,255,0));}
   .reel-vp::after{bottom:0;background:linear-gradient(rgba(255,255,255,0),var(--white));}
   .reel-strip{position:absolute;left:0;right:0;top:0;will-change:transform;}
-  /* gold pointer notches at the centre payline — the classic slot "you are here" */
+  /* gold pointer notches at the centre payline: the classic slot "you are here" */
   .reel-notch{position:absolute;top:50%;transform:translateY(-50%);z-index:4;width:0;height:0;pointer-events:none;
     border-top:7px solid transparent;border-bottom:7px solid transparent;
     filter:drop-shadow(0 1px 1px rgba(var(--shadow-rgb),.3));}
@@ -1011,7 +1011,7 @@
   .draft-status .ds-side{flex:0 0 auto;text-align:right;}
   .draft-status .ds-cap{font-weight:900;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);}
   /* Anton sits low in its line box, so give it head/foot room (line-height + a
-     little padding) — otherwise the descender area clips against the progress
+     little padding), otherwise the descender area clips against the progress
      bar on devices where Anton actually loads. */
   .draft-status .ds-big{font-family:'Anton',Impact,sans-serif;font-weight:400;font-size:25px;line-height:1.16;
     letter-spacing:.5px;color:var(--ink);margin-top:3px;padding-bottom:2px;}
@@ -1618,7 +1618,7 @@
   .sim-summary::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;
     border-radius:16px 16px 0 0;background:var(--res-acc,transparent);}
   .res-headline{color:#f0e8d8;}
-  /* WON — the title. Gold border, gold wash from the top, glowing gold headline. */
+  /* WON: the title. Gold border, gold wash from the top, glowing gold headline. */
   .sim-summary.won{--res-acc:linear-gradient(90deg,#8A5E12,#FCEFA8,#F4B413,#FCEFA8,#8A5E12);
     border-color:rgba(244,180,19,.6);
     background:radial-gradient(130% 80% at 50% -12%,rgba(244,180,19,.22),transparent 62%),var(--fill-ink);
@@ -1629,15 +1629,15 @@
     filter:drop-shadow(0 4px 16px rgba(244,180,19,.6));}
   @keyframes wonGlow{0%,100%{text-shadow:0 0 14px rgba(244,180,19,.4)}50%{text-shadow:0 0 26px rgba(244,180,19,.8)}}
   @keyframes wonPop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.15)}100%{transform:none;opacity:1}}
-  /* DEEP — a respectable run (runner-up / semi / quarter): cool silver-blue tone */
+  /* DEEP: a respectable run (runner-up / semi / quarter): cool silver-blue tone */
   .sim-summary.deep{--res-acc:linear-gradient(90deg,#2A4B9B,#7fb0ff,#4ecf8a);
     border-color:rgba(127,176,255,.32);}
   .sim-summary.deep .res-headline{color:#9dc0ff;text-shadow:0 0 14px rgba(127,176,255,.3);}
-  /* OUT — an early exit: muted red accent, honest but motivating */
+  /* OUT: an early exit: muted red accent, honest but motivating */
   .sim-summary.out{--res-acc:linear-gradient(90deg,#6e2820,#E5402A,#6e2820);}
   .sim-summary.out .res-headline{color:#ff8f80;}
   .sim-summary h2{font-family:'Anton',sans-serif; font-size:20px; margin:0 0 10px; letter-spacing:1px;}
-  /* result stat strip — big data-forward header tiles (squad rating / KO / goals) */
+  /* result stat strip: big data-forward header tiles (squad rating / KO / goals) */
   .sim-summary .res-statstrip{display:flex;gap:8px;margin:2px 0 14px;}
   .sim-summary .res-stat{flex:1 1 0;text-align:center;background:rgba(255,255,255,.05);
     border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:9px 6px;}
@@ -3698,7 +3698,7 @@ window.GA_ID='G-L29P5MRWKE';
       </div>
       <div class="ds-side" id="ds-side">
         <div class="ds-cap">Squad rating</div>
-        <div class="ds-big ds-ovr" id="ds-ovr">—</div>
+        <div class="ds-big ds-ovr" id="ds-ovr">-</div>
       </div>
       <div class="ds-bar"><div class="ds-bar-fill" id="ds-bar-fill"></div></div>
     </div>
@@ -3883,21 +3883,21 @@ window.GA_ID='G-L29P5MRWKE';
       <div class="htp-tagline">Draft legends from every World Cup, build your XI, and simulate your run to the trophy. Here's how it all works.</div>
 
       <div class="htp-intro">
-        <div class="htp-step"><span class="htp-step-n">1</span><div><b>Draft</b> a squad — each round you spin a nation &amp; year and pick a legend from that team.</div></div>
+        <div class="htp-step"><span class="htp-step-n">1</span><div><b>Draft</b> a squad. Each round you spin a nation &amp; year and pick a legend from that team.</div></div>
         <div class="htp-step"><span class="htp-step-n">2</span><div><b>Build</b> your best XI. Your players' ratings, leaders and the shape you end up with all matter.</div></div>
-        <div class="htp-step"><span class="htp-step-n">3</span><div><b>Simulate</b> your World Cup — group stage through the Final — and climb the leaderboard.</div></div>
+        <div class="htp-step"><span class="htp-step-n">3</span><div><b>Simulate</b> your World Cup (group stage through the Final) and climb the leaderboard.</div></div>
       </div>
 
       <details class="htp-acc" open>
         <summary><span class="htp-emoji"><svg class="eico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5.5" y="6" width="9" height="12.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(-9 10 12)"/><rect x="9.5" y="5.5" width="9" height="12.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(9 14 12)"/></svg></span> Drafting your squad<span class="htp-chev">›</span></summary>
         <div class="htp-body">
-          <p>Every round the wheel lands on a <b>country and a World Cup year</b> (1966–2026). You draft one player from that squad into an open slot. Great teams come from reading the spin — knowing which nations were stacked in which year.</p>
+          <p>Every round the wheel lands on a <b>country and a World Cup year</b> (1966-2026). You draft one player from that squad into an open slot. Great teams come from reading the spin: knowing which nations were stacked in which year.</p>
           <p><b>Two draft sizes:</b></p>
           <ul>
-            <li><b>Quick Draft</b> — 6 fast rounds: GK, DEF, DEF, MID, FWD, FLEX. A quick hit.</li>
-            <li><b>Full Team</b> — a complete 11-man XI over 11 rounds: 1 GK, 3 DEF, 2 MID, 2 FWD, and <b>3 FLEX</b> slots you can fill with any outfield player (DEF, MID or FWD). Your FLEX picks decide your formation — see Formations &amp; Tactics below.</li>
+            <li><b>Quick Draft</b>: 6 fast rounds: GK, DEF, DEF, MID, FWD, FLEX. A quick hit.</li>
+            <li><b>Full Team</b>: a complete 11-man XI over 11 rounds: 1 GK, 3 DEF, 2 MID, 2 FWD, and <b>3 FLEX</b> slots you can fill with any outfield player (DEF, MID or FWD). Your FLEX picks decide your formation. See Formations &amp; Tactics below.</li>
           </ul>
-          <p><b>Two difficulties:</b> <b>Easy</b> shows overall ratings while you draft so you can chase the strongest lineup. <b>Hard</b> hides them — you draft on name and gut alone, a pure test of ball knowledge.</p>
+          <p><b>Two difficulties:</b> <b>Easy</b> shows overall ratings while you draft so you can chase the strongest lineup. <b>Hard</b> hides them. You draft on name and gut alone, a pure test of ball knowledge.</p>
         </div>
       </details>
 
@@ -3907,20 +3907,20 @@ window.GA_ID='G-L29P5MRWKE';
           <p>Your <b>Team OVR</b> is the number that ranks you on the leaderboard. It's your XI's quality, built up like this:</p>
           <ul>
             <li>Start with the <b>average overall</b> of your drafted players.</li>
-            <li><b>99-rated legends</b> each add a little extra on top — stacking all-time greats pays off.</li>
+            <li><b>99-rated legends</b> each add a little extra on top. Stacking all-time greats pays off.</li>
             <li><b>Captains</b> give a small leadership boost (each one multiplies your rating up slightly).</li>
             <li><b>Major individual awards</b> (Golden Boot, Golden Ball, etc.) add a further boost per award.</li>
           </ul>
-          <p>The strongest squads push past 100 OVR. This rating is pure squad quality — <b>your formation does not change it</b> (it changes how you play, not your leaderboard number).</p>
+          <p>The strongest squads push past 100 OVR. This rating is pure squad quality: <b>your formation does not change it</b> (it changes how you play, not your leaderboard number).</p>
         </div>
       </details>
 
       <details class="htp-acc">
         <summary><span class="htp-emoji"><svg class="eico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 8.5h3.1a2 2 0 1 1 3.9 0H14v3.1a2 2 0 1 1 0 3.9V19h-3.1a2 2 0 1 0-3.9 0H4v-3.1a2 2 0 1 0 0-3.9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span> Formations &amp; Tactics<span class="htp-chev">›</span></summary>
         <div class="htp-body">
-          <p>In <b>Full Team</b> drafts, the positions you pick — especially your 3 FLEX slots — settle your XI into a real <b>formation</b> (like 4-3-3 or 5-3-2) and one of four <b>tactical identities</b>. Your identity shapes how your matches play out:</p>
+          <p>In <b>Full Team</b> drafts, the positions you pick (especially your 3 FLEX slots) settle your XI into a real <b>formation</b> (like 4-3-3 or 5-3-2) and one of four <b>tactical identities</b>. Your identity shapes how your matches play out:</p>
           <div id="htp-identities" class="htp-ids"></div>
-          <p>It's a <b>real but secondary</b> lever: a smart shape gives you an edge in a matchup and changes your scorelines, but a clearly stronger squad still wins most of the time. Aiming your strength at an opponent's weakness is worth a few percent — not a free win.</p>
+          <p>It's a <b>real but secondary</b> lever: a smart shape gives you an edge in a matchup and changes your scorelines, but a clearly stronger squad still wins most of the time. Aiming your strength at an opponent's weakness is worth a few percent, not a free win.</p>
         </div>
       </details>
 
@@ -3929,7 +3929,7 @@ window.GA_ID='G-L29P5MRWKE';
         <div class="htp-body">
           <p>Your opponents are <b>real historical World Cup squads</b>, drawn to match the round. Each match is decided by a calibrated model, not a coin flip:</p>
           <ul>
-            <li><b>Quality leads.</b> The bigger your Team OVR edge, the more likely you win — but an upset is always possible.</li>
+            <li><b>Quality leads.</b> The bigger your Team OVR edge, the more likely you win, but an upset is always possible.</li>
             <li><b>The title is meant to be hard.</b> Winning it all realistically needs an elite squad. Roughly: an <b>86</b> OVR side lifts the trophy a couple percent of the time, <b>90</b> ≈ 1-in-5, <b>92</b> ≈ 2-in-5, and a <b>99</b> super-team ≈ 80%+. Below 86 it's a long-shot by design.</li>
             <li><b>Weak sides get punished early.</b> Squads in the low 80s and below face an extra hurdle in the first knockout rounds, so they tend to bow out early rather than fluke a deep run.</li>
             <li><b>Group stage</b> is a strength gate: 90+ sides go through automatically, 86+ almost always, and it scales down from there.</li>
@@ -3942,11 +3942,11 @@ window.GA_ID='G-L29P5MRWKE';
         <summary><span class="htp-emoji"><svg class="eico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h12v3a6 6 0 0 1-12 0V4Z"/><path d="M6 5H3v2a3 3 0 0 0 3 3M18 5h3v2a3 3 0 0 1-3 3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 13h4v3h-4z"/><path d="M8 20h8v1.5H8z"/><path d="M9.5 17h5v2h-5z"/></svg></span> Game modes<span class="htp-chev">›</span></summary>
         <div class="htp-body">
           <ul>
-            <li><b>World Cup (solo)</b> — the main event. Draft, then simulate group stage → knockouts → Final. Reach the trophy and top the all-time board.</li>
-            <li><b>Daily Challenge</b> — one themed draft, the same for everyone, every day. Build a streak.</li>
-            <li><b>Online Friendly</b> — draft and get matched 1v1 against another player (or a quick opponent), then watch the match play out live. Your formation matters here too.</li>
-            <li><b>Online World Cup</b> — join a 48-player pool. When it fills it's split into 12 groups of 4; the top 2 of each group plus the 8 best third-place teams reach a 32-team knockout that plays out to a champion.</li>
-            <li><b>Leaderboards</b> — every mode ranks you. One free account carries your record, streaks and titles.</li>
+            <li><b>World Cup (solo)</b>: the main event. Draft, then simulate group stage → knockouts → Final. Reach the trophy and top the all-time board.</li>
+            <li><b>Daily Challenge</b>: one themed draft, the same for everyone, every day. Build a streak.</li>
+            <li><b>Online Friendly</b>: draft and get matched 1v1 against another player (or a quick opponent), then watch the match play out live. Your formation matters here too.</li>
+            <li><b>Online World Cup</b>: join a 48-player pool. When it fills it's split into 12 groups of 4; the top 2 of each group plus the 8 best third-place teams reach a 32-team knockout that plays out to a champion.</li>
+            <li><b>Leaderboards</b>: every mode ranks you. One free account carries your record, streaks and titles.</li>
           </ul>
         </div>
       </details>
@@ -4371,7 +4371,7 @@ window.GA_ID='G-L29P5MRWKE';
       <button type="button" class="fb-cat" data-cat="Other"><svg class="eico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M7.5 9.5h9M7.5 12.5h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Other</button>
     </div>
     <label class="rate-field">Your message<textarea id="fb-msg" rows="5" maxlength="1500" placeholder="What happened, or what would you like to see?"></textarea></label>
-    <label class="rate-field">Email <span class="fb-optional">(optional — only if you'd like a reply)</span><input id="fb-email" type="email" maxlength="120" autocomplete="email"></label>
+    <label class="rate-field">Email <span class="fb-optional">(optional, only if you'd like a reply)</span><input id="fb-email" type="email" maxlength="120" autocomplete="email"></label>
     <button class="btn red" id="fb-submit">Send Feedback</button>
   </div>
 </div>
@@ -4411,7 +4411,7 @@ const FLAGS = {
 const flag = c => FLAGS[c] || "🏳️";
 
 // ISO codes for flat flag images (flagcdn). England/Wales/Scotland/N.Ireland
-// use the GB subdivisions. Covers every nation in the 1966–2026 dataset.
+// use the GB subdivisions. Covers every nation in the 1966-2026 dataset.
 // Defunct states that flagcdn can't serve (USSR, Yugoslavia, etc.) fall back to
 // the inline SVGs in FLAG_SVG below. West Germany reuses Germany's flag and
 // Czechoslovakia reuses the (identical) modern Czech flag.
@@ -5207,7 +5207,7 @@ function loadEmbeddedPlayers(){
 async function boot(){
   let fetchErr = null;
 
-  // Single source of truth: the comprehensive dataset (1966–2026), fetched async
+  // Single source of truth: the comprehensive dataset (1966-2026), fetched async
   // so it never blocks the page. Cached between visits via the stable ?v=.
   let players = await fetchPlayers('/data/players_all.json?v=' + DATA_VERSION);
 
@@ -6025,7 +6025,7 @@ function paintSquad(){
 
 // Draft status header: round progress + a live running squad rating (average
 // overall of who you've drafted so far). Hard mode hides ratings, so the squad
-// rating is suppressed there — only the round + progress bar show.
+// rating is suppressed there: only the round + progress bar show.
 function updateDraftStatus(){
   const el=$('draft-status'); if(!el) return;
   const total=isFullDraft()?11:6;
@@ -6039,7 +6039,7 @@ function updateDraftStatus(){
     side.style.visibility='visible';
     const ovrs=gs.picks.map(pk=>pk.player.wc_overall ?? pk.player.overall).filter(v=>v!=null);
     const avg=ovrs.length?Math.round(ovrs.reduce((a,b)=>a+b,0)/ovrs.length):null;
-    const v=$('ds-ovr'); if(v) v.textContent=avg==null?'—':avg;
+    const v=$('ds-ovr'); if(v) v.textContent=avg==null?'-':avg;
   }
 }
 
@@ -6177,7 +6177,7 @@ function renderGrid(squad){
     return hard ? (surnameOf(a.name).localeCompare(surnameOf(b.name)) || a.name.localeCompare(b.name))
                 : ((ov(b)-ov(a)) || a.name.localeCompare(b.name));
   });
-  // the single strongest player you can still pick right now — a "top pick on the
+  // the single strongest player you can still pick right now: a "top pick on the
   // board" cue. Easy mode only (hard hides ratings, so no rating-based hint).
   let bestId=null;
   if(!hard){
@@ -6228,7 +6228,7 @@ function openSheet(player){
   if(!elig.length){
     selectedPlayer=null;
     try{ paintSquad(); }catch(e){}
-    if(typeof showToast==='function') showToast('That pick just updated — choose again');
+    if(typeof showToast==='function') showToast('That pick just updated. Choose again');
     return;
   }
   $('sheet-name').textContent=player.name;
@@ -6440,7 +6440,7 @@ function lbAwardIcon(award){
 //  POST-DRAFT DARK REVEAL OVERLAY  (over the live pitch)
 // ============================================================
 // Overall-rating tier colour, shared by the reveal overlay and the results
-// squad list. red ≤70, orange 71–80, gold 81–90, green 91+ (the top tier is
+// squad list. red ≤70, orange 71-80, gold 81-90, green 91+ (the top tier is
 // green so the best players stand out brightest).
 function ovTier(o){ return o>=100?'over100':o>=90?'green':o>=80?'gold':o>=70?'orange':'red'; }
 
@@ -6702,7 +6702,7 @@ async function applySession(session){
   // we just close the sign-in modal and refresh the top bar (syncAuthUI already
   // ran) so you can resume exactly where you were. The profile-discovery
   // redirect and the username prompts only surface from truly idle screens
-  // (the landing / profile, or the results screen — a natural moment), never
+  // (the landing / profile, or the results screen, a natural moment), never
   // mid-draft, mid-sim or mid-match.
   const rev=document.getElementById('screen-reveal');
   const onReveal=!!(rev && rev.classList.contains('active'));
@@ -6714,7 +6714,7 @@ async function applySession(session){
   if(justLoggedIn && typeof closeAccountModal==='function') closeAccountModal();
   if(justLoggedIn && idleScreen && !onReveal && !pendingInvite && !resuming) openProfilePage();
   // Username prompts: a legacy "Anonymous" account is forced to rename, and a
-  // fresh sign-in with no username is prompted (skippable) — but only on an
+  // fresh sign-in with no username is prompted (skippable), but only on an
   // idle screen so an in-progress draft/match is never interrupted.
   if(idleScreen && !resuming){
     if(authUser && isAnonName(authUsername())) showUsernamePrompt({ force:true });
@@ -6772,7 +6772,7 @@ function restoreResumeState(){
     if(typeof friendlyMyFlag!=='undefined' && snap.friendlyMyFlag!=null) friendlyMyFlag = snap.friendlyMyFlag;
     if(snap.challenger) window.CHALLENGER_DATA = snap.challenger;
     goToHome();   // the pitch/spin screen rebuilds from gs → resumes a partial XI
-    if(typeof showToast==='function') showToast('Signed in — back to your draft ⚽');
+    if(typeof showToast==='function') showToast('Signed in. Back to your draft ⚽');
     return true;
   }catch(e){ return false; }
 }
@@ -7539,7 +7539,7 @@ async function acctSubmit(){
   try{
     if(acctTab==='signup'){
       const uname=($('acct-username').value||'').trim();
-      if(!/^[A-Za-z0-9_]{3,20}$/.test(uname)) throw new Error('Username must be 3–20 letters, numbers or underscores.');
+      if(!/^[A-Za-z0-9_]{3,20}$/.test(uname)) throw new Error('Username must be 3-20 letters, numbers or underscores.');
       if(isBannedName(uname)) throw new Error('Please choose a different username.');
       if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Enter a valid email address.');
       if(pass.length<6) throw new Error('Password must be at least 6 characters.');
@@ -7574,7 +7574,7 @@ async function acctGoogle(){
     try{ localStorage.setItem('rtp_oauth_pending','1'); }catch(e){}
     snapshotResumeState();   // preserve an in-progress draft across the full-page redirect
     // Return to THIS game page (not the site root) so Google users land back on
-    // the game, signed in — and the snapshot above restores their draft.
+    // the game, signed in, and the snapshot above restores their draft.
     const { error } = await sbClient.auth.signInWithOAuth({ provider:'google', options:{ redirectTo: location.origin + location.pathname } });
     if(error) throw error;
   }catch(e){ try{ localStorage.removeItem('rtp_oauth_pending'); }catch(_){} acctError('Google sign-in isn’t enabled yet.'); }
@@ -7655,7 +7655,7 @@ function closeUsernamePrompt(){ const bg=$('username-prompt-bg'); if(bg) bg.clas
 async function unpSaveUsername(){
   const uname=($('unp-input').value||'').trim();
   const err=$('unp-error'); if(err) err.classList.remove('show');
-  if(!/^[A-Za-z0-9_]{3,20}$/.test(uname)){ if(err){ err.textContent='3–20 letters, numbers or underscores.'; err.classList.add('show'); } return; }
+  if(!/^[A-Za-z0-9_]{3,20}$/.test(uname)){ if(err){ err.textContent='3-20 letters, numbers or underscores.'; err.classList.add('show'); } return; }
   if(typeof isBannedName==='function' && isBannedName(uname)){ if(err){ err.textContent='Please choose a different username.'; err.classList.add('show'); } return; }
   try{
     const { error } = await sbClient.rpc('set_username',{ p_username: uname });
@@ -7669,7 +7669,7 @@ async function unpSaveUsername(){
 async function acctSaveUsername(){
   const uname=($('acct-username2').value||'').trim();
   const err=$('acct-error2'); if(err) err.classList.remove('show');
-  if(!/^[A-Za-z0-9_]{3,20}$/.test(uname)){ if(err){ err.textContent='3–20 letters, numbers or underscores.'; err.classList.add('show'); } return; }
+  if(!/^[A-Za-z0-9_]{3,20}$/.test(uname)){ if(err){ err.textContent='3-20 letters, numbers or underscores.'; err.classList.add('show'); } return; }
   if(isBannedName(uname)){ if(err){ err.textContent='Please choose a different username.'; err.classList.add('show'); } return; }
   try{
     const { error } = await sbClient.rpc('set_username',{ p_username: uname });
@@ -8232,11 +8232,11 @@ function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.im
 // ---- Online-match determinism -----------------------------------------------
 // Every outcome-affecting sim call (simulateMatch/computeMatchStats/etc.) reads
 // Math.random() directly. For an online match, two independent clients must
-// compute the IDENTICAL result from nothing but a shared seed — so instead of
+// compute the IDENTICAL result from nothing but a shared seed, so instead of
 // forking parallel copies of the sim, temporarily point Math.random at a seeded
 // stream for the duration of one synchronous computation, then restore it.
 // Callers MUST pass a canonical (host-squad, guest-squad) argument order that
-// is the same on every client (e.g. by lobby-creator id) — simulateMatch's
+// is the same on every client (e.g. by lobby-creator id): simulateMatch's
 // per-side multipliers (belowThresholdPenalty/eliteBoost/earlyRoundPenalty)
 // are NOT symmetric under swapping "user" and "opponent", so if each client
 // plugged in "myself" as userSquad the two sides could each compute themselves
@@ -8267,7 +8267,7 @@ function dailyPoolForTheme(theme){
 function buildDailySequence(theme){
   const pool=dailyPoolForTheme(theme);
   const rng=mulberry32(hashStr(utcDateStr()+'|'+theme.id));
-  // seeded Fisher–Yates over a copy, then take the first 11 (pools are always ≥16)
+  // seeded Fisher-Yates over a copy, then take the first 11 (pools are always ≥16)
   const arr=pool.slice();
   for(let i=arr.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); const t=arr[i]; arr[i]=arr[j]; arr[j]=t; }
   return arr.slice(0, Math.min(11, arr.length)).map(x=>({ country:x.country, year:x.year }));
@@ -8789,7 +8789,7 @@ function goToResults(){
     <div class="res-redraft">
       <div class="res-redraft-hook" id="res-redraft-hook"></div>
       <div class="stack" style="margin-top:10px;">
-        <button class="btn beatmine" id="res-beatmine">⚔️ Beat My Squad — challenge a friend</button>
+        <button class="btn beatmine" id="res-beatmine">⚔️ Beat My Squad: challenge a friend</button>
         <button class="btn teal" id="res-again">Draft a New Squad</button>
         <button class="btn blue" id="res-boxscores">📊 Tournament Recap</button>
         <button class="btn ghost" id="res-home">Home</button>
@@ -9074,7 +9074,7 @@ function shareRecapLines(){
   }
   (r.matches||[]).slice(0,3).forEach(m=>{
     const won=m.winner==='user'; const pen=m.penalties?` (pens ${won?'W':'L'})`:'';
-    lines.push({ t:`${ABBR[m.round]||m.round}  You ${m.userGoals}–${m.opponentGoals} ${m.opponent.country} ${m.opponent.year}${pen}`, won });
+    lines.push({ t:`${ABBR[m.round]||m.round}  You ${m.userGoals}-${m.opponentGoals} ${m.opponent.country} ${m.opponent.year}${pen}`, won });
   });
   let topId='', topGoals=0;
   Object.entries(r.userGoalScorers||{}).forEach(([id,g])=>{ if(g>topGoals){ topGoals=g; topId=id; } });
@@ -9430,7 +9430,7 @@ function drawCanvasBracket(x, cx, cy, r, isChamp){
   }
   x.textAlign='left';
 }
-// Signature 9:16 "team card" — the XI laid out on a pitch as flag-filled
+// Signature 9:16 "team card": the XI laid out on a pitch as flag-filled
 // tokens, topped with the result, team OVR and the formation identity. Built
 // for full-draft results (the shape only exists there); story-optimised so it
 // reads as a real all-star team, not a stat list.
@@ -9947,7 +9947,7 @@ function openInfo(key){
 }
 function closeInfo(){ $('info-bg').classList.remove('show'); }
 
-// How to Play — the tactical-identity legend is injected live from the
+// How to Play: the tactical-identity legend is injected live from the
 // formation engine so it can never drift from the real profiles.
 function openHowTo(){
   const box = document.getElementById('htp-identities');
@@ -10398,7 +10398,7 @@ async function submitFeedbackForm(){
     try{
       const res=await fetch(FORMSPREE_ENDPOINT,{
         method:'POST', headers:{ 'Content-Type':'application/json', 'Accept':'application/json' },
-        body:JSON.stringify({ _subject:`RunThePitch — ${fbCategory} feedback`,
+        body:JSON.stringify({ _subject:`RunThePitch: ${fbCategory} feedback`,
           category:fbCategory, message:msg, reply_email:email||'-', context:ctx })
       });
       if(res.ok){ btn.disabled=false; btn.textContent=label; closeFeedbackForm(); showToast('Thanks! Feedback sent ✓'); return; }
@@ -10406,7 +10406,7 @@ async function submitFeedbackForm(){
     btn.disabled=false; btn.textContent=label;
   }
   const body=`Category: ${fbCategory}\n\n${msg}\n\n--- context ---\n${ctx}${email?('\nReply to: '+email):''}`;
-  window.location.href=`mailto:${RATING_FEEDBACK_EMAIL}?subject=${encodeURIComponent('RunThePitch — '+fbCategory+' feedback')}&body=${encodeURIComponent(body)}`;
+  window.location.href=`mailto:${RATING_FEEDBACK_EMAIL}?subject=${encodeURIComponent('RunThePitch: '+fbCategory+' feedback')}&body=${encodeURIComponent(body)}`;
   closeFeedbackForm();
 }
 document.querySelectorAll('#fb-cats .fb-cat').forEach(b=>b.addEventListener('click',()=>{
@@ -10779,20 +10779,20 @@ function simMakeGoalEvent(beneficiary, userSquad, opponent, extraTime, usedMinut
 }
 
 // ============================================================================
-//  FORMATION ENGINE  —  the shape you draft becomes a real tactical identity
+//  FORMATION ENGINE: the shape you draft becomes a real tactical identity
 // ============================================================================
 // Full Team Draft has no fixed formation: the 3 FLEX slots resolve to whatever
 // positions you draft, so your XI lands on a real shape (e.g. 4-3-3, 5-3-2,
 // 3-4-3). deriveFormation() reads that shape off your outfield ten and maps it
 // to one of four tactical identities, each of which shifts how your team plays
-// — more bodies forward create more but concede more; a packed back line grinds
-// out low-scoring games. It shapes matches NOTICEABLY but stays secondary to
+// (more bodies forward create more but concede more; a packed back line grinds
+// out low-scoring games). It shapes matches NOTICEABLY but stays secondary to
 // squad quality (see the bounded tactical nudge in simulateMatch). It never
 // touches the leaderboard OVR, which is pure squad quality.
 const FORMATION_PROFILES = {
   ATTACKING:  { key:'ATTACKING',  label:'Attacking',  emoji:'⚔️', color:'#E5402A',
     attackMod:1.06, defenseMod:0.95, userXgMul:1.12, oppXgMul:1.06,
-    blurb:'Extra bodies forward. You create — and concede — more; expect open, high-scoring games.' },
+    blurb:'Extra bodies forward. You create more and concede more; expect open, high-scoring games.' },
   BALANCED:   { key:'BALANCED',   label:'Balanced',   emoji:'⚖️', color:'#138A6B',
     attackMod:1.00, defenseMod:1.00, userXgMul:1.00, oppXgMul:0.95,
     blurb:'No weak link. Solid at both ends and adapts to whoever you draw.' },
@@ -10801,7 +10801,7 @@ const FORMATION_PROFILES = {
     blurb:'A stacked midfield keeps the ball and starves the opponent of chances. Patient and low-risk.' },
   DEFENSIVE:  { key:'DEFENSIVE',  label:'Defensive',  emoji:'🛡️', color:'#8A6D3B',
     attackMod:0.93, defenseMod:1.06, userXgMul:0.90, oppXgMul:0.78,
-    blurb:'Hard to break down. You grind out tight games and frustrate stronger sides — but rarely run riot.' },
+    blurb:'Hard to break down. You grind out tight games and frustrate stronger sides, but rarely run riot.' },
 };
 
 // Classify a shape (outfield counts) into a tactical identity. Tuned across the
@@ -10863,9 +10863,9 @@ function ovBadgeClass(ov){
   if(ov>=90) return 'gold'; if(ov>=82) return 'orange';
   if(ov>=74) return 'green'; return 'red';
 }
-// Circular, flag-filled player tokens — the same characterful treatment the
+// Circular, flag-filled player tokens: the same characterful treatment the
 // draft pitch uses (nation flag as the token fill, position-coloured ring,
-// name pill + OVR badge) — so the formation card and share image read as a
+// name pill + OVR badge), so the formation card and share image read as a
 // real all-star XI instead of anonymous white pills.
 function renderFormationPitch(squad){
   const byPos = pos => (squad||[]).filter(p=>p && p.position===pos);
@@ -11191,7 +11191,7 @@ function generateCardEvents(picks, box, isQuickDraft){
   };
 
   // Yellow cards, weighted, WITHOUT replacement so a single match's yellows land
-  // on distinct players (spread across the match, 5'–88').
+  // on distinct players (spread across the match, 5'-88').
   const ycPool=weighted.slice();
   for(let i=0;i<Math.min(totalYC,ycPool.length);i++){
     const idx=drawWeighted(ycPool);
@@ -11262,7 +11262,7 @@ function simulateTournament(userSquad, userOverall, playerPool, userRatings){
       result.eliminated=true;
       // Losing the Semi-final drops the user into the third-place play-off:
       // one more real match (bronze on the line) before the run ends. This is
-      // solo-only — furthestRound stays 'Semi-final' so every server/leaderboard
+      // solo-only: furthestRound stays 'Semi-final' so every server/leaderboard
       // /progress path is untouched; only the extra match + medal flags are new.
       if(rounds[i]==='Semi-final'){
         const tpOpp = drawOpponentForRound(playerPool, 'Third Place');
@@ -11759,7 +11759,7 @@ function knockoutResultMsg(opts){
   const margin = Math.abs(us - them);
   const pens = !!m.penalties, et = !!m.extraTime;
   const round = opts.currentRound;
-  const score = `${Math.max(us,them)}–${Math.min(us,them)}`; // winner's score first
+  const score = `${Math.max(us,them)}-${Math.min(us,them)}`; // winner's score first
   // squad's standout scorer in this match (keyed by player_id so two same-name
   // players aren't falsely combined into one brace/hat-trick)
   const sc={}, scName={};
@@ -11778,7 +11778,7 @@ function knockoutResultMsg(opts){
     if(pens){
       pool.push(`${opp} beaten on penalties, ice in the veins.`,
                 `A shootout for the ages. ${opp} sent home.`,
-                `${us}–${them}, then nerve from twelve yards. Through.`,
+                `${us}-${them}, then nerve from twelve yards. Through.`,
                 `Every kick a heartbeat, and ${opp} blinked first.`,
                 `They turned the shootout into ${opp}'s worst nightmare.`,
                 `120 minutes couldn't separate them, twelve yards could. Past ${opp}.`,
@@ -11811,7 +11811,7 @@ function knockoutResultMsg(opts){
                 `Grit over glamour, past ${opp} ${score}.`);
     }
     if(cleanSheet) pool.push(`Clean sheet, job done, ${opp} kept off the board.`, `Not a single goal for ${opp}. The back line stood tall.`);
-    if(goalFest) pool.push(`A ${us}–${them} slugfest, ${opp} traded punches and lost.`, `Forget defending, this one was a ${us}–${them} track meet, and they won it.`);
+    if(goalFest) pool.push(`A ${us}-${them} slugfest, ${opp} traded punches and lost.`, `Forget defending, this one was a ${us}-${them} track meet, and they won it.`);
     if(starG>=3) pool.push(`Hat-trick hero ${who} fires them past ${opp}!`, `${who} with THREE, ${opp} had no answer.`, `Somebody get ${who} the matchball. Hat-trick.`);
     else if(starG===2) pool.push(`${who}'s brace sinks ${opp}.`, `Two from ${who}, and ${opp} are out.`);
     if(underdog) pool.push(`Giant-killers! ${opp} (${oppOv} OVR) stunned.`, `The underdogs roll on, ${opp} never saw it coming.`, `On paper they had no business winning. Lucky it's played on grass.`);
@@ -11821,7 +11821,7 @@ function knockoutResultMsg(opts){
     pool.push(...KNOCKOUT_WIN_LINES);
   } else {
     if(pens){
-      pool.push(`${us}–${them}, then penalty heartbreak against ${opp}.`,
+      pool.push(`${us}-${them}, then penalty heartbreak against ${opp}.`,
                 `So cruel, out to ${opp} from the spot.`,
                 `120 minutes for nothing. ${opp} win the lottery.`,
                 ...KNOCKOUT_LOSS_PENS_LINES);
@@ -11865,7 +11865,7 @@ function showMatchResultPopup(opts){
     if(simSkip){
       // Terminal popups jump to results: any elimination, plus the bronze/fourth
       // third-place finish. A semi-final loss with a play-off still to come is NOT
-      // terminal — let the loop race into the bronze match, which navigates itself.
+      // terminal: let the loop race into the bronze match, which navigates itself.
       const terminal = (!opts.won && !opts.playoffAhead) || (opts.won && opts.isThirdPlace);
       if(terminal) goToResults();
       return resolve();
@@ -11899,7 +11899,7 @@ function showMatchResultPopup(opts){
     const ov=document.createElement('div');
     ov.className='match-popup-overlay';
     let roundIdx=BRACKET_ROUNDS.indexOf(opts.currentRound);
-    // 'Third Place' is not a bracket node — it sits at the Semi-final tier, so
+    // 'Third Place' is not a bracket node. It sits at the Semi-final tier, so
     // the bracket shows the SF exit (bronze or not, the user left at the semis).
     if(roundIdx<0) roundIdx=BRACKET_ROUNDS.indexOf('Semi-final');
     // A third-place result and the SF-loss play-off banner are both "did not
@@ -11938,7 +11938,7 @@ function showMatchResultPopup(opts){
       msgLine=pickOne(['The play-off got away. Fourth place, just off the podium.','So close to bronze. Fourth at the World Cup still means a top-four run.','One game from a medal. Fourth place stings, but few teams get this far.']);
     } else if(opts.playoffAhead){
       stamp='PLAY-OFF'; popupCls='playoff';
-      msgLine=pickOne(['Beaten in the semi-final. One game left: the third-place play-off, bronze on the line.','The final slips away, but a medal is still there to be won. Play-off next.','Semi-final heartbreak. Regroup — the third-place play-off is your shot at bronze.']);
+      msgLine=pickOne(['Beaten in the semi-final. One game left: the third-place play-off, bronze on the line.','The final slips away, but a medal is still there to be won. Play-off next.','Semi-final heartbreak. Regroup. The third-place play-off is your shot at bronze.']);
     } else if(opts.won){
       stamp=isGroupStage?'QUALIFIED':'ADVANCED'; popupCls='win';
       // The next-round line is dropped, the bracket animation already shows it.
@@ -12357,7 +12357,7 @@ function simPlayerStats(picks, box, goalEvents, liveGoals, {hideCards=false, car
   // Tackles: defenders most, midfielders next, forwards rarely; keepers never.
   const TACKLE_W = {GK:0, DEF:1.0, MID:0.45, FWD:0.10};
 
-  // Rating multiplier: normalises overall (60–99) to a [0.5, 1.5] range so
+  // Rating multiplier: normalises overall (60-99) to a [0.5, 1.5] range so
   // higher-rated players get meaningfully more shots and are more likely to assist.
   const ratingMult = pk => {
     const ov = Math.max(60, Math.min(99, pk.player.overall || 75));
@@ -12631,7 +12631,7 @@ function openBoxScores(){
     const uid=`bsm-${idx}`;
     return `<div class="bsm-match">
       <div class="bsm-top"><span class="bsm-round">${escapeHtml(it.round)}</span>
-        <span class="bsm-score ${rc}">${it.us}–${it.them}${it.pens?' (p)':''}</span></div>
+        <span class="bsm-score ${rc}">${it.us}-${it.them}${it.pens?' (p)':''}</span></div>
       <div class="bsm-opp">vs ${flagChip(it.country)} ${escapeHtml(it.country||'')} ${it.year||''}</div>
       <div class="bsm-tabs">
         <button class="bsm-tab active" data-bsm="${uid}" data-panel="players">PLAYERS</button>
@@ -12773,7 +12773,7 @@ function closeRosterUpdates(){ $('roster-bg').classList.remove('show'); }
 
 // CHANGE 1, dynamic slow-motion. Returns the speed the clock should advance at
 // for the given moment: 2.5× slower in the closing minutes of a close game
-// (regulation 65–90 or extra time 95–120, margin ≤ 1), normal otherwise.
+// (regulation 65-90 or extra time 95-120, margin ≤ 1), normal otherwise.
 // The score passed in is the LIVE running score at that simulated minute, so the
 // effect reacts as goals are revealed, a goal that widens the margin past 1
 // returns play to normal speed for the rest.
@@ -12901,7 +12901,7 @@ function simChampionConfetti(){
   })(start);
 }
 
-// Build the match card's static content (round, opponent, scoreboard at 0–0)
+// Build the match card's static content (round, opponent, scoreboard at 0-0)
 // BEFORE it swipes in, so the box arrives fully sized, no empty-box flash.
 function buildMatchCard(card, m){
   const opp=m.opponent;
@@ -12969,7 +12969,7 @@ async function playMatchAnimation(m, card, isFinal, opts){
   const goalsSeenSoFar = [];
   const cardsSeenSoFar = [];
 
-  // Track overall match time fraction (0–1) so player stats scale with the clock.
+  // Track overall match time fraction (0-1) so player stats scale with the clock.
   let matchTimeProgress = 0;
   const lbOpts = boxPanel ? {picks: opts.picks, goalEvents: m.goalEvents,
                              goalsSeenSoFar, cardEvents: cardsSeenSoFar} : null;
@@ -13079,7 +13079,7 @@ function buildSummaryCard(){
       <span class="m-round">${m.round}</span>
       <span class="m-line">
         <span class="m-you">You</span>
-        <span class="m-score">${m.userGoals}–${m.opponentGoals}</span>
+        <span class="m-score">${m.userGoals}-${m.opponentGoals}</span>
         <span class="m-opp">${m.opponent.country} ${m.opponent.year}${pen}</span>
         <span class="${won?'win-marker':'loss-marker'}">${won?'W':'L'}</span>
       </span>
@@ -13089,16 +13089,16 @@ function buildSummaryCard(){
   const mot = r.manOfTournament ? r.manOfTournament.player : '-';
 
   // Data-forward stat strip (echoes the draft status header + Perfect Season's
-  // big stat headers): final squad rating, knockout W–L, goals for–against.
+  // big stat headers): final squad rating, knockout W-L, goals for-against.
   const koW = r.matches.filter(m=>m.winner==='user').length;
   const koL = Math.max(0, r.matches.length - koW);
   const gf = r.matches.reduce((a,m)=>a+(+m.userGoals||0),0);
   const ga = r.matches.reduce((a,m)=>a+(+m.opponentGoals||0),0);
   const teamOv = Math.round((r&&r.userOverall) || (typeof gs!=='undefined'&&gs&&gs.result&&gs.result.teamOverall) || 0) || null;
   const statStrip = `<div class="res-statstrip">
-    <div class="res-stat"><div class="rs-val">${teamOv==null?'—':teamOv}</div><div class="rs-cap">Squad rating</div></div>
-    <div class="res-stat"><div class="rs-val">${koW}<span class="rs-sep">–</span>${koL}</div><div class="rs-cap">Knockout</div></div>
-    <div class="res-stat"><div class="rs-val">${gf}<span class="rs-sep">–</span>${ga}</div><div class="rs-cap">Goals</div></div>
+    <div class="res-stat"><div class="rs-val">${teamOv==null?'-':teamOv}</div><div class="rs-cap">Squad rating</div></div>
+    <div class="res-stat"><div class="rs-val">${koW}<span class="rs-sep">-</span>${koL}</div><div class="rs-cap">Knockout</div></div>
+    <div class="res-stat"><div class="rs-val">${gf}<span class="rs-sep">-</span>${ga}</div><div class="rs-cap">Goals</div></div>
   </div>`;
 
   // Build tournament totals player stats table
@@ -13235,7 +13235,7 @@ async function runSimulationScreen(){
       <div class="md-row md-${res}">
         <span class="md-tag">MD${i+1}</span>
         <span class="md-opp">${flagChip(o.country)}<span class="md-opp-nm">${o.country} <span class="md-yr">${o.year}</span></span></span>
-        <span class="md-score">${us}<span class="md-dash">–</span>${them}</span>
+        <span class="md-score">${us}<span class="md-dash">-</span>${them}</span>
         <span class="md-res">${res}</span>
       </div>
       <div class="md-note">${simPlayerLine(userSquad, us, them)}</div>`;
@@ -13295,7 +13295,7 @@ async function runSimulationScreen(){
     const kbWait = simDelay;       // honours the live speed toggle + skip-to-result
     await kbWait(350);             // let the swipe land
     await kbWait(200);             // brief beat before kickoff
-    // Derive the frame from the match itself, not a fixed round ladder — a
+    // Derive the frame from the match itself, not a fixed round ladder: a
     // semi-final loss appends a Third Place match, so the array can run past
     // 'Final' and the "next game" is whatever match actually follows.
     const nextMatch = simResult.matches[i+1];
@@ -13313,7 +13313,7 @@ async function runSimulationScreen(){
       picks: gs.picks
     });
 
-    // A semi-final loss with a bronze match still to play isn't elimination —
+    // A semi-final loss with a bronze match still to play isn't elimination,
     // it's the play-off. Frame the popup that way and keep the loop running.
     const playoffAhead = !won && m.round === 'Semi-final' && nextMatch && nextMatch.round === 'Third Place';
 
@@ -13332,9 +13332,9 @@ async function runSimulationScreen(){
       goToResults();
       return;
     }
-    if(isThirdPlace) break;        // bronze or fourth — the run ends here (popup → results)
+    if(isThirdPlace) break;        // bronze or fourth: the run ends here (popup → results)
     if(!won && !playoffAhead) break;  // ordinary elimination
-    // else: a win (advance) or the SF-loss play-off — fall through to the next match
+    // else: a win (advance) or the SF-loss play-off: fall through to the next match
   }
 
   await simSleep(400);
@@ -13601,7 +13601,7 @@ function friendlySquadFromPicks(picks){
 }
 
 // ============================================================================
-//  ONLINE MULTIPLAYER  —  Online Friendly (1v1) + Online World Cup (48-pool)
+//  ONLINE MULTIPLAYER: Online Friendly (1v1) + Online World Cup (48-pool)
 // ============================================================================
 // Generic Supabase RPC caller (mirrors sbCreateChallenge/sbFetchChallenge's
 // fetch pattern). Throws on a non-2xx response or a Postgres RAISE EXCEPTION
@@ -13623,15 +13623,15 @@ async function sbRpc(fn, params){
 
 // ---- undisclosed AI backfill --------------------------------------------
 // Keeps Online Friendly's queue and the World Cup pool feeling alive before a
-// real player base exists. NEVER surfaced as "AI"/"bot" anywhere in the UI —
+// real player base exists. NEVER surfaced as "AI"/"bot" anywhere in the UI:
 // bots draft real players from the same dataset a human would, so a bot
 // opponent's squad looks exactly like a real draft.
-// Flag-gated — turn OFF once there's a real player base, and this MUST be off
+// Flag-gated: turn OFF once there's a real player base, and this MUST be off
 // before any real-money/wagering feature.
 const ONLINE_BOTS_ENABLED = true;
 const ONLINE_BOT_WAIT_MIN = 5200, ONLINE_BOT_WAIT_MAX = 9000; // ms before an EMPTY lobby backfills
 // Longer wait used whenever a real opponent IS present (joined and/or mid-
-// draft) but has gone stalled/inactive — give a slow-but-real person a fair
+// draft) but has gone stalled/inactive: give a slow-but-real person a fair
 // window before we give up and convert their slot to a bot. Matches the
 // server-side 20s floor in soccer_h2h_take_over_stalled with headroom so the
 // client's own timer is what actually fires the call in the common case.
@@ -13647,8 +13647,8 @@ const ONLINE_BOT_NAMES = [
   'BoxOfficeBaller','ClinicalFinisher','ManOfTheMatch','TrebleChaser','TrophyHunter7',
   'PitchInvader','GroupStageGrinder','KnockoutKid','ExtraTimeEddie'
 ];
-// FLAG_CODES is keyed by full country names (or the literal 'USA') — NOT
-// 3-letter ISO codes — so these must match those exact keys or flagChip()
+// FLAG_CODES is keyed by full country names (or the literal 'USA'), NOT
+// 3-letter ISO codes, so these must match those exact keys or flagChip()
 // renders a blank/gray placeholder.
 const ONLINE_BOT_FLAGS = ['USA','Brazil','Argentina','Germany','France','Spain','England',
   'Portugal','Netherlands','Italy','Mexico','Japan','South Korea','Morocco','Senegal',
@@ -13704,7 +13704,7 @@ function onlineBotSquad(){
 }
 
 // ---- shared online state ----
-let onlineMode   = null;   // null | 'h2h' | 'wc' — which online flow the in-progress draft belongs to
+let onlineMode   = null;   // null | 'h2h' | 'wc': which online flow the in-progress draft belongs to
 let h2hMatchId   = null;
 let h2hRole      = null;   // 'host' | 'guest'
 let h2hIsPublic  = true;
@@ -13739,10 +13739,10 @@ function genActivityItems(n){
   const wrap=(icon, inner)=>`<span class="oa-ico">${icon}</span><span class="oa-txt">${inner}</span>`;
   const builders=[
     ()=>{ const ov=(88+Math.random()*14).toFixed(1); const id=_actIdentity();
-      return wrap('🏆', `${flagChip(_actFlag())} <b>${_actName()}</b> won the World Cup — <b>${ov}</b> OVR <span class="oa-id" style="color:${id.color}">${id.emoji} ${id.label}</span>`); },
+      return wrap('🏆', `${flagChip(_actFlag())} <b>${_actName()}</b> won the World Cup · <b>${ov}</b> OVR <span class="oa-id" style="color:${id.color}">${id.emoji} ${id.label}</span>`); },
     ()=>wrap('⚽', `${flagChip(_actFlag())} <b>${_actName()}</b> reached ${_actRoundName()} with a <b>${(84+Math.random()*12).toFixed(1)}</b> OVR side`),
     ()=>{ const [a,b]=_actTwoNames(); const ga=Math.floor(Math.random()*4)+1, gb=Math.floor(Math.random()*ga);
-      return wrap('🔥', `${flagChip(_actFlag())} <b>${a}</b> beat <b>${b}</b> ${ga}–${gb} in an Online Friendly`); },
+      return wrap('🔥', `${flagChip(_actFlag())} <b>${a}</b> beat <b>${b}</b> ${ga}-${gb} in an Online Friendly`); },
     ()=>{ const l=_actLegend(); return l ? wrap('✍️', `${flagChip(_actFlag())} <b>${_actName()}</b> drafted ${escapeHtml(l.name)} (${escapeHtml(l.country)} ${l.year})`) : null; },
     ()=>wrap('🌍', `${flagChip(_actFlag())} <b>${_actName()}</b> joined the World Cup pool`),
     ()=>wrap('📊', `<b>${(1000+Math.floor(Math.random()*1400)).toLocaleString()}</b> squads drafted today`),
@@ -13794,17 +13794,17 @@ async function refreshOnlinePoolStatus(){
     const entry = await sbRpc('soccer_wc_my_entry', {});
     const btn = $('online-go-wc');
     if(btn) btn.textContent = (entry && entry.season_id && entry.status!=='done') ? 'RETURN TO POOL →' : 'JOIN THE POOL →';
-  }catch(e){ /* not signed in yet, or no entry — leave the default label */ }
+  }catch(e){ /* not signed in yet, or no entry: leave the default label */ }
 }
 
 // ---- Online invite links (?wcinvite=1, ?h2h=CODE) --------------------------
-// A single global pool, so a World Cup invite needs no code — the link just
+// A single global pool, so a World Cup invite needs no code: the link just
 // has to land the recipient straight in the "join the pool" flow. Signing in
 // is required (online play always is); if they aren't signed in yet, the
 // invite is remembered and resumed the moment they finish signing in.
 async function wcShareInvite(){
   const url = `${window.location.origin}/soccer/?wcinvite=1`;
-  const shareData = { title:'RunThePitch: Online World Cup', text:'Join my Online World Cup pool — draft your squad and see who wins it all.', url };
+  const shareData = { title:'RunThePitch: Online World Cup', text:'Join my Online World Cup pool. Draft your squad and see who wins it all.', url };
   if(navigator.canShare && navigator.canShare(shareData)){
     try{ await navigator.share(shareData); return; }catch(e){ if(e && e.name==='AbortError') return; }
   }
@@ -13925,9 +13925,9 @@ async function h2hPoll(){
 
   // arm stalled-opponent recovery once MY draft is in and the other side
   // hasn't finished theirs. Nobody-ever-joined-yet (host, guest still null)
-  // gets the original short wait — there's truly no one there to lose. Every
-  // other case — a real opponent joined (or exists, for a guest's host) but
-  // hasn't finished drafting — gets a longer, fairer wait so a slow-but-real
+  // gets the original short wait: there's truly no one there to lose. Every
+  // other case (a real opponent joined (or exists, for a guest's host) but
+  // hasn't finished drafting) gets a longer, fairer wait so a slow-but-real
   // person isn't cut off. A still-empty PRIVATE lobby never arms at all:
   // that link was sent to one specific friend, so keep waiting for them.
   if(h2hMyPicksSubmitted(st) && !h2hOppPicksSubmitted(st) && !h2hBotTimer){
@@ -13987,7 +13987,7 @@ function h2hRenderLobby(st){
 
 async function h2hShareCode(code){
   const url = `${window.location.origin}/soccer/?h2h=${encodeURIComponent(code)}`;
-  const shareData = { title:'RunThePitch: Online Friendly', text:`Join my Online Friendly match — code ${code}`, url };
+  const shareData = { title:'RunThePitch: Online Friendly', text:`Join my Online Friendly match: code ${code}`, url };
   if(navigator.canShare && navigator.canShare(shareData)){
     try{ await navigator.share(shareData); return; }catch(e){ if(e && e.name==='AbortError') return; }
   }
@@ -14088,18 +14088,18 @@ async function h2hRunMatch(st){
   await h2hPlayAndShow(m, st, iAmGuest);
 }
 
-// Takes over WHICHEVER side stalled — could be the host (if I'm the guest
+// Takes over WHICHEVER side stalled: could be the host (if I'm the guest
 // and the host never showed up/never drafted) or the guest (the original
 // case: I'm the host and the guest slot is empty or stuck mid-draft). My own
 // squad is always simulateMatch's canonical "user" side here, regardless of
-// my literal host/guest role, so the result is already in "me" terms — see
+// my literal host/guest role, so the result is already in "me" terms: see
 // the skipPerspective flag on h2hPlayAndShow below.
 async function h2hRunTakeOverMatch(st){
   const iAmGuest = h2hRole==='guest';
   const mySquad = h2hHydrateSquad(iAmGuest ? st.guest_picks : st.host_picks);
   const myOverall = iAmGuest ? st.guest_overall : st.host_overall;
   const bot = onlineBotSquad();
-  // Fallback identity in case the RPC below fails — the persistent identity
+  // Fallback identity in case the RPC below fails: the persistent identity
   // it returns (one of soccer_bots' fixed roster, with an accumulating W/L
   // record) is what actually gets shown once it comes back.
   let botName = onlineBotName(), botFlag = onlineBotFlag();
@@ -14210,7 +14210,7 @@ const WC_STAGE_LABELS = { r32:'Round of 32', r16:'Round of 16', qf:'Quarter-Fina
 const WC_STAGE_ORDER = ['r32','r16','qf','sf','final'];
 
 // Tapping "join the pool" should NOT force a fresh draft if the player already
-// has a squad locked into the currently-open (not yet resolved) pool — that
+// has a squad locked into the currently-open (not yet resolved) pool. That
 // was the bug: "return home, your spot is saved" had no way back in, so it
 // just silently drafted (and joined) a SECOND entry. Resume the wait screen
 // instead whenever an active entry exists.
@@ -14222,7 +14222,7 @@ async function wcBeginDraft(){
       wcResumeWaiting();
       return;
     }
-  }catch(e){ /* no existing entry (or lookup failed) — fall through to a fresh draft */ }
+  }catch(e){ /* no existing entry (or lookup failed): fall through to a fresh draft */ }
   onlineMode='wc';
   gameMode='easy'; draftType='full';
   gs = G.createGameState({ draftType:'full', openSlots:FULL_OPEN_SLOTS, respins:{ full:2 } });
@@ -14277,7 +14277,7 @@ async function wcPoll(){
   }catch(e){ /* transient hiccup, keep polling */ }
 }
 
-// A bracket is only ever suspensefully REVEALED once per season — coming back
+// A bracket is only ever suspensefully REVEALED once per season: coming back
 // to look at an old result later (leaderboard, replaying the notification
 // link, etc.) shows it fully drawn immediately instead of replaying the wait.
 function wcBracketSeenKey(seasonId){ return 'rtp_wc_bracket_seen_'+seasonId; }
@@ -14304,7 +14304,7 @@ async function wcShowBracket(seasonId, myEntrantId){
 
 function wcResultLabel(me){
   if(me.eliminated_round==='champion') return 'YOU WON THE WORLD CUP! 🏆';
-  if(me.eliminated_round==='final') return 'RUNNER-UP — lost the Final';
+  if(me.eliminated_round==='final') return 'RUNNER-UP: lost the Final';
   if(me.eliminated_round==='group'){
     return (me.group_rank===3 && me.third_rank>8)
       ? 'So close! Missed out among the third-place teams.'
@@ -14340,7 +14340,7 @@ function wcGroupsHtml(entrants, myGroupNo, myEntrantId){
 }
 
 // The 8 best third-place finishers (out of 12) join the 24 group winners/
-// runners-up in the Round of 32 — the real 2026 World Cup format. Rows are
+// runners-up in the Round of 32: the real 2026 World Cup format. Rows are
 // already in the client's own group blocks above; this is the separate
 // cross-group table that decides which thirds make it.
 function wcThirdRowHtml(r, myEntrantId, pending){
@@ -14357,13 +14357,13 @@ function wcThirdPlaceHtml(entrants, myEntrantId){
   let html = '<div class="wc-round-title">Best Third-Place Teams</div><div class="wc-third-table">';
   thirds.forEach(r=>{
     html += wcThirdRowHtml(r, myEntrantId, false);
-    if(r.third_rank===8) html += '<div class="wc-third-cutoff">— top 8 advance —</div>';
+    if(r.third_rank===8) html += '<div class="wc-third-cutoff">top 8 advance</div>';
   });
   html += '</div>';
   return html;
 }
 
-// Fully-drawn match row (used for the instant re-view path — identical
+// Fully-drawn match row (used for the instant re-view path: identical
 // markup to what the suspense reveal below settles into).
 function wcMatchRowMarkup(a, b, mine, isFinal, goalsA, goalsB, aWon){
   const cls = ['wc-match-row']; if(mine) cls.push('mine'); if(isFinal) cls.push('final-row');
@@ -14373,7 +14373,7 @@ function wcMatchRowMarkup(a, b, mine, isFinal, goalsA, goalsB, aWon){
     `<span class="wc-match-side${!aWon?' won':''}"><span class="m-nm">${flagChip(b.flag)} ${escapeHtml(b.name)}</span><span class="wc-score">${goalsB}</span></span>`+
     `</div>`;
 }
-// Same row, scores hidden — this is what gets inserted first during a
+// Same row, scores hidden: this is what gets inserted first during a
 // suspense reveal, then mutated in place once the "result" lands.
 function wcMatchRowSkeleton(a, b, mine, isFinal){
   const cls = ['wc-match-row','pending']; if(mine) cls.push('mine'); if(isFinal) cls.push('final-row');
@@ -14434,7 +14434,7 @@ function wcRenderBracket(data, myEntrantId){
 let wcRevealToken = 0;
 let wcRevealSkip = false;
 const WC_STAGE_REVEAL_DELAY = { r32:500, r16:650, qf:850, sf:1150, final:1700 };
-// Group stage + third-place table move quickly — the real suspense is the
+// Group stage + third-place table move quickly: the real suspense is the
 // knockout bracket above, so this section is paced to get there fast rather
 // than dwell on 12 standings tables.
 const WC_GROUP_REVEAL_DELAY = 150, WC_GROUP_REVEAL_DELAY_MINE = 400;
@@ -14497,7 +14497,7 @@ async function wcRevealBracket(data, myEntrantId){
       row.classList.remove('wc-third-pending');
       row.classList.add(r.third_rank<=8 ? 'advanced' : 'wc-eliminated');
       if(r.third_rank===8){
-        table.insertAdjacentHTML('beforeend', '<div class="wc-third-cutoff">— top 8 advance —</div>');
+        table.insertAdjacentHTML('beforeend', '<div class="wc-third-cutoff">top 8 advance</div>');
         await wcRevealSleep(WC_THIRD_CUTOFF_PAUSE);
       } else {
         await wcRevealSleep(WC_THIRD_ROW_PAUSE);
@@ -14565,10 +14565,10 @@ function wcRenderBoard(rows){
 }
 
 // ============================================================================
-//  ONLINE WORLD CUP — "your run is ready" notification
+//  ONLINE WORLD CUP: "your run is ready" notification
 // ============================================================================
 // Runs independently of whichever screen is active (the wc-waiting screen's
-// own 4s poll only exists while that screen is open — once a player leaves
+// own 4s poll only exists while that screen is open: once a player leaves
 // to do something else, or closes and reopens the app later, this is what
 // tells them to come back). Deliberately low-frequency: only runs at all
 // while the player actually has a pool entry to watch, so someone who's never
@@ -14598,13 +14598,13 @@ async function wcCheckPendingOnLoad(){
   if(!isSignedIn()) return;
   try{
     const entry = await sbRpc('soccer_wc_my_entry', {});
-    if(!entry || !entry.entrant_id) return;   // never played World Cup online — nothing to watch
+    if(!entry || !entry.entrant_id) return;   // never played World Cup online: nothing to watch
     if(entry.status==='done'){
       if(!wcAlreadyNotified(entry.entrant_id)) wcAnnounceReady(entry.season_id, entry.entrant_id);
     } else {
       startWcNotifyWatcher();
     }
-  }catch(e){ /* not signed in yet, or transient — try again on the next trigger */ }
+  }catch(e){ /* not signed in yet, or transient: try again on the next trigger */ }
 }
 
 async function wcNotifyCheck(){
@@ -14630,7 +14630,7 @@ function wcAnnounceReady(seasonId, entrantId){
   wcNotifyBrowser();
 }
 
-// Persistent (not auto-dismissing) in-app banner — a toast that vanishes in
+// Persistent (not auto-dismissing) in-app banner: a toast that vanishes in
 // 1.6s isn't enough for something the player needs to act on when they get
 // back to the app.
 function showWcReadyBanner(seasonId, entrantId){
@@ -14653,7 +14653,7 @@ function showWcReadyBanner(seasonId, entrantId){
   el.querySelector('.wcrb-close').addEventListener('click', ()=>{ el.classList.remove('show'); });
 }
 
-// Opt-in only — never prompted proactively (that requires a user gesture
+// Opt-in only: never prompted proactively (that requires a user gesture
 // anyway). See the "🔔 Notify me" button on the waiting screen.
 function wcNotifyBrowser(){
   try{
@@ -14662,7 +14662,7 @@ function wcNotifyBrowser(){
       body: "Tap to see how your run finished.", tag:'rtp-wc-ready'
     });
     n.onclick = ()=>{ try{ window.focus(); }catch(e){} n.close(); };
-  }catch(e){ /* Notification not supported in this browser — banner still shows */ }
+  }catch(e){ /* Notification not supported in this browser: banner still shows */ }
 }
 
 // Explicit opt-in button on the waiting screen (browsers require a user
@@ -14749,7 +14749,7 @@ async function generateChallengeLink(){
 }
 
 // "Beat My Squad" one-tap from the results screen: turn the squad you just ran
-// with into a shareable challenge (async — the friend drafts their own XI and
+// with into a shareable challenge (async: the friend drafts their own XI and
 // plays yours), reusing the existing friendly-challenge service. No need to
 // re-enter Friendly mode; frBuildPayload reads straight from gs.result.
 async function beatMySquadShare(){
@@ -14768,7 +14768,7 @@ async function beatMySquadShare(){
   }catch(e){
     showToast("Couldn't create your challenge link. Try again.");
   }finally{
-    if(btn){ btn.disabled=false; btn.innerHTML = orig || '⚔️ Beat My Squad — challenge a friend'; }
+    if(btn){ btn.disabled=false; btn.innerHTML = orig || '⚔️ Beat My Squad: challenge a friend'; }
   }
 }
 
@@ -15129,14 +15129,14 @@ async function buildFriendlyResultCanvas(R){
   x.textAlign='left';
   x.fillText(String(R.challengerScore), Wc/2+16, 152);
   x.fillStyle='#F4B413'; x.textAlign='center'; x.font='900 38px Archivo';
-  x.fillText('–', Wc/2, 150);
+  x.fillText('-', Wc/2, 150);
   x.font='900 15px Archivo';
   x.fillStyle = draw?'#F4B413':(youWin?'#1F9E57':'#E5402A');
   const winnerName = R.winnerShort || (youWin?youShort:friendShort);
   x.fillText(draw?'DRAW':fit(winnerName+' WINS', Wc-40), Wc/2, 182);
   if(R.pens && R.penScore){
     x.font='800 12px Archivo'; x.fillStyle='rgba(255,255,255,.85)';
-    x.fillText(`Penalties ${R.penScore.user}–${R.penScore.opp}`, Wc/2, 197);
+    x.fillText(`Penalties ${R.penScore.user}-${R.penScore.opp}`, Wc/2, 197);
   }
 
   // SECTION 3, box score (expanded)
@@ -15177,7 +15177,7 @@ async function buildFriendlyResultCanvas(R){
              ...R.challengerGoals.map(g=>({...g,team:friendShort}))].sort((a,b)=>a.minute-b.minute);
   if(!all.length){
     x.textAlign='center'; x.fillStyle='var(--muted-2)'; x.font='800 14px Archivo';
-    x.fillText('0–0, Goalless draw', Wc/2, goY+50);
+    x.fillText('0-0, Goalless draw', Wc/2, goY+50);
   } else {
     const shown=all.slice(0,5);
     shown.forEach((g,i)=>{
@@ -15464,7 +15464,7 @@ boot().then(async ()=>{
   <p><b>RunThePitch</b> is a free, browser-based World Cup squad-building game. You spin for a nation and a
      year, draft a legendary player each round, assemble your dream squad and formation, then simulate your run
      through the tournament to see how far your side can go. There is nothing to download and no sign-up
-     required — pick a team and start building in seconds on any phone, tablet, or computer.</p>
+     required. Pick a team and start building in seconds on any phone, tablet, or computer.</p>
 
   <h2>How to play</h2>
   <ol>
@@ -15475,7 +15475,7 @@ boot().then(async ()=>{
     <li><b>Build your dream squad.</b> Lock in your formation and starting eleven from the players you drafted,
         balancing attack, midfield, and defense.</li>
     <li><b>Simulate your World Cup run.</b> Play out your matches and see how your squad performs against the
-        field — then try to go further on your next run.</li>
+        field, then try to go further on your next run.</li>
   </ol>
 
   <h2>Play online, head-to-head</h2>
@@ -15485,14 +15485,14 @@ boot().then(async ()=>{
      everyone each day, so your placing comes down purely to who you pick.</p>
 
   <h2>What makes it different</h2>
-  <p>RunThePitch is less about twitch reflexes and more about the <b>draft and the decisions</b> — reading the
+  <p>RunThePitch is less about twitch reflexes and more about the <b>draft and the decisions</b>: reading the
      board, valuing players, and shaping a balanced squad under pressure. Make a free RunThe.GG account and your
      trophies, streaks, and leaderboard rank follow you across every device and every game on the site.</p>
 
   <h2>Frequently asked questions</h2>
   <p><b>Is RunThePitch free to play?</b> Yes. It is completely free, with no download and no account required.
      Ads keep the game free.</p>
-  <p><b>Do I need an account?</b> No — you can play as a guest. A free account is optional and saves your
+  <p><b>Do I need an account?</b> No. You can play as a guest. A free account is optional and saves your
      progress, streaks, and leaderboard rank across devices.</p>
   <p><b>Is this an official World Cup or FIFA game?</b> No. RunThePitch is an independent, unofficial, fan-made
      game and is not affiliated with, endorsed by, or sponsored by FIFA or any football organization, team, or
