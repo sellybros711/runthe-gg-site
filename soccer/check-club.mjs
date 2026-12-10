@@ -439,7 +439,7 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
     await page.click('#btn-go-spin');
     await page.waitForFunction(() => gs.currentSpin && document.getElementById('screen-select').classList.contains('active'), null, { timeout: 15000 });
     await page.waitForTimeout(150);
-    if (round === 0) await shot('squad');
+    if (round === 0) { await shot('squad'); ok(await page.evaluate(() => document.getElementById('reel-cap-year').textContent === 'Decade' && document.getElementById('reel-cap-country').textContent === 'Club'), `${label}: the wheel's reels are captioned Decade and Club, not Year and Nation`); }
     if (round === 1) {   // a re-spin lands on another club and decade and costs one
       const before = await page.evaluate(() => ({ k: gs.currentSpin.country + gs.currentSpin.year, left: gs.respins.full }));
       await page.click('#btn-respin-full');
@@ -481,8 +481,8 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
   await page.waitForFunction(() => document.getElementById('screen-season').classList.contains('active') && SEASONRUN, null, { timeout: 20000 });
   said.push(await visibleText(page));
   await shot('season-start');
-  const league = await page.evaluate(() => ({ teams: SEASONRUN.season.teams.length, clubs: SEASONRUN.season.teams.slice(1).every(t => CLUB.names.has(t.name)), rows: document.querySelectorAll('.cs-table tr').length, mast: document.querySelector('.masthead .edition').textContent }));
-  ok(league.teams === 10 && league.clubs && league.rows === 10 && league.mast === 'Club Side', `${label}: a ten club league, every opponent a club side, the table drawn`);
+  const league = await page.evaluate(() => ({ teams: SEASONRUN.season.teams.length, clubs: SEASONRUN.season.teams.slice(1).every(t => CLUB.names.has(t.name)), rows: document.querySelectorAll('.cs-table tr:not(.hd)').length, heads: [...document.querySelectorAll('.cs-table tr.hd th')].map(n => n.textContent).join(' ').trim(), mast: document.querySelector('.masthead .edition').textContent }));
+  ok(league.teams === 10 && league.clubs && league.rows === 10 && league.heads === 'OVR GD PTS' && league.mast === 'Club Side', `${label}: a ten club league, every opponent a club side, the table drawn`);
   // three blocks, a transfer window after the first two
   const ratings = [await page.evaluate(() => seasonOvr())];
   for (let block = 0; block < 3; block++) {
@@ -500,6 +500,9 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
       if (block === 0) {   // sign the best man on offer
         await page.waitForTimeout(250); await shot('season-window');
         const before = await page.evaluate(() => ({ n: document.querySelectorAll('.cs-pl').length, people: gs.picks.map(pk => RTPClub.personKey(pk.player)) }));
+        { const w = await page.evaluate(() => { const o = seasonWindowOptions(), ups = o.filter(x => x.to > x.from).length, shown = document.querySelectorAll('.cs-pl').length, bar = document.querySelector('.cs-bar');
+            return { ok: shown === (ups || o.length) && (ups === 0 || ups === o.length || !!document.getElementById('cs-more')), bar: !!bar && getComputedStyle(bar).position === 'sticky' && bar.contains(document.getElementById('cs-sign')) && bar.contains(document.getElementById('cs-keep')), ups, n: o.length }; });
+          ok(w.ok && w.bar, `${label}: the transfer window lists the men who lift the squad first (${w.ups} of ${w.n}), with Sign and Keep always in reach`); }
         await page.click('.cs-pl');
         const sel = await page.evaluate(() => ({ man: RTPClub.personKey(SEASONRUN.pick.man), out: RTPClub.personKey(SEASONRUN.pick.out), pos: SEASONRUN.pick.man.position, outPos: SEASONRUN.pick.out.position, to: SEASONRUN.pick.to, swap: document.querySelector('.cs-swap').innerText }));
         said.push(await visibleText(page));
