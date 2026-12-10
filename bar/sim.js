@@ -1179,9 +1179,12 @@ export function glassesOut(S, g) {
   return n;
 }
 const seatWorked = (ctx, V, i) => { const w = ctx.cfg.hires[V.role].works, st = ctx.seats[i]; return w === 'mess' || (w === 'tables' ? st.kind !== 'stool' : w === 'stools' ? st.kind === 'stool' : false); };
-const busses = (ctx, V) => V.role === 'barback' || (V.trained && ctx.cfg.train[V.role] && ctx.cfg.train[V.role].bus);
+/* every hire clears the seats they work (the owner, 2026-12-10: staff "automatically help you run the bar"). Training makes
+   them quicker at it. */
+const busses = (ctx, V) => V.role === 'barback' || ctx.cfg.hires[V.role].works === 'tables' || ctx.cfg.hires[V.role].works === 'stools';
 export function messCovered(S, ctx, i) { return S.staff.some(V => busses(ctx, V) && seatWorked(ctx, V, i)); }
 const speedOf = (ctx, V) => ctx.cfg.hires[V.role].speed * lean(ctx.cfg, V.st, 'speed') * (V.trained && ctx.cfg.train[V.role] ? ctx.cfg.train[V.role].speed : 1);
+const pourOf = (ctx, V) => ctx.cfg.hires[V.role].speed * lean(ctx.cfg, V.st, 'skill') * (V.trained && ctx.cfg.train[V.role] ? ctx.cfg.train[V.role].speed : 1);
 /* plan a bussing run for a hire: the messy seats they work, nearest first, as the tray allows, then the washer */
 function planBus(S, ctx, V) {
   const taken = new Set(); for (const o of S.staff) if (o !== V) for (const j of o.plan) if (j.do === 'bus') taken.add(j.seat);
@@ -1228,11 +1231,11 @@ function stepBarback(S, ctx, V) {
   const rest = [1.4, 12.0]; if (dist(V.x, V.y, rest[0], rest[1]) > 0.3) V.path = route(ctx.map, V.x, V.y, rest[0], rest[1]);
 }
 /* the barback's glass run: put up a clean rack, start the washer, or pick up the empties on the seats */
-function planGlass(S, ctx, V) {
+function planGlass(S, ctx, V, only) {
   const W = S.washer;
   if (W.ready || (!W.t && (S.bin.length || V.dirty.length))) { V.plan.push({ do: 'wash' }); return true; }
   const seats = [];
-  for (let i = 0; i < S.glassAt.length; i++) if (S.glassAt[i].length && !S.mess[i] && S.seats[i]) seats.push(i);
+  for (let i = 0; i < S.glassAt.length; i++) if (S.glassAt[i].length && !S.mess[i] && S.seats[i] && (!only || seatWorked(ctx, V, i))) seats.push(i);
   if (!seats.length) return false;
   const d = (i) => dist(V.x, V.y, ctx.seats[i].serve[0], ctx.seats[i].serve[1]);
   seats.sort((a, b) => d(a) - d(b) || a - b);
@@ -1270,6 +1273,17 @@ function atPass(S, ctx, P) {
 function stepKitchen(S, ctx) {
   if (S.hires.cook) fireTickets(S, ctx);
   for (const k of S.kitchen) if (!k.ready) { k.t -= ctx.dt * (S.cookMul || 1); if (k.t <= 0) { k.ready = true; fx(S, 'orderup', 1.2, 13, 'Order up! ' + ctx.cfg.drinks[k.d].name + '.'); } }
+}
+
+/* a hire's food run: a plate is up for one of their guests, or one of them ordered food and there is no cook to fire it */
+function planFood(S, ctx, V) {
+  const cfg = ctx.cfg;
+  if (!S.built.kitchen || !ctx.map.stations.pass) return false;
+  const up = S.kitchen.some(k => { if (!k.ready) return false; const p = patronById(S, k.id); return !!p && covers(ctx, V, p); });
+  const fire = !S.hires.cook && S.kitchen.length < cfg.food.tickets && S.patrons.some(p => covers(ctx, V, p) && p.state === 'want' && p.taken && !p.fired && !p.ate && isFood(cfg, p.want));
+  if (!up && !fire) return false;
+  V.plan.push({ do: 'pass' });
+  return true;
 }
 
 /* ---------------------------------------------------------------- the hires */
@@ -1312,22 +1326,55 @@ function stepHire(S, ctx, V) {
     V.think -= dt; if (V.think > 0) return;
     V.think = H.think / lean(cfg, V.st, 'skill');
     const taken = new Set(); for (const o of S.staff) if (o !== V) for (const id of o.claimed) taken.add(id);
-    const wants = S.patrons.filter(p => covers(ctx, V, p) && p.state === 'want' && !isFood(cfg, p.want) && !p.fired && !taken.has(p.id))
-      .sort((a, b) => a.pat - b.pat || a.id - b.id).slice(0, cfg.player.tray);
-    if (wants.length) {
-      const drinks = wants.map(p => (STAGE_N[stageOf(cfg, p.buzz)] >= STAGE_N.sloppy ? 'water' : p.want));
+    /* they take the orders in their part of the bar the moment they look up */
+    for (const p of S.patrons) if (p.state === 'want' && !p.taken && covers(ctx, V, p)) p.taken = true;
+    /* a plate that is up goes out first: it is hot, and it sobers */
+    if (planFood(S, ctx, V)) return;
+    /* a round they can make: the most urgent orders that still have a clean glass. An order with no glass waits for
+       the washer, and the rest of the room is served meanwhile (it used to stall the whole round, 2026-12-10). */
+    const round = (mine) => {
+      const cand = S.patrons.filter(p => mine(p) && p.state === 'want' && p.taken && !isFood(cfg, p.want) && !p.fired && !taken.has(p.id))
+        .sort((a, b) => a.pat - b.pat || a.id - b.id);
+      const left = { ...S.clean }, wants = [], drinks = [];
+      for (const p of cand) {
+        if (wants.length >= cfg.player.tray) break;
+        const d = STAGE_N[stageOf(cfg, p.buzz)] >= STAGE_N.sloppy ? 'water' : p.want, g = glassFor(cfg, cfg.drinks[d]);
+        if (g) { if (left[g] <= 0) continue; left[g]--; }
+        wants.push(p); drinks.push(d);
+      }
+      if (!wants.length) return false;
       for (const d of drinks) V.plan.push({ do: 'pour', d });
       for (const p of wants) V.plan.push({ do: 'serve', id: p.id });
       V.claimed = wants.map(p => p.id);
-      for (const p of wants) if (!p.taken) p.taken = true;
-    } else {
+      return true;
+    };
+    if (round(p => covers(ctx, V, p))) { /* their own seats first */ }
+    /* nothing to pour: clear the seats, fetch the empties and work the washer */
+    else if (planBus(S, ctx, V) || planGlass(S, ctx, V, true)) return;
+    /* their own part is quiet: a hand for another hire who is behind (never your seats: you may be pouring for them) */
+    else if (round(p => p.seat >= 0 && S.staff.some(o => o !== V && covers(ctx, o, p)))) { /* helping */ }
+    else {
       const rest = V.role === 'bartender' ? [1.5, 9.6] : [3.6, map.counter.y0 - 0.65];
-      if (busses(ctx, V) && planBus(S, ctx, V)) return;
-      else if (dist(V.x, V.y, rest[0], rest[1]) > 0.3) { V.path = route(map, V.x, V.y, rest[0], rest[1]); }
+      if (dist(V.x, V.y, rest[0], rest[1]) > 0.3) { V.path = route(map, V.x, V.y, rest[0], rest[1]); }
       return;
     }
   }
   const j = V.plan[0];
+  if (j.do === 'pass') {
+    /* at the pass: the plates that are up for their guests, and every order not yet fired */
+    const st = map.stations.pass;
+    if (dist(V.x, V.y, st.x, st.y) > 0.05) { V.path = route(map, V.x, V.y, st.x, st.y); return; }
+    V.plan.shift();
+    const got = [];
+    for (let i = 0; i < S.kitchen.length && V.tray.length < cfg.player.tray;) {
+      const k = S.kitchen[i], p = patronById(S, k.id);
+      if (k.ready && p && covers(ctx, V, p)) { V.tray.push({ d: k.d, q: 1, short: false }); S.kitchen.splice(i, 1); got.push(p.id); } else i++;
+    }
+    fireTickets(S, ctx);
+    for (const id of got) V.plan.push({ do: 'serve', id });
+    V.claimed = got;
+    return;
+  }
   if (j.do === 'pour') {
     /* no clean glass for it: a trip to the washer first, and if there is still none, the round is off */
     const g = glassFor(cfg, cfg.drinks[j.d]);
@@ -1338,7 +1385,8 @@ function stepHire(S, ctx, V) {
     const st = map.stations[stationFor(map, j.d)];
     if (dist(V.x, V.y, st.x, st.y) > 0.05) { V.path = route(map, V.x, V.y, st.x, st.y); return; }
     if (g) S.clean[g]--;
-    V.pour = { d: j.d, g, t: pourTime(cfg, j.d, { speed: speedOf(ctx, V) }) };
+    /* skill pours: how fast a drink is made is the hire's skill, how fast they walk is their speed */
+    V.pour = { d: j.d, g, t: pourTime(cfg, j.d, { speed: pourOf(ctx, V) }) };
     return;
   }
   const p = patronById(S, j.id);
@@ -1775,7 +1823,7 @@ export function step(S, ctx) {
     if (P.fill >= cfg.pour.over) stopPour(S, ctx);
   }
   for (const V of S.staff) { if (V.role === 'security') stepSecurity(S, ctx, V); else if (V.role === 'barback') stepBarback(S, ctx, V); else stepHire(S, ctx, V); }
-  if (S.kitchen.length) stepKitchen(S, ctx);
+  if (S.kitchen.length || S.hires.cook) stepKitchen(S, ctx);
   if (S.cashN) stepCash(S, ctx);
   if (S.washer.t > 0) { S.washer.t -= dt; if (S.washer.t <= 0) { S.washer.t = 0; S.washer.ready = true; const w = ctx.map.stations.wash; fx(S, 'note', w.x, w.y, 'Glasses are clean.'); } }
   for (const p of S.patrons.slice()) {
@@ -2060,9 +2108,9 @@ export function goalOf(S, ctx) {
     if (gr) for (const id of groupLines(ctx, gr)) { const dk = map.stations[id].drink; if (id !== P.at && short(dk) && !dry(cfg.drinks[dk])) return { text: 'Pick the ' + cfg.drinks[dk].name + '.', act: 'line', id, key: 'line:' + id + S.tick }; }
     return { text: P.tray.length ? 'Step back. Take them out.' : 'Nothing to pour here. Step back.', act: 'leave', key: 'leave:' + S.tick };
   }
-  /* a hire's part of the bar is theirs (drinks and tabs); food and rides are always yours */
+  /* a hire's part of the bar is theirs (drinks, food and tabs); rides are always yours */
   const hired = (p) => S.staff.some(V => covers(ctx, V, p));
-  const seated = S.patrons.filter(p => p.seat >= 0 && (!hired(p) || (p.state === 'want' && (isFood(cfg, p.want) || p.fired))));
+  const seated = S.patrons.filter(p => p.seat >= 0 && !hired(p));
   const byPat = (a, b) => a.pat - b.pat || a.id - b.id;
   const pat = (p, verb) => ({ act: 'use', k: 'p', id: p.id, verb: verb || null, key: 'p:' + p.id + ':' + (verb || '') });
   const near = (p) => { const s = ctx.seats[p.seat]; return dist(P.x, P.y, s.serve[0], s.serve[1]); };
@@ -2077,7 +2125,7 @@ export function goalOf(S, ctx) {
   const ride = S.patrons.filter(p => p.state === 'ride').sort((a, b) => a.id - b.id)[0];
   const wants = seated.filter(p => p.state === 'want').sort(byPat);
   const ok = (p) => STAGE_N[stageOf(cfg, p.buzz)] < STAGE_N.sloppy;
-  const ready = S.kitchen.find(k => k.ready);
+  const ready = S.kitchen.find(k => { if (!k.ready) return false; const q = patronById(S, k.id); return !q || !hired(q); });
   const room = P.tray.length < traySize(cfg, S.built);
   const grab = () => ({ text: 'Order up! Grab the ' + cfg.drinks[ready.d].name + '.', ...st('pass') });
   /* what a patron should get from the tray: their order, or their plate, or a water */

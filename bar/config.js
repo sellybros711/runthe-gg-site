@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 31,
+  version: 32,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -609,9 +609,9 @@ export const CONFIG = Object.freeze({
   /* cost and wage are what an average hire asks; a recruit's own fee and wage follow their ratings (`recruit`).
      `stats` are the ratings that matter for the role, and `does` says what each one does for them. */
   hires: {
-    server:    { name: 'Server', blurb: 'Runs the tables for you.', cost: 400, wage: 50, speed: 0.8, pourQ: 0.9, think: 1.0, works: 'tables', unlock: { tables: 2 },
+    server:    { name: 'Server', blurb: 'Runs the tables: orders, drinks, food, empties.', cost: 400, wage: 50, speed: 0.8, pourQ: 0.9, think: 0.6, works: 'tables', unlock: { tables: 2 },
       stats: ['speed', 'skill', 'charm'], does: { speed: 'walks', skill: 'pours', charm: 'tips' } },
-    bartender: { name: 'Bartender', blurb: 'Works the stools with you.', cost: 600, wage: 70, speed: 0.8, pourQ: 0.9, think: 1.0, works: 'stools', chapter: 2, unlock: { stools: 8 },
+    bartender: { name: 'Bartender', blurb: 'Runs the stools: orders, drinks, food, empties.', cost: 600, wage: 70, speed: 0.8, pourQ: 0.9, think: 0.6, works: 'stools', chapter: 2, unlock: { stools: 8 },
       stats: ['speed', 'skill', 'charm'], does: { speed: 'walks', skill: 'pours', charm: 'tips' } },
     security:  { name: 'Security', blurb: 'Walks trouble out the door. Fewer fights start.', cost: 700, wage: 60, speed: 0.9, works: 'trouble', chapter: 2,
       stats: ['speed', 'charm'], does: { speed: 'gets there', charm: 'calms the room' } },
@@ -634,7 +634,7 @@ export const CONFIG = Object.freeze({
       online: { name: 'Job site', blurb: 'More people see it. Better ones apply.', cost: 180, n: 4, lo: 3, hi: 8 },
       agency: { name: 'Hospitality recruiter', blurb: 'A pro brings you the best in town.', cost: 450, n: 3, lo: 5, hi: 10, chapter: 2 },
     },
-    mid: 5, speed: 0.05, skill: 0.06, charm: 0.05,
+    mid: 5, speed: 0.07, skill: 0.07, charm: 0.05,
     fee: [0.4, 0.12], wage: [0.6, 0.08],
     names: { speed: 'Speed', skill: 'Skill', charm: 'Charm' },
     good: { speed: 'Quick on their feet.', skill: 'Knows the job cold.', charm: 'People love them.' },
@@ -652,8 +652,8 @@ export const CONFIG = Object.freeze({
      autonomously"). Once, after hours: a trained hire is quicker, and the server and the bartender
      also clear the seats they work. */
   train: {
-    server:    { cost: 350, speed: 1.15, bus: true, blurb: 'Quicker, and clears the tables too.' },
-    bartender: { cost: 450, speed: 1.15, bus: true, blurb: 'Quicker, and clears the stools too.' },
+    server:    { cost: 350, speed: 1.15, bus: true, blurb: 'Quicker on their feet and at the taps.' },
+    bartender: { cost: 450, speed: 1.15, bus: true, blurb: 'Quicker on their feet and at the taps.' },
     barback:   { cost: 200, speed: 1.3, blurb: 'Quicker on their feet.' },
   },
   /* BUSSING (the owner, 2026-12-03: "you have to clean up after the customers and bust the tables until
