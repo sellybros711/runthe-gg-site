@@ -1629,6 +1629,45 @@ section('the console match: your call, the read, the meter, the pause');
   await page.close();
 }
 
+section('an exhibition leaves the career exactly as it was');
+{
+  /* An exhibition copies the save before the bell and puts it back after.
+     Played out, skipped, or walked away from mid match, the career, the dice
+     and the stored save must come back the same. */
+  const {page, errs} = await fresh(URL+'/wrestling/?ring2d');
+  const r = await page.evaluate(async ()=>{
+    quickStart(); await new Promise(r=>setTimeout(r,300)); try{ endTour(); }catch(_){} closeModal();
+    G.prefs=Object.assign(G.prefs||{},{sound:false}); save();
+    const key=activeSaveKey();
+    const strip=x=>{ const g=JSON.parse(x); delete g.savedAt; return JSON.stringify(g); };
+    const before=strip(JSON.stringify(G)), rng0=RNG, stored0=strip(localStorage.getItem(key));
+    const out={runs:[]};
+    const wait=async (cond,ms)=>{ const t=Date.now(); while(Date.now()-t<ms){ if(cond()) return true; await new Promise(r=>setTimeout(r,100)); } return false; };
+    for(const how of ['play','skip','leave']){
+      window.RTR_AUTO={tap:true,decide:0}; FIGHT_SPEED=20;
+      exhibitionOpen(); const offered=!!document.querySelector('#modalBack.open .exo') && document.querySelectorAll('#modalBack.open .exs').length>=6;
+      document.querySelectorAll('#modalBack.open .exs')[how==='play'?2:0].click();
+      const bell=[...document.querySelectorAll('#modalBtns button')].find(b=>/bell/i.test(b.textContent)); bell.click();
+      const live=!!EXHIB && G.screen==='fight';
+      let savedMid=false; { const was=localStorage.getItem(key); save(); savedMid = localStorage.getItem(key)!==was; }
+      if(how==='skip'){ await new Promise(r=>setTimeout(r,800)); skipFight(); }
+      if(how==='leave'){ await new Promise(r=>setTimeout(r,800)); go('career'); }
+      const ended = how==='leave' ? true : await wait(()=>/^Exhibition:/.test(($('modalTitle')||{}).textContent||'') && document.querySelector('#modalBack.open'), 90000);
+      const again = how==='leave' || [...document.querySelectorAll('#modalBtns button')].some(b=>/Run it back/.test(b.textContent));
+      closeModal(); window.RTR_AUTO=null;
+      out.runs.push({how, offered, live, savedMid, ended, again,
+        same: strip(JSON.stringify(G))===before, rng: RNG===rng0, stored: strip(localStorage.getItem(key))===stored0, exhib: EXHIB===null, screen:G.screen});
+    }
+    return out;
+  });
+  for(const x of r.runs){
+    const good = x.offered && x.live && !x.savedMid && x.ended && x.again && x.same && x.rng && x.stored && x.exhib;
+    good ? ok(`exhibition, ${x.how}: the career, the dice and the save come back unchanged`) : bad(`exhibition ${x.how}: ${JSON.stringify(x)}`);
+  }
+  if(errs.length) bad('exhibition page errors: '+errs.slice(0,2).join(' | '));
+  await page.close();
+}
+
 section('a controller alone plays the career');
 {
   /* A brand new player who only ever presses A on a controller. The pad once
