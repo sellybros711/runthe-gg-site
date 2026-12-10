@@ -9664,12 +9664,15 @@ function commandPick(){
   const wireT=()=>el.querySelectorAll('.tgt').forEach(b=>b.onclick=()=>turn(+b.dataset.t));
   wireT();
   el.classList.add('on');
+  // your call: the camera eases down to ring level while you decide
+  if(ST.r3d && R3D){ try{ R3D.setCamera('low'); }catch(_){} }
   // on a phone the pad sits under the ring: make sure the whole of it is on screen
   try{ const r=el.getBoundingClientRect(); if(r.bottom>innerHeight-4) window.scrollBy({top:r.bottom-innerHeight+10,behavior:'smooth'}); }catch(_){}
   return new Promise(res=>{
     const CLK=diff().clock; let done=false, left=timingOff()?Infinity:CLK, last=performance.now(), raf=0;
     const finish=(fam)=>{ if(done) return; done=true; cancelAnimationFrame(raf); off();
       el.classList.remove('on'); el.innerHTML='';
+      if(ST.r3d && R3D){ try{ R3D.setCamera('match'); }catch(_){} }
       if(!fam){ res(null); return; }
       res({fam, mv: fam==='fin'?fin : fam==='taunt'?null : opts[fam]}); };
     const can=f=>{ const b=el.querySelector(`.cmd[data-c="${f}"]`); return b && !b.disabled; };
