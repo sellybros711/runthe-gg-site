@@ -265,8 +265,8 @@
       "sha": "b27b3aadb119d9a6"
     },
     "/arcade/funnel.js": {
-      "v": "16",
-      "sha": "bfd68c5dc01b6f02"
+      "v": "17",
+      "sha": "2c243eaa0d85312d"
     },
     "/arcade/share.js": {
       "v": "11",
@@ -533,8 +533,8 @@
       "sha": "b27b3aadb119d9a6"
     },
     "/arcade/funnel.js": {
-      "v": "16",
-      "sha": "bfd68c5dc01b6f02"
+      "v": "17",
+      "sha": "2c243eaa0d85312d"
     },
     "/arcade/share.js": {
       "v": "11",
@@ -739,8 +739,8 @@
       "sha": "3e7450ed565916c6"
     },
     "/arcade/funnel.js": {
-      "v": "16",
-      "sha": "bfd68c5dc01b6f02"
+      "v": "17",
+      "sha": "2c243eaa0d85312d"
     },
     "/arcade/share.js": {
       "v": "11",
@@ -824,6 +824,10 @@
       "v": "11",
       "sha": "04421b4e0617da3d"
     },
+    "/arcade/flags.js": {
+      "v": "11",
+      "sha": "03d8031903bed591"
+    },
     "../match/entities.js": {
       "v": "12",
       "sha": "82fef46c71162b85"
@@ -860,10 +864,6 @@
       "v": "9",
       "sha": "1b448144ed18e5b8"
     },
-    "/arcade/flags.js": {
-      "v": "11",
-      "sha": "03d8031903bed591"
-    },
     "/arcade/fame.js": {
       "v": "2",
       "sha": "8eb403844838a3f1"
@@ -893,8 +893,8 @@
       "sha": "b27b3aadb119d9a6"
     },
     "/arcade/funnel.js": {
-      "v": "16",
-      "sha": "bfd68c5dc01b6f02"
+      "v": "17",
+      "sha": "2c243eaa0d85312d"
     },
     "/arcade/share.js": {
       "v": "11",
@@ -1087,8 +1087,8 @@
       "sha": "b27b3aadb119d9a6"
     },
     "/arcade/funnel.js": {
-      "v": "16",
-      "sha": "bfd68c5dc01b6f02"
+      "v": "17",
+      "sha": "2c243eaa0d85312d"
     },
     "/arcade/share.js": {
       "v": "11",
@@ -1567,8 +1567,8 @@
       "sha": "b27b3aadb119d9a6"
     },
     "/arcade/funnel.js": {
-      "v": "16",
-      "sha": "bfd68c5dc01b6f02"
+      "v": "17",
+      "sha": "2c243eaa0d85312d"
     },
     "/arcade/share.js": {
       "v": "11",
@@ -1745,8 +1745,8 @@
       "sha": "1c87e5ebe059d078"
     },
     "/arcade/funnel.js": {
-      "v": "16",
-      "sha": "bfd68c5dc01b6f02"
+      "v": "17",
+      "sha": "2c243eaa0d85312d"
     },
     "/arcade/share.js": {
       "v": "11",
@@ -1931,8 +1931,8 @@
       "sha": "1c87e5ebe059d078"
     },
     "/arcade/funnel.js": {
-      "v": "16",
-      "sha": "bfd68c5dc01b6f02"
+      "v": "17",
+      "sha": "2c243eaa0d85312d"
     },
     "/arcade/share.js": {
       "v": "11",
@@ -2141,8 +2141,8 @@
       "sha": "3e7450ed565916c6"
     },
     "/arcade/funnel.js": {
-      "v": "16",
-      "sha": "bfd68c5dc01b6f02"
+      "v": "17",
+      "sha": "2c243eaa0d85312d"
     },
     "/arcade/share.js": {
       "v": "11",
@@ -2291,8 +2291,8 @@
       "sha": "b27b3aadb119d9a6"
     },
     "/arcade/funnel.js": {
-      "v": "16",
-      "sha": "bfd68c5dc01b6f02"
+      "v": "17",
+      "sha": "2c243eaa0d85312d"
     },
     "/arcade/share.js": {
       "v": "11",
@@ -2425,8 +2425,8 @@
       "sha": "1c87e5ebe059d078"
     },
     "/arcade/funnel.js": {
-      "v": "16",
-      "sha": "bfd68c5dc01b6f02"
+      "v": "17",
+      "sha": "2c243eaa0d85312d"
     },
     "/arcade/share.js": {
       "v": "11",
