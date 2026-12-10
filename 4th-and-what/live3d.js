@@ -711,6 +711,46 @@ function push(canvas, o) {
   };
 }
 
+/* ---------- the lineup, on the drill's Call it (the owner, 2026-12-10: "yes", to Call it drawing the
+   defense in 3D like the Two-Minute Drill mockup) ----------
+   One still picture of the snap's first frame, which is the look (the engine lines the defense up to
+   show its shell; the call and the blitz only show after the snap). Its own world, so the stadium the
+   snap plays in is untouched. o.offense false hides the offense, as the flat field does until a card
+   is picked. The camera is high and steep over the line, aimed LINE.ahead yards past the ball, and far
+   enough back for at least LINE.across yards of width and LINE.deep yards from front to back, so both
+   lines and the deep men are in the picture on a phone and on a wide screen. */
+const LINE = { across: 34, deep: 26, tilt: 70 * Math.PI / 180, ahead: 4 };
+function lineup(canvas, res, o) {
+  o = o || {};
+  const W = build('call');
+  let v = views.get(canvas);
+  if (!v) {
+    const r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+    r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+    v = { r, cam: new THREE.PerspectiveCamera(50, 1, 0.5, 500) }; views.set(canvas, v);
+  }
+  const w = canvas.clientWidth || 360, h = canvas.clientHeight || 300;
+  v.r.setPixelRatio(LITE ? 1 : Math.min(2, window.devicePixelRatio || 1)); v.r.setSize(w, h, false);
+  v.cam.aspect = w / h; v.cam.updateProjectionMatrix();
+  const f0 = res.frames[0], used = {};
+  W.los.position.z = wz(res.Y0); W.gain.visible = res.marker < 100; W.gain.position.z = wz(res.marker); W.gain.material.color.set('#ffd628');
+  W.confetti.visible = false;
+  res.ids.forEach((e, j) => {
+    const m = W.men[j]; if (!m) return;
+    m.G.visible = e.side !== 'O' || o.offense !== false;
+    setNumber(m, numberOf(e, j, used), e.side === 'O' ? 'O' : 'D'); m.G.scale.setScalar((e.big ? 1.1 : 1) * BIG);
+    m.G.position.set(wx(f0.p[j][0]), 0, wz(f0.p[j][1])); m.G.rotation.y = e.side === 'O' ? 0 : Math.PI;
+    applyPose(m, POSE[e.role === 'ol' || e.role === 'dl' ? 'stance3' : e.id === 'QB' ? 'qb' : 'stance'](0, 1, 0, 0), 1);
+  });
+  for (let i = res.ids.length; i < W.men.length; i++) W.men[i].G.visible = false;
+  W.ball.visible = o.offense !== false; W.ball.position.set(wx(res.BX), 0.15, wz(res.Y0 - 0.25)); W.ball.rotation.set(0, 0, 0); W.ballShadow.visible = false;
+  const half = Math.tan(v.cam.fov * Math.PI / 360);
+  const D = Math.min(140, Math.max(20, LINE.across / (2 * half * v.cam.aspect), LINE.deep * Math.sin(LINE.tilt) / (2 * half)));
+  const cx = aimX(res.BX), cy = res.Y0 + LINE.ahead;
+  v.cam.position.set(wx(cx), D * Math.sin(LINE.tilt), wz(cy - D * Math.cos(LINE.tilt))); v.cam.lookAt(wx(cx), 0, wz(cy));
+  v.r.render(W.S, v.cam);
+}
+
 /* build the stadium ahead of time, while Call it is up */
 function prepare() { try { build(); } catch (e) {} }
 
@@ -735,4 +775,4 @@ function sheet(canvas, names) {
   return list;
 }
 
-window.FAW_LIVE3D = { ok, show, prepare, sheet, push };
+window.FAW_LIVE3D = { ok, show, prepare, sheet, push, lineup };

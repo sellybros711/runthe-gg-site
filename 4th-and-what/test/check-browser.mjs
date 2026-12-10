@@ -424,6 +424,9 @@ async function run(name, viewport, scale) {
   const dv1 = await page.evaluate(() => ({ seed: window.FAW_CALLS.seed(), d: window.FAW_DRIVE.drive(), sit: window.FAW_APP.SC.down + ' ' + window.FAW_APP.SC.distance + ' ' + window.FAW_APP.SC.ballOn }));
   ok(await page.isVisible('#cCards') && await page.isVisible('#drvClock') && dv1.seed === dv1.d.seed && dv1.sit === '1 10 75', 'Start the drive: Call it at 1st and 10 on your own 25, the drive\'s seed on the field');
   await shot('dr-call');
+  /* the drill's Call it draws the look in 3D (the owner, 2026-12-10), at a fixed size; the flat field without WebGL */
+  const dvl = await page.evaluate(() => { const c3 = document.getElementById('cField3d'), c = document.getElementById('cField'); return { gl: !!(window.FAW_LIVE3D && window.FAW_LIVE3D.ok()), c3: !c3.hidden, c: !c.hidden, h: c3.clientHeight }; });
+  ok(dvl.gl ? dvl.c3 && !dvl.c && dvl.h > 150 : !dvl.c3 && dvl.c, "the drill's Call it: " + (dvl.gl ? 'the look in 3D, ' + dvl.h + 'px tall' : 'the flat field (no WebGL)'));
   const driveSnap = async () => {
     const k = await page.evaluate(() => { const h = window.FAW_CALLS.hand(), d = window.FAW_DRIVE.drive(); return Math.min(d.distance, d.ballOn) <= 2 ? 1 : 2; });
     await page.click('#cCards .ccard:nth-child(' + k + ')'); await page.click('#cSnap');
