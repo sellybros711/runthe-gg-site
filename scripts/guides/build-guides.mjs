@@ -7,12 +7,13 @@
  * numbers, and well away from any game control, which also makes them the safest place on the
  * site for a display ad. The owner's rules (2026-10-24, the Ads Agent's chat):
  *
- *   - Reached from the home page footer only. No game screen, menu or play area links here.
+ *   - Reached from the home page footer, and (the owner's call, 2026-12-10) from the How to
+ *     play page of the guide's own game. No game screen, menu or play area links here.
  *   - Written by the Marketing Agent, fact checked by each game's agent, approved by the owner
  *     one draft at a time. This script only lays them out.
  *
  * HOW. Each approved draft is a markdown file in guides/src/<slug>.md with front matter (slug,
- * title, description, game, play_url). This turns it into guides/<slug>.html in the look of
+ * title, description, game, play_url, published, and updated once the text changes). This turns it into guides/<slug>.html in the look of
  * about.html, and writes guides/index.html listing every guide. The markdown it reads is a
  * small subset on purpose: ## headings, paragraphs, - and 1. lists, | tables, **bold** and [text](url). Anything
  * else is an error, so a draft never ships with stray syntax showing.
@@ -62,9 +63,15 @@ export function parse(file) {
     const kv = line.match(/^(\w+):\s*(.*)$/);
     if (kv) meta[kv[1]] = kv[2].trim().replace(/^"(.*)"$/, '$1');
   }
-  for (const k of ['slug', 'title', 'description', 'game', 'play_url']) {
+  for (const k of ['slug', 'title', 'description', 'game', 'play_url', 'published']) {
     if (!meta[k]) throw new Error(`${file}: front matter has no ${k}`);
   }
+  /* The dates go in the page's Article data. They are written by hand, never read from git:
+     the check compares every page byte for byte with this build, and CI's clone is shallow. */
+  for (const k of ['published', 'updated']) {
+    if (meta[k] && !/^\d{4}-\d{2}-\d{2}$/.test(meta[k])) throw new Error(`${file}: ${k} must be YYYY-MM-DD`);
+  }
+  if (meta.updated && meta.updated < meta.published) throw new Error(`${file}: updated is before published`);
   if (!GAME_NAME[meta.game]) throw new Error(`${file}: unknown game "${meta.game}"`);
   if (path.basename(file, '.md') !== meta.slug) throw new Error(`${file}: the file name must be the slug`);
   /* The draft's "## Numbers" table is for the people checking it. It is not published: the
@@ -170,7 +177,23 @@ const AD_INIT = `  <script>
 
 /* The head, the consent defaults (Europe first, then everywhere) before the ad tag, and the
    footer are about.html's, so check-adsense reads a guide the way it reads every other page. */
-function page({ title, description, url, h1, sub, main, cta }) {
+/* A guide's Article data. The author and publisher are Run The Games, never a person: the
+   guides are written by the Marketing Agent and checked by each game's agent. "<" is escaped so
+   no title can close the script tag. */
+function articleLd(meta, url) {
+  const org = { '@type': 'Organization', name: 'Run The Games', url: `${SITE}/` };
+  const ld = {
+    '@context': 'https://schema.org', '@type': 'Article',
+    headline: meta.title, description: meta.description,
+    datePublished: meta.published, dateModified: meta.updated || meta.published,
+    author: org, publisher: { ...org, logo: { '@type': 'ImageObject', url: `${SITE}/assets/runthegames-icon_180.png` } },
+    image: `${SITE}/assets/runthegames-og_1200x630.png`,
+    mainEntityOfPage: url, about: { '@type': 'VideoGame', name: GAME_NAME[meta.game], url: SITE + meta.play_url },
+  };
+  return `  <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>\n`;
+}
+
+function page({ title, description, url, h1, sub, main, cta, ld = '' }) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -186,7 +209,7 @@ function page({ title, description, url, h1, sub, main, cta }) {
   <meta property="og:description" content="${esc(description)}">
   <meta property="og:image" content="https://runthe.gg/assets/runthegames-og_1200x630.png?v=4">
   <meta name="theme-color" content="#06182e">
-  <link rel="icon" href="/assets/runthegames-icon_48.png?v=5" sizes="any">
+${ld}  <link rel="icon" href="/assets/runthegames-icon_48.png?v=5" sizes="any">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/runthegames-icon_180.png?v=5">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -309,6 +332,7 @@ export function build() {
       sub: `A guide to ${esc(GAME_NAME[meta.game])}`,
       main: withAds(bodyHtml(body, where)),
       cta: `<a class="cta" href="${meta.play_url}">Play ${esc(GAME_NAME[meta.game])}</a>`,
+      ld: articleLd(meta, `${SITE}/guides/${meta.slug}`),
     });
   }
   const byGame = GAME_ORDER.map((g) => [g, guides.filter((x) => x.meta.game === g)]).filter(([, l]) => l.length);
