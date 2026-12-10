@@ -1936,6 +1936,89 @@ export function padAt(S, ctx) {
 
 /* THE GOAL LINE: what to do next, in one short sentence, and where.
  * The page shows the text; the bot does the act. Nothing else guides a new player. */
+/* THE NEXT STEP (the owner, 2026-12-10: "make sure all of the upgrades and things you can do are organized and easy to
+   understand very quickly"; the auto-play showed the goal line going quiet after Chapter 2 with cash piling up). One thing
+   to do next, in order: what the next chapter asks for that money buys (its builds, seats, staff, TVs), then the nights
+   and cheers it asks for, then a level with spare cash. `text` is the goal line. `act` is what the auto-player does with
+   it, and `tab` is where a player finds it in Decorate. `afford` is false while it is being saved for. */
+export function chapNow(S) { const c = S.chap, r = S.result; return r ? { ...c, cheers: c.cheers + r.cheers + (S.cheerBonus || 0), nights: c.nights + 1 } : c; }
+/* a free spot for a floor piece: one with an aisle around it first, then any */
+function freeSpot(cfg, map, L, id) {
+  for (const gap of [3, 2, 1]) for (const g of map.grid) {
+    if (!!g.patio !== !!cfg.items[id].patio) continue;
+    for (let gx = g.gx0; gx < g.gx1; gx += gap) for (let gy = g.gy0 + 1; gy < g.gy1; gy += gap) if (!canPlace(map, L, cfg, id, gx, gy, 0)) return { gx, gy };
+  }
+  return null;
+}
+export function nextStep(S, cfg) {
+  const L = S.layout, cash = cashNow(S), chap = chapNow(S), nx = nextChapter(cfg, chap), u = nx.unlock;
+  const info = unlockInfo(cfg, S.no, S.built, S.hires, L, S.chapter, chap, S.flags), map = buildMap(L);
+  const what = nx.season ? nx.name : 'Chapter ' + nx.n, pre = 'Next for ' + what + ': ';
+  /* `line` is the step alone, for a card that already says "do this next" */
+  const tail = (o) => (o.cost != null && cash < o.cost ? ' You have $' + cash + '.' : o.where ? ' ' + o.where : '');
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  const out = (o) => ({ ...o, afford: o.cost == null || cash >= o.cost, text: (o.lead || '') + o.text + tail(o), line: cap(o.text) + tail(o) });
+  /* the stools the pub did not come with: cheap, and the first way to seat more */
+  const stool = ['stool5', 'stool6', 'barExt'].find(id => !L[id]);
+  const stoolStep = (lead) => { const e = cfg.expand[stool]; return out({ kind: 'expand', act: 'expand', id: stool, tab: 'room', cost: e.cost, key: 'expand:' + stool, lead, text: (stool === 'barExt' ? 'a longer bar' : 'a ' + e.name.toLowerCase()) + ', $' + e.cost + '.', where: 'Decorate, then Room.' }); };
+  if (stool && stool !== 'barExt' && cash >= cfg.expand[stool].cost) return stoolStep('Next: ');
+  /* a pad that can be paid for now: the next thing to pour or play, in the order they open */
+  for (const id of upgradeList(cfg)) {
+    const b = cfg.economy.upgrades[id];
+    if (S.built[id] || b.pick || cash < b.cost || (b.chapter || 1) > S.chapter) continue;
+    if (b.unlock && needsOf(cfg, b.unlock, info).some(n => !n.ok)) continue;
+    return out({ kind: 'build', act: 'pad', id, cost: b.cost, key: 'pad:' + id, lead: 'Next: ', text: 'the ' + b.name.toLowerCase() + ', $' + b.cost + '.', where: 'Walk to its pad.' });
+  }
+  /* what the chapter asks for that is built */
+  for (const id of (u.builds || []).concat(u.built ? [u.built] : [])) {
+    if (S.built[id]) continue;
+    const b = cfg.economy.upgrades[id];
+    return out({ kind: 'build', act: 'pad', id, cost: b.cost, key: 'pad:' + id, lead: pre, text: 'the ' + b.name.toLowerCase() + ', $' + b.cost + '.', where: 'Walk to its pad.' });
+  }
+  /* seats: a stool while there is one to add, then a four-top where one fits, then a bigger floor */
+  const seat = (lead) => {
+    if (stool && stool !== 'barExt') return stoolStep(lead);
+    for (const id of ['table4', 'table2']) {
+      const at = itemUnlocked(S, cfg, id) && freeSpot(cfg, map, L, id);
+      if (at) { const d = cfg.items[id]; return out({ kind: 'seat', act: 'place', id, gx: at.gx, gy: at.gy, tab: 'seats', cost: d.cost, key: 'place:' + id + ':' + at.gx + ',' + at.gy, lead, text: 'a ' + d.name.toLowerCase() + ', $' + d.cost + '.', where: 'Decorate, then Seats.' }); }
+    }
+    const room = ['wide', 'wide2'].find(id => !L[id] && (!cfg.expand[id].needs || L[cfg.expand[id].needs]));
+    if (room) { const e = cfg.expand[room]; return out({ kind: 'expand', act: 'expand', id: room, tab: 'room', cost: e.cost, key: 'expand:' + room, lead, text: 'more floor for tables, $' + e.cost + '.', where: 'Decorate, then Room.' }); }
+    return stool ? stoolStep(lead) : null;
+  };
+  /* staff before more seats: a room one person cannot serve loses its stars (the auto-play, 2026-12-10) */
+  const role = Object.keys(cfg.hires).find(r => canHire(S, cfg, r));
+  if (!role && u.seats && info.seats < u.seats) { const st = seat(pre); if (st) return st; }
+  if (u.hires && info.hires < u.hires) {
+    if (role) {
+      const h = cfg.hires[role], ad = Object.keys(cfg.recruit.ads)[0], list = S.applicants && S.applicants.role === role ? S.applicants.list : null;
+      /* an ad first, then the cheapest of who applied */
+      let pick = -1; if (list) list.forEach((w, i) => { if (pick < 0 || w.fee < list[pick].fee) pick = i; });
+      const cost = pick >= 0 ? list[pick].fee : cfg.recruit.ads[ad].cost + h.cost;
+      return out({ kind: 'hire', act: 'hire', id: role, ad, pick, tab: 'staff', cost, key: 'hire:' + role + ':' + (pick >= 0 ? 'pick' : 'ad'), lead: pre, text: 'hire a ' + h.name.toLowerCase() + '.', where: 'Decorate, then Staff.' });
+    }
+    /* nobody can be hired yet: the first hire waits on tables */
+    const st = seat(pre + 'staff need tables first. Add '); if (st) return st;
+  }
+  if (u.seats && info.seats < u.seats) { const st = seat(pre); if (st) return st; }
+  if (u.tvs && info.tvs < u.tvs) {
+    const slot = map.wallSlots.find(w => !canHang(map, L, cfg, 'tvwall', w.wall, w.at)), d = cfg.items.tvwall;
+    if (slot && itemUnlocked(S, cfg, 'tvwall')) return out({ kind: 'tv', act: 'hang', id: 'tvwall', wall: slot.wall, at: slot.at, tab: 'wall', cost: d.cost, key: 'hang:tvwall:' + slot.wall + slot.at, lead: pre, text: 'a ' + d.name.toLowerCase() + ', $' + d.cost + '.', where: 'Decorate, then Walls.' });
+  }
+  /* nothing left to buy for it: the nights and the cheers */
+  const nights = Math.max(0, u.nightsIn - chap.nights), cheers = Math.max(0, u.cheers - chap.cheers);
+  const plural = (n, w) => n + ' more ' + w + (n === 1 ? '' : 's');
+  const play = nights || cheers ? what + ' needs ' + [nights ? plural(nights, 'night') : '', cheers ? plural(cheers, 'cheer') : ''].filter(Boolean).join(' and ') + '.' : what + ' opens tomorrow.';
+  /* spare cash: the cheapest level that can be bought */
+  let lv = null;
+  for (const id in cfg.upgrade.pieces) {
+    if (levelBlock(cfg, L, S.built, S.chapter, id)) continue;
+    const c = levelCost(cfg, id, pieceLevel(L, id));
+    if (c <= cash && (!lv || c < lv.cost)) lv = { id, cost: c };
+  }
+  if (lv) return out({ kind: 'level', act: 'level', id: lv.id, cost: lv.cost, key: 'level:' + lv.id + ':' + pieceLevel(L, lv.id), text: 'Spare cash: ' + cfg.upgrade.pieces[lv.id].name.toLowerCase() + ' to level ' + (pieceLevel(L, lv.id) + 1) + ', $' + lv.cost + '.', where: 'Tap its star.' });
+  return out({ kind: 'play', act: 'end', key: 'end', text: play });
+}
 export function goalOf(S, ctx) {
   const cfg = ctx.cfg, P = S.player, map = ctx.map;
   const st = id => ({ act: 'use', k: 'st', id, key: 'st:' + id });
@@ -1948,21 +2031,14 @@ export function goalOf(S, ctx) {
   if (S.phase === 'after') {
     const cash = cashNow(S);
     if (S.card && S.picked === null) return { text: cfg.story.cast[cfg.story.cards[S.card].who].name + ' needs an answer.', act: 'pick', i: 0, key: 'pick' };
-    for (const id of upgradeList(cfg)) {
-      const u = cfg.economy.upgrades[id];
-      if (S.built[id] || u.pick || cash < u.cost || (u.chapter || 1) > S.chapter) continue;
-      const pad = map.pads[id];
-      const here = dist(P.x, P.y, pad.x, pad.y) < 0.9;
-      return { text: here ? 'Buy the ' + u.name.toLowerCase() + ' for $' + u.cost + '.' : 'Walk to the ' + u.name.toLowerCase() + ' pad. You can afford it.', act: here ? 'buy' : 'use', k: 'pad', id, key: 'pad:' + id };
+    /* the one next step (nextStep): a pad is walked to and bought, the rest is bought when it can be paid for and
+       saved for when it cannot */
+    const st = nextStep(S, cfg);
+    if (st.act === 'pad' && st.afford) {
+      const u = cfg.economy.upgrades[st.id], pad = map.pads[st.id], here = dist(P.x, P.y, pad.x, pad.y) < 0.9;
+      return { text: here ? 'Buy the ' + u.name.toLowerCase() + ' for $' + u.cost + '.' : 'Walk to the ' + u.name.toLowerCase() + ' pad. You can afford it.', act: here ? 'buy' : 'use', k: 'pad', id: st.id, key: 'pad:' + st.id };
     }
-    /* the stools the pub did not come with: cheap, and the first way to seat more */
-    for (const id of ['stool5', 'stool6']) {
-      const e = cfg.expand[id];
-      if (S.layout[id]) continue;
-      if (cash >= e.cost) return { text: 'Add a stool for $' + e.cost + '. Decorate, then Room.', act: 'expand', id, key: 'expand:' + id };
-      break;
-    }
-    return { text: 'Decorate, or open tomorrow.', act: 'end', key: 'end' };
+    return st.afford && st.act !== 'pad' ? st : { text: st.text, act: 'end', key: 'end' };
   }
   if (P.at) {
     const d = cfg.drinks[map.stations[P.at].drink];
