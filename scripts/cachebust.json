@@ -248,6 +248,10 @@
       "v": "2",
       "sha": "740f5593021aa885"
     },
+    "/arcade/gameover.js": {
+      "v": "1",
+      "sha": "2188db997e1870fa"
+    },
     "/arcade/funnel.js": {
       "v": "16",
       "sha": "bfd68c5dc01b6f02"
@@ -512,6 +516,10 @@
       "v": "2",
       "sha": "740f5593021aa885"
     },
+    "/arcade/gameover.js": {
+      "v": "1",
+      "sha": "2188db997e1870fa"
+    },
     "/arcade/funnel.js": {
       "v": "16",
       "sha": "bfd68c5dc01b6f02"
@@ -730,6 +738,10 @@
       "v": "2",
       "sha": "740f5593021aa885"
     },
+    "/arcade/gameover.js": {
+      "v": "1",
+      "sha": "2188db997e1870fa"
+    },
     "/arcade/resultart.js": {
       "v": "5",
       "sha": "fa77f8f371a1d7b5"
@@ -863,6 +875,10 @@
     "/arcade/result.js": {
       "v": "2",
       "sha": "740f5593021aa885"
+    },
+    "/arcade/gameover.js": {
+      "v": "1",
+      "sha": "2188db997e1870fa"
     },
     "/arcade/funnel.js": {
       "v": "16",
@@ -1053,6 +1069,10 @@
     "/arcade/result.js": {
       "v": "2",
       "sha": "740f5593021aa885"
+    },
+    "/arcade/gameover.js": {
+      "v": "1",
+      "sha": "2188db997e1870fa"
     },
     "/arcade/funnel.js": {
       "v": "16",
@@ -1296,6 +1316,10 @@
       "v": "2",
       "sha": "740f5593021aa885"
     },
+    "/arcade/gameover.js": {
+      "v": "1",
+      "sha": "2188db997e1870fa"
+    },
     "/arcade/resultart.js": {
       "v": "5",
       "sha": "fa77f8f371a1d7b5"
@@ -1522,6 +1546,10 @@
       "v": "2",
       "sha": "740f5593021aa885"
     },
+    "/arcade/gameover.js": {
+      "v": "1",
+      "sha": "2188db997e1870fa"
+    },
     "/arcade/funnel.js": {
       "v": "16",
       "sha": "bfd68c5dc01b6f02"
@@ -1712,6 +1740,10 @@
       "v": "2",
       "sha": "740f5593021aa885"
     },
+    "/arcade/gameover.js": {
+      "v": "1",
+      "sha": "2188db997e1870fa"
+    },
     "/arcade/resultart.js": {
       "v": "5",
       "sha": "fa77f8f371a1d7b5"
@@ -1893,6 +1925,10 @@
     "/arcade/result.js": {
       "v": "2",
       "sha": "740f5593021aa885"
+    },
+    "/arcade/gameover.js": {
+      "v": "1",
+      "sha": "2188db997e1870fa"
     },
     "/arcade/resultart.js": {
       "v": "5",
@@ -2100,6 +2136,10 @@
       "v": "2",
       "sha": "740f5593021aa885"
     },
+    "/arcade/gameover.js": {
+      "v": "1",
+      "sha": "2188db997e1870fa"
+    },
     "/arcade/resultart.js": {
       "v": "5",
       "sha": "fa77f8f371a1d7b5"
@@ -2229,6 +2269,10 @@
     "/arcade/result.js": {
       "v": "2",
       "sha": "740f5593021aa885"
+    },
+    "/arcade/gameover.js": {
+      "v": "1",
+      "sha": "2188db997e1870fa"
     },
     "/arcade/funnel.js": {
       "v": "16",
@@ -2375,6 +2419,10 @@
     "/arcade/result.js": {
       "v": "2",
       "sha": "740f5593021aa885"
+    },
+    "/arcade/gameover.js": {
+      "v": "1",
+      "sha": "2188db997e1870fa"
     },
     "/arcade/resultart.js": {
       "v": "5",
