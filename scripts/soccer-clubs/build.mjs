@@ -172,15 +172,36 @@ for (const [id, f] of Object.entries(RAW.people)) {
   });
 }
 
-// One World Cup row, one man. A one-word name ("Sergio", "Raul") can match several Wikidata men of
-// that nation and birth year; a row two men claim belongs to neither, and they fall to the rule.
+// One World Cup row, one man. A common or one-word name ("David Silva", "Kaka", "Raul") can match
+// several Wikidata men of that birth year: the star and a namesake nobody has heard of. The row goes
+// to the one with a spell at the row's club, else the one whose nation is the row's country when
+// only one is, else to the one Wikipedia knows
+// far better (twice the articles of the next). A real toss-up belongs to neither, and they fall
+// to the rule. (Dropping every shared row cost Kaka, Raul, Lucio and David Silva their World Cups.)
 const claims = {};
 for (const p of players) for (const w of p.wc_ids) (claims[w] ||= []).push(p);
+const WC_BY_ID = new Map(WC.map((r) => [r.player_id, r]));
+const rowOwner = {};
+const tossUps = [];
+for (const [w, ps] of Object.entries(claims)) {
+  if (ps.length === 1) { rowOwner[w] = ps[0]; continue; }
+  const row = WC_BY_ID.get(w);
+  // the World Cup row names his club at that tournament: the one man with a spell there is him
+  const atClub = row.club_id ? ps.filter((p) => p.spells.some((s) => s.club_id === row.club_id)) : [];
+  if (atClub.length === 1) { rowOwner[w] = atClub[0]; continue; }
+  const sameNation = ps.filter((p) => p.nation === row.country);
+  if (sameNation.length === 1) { rowOwner[w] = sameNation[0]; continue; }
+  const pool = sameNation.length ? sameNation : ps;
+  const byFame = [...pool].sort((a, b) => b.links - a.links);
+  if (byFame[0].links >= 2 * Math.max(1, byFame[1].links)) rowOwner[w] = byFame[0];
+  else tossUps.push(`${w}: ${byFame.map((p) => `${p.name} ${p.born} ${p.nation} (${p.links})`).join(" / ")}`);
+}
 for (const p of players) {
-  if (!p.wc_ids.some((w) => claims[w].length > 1)) continue;
-  p.wc_ids = p.wc_ids.filter((w) => claims[w].length === 1);
-  if (!p.wc_ids.length) { p.rated = 'rule'; p.overall = null; p.name = RAW.people[p.id].name; }
-  else p.overall = Math.max(...p.wc_ids.map((w) => WC.find((r) => r.player_id === w).wc_overall));
+  const mine = p.wc_ids.filter((w) => rowOwner[w] === p);
+  if (mine.length === p.wc_ids.length) continue;
+  p.wc_ids = mine;
+  if (!mine.length) { p.rated = 'rule'; p.overall = null; p.name = RAW.people[p.id].name; }
+  else p.overall = Math.max(...mine.map((w) => WC_BY_ID.get(w).wc_overall));
 }
 
 // The rule: a man with no World Cup is rated from what Wikidata says of his career, read against
@@ -271,6 +292,8 @@ const wcN = kept.filter((p) => p.rated === 'wc').length;
 console.log(`data/club_players.json: ${Object.keys(clubs).length} clubs, ${kept.length} men (${wcN} rated from the World Cup, ${kept.length - wcN} by the rule)`);
 console.log('left out:', JSON.stringify(dropped));
 console.log('the rule:', pts.join('; '));
+console.log(`World Cup rows two men claim and neither clearly holds: ${tossUps.length}`);
+for (const x of tossUps) console.log('  ' + x);
 console.log(`club decades left out, short of a squad: ${short.length}`);
 for (const x of short) console.log('  ' + x);
 if (Object.keys(unknownNations).length) console.log('nations not mapped:', JSON.stringify(unknownNations));
