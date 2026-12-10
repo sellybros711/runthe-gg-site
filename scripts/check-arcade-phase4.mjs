@@ -194,7 +194,7 @@ const all = { contrast: [], text: [], taps: [], shift: [], motion: [] };
 async function open(pg, theme, phone, reduce, tier) {
   const { ctx, p } = await page(br, base, { tier: tier || 'card', mobile: phone, vp: phone ? { width: 375, height: 740 } : { width: 1280, height: 900 }, time: TIME });
   await ctx.addInitScript((t) => {
-    try { localStorage.setItem('runthegrid_theme', t); } catch (e) {}
+    try { localStorage.setItem('runthegrid_theme', t); localStorage.setItem('arcade_theme', t); } catch (e) {}
     window.__cls = 0;
     try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); } catch (e) {}
   }, theme);

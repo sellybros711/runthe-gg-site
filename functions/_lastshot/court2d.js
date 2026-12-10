@@ -65,7 +65,9 @@ export function readChip(read) {
   if (!read) return null;
   const p = read.options.find(o => o.who === read.pick);
   if (!p) return null;
-  return 'READ: ' + read.pick + (read.pick === read.by ? ' SHOOTS' : ' ' + readWord(p.open));
+  /* the coach's read order (reads.js): say when he went down it (2ND READ: O5 OPEN) */
+  const lead = read.order && read.rank > 1 ? ['', '', '2ND ', '3RD ', '4TH ', '5TH '][read.rank] || '' : '';
+  return lead + 'READ: ' + read.pick + (read.pick === read.by ? ' SHOOTS' : ' ' + readWord(p.open));
 }
 /* The space colours, on the sim's own open thresholds (sim.js shoot). */
 const openCol = d => d >= 6 ? '61,220,132' : d >= 4 ? '255,210,63' : d >= 2 ? '255,140,60' : '255,84,72';

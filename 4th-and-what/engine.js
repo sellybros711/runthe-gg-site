@@ -1,6 +1,7 @@
 /* 4th and What: the play, simulated.
  *
  *   FAW_ENGINE.run(scenario, play, seed, opt) -> result
+ *                opt.call forces the call, opt.shell 'show' or 'disguise' the look
  *   FAW_ENGINE.plans(scenario, play, callKey) -> each defender's job at the snap
  *   FAW_ENGINE.situationName(down, distance, ballOn) -> "3rd and 7 · Own 28"
  *
@@ -66,6 +67,18 @@
   function chance(z) {
     var h = clamp(z / 2, -3, 3), th = h * (27 + h * h) / (27 + 9 * h * h);
     return 0.5 + 0.5 * clamp(th, -1, 1);
+  }
+  /* What the length of a throw costs the catch, in logit units: perTen per ten
+     yards over 12 up to far yards, farPerTen per ten past that, and deep times
+     the square of the yards past deepFrom, over 100. The catch and the QB's
+     value() both read it, so they never disagree. */
+  /* How much of the pressure penalty a throw carries: none before pressureFrom
+     of the pocket's time is gone, then up to all of it when the pocket goes.
+     Before 2026-12-10 every throw carried it from the snap. */
+  function pressed(C, u) { var f = C.pressureFrom || 0; return u <= f ? 0 : (u - f) / (1 - f); }
+  function throwCost(C, d) {
+    var far = C.far != null ? C.far : 1e9, deepBy = Math.max(0, d - C.deepFrom);
+    return C.perTen * (Math.min(d, far) - 12) / 10 + (C.farPerTen || 0) * Math.max(0, d - far) / 10 + C.deep * deepBy * deepBy / 100;
   }
   /* A heading in whole degrees for the picture: 0 is downfield, 90 toward
      the right sideline. Drawing only; no decision reads it. */
@@ -199,9 +212,13 @@
   var FAKE = { two: 'one', one: 'two', zero: 'one' };
   /* The shell shown on this snap. The disguise roll has its own stream off
      the seed, so it never moves the dice the play itself rolls. plans()
-     passes no seed and shows the true shell. */
-  function shownShell(T, coverage, seed) {
+     passes no seed and shows the true shell. A forced look (opt.shell, Head
+     to Head's Show it and Disguise it) skips that roll: it was never on the
+     play's stream, so forcing it moves none of the play's dice. */
+  function shownShell(T, coverage, seed, force) {
     var real = SHELL[coverage], sh = T.shell;
+    if (sh && force === 'show') return real;
+    if (sh && force === 'disguise') return FAKE[real];
     if (!sh || seed == null) return real;
     var r = RNG.mulberry32(((seed >>> 0) ^ 0x5bd1e995) >>> 0)();
     return r < sh.disguise ? FAKE[real] : real;
@@ -227,11 +244,26 @@
     return Dal;
   }
 
+  /* The tuning a 4th down plays: the tuning with its fourth patch laid over it
+     (the owner, 2026-12-10: "yes, tighten 4th down coverage"). Kept per tuning
+     object, so a level or a test's own tuning gets its own. */
+  var FOURTH = [];
+  function fourthOf(T) {
+    for (var i = 0; i < FOURTH.length; i++) if (FOURTH[i][0] === T) return FOURTH[i][1];
+    var o = JSON.parse(JSON.stringify(T));
+    (function deep(x, y) { for (var k in y) { if (y[k] && typeof y[k] === 'object' && !Array.isArray(y[k])) { x[k] = x[k] || {}; deep(x[k], y[k]); } else x[k] = y[k]; } })(o, T.fourth);
+    o.fourth = null;
+    if (FOURTH.length > 8) FOURTH.shift();
+    FOURTH.push([T, o]);
+    return o;
+  }
   function setup(scenario, play, opt, rnd, seed) {
     /* the level (High School, College, the NFL) sets the tuning and the player types */
     var LV = CFG.level ? CFG.level(scenario.level) : null;
     var T = opt.tuning || (LV ? LV.tuning : CFG.TUNING), A = LV ? LV.archetypes : CFG.ARCHETYPES;
     var S = situation(scenario);
+    /* 4th down covers tighter (the owner, 2026-12-10): the tuning's fourth patch */
+    if (S.down === 4 && T.fourth) T = fourthOf(T);
     var distance = S.distance, Y0 = S.Y0, BX = scenario.ballX != null ? scenario.ballX : FIELD_W / 2;
     var marker = Math.min(100, Y0 + distance);
     var setDef = FM.BY_ID[play.formation] || FM.SETS[0];
@@ -259,7 +291,7 @@
     var call = rollCall(T, distance, function (cov) {
       /* the defense lines up to show its coverage (a forced call shows its own) */
       var real = opt.call && CALLS[opt.call] ? CALLS[opt.call].coverage : cov;
-      shell = shownShell(T, real, seed);
+      shell = shownShell(T, real, seed, opt.shell);
       alignShell(T, Dal, Oal, shell, real, distance);
       /* the look is what stands there: a short yardage defense has one safety,
          and alignShell puts him in the middle, so a two deep shell shows one
@@ -484,8 +516,9 @@
         : [[-15, 16, 1, ['cb']], [0, 18, 1, ['s']], [15, 16, 1, ['cb']], [-12, 8, 0, null], [12, 8, 0, null], [-5, 10, 0, null], [5, 10, 0, null]];
       /* a fire zone, three under: two seam-curl-flat players and one hook in the middle */
       if (call.coverage === 'cover3' && coverers.length <= 6) L = L.slice(0, 3).concat(T.zone.fire);
+      /* on 4th down a deep landmark sinks zone.deepSink a yard to go past 7: 4th and long plays the sticks deep too */
       L.forEach(function (z) {
-        var pt = landmark(z[0], z[2] ? z[1] : under(z[1])), d = takeNearest(coverers, pt, z[3]);
+        var pt = landmark(z[0], z[2] ? z[1] + (S.down === 4 ? (T.zone.deepSink || 0) * Math.max(0, distance - 7) : 0) : under(z[1])), d = takeNearest(coverers, pt, z[3]);
         if (d) { d.plan = 'zone'; d.mark = pt; d.deep = !!z[2]; d.width = call.coverage === 'cover2' ? 13.5 : 9; }
       });
       coverers.forEach(function (d) { if (d.plan === 'stand') { d.plan = 'zone'; d.mark = landmark(0, under(6)); } });
@@ -519,9 +552,11 @@
      snap, and the shell it shows. Exactly what run() starts from with the
      same seed, and nothing it decides after: not the call, not the blitz.
      The shell depends only on the seed and the situation, so it is the
-     same whichever play is called; the men line up over that play's set. */
-  function look(scenario, play, seed) {
-    var ctx = setup(scenario, play, {}, RNG.mulberry32(seed >>> 0), seed >>> 0);
+     same whichever play is called; the men line up over that play's set.
+     opt.call and opt.shell force the look the way run() forces them (Head to
+     Head shows the look of a call it never names). */
+  function look(scenario, play, seed, opt) {
+    var ctx = setup(scenario, play, opt ? { call: opt.call, shell: opt.shell } : {}, RNG.mulberry32(seed >>> 0), seed >>> 0);
     var r2 = function (v) { return Math.round(v * 100) / 100; };
     return { shell: ctx.shell, box: ctx.box,
       defense: ctx.defense.map(function (d) { return { id: d.id, role: d.role, at: [r2(d.ax != null ? d.ax - ctx.BX : d.x - ctx.BX), r2((d.ay != null ? d.ay : d.y) - ctx.Y0)] }; }) };
@@ -728,9 +763,9 @@
     function value(e) {
       var sep = openBy(e), p = e, tf = 0;
       for (var it = 0; it < 2; it++) { var d1 = len(p.x - QB.x, p.y - QB.y); tf = d1 / QB.arch.arm + T.ball.loft * d1 * d1; p = along(e, tf); }
-      var d2 = len(p.x - QB.x, p.y - QB.y), deepBy = Math.max(0, d2 - T.catch.deepFrom);
-      var z = T.catch.base + T.catch.perSep * (Math.min(sep, T.catch.sepCap) - 2) - T.catch.perTen * (d2 - 12) / 10 - T.catch.deep * deepBy * deepBy / 100
-        - T.catch.pressure * (pressure || 0) - (sep < 1 ? T.catch.tight : 0) + (e.arch.hands || 0) + (QB.arch.accuracy || 0);
+      var d2 = len(p.x - QB.x, p.y - QB.y);
+      var z = T.catch.base + T.catch.perSep * (Math.min(sep, T.catch.sepCap) - 2) - throwCost(T.catch, d2)
+        - T.catch.pressure * pressed(T.catch, pressure || 0) - (sep < 1 ? T.catch.tight : 0) + (e.arch.hands || 0) + (QB.arch.accuracy || 0);
       return chance(z) * (p.y >= marker ? 1 : Math.max(0, 1 - (marker - p.y) / T.read.yac));
     }
     /* the best of the options right now; the earlier look wins a near tie */
@@ -877,9 +912,8 @@
       /* -- the catch -- */
       if (ball.air && t >= ball.air.t1 && !caught) {
         var r = thrownTo, sep = contested(r, ball.air.from), I = ball.air;
-        var deepBy = Math.max(0, I.dist - T.catch.deepFrom);
-        var z = T.catch.base + T.catch.perSep * (Math.min(sep, T.catch.sepCap) - 2) - T.catch.perTen * (I.dist - 12) / 10 - T.catch.deep * deepBy * deepBy / 100
-          - T.catch.pressure * I.pressure + T.catch.toward * I.toward - (sep < 1 ? T.catch.tight : 0)
+        var z = T.catch.base + T.catch.perSep * (Math.min(sep, T.catch.sepCap) - 2) - throwCost(T.catch, I.dist)
+          - T.catch.pressure * pressed(T.catch, I.pressure) + T.catch.toward * I.toward - (sep < 1 ? T.catch.tight : 0)
           + (r.arch.hands || 0) + (QB.arch.accuracy || 0);
         var pc = chance(z), roll = rnd();
         I.sep = sep; I.p = pc;

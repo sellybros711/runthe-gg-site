@@ -13,7 +13,7 @@
  *   - the club pool (data/club_players.json): its squads replace the World Cup ones, hold men who
  *     never went to a World Cup under the file's ceiling, leave loans out, and do not take the wheel
  * The browser run (outside hosts answered locally, Supabase counted):
- *   - without /soccer/?club=1 the front screen is today's; with it, both sides show, each with its own Play
+ *   - both sides are on the front screen, each with its own Play, and the World Cup side still plays
  *   - a whole club draft, Easy and Full Team: the wheel lands on a club and a decade, no man is
  *     drafted twice, the reveal, then a whole season: three blocks, a signing, a kept XI, the cup
  *   - no screen of a club run says "World Cup" except a player's own World Cups line
@@ -199,7 +199,11 @@ ok(new Set(units.map(u => u.club + '|' + u.era)).size === units.length, 'a shown
   const run = (fn) => { const a = Array.from({ length: 1500 }, () => draft(fn)).sort((x, y) => x - y); return { p50: a[Math.floor(a.length / 2)], over86: a.filter(x => x >= 86).length / a.length }; };
   const w = run(wcSpin), c = run(clubSpin);
   ok(Math.abs(w.p50 - c.p50) <= 1.5, `a greedy club draft is as strong as a World Cup one: median ${c.p50.toFixed(1)} against ${w.p50.toFixed(1)}`);
-  ok(Math.abs(w.over86 - c.over86) <= 0.12, `and reaches 86 OVR as often: ${Math.round(c.over86 * 100)}% against ${Math.round(w.over86 * 100)}%`);
+  // A club draft may come in stronger (the owner, 2026-12-09: "it's okay that it comes in stronger as it's
+  // all relative"). It may not come in weaker, and an 86 side may not become the norm: the published
+  // title odds are by squad rating, so they hold either way. With Barcelona, Juventus, Roma and Lazio
+  // back in the pool (2026-12-10) the club side reaches 86 in about 70% of greedy drafts.
+  ok(c.over86 >= w.over86 - 0.12 && c.over86 <= 0.85, `and reaches 86 OVR at least as often, and not nearly always: ${Math.round(c.over86 * 100)}% against ${Math.round(w.over86 * 100)}%`);
 }
 
 // The Club Season: the league's rules, and how often each rating wins it. A change to the match
@@ -255,8 +259,9 @@ const shots = (args.find(a => a.startsWith('--shots=')) || '').slice(8);
 // database behind it faked, so a guest's season goes through the code that will run in production.
 const fnEnv = { SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE: 'service-secret', SUPABASE_ANON: 'anon' };
 const realFetch = globalThis.fetch;
-async function open(url, viewport) {
+async function open(url, viewport, seed) {
   const ctx = await browser.newContext({ viewport });
+  if (seed) await ctx.addInitScript(([k, v]) => { try { if (!sessionStorage.getItem('seeded')) { localStorage.setItem(k, v); sessionStorage.setItem('seeded', '1'); } } catch (e) {} }, seed);   // a visit that starts with something saved
   const page = await ctx.newPage();
   const supa = [], errors = [], guestPosts = [], rpcBodies = {};
   page.on('pageerror', e => errors.push(e.message));
@@ -275,6 +280,7 @@ async function open(url, viewport) {
       return route.fulfill({ status: r.status, contentType: 'application/json', body: await r.text() });
     }
     if (u.hostname === '127.0.0.1') return route.continue();
+    if (shots && /^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) return route.continue();   // screenshots carry the real faces
     if (!u.hostname.endsWith('supabase.co')) return route.fulfill({ status: 204, body: '' });
     if (rq.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
     supa.push(rq.method() + ' ' + u.pathname);
@@ -303,26 +309,29 @@ const visibleText = (page) => page.evaluate(() => {
   return mt + '\n' + t.innerText + '\n' + ov;
 });
 
-// the front screen (Pick your half, the owner's pick 2026-12-10): the whole pitch is the World Cup
-// side without the switch, both halves with it
+// no page in soccer/ ships a merge's leftovers (one did, for ten minutes on a branch, 2026-12-10)
+{
+  const left = fs.readdirSync(path.join(ROOT, 'soccer')).filter(f => /\.(html|js|mjs|json|md|webmanifest)$/.test(f))
+    .filter(f => /^(<{7} |>{7} |={7}$)/m.test(fs.readFileSync(path.join(ROOT, 'soccer', f), 'utf8')));
+  ok(left.length === 0, 'no file in soccer/ holds merge conflict markers' + (left.length ? ': ' + left.join(', ') : ''));
+}
+
+// how-to-play.html is a static page: the season's numbers it quotes are the engine's
+{
+  const how = fs.readFileSync(path.join(ROOT, 'soccer/how-to-play.html'), 'utf8');
+  const WORD = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+  const S = C.SEASON, sec = (how.match(/<h2 id="club-season">[\s\S]*?<\/ul>/) || [''])[0];
+  ok(sec.includes(`${WORD[S.clubs]} club league`) && sec.includes(`${WORD[S.matches]} matches`) && sec.includes(`${WORD[S.blocks[0]]} at a time`)
+     && sec.includes(`top ${WORD[S.cupSpots]}`) && S.blocks.length - 1 === 2 && /first and second block/.test(sec) && sec.includes(C.CUP),
+    `how-to-play quotes the season the engine plays (${S.clubs} clubs, ${S.matches} matches, top ${S.cupSpots}, ${S.blocks.length - 1} windows)`);
+}
+
+// the front screen (Pick your half, the owner's pick 2026-12-10): both halves, for everyone
+// (the preview switch is gone)
 {
   const { ctx, page } = await open('/soccer/', { width: 390, height: 844 });
-  const plain = await page.evaluate(() => { const r = id => document.getElementById(id).getBoundingClientRect(); return { club: r('btn-club').width, label: document.querySelector('#btn-start .btn-label').textContent,
-    names: [...document.querySelectorAll('#home-sides .side-name')].filter(n => n.getBoundingClientRect().width > 0).map(n => n.textContent).join(),
-    tags: [...document.querySelectorAll('#home-sides .side-tag')].filter(n => n.getBoundingClientRect().width > 0).length,
-    mark: document.querySelector('.ko-mark').innerText.replace(/\s+/g, ' ').trim(), markAbove: r('btn-start').top > document.querySelector('.ko-mark').getBoundingClientRect().bottom,
-    h1: document.querySelectorAll('#screen-start h1').length, mastShown: getComputedStyle(document.querySelector('.masthead')).display !== 'none',
-    mast: document.querySelector('.masthead .edition').textContent, title: document.title, w: r('btn-start').width, fold: r('btn-start').bottom <= innerHeight,
-    daily: r('btn-daily').width > 300, tiles: [...document.querySelectorAll('.ko-tile .btn-label')].map(n => n.textContent).join(),
-    wide: document.documentElement.scrollWidth <= innerWidth }; });
-  ok(plain.club === 0 && plain.label === 'Play World Cup' && plain.names === 'World Cup' && plain.tags === 0 && plain.w > 300 && plain.fold,
-    `without ?club=1 the whole pitch is the World Cup side: one Play World Cup button on the first view and no club half (${plain.names})`);
-  ok(/^RUN THE PITCH/i.test(plain.mark) && plain.markAbove && plain.h1 === 1 && !plain.mastShown, `the wordmark sits in the centre circle above the Play button, and the masthead steps aside (${plain.mark})`);
-  ok(plain.daily && plain.tiles === 'Online Friendly,World Cup Pool,Leaderboard,How to Play' && plain.wide, `the scoreboard carries the Daily and the four doors (${plain.tiles})`);
-  ok(plain.mast === 'World Cup Game' && /World Cup/.test(plain.title), `without ?club=1 the game is named as it is today (${plain.mast})`);
   {
-    const two = await open('/soccer/?club=1', { width: 390, height: 844 });
-    const front = await two.page.evaluate(() => {
+    const front = await page.evaluate(() => {
       const r = id => document.getElementById(id).getBoundingClientRect(), c = r('btn-club'), w = r('btn-start'), box = r('home-sides'), m = document.querySelector('.ko-mark').getBoundingClientRect();
       const half = s => document.querySelector(s).getBoundingClientRect();
       return { both: c.width > 60 && w.width > 60 && !document.getElementById('btn-club').disabled && !document.getElementById('btn-start').disabled,
@@ -330,13 +339,18 @@ const visibleText = (page) => page.evaluate(() => {
         onLine: Math.abs((m.top + m.bottom) / 2 - half('.side-club').bottom) < 3,
         fits: box.left >= 0 && box.right <= innerWidth, clipped: [...document.querySelectorAll('#home-sides *')].filter(n => n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 1).length,
         labels: [...document.querySelectorAll('#home-sides .btn-label')].map(n => n.textContent).join(), names: [...document.querySelectorAll('#home-sides .side-name')].map(n => n.textContent.replace(/\s+/g, ' ')).join(),
-        mast: document.querySelector('.masthead .edition').textContent, sub: document.getElementById('ko-mark-sub').textContent };
+        mark: document.querySelector('.ko-mark').innerText.replace(/\s+/g, ' ').trim(), h1: document.querySelectorAll('#screen-start h1').length, mastShown: getComputedStyle(document.querySelector('.masthead')).display !== 'none',
+        daily: r('btn-daily').width > 300, tiles: [...document.querySelectorAll('.ko-tile .btn-label')].map(n => n.textContent).join(), wide: document.documentElement.scrollWidth <= innerWidth,
+        mast: document.querySelector('.masthead .edition').textContent, sub: document.getElementById('ko-mark-sub').textContent, title: document.title, preview: localStorage.getItem('rtp_club_preview') };
     });
     ok(front.both && front.stacked && front.even && front.onLine && front.fits && front.clipped === 0 && front.labels === 'Play Club Season,Play World Cup' && front.names === 'Club Season,World Cup',
-      `with ?club=1 a phone shows both halves, club on top, the wordmark on the halfway line, each with its own Play (${front.names})`);
-    ok(front.mast === 'Club & Country' && front.sub === 'Club · Country', `with ?club=1 the game names both sides (${front.mast})`);
+      `a phone shows both halves, club on top, the wordmark on the halfway line, each with its own Play (${front.names})`);
+    ok(/^RUN THE PITCH/i.test(front.mark) && front.h1 === 1 && !front.mastShown, `the wordmark sits in the centre circle, and the masthead steps aside (${front.mark})`);
+    ok(front.daily && front.tiles === 'Online Friendly,World Cup Pool,Leaderboard,How to Play' && front.wide, `the scoreboard carries the Daily and the four doors (${front.tiles})`);
+    ok(front.mast === 'Club & Country' && front.sub === 'Club · Country' && /Soccer Draft Game/.test(front.title) && !/World Cup Game/.test(front.title) && front.preview === null,
+      `the game is named as a soccer game with two sides, with no preview switch (${front.mast} · ${front.title})`);
     {
-      const desk = await open('/soccer/?club=1', { width: 1440, height: 900 });
+      const desk = await open('/soccer/', { width: 1440, height: 900 });
       const d = await desk.page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), c = r('.side-club'), w = r('.side-wc'), m = r('.ko-mark'), bc = r('#btn-club'), bw = r('#btn-start');
         return { row: Math.abs(c.top - w.top) < 2 && c.right <= w.left + 1, mid: Math.abs((m.left + m.right) / 2 - innerWidth / 2) < 3, clear: bc.right < m.left && bw.left > m.right && r('.side-club .side-name').right < m.left + 8 && r('.side-wc .side-name').left > m.right - 8,
           fold: bc.bottom <= innerHeight && bw.bottom <= innerHeight, wide: document.documentElement.scrollWidth <= innerWidth }; });
@@ -344,6 +358,20 @@ const visibleText = (page) => page.evaluate(() => {
       ok(desk.errors.length === 0, 'desktop front screen: no page errors' + (desk.errors.length ? ': ' + desk.errors[0] : ''));
       await desk.ctx.close();
     }
+    {   // the Season board and the Club Season's rules are one tap from the front screen
+      const f = await open('/soccer/', { width: 390, height: 844 });
+      await f.page.click('#btn-season-board');
+      const board = await f.page.evaluate(() => document.getElementById('season-bg').classList.contains('show'));
+      await f.page.evaluate(() => document.getElementById('season-bg').classList.remove('show'));
+      await f.page.click('#home-howto');
+      const how = await f.page.evaluate(() => ({ on: document.getElementById('screen-howto').classList.contains('active'), club: !document.getElementById('htp-club').hidden, text: document.getElementById('htp-club-body').innerText }));
+      ok(board, 'the front screen opens the Club Season board');
+      ok(how.on && how.club && how.text.includes(`${C.SEASON.clubs} club league`) && how.text.includes(`${C.SEASON.matches} matches`) && how.text.includes(`top ${C.SEASON.cupSpots}`) && how.text.includes(C.CUP),
+        `How to Play explains the Club Season with the engine's numbers (${C.SEASON.clubs} clubs, ${C.SEASON.matches} matches)`);
+      ok(f.errors.length === 0, 'front screen doors: no page errors' + (f.errors.length ? ': ' + f.errors[0] : ''));
+      await f.ctx.close();
+    }
+    const two = await open('/soccer/', { width: 390, height: 844 });
     await two.page.click('#btn-start');
     ok(await two.page.evaluate(() => !sideClub && !document.getElementById('screen-start').classList.contains('active')), 'the World Cup side\'s Play starts a World Cup draft');
     await two.ctx.close();
@@ -363,7 +391,7 @@ const visibleText = (page) => page.evaluate(() => {
   const { ctx, page, errors } = await open('/soccer/', { width: 390, height: 844 });
   ok(await page.evaluate(() => CLUB_POOL === null && clubPoolAsk === null), 'a World Cup visit never fetches the club pool');
   await ctx.close();
-  const c2 = await open('/soccer/?club=1', { width: 390, height: 844 });
+  const c2 = await open('/soccer/', { width: 390, height: 844 });
   await c2.page.click('#btn-club'); await c2.page.click('#btn-setup-go');
   await c2.page.waitForFunction(() => isClub(), null, { timeout: 15000 });
   const pool = await c2.page.evaluate(() => {
@@ -386,7 +414,7 @@ const visibleText = (page) => page.evaluate(() => {
   await c2.ctx.close();
   // the file missing: the club side plays on the World Cup squads alone
   servePool = false;
-  const c3 = await open('/soccer/?club=1', { width: 390, height: 844 });
+  const c3 = await open('/soccer/', { width: 390, height: 844 });
   await c3.page.click('#btn-club'); await c3.page.click('#btn-setup-go');
   await c3.page.waitForFunction(() => isClub(), null, { timeout: 15000 });
   const bare = await c3.page.evaluate(() => { const d = clubData(); return { pools: d.units.filter(x => x.pool).length, n: d.units.length }; });
@@ -397,7 +425,7 @@ const visibleText = (page) => page.evaluate(() => {
   let fullMen = 0;
   for (const [what, files, want] of [['split by league', splitPool.files, pool.pools], ['split, one league file missing', { ...splitPool.files, '/data/club_players/league-b.json': null }, -1]]) {
     served = files;
-    const c4 = await open('/soccer/?club=1', { width: 390, height: 844 });
+    const c4 = await open('/soccer/', { width: 390, height: 844 });
     const asked = []; c4.page.on('request', r => { if (/club_players/.test(r.url())) asked.push(new URL(r.url()).pathname + new URL(r.url()).search); });
     await c4.page.click('#btn-club'); await c4.page.click('#btn-setup-go');
     await c4.page.waitForFunction(() => isClub(), null, { timeout: 15000 });
@@ -410,10 +438,11 @@ const visibleText = (page) => page.evaluate(() => {
   }
 }
 
+const savedSeason = {};   // each run's season as it was saved after its first block
 for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['desktop', { width: 1440, height: 900 }]]) {
-  const { ctx, page, supa, errors, guestPosts, rpcBodies } = await open('/soccer/?club=1', viewport);
+  const { ctx, page, supa, errors, guestPosts, rpcBodies } = await open('/soccer/', viewport);
   const signedIn = label === 'desktop';   // the phone plays as a guest, the desktop as an account
-  ok(await page.evaluate(() => getComputedStyle(document.getElementById('btn-club')).display !== 'none'), `${label}: ?club=1 shows the club door`);
+  ok(await page.evaluate(() => getComputedStyle(document.getElementById('btn-club')).display !== 'none'), `${label}: the club door is on the front screen`);
   const shot = async (name) => { if (shots) await page.screenshot({ path: `${shots}/club-${label}-${name}.png` }); };
   await shot('start');
   await page.click('#btn-club');
@@ -429,7 +458,7 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
     await page.click('#btn-go-spin');
     await page.waitForFunction(() => gs.currentSpin && document.getElementById('screen-select').classList.contains('active'), null, { timeout: 15000 });
     await page.waitForTimeout(150);
-    if (round === 0) await shot('squad');
+    if (round === 0) { await shot('squad'); ok(await page.evaluate(() => document.getElementById('reel-cap-year').textContent === 'Decade' && document.getElementById('reel-cap-country').textContent === 'Club'), `${label}: the wheel's reels are captioned Decade and Club, not Year and Nation`); }
     if (round === 1) {   // a re-spin lands on another club and decade and costs one
       const before = await page.evaluate(() => ({ k: gs.currentSpin.country + gs.currentSpin.year, left: gs.respins.full }));
       await page.click('#btn-respin-full');
@@ -471,8 +500,8 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
   await page.waitForFunction(() => document.getElementById('screen-season').classList.contains('active') && SEASONRUN, null, { timeout: 20000 });
   said.push(await visibleText(page));
   await shot('season-start');
-  const league = await page.evaluate(() => ({ teams: SEASONRUN.season.teams.length, clubs: SEASONRUN.season.teams.slice(1).every(t => CLUB.names.has(t.name)), rows: document.querySelectorAll('.cs-table tr').length, mast: document.querySelector('.masthead .edition').textContent }));
-  ok(league.teams === 10 && league.clubs && league.rows === 10 && league.mast === 'Club Side', `${label}: a ten club league, every opponent a club side, the table drawn`);
+  const league = await page.evaluate(() => ({ teams: SEASONRUN.season.teams.length, clubs: SEASONRUN.season.teams.slice(1).every(t => CLUB.names.has(t.name)), rows: document.querySelectorAll('.cs-table tr:not(.hd)').length, heads: [...document.querySelectorAll('.cs-table tr.hd th')].map(n => n.textContent).join(' ').trim(), mast: document.querySelector('.masthead .edition').textContent }));
+  ok(league.teams === 10 && league.clubs && league.rows === 10 && league.heads === 'OVR GD PTS' && league.mast === 'Club Side', `${label}: a ten club league, every opponent a club side, the table drawn`);
   // three blocks, a transfer window after the first two
   const ratings = [await page.evaluate(() => seasonOvr())];
   for (let block = 0; block < 3; block++) {
@@ -481,7 +510,7 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
     said.push(await visibleText(page));
     const st = await page.evaluate(() => ({ md: SEASONRUN.season.md, stage: SEASONRUN.stage, mine: SEASONRUN.season.mine.length, pts: SEASONRUN.season.rows.reduce((a, r) => a + r.p, 0) }));
     ok(st.md === (block + 1) * 3 && st.mine === (block + 1) * 3 && st.pts === (block + 1) * 30 && st.stage === (block < 2 ? 'results' : 'final'), `${label}: block ${block + 1} plays three matchdays for all ten sides`);
-    if (block === 0) await shot('season-results');
+    if (block === 0) { await shot('season-results'); savedSeason[label] = await page.evaluate(() => localStorage.getItem('rtp_season')); }
     if (block < 2) {
       await page.click('#cs-window');
       await page.waitForFunction(() => SEASONRUN.stage === 'window' && !document.getElementById('spin-overlay').classList.contains('show'), null, { timeout: 20000 });
@@ -490,6 +519,9 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
       if (block === 0) {   // sign the best man on offer
         await page.waitForTimeout(250); await shot('season-window');
         const before = await page.evaluate(() => ({ n: document.querySelectorAll('.cs-pl').length, people: gs.picks.map(pk => RTPClub.personKey(pk.player)) }));
+        { const w = await page.evaluate(() => { const o = seasonWindowOptions(), ups = o.filter(x => x.to > x.from).length, shown = document.querySelectorAll('.cs-pl').length, bar = document.querySelector('.cs-bar');
+            return { ok: shown === (ups || o.length) && (ups === 0 || ups === o.length || !!document.getElementById('cs-more')), bar: !!bar && getComputedStyle(bar).position === 'sticky' && bar.contains(document.getElementById('cs-sign')) && bar.contains(document.getElementById('cs-keep')), ups, n: o.length }; });
+          ok(w.ok && w.bar, `${label}: the transfer window lists the men who lift the squad first (${w.ups} of ${w.n}), with Sign and Keep always in reach`); }
         await page.click('.cs-pl');
         const sel = await page.evaluate(() => ({ man: RTPClub.personKey(SEASONRUN.pick.man), out: RTPClub.personKey(SEASONRUN.pick.out), pos: SEASONRUN.pick.man.position, outPos: SEASONRUN.pick.out.position, to: SEASONRUN.pick.to, swap: document.querySelector('.cs-swap').innerText }));
         said.push(await visibleText(page));
@@ -554,6 +586,17 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
   await page.waitForTimeout(200);
   said.push(await visibleText(page));
   await shot('season-done');
+  {   // a finished season can be shared as a picture: the card draws, and its words are the season's
+    const card = await page.evaluate(async () => {
+      const c = await buildSeasonShareCanvas(), t = RTPClub.seasonTable(SEASONRUN.season).find(r => r.you);
+      const px = c.getContext('2d').getImageData(540, 700, 1, 1).data;
+      return { w: c.width, h: c.height, drawn: px[3] === 255, url: c.toDataURL('image/png'), text: seasonShareText(), pts: t.pts, btn: !!document.getElementById('cs-share'),
+        ovr: seasonOvr().toFixed(1) };
+    });
+    ok(card.w === 1080 && card.h === 1350 && card.drawn && card.btn, `${label}: a finished season has a Share button and draws a 1080 by 1350 picture`);
+    ok(card.text.includes(`${card.pts} points`) && card.text.includes(`squad rating ${card.ovr}`) && !/World Cup/.test(card.text), `${label}: the share caption quotes the season's own numbers (${card.text.slice(0, 60)}...)`);
+    if (shots) fs.writeFileSync(`${shots}/club-${label}-share.png`, Buffer.from(card.url.split(',')[1], 'base64'));
+  }
   const res = await page.evaluate(() => {
     const t = RTPClub.seasonTable(SEASONRUN.season), me = t.find(r => r.you), c = SEASONRUN.cup;
     return { stage: SEASONRUN.stage, pos: me.pos, pts: me.pts, sum: t.reduce((a, r) => a + r.p, 0), qualified: c.qualified, result: c.result || null,
@@ -585,10 +628,56 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
   const wcSaid = said.join('\n').split('\n').filter(l => /world cup/i.test(l));
   ok(wcSaid.length === 0, `${label}: no screen of a club run says "World Cup"${wcSaid.length ? ': ' + wcSaid.slice(0, 4).join(' | ') : ''}`);
   // another season stays on the club side
+  ok(await page.evaluate(() => localStorage.getItem('rtp_season') === null), `${label}: a finished season is no longer saved`);
   await page.click('#cs-again');
   await page.click('#btn-setup-go');
   ok(await page.evaluate(() => isClub()), `${label}: Play another season starts another club draft`);
   ok(errors.length === 0, `${label}: no page errors${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
+  await ctx.close();
+}
+
+// a season survives a reload: a visit that starts with a saved season is offered it, and carries on
+{
+  const saved = savedSeason.phone;
+  ok(!!saved && JSON.parse(saved).R.season.md === 3 && JSON.parse(saved).R.stage === 'results', 'a season is saved on the device after every screen (here, after the first three matches)');
+  const fresh = await open('/soccer/', { width: 390, height: 844 });
+  ok(await fresh.page.evaluate(() => document.getElementById('ko-resume').hidden), 'with nothing saved the front screen shows no carry on bar');
+  await fresh.ctx.close();
+  const { ctx, page, errors } = await open('/soccer/', { width: 390, height: 844 }, ['rtp_season', saved]);
+  const bar = await page.evaluate(() => ({ shown: !document.getElementById('ko-resume').hidden, sub: document.getElementById('ko-resume-sub').textContent, w: document.getElementById('ko-resume-go').getBoundingClientRect().width }));
+  ok(bar.shown && bar.sub === 'Matchday 4 of 9' && bar.w > 200, `a saved season is offered on the front screen (${bar.sub})`);
+  const want = JSON.parse(saved);
+  await page.click('#ko-resume-go');
+  await page.waitForFunction(() => document.getElementById('screen-season').classList.contains('active') && !!SEASONRUN, null, { timeout: 30000 });
+  const got = await page.evaluate(() => { const me = RTPClub.seasonTable(SEASONRUN.season).find(r => r.you);
+    return { md: SEASONRUN.season.md, stage: SEASONRUN.stage, pts: me.pts, picks: gs.picks.map(pk => pk.player.player_id).join(), club: isClub(), ovr: seasonOvr(), rows: document.querySelectorAll('.cs-table tr:not(.hd)').length, btn: !!document.getElementById('cs-window') }; });
+  const wantPts = want.R.season.rows[0].pts;
+  ok(got.md === 3 && got.stage === 'results' && got.pts === wantPts && got.picks === want.gs.picks.map(pk => pk.player.player_id).join() && got.club && got.rows === 10 && got.btn,
+    `carrying on restores the season where it stopped: matchday ${got.md}, ${got.pts} points, the same eleven`);
+  await page.click('#cs-window');
+  await page.waitForFunction(() => SEASONRUN.stage === 'window', null, { timeout: 30000 });
+  const win = await page.evaluate(() => ({ unit: SEASONRUN.unit.club + ' ' + SEASONRUN.unit.era, n: document.querySelectorAll('.cs-pl').length, saved: JSON.parse(localStorage.getItem('rtp_season')).R.unit.club + ' ' + JSON.parse(localStorage.getItem('rtp_season')).R.unit.era }));
+  ok(win.n >= 1 && win.saved === win.unit, `the carried on season plays on, and an open transfer window is saved with its club and decade (${win.unit})`);
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => Array.isArray(window.PLAYERS) && window.PLAYERS.length > 0 && !document.getElementById('btn-start').disabled, null, { timeout: 30000 });
+  await page.click('#ko-resume-go');
+  await page.waitForFunction(() => !!SEASONRUN && SEASONRUN.stage === 'window', null, { timeout: 30000 });
+  ok(await page.evaluate((u) => SEASONRUN.unit.club + ' ' + SEASONRUN.unit.era === u, win.unit), 'a reload in a transfer window comes back to the same wheel, not a new spin');
+  await page.evaluate(() => showScreen('start'));
+  await page.click('#ko-resume-x');
+  ok(await page.evaluate(() => document.getElementById('ko-resume').hidden && localStorage.getItem('rtp_season') === null), 'the saved season can be dropped from the front screen');
+  {   // a save with the right outer shape but no season inside is not offered; a second tab gives way
+    const bad = await page.evaluate(() => { localStorage.setItem('rtp_season', JSON.stringify({ v: 1, ts: Date.now(), R: { season: {}, stage: 'block' }, gs: { club: true, result: {}, picks: [1] } })); seasonResumeOffer(); return document.getElementById('ko-resume').hidden; });
+    ok(bad, 'a broken save is not offered (no "Matchday NaN")');
+    await page.evaluate((v) => { localStorage.setItem('rtp_season', v); seasonResumeOffer(); }, saved);
+    await page.click('#ko-resume-go');
+    await page.waitForFunction(() => !!SEASONRUN && document.getElementById('screen-season').classList.contains('active'), null, { timeout: 30000 });
+    const tab = await page.evaluate(() => { const k = JSON.parse(localStorage.getItem('rtp_season')); k.R.owner = 'another-tab'; localStorage.setItem('rtp_season', JSON.stringify(k));
+      const before = SEASONRUN.season.md; SEASONRUN.stage === 'block' ? seasonPlayBlock() : seasonOpenWindow(); return { stopped: SEASONRUN === null, start: document.getElementById('screen-start').classList.contains('active'), md: JSON.parse(localStorage.getItem('rtp_season')).R.season.md, before }; });
+    ok(tab.stopped && tab.start && tab.md === tab.before, 'a season carried on in another tab stops here, and plays on no further');
+    await page.evaluate(() => localStorage.removeItem('rtp_season'));
+  }
+  ok(errors.length === 0, 'carry on: no page errors' + (errors.length ? ': ' + errors.slice(0, 2).join(' | ') : ''));
   await ctx.close();
 }
 

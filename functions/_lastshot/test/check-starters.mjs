@@ -3,7 +3,7 @@
  * touch) and a desktop (1440x900). The cloud saves are in memory and the
  * account is a stand in, so no check ever writes a row on a real account.
  *
- *   the Plays sheet   the four starters, each loading its own spots, Go at and steps;
+ *   the Plays sheet   the eight starters, each loading its own spots, Go at and steps;
  *                     Replace your play? on a clipboard with steps; Undo puts it back
  *   a level           no starters in its Plays sheet; a starter there runs once edited
  *                     (the owner, 2026-11-23) and keeps the scout scheme
@@ -109,8 +109,28 @@ async function run(name, viewport, mobile) {
   await page.click('#bPlays');
   await page.waitForSelector('#playsSheet.on');
   const listed = await L(() => [...document.querySelectorAll('#playsList .sitem')].map(b => ({ id: b.dataset.starter, name: b.querySelector('b').textContent, note: b.querySelector('small').textContent })));
-  ok(same(listed, STARTERS.map(s => ({ id: s.id, name: s.name, note: s.note }))), 'Plays lists the four starters with their notes: ' + listed.map(s => s.name).join(', '));
-  ok((await page.locator('#playsList canvas.thumb').count()) === 4, 'each with a small diagram');
+  ok(same(listed, STARTERS.map(s => ({ id: s.id, name: s.name, note: s.note }))), 'Plays lists the eight starters with their notes: ' + listed.map(s => s.name).join(', '));
+  ok((await page.locator('#playsList canvas.thumb').count()) === STARTERS.length && STARTERS.length === 8, 'each with a small diagram');
+  /* the longer list (eight since 2026-12-10) on two phones: the sheet stays on screen, scrolls, and every row and Close can be reached */
+  for (const size of [{ width: 390, height: 844 }, { width: 360, height: 640 }]) {
+    const was = page.viewportSize();
+    await page.setViewportSize(size);
+    await page.waitForTimeout(120);
+    const card = await page.locator('#playsCard').boundingBox();
+    const rows = await L(() => [...document.querySelectorAll('#playsList .sitem')].map(b => { const r = b.getBoundingClientRect(); return { h: r.height, l: r.left, r: r.right, over: b.querySelector('small').scrollWidth > b.querySelector('small').clientWidth + 1 }; }));
+    ok(card.y >= 0 && card.y + card.height <= size.height + 0.5 && card.x >= 0 && card.x + card.width <= size.width + 0.5, size.width + ' by ' + size.height + ': the Plays sheet fits the screen');
+    ok(rows.length === 8 && rows.every(r => r.h >= 44 && r.l >= 0 && r.r <= size.width && !r.over), size.width + ' by ' + size.height + ': eight rows, each a full thumb, no note cut off');
+    await page.locator('#playsList .sitem').last().scrollIntoViewIfNeeded();
+    const last = await page.locator('#playsList .sitem').last().boundingBox();
+    ok(last.y >= card.y - 0.5 && last.y + last.height <= size.height + 0.5, size.width + ' by ' + size.height + ': the last play scrolls into view');
+    await page.locator('#playsClose').scrollIntoViewIfNeeded();
+    const cl = await page.locator('#playsClose').boundingBox();
+    ok(cl.y + cl.height <= size.height + 0.5 && cl.height >= 44, size.width + ' by ' + size.height + ': Close can be reached');
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/plays-' + size.width + '.png' });
+    await page.locator('#playsList .sitem').first().scrollIntoViewIfNeeded();
+    await page.setViewportSize(was);
+    await page.waitForTimeout(120);
+  }
   await shot('2-plays-sheet');
   await page.click('[data-starter=floppy]');
   ok(!(await page.isVisible('#playsSheet')), 'an empty clipboard takes the play with no question');

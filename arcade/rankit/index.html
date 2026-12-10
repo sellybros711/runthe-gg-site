@@ -8,9 +8,16 @@
 <meta name="application-name" content="Run The Arcade" />
 <meta name="theme-color" content="#071426" id="themeMeta" />
 <script>
-(function(){ var t; try{ t=localStorage.getItem('runthegrid_theme'); }catch(e){}
-  if(t!=='light'&&t!=='dark'){ t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark'; try{localStorage.setItem('runthegrid_theme',t);}catch(e){} }
-  document.documentElement.setAttribute('data-theme',t); })();
+/* theme boot, before first paint. The arcade is a dark room: a game opens dark unless this player
+   picked light here with the toggle (arcade_theme, a device setting that a sign out leaves alone). The suite's shared key, runthegrid_theme,
+   is no longer read here, so the light it was seeded with from the system setting does not count
+   as a choice. The toggle still writes it. */
+(function(){ var t; try{ t=localStorage.getItem('arcade_theme'); }catch(e){}
+  if(t!=='light') t='dark';
+  document.documentElement.setAttribute('data-theme',t);
+  document.addEventListener('click', function(e){ var b=e.target&&e.target.closest&&e.target.closest('#themeBtn'); if(!b) return;
+    setTimeout(function(){ try{ localStorage.setItem('arcade_theme', document.documentElement.getAttribute('data-theme')==='light'?'light':'dark'); }catch(e){} }, 0); });
+})();
 </script>
 <meta name="description" content="Rank It is a daily sports ranking puzzle. Put five players in order by a career stat. You get 5 tries. Fewest tries wins." />
 <link rel="icon" type="image/png" href="/arcade/assets/arcade-icon.png?v=3" />
@@ -422,7 +429,7 @@ gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personali
 <!-- The CFP Bracket Challenge pop-up: once per IP address across every game (the owner, 2026-12-09). Does nothing once brackets lock. -->
 <script defer src="/assets/rtg-promo.js?v=2" data-game="arcade_rankit"></script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5952069078178257" crossorigin="anonymous"></script>
-<script src="/assets/rtg-ads.js?v=5"></script>
+<script src="/assets/rtg-ads.js?v=6"></script>
 <!-- Google Analytics 4. game_name (and arcade_game) ride on every event so each
      game can be reported on its own. -->
 <script>
@@ -441,6 +448,10 @@ window.GA_ID='G-L29P5MRWKE';
 <script src="/arcade/gamehead.js?v=4"></script>
 </head>
 <body>
+<script>/* The bottom banner is up on every screen here (the ads block at the end calls it on load), and the
+   board stands closer together under body.rtg-sticky-on. Put that layout on before first paint, so
+   the board does not move when the banner arrives (Ads Agent, 2026-12-10). Not if its X was pressed. */
+if(window.RTG_ADS && RTG_ADS.expect) RTG_ADS.expect('arcade');</script>
 <div class="wrap">
   <div class="topbar">
     <a class="icon-btn" href="/arcade/" aria-label="Back to Run The Arcade">‹</a>
@@ -552,10 +563,11 @@ window.GA_ID='G-L29P5MRWKE';
 <script src="/arcade/data.js?v=9"></script>
 <script src="/arcade/stats.js?v=4"></script>
 <script src="/arcade/teamcolors.js?v=2"></script>
-<script src="/arcade/sfx.js?v=4"></script>
+<script src="/arcade/sfx.js?v=5"></script>
 <script src="/arcade/funnel.js?v=16"></script>
 <script src="/arcade/share.js?v=11"></script>
 <script src="/arcade/result.js?v=2"></script>
+<script src="/arcade/gameover.js?v=2"></script>
 <script src="/arcade/resultart.js?v=5"></script>
 <script src="/arcade/resultstats.js?v=4"></script>
 <script src="/arcade/review.js?v=1" defer></script>

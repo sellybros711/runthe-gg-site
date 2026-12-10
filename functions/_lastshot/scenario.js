@@ -96,6 +96,9 @@ export const SCENARIO = Object.freeze({
     /* The read (sim.js): the man with the ball keeps the drawn option while
        its value is at least readStay of the best look on the floor. */
     readStay: 0.9,
+    /* With a read order of the coach's own (play.reads) he takes the first
+       man in it whose look is worth at least readOrderStay of the best one. */
+    readOrderStay: 0.75,
     /* A big guarding a guard on the perimeter gives him this much more room,
        per point of size, so he cannot be blown by. */
     cushion: 1.0,
@@ -137,6 +140,12 @@ export const SCENARIO = Object.freeze({
     pullupThree: 0.72, pullupTwo: 0.82, runningThree: 0.94, runningTwo: 0.96,
     /* A shot forced up at the bail-out mark. */
     bailout: 0.5,
+    /* The deep three (shot.js deepOf): the share of his make rate a shooter
+       keeps deepFeet past the three point line. Nothing lost for the first
+       deepFree feet (a normal deep three, and every spot a set or a starter
+       shoots from), gentle for the next two, then steep: about a third at
+       36 feet, a heave from half court (17 feet past) a few percent. */
+    deepFree: 3, deepFeet: [3, 5, 8, 12, 16, 20], deepShare: [1, 0.9, 0.62, 0.3, 0.07, 0.03],
     minMake: 0.02, maxMake: 0.9,
     shotFlight: 1.0,
 

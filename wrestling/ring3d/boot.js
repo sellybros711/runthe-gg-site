@@ -7,7 +7,7 @@
 
    A device that can draw it gets it by default. `rtr_ring3d` = '0' in local
    storage (Help has the switch) puts the classic ring back. */
-import { Stage } from './stage.js?v=1';
+import { Stage } from './stage.js?v=2';
 
 function canGL() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; }

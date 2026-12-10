@@ -15,7 +15,7 @@ The why behind each rule is in the knowledge base, `games/4th-and-what/` (start 
 - **The layout is the owner's template** (2026-10-31): Play, Studio, Learn, Playbooks, Test vs
   Defense, Print, on turf. Since 2026-11-14 (the launch plan, Phase 3) the top bar is Play, Daily and
   Coach; Coach is a hub of the five tools, and inside a tool a row under the top bar goes to the others.
-  Signed in with saved plays, Call it's Yours card opens your playbook; a snap of one counts in its stats. The page opens on Home (the owner, 2026-11-01): the 4TH & WHAT banner over hundreds of plays rotating, which is the way into the daily: a card in its bottom right corner says the day's down, spot, teams and clock (the owner, 2026-11-06), never what really happened, then Go For It first (the owner, 2026-11-16: it starts or resumes a run), "Stop the Push", "Draw a play", "Playbook Builder" and "Daily Defense", then the site footer. **Play is the video game** (the owner, 2026-10-31): 4th and what? (since 2026-11-06 the owner's mockup: a night stadium, the field strip to spot the ball, a tile picks the distance, Play now goes), Call it (since 2026-11-13: the defense lines up and shows its look, three cards and Draw your own), snap it in the 3D stadium, then the result card (Run it back, Save play, Save card, Watch the film). Keep Play a game first. The Studio (since 2026-11-06, the owner's mockup) is the same night stadium: the play's setup in the command deck (formation, name, tag, star, save, level and hash), a searchable library, the tools above the glowing field (the owner, 2026-11-06), and one dock under it for field view, Save to playbook, Test vs Defense and Run play. The snap plays in the 3D stadium (`live3d.js`, the owner 2026-11-19: "Build it") on `FAW_LIVE.run`'s clock, so captions, sound, the measurement and the card are the same; a browser without WebGL gets the pixel stadium (`play.js`). It only draws the engine's frames. Its camera is All-22 (the owner, 2026-11-25: "I like the wider view better... that can see the full play develop"): high behind the offense, far enough back that all 22 men stay in the picture from the snap to the whistle (`ACROSS` yards of width on any screen), with no lean-ins. Its Coach view (stage 3, a toggle on the stage: on for a drawn play, off for a card, kept per kind in `faw_coach`) lays the routes, the reads and the coverage on the field; the coverage only fades in after the snap, never before (the look is the shell, never the call). Watch the film (stage 4, the owner's "Build it") replays the snap in the same stadium with its own clock (play, pause, scrub, half speed by default), a higher camera (`FILM`), every man's path drawn behind him and the ball's arc; it fires no game events. Its Breakdown link, and a browser without WebGL, open the 2D breakdown (`game.js`). The share video draws in its own world (`build('clip')`), so the film can open while it records. Share sends a video of the snap (`clip.js`, the owner 2026-11-06): it is recorded behind the result card, so the tap can hand the phone the file, and a browser that cannot record shares the line alone. Teams, team codes and player
+  Signed in with saved plays, Call it's Yours card opens your playbook; a snap of one counts in its stats. The page opens on Home (the owner, 2026-11-01): the 4TH & WHAT banner over hundreds of plays rotating, which is the way into the daily: a card in its bottom right corner says the day's down, spot, teams and clock (the owner, 2026-11-06), never what really happened, then Go For It first (the owner, 2026-11-16: it starts or resumes a run), the Two-Minute Drill and "Head to Head" (each a full row under it, 2026-12-10), "Stop the Push", "Draw a play", "Playbook Builder" and "Daily Defense", then the site footer. **Play is the video game** (the owner, 2026-10-31): 4th and what? (since 2026-11-06 the owner's mockup: a night stadium, the field strip to spot the ball, a tile picks the distance, Play now goes), Call it (since 2026-11-13: the defense lines up and shows its look, three cards and Draw your own), snap it in the 3D stadium, then the result card (Run it back, Save play, Save card, Watch the film). Keep Play a game first. The Studio (since 2026-11-06, the owner's mockup) is the same night stadium: the play's setup in the command deck (formation, name, tag, star, save, level and hash), a searchable library, the tools above the glowing field (the owner, 2026-11-06), and one dock under it for field view, Save to playbook, Test vs Defense and Run play. The snap plays in the 3D stadium (`live3d.js`, the owner 2026-11-19: "Build it") on `FAW_LIVE.run`'s clock, so captions, sound, the measurement and the card are the same; a browser without WebGL gets the pixel stadium (`play.js`). It only draws the engine's frames. Its camera is All-22 (the owner, 2026-11-25: "I like the wider view better... that can see the full play develop"): high behind the offense, far enough back that all 22 men stay in the picture from the snap to the whistle (`ACROSS` yards of width on any screen), with no lean-ins. Near the goal line (the owner, 2026-12-10: "raise the goal line camera to show the end zone") it tilts up toward `GOAL.tilt` from their 30 and eases its aim back, in full by their 15, so the top of the picture stops `GOAL.past` yards beyond the end line: the end zone, not the stands. The width does not change. Its Coach view (stage 3, a toggle on the stage: on for a drawn play, off for a card, kept per kind in `faw_coach`) lays the routes, the reads and the coverage on the field; the coverage only fades in after the snap, never before (the look is the shell, never the call). Watch the film (stage 4, the owner's "Build it") replays the snap in the same stadium with its own clock (play, pause, scrub, half speed by default), a higher camera (`FILM`), every man's path drawn behind him and the ball's arc; it fires no game events. Its Breakdown link, and a browser without WebGL, open the 2D breakdown (`game.js`). The share video draws in its own world (`build('clip')`), so the film can open while it records. Share sends a video of the snap (`clip.js`, the owner 2026-11-06): it is recorded behind the result card, so the tap can hand the phone the file, and a browser that cannot record shares the line alone. Teams, team codes and player
   tracking are the next build, with their own SQL.
 - **The daily is one real NFL 4th down a day** (the owner, 2026-11-01). `daily.js` picks it from
   `data/fourths.json` (built by `build/fourths.mjs` from nflverse play-by-play, CC-BY 4.0, credited
@@ -73,14 +73,56 @@ The why behind each rule is in the knowledge base, `games/4th-and-what/` (start 
   push from the owner's top-down photos: tight splits, a tight end and a wing, the QB under center,
   three backs) with the camera high and near top down behind your defense (the owner, 2026-12-04:
   "the players look too jumbled"); without WebGL a flat top-down picture draws the same spots. Every
-  number on it is push.js's. The best streak is kept on the device (`faw_push`). `test/push.test.mjs`
-  holds the tune: a retune moves its bands on purpose. Events `push_open` and `push_end`.
+  number on it is push.js's. **Today's push** (v2, 2026-12-10): push k of the day's first streak is
+  `push.js` `dailySeed(day, k)` on the Eastern day, the same for everybody; the first streak of the day
+  that ends is today's, and every streak after it is practice with fresh seeds. The card's step says
+  `Stop the Push · Today` or `· Practice`. Leaving a push of today's after Line up counts as their
+  first down. Kept on the device (`faw_push`: the best, today's streak, the one in progress); no SQL,
+  no board. Share on the card sends `push.js` `shareText` (the day or Practice and the streak, never
+  the looks), share kind `push`. The Home card's sub line shows today's streak and the best once there
+  is one. `test/push.test.mjs` holds the tune: a retune moves its bands on purpose. Events `push_open`
+  and `push_end` (with `daily`).
+- **The Two-Minute Drill** (the owner, 2026-12-10: "Yes 2 minute drill", on the mockup; the same day: "at
+  the end of the drive, you should be able to go back and review every play and save them in one swoop or
+  individually"). One drive against the clock: down 4, 1:47 left, your own 25, two timeouts, only a
+  touchdown wins. `drive.js` is the rules, pure and seeded like `goforit.js` (no clock, no DOM, no
+  `Math.random`), every number in its `CFG`: every down goes through Call it at its real down and distance
+  (the normal hand; the engine's defense calls by down), first downs at 10 (`res.next`). The game clock is
+  in tenths and burns the engine's own play time (`res.tEnd`); a tackle in bounds or a sack keeps it
+  running, so `HURRY` seconds come off before the next snap with a card (the no huddle) and `HUDDLE` with
+  your own play; out of bounds, an incompletion, a spike, a timeout and a score stop it. Spike it costs a
+  down and `SPIKE` seconds (not on 4th down); two timeouts. A missed 4th down, a pick, a fumble, a safety or
+  0:00 ends it; a runoff that takes the last of the clock means no snap. Win and the next drive is the next
+  `LEVELS` row (less time, a bigger deficit, a longer field, fewer timeouts); lose and it starts over. Snap
+  k is seeded from the drive's seed and k; the drive, every snap's play and seed, is kept on the device
+  (`faw_drive`, the last finished one `faw_drive_last`, the best run of drives `faw_drive_best`), so a
+  reload on `#drive` resumes the same look and the card can replay and save every snap. The snap plays in
+  the stadium with the game clock running (`watch3d`'s `tick` and `stamp` hooks); without WebGL, the pixel
+  stadium. The card: yards, snaps, clock used, every snap as a row (Film replays it from its seed, Save is
+  the result card's Save play, signed out the sign in wall), Save all (one playbook, each play once, none
+  already in it), Next drive, Watch the film, Share the drive. The teams are Them and You, never a real
+  code. `test/drive.test.mjs` holds the clock rules and the tune (a first drive wins about a quarter with
+  sensible calls). Events `drive_start` and `drive_end`.
+- **Head to Head** (the owner, 2026-12-10: "build it as shown", the shootout mockup; "you pick a
+  defensive play and your friend draws an offense play to try to beat it", "1 play back and forth
+  (let's say from the 10), until someone gets a stop"). A shootout between two phones by link: the ball
+  on the 10, 4th and goal, the NFL from the middle, a touchdown or nothing. Each round both sides snap
+  once, on the same seed (`roundSeed`); who defends first alternates by round. The defender picks one
+  of the seven calls (or Surprise me) and Show it or Disguise it (`engine.js` `opt.shell` forces the
+  look; it moves no dice, `test/engine.test.mjs` proves it). The friend sees the look (shell and box),
+  never the call, and draws in the Studio or picks a card; Test it first runs against every call,
+  never the sent one alone. The side that scores when the other is stopped wins. `h2h.js` is the
+  rules, pure: the link carries the seed, the names, the calls and the plays (the call lightly
+  masked), and every result is replayed by the engine from them; a result in the link is never
+  believed. No server, no account, no SQL: matches are kept on the device (`faw_h2h`) by id.
+  `h2hview.js` is the screens; the link is `?h2h=`. Events `hth_send` and `hth_open` (no digits:
+  `game_events` names are letters and underscores).
 - **Your record and the moments** (the launch plan, Phase 2). `profile.js`, on the device (`faw_profile`):
   snaps, conversions, the longest 4th down converted, the best run, the signature play, and eight
   football moments, each earned once and read straight off the engine's result. No currencies, no pay
   to win, nothing locked behind them.
 - **The launch events** (the owner, 2026-11-14: "use the Supabase table"). `events.js` batches a few
-  named events (open, snap, run_start, run_end, share, save, daily_open, coach_open, push_open, push_end) to
+  named events (open, snap, run_start, run_end, share, save, daily_open, coach_open, push_open, push_end, drive_start, drive_end, hth_send, hth_open) to
   `/api/faw/e` (`functions/api/faw/e.js`, under /api so the game's folder keeps no Function), which keeps only `functions/_faw/events.js`'s
   whitelist and writes the shared `game_events` (supabase/170) through 171's capped `faw_events_add`.
   A row carries a device id, never anything personal. Each event also goes to the site's GA4 as `faw_<name>` (2026-11-16, from runthe.gg only; the
