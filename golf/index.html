@@ -16542,7 +16542,20 @@ function ftTodayStyleOnce(){ if(document.getElementById('ftd-css')) return; cons
     '.ft-tdbar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);transform:translateX(-100%);animation:ftTdShine 2.8s ease-in-out infinite}'+
     '@keyframes ftTdShine{60%,100%{transform:translateX(100%)}}@media (prefers-reduced-motion:reduce){.ft-tdbar i::after{animation:none}}'+
     '.ft-tdv{font:800 11px/1.3 var(--body);color:var(--ac1)}'+
-    '.ft-tdwb{font:900 11px/1.25 var(--body);color:var(--gold)}'+
+    '.ft-cb{--ac1:#ffe27a;--ac2:#f1b62a;--bg:linear-gradient(150deg,rgb(46,36,12),rgb(20,16,8));position:relative;z-index:6;width:calc(100vw - 24px);max-width:520px;margin-top:12px;border-radius:16px;background:var(--bg);border:1.5px solid var(--ac1);box-shadow:0 14px 34px rgba(0,0,0,.45),0 0 26px rgba(255,214,120,.18),inset 0 1px 0 rgba(255,255,255,.14);padding:12px 12px 12px;text-align:center;box-sizing:border-box}'+
+    '.ft-cbtop{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;background:none;border:0;padding:0;color:var(--cream)!important;font:inherit;cursor:pointer}'+
+    '.ft-cbk{font:900 10px/1 var(--body);letter-spacing:2px;text-transform:uppercase;color:var(--gold)}'+
+    '.ft-cbt{font:400 23px/1.05 var(--display);text-transform:uppercase;color:#fff}'+
+    '.ft-cbs{font:800 13px/1.3 var(--body);color:var(--ac1)}'+
+    '.ft-cbrow{display:flex;gap:5px;justify-content:center;margin:4px 0 2px}'+
+    '.ft-cbth{width:38px;height:38px;border-radius:9px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);padding:3px;box-sizing:border-box}'+
+    '.ft-cbth .sthumb,.ft-cbth img,.ft-cbth canvas,.ft-cbth svg{width:100%;height:100%;display:block;object-fit:contain}'+
+    '.ft-cbv{font:700 11.5px/1.3 var(--body);color:var(--soft)}'+
+    '.ft-cbbuy{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin-top:10px;border-radius:13px;border:0;font:900 15px/1.1 var(--body);color:#1a1206;background:linear-gradient(160deg,var(--ac1),var(--ac2));cursor:pointer;padding:10px 12px 12px}'+
+    '.ft-cbbuy.xmasbuy span{color:#fff;text-shadow:0 1px 0 rgba(80,0,6,.6)}'+
+    '.ft-cbx{position:absolute;z-index:2;right:6px;top:6px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.25);color:var(--soft)!important;font:700 19px/1 var(--body);display:grid;place-items:center;padding:0;cursor:pointer}'+
+    '.ft-cb button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}'+
+    '.ft-rcol .ft-cb{width:100%;max-width:none;margin:0;padding:16px} .ft-rcol .ft-cbt{font-size:27px} .ft-rcol .ft-cbth{width:44px;height:44px} .ft-rcol .ft-cbs{font-size:14px} .ft-rcol .ft-cbv{font-size:12.5px}'+
     '.ft-tdgo{position:relative;flex:none;font:900 12px/1 var(--body);color:#1a1206;background:linear-gradient(160deg,var(--ac1),var(--ac2));border-radius:999px;padding:8px 10px;white-space:nowrap}'+
     '.ft-tdring{position:relative;flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--ac1) calc(var(--p)*1%),rgba(255,255,255,.16) 0)}'+
     '.ft-tdring>b{width:39px;height:39px;border-radius:50%;display:grid;place-items:center;background:var(--rin,radial-gradient(circle at 50% 30%,#2e2014,#0e0a06));font:400 16px/1 var(--display);color:#fff}'+
@@ -16562,7 +16575,7 @@ function ftTodayStyleOnce(){ if(document.getElementById('ftd-css')) return; cons
     '.ft-rcol .ft-tdl{font-size:11.5px} .ft-rcol .ft-tdt{gap:8px} .ft-rcol .ft-tdt .ft-pf{width:34px;height:34px;border-radius:9px} .ft-rcol .ft-tdt .ft-pi,.ft-rcol .ft-tdt .ft-pi svg{width:23px;height:23px}'+
     '.ft-rcol .ft-tdt .ft-ck,.ft-rcol .ft-tdt .ft-ck svg{width:16px;height:16px}'+
     '.ft-rcol .ft-tdpass{padding:14px 16px;gap:13px;min-height:92px} .ft-rcol .ft-tdring{width:58px;height:58px} .ft-rcol .ft-tdring>b{width:47px;height:47px;font-size:24px}'+
-    '.ft-rcol .ft-tdwb{font-size:13px} .ft-rcol .ft-tdv{font-size:12.5px} .ft-rcol .ft-tdbar{height:7px} .ft-rcol .ft-tdgo{font-size:13px;padding:9px 12px}'+
+    '.ft-rcol .ft-tdv{font-size:12.5px} .ft-rcol .ft-tdbar{height:7px} .ft-rcol .ft-tdgo{font-size:13px;padding:9px 12px}'+
     '.ft-rcol .ft-tdk{font-size:10.5px;letter-spacing:1.4px} .ft-rcol .ft-tdn{font-size:23px} .ft-rcol .ft-tds{font-size:12.5px}'+
     // the desktop's pin sheet: a popover hung from the Today bar. A clear layer under it takes a click outside to close it.
     '.ft-popx{position:absolute;inset:0;z-index:13;background:transparent}'+
@@ -16578,12 +16591,10 @@ function ftTodayStyleOnce(){ if(document.getElementById('ftd-css')) return; cons
    the Dec 1 declutter had squeezed it into half the bar). The tier ring, the theme's word, a bar to the next tier,
    the days left and, for anybody without the pass, what it holds and its price. Tapping it opens the Tour Pass.
    The name stays ftPassMini, since the checks and the theme preview call it. */
-var _ftBackSeen=0;
 function ftPassMini(){
   ftTodayStyleOnce();
   const ssn=passSeason(), signed=sbSignedIn(), th=PTK_THEME[passThemeNow()]||null; let pct=0, cl=0, tier=0, nxt='';
   const pro=signed&&passProActive(), back=passComeback();
-  if(back && _ftBackSeen!==ssn.n){ _ftBackSeen=ssn.n; try{ track('pass_comeback_seen',{season:ssn.n, had:back}); }catch(e){} }
   if(signed){ const st=passState(), xp=st.xp||0; tier=passTierAt(xp); cl=passClaimable();
     const base=tier>0?passXpForTier(tier):0, next=tier<PASS_TIERS?passXpForTier(tier+1):null;
     pct=next?Math.max(0,Math.min(100,(xp-base)/(next-base)*100)):100;
@@ -16599,9 +16610,39 @@ function ftPassMini(){
   const style=th?` style="--ac1:${th.ac1};--ac2:${th.ac2};--bg:${th.bg}${th.rin?';--rin:'+th.rin:''}"`:'';
   const go=pro||!TOURPASS_ENABLED?'<i class="ft-chev" aria-hidden="true"></i>':`<span class="ft-tdgo">$${TOURPASS.usd.toFixed(2)} ›</span>`;
   const sub=signed?`${nxt} · ${left}`:`Sign in to climb · ${left}`;
-  const el=$(`<button type="button" class="ft-tdpass"${style} aria-label="${back?`Welcome back. You had the Season ${back} pass. `:''}Tour Pass, season ${ssn.n}${signed?', tier '+tier:''}${cl>0?', '+cl+' to claim':''}. ${esc(sub)}.${val?' '+esc(val)+'.':''} Open the pass.">${ring}
-    <span class="ft-tdb">${back?`<span class="ft-tdwb">Welcome back. You had the Season ${back} pass.</span>`:''}<span class="ft-tdk">${kick}</span><span class="ft-tdn">Tour Pass${pro?'<span class="ft-tdpro">PRO</span>':''}</span>${signed?`<span class="ft-tdbar"><i style="width:${pct.toFixed(1)}%"></i></span>`:''}<span class="ft-tds">${sub}</span>${val?`<span class="ft-tdv">${val}</span>`:''}</span>${go}</button>`);
+  const el=$(`<button type="button" class="ft-tdpass"${style} aria-label="Tour Pass, season ${ssn.n}${signed?', tier '+tier:''}${cl>0?', '+cl+' to claim':''}. ${esc(sub)}.${val?' '+esc(val)+'.':''} Open the pass.">${ring}
+    <span class="ft-tdb"><span class="ft-tdk">${kick}</span><span class="ft-tdn">Tour Pass${pro?'<span class="ft-tdpro">PRO</span>':''}</span>${signed?`<span class="ft-tdbar"><i style="width:${pct.toFixed(1)}%"></i></span>`:''}<span class="ft-tds">${sub}</span>${val?`<span class="ft-tdv">${val}</span>`:''}</span>${go}</button>`);
   el.onclick=()=>{ try{ track('home_pass_card',{season:ssn.n, pro:!!pro, back:back}); }catch(e){} S.overlay='tourpass'; render(); };
+  return el; }
+/* THE WELCOME BACK CARD (the owner, 2026-12-10: "I don't like just the gold bar"). A player who had an earlier season's
+   pass and not this one (passComeback) gets a card of its own on the home, above the Today bar: the season they had,
+   this season's exclusives, the head start and a Buy button. It is part of the home, never a popup, and the x puts it
+   away for the season (bag_cb_hide), when the plain pass row comes back. */
+var _ftBackSeen=0;
+function ftComebackOn(){ try{ const b=passComeback(); if(!b) return 0; if(LS.get(acctKey('bag_cb_hide'),'')==='S'+passSeason().n) return 0; return b; }catch(e){ return 0; } }
+function ftComeback(){
+  const back=ftComebackOn(); if(!back) return null; ftTodayStyleOnce();
+  const ssn=passSeason();
+  if(_ftBackSeen!==ssn.n){ _ftBackSeen=ssn.n; try{ track('pass_comeback_seen',{season:ssn.n, had:back}); }catch(e){} }
+  const def=passSeasonDef(), th=PTK_THEME[passThemeNow()]||null, bt=passBoostGain()>0?passBoostTiers():0;
+  const prem=passLootSummary('prem').cos, thumbs=prem.slice(0,6).map(c=>`<span class="ft-cbth" title="${esc(c.name)}">${passCosThumb(c)}</span>`).join('');
+  const style=th?` style="--ac1:${th.ac1};--ac2:${th.ac2};--bg:${th.bg}"`:'';
+  const price='$'+TOURPASS.usd.toFixed(2), left=`${ssn.daysLeft} day${ssn.daysLeft>1?'s':''} left`;
+  const buy=bt?`Buy now, start at tier ${bt} · ${price}`:`Get the Season ${ssn.n} pass · ${price}`;
+  const el=$(`<div class="ft-cb"${style} role="region" aria-label="Welcome back">
+    <button type="button" class="ft-cbx" aria-label="Not now. Hide this for the season">×</button>
+    <button type="button" class="ft-cbtop" aria-label="Open the Season ${ssn.n} track">
+      <span class="ft-cbk">Welcome back</span>
+      <span class="ft-cbt">You had the Season ${back} pass</span>
+      <span class="ft-cbs">Season ${ssn.n} is ${esc(def.name||'live')}.${bt?` Start at tier ${bt}.`:''}</span>
+      ${thumbs?`<span class="ft-cbrow">${thumbs}</span>`:''}
+      <span class="ft-cbv">${prem.length?prem.length+' exclusives · ':''}${coinFmt(TOURPASS.coins)} coins · ${TOURPASS.packs} packs · ${left}</span>
+    </button>
+    <button type="button" class="ft-cbbuy${passXmas()?' xmasbuy':''}">${passXmas()?XMAS_HOLLY:''}<span>${buy}</span></button>
+  </div>`);
+  el.querySelector('.ft-cbbuy').onclick=()=>{ try{ track('home_comeback_buy',{season:ssn.n, had:back}); }catch(e){} beginPassPurchase(); };
+  el.querySelector('.ft-cbtop').onclick=()=>{ try{ track('home_comeback_card',{season:ssn.n, had:back}); }catch(e){} S.overlay='tourpass'; render(); };
+  el.querySelector('.ft-cbx').onclick=()=>{ try{ track('home_comeback_hide',{season:ssn.n, had:back}); }catch(e){} LS.set(acctKey('bag_cb_hide'),'S'+ssn.n); render(); };
   return el; }
 function ftTodayBar(cd){
   ftTodayStyleOnce();
@@ -16611,7 +16652,8 @@ function ftTodayBar(cd){
     <span class="ft-tdl">Today <b>${done}/${pins.length}</b>${claims?`<b class="ft-gold">· ${claims} to claim</b>`:''}</span><span class="ft-tdt">${pins.map(p=>ftPinTile(p)).join('')}</span></button>`);
   pb.onclick=()=>{ S.ftSheetOpen=!S.ftSheetOpen; render(); };
   bar.appendChild(pb);
-  if(passEnabled()) bar.appendChild(ftPassMini());
+  // the welcome back card stands in for the pass row while it shows (it is the pass's own entry, bigger)
+  if(passEnabled() && !ftComebackOn()) bar.appendChild(ftPassMini());
   if(cd) bar.appendChild(cd);
   return bar; }
 /* THE NEXT SEASON'S COUNTDOWN, under the Tour Pass card on the home (phone and desktop), so it reads as the card's own
@@ -16661,7 +16703,7 @@ function scrTitle(){
   const pend=loginPend();
   // the golfer takes what the Today bar and the doors leave: a phone gives it up to 225px (the bar is far shorter than
   // the Tour Pass card and the pin rail it replaced), and ftFitHome takes it back on a short screen
-  const cd=ftSeasonCd(), tdh=72+(passEnabled()?78+(passComeback()?16:0):0)+(cd?36:0);
+  const cd=ftSeasonCd(), tdh=72+(passEnabled()?(ftComebackOn()?222:78):0)+(cd?36:0);
   const h=desk?Math.round(Math.max(200,Math.min(300,innerHeight*0.30))):Math.round(Math.max(96,Math.min(225,innerHeight-400-tdh-ftSafeB()-(pend?54:0))));
   const tee=$(`<div class="ft-tee"><div class="ft-teebox"></div><div class="ft-markers"><i></i><i></i></div><button type="button" class="ft-fig" aria-label="Your golfer. Open the closet">${pxFigureHTML(S.look,h)}${decorLive()==='spooky'?(spkStyleOnce(),'<span class="ft-pk">'+spkEl('pumpkin',22)+'</span>'):''}${wlFigHTML()}</button></div>`);
   tee.querySelector('.ft-fig').onclick=()=>ftCloset();
@@ -16672,12 +16714,13 @@ function scrTitle(){
   // the Today bar: today's pins, the Tour Pass and the countdown in one bar. Top right on a desktop, under the tag on a phone.
   // On a desktop its pins open the pin sheet as a popover hung under it; a phone keeps the bottom sheet (below).
   const today=ftTodayBar(cd);
-  if(desk){ const col=$(`<div class="ft-rcol"></div>`); col.appendChild(today);
+  const cbk=ftComeback();
+  if(desk){ const col=$(`<div class="ft-rcol"></div>`); if(cbk) col.appendChild(cbk); col.appendChild(today);
     if(S.ftSheetOpen){ const x=$(`<div class="ft-popx"></div>`); x.onclick=()=>ftSheetClose(); root.appendChild(x);
       const pop=$(`<div class="ft-pop" role="dialog" aria-label="Today's pin sheet" tabindex="-1"><button type="button" class="ft-popc" aria-label="Close the pin sheet">×</button></div>`);
       pop.querySelector('.ft-popc').onclick=()=>ftSheetClose(); pop.appendChild(ftSheet(false)); col.appendChild(pop); }
     root.appendChild(col); }
-  else tee.appendChild(today);
+  else { if(cbk) tee.appendChild(cbk); tee.appendChild(today); }
   // THE TWO DOORS (the owner's pick, 2026-12-01). Each says what it is and has two buttons that say what they do: the gold
   // one plays (Continue, with what it resumes, or Play 18, or Play hole 1) and the glass one opens the tour's hub. The
   // title taps to the hub too, for a thumb that lands there, but the keyboard goes play, then hub.
