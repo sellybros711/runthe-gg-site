@@ -17,10 +17,10 @@ import { mulberry32 } from './rng.js';
 import { SCHEMES, ZONES, DEFENSES, SCHEME_NAMES, isZone } from './scenario.js';
 import { COURT, dist, toRim, zoneOf } from './court-geo.js';
 import { advanceRunner, advanceDefender, speedOf, separate, pinBehind, turnFace } from './motion.js';
-import { targetFor, screens, defenderOf, useScreen } from './defense.js';
+import { targetFor, screens, defenderOf, useScreen, settle } from './defense.js';
 import { shotQuality, openWord } from './shot.js';
 import { IDS, problems, planOf } from './playbook.js';
-import { optionsOf, hasReadOrder, deciderOf, laneRisk, choose, readCaption, passedUp, listWho, READ_WORDS } from './reads.js';
+import { optionsOf, hasReadOrder, deciderOf, laneRisk, choose, readCaption, readReason } from './reads.js';
 
 export const DT = 1 / 60;
 const FRAME_EVERY = 2;
@@ -57,6 +57,13 @@ export function simulate(sc, play, seed, opt = {}) {
      whole shape, so placing them one by one left the ball unguarded at the
      start (fixed 2026-11-13). Man to man reads only its own man. */
   for (const x of st.X) { x.pos = targetFor(x, st, T); x.aim = { ...x.pos }; }
+  /* BUNCHED AT THE TIP (2026-12-10, from QA). With the five stacked close the
+     defenders' spots overlap, and the first tick threw them apart (X5 jumped
+     1.7 ft in one frame). They are set apart here, before the first frame, so
+     everybody starts where he will stand. A floor with room moves nobody
+     (and where two zone spots did overlap, only the first frame moved: every
+     starter's outcome on every seed is what it was). */
+  settle(IDS.map(id => st.O[id]), st.X, T);
   /* VARIETY (2026-11-17). The same play on the same defense ran the same
      animation every time: 7 runs to see them all. Each player now gets small
      quirks for the run, from a stream of their own off the seed (so the
@@ -250,7 +257,7 @@ function advanceStep(sc, play, st, T, rng, cap, i) {
       const key = u.screen + '>' + i;
       if (!r.met[key] && a >= u.along - 0.6 && r.part >= 0 && P.parts[r.part].a1 > u.along - 0.6) {
         r.met[key] = true;
-        const use = useScreen(st, T, st.plan[u.screen].s.who, s.who, P.uses.length > 1 ? 'stagger' : u.name);
+        const use = useScreen(st, T, st.plan[u.screen].s.who, s.who, P.uses.length > 1 ? P.name : u.name);
         if (use && !r.capped) cap(schemeCaption(use), { slow: true });
         r.capped = true;
       }
@@ -431,7 +438,8 @@ function readNow(sc, play, st, T, cap, by, call) {
     const risk = o.who === by ? 0 : laneRisk(T, st.X, me.pos, pick.at, { skip: mine, to: o.who, handoff: !!pick.handoff }).risk;
     const q = peek(sc, play, st, T, by, pick, call);
     const value = q ? q.p * winOf(sc, q.points, q.at) * (1 - risk) : 0;
-    cands.push({ n: o.n, who: o.who, label: o.label, call: o.who === callWho, pick, open: q ? q.open : 0, p: q ? q.p : 0, points: q ? q.points : 0, risk, value });
+    /* late: the look ahead never got him a shot of his own, only the heave at the bail-out mark (or nothing) */
+    cands.push({ n: o.n, who: o.who, label: o.label, call: o.who === callWho, pick, open: q ? q.open : 0, p: q ? q.p : 0, points: q ? q.points : 0, risk, value, late: !q || !!q.bailout });
   }
   /* the coach's read order, when the play carries one: a progression down
      the options as he numbered them (reads.js choose) */
@@ -441,7 +449,7 @@ function readNow(sc, play, st, T, cap, by, call) {
   st.read = {
     at: r1(st.clock), by, call: callWho, pick: ch.pick.who, why: ch.why,
     ...(st.ordered ? { order: true, rank: ch.rank || 1 } : {}),
-    options: cands.map(c => ({ n: c.n, who: c.who, label: c.label, call: c.call, open: r1(c.open), p: r3(c.p), points: c.points, risk: r3(c.risk), value: r3(c.value), at: { x: r1(c.pick.at.x), y: r1(c.pick.at.y) } }))
+    options: cands.map(c => ({ n: c.n, who: c.who, label: c.label, call: c.call, open: r1(c.open), p: r3(c.p), points: c.points, risk: r3(c.risk), value: r3(c.value), at: { x: r1(c.pick.at.x), y: r1(c.pick.at.y) }, ...(c.late ? { late: true } : {}) }))
   };
   const text = readCaption(st.read, readLead(st, ch.pick.who));
   st.read.text = text;
@@ -478,8 +486,12 @@ export function winOf(sc, points, at) {
 function readLead(st, pick) {
   const call = st.read.call, uses = st.uses || [];
   if (st.help && st.X.some(x => x.id === st.help.x && x.man === pick)) return 'Help came.';
-  const u = [...uses].reverse().find(q => q.cutter === call || q.screener === call);
-  const s = u ? u.scheme : st.scheme;
+  /* a screen scheme is only what they did if a screen was used (from QA,
+     2026-12-10: "They fought over." on a play with no screen). No screen:
+     a zone still gets its line, man to man gets none. */
+  const u = [...uses].reverse().find(q => q.cutter === call || q.screener === call) || uses[uses.length - 1];
+  if (!u) return isZone(st.scheme) && st.scheme !== 'matchup' ? 'The zone shifted.' : null;
+  const s = u.scheme;
   if (s === 'switch' || s === 'matchup') return 'They switched.';
   if (s === 'over') return 'They fought over.';
   if (s === 'under') return 'They went under.';
@@ -751,14 +763,8 @@ export function reasonOf(sc, st) {
   else if (s.q.pullup) off = ' off the dribble';
   const look = openWord(s.q.open);
   /* the read went off the call: say so first, short */
-  const R = st.read, mine = R && !R.peek && R.pick === s.who;
-  let read = '';
-  /* the coach's order: how far down it he went */
-  if (mine && R.order) {
-    const up = passedUp(R);
-    read = up.length ? listWho(up) + (up.length > 1 ? ' were' : ' was') + ' covered. ' + R.pick + ' was the ' + READ_WORDS[R.rank] + ' read. '
-      : R.pick !== R.call ? R.pick + ' was the first read. ' : '';
-  } else if (mine && R.pick !== R.call) read = R.call + ' was covered. ' + (R.pick === R.by ? R.by + ' kept it. ' : R.by + ' found ' + R.pick + '. ');
+  /* the read went off the call (or down the coach's order): say so first, short */
+  const R = st.read, read = R && !R.peek && R.pick === s.who ? readReason(R) : '';
   const lead = read + name(s.who) + ' was ' + look + off + '.';
 
   // what the defense did, in one short sentence

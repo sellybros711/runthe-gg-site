@@ -47,7 +47,8 @@ test('optionsOf: the drawn Shoot is option 1, every starter has more than one', 
   assert.ok(pin.some(x => x.who === 'O1' && x.label === 'pull-up three'), 'the handler is an option');
   const spain = optionsOf(SC, starterPlay('spain'));
   assert.equal(spain[0].who, 'O5');
-  assert.match(spain[0].label, /rim/);
+  /* was /rim/: the Spain big rolls off a back screen, not a UCLA cut (QA, 2026-12-10) */
+  assert.equal(spain[0].label, 'roll off the back screen');
 });
 
 test('optionsOf is pure, and a play with no action has only the man with the ball', () => {
@@ -88,9 +89,11 @@ test('the read follows the defense: under it is O2, over the top it is O5', () =
     assert.equal(r.read.call, 'O2'); assert.equal(r.read.pick, 'O5'); assert.notEqual(r.read.why, 'call');
     const c = r.read.options.find(x => x.who === 'O2'), p = r.read.options.find(x => x.who === 'O5');
     assert.ok(p.value > c.value, 'the pick is the better look ' + p.value + ' vs ' + c.value);
-    assert.match(r.read.text, /^They fought over\. O2 covered\. O5 (open|the best look)\.$/);
+    /* the word for O2 is his ring's (QA, 2026-12-10): covered under 2 ft, a hand up under 4 */
+    assert.match(r.read.text, /^(They fought over\. O2 (covered|hand up)\. O5 (open|the best look)|O2 open\. O5 the better look)\.$/);
+    assert.equal(/covered/.test(r.read.text), c.open < 2, 'covered only when he is: ' + c.open);
     assert.ok(r.events.some(e => e.read && e.text === r.read.text), 'the caption says it');
-    assert.match(r.reason, /^O2 was covered\. O1 found O5\. O5 \(C\) was /);
+    assert.match(r.reason, /^(O2 (was covered|had a hand up)\. O1 found O5|O5 was the better look\. O1 found him)\. O5 \(C\) was /);
     assert.ok(r.passes.some(p => p.from === 'O1' && p.to === 'O5'), 'the pass went to O5');
     assert.ok(!r.passes.some(p => p.to === 'O2'), 'and not to O2');
   }
@@ -156,9 +159,9 @@ test('choose: the call while it is close, the open man when it is not, and the s
   assert.equal(choose([call, c(2, 'O5', 0.7, 2), c(3, 'O3', 0.3, 2)], 0.9, [3, 1, 2], 0.75).rank, 3, 'two passed up');
   assert.equal(choose([call, roll, spot], 0.9, [3, 2, 1], 1).pick.who, 'O5', 'the best look always ends the progression');
   assert.equal(choose([], 0.9), null);
-  const text = readCaption({ by: 'O1', pick: 'O5', why: 'open', options: [{ who: 'O2', call: true, open: 3 }, { who: 'O5', open: 5 }] }, 'They switched.');
+  const text = readCaption({ by: 'O1', pick: 'O5', why: 'open', options: [{ who: 'O2', call: true, open: 1.5 }, { who: 'O5', open: 5 }] }, 'They switched.');
   assert.equal(text, 'They switched. O2 covered. O5 open.');
-  assert.equal(readCaption({ by: 'O1', pick: 'O1', why: 'best', options: [{ who: 'O2', call: true, open: 3 }, { who: 'O1', open: 3 }] }, null), 'O2 covered. O1 keeps it.');
+  assert.equal(readCaption({ by: 'O1', pick: 'O1', why: 'best', options: [{ who: 'O2', call: true, open: 1 }, { who: 'O1', open: 3 }] }, null), 'O2 covered. O1 keeps it.');
   assert.equal(readCaption({ by: 'O1', pick: 'O2', why: 'call', options: [{ who: 'O2', call: true, open: 3 }] }, null), null);
 });
 
@@ -231,10 +234,11 @@ test('read order: the order matters, and a covered first read is passed up', () 
     assert.equal(pick.n, r.read.rank, 'the rank is his place in the order');
     assert.ok(pick.value >= best * SC.tuning.readOrderStay - 0.002, 'a good enough look: ' + pick.value + ' of ' + best);
     for (const o of r.read.options) if (o.n < pick.n) assert.ok(o.value < best * SC.tuning.readOrderStay + 0.002, o.who + ' ahead of him was not');
+    const up5 = r.read.options.find(o => o.who === 'O5'), w5 = up5.late ? 'late' : up5.open < 2 ? 'covered' : up5.open < 4 ? 'hand up' : 'passed up';
     if (r.read.rank === 1) { assert.equal(r.read.text, 'O5 was the first read.'); if (r.shooter === 'O5' && !r.shot.bailout) assert.match(r.reason, /^O5 was the first read\. O5 \(C\) was /); }
     if (r.read.rank === 2) {
-      assert.equal(r.read.text, 'O5 covered. O2 was the second read.');
-      if (r.shooter === 'O2' && !r.shot.bailout) assert.match(r.reason, /^O5 was covered\. O2 was the second read\. O2 \(SG\) was /);
+      assert.equal(r.read.text, 'O5 ' + w5 + '. O2 was the second read.');
+      if (r.shooter === 'O2' && !r.shot.bailout) assert.match(r.reason, /^O5 (was covered|had a hand up|was late|was passed up)\. O2 was the second read\. O2 \(SG\) was /);
       assert.ok(r.events.some(e => e.read && e.text === r.read.text), 'the caption says it');
     }
   }
@@ -243,8 +247,8 @@ test('read order: the order matters, and a covered first read is passed up', () 
   assert.ok((one.by.O1 || 0) <= 10, 'a covered first read does not shoot: ' + JSON.stringify(one.by));
   const third = one.runs.find(r => r.read && r.read.rank === 3);
   assert.ok(third, 'some run gets to the third read');
-  assert.equal(third.read.text, 'O1 and O2 covered. O5 was the third read.');
-  assert.match(third.reason, /^O1 and O2 were covered\. O5 was the third read\. /);
+  assert.match(third.read.text, /^O1 and O2 (covered|hand up|passed up)\. O5 was the third read\.$/);
+  assert.match(third.reason, /^O1 and O2 (were covered|had a hand up|were passed up)\. O5 was the third read\. /);
   for (const r of one.runs) if (r.read && r.read.text) assert.ok(r.read.text.length <= 48 && !DASH.test(r.read.text + r.reason), r.read.text);
   assert.deepEqual(passedUp(third.read), ['O1', 'O2']);
   assert.equal(listWho(['O1', 'O2', 'O5']), 'O1, O2 and O5');
@@ -293,4 +297,114 @@ test('read order: it rides in saved plays, the Daily and Beat my play, and old o
   const bad = r => Buffer.from(JSON.stringify({ ...json, r })).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   for (const r of ['55', '6', 'abc', 52, '123451', '']) assert.equal(decode(bad(r)), null, 'bad order ' + JSON.stringify(r));
   assert.deepEqual(decode(bad('52')).play.reads, ['O5', 'O2']);
+});
+
+/* ---------- from the QA pass, 2026-12-10 ---------- */
+import { passedLine, lookOf, readReason, COVERED_FT, OPEN_FT } from '../reads.js';
+import { labelsOf } from '../playbook.js';
+import { startSpots } from '../defense.js';
+import { apart, MIN_APART } from '../board.js';
+
+test('QA 1: "covered" only for a man the ring shows covered', () => {
+  assert.equal(COVERED_FT, 2); assert.equal(OPEN_FT, 4);
+  const R = (open, extra = {}) => ({ by: 'O1', pick: 'O5', why: 'best', options: [{ who: 'O2', call: true, open, ...extra }, { who: 'O5', open: 5 }] });
+  assert.equal(readCaption(R(1.9), 'They switched.'), 'They switched. O2 covered. O5 open.');
+  assert.equal(readCaption(R(3.2), 'They switched.'), 'They switched. O2 hand up. O5 open.');
+  assert.equal(readCaption(R(4.1), 'They switched.'), 'O2 open. O5 the better look.', 'open: nothing was taken away, so no word on the defense');
+  assert.equal(readReason({ ...R(1.9), call: 'O2' }), 'O2 was covered. O1 found O5. ');
+  assert.equal(readReason({ ...R(3.2), call: 'O2' }), 'O2 had a hand up. O1 found O5. ');
+  assert.equal(readReason({ ...R(4.1), call: 'O2' }), 'O5 was the better look. O1 found him. ');
+  // over every starter and seed: the word matches the ring, in the caption and the reason
+  let off = 0;
+  for (const s of STARTERS) for (let i = 1; i <= 150; i++) {
+    const r = simulate(SC, s.play, seedOf(i));
+    if (!r.read || r.read.pick === r.read.call || !r.read.text) continue;
+    off++;
+    const c = r.read.options.find(o => o.call);
+    assert.equal(/covered/.test(r.read.text), lookOf(c) === 'covered', s.id + ' ' + i + ': ' + r.read.text + ' at ' + c.open);
+    if (r.shooter === r.read.pick && !r.shot.bailout) assert.equal(/was covered/.test(r.reason.split(r.shooter + ' (')[0]), lookOf(c) === 'covered', r.reason);
+  }
+  assert.ok(off > 50, 'reads off the call were checked: ' + off);
+});
+
+test('QA 2: no screen, no word on a screen scheme', () => {
+  // O3 cuts to the rim with no screen anywhere; the read goes off the drawn pull-up
+  const cut = { spots: SC.spots, goAt: 6, steps: [{ kind: 'move', who: 'O3', pts: [P(10, 14), P(22, 7)] }, { kind: 'shoot', who: 'O1' }] };
+  let seen = 0;
+  for (const scheme of ['switch', 'over', 'under', 'matchup', 'zone23']) for (let i = 1; i <= 40; i++) {
+    const r = simulate(SC, cut, seedOf(i), { scheme });
+    assert.equal(r.screens.length, 0);
+    const all = (r.read && r.read.text || '') + ' ' + r.reason + ' ' + r.events.map(e => e.text).join(' ');
+    assert.ok(!/fought over|switched|went under|Switch on|Went under|Fought over/.test(all), scheme + ': ' + all);
+    if (r.read && r.read.text) seen++;
+  }
+  assert.ok(seen > 0, 'some run read off the call');
+});
+
+test('QA 3: a man who gets there after the bail-out mark was late, not covered', () => {
+  assert.equal(passedLine([{ who: 'O3', open: 1, late: true }]), 'O3 late.');
+  assert.equal(passedLine([{ who: 'O3', open: 1, late: true }], true), 'O3 was late.');
+  assert.equal(readCaption({ by: 'O1', pick: 'O5', why: 'best', options: [{ who: 'O3', call: true, open: 0.5, late: true }, { who: 'O5', open: 5 }] }, 'They switched.'), 'They switched. O3 late. O5 open.');
+  // the Pin-down started at 5.0: the ball cannot get anywhere and up before the bail-out mark
+  let n = 0;
+  for (const reads of [null, ['O5', 'O2']]) for (let i = 1; i <= 60; i++) {
+    const p = { ...PIN(), goAt: 5 }; if (reads) p.reads = reads;
+    const r = simulate(SC, p, seedOf(i));
+    if (!r.read || !r.read.text) continue;
+    const first = r.read.options.find(o => (reads ? o.n === 1 : o.call));
+    if (!first.late || r.read.pick === first.who) continue;
+    n++;
+    assert.match(r.read.text, new RegExp(first.who + ' late\\.'), r.read.text);
+    assert.ok(!/covered|hand up/.test(r.read.text), r.read.text);
+    if (r.shooter === r.read.pick && !r.shot.bailout) assert.match(r.reason, new RegExp('^' + first.who + ' was late\\. '), r.reason);
+  }
+  assert.ok(n >= 10, 'late reads seen: ' + n);
+});
+
+test('QA 5: the Spain big rolls off a back screen', () => {
+  const sp = starterPlay('spain'), o = optionsOf(SC, sp);
+  assert.equal(o[0].label, 'roll off the back screen');
+  assert.ok(labelsOf(SC, sp).includes('back screen') && !labelsOf(SC, sp).includes('UCLA screen'));
+  for (let i = 1; i <= 30; i++) { const r = simulate(SC, sp, seedOf(i)); assert.ok(!/UCLA/.test(r.reason + r.events.map(e => e.text).join(' ')), r.reason); }
+});
+
+test('QA 6: a man screening for nobody is not an option, so the drawn shooter shoots', () => {
+  const decoys = { spots: SC.spots, goAt: 8, steps: [{ kind: 'screen', who: 'O5', pts: [P(28, 8)] }, { kind: 'screen', who: 'O4', pts: [P(20, 25)] }, { kind: 'screen', who: 'O3', pts: [P(10, 15)] }, { kind: 'shoot', who: 'O1' }] };
+  const o = optionsOf(SC, decoys).map(x => x.who);
+  assert.ok(o.includes('O1') && !o.includes('O5') && !o.includes('O4') && !o.includes('O3'), o.join());
+  let one = 0, lost = 0, toScreener = 0;
+  for (let i = 1; i <= 200; i++) { const r = simulate(SC, decoys, seedOf(i)); if (r.shooter === 'O1') one++; if (r.how === 'turnover') lost++; if (r.passes.some(p => ['O3', 'O4', 'O5'].includes(p.to))) toScreener++; }
+  assert.ok(one >= 170, 'O1 takes the shot he was drawn: ' + one + ' of 200 (was 0)');
+  assert.equal(toScreener, 0, 'no pass nobody drew to a man holding a screen');
+  assert.ok(lost <= 2, 'turnovers ' + lost);
+  // a screen somebody uses, or a move after it, makes him an option again
+  assert.ok(optionsOf(SC, PIN()).some(x => x.who === 'O5'));
+  const used = { spots: SC.spots, steps: [{ kind: 'screen', who: 'O5', pts: [P(35, 10.5)] }, { kind: 'move', who: 'O2', pts: [P(33.5, 9), P(38, 14), P(43, 23)] }, { kind: 'pass', from: 'O1', to: 'O2' }, { kind: 'shoot', who: 'O2' }] };
+  assert.ok(optionsOf(SC, used).some(x => x.who === 'O5'), 'his screen was used');
+  // and the coach's order still ranks whoever is on the list
+  assert.equal(optionsOf(SC, { ...decoys, reads: ['O2', 'O1'] })[0].who, 'O2');
+});
+
+test('QA 7: bunched at the tip, nobody jumps, and the board keeps spots apart', () => {
+  const bunched = { spots: { O1: P(25, 31), O2: P(24, 12), O3: P(26, 12), O4: P(25, 16), O5: P(25, 4) }, steps: [{ kind: 'shoot', who: 'O1' }] };
+  for (const scheme of ['switch', 'over', 'under', 'zone23', 'zone131', 'zone32', 'matchup']) {
+    const r = simulate(SC, bunched, 5, { scheme }), a = r.frames[0], b = r.frames[1];
+    let jump = 0;
+    for (let k = 0; k < 10; k += 2) jump = Math.max(jump, Math.hypot(b.x[k] - a.x[k], b.x[k + 1] - a.x[k + 1]));
+    assert.ok(jump < 0.6, scheme + ': the biggest first step is ' + jump.toFixed(2) + ' ft (was 1.72)');
+    // nobody starts inside anybody
+    for (let i = 0; i < 10; i += 2) for (let j = i + 2; j < 10; j += 2) assert.ok(Math.hypot(a.x[i] - a.x[j], a.x[i + 1] - a.x[j + 1]) > 1.6, scheme + ' defenders apart');
+  }
+  // the clipboard shows them where the sim starts them
+  const xs = startSpots(SC, bunched), f0 = simulate(SC, bunched, 5, { scheme: 'over' }).frames[0];
+  Object.keys(SC.matchups).forEach((id, k) => assert.ok(Math.hypot(xs[id].x - f0.x[2 * k], xs[id].y - f0.x[2 * k + 1]) < 0.02, id));
+  // a roomy floor is untouched: the starters run as they did
+  assert.equal(simulate(SC, PIN(), 7, { scheme: 'over' }).frames[0].x.join(), Object.values(startSpots(SC, PIN())).flatMap(p => [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100]).join());
+  // a dragged spot never lands on a teammate
+  const sp = SC.spots;
+  const on = apart({ ...sp.O5 }, 'O2', sp);
+  assert.ok(on && Math.hypot(on.x - sp.O5.x, on.y - sp.O5.y) >= MIN_APART - 1e-6, 'dropped on O5: pushed off');
+  const near = apart({ x: sp.O5.x + 1, y: sp.O5.y }, 'O2', sp);
+  assert.ok(Math.hypot(near.x - sp.O5.x, near.y - sp.O5.y) >= MIN_APART - 1e-6);
+  assert.deepEqual(apart({ x: 40, y: 25 }, 'O2', sp), { x: 40, y: 25 }, 'room: left alone');
 });

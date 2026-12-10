@@ -293,7 +293,8 @@ async function run(name, viewport, mobile) {
   ok(await page.isHidden('#lvlBar') && (await page.textContent('#sUs')) === '87' && (await L(() => window.__lastShot.mode)) === 'game', 'free Play: no level bar, 87-88');
   await page.click('#bPlays');
   await page.waitForSelector('#playsSheet.on');
-  ok((await page.locator('#playsList [data-starter]').count()) === 4, 'free play\'s Plays sheet has the four starters');
+  /* was 4: eight starters since 2026-12-10 */
+  ok((await page.locator('#playsList [data-starter]').count()) === 8, 'free play\'s Plays sheet has the eight starters');
   await page.click('[data-starter=pin-down]');
   if (await page.isVisible('#playsReplace')) await page.click('#playsReplace');
   ok(isStarter(await L(() => window.__lastShot.play)) && !(await runOff()) && (await page.textContent('#hint')) !== OWN_HINT, 'free play: the Pin-down starter as is, Run It on');

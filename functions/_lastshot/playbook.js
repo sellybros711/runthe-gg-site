@@ -232,7 +232,7 @@ export function planOf(sc, play) {
   // names for the screens, from the drawing
   steps.forEach((s, j) => {
     for (const u of plan[j].uses) u.name = nameScreen(sc, play, plan, j, u);
-    if (plan[j].uses.length) plan[j].name = plan[j].uses.length > 1 ? 'stagger' : plan[j].uses[0].name;
+    if (plan[j].uses.length) plan[j].name = plan[j].uses.length > 1 ? manyName(plan[j].uses) : plan[j].uses[0].name;
   });
   steps.forEach((s, j) => {
     if (s.kind === 'pass' && isHandoff(play, plan, j)) plan[j].name = 'handoff';
@@ -245,16 +245,29 @@ function lastRouteOf(steps, j, who) {
   return null;
 }
 
+/* A cut off more than one screen. Two set side by side that he runs between
+   at the same step of his route are elevator doors (they shut behind him);
+   one after the other is a stagger. */
+export function manyName(uses) {
+  if (uses.length === 2 && Math.abs(uses[0].along - uses[1].along) < 2.5) {
+    const d = dist(uses[0].at, uses[1].at);
+    if (d >= 3 && d <= 9) return 'elevator';
+  }
+  return 'stagger';
+}
+
 /* What a coach would call the screen at plan[j].uses[u]. */
 export function nameScreen(sc, play, plan, j, u) {
   const steps = play.steps, s = steps[j], P = plan[j];
-  if (P.uses.length > 1) return 'stagger';
+  if (P.uses.length > 1) return manyName(P.uses);
   const holder = holderAfter(sc, steps.slice(0, j));
   const sStep = steps[u.screen], screenerFrom = plan[u.screen].from;
   if (holder === s.who) {
     // a ball screen: what does the screener do next?
     const next = steps.findIndex((t, k) => k > j && (t.kind === 'move' || t.kind === 'screen') && t.who === sStep.who);
-    if (next >= 0) {
+    /* a roll or a pop is a move. A screener who goes on to set another screen
+       (the veer) did neither. */
+    if (next >= 0 && steps[next].kind === 'move') {
       const end = steps[next].pts[steps[next].pts.length - 1];
       if (toRim(end) <= 9) return 'pick and roll';
       if (isThree(end) || toRim(end) >= 17) return 'pick and pop';
@@ -267,7 +280,12 @@ export function nameScreen(sc, play, plan, j, u) {
   const inward = toRim(goal) < toRim(before) - 5;
   if (inward) {
     const highPost = Math.abs(S.x - COURT.RIM.x) < 10 && S.y > 12 && S.y < 25;
-    return before.y >= 21 && highPost ? 'UCLA screen' : 'back screen';
+    /* a UCLA cut is a guard's, off the high post. A big who just set a
+       screen of his own and now dives off one (the Spain pick and roll) is
+       coming off a back screen (from QA, 2026-12-10). */
+    const prior = lastRouteOf(steps, j, s.who);
+    const rolling = prior != null && steps[prior].kind === 'screen' && plan[prior].usedBy.length > 0;
+    return before.y >= 21 && highPost && !rolling ? 'UCLA screen' : 'back screen';
   }
   if (before.y < 15 && goal.y < 19 && Math.abs(goal.x - before.x) > 8) return 'cross screen';
   // a flare: the screen is on the ball side and he fades away from the ball
@@ -299,7 +317,7 @@ export function labelsOf(sc, play) {
   try { plan = planOf(sc, play); } catch (e) { return play.steps.map(() => null); }
   return plan.map(p => {
     if (p.name) return p.name;
-    if (p.start && p.start.mode === 'used') {
+    if (p.start && p.start.mode === 'used' && p.s.kind === 'move') {
       const end = p.s.pts[p.s.pts.length - 1];
       return toRim(end) <= 9 ? 'roll' : isThree(end) || toRim(end) >= 17 ? 'pop' : null;
     }
