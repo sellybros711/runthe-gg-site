@@ -460,6 +460,16 @@ export class Stage {
   confetti() { this.sparks.emit(new THREE.Vector3(0, 12, 0), 160, { colors: ['#ffd34a', '#ffffff', '#ff5a5a', '#5ab0ff'], speed: 6, up: 0.1, spread: 0.4, life: 2.4, size: 0.2, grav: 3 }); }
   setMood(m) { Object.assign(this.mood, m); }
   setCamera(mode) { this.camWant = { mode, t: this.clock }; }
+  /* where a figure's chest is on screen, as a share of the canvas (0 to 1), so an overlay
+     drawn over the ring (a reversal prompt) can sit on the body it is about */
+  screenOf(k, part = 'chest') {
+    const f = this.figs[k]; if (!f || !f.w || !f.visible) return null;
+    const v = f.w.point(part).project(this.cam);
+    return { x: (v.x + 1) / 2, y: (1 - v.y) / 2 };
+  }
+  /* bullet time: the clips and the figures run at `scale` for `sec` seconds of wall clock, then
+     ease back. The engine's own waits are timers and do not slow, so keep it short. */
+  slowmo(scale = 0.35, sec = 0.5) { this.timeScale = scale; this.slowUntil = this.clock + sec; }
 
   /* ---------- the broadcast camera ----------
      A hard camera across the ring, framing whoever is involved and pulling in
