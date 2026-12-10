@@ -293,6 +293,12 @@
   });
   A.on('call', renderPlay);
   ['play', 'home', 'daily', 'trivia', 'books', 'learn', 'test', 'print'].forEach(function (v) { A.on(v, leave); });
+  /* the Coach hub and the Studio's build mode leave the run too (QA, 2026-12-10): left on, the
+     Studio showed the run's down and its Run play spent the run's next snap. Draw your own is the
+     Studio in game mode, part of the run, so it stays */
+  A.on('coach', leave);
+  /* the Studio drew before this hook ran: draw it again on the situation and the play put back */
+  A.on('studio', function () { if (A.mode() !== 'game' && active) { leave(); A.fire('studio'); } });
   renderPlay();
   /* a reload in the middle of a run (the page opens on #call) picks the run
      back up on the same down, against the same look */

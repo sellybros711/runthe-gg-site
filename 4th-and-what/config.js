@@ -66,8 +66,12 @@
          clean and the pocket goes at freeAt seconds, plus up to freeJit. Pressure
          in the NFL comes at about 2.5 seconds, sooner against the blitz. */
       free: 0.3, freeAt: 0.9, freeJit: 0.5 },
-    /* A collapsed pocket with nobody to dump it to: this share are sacks, the rest thrown away. */
-    sackShare: 0.4,
+    /* A collapsed pocket with nobody to dump it to: this share are sacks, the
+       rest thrown away (on 4th down, thrown up). 0.8 since the deep ball
+       (2026-12-10): with deep throws worth something, the QB found a man more
+       often and 4th down passes were sacked 4/7/6% at 5, 10 and 15 (the NFL
+       6/14/10). Now 7/12/10. */
+    sackShare: 0.8,
 
     /* THE THROW. The QB throws to the primary target when he finishes the
        route, or earlier once he has `separation` yards on everybody (and has
@@ -88,7 +92,8 @@
        so every browser lands on the same chance to the last bit:
          base
          + perSep  per yard of separation over 2 (capped at sepCap)
-         - perTen  per ten yards of throw over 12
+         - perTen  per ten yards of throw over 12, up to far yards
+         - farPerTen per ten yards of throw past far
          - deep    times the square of the yards past deepFrom, over 100
          - pressure at full pressure (it scales from 0)
          + toward  when the receiver is coming back to the QB (scales -1 to 1)
@@ -99,8 +104,24 @@
        under a yard about 45% on short and middle throws, 1 to 2 yards about 60%,
        2 to 3 about 70%, 3 and more about 80%), the owner's ask 2026-11-01: "retune
        it to match the NFL". Measured: tight short and middle 47%, tight deep 18%,
-       1 to 2 yards 56%, 2 to 3 73%, open 80%, 59% overall. */
-    catch: { base: 1.25, perSep: 0.55, sepCap: 4, perTen: 0.6, deepFrom: 20, deep: 0.08, trail: 1.5, pressure: 1.2, toward: 0.35, tight: 0,
+       1 to 2 yards 56%, 2 to 3 73%, open 80%, 59% overall.
+       THE DEEP BALL (2026-12-10). The throw is measured from the QB, so 20 to
+       30 air yards is a 30 to 38 yard throw. A straight 0.6 a ten all the way,
+       a square past 20 (deepFrom was 20, deep 0.08) and 0.35 for a man running
+       away (toward) stacked on the pressure of a late throw: 20 to 30 air yards
+       completed 21% (the NFL, nflverse 2021 to 2024: 40%), 30+ 8% (29%). Past
+       far yards a throw now costs farPerTen a ten, the square only starts at
+       deepFrom 38 (the bombs), and toward is 0.15, so deep falls off the way
+       the NFL's does. Measured over the concept pool on 1st to 3rd down: 20 to
+       30 air yards 36%, 30+ 31%; short and middle throws up 1 to 3 points.
+       COMPLETION ON EVERY DOWN (2026-12-10). Pressure counted from the snap,
+       so every throw paid for it: a man 5 yards open at 5 to 10 air yards
+       caught 62%, and 1st to 3rd down completed 49% (the NFL 64%). Now a
+       throw pays no pressure before pressureFrom of the pocket is gone, then
+       up to all of it; base 1.25 to 1.0, perTen 0.6 to 0.4 and farPerTen 0.15
+       to 0.7 keep the short and the deep ends where the NFL has them. 4th down
+       holds its rates by covering tighter (fourth, below). */
+    catch: { base: 1.0, perSep: 0.55, sepCap: 4, perTen: 0.4, far: 28, farPerTen: 0.7, deepFrom: 38, deep: 0.2, trail: 1.5, pressure: 1.2, pressureFrom: 0.6, toward: 0.15, tight: 0,
       /* why a miss fell (it never changes whether it fell): a drop is drop of
          all targets (the NFL drops about 3 to 4%), dropHands less per point of
          the receiver's hands; inside brokenSep yards it was broken up */
@@ -134,10 +155,14 @@
        answers the deepest receiver within reach times his column's width who
        is within threat yards of his depth (cushion yards in front of him, plus
        bail yards for every yard a second he is coming), and his side to side
-       follows the man in his own column, seen deepLag seconds late. */
+       follows the man in his own column, seen deepLag seconds late.
+       THE DEEP SINK (2026-12-10): on 4th down past 7 to go a deep landmark sits deepSink
+       yards deeper for every yard to go over 7, the way a defense plays the
+       sticks on 4th and long. With the deep ball fixed, 4th and 10 and 15
+       converted 36% and 20% (the NFL 30 and 14); now 32 and 17. */
     zone: { radius: 6.5, under: 0.5, sticks: 2.5, floor: 8.5, sink: 1, sinkCap: 14, reachMax: 16, ratRadius: 8, ratPull: 0.75,
       fire: [[-10.5, 8.5, 0, null], [10.5, 8.5, 0, null], [0, 9, 0, null]],
-      react: 0.3, pull: 0.6, speed: 0.85, threat: 9, deepLag: 0.35, cushion: 1.4, bail: 0.15, reach: 1.7 },
+      react: 0.3, pull: 0.6, speed: 0.85, threat: 9, deepLag: 0.35, cushion: 1.4, bail: 0.15, reach: 1.7, deepSink: 0.8 },
     /* A receiver's sharp cut costs the man on him this many seconds at half speed, per right angle. */
     breakStumble: 0.3,
     /* After the throw, a defender in front of the receiver and within breakRange yards of the catch plays the spot after breakOnBall seconds, at breakSpeed of his top speed. Anybody behind keeps playing his coverage. */
@@ -264,6 +289,14 @@
        pocket seconds of protection. */
     pa: { fake: 0.55, carry: 0.35, freeze: 0.7, box: 0.15, step: 0.7, bite: 3, recover: 0.5, pocket: 0.2 },
 
+    /* 4TH DOWN COVERS TIGHTER (the owner, 2026-12-10: "yes, tighten 4th down
+       coverage"). A patch laid over this tuning on 4th down only (engine.js
+       fourthOf): man coverage sits closer and reads sooner, and everybody
+       breaks on the ball sooner and harder. Early downs play the tuning as it
+       stands, so the NFL's 1st to 3rd down completion and its 4th down rates
+       both hold. A level patches its own (LEVELS). */
+    fourth: { man: { cushion: 0.7, lagDB: 0.2 }, breakSpeed: 0.9, breakOnBall: 0.15 },
+
     /* PLAYBACK: how much slower the picture runs near the moments that decide it. */
     slow: { throw: 0.45, catch: 0.35, tackle: 0.4, window: 0.35 }
   };
@@ -283,11 +316,13 @@
     college: { name: 'College', hash: 6.67, offense: 0.95, defense: 0.94, arm: 24, accuracy: -0.12, patch: {
       man: { lagDB: 0.28, cushion: 1.35 }, zone: { react: 0.36 }, breakSpeed: 0.6, breakOnBall: 0.28,
       pocket: { base: 2.25, jitter: 0.55 }, catch: { drop: 0.05 },
-      tackle: { broken: 0.08, runBroken: 0.23 }, readRun: { lb: 0.66, db: 1.05 } } },
+      tackle: { broken: 0.08, runBroken: 0.23 }, readRun: { lb: 0.66, db: 1.05 },
+      fourth: { man: { cushion: 0.8, lagDB: 0.23 }, breakSpeed: 0.83, breakOnBall: 0.18 } } },
     hs: { name: 'High School', hash: 8.89, offense: 0.86, defense: 0.84, arm: 21, accuracy: -0.35, patch: {
       man: { lagDB: 0.34, lagLB: 0.55, cushion: 1.7 }, zone: { react: 0.45, deepLag: 0.45 }, breakSpeed: 0.5, breakOnBall: 0.32,
       pocket: { base: 2.45, jitter: 0.7, free: 0.22 }, catch: { drop: 0.07 },
-      tackle: { broken: 0.12, runBroken: 0.26, fumble: 0.015 }, readRun: { lb: 0.72, db: 1.15 } } }
+      tackle: { broken: 0.12, runBroken: 0.26, fumble: 0.015 }, readRun: { lb: 0.72, db: 1.15 },
+      fourth: { man: { cushion: 1.0, lagDB: 0.28 }, breakSpeed: 0.7, breakOnBall: 0.22 } } }
   };
   var LEVEL_KEYS = ['hs', 'college', 'nfl'];
   function merge(a, b) {
