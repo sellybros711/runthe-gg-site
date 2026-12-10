@@ -20,7 +20,7 @@ import { advanceRunner, advanceDefender, speedOf, separate, pinBehind, turnFace 
 import { targetFor, screens, defenderOf, useScreen } from './defense.js';
 import { shotQuality, openWord } from './shot.js';
 import { IDS, problems, planOf } from './playbook.js';
-import { optionsOf, deciderOf, laneRisk, choose, readCaption } from './reads.js';
+import { optionsOf, hasReadOrder, deciderOf, laneRisk, choose, readCaption, passedUp, listWho, READ_WORDS } from './reads.js';
 
 export const DT = 1 / 60;
 const FRAME_EVERY = 2;
@@ -47,7 +47,9 @@ export function simulate(sc, play, seed, opt = {}) {
     O: {}, X: [], ball: { holder: sc.handler, pos: null, flight: null }, k: -1, pass: null, shot: null,
     events: [], frames: [], end: null, bailPending: false, passes: [],
     /* the read: the options the drawing makes, and who decides (never in a preview) */
-    options: opt.preview ? null : optionsOf(sc, play), decider: opt.preview ? null : deciderOf(sc, play), read: null, lock: null
+    options: opt.preview ? null : optionsOf(sc, play), decider: opt.preview ? null : deciderOf(sc, play), read: null, lock: null,
+    /* the coach's own read order (play.reads): the options are numbered in it */
+    ordered: !opt.preview && hasReadOrder(sc, play)
   };
   for (const id of IDS) st.O[id] = { id, arch: sc.roster[id].arch, pos: { ...play.spots[id] }, path: [], vel: { x: 0, y: 0 }, segEnds: 0, screen: null, pending: null };
   for (const [xid, man] of Object.entries(sc.matchups)) st.X.push({ id: xid, man, pos: null, aim: null, vel: { x: 0, y: 0 }, holdT: 0, underT: 0 });
@@ -431,12 +433,14 @@ function readNow(sc, play, st, T, cap, by, call) {
     const value = q ? q.p * winOf(sc, q.points, q.at) * (1 - risk) : 0;
     cands.push({ n: o.n, who: o.who, label: o.label, call: o.who === callWho, pick, open: q ? q.open : 0, p: q ? q.p : 0, points: q ? q.points : 0, risk, value });
   }
-  /* the coach's read order would go in here (reads.js choose, the seam) */
-  const ch = choose(cands, T.readStay ?? 0.8, null);
+  /* the coach's read order, when the play carries one: a progression down
+     the options as he numbered them (reads.js choose) */
+  const ch = choose(cands, T.readStay ?? 0.8, st.ordered ? cands.map(c => c.n).sort((a, b) => a - b) : null, T.readOrderStay ?? 0.75);
   if (!ch) return null;
   const r1 = n => Math.round(n * 10) / 10, r3 = n => Math.round(n * 1000) / 1000;
   st.read = {
     at: r1(st.clock), by, call: callWho, pick: ch.pick.who, why: ch.why,
+    ...(st.ordered ? { order: true, rank: ch.rank || 1 } : {}),
     options: cands.map(c => ({ n: c.n, who: c.who, label: c.label, call: c.call, open: r1(c.open), p: r3(c.p), points: c.points, risk: r3(c.risk), value: r3(c.value), at: { x: r1(c.pick.at.x), y: r1(c.pick.at.y) } }))
   };
   const text = readCaption(st.read, readLead(st, ch.pick.who));
@@ -747,14 +751,20 @@ export function reasonOf(sc, st) {
   else if (s.q.pullup) off = ' off the dribble';
   const look = openWord(s.q.open);
   /* the read went off the call: say so first, short */
-  const R = st.read, read = R && !R.peek && R.pick !== R.call && R.pick === s.who
-    ? R.call + ' was covered. ' + (R.pick === R.by ? R.by + ' kept it. ' : R.by + ' found ' + R.pick + '. ') : '';
+  const R = st.read, mine = R && !R.peek && R.pick === s.who;
+  let read = '';
+  /* the coach's order: how far down it he went */
+  if (mine && R.order) {
+    const up = passedUp(R);
+    read = up.length ? listWho(up) + (up.length > 1 ? ' were' : ' was') + ' covered. ' + R.pick + ' was the ' + READ_WORDS[R.rank] + ' read. '
+      : R.pick !== R.call ? R.pick + ' was the first read. ' : '';
+  } else if (mine && R.pick !== R.call) read = R.call + ' was covered. ' + (R.pick === R.by ? R.by + ' kept it. ' : R.by + ' found ' + R.pick + '. ');
   const lead = read + name(s.who) + ' was ' + look + off + '.';
 
   // what the defense did, in one short sentence
   let d = '';
-  const byArch = s.q.byArch, mine = sc.roster[s.who].arch, T = sc.tuning;
-  const edge = ((T.size && T.size[byArch]) || 3) - ((T.size && T.size[mine]) || 3);
+  const byArch = s.q.byArch, myArch = sc.roster[s.who].arch, T = sc.tuning;
+  const edge = ((T.size && T.size[byArch]) || 3) - ((T.size && T.size[myArch]) || 3);
   if (st.shotHelp && s.q.by === st.shotHelp) d = ' The help came from ' + s.q.by + '.';
   else if (use && use.scheme === 'switch' && Math.abs(edge) >= 2) d = ' The switch left a ' + byArch + ' on him.';
   else if (use && role === 'screen' && use.scheme === 'over') d = s.q.open >= 4 ? ' His man showed on the ball and never got back.' : ' His man showed on the ball and got back.';

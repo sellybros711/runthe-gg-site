@@ -78,13 +78,46 @@ async function feel(name, viewport, mobile) {
   ok(await page.isVisible('#bOpts') && (await page.textContent('#optLine')) === want.join(' · ') && want[0] === '1 O2' && want[1] === '2 O5', 'the clipboard lists the options: ' + await page.textContent('#optLine'));
   ok(await page.isHidden('#optList'), 'the full list is shut till asked for');
   await page.click('#bOpts');
-  const lines = await page.$$eval('#optList li', els => els.map(e => [...e.children].map(c => c.textContent).join(' ')));
+  /* a line is its number, its man and its label; the two read order buttons after them carry no text */
+  const lines = await page.$$eval('#optList li', els => els.map(e => [...e.children].slice(0, 3).map(c => c.textContent).join(' ')));
   const full = await page.evaluate(() => window.__lastShot.options().map(o => o.n + ' ' + o.who + ' ' + o.label));
   ok(await page.isVisible('#optList') && lines.join('|') === full.join('|') && full[0] === '1 O2 wing three off the pin-down' && full[1] === '2 O5 roll to the rim', 'a tap opens every option, the drawn shot first: ' + full.join(', '));
   ok(!DASHES.test(full.join(' ')), 'option copy has no dashes');
   const tools = await page.locator('#actions').boundingBox(), vp = page.viewportSize();
   ok(tools && tools.y + tools.height <= vp.height + 0.5, 'the tools stay on screen with the list open');
   await snap('1b-options');
+  /* THE COACH'S READ ORDER (2026-12-10). Up and down on every line, a thumb
+     each; the order rides on the play; Game order puts it back; and a run
+     says when the man with the ball went to the second read. */
+  {
+    const mv = await page.$$eval('#optList .omv', els => els.map(e => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, off: e.disabled, label: e.getAttribute('aria-label') }; }));
+    ok(mv.length === full.length * 2 && mv.every(m => m.w >= 44 && m.h >= 44 && /^Move O\d (up|down) the read order$/.test(m.label)), 'every option has an up and a down, 44 by 44 or more: ' + mv.length);
+    ok(mv[0].off && mv[mv.length - 1].off && !mv[1].off, 'the top cannot go up, the bottom cannot go down');
+    ok(await page.isHidden('#optReset') && (await page.textContent('#optHead')) === 'Options' && /top to bottom/.test(await page.textContent('#optNote')), 'the game order: no reset, and one line on what the order does');
+    await page.click('#optList .omv.up[data-who="O5"]');
+    const after = await page.evaluate(() => ({ line: document.getElementById('optLine').textContent, reads: window.__lastShot.play.reads, first: window.__lastShot.options()[0].who, saved: JSON.parse(localStorage.getItem('last_shot_play_v1')).reads }));
+    ok(after.first === 'O5' && /^1 O5 · 2 O2/.test(after.line) && after.reads[0] === 'O5' && after.saved[0] === 'O5', 'one tap up: O5 is the first read, on the play and saved: ' + after.line);
+    ok(await page.isVisible('#optList') && await page.isVisible('#optReset') && (await page.textContent('#optHead')) === 'Your reads', 'the list stays open, says Your reads and offers Game order');
+    const box = await page.locator('#optList').boundingBox(), rs = await page.locator('#optReset').boundingBox(), stg = await page.locator('#stage').boundingBox();
+    ok(rs.height >= 44 && box.y >= stg.y - 0.5 && box.x >= 0 && box.x + box.width <= vp.width + 0.5, 'the list stays inside the clipboard, the reset is a full thumb');
+    await snap('1c-reorder');
+    /* a seed where the roll is covered: he looks at O5 first and goes to O2, the second read */
+    const sec = await page.evaluate(() => { for (let s = 1; s < 400; s++) { const r = window.__lastShot.simulate(s); if (r.read && r.read.order && r.read.rank === 2 && r.shot && !r.shot.bailout) return { s, text: r.read.text, reason: r.reason, shooter: r.shooter }; } return null; });
+    ok(sec && sec.text === 'O5 covered. O2 was the second read.' && sec.shooter === 'O2' && /^O5 was covered\. O2 was the second read\. /.test(sec.reason), 'a covered first read is passed up, and the run says so: ' + JSON.stringify(sec));
+    const first = await page.evaluate(() => { let n = 0, five = 0; for (let s = 1; s <= 120; s++) { const r = window.__lastShot.simulate(s); if (r.shooter) { n++; if (r.shooter === 'O5') five++; } } return five / n; });
+    ok(first > 0.6, 'with O5 first he takes most of them: ' + first.toFixed(2));
+    await page.evaluate(s => window.__lastShot.run(s), sec.s);
+    await page.waitForFunction(() => /second read/.test(document.getElementById('pop').textContent), null, { timeout: 30000 });
+    ok(true, 'the caption says O5 covered. O2 was the second read.');
+    await snap('1d-second-read');
+    await page.waitForSelector('#sheet.on', { timeout: 30000 });
+    ok(/^O5 was covered\. O2 was the second read\./.test(await page.textContent('#card .reason')), 'the result card leads with it');
+    await page.click('#bMore'); await page.click('#bBack');
+    await page.click('#bOpts');
+    await page.click('#optReset');
+    const back = await page.evaluate(() => ({ reads: window.__lastShot.play.reads, first: window.__lastShot.options()[0].who, saved: JSON.parse(localStorage.getItem('last_shot_play_v1')).reads }));
+    ok(back.reads === undefined && back.saved === undefined && back.first === 'O2' && await page.isHidden('#optReset') && (await page.textContent('#optHead')) === 'Options', 'Game order puts it back, and nothing is kept on the play');
+  }
   await page.keyboard.press('Escape');
   ok(await page.isHidden('#optList') && (await page.getAttribute('#bOpts', 'aria-expanded')) === 'false', 'Escape shuts it');
   // the list follows the drawing: one Undo takes the shot off, and option 1 is no longer anybody's call

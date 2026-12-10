@@ -13,7 +13,7 @@
  * Measured 2026-11-13 (150 seeds a defense) and held by test/starters.test.mjs.
  * Steps carry beat 1: one storyboard frame. */
 import { SCENARIO } from './scenario.js';
-import { playKey } from './playbook.js';
+import { shapeKey } from './playbook.js';
 
 const P = (x, y) => ({ x, y });
 const one = steps => steps.map(s => ({ ...s, beat: 1 }));
@@ -70,7 +70,7 @@ export const starterPlay = id => {
 /* THE LADDER NEEDS YOUR OWN PLAY (the owner, 2026-11-23). In the playtest
    the unedited Pin-down won levels 1-1 to 1-5 with no drawing at all, so a
    new player was never pushed to draw. In a level a starter cannot run as is:
-   the Plays sheet there shows none, and a play whose shape (playKey: spots,
+   the Plays sheet there shows none, and a play whose shape (shapeKey: spots,
    routes, Go at) is a starter's keeps Run It off with OWN_HINT. One edit (a
    spot, a route, the Go at) makes it the player's own. Free play, the Daily,
    Beat my play and playbooks are unchanged. */
@@ -79,9 +79,10 @@ export const starterPlay = id => {
 const LEGACY = [{ goAt: 6, spots: SCENARIO.spots, steps: [
   { kind: 'screen', who: 'O5', pts: [P(35, 10.5)] }, { kind: 'move', who: 'O2', pts: [P(33.5, 9), P(38, 14), P(43, 23)] },
   { kind: 'pass', from: 'O1', to: 'O2' }, { kind: 'shoot', who: 'O2' }] }];
-const KEYS = new Set([...STARTERS.map(s => playKey(s.play)), ...LEGACY.map(playKey)]);
+const KEYS = new Set([...STARTERS.map(s => shapeKey(s.play)), ...LEGACY.map(shapeKey)]);
 export function isStarter(play) {
-  try { return !!play && KEYS.has(playKey(play)); } catch (e) { return false; }
+  /* the shape only: a read order of the coach's own does not make a starter his */
+  try { return !!play && KEYS.has(shapeKey(play)); } catch (e) { return false; }
 }
 export const OWN_HINT = 'Make it yours. Change the starter or draw your own.';
 export const NO_STARTERS = 'No starters in the Ladder. Draw your own play.';

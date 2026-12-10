@@ -91,8 +91,19 @@ export function problems(sc, play, opt = {}) {
   return out;
 }
 
-/* A stable key for a play, for the seed and the debug panel. */
-export function playKey(play) {
+/* THE COACH'S READ ORDER (reads.js, 2026-12-10): play.reads, a list of player
+   ids, optional. Checked here: ids only, one each, or null. */
+export function cleanReads(r) {
+  if (!Array.isArray(r) || !r.length || r.length > IDS.length) return null;
+  if (!r.every(id => IDS.includes(id)) || new Set(r).size !== r.length) return null;
+  return r.slice();
+}
+
+/* A stable key for a play, for the seed and the debug panel. A read order
+   of the coach's own is part of it (the play runs differently); shapeKey
+   leaves it out, for the question "is this drawing a starter's". */
+export const playKey = play => { const r = cleanReads(play.reads); return shapeKey(play) + (r ? '~' + r.join('') : ''); };
+export function shapeKey(play) {
   const r = n => Math.round(n * 10) / 10;
   const spots = IDS.map(id => r(play.spots[id].x) + ',' + r(play.spots[id].y)).join(';');
   const steps = play.steps.map(s => s.kind[0] + (s.who || s.from + s.to) + (s.pts ? ':' + s.pts.map(p => r(p.x) + ',' + r(p.y)).join(' ') : '')).join('|');

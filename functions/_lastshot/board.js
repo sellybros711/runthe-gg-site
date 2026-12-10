@@ -251,7 +251,7 @@ export function createBoard(cv, sc, getPlay, setPlay, ui) {
       else if (beat > 1) return;
       syncFrames(); draw();
     },
-    clear() { const p = clone(play()); p.steps = []; pickFrom = null; beat = 1; frameCount = 1; commit(p); },
+    clear() { const p = clone(play()); p.steps = []; delete p.reads; pickFrom = null; beat = 1; frameCount = 1; commit(p); },
     get beat() { return beat; },
     get frames() { return frameCount; },
     /* Go to a frame (1 to frames). */

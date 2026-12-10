@@ -67,8 +67,20 @@ to the best when the defense took it away; his man shoots on the catch. The look
 nothing and never touches the run, so a seed is still the same run anywhere (the Daily, Beat my
 play). `result.read` carries every option's openness, make chance, risk and value, the pick and
 why (`call`, `open`, `best`); a read off the call adds a caption (`They fought over. O2 covered.
-O5 open.`) and leads the reason (`O2 was covered. O1 found O5.`). `choose()` holds the seam for a
-coach's read order (a progression), not wired.
+O5 open.`) and leads the reason (`O2 was covered. O1 found O5.`).
+
+**The coach's read order** (2026-12-10). The open options list has an up and a down button on every
+line (44 by 44, nothing to drag) and Game order to put it back. The order is `play.reads`, a list
+of player ids, so it saves wherever the play does: the free play, a level's kept play, a playbook,
+the Daily's filed play (`daily.js cleanPlay`) and a Beat my play link (`r`, the player numbers,
+only when the play has one). With an order the options are numbered in it, and the read is a
+progression (`reads.js choose`): the man with the ball takes the first one whose value is at
+least `readOrderStay` (0.75) of the best look. So the order matters, and a covered first read is
+passed up. The run says how far down he went: the caption (`O5 covered. O2 was the second read.`),
+the board's chip (`2ND READ: O2 OPEN`) and the reason. `result.read` carries `order` and `rank`.
+A play with no `reads`, or with the game's own order, runs exactly as before: an old save, link or
+Daily is untouched. The order is part of `playKey` and not of `shapeKey`, so a reordered starter is
+still a starter in the Ladder. Clear drops it.
 
 **The defense's answer** (tuned so the feel stays in `targets.test.mjs`): a cutter trailing his
 man by `tagGap` draws a tag from the nearest helper (never off the SG or the screener), the low
