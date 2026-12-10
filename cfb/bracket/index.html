@@ -161,6 +161,20 @@
   .rules p,.rules li{font-size:15px;color:var(--ink)}
   .rules ul{padding-left:20px;margin:0 0 10px}
   .rules li{margin-bottom:5px}
+  /* YOU'RE IN (the owner, 2026-12-10: Save looked like nothing happened). Once a bracket is in
+     and before the lock, the page turns into this: your champion, a way back in, and who else
+     has entered. Names only, like the weekly challenge's list, and no number on a row: there
+     is no score yet, so a numbered list would invent a standing out of who pressed first. */
+  .in-champ{font-family:var(--fd);font-size:34px;text-transform:uppercase;letter-spacing:.02em;line-height:1.05;margin:4px 0 6px}
+  .in-line{font-size:14.5px;color:var(--dim);margin:0 0 4px}
+  .in-line b{color:var(--ink)}
+  .in-btns{display:grid;gap:8px;margin-top:12px}
+  .erow{display:flex;align-items:center;gap:9px;font-size:14px;padding:6px 8px;
+    border-radius:8px;border-left:3px solid transparent}
+  .erow + .erow{margin-top:2px}
+  .erow.me{background:var(--panel-2);border-left-color:var(--blue)}
+  .erow .en{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .erow .ey{flex:0 0 auto;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--dim-2)}
   .fx-ad{max-width:728px;margin:0 auto;text-align:center}
   .fx-ad:has(ins[data-ad-status="filled"]){margin:48px auto 0;padding-bottom:24px}
   .fx-ad .ad-label{display:none;font-size:9.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.6;margin:0 0 6px}
@@ -212,6 +226,21 @@ window.GA_ID='G-L29P5MRWKE';
 
   <div class="card say" id="msg"><p id="msg-say">Loading the bracket.</p></div>
 
+  <section id="entered" hidden>
+    <div class="card good">
+      <div class="eyebrow">Your champion</div>
+      <div class="in-champ" id="in-champ">-</div>
+      <p class="in-line" id="in-final"></p>
+      <p class="in-line" id="in-total"></p>
+      <div class="in-btns"><button class="btn quiet" id="in-edit">Change my bracket</button></div>
+    </div>
+    <div class="card">
+      <div class="eyebrow" id="in-lab" style="margin-bottom:8px">Who's in</div>
+      <div id="in-list"></div>
+      <p class="dim" id="in-say" style="font-size:13px;margin:10px 0 0"></p>
+    </div>
+  </section>
+
   <div id="winner" class="card gold" hidden></div>
   <div id="mine" class="card" hidden></div>
 
@@ -231,6 +260,7 @@ window.GA_ID='G-L29P5MRWKE';
   <div id="act">
     <button class="btn" id="go" disabled>Pick all 11 games</button>
     <a class="btn" id="signin" href="/cfb/#signin" hidden>Sign in to enter</a>
+    <button class="btn quiet" id="keep" style="margin-top:8px" hidden>Keep my saved bracket</button>
     <p class="err" id="err" hidden></p>
   </div>
 
@@ -289,6 +319,9 @@ window.GA_ID='G-L29P5MRWKE';
   var view = null;         // somebody else's picks, after the lock
   var finals = [];         // { game_id, round, winner, loser, total }
   var mineIn = false;      // the server holds a bracket of mine
+  var saved = null;        // { picks, total }: the bracket the server holds, for "keep my saved bracket"
+  var editing = false;     // a member with a bracket in has asked to change it
+  var ENTS = null;         // cfb_bracket_entrants rows, or null when the server can't list them
   var who = null;          // auth state
   var PRO = false;
   var FROM = (function(){ try { var f = new URLSearchParams(location.search).get('from') || '';
@@ -420,6 +453,7 @@ window.GA_ID='G-L29P5MRWKE';
   }
   var AT = null;
   function draw(){
+    paintPhase();
     var mode = locked() ? 'read' : 'edit';
     var p = view || picks;
     /* After the lock with no bracket of mine, the board still shows who actually advanced. */
@@ -447,7 +481,7 @@ window.GA_ID='G-L29P5MRWKE';
     $('bracket').innerHTML = html;
     wire(shown);
     var mc = (view || picks).F;
-    $('champ').hidden = mode !== 'edit' && !mc;
+    $('champ').hidden = inView() || (mode !== 'edit' && !mc);
     $('champ-who').textContent = mc ? B.teams[mc].school : 'Pick a champion';
     $('tb').disabled = mode !== 'edit';
     paintAction();
@@ -485,6 +519,54 @@ window.GA_ID='G-L29P5MRWKE';
     return p;
   }
 
+  /* ---- you're in ---- */
+  var inView = function(){ return mineIn && !locked() && !editing; };
+  function paintPhase(){
+    var e = inView();
+    $('entered').hidden = !e;
+    ['swipe', 'bk-scroll', 'champ', 'act'].forEach(function(id){ $(id).hidden = e; });
+    if (e) paintEntered();
+  }
+  function paintEntered(){
+    var c = picks.F && B.teams[picks.F];
+    $('in-champ').textContent = c ? c.school : '-';
+    var sf = SLOT.F ? sides(SLOT.F, picks) : [];
+    var other = sf.filter(function(t){ return t && t !== picks.F; })[0];
+    $('in-final').innerHTML = c && other ? 'Title game: <b>' + esc(c.school) + '</b> over <b>' + esc(B.teams[other].school) + '</b>.' : '';
+    var tb = parseInt($('tb').value, 10);
+    $('in-total').innerHTML = tb >= 0 ? 'Title game total: <b>' + tb + '</b> points.' : '';
+    var n = parseInt($('st-n').textContent, 10);
+    if (ENTS && ENTS.length) n = Math.max(n || 0, ENTS.length);
+    $('in-lab').textContent = 'Who\'s in' + (n > 0 ? ' · ' + n + (n === 1 ? ' bracket' : ' brackets') : '');
+    /* Absent is not empty. A database still without 199 answers no list at all while brackets
+       are in, so the card says the count rather than claiming nobody is there. */
+    $('in-list').innerHTML = (ENTS || []).map(function(e){
+      return '<div class="erow' + (e.is_me ? ' me' : '') + '"><span class="en">' + esc(e.display_name || 'Somebody') + '</span>'
+        + (e.is_me ? '<span class="ey">You</span>' : '') + '</div>';
+    }).join('');
+    var more = ENTS && n > ENTS.length ? n - ENTS.length : 0;
+    $('in-say').textContent = (more ? 'Plus ' + more + ' more. ' : '')
+      + 'Picks stay hidden until ' + lockWhen() + '. Then the standings open and you can tap any bracket.';
+  }
+  async function loadEntrants(){
+    var r = await rpc('cfb_bracket_entrants', { p_season: B.season, p_limit: 200 });
+    ENTS = (!r.error && Array.isArray(r.data)) ? r.data : null;
+    if (inView()) paintEntered();
+  }
+  function editMine(){
+    editing = true;
+    say('Tap a team to change it. Save when you\'re done.');
+    draw();
+    $('msg').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function keepSaved(){
+    if (!saved) return;
+    picks = JSON.parse(JSON.stringify(saved.picks)); $('tb').value = saved.total;
+    store(DRAFT(), null);
+    editing = false; openSay(); draw();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   function say(text, tone){
     $('msg').className = 'card ' + (tone || 'say');
     $('msg-say').textContent = text;
@@ -493,6 +575,7 @@ window.GA_ID='G-L29P5MRWKE';
 
   function paintAction(){
     var go = $('go'), si = $('signin');
+    $('keep').hidden = !(mineIn && editing && !locked());
     if (locked()){ go.hidden = true; si.hidden = true; return; }
     var n = B.slots.filter(function(s){ return !!picks[s.slot]; }).length;
     var tb = parseInt($('tb').value, 10);
@@ -540,17 +623,21 @@ window.GA_ID='G-L29P5MRWKE';
       $('err').hidden = false; paintAction(); return;
     }
     var edit = mineIn;
-    mineIn = true;
+    mineIn = true; editing = false;
+    saved = { picks: JSON.parse(JSON.stringify(picks)), total: total };
     store(DONE(), { submitted: Date.now() });
     store(DRAFT(), null);
     ga('bracket_entered', { edit: edit, champion_seed: B.teams[picks.F].seed });
     say(edit ? 'Saved. Your changes are in.' : 'You\'re in. Change it as much as you like until ' + lockWhen() + '.', 'good');
-    paintAction(); refreshCount();
+    draw();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    await refreshCount(); loadEntrants();
   }
 
   async function refreshCount(){
     var r = await rpc('cfb_bracket_entry_count', { p_season: B.season });
     if (!r.error && r.data != null) $('st-n').textContent = r.data;
+    if (inView()) paintEntered();
   }
 
   async function loadMine(){
@@ -561,6 +648,7 @@ window.GA_ID='G-L29P5MRWKE';
       mineIn = true;
       picks = r.data[0].picks || {};
       $('tb').value = r.data[0].title_total;
+      saved = { picks: JSON.parse(JSON.stringify(picks)), total: r.data[0].title_total };
       store(DONE(), { submitted: Date.parse(r.data[0].updated_at) || Date.now() });
     } else {
       mineIn = false;
@@ -572,6 +660,7 @@ window.GA_ID='G-L29P5MRWKE';
     if (!who.ready && !who.waiting) return say('Accounts aren\'t loading right now. You can fill in a bracket, but you can\'t enter it until they\'re back.', 'bad');
     if (!who.signedIn) return say('Fill in your bracket, then sign in to enter. Your picks wait on this phone while you do.');
     if (who.guest) return say('You\'re playing as a guest. Make a free account to enter. Your picks wait on this phone.');
+    if (mineIn && editing) return say('Tap a team to change it. Save when you\'re done.');
     if (mineIn) return say('Your bracket is in. Change it as much as you like until ' + lockWhen() + '.', 'good');
     return say('Tap a team to pick it. Your picks carry into the next round.');
   }
@@ -636,6 +725,9 @@ window.GA_ID='G-L29P5MRWKE';
     who = s;
     var uid = s && s.signedIn ? s.userId : null;
     if (booted && uid === lastUser) { if (!locked()) { openSay(); paintAction(); } return; }
+    /* A different account (or signing out) starts clean: never show one account's bracket,
+       or its You're in screen, to the next. */
+    if (booted){ mineIn = false; editing = false; saved = null; ENTS = null; picks = {}; $('tb').value = ''; }
     lastUser = uid;
     PRO = false;
     if (uid && A() && A().premiumProducts){ try { var pp = await A().premiumProducts(); PRO = !!(pp && pp.indexOf('cfb_premium') >= 0); } catch (e) {} }
@@ -647,6 +739,7 @@ window.GA_ID='G-L29P5MRWKE';
       if (d && d.picks){ picks = d.picks; prune(picks); if (d.total) $('tb').value = d.total; }
     }
     openSay(); draw(); refreshCount();
+    if (mineIn) loadEntrants();
   }
 
   async function start(){
@@ -673,6 +766,8 @@ window.GA_ID='G-L29P5MRWKE';
     });
     $('tb').addEventListener('input', function(){ if (!locked()) { store(DRAFT(), { picks: picks, total: $('tb').value }); paintAction(); } });
     $('go').addEventListener('click', submit);
+    $('in-edit').addEventListener('click', editMine);
+    $('keep').addEventListener('click', keepSaved);
     $('signin').addEventListener('click', function(){ ga('bracket_signin', {}); });
     $('rows').addEventListener('click', function(e){ var tr = e.target.closest('tr[data-i]'); if (tr) showOther(+tr.getAttribute('data-i')); });
     $('viewing-off').addEventListener('click', function(){ view = null; $('viewing').hidden = true; drawStandings(); draw(); });
