@@ -9,6 +9,13 @@
  *                                      --rtg-sticky-lift itself (golf does, for its tab bar).
  *                                      o.z: its layer, when it must sit over a full screen
  *                                      overlay (golf's leaderboards, which are 40).
+ *   RTG_ADS.expect(group)              the banner is coming: put the page in its banner layout now
+ *                                      (body.rtg-sticky-on), before first paint, so a page that
+ *                                      restyles for the banner does not move when sticky() runs
+ *                                      on load. Call it from a script right after <body>, only on a
+ *                                      page whose every screen calls sticky(true) (the Arcade games).
+ *                                      Nothing if the banner was closed this visit or another sticky
+ *                                      (a draft or season banner) is up, the same tests sticky() makes.
  *   RTG_ADS.clear(nodes)               move rails down until each is 150px clear of every control
  *                                      around it (a page that builds its own rails calls it too).
  *   RTG_ADS.rails(on, slots, col, o)   the two 160x600 rails. slots: {left, right}. col: the
@@ -116,6 +123,26 @@
     document.documentElement.style.setProperty('--rtg-sticky-lift', h + 'px');
   }
   root.addEventListener('resize', lift);
+  /* The page's own bottom padding, read once into --rtg-body-pb before the banner's padding rule
+     replaces it. If expect() already put the class on, it comes off for the read and straight back:
+     a style read paints nothing, so nothing on the page moves. */
+  function bodyPb(body) {
+    var de = document.documentElement;
+    if (de.style.getPropertyValue('--rtg-body-pb')) return;
+    var had = body.classList.contains('rtg-sticky-on');
+    if (had) body.classList.remove('rtg-sticky-on');
+    de.style.setProperty('--rtg-body-pb', getComputedStyle(body).paddingBottom || '0px');
+    if (had) body.classList.add('rtg-sticky-on');
+  }
+  function expect(group) {
+    try {
+      var body = document.body;
+      if (!body || closed(group) || document.querySelector('[data-ad-zone="draft"],[data-ad-zone="season"]')) return;
+      style();
+      bodyPb(body);
+      body.classList.add('rtg-sticky-on');
+    } catch (e) {}
+  }
   function sticky(on, slot, group, o) {
     try {
       if (o && o.above) { above = o.above; lift(); }
@@ -126,9 +153,7 @@
       if (have) { have.style.zIndex = z0; return; }
       style();
       var body = document.body;
-      if (!document.documentElement.style.getPropertyValue('--rtg-body-pb')) {
-        document.documentElement.style.setProperty('--rtg-body-pb', getComputedStyle(body).paddingBottom || '0px');
-      }
+      bodyPb(body);
       var z = document.createElement('div');
       z.className = 'rtg-sticky';
       z.setAttribute('data-ad-zone', 'sticky');
@@ -159,37 +184,48 @@
       var fixed = nodes[0].classList.contains('rtg-rail-fixed') || getComputedStyle(nodes[0]).position === 'fixed';
       var sy = fixed ? 0 : root.scrollY;
       var bands = nodes.map(function (n) { var r = n.getBoundingClientRect(); return { l: r.left - GAP, r: r.right + GAP, top: r.top + sy, h: r.height || 600 }; });
-      var top = Math.max.apply(null, bands.map(function (b) { return b.top; }));
-      var vw = root.innerWidth, vh = root.innerHeight;
-      var ctl = Array.prototype.slice.call(document.querySelectorAll(CONTROLS)).filter(function (e) {
-        if (e.closest('[data-ad-zone]')) return false;
-        var c = getComputedStyle(e);
-        if (!e.offsetWidth || !e.offsetHeight || c.visibility === 'hidden' || c.display === 'none') return false;
-        var q = e.getBoundingClientRect();
-        if (q.right <= 0 || q.left >= vw) return false;             // a closed drawer parked off screen
-        /* covered by something (a full screen overlay over the page behind it): not a control the
-           player can reach, so not one to keep clear of. Only testable while it is on screen. */
-        var cx = q.left + q.width / 2, cy = q.top + q.height / 2;
-        if (cx >= 0 && cx < vw && cy >= 0 && cy < vh) {
-          var hit = document.elementFromPoint(cx, cy);
-          if (hit && hit !== e && !e.contains(hit) && !hit.contains(e) && !hit.closest('[data-ad-zone]')) return false;
-        }
-        return true;
-      }).map(function (e) { var r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top + sy, b: r.bottom + sy }; });
-      for (var pass = 0; pass < 6; pass++) {
-        var need = top;
-        ctl.forEach(function (c) {
-          bands.forEach(function (b) {
-            if (c.r <= b.l || c.l >= b.r) return;          // not beside this rail
-            if (c.t >= top) return;                         // starts at or below the rail's top: not ours to clear
-            if (c.b + GAP > need) need = c.b + GAP;
-          });
-        });
-        if (need <= top) break;
-        top = Math.round(need);
-      }
+      var top = clearTop(bands, fixed);
       nodes.forEach(function (n) { n.style.top = top + 'px'; });
     } catch (e) {}
+  }
+  /* The top both rails take, from where they would stand (bands: each rail's left and right in
+     window terms, widened by 150px, and its top in page terms, or window terms when fixed). It
+     measures only the controls, never a rail, so rails() can work out the final top BEFORE a rail
+     is built or moved and set it once. Setting a first guess and measuring after was a layout
+     shift: elementFromPoint below brings the page up to date, so the browser saw the rail stand at
+     the guess and then jump, three times on a load (Chain, Roll Call, Sportegories, 2026-12-10). */
+  function clearTop(bands, fixed) {
+    var sy = fixed ? 0 : root.scrollY;
+    var top = Math.max.apply(null, bands.map(function (b) { return b.top; }));
+    var vw = root.innerWidth, vh = root.innerHeight;
+    var ctl = Array.prototype.slice.call(document.querySelectorAll(CONTROLS)).filter(function (e) {
+      if (e.closest('[data-ad-zone]')) return false;
+      var c = getComputedStyle(e);
+      if (!e.offsetWidth || !e.offsetHeight || c.visibility === 'hidden' || c.display === 'none') return false;
+      var q = e.getBoundingClientRect();
+      if (q.right <= 0 || q.left >= vw) return false;             // a closed drawer parked off screen
+      /* covered by something (a full screen overlay over the page behind it): not a control the
+         player can reach, so not one to keep clear of. Only testable while it is on screen. */
+      var cx = q.left + q.width / 2, cy = q.top + q.height / 2;
+      if (cx >= 0 && cx < vw && cy >= 0 && cy < vh) {
+        var hit = document.elementFromPoint(cx, cy);
+        if (hit && hit !== e && !e.contains(hit) && !hit.contains(e) && !hit.closest('[data-ad-zone]')) return false;
+      }
+      return true;
+    }).map(function (e) { var r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top + sy, b: r.bottom + sy }; });
+    for (var pass = 0; pass < 6; pass++) {
+      var need = top;
+      ctl.forEach(function (c) {
+        bands.forEach(function (b) {
+          if (c.r <= b.l || c.l >= b.r) return;          // not beside this rail
+          if (c.t >= top) return;                         // starts at or below the rail's top: not ours to clear
+          if (c.b + GAP > need) need = c.b + GAP;
+        });
+      });
+      if (need <= top) break;
+      top = Math.round(need);
+    }
+    return top;
   }
 
   /* ---------- the side rails ---------- */
@@ -205,10 +241,22 @@
       var left = r.left + parseFloat(cs.paddingLeft || 0), right = r.right - parseFloat(cs.paddingRight || 0);
       if (!r.width || left - GAP - RAIL_W < 0 || right + GAP + RAIL_W > document.documentElement.clientWidth) { dropRails(); return; }
       var dx = o.fixed ? 0 : root.scrollX;
-      var top = (o.fixed ? Math.max(20, Math.round(r.top + parseFloat(cs.paddingTop || 0) + 40)) : Math.round(r.top + root.scrollY + 40)) + 'px';
-      var at = { left: Math.round(left - GAP - RAIL_W + dx) + 'px', right: Math.round(right + GAP + dx) + 'px' };
+      var top0 = o.fixed ? Math.max(20, Math.round(r.top + parseFloat(cs.paddingTop || 0) + 40)) : Math.round(r.top + root.scrollY + 40);
+      var vx = { left: Math.round(left - GAP - RAIL_W), right: Math.round(right + GAP) };   // window terms
+      var at = { left: (vx.left + Math.round(dx)) + 'px', right: (vx.right + Math.round(dx)) + 'px' };
       var have = document.querySelectorAll('[data-ad-zone="rail-x"]');
-      if (have.length) { have.forEach(function (x) { x.style.left = at[x.getAttribute('data-side')]; x.style.top = top; }); clear(have); return; }
+      var sides = have.length ? Array.prototype.map.call(have, function (x) { return x.getAttribute('data-side'); })
+                              : ['left', 'right'].filter(function (s) { return slots[s]; });
+      /* the final top, worked out before any rail is built or moved, then set once */
+      var top = clearTop(sides.map(function (s) { return { l: vx[s] - GAP, r: vx[s] + RAIL_W + GAP, top: top0, h: 600 }; }), !!o.fixed) + 'px';
+      if (have.length) {
+        have.forEach(function (x) {
+          var l = at[x.getAttribute('data-side')];
+          if (x.style.left !== l) x.style.left = l;
+          if (x.style.top !== top) x.style.top = top;
+        });
+        return;
+      }
       style();
       var made = [];
       ['left', 'right'].forEach(function (side) {
@@ -223,7 +271,6 @@
         document.body.appendChild(z);
         made.push(z);
       });
-      clear(made);
       made.forEach(function () { push(); });
     } catch (e) {}
   }
@@ -369,5 +416,5 @@
     });
   }
 
-  root.RTG_ADS = { sticky: sticky, rails: rails, rows: rows, clear: clear, dropSticky: dropSticky, dropRails: dropRails, dropRows: dropRows };
+  root.RTG_ADS = { sticky: sticky, expect: expect, rails: rails, rows: rows, clear: clear, dropSticky: dropSticky, dropRails: dropRails, dropRows: dropRows };
 })(window);

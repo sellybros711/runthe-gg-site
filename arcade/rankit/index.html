@@ -429,7 +429,7 @@ gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personali
 <!-- The CFP Bracket Challenge pop-up: once per IP address across every game (the owner, 2026-12-09). Does nothing once brackets lock. -->
 <script defer src="/assets/rtg-promo.js?v=2" data-game="arcade_rankit"></script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5952069078178257" crossorigin="anonymous"></script>
-<script src="/assets/rtg-ads.js?v=5"></script>
+<script src="/assets/rtg-ads.js?v=6"></script>
 <!-- Google Analytics 4. game_name (and arcade_game) ride on every event so each
      game can be reported on its own. -->
 <script>
@@ -448,6 +448,10 @@ window.GA_ID='G-L29P5MRWKE';
 <script src="/arcade/gamehead.js?v=4"></script>
 </head>
 <body>
+<script>/* The bottom banner is up on every screen here (the ads block at the end calls it on load), and the
+   board stands closer together under body.rtg-sticky-on. Put that layout on before first paint, so
+   the board does not move when the banner arrives (Ads Agent, 2026-12-10). Not if its X was pressed. */
+if(window.RTG_ADS && RTG_ADS.expect) RTG_ADS.expect('arcade');</script>
 <div class="wrap">
   <div class="topbar">
     <a class="icon-btn" href="/arcade/" aria-label="Back to Run The Arcade">‹</a>
