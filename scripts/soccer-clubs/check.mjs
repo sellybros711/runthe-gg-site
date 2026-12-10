@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
+import { nameProblems } from './names.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const CFG = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/soccer-clubs/config.json'), 'utf8'));
@@ -70,6 +71,7 @@ for (const p of D.players) {
   if (!/^Q\d+$/.test(p.id) || ids.has(p.id)) fail(`${who}: id missing or repeated`);
   ids.add(p.id);
   if (typeof p.name !== 'string' || !p.name.trim() || /^Q\d+$/.test(p.name)) fail(`${who}: no name`);
+  else { const np = nameProblems(p.name); if (np.length) fail(`${who}: the name looks vandalised (${np.join(', ')}); settle it in config name_fix`); }
   if (p.nation !== null && !COUNTRIES.has(p.nation) && !CFG.no_world_cup.includes(p.nation)) fail(`${who}: nation "${p.nation}" is not spelled as players_all spells it`);
   if (!Number.isInteger(p.born) || p.born < CFG.born_from || p.born > year - 14) fail(`${who}: born ${p.born}`);
   if (!POS.has(p.pos)) fail(`${who}: position ${p.pos}`);

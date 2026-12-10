@@ -11,6 +11,7 @@
 // No date or other run-to-run noise goes in the file, so an unchanged pull rebuilds it byte for byte.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fixName } from './names.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const CFG = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/soccer-clubs/config.json'), 'utf8'));
@@ -173,7 +174,7 @@ for (const [id, f] of Object.entries(RAW.people)) {
   spells.sort((a, b) => a.from - b.from || (a.to ?? 9999) - (b.to ?? 9999) || a.club_id.localeCompare(b.club_id));
   players.push({
     // the World Cup file's name where he is in it ("John Obi Mikel", not Wikidata's "Mikel John Obi"), so both sides agree
-    id, name: wc.length ? [...wc].sort((a, b) => b.year - a.year)[0].name.replace(/ \*$/, '') : f.name, nation: nat, born, pos,
+    id, name: wc.length ? [...wc].sort((a, b) => b.year - a.year)[0].name.replace(/ \*$/, '') : fixName(id, f.name, CFG), nation: nat, born, pos,
     overall: wc.length ? Math.max(...wc.map((r) => r.wc_overall)) : null,
     rated: wc.length ? 'wc' : 'rule',
     links: f.links,
@@ -210,7 +211,7 @@ for (const p of players) {
   const mine = p.wc_ids.filter((w) => rowOwner[w] === p);
   if (mine.length === p.wc_ids.length) continue;
   p.wc_ids = mine;
-  if (!mine.length) { p.rated = 'rule'; p.overall = null; p.name = RAW.people[p.id].name; }
+  if (!mine.length) { p.rated = 'rule'; p.overall = null; p.name = fixName(p.id, RAW.people[p.id].name, CFG); }
   else p.overall = Math.max(...mine.map((w) => WC_BY_ID.get(w).wc_overall));
 }
 
