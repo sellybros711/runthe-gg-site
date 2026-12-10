@@ -332,7 +332,10 @@
     "Q1422": "Q1422",
     "Q2739": "Q2739",
     "Q2609": "Q2609",
-    "Q7156": "Q7156"
+    "Q7156": "Q7156",
+    "Q20706646": "Q289029"
   },
-  "_club_same": "A season's club item that is really another item's club: FC Augsburg's men's team has no link to the club, a VfL Wolfsburg season names the multi-sports club, and a Union Berlin season names an item no player points to. A club mapped to itself is pinned: Wikidata links Juventus to Exor, Roma to its holding company, and Lazio and Barcelona to the multi-sports club, none of which has players. This list wins over Wikidata's links."
+  "_club_same": "A season's club item that is really another item's club: FC Augsburg's men's team has no link to the club, a VfL Wolfsburg season names the multi-sports club, and a Union Berlin season names an item no player points to. A club mapped to itself is pinned: Wikidata links Juventus to Exor, Roma to its holding company, and Lazio and Barcelona to the multi-sports club, none of which has players. This list wins over Wikidata's links. AC Ancona's season item has no players; they point to SSC Ancona (Q289029).",
+  "min_club_spells": 10,
+  "_min_club_spells": "A club in a league season with fewer player spells than this stops the build: the season names an item its players don't point to (Juventus once led to Exor, with none). Real clubs here have dozens to thousands."
 }

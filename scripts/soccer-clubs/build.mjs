@@ -71,6 +71,16 @@ for (const lg of CFG.leagues) {
     }
   }
 }
+// A club item with almost no player spells is the wrong item: Wikidata's links led a season's club
+// somewhere its players don't point (Juventus to its owner Exor, Lazio and Barcelona to the
+// multi-sports club, found 2026-12-10, when all four shipped no squad and nothing said so). Stop,
+// and name each, so it is pinned in config club_same.
+const thin = Object.keys(CLUB).filter((q) => (RAW.clubs[q]?.spells || []).length < CFG.min_club_spells);
+if (thin.length) {
+  console.error(`clubs in a league season with fewer than ${CFG.min_club_spells} player spells (the wrong Wikidata item?); settle each in config club_same:\n  ` +
+    thin.map((q) => `${clubLabel(q)} (${q}): ${(RAW.clubs[q]?.spells || []).length}`).join('\n  '));
+  process.exit(1);
+}
 // two Wikidata clubs on one id would merge two clubs' players into one side: stop
 const owner = {};
 const clash = [];
