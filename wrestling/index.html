@@ -12786,6 +12786,14 @@ async function submissionAttempt(byMe, mvName){
       sfx('boo');
     }
   }
+  /* YOUR HOLD, YOUR GRIP. With the pad on, a hold you lock in late is a mash
+     of your own: wrench it and the tap gets closer, lose the grip and they
+     breathe. Mirrors the escape above. */
+  if(byMe && cmdOn() && MS.phase>=2 && pTap>0.05){
+    const cranked = await tapWindow(850, 'WRENCH IT!', {taps:8, slow:2.6});
+    if(cranked){ pTap=clamp(pTap*1.35+0.06,0,0.92); fLog(`<span class="hi">You sit back on it. They're screaming.</span>`); sfx('pop'); }
+    else { pTap=pTap*0.8; fLog(`<span class="say">Your grip slips a little. They get a breath.</span>`); }
+  }
   const rulesAllowSub = stipRules(MS.o).ends.includes('sub');
   /* AND THE THIRD BODY BREAKS THE HOLD. A tap in a triple threat with somebody
      free at ringside is the fall he exists to prevent, so a hold is no safer
