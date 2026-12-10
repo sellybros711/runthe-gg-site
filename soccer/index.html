@@ -1454,7 +1454,10 @@
   .sel-filling{flex:0 0 auto;font-weight:900;font-size:11px;letter-spacing:1px;
     color:var(--muted);text-transform:uppercase;margin-bottom:8px;}
   .sel-filling b{color:var(--ink);}
-  #screen-select #player-grid{flex:1 1 auto;min-height:0;overflow-y:auto;
+  /* grid-auto-rows:max-content: a card is a clipped box (overflow:hidden), so its automatic
+     minimum height is zero. When the list is taller than the screen and must scroll (a club's 40
+     men), auto rows collapsed to the card's min-height and cut the rating off the bottom. */
+  #screen-select #player-grid{flex:1 1 auto;min-height:0;overflow-y:auto;grid-auto-rows:max-content;
     align-content:start;padding:2px 2px 4px;-webkit-overflow-scrolling:touch;}
   .sel-respins{flex:0 0 auto;display:flex;gap:8px;margin:0 0 8px;}
   .sel-respins .rebtn{flex:1 1 auto;text-align:center;padding:9px 8px;font-size:12px;}
