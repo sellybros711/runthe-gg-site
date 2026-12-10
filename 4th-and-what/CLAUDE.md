@@ -100,7 +100,9 @@ The why behind each rule is in the knowledge base, `games/4th-and-what/` (start 
   the stadium with the game clock running (`watch3d`'s `tick` and `stamp` hooks); without WebGL, the pixel
   stadium. The card: yards, snaps, clock used, every snap as a row (Film replays it from its seed, Save is
   the result card's Save play, signed out the sign in wall), Save all (one playbook, each play once, none
-  already in it), Next drive, Watch the film, Share the drive. The teams are Them and You, never a real
+  already in it), Next drive, Watch the film, Share the drive. Its Call it draws the look in 3D (the owner, 2026-12-10: "yes"): `live3d.js` `lineup` in its own
+  world, the snap's own first frame (the look, never the call), the offense only once a card is picked, at a
+  height fixed by the width; without WebGL, the flat field. The teams are Them and You, never a real
   code. `test/drive.test.mjs` holds the clock rules and the tune (a first drive wins about a quarter with
   sensible calls). Events `drive_start` and `drive_end`.
 - **Head to Head** (the owner, 2026-12-10: "build it as shown", the shootout mockup; "you pick a
