@@ -868,7 +868,18 @@
 
   .fl-hi{margin:18px 0 0; background:#04070F; border:2px solid #26304A; border-radius:12px; padding:12px 14px;
     font-family:var(--px); font-size:9px; line-height:2; text-transform:uppercase;}
-  .fl-hi[hidden]{display:none;}
+  .fl-hi-l li{min-height:18px;}
+  /* ATTRACT MODE. A cabinet nobody is on still glows: scanlines on every screen, a slow pulse on
+     the start button of a game not played yet, and the sign's tube buzzing now and then. All of
+     it is decoration, and all of it stops for a reader who asked for less motion. */
+  .tiles .tile:not(.mini) .cap::after{content:''; position:absolute; inset:0; z-index:1; pointer-events:none;
+    background:repeating-linear-gradient(to bottom, rgba(255,255,255,.05) 0 1px, transparent 1px 3px);}
+  .tiles .tile:not(.mini) .cap{box-shadow:inset 0 0 18px color-mix(in srgb, var(--c) 30%, transparent);}
+  @keyframes flBuzz{0%,91%,95%,100%{opacity:1;} 93%{opacity:.62;} 97%{opacity:.8;}}
+  @keyframes flStart{0%,100%{box-shadow:0 4px 0 #A88A00, 0 0 0 rgba(255,225,77,0);} 50%{box-shadow:0 4px 0 #A88A00, 0 0 16px rgba(255,225,77,.75);}}
+  .fl-name{animation:flBuzz 7s linear infinite;}
+  .tiles .tile.unplayed:not(.locked) .play{animation:flStart 2.2s ease-in-out infinite;}
+  .tiles .tile.unplayed .play::after{display:none;}
   .fl-hi-h{color:#FFE14D; text-align:center;}
   .fl-hi-l{list-style:none; margin:0; padding:0;}
   .fl-hi-l li{display:flex; justify-content:space-between; gap:10px; color:#7CFF6B;}
@@ -1281,11 +1292,16 @@ window.GA_ID='G-L29P5MRWKE';
 })();
 </script>
 
-        <!-- TODAY'S HIGH SCORES: the top of one daily board, read once. Hidden until rows arrive,
-             so an empty board or no network shows nothing. -->
-        <div class="fl-hi" id="flHi" hidden>
+        <!-- TODAY'S HIGH SCORES: the top three of a daily board, one board at a time, the way a
+             cabinet left alone cycles its score table. The box and its three rows are in the
+             markup at their full height, so nothing below moves when the scores arrive. -->
+        <div class="fl-hi" id="flHi">
           <div class="fl-hi-h" id="flHiH">Today&rsquo;s high scores</div>
-          <ol class="fl-hi-l" id="flHiL"></ol>
+          <ol class="fl-hi-l" id="flHiL">
+            <li><span>1st</span><span>-</span></li>
+            <li><span>2nd</span><span>-</span></li>
+            <li><span>3rd</span><span>-</span></li>
+          </ol>
         </div>
 
         <!-- The Vault gets its own front door. It used to be reachable only by
@@ -2045,26 +2061,43 @@ window.GA_ID='G-L29P5MRWKE';
   document.addEventListener('rtg:tokens', paintHud);
   try { if (window.RTG_BOARD && RTG_BOARD.onChange) RTG_BOARD.onChange(paintHud); } catch (e) {}
 
-  /* TODAY'S HIGH SCORES: the top three of today's Alma Mater board, read once. Names are set as
-     text. Nothing is shown for an empty board or with no network. */
+  /* TODAY'S HIGH SCORES: the top three of three daily boards, read once each, shown one board at
+     a time. Names are set as text. A board nobody has posted to yet says so. With no network the
+     rows keep their resting dashes. It stops turning while the tab is hidden. */
   (function () {
     try {
       if (!(window.RTG_BOARD && RTG_BOARD.leaderboard && TOK && TOK.today)) return;
-      RTG_BOARD.leaderboard('almamater', TOK.today(), 3).then(function (rows) {
-        if (!rows || !rows.length) return;
-        var l = document.getElementById('flHiL'), box = document.getElementById('flHi'); if (!l || !box) return;
-        l.textContent = '';
-        rows.slice(0, 3).forEach(function (r, i) {
-          if (!r || r.run_len == null) return;
-          var li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
-          a.textContent = ['1st', '2nd', '3rd'][i] + ' ' + (r.display_name || 'Player');
-          b.textContent = String(r.run_len);
-          li.appendChild(a); li.appendChild(b); l.appendChild(li);
-        });
-        if (!l.children.length) return;
-        document.getElementById('flHiH').textContent = 'Alma Mater · today’s high scores';
-        box.hidden = false;
-      })['catch'](function () {});
+      var BOARDS = [
+        { game: 'almamater', name: 'Alma Mater', val: function (r) { return r.run_len == null ? null : String(r.run_len); } },
+        { game: 'crossword', name: 'Daily Crossword', val: function (r) {
+            if (r.base_seconds == null) return null;
+            var t = Math.max(0, Math.round(+r.base_seconds || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); } },
+        { game: 'career', name: 'Career Path', val: function (r) { return r.run_len == null ? null : String(r.run_len); } }
+      ];
+      var got = [], at = -1, timer = 0;
+      var head = document.getElementById('flHiH'), list = document.getElementById('flHiL');
+      if (!head || !list) return;
+      function show(i) {
+        var b = got[i]; if (!b) return;
+        at = i;
+        head.textContent = b.name + ' · today’s high scores';
+        var lis = list.children;
+        for (var k = 0; k < 3; k++) {
+          var r = b.rows[k], li = lis[k]; if (!li) continue;
+          var v = r ? b.val(r) : null;
+          li.children[0].textContent = ['1st', '2nd', '3rd'][k] + (v != null ? ' ' + (r.display_name || 'Player') : (k === 0 && !b.rows.length ? ' Be the first' : ''));
+          li.children[1].textContent = v != null ? v : '-';
+        }
+      }
+      function turn() { if (!document.hidden && got.length > 1) show((at + 1) % got.length); }
+      BOARDS.forEach(function (b) {
+        RTG_BOARD.leaderboard(b.game, TOK.today(), 3).then(function (rows) {
+          if (!rows) return;                       // null is a failed read, not an empty board
+          got.push({ name: b.name, val: b.val, rows: rows.slice(0, 3) });
+          if (at < 0) show(0);
+          if (got.length === 2 && !timer) timer = setInterval(turn, 5000);
+        })['catch'](function () {});
+      });
     } catch (e) {}
   })();
 
