@@ -693,6 +693,8 @@ window.GA_ID='G-L29P5MRWKE';
 
   var P = (TESTER && PZI >= 0 && LIST[PZI]) ? LIST[PZI] : dailyFor(DATE);
   if(!P){ document.getElementById('board').textContent = 'No puzzle today.'; return; }
+  /* the puzzle this page dealt, for scripts/check-daily.mjs (as Alma Mater and Career Path expose theirs) */
+  window.__rtgDeal = function(){ return P; };
 
   if (TESTER) {
     var cur = (PZI >= 0 ? PZI : 0);

@@ -1,0 +1,65 @@
+#!/usr/bin/env node
+/* The prebuilt daily puzzles are the puzzles the pages deal.
+ *
+ *   node scripts/check-daily.mjs            on a PR: section 2 only reports a stale file
+ *   node scripts/check-daily.mjs --strict   in the nightly build, after it rebuilds: stale fails
+ *
+ * 1. In a real browser, each game's page on a spread of dates (launch day, the flag switch
+ *    days, today and ahead) deals the same puzzle as scripts/lib/daily-dealers.mjs in Node.
+ *    This is the guard on the builder: a dealer that reads something the builder does not load
+ *    would deal differently in Node, and fail here.
+ * 2. Every file in arcade/daily/ for today or later holds what the dealer deals now. (A day that
+ *    has passed is the record of that day and may differ, if the data has moved since.) A data
+ *    refresh pushed to main makes today's file stale until the next nightly build, which is not
+ *    a PR's fault, so only --strict fails on it.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { serve, launch, page, reporter } from './lib/arcade-harness.mjs';
+import { ROOT, crossword, sportegories } from './lib/daily-dealers.mjs';
+
+const R = reporter();
+const STRICT = process.argv.includes('--strict');
+const iso = (d) => d.toISOString().slice(0, 10);
+const addDays = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
+const today = iso(new Date());
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/* launch, the day before and after the flag switches (current and eras 2026-10-06, fullstats
+   2026-10-11, ramp 2026-11-21), and today onward */
+const DATES = ['2026-07-22', '2026-10-05', '2026-10-06', '2026-10-11', '2026-11-21', today, addDays(today, 1), addDays(today, 2)];
+
+const { srv, base } = await serve();
+const browser = await launch();
+
+R.section('The pages deal what the builder deals');
+for (const d of DATES) {
+  const { ctx, p } = await page(browser, base, { tier: 'guest', vp: { width: 390, height: 844 }, mobile: true, time: new Date(d + 'T12:00:00') });
+  await p.goto(base + '/arcade/crossword/', { waitUntil: 'load' });
+  const live = await p.evaluate(() => window.__rtgDeal ? window.__rtgDeal() : null);
+  R.ok(live && same(live, crossword(d)), 'Crossword ' + d, live ? live.id : 'no __rtgDeal');
+  await p.goto(base + '/arcade/sportegories/', { waitUntil: 'load' });
+  const spg = await p.evaluate((d) => window.RTG_SPORTEGORIES ? RTG_SPORTEGORIES.daily(d) : null, d);
+  R.ok(spg && same(spg, sportegories(d)), 'Sportegories ' + d, spg ? spg.letter : 'no engine');
+  await ctx.close();
+}
+
+R.section('The files for today and ahead match');
+const DEAL = { crossword, sportegories };
+for (const game of Object.keys(DEAL)) {
+  const dir = path.join(ROOT, 'arcade', 'daily', game);
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)) : [];
+  for (const f of files) {
+    const d = f.slice(0, 10);
+    const j = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+    R.ok(j.game === game && j.date === d && j.v === 1, game + ' ' + d + ' names itself');
+    if (d < today) continue;
+    const fresh = same(j.deal, DEAL[game](d));
+    if (STRICT) R.ok(fresh, game + ' ' + d + ' is the current deal', 'run node scripts/build-daily.mjs');
+    else console.log((fresh ? '  ok   ' : '  note ') + game + ' ' + d + (fresh ? ' is the current deal' : ' is stale until the nightly build'));
+  }
+}
+
+await browser.close(); srv.close();
+if (R.fails()) { console.log('\n' + R.fails() + ' failed'); process.exit(1); }
+console.log('\nthe daily files are the pages\' deals');
