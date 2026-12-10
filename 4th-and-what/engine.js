@@ -492,8 +492,9 @@
         : [[-15, 16, 1, ['cb']], [0, 18, 1, ['s']], [15, 16, 1, ['cb']], [-12, 8, 0, null], [12, 8, 0, null], [-5, 10, 0, null], [5, 10, 0, null]];
       /* a fire zone, three under: two seam-curl-flat players and one hook in the middle */
       if (call.coverage === 'cover3' && coverers.length <= 6) L = L.slice(0, 3).concat(T.zone.fire);
+      /* on 4th down a deep landmark sinks zone.deepSink a yard to go past 7: 4th and long plays the sticks deep too */
       L.forEach(function (z) {
-        var pt = landmark(z[0], z[2] ? z[1] : under(z[1])), d = takeNearest(coverers, pt, z[3]);
+        var pt = landmark(z[0], z[2] ? z[1] + (S.down === 4 ? (T.zone.deepSink || 0) * Math.max(0, distance - 7) : 0) : under(z[1])), d = takeNearest(coverers, pt, z[3]);
         if (d) { d.plan = 'zone'; d.mark = pt; d.deep = !!z[2]; d.width = call.coverage === 'cover2' ? 13.5 : 9; }
       });
       coverers.forEach(function (d) { if (d.plan === 'stand') { d.plan = 'zone'; d.mark = landmark(0, under(6)); } });

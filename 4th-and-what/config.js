@@ -111,10 +111,10 @@
        away (toward) stacked on the pressure of a late throw: 20 to 30 air yards
        completed 21% (the NFL, nflverse 2021 to 2024: 40%), 30+ 8% (29%). Past
        far yards a throw now costs farPerTen a ten, the square only starts at
-       deepFrom 38 (the bombs), and toward is 0.1, so deep falls off the way
+       deepFrom 38 (the bombs), and toward is 0.15, so deep falls off the way
        the NFL's does. Measured over the concept pool on 1st to 3rd down: 20 to
-       30 air yards 39%, 30+ 32%; short and middle throws up 1 to 4 points. */
-    catch: { base: 1.25, perSep: 0.55, sepCap: 4, perTen: 0.6, far: 26, farPerTen: 0.15, deepFrom: 38, deep: 0.2, trail: 1.5, pressure: 1.2, toward: 0.1, tight: 0,
+       30 air yards 36%, 30+ 31%; short and middle throws up 1 to 3 points. */
+    catch: { base: 1.25, perSep: 0.55, sepCap: 4, perTen: 0.6, far: 28, farPerTen: 0.15, deepFrom: 38, deep: 0.2, trail: 1.5, pressure: 1.2, toward: 0.15, tight: 0,
       /* why a miss fell (it never changes whether it fell): a drop is drop of
          all targets (the NFL drops about 3 to 4%), dropHands less per point of
          the receiver's hands; inside brokenSep yards it was broken up */
@@ -148,10 +148,14 @@
        answers the deepest receiver within reach times his column's width who
        is within threat yards of his depth (cushion yards in front of him, plus
        bail yards for every yard a second he is coming), and his side to side
-       follows the man in his own column, seen deepLag seconds late. */
+       follows the man in his own column, seen deepLag seconds late.
+       THE DEEP SINK (2026-12-10): on 4th down past 7 to go a deep landmark sits deepSink
+       yards deeper for every yard to go over 7, the way a defense plays the
+       sticks on 4th and long. With the deep ball fixed, 4th and 10 and 15
+       converted 36% and 20% (the NFL 30 and 14); now 32 and 17. */
     zone: { radius: 6.5, under: 0.5, sticks: 2.5, floor: 8.5, sink: 1, sinkCap: 14, reachMax: 16, ratRadius: 8, ratPull: 0.75,
       fire: [[-10.5, 8.5, 0, null], [10.5, 8.5, 0, null], [0, 9, 0, null]],
-      react: 0.3, pull: 0.6, speed: 0.85, threat: 9, deepLag: 0.35, cushion: 1.4, bail: 0.15, reach: 1.7 },
+      react: 0.3, pull: 0.6, speed: 0.85, threat: 9, deepLag: 0.35, cushion: 1.4, bail: 0.15, reach: 1.7, deepSink: 0.8 },
     /* A receiver's sharp cut costs the man on him this many seconds at half speed, per right angle. */
     breakStumble: 0.3,
     /* After the throw, a defender in front of the receiver and within breakRange yards of the catch plays the spot after breakOnBall seconds, at breakSpeed of his top speed. Anybody behind keeps playing his coverage. */
