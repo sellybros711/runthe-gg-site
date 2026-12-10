@@ -9822,6 +9822,30 @@ async function doFireUp(){
   }
   FIG.me.el.classList.remove('glow'); await settle(300);
 }
+/* THEY FIRE UP. The mirror of yours: you have been beating them up and they
+   find something. A read cuts it off (it costs no reversal). Let it go and
+   they swing the momentum 35 and get 8 back, and the crowd loves the fight. */
+async function doOppFireUp(){
+  busy(true);
+  fmv('opp',{pose:'stagger',fwd:0},300); await sleep(340);
+  FIG.opp.el.classList.add('glow'); try{ sfx('crowdRise'); }catch(_){}
+  await callout(MS.opp.name.toUpperCase()+' FIRES UP');
+  fmv('opp',{pose:'taunt',sc:1.06},260);
+  const r=await reversalPrompt(false,'the comeback');
+  if(MS.ended) return;
+  FIG.opp.el.classList.remove('glow');
+  if(r==='hit'){
+    trace('cutoff'); hitStop(2); burst(atX('me'),'CUT OFF!');
+    MS.mom=clamp(MS.mom+8,-100,100); setMom(); specAdd(15); MS.quality+=4;
+    fLog(`<span class="hi">${MS.opp.name} tries to rally. You cut it off right there.</span>`);
+  } else {
+    trace('oppfire'); burst(atX('opp'),'FIRED UP!');
+    MS.mom=clamp(MS.mom-35,-100,100); setMom();
+    MS.opp.hp=clamp(MS.opp.hp+8); setBar('hpOpp',MS.opp.hp); MS.quality+=5;
+    fLog(`<span class="bad">${MS.opp.name} fires up and the building goes with them.</span>`);
+  }
+  await settle(260);
+}
 /* EXHIBITION. A match with nothing on it: pick anybody on your roster and a
    stipulation, and play. The save is copied before the bell and put back
    after it, so no number in the career moves (no purse, no rating, no
@@ -9992,7 +10016,7 @@ const MATCH_GUIDE=`
         <li>Matches end like real ones: a <b>pinfall</b>, a <b>submission</b>, a <b>count-out</b>, a <b>DQ</b>, or whatever the stipulation says. Only a title match that goes the distance ends in a draw.</li>
         <li><b>Momentum</b> in the middle shows who's in control.</li>
         <li>On your beat, <b>you call the move</b> from the pad under the ring: strike, grapple, high risk or a taunt. High risk hits hardest and gets read most. Call the same kind three times running and they see it coming.</li>
-        <li>Hurt and losing the crowd? Once a match the Taunt button becomes <b>Fire up!</b> Mash it to fight back.</li>
+        <li>Hurt and losing the crowd? Once a match the Taunt button becomes <b>Fire up!</b> Mash it to fight back. They can fire up too: read it to <b>cut them off</b>.</li>
         <li>When the outer ring closes on yours, press to <b>reverse</b> their move. You get three.</li>
         <li>Moves and taunts fill your <b>special meter</b>. Full, it arms your <b>finisher</b>.</li>
         <li>Big moments still stop and ask you to <b>call a spot</b>. Pause any time.</li>
@@ -12312,6 +12336,12 @@ async function runFight(){
       comboHit(); if(!(called && (called.fam==='fin'||called.fam==='sig'))) specAdd(6+mv.tier*3);
       if(isFin || rnd()<0.18) commLine(mv.cat, null);
     } else {
+      // once a match, beaten up and behind, they rally (pad only: cmdOn is
+      // checked first, so Auto never draws the roll)
+      if(cmdOn() && !MS.oppFired && !MS.third && MS.opp.hp<35 && (MS.mom||0)>30 && (window.RTR_OPPFIRE || rnd()<0.5)){
+        MS.oppFired=true; await doOppFireUp();
+        if(MS.ended || MS.gen!==gen) return;
+      }
       const mv=oppMove();
       // they have a finisher too, and they save it for the stretch
       isFin = ph.id==='stretch' && !MS.oppFinUsed && rnd()<0.38;
@@ -12326,6 +12356,7 @@ async function runFight(){
       if(cmdOn() && (MS.rev||0)>0 && !MS.third && (isFin || window.RTR_REVALL || rnd()<0.40)){
         busy(true);
         fmv('opp',{pose:'wind',fwd:ST.close*0.4},220);
+        MS.readsOffered=(MS.readsOffered||0)+1;
         rev=await reversalPrompt(isFin, name);
         if(MS.ended || MS.gen!==gen) return;
       }
@@ -13751,6 +13782,10 @@ function finalizeFight(iWon){
   const res={ quality:Math.round(clamp(quality)), win:iWon, good, bad, used,
     decWon:MS.decWon, decisions:MS.decisions, finish:MS.finish||{type:'pin',by:iWon},
     time:clockStr(), nearFalls:nf, limb:lm, draw:iWon===null };
+  if(MS.readsOffered || (MS.trace||[]).includes('reversed') || MS.fired){
+    const tr=MS.trace||[];
+    res.pad={ reads:tr.filter(t=>t==='reversal').length, offered:MS.readsOffered||0, turned:tr.filter(t=>t==='reversed').length, fired:!!MS.fired };
+  }
   if(o.exhibition){ exhibitionEnd(o,iWon); return; }
   applyMatch(o,res);
   if(G.car.retired){ go('hof'); return; }
@@ -14980,6 +15015,8 @@ function renderMatch(o,res){
       <span><b>${res.time||'-'}</b> time</span>
       <span><b>${res.nearFalls||0}</b> ${fallNoun(o,res.nearFalls||0).replace(/^\d+\s*/,'')}</span>
       <span><b>${res.used.length}</b> moves called</span>
+      ${res.pad&&res.pad.offered?`<span><b>${res.pad.reads} of ${res.pad.offered}</b> reads landed</span>`:''}
+      ${res.pad&&res.pad.turned?`<span><b>${res.pad.turned}</b> reversed on you</span>`:''}
       ${res.limb?`<span>worked the <b>${LIMB_NAME[res.limb]||res.limb}</b></span>`:''}
       ${res.win&&c.streak>=2?`<span class="streakchip">${pico('fire',12)} ${c.streak} straight</span>`:''}
     </div>
