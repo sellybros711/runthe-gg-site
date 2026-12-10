@@ -3041,8 +3041,8 @@
       "sha": "260c8dc0bc33a527"
     },
     "putt/putt.js": {
-      "v": "155",
-      "sha": "b36009e72c0af1c5"
+      "v": "156",
+      "sha": "4675ac45b8a7503f"
     },
     "putt/land.js": {
       "v": "37",
@@ -3857,8 +3857,8 @@
       "sha": "5fa1f4cc2423250e"
     },
     "ring3d/boot.js": {
-      "v": "1",
-      "sha": "f301ccdc1880e0c9"
+      "v": "2",
+      "sha": "f13bb0b606425768"
     }
   },
   "wrestling/ring3d/lab.html": {
@@ -3867,8 +3867,8 @@
       "sha": "5fa1f4cc2423250e"
     },
     "stage.js": {
-      "v": "1",
-      "sha": "b532a11c51f75b4d"
+      "v": "2",
+      "sha": "a6af68cd332a177d"
     },
     "moves.js": {
       "v": "1",
@@ -4021,8 +4021,8 @@
   },
   "wrestling/ring3d/boot.js": {
     "stage.js": {
-      "v": "1",
-      "sha": "b532a11c51f75b4d"
+      "v": "2",
+      "sha": "a6af68cd332a177d"
     }
   },
   "wrestling/ring3d/stage.js": {

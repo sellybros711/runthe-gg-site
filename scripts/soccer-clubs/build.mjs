@@ -11,6 +11,7 @@
 // No date or other run-to-run noise goes in the file, so an unchanged pull rebuilds it byte for byte.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fixName } from './names.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const CFG = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/soccer-clubs/config.json'), 'utf8'));
@@ -70,6 +71,16 @@ for (const lg of CFG.leagues) {
       c.years.add(+y).add(+y + 1);
     }
   }
+}
+// A club item with almost no player spells is the wrong item: Wikidata's links led a season's club
+// somewhere its players don't point (Juventus to its owner Exor, Lazio and Barcelona to the
+// multi-sports club, found 2026-12-10, when all four shipped no squad and nothing said so). Stop,
+// and name each, so it is pinned in config club_same.
+const thin = Object.keys(CLUB).filter((q) => (RAW.clubs[q]?.spells || []).length < CFG.min_club_spells);
+if (thin.length) {
+  console.error(`clubs in a league season with fewer than ${CFG.min_club_spells} player spells (the wrong Wikidata item?); settle each in config club_same:\n  ` +
+    thin.map((q) => `${clubLabel(q)} (${q}): ${(RAW.clubs[q]?.spells || []).length}`).join('\n  '));
+  process.exit(1);
 }
 // two Wikidata clubs on one id would merge two clubs' players into one side: stop
 const owner = {};
@@ -163,7 +174,7 @@ for (const [id, f] of Object.entries(RAW.people)) {
   spells.sort((a, b) => a.from - b.from || (a.to ?? 9999) - (b.to ?? 9999) || a.club_id.localeCompare(b.club_id));
   players.push({
     // the World Cup file's name where he is in it ("John Obi Mikel", not Wikidata's "Mikel John Obi"), so both sides agree
-    id, name: wc.length ? [...wc].sort((a, b) => b.year - a.year)[0].name.replace(/ \*$/, '') : f.name, nation: nat, born, pos,
+    id, name: wc.length ? [...wc].sort((a, b) => b.year - a.year)[0].name.replace(/ \*$/, '') : fixName(id, f.name, CFG), nation: nat, born, pos,
     overall: wc.length ? Math.max(...wc.map((r) => r.wc_overall)) : null,
     rated: wc.length ? 'wc' : 'rule',
     links: f.links,
@@ -200,7 +211,7 @@ for (const p of players) {
   const mine = p.wc_ids.filter((w) => rowOwner[w] === p);
   if (mine.length === p.wc_ids.length) continue;
   p.wc_ids = mine;
-  if (!mine.length) { p.rated = 'rule'; p.overall = null; p.name = RAW.people[p.id].name; }
+  if (!mine.length) { p.rated = 'rule'; p.overall = null; p.name = fixName(p.id, RAW.people[p.id].name, CFG); }
   else p.overall = Math.max(...mine.map((w) => WC_BY_ID.get(w).wc_overall));
 }
 

@@ -110,10 +110,16 @@ window.GA_ID='G-L29P5MRWKE';
   s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(id);
   document.head.appendChild(s);})();
 </script>
+<style>
+  /* the wordmark, set in type as on the game's front screen (the logo image it replaces was about 1 MB) */
+  @font-face{font-family:'Barlow Condensed';font-style:italic;font-weight:900;font-display:swap;src:url(/soccer/fonts/barlow-condensed-900-italic.woff2) format('woff2');}
+  .ko-word{display:inline-block;font-family:'Barlow Condensed','Anton',Impact,sans-serif;font-style:italic;font-weight:900;font-size:46px;line-height:.9;letter-spacing:0;text-transform:uppercase;text-decoration:none;color:inherit;white-space:nowrap;}
+  .ko-word b{font-weight:900;color:#FFC82E;}
+</style>
 </head>
 <body>
   <div class="wrap">
-    <div class="mast"><a href="/soccer/"><img src="/assets/runthepitch-crest_badge_transparent.png" alt="RunThePitch" width="104" height="104" loading="eager"></a></div>
+    <div class="mast"><a class="ko-word" href="/soccer/" aria-label="Run The Pitch">Run <b>The</b> Pitch</a></div>
     <nav class="crumb"><a href="/">RunThe.GG</a><span class="sep">›</span><a href="/soccer/">RunThePitch</a><span class="sep">›</span>How to play</nav>
 
     <main class="card">

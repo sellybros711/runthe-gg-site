@@ -77,7 +77,7 @@ const server = await new Promise((res) => {
 const browser = await chromium.launch(EXE ? { executablePath: EXE } : {});
 const mkctx = async (theme) => { const ctx = await browser.newContext({ viewport:{width:390,height:844} });
 await ctx.addInitScript((t) => {
-  localStorage.setItem('runthegrid_theme', t);
+  localStorage.setItem('runthegrid_theme', t); localStorage.setItem('arcade_theme', t);   // the game pages read arcade_theme, the hub the shared key
   localStorage.setItem('runthegrid_pro','1');
   localStorage.setItem('sb-jcrrxqfpdelrmvjuihnm-auth-token', JSON.stringify({
     access_token:'fake', token_type:'bearer', expires_at:4102444800,

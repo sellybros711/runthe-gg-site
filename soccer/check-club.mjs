@@ -662,6 +662,17 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
   await page.evaluate(() => showScreen('start'));
   await page.click('#ko-resume-x');
   ok(await page.evaluate(() => document.getElementById('ko-resume').hidden && localStorage.getItem('rtp_season') === null), 'the saved season can be dropped from the front screen');
+  {   // a save with the right outer shape but no season inside is not offered; a second tab gives way
+    const bad = await page.evaluate(() => { localStorage.setItem('rtp_season', JSON.stringify({ v: 1, ts: Date.now(), R: { season: {}, stage: 'block' }, gs: { club: true, result: {}, picks: [1] } })); seasonResumeOffer(); return document.getElementById('ko-resume').hidden; });
+    ok(bad, 'a broken save is not offered (no "Matchday NaN")');
+    await page.evaluate((v) => { localStorage.setItem('rtp_season', v); seasonResumeOffer(); }, saved);
+    await page.click('#ko-resume-go');
+    await page.waitForFunction(() => !!SEASONRUN && document.getElementById('screen-season').classList.contains('active'), null, { timeout: 30000 });
+    const tab = await page.evaluate(() => { const k = JSON.parse(localStorage.getItem('rtp_season')); k.R.owner = 'another-tab'; localStorage.setItem('rtp_season', JSON.stringify(k));
+      const before = SEASONRUN.season.md; SEASONRUN.stage === 'block' ? seasonPlayBlock() : seasonOpenWindow(); return { stopped: SEASONRUN === null, start: document.getElementById('screen-start').classList.contains('active'), md: JSON.parse(localStorage.getItem('rtp_season')).R.season.md, before }; });
+    ok(tab.stopped && tab.start && tab.md === tab.before, 'a season carried on in another tab stops here, and plays on no further');
+    await page.evaluate(() => localStorage.removeItem('rtp_season'));
+  }
   ok(errors.length === 0, 'carry on: no page errors' + (errors.length ? ': ' + errors.slice(0, 2).join(' | ') : ''));
   await ctx.close();
 }
