@@ -51,3 +51,13 @@ test('another site cannot post; a store is one call to faw_events_add, and never
   assert.equal(await store(env, cleanBatch({ d: D, s: S, ev: [{ n: 'open', t: 0 }] }), async () => { throw new Error('down'); }), 0);
   assert.equal(await store({}, cleanBatch({ d: D, s: S, ev: [{ n: 'open', t: 0 }] })), 0, 'no keys, no write');
 });
+
+test('Head to Head: a link sent and a link opened keep their props; a shared card is kind h2h', () => {
+  const b = cleanBatch({ d: D, s: S, ev: [
+    { n: 'hth_send', t: 1, p: { round: 3, role: 'a', step: 'call', call: 'cover1' } },
+    { n: 'hth_open', t: 2, p: { round: 1, role: 'b', link: 'new', seed: 99 } },
+    { n: 'hth_open', t: 3, p: { round: 0, role: 'c', link: 'hacked' } },
+    { n: 'share', t: 4, p: { kind: 'h2h' } }
+  ] });
+  assert.deepEqual(b.rows.map(r => r.props), [{ round: 3, role: 'a', step: 'call' }, { round: 1, role: 'b', link: 'new' }, {}, { kind: 'h2h' }], 'never the hidden call, never the seed');
+});

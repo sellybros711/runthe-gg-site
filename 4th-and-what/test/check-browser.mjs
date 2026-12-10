@@ -744,6 +744,110 @@ async function run(name, viewport, scale) {
   await ctx.close();
 }
 
+/* HEAD TO HEAD (the owner, 2026-12-10: "build it as shown"): a shootout from the 10
+   between two phones, by link. One context calls a defense and sends it; a second
+   context (the friend's phone) opens it, never sees the call before the snap, tests
+   it, picks a card and snaps; the reply comes back, roles flip, round by round to a
+   winner. Both phones replay the same board from the links alone. */
+{
+  console.log('\nhead to head');
+  const phone = async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+    await ctx.addInitScript(() => { window.__fawEvents = true; });
+    await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
+    const page = await ctx.newPage(); const errs = [];
+    page.on('pageerror', e => errs.push('pageerror: ' + e.message));
+    page.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|ERR_BLOCKED|net::/.test(m.text())) errs.push(m.text()); });
+    await page.route(/cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com/, r => r.abort());
+    return { ctx, page, errs };
+  };
+  const A = await phone(), B = await phone(), sentH = [];
+  /* the events a page queued, kept before it navigates away */
+  const grab = async x => { sentH.push(...await x.page.evaluate(() => { if (!window.FAW_EVENTS) return []; window.FAW_EVENTS.flush(); const s = window.__fawSent || []; window.__fawSent = []; return s; })); };
+  const go = async (x, url) => { if (x.page.url().startsWith('http')) await grab(x); await x.page.goto(url); };
+  const st = p => p.evaluate(() => { const c = document.getElementById('h2Card'); return { stage: window.FAW_H2HV.stage(), drawing: window.FAW_H2HV.drawing(), card: !!c && !c.hidden, watch: !document.getElementById('watch').hidden, over: !!(window.FAW_H2HV.state() || {}).over }; });
+  const untilCard = async p => { for (let i = 0; i < 300; i++) { if ((await st(p)).card) return true; if (await p.isVisible('#bSkip')) await p.click('#bSkip').catch(() => {}); await p.waitForTimeout(100); } return false; };
+  await go(A, BASE + '/4th-and-what/');
+  await A.page.waitForFunction(() => !!window.FAW_H2HV && !!window.FAW_STUDIO);
+  ok(await A.page.isVisible('#hH2h'), 'Home has the Head to Head card');
+  await A.page.click('#hH2h');
+  await A.page.click('#h2Start');
+  ok(await A.page.isVisible('#h2Name'), 'a name is asked once, before the first shootout');
+  await A.page.fill('#h2Name', 'Sam'); await A.page.click('#h2NameGo');
+  ok(await A.page.isVisible('#h2Send') && (await A.page.$$('.h2call')).length === 8 && await A.page.isDisabled('#h2Send'), 'the call: seven calls and Surprise me, Send waits for a pick');
+  await A.page.click('.h2call[data-call="cover1"]'); await A.page.click('.h2look[data-shell="disguise"]');
+  await A.page.click('#h2Send');
+  const first = await A.page.evaluate(() => window.FAW_H2HV.link());
+  ok(/\?h2h=[A-Za-z0-9_-]+$/.test(first) && first.length < 120 && !/cover/i.test(first), 'Send makes a short link with the call masked: ' + first.split('?')[1]);
+  ok(await A.page.evaluate(async (l) => (await navigator.clipboard.readText()).indexOf(l) >= 0, first), 'without a share sheet the link is copied');
+  /* the friend's phone */
+  await go(B, first);
+  await B.page.waitForSelector('#h2Name');
+  await B.page.fill('#h2Name', 'Kai'); await B.page.click('#h2NameGo');
+  await B.page.waitForFunction(() => window.FAW_H2HV.drawing());
+  const leak = await B.page.evaluate(() => {
+    const c = window.FAW_H2HV.state().next.against, t = window.FAW_H2H.callText(c.call);
+    const mine = ['vH2h', 'h2Draw', 'h2DrawBug', 'watch'].map(id => document.getElementById(id)).map(e => e ? e.innerHTML : '').join(' ');
+    return { call: c.call, text: document.body.innerText.indexOf(t) >= 0, dom: mine.indexOf(c.call) >= 0 || mine.indexOf(t) >= 0, url: location.search, read: document.getElementById('h2dRead').textContent, sc: window.FAW_APP.SC.ballOn + '/' + window.FAW_APP.SC.distance };
+  });
+  ok(leak.call === 'cover1' && !leak.text && !leak.dom && leak.url === '' && /deep · \d+ in the box/i.test(leak.read) && leak.sc === '10/10',
+    'the friend draws from the 10 against the look, never the call (not in the text, not in the DOM, not in the url): ' + leak.read);
+  await B.page.click('#h2Cards'); await B.page.click('#h2Hand .h2deal >> nth=2');
+  await B.page.click('#h2Test');
+  await B.page.waitForSelector('#h2TestOut .h2bar');
+  ok((await B.page.$$('#h2TestOut .h2bar')).length === 7, 'Test it first tests every call, never the hidden one alone');
+  await B.page.click('#h2Snap');
+  ok(await untilCard(B.page), 'the snap plays, then the card');
+  const bc = await B.page.evaluate(() => ({ reveal: document.querySelector('#h2Card .h2reveal').textContent, rows: document.querySelectorAll('#h2Card .h2board .c').length }));
+  ok(/Sam's call/.test(bc.reveal) && /Cover 1 · man, 4 rush · disguised/i.test(bc.reveal) && bc.rows === 2, 'after the snap the call is shown: ' + bc.reveal);
+  /* then the rest of the shootout, turn by turn, until someone wins */
+  const calls = ['cover2b', 'cover0', 'cover3', 'cover1b', 'cover2', 'cover3b', 'cover1'];
+  let ci = 0, di = 0;
+  async function turn(p) {
+    for (let step = 0; step < 14; step++) {
+      await p.waitForTimeout(150);
+      let x = await st(p);
+      if (x.watch && !x.card) { await untilCard(p); x = await st(p); }
+      if (x.card) {
+        if (x.over) return null;
+        await p.click('#h2Card #h2Next'); await p.waitForTimeout(150);
+        if ((await st(p)).stage === 'wait') return p.evaluate(() => window.FAW_H2HV.link());
+        continue;
+      }
+      if (x.drawing) { await p.click('#h2Cards'); await p.click('#h2Hand .h2deal >> nth=' + (di++ % 3)); await p.click('#h2Snap'); continue; }
+      if (x.stage === 'pick') { await p.click('.h2call[data-call="' + calls[ci++ % 7] + '"]'); await p.click('#h2Send'); return p.evaluate(() => window.FAW_H2HV.link()); }
+      if (x.stage === 'wait') return p.evaluate(() => window.FAW_H2HV.link());
+      if (x.stage === 'card' && x.over) return null;
+    }
+    return 'stuck';
+  }
+  let link = await turn(B.page), who = A, turns = 0;
+  const sizes = [];
+  while (link && link !== 'stuck' && turns < 40) { sizes.push(link.length); await go(who, link); await who.page.waitForTimeout(200); link = await turn(who.page); who = who === A ? B : A; turns++; }
+  ok(link === null, 'the shootout runs to a winner over ' + turns + ' more links (' + sizes.join(', ') + ' chars)');
+  /* the last mover sends the final; the other phone opens it and lands on the winner card */
+  const last = who === A ? B : A;
+  const fin = await last.page.evaluate(() => window.FAW_H2HV.link());
+  await go(who, fin); await untilCard(who.page);
+  const ends = await Promise.all([A, B].map(x => x.page.evaluate(() => { const s = window.FAW_H2HV.state(), m = window.FAW_H2HV.current();
+    return { me: m.me, winner: s.winner, out: JSON.stringify(s.rounds.map(r => r.out)), rematch: !!document.querySelector('#h2Card #h2Rematch'), films: !!document.querySelector('#h2Card #h2Watch'), share: !!document.querySelector('#h2Card #h2ShareCard') }; })));
+  ok(ends[0].winner && ends[0].winner === ends[1].winner && ends[0].out === ends[1].out && ends[0].me === 'A' && ends[1].me === 'B',
+    'both phones replay the same board and the same winner: ' + ends[0].winner + ' ' + ends[0].out);
+  ok(ends.every(e => e.rematch && e.films && e.share), 'the winner card: Rematch, Watch both films, Share the card');
+  /* a link edited to claim the other result changes nothing: the board is the engine's */
+  const lied = await who.page.evaluate(() => { const H = window.FAW_H2H, m = H.decode(window.FAW_H2HV.link()); m.claims = m.claims.map(c => !c); return JSON.stringify(H.replay(H.decode(H.encode(m))).rounds.map(r => r.out)); });
+  ok(lied === ends[0].out, 'a link that lies about a result is replayed to the truth');
+  /* a reload resumes: the shootout is kept on the device */
+  await go(who, BASE + '/4th-and-what/#h2h'); await who.page.waitForTimeout(300);
+  ok(await who.page.evaluate(() => !!window.FAW_H2HV.current() && window.FAW_H2HV.state().over), 'a reload keeps the shootout on the device');
+  await grab(A); await grab(B);
+  const evH = sentH.flatMap(b => b.ev), keptH = sentH.map(b => cleanBatch(b));
+  ok(evH.some(e => e.n === 'hth_send') && evH.some(e => e.n === 'hth_open') && keptH.every((k, i) => k && k.rows.length === sentH[i].ev.length && k.rows.every((r, j) => JSON.stringify(r.props) === JSON.stringify(sentH[i].ev[j].p))),
+    'the sends and the opens are counted, and the collector keeps them whole');
+  ok(A.errs.length === 0 && B.errs.length === 0, 'no console errors on either phone' + (A.errs.concat(B.errs).length ? ': ' + A.errs.concat(B.errs).join(' | ') : ''));
+  await A.ctx.close(); await B.ctx.close();
+}
+
 await run('phone', { width: 390, height: 844 }, 3);
 await run('desktop', { width: 1440, height: 900 }, 1);
 await browser.close();

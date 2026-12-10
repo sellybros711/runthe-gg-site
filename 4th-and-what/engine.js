@@ -1,6 +1,7 @@
 /* 4th and What: the play, simulated.
  *
  *   FAW_ENGINE.run(scenario, play, seed, opt) -> result
+ *                opt.call forces the call, opt.shell 'show' or 'disguise' the look
  *   FAW_ENGINE.plans(scenario, play, callKey) -> each defender's job at the snap
  *   FAW_ENGINE.situationName(down, distance, ballOn) -> "3rd and 7 · Own 28"
  *
@@ -207,9 +208,13 @@
   var FAKE = { two: 'one', one: 'two', zero: 'one' };
   /* The shell shown on this snap. The disguise roll has its own stream off
      the seed, so it never moves the dice the play itself rolls. plans()
-     passes no seed and shows the true shell. */
-  function shownShell(T, coverage, seed) {
+     passes no seed and shows the true shell. A forced look (opt.shell, Head
+     to Head's Show it and Disguise it) skips that roll: it was never on the
+     play's stream, so forcing it moves none of the play's dice. */
+  function shownShell(T, coverage, seed, force) {
     var real = SHELL[coverage], sh = T.shell;
+    if (sh && force === 'show') return real;
+    if (sh && force === 'disguise') return FAKE[real];
     if (!sh || seed == null) return real;
     var r = RNG.mulberry32(((seed >>> 0) ^ 0x5bd1e995) >>> 0)();
     return r < sh.disguise ? FAKE[real] : real;
@@ -267,7 +272,7 @@
     var call = rollCall(T, distance, function (cov) {
       /* the defense lines up to show its coverage (a forced call shows its own) */
       var real = opt.call && CALLS[opt.call] ? CALLS[opt.call].coverage : cov;
-      shell = shownShell(T, real, seed);
+      shell = shownShell(T, real, seed, opt.shell);
       alignShell(T, Dal, Oal, shell, real, distance);
       /* the look is what stands there: a short yardage defense has one safety,
          and alignShell puts him in the middle, so a two deep shell shows one
@@ -528,9 +533,11 @@
      snap, and the shell it shows. Exactly what run() starts from with the
      same seed, and nothing it decides after: not the call, not the blitz.
      The shell depends only on the seed and the situation, so it is the
-     same whichever play is called; the men line up over that play's set. */
-  function look(scenario, play, seed) {
-    var ctx = setup(scenario, play, {}, RNG.mulberry32(seed >>> 0), seed >>> 0);
+     same whichever play is called; the men line up over that play's set.
+     opt.call and opt.shell force the look the way run() forces them (Head to
+     Head shows the look of a call it never names). */
+  function look(scenario, play, seed, opt) {
+    var ctx = setup(scenario, play, opt ? { call: opt.call, shell: opt.shell } : {}, RNG.mulberry32(seed >>> 0), seed >>> 0);
     var r2 = function (v) { return Math.round(v * 100) / 100; };
     return { shell: ctx.shell, box: ctx.box,
       defense: ctx.defense.map(function (d) { return { id: d.id, role: d.role, at: [r2(d.ax != null ? d.ax - ctx.BX : d.x - ctx.BX), r2((d.ay != null ? d.ay : d.y) - ctx.Y0)] }; }) };

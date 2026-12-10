@@ -59,6 +59,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Barlow+Condensed:ital,wght@0,700;0,800;1,800;1,900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=41">
+<link rel="stylesheet" href="h2h.css?v=1">
 </head>
 <body>
 <header class="topbar">
@@ -123,6 +124,12 @@ document.documentElement.setAttribute('data-theme', 'dark');
       <button type="button" class="mode drive" id="hDrive" aria-describedby="hDriveSub">
         <span class="mboard" aria-hidden="true"><svg viewBox="0 0 110 74" preserveAspectRatio="xMidYMid meet"><rect x="8" y="12" width="94" height="44" rx="8" fill="#05090f" stroke="#2a4a66" stroke-width="2"/><text x="55" y="46" text-anchor="middle" font-family="Barlow Condensed, Inter, sans-serif" font-style="italic" font-weight="900" font-size="34" fill="#ffd36b">2:00</text><circle cx="20" cy="64" r="3.5" fill="#ff5a4a"/><rect x="28" y="62" width="14" height="4" rx="2" fill="#ffd36b"/><rect x="46" y="62" width="14" height="4" rx="2" fill="#ffd36b"/></svg></span>
         <span class="mfoot"><span class="mtext"><b id="hDriveT">Two-Minute Drill</b><span id="hDriveSub"></span></span></span>
+      </button>
+      <!-- HEAD TO HEAD (the owner, 2026-12-10: "build it as shown"): the shootout from the 10 with a
+           friend, by link. Opens its own view (h2hview.js) -->
+      <button type="button" class="mode h2h" id="hH2h" aria-label="Head to Head. Call a defense. Your friend draws a play to beat it. Then switch.">
+        <span class="mboard" aria-hidden="true"><span class="h2art"><i></i><i>You</i><i>Friend</i><i>R1</i><i class="td">TD</i><i class="td">TD</i><i>R2</i><i class="st">Stop</i><i class="st">Stop</i><i>R3</i><i class="td">TD</i><i class="now">?</i></span></span>
+        <span class="mfoot"><span class="mtext"><b>Head to Head</b><span>Call a defense. Your friend draws a play to beat it. Then switch.</span></span></span>
       </button>
       <!-- STOP THE PUSH (the owner, 2026-12-05: "build it as shown"): you are the defense against
            the push. Opens its own full screen stage (pushview.js) -->
@@ -726,7 +733,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
 <script src="formations.js?v=1"></script>
 <script src="rng.js?v=1"></script>
 <script src="push.js?v=4"></script>
-<script src="engine.js?v=20"></script>
+<script src="engine.js?v=21"></script>
 <script src="names.js?v=4"></script>
 <script src="routes.js?v=4"></script>
 <script src="book.js?v=4"></script>
@@ -741,9 +748,9 @@ document.documentElement.setAttribute('data-theme', 'dark');
 <script src="feel.js?v=4"></script>
 <script src="play.js?v=5"></script>
 <script type="module" src="live3d.js?v=12"></script>
-<script src="app.js?v=19"></script>
+<script src="app.js?v=20"></script>
 <script src="home.js?v=5"></script>
-<script src="studio.js?v=8"></script>
+<script src="studio.js?v=9"></script>
 <script src="game.js?v=8"></script>
 <script src="clip.js?v=3"></script>
 <script src="flow.js?v=25"></script>
@@ -753,6 +760,8 @@ document.documentElement.setAttribute('data-theme', 'dark');
 <script src="goforit.js?v=11"></script>
 <script src="drive.js?v=1"></script>
 <script src="pushview.js?v=4"></script>
+<script src="h2h.js?v=1"></script>
+<script src="h2hview.js?v=1"></script>
 <script src="profile.js?v=2"></script>
 <script src="library.js?v=3"></script>
 <script src="learn.js?v=5"></script>
