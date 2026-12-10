@@ -66,8 +66,12 @@
          clean and the pocket goes at freeAt seconds, plus up to freeJit. Pressure
          in the NFL comes at about 2.5 seconds, sooner against the blitz. */
       free: 0.3, freeAt: 0.9, freeJit: 0.5 },
-    /* A collapsed pocket with nobody to dump it to: this share are sacks, the rest thrown away. */
-    sackShare: 0.4,
+    /* A collapsed pocket with nobody to dump it to: this share are sacks, the
+       rest thrown away (on 4th down, thrown up). 0.8 since the deep ball
+       (2026-12-10): with deep throws worth something, the QB found a man more
+       often and 4th down passes were sacked 4/7/6% at 5, 10 and 15 (the NFL
+       6/14/10). Now 7/12/10. */
+    sackShare: 0.8,
 
     /* THE THROW. The QB throws to the primary target when he finishes the
        route, or earlier once he has `separation` yards on everybody (and has
@@ -88,7 +92,8 @@
        so every browser lands on the same chance to the last bit:
          base
          + perSep  per yard of separation over 2 (capped at sepCap)
-         - perTen  per ten yards of throw over 12
+         - perTen  per ten yards of throw over 12, up to far yards
+         - farPerTen per ten yards of throw past far
          - deep    times the square of the yards past deepFrom, over 100
          - pressure at full pressure (it scales from 0)
          + toward  when the receiver is coming back to the QB (scales -1 to 1)
@@ -99,8 +104,17 @@
        under a yard about 45% on short and middle throws, 1 to 2 yards about 60%,
        2 to 3 about 70%, 3 and more about 80%), the owner's ask 2026-11-01: "retune
        it to match the NFL". Measured: tight short and middle 47%, tight deep 18%,
-       1 to 2 yards 56%, 2 to 3 73%, open 80%, 59% overall. */
-    catch: { base: 1.25, perSep: 0.55, sepCap: 4, perTen: 0.6, deepFrom: 20, deep: 0.08, trail: 1.5, pressure: 1.2, toward: 0.35, tight: 0,
+       1 to 2 yards 56%, 2 to 3 73%, open 80%, 59% overall.
+       THE DEEP BALL (2026-12-10). The throw is measured from the QB, so 20 to
+       30 air yards is a 30 to 38 yard throw. A straight 0.6 a ten all the way,
+       a square past 20 (deepFrom was 20, deep 0.08) and 0.35 for a man running
+       away (toward) stacked on the pressure of a late throw: 20 to 30 air yards
+       completed 21% (the NFL, nflverse 2021 to 2024: 40%), 30+ 8% (29%). Past
+       far yards a throw now costs farPerTen a ten, the square only starts at
+       deepFrom 38 (the bombs), and toward is 0.1, so deep falls off the way
+       the NFL's does. Measured over the concept pool on 1st to 3rd down: 20 to
+       30 air yards 39%, 30+ 32%; short and middle throws up 1 to 4 points. */
+    catch: { base: 1.25, perSep: 0.55, sepCap: 4, perTen: 0.6, far: 26, farPerTen: 0.15, deepFrom: 38, deep: 0.2, trail: 1.5, pressure: 1.2, toward: 0.1, tight: 0,
       /* why a miss fell (it never changes whether it fell): a drop is drop of
          all targets (the NFL drops about 3 to 4%), dropHands less per point of
          the receiver's hands; inside brokenSep yards it was broken up */
