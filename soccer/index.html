@@ -793,19 +793,40 @@
      bar runs edge to edge as a slim HUD over it, the account strip folds away (the profile button
      holds it), and on a desktop the pitch fills the window down to the scoreboard. */
   html:has(body.ko-mode),body.ko-mode{background:#0A0F1C;}
-  body.ko-mode .app{padding-top:0;}
-  body.ko-mode .topbar{margin:0 calc(50% - 50vw);padding:10px max(16px,2.2vw);background:rgba(10,15,28,.94);
+  /* every screen (2026-12-10, "we need to do that same process on every page of the game"): the same
+     HUD, the account strip folded into it, the wordmark and the side being played in it, and in the
+     dark theme the night of the pitch behind every screen */
+  /* the pitch behind every screen: faint mown stripes, teal on the World Cup side, claret on the club side */
+  html.dark:has(body.ko-game),html.dark body.ko-game{background:
+      radial-gradient(90% 70% at 50% 40%,rgba(10,15,28,0) 0%,rgba(10,15,28,.55) 100%) fixed,
+      repeating-linear-gradient(90deg,rgba(14,124,102,.10) 0 96px,rgba(14,124,102,.04) 96px 192px) fixed,#0A0F1C;}
+  html.dark:has(body.ko-club),html.dark body.ko-game.ko-club{background:
+      radial-gradient(90% 70% at 50% 40%,rgba(10,15,28,0) 0%,rgba(10,15,28,.55) 100%) fixed,
+      repeating-linear-gradient(90deg,rgba(142,21,56,.14) 0 96px,rgba(142,21,56,.05) 96px 192px) fixed,#0A0F1C;}
+  body.ko-game .masthead{display:none;}
+  body.ko-game .topbar{margin-bottom:16px;}
+  body.ko-mode .topbar{margin-bottom:0;}
+  .tb-mark{display:none;}
+  body.ko-game .tb-mark{display:inline-flex;align-items:baseline;gap:8px;margin-left:10px;min-width:0;text-decoration:none;color:#F6F3EA;}
+  body.ko-mode .tb-mark{display:none;}
+  .tb-word{font-family:'Barlow Condensed','Anton',Impact,sans-serif;font-style:italic;font-weight:900;font-size:22px;line-height:1;text-transform:uppercase;white-space:nowrap;}
+  .tb-word b{color:#FFC82E;font-weight:900;}
+  .tb-side{font-family:'Silkscreen',monospace;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:#5CF2C4;white-space:nowrap;}
+  body.ko-game .topbar .tb-left{align-items:center;min-width:0;}
+  @media (max-width:560px){ body.ko-game .tb-side{display:none;} body.ko-game:not(.ko-mode) .tb-hub{display:none;} .tb-word{font-size:20px;} }
+  body.ko-game .app{padding-top:0;}
+  body.ko-game .topbar{margin:0 calc(50% - 50vw);padding:10px max(16px,2.2vw);background:rgba(10,15,28,.94);
     border-bottom:1px solid #1B2438;box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}
-  body.ko-mode .topbar .menu-toggle,body.ko-mode .topbar .theme-toggle,body.ko-mode .profile-bubble,body.ko-mode .tb-hub .rtg-pill{
+  body.ko-game .topbar .menu-toggle,body.ko-game .topbar .theme-toggle,body.ko-game .profile-bubble,body.ko-game .tb-hub .rtg-pill{
     background:#121A2E;border-color:#2A3554;color:#F6F3EA;box-shadow:none;}
-  body.ko-mode .tb-hub .rtg-pill .rtg-wm{color:#F6F3EA;}
-  body.ko-mode .acct-bar{display:none;}
+  body.ko-game .tb-hub .rtg-pill .rtg-wm{color:#F6F3EA;}
+  body.ko-game .acct-bar{display:none;}
   .tb-who{display:none;}
-  body.ko-mode .tb-who{display:inline-flex;align-items:center;height:38px;padding:0 14px;border:0;border-radius:0;cursor:pointer;
+  body.ko-game .tb-who{display:inline-flex;align-items:center;height:38px;padding:0 14px;border:0;border-radius:0;cursor:pointer;
     font-family:'Barlow Condensed','Anton',Impact,sans-serif;font-style:italic;font-weight:800;font-size:17px;letter-spacing:.5px;text-transform:uppercase;
     background:#FFC82E;color:#0A0F1C;transform:skewX(-8deg);max-width:34vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
-  body.ko-mode .tb-who.in{background:none;color:#F6F3EA;transform:none;font-family:'Silkscreen',monospace;font-style:normal;font-weight:400;font-size:11px;letter-spacing:1px;padding:0 4px;}
-  @media (max-width:380px){ body.ko-mode .tb-who{font-size:15px;padding:0 10px;} }
+  body.ko-game .tb-who.in{background:none;color:#F6F3EA;transform:none;font-family:'Silkscreen',monospace;font-style:normal;font-weight:400;font-size:11px;letter-spacing:1px;padding:0 4px;}
+  @media (max-width:380px){ body.ko-game .tb-who{font-size:15px;padding:0 10px;} }
   body.ko-mode .hero.ko{border-radius:0;margin-top:0;}
   @media (min-width:673px){ body.ko-mode .hero.ko{margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);} }
   @media (min-width:900px){
@@ -3286,7 +3307,7 @@ window.GA_ID='G-L29P5MRWKE';
 </script>
 <script>function ga(ev,p){try{if(typeof gtag==='function')gtag('event',ev,p||{});}catch(e){}}</script>
 </head>
-<body class="ko-mode">
+<body class="ko-game ko-mode">
 <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle light / dark mode" title="Light / dark mode">
   <svg class="tt-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
   <svg class="tt-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M19.4 4.6l-2.1 2.1M6.7 17.3l-2.1 2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
@@ -3374,7 +3395,7 @@ window.GA_ID='G-L29P5MRWKE';
        profile bubble (right). The existing fixed menu/theme buttons are moved in
        here at parse time (listeners survive re-parenting), so their wiring stays. -->
   <div class="topbar" id="rtg-topbar">
-    <div class="tb-left" id="tb-left"></div>
+    <div class="tb-left" id="tb-left"><a class="tb-mark" href="/soccer/" aria-label="Run The Pitch home"><span class="tb-word">Run <b>The</b> Pitch</span><span class="tb-side" id="tb-side">World Cup Side</span></a></div>
     <a class="rtg-pill tb-hub" href="https://runthe.gg" target="_blank" rel="noopener" aria-label="Go to RunThe.GG"><span class="rtg-wm">RunThe<span class="gg">.GG</span></span><span class="rtg-arrow" aria-hidden="true">↗</span></a>
     <div class="tb-right" id="tb-right">
       <button id="tb-who" class="tb-who" type="button">Sign in</button>
@@ -3387,7 +3408,7 @@ window.GA_ID='G-L29P5MRWKE';
     (function(){
       var L=document.getElementById('tb-left'), R=document.getElementById('tb-right');
       var m=document.getElementById('menu-toggle'), t=document.getElementById('theme-toggle');
-      if(L&&m) L.appendChild(m);          // re-parent (keeps its click listener)
+      if(L&&m) L.insertBefore(m, L.firstChild);   // re-parent (keeps its click listener), ahead of the HUD's wordmark
       if(R&&t) R.insertBefore(t, R.firstChild);
       var who=document.getElementById('tb-who');
       if(who) who.addEventListener('click',function(){ var b=document.getElementById('profile-bubble'); if(b) b.click(); });
@@ -5388,6 +5409,8 @@ function showScreen(name){
     if(ed){
       const club = name==='setup' ? sideClub : (isClub() && ['home','select','sim','reveal','report','season'].includes(name));
       ed.textContent = club ? 'Club Side' : (name==='start' ? 'Club & Country' : 'World Cup Side');
+      const sd=$('tb-side'); if(sd) sd.textContent=ed.textContent;   // the HUD carries the side being played
+      document.body.classList.toggle('ko-club', club);                // and the pitch behind it takes the side's colour
     } }
   // Hide the mobile ad strip on the full-viewport / sensitive screens (sim,
   // results/share, draft select, pitch reveal). Additive, no game logic touched.
