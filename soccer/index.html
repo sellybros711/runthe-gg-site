@@ -787,6 +787,31 @@
     #screen-start .ko-pitch.two .side-club{padding-bottom:70px;} #screen-start .ko-pitch.two .side-wc{padding-top:70px;}
     #screen-start .ko-pitch.two .ko-mark{width:112px;height:112px;margin:-56px 0 0 -56px;font-size:29px;}
   }
+  /* ===== IN THE GAME, NOT ON A PAGE (the owner, 2026-12-10: "it looks like a button pasted on a
+     page") =====
+     On the front screen the game owns the window: the page is the night behind the pitch, the top
+     bar runs edge to edge as a slim HUD over it, the account strip folds away (the profile button
+     holds it), and on a desktop the pitch fills the window down to the scoreboard. */
+  html:has(body.ko-mode),body.ko-mode{background:#0A0F1C;}
+  body.ko-mode .app{padding-top:0;}
+  body.ko-mode .topbar{margin:0 calc(50% - 50vw);padding:10px max(16px,2.2vw);background:rgba(10,15,28,.94);
+    border-bottom:1px solid #1B2438;box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}
+  body.ko-mode .topbar .menu-toggle,body.ko-mode .topbar .theme-toggle,body.ko-mode .profile-bubble,body.ko-mode .tb-hub .rtg-pill{
+    background:#121A2E;border-color:#2A3554;color:#F6F3EA;box-shadow:none;}
+  body.ko-mode .tb-hub .rtg-pill .rtg-wm{color:#F6F3EA;}
+  body.ko-mode .acct-bar{display:none;}
+  .tb-who{display:none;}
+  body.ko-mode .tb-who{display:inline-flex;align-items:center;height:38px;padding:0 14px;border:0;border-radius:0;cursor:pointer;
+    font-family:'Barlow Condensed','Anton',Impact,sans-serif;font-style:italic;font-weight:800;font-size:17px;letter-spacing:.5px;text-transform:uppercase;
+    background:#FFC82E;color:#0A0F1C;transform:skewX(-8deg);max-width:34vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+  body.ko-mode .tb-who.in{background:none;color:#F6F3EA;transform:none;font-family:'Silkscreen',monospace;font-style:normal;font-weight:400;font-size:11px;letter-spacing:1px;padding:0 4px;}
+  @media (max-width:380px){ body.ko-mode .tb-who{font-size:15px;padding:0 10px;} }
+  body.ko-mode .hero.ko{border-radius:0;margin-top:0;}
+  @media (min-width:673px){ body.ko-mode .hero.ko{margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);} }
+  @media (min-width:900px){
+    /* the pitch takes what the window has left after the bar (about 60px) and the scoreboard */
+    body.ko-mode .ko-pitch.two{min-height:max(420px,calc(100svh - 60px - 152px));}
+  }
   /* the bottom banner (pitchClear): the copy steps aside first, then the tags and the circle shrink */
   body.pitch-tight #screen-start .side-kicker{display:none;}
   body.pitch-tighter #screen-start .side-tag{display:none;}
@@ -3261,7 +3286,7 @@ window.GA_ID='G-L29P5MRWKE';
 </script>
 <script>function ga(ev,p){try{if(typeof gtag==='function')gtag('event',ev,p||{});}catch(e){}}</script>
 </head>
-<body>
+<body class="ko-mode">
 <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle light / dark mode" title="Light / dark mode">
   <svg class="tt-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
   <svg class="tt-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M19.4 4.6l-2.1 2.1M6.7 17.3l-2.1 2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
@@ -3352,6 +3377,7 @@ window.GA_ID='G-L29P5MRWKE';
     <div class="tb-left" id="tb-left"></div>
     <a class="rtg-pill tb-hub" href="https://runthe.gg" target="_blank" rel="noopener" aria-label="Go to RunThe.GG"><span class="rtg-wm">RunThe<span class="gg">.GG</span></span><span class="rtg-arrow" aria-hidden="true">↗</span></a>
     <div class="tb-right" id="tb-right">
+      <button id="tb-who" class="tb-who" type="button">Sign in</button>
       <button id="profile-bubble" class="profile-bubble" type="button" aria-label="Profile / account" title="Profile">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4"/><path d="M4.4 20c0-4.1 3.4-6.3 7.6-6.3s7.6 2.2 7.6 6.3z"/></svg>
       </button>
@@ -3363,6 +3389,8 @@ window.GA_ID='G-L29P5MRWKE';
       var m=document.getElementById('menu-toggle'), t=document.getElementById('theme-toggle');
       if(L&&m) L.appendChild(m);          // re-parent (keeps its click listener)
       if(R&&t) R.insertBefore(t, R.firstChild);
+      var who=document.getElementById('tb-who');
+      if(who) who.addEventListener('click',function(){ var b=document.getElementById('profile-bubble'); if(b) b.click(); });
       var pb=document.getElementById('profile-bubble');
       if(pb) pb.addEventListener('click',function(){
         try{
@@ -5354,6 +5382,7 @@ function showScreen(name){
   document.body.classList.toggle('home-mode', name==='home');
   document.body.classList.toggle('sim-mode', name==='sim');
   document.body.classList.toggle('profile-mode', name==='profile');
+  document.body.classList.toggle('ko-mode', name==='start');   // the front screen owns the window
   // The masthead's line: both sides on the front screen, then the side being played.
   { const ed=document.querySelector('.masthead .edition');
     if(ed){
@@ -7124,6 +7153,8 @@ function syncAuthUI(){
     const fl = (authProfile && authProfile.flag) || 'USA';
     un.innerHTML = flagChip(fl, 'fa-flag') + escapeHtml(authUsername() || 'Account');
   }
+  // the HUD's name tag: who is playing, or the way to sign in (the account strip folds away on the front screen)
+  { const w=$('tb-who'); if(w){ w.textContent = signed ? (authUsername() || 'Account') : 'Sign in'; w.classList.toggle('in', signed); } }
   renderAccountModal();
   if(typeof refreshStartGates==='function') refreshStartGates();  // un-gray start buttons after sign-in
 }
