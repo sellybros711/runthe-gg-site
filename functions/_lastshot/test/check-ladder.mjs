@@ -106,7 +106,7 @@ async function run(name, viewport, mobile) {
   await page.waitForTimeout(1900);
   ok((await page.locator('#card .star.got').count()) === 3 && (await page.textContent('.verdict')) === 'WINNER', 'three stars on the card');
   const checks = await page.locator('.checks li').evaluateAll(ls => ls.map(l => l.className + ':' + l.querySelector('b').textContent));
-  ok(checks.join('|') === 'met:Win|met:Win with an open look|met:And let it go with ' + CLUTCH.toFixed(1) + ' or less', 'the checklist: ' + checks.join('|'));
+  ok(checks.join('|') === 'met:Win|met:Win with a good look|met:And let it go with ' + CLUTCH.toFixed(1) + ' or less', 'the checklist: ' + checks.join('|'));
   ok((await page.textContent('.newbest')) === 'New best.' && await page.isVisible('.perfecttag'), 'New best, and the three star party');
   ok(await page.isVisible('#bNextLvl') && await page.isVisible('#bReplay') && await page.isHidden('#bLadder'), 'the card docks: Next level and Try again, the rest behind More');
   await page.click('#bMore');
@@ -191,7 +191,7 @@ async function run(name, viewport, mobile) {
     await shot('5-overtime-beat');
     await page.evaluate(() => { window.__lastShot.paused = false; });
     await page.waitForSelector('#sheet.on', { timeout: 15000 });
-    ok((await page.textContent('#card .finalscore')) === R.us + '-' + R.them + ' · OT' && R.us === R.them, 'the card: a tie, then OT: ' + await page.textContent('#card .finalscore'));
+    ok((await page.textContent('#card .finalscore')) === R.us + '-' + R.them + ' · ' + (R.outcome === 'win' ? 'Won' : 'Lost') + ' in OT' && R.us === R.them, 'the card: a tie, then who won it in OT: ' + await page.textContent('#card .finalscore'));
     ok((await page.textContent('.verdict')) === (R.outcome === 'win' ? 'WINNER' : 'LOSE') && /overtime/.test(await page.textContent('.reason')), R.outcome + ' in overtime, and the reason says so');
     await page.waitForTimeout(1500);
     await shot('6-overtime-result');
@@ -214,7 +214,7 @@ async function run(name, viewport, mobile) {
     await page.waitForFunction(() => window.__lastShot.phase === 'ot', null, { timeout: 10000 });
     ok((await page.textContent('#big')) === 'OVERTIME' && await page.isHidden('#cut'), 'then OVERTIME on its own');
     await page.waitForSelector('#sheet.on', { timeout: 15000 });
-    ok(/ · OT$/.test(await page.textContent('#card .finalscore')), 'and the card says OT');
+    ok(/ · (Won|Lost) in OT$/.test(await page.textContent('#card .finalscore')), 'and the card says who won it in OT');
   }
 
   // down 3: a made two is not enough

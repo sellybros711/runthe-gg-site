@@ -152,9 +152,10 @@ Line 3 of home's practice plan. 24 levels in four chapters (Down 1, Down 2, Zone
 with its own clock, score, starting set and sometimes a defense the scout already told you about
 ("Scout: 2-3 zone", shown on the tile and above the clipboard, and the X's set up that way). A
 level opens once the one before it is won; 1-1 is always open. Three stars a level: win, win with
-an open look, and let it go late. The result card lands the stars one at a time with the rules
-as a checklist, says New best, and offers Next level, Try again and Back to Ladder. Three stars
-gets a party. Down 2 and down 3 bring overtime (a coin flip), which gets its own OVERTIME beat.
+a good look (the make chance, not the feet: the release chip's "Open look" is feet), and let it go
+late. The result card lands the stars one at a time with the rules as a checklist, says New best,
+and offers Next level, Run it again and Back to Ladder. Winning 4-6, the last level, adds one line:
+"You cleared the Ladder." Three stars gets a party. Down 2 and down 3 bring overtime (a coin flip), which gets its own OVERTIME beat.
 
 **A level runs only your own play** (the owner, 2026-11-23). In the playtest the unedited Pin-down
 starter won 1-1 to 1-5 with no drawing, so a new player was never pushed to draw. In a level the
