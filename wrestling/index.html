@@ -3578,6 +3578,18 @@ function showSeasonReportModal(rep){
 }
 /* Back-compat: some old paths may call showSeasonReport() directly. */
 function showSeasonReport(){ const rep = seasonReport(); return showSeasonReportModal(rep); }
+/* The year's briefing opens on the hub, never over a match or a scene. A
+   player quick enough to book a match inside the first second used to get it
+   on top of the bell. If the hub is not showing when the timer fires, it
+   waits for the next time the player comes back to it. */
+function briefSoon(ms, tries){
+  setTimeout(()=>{ if(!G || !G.car) return;
+    const sc=typeof padScope==='function'?padScope():null;
+    if(G.screen==='career' && (!sc || sc.classList.contains('screen'))){ G.car._briefPending=false; try{ showSeasonBriefing(); }catch(_){} }
+    // on the hub behind another card (the streak, a moment): next in line
+    else if(G.screen==='career' && (tries||0)<40) briefSoon(1200, (tries||0)+1);
+    else G.car._briefPending=true; }, ms);
+}
 function showSeasonBriefing(){
   const c=G.car, w=G.w; const g=currentSeasonGoal(); if(!g) return;
   const bk = bookerFor(myPromo().id);
@@ -4086,8 +4098,11 @@ function firstNightDebrief(o,res){
   let tries=0;
   const show=()=>{
     const mo=$('momentBack'), sc=$('sceneBack');
-    const busyNow=(mo&&mo.classList.contains('open'))||(sc&&sc.classList.contains('open'))||(MOMENT_Q&&MOMENT_Q.length);
-    if(busyNow && tries++<80){ setTimeout(show,400); return; }
+    // and never over the next match: a player who went straight back to
+    // the ring gets it after that one
+    const busyNow=(mo&&mo.classList.contains('open'))||(sc&&sc.classList.contains('open'))||(MOMENT_Q&&MOMENT_Q.length)||(G&&(G.screen==='fight'||G.screen==='promo'))||$('modalBack').classList.contains('open');
+    if(busyNow && tries++<400){ setTimeout(show,400); return; }
+    if(busyNow) return;
     try{ closeModal(); modal('Your first night', body, [{label:'Got it',cls:'primary',fn:closeModal}]); }catch(_){}
   };
   setTimeout(show, 1100);
@@ -6545,7 +6560,7 @@ function finishCreate(){
   G.car._briefingDeferred = false;
   save(); go('career'); toast('Welcome to the business, '+name);
   if(!G.car._briefingDeferred){
-    setTimeout(()=>{ try{ showSeasonBriefing(); }catch(_){} }, 900);
+    briefSoon(900);
   }
 }
 // the indie that takes a chance on a rookie of your type
@@ -7296,7 +7311,7 @@ function endTour(){
   // the tour drain after it, in the same order.
   if(n==='hub' && G && G.car && G.car._briefingDeferred){
     G.car._briefingDeferred = false;
-    setTimeout(()=>{ try{ showSeasonBriefing(); }catch(_){} }, 420);
+    briefSoon(420);
   } else {
     setTimeout(()=>{ try{ showMoments(); }catch(_){} }, 340);
   }
@@ -7589,7 +7604,7 @@ function go(s){
   document.body.classList.toggle('inmatch', s==='fight'||s==='promo');
   window.scrollTo(0,0);
   if(G){ refreshHud(); firstVisit(s);
-    if(s==='career') renderCareer();
+    if(s==='career'){ renderCareer(); if(G.car && G.car._briefPending){ G.car._briefPending=false; briefSoon(700); } }
     if(s==='moves') renderMoves();
     if(s==='train') renderTrain();
     if(s==='mentors') renderMentors();
@@ -8247,7 +8262,10 @@ function renderCareer(){
   if(c._momToast){ const _t=c._momToast; c._momToast=null; setTimeout(()=>toast(_t),600); }
   // The walkthrough used to run itself here on the first week. It is on demand
   // now (Help > Walkthrough), so the first week goes straight on.
-  setTimeout(()=>{ if(showStreakCard()) return; if(!showCeremony()) showMoments(); },400);   // streak, then podium, then moments
+  // streak, then podium, then moments; only if the player is still on the hub.
+  // Gone to the ring inside the 400ms, they used to land on top of the match.
+  // Whatever did not show here shows the next time the hub is drawn.
+  setTimeout(()=>{ if(!G || G.screen!=='career' || !padScope().classList.contains('screen')) return; if(showStreakCard()) return; if(!showCeremony()) showMoments(); },400);
 }
 function renderAttrs(){
   return ATTRS.map(([k,label])=>{

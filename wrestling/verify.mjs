@@ -1596,6 +1596,9 @@ section('a controller alone plays the career');
      of the game for them. A must get through the scene, the match, the result
      and into the next week, twice. */
   const {page, errs} = await fresh(URL+'/wrestling/?ring2d');
+  // every card that opens, and on which screen: none may land on a match
+  // (the year's briefing, the streak card and the first-night recap all did)
+  await page.evaluate(()=>{ window.MLOG=[]; const m=modal; window.modal=function(t,...a){ MLOG.push((G?G.screen:'-')+': '+String(t).replace(/<[^>]+>/g,'').slice(0,40)); return m(t,...a); }; });
   let last='', fights=0, same=0, stuck='', i=0;
   for(; i<1500; i++){
     const st = await page.evaluate(()=>{ setInputMode('pad'); if(G && G.screen==='fight') FIGHT_SPEED=8; padPress('A');
@@ -1607,6 +1610,8 @@ section('a controller alone plays the career');
   }
   (fights>=2 && /^career/.test(last)) ? ok(`pressing only A plays two weeks, scenes and matches included (${i} presses)`)
     : bad(`pressing only A stalled at ${stuck||last} after ${fights} matches`);
+  const onMatch=(await page.evaluate(()=>MLOG)).filter(x=>/^(fight|promo):/.test(x));
+  onMatch.length ? bad('a card opened on top of a match: '+onMatch.join(' | ')) : ok('no card opens on top of a match');
   if(errs.length) bad('controller career page errors: '+errs.slice(0,2).join(' | '));
   await page.close();
 }
