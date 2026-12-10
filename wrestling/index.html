@@ -18573,7 +18573,9 @@ async function pmRhythmBeat(cut, previewLine, idx, total){
     $('pmChoices').innerHTML=`<div class="pmrhy"><div class="pmr-k">Beat ${idx+1} of ${total} · ${label} <span class="pmr-stage">${pres.label}</span></div>
       <div class="pmr-preview">"${previewLine}"</div><div class="pmr-hint">No clock. ${Math.round(odds*100)}% to land it, off your charisma.</div>
       <button class="pmr-tap" id="pmrTap">Deliver it</button><div class="pmr-result" id="pmrResult">&nbsp;</div></div>`;
-    await new Promise(r=>{ $('pmrTap').onclick=r; });
+    await new Promise(r=>{ $('pmrTap').onclick=r;
+      // a pad or a key delivers it too
+      const off=PAD.push(k=>{ if(k==='A'||k==='RT'){ off(); r(); } return true; }); });
     $('pmrTap').disabled=true;
     const roll=rnd(), hit=roll<odds*0.35?1:roll<odds?0.75:0.3;
     $('pmrResult').innerHTML=hit>=0.9?'<b style="color:var(--gold)">PERFECT</b>':hit>=0.6?'<b style="color:var(--green)">landed</b>':'<span style="color:var(--text-dim)">flat</span>';
@@ -18596,6 +18598,9 @@ async function pmRhythmBeat(cut, previewLine, idx, total){
   const start = Date.now();
   let tapAt = null;
   btn.onclick = ()=>{ if(tapAt===null) tapAt = (Date.now()-start); };
+  // the beat on a pad or a key: A or Space hits it, the same as the tap
+  const offBeat=PAD.push(k=>{ if((k==='A'||k==='RT') && tapAt===null) tapAt=(Date.now()-start); return true; });
+  btn.innerHTML=`${glyph('A')}Tap`;
   const maxDur = duration * 2.4;
   while(tapAt===null){
     const el = Date.now()-start;
@@ -18605,6 +18610,7 @@ async function pmRhythmBeat(cut, previewLine, idx, total){
     cursor.style.left = (Math.max(0,Math.min(1,p))*100)+'%';
     await sleep(30);
   }
+  offBeat();
   btn.disabled=true;
   let hit=0;
   if(tapAt!==null){
