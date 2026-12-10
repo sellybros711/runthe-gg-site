@@ -138,7 +138,13 @@ button{font-family:inherit; color:inherit; cursor:pointer;}
 /* Desktop has no deck, but the board was a 645px square under 328px of
    header: fitBoard() caps it at the window's height too. */
 @media (min-width:1000px){
-  .board-wrap{width:100%; max-width:var(--fitW,100%); margin-left:auto; margin-right:auto;}
+  .board-wrap{width:100%; margin-left:auto; margin-right:auto;}
+  /* The desktop fit's first guess, in CSS so it is there at first paint. fitBoard() below caps the
+     board at the window's height, but it runs on load, after the board has painted, and the board
+     then shrank (646px to 548px at 1280x900: the Crossword's layout shift in check-arcade-phase4).
+     Above the board on a desktop is fixed copy, and its top is 328px, so the same width is
+     100vh - 352px. fitBoard() sets the measured value on the element, and it wins. */
+  .board-wrap{ max-width:var(--fitW, max(360px, calc(100vh - 352px))); }
 }
 .board{display:grid; gap:2px; width:100%; aspect-ratio:1/1;
   background:var(--grid-line); border:2px solid var(--grid-line); border-radius:8px; padding:2px;
@@ -418,7 +424,7 @@ gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personali
 <!-- The CFP Bracket Challenge pop-up: once per IP address across every game (the owner, 2026-12-09). Does nothing once brackets lock. -->
 <script defer src="/assets/rtg-promo.js?v=2" data-game="arcade_crossword"></script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5952069078178257" crossorigin="anonymous"></script>
-<script src="/assets/rtg-ads.js?v=5"></script>
+<script src="/assets/rtg-ads.js?v=6"></script>
 <!-- Google Analytics 4. game_name (and arcade_game) ride on every event so each
      game can be reported on its own. -->
 <script>
