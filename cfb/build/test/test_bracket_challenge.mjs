@@ -202,7 +202,9 @@ console.log('\nOPEN, A GUEST SESSION (anonymous)');
 console.log('\nOPEN, A MEMBER');
 {
   const h = await load({ season: B.season, lockIn: 5 * DAY, member: true,
-    rpc: { cfb_bracket_my_entry: [], cfb_bracket_entry_count: 3, cfb_bracket_submit: '2026-12-09T12:00:00Z' } });
+    rpc: { cfb_bracket_my_entry: [], cfb_bracket_entry_count: 3, cfb_bracket_submit: '2026-12-09T12:00:00Z',
+      cfb_bracket_entrants: [{ entry_no: 1, display_name: 'Early Bird', is_me: false },
+        { entry_no: 2, display_name: 'Second Up', is_me: false }, { entry_no: 3, display_name: 'tester', is_me: true }] } });
   const pg = h.pg;
   ok('nothing to enter until all eleven are picked', await pg.isDisabled('#go') && /Pick 11 more games/.test(await txt(pg, 'go')));
   await fill(pg, CHALK);
@@ -217,8 +219,30 @@ console.log('\nOPEN, A MEMBER');
     && sub[0].args.p_season === B.season, JSON.stringify(sub[0] && sub[0].args));
   ok('it says you\'re in', /You're in/.test(await txt(pg, 'msg-say')));
   ok('the door\'s record is written', await pg.evaluate((s) => !!JSON.parse(localStorage.getItem('cfb_bracket_' + s)).submitted, B.season));
-  ok('and the button becomes Save my changes', /Save my changes/.test(await txt(pg, 'go')));
+  /* The owner (2026-12-10): Save looked like nothing happened. Entering turns the page into
+     the You're in screen: the champion, a way back in, and who else is in, names only. */
+  ok('entering turns the page into You\'re in', (await txt(pg, 'entered')) !== null
+    && (await txt(pg, 'bk-scroll')) === null && (await txt(pg, 'act')) === null);
+  ok('  it names your champion and your title game', (await txt(pg, 'in-champ')) === B.teams.UGA.school
+    && (await txt(pg, 'in-final')) === `Title game: ${B.teams.UGA.school} over ${B.teams.UTAH.school}.`
+    && (await txt(pg, 'in-total')) === 'Title game total: 51 points.', await txt(pg, 'in-final'));
+  ok('  it lists everybody in, names only, yours marked',
+    await pg.locator('#in-list .erow').count() === 3 && await pg.locator('#in-list .erow.me').count() === 1
+    && /Who's in · 3 brackets/.test(await txt(pg, 'in-lab')), await txt(pg, 'in-lab'));
+  ok('  and asks the server for names, never picks', (await rpcs(pg)).some((x) => x.name === 'cfb_bracket_entrants'));
+  ok('  and says when the picks show', /Picks stay hidden until \w{3} \d{1,2}(:\d\d)?[ap]m ET\./.test(await txt(pg, 'in-say')), await txt(pg, 'in-say'));
   await shot(pg, 'bracket-open-entered.png');
+  await pg.click('#in-edit'); await pg.waitForTimeout(200);
+  ok('Change my bracket opens the bracket again', (await txt(pg, 'entered')) === null
+    && (await txt(pg, 'bk-scroll')) !== null && await pg.locator('button.pick').count() === 11);
+  ok('  and the button becomes Save my changes', /Save my changes/.test(await txt(pg, 'go')));
+  await tap(pg, 'F', 'UTAH');
+  await pg.click('#keep'); await pg.waitForTimeout(200);
+  ok('Keep my saved bracket drops the change and goes back', (await txt(pg, 'entered')) !== null
+    && (await txt(pg, 'in-champ')) === B.teams.UGA.school);
+  await pg.click('#in-edit'); await tap(pg, 'F', 'UTAH'); await pg.click('#go'); await pg.waitForTimeout(500);
+  ok('saving a change comes back to You\'re in with the new champion', (await txt(pg, 'entered')) !== null
+    && (await txt(pg, 'in-champ')) === B.teams.UTAH.school && /Saved/.test(await txt(pg, 'msg-say')));
   ok('nothing threw', !h.boom.length, h.boom[0]);
   await pg.close();
 }
@@ -227,11 +251,16 @@ console.log('\nOPEN, A MEMBER');
     rpc: { cfb_bracket_my_entry: [{ picks: CHALK, title_total: 44, created_at: 'x', updated_at: '2026-12-09T10:00:00Z' }],
       cfb_bracket_submit: { error: 'brackets are locked' } } });
   const pg = h.pg;
-  ok('a member who entered sees their bracket from the server', await pg.locator('button.pick').count() === 11
-    && await pg.inputValue('#tb') === '44');
+  ok('a member who entered opens on You\'re in', (await txt(pg, 'entered')) !== null
+    && (await txt(pg, 'in-champ')) === B.teams.UGA.school);
+  ok('  a server with no names list still shows the count, never an empty field',
+    await pg.locator('#in-list .erow').count() === 0 && /^Who's in/.test(await txt(pg, 'in-lab')));
   ok('  and is told it is in, and when it locks, in Eastern time',
     /Your bracket is in\. Change it as much as you like until \w{3} \d{1,2}(:\d\d)?[ap]m ET\./.test(await txt(pg, 'msg-say')), await txt(pg, 'msg-say'));
   ok('  the rules say the same time', /^\w{3} \d{1,2}(:\d\d)?[ap]m ET$/.test(await txt(pg, 'lock-when')), await txt(pg, 'lock-when'));
+  await pg.click('#in-edit'); await pg.waitForTimeout(200);
+  ok('  and sees their bracket from the server', await pg.locator('button.pick').count() === 11
+    && await pg.inputValue('#tb') === '44');
   await tap(pg, 'F', 'UTAH'); await pg.click('#go'); await pg.waitForTimeout(400);
   ok('a refusal is shown in the server\'s words', (await txt(pg, 'err')) === 'Brackets are locked.');
   await pg.close();

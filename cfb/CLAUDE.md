@@ -132,6 +132,10 @@ run against a scratch Postgres; the order of files each needs is in the matching
   `current.json` names the season. `test_bracket_challenge.mjs` fails if they drift. A new season
   is a new SQL row and a new file, in one PR.
 - **`rpc` is in `auth.js` (API_VERSION 4).** The page needs it, so it moves with auth.js's `?v=`.
+- **Once a bracket is in, the page is You're in until the lock** (the owner, 2026-12-10: Save
+  looked like nothing happened). The champion, Change my bracket, and who else is in, names only
+  (`supabase/199_cfb_bracket_entrants.sql`, which selects no pick and goes quiet at the lock).
+  No list from the server shows the count, never an empty field.
 - **One ad unit, `college-bracket`, at the bottom under the rules** (the owner, 2026-12-09), a page
   zone like College Fantasy's. Never near the bracket or the enter button.
 
