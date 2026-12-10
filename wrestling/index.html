@@ -9584,7 +9584,7 @@ function paintSpec(){ if(!MS) return; const i=$('specMe'); if(i) i.style.width=(
    quarter you are gassed: your moves land softer and they read you easier.
    Only the pad plays on it: Auto and the harness never spend any. */
 function gassed(){ return MS && cmdOn() && (MS.stam==null?100:MS.stam)<25; }
-function stamCost(fam,mv){ if(!mv) return 0; return Math.round((mv.stam||6)*1.5 + (fam==='risk'?5:fam==='fin'?6:0)); }
+function stamCost(fam,mv){ if(!mv) return 0; return Math.round((mv.stam||6)*1.5 + (fam==='risk'?5:fam==='fin'?6:fam==='sig'?4:0)); }
 function stamAdd(n){ if(!MS) return; const was=MS.stam==null?100:MS.stam; MS.stam=clamp(was+n,0,100); paintSpec();
   if(was>=25 && MS.stam<25 && cmdOn() && !MS._gasSaid){ MS._gasSaid=true; fLog(`<span class="bad">You're sucking wind. Slow it down or take a breather.</span>`); } }
 function stamRegen(){ const a=G.w.attrs||{}; return 3 + (a.st||40)/22; }
@@ -9635,6 +9635,13 @@ function famOf(m){ if(!m) return 'grapple';
   return 'grapple'; }
 const FAM_NAME={strike:'Strike',grapple:'Grapple',risk:'High risk',taunt:'Taunt',fin:'Finisher'};
 const FAM_KEY={strike:'A',grapple:'X',risk:'Y',taunt:'B',fin:'RT'};
+function sigMove(){
+  const rl=stipRules(MS.o);
+  const all=G.w.moves.map(moveById).filter(m=>m && m.id!==G.w.finisher
+    && (rl.noDQ||rl.lenient||!(m.cat==='hardcore'&&WEAPON_MOVE_RE.test(m.name))));
+  all.sort((a,b)=>b.tier-a.tier||b.dmg-a.dmg);
+  return all[0]||null;
+}
 function finisherMove(){
   const f=moveById(G.w.finisher); if(f) return f;
   const all=G.w.moves.map(moveById).filter(Boolean).sort((a,b)=>b.tier-a.tier||b.dmg-a.dmg);
@@ -9659,7 +9666,7 @@ function commandOptions(){
 // how likely the other man is to read it and turn it around
 function counterChance(fam, mv){
   if(fam==='taunt') return 0;
-  const base={strike:0.03, grapple:0.07, risk:0.15, fin:0.08}[fam]||0.07;
+  const base={strike:0.03, grapple:0.07, risk:0.15, fin:0.08, sig:0.06}[fam]||0.07;
   const oppOvr=MS.opp.ovr||MS.o.oppOvr, meOvr=MS.me.ovr||ovr(G.w);
   let p=base + (MS.opp.hp-60)/600 + (oppOvr-meOvr)/240;
   if(fam==='risk' && mv && mv.risk) p+=mv.risk*0.5;
@@ -9672,15 +9679,19 @@ function riskWord(p){ return p<0.06?'Safe':p<0.12?'Low risk':p<0.2?'Risky':'Gamb
 // the pad on screen, waiting on you; resolves to {fam, mv} (mv null for a taunt)
 function commandPick(){
   const opts=commandOptions(), ready=(MS.spec||0)>=100, fin=ready?finisherMove():null;
+  /* half a meter arms a signature: your best move short of the finisher, for
+     half the meter. A full one arms the finisher. One button, two levels. */
+  const sig=(!ready && (MS.spec||0)>=50) ? sigMove() : null;
   const fams=['strike','grapple','risk','taunt','fin'];
   const el=$('fPad');
   const rows=fams.map(f=>{
-    const mv = f==='fin'?fin : f==='taunt'?null : opts[f];
-    const off = f==='fin' ? !ready : (f!=='taunt' && !mv);
-    const name = f==='taunt' ? 'Play to the crowd' : f==='fin' ? (fin?(G.w.finisherName||fin.name):'Fill the meter') : (mv?mv.name:'Nothing here yet');
-    const cost=stamCost(f,mv);
-    const r = f==='taunt' ? 'Special · breather' : f==='fin' ? (ready?'Ready':'Special '+Math.round(MS.spec||0)+'%') : (mv?riskWord(counterChance(f,mv))+' · '+cost+' stam':'');
-    return `<button class="cmd" data-c="${f}" type="button" ${off?'disabled':''}><span class="c-h">${glyph(FAM_KEY[f])}${FAM_NAME[f]}</span><span class="c-m">${name}</span><span class="c-r">${r}</span></button>`;
+    const isSig = f==='fin' && !!sig;
+    const mv = f==='fin'?(fin||sig) : f==='taunt'?null : opts[f];
+    const off = f==='fin' ? !(ready||sig) : (f!=='taunt' && !mv);
+    const name = f==='taunt' ? 'Play to the crowd' : f==='fin' ? (fin?(G.w.finisherName||fin.name):sig?sig.name:'Fill the meter') : (mv?mv.name:'Nothing here yet');
+    const cost=stamCost(isSig?'sig':f,mv);
+    const r = f==='taunt' ? 'Special · breather' : f==='fin' ? (ready?'Ready':sig?'Half the meter':'Special '+Math.round(MS.spec||0)+'%') : (mv?riskWord(counterChance(f,mv))+' · '+cost+' stam':'');
+    return `<button class="cmd" data-c="${f}" ${isSig?'data-mode="sig"':''} type="button" ${off?'disabled':''}><span class="c-h">${glyph(FAM_KEY[f])}${isSig?'Signature':FAM_NAME[f]}</span><span class="c-m">${name}</span><span class="c-r">${r}</span></button>`;
   }).join('');
   const ph=phaseNow();
   const tgt=()=>`<button class="ghost tgt" type="button" data-t="-1" aria-label="Previous target">◀</button><span class="tgt-n">Working the <b>${LIMB_NAME[MS.me.target||'leg']||'leg'}</b></span><button class="ghost tgt" type="button" data-t="1" aria-label="Next target">▶</button>`;
@@ -9702,6 +9713,7 @@ function commandPick(){
       el.classList.remove('on'); el.innerHTML='';
       if(ST.r3d && R3D){ try{ R3D.setCamera('match'); }catch(_){} }
       if(!fam){ res(null); return; }
+      if(fam==='fin' && !fin && sig){ res({fam:'sig', mv:sig}); return; }
       res({fam, mv: fam==='fin'?fin : fam==='taunt'?null : opts[fam]}); };
     const can=f=>{ const b=el.querySelector(`.cmd[data-c="${f}"]`); return b && !b.disabled; };
     el.querySelectorAll('.cmd').forEach(b=>b.addEventListener('click',()=>{ if(!b.disabled) finish(b.dataset.c); }));
@@ -12056,6 +12068,7 @@ async function runFight(){
       const inRingOvr = MS.opp.ovr || o.oppOvr;
       const dmg=clamp((inRingOvr*0.24 + rnd()*6)*(called.fam==='risk'||called.fam==='fin'?1.35:1)*(styleOf().in||1), 3, 34);
       if(called.fam==='fin'){ MS.spec=Math.max(0,(MS.spec||0)-60); paintSpec(); }
+      if(called.fam==='sig'){ MS.spec=Math.max(0,(MS.spec||0)-50); paintSpec(); }
       stamAdd(-stamCost(called.fam, called.mv));
       await callout('REVERSED!');
       fLog(`<span class="bad">${MS.opp.name} saw ${mv.name} coming and turned it around.</span>`);
@@ -12080,6 +12093,7 @@ async function runFight(){
       }
       isFin = mv.id===G.w.finisher || mv.tier>=5 || !!(called && called.fam==='fin');
       if(called && called.fam==='fin'){ MS.spec=0; paintSpec(); await finisherCinematic(G.w.finisherName||mv.name); }
+      if(called && called.fam==='sig'){ MS.spec=Math.max(0,(MS.spec||0)-50); paintSpec(); dmg*=1.15; MS.quality+=3; burst(atX('me'),'SIGNATURE'); try{ sfx('pop'); }catch(_){} }
       const moveNameForLog = (isFin && G.w.finisherName) ? G.w.finisherName : mv.name;
       // Once the finisher is KNOWN (five career hits) the building sees it coming.
       if(isFin && (G.car.finHits||0)>=5) await finisherTell();
@@ -12092,7 +12106,7 @@ async function runFight(){
       else if(MS.quality>=70&&MS._crowdStage<2){ MS._crowdStage=2; fLog(`<span class="say">They're on their feet now.</span>`); }
       else if(MS.quality>=55&&MS._crowdStage<1){ MS._crowdStage=1; fLog(`<span class="say">The room is coming alive.</span>`); }
       lastMove=mv.name; lastCat=mv.cat; if(isFin){ MS.finisherHit++; G.car.finHits=(G.car.finHits||0)+1; }
-      comboHit(); if(!(called && called.fam==='fin')) specAdd(6+mv.tier*3);
+      comboHit(); if(!(called && (called.fam==='fin'||called.fam==='sig'))) specAdd(6+mv.tier*3);
       if(isFin || rnd()<0.18) commLine(mv.cat, null);
     } else {
       const mv=oppMove();

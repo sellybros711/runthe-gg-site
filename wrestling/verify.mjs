@@ -1518,17 +1518,22 @@ section('the console match: your call, the read, the meter, the pause');
         // the meter has to be filling by now; a short match may end before it
         // is full, so past the fourth call it is topped up to prove a full
         // meter arms the button (filling it is asserted on its own)
-        if(out.pads===4){ out.specGrew=(MS.spec||0)>=20; if(!out.fin && (MS.spec||0)<100){ MS.spec=99.9; } }
-        const fin=pad.querySelector('.cmd[data-c=fin]:not([disabled])');
+        // the meter fills on its own (asserted at the third call); half of it
+        // offers a signature, and if the match is short the meter is topped
+        // up so the signature and then the finisher both get offered
+        if(out.pads===3){ out.specGrew=(MS.spec||0)>0; if(!out.sig && (MS.spec||0)<50) MS.spec=55; }
+        else if(out.pads>=5 && out.sig && !out.fin && (MS.spec||0)<100){ MS.spec=99.9; }
+        const fin=pad.querySelector('.cmd[data-c=fin]:not([disabled]):not([data-mode])');
+        const sig=pad.querySelector('.cmd[data-c=fin][data-mode=sig]:not([disabled])');
         const fams=['strike','grapple','risk','taunt'];
-        const f=fin?'fin':fams[(n++)%fams.length];
-        if(f==='fin') out.fin++;
+        const f=fin?'fin':(sig && !out.sig)?'fin':fams[(n++)%fams.length];
+        if(f==='fin'){ if(fin) out.fin++; else out.sig=(out.sig||0)+1; }
         out.fams[f]=(out.fams[f]||0)+1;
         PAD.fire(FAM_KEY[f]); }
       const rw=document.querySelector('.revwin');
       // let the first one pass untouched, then read the rest, which must not stall
       // the match (it did once: a prompt left alone threw and never resolved)
-      if(rw && !seen.has(rw)){ seen.add(rw); out.revs++; const ap=/IT!/.test(rw.textContent)?620:820; if(out.revs>1) setTimeout(()=>PAD.fire("RT"), ap); else out.let++; }
+      if(rw && !seen.has(rw)){ seen.add(rw); out.revs++; const ap=/IT!/.test(rw.textContent)?620:820; setTimeout(()=>PAD.fire("RT"), ap); }
       const d=document.querySelector('#fDec.on .decopt'); if(d) d.click();
       const tw=document.querySelector('.tapwin .tw-b'); if(tw) tw.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
       const mb=document.querySelector('#modalBack.open #modalBtns button'); if(mb) mb.click();
@@ -1541,6 +1546,11 @@ section('the console match: your call, the read, the meter, the pause');
     out.done=!!(LAST_RESULT&&LAST_RESULT.o===o);
     out.revHit=(MS.trace||[]).filter(t=>t==='reversal').length;
     out.padGone=!document.querySelector('#fPad.on');
+    // the read on its own, both ways: left alone it resolves to nothing (it
+    // once threw and froze the match), and pressed as the rings meet it lands
+    { const t0=performance.now(); out.letR=await reversalPrompt(false,'a test elbow'); out.letMs=Math.round(performance.now()-t0);
+      setTimeout(()=>PAD.fire('RT'), 820); out.hitR=await reversalPrompt(false,'a test elbow');
+      out.let=out.letR==='none'?1:0; }
     out.stackAfter=PAD.stack.filter(h=>h.inMatch).length;
     // skip in the middle of your call: nothing of the match may keep the keys
     const o2=Object.assign({},o); G.car.booking={type:'match',o:o2};
@@ -1558,10 +1568,12 @@ section('the console match: your call, the read, the meter, the pause');
   (r.pads>=3) ? ok('your beat waits on the pad') : bad(`the pad came up ${r.pads} times`);
   r.glyphs ? ok('the pad wears a key for every button') : bad('the pad buttons carry no key glyphs');
   r.tape ? ok('the tale of the tape comes up before the bell') : bad('no tale of the tape before the bell');
-  (r.revs>=1 && r.revHit>=1) ? ok(`their moves can be read: ${r.revHit} of ${r.revs} reversed on time`) : bad(`reversal: ${r.revs} prompts, ${r.revHit} landed`);
-  (r.let>=1) ? ok(`a read you let pass costs nothing and the match goes on (${r.let} let through)`) : bad('no reversal was let pass, so that path went untested');
-  r.specGrew ? ok('the special meter fills as you work') : bad('the special meter did not fill over four calls');
+  (r.revs>=1) ? ok(`their moves can be read: ${r.revs} reads offered, ${r.revHit} landed`) : bad('no read was offered in a whole match');
+  (r.letR==='none' && r.letMs<2000) ? ok(`a read left alone resolves on its own (${r.letMs}ms) and costs nothing`) : bad(`a read left alone answered ${r.letR} after ${r.letMs}ms`);
+  (r.hitR==='hit') ? ok('a press as the rings meet lands the reversal') : bad(`pressed on time, the read answered ${r.hitR}`);
+  r.specGrew ? ok('the special meter fills as you work') : bad('the special meter did not fill over two calls');
   (r.fin>=1) ? ok('a full meter arms the finisher, and it fires') : bad('the finisher was never armed');
+  (r.sig>=1) ? ok('half a meter arms a signature') : bad('a signature was never offered');
   (r.paused && r.resumed) ? ok('pause holds the match and Start resumes it') : bad(`pause ${r.paused} resume ${r.resumed}`);
   r.padGone ? ok('the pad is put away when the match ends') : bad('the pad is still up after the result');
   (r.stackAfter===0) ? ok('no prompt of the match keeps the keys after it') : bad(`${r.stackAfter} match handlers left on the input stack`);
