@@ -327,7 +327,12 @@
   "_club_names": "A club with no English label in Wikidata.",
   "club_same": {
     "Q97905916": "Q15755",
-    "Q19964966": "Q101859"
+    "Q19964966": "Q101859",
+    "Q97927360": "Q141971",
+    "Q1422": "Q1422",
+    "Q2739": "Q2739",
+    "Q2609": "Q2609",
+    "Q7156": "Q7156"
   },
-  "_club_same": "A season's club item that is really another item's club: FC Augsburg's men's team has no link to the club, and a VfL Wolfsburg season names the multi-sports club."
+  "_club_same": "A season's club item that is really another item's club: FC Augsburg's men's team has no link to the club, a VfL Wolfsburg season names the multi-sports club, and a Union Berlin season names an item no player points to. A club mapped to itself is pinned: Wikidata links Juventus to Exor, Roma to its holding company, and Lazio and Barcelona to the multi-sports club, none of which has players. This list wins over Wikidata's links."
 }
