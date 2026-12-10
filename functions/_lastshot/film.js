@@ -81,7 +81,9 @@ export function filmOf(sc, res) {
 
   if (S === 'switch' || S === 'matchup') {
     const lead = S === 'matchup' ? 'A match-up zone switches every screen.' : 'They switched it.';
-    if (role === 'roll') return say('switch-roll', lead + ' That put a small on your roller. Go back to it.');
+    /* a small on the roller only when the shot says a guard was on him */
+    if (role === 'roll') return /^(PG|SG)$/.test(shot.byArch || '') ? say('switch-roll', lead + ' That put a small on your roller. Go back to it.')
+      : say('switch-roll-big', lead + ' Your screener rolled into the gap. Keep going to him.');
     return say('switch', lead + ' A slip beats a switch. Roll the screener to the rim.');
   }
   if (S === 'over') {

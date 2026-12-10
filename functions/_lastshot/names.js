@@ -32,10 +32,10 @@ import { planOf, labelsOf, holderAfter, spotsAfter, shooterOf, IDS } from './pla
 import { COURT, dist, toRim, zoneOf } from './court-geo.js';
 
 export const ACTIONS = Object.freeze(['pin-down', 'down screen', 'flare screen', 'back screen', 'UCLA screen', 'cross screen',
-  'stagger', 'elevator', 'pick and roll', 'pick and pop', 'ball screen', 'handoff']);
+  'stagger', 'elevator', 'curl', 'pick and roll', 'pick and pop', 'ball screen', 'handoff']);
 /* The preset's word for each action, before the player it is for. */
 export const ACTION_WORD = Object.freeze({ 'pin-down': 'Pin', 'down screen': 'Down', 'flare screen': 'Flare', 'back screen': 'Back',
-  'UCLA screen': 'UCLA', 'cross screen': 'Cross', 'stagger': 'Stagger', 'elevator': 'Elevator', 'pick and roll': 'Pick', 'pick and pop': 'Pop',
+  'UCLA screen': 'UCLA', 'cross screen': 'Cross', 'stagger': 'Stagger', 'elevator': 'Elevator', 'curl': 'Curl', 'pick and roll': 'Pick', 'pick and pop': 'Pop',
   'ball screen': 'Ball', 'handoff': 'Handoff' });
 export const SETS = Object.freeze({ box: 'Box', horns: 'Horns', high14: '1-4 High', stack: 'Stack', out41: '4-Out', out5: '5-Out', other: 'Set' });
 export const SET_KEYS = Object.freeze(Object.keys(SETS));

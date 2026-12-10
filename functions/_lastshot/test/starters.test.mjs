@@ -7,6 +7,7 @@ import { simulate } from '../sim.js';
 import { problems } from '../playbook.js';
 import { STARTERS, LEGACY_STARTERS, starterPlay, starterById, isStarter, OWN_HINT, NO_STARTERS } from '../starters.js';
 import { optionsOf } from '../reads.js';
+import { labelsOf } from '../playbook.js';
 
 const N = 120;
 const seedOf = i => (i * 2654435761) >>> 0;
@@ -110,4 +111,14 @@ test('an old starter shape is still a starter, so the Ladder rule cannot be dodg
     assert.equal(isStarter({ ...p, reads: ['O1', 'O2'] }), true, 'a read order does not make it yours');
     assert.equal(isStarter({ ...p, goAt: p.goAt + 0.5 }), false, 'one edit does');
   }
+});
+
+test('each new set is called what a coach calls it', () => {
+  const lab = id => optionsOf(SC, starterById(id).play)[0].label;
+  assert.equal(lab('elevator'), 'top three off the elevator');
+  assert.equal(lab('stagger'), 'top three off the stagger');
+  assert.equal(lab('veer'), 'wing three off the pin-down');
+  assert.equal(lab('curl'), 'curl to the rim');
+  // the elevator's doors are two screens for O2 alone: neither screener comes off the other
+  assert.deepEqual(labelsOf(SC, starterById('elevator').play).slice(0, 3), [null, null, 'elevator']);
 });

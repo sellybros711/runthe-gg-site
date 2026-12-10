@@ -43,7 +43,8 @@ test('every run has a film room line: short, plain, and about that run', () => {
     if (/^over/.test(f.key)) assert.equal(r.scheme, 'over');
     if (/^under/.test(f.key)) assert.equal(r.scheme, 'under');
     if (ZONE_SOFT[f.key]) { assert.equal(r.scheme, f.key); assert.ok(f.text.includes(ZONE_SOFT[f.key].name + ' zone') && f.text.includes(ZONE_SOFT[f.key].soft)); }
-    if (/-roll$/.test(f.key)) assert.ok(r.screens.some(s => s.screener === r.shooter), 'the shooter set the screen');
+    if (/-roll(-big)?$/.test(f.key)) assert.ok(r.screens.some(s => s.screener === r.shooter), 'the shooter set the screen');
+    if (f.key === 'switch-roll') assert.ok(r.shot.byArch === 'PG' || r.shot.byArch === 'SG', 'a small on the roller: ' + r.shot.byArch);
     if (f.key === 'early' || f.key === 'early-won') {
       assert.ok(r.answer && f.text.includes('with ' + r.shotAt.toFixed(1) + ' left') && f.text.includes('Under ' + SC.winWindow.toFixed(1)), f.text);
       assert.equal(f.key === 'early-won', r.outcome === 'win');

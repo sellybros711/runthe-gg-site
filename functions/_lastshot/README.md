@@ -167,7 +167,7 @@ Twist, Spain pick and roll, and since 2026-12-10 Elevator, Stagger, Veer and Cur
 note and a small diagram. **Every starter has two men who really get the shot**: over 200 seeds the
 less common shooter takes 15% or more (`test/starters.test.mjs`), and who it is follows the defense
 the way the note says (Floppy: a switch and O3 slips; Horns Twist: fight over and O4 is alone at the
-high post; Spain: the back screener pops for three). Floppy, Horns Twist and Spain were redrawn for
+high post; Spain: the back screener pops for three). Each set is named the way a coach calls it (`elevator`, `stagger`, `curl to the rim`, the Spain big's `roll off the back screen`). Floppy, Horns Twist and Spain were redrawn for
 that; their old shapes still count as starters in the Ladder (`LEGACY_STARTERS`). A tap puts its spots, steps
 and Go at on the clipboard, in free play, the Daily (practice and the scored shot) and Draw yours,
 but not in a Ladder level (below). A clipboard with steps asks "Replace your play?" inline first.

@@ -152,7 +152,7 @@ function gameOptions(sc, play) {
       /* a screener who then comes off a screen himself is rolling (the Spain
          pick and roll's big, off the back screen): a roll, not a cut */
       const prev = lastRoute(steps, j, id), rolling = prev >= 0 && steps[prev].kind === 'screen' && plan[prev].usedBy.length > 0;
-      label = (zone === 'rim' ? (rolling ? 'roll' : 'cut to the rim') : where) + ' off the ' + P.name;
+      label = P.name === 'curl' && zone === 'rim' && !rolling ? 'curl to the rim' : (zone === 'rim' ? (rolling ? 'roll' : 'cut to the rim') : where) + ' off the ' + P.name;
     } else if (P && P.start && P.start.mode === 'used') {
       kind = toRim(at) <= 9 ? 'roll' : 'pop';
       label = kind === 'roll' ? 'roll to the rim' : zone === 'three' ? 'pop for three' : 'pop to the ' + where.replace(/ jumper$/, '');

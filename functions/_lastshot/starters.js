@@ -75,9 +75,9 @@ export const STARTERS = Object.freeze([
      get the shot, measured the same way and held by the same tests. */
   {
     id: 'elevator', name: 'Elevator', note: 'O2 runs up between O4 and O5. The doors shut. Fight over it and O5 rolls.',
-    play: { goAt: 7, spots: { O1: P(11, 27), O2: P(25, 4), O3: P(44, 16), O4: P(21, 17), O5: P(29, 17) }, steps: one([
-      { kind: 'screen', who: 'O4', pts: [P(22.5, 20)] },
-      { kind: 'screen', who: 'O5', pts: [P(27.5, 20)] },
+    play: { goAt: 7, spots: { O1: P(11, 27), O2: P(25, 4), O3: P(44, 16), O4: P(21.5, 18), O5: P(28.5, 18) }, steps: one([
+      { kind: 'screen', who: 'O4', pts: [P(22, 20)] },
+      { kind: 'screen', who: 'O5', pts: [P(28, 20)] },
       { kind: 'move', who: 'O2', pts: [P(25, 12), P(25, 22), P(25, 30)] },
       { kind: 'move', who: 'O5', pts: [P(27, 7)] },
       { kind: 'pass', from: 'O1', to: 'O2' },

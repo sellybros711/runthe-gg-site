@@ -296,6 +296,9 @@ export function nameScreen(sc, play, plan, j, u) {
     if (before.y < 12 && downward) return 'pin-down';
     return 'down screen';
   }
+  /* a curl: he wraps around the screen and finishes at the rim (the Curl
+     starter's O3, 2026-12-10) */
+  if (toRim(goal) <= 9) return 'curl';
   return 'screen';
 }
 
