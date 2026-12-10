@@ -377,6 +377,40 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(b.errors.length === 0, 'organized: console errors: ' + b.errors.slice(0, 4).join(' | '));
   notes.push('organized: ' + badges + ' pictures over places; four tabs; ' + book.strip + ' in the afford strip; one line opened to ' + (found ? found.n : '?') + ' places and Find bought nothing');
   await b.context.close();
+  /* ---- THE TOURNAMENT GROUNDS (the owner, 2026-12-10: "Before hosting pro tournaments you should have to build
+     grandstands and seating around the course and other stuff required to host an event"): a Tour Stop is offered
+     the four builds, the Championship is locked and names them, and a Championship day with them built draws ---- */
+  {
+    const mk = (built, champ) => { const c = sim.newCourse(CONFIG, MAP, 81); c.tier = 'tour'; c.shiftsFiled = 200; c.cash = 400000; c.stars = 4.7;
+      for (const hh of c.holes) { hh.open = true; c.unlocks['hole_' + hh.ord] = 'done'; }
+      for (const id in CONFIG.economy.pads) if (CONFIG.economy.pads[id].kind === 'unlock' && (built || !CONFIG.championship.needs.includes(id))) c.unlocks[id] = 'done';
+      if (champ) c.tourney = { next: 201, n: 3, last: 190, big: 201, bn: 0, bl: 0 };
+      return c; };
+    const names = CONFIG.championship.needs.map(id => CONFIG.economy.pads[id].name);
+    const g = await open({ viewport: { width: 390, height: 844 } }, { device: { course: mk(false, false), queue: [], uid: null, lost: false } });
+    await g.page.waitForFunction(() => window.__course && window.__course.state(), null, { timeout: 8000 }).catch(() => {});
+    await g.page.click('#bookBtn');
+    const seen = await g.page.evaluate(async () => {
+      const out = {};
+      for (const t of ['course', 'build']) { const b = document.querySelector('#bookTabs .tab[data-tab="' + t + '"]'); if (b) b.click(); await new Promise(r => setTimeout(r, 120));
+        out[t] = [...document.querySelectorAll('#bookList .item')].map(e => ({ text: e.textContent, off: !!e.querySelector('button:disabled') })); }
+      return out;
+    });
+    const full = Math.round(CONFIG.championship.gate * (1 + CONFIG.championship.crowd * CONFIG.championship.needs.length));
+    const host = (seen.course || []).find(i => /Host The Championship/.test(i.text));
+    ok(host && /Build first: /.test(host.text) && names.every(n => host.text.includes(n)) && host.text.includes('$' + full.toLocaleString('en-US') + ' at the gates'), 'grounds: the Championship should be locked and name the four builds: ' + JSON.stringify(host));
+    ok(names.every(n => (seen.build || []).some(i => i.text.includes(n))), 'grounds: the Build tab should offer all four: ' + JSON.stringify((seen.build || []).map(i => i.text.slice(0, 40))));
+    ok(g.errors.length === 0, 'grounds: console errors: ' + g.errors.slice(0, 4).join(' | '));
+    await g.context.close();
+    const d = await open({ viewport: { width: 390, height: 844 } }, { device: { course: mk(true, true), queue: [], uid: null, lost: false } });
+    await d.page.waitForFunction(() => window.__course && window.__course.state() && window.__course.info(), null, { timeout: 8000 }).catch(() => {});
+    await d.page.waitForTimeout(1500);
+    const day = await d.page.evaluate(() => { const S = window.__course.state(); return { champ: S.champ, gate: S.tally.gate, built: ['grandstands', 'tv_tower', 'ropes', 'hospitality'].every(id => S.pads[id].st === 'done') }; });
+    ok(day.champ && day.built && day.gate === full, 'grounds: a Championship day with the grounds built should pay ' + full + ' at the gates: ' + JSON.stringify(day));
+    ok(d.errors.length === 0, 'grounds: console errors on the day: ' + d.errors.slice(0, 4).join(' | '));
+    notes.push('grounds: the Championship locked and named ' + names.length + ' builds; built, the day paid ' + day.gate + ' at the gates');
+    await d.context.close();
+  }
   /* ---- THE HIRING AGENT (the owner, 2026-12-10): the morning after an ad a visitor walks in, the list opens by
      itself, the day waits, and it closes only by hiring or by sending them home ---- */
   const ad = sim.newCourse(CONFIG, MAP, 80); ad.cash = 5000; ad.shiftsFiled = 4;

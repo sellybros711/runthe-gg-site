@@ -565,6 +565,13 @@ function layoutDesign(S, cfg) {
   }
   return d;
 }
+/* THE TOURNAMENT GROUNDS (config championship.needs): the ones not built yet, and what a tournament day's gate is with
+   the ones that are. Each one built adds `crowd` of the gate: more seats, more fans. */
+export function groundsLeft(S, cfg) { return (cfg.championship.needs || []).filter(id => !S.pads[id] || S.pads[id].st !== 'done'); }
+export function gateOf(S, cfg, base) {
+  const C = cfg.championship, n = (C.needs || []).length - groundsLeft(S, cfg).length;
+  return Math.round(base * (1 + (C.crowd || 0) * n));
+}
 /* How each thing looks: -1 not built, else a tier that rises every cfg.economy.tierEvery levels. */
 export function looksOf(S, cfg, out) {
   const every = cfg.economy.tierEvery;
@@ -712,7 +719,7 @@ export function startShift(course, cfg, map) {
   /* THE PRO'S LESSONS are booked for the day */
   { const d = lessonsOf(S, cfg); if (d > 0) { S.cash += d; S.tally.lessons = d; } }
   /* A TOUR STOP's tournament day: a crowd at the gates */
-  { const gate = S.champ ? cfg.championship.gate : S.event === 'tourney' ? cfg.economy.tiers[S.tierDay].gate || 0 : 0; if (gate) { S.cash += gate; S.tally.gate = gate; } }
+  { const base = S.champ ? cfg.championship.gate : S.event === 'tourney' ? cfg.economy.tiers[S.tierDay].gate || 0 : 0, gate = gateOf(S, cfg, base); if (gate) { S.cash += gate; S.tally.gate = gate; } }
   /* THE PAVILION hosts a private event every `every` days, paid as the gates open */
   if (S.fx.event > 0 && no % cfg.economy.late.every === 0) { S.cash += S.fx.event; S.tally.events = S.fx.event; }
   /* A thin tee sheet lowers the goal: it is always within reach of good service. */
@@ -1129,8 +1136,8 @@ export function placeCard(S, ctx, pid) {
       { const C = cfg.championship, tn = S.tourney;
         if (tierRank(cfg, S.tierDay) >= tierRank(cfg, C.tier)) {
           if (tn.big > S.no) items.push({ kind: 'champ', id: 'host', name: C.name + ' tomorrow', cost: 0, can: false, done: true, choice: true });
-          else { const wait = tn.bl ? tn.bl + C.every - (S.no + 1) : 0, cost = champCost(cfg, tn.bn | 0), busy = tn.next > S.no;
-            items.push({ kind: 'champ', id: 'host', name: 'Host ' + C.name, cost, wait: wait > 0 ? wait : 0, locked: wait > 0 || busy, busy, n: (tn.bn | 0) + 1, can: wait <= 0 && !busy && S.cash >= cost, done: false, choice: true }); } } }
+          else { const wait = tn.bl ? tn.bl + C.every - (S.no + 1) : 0, cost = champCost(cfg, tn.bn | 0), busy = tn.next > S.no, needs = groundsLeft(S, cfg);   /* the tour wants the grounds built first */
+            items.push({ kind: 'champ', id: 'host', name: 'Host ' + C.name, cost, wait: wait > 0 ? wait : 0, locked: wait > 0 || busy || needs.length > 0, busy, needs, gate: Math.round(C.gate * (1 + (C.crowd || 0) * (C.needs || []).length)) /* what the day pays with the grounds it needs */, n: (tn.bn | 0) + 1, can: wait <= 0 && !busy && !needs.length && S.cash >= cost, done: false, choice: true }); } } }
       /* a tournament for tomorrow: from fromDay, once every `every` days */
       const T = cfg.tourney, tn = S.tourney, name = tourneyName(cfg, tn.n);
       if (tn.next > S.no) items.push({ kind: 'tourney', id: 'host', name: name + ' tomorrow', cost: 0, can: false, done: true });

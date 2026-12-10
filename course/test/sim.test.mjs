@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { FILED, moodOf, priceOf, priceList, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf, candidates, crewFx, crewOf, skillOf, lessonsOf, canTeach, hcpText, champCost, perksOf, teamOf, landMap, staffingOf, gmShare, gmCost, clubsOf, hereAfter } from '../sim.js';
+import { groundsLeft, gateOf, FILED, moodOf, priceOf, priceList, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf, candidates, crewFx, crewOf, skillOf, lessonsOf, canTeach, hcpText, champCost, perksOf, teamOf, landMap, staffingOf, gmShare, gmCost, clubsOf, hereAfter } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -1458,10 +1458,19 @@ test('the big stage: Tour grade upgrades from Country Club, and a Championship t
   assert.ok(Z.fx.caddie < 1 && S.fx.caddie === 1);
   assert.ok(cards(Z, zc).filter(i => grade.includes(i.id)).every(i => i.done), 'each stops at its own top');
   /* the Championship: booked at the Clubhouse for tomorrow, a bigger day than a tournament, dearer the next time */
-  const tour = clone(top); tour.tier = 'tour';
-  S = startShift(tour, CONFIG, MAP); ctx = makeCtx(tour, CONFIG, MAP); S.player.x = at.x; S.player.y = at.y;
+  const bare = clone(top); bare.tier = 'tour';
   const item = () => placeCard(S, ctx, 'clubhouse').items.find(i => i.kind === 'champ');
-  assert.ok(item().can && item().cost === C.cost && item().choice);
+  /* the tour wants the grounds first (the owner, 2026-12-10): locked, it names what is missing, and the money stays */
+  S = startShift(bare, CONFIG, MAP); ctx = makeCtx(bare, CONFIG, MAP); S.player.x = at.x; S.player.y = at.y;
+  assert.ok(item().locked && !item().can); assert.deepEqual(item().needs, C.needs);
+  { const cash0 = S.cash; command(S, 'buy', 'champ', 'host'); step(S, ctx); assert.equal(S.cash, cash0); assert.ok(!item().done, 'not booked without the grounds'); }
+  const three = clone(bare); for (const id of C.needs.slice(1)) three.unlocks[id] = 'done';
+  S = startShift(three, CONFIG, MAP); ctx = makeCtx(three, CONFIG, MAP); S.player.x = at.x; S.player.y = at.y;
+  assert.ok(item().locked); assert.deepEqual(item().needs, [C.needs[0]]);
+  const tour = clone(bare); for (const id of C.needs) tour.unlocks[id] = 'done';
+  S = startShift(tour, CONFIG, MAP); ctx = makeCtx(tour, CONFIG, MAP); S.player.x = at.x; S.player.y = at.y;
+  assert.ok(item().can && item().cost === C.cost && item().choice); assert.equal(item().needs.length, 0);
+  assert.equal(item().gate, Math.round(C.gate * (1 + C.crowd * C.needs.length)));
   const cash = S.cash; command(S, 'buy', 'champ', 'host'); step(S, ctx);
   assert.equal(S.cash, cash - C.cost); assert.ok(item().done);
   assert.ok(placeCard(S, ctx, 'clubhouse').items.find(i => i.kind === 'tourney').done, 'it is tomorrow\'s tournament too');
@@ -1469,7 +1478,7 @@ test('the big stage: Tour grade upgrades from Country Club, and a Championship t
   const eve = endShift(S, ctx, tour).course;
   assert.equal(eve.tourney.big, eve.shiftsFiled + 1);
   const p = play(clone(eve)), r = p.end.result;
-  assert.ok(p.S.champ && p.S.event === 'tourney'); assert.equal(p.S.tally.gate, C.gate);
+  assert.ok(p.S.champ && p.S.event === 'tourney'); assert.equal(p.S.tally.gate, Math.round(C.gate * (1 + C.crowd * C.needs.length)), 'a full house pays more than the bare gate');
   assert.equal(r.tourney.name, C.name); assert.equal(r.tourney.champ.n, 1);
   assert.equal(r.tourney.champ.great, r.tourney.champ.avg >= C.great);
   assert.equal(p.end.course.records.champs, r.tourney.champ.great ? 1 : 0);
@@ -1479,6 +1488,37 @@ test('the big stage: Tour grade upgrades from Country Club, and a Championship t
   const again = item(); assert.ok(again.locked && again.wait === C.every - 2 && again.cost === champCost(CONFIG, 1) && again.cost > C.cost);
   /* a save from before the Championship still loads */
   const old = clone(tour); old.tourney = { next: 0, n: 2, last: 0 }; assert.equal(startShift(old, CONFIG, MAP).champ, false);
+});
+
+test('the tournament grounds: four builds for a Tour Stop, each bought on its pad, built in the day, and each adds to a tournament day\'s gate (the owner, 2026-12-10)', () => {
+  const E = CONFIG.economy, C = CONFIG.championship;
+  assert.equal(C.needs.length, 4);
+  for (const map of [MAP, MAP.lands.links]) for (const id of C.needs) assert.ok(E.pads[id] && E.pads[id].kind === 'unlock' && E.places[id] && E.places[id].build === id && map.places[id] && map.pads[id] && map.late[id], id + ' is complete');
+  const c = newCourse(CONFIG, MAP, 12);
+  c.tier = 'club'; c.shiftsFiled = 200; c.cash = 9999999; c.stars = 4.7;
+  for (const h of c.holes) { h.open = true; c.unlocks['hole_' + h.ord] = 'done'; }
+  let S = startShift(c, CONFIG, MAP), ctx = makeCtx(c, CONFIG, MAP);
+  assert.ok(C.needs.every(id => !shown(S, CONFIG, id)), 'not on the map before the Tour Stop');
+  const tour = clone(c); tour.tier = 'tour';
+  S = startShift(tour, CONFIG, MAP); ctx = makeCtx(tour, CONFIG, MAP);
+  assert.ok(C.needs.every(id => shown(S, CONFIG, id)), 'all four show at once');
+  /* bought standing on the pad, paid for, and up before the day is out */
+  for (const id of C.needs) {
+    const at = MAP.places[id], cash = S.cash; S.player.x = at.x; S.player.y = at.y;
+    command(S, 'buy', 'build', id); step(S, ctx);
+    assert.equal(S.cash, cash - E.pads[id].cost, id + ' is paid for'); assert.equal(S.pads[id].st, 'building');
+  }
+  for (let i = 0; i < 60 * 60 && C.needs.some(id => S.pads[id].st !== 'done'); i++) step(S, ctx);
+  assert.ok(C.needs.every(id => S.pads[id].st === 'done'), 'all four are built');
+  assert.equal(groundsLeft(S, CONFIG).length, 0); assert.equal(looksOf(S, CONFIG, {})['grandstands:st'], 'done');
+  /* the gate: the bare one with nothing built, and `crowd` more for each piece */
+  assert.equal(gateOf(startShift(tour, CONFIG, MAP), CONFIG, 1000), 1000);
+  const two = clone(tour); two.unlocks.grandstands = 'done'; two.unlocks.ropes = 'done';
+  assert.equal(gateOf(startShift(two, CONFIG, MAP), CONFIG, 1000), Math.round(1000 * (1 + 2 * C.crowd)));
+  /* a Tour Stop's own tournament day pays the bigger gate too */
+  two.tourney = { next: two.shiftsFiled + 1, n: 1, last: 0 };
+  const T = startShift(two, CONFIG, MAP);
+  assert.equal(T.event, 'tourney'); assert.equal(T.champ, false); assert.equal(T.tally.gate, Math.round(E.tiers.tour.gate * (1 + 2 * C.crowd)));
 });
 
 test('staff: cheap to hire, trained with cash a level at a time; seasons: Course of the Year pays its chapter\'s prize (the owner, 2026-12-03)', () => {

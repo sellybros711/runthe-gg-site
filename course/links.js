@@ -45,7 +45,8 @@ export const LINKS = {
     snack_shack: { x: 31.5, y: -16.5 },
     driving_range: { x: 43, y: -37 },
     hole_4: { x: 37, y: 17 }, hole_5: { x: 92, y: 44 }, hole_6: { x: 108, y: 60 }, bev_cart: { x: 22, y: -12 },
-    bar: { x: -44, y: -38 }, short_game: { x: -34, y: -2 }, irrigation: { x: 0, y: 40 }, halfway: { x: 150, y: 21 }, fleet: { x: -26, y: 6 }, pavilion: { x: 62, y: 69 }
+    bar: { x: -44, y: -38 }, short_game: { x: -34, y: -2 }, irrigation: { x: 0, y: 40 }, halfway: { x: 150, y: 21 }, fleet: { x: -26, y: 6 }, pavilion: { x: 62, y: 69 },
+    grandstands: { x: -25, y: -16.5 }, tv_tower: { x: -28, y: -35 }, ropes: { x: 10, y: -33 }, hospitality: { x: 0, y: -37 }
   },
   places: {
     clubhouse: { x: -10, y: -3 }, shop: { x: 10, y: 1.5 }, starter: { x: 3, y: 19.5 }, shed: { x: -19, y: 3 },
@@ -54,7 +55,8 @@ export const LINKS = {
     hole_5: { x: 92, y: 44 }, hole_6: { x: 108, y: 60 }, bev_cart: { x: 22, y: -12 }, marshal: { x: -22, y: -4 },
     hole_7: { x: 163, y: 54 }, hole_8: { x: 119, y: 21 }, hole_9: { x: 95, y: 3 },
     hole_10: { x: -3, y: 26 }, hole_11: { x: -52, y: 38 }, hole_12: { x: -64, y: 68 }, hole_13: { x: -137, y: 58 }, hole_14: { x: -136, y: -2 }, hole_15: { x: -109, y: -45 }, hole_16: { x: -75, y: -23 }, hole_17: { x: -85, y: 25 }, hole_18: { x: -66, y: -2 },
-    bar: { x: -44, y: -38 }, short_game: { x: -34, y: -2 }, irrigation: { x: 0, y: 40 }, halfway: { x: 150, y: 21 }, fleet: { x: -26, y: 6 }, pavilion: { x: 62, y: 69 }
+    bar: { x: -44, y: -38 }, short_game: { x: -34, y: -2 }, irrigation: { x: 0, y: 40 }, halfway: { x: 150, y: 21 }, fleet: { x: -26, y: 6 }, pavilion: { x: 62, y: 69 },
+    grandstands: { x: -25, y: -16.5 }, tv_tower: { x: -28, y: -35 }, ropes: { x: 10, y: -33 }, hospitality: { x: 0, y: -37 }
   },
   keys: { ring: { x: 12.8, y: -1.2 }, spot: { x: 10.4, y: -1.6 } },
   snack: { ring: { x: 26, y: -15.4 }, spot: { x: 23, y: -17.2 } },
@@ -63,7 +65,9 @@ export const LINKS = {
   range: { x: 66, y: -37, w: 34, d: 18 },
   road: { y: -54, w: 5 },
   backNine: { sign: { x: -14, y: 24 } },
-  late: { bar: { x: -44, y: -43.5 }, short_game: { x: -40, y: -1 }, irrigation: { x: -3.5, y: 42 }, halfway: { x: 150, y: 26.5 }, fleet: { x: -31, y: 6 }, pavilion: { x: 68, y: 71 } },
+  late: { bar: { x: -44, y: -43.5 }, short_game: { x: -40, y: -1 }, irrigation: { x: -3.5, y: 42 }, halfway: { x: 150, y: 26.5 }, fleet: { x: -31, y: 6 }, pavilion: { x: 68, y: 71 },
+    /* the tournament grounds: stands by the 18th green, the tower behind it, the fan gate and the tent south of the car park */
+    grandstands: { x: -30, y: -18.5 }, tv_tower: { x: -33, y: -37 }, ropes: { x: 10, y: -38 }, hospitality: { x: 0, y: -43 } },
   waypoints: { toTee: [{ x: 9.5, y: -7 }, { x: 10, y: 9 }] },
   holes: [
     { ord: 1, par: 3, template: 'p3_short',  line: [{ x: 10, y: 14 }, { x: 14, y: 33 }] },

@@ -7,18 +7,18 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=45';
-import { MAP } from './map.js?v=18';
-import { situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter } from './sim.js?v=49';
+import { CONFIG, GAME } from './config.js?v=46';
+import { MAP } from './map.js?v=19';
+import { situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter } from './sim.js?v=50';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=44';
-import { createStore } from './store.js?v=46';
+import { makeBot } from './bot.js?v=45';
+import { createStore } from './store.js?v=47';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=65';
+import { createRenderer } from './render.js?v=66';
 import { paperOf, beatsOf } from './story.js?v=7';
 import './land.js?v=7';   // fetched beside render.js, which uses it, not after it
-import './links.js?v=1';   // and the second property beside map.js, which carries it
+import './links.js?v=2';   // and the second property beside map.js, which carries it
 
 const $ = id => document.getElementById(id);
 const money = n => (n < 0 ? '-$' + (-n).toLocaleString('en-US') : '$' + n.toLocaleString('en-US'));
@@ -501,6 +501,10 @@ const SPOT_I = {
   pavilion: '<path d="M12 3l10 8H2z" fill="currentColor"/><path d="M5 11v10M19 11v10M12 11v10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'
 };
 SPOT_I.fleet = SPOT_I.cart_barn;
+SPOT_I.grandstands = '<path d="M3 20h18v-4h-5v-4h-5V8H6v4H3z" fill="currentColor"/>';
+SPOT_I.tv_tower = '<rect x="4" y="3" width="16" height="10" rx="1.5" fill="currentColor"/><path d="M9 13l-2 8M15 13l2 8M8 18h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>';
+SPOT_I.ropes = '<path d="M5 5v15M19 5v15" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M5 9q7 6 14 0" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="5" cy="5" r="2" fill="currentColor"/><circle cx="19" cy="5" r="2" fill="currentColor"/>';
+SPOT_I.hospitality = '<path d="M12 3l10 9H2z" fill="currentColor"/><path d="M4 12v8h16v-8" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linejoin="round"/>';
 /* where the building stands (the land's own keys), and how high its roof is; a place with neither floats over its pad */
 const SPOT_AT = { clubhouse: ['clubhouse', 8.5], shed: ['shed', 6], parking: ['parking', 4], gardens: ['gardens', 4.5], putting_green: ['puttingGreen', 4.5], snack_shack: ['snackShack', 6.5] };
 const SPOTS = [], SP = { x: 0, y: 0 };
@@ -861,12 +865,15 @@ const WHAT = { boots: 'You walk faster.', shop: 'Faster check in. Every fee goes
   bar: 'Golfers spend more after the round.', short_game: 'A better looking course. Golfers pay more to warm up.', irrigation: 'Greens wear even less overnight.',
   halfway: 'Golfers spend more at the turn.', fleet: 'Your greenskeeper cuts faster and finer.', pavilion: 'Every event pays more.',
   lounge: 'Groups wait longer at the counter.', caddies: 'Every hole plays faster.', first_tee: 'Groups tee off closer together. Fewer walk off.' };
+const GROUNDS = cfg.championship.name + ' needs it. Tournament days pay ' + Math.round(cfg.championship.crowd * 100) + '% more at the gates.';
 const BUILD = { cart_barn: 'Golfers ride. Rounds go faster. A rental fee.', putting_green: 'A place to warm up. A small fee a golfer.', snack_shack: 'Food at the turn. Money from every golfer.',
   driving_range: 'Range balls. Money from every golfer.', bev_cart: 'Drinks for groups stuck on the course. They calm down and they pay.',
   hole_7: 'One more hole. More money a round.', hole_8: 'One more hole. More money a round.', hole_9: 'One more hole. More money a round.',
   bar: 'A bar by the 18th green. Golfers stop for a drink after the round.', short_game: 'Chipping and bunker practice. A fee to warm up. A better looking course.',
   irrigation: 'Sprinklers on every hole. Greens wear less overnight.', halfway: 'Food at the turn of the back nine. Money from every group playing 18.',
-  fleet: 'Better mowers for your greenskeeper. Greens cut faster and finer.', pavilion: 'Weddings and parties. A private event every ' + cfg.economy.late.every + ' days pays at the gates.' };
+  fleet: 'Better mowers for your greenskeeper. Greens cut faster and finer.', pavilion: 'Weddings and parties. A private event every ' + cfg.economy.late.every + ' days pays at the gates.',
+  grandstands: 'Seats by the 18th green. ' + GROUNDS, tv_tower: 'A big leaderboard and a camera tower. ' + GROUNDS,
+  ropes: 'Ropes down the 18th and a gate for the fans. ' + GROUNDS, hospitality: 'A big tent and a field for more cars. ' + GROUNDS };
 /* the back nine's holes (and any hole without its own line above) */
 for (const id in cfg.economy.pads) if (cfg.economy.pads[id].kind === 'hole') { const n = cfg.economy.pads[id].hole; if (!BUILD[id]) BUILD[id] = 'One more hole. More money a round.'; if (!WHAT[id]) WHAT[id] = 'Hole ' + n + ' earns more. Its green lasts longer.'; }
 /* a new hole is bought in one of three layouts (MAP.layouts) */
@@ -895,7 +902,8 @@ const CHAMP_DAY = cfg.championship.name + ' is here. Every review counts ' + cfg
 function champWhat(it) {
   const C = cfg.championship;
   if (it.done) return 'Booked. The tour arrives tomorrow.';
-  const say = 'The tour comes to town. A full field at ' + C.fee + ' times the fee. ' + money(C.gate) + ' at the gates. Reviews average ' + C.great + ' stars and the tour pays ' + money(C.bonus) + '.';
+  const say = 'The tour comes to town. A full field at ' + C.fee + ' times the fee. ' + money(it.gate || C.gate) + ' at the gates. Reviews average ' + C.great + ' stars and the tour pays ' + money(C.bonus) + '.';
+  if (it.needs && it.needs.length) return say + ' Build first: ' + it.needs.map(id => cfg.economy.pads[id].name).join(', ') + '.';
   return it.wait > 0 ? say + ' Ready in ' + (it.wait === 1 ? '1 day.' : it.wait + ' days.') : it.busy ? say + ' A tournament is already booked for tomorrow.' : say;
 }
 function tourneyWhat(it) {
@@ -1192,7 +1200,7 @@ function paintPlace(pid) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'go' + (it.can ? ' can' : '');
     if (it.done) { b.textContent = it.kind === 'hire' ? 'Hired' : it.kind === 'post' ? 'Posted' : it.kind === 'land' ? 'Yours' : it.kind === 'tier' || it.kind === 'tourney' || it.kind === 'champ' ? 'Soon' : 'Max'; b.disabled = true; }
     else {
-      b.textContent = it.kind === 'post' ? 'Post' : it.kind === 'cand' ? 'Hire' : it.kind === 'pass' ? 'Send' : it.kind === 'move' ? 'Move' : it.kind === 'fire' ? 'Let go' : it.kind === 'job' ? 'Assign' : it.kind === 'clear' ? 'Clear' : it.kind === 'build' ? 'Build' : it.kind === 'layout' ? (it.locked ? 'Tonight' : 'Rebuild') : it.kind === 'hire' ? 'Hire' : it.kind === 'tier' ? (it.locked ? 'Locked' : 'Step up') : it.kind === 'tourney' || it.kind === 'champ' ? (it.locked ? 'Soon' : 'Book') : it.kind === 'train' ? (it.locked ? 'Learning' : 'Train') : it.kind === 'land' ? 'Buy' : it.kind === 'gm' && !it.level ? 'Hire' : 'Level up'; const c = document.createElement('small'); c.textContent = money(it.cost); b.append(c);
+      b.textContent = it.kind === 'post' ? 'Post' : it.kind === 'cand' ? 'Hire' : it.kind === 'pass' ? 'Send' : it.kind === 'move' ? 'Move' : it.kind === 'fire' ? 'Let go' : it.kind === 'job' ? 'Assign' : it.kind === 'clear' ? 'Clear' : it.kind === 'build' ? 'Build' : it.kind === 'layout' ? (it.locked ? 'Tonight' : 'Rebuild') : it.kind === 'hire' ? 'Hire' : it.kind === 'tier' ? (it.locked ? 'Locked' : 'Step up') : it.kind === 'tourney' || it.kind === 'champ' ? (it.locked ? (it.needs && it.needs.length ? 'Locked' : 'Soon') : 'Book') : it.kind === 'train' ? (it.locked ? 'Learning' : 'Train') : it.kind === 'land' ? 'Buy' : it.kind === 'gm' && !it.level ? 'Hire' : 'Level up'; const c = document.createElement('small'); c.textContent = money(it.cost); b.append(c);
       b.disabled = !it.can;
       b.addEventListener('click', () => { const paid = it.cost, kind = it.kind;   /* what was paid, read before the card is painted again */
         command(S, 'buy', kind, it.id); if (R) R.snapshot(S); step(S, ctx); hud(true); paintPlace(pid); const f = R && R.fresh(); if (f) peekAt(f, kind === 'clear', kind === 'clear' ? 0 : payShow(f, paid)); });
