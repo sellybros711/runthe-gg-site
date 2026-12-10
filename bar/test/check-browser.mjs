@@ -425,6 +425,14 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(await page.evaluate(() => !!document.querySelector('#decoList button.item[data-glass="pint"]')), name + ': the Staff tab does not sell pints');
   await tap('#decoTabs button[data-tab="menu"]', () => document.querySelectorAll('#decoList .ln').length === Object.keys(window.__bar.ctx().cfg.menu.lines).length);
   ok(await page.evaluate(() => /Tap 1\s*Lager/.test(document.querySelector('#decoList .ln[data-line="tap0"]').textContent) && /nights in/.test(document.querySelector('button.item[data-menu="tap0:wheat"]').textContent) && !!document.querySelector('button.item[data-menu="tap0:wheat"].locked')), name + ': the menu does not show the lines, or the wheat beer is not locked with its checklist');
+  /* tonight's prices (the owner, 2026-12-10: one setting each): a group that is on the menu has three buttons, the
+     line under it shows a real drink at the price the game will charge, and the setting is the sim's */
+  const pr = await page.evaluate(() => ({ rows: [...document.querySelectorAll('#decoList .prow .sg.on')].map(b => b.dataset.price), food: !!document.querySelector('button.sg[data-price="food:fair"]'), h: Math.min(...[...document.querySelectorAll('#decoList .prow .sg')].map(b => b.getBoundingClientRect().height)) }));
+  ok(pr.rows.includes('beer:fair') && !pr.food && pr.h >= 44, name + ': the Menu tab does not open on fair prices for what the pub sells (' + JSON.stringify(pr) + ')');
+  await tap('button.sg[data-price="beer:dear"]', () => window.__bar.state().prices.beer === 'dear');
+  await page.waitForFunction(() => { const b = document.querySelector('button.sg[data-price="beer:dear"]'); return b && b.classList.contains('on'); }, null, { timeout: 5000 }).catch(() => {});
+  ok(await page.evaluate(() => { const c = window.__bar.ctx().cfg, S = window.__bar.state(); return S.prices.beer === 'dear' && document.querySelector('#decoList .prow').textContent.includes('$' + Math.round(c.drinks.lager.price * c.prices.levels.dear.price) + '.'); }), name + ': pricing beer up did not take, or the row does not show the price the game charges');
+  await tap('button.sg[data-price="beer:fair"]', () => !window.__bar.state().prices.beer);
   await tap('#decoList .ln[data-line="shot"]', () => !!document.querySelector('button.item[data-menu="shot:tequila"]'));
   await tap('#decoTabs button[data-tab="look"]', () => !!document.querySelector('button.item[data-style="floor:tile"]'));
   await tap('button.item[data-style="floor:tile"]', () => window.__bar.state().layout.styles.floor === 'tile');

@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 34,
+  version: 35,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -177,6 +177,21 @@ export const CONFIG = Object.freeze({
 
   /* HAPPY HOUR. Set after hours for tomorrow: drinks cost priceMul from `from` to `to` (minutes
      after 6 PM), and `extra` more people walk in for it, times the night's arrivals. */
+  /* TONIGHT'S PRICES (the owner, 2026-12-09: "I like 1 also"; 2026-12-10: one setting "each" for beer, mixed drinks
+     and food). Set after hours, for tomorrow. A level changes four things for its group: `price` (what a drink
+     sells for, and so its tip), `orders` (how much guests lean to that group), `patience` (how long they wait for
+     it), `crowd` (a share more or fewer guests through the door) `stars` (what a guest who paid it adds to
+     or takes off their rating) and `rounds` (how much more or less of the night's plan each such drink uses up:
+     at 0.5 a guest who came for three has two). Mixed drinks is everything poured that is not
+     a beer: shots, wine, the shelf and cocktails too. */
+  prices: {
+    groups: { beer: { name: 'Beer' }, mixed: { name: 'Mixed drinks' }, food: { name: 'Food' } },
+    levels: {
+      cheap: { name: 'Cheap', price: 0.8, orders: 1.35, patience: 1.15, crowd: 0.1, stars: 0.3, rounds: -0.25, blurb: 'Happier guests. They wait longer and stay for one more.' },
+      fair:  { name: 'Fair', price: 1, orders: 1, patience: 1, crowd: 0, stars: 0, rounds: 0, blurb: 'The listed price.' },
+      dear:  { name: 'Pricey', price: 1.25, orders: 0.7, patience: 0.85, crowd: -0.1, stars: -0.6, rounds: 0.5, blurb: 'More a drink. They leave sooner and rate you lower.' },
+    },
+  },
   happy: { from: 0, to: 120, priceMul: 0.6, extra: 6, kind: 'afterwork', group: [1, 3] },
 
   /* VIBE: what the room reads as decides who walks in. Every style, piece and upgrade carries

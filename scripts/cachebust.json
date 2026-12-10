@@ -2551,8 +2551,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "99",
-      "sha": "c7c40dce9fa2afe2"
+      "v": "100",
+      "sha": "c13e3316d73e55a7"
     }
   },
   "baseball/how-to-play.html": {
@@ -3945,36 +3945,36 @@
   },
   "bar/main.js": {
     "config.js": {
-      "v": "44",
-      "sha": "23fa3bbdec932657"
+      "v": "45",
+      "sha": "087bb4e058eabc8a"
     },
     "map.js": {
       "v": "23",
       "sha": "38cb7ef7d6b131aa"
     },
     "snap.js": {
-      "v": "51",
-      "sha": "c2a1de7d6d2647f1"
+      "v": "52",
+      "sha": "ee932af23859308c"
     },
     "sim.js": {
-      "v": "47",
-      "sha": "cb0907d0ee9ef2e9"
+      "v": "48",
+      "sha": "f9e336c7e04e9a49"
     },
     "icons.js": {
       "v": "2",
       "sha": "cae07d8ce1e5fa4a"
     },
     "bot.js": {
-      "v": "45",
-      "sha": "2936057cde5319dd"
+      "v": "46",
+      "sha": "548c9d99ee62c670"
     },
     "store.js": {
-      "v": "39",
-      "sha": "bad56d50ce7c4cd8"
+      "v": "40",
+      "sha": "257b122c986bb457"
     },
     "render.js": {
-      "v": "77",
-      "sha": "e808ed442b41be25"
+      "v": "78",
+      "sha": "624346fdd4725eec"
     },
     "sound.js": {
       "v": "2",
@@ -4125,8 +4125,8 @@
       "sha": "9cdb2f65672134d3"
     },
     "render.js": {
-      "v": "77",
-      "sha": "e808ed442b41be25"
+      "v": "78",
+      "sha": "624346fdd4725eec"
     }
   },
   "bar/sim.js": {
@@ -4141,14 +4141,14 @@
   },
   "bar/bot.js": {
     "sim.js": {
-      "v": "47",
-      "sha": "cb0907d0ee9ef2e9"
+      "v": "48",
+      "sha": "f9e336c7e04e9a49"
     }
   },
   "bar/store.js": {
     "sim.js": {
-      "v": "47",
-      "sha": "cb0907d0ee9ef2e9"
+      "v": "48",
+      "sha": "f9e336c7e04e9a49"
     }
   },
   "bar/render.js": {
@@ -4177,8 +4177,8 @@
       "sha": "38cb7ef7d6b131aa"
     },
     "sim.js": {
-      "v": "47",
-      "sha": "cb0907d0ee9ef2e9"
+      "v": "48",
+      "sha": "f9e336c7e04e9a49"
     },
     "street.js": {
       "v": "16",

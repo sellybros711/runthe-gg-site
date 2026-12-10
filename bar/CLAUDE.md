@@ -97,6 +97,12 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   (`handsOf`), `economy.goal.perHand` seats each (`goalOfNight`). The next step uses the same sum: more seats than
   hands can serve means the next pair of hands comes before anything else, someone who pours is always the first
   hire, and a rack smaller than the room is topped up (`glasses` step).
+- **You set tomorrow's prices, one setting each for beer, mixed drinks and food** (the owner, 2026-12-09: "I like 1
+  also"; 2026-12-10: "Each"). After hours, on the Menu tab (`price` command, kept on the bar as `prices`). Cheap, fair
+  or pricey (`CONFIG.prices.levels`): a level moves what a drink sells for (`priceOf`, and so its tip), how much
+  guests lean to that group, how long they wait for it, how many walk in, what they rate you, and how many they
+  stay for (the purse). Mixed drinks is everything poured that is not a beer. Any price shown is the one `priceOf`
+  charges. A setting the game does not know loads as fair (`upgradeBar`).
 - **A job can have a second pair of hands** (`server2`, `bartender2`, each with `same`). It opens once the first is
   filled, one ad for the job fills either (`slotFor`), and it shares the first's uniform and training. A new slot is a
   full entry in `CONFIG.hires` and `CONFIG.train`, because saves and the server check hires by their key.
