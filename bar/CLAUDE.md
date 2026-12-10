@@ -253,3 +253,11 @@ node scripts/check-cachebust.mjs
 The owner, 2026-12-10: a black page while the game loads "looks broken". `#loading` in `index.html` is markup and CSS only, so
 the pint pours before any script has arrived. `main.js` adds `body.ready` after the room's second drawn frame and removes
 the cover. Keep it script free, and keep the lift tied to a drawn frame, not to a timer.
+
+## A new pub opens with four stools
+
+The owner, 2026-12-10: six stools was "a little too hectic for the first night". The fifth and sixth are bought after hours
+(`CONFIG.expand.stool5`, `stool6`), and the longer bar waits for the sixth. A bar saved before this has no `stool5` field,
+and `upgradeBar` gives it both, so it keeps its six. The eight stools keep their order in `buildMap`: an older replay
+seats guests by index.
+

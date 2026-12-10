@@ -12,14 +12,14 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=38';
-import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=20';
-import { createSnap } from './snap.js?v=44';
-import { pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood } from './sim.js?v=40';
+import { CONFIG, GAME } from './config.js?v=41';
+import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=23';
+import { createSnap } from './snap.js?v=47';
+import { pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood } from './sim.js?v=43';
 import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
-import { makeBot } from './bot.js?v=38';
-import { createStore } from './store.js?v=32';
-import { createRenderer, wearOpts } from './render.js?v=70';
+import { makeBot } from './bot.js?v=41';
+import { createStore } from './store.js?v=35';
+import { createRenderer, wearOpts } from './render.js?v=73';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -650,6 +650,8 @@ function drawHud() {
 
   /* the pad under the player, after hours */
   const pad = !deco.open && padAt(S, ctx), card = $('padCard');
+  /* a level bought while standing on a pad: that pad's card stays down until you step off it, so the upgrade is seen */
+  if (padHush && pad !== padHush) padHush = null;
   if (lvPick) {
     /* THE LEVEL CARD: now and next side by side, the price, what it does, and why not when it cannot be bought */
     const U = CONFIG.upgrade, d = U.pieces[lvPick], lv = pieceLevel(S.layout, lvPick), cash = cashNow(S);
@@ -666,7 +668,7 @@ function drawHud() {
     const b = $('buyBtn'); b.textContent = top ? 'As good as it gets' : block ? 'Not yet' : cash >= cost ? 'Upgrade for ' + money(cost) : 'Need ' + money(cost) + '. You have ' + money(cash) + '.';
     b.disabled = top || !!block || cash < cost; b.dataset.id = ''; b.dataset.lv = lvPick;
     card.classList.add('on');
-  } else if (pad && !S.built[pad]) {
+  } else if (pad && !S.built[pad] && pad !== padHush) {
     const u = CONFIG.economy.upgrades[pad], cash = cashNow(S);
     $('padName').textContent = u.name; $('padBlurb').textContent = u.blurb;
     const miss = u.unlock ? needsOf(CONFIG, u.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive(), S.flags)) : [];
@@ -679,7 +681,13 @@ function drawHud() {
     const b = $('buyBtn'); b.textContent = short ? 'Not yet' : cash >= u.cost ? 'Buy for ' + money(u.cost) : 'Need ' + money(u.cost) + '. You have ' + money(cash) + '.'; b.disabled = cash < u.cost || !!short; b.dataset.id = pad; b.dataset.lv = '';
     card.classList.add('on');
   } else card.classList.remove('on');
+  /* after hours the two buttons ride above the card. The goal line sits under it, so the card's own height less that gap. */
+  /* on a wide screen they already sit either side of it */
+  const beside = innerWidth - card.offsetWidth > 400;
+  const up = S.phase === 'after' && card.classList.contains('on') && !beside ? Math.max(0, Math.min(card.offsetHeight - 44, innerHeight - 220)) : 0;
+  if (up !== cardUp) { cardUp = up; document.body.style.setProperty('--cardUp', up + 'px'); }
 }
+let cardUp = 0;
 
 /* ---------------------------------------------------------------- the night's card */
 function unlockOf(id) {
@@ -724,7 +732,7 @@ function showResults() {
   $('results').classList.add('on');
 }
 $('lockBtn').addEventListener('click', () => { command(S, 'lockup'); $('results').classList.remove('on'); });
-$('buyBtn').addEventListener('click', () => { const id = $('buyBtn').dataset.id, lv = $('buyBtn').dataset.lv; if (lv) { command(S, 'level', lv); closeCards(); /* the card gets out of the way: the upgrade is watched in the room */ } else if (id) command(S, 'buy', id); });
+$('buyBtn').addEventListener('click', () => { const id = $('buyBtn').dataset.id, lv = $('buyBtn').dataset.lv; if (lv) { command(S, 'level', lv); padHush = padAt(S, ctx) || null; closeCards(); /* the card gets out of the way: the upgrade is watched in the room */ } else if (id) command(S, 'buy', id); });
 $('endNight').addEventListener('click', () => { deco.close(); command(S, 'end'); });
 $('kickBtn').addEventListener('click', () => command(S, 'resolve', 'kick'));
 $('stayBtn').addEventListener('click', () => command(S, 'resolve', 'stay'));
@@ -841,6 +849,7 @@ $('storyBtns').addEventListener('click', (e) => {
   const b = e.target.closest('[data-pick]'); if (!b) return;
   command(S, 'pick', +b.dataset.pick);
 });
+let padHush = null;
 function closeCards() { lvPick = null; for (const id of ['results', 'padCard', 'menu']) $(id).classList.remove('on'); $('how').hidden = true; $('how').classList.remove('on'); $('scrim').classList.remove('on'); }
 
 /* the menu, and how it works: only ever opened by a button */
