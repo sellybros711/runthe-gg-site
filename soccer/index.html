@@ -852,8 +852,8 @@
   .cs-btn.main,.cs-bar{position:sticky;bottom:10px;z-index:4;} .cs-btn.main{box-shadow:0 8px 22px rgba(0,0,0,.5);} .cs-btn.main[disabled]{opacity:1;filter:saturate(.45) brightness(.62);}
   .cs-bar{display:grid;gap:8px;padding:10px;border-radius:14px;background:#0A0F1C;border:1.5px solid #2a2238;box-shadow:0 8px 22px rgba(0,0,0,.5);}
   .cs-bar .cs-swap{margin:0;} .cs-more{display:block;width:100%;margin:8px 0 0;padding:10px;background:none;border:1.5px dashed #4a4062;border-radius:10px;color:#b9b0cf;font-family:inherit;font-weight:800;font-size:12.5px;cursor:pointer;}
-  #screen-setup > .stack,#screen-home .home-spin{position:sticky;bottom:10px;z-index:4;}
-  @media (max-height:500px){ .cs-btn.main,.cs-bar,#screen-setup > .stack,#screen-home .home-spin,.reveal-overlay .reveal-go.show{position:static;} }
+  #screen-setup > .stack{position:sticky;bottom:10px;z-index:4;}
+  @media (max-height:500px){ .cs-btn.main,.cs-bar,#screen-setup > .stack,.reveal-overlay .reveal-go.show{position:static;} }
   .cs-wheel{display:grid;grid-template-columns:1.5fr 1fr;gap:8px;margin:10px 0 10px;}
   .cs-wheel div{border-radius:10px;padding:12px 8px;text-align:center;background:#F3E7CF;color:#16120F;}
   .cs-wheel div.y{background:var(--gold);}
@@ -1302,7 +1302,11 @@
   body.home-mode .masthead{display:none;}
   body.home-mode .app{padding-top:12px;padding-bottom:12px;}
   #screen-home.active{display:flex;flex-direction:column;align-items:stretch;
-    height:calc(100svh - 24px);}
+    height:calc(100svh - 92px);}
+  /* The draft pitch fits one screen under the top bar (it ran about 110px over, so Spin the Wheel sat
+     on the goalkeeper). The account bar steps aside here: sign in is the top bar's profile button. */
+  body.home-mode .acct-bar{display:none;}
+
   #screen-home .roundbar{flex:0 0 auto;margin-bottom:10px;}
   #screen-home .home-spin{flex:0 0 auto;margin:10px 0 0;}
   #screen-home .pitch-cap{flex:0 0 auto;margin:0 0 6px;}
@@ -1310,6 +1314,11 @@
   #screen-home #pitch-wrap{flex:0 1 auto;min-height:0;width:100%;aspect-ratio:10 / 14;
     align-self:center;max-width:100%;max-height:100%;}
   #screen-home .pitch-result{flex:0 0 auto;margin-top:10px;}
+  /* a landscape phone has no height to fit: the pitch keeps a size its circles fit in, and the page scrolls */
+  @media (max-height:500px){
+    #screen-home.active{height:auto;}
+    #screen-home #pitch-wrap{flex:none;width:min(100%,300px);max-height:none;}
+  }
   #screen-home .stack{flex:0 0 auto;margin-top:10px;}
   .sel-top{flex:0 0 auto;display:flex;align-items:center;gap:8px;margin-bottom:8px;}
   .sel-top .sel-flag{font-size:26px;}
