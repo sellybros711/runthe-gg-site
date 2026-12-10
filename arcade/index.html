@@ -19,6 +19,11 @@
   /* THE ARCADE FLOOR IS A DARK ROOM (the owner's pick, 2026-12-10): the hub is neon on black
      whatever the saved theme is. The preference above is still pinned for the game pages. */
   document.documentElement.setAttribute('data-theme', 'dark');
+  /* The cabinets wait, unseen, until the first view has made room for the bottom banner (the
+     script at the end of the page), so they appear where they stay instead of jumping. This timer
+     shows them anyway if that script never runs. */
+  document.documentElement.classList.add('fl-wait');
+  setTimeout(function(){ document.documentElement.classList.remove('fl-wait'); }, 800);
 })();
 </script>
 <meta name="description" content="Twelve quick daily sports puzzles on RunThe.GG. Four are free every day, no account needed: Daily Crossword, Sportegories, Alma Mater and Career Path. Play today’s board and keep your streak going." />
@@ -43,6 +48,7 @@
 <link rel="stylesheet" href="/arcade/arcade.css?v=7" />
 <script src="/arcade/icons.js?v=3"></script>
 <script src="/arcade/gamemarks.js?v=4"></script>
+<script src="/arcade/sfx.js?v=5"></script>
 <!-- pure localStorage and synchronous, so it can load before the tiles and
      their order can be set before the first paint -->
 <script src="/arcade/tokens.js?v=17"></script>
@@ -808,6 +814,11 @@
     text-transform:uppercase; color:#FFE9F6; text-shadow:0 0 8px #FF3CAC, 0 0 22px #FF3CAC;}
   .fl-open{display:block; margin-top:8px; font-family:var(--px); font-size:10px; line-height:1.6; text-transform:uppercase;
     color:#3DF5FF; text-shadow:0 0 8px #3DF5FF;}
+  .fl-sign{position:relative;}
+  .fl-snd{position:absolute; top:8px; right:8px; width:44px; height:44px; display:grid; place-items:center; padding:0; cursor:pointer;
+    appearance:none; background:transparent; border:0; border-radius:10px; color:#9A8FC4;}
+  .fl-snd .ic-snd-on{display:none;} .fl-snd.snd-on .ic-snd-on{display:block;} .fl-snd.snd-on .ic-snd-off{display:none;}
+  .fl-snd.snd-on{color:#3DF5FF; filter:drop-shadow(0 0 6px #3DF5FF);}
   .fl-hud{display:flex; justify-content:space-between; align-items:center; gap:8px; min-height:16px; margin:0 2px 16px;
     font-family:var(--px); font-size:10px; line-height:1.6; text-transform:uppercase;}
   .fl-cr{color:#FFE14D; text-shadow:0 0 8px rgba(255,225,77,.8);}
@@ -819,7 +830,7 @@
   @media (min-width:900px){ html body .tiles{grid-template-columns:repeat(8, minmax(0,1fr)); gap:16px;} }
   .tiles .tsec{text-align:center; margin:8px 0 -2px;}
   .tiles .tsec b{font-family:var(--px); font-size:10px; line-height:1.6; letter-spacing:0; color:#FFE14D; text-shadow:0 0 8px rgba(255,225,77,.7);}
-  .tiles .tsec span{font-size:13px;}
+  .tiles .tsec span{font-size:16px;}   /* body text: 16px (check-arcade-phase4) */
 
   .tiles .tile{--onC:#12081F; grid-column:span 2; border-radius:14px 14px 8px 8px; background:#1A1033; border:2px solid var(--c);
     box-shadow:0 0 18px color-mix(in srgb, var(--c) 75%, transparent), inset 0 0 12px color-mix(in srgb, var(--c) 22%, transparent);}
@@ -886,6 +897,10 @@
   .fl-hi{margin:18px 0 0; background:#04070F; border:2px solid #26304A; border-radius:12px; padding:12px 14px;
     font-family:var(--px); font-size:9px; line-height:2; text-transform:uppercase;}
   .fl-hi-l li{min-height:18px;}
+  /* the ticket's measured height (12 holes in two rows), so it lands with no shift */
+  html.fl-wait #puzzles .tiles{visibility:hidden;}
+  .aticket-hold{margin:18px 0 0; height:226px;}
+  @media (max-width:380px){ .aticket-hold{height:214px;} }
   /* ATTRACT MODE. A cabinet nobody is on still glows: scanlines on every screen, a slow pulse on
      the start button of a game not played yet, and the sign's tube buzzing now and then. All of
      it is decoration, and all of it stops for a reader who asked for less motion. */
@@ -902,6 +917,37 @@
   .fl-hi-l li{display:flex; justify-content:space-between; gap:10px; color:#7CFF6B;}
   .fl-hi-l li:nth-child(1){color:#3DF5FF;} .fl-hi-l li:nth-child(2){color:#FF3CAC;}
   .fl-hi-l li span:first-child{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+
+  /* THE REST OF THE ROOM: the ticket, the Vault door, the Arcade Card offer, the editions, the
+     invite. Each panel is a lit sign in its own neon, like the cabinets above it. Look only:
+     every button, link and line of copy is the same. The ticket's own styles are injected by
+     its script, so these rules carry "html body" to outrank them. */
+  html body .aticket, html body .vaultbtn, html body .cardpitch, html body .editions, html body .invite{
+    --n:#FFE14D; background:#120A26 !important;
+    background-image:repeating-linear-gradient(to bottom, rgba(255,255,255,.025) 0 1px, transparent 1px 3px) !important;
+    border:2px solid var(--n) !important; border-radius:14px !important;
+    box-shadow:0 0 16px color-mix(in srgb, var(--n) 55%, transparent), inset 0 0 12px color-mix(in srgb, var(--n) 16%, transparent) !important;}
+  html body .vaultbtn{--n:#3DF5FF;}
+  html body .cardpitch{--n:#FF3CAC;}
+  html body .editions{--n:#4D9CFF;}
+  html body .invite{--n:#7CFF6B;}
+  html body .aticket .tk-h, html body .cp-head, html body .ed-h, html body .iv-head, html body .vaultbtn .vb-t b{
+    color:#fff; text-shadow:0 0 8px color-mix(in srgb, var(--n) 85%, transparent), 0 0 20px color-mix(in srgb, var(--n) 45%, transparent);}
+  html body .cp-head b, html body .iv-head b{color:var(--n);}
+  html body .cp-kicker, html body .iv-kicker{font-family:var(--px); font-weight:400; font-size:9px; letter-spacing:0; color:var(--n);}
+  html body .aticket .tk-seam{border-top-color:color-mix(in srgb, var(--n) 45%, transparent);}
+  html body .aticket .tk-seam:before, html body .aticket .tk-seam:after{background:#0A0518; border-color:var(--n);}
+  html body .aticket .tk-n, html body .aticket .tk-share{font-family:var(--px); font-weight:400; font-size:8px; letter-spacing:0;}
+  html body .aticket .tk-share{border-color:var(--n); background:transparent; color:var(--n);}
+  html body .aticket .tk-g.on .tk-hole{box-shadow:0 0 12px var(--tc), 0 0 0 3px color-mix(in srgb, var(--tc) 25%, transparent);}
+  html body .vaultbtn .vb-ic{background:color-mix(in srgb, var(--n) 16%, transparent); color:var(--n);}
+  html body .vaultbtn .vb-end{color:var(--n);}
+  /* the two calls to action are start buttons in their panel's colour */
+  html body .cp-cta, html body .iv-cta{background:var(--n) !important; color:#12081F !important; border-radius:8px !important;
+    font-family:var(--px); font-weight:400; font-size:11px; letter-spacing:0; text-transform:uppercase; line-height:1.5;
+    box-shadow:0 4px 0 color-mix(in srgb, var(--n) 55%, #000) !important;}
+  html body .cp-perks li i{background:transparent; color:#7CFF6B; text-shadow:0 0 6px rgba(124,255,107,.8);}
+  html body .cp-save{background:#FFE14D; color:#12081F;}
 </style>
 <script>
 window.dataLayer=window.dataLayer||[];
@@ -953,6 +999,11 @@ window.GA_ID='G-L29P5MRWKE';
         <div class="fl-sign">
           <h1 class="fl-name">Run The Arcade</h1>
           <span class="fl-open" id="flOpen">Open &middot; new games every day</span>
+          <!-- The suite's sound switch (sfx.js): off until a player turns it on, kept across games. -->
+          <button class="fl-snd snd-off" data-sound-toggle type="button" aria-label="Sound off, tap to unmute" title="Sound off">
+            <svg class="ic-snd-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+            <svg class="ic-snd-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M22 9l-5 6M17 9l5 6"/></svg>
+          </button>
         </div>
         <div class="fl-hud" aria-live="polite">
           <span class="fl-cr" id="flCredits">Credits</span>
@@ -1309,6 +1360,10 @@ window.GA_ID='G-L29P5MRWKE';
   })();
 })();
 </script>
+
+        <!-- The ticket's place, held from the first paint. Its script builds it a moment later and
+             puts it here; it used to push everything under it down when it arrived. -->
+        <div class="aticket-hold" id="aticketHold" aria-hidden="true"></div>
 
         <!-- TODAY'S HIGH SCORES: the top three of a daily board, one board at a time, the way a
              cabinet left alone cycles its score table. The box and its three rows are in the
@@ -1773,7 +1828,9 @@ window.GA_ID='G-L29P5MRWKE';
        the doing; the dot row in the zone head already carries the count up top. */
     var host=document.getElementById('puzzles');
     var after=host && host.querySelector('.tiles');
-    if(after) after.parentNode.insertBefore(el, after.nextSibling);
+    var hold=document.getElementById('aticketHold');
+    if(hold) hold.parentNode.replaceChild(el, hold);
+    else if(after) after.parentNode.insertBefore(el, after.nextSibling);
     else if(host) host.appendChild(el);
     try{ if(window.RTGGameMarks) RTGGameMarks.fill(el); }catch(e){}
     el.querySelector('.tk-share').addEventListener('click', function(){
@@ -2076,6 +2133,20 @@ window.GA_ID='G-L29P5MRWKE';
     } catch (e) {}
   }
   paintHud();
+
+  /* A COIN IN THE SLOT. With sound on, PRESS START drops a coin and the game opens a beat
+     later, so the sound is heard. With sound off nothing waits. A locked tile opens the
+     card offer as before, and a click that opens a new tab is left alone. */
+  document.addEventListener('click', function (e) {
+    try {
+      var a = e.target && e.target.closest && e.target.closest('#puzzles a.tile');
+      if (!a || a.classList.contains('locked') || e.defaultPrevented) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+      if (!(window.RTGSound && RTGSound.isOn())) return;
+      e.preventDefault(); RTGSound.coin();
+      var href = a.href; setTimeout(function () { location.href = href; }, 260);
+    } catch (err) {}
+  });
   document.addEventListener('rtg:tokens', paintHud);
   try { if (window.RTG_BOARD && RTG_BOARD.onChange) RTG_BOARD.onChange(paintHud); } catch (e) {}
 
@@ -2240,16 +2311,37 @@ window.GA_ID='G-L29P5MRWKE';
       e.setAttribute(MARK, '');
     });
   }
+  /* THE BANNER BEFORE IT IS THERE. The hub asks for the banner on load (above), a few hundred ms
+     after the games have painted, and moving a row then was the hub's layout shift (CLS 0.142 on a
+     member's desktop, check-arcade-phase4). Where it will stand is known before it exists: on the
+     nav, at a fixed height, unless this tab closed it or a page-wide ad holds the bottom. So the
+     rows are placed for it at once, and the banner lands where they already left room.
+     Returns the banner's bottom padding, or null when there will be no banner. */
+  function banner(){
+    var s = document.querySelector('[data-ad-zone="sticky"] .rtg-sticky-in');
+    if(s) return document.body.classList.contains('rtg-sticky-on') ? (parseFloat(getComputedStyle(s).paddingBottom) || 4) : null;
+    if(!window.RTG_ADS) return null;
+    try{ if(sessionStorage.getItem('rtg_sticky_off:site') === '1') return null; }catch(e){}
+    if(document.querySelector('[data-ad-zone="draft"],[data-ad-zone="season"]')) return null;
+    return 4;
+  }
+  /* the same reading as rtg-ads.js lift(): from the bottom of the window to the top of the nav */
+  function liftNow(){
+    var v = getComputedStyle(document.documentElement).getPropertyValue('--rtg-sticky-lift');
+    if(v && v.trim() !== '') return parseFloat(v) || 0;
+    var el = document.querySelector('.rtgnav');
+    if(!el) return null;   // the nav mounts on DOMContentLoaded; until then there is nothing to measure
+    return (el.offsetWidth && getComputedStyle(el).display !== 'none') ? Math.max(0, Math.round(innerHeight - el.getBoundingClientRect().top)) : 0;
+  }
   function fit(){
     try{
       reset();
-      var s = document.querySelector('[data-ad-zone="sticky"] .rtg-sticky-in');
-      if(!s || !document.body.classList.contains('rtg-sticky-on')) return;
+      var pb = banner(); if(pb == null) return;
       if(!H || innerWidth !== W){ H = innerHeight; W = innerWidth; }
       /* the banner's filled height: its 22px top line, the 50px ad, its bottom padding */
-      var lift = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rtg-sticky-lift')) || 0;
+      var lift = liftNow(); if(lift == null) return;
       /* a pixel each way, so a row that ends or starts on the banner's edge is never under it */
-      var bot = Math.ceil(H - lift) + 1, top = bot - 2 - (72 + (parseFloat(getComputedStyle(s).paddingBottom) || 4));
+      var bot = Math.ceil(H - lift) + 1, top = bot - 2 - (72 + pb);
       var sy = scrollY, rows = [];
       items().forEach(function(e){
         var r = e.getBoundingClientRect(), t = Math.round(r.top + sy), b = Math.round(r.bottom + sy), row = null;
@@ -2273,6 +2365,11 @@ window.GA_ID='G-L29P5MRWKE';
     }catch(e){}
   }
   function soon(){ clearTimeout(timer); timer = setTimeout(function(){ if(scrollY < 10 || !document.body.classList.contains('rtg-sticky-on')) fit(); }, 120); }
+  /* the first placement, as soon as the games and the nav are on the page */
+  if(scrollY < 10) fit();
+  function shown(){ document.documentElement.classList.remove('fl-wait'); }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ if(scrollY < 10) fit(); shown(); });
+  else shown();
   addEventListener('rtg-sticky', soon);
   addEventListener('resize', function(){ if(innerWidth !== W){ H = 0; soon(); } });
   function watch(){

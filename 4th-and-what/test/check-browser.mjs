@@ -101,6 +101,13 @@ async function run(name, viewport, scale) {
   ok(await page.evaluate(() => window.FAW_HOME.size()) >= 200, 'the front screen rotates a package of ' + await page.evaluate(() => window.FAW_HOME.size()) + ' plays');
   ok(/ vs /.test(await page.textContent('#hName')), 'the home field runs a named play: ' + await page.textContent('#hName'));
   await shot('00-home');
+  /* QA, 2026-12-10: the footer's links ran off a 360 wide phone ("More games" broke in two) */
+  if (viewport.width < 800) {
+    await page.setViewportSize({ width: 360, height: 640 }); await page.waitForTimeout(200);
+    const nar = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, links: [...document.querySelectorAll('.legal a')].every(a => a.getBoundingClientRect().right <= innerWidth && a.getClientRects().length === 1) }));
+    ok(nar.sw <= 360 && nar.links, 'Home fits a 360 wide phone: the footer links wrap as whole words');
+    await page.setViewportSize(viewport); await page.waitForTimeout(200);
+  }
   await page.click('.mode.book');
   ok(await page.isVisible('#vBooks'), 'Playbook Builder opens the playbooks');
   await page.click('.logo');
@@ -169,6 +176,9 @@ async function run(name, viewport, scale) {
     return { pick: k.pick, same: JSON.stringify(again) === JSON.stringify(k.rates), bars: document.querySelectorAll('#tBars .tbar').length, mine: document.querySelectorAll('#tBars .tbar.mine').length,
       best: document.querySelectorAll('#tBars .tbar.best').length, locked: [...document.querySelectorAll('#tCalls .tcall')].every(x => x.disabled), verdict: document.getElementById('tVerdict').textContent }; });
   ok(tv.pick === 'cover2' && tv.same && tv.bars === 7 && tv.mine === 1 && tv.best >= 1 && tv.locked, 'the pick locks, and the answer is the engine run against every call: ' + tv.verdict);
+  /* QA, 2026-12-10: on a phone the answer came in under the seven calls, out of sight */
+  await page.waitForTimeout(900);
+  ok(await page.evaluate(() => { const r = document.getElementById('tVerdict').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), 'the answer comes into view after the pick');
   await shot('t-answer');
   await page.reload();
   await page.evaluate(() => window.FAW_APP.show('trivia'));
@@ -279,6 +289,8 @@ async function run(name, viewport, scale) {
   ok(await page.isVisible('#watch'), 'Watch in 3D opens the stadium');
   await page.waitForTimeout(400); await page.click('#bSkip'); await page.click('#bClose3d');
   ok(!(await page.isVisible('#watch')), 'and closes');
+  await page.click('#g3d'); await page.waitForTimeout(300); await page.keyboard.press('Escape');
+  ok(!(await page.isVisible('#watch')), 'and Escape closes it too');
   /* any down and spot */
   await page.selectOption('#gDown', '3'); await page.selectOption('#gDist', '7'); await page.selectOption('#gSide', 'own'); await page.selectOption('#gYard', '28');
   ok((await page.textContent('#gSit')) === '3rd & 7' && (await page.textContent('#gSpot')) === 'Own 28', 'set to 3rd and 7 on the own 28');
@@ -295,12 +307,34 @@ async function run(name, viewport, scale) {
   await page.click('#goStart');
   const g0 = await page.evaluate(() => ({ sit: document.getElementById('cSit').textContent, chip: document.getElementById('cRun').getAttribute('aria-label'), seed: window.FAW_CALLS.seed(), runSeed: window.FAW_GO.run().seed }));
   ok(await page.isVisible('#vCall') && g0.sit === '4th & 1 · Own 35' && /^0 converted · 0 yds · \u25CF{3}$/.test(g0.chip) && g0.seed === g0.runSeed, 'a run starts at 4th and 1 on your own 35, three stops to spare: ' + g0.chip);
+  await page.evaluate(() => { const CL = window.FAW_CLIP, o = CL.start; window.__clipSits = []; CL.start = function (r, opt) { window.__clipSits.push(opt && opt.situation); return o.apply(this, arguments); }; });
   for (let i = 0; i < 40; i++) {
     await page.click('#cCards .ccard:nth-child(1)'); await page.click('#cSnap');
     await page.waitForTimeout(300); if (await page.isVisible('#bSkip')) await page.click('#bSkip');
     await page.waitForSelector('#rCard:not([hidden])', { timeout: 20000 });
     const gc = await page.evaluate(() => ({ go: !document.getElementById('rGo').hidden, playRow: getComputedStyle(document.querySelector('.rplay')).display, over: !document.getElementById('rGoAgain').hidden, run: window.FAW_GO.run(), best: localStorage.getItem('faw_go_best') }));
     if (i === 0) ok(gc.go && gc.playRow === 'none', 'the card shows the run and hides Run it back and New play');
+    /* QA, 2026-12-10: the run moves A.SC on to the next down as the result comes in, and Save card and
+       the share video said that next down. Moved somewhere else on purpose here, they still say the snap's */
+    if (i === 0) {
+      const sc = await page.evaluate(() => {
+        const A = window.FAW_APP, keep = JSON.stringify(A.SC), said = [], P = CanvasRenderingContext2D.prototype, f = P.fillText;
+        A.SC.ballOn = 12; A.SC.distance = 9;
+        P.fillText = function (t) { said.push(String(t)); return f.apply(this, arguments); };
+        try { window.FAW_FLOW.card(); } finally { P.fillText = f; Object.assign(A.SC, JSON.parse(keep)); }
+        const down = document.getElementById('rDown').textContent, clips = window.__clipSits;
+        return { down, header: said.includes(down), clip: !clips.length || clips[clips.length - 1] === down };
+      });
+      ok(sc.header && sc.clip, 'Save card and the share video say the down that was snapped: ' + sc.down);
+    }
+    /* QA, 2026-12-10: on a 360x640 phone the card ran off the top of the stage, over the close button */
+    if (i === 0 && viewport.width < 800) {
+      await page.setViewportSize({ width: 360, height: 640 }); await page.waitForTimeout(300);
+      const fit = await page.evaluate(() => { const c = document.getElementById('rCard').getBoundingClientRect(), t = document.getElementById('rTitle').getBoundingClientRect(), x = document.getElementById('bClose3d'), xr = x.getBoundingClientRect();
+        return t.top >= c.top && c.top >= 0 && c.bottom <= innerHeight && document.elementFromPoint(xr.left + xr.width / 2, xr.top + xr.height / 2) === x; });
+      ok(fit, 'on a 360x640 phone the card fits under the close button, its title showing');
+      await page.setViewportSize(viewport); await page.waitForTimeout(200);
+    }
     if (i === 0) { const pp = await page.evaluate(() => ({ n: document.querySelectorAll('#rGoPips i').length, on: document.querySelectorAll('#rGoPips i.on').length, left: 3 - (window.FAW_GO.run().stops || 0) })); ok(pp.n === 3 && pp.on === Math.max(0, pp.left), 'the card shows the three stops as pips, the ones left lit: ' + JSON.stringify(pp)); }
     if (!gc.over && gc.run.stops === 2) ok(await page.evaluate(() => { window.FAW_GO.enter(); const c = document.getElementById('cRun'); const r = c.classList.contains('last') && /Last stop$/.test(c.getAttribute('aria-label')); window.FAW_APP.show('replay'); return r; }), 'one stop left: Call it says Last stop, in red');
     if (gc.over) { ok(gc.run.stops === 3 && (gc.run.n === 0 || JSON.parse(gc.best).n === gc.run.n), 'three stops end the run, and the best is kept: ' + gc.run.n + ' converted'); break; }
@@ -311,10 +345,35 @@ async function run(name, viewport, scale) {
   ok(await page.evaluate(() => window.FAW_GO.run().n === 0 && window.FAW_GO.run().stops === 0), 'Go again starts a fresh run');
   await page.click('#cBack');
   ok(await page.evaluate((b) => !window.FAW_GO.active() && JSON.stringify(window.FAW_APP.SC) === b, scBefore), 'leaving the run puts practice back where it was');
+  /* QA, 2026-12-10: Coach and the Studio left the run on, so the Studio showed the run's down and its
+     Run play spent the run's next snap. The same for the daily's one scored snap */
+  await page.click('#goStart');
+  const onRun = await page.evaluate(() => window.FAW_GO.active());
+  await page.click('.tabs .tab[data-view="coach"]');
+  const offCoach = await page.evaluate(() => !window.FAW_GO.active() && !document.body.classList.contains('gofor'));
+  await page.click('.subtabs .tab[data-view="studio"]');
+  ok(onRun && offCoach && await page.evaluate((b) => !window.FAW_GO.active() && JSON.stringify(window.FAW_APP.SC) === b, scBefore), 'Coach and the Studio leave the run, and the Studio has practice back');
+  await page.evaluate(() => window.FAW_APP.show('daily')); await page.click('#dGo');
+  const onDaily = await page.evaluate(() => window.FAW_DAILY.active());
+  await page.click('.tabs .tab[data-view="coach"]'); await page.click('.subtabs .tab[data-view="studio"]');
+  ok(onDaily && await page.evaluate((b) => !window.FAW_DAILY.active() && JSON.stringify(window.FAW_APP.SC) === b, scBefore), 'and they leave the daily the same way');
+  /* QA, 2026-12-10: every view replaced the history entry, so a phone's back left the site. Now back
+     walks the views, and closes the stadium on the way */
+  await page.goBack(); await page.waitForTimeout(200);
+  const b1 = await page.evaluate(() => [window.FAW_APP.current(), location.hash]);
+  await page.goBack(); await page.waitForTimeout(200);
+  const b2 = await page.evaluate(() => [window.FAW_APP.current(), location.hash]);
+  ok(b1[0] === 'coach' && b1[1] === '#coach' && b2[0] === 'call' && b2[1] === '#call', 'the back button walks back through the views: ' + b1[0] + ', ' + b2[0]);
+  await page.click('#cCards .ccard:nth-child(1)'); await page.click('#cSnap'); await page.waitForTimeout(300);
+  const up = await page.isVisible('#watch');
+  await page.goBack(); await page.waitForTimeout(300);
+  ok(up && !(await page.isVisible('#watch')) && await page.evaluate(() => window.FAW_APP.current() === 'daily' && location.hash === '#daily'), 'back with the stadium up closes it and goes back a view');
   /* Stop the Push (the owner, 2026-12-05): set the front, jump on the snap, tap the pile, the card */
   await page.click('.logo');
   await page.click('#hPush');
   ok(await page.isVisible('#push') && await page.isVisible('#pB1') && /^4th & 1 · Your 35$/.test(await page.textContent('#pSit')), 'Stop the Push opens on its first beat: ' + await page.textContent('#pSit'));
+  const pd = await page.evaluate(() => { const v = window.FAW_PUSHV.state(); return { daily: v.daily, day: v.day === window.FAW_DAILY.core.dayOf(), seed: v.s.seed === window.FAW_PUSH.dailySeed(v.day, 0) }; });
+  ok(pd.daily && pd.day && pd.seed, "the day's first streak is today's push: push 0 is the day's seed: " + JSON.stringify(pd));
   await page.click('#pChips [data-front="top"]');
   await page.click('#pLine');
   await page.waitForFunction(() => !document.getElementById('pZone').hidden, null, { timeout: 15000 });
@@ -325,10 +384,117 @@ async function run(name, viewport, scale) {
   await page.waitForSelector('#pB4:not([hidden])', { timeout: 8000 });
   const pr = await page.evaluate(() => ({ s: window.FAW_PUSHV.state(), t: document.getElementById('pStampT').textContent, why: document.getElementById('pWhy').textContent }));
   ok((pr.s.st.over === 'stuffed') === (pr.t === 'Stuffed!') && pr.why.length > 20 && pr.s.front === 'top', 'the push ends on its card: ' + pr.t + ' ' + pr.why);
+  ok(await page.textContent('#pStep4') === 'Stop the Push · Today', "today's push says so on the card: " + await page.textContent('#pStep4'));
+  /* Share: without navigator.share the line is copied, and the toast says so */
+  await page.evaluate(() => { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); });
+  await page.click('#pShare');
+  await page.waitForSelector('#pToast:not([hidden])', { timeout: 5000 });
+  const ps = await page.evaluate(async () => ({ clip: await navigator.clipboard.readText(), toast: document.getElementById('pToast').textContent, row: window.FAW_PUSHV.state().row, stop: !document.getElementById('push').classList.contains('lost') }));
+  ok(/^Stop the Push · [A-Z][a-z]{2} \d{1,2} · (No stops|1 stop|\d+ stops in a row)\nhttps:\/\/runthe\.gg\/4th-and-what$/.test(ps.clip) && /^Copied/.test(ps.toast), 'Share copies a spoiler free line and says so: ' + JSON.stringify(ps.clip) + ' ' + ps.toast);
   await page.click('#pNext');
   ok(await page.isVisible('#pB1'), 'Next push lines them up again');
+  /* jumping at once is offside: their first down ends today's streak, and the next is practice */
+  const offside = async () => {
+    await page.click('#pLine');
+    await page.evaluate(() => document.getElementById('pGoBtn').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+    await page.waitForSelector('#pB4:not([hidden])', { timeout: 8000 });
+    return page.evaluate(() => ({ label: document.getElementById('pStep4').textContent, v: window.FAW_PUSHV.state() }));
+  };
+  /* a stop carries today's streak on; the first push that goes to them ends it */
+  const lastToday = ps.stop ? await offside() : { label: 'Stop the Push · Today', v: await page.evaluate(() => window.FAW_PUSHV.state()) };
+  ok(lastToday.label === 'Stop the Push · Today' && lastToday.v.done && lastToday.v.done.row === (ps.stop ? 1 : 0) && !lastToday.v.daily && !lastToday.v.live, "the streak that ends first is today's, kept on the device: " + JSON.stringify(lastToday.v.done));
+  if (ps.stop) await page.click('#pNext');
+  const pseed = await page.evaluate(() => { const v = window.FAW_PUSHV.state(); return v.s.seed !== window.FAW_PUSH.dailySeed(v.day, 0) && !v.daily; });
+  const prac = await offside();
+  ok(pseed && prac.label === 'Stop the Push · Practice', 'every streak after it is practice, with fresh seeds: ' + prac.label);
+  await page.click('#pNext');
   await page.click('#pX');
   ok(!(await page.isVisible('#push')) && await page.isVisible('#vHome'), 'closing Stop the Push goes back to Home');
+  const hsub = await page.textContent('#hPushSub');
+  ok(/^Today: (1 stop|\d+ stops)\.( Best: \d+\.)?$/.test(hsub), "Home's card shows today's streak and the best: " + hsub);
+  await page.click('#hPush');
+  ok(await page.evaluate(() => !window.FAW_PUSHV.state().daily), 'reopened the same day, it is practice');
+  await page.click('#pX');
+  /* ---------- the Two-Minute Drill (the owner, 2026-12-10: "Yes 2 minute drill") ---------- */
+  await page.click('.logo');
+  await page.click('#hDrive');
+  const dv0 = await page.evaluate(() => ({ d: window.FAW_DRIVE.drive(), head: document.getElementById('drvHead').textContent, hash: location.hash }));
+  ok(await page.isVisible('#drvIntro') && !(await page.isVisible('#cSnap')) && dv0.head === 'Down 4. 1:47 left.' && !dv0.d.started && dv0.hash === '#drive', 'the drill opens on its intro: ' + dv0.head);
+  await page.click('#drvStart');
+  const dv1 = await page.evaluate(() => ({ seed: window.FAW_CALLS.seed(), d: window.FAW_DRIVE.drive(), sit: window.FAW_APP.SC.down + ' ' + window.FAW_APP.SC.distance + ' ' + window.FAW_APP.SC.ballOn }));
+  ok(await page.isVisible('#cCards') && await page.isVisible('#drvClock') && dv1.seed === dv1.d.seed && dv1.sit === '1 10 75', 'Start the drive: Call it at 1st and 10 on your own 25, the drive\'s seed on the field');
+  await shot('dr-call');
+  const driveSnap = async () => {
+    const k = await page.evaluate(() => { const h = window.FAW_CALLS.hand(), d = window.FAW_DRIVE.drive(); return Math.min(d.distance, d.ballOn) <= 2 ? 1 : 2; });
+    await page.click('#cCards .ccard:nth-child(' + k + ')'); await page.click('#cSnap');
+    await page.waitForTimeout(300); if (await page.isVisible('#bSkip')) await page.click('#bSkip').catch(() => {});
+    await page.waitForFunction(() => document.getElementById('watch').hidden || !document.getElementById('drvCard').hidden, null, { timeout: 30000 });
+  };
+  await driveSnap();
+  const dv2 = await page.evaluate(() => window.FAW_DRIVE.drive());
+  ok(dv2.log.length === 1 && dv2.clock < 1070 && dv2.clock === 1070 - dv2.log[0].t && dv2.log[0].play && dv2.log[0].seed === dv1.seed, 'a snap burns its own play time off the clock: ' + (dv2.clock / 10) + ' s left');
+  if (!dv2.over) {
+    ok(await page.isVisible('#drvLast') && (await page.textContent('#drvLastTag')).length > 2 && await page.evaluate(() => window.FAW_CALLS.seed() === window.FAW_DRIVE.drive().seed), 'back on Call it: the last snap\'s line, the next snap\'s look');
+    /* a reload resumes the same down against the same look */
+    const p2 = await ctx.newPage();
+    await p2.route(/cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com/, r => r.abort());
+    await p2.goto(BASE + '/4th-and-what/#drive');
+    await p2.waitForFunction(() => !!window.FAW_DRIVE && window.FAW_DRIVE.active(), null, { timeout: 10000 });
+    const rs = await p2.evaluate(() => ({ seed: window.FAW_CALLS.seed(), n: window.FAW_DRIVE.drive().log.length, call: !document.getElementById('vCall').hidden }));
+    ok(rs.call && rs.seed === dv2.seed && rs.n === 1, 'a reload resumes the drive on the same look');
+    await p2.close();
+  }
+  let spiked = false;
+  for (let i = 0; i < 40 && !(await page.isVisible('#drvCard')); i++) {
+    const d = await page.evaluate(() => { const d = window.FAW_DRIVE.drive(); return { run: d.running, down: d.down, clock: d.clock, spike: !document.getElementById('drvSpike').disabled }; });
+    if (!spiked && d.run && d.spike) {
+      await page.click('#drvSpike');
+      const a = await page.evaluate(() => { const d = window.FAW_DRIVE.drive(); return { down: d.down, clock: d.clock, run: d.running, seed: window.FAW_CALLS.seed() === d.seed, line: document.getElementById('drvLastTxt').textContent }; });
+      ok(a.down === d.down + 1 && a.clock === d.clock - 30 && !a.run && a.seed && /Spiked/.test(a.line), 'Spike it: a down, 3 seconds, the clock stops, a new look');
+      spiked = true; continue;
+    }
+    await driveSnap();
+  }
+  const dv3 = await page.evaluate(() => ({ d: window.FAW_DRIVE.drive(), rows: document.querySelectorAll('#drvRows .drvrow').length, films: document.querySelectorAll('#drvRows button.drvb:not(.sv)').length,
+    step: document.getElementById('drvStep').textContent, next: document.querySelector('#drvNext span').textContent, best: localStorage.getItem('faw_drive_best') }));
+  ok(await page.isVisible('#drvCard') && dv3.d.over && dv3.rows === dv3.d.log.length && dv3.films === dv3.d.log.filter(e => e.kind === 'play').length && /^The drive · Them \d+ · You \d+$/.test(dv3.step),
+    'the drive ends on its card, every snap a row: ' + dv3.d.over + ', ' + dv3.rows + ' snaps, ' + dv3.d.yards + ' yards');
+  ok(dv3.d.over === 'td' ? /^Next drive: \d:\d\d, down \d$/.test(dv3.next) && JSON.parse(dv3.best).row >= 1 : dv3.next === 'New drive', 'the card\'s button: ' + dv3.next);
+  await shot('dr-card');
+  /* a row's film: the same snap from its kept seed, then back to the card */
+  await page.click('#drvRows button.drvb:not(.sv)');
+  if (await page.isVisible('#filmBar')) { await page.waitForTimeout(300); await page.click('#bClose3d'); }
+  else { await page.waitForTimeout(300); if (await page.isVisible('#bSkip')) await page.click('#bSkip').catch(() => {}); }
+  await page.waitForSelector('#drvCard:not([hidden])', { timeout: 20000 });
+  ok(true, 'a row opens its film, and the card comes back');
+  /* signed out: Save and Save all show the sign in wall */
+  await page.click('#drvRows button.drvb.sv');
+  ok(await page.isVisible('#saveDlg') && /Sign in/.test(await page.textContent('#saveOut')), 'signed out, a row\'s Save asks you to sign in');
+  await page.click('#bSaveCancel');
+  await page.click('#drvSaveAll');
+  ok(await page.isVisible('#saveDlg') && /Sign in/.test(await page.textContent('#saveOut')), 'signed out, Save all asks you to sign in');
+  await page.click('#bSaveCancel');
+  /* signed in (another page, its own account and cloud): the card after a reload, a row saved, then all of them, each once */
+  {
+    const p2 = await ctx.newPage();
+    await p2.route(/cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com/, r => r.abort());
+    await p2.goto(BASE + '/4th-and-what/#drive');
+    await p2.waitForSelector('#drvCard:not([hidden])', { timeout: 10000 });
+    await p2.evaluate(() => { window.RTG_AUTH.state = () => ({ ready: true, resolved: true, signedIn: true, userId: 'drill-user', name: 'Coach' }); window.RTG_AUTH.token = () => 'check'; });
+    await p2.click('#drvRows button.drvb.sv');
+    await p2.waitForSelector('#bSaveOk:not([hidden])'); await p2.click('#bSaveOk');
+    await p2.waitForTimeout(300);
+    const one = await p2.evaluate(() => ({ t: document.getElementById('drvToast').textContent, n: window.FAW_APP.store.books()[0].plays.length }));
+    ok(/^Saved to /.test(one.t) && one.n === 1, 'signed in, a row saves to a playbook after a reload: ' + one.t);
+    await p2.click('#drvSaveAll'); await p2.waitForSelector('#drvAll:not([hidden])'); await p2.click('#drvAllGo');
+    const all = await p2.evaluate(() => ({ t: document.getElementById('drvToast').textContent, n: window.FAW_APP.store.books()[0].plays.length, want: window.FAW_DRIVE.core.savable(window.FAW_DRIVE.drive()).length }));
+    ok(all.n === all.want && (all.want === 1 ? /already/.test(all.t) : new RegExp('^Saved ' + (all.want - 1) + ' plays? to .* 1 already in it\\.$').test(all.t)), 'Save all saves the rest, each once: ' + all.t);
+    await p2.close();
+  }
+  await page.click('#drvNext');
+  ok(await page.isVisible('#drvIntro') && await page.evaluate(() => !window.FAW_DRIVE.drive().started && !window.FAW_DRIVE.drive().over), 'the card\'s button lines up the next drive');
+  await page.click('.logo');
+  ok(await page.evaluate(() => !window.FAW_DRIVE.active()) && !(await page.isVisible('#drvCard')), 'Home leaves the drill');
   /* Home leads with Go For It (the owner, 2026-11-16): its card starts or resumes a run */
   await page.click('.logo');
   const hg = await page.evaluate(() => ({ first: document.querySelector('#vHome .modes .mode').id, t: document.getElementById('hGoT').textContent }));
@@ -494,6 +660,12 @@ async function run(name, viewport, scale) {
   /* ---------- Learn ---------- */
   await tab('learn');
   await page.selectOption('#lBook', 'concepts');
+  /* QA, 2026-12-10: Learn read a route's first point, so the Y's seam in Four Verts was "a go route" that
+     broke "at 4 yards". A route from the library is its own type, a vertical one said to its depth */
+  await page.click('#lTree button[data-key="c:Four Verts"]');
+  await page.selectOption('#lWho', 'TE');
+  const lj = (await page.textContent('#lQuiz')).replace(/\s+/g, ' ');
+  ok(/Run a seam route/.test(lj) && /Take it to 18 yards\./.test(lj) && !/Break at/.test(lj), 'Learn: the Y in Four Verts runs a seam, to 18 yards');
   await page.click('#lTree button[data-key="c:Snag"]');
   await page.selectOption('#lWho', 'TE');
   ok(/Snag/.test(await page.textContent('#lTitle')) && await page.isVisible('#lQuiz .q h4'), 'Learn: the play and your job');
@@ -552,6 +724,7 @@ async function run(name, viewport, scale) {
   const kept = sent.map(b => cleanBatch(b));
   ok(sent.length > 0 && kept.every(k => k) && kept.reduce((a, k) => a + k.rows.length, 0) === evs.length && kept.every((k, i) => k.rows.every((r, j) => JSON.stringify(r.props) === JSON.stringify(sent[i].ev[j].p))),
     'every launch event the page sends is one the collector keeps, props and all: ' + [...names].join(', '));
+  ok(['drive_start', 'drive_end'].every(n => names.has(n)) && evs.some(e => e.n === 'snap' && e.p.mode === 'drive'), 'the drill\'s drives and snaps are counted');
   ok(['open', 'snap', 'run_start', 'run_end', 'coach_open'].every(n => names.has(n)) && evs.some(e => e.n === 'snap' && ['run', 'quick', 'shot'].includes(e.p.card)), 'opens, snaps (with the card), runs and the coach are all counted');
   ok(errs.length === 0, 'no console errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await ctx.close();
@@ -569,6 +742,110 @@ async function run(name, viewport, scale) {
   ok(await page.evaluate(() => window.RTG_SAVE.signedIn() === false), 'signed out, the cloud saves have no token');
   ok(await page.evaluate(() => { window.RTG_AUTH.token = () => 'arcade-token'; return window.RTG_SAVE.signedIn(); }), 'signed in through RTG_AUTH, the cloud saves have the token');
   await ctx.close();
+}
+
+/* HEAD TO HEAD (the owner, 2026-12-10: "build it as shown"): a shootout from the 10
+   between two phones, by link. One context calls a defense and sends it; a second
+   context (the friend's phone) opens it, never sees the call before the snap, tests
+   it, picks a card and snaps; the reply comes back, roles flip, round by round to a
+   winner. Both phones replay the same board from the links alone. */
+{
+  console.log('\nhead to head');
+  const phone = async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+    await ctx.addInitScript(() => { window.__fawEvents = true; });
+    await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
+    const page = await ctx.newPage(); const errs = [];
+    page.on('pageerror', e => errs.push('pageerror: ' + e.message));
+    page.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|ERR_BLOCKED|net::/.test(m.text())) errs.push(m.text()); });
+    await page.route(/cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com/, r => r.abort());
+    return { ctx, page, errs };
+  };
+  const A = await phone(), B = await phone(), sentH = [];
+  /* the events a page queued, kept before it navigates away */
+  const grab = async x => { sentH.push(...await x.page.evaluate(() => { if (!window.FAW_EVENTS) return []; window.FAW_EVENTS.flush(); const s = window.__fawSent || []; window.__fawSent = []; return s; })); };
+  const go = async (x, url) => { if (x.page.url().startsWith('http')) await grab(x); await x.page.goto(url); };
+  const st = p => p.evaluate(() => { const c = document.getElementById('h2Card'); return { stage: window.FAW_H2HV.stage(), drawing: window.FAW_H2HV.drawing(), card: !!c && !c.hidden, watch: !document.getElementById('watch').hidden, over: !!(window.FAW_H2HV.state() || {}).over }; });
+  const untilCard = async p => { for (let i = 0; i < 300; i++) { if ((await st(p)).card) return true; if (await p.isVisible('#bSkip')) await p.click('#bSkip').catch(() => {}); await p.waitForTimeout(100); } return false; };
+  await go(A, BASE + '/4th-and-what/');
+  await A.page.waitForFunction(() => !!window.FAW_H2HV && !!window.FAW_STUDIO);
+  ok(await A.page.isVisible('#hH2h'), 'Home has the Head to Head card');
+  await A.page.click('#hH2h');
+  await A.page.click('#h2Start');
+  ok(await A.page.isVisible('#h2Name'), 'a name is asked once, before the first shootout');
+  await A.page.fill('#h2Name', 'Sam'); await A.page.click('#h2NameGo');
+  ok(await A.page.isVisible('#h2Send') && (await A.page.$$('.h2call')).length === 8 && await A.page.isDisabled('#h2Send'), 'the call: seven calls and Surprise me, Send waits for a pick');
+  await A.page.click('.h2call[data-call="cover1"]'); await A.page.click('.h2look[data-shell="disguise"]');
+  await A.page.click('#h2Send');
+  const first = await A.page.evaluate(() => window.FAW_H2HV.link());
+  ok(/\?h2h=[A-Za-z0-9_-]+$/.test(first) && first.length < 120 && !/cover/i.test(first), 'Send makes a short link with the call masked: ' + first.split('?')[1]);
+  ok(await A.page.evaluate(async (l) => (await navigator.clipboard.readText()).indexOf(l) >= 0, first), 'without a share sheet the link is copied');
+  /* the friend's phone */
+  await go(B, first);
+  await B.page.waitForSelector('#h2Name');
+  await B.page.fill('#h2Name', 'Kai'); await B.page.click('#h2NameGo');
+  await B.page.waitForFunction(() => window.FAW_H2HV.drawing());
+  const leak = await B.page.evaluate(() => {
+    const c = window.FAW_H2HV.state().next.against, t = window.FAW_H2H.callText(c.call);
+    const mine = ['vH2h', 'h2Draw', 'h2DrawBug', 'watch'].map(id => document.getElementById(id)).map(e => e ? e.innerHTML : '').join(' ');
+    return { call: c.call, text: document.body.innerText.indexOf(t) >= 0, dom: mine.indexOf(c.call) >= 0 || mine.indexOf(t) >= 0, url: location.search, read: document.getElementById('h2dRead').textContent, sc: window.FAW_APP.SC.ballOn + '/' + window.FAW_APP.SC.distance };
+  });
+  ok(leak.call === 'cover1' && !leak.text && !leak.dom && leak.url === '' && /deep · \d+ in the box/i.test(leak.read) && leak.sc === '10/10',
+    'the friend draws from the 10 against the look, never the call (not in the text, not in the DOM, not in the url): ' + leak.read);
+  await B.page.click('#h2Cards'); await B.page.click('#h2Hand .h2deal >> nth=2');
+  await B.page.click('#h2Test');
+  await B.page.waitForSelector('#h2TestOut .h2bar');
+  ok((await B.page.$$('#h2TestOut .h2bar')).length === 7, 'Test it first tests every call, never the hidden one alone');
+  await B.page.click('#h2Snap');
+  ok(await untilCard(B.page), 'the snap plays, then the card');
+  const bc = await B.page.evaluate(() => ({ reveal: document.querySelector('#h2Card .h2reveal').textContent, rows: document.querySelectorAll('#h2Card .h2board .c').length }));
+  ok(/Sam's call/.test(bc.reveal) && /Cover 1 · man, 4 rush · disguised/i.test(bc.reveal) && bc.rows === 2, 'after the snap the call is shown: ' + bc.reveal);
+  /* then the rest of the shootout, turn by turn, until someone wins */
+  const calls = ['cover2b', 'cover0', 'cover3', 'cover1b', 'cover2', 'cover3b', 'cover1'];
+  let ci = 0, di = 0;
+  async function turn(p) {
+    for (let step = 0; step < 14; step++) {
+      await p.waitForTimeout(150);
+      let x = await st(p);
+      if (x.watch && !x.card) { await untilCard(p); x = await st(p); }
+      if (x.card) {
+        if (x.over) return null;
+        await p.click('#h2Card #h2Next'); await p.waitForTimeout(150);
+        if ((await st(p)).stage === 'wait') return p.evaluate(() => window.FAW_H2HV.link());
+        continue;
+      }
+      if (x.drawing) { await p.click('#h2Cards'); await p.click('#h2Hand .h2deal >> nth=' + (di++ % 3)); await p.click('#h2Snap'); continue; }
+      if (x.stage === 'pick') { await p.click('.h2call[data-call="' + calls[ci++ % 7] + '"]'); await p.click('#h2Send'); return p.evaluate(() => window.FAW_H2HV.link()); }
+      if (x.stage === 'wait') return p.evaluate(() => window.FAW_H2HV.link());
+      if (x.stage === 'card' && x.over) return null;
+    }
+    return 'stuck';
+  }
+  let link = await turn(B.page), who = A, turns = 0;
+  const sizes = [];
+  while (link && link !== 'stuck' && turns < 40) { sizes.push(link.length); await go(who, link); await who.page.waitForTimeout(200); link = await turn(who.page); who = who === A ? B : A; turns++; }
+  ok(link === null, 'the shootout runs to a winner over ' + turns + ' more links (' + sizes.join(', ') + ' chars)');
+  /* the last mover sends the final; the other phone opens it and lands on the winner card */
+  const last = who === A ? B : A;
+  const fin = await last.page.evaluate(() => window.FAW_H2HV.link());
+  await go(who, fin); await untilCard(who.page);
+  const ends = await Promise.all([A, B].map(x => x.page.evaluate(() => { const s = window.FAW_H2HV.state(), m = window.FAW_H2HV.current();
+    return { me: m.me, winner: s.winner, out: JSON.stringify(s.rounds.map(r => r.out)), rematch: !!document.querySelector('#h2Card #h2Rematch'), films: !!document.querySelector('#h2Card #h2Watch'), share: !!document.querySelector('#h2Card #h2ShareCard') }; })));
+  ok(ends[0].winner && ends[0].winner === ends[1].winner && ends[0].out === ends[1].out && ends[0].me === 'A' && ends[1].me === 'B',
+    'both phones replay the same board and the same winner: ' + ends[0].winner + ' ' + ends[0].out);
+  ok(ends.every(e => e.rematch && e.films && e.share), 'the winner card: Rematch, Watch both films, Share the card');
+  /* a link edited to claim the other result changes nothing: the board is the engine's */
+  const lied = await who.page.evaluate(() => { const H = window.FAW_H2H, m = H.decode(window.FAW_H2HV.link()); m.claims = m.claims.map(c => !c); return JSON.stringify(H.replay(H.decode(H.encode(m))).rounds.map(r => r.out)); });
+  ok(lied === ends[0].out, 'a link that lies about a result is replayed to the truth');
+  /* a reload resumes: the shootout is kept on the device */
+  await go(who, BASE + '/4th-and-what/#h2h'); await who.page.waitForTimeout(300);
+  ok(await who.page.evaluate(() => !!window.FAW_H2HV.current() && window.FAW_H2HV.state().over), 'a reload keeps the shootout on the device');
+  await grab(A); await grab(B);
+  const evH = sentH.flatMap(b => b.ev), keptH = sentH.map(b => cleanBatch(b));
+  ok(evH.some(e => e.n === 'hth_send') && evH.some(e => e.n === 'hth_open') && keptH.every((k, i) => k && k.rows.length === sentH[i].ev.length && k.rows.every((r, j) => JSON.stringify(r.props) === JSON.stringify(sentH[i].ev[j].p))),
+    'the sends and the opens are counted, and the collector keeps them whole');
+  ok(A.errs.length === 0 && B.errs.length === 0, 'no console errors on either phone' + (A.errs.concat(B.errs).length ? ': ' + A.errs.concat(B.errs).join(' | ') : ''));
+  await A.ctx.close(); await B.ctx.close();
 }
 
 await run('phone', { width: 390, height: 844 }, 3);

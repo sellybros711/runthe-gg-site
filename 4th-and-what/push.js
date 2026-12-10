@@ -9,7 +9,8 @@
  * the look, the cadence and their surge; getOff() grades the jump; drive()
  * moves the pile one tick from the taps the page counted. The page (pushview.js)
  * only feeds it time and taps and draws what it says. No clock, no DOM, no
- * Math.random here.
+ * Math.random here. Today's push (dailySeed) and the share line are here too,
+ * pure: the page hands them the day.
  *
  * Plain script: window.FAW_PUSH, module.exports in node.
  */
@@ -118,7 +119,21 @@
     return a.join(' ');
   }
 
-  var API = { CFG: CFG, FRONTS: FRONTS, LINEUP: LINEUP, snap: snap, getOff: getOff, surge: surge, pile: pile, drive: drive, shortText: shortText, why: why, right: right };
+  /* Today's push (v2, 2026-12-10): push k of the day's first streak is seeded
+     from the Eastern day ('YYYY-MM-DD', daily.js dayOf) and k, the same for
+     everybody, the way Go For It's today's run is (goforit.js dailySeed). */
+  function dailySeed(day, k) { return RNG.hashStr('faw-push-daily-' + day + '-' + k) >>> 0; }
+
+  /* the share line: the day (or Practice) and the streak, never the looks */
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function dayText(d) { var p = String(d).split('-'); return MON[+p[1] - 1] + ' ' + (+p[2]); }
+  function rowText(n) { return n === 0 ? 'No stops' : n === 1 ? '1 stop' : n + ' stops in a row'; }
+  function shareText(o) {
+    return 'Stop the Push · ' + (o.daily ? dayText(o.day) : 'Practice') + ' · ' + rowText(o.row) + '\n' + (o.url || 'https://runthe.gg/4th-and-what');
+  }
+
+  var API = { CFG: CFG, FRONTS: FRONTS, LINEUP: LINEUP, snap: snap, getOff: getOff, surge: surge, pile: pile, drive: drive, shortText: shortText, why: why, right: right,
+    dailySeed: dailySeed, dayText: dayText, rowText: rowText, shareText: shareText };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.FAW_PUSH = API;
 })(typeof window !== 'undefined' ? window : this);
