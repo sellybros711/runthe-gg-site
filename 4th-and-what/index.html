@@ -58,7 +58,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Barlow+Condensed:ital,wght@0,700;0,800;1,800;1,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=37">
+<link rel="stylesheet" href="style.css?v=40">
 </head>
 <body>
 <header class="topbar">
@@ -117,6 +117,12 @@ document.documentElement.setAttribute('data-theme', 'dark');
           </svg>
         </span>
         <span class="mfoot"><span class="mtext"><b id="hGoT">Go For It</b><span id="hGoSub">Convert 4th down after 4th down. How far can you go?</span></span><span class="mgo" aria-hidden="true">&#9654;</span></span>
+      </button>
+      <!-- STOP THE PUSH (the owner, 2026-12-05: "build it as shown"): you are the defense against
+           the push. Opens its own full screen stage (pushview.js) -->
+      <button type="button" class="mode push" id="hPush" aria-label="Stop the Push. You're the defense. They push. You stop it.">
+        <span class="mboard" aria-hidden="true"><svg viewBox="0 0 110 74" preserveAspectRatio="xMidYMid meet"><path d="M4 37 H106" stroke="#3d9bff" stroke-width="2"/><g fill="#f4f6fa"><circle cx="17" cy="26" r="5"/><circle cx="33" cy="25" r="5"/><circle cx="49" cy="24" r="5"/><circle cx="61" cy="24" r="5"/><circle cx="77" cy="25" r="5"/><circle cx="93" cy="26" r="5"/></g><g fill="#ef4b3f"><circle cx="31" cy="48" r="5"/><circle cx="43" cy="47" r="5"/><circle cx="55" cy="46" r="5"/><circle cx="67" cy="47" r="5"/><circle cx="79" cy="48" r="5"/><circle cx="55" cy="58" r="4.5"/><circle cx="49" cy="68" r="4.5"/><circle cx="61" cy="68" r="4.5"/></g><path d="M55 20 V8 M50 13 L55 7 L60 13" stroke="#ffd36b" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="rotate(180 55 14)"/></svg></span>
+        <span class="mfoot"><span class="mtext"><b>Stop the Push</b><span>You're the defense. They push. You stop it.</span></span></span>
       </button>
       <button type="button" class="mode play" data-go="play" aria-label="Draw a play. Draw any play you want, from any distance you want, and see if you can convert.">
         <span class="mboard" aria-hidden="true"><svg viewBox="0 0 110 74" preserveAspectRatio="xMidYMid meet"><g stroke="#ffe36b" stroke-width="3" fill="none" stroke-linecap="round"><path d="M20 62 C24 40 30 30 46 26"/><path d="M60 62 L60 30 L84 20"/></g><path d="M80 52 l14 -14 4 4 -14 14 -6 2z" fill="#f4f1e6"/></svg></span>
@@ -538,6 +544,12 @@ document.documentElement.setAttribute('data-theme', 'dark');
     <div class="bug" id="bug" hidden aria-hidden="true"><b id="bugDown"></b><span id="bugCall"></span></div>
     <button type="button" class="coachbtn" id="bCoach" hidden aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4" cy="18" r="2"/><path d="M20 6l-4 .5 3 3z"/></svg>Coach view</button>
     <div class="coachread" id="coachRead" hidden aria-live="polite"></div>
+    <div class="filmbar" id="filmBar" hidden>
+      <button type="button" class="fplay" id="fPlay" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M7 5l12 7-12 7z"/><path class="i-pause" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
+      <input type="range" id="fTime" min="0" max="1000" value="0" aria-label="Time in the play">
+      <select id="fSpeed" aria-label="Speed"><option value="1">1x</option><option value="0.5" selected>0.5x</option><option value="0.25">0.25x</option></select>
+      <button type="button" class="link" id="fBreak">Breakdown</button>
+    </div>
     <div class="press" id="press" aria-hidden="true"><i id="pressFill"></i><span>Pocket</span></div>
     <div class="cap" id="cap" aria-live="polite"></div>
     <div class="measure" id="measure" hidden aria-hidden="true"><i></i><span>Measurement</span><i></i></div>
@@ -550,6 +562,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
       <p class="rline" id="rLine"></p>
       <p class="rwhy" id="rWhy"></p>
       <p class="rread" id="rRead"></p>
+      <div class="ropts" id="rOpts" hidden></div>
       <p class="rmoment" id="rMoment" hidden></p>
       <div class="rsnaps" id="rSnaps" hidden></div>
       <div class="rdaily" id="rDaily" hidden>
@@ -594,9 +607,50 @@ document.documentElement.setAttribute('data-theme', 'dark');
         <button type="button" class="btn" id="rCardBtn">Save card</button>
         <button type="button" class="btn" id="rShare">Share</button>
       </div>
-      <button type="button" class="link" id="rBreak">See the breakdown</button>
+      <button type="button" class="link" id="rBreak">Watch the film</button>
       <p class="toast" id="rToast" hidden></p>
     </div>
+  </div>
+</div>
+
+<!-- STOP THE PUSH: the full screen stage (pushview.js). The mockup the owner approved, 2026-12-05 -->
+<div class="stp" id="push" hidden data-beat="1">
+  <canvas id="pC" aria-label="The push, from above your defense"></canvas>
+  <canvas id="p2" hidden aria-label="The push, from above your defense"></canvas>
+  <div class="ptop"><span class="pushlogo"><span class="g">4TH</span><span class="t">&amp;</span>WHAT</span><span class="ppill">Stop the Push</span><button type="button" class="px" id="pX" aria-label="Close">&times;</button></div>
+  <div class="pbug"><b id="pSit"></b><span>Stops in a row<br><b class="pstreak" id="pRow">0</b></span></div>
+  <div class="pstamp" id="pStamp" hidden><b id="pStampT"></b><span id="pStampS"></span></div>
+  <div class="pbeat" id="pB1">
+    <div class="pstep">1 of 3 · Set your front</div><h2>They're pushing.</h2>
+    <p class="psub" id="pTell"></p>
+    <div class="pfronts" id="pChips">
+      <button type="button" class="pfront" data-front="gap"><svg viewBox="0 0 46 34" aria-hidden="true"><g fill="#c9d2dc"><circle cx="9" cy="9" r="4"/><circle cx="23" cy="9" r="4"/><circle cx="37" cy="9" r="4"/></g><path d="M16 30 L16 15 M30 30 L30 15" stroke="#ff5a4a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M12 18 L16 13 L20 18 M26 18 L30 13 L34 18" stroke="#ff5a4a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Shoot the A-gaps</b><small>Beat the snap. Miss and they walk in.</small></button>
+      <button type="button" class="pfront" data-front="low"><svg viewBox="0 0 46 34" aria-hidden="true"><g fill="#c9d2dc"><circle cx="9" cy="9" r="4"/><circle cx="23" cy="9" r="4"/><circle cx="37" cy="9" r="4"/></g><path d="M4 26 H42" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M9 22 v-6 M23 22 v-6 M37 22 v-6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><b>Get low</b><small>Win the pads. Stall the pile.</small></button>
+      <button type="button" class="pfront" data-front="top"><svg viewBox="0 0 46 34" aria-hidden="true"><g fill="#c9d2dc"><circle cx="9" cy="24" r="4"/><circle cx="23" cy="24" r="4"/><circle cx="37" cy="24" r="4"/></g><path d="M8 30 Q23 -8 38 30" stroke="#ff5a4a" stroke-width="3" fill="none" stroke-linecap="round"/></svg><b>Over the top</b><small>Meet the QB in the air.</small></button>
+    </div>
+    <button type="button" class="pgo" id="pLine">Line up</button>
+  </div>
+  <div class="pbeat" id="pB2" hidden>
+    <div class="pstep">2 of 3 · Time the snap</div><h2>Watch the ball.</h2>
+    <p class="psub">He'll try to draw you off. Go on the snap, not the voice.</p>
+    <div class="pcad" id="pCad" aria-live="polite"></div>
+    <div class="pmeter"><div class="early" id="pEarly" hidden></div><div class="zone" id="pZone" hidden></div><div class="needle" id="pNeedle"></div>
+      <span class="lab" style="left:10px;color:#ff8a80">Offside</span><span class="lab" style="right:10px;color:#9fb2c8">Late</span></div>
+    <button type="button" class="ptap" id="pGoBtn">Go!</button>
+  </div>
+  <div class="pbeat" id="pB3" hidden>
+    <div class="pstep">3 of 3 · Hold the line</div><h2>Drive them back.</h2>
+    <p class="psub">Tap fast. Every tap is your front's push. Theirs is the surge.</p>
+    <div class="prow2 cap"><span>Your goal</span><span>The sticks</span></div>
+    <div class="ptug"><div class="mark" id="pMark"></div><div class="ball" id="pTugBall"></div><span class="end" style="left:10px">Defense</span><span class="end" style="right:10px">Them</span></div>
+    <div class="prow2"><span id="pHave"></span><span id="pLeft"></span></div>
+    <button type="button" class="ptap" id="pDrive">Drive!</button>
+  </div>
+  <div class="pbeat" id="pB4" hidden>
+    <div class="presult"><div class="pstep">Stop the Push</div>
+      <div class="pboard"><div><small>Stops in a row</small><b id="pR1"></b></div><div><small>Best</small><b id="pR2"></b></div><div><small>Get off</small><b id="pR3"></b></div></div>
+      <p class="pwhy" id="pWhy"></p>
+      <button type="button" class="pgo" id="pNext">Next push</button></div>
   </div>
 </div>
 
@@ -610,7 +664,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
 <dialog class="dlg" id="guide">
   <h2>How it works</h2>
   <ol>
-    <li><b>Studio.</b> Pick a formation or a concept. Give each player a route from the list, or draw one. Route and Block draw his job. With Run, drag from the man who gets the ball: that drag is his path. Read sets the 1st, 2nd and 3rd read. Motion sends a man before the snap. Move lines a player up. Nothing else moves him.</li>
+    <li><b>Studio.</b> Pick a formation or a concept. Give each player a route from the list, or draw one. Route and Block draw his job. With Run, drag from the man who gets the ball: that drag is his path. Read sets the 1st, 2nd and 3rd read: the order the QB looks. Every route is an option. He throws to whoever is open. Motion sends a man before the snap. Move lines a player up. Nothing else moves him.</li>
     <li><b>Play.</b> Set the down, the distance and the spot. Pick the defense, or let it pick. Run Play. Your players run exactly what you drew.</li>
     <li><b>Test vs Defense.</b> Every defense, many snaps each, and the rate for each one.</li>
     <li><b>Playbooks.</b> Save plays to a book on your Run The Games account. Name them in your own words.</li>
@@ -624,10 +678,11 @@ document.documentElement.setAttribute('data-theme', 'dark');
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script src="/assets/cloudsave.js?v=4"></script>
-<script src="config.js?v=13"></script>
+<script src="config.js?v=16"></script>
 <script src="formations.js?v=1"></script>
 <script src="rng.js?v=1"></script>
-<script src="engine.js?v=15"></script>
+<script src="push.js?v=1"></script>
+<script src="engine.js?v=18"></script>
 <script src="names.js?v=4"></script>
 <script src="routes.js?v=4"></script>
 <script src="book.js?v=4"></script>
@@ -641,20 +696,21 @@ document.documentElement.setAttribute('data-theme', 'dark');
 <script src="share.js?v=2"></script>
 <script src="feel.js?v=4"></script>
 <script src="play.js?v=5"></script>
-<script type="module" src="live3d.js?v=6"></script>
-<script src="app.js?v=15"></script>
+<script type="module" src="live3d.js?v=9"></script>
+<script src="app.js?v=16"></script>
 <script src="home.js?v=5"></script>
-<script src="studio.js?v=7"></script>
-<script src="game.js?v=7"></script>
-<script src="clip.js?v=2"></script>
-<script src="flow.js?v=20"></script>
+<script src="studio.js?v=8"></script>
+<script src="game.js?v=8"></script>
+<script src="clip.js?v=3"></script>
+<script src="flow.js?v=22"></script>
 <script src="daily.js?v=10"></script>
 <script src="trivia.js?v=7"></script>
-<script src="calls.js?v=12"></script>
+<script src="calls.js?v=14"></script>
 <script src="goforit.js?v=9"></script>
+<script src="pushview.js?v=1"></script>
 <script src="profile.js?v=2"></script>
 <script src="library.js?v=3"></script>
-<script src="learn.js?v=2"></script>
+<script src="learn.js?v=3"></script>
 <script src="testview.js?v=2"></script>
 <script src="printview.js?v=1"></script>
 <!-- The ads (Ads Agent, 2026-10-30): ready, and inert until the launch commit adds the ad tag. -->

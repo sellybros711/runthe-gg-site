@@ -105,6 +105,9 @@ window.GA_ID='G-L29P5MRWKE';
 <!-- Google AdSense, same publisher as the rest of the site. Units are manual and sit near the
      foot of the body; Auto Ads stays off in the dashboard, which is what keeps an ad from being
      injected into the middle of a game screen. -->
+<script src="/assets/rtg-privacy.js?v=2"></script>
+<!-- The CFP Bracket Challenge pop-up: once per IP address across every game (the owner, 2026-12-09). Does nothing once brackets lock. -->
+<script defer src="/assets/rtg-promo.js?v=2" data-game="football"></script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5952069078178257" crossorigin="anonymous"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -8479,6 +8482,10 @@ affiliated with or endorsed by the NFL, the NFLPA or any club.
         <span class="next-dot"></span>
         <button class="btn-text next-foot" id="b-again">Back to start</button>
       </div>
+      <!-- TODAY'S PUZZLE (the owner's call, 2026-12-03): one card to an arcade free game, the last
+           thing in this panel so no button above it moves. Drawn by /arcade/todaycard.js from this
+           page's own tokens; part of the screen, nothing opens by itself. -->
+      <div data-arcade-today data-game="career" data-from="football-result"></div>
     </div>
 
     <!-- 4. EVERYTHING ELSE, IN TABS.
@@ -12563,8 +12570,16 @@ function fantasyWeekEnsure(){
    week locks and before the first kickoff. The rule lives in /assets/fantasy-promo.js
    because the college game asks it too. `show` is this door's own question, so a reader
    who is not shown the mode is never sold it. */
+/* WHAT A FANTASY WEEK IS CALLED: weeks 19 to 22 are the playoff rounds and 100 is the whole
+   playoffs (football/build/playoffs.mjs). A declaration, so it is there before anything
+   below asks. */
+function fanWeekName(w){
+  return ({19:'Wild Card round',20:'Divisional round',21:'Conference round',22:'Super Bowl round',
+    100:'The whole playoffs'})[Number(w)]||('Week '+w);
+}
 if(window.RTG_FANPROMO) RTG_FANPROMO.init({ league:'nfl', nowUrl:'/football/data/fantasy_now.json',
-  href:'/football/fantasy/?from=lockday', entryPrefix:'ps_fantasy_', auth:()=>authState, show:()=>fantasyShow() });
+  href:'/football/fantasy/?from=lockday', entryPrefix:'ps_fantasy_', auth:()=>authState, show:()=>fantasyShow(),
+  label:(w)=>fanWeekName(w&&w.week) });
 
 /* THE SAME PADLOCK THE modes sheet DRAWS, written out again rather than shared, because
    MC_LOCK is a const inside the sheet's own painter and hoisting it to module scope to
@@ -12599,7 +12614,7 @@ function fantasyLockLine(){
   const h=Math.floor(ms/3600000), d=Math.floor(h/24);
   const left=d>=1?d+'d '+(h%24)+'h':h>=1?h+'h '+Math.floor(ms%3600000/60000)+'m'
     :Math.max(1,Math.floor(ms/60000))+'m';
-  return 'Week '+fanWeek.week+' &middot; locks in '+left;
+  return fanWeekName(fanWeek.week)+' &middot; locks in '+left;
 }
 
 /* THE FANTASY CHALLENGE, OFFERED AFTER A RUN (the owner's call, 2026-11-05): "promote the
@@ -12642,13 +12657,21 @@ function fantasyPromoPaint(){
         &&(await A.fantasyMyEntry(n.season,n.week))===true) return;
       if(!$('s-over').classList.contains('on')||!(lock>Date.now())) return;
       const guest=!canPlayFantasy();
+      /* THE PLAYOFFS: a round, and on Wild Card week the whole playoffs beside it, which
+         locks at the same kickoff. */
+      const round=n.week>=19&&n.week<=22;
+      const two=round&&(n.also||[]).indexOf(100)>=0&&n.week===19;
+      const pitch=two?'Two playoff contests. A new six every round, and one six for the whole playoffs. Free to play.'
+        :round?'Draft six for this round\'s playoff games. Pick a captain. Free to play.'
+        :'Draft six real players for this week\'s NFL games. One lineup. Free to play.';
       el.innerHTML='<div class="fpm-top">'+
-        '<span class="fpm-name">Fantasy Challenge</span><span class="fpm-wk">Week '+n.week+'</span></div>'+
-        '<p>Draft six real players for this week\'s NFL games. One lineup. Free to play.</p>'+
+        '<span class="fpm-name">Fantasy Challenge</span><span class="fpm-wk">'+fanWeekName(n.week)+'</span></div>'+
+        '<p>'+pitch+'</p>'+
         /* The prize in the words the mode and the lock day sheet use. The server grants it
-           (120_fantasy_pro_pass.sql), so a change there is a change here too. */
-        '<div class="fpm-prize"><span class="fpm-pro">PRO</span><b>Top score this week wins 30 days of Pro.</b></div>'+
-        '<div class="fpm-lock">Entries lock '+fpromoLock(lock)+'.</div>'+
+           (120_fantasy_pro_pass.sql, and 195 for the whole playoffs), so a change there is a change here too. */
+        '<div class="fpm-prize"><span class="fpm-pro">PRO</span><b>Top score this '+(round?'round':'week')+' wins 30 days of Pro.'
+          +(two?' The whole playoffs winner gets a year of Run The Bundle.':'')+'</b></div>'+
+        '<div class="fpm-lock">'+(two?'Both lock ':'Entries lock ')+fpromoLock(lock)+'.</div>'+
         '<a class="fpm-go" id="b-fanpromo" href="/football/fantasy/?from=results">'+(guest?'Sign in and draft':'Draft my lineup')+'</a>'+
         '<button class="fpm-later" type="button" id="b-fanpromo-x">Not this week</button>';
       ga('fantasy_promo_shown',{week:n.week});
@@ -29501,5 +29524,6 @@ boot();
     }catch(e){}
   })();
 </script>
+<script src="/arcade/todaycard.js?v=1" defer></script>
 </body>
 </html>

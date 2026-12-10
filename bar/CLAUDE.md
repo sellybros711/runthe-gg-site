@@ -1,0 +1,255 @@
+# Run The Pub: the rules a change must keep
+
+The why behind each rule is in the knowledge base, `games/bar/` (start at `bar-overview.md`).
+The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the game is built.
+
+- **Unlisted until launch** (the owner, 2026-11-30). No link, nav entry, home page tile, sitemap entry,
+  `games.json` entry or newsletter listing, and the page stays noindexed with no ad tag.
+  `node bar/check-posture.mjs`. Launching is one deliberate commit that flips `INDEXED` and `LINKED`
+  in that file. The owner launches it, never the agent.
+- **The sim is pure and deterministic.** `sim.js` and `rng.js` read no clock, no DOM and no
+  `Math.random`, and decide with `+ - * /` and `sqrt` only. `replay()` must give the same night from
+  the same bar and command log. A later phase has the server trust saves that way.
+- **Every number is in `config.js`.** A number a player reads is interpolated from it. Bump
+  `CONFIG.version` when one changes.
+- **Nobody drives home drunk.** There is no outcome where a patron who needs a ride leaves without
+  one: they wait at the door, and the night does not close until a cab comes. A test holds it.
+- **Being a good bartender wins.** Water, a cab and cutting off a sloppy patron earn stars; serving
+  one costs stars. Drunkenness is played warm and funny, never cruel. Trouble is slapstick: kicking a
+  troublemaker out or Security is the safe play; a fight can cost you (a lawsuit, a pushover name), and a
+  kicked-out drunk still leaves in a cab.
+- **Signed in, the server owns the bar** (the owner, 2026-12-01: "start on the server saves"). A night is
+  filed as its command log; `functions/_bar/api.js` plays it again with `bar/sim.js` and keeps its own bar.
+  The page's numbers are never trusted. Server code lives in `functions/_bar/` and `functions/api/bar/`,
+  tables start with `bar_` (`supabase/193_bar.sql`), and SQL goes to the owner in chat before its PR merges.
+- **A played night is never dropped** (the hub, 2026-12-01, after another game lost a day). Every command
+  the page or the bot sends must be one the server's replay knows (`bar/test/server.test.mjs` holds it), a
+  night is never refused for a version, and a refused night stays on the device and is sent again.
+- **Every upgrade is seen.** A bought upgrade, piece, style or expansion is a thing in the room, and a
+  new one rises in with dust.
+- **The room is the bar's layout.** `buildMap(layout)` makes the room; decorating and expanding are sim
+  commands after hours (`expand`, `style`, `place`, `hang`, `move`, `remove`, `rename`, `hire`), so a
+  replay builds the same room. A layout change must keep an older saved bar loading (`upgradeBar`).
+- **The pub you start with is the starter size, and the floor grows** (the owner, 2026-12-08: "we keep what we have as the
+  starter size, and you can expand your grid"). The floor is 8 m across to start and each wall knocked out adds 4 (`expand`:
+  `wide`, then `wide2`). The patio sits past the east wall and moves out with it, with what stands on it. A big room is
+  not shrunk to fit the screen: the camera follows you through it (`MIN_PX` in `render.js`). Each new bay gets its lamps.
+- **The rendered look** (the owner, 2026-12-02: "I want our game to have the same rendered 3d look to it", of
+  the 3D pour mark). Everything shiny reflects the one studio in `bar/look.js`, the light the mark was rendered
+  in: chrome taps with lacquered handles, a lacquered bar top, glass bottles and pints. Keep new pieces in it.
+- **The pour is up close** (the owner, 2026-11-30): at a tap or the speed rail the camera drops to the
+  glass from the bartender's eyes. No pop-up glass at the bottom.
+  No hands or arms in it (the owner, 2026-12-03: "I don't want these type of hands to be in the game", and "minimize
+  the amount of arms and hands in this view as much as we can"). The pint stands on the drip tray under the spout,
+  the tap handle pulls itself, the bottle tips itself. The tray shows real
+  glasses: a pint with its head, a shot, a tall glass with ice, the empties, a basket of food.
+- **The people are smooth, with pixel detail painted on, built in code** (the owner, 2026-12-07: "Let's try smooth
+  maybe that will look good", after the characters built from cubes on 2026-12-05). Everyone is built in
+  `people.js`: smooth rounded bodies, and small pixel-art textures painted in code for the face, hair and clothes
+  (eyes that blink, brows and a mouth that show what they are doing, collars, buttons, laces). Nothing a guest wears has a print (the owner, 2026-12-07: "I don't like the beer shirts
+  that the customers wear"). This style is settled (2026-12-07: "This style is settled upon"). A new look is
+  painted pixels, never a new shape, so customization stays cheap. Nothing is a box (the owner, 2026-12-05: "I don't
+  want them to have block heads. Or blocky bodies", "Round the limbs a bit more"). They keep a 3D rendered look and
+  feel (2026-12-05). Still true from before
+  (2026-12-03): "Every character in the game should be unique, and have the same head size". Friendly faces, never
+  a wide stare (2026-12-04: "a little scary"). The look sets the build, height, hair, skin, eyes and clothes. The
+  rig's joints make every pose. Nothing loads.
+  A guest gets visibly drunk (the owner, 2026-12-04: "I also want the characters to get visibly drunk"): each stage
+  adds flush, heavy lids, a lean, a hiccup, then bubbles over the head (`STAGE_DRUNK` in `render.js`, `opts.drunk`
+  in `people.js`). Warm and funny, never cruel.
+- **The room is painted in big pixels** (the owner, 2026-12-07: "Yes pixel", of the room next to the pixel people). The
+  floor, walls and signs are shrunk to big pixels in a short palette with hard edges (`canvasTex` in `room.js`), and
+  furniture gets pixel boards painted in the shader (`pixelSurface` in `look.js`). Light, shadow, chrome and glass stay
+  rendered. A new painted surface goes through `canvasTex`; a new piece of furniture uses a `pixelSurface` material.
+- **What a thing needs is shown and enforced** (the owner, 2026-12-01). An event, big night or hire with
+  a requirement lists it as a checklist, and the sim refuses it when one is missed. The bar's design
+  (tags on every piece) sets its vibe, and the vibe sets the crowd.
+- **One big game, told as a story** (the owner, 2026-12-01). Chapters open on cheers earned and nights
+  played, never on buying alone, and run on in seasons. The morning card is a sim command (`pick`), its
+  cards and effects live in `config.js` (`story`), and every choice shows what it does before you pick.
+- **What you pour decides what you are** (the owner, 2026-12-03: "the type of bar you are also depends on what
+  drinks you decide to sell. Which also impacts your crowd"). Every drink fits a line (`menu.lines`), each line
+  opens with its upgrade, drink tags feed the vibe, and each crowd orders by its `orders` weights. A wine list
+  draws the wine crowd, cocktails the cocktail crowd. Charcuterie waits on the kitchen and the wine fridge.
+  A new pub still reads as a dive. `bar/test/drinks.test.mjs` holds it.
+- **Pour it right, in a clean glass** (the owner, 2026-12-03: "drink recipes that you have to follow and the better
+  you follow them (ratio of ingredients) the more you get tipped", and "a certain amount of glasses in stock").
+  Mixed drinks and cocktails follow `recipe`, and the tip follows the score. Every pour takes a clean glass, the
+  empties go to the glass washer, and the goal line says when you are about to run out. The bottles on the bar
+  are real bottle shapes and show exactly your stock (the owner: "what is in stock should actually reflect what
+  you have in stock"). `bar/test/sim.test.mjs` holds it.
+- **You recruit your staff** (the owner, 2026-12-03: "you pay recruiters to go out and look for hires, and they come back
+  with a list of employees that have different strengths and weaknesses"). After hours you pay for an ad (`advertise`):
+  a better ad brings more and better applicants (`recruit.ads`). Each has their own ratings, fee and wage, and hiring one
+  (`hire` with their place in the list) pays the fee on top. Ratings change how the hire plays (`lean`), and an older
+  hire with no ratings is an average one. `bar/test/sim.test.mjs` holds it.
+- **After hours feels like an app** (the owner, 2026-12-03, of Game Dev Story's hire screen: "this is a good layout and
+  I like it", in "our own 3D rendered graphical style", and "anything else that isn't the actual gameplay ... so it
+  feels like a real app"). Hiring is one applicant card at a time with a 3D portrait (`#hire`). Pictures of people
+  and pieces come from `snap.js`, never a second copy of a model. Every price is a pill that shows its state.
+  The night's card, the morning card, the pad card and the menu are sheets in the same style (`.card.sheet`): a
+  grab handle, a small amber line over a big title, tiles and pills, the speaker's or your portrait.
+- **You buy glasses as you grow** (the owner, 2026-12-03: "buy more glasses to raise your capacity as you expand your
+  bar"). `glasses` buys a set of one kind while the shelves have room. Every room you expand into adds room. What
+  you bought stands on the shelf over the washer.
+- **The menu is part of the layout** (`layout.menu`, `layout.stocked`), changed by the `menu` command after
+  hours, so a replay pours the same drinks. Stations find their drink through the map, never by a fixed id.
+- **You take the order** (the owner, 2026-12-03: "you should have to take the person's order before seeing
+  what they want"). A guest ready to order waves (`waving(p)`); their drink shows only once you, or a hire who
+  works their seats, have been to them (`p.taken`). A regular having the same again orders the usual.
+- **You bus the seats** (the owner, 2026-12-03: "you have to clean up after the customers and bust the tables
+  until you hire more staff"). A guest who had something leaves empties (`S.mess`); nobody sits there until they
+  are cleared to the glass washer. A Barback clears everything; training (`train`) makes a hire quicker, and a trained
+  server or bartender also clears the seats they work.
+- **The home comes first** (the owner, 2026-12-03: "a home page for this game before the game"). The page opens
+  on the home: you in the bar, the counters, the pub's name on a sign, Play (Continue once a pub has a night
+  behind it), and round buttons for Look, Pubs, Learn and the account, each opening a panel over the scene. It
+  is one screen with no scrolling, in brass on walnut with a green Play (the owner, 2026-12-04: Pint Pop's
+  layout, "not how childish it looks", "Green play"). The night and the opening wait under it until Play. `?play` skips it
+  for checks. The How to play clips in `bar/howto/` are recorded from real play: no hands, no mock-ups. They
+  play only while on screen, and nothing on the home opens a guide.
+- **Three pubs an account** (the owner, 2026-12-03: "give each signed in user 3 save spaces"). `config.js`
+  `saves.slots`. Slot 1 keeps the old keys and 193's functions, so an older page still works; slots 2 and 3
+  use 194's `bar_slot_*` functions and `.s2`/`.s3` keys. A guest has one pub. Deleting a pub asks first.
+  Wardrobe and the pub's name can change on the home before the ice is in (`wear`, `rename`), and those
+  commands are kept (`store.addPre`) so the server's replay matches.
+  You see yourself while you pick (the owner, 2026-12-04: "you can't see your character when customizing"): on a
+  phone the Look panel takes the lower half and the camera frames you above it (`HOME_LOOK`). A part below the bar
+  top (build, top, legs, shoes, apron) is picked out on the open floor, head to toe (`HOME_FULL`).
+- **The room is seen from its corner, at 45 degrees** (the owner, 2026-12-09: "Can I see how this game would look if it
+  were at a 45 degree angle? Like an isometric drawing", then picked that view over the straight-on one). One camera for
+  every screen (`frameCam` in `render.js`): off the south-east corner, looking down at the bar through a long lens. The
+  front wall and the east wall face away and are not drawn. Do not bring back a second view for landscape. A room that
+  fits is shown whole; otherwise a metre of floor is never smaller than `MIN_PX` and the camera follows you. Decorate
+  steps round to the south-west corner so the east wall can be dressed (`front`). The opening's shots and the swoop into
+  a pour keep a normal lens. It looks down from 45 degrees (`ISO_PITCH`; the owner, 2026-12-09: "the camera feels a little too low to
+  the ground"). A landscape screen still gets its own HUD layout (the owner, 2026-12-07: "a full screen
+  desktop feel"). Every screen must work at 844x390 as well as 390x844 and 1440x900.
+- **The pub sits on a street, and the street is small** (the owner, 2026-12-09: "sitting on an actual street with people
+  walking and cars driving by and other establishments around you that you can pan and see around your bar ... the world
+  around the bar can change with the seasons", then "let's make sure the focus is on the bar and the scenery doesn't take
+  up too much"). `street.js` draws a thin ring: your sidewalk and a road along the front, shops next door, flats behind,
+  green across the road and past the east wall. It is scenery only: no state, no command, nothing the sim reads. Nothing
+  tall stands between the camera and the room. It gets the room's own treatment (the owner, 2026-12-09: "the scenery needs to have the exact same design treatment as the
+  bar"): walls in the pub's bricks through `canvasTex` (`paintWall`), everything else in `pixelSurface`. Its light is painted, not worked out (`night` in `street.js`): unlit pixel boards with
+  the night's fill and a warm pool under each lamp in the colour. A street lit by the room's own shading halved the frame
+  rate, because the ground fills the screen. Two real lamps light the people walking by. Keep street surfaces unlit.
+  The ground runs past what a drag can reach, so no void shows.
+  The season follows the night number (`seasonOf`, a season every `season.nights`) and only changes how it is dressed. A
+  drag looks `SEE_STREET` metres past the room and no further.
+- **One button a station, and you pick what to pour** (the owner, 2026-12-07: "Instead of each drink having a button, each
+  station should have a button, like taps, Fridge, cocktail ... so then the user has to select which drink to pour or
+  which ingredients to use", inspired by a pizzeria game where you build each order by hand). A station is a group of
+  lines (`menu.groups`). At the taps every beer on tap is a pick, and you pour until the tray is full or you step back.
+  At a recipe station you see every ingredient on hand (`wellOf`), pick each one, hold, then serve (`mix`): a wrong
+  ingredient costs the score. The tray grows with the bigger trays, up to 6 (`traySize`). Every drink, dish and
+  ingredient has its own picture in `icons.js` ("very clear and visually identifiable"): a new one gets a picture too.
+- **The HUD is pub fittings** (the owner, 2026-12-07: the top pills should be "much more on theme with the game and look a lot
+  less generic", "a little visual counter for glasses ... a little icon and then a number next to it for each one", and "I
+  don't like how the tray is currently visualized"). The top bar is walnut plaques on a brass rail: a pub clock with hands,
+  the take as a pint that fills to the goal, the stars on a brass medal. Events and cheers are chalkboards. The tray is a
+  bar tray seen from above with a ring for every drink it holds. Over it the rack shows a glass and a number for each kind
+  of clean glass (`glassArt` in `icons.js`) and the empties in hand. A new HUD piece is a thing from a pub, never a blurred pill.
+- **Everything in the room is one scale, and it is small** (the owner, 2026-12-08: "make the scale of everything smaller so we
+  can fit more into the scene and also space it out more so it doesn't feel overwhelming", then "make people smaller and make
+  sure everything is scaled properly"). `K` in `room.js` is the size of everything standing in the room. The floor plan is the
+  sim's and does not change. The renderer draws the world in one group scaled by `K`. A new piece that stands on its own is
+  drawn around a pivot (`Batch.at`), and a guest sits where the shrunken chair is (`seat.mid`). Never size one thing by hand.
+  On screen, a bubble is a 34 px chip inside its 44 px tap.
+- **The page stays put, and a chip stays where it is placed** (the owner, 2026-12-08: "Clear still flies around the screen",
+  and "I double tapped a few times and the game scrolled out of screen and I can't get it back"). The body is fixed. The
+  second tap of a quick pair is sent on as a plain click, a pinch is refused, and a page that moved is put back (`main.js`).
+  An element placed by its own `transform` (the Clear chip) never takes an animation of `transform`: pulse what is inside it.
+- **A night in progress is kept** (the owner, 2026-12-08: "if you refresh mid day I don't want it to restart you"). The page
+  keeps the night's command log and tick on the device every few seconds and when it is hidden (`store.keepMid`). On load,
+  `resume` in `sim.js` runs the same night to that tick, and `midSum` must match or the night starts fresh. The home says
+  Continue, with Start night over beside it. It works only because the sim is deterministic, so that rule now guards this too.
+  A change of `CONFIG.version` drops a kept night.
+- **A long room is looked along by dragging** (the owner, 2026-12-08: "it should be pannable ... so you can see the entire bar").
+  The drag moves the look across and up the screen. It reaches the room's edges, starts from a bubble as well
+  as the floor, and the camera comes back to you once you walk (`pan` in `render.js`). A guest waiting off any edge is
+  counted on an edge chip, and a tap on it looks right at them (`look`). Trouble pulls the look to it.
+- **A table is one stop, and one chip** (the owner, 2026-12-08: "let the tables order all together so you don't need to take 4
+  peoples orders", and "so many buttons crowding the screen"). In the sim a visit to anyone at a table takes every order
+  there, hands over every drink on the tray that someone there is owed and (`bus`) clears every messy
+  seat. Tablemates nearly done drink up and order the round together (`tables.roundS`). On screen a table shows one chip:
+  a hand and the drinks owed with counts. A stool guest ready to order shows a hand and no words, and a
+  name tag is hidden beside a bubble until the drink shows on them. Parties are spaced at the door (`arrive.gapS`).
+  Do not add a bubble a guest at a table again.
+- **No two chips overlap** (the owner, 2026-12-09: "The biggest issue I have with the game right now is that the buttons to
+  interact with each guest are overlapping. We need to solve this"). A guest at the bar wears their chip over their own head,
+  and it is the picture alone: a hand, or the drink, with the face. Words stay only for a ride home and for trouble. Every
+  chip over the room is listed each frame (`chips` in `main.js`) and `spread` pushes apart any two that touch, with the CSS
+  `translate` property. A new chip over the room joins that list. The browser check counts overlaps and wants none.
+- **A full bar has a line at the door** (the owner, 2026-12-09, picking it from a list of ideas: "4,5, and 2 for sure"). A
+  party with nowhere to sit waits inside the door (`S.line`, `joinLine`, `stepLine`; `config.js` `door`) and is no longer
+  turned away on the spot. One figure holds each party's place (`lineSpot`, along the front wall and clear of the sidewalk
+  sign). They sit the moment enough seats are free and clean, so clearing a table moves the line. They leave after
+  `door.waitS`, a line of `door.lineMax` parties turns the next one away, and last call sends the line home; each of those
+  counts as turned away. The booked party still sits as it can. The chalk chip says how many are waiting, and the lamp
+  inside the door is there so the line can be seen. A party in line takes no tap and has no bubble.
+- **Cash is left on the table** (the owner, 2026-12-09, picking it from a list of ideas: "4,5, and 2 for sure"). A guest who
+  is done does not wait to be settled up. They leave what they owe and the tip where they sat (`settleUp`, `S.cash`) and walk
+  out by themselves. There is no `tab` state, no tab bubble and no tab stop: do not bring one back. The money counts toward
+  the take when you or anyone on your staff comes within `cash.reachM` of it (`stepCash`), or when the seat is cleared
+  (`bus`). A table keeps one pile, in its middle (`cashSeat`). What is still lying there when the last guest has gone is
+  swept into the till in `close`, so none is lost. The Clear chip turns gold and shows the sum while cash is under it: no
+  second chip. Someone who storms out, is thrown out or is caught in a brawl still pays at once, with no tip (`payTab`).
+- **Patience is a face, not a ring** (the owner, 2026-12-09, picking it from a list of ideas: "4,5, and 2 for sure"). Every
+  guest bubble, every table chip and the door chip carries a little face (`moodFace`, `moodOf` in `main.js`): happy, flat,
+  frowning, fuming. It is the share of patience left, and a table or the line shows its least patient guest. The bubble's
+  ring takes the mood's colour and no longer drains. The face is drawn by the page from what the sim already keeps: it adds
+  no state and no command. A guest at a table still has no bubble of their own, so the face is on the table's chip.
+- **Everything levels up, and every level is seen** (the owner, 2026-12-09: "upgrade everything in their bar", "I don't
+  want people maxing out their upgrades quickly this is meant to be a long game", "10 levels is good", "most things should
+  be price"). Thirteen pieces (`CONFIG.upgrade.pieces`) have ten levels each, bought after hours with the `level` command.
+  Nine levels cost cash alone. Only Legend, the tenth, waits for the last chapter. Keep these true:
+  - Each level adds one thing you can point at in the room and keeps the rest (`lvOf` in `room.js`, `room.lvOf` in
+    `render.js`, `setTableLevel` for tables). A new level with no new look is a bug.
+  - Level 1 of the OPEN sign is the boxed neon sign the owner approved. The ladder above it follows the owner's photos.
+  - Stars show only after hours. A star never sits on an unbought pad (`PAD_SPOT`), and a tap on the room closes the card.
+  - Buying closes the card and plays the moment in the room (`leveled` in `render.js`): the old piece shakes, dust, the
+    new one drops and bounces, stars, the till, a cheer. The room is built without the piece while it plays (`buildRoom`
+    `skip` and `only`), so tag new geometry with `tag(id)` or `padd(id, ...)`.
+  - The moment stays under 150 draw calls. Prices and steps come from `CONFIG.upgrade`, never from copy.
+- **Complaints are hints, said on the way out** (the owner, 2026-12-09: "I just want you to be able to see and recognize
+  complaints yourself as just like tiny tips or hints", and 2026-12-10: "nightly but they don't have to be very frequent
+  and it could just be a speech bubble as someone is leaving"). A guest who has paid sometimes says one line about the
+  lowest piece they met, or a thing the pub lacks (`grumble` in `sim.js`, `CONFIG.complaints`). Keep these true: a few a
+  night at most, well apart, never the same subject twice in a night. It is only a speech bubble: nothing lights up,
+  nothing is owed, no stars are lost. A piece at Fine or better is never complained about. No dice: who speaks comes from
+  their id and the night.
+- **No guide opens by itself.** The goal line is part of the HUD. How it works is behind the menu.
+- **The name is Run The Pub** (the owner, 2026-12-03: "I want the game to be run the pub and I don't want to
+  use bar tycoon"). Never "tycoon" in its name or copy. The place is a pub in player copy; the counter is still
+  the bar. The folder, the URL `/bar` and the server's `bar_` names stay.
+- **A little more pub, not a theme** (the owner, 2026-12-03: "I don't want to go full pub theme, but I want it to
+  have a little bit more of a pub feel"). A new pub starts with warm amber neon and the old plank floor, and its
+  name hangs on a painted sign by the door. It still reads as a dive at the start (the crowd is tuned on that).
+- **The signs can be read, and they belong to the building** (the owner, 2026-12-09: "The name gets cut off on the bar sign
+  and I want the open sign to look like a true open sign", then "they need to be at the right perspective and angle to fit
+  into the scene"). The name board breaks a long name into two lines and shrinks the letters to fit inside its border. It
+  hangs out from the front wall on a bracket, as a pub's sign hangs over the street. OPEN is a neon sign square in the wall
+  over the door: a black board, red tube letters, a blue tube round it, cold and grey when shut. Both lie on the room's own
+  axes. Never turn a thing in the room to face the camera: it reads as a sticker. Make it bigger instead.
+- **The opening** (the owner, 2026-12-03): a short movie before the very first night (you grew up in the bar,
+  Uncle Ray hands it to you). It is story, not a guide: once per device, Skip always there, the night waits
+  under it, a bar further on never shows it. Its script is `config.js` `story.opening`; main.js stages it.
+- **Nothing in another game's folder is changed or loaded**, except the site's shared account
+  (`/arcade/auth.js` and `auth-ui.js`, the sign-in every game uses). Money and ads are other agents' work.
+- **One phase at a time.** Do not start a later phase without the owner asking.
+
+```
+node --test bar/test/*.test.mjs
+node bar/headless.mjs --nights 20
+node bar/check-posture.mjs
+node bar/test/check-browser.mjs
+node scripts/check-dashes.mjs bar
+node scripts/check-cachebust.mjs
+```
+
+## The loading screen is in the page, not in a script
+
+The owner, 2026-12-10: a black page while the game loads "looks broken". `#loading` in `index.html` is markup and CSS only, so
+the pint pours before any script has arrived. `main.js` adds `body.ready` after the room's second drawn frame and removes
+the cover. Keep it script free, and keep the lift tied to a drawn frame, not to a timer.

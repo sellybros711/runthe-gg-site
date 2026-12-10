@@ -4,6 +4,7 @@ title: "Growing a Run The Tour golfer: skills and boosts"
 description: How the draft, ratings, gear boosts, packs, Tour Rep and the off-season make your Run The Tour golfer better, season after season.
 game: golf
 play_url: /golf/
+published: 2026-10-24
 ---
 
 Run The Tour is the Pro Tour side of the golf game. You don't swing. You build a golfer, then the rounds play out off their ratings. So getting better means better numbers. This guide covers every place those numbers come from, and how they grow over a career.

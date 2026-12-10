@@ -143,6 +143,9 @@ if (fs.existsSync(sitemap)) {
   for (const url of urls) {
     let rel = url.replace(/^https?:\/\/runthe\.gg\//, '');
     if (rel === '' || rel.endsWith('/')) rel += 'index.html';
+    // Cloudflare Pages serves about.html at /about (the .html answers 308), so the sitemap
+    // lists the bare path and it is read as its .html file.
+    else if (!fs.existsSync(path.join(ROOT, rel))) rel += '.html';
     const target = path.join(ROOT, rel);
     if (!fs.existsSync(target)) {
       problems.push(`sitemap.xml: ${url} does not resolve to a file`);
@@ -165,8 +168,9 @@ if (!fs.existsSync(path.join(ROOT, 'ads.txt'))) problems.push('ads.txt is missin
 /* Game pages whose start screen may carry one menu ad (the owner's call, 2026-10-26). */
 /* Pages the owner asked to carry one unit at the bottom of every screen (2026-10-27): the unit sits
  * under all the screens in a data-ad-zone="page" block and is started once per load. The Fantasy
- * Challenge is a weekly lineup, not a live game, so nothing on it is played in real time. */
-const PAGE_ZONE_PAGES = new Set(['football/fantasy/index.html', 'cfb/fantasy/index.html']);
+ * Challenge is a weekly lineup, not a live game, so nothing on it is played in real time. The CFP
+ * Bracket Challenge is the same kind of page, and its unit is the owner's call (2026-12-09). */
+const PAGE_ZONE_PAGES = new Set(['football/fantasy/index.html', 'cfb/fantasy/index.html', 'cfb/bracket/index.html']);
 const MENU_ZONE_PAGES = new Set(['football/index.html', 'cfb/index.html', 'baseball/index.html', 'soccer/index.html']);
 /* Pages whose draft screen carries one pinned banner (the owner, 2026-10-28, live immediately):
  * built by draftAd() when the draft opens and emptied when it is left. Only a unit made inside
@@ -307,6 +311,35 @@ const ROW_AD_PAGES = new Set(['football/index.html']);
     if (!ROW_AD_PAGES.has(rel)) { problems.push(`${rel}: asks for a leaderboard row ad, which check-adsense keeps to ${[...ROW_AD_PAGES].join(', ')}. Add the page to ROW_AD_PAGES with the owner's go-ahead`); continue; }
     if (!/const ROW_SLOT=\{row:'\d+'\}/.test(src)) problems.push(`${rel}: keeps its row ad unit outside a ROW_SLOT table`);
     if (!/RTG_ADS\.rows\(false\)/.test(src)) problems.push(`${rel}: never drops the row ad (RTG_ADS.rows(false)) when the board closes`);
+  }
+}
+
+/* OUR OWN "DO NOT SELL OR SHARE" LINK AND OPT-OUT (assets/rtg-privacy.js, the owner's pick 2026-11-26).
+ * It wraps adsbygoogle.push so an opted-out visitor's every ad request carries restricted data
+ * processing, and it draws the footer link. So every page with the ad tag, indexable or not, loads it
+ * without async and before the tag: after the tag, a unit could be asked for before the wrap is in place.
+ * And "never personalised with your data", as privacy-choices.html and privacy.html tell visitors:
+ * Consent Mode denies ad personalisation worldwide, and nothing may grant it while those pages say so. */
+{
+  const lib = fs.readFileSync(path.join(ROOT, 'assets/rtg-privacy.js'), 'utf8');
+  if (!lib.includes("'Do Not Sell or Share My Personal Information'")) problems.push('assets/rtg-privacy.js: the link must read exactly "Do Not Sell or Share My Personal Information"');
+  if (!/data-restrict-data-processing/.test(lib) || !/globalPrivacyControl/.test(lib)) problems.push('assets/rtg-privacy.js: the opt-out must set restricted data processing and honour Global Privacy Control');
+  for (const file of walkCode(ROOT)) {
+    const rel = path.relative(ROOT, file);
+    const src = fs.readFileSync(file, 'utf8');
+    const code = src.replace(/<!--[\s\S]*?-->/g, '');
+    if (/ad_personalization\s*:\s*['"]granted['"]/.test(code) || /consent['"]\s*,\s*['"]update['"][^)]*ad_(personalization|storage|user_data)\s*:\s*['"]granted/.test(code)) {
+      problems.push(`${rel}: grants ad personalisation, but privacy-choices.html promises ads are never personalised. Change the promise with the owner first`);
+    }
+    if (!rel.endsWith('.html')) continue;
+    const tagAt = code.search(/<script[^>]*src="https:\/\/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js/);
+    if (tagAt === -1) continue;
+    const pv = code.match(/<script([^>]*)src="\/assets\/rtg-privacy\.js\?v=\d+"([^>]*)><\/script>/);
+    if (!pv) problems.push(`${rel}: has the ad tag but not /assets/rtg-privacy.js (the Do Not Sell link and the opt-out)`);
+    else {
+      if (/\b(async|defer)\b/.test(pv[1] + pv[2])) problems.push(`${rel}: loads rtg-privacy.js async or deferred: it must be in place before the first ad push`);
+      if (pv.index > tagAt) problems.push(`${rel}: loads rtg-privacy.js after the AdSense tag`);
+    }
   }
 }
 

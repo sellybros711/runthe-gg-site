@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Run The Arcade: Sportegories | RunThe.GG</title>
+<title>Sportegories: A Daily Sports Category Game | RunThe.GG</title>
 <link rel="canonical" href="https://runthe.gg/arcade/sportegories/" />
 <meta name="apple-mobile-web-app-title" content="Run The Arcade" />
 <meta name="application-name" content="Run The Arcade" />
@@ -13,7 +13,7 @@
   if(t!=='light'&&t!=='dark'){ t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark'; try{localStorage.setItem('runthegrid_theme',t);}catch(e){} }
   document.documentElement.setAttribute('data-theme',t); })();
 </script>
-<meta name="description" content="Sportegories is daily sports Scattergories. One letter. 8 categories. Two minutes." />
+<meta name="description" content="A free daily sports category game. Get a letter and name a player for each category. NBA, NFL and MLB. No account needed." />
 <link rel="icon" type="image/png" href="/arcade/assets/arcade-icon.png?v=3" />
 <link rel="apple-touch-icon" href="/arcade/assets/arcade-apple-180.png?v=2" />
 <meta property="og:type" content="website" />
@@ -267,6 +267,9 @@ gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personali
 </script>
 <!-- Google AdSense, same publisher as the rest of runthe.gg. Placed after the Consent Mode
      defaults above so no advertising cookie is set before the certified CMP answers. -->
+<script src="/assets/rtg-privacy.js?v=2"></script>
+<!-- The CFP Bracket Challenge pop-up: once per IP address across every game (the owner, 2026-12-09). Does nothing once brackets lock. -->
+<script defer src="/assets/rtg-promo.js?v=2" data-game="arcade_sportegories"></script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5952069078178257" crossorigin="anonymous"></script>
 <script src="/assets/rtg-ads.js?v=5"></script>
 <!-- Google Analytics 4. game_name (and arcade_game) ride on every event so each
@@ -282,7 +285,7 @@ window.GA_ID='G-L29P5MRWKE';
   s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(id);
   document.head.appendChild(s);})();
 </script>
-<script src="/arcade/tokens.js?v=16"></script>
+<script src="/arcade/tokens.js?v=17"></script>
 <script src="/arcade/metrics.js?v=3"></script>
 <script src="/arcade/gamehead.js?v=4"></script>
 </head>
@@ -409,7 +412,7 @@ window.GA_ID='G-L29P5MRWKE';
 <script src="/arcade/gamemarks.js?v=4"></script>
 <script src="/arcade/calendar.js?v=15"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="/arcade/board.js?v=26"></script>
+<script src="/arcade/board.js?v=27"></script>
 <script src="/arcade/leaderboard.js?v=16"></script>
 <!-- Sportegories shipped without the shared account chrome, so it had no
      paywall, no sign-in modal and no end-of-game funnel: guests got unlimited
@@ -420,7 +423,7 @@ window.GA_ID='G-L29P5MRWKE';
 <script src="/arcade/card.js?v=24"></script>
 <script src="/arcade/referral.js?v=12"></script>
 <script src="/arcade/demo.js?v=5"></script>
-<script src="/arcade/pregame.js?v=29"></script>
+<script src="/arcade/pregame.js?v=30"></script>
 <script src="/arcade/result.js?v=2"></script>
 <script src="/arcade/funnel.js?v=16"></script>
 <script src="/arcade/share.js?v=11"></script>
@@ -429,14 +432,21 @@ window.GA_ID='G-L29P5MRWKE';
 <script src="/arcade/review.js?v=1" defer></script>
 <script src="/arcade/sfx.js?v=4"></script>
 <script src="/arcade/flags.js?v=11"></script>
-<script src="/arcade/sportegories-data.js?v=73"></script>
+<script src="/arcade/sportegories-data.js?v=86"></script>
 <script src="/arcade/type.js?v=6"></script>
-<script src="/arcade/sportegories.js?v=21"></script>
+<script src="/arcade/sportegories.js?v=22"></script>
 <script src="/arcade/livecheck.js?v=11"></script>
 <script>
 (function(){
   'use strict';
   var SP = window.RTG_SPORTEGORIES;
+  /* Start the deeper answer pool's download on the first keystroke in any answer box, so grading
+     never waits on it mid-reveal (SP.deep, arcade/sportegories.js). A player who never types never
+     downloads it. */
+  document.addEventListener('input', function firstKey(){
+    document.removeEventListener('input', firstKey, true);
+    if(SP && SP.deepLoad) SP.deepLoad();
+  }, true);
   var LS = (function(){ try{ localStorage.setItem('__t','1'); localStorage.removeItem('__t'); return localStorage; }catch(e){ return { getItem:function(){return null;}, setItem:function(){}, removeItem:function(){} }; } })();
   var GAME = 'sportegories', attemptFirst = false;
   var SAVE = 'rtg_sportegories_v1';
@@ -727,9 +737,27 @@ window.GA_ID='G-L29P5MRWKE';
        here, at the top of the reveal, so it runs under cover of the animation
        instead of making anyone wait for it. */
     var liveReady=true, liveWait=null;
-    var pendingLive=[];
-    results.forEach(function(r,i){ if(r && r.live===true) pendingLive.push({ i:i, text:inputs[i].value }); });
-    if(pendingLive.length && window.RTG_LIVECHECK){
+    /* The deeper answer pool first (SP.deep, arcade/sportegories.js): about 20,000 retired NFL, NBA
+       and MLB men from the season games, for an answer our file could not confirm (unknown) or
+       refused (category). It only accepts: a fit wins the answer, anything else stays as it was,
+       so an unknown still goes on to the live check below and a refusal stays a refusal. */
+    var deepItems=[];
+    results.forEach(function(r,i){ if(r && (r.live===true || r.reason==='category')) deepItems.push({ i:i, text:inputs[i].value }); });
+    var deepStep = (deepItems.length && SP.deep) ? SP.deep(puz, deepItems, usedNames)['catch'](function(){ return {}; }) : Promise.resolve({});
+    var deepPending = deepItems.length>0;
+    if(deepPending) liveReady=false;
+    deepStep.then(function(won){
+      deepPending=false;
+      Object.keys(won).forEach(function(k){
+        var i=+k, r=won[k]; results[i]=r;
+        total+=r.points; correct++; bonus+=(r.points-1);
+      });
+      var pendingLive=[];
+      results.forEach(function(r,i){ if(r && r.live===true) pendingLive.push({ i:i, text:inputs[i].value }); });
+      if(!(pendingLive.length && window.RTG_LIVECHECK)){
+        if(!liveReady){ liveReady=true; if(liveWait){ var f0=liveWait; liveWait=null; f0(); } }
+        return;
+      }
       liveReady=false;
       RTG_LIVECHECK.resolve(puz, pendingLive, usedNames).then(function(map){
         Object.keys(map).forEach(function(k){
@@ -742,7 +770,7 @@ window.GA_ID='G-L29P5MRWKE';
          results.forEach(function(r,i){ if(r && r.live===true) results[i]={ ok:false, reason:'unknown', msg:'We don’t know that player.' }; });
          if(liveWait){ var f=liveWait; liveWait=null; f(); }
        });
-    }
+    });
 
     var running=0, n=puz.cats.length;
     function paint(i){
@@ -956,7 +984,8 @@ window.GA_ID='G-L29P5MRWKE';
       }
       pend(i);
       revealTimers.push(setTimeout(function(){
-        if(results[i] && results[i].live===true && !liveReady){
+        // a refused row the deeper pool may still win waits for it too
+        if(results[i] && (results[i].live===true || (deepPending && results[i].reason==='category')) && !liveReady){
           $('tallyLab').textContent='Checking the record books…';
           liveWait=function(){ paint(i); revealTimers.push(setTimeout(function(){ step(i+1); }, GAP)); };
           return;

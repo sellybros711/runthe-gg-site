@@ -38,9 +38,15 @@ const wx = (x) => x - FIELD_W / 2, wz = (y) => -y;
 /* the All-22 camera: yards of width that always fit, the tilt down from level,
    and how much bigger than life the men are drawn so they read from up there */
 const ACROSS = 33, TILT = 52 * Math.PI / 180, BIG = 1.4;
+/* the film's camera: higher and wider, the coaches' tape */
+const FILM = { across: 40, tilt: 66 * Math.PI / 180 };
 const aimX = (bx) => (bx + FIELD_W / 2) / 2;
 
-let world = null;      /* the stadium, built once and shared by every canvas */
+/* the stadium, built once per name and shared by every canvas that asks for
+   it: 'main' for the snap and the film, 'clip' for the share video, which
+   records in the background while the film may be open */
+const worlds = {};
+let world = null;
 const views = new WeakMap();
 
 let can = null;
@@ -169,7 +175,7 @@ function applyPose(m, t, k) {
 const RCOL = { WR1: '#3d8bff', WR2: '#ef4b3f', SLOT: '#b06cff', TE: '#f5c542', RB: '#2ec4a6', QB: '#5b8cff' };
 const RLAB = { WR1: 'X', WR2: 'Z', SLOT: 'H', TE: 'Y', RB: 'RB', QB: 'QB' };
 const RUNC = '#36d399';
-const ORD = ['1st', '2nd', '3rd'];
+const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
 const ribbonMat = (col) => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide,
   uniforms: { col: { value: new THREE.Color(col) }, prog: { value: 0 }, op: { value: 1 } },
@@ -200,7 +206,11 @@ function badgeTex(text, fill, ink) {
 function makeCoach(W, res, opt) {
   const G = new THREE.Group(), frames = res.frames, ids = res.ids, idx = {}, tEnd = frames[frames.length - 1].t;
   ids.forEach((e, i) => { idx[e.id] = i; });
-  const targets = !res.isRun && opt.play && opt.play.targets ? opt.play.targets.filter((id) => idx[id] != null).slice(0, 3) : [];
+  /* every route runner is an option (the engine's res.options: the reads in
+     their order, then the rest); the reads wear gold numbers, the rest white */
+  const nReads = !res.isRun && opt.play && opt.play.targets ? opt.play.targets.filter((id) => idx[id] != null).slice(0, 3).length : 0;
+  const targets = res.isRun ? [] : (res.options || (opt.play && opt.play.targets) || []).filter((id) => idx[id] != null);
+  const board = {}; ((res.throwInfo && res.throwInfo.board) || []).forEach((b) => { board[b.id] = b.sep; });
   const ev = res.events || [], thr = ev.find((e) => e.kind === 'throw'), to = res.throwInfo && res.throwInfo.to;
   const routes = [];
   const pathOf = (j, t1) => { const out = [], ts = []; let last = null; for (const f of frames) { if (f.t > t1) break; const p = f.p[j]; if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) > 0.35) { out.push([wx(p[0]), wz(p[1])]); ts.push(f.t); last = p; } } return { out, ts }; };
@@ -239,7 +249,8 @@ function makeCoach(W, res, opt) {
   });
   /* the reads, over the receivers' heads */
   const tex = {}, T = (k, txt, fill, ink) => tex[k] || (tex[k] = badgeTex(txt, fill, ink));
-  const reads = targets.map((id, n) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: T('w' + n, String(n + 1), '#f5b72a', '#0b1626'), depthTest: false, transparent: true, toneMapped: false })); sp.renderOrder = 5; sp.scale.set(1.1, 1.1, 1); G.add(sp); return { id, j: idx[id], sp, n }; });
+  const fresh = (n) => n < nReads ? T('w' + n, String(n + 1), '#f5b72a', '#0b1626') : T('o' + n, String(n + 1), '#eef2f7', '#0b1626');
+  const reads = targets.map((id, n) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: fresh(n), depthTest: false, transparent: true, toneMapped: false })); sp.renderOrder = 5; sp.scale.set(n < nReads ? 1.9 : 1.55, n < nReads ? 1.9 : 1.55, 1); G.add(sp); return { id, j: idx[id], sp, n }; });
   W.S.add(G);
   let on = !!opt.on, lastRead = -2;
   G.visible = on;
@@ -258,20 +269,26 @@ function makeCoach(W, res, opt) {
       const A = men[l.userData.a].G.position, B = men[l.userData.b].G.position, p = l.geometry.attributes.position;
       p.setXYZ(0, A.x, 0.06, A.z); p.setXYZ(1, B.x, 0.06, B.z); p.needsUpdate = true; l.computeLineDistances(); l.material.opacity = l.userData.peak * f;
     });
-    /* which read his eyes are on: the progressions and the checkdown, from the events */
+    /* which option his eyes are on: each progression names the man he moves to,
+       and so does the throw when the pocket goes */
     let eye = 0, gone = false;
-    ev.forEach((e) => { if (e.t > t || tt < 0) return; if (e.kind === 'progress') eye++; if (e.kind === 'checkdown') eye = targets.length - 1; if (e.kind === 'throw') gone = true; });
+    ev.forEach((e) => { if (e.t > t || tt < 0) return; if ((e.kind === 'progress' || e.kind === 'checkdown') && e.to) { const k = targets.indexOf(e.to); if (k >= 0) eye = k; } if (e.kind === 'throw') gone = true; });
     reads.forEach((r) => {
-      const m = men[r.j]; const P = m.G.position; r.sp.position.set(P.x, 3.25, P.z);
+      const m = men[r.j]; const P = m.G.position; r.sp.position.set(P.x, 3.25 * BIG, P.z);
       const thrownTo = gone && r.id === to, live = !gone && r.n === eye && tt >= 0, passed = !gone && r.n < eye;
-      r.sp.material.map = thrownTo ? T('t' + r.n, String(r.n + 1), '#19c6a7', '#04120d') : passed ? T('p' + r.n, String(r.n + 1), '#46505e', '#c9d2dc') : T('w' + r.n, String(r.n + 1), '#f5b72a', '#0b1626');
-      const pulse = live ? 1.25 + 0.12 * Math.sin(performance.now() / 120) : thrownTo ? 1.3 : 1;
-      r.sp.scale.set(1.1 * pulse, 1.1 * pulse, 1); r.sp.material.opacity = gone && !thrownTo ? 0.45 : 1;
+      /* after the throw every option shows how he stood: open (3 yards or more) green, covered grey */
+      const sep = board[r.id], open = sep != null && sep >= 3;
+      r.sp.material.map = thrownTo ? T('t' + r.n, String(r.n + 1), '#19c6a7', '#04120d')
+        : gone ? (open ? T('g' + r.n, String(r.n + 1), '#36d399', '#04120d') : T('p' + r.n, String(r.n + 1), '#46505e', '#c9d2dc'))
+        : passed ? T('p' + r.n, String(r.n + 1), '#46505e', '#c9d2dc') : fresh(r.n);
+      const base = r.n < nReads ? 1.9 : 1.55, pulse = live ? 1.3 + 0.12 * Math.sin(performance.now() / 120) : thrownTo ? 1.3 : 1;
+      r.sp.scale.set(base * pulse, base * pulse, 1); r.sp.material.opacity = gone && !thrownTo && !open ? 0.5 : 1;
     });
     const read = res.isRun || !targets.length ? -1 : gone ? 99 : tt < 0 ? -1 : eye;
     if (read !== lastRead) {
       lastRead = read;
-      if (opt.say) opt.say(read === -1 ? '' : read === 99 ? (to ? 'Ball to ' + (RLAB[to] || to) + '.' : '') : ORD[read] + ' read · ' + (RLAB[targets[read]] || targets[read]));
+      const lab = (id) => RLAB[id] || id, look = res.throwInfo && res.throwInfo.look != null ? res.throwInfo.look : -1;
+      if (opt.say) opt.say(read === -1 ? '' : read === 99 ? (to ? 'Ball to ' + lab(to) + (look >= 0 ? ' · ' + (ORD[look] || '') + ' look' : '') : '') : (ORD[read] || '') + ' look · ' + lab(targets[read]));
     }
   }
   return {
@@ -281,9 +298,57 @@ function makeCoach(W, res, opt) {
   };
 }
 
+/* ---------- the film (stage 4) ----------
+ * The owner, 2026-11-19 (stage 4 of "Build it"), built 2026-11-26: the snap
+ * replayed as coaches watch it. A higher All-22 camera, and behind every man
+ * the path he ran, drawn on the turf as he runs it: the routes in their
+ * clipboard colours, the line faint, the defense pale blue, each trail fading
+ * toward its tail. The ball's flight is a white arc. Play, pause, scrub and
+ * the speed belong to whoever opened it (app.js film()). */
+const trailMat = (col, op) => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide,
+  uniforms: { col: { value: new THREE.Color(col) }, prog: { value: 0 }, op: { value: op } },
+  vertexShader: 'attribute float dist; varying float vD; void main() { vD = dist; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'uniform vec3 col; uniform float prog; uniform float op; varying float vD; void main() { if (vD > prog) discard; float a = op * (0.3 + 0.7 * clamp(1.0 - (prog - vD) / 14.0, 0.0, 1.0)); gl_FragColor = vec4(col, a);\n#include <colorspace_fragment>\n}'
+});
+function makeTrails(W, res) {
+  const G = new THREE.Group(), frames = res.frames, list = [];
+  res.ids.forEach((e, j) => {
+    const out = [], ts = []; let last = null;
+    for (const f of frames) { const p = f.p[j]; if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) > 0.3) { out.push([wx(p[0]), wz(p[1])]); ts.push(f.t); last = p; } }
+    if (out.length < 2) return;
+    const skill = e.side === 'O' && RCOL[e.id] && e.id !== 'QB';
+    const col = e.side === 'O' ? (skill ? RCOL[e.id] : e.id === 'QB' ? '#ffffff' : '#c9d2dc') : '#8fb4e6';
+    const op = e.side === 'O' ? (skill ? 0.9 : e.id === 'QB' ? 0.7 : 0.35) : 0.75;
+    const R = ribbon(out, skill ? 0.28 : e.side === 'D' ? 0.22 : 0.18), mat = trailMat(col, op), m = new THREE.Mesh(R.g, mat); m.renderOrder = 1; G.add(m);
+    const cum = [0]; for (let i = 1; i < out.length; i++) cum.push(cum[i - 1] + Math.hypot(out[i][0] - out[i - 1][0], out[i][1] - out[i - 1][1]));
+    list.push({ mat, ts, cum });
+  });
+  /* the ball: its whole flight, shown up to now */
+  const bp = [], bt = [];
+  frames.forEach((f) => { bp.push(wx(f.ball[0]), Math.max(0.12, f.ball[2]), wz(f.ball[1])); bt.push(f.t); });
+  const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3));
+  const ball = new THREE.Line(bg, new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, toneMapped: false }));
+  ball.frustumCulled = false; G.add(ball);
+  W.S.add(G);
+  return {
+    update(t) {
+      list.forEach((r) => {
+        let k = 0; while (k < r.ts.length - 1 && r.ts[k + 1] <= t) k++;
+        const u = k < r.ts.length - 1 ? Math.min(1, (t - r.ts[k]) / ((r.ts[k + 1] - r.ts[k]) || 1)) : 0;
+        r.mat.uniforms.prog.value = t <= 0 ? -1 : r.cum[k] + (r.cum[Math.min(k + 1, r.cum.length - 1)] - r.cum[k]) * u;
+      });
+      let n = 0; while (n < bt.length && bt[n] <= t) n++;
+      bg.setDrawRange(0, Math.max(0, n));
+    },
+    dispose() { W.S.remove(G); G.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+  };
+}
+
 /* ---------- the stadium ---------- */
-function build() {
-  if (world) return world;
+function build(name) {
+  name = name || 'main';
+  if (worlds[name]) return (world = worlds[name]);
   const S = new THREE.Scene();
   S.background = new THREE.Color('#050b16'); S.fog = new THREE.Fog('#050b16', 170, 330);
   const F = fieldTexture();
@@ -366,7 +431,7 @@ function build() {
   const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.BufferAttribute(cpos, 3)); cg.setAttribute('color', new THREE.BufferAttribute(ccol, 3));
   const confetti = new THREE.Points(cg, new THREE.PointsMaterial({ size: 0.55, vertexColors: true, transparent: true, depthWrite: false }));
   confetti.visible = false; confetti.frustumCulled = false; S.add(confetti);
-  world = { S, men, ball, ballShadow, los, gain, confetti, cvel: new Float32Array(NC * 3), numCache: {} };
+  world = worlds[name] = { S, men, ball, ballShadow, los, gain, confetti, cvel: new Float32Array(NC * 3), numCache: {} };
   return world;
 }
 
@@ -385,7 +450,7 @@ function setNumber(m, n, side) {
 
 /* ---------- one snap ---------- */
 function show(canvas, res, ui) {
-  const L = window.FAW_LIVE, W = build();
+  const L = window.FAW_LIVE, W = build(ui.world);
   let v = views.get(canvas);
   if (!v) {
     const r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
@@ -416,6 +481,8 @@ function show(canvas, res, ui) {
   /* the coach layer for this snap (ui.coach: { on, play, say }); the last one is cleared */
   if (W.coach) { W.coach.dispose(); W.coach = null; }
   const coach = ui.coach ? (W.coach = makeCoach(W, res, ui.coach)) : null;
+  if (W.trails) { W.trails.dispose(); W.trails = null; }
+  const trails = ui.film ? (W.trails = makeTrails(W, res)) : null;
   function draw(tt) {
     const pre = tt < 0, F = L.frameOf(res, Math.max(0, tt)), now = performance.now(), dts = lastT == null ? 0 : Math.min(0.05, (now - lastT) / 1000); lastT = now;
     /* each man: where the engine has him, which way he faces, and his pose,
@@ -461,8 +528,10 @@ function show(canvas, res, ui) {
     const k = pre || lastDraw == null ? 1 : 1 - Math.exp(-Math.min(0.4, (now - lastDraw) / 1000) * 2.2); lastDraw = now;
     const tx = pre ? aimX(res.BX) : aimX(res.BX) + (bx - res.BX) * 0.25, ty = pre ? res.Y0 + 12 : Math.max(res.Y0 + 12, by - 10);
     C.x += (tx - C.x) * k; C.y += (ty - C.y) * k;
-    const D = Math.min(130, Math.max(45, ACROSS / (2 * Math.tan(v.cam.fov * Math.PI / 360) * v.cam.aspect)));
-    v.cam.position.set(wx(C.x), D * Math.sin(TILT), wz(C.y - D * Math.cos(TILT))); v.cam.lookAt(wx(C.x), 0, wz(C.y));
+    const across = ui.film ? FILM.across : ACROSS, tilt = ui.film ? FILM.tilt : TILT;
+    const D = Math.min(140, Math.max(45, across / (2 * Math.tan(v.cam.fov * Math.PI / 360) * v.cam.aspect)));
+    v.cam.position.set(wx(C.x), D * Math.sin(tilt), wz(C.y - D * Math.cos(tilt))); v.cam.lookAt(wx(C.x), 0, wz(C.y));
+    if (trails) trails.update(Math.max(0, tt));
     if (coach) coach.update(tt, W.men);
     if (ui.pressure) ui.pressure(pre || res.isRun ? 0 : F.a.pressure);
     v.r.render(W.S, v.cam);
@@ -499,6 +568,32 @@ function show(canvas, res, ui) {
     };
     party = requestAnimationFrame(step);
   };
+  if (ui.film) {
+    /* the film's own clock: play, pause, scrub, speed; it never fires the
+       game's events (no sounds, no stamp, no card) */
+    const tEnd = frames[frames.length - 1].t;
+    let t = 0, playing = false, speed = 1, raf2 = 0, prev2 = 0;
+    const caption = () => { if (!ui.caption) return; let txt = ''; (res.events || []).forEach((e) => { if (e.t <= t) txt = e.text; }); ui.caption(txt); };
+    const tick = (now) => {
+      const d = Math.min(0.1, (now - prev2) / 1000); prev2 = now;
+      t = Math.min(tEnd, t + d * speed); draw(t); caption(); if (ui.time) ui.time(t, tEnd);
+      if (t >= tEnd) { playing = false; if (ui.state) ui.state(false); return; }
+      raf2 = requestAnimationFrame(tick);
+    };
+    const ctl = {
+      duration: tEnd,
+      play() { if (t >= tEnd) t = 0; playing = true; prev2 = performance.now(); if (ui.state) ui.state(true); cancelAnimationFrame(raf2); raf2 = requestAnimationFrame(tick); },
+      pause() { playing = false; cancelAnimationFrame(raf2); if (ui.state) ui.state(false); },
+      seek(x) { t = Math.max(0, Math.min(tEnd, x)); lastT = null; draw(t); caption(); if (ui.time) ui.time(t, tEnd); },
+      speed(x) { speed = x; },
+      get playing() { return playing; },
+      skip() {},
+      stop() { cancelAnimationFrame(raf2); window.removeEventListener('resize', onResize); },
+      coach: (want) => { if (!coach) return false; if (want != null) { coach.set(want); v.r.render(W.S, v.cam); } return coach.on; }
+    };
+    draw(-0.01); ctl.seek(0); ctl.play();
+    return ctl;
+  }
   const ui2 = Object.assign({}, ui, { final: ui.final ? (r, skipped) => { celebrate(r); ui.final(r, skipped); } : undefined, done: (r) => { if (!ui.final) celebrate(r || res); ui.done(r); } });
   const h = L.run(res, ui2, draw);
   return {
@@ -506,6 +601,96 @@ function show(canvas, res, ui) {
     stop: () => { window.removeEventListener('resize', onResize); if (party) cancelAnimationFrame(party); W.confetti.visible = false; h.stop(); },
     /* the Coach view toggle: on or off mid-snap, and the picture redrawn at once */
     coach: (want) => { if (!coach) return false; if (want != null) { coach.set(want); v.r.render(W.S, v.cam); } return coach.on; }
+  };
+}
+
+/* ---------- Stop the Push (pushview.js; the owner, 2026-12-05: "build it as shown") ----------
+   Its own world, so the snap and the film keep theirs. The push lines up as it
+   really does (the top-down broadcast shot the owner sent): the line in tight
+   splits, the center's head over the ball, a tight end and a wing, the QB under
+   center and three backs set to shove. Your front: eight down, two backers over
+   the A-gaps, one safety. The spots are push.js's LINEUP, which the flat
+   fallback draws too. */
+/* the camera: high above and behind your defense, near top down, so every man
+   has his own spot and the two lines never overlap (the owner, 2026-12-04:
+   "the players look too jumbled") */
+const PUSH_CAM = { h: 30, back: 11, aim: 2.5, fov: 46 };
+function push(canvas, o) {
+  o = o || {};
+  const W = build('push'), Y0 = o.Y0 || 65, BX = FIELD_W / 2, need = o.need || 1;
+  const PUSH_O = window.FAW_PUSH.LINEUP.O, PUSH_D = window.FAW_PUSH.LINEUP.D;
+  const r = new THREE.WebGLRenderer({ canvas, antialias: !LITE, powerPreference: 'high-performance' });
+  r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+  const cam = new THREE.PerspectiveCamera(PUSH_CAM.fov, 0.5, 0.5, 500);
+  const size = () => {
+    const w = canvas.clientWidth || 390, h = canvas.clientHeight || 844;
+    r.setPixelRatio(LITE ? 1 : Math.min(2, window.devicePixelRatio || 1)); r.setSize(w, h, false);
+    /* a wide screen keeps the same height of field; a narrow one widens the lens to keep both ends of the line */
+    const a = w / h; cam.aspect = a; cam.fov = a < 0.42 ? PUSH_CAM.fov * 0.42 / a : PUSH_CAM.fov; cam.updateProjectionMatrix();
+    /* on a wide screen the width is free, so the camera comes in and the men read bigger */
+    const near = a > 0.9 ? 0.75 : 1;
+    cam.position.set(wx(BX), PUSH_CAM.h * near, wz(Y0 + PUSH_CAM.aim + (PUSH_CAM.back - PUSH_CAM.aim) * near)); cam.lookAt(wx(BX), 0, wz(Y0 + PUSH_CAM.aim));
+  };
+  size();
+  W.los.position.z = wz(Y0); W.gain.visible = true; W.gain.position.z = wz(Y0 + need); W.gain.material.color.set('#ffd628');
+  W.confetti.visible = false; W.ballShadow.visible = false;
+  if (W.coach) { W.coach.dispose(); W.coach = null; }
+  if (W.trails) { W.trails.dispose(); W.trails = null; }
+  world = W;
+  W.men.forEach((m, i) => {
+    const side = i < 11 ? 'O' : 'D', s = (side === 'O' ? PUSH_O : PUSH_D)[i % 11];
+    m.G.visible = true; m.G.scale.setScalar(1); m.G.rotation.y = side === 'O' ? 0 : Math.PI; setNumber(m, s[2], side);
+  });
+  /* the state the page sets: phase 'set' | 'snap' | 'drive' | 'end', the pile (yards they have gained),
+     whether you jumped, the look (a leap lifts the QB over the pile), the result */
+  const S = { phase: 'set', p: 0, jumped: false, look: 'push', over: null, k: 0 };
+  let raf = 0, last = 0, alive = true;
+  const at = (m, x, y, lift) => { m.G.position.set(wx(BX + x), lift || 0, wz(Y0 + y)); };
+  function place(dt) {
+    const set = S.phase === 'set' || (S.phase === 'snap' && !S.jumped), on = S.phase !== 'set';
+    const ease = Math.min(1, dt * 9);
+    S.k = on ? Math.min(1, S.k + dt * 4) : 0;
+    const k = S.k, p = S.p;
+    W.men.forEach((m, i) => {
+      const O = i < 11, s = (O ? PUSH_O : PUSH_D)[i % 11], j = i % 11;
+      if (O) {
+        if (j === 7) {
+          /* the QB: under center, then in the pile (or over it, on a leap) */
+          const y = s[1] + k * (2.0 + p), lift = S.look === 'leap' ? k * 1.4 : k * 0.7;
+          at(m, s[0], y, lift);
+          const pz = S.over === 'stuffed' ? POSE.down(0, 1, 0, 0) : on ? POSE.carry(0, 1, 0.3, 0) : (S.look === 'leap' ? POSE.stance(0, 1, 0, 0) : POSE.qb(0, 1, 0, 0));
+          applyPose(m, pz, set ? 1 : ease);
+          return;
+        }
+        const fwd = j < 7 ? 1.0 : 1.4;
+        at(m, s[0], s[1] + k * (fwd + p));
+        applyPose(m, on ? POSE.block(0, 1, 0, 1) : (j === 6 || j === 10 ? POSE.stance(0, 1, 0, 0) : j > 7 ? POSE.block(0, 1, 0, 0) : POSE.stance3(0, 1, 0, 0)), set ? 1 : ease);
+      } else {
+        /* your front: off on the jump; a man who has not jumped is still in his stance */
+        const go = S.jumped || S.phase === 'drive' || S.phase === 'end';
+        const kd = go ? k : 0;
+        if (j < 8) { at(m, s[0], s[1] - kd * 0.95 + kd * p); applyPose(m, go ? POSE.block(0, 1, 0, 0) : POSE.stance3(0, 1, 0, 0), set ? 1 : ease); }
+        else { at(m, s[0], s[1] - kd * (j < 10 ? 1.6 : 2.5) + kd * p); applyPose(m, go ? POSE.run(0.3, 1, 0, 0) : (j < 10 ? POSE.stance(0, 1, 0, 0) : POSE.idle(0, 1, 0, 0)), set ? 1 : ease); }
+      }
+    });
+    /* the ball: at the center's hands, then in the QB's */
+    const qb = W.men[7];
+    if (S.phase === 'set') W.ball.position.set(wx(BX), 0.15, wz(Y0 - 0.15));
+    else W.ball.position.set(qb.G.position.x + 0.25, qb.G.position.y + (S.over === 'stuffed' ? 0.4 : 1.25), qb.G.position.z - 0.2);
+    if (S.over) W.gain.material.color.set(S.over === 'stuffed' ? '#ff4a3d' : '#36d399');
+  }
+  function tick(now) {
+    raf = 0; if (!alive) return;
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016; last = now;
+    place(dt); r.render(W.S, cam);
+    raf = requestAnimationFrame(tick);
+  }
+  const onResize = () => size();
+  window.addEventListener('resize', onResize);
+  place(1); r.render(W.S, cam); raf = requestAnimationFrame(tick);
+  return {
+    set(x) { Object.assign(S, x); if (x && x.phase === 'set') { S.k = 0; S.p = 0; S.jumped = false; S.over = null; W.gain.material.color.set('#ffd628'); } },
+    stop() { alive = false; if (raf) cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); r.dispose(); }
   };
 }
 
@@ -533,4 +718,4 @@ function sheet(canvas, names) {
   return list;
 }
 
-window.FAW_LIVE3D = { ok, show, prepare, sheet };
+window.FAW_LIVE3D = { ok, show, prepare, sheet, push };

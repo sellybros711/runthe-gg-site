@@ -4,6 +4,7 @@ title: Building a pitching staff that survives October
 description: How Run The Diamond sets your rotation and bullpen, what makes October harder each round, and how to spend the $190M cap on arms that hold up.
 game: baseball
 play_url: /baseball/
+published: 2026-10-24
 ---
 
 In Run The Diamond you draft an all-time roster under a salary cap, play 162 games, then chase a ring. A great regular season doesn't guarantee one. This guide is about the arms: how the game sets your staff, what October does to it, and where your money goes furthest.

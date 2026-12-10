@@ -1,0 +1,824 @@
+/* Run The Pub: the renderer. three.js lives behind this file, room.js and pov.js.
+ *
+ * The room and the decor are built from the layout (room.js) and rebuilt
+ * only when it changes, which is after hours. People are one figure drawn
+ * with instanced parts, so the whole crowd is about ten draw calls however
+ * big the bar gets. A bought upgrade or a placed piece rises in with dust.
+ *
+ * The camera sits south and looks north. In a room wider than the screen it
+ * follows the bartender, and a drag pans it. At a tap or the speed rail it
+ * swoops down into the pour (pov.js), and back out when the drink is poured.
+ *
+ * THE RENDERED LOOK (the owner, 2026-12-02): the room and the close-up both reflect the studio in look.js,
+ * the light the brand mark was rendered in. The room takes it softly, so the bar keeps its dim evening.
+ *
+ * This file imports nothing from the game's rules: main.js hands it state. */
+import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
+import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=33';
+import { createPeople } from './people.js?v=21';
+import { createPov } from './pov.js?v=55';
+import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
+import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=4';
+import { buildMap, cellsOf, seatsOf } from './map.js?v=20';
+import { ingTarget, traySize } from './sim.js?v=40';
+import { buildStreet, seasonOf } from './street.js?v=13';
+
+const TAU = Math.PI * 2;
+export const C = {
+  skin: [0xf2c9a1, 0xd9a47a, 0xa86f48, 0x7a4b2e, 0xf6d7b8], hair: [0x2b1d14, 0x5a3a22, 0xc9a25a, 0x111111, 0x8a4a2a, 0x9a9a9a],
+  shirts: [0x3d7fd9, 0xd94f4f, 0xe0a030, 0x6b4fd0, 0x2fa89a, 0xe07ab0, 0x4f8a3a, 0xeeeeee, 0x30475e, 0xb5652e],
+  pants: [0x2c3a55, 0x3a3a3a, 0x5b4a36, 0x1f2a44, 0x6a6a72],
+};
+
+/* a patron's shirt for the night: team colours for the fans, white for the bride, pink for her party */
+const shirtOf = (p) => p.kind === 'fans' ? ((p.look >>> 4) & 1 ? 0x1f4a8a : 0xc0262b) : p.bride ? 0xffffff : p.kind === 'bach' ? 0xff7ab0 : p.kind === 'date' ? ((p.look >>> 4) & 1 ? 0x6a1f3d : 0x1c2a44) : undefined;
+/* and what it is: a team jersey on most of the fans, a dress on the bride. Everyone else is dealt one by people.js. */
+const outfitOf = (p) => p.kind === 'fans' ? ((p.look >>> 6) % 3 ? 6 : 0) : p.bride ? 9 : undefined;
+
+/* YOU, dressed from your wardrobe (layout.me): the options people.js draws you with */
+const HAIR_I = { short: 0, long: 1, bun: 2, cap: 3, buzzed: 4, curly: 5, bald: 4 };
+export function wearOpts(cfg, me) {
+  const W = cfg.wardrobe, m = me || {}, hex = (part) => { const w = W[part][m[part]]; return w && w.color ? parseInt(w.color.slice(1), 16) : undefined; };
+  const sh = W.shirt[m.shirt], ap = W.apron[m.apron], hr = W.hair[m.hair], gl = W.glasses[m.glasses], bt = W.bottom[m.bottom] || W.bottom.trousers, so = W.shoes[m.shoes] || W.shoes.trainers;
+  return { body: m.body, skin: hex('skin'), hairColor: hex('hairColor'), hair: HAIR_I[m.hair] != null ? HAIR_I[m.hair] : 0, bald: m.hair === 'bald', face: m.face || 'clean',
+    capColor: hr && hr.color ? parseInt(hr.color.slice(1), 16) : undefined, shirt: hex('shirt') != null ? hex('shirt') : 0xf3efe6, pattern: (sh && sh.pattern) || 'plain',
+    apron: !ap || m.apron !== 'none', apronColor: ap && ap.color, sleeves: 1,
+    iris: hex('eyes') != null ? hex('eyes') : 0x6b4423, glasses: (gl && gl.frame) || false, bottom: bt.cut, pants: parseInt(bt.color.slice(1), 16), shoe: so.kind, shoeColor: parseInt(so.color.slice(1), 16) };
+}
+
+export function createRenderer(canvas, { cfg, upgrades }) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  renderer.setPixelRatio(sharp);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  renderer.shadowMap.enabled = true;
+  renderer.localClippingEnabled = true;   // the pour's liquid is clipped flat at its level
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x120c0b);
+  const camera = new THREE.PerspectiveCamera(12, 1, 1, 500);
+  const env = studio(renderer), ROOM_SHINE = 0.6;
+  let lit = false;   // something new was built: give what shines in it the studio
+  const pov = createPov(cfg, renderer, C);
+
+  /* THE WORLD: everything in the room lives in one group at the world's scale (room.js, K). The lights and the camera
+     stay outside it, in the room's own metres. */
+  const world = new THREE.Group(); world.scale.setScalar(K); scene.add(world);
+  const WX = (x) => x - 4, WZ = (y) => 7 - y;   // a spot on the floor, outside the group
+  scene.add(new THREE.HemisphereLight(0x8a6a58, 0x20140f, 0.55));
+  const key = new THREE.SpotLight(0xffc48a, 90, 30, 0.95, 0.65, 1.1);
+  key.castShadow = true; key.shadow.mapSize.set(sharp > 1 ? 2048 : 1024, sharp > 1 ? 2048 : 1024); key.shadow.bias = -0.0004; key.shadow.radius = 4;
+  scene.add(key, key.target);
+
+  /* ---------------------------------------------------------------- the room, rebuilt from the layout */
+  let map = null, room = null, decor = null, roomKey = '', decorKey = '', seats = [];
+  const shellKey = (L) => JSON.stringify([L.barExt, L.wide, L.wide2, L.patio, L.styles, L.name]) + JSON.stringify(L.menu || {});
+  const itemsKey = (L) => JSON.stringify(L.items) + map.w + map.patio + ((L.lv || {}).tables || 1);
+  function dispose(g) {
+    if (!g) return; world.remove(g);
+    g.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of o.material ? [].concat(o.material) : []) { const own = m.map && m.map.userData.temp; if (own) m.map.dispose(); if (!m.map || own) m.dispose(); } });
+  }
+  const known = new Set();
+  let rising = null;
+  /* THE UPGRADE MOMENT (the owner, 2026-12-09: "Let's build the upgrade moment fully"). A piece that gains a level is lifted
+     out of the room: the old one shakes where it stands, goes in a puff of dust, and the new one drops in, bounces and
+     sparkles. The room is built without that piece while it plays (`buildRoom`'s `skip` and `only`). */
+  const ROOM_PIECES = new Set(['stools', 'bartop', 'taps', 'shelf', 'washer', 'door', 'lamps', 'open']);
+  const HUNG = { lamps: 2.75, open: 2.86 };
+  let moment = null, shell = '';
+  const pivot = (g, at, h) => { const piv = new THREE.Group(); piv.position.set(W(at[0]), h, Zof(at[1])); g.position.set(-W(at[0]), -h, -Zof(at[1])); piv.add(g); world.add(piv); return piv; };
+  function leveled(id, lv, at, L) {
+    if (moment) { dispose(moment.old); dispose(moment.neu); moment = null; }
+    if (!map || !at) return;
+    moment = { id, at, t0: clock, stage: 0, old: null, neu: null };
+    if (ROOM_PIECES.has(id)) {
+      const h = HUNG[id] || 0, was = buildRoom(map, L, cfg, { only: id, lv: { [id]: lv - 1 } }).group;
+      /* a long piece (the row of stools, the bar top) gets its dust and its stars along its whole length */
+      was.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(was);
+      if (isFinite(bx.min.x)) { const sx = bx.max.x - bx.min.x, sz = bx.max.z - bx.min.z, cx = (bx.min.x + bx.max.x) / 2 * K + 4, cy = 7 - (bx.min.z + bx.max.z) / 2 * K; moment.run = sx > sz ? [cx, cy, sx * K * 0.36, 0] : [cx, cy, 0, sz * K * 0.36]; }
+      moment.old = pivot(was, at, h);
+      moment.neu = pivot(buildRoom(map, L, cfg, { only: id }).group, at, h); moment.neu.visible = false;
+      lit = true;
+    }
+  }
+  const spot = (m, k) => m.run ? [m.run[0] + m.run[2] * k, m.run[1] + m.run[3] * k, m.at[2]] : m.at;
+  function playMoment() {
+    const m = moment, t = clock - m.t0, u = t - 0.5;
+    if (m.old) { const a = Math.min(1, t / 0.5); m.old.position.x = W(m.at[0]) + Math.sin(t * 70) * 0.04 * a; m.old.position.z = Zof(m.at[1]) + Math.cos(t * 55) * 0.03 * a; m.old.rotation.z = Math.sin(t * 46) * 0.012 * a; }
+    if (m.stage === 0 && u >= 0) { m.stage = 1; for (const k of [-1, 0, 1]) dust(spot(m, k)[0], spot(m, k)[1], 1.5, 6); dispose(m.old); m.old = null; if (m.neu) m.neu.visible = true; }
+    if (m.neu && u >= 0) {
+      /* a fall, then two bounces that die away, with a squash as it lands */
+      const v = u - 0.26, base = HUNG[m.id] || 0;
+      m.neu.position.y = base + (v < 0 ? 1.9 * (1 - Math.pow(u / 0.26, 2)) : Math.abs(Math.sin(v * 9)) * 0.22 * Math.exp(-v * 5));
+      m.neu.scale.y = v < 0 ? 1.04 : 1 - Math.sin(Math.min(1, v / 0.5) * Math.PI * 3) * 0.09 * Math.exp(-v * 5);
+    }
+    if (m.stage === 1 && u >= 0.26) { m.stage = 2; sparkle(m); }
+    if (t >= 1.7) m.done = true;
+  }
+  function sync(L, time, settle) {
+    if (moment && moment.done) { dispose(moment.neu); moment = null; }
+    const sh = shellKey(L), sk = sh + JSON.stringify(L.lv || {}) + (moment && ROOM_PIECES.has(moment.id) ? moment.id : '');
+    if (sk !== roomKey) {
+      const first = !roomKey, same = sh === shell; roomKey = sk; shell = sh;
+      map = buildMap(L);
+      dispose(room && room.group);
+      room = buildRoom(map, L, cfg, moment && ROOM_PIECES.has(moment.id) ? { skip: moment.id } : {}); world.add(room.group); lit = true;
+      key.position.set(WX(map.w * 0.5 + 0.2), 8.5, WZ(6.5)); key.target.position.set(WX(Math.min(6.5, map.w * 0.4)), 0, WZ(8));
+      key.distance = 14 + map.w * 1.4;
+      placeUpgrades();
+      if (!first && !settle && !same) dust(map.w / 2, 7, 3);
+      resize();
+      pov.setStation('lager', LOOK.bartop[L.styles.bartop] || LOOK.bartop.walnut);
+      povDrink = null;
+    }
+    const ik = itemsKey(L);
+    if (ik !== decorKey) {
+      decorKey = ik;
+      /* the newest piece rises in on its own, then joins the bake */
+      let fresh = null;
+      for (const it of L.items) if (!known.has(it.uid)) { if (roomKey && !settle && decor) fresh = it; known.add(it.uid); }
+      dispose(decor); decor = buildDecor(map, L, cfg, fresh ? fresh.uid : -1); world.add(decor); lit = true;
+      if (rising) { dispose(rising.g); rising = null; }
+      if (fresh) {
+        const piv = new THREE.Group(), g = buildPiece(map, fresh, cfg);
+        const at = fresh.gx != null ? (() => { const c = cellsOf(cfg.items[fresh.id], fresh); return [c.cx, c.cy]; })() : fresh.wall === 'b' ? [fresh.at, 14] : [map.w, fresh.at];
+        piv.position.set(W(at[0]), 0, Zof(at[1])); g.position.set(-W(at[0]), 0, -Zof(at[1])); piv.add(g); world.add(piv);
+        rising = { g: piv, t0: time, at, uid: fresh.uid, L };
+        dust(at[0], at[1], 1.2);
+      }
+      seats = seatsOf(map, L, cfg.items);
+    }
+    if (lit) { lit = false; shine(scene, env, ROOM_SHINE); }
+  }
+
+  /* ---------------------------------------------------------------- the upgrades */
+  const flat = pixelSurface(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.05 }));
+  const shiny = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.95 });
+  const chromeMat = chrome();
+  const ups = {};
+  for (const id of upgrades) ups[id] = { piv: new THREE.Group(), rise: -1, anim: null, built: false };
+  for (const id in ups) { ups[id].piv.visible = false; world.add(ups[id].piv); }
+  function placeUpgrades() {
+    for (const id in ups) {
+      const u = ups[id];
+      while (u.piv.children.length) { const c = u.piv.children[0]; u.piv.remove(c); c.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+      const g = new THREE.Group(), b = new Batch(), m = new Batch(), cn = map.counter, S = map.stations;
+      let at;
+      if (id === 'tap3') {
+        const s = S.tap2;
+        g.add(tapTower(cn.x0, s.y, new THREE.Color(cfg.drinks[s.drink].color), chromeMat, room.lvOf('taps')));
+        m.box(cn.x0 + 0.06, cn.x0 + 0.3, s.y - 0.12, s.y + 0.12, 1.02, 1.11, 0x8a9298);
+        at = [cn.x0 + 0.2, s.y];
+      } else if (id === 'jukebox') {
+        const x = map.pads.jukebox.x, y = 13.65;
+        b.box(x - 0.5, x + 0.5, y - 0.35, y + 0.35, 0, 1.3, 0x5a2a18, 0x7a3a22);
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.0, 0.05), new THREE.MeshBasicMaterial({ color: 0xff5ab0 }));
+        strip.position.set(W(x), 0.85, Zof(y - 0.37)); g.add(strip);
+        const arch = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.7, 16, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0x7a3a22, roughness: 0.4 }));
+        arch.rotation.x = Math.PI / 2; arch.rotation.y = Math.PI / 2; arch.position.set(W(x), 1.3, Zof(y)); g.add(arch);
+        const L = new THREE.PointLight(0xff5ab0, 2.5, 4, 1.5); L.position.set(W(x), 1.2, Zof(y - 0.9)); g.add(L);
+        const gl = glow(0xff5ab0, 1.6, 0.5); gl.position.set(W(x), 1.0, Zof(y - 0.45)); g.add(gl);
+        u_anim(u, (t) => { const c = strip.material.color; c.setHSL((t * 0.12) % 1, 0.9, 0.6); L.color.copy(c); gl.material.color.copy(c); });
+        /* its levels: a kick plate, pipes, a grille, a plinth, brass, speakers, a brighter glow, a topper, and gold */
+        { const jl = room.lvOf('jukebox'), jt = jl >= 10 ? 0xffc83d : jl >= 6 ? 0xc99a4a : 0xc7ccd1;
+          if (jl >= 2) m.box(x - 0.5, x + 0.5, y - 0.37, y - 0.35, 0, 0.12, jt);
+          if (jl >= 3) for (const k of [-1, 1]) m.cyl(x + k * 0.46, y - 0.37, 0.035, 0.12, 1.3, jt, 8);
+          if (jl >= 4) b.box(x - 0.34, x + 0.34, y - 0.38, y - 0.35, 0.14, 0.33, 0x151515);
+          if (jl >= 5) b.box(x - 0.58, x + 0.58, y - 0.43, y + 0.35, 0, 0.07, 0x2a1810);
+          if (jl >= 7) for (const k of [-1, 1]) { b.box(x + k * 0.78 - 0.2, x + k * 0.78 + 0.2, y - 0.28, y + 0.3, 0, 0.95, 0x2a1810, 0x3a2416); b.box(x + k * 0.78 - 0.14, x + k * 0.78 + 0.14, y - 0.295, y - 0.28, 0.3, 0.85, 0x111111); }
+          if (jl >= 8) { L.intensity = 4; gl.scale.setScalar(2.1); }
+          if (jl >= 9) { m.cyl(x, y, 0.05, 1.8, 1.92, jt, 8); m.cyl(x, y, 0.12, 1.92, 1.96, jt, 12); } }
+        at = [x, y];
+      } else if (id === 'mixers') {
+        /* a speed rail of bottles and a soda gun on its hose, at the mixing spot */
+        const s = S.mix0;
+        m.box(cn.x0 + 0.04, cn.x0 + 0.4, s.y - 0.45, s.y + 0.45, 0.85, 0.95, 0x6a7076);
+        m.box(cn.x0 + 0.05, cn.x0 + 0.17, s.y + 0.42, s.y + 0.5, 1.05, 1.32, 0xc7ccd1);
+        b.cyl(cn.x0 + 0.1, s.y + 0.46, 0.03, 0.4, 1.05, 0x151515, 6);
+        at = [cn.x0 + 0.2, s.y];
+      } else if (id === 'kitchen') {
+        /* the pass: a lit window in the back wall over the north end of the lane, heat lamps, the bell */
+        const y = 14.1, x0 = 0.3, x1 = 2.0;
+        b.box(x0 - 0.1, x1 + 0.1, y - 0.08, y + 0.05, 1.0, 1.12, 0xa9b0b5);
+        b.box(x0 - 0.1, x0, y - 0.08, y + 0.05, 1.12, 2.3, 0x3a2416); b.box(x1, x1 + 0.1, y - 0.08, y + 0.05, 1.12, 2.3, 0x3a2416);
+        b.box(x0 - 0.1, x1 + 0.1, y - 0.08, y + 0.05, 2.3, 2.42, 0x3a2416);
+        const win = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 1.18), new THREE.MeshBasicMaterial({ color: 0xffb066 }));
+        win.position.set(W((x0 + x1) / 2), 1.71, Zof(y + 0.06)); g.add(win);
+        for (const x of [0.75, 1.55]) { m.box(x - 0.15, x + 0.15, y - 0.25, y - 0.05, 2.12, 2.2, 0x8a1f1f); const hl = glow(0xff5a2a, 0.7, 0.6); hl.position.set(W(x), 2.0, Zof(y - 0.15)); g.add(hl); }
+        m.cyl(1.9, y - 0.1, 0.06, 1.12, 1.2, 0xe0b050, 10);
+        /* its levels: a steel sill, a ticket rail, tickets, a third heat lamp, brass, a hood, plates, trim on the hood, gold */
+        { const kl = room.lvOf('pass'), kt = kl >= 10 ? 0xffc83d : kl >= 6 ? 0xc99a4a : 0xc7ccd1;
+          if (kl >= 2) m.box(x0 - 0.1, x1 + 0.1, y - 0.24, y - 0.08, 1.1, 1.13, kt);
+          if (kl >= 3) m.box(x0, x1, y - 0.12, y - 0.09, 2.22, 2.25, kt);
+          if (kl >= 4) for (let k = 0; k < 5; k++) b.box(x0 + 0.2 + k * 0.3, x0 + 0.32 + k * 0.3, y - 0.115, y - 0.105, 2.02 + (k % 2) * 0.04, 2.22, 0xf4f0e0);
+          if (kl >= 5) { m.box(1.0, 1.3, y - 0.25, y - 0.05, 2.12, 2.2, 0x8a1f1f); const hl = glow(0xff5a2a, 0.7, 0.6); hl.position.set(W(1.15), 2.0, Zof(y - 0.15)); g.add(hl); }
+          if (kl >= 7) b.box(x0 - 0.16, x1 + 0.16, y - 0.42, y + 0.05, 2.42, 2.56, 0x7a1f1f, 0x8a2626);
+          if (kl >= 8) for (let k = 0; k < 4; k++) m.cyl(0.5, y - 0.16, 0.11, 1.13 + k * 0.025, 1.15 + k * 0.025, 0xf0f0f0, 12);
+          if (kl >= 9) m.box(x0 - 0.17, x1 + 0.17, y - 0.43, y + 0.05, 2.42, 2.45, kt); }
+        const L = new THREE.PointLight(0xff9a4a, 3, 4, 1.5); L.position.set(W(1.15), 1.7, Zof(13.4)); g.add(L);
+        u_anim(u, (t) => { win.material.color.setHSL(0.07, 1, 0.62 + Math.sin(t * 9) * 0.02); });
+        at = [1.15, 13.9];
+      } else if (id === 'shelf') {
+        /* THE TOP SHELF: a lit glass shelf on the back wall behind the lane, good bottles, a rocks glass and a bucket of big cubes */
+        const s = S.rocks0, y0 = s.y - 0.55, y1 = s.y + 0.55;
+        b.box(0.3, 0.45, y0, y1, 1.55, 1.6, 0x2a1810);
+        const L = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, y1 - y0), new THREE.MeshBasicMaterial({ color: 0xffd08a })); L.position.set(W(0.42), 1.54, Zof(s.y)); g.add(L);
+        m.box(cn.x0 + 0.06, cn.x0 + 0.3, s.y - 0.18, s.y + 0.18, 1.02, 1.12, 0x8a9298);
+        m.cyl(cn.x0 + 0.18, s.y + 0.32, 0.09, 1.02, 1.2, 0xc7ccd1, 12);
+        const gl2 = glow(0xffc070, 0.9, 0.35); gl2.position.set(W(0.5), 1.75, Zof(s.y)); g.add(gl2);
+        at = [cn.x0 + 0.1, s.y];
+      } else if (id === 'wine') {
+        /* THE WINE FRIDGE: a glass-front cold case under the bar, racked bottles, stemware hung upside down above */
+        const s = S.wine0, y0 = s.y - 0.5, y1 = s.y + 0.5;
+        b.box(0.2, 0.75, y0, y1, 0, 1.0, 0x1a1a1c);
+        const front = new THREE.Mesh(new THREE.PlaneGeometry(y1 - y0 - 0.1, 0.85), new THREE.MeshBasicMaterial({ color: 0x9ad0ff, transparent: true, opacity: 0.22 }));
+        front.rotation.y = Math.PI / 2; front.position.set(W(0.76), 0.5, Zof(s.y)); g.add(front);
+        b.box(0.22, 0.74, y0 + 0.05, y1 - 0.05, 0.47, 0.49, 0x3a3a3e);   // the rack shelf inside
+        const cold = new THREE.PointLight(0x9ad0ff, 1.6, 2.2, 1.6); cold.position.set(W(0.9), 0.5, Zof(s.y)); g.add(cold);
+        for (let i = 0; i < 4; i++) { const st = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.12, 12, 1, true), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.05 })); st.position.set(W(1.3), 2.2, Zof(y0 + 0.2 + i * 0.2)); g.add(st); }
+        b.box(1.1, 1.5, y0, y1, 2.28, 2.32, 0x3a2416);
+        at = [0.5, s.y];
+      } else if (id === 'cocktails') {
+        /* THE COCKTAIL STATION: a mat of tins and mixing glasses on the bar, bitters, a jar of limes */
+        const s = S.ck0;
+        m.box(cn.x0 + 0.04, cn.x0 + 0.42, s.y - 0.32, s.y + 0.32, 1.02, 1.04, 0x1a1a1a);
+        m.cyl(cn.x0 + 0.14, s.y - 0.18, 0.06, 1.04, 1.32, 0xc7ccd1, 12);
+        m.cyl(cn.x0 + 0.14, s.y - 0.18, 0.045, 1.32, 1.42, 0xc7ccd1, 12);
+        m.cyl(cn.x0 + 0.3, s.y - 0.12, 0.055, 1.04, 1.22, 0xdfeef0, 12);
+        for (let i = 0; i < 3; i++) m.cyl(cn.x0 + 0.12 + i * 0.09, s.y + 0.16, 0.022, 1.04, 1.16, [0x7a2a1a, 0x3a2216, 0xc0302a][i], 8);
+        m.cyl(cn.x0 + 0.3, s.y + 0.18, 0.06, 1.04, 1.18, 0x8fd14f, 10);
+        const gl3 = glow(0xff9ad0, 0.8, 0.35); gl3.position.set(W(cn.x0 + 0.2), 1.4, Zof(s.y)); g.add(gl3);
+        at = [cn.x0 + 0.2, s.y];
+      } else if (id === 'boards') {
+        /* CHARCUTERIE: a board on the pass ledge, cheese and meat on it */
+        const y = 14.0, x = 0.7;
+        b.box(x - 0.22, x + 0.22, y - 0.15, y + 0.05, 1.12, 1.15, 0x9a6a3a);
+        for (let i = 0; i < 4; i++) b.box(x - 0.16 + i * 0.08, x - 0.12 + i * 0.08, y - 0.1, y - 0.04, 1.15, 1.19, i % 2 ? 0xb8443a : 0xf2d27a);
+        at = [x, y - 0.1];
+      } else if (id === 'glassware') {
+        /* EXTRA GLASSWARE: racks of clean glasses stacked on the back counter by the washer, upside down */
+        const y = S.wash.y;
+        b.box(0.12, 0.58, y - 0.32, y + 0.32, 0.95, 0.99, 0x3a3a3e);
+        for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) for (let k = 0; k < 2; k++) m.cyl(0.24 + k * 0.2, y - 0.24 + i * 0.16, 0.045, 0.99 + r * 0.17, 1.13 + r * 0.17, 0xe8f2f6, 10);
+        at = [0.35, y];
+      } else if (id === 'tray4' || id === 'tray5' || id === 'tray6') {
+        /* A BIGGER TRAY: each one bought is another on the stack on the back counter by the shots, a size up */
+        const n = id === 'tray4' ? 0 : id === 'tray5' ? 1 : 2, y = S.shot.y + 0.5;
+        b.cyl(0.36, y, 0.2 + n * 0.03, 0.95 + n * 0.035, 0.975 + n * 0.035, [0x2a2a2e, 0x7a4a22, 0x9a9ea4][n], 20);
+        b.cyl(0.36, y, 0.16 + n * 0.03, 0.975 + n * 0.035, 0.98 + n * 0.035, [0x3a3a40, 0x94602e, 0xc8ced4][n], 20);
+        at = [0.36, y];
+      } else if (id === 'tv') {
+        const x = map.pads.tv.x, y = 14.05;
+        b.box(x - 0.95, x + 0.95, y - 0.12, y + 0.05, 1.9, 3.0, 0x111111);
+        /* its levels: a trim bar, a sound bar, a wooden surround, pennants, a brass top, a shelf with a trophy, more
+           trophies, banners, and gold */
+        { const vl = room.lvOf('tv'), vt = vl >= 10 ? 0xffc83d : 0xc99a4a;
+          if (vl >= 2) m.box(x - 0.95, x + 0.95, y - 0.135, y - 0.12, 1.9, 1.95, vl >= 10 ? vt : 0x8a9298);
+          if (vl >= 3) b.box(x - 0.8, x + 0.8, y - 0.16, y + 0.05, 1.72, 1.86, 0x1c1c1e);
+          if (vl >= 4) b.box(x - 1.07, x + 1.07, y - 0.09, y + 0.05, 1.66, 3.08, 0x4a2c1c);
+          if (vl >= 5) for (let k = -3; k <= 3; k++) b.box(x + k * 0.28 - 0.1, x + k * 0.28 + 0.1, y - 0.06, y + 0.05, 3.1, 3.3 - Math.abs(k % 2) * 0.05, [0xd94f4f, 0xf4f0e0, 0x2f5fa8][(k + 3) % 3]);
+          if (vl >= 6) m.box(x - 1.09, x + 1.09, y - 0.11, y + 0.05, 3.08, 3.11, vt);
+          if (vl >= 7) { b.box(x - 0.7, x + 0.7, y - 0.34, y + 0.05, 1.6, 1.66, 0x4a2c1c); m.cyl(x, y - 0.2, 0.06, 1.66, 1.7, vt, 10); m.cyl(x, y - 0.2, 0.025, 1.7, 1.78, vt, 6); m.cyl(x, y - 0.2, 0.075, 1.78, 1.9, vt, 10); }
+          if (vl >= 8) for (const k of [-1, 1]) { m.cyl(x + k * 0.45, y - 0.2, 0.045, 1.66, 1.7, vt, 8); m.cyl(x + k * 0.45, y - 0.2, 0.055, 1.7, 1.82, vt, 8); }
+          if (vl >= 9) for (const k of [-1, 1]) b.box(x + k * 1.3 - 0.14, x + k * 1.3 + 0.14, y - 0.03, y + 0.05, 1.9, 3.0, k < 0 ? 0xa82a2a : 0x2f5fa8); }
+        const tvCan = document.createElement('canvas'); tvCan.width = 128; tvCan.height = 72;
+        const tg = tvCan.getContext('2d'), tvTex = new THREE.CanvasTexture(tvCan); tvTex.colorSpace = THREE.SRGBColorSpace;
+        const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.98), new THREE.MeshBasicMaterial({ map: tvTex }));
+        screen.position.set(W(x), 2.45, Zof(y - 0.13)); g.add(screen);
+        const L = new THREE.PointLight(0x7ab8ff, 2.5, 6, 1.4); L.position.set(W(x), 2.2, Zof(y - 1.2)); g.add(L);
+        let last = -1;
+        u_anim(u, (t) => {
+          const f = Math.floor(t * 8); if (f === last) return; last = f;
+          tg.fillStyle = '#2f7d3a'; tg.fillRect(0, 0, 128, 72);
+          tg.strokeStyle = 'rgba(255,255,255,.6)'; tg.lineWidth = 1;
+          for (let i = 1; i < 6; i++) { tg.beginPath(); tg.moveTo(i * 21, 8); tg.lineTo(i * 21, 64); tg.stroke(); }
+          for (let i = 0; i < 11; i++) { const a = t * 0.7 + i * 1.7; tg.fillStyle = i < 5 ? '#e8e8f0' : i < 10 ? '#d94f4f' : '#7a4a22'; tg.fillRect(64 + Math.sin(a) * (30 + i * 2) + Math.sin(t * 0.3) * 18, 36 + Math.cos(a * 1.3) * 18, i === 10 ? 3 : 4, i === 10 ? 2 : 6); }
+          tg.fillStyle = 'rgba(0,0,0,.6)'; tg.fillRect(4, 4, 46, 10); tg.fillStyle = '#fff'; tg.font = 'bold 8px sans-serif'; tg.fillText('HOME 14 . 10 AWAY', 6, 12);
+          tvTex.needsUpdate = true; L.intensity = 2.2 + Math.sin(t * 13) * 0.4;
+        });
+        at = [x, y - 0.5];
+      }
+      if (b.p.length) { const mm = b.mesh(flat); mm.castShadow = true; g.add(mm); }
+      if (m.p.length) { const mm = m.mesh(shiny); mm.castShadow = true; g.add(mm); }
+      u.piv.position.set(W(at[0]), 0, Zof(at[1])); g.position.set(-W(at[0]), 0, -Zof(at[1])); u.piv.add(g); u.at = at;
+    }
+  }
+  function u_anim(u, f) { u.anim = f; }
+
+  /* ---------------------------------------------------------------- pads (after hours) */
+  const pads = {};
+  for (const id of upgrades) {
+    const u = cfg.economy.upgrades[id];
+    const tex = canvasTex(256, 256, (g, w, h) => {
+      g.strokeStyle = 'rgba(255,214,120,.95)'; g.lineWidth = 10; g.setLineDash([22, 14]);
+      g.beginPath(); g.roundRect(10, 10, w - 20, h - 20, 36); g.stroke();
+      g.fillStyle = 'rgba(30,18,10,.55)'; g.fill();
+      g.fillStyle = '#ffe2a0'; g.font = '800 40px system-ui, sans-serif'; g.textAlign = 'center';
+      g.fillText(u.name.toUpperCase(), w / 2, 112);
+      g.font = '900 56px system-ui, sans-serif'; g.fillText('$' + u.cost, w / 2, 182);
+    });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.visible = false; world.add(m);
+    pads[id] = m;
+  }
+
+  /* ---------------------------------------------------------------- the placing ghost and the grid */
+  let ghost = null, ghostKey = '';
+  const gridMat = new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.22 });
+  let gridLines = null, gridKey = '';
+  function showGrid(on) {
+    const k = on ? JSON.stringify(map.grid) : '';
+    if (k === gridKey) return; gridKey = k;
+    if (gridLines) { world.remove(gridLines); gridLines.geometry.dispose(); gridLines = null; }
+    if (!on) return;
+    const pts = [];
+    for (const g of map.grid) {
+      for (let x = g.gx0; x <= g.gx1; x++) pts.push(W(x), 0.02, Zof(g.gy0), W(x), 0.02, Zof(g.gy1));
+      for (let y = g.gy0; y <= g.gy1; y++) pts.push(W(g.gx0), 0.02, Zof(y), W(g.gx1), 0.02, Zof(y));
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    gridLines = new THREE.LineSegments(geo, gridMat); world.add(gridLines);
+  }
+  function setGhost(it, ok) {
+    const k = it ? JSON.stringify(it) + ok : '';
+    if (k === ghostKey) return; ghostKey = k;
+    if (ghost) { dispose(ghost); ghost = null; }
+    if (!it) return;
+    ghost = buildPiece(map, it, cfg, ok ? 0x5fd38a : 0xff5a5a); world.add(ghost);
+  }
+
+  /* ---------------------------------------------------------------- dust */
+  const dustTex = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 30, 2, 32, 32, 31); r.addColorStop(0, 'rgba(255,240,220,.95)'); r.addColorStop(1, 'rgba(255,240,220,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+  const puffs = [];
+  for (let i = 0; i < 36; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, color: 0xd8c4a8, transparent: true, depthWrite: false, opacity: 0 })); m.visible = false; world.add(m); puffs.push({ m, t0: -1 }); }
+  let clock = 0;
+  /* the brawl: a cartoon cloud of dust with stars spinning round it */
+  const brawl = new THREE.Group(); brawl.visible = false; world.add(brawl);
+  const starTex = canvasTex(64, 64, (g) => { g.fillStyle = '#ffe25a'; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 12 : 28, a = i / 10 * Math.PI * 2 - Math.PI / 2; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } g.closePath(); g.fill(); g.strokeStyle = '#8a5a00'; g.lineWidth = 3; g.stroke(); });
+  for (let i = 0; i < 6; i++) brawl.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, color: 0xfff4e0, transparent: true, opacity: 1, depthWrite: false, toneMapped: false })));
+  for (let i = 0; i < 3; i++) { const st = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, transparent: true, depthWrite: false })); st.scale.set(0.5, 0.5, 1); brawl.add(st); }
+  /* the sparkle on a new piece: gold stars thrown up and out from it, turning as they fade */
+  const sparks = [];
+  for (let i = 0; i < 8; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, transparent: true, depthWrite: false, depthTest: false, toneMapped: false, opacity: 0 })); m.visible = false; world.add(m); sparks.push({ m, t0: -1 }); }
+  function sparkle(m) {
+    sparks.forEach((p, i) => { const a = i / sparks.length * TAU + 0.3, at = spot(m, i / (sparks.length - 1) * 2 - 1); p.t0 = clock + (i % 3) * 0.05; p.x = W(at[0]); p.z = Zof(at[1]); p.y = Math.max(0.9, at[2] - 0.5); p.vx = Math.cos(a) * (0.8 + (i % 4) * 0.25); p.vz = Math.sin(a) * (0.8 + (i % 4) * 0.25); p.vy = 1.3 + (i % 3) * 0.5; });
+  }
+  function dust(x, y, r, n = 12) {
+    let k = 0;
+    for (const p of puffs) {
+      if (p.t0 >= 0) continue;
+      const a = k / n * TAU; k++;
+      p.t0 = clock; p.x = W(x) + Math.cos(a) * r * 0.3; p.z = Zof(y) + Math.sin(a) * r * 0.3; p.vx = Math.cos(a) * r * 1.2; p.vz = Math.sin(a) * r * 1.2; p.m.visible = true;
+      if (k >= n) break;
+    }
+  }
+
+  /* ---------------------------------------------------------------- people, instanced */
+  const MAXF = 64;
+  const part = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = true; m.count = 0; m.frustumCulled = false; world.add(m); return m; };
+  const P_ = {
+    /* a nonic pint, the mark's shape, the drink's colour under a clear coat */
+    glass: part(pintGeometry(14).scale(0.14, 0.16, 0.14), new THREE.MeshPhysicalMaterial({ roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.04, transparent: true, opacity: 0.92 }), MAXF + 160),
+    tray: part(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 28), new THREE.MeshStandardMaterial({ color: 0x3a3a3c, metalness: 0.95, roughness: 0.2 }), 4),
+    /* cash left where a guest sat: a fan of notes and a few coins (drawn bigger than life, to read on a phone) */
+    bill: part(new THREE.BoxGeometry(0.36, 0.014, 0.18), new THREE.MeshStandardMaterial({ roughness: 0.85, emissive: 0x0f5a26, emissiveIntensity: 0.9 }), 96),
+    coin: part(new THREE.CylinderGeometry(0.055, 0.055, 0.02, 12), new THREE.MeshStandardMaterial({ color: 0xffc533, metalness: 0.6, roughness: 0.35, emissive: 0x8a5a00, emissiveIntensity: 0.9 }), 64),
+  };
+  /* THE PEOPLE: one rig, posed per person, drawn instanced (people.js) */
+  const people = createPeople(THREE, world, { W, Zof, C, MAXF });
+  const col = new THREE.Color(), DRINK_COL = {}; for (const k in cfg.drinks) DRINK_COL[k] = new THREE.Color(cfg.drinks[k].color);
+  const EMPTY = 'empties'; DRINK_COL[EMPTY] = new THREE.Color(0xd9cdb8);
+  let ng = 0, nt = 0, nb = 0, nc = 0, meYaw = Math.PI / 2;
+  const BILLS = [new THREE.Color(0x2fa552), new THREE.Color(0x23893f), new THREE.Color(0x3fbf66)], bq = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1);
+  /* a pile of cash on a bar or a table: more notes for more money, each turned a little, and three coins beside them */
+  function putCash(x, y, z, amt, seed) {
+    const n = Math.max(1, Math.min(5, Math.ceil(amt / 12)));
+    for (let k = 0; k < n && nb < P_.bill.instanceMatrix.count; k++) {
+      const a = ((seed * 37 + k * 71) % 100) / 100 * 1.6 - 0.8;
+      gp.set(x + Math.sin(k * 2.1) * 0.04, y + 0.009 + k * 0.015, z + Math.cos(k * 1.7) * 0.04); bq.setFromAxisAngle(UP, a);
+      gm.compose(gp, bq, ONE); P_.bill.setMatrixAt(nb, gm); P_.bill.setColorAt(nb, BILLS[(seed + k) % 3]); nb++;
+    }
+    for (let k = 0; k < 3 && nc < P_.coin.instanceMatrix.count; k++) {
+      gp.set(x + 0.27 + (k === 2 ? -0.07 : 0), y + 0.01 + (k === 1 ? 0.02 : 0), z + (k === 2 ? 0.12 : 0) - 0.04); bq.identity();
+      gm.compose(gp, bq, ONE); P_.coin.setMatrixAt(nc, gm); nc++;
+    }
+  }
+  function putFigure(key, x, y, yaw, mode, t, sway, look, opts) {
+    const r = people.put(key, x, y, yaw, mode, t, sway, look, { ...opts, tray: opts.carry ? opts.carry.length : 0 }, frameDt);
+    if (key === 'me') meYaw = yaw;
+    /* what is in hand: one glass, or a tray of them on the right hand */
+    if (opts.carry && opts.carry.length) {
+      const h = r.hand;
+      if (opts.carry.length === 1 && !opts.trayAlways) putGlass(h.x, h.y + 0.02, h.z, opts.carry[0], opts.fill);
+      else {
+        if (nt < 4) { const m = new THREE.Matrix4().makeTranslation(h.x, h.y + 0.04, h.z); P_.tray.setMatrixAt(nt++, m); }
+        /* up to three in a row; a bigger tray carries a second row behind */
+        const n = opts.carry.length, cols = n > 3 ? Math.ceil(n / 2) : n;
+        opts.carry.forEach((d, k) => { const row = k < cols ? 0 : 1, inRow = row ? n - cols : cols, c = row ? k - cols : k; putGlass(h.x + (c - (inRow - 1) / 2) * 0.12, h.y + 0.13, h.z + (n > 3 ? (row ? -0.065 : 0.065) : 0), d, 1); });
+      }
+    }
+    return r;
+  }
+  const gm = new THREE.Matrix4(), gs = new THREE.Vector3(), gq = new THREE.Quaternion(), gp = new THREE.Vector3();
+  const GREEN = new THREE.Color(0x4fc23a); let green = false;
+  const pull = (seat, s) => seat.mid ? [seat.mid[0] + (s[0] - seat.mid[0]) * K, seat.mid[1] + (s[1] - seat.mid[1]) * K, s[2]] : s;
+  function putGlass(x, y, z, d, fill) {
+    if (ng >= P_.glass.instanceMatrix.count) return;
+    gp.set(x, y - 0.08, z); gs.set(1, Math.max(0.15, Math.min(1, fill == null ? 1 : fill)), 1);
+    gm.compose(gp, gq, gs); P_.glass.setMatrixAt(ng, gm); P_.glass.setColorAt(ng, green && cfg.drinks[d] && cfg.drinks[d].kind === 'beer' ? GREEN : DRINK_COL[d] || DRINK_COL.lager); ng++;
+  }
+
+  /* ---------------------------------------------------------------- framing */
+  const target = new THREE.Vector3();
+  /* THE CORNER VIEW (the owner, 2026-12-09: "Can I see how this game would look if it were at a 45 degree angle? Like an
+     isometric drawing", then picked it). One camera for every screen: it stands off the room's south-east corner and looks
+     down at the bar, through a long lens so the room reads as a drawing and nothing far away shrinks. The front wall and
+     the east wall face away from it, so they are not drawn and the room is open like a model. A room that fits is shown
+     whole. One that does not (an upright phone, the shop next door) is shown at a size where people still read, and the
+     camera follows you; a drag looks around. */
+  const ISO_PITCH = 45 * Math.PI / 180, ISO_FOV = 12, MIN_PX = 44;   // MIN_PX: a metre of floor is never drawn smaller than this
+  let yaw = Math.PI / 4, yawTo = Math.PI / 4;
+  let D = 90, follow = false, roomMinX = -0.3, roomMaxX = 8.3;
+  let side = false;   // a landscape screen: the page lays the HUD out for it; the camera is the same one
+  /* the screen's own axes in the world: R runs to the right, U up the screen, C toward the camera */
+  const axR = new THREE.Vector3(), axU = new THREE.Vector3(), axC = new THREE.Vector3();
+  const setAxes = () => {
+    const cp = Math.cos(ISO_PITCH), sp = Math.sin(ISO_PITCH), cy = Math.cos(yaw), sy = Math.sin(yaw);
+    axC.set(cp * sy, sp, cp * cy); axR.set(cy, 0, -sy); axU.set(-sp * sy, cp, -sp * cy);
+  };
+  setAxes();
+  /* what the room covers on the screen, in metres along R and U, and how much of that the screen shows */
+  const SEE_STREET = 3.5;   // how far past the room a drag can look, in metres on the screen: a little of the street, never a tour
+  const box = { r0: 0, r1: 1, u0: 0, u1: 1 }, half = { r: 8, u: 6 }, at = { r: 0, u: 0 }, panBy = { r: 0, u: 0 };
+  const sv = new THREE.Vector3();
+  const measure = () => {
+    box.r0 = box.u0 = 1e9; box.r1 = box.u1 = -1e9;
+    for (const x of [roomMinX, roomMaxX]) for (const y of [-0.5, 14.3]) for (const h of [0, 2.9 * K]) {
+      sv.set(WX(x), h, WZ(y)); const r = sv.dot(axR), u = sv.dot(axU);
+      box.r0 = Math.min(box.r0, r); box.r1 = Math.max(box.r1, r); box.u0 = Math.min(box.u0, u); box.u1 = Math.max(box.u1, u);
+    }
+  };
+  /* the HUD's edges, in pixels: the room is fitted into what they leave and centred there */
+  const inset = { l: 0, r: 0, t: 0, b: 0 };
+  let offOn = false, front = false;   // Decorate asks to see the east wall: the camera steps round to the south-west corner
+  const offset = (on) => {
+    if (on) { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; camera.setViewOffset(w, h, (inset.r - inset.l) / 2, (inset.b - inset.t) / 2, w, h); offOn = true; }
+    else if (offOn) { camera.clearViewOffset(); offOn = false; }
+  };
+  let sizedW = 0, sizedH = 0, pxPerM = 40;
+  function resize() {
+    const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+    sizedW = canvas.clientWidth; sizedH = canvas.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    const tv = Math.tan(ISO_FOV * Math.PI / 360), th = tv * camera.aspect;
+    if (!map) return;
+    roomMinX = -0.3; roomMaxX = (map.patio ? map.patioBox.x1 + 0.6 : map.w + 0.3);
+    side = camera.aspect >= 1.15;
+    measure();
+    const fw = Math.max(0.4, 1 - (inset.l + inset.r) / w), fh = Math.max(0.4, 1 - (inset.t + inset.b) / h);
+    const fit = Math.max((box.r1 - box.r0) / 2 / (th * fw), (box.u1 - box.u0) / 2 / (tv * fh)) * 1.03;
+    D = Math.min(fit, h / (2 * tv * MIN_PX));
+    pxPerM = h / (2 * tv * D);
+    half.r = D * th * fw; half.u = D * tv * fh;
+    snap = true;
+    pov.resize(camera.aspect);
+    camera.updateProjectionMatrix();
+  }
+  /* A DRAG LOOKS AROUND A ROOM BIGGER THAN THE SCREEN, to its edges and no further. The look is yours while you stand
+     still. Once you walk, the camera comes back to you. */
+  let lastPx = 0, lastPy = 0;
+  /* where the camera aims along one screen axis. With no drag it is you, held inside the room; or the room's middle when
+     the room fits the screen. A drag adds to that, out to a little of the street and no further. [aim, lo, hi] */
+  const span = [0, 0, 0];
+  const aimAx = (p, lo, hi, h) => {
+    const base = hi - lo <= h * 2 ? (lo + hi) / 2 : Math.max(lo + h, Math.min(hi - h, p));
+    span[0] = base; span[1] = Math.min(base, lo - SEE_STREET + h); span[2] = Math.max(base, hi + SEE_STREET - h);
+    return span;
+  };
+  const within = (v) => Math.max(span[1], Math.min(span[2], v));
+  let snap = true;
+  function frameCam(dt, px, py) {
+    if (Math.abs(yawTo - yaw) > 1e-3) { yaw += (yawTo - yaw) * Math.min(1, dt * 6); setAxes(); measure(); } else if (yaw !== yawTo) { yaw = yawTo; setAxes(); measure(); }
+    if (Math.abs(px - lastPx) + Math.abs(py - lastPy) > 1e-4) { const k = Math.max(0, 1 - dt * 1.6); panBy.r *= k; panBy.u *= k; }
+    lastPx = px; lastPy = py;
+    sv.set(WX(px), 0.9 * K, WZ(py));
+    aimAx(sv.dot(axR), box.r0, box.r1, half.r); const wr = within(span[0] + panBy.r); follow = span[2] - span[1] > 0.05;
+    aimAx(sv.dot(axU), box.u0, box.u1, half.u); const wu = within(span[0] + panBy.u); follow = follow || span[2] - span[1] > 0.05;
+    const k = snap ? 1 : Math.min(1, dt * 5); snap = false;
+    at.r += (wr - at.r) * k; at.u += (wu - at.u) * k;
+    target.set(0, 0, 0).addScaledVector(axR, at.r).addScaledVector(axU, at.u);
+    camera.position.copy(target).addScaledVector(axC, D);
+    camera.lookAt(target);
+  }
+
+  const v = new THREE.Vector3(), ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), ndc = new THREE.Vector2();
+  function project(x, y, h, out) {
+    v.set(WX(x), h * K, WZ(y)).project(camera);
+    out.x = (v.x + 1) / 2 * canvas.clientWidth; out.y = (1 - v.y) / 2 * canvas.clientHeight; out.on = v.z < 1 && v.x > -1.05 && v.x < 1.05;
+    return out;
+  }
+  function unproject(sx, sy) {
+    ndc.set(sx / canvas.clientWidth * 2 - 1, -(sy / canvas.clientHeight) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.ray.intersectPlane(plane, v);
+    return hit ? { x: hit.x + 4, y: 7 - hit.z } : null;
+  }
+
+  /* ---------------------------------------------------------------- a frame */
+  const STAGE_SWAY = { fresh: 0, chatty: 0.03, loud: 0.09, sloppy: 0.19, done: 0.12 };
+  /* how drunk a stage looks, 0 to 1 (people.js draws it: a flushed face, heavy lids, hiccups, bubbles over the head) */
+  const STAGE_DRUNK = { fresh: 0, chatty: 0.2, loud: 0.5, sloppy: 0.85, done: 1 };
+  let lastT = 0, frameDt = 0.016, frameNo = 0;
+  const mvPos = new THREE.Vector3(), mvLook = new THREE.Vector3();
+  let povGreen = false, povBlend = 0, povDrink = null, povHold = 0, lastPourTick = -1, povEndFill = null, povAt = 'tap0';
+  const stageOf = (b) => b >= cfg.buzz.done ? 'done' : b >= cfg.buzz.sloppy ? 'sloppy' : b >= cfg.buzz.loud ? 'loud' : b >= cfg.buzz.chatty ? 'chatty' : 'fresh';
+  function facing(face) { return { e: Math.PI / 2, w: -Math.PI / 2, n: Math.PI, s: 0 }[face] || 0; }
+
+  /* ---------------------------------------------------------------- THE STOCK (bottles.js)
+     The open bottle of everything you pour stands where it is poured and goes down as you pour it; the full
+     spares stand on the back bar, near their station. Rebuilt only when the stock or a level changes. */
+  const bottleSet = createBottleSet(env); world.add(bottleSet.group);
+  let stockKey = '';
+  function stockBottles(S) {
+    if (!map) return;
+    const st = stockOf(cfg, map, S.built || {}, S.layout, S.used);
+    const key = JSON.stringify(Object.values(st).map(b => [b.key, b.where, b.at, b.used])) + map.counter.y0;
+    if (key === stockKey) return; stockKey = key;
+    const cn = map.counter, list = [], groups = {}, spares = [];
+    /* where each line's open bottles stand: [x, base height, spacing]; the wine fridge has two shelves */
+    const WELL = { shot: [cn.x0 + 0.2, 0.98, 0.15], rail: [cn.x0 + 0.22, 0.95, 0.15], shaker: [0.45, 0.95, 0.15], rocks: [0.38, 1.6, 0.16], wine: [0.5, 0.06, 0.17] };
+    for (const b of Object.values(st)) (groups[b.where || ''] = groups[b.where || ''] || []).push(b);
+    for (const w in groups) {
+      const g = groups[w], at = WELL[w];
+      g.forEach((b, i) => {
+        const per = poursOf(b.style), wine = b.style === 'wine' || b.style === 'sparkling';
+        if (at) {
+          const n = w === 'wine' ? Math.ceil(g.length / 2) : g.length, k = w === 'wine' ? Math.floor(i / 2) : i;
+          const y = b.at + (k - (n - 1) / 2) * at[2], h = w === 'wine' && i % 2 ? 0.52 : at[1];
+          list.push({ ...b, level: 1 - (b.used % per) / per, x: W(at[0]), y: h, z: Zof(y), yaw: 0 });
+        }
+        for (let s = 0; s < (wine ? 2 : 1) + (at ? 0 : 1); s++) spares.push({ ...b, level: 1, anchor: at ? b.at : 8 });
+      });
+    }
+    /* the back bar's two shelves, a slot every 16 cm; each spare takes the free slot nearest its station */
+    const slots = [];
+    for (const h of [1.45, 2.0]) for (let y = cn.y0 + 0.3; y < 12.7; y += 0.16) slots.push({ h, y, free: true });
+    spares.sort((a, b) => a.anchor - b.anchor || (a.key < b.key ? -1 : 1));
+    for (const b of spares) {
+      let best = null;
+      for (const sl of slots) if (sl.free && (!best || Math.abs(sl.y - b.anchor) + (sl.h > 1.5 ? 0.5 : 0) < Math.abs(best.y - b.anchor) + (best.h > 1.5 ? 0.5 : 0))) best = sl;
+      if (!best) break;
+      best.free = false;
+      list.push({ ...b, x: W(0.18), y: best.h, z: Zof(best.y), yaw: 0 });
+    }
+    bottleSet.set(list); lit = true;
+    pov.setShelf(Object.values(st).map(b => ({ ...b, level: 1 - (b.used % poursOf(b.style)) / poursOf(b.style) })));
+  }
+
+  /* BOUGHT GLASSES (the owner, 2026-12-03: "buy more glasses to raise your capacity"): every set you buy stands on
+     the open shelf over the washer, upside down, a row per kind. One shelf plank, one instanced draw for the glass. */
+  const glassShelf = new THREE.Group(); world.add(glassShelf);
+  const shelfGlass = new THREE.MeshPhysicalMaterial({ color: 0xe8f4f8, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.55, envMap: env, envMapIntensity: 1.2 });
+  let glassKey = '';
+  function boughtGlasses(S) {
+    if (!map) return;
+    const buy = S.glassBuy || {}, key = JSON.stringify(buy) + map.stations.wash.y;
+    if (key === glassKey) return; glassKey = key;
+    while (glassShelf.children.length) { const c = glassShelf.children.pop(); if (c.geometry) c.geometry.dispose(); }
+    const kinds = Object.keys(cfg.glasses.racks).filter(g => buy[g] > 0);
+    if (!kinds.length) return;
+    const y0 = map.stations.wash.y, rows = kinds.map(g => buy[g] * cfg.glasses.buy.n), n = rows.reduce((a, b) => a + b, 0);
+    /* four kinds to a shelf, a second shelf above for the rest; a kind stacks up in layers of 16 */
+    const wood = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.7 }), pg = new THREE.BoxGeometry(0.34, 0.04, 1.36);
+    for (let t = 0; t <= Math.floor((kinds.length - 1) / 4); t++) { const pl = new THREE.Mesh(pg, wood); pl.position.set(W(0.2), 2.3 + t * 0.45, Zof(y0)); glassShelf.add(pl); }
+    const inst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.026, 0.1, 10, 1, true), shelfGlass, n);
+    const m = new THREE.Matrix4(); let k = 0;
+    rows.forEach((cnt, r) => { for (let i = 0; i < cnt; i++) { const col = i % 16, lay = Math.floor(i / 16); m.makeTranslation(W(0.09 + (r % 4) * 0.075), 2.37 + Math.min(lay, 3) * 0.1 + Math.floor(r / 4) * 0.45, Zof(y0 - 0.6 + col * 0.08)); inst.setMatrixAt(k++, m); } });
+    inst.instanceMatrix.needsUpdate = true; glassShelf.add(inst);
+  }
+
+  let street = null, streetKey = '';
+  function draw(S, ctx, time, ui) {
+    frameDt = Math.min(0.1, time - lastT || 0.016); lastT = time; clock = time; frameNo++;
+    /* a phone that is turned can fire its resize before the page has its new shape, or not at all, and the picture
+       was then drawn for the old shape and stretched to the new one. So the canvas is measured every frame. */
+    if (canvas.clientWidth !== sizedW || canvas.clientHeight !== sizedH) resize();
+    sync(S.layout, time, ui && ui.settle);
+    stockBottles(S); boughtGlasses(S);
+    /* THE STREET OUTSIDE: built for this room's width and this season, and built again when either changes */
+    { const sn = seasonOf(cfg, S.no), sk = sn + '|' + roomMaxX;
+      if (sk !== streetKey && map) { streetKey = sk; if (street) { world.remove(street.group); street.dispose(); } street = buildStreet(map, sn, roomMaxX); world.add(street.group); lit = true; }
+      if (street) street.update(time); }
+    const P = S.player;
+    ng = 0; nt = 0; nb = 0; nc = 0; people.begin();
+    /* THE OPENING (main.js): a scene of the bar's past and present with its own cast, in place of the night */
+    const mv = ui && ui.movie;
+    if (mv) for (const c of mv.cast) putFigure(c.key, c.x, c.y, c.yaw, c.mode, time, 0, c.look, { shirt: c.shirt, pants: c.pants, hairColor: c.hair, hair: c.hairStyle, skin: c.skin, bald: c.bald, body: c.body, face: c.face, size: c.size, lift: c.lift, talk: c.talk, apron: c.apron, carry: c.carry, ...(c.wear || {}) });
+    if (!mv) {
+    /* BUSSING: a seat a guest left keeps their empties, two glasses on the bar or the table, until cleared */
+    /* GLASSWARE: a guest's finished glasses wait by their seat until somebody picks them up */
+    if (S.mess) for (let i = 0; i < S.mess.length; i++) {
+      const n = S.mess[i] ? Math.max(2, (S.glassAt && S.glassAt[i].length) || 0) : (S.glassAt && S.glassAt[i] ? S.glassAt[i].length : 0);
+      if (!n) continue;
+      const st = ctx.seats[i]; if (!st) continue;
+      let gx, gy, h;
+      if (st.kind === 'stool') { gx = ctx.map.counter.x1 - 0.22; gy = st.y; h = 1.1; }
+      else { const o = 0.36, f = st.face; gx = st.x + (f === 'e' ? o : f === 'w' ? -o : 0); gy = st.y + (f === 'n' ? o : f === 's' ? -o : 0); h = st.kind === 'hightop' ? 1.1 : 0.8; }
+      if (st.mid) { gx = st.mid[0] + (gx - st.mid[0]) * K; gy = st.mid[1] + (gy - st.mid[1]) * K; }
+      for (let k = 0; k < Math.min(4, n); k++) putGlass(W(gx + (k % 2) * 0.08), h + 0.08, Zof(gy - 0.09 + Math.floor(k / 2) * 0.19 - (k % 2) * 0.0), EMPTY, k ? 0.06 : 0.12);
+    }
+    /* the bartender */
+    /* THE FIGHT: a cartoon dust cloud where the two of them are, until it is over */
+    const fq = S.fight ? S.patrons.find(o => o.id === S.fight.id) : null;
+    brawl.visible = !!fq;
+    if (fq) {
+      brawl.position.set(W((fq.x + P.x) / 2), 1.3, Zof((fq.y + P.y) / 2));
+      brawl.children.forEach((c, i) => {
+        if (i < 6) { const a = time * 5 + i * 1.05; c.position.set(Math.cos(a) * 0.6, Math.sin(a * 1.3) * 0.35, Math.sin(a) * 0.4); const k = 2.3 + Math.sin(time * 9 + i) * 0.35; c.scale.set(k, k, 1); }
+        else { const a = -time * 4 + i * 2.1; c.position.set(Math.cos(a) * 0.8, 0.55 + Math.sin(time * 7 + i) * 0.15, Math.sin(a) * 0.4); c.material.rotation = time * 3 + i; }
+      });
+    }
+    const pmode = P.stun > 0 ? 'head-down' : P.walking ? 'walk' : P.at ? 'pour' : P.tray.length ? 'carry' : 'stand';
+    let pyaw = Math.PI / 2;
+    if (P.walking && P.path.length) { const [tx, ty] = P.path[0]; pyaw = Math.abs(tx - P.x) + Math.abs(ty - P.y) > 0.02 ? Math.atan2(tx - P.x, P.y - ty) : meYaw; }
+    if (S.phase === 'after' && !P.walking) pyaw = 0;
+    const carry = P.pouring ? [ctx.map.stations[P.at].drink] : P.tray.map(c => c.d);
+    putFigure('me', P.x, P.y, pyaw, pmode, time, 0, 4242, { ...wearOpts(cfg, S.layout && S.layout.me), carry, fill: P.pouring ? P.fill : 1, trayAlways: !P.pouring });
+    /* the server, in a red polo */
+    for (const V of (S.phase !== 'after' && S.phase !== 'closed' ? S.staff || [] : [])) {
+      let vy = Math.PI / 2;
+      if (V.path.length) { const [tx, ty] = V.path[0]; vy = Math.atan2(tx - V.x, V.y - ty); }
+      /* the server in a red polo, the bartender in a blue one */
+      const bt = V.role === 'bartender', sec = V.role === 'security', bb = V.role === 'barback';
+      putFigure(V.role, V.x, V.y, sec && !V.path.length ? 0 : vy, V.walking ? 'walk' : V.pour ? 'pour' : V.tray.length ? 'carry' : 'stand', time, 0, V.look != null ? V.look : bt ? 9002 : sec ? 9003 : bb ? 9004 : 9001, { shirt: bt ? 0x24508f : sec ? 0x111111 : bb ? 0x3f6b3a : 0xb8262b, pants: 0x1c1c1c, apron: !sec, carry: V.tray.map(c => c.d), trayAlways: !bt });
+    }
+    /* the patrons */
+    const seatList = ctx.seats;
+    for (const p of S.patrons) {
+      const stage = stageOf(p.buzz);
+      const seat = p.seat >= 0 ? seatList[p.seat] : null;
+      const seated = seat && p.state !== 'in';
+      let mode = 'stand', yaw = 0, x = p.x, y = p.y, lift = 0;
+      if (seated) {
+        yaw = facing(seat.face);
+        if (seat.stand) mode = 'stand';
+        else { mode = stage === 'done' ? 'head-down' : stage === 'loud' && Math.sin(time * 3 + p.id) > 0.6 ? 'cheer' : 'sit'; lift = seatHeight(seat.kind) - 0.82; }
+        if (seat.kind === 'stool') x = p.x + 0.05;
+        else if (seat.mid) { x = seat.mid[0] + (x - seat.mid[0]) * K; y = seat.mid[1] + (y - seat.mid[1]) * K; }   // the table shrank toward its middle, and its chairs with it
+      } else if (p.path.length) { const [tx, ty] = p.path[0]; yaw = Math.atan2(tx - p.x, p.y - ty); mode = 'walk'; }
+      const drinking = seated && p.state === 'drink';
+      const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { lift, drunk: STAGE_DRUNK[stage], wave: p.state === 'want' && !p.taken && Math.sin(time * 0.9 + p.id) > -0.3, sip: drinking && seat.kind === 'stool', shirt: shirtOf(p), outfit: outfitOf(p), hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined });
+      /* the drink: on the bar in front of them, or in hand on its way up for a sip */
+      if (drinking) { const fill = Math.max(0.2, Math.min(1, p.t / 12)); if (fr.sipping) putGlass(fr.hand.x, fr.hand.y + 0.02, fr.hand.z, p.lastDrink || 'lager', fill); else { const [dx, dy, dh] = pull(seat, drinkSpot(seat)); putGlass(W(dx), dh, Zof(dy), p.lastDrink || 'lager', fill); } }
+    }
+    }
+    /* the line at the door: one figure holds each party's place. They look about for a seat. */
+    for (const e of S.line || []) {
+      let yaw = Math.PI * 0.3 + Math.sin(time * 0.4 + e.id * 1.7) * 0.5, mode = 'stand';   // glancing about, faces to the room's open side
+      if (e.path.length) { const [tx, ty] = e.path[0]; yaw = Math.atan2(tx - e.x, e.y - ty); mode = 'walk'; }
+      putFigure('q' + e.id, e.x, e.y, yaw, mode, time + e.id, 0, e.look, { shirt: shirtOf(e), outfit: outfitOf(e) });
+    }
+    /* CASH ON THE TABLE: what a guest left when they went, on the bar by their stool or in the middle of their table */
+    if (S.cashN) for (let i = 0; i < S.cash.length; i++) {
+      if (!S.cash[i]) continue;
+      const st = ctx.seats[i]; if (!st) continue;
+      if (st.kind === 'stool') putCash(W(ctx.map.counter.x1 - 0.55), 1.1, Zof(st.y + 0.02), S.cash[i], i);
+      else { const m = st.mid || [st.x, st.y]; putCash(W(m[0]), st.kind === 'hightop' ? 1.1 : st.kind === 'picnic' ? 0.76 : 0.8, Zof(m[1]), S.cash[i], i); }
+    }
+    /* the morning's visitor, walking in to see you */
+    const vz = ui && ui.visitor;
+    if (vz) putFigure('visitor', vz.x, vz.y, vz.yaw, vz.mode, time, 0, vz.look, { shirt: vz.shirt, pants: vz.pants, talk: vz.mode === 'stand' });
+    /* people passing on the sidewalk: the same rig, walking the way they are headed */
+    if (street && povBlend < 0.5) for (const w of street.walkers) putFigure('sw' + w.look, w.at, w.y, w.v > 0 ? Math.PI / 2 : -Math.PI / 2, 'walk', time + w.look, 0, w.look * 9173, {});
+    people.end();
+    for (const m of Object.values(P_)) { m.count = m === P_.glass ? ng : m === P_.bill ? nb : m === P_.coin ? nc : nt; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+
+    /* the room's moving light */
+    const open = mv ? !!mv.lit : S.phase === 'service' || S.phase === 'last';
+    const o = open ? 0.95 + Math.sin(time * 40) * 0.03 : 0;
+    { const tubes = room.openSign.children, m0 = tubes[0].material; m0.opacity += (o - m0.opacity) * Math.min(1, frameDt * 6); for (const t of tubes) t.material.opacity = m0.opacity; room.openGlow.material.opacity = m0.opacity * 0.1; }
+    room.neon.material.opacity = 0.92 + (Math.sin(time * 31) > 0.97 ? -0.4 : 0);
+    if (room.rainbow) room.neonLight.color.setHSL((time * 0.1) % 1, 0.9, 0.6);
+    for (const w of room.wins) { const ph = (time * 0.13 + w.y * 0.17) % 1; w.sweep.material.opacity = ph < 0.12 ? Math.sin(ph / 0.12 * Math.PI) * 0.7 : 0; w.sweep.position.z = Zof(w.y) + (ph / 0.12 - 0.5) * 2; }
+    room.pendants.forEach((L, i) => { L.intensity = room.lampGain + Math.sin(time * 1.3 + i) * 0.25; });
+    if (decor) decor.children.forEach(c => { if (c.userData.flicker) c.material.opacity = 0.55 + Math.sin(time * 17) * 0.1 + Math.sin(time * 7) * 0.08; if (c.userData.spin) c.material.color.setHSL((time * 0.3) % 1, 0.6, 0.8); });
+    /* upgrades: shown when built; a new one rises with a little overshoot and a ring of dust */
+    for (const id in ups) {
+      const u = ups[id], built = !!S.built[id];
+      if (built && !u.piv.visible) {
+        u.piv.visible = true;
+        if (ui && ui.settle) u.piv.scale.set(1, 1, 1); else { u.rise = time; dust(u.at[0], u.at[1], 1.4); }
+      }
+      if (!built) { u.piv.visible = false; continue; }
+      if (u.rise >= 0) { const t = (time - u.rise) / 0.8, e = t >= 1 ? 1 : 1 - Math.pow(1 - t, 3) + Math.sin(t * Math.PI) * 0.12; u.piv.scale.set(1, Math.max(0.01, e), 1); if (t >= 1) u.rise = -1; }
+      if (u.anim) u.anim(time);
+    }
+    if (rising) {
+      const t = (time - rising.t0) / 0.8, e = t >= 1 ? 1 : 1 - Math.pow(1 - t, 3) + Math.sin(t * Math.PI) * 0.12;
+      rising.g.scale.set(1, Math.max(0.01, e), 1);
+      if (t >= 1.05) { dispose(rising.g); dispose(decor); decor = buildDecor(map, S.layout, cfg, -1); world.add(decor); rising = null; shine(decor, env, ROOM_SHINE); }
+    }
+    for (const id in pads) { const pd = map.pads[id]; pads[id].position.set(W(pd.x), 0.02, Zof(pd.y)); pads[id].visible = S.phase === 'after' && !S.built[id] && !(ui && ui.decorating) && !(ui && ui.locked && ui.locked.includes(id)); if (pads[id].visible) pads[id].material.opacity = 0.75 + Math.sin(time * 3) * 0.2; }
+    showGrid(!!(ui && ui.decorating && ui.grid));
+    setGhost(ui && ui.ghost ? ui.ghost.it : null, ui && ui.ghost ? ui.ghost.ok : false);
+    if (moment && !moment.done) playMoment();
+    for (const p of sparks) {
+      if (p.t0 < 0) continue;
+      const t = (time - p.t0) / 0.9;
+      if (t >= 1) { p.t0 = -1; p.m.visible = false; continue; }
+      if (t < 0) continue;
+      p.m.visible = true; p.m.position.set(p.x + p.vx * t, p.y + p.vy * t - 1.6 * t * t, p.z + p.vz * t);
+      const k = Math.sin(Math.min(1, t * 4) * Math.PI / 2) * (1 - t * t) * 0.62; p.m.scale.set(k, k, 1); p.m.material.opacity = 1 - t * t; p.m.material.rotation = t * 3 + p.vx;
+    }
+    for (const p of puffs) {
+      if (p.t0 < 0) continue;
+      const t = (time - p.t0) / 0.9;
+      if (t >= 1) { p.t0 = -1; p.m.visible = false; continue; }
+      p.m.position.set(p.x + p.vx * t, 0.15 + t * 0.5, p.z + p.vz * t);
+      const s = 0.4 + t * 0.9; p.m.scale.set(s, s, 1); p.m.material.opacity = (1 - t) * 0.8;
+    }
+
+    /* who sits across the bar in the close-up: the ones waiting on this drink first, then anyone else waiting */
+    function povGuests(S, d) {
+      const w = S.patrons.filter(p => p.seat >= 0 && p.state === 'want' && p.taken).sort((a, b) => (b.want === d) - (a.want === d) || a.pat - b.pat || a.id - b.id);
+      return w.slice(0, 3).map(p => ({ id: p.id, look: p.look, shirt: shirtOf(p), sway: STAGE_SWAY[stageOf(p.buzz)] || 0 }));
+    }
+    /* THE POUR, up close. Swoop in when the bartender is at a tap or the rail; hold on the
+       finished drink a moment after letting go; swoop back out. */
+    const atPour = !!P.at && !!ctx.map.stations[P.at].drink && ctx.map.stations[P.at].drink !== 'water';
+    if (atPour) povAt = P.at;
+    green = !!S.green;
+    if (atPour && (ctx.map.stations[P.at].drink !== povDrink || green !== povGreen)) { povDrink = ctx.map.stations[P.at].drink; povGreen = green; pov.setStation(povDrink, null, green); }
+    if (P.lastPour && P.lastPour.tick !== lastPourTick) { lastPourTick = P.lastPour.tick; if (povBlend > 0.3) { povHold = time + 0.75; povEndFill = P.lastPour.f; } }
+    const wantPov = atPour || time < povHold;
+    povBlend = Math.max(0, Math.min(1, povBlend + (wantPov ? 1 : -1) * frameDt / 0.35));
+    frameCam(frameDt, P.x, P.y);
+    offset(!(mv && mv.cam) && povBlend < 0.5);
+    /* a shot can ask for a wider lens (the home screen's portrait of you); back to the room's lens after */
+    /* the room is drawn through the long lens; the opening's shots and the swoop into a pour use a normal one */
+    const swoop = povBlend > 0 && povBlend < 0.5 ? Math.min(1, povBlend * 2) : 0;
+    const wantFov = mv && mv.cam ? mv.cam.fov || 38 : ISO_FOV + (38 - ISO_FOV) * swoop * swoop;
+    if (camera.fov !== wantFov) { camera.fov = wantFov; camera.updateProjectionMatrix(); }
+    if (mv && mv.cam) {
+      /* the opening's camera: placed by the scene in the room's metres [x, y, height], easing from shot to shot */
+      const [a, l] = [mv.cam.at, mv.cam.look], k = mv.cut ? 1 : Math.min(1, frameDt * 1.6);
+      /* people are K of their old size, so the camera stands K of its old distance from what it looks at: the same picture */
+      const lk = new THREE.Vector3(WX(l[0]), l[2] * K, WZ(l[1])), ps = new THREE.Vector3((a[0] - l[0]) * K, (a[2] - l[2]) * K, (l[1] - a[1]) * K).add(lk);
+      mvPos.lerp(ps, mvPos.lengthSq() ? k : 1); mvLook.lerp(lk, mvLook.lengthSq() ? k : 1);
+      camera.position.copy(mvPos); camera.lookAt(mvLook);
+    }
+    if (povBlend >= 0.5) {
+      const pd = cfg.drinks[povDrink] || cfg.drinks.lager;
+      /* after a pour: the full glass shows for a moment, then slides onto the tray */
+      const showing = time < povHold - 0.45 && !P.pouring, trayNow = P.tray.map(c => c.d);
+      const ps = showing && P.lastPour ? P.lastPour.parts || [] : P.parts || [];
+      /* a recipe: the ingredient being poured, or the one picked on the panel, and the level its line sits at */
+      const ing = pd.recipe ? (P.pouring ? P.ing : ui && ui.ing) || null : null;
+      const target = ing && !showing ? ingTarget(cfg, pd, P.parts || [], ing, P.pouring ? P.lvl0 : P.fill) : null;
+      pov.update({ fill: P.fill, pouring: P.pouring, t: time, endFill: showing ? povEndFill : null, parts: ps, ing: showing ? null : ing, target,
+        rate: pd.recipe ? (ing ? cfg.ingredients[ing].rate : 0) : 1 / pd.fillS, tray: showing ? trayNow.slice(0, -1) : trayNow, traySize: traySize(cfg, S.built), guests: povGuests(S, povDrink) });
+      renderer.render(pov.scene, pov.camera);
+    } else {
+      if (povBlend > 0) {
+        /* the swoop: the camera drops toward the station */
+        const st = ctx.map.stations[povAt], k = povBlend * 2, e = k * k;
+        const to = new THREE.Vector3(WX(st.x + 0.4), 2.2 * K, WZ(st.y - 1.2));
+        camera.position.lerp(to, e); camera.lookAt(target.clone().lerp(new THREE.Vector3(WX(st.x + 0.9), 1.1 * K, WZ(st.y)), e));
+      }
+      renderer.render(scene, camera);
+    }
+  }
+  return {
+    draw, resize, project, unproject, dust, leveled,
+    info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
+    pov: () => povBlend,
+    season: () => (street ? street.season : null),
+    /* the share of the screen the pour panel leaves free, [x0, y0, x1, y1] from 0 to 1 */
+    povFrame: (f) => pov.frame(f),
+    /* A PHONE THAT CANNOT KEEP UP: no reflections, no clear coat, and fewer pixels. For good, this visit. */
+    lite() { goLite(scene, pov.scene); renderer.setPixelRatio(Math.min(1.25, sharp)); resize(); },
+    /* a drag moves the look by what the finger moved, across and up the screen, from where the camera is */
+    pan(dxPixels, dyPixels) {
+      sv.set(WX(lastPx), 0.9 * K, WZ(lastPy));
+      const pr = sv.dot(axR), pu = sv.dot(axU);
+      aimAx(pr, box.r0, box.r1, half.r); panBy.r = within(within(span[0] + panBy.r) - dxPixels / pxPerM) - span[0];
+      aimAx(pu, box.u0, box.u1, half.u); panBy.u = within(within(span[0] + panBy.u) + (dyPixels || 0) / pxPerM) - span[0];
+    },
+    recenter() { panBy.r *= 0.9; panBy.u *= 0.9; },
+    /* look at a spot in the room (trouble starting, a guest waiting off the edge): it holds until you walk */
+    look(x, y) {
+      sv.set(WX(lastPx), 0.9 * K, WZ(lastPy)); const pr = sv.dot(axR), pu = sv.dot(axU);
+      sv.set(WX(x), 0.9 * K, WZ(y)); const tr = sv.dot(axR), tu = sv.dot(axU);
+      aimAx(pr, box.r0, box.r1, half.r); panBy.r = within(tr) - span[0];
+      aimAx(pu, box.u0, box.u1, half.u); panBy.u = within(tu) - span[0];
+    },
+    following: () => follow,
+    side: () => side,
+    front(on) { if (front !== !!on) { front = !!on; yawTo = front ? -Math.PI / 4 : Math.PI / 4; } },
+    inset(l, r, t, b) { if (l === inset.l && r === inset.r && t === inset.t && b === inset.b) return; inset.l = l; inset.r = r; inset.t = t; inset.b = b; resize(); },
+    map: () => map,
+  };
+}

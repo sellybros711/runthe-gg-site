@@ -4015,7 +4015,7 @@ function endSeries(L, beats) {
    your shot without printing a number. */
 const feel = (v, hi, mid, lo) => v >= 70 ? hi : v >= 55 ? mid : lo;
 const MOMENTS = {
-  buzzer: { w: () => 2, scene: 'Crunch time', title: 'Tied, four seconds left. Who takes it?',
+  buzzer: { w: () => 2, scene: 'Crunch time', title: 'Tied, eight seconds left. Who takes it?',
     text: (L, o) => 'Tied with the ' + o + '. The play breaks down and the ball finds you.',
     opts: (L) => [
       { label: 'Take the shot yourself', hint: feel(L.rt.sho, 'Your stroke, your moment', 'Could go either way', 'Not really your shot'), p: clamp(0.3 + (L.rt.sho - 50) * 0.006, 0.15, 0.62), play: 'buzzer' },
@@ -4181,7 +4181,9 @@ function momentResolve(L, card, i, rng, touch, touches) {
   }
   if (!o.play) {
     if (card.ctx.m === 'block') return duel ? { text: duelLine(L, card, 'letgo', null, won), tone: '', made: false, won } : { text: 'Two points for them. Nobody notices.', tone: '', made: false };
-    const ok = rng() < o.p;
+    /* The pass is played now too (possession.js): how open the man you found
+       was moves it, as a release moves a shot. With no touch it is o.p. */
+    const ok = rng() < touched(o.p, touch, L);
     if (duel) {
       const key = { buzzer: 'kick', poster: 'layup', stop: 'double', post: 'kickout', lob: 'layin', steal: 'stance' }[card.ctx.m];
       bump(L, ok ? { trust: 2 } : { morale: -1 });
@@ -4257,8 +4259,18 @@ function clutchCard(L, cur, home) {
     eyebrow: 'Game 7 · ' + ROUNDS[cur.round], scene: 'Game 7', title: "Tied, nine seconds, your ball. What's the play?",
     text: (home ? "The home crowd's on its feet" : "A road crowd's trying to rattle you") + ' against the ' + nick(cur.opp) + '. ' + (look ? LOOKS[look].t : 'Everybody knows who gets it.'),
     ctx,
-    options: opts.map((o) => ({ label: o.label, hint: feel(L.rt[o.rate], "That's your shot", 'A fair look', 'Not your strength') })),
+    options: clutchHints(L, opts),
   };
+}
+/* What each look is worth to HIM. A man good at everything read "That's your
+   shot" four times, which said nothing: when the best one is not alone in its
+   word, it is named as the best. Nothing but the hint moves. */
+function clutchHints(L, opts) {
+  const out = opts.map((o) => ({ label: o.label, hint: feel(L.rt[o.rate], "That's your shot", 'A fair look', 'Not your strength') }));
+  let top = 0;
+  for (let i = 1; i < opts.length; i++) if (L.rt[opts[i].rate] > L.rt[opts[top].rate]) top = i;
+  if (out.some((x, i) => i !== top && x.hint === out[top].hint) && !opts.some((o, i) => i !== top && L.rt[o.rate] === L.rt[opts[top].rate])) out[top].hint = 'Your best look';
+  return out;
 }
 /* The answers to Game 7's last shot (choose() runs them). */
 ANSWER.clutch = function(L, card, i, opt, rng, beats, touch, touches) {
@@ -6517,10 +6529,73 @@ function summerCard(L) {
     options: ks.map((k) => { const P = SUMMER[k], rook = P.l0 && L.seasonsDone === 0; return { label: rook ? P.l0 : P.l, hint: rook ? P.h0 : P.hy && L.age <= 24 ? P.hy : P.h }; }),
   };
 }
+/* A ROUTINE SUMMER IS FOLDED (the owner's call, 2026-11-26). The summer card
+   was thirteen cards and about 925 words of a career, and most summers it
+   asked the same question of the same man. Now a summer after something big
+   still asks: the first, a new city, a season of missed games, a title, a
+   contract year, the first one past 32, a body that needs looking at. Any
+   other summer is HELD: the engine picks from the same four programs the card
+   would have offered, the one nearest what he chose the last time he was
+   asked, and it is done when the season tips off. Until then `summerOf(L)`
+   shows it and `summerPick(L, key)` changes it, so the choice is still his.
+   Doing it is `summerChoose` on the draw the card's answer would have used, so
+   a held summer is exactly that program picked by hand. */
+const SUMMER_ASK = { first: 1, moved: 1, hurt: 1, champ: 1, contract: 1 };
+function summerAsks(L) {
+  if (inCollege(L) || !L.flags.summerLast) return true;
+  const sit = summerSit(L);
+  if (SUMMER_ASK[sit] || L.m.health < 60) return true;
+  if (sit === 'old' && !L.flags.summerOld) { L.flags.summerOld = L.year; return true; }
+  return false;
+}
+/* The program nearest the one he last chose: the same one while it is still
+   fresh, else the one that works the most of the same things. Rest and rehab
+   are for a body that asks for them. */
+function summerAuto(L, ks) {
+  const last = SUMMER[L.flags.summerLast], run = L.flags.summerRun;
+  const ok = ks.filter((k) => !SUMMER[k].rest && k !== 'rehab');
+  const pool = ok.length ? ok : ks;
+  if (L.m.health < 70) { const r = ks.find((k) => SUMMER[k].rest || k === 'rehab'); if (r) return r; }
+  const like = (k) => { const fx = SUMMER[k].fx || {}; let n = 0; if (last && last.fx) for (const x in fx) if (last.fx[x]) n += Math.min(fx[x], last.fx[x]); return n; };
+  const stale = (k) => !!(run && run.k === k && run.n >= 2);
+  return pool.slice().sort((a, b) => (stale(a) ? 1 : 0) - (stale(b) ? 1 : 0) || like(b) - like(a) || ks.indexOf(a) - ks.indexOf(b))[0];
+}
+/* The summer of a year that opens: a card, or a held plan. */
+function summerOpen(L) {
+  if (summerAsks(L)) { L.pending.push(summerCard(L)); return; }
+  const ks = summerKeys(L);
+  L.flags.summerOff = ks;
+  L.flags.summerHold = { y: L.year, ks, k: summerAuto(L, ks) };
+}
+const summerOption = (L, k) => { const P = SUMMER[k], rook = P.l0 && L.seasonsDone === 0; return { key: k, label: rook ? P.l0 : P.l, hint: rook ? P.h0 : P.hy && L.age <= 24 ? P.hy : P.h }; };
+/* The held summer, for the screen: what is planned and what else is on offer. */
+function summerOf(L) {
+  const H = L.flags.summerHold;
+  if (!H || H.y !== L.year || L.retired) return null;
+  const o = summerOption(L, H.k);
+  return { y: L.year - 1, key: H.k, label: o.label, hint: o.hint, options: H.ks.map((k) => summerOption(L, k)) };
+}
+function summerPick(L, key) {
+  const H = L.flags.summerHold;
+  if (!H || H.y !== L.year || H.ks.indexOf(key) < 0) return null;
+  H.k = key; H.mine = 1;
+  return summerOf(L);
+}
+/* Tip-off: the held summer is done, on the draw the card's answer would use. */
+function summerDo(L, beats) {
+  const H = L.flags.summerHold;
+  if (!H || H.y !== L.year) return;
+  delete L.flags.summerHold;
+  const t = summerChoose(L, H.k, rngAt(L, 'pick:training:' + H.ks.indexOf(H.k)));
+  /* A plan he changed by hand is the plan from now on. */
+  if (H.mine) L.flags.summerLast = H.k;
+  /* The beat carries the program's key and the label the plan was shown under. */
+  beats.push({ kind: 'summer', key: H.k, label: summerOption(L, H.k).label, text: 'Your summer: ' + SUMMER[H.k].l.toLowerCase() + '. ' + t, tone: 'good' });
+}
 /* The answers to the summer (choose() runs them). */
 ANSWER.training = function(L, card, i, opt, rng, beats, touch, touches) {
   let text = '', tone = '', made = null, won = null, shots = null, contest = null;
-  if (card.ctx && card.ctx.ks) { text = summerChoose(L, card.ctx.ks[i], rng); tone = 'good'; return { text, tone, made, won, shots, contest }; }
+  if (card.ctx && card.ctx.ks) { L.flags.summerLast = card.ctx.ks[i]; text = summerChoose(L, card.ctx.ks[i], rng); tone = 'good'; return { text, tone, made, won, shots, contest }; }
   const t = TRAIN[i];
   const young = L.age <= 24 ? 1 : L.age <= 28 ? 0.8 : 0.6;
   if (t) {
@@ -7101,8 +7176,8 @@ const TITLE_ALT = {
   coach_talk: [() => 'A minute with the coach', () => 'Your turn in the coach\'s office'],
 };
 const MOMENT_SAY = {
-  buzzer: [['Tied, four seconds left. Who takes it?', 'Four seconds. Tied. Your ball.', 'The play broke. The ball found you.'],
-    [(o) => 'Tied with the ' + o + '. The play breaks down and the ball finds you.', (o) => 'The ' + o + ' switch everything. Four seconds, and you have it.', (o) => 'Tie game against the ' + o + '. Your number gets called.']],
+  buzzer: [['Tied, eight seconds left. Who takes it?', 'Eight seconds. Tied. Your ball.', 'The play broke. The ball found you.'],
+    [(o) => 'Tied with the ' + o + '. The play breaks down and the ball finds you.', (o) => 'The ' + o + ' switch everything. Eight seconds, and you have it.', (o) => 'Tie game against the ' + o + '. Your number gets called.']],
   ft: [['Down one, two free throws', 'Two shots to win it', 'The line, down one'],
     [(o) => 'Fouled with two seconds left against the ' + o + '. The whole building\'s trying to get in your head.', (o) => 'Down one to the ' + o + '. Two free throws. Make both.', (o) => 'The ' + o + ' fans are waving everything they own behind the basket.']],
   poster: [['One man between you and the rim', 'A runout, and one big in the way', 'He\'s daring you'],
@@ -10986,7 +11061,11 @@ story({
     tag: 'Team plane', t: 'You open the playoffs on the road.', x: 'Lower seed. A hostile building on Saturday. The team plane leaves Thursday.',
     o: [O('Say it\'s the same game', { trust: 4, win: 0.2 }, 'They believe it. Mostly.', { sub: 'Keep everyone calm' }),
       O('Embrace being the villain', { fame: 2, morale: 3 }, 'You walk in waving. Their fans hate it. You love it.', { sub: 'Feed off the hate' })] },
-  po_hurt: { at: 'late', when: (L) => L.m.health < 72 && !!(L.season && L.season.seed && L.season.seed <= 10), w: 4,
+  /* BANGED UP FOR THE PLAYOFFS. The health meter sits near 90 in April, and under 72 it was true
+     of one season in three hundred, so this card and apr_rest_up were all but never dealt (the
+     sweep found each once in thousands of careers). A man is not right when the meter is under
+     80 or he has missed a real stretch of the season. */
+  po_hurt: { at: 'late', when: (L) => !!(L.season && L.season.seed && L.season.seed <= 10) && (L.m.health < 80 || L.season.out >= 10), w: 4,
     tag: 'The trainer\'s room', t: 'You\'re not healthy for the playoffs.', x: 'Something\'s wrong in your ankle. The team doctor says you could make it worse.',
     o: [O('Play through it', { health: -6, fame: 3, win: 0.2 }, 'You tape it twice and play. It hurts for a month after.', { sub: 'It\'s the playoffs' }),
       O('Sit out Game 1', { health: 8, win: -0.2 }, 'You watch in a suit. It\'s the hardest game of your career.', { sub: 'Get right first' })] },
@@ -11305,7 +11384,7 @@ story({
     tag: 'Agent\'s office', t: 'Your contract runs out in June.', x: '{agent} says every playoff game is worth money now.',
     o: [O('Block it out', { trust: 2 }, 'Basketball now. Money in July.', { sub: 'Basketball first' }),
       O('Go over the numbers', { morale: -2, fame: 1 }, 'He walks you through it. You sleep worse.', { sub: 'Know what\'s at stake' })] },
-  apr_rest_up: { at: 'late', req: { team: true }, when: (L) => inPO(L) && L.season.seed <= 6 && L.m.health < 70, w: 12,
+  apr_rest_up: { at: 'late', req: { team: true }, when: (L) => inPO(L) && L.season.seed <= 6 && (L.m.health < 80 || L.season.out >= 10), w: 12,
     tag: 'Training staff', t: 'Rest all the way to Game 1?', x: '{gm} wants you off the court until Saturday. No practice at all.',
     o: [O('Take the days off', { health: 10 }, 'Three days in the cold tub. You feel brand new.', { sub: 'Get your legs back' }),
       O('Practice anyway', { health: -4, eth: 2, trust: -2 }, 'You shoot alone at night. Nothing happens. This time.', { sub: 'Stay sharp' })] },
@@ -11614,7 +11693,13 @@ function newRoad(L, rng) {
    rather than nudging it. The draw is still made, so the stream does not move.
    Only the court sets it, only on a shot, and a touch of nought never does. */
 let GREEN = null;
+/* A LOST BALL SCORES NOTHING. extra.lost is a played possession (possession.js)
+   saying the ball never got to a shot: a steal, a pass picked off, the clock.
+   The draw is still made, so the stream does not move. Only the possession
+   sets it, and the simulator sends nothing. */
+let LOST = false;
 function touched(p, touch, L, k) {
+  if (LOST) return 0;
   if (touch >= 1 && GREEN && (k == null ? GREEN.one : GREEN.ft && GREEN.ft[k])) return 1;
   return touch ? clamp(p + touch * (L && duelOn(L) ? TOUCH_DUEL : TOUCH), 0.05, 0.9) : p;
 }
@@ -11629,6 +11714,7 @@ function choose(L, i, extra) {
     ? extra.touches.map((t) => clamp(+t, -1, 1)) : null;
   const rng = rngAt(L, 'pick:' + card.key + ':' + i);
   TRADED = null;
+  LOST = !!(extra && extra.lost === true);
   GREEN = extra && (extra.green === true || Array.isArray(extra.greens)) ? { one: extra.green === true && touch >= 1, ft: Array.isArray(extra.greens) ? extra.greens.map((g, j) => g === true && touches && touches[j] >= 1) : null } : null;
   const before = snapshot(L);
   let text = '', tone = '', beats = [], made = null, won = null, shots = null, contest = null;
@@ -11668,6 +11754,8 @@ function choose(L, i, extra) {
   if (made != null) res.made = made;
   if (won != null) res.won = won;
   if (shots) res.shots = shots;
+  /* A lost ball is this answer's alone. */
+  LOST = false;
   L.last = { title: card.title, label: opt.label, text, tone, diff: res.diff };
   return res;
 }
@@ -11723,6 +11811,8 @@ function step(L) {
         break;
       }
       if (!L.season) newSeason(L);
+      /* A held summer is done before the first game. */
+      summerDo(L, beats);
       const role = roleOf(L);
       L.season.role = role;
       beats.push({ kind: 'role', text: E.teamName(L.team) + ': ' + role.label + ', about ' + Math.round(role.min) + ' minutes a night.', tone: '' });
@@ -12002,7 +12092,8 @@ function storyStretch(L, phase) {
 function openYear(L) {
   if (!L.team) return;
   newSeason(L);
-  L.pending.push(summerCard(L));
+  /* A card, or a routine summer held until tip-off (summerOpen). */
+  summerOpen(L);
   /* The goal is asked some years (askGoal). */
   if (askGoal(L)) goalCard(L);
   if (L.seasonsDone > 0) queueEvents(L, 'pre', storyStretch(L, 'pre') ? 1 : 0);
@@ -12487,7 +12578,17 @@ const dealNames = (L) => (L.deals || []).filter((x) => !x.dropped).map((x) => x.
    never opens the People screen plays exactly as it did, and every draw is on
    its own stream (bond:person:act:year).
 
-   Real people are never in the ledger, so none of this touches a real man. */
+   REAL MEN ARE IN THE LEDGER (a teammate who threw you the lob, a nemesis on
+   another club), with the basketball notes the cards left on them. None of
+   this touches them: only the invented can be acted on (`realMan`), because a
+   real person stays on the court. The screen may still list them. */
+/* Every real player the league was seeded with, by name. */
+function realMen(L) {
+  const out = {}, R = L.league && L.league.roster;
+  if (R) for (const c in R) for (const e of R[c]) out[Array.isArray(e) ? e[0] : e.n] = 1;
+  return out;
+}
+const realMan = (L, n) => !!realMen(L)[n];
 
 /* How much of a year goes to people: acts a season, and one a person. */
 const BOND_MAX = 4;
@@ -12681,12 +12782,19 @@ const bondUsed = (L) => (L.flags.bonds && L.flags.bonds.y === L.year) ? L.flags.
 /* Everybody you can act on now, each with the acts open on them. An act is
    listed when it fits the person; `ok` says whether it can be taken (the
    year's time, one act a person, the cash). */
+/* THE LATER LIFE HAS PEOPLE TOO (the BitLife plan's open list). While the
+   rest of his life is being played (later.js) the people at home are still
+   there: family, friends, a partner, an old rival. The locker room and the
+   press are not. Four acts a press, as a year. */
+const LATER_GROUPS = { family: 1, friend: 1, partner: 1, foe: 1 };
+const inLater = (L) => !!(L.retired && L.later && !L.later.over);
 function peopleOpen(L) {
-  if (L.retired || L.pending.length || isAm(L)) return [];
-  const used = bondUsed(L), out = [];
+  const later = inLater(L);
+  if ((L.retired && !later) || L.pending.length || isAm(L)) return [];
+  const used = bondUsed(L), out = [], real = realMen(L);
   for (const id in L.people || {}) {
     const p = L.people[id], g = BOND_GROUP[p.role];
-    if (!g) continue;
+    if (!g || real[p.n] || (later && !LATER_GROUPS[g])) continue;
     const acts = Object.keys(BONDS).filter((k) => BONDS[k].on(L, p)).map((k) => {
       const a = BONDS[k], cost = a.cost ? a.cost(L, p) : 0;
       /* `why` names what closes it (the year's time, this person already, the cash); `takes` is
@@ -12702,10 +12810,13 @@ function peopleOpen(L) {
 /* Everybody in the ledger, acted on or not, with the same mood word: for the
    people the screen lists who have no act open (an old partner, a GM). */
 function peopleAll(L) {
-  return Object.keys(L.people || {}).map((id) => { const p = L.people[id]; return { id, group: BOND_GROUP[p.role] || null, role: p.role, n: p.n, rel: p.rel, mood: bondMood(p), met: p.met, notes: p.notes.slice() }; });
+  const real = realMen(L);
+  return Object.keys(L.people || {}).map((id) => { const p = L.people[id]; return { id, group: BOND_GROUP[p.role] || null, role: p.role, n: p.n, rel: p.rel, mood: bondMood(p), met: p.met, notes: p.notes.slice(), real: !!real[p.n] }; });
 }
 /* How much of the year is left for people. */
 const bondsLeft = (L) => Math.max(0, BOND_MAX - bondUsed(L).n);
+/* What the acts are counted over, in words: a year in the career, a press in the later life. */
+const bondsPeriod = (L) => inLater(L) ? (NUMWORDS[LATER_STEP] || LATER_STEP).toLowerCase() + ' years' : 'year';
 function personAct(L, pid, aid) {
   const who = peopleOpen(L).find((x) => x.id === pid), open = who && who.acts.find((x) => x.id === aid);
   if (!open || !open.ok) return null;
@@ -13012,6 +13123,46 @@ function kidOf(L) {
   return { done: false, i: L.kid.i, of: KID.length, age: L.age, picks: L.kid.picks.slice() };
 }
 
+/* A CHILDHOOD IS CALLED BACK (the BitLife plan's open list). What he chose as a
+   kid comes back in the league: the driveway, the park, the other sport, the
+   travel team, the corner store, the last summer. Each card asks for one
+   memory (kid.*) and fits only a career that played its childhood. */
+const kidWas = (k, v) => (L) => { const m = recall(L, 'kid.' + k); return !!m && m.v === v; };
+story({
+  kid_driveway: { at: 'off', req: { seasons: [1, 6] }, when: kidWas('teacher', 'dad'), w: 6, tag: 'Your phone',
+    t: '{dad} sent you a video', x: 'The old driveway hoop, on his phone. The net is gone. Your handprint is still on the backboard.',
+    o: [O('Fly home and shoot with him', { morale: 8, sho: 1 }, 'One hundred makes before dinner. He still rebounds like it matters.', { sub: 'Elbow in, follow through', rel: [['dad', 15, 'You came home and shot in the driveway.']] }),
+      O('Send him a new hoop', { cash: -0.05, morale: 3 }, 'It goes up on Saturday. He sends a video of the first swish.', { sub: 'He did his part', rel: [['dad', 6, 'You sent him a new hoop.']] })] },
+  kid_the_park: { at: 'off', req: { seasons: [2, null] }, when: (L) => kidWas('teacher', 'park')(L) && L.cash >= 1, w: 5, tag: 'Back home', rar: 'uncommon',
+    t: 'The park where you learned is falling apart', x: 'The big kids who beat you every day are grown now. The rims are bent. The city has no money for it.',
+    o: [O('Rebuild it yourself', { cash: -0.6, fame: 3, morale: 6 }, 'New rims, new lights, the same cracked court underneath. You leave one crack on purpose.', { sub: 'Give it back' }),
+      O('Run a pickup game there', { morale: 5, fame: 2 }, 'Two hundred people on the fence. Nobody calls fouls. Nobody ever did.', { sub: 'Show up' })] },
+  kid_other_sport: { at: 'mid', req: { seasons: [1, 8] }, when: (L) => { const m = recall(L, 'kid.sport'); return !!m && /^(soccer|football|chess)$/.test(m.v); }, w: 4, tag: 'A reporter',
+    t: (L) => 'A reporter found your ' + ({ soccer: 'soccer', football: 'football', chess: 'chess club' }[(recall(L, 'kid.sport') || {}).v] || 'old team') + ' photo', x: 'You are eight in it, with a bowl cut. The story runs Sunday either way.',
+    o: [O('Tell the whole story', { fame: 4, morale: 3 }, 'You say the other sport made you. The clip goes everywhere.', { sub: 'Own the bowl cut' }),
+      O('Laugh it off', { trust: 2 }, 'One line, one laugh, back to the game. The photo runs anyway.', { sub: 'Keep it short' })] },
+  kid_only_hoops: { at: 'pre', req: { seasons: [3, null] }, when: (L) => kidWas('sport', 'hoops')(L) && (L.m.health < 85 || L.age >= 29), w: 5, tag: 'The training room',
+    t: 'Your body has played one sport since you were eight', x: 'The trainer wants you in the pool and on a bike this summer. Anything but a basketball.',
+    o: [O('Cross-train for once', { health: 8, dur: 2, morale: -2 }, 'You are terrible at swimming. Your knees love it.', { sub: 'Give the joints a break' }),
+      O('Basketball is the training', { sho: 1, health: -3 }, 'Same gym, same ball. Like always.', { sub: 'It is the only sport' })] },
+  kid_mom_paid: { at: 'off', req: { seasons: [1, 4] }, when: (L) => kidWas('aau', 'went')(L) && L.cash >= 1.5, w: 7, tag: 'Home',
+    t: 'You found out about the second job', x: '{mom} worked doubles for three years so you could play travel ball. Nobody told you.',
+    o: [O('Pay off her house', { cash: -1, morale: 10 }, 'She cries in the bank. Then she tells the teller who you are.', { sub: 'Pay it back', rel: [['mom', 25, 'You paid off her house.']] }),
+      O('Ask her what she wants', { morale: 6 }, 'She wants you home for Sunday dinner. That is all she asks for.', { sub: 'Let her choose', rel: [['mom', 15, 'You asked her what she wanted.']] })] },
+  kid_town_team: { at: 'off', req: { seasons: [2, null] }, when: kidWas('aau', 'stayed'), w: 5, tag: 'Your phone',
+    t: '{friend} wants the old town team back together', x: 'One night, the old gym, the same jerseys if they still fit. He already booked the gym.',
+    o: [O('Play the whole game', { morale: 8, health: -2 }, 'You lose by four to a bunch of accountants. Best night of the summer.', { sub: 'For old times', rel: [['friend', 15, 'You came back for the town team.']] }),
+      O('Coach from the bench', { morale: 5, trust: 2 }, 'You draw up one play on a napkin. It works. They carry you off.', { sub: 'Save your knees', rel: [['friend', 8, 'You coached the old town team for a night.']] })] },
+  kid_corner_store: { at: 'off', req: { seasons: [2, null] }, when: kidWas('crowd', 'along'), w: 4, tag: 'A letter', rar: 'uncommon',
+    t: 'The corner store owner wrote to you', x: 'He remembers the kid who ran faster than him. He never called the police. The store is closing.',
+    o: [O('Pay what you took, and then some', { cash: -0.2, morale: 6, trust: 3 }, 'You hand it to him yourself. He keeps the envelope on the wall.', { sub: 'Make it right' }),
+      O('Write back and say sorry', { morale: 3 }, 'He writes back once. "Run that fast on defense," he says.', { sub: 'Just the words' })] },
+  kid_last_summer: { at: 'off', req: { seasons: [4, null] }, when: (L) => kidWas('summer', 'kid')(L) && L.m.morale < 75, w: 5, tag: 'A hotel room',
+    t: 'You keep thinking about your last summer as a kid', x: 'Pool, bikes, nothing. You were fourteen. It has been a long season.',
+    o: [O('Go back to the pool', { morale: 10, health: 3 }, 'Same diving board. Kids lose their minds when you cannonball.', { sub: 'Be fourteen again' }),
+      O('Get back to work', { eth: 2, morale: -2 }, 'You call it a night and set an alarm for the gym.', { sub: 'That summer is over' })] },
+});
+
 // ─── the wild side ──────────────────────────────────────────────────────────
 
 /* THE WILD SIDE (the BitLife plan, phase 4, the owner's call of 2026-11-24:
@@ -13035,6 +13186,9 @@ const HOOKED_AT = 60;          // a habit this strong has hold of you
 const HABITS = { bet: 'gambling', drink: 'drinking', pills: 'painkillers' };
 const JAIL_GAMES = 60, TEST_GAMES = 25, PROBE_GAMES = 10, DENY_GAMES = 40, PLEA_GAMES = 10, REHAB_GAMES = 15;
 const OVERDOSE_P = 0.05, CRASH_P = 0.01;
+/* What the record and a suspension are called. */
+const WILD_WORDS = { arrest: 'Arrested', jail: 'Four months inside', probation: 'Probation, and a league suspension', betting: 'Suspended for betting on games',
+  test: 'Suspended for a failed drug test', rehab: 'In rehab', owed: 'Serving a suspension' };
 const wildOf = (L) => L.wild || null;
 const wildMake = (L) => L.wild || (L.wild = { heat: 0, hab: { bet: 0, drink: 0, pills: 0 }, hook: {}, rec: [], net: 0, susp: 0, y: L.year, n: 0, used: {} });
 const wildYear = (W, L) => { if (W.y !== L.year) { W.y = L.year; W.n = 0; W.used = {}; } return W; };
@@ -13082,6 +13236,8 @@ function wildDeath(L, beats, how) {
   logIt(L, t, 'bad');
   L.pending = [];
   L.final = legacy(L);
+  /* The verdict's own line is written for a living man. */
+  L.final.blurb = 'He was ' + L.age + '. The numbers stop there.';
   L.final.after = 'The league holds a moment of silence on opening night.';
   L.retired = true;
   L.phase = 'retired';
@@ -13158,7 +13314,7 @@ ANSWER.wildprobe = function(L, card, i, opt, rng) {
 const WILD = {
   casino: {
     name: 'A night at the tables', blurb: 'Pick a number. Win it or lose it.', amt: true, min: 0.05,
-    when: (L) => L.age >= 21,
+    when: (L) => L.age >= 21, shut: 'You have to be 21.',
     run(L, r, amt, out) {
       const W = wildMake(L), win = ok(r, 0.46);
       L.cash = round1(L.cash + (win ? amt : -amt)); W.net = round2(W.net + (win ? amt : -amt));
@@ -13171,7 +13327,7 @@ const WILD = {
   },
   bookie: {
     name: 'Bet on a game', blurb: 'Not yours. Still against the rules.', amt: true, min: 0.05,
-    when: (L) => L.stage === 'nba',
+    when: (L) => L.stage === 'nba', shut: 'Not until you are in the league.',
     run(L, r, amt, out) {
       const W = wildMake(L), win = ok(r, 0.5), pay = round2(amt * 0.9);
       L.cash = round1(L.cash + (win ? pay : -amt)); W.net = round2(W.net + (win ? pay : -amt));
@@ -13183,7 +13339,7 @@ const WILD = {
   },
   party: {
     name: 'A big night out', blurb: 'A table, a tab and no curfew.', cost: 0.02,
-    when: (L) => L.age >= 21,
+    when: (L) => L.age >= 21, shut: 'You have to be 21.',
     run(L, r, amt, out) {
       const W = wildMake(L), guard = hasStaff(L, 'security') ? 0.5 : 1;
       bump(L, { morale: 8, health: -3, fame: 2 });
@@ -13202,7 +13358,7 @@ const WILD = {
   },
   pills: {
     name: 'Take something for the pain', blurb: 'The knees stop talking for a while.',
-    when: (L) => L.stage === 'nba' && L.m.health < 80,
+    when: (L) => L.stage === 'nba' && L.m.health < 80, shut: 'Nothing hurts enough.',
     run(L, r, amt, out) {
       bump(L, { health: 12 });
       habitUp(L, 'pills', 18, out);
@@ -13211,7 +13367,7 @@ const WILD = {
   },
   rehab: {
     name: 'Check into rehab', blurb: 'Thirty days. No phone.', cost: 0.25,
-    when: (L) => { const W = wildOf(L); return !!W && (W.hab.bet >= 30 || W.hab.drink >= 30 || W.hab.pills >= 30); },
+    when: (L) => { const W = wildOf(L); return !!W && (W.hab.bet >= 30 || W.hab.drink >= 30 || W.hab.pills >= 30); }, shut: 'No habit to treat.',
     run(L, r, amt, out) {
       const W = wildMake(L), had = Object.keys(W.hook).length > 0;
       W.hab = { bet: 0, drink: 0, pills: 0 }; W.hook = {};
@@ -13232,12 +13388,23 @@ function wildOpen(L) {
   const left = Math.max(0, WILD_MAX - W.n);
   return {
     left, of: WILD_MAX, heat: W.heat, net: W.net, owed: W.susp,
-    sitting: L.season && L.season.ban && L.season.g < L.season.ban.until - 1 ? { until: L.season.ban.until - 1, why: L.season.ban.why } : null,
+    /* the games still to serve, said; and the record counted, so no screen works either out */
+    owedText: W.susp ? 'You owe ' + W.susp + (W.susp === 1 ? ' game.' : ' games.') + ' They start on opening night.' : '',
+    counts: { arrests: W.rec.filter((x) => x.what === 'arrest').length, inside: W.rec.filter((x) => x.what === 'jail').length,
+      suspensions: W.rec.filter((x) => x.what !== 'arrest' && x.what !== 'jail' && x.what !== 'rehab').length },
+    sitting: L.season && L.season.ban && L.season.g < L.season.ban.until - 1 ? { until: L.season.ban.until - 1, why: L.season.ban.why, text: WILD_WORDS[L.season.ban.why] + '. Back after game ' + (L.season.ban.until - 1) + '.' } : null,
     habits: Object.keys(HABITS).map((k) => ({ id: k, name: HABITS[k], level: W.hab[k], hooked: !!W.hook[k], since: W.hook[k] || null })),
-    record: W.rec.slice(),
-    acts: WILD_KEYS.filter((k) => WILD[k].when(L)).map((k) => {
-      const a = WILD[k], cost = a.cost || 0, min = a.min || 0;
-      return { id: k, name: a.name, blurb: a.blurb, cost, amt: !!a.amt, min, max: a.amt ? round1(Math.max(0, L.cash)) : 0, ok: left > 0 && L.cash >= Math.max(cost, min) };
+    record: W.rec.map((x) => ({ y: x.y, what: x.what, g: x.g || 0, text: WILD_WORDS[x.what] + (x.g ? ': ' + x.g + ' games.' : '.') })),
+    /* Every night is listed. `why` names what closes one (`nights`: the year's are spent, `shut`:
+       not for him yet, `cash`), and `note` says it in words. `max` never passes the cash. */
+    acts: WILD_KEYS.map((k) => {
+      const a = WILD[k], cost = a.cost || 0, min = a.min || 0, open = a.when(L);
+      /* With the year's nights spent that is the reason for every one of them. */
+      const why = left <= 0 ? 'nights' : !open ? 'shut' : L.cash < Math.max(cost, min) ? 'cash' : null;
+      /* `need` is the price or the least stake; short of it, the note says both figures. */
+      const need = Math.max(cost, min);
+      const note = why === 'shut' ? a.shut : why === 'nights' ? 'No nights left this year.' : why === 'cash' ? 'Needs ' + money(need) + '. You have ' + money(Math.max(0, L.cash)) + '.' : '';
+      return { id: k, name: a.name, blurb: a.blurb, cost, amt: !!a.amt, min, need, max: a.amt ? Math.floor(Math.max(0, L.cash) * 100) / 100 : 0, ok: !why, why, note };
     }),
   };
 }
@@ -13444,9 +13611,12 @@ function laterOf(L) {
   return {
     can: false, on: true, over: P.over, age: L.age, died: P.died || null, job: P.job, title: laterTitle(L), best: laterJob(L).n[P.peak], peak: P.peak,
     pay: laterJob(L).pay[P.rung], cash: L.cash, worth: netWorth(L), health: L.m.health, years: L.age - P.from, gave: P.gave || 0,
+    life: lifeLine(L), next: P.over ? null : laterNext(),
     line: P.over ? laterLine(L) : null,
   };
 }
+/* What a press is called. */
+const laterNext = () => (NUMWORDS[LATER_STEP] || LATER_STEP) + ' years go by';
 /* What the stone says. */
 function laterLine(L) {
   const P = L.later, parts = [L.name + ', ' + P.died + '.'];
@@ -13941,6 +14111,27 @@ const numWord = (n) => NUMWORDS[n] || String(n);
    that could say something the career did not do, and it is written to the
    player in short sentences. Called by the page when a career ends, so it
    moves nothing the season reads. */
+/* What a played childhood left, in two or three short sentences off what he chose. */
+const KID_SAY = {
+  teacher: { dad: 'Your father taught you to shoot in the driveway.', park: 'You learned the game from the big kids at the park.', self: 'You taught yourself, alone with a ball.' },
+  sport: { soccer: 'You played soccer too.', football: 'You played football too.', chess: 'You were in the chess club.', hoops: 'It was only ever basketball.' },
+  aau: { went: 'Your mother worked two jobs for the travel team.', stayed: 'You stayed on the town team with your friends.' },
+};
+function kidStory(L) {
+  if (!L.kid || !L.kid.done) return '';
+  const out = [];
+  for (const k of ['teacher', 'sport', 'aau']) { const m = recall(L, 'kid.' + k); if (m && KID_SAY[k][m.v]) out.push(KID_SAY[k][m.v]); }
+  return out.join(' ');
+}
+/* The rest of the life, when it was lived (later.js). */
+function laterStory(L) {
+  const P = L.later;
+  if (!P) return '';
+  const out = [P.job === 'family' && !P.peak ? 'You went home and stayed.' : 'After the game: ' + LATER_JOBS[P.job].n[P.peak].toLowerCase() + '.'];
+  if (P.gave) out.push('You gave away ' + money(P.gave) + '.');
+  if (P.over) out.push('You lived to ' + P.died + '.');
+  return out.join(' ');
+}
 function careerStory(L) {
   const f = L.final || legacy(L);
   const H = L.history, T = totals(L), d = L.draft || {};
@@ -13948,6 +14139,9 @@ function careerStory(L) {
   const start = [];
   if (L.parent) start.push('Your father was ' + L.parent.name + '. ' + L.parent.verdict + '.');
   if (L.origin && ORIGINS[L.origin] && !L.parent) start.push(ORIGINS[L.origin].name + '.');
+  /* A childhood that was played is the first thing it says (childhood.js). */
+  const kid = kidStory(L);
+  if (kid) start.push(kid);
   const road = roadStory(L).slice(0, -1);
   if (road.length) start.push(road.join(' '));
   else if (BACKGROUNDS[L.bg] && !L.amHist.length) start.push(BACKGROUNDS[L.bg].name + '.');
@@ -13982,7 +14176,8 @@ function careerStory(L) {
     const M = memories(L).slice(-3);
     if (M.length) out.push({ h: 'What people remember', p: M.map((m) => m.t).join(' ') });
     const last = H[H.length - 1];
-    const end = ['You retired at ' + last.age + ', ' + T.pts.toLocaleString('en-US') + ' points in all.', f.verdict + '.'];
+    /* A man who died young did not retire. */
+    const end = [(L.flags.died ? 'You were gone at ' + L.age : 'You retired at ' + last.age) + ', ' + T.pts.toLocaleString('en-US') + ' points in all.', f.verdict + '.'];
     if (f.ending) {
       end.push(f.ending.tierName + '.');
       if (f.ending.secretName) end.push(f.ending.secretName + '.');
@@ -13992,6 +14187,8 @@ function careerStory(L) {
   }
   const dn = dealNames(L);
   if (dn.length) out.push({ h: 'Your face sold', p: listWords(dn) + '.' });
+  const after = laterStory(L);
+  if (after) out.push({ h: 'After the whistle', p: after });
   const cc = H.length ? careerComps(L) : [];
   if (cc.length) out.push({ h: 'Who you were like', p: 'Your career reads like ' + listWords(cc) + '.' });
   if (f.epilogue) out.push({ h: 'Years later', p: f.epilogue });
@@ -14057,7 +14254,7 @@ const publicAPI = {
   ARCHES, ARCH_KEYS, POS_ARCHES, archesFor, archBase, POS_SIZE, wtFor, wtRange, sizeOf, sizeTilt, heightText, BACKGROUNDS, BG_KEYS, AGENTS, AWARD_NAME, ROUNDS, VERDICTS, EVENTS,
   perfOf, coachStyle, COACH_STYLES, needAt, coachTalkCard, tradeDeadline, youW, weakSpot,
   picksText, leagueTable, transactions, clubModes, TEAM_EV, TEAM_KINDS,
-  seedLeague, normaliseNets, newLife, rotationOf, clubView, bestFive, fitAt, rostOf, rostNow, randomName, overall, ovrOf, step, ageUp, yearSummary, peopleOpen, peopleAll, personAct, bondsLeft, BONDS, BOND_MAX, RIBBONS, RIBBON_KEYS, ribbonOf, lifeCard, KID, KID_AGES, kidOf, laterStart, laterAge, laterOf, LATER_JOBS, LATER_JOB_KEYS, LATER_EV, LATER_EV_KEYS, LATER_STEP, wildOpen, wildAct, WILD, WILD_KEYS, WILD_MAX, HABITS, HOOKED_AT, JAIL_GAMES, wealthOpen, wealthAct, netWorth, upkeepOf, THINGS, STAFF, INVEST, FIRE_SALE, SELL_FEE, choose, nextLabel,
+  seedLeague, normaliseNets, newLife, rotationOf, clubView, bestFive, fitAt, rostOf, rostNow, randomName, overall, ovrOf, step, ageUp, yearSummary, peopleOpen, peopleAll, realMan, personAct, bondsLeft, bondsPeriod, summerOf, summerPick, BONDS, BOND_MAX, RIBBONS, RIBBON_KEYS, ribbonOf, lifeCard, KID, KID_AGES, kidOf, laterStart, laterAge, laterOf, LATER_JOBS, LATER_JOB_KEYS, LATER_EV, LATER_EV_KEYS, LATER_STEP, wildOpen, wildAct, WILD, WILD_KEYS, WILD_MAX, HABITS, HOOKED_AT, JAIL_GAMES, wealthOpen, wealthAct, netWorth, upkeepOf, THINGS, STAFF, INVEST, FIRE_SALE, SELL_FEE, choose, nextLabel,
   view, perGame, totals, legacy, legacyScore, clubNet, clubTier, rotationBar,
   roleOf, effOvr, CLEAR_GAP, lineMeans, capFor, marketSalary, projectedPick, draftOrder, money, ordinal,
   clutchOptions, offers, ACTS, actsOpen, act, retireNow, lifeOf, lifeLine, sonsOf, rivalOn, featSummary, boardSummary, boardName, cleanName, verdictOf,

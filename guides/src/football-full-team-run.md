@@ -4,6 +4,7 @@ title: "Winning a Full Team run: coaches and fourth downs"
 description: How Full Team works in The Perfect Season: the twelve man draft, the coach you hire, and the fourth downs and two point tries you call.
 game: football
 play_url: /football/
+published: 2026-10-24
 ---
 
 Full Team is the biggest draft in The Perfect Season. You sign twelve men instead of six: a whole offense and a whole defense, out of one salary cap. Then you pick a coach, or you don't. This guide answers one question: what do your calls during a run actually change? Short answer: more than you'd think, and most of it happens in January.

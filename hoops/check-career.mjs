@@ -1382,7 +1382,7 @@ section('19. deals from who you are, more ways out, and goals asked some years')
      the plain answering bot, so the careers are the careers anyone gets. */
   const N = 300;
   const how = {}, brands = {}, bad = [];
-  let deals = 0, seasons = 0, summers = 0, goals = 0, careerInj = 0;
+  let deals = 0, seasons = 0, summers = 0, heldSummers = 0, goals = 0, careerInj = 0;
   for (let i = 0; i < N; i++) {
     const L = C.newLife({ seed: 'en' + i, league, start: i % 2 ? 'hs' : 'draft' });
     let g = 0;
@@ -1396,7 +1396,7 @@ section('19. deals from who you are, more ways out, and goals asked some years')
         if (c.id === 'ontop') how.topOffered = (how.topOffered || 0) + 1;
         C.choose(L, (L.steps * 7 + c.key.length * 3 + L.age) % c.options.length);
         if (L.last && (DASH.test(L.last.text || '') || /undefined|NaN|\{[a-z]/.test(L.last.text || ''))) bad.push(c.id + ': ' + L.last.text);
-      } else C.step(L);
+      } else { const st = C.step(L); if ((st.beats || []).some((b) => b.kind === 'summer')) heldSummers++; }
     }
     seasons += L.history.length;
     for (const x of L.deals || []) brands[x.n] = 1;
@@ -1434,7 +1434,8 @@ section('19. deals from who you are, more ways out, and goals asked some years')
   const P = (dur, health) => C.careerEndP({ dur, m: { health }, age: 29, mem: {}, traits: {} });
   ok(P(40, 60) > P(65, 90) * 2.5 && P(65, 90) > P(90, 100), `a worn body is far likelier to end on an injury (${P(40, 60).toFixed(3)}, ${P(65, 90).toFixed(3)}, ${P(90, 100).toFixed(3)})`);
   ok(careerInj > 0, `the career ending injury card is dealt (${careerInj})`);
-  ok(summers / seasons > 0.9, `the summer is asked every year (${(summers / seasons).toFixed(2)} a season)`);
+  /* The owner's call of 2026-11-26: a routine summer is held and done at tip-off, a big one still asks. */
+  ok((summers + heldSummers) / seasons > 0.9 && summers / seasons > 0.15 && heldSummers / seasons > 0.3, `every year has a summer: asked after something big, held when it is routine (${(summers / seasons).toFixed(2)} asked and ${(heldSummers / seasons).toFixed(2)} held a season)`);
   ok(goals / seasons > 0.45 && goals / seasons < 0.85, `the goal is asked some years, not every year (${(goals / seasons).toFixed(2)} a season)`);
 }
 
@@ -1875,6 +1876,72 @@ section('23. the wild side: the tables, nights out, pills and rehab, and what th
   ok(['ch_clean', 'ch_house'].every((k) => C.CHALLENGES[k] && C.CHALLENGES[k].blurb.length > 8) && C.CHALLENGES.ch_house.blurb.indexOf(C.money(5)) > 0, `two challenges from the wild side ("${C.CHALLENGES.ch_house.blurb}")`);
 }
 
+// ── 23b. real men stay on the court, and what the last screens asked for ──
+section('23b. no real man can be acted on, and the wild side and the later life say more');
+{
+  const E = require('./engine.js');
+  /* Every real player the checks' league holds, by name. */
+  const realNames = new Set(); for (const c in CHECK_ROSTERS) for (const e of (Array.isArray(CHECK_ROSTERS[c]) ? CHECK_ROSTERS[c] : [])) realNames.add(Array.isArray(e) ? e[0] : e.n);
+  let inLedger = 0, acted = [], flagged = 0, listed = 0, invented = 0;
+  for (let i = 0; i < 40; i++) {
+    const L = C.generateRoad({ seed: 'real' + i, league }); const r = E.createSeededRNG(E.hashSeed('real-p' + i)); let g = 0;
+    while (!L.retired && g++ < 9000) {
+      if (L.pending.length) { C.choose(L, Math.floor(r() * L.pending[0].options.length)); continue; }
+      if (g % 7 === 0) for (const P of C.peopleOpen(L)) { listed++; if (C.realMan(L, P.n)) acted.push(P.n + ' (' + P.role + ')'); else if (P.role === 'Teammate') invented++; }
+      C.step(L);
+    }
+    for (const x of C.peopleAll(L)) if (C.realMan(L, x.n)) { inLedger++; if (x.real === true) flagged++; if (C.personAct(L, x.id, 'dinner') || C.personAct(L, x.id, 'callout') || C.personAct(L, x.id, 'trash')) acted.push('acted: ' + x.n); }
+  }
+  console.log(`  ${inLedger} real men in 40 ledgers  ${listed} people offered an act  ${invented} of them invented teammates`);
+  const lg = C.newLife({ seed: 'real-x', league, start: 'draft' });
+  const some = Object.keys(lg.league.roster).reduce((t, c) => t + lg.league.roster[c].length, 0);
+  ok(some > 300 && C.realMan(lg, lg.league.roster.BOS[0][0]) && !C.realMan(lg, 'Nobody Atall'), `the engine knows every real player by name (${some})`);
+  ok(inLedger >= 20 && flagged === inLedger, `real men are in the ledger, and every one is marked real (${flagged} of ${inLedger})`);
+  ok(acted.length === 0, `no real man is ever offered an act or can be acted on (${acted.slice(0, 3).join(', ') || 'none in ' + listed + ' offers'})`);
+  ok(invented > 0, `an invented teammate still can be (${invented})`);
+
+  /* The wild side says why a night is closed, lists every night, and never offers a stake past the cash. */
+  const toSeason = (seed, age) => { const L = C.newLife({ seed, league, start: 'draft' }); let g = 0; while (g++ < 4000 && !(L.stage === 'nba' && L.history.length >= 1 && L.phase === 'early' && !L.pending.length)) { if (L.pending.length) C.choose(L, 0); else C.step(L); } L.age = age; return L; };
+  {
+    const Y = toSeason('wild-y', 20); Y.cash = 5; Y.m.health = 95;
+    const V = C.wildOpen(Y);
+    ok(V.acts.length === C.WILD_KEYS.length && ['casino', 'party', 'pills', 'rehab'].every((id) => { const a = V.acts.find((x) => x.id === id); return !a.ok && a.why === 'shut' && a.note.length > 5; }) && C.wildAct(Y, 'casino', 1) === null, `a twenty year old sees every night, and the ones not for him yet say why ("${V.acts[0].note}")`);
+    const A = toSeason('wild-z', 25); A.cash = 2.98; A.m.health = 60;
+    const W = C.wildOpen(A), tab = W.acts.find((a) => a.id === 'casino');
+    ok(tab.ok && tab.why === null && tab.max <= A.cash && W.acts.find((a) => a.id === 'rehab').why === 'shut', `the most he can stake is never more than he has (${tab.max} of ${A.cash})`);
+    ok(!!C.wildAct(A, 'casino', tab.max), 'and the engine takes that stake');
+    A.cash = 0.01; const P = C.wildOpen(A).acts.find((a) => a.id === 'casino');
+    ok(!P.ok && P.why === 'cash' && P.need === P.min && P.note === 'Needs ' + C.money(P.need) + '. You have ' + C.money(0.01) + '.', `short of the least stake, the cash is why, and the note says both figures ("${P.note}")`);
+    A.cash = 9; A.wild.n = C.WILD_MAX; const N = C.wildOpen(A).acts.find((a) => a.id === 'casino');
+    ok(!N.ok && N.why === 'nights', 'with the nights spent, the nights are why');
+    A.wild.rec.push({ y: A.year, what: 'test', g: 25 }); A.season.ban = { from: A.season.g + 1, until: A.season.g + 26, why: 'test' };
+    const R = C.wildOpen(A);
+    A.wild.rec.push({ y: A.year, what: 'arrest' }); A.wild.rec.push({ y: A.year, what: 'jail', g: 60 }); A.wild.rec.push({ y: A.year, what: 'rehab', g: 15 }); A.wild.susp = 7;
+    const Q = C.wildOpen(A);
+    ok(Q.counts.arrests === 1 && Q.counts.inside === 1 && Q.counts.suspensions === 1 && Q.owedText === 'You owe 7 games. They start on opening night.' && C.wildOpen(Object.assign(JSON.parse(JSON.stringify(A)), { pending: [] })).owed === 7, `the record is counted and the games owed are said by the engine ("${Q.owedText}")`);
+    A.wild.susp = 0;
+    ok(R.record.every((x) => typeof x.text === 'string' && x.text.length > 5 && !DASH.test(x.text)) && R.sitting && /^Suspended for a failed drug test\. Back after game \d+\.$/.test(R.sitting.text), `the record and a suspension come in words ("${R.sitting && R.sitting.text}")`);
+  }
+  /* A man who died young gets a sober line, and the later life names its press and his family. */
+  {
+    let dead = null, old = null;
+    for (let i = 0; i < 60 && !dead; i++) {
+      const L = C.generateRoad({ seed: 'wild-end' + i, league }); let g = 0, n = 0; const r = E.createSeededRNG(i + 3);
+      while (!L.retired && g++ < 9000) {
+        if (L.pending.length) { C.choose(L, Math.floor(r() * L.pending[0].options.length)); n = 0; continue; }
+        const V = C.wildOpen(L), a = V && (V.acts.find((x) => x.id === 'pills' && x.ok) || V.acts.find((x) => x.id === 'party' && x.ok));
+        if (a && n++ < 6 && C.wildAct(L, a.id)) continue;
+        n = 0; C.step(L);
+      }
+      if (L.flags.died) dead = L; else if (!old) old = L;
+    }
+    ok(!!dead && /^He was \d+\. The numbers stop there\.$/.test(dead.final.blurb) && C.lifeCard(dead).blurb === dead.final.blurb, `a man who died young has a sober line ("${dead && dead.final.blurb}")`);
+    C.laterStart(old);
+    const V = C.laterOf(old);
+    ok(typeof V.next === 'string' && V.next.indexOf('years go by') > 0 && typeof V.life === 'string' && V.life.length > 3, `the later life names its press and his family ("${V.next}", "${V.life}")`);
+  }
+}
+
 // ── 24. a childhood ───────────────────────────────────────────────────────
 section('24. before the league: a childhood in nine cards, and the same sophomore at the end of it');
 {
@@ -2013,6 +2080,162 @@ section('25. after the whistle: the rest of a life, four years a press, to the e
     C.laterStart(X);
     let g = 0; while (!X.later.over && !X.flags.broke && g++ < 60) { if (X.pending.length) C.choose(X, 1); else C.laterAge(X); }
     ok(!!X.flags.broke || X.wealth.own.length === 0, `a lifestyle with no paycheck is sold off, or breaks him (${X.flags.broke ? 'broke in ' + X.flags.broke : 'the jet went'})`);
+  }
+}
+
+// ── 26. the routine summer is folded ──────────────────────────────────────
+section('26. a routine summer is held, shown, changeable, and done at tip-off');
+{
+  /* The owner's call, 2026-11-26. */
+  const E = require('./engine.js');
+  const JUNK26 = /\bundefined\b|\bNaN\b|\[object |\{[a-z]/;
+  const N = 60, bad = [], asked = {}, sits = {};
+  let held = 0, done = 0, cards = 0, changed = 0, kept = 0, firstAsked = 0, peekSame = 0, lost = 0, stale = 0;
+  for (let i = 0; i < N; i++) {
+    const L = C.newLife({ seed: 'fold' + i, league, start: 'draft' });
+    const r = E.createSeededRNG(E.hashSeed('fold-p' + i));
+    let g = 0, first = true, pending = null;
+    while (!L.retired && g++ < 8000) {
+      if (L.pending.length) {
+        const c = L.pending[0];
+        if (c.id === 'training') { cards++; if (first) { firstAsked++; first = false; } if (C.summerOf(L)) bad.push('a card and a held summer in one year: ' + L.seed); }
+        C.choose(L, Math.floor(r() * c.options.length)); continue;
+      }
+      const was = JSON.stringify(L), S = C.summerOf(L);
+      if (JSON.stringify(L) === was) peekSame++; else bad.push('reading the summer changed the life');
+      if (S && !pending) {
+        held++; first = false;
+        const t = [S.label, S.hint].concat(S.options.map((o) => o.label + ' ' + o.hint)).join(' | ');
+        if (S.options.length < 2 || !S.options.some((o) => o.key === S.key) || DASH.test(t) || JUNK26.test(t)) bad.push('held summer: ' + t.slice(0, 80));
+        if (C.summerPick(L, 'nope') !== null) bad.push('picked a program that was not on offer');
+        pending = { key: S.key, y: L.year, last: L.flags.summerLast };
+        /* one in three, he changes the plan by hand */
+        if (i % 3 === 0) { const o = S.options.find((x) => x.key !== S.key); const R = C.summerPick(L, o.key); if (R && R.key === o.key) { changed++; pending.key = o.key; pending.mine = 1; } else bad.push('could not change the plan'); }
+      }
+      const st = C.step(L);
+      if (pending) {
+        const b = (st.beats || []).find((x) => x.kind === 'summer');
+        if (L.year !== pending.y) { lost++; pending = null; }
+        else if (b) {
+          done++;
+          if (b.key !== pending.key || typeof b.label !== 'string' || !b.label) bad.push('the summer beat does not name its program: ' + b.key);
+          if (!L.mem['summer.' + pending.key] || C.summerOf(L) !== null || DASH.test(b.text) || JUNK26.test(b.text) || !/^Your summer: /.test(b.text)) bad.push('the held summer was not done as shown: ' + b.text.slice(0, 80));
+          if (pending.mine ? L.flags.summerLast === pending.key : L.flags.summerLast === pending.last) kept++;
+          if (/third year running/.test(b.text)) stale++;
+          pending = null;
+        }
+      }
+    }
+  }
+  console.log(`  ${N} careers  ${cards} summers asked  ${held} held  ${changed} changed by hand  ${stale} gone stale`);
+  ok(firstAsked === N, `the first summer always asks (${firstAsked} of ${N})`);
+  ok(held > cards && cards / N >= 2, `most summers are held, and a career is still asked some (${(cards / N).toFixed(1)} asked and ${(held / N).toFixed(1)} held a career)`);
+  ok(done === held - lost && lost <= 2, `every held summer is done at tip-off (${done} of ${held})`);
+  ok(kept === done, `a plan changed by hand is the plan from then on; one left alone changes nothing he chose (${kept} of ${done})`);
+  ok(changed >= 20, `the plan can be changed for any program on offer (${changed})`);
+  ok(stale <= held * 0.05, `a held summer does not go stale by repeating itself (${stale} of ${held})`);
+  ok(!bad.length && peekSame > 1000, `a held summer reads clean, is one of the programs on offer, and reading it changes nothing (${bad.slice(0, 3).join(' | ') || 'all'})`);
+  /* A summer after something big still asks. */
+  {
+    const L = C.newLife({ seed: 'fold-big', league, start: 'draft' });
+    let g = 0; while (g++ < 4000 && !(L.stage === 'nba' && L.history.length >= 2 && L.phase === 'off' && !L.pending.length)) { if (L.pending.length) C.choose(L, 0); else C.step(L); }
+    L.m.health = 40;
+    while (g++ < 5000 && L.phase === 'off' && !L.pending.length) C.step(L);
+    ok(L.pending.some((c) => c.id === 'training') && C.summerOf(L) === null, 'a body that needs looking at gets the card, not a plan');
+  }
+}
+
+// ── 27. the written story knows the whole life ────────────────────────────
+section('27. the career story says a childhood, a death and a later life when they happened');
+{
+  const E = require('./engine.js');
+  const end = (L, seed, wild) => { const r = E.createSeededRNG(E.hashSeed('st-p' + seed)); let g = 0, n = 0; while (!L.retired && g++ < 9000) { if (L.pending.length) { C.choose(L, Math.floor(r() * L.pending[0].options.length)); n = 0; continue; } if (wild) { const V = C.wildOpen(L), a = V && (V.acts.find((x) => x.id === 'pills' && x.ok) || V.acts.find((x) => x.id === 'party' && x.ok)); if (a && n++ < 6 && C.wildAct(L, a.id)) continue; } n = 0; C.step(L); } return L; };
+  const text = (L) => C.careerStory(L).map((x) => x.h + ': ' + x.p).join(' | ');
+  const K = end(C.newLife({ seed: 'st-kid', league, start: 'kid' }), 'kid'), H = end(C.newLife({ seed: 'st-kid', league, start: 'hs' }), 'kid');
+  const ks = C.careerStory(K).find((x) => x.h === 'Where it started'), hs = C.careerStory(H).find((x) => x.h === 'Where it started');
+  ok(!!ks && /(driveway|the park|alone with a ball)/.test(ks.p) && /(soccer|football|chess|only ever basketball)/.test(ks.p) && /(travel team|town team)/.test(ks.p), `a childhood that was played opens the story ("${ks && ks.p.slice(0, 90)}")`);
+  ok(!!hs && !/(driveway|chess club|travel team|town team)/.test(hs.p), 'a career with no childhood says nothing of one');
+  let dead = null;
+  for (let i = 0; i < 60 && !dead; i++) { const L = end(C.generateRoad({ seed: 'wild-end' + i, league }), 'd' + i, true); if (L.flags.died) dead = L; }
+  const de = dead && C.careerStory(dead).find((x) => x.h === 'The end');
+  ok(!dead.history.length || (!!de && /^You were gone at \d+,/.test(de.p) && !/retired/.test(de.p)), `a man who died young did not retire ("${de ? de.p.slice(0, 60) : 'never played'}")`);
+  const O = end(C.generateRoad({ seed: 'st-old', league }), 'old');
+  ok(!C.careerStory(O).some((x) => x.h === 'After the whistle'), 'a life not lived after the game has no chapter for it');
+  C.laterStart(O); let g = 0; while (!O.later.over && g++ < 200) { if (O.pending.length) C.choose(O, 0); else C.laterAge(O); }
+  const la = C.careerStory(O).find((x) => x.h === 'After the whistle');
+  ok(!!la && /You lived to \d+\.$/.test(la.p) && (/^After the game: /.test(la.p) || /^You went home and stayed\./.test(la.p)), `a later life is the last chapter ("${la && la.p}")`);
+  const all = [text(K), text(dead), text(O)].join(' | ');
+  ok(!DASH.test(all) && !/\bundefined\b|\bNaN\b|\{[a-z]/.test(all), 'and all of it reads clean');
+}
+
+// ── 28. the open list of the BitLife plan: a childhood called back, people in the later life ──
+section('28. a childhood is called back in the league, and the later life has people in it');
+{
+  const E = require('./engine.js');
+  const JUNK28 = /\bundefined\b|\bNaN\b|\[object |\{[a-z]/;
+  const IDS = Object.keys(C.STORY_EV).filter((k) => /^kid_/.test(k));
+  const seen = {}, bad = [];
+  let kidLives = 0, hsDealt = 0;
+  for (let i = 0; i < 240 && (i < 120 || IDS.some((k) => !seen[k])); i++) {
+    const start = i % 4 === 3 ? 'hs' : 'kid';
+    const L = C.newLife({ seed: 'kcb' + i, league, start });
+    const r = E.createSeededRNG(E.hashSeed('kcb-p' + i)); let g = 0;
+    if (start === 'kid') kidLives++;
+    while (!L.retired && g++ < 9000) {
+      if (L.pending.length) {
+        const c = L.pending[0];
+        if (/^kid_/.test(c.id)) {
+          seen[c.id] = (seen[c.id] || 0) + 1;
+          if (start !== 'kid') hsDealt++;
+          const t = [c.title, c.text].concat(c.options.map((o) => o.label + ' ' + o.hint)).join(' | ');
+          if (DASH.test(t) || JUNK28.test(t)) bad.push(c.id + ': ' + t.slice(0, 80));
+          const res = C.choose(L, Math.floor(r() * c.options.length));
+          if (!res || DASH.test(res.text) || JUNK28.test(res.text)) bad.push(c.id + ' answer: ' + (res && res.text));
+          continue;
+        }
+        C.choose(L, Math.floor(r() * c.options.length));
+      } else C.step(L);
+    }
+  }
+  const dark = IDS.filter((k) => !seen[k]);
+  console.log(`  ${kidLives} lives from birth  ${IDS.length} cards that call a childhood back  ${Object.values(seen).reduce((a, b) => a + b, 0)} dealt`);
+  ok(IDS.length >= 6 && dark.length === 0, `every childhood callback is dealt somewhere (${dark.join(', ') || 'all ' + IDS.length})`);
+  ok(hsDealt === 0, `a career with no childhood is never called back to one (${hsDealt})`);
+  ok(!bad.length, `they read clean (${bad.slice(0, 2).join(' | ') || 'all'})`);
+  ok(IDS.every((k) => /recall\(L, 'kid\.' \+ k\)|kidWas\(/.test(String(C.STORY_EV[k].when || '')) || /kid\./.test(String(C.STORY_EV[k].when || ''))), 'each one asks for a memory the childhood left');
+
+  /* People in the later life: family, friends, a partner, a rival; not the locker room or the press. */
+  const groups = {}, acts = {}, wrong = [];
+  let lives = 0, before = 0, after = 0, refused = 0;
+  for (let i = 0; i < 40; i++) {
+    const L = C.generateRoad({ seed: 'lp' + i, league }); const r = E.createSeededRNG(i + 9); let g = 0;
+    while (!L.retired && g++ < 9000) { if (L.pending.length) C.choose(L, Math.floor(r() * L.pending[0].options.length)); else C.step(L); }
+    if (C.peopleOpen(L).length) before++;
+    if (!C.laterStart(L)) continue;
+    lives++; g = 0;
+    while (!L.later.over && g++ < 300) {
+      if (L.pending.length) { C.choose(L, Math.floor(r() * L.pending[0].options.length)); continue; }
+      let did = false;
+      for (const p of C.peopleOpen(L)) {
+        groups[p.group] = 1;
+        if (!/^(family|friend|partner|foe)$/.test(p.group) || C.realMan(L, p.n)) wrong.push(p.group + ' ' + p.n);
+        const open = p.acts.filter((x) => x.ok), a = open[Math.floor(r() * open.length)];
+        if (a && r() < 0.5) { const res = C.personAct(L, p.id, a.id); if (!res) refused++; else { acts[a.id] = 1; did = true; if (DASH.test(res.text) || JUNK28.test(res.text)) wrong.push(res.text); } break; }
+      }
+      if (!did) C.laterAge(L);
+    }
+    if (C.peopleOpen(L).length) after++;
+  }
+  console.log(`  ${lives} later lives  groups ${Object.keys(groups).join(', ')}  ${Object.keys(acts).length} kinds of act taken`);
+  ok(lives >= 30 && before === 0 && after === 0, `people open only while the later life is being lived (${before} before, ${after} after)`);
+  ok(groups.family && groups.friend && !wrong.length, `the later life lists family, friends, a partner and rivals, nobody real (${wrong.slice(0, 2).join(', ') || 'clean'})`);
+  ok(Object.keys(acts).length >= 6 && refused === 0, `acts on them are taken and read clean (${Object.keys(acts).join(', ')})`);
+  {
+    const L = C.generateRoad({ seed: 'lp-word', league }); const r = E.createSeededRNG(3); let g = 0;
+    const was = C.bondsPeriod(L);
+    while (!L.retired && g++ < 9000) { if (L.pending.length) C.choose(L, Math.floor(r() * L.pending[0].options.length)); else C.step(L); }
+    C.laterStart(L);
+    ok(was === 'year' && C.bondsPeriod(L) === 'four years', `the acts are counted over a year in the career and four years in the later life ("${was}", "${C.bondsPeriod(L)}")`);
   }
 }
 
@@ -2499,13 +2722,140 @@ async function browser() {
   console.log(`  ${presses} presses to retirement`);
   ok(arcSeen, 'the walk reached a career long enough to read the arc');
   await scenesWalk(b, serve);
+  await continueWalk(b, serve);
   await pathsWalk(b, serve);
   await deskWalk(b, serve);
   await appWalk(b, serve);
   await ageWalk(b, serve);
   await lifeWalk(b, serve);
   await screensWalk(b, serve);
+  await motionWalk(b, serve);
+  await installWalk(b);
   await b.close();
+
+  /* ── 7k. THE INSTALLED APP (batch 6) ──────────────────────────────────
+     A service worker needs a secure origin, which the stood-in local.test is
+     not, so this walk serves the tree from a real server on localhost. It can
+     go down (offline) and it can bump one ?v= (a deploy). The manifest is
+     valid and installable; the service worker registers on hoops/ only and
+     controls nothing outside it; the game opens with no signal; a ?v= bump
+     reaches the player on the next load; and nothing prompts to install. */
+  async function installWalk(b) {
+    section('7k. the installed app: the manifest, the service worker, offline, a bump, and no prompt');
+    const http = await import('node:http');
+    const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css',
+      '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json' };
+    const srv = { down: false, bump: null, hits: [] };
+    const server = http.createServer((req, res) => {
+      if (srv.down) { req.socket.destroy(); return; }
+      const u = new URL(req.url, 'http://localhost');
+      srv.hits.push(u.pathname + u.search);
+      if (u.pathname.startsWith('/sb/')) { res.writeHead(200, { 'content-type': 'application/json' }); res.end('[]'); return; }
+      let rel = decodeURIComponent(u.pathname); if (rel.endsWith('/')) rel += 'index.html';
+      const f = path.join(ROOT, rel);
+      if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end('no'); return; }
+      let body = fs.readFileSync(f);
+      if (srv.bump && rel === '/hoops/index.html') body = Buffer.from(body.toString().replace(/career-ui\.js\?v=\d+/, 'career-ui.js?v=' + srv.bump));
+      if (srv.bump && rel === '/hoops/career-ui.js' && u.searchParams.get('v') === String(srv.bump)) body = Buffer.concat([body, Buffer.from('\n;window.__bump=' + srv.bump + ';\n')]);
+      res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-cache' });
+      res.end(body);
+    });
+    await new Promise((r) => server.listen(0, 'localhost', r));
+    const base = 'http://localhost:' + server.address().port;
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: 'reduce', serviceWorkers: 'allow' });
+    const boom = [];
+    const newPage = async () => { const p = await ctx.newPage(); p.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));
+      await p.addInitScript((sb) => { try { localStorage.setItem('rtf.guide.v1', '1'); localStorage.setItem('rtf.scenes.v1', 'off'); } catch (e) {} window.RTF_BOARD_URL = sb; }, base + '/sb'); return p; };
+    let page = await newPage();
+    const ready = async () => { await page.waitForSelector('#b-career:not([disabled])', { state: 'attached', timeout: 30000 }); };
+    try {
+      await page.goto(base + '/hoops/', { waitUntil: 'domcontentloaded' }); await ready();
+      /* the manifest */
+      const man = await page.evaluate(async () => {
+        const link = document.querySelector('link[rel="manifest"]'); if (!link) return { link: false };
+        const r = await fetch(link.href); let m = null; try { m = await r.json(); } catch (e) {}
+        if (!m) return { link: true, json: false };
+        const abs = (x) => new URL(x, link.href).href, icons = m.icons || [];
+        const got = await Promise.all(icons.map(async (i) => { const q = await fetch(abs(i.src)); return { sizes: i.sizes, purpose: i.purpose || 'any', ok: q.ok && /image\/png/.test(q.headers.get('content-type') || '') }; }));
+        const meta = (document.querySelector('meta[name="theme-color"]') || {}).content;
+        /* the icon's Continue career shortcut, resolved the way a launcher resolves it */
+        const sc = (m.shortcuts || []).find((x) => /continue career/i.test(x.name || ''));
+        const scut = sc ? { url: abs(sc.url), icons: await Promise.all((sc.icons || []).map(async (i) => { const q = await fetch(abs(i.src)); return q.ok && /image\/png/.test(q.headers.get('content-type') || ''); })),
+          known: (sc.icons || []).every((i) => icons.some((j) => abs(j.src) === abs(i.src))) } : null;
+        return { link: true, json: true, name: m.name, short: m.short_name, start: abs(m.start_url), scope: abs(m.scope), here: new URL('./', location.href).href, display: m.display,
+          theme: m.theme_color, bg: m.background_color, meta, icons: got, scut };
+      });
+      const hex = /^#[0-9a-f]{6}$/i;
+      ok(man.json && man.name && man.short && man.start === man.here && man.scope === man.here && man.display === 'standalone' && hex.test(man.theme) && hex.test(man.bg) && man.meta === man.theme,
+        `the manifest is valid: a name, standalone, start and scope at hoops/, and the theme color the page wears (${man.name}, ${man.display}, ${man.theme})`);
+      ok(man.icons && ['192x192', '512x512'].every((sz) => man.icons.some((i) => i.sizes === sz && i.ok && /any/.test(i.purpose))) && man.icons.some((i) => /maskable/.test(i.purpose) && i.ok),
+        `and its icons are there: 192, 512 and a maskable one (${(man.icons || []).map((i) => i.sizes + (i.ok ? '' : ' missing')).join(', ')})`);
+      /* the Continue career shortcut: there, inside hoops/, on ?go=career, wearing the game's own icon */
+      const scu = man.scut ? new URL(man.scut.url) : null;
+      ok(!!scu && scu.origin === base && scu.href.indexOf(man.scope) === 0 && scu.pathname === '/hoops/' && scu.searchParams.get('go') === 'career',
+        `the manifest has a Continue career shortcut, inside hoops/, opening /hoops/?go=career (${scu ? scu.pathname + scu.search : 'none'})`);
+      ok(!!man.scut && man.scut.icons.length > 0 && man.scut.icons.every(Boolean) && man.scut.known, `and it wears the game's existing icons (${man.scut ? man.scut.icons.length : 0})`);
+      /* the service worker: on hoops/, and nowhere else */
+      const reg = await page.evaluate(async () => { if (!navigator.serviceWorker) return null; const r = await Promise.race([navigator.serviceWorker.ready, new Promise((d) => setTimeout(() => d(null), 8000))]); return r ? { scope: r.scope, url: r.active && r.active.scriptURL } : null; });
+      ok(!!reg && reg.scope === base + '/hoops/' && /\/hoops\/sw\.js$/.test(reg.url || ''), `the service worker registers on the game's page, scoped to hoops/ (${reg ? reg.scope : 'none'})`);
+      await page.reload({ waitUntil: 'domcontentloaded' }); await ready(); await page.waitForTimeout(800);
+      const ctl = await page.evaluate(() => !!navigator.serviceWorker && !!navigator.serviceWorker.controller);
+      ok(ctl, 'and controls the game from the next load');
+      const site = await ctx.newPage();
+      await site.goto(base + '/index.html', { waitUntil: 'domcontentloaded' }).catch(() => {});
+      const other = await site.evaluate(async () => { if (!navigator.serviceWorker) return { ctl: false, reg: null }; const r = await navigator.serviceWorker.getRegistration('/'); return { ctl: !!navigator.serviceWorker.controller, reg: r ? r.scope : null }; }).catch(() => ({ ctl: false, reg: 'error' }));
+      await site.close();
+      ok(!other.ctl && !other.reg, `the site's front page is not controlled by it (${other.reg || 'no registration'})`);
+      /* offline: the game's own files open, nothing outside hoops/ was kept */
+      const kept = await page.evaluate(async () => { const out = []; for (const k of await caches.keys()) { const c = await caches.open(k); for (const r of await c.keys()) out.push(new URL(r.url).pathname); } return out; });
+      ok(kept.length > 5 && kept.every((p) => p.indexOf('/hoops/') === 0), `it keeps only the game's own files (${kept.length} kept, ${kept.filter((p) => p.indexOf('/hoops/') !== 0).slice(0, 2).join(', ') || 'none outside hoops/'})`);
+      srv.down = true;
+      let offline = false;
+      try { await page.reload({ waitUntil: 'domcontentloaded', timeout: 15000 }); await ready(); offline = await page.evaluate(() => !!RTF_CAREER_UI && !!document.querySelector('#b-career')); } catch (e) {}
+      const outside = await page.evaluate(async () => { try { await fetch('/index.html', { cache: 'no-store' }); return 'fetched'; } catch (e) { return 'failed'; } }).catch(() => 'error');
+      ok(offline, 'with no signal the game still opens, from its own kept files');
+      ok(outside === 'failed', `and a page outside hoops/ is not served from it (${outside})`);
+      srv.down = false;
+      /* a page that failed to load offline is no page to reload: start a fresh one */
+      if (!offline) { await page.close().catch(() => {}); page = await newPage(); }
+      /* a deploy: a ?v= bump reaches the player on the very next load */
+      await page.goto(base + '/hoops/', { waitUntil: 'domcontentloaded' }); await ready(); await page.waitForTimeout(500);
+      const was = await page.evaluate(() => (document.querySelector('script[src*="career-ui.js"]') || {}).src || '');
+      srv.bump = 99001;
+      await page.reload({ waitUntil: 'domcontentloaded' }); await ready(); await page.waitForTimeout(500);
+      const now = await page.evaluate(async () => { const keys = []; for (const k of await caches.keys()) { const c = await caches.open(k); for (const r of await c.keys()) if (/career-ui\.js/.test(r.url)) keys.push(new URL(r.url).search); }
+        return { bump: window.__bump || null, src: (document.querySelector('script[src*="career-ui.js"]') || {}).src || '', kept: keys }; });
+      ok(now.bump === 99001 && /v=99001/.test(now.src), `a ?v= bump reaches the player on the next load, not a stale copy (${was.split('/').pop()} to ${now.src.split('/').pop()}, ran ${now.bump})`);
+      ok(now.kept.length === 1 && now.kept[0] === '?v=99001', `and the old version is dropped from the store (${now.kept.join(', ')})`);
+      srv.bump = null;
+      /* no install prompt, ever, from the game */
+      const prompt = await page.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); window.dispatchEvent(e); return { held: e.defaultPrevented, words: /\binstall\b/i.test(document.body.innerText) }; });
+      ok(prompt.held && !prompt.words, `nothing prompts to install: the browser's offer is held back and the game never asks (held ${prompt.held}, words ${prompt.words})`);
+      /* the shortcut, opened as the launcher opens it: with nothing saved it is the front page,
+         with a career saved it is that career. The URL is the manifest's, not written here. */
+      if (scu) {
+        const viaShortcut = async () => {
+          await page.close().catch(() => {}); page = await newPage();
+          await page.goto(scu.href, { waitUntil: 'domcontentloaded' }); await ready();
+          await page.waitForFunction(() => !/go=career/.test(location.search), null, { timeout: 15000 }).catch(() => {});
+          await page.waitForTimeout(400);
+          return page.evaluate(() => { const a = document.querySelector('.screen.active'); return { scr: a ? a.id : null, cur: !!RTF_CAREER_UI.state().cur, builder: !!document.querySelector('#cr-go') }; });
+        };
+        let at = await viaShortcut();
+        ok(at.scr === 's-home' && !at.cur, `the shortcut with no career saved lands on the front page (${at.scr})`);
+        await page.evaluate(() => document.querySelector('#b-career').click());
+        await page.waitForSelector('#cr-go'); await page.click('#cr-go');
+        await page.waitForFunction(() => !!RTF_CAREER_UI.state().cur, null, { timeout: 15000 }).catch(() => {});
+        at = await viaShortcut();
+        ok(at.scr === 's-car' && at.cur && !at.builder, `and with a career saved it opens into Career (${at.scr}, builder ${at.builder})`);
+      } else ok(false, 'the shortcut is there to open');
+      ok(boom.length === 0, `no page errors on the installed walk (${boom.join(' | ') || 'none'})`);
+    } finally {
+      await ctx.close();
+      try { server.closeAllConnections(); } catch (e) {}
+      await new Promise((r) => server.close(r));
+    }
+  }
 
   /* PHASE E, through the page: the Vault, the share card, a son, and an Easy
      career that is kept but never filed. */
@@ -2534,8 +2884,15 @@ async function browser() {
        it under (cardId: the card's id, or name:at), which a Hall card does not
        always carry, so matching on h.id alone missed it and the walk waited
        for a son button that never came. */
-    const sons = await page.evaluate(() => ({ n: RTF_CAREER_UI.state().hof[0].sons, btn: !!document.querySelector('[data-son]'), life: RTF_CAREER_UI.state().hof[0].life }));
-    ok(typeof sons.n === 'number' && sons.btn === sons.n > 0, `the son button follows the sons (${sons.n} in "${sons.life}", button ${sons.btn})`);
+    /* canFather() asks two things: a son, and a father who played. A walk
+       from high school can end without a single pro season (undrafted, or
+       out before a game), and then there is no son to play whatever the life
+       says. The claim follows the whole rule, and that walk skips the son
+       half below ON PURPOSE, saying so, rather than waiting on a button the
+       rule says is not there. */
+    const sons = await page.evaluate(() => { const h = RTF_CAREER_UI.state().hof[0]; return { n: h.sons, btn: !!document.querySelector('[data-son]'), life: h.life, seasons: (h.totals ? h.totals.seasons : h.seasons) || 0 }; });
+    ok(typeof sons.n === 'number' && sons.btn === (sons.n > 0 && sons.seasons > 0), `the son button follows the sons and the pro seasons (${sons.n} in "${sons.life}", ${sons.seasons} seasons, button ${sons.btn})`);
+    if (!sons.seasons) { console.log('  (this walk\'s career never played a pro season, so it has no son to play: the son half is skipped this run)'); return; }
     if (!sons.n) {
       await page.evaluate(() => { const st = RTF_CAREER_UI.state(), h = st.hof[0], id = String(h.id || (h.name + ':' + (h.at || h.from))); h.sons = 0; (st.arc || []).forEach((a) => { if (a.id === id) a.sons = 0; }); });
       await page.click('[data-vtab="family"]'); await page.click('[data-vtab="careers"]'); await page.click('[data-arc]');
@@ -2773,6 +3130,37 @@ async function browser() {
       await page.waitForSelector('#b-career:not([disabled])', { state: 'attached', timeout: 30000 });
       await page.evaluate(() => document.querySelector('#b-career').click());
       await page.waitForSelector('#cr-go');
+      /* ONE IDENTITY (batch 5): the app bar and the player card say the
+         same name, number, position, club and overall as the one source,
+         and every face on the screen is drawn from it (data-ident). */
+      const idOn = () => page.evaluate(() => {
+        /* a page with no identity source answers a null one, which fails below rather than throwing */
+        const id = RTF_CAREER_UI.ident ? RTF_CAREER_UI.ident() : { key: 'none', name: null, numText: null, pos: null, club: null, ovr: null }, q = (s) => document.querySelector(s), t = (s) => (q(s) || {}).textContent || '';
+        const faces = [...document.querySelectorAll('#cr-shell [data-ident], #s-car [data-ident]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.getAttribute('data-ident'));
+        const tags = [...document.querySelectorAll('#s-car .cr-id .k-strip .k-tag')].map((e) => e.textContent);
+        return { id, faces, bar: { name: t('.k-who b'), sub: t('.k-who span'), ovr: t('#cr-ab-ovr') },
+          card: { name: t('.cr-id .k-hero'), club: t('.cr-id .k-id .k-tag'), ovr: t('#cr-ovr'), num: tags.some((x) => x.indexOf(id.numText) === 0), pos: tags.some((x) => x.indexOf(id.pos + ' · ') === 0) } };
+      });
+      /* THE TYPE FLOOR (batch 4): no visible text in Career under 10px, in the
+         screens, the shell, the sheets, the tray and toasts. Read off the
+         computed size of every visible text node, not the source. */
+      const tiny = () => page.evaluate(() => {
+        const out = [];
+        for (const sc of ['#s-car', '#cr-shell', '#cr-sheet', '#rtf-locker', '.k-toasts']) {
+          const root = document.querySelector(sc); if (!root) continue;
+          const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+          while ((n = w.nextNode())) {
+            if (!n.textContent.trim()) continue;
+            const p = n.parentElement, r = p.getBoundingClientRect(), cs = getComputedStyle(p);
+            if (!r.width || !r.height || cs.visibility === 'hidden' || p.closest('[hidden]') || (!p.offsetParent && cs.position !== 'fixed')) continue;
+            const f = parseFloat(cs.fontSize);
+            if (f < 9.95 && out.length < 4) out.push((p.className || p.tagName).toString().split(' ').pop() + ' ' + f + 'px "' + n.textContent.trim().slice(0, 14) + '"');
+          }
+        }
+        return out;
+      });
+      const floor = [];
+      for (const stp of ['player', 'look', 'story', 'start']) { await page.click(`[data-bstep="${stp}"]`); await page.waitForTimeout(120); floor.push(...(await tiny()).map((x) => 'builder ' + x)); }
       await page.click('#cr-go');
       const press = (sel) => touch ? page.tap(sel, { timeout: 4000 }) : page.click(sel, { timeout: 4000 });
       const tryPress = async (sel) => { try { await press(sel); return true; } catch (e) { return false; } };
@@ -2933,6 +3321,81 @@ async function browser() {
         }
         ok(n >= 20 && !off.length, `${tag}: after each of ${n} presses the next answer or button is on screen between the bars (${off.join('; ') || 'all'})`);
       } else ok(false, `${tag}: found a second career mid season`);
+      if (await find('mid')) {
+        await page.waitForTimeout(300);
+        for (const t of ['now', 'team', 'legacy', 'me']) {
+          await show(t);
+          const subs = await page.$$eval('#s-car .cr-tabs [data-tab]', (a) => a.filter((x) => x.offsetParent).map((x) => x.getAttribute('data-tab')));
+          if (!subs.length) floor.push(...(await tiny()).map((x) => t + ' ' + x));
+          for (const sb of subs) { await tryPress(`[data-tab="${sb}"]`); await page.waitForTimeout(120); floor.push(...(await tiny()).map((x) => t + '/' + sb + ' ' + x)); }
+        }
+        if (await show('moves')) for (const g of ['team', 'court', 'body', 'brand', 'life']) { await tryPress(`#cr-sheet [data-mgroup="${g}"]`); await page.waitForTimeout(100); floor.push(...(await tiny()).map((x) => 'moves ' + x)); }
+        await show('now');
+        if (await tryPress('#cr-lookbtn')) { await page.waitForTimeout(300); for (const lt of ['body', 'street', 'court', 'shop']) { await tryPress(`[data-ltab="${lt}"]`); await page.waitForTimeout(300); floor.push(...(await tiny()).map((x) => 'look ' + x)); } await page.keyboard.press('Escape'); await page.waitForTimeout(200); }
+        await show('me'); if (await tryPress('[data-prow="locker"]')) { await page.waitForTimeout(400); floor.push(...(await tiny()).map((x) => 'locker ' + x)); await page.keyboard.press('Escape'); await page.waitForTimeout(200); }
+        await show('now');
+        await page.evaluate(() => { const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur; let g = 0; while (g++ < 3000 && !L.pending.length) C.step(L);
+          RTF_CAREER_UI.paintPress({ beats: [{ text: 'A beat.', tone: 'good' }], result: { label: 'A', text: 'An answer.', tone: 'good', diff: [{ k: 'r0', label: 'Shooting', d: 2 }, { k: 'cash', label: 'Cash', d: 0.4, money: true }] } }); });
+        await page.waitForTimeout(250); floor.push(...(await tiny()).map((x) => 'tray ' + x));
+        ok(floor.length === 0, `${tag}: no visible text in Career is under 10px, builder, tabs, moves, look, locker and tray (${floor.slice(0, 4).join('; ') || 'none'})`);
+      } else ok(false, `${tag}: found a career for the type floor`);
+      if (await find('mid')) {
+        await page.waitForTimeout(250);
+        let bad = [];
+        for (const t of ['now', 'me']) {
+          await show(t);
+          const r = await idOn(), id = r.id;
+          if (!r.faces.length || r.faces.some((k) => k !== id.key)) bad.push(t + ' faces ' + [...new Set(r.faces)].join('/') + ' want ' + id.key);
+          if (r.bar.name !== id.name || r.bar.sub !== id.pos + ' · ' + id.numText + ' · ' + id.club || r.bar.ovr !== id.ovr) bad.push(t + ' app bar ' + r.bar.name + ' | ' + r.bar.sub + ' | ' + r.bar.ovr);
+          if (t === 'me' && (r.card.name !== id.name || r.card.club !== id.club || r.card.ovr !== id.ovr || !r.card.num || !r.card.pos)) bad.push('card ' + JSON.stringify(r.card));
+        }
+        ok(bad.length === 0, `${tag}: his face, name, number, position, club and overall read the same in the app bar and on the player card, from one source (${bad.slice(0, 2).join('; ') || 'all one'})`);
+        await show('now');
+      } else ok(false, `${tag}: found a career for the identity walk`);
+      /* ADD TO HOME SCREEN (batch 6): a quiet row on Player that does
+         nothing until it is tapped. A held browser offer is handed over on
+         the tap; without one, the tap opens a short how-to. Nothing shows,
+         opens or prompts without a tap, on any tab. */
+      if (await find('mid')) {
+        await page.waitForTimeout(250);
+        /* stand in the browser's offer, with a prompt that counts its calls */
+        await page.evaluate(() => { window.__prompted = 0; const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => { window.__prompted++; return Promise.resolve(); }; window.dispatchEvent(e); window.__held = e.defaultPrevented; });
+        const quiet = [];
+        for (const t of ['now', 'team', 'legacy', 'me']) {
+          await show(t); await page.waitForTimeout(150);
+          const q = await page.evaluate(() => ({ p: window.__prompted, sheet: !document.querySelector('#cr-sheet').hidden && !document.querySelector('#cr-sheet').classList.contains('cr-flat'),
+            row: [...document.querySelectorAll('[data-prow="install"]')].filter((e) => e.getBoundingClientRect().height > 0).length }));
+          if (q.p || q.sheet || (t !== 'me' && q.row)) quiet.push(t + JSON.stringify(q));
+        }
+        const row = await page.evaluate(() => { const r = document.querySelector('[data-prow="install"]'); if (!r) return null; const b = r.getBoundingClientRect(); return { text: r.textContent, h: Math.round(b.height), w: Math.round(b.width) }; });
+        ok(await page.evaluate(() => window.__held) && quiet.length === 0 && !!row && /Add to home screen/.test(row.text) && row.h >= 44,
+          `${tag}: the Add to home screen row is on Player only, and nothing prompts or opens before a tap (${quiet.join('; ') || 'quiet'}; row ${row ? row.h + 'px' : 'missing'})`);
+        await tryPress('[data-prow="install"]'); await page.waitForTimeout(250);
+        const one = await page.evaluate(() => ({ p: window.__prompted, sheet: !document.querySelector('#cr-sheet').hidden }));
+        ok(one.p === 1 && !one.sheet, `${tag}: a tap hands over the browser's held offer, once (${one.p} prompts, sheet ${one.sheet})`);
+        await tryPress('[data-prow="install"]'); await page.waitForTimeout(300);
+        const how = await page.evaluate(() => { const sh = document.querySelector('#cr-sheet'); return { p: window.__prompted, open: !sh.hidden, text: sh.textContent }; });
+        await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+        const shut = await page.evaluate(() => document.querySelector('#cr-sheet').hidden);
+        ok(how.p === 1 && how.open && /browser menu/.test(how.text) && /Add to Home screen/.test(how.text) && shut, `${tag}: with the offer spent, a tap opens the how-to, and it closes (${how.open ? 'opened' : 'did not open'}, ${shut ? 'closed' : 'still up'})`);
+        if (w === 390) {
+          const ictx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: 'reduce', hasTouch: true, isMobile: true,
+            userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+          const ip = await ictx.newPage();
+          await ip.addInitScript(() => { try { localStorage.setItem('rtf.guide.v1', '1'); localStorage.setItem('rtf.scenes.v1', 'off'); } catch (e) {} window.RTF_BOARD_URL = 'http://local.test/sb'; });
+          await ip.route('**/*', serve);
+          await ip.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
+          await ip.waitForSelector('#b-career:not([disabled])', { state: 'attached', timeout: 30000 });
+          await ip.evaluate(() => document.querySelector('#b-career').click()); await ip.waitForSelector('#cr-go'); await ip.click('#cr-go'); await ip.waitForTimeout(400);
+          await ip.tap('#cr-t-me').catch(() => {}); await ip.waitForTimeout(250);
+          const pre = await ip.evaluate(() => !document.querySelector('#cr-sheet').hidden);
+          await ip.tap('[data-prow="install"]').catch(() => {}); await ip.waitForTimeout(300);
+          const ih = await ip.evaluate(() => { const sh = document.querySelector('#cr-sheet'); return { open: !sh.hidden, text: sh.textContent }; });
+          ok(!pre && ih.open && /Tap Share/.test(ih.text) && /Add to Home Screen/.test(ih.text), `${tag}: on an iPhone the tap opens the Share how-to, and nothing before it (${ih.open ? 'opened' : 'did not open'})`);
+          await ictx.close();
+        }
+        await show('now');
+      } else ok(false, `${tag}: found a career for the home screen row`);
       /* NO FULL REPAINT, AND MOTION THAT ASKS FIRST (batch 3). A tab switch
          redraws nothing that did not change: his face in the app bar, the tab
          bar, the player card and the meters are the same nodes after it. A
@@ -3056,6 +3519,23 @@ async function browser() {
       await page.evaluate(() => { if (!document.querySelector('#s-car.active')) document.querySelector('#b-career').click(); });
       await page.waitForTimeout(400);
 
+      /* the identity after the career: the Hall card, its share card and the Vault are his too */
+      if (await find('mid')) {
+        const before = await page.evaluate(() => RTF_CAREER_UI.ident ? RTF_CAREER_UI.ident() : { key: 'none', name: '', numText: '' });
+        await show('me'); await tryPress('#cr-quit'); await tryPress('#cr-retire-yes');
+        for (let k = 0; k < 10 && !(await page.evaluate(() => !!RTF_CAREER_UI.state().last && !RTF_CAREER_UI.state().cur)); k++) { await page.evaluate(() => { const c = document.querySelector('.cr-choice') || document.querySelector('#cr-yr-go'); if (c) c.click(); }); await page.waitForTimeout(150); }
+        await page.waitForTimeout(400);
+        const hall = await page.evaluate(() => { const last = RTF_CAREER_UI.ident ? RTF_CAREER_UI.ident('last') : null, fig = document.querySelector('.cr-final [data-ident]'), nm = document.querySelector('.cr-final .nm');
+          const cv = RTF_CAREER_UI.drawCard();
+          return { last, fig: fig ? fig.getAttribute('data-ident') : null, nm: nm ? nm.getAttribute('data-ident') : null, nmText: nm ? nm.textContent : '', share: !!cv && cv.width > 0 }; });
+        ok(hall.last && hall.last.key === before.key && hall.fig === before.key && hall.nm === before.key && hall.nmText.indexOf(before.name + ' · ' + before.numText) === 0 && hall.share,
+          `${tag}: the Hall card and its share card are drawn from the identity he played with (${hall.fig} and ${hall.last && hall.last.key} against ${before.key}; "${hall.nmText.slice(0, 40)}")`);
+        await tryPress('#cr-vault2'); await page.waitForTimeout(200); await tryPress('[data-vtab="careers"]'); await page.waitForTimeout(200);
+        const vk = await page.evaluate(() => [...document.querySelectorAll('#s-car .cr-aentry [data-ident]')].map((e) => e.getAttribute('data-ident')));
+        ok(vk.indexOf(before.key) >= 0, `${tag}: and the Vault draws him from it too (${vk.length} faces, his ${vk.indexOf(before.key) >= 0 ? 'among them' : 'missing'})`);
+        await page.evaluate(() => { const b = document.querySelector('#cr-vback'); if (b) b.click(); });
+        await page.waitForTimeout(200);
+      } else ok(false, `${tag}: found a career for the Hall identity walk`);
       /* and the site's bar is back on the front page */
       await page.evaluate(() => { const h = document.querySelector('#cr-home'); if (h) h.click(); else window.RTF_PAGE.goHome(); });
       await page.waitForTimeout(250);
@@ -3131,6 +3611,15 @@ async function browser() {
             const r = T.season && T.season.po ? T.season.po.results : [];
             return T.phase === 'off' && r.length > 0 && !r[r.length - 1].won && r[r.length - 1].round < 3;
           },
+          /* an offseason whose next press turns the year into a held summer, with no card waiting (a copy is aged up to see) */
+          summer: (L) => {
+            if (!(nba(L) && L.phase === 'off' && L.history.length >= 2 && C.summerOf)) return false;
+            const T = JSON.parse(JSON.stringify(L));
+            let r = null;
+            try { r = age0(T); } catch (e) { return false; }
+            const S = r && r.turned && !T.retired && !T.pending.length ? C.summerOf(T) : null;
+            return !!S && S.options.length >= 3;
+          },
         };
         const age0 = window.__age0;
         const was = window.__n.step;
@@ -3180,12 +3669,14 @@ async function browser() {
             line: { PTS: String(s.line.pts), REB: String(s.line.reb), AST: String(s.line.ast), GP: String(s.gp), MIN: String(s.line.min), STL: String(s.line.stl), BLK: String(s.line.blk), 'FG%': String(s.line.fgp), '3P%': String(s.line.tpp), 'FT%': String(s.line.ftp) },
             meters: s.meters, cashNum: s.cash },
           y: s.y, year: L.year, steps: L.steps, name: tx('#cr-yr-h') === L.name,
+          ident: { got: (box.querySelector('#cr-yr-h') || { getAttribute: () => '' }).getAttribute('data-ident'), want: RTF_CAREER_UI.ident ? RTF_CAREER_UI.ident().key : 'none', bar: (document.querySelector('.k-who') || { getAttribute: () => '' }).getAttribute('data-ident') },
         };
       });
       const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       /* the claims about a summary on screen, asked of each one the walk meets */
       const holdSheet = (s, n) => {
         ok(s.modal && s.y === s.year - 1 && s.name, `${tag}: when the year turns, the season that closed is one sheet over the screen, in his name (${n})`);
+        ok(s.ident.got && s.ident.got === s.ident.want && s.ident.bar === s.ident.want, `${tag}: the summary is drawn from the one identity, the app bar's (${n}: ${s.ident.got} against ${s.ident.want})`);
         ok(s.fit && s.side <= 0 && !s.cut.length, `${tag}: it fits the screen, scrolls nowhere sideways and cuts no figure (${s.box.join(' to ')} of ${h}, ${s.side}px, ${s.cut.join(', ') || 'none cut'})`);
         ok(s.go.h >= 44 && s.go.on && s.go.mine && s.go.focus && /continue/i.test(s.go.text), `${tag}: Continue is on the sheet, at least 44px tall, under nothing, and holds the focus (${s.go.h}px)`);
         ok(s.got.age === s.want.age && s.got.season === s.want.season && s.got.club === s.want.club, `${tag}: age, season, club and role are C.yearSummary's (${s.got.age}, ${s.got.season}, ${s.got.club})`);
@@ -3335,6 +3826,134 @@ async function browser() {
           await page.waitForTimeout(250);
         } else ok(false, `${tag}: one press from the summer of a title year turns it and shows the summary`);
       } else ok(false, `${tag}: found a title year to age up from`);
+
+      /* THE HELD SUMMER (the owner's call, 2026-11-26). A routine summer is
+         no card: the engine holds a plan from the turn of the year to tip-off
+         (section 26). What a player has of it is one line and a Change
+         button, on the year summary and on Now, and a line with the wrong
+         program on it, a list short a program, or a tap that changes the
+         words and not the plan would all look fine. So the walk reads the
+         line against C.summerOf, taps Change, reads the list against the
+         programs on offer, taps one, reads what the engine holds and what
+         was saved, does it again from Now, and then tips the season off and
+         reads the program the engine did. */
+      if (await find('summer')) {
+        await page.evaluate(() => {
+          const C = window.RTF_CAREER, pick = C.summerPick;
+          window.__sm = [];
+          if (pick) C.summerPick = function(L, k){ window.__sm.push(k); return pick.apply(this, arguments); };
+        });
+        await armed('#cr-next');
+        await tryPress('#cr-next');
+        await page.waitForSelector('#cr-yr-go', { timeout: 5000 }).catch(() => {});
+        await page.waitForTimeout(300);
+        /* the line, wherever it is drawn, beside what the engine holds */
+        const line = (id) => page.evaluate((id) => {
+          const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur, S = C.summerOf ? C.summerOf(L) : null;
+          const e = document.querySelector('#' + id), btn = e && e.querySelector('.cr-sm-b'), tx = (sel) => { const x = e && e.querySelector(sel); return x ? x.textContent.trim() : null; };
+          let saved = null; try { const st = JSON.parse(localStorage.getItem('rtf.life.v1')); saved = st && st.cur && st.cur.flags && st.cur.flags.summerHold ? st.cur.flags.summerHold.k : null; } catch (x) {}
+          const r = btn ? btn.getBoundingClientRect() : null, hit = r ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
+          const er = e ? e.getBoundingClientRect() : null;
+          return { there: !!e, label: tx('.cr-sm-l'), hint: tx('.cr-sm-h'), key: e ? e.getAttribute('data-summer') : null, btn: btn ? btn.textContent.trim() : null,
+            h: r ? Math.round(r.height) : 0, mine: !!hit && !!btn && btn.contains(hit), inside: !!er && er.left >= 0 && er.right <= innerWidth + 0.5, cut: !!e && e.scrollWidth > e.clientWidth + 1,
+            side: document.documentElement.scrollWidth - innerWidth, want: S ? { key: S.key, label: 'Your summer: ' + S.label, hint: S.hint } : null, saved, held: S ? S.key : null,
+            calls: window.__sm.slice(), steps: L.steps, sheet: !document.querySelector('#cr-sheet').hidden, year: !!document.querySelector('#cr-yr-go') };
+        }, id);
+        /* the list Change opens, beside the programs on offer */
+        const list = () => page.evaluate(() => {
+          const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur, S = C.summerOf ? C.summerOf(L) : null;
+          const sh = document.querySelector('#cr-sheet'), box = sh && sh.querySelector('.k-sheet'), rows = box && !sh.hidden ? [...box.querySelectorAll('.cr-smp-o')] : [];
+          const r = box ? box.getBoundingClientRect() : null;
+          return { open: !!sh && !sh.hidden && rows.length > 0, got: rows.map((e) => [e.getAttribute('data-summer'), (e.querySelector('.cr-ol') || {}).textContent, (e.querySelector('small') || {}).textContent]),
+            want: S ? S.options.map((o) => [o.key, o.label, o.hint]) : null, on: rows.filter((e) => e.getAttribute('aria-pressed') === 'true').map((e) => e.getAttribute('data-summer')), key: S ? S.key : null,
+            low: Math.min.apply(null, rows.map((e) => Math.round(e.getBoundingClientRect().height)).concat(999)), fit: !!r && r.top >= 0 && r.bottom <= innerHeight + 0.5 && r.left >= 0 && r.right <= innerWidth + 0.5,
+            side: document.documentElement.scrollWidth - innerWidth, modal: !!box && box.getAttribute('role') === 'dialog', calls: window.__sm.slice(), x: !!document.querySelector('#cr-smp-x') };
+        });
+        const sameRows = (a, b) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
+        const holdLine = (v, where) => {
+          ok(v.there && !!v.want && v.label === v.want.label && v.hint === v.want.hint && v.key === v.want.key, `${tag}: ${where}, the held summer is one line, "Your summer:" and the engine's program with its hint (${v.label || 'no line'}; ${v.hint || 'no hint'})`);
+          ok(v.there && /^change$/i.test(v.btn || '') && v.h >= 44 && v.mine && v.inside && !v.cut && v.side <= 0, `${tag}: ${where}, Change is on the line, at least 44px tall, under nothing, and the line cuts nothing (${v.h}px)`);
+        };
+        const holdList = (l, where) => {
+          ok(l.open && l.modal && sameRows(l.got, l.want) && l.got.length >= 2, `${tag}: ${where}, Change lists exactly the programs on offer, each with the engine's label and hint (${l.got.map((x) => x[0]).join(', ') || 'no list'})`);
+          ok(l.open && l.on.length === 1 && l.on[0] === l.key && l.low >= 44 && l.fit && l.side <= 0 && l.x, `${tag}: ${where}, the planned one is the one marked, every program is at least 44px tall and the list fits the screen (${l.on.join(', ') || 'none marked'}, ${l.low}px)`);
+        };
+        const sY = await sheet(), y0 = await line('cr-yr-sm');
+        if (sY) holdSheet(sY, 'a year that opens a held summer'); else ok(false, `${tag}: the year turned into a held summer and its summary came up`);
+        holdLine(y0, 'on the year summary');
+        /* CHANGE, ON THE SUMMARY */
+        await tryPress('#cr-yr-sm .cr-sm-b');
+        await page.waitForTimeout(250);
+        const l1 = await list();
+        holdList(l1, 'on the year summary');
+        ok(l1.calls.length === 0, `${tag}: opening the list changes nothing the engine holds (${l1.calls.length} calls)`);
+        const k1 = l1.want ? (l1.want.find((o) => o[0] !== l1.key) || [])[0] : null;
+        await tryPress('#cr-sheet .cr-smp-o[data-summer="' + k1 + '"]');
+        await page.waitForTimeout(250);
+        const y1 = await line('cr-yr-sm');
+        ok(!!k1 && y1.calls.length === 1 && y1.calls[0] === k1 && y1.held === k1, `${tag}: a tap on a program is C.summerPick with that program, once, and the engine holds it (${y1.calls.join(', ') || 'no call'}; holds ${y1.held})`);
+        ok(y1.saved === k1, `${tag}: and it is saved at once (${y1.saved})`);
+        ok(y1.year && y1.sheet && y1.steps === y0.steps, `${tag}: the tap lands back on the summary, which is still up, and plays nothing`);
+        holdLine(y1, 'after the change');
+        const sY1 = await sheet();
+        ok(!!sY1 && sY1.fit && /continue/i.test(sY1.go.text) && sY1.go.on && sY1.go.mine, `${tag}: Continue is still on the sheet, under nothing`);
+        await tryPress('#cr-yr-go');
+        await page.waitForTimeout(350);
+        /* THE SAME LINE ON NOW, until tip-off */
+        await page.evaluate(() => { const e = document.querySelector('#cr-now-sm'); if (e) e.scrollIntoView({ block: 'center' }); });
+        await page.waitForTimeout(150);
+        const n0 = await line('cr-now-sm');
+        ok(!n0.sheet && n0.held === k1, `${tag}: the summary closes and the plan is the one picked`);
+        holdLine(n0, 'on Now');
+        await tryPress('#cr-now-sm .cr-sm-b');
+        await page.waitForTimeout(300);
+        const l2 = await list();
+        holdList(l2, 'on Now');
+        /* closing the list picks nothing */
+        await tryPress('#cr-smp-x');
+        await page.waitForTimeout(300);
+        const n1 = await line('cr-now-sm');
+        ok(!n1.sheet && n1.calls.length === 1 && n1.held === k1 && n1.steps === y0.steps, `${tag}: Close shuts the list and leaves the plan alone (${n1.calls.length - 1} more calls)`);
+        await page.evaluate(() => { const e = document.querySelector('#cr-now-sm'); if (e) e.scrollIntoView({ block: 'center' }); });
+        await tryPress('#cr-now-sm .cr-sm-b');
+        await page.waitForTimeout(300);
+        const k2 = l2.want ? (l2.want.find((o) => o[0] !== k1 && o[0] !== l1.key) || [])[0] : null;
+        await tryPress('#cr-sheet .cr-smp-o[data-summer="' + k2 + '"]');
+        await page.waitForTimeout(350);
+        const n2 = await line('cr-now-sm');
+        ok(!!k2 && n2.calls.length === 2 && n2.calls[1] === k2 && n2.held === k2 && n2.saved === k2 && !n2.sheet && n2.steps === y0.steps, `${tag}: from Now, a tap changes what the engine holds, saves it and closes the list (${n2.calls.join(', ') || 'no call'}; holds ${n2.held}, saved ${n2.saved})`);
+        holdLine(n2, 'on Now after the change');
+        /* TIP-OFF: the program on the line is the program the engine does, and it is a headline */
+        let tip = null;
+        for (let i = 0; i < 8 && !tip; i++) {
+          const sel = (await page.$('.cr-choice')) ? '.cr-choice' : '#cr-next';
+          await armed(sel);
+          if (!(await tryPress(sel))) break;
+          await page.waitForTimeout(400);
+          if (await page.$('#cr-yr-go')) break;
+          tip = await page.evaluate(() => {
+            const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur, last = window.__n.last, b = last && (last.beats || []).find((x) => x.kind === 'summer');
+            if (!b) return null;
+            const heads = [...document.querySelectorAll('#cr-feed > li:not(.cr-fold)')].map((e) => e.textContent.trim());
+            return { text: b.text, head: heads.indexOf(b.text) >= 0, held: C.summerOf(L), last: L.flags.summerLast, line: !!document.querySelector('#cr-now-sm'), did: !!L.mem['summer.' + L.flags.summerLast] };
+          });
+        }
+        const lab2 = l2.want && k2 ? (l2.want.find((o) => o[0] === k2) || [])[1] : null;
+        ok(!!tip && !!lab2 && tip.text.indexOf('Your summer: ' + lab2.toLowerCase() + '. ') === 0 && tip.last === k2 && tip.did, `${tag}: at tip-off the program the engine does is the one the line showed (${tip ? tip.text.slice(0, 60) : 'no summer beat'})`);
+        ok(!!tip && tip.head, `${tag}: and the engine's summer line is one of the feed's headlines, not under the fold`);
+        ok(!!tip && tip.held === null && !tip.line, `${tag}: once it is done nothing is held and the line is gone from Now`);
+        /* a press that played a lot still leads with the summer: more toned beats than the feed has headlines */
+        const crowd = await page.evaluate(() => {
+          const beats = []; for (let i = 0; i < 9; i++) beats.push({ kind: 'award', text: 'Headline number ' + i + '.', tone: 'gold' });
+          beats.push({ kind: 'summer', text: 'Your summer: checked. It was done.', tone: 'good' });
+          RTF_CAREER_UI.paintPress({ beats, result: null });
+          const heads = [...document.querySelectorAll('#cr-feed > li:not(.cr-fold)')].map((e) => e.textContent.trim()), under = [...document.querySelectorAll('#cr-feed .cr-fold li')].map((e) => e.textContent.trim());
+          const out = { head: heads.indexOf('Your summer: checked. It was done.') >= 0, heads: heads.length, under: under.length, all: heads.length + under.length };
+          RTF_CAREER_UI.paintPress({ beats: [], result: null });
+          return out;
+        });
+        ok(crowd.head && crowd.all === 10 && crowd.under > 0, `${tag}: behind nine other headlines the summer is still above the fold, and nothing is dropped (${crowd.heads} shown, ${crowd.under} folded)`);
+      } else ok(false, `${tag}: found a year that turns into a held summer`);
 
       /* THE BIG NIGHTS STILL PLAY LIVE, with scenes on: your playoff games
          open the live ticker, and a stretch of the regular season does not.
@@ -3888,9 +4507,13 @@ async function browser() {
           net: tx('#cr-wd-net'), wantNet: V.net > 0 ? 'Up ' + m(V.net) : V.net < 0 ? 'Down ' + m(-V.net) : 'Even', heat: tx('#cr-wd-heat'), wantHeat: String(V.heat), owed: tx('#cr-wd-owed'), wantOwed: String(V.owed),
           rec: [tx('#cr-wd-arr'), tx('#cr-wd-susp'), tx('#cr-wd-jail')].join(','), wantRec: [n.a, n.s, n.j].join(','), rows: sh.querySelectorAll('.cr-wd-reclist li').length, wantRows: V.record.length,
           sit: tx('#cr-wd-sit'), wantSit: V.sitting ? String(V.sitting.until) : V.owed ? String(V.owed) : null, res: tx('.cr-result .k-what'), more: [...sh.querySelectorAll('.cr-wd-more li')].map((e) => e.textContent),
+          /* the words are the engine's: why a night is closed (note), the record (record[].text) and a suspension being served (sitting.text) */
+          words: acts.every((e, i) => { const a = V.acts[i], y = e.querySelector('.why'); return !a || a.ok || (!!y && y.textContent === a.note); })
+            && JSON.stringify([...sh.querySelectorAll('.cr-wd-reclist li')].map((e) => e.textContent)) === JSON.stringify(V.record.slice().reverse().map((r) => r.y + r.text))
+            && (!V.sitting || tx('#cr-wd-sit') === V.sitting.text),
           fit: box.left >= 0 && box.right <= innerWidth + 0.5 && box.bottom <= innerHeight + 0.5 };
       });
-      const wildOk = (S) => S && S.left === S.wantLeft && same(S.ids, S.want) && S.acts && !S.small && S.habs && S.net === S.wantNet && S.heat === S.wantHeat && S.owed === S.wantOwed && S.rec === S.wantRec && S.rows === S.wantRows && (S.wantSit === null ? S.sit === null : !!S.sit && S.sit.includes(S.wantSit)) && S.fit;
+      const wildOk = (S) => S && S.words && S.left === S.wantLeft && same(S.ids, S.want) && S.acts && !S.small && S.habs && S.net === S.wantNet && S.heat === S.wantHeat && S.owed === S.wantOwed && S.rec === S.wantRec && S.rows === S.wantRows && (S.wantSit === null ? S.sit === null : !!S.sit && S.sit.includes(S.wantSit)) && S.fit;
       /* THE BOT: a life until an act nobody has tapped yet is open. It goes
          out itself now and then (the engine's own call, kept aside), which is
          how a habit grows and rehab opens. */
@@ -4104,20 +4727,61 @@ async function browser() {
           if (!R || !document.querySelector('#cr-lt')) return null;
           const V = C.laterOf(R), m = (x) => x < 0 ? '-' + C.money(-x) : C.money(x), go = document.querySelector('#cr-lt-go'), g = go ? go.getBoundingClientRect() : null, c = R.pending[0] || null;
           return { on: V.on, age: q('#cr-lt-age') === String(V.age), title: q('#cr-lt-title') === V.title, pay: q('#cr-lt-pay') === m(V.pay), cash: q('#cr-lt-cash') === m(V.cash), worth: q('#cr-lt-worth') === m(V.worth), health: q('#cr-lt-health') === String(V.health), ageN: V.age,
-            go: go ? { text: go.textContent, h: g.height, seen: g.top >= 0 && g.bottom <= innerHeight + 0.5, step: go.textContent.includes(C.LATER_STEP + ' years') } : null, card: c ? { title: q('#cr-pgcard #cr-card-h') === c.title, opts: same2([...document.querySelectorAll('#cr-pgcard .cr-choice .cr-ol')].map((e) => e.textContent), c.options.map((o) => o.label)), small: [...document.querySelectorAll('#cr-pgcard .cr-choice')].filter((e) => e.getBoundingClientRect().height < 44).length, n: c.options.length } : null,
+            go: go ? { text: go.textContent, h: g.height, seen: g.top >= 0 && g.bottom <= innerHeight + 0.5, step: typeof V.next === 'string' && V.next.length > 5 && q('#cr-lt-next') === V.next, life: !V.life || q('#cr-lt-life') === V.life + '.' } : null, card: c ? { title: q('#cr-pgcard #cr-card-h') === c.title, opts: same2([...document.querySelectorAll('#cr-pgcard .cr-choice .cr-ol')].map((e) => e.textContent), c.options.map((o) => o.label)), small: [...document.querySelectorAll('#cr-pgcard .cr-choice')].filter((e) => e.getBoundingClientRect().height < 44).length, n: c.options.length } : null,
+            ppl: (() => { const b = document.querySelector('#cr-lt-people'), i = b && b.querySelector('i'), open = C.peopleOpen(R).length; return { there: !!b, badge: i ? i.textContent : '', want: open ? String(C.bondsLeft(R)) : '', open, h: b ? b.getBoundingClientRect().height : 0 }; })(),
             noCard: !document.querySelector('#cr-pgcard'), feed: [...document.querySelectorAll('#cr-lt-feed li')].map((e) => e.textContent), res: q('.cr-lt-res .k-what'), shell: getComputedStyle(document.querySelector('#cr-shell') || document.body).display, tabs: !!document.querySelector('#s-car.cr-app'), saved: (() => { try { const s = JSON.parse(localStorage.getItem('rtf.life.v1')); return !!(s.rest && s.rest.later && s.rest.age === R.age && s.rest.later.n === R.later.n); } catch (e) { return false; } })() };
           function same2(a, b){ return JSON.stringify(a) === JSON.stringify(b); }
         });
         const figs = (S) => S && S.on && S.age && S.title && S.pay && S.cash && S.worth && S.health;
         const S0 = await lt();
         const st0 = await page.evaluate(() => window.__calls.filter((c) => c.f === 'start'));
-        ok(figs(S0) && st0.length === 1 && st0[0].ok && S0.saved && !S0.tabs && S0.go && S0.go.h >= 44 && S0.go.seen && S0.go.step && S0.noCard, `${tag}: with Pro the same button is C.laterStart, once: a screen with no tabs, his age, what he is called and what it pays, cash, net worth and health, all C.laterOf's, and one main button that says how many years a press is`);
+        ok(figs(S0) && st0.length === 1 && st0[0].ok && S0.saved && !S0.tabs && S0.go && S0.go.h >= 44 && S0.go.seen && S0.go.step && S0.go.life && S0.noCard, `${tag}: with Pro the same button is C.laterStart, once: a screen with no tabs, his age, what he is called and what it pays, his family, cash, net worth and health, all C.laterOf's, and one main button that says how many years a press is, in the engine's words`);
+        /* HIS PEOPLE (the later life's open list): a button by Age up carries
+           C.bondsLeft as its badge, opens the career's People list on exactly
+           the people C.peopleOpen lists, an act taken by tapping is
+           C.personAct and is saved, and the button closes back to his life. */
+        {
+          const P0 = S0 && S0.ppl;
+          ok(P0 && P0.open > 0 && P0.there && P0.badge === P0.want && P0.h >= 44, `${tag}: the later life has a People button by Age up, carrying C.bondsLeft as its badge, the way Now does (${P0 ? P0.badge + ' of ' + P0.want + ', ' + P0.open + ' people' : 'no screen'})`);
+          await tryPress('#cr-lt-people'); await page.waitForTimeout(250);
+          const L1 = await page.evaluate(() => { const C = window.RTF_CAREER, R = RTF_CAREER_UI.state().rest, open = C.peopleOpen(R);
+            const rows = [...document.querySelectorAll('#cr-ltpp [data-person]')].map((e) => e.getAttribute('data-person'));
+            const any = [...document.querySelectorAll('#cr-ltpp .cr-ppt b, #cr-ltpp .cr-ppl b')].map((e) => e.textContent);
+            return { panel: !!document.querySelector('#cr-ltpp'), go: !!document.querySelector('#cr-lt-go'), rows, open: open.map((p) => p.id), names: any, want: open.map((p) => p.n), groups: open.map((p) => p.group), real: open.filter((p) => C.realMan(R, p.n)).length,
+              left: (document.querySelector('#cr-ltpp #cr-pp-left') || {}).textContent, leftWant: C.bondsLeft(R) + ' of ' + C.BOND_MAX,
+              per: C.bondsPeriod ? C.bondsPeriod(R) : null, head: (document.querySelector('#cr-ltpp #cr-pp-head p') || {}).textContent || '', all: (document.querySelector('#cr-ltpp') || {}).textContent || '' }; });
+          ok(L1.panel && !L1.go && L1.rows.length > 0 && same(L1.rows, L1.open) && same(L1.names, L1.want) && L1.groups.every((g) => /^(family|friend|partner|foe)$/.test(g)) && !L1.real && L1.left === L1.leftWant, `${tag}: it opens the career's People list, and every person on it is one C.peopleOpen lists, in its order, nobody else (${L1.rows.length} people, ${L1.left})`);
+          await page.evaluate(() => { const C = window.RTF_CAREER, pa = window.__paO = C.personAct; window.__pa = []; C.personAct = function(L, pid, aid){ const r = pa.apply(this, arguments); window.__pa.push({ pid, aid, ok: !!r, text: r ? r.text : null }); return r; }; });
+          const pick = await page.evaluate(() => { const C = window.RTF_CAREER, R = RTF_CAREER_UI.state().rest; for (const p of C.peopleOpen(R)) { const a = p.acts.filter((x) => x.ok && !x.cost)[0] || p.acts.filter((x) => x.ok)[0]; if (a) return { pid: p.id, aid: a.id, rel: R.people[p.id].rel, n: (R.flags.bonds && R.flags.bonds.y === R.year) ? R.flags.bonds.n : 0 }; } return null; });
+          let A = null;
+          if (pick) {
+            await tryPress('#cr-ltpp [data-person="' + pick.pid + '"]'); await page.waitForTimeout(250);
+            const sheet = await page.evaluate(() => { const s = document.querySelector('#cr-sheet'); return !!s && !s.hidden && !!s.querySelector('#cr-pp-h'); });
+            L1.time = await page.evaluate(() => (document.querySelector('#cr-sheet .cr-pp-time') || {}).textContent || '');
+            await tryPress('#cr-sheet [data-pact="' + pick.aid + '"]'); await page.waitForTimeout(300);
+            A = await page.evaluate((pk) => { const R = RTF_CAREER_UI.state().rest, st = JSON.parse(localStorage.getItem('rtf.life.v1')), sv = st.rest || {};
+              return { calls: window.__pa.slice(), n: R.flags.bonds && R.flags.bonds.y === R.year ? R.flags.bonds.n : 0, who: !!(R.flags.bonds && R.flags.bonds.who[pk.pid]), saved: !!(sv.flags && sv.flags.bonds && sv.flags.bonds.n === R.flags.bonds.n && sv.flags.bonds.who[pk.pid] && sv.people[pk.pid].rel === R.people[pk.pid].rel),
+                res: (document.querySelector('#cr-ltpp .cr-result .k-what') || {}).textContent, done: (document.querySelector('#cr-ltpp [data-person="' + pk.pid + '"] .cr-ppdone') || {}).textContent || '', panel: !!document.querySelector('#cr-ltpp'), left: (document.querySelector('#cr-ltpp #cr-pp-left') || {}).textContent, leftWant: window.RTF_CAREER.bondsLeft(R) + ' of ' + window.RTF_CAREER.BOND_MAX }; }, pick);
+            A.sheet = sheet;
+          }
+          ok(pick && A && A.sheet && A.calls.length === 1 && A.calls[0].pid === pick.pid && A.calls[0].aid === pick.aid && A.calls[0].ok && A.n === pick.n + 1 && A.who && A.saved && A.res === A.calls[0].text && A.panel && A.left === A.leftWant, `${tag}: a person's sheet takes an act by tapping: it is C.personAct, once, the engine holds one fewer act and the person as done, it is saved, and the receipt is the engine's words (${A ? A.left : 'no act'})`);
+          /* the acts are counted over four years here, and the screen says so in C.bondsPeriod's words */
+          {
+            const per = L1.per, these = 'these ' + per;
+            ok(per && per !== 'year' && L1.head === L1.leftWant + ' left ' + these + '. One a person.' && (L1.time || '').indexOf(L1.leftWant + ' left ' + these + '.') === 0 && A && A.done === 'Done ' + these && !/this year|each year/.test(L1.all + (L1.time || '') + A.done), `${tag}: the People list and sheet count the acts over C.bondsPeriod, not a year ("${L1.head}", "${A ? A.done : ''}")`);
+          }
+          await tryPress('#cr-ltpp-x'); await page.waitForTimeout(250);
+          const B = await lt();
+          ok(B && B.go && B.ppl.there && B.ppl.badge === B.ppl.want && !(await page.evaluate(() => !!document.querySelector('#cr-ltpp'))), `${tag}: it closes back to his life, the badge now ${B ? B.ppl.badge : '?'}, C.bondsLeft's`);
+          await page.evaluate(() => { if (window.__paO) window.RTF_CAREER.personAct = window.__paO; });
+        }
         const bad = [], seenCards = {};
         let presses = 0, cards = 0, over = null;
         for (let i = 0; i < 120 && !over; i++) {
           const S = await lt();
           if (!S) { bad.push('the screen went away at ' + i); break; }
           if (!figs(S)) bad.push('figures at ' + i);
+          if (S.card ? S.ppl.there : (S.ppl.there !== S.ppl.open > 0 || S.ppl.badge !== S.ppl.want)) bad.push('people button at ' + i + ': ' + JSON.stringify(S.ppl));
           await page.evaluate(() => { window.__calls.length = 0; });
           if (S.card) {
             if (!S.card.title || !S.card.opts || S.card.small || S.go) bad.push('card at ' + i + ': ' + JSON.stringify(S.card));
@@ -4140,12 +4804,12 @@ async function browser() {
             if (!S2 || !same(S2.feed, a[0].beats) || !S2.saved || S2.ageN !== S.ageN + (await page.evaluate(() => window.RTF_CAREER.LATER_STEP))) bad.push('after press ' + presses + ': feed ' + JSON.stringify(S2 && S2.feed).slice(0, 100));
           }
         }
-        ok(!bad.length && presses >= 3 && cards >= 1, `${tag}: one press is C.laterAge, once: the years go by, the beats are the feed, every figure moves with the engine, and a card the years deal is answered as a card, C.choose with that answer (${presses} presses, ${cards} cards${bad.length ? '; ' + bad.slice(0, 2).join(' | ') : ''})`);
+        ok(!bad.length && presses >= 3 && cards >= 1, `${tag}: one press is C.laterAge, once: the years go by, the beats are the feed, every figure moves with the engine, a card the years deal is answered as a card, C.choose with that answer, and while it waits there is no People button (${presses} presses, ${cards} cards${bad.length ? '; ' + bad.slice(0, 2).join(' | ') : ''})`);
         await page.waitForTimeout(400);
         const E2 = await page.evaluate(() => { const q = (s) => { const e = document.querySelector(s); return e ? e.textContent : null; }, lc = document.querySelector('#cr-lt-lc'), st = JSON.parse(localStorage.getItem('rtf.life.v1'));
           return { end: !!document.querySelector('#cr-lt-end'), line: q('#cr-lt-line'), rib: q('#cr-lt-rib .cr-rib-n'), ribL: q('#cr-lt-rib .cr-rib-l'), facts: lc ? [...lc.querySelectorAll('.cr-lc-facts li')].map((e) => e.textContent) : null, stats: lc ? [...lc.querySelectorAll('.cr-lc-stats div')].map((e) => ({ k: e.querySelector('span').textContent, v: e.querySelector('b').textContent })) : null,
-            rest: st.rest, later: st.last.later, verdict: st.last.verdict, score: st.last.score, vault: st.vault, hofRib: st.hof[0].ribbon.id, go: !!document.querySelector('#cr-lt-go') }; });
-        ok(over && over.of && E2.end && E2.line === over.of.line && !!E2.line && E2.rib === over.rb.name && E2.ribL === over.rb.line && same(E2.facts, over.lc.facts) && same(E2.stats, over.lc.stats) && !E2.go && !DASH.test(E2.line), `${tag}: when it ends there is one last page: the engine's last line, the ribbon the whole life earned and the life card, read again off the life ("${E2.line}")`);
+            rest: st.rest, later: st.last.later, verdict: st.last.verdict, score: st.last.score, vault: st.vault, hofRib: st.hof[0].ribbon.id, go: !!document.querySelector('#cr-lt-go'), ppl: !!document.querySelector('#cr-lt-people, #cr-ltpp') }; });
+        ok(over && over.of && E2.end && E2.line === over.of.line && !!E2.line && E2.rib === over.rb.name && E2.ribL === over.rb.line && same(E2.facts, over.lc.facts) && same(E2.stats, over.lc.stats) && !E2.go && !E2.ppl && !DASH.test(E2.line), `${tag}: when it ends there is one last page, with no People button: the engine's last line, the ribbon the whole life earned and the life card, read again off the life ("${E2.line}")`);
         ok(over && E2.rest === null && E2.later && E2.later.line === over.of.line && E2.verdict === life.fin.verdict && E2.score === life.fin.score && E2.vault['b:' + over.rb.id] && E2.hofRib === over.rb.id, `${tag}: the life is kept on his card and leaves the slot, a new ribbon goes in the Vault, and the Hall verdict and score are the ones the career ended with`);
         await page.evaluate(() => { window.__shared.length = 0; });
         await tryPress('#cr-lt-share'); await page.waitForTimeout(500);
@@ -4227,6 +4891,325 @@ async function browser() {
     }
   }
 
+  /* ── 7i. WHAT MOVES IS SEEN (the owner, 2026-11-30: "a lot of information
+     gets lost simply due to the lack of animations and enhanced ui treatment
+     like dimming the background on popups"). With motion ON, the way a player
+     has it, at a phone and a desktop, and once more with reduced motion:
+     - every sheet stands on one scrim: the page dimmed and a little soft,
+       fading in while the sheet rises in 150 to 300ms, and leaving as a copy
+       that fades over the page and takes no tap, while the sheet itself is
+       hidden at once; the scrim, Escape and back each close it;
+     - a big beat in the feed (an award, a trade, an injury, a ring) is
+       marked big off the engine's own kind, heavier and larger than a
+       routine line, and lands with an entrance of 300ms or less;
+     - a meter, the bank and the overall that a press moved wear a signed
+       delta in its direction, count to the engine's value and land on it;
+     - a new card lights its band as it lands;
+     - nothing waits: the next press is live and under nothing the moment a
+       choice is made or a sheet closes.
+     With reduced motion the same marks are there and nothing moves. Every
+     claim but the scrim tap, Escape, back and the live press reads something
+     main never drew. */
+  async function motionWalk(b, serve) {
+    section('7i. what moves is seen: one scrim, a leave, big beats, what moved, and nothing in the way');
+    for (const [w, h, touch, rm] of [[390, 844, true, 'no-preference'], [1440, 900, false, 'no-preference'], [390, 844, true, 'reduce']]) {
+      const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, reducedMotion: rm, hasTouch: touch });
+      const page = await ctx.newPage();
+      const boom = [];
+      page.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));
+      await page.addInitScript(() => { try { localStorage.setItem('rtf.guide.v1', '1'); localStorage.setItem('rtf.scenes.v1', 'off'); } catch (e) {} window.RTF_BOARD_URL = 'http://local.test/sb'; });
+      await page.route('**/*', serve);
+      await page.goto('http://local.test/hoops/how-to-play.html', { waitUntil: 'domcontentloaded' });
+      await page.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#b-career:not([disabled])', { state: 'attached', timeout: 30000 });
+      await page.evaluate(() => document.querySelector('#b-career').click());
+      await page.waitForSelector('#cr-go');
+      await page.click('#cr-go');
+      const moving = rm !== 'reduce';
+      const tag = `${w}x${h}${moving ? '' : ' reduced'}`;
+      const press = async (sel) => { const el = await page.$(sel); if (!el) return false; try { if (touch) await el.tap({ timeout: 3000 }); else await el.click({ timeout: 3000 }); return true; } catch (e) { return false; } };
+      /* a life the engine plays to the state asked for; then it is the page's */
+      const find = (kind) => page.evaluate((kind) => {
+        const C = window.RTF_CAREER, st = RTF_CAREER_UI.state(), lg = st.cur.league;
+        const nba = (L) => L.team && L.stage === 'nba';
+        const BIG = ['award', 'trade', 'injury', 'champ'];
+        const P = {
+          life: (L) => nba(L) && !L.pending.length && L.history.length >= 3 && L.phase === 'early' && C.wildOpen && C.wildOpen(L) && C.peopleOpen(L).length && L.cash > 2,
+          card: (L) => nba(L) && L.pending.length && L.history.length >= 1 && L.season && L.season.g > 0 && L.pending[0].options.length >= 2,
+          /* a press whose feed has a big beat, that does not turn the year (a copy is aged up to see) */
+          big: (L) => {
+            if (!(nba(L) && !L.pending.length && L.history.length >= 1)) return false;
+            const T = JSON.parse(JSON.stringify(L));
+            let r = null;
+            try { r = C.ageUp(T); } catch (e) { return false; }
+            return !!r && !r.turned && !T.retired && (r.beats || []).some((x) => BIG.indexOf(x.kind) >= 0);
+          },
+          turn: (L) => {
+            if (!(nba(L) && !L.pending.length && L.phase === 'off' && L.history.length >= 2)) return false;
+            const T = JSON.parse(JSON.stringify(L));
+            let r = null;
+            try { r = C.ageUp(T); } catch (e) { return false; }
+            return !!r && r.turned && !T.retired;
+          },
+        };
+        for (let i = 0; i < 300; i++) {
+          const L = C.newLife({ seed: 'motion' + kind + i, league: lg, start: 'draft', pos: C.POS[i % 5] });
+          let g = 0;
+          while (!L.retired && g++ < 6000) {
+            if (P[kind](L)) { st.cur = L; RTF_CAREER_UI.paintPress({ beats: [], result: null }); window.scrollTo(0, 0); return true; }
+            if (L.pending.length) { const c = L.pending[0]; const k = c.options.findIndex((o) => /one more|keep playing|come back|ten day|overseas/i.test(o.label)); C.choose(L, k < 0 ? 0 : k); }
+            else C.step(L);
+          }
+        }
+        return false;
+      }, kind);
+      const nowTab = async () => { await page.evaluate(() => { const t = document.querySelector('#cr-t-now'); if (t) t.click(); }); await page.waitForTimeout(200); };
+      const meTab = async () => { await page.evaluate(() => document.querySelector('#cr-t-me').click()); await page.waitForTimeout(200); };
+
+      /* THE SHEETS */
+      ok(await find('life'), `${tag}: a grown life with people, money and the wild side open is found`);
+      await page.waitForTimeout(300);
+      const SHEETS = {
+        person: async () => { await nowTab(); await press('#cr-go-people'); await page.waitForTimeout(200); return press('[data-person]'); },
+        wild: async () => { await nowTab(); return press('#cr-go-wild'); },
+        look: async () => press('#cr-lookbtn'),
+        deal: async () => { await nowTab(); await press('#cr-go-money'); await page.waitForTimeout(200); return press('[data-deal]'); },
+        locker: async () => { await meTab(); return press('[data-prow="locker"]'); },
+        retire: async () => { await meTab(); return press('#cr-quit'); },
+      };
+      const sheetNow = () => page.evaluate(() => {
+        const sc = document.querySelector('#cr-sheet:not([hidden]):not(.cr-flat), #rtf-locker:not([hidden])');
+        if (!sc) return null;
+        const sh = sc.querySelector('.k-sheet'), s = getComputedStyle(sc), t = getComputedStyle(sh);
+        const ms = (v) => Math.round(parseFloat(v) * (/ms$/.test(v) ? 1 : 1000));
+        const a = (String(s.backgroundColor).match(/rgba?\(([^)]+)\)/) || [])[1];
+        const alpha = a ? (a.split(',')[3] == null ? 1 : +a.split(',')[3]) : 0;
+        return { id: sc.id, alpha, blur: s.backdropFilter, scrimIn: s.animationName, scrimMs: ms(s.animationDuration), sheetIn: t.animationName, sheetMs: ms(t.animationDuration) };
+      });
+      const after = () => page.evaluate(() => {
+        const open = !!document.querySelector('#cr-sheet:not([hidden]):not(.cr-flat), #rtf-locker:not([hidden])');
+        const g = [...document.querySelectorAll('.k-ghost')].filter((e) => e.getBoundingClientRect().height > 0);
+        return { open, ghost: g.length, ghostTaps: g.some((e) => getComputedStyle(e).pointerEvents !== 'none'), ghostIds: g.reduce((n, e) => n + e.querySelectorAll('[id]').length, 0),
+          ghostRead: !!document.querySelector('.k-scrim.k-ghost:not([hidden])'), inCareer: !!document.querySelector('#s-car.active') };
+      });
+      let seen = 0;
+      for (const [name, open] of Object.entries(SHEETS)) {
+        if (!(await open())) { ok(false, `${tag}: the ${name} sheet opens by tapping`); continue; }
+        seen++;
+        await page.waitForTimeout(40);
+        const s0 = await sheetNow();
+        await page.waitForTimeout(400);
+        const s1 = await sheetNow();
+        if (!s0 || !s1) { ok(false, `${tag}: the ${name} sheet is up`); continue; }
+        ok(s1.alpha >= 0.6 && /blur\(\d/.test(s1.blur), `${tag}: the ${name} sheet stands on the scrim, the page dimmed and soft (alpha ${s1.alpha}, ${s1.blur})`);
+        if (moving) ok(s0.scrimIn === 'k-scrim-in' && s0.sheetIn === 'k-sheet-up' && s0.scrimMs >= 150 && s0.scrimMs <= 300 && s0.sheetMs >= 150 && s0.sheetMs <= 300,
+          `${tag}: the ${name} sheet's scrim fades in and the sheet rises, each in 150 to 300ms (${s0.scrimIn} ${s0.scrimMs}ms, ${s0.sheetIn} ${s0.sheetMs}ms)`);
+        else ok(s0.scrimIn === 'none' && s0.sheetIn === 'none', `${tag}: with reduced motion the ${name} sheet neither fades nor rises (${s0.scrimIn}, ${s0.sheetIn})`);
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(30);
+        const g0 = await after();
+        if (moving) ok(!g0.open && g0.ghost === 1 && !g0.ghostTaps && g0.ghostIds === 0 && !g0.ghostRead,
+          `${tag}: Escape hides the ${name} sheet at once, and it leaves as a copy that takes no tap, keeps no id and reads as no open sheet (open ${g0.open}, ${g0.ghost} copies)`);
+        else ok(!g0.open && g0.ghost === 0, `${tag}: with reduced motion Escape hides the ${name} sheet with no leave (open ${g0.open}, ${g0.ghost} copies)`);
+        await page.waitForTimeout(400);
+        const g1 = await after();
+        ok(g1.ghost === 0, `${tag}: the ${name} sheet's leave is gone in under 430ms (${g1.ghost})`);
+        if (await open()) { await page.waitForTimeout(350); await page.mouse.click(4, Math.round(h * 0.06)); await page.waitForTimeout(60); ok(!(await after()).open, `${tag}: a tap on the scrim closes the ${name} sheet`); }
+        else ok(false, `${tag}: the ${name} sheet opens again`);
+        await page.waitForTimeout(400);
+        if (await open()) { await page.waitForTimeout(350); await page.goBack().catch(() => {}); await page.waitForTimeout(300); const gb = await after(); ok(!gb.open && gb.inCareer, `${tag}: back closes the ${name} sheet and stays in Career`); }
+        else ok(false, `${tag}: the ${name} sheet opens a third time`);
+        await page.waitForTimeout(400);
+      }
+      ok(seen === Object.keys(SHEETS).length, `${tag}: every sheet was opened (${seen} of ${Object.keys(SHEETS).length})`);
+      /* a sheet closing leaves the next press live at once: Age up under the leave answers a tap */
+      if (await SHEETS.wild()) {
+        await page.waitForTimeout(350);
+        await page.keyboard.press('Escape');
+        const hit = await page.evaluate(() => {
+          const n = document.querySelector('#cr-next'); if (!n) return null;
+          const r = n.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return { mine: !!e && n.contains(e), off: n.disabled, ghost: document.querySelectorAll('.k-ghost').length };
+        });
+        ok(!!hit && hit.mine && !hit.off && (!moving || hit.ghost === 1), `${tag}: the moment a sheet closes, Age up is live and under nothing${moving ? ', the leave still on screen' : ''} (${hit ? (hit.mine ? 'hit' : 'covered') + ', ' + hit.ghost + ' leaving' : 'no button'})`);
+        await page.waitForTimeout(400);
+      } else ok(false, `${tag}: the wild side opens to be closed`);
+      /* a new club's welcome with Age up on screen stands above it (the dock is sticky, not fixed) */
+      await nowTab();
+      await page.waitForTimeout(3400);
+      const wd = await page.evaluate(async () => {
+        const L = RTF_CAREER_UI.state().cur, E = window.RTF_ENGINE, was = L.team, other = Object.keys(E.TEAM_NAMES).filter((t) => t !== was)[0];
+        L.team = other; RTF_CAREER_UI.paintPress({ beats: [], result: null });
+        await new Promise((r) => setTimeout(r, 700));
+        const w = 'Welcome to the ' + E.teamName(other) + '.', t = [...document.querySelectorAll('.k-toast')].filter((e) => e.textContent === w).pop(), n = document.querySelector('#cr-next');
+        const out = t && n ? (() => { const a = t.getBoundingClientRect(), q = n.getBoundingClientRect(); return { over: q.height > 0 && q.top < a.bottom && q.bottom > a.top && q.left < a.right && q.right > a.left, t: [Math.round(a.top), Math.round(a.bottom)], n: [Math.round(q.top), Math.round(q.bottom)] }; })() : null;
+        L.team = was; RTF_CAREER_UI.paintPress({ beats: [], result: null });
+        return out;
+      });
+      ok(!!wd && !wd.over, `${tag}: a welcome with Age up on screen stands clear of it (toast ${wd ? wd.t.join(' to ') : 'none'}, Age up ${wd ? wd.n.join(' to ') : '-'})`);
+      await page.waitForTimeout(3400);
+
+      /* THE YEAR SUMMARY: the same scrim and the same leave */
+      if (await find('turn')) {
+        await page.waitForTimeout(300);
+        await press('#cr-next');
+        await page.waitForSelector('#cr-yr-go', { timeout: 4000 }).catch(() => {});
+        await page.waitForTimeout(450);
+        const y = await sheetNow();
+        ok(!!y && y.alpha >= 0.6 && /blur\(\d/.test(y.blur), `${tag}: the year summary stands on the same scrim (${y ? y.alpha + ', ' + y.blur : 'not up'})`);
+        /* what the year moved: its chips pop in (or sit still), and the overall lands on C.yearSummary's figure */
+        await page.waitForTimeout(300);
+        const ym = await page.evaluate(() => {
+          const C = window.RTF_CAREER, s = C.yearSummary(RTF_CAREER_UI.state().cur), box = document.querySelector('#cr-sheet .cr-yr');
+          if (!box) return null;
+          const chips = [...box.querySelectorAll('.cr-yr-d, .cr-yr-m > i.up, .cr-yr-m > i.down')].map((e) => getComputedStyle(e).animationName);
+          return { ovr: box.querySelector('#cr-yr-ovr').textContent, want: String(s.ovrShown), d: s.ovrShownChange || 0, chips };
+        });
+        ok(!!ym && ym.ovr === ym.want, `${tag}: the summary's overall lands on the engine's figure (${ym ? ym.ovr + ' of ' + ym.want + ', change ' + ym.d : 'no sheet'})`);
+        ok(!!ym && ym.chips.length >= 1 && ym.chips.every((a) => a === (moving ? 'k-md-in' : 'none')), `${tag}: every change on the summary ${moving ? 'pops in' : 'is there and does not move'} (${ym ? ym.chips.join(', ') || 'no chip' : '-'})`);
+        /* a new club's welcome raised while the summary is up waits for it, then stands clear of every control and takes no tap */
+        const raised = await page.evaluate(() => {
+          const L = RTF_CAREER_UI.state().cur, E = window.RTF_ENGINE, other = Object.keys(E.TEAM_NAMES).filter((t) => t !== L.team)[0];
+          window.__wasTeam = L.team; L.team = other;
+          RTF_CAREER_UI.paintPress({ beats: [], result: null });
+          return 'Welcome to the ' + E.teamName(other) + '.';
+        });
+        await page.waitForTimeout(400);
+        const under = await page.evaluate((w) => [...document.querySelectorAll('.k-toast')].filter((t) => t.textContent === w).length, raised);
+        ok(!!raised && under === 0, `${tag}: a welcome raised while the summary is up is not drawn under it (${under})`);
+        await press('#cr-yr-go');
+        await page.waitForTimeout(30);
+        const g = await after();
+        ok(!g.open && (moving ? g.ghost === 1 && !g.ghostTaps : g.ghost === 0), `${tag}: Continue hides the summary at once${moving ? ', and it leaves as a copy that takes no tap' : ', with no leave'} (${g.ghost})`);
+        await page.waitForTimeout(450);
+        const tw = await page.evaluate((w) => {
+          const t = [...document.querySelectorAll('.k-toast')].filter((e) => e.textContent === w).pop();
+          if (!t) return null;
+          const a = t.getBoundingClientRect(), hits = [];
+          document.querySelectorAll('#cr-next, .cr-choice, #cr-shell .k-tabbar button').forEach((c) => { const q = c.getBoundingClientRect(); if (q.height && q.top < a.bottom && q.bottom > a.top && q.left < a.right && q.right > a.left) hits.push(c.id || c.className); });
+          const out = { hits, pe: getComputedStyle(t).pointerEvents, t: [Math.round(a.top), Math.round(a.bottom)] };
+          const L = RTF_CAREER_UI.state().cur; L.team = window.__wasTeam; RTF_CAREER_UI.paintPress({ beats: [], result: null });
+          return out;
+        }, raised);
+        ok(!!tw && !tw.hits.length && tw.pe === 'none', `${tag}: once the summary closes the welcome shows, over no answer, no Age up and no tab, and takes no tap (${tw ? tw.t.join(' to ') + ', ' + (tw.hits.join(' ') || 'clear') + ', ' + tw.pe : 'never shown'})`);
+        await page.waitForTimeout(3400);
+      } else ok(false, `${tag}: a press that turns the year is found`);
+
+      /* A BIG BEAT */
+      if (await find('big')) {
+        await page.waitForTimeout(300);
+        await press('#cr-next');
+        await page.waitForTimeout(40);
+        const f = await page.evaluate(() => {
+          const BIG = ['award', 'trade', 'injury', 'champ'];
+          const lis = [...document.querySelectorAll('#cr-feed > li:not(.cr-fold)')];
+          const big = lis.filter((l) => BIG.indexOf(l.getAttribute('data-k')) >= 0);
+          const plain = lis.filter((l) => !l.classList.contains('cr-big') && !/gold|good|bad/.test(l.className));
+          const st = (l) => { const s = getComputedStyle(l); return { k: l.getAttribute('data-k'), cls: l.className, fs: parseFloat(s.fontSize), fw: +s.fontWeight, anim: s.animationName, ms: Math.round(parseFloat(s.animationDuration) * 1000), icon: !!l.querySelector(':scope > .k-ico') }; };
+          return { big: big.map(st), plain: plain.map(st), n: lis.length };
+        });
+        const bg = f.big[0];
+        ok(!!bg && /cr-big/.test(bg.cls) && bg.icon, `${tag}: a big beat in the feed is marked big off the engine's kind and wears its icon (${bg ? bg.k + ': ' + bg.cls : 'none among the headlines'})`);
+        ok(!!bg && bg.fw >= 700 && f.plain.every((p) => p.fs < bg.fs && p.fw < bg.fw), `${tag}: it is heavier and larger than every routine line (${bg ? bg.fs + 'px ' + bg.fw : '-'} against ${f.plain.map((p) => p.fs + 'px ' + p.fw).join(', ') || 'no routine line'})`);
+        if (moving) ok(!!bg && bg.anim === 'cr-big-in' && bg.ms >= 150 && bg.ms <= 300, `${tag}: and it lands with its own entrance in 150 to 300ms (${bg ? bg.anim + ' ' + bg.ms + 'ms' : '-'})`);
+        else ok(!!bg && bg.anim === 'none', `${tag}: with reduced motion it is marked big and does not move (${bg ? bg.anim : '-'})`);
+        await page.evaluate(() => { const g = document.querySelector('#cr-yr-go'); if (g) g.click(); });
+      } else ok(false, `${tag}: a press with a big beat is found`);
+
+      /* WHAT MOVED: answer cards and Age up until meters and the bank have moved */
+      if (await find('card')) {
+        await page.waitForTimeout(300);
+        let meterSeen = 0, bankSeen = 0, ovrSeen = 0, counted = 0, live = 0, liveOf = 0, lit = 0, litOf = 0;
+        const bad = [];
+        for (let i = 0; i < 40 && (meterSeen < 2 || bankSeen < 1 || litOf < 1 || liveOf < 4); i++) {
+          await page.evaluate(() => { const g = document.querySelector('#cr-yr-go'); if (g) g.click(); });
+          await page.waitForTimeout(250);
+          const pre = await page.evaluate(() => { const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur; if (!L) return null; const c = document.querySelector('#cr-card'); return { m: Object.assign({}, L.m), cash: L.cash, ovr: C.show(C.ovrOf(L)), key: c ? c.querySelector('#cr-card-h').textContent : null, card: L.pending.length }; });
+          if (!pre) break;
+          const t0 = Date.now();
+          if (!(await press(pre.card ? '.cr-choice' : '#cr-next'))) break;
+          /* the next press is live at once */
+          const nx = await page.evaluate(() => {
+            const yr = document.querySelector('#cr-yr-go');
+            const n = (yr && yr.getBoundingClientRect().height ? yr : null) || document.querySelector('.cr-choice') || document.querySelector('#cr-next');
+            if (!n) return null;
+            const r = n.getBoundingClientRect();
+            const c = document.querySelector('#cr-card'), band = c && c.querySelector(':scope > .cr-band');
+            const out = { card: c ? c.querySelector('#cr-card-h').textContent : null, band: band ? getComputedStyle(band).animationName : null };
+            if (r.bottom < 0 || r.top > innerHeight) return Object.assign(out, { skip: true });
+            const e = document.elementFromPoint(r.left + r.width / 2, Math.min(innerHeight - 2, Math.max(1, r.top + r.height / 2)));
+            return Object.assign(out, { mine: !!e && n.contains(e), off: !!n.disabled, what: n.id || n.className, by: e ? (e.id || e.className || e.tagName) : 'nothing' });
+          });
+          if (nx && nx.card && nx.card !== pre.key) { litOf++; if (moving ? /cr-band-lit/.test(nx.band || '') : nx.band === 'none') lit++; }
+          const early = await page.evaluate(() => [...document.querySelectorAll('#s-car .cr-meters .k-meter')].map((m) => (m.querySelector('.k-mv') || {}).textContent));
+          /* and it answers within 600ms of the tap: the page's own double-tap arm (ARM_MS) is 320ms from the paint, and no animation may hold it longer */
+          await page.waitForTimeout(Math.max(0, 600 - (Date.now() - t0)));
+          const on = await page.evaluate(() => {
+            const yr = document.querySelector('#cr-yr-go');
+            const n = (yr && yr.getBoundingClientRect().height ? yr : null) || document.querySelector('.cr-choice') || document.querySelector('#cr-next');
+            return !!n && !n.disabled;
+          });
+          if (nx && !nx.skip) { liveOf++; if (nx.mine && on) live++; else bad.push(`the next press was ${nx.mine ? 'still off at 600ms' : 'covered by ' + nx.by} (${nx.what}) after press ${i}`); }
+          await page.waitForTimeout(Math.max(0, 1000 - (Date.now() - t0)));
+          const got = await page.evaluate((pre) => {
+            const C = window.RTF_CAREER, L = RTF_CAREER_UI.state().cur; if (!L) return null;
+            const money = (m) => m < 0 ? '-' + C.money(-m) : C.money(m);
+            const md = (e) => { const x = e && e.querySelector('.k-md'); return x ? { t: x.textContent, up: x.classList.contains('up') } : null; };
+            const meters = [...document.querySelectorAll('#s-car .cr-meters .k-meter')].map((m) => ({ k: (m.className.match(/cr-m-(\w+)/) || [])[1], v: (m.querySelector('.k-mv') || {}).textContent, md: md(m) }));
+            const bk = document.querySelector('#s-car .cr-bank'), ab = document.querySelector('.k-aovr');
+            const dc = L.cash - pre.cash;
+            return { m: Object.assign({}, L.m), cash: L.cash, cashTxt: money(L.cash), wasTxt: money(pre.cash), dCash: (dc > 0 ? '+' : '-') + C.money(Math.abs(dc)), ovr: C.show(C.ovrOf(L)), meters,
+              bank: bk ? { v: bk.querySelector(':scope > b').textContent, md: md(bk) } : null, ab: ab ? { v: ab.querySelector('#cr-ab-ovr').textContent, md: md(ab) } : null };
+          }, pre);
+          if (!got) break;
+          got.meters.forEach((m, ix) => {
+            const was = pre.m[m.k], now = got.m[m.k];
+            if (was == null || was === now) { if (m.md) bad.push(m.k + ' shows a delta it did not move'); return; }
+            meterSeen++;
+            const want = (now > was ? '+' : '-') + Math.abs(now - was);
+            if (!(m.md && m.md.t === want && m.md.up === now > was && m.v === String(now))) bad.push(`${m.k} ${was} to ${now}: delta ${m.md ? m.md.t : 'none'}, shows ${m.v}`);
+            if (moving && Math.abs(now - was) >= 4 && early[ix] !== String(now)) counted++;
+          });
+          if (got.bank && got.wasTxt !== got.cashTxt) {
+            bankSeen++;
+            if (!(got.bank.md && got.bank.md.t === got.dCash && got.bank.md.up === got.cash > pre.cash && got.bank.v === got.cashTxt)) bad.push(`bank ${got.wasTxt} to ${got.cashTxt}: delta ${got.bank.md ? got.bank.md.t : 'none'} (want ${got.dCash}), shows ${got.bank.v}`);
+          }
+          if (got.ab && pre.ovr !== got.ovr) {
+            ovrSeen++;
+            const want = (got.ovr > pre.ovr ? '+' : '-') + Math.abs(got.ovr - pre.ovr);
+            if (!(got.ab.md && got.ab.md.t === want && got.ab.v === String(got.ovr))) bad.push(`overall ${pre.ovr} to ${got.ovr}: delta ${got.ab.md ? got.ab.md.t : 'none'}, shows ${got.ab.v}`);
+          }
+        }
+        ok(meterSeen >= 1 && bankSeen >= 1 && !bad.length, `${tag}: every meter, the bank and the overall a press moved wear the signed delta in its direction and land on the engine's value (${meterSeen} meter moves, ${bankSeen} bank, ${ovrSeen} overall; ${bad.slice(0, 3).join('; ') || 'all held'})`);
+        if (moving) ok(counted >= 1, `${tag}: a meter that moved four or more counts there rather than jumping (${counted} seen counting)`);
+        ok(liveOf >= 3 && live === liveOf, `${tag}: right after every press the next one is under nothing at once and answers when the page's double-tap arm is over (${live} of ${liveOf})`);
+        ok(litOf >= 1 && lit === litOf, `${tag}: a new card ${moving ? 'lights its band as it lands' : 'arrives with nothing moving'} (${lit} of ${litOf})`);
+      } else ok(false, `${tag}: a life with a card waiting is found`);
+
+      /* THE RIBBON: the line a life is remembered by unfurls as the end screen lands */
+      const rib = await page.evaluate(async () => {
+        const C = window.RTF_CAREER, st = RTF_CAREER_UI.state(), lg = st.cur.league;
+        for (let i = 0; i < 40; i++) {
+          const L = C.newLife({ seed: 'motionrib' + i, league: lg, start: 'draft', pos: C.POS[i % 5] });
+          let g = 0;
+          while (!L.retired && g++ < 8000) { if (L.pending.length) C.choose(L, 0); else C.step(L); }
+          if (!L.retired || !C.ribbonOf || !C.ribbonOf(L)) continue;
+          st.cur = L; st.last = null; st.rest = null;
+          RTF_CAREER_UI.finish();
+          await new Promise((r) => setTimeout(r, 60));
+          const n = document.querySelector('#cr-rib .cr-rib-n');
+          if (!n) return { none: true };
+          const s = getComputedStyle(n);
+          return { anim: s.animationName, ms: Math.round(parseFloat(s.animationDuration) * 1000), text: n.textContent, want: C.ribbonOf(L).name };
+        }
+        return null;
+      });
+      ok(!!rib && rib.text === rib.want && (moving ? rib.anim === 'cr-rib-in' && rib.ms >= 150 && rib.ms <= 300 : rib.anim === 'none'),
+        `${tag}: the ribbon on the end screen ${moving ? 'unfurls in 150 to 300ms' : 'is there and does not move'} (${rib ? (rib.text || '') + ', ' + rib.anim + ' ' + rib.ms + 'ms' : 'no finished life'})`);
+      ok(boom.length === 0, `${tag}: no page errors (${boom.join(' | ') || 'none'})`);
+      await ctx.close();
+    }
+  }
   async function deskWalk(b, serve) {
     section('7d. the desktop layout and the Hall card');
     const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
@@ -4336,6 +5319,15 @@ async function browser() {
       ok(a.frame && a.foil, 'the Hall card wears a cast frame and a foil sheen');
       s = await sound();
       ok(s.side <= 0 && !s.cut.length, `the Hall card scrolls nowhere sideways and cuts nothing (${s.side}px, ${s.cut.slice(0, 3).join(', ') || 'none'})`);
+      /* the type floor on the Hall card and the Vault (batch 4) */
+      const tinyH = () => page.evaluate(() => { const out = []; const w = document.createTreeWalker(document.querySelector('#s-car'), NodeFilter.SHOW_TEXT); let n;
+        while ((n = w.nextNode())) { if (!n.textContent.trim()) continue; const p = n.parentElement, r = p.getBoundingClientRect(), cs = getComputedStyle(p);
+          if (!r.width || !r.height || cs.visibility === 'hidden' || !p.offsetParent) continue; if (parseFloat(cs.fontSize) < 9.95 && out.length < 4) out.push((p.className || p.tagName).toString().split(' ').pop() + ' ' + cs.fontSize); } return out; });
+      const th = await tinyH();
+      await page.click('#cr-vault2'); await page.waitForTimeout(200);
+      const tv = []; for (const v of ['endings', 'careers', 'family']) { await page.click(`[data-vtab="${v}"]`).catch(() => {}); await page.waitForTimeout(120); tv.push(...(await tinyH())); }
+      await page.click('#cr-vback'); await page.waitForTimeout(200);
+      ok(!th.length && !tv.length, `on a desktop no text on the Hall card or in the Vault is under 10px (${th.concat(tv).slice(0, 4).join('; ') || 'none'})`);
       await page.setViewportSize({ width: 1280, height: 640 });
       await page.waitForTimeout(300);
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight / 2));
@@ -4610,5 +5602,80 @@ async function scenesWalk(b, serve) {
   ok(!opened, 'with scenes switched off no scene ever opens');
   ok(boom.length === 0, `no page errors with scenes on (${boom.join(' | ') || 'none'})`);
   console.log(`  ${presses} presses, ${choseInScene} decisions inside scenes, ${movesPlayed} moments played on the court, ${ticks} ticker presses, cast: ${Object.keys(seen).length}`);
+  await ctx.close();
+}
+
+/* ── 7j. ?go=career: the app icon's Continue career ─────────────────────────
+   The owner's batch 6: a shortcut opens straight into the saved career. With
+   nothing saved, or the career finished, it lands where a normal open lands,
+   never on an empty screen, and it opens no guide or sheet by itself. */
+async function continueWalk(b, serve) {
+  section('7j. ?go=career opens the saved career, and with none lands on the front page');
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+  const boom = [];
+  const visit = async (url) => {
+    const pg = await ctx.newPage();
+    pg.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));
+    await pg.route('**/*', serve);
+    await pg.goto(url, { waitUntil: 'domcontentloaded' });
+    await pg.waitForSelector('#b-career:not([disabled])', { state: 'attached', timeout: 30000 });
+    /* the link is read once the league is in, and taken off the address when it is */
+    await pg.waitForFunction(() => !/go=career/.test(location.search), null, { timeout: 15000 }).catch(() => {});
+    await pg.waitForTimeout(400);
+    return pg;
+  };
+  const where = (pg) => pg.evaluate(() => {
+    const act = document.querySelector('.screen.active');
+    const vis = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
+    const pops = [...document.querySelectorAll('[aria-modal="true"], [role="dialog"]')].filter((el) => !el.hidden && vis(el)).map((el) => el.id || el.className);
+    return { scr: act ? act.id : null, search: location.search, builder: !!document.querySelector('#cr-go'),
+      cur: !!(window.RTF_CAREER_UI.state().cur), label: (document.querySelector('#b-career') || {}).textContent || '', pops };
+  });
+
+  /* nothing saved: the front page, as a normal open */
+  await ctx.addInitScript(() => { try { localStorage.setItem('rtf.scenes.v1', 'off'); } catch (e) {} window.RTF_BOARD_URL = 'http://local.test/sb'; });
+  let pg = await visit('http://local.test/hoops/?go=career');
+  let w = await where(pg);
+  ok(w.scr === 's-home' && /start your career/i.test(w.label) && !w.cur, `with no career saved, ?go=career lands on the front page with Start on it (${w.scr}, "${w.label}")`);
+  ok(w.search === '', `and the link is taken off the address (${JSON.stringify(w.search)})`);
+  ok(w.pops.length === 0, `and nothing opens by itself (${w.pops.join(', ') || 'none'})`);
+
+  /* start one, the way a player does: the button, then the builder's start */
+  await pg.evaluate(() => document.querySelector('#b-career').click());
+  await pg.waitForSelector('#cr-go');
+  await pg.click('#cr-go');
+  await pg.waitForFunction(() => !!window.RTF_CAREER_UI.state().cur, null, { timeout: 15000 }).catch(() => {});
+  const name = await pg.evaluate(() => { const L = window.RTF_CAREER_UI.state().cur; return L ? L.name : null; });
+  ok(!!name, `a career is under way to come back to (${name})`);
+  await pg.close();
+
+  /* saved: straight into it, the life and not the builder */
+  pg = await visit('http://local.test/hoops/?go=career');
+  w = await where(pg);
+  ok(w.scr === 's-car' && w.cur && !w.builder, `with a career saved, ?go=career opens it (${w.scr}, builder ${w.builder})`);
+  ok(await pg.evaluate((n) => document.querySelector('#s-car').textContent.includes(n.split(' ').slice(-1)[0]), name), 'and it is the saved player on screen');
+  ok(w.search === '' && w.pops.length === 0, `the link is spent and no guide or sheet opened (${JSON.stringify(w.search)}; ${w.pops.join(', ') || 'none'})`);
+  /* a reload after it is an ordinary visit */
+  await pg.reload({ waitUntil: 'domcontentloaded' });
+  await pg.waitForSelector('#b-career:not([disabled])', { state: 'attached', timeout: 30000 });
+  await pg.waitForTimeout(400);
+  w = await where(pg);
+  ok(w.scr === 's-home' && /continue/i.test(w.label), `a reload after it is the front page, with Continue on it (${w.scr}, "${w.label}")`);
+  /* other query strings ride along untouched */
+  await pg.close();
+  pg = await visit('http://local.test/hoops/?fresh=7&go=career');
+  w = await where(pg);
+  ok(w.scr === 's-car' && w.search === '?fresh=7', `the rest of the query stays (${JSON.stringify(w.search)})`);
+  await pg.close();
+
+  /* a finished career is not one to continue */
+  pg = await visit('http://local.test/hoops/');
+  await pg.evaluate(() => { const k = window.RTF_CAREER_UI.KEY, s = JSON.parse(localStorage.getItem(k)); s.cur.retired = true; localStorage.setItem(k, JSON.stringify(s)); });
+  await pg.close();
+  pg = await visit('http://local.test/hoops/?go=career');
+  w = await where(pg);
+  ok(w.scr === 's-home' && w.pops.length === 0, `with the career finished, ?go=career lands on the front page (${w.scr})`);
+  await pg.close();
+  ok(boom.length === 0, `no page errors on the link (${boom.join(' | ') || 'none'})`);
   await ctx.close();
 }

@@ -1391,6 +1391,20 @@ var THEMES = {
     bumper:'mcarmour', block:'mcstone', spinner:'#c8a040', slider:'mcknight', flag:'#8a2a4a',
     decor:['mccandle', 'mckey'], acc:'#b89cff', river:['#1e3448', '#5a86a4'], kicker:'#c8a040', loopCol:['#c8a040', '#8a8698', '#0e0c18'],
     holes:[] },
+  /* The Frosty Hollow: the Members Tour's winter, a snowy hollow on a long night under the northern lights, where the old winter
+     tales of the public domain books live (Hans Christian Andersen's The Snow Queen of 1844, with Kai and Gerda, the Robber Girl
+     and the Snow Queen herself, drawn from the text and Vilhelm Pedersen's plates of 1849; E. T. A. Hoffmann's
+     Nutcracker and Mouse King of 1816, with Marie, Drosselmeyer, the Nutcracker and the seven headed Mouse King, from the text and
+     the 1816 plates, and Tchaikovsky's ballet of 1892 for the snow; and Jack Frost of the old folklore). The course is a frosted
+     felt between banks of snow, its rails the packed snow walls, open water the hazard, deep snow the slow ground and the
+     frozen pond the ice. Snowy firs, stones and lamps stand about (the bumpers), banks of snow, ice and the Nutcracker divide it
+     (the blocks). No film or later staging of any of them: no Disney look of any kind, no ice gown or braid, no talking snowman,
+     nothing named after one. And no Santa, Mrs. Claus or Krampus: the holiday folk are the Daily's (holidayFolk). */
+  frost:{ name:'The Frosty Hollow', kick:'Members Tour', bg:'#0c1a2e', bg2:'#142640', carpet:'#3f7a74', carpet2:'#38706a', wall:'#e4ecf6', wallHi:'#ffffff', wallLo:'#7a90a8', ink:'#0a1424',
+    haz:'water', hazCol:'#14304e', hazCol2:'#6aa8d8', hazName:'Open Water', slow:'mud', slowCol:'#eef4fa', slowName:'Deep Snow', iceCol:'#cfe8f8', iceCol2:'#f2fbff',
+    bumper:'fhfir', block:'fhsnow', spinner:'#d8b048', slider:'fhsled', flag:'#c8302a',
+    decor:['fhflake', 'fhlantern'], acc:'#9fe8c8', river:['#14304e', '#6aa8d8'], kicker:'#c8302a', loopCol:['#d8b048', '#e4ecf6', '#0a1424'],
+    holes:[] },
   treasure:{ name:'Treasure Island', kick:'World 32', bg:'#12262a', bg2:'#1c3436', carpet:'#5e7a38', carpet2:'#567234', wall:'#7a5a36', wallHi:'#b48c5a', wallLo:'#3a2816', ink:'#14100c',
     haz:'water', hazCol:'#1e5a64', hazCol2:'#6ab0a8', hazName:'The Anchorage', slow:'mud', slowCol:'#6a7a3e', slowName:'Marsh Grass', iceCol:'#c8d0d4', iceCol2:'#eef2f4',
     quickCol:'#a08c62', quickCol2:'#8c7854', quickRim:'#5a4a30',
@@ -1451,7 +1465,7 @@ var THEMES = {
     holes:['Low Tide', 'Sandcastle', 'Crab Walk', 'The Lighthouse', 'Tide Pool', 'Boardwalk', 'Shell Game', 'Surf’s Up', 'Sunset'] }
 };
 /* the light that comes up out of the cup when the ball drops, one colour a theme (the real greens use gold) */
-var GLOW = { haunted:'#ff8a1f', harvest:'#ffc23d', monster:'#b89cff', winter:'#9fe4ff', sweetheart:'#ff5c9a', shamrock:'#7dff7a', spring:'#ffd6ec',
+var GLOW = { haunted:'#ff8a1f', harvest:'#ffc23d', monster:'#b89cff', frost:'#9fe8c8', winter:'#9fe4ff', sweetheart:'#ff5c9a', shamrock:'#7dff7a', spring:'#ffd6ec',
   firework:'#ff4fd8', clubhouse:'#fff2b0', tour:'#f1d04a', temple:'#7dffd2', pirate:'#ffd23f', canyon:'#ffb347', volcano:'#ff5a1a', dino:'#c8f05a', sky:'#fff6b0', neon:'#39ff14', school:'#ffe36a', iceage:'#aef0ff', moon:'#9fe8ff', mars:'#ffb08a', saturn:'#ffd98a', crystara:'#9ff0ff', jellara:'#ff8ad0', oz:'#5affa0', cyclops:'#ffd860', medusa:'#9affc8', underworld:'#b8a8ff', olympus:'#ffe9a0', wonderland:'#ffb0c8', lookingglass:'#d8e4ff', beanstalk:'#ffe08a', mississippi:'#ffe6a0', lochness:'#d8c8f0', himalayas:'#ffe0a0', pacific:'#c8f0a0', bigtop:'#ffd860', london:'#ffd27a', notredame:'#ffe0a0', treasure:'#ffd25a', candy:'#ff9ad0', beach:'#5ce1ff' };
 Object.keys(GLOW).forEach(function(k){ if (THEMES[k]) THEMES[k].glow = GLOW[k]; });
 // the themes the calendar hands the Daily Hole (the Clubhouse and Tour Week are Tour worlds only)
@@ -5569,7 +5583,8 @@ The ship came across a calm grey sea to Medusa's island: felt the colour of the 
 var MEMBER_WORLDS = [
   { id:'hallows', name:'Hallows Night', theme:'haunted', blurb:'The season’s front nine, for Tour Pass members.', haz:['One trick a hole', 'Trick or treat'] },
   { id:'harvest', name:'Harvest Moon', theme:'harvest', blurb:'The season’s back nine.', haz:['Every set piece', 'At once'] },
-  { id:'monster', name:'Monster Castle', theme:'monster', blurb:'The castle on the hill, for Tour Pass members.', haz:['One trick a hole', 'Monsters at home'] }
+  { id:'monster', name:'Monster Castle', theme:'monster', blurb:'The castle on the hill, for Tour Pass members.', haz:['One trick a hole', 'Monsters at home'] },
+  { id:'frost', name:'The Frosty Hollow', theme:'frost', blurb:'Deep winter, for Tour Pass members.', haz:['One trick a hole', 'Old winter tales'] }
 ];
 var MEMBER_LEVELS = [
   // ---- HALLOWS NIGHT: nine holes, one haunted idea each. Not harder than the tour, just its own.
@@ -5692,7 +5707,81 @@ var MEMBER_LEVELS = [
     addBlock(H, -9.1, -34.4, -4.1, -36.1, 'mctable'); addBlock(H, 4.6, -22.9, 9.9, -24.4, 'mctable');
     rocks(H, [[-4.6, -6.4, 0.5, 'mcurn'], [4.6, -7.1, 0.5, 'mcurn'], [-6.9, -22.6, 0.5, 'mcarmour'], [7.4, -33.6, 0.5, 'mcarmour'], [-8.1, -29.4, 0.45, 'mccandela'], [4.9, -49.1, 0.5, 'mcarmour'], [6.6, -57.4, 0.45, 'mccandela'], [-7.9, -48.6, 0.45, 'mcurn']]);
     H.comps.push({ k:'plane', gx:-0.0049, gy:0.0026 }); H.comps.push({ k:'mound', x:3.4, y:-54.6, s:1.9, a:0.12 }); zoneC(H, M.MUD, -6.1, -11.1, 0.5); zoneC(H, M.MUD, 7.9, -37.6, 0.5);
-    pen(H, T, -3.6, -56.6); teeSide(H, T); bowl(H, -3.6, -56.6, 1.5, 0.14); return H; } }
+    pen(H, T, -3.6, -56.6); teeSide(H, T); bowl(H, -3.6, -56.6, 1.5, 0.14); return H; } },
+  // ---- FROST HOLLOW: nine holes, one winter idea each, like Hallows Night and Monster Castle. Not harder than the tour, its own.
+  // The Frozen Pond: the village pond has frozen hard, all but the round hole a fisherman cut in the ice. The ball glides on the
+  // ice, so a soft putt runs a long way; keep it off the fishing hole and up the far bank to the cup.
+  { par:3, three:2, f:function(T){ var H = hole([pg([[-7.1, 0], [6.6, 0], [10.6, -9.1], [12.2, -21.1], [10.4, -33.1], [4.1, -41.1], [-4.9, -41.6], [-10.9, -34.1], [-12.1, -21.6], [-9.9, -8.9]])], [0.4, -2.5], [-4.4, -36.4]);
+    zoneC(H, M.ICE, 0.6, -19.6, 6.4); zoneC(H, M.ICE, 3.6, -15.9, 3.6); zoneC(H, M.ICE, -2.6, -23.4, 3.9); zoneC(H, M.WATER, 2.9, -22.6, 1.3);
+    rocks(H, [[-4.6, -7.4, 0.5, 'fhfir'], [4.9, -7.9, 0.5, 'fhfir'], [-8.6, -27.1, 0.55, 'fhfir'], [8.6, -26.6, 0.55, 'fhfir'], [3.9, -34.1, 0.5, 'fhstone'], [-9.1, -13.6, 0.45, 'fhstone'], [7.6, -14.6, 0.45, 'fhlamp'], [5.4, -22.9, 0.4, 'fhstool'], [0.6, -38.6, 0.45, 'fhfir']]);
+    addBlock(H, -9.9, -30.9, -6.1, -32.4, 'fhsnow');
+    H.comps.push({ k:'plane', gx:0.0047, gy:-0.0031 }); H.comps.push({ k:'mound', x:5.9, y:-31.4, s:1.8, a:0.12 }); zoneC(H, M.MUD, -6.6, -19.1, 0.55);
+    pen(H, T, -4.4, -36.4); teeSide(H, T); bowl(H, -4.4, -36.4, 1.5, 0.14); return H; } },
+  // Kai's Sled: the town square in the snow, and right across it the Snow Queen's road, where her great white sleigh drives by and
+  // takes every sled tied to it along. The road carries the ball to the right as it crosses, so play up the left of it.
+  { par:3, three:2, f:function(T){ var H = hole([pg([[-6.6, 0], [6.4, 0], [9.4, -10.4], [10.6, -22.1], [8.6, -34.6], [1.6, -41.4], [-6.4, -40.6], [-11.2, -31.4], [-11.6, -19.6], [-9.4, -8.4]])], [0.6, -2.5], [-4.6, -35.6]);
+    belt(H, -11.8, -15.4, 10.8, -20.6, 4.4, 0);
+    rocks(H, [[-4.4, -7.6, 0.5, 'fhlamp'], [4.6, -8.1, 0.5, 'fhfir'], [-7.6, -12.1, 0.45, 'fhstone'], [7.4, -12.9, 0.45, 'fhlamp'], [-8.4, -25.6, 0.5, 'fhfir'], [6.9, -26.9, 0.5, 'fhwell'], [0.4, -30.4, 0.5, 'fhlamp'], [-1.1, -39.1, 0.45, 'fhfir'], [5.4, -36.1, 0.45, 'fhstone']]);
+    addBlock(H, 2.9, -31.6, 7.4, -33.1, 'fhsnow');
+    H.comps.push({ k:'plane', gx:-0.0044, gy:-0.0033 }); H.comps.push({ k:'mound', x:-6.9, y:-30.1, s:1.8, a:0.12 }); zoneC(H, M.MUD, 4.1, -24.4, 0.55);
+    pen(H, T, -4.6, -35.6); teeSide(H, T); bowl(H, -4.6, -35.6, 1.5, 0.14); return H; } },
+  // Gerda's Boat: the river runs down between steep snowy banks, and the little boat Gerda climbed into waits at the near bank.
+  // Roll onto it while it waits, let the river carry it up to the far landing, and putt out from there.
+  { par:3, three:2, f:function(T){ var H = hole([pg([[-7.4, 0], [5.9, 0], [8.1, -6.1], [6.9, -12.1], [-6.4, -12.1], [-8.9, -5.9]]), rm(-2.6, -11.9, 2.6, -28.1), pg([[-8.6, -27.9], [8.9, -27.9], [11.1, -36.9], [6.4, -45.6], [-3.6, -46.4], [-10.1, -39.4]])], [-0.6, -2.5], [4.9, -41.1]);
+    zoneR(H, M.WATER, -2.6, -12.1, 2.6, -27.9); ferry(H, -2.5, -11.6, 2.5, -16.4, 0, -11.9, 3.6, 1.6, 0);
+    rocks(H, [[-4.9, -6.9, 0.5, 'fhfir'], [4.4, -5.9, 0.5, 'fhreed'], [-6.1, -10.4, 0.45, 'fhreed'], [5.1, -10.6, 0.45, 'fhstone'], [-6.4, -31.4, 0.5, 'fhreed'], [6.6, -31.9, 0.5, 'fhfir'], [-7.4, -38.6, 0.5, 'fhfir'], [-0.6, -36.6, 0.5, 'fhstone'], [0.9, -44.1, 0.45, 'fhfir']]);
+    addBlock(H, -5.6, -41.6, -1.9, -43.1, 'fhsnow');
+    H.comps.push({ k:'plane', gx:0.0042, gy:0.0029 }); H.comps.push({ k:'mound', x:-4.4, y:-34.1, s:1.7, a:0.12 }); zoneC(H, M.MUD, 7.9, -36.1, 0.5);
+    pen(H, T, 4.9, -41.1); teeSide(H, T); bowl(H, 4.9, -41.1, 1.5, 0.14); return H; } },
+  // The Reindeer's Leap: a frozen stream splits the forest, and the only way over it is the reindeer's leap, a snow bank that throws
+  // the ball across to the far wood. Hit the leap firmly, to the right, then up through the far wood to the cup.
+  { par:3, three:2, f:function(T){ var H = hole([pg([[-12.6, 0], [-2.0, 0], [-2.0, -12.4], [-5.9, -14.6], [-11.9, -12.9], [-13.6, -6.1]]), rm(-2.1, -3.6, 0.7, -9.6), pg([[0.6, -1.4], [7.4, -0.4], [12.9, -9.6], [14.4, -22.1], [11.1, -34.4], [3.1, -37.4], [0.6, -24.1]])], [-8.6, -2.5], [7.4, -30.6]);
+    jump(H, -2.0, -6.6, 1, 0, 2.6, 6.0, { h:0.6, ang:34 });
+    rocks(H, [[-11.4, -9.6, 0.5, 'fhfir'], [-7.4, -12.1, 0.5, 'fhfir'], [-4.4, -11.6, 0.45, 'fhstone'], [4.6, -3.4, 0.5, 'fhstone'], [11.1, -9.6, 0.5, 'fhfir'], [12.4, -21.4, 0.5, 'fhfir'], [2.6, -21.1, 0.5, 'fhfir'], [11.4, -30.4, 0.45, 'fhstone'], [3.4, -33.6, 0.45, 'fhfir'], [1.9, -12.4, 0.45, 'fhreed']]);
+    addBlock(H, 6.1, -19.4, 10.6, -20.9, 'fhsnow');
+    H.comps.push({ k:'plane', gx:0.0039, gy:-0.0034 }); H.comps.push({ k:'mound', x:9.4, y:-14.1, s:1.7, a:0.12 }); zoneC(H, M.MUD, 3.4, -27.6, 0.5);
+    pen(H, T, 7.4, -30.6); teeSide(H, T); bowl(H, 7.4, -30.6, 1.5, 0.14); return H; } },
+  // The Nutcracker: the great Nutcracker stands guard across the parlour, and the only way past is between his jaws. They open
+  // and snap shut on his clock, both halves at once. Through while they are open, then round to the cup.
+  { par:3, three:2, f:function(T){ var H = hole([pg([[-6.9, 0], [7.1, 0], [10.1, -9.6], [11.1, -21.6], [9.4, -34.1], [2.4, -41.1], [-6.4, -40.1], [-11.1, -31.1], [-11.4, -19.4], [-9.6, -8.1]])], [0.2, -2.5], [5.1, -35.4]);
+    addBlock(H, -11.6, -18.6, -4.4, -20.4, 'fhsnow'); addBlock(H, -4.4, -18.1, -1.6, -20.9, 'fhnut'); addBlock(H, 1.6, -18.1, 4.4, -20.9, 'fhnut'); addBlock(H, 4.4, -18.6, 11.6, -20.4, 'fhsnow');
+    gateAt(H, T, -19.5, -1.6, 0, 3.2, 0, -1); gateAt(H, T, -19.5, 0, 1.6, 3.2, 0, 1); H.movers[H.movers.length - 2].skin = 'fhjaw'; H.movers[H.movers.length - 1].skin = 'fhjaw';
+    rocks(H, [[-4.9, -7.6, 0.5, 'fhsoldier'], [4.6, -8.4, 0.5, 'fhsoldier'], [-7.4, -13.4, 0.45, 'fhdrum'], [7.6, -13.6, 0.45, 'fhdrum'], [-6.6, -27.4, 0.5, 'fhsoldier'], [-1.4, -31.6, 0.5, 'fhdrum'], [-6.1, -36.1, 0.45, 'fhfir'], [8.4, -26.4, 0.45, 'fhsoldier']]);
+    H.comps.push({ k:'plane', gx:0.0051, gy:0.0026 }); H.comps.push({ k:'mound', x:-3.9, y:-24.6, s:1.8, a:0.12 }); zoneC(H, M.MUD, 6.9, -24.9, 0.5);
+    pen(H, T, 5.1, -35.4); teeSide(H, T); bowl(H, 5.1, -35.4, 1.5, 0.14); return H; } },
+  // Drosselmeyer's Clock: the godfather's great clock face is set into the floor of the hall, and its two hands sweep round it,
+  // the long one quicker than the short. Read the hands, cross the face, and up to the cup.
+  { par:3, three:2, f:function(T){ var H = hole([pg([[-5.9, 0], [6.1, 0], [7.4, -8.4], [5.4, -12.6], [9.9, -16.6], [10.9, -24.1], [6.9, -30.4], [8.6, -36.6], [3.4, -42.6], [-4.9, -42.1], [-8.9, -35.6], [-6.4, -30.1], [-10.6, -23.4], [-9.4, -16.1], [-5.1, -12.4], [-7.6, -7.6]])], [-0.4, -2.5], [-3.9, -37.4]);
+    spinner(H, T, 0.2, -21.4, 2.6, 0.55, 1); spinner(H, T, 0.2, -21.4, 4.1, -1.05, 1); H.movers[H.movers.length - 1].phase = 2.2;
+    rocks(H, [[0.2, -14.9, 0.4, 'fhnumeral'], [6.8, -21.4, 0.4, 'fhnumeral'], [0.2, -27.9, 0.4, 'fhnumeral'], [-6.4, -21.4, 0.4, 'fhnumeral'], [-4.4, -6.9, 0.5, 'fhfir'], [4.4, -6.4, 0.5, 'fhlamp'], [5.4, -38.1, 0.45, 'fhfir'], [-6.6, -33.9, 0.45, 'fhstone']]);
+    addBlock(H, 1.4, -33.6, 5.4, -35.1, 'fhsnow');
+    H.comps.push({ k:'plane', gx:-0.0045, gy:-0.0027 }); H.comps.push({ k:'mound', x:3.9, y:-30.9, s:1.6, a:0.12 }); zoneC(H, M.MUD, -2.9, -10.6, 0.5); zoneC(H, M.MUD, 6.1, -9.1, 0.45);
+    pen(H, T, -3.9, -37.4); teeSide(H, T); bowl(H, -3.9, -37.4, 1.5, 0.14); return H; } },
+  // The Sugar Wood: past the Nutcracker's door is the wood Hoffmann wrote of, the firs hung with sugared fruit and gingerbread, and
+  // a grove of them stands right between the tee and the cup. Two sugar boards lean at its corners; bank off one and round.
+  { par:3, three:2, f:function(T){ var H = hole([pg([[-6.4, 0], [6.9, 0], [10.9, -8.9], [12.6, -21.1], [10.9, -33.6], [3.9, -41.4], [-5.4, -41.9], [-11.4, -33.9], [-12.9, -21.1], [-10.4, -8.6]])], [0.6, -2.5], [-1.4, -36.9]);
+    addBlock(H, -3.6, -17.4, 3.4, -25.6, 'fhgrove'); board(H, T, -11.6, -26.9, -7.4, -31.9, 0.8); H.blocks[H.blocks.length - 1].skin = 'fhboard'; board(H, T, 11.9, -26.4, 7.6, -31.6, 0.8); H.blocks[H.blocks.length - 1].skin = 'fhboard';
+    rocks(H, [[-4.4, -7.1, 0.5, 'fhsugar'], [4.9, -7.6, 0.5, 'fhsugar'], [-7.4, -14.1, 0.5, 'fhsugar'], [7.9, -14.6, 0.5, 'fhplum'], [-5.6, -28.1, 0.45, 'fhplum'], [5.1, -28.4, 0.45, 'fhsugar'], [-6.4, -37.4, 0.45, 'fhsugar'], [4.6, -37.9, 0.45, 'fhplum'], [8.9, -21.4, 0.45, 'fhsugar']]);
+    H.comps.push({ k:'plane', gx:0.0043, gy:-0.0032 }); H.comps.push({ k:'mound', x:-8.9, y:-20.6, s:1.8, a:0.12 }); zoneC(H, M.MUD, 6.4, -33.6, 0.5); zoneC(H, M.MUD, -8.1, -10.4, 0.5);
+    pen(H, T, -1.4, -36.9); teeSide(H, T); bowl(H, -1.4, -36.9, 1.5, 0.14); return H; } },
+  // Jack Frost's Hill: Jack Frost has piled the snow into a round hill right on the line, and frosted it hard. A soft ball turns
+  // off its shoulder; a firm one goes over the top. Or bend it round the side.
+  { par:3, three:2, f:function(T){ var H = hole([pg([[-7.4, 0], [6.1, 0], [9.9, -9.4], [11.9, -22.1], [9.6, -34.4], [2.9, -41.9], [-6.1, -41.1], [-11.4, -32.4], [-12.4, -20.4], [-10.1, -8.9]])], [-0.6, -2.5], [3.9, -36.6]);
+    H.comps.push({ k:'mound', x:0.4, y:-20.4, s:3.6, a:0.55 });
+    rocks(H, [[-4.9, -7.1, 0.5, 'fhfern'], [4.4, -6.6, 0.5, 'fhfir'], [-8.4, -14.9, 0.5, 'fhfir'], [8.1, -15.9, 0.5, 'fhfern'], [-8.9, -27.6, 0.5, 'fhfern'], [8.6, -27.1, 0.5, 'fhfir'], [-4.1, -35.6, 0.45, 'fhfir'], [-0.9, -40.1, 0.45, 'fhfern'], [8.1, -33.1, 0.4, 'fhstone']]);
+    addBlock(H, -2.4, -30.6, 1.6, -32.1, 'fhsnow');
+    H.comps.push({ k:'plane', gx:-0.0046, gy:0.0028 }); H.comps.push({ k:'mound', x:-6.4, y:-33.4, s:1.6, a:0.12 }); zoneC(H, M.MUD, 6.9, -10.9, 0.5); zoneC(H, M.MUD, -6.6, -21.6, 0.5);
+    pen(H, T, 3.9, -36.6); teeSide(H, T); bowl(H, 3.9, -36.6, 1.5, 0.14); return H; } },
+  // The Frosty Hollow, the signature hole: up the snow stair to the Snow Queen's hall, across the frozen lake she calls the Mirror of
+  // Reason, its pieces lying about it, and over Kai's ice word in the floor, which opens the door of the inner hall for a few
+  // seconds. The word lies just short of the door, so a putt at the door rolls over it. Through, and on to the cup.
+  { par:4, three:3, sig:true, f:function(T){ var H = hole([pg([[-6.6, 0], [6.9, 0], [8.9, -7.1], [7.6, -13.4], [-7.9, -13.4], [-8.6, -6.4]]), pg([[-9.6, -17.4], [9.1, -17.4], [11.9, -27.6], [10.4, -38.4], [-9.4, -38.4], [-11.6, -28.4]], 0.8), pg([[-10.4, -38.3], [10.4, -38.3], [11.6, -48.9], [6.1, -57.1], [-3.9, -57.9], [-10.9, -51.4]], 0.8)], [0.6, -2.5], [4.1, -52.4]);
+    climb(H, -2.6, -13.4, -17.4, 2.6);
+    zoneC(H, M.ICE, 1.1, -27.4, 5.4); zoneC(H, M.ICE, -3.6, -30.1, 3.4); zoneC(H, M.ICE, 4.9, -24.4, 3.1);
+    addBlock(H, -9.9, -37.6, -2.6, -39.1, 'fhice'); addBlock(H, 1.4, -37.6, 10.9, -39.1, 'fhice'); switchDoor(H, T, -38.35, -2.6, 1.4, -0.6, -32.6, 5); H.movers[H.movers.length - 1].skin = 'fhdoor';
+    rocks(H, [[-4.4, -6.6, 0.5, 'fhfir'], [4.6, -7.1, 0.5, 'fhfir'], [-7.4, -22.6, 0.5, 'fhshard'], [7.6, -21.9, 0.5, 'fhshard'], [-8.1, -31.9, 0.45, 'fhshard'], [8.4, -33.1, 0.45, 'fhshard'], [-0.6, -33.6, 0.45, 'fhshard'], [-6.4, -47.6, 0.5, 'fhshard'], [8.1, -46.1, 0.45, 'fhshard'], [-2.6, -54.1, 0.45, 'fhfir']]);
+    H.comps.push({ k:'plane', gx:0.0044, gy:0.0027 }); H.comps.push({ k:'mound', x:-4.9, y:-51.1, s:1.8, a:0.12 }); zoneC(H, M.MUD, 6.1, -10.9, 0.5); zoneC(H, M.MUD, -7.4, -43.1, 0.5);
+    pen(H, T, 4.1, -52.4); teeSide(H, T); bowl(H, 4.1, -52.4, 1.5, 0.14); return H; } }
 ];
 /* THE LAB: a tester-only test world of six prototype holes, before any of it touches the ninety. Three
    are classic golf architecture brought to the carpet (the Redan's kick, the Cape's bite, the Biarritz
@@ -5941,7 +6030,8 @@ function secretFrom(i){ return (i - 1) * PER + SECRETS[i - 1].at - 1; }
 var LAB_NAMES = ['Redan', 'The Cape', 'Biarritz', 'Hairpin', 'The Switch', 'The Drop', 'The Ferry', 'Ferry Jump'];
 var MEMBER_NAMES = ['Graveyard Gate', 'Coffin Drop', 'Witch’s Cauldron', 'Bat Belfry', 'Haunted Floors', 'Brew River', 'Crypt Doors', 'Headless Leaps', 'Hallows Night',
   'Hayride', 'Bog Hop', 'Corn Maze', 'The Mill Race', 'Pie Plate Spin', 'Turkey Trot', 'Log Flume', 'Scarecrow Alley', 'Harvest Moon',
-  'The Drawbridge', 'The Portcullis', 'The Secret Bookcase', 'The Marching Armour', 'The Ballroom', 'The Wolf’s Hollow', 'The Golem’s Clay', 'The Horseman’s Bridge', 'Monster Castle'];
+  'The Drawbridge', 'The Portcullis', 'The Secret Bookcase', 'The Marching Armour', 'The Ballroom', 'The Wolf’s Hollow', 'The Golem’s Clay', 'The Horseman’s Bridge', 'Monster Castle',
+  'The Frozen Pond', 'Kai’s Sled', 'Gerda’s Boat', 'The Reindeer’s Leap', 'The Nutcracker', 'Drosselmeyer’s Clock', 'The Sugar Wood', 'Jack Frost’s Hill', 'The Frosty Hollow'];
 var TOUR_NAMES = [
   'First Tee', 'The Slope', 'Bank Shot', 'The Windmill', 'Sand Bar', 'Step Up', 'Slide Rule', 'Causeway', 'The Kicker',
   'First Loop', 'Two Gates', 'Conveyor', 'Drawbridge', 'Spin Cycle', 'The Creek', 'Double Mill', 'Loop the Pond', 'Clubhouse Classic',
@@ -6096,6 +6186,7 @@ var SHARE_URL = 'https://runthe.gg/golf/';
 var RTT_PUTT = {
   API_VERSION:API_VERSION,
   SHARE_URL:SHARE_URL,
+  winterDress:winterDress,
   M:M, BALL_R:BALL_R, CUP_R:CUP_R, CUP_R_MINI:CUP_R_MINI, V_MAX:V_MAX, MAX_FT:MAX_FT, V_STIMP:V_STIMP, ART:ART, HOP_MAX:HOP_MAX, CYC_TOP:CYC_TOP,
   THEMES:THEMES, TEMPLATES:TEMPLATES, COURSE_ORDER:COURSE_ORDER, DAILY_POOL:DAILY_POOL,
   hstr:hstr, mulberry:mulberry, hash3:hash3,
@@ -6714,6 +6805,64 @@ var SKIN = {
     if (v < -0.34) return Math.abs(u) < 0.03 ? '#1a1410' : null; if (v > 0.66) return Math.abs(u) < 0.42 ? '#8a6a20' : null; return Math.abs(u) < 0.2 ? (u < -0.06 ? '#fff8ec' : '#e8dcc8') : null; },
   mckey:function(u, v){ if (Math.abs(u) > 0.8 || Math.abs(v) > 0.4) return null; var d = Math.hypot(u + 0.5, v); if (d < 0.32) return d < 0.16 ? null : '#6a6676';
     if (Math.abs(v) < 0.07 && u > -0.2 && u < 0.72) return '#8a8698'; if (u > 0.4 && u < 0.72 && v > 0 && v < 0.3 && ((u * 10) | 0) % 2) return '#8a8698'; return null; },
+  // ---- The Frosty Hollow, drawn plain and bold on a winter night, the things that stand about side on: a snowy fir, its tiers of
+  // boughs and the snow on each; a stone capped with snow; a street lamp; a fisherman's stool by the ice; the town well under its
+  // little roof; a clump of frozen reeds; a toy soldier, his tall black shako, red coat and white trousers; his drum; a brass
+  // numeral plate of Drosselmeyer's clock; a fir of the Sugar Wood hung with sugared fruit; a sugarplum; a frost fern of Jack
+  // Frost's; a piece of the Snow Queen's frozen lake; packed snow; clear ice; the Nutcracker's violet hussar's jacket and its white braid (Hoffmann's, not a later toy's red); a grove of
+  // sugared firs; a gingerbread board iced in white; the Nutcracker's painted jaw (the gate); the palace door of ice (the switch
+  // door); a wooden sled; and, about the course, a six pointed snowflake and a little lantern
+  fhfir:function(u, v){ var au = Math.abs(u); if (v > 0.98 || v < -0.98) return null; if (v > 0.72) return au < 0.12 ? '#3a2a1e' : null;   // a snowy fir, side on: three tiers of boughs, snow on each
+    var tier = (v + 0.98) / 1.7 * 3, f = tier - Math.floor(tier), w = (0.25 + (v + 0.98) / 1.7 * 0.65) * (0.55 + 0.45 * f); if (au > w) return null;
+    if (f < 0.28 && au > w * 0.3) return '#f4f8fc'; if (v < -0.85) return '#f4f8fc'; return u < -0.1 ? '#2e6a52' : (Math.floor(v * 6) % 2 ? '#1e4a3a' : '#245440'); },
+  fhstone:function(u, v){ var r = Math.hypot(u, (v - 0.12) / 0.7) + Math.sin(u * 7 + v * 3) * 0.03; if (r > 0.92) return null; if (v < -0.1 + Math.sin(u * 5) * 0.12) return r > 0.8 ? '#c8d8e8' : '#f4f8fc';
+    return r > 0.8 ? '#3e4454' : u < -0.2 ? '#8a94a8' : '#6a7488'; },
+  fhlamp:function(u, v){ var au = Math.abs(u); if (v < -0.95 || v > 0.98) return null; if (v < -0.82) return au < 0.3 - (v + 0.95) * 0.6 ? '#f4f8fc' : null;   // a street lamp, its cap of snow
+    if (v < -0.44) return au < 0.3 ? (au < 0.2 && Math.abs(v + 0.63) < 0.15 ? '#ffd27a' : '#1e2230') : null; if (v > 0.84) return au < 0.26 ? '#1e2230' : null; return au < 0.07 ? '#2a2e3e' : null; },
+  fhstool:function(u, v){ var au = Math.abs(u); if (v < -0.1 || v > 0.95) return null; if (v < 0.08) return au < 0.7 ? (v < 0 ? '#f4f8fc' : '#a8784a') : null;   // a fisherman's stool, snow on its seat
+    return Math.abs(au - 0.5) < 0.08 ? '#6a4626' : null; },
+  fhwell:function(u, v){ var au = Math.abs(u); if (v < -0.95 || v > 0.95) return null; if (v < -0.62) return au < 0.9 - (v + 0.95) * 0.9 ? (v < -0.82 ? '#f4f8fc' : '#6a3a22') : null;   // the town well: its little roof
+    if (v < 0.2) return Math.abs(au - 0.7) < 0.07 ? '#5a3a20' : (Math.abs(v + 0.25) < 0.04 && au < 0.6 ? '#3a2a1e' : null); return au < 0.82 ? (Math.floor((v + 1) * 5 + (au * 4 | 0)) % 2 ? '#8a94a8' : '#6e7890') : null; },
+  fhreed:function(u, v){ if (v > 0.95 || v < -0.95) return null; for (var k = -2; k <= 2; k++){ var x = k * 0.22 + Math.sin(k * 2.1) * 0.05 + (v + 1) * k * 0.04, top = -0.85 + Math.abs(k) * 0.18;
+      if (v < top) continue; if (Math.abs(u - x) < 0.06 && v < top + 0.28) return '#6a4a2a'; if (Math.abs(u - x) < 0.025) return v > 0.7 ? '#8a9a78' : '#b8a878'; } return null; },
+  fhsoldier:function(u, v){ var au = Math.abs(u); if (v < -0.98 || v > 0.98) return null;   // a toy soldier, side on: tall black shako, red coat, white trousers
+    if (v < -0.5) return au < 0.24 ? (Math.abs(v + 0.62) < 0.07 && au < 0.1 ? '#e8c060' : '#14141c') : null; if (v < -0.3) return au < 0.2 ? (Math.abs(au - 0.07) < 0.03 && Math.abs(v + 0.4) < 0.03 ? '#14141c' : '#f0c8a8') : null;
+    if (v < 0.25) return au < 0.3 ? (au < 0.04 ? '#e8c060' : Math.abs(v - 0.12) < 0.05 ? '#f4f0e6' : '#c8302a') : (au < 0.38 && v < 0.1 ? '#c8302a' : null);
+    if (v < 0.85) return Math.abs(au - 0.13) < 0.1 ? '#f4f0e6' : null; return Math.abs(au - 0.13) < 0.13 ? '#14141c' : null; },
+  fhdrum:function(u, v){ var au = Math.abs(u); if (au > 0.78 || v < -0.5 || v > 0.8) return null; if (v < -0.36) return '#efe8d8'; if (v > 0.66 || v < -0.24) return '#e8c060';   // the toy drum: white head, gold hoops, red sides laced
+    return Math.abs(Math.abs(((u + 1) * 2.5) % 1 - 0.5) * 2 - (v + 0.24) / 0.9) < 0.12 ? '#f4f0e6' : '#c8302a'; },
+  fhnumeral:function(u, v){ var au = Math.abs(u); if (au > 0.66 || v < -0.8 || v > 0.95) return null; if (v > 0.5) return au < 0.2 ? '#8a6a20' : null; if (au > 0.56 || v < -0.68 || v > 0.38) return '#8a6a20';   // a brass numeral plate of the clock
+    if (Math.abs(v + 0.15) < 0.38 && (au < 0.06 || Math.abs(au - 0.26) < 0.06)) return '#2a1a08'; return u < -0.1 ? '#f4d878' : '#d8b048'; },
+  fhsugar:function(u, v){ var au = Math.abs(u); if (v > 0.98 || v < -0.98) return null; if (v > 0.72) return au < 0.12 ? '#3a2a1e' : null;   // a fir of the Sugar Wood, hung with sugared fruit
+    var tier = (v + 0.98) / 1.7 * 3, f = tier - Math.floor(tier), w = (0.25 + (v + 0.98) / 1.7 * 0.65) * (0.55 + 0.45 * f); if (au > w) return null;
+    if (f > 0.8 && Math.abs(au - w * 0.6) < 0.09) return ['#e8402a', '#f4c040', '#c86ad8'][Math.floor(tier) % 3]; if (Math.sin(u * 23 + v * 19) > 0.8) return '#ffffff'; return u < -0.1 ? '#2e6a52' : '#1e4a3a'; },
+  fhplum:function(u, v){ var r = Math.hypot(u, (v - 0.12) * 1.1); if (v < -0.8 || v > 0.95) return null; if (v < -0.55) return Math.abs(u + (v + 0.55) * 0.3) < 0.05 ? '#5a3a1a' : null;   // a sugarplum, its stem
+    if (r > 0.78) return null; if (Math.sin(u * 27) * Math.cos(v * 25) > 0.82) return '#ffffff'; return r > 0.66 ? '#4a1a5a' : u < -0.25 ? '#a85ad0' : '#7a3aa8'; },
+  fhfern:function(u, v){ var au = Math.abs(u); if (v > 0.9 || v < -0.95) return null; for (var k = 0; k < 5; k++){ var a = -1.3 + k * 0.65, ca = Math.cos(a), sa = Math.sin(a), t = u * sa - v * -ca, w = u * ca + v * sa;   // a frost fern of Jack Frost's, white and pale blue
+      if (t > 0 && t < 0.92 && Math.abs(w) < 0.14 * (1 - t) + 0.02) return Math.abs(w) < 0.03 ? '#ffffff' : (Math.floor(t * 9) % 2 ? '#cfe8f8' : '#9ac8e8'); }
+    if (au < 0.12 && v > 0.55) return '#8ac0e4'; return null; },
+  fhshard:function(u, v){ if (v < -0.98 || v > 0.95) return null; var w = 0.62 * (v + 0.98) / 1.93 + 0.04, c = Math.sin(v * 3) * 0.12; if (Math.abs(u - c) > w) return null;   // a piece of the frozen lake, standing up
+    if (Math.abs(u - c - w * 0.3) < 0.05) return '#ffffff'; return u < c ? '#e6f6fe' : '#a6d3f0'; },
+  fhsnow:function(u, v){ if (Math.abs(u) > 0.99 || Math.abs(v) > 0.97) return null; var row = Math.floor((v + 1) * 2), cx = ((u + 1) * 2.2 + (row % 2) * 0.5) % 1, cy = ((v + 1) * 2) % 1;
+    if (cx < 0.05 || cy < 0.08) return '#a8bcd2'; var g = Math.sin(u * 13 + row * 2.1) * 0.5 + 0.5; return g > 0.78 ? '#ffffff' : cy > 0.7 ? '#cfdcea' : '#eaf0f8'; },
+  fhice:function(u, v){ if (Math.abs(u) > 0.99 || Math.abs(v) > 0.97) return null; if (Math.abs(v) > 0.78) return '#8ac0e4'; var c = Math.abs(Math.sin(u * 7.3 + v * 2.1) - Math.cos(u * 2.7 - v * 5.3));
+    if (c < 0.06) return '#ffffff'; return (u + v) % 0.5 < 0.25 ? '#cfeafa' : '#b4dcf4'; },
+  fhnut:function(u, v){ if (Math.abs(u) > 0.99 || Math.abs(v) > 0.97) return null; if (Math.abs(v) > 0.78) return '#14141c'; if (Math.abs(v) < 0.1) return Math.abs(((u + 1) * 5) % 1 - 0.5) < 0.18 ? '#ffffff' : '#f4d878';
+    if (Math.abs(((u + 1) * 3) % 1 - 0.5) < 0.05) return '#f4f0e6'; return v < 0 ? '#7a3aa8' : '#5a2a86'; },
+  fhgrove:function(u, v){ if (Math.abs(u) > 0.99 || Math.abs(v) > 0.99) return null; var gx = ((u + 1) * 2) % 1 - 0.5, gy = ((v + 1) * 2.4) % 1 - 0.5, r = Math.hypot(gx, gy), a = Math.atan2(gy, gx), arm = Math.abs(Math.sin(a * 4));
+    if (r > 0.2 + arm * 0.26) return '#eef4fa'; if (r < 0.05) return '#3a2a1e'; if (Math.hypot(gx - 0.16, gy + 0.12) < 0.06) return ['#e8402a', '#f4c040', '#c86ad8'][Math.floor((u + 1) * 2 + (v + 1) * 2.4) % 3];
+    if (Math.sin(u * 41 + v * 37) > 0.8) return '#ffffff'; return gx + gy < 0 ? '#2e6a52' : '#1e4a3a'; },
+  fhboard:function(u, v){ if (Math.abs(u) > 0.99 || Math.abs(v) > 0.95) return null; if (Math.abs(v) > 0.72) return '#6a3a16'; if (Math.abs(v - Math.abs(((u + 1) * 4) % 1 - 0.5) * 0.9 + 0.22) < 0.1) return '#ffffff';
+    return Math.hypot(((u + 1) * 6) % 1 - 0.5, v * 0.5) < 0.12 ? '#e8402a' : '#a86a32'; },
+  fhjaw:function(u, v){ if (Math.abs(u) > 0.99 || Math.abs(v) > 0.95) return null; if (Math.abs(v) > 0.7) return '#14141c'; if (v < -0.1) return Math.abs(((u + 1) * 6) % 1 - 0.5) < 0.42 ? '#fffaf0' : '#c8c0b0'; return '#c8302a'; },
+  fhdoor:function(u, v){ if (Math.abs(u) > 0.99 || Math.abs(v) > 0.95) return null; if (Math.abs(v) > 0.72 || Math.abs(u) > 0.9) return '#6aa8d8'; var c = Math.abs(Math.sin(u * 9 + v * 3));
+    if (c < 0.08) return '#ffffff'; return u < 0 ? '#e6f6fe' : '#cfeafa'; },
+  fhsled:function(u, v){ var au = Math.abs(u), av = Math.abs(v); if (au > 0.98 || av > 0.9) return null; if (av > 0.66) return au < 0.92 || v < 0 ? '#5a3a20' : null;   // the runners, curled up at the front
+    return Math.abs(((u + 1) * 4) % 1 - 0.5) < 0.06 ? '#5a3a20' : (v < 0 ? '#c8302a' : '#a8243a'); },
+  fhflake:function(u, v){ var r = Math.hypot(u, v); if (r > 0.7) return null; var a = Math.atan2(v, u), k = Math.round(a / 1.047) * 1.047, du = Math.cos(k), dv = Math.sin(k), al = u * du + v * dv, lat = Math.abs(-u * dv + v * du);
+    if (al > 0 && lat < 0.07) return '#ffffff'; if (al > 0.3 && al < 0.55 && Math.abs(lat - (al - 0.3) * 0.8) < 0.06) return '#ffffff'; return r < 0.12 ? '#e6f6fe' : null; },
+  fhlantern:function(u, v){ if (Math.abs(u) > 0.42 || Math.abs(v) > 0.8) return null; if (v < -0.58) return Math.abs(u) < 0.12 ? '#1e2230' : null; if (v > 0.6) return '#1e2230';
+    if (Math.abs(u) > 0.3) return '#1e2230'; return Math.abs(v) < 0.2 && Math.abs(u) < 0.14 ? '#fff4c0' : '#ffc860'; },
   ndquill:function(u, v){ var d = Math.abs(u - v * 0.6); if (v < -0.8 || v > 0.8) return null; if (d < 0.03 && v > 0.4) return '#3a2a18'; var w = 0.22 * (1 - Math.abs(v + 0.1) / 0.9); if (d > w || v > 0.45) return null; return d < 0.04 ? '#c8c0a8' : '#f4f0e4'; },
   btticket:function(u, v){ if (Math.abs(u) > 0.9 || Math.abs(v) > 0.5) return null; if (Math.hypot(Math.abs(u) - 0.9, v) < 0.16) return null; if (Math.abs(u - 0.4) < 0.025 && Math.floor(v * 10) % 2) return '#8a1e1a'; return Math.abs(v) > 0.38 ? '#8a1e1a' : '#e85a4a'; },
   // ---- the Pacific Forest, old growth and the loggers' ruins of the Cryptid Expedition, drawn plain and bold: a cedar stump, its
@@ -7146,6 +7295,8 @@ var CSS = '\
 .wm-harvest b{font-family:Cinzel,serif;font-weight:700;font-size:29px;letter-spacing:.05em;background-image:linear-gradient(180deg,#fff0c2,#f4a63a 50%,#b85a16);-webkit-text-stroke:.7px #3a1d08;filter:drop-shadow(0 2px 0 #6b3a14) drop-shadow(0 2px 0 #3a1d08) drop-shadow(0 4px 4px rgba(0,0,0,.45))}\
 .wm-monster i{background:#2a2448;color:#e0d4ff;border:1px solid #b89cff}\
 .wm-monster b{font-family:Cinzel,serif;font-weight:700;font-size:27px;letter-spacing:.07em;background-image:linear-gradient(180deg,#ffffff,#d8ccf4 45%,#8a7ab8);-webkit-text-stroke:.7px #0e0c18;filter:drop-shadow(0 2px 0 #3a3646) drop-shadow(0 3px 0 #0e0c18) drop-shadow(0 0 10px rgba(184,156,255,.7))}\
+.wm-frost i{background:#14304e;color:#e6f6fe;border:1px solid #9fe8c8}\
+.wm-frost b{font-family:Cinzel,serif;font-weight:700;font-size:28px;letter-spacing:.07em;background-image:linear-gradient(180deg,#ffffff,#cfeafa 45%,#6aa8d8);-webkit-text-stroke:.7px #0a1424;filter:drop-shadow(0 2px 0 #3a5a7a) drop-shadow(0 3px 0 #0a1424) drop-shadow(0 0 10px rgba(159,232,200,.7))}\
 .pp-path{position:absolute;left:0;top:0;pointer-events:none}.pp-path path{fill:none;stroke:rgba(255,255,255,.75);stroke-width:5;stroke-dasharray:2 11;stroke-linecap:round}\
 .pp-lv{position:absolute;transform:translate(-50%,-50%);width:50px;height:50px;border-radius:50%;border:3px solid #10241a;background:#F1D04A;color:#10241a;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 4px 0 rgba(0,0,0,.35);padding:0}\
 .pp-lv b{font-family:var(--display,inherit);font-size:19px;line-height:1}.pp-lv span{font-size:10px;font-weight:900;line-height:1;opacity:.8}\
@@ -7284,6 +7435,8 @@ var CSS = '\
 .pp-lv.wt-harvest.lock{background:repeating-linear-gradient(170deg,#c8a457 0 3px,#a8843c 3px 5px);border-color:#5a4318;color:#3a2a08}.pp-lv.wt-harvest.cur{background:radial-gradient(circle at 40% 35%,#e0703a,#8b2e10);border-color:#ffe2b0;color:#fff}\
 .pp-lv.wt-monster{border-radius:5px 5px 9px 9px;background:linear-gradient(90deg,transparent 0 18%,#0e0c18 18% 30%,transparent 30% 44%,#0e0c18 44% 56%,transparent 56% 70%,#0e0c18 70% 82%,transparent 82%) top/100% 9px no-repeat,repeating-linear-gradient(0deg,#5e5a72 0 1px,transparent 1px 10px),linear-gradient(180deg,#b4b0c4,#7a768e);border-color:#1e1c2c;color:#0e0c18}\
 .pp-lv.wt-monster.lock{background:linear-gradient(90deg,transparent 0 18%,#0e0c18 18% 30%,transparent 30% 44%,#0e0c18 44% 56%,transparent 56% 70%,#0e0c18 70% 82%,transparent 82%) top/100% 9px no-repeat,linear-gradient(180deg,#3a3652,#201e32);border-color:#5a5478;color:#a8a0c8}.pp-lv.wt-monster.cur{background:linear-gradient(90deg,transparent 0 18%,#0e0c18 18% 30%,transparent 30% 44%,#0e0c18 44% 56%,transparent 56% 70%,#0e0c18 70% 82%,transparent 82%) top/100% 9px no-repeat,radial-gradient(ellipse 30% 40% at 50% 58%,#fff2b0,#ffb840 60%,#8a6ab8);border-color:#e0d4ff;color:#0e0c18;box-shadow:0 0 14px rgba(184,156,255,.9),0 4px 0 rgba(0,0,0,.35)}.pp-lv.wt-monster.cur:after{border-radius:8px 8px 12px 12px}\
+.pp-lv.wt-frost{border-radius:46% 46% 46% 46%/40% 40% 52% 52%;background:radial-gradient(circle at 36% 28%,rgba(255,255,255,.95) 0 9%,transparent 22%),linear-gradient(60deg,transparent 46%,rgba(255,255,255,.5) 46% 54%,transparent 54%),linear-gradient(-60deg,transparent 46%,rgba(255,255,255,.5) 46% 54%,transparent 54%),linear-gradient(180deg,#f2fbff,#a6d3f0 60%,#6aa8d8);border-color:#1e3a5a;color:#0a1424}\
+.pp-lv.wt-frost.lock{background:linear-gradient(180deg,#2a3e5a,#14243a);border-color:#4a6488;color:#a8c4e0}.pp-lv.wt-frost.cur{background:radial-gradient(circle at 50% 40%,#ffffff,#9fe8c8 55%,#3a8aa8);border-color:#e6f6fe;color:#0a1424;box-shadow:0 0 14px rgba(159,232,200,.9),0 4px 0 rgba(0,0,0,.35)}\
 .pp-lv.ace{background:radial-gradient(circle at 38% 32%,#fff6b0,#f1c232 50%,#c58b0e)!important;border-color:#6b4700!important;color:#3a2600!important}\
 .pp-hub{--wa:#f08a24;--wi:#2a1606;--wb1:#3a1f63;--wb2:#1c1438;--wt:rgba(10,18,26,.88)}\
 .pp-hub[data-wt=clubhouse]{--wa:#F1D04A;--wi:#14301c;--wb1:#24653d;--wb2:#123a22;--wt:rgba(14,40,24,.9)}\
@@ -7320,6 +7473,7 @@ var CSS = '\
 .pp-hub[data-wt=candy]{--wa:#ff5fa2;--wi:#3a1c0c;--wb1:#7a4422;--wb2:#3a1c0c;--wt:rgba(58,28,12,.92)}\
 .pp-hub[data-wt=haunted]{--wa:#ff9a3a;--wi:#2a1606;--wb1:#3a1f63;--wb2:#1c1438;--wt:rgba(28,20,44,.92)}\
 .pp-hub[data-wt=monster]{--wa:#c8b4ff;--wi:#14122a;--wb1:#3a3466;--wb2:#16142c;--wt:rgba(22,20,40,.92)}\
+.pp-hub[data-wt=frost]{--wa:#9fe8c8;--wi:#0a1424;--wb1:#1e3a5a;--wb2:#0c1a2e;--wt:rgba(12,26,46,.92)}\
 .pp-hub[data-wt=harvest]{--wa:#f2a93b;--wi:#2b1606;--wb1:#7a4a1e;--wb2:#3a220c;--wt:rgba(52,32,12,.92)}\
 .pp-hub[data-wt] .pp-daily{background:linear-gradient(135deg,var(--wb1),var(--wb2) 62%)!important;box-shadow:0 0 0 2px var(--wa),0 10px 26px rgba(0,0,0,.45);transition:background .4s,box-shadow .4s}\
 .pp-hub[data-wt] .pp-daily .pp-dside .g{background:var(--wa);color:var(--wi)}.pp-hub[data-wt] .pp-dk b{color:var(--wa)}.pp-hub[data-wt] .pp-dside .rw{color:var(--wa)}\
@@ -7423,6 +7577,7 @@ var CSS = '\
 .pp-door[data-door=london] .pp-dl,.pp-door[data-door=london] .pp-dr{background:radial-gradient(circle at 72% 50%,#d8b048 0 4%,transparent 5%),linear-gradient(180deg,transparent 0 30%,rgba(255,255,255,.07) 30% 31%,transparent 31% 62%,rgba(255,255,255,.07) 62% 63%,transparent 63%),repeating-linear-gradient(90deg,rgba(0,0,0,.2) 0 2px,transparent 2px 24px),linear-gradient(180deg,#1e2622,#0c1210);border-color:#c8a040}\
 .pp-door[data-door=treasure] .pp-dl,.pp-door[data-door=treasure] .pp-dr{background:radial-gradient(circle at 72% 50%,#e8b84a 0 4%,transparent 5%),repeating-linear-gradient(90deg,rgba(0,0,0,.3) 0 3px,transparent 3px 16px),linear-gradient(180deg,#8a6236,#4a3018);border-color:#c8302a}\
 .pp-door[data-door=monster] .pp-dl,.pp-door[data-door=monster] .pp-dr{background:repeating-linear-gradient(90deg,rgba(0,0,0,.35) 0 3px,transparent 3px 14px),repeating-linear-gradient(0deg,rgba(0,0,0,.35) 0 3px,transparent 3px 22px),linear-gradient(180deg,#6a6680,#2e2a3e);border-color:#b89cff}\
+.pp-door[data-door=frost] .pp-dl,.pp-door[data-door=frost] .pp-dr{background:radial-gradient(circle at 72% 50%,#9fe8c8 0 4%,transparent 5%),linear-gradient(60deg,transparent 47%,rgba(255,255,255,.35) 47% 53%,transparent 53%),linear-gradient(-60deg,transparent 47%,rgba(255,255,255,.35) 47% 53%,transparent 53%),linear-gradient(180deg,#e6f6fe,#7ab4dc);border-color:#9fe8c8}\
 .pp-door[data-door=notredame] .pp-dl,.pp-door[data-door=notredame] .pp-dr{background:radial-gradient(circle at 72% 50%,#2a2018 0 5%,transparent 6%),repeating-linear-gradient(0deg,transparent 0 22px,rgba(20,14,8,.55) 22px 26px),repeating-linear-gradient(90deg,rgba(0,0,0,.25) 0 2px,transparent 2px 20px),linear-gradient(180deg,#6a4a2a,#3a2614);border-color:#a8742e}\
 .pp-door[data-door=bigtop] .pp-dl,.pp-door[data-door=bigtop] .pp-dr{background:radial-gradient(circle at 72% 50%,#f4c840 0 4%,transparent 5%),repeating-linear-gradient(90deg,#c8302a 0 18px,#f4ecd8 18px 36px);border-color:#f4c840}\
 .pp-door[data-door=pacific] .pp-dl,.pp-door[data-door=pacific] .pp-dr{background:radial-gradient(circle at 72% 50%,#2a2016 0 4%,transparent 5%),repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 3px,transparent 3px 22px),linear-gradient(180deg,#9a6a42,#5a3a22);border-color:#d8582a}\
@@ -7565,6 +7720,13 @@ function skinCss(){
     '.pt-ov .pp-daily .g{' + gold + ';border-radius:14px}',
     '@media (min-width:900px){.pt-ov .pp-wv .pp-thud{top:136px}.pt-ov .pp-tlist{top:172px}.pt-ov .pp-cx,.pt-ov .pt-x{width:52px;height:52px}.pt-ov .pp-bagb{width:72px;min-height:72px;font-size:12px;right:28px}.pt-ov .pp-bagb.pp-closb{right:28px}' +
       '.pt-ov .pt-bar .pt-bt{min-width:66px;min-height:62px}.pt-ov .pp-rb[data-skip]{font-size:18px}}',
+    // THE WINTER DRESS (wxHub): the snow's canvas and the top string sit over the map and under every control
+    '.pt-ov .pp-wxc{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}',
+    '.pt-ov .pp-wxf{position:absolute;z-index:1;pointer-events:none;line-height:0}.pt-ov .pp-wxf svg{display:block}',
+    '.pt-ov .pp-wxr{position:absolute;left:0;top:0;pointer-events:none}.pt-ov .pp-wxr path{fill:none;stroke-linecap:round}.pt-ov .pp-wxr .w{stroke:#16201a;stroke-width:1.3}',
+    '.pt-ov .pp-wxr .b{stroke-width:6.5;stroke-dasharray:0 65}.pt-ov .pp-wxr .g{stroke-width:12;stroke-dasharray:0 65;opacity:.26}',
+    '.pt-ov .pp-wxb{animation:ppWxTw 2.5s steps(1,end) infinite}@keyframes ppWxTw{0%{opacity:1}80%{opacity:.38}}',
+    '@media (prefers-reduced-motion:reduce){.pt-ov .pp-wxb{animation:none}}',
     '@media (prefers-reduced-motion:reduce){.pt-ov .pt-bt,.pt-ov .pt-go,.pt-ov .pp-bagb{transition:none}}'
   ].join('\n'); }
 
@@ -7657,8 +7819,8 @@ var PAY = {
     sigReward:['Clubhouse Visor', 'Hall Monitor Cap', 'Lollipop Putter', 'Neon Putter', 'Tricorn Hat', 'Jade Idol Putter', 'Miner’s Lamp Cap', 'Lava Ball', 'Cloud Ball', 'Dino Egg Ball', 'Mammoth Tusk Putter', 'Astronaut Helmet', 'Red Planet Ball', 'Saturn Ball', 'Prism Ball', 'Jelly Ball', 'Emerald Spectacles', 'Fleece Ball', 'Bronze Helm', 'Asphodel Crown', 'Winged Cap', 'Hatter’s Top Hat', 'White Knight’s Helm', 'Giant’s Thimble Cap', 'Huck’s Straw Hat', 'Highland Tam', 'Glacier Glasses', 'Caulk Boots', 'Ringmaster’s Topper', 'Baker Street Deerstalker', 'Bell-Ringer’s Hood', 'Goatskin Cap'],
     worldReward:['Clubhouse Cleats', 'Gold Star Ball', 'Sprinkle Ball', 'Pixel Shades', 'Pirate Eyepatch', 'Explorer Hat', 'Gold Nugget Ball', 'Lava Rock Cleats', 'Aviator Goggles', 'Dino Claw Cleats', 'Snow Goggles', 'Space Suit', 'Mars Boots', 'Titan Goggles', 'Crystal Specs', 'Wobble Boots', 'Silver Shoes', 'Shepherd Sandals', 'Winged Sandals', 'Pomegranate Ball', 'Ambrosia Ball', 'Cheshire Ball', 'Humpty Ball', 'Magic Bean Ball', 'Riverboat Ball', 'Deep Loch Ball', 'Yeti Print Ball', 'Tree Ring Ball', 'Big Top Ball', 'Gaslight Ball', 'Bourdon Ball', 'Piece of Eight Ball'] },
   members:{ hole:300, sig:1200, ace:60, world:2500, exclusive:true,
-    sigReward:['Hallows Crown (Members only)', 'Harvest Moon Putter (Members only)', 'Full Moon Ball (Members only)'],
-    worldReward:['Phantom Mask (Members only)', 'Golden Leaf Ball (Members only)', 'Invisible Man’s Goggles (Members only)'], finish:'Members Champion Jacket (Members only)',
+    sigReward:['Hallows Crown (Members only)', 'Harvest Moon Putter (Members only)', 'Full Moon Ball (Members only)', 'Nutcracker Ball (Members only)'],
+    worldReward:['Phantom Mask (Members only)', 'Golden Leaf Ball (Members only)', 'Invisible Man’s Goggles (Members only)', 'Clockmaker’s Loupe (Members only)'], finish:'Members Champion Jacket (Members only)',
     /* THE CHAMPION'S JACKET STAYS WHERE IT WAS WON: it was the Members Tour's finish when the tour ended at Harvest Moon, so it is
        still paid for clearing Harvest Moon (finishW, the world it is paid in) now that Monster Castle comes after it. A player
        who had cleared Harvest Moon keeps it, and nobody has a world more to play for it. */
@@ -7703,7 +7865,7 @@ var REWARD_ITEM = {
   'Pirate Eyepatch':'ew:ppeyepatch', 'Explorer Hat':'hw:ppexplorer', 'Gold Nugget Ball':'bl:ppnugget', 'Lava Rock Cleats':'ct:pplavarock',
   'Aviator Goggles':'ew:ppaviatorgoggles', 'Dino Claw Cleats':'ct:ppdinoclaw', 'Snow Goggles':'ew:ppsnowgoggles',
   'Hallows Crown':'hw:pphallowscrown', 'Harvest Moon Putter':'pu:ppharvest', 'Phantom Mask':'ew:ppphantommask', 'Golden Leaf Ball':'bl:ppgoldleaf',
-  'Full Moon Ball':'bl:ppfullmoon', 'Invisible Man’s Goggles':'ew:ppinvisible',
+  'Full Moon Ball':'bl:ppfullmoon', 'Invisible Man’s Goggles':'ew:ppinvisible', 'Nutcracker Ball':'bl:ppnutcracker', 'Clockmaker’s Loupe':'ew:pploupe',
   'Members Champion Jacket':'tp:ppchampjacket', 'Hallows Lantern Ball':'bl:pphallowslantern', 'Diamond Putter':'pu:ppdiamond' };
 var REWARD_OLD = { 'Clubhouse Polo':'Clubhouse Cleats', 'Sprinkle Trail':'Sprinkle Ball', 'High Score Celebration':'Pixel Shades',
   'Treasure Trail':'Pirate Eyepatch', 'Eruption Celebration':'Lava Rock Cleats', 'Rainbow Trail':'Aviator Goggles', 'Footprint Trail':'Dino Claw Cleats',
@@ -8084,7 +8246,10 @@ function home(tid){ var t = window.RTT_PUTT_MAPFIRST ? null : tid && worldOk(tid
   var TR = tourOf(t), tp = pload().tours[TR.id], n = Math.min(TR.levels.length, frontier(tp, TR));
   S.tour = t; var r = openTrail(t, n - 1); if (S.trailTo) S.trailTo.home = true; return r; }
 function showHub(tid){
-  stopTrail(); cancelAnimationFrame(S.raf); S.screen = 'menu'; S.tourFrom = null;   // a walk from the Daily card left for the map is no longer from it S.play = null; clearInterval(S.tick);
+  // the last hub's one second tick is stopped here. It sat at the end of the comment below, so a change of tab left the old
+  // tick running, and at Eastern midnight every tick left over redrew the hub once a second for as long as it stayed open.
+  clearInterval(S.tick);
+  stopTrail(); cancelAnimationFrame(S.raf); S.screen = 'menu'; S.tourFrom = null;   // a walk from the Daily card left for the map is no longer from it
   if (!cloudUid()) spareFill();   // this device's lives: a spare kept from before fills any gap (signed in, livesSync does it)
   var st = pload(), dk = today(), dh = dailyHole(dk), dT = THEMES[dh.theme], drec = st.daily[dk];
   // which tour the map shows: the one asked for, else the one last looked at; the Members Tour only when it is open
@@ -8123,6 +8288,7 @@ function showHub(tid){
     if (dc) dc.textContent = hms(msToNextDay());
     var h = S.ov.querySelector('[data-hearts]'); if (h) h.innerHTML = hearts(s2); };
   tick(); S.tick = setInterval(function(){ if (!S || S.screen !== 'menu') return clearInterval(S && S.tick); tick(); }, 1000);
+  wxHub();   // the winter dress, in its season only
 }
 /* THE BAG: what the trails have given you. The Putt Putt putters (built from their parts, one equipped),
    the spare lives banked, each world's trinkets and its golden balls. Nothing here is for sale. */
@@ -8169,7 +8335,7 @@ function membersSheet(o){
   o = o || {}; var TR = TOURS.members, Pm = PAY.members, nw = TR.worlds.length, tot = (TR.levels.length - nw) * Pm.hole + nw * (Pm.sig + Pm.world) + TR.per * Pm.treat.each + Pm.treat.all;
   var n = o.n || 1, at = o.n ? 'Hole ' + n + ' · ' + levelName(n, 'members') : nw + ' worlds';
   var sh = el('<div class="pp-sheet pp-memsh"><div class="pp-card"><div class="k">★ MEMBERS TOUR · ' + esc(at.toUpperCase()) + '</div><div class="t">This hole is for Tour Pass members</div>\
-    <div class="m">' + TR.levels.length + ' holes you won’t find anywhere else: a crypt door on a switch, a haunted mill, a castle drawbridge. Look around all you like. Playing them takes the pass.</div>\
+    <div class="m">' + TR.levels.length + ' holes you won’t find anywhere else: a crypt door on a switch, a haunted mill, a castle drawbridge, a frozen pond. Look around all you like. Playing them takes the pass.</div>\
     <div class="pp-memrw"><b>' + tot.toLocaleString() + ' coins</b> to win, a <b>trick or treat bonus</b> on every Hallows hole you beat under par, and rewards only members can earn:<br>' + Pm.sigReward.concat(Pm.worldReward, [Pm.treat.reward]).map(function(r){ return esc(r.replace(' (Members only)', '')); }).join(' · ') + ' · ' + esc(Pm.finish.replace(' (Members only)', '')) + '</div>\
     <button class="pt-go pp-wide pass" data-pass>Get Tour Pass<small>Opens the Members Tour and doubles your lives: ' + LIVES_PASS + '</small></button>\
     <div class="m pp-memfree">No pass? The Putt Putt Tour is free to play: ' + TOURS.main.levels.length + ' holes across ' + TOURS.main.worlds.length + ' worlds.</div>\
@@ -8211,7 +8377,7 @@ function drawMap(st, TR){
      the same picture larger rather than a phone's picture in a dark frame. */
   var k = Math.max(1, (box.clientWidth || 390) / (W + 380)); S.mapK = k; S.mapPos = pos; S.mapWS = WS;
   box.innerHTML = '<div class="pp-sizer" style="height:' + Math.ceil(H * k) + 'px"><div class="pp-world" style="height:' + H + 'px;width:' + W + 'px;transform:translateX(-50%) scale(' + k + ')">' + bands +
-    '<svg class="pp-path" width="' + W + '" height="' + H + '"><path d="' + d + '"/></svg>' + badges + clouds +
+    '<svg class="pp-path" width="' + W + '" height="' + H + '"><path d="' + d + '"/></svg>' + (winterDress() ? wxRoute(pos, hid, WS, K, W, H) : '') + badges + clouds +
     '<div class="pp-me" style="left:' + (cp[0] > W / 2 + 50 ? cp[0] - 76 : cp[0] + 34) + 'px;top:' + (cp[1] + 22) + 'px">' + golferFig('pp-meimg') + '</div></div></div>';
   // the golfer on the map walks: tap him and the joystick comes up, heading for the hole in front of him
   var meEl = box.querySelector('.pp-me'); if (meEl && trailOk() && tp.lv <= N){ meEl.classList.add('tap'); meEl.setAttribute('role', 'button'); meEl.setAttribute('aria-label', 'Walk to hole ' + tp.lv);
@@ -8337,18 +8503,20 @@ function pastSheet(dk){
 var MAPART = {};
 function mapArt(box, pos, TR){
   var ML = window.RTT_PUTT_MAPLAND; if (!ML) return;
-  var w = 0, PADX = 200, WS = TR.worlds;
+  var w = 0, PADX = 200, WS = TR.worlds, snow = winterDress();
   (function next(){
     if (!S || S.screen !== 'menu' || w >= WS.length || !box.isConnected) return;
     var band = box.querySelector('.pp-band[data-w="' + w + '"]');
     if (band && !band.classList.contains('cloud')){
       var top = parseFloat(band.style.top), bh = band.offsetHeight, bw = band.offsetWidth, cw = Math.ceil(bw / 2), ch = Math.ceil(bh / 2), key = TR.id + w + ':' + cw + 'x' + ch;
+      var pts = pos.map(function(p){ return [(p[0] + PADX) / 2, (p[1] - top) / 2]; });
       if (MAPART[key] === undefined){
-        var pts = pos.map(function(p){ return [(p[0] + PADX) / 2, (p[1] - top) / 2]; });
         var view = Math.min((box.clientWidth || 390) / (S.mapK || 1), bw), vx0 = Math.round((bw - view) / 4) + 6, vx1 = Math.round((bw + view) / 4) - 6;
         try{ MAPART[key] = ML.make(WS[w].theme, cw, ch, pts, { seed:11 + w * 17 + (TR.members ? 5 : 0), vx0:vx0, vx1:vx1 }); }catch(e){ MAPART[key] = null; }
       }
       var src = MAPART[key];
+      // in the winter dress snow lies on the land, on a copy: the picture mapland drew is kept as it was
+      if (src && snow && !WX_BARE[WS[w].theme]){ var sk = key + ':wx'; if (MAPART[sk] === undefined){ try{ MAPART[sk] = wxSnowLand(src, pts, 11 + w * 17); }catch(e){ MAPART[sk] = null; } } src = MAPART[sk] || src; }
       if (src){ var cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0);
         cv.className = 'pp-land'; cv.style.width = src.width * 2 + 'px'; cv.style.height = src.height * 2 + 'px'; band.style.background = 'none'; band.appendChild(cv); }
     }
@@ -8356,6 +8524,151 @@ function mapArt(box, pos, TR){
   })();
 }
 function toastHub(msg){ var t = S.ov.querySelector('.pp-toast'); if (!t){ t = el('<div class="pp-toast"></div>'); S.ov.appendChild(t); } t.textContent = msg; t.classList.add('on'); clearTimeout(S.tt); S.tt = setTimeout(function(){ t.classList.remove('on'); }, 1800); }
+
+/* ------------------------------------------------------------------------------ the winter dress */
+/* THE MENUS WEAR WINTER FOR ALL OF TOUR PASS SEASON 3 (the owner, 2026-11-29: "the Christmas lights and snow
+   falling can be there for the whole season"). One look from Dec 4 2026 to Feb 1 2027, Eastern dates: snow
+   falls over the hub, snow lies on the map's land, a string of lights hangs along the top, lights are strung
+   from hole to hole, and a sheet over the hub wears a row of them on its top edge. Outside those days none of
+   this runs and the hub is drawn exactly as before.
+
+   The window is the season's own sixty days. This file cannot read the page's PASS_SEASONS, so the two days
+   are written here and check-putt holds them to the page's passSeason(), in node off the page's source and
+   in a browser with the clock moved. It asks for no theme id: the pass may change its look mid season.
+
+   IT IS A DRESS ON THE MENUS ONLY. It never runs on a trail, in a gym or on a hole (its canvas lives in the
+   hub and leaves with it). It never covers a button, a price, the hearts or a level tile: the snow and the
+   top string are one canvas under every control (z-index 1; the header, the cards and the tabs are 2 and up),
+   that canvas is wiped clear over every tile, page and sign on the map each frame, the route's lights are
+   under the tiles, and a sheet's lights stand above its top edge, outside it. The Frosty Hollow is already
+   winter: its land and its route are left alone and the snow stops over it. Snow does not fall when the
+   player asks for less motion, and the lights hold still. QA: ?pdress=winter, ?pdress=none. */
+var WINTER_DRESS = { from:'2026-12-04', to:'2027-02-01' };
+var WX_OWN = { frost:1 };                                   // a world that is its own winter: never dressed
+var WX_BARE = { frost:1, iceage:1, himalayas:1, moon:1, mars:1, saturn:1, crystara:1, jellara:1, underworld:1, volcano:1, neon:1 };   // no snow lies here: already white, or no sky to fall from
+var WX_COL = ['#ff4d5a', '#ffd24d', '#4dd27a', '#5fb0f0', '#ff9a3a'];   // the Tour Pass's own string (tpLightsSVG)
+function winterDress(dk){
+  try{ var f = !dk && typeof location !== 'undefined' && /[?&]pdress=([a-z]+)/.exec(location.search || ''); if (f) return f[1] === 'winter'; }catch(e){}
+  dk = dk || today(); return dk >= WINTER_DRESS.from && dk <= WINTER_DRESS.to; }
+function wxStill(){ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } }
+/* The top string: a wire sagging between hooks along the top of the hub, a cap and a bulb every few pixels, in the Tour
+   Pass's five colours. It is drawn on the snow's canvas, not in the page, so a level that scrolls up under the header is
+   wiped clear of it like everything else. One colour in five is dim at a time, in steps, as a real string blinks. On a
+   phone the header's chips fill the top, so the string hangs just under them, above the Daily card. */
+function wxString(ctx, w, y0, big, t, still){
+  var n = Math.max(2, Math.round(w / (big ? 180 : 66))), span = w / n, D = big ? 30 : 6, top = y0 + (big ? 2 : 40), bw = big ? 3.6 : 2.4, bh = big ? 5 : 3.3, gap = big ? 20 : 13.2, x, i = 0;
+  var sag = function(q){ var k = (q % span) / span; return top + D * 4 * k * (1 - k); };
+  ctx.globalAlpha = 1; ctx.strokeStyle = '#16201a'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(0, top);
+  for (x = 3; x <= w + 3; x += 3) ctx.lineTo(x, sag(x)); ctx.stroke();
+  for (x = gap / 2; x < w; x += gap, i++){ var y = sag(x), j = i % 5, dim = !still && ((t / 1000 + j * 0.5) % 2.5) >= 2, cy = y + 3 + bh;
+    ctx.fillStyle = WX_COL[j];
+    if (!dim){ ctx.globalAlpha = 0.26; ctx.beginPath(); ctx.ellipse(x, cy, bw * 2.3, bh * 1.9, 0, 0, 6.2832); ctx.fill(); }
+    ctx.globalAlpha = dim ? 0.45 : 1; ctx.beginPath(); ctx.ellipse(x, cy, bw, bh, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#3a3f48'; ctx.globalAlpha = 1; ctx.fillRect(x - 1.5, y + 0.4, 3, 2.8);
+    if (!dim){ ctx.fillStyle = '#fff'; ctx.globalAlpha = 0.7; ctx.beginPath(); ctx.ellipse(x - bw * 0.3, y + 2.6 + bh * 0.6, bw * 0.3, bh * 0.34, 0, 0, 6.2832); ctx.fill(); } }
+  ctx.globalAlpha = 1; }
+// the same lights along a roofline: the wire lies on the edge below and the bulbs stand up from it, leaning one way and the other
+function wxRoof(w){
+  var H = 15, gap = 17, n = Math.max(1, Math.floor(w / gap)), off = (w - (n - 1) * gap) / 2, g = ['', '', '', '', ''];
+  for (var i = 0; i < n; i++){ var x = off + i * gap, c = WX_COL[i % 5], a = i % 2 ? 11 : -11;
+    g[i % 5] += '<g transform="rotate(' + a + ' ' + x.toFixed(1) + ' ' + (H - 1) + ')"><ellipse cx="' + x.toFixed(1) + '" cy="' + (H - 8) + '" rx="6.4" ry="7" fill="' + c + '" opacity=".24"/>' +
+      '<rect x="' + (x - 1.6).toFixed(1) + '" y="' + (H - 4.4) + '" width="3.2" height="3" fill="#3a3f48"/><ellipse cx="' + x.toFixed(1) + '" cy="' + (H - 8) + '" rx="2.9" ry="4" fill="' + c + '"/>' +
+      '<ellipse cx="' + (x - 0.9).toFixed(1) + '" cy="' + (H - 9.4) + '" rx=".9" ry="1.4" fill="#fff" opacity=".7"/></g>'; }
+  return '<svg width="' + w + '" height="' + H + '" viewBox="0 0 ' + w + ' ' + H + '" aria-hidden="true"><path d="M0 ' + (H - 1) + 'H' + w + '" stroke="#16201a" stroke-width="1.4"/>' +
+    g.map(function(s, j){ return '<g class="pp-wxb" style="animation-delay:' + (-j * 0.5) + 's">' + s + '</g>'; }).join('') + '</svg>'; }
+/* THE ROUTE'S LIGHTS: one string from hole to hole, sagging between them, drawn under the tiles. A bulb is a
+   round dash on the string's own path, so the whole tour is a handful of paths however many holes it has.
+   Worlds under cloud are not lit (nothing of them shows), and the string stops at the Frosty Hollow's gate. */
+function wxRoute(pos, hid, WS, K, W, H){
+  var d = '', pen = false;
+  for (var i = 0; i < pos.length; i++){ var w = Math.min(WS.length - 1, Math.floor(i / K)), lit = !hid[w] && !WX_OWN[WS[w].theme];
+    if (!lit){ pen = false; continue; }
+    if (!pen) d += 'M' + pos[i][0].toFixed(1) + ' ' + pos[i][1].toFixed(1);
+    else { var a = pos[i - 1], b = pos[i]; d += 'Q' + ((a[0] + b[0]) / 2).toFixed(1) + ' ' + ((a[1] + b[1]) / 2 + 20).toFixed(1) + ' ' + b[0].toFixed(1) + ' ' + b[1].toFixed(1); }
+    pen = true; }
+  if (!d) return '';
+  return '<svg class="pp-wxr" width="' + W + '" height="' + H + '" aria-hidden="true"><path class="w" d="' + d + '"/>' +
+    WX_COL.map(function(c, j){ return '<g class="pp-wxb" style="animation-delay:' + (-j * 0.5) + 's"><path class="g" d="' + d + '" stroke="' + c + '" stroke-dashoffset="' + (-j * 13) + '"/><path class="b" d="' + d + '" stroke="' + c + '" stroke-dashoffset="' + (-j * 13) + '"/></g>'; }).join('') + '</svg>'; }
+/* SNOW ON THE MAP'S LAND. The land comes from mapland.js as one pixel picture, and the snow is laid on a copy
+   of it, cell by cell, so it is still pixel art on the same grid: it lies in drifts (a slow noise), it takes
+   the lighter cells first (open ground and the tops of trees and roofs, never the shade under them), its edge
+   is dithered, and the trail through the holes is left swept. Water, lava and anything lit keep their colour.
+   mapland.js is not touched and draws what it always drew. */
+function wxNoise(x, y, s){ var xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  var a = hash3(xi, yi, s), b = hash3(xi + 1, yi, s), c = hash3(xi, yi + 1, s), e = hash3(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + e) * u * v; }
+var WX_BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function wxSnowLand(src, pts, seed){
+  var w = src.width, h = src.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  var ctx = cv.getContext('2d'); ctx.drawImage(src, 0, 0);
+  var im = ctx.getImageData(0, 0, w, h), D = im.data, i, x, y, o;
+  // the middle brightness of this land: snow takes the cells lighter than it, so a dark world is dusted like a light one
+  var hist = new Uint32Array(256), n = 0; for (o = 0; o < D.length; o += 16){ hist[(D[o] * 77 + D[o + 1] * 150 + D[o + 2] * 29) >> 8]++; n++; }
+  var med = 0, acc = 0; while (med < 255 && acc + hist[med] < n * 0.5){ acc += hist[med]; med++; }
+  // the trail, swept: every cell within reach of the route through the holes
+  var keep = new Uint8Array(w * h), R = 10;
+  for (i = 0; i + 1 < pts.length; i++){ var a = pts[i], b = pts[i + 1]; if (Math.max(a[1], b[1]) < -R || Math.min(a[1], b[1]) > h + R) continue;
+    var len = Math.hypot(b[0] - a[0], b[1] - a[1]), st = Math.max(1, Math.ceil(len / 3));
+    for (var s = 0; s <= st; s++){ var cx = a[0] + (b[0] - a[0]) * s / st, cy = a[1] + (b[1] - a[1]) * s / st;
+      for (y = Math.max(0, Math.floor(cy - R)); y <= Math.min(h - 1, cy + R); y++) for (x = Math.max(0, Math.floor(cx - R)); x <= Math.min(w - 1, cx + R); x++)
+        if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= R * R) keep[y * w + x] = 1; } }
+  // the brightness of each cell and of the few cells round it: the second says what a cell is part of (open ground, or
+  // the dark of a tree), so the ground's own speckle does not speckle the snow
+  var L = new Uint8Array(w * h), B = new Uint8Array(w * h), I = new Float64Array((w + 1) * (h + 1)), q = 2;
+  for (y = 0; y < h; y++) for (x = 0; x < w; x++){ o = (y * w + x) * 4; L[y * w + x] = (D[o] * 77 + D[o + 1] * 150 + D[o + 2] * 29) >> 8; I[(y + 1) * (w + 1) + x + 1] = L[y * w + x] + I[y * (w + 1) + x + 1] + I[(y + 1) * (w + 1) + x] - I[y * (w + 1) + x]; }
+  for (y = 0; y < h; y++) for (x = 0; x < w; x++){ var x0 = Math.max(0, x - q), x1 = Math.min(w, x + q + 1), y0 = Math.max(0, y - q), y1 = Math.min(h, y + q + 1);
+    B[y * w + x] = (I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0)); }
+  for (y = 0; y < h; y++) for (x = 0; x < w; x++){ i = y * w + x; o = i * 4; if (keep[i]) continue;
+    var r = D[o], g = D[o + 1], bl = D[o + 2], mx = Math.max(r, g, bl), mn = Math.min(r, g, bl), sat = mx ? (mx - mn) / mx : 0;
+    if (!(g >= r && g > bl) && sat > 0.5) continue;                      // water, lava, paint and lamps keep their colour; grass and leaves take snow
+    var drift = wxNoise(x / 34, y / 34, seed) * 0.7 + wxNoise(x / 10, y / 10, seed + 5) * 0.3, cover;
+    if (B[i] < med - 20){                                                // the dark of a tree or a roof: snow sits on its top edge only
+      if (y < 3 || B[i - 3 * w] < med - 20 || L[i] < med - 70) continue; cover = 0.9; }
+    else { if (L[i] < med - 40) continue;                                // an outline or a trunk on open ground stays drawn
+      cover = Math.max(0, Math.min(1, (drift - 0.43) * 7)) * Math.max(0, Math.min(1, (B[i] - med + 20) / 12)); }
+    if (cover <= (WX_BAY[(y & 3) * 4 + (x & 3)] + 0.5) / 16) continue;
+    var sh = wxNoise(x / 5, y / 5, seed + 11) > 0.6 ? 0 : 1, k = 0.86;   // two tones of snow, and a little of what is under it
+    D[o] = r + ((sh ? 250 : 220) - r) * k; D[o + 1] = g + ((sh ? 252 : 232) - g) * k; D[o + 2] = bl + ((sh ? 255 : 246) - bl) * k; }
+  ctx.putImageData(im, 0, 0); return cv; }
+/* THE HUB'S OWN PIECES: one canvas over the map and under every control, carrying the falling snow and the top string,
+   and the lights on a sheet's edge. Started by showHub and stopped by the hub going (the canvas leaves the page with
+   it, and the loop stops on the next frame). Asked for less motion, the same canvas carries the string alone, held still. */
+function wxHub(){
+  var hub = S && S.ov.querySelector('.pp-hub'); if (!hub || !winterDress()) return;
+  hub.classList.add('pp-wx');
+  var ov = S.ov, still = wxStill(), map = hub.querySelector('[data-map]');
+  var cv = document.createElement('canvas'); cv.className = 'pp-wxc'; cv.setAttribute('aria-hidden', 'true'); hub.insertBefore(cv, hub.firstChild.nextSibling);
+  var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = 1, flakes = [], last = 0, fade = 1, kids = null, kidsOf = null, safe = 0, tick = 0;
+  function flake(any){ var r = Math.random(), near = r > 0.72; return { x:Math.random() * (W + 80) - 40, y:any ? Math.random() * H : -8, s:near ? (W >= 900 ? 4 : 3) : r > 0.3 ? 2 : 1.5, v:near ? 34 + Math.random() * 16 : 15 + Math.random() * 14, p:Math.random() * 6.28, a:near ? 0.95 : 0.55 + Math.random() * 0.3 }; }
+  // a sheet over the hub wears a row of lights standing on its top edge, outside it; a full screen sheet has no edge to stand on
+  function roof(){
+    var sh = ov.querySelector('.pp-sheet'), card = sh && !sh.classList.contains('pp-oolf') ? sh.querySelector(':scope > .pp-card') : null; if (!card) return;
+    var cr = card.getBoundingClientRect(), sr = sh.getBoundingClientRect(), rw = Math.round(cr.width - 44), f = sh.querySelector(':scope > .pp-wxf');
+    if (cr.top - sr.top < 22 || rw < 60){ if (f) f.remove(); return; }
+    if (!f){ f = el('<div class="pp-wxf" aria-hidden="true"></div>'); sh.appendChild(f); }
+    var key = rw + ':' + Math.round(cr.left - sr.left) + ':' + Math.round(cr.top - sr.top);
+    if (f.getAttribute('data-k') !== key){ f.setAttribute('data-k', key); f.style.left = Math.round(cr.left - sr.left + 22) + 'px'; f.style.top = Math.round(cr.top - sr.top - 15) + 'px'; f.innerHTML = wxRoof(rw); } }
+  function draw(t){
+    var w = hub.clientWidth, h = hub.clientHeight; if (w !== W || h !== H){ W = w; H = h; dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      var hd = hub.querySelector('.pp-hdr'); safe = hd ? Math.max(0, (parseFloat(getComputedStyle(hd).paddingTop) || 0) - (W >= 900 ? 18 : 10)) : 0;   // the notch, as the header allows for it
+      flakes = []; if (!still){ var want = Math.min(130, Math.round(W * H / 8200)); for (var i = 0; i < want; i++) flakes.push(flake(true)); } }
+    var dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016); last = t;
+    // the Frosty Hollow has its own winter: over it the snow stops
+    var own = !!WX_OWN[hub.getAttribute('data-wt')]; fade += ((own ? 0 : 1) - fade) * Math.min(1, dt * 4);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#fff';
+    for (var j = 0; j < flakes.length; j++){ var f = flakes[j]; f.y += f.v * dt; f.x += Math.sin(t / 1400 + f.p) * 9 * dt + 4 * dt;
+      if (f.y > H + 6 || f.x > W + 44){ flakes[j] = f = flake(false); }
+      if (fade < 0.02) continue;
+      ctx.globalAlpha = f.a * fade; ctx.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s); }
+    wxString(ctx, W, safe, W >= 900, t, still);
+    // nothing of it lies over a level, a page, a sign or the golfer: each is wiped clear every frame (a bank of cloud is
+    // scenery, the size of a world, and snow falls in front of it as it does in front of the land)
+    var world = map && map.querySelector('.pp-world'); if (world !== kidsOf || !(++tick % 60)){ kidsOf = world; kids = world ? world.querySelectorAll(':scope > :not(.pp-band):not(.pp-cloudo):not(svg)') : []; }
+    var hr = hub.getBoundingClientRect();
+    for (var q = 0; q < kids.length; q++){ var b = kids[q].getBoundingClientRect(); if (b.bottom < hr.top - 30 || b.top > hr.bottom + 30 || !b.width) continue;
+      ctx.clearRect(Math.floor(b.left - hr.left) - 2, Math.floor(b.top - hr.top) - 14, Math.ceil(b.width) + 4, Math.ceil(b.height) + 36); } }   // and the star over a signature hole, and the stars under a beaten one
+  (function frame(t){ if (!S || S.screen !== 'menu' || !hub.isConnected) return; roof(); draw(t || 0); requestAnimationFrame(frame); })(performance.now());
+}
 
 /* ------------------------------------------------------------------- the walk to the next hole */
 /* THE TOUR IS ONE PLACE. Winning a hole and pressing Next does not cut to the next hole: the map comes
@@ -8532,7 +8845,7 @@ function spaceTrip(theme, label, name, host, cb){
     if (t > DUR) return finish(); requestAnimationFrame(frame); }
   requestAnimationFrame(frame);
 }
-var DOOR_NAMES = { temple:'Temple Door', pirate:'Hull Door', canyon:'Mine Gate', volcano:'Basalt Gate', dino:'Bone Gate', sky:'Cloud Gate', neon:'Arcade Shutter', school:'School Doors', iceage:'Glacier Gate', moon:'Airlock', mars:'Hab Door', saturn:'Station Hatch', crystara:'Crystal Gate', jellara:'Jelly Gate', oz:'Emerald Gate', cyclops:'Cave Stone', medusa:'Temple Gate', underworld:'Gate of Hades', olympus:'Gate of the Hours', wonderland:'The Little Door', lookingglass:'The Looking-Glass', beanstalk:'The Giant’s Door', mississippi:'The Fence Gate', lochness:'The Keep Gate', himalayas:'The Snow Gate', pacific:'The Ranger Gate', bigtop:'The Ring Curtain', london:'The Door of 221B', notredame:'The Red Door', treasure:'The Stockade Gate', candy:'Factory Gate', haunted:'Crypt Gate', harvest:'Barn Doors', monster:'The Castle Gate', clubhouse:'Clubhouse Door' };
+var DOOR_NAMES = { temple:'Temple Door', pirate:'Hull Door', canyon:'Mine Gate', volcano:'Basalt Gate', dino:'Bone Gate', sky:'Cloud Gate', neon:'Arcade Shutter', school:'School Doors', iceage:'Glacier Gate', moon:'Airlock', mars:'Hab Door', saturn:'Station Hatch', crystara:'Crystal Gate', jellara:'Jelly Gate', oz:'Emerald Gate', cyclops:'Cave Stone', medusa:'Temple Gate', underworld:'Gate of Hades', olympus:'Gate of the Hours', wonderland:'The Little Door', lookingglass:'The Looking-Glass', beanstalk:'The Giant’s Door', mississippi:'The Fence Gate', lochness:'The Keep Gate', himalayas:'The Snow Gate', pacific:'The Ranger Gate', bigtop:'The Ring Curtain', london:'The Door of 221B', notredame:'The Red Door', treasure:'The Stockade Gate', candy:'Factory Gate', haunted:'Crypt Gate', harvest:'Barn Doors', monster:'The Castle Gate', frost:'The Palace Door', clubhouse:'Clubhouse Door' };
 // the 3D golfer's walk up the trail, drawn while the hole before it is played so the first steps never wait
 function warmWalk(TR, n){ try{ var h = S.host; if (h.golferWalkWarm && n < TR.levels.length) h.golferWalkWarm(0, -1); }catch(e){} }
 /* THE WALK IS A PLACE (golf/putt/trail.js). Winning a hole and pressing Next opens the trail to the next
@@ -8975,7 +9288,14 @@ var GREETERS = {
   monster:{ name:'Ichabod Crane', role:'The Schoolmaster', folk:'ichabod', look:{ skin:'light', polo:'black', hat:'black', pants:'black', hair:'brown', hairStyle:'short', cap:true, hatStyle:'tophat', top:'blazer', gender:'male' },
     hi:['Oh! You gave me a fright. Welcome to Monster Castle.', 'I am Ichabod Crane. I teach the castle school. Nobody comes to class.'],
     tip:['Every hole here has one trick of its own. Read it and it is kind to you.', 'The monsters are friendly. Mostly. Say hello as you pass.', 'If you hear hooves, do not wait for me.'],
-    bye:'I will be right behind you. Well. Nearby.' }
+    bye:'I will be right behind you. Well. Nearby.' },
+  /* The Frosty Hollow's host: Godfather Drosselmeyer as Hoffmann wrote him in 1816, the clockmaker and the teller of tales: small and
+     lean, his face all wrinkles, a black patch over his right eye, a white wig of spun glass and a yellow coat (trail.js FOLK3D
+     drosselmeyer). Never a ballet staging's cape and top hat. */
+  frost:{ name:'Drosselmeyer', role:'The Clockmaker', folk:'drosselmeyer', look:{ skin:'light', polo:'gold', hat:'black', pants:'black', hair:'white', hairStyle:'short', cap:false, top:'blazer', gender:'male' },
+    hi:['Ah, a visitor! Welcome to the Frosty Hollow.', 'I am Drosselmeyer. I mend clocks. And I tell winter tales.'],
+    tip:['Every hole here has one winter trick. Look for it first.', 'Ice runs a long way. Snow holds a ball. Read which is which.', 'The folk of the old tales live here. Say hello as you pass.'],
+    bye:'Off you go. Mind the ice.' }
 };
 // the pages a greeter says on the first trail of world w: who they are, how the world plays, what it pays, the hole ahead
 function greetSpec(tid, w, to){
@@ -9006,7 +9326,35 @@ var FOLK_MONSTER = {
   6:{ id:'werewolf', say:['Awoo! Sorry. I am the Werewolf. The full moon does that.', 'The hollow in my court pulls a slow ball down. Go round it, or go firm.'] },
   7:{ id:'golem', say:['I am the Golem. I keep this castle safe.', 'My clay holds a ball where it stops. Keep to the swept lane.'] },
   8:{ id:'horseman', say:['The Headless Horseman tips his pumpkin to you.', 'He points at the bridge. It has a rail on each side.'] } };
-var FOLK = { monster:FOLK_MONSTER, oz:{
+/* THE FOLK OF FROST HOLLOW (the Members Tour), as for Monster Castle: the people of the old winter tales, each in place of a walk's
+   local on the walk to the hole that is theirs (trail.js FOLK3D, each drawn from its book and never a film or a later staging).
+   From Andersen's The Snow Queen (1844): Kai, Gerda, the Robber Girl and the Snow Queen, who waits on the walk to her own palace.
+   From Hoffmann's Nutcracker and Mouse King (1816): Marie, the Mouse King and the Nutcracker. And Jack Frost of the folklore.
+   Drosselmeyer greets on the first walk. No holiday folk here: those are the Daily's. A nudge, never the line to play. */
+var FOLK_FROST = {
+  2:{ id:'kai', say:['I am Kai. I tied my sled to a big white sleigh once.', 'The sleigh road pulls you right. Aim left of where you want to go.'] },
+  3:{ id:'gerda', say:['I am Gerda. I am looking for my friend Kai.', 'The boat waits at the bank. Roll on softly. Let it carry you.'] },
+  4:{ id:'robbergirl', say:['I am the Robber Girl. This is my wood.', 'My reindeer leaps the stream. Hit the leap firmly. Short is wet.'] },
+  5:{ id:'marie', say:['I am Marie. The Nutcracker is my friend.', 'His jaws open and shut. Wait for them to open.'] },
+  6:{ id:'mouseking', say:['Squeak! I am the Mouse King. All seven of me.', 'The long hand is quick. The short hand is slow. Watch both.'] },
+  7:{ id:'nutcracker', say:['I am the Nutcracker. Welcome to my wood.', 'The grove stands in the way. Bank off a board and go round.'] },
+  8:{ id:'jackfrost', say:['Brr! I am Jack Frost. I painted all this frost.', 'I froze my hill hard. Firm goes over. Soft rolls off.'] },
+  9:{ id:'snowqueen', say:['I am the Snow Queen. My palace is ahead.', 'Roll over the ice word and my door opens. Not for long.'] } };
+/* THE HOLIDAY FOLK LIVE IN THE FROSTY HOLLOW TOO (the owner, 2026-11-26: "put them in frost hollow"). All eight, all year, as its
+   visitors: one or two beside a walk as well as the walk's own folk, never more, and none on the walk to the first hole (the
+   greeter's) or to the palace (the Snow Queen's). Santa and Mrs. Claus walk together by Marie, who has the Nutcracker from
+   Christmas Eve, and Krampus is on the next walk along, near Santa as always. Each says hello as you walk up, a winter line of
+   their own, and a tap gives their next line (trail.js, 'visit'). They are still the Daily's too, by its calendar
+   (holidayFolk), exactly as before. Nothing here is earned, sold or unlocked, and nothing opens by itself. */
+function holidayVisit(id, winter){ return { id:id, say:[HOLIDAY_FOLK[id].say[0].replace('Merry Christmas.', 'I’m Santa Claus.').replace('Happy New Year! ', 'Hello! ').replace('Happy Easter! ', 'Hi! '), winter] }; }
+var FOLK_VISIT = { frost:{
+  3:[holidayVisit('mothernature', 'Winter is resting time. Spring is asleep under the snow.')],
+  4:[holidayVisit('easterbunny', 'My ears are cold. I hop. You putt. Gently on the ice.')],
+  5:[holidayVisit('santa', 'The Hollow is my kind of cold. Putt warm.'), holidayVisit('mrsclaus', 'Santa practices here in the snow. Don’t tell the elves.')],
+  6:[holidayVisit('krampus', 'I grumble. I don’t bite. Snow suits me fine.')],
+  7:[holidayVisit('cupid', 'Even the snow needs a little love. My arrows fly true.')],
+  8:[holidayVisit('toothfairy', 'Long winter nights are my busy time.'), holidayVisit('fathertime', 'Winter is long here. There’s always time for one more hole.')] } };
+var FOLK = { monster:FOLK_MONSTER, frost:FOLK_FROST, oz:{
   4:{ id:'dorothy', say:['I am Dorothy, from Kansas. A cyclone brought me here too.', 'The twister on the corner carries you along the top. Look where it sets you down.'] },
   5:{ id:'scarecrow', say:['I am the Scarecrow. My head is stuffed with straw.', 'Even I know to time my pole. And the twister by my field sends you back.'] },
   9:{ id:'lion', say:['I am the Cowardly Lion. That ditch frightens me.', 'I leap it anyway. Hit the ramp hard. Short is in the poppies.'] },
@@ -9261,7 +9609,8 @@ function trailSpec(tid, from, landed){
   // a world with gyms (gyms.js) carries them on its two trails and none of the small puzzles on the rest
   var gd = !cross && tid === 'main' ? gymAt(th, leg) : null;
   var folk = !cross && !landed && (tid === 'main' || tid === 'members') && FOLK[th] ? FOLK[th][leg] || null : null;
-  return { folk:folk, gym:gd ? gd.id : null, pzKind:gymWorld(th) && tid === 'main' ? 'none' : undefined, fine:false, smooth:fineOn({ theme:th }) && !cross, kitAs:kitAs, secret:!landed && tid === 'main' && secretAt(to) ? { i:secretAt(to) } : null, landed:landed, key:tid + ':' + to + (landed ? ':landed' : ''), tid:tid, from:from, to:to, w:w, seed:hstr('trail:' + tid + ':' + to + (landed ? ':landed' : '')), theme:th, theme0:th0, cross:cross, space:cross && tid === 'main' && SPACE_TRIP[th] ? SPACE_TRIP[th] : null, vehicle:tid === 'main' ? SPACE_TRIP[th] || null : null, plaza:(to - 1) % K === 0, gateOpen:opened(TR, tp, to), T:THEMES[th] || THEMES.clubhouse, halfW:portrait ? 36 : 46, loot:landed ? {} : trailLoot(tid, to), holeTo:to <= TR.levels.length && !(cross && tid === 'main' && SPACE_TRIP[th]) ? courseFoot(to, tid) : null, holeFrom:from >= 1 && !landed ? courseFoot(from, tid) : null, greet:from % K === 0 && (tid === 'main' && SPACE_TRIP[th] ? landed : !landed) ? greetSpec(tid, w, to) : null };
+  var visit = !cross && !landed && tid === 'members' && FOLK_VISIT[th] ? FOLK_VISIT[th][leg] || null : null;
+  return { folk:folk, visit:visit, gym:gd ? gd.id : null, pzKind:gymWorld(th) && tid === 'main' ? 'none' : undefined, fine:false, smooth:fineOn({ theme:th }) && !cross, kitAs:kitAs, secret:!landed && tid === 'main' && secretAt(to) ? { i:secretAt(to) } : null, landed:landed, key:tid + ':' + to + (landed ? ':landed' : ''), tid:tid, from:from, to:to, w:w, seed:hstr('trail:' + tid + ':' + to + (landed ? ':landed' : '')), theme:th, theme0:th0, cross:cross, space:cross && tid === 'main' && SPACE_TRIP[th] ? SPACE_TRIP[th] : null, vehicle:tid === 'main' ? SPACE_TRIP[th] || null : null, plaza:(to - 1) % K === 0, gateOpen:opened(TR, tp, to), T:THEMES[th] || THEMES.clubhouse, halfW:portrait ? 36 : 46, loot:landed ? {} : trailLoot(tid, to), holeTo:to <= TR.levels.length && !(cross && tid === 'main' && SPACE_TRIP[th]) ? courseFoot(to, tid) : null, holeFrom:from >= 1 && !landed ? courseFoot(from, tid) : null, greet:from % K === 0 && (tid === 'main' && SPACE_TRIP[th] ? landed : !landed) ? greetSpec(tid, w, to) : null };
 }
 /* THE HOLES ON A TRAIL ARE THE REAL HOLES. The hole you just left lies behind you where the walk starts, and the
    hole you are walking to lies beyond the arch, each drawn from its own layout: its carpet, its rails, its water and
@@ -11365,7 +11714,7 @@ RTT_PUTT._holed = function(n){ if (S && S.play && S.round && S.round.mode === 'p
 RTT_PUTT._level = function(n, tid){ if (S) startLevel(n, tid || 'main'); };
 // a hole built from a function, for trying out a layout in the browser: RTT_PUTT._try(function(T){ return H; }, 'clubhouse')
 RTT_PUTT._try = function(fn, theme, name){ if (!S) return; var d = { custom:fn, tpl:'try' + Date.now(), seed:7, theme:theme || 'clubhouse', name:name || 'Try out' }; S.round = { mode:'try', i:0, cards:[], holes:[d], title:d.name, kick:'Try out' }; playHole(); };
-RTT_PUTT.starsOf = starsOf; RTT_PUTT.tourOf = tourOf; RTT_PUTT.FOLK = FOLK; RTT_PUTT.GREETERS = GREETERS; RTT_PUTT.SIGHTINGS = SIGHTINGS; RTT_PUTT.EXPEDITION = EXPEDITION; RTT_PUTT.CASEBOOK = CASEBOOK; RTT_PUTT._casebook = function(){ caseSheet(); }; RTT_PUTT.sightAt = sightAt; RTT_PUTT.camPic = camPic; RTT_PUTT._album = function(){ albumSheet(); }; RTT_PUTT.lvH = lvH; RTT_PUTT.rectP = rectP; RTT_PUTT.buildFrom = buildFrom;
+RTT_PUTT.starsOf = starsOf; RTT_PUTT.tourOf = tourOf; RTT_PUTT.FOLK = FOLK; RTT_PUTT.FOLK_VISIT = FOLK_VISIT; RTT_PUTT.GREETERS = GREETERS; RTT_PUTT.SIGHTINGS = SIGHTINGS; RTT_PUTT.EXPEDITION = EXPEDITION; RTT_PUTT.CASEBOOK = CASEBOOK; RTT_PUTT._casebook = function(){ caseSheet(); }; RTT_PUTT.sightAt = sightAt; RTT_PUTT.camPic = camPic; RTT_PUTT._album = function(){ albumSheet(); }; RTT_PUTT.lvH = lvH; RTT_PUTT.rectP = rectP; RTT_PUTT.buildFrom = buildFrom;
 /* The home card wears the world you are in: the top band of that world's signature hole, cut from the
    game's own render by build-cards.mjs, so it is the same pixel art as the courses. */
 var CARD_ART = { clubhouse:1, temple:1, pirate:1, canyon:1, volcano:1, dino:1, sky:1, neon:1, school:1, iceage:1, candy:1, moon:1, mars:1, saturn:1, crystara:1, jellara:1, oz:1, cyclops:1, medusa:1, underworld:1, olympus:1, wonderland:1, lookingglass:1, beanstalk:1, mississippi:1, lochness:1, himalayas:1, pacific:1, bigtop:1, london:1, notredame:1, treasure:1 }, CARD_V = 26;
@@ -11469,6 +11818,7 @@ RTT_PUTT.rewardOwned = function(x, host){ try{ var nm = rewardKey(x); return !!(
 RTT_PUTT.rewardHint = function(x, host){ try{ var nm = rewardKey(x); return nm ? rewardHint(nm, rewardRec(host).st) : ''; }catch(e){ return ''; } };
 // the checker's door: start a round at a given hole. Nothing on the page calls it.
 RTT_PUTT._go = function(mode, arg, i){ if (!S) return; startRound(mode, arg); if (i){ S.round.i = i; playHole(); } };
+RTT_PUTT.WINTER_DRESS = WINTER_DRESS;   // written after the table above was made (check-putt holds it to the page's season)
 
 root.RTT_PUTT = RTT_PUTT;
 if (typeof module !== 'undefined' && module.exports) module.exports = RTT_PUTT;

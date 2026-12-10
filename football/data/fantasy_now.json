@@ -1,6 +1,9 @@
 {
  "season": 2026,
- "week": 12,
- "file": "weekly_2026_w12.json",
- "locks_at": "2026-11-26T01:00:00.000Z"
+ "week": 14,
+ "file": "weekly_2026_w14.json",
+ "locks_at": "2026-12-11T01:15:00.000Z",
+ "also": [
+  13
+ ]
 }

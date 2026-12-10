@@ -127,3 +127,16 @@
   Cache-Control: no-cache
 /assets/vendor/three-0.180.0/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Run The Pub (unlisted). The page is revalidated like every page; its modules carry ?v=
+# (held by scripts/check-cachebust.mjs).
+/bar/
+  Cache-Control: no-cache
+
+# Game data is fetched by the pages and is never a page itself. Google was listing
+# data paths as pages (2026-12-03). noindex keeps them out of results and still lets
+# a crawler fetch them while it renders a game.
+/:game/data/*
+  X-Robots-Tag: noindex
+/data/*
+  X-Robots-Tag: noindex

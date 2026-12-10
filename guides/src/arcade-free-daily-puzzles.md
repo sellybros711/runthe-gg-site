@@ -4,6 +4,7 @@ title: The four free daily puzzles, explained
 description: How the Daily Crossword, Sportegories, Alma Mater and Career Path work in Run The Arcade, how they score, and how to solve each one faster.
 game: arcade
 play_url: /arcade/
+published: 2026-10-24
 ---
 
 Run The Arcade has four games you can play free every day: the Daily Crossword, Sportegories, Alma Mater and Career Path. You don't need an account. You get one play of each a day, and they reset at midnight your time. An account saves your result to the daily board and keeps your streak. Here's how each game really scores, and how to get through it faster.

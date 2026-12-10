@@ -321,7 +321,7 @@
   }
   .pos{grid-area:pos;text-align:center;font-family:var(--fn);font-size:11px;font-weight:800;
     letter-spacing:.04em;padding:3px 0;border-radius:6px;color:#fff}
-  .pos.QB{background:var(--qb)} .pos.RB{background:var(--rb)}
+  .pos.CPT{background:var(--gold);color:#1a1204} .pos.QB{background:var(--qb)} .pos.RB{background:var(--rb)}
   .pos.WR{background:var(--wr)} .pos.TE{background:var(--te)}
   /* min-width:0 on the growing child, or a long name refuses to shrink and pushes the
      price off the row. The name is what absorbs it, never the price. */
@@ -392,7 +392,7 @@
   .rrow{display:flex;align-items:center;gap:8px;font-size:13px}
   .rrow .rp{flex:0 0 28px;font-family:var(--fn);font-size:9.5px;font-weight:800;
     text-align:center;border-radius:4px;padding:2px 0;color:#fff}
-  .rrow .rp.QB{background:var(--qb)} .rrow .rp.RB{background:var(--rb)}
+  .rrow .rp.CPT{background:var(--gold);color:#1a1204} .rrow .rp.QB{background:var(--qb)} .rrow .rp.RB{background:var(--rb)}
   .rrow .rp.WR{background:var(--wr)} .rrow .rp.TE{background:var(--te)}
   .rrow .rn{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .rrow .rc{flex:0 0 auto;color:var(--dim-2);font-variant-numeric:tabular-nums;font-size:12px}
@@ -460,6 +460,8 @@
   .brow .bdots{flex:0 0 auto;display:flex;gap:3px}
   .brow .bdots i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.14)}
   .brow .bdots i.on{background:var(--dim)}
+  .brow .bdots i.on.al{background:var(--green)}
+  .brow .bsplit{font-size:11.5px;color:var(--dim);padding:2px 0 6px 2px;letter-spacing:.02em}
   .brow .bs{flex:0 0 auto;font-family:var(--fd);font-size:18px;font-weight:400;
     font-variant-numeric:tabular-nums;min-width:48px;text-align:right}
   .brow .bcv{flex:0 0 auto;width:14px;height:14px;color:var(--dim-2);
@@ -490,7 +492,7 @@
     border-top:1px solid rgba(255,255,255,.05)}
   .bm .bmp{flex:0 0 22px;font-size:9.5px;font-weight:800;letter-spacing:.06em;
     color:var(--dim-2)}
-  .bm .bmp.QB{color:var(--qb)} .bm .bmp.RB{color:var(--rb)}
+  .bm .bmp.CPT{color:var(--gold)} .bm .bmp.QB{color:var(--qb)} .bm .bmp.RB{color:var(--rb)}
   .bm .bmp.WR{color:var(--wr)} .bm .bmp.TE{color:var(--te)}
   .bm .bmn{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
   .bm .bmnn,.bm .bml{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -595,6 +597,15 @@
   .pwk button.on{background:var(--panel-2);border-color:var(--line-2);color:var(--ink)}
   .pwk button[hidden]{display:none}
   .tabs button.on{background:var(--panel-2);border-color:var(--line-2);color:var(--ink)}
+  /* THE PLAYOFFS' TWO CONTESTS, a round and the whole playoffs: two links, because each is
+     its own week and a reload must land on the one the reader chose. */
+  .pcsw{margin:0 0 12px}
+  .pcsw a{flex:1 1 0;padding:9px 10px;border-radius:999px;border:1px solid var(--line);
+    font-family:var(--fn);font-size:11.5px;font-weight:800;letter-spacing:.08em;text-align:center;
+    text-transform:uppercase;color:var(--dim-2);text-decoration:none}
+  .pcsw a.on{background:var(--panel-2);border-color:var(--line-2);color:var(--ink)}
+  .pcsw[hidden]{display:none}
+  .rack .CPT{background:linear-gradient(180deg,#f0c96b,#c9902b);color:#1a1204}
 
   /* THE WAY IN, WHILE THE GAMES ARE ON.
      Pinned rather than put on a screen, because which screen somebody is on when they want
@@ -658,7 +669,7 @@
   .pill.red{color:#fca5a5;border-color:rgba(239,68,68,.5)}
   .stack{display:flex;flex-direction:column;gap:10px;margin-top:14px}
 </style>
-<script src="/football/fantasy/skin.js?v=1"></script>
+<script src="/football/fantasy/skin.js?v=2"></script>
 <!-- Consent Mode defaults first (Europe denies all four until the certified CMP answers), then the
      AdSense tag: the same order as every other page on runthe.gg. Added 2026-10-27 for the one
      bottom-of-page unit the owner asked for on the Fantasy Challenge. -->
@@ -669,6 +680,9 @@ window.gtag=window.gtag||function(){dataLayer.push(arguments);};
 gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',region:['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'],wait_for_update:500});
 gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted',wait_for_update:500});
 </script>
+<script src="/assets/rtg-privacy.js?v=2"></script>
+<!-- The CFP Bracket Challenge pop-up: once per IP address across every game (the owner, 2026-12-09). Does nothing once brackets lock. -->
+<script defer src="/assets/rtg-promo.js?v=2" data-game="nfl_fantasy"></script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5952069078178257" crossorigin="anonymous"></script>
 <script src="/assets/rtg-ads.js?v=5"></script>
 <!-- GA4: same property as the rest of runthe.gg, gated by the consent defaults above. The page
@@ -689,6 +703,10 @@ window.GA_ID='G-L29P5MRWKE';
     <span class="mark"><span data-crest="crest" style="display:contents"></span>Fantasy <i>Challenge</i></span>
     <a href="/football/">&larr; Perfect Season</a>
   </div>
+  <nav class="tabs pcsw" id="pc-switch" hidden aria-label="Playoff contests">
+    <a id="pc-round" href="/football/fantasy/">This round</a>
+    <a id="pc-bracket" href="/football/fantasy/?c=playoffs">Whole playoffs</a>
+  </nav>
 
   <!-- Every screen ships in the markup and is switched by a class, the way the football
        page does it. Nothing here is built at runtime except the boards. -->
@@ -716,13 +734,13 @@ window.GA_ID='G-L29P5MRWKE';
     <div class="card hero">
       <span class="hero-cup" data-crest="hc" aria-hidden="true"></span>
       <div class="eyebrow" id="home-week"></div>
-      <h1 class="display hero-h">One lineup.<br><em>One week.</em></h1>
+      <h1 class="display hero-h" id="home-h">One lineup.<br><em>One week.</em></h1>
       <!-- The lineup the reader is about to build, in the chips the board will deal. -->
-      <div class="rack" aria-hidden="true"><span class="QB">QB</span><span class="RB">RB</span><span class="RB">RB</span><span class="WR">WR</span><span class="WR">WR</span><span class="TE">TE</span></div>
+      <div class="rack" id="home-rack" aria-hidden="true"><span class="QB">QB</span><span class="RB">RB</span><span class="RB">RB</span><span class="WR">WR</span><span class="WR">WR</span><span class="TE">TE</span></div>
       <ol class="steps">
-        <li><b>1</b><span><strong>Draft six</strong>QB, two RB, two WR, TE. Each is priced on what he should score. Stay under the cap.</span></li>
-        <li><b>2</b><span><strong>Three tries</strong>Draft up to three lineups and submit the one you like best. Pro gets five.</span></li>
-        <li><b>3</b><span><strong>Win the week</strong>Half PPR on what your six really do. Top score wins 30 days of Pro.</span></li>
+        <li><b>1</b><span id="home-s1"><strong>Draft six</strong>QB, two RB, two WR, TE. Each is priced on what he should score. Stay under the cap.</span></li>
+        <li><b>2</b><span><strong>Three tries</strong>Draft up to three lineups and submit the one you like best. Same for everyone.</span></li>
+        <li><b>3</b><span id="home-s3"><strong>Win the week</strong>Half PPR on what your six really do. Top score wins 30 days of Pro.</span></li>
       </ol>
       <div class="tiles">
         <div class="t-lock"><span class="eyebrow">Locks</span><b id="home-lock">-</b></div>
@@ -784,8 +802,6 @@ window.GA_ID='G-L29P5MRWKE';
          That is the boss battle's own rule (a control the game is waiting on goes above the
          record of it) arriving at the ANSWER rather than at the question. -->
     <p class="refuse" id="r-refuse" hidden></p>
-    <!-- The two drafts Pro adds, said on the screen where a free account runs out. -->
-    <p class="note" id="r-pro" hidden>Pro gets five drafts a week. <a href="/football/#pro">Get Pro</a></p>
     <div class="stack">
       <button class="btn" id="b-more">Draft another</button>
       <button class="btn" id="b-submit" disabled>Submit this lineup</button>
@@ -906,7 +922,7 @@ window.GA_ID='G-L29P5MRWKE';
   <h2 id="fx-about-h">About the Fantasy Challenge</h2>
   <p>The Fantasy Challenge is a free weekly NFL fantasy contest from RunThe.GG. Every week you draft one lineup of real players: a quarterback, two running backs, two wide receivers and a tight end.</p>
   <p>Each player is priced on what he should score that week. Your lineup has to stay under the cap, so you can't just take every star. The best lineups find value. Draft a few lineups if you like, then submit the one you trust most.</p>
-  <p>Your players score half PPR on what they really do on the field. Yards, touchdowns and catches all count. The live board follows every game and shows where you stand as the scores come in. The top score of the week wins Pro. Sign in with a free account to enter, then come back next week for a new slate.</p>
+  <p>Your players score half PPR on what they really do on the field. Yards, touchdowns and catches all count. The live board follows every game and shows where you stand as the scores come in. The top score of the week wins Pro. In the playoffs, each round's winner gets Pro and the whole playoffs winner gets a year of Run The Bundle. Sign in with a free account to enter, then come back next week for a new slate.</p>
 </section>
 <footer class="fx-legal"><p><a href="/privacy.html" target="_blank" rel="noopener">Privacy</a><span>&middot;</span><a href="/terms.html" target="_blank" rel="noopener">Terms</a><span>&middot;</span><a href="/disclaimer.html" target="_blank" rel="noopener">Disclaimer</a><span>&middot;</span><a href="/about.html" target="_blank" rel="noopener">About</a><span>&middot;</span><a href="/contact.html" target="_blank" rel="noopener">Contact</a><span>&middot;</span><a href="/football/" target="_blank" rel="noopener">The Perfect Season</a><span>&middot;</span><a href="/" target="_blank" rel="noopener">More games</a></p></footer>
 
@@ -1035,7 +1051,7 @@ window.GA_ID='G-L29P5MRWKE';
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script defer src="/football/auth.js?v=9"></script>
 <script src="clubs.js?v=2"></script>
-<script src="draft.js?v=5"></script>
+<script src="draft.js?v=6"></script>
 <script src="entries.js?v=10"></script>
 <script>
 (function(){
@@ -1253,14 +1269,14 @@ window.GA_ID='G-L29P5MRWKE';
        source would be false about exactly him. The body part and the practice line above
        are still the report's, so they stay. */
     if (e.by === 'site'){
-      $('inj-when').textContent = 'Ruled out for week ' + POOL.week + ' by RunThe.GG. '
+      $('inj-when').textContent = 'Ruled out for ' + wkIn(POOL.week) + ' by RunThe.GG. '
         + 'The official report files game designations on Friday.';
       $('inj-sheet').hidden = false;
       return;
     }
     if (e.st === 'off') when = 'Read off the roster, as it stands now.';
     else if (e.w === POOL.week) when = 'From this week\'s report.';
-    else when = 'From the week ' + e.w + ' report. Week ' + POOL.week
+    else when = 'From the week ' + e.w + ' report. ' + WK(POOL.week)
       + ' has not been filed yet, so this is the last thing that was said about him.';
     $('inj-when').textContent = when + ' Source: the official NFL game status report.';
     $('inj-sheet').hidden = false;
@@ -1286,6 +1302,30 @@ window.GA_ID='G-L29P5MRWKE';
   }, true);
 
   var POOL = null;          /* the week, as built */
+  /* THE SLOTS THIS WEEK FILLS, read off its pool: a playoff round adds a captain. */
+  function SL(){ return D.slotsFor(POOL && POOL.pool); }
+  /* WHAT A WEEK IS CALLED. Weeks 19 to 22 are the playoff rounds and week 100 is the whole
+     playoffs (football/build/playoffs.mjs); every label on this page asks here. */
+  var ROUND_NAME = { 19: 'Wild Card round', 20: 'Divisional round', 21: 'Conference round', 22: 'Super Bowl round' };
+  function WK(w){
+    w = Number(w);
+    if (w === 100) return 'The whole playoffs';
+    return ROUND_NAME[w] || ('Week ' + w);
+  }
+  /* The previous contest in the same line: none for the whole playoffs, week 18 before the
+     Wild Card, and the week before for everything else. */
+  /* The same name inside a sentence: "week 5", "the Wild Card round". */
+  function wkIn(w){ return Number(w) <= 18 ? 'week ' + w : 'the ' + WK(w).replace(/^The /, ''); }
+  /* Men, not rows: a playoff round carries every man twice, once as a captain. */
+  function menOnBoard(){
+    var seen = {}, n = 0;
+    for (var i=0;i<POOL.pool.length;i++){ var b = D.baseId(POOL.pool[i].player_id); if (!seen[b]){ seen[b] = 1; n++; } }
+    return n;
+  }
+  /* THE PRIZE IN THE WORDS THE SERVER GRANTS IT. 195_fantasy_playoff_bundle.sql: the whole
+     playoffs (week 100) pays a year of Run The Bundle; every other week, 30 days of Pro. */
+  function prizeWords(w){ return Number(w) === 100 ? 'a year of Run The Bundle' : '30 days of Pro'; }
+  function prevWeek(w){ w = Number(w); return w === 100 ? 0 : w - 1; }
   /* THE WEEK'S OWN CAP, set from POOL at boot and read by every screen. It is the constant
      until the week arrives, which matters only for the seconds before boot resolves: the
      first thing that spends it is a draft, and there is no draft before a pool. */
@@ -1367,7 +1407,7 @@ window.GA_ID='G-L29P5MRWKE';
     var open = [];
     for (var i = 0; i < state.chances.length; i++){
       var c = state.chances[i];
-      if (c && c.reopened && (c.ids || []).length < D.SLOTS.length) open.push(i + 1);
+      if (c && c.reopened && (c.ids || []).length < SL().length) open.push(i + 1);
     }
     if (!open.length) return '';
     var list = open.length === 1 ? String(open[0])
@@ -1502,24 +1542,24 @@ window.GA_ID='G-L29P5MRWKE';
     var left = CAP - D.spent(c);
     countMoney(left);
     $('d-capbar').style.transform = 'scaleX(' + Math.max(0, Math.min(1, left / CAP)) + ')';
-    $('d-slot').textContent = i < D.SLOTS.length ? D.SLOTS[i] : 'done';
+    $('d-slot').textContent = i < SL().length ? SL()[i] : 'done';
 
     var strip = '';
-    for (var k=0;k<D.SLOTS.length;k++){
+    for (var k=0;k<SL().length;k++){
       var man = c.men[k];
       /* ONLY THE CELL THAT JUST CHANGED POPS. Marked on the slot the last signing filled,
          which is i-1, so a repaint that signed nobody (a reload, coming back to the
          screen) animates nothing and the strip does not flash on arrival. */
-      strip += '<div class="slot s' + D.SLOTS[k] + ' ' + (man?'done':(k===i?'now':''))
+      strip += '<div class="slot s' + SL()[k] + ' ' + (man?'done':(k===i?'now':''))
         + (JUST === k ? ' just' : '') + '">'
-        + '<div class="p">' + D.SLOTS[k] + '</div>'
+        + '<div class="p">' + SL()[k] + '</div>'
         + '<div class="n">' + (man ? esc(man.name.split(' ').slice(-1)[0]) : '&nbsp;') + '</div>'
         + '</div>';
     }
     JUST = -1;
     $('d-slots').innerHTML = strip;
 
-    if (i >= D.SLOTS.length){ toReview(); return; }
+    if (i >= SL().length){ toReview(); return; }
 
     var board = D.boardFor(POOL.pool, c, i, CAP);
     /* AN EMPTY BOARD IS THE ONE STATE WITH NO WAY OUT OF IT, so it gets a sentence rather
@@ -1529,7 +1569,7 @@ window.GA_ID='G-L29P5MRWKE';
     if (!board.length){
       $('d-men').innerHTML = '';
       $('d-men').className = 'men';
-      $('d-note').textContent = 'No ' + D.SLOTS[i] + ' can be signed with what is left. '
+      $('d-note').textContent = 'No ' + SL()[i] + ' can be signed with what is left. '
         + 'That should not happen. Please tell us through the feedback form.';
       return;
     }
@@ -1546,7 +1586,7 @@ window.GA_ID='G-L29P5MRWKE';
          the money: a row greyed as "over budget" on somebody who has been ruled out would
          be telling the reader something false about their own cap. */
       var out = D.hurt(m);
-      var poor = !out && !D.canSign(POOL.pool, i, left, m);
+      var poor = !out && !D.canSign(POOL.pool, i, left, m, c.ids);
       html += '<button class="man' + (out ? ' hurt' : '') + (poor ? ' poor' : '') + '"'
         /* AND AN INJURED ROW IS NOT `disabled`, deliberately. A disabled button swallows
            every pointer event inside it, so the chip on it could be read and never tapped,
@@ -1622,9 +1662,9 @@ window.GA_ID='G-L29P5MRWKE';
     var c = state.chances[cur];
     var at = c.ids.length;
     var after = CAP - D.spent(chanceAt(cur)) - man.price_musd;
-    var more = D.SLOTS.length - at - 1;
+    var more = SL().length - at - 1;
     PENDING = { id: man.player_id, chance: cur, at: at };
-    $('cf-slot').textContent = 'Signing at ' + D.SLOTS[at];
+    $('cf-slot').textContent = 'Signing at ' + SL()[at];
     $('cf-name').textContent = man.name;
     $('cf-where').innerHTML = matchup(man);
     $('cf-money').textContent = money(man.price_musd) + '. ' + (more
@@ -1649,7 +1689,7 @@ window.GA_ID='G-L29P5MRWKE';
        unaffordable in between is refused here by the same call rather than by a second copy
        of the rule. */
     if (D.hurt(man)) return;
-    if (!D.canSign(POOL.pool, c.ids.length, CAP - D.spent(chanceAt(cur)), man)) return;
+    if (!D.canSign(POOL.pool, c.ids.length, CAP - D.spent(chanceAt(cur)), man, c.ids)) return;
     signNow(man);
   }
 
@@ -1712,7 +1752,7 @@ window.GA_ID='G-L29P5MRWKE';
        a real thumb, so this is the belt on a row that somehow got through: a man signed
        over the ceiling strands the draft later, at a different slot, with nothing on screen
        connecting the two. */
-    if (!D.canSign(POOL.pool, c.ids.length, CAP - D.spent(chanceAt(cur)), man)) return;
+    if (!D.canSign(POOL.pool, c.ids.length, CAP - D.spent(chanceAt(cur)), man, c.ids)) return;
     showConfirm(man);
   });
 
@@ -1721,7 +1761,7 @@ window.GA_ID='G-L29P5MRWKE';
     var c = state.chances[cur];
     c.ids.push(man.player_id);
     save();
-    if (c.ids.length === D.SLOTS.length) ga('fantasy_draft_done', { draw: cur + 1 });
+    if (c.ids.length === SL().length) ga('fantasy_draft_done', { draw: cur + 1 });
     JUST = c.ids.length - 1;
     if (REDUCE){ paintDraft(); return; }
     busy = true;
@@ -1763,7 +1803,7 @@ window.GA_ID='G-L29P5MRWKE';
     var html = '';
     for (var i=0;i<state.chances.length;i++){
       var c = chanceAt(i);
-      if (!D.full(c)) continue;
+      if (!D.full(c, POOL && POOL.pool)) continue;
       var rows = '';
       for (var k=0;k<c.men.length;k++){
         var m = c.men[k];
@@ -1812,7 +1852,7 @@ window.GA_ID='G-L29P5MRWKE';
     }
     $('r-five').innerHTML = html;
     var done = state.chances.filter(function(c){
-      return (c.ids||[]).length >= D.SLOTS.length; }).length;
+      return (c.ids||[]).length >= SL().length; }).length;
     var last = done >= chancesAllowed();
     $('r-eyebrow').textContent = done + ' of ' + chancesAllowed() + ' drafted';
     /* THE SCREEN SAYS WHAT THERE IS TO DO, and after one draft that is not "pick one". It
@@ -1824,7 +1864,6 @@ window.GA_ID='G-L29P5MRWKE';
       : (chancesAllowed() - done) + (chancesAllowed() - done === 1 ? ' draft left.' : ' drafts left.')
         + ' You can submit one of these instead. You do not have to use them all.';
     $('b-more').hidden = last;
-    $('r-pro').hidden = PRO || !last;
     $('b-submit').disabled = state.pick == null;
     /* Red is this page's primary. It follows the thing to do rather than sitting on Submit
        while Submit is refused, which is a disabled red button reading as the main action. */
@@ -1902,7 +1941,7 @@ window.GA_ID='G-L29P5MRWKE';
     if (locked()){ paintHome(); show('s-home'); return; }
     clearRefused();
     var c = chanceAt(state.pick);
-    if (!D.full(c)){ sayRefused('That lineup is not finished.'); return; }
+    if (!D.full(c, POOL && POOL.pool)){ sayRefused('That lineup is not finished.'); return; }
     /* AND NEVER SEND ONE THE SERVER WILL REFUSE ON MONEY. Reopening at boot means this
        should not happen, which is exactly why it is checked here as well: the review
        screen printing "$106.7M of $90M spent" over a Submit button that sent it anyway is
@@ -1996,7 +2035,7 @@ window.GA_ID='G-L29P5MRWKE';
     var done = !!res;
     $('b-in-back').hidden = !lookingBack;
     var proj = D.projected(c);
-    $('in-week').textContent = POOL.season + ' week ' + POOL.week
+    $('in-week').textContent = POOL.season + ' · ' + WK(POOL.week)
       + (done && !res.final ? ' · still being played' : '');
     $('in-head').textContent = done ? 'How it went' : 'You are in';
     $('in-lab').textContent = done ? 'Half PPR' : 'Projected';
@@ -2080,9 +2119,9 @@ window.GA_ID='G-L29P5MRWKE';
       ? res.played + ' of ' + res.games + ' games are in. This will move.'
       : 'The games are still being played. This will move.';
     $('in-say').textContent = done
-      ? (res.final ? 'Week ' + POOL.week + ' is done. This is what your six scored.'
+      ? (res.final ? WK(POOL.week) + ' is done. This is what your six scored.'
         : inSoFar)
-      : (locked() ? 'Week ' + POOL.week + ' has kicked off. Your lineup is in.'
+      : (locked() ? WK(POOL.week) + ' has kicked off. Your lineup is in.'
         : 'Your lineup is in. Entries close ' + lockWhen() + '.');
     /* SAID PLAINLY RATHER THAN IMPLIED, and what it says changed the day the entry became
        a row. It read "saved in this browser only" for as long as that was true. */
@@ -2137,9 +2176,10 @@ window.GA_ID='G-L29P5MRWKE';
   }
   function swapChoices(out){
     var inIt = {}, now = Date.now(), room = swapRoom(out);
-    entryMen().forEach(function(m){ inIt[m.player_id] = 1; });
+    /* Keyed on the PLAYER, so a captain's own row is in the lineup too (194 refuses it). */
+    entryMen().forEach(function(m){ inIt[D.baseId(m.player_id)] = 1; });
     return POOL.pool.filter(function(p){
-      return p.position === out.position && !inIt[p.player_id] && !isOut(p)
+      return p.position === out.position && !inIt[D.baseId(p.player_id)] && !isOut(p)
         && kicksLater(p, now) && p.price_musd <= room + 1e-9;
     }).sort(function(a, b){ return (b.proj - a.proj) || (a.price_musd - b.price_musd); })
       .slice(0, SWAP_SHOWN);
@@ -2484,7 +2524,10 @@ window.GA_ID='G-L29P5MRWKE';
   function gamesByClub(d){
     var by = {}, i, g, s = slate();
     for (i=0;i<s.length;i++){ by[s[i].away] = s[i]; by[s[i].home] = s[i]; }
-    var served = (d && Array.isArray(d.games)) ? d.games : [];
+    /* In kickoff order, so a club that has played more than one game (the whole playoffs
+       files every round's games under one week) is drawn with its latest. */
+    var served = ((d && Array.isArray(d.games)) ? d.games : []).slice()
+      .sort(function(a, b){ return (Date.parse(a && a.kick) || 0) - (Date.parse(b && b.kick) || 0); });
     for (i=0;i<served.length;i++){
       g = served[i];
       if (!g || !g.away || !g.home) continue;
@@ -2527,7 +2570,7 @@ window.GA_ID='G-L29P5MRWKE';
     return (pts || 0) + m.proj * left;
   }
 
-  var POS_ORDER = { QB: 0, RB: 1, WR: 2, TE: 3 };
+  var POS_ORDER = { CPT: -1, QB: 0, RB: 1, WR: 2, TE: 3 };
   /* THE SIX, in the order a lineup is read: quarterback down to tight end. What each man has
      scored is `LIVE_PTS` first and the results file once it exists, because the file is the
      settled number and the live one is on its way to it. */
@@ -2575,13 +2618,40 @@ window.GA_ID='G-L29P5MRWKE';
     return html;
   }
 
+  /* THE WHOLE PLAYOFFS: which clubs are out, off the finished games filed under week 100
+     (every round's). A club that lost a finished game is done. */
+  function knockedOut(d){
+    var out = {}, gs = (d && Array.isArray(d.games)) ? d.games : [];
+    for (var i=0;i<gs.length;i++){
+      var g = gs[i];
+      if (!g || g.state !== 'post' || g.away_score == null || g.home_score == null) continue;
+      var a = Number(g.away_score), h = Number(g.home_score);
+      if (a > h) out[g.home] = 1; else if (h > a) out[g.away] = 1;
+    }
+    return out;
+  }
+  /* And each lineup's points a round, read off every man's line ("WC 12.4 · DIV 8"), which is
+     what the server files for the whole playoffs. Nothing new is stored for it. */
+  var ROUND_ORDER = ['WC', 'DIV', 'CONF', 'SB'];
+  function roundSplit(ids){
+    var t = {}, any = false;
+    for (var i=0;i<ids.length;i++){
+      var line = (LIVE_LINE && LIVE_LINE[ids[i]]) || '';
+      var re = /\b(WC|DIV|CONF|SB) (-?[\d.]+)/g, m;
+      while ((m = re.exec(line))){ t[m[1]] = (t[m[1]] || 0) + Number(m[2]); any = true; }
+    }
+    if (!any) return '';
+    return ROUND_ORDER.map(function(k){ return k + ' ' + (t[k] != null ? t[k].toFixed(1) : '-'); }).join(' · ');
+  }
+
   function boardRowHTML(key, place, name, score, cls, o){
     o = o || {};
     var open = !!BOARD_OPEN[key] && !!o.roster;
     var dots = '';
     if (o.played != null){
-      for (var i=0;i<6;i++) dots += '<i' + (i < o.played ? ' class="on"' : '') + '></i>';
-      dots = '<span class="bdots" aria-label="' + o.played + ' of 6 have played">' + dots + '</span>';
+      for (var i=0;i<6;i++) dots += '<i' + (i < o.played ? ' class="on' + (o.alive ? ' al' : '') + '"' : '') + '></i>';
+      dots = '<span class="bdots" aria-label="' + o.played + ' of 6 '
+        + (o.alive ? 'still alive' : 'have played') + '">' + dots + '</span>';
     }
     var id = 'bro-' + String(key).replace(/[^\w-]/g, '');
     return '<div class="brow' + (cls ? ' ' + cls : '') + (open ? ' open' : '')
@@ -2592,7 +2662,7 @@ window.GA_ID='G-L29P5MRWKE';
       + '<span class="bp' + (place >= 1 && place <= 3 && +score > 0 ? ' pl' + place : '') + '">'
       + esc(String(place)) + '</span>'
       + '<span class="bnw"><span class="bn">' + esc(name) + '</span>'
-      + (o.lead ? '<span class="bpro" title="First place wins 30 days of Pro">' + TROPHY + 'PRO</span>' : '')
+      + (o.lead ? '<span class="bpro" title="First place wins ' + prizeWords(POOL.week) + '">' + TROPHY + 'PRO</span>' : '')
       + '</span>' + dots
       + '<span class="bs">' + esc(score) + '</span>'
       + (o.roster ? CHEVRON : '') + '</button>'
@@ -2613,6 +2683,10 @@ window.GA_ID='G-L29P5MRWKE';
     if (open) BOARD_OPEN[k] = 1; else delete BOARD_OPEN[k];
   });
 
+  /* What the board is of: a week, a playoff round, or the whole playoffs. */
+  function boardLab(){
+    return POOL.week === 100 ? 'The whole playoffs' : POOL.week >= 19 ? 'This round' : 'This week';
+  }
   function paintBoard(data){
     var rows = data && data.rows;
     /*
@@ -2648,7 +2722,7 @@ window.GA_ID='G-L29P5MRWKE';
       var ents = (data.entrants && data.entrants.length) ? data.entrants : null;
       var n0 = data.week ? data.week.entries : null;
       BOARD_SEEN = null;
-      $('lv-boardlab').textContent = 'This week'
+      $('lv-boardlab').textContent = boardLab()
         + (n0 ? ' · ' + n0 + (n0 === 1 ? ' entry' : ' entries') : '');
       if (ents){
         var eh = '', j, e;
@@ -2672,12 +2746,20 @@ window.GA_ID='G-L29P5MRWKE';
 
     var me = data.me && data.me.place ? data.me : null;
     var n = me ? me.entries : (data.week ? data.week.entries : null);
-    $('lv-boardlab').textContent = 'This week'
+    $('lv-boardlab').textContent = boardLab()
       + (n ? ' · ' + n + (n === 1 ? ' entry' : ' entries') : '');
 
     var html = '', mine = false, i, r;
     var want = {};
     var games = gamesByClub(data);
+    var whole = POOL.week === 100, gone = whole ? knockedOut(data) : null;
+    var alive = function(ids){
+      return ids.filter(function(id){ var m = BY_ID[id]; return !(m && gone[m.team]); }).length;
+    };
+    var withSplit = function(ids, html){
+      var sp = whole ? roundSplit(ids) : '';
+      return (sp ? '<div class="bsplit">' + esc(sp) + '</div>' : '') + html;
+    };
     /* IN FRONT RIGHT NOW, and only once somebody has a point. Before the first score the
        order is who entered first, and marking that row as winning a prize would be the page
        inventing a leader. */
@@ -2691,8 +2773,10 @@ window.GA_ID='G-L29P5MRWKE';
       html += boardRowHTML(key, r.place, r.display_name || 'Somebody',
         Number(r.score).toFixed(1),
         ((r.is_me ? 'me' : '') + (lead ? ' lead' : '')).trim(),
-        { lead: lead, played: r.played == null ? null : Number(r.played),
-          roster: Array.isArray(r.picks) && r.picks.length ? rosterHTML(r.picks, games) : '' });
+        { lead: lead, alive: whole && Array.isArray(r.picks) && r.picks.length > 0,
+          played: whole && Array.isArray(r.picks) && r.picks.length ? alive(r.picks)
+            : (r.played == null ? null : Number(r.played)),
+          roster: Array.isArray(r.picks) && r.picks.length ? withSplit(r.picks, rosterHTML(r.picks, games)) : '' });
     }
     /* Off the bottom of the fifty, and told so rather than left off their own board. The two
        synthetic rows get keys of their own so they are not mistaken for somebody who moved. */
@@ -2700,9 +2784,12 @@ window.GA_ID='G-L29P5MRWKE';
       html += '<div class="brow gap" data-k="gap">...</div>';
       want.you = { place: Number(me.place), score: Number(me.score) };
       var ml = Array.isArray(me.lines) ? me.lines : [];
+      var mids = ml.map(function(l){ return l.player_id; });
       html += boardRowHTML('you', me.place, 'You', Number(me.score).toFixed(1), 'me',
-        { played: ml.length ? ml.filter(function(l){ return l.played; }).length : null,
-          roster: ml.length ? rosterHTML(ml.map(function(l){ return l.player_id; }), games) : '' });
+        { alive: whole && ml.length > 0,
+          played: whole && ml.length ? alive(mids)
+            : (ml.length ? ml.filter(function(l){ return l.played; }).length : null),
+          roster: ml.length ? withSplit(mids, rosterHTML(mids, games)) : '' });
     }
     $('lv-boardhow').hidden = false;
 
@@ -3071,7 +3158,7 @@ window.GA_ID='G-L29P5MRWKE';
   $('lv-tab-past').onclick = function(){ lvTab('past'); };
 
   function openLive(tab){
-    $('lv-week').textContent = POOL.season + ' week ' + POOL.week;
+    $('lv-week').textContent = POOL.season + ' · ' + WK(POOL.week);
     /* THREE STATES, AND THE THIRD ONE ARRIVED WITH THE ENTRANTS LIST. This screen could not
        be reached before the first kickoff until 112 gave it something to say, so the "not
        being played" sentence was only ever read after the week had finished. Read before it
@@ -3079,8 +3166,8 @@ window.GA_ID='G-L29P5MRWKE';
     $('lv-say').textContent = liveOpen()
       ? 'Every game of the week, and where everybody is, while it happens.'
       : (!locked()
-        ? 'Week ' + POOL.week + ' has not kicked off yet.'
-        : 'Week ' + POOL.week + ' is not being played right now. This is how it finished.');
+        ? WK(POOL.week) + ' has not kicked off yet.'
+        : WK(POOL.week) + ' is not being played right now. This is how it finished.');
     $('lv-live').hidden = true;
     /*
      * `BOARD_SEEN` IS DELIBERATELY NOT RESET HERE, AND IT WAS, FOR A PASS.
@@ -3144,7 +3231,7 @@ window.GA_ID='G-L29P5MRWKE';
   }
   function openPast(){
     if (PAST.weeks){ drawPastChips(); return; }
-    var top = POOL.week - 1;
+    var top = prevWeek(POOL.week);
     if (top < 1){ PAST.weeks = []; drawPastChips(); return; }
     if (PAST.asking) return;
     PAST.asking = true;
@@ -3178,14 +3265,14 @@ window.GA_ID='G-L29P5MRWKE';
       $('pw-weeks').innerHTML = '';
       $('pw-lab').textContent = '';
       $('pw-board').innerHTML = '';
-      $('pw-say').textContent = 'No past weeks yet. Week ' + POOL.week + ' is the first.';
+      $('pw-say').textContent = 'No past weeks yet. ' + WK(POOL.week) + ' is the first.';
       return;
     }
     if (weeks.indexOf(PAST.cur) < 0) PAST.cur = weeks[0];
     var h = '';
     for (var i=0;i<weeks.length;i++){
       h += '<button type="button" data-w="' + weeks[i] + '"'
-        + (weeks[i] === PAST.cur ? ' class="on"' : '') + '>Week ' + weeks[i] + '</button>';
+        + (weeks[i] === PAST.cur ? ' class="on"' : '') + '>' + WK(weeks[i]) + '</button>';
     }
     $('pw-weeks').innerHTML = h;
     paintPast(PAST.cur);
@@ -3199,7 +3286,7 @@ window.GA_ID='G-L29P5MRWKE';
   function paintPast(wk){
     var gen = ++PAST.gen, season = POOL.season;
     var d = PAST.data && PAST.data[wk];
-    $('pw-lab').textContent = 'Week ' + wk;
+    $('pw-lab').textContent = WK(wk);
     $('pw-say').textContent = '';
     Promise.all([pastPool(season, wk), resultsFor(season, wk)]).then(function(got){
       var pool = got[0], file = got[1];
@@ -3244,12 +3331,12 @@ window.GA_ID='G-L29P5MRWKE';
     var rows = d && d.rows;
     if (!rows || !rows.length){
       $('pw-board').innerHTML = '';
-      $('pw-say').textContent = 'Nobody entered week ' + wk + '.';
+      $('pw-say').textContent = 'Nobody entered ' + wkIn(wk) + '.';
       return;
     }
     var n = d.week ? Number(d.week.entries) : rows.length;
     var done = d.week && d.week.scored_at;
-    $('pw-lab').textContent = 'Week ' + wk + ' · ' + n + (n === 1 ? ' entry' : ' entries')
+    $('pw-lab').textContent = WK(wk) + ' · ' + n + (n === 1 ? ' entry' : ' entries')
       + (done ? ' · Final' : '');
     var html = '', mine = false, i, r;
     for (i=0;i<rows.length;i++){
@@ -3302,7 +3389,7 @@ window.GA_ID='G-L29P5MRWKE';
   function startChance(){
     var i = -1;
     for (var k=0;k<state.chances.length;k++){
-      if ((state.chances[k].ids||[]).length < D.SLOTS.length){ i = k; break; }
+      if ((state.chances[k].ids||[]).length < SL().length){ i = k; break; }
     }
     if (i < 0){
       if (state.chances.length >= chancesAllowed()){ toReview(); return; }
@@ -3327,14 +3414,14 @@ window.GA_ID='G-L29P5MRWKE';
 
   function paintHome(){
     var done = state.chances.filter(function(c){
-      return (c.ids||[]).length >= D.SLOTS.length; }).length;
+      return (c.ids||[]).length >= SL().length; }).length;
     /* BETA LEADS THE EYEBROW, because this is the first line of the mode and a reader who
        meets a rough edge should have been told before they met it rather than after. The
        door says it too: one word, both surfaces, the way the two how-to surfaces on the
        arcade pages have to agree. A middot list rather than a sentence, which is what this
        repo already reaches for when three facts share a line. */
-    $('home-week').textContent = 'Beta · ' + POOL.season + ' week ' + POOL.week
-      + ' · ' + POOL.pool.length + ' men on the board';
+    $('home-week').textContent = 'Beta · ' + POOL.season + ' · ' + WK(POOL.week)
+      + ' · ' + menOnBoard() + ' men on the board';
     $('home-lock').textContent = locked() ? 'Locked' : untilLock();
     $('home-cap').textContent = money(CAP);
     $('home-drafts').textContent = done + ' of ' + chancesAllowed();
@@ -3342,15 +3429,15 @@ window.GA_ID='G-L29P5MRWKE';
       && done >= chancesAllowed();
     /* A DRAFT LEFT PART WAY is resumed, not restarted, so the button says so. */
     var going = state.chances.some(function(c){
-      var n = (c.ids||[]).length; return n > 0 && n < D.SLOTS.length; });
+      var n = (c.ids||[]).length; return n > 0 && n < SL().length; });
     $('b-draft').textContent = going ? 'Keep drafting'
       : done ? 'Draft ' + (done+1) + ' of ' + chancesAllowed() : 'Start drafting';
     $('b-review').hidden = !done;
-    $('b-past').hidden = POOL.week <= 1;
+    $('b-past').hidden = prevWeek(POOL.week) < 1;
     /* THE REOPENED DRAFTS ARE NAMED WHERE THE READER LANDS, so nobody opens their five
        and finds one gone with nothing to say why. */
     $('home-note').textContent = locked()
-      ? 'Week ' + POOL.week + ' has kicked off. Nothing more can be submitted.'
+      ? WK(POOL.week) + ' has kicked off. Nothing more can be submitted.'
       : reopenedLine()
         + 'Draft as many as you like. One lineup goes in, on your account, and it is final.';
     lastWeekCard();
@@ -3373,7 +3460,7 @@ window.GA_ID='G-L29P5MRWKE';
    */
   var LAST = null;
   function lastWeekCard(){
-    var wk = POOL.week - 1;
+    var wk = prevWeek(POOL.week);
     if (wk < 1) return;
     var prev = loadWeek(POOL.season, wk);
     if (!prev || prev.submitted == null) return;
@@ -3389,7 +3476,7 @@ window.GA_ID='G-L29P5MRWKE';
       for (var i=0;i<pool.pool.length;i++) by[pool.pool[i].player_id] = pool.pool[i];
       var men = (prev.chances[prev.submitted].ids||[])
         .map(function(id){ return by[id]; }).filter(Boolean);
-      if (men.length < D.SLOTS.length) return;
+      if (men.length < SL().length) return;
       LAST = { week: wk, men: men, got: scoreLineup(res, men),
         proj: Math.round(men.reduce(function(t,m){ return t + m.proj; }, 0) * 10) / 10,
         res: res, final: res.final };
@@ -3399,7 +3486,7 @@ window.GA_ID='G-L29P5MRWKE';
   function drawLast(){
     if (!LAST) return;
     var d = Math.round((LAST.got - LAST.proj) * 10) / 10;
-    $('last-say').textContent = 'Week ' + LAST.week + (LAST.final ? '' : ', still playing');
+    $('last-say').textContent = WK(LAST.week) + (LAST.final ? '' : ', still playing');
     $('last-sub').textContent = 'Projected ' + LAST.proj.toFixed(1) + '. '
       + (d === 0 ? 'Exactly that.' : (d > 0 ? '+' : '') + d.toFixed(1)
         + (d > 0 ? ' better.' : ' short.'));
@@ -3476,10 +3563,10 @@ window.GA_ID='G-L29P5MRWKE';
     if (!PRZ) return;
     var place = Number(PRZ.r.place), won = passWon(PRZ.r);
     $('prize-say').textContent = won
-      ? 'You won week ' + PRZ.week
-      : 'Week ' + PRZ.week + ' is settled';
+      ? 'You won ' + wkIn(PRZ.week)
+      : WK(PRZ.week) + ' is settled';
     $('prize-sub').textContent = won
-      ? (PRZ.r.pass_until ? 'Pro is yours until ' + passDay(PRZ.r.pass_until) : 'Your win is in here')
+      ? (PRZ.r.pass_until ? (PRZ.week === 100 ? 'Run The Bundle is yours until ' : 'Pro is yours until ') + passDay(PRZ.r.pass_until) : 'Your win is in here')
       : 'Where you finished, out of ' + PRZ.r.entries;
     $('prize-pl').textContent = ordinal(place);
     $('prize-pl').classList.toggle('pod', place <= 3);
@@ -3500,7 +3587,7 @@ window.GA_ID='G-L29P5MRWKE';
   function showPrize(){
     if (!PRZ) return;
     var r = PRZ.r, place = Number(r.place), entries = Number(r.entries);
-    $('prz-eye').textContent = 'Week ' + PRZ.week + ' is settled';
+    $('prz-eye').textContent = WK(PRZ.week) + ' is settled';
     $('prz-place').textContent = ordinal(place);
     $('prz-place').classList.toggle('pod', place <= 3);
     $('prz-of').textContent = 'of ' + entries + (entries === 1 ? ' entry' : ' entries');
@@ -3520,8 +3607,8 @@ window.GA_ID='G-L29P5MRWKE';
        missing. The win itself is real and stays on their profile. */
     var won = passWon(r);
     if (place === 1 && !won && entries < 2)
-      say = 'You were the only entry this week, so there is no prize. The win still counts.';
-    else if (place === 1) say = 'You won the week. Nobody drafted better.';
+      say = 'You were the only entry in ' + wkIn(PRZ.week) + ', so there is no prize. The win still counts.';
+    else if (place === 1) say = 'You won ' + (PRZ.week <= 18 ? 'the week' : wkIn(PRZ.week)) + '. Nobody drafted better.';
     else if (place === 2) say = 'So close. One spot off the top.';
     else if (place === 3) say = 'Top three. That is a podium finish.';
     else if (entries > 1 && place <= Math.ceil(entries / 2)) say = 'Top half of the field. That is a good week.';
@@ -3545,7 +3632,16 @@ window.GA_ID='G-L29P5MRWKE';
     var till = won && r.pass_until ? passDay(r.pass_until) : '';
     $('prz-win').hidden = !won;
     $('prz-store').hidden = !won || !till;
-    if (won){
+    if (won && PRZ.week === 100){
+      /* A YEAR OF RUN THE BUNDLE (195). The Tour bonus is once per account, so it is said as
+         "if this account has not had it", never promised. */
+      $('prz-pass-head').textContent = 'Run The Bundle is yours';
+      $('prz-pass-till').textContent = till ? 'Until ' + till : 'The games are yours for good';
+      $('prz-win-say').textContent = 'It is on the account you entered with, right now. Every Pro mode in '
+        + 'The Perfect Season and College Football, and the Arcade Card, for a year'
+        + (till ? ', to ' + till : '') + '. Run The Tour coins and a Tour Pack are waiting in Run The Tour, '
+        + 'if this account has not had them. It doesn\'t renew and never charges you.';
+    } else if (won){
       $('prz-pass-head').textContent = till ? 'Pro is yours' : 'Pro is already yours';
       $('prz-pass-till').textContent = till ? 'Until ' + till : 'For good';
       $('prz-win-say').textContent = till
@@ -3698,47 +3794,22 @@ window.GA_ID='G-L29P5MRWKE';
      alternative is showing a drafting screen to somebody who is already in. */
   /* ---- how many drafts this account gets this week ----
    *
-   * THREE FOR A FREE ACCOUNT AND FIVE FOR PRO, the owner's call. It overturns a rule this
-   * mode was launched on (Pro must not buy draws), so the cost is written down where the
-   * rule was, in CLAUDE.md: two more drafts are worth about a point to a careful drafter
-   * and about a point and a half to a casual one, measured on a real board.
-   *
-   * PRO IS READ OFF premium_products(), the one question every gate on the site asks, so a
-   * yearly plan, a lifetime bundle and a Fantasy prize pass all count and a lapsed one does
-   * not. AN UNKNOWN ANSWER IS FREE: auth.js answers [] on any error, which is the direction
-   * that never hands out a paid edge in a prize competition by accident.
+   * THREE, FOR EVERY ACCOUNT, PRO INCLUDED (the owner's call, 2026-12-05). Pro used to get five,
+   * the owner's call of an earlier week. It was undone because a prize contest with a random
+   * board and a paid way to more draws at it has the prize, chance and consideration shape a
+   * free contest is meant to avoid. Pro buys nothing here: never a draft, a price, a board
+   * or a score.
    *
    * A DRAFT ALREADY MADE IS NEVER TAKEN AWAY. The count is at least the drafts that exist,
-   * so a lineup started before this rule, or while a pass was running, can still be
-   * finished, reviewed and submitted. What the limit stops is a NEW one.
+   * so a lineup started while Pro got five can still be finished, reviewed and submitted.
+   * What the limit stops is a NEW one.
    *
-   * It is the browser's rule, the same as the five always were: the server checks a lineup
-   * and never how many drafts it came out of. */
-  var FREE_CHANCES = 3, PRO = false, proFor = null;
+   * It is the browser's rule: the server checks a lineup and never how many drafts it came
+   * out of. */
+  var CHANCES_EACH = 3;
   function chancesAllowed(){
     var made = state ? state.chances.length : 0;
-    return Math.max(PRO ? D.CHANCES : FREE_CHANCES, made);
-  }
-  function askPro(){
-    var A = window.PS_AUTH, who = A && A.state ? A.state() : null;
-    var uid = who && who.signedIn ? (who.userId || who.name || 'me') : null;
-    if (!uid || !A.premiumProducts){ proFor = null; setPro(false); return; }
-    if (proFor === uid) return;
-    proFor = uid;
-    Promise.resolve(A.premiumProducts()).then(function(keys){
-      if (proFor === uid) setPro(Array.isArray(keys) && keys.indexOf('ps_premium') >= 0);
-    }, function(){ if (proFor === uid) setPro(false); });
-  }
-  /* Repaints only what the count is printed on, and never re-deals a draft board. */
-  function setPro(v){
-    if (PRO === v) return;
-    PRO = v;
-    if (!state) return;
-    var on = document.querySelector('.screen.on');
-    if (on && on.id === 's-home') paintHome();
-    else if (on && on.id === 's-review') toReview();
-    else if (on && on.id === 's-draft')
-      $('d-chance').textContent = 'Draft ' + (cur+1) + ' of ' + chancesAllowed();
+    return Math.max(CHANCES_EACH, made);
   }
 
   function begin(){
@@ -3751,8 +3822,6 @@ window.GA_ID='G-L29P5MRWKE';
        drawn, so a malformed save must cost the reopen and never the page. The submit
        guard is still there behind it. */
     try { reopenOverCap(); } catch (e) {}
-    askPro();
-    if (window.PS_AUTH && window.PS_AUTH.onChange) window.PS_AUTH.onChange(function(){ askPro(); });
     F.mine(POOL.season, POOL.week).then(function(row){
       if (row) SERVER_IN = { week: POOL.week, row: row };
       /* ASKED AT BOOT AND NOT INSIDE `paintHome`, which is where it was first written and
@@ -3762,7 +3831,7 @@ window.GA_ID='G-L29P5MRWKE';
          playing every week. It guards itself against being asked twice, so the screen it
          arrives over does not matter. */
       prizeCheck();
-      if (serverEntry() || (state.submitted != null && D.full(chanceAt(state.submitted)))){
+      if (serverEntry() || (state.submitted != null && D.full(chanceAt(state.submitted), POOL && POOL.pool))){
         openIn();
         return;
       }
@@ -3802,7 +3871,7 @@ window.GA_ID='G-L29P5MRWKE';
     var GONE = { off: 1, out: 1, doubtful: 1 };
     var men = POOL.pool, keep = [], i, e;
     for (i=0;i<men.length;i++){
-      e = inj.men[men[i].player_id];
+      e = inj.men[D.baseId(men[i].player_id)];
       if (e) men[i].inj = e;
       if (!e || !GONE[e.st]) keep.push(men[i]);
     }
@@ -3816,10 +3885,41 @@ window.GA_ID='G-L29P5MRWKE';
    * hand-written week number here is the class of thing this repo has been bitten by often
    * enough to have a checker for.
    */
+  /* THE PLAYOFFS (football/build/playoffs.mjs). The pointer names the round, and the whole
+     playoffs (week 100) in its `also`. `?c=playoffs` opens the whole playoffs instead, and
+     falls back to the round once there is none. */
+  var NOW = null;
+  function wantsBracket(){ return /[?&]c=playoffs\b/.test(location.search); }
+  function paintContest(){
+    var also = (NOW && NOW.also) || [];
+    var two = also.indexOf(100) >= 0;
+    $('pc-switch').hidden = !two;
+    var mine = POOL.week === 100;
+    $('pc-round').className = mine ? '' : 'on';
+    $('pc-bracket').className = mine ? 'on' : '';
+    if (mine){
+      $('home-h').innerHTML = 'One lineup.<br><em>The whole playoffs.</em>';
+      $('home-s1').innerHTML = '<strong>Draft six</strong>QB, two RB, two WR, TE from the playoff teams. Stay under the cap.';
+      $('home-s3').innerHTML = '<strong>Go deep</strong>Your guys score every game their team plays. Top score after the Super Bowl wins ' + prizeWords(100) + '.';
+    } else if (POOL.week >= 19 && POOL.week <= 22){
+      $('home-h').innerHTML = 'One round.<br><em>New six.</em>';
+      $('home-rack').innerHTML = '<span class="CPT">CPT</span><span class="QB">QB</span><span class="RB">RB</span>'
+        + '<span class="WR">WR</span><span class="WR">WR</span><span class="TE">TE</span>';
+      $('home-s1').innerHTML = '<strong>Draft six</strong>A captain at any spot, then QB, RB, two WR, TE. Your captain costs ' + D.CAPTAIN_X + 'x and scores ' + D.CAPTAIN_X + 'x.';
+      $('home-s3').innerHTML = '<strong>Win the round</strong>Half PPR on what your six really do. Top score wins ' + prizeWords(POOL.week) + '.';
+    }
+    $('lv-boardhow').textContent = 'Tap a name to see the lineup. First place when '
+      + (mine ? 'the Super Bowl ends' : POOL.week >= 19 && POOL.week <= 22 ? 'the round ends' : 'the week ends')
+      + ' wins ' + prizeWords(POOL.week) + '.';
+  }
   function boot(){
     fetch('/football/data/fantasy_now.json', { cache: 'no-cache' })
       .then(function(r){ if(!r.ok) throw new Error('now'); return r.json(); })
       .then(function(now){
+        NOW = now;
+        if (wantsBracket() && (now.also || []).indexOf(100) >= 0){
+          now = { season: now.season, week: 100, file: 'weekly_' + now.season + '_w100.json' };
+        }
         /* REVALIDATED, THE WAY ITS TWO SIBLINGS ALREADY ARE. The pointer above and the
            injury file below are both no-cache and this was the one that was not, which
            cost nothing while a week's filename only ever appeared with its final contents.
@@ -3840,6 +3940,7 @@ window.GA_ID='G-L29P5MRWKE';
            NEXT week will be built with and has already been a different number from the
            live week's for a day. */
         CAP = D.capFor(p);
+        paintContest();
         for (var i=0;i<p.pool.length;i++) BY_ID[p.pool[i].player_id] = p.pool[i];
         /* THE INJURY FILE IS OPTIONAL AND ITS ABSENCE IS THE ORDINARY CASE, so a miss is a
            404 that resolves to null rather than a throw. A week nobody has built one for,

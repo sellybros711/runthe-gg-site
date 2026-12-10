@@ -16,7 +16,7 @@ small fix that only touches code can go ahead without it.
 | plans, the bundle, the free meter | `football-plans-pricing.md`, `football-premium-bundle.md`, `football-free-meter.md` |
 | saves, migrations, the live modes | `football-run-on-account.md`, `football-migrations.md` |
 | boards, badges, the broadcast | `football-leaderboards.md`, `football-live-badge.md`, `football-badges.md`, `football-broadcast.md` |
-| the Fantasy Challenge | `fantasy-*.md` (fourteen notes, listed in the overview) |
+| the Fantasy Challenge | `fantasy-*.md` (fifteen notes, listed in the overview) |
 
 After a meaningful change, update the matching note by pull request on the knowledge base. Decisions
 there are append-only: a changed decision is a new dated note that supersedes the old one.
@@ -118,7 +118,8 @@ all `node football/<path>`. Their probes are in `football/build/test/`.
   `fantasy-watchdog.yml` (hourly Tuesday from 9am, then every two hours to Thursday, dispatches
   the build if the week is not live), and the issue "Fantasy Challenge: the week did not open".
   A scheduled or watchdog run never rebuilds a week that is already live.
-- Pro buys drafts, never a price, a board or a score. One entry each.
+- Pro buys nothing in a prize contest: never a draft, a price, a board or a score. Three drafts
+  and one entry for everybody (the owner's call, 2026-12-05).
 
 **Accounts and money**
 

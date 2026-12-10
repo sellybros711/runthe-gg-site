@@ -16,7 +16,7 @@
     <image:image><image:loc>https://runthe.gg/football/og.png</image:loc></image:image>
   </url>
   <url>
-    <loc>https://runthe.gg/football/how-to-play.html</loc>
+    <loc>https://runthe.gg/football/how-to-play</loc>
     <lastmod>2026-10-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -29,7 +29,7 @@
     <image:image><image:loc>https://runthe.gg/cfb/og.png</image:loc></image:image>
   </url>
   <url>
-    <loc>https://runthe.gg/cfb/how-to-play.html</loc>
+    <loc>https://runthe.gg/cfb/how-to-play</loc>
     <lastmod>2026-10-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -42,7 +42,7 @@
     <image:image><image:loc>https://runthe.gg/golf/og.png</image:loc></image:image>
   </url>
   <url>
-    <loc>https://runthe.gg/golf/how-to-play.html</loc>
+    <loc>https://runthe.gg/golf/how-to-play</loc>
     <lastmod>2026-10-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -62,7 +62,7 @@
     <image:image><image:loc>https://runthe.gg/shut-the-door/og.png</image:loc></image:image>
   </url>
   <url>
-    <loc>https://runthe.gg/baseball/how-to-play.html</loc>
+    <loc>https://runthe.gg/baseball/how-to-play</loc>
     <lastmod>2026-10-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -75,33 +75,34 @@
     <image:image><image:loc>https://runthe.gg/assets/runthepitch-og-image_1200x630.png</image:loc></image:image>
   </url>
   <url>
-    <loc>https://runthe.gg/soccer/how-to-play.html</loc>
+    <loc>https://runthe.gg/soccer/how-to-play</loc>
     <lastmod>2026-10-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <!-- guides:start (written by scripts/guides/build-guides.mjs) -->
   <url><loc>https://runthe.gg/guides/</loc><lastmod>2026-10-24</lastmod><priority>0.6</priority></url>
-  <url><loc>https://runthe.gg/guides/arcade-free-daily-puzzles.html</loc><lastmod>2026-10-24</lastmod><priority>0.5</priority></url>
-  <url><loc>https://runthe.gg/guides/college-football-commissioner-mode.html</loc><lastmod>2026-10-24</lastmod><priority>0.5</priority></url>
-  <url><loc>https://runthe.gg/guides/college-football-nil-budget.html</loc><lastmod>2026-10-24</lastmod><priority>0.5</priority></url>
-  <url><loc>https://runthe.gg/guides/football-full-team-run.html</loc><lastmod>2026-10-24</lastmod><priority>0.5</priority></url>
-  <url><loc>https://runthe.gg/guides/perfect-season-salary-cap.html</loc><lastmod>2026-10-24</lastmod><priority>0.5</priority></url>
-  <url><loc>https://runthe.gg/guides/putt-putt-off-the-trail.html</loc><lastmod>2026-10-24</lastmod><priority>0.5</priority></url>
-  <url><loc>https://runthe.gg/guides/putt-putt-stars-lives-worlds.html</loc><lastmod>2026-10-24</lastmod><priority>0.5</priority></url>
-  <url><loc>https://runthe.gg/guides/run-the-diamond-best-eras.html</loc><lastmod>2026-10-24</lastmod><priority>0.5</priority></url>
-  <url><loc>https://runthe.gg/guides/run-the-diamond-pitching-staff.html</loc><lastmod>2026-10-24</lastmod><priority>0.5</priority></url>
-  <url><loc>https://runthe.gg/guides/run-the-pitch-world-cup-xi.html</loc><lastmod>2026-10-24</lastmod><priority>0.5</priority></url>
-  <url><loc>https://runthe.gg/guides/run-the-tour-golfer.html</loc><lastmod>2026-10-24</lastmod><priority>0.5</priority></url>
+  <url><loc>https://runthe.gg/guides/arcade-free-daily-puzzles</loc><lastmod>2026-12-03</lastmod><priority>0.5</priority></url>
+  <url><loc>https://runthe.gg/guides/college-football-commissioner-mode</loc><lastmod>2026-12-03</lastmod><priority>0.5</priority></url>
+  <url><loc>https://runthe.gg/guides/college-football-nil-budget</loc><lastmod>2026-12-03</lastmod><priority>0.5</priority></url>
+  <url><loc>https://runthe.gg/guides/football-full-team-run</loc><lastmod>2026-12-03</lastmod><priority>0.5</priority></url>
+  <url><loc>https://runthe.gg/guides/perfect-season-salary-cap</loc><lastmod>2026-12-03</lastmod><priority>0.5</priority></url>
+  <url><loc>https://runthe.gg/guides/putt-putt-off-the-trail</loc><lastmod>2026-12-03</lastmod><priority>0.5</priority></url>
+  <url><loc>https://runthe.gg/guides/putt-putt-stars-lives-worlds</loc><lastmod>2026-12-03</lastmod><priority>0.5</priority></url>
+  <url><loc>https://runthe.gg/guides/run-the-diamond-best-eras</loc><lastmod>2026-12-03</lastmod><priority>0.5</priority></url>
+  <url><loc>https://runthe.gg/guides/run-the-diamond-pitching-staff</loc><lastmod>2026-12-03</lastmod><priority>0.5</priority></url>
+  <url><loc>https://runthe.gg/guides/run-the-pitch-world-cup-xi</loc><lastmod>2026-12-03</lastmod><priority>0.5</priority></url>
+  <url><loc>https://runthe.gg/guides/run-the-tour-golfer</loc><lastmod>2026-12-03</lastmod><priority>0.5</priority></url>
   <!-- guides:end -->
-  <url><loc>https://runthe.gg/about.html</loc><lastmod>2026-10-24</lastmod><priority>0.5</priority></url>
-  <url><loc>https://runthe.gg/soccer/about.html</loc><lastmod>2026-10-24</lastmod><priority>0.4</priority></url>
-  <url><loc>https://runthe.gg/contact.html</loc><lastmod>2026-10-24</lastmod><priority>0.4</priority></url>
-  <url><loc>https://runthe.gg/soccer/contact.html</loc><lastmod>2026-10-24</lastmod><priority>0.3</priority></url>
-  <url><loc>https://runthe.gg/privacy.html</loc><lastmod>2026-10-24</lastmod><priority>0.3</priority></url>
-  <url><loc>https://runthe.gg/soccer/privacy.html</loc><lastmod>2026-10-24</lastmod><priority>0.2</priority></url>
-  <url><loc>https://runthe.gg/terms.html</loc><lastmod>2026-10-24</lastmod><priority>0.3</priority></url>
-  <url><loc>https://runthe.gg/disclaimer.html</loc><lastmod>2026-10-24</lastmod><priority>0.3</priority></url>
+  <url><loc>https://runthe.gg/about</loc><lastmod>2026-10-24</lastmod><priority>0.5</priority></url>
+  <url><loc>https://runthe.gg/soccer/about</loc><lastmod>2026-10-24</lastmod><priority>0.4</priority></url>
+  <url><loc>https://runthe.gg/contact</loc><lastmod>2026-10-24</lastmod><priority>0.4</priority></url>
+  <url><loc>https://runthe.gg/soccer/contact</loc><lastmod>2026-10-24</lastmod><priority>0.3</priority></url>
+  <url><loc>https://runthe.gg/privacy</loc><lastmod>2026-11-26</lastmod><priority>0.3</priority></url>
+  <url><loc>https://runthe.gg/privacy-choices</loc><lastmod>2026-11-26</lastmod><priority>0.3</priority></url>
+  <url><loc>https://runthe.gg/soccer/privacy</loc><lastmod>2026-10-24</lastmod><priority>0.2</priority></url>
+  <url><loc>https://runthe.gg/terms</loc><lastmod>2026-10-24</lastmod><priority>0.3</priority></url>
+  <url><loc>https://runthe.gg/disclaimer</loc><lastmod>2026-10-24</lastmod><priority>0.3</priority></url>
   <url>
     <loc>https://runthe.gg/arcade/</loc>
     <lastmod>2026-10-24</lastmod>
@@ -137,6 +138,54 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://runthe.gg/arcade/highlow/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://runthe.gg/arcade/match/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://runthe.gg/arcade/rankit/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://runthe.gg/arcade/chain/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://runthe.gg/arcade/guess/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://runthe.gg/arcade/rollcall/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://runthe.gg/arcade/oddone/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://runthe.gg/arcade/table/</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://runthe.gg/football/fantasy/</loc>
     <lastmod>2026-11-10</lastmod>
     <changefreq>daily</changefreq>
@@ -147,5 +196,18 @@
     <lastmod>2026-11-10</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://runthe.gg/cfb/bracket/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://runthe.gg/cfb/commish/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+    <image:image><image:loc>https://runthe.gg/cfb/commish/og.png</image:loc></image:image>
   </url>
 </urlset>

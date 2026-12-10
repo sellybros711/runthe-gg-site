@@ -16,6 +16,7 @@ that only touches code can go ahead without it.
 | rulings, the docket, eras and frontiers | `cfb-commish-rules.md` |
 | the standings, boards, settings sheets | `cfb-standings-settings.md` |
 | the College Fantasy Challenge | `cfb-fantasy.md` (and `fantasy-*.md` in `games/football/`) |
+| the CFP Bracket Challenge | `cfb-bracket-challenge.md` |
 
 After a meaningful change, update the matching note by pull request on the knowledge base.
 
@@ -32,9 +33,11 @@ node cfb/build/test/test_analytics.mjs           GA on College Fantasy and Commi
 node cfb/build/test/test_chemistry.mjs           the links between two men: a transfer links at every school he played at
 node cfb/build/test/test_playoff.mjs             the Playoff Fantasy's builders (no network)
 node cfb/build/fantasy/playoff.mjs [--season Y]  a dry Playoff board (--write, --refresh, --check)
+node cfb/build/test/test_bracket_challenge.mjs   the Bracket Challenge: data file = SQL, open, locked, the door (--quick)
 ```
 
-The SQL suites (`supabase/test/commish_clock_test.sql`, `tenure_test.sql`, `cfb_fantasy_test.sql`)
+The SQL suites (`supabase/test/commish_clock_test.sql`, `tenure_test.sql`, `cfb_fantasy_test.sql`,
+`cfb_bracket_test.sql`)
 run against a scratch Postgres; the order of files each needs is in the matching note.
 
 ## Rules a change here must keep
@@ -65,6 +68,10 @@ run against a scratch Postgres; the order of files each needs is in the matching
   `fantasy_*` events under `game_name` 'College Fantasy'; Commish sends six `commish_*` events through
   `cfbCommishEvent`. A new event goes in `test_analytics.mjs` and the vault note in the same PR.
 
+- **Pro buys nothing in a prize contest: never a draft, a price, a board or a score.** Three
+  drafts and one entry for everybody (the owner's call, 2026-12-05, matching the NFL page).
+  `chancesAllowed()` is `Math.max(CHANCES_EACH, made)`, so a draft already made is never taken
+  away. Pro is read only for the analytics tier. Never read `D.CHANCES` (shared, says five).
 - ESPN is the only source. The week locks at the first slate kickoff. There is no results file:
   points live only in `cfb_fantasy_results`.
 - **The results screen offers it only while entries are open.** From the week opening to its
@@ -108,6 +115,29 @@ run against a scratch Postgres; the order of files each needs is in the matching
 - **The pointer carries `prev`, `kind`, `ends_at` and `next`.** The previous week is `prev`, never
   week minus one. The door reads its phase off them: week, waiting, playoff open, playoff live, off.
 - **The shared lock day sheet runs for the Playoff with `label`**: from week 100 it reads "The Playoff", never "Week 100".
+
+**The CFP Bracket Challenge** (`/cfb/bracket/`, the owner's call, 2026-12-08)
+
+- **The server holds every rule** (`supabase/197_cfb_bracket.sql`). One bracket per free account
+  (`is_full_account()`), editable until `locks_at`: 7pm ET on the first game's day, an hour before
+  kickoff (the owner, 2026-12-09). Copy reads the time off the file, never typed. Points 1, 2, 4, 8.
+  Ties go to the closer title game total, then the earlier bracket.
+- **Graded by round, never by bowl.** A pick is right once its team won a game of that round,
+  dead once it lost any game. The rows come from `cfb_fantasy_games` week 100, which the live job
+  already writes. No feed of its own.
+- **The prize settles itself** when the title game's final row lands (a trigger that never
+  breaks the live job). A year of `cfb_premium` under the source `fantasy:cfb-bracket-<season>`,
+  so no gold name and checkout still sells. A lifetime row is never touched. A field of one is void.
+- **The data file is the SQL's row.** `cfb/data/bracket/bracket_<season>.json` draws the page and
+  `current.json` names the season. `test_bracket_challenge.mjs` fails if they drift. A new season
+  is a new SQL row and a new file, in one PR.
+- **`rpc` is in `auth.js` (API_VERSION 4).** The page needs it, so it moves with auth.js's `?v=`.
+- **Once a bracket is in, the page is You're in until the lock** (the owner, 2026-12-10: Save
+  looked like nothing happened). The champion, Change my bracket, and who else is in, names only
+  (`supabase/199_cfb_bracket_entrants.sql`, which selects no pick and goes quiet at the lock).
+  No list from the server shows the count, never an empty field.
+- **One ad unit, `college-bracket`, at the bottom under the rules** (the owner, 2026-12-09), a page
+  zone like College Fantasy's. Never near the bracket or the enter button.
 
 **On the clock** (`workers/clock`, shared with the NFL game)
 

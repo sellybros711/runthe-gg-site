@@ -106,6 +106,10 @@ const GUARDED = [
   /* Run The Course, from the day it was written: the page, the goal line (sim.js)
      and what the page says around a shift (main.js). */
   'course/index.html', 'course/sim.js', 'course/main.js',
+  /* Run The Pub, from the day it was written: the page, the goal line and the
+     patrons' lines (sim.js), what the page says around a night (main.js), and the
+     names of every style, piece, hire and feat (config.js). */
+  'bar/index.html', 'bar/sim.js', 'bar/main.js', 'bar/config.js',
   /* The guides (runthe.gg/guides/), from the day they were written: every page the
      guide builder writes, so a new guide is read here with no list to edit. */
   ...(() => { try { return readdirSync('guides').filter((f) => f.endsWith('.html')).map((f) => 'guides/' + f); } catch { return []; } })(),

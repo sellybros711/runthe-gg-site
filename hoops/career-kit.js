@@ -765,7 +765,7 @@ var CSS = [
 '  --k-f-display:"Anton",Impact,"Arial Narrow",sans-serif;',
 '  --k-f-text:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;',
 '  --k-f-pixel:"Press Start 2P","Anton",monospace;',
-'  --k-t-hero:44px;--k-t-h1:32px;--k-t-h2:24px;--k-t-num:24px;--k-t-body:15px;--k-t-small:13px;--k-t-label:11px;--k-t-pix:8px;',
+'  --k-t-hero:44px;--k-t-h1:32px;--k-t-h2:24px;--k-t-num:24px;--k-t-body:15px;--k-t-small:13px;--k-t-label:11px;--k-t-pix:10px;',
 '  --k-s-1:4px;--k-s-2:8px;--k-s-3:12px;--k-s-4:16px;--k-s-5:24px;--k-s-6:32px;--k-s-7:48px;',
 '  --k-px:3px;',
 '  --k-m-snap:120ms;--k-m-quick:180ms;--k-m-move:320ms;--k-m-wipe:420ms;--k-m-count:900ms;',
@@ -835,7 +835,7 @@ var CSS = [
 '.k-tabs{display:flex;gap:2px;border-bottom:2px solid var(--k-frame);}',
 /* An icon button that wears its word under it; icon tabs that scroll in one row; a labelled spec sheet; a fold. */
 '.k-ib{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:46px;height:46px;padding:6px 0 4px;border:0;cursor:pointer;',
-'  background:linear-gradient(180deg,#232c4c,#1a2140);color:var(--k-ink-2);box-shadow:inset 0 0 0 2px #34416f,inset 0 -3px 0 rgba(0,0,0,.3);font:800 8.5px/1 var(--k-f-text);letter-spacing:.08em;text-transform:uppercase;}',
+'  background:linear-gradient(180deg,#232c4c,#1a2140);color:var(--k-ink-2);box-shadow:inset 0 0 0 2px #34416f,inset 0 -3px 0 rgba(0,0,0,.3);font:800 10px/1 var(--k-f-text);letter-spacing:.08em;text-transform:uppercase;}',
 '.k-ib:hover,.k-ib:focus-visible{color:#fff;box-shadow:inset 0 0 0 2px var(--k-accent),inset 0 -3px 0 rgba(0,0,0,.3);outline:none;}',
 '.k-ib:active{transform:translateY(2px);}',
 '.k-ib i{position:absolute;top:4px;right:4px;width:6px;height:6px;background:#5b6584;}',
@@ -844,7 +844,7 @@ var CSS = [
 '@media (max-width:359px){.k-ib{width:40px;}}',
 '.k-spec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin:0;}',
 '.k-spec > div{min-width:0;padding:6px 8px;background:rgba(143,160,214,.07);box-shadow:inset 2px 0 0 var(--k-team,#34416f);}',
-'.k-spec dt{font:800 9.5px/1.2 var(--k-f-text);letter-spacing:.12em;text-transform:uppercase;color:var(--k-ink-3);}',
+'.k-spec dt{font:800 10px/1.2 var(--k-f-text);letter-spacing:.12em;text-transform:uppercase;color:var(--k-ink-3);}',
 '.k-spec dd{margin:3px 0 0;font:700 13px/1.3 var(--k-f-text);color:var(--k-ink);overflow-wrap:anywhere;}',
 '.k-itabs.k-tabs{display:flex;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;gap:2px;margin:-4px -4px 12px;padding:0 4px;}',
 '.k-itabs::-webkit-scrollbar{display:none;}',
@@ -874,7 +874,7 @@ var CSS = [
 '.k-pips i{width:4px;height:10px;background:var(--k-panel-3);}',
 '.k-pips i.on{background:var(--k-pip,var(--k-good));}',
 '.k-meter .k-mv{font-family:var(--k-f-pixel);font-size:10px;color:var(--k-ink);}',
-'.k-meter .k-mk{font-family:var(--k-f-pixel);font-size:7px;color:var(--k-ink-3);letter-spacing:.04em;}',
+'.k-meter .k-mk{font-family:var(--k-f-pixel);font-size:10px;color:var(--k-ink-3);letter-spacing:.04em;}',
 '.k-meter.is-up .k-pips{animation:k-pulse-up 900ms steps(6) 1;}',
 '.k-meter.is-down .k-pips{animation:k-pulse-down 900ms steps(6) 1;}',
 '@keyframes k-pulse-up{0%,33%,66%{filter:brightness(1.8) drop-shadow(0 0 0 var(--k-good));}16%,50%,100%{filter:none;}}',
@@ -899,7 +899,7 @@ var CSS = [
 '.k-bar.k-fill i.on{animation:k-cell var(--k-m-quick) steps(1) both;}',
 '@keyframes k-cell{from{opacity:0;}to{opacity:1;}}',
 '.k-row .k-v{font-family:var(--k-f-pixel);font-size:10px;color:var(--k-ink);text-align:right;}',
-'.k-delta{font-family:var(--k-f-pixel);font-size:8px;text-align:left;}',
+'.k-delta{font-family:var(--k-f-pixel);font-size:10px;text-align:left;}',
 '.k-delta.up{color:var(--k-good);}.k-delta.down{color:var(--k-bad);}',
 
 /* The player card: the stage, the man in the light, the name and the number. */
@@ -922,7 +922,7 @@ var CSS = [
 '.k-card-player .k-strip{display:flex;flex-wrap:wrap;gap:6px;padding:var(--k-s-3) var(--k-s-4);border-top:3px solid var(--k-frame);background:var(--k-panel);}',
 
 /* Tags and badges. */
-'.k-tag{display:inline-flex;align-items:center;gap:6px;padding:6px 8px;font-family:var(--k-f-pixel);font-size:8px;line-height:1;white-space:nowrap;text-transform:uppercase;color:var(--k-ink);background:var(--k-panel-2);',
+'.k-tag{display:inline-flex;align-items:center;gap:6px;padding:6px 8px;font-family:var(--k-f-pixel);font-size:10px;line-height:1;white-space:nowrap;text-transform:uppercase;color:var(--k-ink);background:var(--k-panel-2);',
 '  box-shadow:0 -2px 0 0 var(--k-frame),0 2px 0 0 var(--k-frame),-2px 0 0 0 var(--k-frame),2px 0 0 0 var(--k-frame);}',
 '.k-tag.k-acc{background:var(--k-accent);color:var(--k-accent-ink);box-shadow:0 -2px 0 0 var(--k-shade),0 2px 0 0 var(--k-shade),-2px 0 0 0 var(--k-shade),2px 0 0 0 var(--k-shade);}',
 '.k-tag.k-gold{background:#2a2412;color:var(--k-gold);box-shadow:0 -2px 0 0 var(--k-gold),0 2px 0 0 var(--k-gold),-2px 0 0 0 var(--k-gold),2px 0 0 0 var(--k-gold);}',
@@ -940,7 +940,7 @@ var CSS = [
 '.k-opts{display:flex;flex-direction:column;gap:var(--k-s-2);list-style:none;margin:0;padding:0;}',
 '.k-opt{display:flex;align-items:flex-start;gap:var(--k-s-3);width:100%;min-height:56px;padding:12px;border:0;cursor:pointer;text-align:left;color:var(--k-ink);background:var(--k-panel-2);font:700 15px/1.3 var(--k-f-text);',
 '  box-shadow:0 -2px 0 0 var(--k-panel-3),0 2px 0 0 var(--k-panel-3),-2px 0 0 0 var(--k-panel-3),2px 0 0 0 var(--k-panel-3);transition:background var(--k-m-quick);}',
-'.k-opt .k-key{flex:none;width:22px;height:22px;display:grid;place-items:center;font-family:var(--k-f-pixel);font-size:9px;color:var(--k-accent-ink);background:var(--k-accent);margin-top:1px;}',
+'.k-opt .k-key{flex:none;width:22px;height:22px;display:grid;place-items:center;font-family:var(--k-f-pixel);font-size:10px;color:var(--k-accent-ink);background:var(--k-accent);margin-top:1px;}',
 '.k-opt small{display:block;margin-top:3px;font:500 13px/1.4 var(--k-f-text);color:var(--k-ink-2);}',
 '.k-opt:hover,.k-opt.is-hover{background:var(--k-panel-3);}',
 '.k-opt:active,.k-opt.is-pressed{transform:translateY(2px);}',
@@ -955,7 +955,7 @@ var CSS = [
 '.k-receipt .k-what{font-size:15px;color:var(--k-ink);margin:0;}',
 '.k-receipt ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;}',
 '.k-receipt li{display:grid;grid-template-columns:auto 1fr auto;gap:var(--k-s-2);align-items:center;padding:6px 0;border-top:1px dashed rgba(143,160,214,.22);font-size:13px;color:var(--k-ink-2);}',
-'.k-receipt li b{font-family:var(--k-f-pixel);font-size:9px;}',
+'.k-receipt li b{font-family:var(--k-f-pixel);font-size:10px;}',
 '.k-receipt li .up{color:var(--k-good);}.k-receipt li .down{color:var(--k-bad);}',
 '.k-receipt .k-flag{font-size:12px;color:var(--k-gold);}',
 
@@ -979,7 +979,7 @@ var CSS = [
 '.k-post p{margin:2px 0 0;font-size:14px;color:var(--k-ink-2);}',
 
 /* The broadcast package. */
-'.k-bug{display:inline-flex;align-items:stretch;font-family:var(--k-f-pixel);font-size:9px;line-height:1;background:var(--k-shade);',
+'.k-bug{display:inline-flex;align-items:stretch;font-family:var(--k-f-pixel);font-size:10px;line-height:1;background:var(--k-shade);',
 '  box-shadow:0 -2px 0 0 var(--k-frame),0 2px 0 0 var(--k-frame),-2px 0 0 0 var(--k-frame),2px 0 0 0 var(--k-frame);}',
 '.k-bug > span{display:flex;align-items:center;gap:6px;padding:7px 8px;}',
 '.k-bug .k-tm{background:var(--k-c,var(--k-team-1));color:var(--k-on,var(--k-team-on));}',
@@ -990,14 +990,14 @@ var CSS = [
 '  box-shadow:0 -3px 0 0 var(--k-shade),0 3px 0 0 var(--k-shade),-3px 0 0 0 var(--k-shade),3px 0 0 0 var(--k-shade);}',
 '.k-lower .k-plate::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:3px;background:var(--k-gold);}',
 '.k-lower .k-plate b{display:block;font-family:var(--k-f-display);font-weight:400;font-size:24px;line-height:1;text-transform:uppercase;}',
-'.k-lower .k-plate span{font-family:var(--k-f-pixel);font-size:8px;opacity:.85;}',
+'.k-lower .k-plate span{font-family:var(--k-f-pixel);font-size:10px;opacity:.85;}',
 '.k-tape{display:grid;grid-template-columns:1fr auto 1fr;gap:var(--k-s-2) var(--k-s-3);align-items:center;}',
 '.k-tape .k-side{text-align:center;}',
-'.k-tape .k-mid{font-family:var(--k-f-pixel);font-size:8px;color:var(--k-ink-3);text-align:center;}',
+'.k-tape .k-mid{font-family:var(--k-f-pixel);font-size:10px;color:var(--k-ink-3);text-align:center;}',
 '.k-tape .k-l,.k-tape .k-r{font-family:var(--k-f-pixel);font-size:11px;}',
 '.k-tape .k-l{text-align:right;}.k-tape .win{color:var(--k-gold);}',
 '.k-ticker{display:flex;align-items:center;overflow:hidden;height:30px;background:var(--k-shade);border-top:3px solid var(--k-team-ring);white-space:nowrap;}',
-'.k-ticker b{flex:none;height:100%;display:flex;align-items:center;padding:0 10px;background:var(--k-team-1);color:var(--k-team-on);font-family:var(--k-f-pixel);font-size:8px;}',
+'.k-ticker b{flex:none;height:100%;display:flex;align-items:center;padding:0 10px;background:var(--k-team-1);color:var(--k-team-on);font-family:var(--k-f-pixel);font-size:10px;}',
 '.k-ticker .k-run{display:inline-flex;gap:48px;padding-left:12px;animation:k-tick 26s linear infinite;font:600 12px var(--k-f-text);color:var(--k-ink-2);}',
 '@keyframes k-tick{to{transform:translateX(-50%);}}',
 '@media (prefers-reduced-motion:reduce){.k-ticker .k-run{animation:none;}}',
@@ -1050,13 +1050,29 @@ var CSS = [
 '@keyframes k-coin-bump{30%{transform:scale(1.12);}}',
 
 /* Sheets and modals. On a phone a sheet rises from the bottom; from 640px it is
-   a centred modal. The backdrop is a dark scrim, never a blur over the arena. */
-'.k-scrim{position:fixed;inset:0;z-index:70;background:rgba(5,7,13,.72);display:flex;align-items:flex-end;justify-content:center;}',
+   a centred modal. THE SCRIM IS ONE THING EVERYWHERE (the owner, 2026-11-30:
+   "dimming the background on popups"): the page behind goes dark and a little
+   soft, so the eye has one place to go. It fades in as the sheet rises, and
+   on the way out both go together (leave(), below), so a sheet never just
+   blinks away. The blur is two pixels over the page, never over a figure in
+   a sheet. Reduced motion: no fade, no rise, the dim and the soft stay. */
+'.k-scrim{position:fixed;inset:0;z-index:70;background:rgba(5,7,13,.72);display:flex;align-items:flex-end;justify-content:center;',
+'  -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);animation:k-scrim-in var(--k-m-quick) ease-out both;}',
 '.k-scrim[hidden]{display:none;}',
 '.k-sheet{width:100%;max-width:560px;max-height:86vh;overflow:auto;margin:0;padding:var(--k-s-5) var(--k-s-4) calc(var(--k-s-5) + env(safe-area-inset-bottom));background:var(--k-panel);',
-'  box-shadow:0 -3px 0 0 var(--k-frame-hi);animation:k-sheet-up var(--k-m-move) var(--k-e-move) both;}',
+'  box-shadow:0 -3px 0 0 var(--k-frame-hi);animation:k-sheet-up var(--k-m-sheet,240ms) var(--k-e-move) both;}',
 '@media (min-width:640px){.k-scrim{align-items:center;}.k-sheet{margin:var(--k-s-5);box-shadow:0 -3px 0 0 var(--k-frame-hi),0 3px 0 0 var(--k-frame-hi),-3px 0 0 0 var(--k-frame-hi),3px 0 0 0 var(--k-frame-hi),0 9px 0 0 var(--k-shade);}}',
 '@keyframes k-sheet-up{from{transform:translateY(24px);opacity:0;}to{transform:none;opacity:1;}}',
+'@keyframes k-scrim-in{from{background-color:rgba(5,7,13,0);}}',
+/* The leave: a copy of the sheet as it was, drawn over the page while it
+   fades and drops. It takes no tap and is gone in 160ms. The real sheet is
+   already hidden and the page already answers, so nothing waits on it. */
+'.k-scrim.k-ghost,.k-scrim.k-ghost[hidden]{display:flex;z-index:69;pointer-events:none;animation:k-scrim-out 160ms ease-in both!important;}',
+'.k-ghost *{animation:none!important;transition:none!important;}',
+'.k-ghost > .k-sheet{animation:k-sheet-down 160ms ease-in both!important;}',
+'@keyframes k-scrim-out{to{opacity:0;}}',
+'@keyframes k-sheet-down{to{transform:translateY(16px);opacity:0;}}',
+'@media (prefers-reduced-motion:reduce){.k-scrim{animation:none;}.k-sheet{animation:none;}.k-scrim.k-ghost{display:none;}}',
 '.k-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:var(--k-s-3);margin-bottom:var(--k-s-3);}',
 
 /* States: empty, loading, error. */
@@ -1228,6 +1244,33 @@ function wipe(cb){
   setTimeout(function(){ if (cb) cb(); }, 190);
 }
 
+/* THE LEAVE, one for every sheet. The sheet is hidden at once, the way it
+   always was, so every reader of [hidden] and every next tap gets the page
+   straight away; what fades is a copy laid over the page that takes no tap.
+   The copy keeps the scrim's own id and class, so it is drawn by the same
+   rules, but wears [hidden] (shown by .k-ghost) so no reader of an open sheet
+   finds it, and nothing inside it keeps an id. A canvas copies its pixels. */
+function leave(scrim){
+  if (typeof document === 'undefined' || reduced() || !scrim || scrim.hidden || !scrim.getClientRects().length) return;
+  var g = scrim.cloneNode(true);
+  g.classList.add('k-ghost');
+  g.setAttribute('hidden', '');
+  g.setAttribute('aria-hidden', 'true');
+  g.setAttribute('inert', '');
+  g.removeAttribute('tabindex');
+  [].forEach.call(g.querySelectorAll('[id]'), function(e){ e.removeAttribute('id'); });
+  [].forEach.call(g.querySelectorAll('[role="dialog"]'), function(e){ e.removeAttribute('role'); e.removeAttribute('aria-modal'); });
+  var from = scrim.querySelectorAll('canvas'), to = g.querySelectorAll('canvas');
+  for (var i = 0; i < from.length && i < to.length; i++) { try { to[i].getContext('2d').drawImage(from[i], 0, 0); } catch (e) {} }
+  var a = scrim.querySelector('.k-sheet'), b = g.querySelector('.k-sheet');
+  if (a && b) b.scrollTop = a.scrollTop;
+  (scrim.parentNode || document.body).appendChild(g);
+  if (a && b) b.scrollTop = a.scrollTop;
+  var gone = function(){ if (g.parentNode) g.parentNode.removeChild(g); };
+  g.addEventListener('animationend', function(e){ if (e.target === g) gone(); });
+  setTimeout(gone, 260);
+}
+
 /* A dialog: focus goes in, Tab stays in, Escape and the scrim close it, and
    focus goes back to whatever opened it.
    ESCAPE IS HEARD BY THE DOCUMENT, not by the sheet. A sheet that drew its
@@ -1256,7 +1299,7 @@ function dialog(scrim, opts){
   function focusables(){ return Array.prototype.slice.call(sheet.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')).filter(function(x){ return !x.disabled && x.offsetParent !== null; }); }
   var done = false, api;
   function drop(){ done = true; scrim.removeEventListener('keydown', key); scrim.removeEventListener('click', out); var i = DLG.indexOf(api); if (i >= 0) DLG.splice(i, 1); if (scrim.__kd === api) scrim.__kd = null; }
-  function close(){ if (done) return; drop(); scrim.hidden = true; if (back && back.focus) back.focus(); if (o.onClose) o.onClose(); }
+  function close(){ if (done) return; drop(); if (!o.flat) leave(scrim); scrim.hidden = true; if (back && back.focus) back.focus(); if (o.onClose) o.onClose(); }
   function key(e){
     if (e.key !== 'Tab' || o.flat) return;
     var f = focusables(); if (!f.length) return;

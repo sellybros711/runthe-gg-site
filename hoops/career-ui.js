@@ -170,7 +170,7 @@ var CSS = [
 '.cr-top .cr-hud{grid-column:1/-1;grid-row:2;margin-top:0;}',
 '.cr-top .k-h1{font-size:28px;line-height:1;margin:0;}',
 '.cr-hud{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;margin-top:5px;font:700 11.5px/1.25 var(--k-f-text);color:var(--k-ink-2);}',
-'.cr-hud b{font:400 9px/1.3 var(--k-f-pixel);color:var(--k-accent);letter-spacing:.04em;text-transform:uppercase;}',
+'.cr-hud b{font:400 10px/1.3 var(--k-f-pixel);color:var(--k-accent);letter-spacing:.04em;text-transform:uppercase;}',
 '.cr-topbtns{display:flex;gap:4px;flex-wrap:nowrap;justify-content:flex-end;flex:none;}',
 '.cr-topbtns .k-btn{min-height:40px;padding:8px 10px;font-size:12px;}',
 '.cr-sec{margin:0 0 14px;}',
@@ -230,7 +230,7 @@ var CSS = [
 '.cr-ct-r{display:grid;grid-template-columns:minmax(0,1fr) 3.4em 3.4em;gap:8px;align-items:center;padding:5px 8px;background:rgba(143,160,214,.07);color:var(--k-ink-2);}',
 '.cr-ct-r span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
 '.cr-ct-r span+span{text-align:right;font-variant-numeric:tabular-nums;}',
-'.cr-ct-r b{display:inline-block;min-width:1.4em;font-family:var(--k-f-pixel);font-size:9px;color:var(--k-ink-3);}',
+'.cr-ct-r b{display:inline-block;min-width:1.4em;font-family:var(--k-f-pixel);font-size:10px;color:var(--k-ink-3);}',
 '.cr-ct-r i{font-style:normal;color:var(--k-ink-3);}',
 '.cr-ct-h{background:none;padding-top:0;padding-bottom:2px;font:800 10px var(--k-f-text);letter-spacing:.12em;text-transform:uppercase;color:var(--k-ink-3);}',
 '.cr-ct-r.you{color:var(--k-ink);font-weight:700;box-shadow:inset 3px 0 0 var(--k-accent);}',
@@ -248,7 +248,7 @@ var CSS = [
 '  box-shadow:0 0 0 2px var(--cr-edge),0 0 0 4px #05070d,0 0 30px rgba(255,206,64,.3),0 14px 30px rgba(3,5,10,.6);}',
 '.cr-grip{display:none;}',
 '.cr-band{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--cr-edge);color:var(--cr-edge-ink);',
-'  font:400 9px/1.2 var(--k-f-pixel);letter-spacing:.06em;text-transform:uppercase;}',
+'  font:400 10px/1.2 var(--k-f-pixel);letter-spacing:.06em;text-transform:uppercase;}',
 '.cr-band .k-icon,.cr-band svg{flex:none;}',
 '.cr-band .cr-scene{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
 '.cr-band .cr-when{margin-left:auto;flex:none;font:800 10px var(--k-f-text);letter-spacing:.14em;opacity:.75;}',
@@ -308,14 +308,20 @@ var CSS = [
 /* the feed behind the tray dims as it reaches it, so the card reads as on top */
 '  #s-car.cr-has-tray::before{content:"";position:fixed;left:0;right:0;bottom:var(--cr-tray,0px);height:84px;z-index:19;pointer-events:none;background:linear-gradient(180deg,rgba(5,7,13,0),rgba(5,7,13,.78));}',
 '  #s-car .cr-tray-rise{animation:cr-tray-rise 200ms var(--k-e-move) both;}',
-'  #s-car .cr-tray-swap > *{animation:cr-tray-swap 180ms ease-out both;}',
+'  #s-car .cr-tray-swap > *{animation:cr-tray-swap 220ms ease-out both;}',
 '  #s-car.cr-has-tray .cr-main{padding-bottom:calc(var(--cr-tray,0px) + 12px);}',
 '  #s-car.screen.active{animation-name:cr-scrin;}',
 '}',
 '.cr-more{margin:-4px 0 10px;padding:4px 0;background:none;border:0;color:var(--k-accent);font:800 11px var(--k-f-text);letter-spacing:.12em;text-transform:uppercase;cursor:pointer;}',
 '.cr-more[hidden]{display:none;}',
 '@keyframes cr-tray-rise{from{transform:translateY(100%);}to{transform:none;}}',
-'@keyframes cr-tray-swap{from{opacity:0;}to{opacity:1;}}',
+'@keyframes cr-tray-swap{from{opacity:0;translate:0 10px;}to{opacity:1;translate:0 0;}}',
+/* A NEW CARD SAYS SO (2026-11-30): its band lights up once as it lands, in the
+   tray on a phone and in the column on a desktop, so a card that replaces
+   another never reads as the same card */
+'#s-car .cr-tray-swap > .cr-band,#s-car .cr-tray-rise > .cr-band,#s-car .cr-card.k-in > .cr-band{animation:cr-tray-swap 220ms ease-out both,cr-band-lit 600ms ease-out both;}',
+'@keyframes cr-band-lit{0%{filter:brightness(1.9) saturate(1.3);}100%{filter:none;}}',
+'@media (prefers-reduced-motion:reduce){#s-car .cr-tray-swap > .cr-band,#s-car .cr-tray-rise > .cr-band,#s-car .cr-card.k-in > .cr-band{animation:none;}}',
 /* A position:fixed tray inside a transformed screen is positioned against the
    screen, not the window, so the career screen enters on opacity alone. */
 '@keyframes cr-scrin{from{opacity:0;}to{opacity:1;}}',
@@ -338,7 +344,7 @@ var CSS = [
 '.cr-draft .cr-dset{position:absolute;inset:0;display:flex;justify-content:center;opacity:.55;}',
 '.cr-draft .cr-dset img{height:100%;width:auto;}',
 '.cr-draft .cr-din{position:relative;padding:22px 14px;background:linear-gradient(180deg,rgba(5,7,13,.35),rgba(5,7,13,.8));}',
-'.cr-draft .tick{font-family:var(--k-f-pixel);font-size:9px;line-height:1.7;color:var(--k-ink-2);min-height:32px;text-transform:uppercase;}',
+'.cr-draft .tick{font-family:var(--k-f-pixel);font-size:10px;line-height:1.7;color:var(--k-ink-2);min-height:32px;text-transform:uppercase;}',
 '.cr-draft .pk{font-family:var(--k-f-pixel);font-size:44px;line-height:1;margin:12px 0;color:var(--k-team-ink);text-shadow:4px 4px 0 var(--k-shade);}',
 '.cr-draft .tm{font-family:var(--k-f-display);font-size:30px;text-transform:uppercase;line-height:1;}',
 /* ratings, season, tabs */
@@ -361,7 +367,7 @@ var CSS = [
 '.cr-rot .who small{color:var(--k-ink-3);font-size:11px;}',
 '.cr-rot .v{text-align:right;font-variant-numeric:tabular-nums;}',
 '.cr-rot .v.ovr{font-family:var(--k-f-pixel);font-size:11px;color:var(--k-ink);}',
-'.cr-rot .n{font-family:var(--k-f-pixel);font-size:9px;color:var(--k-ink-3);}',
+'.cr-rot .n{font-family:var(--k-f-pixel);font-size:10px;color:var(--k-ink-3);}',
 '.cr-rot li.you{box-shadow:inset 3px 0 0 var(--k-accent);background:rgba(255,140,40,.10);}',
 '.cr-rot li.you .who b{font-weight:800;}',
 '.cr-rot li.dnp{opacity:.6;}',
@@ -385,18 +391,18 @@ var CSS = [
 /* legacy */
 '.cr-leg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 12px;}',
 '.cr-leg div{padding:10px 6px;text-align:center;background:var(--k-panel-2);}',
-'.cr-leg b{display:block;font-family:var(--k-f-pixel);font-size:9px;line-height:1.5;color:var(--k-ink);overflow-wrap:anywhere;}',
-'.cr-leg span{display:block;margin-top:5px;font:800 9px var(--k-f-text);letter-spacing:.1em;text-transform:uppercase;color:var(--k-ink-3);}',
+'.cr-leg b{display:block;font-family:var(--k-f-pixel);font-size:10px;line-height:1.5;color:var(--k-ink);overflow-wrap:anywhere;}',
+'.cr-leg span{display:block;margin-top:5px;font:800 10px var(--k-f-text);letter-spacing:.1em;text-transform:uppercase;color:var(--k-ink-3);}',
 '.cr-list{list-style:none;margin:0;padding:0;}',
 '.cr-list li{font-size:13.5px;line-height:1.45;padding:6px 0;border-top:1px solid rgba(143,160,214,.12);color:var(--k-ink-2);}',
 '.cr-list li:first-child{border-top:0;}',
 '.cr-list li.met{color:var(--k-good);}',
-'.cr-list li .yr{display:inline-block;min-width:44px;color:var(--k-ink-3);font-family:var(--k-f-pixel);font-size:8px;}',
+'.cr-list li .yr{display:inline-block;min-width:44px;color:var(--k-ink-3);font-family:var(--k-f-pixel);font-size:10px;}',
 /* the news */
 '.cr-feed{list-style:none;margin:0;padding:0;max-height:460px;overflow:auto;}',
 '.cr-feed li{padding:8px 0;border-top:1px solid rgba(143,160,214,.12);font-size:13.5px;line-height:1.45;color:var(--k-ink);}',
 '.cr-feed li:first-child{border-top:0;}',
-'.cr-feed .src{display:block;font:800 9px var(--k-f-text);letter-spacing:.12em;text-transform:uppercase;color:var(--k-ink-3);margin-bottom:2px;}',
+'.cr-feed .src{display:block;font:800 10px var(--k-f-text);letter-spacing:.12em;text-transform:uppercase;color:var(--k-ink-3);margin-bottom:2px;}',
 '.cr-feed li.debate{color:var(--k-ink-2);font-style:italic;}',
 '.cr-st2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}',
 '.cr-st-h{font:800 10px var(--k-f-text);letter-spacing:.12em;text-transform:uppercase;color:var(--k-ink-3);}',
@@ -415,7 +421,7 @@ var CSS = [
 '.cr-known .k-tag{white-space:normal;line-height:1.5;}',
 '.cr-log{list-style:none;margin:0;padding:0;max-height:440px;overflow:auto;}',
 '.cr-log li{font-size:13.5px;line-height:1.45;padding:7px 0;border-top:1px solid rgba(143,160,214,.12);color:var(--k-ink-2);display:flex;gap:10px;}',
-'.cr-log li .yr{flex:0 0 44px;color:var(--k-ink-3);font-family:var(--k-f-pixel);font-size:8px;line-height:2.3;}',
+'.cr-log li .yr{flex:0 0 44px;color:var(--k-ink-3);font-family:var(--k-f-pixel);font-size:10px;line-height:2.3;}',
 '.cr-log li.gold{color:var(--k-gold);}',
 '.cr-log li.good{color:var(--k-ink);}',
 '.cr-tbl tr.champ td{color:var(--k-gold);}',
@@ -426,7 +432,7 @@ var CSS = [
 '  .cr-tbl,.cr-tbl tbody{display:block;}',
 '  .cr-tbl tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px;padding:10px 2px;border-bottom:1px solid rgba(143,160,214,.14);}',
 '  .cr-tbl td{display:block;padding:0;border:0;text-align:left;white-space:normal;}',
-'  .cr-tbl td:before{content:attr(data-l);display:block;font:800 9px var(--k-f-text);letter-spacing:.1em;text-transform:uppercase;color:var(--k-ink-3);}',
+'  .cr-tbl td:before{content:attr(data-l);display:block;font:800 10px var(--k-f-text);letter-spacing:.1em;text-transform:uppercase;color:var(--k-ink-3);}',
 '  .cr-tbl td.cr-wide{grid-column:span 2;}',
 '  .cr-tbl.cr-vs tr{grid-template-columns:repeat(3,minmax(0,1fr));}',
 '}',
@@ -447,7 +453,7 @@ var CSS = [
 '.cr-tot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 14px;}',
 '.cr-tot div{padding:10px 4px;text-align:center;background:var(--k-panel-2);}',
 '.cr-tot b{display:block;font-family:var(--k-f-pixel);font-size:12px;line-height:1.3;color:var(--k-ink);}',
-'.cr-tot span{display:block;margin-top:5px;font:800 9px var(--k-f-text);letter-spacing:.1em;text-transform:uppercase;color:var(--k-ink-3);}',
+'.cr-tot span{display:block;margin-top:5px;font:800 10px var(--k-f-text);letter-spacing:.1em;text-transform:uppercase;color:var(--k-ink-3);}',
 '.cr-sub{font:800 11px var(--k-f-text);letter-spacing:.14em;text-transform:uppercase;color:var(--k-ink-3);margin:18px 0 8px;}',
 '.cr-rivalpic{display:flex;align-items:center;gap:10px;}',
 '.cr-rivalpic .rtf-baller{flex:0 0 auto;}',
@@ -459,9 +465,9 @@ var CSS = [
 '.cr-final .cr-hset{position:absolute;inset:0;display:flex;justify-content:center;opacity:.5;}',
 '.cr-final .cr-hset img{height:100%;width:auto;}',
 '.cr-final .cr-hin{position:relative;padding:22px 16px;background:linear-gradient(180deg,rgba(5,7,13,.2),rgba(5,7,13,.86) 55%,var(--k-panel));}',
-'.cr-final .eye{font-family:var(--k-f-pixel);font-size:9px;color:var(--k-gold);text-transform:uppercase;}',
+'.cr-final .eye{font-family:var(--k-f-pixel);font-size:10px;color:var(--k-gold);text-transform:uppercase;}',
 '.cr-final .v{font-family:var(--k-f-display);font-size:44px;line-height:.95;margin:10px 0 8px;text-transform:uppercase;color:#fff;text-shadow:4px 4px 0 var(--k-shade);}',
-'.cr-final .nm{font-family:var(--k-f-pixel);font-size:9px;line-height:1.7;color:var(--k-ink-2);}',
+'.cr-final .nm{font-family:var(--k-f-pixel);font-size:10px;line-height:1.7;color:var(--k-ink-2);}',
 '.cr-final p{margin:10px auto 0;max-width:34em;color:var(--k-ink-2);}',
 '.cr-final p.cr-col{color:var(--k-ink);font-weight:700;}',
 '.cr-final .rtf-baller{display:block;margin:4px auto 6px;filter:drop-shadow(0 6px 0 rgba(5,7,13,.55));}',
@@ -506,7 +512,7 @@ var CSS = [
 '.cr-shelf > summary::after{content:"+";font:400 11px var(--k-f-pixel);color:var(--k-accent);}',
 '.cr-shelf[open] > summary::after{content:"-";}',
 '.cr-shn{font:800 11px var(--k-f-text);letter-spacing:.12em;text-transform:uppercase;color:var(--k-ink-2);}',
-'.cr-shc{font:400 9px var(--k-f-pixel);color:var(--k-gold);white-space:nowrap;}',
+'.cr-shc{font:400 10px var(--k-f-pixel);color:var(--k-gold);white-space:nowrap;}',
 '.cr-shbar{flex:1 1 60px;height:6px;}',
 '.cr-back .k-ico{}',
 '@media (max-width:359px){.cr-top .k-h1{font-size:24px;}}',
@@ -562,7 +568,7 @@ var CSS = [
 '.cr-arcb.am span{background:#5b8fe6;}',
 '.cr-arcb:hover span,.cr-arcb:focus-visible span,.cr-arcb.on span{box-shadow:0 0 0 2px var(--k-ink);}',
 '.cr-arcb:focus-visible{outline:none;}',
-'.cr-arcb em{position:absolute;left:50%;transform:translateX(-50%);top:-17px;font:normal 9px var(--k-f-pixel);color:var(--k-ink);white-space:nowrap;pointer-events:none;}',
+'.cr-arcb em{position:absolute;left:50%;transform:translateX(-50%);top:-17px;font:normal 10px var(--k-f-pixel);color:var(--k-ink);white-space:nowrap;pointer-events:none;}',
 '.cr-arcb .cr-arcring{position:absolute;left:50%;width:9px;height:9px;margin-left:-5px;top:-4px;border:2px solid var(--k-ink);border-radius:50%;pointer-events:none;}',
 '.cr-arcb.pk .cr-arcring{top:-28px;}',
 '.cr-arcx{display:flex;justify-content:space-between;margin-top:4px;font:600 11px var(--k-f-text);color:var(--k-ink-3);}',
@@ -618,7 +624,7 @@ var CSS = [
 '.cr-build .cr-rt .k-row .k-delta{display:none;}',
 '.cr-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0 0 4px;}',
 '.cr-stab{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 4px;border:0;cursor:pointer;font:800 12.5px var(--k-f-text);color:var(--k-ink-2);background:var(--k-panel-2);}',
-'.cr-stab i{font:normal 8px var(--k-f-pixel);color:var(--k-ink-3);}',
+'.cr-stab i{font:normal 10px var(--k-f-pixel);color:var(--k-ink-3);}',
 '.cr-stab.on{color:#160b02;background:var(--k-gold);}',
 '.cr-stab.on i{color:#160b02;}',
 '.cr-stab:focus-visible{outline:2px solid var(--k-gold);outline-offset:2px;}',
@@ -674,6 +680,34 @@ var CSS = [
 '.rtf-baller{image-rendering:pixelated;image-rendering:crisp-edges;}',
 '.ch-cur .rtf-baller{flex:0 0 auto;height:80px;width:auto;margin:-8px 0 -10px -2px;}',
 '@media (prefers-reduced-motion:reduce){.cr-beats.k-in li{animation:none;}}',
+/* big beats: a banner in the beat's tone with its icon, and a short punch in;
+   the routine lines around it read quieter (see beatLi) */
+'#s-car .cr-beats li.cr-big{--cr-bt:var(--k-ink);--cr-bt-a:rgba(143,160,214,.12);margin:3px 0;padding-top:9px;padding-bottom:9px;font-size:15.5px;line-height:1.35;font-weight:800;color:#fff;',
+'  background:linear-gradient(90deg,var(--cr-bt-a),rgba(0,0,0,0) 92%);box-shadow:inset 3px 0 0 var(--cr-bt);}',
+'#s-car .cr-beats li.cr-big.gold{--cr-bt:var(--k-gold);--cr-bt-a:rgba(255,209,102,.16);color:var(--k-gold);}',
+'#s-car .cr-beats li.cr-big.bad{--cr-bt:var(--k-bad);--cr-bt-a:rgba(255,107,107,.16);color:#ffc9c4;}',
+'#s-car .cr-beats li.cr-big.good{--cr-bt:var(--k-good);--cr-bt-a:rgba(62,207,142,.14);color:#c4f5dd;}',
+'#s-car .cr-beats li.cr-big:before{display:none;}',
+'#s-car .cr-beats li.cr-big > .k-ico{position:absolute;left:8px;top:50%;width:18px;height:18px;margin-top:-9px;z-index:1;}',
+'#s-car .cr-beats li:not(.cr-big):not(.gold):not(.good):not(.bad):not(.cr-fold){color:var(--k-ink-2);font-size:13.5px;}',
+'#s-car .cr-beats.k-in li.cr-big{animation:cr-big-in 300ms var(--k-e-move) both;}',
+'@keyframes cr-big-in{0%{opacity:0;transform:translateX(-12px);background-color:var(--cr-bt-a);}55%{opacity:1;transform:translateX(2px);}100%{transform:none;background-color:rgba(0,0,0,0);}}',
+'@media (prefers-reduced-motion:reduce){#s-car .cr-beats.k-in li.cr-big{animation:none;}}',
+'#s-car .cr-beats .cr-fold li.cr-big{margin:0;background:none;box-shadow:none;}#s-car .cr-beats .cr-fold li.cr-big > .k-ico{display:none;}',
+/* what moved: a signed delta on a meter, the bank and the overall (markHtml),
+   in its direction's colour, popping in once; the figure under it counts */
+'.k-md{display:inline-block;padding:2px 4px 3px;font:400 10px/1 var(--k-f-pixel);letter-spacing:0;white-space:nowrap;pointer-events:none;animation:k-md-in 260ms var(--k-e-move) both;}',
+'.k-md.up{color:#06170e;background:#3ecf8e;box-shadow:0 2px 0 #1d5c42;}.k-md.down{color:#fff;background:#c43c3c;box-shadow:0 2px 0 #6e1d1d;}',
+'@keyframes k-md-in{0%{opacity:0;translate:0 6px;scale:.6;}60%{opacity:1;scale:1.15;}100%{translate:0 0;scale:1;}}',
+'#s-car .cr-meters .k-md{position:absolute;top:-7px;right:-3px;z-index:2;}',
+'#s-car .cr-bank .k-md{position:absolute;top:-7px;right:-3px;z-index:2;}',
+'.k-abar .k-aovr{position:relative;}.k-abar .k-aovr .k-md{position:absolute;top:-7px;right:-8px;}',
+/* the receipt: its edge rings out once in its tone, and the moved rows pop in after it */
+'#s-car .cr-result.k-in{animation:k-in 260ms var(--k-e-move) both,cr-res-ring 700ms ease-out both;}',
+'@keyframes cr-res-ring{0%{outline:3px solid var(--cr-tone,var(--k-gold));outline-offset:0;}100%{outline:3px solid rgba(0,0,0,0);outline-offset:10px;}}',
+'#s-car .cr-result.k-in .cr-rows > summary .up,#s-car .cr-result.k-in .cr-rows > summary .down,#s-car .cr-result.k-in li > b{display:inline-block;animation:k-md-in 240ms var(--k-e-move) 100ms both;}',
+'.cr-rows > summary .up,.cr-rows > summary .down{font-weight:800;}',
+'@media (prefers-reduced-motion:reduce){.k-md,#s-car .cr-result.k-in,#s-car .cr-result.k-in .cr-rows > summary .up,#s-car .cr-result.k-in .cr-rows > summary .down,#s-car .cr-result.k-in li > b{animation:none;}}',
 '/* ═══ THE VISUAL LEAP ═══════════════════════════════════════════════════════',
 '   Every Career screen stands in the same arena: a fixed backdrop lit in the',
 '   club of colours, menu panels with a lit top edge and a hard pixel drop, a',
@@ -703,7 +737,7 @@ var CSS = [
 '#s-car .k-panel:where(:not(.cr-card)).k-gold{box-shadow:0 calc(var(--k-px)*-1) 0 0 var(--k-gold),0 var(--k-px) 0 0 var(--k-gold),calc(var(--k-px)*-1) 0 0 0 var(--k-gold),var(--k-px) 0 0 0 var(--k-gold),inset 0 2px 0 rgba(255,236,170,.12),0 calc(var(--k-px) + 5px) 0 0 rgba(3,5,10,.75),0 0 26px rgba(255,209,102,.16);}',
 '/* a section of heading is a strip across the top of its panel */',
 '#s-car .cr-sec > .k-eyebrow,#s-car details.cr-sec > summary.k-eyebrow{margin:calc(var(--k-s-4)*-1) calc(var(--k-s-4)*-1) 12px;padding:10px 14px 10px 16px;min-height:40px;',
-'  background:linear-gradient(90deg,color-mix(in srgb,var(--k-team-ring) 28%,#0a0e1c),#0a0e1c 70%);box-shadow:inset 4px 0 0 var(--k-team-ring),inset 0 -2px 0 rgba(143,160,214,.14);color:#fff;font-size:9px;letter-spacing:.08em;}',
+'  background:linear-gradient(90deg,color-mix(in srgb,var(--k-team-ring) 28%,#0a0e1c),#0a0e1c 70%);box-shadow:inset 4px 0 0 var(--k-team-ring),inset 0 -2px 0 rgba(143,160,214,.14);color:#fff;font-size:10px;letter-spacing:.08em;}',
 '#s-car details.cr-sec:not([open]) > summary.k-eyebrow{margin-bottom:calc(var(--k-s-4)*-1);}',
 '#s-car .k-panel.k-tight.cr-sec > .k-eyebrow{margin:calc(var(--k-s-3)*-1) calc(var(--k-s-3)*-1) 10px;}',
 '#s-car .cr-rtsum{color:#ffb347;font-weight:800;}',
@@ -727,7 +761,7 @@ var CSS = [
 '#s-car .cr-id .cr-shield .k-pix{display:block;margin-top:5px;color:var(--k-gold);}',
 '#s-car .cr-id .cr-lines{background:linear-gradient(180deg,#0e1328,#11162b);padding-top:12px;}',
 '#s-car .k-spec > div{background:#090c18;box-shadow:inset 3px 0 0 var(--k-team-ring),inset 0 0 0 1px rgba(143,160,214,.12);padding:7px 9px;}',
-'#s-car .k-spec dt{font:400 7px/1.4 var(--k-f-pixel);letter-spacing:.06em;color:color-mix(in srgb,var(--k-team-ink) 80%,#fff);}',
+'#s-car .k-spec dt{font:400 10px/1.4 var(--k-f-pixel);letter-spacing:.06em;color:color-mix(in srgb,var(--k-team-ink) 80%,#fff);}',
 '#s-car .k-spec dd{font-size:14px;margin-top:4px;}',
 '#s-car .cr-id .k-strip{background:#0e1226;}',
 '/* THE HUD: four bars in a 2 by 2, an icon, the word, the number, and ten',
@@ -736,7 +770,7 @@ var CSS = [
 '#s-car .cr-meters .k-meter{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"ic mk mv" "pp pp pp";align-items:center;gap:6px 8px;padding:8px 10px 9px;cursor:pointer;',
 '  background:rgba(255,255,255,.025);box-shadow:inset 0 0 0 2px rgba(143,160,214,.14),inset 0 -3px 0 rgba(0,0,0,.3);}',
 '#s-car .cr-meters .k-meter > .k-ico{grid-area:ic;}',
-'#s-car .cr-meters .k-mk{grid-area:mk;font-size:8px;color:var(--k-ink-2);text-align:left;}',
+'#s-car .cr-meters .k-mk{grid-area:mk;font-size:10px;color:var(--k-ink-2);text-align:left;}',
 '#s-car .cr-meters .k-mv{grid-area:mv;font-size:12px;color:#fff;}',
 '#s-car .cr-meters .k-pips{grid-area:pp;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;padding:2px;background:#05070d;}',
 '#s-car .cr-meters .k-pips i{width:auto;height:11px;background:#1a2038;box-shadow:inset 0 -2px 0 rgba(0,0,0,.35);}',
@@ -744,7 +778,7 @@ var CSS = [
 '/* THE SCOREBOARD: the record, the line and the bank in lit digits */',
 '#s-car .cr-fact{position:relative;padding:10px 10px 11px;background:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1.4px) 0 0/4px 4px,#05070d;',
 '  box-shadow:0 -2px 0 0 #2a3150,0 2px 0 0 #2a3150,-2px 0 0 0 #2a3150,2px 0 0 0 #2a3150,inset 0 0 0 2px #000,0 6px 0 rgba(3,5,10,.7);}',
-'#s-car .cr-fact .k{font:400 7px/1.4 var(--k-f-pixel);letter-spacing:.06em;color:var(--k-ink-3);}',
+'#s-car .cr-fact .k{font:400 10px/1.4 var(--k-f-pixel);letter-spacing:.06em;color:var(--k-ink-3);}',
 '#s-car .cr-fact b{font-size:15px;color:#ffb347;text-shadow:0 0 8px rgba(255,140,40,.7),0 0 1px #ffd9a6;margin:9px 0 6px;}',
 '#s-car .cr-fact small{color:var(--k-ink-2);}',
 '/* the story so far: a timeline */',
@@ -786,7 +820,7 @@ var CSS = [
 '@media (max-width:519px){',
 '  #s-car .cr-tbl tr{margin:0 0 6px;padding:10px 10px;border-bottom:0;background:rgba(255,255,255,.03);box-shadow:inset 3px 0 0 var(--k-team-ring),inset 0 0 0 1px rgba(143,160,214,.1);}',
 '  #s-car .cr-tbl tr.champ{box-shadow:inset 3px 0 0 var(--k-gold),inset 0 0 0 1px rgba(255,209,102,.35);background:rgba(255,209,102,.05);}',
-'  #s-car .cr-tbl td:before{font:400 7px/1.6 var(--k-f-pixel);letter-spacing:.04em;}',
+'  #s-car .cr-tbl td:before{font:400 10px/1.6 var(--k-f-pixel);letter-spacing:.04em;}',
 '  #s-car .cr-tbl td{color:var(--k-ink);font-weight:600;}',
 '}',
 '/* LED tiles: the totals, the legacy row, the rotation head */',
@@ -811,11 +845,11 @@ var CSS = [
 '#s-car .cr-ava.bad{background:linear-gradient(180deg,#8a3434,#5c1f1f);box-shadow:inset 0 0 0 2px #ff6b6b,inset 0 -3px 0 rgba(0,0,0,.3);}',
 '/* the news: every item a clipping */',
 '#s-car .cr-feed li{border-top:0;margin:0 0 6px;padding:9px 11px;background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1px rgba(143,160,214,.1);}',
-'#s-car .cr-feed .src{display:table;margin:0 0 5px;padding:3px 6px;font:400 7px/1.4 var(--k-f-pixel);color:#05070d;background:var(--k-trust);}',
+'#s-car .cr-feed .src{display:table;margin:0 0 5px;padding:3px 6px;font:400 10px/1.4 var(--k-f-pixel);color:#05070d;background:var(--k-trust);}',
 '#s-car .cr-feed li.you{box-shadow:inset 3px 0 0 var(--k-accent),inset 0 0 0 1px rgba(255,140,40,.25);}',
 '#s-car .cr-list li{border-top:0;margin:0 0 3px;padding:7px 8px;background:rgba(255,255,255,.025);}',
 '#s-car .cr-list li .yr{padding:2px 4px;background:#05070d;color:#ffb347;text-align:center;margin-right:8px;}',
-'#s-car .cr-sub{display:flex;align-items:center;gap:8px;color:#fff;font:400 9px/1.5 var(--k-f-pixel);letter-spacing:.06em;}',
+'#s-car .cr-sub{display:flex;align-items:center;gap:8px;color:#fff;font:400 10px/1.5 var(--k-f-pixel);letter-spacing:.06em;}',
 '#s-car .cr-sub::after{content:"";flex:1;height:2px;background:repeating-linear-gradient(90deg,rgba(143,160,214,.3) 0 4px,transparent 4px 8px);}',
 '/* THE HALL CARD: a ceremony. Gold rays turn behind him, the verdict is cast',
 '   in gold and his name is on a ribbon. */',
@@ -858,7 +892,7 @@ var CSS = [
 '#s-car .cr-final .rtf-baller{filter:drop-shadow(0 8px 0 rgba(5,7,13,.6)) drop-shadow(0 0 16px rgba(255,209,102,.25));}',
 '#s-car .cr-final p.cr-col{display:inline-block;margin:8px 4px 0;padding:5px 10px;font-size:13.5px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(143,160,214,.2);}',
 '#s-car .cr-epi p{position:relative;margin:0 0 8px;padding:10px 12px 10px 14px;background:#090c18;box-shadow:inset 3px 0 0 var(--k-gold),inset 0 0 0 1px rgba(255,209,102,.15);}',
-'#s-car .cr-epi .k{font:400 7px/1.6 var(--k-f-pixel);color:var(--k-gold);letter-spacing:.06em;margin-bottom:5px;}',
+'#s-car .cr-epi .k{font:400 10px/1.6 var(--k-f-pixel);color:var(--k-gold);letter-spacing:.06em;margin-bottom:5px;}',
 '#s-car #cr-share{font-size:17px;min-height:56px;}',
 '/* THE VAULT: a plaque wall. What you found is cast in gold; what you have',
 '   not is a dark empty slot with a lock in it. */',
@@ -892,7 +926,7 @@ var CSS = [
 '#s-car .cr-stab.on i{background:#160b02;color:#ffd166;}',
 '#s-car .cr-opt{background:linear-gradient(180deg,#1d2546,#151b36);}',
 '#s-car .cr-opt.on{background:linear-gradient(180deg,#3a3014,#241d0c);}',
-'#s-car .cr-build .lab{display:flex;align-items:center;gap:8px;font:400 8px/1.5 var(--k-f-pixel);color:#fff;letter-spacing:.06em;}',
+'#s-car .cr-build .lab{display:flex;align-items:center;gap:8px;font:400 10px/1.5 var(--k-f-pixel);color:#fff;letter-spacing:.06em;}',
 '#s-car .cr-build .lab::after{content:"";flex:1;height:2px;background:repeating-linear-gradient(90deg,rgba(143,160,214,.3) 0 4px,transparent 4px 8px);}',
 '#s-car .cr-name input{background:#05070d;}',
 '#s-car .cr-cta{background:#070912;box-shadow:0 -16px 14px -4px rgba(7,9,18,.92);}',
@@ -930,7 +964,7 @@ var CSS = [
 '.cr-mvtabs{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 0 12px;padding:6px 6px 0;background:#080b16;border-bottom:3px solid var(--k-frame);}',
 '.cr-mvtab{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:58px;padding:7px 2px 6px;font:800 11px var(--k-f-text);letter-spacing:.06em;text-transform:uppercase;color:var(--k-ink-2);',
 '  background:linear-gradient(180deg,#1b2242,#131934);box-shadow:inset 0 0 0 2px #262f57;border:0;cursor:pointer;}',
-'.cr-mvtab i{position:absolute;top:4px;right:4px;min-width:16px;height:16px;padding:0 3px;font:400 8px/16px var(--k-f-pixel);font-style:normal;color:#05070d;background:var(--g);}',
+'.cr-mvtab i{position:absolute;top:4px;right:4px;min-width:16px;height:16px;padding:0 3px;font:400 10px/16px var(--k-f-pixel);font-style:normal;color:#05070d;background:var(--g);}',
 '.cr-mvtab.none{opacity:.45;}.cr-mvtab.none i{display:none;}',
 '.cr-mvtab[aria-selected="true"]{color:#fff;background:linear-gradient(180deg,color-mix(in srgb,var(--g) 30%,#1b2242),#151b36);box-shadow:inset 0 3px 0 var(--g),inset 0 0 0 2px color-mix(in srgb,var(--g) 50%,#262f57);}',
 '.cr-mvtab[aria-selected="true"]::after{display:none;}',
@@ -955,7 +989,7 @@ var CSS = [
 '.cr-dnone{margin:4px 2px 12px;}',
 /* the decision a move is */
 '.cr-mvdec{margin:0 0 14px;background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,var(--g) 18%,transparent),transparent 65%),#0c1022;box-shadow:0 0 0 2px var(--g),0 0 0 4px #05070d,0 0 26px color-mix(in srgb,var(--g) 25%,transparent);}',
-'.cr-mvband{display:flex;align-items:center;gap:8px;padding:9px 14px;font:400 9px/1.2 var(--k-f-pixel);letter-spacing:.06em;text-transform:uppercase;color:#120b04;background:var(--g);}',
+'.cr-mvband{display:flex;align-items:center;gap:8px;padding:9px 14px;font:400 10px/1.2 var(--k-f-pixel);letter-spacing:.06em;text-transform:uppercase;color:#120b04;background:var(--g);}',
 '.cr-mvdbody{padding:16px;}',
 '.cr-mvdbody::after{content:"";display:block;clear:both;}',
 '.cr-mvdbody .k-h1{font-size:34px;line-height:1;color:#fff;text-shadow:0 3px 0 #05070d;margin:0 0 8px;}',
@@ -964,7 +998,7 @@ var CSS = [
 '.cr-mvfacts{clear:both;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0;}',
 '.cr-mvfacts div{padding:8px 10px;background:#05070d;box-shadow:inset 3px 0 0 var(--g);}',
 '.cr-mvfacts div.wide{grid-column:1/-1;}',
-'.cr-mvfacts dt{font:400 7px/1.4 var(--k-f-pixel);letter-spacing:.06em;color:var(--k-ink-3);text-transform:uppercase;}',
+'.cr-mvfacts dt{font:400 10px/1.4 var(--k-f-pixel);letter-spacing:.06em;color:var(--k-ink-3);text-transform:uppercase;}',
 '.cr-mvfacts dd{margin:4px 0 0;font:700 14.5px/1.35 var(--k-f-text);color:#fff;}',
 '.cr-mvwhy{display:flex;align-items:center;gap:8px;margin:12px 0 0;padding:8px 10px;font:700 13.5px var(--k-f-text);color:#ffd0a0;background:rgba(255,140,40,.1);box-shadow:inset 0 0 0 1px rgba(255,160,80,.45);}',
 '.cr-mvgo .k-btn{min-height:56px;}',
@@ -985,7 +1019,7 @@ var CSS = [
 /* a brand on the deal card wears its mark */
 '.cr-choice.cr-hasmark .cr-bmark{margin:0 2px 0 -2px;}',
 /* cards that carry a line above the title: an ending, a move, the brands */
-'#s-car .cr-card .cr-cbody > p.cr-eye{margin:0 0 6px;font:400 9px/1.5 var(--k-f-pixel);letter-spacing:.06em;text-transform:uppercase;color:var(--cr-edge);}',
+'#s-car .cr-card .cr-cbody > p.cr-eye{margin:0 0 6px;font:400 10px/1.5 var(--k-f-pixel);letter-spacing:.06em;text-transform:uppercase;color:var(--cr-edge);}',
 '.cr-card.cr-mvcard,.cr-card.cr-end{box-shadow:0 0 0 2px var(--cr-edge),0 0 0 4px #05070d,0 0 30px color-mix(in srgb,var(--cr-edge) 32%,transparent),0 14px 30px rgba(3,5,10,.6);}',
 '.cr-card.cr-mvcard{background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--cr-edge) 18%,transparent),transparent 60%),linear-gradient(180deg,#171a2c,#100f1d 55%,#0d0c17);}',
 '.cr-card.cr-dealcard{--cr-edge:var(--k-gold);--cr-edge-ink:#1a1303;}',
@@ -1001,21 +1035,21 @@ var CSS = [
 '  background:repeating-conic-gradient(from 0deg,rgba(255,209,102,.7) 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 0,#000 16%,transparent 56%);mask:radial-gradient(circle,#000 0,#000 16%,transparent 56%);animation:cr-spin 50s linear infinite;}',
 '.cr-card.cr-end .cr-cbody{position:relative;}',
 '.cr-card.cr-end .k-h1{font-size:34px;}',
-'.cr-etag{display:inline-flex;align-items:center;gap:5px;margin:0 0 3px;font:400 7px/1.4 var(--k-f-pixel);letter-spacing:.06em;text-transform:uppercase;color:var(--k-ink-2);}',
+'.cr-etag{display:inline-flex;align-items:center;gap:5px;margin:0 0 3px;font:400 10px/1.4 var(--k-f-pixel);letter-spacing:.06em;text-transform:uppercase;color:var(--k-ink-2);}',
 '.cr-etag + .cr-ol{display:block;}',
 '.cr-choice.cr-last{background:linear-gradient(180deg,color-mix(in srgb,var(--cr-edge) 22%,#1d1830),#14111f);box-shadow:inset 0 0 0 2px var(--cr-edge),inset 0 -4px 0 rgba(0,0,0,.3);}',
 '.cr-choice.cr-last .cr-etag{color:var(--cr-edge);}',
 '@media (max-width:719px){',
 '  #s-car .cr-card.cr-mvcard,#s-car .cr-card.cr-end{box-shadow:0 -2px 0 0 var(--cr-edge),0 -4px 0 0 #05070d,0 -16px 34px color-mix(in srgb,var(--cr-edge) 28%,transparent),0 -24px 40px rgba(3,5,10,.7);}',
 '  #s-car .cr-card.cr-end .k-h1{font-size:26px;}',
-'  #s-car .cr-card .cr-cbody > p.cr-eye{margin:0 0 4px;font-size:8px;}',
+'  #s-car .cr-card .cr-cbody > p.cr-eye{margin:0 0 4px;font-size:10px;}',
 '  #s-car .cr-card.end-top::before{top:-260px;}',
 '}',
 '@media (prefers-reduced-motion:reduce){.cr-card.end-inj .cr-band::after,.cr-card.end-top::before{animation:none;}}',
 /* SHADES OF: three plates turn over, one at a time */
 '.cr-shades{position:relative;margin:0 var(--k-px) 18px;padding:12px 12px 10px;text-align:center;overflow:hidden;',
 '  background:radial-gradient(90% 120% at 50% 0%,rgba(255,209,102,.16),transparent 62%),#090c1a;box-shadow:0 0 0 3px var(--k-gold),0 0 0 5px #05070d,0 0 30px rgba(255,209,102,.2),0 8px 0 5px rgba(3,5,10,.75);}',
-'.cr-shh{display:flex;align-items:center;gap:10px;margin:0 0 10px;font:400 9px/1.4 var(--k-f-pixel);letter-spacing:.08em;text-transform:uppercase;color:var(--k-gold);}',
+'.cr-shh{display:flex;align-items:center;gap:10px;margin:0 0 10px;font:400 10px/1.4 var(--k-f-pixel);letter-spacing:.08em;text-transform:uppercase;color:var(--k-gold);}',
 '.cr-shh::before,.cr-shh::after{content:"";flex:1;height:2px;background:repeating-linear-gradient(90deg,rgba(255,209,102,.55) 0 4px,transparent 4px 8px);}',
 '.cr-shl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;perspective:600px;}',
 '.cr-shades.shift .cr-shl{grid-template-columns:1fr;max-width:340px;margin:0 auto;}',
@@ -1037,13 +1071,13 @@ var CSS = [
 '.cr-cbhead .yr{font:800 10.5px var(--k-f-text);letter-spacing:.1em;white-space:nowrap;opacity:.85;}',
 '.cr-cbsec{padding:12px 14px 14px;}',
 '.cr-cbsec + .cr-cbsec{border-top:2px dashed rgba(143,160,214,.2);}',
-'.cr-cbh{margin:0 0 8px;font:400 9px/1.5 var(--k-f-pixel);letter-spacing:.06em;text-transform:uppercase;color:var(--k-gold);}',
+'.cr-cbh{margin:0 0 8px;font:400 10px/1.5 var(--k-f-pixel);letter-spacing:.06em;text-transform:uppercase;color:var(--k-gold);}',
 '.cr-cbcomps{list-style:none;margin:0;padding:0;display:grid;gap:4px;}',
 '.cr-cbcomps li{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 8px;background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1px rgba(143,160,214,.12);}',
 '.cr-cbcomps .rk{flex:none;display:grid;place-items:center;width:28px;height:28px;font:400 11px var(--k-f-pixel);color:#05070d;background:#8fa0d6;}',
 '.cr-cbcomps li:first-child .rk{background:var(--k-gold);}',
 '.cr-cbcomps .nm{min-width:0;flex:1;font:400 20px/1.05 var(--k-f-display);text-transform:uppercase;color:#fff;overflow-wrap:anywhere;}',
-'.cr-cbcomps i{flex:none;font:400 7px/1.4 var(--k-f-pixel);font-style:normal;letter-spacing:.06em;color:var(--k-gold);text-transform:uppercase;}',
+'.cr-cbcomps i{flex:none;font:400 10px/1.4 var(--k-f-pixel);font-style:normal;letter-spacing:.06em;color:var(--k-gold);text-transform:uppercase;}',
 
 /* THE APP SHELL (lifeView, shellHtml). The site bar and footer go while the
    career screen is up, and come back with any other screen. The shell shows
@@ -1057,8 +1091,8 @@ var CSS = [
 '@media (min-width:920px){#s-car.cr-app{--cr-tabs:0px;padding-top:calc(92px + env(safe-area-inset-top,0px) + 16px);}',
 '  .wrap:has(#s-car.active.cr-app){margin-left:max(104px,calc((100vw - 1040px) / 2));}}',
 '@media (min-width:1240px){.wrap:has(#s-car.active.cr-app){margin-left:max(104px,calc((100vw - 1160px) / 2));}}',
-'body:has(#s-car.active.cr-app) .k-toasts{bottom:calc(80px + env(safe-area-inset-bottom,0px));}',
-'@media (min-width:920px){body:has(#s-car.active.cr-app) .k-toasts{bottom:16px;}}',
+'body:has(#s-car.active.cr-app) .k-toasts{bottom:var(--cr-toast-b,calc(80px + env(safe-area-inset-bottom,0px)));}',
+'body:has(#s-car.active.cr-app) .k-toast{pointer-events:none;}',
 'body:has(#s-car.active.cr-app) .k-lane:not(.foot){top:calc(env(safe-area-inset-top,0px) + 100px);}',
 /* the tray and the next button stand on the tab bar */
 '@media (max-width:719px){#s-car.cr-app .cr-card{bottom:calc(var(--cr-tabs) + env(safe-area-inset-bottom,0px));padding-bottom:0;}',
@@ -1088,8 +1122,11 @@ var CSS = [
 '#cr-sheet.cr-flat{position:fixed;top:calc(92px + env(safe-area-inset-top,0px));bottom:calc(var(--cr-tabs) + env(safe-area-inset-bottom,0px));left:0;right:0;z-index:30;display:block;',
 '  overflow-y:auto;overscroll-behavior:contain;background:var(--k-floor);}',
 '#cr-sheet.cr-flat[hidden]{display:none;}',
+/* a screen between the bars, not a sheet: no scrim, so nothing to dim or soften */
+'#cr-sheet.cr-flat{animation:none;-webkit-backdrop-filter:none;backdrop-filter:none;}',
 '#cr-sheet.cr-flat .k-sheet{max-width:560px;max-height:none;overflow:visible;margin:0 auto;box-shadow:none;animation:none;background:none;}',
 '#cr-sheet.cr-flat #cr-sheet-x{display:none;}',
+'.cr-a2h{margin:12px 0 16px;padding-left:22px;color:var(--k-ink);font:600 15px/1.45 var(--k-f-text);}.cr-a2h li{margin:6px 0;}',
 /* motion (batch 3): a tab fades in; the Moves screen fades in; the grid keeps
    its class through a patch, so the fade is removed when it ends */
 '#cr-body > .cr-grid.cr-tabin{animation:cr-tabin 140ms var(--k-e-quick) both;}',
@@ -1117,10 +1154,10 @@ var CSS = [
 '.cr-yr-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;margin:0 calc(var(--k-s-4)*-1);padding:14px var(--k-s-4) 12px;',
 '  background:linear-gradient(180deg,var(--k-team-1) 0%,var(--k-team-1) 58%,rgba(0,0,0,.28) 100%),var(--k-team-1);color:var(--k-team-on);box-shadow:inset 0 -3px 0 0 var(--k-team-2);}',
 '.cr-yr-age{display:flex;flex-direction:column;align-items:center;min-width:58px;padding:6px 8px 4px;background:rgba(5,7,13,.78);color:#fff;box-shadow:0 0 0 2px var(--k-team-2);}',
-'.cr-yr-age small,.cr-yr-ovr small{font:400 7px/1.4 var(--k-f-pixel);letter-spacing:.08em;text-transform:uppercase;color:#c9d2e3;}',
+'.cr-yr-age small,.cr-yr-ovr small{font:400 10px/1.4 var(--k-f-pixel);letter-spacing:.08em;text-transform:uppercase;color:#c9d2e3;}',
 '.cr-yr-age b{font:400 34px/1 var(--k-f-display);}',
 '.cr-yr-who{min-width:0;}',
-'#cr-sheet .cr-yr-who .k-eyebrow{margin:0 0 4px;color:inherit;font-size:8px;}',
+'#cr-sheet .cr-yr-who .k-eyebrow{margin:0 0 4px;color:inherit;font-size:10px;}',
 '#cr-sheet .k-sheet.cr-yr .cr-yr-who h3{margin:0;font-size:26px;line-height:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
 '.cr-yr-who p{margin:5px 0 0;font:700 12.5px/1.25 var(--k-f-text);}',
 '.cr-yr-ovr{position:relative;display:flex;flex-direction:column;align-items:center;min-width:58px;padding:6px 8px 4px;background:rgba(5,7,13,.78);color:var(--k-gold);box-shadow:0 0 0 2px var(--k-gold);}',
@@ -1134,16 +1171,16 @@ var CSS = [
 '.cr-yr-line.sm{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}',
 '.cr-yr-st{display:flex;flex-direction:column;align-items:center;min-width:0;padding:8px 2px 6px;background:rgba(143,160,214,.08);box-shadow:inset 0 2px 0 0 var(--k-team-ring);}',
 '.cr-yr-st b{font:400 30px/1 var(--k-f-display);color:#fff;}',
-'.cr-yr-st span{margin-top:4px;font:400 7px/1.4 var(--k-f-pixel);letter-spacing:.06em;color:var(--k-ink-2);}',
+'.cr-yr-st span{margin-top:4px;font:400 10px/1.4 var(--k-f-pixel);letter-spacing:.06em;color:var(--k-ink-2);}',
 '.cr-yr-line.sm .cr-yr-st{padding:6px 0 4px;box-shadow:none;}',
 '.cr-yr-line.sm .cr-yr-st b{font:800 13px/1.1 var(--k-f-text);}',
-'.cr-yr-line.sm .cr-yr-st span{font-size:6px;}',
+'.cr-yr-line.sm .cr-yr-st span{font-size:10px;}',
 '.cr-yr-rec,.cr-yr-cash{display:grid;gap:6px;}',
 '.cr-yr-rec{grid-template-columns:minmax(0,2fr) minmax(0,3fr);}',
 '.cr-yr-cash{grid-template-columns:repeat(3,minmax(0,1fr));}',
 '.cr-yr-cash.two{grid-template-columns:repeat(2,minmax(0,1fr));}',
 '.cr-yr-rec > div,.cr-yr-cash > div{min-width:0;padding:7px 9px;background:rgba(143,160,214,.08);box-shadow:inset 2px 0 0 0 var(--k-team-ring);}',
-'.cr-yr-rec small,.cr-yr-cash small{display:block;font:800 9.5px/1.2 var(--k-f-text);letter-spacing:.12em;text-transform:uppercase;color:var(--k-ink-2);}',
+'.cr-yr-rec small,.cr-yr-cash small{display:block;font:800 10px/1.2 var(--k-f-text);letter-spacing:.12em;text-transform:uppercase;color:var(--k-ink-2);}',
 '.cr-yr-rec b,.cr-yr-cash b{display:inline-block;margin-top:3px;font:800 17px/1.15 var(--k-f-text);color:#fff;}',
 '.cr-yr-rec b.w{display:flex;align-items:center;gap:6px;font-size:14.5px;line-height:1.2;}',
 '.cr-yr-rec small span{margin-left:5px;letter-spacing:.04em;color:var(--k-ink);white-space:nowrap;}',
@@ -1155,7 +1192,7 @@ var CSS = [
 '.cr-yr-aw{display:flex;flex-wrap:wrap;gap:8px 10px;padding:2px;}',
 '.cr-yr-meters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}',
 '.cr-yr-m{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:3px 6px;padding:7px 8px;background:rgba(143,160,214,.08);}',
-'.cr-yr-m .k{font:400 7px/1.4 var(--k-f-pixel);letter-spacing:.04em;color:var(--k-ink-2);overflow:hidden;white-space:nowrap;}',
+'.cr-yr-m .k{font:400 10px/1.4 var(--k-f-pixel);letter-spacing:.04em;color:var(--k-ink-2);overflow:hidden;white-space:nowrap;}',
 '.cr-yr-m .v{font:400 10px/1 var(--k-f-pixel);color:#fff;}',
 '.cr-yr-m i{min-width:26px;text-align:right;font:800 12px/1 var(--k-f-text);font-style:normal;}',
 '.cr-yr-m i.up{color:var(--k-good);}.cr-yr-m i.down{color:var(--k-bad);}',
@@ -1165,14 +1202,32 @@ var CSS = [
 '.cr-yr-m.is-down{box-shadow:inset 0 0 0 2px rgba(255,107,107,.55);}',
 '.cr-yr-m.is-up .k-pips{animation:k-pulse-up 900ms steps(6) 1;}.cr-yr-m.is-down .k-pips{animation:k-pulse-down 900ms steps(6) 1;}',
 '@media (prefers-reduced-motion:reduce){.cr-yr-m.is-up .k-pips,.cr-yr-m.is-down .k-pips{animation:none;}}',
+/* what the year moved pops in once the sheet is up: the overall's change, the
+   bank's, each meter's, then the line that says it in words (2026-11-30) */
+'.cr-yr .cr-yr-d,.cr-yr .cr-yr-m > i.up,.cr-yr .cr-yr-m > i.down{animation:k-md-in 260ms var(--k-e-move) 160ms both;}',
+'.cr-yr .cr-yr-moved > span{display:inline-block;animation:k-in 240ms var(--k-e-move) 220ms both;}',
+'@media (prefers-reduced-motion:reduce){.cr-yr .cr-yr-d,.cr-yr .cr-yr-m > i.up,.cr-yr .cr-yr-m > i.down,.cr-yr .cr-yr-moved > span{animation:none;}}',
 /* a toast that lands while the year is up (a new club's welcome) goes above the card, not across its meters */
 'body:has(#cr-sheet:not([hidden]) .cr-yr) .k-toasts{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 12px);}',
 /* one tap continues, and the button is always on the sheet however short the screen */
 '.cr-yr-foot{position:sticky;bottom:0;flex:0 0 auto;margin:0 calc(var(--k-s-4)*-1);padding:8px var(--k-s-4) calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(14,18,37,0),#0e1225 26%);}',
+/* THE HELD SUMMER: one line and Change, on the year summary and on Now */
+'.cr-sm{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin:8px 0 0;padding:8px 8px 8px 12px;background:rgba(62,207,142,.1);box-shadow:inset 4px 0 0 var(--k-good);}',
+'.cr-sm p{margin:0;min-width:0;}',
+'.cr-sm-l{display:block;font:800 14px/1.25 var(--k-f-text);color:#fff;overflow-wrap:anywhere;}',
+'.cr-sm-h{display:block;margin-top:2px;font:500 12.5px/1.35 var(--k-f-text);color:var(--k-ink-2);}',
+'.cr-sm .cr-sm-b{min-height:44px;min-width:0;padding:0 12px;font-size:12px;letter-spacing:.08em;}',
+'#cr-sheet .cr-yr .cr-sm{margin:0;}',
+'#cr-sheet .cr-yr .cr-yr-foot .cr-sm{margin:0 0 8px;background:#0f2a24;}',
+'.cr-smp .k-h1{margin:6px 0 12px;}',
+'.cr-smp .k-opts{margin:0 0 12px;}',
+'.cr-smp-o .cr-smp-on{align-self:center;font:800 10px/1.2 var(--k-f-text);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;}',
+'#cr-sheet .cr-yr .cr-smp{padding:var(--k-s-4) 0;}',
+'.cr-lt-job p.cr-lt-life{margin-top:4px;font-weight:500;}',
 /* ── people and money (the BitLife plan, phases 2 and 3) ── */
 '.cr-acts.cr-life{margin-top:4px;}',
 '.cr-acts .cr-lfbtn{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;font-size:13px;letter-spacing:.08em;}',
-'.cr-lfbtn i{min-width:22px;height:20px;padding:0 5px;font:400 9px/20px var(--k-f-pixel);font-style:normal;color:#f29ab0;background:#05070d;box-shadow:inset 0 0 0 2px #3a1f2a;}',
+'.cr-lfbtn i{min-width:22px;height:20px;padding:0 5px;font:400 10px/20px var(--k-f-pixel);font-style:normal;color:#f29ab0;background:#05070d;box-shadow:inset 0 0 0 2px #3a1f2a;}',
 '.cr-life-shut,.cr-w-broke{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:9px 10px;font:700 13.5px/1.35 var(--k-f-text);color:#ffd0a0;background:rgba(255,140,40,.1);box-shadow:inset 0 0 0 1px rgba(255,160,80,.45);}',
 '.cr-w-broke{color:#ffb4ad;background:rgba(255,80,70,.12);box-shadow:inset 0 0 0 2px rgba(255,107,107,.6);}.cr-w-broke b{color:#fff;}',
 '.cr-pp-head{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:9px 10px;background:#05070d;box-shadow:inset 3px 0 0 #f29ab0;}',
@@ -1210,7 +1265,7 @@ var CSS = [
 '.cr-wtabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 4px;}',
 '.cr-wtab{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:46px;padding:0 2px;letter-spacing:.06em;}',
 '@media (max-width:479px){.cr-wtab .k-ico{display:none;}}',
-'.cr-wtab i{min-width:16px;height:16px;padding:0 3px;font:400 8px/16px var(--k-f-pixel);font-style:normal;color:#05070d;background:var(--k-ink-3);}',
+'.cr-wtab i{min-width:16px;height:16px;padding:0 3px;font:400 10px/16px var(--k-f-pixel);font-style:normal;color:#05070d;background:var(--k-ink-3);}',
 '.cr-wtab[aria-selected="true"] i{background:#ffd166;}',
 '#s-car .cr-w{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:60px;padding:9px 10px;border:0;text-align:left;cursor:pointer;color:var(--k-ink);font:inherit;background:#12172e;box-shadow:inset 0 0 0 2px #232a47;}',
 '#s-car .cr-w:hover,#s-car .cr-w:focus-visible{outline:none;box-shadow:inset 3px 0 0 #ffd166,inset 0 0 0 2px #ffd166;}',
@@ -1222,13 +1277,13 @@ var CSS = [
 '.cr-money .cr-sub{margin-top:14px;}',
 '@media (min-width:920px){.cr-wlist{grid-template-columns:1fr 1fr;}.cr-pplist{grid-template-columns:1fr 1fr;}}',
 '.cr-amt{margin:12px 0 0;padding:12px;background:#05070d;box-shadow:inset 3px 0 0 #ffd166;}',
-'.cr-amt-v{display:flex;align-items:baseline;justify-content:space-between;gap:10px;}.cr-amt-v small{font:400 7px/1.4 var(--k-f-pixel);letter-spacing:.06em;text-transform:uppercase;color:var(--k-ink-3);}',
+'.cr-amt-v{display:flex;align-items:baseline;justify-content:space-between;gap:10px;}.cr-amt-v small{font:400 10px/1.4 var(--k-f-pixel);letter-spacing:.06em;text-transform:uppercase;color:var(--k-ink-3);}',
 '.cr-amt-v b{font:400 34px/1 var(--k-f-display);color:#ffd166;}',
 '.cr-amt-r{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:8px;align-items:center;margin:10px 0;}',
 '.cr-amt-r .cr-amt-b{min-width:0;min-height:48px;padding:0;font-size:20px;}',
 '.cr-amt-r input[type=range]{width:100%;height:44px;margin:0;accent-color:#ffd166;background:transparent;}',
 '.cr-amt-p{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}.cr-amt-p .k-btn{min-width:0;min-height:44px;padding:6px 4px;font-size:12px;}',
-'@media (min-width:640px){.cr-yr-st b{font-size:34px;}.cr-yr-line.sm .cr-yr-st b{font-size:15px;}.cr-yr-line.sm .cr-yr-st span{font-size:7px;}}',
+'@media (min-width:640px){.cr-yr-st b{font-size:34px;}.cr-yr-line.sm .cr-yr-st b{font-size:15px;}.cr-yr-line.sm .cr-yr-st span{font-size:10px;}}',
 /* THE WILD SIDE (career/wild.js). A sheet in a darker, redder room than the
    rest of the app. A habit is a bar with the line it takes hold at marked on
    it; past the line the whole row turns red. */
@@ -1266,10 +1321,16 @@ var CSS = [
 '@media (max-width:719px){#s-car .cr-card.cr-heavy{box-shadow:0 -2px 0 0 var(--cr-edge),0 -4px 0 0 #05070d,0 -30px 70px rgba(160,20,20,.55),0 -24px 40px rgba(3,5,10,.8);}}',
 /* THE RIBBON: a band with notched ends, the headline of the end screen. */
 '.cr-rib{position:relative;display:grid;justify-items:center;gap:7px;margin:0 auto 12px;max-width:420px;}',
-'.cr-rib-k{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;font:400 8px/1.4 var(--k-f-pixel);letter-spacing:.08em;text-transform:uppercase;color:#ffe9e6;background:#05070d;}',
+'.cr-rib-k{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;font:400 10px/1.4 var(--k-f-pixel);letter-spacing:.08em;text-transform:uppercase;color:#ffe9e6;background:#05070d;}',
 '.cr-rib-n{display:block;box-sizing:border-box;width:100%;padding:12px 30px;font:400 36px/1 var(--k-f-display);letter-spacing:.02em;text-transform:uppercase;color:#fff;text-shadow:0 3px 0 #5a0f0a;background:linear-gradient(180deg,#d83a2f,#a8231b);clip-path:polygon(0 0,100% 0,calc(100% - 16px) 50%,100% 100%,0 100%,16px 50%);overflow-wrap:anywhere;}',
 '.cr-rib-l{display:block;max-width:30em;padding:5px 9px;font:700 14.5px/1.4 var(--k-f-text);color:#fff;background:rgba(5,7,13,.72);}',
 '.cr-gone .cr-rib-n{background:linear-gradient(180deg,#4a5578,#333c5a);text-shadow:0 3px 0 #161b2e;}',
+/* it unfurls once as the end screen lands, so the one line a life is
+   remembered by is the first thing that moves (2026-11-30) */
+'#s-car .cr-rib .cr-rib-n{animation:cr-rib-in 300ms var(--k-e-move) 120ms both;}',
+'#s-car .cr-rib .cr-rib-k,#s-car .cr-rib .cr-rib-l{animation:k-in 240ms var(--k-e-move) both;}#s-car .cr-rib .cr-rib-l{animation-delay:300ms;}',
+'@keyframes cr-rib-in{0%{opacity:0;transform:scaleX(.4);}70%{opacity:1;transform:scaleX(1.04);}100%{transform:none;}}',
+'@media (prefers-reduced-motion:reduce){#s-car .cr-rib .cr-rib-n,#s-car .cr-rib .cr-rib-k,#s-car .cr-rib .cr-rib-l{animation:none;}}',
 /* A man who died young: the same card with the colour let out of it. */
 '#s-car .cr-final.cr-gone{--cr-f1:#aab3cc;--cr-f2:#6b7594;--cr-f3:#1c2236;}',
 '#s-car .cr-final.cr-gone .cr-hset{filter:grayscale(1) brightness(.6);}',
@@ -1283,7 +1344,7 @@ var CSS = [
 '.cr-ltoffer .k-btn{min-height:50px;}',
 /* THE LIFE CARD: one card, the thing that is shared. */
 '.cr-lc{position:relative;margin:6px auto 14px;max-width:420px;padding:14px 14px 16px;text-align:center;background:linear-gradient(180deg,#1a2244,#0d1124 60%);box-shadow:0 0 0 2px #05070d,0 0 0 5px var(--k-gold),0 0 0 7px #05070d;}',
-'.cr-lc-top{display:flex;justify-content:space-between;gap:10px;margin:0 0 10px;font:400 7px/1.4 var(--k-f-pixel);letter-spacing:.08em;text-transform:uppercase;color:var(--k-gold);}',
+'.cr-lc-top{display:flex;justify-content:space-between;gap:10px;margin:0 0 10px;font:400 10px/1.4 var(--k-f-pixel);letter-spacing:.08em;text-transform:uppercase;color:var(--k-gold);}',
 '.cr-lc-rib b{display:block;padding:10px 26px;font:400 28px/1 var(--k-f-display);letter-spacing:.02em;text-transform:uppercase;color:#fff;text-shadow:0 2px 0 #5a0f0a;background:linear-gradient(180deg,#d83a2f,#a8231b);clip-path:polygon(0 0,100% 0,calc(100% - 14px) 50%,100% 100%,0 100%,14px 50%);overflow-wrap:anywhere;}',
 '.cr-lc-rib span{display:block;margin-top:8px;font:700 13.5px/1.4 var(--k-f-text);color:#d9dcef;}',
 '.cr-lc-n{margin:14px 0 2px;font:400 26px/1.05 var(--k-f-display);letter-spacing:.02em;text-transform:uppercase;color:#fff;overflow-wrap:anywhere;}',
@@ -1292,7 +1353,7 @@ var CSS = [
 '.cr-lc-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:12px 0 0;}',
 '.cr-lc-stats div{padding:9px 4px;background:#05070d;box-shadow:inset 0 0 0 2px #232a47;}',
 '.cr-lc-stats b{display:block;font:400 10px/1.4 var(--k-f-pixel);color:#fff;overflow-wrap:anywhere;}',
-'.cr-lc-stats span{display:block;margin-top:4px;font:800 9px var(--k-f-text);letter-spacing:.1em;text-transform:uppercase;color:var(--k-ink-2);}',
+'.cr-lc-stats span{display:block;margin-top:4px;font:800 10px var(--k-f-text);letter-spacing:.1em;text-transform:uppercase;color:var(--k-ink-2);}',
 '.cr-lc-facts{list-style:none;margin:12px 0 0;padding:0;text-align:left;}',
 '.cr-lc-facts li{padding:6px 8px;margin-top:3px;font:600 13.5px/1.35 var(--k-f-text);color:var(--k-ink);background:rgba(255,255,255,.04);box-shadow:inset 3px 0 0 var(--k-gold);}',
 '.cr-lcbox .k-btn{min-height:46px;}',
@@ -1300,7 +1361,7 @@ var CSS = [
 '.cr-ribshelf{margin:0 0 16px;}',
 '.cr-ribhead{display:flex;align-items:center;gap:10px;padding:12px 8px 12px 10px;background:linear-gradient(90deg,rgba(216,58,47,.18),transparent 70%);box-shadow:inset 3px 0 0 #d83a2f;}',
 '.cr-ribhead h3{flex:1 1 auto;margin:0;font:800 14px/1.2 var(--k-f-text);color:#fff;}',
-'.cr-ribhead b{flex:none;font:400 9px/1.4 var(--k-f-pixel);color:var(--k-gold);}',
+'.cr-ribhead b{flex:none;font:400 10px/1.4 var(--k-f-pixel);color:var(--k-gold);}',
 '.cr-ribhead .cr-vbar{flex:0 0 72px;}',
 '.cr-ribsay{margin:8px 2px;}',
 /* the ribbons are tiles on the Vault's own grid (.cr-vgrid), in the ribbon's red */
@@ -1309,30 +1370,33 @@ var CSS = [
 '#s-car .cr-ribgrid li .n{font:800 13px/1.25 var(--k-f-text);}',
 '#s-car .cr-ribgrid li small{grid-column:1/-1;font:600 12px/1.35 var(--k-f-text);color:#ffe9e6;}',
 '#s-car .cr-ribgrid li.got{color:#fff;background:linear-gradient(180deg,#8f2018,#5a130e);box-shadow:inset 0 0 0 2px #ff8a80,0 3px 0 #05070d;text-shadow:0 1px 0 #000;}',
-'.cr-chn{display:inline-block;margin-left:8px;padding:2px 6px;font:400 8px/1.4 var(--k-f-pixel);color:#120b04;background:var(--k-gold);vertical-align:middle;}',
+'.cr-chn{display:inline-block;margin-left:8px;padding:2px 6px;font:400 10px/1.4 var(--k-f-pixel);color:#120b04;background:var(--k-gold);vertical-align:middle;}',
 /* LIFE AFTER BASKETBALL. No app around it: the age, the job, the money and
    the body, the feed, and a card or the one button. */
 '.cr-ltgrid{display:block;}',
 '@media (min-width:920px){.cr-ltgrid{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:20px;align-items:start;}}',
 '.cr-lt-head{display:flex;align-items:center;gap:14px;margin:0 0 12px;}',
 '.cr-lt-age{flex:none;display:grid;justify-items:center;min-width:88px;padding:8px 10px;background:#05070d;box-shadow:inset 0 0 0 2px var(--k-gold);}',
-'.cr-lt-age small{font:400 7px/1.4 var(--k-f-pixel);letter-spacing:.08em;text-transform:uppercase;color:var(--k-ink-2);}',
+'.cr-lt-age small{font:400 10px/1.4 var(--k-f-pixel);letter-spacing:.08em;text-transform:uppercase;color:var(--k-ink-2);}',
 '.cr-lt-age b{font:400 56px/1 var(--k-f-display);color:#fff;}',
 '.cr-lt-job{min-width:0;}',
 '.cr-lt-job .k-h1{font-size:28px;line-height:1.02;margin:4px 0;color:#fff;overflow-wrap:anywhere;}',
 '.cr-lt-job p{margin:0;font:600 14px/1.4 var(--k-f-text);color:var(--k-ink-2);}.cr-lt-job p b{color:var(--k-gold);}',
 '#s-car .cr-lt-figs .down b{color:#ff8a80;text-shadow:none;}',
 '.cr-lt-hp{display:flex;align-items:center;gap:8px;}.cr-lt-hp .k-pips{display:flex;gap:1px;}',
+'.cr-lt-acts{margin:0 0 4px;}',
+'.cr-ltpp-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;}.cr-ltpp-h .k-eyebrow{margin:0;}',
+'.cr-ltpp-x{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;font-size:12px;letter-spacing:.08em;}',
 '.cr-lt-dock{position:sticky;bottom:0;z-index:5;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(7,9,18,0),#070912 40%);}',
 '#s-car .k-panel.cr-pgcard{padding:0;overflow:hidden;}',
-'.cr-pgcard .cr-band{display:flex;align-items:center;gap:8px;padding:9px 14px;font:400 9px/1.3 var(--k-f-pixel);letter-spacing:.06em;text-transform:uppercase;color:#120b04;background:var(--k-gold);}',
+'.cr-pgcard .cr-band{display:flex;align-items:center;gap:8px;padding:9px 14px;font:400 10px/1.3 var(--k-f-pixel);letter-spacing:.06em;text-transform:uppercase;color:#120b04;background:var(--k-gold);}',
 '.cr-pgcard .cr-when{margin-left:auto;}',
 '.cr-pgcard .cr-cbody{padding:14px;}',
 '.cr-pgcard .k-h1{font-size:28px;line-height:1.03;margin:0 0 8px;color:#fff;}.cr-pgcard .k-h1:focus{outline:none;}',
 '.cr-pgcard .cr-cbody > p{margin:0 0 12px;font-size:15px;line-height:1.5;color:#d9dcef;}',
 '.cr-pgcard .cr-choice{min-height:52px;}',
 '.cr-ltend{max-width:520px;margin:0 auto;text-align:center;}',
-'.cr-ltend p.cr-lt-eye{margin:10px 0;font:400 8px/1.5 var(--k-f-pixel);letter-spacing:.08em;text-transform:uppercase;color:var(--k-ink-2);}',
+'.cr-ltend p.cr-lt-eye{margin:10px 0;font:400 10px/1.5 var(--k-f-pixel);letter-spacing:.08em;text-transform:uppercase;color:var(--k-ink-2);}',
 '.cr-ltend p.cr-lt-line{margin:0 0 20px;padding:18px 16px;font:600 17px/1.55 var(--k-f-text);color:#fff;background:#05070d;box-shadow:inset 0 0 0 2px #3a4366;}',
 '.cr-ltend .cr-rib{margin-bottom:18px;}',
 /* CHILDHOOD: a scrapbook. Paper, tape, a photo corner, the age as big as the
@@ -1348,10 +1412,10 @@ var CSS = [
 '.cr-kid-page::before,.cr-kid-page::after{content:"";position:absolute;top:-9px;width:74px;height:20px;background:rgba(255,220,120,.9);box-shadow:0 1px 0 rgba(0,0,0,.25);}',
 '.cr-kid-page::before{left:18px;transform:rotate(-4deg);}.cr-kid-page::after{right:18px;transform:rotate(3deg);}',
 '.cr-kid-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;}',
-'.cr-kid-age small{display:block;font:400 8px/1.4 var(--k-f-pixel);letter-spacing:.08em;text-transform:uppercase;color:#5c4526;}',
+'.cr-kid-age small{display:block;font:400 10px/1.4 var(--k-f-pixel);letter-spacing:.08em;text-transform:uppercase;color:#5c4526;}',
 '.cr-kid-age b{display:block;font:400 104px/.86 var(--k-f-display);color:#2a2118;}',
 '.cr-kid-pic{flex:none;display:grid;place-items:center;width:84px;height:84px;margin:0 8px 8px 0;background:#1a2036;box-shadow:0 0 0 5px #fff,0 0 0 6px #b9a57a,0 5px 0 6px rgba(0,0,0,.2);transform:rotate(3deg);}',
-'.cr-kid p.cr-kid-tag{margin:16px 0 4px;font:400 8px/1.5 var(--k-f-pixel);letter-spacing:.08em;text-transform:uppercase;color:#5c4526;}',
+'.cr-kid p.cr-kid-tag{margin:16px 0 4px;font:400 10px/1.5 var(--k-f-pixel);letter-spacing:.08em;text-transform:uppercase;color:#5c4526;}',
 '.cr-kid-h{margin:0 0 8px;font:400 30px/1.02 var(--k-f-display);letter-spacing:.01em;text-transform:uppercase;color:#2a2118;}.cr-kid-h:focus{outline:none;}',
 '.cr-kid p.cr-kid-x{margin:0 0 14px;font:600 15.5px/1.5 var(--k-f-text);color:#3a2e20;}',
 '.cr-kid-opts{list-style:none;margin:0;padding:0;display:grid;gap:8px;}',
@@ -1386,6 +1450,40 @@ function lookOf(L){
      never in the saved look (cleanLook keeps the look to small numbers) */
   return withSize(look, L);
 }
+/* ONE IDENTITY (batch 5). Who the player is, read in one place: his name,
+   number, position, look, club colours, club and overall. A career in
+   progress is read off the engine; a finished one off the card filed at the
+   end (finish() fills that card from here too). Every place that shows him
+   (the app bar, the player card, the year summary, the Hall card, the Vault
+   and the two share cards) takes it from ident(), and every face carries
+   data-ident: the key of what drew it, so a check can hold them together.
+   Clothes are the wardrobe's, not the identity: they are left out of it. */
+function ident(src){
+  var B = window.RTF_BALLER, out;
+  if (src && src.history && src.m) {
+    var k = C.colorsOf(src), v = C.view(src);
+    out = { name: src.name, num: src.num, pos: src.pos, look: lookOf(src), c1: k.primary, c2: k.secondary, age: src.age, ovr: String(C.show(v.ovr)), club: clubOf(src) };
+  } else {
+    var c = src || {};
+    out = { name: c.name, num: c.num, pos: c.pos, look: c.look || null, c1: c.c1 || '#2b3242', c2: c.c2 || '#c9ccd6', age: c.age, ovr: null, club: null };
+  }
+  var nl = out.look && B && B.normal ? B.normal(out.look) : out.look;
+  out.key = identKey(nl, out.c1, out.c2, out.num);
+  out.numText = '#' + out.num;
+  return out;
+}
+function identKey(look, c1, c2, num){
+  var t = JSON.stringify([look, String(c1 || '').toLowerCase(), String(c2 || '').toLowerCase(), num]), h = 0;
+  for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
+  return 'id' + (h >>> 0).toString(36);
+}
+/* his figure, from the identity, tagged with its key */
+function face(id, o){
+  var B = window.RTF_BALLER;
+  if (!B || !id.look) return '';
+  var html = B.img(id.look, Object.assign({ c1: id.c1, c2: id.c2, num: id.num, age: id.age }, o || {}));
+  return html.replace(/^<(img|canvas)\b/, '<$1 data-ident="' + id.key + '"');
+}
 function withSize(look, L){
   if (!L || !(L.ht > 0)) return look;
   return Object.assign({}, look, { ht: L.ht, wt: L.wt });
@@ -1395,11 +1493,11 @@ function withSize(look, L){
 function portrait(L, o){
   var B = window.RTF_BALLER;
   if (!B) return jersey(L);
-  var k = C.colorsOf(L);
+  var id = ident(L);
   o = o || {};
   /* the first scene walks him on: paint that in the background now */
   try { if (window.RTF_SCENES && window.RTF_SCENES.warm) window.RTF_SCENES.warm(L); } catch (x) {}
-  return B.img(lookOf(L), dressed({ c1: k.primary, c2: k.secondary, num: L.num, age: L.age, pose: o.pose || 'stand', scale: o.scale || 3 }));
+  return face(id, dressed({ c1: id.c1, c2: id.c2, num: id.num, age: id.age, pose: o.pose || 'stand', scale: o.scale || 3 }));
 }
 /* A jersey in the club's colours with your number on it. The fallback
    picture, and the shape the hero used before the player was drawn. */
@@ -1863,7 +1961,30 @@ function wireBuild(){
    replay them. */
 var stage = { beats: [], result: null, draft: null };
 var tab = 'log';
-function snap(L){ return { ovr: C.show(C.ovrOf(L)), m: Object.assign({}, L.m), rt: Object.assign({}, L.rt), team: L.team, sh: (L.shades || []).join('|') }; }
+function snap(L){ return { ovr: C.show(C.ovrOf(L)), m: Object.assign({}, L.m), rt: Object.assign({}, L.rt), team: L.team, sh: (L.shades || []).join('|'), cash: L.cash }; }
+/* WHAT MOVED (the owner, 2026-11-30). A meter, the bank or the overall that a
+   press moved wears a small signed delta in its direction, and its figure
+   counts from where it was to where the engine has it now. The delta is the
+   press's mark (stage.mark): it stays on until the next press, so a change
+   made inside a scene is still there when the scene closes, and a tab or a
+   repaint never replays it. The count runs once, on the paint the press
+   made (wireLife), and lands on the number already in the markup. */
+function markHtml(d, unit){
+  if (!d) return '';
+  return '<span class="k-md ' + (d > 0 ? 'up' : 'down') + '" aria-hidden="true">' + (d > 0 ? '+' : '-') + (unit === '$' ? money(Math.abs(d)) : Math.abs(d)) + '</span>';
+}
+function countMoved(L, d){
+  [].forEach.call(document.querySelectorAll('#s-car .cr-meters .k-meter'), function(m){
+    var k = ((m.className.match(/cr-m-(\w+)/) || [])[1]), was = d.m ? d.m[k] : null, val = L.m[k];
+    if (was != null && val !== was) K.countUp(m.querySelector('.k-mv'), val, { from: was, ms: 600 });
+  });
+  var bk = document.querySelector('#s-car .cr-bank > b');
+  if (bk && cashMoved(L, d)) K.countUp(bk, L.cash, { from: d.cash, ms: 700, format: money });
+  var ab = $('cr-ab-ovr');
+  if (ab && ovrMoved(L, d)) K.countUp(ab, C.show(C.ovrOf(L)), { from: d.ovr, ms: 600 });
+}
+function cashMoved(L, d){ return d && d.cash != null && C.money(d.cash) !== C.money(L.cash) ? L.cash - d.cash : 0; }
+function ovrMoved(L, d){ return d && d.ovr != null ? C.show(C.ovrOf(L)) - d.ovr : 0; }
 
 var TIPS = {
   health: ['Health', 'Your body. Under 40 and injuries come more often and last longer. Rest and treatment bring it back.'],
@@ -1874,11 +1995,10 @@ var TIPS = {
 var METER_ICON = { health: 'heart', morale: 'face', fame: 'star', trust: 'whistle', cash: 'cash', bond: 'people' };
 
 function idCard(L){
-  var v = C.view(L), k = C.colorsOf(L);
+  var v = C.view(L), id = ident(L), k = { primary: id.c1, secondary: id.c2 };
   var ct = L.contract;
   var rv = C.roadView(L);
-  var club = rv ? rv.what + (rv.level === 'High school' ? ' at ' + rv.where : '')
-    : L.team ? teamName(L.team) : (L.draft && !L.draft.team ? 'Undrafted' : 'Draft prospect');
+  var club = id.club;
   /* A spec sheet rather than loose lines: each fact has a label, so the eye
      finds the contract without reading the coach's name first. */
   var spec = [];
@@ -1893,15 +2013,15 @@ function idCard(L){
   if (L.opt && L.opt.diff) spec.push(['Difficulty', C.DIFFS[L.opt.diff].name]);
   if (L.shades && L.shades.length && L.stage === 'nba') spec.push(['Shades of', L.shades.join(' · ')]);
   var per = C.personaOf ? C.personaOf(L) : '';
-  var strip = tag(L.pos + ' · ' + C.ARCHES[L.arch].name, 'k-team') + tag('#' + L.num + (L.ht ? ' · ' + C.heightText(L.ht) + ' ' + L.wt : ''))
+  var strip = tag(id.pos + ' · ' + C.ARCHES[L.arch].name, 'k-team') + tag(id.numText + (L.ht ? ' · ' + C.heightText(L.ht) + ' ' + L.wt : ''))
     + (per && per !== 'Still writing it' ? '<span class="k-tag k-gold cr-persona" title="How the league sees you">' + esc(per) + '</span>' : '');
-  return '<div class="k-panel k-team k-card-player cr-id">'
+  return '<div class="k-panel k-team k-card-player cr-id" data-ident="' + id.key + '">'
     + '<div class="k-stage"><div class="k-set">' + setArt(stageKind(L), k.primary, k.secondary, L.seed) + '</div>'
-    + '<div class="cr-bignum" aria-hidden="true">' + esc(String(L.num)) + '</div><div class="cr-stripes" aria-hidden="true"></div>'
+    + '<div class="cr-bignum" aria-hidden="true">' + esc(String(id.num)) + '</div><div class="cr-stripes" aria-hidden="true"></div>'
     + '<div class="k-teamwash"></div><div class="k-scrim-r"></div>'
     + '<div class="k-actor">' + portrait(L, { pose: L.team || rv ? 'ball' : 'stand', scale: 3 }) + '</div>'
-    + '<div class="k-id"><h3 class="k-hero">' + esc(L.name) + '</h3>' + tag(club, 'k-team')
-    + '</div><div class="k-ovr cr-shield"><span class="k-num" id="cr-ovr">' + C.show(v.ovr) + '</span><span class="k-pix">OVR</span></div></div>'
+    + '<div class="k-id"><h3 class="k-hero">' + esc(id.name) + '</h3>' + tag(club, 'k-team')
+    + '</div><div class="k-ovr cr-shield"><span class="k-num" id="cr-ovr">' + id.ovr + '</span><span class="k-pix">OVR</span></div></div>'
     + '<div class="cr-lines">' + (L.nick ? '<p class="cr-nick">"' + esc(L.nick) + '"</p>' : '')
     + '<dl class="k-spec cr-spec">' + spec.map(function(x){ return '<div><dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd></div>'; }).join('') + '</dl></div>'
     + '<div class="k-strip">' + strip + '</div>' + knownHtml(L) + '</div>';
@@ -1936,7 +2056,7 @@ function meters(L, d){
     var cls = val > was ? ' is-up' : val < was ? ' is-down' : '';
     return '<button type="button" class="k-meter k-has-tip cr-m-' + key + cls + '" aria-label="' + t[0] + ' ' + val + ' of 100. ' + esc(t[1]) + '">'
       + K.iconHtml(METER_ICON[key], 2) + '<span class="k-pips">' + K.pips(val) + '</span>'
-      + '<span class="k-mv">' + val + '</span><span class="k-mk">' + t[0] + '</span>'
+      + '<span class="k-mv">' + val + '</span>' + markHtml(val - was) + '<span class="k-mk">' + t[0] + '</span>'
       + '<span class="k-tip' + (key === 'health' ? ' k-left' : key === 'trust' ? ' k-right' : '') + '" role="tooltip"><b>' + t[0] + '</b>' + esc(t[1]) + '</span></button>';
   };
   return '<div class="k-panel k-tight k-meters cr-meters">' + one('health') + one('morale') + one('fame') + one('trust') + '</div>';
@@ -1966,7 +2086,7 @@ function thirdFact(L){
     var p = C.projectedPick(L, a.stock || 0);
     return '<div class="cr-fact"><span class="k">Mock draft</span><b>' + (p <= 60 ? C.ordinal(p) : '-') + '</b><small>NIL ' + money(L.cash) + '</small></div>';
   }
-  return '<div class="cr-fact"><span class="k">Bank</span><b>' + money(L.cash) + '</b><small>' + money(L.earned) + ' earned</small></div>';
+  return '<div class="cr-fact cr-bank"><span class="k">Bank' + markHtml(cashMoved(L, stage.mark), '$') + '</span><b>' + money(L.cash) + '</b><small>' + money(L.earned) + ' earned</small></div>';
 }
 
 /* A decision. Numbered so a keyboard can answer it (1 to 4), and the hint
@@ -2047,11 +2167,35 @@ function sceneIcon(s){ for (var i = 0; i < SCENE_ICONS.length; i++) if (SCENE_IC
 var trayKey = null;
 function trayMode(){ return !(window.matchMedia && window.matchMedia('(min-width:720px)').matches); }
 function cardKey(c){ return (c.key || c.id || '') + '|' + c.title; }
+/* A TOAST NEVER SITS ON A CONTROL (2026-11-30). It used to land 80px off the
+   foot of a phone, which is where the tray and Age up stand: it covered the
+   answers for three seconds and took the tap meant for Age up. Now it stands
+   just above whichever of them is up (read off their own box, not their
+   animation), and takes no tap at all. The tab bar counts too when it runs
+   along the foot; a desktop's rail does not. */
+function toastLift(){
+  var lim = window.innerHeight;
+  [$('cr-card'), $('cr-dock'), document.querySelector('#cr-shell .k-tabbar')].forEach(function(e){
+    if (!e) return;
+    var cs = getComputedStyle(e);
+    if (cs.display === 'none') return;
+    /* the tray and the tabs are fixed (a desktop's narrow rail is not at the
+       foot); Age up's dock is sticky, held at the foot while the column
+       scrolls, so its own box says where it stands */
+    var top;
+    if (cs.position === 'fixed') { if (e.offsetWidth < window.innerWidth * 0.6) return; top = window.innerHeight - (parseFloat(cs.bottom) || 0) - e.offsetHeight; }
+    else if (cs.position === 'sticky') { var r = e.getBoundingClientRect(); if (r.bottom < window.innerHeight * 0.75 || r.top >= window.innerHeight) return; top = r.top; }
+    else return;
+    if (top > 0 && top < lim) lim = top;
+  });
+  document.documentElement.style.setProperty('--cr-toast-b', Math.max(16, Math.round(window.innerHeight - lim + 10)) + 'px');
+}
 /* After a paint: pad the column by the tray's real height, and offer More
    only when the setup really is cut. */
 function fitTray(){
   var root = $('s-car'), card = $('cr-card');
   if (!root) return;
+  toastLift();
   var on = !!(card && trayMode() && getComputedStyle(card).position === 'fixed');
   root.classList.toggle('cr-has-tray', on);
   if (!card) trayKey = null;
@@ -2068,7 +2212,8 @@ window.addEventListener('resize', function(){ if (onScreen && onScreen()) fitTra
 /* THE YEAR'S TEXT (the BitLife pace, 2026-11-24). One press of Age up can play
    several stretches, so what comes back is a year of beats, not a stretch of
    them. The feed is the headlines: the record as it stands (the latest, not
-   one a stretch), your role, an award, a trade, an injury. News from around
+   one a stretch), your role, an award, a trade, an injury, the summer done at
+   tip-off. News from around
    the league folds under them, and so does anything past FEED_MAX lines, with
    the toned beats (gold, good, bad) kept ahead of the plain ones. Nothing is
    dropped: the fold opens. */
@@ -2083,7 +2228,11 @@ function feedOf(list){
   });
   if (head.length > FEED_MAX) {
     var keep = [];
-    head.forEach(function(b, i){ if (b.tone || b.kind === 'record' || b.kind === 'year') keep.push(i); });
+    /* the summer he planned, done at tip-off, is a headline whatever else the press played */
+    head.forEach(function(b, i){ if (b.kind === 'summer') keep.push(i); });
+    /* and so is every big beat (BIG_BEAT): an award never folds under the record */
+    head.forEach(function(b, i){ if (keep.indexOf(i) < 0 && BIG_BEAT[b.kind]) keep.push(i); });
+    head.forEach(function(b, i){ if (keep.indexOf(i) < 0 && (b.tone || b.kind === 'record' || b.kind === 'year')) keep.push(i); });
     head.forEach(function(b, i){ if (keep.indexOf(i) < 0) keep.push(i); });
     keep = keep.slice(0, FEED_MAX);
     var out = [];
@@ -2094,13 +2243,27 @@ function feedOf(list){
   if (!head.length && more.length) head.push(more.shift());
   return { head: head, more: more };
 }
+/* BIG BEATS (the owner, 2026-11-30: "a lot of information gets lost"). A
+   year's feed is mostly routine: the record, a role, the league's news. The
+   lines that change a life were told the same size as the rest, so an award,
+   a trade or an injury went by as one more line. A big beat is read off the
+   engine's own kind, never its words: a banner in its tone with its icon,
+   landing with a short punch, while the routine lines around it go quiet.
+   The words are the engine's, untouched. `trade` is your own trade; another
+   club's deadline deal (club_trade) is the league's news and stays quiet. */
+var BIG_BEAT = { award: 'trophy', champ: 'ring', finals_loss: 'trophy', trade: 'plane', injury: 'bandage', trait: 'star', wild: 'lock', milestone: 'medal', dynasty: 'crown',
+  summer: 'dumbbell', cut: 'paper', retire: 'home', sign: 'moneybag', draft: 'star' };
+function beatLi(b, i){
+  var big = BIG_BEAT[b.kind] || null;
+  return '<li class="' + (b.tone || '') + (big ? ' cr-big' : '') + '" data-k="' + esc(b.kind || '') + '" style="animation-delay:' + (REDUCED ? 0 : i * 90) + 'ms">'
+    + (big ? K.iconHtml(big, 2) : '') + '<span>' + esc(b.text) + '</span></li>';
+}
 function beatsHtml(list, fresh){
   if (!list || !list.length) return '';
   var f = feedOf(list);
-  var li = function(b, i){ return '<li class="' + (b.tone || '') + '" style="animation-delay:' + (REDUCED ? 0 : i * 90) + 'ms">' + esc(b.text) + '</li>'; };
   var fold = f.more.length ? '<li class="cr-fold" style="animation-delay:' + (REDUCED ? 0 : f.head.length * 90) + 'ms"><details><summary><span>' + f.more.length + ' more</span><b class="op">Show</b><b class="cl">Hide</b></summary><ul>'
-    + f.more.map(function(b){ return li(b, 0); }).join('') + '</ul></details></li>' : '';
-  return '<ul class="k-panel k-tight cr-beats' + (fresh ? ' k-in' : '') + '" id="cr-feed">' + f.head.map(li).join('') + fold + '</ul>';
+    + f.more.map(function(b){ return beatLi(b, 0); }).join('') + '</ul></details></li>' : '';
+  return '<ul class="k-panel k-tight cr-beats' + (fresh ? ' k-in' : '') + '" id="cr-feed">' + f.head.map(beatLi).join('') + fold + '</ul>';
 }
 /* The receipt: what you chose, what happened, and what it moved. */
 function resultHtml(r, fresh){
@@ -2184,6 +2347,8 @@ function stageHtml(L, fresh){
         + (WV.left ? '<i aria-label="' + WV.left + ' nights left this year">' + WV.left + '</i>' : '') + '</button>';
       out += '</div>' + wildSitHtml(WV, 'cr-now-sit');
     }
+    /* the held summer, until the season tips off */
+    out += summerLineHtml(L, 'cr-now-sm');
     out += tk;
   }
   return '<div class="cr-stage" id="cr-stage">' + out + '</div>';
@@ -2297,27 +2462,34 @@ function roleWord(L, p){
 }
 /* Why an act shows and cannot be taken: the engine says which (`why`: the
    year's time, this person already, or the cash) and this is its sentence. */
+/* What the acts are counted over, in the engine's word (C.bondsPeriod): a
+   year in the career, four years a press in the later life. */
+function bondPer(L){ return C.bondsPeriod ? C.bondsPeriod(L) : 'year'; }
+function bondThis(L){ var p = bondPer(L); return p === 'year' ? 'this year' : 'these ' + p; }
 function bondWhy(L, p, a){
   if (a.ok) return '';
-  if (a.why === 'year') return 'No time left this year';
-  if (a.why === 'person') return 'One act a person each year';
+  if (a.why === 'year') return 'No time left ' + bondThis(L);
+  if (a.why === 'person') return 'One act a person ' + (bondPer(L) === 'year' ? 'each year' : 'every ' + bondPer(L));
   if (a.why === 'cash') return 'Costs ' + money(a.cost) + '. You have ' + money(L.cash) + '.';
   return 'Not open right now';
 }
 function lifeShut(L){ return L.pending.length ? 'A decision is waiting. Answer it first.' : C.isAm && C.isAm(L) ? 'This opens when you reach the league.' : ''; }
-function peopleHtml(L){
+/* `only`: the people C.peopleOpen lists and nobody else (the later life,
+   where the locker room, the press and real men are not his to see). */
+function peopleHtml(L, only){
   /* everybody in the ledger, with the engine's mood word (C.peopleAll) */
   var all = C.peopleAll ? C.peopleAll(L).map(function(p){ return { id: p.id, p: p }; }) : Object.keys(L.people || {}).map(function(k){ return { id: k, p: L.people[k] }; });
   var open = C.peopleOpen ? C.peopleOpen(L) : [], on = {};
   open.forEach(function(p){ on[p.id] = 1; });
   var mingle = C.actsOpen(L).filter(function(a){ return a.id === 'mingle'; })[0];
-  if (!all.length && !mingle) return '<p class="k-small">Nobody yet. Give it a season.</p>';
+  if (only) all = [];
+  else if (!all.length && !mingle) return '<p class="k-small">Nobody yet. Give it a season.</p>';
   var out = '';
   if (open.length || mingle) {
     var left = C.bondsLeft(L), max = C.BOND_MAX, pips = '';
     for (var i = 0; i < max; i++) pips += '<i' + (i < left ? ' class="on"' : '') + '></i>';
     out += '<div class="cr-pp-head" id="cr-pp-head"><span class="cr-pp-pips" aria-hidden="true">' + pips + '</span>'
-      + '<p><b id="cr-pp-left">' + left + ' of ' + max + '</b> left this year. One a person.</p></div>';
+      + '<p><b id="cr-pp-left">' + left + ' of ' + max + '</b> left ' + bondThis(L) + '. One a person.</p></div>';
   } else {
     var shut = lifeShut(L);
     if (shut) out += '<p class="cr-life-shut" id="cr-pp-shut" role="note">' + K.iconHtml('lock', 2) + '<span>' + esc(shut) + '</span></p>';
@@ -2329,7 +2501,7 @@ function peopleHtml(L){
       + '<span class="cr-ava ' + tone + '" aria-hidden="true">' + esc(initials(p.n)) + '</span>'
       + '<span class="cr-ppt"><b>' + esc(p.n) + '</b><small>' + esc(roleWord(L, p)) + ' · since ' + p.met + '</small></span>'
       + '<span class="cr-ppm"><span class="cr-mood ' + tone + '">' + esc(p.mood) + '</span>' + relBar(p.rel, '') + '</span>'
-      + (note || p.used ? '<span class="note">' + (p.used ? '<i class="cr-ppdone">Done this year</i>' : '') + esc(note) + '</span>' : '') + '</button></li>';
+      + (note || p.used ? '<span class="note">' + (p.used ? '<i class="cr-ppdone">Done ' + bondThis(L) + '</i>' : '') + esc(note) + '</span>' : '') + '</button></li>';
   };
   if (mingle && !open.some(function(p){ return p.group === 'partner'; })) {
     var why = moveWhy(L, mingle);
@@ -2355,8 +2527,11 @@ function peopleHtml(L){
   return out;
 }
 /* ONE PERSON: who they are to him, what they remember, and what he can do. */
+/* The life the People screen is showing: the career, or the man behind his
+   Hall card while the rest of his life is played. */
+function lifeNow(){ var st = store(); return st.cur || (view === 'later' && st.last ? restOf(st.last) : null); }
 function openPerson(pid){
-  var L = store().cur, p = L && C.peopleOpen(L).filter(function(x){ return x.id === pid; })[0];
+  var L = lifeNow(), p = L && C.peopleOpen(L).filter(function(x){ return x.id === pid; })[0];
   if (!p) return;
   var tone = PP_TONE[p.mood] || '', left = C.bondsLeft(L);
   var notes = p.notes.slice().reverse().map(function(n){ return '<li><span class="yr">' + n[0] + '</span>' + esc(n[1]) + '</li>'; }).join('');
@@ -2374,7 +2549,7 @@ function openPerson(pid){
     + '<div class="cr-ppm"><span class="cr-mood ' + tone + '" id="cr-pp-mood">' + esc(p.mood) + '</span>' + relBar(p.rel, p.mood) + '</div></div></div>'
     + (notes ? '<h3 class="cr-sub">They remember</h3><ul class="cr-list cr-ppnotes">' + notes + '</ul>' : '')
     + '<h3 class="cr-sub">What you can do</h3>'
-    + '<p class="cash cr-pp-time"><b id="cr-pa-left">' + left + ' of ' + C.BOND_MAX + '</b> left this year.' + (p.used ? ' You already made time for ' + esc(String(p.n).split(' ')[0]) + '.' : '') + '</p>'
+    + '<p class="cash cr-pp-time"><b id="cr-pa-left">' + left + ' of ' + C.BOND_MAX + '</b> left ' + bondThis(L) + '.' + (p.used ? ' You already made time for ' + esc(String(p.n).split(' ')[0]) + '.' : '') + '</p>'
     + '<ul class="cr-mvlist cr-palist" style="--g:#f29ab0">' + acts + '</ul>'
     + '<button class="k-btn k-sec k-block" id="cr-sheet-x" type="button">Close</button>', p.n, 'cr-ppsheet');
   var sh = $('cr-sheet');
@@ -2387,11 +2562,11 @@ function lifeDone(at, res, before){
   stage = { beats: [], result: res, draft: null, delta: before, at: at };
   save();
   render();
-  var el = at === 'people' ? document.querySelector('#s-car .cr-tabsec') : $('cr-money');
+  var el = at === 'people' ? document.querySelector('#s-car .cr-tabsec, #cr-ltpp') : $('cr-money');
   if (el) { var r = el.getBoundingClientRect(); if (r.top < 102 || r.top > window.innerHeight * 0.5) window.scrollTo({ top: Math.max(0, window.scrollY + r.top - 112), behavior: REDUCED ? 'auto' : 'smooth' }); }
 }
 function doBond(pid, aid){
-  var L = store().cur;
+  var L = lifeNow();
   if (!L || !L.people[pid]) return;
   var before = snap(L);
   var res = C.personAct(L, pid, aid);
@@ -2565,35 +2740,31 @@ function goMoney(){
    he knows (Team), and a night out ends back on Now, where an arrest lands
    as the card on top. Nobody real is named or drawn on it. */
 var WILD_ICON = { casino: 'cash', bookie: 'ball', party: 'tophat', pills: 'bandage', rehab: 'heart' };
-var WILD_SIT = { jail: 'You are inside.', probation: 'The league has you sitting out.', betting: 'Suspended for betting.', test: 'Suspended for a failed test.', rehab: 'You are in rehab.', owed: 'Serving a suspension.' };
-var WILD_REC = { arrest: 'Arrested', jail: 'Time inside', probation: 'Suspended after an arrest', betting: 'Suspended for betting', test: 'Suspended for a failed test', rehab: 'Sat out for rehab', owed: 'Suspended' };
 var wildSel = null;
 function capFirst(t){ t = String(t); return t.charAt(0).toUpperCase() + t.slice(1); }
-/* Why a night shows and cannot be had: wildOpen says ok is false when the
-   year's nights are spent or the bank cannot cover the price or the least
-   stake. */
+/* Why a night shows and cannot be had, in the engine's words: wildOpen marks
+   every closed night with `why` (the year's nights are spent, it is not for
+   him yet, the bank cannot cover it) and says it in `note`. */
 function wildWhy(L, V, a){
   if (a.ok) return '';
-  if (V.left <= 0) return 'No nights left this year';
-  var need = Math.max(a.cost, a.min);
-  if (L.cash < need) return 'Needs ' + money(need) + '. You have ' + money(L.cash) + '.';
-  return 'Not open right now';
+  return a.note || 'Not open right now.';
 }
-/* Sitting out now, or games owed next season: one line, the engine's numbers. */
+/* Sitting out now, or games owed next season: one line. A suspension being
+   served is the engine's sentence (sitting.text). */
 function wildSit(V){
   if (!V) return '';
-  if (V.sitting) return (WILD_SIT[V.sitting.why] || 'You are sitting out.') + ' Out through game ' + V.sitting.until + '.';
-  if (V.owed) return 'You owe ' + V.owed + (V.owed === 1 ? ' game.' : ' games.') + ' They start on opening night.';
+  if (V.sitting) return V.sitting.text || 'You are sitting out. Out through game ' + V.sitting.until + '.';
+  /* games owed are the engine's sentence too (owedText) */
+  if (V.owed) return V.owedText;
   return '';
 }
 function wildSitHtml(V, id){
   var t = wildSit(V);
   return t ? '<p class="cr-wd-sit" id="' + id + '" role="note">' + K.iconHtml('lock', 2) + '<span>' + esc(t) + '</span></p>' : '';
 }
+/* The record counted is the engine's (wildOpen().counts). */
 function wildCount(V){
-  var n = { arrest: 0, susp: 0, jail: 0 };
-  V.record.forEach(function(r){ if (r.what === 'arrest') n.arrest++; else if (r.what === 'jail') n.jail++; else if (r.what !== 'rehab') n.susp++; });
-  return n;
+  return { arrest: V.counts.arrests, susp: V.counts.suspensions, jail: V.counts.inside };
 }
 function wildHtml(L, V){
   var pips = '';
@@ -2606,7 +2777,7 @@ function wildHtml(L, V){
   out += V.acts.length ? '<ul class="cr-mvlist cr-wdlist" style="--g:#e5483f">' + V.acts.map(function(a){
     var why = wildWhy(L, V, a);
     var chip = a.amt ? 'You pick the stake' : a.cost ? money(a.cost) : 'Free';
-    return '<li><button type="button" class="cr-mv cr-wa' + (a.ok ? '' : ' is-off') + '" data-wact="' + a.id + '"' + ' aria-label="' + esc(a.name + '. ' + a.blurb + (why ? ' ' + why + '.' : '')) + '">'
+    return '<li><button type="button" class="cr-mv cr-wa' + (a.ok ? '' : ' is-off') + '" data-wact="' + a.id + '"' + ' aria-label="' + esc(a.name + '. ' + a.blurb + (why ? ' ' + why : '')) + '">'
       + '<span class="cr-mvic">' + K.iconHtml(WILD_ICON[a.id] || 'flame', 4) + '</span>'
       + '<span class="cr-mvt"><b>' + esc(a.name) + '</b><small>' + esc(a.blurb) + '</small><span class="cr-mvchips"><span class="cr-mvchip">' + esc(chip) + '</span>'
       + (why ? '<span class="cr-mvchip why">' + esc(why) + '</span>' : '') + '</span></span></button></li>';
@@ -2625,7 +2796,8 @@ function wildHtml(L, V){
   out += '<h3 class="cr-sub">Your record</h3><div class="cr-leg cr-wd-rec" id="cr-wd-rec"><div><b id="cr-wd-arr">' + nc.arrest + '</b><span>Arrests</span></div>'
     + '<div><b id="cr-wd-susp">' + nc.susp + '</b><span>Suspensions</span></div><div><b id="cr-wd-jail">' + nc.jail + '</b><span>Time inside</span></div></div>';
   out += V.record.length ? '<ul class="cr-list cr-wd-reclist">' + V.record.slice().reverse().map(function(r){
-    return '<li><span class="yr">' + r.y + '</span>' + esc(WILD_REC[r.what] || 'On the record') + (r.g ? ' · ' + r.g + (r.g === 1 ? ' game' : ' games') : '') + '</li>';
+    /* the record in the engine's words (record[].text) */
+    return '<li><span class="yr">' + r.y + '</span>' + esc(r.text || 'On the record.') + '</li>';
   }).join('') + '</ul>' : '<p class="k-small cr-dnone">Clean. Nothing on it.</p>';
   return out + '<button class="k-btn k-sec k-block" id="cr-sheet-x" type="button">Close</button>';
 }
@@ -2934,7 +3106,7 @@ function lifeView(L, d){
      data-ctab on the screen) says which parts of it show, so every reader of
      an id or a class still finds it. Retire now is a row on Player. */
   var pageh = ctab === 'team' ? clubOf(L) : ctab === 'legacy' ? 'Legacy' : '';
-  return '<div class="cr-grid">' + shadesHtml(L, d) + '<div class="cr-side">' + idCard(L) + meters(L, d) + '</div>'
+  return '<div class="cr-grid">' + shadesHtml(L, d) + '<div class="cr-side">' + idCard(L) + meters(L, d || stage.mark) + '</div>'
     + '<div class="cr-main">' + (pageh ? '<h2 class="k-h1 cr-pageh">' + esc(pageh) + '</h2>' : '') + stageHtml(L, !!d) + facts(L) + moneyHtml(L) + ratingsHtml(L, d) + tabsHtml(L)
     + meRows(L) + dockHtml(L) + '</div></div>';
 }
@@ -2947,6 +3119,30 @@ function clubOf(L){
 /* PLAYER: the rows that were buttons in the top bar and at the foot of the
    column. Your look, the Locker with the coins the site bar used to carry,
    sound, the way home, and Retire now last, in red, behind its own sheet. */
+/* ADD TO HOME SCREEN (batch 6, the owner's call). A quiet row on Player that
+   does something only when tapped. Where the browser has offered to install,
+   the game held that offer back (the listener at the foot of this file), and
+   the tap hands it over. On an iPhone, which never offers, and anywhere the
+   offer is gone, the tap opens a short how-to sheet. Nothing opens by itself:
+   no banner, no badge. Once he plays it installed, the row is not drawn. */
+var heldInstall = null;
+function standaloneNow(){ return !!((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone); }
+function iPhoneNow(){ return /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function addToHome(){
+  var e = heldInstall;
+  if (e && e.prompt) {
+    heldInstall = null;
+    try { var r = e.prompt(); if (r && r.catch) r.catch(function(){}); } catch (x) {}
+    return;
+  }
+  var steps = iPhoneNow()
+    ? ['Tap Share at the bottom of Safari.', 'Choose Add to Home Screen.', 'Tap Add.']
+    : ['Open your browser menu.', 'Choose Add to Home screen.'];
+  openSheet('<h3 class="k-h1">Add to home screen</h3><p class="cash">Run The Floor opens like an app. It works with no signal.</p>'
+    + '<ol class="cr-a2h">' + steps.map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>'
+    + '<div class="cr-btnrow"><button class="k-btn k-sec" id="cr-sheet-x" type="button">Got it</button></div>', 'Add to home screen');
+  $('cr-sheet-x').onclick = closeOff;
+}
 function meRows(L){
   var SC = window.RTF_SCENES, SN = window.RTF_SOUND, W = window.RTF_WARD;
   var coins = null; try { coins = W && W.wallet ? W.wallet.balance() : null; } catch (e) {}
@@ -2958,6 +3154,7 @@ function meRows(L){
   if (window.RTF_BALLER) out += row('data-prow="look"', 'shirt', 'Your look', 'Body, off court and on court');
   if (window.RTF_CLOSET && W) out += row('data-prow="locker"', 'bag', 'Locker and shop', coins != null ? coins.toLocaleString('en-US') + ' coins' : '');
   if (SC && SN) out += row('data-prow="sound" aria-pressed="' + SN.on() + '"', SN.on() ? 'sound' : 'mute', 'Sound in scenes', SN.on() ? 'On' : 'Off');
+  if (!standaloneNow()) out += row('data-prow="install"', 'share', 'Add to home screen', 'Opens like an app. Works with no signal.');
   out += row('id="cr-home"', 'home', 'Leave to the front page', 'Your career is saved');
   if (L.phase !== 'after') out += row('id="cr-quit"', 'lock', 'Retire now', 'The career ends here. There is no coming back.', 'k-danger');
   return '<section class="k-panel cr-sec cr-me" aria-label="You"><h3 class="k-eyebrow">You</h3><div class="k-lrows">' + out + '</div></section>';
@@ -2989,16 +3186,16 @@ function shellEl(){
   return s;
 }
 function shellHtml(L){
-  var v = C.view(L), k = C.colorsOf(L), B = window.RTF_BALLER, SC = window.RTF_SCENES, SN = window.RTF_SOUND;
-  var ovr = C.show(v.ovr), s = L.season, rv = C.roadView(L);
-  var face = B ? B.img(lookOf(L), Object.assign(dressed({ c1: k.primary, c2: k.secondary, num: L.num, age: L.age, pose: 'stand', scale: 1 }), { still: true })) : '';
+  var id = ident(L), B = window.RTF_BALLER, SC = window.RTF_SCENES, SN = window.RTF_SOUND;
+  var ovr = id.ovr, s = L.season, rv = C.roadView(L);
+  var fc = B ? face(id, Object.assign(dressed({ c1: id.c1, c2: id.c2, num: id.num, age: id.age, pose: 'stand', scale: 1 }), { still: true })) : '';
   var when = s ? seasonTag(s.year) + (s.g ? ' · Game ' + s.g : ' · Preseason') : L.year ? 'Summer ' + (L.year - 1) : '';
   var where = rv ? rv.what : L.team ? teamName(L.team) + (s ? ' ' + s.w + '-' + s.l : '') : '';
   var nm = movesOf(L).filter(function(a){ return a.ok; }).length, wait = L.pending.length && ctab !== 'now';
   return '<header class="k-abar">'
-    + (B ? '<button class="k-av" id="cr-lookbtn" type="button" aria-label="Your look">' + face + '</button>' : '')
-    + '<div class="k-who"><b>' + esc(L.name) + '</b><span>' + esc(L.pos + ' · #' + L.num + ' · ' + clubOf(L)) + '</span></div>'
-    + '<div class="k-aovr" role="img" aria-label="Overall ' + ovr + '"><b id="cr-ab-ovr">' + ovr + '</b><small>OVR</small></div>'
+    + (B ? '<button class="k-av" id="cr-lookbtn" type="button" aria-label="Your look">' + fc + '</button>' : '')
+    + '<div class="k-who" data-ident="' + id.key + '"><b>' + esc(id.name) + '</b><span>' + esc(id.pos + ' · ' + id.numText + ' · ' + id.club) + '</span></div>'
+    + '<div class="k-aovr" role="img" aria-label="Overall ' + ovr + '"><b id="cr-ab-ovr">' + ovr + '</b><small>OVR</small>' + markHtml(ovrMoved(L, stage.mark)) + '</div>'
     + (SC && SN ? ib('cr-sound', SN.on() ? 'sound' : 'mute', SN.on() ? 'Sound' : 'Muted', { cls: 'cr-snd', attr: 'aria-pressed="' + SN.on() + '" aria-label="Sound in scenes, ' + (SN.on() ? 'on' : 'off') + '"' }) : '')
     + '</header>'
     + '<div class="k-actx"><b>' + esc(when) + '</b><span class="k-sp"></span><span>' + esc(where) + '</span></div>'
@@ -3161,7 +3358,7 @@ function wireLife(L, d){
   if (hm) hm.onclick = goHome;
   root.querySelectorAll('[data-prow]').forEach(function(b){
     var w = b.getAttribute('data-prow');
-    b.onclick = w === 'look' ? function(){ openLook(); } : w === 'locker' ? function(){ openLocker('shop'); } : toggleSound;
+    b.onclick = w === 'look' ? function(){ openLook(); } : w === 'locker' ? function(){ openLocker('shop'); } : w === 'install' ? addToHome : toggleSound;
   });
   var nx = $('cr-next');
   if (nx) nx.onclick = function(){ doAge(); };
@@ -3188,6 +3385,8 @@ function wireLife(L, d){
   /* people and money */
   var gw = $('cr-go-wild');
   if (gw) gw.onclick = openWild;
+  var sm = root.querySelector('#cr-now-sm .cr-sm-b');
+  if (sm) sm.onclick = openSummer;
   var gp = $('cr-go-people'), gm = $('cr-go-money'), mg = $('cr-pp-mingle');
   if (gp) gp.onclick = goPeople;
   if (gm) gm.onclick = goMoney;
@@ -3201,6 +3400,7 @@ function wireLife(L, d){
   var dr = $('cr-draftbox');
   if (dr) K.theme(dr, dr.getAttribute('data-c1'), dr.getAttribute('data-c2'));
   if (d && d.ovr != null && d.ovr !== C.show(C.ovrOf(L))) K.countUp($('cr-ovr'), C.show(C.ovrOf(L)), { from: d.ovr, ms: 700 });
+  if (d) countMoved(L, d);
   if (stage.draft) animateDraft();
   fitTray();
   var tc = $('cr-card');
@@ -3379,7 +3579,8 @@ function yearOf(L){
   var s = C.yearSummary ? C.yearSummary(L) : null;
   /* only the season that just closed: a year overseas files none */
   if (!s || s.y !== L.year - 1) return null;
-  return { s: s, name: L.name, pos: L.pos, num: L.num, base: s.start ? { m: s.start.meters, cash: s.start.cash } : null };
+  var id = ident(L);
+  return { s: s, id: id, name: id.name, pos: id.pos, num: id.num, base: s.start ? { m: s.start.meters, cash: s.start.cash } : null };
 }
 var YR_METERS = [['health', 'Health'], ['morale', 'Morale'], ['fame', 'Fame'], ['trust', 'Coach']];
 function signed(n){ return (n > 0 ? '+' : '') + n; }
@@ -3408,7 +3609,7 @@ function yearHtml(yr){
   }).join('');
   return '<div class="cr-yr-head' + (champ ? ' champ' : '') + '">'
     + '<div class="cr-yr-age"><small>Age</small><b id="cr-yr-age">' + s.age + '</b></div>'
-    + '<div class="cr-yr-who"><span class="k-eyebrow" id="cr-yr-season">' + esc(seasonTag(s.y)) + ' season</span><h3 class="k-h1" id="cr-yr-h">' + esc(yr.name) + '</h3>'
+    + '<div class="cr-yr-who"><span class="k-eyebrow" id="cr-yr-season">' + esc(seasonTag(s.y)) + ' season</span><h3 class="k-h1" id="cr-yr-h"' + (yr.id ? ' data-ident="' + yr.id.key + '"' : '') + '>' + esc(yr.name) + '</h3>'
     + '<p id="cr-yr-club">' + esc(teamName(s.team)) + (s.role ? ' · ' + esc(s.role) : '') + '</p></div>'
     + '<div class="cr-yr-ovr" role="img" aria-label="Overall ' + ovr + (dOvr ? ', ' + (dOvr > 0 ? 'up ' : 'down ') + Math.abs(dOvr) : '') + '"><b id="cr-yr-ovr">' + ovr + '</b><small>OVR</small>' + chip(dOvr) + '</div></div>'
     /* "A steady year" is only said when the engine marked where the year
@@ -3425,7 +3626,12 @@ function yearHtml(yr){
     + '<div class="cr-yr-cash two"><div><small>Net worth</small><b id="cr-yr-worth">' + money(s.worth) + '</b></div>'
     + '<div><small>Upkeep a year</small><b id="cr-yr-upkeep">' + money(s.upkeep) + '</b></div></div>'
     + '<div class="cr-yr-meters" id="cr-yr-meters">' + meters + '</div>'
-    + '<div class="cr-yr-foot"><button class="k-btn k-block k-big" id="cr-yr-go" type="button">Continue</button></div>';
+    /* the summer the engine is holding for the year that just opened */
+    /* THE HELD SUMMER rides in the foot, above Continue: the foot is sticky,
+       and a line drawn above it in the column ended under it whenever the
+       sheet had to scroll (51px too tall at 390x844). In the foot it is never
+       covered, however long the season was. */
+    + '<div class="cr-yr-foot">' + summerLineHtml(store().cur, 'cr-yr-sm') + '<button class="k-btn k-block k-big" id="cr-yr-go" type="button">Continue</button></div>';
 }
 /* The summary is a sheet like every other (focus goes in, Escape, back and
    the scrim close it), and every way of closing it is the one tap that
@@ -3435,8 +3641,7 @@ function openYear(yr, then){
   if (!sh || !yr) { if (then) then(); return; }
   var k = skin(yr.s.team), box = sh.querySelector('.in');
   box.className = 'k-sheet in cr-yr';
-  box.innerHTML = yearHtml(yr);
-  box.scrollTop = 0;
+  drawYear(box, yr);
   sh.classList.remove('cr-flat');
   if (k) K.theme(box, k.primary, k.secondary);
   yearOpen = true;
@@ -3445,7 +3650,90 @@ function openYear(yr, then){
     dlg = null; yearOpen = false; box.removeAttribute('style'); box.className = 'k-sheet in'; box.innerHTML = '';
     if (then) then();
   } });
+  /* Continue holds the focus, as it always has: Change sits ahead of it in the sheet */
+  var go = $('cr-yr-go'); if (go) go.focus({ preventScroll: true });
+  /* the overall counts from where the year began to the engine's figure */
+  var dO = yr.s.ovrShownChange || 0;
+  if (dO) K.countUp($('cr-yr-ovr'), yr.s.ovrShown, { from: yr.s.ovrShown - dO, ms: 600 });
+}
+function drawYear(box, yr){
+  box.innerHTML = yearHtml(yr);
+  box.scrollTop = 0;
   $('cr-yr-go').onclick = closeOff;
+  var ch = box.querySelector('#cr-yr-sm .cr-sm-b');
+  if (ch) ch.onclick = function(){ drawYearSummer(box, yr); };
+}
+
+/* ─── THE HELD SUMMER (the owner's call, 2026-11-26) ──────────────────────
+   A routine summer is no longer a card. The engine holds a plan from the turn
+   of the year until the season tips off, and does it then. What a player
+   sees is one line, "Your summer: <program>" with its hint and a Change
+   button: on the year summary, and on Now for as long as the plan is held.
+   Change lists the programs on offer this summer, the planned one marked. A
+   tap is C.summerPick and nothing else, saved at once, and the line reads the
+   new plan. EVERY WORD OF A PROGRAM IS C.summerOf's: its label and its hint
+   are never restated here. At tip-off the engine's `summer` beat is one of
+   the feed's headlines (feedOf). */
+function summerLineHtml(L, id){
+  var S = L && C.summerOf ? C.summerOf(L) : null;
+  if (!S) return '';
+  return '<div class="cr-sm" id="' + id + '" data-summer="' + esc(S.key) + '">' + K.iconHtml('dumbbell', 2)
+    + '<p><b class="cr-sm-l">Your summer: ' + esc(S.label) + '</b><small class="cr-sm-h">' + esc(S.hint) + '</small></p>'
+    + '<button class="k-btn k-sec cr-sm-b" type="button" aria-label="Change your summer">Change</button></div>';
+}
+function summerPickHtml(S, back){
+  return '<div class="cr-smp" id="cr-smp"><div class="k-eyebrow">' + K.iconHtml('dumbbell', 2) + 'Before the season</div>'
+    + '<h3 class="k-h1" id="cr-smp-h" tabindex="-1">Your summer</h3>'
+    + '<ol class="k-opts cr-smp-list">' + S.options.map(function(o){
+      var on = o.key === S.key;
+      return '<li><button type="button" class="k-opt cr-smp-o' + (on ? ' is-chosen' : '') + '" data-summer="' + esc(o.key) + '" aria-pressed="' + on + '">'
+        + '<span><span class="cr-ol">' + esc(o.label) + '</span><small>' + esc(o.hint) + '</small></span>' + (on ? '<span class="k-tone cr-smp-on">Your plan</span>' : '') + '</button></li>';
+    }).join('') + '</ol>'
+    + '<button class="k-btn k-sec k-block" id="cr-smp-x" type="button">' + (back ? 'Back' : 'Close') + '</button></div>';
+}
+/* A tap on a program: the engine changes the plan, and it is saved. */
+function summerTake(key){
+  var L = store().cur;
+  if (!L || !C.summerPick) return false;
+  var S = C.summerOf(L);
+  if (!S) return false;
+  if (key !== S.key) { if (!C.summerPick(L, key)) return false; save(); }
+  return true;
+}
+/* Now was drawn under the summary before the plan was changed on it: its
+   line is redrawn in place, so the summary never closes on the old plan. */
+function summerNowSync(){
+  var e = $('cr-now-sm'), L = store().cur;
+  if (!e || !L) return;
+  var t = document.createElement('div');
+  t.innerHTML = summerLineHtml(L, 'cr-now-sm');
+  if (!t.firstChild) return;
+  e.parentNode.replaceChild(t.firstChild, e);
+  var b = document.querySelector('#cr-now-sm .cr-sm-b');
+  if (b) b.onclick = openSummer;
+}
+/* From Now: its own sheet, and the line on Now reads the new plan. */
+function openSummer(){
+  var L = store().cur, S = L && C.summerOf ? C.summerOf(L) : null;
+  if (!S || yearOpen) return;
+  openSheet(summerPickHtml(S, false), 'Your summer', 'cr-smsheet');
+  var done = function(){ closeOff(); if (onScreen()) render(); var b = document.querySelector('#cr-now-sm .cr-sm-b'); if (b) b.focus({ preventScroll: true }); };
+  $('cr-sheet').querySelectorAll('.cr-smp-o').forEach(function(b){ b.onclick = function(){ if (summerTake(b.getAttribute('data-summer'))) done(); }; });
+  $('cr-smp-x').onclick = done;
+  var h = $('cr-smp-h'); if (h) h.focus({ preventScroll: true });
+}
+/* From the year summary: the same list in the summary's own sheet, and back
+   to the summary. The sheet stays the one dialog, so every way of closing it
+   is still the one tap that continues. */
+function drawYearSummer(box, yr){
+  var L = store().cur, S = L && C.summerOf ? C.summerOf(L) : null;
+  if (!S) return;
+  box.innerHTML = summerPickHtml(S, true);
+  box.scrollTop = 0;
+  var back = function(){ drawYear(box, yr); var b = box.querySelector('#cr-yr-sm .cr-sm-b'); if (b) b.focus({ preventScroll: true }); };
+  box.querySelectorAll('.cr-smp-o').forEach(function(b){ b.onclick = function(){ if (summerTake(b.getAttribute('data-summer'))) { summerNowSync(); back(); } }; });
+  $('cr-smp-x').onclick = back;
+  var h = $('cr-smp-h'); if (h) h.focus({ preventScroll: true });
 }
 function doChoose(i){
   var L = store().cur;
@@ -3871,9 +4159,9 @@ function finish(){
   var f = L.final || C.legacy(L);
   var teams = [];
   L.history.forEach(function(h){ if (h.t && teams.indexOf(h.t) < 0) teams.push(h.t); });
-  var kc = C.colorsOf(L);
-  var card = { name: L.name, num: L.num, pos: L.pos, verdict: f.verdict, blurb: f.blurb, score: f.score,
-    look: lookOf(L), c1: kc.primary, c2: kc.secondary, age: L.age, persona: C.personaOf ? C.personaOf(L) : '',
+  var me = ident(L);
+  var card = { name: me.name, num: me.num, pos: me.pos, verdict: f.verdict, blurb: f.blurb, score: f.score,
+    look: me.look, c1: me.c1, c2: me.c2, age: L.age, persona: C.personaOf ? C.personaOf(L) : '',
     from: L.history.length ? L.history[0].y : L.year, to: L.history.length ? L.history[L.history.length - 1].y : L.year,
     teams: teams, totals: f.totals, awards: awardCounts(L), history: L.history, amHist: L.amHist || [], college: collegeOf(L),
     after: f.after || '', jersey: f.jersey || null, rival: f.rival || null, life: f.life || '',
@@ -4046,10 +4334,10 @@ function finalView(card){
     + setArt(hof ? 'hall' : 'nba', hof ? '#a8761c' : card.c1, hof ? '#ffd166' : card.c2, 'hall' + card.name) + '</div>' + (gone ? '' : '<div class="cr-rays" aria-hidden="true"></div>') + '<div class="cr-hin">'
     /* the ribbon is the headline, above the verdict */
     + ribbonHtml(card.ribbon, 'cr-rib')
-    + (B && card.look ? B.img(card.look, { c1: card.c1, c2: card.c2, num: card.num, age: card.age, pose: !gone && card.totals && card.totals.rings ? 'trophy' : 'suit', scale: 3, still: !!gone }) : '')
+    + (B && card.look ? face(ident(card), { pose: !gone && card.totals && card.totals.rings ? 'trophy' : 'suit', scale: 3, still: !!gone }) : '')
     + (gone ? '<p class="cr-gone-when" id="cr-gone-when">' + gone.born + '-' + gone.y + ' · Age ' + gone.age + '</p>' : '')
     + '<div class="eye">' + (gone ? 'Remembered as' : hof ? 'The Hall of Fame' : 'The verdict') + '</div><div class="v">' + esc(card.verdict) + '</div>'
-    + '<div class="nm"><span>' + esc(card.name) + ' · #' + esc(String(card.num)) + ' · ' + card.from + '-' + card.to + '</span></div>'
+    + '<div class="nm" data-ident="' + ident(card).key + '"><span>' + esc(card.name) + ' · ' + esc(ident(card).numText) + ' · ' + card.from + '-' + card.to + '</span></div>'
     /* the verdict's blurb is written for a living man ("Bring a suit"); a man who died gets none */
     + (gone ? '' : '<p>' + esc(card.blurb) + '</p>')
     + (card.nick ? '<p class="cr-col">They called you ' + esc(card.nick) + '.</p>' : '')
@@ -4124,7 +4412,7 @@ function drawCard(card){
   x.fillStyle = '#ffd166'; x.font = '14px "Press Start 2P", monospace';
   x.fillText('RUN THE FLOOR · CAREER', W / 2, 54);
   if (B && card.look) {
-    var fig = B.canvas(card.look, { c1: card.c1, c2: card.c2, num: card.num, age: card.age, pose: T.rings ? 'trophy' : 'suit', scale: 5 });
+    var cid = ident(card), fig = B.canvas(cid.look, { c1: cid.c1, c2: cid.c2, num: cid.num, age: cid.age, pose: T.rings ? 'trophy' : 'suit', scale: 5 });
     x.imageSmoothingEnabled = false;
     x.drawImage(fig, (W - fig.width) / 2, 82);
   }
@@ -4133,7 +4421,7 @@ function drawCard(card){
   fit(String(card.name).toUpperCase(), W - 80, 52, '"Anton", Impact, sans-serif');
   x.fillText(String(card.name).toUpperCase(), W / 2, 466);
   x.fillStyle = '#b8c3e6'; x.font = '600 18px "Archivo", system-ui, sans-serif';
-  x.fillText('#' + card.num + ' · ' + card.pos + ' · ' + card.from + '-' + card.to + (card.gen > 1 ? ' · Generation ' + card.gen : ''), W / 2, 496);
+  x.fillText(ident(card).numText + ' · ' + card.pos + ' · ' + card.from + '-' + card.to + (card.gen > 1 ? ' · Generation ' + card.gen : ''), W / 2, 496);
   x.fillStyle = hof ? '#ffd166' : '#ff7a1a';
   fit(String(card.verdict).toUpperCase(), W - 80, 34, '"Anton", Impact, sans-serif');
   x.fillText(String(card.verdict).toUpperCase(), W / 2, 540);
@@ -4271,7 +4559,7 @@ function drawLife(card){
   x.fillStyle = edge; x.font = '14px "Press Start 2P", monospace';
   x.fillText('RUN THE FLOOR · A LIFE', W / 2, 54);
   if (B && card.look) {
-    var fig = B.canvas(card.look, { c1: card.c1, c2: card.c2, num: card.num, age: card.age, pose: 'suit', scale: 3 });
+    var lid = ident(card), fig = B.canvas(lid.look, { c1: lid.c1, c2: lid.c2, num: lid.num, age: lid.age, pose: 'suit', scale: 3 });
     x.imageSmoothingEnabled = false;
     x.drawImage(fig, (W - fig.width) / 2, 70);
   }
@@ -4288,7 +4576,7 @@ function drawLife(card){
   fit(String(lc.name).toUpperCase(), W - 80, 42, '"Anton", Impact, sans-serif');
   x.fillText(String(lc.name).toUpperCase(), W / 2, 416);
   x.fillStyle = '#b8c3e6'; x.font = '600 16px "Archivo", system-ui, sans-serif';
-  x.fillText(['#' + lc.num, lc.pos, lifeYears(lc), lc.verdict].filter(Boolean).join(' · '), W / 2, 442);
+  x.fillText([ident(card).numText, lc.pos, lifeYears(lc), lc.verdict].filter(Boolean).join(' · '), W / 2, 442);
   var y = 462;
   if (lc.stats.length) {
     var cw = (W - 80) / 3;
@@ -4392,6 +4680,7 @@ function openLater(card){
   }
   stage = { beats: [], result: null, draft: null };
   view = 'later';
+  ltSub = null;
   K.wipe();
   render();
   window.scrollTo(0, 0);
@@ -4414,13 +4703,28 @@ function laterView(card){
   var R = restOf(card), LT = R && C.laterOf(R);
   if (!LT || !LT.on) return finalView(card);
   var c = R.pending[0] || null;
-  var feed = stage.beats && stage.beats.length ? '<ul class="k-panel k-tight cr-beats cr-lt-feed k-in" id="cr-lt-feed">' + stage.beats.map(function(b, i){
-    return '<li class="' + (b.tone || '') + '" style="animation-delay:' + (REDUCED ? 0 : i * 90) + 'ms">' + esc(b.text) + '</li>'; }).join('') + '</ul>' : '';
+  /* HIS PEOPLE: the career's People screen and person sheet, on the people
+     C.peopleOpen lists now (family, friends, a partner, old rivals). A card
+     that waits comes first, as on Now. The badge is C.bondsLeft, as on Now. */
+  var open = c || !C.peopleOpen ? [] : C.peopleOpen(R);
+  if (ltSub === 'people' && !c) {
+    return laterTop(card, 'After basketball')
+      + '<section class="k-panel cr-sec cr-ltpp" id="cr-ltpp" aria-label="People"><div class="cr-ltpp-h"><h3 class="k-eyebrow">' + K.iconHtml('people', 2) + 'People</h3>'
+      + '<button class="k-btn k-sec cr-ltpp-x" id="cr-ltpp-x" type="button">' + K.iconHtml('back', 2) + '<span>His life</span></button></div>'
+      + peopleHtml(R, true) + '</section>';
+  }
+  ltSub = null;
+  var pl = open.length ? C.bondsLeft(R) : 0;
+  var ppl = open.length ? '<div class="cr-acts cr-life cr-lt-acts"><button class="k-btn k-sec cr-lfbtn" id="cr-lt-people" type="button">' + K.iconHtml('people', 2) + '<span>People</span>'
+    + (pl ? '<i aria-label="' + pl + ' left ' + bondThis(R) + '">' + pl + '</i>' : '') + '</button></div>' : '';
+  var feed = stage.beats && stage.beats.length ? '<ul class="k-panel k-tight cr-beats cr-lt-feed k-in" id="cr-lt-feed">' + stage.beats.map(beatLi).join('') + '</ul>' : '';
   return laterTop(card, 'After basketball')
     + '<div class="cr-ltgrid"><section class="k-panel cr-lt" id="cr-lt" aria-label="His life now">'
     + '<div class="cr-lt-head"><div class="cr-yr-age cr-lt-age"><small>Age</small><b id="cr-lt-age">' + LT.age + '</b></div>'
     + '<div class="cr-lt-job"><span class="k-eyebrow">' + (LT.years ? LT.years + (LT.years === 1 ? ' year' : ' years') + ' after the game' : 'The first year after the game') + '</span>'
-    + '<h3 class="k-h1" id="cr-lt-title">' + esc(LT.title) + '</h3><p><b id="cr-lt-pay">' + esc(money(LT.pay)) + '</b> a year</p></div></div>'
+    + '<h3 class="k-h1" id="cr-lt-title">' + esc(LT.title) + '</h3><p><b id="cr-lt-pay">' + esc(money(LT.pay)) + '</b> a year</p>'
+    /* his family now, in the engine's line */
+    + (LT.life ? '<p class="cr-lt-life" id="cr-lt-life">' + esc(LT.life) + '.</p>' : '') + '</div></div>'
     + '<div class="cr-leg cr-lt-figs"><div><b id="cr-lt-cash">' + esc(money(LT.cash)) + '</b><span>Cash</span></div>'
     + '<div><b id="cr-lt-worth">' + esc(money(LT.worth)) + '</b><span>Net worth</span></div>'
     + '<div class="' + (LT.health < 40 ? 'down' : '') + '"><b id="cr-lt-health">' + LT.health + '</b><span>Health</span></div></div>'
@@ -4428,8 +4732,8 @@ function laterView(card){
     + '</section><div class="cr-lt-main">'
     + (stage.result ? '<div class="k-panel k-receipt cr-result cr-lt-res k-in" aria-live="polite"><div class="cr-you">You: ' + esc(stage.result.label || '') + '</div><p class="k-what">' + esc(stage.result.text || '') + '</p></div>' : '')
     + feed
-    + (c ? pageCardHtml(c) : '<div class="cr-lt-dock"><button class="k-btn k-block k-big cr-age" id="cr-lt-go" type="button"><span class="cr-age-w">' + K.iconHtml('up', 2) + 'Age up</span>'
-      + '<small class="cr-age-n">' + C.LATER_STEP + ' years go by</small></button></div>')
+    + (c ? pageCardHtml(c) : ppl + '<div class="cr-lt-dock"><button class="k-btn k-block k-big cr-age" id="cr-lt-go" type="button"><span class="cr-age-w">' + K.iconHtml('up', 2) + 'Age up</span>'
+      + '<small class="cr-age-n" id="cr-lt-next">' + esc(LT.next || C.LATER_STEP + ' years go by') + '</small></button></div>')
     + '</div></div>';
 }
 /* THE LAST PAGE: the line, the ribbon, the life card. */
@@ -4440,7 +4744,15 @@ function laterEndHtml(card){
     + ribbonHtml(card.ribbon, 'cr-lt-rib') + lifeCardHtml(card.lc, 'cr-lt-lc')
     + '<div class="cr-btnrow"><button class="k-btn" id="cr-lt-share" type="button">Share his life</button><button class="k-btn k-sec" id="cr-lt-card" type="button">Back to his card</button></div></div>';
 }
-function laterBack(){ view = null; stage = { beats: [], result: null, draft: null }; render(); window.scrollTo(0, 0); }
+var ltSub = null;
+function laterPeople(on){
+  ltSub = on ? 'people' : null;
+  if (stage.at === 'people') stage = { beats: [], result: null, draft: null };
+  render();
+  window.scrollTo(0, 0);
+  var f = $(on ? 'cr-ltpp-x' : 'cr-lt-people'); if (f) f.focus({ preventScroll: true });
+}
+function laterBack(){ view = null; ltSub = null; stage = { beats: [], result: null, draft: null }; render(); window.scrollTo(0, 0); }
 function wireLater(card){
   $('cr-home').onclick = goHome;
   $('cr-lt-back').onclick = laterBack;
@@ -4448,6 +4760,9 @@ function wireLater(card){
   var sh = $('cr-lt-share'); if (sh) sh.onclick = function(){ shareLife(card); };
   var go = $('cr-lt-go'); if (go) go.onclick = function(){ doLater(card); };
   $('s-car').querySelectorAll('#cr-pgcard .cr-choice').forEach(function(b){ b.onclick = function(){ doLaterChoose(card, +b.getAttribute('data-i')); }; });
+  var pp = $('cr-lt-people'); if (pp) pp.onclick = function(){ laterPeople(true); };
+  var px = $('cr-ltpp-x'); if (px) px.onclick = function(){ laterPeople(false); };
+  $('s-car').querySelectorAll('#cr-ltpp [data-person]').forEach(function(b){ b.onclick = function(){ openPerson(b.getAttribute('data-person')); }; });
 }
 function laterArm(){
   var els = $('s-car').querySelectorAll('.cr-choice, #cr-lt-go');
@@ -4486,6 +4801,7 @@ function laterDone(card, R){
   card.lc = C.lifeCard(R);
   syncCard(card);
   st.rest = null;
+  ltSub = null;
   stage = { beats: [], result: null, draft: null };
   save();
   K.wipe();
@@ -4657,7 +4973,7 @@ function careersHtml(st){
 }
 function entryHtml(a, big){
   var B = window.RTF_BALLER;
-  var pic = B && a.look ? B.img(a.look, { c1: a.c1, c2: a.c2, num: a.num, age: a.age, pose: a.rings ? 'trophy' : 'suit', scale: big ? 2 : 1, still: true }) : '';
+  var pic = B && a.look ? face(ident(a), { pose: a.rings ? 'trophy' : 'suit', scale: big ? 2 : 1, still: true }) : '';
   var inner = '<span class="cr-apic">' + pic + '</span><span class="cr-awho"><b>' + esc(a.name) + '</b>'
     + '<small>' + a.from + '-' + a.to + ' · ' + a.pts.toLocaleString('en-US') + ' pts' + (a.rings ? ' · ' + a.rings + (a.rings === 1 ? ' ring' : ' rings') : '') + '</small>'
     + '<small>' + (a.rib && C.RIBBONS && C.RIBBONS[a.rib] ? esc(C.RIBBONS[a.rib].n) + ' · ' : '') + esc(a.verdict) + (a.gen > 1 ? ' · Generation ' + a.gen : '') + '</small></span>';
@@ -4738,6 +5054,22 @@ function fitFacts(body){
     for (var px = parseFloat(getComputedStyle(b).fontSize), i = 0; i < 6 && b.scrollWidth > b.clientWidth + 1 && px > 8; i++) { px -= 1; b.style.fontSize = px + 'px'; }
   });
 }
+/* A toast that would land under a scene, the live board or the year summary
+   waits for it to close: three of five welcomes to a new club were drawn
+   under a scene and gone before it ended. The first look is a tick after the
+   paint, because the press that painted opens its scene or board straight
+   after. It waits on nothing a player does, and it is placed when it shows. */
+function toastClear(html, cls){
+  var n = 0;
+  var go = function(){
+    var SC = window.RTF_SCENES, tk = document.querySelector('#tkov');
+    if (((SC && SC.isOpen && SC.isOpen()) || (tk && !tk.hidden) || yearOpen) && n++ < 480) { setTimeout(go, 250); return; }
+    if (!onScreen()) return;
+    toastLift();
+    K.toast(html, cls);
+  };
+  setTimeout(go, 0);
+}
 function render(){
   var root = $('s-car');
   if (!root) return;
@@ -4759,7 +5091,7 @@ function render(){
   var col = st.cur ? C.colorsOf(st.cur) : st.last ? { primary: st.last.c1, secondary: st.last.c2 } : null;
   K.theme(root, col ? col.primary : null, col ? col.secondary : null);
   var team = st.cur ? st.cur.team : null;
-  if (st.cur && lastTeam && team && team !== lastTeam) { K.wipe(); K.toast(K.iconHtml('home', 2) + '<span>Welcome to the ' + esc(teamName(team)) + '.</span>', 'k-gold'); }
+  if (st.cur && lastTeam && team && team !== lastTeam) { K.wipe(); toastClear(K.iconHtml('home', 2) + '<span>Welcome to the ' + esc(teamName(team)) + '.</span>', 'k-gold'); }
   lastTeam = team;
   /* a different career opens on Now */
   if (st.cur !== lastCur) { lastCur = st.cur; ctab = 'now'; tabMem = {}; tabTrail = []; if (TAB_GROUP[tab] !== 'now') tab = 'log'; }
@@ -4777,6 +5109,7 @@ function render(){
   else if (st.cur) {
     var d = stage.delta || null;
     stage.delta = null;
+    if (d) stage.mark = d;
     patchHtml(body, lifeView(st.cur, d));
     paintShell(st.cur);
     wireLife(st.cur, d);
@@ -4984,8 +5317,8 @@ window.RTF_CAREER_UI = {
   cardPlayer: function(){
     var st = store(), L = st.cur && !st.cur.retired ? st.cur : null, h = (st.hof || [])[0];
     var p = null;
-    if (L) { var k = C.colorsOf(L); p = { look: lookOf(L), name: L.name, num: L.num, pos: L.pos, c1: k.primary, c2: k.secondary }; }
-    else if (h && h.look) p = { look: h.look, name: h.name, num: h.num, pos: h.pos, c1: h.c1, c2: h.c2 };
+    var src = L || (h && h.look ? h : null), id = src ? ident(src) : null;
+    if (id) p = { look: id.look, name: id.name, num: id.num, pos: id.pos, c1: id.c1, c2: id.c2 };
     if (!p) return null;
     p.name = C.boardName(p.name) ? p.name : (C.cleanName(p.name) || null);
     return p;
@@ -5014,6 +5347,9 @@ window.RTF_CAREER_UI = {
   openVault: function(){ open(); openVault(); },
   /* check-career.mjs only: the share card for the Hall card on screen. */
   drawCard: function(){ var l = store().last; return l ? drawCard(l) : null; },
+  /* check-career only: who the player is, from the one source, for the
+     career in progress or the newest card */
+  ident: function(which){ var st = store(), src = which === 'last' ? st.last : st.cur; if (!src) return null; var i = ident(src); return { key: i.key, name: i.name, num: i.num, numText: i.numText, pos: i.pos, c1: i.c1, c2: i.c2, ovr: i.ovr, club: i.club }; },
   /* check-career.mjs only: the life card as it is shared, and a finished
      life put on the end screen the way a press that ended it does. */
   drawLife: function(){ var l = store().last; return l && l.lc ? drawLife(l) : null; },
@@ -5023,14 +5359,48 @@ window.RTF_CAREER_UI = {
   proChanged: function(){ if (onScreen() && !store().cur && !store().last) { if (form && (form.start === 'hs' || form.start === 'kid') && !proOpen()) form.start = 'gen'; render(); } },
 };
 
+/* ?go=career: THE "CONTINUE CAREER" SHORTCUT (the app icon's long press, the
+   owner's batch 6). It opens the saved career the way the front page's
+   Continue button does, and nothing else: with no career in progress, or a
+   finished one, the page stays where a normal open lands. It opens no guide.
+   The query is taken off once read, so a reload or Back lands on the front
+   page like any other visit. */
+function goLink(){
+  if (!/[?&]go=career(?:&|$)/.test(location.search || '')) return false;
+  try {
+    var q = location.search.replace(/([?&])go=career(?=&|$)&?/, '$1').replace(/[?&]$/, '');
+    history.replaceState(null, '', location.pathname + q + location.hash);
+  } catch (e) {}
+  var L = store().cur;
+  if (!L || L.retired || onScreen()) return false;
+  open();
+  return true;
+}
+
 function boot(){
   var a = P.auth && P.auth();
   if (a && a.onChange && !boot.wired) { boot.wired = true; a.onChange(claimGuests); claimGuests(); }
   renderHero();
   if (!league()) { setTimeout(boot, 250); return; }
   renderHero();
+  goLink();
 }
 boot();
+/* THE INSTALLED APP (batch 6). The service worker (hoops/sw.js) makes the game
+   open like an app and open with no signal. It is registered here, on the
+   game's own page and nowhere else, scoped to hoops/. A page served without a
+   secure origin cannot register one, and nothing changes there.
+   NO INSTALL PROMPT BY ITSELF (the owner's call): the browser's own offer is
+   held back, and nothing in the game asks. A player installs from the
+   browser's menu. Run The Floor is unlaunched, and asking would be launching. */
+(function(){
+  if (typeof window === 'undefined') return;
+  window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); heldInstall = e; });
+  if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+  if (!/\/hoops\/(index\.html)?$/.test(location.pathname)) return;
+  var go = function(){ try { navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }).catch(function(){}); } catch (e) {} };
+  if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
+})();
 /* the top bar's coin pill opens the locker, which only now exists */
 if (window.RTF_PAGE && window.RTF_PAGE.coins) window.RTF_PAGE.coins();
 })();

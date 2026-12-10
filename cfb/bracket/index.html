@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- OPEN TO SEARCH: a live contest page with ads, linked from the college game, so it is indexed
+     and in the sitemap like the Fantasy page next door. -->
+<link rel="canonical" href="https://runthe.gg/cfb/bracket/">
+<title>CFP Bracket Challenge | RunThe.GG</title>
+<meta name="description" content="A free College Football Playoff bracket challenge. Pick every game. Points double each round. The best bracket wins a year of College Pro.">
+<meta property="og:title" content="CFP Bracket Challenge | RunThe.GG">
+<meta property="og:description" content="A free College Football Playoff bracket challenge. Pick every game. Points double each round. The best bracket wins a year of College Pro.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RunThe.GG">
+<meta property="og:url" content="https://runthe.gg/cfb/bracket/">
+<meta property="og:image" content="https://runthe.gg/cfb/og-challenge.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@RunTheGG">
+<meta name="twitter:title" content="CFP Bracket Challenge | RunThe.GG">
+<meta name="twitter:description" content="A free College Football Playoff bracket challenge. Pick every game. Points double each round. The best bracket wins a year of College Pro.">
+<meta name="twitter:image" content="https://runthe.gg/cfb/og-challenge.png">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* The college Fantasy page's tokens, copied for the same reason that page copies them: this
+     page loads none of the game's CSS. */
+  :root{
+    --bg:#080b14; --panel:#131a2b; --panel-2:#1a2337;
+    --line:rgba(255,255,255,.10); --line-2:rgba(255,255,255,.18);
+    --ink:#eef2f9; --dim:#94a3b8; --dim-2:#7d8fa8;
+    --red:#ef4444; --blue:#3b82f6; --green:#22c55e; --gold:#f0c96b;
+    --grad-red:linear-gradient(135deg,#f05252 0%,#b91c1c 100%);
+    --grad-panel:linear-gradient(180deg,#182134 0%,#111827 100%);
+    --shadow:0 18px 40px -14px rgba(0,0,0,.85), 0 3px 10px -4px rgba(0,0,0,.6);
+    --fd:'Anton',Impact,'Haettenschweiler',sans-serif;
+    --fn:'Archivo',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    --fb:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink)}
+  body{font-family:var(--fb);font-size:16px;line-height:1.45;
+    background-image:radial-gradient(1000px 600px at 50% -8%, rgba(240,201,107,.09), transparent 70%),
+                     radial-gradient(800px 500px at 100% 100%, rgba(239,68,68,.07), transparent 70%);
+    background-attachment:fixed}
+  .wrap{max-width:640px;margin:0 auto;padding:14px 16px 46px}
+  h1,h2,h3{margin:0;line-height:1.05}
+  [hidden]{display:none!important}
+  a{color:var(--blue)}
+  button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
+  .eyebrow{font-family:var(--fn);text-transform:uppercase;letter-spacing:.16em;
+    font-size:11px;font-weight:700;color:var(--dim-2)}
+  .dim{color:var(--dim)}
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .mark{display:flex;align-items:center;gap:8px;font-family:var(--fd);font-size:20px;
+    text-transform:uppercase;letter-spacing:.02em}
+  .mark svg{width:28px;height:28px}
+  .mark i{font-style:normal;color:var(--gold)}
+  .top a{font-size:14px;text-decoration:none;color:var(--dim);white-space:nowrap}
+  @media (max-width:400px){ .mark{font-size:17px} }
+  .hero h1{font-family:var(--fd);font-weight:400;font-size:44px;text-transform:uppercase;
+    letter-spacing:.01em;margin:6px 0 8px}
+  .hero p{margin:0 0 14px;font-size:15.5px;color:var(--ink)}
+  .prize{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;
+    background:rgba(240,201,107,.09);border:1px solid rgba(240,201,107,.32);margin-bottom:12px}
+  .prize b{color:var(--gold);font-size:14px;line-height:1.3}
+  .pro{flex:0 0 auto;font-size:10.5px;font-weight:900;letter-spacing:.08em;padding:3px 7px;
+    border-radius:6px;color:#2a1c00;background:linear-gradient(180deg,#ffe08a,#e0a423)}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+  .stat{background:var(--grad-panel);border:1px solid var(--line);border-radius:12px;
+    padding:9px 10px;text-align:center}
+  .stat .v{font-family:var(--fd);font-size:22px;letter-spacing:.02em;line-height:1.1}
+  .stat .k{font-family:var(--fn);font-size:10px;font-weight:700;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--dim-2)}
+  .card{background:var(--grad-panel);border:1px solid var(--line);border-radius:14px;
+    padding:14px 15px;margin-bottom:14px;box-shadow:var(--shadow)}
+  .card.say{border-color:rgba(59,130,246,.45)}
+  .card.good{border-color:rgba(34,197,94,.6)}
+  .card.bad{border-color:rgba(239,68,68,.6)}
+  .card.gold{border-color:rgba(240,201,107,.6)}
+  .card p{margin:0 0 8px}
+  .card p:last-child{margin-bottom:0}
+  .btn{display:block;width:100%;padding:15px 18px;border-radius:12px;background:var(--grad-red);
+    color:#fff;font-family:var(--fn);font-size:16px;font-weight:800;text-transform:uppercase;
+    letter-spacing:.045em;text-align:center;text-decoration:none;box-shadow:var(--shadow)}
+  .btn:disabled{opacity:.4;cursor:default}
+  .btn.quiet{background:none;border:1px solid var(--line-2);color:var(--dim);box-shadow:none}
+  /* THE BRACKET (the owner, 2026-12-09: "make it look more like a bracket"). Rounds run left to
+     right, each game sits level with the two games that feed it, and lines join them (drawn
+     by wire() off the real boxes, so they follow any width). On a phone it swipes sideways;
+     on a desk it breaks out of the column and shows whole. */
+  .bk-scroll{position:relative;margin:6px -16px 0;padding:4px 16px 14px;overflow-x:auto;
+    -webkit-overflow-scrolling:touch;scrollbar-width:thin}
+  @media (min-width:1000px){ .bk-scroll{width:min(1120px,calc(100vw - 32px));margin:6px 0 0;padding:4px 0 14px;
+    position:relative;left:50%;transform:translateX(-50%);overflow:visible} }
+  .bk{position:relative;display:grid;grid-template-columns:repeat(4,minmax(176px,1fr)) minmax(132px,.8fr);
+    grid-template-rows:auto repeat(8,minmax(52px,auto));column-gap:30px;row-gap:8px;min-width:1000px}
+  .bk svg.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+  .bk svg.wires path{fill:none;stroke:rgba(255,255,255,.16);stroke-width:1.5}
+  .bk svg.wires path.on{stroke:rgba(240,201,107,.75);stroke-width:2}
+  .bk svg.wires path.ok{stroke:rgba(34,197,94,.8);stroke-width:2}
+  .bk-h{align-self:end;padding:0 2px 4px;border-bottom:1px solid var(--line)}
+  .bk-h b{display:block;font-family:var(--fd);font-weight:400;font-size:19px;text-transform:uppercase;letter-spacing:.02em;line-height:1.1}
+  .bk-h span{font-family:var(--fn);font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+  .swipe{display:flex;justify-content:space-between;align-items:center;margin:16px 0 0;font-size:12.5px;color:var(--dim-2);
+    font-family:var(--fn);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+  @media (min-width:1000px){ .swipe{display:none} }
+  .game{position:relative;z-index:1;align-self:center;background:var(--panel);border:1px solid var(--line-2);
+    border-radius:10px;overflow:hidden;box-shadow:0 8px 20px -12px rgba(0,0,0,.9)}
+  .game .meta{display:flex;justify-content:space-between;gap:6px;padding:5px 9px;
+    font-size:9.5px;font-weight:800;letter-spacing:.06em;color:var(--dim-2);background:rgba(255,255,255,.03);
+    border-bottom:1px solid var(--line);font-family:var(--fn);text-transform:uppercase;white-space:nowrap}
+  .game.f{border-color:rgba(240,201,107,.55);box-shadow:0 0 22px -8px rgba(240,201,107,.45)}
+  .game.f .meta{color:var(--gold)}
+  .team{display:flex;align-items:center;gap:7px;width:100%;padding:7px 9px;text-align:left;
+    border-left:3px solid var(--tc,#334155);min-height:36px;position:relative}
+  button.team:hover{background:rgba(255,255,255,.05)}
+  .team + .team{border-top:1px solid var(--line)}
+  .team .sd{font-family:var(--fd);font-size:13px;color:var(--dim-2);min-width:15px;text-align:right}
+  .team .nm{font-weight:700;font-size:14px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .team .tag{font-size:10px;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
+  .team.tbd{color:var(--dim-2);cursor:default;border-left-color:#1f2937}
+  .team.tbd .nm{font-weight:500;font-size:12px;font-style:italic}
+  .team.pick{background:linear-gradient(90deg,rgba(240,201,107,.2),rgba(240,201,107,.05))}
+  .team.pick .nm::after{content:' \2713';color:var(--gold)}
+  .team.right{background:linear-gradient(90deg,rgba(34,197,94,.24),rgba(34,197,94,.05))}
+  .team.right .nm::after{content:' \2713';color:var(--green)}
+  .team.dead{background:linear-gradient(90deg,rgba(239,68,68,.16),rgba(239,68,68,.03))}
+  .team.dead .nm{text-decoration:line-through;color:#fca5a5}
+  .team.dead .nm::after{content:none}
+  .team .sc{font-family:var(--fd);font-size:15px;min-width:18px;text-align:right;color:var(--dim-2)}
+  .team.won .sc{color:var(--gold)}
+  .trophy{position:relative;z-index:1;align-self:center;text-align:center;padding:14px 10px;border-radius:12px;
+    border:1.5px solid rgba(240,201,107,.6);box-shadow:0 0 26px -8px rgba(240,201,107,.5);
+    background:radial-gradient(140px 70px at 50% 0%,rgba(240,201,107,.2),transparent 75%),var(--panel)}
+  .trophy svg{width:34px;height:34px;display:block;margin:0 auto 4px}
+  .trophy .k{font-family:var(--fn);font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+  .trophy .t{font-family:var(--fd);font-size:21px;text-transform:uppercase;letter-spacing:.02em;line-height:1.05;margin-top:4px;
+    overflow-wrap:anywhere}
+  .trophy .t.tbd{font-family:var(--fb);font-size:13px;text-transform:none;color:var(--dim-2);font-style:italic}
+  .champ{text-align:center}
+  .champ .who{font-family:var(--fd);font-size:30px;text-transform:uppercase;letter-spacing:.02em;margin:4px 0 10px}
+  .tb{display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap}
+  .tb label{font-size:14px;color:var(--dim)}
+  .tb input{width:92px;padding:10px 12px;border-radius:10px;border:1px solid var(--line-2);
+    background:#0b1120;color:var(--ink);font:700 18px var(--fb);text-align:center}
+  .err{color:#fca5a5;font-size:14px;margin:8px 0 0}
+  .board{width:100%;border-collapse:collapse;font-size:14px}
+  .board th{font-family:var(--fn);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--dim-2);text-align:left;padding:6px 6px;border-bottom:1px solid var(--line)}
+  .board td{padding:9px 6px;border-bottom:1px solid var(--line)}
+  .board td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+  .board tr{cursor:pointer}
+  .board tr.me td{background:rgba(240,201,107,.08)}
+  .board tr.on td{background:rgba(59,130,246,.12)}
+  .viewing{display:flex;justify-content:space-between;align-items:center;gap:10px;
+    font-size:14px;margin:6px 0 0}
+  .viewing button{color:var(--blue);font-size:14px;font-weight:700}
+  .rules h2{font-family:var(--fd);font-weight:400;font-size:24px;text-transform:uppercase;margin:26px 0 8px}
+  .rules p,.rules li{font-size:15px;color:var(--ink)}
+  .rules ul{padding-left:20px;margin:0 0 10px}
+  .rules li{margin-bottom:5px}
+  /* YOU'RE IN (the owner, 2026-12-10: Save looked like nothing happened). Once a bracket is in
+     and before the lock, the page turns into this: your champion, a way back in, and who else
+     has entered. Names only, like the weekly challenge's list, and no number on a row: there
+     is no score yet, so a numbered list would invent a standing out of who pressed first. */
+  .in-champ{font-family:var(--fd);font-size:34px;text-transform:uppercase;letter-spacing:.02em;line-height:1.05;margin:4px 0 6px}
+  .in-line{font-size:14.5px;color:var(--dim);margin:0 0 4px}
+  .in-line b{color:var(--ink)}
+  .in-btns{display:grid;gap:8px;margin-top:12px}
+  .erow{display:flex;align-items:center;gap:9px;font-size:14px;padding:6px 8px;
+    border-radius:8px;border-left:3px solid transparent}
+  .erow + .erow{margin-top:2px}
+  .erow.me{background:var(--panel-2);border-left-color:var(--blue)}
+  .erow .en{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .erow .ey{flex:0 0 auto;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--dim-2)}
+  .fx-ad{max-width:728px;margin:0 auto;text-align:center}
+  .fx-ad:has(ins[data-ad-status="filled"]){margin:48px auto 0;padding-bottom:24px}
+  .fx-ad .ad-label{display:none;font-size:9.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.6;margin:0 0 6px}
+  .fx-ad:has(ins[data-ad-status="filled"]) .ad-label{display:block}
+  [data-ad-zone="page"] ins.adsbygoogle{display:inline-block;width:300px;height:250px}
+  [data-ad-zone="page"] ins.adsbygoogle[data-ad-status="unfilled"]{display:none}
+  .fx-legal{margin:28px 0 0;text-align:center;font-size:12.5px;color:var(--dim-2)}
+  .fx-legal a{color:var(--dim);text-decoration:none;margin:0 4px}
+</style>
+<!-- Consent Mode defaults first, then the AdSense tag, then GA: the order every page on runthe.gg keeps. -->
+<script>
+window.dataLayer=window.dataLayer||[];
+window.gtag=window.gtag||function(){dataLayer.push(arguments);};
+/* Europe (EEA, UK, Switzerland): analytics waits for consent too, until the certified CMP answers. */
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',region:['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'],wait_for_update:500});
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted',wait_for_update:500});
+</script>
+<script src="/assets/rtg-privacy.js?v=2"></script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5952069078178257" crossorigin="anonymous"></script>
+<script src="/assets/rtg-ads.js?v=5"></script>
+<script>
+window.GA_ID='G-L29P5MRWKE';
+(function(){var id=window.GA_ID;if(!id||id.indexOf('G-')!==0||/X{4,}/.test(id))return;
+  gtag('js',new Date());gtag('set',{game_name:'Bracket Challenge'}); gtag('config',id);
+  var s=document.createElement('script');s.async=true;
+  s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(id);
+  document.head.appendChild(s);})();
+</script>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1.8 28.4 6v9.4c0 7.4-5.3 12.6-12.4 15-7.1-2.4-12.4-7.6-12.4-15V6Z" fill="rgba(10,14,26,.85)" stroke="#f0c96b" stroke-width="1.8"/><path d="M11 8.6h10v4.2a5 5 0 0 1-10 0Z" fill="#f0c96b"/><path d="M11 9.8H8.6a2.6 2.6 0 0 0 2.9 3.8M21 9.8h2.4a2.6 2.6 0 0 1-2.9 3.8" fill="none" stroke="#f0c96b" stroke-width="1.4"/><rect x="15" y="17.4" width="2" height="2.8" fill="#d9a13a"/><rect x="11.8" y="20.2" width="8.4" height="2.4" rx="1" fill="#f0c96b"/></svg>Bracket <i>Challenge</i></span>
+    <a href="/cfb/">&larr; College game</a>
+  </div>
+
+  <div class="hero">
+    <div class="eyebrow" id="eyebrow">College Football Playoff</div>
+    <h1>Bracket Challenge</h1>
+    <p>Pick every Playoff game. Points double each round. One bracket per free account.</p>
+    <div class="prize"><span class="pro">PRO</span><b>The best bracket wins a year of College Pro.</b></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="v" id="st-lock">-</div><div class="k" id="st-lock-k">Locks in</div></div>
+    <div class="stat"><div class="v" id="st-n">-</div><div class="k">Brackets</div></div>
+    <div class="stat"><div class="v" id="st-max">-</div><div class="k" id="st-max-k">Max points</div></div>
+  </div>
+
+  <div class="card say" id="msg"><p id="msg-say">Loading the bracket.</p></div>
+
+  <section id="entered" hidden>
+    <div class="card good">
+      <div class="eyebrow">Your champion</div>
+      <div class="in-champ" id="in-champ">-</div>
+      <p class="in-line" id="in-final"></p>
+      <p class="in-line" id="in-total"></p>
+      <div class="in-btns"><button class="btn quiet" id="in-edit">Change my bracket</button></div>
+    </div>
+    <div class="card">
+      <div class="eyebrow" id="in-lab" style="margin-bottom:8px">Who's in</div>
+      <div id="in-list"></div>
+      <p class="dim" id="in-say" style="font-size:13px;margin:10px 0 0"></p>
+    </div>
+  </section>
+
+  <div id="winner" class="card gold" hidden></div>
+  <div id="mine" class="card" hidden></div>
+
+  <div id="viewing" class="viewing" hidden><span id="viewing-who"></span><button id="viewing-off">Back to mine</button></div>
+  <div class="swipe" id="swipe"><span>Swipe for every round</span><span>&rarr;</span></div>
+  <div class="bk-scroll" id="bk-scroll"><div id="bracket" class="bk"></div></div>
+
+  <div class="card champ" id="champ" hidden>
+    <div class="eyebrow">Your champion</div>
+    <div class="who" id="champ-who">-</div>
+    <div class="tb">
+      <label for="tb">Title game total points (the tiebreaker)</label>
+      <input id="tb" type="number" inputmode="numeric" min="0" max="200" placeholder="48">
+    </div>
+  </div>
+
+  <div id="act">
+    <button class="btn" id="go" disabled>Pick all 11 games</button>
+    <a class="btn" id="signin" href="/cfb/#signin" hidden>Sign in to enter</a>
+    <button class="btn quiet" id="keep" style="margin-top:8px" hidden>Keep my saved bracket</button>
+    <p class="err" id="err" hidden></p>
+  </div>
+
+  <div class="card" id="standings" hidden>
+    <div class="eyebrow" style="margin-bottom:8px">Standings</div>
+    <table class="board"><thead><tr><th>#</th><th>Player</th><th>Champ</th><th style="text-align:right">Pts</th><th style="text-align:right">Max</th></tr></thead><tbody id="rows"></tbody></table>
+    <p class="dim" style="font-size:13px;margin:8px 0 0">Tap a row to see that bracket.</p>
+  </div>
+
+  <section class="rules">
+    <h2>How it works</h2>
+    <p>Pick the winner of every game in the College Football Playoff. That's four first round games, four quarterfinals, two semifinals and the title game. Eleven picks in all.</p>
+    <ul>
+      <li>A first round win is worth 1 point. A quarterfinal is worth 2. A semifinal is worth 4. The title game is worth 8. A perfect bracket scores 28.</li>
+      <li>A pick counts when your team wins its game in that round. It doesn't matter which bowl it's in.</li>
+      <li>Once a team loses, every later pick you made on it is dead. The Max column shows the most you can still reach.</li>
+      <li>Guess the total points in the title game. It breaks a tie on points: the closest guess wins. If that's tied too, the bracket that was finished first wins.</li>
+      <li>You can change your bracket as often as you like until <span id="lock-when">the lock</span>, an hour before the first game kicks off. Then every bracket locks.</li>
+      <li>The standings open at the lock. You can tap anybody's row to see their picks.</li>
+    </ul>
+    <h2>The prize</h2>
+    <p>The top bracket wins a year of College Pro, the paid version of Perfect College Season. It's added to the winner's account the moment the title game goes final. If you already pay for Pro, the year goes on the end of what you have. If you own lifetime Pro, you still win the title.</p>
+    <h2>Who can enter</h2>
+    <p>Anybody with a free account. One bracket each, and Pro doesn't change a thing about it. Make an account on the college game's front page, then come back here. The contest needs at least two brackets to pay a prize.</p>
+    <p>Results come from the official final scores of each Playoff game, the same scores the College Fantasy Challenge uses.</p>
+  </section>
+
+  <!-- ONE UNIT, AT THE BOTTOM (the owner, 2026-12-09): college-bracket in scripts/ad-units.json,
+       a page zone like College Fantasy's. Under the rules, well clear of the bracket and the enter
+       button. Unfilled, it takes no room. -->
+  <div class="fx-ad" data-ad-zone="page">
+    <span class="ad-label">Advertisement</span>
+    <ins class="adsbygoogle" data-ad-client="ca-pub-5952069078178257" data-ad-slot="4462885269"></ins>
+  </div>
+  <script>(function(){try{(adsbygoogle=window.adsbygoogle||[]).push({});}catch(e){}})();</script>
+
+  <footer class="fx-legal"><p><a href="/privacy.html" target="_blank" rel="noopener">Privacy</a><span>&middot;</span><a href="/terms.html" target="_blank" rel="noopener">Terms</a><span>&middot;</span><a href="/disclaimer.html" target="_blank" rel="noopener">Disclaimer</a><span>&middot;</span><a href="/about.html" target="_blank" rel="noopener">About</a><span>&middot;</span><a href="/contact.html" target="_blank" rel="noopener">Contact</a><span>&middot;</span><a href="/cfb/fantasy/" target="_blank" rel="noopener">College Fantasy</a><span>&middot;</span><a href="/" target="_blank" rel="noopener">More games</a></p></footer>
+</div>
+
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script defer src="/cfb/auth.js?v=11"></script>
+<script>
+(function(){
+  'use strict';
+  /* THE BRACKET CHALLENGE (the owner's call, 2026-12-08). One bracket per free account, points
+   * double each round (1, 2, 4, 8), the title game's total breaks a tie, everything locks at the
+   * lock (7pm ET on the first game's day, an hour before kickoff: the owner, 2026-12-09), and the best bracket wins a year of College Pro. The SERVER holds every rule
+   * (`supabase/197_cfb_bracket.sql`): it refuses a late or broken bracket and grades off the
+   * Playoff games the College Fantasy live job writes. This page draws and asks.
+   * The slots here come from `/cfb/data/bracket/bracket_<season>.json`, which
+   * test_bracket_challenge.mjs holds to the SQL's seeded row. */
+  var $ = function(id){ return document.getElementById(id); };
+  var B = null;            // the bracket file
+  var SLOT = {};           // slot name -> slot
+  var picks = {};          // slot -> team abbr (the bracket being edited, or mine once locked)
+  var view = null;         // somebody else's picks, after the lock
+  var finals = [];         // { game_id, round, winner, loser, total }
+  var mineIn = false;      // the server holds a bracket of mine
+  var saved = null;        // { picks, total }: the bracket the server holds, for "keep my saved bracket"
+  var editing = false;     // a member with a bracket in has asked to change it
+  var ENTS = null;         // cfb_bracket_entrants rows, or null when the server can't list them
+  var who = null;          // auth state
+  var PRO = false;
+  var FROM = (function(){ try { var f = new URLSearchParams(location.search).get('from') || '';
+    return /^[a-z]{2,16}$/.test(f) ? f : ''; } catch (e) { return ''; } })();
+
+  function tierNow(){
+    if (!who || !who.signedIn || who.guest) return 'guest';
+    return PRO ? 'pro' : 'free';
+  }
+  function ga(ev, p){
+    try {
+      if (typeof gtag !== 'function') return;
+      var o = p || {}; if (FROM) o.from = FROM;
+      if (B) o.season = B.season;
+      o.tier = tierNow();
+      gtag('event', ev, o);
+    } catch (e) {}
+  }
+
+  var A = function(){ return window.PS_CFB_AUTH && window.PS_CFB_AUTH.API_VERSION >= 4 ? window.PS_CFB_AUTH : null; };
+  function rpc(fn, args){
+    var a = A();
+    if (!a) return Promise.resolve({ data: null, error: 'Accounts aren\'t available right now.' });
+    return a.rpc(fn, args);
+  }
+
+  /* The lock, said the way an Eastern fan reads it: "Thu 7pm ET". Off the file, never typed. */
+  function lockWhen(){
+    try {
+      var d = new Date(B.locks_at), tz = 'America/New_York';
+      var day = d.toLocaleDateString('en-US', { weekday: 'short', timeZone: tz });
+      var t = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: tz }).replace(':00', '').replace(' ', '').toLowerCase();
+      return day + ' ' + t + ' ET';
+    } catch (e) { return 'the lock'; }
+  }
+  var locked = function(){ return B && Date.now() >= Date.parse(B.locks_at); };
+  var DRAFT = function(){ return 'cfb_bracket_draft_' + B.season; };
+  var DONE = function(){ return 'cfb_bracket_' + B.season; };
+  function store(k, v){ try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function load(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+
+  /* ---- the tree ---- */
+  function side(x, p){ return SLOT[x] ? (p[x] || null) : x; }
+  function sides(s, p){ return [side(s.a, p), side(s.b, p)]; }
+  /* A pick whose team can no longer reach that slot is cleared, in round order, so changing a
+     first round winner clears every later pick that rode on the team you dropped. */
+  function prune(p){
+    B.slots.forEach(function(s){
+      if (p[s.slot] && sides(s, p).indexOf(p[s.slot]) < 0) delete p[s.slot];
+    });
+  }
+  var full = function(p){ return B.slots.every(function(s){ return !!p[s.slot]; }); };
+
+  /* ---- grading, the SQL's rule: right once the team won a game of that round, dead once it
+     lost any game, pending otherwise ---- */
+  function grade(s, team){
+    if (!team) return '';
+    for (var i = 0; i < finals.length; i++) if (finals[i].round === s.round && finals[i].winner === team) return 'right';
+    for (var j = 0; j < finals.length; j++) if (finals[j].loser === team) return 'dead';
+    return 'pick';
+  }
+  /* Who really played in a slot, and the final if it is over. */
+  var actualWinner = function(x){ return SLOT[x] ? (actualGame(SLOT[x]) || {}).winner || null : x; };
+  function actualGame(s){
+    var a = actualWinner(s.a), b = actualWinner(s.b);
+    for (var i = 0; i < finals.length; i++){
+      var f = finals[i];
+      if (f.round !== s.round) continue;
+      if ((a && (f.winner === a || f.loser === a)) || (b && (f.winner === b || f.loser === b))) return f;
+    }
+    return null;
+  }
+  function score(p){
+    var sc = 0, mx = 0;
+    B.slots.forEach(function(s){
+      var g = grade(s, p[s.slot]), pts = B.points[s.round - 1];
+      if (g === 'right') { sc += pts; mx += pts; } else if (g === 'pick') mx += pts;
+    });
+    return { score: sc, max: mx };
+  }
+
+  /* ---- drawing ---- */
+  function esc(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+  function when(iso){
+    try { return new Date(iso).toLocaleString(undefined, { weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }); }
+    catch (e) { return ''; }
+  }
+  function tbdLabel(x){
+    var s = SLOT[x]; if (!s) return 'TBD';
+    if (s.round === 1) return B.teams[s.a].school + ' / ' + B.teams[s.b].school;
+    return 'Winner ' + (s.round === 2 ? 'of the quarterfinal' : 'of the semifinal');
+  }
+  function shortWhen(iso){
+    try { return new Date(iso).toLocaleString(undefined, { month:'short', day:'numeric' }); } catch (e) { return ''; }
+  }
+  function teamRow(s, team, x, p, mode){
+    if (!team) return '<div class="team tbd" data-side="' + x + '"><span class="sd"></span><span class="nm">' + esc(tbdLabel(x)) + '</span></div>';
+    var t = B.teams[team] || { school: team, seed: '', color: '#334155' };
+    var cls = 'team', g = '';
+    var mine = p[s.slot] === team;
+    if (mode === 'edit') { if (mine) cls += ' pick'; }
+    else if (mine) { g = grade(s, team); cls += ' ' + g; }
+    var f = mode === 'edit' ? null : actualGame(s), sc = '';
+    if (f && (f.winner === team || f.loser === team)) {
+      var won = f.winner === team;
+      if (won) cls += ' won';
+      sc = '<span class="sc">' + (won ? 'W' : 'L') + '</span>';
+    }
+    var tag = mode !== 'edit' && mine && g !== 'pick' ? '<span class="tag" style="color:' + (g === 'right' ? 'var(--green)' : '#fca5a5') + '">' + (g === 'right' ? '+' + B.points[s.round - 1] : 'Out') + '</span>' : '';
+    var inner = '<span class="sd">' + esc(t.seed) + '</span><span class="nm" title="' + esc(t.school + ' ' + (t.name || '')) + '">' + esc(t.school) + '</span>' + tag + sc;
+    var attrs = ' style="--tc:' + esc(t.color) + '" data-side="' + x + '"';
+    if (mode === 'edit') return '<button class="' + cls + '"' + attrs + ' data-slot="' + s.slot + '" data-team="' + esc(team) + '" aria-pressed="' + mine + '">' + inner + '</button>';
+    return '<div class="' + cls + '"' + attrs + '>' + inner + '</div>';
+  }
+  /* Where each game sits: the title game spans all eight rows, each slot splits its rows
+     between the two slots that feed it, and a slot fed by one slot and one seeded team (a bye
+     team's quarterfinal) hands its feeder the same rows, so the first round game sits level
+     with the quarterfinal it leads to. Read off the tree, so a new season's bracket just works. */
+  function layout(){
+    var at = {};
+    (function place(x, lo, hi){
+      var s = SLOT[x]; if (!s) return;
+      at[x] = { col: s.round, lo: lo, hi: hi };
+      var kids = [s.a, s.b].filter(function(k){ return !!SLOT[k]; });
+      if (kids.length === 2){ var mid = (lo + hi) / 2; place(kids[0], lo, mid); place(kids[1], mid, hi); }
+      else if (kids.length === 1) place(kids[0], lo, hi);
+    })('F', 0, 8);
+    return at;
+  }
+  var AT = null;
+  function draw(){
+    paintPhase();
+    var mode = locked() ? 'read' : 'edit';
+    var p = view || picks;
+    /* After the lock with no bracket of mine, the board still shows who actually advanced. */
+    var shown = mode === 'read' && !view && !mineIn ? actualPicks() : p;
+    if (!AT) AT = layout();
+    var html = '<svg class="wires" aria-hidden="true"></svg>';
+    for (var r = 1; r <= 4; r++)
+      html += '<div class="bk-h" style="grid-column:' + r + ';grid-row:1"><b>' + esc(B.rounds[r - 1]) + '</b><span>' + B.points[r - 1] + (B.points[r - 1] === 1 ? ' pt' : ' pts') + ' each</span></div>';
+    html += '<div class="bk-h" style="grid-column:5;grid-row:1"><b>Champion</b><span>&nbsp;</span></div>';
+    B.slots.forEach(function(s){
+      var a = AT[s.slot]; if (!a) return;
+      var g = s.game && B.games[s.game];
+      var meta = (g && g.bowl ? g.bowl.replace(' Bowl', '').replace('National Championship', 'Title game') : (s.round === 3 ? 'Semifinal' : s.round === 1 ? 'First round' : ''));
+      var sd = mode === 'read' && !view && !mineIn ? [actualWinner(s.a), actualWinner(s.b)] : sides(s, shown);
+      html += '<div class="game' + (s.slot === 'F' ? ' f' : '') + '" data-game="' + s.slot + '" style="grid-column:' + a.col + ';grid-row:' + (2 + a.lo) + ' / ' + (2 + a.hi) + '">'
+        + '<div class="meta"><span>' + esc(meta) + '</span><span>' + (g ? esc(shortWhen(g.kick)) : '') + '</span></div>'
+        + teamRow(s, sd[0], s.a, shown, mode) + teamRow(s, sd[1], s.b, shown, mode) + '</div>';
+    });
+    var champ = shown.F;
+    html += '<div class="trophy" data-game="champ" style="grid-column:5;grid-row:2 / 10">'
+      + '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 6h10v5.5a5 5 0 0 1-10 0Z" fill="#f0c96b"/><path d="M11 7.5H7.6a3 3 0 0 0 3.6 4.6M21 7.5h3.4a3 3 0 0 1-3.6 4.6" fill="none" stroke="#f0c96b" stroke-width="1.6"/><rect x="15" y="16.5" width="2" height="4" fill="#d9a13a"/><rect x="11" y="20.5" width="10" height="3" rx="1.2" fill="#f0c96b"/></svg>'
+      + '<div class="k">' + (mode === 'edit' || view || mineIn ? 'Champion' : 'National champion') + '</div>'
+      + (champ ? '<div class="t">' + esc(B.teams[champ].school) + '</div>' : '<div class="t tbd">' + (mode === 'edit' ? 'Pick the title game' : 'TBD') + '</div>')
+      + '</div>';
+    $('bracket').innerHTML = html;
+    wire(shown);
+    var mc = (view || picks).F;
+    $('champ').hidden = inView() || (mode !== 'edit' && !mc);
+    $('champ-who').textContent = mc ? B.teams[mc].school : 'Pick a champion';
+    $('tb').disabled = mode !== 'edit';
+    paintAction();
+  }
+  /* The lines, off the boxes as drawn: from the middle of a game's right edge to the row its
+     winner fills in the next round, with an elbow halfway. Gold once that pick is made,
+     green once it's right. */
+  function wire(p){
+    var bk = $('bracket'), svg = bk.querySelector('svg.wires');
+    if (!svg) return;
+    var box = bk.getBoundingClientRect(), d = '';
+    var paths = [];
+    B.slots.forEach(function(s){
+      [s.a, s.b].forEach(function(x){
+        if (!SLOT[x]) return;
+        var from = bk.querySelector('.game[data-game="' + x + '"]');
+        var to = bk.querySelector('.game[data-game="' + s.slot + '"] [data-side="' + x + '"]');
+        if (from && to) paths.push({ from: from, to: to, slot: x });
+      });
+    });
+    var fin = bk.querySelector('.game[data-game="F"]'), tro = bk.querySelector('.trophy');
+    if (fin && tro) paths.push({ from: fin, to: tro, slot: 'F' });
+    svg.innerHTML = paths.map(function(w){
+      var a = w.from.getBoundingClientRect(), b = w.to.getBoundingClientRect();
+      var x1 = a.right - box.left, y1 = a.top + a.height / 2 - box.top;
+      var x2 = b.left - box.left, y2 = b.top + b.height / 2 - box.top, xm = (x1 + x2) / 2;
+      var g = p[w.slot] ? (locked() && (view || mineIn) ? grade(SLOT[w.slot], p[w.slot]) : 'pick') : '';
+      var cls = g === 'right' ? 'ok' : (g === 'pick' || (locked() && !view && !mineIn && p[w.slot])) ? 'on' : '';
+      return '<path class="' + cls + '" d="M' + x1 + ' ' + y1 + 'H' + xm + 'V' + y2 + 'H' + x2 + '"/>';
+    }).join('');
+  }
+  function actualPicks(){
+    var p = {};
+    B.slots.forEach(function(s){ var f = actualGame(s); if (f) p[s.slot] = f.winner; });
+    return p;
+  }
+
+  /* ---- you're in ---- */
+  var inView = function(){ return mineIn && !locked() && !editing; };
+  function paintPhase(){
+    var e = inView();
+    $('entered').hidden = !e;
+    ['swipe', 'bk-scroll', 'champ', 'act'].forEach(function(id){ $(id).hidden = e; });
+    if (e) paintEntered();
+  }
+  function paintEntered(){
+    var c = picks.F && B.teams[picks.F];
+    $('in-champ').textContent = c ? c.school : '-';
+    var sf = SLOT.F ? sides(SLOT.F, picks) : [];
+    var other = sf.filter(function(t){ return t && t !== picks.F; })[0];
+    $('in-final').innerHTML = c && other ? 'Title game: <b>' + esc(c.school) + '</b> over <b>' + esc(B.teams[other].school) + '</b>.' : '';
+    var tb = parseInt($('tb').value, 10);
+    $('in-total').innerHTML = tb >= 0 ? 'Title game total: <b>' + tb + '</b> points.' : '';
+    var n = parseInt($('st-n').textContent, 10);
+    if (ENTS && ENTS.length) n = Math.max(n || 0, ENTS.length);
+    $('in-lab').textContent = 'Who\'s in' + (n > 0 ? ' · ' + n + (n === 1 ? ' bracket' : ' brackets') : '');
+    /* Absent is not empty. A database still without 199 answers no list at all while brackets
+       are in, so the card says the count rather than claiming nobody is there. */
+    $('in-list').innerHTML = (ENTS || []).map(function(e){
+      return '<div class="erow' + (e.is_me ? ' me' : '') + '"><span class="en">' + esc(e.display_name || 'Somebody') + '</span>'
+        + (e.is_me ? '<span class="ey">You</span>' : '') + '</div>';
+    }).join('');
+    var more = ENTS && n > ENTS.length ? n - ENTS.length : 0;
+    $('in-say').textContent = (more ? 'Plus ' + more + ' more. ' : '')
+      + 'Picks stay hidden until ' + lockWhen() + '. Then the standings open and you can tap any bracket.';
+  }
+  async function loadEntrants(){
+    var r = await rpc('cfb_bracket_entrants', { p_season: B.season, p_limit: 200 });
+    ENTS = (!r.error && Array.isArray(r.data)) ? r.data : null;
+    if (inView()) paintEntered();
+  }
+  function editMine(){
+    editing = true;
+    say('Tap a team to change it. Save when you\'re done.');
+    draw();
+    $('msg').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function keepSaved(){
+    if (!saved) return;
+    picks = JSON.parse(JSON.stringify(saved.picks)); $('tb').value = saved.total;
+    store(DRAFT(), null);
+    editing = false; openSay(); draw();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function say(text, tone){
+    $('msg').className = 'card ' + (tone || 'say');
+    $('msg-say').textContent = text;
+    $('msg').hidden = !text;
+  }
+
+  function paintAction(){
+    var go = $('go'), si = $('signin');
+    $('keep').hidden = !(mineIn && editing && !locked());
+    if (locked()){ go.hidden = true; si.hidden = true; return; }
+    var n = B.slots.filter(function(s){ return !!picks[s.slot]; }).length;
+    var tb = parseInt($('tb').value, 10);
+    var ready = full(picks) && tb >= 0 && tb <= 200;
+    var out = !who || !who.signedIn || who.guest;
+    si.hidden = !out;
+    go.hidden = out;
+    si.textContent = who && who.guest ? 'Make a free account to enter' : 'Sign in to enter';
+    go.disabled = !ready;
+    go.textContent = n < B.slots.length ? 'Pick ' + (B.slots.length - n) + ' more' + (B.slots.length - n === 1 ? ' game' : ' games')
+      : !(tb >= 0 && tb <= 200) ? 'Guess the title game total'
+      : mineIn ? 'Save my changes' : 'Enter my bracket';
+  }
+
+  function paintStats(){
+    var ms = Date.parse(B.locks_at) - Date.now();
+    if (ms > 0){
+      var h = Math.floor(ms / 3600000), d = Math.floor(h / 24);
+      $('st-lock').textContent = d >= 1 ? d + 'd ' + (h % 24) + 'h' : h >= 1 ? h + 'h ' + Math.floor(ms % 3600000 / 60000) + 'm' : Math.max(1, Math.floor(ms / 60000)) + 'm';
+      $('st-lock-k').textContent = 'Locks in';
+    } else {
+      var done = finals.length;
+      $('st-lock').textContent = done + '/' + B.slots.length;
+      $('st-lock-k').textContent = 'Games final';
+    }
+    var tot = B.points.reduce(function(a, v, i){ return a + v * B.slots.filter(function(s){ return s.round === i + 1; }).length; }, 0);
+    if (locked() && mineIn){ var s = score(picks); $('st-max').textContent = s.score + '/' + s.max; $('st-max-k').textContent = 'Pts / max'; }
+    else { $('st-max').textContent = tot; $('st-max-k').textContent = 'Max points'; }
+  }
+
+  /* ---- the open phase ---- */
+  function pick(slot, team){
+    if (locked()) return;
+    if (picks[slot] === team) return;
+    picks[slot] = team; prune(picks);
+    store(DRAFT(), { picks: picks, total: $('tb').value });
+    draw();
+  }
+  async function submit(){
+    var go = $('go'); go.disabled = true; $('err').hidden = true;
+    var total = parseInt($('tb').value, 10);
+    var r = await rpc('cfb_bracket_submit', { p_season: B.season, p_picks: picks, p_title_total: total });
+    if (r.error){
+      $('err').textContent = r.error.charAt(0).toUpperCase() + r.error.slice(1) + '.';
+      $('err').hidden = false; paintAction(); return;
+    }
+    var edit = mineIn;
+    mineIn = true; editing = false;
+    saved = { picks: JSON.parse(JSON.stringify(picks)), total: total };
+    store(DONE(), { submitted: Date.now() });
+    store(DRAFT(), null);
+    ga('bracket_entered', { edit: edit, champion_seed: B.teams[picks.F].seed });
+    say(edit ? 'Saved. Your changes are in.' : 'You\'re in. Change it as much as you like until ' + lockWhen() + '.', 'good');
+    draw();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    await refreshCount(); loadEntrants();
+  }
+
+  async function refreshCount(){
+    var r = await rpc('cfb_bracket_entry_count', { p_season: B.season });
+    if (!r.error && r.data != null) $('st-n').textContent = r.data;
+    if (inView()) paintEntered();
+  }
+
+  async function loadMine(){
+    if (!who || !who.signedIn || who.guest) return;
+    var r = await rpc('cfb_bracket_my_entry', { p_season: B.season });
+    if (r.error || !Array.isArray(r.data)) return;
+    if (r.data.length){
+      mineIn = true;
+      picks = r.data[0].picks || {};
+      $('tb').value = r.data[0].title_total;
+      saved = { picks: JSON.parse(JSON.stringify(picks)), total: r.data[0].title_total };
+      store(DONE(), { submitted: Date.parse(r.data[0].updated_at) || Date.now() });
+    } else {
+      mineIn = false;
+    }
+  }
+
+  function openSay(){
+    if (!who || who.waiting) return say('Checking your account.');
+    if (!who.ready && !who.waiting) return say('Accounts aren\'t loading right now. You can fill in a bracket, but you can\'t enter it until they\'re back.', 'bad');
+    if (!who.signedIn) return say('Fill in your bracket, then sign in to enter. Your picks wait on this phone while you do.');
+    if (who.guest) return say('You\'re playing as a guest. Make a free account to enter. Your picks wait on this phone.');
+    if (mineIn && editing) return say('Tap a team to change it. Save when you\'re done.');
+    if (mineIn) return say('Your bracket is in. Change it as much as you like until ' + lockWhen() + '.', 'good');
+    return say('Tap a team to pick it. Your picks carry into the next round.');
+  }
+
+  /* ---- the locked phase ---- */
+  async function loadLocked(){
+    var f = await rpc('cfb_bracket_finals', { p_season: B.season });
+    finals = (!f.error && Array.isArray(f.data)) ? f.data : [];
+    var st = await rpc('cfb_bracket_standings', { p_season: B.season, p_limit: 100 });
+    var rows = (!st.error && Array.isArray(st.data)) ? st.data : [];
+    STAND = rows;
+    var meRow = rows.filter(function(r){ return r.is_me; })[0];
+    if (meRow){ mineIn = true; picks = meRow.picks || {}; $('tb').value = meRow.title_total; }
+    else if (who && who.signedIn && !who.guest) await loadMine();
+    drawStandings();
+    var w = await rpc('cfb_bracket_winner', { p_season: B.season });
+    var win = (!w.error && Array.isArray(w.data) && w.data[0]) || null;
+    $('winner').hidden = !(win && win.promo_state === 'granted');
+    if (win && win.promo_state === 'granted')
+      $('winner').innerHTML = '<div class="eyebrow">Champion</div><p style="font-size:18px;margin:6px 0 0"><b>' + esc(win.display_name || 'A player') + '</b> wins with ' + win.score + ' points. A year of College Pro is on its way.</p>';
+    if (who && who.signedIn && !who.guest && mineIn){
+      var m = await rpc('cfb_bracket_my_place', { p_season: B.season });
+      var me = (!m.error && Array.isArray(m.data) && m.data[0]) || null;
+      if (me){
+        $('mine').hidden = false;
+        $('mine').className = 'card ' + (me.won ? 'gold' : '');
+        $('mine').innerHTML = me.won
+          ? '<div class="eyebrow">You won</div><p style="font-size:17px;margin:6px 0 0">Your bracket finished first. College Pro is yours' + (me.pass_until ? ' until ' + esc(new Date(me.pass_until).toLocaleDateString()) : '') + '.</p>'
+          : '<div class="eyebrow">Your bracket</div><p style="font-size:17px;margin:6px 0 0">' + ordinal(me.place) + ' of ' + me.entries + '. ' + me.score + ' points, ' + me.max_possible + ' still possible.</p>';
+      }
+    }
+    if (finals.length === 0) say(mineIn ? 'Brackets are locked. Yours is in. Points land as each game goes final.' : 'Brackets are locked. Points land as each game goes final.');
+    else say('');
+    draw(); paintStats();
+  }
+  var STAND = [];
+  function ordinal(n){ var s = ['th','st','nd','rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+  function drawStandings(){
+    $('standings').hidden = !STAND.length;
+    $('rows').innerHTML = STAND.map(function(r, i){
+      var t = r.champion && B.teams[r.champion];
+      return '<tr data-i="' + i + '" class="' + (r.is_me ? 'me' : '') + '"><td>' + r.place + '</td><td>' + esc(r.display_name || 'Player') + '</td><td>' + esc(t ? t.school : '-') + '</td><td class="n">' + r.score + '</td><td class="n">' + r.max_possible + '</td></tr>';
+    }).join('');
+  }
+  function showOther(i){
+    var r = STAND[i]; if (!r) return;
+    if (r.is_me){ view = null; $('viewing').hidden = true; }
+    else {
+      view = r.picks || {};
+      $('viewing-who').textContent = 'Viewing ' + (r.display_name || 'a player') + '\'s bracket';
+      $('viewing').hidden = false;
+      ga('bracket_viewed', { place: r.place });
+    }
+    [].forEach.call(document.querySelectorAll('#rows tr'), function(tr){ tr.classList.toggle('on', tr.getAttribute('data-i') === String(i) && !r.is_me); });
+    draw();
+    $('bracket').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /* ---- boot ---- */
+  var booted = false, lastUser;
+  async function onAuth(s){
+    who = s;
+    var uid = s && s.signedIn ? s.userId : null;
+    if (booted && uid === lastUser) { if (!locked()) { openSay(); paintAction(); } return; }
+    /* A different account (or signing out) starts clean: never show one account's bracket,
+       or its You're in screen, to the next. */
+    if (booted){ mineIn = false; editing = false; saved = null; ENTS = null; picks = {}; $('tb').value = ''; }
+    lastUser = uid;
+    PRO = false;
+    if (uid && A() && A().premiumProducts){ try { var pp = await A().premiumProducts(); PRO = !!(pp && pp.indexOf('cfb_premium') >= 0); } catch (e) {} }
+    if (!booted){ booted = true; ga('bracket_opened', { phase: locked() ? 'locked' : 'open' }); }
+    if (locked()) return loadLocked();
+    await loadMine();
+    if (!mineIn){
+      var d = load(DRAFT());
+      if (d && d.picks){ picks = d.picks; prune(picks); if (d.total) $('tb').value = d.total; }
+    }
+    openSay(); draw(); refreshCount();
+    if (mineIn) loadEntrants();
+  }
+
+  async function start(){
+    try {
+      var cur = await (await fetch('/cfb/data/bracket/current.json', { cache: 'no-cache' })).json();
+      B = await (await fetch('/cfb/data/bracket/bracket_' + cur.season + '.json', { cache: 'no-cache' })).json();
+    } catch (e) { say('The bracket didn\'t load. Refresh to try again.', 'bad'); return; }
+    B.slots.forEach(function(s){ SLOT[s.slot] = s; });
+    $('eyebrow').textContent = 'College Football Playoff · ' + B.season;
+    $('lock-when').textContent = lockWhen();
+    var d = load(DRAFT());
+    if (d && d.picks){ picks = d.picks; prune(picks); if (d.total) $('tb').value = d.total; }
+    draw(); paintStats(); refreshCount();
+    /* The countdown ticks, and a page left open across the lock turns into the locked board. */
+    var wasLocked = locked();
+    setInterval(function(){ paintStats(); if (locked() && !wasLocked) { wasLocked = true; loadLocked(); } }, 30000);
+
+    var rewire = function(){ if (B) wire(view || (locked() && !mineIn ? actualPicks() : picks)); };
+    window.addEventListener('resize', rewire);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(rewire);
+    $('bracket').addEventListener('click', function(e){
+      var b = e.target.closest('button[data-slot]');
+      if (b) pick(b.getAttribute('data-slot'), b.getAttribute('data-team'));
+    });
+    $('tb').addEventListener('input', function(){ if (!locked()) { store(DRAFT(), { picks: picks, total: $('tb').value }); paintAction(); } });
+    $('go').addEventListener('click', submit);
+    $('in-edit').addEventListener('click', editMine);
+    $('keep').addEventListener('click', keepSaved);
+    $('signin').addEventListener('click', function(){ ga('bracket_signin', {}); });
+    $('rows').addEventListener('click', function(e){ var tr = e.target.closest('tr[data-i]'); if (tr) showOther(+tr.getAttribute('data-i')); });
+    $('viewing-off').addEventListener('click', function(){ view = null; $('viewing').hidden = true; drawStandings(); draw(); });
+
+    /* Accounts are optional: with the CDN blocked the page still fills in a bracket. */
+    var tries = 0;
+    (function wait(){
+      var a = window.PS_CFB_AUTH;
+      if (a && a.boot){ a.boot(); a.onChange(onAuth); onAuth(a.state()); return; }
+      if (++tries > 100){ who = { ready: false, waiting: false }; onAuth(who); return; }
+      setTimeout(wait, 100);
+    })();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+</body>
+</html>

@@ -531,7 +531,7 @@ if (!QUICK){
     const SRC = fs.readFileSync(new URL('./putt.js', import.meta.url), 'utf8'), behind = /data-case>Open the casebook</.test(SRC) && (SRC.match(/caseSheet\(\)/g) || []).length === 3;
     claim(CB[0] === 'london' && all.length >= 4 && new Set(all).size === all.length && !out.length && notAlbum && behind,
       `London's casebook holds ${all.length} clues, each on its own walk and none on a gym's, picked up as clues and kept apart from the Expedition album, and it opens only from its button in the Bag` + (out.length ? ' (' + out.join(', ') + ')' : '')); }
-  claim(TB.levels.length === 27 && TB.worlds.length === 3 && TB.per === 9 && TB.members && TB.worlds[2].id === 'monster', `the Members Tour is 27 holes in ${TB.worlds.length} worlds of ${TB.per}, Monster Castle the third`);
+  claim(TB.levels.length === 36 && TB.worlds.length === 4 && TB.per === 9 && TB.members && TB.worlds[2].id === 'monster' && TB.worlds[3].id === 'frost', `the Members Tour is 36 holes in ${TB.worlds.length} worlds of ${TB.per}, Monster Castle the third and The Frosty Hollow the fourth`);
   claim(TM.worlds.every(W => P.CAL_THEMES.indexOf(W.theme) < 0), 'the main tour wears none of the calendar themes, which belong to the passes (' + TM.worlds.map(W => W.theme).join(', ') + ')');
   for (const TR of [TM, TB]){
     claim(TR.levels.every((L, i) => !!L.sig === ((i + 1) % TR.per === 0)), `${TR.name}: the last hole of each world, and only it, is a signature hole`);
@@ -829,6 +829,33 @@ if (!QUICK){
     const TSRC = fs.readFileSync(new URL('./trail.js', import.meta.url), 'utf8'), folk = Object.values(P.FOLK.monster || {}).map(f => f.id).concat([P.GREETERS.monster.folk]);
     const drawn = folk.filter(id => new RegExp('\\n  ' + id + ':\\{ r:').test(TSRC)), bad = ['frankenstein', 'dracula', 'lugosi', 'orlok'].filter(x => new RegExp(x, 'i').test(JSON.stringify(P.FOLK.monster) + JSON.stringify(P.GREETERS.monster)));
     claim(folk.length === 8 && new Set(folk).size === 8 && drawn.length === 8 && !bad.length, `Monster Castle's host and its seven monsters each have a model of their own in trail.js (${drawn.join(', ')}), and none is Frankenstein's creature or Dracula`); }
+  /* FROST HOLLOW IS ITS OWN TOO, held to Monster Castle's bar: one winter idea a hole, every moving or wet piece the engine has
+     counted, at most two a hole, par 3 and a par 4 signature. No trick or treat (Hallows Night's), its own two members-only rewards,
+     and the Champion's Jacket still Harvest Moon's. Its host and its eight folk each have a model of their own, drawn from Andersen,
+     Hoffmann and the folklore: nothing named from the 2013 film, and none of the holiday folk, who stand by the Daily's page only
+     (whether they go on the Members Tour is the owner's call). */
+  { const w = TB.worlds.findIndex(W => W.id === 'frost'), K = TB.per, mw = [], pars = [];
+    const moving = n => { const C = P.buildLevel(n, 'members'); return C.movers.length + C.loops.length + C.ramps.length + C.bridges.length + C.turns.length + (C.rivers || []).length + (C.mill ? 1 : 0) + C.zones.filter(z => z.m === M.WATER).length
+      + (C.belts || []).length + (C.ferries || []).length + (C.devils || []).length + (C.beams || []).length + (C.hops || []).length + (C.cyclones || []).length + (C.eyes || []).length + (C.gazes || []).length + (C.lethes || []).length + (C.bolts || []).length
+      + (C.stalks || []).length + (C.drifts || []).length + (C.wakes || []).length + (C.yetis || []).length + (C.skids || []).length + (C.wires || []).length + (C.tides || []).length + (C.bells || []).length + (C.quicks || []).length + (C.wells || []).length + (C.floats || []).length + (C.hazes || []).length; };
+    for (let n = w * K + 1; n <= w * K + K; n++){ mw.push(moving(n)); pars.push(TB.levels[n - 1].par + (TB.levels[n - 1].sig ? 's' : '')); }
+    const sigOk = TB.levels.slice(w * K, w * K + K).every(L => L.par <= (L.sig ? 4 : 3)) && TB.levels[w * K + K - 1].sig;
+    claim(w === 3 && mw.every(k => k <= 2) && sigOk, `The Frosty Hollow: one winter idea a hole, at most two moving or wet pieces of any kind (${mw.join(' ')}), par 3 and a par 4 signature (${pars.join(' ')})`);
+    const Pm = Cn.members, rw = [Pm.sigReward[w], Pm.worldReward[w]], allRw = Pm.sigReward.concat(Pm.worldReward);
+    claim(Cn.members.treat.w !== w && rw.every(r => r && /Members only/.test(r)) && new Set(allRw).size === allRw.length && Pm.finishW === 1 && P.TOURS.members.worlds[Pm.finishW].id === 'harvest',
+      `The Frosty Hollow pays its own two members-only rewards (${rw.join(', ')}), no trick or treat, and the Champion's Jacket stays Harvest Moon's`);
+    const TSRC = fs.readFileSync(new URL('./trail.js', import.meta.url), 'utf8'), folk = Object.values(P.FOLK.frost || {}).map(f => f.id).concat([P.GREETERS.frost.folk]);
+    const drawn = folk.filter(id => new RegExp('\\n  ' + id + ':\\{ r:').test(TSRC)), said = JSON.stringify(P.FOLK.frost) + JSON.stringify(P.GREETERS.frost) + JSON.stringify(TB.names.slice(w * K, w * K + K));
+    const bad = ['elsa', 'anna', 'olaf', 'kristoff', 'sven', 'arendelle'].filter(x => new RegExp('\\b' + x + '\\b', 'i').test(said)), hol = folk.filter(id => P.HOLIDAY_FOLK[id]);
+    claim(folk.length === 9 && new Set(folk).size === 9 && drawn.length === 9 && !bad.length && !hol.length, `The Frosty Hollow's host and its eight folk each have a model of their own in trail.js (${drawn.join(', ')}), none named from a film, and the holiday folk are visitors, not its own` + (bad.length || hol.length ? ' (' + bad.concat(hol).join(', ') + ')' : ''));
+    /* THE HOLIDAY FOLK LIVE IN THE FROSTY HOLLOW TOO (the owner, 2026-11-26): all eight, once each, as visitors on its walks (never
+       the greeter's walk or the Snow Queen's), each with a model of their own, a hello and a winter line, and on no other tour or
+       world. They are still the Daily's, by its calendar. */
+    const FV = P.FOLK_VISIT || {}, vis = Object.values(FV.frost || {}).flat(), vids = vis.map(f => f.id), HF = Object.keys(P.HOLIDAY_FOLK);
+    const vDrawn = vids.filter(id => new RegExp('\\n  ' + id + ':\\{ r:').test(TSRC)), legs = Object.keys(FV.frost || {}).map(Number);
+    const elsewhere = Object.keys(FV).filter(k => k !== 'frost').concat(Object.keys(P.FOLK).filter(k => Object.values(P.FOLK[k]).some(f => P.HOLIDAY_FOLK[f.id])));
+    claim(vids.length === 8 && new Set(vids).size === 8 && HF.every(id => vids.includes(id)) && vDrawn.length === 8 && vis.every(f => f.say.length === 2 && f.say.every(l => l.length <= 70 && !l.split('').some(c => c.charCodeAt(0) === 8211 || c.charCodeAt(0) === 8212))) && legs.every(l => l > 1 && l < K) && Math.max(...legs.map(l => FV.frost[l].length)) <= 2 && !elsewhere.length,
+      `the holiday folk are in The Frosty Hollow, all eight once each on its walks (${legs.map(l => l + ':' + FV.frost[l].map(f => f.id).join('+')).join(' ')}), each drawn and with a hello and a winter line, and on no other world` + (elsewhere.length ? ' (also ' + elsewhere.join(', ') + ')' : '')); }
   head(`4. ${DAYS} DAILY HOLES FROM TODAY`);
   const day0 = new Date(Date.UTC(2026, 9, 1));
   const themesSeen = new Set();
@@ -1009,6 +1036,17 @@ head('5c. THE TRICK SHOT ROOMS, PROVEN');
           if (s.h) wins++; } rate[mode] = wins / 300; }
       claim(rate.anywhere <= 0.05 && rate.straight <= 0.05, `${name}: a careless player does not luck through it inside ${G.limit} strokes (putting anywhere ${(rate.anywhere * 100).toFixed(1)}%, straight at the next one ${(rate.straight * 100).toFixed(1)}%)`); } }
 }
+/* 5d. THE WINTER DRESS IS TOUR PASS SEASON 3'S OWN DAYS. putt.js dresses its menus for winter from WINTER_DRESS.from to
+   WINTER_DRESS.to (Eastern dates) and cannot read the page's season table, so the two days are held here to the page's
+   own arithmetic: season n starts TOURPASS_EPOCH + (n - 1) * TOURPASS_LEN. Move a season and this fails until the dress moves. */
+head('5d. THE WINTER DRESS IS THE SEASON\'S OWN DAYS');
+{ const len = +(/const TOURPASS_LEN=(\d+)/.exec(SRC) || [])[1], ep = /const TOURPASS_EPOCH=Math\.floor\(Date\.UTC\((\d+),(\d+),(\d+)\)\/86400000\)/.exec(SRC);
+  claim(len > 0 && !!ep, 'the page\'s season length and its first day are read from golf/index.html');
+  if (len > 0 && ep){ const day0 = Date.UTC(+ep[1], +ep[2], +ep[3]) / 86400000, iso = d => new Date(d * 86400000).toISOString().slice(0, 10);
+    const from = iso(day0 + 2 * len), to = iso(day0 + 3 * len - 1), W = P.WINTER_DRESS;
+    claim(W && W.from === from && W.to === to, `the dress runs Season 3's days and no others (${W && W.from} to ${W && W.to}, the season ${from} to ${to})`);
+    claim(!P.winterDress(iso(day0 + 2 * len - 1)) && P.winterDress(from) && P.winterDress(to) && !P.winterDress(iso(day0 + 3 * len)) && !P.winterDress('2026-10-10') && !P.winterDress('2027-12-25'),
+      'it is off the day before, on its first and last day, off the day after, and off next winter'); } }
 /* ============================================================== 6. THE PAGE, IN A BROWSER */
 /* The node half proves the module. This half proves the door: that it is shut for everybody but
    the testers, that the greens are built off the page's REAL hvGeom for every course in the
@@ -1742,9 +1780,15 @@ if ((RUN_ROOMS || RUN_PAGE) && !args.includes('--no-browser')){
       const y0 = L3.ships[0].y; await sleep(700); out.sails = Math.abs(T().life().ships[0].y - y0) > 0.5;
       // every world's first trail has its greeter, on both tours
       out.greeters = []; for (let w = 0; w < 32; w++){ let P = window.RTT_PUTT._trailPlan(w * 18); if (P.spec.space) P = window.RTT_PUTT._trailPlan(w * 18, 'main', true); out.greeters.push(!!(P.spec.greet && P.items.some(t => t.k === 'host'))); }   // a space world's greeter is on its landed walk
-      for (let w = 0; w < 3; w++){ const P = window.RTT_PUTT._trailPlan(w * 9, 'members'); out.greeters.push(!!(P.spec.greet && P.items.some(t => t.k === 'host'))); }
+      for (let w = 0; w < window.RTT_PUTT.TOURS.members.worlds.length; w++){ const P = window.RTT_PUTT._trailPlan(w * 9, 'members'); out.greeters.push(!!(P.spec.greet && P.items.some(t => t.k === 'host'))); }
       // Monster Castle's monsters stand on its walks in place of the local, one to a walk, and say their own lines
       out.folk = []; for (let f = 19; f < 27; f++){ const P = window.RTT_PUTT._trailPlan(f, 'members'); out.folk.push(P.spec.folk ? P.spec.folk.id + (P.items.some(t => t.k === 'npc') ? '' : '?') : '-'); }
+      // and The Frosty Hollow's folk of the old winter tales, one to a walk, the Snow Queen on the walk to her own palace
+      out.frost = []; for (let f = 28; f < 36; f++){ const P = window.RTT_PUTT._trailPlan(f, 'members'); out.frost.push(P.spec.folk ? P.spec.folk.id + (P.items.some(t => t.k === 'npc') ? '' : '?') : '-'); }
+      // the holiday folk stand on the Frosty Hollow's walks as visitors, and on no other walk of either tour
+      out.visit = []; for (let f = 27; f < 36; f++){ const P = window.RTT_PUTT._trailPlan(f, 'members'); out.visit.push(P.items.filter(t => t.k === 'visit').map(t => t.fid).join('+') || '-'); }
+      out.visitElse = []; for (let f = 0; f < 27; f++) if (window.RTT_PUTT._trailPlan(f, 'members').items.some(t => t.k === 'visit')) out.visitElse.push('members ' + f);
+      for (let f = 0; f < window.RTT_PUTT.TOURS.main.levels.length; f += 7) if (window.RTT_PUTT._trailPlan(f).items.some(t => t.k === 'visit')) out.visitElse.push('main ' + f);
       out.notMid = !window.RTT_PUTT._trailPlan(5).spec.greet;
       out.secrets = []; out.secretElse = []; out.secretAt = [];
       for (let w = 0; w < 32; w++){ const f = window.RTT_PUTT._secretFrom(w + 1), P = window.RTT_PUTT._trailPlan(f); out.secretAt.push(f - w * 18 + 1);
@@ -1760,8 +1804,10 @@ if ((RUN_ROOMS || RUN_PAGE) && !args.includes('--no-browser')){
     /* seventeen walks can hold one (never the first), and there are more worlds than that, so a walk comes round again only once
        every other walk has had its turn: any seventeen worlds in a row hold their secrets on seventeen different walks */
     claim(wo.secretAt.every(k => k > 1 && k <= 18) && wo.secretAt.every((k, w) => wo.secretAt.slice(Math.max(0, w - 16), w).indexOf(k) < 0), `the secrets sit on a different walk in each run of seventeen worlds, never a world's first (${wo.secretAt.join(' ')})`);
-    claim(wo.greeters.every(Boolean) && wo.notMid, `all thirty-two worlds and the three Members worlds have a greeter on their first trail, and only there (${wo.greeters.map(Number).join('')})`);
+    claim(wo.greeters.every(Boolean) && wo.notMid, `all thirty-two worlds and the four Members worlds have a greeter on their first trail, and only there (${wo.greeters.map(Number).join('')})`);
     claim(wo.folk.join() === 'zombie,invisible,hyde,vampire,werewolf,golem,horseman,-', `Monster Castle's monsters stand on its walks, one to a walk (${wo.folk.join(' ')})`);
+    claim(wo.visit.join() === '-,-,mothernature,easterbunny,santa+mrsclaus,krampus,cupid,toothfairy+fathertime,-' && !wo.visitElse.length, `the holiday folk stand on The Frosty Hollow's walks beside its own folk, and on no other walk (${wo.visit.join(' ')})` + (wo.visitElse.length ? ': also ' + wo.visitElse.join(', ') : ''));
+    claim(wo.frost.join() === 'kai,gerda,robbergirl,marie,mouseking,nutcracker,jackfrost,snowqueen', `The Frosty Hollow's folk stand on its walks, one to a walk, the Snow Queen on the walk to her palace (${wo.frost.join(' ')})`);
     // THE HOLES AT EACH END OF A WALK ARE THE REAL HOLES: the one you just played behind you, the next one past the arch,
     // each drawn from its own compiled course, with its cup where the course puts it
     const ft = await pg.evaluate(() => { const P = window.RTT_PUTT._trailPlan(17), f = P.feet || [];
@@ -2129,7 +2175,7 @@ if ((RUN_ROOMS || RUN_PAGE) && !args.includes('--no-browser')){
     // Members world (here, the map: this section runs map first), and walking up to a hole opens a sheet that
     // sells nothing for coins and sends the player to the free tour
     await pg.click('.pp-tabs [data-tab="members"]'); await pg.waitForSelector('.pp-mem .pp-map [data-lv="1"]');
-    claim(await pg.evaluate(() => document.querySelectorAll('.pp-lv').length === 9 && document.querySelectorAll('.pp-lv.sig').length === 1 && document.querySelectorAll('.pp-cloudo').length === window.RTT_PUTT.TOURS.members.worlds.length - 1 && !/Harvest Moon|Monster Castle/.test(document.querySelector('.pp-map').innerText)), 'without a pass the Members tab still shows Hallows Night: its nine holes and their signature hole, and every later world under cloud, unnamed');
+    claim(await pg.evaluate(() => document.querySelectorAll('.pp-lv').length === 9 && document.querySelectorAll('.pp-lv.sig').length === 1 && document.querySelectorAll('.pp-cloudo').length === window.RTT_PUTT.TOURS.members.worlds.length - 1 && !/Harvest Moon|Monster Castle|The Frosty Hollow/.test(document.querySelector('.pp-map').innerText)), 'without a pass the Members tab still shows Hallows Night: its nine holes and their signature hole, and every later world under cloud, unnamed');
     await pg.click('.pp-mem .pp-map [data-lv="1"]'); await pg.waitForSelector('.pp-memsh');
     const ms = await pg.textContent('.pp-memsh');
     claim(/Members only/.test(await pg.evaluate(() => JSON.stringify(window.RTT_PUTT.PAY.members))) && /Get Tour Pass/.test(ms) && !/\d+ coins? to (buy|unlock)/i.test(ms) && /Putt Putt Tour is free/.test(ms) && !!(await pg.$('.pp-memsh [data-main]')) && await pg.evaluate(() => window.RTT_PUTT._state().screen !== 'play'), 'a hole on Hallows Night without a pass opens a sheet about the Tour Pass that also offers the free tour, and the hole does not start');
@@ -2187,7 +2233,7 @@ if ((RUN_ROOMS || RUN_PAGE) && !args.includes('--no-browser')){
       return out; });
     claim(!!v3, 'the 3D hole module loaded');
     if (v3){
-      claim(v3.n === 72 + 576 + 27 && v3.magenta.length === 0, `all ${v3.n} themed and Tour holes draw in 3D with no unknown material` + (v3.magenta.length ? ': ' + v3.magenta.slice(0, 4).join('; ') : ''));
+      claim(v3.n === 72 + 576 + 36 && v3.magenta.length === 0, `all ${v3.n} themed and Tour holes draw in 3D with no unknown material` + (v3.magenta.length ? ': ' + v3.magenta.slice(0, 4).join('; ') : ''));
       claim(v3.off.length === 0, 'the projection puts open carpet on carpet in every picture, so the ball rolls on what is drawn' + (v3.off.length ? ': ' + v3.off.slice(0, 4).join('; ') : ''));
       claim(v3.sliceDiff === 0 && v3.slices > 20, `rendered a little at a time (${v3.slices} steps) it is the same picture, pixel for pixel` + (v3.sliceDiff ? ': ' + v3.sliceDiff + ' differ' : ''));
       claim(v3.med < 600, `a hole renders in ${v3.med}ms at the median (${v3.max}ms the slowest), on this machine`);
@@ -2376,6 +2422,104 @@ if ((RUN_ROOMS || RUN_PAGE) && !args.includes('--no-browser')){
       claim(!none.on && none.why === 'no MediaRecorder' && none.strokes === 2 && none.sunk && none.card && !none.row && none.now === null,
         `with no MediaRecorder the hole plays and ends the same, and the card has no share row (${JSON.stringify({ on:none.on, strokes:none.strokes, card:none.card, row:none.row })})`); }
     // end of the clips check
+    /* THE WINTER DRESS (putt.js wxHub): the menus wear winter for Tour Pass Season 3 and on no other day, and the dress
+       covers nothing a player reads or presses. The clock is moved as check-pass-season moves it, so winterDress() and the
+       page's passSeason() both read it as a real date. On a phone and on a desktop:
+         WINDOW   the dress is on exactly when the page says it is Season 3, either side of both Eastern midnights
+         OFF      out of the window the hub carries none of its pieces
+         COVER    with every piece made solid to a pointer, each control still answers at its middle and its corners;
+                  the snow's canvas is empty over every level, sign and the golfer on every frame looked at; a sheet's
+                  lights stand above its card and touch no button in it
+         FROST    The Frosty Hollow's land is the picture it is out of season, its holes are not on the string, and
+                  the snow stops over it
+         STILL    asked for less motion, no snow falls and the lights do not blink */
+    { const DAYS = [['2026-10-10T17:00:00Z', false, 'Oct 10'], ['2026-12-04T04:30:00Z', false, 'Dec 3, 11:30pm Eastern'], ['2026-12-04T05:30:00Z', true, 'Dec 4, 12:30am Eastern'],
+        ['2027-01-10T17:00:00Z', true, 'Jan 10'], ['2027-02-02T04:30:00Z', true, 'Feb 1, 11:30pm Eastern'], ['2027-02-02T05:30:00Z', false, 'Feb 2, 12:30am Eastern']];
+      const PIECES = '.pp-wx, .pp-wxc, .pp-wxr, .pp-wxf';
+      const hubAt = async (p2, iso, tab) => { await p2.evaluate(() => window.RTT_PUTT.close()); await p2.clock.setSystemTime(new Date(iso));   // shut first: an open hub redraws itself when the day changes
+        await p2.evaluate(tab => { sbUser = { id:'x' }; sbUsername = 'RunnyJ'; window.RTT_PUTT.close(); window.RTT_PUTT_MAPFIRST = true; openPutt(); document.querySelector('.pt-ov [data-tab="' + tab + '"]').click(); }, tab || 'main');
+        await p2.waitForSelector('.pt-ov .pp-hub[data-wt] .pp-lv', { timeout:30000 }); await p2.waitForTimeout(250); };   // data-wt: the map has scrolled to the player's hole
+      const landHash = (p2, theme) => p2.evaluate(async theme => { const T = window.RTT_PUTT.TOURS[document.querySelector('.pp-hub.pp-mem') ? 'members' : 'main'], w = T.worlds.findIndex(x => x.theme === theme);
+        let cv = null; for (let i = 0; i < 200 && !cv; i++){ cv = document.querySelector('.pp-band[data-w="' + w + '"] canvas'); if (!cv) await new Promise(r => setTimeout(r, 100)); }
+        if (!cv) return null; const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let h = 2166136261; for (let i = 0; i < d.length; i += 4){ h = Math.imul(h ^ d[i], 16777619); h = Math.imul(h ^ d[i + 1], 16777619); h = Math.imul(h ^ d[i + 2], 16777619); } return (h >>> 0) + ':' + cv.width + 'x' + cv.height; }, theme);
+      for (const [vw, vh, name] of [[390, 844, 'phone'], [1440, 900, 'desktop']]){
+        const cx = await b.newContext({ viewport:{ width:vw, height:vh } }), p2 = await cx.newPage();
+        p2.on('pageerror', e => errs.push(e.message)); await p2.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+        await p2.clock.setSystemTime(new Date(DAYS[0][0]));
+        await p2.goto(base + '/golf/', { waitUntil:'domcontentloaded' });
+        await p2.waitForFunction(() => window.RTT_PUTT && window.RTT_PUTT_3D && window.RTT_PUTT_LAND && window.RTT_PUTT_MAPLAND && window.PXHD && typeof puttOn === 'function' && typeof passSeason === 'function', null, { timeout:60000 });
+        await p2.evaluate(() => { sbUser = { id:'x' }; sbUsername = 'RunnyJ'; try{ cloudPush = function(){}; }catch(e){} });
+
+        for (const [iso, want, label] of DAYS){ await hubAt(p2, iso);
+          const o = await p2.evaluate(sel => ({ on:window.RTT_PUTT.winterDress(), s3:passSeason().n === 3, pieces:document.querySelectorAll(sel).length, snow:!!document.querySelector('.pp-hub.pp-wx > .pp-wxc'), top:(() => { const cv = document.querySelector('.pp-wxc'); if (!cv || !cv.width) return false; const k = cv.width / cv.clientWidth, d = cv.getContext('2d').getImageData(0, 0, cv.width, Math.round(70 * k)).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return n > 150; })(), route:!!document.querySelector('.pp-world > .pp-wxr') }), PIECES);
+
+          claim(o.on === want && o.on === o.s3, `${name}, ${label}: the dress is ${want ? 'on' : 'off'}, as the page's Season 3 is (${JSON.stringify({ on:o.on, season3:o.s3 })})`);
+          claim(want ? o.snow && o.top && o.route : o.pieces === 0, `${name}, ${label}: ` + (want ? 'the hub has its snow, its top string and the route\'s lights' : 'the hub carries no piece of the dress') + (want ? '' : ` (${o.pieces})`)); }
+        // out of season, the land as mapland draws it: the Clubhouse's and The Frosty Hollow's
+        await hubAt(p2, DAYS[0][0]); const plainClub = await landHash(p2, 'clubhouse');
+        await hubAt(p2, DAYS[0][0], 'members'); const plainFrost = await landHash(p2, 'frost');
+        // COVER, in the dress
+        await hubAt(p2, DAYS[3][0]);
+        const snowClub = await landHash(p2, 'clubhouse');
+        claim(plainClub && snowClub && plainClub !== snowClub, `${name}: in the dress snow lies on the Clubhouse's land, a different picture of the same size (${plainClub} then ${snowClub})`);
+        const solid = () => p2.evaluate(() => { const st = document.createElement('style'); st.id = 'wx-solid';
+          st.textContent = '.pt-ov .pp-wxc,.pt-ov .pp-wxf,.pt-ov .pp-wxf *,.pt-ov .pp-wxr,.pt-ov .pp-wxr *{pointer-events:auto!important}'; document.head.appendChild(st); });
+        // every control on screen, asked at five points with the dress solid to a pointer: a piece of the dress on top would answer instead.
+        // A level is under the snow's canvas by design (the canvas is wiped over it, measured next), so there the canvas is not counted.
+        const hits = () => p2.evaluate(() => { const bad = [], W = innerWidth, H = innerHeight; let n = 0;
+          document.querySelectorAll('.pt-ov button, .pt-ov [role=button], .pt-ov .pp-hearts, .pt-ov .pp-cpill, .pt-ov .pp-lv').forEach(e => { const b = e.getBoundingClientRect(); if (b.width < 4 || b.height < 4) return;
+            const inMap = !!e.closest('.pp-world'); let any = false;
+            [[.5, .5], [.2, .25], [.8, .25], [.2, .75], [.8, .75]].forEach(q => { const x = b.left + b.width * q[0], y = b.top + b.height * q[1]; if (x < 0 || y < 0 || x >= W || y >= H) return;
+              const t = document.elementFromPoint(x, y), d = t && t.closest('.pp-wxc,.pp-wxf,.pp-wxr'); any = true;
+              if (d && !(inMap && d.classList.contains('pp-wxc'))) bad.push((e.className || e.tagName) + ' under ' + (d.className.baseVal || d.className)); });
+            if (any) n++; });
+          return { n, bad }; });
+        await solid(); const h1 = await hits();
+        claim(h1.n >= 8 && h1.bad.length === 0, `${name}: no piece of the dress lies over a control on the hub (${h1.n} controls asked at five points each)` + (h1.bad.length ? ': ' + h1.bad.slice(0, 4).join('; ') : ''));
+        const wiped = await p2.evaluate(async () => { const cv = document.querySelector('.pp-wxc'), hub = document.querySelector('.pp-hub'), ctx = cv.getContext('2d'); let over = 0, tiles = 0, lit = 0;
+          for (let f = 0; f < 24; f++){ await new Promise(r => requestAnimationFrame(() => r())); const hr = hub.getBoundingClientRect(), k = cv.width / hr.width;
+            const all = ctx.getImageData(0, 0, cv.width, cv.height).data; for (let i = 3; i < all.length; i += 4) if (all[i]) lit++;
+            document.querySelectorAll('.pp-world > .pp-lv, .pp-world > .pp-me, .pp-world > .pp-wname').forEach(e => { const b = e.getBoundingClientRect(); if (b.bottom <= hr.top || b.top >= hr.bottom || b.right <= hr.left || b.left >= hr.right || !b.width) return;
+              const x0 = Math.max(0, Math.floor((b.left - hr.left) * k)), y0 = Math.max(0, Math.floor((b.top - hr.top) * k)), x1 = Math.min(cv.width, Math.ceil((b.right - hr.left) * k)), y1 = Math.min(cv.height, Math.ceil((b.bottom - hr.top) * k)); if (x1 <= x0 || y1 <= y0) return;
+              const d = ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data; for (let i = 3; i < d.length; i += 4) if (d[i]) over++; if (!f) tiles++; }); }
+          return { over, tiles, lit }; });
+        claim(wiped.lit > 200 && wiped.tiles >= 3 && wiped.over === 0, `${name}: snow is falling and the string is lit, and neither is drawn over a level, a sign or the golfer (24 frames, ${wiped.tiles} of them on screen, ${wiped.over} pixels of the dress over them, ${wiped.lit} elsewhere)`);
+        // a menu over the hub, one that sells: the Lives sheet. Its lights stand above its card.
+        await p2.evaluate(() => document.querySelector('.pt-ov .pp-hdr .pp-hearts').click());
+        await p2.waitForSelector('.pt-ov .pp-sheet > .pp-wxf svg', { timeout:5000 }).catch(() => {});
+        const sh = await p2.evaluate(() => { const s = document.querySelector('.pt-ov .pp-sheet'), c = s && s.querySelector('.pp-card'), f = s && s.querySelector('.pp-wxf'); if (!s || !c || !f) return null;
+          const cr = c.getBoundingClientRect(), fr = f.getBoundingClientRect(); return { above:fr.bottom <= cr.top + 0.5, inside:fr.left >= cr.left && fr.right <= cr.right, onScreen:fr.top >= 0, buttons:s.querySelectorAll('button').length }; });
+        const h2 = await hits();
+        claim(sh && sh.above && sh.inside && sh.onScreen && sh.buttons > 0 && h2.bad.length === 0, `${name}: the Lives sheet's lights stand above its card, on screen, and over none of its buttons (${JSON.stringify(sh)})` + (h2.bad.length ? ': ' + h2.bad.slice(0, 4).join('; ') : ''));
+        await p2.evaluate(() => { const s = document.querySelector('.pt-ov .pp-sheet'); if (s) s.remove(); const st = document.getElementById('wx-solid'); if (st) st.remove(); });
+        // FROST: the Members map, at The Frosty Hollow
+        await hubAt(p2, DAYS[3][0], 'members');
+        const dressedFrost = await landHash(p2, 'frost');
+        const fr = await p2.evaluate(async () => { const T = window.RTT_PUTT.TOURS.members, w = T.worlds.findIndex(x => x.theme === 'frost'), m = document.querySelector('.pt-ov [data-map]');
+          const band = document.querySelector('.pp-band[data-w="' + w + '"]'), br = band.getBoundingClientRect(), mr = m.getBoundingClientRect(); m.scrollTop += br.top - mr.top + br.height / 2 - mr.height / 2;
+          await new Promise(r => setTimeout(r, 1800));
+          const path = document.querySelector('.pp-wxr .w'), len = path ? path.getTotalLength() : 0;
+          const top = parseFloat(band.style.top), bot = top + band.offsetHeight; let inBand = 0; for (let l = 0; l <= len; l += 6){ const q = path.getPointAtLength(l); if (q.y > top && q.y < bot) inBand++; }
+          const cv = document.querySelector('.pp-wxc'), k = cv.width / cv.clientWidth, y0 = Math.round(80 * k), d = cv.getContext('2d').getImageData(0, y0, cv.width, cv.height - y0).data; let lit = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 8) lit++;
+          return { view:document.querySelector('.pp-hub').getAttribute('data-wt'), len:Math.round(len), inBand, lit }; });
+        claim(plainFrost && dressedFrost === plainFrost, `${name}: The Frosty Hollow's land is the picture it is out of season (${dressedFrost})`);
+        claim(fr.view === 'frost' && fr.len > 200 && fr.inBand === 0 && fr.lit === 0, `${name}: the route's lights run up to The Frosty Hollow and stop, and no snow falls over it (${JSON.stringify(fr)})`);
+        await cx.close(); }
+      // STILL: less motion asked for. The hub is the map (no walk), and the dress holds still.
+      { const cx = await b.newContext({ viewport:{ width:390, height:844 }, reducedMotion:'reduce' }), p2 = await cx.newPage();
+        p2.on('pageerror', e => errs.push(e.message)); await p2.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+        await p2.clock.setSystemTime(new Date(DAYS[3][0]));
+        await p2.goto(base + '/golf/', { waitUntil:'domcontentloaded' });
+        await p2.waitForFunction(() => window.RTT_PUTT && window.RTT_PUTT_3D && window.RTT_PUTT_LAND && window.RTT_PUTT_MAPLAND && window.PXHD && typeof puttOn === 'function', null, { timeout:60000 });
+        await p2.evaluate(() => { sbUser = { id:'x' }; sbUsername = 'SlimeyB3'; try{ cloudPush = function(){}; }catch(e){} openPutt(); });
+        await p2.waitForSelector('.pt-ov .pp-hub[data-wt] .pp-lv', { timeout:30000 }); await p2.waitForTimeout(300);   // the map has scrolled to the player's hole: the levels under the string are where they will stay
+        const o = await p2.evaluate(async () => { const r = document.querySelector('.pp-wxr .pp-wxb'), cv = document.querySelector('.pp-wxc'), k = cv.width / cv.clientWidth, y0 = Math.round(80 * k), ctx = cv.getContext('2d');
+          const look = () => { const a = ctx.getImageData(0, 0, cv.width, y0).data, b = ctx.getImageData(0, y0, cv.width, cv.height - y0).data; let top = 0, snow = 0, h = 2166136261; for (let i = 3; i < a.length; i += 4){ if (a[i] > 200) top++; h = Math.imul(h ^ a[i] ^ (a[i - 3] << 8), 16777619); } for (let i = 3; i < b.length; i += 4) if (b[i]) snow++; return { top, snow, h:h >>> 0 }; };
+          const one = look(); await new Promise(r => setTimeout(r, 2300)); const two = look();
+          return { on:window.RTT_PUTT.winterDress(), top:one.top, snow:one.snow + two.snow, same:one.h === two.h, route:!!r, blink:r ? getComputedStyle(r).animationName : '?' }; });
+        claim(o.on && o.top > 150 && o.snow === 0 && o.same && o.route && o.blink === 'none', `asked for less motion: no snow falls, and the lights are there and hold still, the same picture two seconds on (${JSON.stringify(o)})`);
+        await cx.close(); } }
+    // end of the winter dress check
     }   // end of the page, part two
     claim(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
     await b.close(); srv.close();

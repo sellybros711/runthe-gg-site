@@ -43,7 +43,7 @@
 <script src="/arcade/gamemarks.js?v=4"></script>
 <!-- pure localStorage and synchronous, so it can load before the tiles and
      their order can be set before the first paint -->
-<script src="/arcade/tokens.js?v=16"></script>
+<script src="/arcade/tokens.js?v=17"></script>
 <script src="/arcade/metrics.js?v=3"></script>
 <style>
   :root{
@@ -790,6 +790,9 @@ gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personali
 </script>
 <!-- Google AdSense, same publisher as the rest of runthe.gg. Placed after the Consent Mode
      defaults above so no advertising cookie is set before the certified CMP answers. -->
+<script src="/assets/rtg-privacy.js?v=2"></script>
+<!-- The CFP Bracket Challenge pop-up: once per IP address across every game (the owner, 2026-12-09). Does nothing once brackets lock. -->
+<script defer src="/assets/rtg-promo.js?v=2" data-game="arcade"></script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5952069078178257" crossorigin="anonymous"></script>
 <script src="/assets/rtg-ads.js?v=5"></script>
 <!-- Google Analytics 4. game_name (and arcade_game) ride on every event so each
@@ -832,7 +835,7 @@ window.GA_ID='G-L29P5MRWKE';
             <span>Daily <b>sports</b> puzzles &middot; NBA &middot; NFL &middot; MLB</span>
           </span>
           <span class="day">Today's Games<span class="dayd" id="dayDate"></span></span>
-          <span class="dprog" id="dprog"><span class="dring" id="dring" aria-hidden="true"></span><span class="dstreak" id="dstreak" hidden></span><span class="pips"><span class="pip" id="pipT"></span><span class="pip" id="pipM"></span><span class="pip" id="pipR"></span><span class="pip" id="pipO"></span><span class="pip" id="pipK"></span><span class="pip" id="pipA"></span><span class="pip" id="pipG"></span><span class="pip" id="pipC"></span><span class="pip" id="pipS"></span><span class="pip" id="pipL"></span><span class="pip" id="pipN"></span><span class="pip" id="pipH"></span></span><span id="dprogT">0 / 9 played</span></span>
+          <span class="dprog" id="dprog"><span class="dring" id="dring" aria-hidden="true"></span><span class="dstreak" id="dstreak" hidden></span><span class="pips"><span class="pip" id="pipT"></span><span class="pip" id="pipM"></span><span class="pip" id="pipR"></span><span class="pip" id="pipO"></span><span class="pip" id="pipK"></span><span class="pip" id="pipA"></span><span class="pip" id="pipG"></span><span class="pip" id="pipC"></span><span class="pip" id="pipS"></span><span class="pip" id="pipL"></span><span class="pip" id="pipN"></span><span class="pip" id="pipH"></span></span><span id="dprogT">0 / 12 played</span></span>
           <span class="zhint">Tap a game to play. Four are free every day.</span>
         </div>
 
@@ -1338,9 +1341,9 @@ window.GA_ID='G-L29P5MRWKE';
 <script src="/arcade/day.js?v=4"></script>
 <script src="/arcade/dayroll.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="/arcade/board.js?v=26"></script>
+<script src="/arcade/board.js?v=27"></script>
 <script src="/arcade/auth.js?v=4"></script>
-<script src="/arcade/mycard.js?v=14"></script>
+<script src="/arcade/mycard.js?v=15"></script>
 <script src="/arcade/topbanner.js?v=11"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script>

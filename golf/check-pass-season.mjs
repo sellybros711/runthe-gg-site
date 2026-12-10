@@ -1,4 +1,4 @@
-/* Season 2 of the Tour Pass (Hallows & Harvest), Season 3 (Frost & Fireworks), and every season after them.
+/* Season 2 of the Tour Pass (Hallows & Harvest), Season 3 (Winter Wonderlinks), and every season after them.
  *
  *   (nohup python3 -m http.server 8099 &)
  *   node golf/check-pass-season.mjs
@@ -23,6 +23,16 @@
  *              in Season 3) the pass's own packs are Tour packs and a saved seasonal credit opens as the
  *              plain Seasonal Pack, at Tour odds, so nothing is ever a pack nobody can open.
  *   SEASONAL PACKS copy the Summer pack's price, odds and pity exactly (the ladder is not re-tuned).
+ *   LAUNCH     the launch popup sells the pass (the owner, 2026-12-04): on the season's first visit everybody who has
+ *              played a round sees it (the owner, 2026-12-08: never a new player's first screen), with Buy first (the price read from TOURPASS), then the track, then Let's
+ *              play, then a "Don't show me this again" box. Unticked, it comes back 24 hours later and not before.
+ *              Ticked, never again that season, while the next season still announces itself. A pass owner sees no buy
+ *              button and no repeat. It never opens over another sheet. Checkout is stubbed: nothing goes out.
+ *              In a winter season Buy is dressed for Christmas (the owner: "Don't do gold"), and its lights hold still
+ *              under reduced motion.
+ *   COUNTDOWN  the next season's countdown on the First Tee home shows in a season's last 14 days, only when the
+ *              next season is written, names its number and nothing it holds, opens the Tour Pass, and leaves
+ *              on its own at Eastern midnight.
  *
  * The date is moved with Playwright's clock, so passSeason() and dropLive() read it exactly as they read a
  * real one. The instrumented copy is golf/__test_pass.html, removed in a finally.
@@ -115,6 +125,21 @@ window.__P = {
   consts(){ return {tiers:PASS_TIERS, otMax:PASS_OT_MAX, otCost:PASS_OT_COST, stamp:PASS_STAMP_TIER, marks:PASS_MARKS}; },
   histReset(){ try{ localStorage.removeItem(acctKey('bag_passhist')); }catch(e){} return passHist(); },
   hist(){ return passHist(); },
+  /* ---- the New Year drop and the Winter Shop (2026-12-04) ---- */
+  winterLines(){ var LAD={hw:[1,2,3,4],ew:[1,2,3,4],ball:[1,2,3,4],cleats:[1,2,3,4],club:[1,3,4,5]}, RI={common:0,rare:1,epic:2,legendary:3};
+    var passNames={}; Object.keys(PASS_SEASONS).forEach(function(n){ var d=PASS_SEASONS[n], lanes=d.legacy?(d.excl||{}):{prem:d.items};
+      ['free','prem'].forEach(function(l){ var m=lanes[l]||{}; Object.keys(m).forEach(function(t){ [m[t],m[t].also].forEach(function(c){ if(c&&c.name) passNames[String(c.name).toLowerCase()]=1; }); }); }); });
+    return [['newyear',NEWYEAR_LINE],['wintershop',WINTERSHOP_LINE]].map(function(x){ var d=DROPS.find(function(q){ return q.id===x[0]; });
+      return {id:x[0], window:d&&d.window, n:d?d.items.length:0, items:x[1].map(function(o){ var A=window.__P.audit(o.cat,o.id), b=COS_BOOST[cosKey(o.cat,o.id)]||null, pts=0;
+        if(b) for(var k in b) pts+=b[k]; var rar=packRarityOf(A.base), want=LAD[o.cat]?LAD[o.cat][RI[rar]]:0;
+        return {cat:o.cat,id:o.id,name:o.name,row:o.price,base:A.base,rar:rar,pts:pts,want:want,clubRar:o.cat==='club'?(CLUBS_BY[o.id]||{}).rar:null,
+          listed:A.listed,drawn:A.drawn,worn:window.__P.worn(o.cat,o.id),inDrop:DROP_BY_ITEM[o.cat+'|'+o.id]===x[0],
+          pass:!!passItemOf(o.cat,o.id), passName:!!passNames[String(o.name).toLowerCase()], packOnly:A.packOnly, reward:A.reward}; })}; }); },
+  winterLive(){ var live=DROPS.filter(function(d){ return dropLive(d); }).map(function(d){ return d.id; });
+    var pool=packPool(), inPool=function(c,i){ return pool.some(function(e){ return e.cat===c&&e.id===i; }); };
+    return {today:todayKey(), newyear:live.indexOf('newyear')>=0, wintershop:live.indexOf('wintershop')>=0,
+      nyPool:NEWYEAR_LINE.every(function(o){ return inPool(o.cat,o.id); }), nyNone:NEWYEAR_LINE.every(function(o){ return !inPool(o.cat,o.id); }),
+      wsPool:WINTERSHOP_LINE.every(function(o){ return inPool(o.cat,o.id); }), wsNone:WINTERSHOP_LINE.every(function(o){ return !inPool(o.cat,o.id); })}; },
   /* a stale season's state sitting in storage, as a device carries it across a season boundary */
   staleSeason(n, tier){ LS.set(acctKey('bag_tourpass'), {season:n, xp:passXpForTierX(tier), pro:false, curveV:PASS_CURVE_V, claimed:{free:[],prem:[]}});
     var cur=passState(); return {hist:passHist(), now:cur.season, xp:cur.xp}; },
@@ -184,6 +209,62 @@ window.__P = {
     var q=function(x){ var e=d.querySelector(x); return e?e.textContent.replace(/\\s+/g,' '):null; };
     var out={head:q('.tp-tblock'), xp:q('.tp-xp'), ev:q('.tp-ev'), chal:q('.pchal'), stamps:q('.tp-stamps'), ot:q('.tp-ot'), otOn:d.querySelectorAll('.tp-otm.on').length, stampTag:!!d.querySelector('[data-t="30"] .tp-stq')};
     d.remove(); S.overlay=null; return out; },
+  /* the next season's countdown on the First Tee home: what it says, where it sits, what it opens */
+  cd(){ S.overlay=null; S.ftSheetOpen=false; S.screen='title'; render(); var e=document.querySelector('.ft-cd'); if(!e) return null;
+    var r=e.getBoundingClientRect(), box=function(q){ var x=document.querySelector(q); if(!x) return null; var b=x.getBoundingClientRect(); return {t:b.top,b:b.bottom,l:b.left,r:b.right}; };
+    return {txt:e.innerText.replace(/\\s+/g,' ').trim(), aria:e.getAttribute('aria-label'), tag:e.tagName, acc:e.style.getPropertyValue('--acc').trim(),
+      want:(PASS_SEASONS[passSeason().n+1]||{}).accent||null, inRcol:!!e.closest('.ft-rcol'), inTee:!!e.closest('.ft-tee'),
+      afterCard:!!(e.previousElementSibling&&e.previousElementSibling.classList.contains('ft-tdpass')), inBar:!!(e.parentElement&&e.parentElement.classList.contains('ft-today')),
+      box:{t:r.top,b:r.bottom,l:r.left,r:r.right}, vw:innerWidth, vh:innerHeight, fig:box('.ft-fig'), doors:[].map.call(document.querySelectorAll('.ft-door'),function(d){ var b=d.getBoundingClientRect(); return {t:b.top,b:b.bottom,l:b.left,r:b.right}; })}; },
+  cdOpen(){ var e=document.querySelector('.ft-cd'); if(!e) return null; e.click(); var o=S.overlay; S.overlay=null; render(); return o; },
+  cdSecret(n){ var d=PASS_SEASONS[n]||{}, out=[]; if(d.name) out.push(d.name);
+    window.__P.items().forEach(function(i){ if(i.season===n && i.name) out.push(i.name); }); return out; },
+  cdNow(){ var e=document.querySelector('.ft-cd'), p=document.querySelector('.ft-today .ft-tdpass .ft-tdk'); return {cd:e?e.innerText.replace(/\\s+/g,' ').trim():null, card:p?p.textContent:null, season:passSeason().n, ov:S.overlay}; },
+  /* ---- the launch popup that sells the pass ---- */
+  lpReset(fresh){ var n=passSeason().n; [seasonLaunchKey(n), seasonLaunchOffKey(n)].forEach(function(k){ localStorage.removeItem(k); localStorage.removeItem(acctKey(k)); });
+    // a player who has played a round (the popup waits for one); fresh: nothing played on this device
+    if(fresh){ localStorage.removeItem('bag_played1'); localStorage.removeItem('bag_putt_seen'); } else LS.set('bag_played1',true);
+    // off the title while rigging, or the title's own popup timer opens it first
+    S._loginPending=false; S._slOff=false; S.overlay=null; S.screen='setup'; render(); return n; },
+  lpAs(who){ try{ _sbAuthKnown=true; }catch(e){} window.__lpCalls=[];
+    var never=function(){ return {then:function(){ return this; }, catch:function(){ return this; }}; };
+    sb.functions={ invoke:function(name,a){ window.__lpCalls.push(name+':'+((a&&a.body&&a.body.package_id)||'')); return never(); } };
+    sbUser=(who==='guest')?null:{id:'lp-'+who, email:'lp@example.com'};
+    _walletCache=(who==='guest'||who==='pending')?null:{paid:0, lifePurchased:0, lifeGranted:0, tokens:0, passActive:who==='own', passPeriod:'S'+passSeason().n};
+    return who; },
+  lpTry(pre){ S.overlay=pre||null; S.screen='title'; render(); maybeS1LaunchPopup(); var o=document.querySelector('.ov.slov');
+    return {ov:S.overlay, up:!!o, season:passSeason().n, pending:s1LaunchPending(),
+      btns:o?[].map.call(o.querySelectorAll('.s1wrap button'), function(b){ return b.innerText.replace(/\s+/g,' ').trim(); }):[],
+      gold:o?[].map.call(o.querySelectorAll('.s1wrap .s1store'), function(b){ return b.innerText.replace(/\s+/g,' ').trim(); }):[],
+      xmas:(function(){ var b=o&&o.querySelector('.sl-buy'); if(!b) return null; var c=getComputedStyle(b), r=b.getBoundingClientRect(), tr=o.querySelector('.sl-track').getBoundingClientRect();
+        return {on:b.classList.contains('xmasbuy'), ink:c.color, edge:c.borderTopColor, holly:!!b.querySelector('.xholly'), big:r.width*r.height>tr.width*tr.height, first:r.top<tr.top,
+          twinkle:getComputedStyle(b,'::after').animationName}; })(),
+      box:o?(o.querySelector('.sl-off')||{innerText:null}).innerText:null, want:'$'+TOURPASS.usd.toFixed(2)}; },
+  lpClose(tick, how){ var o=document.querySelector('.ov.slov'); if(!o) return null; if(tick){ var i=o.querySelector('.sl-off input'); i.click(); }
+    // a re-render while it is up (the wallet answering) keeps the tick
+    render(); o=document.querySelector('.ov.slov');
+    o.querySelector(how==='play'?'.play':'.x').click();
+    var n=passSeason().n; return {ov:S.overlay, off:LS.get(seasonLaunchOffKey(n),false), offAcct:LS.get(acctKey(seasonLaunchOffKey(n)),false), seen:LS.get(seasonLaunchKey(n),null)}; },
+  lpBuy(){ var b=document.querySelector('.ov.slov .sl-buy'); if(!b) return null; b.click(); var r={calls:window.__lpCalls.slice(), ov:S.overlay, mode:S.acctMode}; S.overlay=null; render(); return r; },
+  lpTwinkle(){ var b=document.querySelector('.ov.slov .sl-buy'); return b?getComputedStyle(b,'::after').animationName:null; },
+  lpPlayed(){ return {played:playedOnce(), flag:LS.get('bag_played1',false), screens:Object.keys(PLAYED_SCREENS).sort().join()}; },
+  boostRun(startTier){ var ps=passState(); ps.xp=startTier>0?passXpForTier(startTier)+10:0; passSave(ps);
+    localStorage.removeItem(acctKey('bag_pass')); maybePassRewards(); var t1=passTierAt(passState().xp);
+    maybePassRewards(); var t2=passTierAt(passState().xp);
+    return {n:passSeason().n, bt:passBoostTiers(), b2:passBoostTiers(2), t1:t1, t2:t2}; },
+  saleNow(){ return {live:winterSaleLive(), today:todayKey()}; },
+  saleTry(cat,id,coins){ var before=coinBalance(); if(coins) addBonusCoins(coins,{silent:true,nolog:true});
+    var s=coinState(); delete s.owned[cosKey(cat,id)]; coinSave(s);
+    var bal=coinBalance(), want=winterSalePrice(cat,id), full=cosmeticPrice(cat,id), r=cosBuy(cat,id);
+    return {ok:r.ok, msg:r.msg||'', paid:bal-coinBalance(), want:want, full:full, open:winterSaleOpen(cat,id), on:winterSaleOn(cat,id), owned:cosOwned(cat,id)}; },
+  saleTile(cat,id){ S.overlay='shop'; S.shopSec='drops'; S.shopDrop='wintershop'; render();
+    var t=document.querySelector('[data-tile][data-cat="'+cat+'"][data-id="'+id+'"]'); var txt=t?t.textContent.replace(/\s+/g,' ').trim():null;
+    if(t) shopTileClick(t); var pv=S.shopPreview?Object.assign({},S.shopPreview):null;
+    var card=document.querySelector('#pv-pass'), buy=document.querySelector('#pv-buy');
+    var out={tile:txt, pv:pv, passBtn:card?card.innerText.trim():null, buyBtn:!!buy};
+    S.shopPreview=null; S.overlay=null; render(); return out; },
+  lpSeenTrue(){ LS.set(seasonLaunchKey(passSeason().n), true); },
+  lpSeason4(on){ if(on){ window.__s4=PASS_SEASONS[4]; PASS_SEASONS[4]=Object.assign({}, PASS_SEASONS[3]); } else { if(window.__s4) PASS_SEASONS[4]=window.__s4; else delete PASS_SEASONS[4]; } return !!PASS_SEASONS[4]; },
   levelUp(fromTier, toTier){ var s=passState(); s.xp=passXpForTierX(toTier); passSave(s);
     S._passPop={xp0:passXpForTierX(fromTier), tier0:fromTier}; S.overlay=null; S.screen='title';
     var pend=passLevelPending(); flushPassLevel(); var pl=S.passLevel;
@@ -329,19 +410,19 @@ try {
   head('Season 3 on the calendar: December, then January');
   await page.clock.setSystemTime(new Date('2026-12-04T16:00:00Z'));
   C = await E('calendar');
-  ok('Dec 4 is Season 3, dressed for the holidays', C.season === 3 && C.theme === 'holiday', C);
+  ok('Dec 4 is Season 3, in its winter dress', C.season === 3 && C.theme === 'frost', C);
   ok('the pass\'s packs are seasonal credits, and they open as Winter packs', C.passTier === 'seasonal' && C.opensAs === 'winter' && C.winterInPool, C);
   await page.clock.setSystemTime(new Date('2026-12-31T16:00:00Z'));
   C = await E('calendar');
-  ok('Dec 31 is the last holiday day, and the Winter pack is still on sale', C.theme === 'holiday' && C.live.includes('winter'), C);
+  ok('Dec 31 is still in the winter dress, and the Winter pack is still on sale', C.theme === 'frost' && C.live.includes('winter'), C);
   await page.clock.setSystemTime(new Date('2027-01-10T16:00:00Z'));
   C = await E('calendar');
-  ok('January is still Season 3, in its frost dress', C.season === 3 && C.theme === 'frost', C);
+  ok('January is still Season 3, in the same winter dress', C.season === 3 && C.theme === 'frost', C);
   ok('no seasonal pack is on sale in January, and Winter items are out of packs', !C.live.some(k => ['summer', 'spooky', 'harvest', 'winter'].includes(k)) && !C.winterInPool, C.live);
   ok('so the pass hands out Tour packs, and a saved seasonal credit opens as the plain Seasonal Pack (owner: accepted)', C.passTier === 'tour' && C.opensAs === 'seasonal', C);
   await page.clock.setSystemTime(new Date('2027-02-01T16:00:00Z'));
   C = await E('calendar');
-  ok('Feb 1 is Season 3\'s last day, still in frost', C.season === 3 && C.theme === 'frost', C);
+  ok('Feb 1 is Season 3\'s last day, still in the winter dress', C.season === 3 && C.theme === 'frost', C);
   await page.clock.setSystemTime(new Date('2027-02-02T16:00:00Z'));
   C = await E('calendar');
   ok('Feb 2 is Season 4, which nobody has dressed yet', C.season === 4 && C.theme === null, C);
@@ -636,6 +717,205 @@ try {
   ok('the cloud merge carries the season stamp', STW.merged === 'S2', STW);
   ok('a free player\'s stale wallet is not proof of last season\'s Pro (pass_period is the season read, not bought)', STW.freeStale === false, STW);
   ok('...while a stale wallet that says the pass was active still is', STW.buyerStale === true, STW);
+
+  head('the next season\'s countdown on the First Tee home');
+  // Season 2's last 14 days are Nov 20 to Dec 3 (Eastern). Season 3 starts at Eastern midnight on Dec 4.
+  const secret = (await E('cdSecret', 3)).concat(['Snowman', 'Northern Lights', 'Frost', 'Fireworks', 'Winter Wonderlinks', 'Wonderlinks']);
+  ok('Season 3 has a name and items to keep quiet about', secret.length > 6, secret.slice(0, 4));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const iso of ['2026-11-20T16:00:00Z', '2026-11-28T16:00:00Z', '2026-12-03T16:00:00Z', '2026-12-04T04:30:00Z']) {
+    await at(iso);
+    const c = await E('cd');
+    ok(`${iso}: it shows, and says "Season 3 starts in" with a clock`, !!c && /^Season 3 starts in \d+d \d\dh \d\dm \d\ds$|^Season 3 starts in \d\dh \d\dm \d\ds$/i.test(c.txt), c && c.txt);
+    if (!c) continue;
+    const said = (c.txt + ' ' + c.aria).toLowerCase(), leak = secret.filter(s => said.includes(s.toLowerCase()));
+    ok(`${iso}: it names the number only: no season name, no item`, !leak.length, leak);
+  }
+  await at('2026-11-28T16:00:00Z');
+  let CD = await E('cd');
+  ok('the clock counts to Eastern midnight on Dec 4 (5d 13h from noon ET Nov 28)', /5d 1[23]h/.test(CD.txt), CD.txt);
+  ok('it is a button in Season 3\'s colour', CD.tag === 'BUTTON' && CD.acc === CD.want && CD.acc === '#5fb0f0', CD);
+  ok('desktop: it is the Today bar\'s footer, right under the Tour Pass, in the right column, clear of the golfer', CD.inRcol && CD.inBar && CD.afterCard && CD.fig && (CD.box.r < CD.fig.l || CD.box.l > CD.fig.r || CD.box.b < CD.fig.t), CD);
+  ok('desktop: on screen, and over no door', CD.box.b <= CD.vh && CD.box.r <= CD.vw && !CD.doors.some(d => CD.box.t < d.b && CD.box.b > d.t && CD.box.l < d.r && CD.box.r > d.l), CD);
+  ok('a tap opens the Tour Pass', (await E('cdOpen')) === 'tourpass');
+  for (const [w, h] of [[390, 844], [375, 667]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(150);
+    CD = await E('cd');
+    await page.waitForTimeout(450);   // the phone home fits itself to the screen after layout
+    CD = Object.assign(CD, await page.evaluate(() => { const e = document.querySelector('.ft-cd'), r = e.getBoundingClientRect();
+      return { box: { t: r.top, b: r.bottom, l: r.left, r: r.right }, doors: [...document.querySelectorAll('.ft-door')].map(d => { const b = d.getBoundingClientRect(); return { t: b.top, b: b.bottom, l: b.left, r: b.right }; }) }; }));
+    ok(`${w}x${h}: the Today bar's footer under the Tour Pass, on the tee, inside the screen, over no door`, CD.inTee && CD.inBar && CD.afterCard && CD.box.l >= 0 && CD.box.r <= w && CD.box.b <= h
+      && !CD.doors.some(d => CD.box.t < d.b && CD.box.b > d.t && CD.box.l < d.r && CD.box.r > d.l), CD);
+    ok(`${w}x${h}: a tap opens the Tour Pass`, (await E('cdOpen')) === 'tourpass');
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const [iso, why] of [['2026-11-19T16:00:00Z', 'Nov 19, 15 days out'], ['2026-11-20T04:30:00Z', '11:30pm ET Nov 19'], ['2026-12-04T05:30:00Z', '12:30am ET Dec 4: Season 3 has started'],
+    ['2026-12-10T16:00:00Z', 'Dec 10, early in Season 3'], ['2027-01-25T16:00:00Z', 'Jan 25, Season 3\'s last 14 days, Season 4 unwritten'], ['2027-02-01T16:00:00Z', 'Feb 1, Season 3\'s last day, Season 4 unwritten'],
+    ['2027-02-10T16:00:00Z', 'Feb 10, Season 4']]) {
+    await at(iso);
+    ok(`gone on ${why}`, (await E('cd')) === null);
+  }
+  // a home left open across the turnover: the clock runs out and the countdown takes itself off
+  // (Season 3's launch popup is marked seen for this one, so the home is left to redraw itself)
+  await page.evaluate(() => localStorage.setItem('bag_s3_launch_seen', 'true'));
+  await at('2026-12-04T04:59:57Z');
+  ok('3 seconds before Eastern midnight it is on screen', !!(await E('cd')));
+  await page.waitForTimeout(1700);
+  ok('...and still counting a second before', (await E('cdNow')).cd !== null);
+  await page.waitForTimeout(3800);
+  let AFT = await E('cdNow');
+  ok('...and when the clock runs out it leaves on its own, and the home redraws as Season 3', AFT.cd === null && AFT.season === 3 && AFT.ov === null && /Season 3/.test(AFT.card || ''), AFT);
+  // with the launch popup still owed, it is the popup that takes over (its own code, untouched)
+  await page.evaluate(() => { localStorage.removeItem('bag_s3_launch_seen'); LS.set('bag_played1', true); });   // a player who has played a round
+  await at('2026-12-04T04:59:58Z');
+  ok('a second run at the turnover, popup owed: on screen first', !!(await E('cd')));
+  await page.waitForTimeout(4500);
+  AFT = await E('cdNow');
+  ok('...then gone, and Season 3\'s launch popup is up', AFT.cd === null && AFT.season === 3 && AFT.ov === 'seasonlaunch', AFT);
+  await page.evaluate(() => { S.overlay = null; });
+  await at('2026-10-10T16:00:00Z');
+
+  head('the New Year drop and the Winter Shop: priced by the ladder, drawn, and on no Tour Pass');
+  for (const L of await E('winterLines')) {
+    ok(L.id + ': a drop, its window and every item', !!L.window && L.n === L.items.length && L.n === (L.id === 'newyear' ? 8 : 21), { window: L.window, n: L.n });
+    for (const it of L.items) {
+      const tag = L.id + ' ' + it.cat + ':' + it.id;
+      ok(tag + ' is listed, drawn and worn', it.listed && it.drawn && it.worn !== false, it);
+      ok(tag + ' is priced from its row, ' + it.rar, it.base === it.row && it.base > 0 && it.packOnly && !it.reward, it);
+      ok(tag + ' carries its ladder power (' + it.want + ')', it.pts === it.want && (it.cat !== 'club' || it.clubRar === it.rar), it);
+      ok(tag + ' is in its own drop and on no Tour Pass', it.inDrop && !it.pass && !it.passName, it);
+    }
+  }
+  head('the windows, either side of Eastern midnight (the New Year drop wraps the year)');
+  const WIN = [
+    ['2026-12-04T04:59:00Z', false, false, 'Dec 3, 11:59 pm ET'], ['2026-12-04T05:01:00Z', false, true, 'Dec 4, 12:01 am ET'],
+    ['2026-12-10T16:00:00Z', false, true, 'Dec 10'],
+    ['2026-12-31T04:59:00Z', false, true, 'Dec 30, 11:59 pm ET'], ['2026-12-31T05:01:00Z', true, true, 'Dec 31, 12:01 am ET'],
+    ['2027-01-01T16:00:00Z', true, true, 'Jan 1'], ['2027-01-04T04:59:00Z', true, true, 'Jan 3, 11:59 pm ET'],
+    ['2027-01-04T05:01:00Z', false, true, 'Jan 4, 12:01 am ET'], ['2027-01-20T16:00:00Z', false, true, 'Jan 20'],
+    ['2027-02-02T04:59:00Z', false, true, 'Feb 1, 11:59 pm ET'], ['2027-02-02T05:01:00Z', false, false, 'Feb 2, 12:01 am ET'],
+    ['2027-06-15T16:00:00Z', false, false, 'June'], ['2027-12-04T05:01:00Z', false, true, 'Dec 4 next year'],
+    ['2027-12-31T05:01:00Z', true, true, 'Dec 31 next year'] ];
+  for (const [iso, ny, ws, lab] of WIN) {
+    await at(iso); const w = await E('winterLive');
+    ok(lab + ': New Year ' + (ny ? 'live' : 'shut') + ', Winter Shop ' + (ws ? 'live' : 'shut') + ', and the packs follow',
+      w.newyear === ny && w.wintershop === ws && (ny ? w.nyPool : w.nyNone) && (ws ? w.wsPool : w.wsNone), w);
+  }
+  await at('2026-10-10T16:00:00Z');
+  head('the launch popup sells the pass: first visit, every 24 hours, the box, owners');
+  {
+    const T0 = Date.parse('2026-12-05T17:00:00Z'), H = 3600 * 1000, go = async (ms) => page.clock.setSystemTime(new Date(T0 + ms));
+    // closing a sheet steps history back a moment later; let that land before the next step opens one
+    const settle = () => page.waitForTimeout(700);
+    for (const who of ['guest', 'free']) {
+      // a first round first (the owner, 2026-12-08): a player who has not played yet never sees it
+      await go(0); await E('lpAs', who); await E('lpReset', true); await settle();
+      const F0 = await E('lpTry'), D0 = await E('lpPlayed');
+      ok(`${who}: no round played yet, so the first visit stays on the home`, !F0.up && F0.ov === null && !F0.pending && !D0.played, { F0, D0 });
+      ok(`${who}: a round counts once it ends (a daily, a match, a round's summary, a career season)`,
+        D0.screens === 'careerend,circuitend,dailyresult,h2hresult,season,summary', D0.screens);
+      await go(0); const n = await E('lpReset'); await settle();
+      const P = await E('lpTry');
+      // a guest's button says what it does; a buyer's carries the buy now boost (passBoostTiers, Season 3: tier 20)
+      const buy = who === 'guest' ? 'Sign in to get the Tour Pass' : `Buy now, start at tier 20 · ${P.want}`;
+      ok(`${who}: the first visit of Season ${n} opens it`, P.up && P.ov === 'seasonlaunch' && n === 3, P);
+      ok(`${who}: ${who === 'guest' ? 'Sign in' : 'Buy (' + P.want + ', read from TOURPASS)'}, then the track, then Let's play, then the box`, P.btns.length === 3 && P.btns[0].toLowerCase() === buy.toLowerCase()
+        && /^See the Season 3 track/i.test(P.btns[1]) && /^Let's play$/i.test(P.btns[2]) && /^Don't show me this again$/.test(P.box || ''), { btns: P.btns, box: P.box });
+      ok(`${who}: Buy is dressed for Christmas, not gold: white type, a deep green edge, a holly sprig, first and the biggest button`,
+        P.gold.length === 0 && P.xmas && P.xmas.on && P.xmas.ink === 'rgb(255, 255, 255)' && P.xmas.edge === 'rgb(27, 106, 58)' && P.xmas.holly && P.xmas.big && P.xmas.first, { gold: P.gold, x: P.xmas });
+      if (who === 'free') {   // a 1280x720 laptop: Buy, the track, Let's play and the box all on the first screen (the owner's call, 2026-12-05)
+        const vp = page.viewportSize(); await page.setViewportSize({ width: 1280, height: 720 }); await page.waitForTimeout(150);
+        const F = await page.evaluate(() => { const o = document.querySelector('.ov.slov'), r = s => o.querySelector(s).getBoundingClientRect().bottom; return { vh: innerHeight, buy: r('.sl-buy'), play: r('.play'), box: r('.sl-off') }; });
+        ok(`${who}: on a 1280x720 laptop Buy, Let's play and the box are all on screen with no scrolling`, F.buy <= F.vh && F.play <= F.vh && F.box <= F.vh, F);
+        await page.setViewportSize(vp); await page.waitForTimeout(150);
+      }
+      const tw = await E('lpTwinkle'); await page.emulateMedia({ reducedMotion: 'reduce' }); const still = await E('lpTwinkle'); await page.emulateMedia({ reducedMotion: 'no-preference' });
+      ok(`${who}: its lights twinkle, and hold still under reduced motion`, tw === 'xmasTwinkle' && still === 'none', { tw, still });
+      const C = await E('lpClose', false, 'play'); await settle();
+      ok(`${who}: closed without the box, nothing is turned off`, C.ov === null && !C.off && C.seen && Math.abs(C.seen.at - T0) < 5000, C);
+      for (const [ms, why] of [[0, 'straight after'], [2 * H, '2 hours later'], [23 * H + 59 * 60000, '23h59m later']]) { await go(ms); const R = await E('lpTry');
+        ok(`${who}: not back ${why}`, !R.up && R.ov === null && !R.pending, R); }
+      await go(24 * H + 60000); let R = await E('lpTry');
+      ok(`${who}: back 24 hours later, still selling`, R.up && R.btns[0].toLowerCase() === buy.toLowerCase(), R.btns);
+      await E('lpClose', false); await settle();
+      await go(48 * H + 120000); R = await E('lpTry');
+      ok(`${who}: and again 24 hours after that`, R.up, R.ov);
+      const B = await E('lpBuy'); await settle();
+      ok(`${who}: Buy ${who === 'guest' ? 'opens the sign in sheet and no checkout' : 'starts the pass checkout (stubbed)'}`,
+        who === 'guest' ? (B.ov === 'account' && B.mode === 'signup' && B.calls.length === 0) : B.calls.join() === 'create-checkout:tourpass', B);
+      // the box, ticked
+      await go(0); await E('lpReset'); await settle(); await E('lpTry');
+      const X = await E('lpClose', true); await settle();
+      ok(`${who}: ticked, it is off for Season 3 on the device${who === 'guest' ? '' : ' and the account'}`, X.off === true && X.offAcct === true, X);
+      for (const [ms, why] of [[25 * H, 'a day later'], [9 * 24 * H, 'nine days later']]) { await go(ms); const Q = await E('lpTry');
+        ok(`${who}: ticked, not back ${why}`, !Q.up && !Q.pending, Q.ov); }
+    }
+    // the next season still announces itself (Season 4 is not written yet, so it is lent Season 3's words here)
+    await page.clock.setSystemTime(new Date('2027-02-03T17:00:00Z')); await E('lpAs', 'free'); await E('lpSeason4', true);
+    let S4 = await E('lpTry');
+    ok('the box ticked in Season 3 does not silence Season 4', S4.up && S4.season === 4 && /^Buy the Season 4 Tour Pass/i.test(S4.btns[0]), { season: S4.season, b: S4.btns[0] });
+    await E('lpClose', false); await settle(); await E('lpSeason4', false);
+    // an owner
+    await go(0); await E('lpAs', 'own'); await E('lpReset'); await settle();
+    let O = await E('lpTry');
+    ok('an owner: it announces the season, with no buy button and no box', O.up && !O.btns.some((b) => /buy/i.test(b)) && O.box === null && O.gold.length === 1 && /track/i.test(O.gold[0]), O.btns);
+    await E('lpClose', false); await settle();
+    await go(25 * H); O = await E('lpTry');
+    ok('an owner: no repeat a day later', !O.up && !O.pending, O.ov);
+    // signed in, the wallet not answered yet: no buy button for somebody who may own it, and no repeat
+    await go(0); await E('lpAs', 'pending'); await E('lpReset'); await settle();
+    O = await E('lpTry');
+    ok('wallet not loaded: the first visit shows, with no buy button yet', O.up && !O.btns.some((b) => /buy/i.test(b)), O.btns);
+    await E('lpClose', false); await settle(); await go(25 * H); O = await E('lpTry');
+    ok('wallet not loaded: no repeat until it answers', !O.up, O.ov);
+    // never over another sheet; the login bonus waits for it
+    await go(0); await E('lpAs', 'free'); await E('lpReset'); await settle();
+    for (const pre of ['login', 'account', 'shop']) { const L = await E('lpTry', pre);
+      ok(`not over the ${pre} sheet: the ${pre} sheet stays, the popup waits`, L.ov === pre && !L.up && L.pending, L); }
+    const L2 = await E('lpTry');
+    ok('...and it opens once the screen is clear', L2.up, L2.ov);
+    await E('lpClose', false); await settle();
+    // a seen flag from before the repeat existed (`true`) is counted from its first read
+    await go(0); await E('lpReset'); await settle(); await E('lpSeenTrue');
+    let Q = await E('lpTry'); await go(23 * H); const Q2 = await E('lpTry'); await go(24 * H + 60000); const Q3 = await E('lpTry');
+    ok('an old seen flag: not straight away, not at 23 hours, back at 24', !Q.up && !Q2.up && Q3.up, [Q.up, Q2.up, Q3.up]);
+    await E('lpClose', true); await settle();
+    await page.evaluate(() => { S.overlay = null; });
+    await page.clock.setSystemTime(new Date('2026-10-10T16:00:00Z'));
+    await E('signIn');
+  }
+
+  head('the Season 3 buy now boost and the Winter Shop pass sale (the owner, 2026-12-08)');
+  {
+    await page.clock.setSystemTime(new Date('2026-12-08T17:00:00Z')); await E('lpAs', 'own');
+    let R = await E('boostRun', 4);
+    ok('Season 3 boosts to tier 20 and Season 2 had none', R.n === 3 && R.bt === 20 && R.b2 === 0, R);
+    ok('a buyer on tier 4 lands on tier 20, once (a second run changes nothing)', R.t1 === 20 && R.t2 === 20, R);
+    R = await E('boostRun', 31);
+    ok('a buyer past tier 20 keeps every point', R.t1 === 31 && R.t2 === 31, R);
+    for (const [iso, live, lab] of [['2026-12-04T05:01:00Z', true, 'Dec 4, 12:01 am ET'], ['2026-12-08T17:00:00Z', true, 'Dec 8'],
+      ['2026-12-26T04:59:00Z', true, 'Dec 25, 11:59 pm ET'], ['2026-12-26T05:01:00Z', false, 'Dec 26, 12:01 am ET'], ['2026-12-03T17:00:00Z', false, 'Dec 3'], ['2027-01-10T17:00:00Z', false, 'Jan 10']]) {
+      await page.clock.setSystemTime(new Date(iso)); const L = await E('saleNow');
+      ok(`${lab}: the sale is ${live ? 'on' : 'off'}`, L.live === live, L);
+    }
+    await page.clock.setSystemTime(new Date('2026-12-08T17:00:00Z'));
+    let B = await E('saleTry', 'hw', 'icecrown', 2000000);
+    ok('a pass holder buys a Winter Shop piece outright, 25% off its coin price, rounded to 500', B.ok && B.owned && B.paid === B.want && B.want === Math.round(B.full * 0.75 / 500) * 500 && B.want < B.full, B);
+    B = await E('saleTry', 'hw', 'turkey', 0);
+    ok('...and only a Winter Shop piece: another pack exclusive stays packs only', !B.ok && !B.on && /Pack exclusive/.test(B.msg), B);
+    let T = await E('saleTile', 'hw', 'penguinhood');
+    ok('a holder\'s tile shows the sale price and opens a Buy card at it', /25% off/.test(T.tile || '') && T.pv && T.pv.price === (await E('saleTry', 'hw', 'penguinhood', 0)).want && T.buyBtn, T);
+    await E('lpAs', 'free');
+    B = await E('saleTry', 'hw', 'icecrown', 2000000);
+    ok('a player without the pass cannot buy it, and is told it is a pack exclusive', !B.ok && B.on && !B.open && /Pack exclusive/.test(B.msg), B);
+    T = await E('saleTile', 'hw', 'icecrown');
+    ok('...but the tile says the pass gets 25% off, and its card sells the pass', /25% off/.test(T.tile || '') && !/Packs/.test(T.tile || '') && /^Get the Tour Pass · \$14\.99$/i.test(T.passBtn || '') && !T.buyBtn, T);
+    await page.clock.setSystemTime(new Date('2026-12-26T17:00:00Z')); await E('lpAs', 'own');
+    B = await E('saleTry', 'hw', 'icecrown', 2000000);
+    ok('Dec 26: the sale is over, even for a holder', !B.ok && !B.on, B);
+    await page.clock.setSystemTime(new Date('2026-10-10T16:00:00Z')); await E('signIn');
+  }
 
   head('page errors');
   ok('none', errs.length === 0, errs.slice(0, 3));
