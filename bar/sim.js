@@ -28,6 +28,23 @@ export const LINES = Object.freeze({
   water: ['Yeah, yeah. Okay, mom.', 'Hydrate. Got it.', 'Ice water. Classy.'],
   cab: ["You're the best.", 'Same time tomorrow?', 'Home sweet home.'],
   gaveUp: ['Forget it.', 'Too slow, pal.'],
+  /* what a guest says on the way out about the weakest thing in the pub (`grumble`): a hint, never an order */
+  moan_stools: ['These stools are hard on the back.', 'My stool wobbled all night.'],
+  moan_bartop: ['That bar top has seen better days.', 'Sticky bar. Good chat though.'],
+  moan_taps: ['Those taps look tired.', 'The taps could use a shine.'],
+  moan_shelf: ['Bit bare behind the bar.', 'That back shelf needs some love.'],
+  moan_lamps: ['It is a bit dim in here.', 'Could barely see my pint.'],
+  moan_tables: ['Our table rocked a bit.', 'That table has had a hard life.'],
+  moan_floor: ['My shoes stuck to the floor.', 'The floor is a bit rough.'],
+  moan_door: ['I nearly walked past the place.', 'Hard to spot from the street.'],
+  moan_open: ['Was not sure you were open.', 'That sign is easy to miss.'],
+  moan_washer: ['My glass had a smudge.', 'The glasses took a while.'],
+  moan_jukebox: ['The jukebox sounds a bit tinny.', 'The jukebox skipped again.'],
+  moan_tv: ['Could not see the score from my seat.', 'That TV is a bit small.'],
+  moan_pass: ['The food took its time.', 'The kitchen looked swamped.'],
+  moan_nojukebox: ['Bit quiet in here.', 'Some music would be nice.'],
+  moan_notv: ['Nowhere to watch the game.'],
+  moan_nokitchen: ['I would stay longer if you did food.'],
   wrong: ["That's not mine."],
   cutoff: ['Fair enough.', 'Aw, come on.', 'Yeah. Good call.'],
   rude: ["I've had one!"],
@@ -730,10 +747,41 @@ function wantsMore(S, ctx, p) {
    its middle. What is still lying there when the last guest has gone is swept into the till, so none of it is lost. */
 export function cashSeat(ctx, i) { const t = ctx.seats[i].table; if (!t) return i; for (let j = 0; j < i; j++) if (ctx.seats[j].table === t) return j; return i; }
 export function cashSpot(ctx, i) { const st = ctx.seats[i]; return st.mid || [(st.x + st.serve[0]) / 2, (st.y + st.serve[1]) / 2]; }
+/* COMPLAINTS ARE HINTS (the owner, 2026-12-09: "I just want you to be able to see and recognize complaints yourself as just
+   like tiny tips or hints", and 2026-12-10: "nightly but they don't have to be very frequent and it could just be a speech
+   bubble as someone is leaving"). A guest who has paid and is walking out sometimes says one line about the weakest thing
+   they met: the lowest piece near where they sat, or a thing the pub does not have. Nothing lights up and nothing is owed.
+   A few a night at most, well apart (`CONFIG.complaints`). No dice: who speaks comes from their id and the night. */
+function grumble(S, ctx, p) {
+  const c = ctx.cfg.complaints, seat = ctx.seats[p.seat];
+  if (!c || !seat || p.rude || p.gaveUp || (S.moans | 0) >= c.perNight) return;
+  if (S.moanT != null && S.t - S.moanT < c.gapS) return;
+  if ((p.id * 7 + S.no * 13) % c.oneIn) return;
+  const bar = seat.kind === 'stool', near = bar ? ['stools', 'bartop'] : ['tables', 'lamps'];
+  const all = near.concat(['taps', 'shelf', 'floor', 'door', 'open', 'washer', 'jukebox', 'tv', 'pass']);
+  /* the lowest pieces they met, the ones they sat at counted twice; never the same subject twice in a night */
+  const done = S.moaned || [], pool = [];
+  let low = c.below;
+  all.forEach((id, k) => {
+    const d = ctx.cfg.upgrade.pieces[id];
+    if ((d.needs && !S.built[d.needs]) || (id === 'pass' && !p.ate) || done.includes(id)) return;
+    const lv = pieceLevel(ctx.layout, id);
+    if (lv >= c.below || lv > low) return;
+    if (lv < low) { low = lv; pool.length = 0; }
+    pool.push(id); if (k < near.length) pool.push(id);
+  });
+  for (const id of ['jukebox', 'tv', 'kitchen']) if (!S.built[id] && !done.includes('no' + id)) pool.push('no' + id);
+  if (!pool.length) return;
+  const pick = 'moan_' + pool[(p.id * 5 + S.no * 3) % pool.length];
+  S.moaned = done.concat(pick.slice(5));
+  S.moans = (S.moans | 0) + 1; S.moanT = S.t;
+  fx(S, 'say', p.x, p.y, pickLine(pick, p.id + S.no), { id: p.id, moan: pick.slice(5) });
+}
 function settleUp(S, ctx, p) {
   const tip = Math.round(p.tip * (S.tipMul || 1)), due = p.tab + tip;
   if (due > 0) { const i = cashSeat(ctx, p.seat); if (!S.cash[i]) S.cashN++; S.cash[i] += due; S.sales += p.tab; S.tips += tip; }
   p.tab = 0; p.tip = 0;
+  grumble(S, ctx, p);
   leave(S, ctx, p);
 }
 function scoop(S, ctx, i) {

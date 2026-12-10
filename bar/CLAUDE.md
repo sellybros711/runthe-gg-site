@@ -212,6 +212,13 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
     new one drops and bounces, stars, the till, a cheer. The room is built without the piece while it plays (`buildRoom`
     `skip` and `only`), so tag new geometry with `tag(id)` or `padd(id, ...)`.
   - The moment stays under 150 draw calls. Prices and steps come from `CONFIG.upgrade`, never from copy.
+- **Complaints are hints, said on the way out** (the owner, 2026-12-09: "I just want you to be able to see and recognize
+  complaints yourself as just like tiny tips or hints", and 2026-12-10: "nightly but they don't have to be very frequent
+  and it could just be a speech bubble as someone is leaving"). A guest who has paid sometimes says one line about the
+  lowest piece they met, or a thing the pub lacks (`grumble` in `sim.js`, `CONFIG.complaints`). Keep these true: a few a
+  night at most, well apart, never the same subject twice in a night. It is only a speech bubble: nothing lights up,
+  nothing is owed, no stars are lost. A piece at Fine or better is never complained about. No dice: who speaks comes from
+  their id and the night.
 - **No guide opens by itself.** The goal line is part of the HUD. How it works is behind the menu.
 - **The name is Run The Pub** (the owner, 2026-12-03: "I want the game to be run the pub and I don't want to
   use bar tycoon"). Never "tycoon" in its name or copy. The place is a pub in player copy; the counter is still
