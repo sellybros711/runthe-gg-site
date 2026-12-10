@@ -43,6 +43,7 @@
 <link rel="stylesheet" href="/arcade/arcade.css?v=7" />
 <script src="/arcade/icons.js?v=3"></script>
 <script src="/arcade/gamemarks.js?v=4"></script>
+<script src="/arcade/sfx.js?v=5"></script>
 <!-- pure localStorage and synchronous, so it can load before the tiles and
      their order can be set before the first paint -->
 <script src="/arcade/tokens.js?v=17"></script>
@@ -808,6 +809,11 @@
     text-transform:uppercase; color:#FFE9F6; text-shadow:0 0 8px #FF3CAC, 0 0 22px #FF3CAC;}
   .fl-open{display:block; margin-top:8px; font-family:var(--px); font-size:10px; line-height:1.6; text-transform:uppercase;
     color:#3DF5FF; text-shadow:0 0 8px #3DF5FF;}
+  .fl-sign{position:relative;}
+  .fl-snd{position:absolute; top:8px; right:8px; width:44px; height:44px; display:grid; place-items:center; padding:0; cursor:pointer;
+    appearance:none; background:transparent; border:0; border-radius:10px; color:#9A8FC4;}
+  .fl-snd .ic-snd-on{display:none;} .fl-snd.snd-on .ic-snd-on{display:block;} .fl-snd.snd-on .ic-snd-off{display:none;}
+  .fl-snd.snd-on{color:#3DF5FF; filter:drop-shadow(0 0 6px #3DF5FF);}
   .fl-hud{display:flex; justify-content:space-between; align-items:center; gap:8px; min-height:16px; margin:0 2px 16px;
     font-family:var(--px); font-size:10px; line-height:1.6; text-transform:uppercase;}
   .fl-cr{color:#FFE14D; text-shadow:0 0 8px rgba(255,225,77,.8);}
@@ -984,6 +990,11 @@ window.GA_ID='G-L29P5MRWKE';
         <div class="fl-sign">
           <h1 class="fl-name">Run The Arcade</h1>
           <span class="fl-open" id="flOpen">Open &middot; new games every day</span>
+          <!-- The suite's sound switch (sfx.js): off until a player turns it on, kept across games. -->
+          <button class="fl-snd snd-off" data-sound-toggle type="button" aria-label="Sound off, tap to unmute" title="Sound off">
+            <svg class="ic-snd-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+            <svg class="ic-snd-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M22 9l-5 6M17 9l5 6"/></svg>
+          </button>
         </div>
         <div class="fl-hud" aria-live="polite">
           <span class="fl-cr" id="flCredits">Credits</span>
@@ -2107,6 +2118,20 @@ window.GA_ID='G-L29P5MRWKE';
     } catch (e) {}
   }
   paintHud();
+
+  /* A COIN IN THE SLOT. With sound on, PRESS START drops a coin and the game opens a beat
+     later, so the sound is heard. With sound off nothing waits. A locked tile opens the
+     card offer as before, and a click that opens a new tab is left alone. */
+  document.addEventListener('click', function (e) {
+    try {
+      var a = e.target && e.target.closest && e.target.closest('#puzzles a.tile');
+      if (!a || a.classList.contains('locked') || e.defaultPrevented) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+      if (!(window.RTGSound && RTGSound.isOn())) return;
+      e.preventDefault(); RTGSound.coin();
+      var href = a.href; setTimeout(function () { location.href = href; }, 260);
+    } catch (err) {}
+  });
   document.addEventListener('rtg:tokens', paintHud);
   try { if (window.RTG_BOARD && RTG_BOARD.onChange) RTG_BOARD.onChange(paintHud); } catch (e) {}
 

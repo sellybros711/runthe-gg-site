@@ -57,6 +57,12 @@
     soft:  function () { tone(340, 0.14, 'sine', 0.10); },            // "true, but not the answer" - gentle, not punishing
     wrong: function () { tone(180, 0.20, 'sawtooth', 0.11); tone(120, 0.24, 'sawtooth', 0.10, 0.02); vibe(55); },
     win:   function () { nudge(); [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.20, 'triangle', 0.16, i * 0.11); }); vibe([25, 40, 25, 40, 70]); },
+    /* arcade cues (the arcade floor, 2026-12-10): a coin in the slot for PRESS START, the
+       classic falling run for GAME OVER, and a short fanfare for STAGE CLEAR. Square waves,
+       for the cabinet sound. Off unless sound is on, like every cue here. */
+    coin:  function () { tone(988, 0.07, 'square', 0.07); tone(1319, 0.22, 'square', 0.07, 0.07); },
+    over:  function () { [523, 440, 349, 262].forEach(function (f, i) { tone(f, 0.22, 'square', 0.07, i * 0.2); }); tone(196, 0.5, 'triangle', 0.12, 0.8); },
+    clear: function () { [523, 659, 784, 1047, 784, 1047].forEach(function (f, i) { tone(f, i === 5 ? 0.36 : 0.1, 'square', 0.07, i * 0.09); }); },
     haptic: vibe
   };
 
