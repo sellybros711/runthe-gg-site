@@ -187,6 +187,8 @@
     Array.prototype.forEach.call(document.querySelectorAll('.tcall'), function (b) { b.disabled = true; b.setAttribute('aria-pressed', String(b.dataset.call === c)); });
     var run = runner(sc, item.play, day), bar = $('tProg');
     bar.hidden = false;
+    /* on a phone the bar and the answer are under the seven calls: bring them up (QA, 2026-12-10) */
+    into(bar);
     (function chunk() {
       var done = run.step(35);
       $('tProgBar').style.width = Math.round(run.done() * 100 / run.total) + '%';
@@ -195,7 +197,13 @@
       bar.hidden = true; busy = false;
       var k = { pick: c, rates: run.rates() };
       keep(k); render();
+      into($('tRes'));
     })();
+  }
+  function into(e) {
+    if (!e || !e.scrollIntoView) return;
+    var still = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    e.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
   }
   function reveal(k) {
     var j = judge(k.rates, k.pick), box = $('tBars');
