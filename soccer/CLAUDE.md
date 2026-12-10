@@ -1,4 +1,4 @@
-# Run The Pitch (the World Cup squad builder, with a club side in preview)
+# Run The Pitch (the soccer draft game: a club side and a World Cup side)
 
 The repo-wide rules are in the root CLAUDE.md. This file holds only what a change to `soccer/`
 must obey. The why, the history and the full design live in the knowledge base.
@@ -47,11 +47,11 @@ node scripts/check-home-games.mjs              the home page card
 
 - **The front screen is "Pick your half"** (the owner's pick, 2026-12-10): the page is the pitch
   from above, the wordmark sits in the centre circle, and the Daily, the online modes, the boards
-  and the guide run along the bottom as a scoreboard. The claret Club Season half is still a
-  preview: it shows only after `/soccer/?club=1` (`homeTwoSides()` adds `.two` to `#home-sides`).
-  Without the switch the whole pitch is the World Cup side with one Play World Cup button.
-  Going public is the owner's word: that PR takes the switch off and renames the game (titles,
-  descriptions, share text, the manifest, how-to-play and About) as a soccer game with two sides.
+  and the guide run along the bottom as a scoreboard. Both halves are public (the owner's word,
+  2026-12-10): the claret Club Season half and the teal World Cup half, each with its own Play
+  (`#home-sides`, `btn-club`, `btn-start`). The game is named as a soccer game with two sides:
+  "Club & Country" on the front screen, then the side being played. "World Cup" wording stays
+  on the World Cup side.
 - The front screen's blocks (the pitch, the Daily, the tiles, the board link) are separate children
   of `.hero`, because `pitchClear()` moves a block the bottom banner would cover, whole. Keep
   `#btn-start` inside the pitch and never wrap the scoreboard and the pitch in one block.
