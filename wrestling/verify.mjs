@@ -1583,6 +1583,29 @@ section('the console match: your call, the read, the meter, the pause');
   await page.close();
 }
 
+section('a controller alone plays the career');
+{
+  /* A brand new player who only ever presses A on a controller. The pad once
+     drove the screen hidden under a backstage scene, and pressing A did
+     nothing a player could see: the first scene of the first week was the end
+     of the game for them. A must get through the scene, the match, the result
+     and into the next week, twice. */
+  const {page, errs} = await fresh(URL+'/wrestling/?ring2d');
+  let last='', fights=0, same=0, stuck='', i=0;
+  for(; i<1500; i++){
+    const st = await page.evaluate(()=>{ setInputMode('pad'); if(G && G.screen==='fight') FIGHT_SPEED=8; padPress('A');
+      const sc=padScope(); return (G?G.screen:'none')+(sc.id && !sc.classList.contains('screen')?'+'+sc.id:'')+(G&&G.car?' w'+G.car.week:''); });
+    if(st!==last){ if(/^fight/.test(st) && !/^fight/.test(last)) fights++; last=st; same=0; } else same++;
+    if(same>150){ stuck=st; break; }
+    if(fights>=2 && /^career/.test(st)) break;
+    await page.waitForTimeout(120);
+  }
+  (fights>=2 && /^career/.test(last)) ? ok(`pressing only A plays two weeks, scenes and matches included (${i} presses)`)
+    : bad(`pressing only A stalled at ${stuck||last} after ${fights} matches`);
+  if(errs.length) bad('controller career page errors: '+errs.slice(0,2).join(' | '));
+  await page.close();
+}
+
 /* ---------- 5. careers play out ---------- */
 const KINDS_SEEN={};
 if(!QUICK){

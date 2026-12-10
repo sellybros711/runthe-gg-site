@@ -9496,6 +9496,19 @@ window.addEventListener('gamepadconnected',()=>{ setInputMode('pad'); if(!GP_ON)
 function pressStartGone(){ const p=document.getElementById('pressStart'); if(p) p.classList.add('gone'); }
 document.addEventListener('pointerdown',pressStartGone,true);
 document.addEventListener('keydown',pressStartGone,true);
+/* WHAT THE PAD IS DRIVING: the top overlay if one is open, else the screen.
+   A scene, the tour, a ceremony, a moment card and a modal all sit above the
+   screen. Driving the screen under one of them pressed buttons the player
+   could not see, and a pad-only player got stuck on the first scene. */
+const PAD_OVERLAYS=['sceneBack','tourBack','ceremonyBack','momentBack','modalBack'];
+function padScope(){
+  for(const id of PAD_OVERLAYS){ const o=document.getElementById(id); if(o && o.classList.contains('open')) return o; }
+  return document.querySelector('.screen.active') || document.body;
+}
+function padEls(scope){
+  return [...scope.querySelectorAll('button,a[href],[onclick],.decopt,.scene-opt,input,select')].filter(el=>{
+    const r=el.getBoundingClientRect(); return r.width>0 && r.height>0 && !el.disabled && !el.closest('.pending') && getComputedStyle(el).visibility!=='hidden'; });
+}
 function padPress(b){
   if(PAD.fire(b)) return;
   if(G && G.screen==='home' || !G){ const ps=document.getElementById('pressStart');
@@ -9505,12 +9518,18 @@ function padPress(b){
   if(b==='START'){ if(G && G.screen==='fight' && MS && !MS.ended){ pauseOpen(); return; } }
   if(b==='LB'||b==='RB'){ tabStep(b==='LB'?-1:1); return; }
   if(b==='UP'||b==='DOWN'||b==='LEFT'||b==='RIGHT') return spatialMove(b);
-  if(b==='A'){ const f=document.activeElement; if(f && f!==document.body && f.click){ sfx('select'); f.click(); return; }
+  const scope=padScope();
+  if(b==='A'){
+    // a scene line still typing: A finishes it, the way a tap does
+    const typing=scope.id==='sceneBack' && scope.querySelector('.typing');
+    if(typing){ scope.click(); return; }
+    const f=document.activeElement;
+    if(f && f!==document.body && f.click && scope.contains(f) && padEls(scope).includes(f)){ sfx('select'); f.click(); return; }
     // nothing focused: A is the screen's main action, the way a console menu's is
-    const scope=document.querySelector('#modalBack.open') || document.querySelector('#momentBack.open') || document.querySelector('.screen.active');
-    const big=scope && [...scope.querySelectorAll('button.big')].find(x=>x.offsetWidth>0 && !x.disabled);
+    const big=[...scope.querySelectorAll('button.big')].find(x=>x.offsetWidth>0 && !x.disabled && !x.closest('.pending'));
     if(big){ big.click(); return; }
     spatialMove('DOWN'); return; }
+  if(b==='B' && scope.id==='sceneBack'){ const wp=document.getElementById('sceneWalkPast'); if(wp){ wp.click(); } return; }
   if(b==='B'){ const mb=document.getElementById('modalBack'); if(mb && mb.classList.contains('open') && typeof closeModal==='function'){ closeModal(); return; }
     if(G && G.screen && G.screen!=='career' && G.screen!=='home' && G.screen!=='fight' && G.screen!=='promo' && typeof go==='function') go('career'); }
 }
@@ -9518,7 +9537,7 @@ function padPress(b){
    menu's shoulder buttons do. Only between screens a player can be on. */
 function tabStep(d){
   if(!G || !G.car || !G.screen || G.screen==='fight' || G.screen==='promo' || G.screen==='home' || G.screen==='create' || G.screen==='start') return false;
-  if(document.querySelector('#modalBack.open')) return false;
+  if(padScope().classList.contains('screen')===false) return false;
   const ids=NAVG.map(x=>x.id), g=groupOf(G.screen)||NAVG[0];
   const i=Math.max(0,ids.indexOf(g.id)); goGroup(ids[(i+d+ids.length)%ids.length]); return true;
 }
@@ -9530,15 +9549,13 @@ function padFirst(els){
 }
 function padLand(){
   if(INPUT_MODE!=='pad') return;
-  const scope=document.querySelector('#modalBack.open') || document.querySelector('.screen.active'); if(!scope) return;
-  const els=[...scope.querySelectorAll('button,a[href],[onclick],.decopt,input,select')].filter(el=>{ const r=el.getBoundingClientRect(); return r.width>0&&r.height>0&&!el.disabled; });
+  const scope=padScope(); if(!scope) return;
+  const els=padEls(scope);
   if(els.length){ const f=padFirst(els); try{ f.focus({preventScroll:true}); }catch(_){ f.focus(); } }
 }
 // the next control in the direction pressed, measured from the focused one
 function spatialMove(dir){
-  const scope=document.querySelector('#modalBack.open') || document.querySelector('.screen.active') || document.body;
-  const els=[...scope.querySelectorAll('button,a[href],[onclick],.decopt,input,select')]
-    .filter(el=>{ const r=el.getBoundingClientRect(); return r.width>0 && r.height>0 && !el.disabled && getComputedStyle(el).visibility!=='hidden'; });
+  const els=padEls(padScope());
   if(!els.length) return;
   els.forEach(el=>{ if(!el.hasAttribute('tabindex') && !/^(BUTTON|A|INPUT|SELECT)$/.test(el.tagName)) el.setAttribute('tabindex','0'); });
   const cur=document.activeElement;
