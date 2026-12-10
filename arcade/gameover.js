@@ -10,7 +10,8 @@
  *   - the sheet as a cabinet screen: dark, scanlines, a border and glow in the game's neon colour
  *     (the same colours as its cabinet on the floor);
  *   - the headline number in the pixel font, lit yellow;
- *   - Play again as the floor's yellow start button, the rest outlined in the game's colour.
+ *   - Play again as the floor's yellow start button, the rest outlined in the game's colour;
+ *   - with sound on, the falling GAME OVER run or the STAGE CLEAR fanfare (sfx.js).
  *
  * Nothing about what is shown, counted or saved changes, and no text is rewritten. The banner is
  * the only new text. A sheet the games use for something else (the Crossword's out-of-plays
@@ -51,6 +52,14 @@
            document.querySelector('#resultModal .sheet') || document.querySelector('#resultModal .modal');
   }
   function open(h) { return !!h && !h.hidden && !h.classList.contains('hidden'); }
+
+  /* Nine games play their own win fanfare on a big result. Note when, so the banner's cue
+     never plays on top of it. */
+  var lastWin = 0;
+  try {
+    var SW = window.RTGSound;
+    if (SW && SW.win && !SW.win._go) { var w0 = SW.win; SW.win = function () { lastWin = Date.now(); return w0.apply(this, arguments); }; SW.win._go = 1; }
+  } catch (e) {}
 
   var styled = false;
   function css() {
@@ -125,6 +134,14 @@
     [].forEach.call(sh.querySelectorAll('.milestone, .sub-h'), function (m) {
       if (/personal best/i.test(m.textContent || '')) m.classList.toggle('rtg-go-said', hi);
     });
+    /* the cabinet's sound for it (sfx.js: off unless the player turned sound on; a no-op until
+       that version of sfx.js, with over and clear, is on the page) */
+    try {
+      var S = window.RTGSound;
+      if (S && S.isOn && S.isOn() && Date.now() - lastWin > 2000) {   // the game's own fanfare already played
+        if (o === 'clear' && S.clear) S.clear(); else if (o !== 'clear' && S.over) S.over();
+      }
+    } catch (e) {}
     /* replay the entrance each time the sheet opens */
     b.firstChild.style.animation = 'none'; void b.firstChild.offsetWidth; b.firstChild.style.animation = '';
   }
