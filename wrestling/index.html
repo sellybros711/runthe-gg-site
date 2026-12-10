@@ -978,6 +978,7 @@
   .cmd .c-r{font:800 9.5px/1.2 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--text-faint);margin-top:auto;}
   .cmd[data-c="strike"]{--cc:#7fcf73;} .cmd[data-c="grapple"]{--cc:#6aa7e6;} .cmd[data-c="risk"]{--cc:#e9c143;}
   .cmd[data-c="taunt"]{--cc:#e57d70;}
+  .fpad .cmds.two{grid-template-columns:1fr 1fr;} .cmd[data-c="cover"]{--cc:#7fcf73;} .cmd[data-c="wait"]{--cc:#e9c143;}
   .cmd[data-c="fin"]{--cc:#f6d97a;background:linear-gradient(180deg,#3a2c10,#1c150a);border-color:#6b5420;}
   .cmd[data-c="fin"]:not(:disabled){animation:specP 1s ease-in-out infinite;border-color:#f6d97a;}
   /* a phone gets one row of four, thumb sized, and the finisher only once it is armed */
@@ -998,6 +999,8 @@
   .revwin .rw-o{border:3px solid rgba(255,255,255,.92);will-change:transform;}
   .revwin .rw-l{position:absolute;left:-90px;width:180px;top:56px;text-align:center;font-family:var(--display);font-size:20px;
     letter-spacing:.08em;color:var(--cream);text-shadow:0 3px 0 #000,0 0 14px rgba(0,0,0,.9);display:flex;justify-content:center;align-items:center;}
+  .revwin .rw-n{position:absolute;left:-110px;width:220px;top:82px;text-align:center;font:800 10px/1.2 var(--mono);letter-spacing:.12em;
+    text-transform:uppercase;color:#f0b0a6;text-shadow:0 2px 0 #000;}
   .revwin.hit .rw-t{border-color:#f6d97a;box-shadow:0 0 26px rgba(246,217,122,1);}
   .revwin.miss .rw-t{border-color:#e0574a;}
   .revwin .rw-tap{pointer-events:auto;position:absolute;left:-60px;top:-60px;width:120px;height:120px;border-radius:50%;background:transparent;border:0;cursor:pointer;}
@@ -1061,7 +1064,7 @@
   .pressstart{position:relative;margin:14px 0 -4px;z-index:6;text-align:center;pointer-events:none;
     font-family:var(--display);font-size:22px;letter-spacing:.22em;color:var(--cream);text-shadow:0 3px 0 #000,0 0 16px rgba(224,179,65,.6);
     animation:psBlink 1.1s steps(2,jump-none) infinite;}
-  .pressstart.gone{display:none;}
+  .pressstart.gone,body:not(.in-key):not(.in-pad) .pressstart{display:none;}
   @keyframes psBlink{50%{opacity:.15}}
   @media (prefers-reduced-motion: reduce){ .pressstart{animation:none;} }
   /* the controller's legend, bottom right, only while a pad is the input */
@@ -1074,6 +1077,8 @@
   body.in-pad .fpause button.big::before,body.in-pad .revpick button.big::before{content:none;}
   body.in-pad.inmatch .padhints{display:none;}
   .padhints span{display:inline-flex;align-items:center;}
+  /* a phone keeps two buttons under the ring; the rest live in the pause menu */
+  @media(max-width:640px){ #s-fight .frow > button:not(#fPauseBtn):not(:last-child){display:none;} }
   .fpause{display:none;position:fixed;inset:0;z-index:60;background:rgba(5,4,6,.82);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);
     align-items:center;justify-content:center;padding:20px;}
   .fpause.on{display:flex;}
@@ -7509,7 +7514,7 @@ function set3D(){ if(!window.RTR_3D) return; RTR_3D.set(!RTR_3D.on()); openHelp(
 function openHelp(){
   const p=(G&&G.prefs)||{};
   const row=(k,label,on)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>${label}</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="setPref('${k}')">${on?'On':'Off'}</button></div>`;
-  modal('Help', `<p class="log">New here, or want the details?</p>${G&&G.car?`<div class="log" style="margin-top:6px;"><b>Settings</b>${row('untimed','Timing spots',!p.untimed)}${row('noMoments','Milestone cards',!p.noMoments)}${window.RTR_3D&&RTR_3D.ok?`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>3D ring</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="set3D()">${RTR_3D.on()?'On':'Off'}</button></div>`:''}</div>`:''}`,
+  modal('Help', `<p class="log">New here, or want the details?</p>${G&&G.car?`<div class="log" style="margin-top:6px;"><b>Settings</b>${row('untimed','Timing spots',!p.untimed)}${row('noMoments','Milestone cards',!p.noMoments)}${window.RTR_3D&&RTR_3D.ok?`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>3D ring</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="set3D()">${RTR_3D.on()?'On':'Off'}</button></div>`:''}<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>Your offense in a match</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="toggleAutoMoves();openHelp()">${(G.prefs&&G.prefs.autoMoves)?'Auto':'You call it'}</button></div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>Match difficulty</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="cycleDiff();openHelp()">${diff().n}</button></div></div>`:''}`,
     [{label:'Walkthrough',cls:'ghost',fn:()=>{closeModal(); startTour('hub');}},
      {label:'Open the Rulebook',fn:()=>{closeModal(); openRules(0);}}]);
 }
@@ -7548,6 +7553,7 @@ function firstVisit(s){
 }
 function go(s){
   applyPromoTheme(); syncTimingBtn();
+  if(s!=='fight' && typeof PAD!=='undefined') PAD.flushMatch();
   // the walkthrough is anchored to the hub; leaving it must not strand the overlay
   if(TOUR_I>=0 && TOURN==='hub' && s!=='career') endTour();
   if(G) G.screen=s;
@@ -9418,7 +9424,13 @@ function cycleSpeed(){ FIGHT_SPEED = FIGHT_SPEED===1?2:FIGHT_SPEED===2?4:1; $('f
    menus: the d-pad moves focus, A presses, B backs out.
    ============================================================ */
 const PAD={ stack:[],
-  push(h){ this.stack.push(h); return ()=>{ const i=this.stack.indexOf(h); if(i>=0) this.stack.splice(i,1); }; },
+  push(h){ h.inMatch=!!(G && G.screen==='fight'); this.stack.push(h); return ()=>{ const i=this.stack.indexOf(h); if(i>=0) this.stack.splice(i,1); }; },
+  /* a match that ends early (Skip, a screen change) leaves its prompts waiting;
+     their handlers must not go on eating keys in the menus afterwards */
+  flushMatch(){ this.stack=this.stack.filter(h=>!h.inMatch);
+    try{ const fp=document.getElementById('fPad'); if(fp){ fp.classList.remove('on'); fp.innerHTML=''; }
+      document.querySelectorAll('#arena .revwin,#arena .revpick,#arena .tapwin,#arena .poseprompt').forEach(e=>e.remove());
+      const t=document.getElementById('fTape'); if(t){ t.classList.remove('on'); t.innerHTML=''; } }catch(_){} },
   fire(b){ for(let i=this.stack.length-1;i>=0;i--){ const r=this.stack[i](b); if(r!==false) return true; if(this.stack[i].modal) return true; } return false; } };
 let INPUT_MODE='touch';
 // a desktop with a mouse starts on key caps, a phone on plain buttons; the
@@ -9477,7 +9489,7 @@ function padPress(b){
   if(b==='START'){ if(G && G.screen==='fight' && MS && !MS.ended){ pauseOpen(); return; } }
   if(b==='LB'||b==='RB'){ tabStep(b==='LB'?-1:1); return; }
   if(b==='UP'||b==='DOWN'||b==='LEFT'||b==='RIGHT') return spatialMove(b);
-  if(b==='A'){ const f=document.activeElement; if(f && f!==document.body && f.click){ f.click(); return; }
+  if(b==='A'){ const f=document.activeElement; if(f && f!==document.body && f.click){ sfx('select'); f.click(); return; }
     // nothing focused: A is the screen's main action, the way a console menu's is
     const scope=document.querySelector('#modalBack.open') || document.querySelector('#momentBack.open') || document.querySelector('.screen.active');
     const big=scope && [...scope.querySelectorAll('button.big')].find(x=>x.offsetWidth>0 && !x.disabled);
@@ -9509,12 +9521,18 @@ function spatialMove(dir){
     const ok = dir==='UP'?dy<-4 : dir==='DOWN'?dy>4 : dir==='LEFT'?dx<-4 : dx>4; if(!ok) return;
     const main=(dir==='UP'||dir==='DOWN')?Math.abs(dy):Math.abs(dx), side=(dir==='UP'||dir==='DOWN')?Math.abs(dx):Math.abs(dy);
     const d=main+side*2.2; if(d<bd){ bd=d; best=el; } });
-  if(best){ best.focus(); best.scrollIntoView({block:'nearest'}); }
+  if(best){ best.focus(); best.scrollIntoView({block:'nearest'}); sfx('blip'); }
 }
 
 /* ---- WHO CALLS THE MOVES ----
    By default you do. "Auto" hands your offense back to the old sim, which
    is also what the regression harness and a headless run always use. */
+/* DIFFICULTY, the console kind: how wide the reversal window is, how often
+   they read you, how long your shot clock runs. It changes nothing in the
+   career sim and nothing in Auto. */
+const DIFFS={easy:{n:'Easy',win:1.45,ctr:0.6,clock:9000}, normal:{n:'Normal',win:1,ctr:1,clock:6500}, hard:{n:'Hard',win:0.72,ctr:1.3,clock:4800}};
+function diff(){ return DIFFS[(G&&G.prefs&&G.prefs.diff)||'normal']||DIFFS.normal; }
+function cycleDiff(){ G.prefs=G.prefs||{}; const k=['easy','normal','hard']; G.prefs.diff=k[(k.indexOf(G.prefs.diff||'normal')+1)%3]; try{ save(); }catch(_){} }
 function cmdOn(){ return !(window.RTR_AUTO) && !(G && G.prefs && G.prefs.autoMoves); }
 function toggleAutoMoves(){ G.prefs=G.prefs||{}; G.prefs.autoMoves=!G.prefs.autoMoves; try{ save(); }catch(_){} if(MS) paintSpec(); }
 
@@ -9533,8 +9551,17 @@ function comboHit(){ if(!MS) return; MS.combo=(MS.combo||0)+1; const c=$('fCombo
   if(MS.combo>=2){ c.innerHTML=`${MS.combo} HIT<small>COMBO</small>`; c.classList.add('on'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
     if(MS.combo>=3) MS.quality+=0.6; } }
 function comboBreak(){ if(!MS) return; MS.combo=0; const c=$('fCombo'); if(c) c.classList.remove('on'); }
+/* a pad in hand feels the hit: a short dual rumble, scaled to the blow.
+   Only while a controller is the input, and only where the browser can. */
+function padRumble(ms, strong){
+  // a phone gets a tap of its own buzz on the big ones, if it has one
+  if(INPUT_MODE==='touch'){ if(strong>=0.8 && navigator.vibrate && !(G&&G.prefs&&G.prefs.sound===false)){ try{ navigator.vibrate(Math.min(60,ms/4)); }catch(_){} } return; }
+  if(INPUT_MODE!=='pad' || !navigator.getGamepads) return;
+  try{ for(const gp of navigator.getGamepads()){ const a=gp&&gp.vibrationActuator; if(a&&a.playEffect){ a.playEffect('dual-rumble',{duration:ms,strongMagnitude:strong,weakMagnitude:Math.min(1,strong+0.2)}); break; } } }catch(_){}
+}
 // the half beat a fighting game freezes on contact, so a hit has weight
 function hitStop(power){
+  padRumble(power>=2?160:70, power>=2?0.8:0.35);
   const a=$('arena'); if(!a) return;
   a.classList.remove('hitstop','big'); void a.offsetWidth; a.classList.add('hitstop'); if(power>=2) a.classList.add('big');
   clearTimeout(a._hs); a._hs=setTimeout(()=>a.classList.remove('hitstop','big'), power>=2?120:70);
@@ -9543,6 +9570,7 @@ function hitStop(power){
 async function finisherCinematic(name){
   const c=$('fCine'), t=$('fCineT'); if(!c) return;
   t.textContent=name||'THE FINISHER'; c.classList.add('on');
+  padRumble(600, 1);
   if(ST.r3d && R3D){ try{ R3D.setCamera('finisher'); }catch(_){} }
   try{ sfx('pop'); }catch(_){}
   await sleep(820);
@@ -9596,7 +9624,7 @@ function counterChance(fam, mv){
   if(fam==='risk' && mv && mv.risk) p+=mv.risk*0.5;
   // a man who is out on his feet cannot read anything
   if(MS.opp.hp<25) p*=0.5;
-  return clamp(p,0.02,0.32);
+  return clamp(p*diff().ctr,0.02,0.32);
 }
 function riskWord(p){ return p<0.06?'Safe':p<0.12?'Low risk':p<0.2?'Risky':'Gamble'; }
 // the pad on screen, waiting on you; resolves to {fam, mv} (mv null for a taunt)
@@ -9624,7 +9652,7 @@ function commandPick(){
   // on a phone the pad sits under the ring: make sure the whole of it is on screen
   try{ const r=el.getBoundingClientRect(); if(r.bottom>innerHeight-4) window.scrollBy({top:r.bottom-innerHeight+10,behavior:'smooth'}); }catch(_){}
   return new Promise(res=>{
-    let done=false, left=timingOff()?Infinity:6500, last=performance.now(), raf=0;
+    const CLK=diff().clock; let done=false, left=timingOff()?Infinity:CLK, last=performance.now(), raf=0;
     const finish=(fam)=>{ if(done) return; done=true; cancelAnimationFrame(raf); off();
       el.classList.remove('on'); el.innerHTML='';
       if(!fam){ res(null); return; }
@@ -9634,25 +9662,47 @@ function commandPick(){
     const handler=(k)=>{ const f=Object.keys(FAM_KEY).find(x=>FAM_KEY[x]===k);
       if(k==='START'){ pauseOpen(); return true; }
       if(k==='LEFT'||k==='UP'){ turn(-1); return true; } if(k==='RIGHT'||k==='DOWN'){ turn(1); return true; }
-      if(f && can(f)){ const b=el.querySelector(`.cmd[data-c="${f}"]`); if(b){ b.classList.add('press'); setTimeout(()=>b.classList.remove('press'),90); } finish(f); }
+      if(f && can(f)){ const b=el.querySelector(`.cmd[data-c="${f}"]`); if(b){ b.classList.add('press'); setTimeout(()=>b.classList.remove('press'),90); } sfx('select'); finish(f); }
       return true; };
     const off=PAD.push(handler);
     // the shot clock: dither too long and instinct takes over
     const tick=(t)=>{ if(done) return; const dt=t-last; last=t; if(!PAUSED) left-=dt;
-      const c=document.getElementById('_cmdClock'); if(c && isFinite(left)) c.style.width=Math.max(0,left/6500*100)+'%';
+      const c=document.getElementById('_cmdClock'); if(c && isFinite(left)) c.style.width=Math.max(0,left/CLK*100)+'%';
       if(left<=0){ finish(null); return; } raf=requestAnimationFrame(tick); };
     raf=requestAnimationFrame(tick);
   });
 }
 
+/* ---- THE COVER ----
+   When the sim would cover after your move, you decide: hook the leg, or
+   pull them up and keep building the match. A short clock; if it runs out
+   you cover, because that is what a wrestler's instinct does. */
+function coverCall(){
+  const el=$('fPad'); if(!el) return Promise.resolve('cover');
+  el.innerHTML=`<div class="ph"><span class="ph-t">They're down</span><span class="ph-s">Go for the pin, or make them suffer a little longer?</span>${timingOff()?'':'<span class="ph-clock"><i id="_covClock"></i></span>'}</div>
+    <div class="cmds two"><button class="cmd" data-c="cover" type="button"><span class="c-h">${glyph('A')}Cover</span><span class="c-m">Hook the leg</span><span class="c-r">${MS.opp.hp<30?'They\'re fading':'Early for a three'}</span></button>
+    <button class="cmd" data-c="wait" type="button"><span class="c-h">${glyph('B')}Not yet</span><span class="c-m">Pull them up</span><span class="c-r">Builds special</span></button></div>`;
+  el.classList.add('on');
+  try{ const r=el.getBoundingClientRect(); if(r.bottom>innerHeight-4) window.scrollBy({top:r.bottom-innerHeight+10,behavior:'smooth'}); }catch(_){}
+  return new Promise(res=>{
+    let done=false, left=timingOff()?Infinity:2800, last=performance.now(), raf=0, off=()=>{};
+    const finish=k=>{ if(done) return; done=true; cancelAnimationFrame(raf); off(); el.classList.remove('on'); el.innerHTML=''; sfx('select'); res(k); };
+    el.querySelectorAll('.cmd').forEach(b=>b.addEventListener('click',()=>finish(b.dataset.c)));
+    off=PAD.push(k=>{ if(k==='A'||k==='RT') finish('cover'); else if(k==='B'||k==='X') finish('wait'); else if(k==='START') pauseOpen(); return true; });
+    const tick=t=>{ if(done) return; const dt=t-last; last=t; if(!PAUSED) left-=dt;
+      const c=document.getElementById('_covClock'); if(c && isFinite(left)) c.style.width=Math.max(0,left/2800*100)+'%';
+      if(left<=0){ finish('cover'); return; } raf=requestAnimationFrame(tick); };
+    raf=requestAnimationFrame(tick);
+  });
+}
 /* ---- THE REVERSAL ----
    The other man commits to a move and an outer ring closes on yours. Press
    as they meet. Early or late and you are caught leaning, which costs a
    reversal; no press at all and you simply take the move. Three a match,
    a fourth for the comeback. Timing off makes it one untimed choice with the
    odds shown, the same access rule every mash in this game already has. */
-function revWindowMs(){ const a=G.w.attrs||{}; return clamp(95+((a.te||40)-40)*1.1+((a.to||40)-40)*0.5,80,170); }
-function revOdds(isFin){ return clamp(0.42+(ovr(G.w)-(MS.opp.ovr||MS.o.oppOvr))/180-(isFin?0.12:0),0.2,0.72); }
+function revWindowMs(){ const a=G.w.attrs||{}; return clamp(95+((a.te||40)-40)*1.1+((a.to||40)-40)*0.5,80,170)*diff().win; }
+function revOdds(isFin){ return clamp((0.42+(ovr(G.w)-(MS.opp.ovr||MS.o.oppOvr))/180-(isFin?0.12:0))*(diff().win>1?1.2:diff().win<1?0.85:1),0.2,0.8); }
 function reversalPrompt(isFin, mvName){
   const arena=$('arena'); if(!arena) return Promise.resolve('none');
   if(timingOff()) return new Promise(res=>{
@@ -9673,7 +9723,7 @@ function reversalPrompt(isFin, mvName){
     // on the 3D ring the body is wherever the camera put it: sit the ring on his chest,
     // and slow the world down for the read
     if(ST.r3d && R3D){ try{ const p=R3D.screenOf('me'); if(p){ w.style.left=(p.x*100).toFixed(1)+'%'; w.style.top=(p.y*100).toFixed(1)+'%'; } R3D.slowmo(0.4, (isFin?0.62:0.82)+0.2); }catch(_){} }
-    w.innerHTML=`<div class="rw-t"></div><div class="rw-o"></div><div class="rw-l">${glyph('RT')}${isFin?'REVERSE IT!':'REVERSE'}</div><button class="rw-tap" type="button" aria-label="Reverse"></button>`;
+    w.innerHTML=`<div class="rw-t"></div><div class="rw-o"></div><div class="rw-l">${glyph('RT')}${isFin?'REVERSE IT!':'REVERSE'}</div><div class="rw-n">${String(mvName||'').replace(/[<>&]/g,'')}</div><button class="rw-tap" type="button" aria-label="Reverse"></button>`;
     arena.appendChild(w);
     const ring=w.querySelector('.rw-o');
     // the ring closes from 2.6x to 1x over the approach, then on past it
@@ -9758,6 +9808,7 @@ function pauseOpen(){
   const paint=()=>{ el.innerHTML=`<div class="pz"><div class="pz-t">PAUSED</div>
     <button class="big" type="button" data-p="resume">${glyph('A')}Resume</button>
     <button class="ghost" type="button" data-p="auto">Your offense<span class="v">${cmdOn()?'You call it':'Auto'}</span></button>
+    <button class="ghost" type="button" data-p="diff">Difficulty<span class="v">${diff().n}</span></button>
     <button class="ghost" type="button" data-p="speed">Speed<span class="v">${FIGHT_SPEED}x</span></button>
     <button class="ghost" type="button" data-p="timing">Timed prompts<span class="v">${timingOff()?'Off':'On'}</span></button>
     <button class="ghost" type="button" data-p="guide">How to play</button>
@@ -9770,6 +9821,7 @@ function pauseOpen(){
     if(k==='resume') return close();
     if(k==='auto'){ toggleAutoMoves(); }
     if(k==='speed'){ cycleSpeed(); }
+    if(k==='diff'){ cycleDiff(); }
     if(k==='timing'){ toggleTiming(); }
     if(k==='skip'){ close(); skipFight(); return; }
     if(k==='guide'){ close(); matchGuide(); return; }
@@ -10085,6 +10137,16 @@ function sfx(kind){
   const c=sfxCtx(); if(!c) return;
   try{
     const now=c.currentTime;
+    if(kind==='blip'||kind==='select'){
+      // the menu's own sound: a short square blip on a move, two up on a press
+      (kind==='blip'?[660]:[523,784]).forEach((f,i)=>{
+        const o=c.createOscillator(), g=c.createGain(), t=now+i*0.05;
+        o.type='square'; o.frequency.value=f;
+        g.gain.value=0; g.gain.setValueAtTime(0.001,t); g.gain.exponentialRampToValueAtTime(0.05,t+0.008);
+        g.gain.exponentialRampToValueAtTime(0.001,t+0.07);
+        o.connect(g).connect(c.destination); o.start(t); o.stop(t+0.08); });
+      return;
+    }
     if(kind==='bell'){
       // three-strike bell using a triangle wave
       [0, 0.10, 0.20].forEach(off=>{
@@ -11717,7 +11779,7 @@ async function startFight(o){
   if(MS.third) tripleHud();
   $('fLog').innerHTML=''; $('fDec').classList.remove('on'); $('fDec').innerHTML='';
   MS.me.hp=100; MS.opp.hp=100; setBar('hpMe',100); setBar('hpOpp',100); setMom();
-  comboBreak(); paintSpec(); { const fp=$('fPad'); if(fp){ fp.classList.remove('on'); fp.innerHTML=''; } }
+  PAD.flushMatch(); comboBreak(); paintSpec();
   const startGen=MS.gen;
   const stale=()=>!MS||MS.gen!==startGen;
   go('fight');
@@ -12426,7 +12488,14 @@ async function runFight(){
     if(!MS.ended && lastCat==='submission' && rnd()<(MS.phase>=3?0.85:0.5)){
       await submissionAttempt(byMe, finishName);
     } else if(!MS.ended && lastMove && rnd()<coverChance(byMe,isFin)){
-      await coverAttempt(byMe, finishName, isFin);
+      // your cover is your call: hook the leg now, or pull them up and keep
+      // building. After the finisher there is no question.
+      if(byMe && !isFin && cmdOn() && (await coverCall())==='wait'){
+        MS.held=(MS.held||0)+1;
+        fLog(MS.held<=2?`<span class="say">You pull them up. Not yet. The crowd likes that you want more.</span>`
+                       :`<span class="hint">You pull them up again. The crowd wants a finish.</span>`);
+        if(MS.held<=2){ MS.quality+=1.5; specAdd(8); MS.mom=clamp(MS.mom+3,-100,100); setMom(); } else MS.quality-=1;
+      } else await coverAttempt(byMe, finishName, isFin);
     }
     // ---- some matches are won by escape rather than by pinfall ----
     if(!MS.ended && ph.id==='stretch' && stipRules(o).ends.includes('climb')){
@@ -13445,6 +13514,7 @@ function finishLine(res,o){
 function skipFight(){
   if(!MS||MS.ended) return;
   MS.ended=true;
+  PAD.flushMatch();
   // Resolve the REST of the match properly: same odds the live loop would face,
   // nudged by however the match was actually going when you skipped.
   const o=MS.o, c=G.car;
@@ -15237,6 +15307,29 @@ async function runRumble(o){
     else { MS.decisions++; sfx('impact'); }
     fmv('opp',{pose:'ready',fwd:0,up:0,rot:0,sc:1},0);
     await sleep(240);
+    /* HANG ON. Once a Battle Royal, somebody gets you over the top rope and
+       you are hanging off the apron. Mash and you skin the cat back in; miss
+       it and you still drag yourself back, but it took everything. */
+    if(!MS.hangOn && survivors.length>3 && survivors.some(x=>x.you) && (window.RTR_FORCE==='hang' || rnd()<0.35)){
+      MS.hangOn=true;
+      const att=nonMe.filter(x=>x.id!==victim.id && survivors.some(y=>y.id===x.id))[0];
+      busy(true);
+      fmv('me',{pose:'held',x:Math.round(ST.W*-0.34),up:34,rot:-24},260); await sleep(270);
+      await callout('HANG ON!');
+      const held=await tapWindow(700,'HANG ON!',{taps:9, slow:2.6});
+      if(held){
+        fmv('me',{pose:'ropes',x:Math.round(ST.W*-0.30),up:0,rot:0},220); await sleep(230);
+        fmv('me',{pose:'ready',fwd:0,up:0,rot:0,sc:1},260); sfx('pop'); burst(atX('me'),'SKINNED THE CAT');
+        fLog(`<span class="hi">${att?att.name:'Somebody'} had you over the top. You skinned the cat and came back in. The building loses it.</span>`);
+        MS.quality+=6; MS.decWon++;
+      } else {
+        fmv('me',{pose:'ready',fwd:0,up:0,rot:0,sc:1},420); sfx('boo');
+        fLog(`<span class="bad">${att?att.name:'Somebody'} had you over the top. You crawled back in, but it took everything you had.</span>`);
+        MS.quality+=2;
+      }
+      MS.decisions++;
+      await sleep(320);
+    }
     // Once per Battle Royal, your manager at ringside helps eliminate someone
     // else for you. Small assist, big roar. Only if you have not been dumped.
     if(!MS.mgrElim && myManager() && survivors.some(x=>x.you) && survivors.length>3 && rnd()<0.35){

@@ -1541,6 +1541,15 @@ section('the console match: your call, the read, the meter, the pause');
     out.done=!!(LAST_RESULT&&LAST_RESULT.o===o);
     out.revHit=(MS.trace||[]).filter(t=>t==='reversal').length;
     out.padGone=!document.querySelector('#fPad.on');
+    out.stackAfter=PAD.stack.filter(h=>h.inMatch).length;
+    // skip in the middle of your call: nothing of the match may keep the keys
+    const o2=Object.assign({},o); G.car.booking={type:'match',o:o2};
+    startFight(o2);
+    const t1=Date.now();
+    while(Date.now()-t1<30000 && !document.querySelector('#fPad.on')){ await new Promise(r=>setTimeout(r,100)); if(document.querySelector('#fTape.on')) PAD.fire('A'); }
+    out.skipPadSeen=!!document.querySelector('#fPad.on');
+    skipFight(); await new Promise(r=>setTimeout(r,400));
+    out.skipStack=PAD.stack.filter(h=>h.inMatch).length; out.skipPad=!!document.querySelector('#fPad.on');
     // the guide is behind a button, and reading it holds the match
     out.guideFn=typeof matchGuide==='function' && /How to play/.test(document.getElementById('s-fight').innerHTML);
     return out;
@@ -1555,6 +1564,8 @@ section('the console match: your call, the read, the meter, the pause');
   (r.fin>=1) ? ok('a full meter arms the finisher, and it fires') : bad('the finisher was never armed');
   (r.paused && r.resumed) ? ok('pause holds the match and Start resumes it') : bad(`pause ${r.paused} resume ${r.resumed}`);
   r.padGone ? ok('the pad is put away when the match ends') : bad('the pad is still up after the result');
+  (r.stackAfter===0) ? ok('no prompt of the match keeps the keys after it') : bad(`${r.stackAfter} match handlers left on the input stack`);
+  (r.skipPadSeen && r.skipStack===0 && !r.skipPad) ? ok('Skip in the middle of your call puts the pad and its keys away') : bad(`skip mid call: pad seen ${r.skipPadSeen}, handlers left ${r.skipStack}, pad up ${r.skipPad}`);
   r.guideFn ? ok('how to play is a button, not a popup') : bad('no how to play button on the match screen');
   if(errs.length) bad('console match page errors: '+errs.slice(0,2).join(' | '));
   await page.close();
