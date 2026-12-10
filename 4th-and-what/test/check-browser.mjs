@@ -101,6 +101,13 @@ async function run(name, viewport, scale) {
   ok(await page.evaluate(() => window.FAW_HOME.size()) >= 200, 'the front screen rotates a package of ' + await page.evaluate(() => window.FAW_HOME.size()) + ' plays');
   ok(/ vs /.test(await page.textContent('#hName')), 'the home field runs a named play: ' + await page.textContent('#hName'));
   await shot('00-home');
+  /* QA, 2026-12-10: the footer's links ran off a 360 wide phone ("More games" broke in two) */
+  if (viewport.width < 800) {
+    await page.setViewportSize({ width: 360, height: 640 }); await page.waitForTimeout(200);
+    const nar = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, links: [...document.querySelectorAll('.legal a')].every(a => a.getBoundingClientRect().right <= innerWidth && a.getClientRects().length === 1) }));
+    ok(nar.sw <= 360 && nar.links, 'Home fits a 360 wide phone: the footer links wrap as whole words');
+    await page.setViewportSize(viewport); await page.waitForTimeout(200);
+  }
   await page.click('.mode.book');
   ok(await page.isVisible('#vBooks'), 'Playbook Builder opens the playbooks');
   await page.click('.logo');
@@ -169,6 +176,9 @@ async function run(name, viewport, scale) {
     return { pick: k.pick, same: JSON.stringify(again) === JSON.stringify(k.rates), bars: document.querySelectorAll('#tBars .tbar').length, mine: document.querySelectorAll('#tBars .tbar.mine').length,
       best: document.querySelectorAll('#tBars .tbar.best').length, locked: [...document.querySelectorAll('#tCalls .tcall')].every(x => x.disabled), verdict: document.getElementById('tVerdict').textContent }; });
   ok(tv.pick === 'cover2' && tv.same && tv.bars === 7 && tv.mine === 1 && tv.best >= 1 && tv.locked, 'the pick locks, and the answer is the engine run against every call: ' + tv.verdict);
+  /* QA, 2026-12-10: on a phone the answer came in under the seven calls, out of sight */
+  await page.waitForTimeout(900);
+  ok(await page.evaluate(() => { const r = document.getElementById('tVerdict').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), 'the answer comes into view after the pick');
   await shot('t-answer');
   await page.reload();
   await page.evaluate(() => window.FAW_APP.show('trivia'));
@@ -279,6 +289,8 @@ async function run(name, viewport, scale) {
   ok(await page.isVisible('#watch'), 'Watch in 3D opens the stadium');
   await page.waitForTimeout(400); await page.click('#bSkip'); await page.click('#bClose3d');
   ok(!(await page.isVisible('#watch')), 'and closes');
+  await page.click('#g3d'); await page.waitForTimeout(300); await page.keyboard.press('Escape');
+  ok(!(await page.isVisible('#watch')), 'and Escape closes it too');
   /* any down and spot */
   await page.selectOption('#gDown', '3'); await page.selectOption('#gDist', '7'); await page.selectOption('#gSide', 'own'); await page.selectOption('#gYard', '28');
   ok((await page.textContent('#gSit')) === '3rd & 7' && (await page.textContent('#gSpot')) === 'Own 28', 'set to 3rd and 7 on the own 28');
@@ -295,12 +307,34 @@ async function run(name, viewport, scale) {
   await page.click('#goStart');
   const g0 = await page.evaluate(() => ({ sit: document.getElementById('cSit').textContent, chip: document.getElementById('cRun').getAttribute('aria-label'), seed: window.FAW_CALLS.seed(), runSeed: window.FAW_GO.run().seed }));
   ok(await page.isVisible('#vCall') && g0.sit === '4th & 1 · Own 35' && /^0 converted · 0 yds · \u25CF{3}$/.test(g0.chip) && g0.seed === g0.runSeed, 'a run starts at 4th and 1 on your own 35, three stops to spare: ' + g0.chip);
+  await page.evaluate(() => { const CL = window.FAW_CLIP, o = CL.start; window.__clipSits = []; CL.start = function (r, opt) { window.__clipSits.push(opt && opt.situation); return o.apply(this, arguments); }; });
   for (let i = 0; i < 40; i++) {
     await page.click('#cCards .ccard:nth-child(1)'); await page.click('#cSnap');
     await page.waitForTimeout(300); if (await page.isVisible('#bSkip')) await page.click('#bSkip');
     await page.waitForSelector('#rCard:not([hidden])', { timeout: 20000 });
     const gc = await page.evaluate(() => ({ go: !document.getElementById('rGo').hidden, playRow: getComputedStyle(document.querySelector('.rplay')).display, over: !document.getElementById('rGoAgain').hidden, run: window.FAW_GO.run(), best: localStorage.getItem('faw_go_best') }));
     if (i === 0) ok(gc.go && gc.playRow === 'none', 'the card shows the run and hides Run it back and New play');
+    /* QA, 2026-12-10: the run moves A.SC on to the next down as the result comes in, and Save card and
+       the share video said that next down. Moved somewhere else on purpose here, they still say the snap's */
+    if (i === 0) {
+      const sc = await page.evaluate(() => {
+        const A = window.FAW_APP, keep = JSON.stringify(A.SC), said = [], P = CanvasRenderingContext2D.prototype, f = P.fillText;
+        A.SC.ballOn = 12; A.SC.distance = 9;
+        P.fillText = function (t) { said.push(String(t)); return f.apply(this, arguments); };
+        try { window.FAW_FLOW.card(); } finally { P.fillText = f; Object.assign(A.SC, JSON.parse(keep)); }
+        const down = document.getElementById('rDown').textContent, clips = window.__clipSits;
+        return { down, header: said.includes(down), clip: !clips.length || clips[clips.length - 1] === down };
+      });
+      ok(sc.header && sc.clip, 'Save card and the share video say the down that was snapped: ' + sc.down);
+    }
+    /* QA, 2026-12-10: on a 360x640 phone the card ran off the top of the stage, over the close button */
+    if (i === 0 && viewport.width < 800) {
+      await page.setViewportSize({ width: 360, height: 640 }); await page.waitForTimeout(300);
+      const fit = await page.evaluate(() => { const c = document.getElementById('rCard').getBoundingClientRect(), t = document.getElementById('rTitle').getBoundingClientRect(), x = document.getElementById('bClose3d'), xr = x.getBoundingClientRect();
+        return t.top >= c.top && c.top >= 0 && c.bottom <= innerHeight && document.elementFromPoint(xr.left + xr.width / 2, xr.top + xr.height / 2) === x; });
+      ok(fit, 'on a 360x640 phone the card fits under the close button, its title showing');
+      await page.setViewportSize(viewport); await page.waitForTimeout(200);
+    }
     if (i === 0) { const pp = await page.evaluate(() => ({ n: document.querySelectorAll('#rGoPips i').length, on: document.querySelectorAll('#rGoPips i.on').length, left: 3 - (window.FAW_GO.run().stops || 0) })); ok(pp.n === 3 && pp.on === Math.max(0, pp.left), 'the card shows the three stops as pips, the ones left lit: ' + JSON.stringify(pp)); }
     if (!gc.over && gc.run.stops === 2) ok(await page.evaluate(() => { window.FAW_GO.enter(); const c = document.getElementById('cRun'); const r = c.classList.contains('last') && /Last stop$/.test(c.getAttribute('aria-label')); window.FAW_APP.show('replay'); return r; }), 'one stop left: Call it says Last stop, in red');
     if (gc.over) { ok(gc.run.stops === 3 && (gc.run.n === 0 || JSON.parse(gc.best).n === gc.run.n), 'three stops end the run, and the best is kept: ' + gc.run.n + ' converted'); break; }
@@ -311,6 +345,29 @@ async function run(name, viewport, scale) {
   ok(await page.evaluate(() => window.FAW_GO.run().n === 0 && window.FAW_GO.run().stops === 0), 'Go again starts a fresh run');
   await page.click('#cBack');
   ok(await page.evaluate((b) => !window.FAW_GO.active() && JSON.stringify(window.FAW_APP.SC) === b, scBefore), 'leaving the run puts practice back where it was');
+  /* QA, 2026-12-10: Coach and the Studio left the run on, so the Studio showed the run's down and its
+     Run play spent the run's next snap. The same for the daily's one scored snap */
+  await page.click('#goStart');
+  const onRun = await page.evaluate(() => window.FAW_GO.active());
+  await page.click('.tabs .tab[data-view="coach"]');
+  const offCoach = await page.evaluate(() => !window.FAW_GO.active() && !document.body.classList.contains('gofor'));
+  await page.click('.subtabs .tab[data-view="studio"]');
+  ok(onRun && offCoach && await page.evaluate((b) => !window.FAW_GO.active() && JSON.stringify(window.FAW_APP.SC) === b, scBefore), 'Coach and the Studio leave the run, and the Studio has practice back');
+  await page.evaluate(() => window.FAW_APP.show('daily')); await page.click('#dGo');
+  const onDaily = await page.evaluate(() => window.FAW_DAILY.active());
+  await page.click('.tabs .tab[data-view="coach"]'); await page.click('.subtabs .tab[data-view="studio"]');
+  ok(onDaily && await page.evaluate((b) => !window.FAW_DAILY.active() && JSON.stringify(window.FAW_APP.SC) === b, scBefore), 'and they leave the daily the same way');
+  /* QA, 2026-12-10: every view replaced the history entry, so a phone's back left the site. Now back
+     walks the views, and closes the stadium on the way */
+  await page.goBack(); await page.waitForTimeout(200);
+  const b1 = await page.evaluate(() => [window.FAW_APP.current(), location.hash]);
+  await page.goBack(); await page.waitForTimeout(200);
+  const b2 = await page.evaluate(() => [window.FAW_APP.current(), location.hash]);
+  ok(b1[0] === 'coach' && b1[1] === '#coach' && b2[0] === 'call' && b2[1] === '#call', 'the back button walks back through the views: ' + b1[0] + ', ' + b2[0]);
+  await page.click('#cCards .ccard:nth-child(1)'); await page.click('#cSnap'); await page.waitForTimeout(300);
+  const up = await page.isVisible('#watch');
+  await page.goBack(); await page.waitForTimeout(300);
+  ok(up && !(await page.isVisible('#watch')) && await page.evaluate(() => window.FAW_APP.current() === 'daily' && location.hash === '#daily'), 'back with the stadium up closes it and goes back a view');
   /* Stop the Push (the owner, 2026-12-05): set the front, jump on the snap, tap the pile, the card */
   await page.click('.logo');
   await page.click('#hPush');
@@ -494,6 +551,12 @@ async function run(name, viewport, scale) {
   /* ---------- Learn ---------- */
   await tab('learn');
   await page.selectOption('#lBook', 'concepts');
+  /* QA, 2026-12-10: Learn read a route's first point, so the Y's seam in Four Verts was "a go route" that
+     broke "at 4 yards". A route from the library is its own type, a vertical one said to its depth */
+  await page.click('#lTree button[data-key="c:Four Verts"]');
+  await page.selectOption('#lWho', 'TE');
+  const lj = (await page.textContent('#lQuiz')).replace(/\s+/g, ' ');
+  ok(/Run a seam route/.test(lj) && /Take it to 18 yards\./.test(lj) && !/Break at/.test(lj), 'Learn: the Y in Four Verts runs a seam, to 18 yards');
   await page.click('#lTree button[data-key="c:Snag"]');
   await page.selectOption('#lWho', 'TE');
   ok(/Snag/.test(await page.textContent('#lTitle')) && await page.isVisible('#lQuiz .q h4'), 'Learn: the play and your job');
