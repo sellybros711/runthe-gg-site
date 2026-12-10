@@ -665,10 +665,10 @@
   /* The club side: a club is three plain letters on a plain chip, never a crest. */
   .flag-ico.club-ico{background:#1b2a52;color:#F3E7CF;display:inline-flex;align-items:center;justify-content:center;
     font-family:Archivo,sans-serif;font-weight:900;font-size:.5em;line-height:1;letter-spacing:.2px;overflow:hidden;
-    vertical-align:middle;text-indent:0;}
+    vertical-align:middle;text-indent:0;width:auto;min-width:1.55em;padding:0 .32em;box-sizing:border-box;}
   .reel-item .reel-club{font-family:Anton,sans-serif;font-size:30px;line-height:1.02;letter-spacing:.5px;text-transform:uppercase;
     text-align:center;padding:0 10px;color:var(--ink);overflow-wrap:anywhere;}
-  .pcard .club-wcs{font-size:11px;font-weight:700;opacity:.8;margin:2px 0 4px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .pcard .club-wcs{font-size:11px;font-weight:700;opacity:.8;margin:2px 0 4px;text-align:left;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
   /* The front screen's faces are served from /soccer/fonts/ (latin only), so the wordmark never
      falls back to a wider face and pushes a headline into the centre circle. */
   @font-face{font-family:'Barlow Condensed';font-style:italic;font-weight:900;font-display:swap;src:url(/soccer/fonts/barlow-condensed-900-italic.woff2) format('woff2');}
@@ -832,8 +832,8 @@
   .cs-btn.main,.cs-bar{position:sticky;bottom:10px;z-index:4;} .cs-btn.main{box-shadow:0 8px 22px rgba(0,0,0,.5);} .cs-btn.main[disabled]{opacity:1;filter:saturate(.45) brightness(.62);}
   .cs-bar{display:grid;gap:8px;padding:10px;border-radius:14px;background:#0A0F1C;border:1.5px solid #2a2238;box-shadow:0 8px 22px rgba(0,0,0,.5);}
   .cs-bar .cs-swap{margin:0;} .cs-more{display:block;width:100%;margin:8px 0 0;padding:10px;background:none;border:1.5px dashed #4a4062;border-radius:10px;color:#b9b0cf;font-family:inherit;font-weight:800;font-size:12.5px;cursor:pointer;}
-  #screen-setup > .stack,#screen-home .home-spin{position:sticky;bottom:10px;z-index:4;}
-  @media (max-height:500px){ .cs-btn.main,.cs-bar,#screen-setup > .stack,#screen-home .home-spin,.reveal-overlay .reveal-go.show{position:static;} }
+  #screen-setup > .stack{position:sticky;bottom:10px;z-index:4;}
+  @media (max-height:500px){ .cs-btn.main,.cs-bar,#screen-setup > .stack,.reveal-overlay .reveal-go.show{position:static;} }
   .cs-wheel{display:grid;grid-template-columns:1.5fr 1fr;gap:8px;margin:10px 0 10px;}
   .cs-wheel div{border-radius:10px;padding:12px 8px;text-align:center;background:#F3E7CF;color:#16120F;}
   .cs-wheel div.y{background:var(--gold);}
@@ -1282,7 +1282,11 @@
   body.home-mode .masthead{display:none;}
   body.home-mode .app{padding-top:12px;padding-bottom:12px;}
   #screen-home.active{display:flex;flex-direction:column;align-items:stretch;
-    height:calc(100svh - 24px);}
+    height:calc(100svh - 92px);}
+  /* The draft pitch fits one screen under the top bar (it ran about 110px over, so Spin the Wheel sat
+     on the goalkeeper). The account bar steps aside here: sign in is the top bar's profile button. */
+  body.home-mode .acct-bar{display:none;}
+
   #screen-home .roundbar{flex:0 0 auto;margin-bottom:10px;}
   #screen-home .home-spin{flex:0 0 auto;margin:10px 0 0;}
   #screen-home .pitch-cap{flex:0 0 auto;margin:0 0 6px;}
@@ -1290,6 +1294,11 @@
   #screen-home #pitch-wrap{flex:0 1 auto;min-height:0;width:100%;aspect-ratio:10 / 14;
     align-self:center;max-width:100%;max-height:100%;}
   #screen-home .pitch-result{flex:0 0 auto;margin-top:10px;}
+  /* a landscape phone has no height to fit: the pitch keeps a size its circles fit in, and the page scrolls */
+  @media (max-height:500px){
+    #screen-home.active{height:auto;}
+    #screen-home #pitch-wrap{flex:none;width:min(100%,300px);max-height:none;}
+  }
   #screen-home .stack{flex:0 0 auto;margin-top:10px;}
   .sel-top{flex:0 0 auto;display:flex;align-items:center;gap:8px;margin-bottom:8px;}
   .sel-top .sel-flag{font-size:26px;}
@@ -5329,6 +5338,7 @@ window.addEventListener('load',()=>{ try{
   if(a) stickyAd(a.id.replace(/^screen-/,''));
 }catch(e){} });
 function showScreen(name){
+  { const l=document.getElementById('confetti-layer'); if(l) l.remove(); }   // confetti belongs to the screen it was thrown on
   if(name==='start'){ try{ seasonResumeOffer(); }catch(e){} }   // a saved season waits on the front screen
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   $('screen-'+name).classList.add('active');
@@ -5514,7 +5524,7 @@ function howtoClub(){
 // What the wheel's two reels are called: a year and a nation, or a decade and a club.
 function spinCaps(){ const y=$('reel-cap-year'), c=$('reel-cap-country'), club=isClub(); if(y) y.textContent=club?'Decade':'Year'; if(c) c.textContent=club?'Club':'Nation'; }
 
-function shortName(n){const parts=n.split(' ');return parts.length>1?parts[parts.length-1]:n;}
+function shortName(n){ return surnameOf(n); }
 
 // ============================================================
 //  SPIN SCREEN
@@ -9992,7 +10002,8 @@ $('btn-home-leaderboard').addEventListener('click', openLeaderboardView);
   on('daily-bg','click',e=>{ if(e.target===$('daily-bg')) closeDailyBoard(); });
   on('daily-play-btn','click',()=>{ closeDailyBoard(); openDailyIntro(); });
   on('season-close','click',()=>$('season-bg').classList.remove('show'));
-  { const sb=$('season-bg'); if(sb) sb.addEventListener('click',e=>{ if(e.target===sb) sb.classList.remove('show'); }); }
+  { const sb=$('season-bg'); if(sb) sb.addEventListener('click',e=>{ if(e.target===sb) sb.classList.remove('show'); });
+    document.addEventListener('keydown',e=>{ if(e.key==='Escape' && sb && sb.classList.contains('show')) sb.classList.remove('show'); }); }
   document.querySelectorAll('#season-seg-size button').forEach(b=>b.addEventListener('click',()=>{ seasonBoardSize=b.dataset.v; refreshSeasonBoard(); }));
   document.querySelectorAll('#season-seg-window button').forEach(b=>b.addEventListener('click',()=>{ seasonBoardWindow=b.dataset.v; refreshSeasonBoard(); }));
   on('daily-seg','click',e=>{ const b=e.target.closest('button'); if(!b) return; openDailyBoard(b.dataset.dv); });
@@ -12335,7 +12346,9 @@ async function simAnimatePenalties(card, m, opts){
   simScrollEnd(label);
 
   const userName = opts.youLabel || 'YOUR TEAM';
-  const oppName = opts.oppLabel || `${flagChip(m.opponent.country)} ${m.opponent.country} ${m.opponent.year}`;
+  const oppName = opts.oppLabel || (isClub()
+    ? `${flagChip(m.opponent.country)} ${escapeHtml(RTPClub.chip(m.opponent.country))} '${String(m.opponent.year).slice(2)}`
+    : `${flagChip(m.opponent.country)} ${m.opponent.country} ${m.opponent.year}`);
   const board=document.createElement('div'); board.className='pen-board';
   board.innerHTML=`
     <div class="pen-row" id="pen-row-user">
@@ -13680,14 +13693,15 @@ function frTeamName(name, size, fallback){
 // Surname for the result card: the last name token, plus any generational
 // suffix kept attached (e.g. "Vincent Aboubakar Jr." → "Aboubakar Jr.").
 const NAME_SUFFIXES = new Set(['jr','jr.','sr','sr.','ii','iii','iv','filho','júnior','junior','neto']);
+const NAME_PARTICLES=new Set(['de','da','di','do','dos','das','del','della','van','von','der','den','ter','ten','du','le','la','el','al','mac','st.']);
 function surnameOf(name){
   const parts=(name||'').trim().split(/\s+/);
   if(parts.length<=1) return name||'';
-  const last=parts[parts.length-1];
-  if(NAME_SUFFIXES.has(last.toLowerCase()) && parts.length>=2){
-    return parts.slice(-2).join(' '); // family name + suffix
-  }
-  return last;
+  let i=parts.length-1;
+  if(NAME_SUFFIXES.has(parts[i].toLowerCase()) && i>=1) i--;      // family name + suffix
+  let j=i;
+  while(j>1 && NAME_PARTICLES.has(parts[j-1].toLowerCase())) j--;  // De Paul, van der Sar (never the first name)
+  return parts.slice(j).join(' ');
 }
 
 // Compact, URL-safe encoding of the challenger lineup. Short keys keep the
@@ -15641,7 +15655,7 @@ boot().then(async ()=>{
   .rt-seo{position:relative;z-index:1;max-width:700px;margin:0 auto;
     padding:36px 20px calc(52px + env(safe-area-inset-bottom,0px));
     color:#c8d6e6;font-family:'Archivo',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
-    line-height:1.62;border-top:1px solid rgba(255,255,255,.12);background:rgba(6,16,28,.4)}
+    line-height:1.62;border-top:1px solid rgba(255,255,255,.12);background:#0b1324;border-radius:16px 16px 0 0}
   .rt-seo h2{font-family:'Anton',Impact,'Arial Narrow',sans-serif;font-weight:400;text-transform:uppercase;
     letter-spacing:.02em;color:#3ce8b8;font-size:23px;line-height:1.1;margin:28px 0 10px}
   .rt-seo h2:first-of-type{margin-top:0}
