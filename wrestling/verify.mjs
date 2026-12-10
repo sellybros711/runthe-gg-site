@@ -1521,8 +1521,12 @@ section('the console match: your call, the read, the meter, the pause');
         // the meter fills on its own (asserted at the third call); half of it
         // offers a signature, and if the match is short the meter is topped
         // up so the signature and then the finisher both get offered
-        if(out.pads===3){ out.specGrew=(MS.spec||0)>0; if(!out.sig && (MS.spec||0)<50) MS.spec=55; }
+        if(out.pads===3){ out.specGrew=(MS.spec||0)>0; if(!out.sig && (MS.spec||0)<50) MS.spec=55;
+          // hurt and behind, so the comeback is offered on a later call
+          MS.me.hp=Math.min(MS.me.hp,40); MS.mom=-60; }
         else if(out.pads>=5 && out.sig && !out.fin && (MS.spec||0)<100){ MS.spec=99.9; }
+        const fire=pad.querySelector('.cmd[data-mode=fire]');
+        if(fire && !out.fire && out.sig){ out.fire=1; PAD.fire(FAM_KEY.taunt); return; }
         const fin=pad.querySelector('.cmd[data-c=fin]:not([disabled]):not([data-mode])');
         const sig=pad.querySelector('.cmd[data-c=fin][data-mode=sig]:not([disabled])');
         const fams=['strike','grapple','risk','taunt'];
@@ -1546,6 +1550,7 @@ section('the console match: your call, the read, the meter, the pause');
     out.done=!!(LAST_RESULT&&LAST_RESULT.o===o);
     out.revHit=(MS.trace||[]).filter(t=>t==='reversal').length;
     out.padGone=!document.querySelector('#fPad.on');
+    out.fired=!!MS.fired; out.fireLanded=(MS.trace||[]).includes('fireup');
     // they learn your habits: two strikes in a row make a third easier to read
     { const mv=(commandOptions()||{}).strike; const hp0=MS.opp.hp; MS.opp.hp=90; MS._lastFam=[]; const a0=counterChance('strike',mv);
       MS._lastFam=['strike','strike']; out.seen=[a0, counterChance('strike',mv), famSeen('strike')]; MS._lastFam=[]; MS.opp.hp=hp0; }
@@ -1584,6 +1589,7 @@ section('the console match: your call, the read, the meter, the pause');
   (r.paused && r.resumed) ? ok('pause holds the match and Start resumes it') : bad(`pause ${r.paused} resume ${r.resumed}`);
   (r.seen && r.seen[1]>r.seen[0] && r.seen[2]===2) ? ok(`the same move family three times running is easier to read (${r.seen[0].toFixed(3)} to ${r.seen[1].toFixed(3)})`) : bad(`repeating a family does not change the read: ${r.seen}`);
   (r.crowd && r.crowd[0]===3 && r.crowd[1]===0) ? ok('the crowd gauge lights off the match quality') : bad(`crowd gauge lit ${r.crowd}`);
+  (r.fire && r.fired && r.fireLanded) ? ok('hurt and behind, Taunt becomes Fire up, and the mash swings it') : bad(`fire up: offered ${r.fire}, used ${r.fired}, landed ${r.fireLanded}`);
   r.padGone ? ok('the pad is put away when the match ends') : bad('the pad is still up after the result');
   (r.stackAfter===0) ? ok('no prompt of the match keeps the keys after it') : bad(`${r.stackAfter} match handlers left on the input stack`);
   (r.skipPadSeen && r.skipStack===0 && !r.skipPad) ? ok('Skip in the middle of your call puts the pad and its keys away') : bad(`skip mid call: pad seen ${r.skipPadSeen}, handlers left ${r.skipStack}, pad up ${r.skipPad}`);
