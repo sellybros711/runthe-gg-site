@@ -340,6 +340,43 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(u.errors.length === 0, 'upgrades you can watch: console errors: ' + u.errors.slice(0, 4).join(' | '));
   notes.push('upgrades you can watch: one tap spent $' + (bought ? bought.spent : '?') + ', the tag counted down from ' + tag + ', the card came back');
   await u.context.close();
+  /* ---- THE COURSE BOOK, ORGANIZED (the owner, 2026-12-10: "organized and easy to understand very quickly", "easy to
+     find and locate"): what you can afford first, four tabs, one line for a thing at several places, Find shows the
+     way and buys nothing, and a picture floats over each place ---- */
+  const org = sim.newCourse(CONFIG, MAP, 79); org.cash = 5000;
+  const b = await open({ viewport: { width: 390, height: 844 } }, { device: { course: org, queue: [], uid: null, lost: false } });
+  await b.page.waitForFunction(() => document.querySelectorAll('.spot').length > 0, null, { timeout: 8000 }).catch(() => {});
+  const badges = await b.page.evaluate(() => [...document.querySelectorAll('.spot')].filter(e => e.style.display === 'flex').length);
+  ok(badges > 0, 'organized: no picture floats over any place');
+  await b.page.click('#bookBtn'); await b.page.waitForTimeout(400);
+  const book = await b.page.evaluate(() => {
+    const tabs = [...document.querySelectorAll('#bookTabs .tab')], many = document.querySelector('#bookList .many');
+    const out = { tabs: tabs.map(t => t.textContent), strip: document.querySelectorAll('#bookCan .buy.can').length, on: tabs.filter(t => t.classList.contains('on')).length, wide: document.getElementById('bookCan').scrollWidth > innerWidth };
+    for (const t of tabs) { t.click(); const now = [...document.querySelectorAll('#bookTabs .tab')].find(x => x.dataset.tab === t.dataset.tab); out[t.dataset.tab] = { on: now.classList.contains('on'), rows: document.querySelectorAll('#bookList > .item').length, many: document.querySelectorAll('#bookList .many').length }; }
+    return out;
+  });
+  ok(book.tabs.length === 4 && book.on === 1, 'organized: the Course Book should have four tabs with one open: ' + JSON.stringify(book));
+  ok(book.strip > 0 && !book.wide, 'organized: with $5,000 the "You can afford" strip is empty, or wider than the phone: ' + JSON.stringify(book));
+  ok(['course', 'build', 'crew', 'you'].every(t => book[t] && book[t].on), 'organized: a tab did not open: ' + JSON.stringify(book));
+  const manyTab = ['course', 'build', 'crew', 'you'].find(t => book[t] && book[t].many > 0);
+  ok(!!manyTab, 'organized: nothing offered at several places was put on one line: ' + JSON.stringify(book));
+  let found = null;
+  if (manyTab) {
+    await b.page.click('#bookTabs [data-tab="' + manyTab + '"]');
+    found = await b.page.evaluate(() => {
+      const S = window.__course.state(), line = document.querySelector('#bookList .many'), sub = line.nextElementSibling, hid = sub.hidden;
+      line.querySelector('.go').click();
+      const finds = [...sub.querySelectorAll('.go')], cash = S.cash, buys = S.log.filter(e => e[1] === 'buy').length;
+      const shown = !sub.hidden; finds[finds.length - 1].click();
+      const pin = window.__course.pin();
+      return { hid, shown, n: finds.length, closed: !document.getElementById('book').classList.contains('on'), pin: !!pin && Number.isFinite(pin.x), spent: cash - S.cash, bought: S.log.filter(e => e[1] === 'buy').length - buys };
+    });
+    ok(found.hid && found.shown && found.n > 1, 'organized: the one line did not open to its places: ' + JSON.stringify(found));
+    ok(found.closed && found.pin && found.spent === 0 && found.bought === 0, 'organized: Find should close the book, pin the pad and buy nothing: ' + JSON.stringify(found));
+  }
+  ok(b.errors.length === 0, 'organized: console errors: ' + b.errors.slice(0, 4).join(' | '));
+  notes.push('organized: ' + badges + ' pictures over places; four tabs; ' + book.strip + ' in the afford strip; one line opened to ' + (found ? found.n : '?') + ' places and Find bought nothing');
+  await b.context.close();
 }
 
 await browser.close(); await s.close();
