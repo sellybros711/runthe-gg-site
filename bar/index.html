@@ -290,7 +290,7 @@ body.pov #goal{display:none}
 body.fighting #goal,body.fighting #tray,body.fighting #meBtn{display:none!important}
 
 /* DECORATE: a sheet of tabs and rows; while placing it shrinks to a bar */
-#decoBtn{position:fixed;left:12px;bottom:calc(var(--sb) + 70px);z-index:6;display:none;width:auto}
+#decoBtn{position:fixed;left:12px;bottom:calc(var(--sb) + 70px + var(--cardUp,0px));z-index:6;display:none;width:auto;transition:bottom .25s}
 body.after #decoBtn{display:block}
 body.decorating #decoBtn,body.decorating #endNight,body.decorating #padCard{display:none!important}
 #deco{position:fixed;left:0;right:0;bottom:0;z-index:9;max-height:62%;display:flex;flex-direction:column;border-radius:24px 24px 0 0;padding:12px 12px calc(var(--sb) + 10px);transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.9,.3,1.05);visibility:hidden}
@@ -525,7 +525,8 @@ body.decorating #goal{bottom:auto;top:calc(var(--st) + 66px)}
 .btn.ghost{background:rgba(255,230,190,.1);color:var(--ink);box-shadow:var(--edge)}
 .btn[disabled]{opacity:.45}
 .btns{display:flex;flex-direction:column;gap:8px}
-#endNight{position:fixed;right:12px;width:auto;bottom:calc(var(--sb) + 70px);z-index:6;display:none;width:auto}
+/* Open tomorrow and Decorate ride above an upgrade card (--cardUp, set by main.js): a card you cannot pay for never covers them */
+#endNight{position:fixed;right:12px;width:auto;bottom:calc(var(--sb) + 70px + var(--cardUp,0px));z-index:6;display:none;width:auto;transition:bottom .25s}
 body.after #endNight{display:block}
 /* under the plaques, the pub's CHALKBOARDS: tonight's event, happy hour, and the cheers */
 #chips{position:fixed;left:10px;top:calc(var(--st) + 70px);z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:calc(100% - 90px);font-family:Figtree,system-ui,sans-serif}
@@ -1204,6 +1205,6 @@ body.ready #loading{opacity:0;visibility:hidden;pointer-events:none}
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=94"></script>
+<script type="module" src="main.js?v=95"></script>
 </body>
 </html>

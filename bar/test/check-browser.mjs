@@ -351,6 +351,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(await page.evaluate(() => window.__bar.visit() === 'gone' || window.__bar.visit() === 'out'), name + ': the visitor did not leave');
   await page.waitForFunction(() => window.__bar.state().phase === 'after', null, { timeout: 5000 });
   const cheap = await page.evaluate(() => { const c = window.__bar.ctx().cfg.economy.upgrades; return Object.keys(c).sort((a, b) => c[a].cost - c[b].cost)[0]; });
+  /* BAR_POOR=1 plays the morning broke: a slow runner ends night 1 short of the cheapest pad, and then its card stays up
+     under everything after. That path must pass too (CI, 2026-12-10: the card covered the upgrade, then Open tomorrow). */
+  if (process.env.BAR_POOR) await page.evaluate(id => { const S = window.__bar.state(); S.bank -= Math.max(0, window.__bar.summary().cash - window.__bar.ctx().cfg.economy.upgrades[id].cost + 1); }, cheap);
   const canBuy = await page.evaluate(id => window.__bar.summary().cash >= window.__bar.ctx().cfg.economy.upgrades[id].cost, cheap);
   /* the camera eases back from the morning visitor: on a slow runner it is still moving here, and a pad read off the
      screen mid-move is tapped somewhere short of it (CI, 2026-12-04: the walk ended at y 10.24 of the pad's 11.55).

@@ -11,7 +11,7 @@
  * Coordinates: the sim's x (west to east) and y (south to north) on the
  * floor; three's X = x - 4, Z = 7 - y, Y up. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { cellsOf } from './map.js?v=22';
+import { cellsOf } from './map.js?v=23';
 import { chrome, lacquer, handleGeometry, pixelSurface } from './look.js?v=4';
 
 /* THE WORLD'S SCALE (the owner, 2026-12-08: "make the scale of everything smaller so we can fit more into the scene and
