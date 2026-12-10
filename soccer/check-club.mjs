@@ -15,7 +15,7 @@
  * The browser run (outside hosts answered locally, Supabase counted):
  *   - both sides are on the front screen, each with its own Play, and the World Cup side still plays
  *   - a whole club draft, Easy and Full Team: the wheel lands on a club and a decade, no man is
- *     drafted twice, the reveal, then a whole season: three blocks, a signing, a kept XI, the cup
+ *     drafted twice, the reveal, then a whole season: three blocks, a signing, a kept squad, the cup
  *   - no screen of a club run says "World Cup" except a player's own World Cups line
  *   - the season board (supabase/191): one post per season (a guest through the real Function, an
  *     account as itself), the rank, and a board that loads only when opened
@@ -493,7 +493,7 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
     const tags = await page.evaluate(() => ({ rows: [...document.querySelectorAll('#reveal-stack .rv-year')].map(n => n.textContent), want: gs.result.scoredPicks.map(pk => pk.player.club_side.club + " '" + pk.player.club_side.era.slice(2)),
       pitch: [...document.querySelectorAll('.psl-badge-year')].map(n => n.textContent).filter(Boolean) }));
     ok(tags.rows.length === 11 && tags.rows.every(t => tags.want.includes(t)) && !tags.rows.some(t => /^(19|20)\d\d$/.test(t)) && !tags.pitch.some(t => /^(19|20)\d\d$/.test(t)),
-      `${label}: the starting XI names the club and decade each man was drafted from, not a World Cup year (${tags.rows.slice(0, 3).join(', ')})`);
+      `${label}: the squad names the club and decade each man was drafted from, not a World Cup year (${tags.rows.slice(0, 3).join(', ')})`);
   }
   await shot('reveal');
   await page.click('#btn-reveal-go');
@@ -532,7 +532,7 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
       } else {             // keep the XI
         const before = await page.evaluate(() => gs.picks.map(pk => pk.player.player_id).join());
         await page.click('#cs-keep');
-        ok(await page.evaluate((b) => gs.picks.map(pk => pk.player.player_id).join() === b && SEASONRUN.stage === 'block', before), `${label}: Keep my XI changes nothing`);
+        ok(await page.evaluate((b) => gs.picks.map(pk => pk.player.player_id).join() === b && SEASONRUN.stage === 'block', before), `${label}: Keep my squad changes nothing`);
       }
       ratings.push(await page.evaluate(() => seasonOvr()));
     }

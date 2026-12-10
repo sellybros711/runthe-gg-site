@@ -51,7 +51,7 @@
 <!-- Primary Meta Tags -->
 <title>Run The Pitch: Free Soccer Draft Game, Club and World Cup</title>
 <meta name="title" content="Run The Pitch: Soccer Draft Game" />
-<meta name="description" content="Run The Pitch is a free soccer draft game. Draft a club XI and play a league season, or spin a nation and a year and win the World Cup. Play solo, online 1v1, or in a 48-player pool. No download." />
+<meta name="description" content="Run The Pitch is a free soccer draft game. Draft a club squad and play a league season, or spin a nation and a year and win the World Cup. Play solo, online 1v1, or in a 48-player pool. No download." />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="theme-color" content="#0b1324" />
 <link rel="canonical" href="https://runthe.gg/soccer/" />
@@ -707,6 +707,8 @@
     background:#0A0F1C;border:2px solid #F6F3EA;box-shadow:0 0 0 6px rgba(10,15,28,.35),0 12px 28px rgba(0,0,0,.45);
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     font-family:'Barlow Condensed','Anton',Impact,sans-serif;font-style:italic;font-weight:900;font-size:34px;line-height:.8;letter-spacing:0;text-transform:uppercase;color:#F6F3EA;white-space:nowrap;text-shadow:none;}
+  .ko-what{grid-column:1/-1;margin:0 0 12px;padding:0 16px;width:100%;box-sizing:border-box;text-align:center;font-weight:700;font-size:15px;line-height:1.35;color:#E7ECF7;letter-spacing:.2px;}
+  @media (min-width:900px){ .ko-what{font-size:18px;margin-bottom:16px;} }
   .ko-mark .ko-the{font-weight:800;font-size:.44em;line-height:1.1;letter-spacing:4px;color:#FFC82E;}
   .ko-mark small{display:none;font-family:'Silkscreen',monospace;font-style:normal;font-weight:400;font-size:11px;line-height:1;letter-spacing:2px;color:#8D97B3;margin-top:12px;}
   /* two sides on a phone: club on top, World Cup below, the circle on the halfway line */
@@ -3406,17 +3408,19 @@ window.GA_ID='G-L29P5MRWKE';
         <button type="button" id="ko-resume-go" class="ko-resume-go"><span class="ko-led">Your season is saved</span><b>Carry on</b><small id="ko-resume-sub"></small></button>
         <button type="button" id="ko-resume-x" class="ko-resume-x" aria-label="Drop the saved season">×</button>
       </div>
+      <!-- what this is, in one line, for a visitor who lands here cold (the owner's words, 2026-12-10) -->
+      <p class="ko-what">Spin a team, draft your squad, play it out.</p>
       <div class="sides ko-pitch two" id="home-sides">
         <div class="side side-club">
           <span class="side-tag">New · In season</span>
           <div class="side-name">Club <br>Season</div>
-          <p class="side-kicker">Spin a club and a decade. Draft your XI. Win the league, then The Club Cup.</p>
+          <p class="side-kicker">Spin a club and a decade. Draft your squad. Win the league, then The Club Cup.</p>
           <button id="btn-club" type="button" class="ko-play" disabled><span class="btn-label">Loading…</span></button>
         </div>
         <div class="side side-wc">
           <span class="side-tag">The original</span>
           <div class="side-name">World <br>Cup</div>
-          <p class="side-kicker" id="hero-sub">Spin a nation and a year. Draft your XI. Get out of the group. Lift the trophy.</p>
+          <p class="side-kicker" id="hero-sub">Spin a nation and a year. Draft your squad. Get out of the group. Lift the trophy.</p>
           <button id="btn-start" type="button" class="ko-play" disabled><span class="btn-label">Loading squads…</span></button>
         </div>
         <span class="ko-chalk ko-touch" aria-hidden="true"></span>
@@ -3476,7 +3480,7 @@ window.GA_ID='G-L29P5MRWKE';
 
     <ul class="daily-intro-rules">
       <li><b>Same for everyone.</b> The theme and the nation/year spins are fixed for the day, your score is all about who you pick.</li>
-      <li><b>Draft a full Starting XI</b> using only teams that fit today’s theme, then take them through the World Cup.</li>
+      <li><b>Draft a full 11-man squad</b> using only teams that fit today’s theme, then take them through the World Cup.</li>
       <li><b>A new challenge daily</b> at midnight UTC. Play every day to build a streak.</li>
     </ul>
 
@@ -3581,7 +3585,7 @@ window.GA_ID='G-L29P5MRWKE';
           </svg>
           <span class="mc-name">Full Team</span>
           <span class="mc-meta">11 rounds · ~5 min</span>
-          <span class="mc-desc">A complete XI + your formation</span>
+          <span class="mc-desc">A complete 11-man squad + your formation</span>
         </button>
       </div>
     </div>
@@ -3630,7 +3634,7 @@ window.GA_ID='G-L29P5MRWKE';
       <span class="label" id="home-round-label">Round 1 / 6</span>
       <div class="dots" id="home-dots"></div>
     </div>
-    <div class="pitch-cap">Your Starting VI</div>
+    <div class="pitch-cap">Your Squad</div>
     <div class="full-shape" id="full-shape-home" style="display:none"></div>
     <div class="pitch-wrap" id="pitch-wrap">
       <svg class="pitch-svg" viewBox="0 0 300 420" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
@@ -3905,11 +3909,11 @@ window.GA_ID='G-L29P5MRWKE';
     <div class="htp-wrap">
       <button class="htp-back" id="htp-back" type="button">‹ Back</button>
       <div class="htp-title">How to Play</div>
-      <div class="htp-tagline">Draft legends from every World Cup, build your XI, and simulate your run to the trophy. Here's how it all works.</div>
+      <div class="htp-tagline">Draft legends from every World Cup, build your squad, and simulate your run to the trophy. Here's how it all works.</div>
 
       <div class="htp-intro">
         <div class="htp-step"><span class="htp-step-n">1</span><div><b>Draft</b> a squad. Each round you spin a nation &amp; year and pick a legend from that team.</div></div>
-        <div class="htp-step"><span class="htp-step-n">2</span><div><b>Build</b> your best XI. Your players' ratings, leaders and the shape you end up with all matter.</div></div>
+        <div class="htp-step"><span class="htp-step-n">2</span><div><b>Build</b> your best squad. Your players' ratings, leaders and the shape you end up with all matter.</div></div>
         <div class="htp-step"><span class="htp-step-n">3</span><div><b>Simulate</b> your World Cup (group stage through the Final) and climb the leaderboard.</div></div>
       </div>
 
@@ -3926,7 +3930,7 @@ window.GA_ID='G-L29P5MRWKE';
           <p><b>Two draft sizes:</b></p>
           <ul>
             <li><b>Quick Draft</b>: 6 fast rounds: GK, DEF, DEF, MID, FWD, FLEX. A quick hit.</li>
-            <li><b>Full Team</b>: a complete 11-man XI over 11 rounds: 1 GK, 3 DEF, 2 MID, 2 FWD, and <b>3 FLEX</b> slots you can fill with any outfield player (DEF, MID or FWD). Your FLEX picks decide your formation. See Formations &amp; Tactics below.</li>
+            <li><b>Full Team</b>: a complete 11-man squad over 11 rounds: 1 GK, 3 DEF, 2 MID, 2 FWD, and <b>3 FLEX</b> slots you can fill with any outfield player (DEF, MID or FWD). Your FLEX picks decide your formation. See Formations &amp; Tactics below.</li>
           </ul>
           <p><b>Two difficulties:</b> <b>Easy</b> shows overall ratings while you draft so you can chase the strongest lineup. <b>Hard</b> hides them. You draft on name and gut alone, a pure test of ball knowledge.</p>
         </div>
@@ -3935,7 +3939,7 @@ window.GA_ID='G-L29P5MRWKE';
       <details class="htp-acc">
         <summary><span class="htp-emoji"><svg class="eico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 20.9 6.6 19.2l1.2-5.9L3.4 9.2l6-.7z" fill="currentColor"/></svg></span> Team Rating (OVR)<span class="htp-chev">›</span></summary>
         <div class="htp-body">
-          <p>Your <b>Team OVR</b> is the number that ranks you on the leaderboard. It's your XI's quality, built up like this:</p>
+          <p>Your <b>Team OVR</b> is the number that ranks you on the leaderboard. It's your squad's quality, built up like this:</p>
           <ul>
             <li>Start with the <b>average overall</b> of your drafted players.</li>
             <li><b>99-rated legends</b> each add a little extra on top. Stacking all-time greats pays off.</li>
@@ -3949,7 +3953,7 @@ window.GA_ID='G-L29P5MRWKE';
       <details class="htp-acc">
         <summary><span class="htp-emoji"><svg class="eico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 8.5h3.1a2 2 0 1 1 3.9 0H14v3.1a2 2 0 1 1 0 3.9V19h-3.1a2 2 0 1 0-3.9 0H4v-3.1a2 2 0 1 0 0-3.9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span> Formations &amp; Tactics<span class="htp-chev">›</span></summary>
         <div class="htp-body">
-          <p>In <b>Full Team</b> drafts, the positions you pick (especially your 3 FLEX slots) settle your XI into a real <b>formation</b> (like 4-3-3 or 5-3-2) and one of four <b>tactical identities</b>. Your identity shapes how your matches play out:</p>
+          <p>In <b>Full Team</b> drafts, the positions you pick (especially your 3 FLEX slots) settle your squad into a real <b>formation</b> (like 4-3-3 or 5-3-2) and one of four <b>tactical identities</b>. Your identity shapes how your matches play out:</p>
           <div id="htp-identities" class="htp-ids"></div>
           <p>It's a <b>real but secondary</b> lever: a smart shape gives you an edge in a matchup and changes your scorelines, but a clearly stronger squad still wins most of the time. Aiming your strength at an opponent's weakness is worth a few percent, not a free win.</p>
         </div>
@@ -4424,7 +4428,7 @@ window.GA_ID='G-L29P5MRWKE';
      a fresh index.html never pairs with a stale gameLogic.js / players file. -->
 <script src="/gameLogic.js?v=0.0.32"></script>
 <!-- The club side: Club Draft and The Club Cup (soccer/club.js, checked by soccer/check-club.mjs). -->
-<script src="/soccer/club.js?v=8"></script>
+<script src="/soccer/club.js?v=9"></script>
 <!-- The player dataset is fetched async by boot() (data/players_all.json), so it
      no longer blocks first paint. The players_all.js wrapper is loaded on demand
      only as a file:// fallback (see loadEmbeddedPlayers). -->
@@ -4970,7 +4974,7 @@ function seasonTableHtml(){
   const rows=RTPClub.seasonTable(SEASONRUN.season);
   return `<table class="cs-table"><tr class="hd"><th></th><th></th><th class="r">OVR</th><th class="r">GD</th><th class="r">PTS</th></tr>${rows.map(r=>`<tr class="${r.you?'you':''}${r.pos===RTPClub.SEASON.cupSpots+1?' cut':''}">
       <td class="n">${r.pos}</td>
-      <td>${r.you?'YOUR XI':escapeHtml(r.name)+' '+escapeHtml(r.era)}</td>
+      <td>${r.you?'YOUR SQUAD':escapeHtml(r.name)+' '+escapeHtml(r.era)}</td>
       <td class="r ovr">${Math.round(r.you?seasonOvr():r.ovr)}</td>
       <td class="r">${r.gd>0?'+':''}${r.gd}</td>
       <td class="r pts">${r.pts}</td></tr>`).join('')}</table>
@@ -5096,7 +5100,7 @@ function renderSeason(){
       + `<button type="button" class="cs-btn main" id="cs-play">${R.block===2?'Play the run-in':`Play Matchdays ${S.md+1} to ${S.md+3}`}<small>${R.block===2?`Matchdays 7 to 9, then ${RTPClub.CUP} for the top four`:'Then a transfer window'}</small></button>`;
   } else if(R.stage==='results' || R.stage==='spinning'){
     body = head + last + table
-      + `<button type="button" class="cs-btn main" id="cs-window"${R.stage==='spinning'?' disabled':''}>Open the transfer window<small>One spin. Sign one man, or keep your XI.</small></button>`;
+      + `<button type="button" class="cs-btn main" id="cs-window"${R.stage==='spinning'?' disabled':''}>Open the transfer window<small>One spin. Sign one man, or keep your squad.</small></button>`;
   } else if(R.stage==='window'){
     const opts=seasonWindowOptions(), pick=R.pick;
     // Most men on a wheel are weaker than the man they would replace. The ones who lift the squad
@@ -5115,7 +5119,7 @@ function renderSeason(){
       <div class="cs-bar">
         ${pick?`<div class="cs-swap">Signing <b>${escapeHtml(pick.man.name)}</b> (${pick.man.overall}) drops <b>${escapeHtml(pick.out.name)}</b> (${pick.out.overall}).<br>Squad rating <b>${pick.from.toFixed(1)}</b> to <b>${pick.to.toFixed(1)}</b></div>`:''}
         <button type="button" class="cs-btn" id="cs-sign"${pick?'':' disabled'}>${pick?'Sign him':'Pick a man to sign'}</button>
-        <button type="button" class="cs-btn ghost" id="cs-keep">Keep my XI</button>
+        <button type="button" class="cs-btn ghost" id="cs-keep">Keep my squad</button>
       </div>`;
     c.innerHTML=body;
     if(!R.pick && !R.showAll) seasonSave();   // the window as it opened: the same club and decade after a reload
@@ -5142,9 +5146,9 @@ function renderSeason(){
         <div class="cs-sub">${me.pts} points from nine matches. ${cupLine}</div></div>
       <div class="cs-stats"><div><b>${me.pts}</b><span>Points</span></div><div><b>${me.gd>0?'+':''}${me.gd}</b><span>Goal difference</span></div><div><b>${seasonOvr().toFixed(1)}</b><span>Squad rating</span></div></div>`
       + `<div class="cs-card" id="cs-board-line">${seasonBoardLineHtml()}</div>`
-      + `<button type="button" class="cs-btn" id="cs-share">Share my season<small>A picture of your season and your XI</small></button>`
+      + `<button type="button" class="cs-btn" id="cs-share">Share my season<small>A picture of your season and your squad</small></button>`
       + cupCard + head + table
-      + `<button type="button" class="cs-btn" id="cs-again">Play another season<small>Draft a new club XI</small></button>
+      + `<button type="button" class="cs-btn" id="cs-again">Play another season<small>Draft a new club squad</small></button>
       <button type="button" class="cs-btn ghost" id="cs-board">Season board</button>
       <button type="button" class="cs-btn ghost" id="cs-home">Home</button>`;
   }
@@ -5514,8 +5518,8 @@ function howtoClub(){
   const S=RTPClub.SEASON;
   body.innerHTML=`<p>The front screen has two halves. <b>Club Season</b> spins a <b>club and a decade</b> instead of a nation and a year. The draft works the same.</p>
     <ul>
-      <li>Your XI joins a <b>${S.clubs} club league</b> and plays <b>${S.matches} matches</b>, ${S.blocks[0]} at a time.</li>
-      <li>After the first and second block a <b>transfer window</b> opens. One spin. Sign one man, or keep your XI.</li>
+      <li>Your squad joins a <b>${S.clubs} club league</b> and plays <b>${S.matches} matches</b>, ${S.blocks[0]} at a time.</li>
+      <li>After the first and second block a <b>transfer window</b> opens. One spin. Sign one man, or keep your squad.</li>
       <li>The <b>top ${S.cupSpots}</b> play <b>${escapeHtml(RTPClub.CUP)}</b>: a semi-final and a final, live.</li>
       <li>The Season board ranks points first, then goal difference, then the cup.</li>
     </ul>`;
@@ -5538,7 +5542,7 @@ function goToHome(){
   if(isFullDraft()) buildFullPitch(); else restoreQuickPitch();
   updateFullShapeReadout();   // shows the live x-y-z readout for full, hides for quick
   const cap=$('screen-home').querySelector('.pitch-cap');
-  if(cap) cap.textContent = isFullDraft() ? 'Your Starting XI' : 'Your Starting VI';
+  if(cap) cap.textContent = 'Your Squad';
   $('home-round-label').textContent=roundLabel();
   renderDots('home-dots');
   const b=$('btn-go-spin');
@@ -6727,7 +6731,7 @@ function runRevealOverlay(){
   // team-overall maths rolls.
   const lastCardAt = 300 + (rows.length-1)*450 + 520;
   setTimeout(()=>{
-    if(kicker) kicker.textContent = draftTotalSlots()===6 ? 'Your starting VI' : 'Your starting XI';
+    if(kicker) kicker.textContent = 'Your squad';
     if(head)   head.classList.add('done');
     if(fslot){
       try{ fslot.innerHTML = formationBadgeHtml(gs.result.scoredPicks); }catch(e){ fslot.innerHTML=''; }
@@ -7299,7 +7303,7 @@ const ACHIEVEMENTS = [
   { id:'finalist',     name:'Finalist',     desc:'Reach the World Cup Final with a drafted squad.',           tiers:[5,25,75],        get:m=>m.finals,         fmt:v=>v },
   { id:'dailyace',     name:'Daily Ace',    desc:'Win the Daily Challenge.',                                  tiers:[1,10,30],        get:m=>m.daily_wins,     fmt:v=>v },
   { id:'dailygrind',   name:'Daily Grinder',desc:'Play the Daily Challenge. Show up, every day.',             tiers:[10,50,150],      get:m=>m.daily_games,    fmt:v=>v },
-  { id:'fullxi',       name:'Full XI',      desc:'Complete Full Draft (11-player) tournaments.',              tiers:[10,50,150],      get:m=>m.full_games,     fmt:v=>v },
+  { id:'fullxi',       name:'Full Team',    desc:'Complete Full Draft (11-player) tournaments.',              tiers:[10,50,150],      get:m=>m.full_games,     fmt:v=>v },
   { id:'quickdraw',    name:'Quick Draw',   desc:'Complete Quick Draft (6-player) tournaments.',              tiers:[10,50,150],      get:m=>Math.max(0,(m.games||0)-(m.full_games||0)), fmt:v=>v },
   { id:'hardmode',     name:'Hard Mode',    desc:'Win the World Cup on Hard difficulty.',                     tiers:[1,5,15],         get:m=>m.hard_wins,      fmt:v=>v }
 ];
@@ -9208,8 +9212,8 @@ function closeProfile(){ $('profile-bg').classList.remove('show'); }
 // people paste into a tweet.
 const SHARE_HOME = 'https://runthe.gg';
 
-// Draft size word: VI for the 6-man Quick draft, XI for the 11-man Full draft.
-function draftSizeLabel(){ return (gs && gs.draftType==='full') ? 'XI' : 'VI'; }
+// The draft's word in share copy: always squad (the owner's call: a draft is 6 or 11, so never XI).
+function draftSizeLabel(){ return 'squad'; }
 function shareModeLabel(){ return (gameMode==='hard') ? 'Hard' : 'Easy'; }
 // First sentence of the share message. Champions "won the World Cup"; everyone
 // else "lost in the World Cup {stage}". Always ends "… on RunThePitch".
@@ -9444,7 +9448,7 @@ async function buildShareCanvas(){
 
   // roster heading
   x.textAlign='left'; x.font='900 20px Archivo'; x.fillStyle='rgba(255,255,255,.7)';
-  x.fillText('YOUR STARTING VI', 64, y+8);
+  x.fillText('YOUR SQUAD', 64, y+8);
   x.fillStyle='rgba(255,255,255,.18)'; x.fillRect(300, y, W-64-300, 2); y+=26;
 
   // roster rows (white cards), attackers-first (FWD → GK) to match the results page
@@ -9929,8 +9933,8 @@ const SETUP_MODE_LABEL  = { easy:'Easy', hard:'Hard' };
 const SETUP_COMBOS = {
   quick_easy:'6 fast rounds, GK, DEF, DEF, MID, FWD, FLEX. Overall ratings stay visible, so you can chase the strongest lineup possible.',
   quick_hard:'6 fast rounds, GK, DEF, DEF, MID, FWD, FLEX. Ratings are hidden, so you draft on name and gut alone. A quick test of your ball knowledge.',
-  full_easy:'A full starting XI across 11 rounds, the players you draft decide your formation (1 GK, 3 DEF, 2 MID, 2 FWD, plus 3 FLEX slots that can be any outfield position: DEF, MID or FWD). Overall ratings stay visible to help you build the ultimate team.',
-  full_hard:'A full starting XI across 11 rounds, the players you draft decide your formation (1 GK, 3 DEF, 2 MID, 2 FWD, plus 3 FLEX slots that can be any outfield position: DEF, MID or FWD). Ratings are hidden, pure ball knowledge, no safety net. The ultimate test.',
+  full_easy:'A full 11-man squad across 11 rounds, the players you draft decide your formation (1 GK, 3 DEF, 2 MID, 2 FWD, plus 3 FLEX slots that can be any outfield position: DEF, MID or FWD). Overall ratings stay visible to help you build the ultimate team.',
+  full_hard:'A full 11-man squad across 11 rounds, the players you draft decide your formation (1 GK, 3 DEF, 2 MID, 2 FWD, plus 3 FLEX slots that can be any outfield position: DEF, MID or FWD). Ratings are hidden, pure ball knowledge, no safety net. The ultimate test.',
 };
 
 // Repaint the single live description from the current draftType + gameMode combo.
@@ -13683,10 +13687,10 @@ function buildFriendlyFlagRow(rowId){
   }));
 }
 
-// "NAME's XI" (11) / "NAME's VI" (6); falls back to a generic label when blank.
+// "NAME's SQUAD" (6 or 11, never XI: the owner's call); falls back to a generic label when blank.
 function frTeamName(name, size, fallback){
   const n=(name||'').trim();
-  const suffix = (size>=11)?'XI':'VI';
+  const suffix = 'SQUAD';
   return n ? `${n.toUpperCase()}'S ${suffix}` : (fallback||'SQUAD');
 }
 
@@ -15099,7 +15103,7 @@ function showChallengeLanding(data){
   const isHard = data.gameMode==='hard';
   const noteEl=$('cl-mode-note');
   if(noteEl) noteEl.textContent =
-    (isFull ? 'Full Team match, draft your starting XI' : 'Quick match, draft your starting VI')
+    (isFull ? 'Full Team match, draft your squad' : 'Quick match, draft your squad')
     + (isHard ? ' · Hard Mode (ratings hidden)' : ' · Easy Mode (ratings visible)');
   const noEl=$('fr-name-opponent'); if(noEl) noEl.value='';
   friendlyMyFlag='USA'; buildFriendlyFlagRow('fr-flag-opponent');

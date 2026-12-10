@@ -475,7 +475,7 @@
      every side plays once a round and meets every other side once. */
   function seasonStart(pool, rnd) {
     var opps = seasonOpponents(pool, rnd);
-    var teams = [{ you: true, name: 'YOUR XI', era: '', ovr: 0, squad: null }].concat(opps.map(function (o) {
+    var teams = [{ you: true, name: 'YOUR SQUAD', era: '', ovr: 0, squad: null }].concat(opps.map(function (o) {
       return { you: false, name: o.country, era: o.year, ovr: o.teamOverall, squad: o.squad };
     }));
     var n = teams.length, order = [];
