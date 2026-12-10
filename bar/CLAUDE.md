@@ -247,3 +247,9 @@ node bar/test/check-browser.mjs
 node scripts/check-dashes.mjs bar
 node scripts/check-cachebust.mjs
 ```
+
+## The loading screen is in the page, not in a script
+
+The owner, 2026-12-10: a black page while the game loads "looks broken". `#loading` in `index.html` is markup and CSS only, so
+the pint pours before any script has arrived. `main.js` adds `body.ready` after the room's second drawn frame and removes
+the cover. Keep it script free, and keep the lift tied to a drawn frame, not to a timer.

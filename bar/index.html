@@ -946,9 +946,69 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
   #hold,body.mixing #hold{width:64px;height:64px;font-size:13px}
   #pourRow #stepBack,#mixBtn{min-height:40px;font-size:12.500px;padding:6px 8px}
 }
+/* THE LOADING SCREEN: a pint pours itself while the scripts and the room arrive. All CSS, so it moves before any script has
+   run. main.js adds body.ready after the room's first drawn frames, and takes the cover out. */
+#loading{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:calc(var(--st) + 16px) 16px calc(var(--sb) + 16px);
+  background:radial-gradient(120% 80% at 50% 38%,#3a2318 0%,#1d1310 52%,#120c0b 100%);text-align:center;transition:opacity .45s ease,visibility 0s .45s}
+body.ready #loading{opacity:0;visibility:hidden;pointer-events:none}
+#loading svg{width:min(46vw,34vh,230px);height:auto;overflow:visible;filter:drop-shadow(0 14px 22px rgba(0,0,0,.5))}
+#loading b{font:900 30px/1.1 Fraunces,Georgia,serif;color:var(--ink);text-shadow:0 2px 0 rgba(0,0,0,.4);margin-top:6px}
+#ldLines{display:grid;height:22px;font:800 12px Figtree,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--amber2)}
+#ldLines span{grid-area:1/1;opacity:0;animation:ldLine 10s linear infinite}
+#ldLines span:nth-child(2){animation-delay:2s}#ldLines span:nth-child(3){animation-delay:4s}#ldLines span:nth-child(4){animation-delay:6s}#ldLines span:nth-child(5){animation-delay:8s}
+#ldSlow{font:700 13px Figtree,system-ui,sans-serif;color:var(--ink2);opacity:0;animation:ldIn .6s ease 14s forwards}
+.ldBeer{animation:ldPour 4s cubic-bezier(.3,.1,.5,1) infinite}
+.ldIn{animation:ldGone 4s linear infinite}
+.ldStream{transform-box:fill-box;transform-origin:50% 0;animation:ldStream 4s linear infinite}
+.ldHandle{transform-box:fill-box;transform-origin:50% 100%;animation:ldHandle 4s ease-in-out infinite}
+.ldHead circle{transform-box:fill-box;transform-origin:50% 100%;animation:ldHead 4s ease-out infinite}
+.ldHead circle:nth-child(2){animation-delay:.08s}.ldHead circle:nth-child(3){animation-delay:.16s}.ldHead circle:nth-child(4){animation-delay:.05s}
+.ldBub circle{animation:ldBub 1.6s ease-in infinite}.ldBub circle:nth-child(2){animation-delay:.5s}.ldBub circle:nth-child(3){animation-delay:.9s}.ldBub circle:nth-child(4){animation-delay:1.3s}
+.ldStar{transform-box:fill-box;transform-origin:50% 50%;animation:ldStar 4s ease-out infinite}
+@keyframes ldPour{0%{transform:translateY(128px)}6%{transform:translateY(118px)}64%,100%{transform:translateY(40px)}}
+@keyframes ldGone{0%,90%{opacity:1}100%{opacity:0}}
+@keyframes ldStream{0%{transform:scaleY(0);opacity:1}6%,60%{transform:scaleY(1);opacity:1}66%,100%{transform:scaleY(1);opacity:0}}
+@keyframes ldHandle{0%,100%{transform:rotate(0)}6%,60%{transform:rotate(24deg)}68%{transform:rotate(0)}}
+@keyframes ldHead{0%,58%{transform:scale(.2);opacity:0}70%{transform:scale(1.08);opacity:1}76%,90%{transform:scale(1);opacity:1}100%{transform:scale(1);opacity:0}}
+@keyframes ldBub{0%{transform:translateY(0);opacity:0}15%{opacity:.8}100%{transform:translateY(-58px);opacity:0}}
+@keyframes ldStar{0%,68%{transform:scale(0) rotate(0);opacity:0}76%{transform:scale(1.2) rotate(40deg);opacity:1}90%{transform:scale(1) rotate(60deg);opacity:1}100%{transform:scale(.6) rotate(80deg);opacity:0}}
+@keyframes ldLine{0%{opacity:0;translate:0 7px}3%,17%{opacity:1;translate:0 0}20%,100%{opacity:0;translate:0 -7px}}
+@keyframes ldIn{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){
+  #loading *{animation:none!important}
+  .ldBeer{transform:translateY(40px)}.ldStream{opacity:0}#ldLines span:first-child{opacity:1}
+}
+@media (orientation:landscape) and (max-height:520px){#loading{gap:5px}#loading svg{width:min(30vh,120px)}#loading b{font-size:22px;margin-top:0}}
 </style>
 </head>
 <body>
+<div id="loading" role="status" aria-label="Loading the pub">
+  <svg viewBox="0 0 120 132" aria-hidden="true">
+    <defs>
+      <clipPath id="ldClip"><path d="M37 31h46l-6 86H43z"/></clipPath>
+      <linearGradient id="ldAle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc24f"/><stop offset="1" stop-color="#c9741a"/></linearGradient>
+      <linearGradient id="ldBrass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a8742c"/><stop offset=".5" stop-color="#fbe4a6"/><stop offset="1" stop-color="#a8742c"/></linearGradient>
+    </defs>
+    <rect class="ldStream" x="57.500" y="14" width="5" height="103" rx="2.500" fill="#ffc24f"/>
+    <g class="ldIn" clip-path="url(#ldClip)">
+      <g class="ldBeer">
+        <rect x="30" y="0" width="60" height="100" fill="url(#ldAle)"/>
+        <g class="ldBub" fill="#fff3df"><circle cx="50" cy="72" r="1.800"/><circle cx="62" cy="76" r="1.400"/><circle cx="70" cy="70" r="1.600"/><circle cx="56" cy="78" r="1.200"/></g>
+        <rect x="30" y="-9" width="60" height="10" fill="#fff3df"/>
+      </g>
+    </g>
+    <g class="ldIn ldHead" fill="#fff3df"><circle cx="45" cy="30" r="8"/><circle cx="60" cy="28" r="10"/><circle cx="75" cy="30" r="8"/><circle cx="53" cy="25" r="6"/></g>
+    <path d="M34 28h52l-7 92H41z" fill="rgba(255,243,223,.07)" stroke="#fff3df" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M43 40l3.500 62" stroke="rgba(255,243,223,.5)" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <rect class="ldHandle" x="57" y="-12" width="6" height="16" rx="3" fill="#2a1a12" stroke="url(#ldBrass)" stroke-width="1.500"/>
+    <path d="M50 3h20v7a4 4 0 0 1-4 4h-12a4 4 0 0 1-4-4z" fill="url(#ldBrass)"/>
+    <path class="ldIn ldStar" d="M94 8l2.600 6.400 6.400 2.600-6.400 2.600L94 26l-2.600-6.400L85 17l6.400-2.600z" fill="#ffd24a"/>
+    <rect x="30" y="122" width="60" height="5" rx="2.500" fill="#2a1a12" stroke="url(#ldBrass)" stroke-width="1.200"/>
+  </svg>
+  <b>Run The Pub</b>
+  <div id="ldLines"><span>Tapping the keg</span><span>Wiping the bar</span><span>Polishing glasses</span><span>Lighting the lamps</span><span>Unlocking the door</span></div>
+  <div id="ldSlow">Slow connection. Still pouring.</div>
+</div>
 <canvas id="view"></canvas>
 <div id="over"></div>
 <div id="rail"><div id="railHead">Tap to go</div></div>
@@ -1144,6 +1204,6 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=91"></script>
+<script type="module" src="main.js?v=92"></script>
 </body>
 </html>
