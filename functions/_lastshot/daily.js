@@ -20,6 +20,7 @@ import { simulate } from './sim.js';
 import { problems, scenarioFor, IDS } from './playbook.js';
 import { SETS, starsOf } from './levels.js';
 import { SCHEME_NAMES } from './scenario.js';
+import { COURT } from './court-geo.js';
 
 export const DAILY_VERSION = 1;
 /* A run cannot be filed faster than this, in sim frames at 60 Hz (the Lab's
@@ -57,7 +58,12 @@ export function dailyScenario(cfg, sc = SCENARIO) {
 }
 
 const num = v => typeof v === 'number' && Number.isFinite(v);
-const inCourt = p => p && num(p.x) && num(p.y) && p.x >= -2 && p.x <= 52 && p.y >= -2 && p.y <= 48;
+/* A point the clipboard can draw: the board keeps every spot and route point
+   half a foot inside the lines (board.js clampFt, court-geo.js clampToCourt).
+   Anything further out was never drawn by hand, so it is refused: here for
+   the Daily's post, and through decode() for a Beat my play link. */
+export const EDGE = 0.5;
+export const inCourt = p => !!p && num(p.x) && num(p.y) && p.x >= EDGE && p.x <= COURT.W - EDGE && p.y >= EDGE && p.y <= COURT.H - EDGE;
 
 /* Only the fields the sim reads, checked, so nothing else rides into the run. */
 export function cleanPlay(play) {

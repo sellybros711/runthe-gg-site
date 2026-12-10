@@ -26,7 +26,8 @@ export function readHash(hash) {
 }
 export function clearHash() {
   if (!location.hash) return;
-  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+  /* the entry keeps its state: nav.js stamps it with how deep the page is */
+  try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
 }
 
 /* The challenge and what their play did, or null for a bad link. Counted

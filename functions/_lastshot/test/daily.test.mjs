@@ -103,6 +103,28 @@ test('a broken or illegal play is refused', async () => {
   assert.equal((await call('POST', 'last-shot/run', 'dev', { ...runBody(play, 0), seed: SEED + 1 })).body.error, 'wrong_seed');
 });
 
+test('a play the clipboard could not draw is refused: the board keeps it half a foot inside the lines', async () => {
+  const { call } = setup();
+  const cfg = dailyConfig(SEED), { play } = playFor(cfg);
+  /* out of bounds: past the sideline, under the baseline, past half court, a route off the floor */
+  const crafted = [
+    { ...play, spots: { ...play.spots, O3: P(-1.5, 10) } },
+    { ...play, spots: { ...play.spots, O3: P(51.5, 10) } },
+    { ...play, spots: { ...play.spots, O4: P(20, 0.2) } },
+    { ...play, spots: { ...play.spots, O4: P(20, 47.5) } },
+    { ...play, steps: play.steps.map(s => (s.kind === 'move' ? { ...s, pts: [...s.pts, P(25, 47.9)] } : s)) }
+  ];
+  for (const bad of crafted) {
+    assert.equal(cleanPlay(bad), null, JSON.stringify(bad.spots));
+    assert.equal((await call('POST', 'last-shot/run', 'dev', runBody(bad, 0))).body.error, 'bad_play');
+  }
+  /* the board's own edge, every corner of it, is a play */
+  const edge = { ...play, spots: { ...play.spots, O3: P(0.5, 0.5), O4: P(49.5, 46.5) } };
+  assert.ok(cleanPlay(edge));
+  const r = await call('POST', 'last-shot/run', 'dev', runBody(edge, replay(SEED, [edge], cfg).score));
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+});
+
 test('only what the sim reads rides into the run', () => {
   const cfg = dailyConfig(SEED), { play } = playFor(cfg);
   const dirty = { ...play, extra: 'x', steps: play.steps.map(s => ({ ...s, beat: 2, note: 'hi' })) };
