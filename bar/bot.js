@@ -4,7 +4,7 @@
  * script, the tests and the browser check all play nights with it, which is
  * how "a new player gets through a night guided only by the goal line" is
  * held: if the goal line stops being enough, the bot fails first. */
-import { command, goalOf, fightMarker } from './sim.js?v=43';
+import { command, goalOf, fightMarker } from './sim.js?v=44';
 
 export function makeBot({ pourAt = null } = {}) {
   let key = null, since = 0;
@@ -29,6 +29,11 @@ export function makeBot({ pourAt = null } = {}) {
     if (g.act === 'pick') { if (key !== 'pick') { key = 'pick'; command(S, 'pick', g.i); } return; }
     if (g.act === 'end') { if (key !== 'end') { key = 'end'; command(S, 'end'); } return; }
     if (g.act === 'expand') { if (key !== g.key) { key = g.key; command(S, 'expand', g.id); } return; }
+    /* the next step toward the chapter (sim.js nextStep): a table, a wall TV, an ad then a hire, a level */
+    if (g.act === 'place') { if (key !== g.key) { key = g.key; command(S, 'place', g.id, g.gx, g.gy, 0); } return; }
+    if (g.act === 'hang') { if (key !== g.key) { key = g.key; command(S, 'hang', g.id, g.wall, g.at); } return; }
+    if (g.act === 'hire') { if (key !== g.key) { key = g.key; if (g.pick >= 0) command(S, 'hire', g.id, g.pick); else command(S, 'advertise', g.id, g.ad); } return; }
+    if (g.act === 'level') { if (key !== g.key) { key = g.key; command(S, 'level', g.id); } return; }
     if (g.act === 'buy') { if (key !== g.key + '!') { key = g.key + '!'; command(S, 'buy', g.id); } return; }
     const idle = !P.path.length && !P.task;
     if (g.act === 'wait') {

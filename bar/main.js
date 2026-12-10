@@ -14,12 +14,12 @@
  * window.__bar is for the checks. */
 import { CONFIG, GAME } from './config.js?v=41';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=23';
-import { createSnap } from './snap.js?v=47';
-import { pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood } from './sim.js?v=43';
+import { createSnap } from './snap.js?v=48';
+import { nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood } from './sim.js?v=44';
 import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
-import { makeBot } from './bot.js?v=41';
-import { createStore } from './store.js?v=35';
-import { createRenderer, wearOpts } from './render.js?v=73';
+import { makeBot } from './bot.js?v=42';
+import { createStore } from './store.js?v=36';
+import { createRenderer, wearOpts } from './render.js?v=74';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -722,6 +722,11 @@ function showResults() {
   const cl = chapLive(), nx = nextChapter(CONFIG, S.chap);
   $('resCheers').innerHTML = '<h4>' + r.cheers + (r.cheers === 1 ? ' cheer' : ' cheers') + ' tonight</h4>' + checklist(lines.map(l => ({ label: l.text, ok: l.ok }))) +
     '<small>' + chapterLabel(CONFIG, S.chap) + '. ' + cl.cheers + ' of ' + nx.unlock.cheers + ' cheers. ' + cl.nights + ' of ' + nx.unlock.nightsIn + ' nights.</small>';
+  /* the queue you lost: guests the pub had no seat for */
+  const lost = $('resLost'); lost.hidden = !r.turned;
+  if (r.turned) lost.textContent = r.turned + (r.turned === 1 ? ' guest' : ' guests') + ' walked on. No seat for them.';
+  $('resCheers').insertAdjacentHTML('beforeend', '<button id="resChap"><span>See what ' + (nx.season ? nx.name : 'Chapter ' + nx.n) + ' needs</span><b>›</b></button>');
+  $('resChap').addEventListener('click', showChap);
   $('resRows').innerHTML = rows.map(([k, v]) => '<span>' + k + '</span><b>' + v + '</b>').join('');
   $('resMoreRows').innerHTML = more.map(([k, v]) => '<span>' + k + '</span><b>' + v + '</b>').join('');
   $('resFeats').innerHTML = (r.feats || []).map(id => {
@@ -850,8 +855,25 @@ $('storyBtns').addEventListener('click', (e) => {
   command(S, 'pick', +b.dataset.pick);
 });
 let padHush = null;
-function closeCards() { lvPick = null; for (const id of ['results', 'padCard', 'menu']) $(id).classList.remove('on'); $('how').hidden = true; $('how').classList.remove('on'); $('scrim').classList.remove('on'); }
+function closeCards() { lvPick = null; for (const id of ['results', 'padCard', 'menu', 'chapCard']) $(id).classList.remove('on'); $('how').hidden = true; $('how').classList.remove('on'); $('scrim').classList.remove('on'); }
 
+/* THE CHAPTER CARD: what the next chapter asks for, ticked off, and the one thing to do next (sim.js nextStep). Opened from
+   the menu, the night's card and the home screen: only ever by a button. */
+function showChap() {
+  const chap = chapNow(S), nx = nextChapter(CONFIG, chap), st = nextStep(S, CONFIG);
+  const list = needsOf(CONFIG, nx.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chap, S.flags));
+  $('chapEb').textContent = 'Now: ' + chapterLabel(CONFIG, S.chap);
+  $('chapTitle').textContent = 'Next: ' + (nx.season ? nx.name : 'Chapter ' + nx.n + ', ' + nx.name);
+  $('chapList').innerHTML = list.map(n => '<div class="' + (n.ok ? 'ok' : '') + '"><i>' + (n.ok ? '✓' : '✗') + '</i><span>' + n.label + '</span></div>').join('');
+  $('chapStep').textContent = st.line;
+  $('menu').classList.remove('on'); $('chapCard').classList.add('on'); $('scrim').classList.add('on'); paused = true;
+}
+function hideChap() {
+  $('chapCard').classList.remove('on'); $('scrim').classList.remove('on'); paused = false;
+}
+$('chapBtn').addEventListener('click', showChap);
+$('chapClose').addEventListener('click', hideChap);
+$('hPubLine').addEventListener('click', showChap);
 /* the menu, and how it works: only ever opened by a button */
 let paused = false;
 /* the first night holds still until the page knows whether the opening plays (decideOpening, below) */
@@ -865,6 +887,7 @@ function paintMenuHead() {
   const L = S && S.layout;
   $('menuPub').textContent = (L && L.name) || 'Your pub';
   $('menuSub').textContent = S ? 'Night ' + S.no + ' · ' + money(cashNow(S)) : '';
+  if (S) { const nx = nextChapter(CONFIG, chapNow(S)); $('chapWord').textContent = nx.season ? nx.name : 'Chapter ' + nx.n; }
   $('menuPic').innerHTML = '<img alt="" data-snap="' + snap.personKey(ME_LOOK, wearOpts(CONFIG, L && L.me)) + '">';
   snap.fill($('menu'));
 }

@@ -334,6 +334,13 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(await page.evaluate(() => { const t = document.getElementById('resCheers').textContent, r = window.__bar.state().result; return new RegExp(r.cheers + ' cheers? tonight').test(t) && /of 10 cheers/.test(t); }), name + ': the night card does not show the cheers and the chapter tally');
   notes.push(name + ': night 1 took $' + res.r.take + ' of a $' + res.r.goal + ' goal, ' + res.r.served + ' drinks, ' + res.r.safe + ' safe rides home');
 
+  /* the queue you lost is on the card with the number the night counted, and the chapter card opens from it: what the next
+     chapter asks for, ticked off, and one thing to do next */
+  ok(await page.evaluate(() => { const r = window.__bar.state().result, el = document.getElementById('resLost'); return r.turned ? !el.hidden && el.textContent.startsWith(r.turned + ' guest') : el.hidden; }), name + ': the night card does not show the guests who found no seat');
+  await tap('#resChap', () => document.getElementById('chapCard').classList.contains('on'));
+  ok(await page.evaluate(() => document.querySelectorAll('#chapList div').length >= 2 && /Chapter 2/.test(document.getElementById('chapTitle').textContent) && document.getElementById('chapStep').textContent.length > 8), name + ': the chapter card is missing its list or its next step');
+  await tap('#chapClose', () => !document.getElementById('chapCard').classList.contains('on'));
+  ok(await page.evaluate(() => document.getElementById('results').classList.contains('on')), name + ': closing the chapter card closed the night card too');
   /* lock up, walk to the cheapest pad, buy it, open tomorrow */
   await tap('#lockBtn', () => window.__bar.state().phase === 'after');
   /* the morning: Earl walks in and up to the bar first; his card opens once he is there, and Open tomorrow waits for an answer */

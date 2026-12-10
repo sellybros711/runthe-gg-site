@@ -261,3 +261,14 @@ The owner, 2026-12-10: six stools was "a little too hectic for the first night".
 and `upgradeBar` gives it both, so it keeps its six. The eight stools keep their order in `buildMap`: an older replay
 seats guests by index.
 
+## One next step, and the goal line, the chapter card and the auto-player all read it
+
+The owner, 2026-12-10: upgrades and things to do must be "organized and easy to understand very quickly". `nextStep` in
+`sim.js` names the one thing to do next: a stool, a pad that can be paid for, what the next chapter asks for (staff before
+more seats), then the nights and cheers, then a level with spare cash. The after hours goal line is its `text`, the
+chapter card shows its `line`, and `bot.js` acts on its `act`. A new thing a chapter can ask for gets a step here, with a
+command the game accepts (`bar/test/nextstep.test.mjs` follows every step). A price in a step comes from `CONFIG`.
+
+The chapter card (`#chapCard`) opens from the menu, the night's card and the home screen: only by a button. The night's
+card shows the guests who found no seat (`r.turned`).
+
