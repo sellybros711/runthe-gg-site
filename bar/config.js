@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 29,
+  version: 30,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -822,6 +822,10 @@ export const CONFIG = Object.freeze({
      opens at its `chapter` so cash alone never buys the top early. A piece with `needs` shows once that is built.
      `fx`: arrive (more walk in), patience (everyone waits longer), patStool and patTable (at the bar, at tables),
      tip (all tips), tipStool and tipTable, wash (the washer runs faster), cook (the kitchen is faster). */
+  /* COMPLAINTS: a guest leaving says one line about the weakest thing in the pub. A hint, shown and nothing more.
+     `perNight` is the most in one night, `gapS` the seconds of service between two, `oneIn` how few leavers speak,
+     and a piece at level `below` or higher is never complained about. */
+  complaints: { perNight: 3, gapS: 40, oneIn: 4, below: 6 },
   upgrade: {
     max: 10, step: 0.03, round: 5,
     /* MOSTLY PRICE (the owner, 2026-12-09: "We could lock certain things behind chapters to help with the storyline but I
