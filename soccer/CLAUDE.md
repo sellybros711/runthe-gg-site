@@ -45,12 +45,16 @@ node scripts/check-home-games.mjs              the home page card
 
 **Two sides: a club side and a World Cup side** (the owner's call, 2026-11-26)
 
-- **Front screen A is built and is a preview** (the owner's pick: both sides on one screen, the
-  club side in maroon and wider, the World Cup side in teal, each with its own Play). It shows
-  only after `/soccer/?club=1` (`homeTwoSides()` adds `.two` to `#home-sides`); without the
-  switch the front screen is the one START WORLD CUP button. Going public is the owner's word:
-  that PR takes the switch off and renames the game (titles, descriptions, share text, the
-  manifest, how-to-play and About) as a soccer game with two sides.
+- **The front screen is "Pick your half"** (the owner's pick, 2026-12-10): the page is the pitch
+  from above, the wordmark sits in the centre circle, and the Daily, the online modes, the boards
+  and the guide run along the bottom as a scoreboard. The claret Club Season half is still a
+  preview: it shows only after `/soccer/?club=1` (`homeTwoSides()` adds `.two` to `#home-sides`).
+  Without the switch the whole pitch is the World Cup side with one Play World Cup button.
+  Going public is the owner's word: that PR takes the switch off and renames the game (titles,
+  descriptions, share text, the manifest, how-to-play and About) as a soccer game with two sides.
+- The front screen's blocks (the pitch, the Daily, the tiles, the board link) are separate children
+  of `.hero`, because `pitchClear()` moves a block the bottom banner would cover, whole. Keep
+  `#btn-start` inside the pitch and never wrap the scoreboard and the pitch in one block.
 - A club draft is a normal draft whose state carries `gs.club`. The two sides share the draft,
   the reveal and the sim; ask `isClub()` where they differ. Never fork a second copy of the flow.
 - **Club names, never brands, never crests.** A club shows as plain text and a three letter chip.

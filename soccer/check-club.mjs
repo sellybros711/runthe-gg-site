@@ -233,7 +233,7 @@ if (args.includes('--quick')) { console.log(fails ? `\n${fails} failed` : '\nall
 
 // ---------- a whole club run in a browser ----------
 const { chromium } = require('playwright');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.css': 'text/css' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.css': 'text/css', '.woff2': 'font/woff2' };
 let servePool = true;   // false: the pool file is missing (the club side must still play)
 let served = null;      // { path: body | null }: answers in place of the files on disk (null is a 404)
 const server = http.createServer((req, res) => {
@@ -289,6 +289,7 @@ async function open(url, viewport) {
   });
   await page.goto(base + url, { waitUntil: 'load' });
   await page.waitForFunction(() => Array.isArray(window.PLAYERS) && window.PLAYERS.length > 0 && !document.getElementById('btn-start').disabled, null, { timeout: 30000 });
+  await page.evaluate(() => document.fonts.ready);   // the front screen's faces are served from /soccer/fonts/
   return { ctx, page, supa, errors, guestPosts, rpcBodies };
 }
 const visibleText = (page) => page.evaluate(() => {
@@ -302,28 +303,47 @@ const visibleText = (page) => page.evaluate(() => {
   return mt + '\n' + t.innerText + '\n' + ov;
 });
 
-// the front screen: today's without the switch, both sides (front screen A) with it
+// the front screen (Pick your half, the owner's pick 2026-12-10): the whole pitch is the World Cup
+// side without the switch, both halves with it
 {
   const { ctx, page } = await open('/soccer/', { width: 390, height: 844 });
-  const plain = await page.evaluate(() => ({ club: document.getElementById('btn-club').getBoundingClientRect().width, label: document.querySelector('#btn-start .btn-label').textContent,
-    sub: document.querySelector('#btn-start .btn-sub').textContent, red: document.getElementById('btn-start').classList.contains('red'), names: [...document.querySelectorAll('#home-sides .side-name')].filter(n => n.getBoundingClientRect().width > 0).length,
-    mast: document.querySelector('.masthead .edition').textContent, title: document.title, w: document.getElementById('btn-start').getBoundingClientRect().width }));
-  ok(plain.club === 0 && plain.label === 'START WORLD CUP' && /win the World Cup/.test(plain.sub) && plain.red && plain.names === 0 && plain.w > 300,
-    'without ?club=1 the front screen is today\'s: one START WORLD CUP button and no club door');
+  const plain = await page.evaluate(() => { const r = id => document.getElementById(id).getBoundingClientRect(); return { club: r('btn-club').width, label: document.querySelector('#btn-start .btn-label').textContent,
+    names: [...document.querySelectorAll('#home-sides .side-name')].filter(n => n.getBoundingClientRect().width > 0).map(n => n.textContent).join(),
+    tags: [...document.querySelectorAll('#home-sides .side-tag')].filter(n => n.getBoundingClientRect().width > 0).length,
+    mark: document.querySelector('.ko-mark').innerText.replace(/\s+/g, ' ').trim(), markAbove: r('btn-start').top > document.querySelector('.ko-mark').getBoundingClientRect().bottom,
+    h1: document.querySelectorAll('#screen-start h1').length, mastShown: getComputedStyle(document.querySelector('.masthead')).display !== 'none',
+    mast: document.querySelector('.masthead .edition').textContent, title: document.title, w: r('btn-start').width, fold: r('btn-start').bottom <= innerHeight,
+    daily: r('btn-daily').width > 300, tiles: [...document.querySelectorAll('.ko-tile .btn-label')].map(n => n.textContent).join(),
+    wide: document.documentElement.scrollWidth <= innerWidth }; });
+  ok(plain.club === 0 && plain.label === 'Play World Cup' && plain.names === 'World Cup' && plain.tags === 0 && plain.w > 300 && plain.fold,
+    `without ?club=1 the whole pitch is the World Cup side: one Play World Cup button on the first view and no club half (${plain.names})`);
+  ok(/^RUN THE PITCH/i.test(plain.mark) && plain.markAbove && plain.h1 === 1 && !plain.mastShown, `the wordmark sits in the centre circle above the Play button, and the masthead steps aside (${plain.mark})`);
+  ok(plain.daily && plain.tiles === 'Online Friendly,World Cup Pool,Leaderboard,How to Play' && plain.wide, `the scoreboard carries the Daily and the four doors (${plain.tiles})`);
   ok(plain.mast === 'World Cup Game' && /World Cup/.test(plain.title), `without ?club=1 the game is named as it is today (${plain.mast})`);
   {
     const two = await open('/soccer/?club=1', { width: 390, height: 844 });
     const front = await two.page.evaluate(() => {
-      const r = id => document.getElementById(id).getBoundingClientRect(), c = r('btn-club'), w = r('btn-start'), box = r('home-sides');
+      const r = id => document.getElementById(id).getBoundingClientRect(), c = r('btn-club'), w = r('btn-start'), box = r('home-sides'), m = document.querySelector('.ko-mark').getBoundingClientRect();
+      const half = s => document.querySelector(s).getBoundingClientRect();
       return { both: c.width > 60 && w.width > 60 && !document.getElementById('btn-club').disabled && !document.getElementById('btn-start').disabled,
-        row: Math.abs(c.bottom - w.bottom) < 4 && c.right <= w.left, wider: document.querySelector('.side-club').getBoundingClientRect().width > document.querySelector('.side-wc').getBoundingClientRect().width,
-        fits: box.left >= 0 && box.right <= innerWidth, clipped: [...document.querySelectorAll('#home-sides *')].filter(n => n.scrollWidth > n.clientWidth + 1).length,
-        labels: [...document.querySelectorAll('#home-sides .btn-label')].map(n => n.textContent).join(), names: [...document.querySelectorAll('#home-sides .side-name')].map(n => n.textContent).join(),
-        mast: document.querySelector('.masthead .edition').textContent };
+        stacked: c.bottom < m.top + 4 && w.top > m.bottom - 4 && half('.side-club').bottom <= half('.side-wc').top + 1, even: Math.abs(half('.side-club').height - half('.side-wc').height) < 2,
+        onLine: Math.abs((m.top + m.bottom) / 2 - half('.side-club').bottom) < 3,
+        fits: box.left >= 0 && box.right <= innerWidth, clipped: [...document.querySelectorAll('#home-sides *')].filter(n => n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 1).length,
+        labels: [...document.querySelectorAll('#home-sides .btn-label')].map(n => n.textContent).join(), names: [...document.querySelectorAll('#home-sides .side-name')].map(n => n.textContent.replace(/\s+/g, ' ')).join(),
+        mast: document.querySelector('.masthead .edition').textContent, sub: document.getElementById('ko-mark-sub').textContent };
     });
-    ok(front.both && front.row && front.wider && front.fits && front.clipped === 0 && front.labels === 'PLAY,PLAY' && front.names === 'Club Season,World Cup Side',
-      `with ?club=1 the front screen shows both sides side by side on a phone, club wider, each with its own Play (${front.names})`);
-    ok(front.mast === 'Club & Country', `with ?club=1 the masthead names both sides (${front.mast})`);
+    ok(front.both && front.stacked && front.even && front.onLine && front.fits && front.clipped === 0 && front.labels === 'Play Club Season,Play World Cup' && front.names === 'Club Season,World Cup',
+      `with ?club=1 a phone shows both halves, club on top, the wordmark on the halfway line, each with its own Play (${front.names})`);
+    ok(front.mast === 'Club & Country' && front.sub === 'Club · Country', `with ?club=1 the game names both sides (${front.mast})`);
+    {
+      const desk = await open('/soccer/?club=1', { width: 1440, height: 900 });
+      const d = await desk.page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), c = r('.side-club'), w = r('.side-wc'), m = r('.ko-mark'), bc = r('#btn-club'), bw = r('#btn-start');
+        return { row: Math.abs(c.top - w.top) < 2 && c.right <= w.left + 1, mid: Math.abs((m.left + m.right) / 2 - innerWidth / 2) < 3, clear: bc.right < m.left && bw.left > m.right && r('.side-club .side-name').right < m.left + 8 && r('.side-wc .side-name').left > m.right - 8,
+          fold: bc.bottom <= innerHeight && bw.bottom <= innerHeight, wide: document.documentElement.scrollWidth <= innerWidth }; });
+      ok(d.row && d.mid && d.clear && d.fold && d.wide, 'on a desktop the two halves sit left and right of the centre circle, both Plays on the first view');
+      ok(desk.errors.length === 0, 'desktop front screen: no page errors' + (desk.errors.length ? ': ' + desk.errors[0] : ''));
+      await desk.ctx.close();
+    }
     await two.page.click('#btn-start');
     ok(await two.page.evaluate(() => !sideClub && !document.getElementById('screen-start').classList.contains('active')), 'the World Cup side\'s Play starts a World Cup draft');
     await two.ctx.close();
