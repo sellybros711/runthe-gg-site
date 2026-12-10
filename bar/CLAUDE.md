@@ -99,8 +99,14 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   works their seats, have been to them (`p.taken`). A regular having the same again orders the usual.
 - **You bus the seats** (the owner, 2026-12-03: "you have to clean up after the customers and bust the tables
   until you hire more staff"). A guest who had something leaves empties (`S.mess`); nobody sits there until they
-  are cleared to the glass washer. A Barback clears everything; training (`train`) makes a hire quicker, and a trained
-  server or bartender also clears the seats they work.
+  are cleared to the glass washer. A Barback clears everything, and a server or bartender clears the seats they work.
+- **A hire runs their part of the bar with no help** (the owner, 2026-12-10: "the staff need to be truly helpful and
+  automatically help you run the bar and how good they are at certain tasks will determine how fast they get things
+  done"). In the seats they work a hire takes the orders, pours a round from the orders that still have a clean glass
+  (never stalls on a glass that is out), carries plates from the pass (`planFood`), clears the seats, brings back the
+  empties and runs the washer. Speed is how fast they walk (`speedOf`), skill is how fast they pour and think
+  (`pourOf`), charm is their tips. Training (`train`) makes them quicker at all of it. The cook fires an order the
+  moment it is taken, with nothing on the pass or not. The goal line never sends you into a hire's seats.
 - **The home comes first** (the owner, 2026-12-03: "a home page for this game before the game"). The page opens
   on the home: you in the bar, the counters, the pub's name on a sign, Play (Continue once a pub has a night
   behind it), and round buttons for Look, Pubs, Learn and the account, each opening a panel over the scene. It

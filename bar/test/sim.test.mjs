@@ -1243,3 +1243,21 @@ test('a new pub opens with four stools, and a pub saved with six keeps them', ()
   const all = newBar(CONFIG, 3); Object.assign(all.layout, { stool5: 1, stool6: 1, barExt: 1 });
   assert.deepEqual(buildMap(all.layout).stools, [11.6, 10.3, 9.0, 7.7, 6.4, 5.1, 3.8, 2.5], 'the eight stools changed order: an older replay would seat guests elsewhere');
 });
+
+test('a hire runs their part of the bar alone: nobody gives up at a covered seat, and a better hire sells more', () => {
+  const mk = (seed, st) => {
+    const bar = newBar(CONFIG, seed); bar.night = 6; bar.cash = 0;
+    bar.built = { tap3: 1, jukebox: 1, tv: 1, mixers: 1, kitchen: 1 }; bar.hires = { server: 1, bartender: 1, cook: 1 };
+    bar.crew = { server: { name: 'A', look: 1, st: { speed: st, skill: st, charm: st }, wage: 50 }, bartender: { name: 'B', look: 2, st: { speed: st, skill: st, charm: st }, wage: 70 } };
+    bar.layout.items.push({ uid: 60, id: 'table4', gx: 5, gy: 4, rot: 0 }, { uid: 61, id: 'table4', gx: 5, gy: 8, rot: 0 });
+    return bar;
+  };
+  let lo = 0, hi = 0;
+  for (const seed of [13, 14, 15]) {
+    const a = runNights({ nights: 1, bar: mk(seed, 2), check: true }).results[0], b = runNights({ nights: 1, bar: mk(seed, 9), check: true }).results[0];
+    assert.ok(b.gaveUp <= 2, 'guests gave up with a full staff of nines: ' + b.gaveUp);
+    assert.ok(b.food > 0, 'the staff never ran a plate');
+    lo += a.take; hi += b.take;
+  }
+  assert.ok(hi > lo, 'nines took ' + hi + ', twos took ' + lo);
+});
