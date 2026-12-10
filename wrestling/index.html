@@ -9684,14 +9684,15 @@ function commandPick(){
   const sig=(!ready && (MS.spec||0)>=50) ? sigMove() : null;
   const fams=['strike','grapple','risk','taunt','fin'];
   const el=$('fPad');
+  const canTag = !!(MS.o.tag && myTeam() && !MS.tagOut && MS.me.hp<75);
   const rows=fams.map(f=>{
     const isSig = f==='fin' && !!sig;
     const mv = f==='fin'?(fin||sig) : f==='taunt'?null : opts[f];
     const off = f==='fin' ? !(ready||sig) : (f!=='taunt' && !mv);
-    const name = f==='taunt' ? 'Play to the crowd' : f==='fin' ? (fin?(G.w.finisherName||fin.name):sig?sig.name:'Fill the meter') : (mv?mv.name:'Nothing here yet');
+    const name = (f==='taunt'&&canTag) ? 'Tag your partner in' : f==='taunt' ? 'Play to the crowd' : f==='fin' ? (fin?(G.w.finisherName||fin.name):sig?sig.name:'Fill the meter') : (mv?mv.name:'Nothing here yet');
     const cost=stamCost(isSig?'sig':f,mv);
-    const r = f==='taunt' ? 'Special · breather' : f==='fin' ? (ready?'Ready':sig?'Half the meter':'Special '+Math.round(MS.spec||0)+'%') : (mv?riskWord(counterChance(f,mv))+' · '+cost+' stam':'');
-    return `<button class="cmd" data-c="${f}" ${isSig?'data-mode="sig"':''} type="button" ${off?'disabled':''}><span class="c-h">${glyph(FAM_KEY[f])}${isSig?'Signature':FAM_NAME[f]}</span><span class="c-m">${name}</span><span class="c-r">${r}</span></button>`;
+    const r = (f==='taunt'&&canTag) ? 'Rest · once a match' : f==='taunt' ? 'Special · breather' : f==='fin' ? (ready?'Ready':sig?'Half the meter':'Special '+Math.round(MS.spec||0)+'%') : (mv?riskWord(counterChance(f,mv))+' · '+cost+' stam':'');
+    return `<button class="cmd" data-c="${f}" ${isSig?'data-mode="sig"':''} type="button" ${off?'disabled':''}><span class="c-h">${glyph(FAM_KEY[f])}${isSig?'Signature':(f==='taunt'&&canTag)?'Tag out':FAM_NAME[f]}</span><span class="c-m">${name}</span><span class="c-r">${r}</span></button>`;
   }).join('');
   const ph=phaseNow();
   const tgt=()=>`<button class="ghost tgt" type="button" data-t="-1" aria-label="Previous target">◀</button><span class="tgt-n">Working the <b>${LIMB_NAME[MS.me.target||'leg']||'leg'}</b></span><button class="ghost tgt" type="button" data-t="1" aria-label="Next target">▶</button>`;
@@ -9714,6 +9715,7 @@ function commandPick(){
       if(ST.r3d && R3D){ try{ R3D.setCamera('match'); }catch(_){} }
       if(!fam){ res(null); return; }
       if(fam==='fin' && !fin && sig){ res({fam:'sig', mv:sig}); return; }
+      if(fam==='taunt' && canTag){ res({fam:'tag', mv:null}); return; }
       res({fam, mv: fam==='fin'?fin : fam==='taunt'?null : opts[fam]}); };
     const can=f=>{ const b=el.querySelector(`.cmd[data-c="${f}"]`); return b && !b.disabled; };
     el.querySelectorAll('.cmd').forEach(b=>b.addEventListener('click',()=>{ if(!b.disabled) finish(b.dataset.c); }));
@@ -9731,6 +9733,26 @@ function commandPick(){
   });
 }
 
+/* the tag out: partner on the apron, the reach, the slap, a breather. The
+   sim takes it once in the shine; on the pad it is yours to call, once. */
+async function doTagOut(){
+  MS.tagOut=true;
+      const mate=myTeam().mate;
+      // the corner is a place: partner on the apron, the reach, the slap
+      busy(true);
+      { const side=FIG.me.home<0?-1:1;
+        extraShow(mate?extraLookFor(mate.id,mate.name):oppLook('mate','partner'), side, 'ropes', mate?mate.name:'Your partner');
+        fmv('extra',{x:Math.round(side*ST.W*0.44),sc:0.94},260); await sleep(280);
+        fmv('me',{pose:'stagger',x:Math.round(side*ST.W*0.30)},320); await sleep(330);
+        fxEl('slap',Math.round(side*ST.W*0.37),52,340); burst(Math.round(side*ST.W*0.36),'TAG'); sfx('pop');
+        fmv('extra',{pose:'ready',x:Math.round(side*ST.W*0.24),sc:1},300); fmv('me',{pose:'ropes',x:Math.round(side*ST.W*0.44),sc:0.94},300); await sleep(700);
+        fmv('extra',{pose:'runBack',x:Math.round(side*ST.W*0.62)},360); fmv('me',{pose:'ready',fwd:0,sc:1},360); await sleep(370); extraHide(); }
+      fLog(`<span class="say">You reach the corner and slap the tag. ${mate?mate.name:'Your partner'} takes over.</span>`);
+      MS.me.hp = clamp(MS.me.hp + 18); setBar('hpMe', MS.me.hp);
+      MS.mom = clamp(MS.mom + 8, -100, 100); setMom();
+      MS.quality += 2;
+      await sleep(320);
+}
 /* ---- THE COVER ----
    When the sim would cover after your move, you decide: hook the leg, or
    pull them up and keep building the match. A short clock; if it runs out
@@ -12048,7 +12070,9 @@ async function runFight(){
       if(MS.ended || MS.gen!==gen) return;
       if(!called) fLog(`<span class="hint">You hesitate, and instinct takes over.</span>`);
     }
-    if(myTurn && called && called.fam==='taunt'){
+    if(myTurn && called && called.fam==='tag'){
+      byMe=true; await doTagOut(); stamAdd(30); lastMove=null; lastCat='showman';
+    } else if(myTurn && called && called.fam==='taunt'){
       byMe=true;
       MS.taunts=(MS.taunts||0)+1;
       const fresh=MS.taunts<=2;
@@ -12322,23 +12346,8 @@ async function runFight(){
     // ---- tag out: mid-fight, the player can tag out for a rest ----
     // Not a full legal-man switch, just a real rest that recovers HP and swings
     // the crowd back. Once per match, only in a tag stipulation.
-    if(!MS.ended && !MS.tagOut && o.tag && myTeam() && ph.id==='shine' && MS.phaseBeat===1 && MS.me.hp<70){
-      MS.tagOut=true;
-      const mate=myTeam().mate;
-      // the corner is a place: partner on the apron, the reach, the slap
-      busy(true);
-      { const side=FIG.me.home<0?-1:1;
-        extraShow(mate?extraLookFor(mate.id,mate.name):oppLook('mate','partner'), side, 'ropes', mate?mate.name:'Your partner');
-        fmv('extra',{x:Math.round(side*ST.W*0.44),sc:0.94},260); await sleep(280);
-        fmv('me',{pose:'stagger',x:Math.round(side*ST.W*0.30)},320); await sleep(330);
-        fxEl('slap',Math.round(side*ST.W*0.37),52,340); burst(Math.round(side*ST.W*0.36),'TAG'); sfx('pop');
-        fmv('extra',{pose:'ready',x:Math.round(side*ST.W*0.24),sc:1},300); fmv('me',{pose:'ropes',x:Math.round(side*ST.W*0.44),sc:0.94},300); await sleep(700);
-        fmv('extra',{pose:'runBack',x:Math.round(side*ST.W*0.62)},360); fmv('me',{pose:'ready',fwd:0,sc:1},360); await sleep(370); extraHide(); }
-      fLog(`<span class="say">You reach the corner and slap the tag. ${mate?mate.name:'Your partner'} takes over.</span>`);
-      MS.me.hp = clamp(MS.me.hp + 18); setBar('hpMe', MS.me.hp);
-      MS.mom = clamp(MS.mom + 8, -100, 100); setMom();
-      MS.quality += 2;
-      await sleep(320);
+    if(!MS.ended && !MS.tagOut && o.tag && myTeam() && !cmdOn() && ph.id==='shine' && MS.phaseBeat===1 && MS.me.hp<70){
+      await doTagOut();
     }
     // ---- a live rival can run in and ruin somebody's night ----
     // If you have a story with a wrestler who is NOT tonight's opponent, they
