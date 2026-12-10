@@ -1491,6 +1491,126 @@ section('the building, the menus and the match mode');
   await page.close();
 }
 
+section('the console match: your call, the read, the meter, the pause');
+{
+  /* Every other match in this suite runs under RTR_AUTO, which is the old sim
+     path. This one plays with the pad on, the way a person does: an in-page
+     bot presses the pad, reads every reversal on time, fires the finisher once
+     the meter arms it, and pauses once. */
+  const {page, errs} = await fresh(URL+'/wrestling/?ring2d');
+  await page.evaluate(()=>{ quickStart(); try{ endTour(); }catch(_){} closeModal(); });
+  await page.waitForTimeout(400);
+  const r = await page.evaluate(async ()=>{
+    const out={pads:0, fams:{}, revs:0, let:0, revHit:0, fin:0, paused:false, resumed:false, tape:false, done:false, glyphs:false, guide:false};
+    G.car.decSeen=true; G.prefs=Object.assign(G.prefs||{},{sound:false, autoMoves:false, untimed:false});
+    window.RTR_AUTO=null; window.RTR_REVALL=true; FIGHT_SPEED=20;
+    const opp=houseRoster(myPromoId())[0];
+    const o={oppId:opp.id,oppName:opp.name,oppOvr:ovr(G.w),stip:'singles',stipLabel:'Singles Match',mult:1,purse:500,stakes:'standard',card:'Main Event'};
+    G.car.booking={type:'match',o};
+    const seen=new WeakSet(); let n=0;
+    const bot=setInterval(()=>{
+      if(document.querySelector('#fTape.on')){ out.tape=true; PAD.fire('A'); }
+      const pad=document.querySelector('#fPad.on');
+      if(pad && !seen.has(pad.firstChild)){ seen.add(pad.firstChild); out.pads++;
+        if(!out.glyphs) out.glyphs=pad.querySelectorAll('.kg[data-k]').length>=4;
+        if(out.pads===2 && !out.paused){ pauseOpen(); out.paused=PAUSED && document.getElementById('fPause').classList.contains('on');
+          setTimeout(()=>{ PAD.fire('START'); out.resumed=!PAUSED; },300); return; }
+        // the meter has to be filling by now; a short match may end before it
+        // is full, so past the fourth call it is topped up to prove a full
+        // meter arms the button (filling it is asserted on its own)
+        // the meter fills on its own (asserted at the third call); half of it
+        // offers a signature, and if the match is short the meter is topped
+        // up so the signature and then the finisher both get offered
+        if(out.pads===3){ out.specGrew=(MS.spec||0)>0; if(!out.sig && (MS.spec||0)<50) MS.spec=55; }
+        else if(out.pads>=5 && out.sig && !out.fin && (MS.spec||0)<100){ MS.spec=99.9; }
+        const fin=pad.querySelector('.cmd[data-c=fin]:not([disabled]):not([data-mode])');
+        const sig=pad.querySelector('.cmd[data-c=fin][data-mode=sig]:not([disabled])');
+        const fams=['strike','grapple','risk','taunt'];
+        const f=fin?'fin':(sig && !out.sig)?'fin':fams[(n++)%fams.length];
+        if(f==='fin'){ if(fin) out.fin++; else out.sig=(out.sig||0)+1; }
+        out.fams[f]=(out.fams[f]||0)+1;
+        PAD.fire(FAM_KEY[f]); }
+      const rw=document.querySelector('.revwin');
+      // let the first one pass untouched, then read the rest, which must not stall
+      // the match (it did once: a prompt left alone threw and never resolved)
+      if(rw && !seen.has(rw)){ seen.add(rw); out.revs++; const ap=/IT!/.test(rw.textContent)?620:820; setTimeout(()=>PAD.fire("RT"), ap); }
+      const d=document.querySelector('#fDec.on .decopt'); if(d) d.click();
+      const tw=document.querySelector('.tapwin .tw-b'); if(tw) tw.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+      const mb=document.querySelector('#modalBack.open #modalBtns button'); if(mb) mb.click();
+      const mo=document.getElementById('momentBack'); if(mo&&mo.classList.contains('open')){ try{ nextMoment(); }catch(_){} }
+    },25);
+    startFight(o);
+    const t0=Date.now();
+    while(Date.now()-t0<90000){ await new Promise(r=>setTimeout(r,200)); if(LAST_RESULT&&LAST_RESULT.o===o) break; }
+    clearInterval(bot); window.RTR_REVALL=false;
+    out.done=!!(LAST_RESULT&&LAST_RESULT.o===o);
+    out.revHit=(MS.trace||[]).filter(t=>t==='reversal').length;
+    out.padGone=!document.querySelector('#fPad.on');
+    // the crowd lights are the match's own quality, at the log's thresholds
+    { MS.quality=72; paintCrowd(); const lit=document.querySelectorAll('#fCrowd i.on').length;
+      MS.quality=20; paintCrowd(); const off=document.querySelectorAll('#fCrowd i.on').length;
+      out.crowd=[lit,off]; }
+    // the read on its own, both ways: left alone it resolves to nothing (it
+    // once threw and froze the match), and pressed as the rings meet it lands
+    { const t0=performance.now(); out.letR=await reversalPrompt(false,'a test elbow'); out.letMs=Math.round(performance.now()-t0);
+      setTimeout(()=>PAD.fire('RT'), 820); out.hitR=await reversalPrompt(false,'a test elbow');
+      out.let=out.letR==='none'?1:0; }
+    out.stackAfter=PAD.stack.filter(h=>h.inMatch).length;
+    // skip in the middle of your call: nothing of the match may keep the keys
+    const o2=Object.assign({},o); G.car.booking={type:'match',o:o2};
+    startFight(o2);
+    const t1=Date.now();
+    while(Date.now()-t1<30000 && !document.querySelector('#fPad.on')){ await new Promise(r=>setTimeout(r,100)); if(document.querySelector('#fTape.on')) PAD.fire('A'); }
+    out.skipPadSeen=!!document.querySelector('#fPad.on');
+    skipFight(); await new Promise(r=>setTimeout(r,400));
+    out.skipStack=PAD.stack.filter(h=>h.inMatch).length; out.skipPad=!!document.querySelector('#fPad.on');
+    // the guide is behind a button, and reading it holds the match
+    out.guideFn=typeof matchGuide==='function' && /How to play/.test(document.getElementById('s-fight').innerHTML);
+    return out;
+  });
+  r.done ? ok(`a match played from the pad reaches a result (${r.pads} calls, ${JSON.stringify(r.fams)})`) : bad('a pad-played match never reached a result');
+  (r.pads>=3) ? ok('your beat waits on the pad') : bad(`the pad came up ${r.pads} times`);
+  r.glyphs ? ok('the pad wears a key for every button') : bad('the pad buttons carry no key glyphs');
+  r.tape ? ok('the tale of the tape comes up before the bell') : bad('no tale of the tape before the bell');
+  (r.revs>=1) ? ok(`their moves can be read: ${r.revs} reads offered, ${r.revHit} landed`) : bad('no read was offered in a whole match');
+  (r.letR==='none' && r.letMs<2000) ? ok(`a read left alone resolves on its own (${r.letMs}ms) and costs nothing`) : bad(`a read left alone answered ${r.letR} after ${r.letMs}ms`);
+  (r.hitR==='hit') ? ok('a press as the rings meet lands the reversal') : bad(`pressed on time, the read answered ${r.hitR}`);
+  r.specGrew ? ok('the special meter fills as you work') : bad('the special meter did not fill over two calls');
+  (r.fin>=1) ? ok('a full meter arms the finisher, and it fires') : bad('the finisher was never armed');
+  (r.sig>=1) ? ok('half a meter arms a signature') : bad('a signature was never offered');
+  (r.paused && r.resumed) ? ok('pause holds the match and Start resumes it') : bad(`pause ${r.paused} resume ${r.resumed}`);
+  (r.crowd && r.crowd[0]===3 && r.crowd[1]===0) ? ok('the crowd gauge lights off the match quality') : bad(`crowd gauge lit ${r.crowd}`);
+  r.padGone ? ok('the pad is put away when the match ends') : bad('the pad is still up after the result');
+  (r.stackAfter===0) ? ok('no prompt of the match keeps the keys after it') : bad(`${r.stackAfter} match handlers left on the input stack`);
+  (r.skipPadSeen && r.skipStack===0 && !r.skipPad) ? ok('Skip in the middle of your call puts the pad and its keys away') : bad(`skip mid call: pad seen ${r.skipPadSeen}, handlers left ${r.skipStack}, pad up ${r.skipPad}`);
+  r.guideFn ? ok('how to play is a button, not a popup') : bad('no how to play button on the match screen');
+  if(errs.length) bad('console match page errors: '+errs.slice(0,2).join(' | '));
+  await page.close();
+}
+
+section('a controller alone plays the career');
+{
+  /* A brand new player who only ever presses A on a controller. The pad once
+     drove the screen hidden under a backstage scene, and pressing A did
+     nothing a player could see: the first scene of the first week was the end
+     of the game for them. A must get through the scene, the match, the result
+     and into the next week, twice. */
+  const {page, errs} = await fresh(URL+'/wrestling/?ring2d');
+  let last='', fights=0, same=0, stuck='', i=0;
+  for(; i<1500; i++){
+    const st = await page.evaluate(()=>{ setInputMode('pad'); if(G && G.screen==='fight') FIGHT_SPEED=8; padPress('A');
+      const sc=padScope(); return (G?G.screen:'none')+(sc.id && !sc.classList.contains('screen')?'+'+sc.id:'')+(G&&G.car?' w'+G.car.week:''); });
+    if(st!==last){ if(/^fight/.test(st) && !/^fight/.test(last)) fights++; last=st; same=0; } else same++;
+    if(same>150){ stuck=st; break; }
+    if(fights>=2 && /^career/.test(st)) break;
+    await page.waitForTimeout(120);
+  }
+  (fights>=2 && /^career/.test(last)) ? ok(`pressing only A plays two weeks, scenes and matches included (${i} presses)`)
+    : bad(`pressing only A stalled at ${stuck||last} after ${fights} matches`);
+  if(errs.length) bad('controller career page errors: '+errs.slice(0,2).join(' | '));
+  await page.close();
+}
+
 /* ---------- 5. careers play out ---------- */
 const KINDS_SEEN={};
 if(!QUICK){
