@@ -726,6 +726,15 @@
   .ko-pitch:not(.two) .ko-play{align-self:center;width:100%;max-width:420px;margin-right:0;}
   .ko-pitch:not(.two) .ko-mark{top:28px;margin-top:0;}
   .ko-pitch:not(.two) .ko-mid{top:92px;}
+  /* a saved season: one bar above the pitch */
+  .ko-resume{display:flex;align-items:stretch;background:#FFC82E;color:#0A0F1C;}
+  .ko-resume[hidden]{display:none;}
+  .ko-resume-go{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;padding:12px 16px;background:none;border:0;color:inherit;font-family:inherit;text-align:left;cursor:pointer;}
+  .ko-resume-go .ko-led{color:#5a4300;flex:1 0 100%;}
+  .ko-resume-go b{font-family:'Barlow Condensed','Anton',Impact,sans-serif;font-style:italic;font-weight:900;font-size:26px;line-height:.95;text-transform:uppercase;}
+  .ko-resume-go b::after{content:" \25B8";}
+  .ko-resume-go small{font-weight:700;font-size:13px;}
+  .ko-resume-x{flex:0 0 52px;background:none;border:0;border-left:2px solid rgba(10,15,28,.2);color:inherit;font-size:24px;line-height:1;cursor:pointer;}
   /* the scoreboard */
   .ko-daily,.ko-tiles,.ko-board-link{position:relative;background:#05080F;}
   .ko-daily,.ko-tile,.ko-board-link{font-family:inherit;color:#F6F3EA;border:0;border-radius:0;margin:0;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent;}
@@ -780,7 +789,7 @@
     .ko-pitch:not(.two) .ko-mark small{font-size:9px;letter-spacing:1.5px;margin-top:9px;}
     .ko-pitch:not(.two) .ko-mid{top:130px;}
     .hero.ko{display:grid;grid-template-columns:minmax(0,2.6fr) minmax(0,4fr);}
-    .ko-pitch,.ko-board-link{grid-column:1 / -1;}
+    .ko-pitch,.ko-board-link,.ko-resume{grid-column:1 / -1;}
     .ko-daily{gap:18px;padding:18px 26px;border-top-width:4px;}
     .ko-daily .btn-label{font-size:clamp(26px,2.5vw,36px);} .ko-daily .btn-sub{font-size:14px;} .ko-daily .ko-led{font-size:12px;letter-spacing:2px;}
     .ko-go{font-size:22px;padding:11px 18px;}
@@ -3400,6 +3409,11 @@ window.GA_ID='G-L29P5MRWKE';
          The club half is still a PREVIEW: homeTwoSides() adds .two after /soccer/?club=1. Without
          it the whole pitch is the World Cup side, with the centre circle at the top. -->
     <div class="hero ko">
+      <!-- a saved Club Season waits: carry on, or let it go (seasonResumeOffer) -->
+      <div class="ko-resume" id="ko-resume" hidden>
+        <button type="button" id="ko-resume-go" class="ko-resume-go"><span class="ko-led">Your season is saved</span><b>Carry on</b><small id="ko-resume-sub"></small></button>
+        <button type="button" id="ko-resume-x" class="ko-resume-x" aria-label="Drop the saved season">×</button>
+      </div>
       <div class="sides ko-pitch" id="home-sides">
         <div class="side side-club">
           <span class="side-tag">New · In season</span>
@@ -4627,6 +4641,8 @@ function clubOpponentPool(){
   return RTPClub.opponents(d.units, d.wcScale).map(o=>Object.assign({}, o, getOpponentPositionalRatings(o.squad, o.teamOverall)));
 }
 function startClubSetup(){ sideClub=true; loadClubPool(); goToDraftSetup(); }
+// A new draft on either side drops a saved season (the bar on the front screen was the offer to keep it).
+function seasonDropForNewDraft(){ try{ localStorage.removeItem(SEASON_KEY); }catch(e){} const b=$('ko-resume'); if(b) b.hidden=true; }
 
 // What a drafted man is tagged with. On the World Cup side, his World Cup year. On the club side,
 // the club and decade he was drafted from ("Barcelona '10s"; three letters where there is no room).
@@ -4659,8 +4675,50 @@ function homeTwoSides(){
 //   the top four  ->  The Club Cup, a semi-final and a final
 // One screen (screen-season) drawn from SEASONRUN.stage. Nothing is sent to the
 // server: the season's board is the next step.
-// A season lives in the page: closing or reloading the tab ends it. The browser asks first.
-window.addEventListener('beforeunload',e=>{ if(SEASONRUN && SEASONRUN.stage!=='done'){ e.preventDefault(); e.returnValue=''; } });
+// ---- a season survives a reload ----
+// A Full Team season takes several minutes, and a reload, a closed tab or a sign-in redirect used
+// to end it (a playtest, 2026-12-10). The season and its squad are plain data, so every screen of
+// a season is saved on this device, and the front screen offers to carry on. One season is kept,
+// for a day. It is dropped when the season ends or a new draft starts. The cup's draw is saved
+// before the cup is played, so a reload cannot draw it again; nor can it spin a window again.
+const SEASON_KEY='rtp_season', SEASON_KEEP_MS=24*60*60*1000;
+function seasonSave(){
+  try{
+    const R=SEASONRUN;
+    if(!R || R.stage==='done'){ localStorage.removeItem(SEASON_KEY); return; }
+    if(R.stage==='spinning') return;                      // mid-spin: the screen before it stays saved
+    const keep={ ...R, stage:R.stage==='cup'?'final':R.stage, board:undefined, pick:null, showAll:false };
+    localStorage.setItem(SEASON_KEY, JSON.stringify({ v:1, ts:Date.now(), R:keep, gs, draftType, gameMode }));
+  }catch(e){ try{ localStorage.removeItem(SEASON_KEY); }catch(_){} }
+}
+function seasonSaved(){
+  try{
+    const s=JSON.parse(localStorage.getItem(SEASON_KEY)||'null');
+    if(!s || s.v!==1 || !s.R || !s.R.season || !s.gs || !s.gs.club || !s.gs.result || Date.now()-(s.ts||0)>SEASON_KEEP_MS) return null;
+    return s;
+  }catch(e){ return null; }
+}
+function seasonForget(){ try{ localStorage.removeItem(SEASON_KEY); }catch(e){} seasonResumeOffer(); }
+// The front screen's "carry on" bar: shown only while a saved season waits.
+function seasonResumeOffer(){
+  const bar=$('ko-resume'); if(!bar) return;
+  const s=seasonSaved();
+  if(!s){ bar.hidden=true; return; }
+  const md=s.R.season.md, n=RTPClub.SEASON.matches;
+  $('ko-resume-sub').textContent = md>=n ? `The league is done. ${RTPClub.CUP} is next.` : `Matchday ${md+1} of ${n}`;
+  bar.hidden=false;
+}
+async function seasonResume(){
+  const s=seasonSaved(); if(!s){ seasonResumeOffer(); return; }
+  sideClub=true;
+  try{ await loadClubPool(); clubData(); }catch(e){}
+  gs=s.gs; draftType=s.draftType||gs.draftType||'full'; gameMode=s.gameMode||'easy';
+  SEASONRUN=s.R;
+  ga('club_season_resumed',{matchday:SEASONRUN.season.md});
+  showScreen('season');
+  renderSeason();
+  window.scrollTo({top:0});
+}
 let SEASONRUN=null;   // { season, block, stage, last, unit, pick, cup, signed }
 function seasonOvr(){ return (gs && gs.result && gs.result.teamOverall) || 0; }
 // The official squad rating for a set of picks (the average, the 99s, captains and awards).
@@ -4669,6 +4727,7 @@ function clubRatingOf(picks){
   return Math.round(r.teamOverall * getLeadershipBonus(r.scoredPicks||picks).multiplier * 10)/10;
 }
 function runSeasonScreen(){
+  seasonDropForNewDraft();
   SEASONRUN={ season:RTPClub.seasonStart(clubOpponentPool(), Math.random), block:0, stage:'block', last:null, unit:null, pick:null, cup:null, signed:0 };
   SEASONRUN.season.teams[0].ovr=seasonOvr();
   ga('club_season_started',{team_overall:seasonOvr(),draft_type:draftType,game_mode:gameMode});
@@ -4732,9 +4791,10 @@ function seasonCloseWindow(){ const R=SEASONRUN; R.unit=null; R.pick=null; R.sho
 // last whistle, exactly once, by seasonFinish().
 function seasonPlayCup(){
   const R=SEASONRUN; if(!R || R.stage!=='final') return;
-  R.cup=RTPClub.seasonCup(R.season, seasonOvr(), Math.random);
+  if(!R.cup) R.cup=RTPClub.seasonCup(R.season, seasonOvr(), Math.random);   // a resumed season already holds its draw
   if(!R.cup.qualified){ seasonFinish(); return; }
   R.stage='cup';
+  seasonSave();
   seasonCupLive(R).catch(e=>{ console.error('club cup', e); }).then(()=>{ if(SEASONRUN===R && R.stage==='cup') seasonFinish(); });
 }
 // A decided cup tie as a match the screen can play: the goals get minutes and scorers, a
@@ -4813,6 +4873,7 @@ function seasonFinish(){
   showScreen('season');
   if(me.pos===1 || R.cup.result==='winner'){ try{ launchConfetti(); }catch(e){} }
   renderSeason();
+  seasonSave();   // done: the saved season is dropped
   window.scrollTo({top:0});
   seasonPost(R, me);   // onto the season board, then its rank (the screen is already up)
 }
@@ -5053,6 +5114,7 @@ function renderSeason(){
         <button type="button" class="cs-btn ghost" id="cs-keep">Keep my XI</button>
       </div>`;
     c.innerHTML=body;
+    if(!R.pick && !R.showAll) seasonSave();   // the window as it opened: the same club and decade after a reload
     c.querySelectorAll('.cs-pl').forEach(b=>b.addEventListener('click',()=>{ R.pick=opts[+b.dataset.k]; renderSeason(); }));
     { const m=$('cs-more'); if(m) m.addEventListener('click',()=>{ R.showAll=true; renderSeason(); }); }
     $('cs-sign').addEventListener('click', seasonSign);
@@ -5083,6 +5145,7 @@ function renderSeason(){
       <button type="button" class="cs-btn ghost" id="cs-home">Home</button>`;
   }
   c.innerHTML=body;
+  seasonSave();
   const on=(id,fn)=>{ const b=$(id); if(b) b.addEventListener('click',fn); };
   // the results get a beat before the next button takes a tap (a double tap used to skip them)
   if(R.stage==='results'){ const b=$('cs-window'); if(b){ b.disabled=true; setTimeout(()=>{ if(SEASONRUN===R && R.stage==='results'){ const x=$('cs-window'); if(x) x.disabled=false; } },700); } }
@@ -5271,6 +5334,7 @@ window.addEventListener('load',()=>{ try{
   if(a) stickyAd(a.id.replace(/^screen-/,''));
 }catch(e){} });
 function showScreen(name){
+  if(name==='start'){ try{ seasonResumeOffer(); }catch(e){} }   // a saved season waits on the front screen
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   $('screen-'+name).classList.add('active');
   menuAd(name);
@@ -5404,6 +5468,8 @@ async function boot(){
   // Online modes need the same loaded player dataset as everything else.
   const bh2h = $('home-btn-h2h'); if(bh2h) bh2h.disabled = false;
   const bwc  = $('home-btn-wc');  if(bwc)  bwc.disabled  = false;
+  seasonResumeOffer();             // a saved Club Season waits on this device
+  { const g=$('ko-resume-go'), x=$('ko-resume-x'); if(g) g.addEventListener('click', seasonResume); if(x) x.addEventListener('click', seasonForget); }
   updateDailyButton();             // show today's theme + status
   refreshDailyStatus();            // (async) pull played/streak if signed in
   // If a fresh OAuth login already opened the profile before player data loaded,
