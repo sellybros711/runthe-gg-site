@@ -819,7 +819,7 @@
   @media (min-width:900px){ html body .tiles{grid-template-columns:repeat(8, minmax(0,1fr)); gap:16px;} }
   .tiles .tsec{text-align:center; margin:8px 0 -2px;}
   .tiles .tsec b{font-family:var(--px); font-size:10px; line-height:1.6; letter-spacing:0; color:#FFE14D; text-shadow:0 0 8px rgba(255,225,77,.7);}
-  .tiles .tsec span{font-size:13px;}
+  .tiles .tsec span{font-size:16px;}   /* body text: 16px (check-arcade-phase4) */
 
   .tiles .tile{--onC:#12081F; grid-column:span 2; border-radius:14px 14px 8px 8px; background:#1A1033; border:2px solid var(--c);
     box-shadow:0 0 18px color-mix(in srgb, var(--c) 75%, transparent), inset 0 0 12px color-mix(in srgb, var(--c) 22%, transparent);}
@@ -902,6 +902,37 @@
   .fl-hi-l li{display:flex; justify-content:space-between; gap:10px; color:#7CFF6B;}
   .fl-hi-l li:nth-child(1){color:#3DF5FF;} .fl-hi-l li:nth-child(2){color:#FF3CAC;}
   .fl-hi-l li span:first-child{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+
+  /* THE REST OF THE ROOM: the ticket, the Vault door, the Arcade Card offer, the editions, the
+     invite. Each panel is a lit sign in its own neon, like the cabinets above it. Look only:
+     every button, link and line of copy is the same. The ticket's own styles are injected by
+     its script, so these rules carry "html body" to outrank them. */
+  html body .aticket, html body .vaultbtn, html body .cardpitch, html body .editions, html body .invite{
+    --n:#FFE14D; background:#120A26 !important;
+    background-image:repeating-linear-gradient(to bottom, rgba(255,255,255,.025) 0 1px, transparent 1px 3px) !important;
+    border:2px solid var(--n) !important; border-radius:14px !important;
+    box-shadow:0 0 16px color-mix(in srgb, var(--n) 55%, transparent), inset 0 0 12px color-mix(in srgb, var(--n) 16%, transparent) !important;}
+  html body .vaultbtn{--n:#3DF5FF;}
+  html body .cardpitch{--n:#FF3CAC;}
+  html body .editions{--n:#4D9CFF;}
+  html body .invite{--n:#7CFF6B;}
+  html body .aticket .tk-h, html body .cp-head, html body .ed-h, html body .iv-head, html body .vaultbtn .vb-t b{
+    color:#fff; text-shadow:0 0 8px color-mix(in srgb, var(--n) 85%, transparent), 0 0 20px color-mix(in srgb, var(--n) 45%, transparent);}
+  html body .cp-head b, html body .iv-head b{color:var(--n);}
+  html body .cp-kicker, html body .iv-kicker{font-family:var(--px); font-weight:400; font-size:9px; letter-spacing:0; color:var(--n);}
+  html body .aticket .tk-seam{border-top-color:color-mix(in srgb, var(--n) 45%, transparent);}
+  html body .aticket .tk-seam:before, html body .aticket .tk-seam:after{background:#0A0518; border-color:var(--n);}
+  html body .aticket .tk-n, html body .aticket .tk-share{font-family:var(--px); font-weight:400; font-size:8px; letter-spacing:0;}
+  html body .aticket .tk-share{border-color:var(--n); background:transparent; color:var(--n);}
+  html body .aticket .tk-g.on .tk-hole{box-shadow:0 0 12px var(--tc), 0 0 0 3px color-mix(in srgb, var(--tc) 25%, transparent);}
+  html body .vaultbtn .vb-ic{background:color-mix(in srgb, var(--n) 16%, transparent); color:var(--n);}
+  html body .vaultbtn .vb-end{color:var(--n);}
+  /* the two calls to action are start buttons in their panel's colour */
+  html body .cp-cta, html body .iv-cta{background:var(--n) !important; color:#12081F !important; border-radius:8px !important;
+    font-family:var(--px); font-weight:400; font-size:11px; letter-spacing:0; text-transform:uppercase; line-height:1.5;
+    box-shadow:0 4px 0 color-mix(in srgb, var(--n) 55%, #000) !important;}
+  html body .cp-perks li i{background:transparent; color:#7CFF6B; text-shadow:0 0 6px rgba(124,255,107,.8);}
+  html body .cp-save{background:#FFE14D; color:#12081F;}
 </style>
 <script>
 window.dataLayer=window.dataLayer||[];
