@@ -578,8 +578,8 @@
     border:1px solid rgba(244,232,219,.16);box-shadow:inset 0 -2px 0 var(--brandred),0 4px 10px rgba(0,0,0,.5);
     font-variant-numeric:tabular-nums;}
   .fphase{margin-top:4px;}
-  /* THE CROWD GAUGE. Four lights off the same match quality the crowd lines
-     in the log read (55, 70, 85), plus one for a room that has woken up. */
+  /* THE CROWD GAUGE. Four lights off the crowd heat the result screen
+     reports: Quiet, Warm, Hot, Molten. */
   .fcrowd{display:flex;align-items:center;justify-content:center;gap:3px;margin-top:5px;}
   .fcrowd-l{font-size:9px;letter-spacing:.18em;color:var(--text-faint);font-weight:800;margin-right:3px;}
   .fcrowd i{width:13px;height:7px;border-radius:2px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(244,232,219,.16);transition:background .3s,box-shadow .3s;}
@@ -3284,7 +3284,7 @@ function explainHud(kind){
       <p class="log">How many people know your name. Where you work caps it: the indies top out around 38, national TV around 85. Great matches and promos raise it. It sells merch, and it's what bigger companies look at.</p>${scale(BANDS.pop)}</div>`, [{label:'Got it',cls:'primary',fn:closeModal}]);
   }
 }
-function heatBand(v){
+function hotBand(v){
   if(v>=80) return {t:'Red-hot right now',      c:'var(--gold)'};
   if(v>=65) return {t:'Getting a reaction',     c:'var(--green)'};
   if(v>=45) return {t:'Warm',                   c:'var(--cream)'};
@@ -8179,7 +8179,7 @@ function renderCareer(){
   // and open behind a toggle for players who want them, but the default view
   // is one glance: where you stand, how hot you are.
   const traj = trajectoryScore(), heat = heatScore();
-  const tb = trajectoryBand(traj), hb = heatBand(heat);
+  const tb = trajectoryBand(traj), hb = hotBand(heat);
   const held = heldBelts();
   const notesRow = [
     (c.title||c.secondary||c.tagTitle) ? `<span class="pchip gold beltchip" style="animation:none;opacity:1;">${held.map(b=>beltSVG(beltArtFor(b.name),30)).join('')} ${held.length===1?held[0].name:held.length+' belts'} · ${reignChip()}</span>` : '',
@@ -9800,11 +9800,12 @@ async function doFireUp(){
   const ok=await tapWindow(760,'FIRE UP!',{taps:10});
   if(MS.ended) return;
   if(ok){
+    trace('fireup');
     fmv('me',{pose:'taunt',sc:1.08},220); await sleep(300); fmv('me',{pose:'celebrate',sc:1.1},240);
     try{ sfx('crowdRise'); }catch(_){} burst(atX('me'),'FIRED UP!'); hitStop(2); padRumble(220,0.8);
     MS.mom=clamp(MS.mom+40,-100,100); setMom();
     MS.me.hp=clamp(MS.me.hp+10); setBar('hpMe',MS.me.hp);
-    specAdd(30); stamAdd(25); MS.quality+=6; trace('fireup');
+    specAdd(30); stamAdd(25); MS.quality+=6;
     fLog(`<span class="hi">The crowd lifts you up off the mat. You're feeling it now.</span>`);
   } else {
     fmv('me',{pose:'stagger'},240);
@@ -10052,15 +10053,17 @@ function oppLook(id,name){
   return L;
 }
 
-/* the crowd gauge reads MS.quality: the thresholds are the ones the log's
-   crowd lines use, so the lights and the words never disagree */
-const CROWD_AT=[40,55,70,85], CROWD_WORD=['quiet','waking up','coming alive','on their feet','unglued'];
-function paintCrowd(){ const g=document.getElementById('fCrowd'); if(!g || !MS) return;
+/* the crowd gauge is the crowd heat the result screen reports (not the
+   rating: a quiet room can watch a four star match). Its four lights are
+   heatBand's four steps: Quiet, Warm, Hot, Molten. */
+const CROWD_AT=[26,44,62,80];
+function paintCrowd(){ const g=document.getElementById('fCrowd'); if(!g || !MS || !MS.o) return;
   if(g._gen!==MS.gen){ g._gen=MS.gen; g._n=null; }
-  const q=MS.quality||0, n=CROWD_AT.filter(t=>q>=t).length;
+  let q=0; try{ q=crowdHeatLive(MS.o, MS.nearFalls, MS.decWon, MS); }catch(_){ return; }
+  const n=CROWD_AT.filter(t=>q>=t).length;
   if(g._n===n) return; const up=g._n!=null && n>g._n; g._n=n;
   g.querySelectorAll('i').forEach((el,k)=>el.classList.toggle('on',k<n));
-  g.classList.toggle('hot',n>=4); g.setAttribute('aria-label','Crowd: '+CROWD_WORD[n]);
+  g.classList.toggle('hot',n>=4); g.setAttribute('aria-label','Crowd: '+heatBand(q));
   if(up){ g.classList.remove('pop'); void g.offsetWidth; g.classList.add('pop'); } }
 function fLog(html,cls){ try{ paintCrowd(); }catch(_){} const el=$('fLog'); const d=document.createElement('div'); if(cls)d.className=cls; d.innerHTML=html; el.appendChild(d); el.scrollTop=el.scrollHeight; }
 // A shared tap window. Shows a big prompt with a Tap button for `ms` and
@@ -14073,12 +14076,18 @@ function simMatch(o){
    A clean technical match can be four stars in front of a quiet room, and a
    brawl can bring the house down at two and a half. Read off what happened,
    never rolled, so the same night always reads the same. */
-function crowdHeatOf(o,res){
-  const ms=(typeof MS!=='undefined'&&MS&&MS.o===o)?MS:null;
-  let h=30+(res.nearFalls||0)*7+(ms?(ms.big||0)*4:0)+(res.decWon||0)*3;
+/* what the building has felt so far: the live crowd gauge reads this, and
+   the result adds the finish on top, so the lights and the result agree */
+function crowdHeatLive(o, nearFalls, decWon, ms){
+  let h=30+(nearFalls||0)*7+(ms?(ms.big||0)*4:0)+(decWon||0)*3;
   if(ms&&(ms.blood_me||ms.blood_opp)) h+=8;
   const st=story(); if(st&&st.charId===o.oppId) h+=10;
   if(o.stakes==='title'||o.stakes==='defense') h+=8;
+  return h;
+}
+function crowdHeatOf(o,res){
+  const ms=(typeof MS!=='undefined'&&MS&&MS.o===o)?MS:null;
+  let h=crowdHeatLive(o, res.nearFalls, res.decWon, ms);
   if(res.finish&&res.finish.fin) h+=6;
   if(!res.draw&&res.win&&G.w.align==='face') h+=4;
   if(!res.draw&&!res.win&&G.w.align==='heel') h+=3;
