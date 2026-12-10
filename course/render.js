@@ -1655,7 +1655,7 @@ export function createRenderer(canvas, map, cfg) {
     cSkin = new THREE.Color(C.skin), cWhite = new THREE.Color(0xffffff), cGrey = new THREE.Color(0xb9c2c9), cPad = new THREE.Color(0xf6eed8), cPadEdge = new THREE.Color(0xd8cba6), V = new THREE.Vector3();
   const BUILD_S = 1.35;   // how long a new piece takes to be built: scaffold up, drop in, land
   /* a tag that something tall would hide slides along the screen (right is +): the Clubhouse's sat half behind its flower bed */
-  const TAG_SLIDE = { 'place:clubhouse': -2.6 };
+  const TAG_SLIDE = {};
   const PAD_SIZE = 4.2, PAD_TAG = 3.7 /* a pad is a diamond on the screen: its tag sits past the near corner */, PAD_NEAR = 15, PAD_FAR = 24, LABEL_NEAR = 13, LABEL_FAR = 20;
   const ST = [];
 
