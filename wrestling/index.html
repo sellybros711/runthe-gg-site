@@ -12060,7 +12060,7 @@ async function runFight(){
       await callout('REVERSED!');
       fLog(`<span class="bad">${MS.opp.name} saw ${mv.name} coming and turned it around.</span>`);
       comboBreak();
-      await exchange(false, cm.name, dmg, -(9+rnd()*5), 'REVERSAL!', cm.cat);
+      await exchange(false, cm.name, dmg, -(9+rnd()*5), null, cm.cat);
       hurtLimb(MS.me, limbFor(cm.cat, MS.opp), dmg*0.9);
       specAdd(dmg*0.3); MS.quality+=3; trace('reversed');
       lastMove=cm.name; lastCat=cm.cat;
@@ -12120,7 +12120,7 @@ async function runFight(){
         hitStop(2); await callout(isFin?'FINISHER REVERSED!':'REVERSAL!'); sfx('pop');
         fLog(`<span class="hi">You read ${name} and turn it into ${cv.name}.</span>`);
         noteMove(cv.id);
-        await exchange(true, cv.name, cd, 10+(isFin?10:0), 'REVERSAL!', cv.cat);
+        await exchange(true, cv.name, cd, 10+(isFin?10:0), null, cv.cat);
         hurtLimb(MS.opp, limbFor(cv.cat, MS.me), cd*0.9);
         specAdd(isFin?40:25); comboHit();
         MS.quality+=isFin?9:4; MS.big+=isFin?1:0; trace('reversal');
