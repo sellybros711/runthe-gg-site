@@ -211,3 +211,24 @@ test('a forced look moves none of the play\'s dice', () => {
   /* nothing changes without it: the look and the run with no shell are as they were */
   assert.equal(JSON.stringify(E.look(sc, plays[0], 7)), JSON.stringify(E.look(sc, plays[0], 7, {})));
 });
+
+test('4th down covers tighter: the fourth patch plays on 4th down only', () => {
+  /* the owner, 2026-12-10: "yes, tighten 4th down coverage" */
+  const T0 = JSON.parse(JSON.stringify(C.TUNING)); T0.fourth = null;
+  const Tx = JSON.parse(JSON.stringify(C.TUNING)); Tx.fourth = { man: { cushion: 6 }, breakSpeed: 0.2 };
+  const T4 = JSON.parse(JSON.stringify(T0)); T4.man.cushion = 6; T4.breakSpeed = 0.2;
+  const play = PLAYBOOK['stick'];
+  let moved = 0;
+  for (let s = 1; s <= 20; s++) {
+    for (const down of [1, 2, 3]) {
+      const sc = Object.assign({}, C.SCENARIO, { down, distance: 7, ballOn: 40 });
+      assert.deepEqual(E.run(sc, play, s, { tuning: Tx }).frames, E.run(sc, play, s, { tuning: T0 }).frames, 'down ' + down + ' plays the tuning as it stands');
+    }
+    const sc4 = Object.assign({}, C.SCENARIO, { down: 4, distance: 7, ballOn: 40 });
+    const a = E.run(sc4, play, s, { tuning: Tx }), b = E.run(sc4, play, s, { tuning: T4 }), c = E.run(sc4, play, s, { tuning: T0 });
+    assert.deepEqual(a.frames, b.frames, '4th down plays the tuning with its fourth patch');
+    if (JSON.stringify(a.frames) !== JSON.stringify(c.frames)) moved++;
+  }
+  assert.ok(moved >= 3, 'the patch changes 4th down snaps: ' + moved);
+  assert.ok(C.TUNING.fourth && C.TUNING.fourth.man, 'the NFL has a 4th down patch');
+});

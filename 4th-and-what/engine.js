@@ -72,6 +72,10 @@
      yards over 12 up to far yards, farPerTen per ten past that, and deep times
      the square of the yards past deepFrom, over 100. The catch and the QB's
      value() both read it, so they never disagree. */
+  /* How much of the pressure penalty a throw carries: none before pressureFrom
+     of the pocket's time is gone, then up to all of it when the pocket goes.
+     Before 2026-12-10 every throw carried it from the snap. */
+  function pressed(C, u) { var f = C.pressureFrom || 0; return u <= f ? 0 : (u - f) / (1 - f); }
   function throwCost(C, d) {
     var far = C.far != null ? C.far : 1e9, deepBy = Math.max(0, d - C.deepFrom);
     return C.perTen * (Math.min(d, far) - 12) / 10 + (C.farPerTen || 0) * Math.max(0, d - far) / 10 + C.deep * deepBy * deepBy / 100;
@@ -240,11 +244,26 @@
     return Dal;
   }
 
+  /* The tuning a 4th down plays: the tuning with its fourth patch laid over it
+     (the owner, 2026-12-10: "yes, tighten 4th down coverage"). Kept per tuning
+     object, so a level or a test's own tuning gets its own. */
+  var FOURTH = [];
+  function fourthOf(T) {
+    for (var i = 0; i < FOURTH.length; i++) if (FOURTH[i][0] === T) return FOURTH[i][1];
+    var o = JSON.parse(JSON.stringify(T));
+    (function deep(x, y) { for (var k in y) { if (y[k] && typeof y[k] === 'object' && !Array.isArray(y[k])) { x[k] = x[k] || {}; deep(x[k], y[k]); } else x[k] = y[k]; } })(o, T.fourth);
+    o.fourth = null;
+    if (FOURTH.length > 8) FOURTH.shift();
+    FOURTH.push([T, o]);
+    return o;
+  }
   function setup(scenario, play, opt, rnd, seed) {
     /* the level (High School, College, the NFL) sets the tuning and the player types */
     var LV = CFG.level ? CFG.level(scenario.level) : null;
     var T = opt.tuning || (LV ? LV.tuning : CFG.TUNING), A = LV ? LV.archetypes : CFG.ARCHETYPES;
     var S = situation(scenario);
+    /* 4th down covers tighter (the owner, 2026-12-10): the tuning's fourth patch */
+    if (S.down === 4 && T.fourth) T = fourthOf(T);
     var distance = S.distance, Y0 = S.Y0, BX = scenario.ballX != null ? scenario.ballX : FIELD_W / 2;
     var marker = Math.min(100, Y0 + distance);
     var setDef = FM.BY_ID[play.formation] || FM.SETS[0];
@@ -746,7 +765,7 @@
       for (var it = 0; it < 2; it++) { var d1 = len(p.x - QB.x, p.y - QB.y); tf = d1 / QB.arch.arm + T.ball.loft * d1 * d1; p = along(e, tf); }
       var d2 = len(p.x - QB.x, p.y - QB.y);
       var z = T.catch.base + T.catch.perSep * (Math.min(sep, T.catch.sepCap) - 2) - throwCost(T.catch, d2)
-        - T.catch.pressure * (pressure || 0) - (sep < 1 ? T.catch.tight : 0) + (e.arch.hands || 0) + (QB.arch.accuracy || 0);
+        - T.catch.pressure * pressed(T.catch, pressure || 0) - (sep < 1 ? T.catch.tight : 0) + (e.arch.hands || 0) + (QB.arch.accuracy || 0);
       return chance(z) * (p.y >= marker ? 1 : Math.max(0, 1 - (marker - p.y) / T.read.yac));
     }
     /* the best of the options right now; the earlier look wins a near tie */
@@ -894,7 +913,7 @@
       if (ball.air && t >= ball.air.t1 && !caught) {
         var r = thrownTo, sep = contested(r, ball.air.from), I = ball.air;
         var z = T.catch.base + T.catch.perSep * (Math.min(sep, T.catch.sepCap) - 2) - throwCost(T.catch, I.dist)
-          - T.catch.pressure * I.pressure + T.catch.toward * I.toward - (sep < 1 ? T.catch.tight : 0)
+          - T.catch.pressure * pressed(T.catch, I.pressure) + T.catch.toward * I.toward - (sep < 1 ? T.catch.tight : 0)
           + (r.arch.hands || 0) + (QB.arch.accuracy || 0);
         var pc = chance(z), roll = rnd();
         I.sep = sep; I.p = pc;
