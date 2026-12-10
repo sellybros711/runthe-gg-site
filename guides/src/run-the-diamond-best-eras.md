@@ -4,6 +4,8 @@ title: The best eras to draft from in Run The Diamond
 description: Which decades give you the most under the $190M cap in Run The Diamond, and how to judge an era before you pick it.
 game: baseball
 play_url: /baseball/
+published: 2026-10-24
+updated: 2026-11-23
 ---
 
 Decades Draft lets you pick one decade and draft only from it. So which decade gives you the most for your money? The short answer: no decade is cheaper. What changes is what the wheel offers you. This guide shows how prices work, where each era is thin, and how to read an era card before you pick.

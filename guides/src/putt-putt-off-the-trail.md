@@ -4,6 +4,7 @@ title: "Off the trail: chests, puzzle gyms and secret holes"
 description: What's hidden on the trails in Putt Putt Tour, from chests and golden balls to puzzle gyms and secret holes, and what each one pays.
 game: golf
 play_url: /golf/
+published: 2026-10-24
 ---
 
 In Putt Putt Tour you don't just play holes. You walk a trail from one hole to the next, and the trail is full of things to find. Most players walk straight down the path. This guide is for the ones who wander off it.
