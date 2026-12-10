@@ -618,11 +618,6 @@
   .masthead{text-align:center;margin-bottom:14px;}
   .masthead .kicker{font-weight:900;letter-spacing:3px;font-size:11px;color:var(--red);text-transform:uppercase;}
   /* transparent logo (cream/teal wordmark) on a clean brand-navy panel */
-  .masthead .logo-badge{display:inline-block;background:#01122A;border-radius:18px;
-    padding:14px 28px;margin:6px 0 8px;line-height:0;box-shadow:0 6px 20px rgba(1,18,42,.35);}
-  .masthead .logo-badge img{display:block;height:clamp(58px,16vw,84px);width:auto;}
-  .masthead .logo{font-size:30px;line-height:.95;margin:2px 0 4px;}
-  .masthead .logo .pitch{color:var(--teal);}
   .masthead .edition{
     display:inline-block;background:linear-gradient(180deg,#FCEFA8,#F4B413);color:var(--ink);
     font-weight:900;font-size:11.5px;letter-spacing:3px;padding:5px 14px;border-radius:9px;text-transform:uppercase;
@@ -661,7 +656,6 @@
      A block that would still sit under the banner moves below the
      fold whole. Screens with room keep everything. The footer scrolls under it like any long page. */
   body.pitch-tight .acct-bar .fa-lock{display:none}
-  body.pitch-tight .masthead .logo-badge img{height:48px}
   /* ---------- flag icons (flat designed chips, no emoji) ---------- */
   .flag-ico{display:inline-block;width:1.55em;height:1.04em;border-radius:3px;
     background-size:cover;background-position:center;background-repeat:no-repeat;background-color:#e9e4d8;
@@ -1412,7 +1406,6 @@
   .sim-skip-btn:active{ transform:translate(1px,1px); }
   body.sim-mode .sim-wrap{ flex:1 1 auto; min-height:0; }
   body.sim-mode .masthead{ margin-bottom:6px; }
-  body.sim-mode .masthead .logo{ font-size:42px; }
   body.sim-mode .masthead .kicker{ font-size:12px; }
   body.sim-mode .masthead .edition{ font-size:13px; }
   .sim-round-header{
@@ -2960,27 +2953,10 @@
   html.dark .lineup-meta .lu-ov.green,
   html.dark .res-squad-row .r-ov.green{ color:#3ad17a; }
 
-  /* ---------- masthead logo (theme-swapped) + theme toggle ---------- */
-  /* Light mode shows the navy-text logo; dark mode shows the cream-text logo,
-     so the wordmark is always legible against the page. No backing panel. */
-  .masthead{margin-bottom:10px;}
-  .masthead .logo-badge{display:block;background:none;border-radius:0;padding:0;
-    margin:4px auto -2px;width:90%;max-width:500px;overflow:hidden;line-height:0;box-shadow:none;}
-  /* the PNG carries ~24% empty space on top and ~17% on the bottom; crop it with
-     negative margins (badge clips via overflow:hidden) so the wordmark sits tight */
-  .masthead .logo-badge img{display:block;width:100%;height:auto;margin:-9.7% 0 -6.8%;}
-  /* "World Cup Game" is now a slim subtitle, not a heavy gold sticker */
-  .masthead .edition{display:inline-block;background:none;border:none;box-shadow:none;
-    border-radius:0;padding:0;margin:0;color:var(--teal);
-    font-weight:900;font-size:12px;letter-spacing:5px;text-transform:uppercase;}
-  html.dark .masthead .edition{color:#3bbfa9;}
   /* tighter sign-in row under the masthead */
   .acct-bar{margin:6px 0 12px;}
   .acct-bar-btn{padding:7px 14px;font-size:11.5px;}
   .acct-bar .fa-lock{font-size:12px;}
-  .masthead .logo-badge .logo-dark{display:none;}
-  html.dark .masthead .logo-badge .logo-light{display:none;}
-  html.dark .masthead .logo-badge .logo-dark{display:block;}
   /* fixed top-right light/dark toggle */
   .theme-toggle{position:fixed;top:10px;right:10px;z-index:30;
     width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;
@@ -3209,6 +3185,32 @@
      sensitive screens: simulation, results/share, draft select, pitch reveal. */
   body.rtp-hide-ads .rtp-ad-mobile-bottom{ display:none !important; }
   @media (max-width:1199px){ body.rtp-hide-ads{ padding-bottom:0 !important; } }
+
+  /* ===== THE REBRAND, CARRIED THROUGH (2026-12-10) =====
+     The front screen's look on every other screen: the wordmark set in type (no logo image),
+     screen titles in the condensed italic, labels in the scoreboard face. Sizes are unchanged,
+     so nothing reflows except the masthead, which is now one slim row. */
+  :root{--ko-display:'Barlow Condensed','Anton',Impact,sans-serif;--ko-led:'Silkscreen',ui-monospace,monospace;--ko-gold:#D99A00;}
+  html.dark{--ko-gold:#FFC82E;}
+  .masthead{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 12px;margin:4px 0 10px;text-align:left;}
+  .masthead .ko-word{font-family:var(--ko-display);font-style:italic;font-weight:900;font-size:30px;line-height:.9;letter-spacing:0;
+    text-transform:uppercase;color:var(--ink);white-space:nowrap;}
+  .masthead .ko-word b{font-weight:800;color:var(--ko-gold);}
+  .masthead .edition{display:inline-block;background:none;border:none;box-shadow:none;border-radius:0;padding:0;margin:0;
+    font-family:var(--ko-led);font-weight:400;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--teal);}
+  html.dark .masthead .edition{color:#5CF2C4;}
+  body.sim-mode .masthead .edition{font-size:10px;}
+  /* the long account blurb belongs to the front screen; in a game it is one Sign In button */
+  .app:not(:has(#screen-start.active)) .acct-bar .fa-lock{display:none;}
+  /* screen titles */
+  .mode-title,.cs-head,.htp-title,.fr-title,.entry-title,.lb-title,.dit-name,.sel-title,.squad-head .t,.sim-round-header,
+  .landed-name,.online-card-title,.menu-title,.prof-name,.profile-h-name,.sheet h3,.info-card h3,.sim-summary h2,
+  .lineup-name,.rate-title,.a2hs-card h3,.res-result{font-family:var(--ko-display);font-style:italic;font-weight:900;letter-spacing:0;}
+  /* the big buttons speak in the same voice */
+  .btn.big,.btn.red{font-family:var(--ko-display);font-style:italic;font-weight:900;}
+  /* your side of the match scoreboard never cuts "YOU" short */
+  .sb-team:not(.sb-team-opp){flex:0 1 auto;}
+  .sb-team:not(.sb-team-opp) .sb-team-label{overflow:visible;text-overflow:clip;}
 </style>
 <!-- Google Consent Mode v2 defaults: deny ad storage until the certified CMP (loaded by the
      AdSense tag) records the user's choice, then updates these signals. Must run BEFORE the ad
@@ -3357,7 +3359,7 @@ window.GA_ID='G-L29P5MRWKE';
   </script>
 
   <div class="masthead">
-    <span class="logo-badge"><img class="logo-light" src="/assets/runthepitch-logo-full_navytext_filled-shield_transparent.png" alt="RunThePitch" width="1983" height="793" /><img class="logo-dark" src="/assets/runthepitch-logo-full_shield-navy_transparent.png" alt="RunThePitch" width="1983" height="793" /></span>
+    <span class="ko-word">Run <b>The</b> Pitch</span>
     <span class="edition">World Cup Game</span>
   </div>
 

@@ -275,6 +275,7 @@ async function open(url, viewport) {
       return route.fulfill({ status: r.status, contentType: 'application/json', body: await r.text() });
     }
     if (u.hostname === '127.0.0.1') return route.continue();
+    if (shots && /^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) return route.continue();   // screenshots carry the real faces
     if (!u.hostname.endsWith('supabase.co')) return route.fulfill({ status: 204, body: '' });
     if (rq.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
     supa.push(rq.method() + ' ' + u.pathname);
