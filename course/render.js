@@ -733,7 +733,7 @@ export function createRenderer(canvas, map, cfg) {
     below(map.teeRing, 3.3, (x, y) => add('Tee ' + ctx.route.first, x, y, 4, false, true));
     if (ctx.route.starts.length > 1) { const o = ctx.route.plan[ctx.route.starts[1]], at = o === 10 && map.teeRing10 ? map.teeRing10 : map.teeRing2; below(at, 3.3, (x, y) => add('Tee ' + o, x, y, 4, false, true)); }
     /* every pad says what it is, its next level and its price (the sim words it) */
-    for (const st of stationsOf(S, ctx, [], true)) if (st.pad && st.label) add(st.label.replace(/^Build /, '').replace(/ · .*$/, '').replace(/:.*$/, ''), st.x - UPX * PAD_TAG, st.y - UPY * PAD_TAG, 5, false, false, true);
+    for (const st of stationsOf(S, ctx, [], true)) if (st.pad && st.label) add(st.label.replace(/^Build /, '').replace(/ · .*$/, '').replace(/:.*$/, ''), st.x - UPX * PAD_TAG + RTX * (TAG_SLIDE[st.id] || 0), st.y - UPY * PAD_TAG + RTY * (TAG_SLIDE[st.id] || 0), 5, false, false, true);
     for (const h of S.holes || map.holes) {
       /* a hole with a place of its own has its pad's label; the rest show their price at the tee */
       if (S.open.includes(h.ord) || cfg.economy.places['hole_' + h.ord] || h.ord > 9) continue;
@@ -1654,6 +1654,8 @@ export function createRenderer(canvas, map, cfg) {
     cAccent = new THREE.Color(C.accent), cOk = new THREE.Color(C.ok), cWarn = new THREE.Color(C.warn), cBadc = new THREE.Color(C.bad),
     cSkin = new THREE.Color(C.skin), cWhite = new THREE.Color(0xffffff), cGrey = new THREE.Color(0xb9c2c9), cPad = new THREE.Color(0xf6eed8), cPadEdge = new THREE.Color(0xd8cba6), V = new THREE.Vector3();
   const BUILD_S = 1.35;   // how long a new piece takes to be built: scaffold up, drop in, land
+  /* a tag that something tall would hide slides along the screen (right is +): the Clubhouse's sat half behind its flower bed */
+  const TAG_SLIDE = { 'place:clubhouse': -2.6 };
   const PAD_SIZE = 4.2, PAD_TAG = 3.7 /* a pad is a diamond on the screen: its tag sits past the near corner */, PAD_NEAR = 15, PAD_FAR = 24, LABEL_NEAR = 13, LABEL_FAR = 20;
   const ST = [];
 
