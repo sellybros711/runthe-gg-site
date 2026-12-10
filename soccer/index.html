@@ -4892,6 +4892,101 @@ function seasonResultRow(m, label){
   return `<div class="cs-row"><span><span class="rs ${m.res}">${m.res}</span>${label} ${escapeHtml(m.opp.name)} ${escapeHtml(m.opp.era||'')}
       ${m.scorers?`<small>${escapeHtml(m.scorers)}</small>`:''}</span><span class="sc">${m.gf}-${m.ga}${m.pens?' (pens)':''}</span></div>`;
 }
+// How a finished season is named, on its last screen and on the picture a player shares.
+function seasonHeadline(R, me){
+  const cup=R.cup, champ=me.pos===1, won=cup.result==='winner';
+  const title = champ&&won ? 'The double' : (champ ? 'League champions' : (won ? `${RTPClub.CUP} winners` : `Finished ${ORDINALS[me.pos]}`));
+  const cupLine = !cup.qualified ? 'No cup this year.' : (won ? `And you won ${RTPClub.CUP}.` : (cup.result==='finalist' ? `Beaten in ${RTPClub.CUP} final.` : `Out in ${RTPClub.CUP} semi-final.`));
+  return { champ, won, title, cupLine };
+}
+// ---- a finished season as a picture (1080 x 1350) ----
+// The front screen's claret pitch: the wordmark, the headline, the nine results, four numbers
+// and the XI with the club and decade each man came from. Every number is read from the
+// season the player just finished, never typed here.
+async function buildSeasonShareCanvas(){
+  const R=SEASONRUN, S=R.season, me=RTPClub.seasonTable(S).find(r=>r.you), mine=S.mine;
+  const { champ, won, title } = seasonHeadline(R, me);
+  try{ await (document.fonts && document.fonts.ready);
+       await Promise.all(['italic 900 60px "Barlow Condensed"','italic 800 60px "Barlow Condensed"','400 20px Silkscreen'].map(f=>document.fonts.load(f))); }catch(e){}
+  const picks=groupFlexByPosition(orderPicksForDisplay(gs.result.scoredPicks, draftSlotOrder())).reverse();
+  const W=1080, H=1350, CX=W/2, chalk='#F6F3EA', night='#0A0F1C', gold='#FFC82E';
+  const DISP='"Barlow Condensed", Anton, Impact, sans-serif', LED='Silkscreen, monospace';
+  const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
+  const fit=(text, font, size, max)=>{ let z=size; do{ x.font=font.replace('%', z); if(x.measureText(text).width<=max) break; z-=2; }while(z>12); return z; };
+  // the pitch: mown stripes, the touchline, a centre circle behind the headline
+  for(let y=0,i=0;y<H;y+=90,i++){ x.fillStyle=i%2?'#7B1030':'#8E1538'; x.fillRect(0,y,W,90); }
+  x.strokeStyle='rgba(246,243,234,.5)'; x.lineWidth=4; x.strokeRect(26,26,W-52,H-52);
+  x.strokeStyle='rgba(246,243,234,.16)'; x.lineWidth=4; x.beginPath(); x.arc(CX,330,250,0,Math.PI*2); x.stroke();
+  // the wordmark and the side
+  x.textBaseline='alphabetic'; x.textAlign='left'; x.font='italic 900 62px '+DISP;
+  const seg=[['RUN ',chalk],['THE ',gold],['PITCH',chalk]];
+  let tot=0; for(const [t] of seg) tot+=x.measureText(t).width; let lx=CX-tot/2;
+  for(const [t,col] of seg){ x.fillStyle=col; x.fillText(t,lx,112); lx+=x.measureText(t).width; }
+  x.textAlign='center'; x.font='400 22px '+LED; const tag='CLUB SEASON', tw=x.measureText(tag).width+40;
+  x.fillStyle='#FF4D7E'; x.save(); x.transform(1,0,-0.14,1,0,0); x.fillRect(CX-tw/2+22,138,tw,40); x.restore();
+  x.fillStyle=night; x.fillText(tag,CX,166);
+  // the headline
+  const head=title.toUpperCase(), hz=fit(head,'italic 900 %px '+DISP,190,W-120);
+  x.font='italic 900 '+hz+'px '+DISP; x.fillStyle='#4C0A1E'; x.fillText(head,CX+7,360+7);
+  x.fillStyle=(champ||won)?gold:chalk; x.fillText(head,CX,360);
+  // the nine results
+  const cw=64, gap=14, rowW=mine.length*cw+(mine.length-1)*gap; let rx=CX-rowW/2;
+  const col={W:'#1F9E57',D:'#5d6784',L:'#E5402A'};
+  mine.forEach(m=>{ rrect(null,x,rx,408,cw,cw,12); x.fillStyle=col[m.res]||'#5d6784'; x.fill();
+    x.fillStyle='#fff'; x.font='italic 900 44px '+DISP; x.fillText(m.res,rx+cw/2-2,408+47); rx+=cw+gap; });
+  // four numbers on the scoreboard
+  const cupWord = !R.cup.qualified ? 'NO CUP' : (won ? 'WON' : (R.cup.result==='finalist' ? 'FINAL' : 'SEMI'));
+  const stats=[['LEAGUE',ORDINALS[me.pos].toUpperCase()],['POINTS',String(me.pts)],['SQUAD',seasonOvr().toFixed(1)],[RTPClub.CUP.toUpperCase(),cupWord]];
+  const bw=234, bh=128, bg=18, bx0=CX-(4*bw+3*bg)/2, by=506;
+  stats.forEach(([k,v],i)=>{ const bx=bx0+i*(bw+bg);
+    x.fillStyle=night; x.fillRect(bx,by,bw,bh); x.fillStyle=gold; x.fillRect(bx,by,bw,5);
+    x.fillStyle='#8D97B3'; x.font='400 18px '+LED; x.fillText(k,bx+bw/2,by+38);
+    const vz=fit(v,'italic 900 %px '+DISP,76,bw-28); x.font='italic 900 '+vz+'px '+DISP; x.fillStyle=chalk; x.fillText(v,bx+bw/2,by+108); });
+  // the XI
+  const top=664, bottom=H-150, rh=Math.min(64,Math.floor((bottom-top)/picks.length)), ph=rh-8;
+  const posCol={GK:'#F4B413',DEF:'#2A4B9B',MID:'#1F9E57',FWD:'#E5402A'};
+  picks.forEach((pk,i)=>{ const p=pk.player, y=top+i*rh, mid=y+ph/2;
+    x.fillStyle='rgba(10,15,28,.62)'; x.fillRect(60,y,W-120,ph);
+    x.fillStyle=posCol[p.position]||'#5d6784'; x.fillRect(60,y,92,ph);
+    x.textBaseline='middle'; x.textAlign='center'; x.fillStyle=p.position==='GK'?night:'#fff'; x.font='900 '+Math.round(ph*.42)+'px Archivo'; x.fillText(p.position,106,mid+1);
+    x.textAlign='right'; x.fillStyle=chalk; x.font='italic 900 '+Math.round(ph*.74)+'px '+DISP; x.fillText(String(p.overall),W-78,mid+2);
+    const ow=x.measureText('100').width+30;
+    x.fillStyle='#FF9DB6'; x.font='400 '+Math.max(14,Math.round(ph*.3))+'px '+LED; const tagT=String(pickTag(p,false)||'').toUpperCase(); let tg=tagT;
+    while(tg.length>4 && x.measureText(tg).width>300) tg=tg.slice(0,-2);
+    x.fillText(tg,W-78-ow,mid+1); const tgw=x.measureText(tg).width;
+    x.textAlign='left'; x.fillStyle=chalk; const nz=fit(p.name,'800 %px Archivo',Math.round(ph*.5),W-120-92-24-ow-tgw-40);
+    x.font='800 '+nz+'px Archivo'; x.fillText(p.name,172,mid+1); });
+  // the foot of the card
+  x.textBaseline='alphabetic'; x.fillStyle='#05080F'; x.fillRect(26,H-128,W-52,102); x.fillStyle=gold; x.fillRect(26,H-128,W-52,5);
+  x.textAlign='left'; x.fillStyle=chalk; x.font='italic 900 46px '+DISP; x.fillText('CAN YOU RUN A BETTER SEASON?',60,H-62);
+  x.textAlign='right'; x.fillStyle=gold; x.font='400 24px '+LED; x.fillText('RUNTHE.GG/SOCCER',W-60,H-66);
+  return c;
+}
+function seasonShareText(){
+  const R=SEASONRUN, S=R.season, me=RTPClub.seasonTable(S).find(r=>r.you), m=S.mine, n=r=>m.filter(q=>q.res===r).length;
+  const { title, cupLine } = seasonHeadline(R, me);
+  return `${title} in my Club Season on Run The Pitch. ${me.pts} points (W${n('W')} D${n('D')} L${n('L')}), squad rating ${seasonOvr().toFixed(1)}. ${cupLine} Can you run a better season?`;
+}
+// The picture where the phone can share a file, a download and a copied caption on a desktop,
+// the words alone as the last resort. The same ladder as the World Cup side's share.
+async function seasonShare(){
+  const R=SEASONRUN; if(!R || R.stage!=='done') return;
+  const url='https://runthe.gg/soccer/?utm_source=native_share&utm_medium=social&utm_campaign=club_season', text=seasonShareText();
+  ga('club_season_share',{});
+  let file=null;
+  try{ const canvas=await buildSeasonShareCanvas(); const blob=await new Promise(res=>canvas.toBlob(res,'image/png',0.95));
+       if(blob) file=new File([blob],'runthepitch-season.png',{type:'image/png'}); }catch(e){}
+  if(file && navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({ files:[file], text, title:'Run The Pitch: Club Season', url }); return; }catch(e){ if(e && e.name==='AbortError') return; }
+  }
+  if(file){
+    try{ const u=URL.createObjectURL(file), a=document.createElement('a'); a.href=u; a.download='runthepitch-season.png';
+         document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000);
+         await copyToClipboard(text+' '+url); showToast('Image saved · caption copied ✓'); return; }catch(e){}
+  }
+  if(navigator.share){ try{ await navigator.share({ text, title:'Run The Pitch: Club Season', url }); return; }catch(e){ if(e && e.name==='AbortError') return; } }
+  await copyToClipboard(text+' '+url); showToast('Copied to clipboard ✓');
+}
 function renderSeason(){
   const R=SEASONRUN, c=$('season-content'); if(!R || !c) return;
   const S=R.season, mine=S.mine, me=RTPClub.seasonTable(S).find(r=>r.you);
@@ -4941,9 +5036,7 @@ function renderSeason(){
   } else if(R.stage==='cup'){   // the cup is on the match screen; nothing to draw here
     return;
   } else {   // done
-    const cup=R.cup, champ=me.pos===1, won=cup.result==='winner';
-    const title = champ&&won ? 'The double' : (champ ? 'League champions' : (won ? `${RTPClub.CUP} winners` : `Finished ${ORDINALS[me.pos]}`));
-    const cupLine = !cup.qualified ? 'No cup this year.' : (won ? `And you won ${RTPClub.CUP}.` : (cup.result==='finalist' ? `Beaten in ${RTPClub.CUP} final.` : `Out in ${RTPClub.CUP} semi-final.`));
+    const cup=R.cup, { champ, won, title, cupLine } = seasonHeadline(R, me);
     const cupCard = cup.qualified ? `<div class="cs-card"><div class="cs-tag" style="margin-bottom:4px">${RTPClub.CUP}</div>
         ${seasonResultRow(Object.assign({ res:cup.semi.won?'W':'L' }, cup.semi), 'Semi-final')}
         ${cup.final?seasonResultRow(Object.assign({ res:cup.final.won?'W':'L' }, cup.final), 'Final'):''}</div>` : '';
@@ -4951,6 +5044,7 @@ function renderSeason(){
         <div class="cs-sub">${me.pts} points from nine matches. ${cupLine}</div></div>
       <div class="cs-stats"><div><b>${me.pts}</b><span>Points</span></div><div><b>${me.gd>0?'+':''}${me.gd}</b><span>Goal difference</span></div><div><b>${seasonOvr().toFixed(1)}</b><span>Squad rating</span></div></div>`
       + `<div class="cs-card" id="cs-board-line">${seasonBoardLineHtml()}</div>`
+      + `<button type="button" class="cs-btn" id="cs-share">Share my season<small>A picture of your season and your XI</small></button>`
       + cupCard + head + table
       + `<button type="button" class="cs-btn" id="cs-again">Play another season<small>Draft a new club XI</small></button>
       <button type="button" class="cs-btn ghost" id="cs-board">Season board</button>
@@ -4961,6 +5055,7 @@ function renderSeason(){
   on('cs-play', seasonPlayBlock);
   on('cs-window', seasonOpenWindow);
   on('cs-cup', seasonPlayCup);
+  on('cs-share', seasonShare);
   on('cs-again', newGame);
   on('cs-board', openSeasonBoard);
   on('cs-acct', ()=>openAccountModal());

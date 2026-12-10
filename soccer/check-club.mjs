@@ -555,6 +555,17 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
   await page.waitForTimeout(200);
   said.push(await visibleText(page));
   await shot('season-done');
+  {   // a finished season can be shared as a picture: the card draws, and its words are the season's
+    const card = await page.evaluate(async () => {
+      const c = await buildSeasonShareCanvas(), t = RTPClub.seasonTable(SEASONRUN.season).find(r => r.you);
+      const px = c.getContext('2d').getImageData(540, 700, 1, 1).data;
+      return { w: c.width, h: c.height, drawn: px[3] === 255, url: c.toDataURL('image/png'), text: seasonShareText(), pts: t.pts, btn: !!document.getElementById('cs-share'),
+        ovr: seasonOvr().toFixed(1) };
+    });
+    ok(card.w === 1080 && card.h === 1350 && card.drawn && card.btn, `${label}: a finished season has a Share button and draws a 1080 by 1350 picture`);
+    ok(card.text.includes(`${card.pts} points`) && card.text.includes(`squad rating ${card.ovr}`) && !/World Cup/.test(card.text), `${label}: the share caption quotes the season's own numbers (${card.text.slice(0, 60)}...)`);
+    if (shots) fs.writeFileSync(`${shots}/club-${label}-share.png`, Buffer.from(card.url.split(',')[1], 'base64'));
+  }
   const res = await page.evaluate(() => {
     const t = RTPClub.seasonTable(SEASONRUN.season), me = t.find(r => r.you), c = SEASONRUN.cup;
     return { stage: SEASONRUN.stage, pos: me.pos, pts: me.pts, sum: t.reduce((a, r) => a + r.p, 0), qualified: c.qualified, result: c.result || null,
