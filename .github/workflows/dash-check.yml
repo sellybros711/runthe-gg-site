@@ -31,6 +31,7 @@ on:
       - 'functions/_course/**'
       - 'functions/api/course/**'
       - 'bar/**'
+      - 'soccer/**'
       - 'scripts/check-dashes.mjs'
       - '.github/workflows/dash-check.yml'
   push:
@@ -52,6 +53,7 @@ on:
       - 'functions/_course/**'
       - 'functions/api/course/**'
       - 'bar/**'
+      - 'soccer/**'
       - 'scripts/check-dashes.mjs'
       - '.github/workflows/dash-check.yml'
   workflow_dispatch: {}
