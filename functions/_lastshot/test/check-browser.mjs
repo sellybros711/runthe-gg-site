@@ -187,7 +187,7 @@ async function feel(name, viewport, mobile) {
   const A = await page.evaluate(s => window.__lastShot.simulate(s).answer, ans);
   await page.evaluate(s => window.__lastShot.run(s), ans);
   await page.waitForSelector('#cut:not([hidden])', { timeout: 20000 });
-  ok((await page.textContent('#cutHead')) === 'Their ball, ' + A.startAt.toFixed(1) + ' left', 'the cutaway says their ball and the time left: ' + await page.textContent('#cutHead'));
+  ok((await page.textContent('#cutHead')) === 'Their ball.', 'the cutaway says their ball, no number (the clock above has it): ' + await page.textContent('#cutHead'));
   await page.waitForTimeout(500);
   const ck = Number(await page.textContent('#clock'));
   ok(ck <= A.startAt && ck >= A.at, 'their clock runs from ' + A.startAt + ' to ' + A.at + ': ' + ck);

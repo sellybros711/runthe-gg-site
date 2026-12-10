@@ -43,7 +43,12 @@ canvas.shot3d{pointer-events:none;background:#06070a}
 .pop.final.on{animation:popStay 1.3s ease-out forwards}
 @keyframes pop{10%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}20%{transform:translate(-50%,-50%) scale(1)}82%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-56%) scale(1)}}
 @keyframes popStay{12%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}24%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
-.hint{position:absolute;left:8px;right:8px;bottom:8px;text-align:center;font-weight:700;font-size:14px;pointer-events:none;color:var(--dim)}
+/* THE HINT sits in the Go at row, never on the court (2026-12-10: on a short phone it was drawn
+   over O1). It takes the label's place while it has something to say; the label ("Hold till 6.0")
+   stays in the page for a screen reader and comes back when the hint is empty. */
+.hint{flex:1;min-width:0;font-weight:700;font-size:13px;line-height:1.18;color:var(--dim);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.hint:empty{display:none}
+.hint:not(:empty)+.golab{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .tools{display:flex;gap:6px;padding:6px 10px 4px}
 .tool{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--edge);background:var(--card);font-weight:700;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;touch-action:manipulation}
 .tool small{font-size:10px;font-weight:600;color:var(--dim)}
@@ -144,6 +149,11 @@ body.rtg-sticky-on .app{bottom:var(--sticky-ad-h,0px)}
 .fr.opts{flex:1 1 auto;min-width:0;max-width:100%;align-items:flex-start;padding:0 10px;text-align:left}
 .fr.opts small{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.8}
 .fr.opts span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'Outfit',sans-serif;font-weight:800;font-size:14px}
+/* a phone: all five options ("1 O2 · 2 O5 · 3 O3 · 4 O4 · 5 O1") fit on the line, not three and a
+   cut. Next frame goes on two lines to give the room. */
+@media (max-width:430px){.fr.opts,.tray .fr.opts{padding:0 6px}.fr.opts span{font-size:12.5px;letter-spacing:-.02em}
+  .tray .fr.next{padding:0 6px;font-size:12.5px;white-space:normal;line-height:1.1;text-align:center;width:min-content;min-width:52px}}
+@media (max-width:380px){.fr.opts span{font-size:11.5px}.tray .fr.next{font-size:12px}}
 .optlist{position:absolute;left:14px;right:14px;bottom:12px;margin:0;padding:6px 10px;list-style:none;max-height:64%;overflow:auto;background:rgba(251,250,246,.97);border:2px solid var(--marker);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:3}
 .optlist li{display:flex;gap:8px;align-items:center;min-height:26px;font-weight:700;font-size:14px;color:var(--ink);line-height:1.2}
 .optlist li i{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#22324d;color:#fff;font-style:normal;font-size:12px;font-weight:800}
@@ -233,6 +243,11 @@ body.rtg-sticky-on .app{bottom:var(--sticky-ad-h,0px)}
 .checks li{display:flex;gap:8px;align-items:flex-start}
 .checks .mark{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;background:#c9c5bc}
 .checks li.met .mark{background:var(--green)}
+.checks li.held .mark{background:transparent;color:var(--dim);box-shadow:inset 0 0 0 2px #c9c5bc}
+.checks li.held .ct b{color:var(--dim)}
+.cleared{display:inline-block;margin:6px 0 2px!important;font-size:13px;font-weight:800;color:#fff;background:var(--go);border-radius:999px;padding:3px 10px}
+.newbest+.cleared{margin-left:6px!important}
+.lwarn{margin:8px 0 0;font-size:13px;font-weight:700;line-height:1.3;color:#7a3210;background:#fde9d9;border-radius:10px;padding:8px 10px}
 .checks .ct{display:flex;flex-direction:column}
 .checks .ct b{font-size:15px}
 .checks li.not .ct b{color:var(--dim)}
@@ -246,7 +261,7 @@ body.rtg-sticky-on .app{bottom:var(--sticky-ad-h,0px)}
 /* the Daily (Phase 2): the day bar with Take your shot and its confirm, the card's board */
 .btn.solo{flex:0 0 auto;align-self:flex-start;min-height:44px}
 .daybar{display:flex;flex-direction:column;gap:5px;margin:0 10px 4px;padding:6px 10px;border-radius:12px;background:#1d2129;color:#fff}
-.daybar .lrow{display:flex;align-items:center;gap:8px;min-width:0}
+.daybar .lrow{display:flex;align-items:center;gap:8px;min-width:0;order:-1}
 .daybar .lid{font-family:'Outfit',sans-serif;font-weight:800;font-size:13px;color:#1d2129;background:#ffd23f;border-radius:8px;padding:2px 7px}
 .daybar .ltitle{flex:1;min-width:0;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dnote{flex:1;min-width:0;font-size:12px;font-weight:700;color:#cfd8e8;line-height:1.25}
@@ -311,7 +326,7 @@ body.rtg-sticky-on .app{bottom:var(--sticky-ad-h,0px)}
    Only the clipboard is framed. While a play runs (.app.running) the stage is the court's, as it
    was. The marker font falls back to a heavy system face when fonts are blocked. */
 :root{--mk:'Permanent Marker','Marker Felt','Segoe Print','Bradley Hand',system-ui,sans-serif;--wet:#1b7a55;--paper:#fdfcf7;--rulel:rgba(34,50,77,.10);--board1:#b98450;--board2:#9c6a3a}
-.mk,.cboard .verdict,.cboard .btn.go,.sbook b,.sbook .sot,.app:not(.running) .hint{font-family:var(--mk);font-weight:800;font-synthesis:none}
+.mk,.cboard .verdict,.cboard .btn.go,.sbook b,.sbook .sot{font-family:var(--mk);font-weight:800;font-synthesis:none}
 .app:not(.running) .stage,.tray,.cboard,.hboard{background-color:var(--board1);
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25 0 0 0 0 .14 0 0 0 0 .05 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
    repeating-linear-gradient(92deg,rgba(255,255,255,.04) 0 2px,rgba(0,0,0,.03) 2px 5px,transparent 5px 11px),
@@ -429,9 +444,13 @@ body.rtg-sticky-on .app{bottom:var(--sticky-ad-h,0px)}
 .app:not(.running) #board{top:16px;left:8px;width:calc(100% - 16px);height:calc(100% - 24px);border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06),0 2px 6px rgba(0,0,0,.25)}
 .bclip{top:-12px}
 .app.running .bclip{display:none}
-.app:not(.running) .hint{left:16px;right:16px;bottom:14px;font-size:17px;line-height:1.2;color:var(--marker);transform:rotate(-1.5deg)}
 /* the tray: the clipboard's bottom lip, where the frames, the markers and the erasers sit */
 .tray{flex:none;margin:0 6px;border-radius:6px 6px 0 0;padding:8px 8px 10px;padding-bottom:max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
+/* HOME LOADS (2026-12-10): the page ships with home's buttons off and Play marked Loading, till
+   client.js and everything under it has run (its last lines turn them on). */
+#vHome .hload{display:none;vertical-align:10px;margin-left:12px;font:800 13px/1 'Outfit',sans-serif;color:var(--dim);letter-spacing:.04em}
+.app.loading #vHome .hload{display:inline-block}.app.loading #vHome .play .start{display:none}
+.app.loading #vHome .entry,.app.loading #vHome .sticky{opacity:.55;cursor:default}
 .app.running #tray,#vGame.lres #tray{display:none}
 /* the clipboard's hint is for the clipboard: never under a running play or its card */
 .app.running #hint,#vGame.lres #hint{visibility:hidden}
@@ -442,7 +461,7 @@ body.rtg-sticky-on .app{bottom:var(--sticky-ad-h,0px)}
 .tray .fr b{font-weight:800;font-size:17px;line-height:1}
 .tray .fr.on{background:var(--board);box-shadow:0 0 0 2.5px var(--marker),0 2px 0 rgba(0,0,0,.25)}
 .tray .fr.next{background:rgba(251,250,246,.3);border:2px dashed rgba(251,250,246,.9);box-shadow:none;color:#fff;font-size:13px;font-weight:700;padding:0 10px;text-shadow:0 1px 0 rgba(0,0,0,.3)}
-.tray .golab{color:#fff3e2;text-shadow:0 1px 0 rgba(0,0,0,.35)}
+.tray .golab,.tray .hint{color:#fff3e2;text-shadow:0 1px 0 rgba(0,0,0,.35)}
 .tray .gostep{gap:6px}
 .tray .gostep .mini{border:0;border-radius:6px;background:var(--board);color:var(--marker);font-family:'Outfit',sans-serif;font-weight:800;font-size:20px;box-shadow:0 2px 0 rgba(0,0,0,.25)}
 .tray .gochip{display:grid;place-items:center;min-height:44px;padding:0 10px;border-radius:6px;background:#1d2129;color:#ffd23f;font-family:'Russo One',ui-monospace,monospace;font-weight:400;font-size:16px;text-shadow:0 0 8px rgba(255,210,63,.4);box-shadow:inset 0 2px 4px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.2)}
@@ -496,7 +515,10 @@ body.rtg-sticky-on .app{bottom:var(--sticky-ad-h,0px)}
 .sbook b.us{position:relative;color:var(--wet)}
 .sbook b.us::after{content:'';position:absolute;inset:0 3px;border:2px solid var(--wet);border-radius:50%;transform:rotate(-8deg);opacity:.75}
 .sbook.lose b.us{color:var(--red)}.sbook.lose b.us::after{border-color:var(--red)}
-.sbook .sot{display:block;text-align:center;font-style:normal;font-size:13px;color:var(--marker);margin-top:2px}
+.sbook .sot{display:block;text-align:center;font-style:normal;font-size:13px;color:var(--wet);margin-top:2px;white-space:nowrap}
+.sbook.lose .sot{color:var(--red)}
+/* overtime: the box is the score it went to overtime on, so neither side is circled */
+.sbook.tied b.us,.sbook.tied.lose b.us{color:var(--ink)}.sbook.tied b.us::after{display:none}
 .cboard .reason,.cboard .card.peek .reason,.cboard .card.lvl .reason{font-size:15px;line-height:21px;font-weight:600;color:#1c2433;margin:6px 0}
 .cboard .row{gap:6px;margin-top:8px}
 .cboard .btn,.cboard .card.peek .row .btn{min-height:48px;min-width:44px;flex:1 1 auto;padding:0 8px;font-size:14.5px;white-space:nowrap;touch-action:manipulation}
@@ -506,13 +528,73 @@ body.rtg-sticky-on .app{bottom:var(--sticky-ad-h,0px)}
 .cboard .btn.alt.morebtn,.cboard .card.peek .row .btn.morebtn{flex:0 0 auto;min-width:54px;border-radius:255px 14px 225px 14px/14px 225px 14px 255px}
 .cboard .btn.save[data-state="saved"]{border-color:var(--wet);color:var(--wet)}
 .cboard .dmeta{border-top-color:var(--marker)}
+/* A SHORT PHONE (360 by 640, 2026-12-10). Outside free play the clipboard's court was 146 to
+   185 px tall: the mode bar, the scoreboard and the tray took the rest. Below 700 px of height the
+   chrome folds so the court keeps about 250 px in every mode: the top bar is one slim line off
+   home, each mode bar is one block with its button beside its words, and the tray's rows sit
+   closer. Nothing is under 44 px to tap. */
+@media (max-height:700px){
+  body:not(.athome) .top{margin:3px 10px 1px;margin-top:max(3px,env(safe-area-inset-top));padding:0 8px 0 4px;border-radius:14px}
+  body:not(.athome) .top .ttl{display:flex;align-items:center;gap:8px}
+  body:not(.athome) .top h1{font-size:18px}body:not(.athome) .top .sub{margin-top:0}body:not(.athome) .top .sub em{display:none}
+  .score{margin:2px 10px 3px;padding:2px 12px;min-height:46px}
+  .app:not(.running) .stage{margin-top:10px}
+  .app:not(.running) #board{top:13px;height:calc(100% - 17px)}
+  .tray{gap:4px;padding:5px 8px;padding-bottom:max(5px,env(safe-area-inset-bottom))}
+  .tray .tools{padding:3px 5px}.tray .tool{min-height:44px}
+  .tray .actions .btn{min-height:46px}
+  /* the Daily: the title on the left, Take your shot (or Your result) beside it; the confirm takes the whole bar */
+  .daybar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1px 8px;margin-bottom:3px;padding:2px 8px;min-height:48px}
+  .daybar .lrow{grid-column:1;grid-row:1}.daybar .drow{display:contents}
+  .daybar .ltitle{white-space:normal;font-size:13.5px;line-height:1.15}
+  .daybar .dnote{display:none}
+  #dayDoneText{grid-column:1;grid-row:2;font-size:12.5px}
+  .daybar .drow .btn{grid-column:2;grid-row:1/span 2;padding:0 12px}#bShot{font-size:15.5px}
+  .daybar #dayConfirm:not([hidden]){display:flex;grid-column:1/-1;grid-row:1/span 2}
+  .daybar #dayConfirm:not([hidden]) .btn{grid-column:auto;grid-row:auto}
+  #dayConfirm:not([hidden])~.lrow{display:none}
+  .derr{grid-column:1/-1}
+  /* a level, a challenge */
+  .lvlbar{gap:1px;margin-bottom:3px;padding:3px 10px}
+  .lvlbar .lscout,.lvlbar .lsit{line-height:1.25}
+  .beatbar{position:relative;justify-content:center;min-height:50px;padding-right:112px}
+  .beatbar .mini{position:absolute;right:6px;top:50%;transform:translateY(-50%);margin:0}
+  .beatbar .ltitle{white-space:normal;font-size:13px;line-height:1.1}.beatbar .lscout{padding:1px 8px;line-height:1.2}
+  /* a playbook play: the name, Test it and More on one line (the situation is on the scoreboard and the court) */
+  .editbar{flex-direction:row;flex-wrap:wrap;align-items:center;gap:3px 6px;padding:0 10px 2px}
+  .editbar>.erow.nowrap{flex:1 1 0;min-width:0}
+  .editbar>.more:not([open]){flex:none}.editbar>.more[open]{flex:1 0 100%}
+  .editbar>.more:not([open]) .sitchip{display:none}
+  .editbar>.more:not([open]) summary{min-width:44px;justify-content:center;padding:0 4px}
+  .editbar>.more:not([open]) summary .muted{font-size:0}.editbar>.more:not([open]) summary .muted::after{content:'More';font-size:13px;font-weight:700}
+  .pname{font-size:16px!important}
+  /* the cards: closer lines, so the buttons are in reach */
+  .checks{margin:6px 0 2px;gap:3px}.checks .ct b{font-size:14px}
+  .cboard .card,.cboard .card.peek{padding-top:16px}
+  .dscore{margin:4px 0 0!important;font-size:16px}.dmeta{margin-top:6px;padding-top:5px}.drank{font-size:17px}
+}
+/* The filed Daily card on a later visit has no run under it, so the day bar would stay up above
+   it: the card says all of it, and needs the room. */
+#vGame.lres #dayBar{display:none}
+/* the stars stay beside the verdict and its box on a phone, on the whole card too */
+@media (max-width:430px){.cboard .card.lvl .star{font-size:30px}.lvltop{gap:4px 6px}}
+@media (max-width:380px){.cboard .card.lvl .star{font-size:26px}.cboard .card.lvl .lvltop .verdict{font-size:27px}.cboard .card.lvl .sbook b{padding:3px 6px 2px}.stars{gap:2px}}
+/* A PHONE ON ITS SIDE (2026-12-10): at 844 by 390 the court had no height at all and the card's
+   buttons ran off the bottom. No landscape layout: a cover that says to turn it. The width floor
+   keeps it off an upright phone whose keyboard is up (short, but never this wide). */
+.rotate{display:none}
+@media (orientation:landscape) and (max-height:480px) and (min-width:520px) and (pointer:coarse){
+  .rotate{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;background:#1d2129;color:#fff}
+  .rotate b{font-family:'Russo One','Outfit',sans-serif;font-weight:400;font-size:24px;letter-spacing:.02em;color:#ffd23f}
+  .rotate i{width:34px;height:58px;border:3px solid #fff;border-radius:8px;box-shadow:inset 0 -8px 0 -5px #fff}
+}
 @media (prefers-reduced-motion:reduce){.pop.on,.pop.final.on{animation:none;opacity:1;transform:translate(-50%,-50%)}
   .team b.flip,.bigword.on,.cutv.on,.score .clock.zero,#bRun.pulse,#bPlays.pulse,.star.got,.perfecttag{animation:none}.stage.slow::after{box-shadow:none}
   .tray #bRun.pulse{animation:none}.tray .tool{transition:none}}
 </style>
 </head>
-<body>
-<div class="app">
+<body class="athome">
+<div class="app loading">
   <div class="top">
     <a class="back" id="back" href="/arcade/" aria-label="Back">&#8592;</a>
     <div class="ttl"><h1>Last Shot</h1><div class="sub"><span class="tag">TESTERS ONLY</span><em id="tagline">Draw it up. Win it.</em></div></div>
@@ -523,12 +605,12 @@ body.rtg-sticky-on .app{bottom:var(--sticky-ad-h,0px)}
       <div class="plan">
         <div class="phead"><span>PRACTICE PLAN · LAST SHOT</span></div>
         <div class="pgrid">
-          <button class="entry play" id="hPlay"><span class="playhead"><span class="num" aria-hidden="true">1</span><span class="t">Play</span><span class="start">Start here</span></span><span class="d">Down 1. 22 seconds. Your ball. Draw it up and run it.</span><svg class="doodle" viewBox="0 0 170 120" aria-hidden="true"><g fill="none" stroke="#22324d" stroke-width="3" stroke-linecap="round" opacity=".55"><circle cx="34" cy="94" r="13"/><path d="M47 88 C 80 70, 100 60, 128 34" stroke-dasharray="7 7"/><path d="M118 32 L130 32 L128 44"/><circle cx="140" cy="26" r="12"/></g><g stroke="#E0533D" stroke-width="3.5" stroke-linecap="round" opacity=".6"><path d="M72 40 l14 14 M86 40 l-14 14"/></g></svg></button>
-          <button class="entry daily" id="hDaily"><span class="num" aria-hidden="true">2</span><span class="t" id="hDailyName">Daily Last Shot</span><span class="dline"><span id="hDailyTitle">Loading today's shot.</span><span class="dsq" id="hDailySq" hidden></span></span><span class="dfoot"><span class="dstreak" id="hDailyStreak" hidden></span><span class="dcount" id="hDailyCount"></span></span><span class="dgo" id="hDailyGo" hidden>Play</span></button>
+          <button class="entry play" id="hPlay" disabled><span class="playhead"><span class="num" aria-hidden="true">1</span><span class="t">Play</span><span class="start">Start here</span><span class="hload" id="hLoading">Loading</span></span><span class="d">Down 1. 22 seconds. Your ball. Draw it up and run it.</span><svg class="doodle" viewBox="0 0 170 120" aria-hidden="true"><g fill="none" stroke="#22324d" stroke-width="3" stroke-linecap="round" opacity=".55"><circle cx="34" cy="94" r="13"/><path d="M47 88 C 80 70, 100 60, 128 34" stroke-dasharray="7 7"/><path d="M118 32 L130 32 L128 44"/><circle cx="140" cy="26" r="12"/></g><g stroke="#E0533D" stroke-width="3.5" stroke-linecap="round" opacity=".6"><path d="M72 40 l14 14 M86 40 l-14 14"/></g></svg></button>
+          <button class="entry daily" id="hDaily" disabled><span class="num" aria-hidden="true">2</span><span class="t" id="hDailyName">Daily Last Shot</span><span class="dline"><span id="hDailyTitle">Loading today's shot.</span><span class="dsq" id="hDailySq" hidden></span></span><span class="dfoot"><span class="dstreak" id="hDailyStreak" hidden></span><span class="dcount" id="hDailyCount"></span></span><span class="dgo" id="hDailyGo" hidden>Play</span></button>
           <div class="lower">
-            <button class="entry" id="hLadder"><span class="num" aria-hidden="true">3</span><span class="t">Ladder</span><span class="lstar" id="hLadderStars"></span><span class="d" id="hLadderSub"></span></button>
-            <button class="entry" id="hBooks"><span class="num" aria-hidden="true">4</span><span class="t">My Playbooks</span><span class="d">Save your plays. Name them your way. Test them against every defense. Print them for the team.</span></button>
-            <button class="sticky" id="hHow">How it works</button>
+            <button class="entry" id="hLadder" disabled><span class="num" aria-hidden="true">3</span><span class="t">Ladder</span><span class="lstar" id="hLadderStars"></span><span class="d" id="hLadderSub"></span></button>
+            <button class="entry" id="hBooks" disabled><span class="num" aria-hidden="true">4</span><span class="t">My Playbooks</span><span class="d">Save your plays. Name them your way. Test them against every defense. Print them for the team.</span></button>
+            <button class="sticky" id="hHow" disabled>How it works</button>
           </div>
         </div>
       </div>
@@ -541,10 +623,10 @@ body.rtg-sticky-on .app{bottom:var(--sticky-ad-h,0px)}
     <div class="lrow"><span class="lsit" id="lvlSit"></span><span class="lscout" id="lvlScout" hidden></span></div>
   </div>
   <div class="daybar" id="dayBar" hidden>
-    <div class="lrow"><span class="lid" id="dayNo"></span><span class="ltitle" id="dayTitle"></span></div>
     <div class="drow" id="dayShot"><span class="dnote">Practice runs don't count.</span><button class="btn" id="bShot">Take your shot</button></div>
     <div class="drow" id="dayConfirm" hidden><b>One shot. Ready?</b><button class="btn" id="bShotNo">Not yet</button><button class="btn" id="bShotYes">Shoot</button></div>
     <div class="drow" id="dayDone" hidden><span id="dayDoneText"></span><button class="btn" id="bDayResult">Your result</button></div>
+    <div class="lrow"><span class="lid" id="dayNo"></span><span class="ltitle" id="dayTitle"></span></div>
     <p class="derr" id="dayErr" role="alert" hidden></p>
   </div>
   <div class="lvlbar beatbar" id="beatBar" hidden>
@@ -564,7 +646,6 @@ body.rtg-sticky-on .app{bottom:var(--sticky-ad-h,0px)}
     <div class="pop" id="pop" aria-live="polite"></div>
     <div class="bigword" id="big" hidden></div>
     <div class="cut" id="cut" hidden><div class="cuthead" id="cutHead"></div><div class="cutv" id="cutV" aria-live="polite"></div><div class="cutsub" id="cutSub"></div><div class="cutskip">Tap to skip</div></div>
-    <div class="hint" id="hint"></div>
     <ol class="optlist" id="optList" aria-label="Scoring options" hidden></ol>
     <div class="clip bclip" aria-hidden="true"><div class="lever"></div><div class="plate"><i class="rivet l"></i><i class="rivet r"></i></div></div>
     <div class="sheet" id="sheet"><div class="cboard" id="cardBoard"><div class="clip" aria-hidden="true"><div class="lever"></div><div class="plate"><i class="rivet l"></i><i class="rivet r"></i></div></div><div class="card" id="card"></div></div></div>
@@ -572,7 +653,7 @@ body.rtg-sticky-on .app{bottom:var(--sticky-ad-h,0px)}
   <div class="tray" id="tray">
   <div class="frames" id="framesRow"><div class="frames" id="frames" style="padding:0"></div><button class="fr next" id="bNext">Next frame</button><button class="fr opts" id="bOpts" aria-expanded="false" aria-controls="optList" hidden><small>Options</small><span id="optLine"></span></button></div>
   <div class="gorow" id="goRow">
-    <span class="golab" id="goLab"></span>
+    <span class="hint" id="hint" role="status"></span><span class="golab" id="goLab"></span>
     <div class="gostep"><button class="mini" id="goMinus" aria-label="Hold longer">-</button><span class="gochip" id="goChip"></span><button class="mini" id="goPlus" aria-label="Go sooner">+</button></div>
   </div>
   <div class="tools" id="tools">
@@ -595,6 +676,7 @@ body.rtg-sticky-on .app{bottom:var(--sticky-ad-h,0px)}
   <div class="view scroll" id="vBeat" hidden></div>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<div class="rotate" id="rotate" role="status"><i aria-hidden="true"></i><b>Turn your phone upright.</b></div>
 <div class="fsheet" id="playsSheet"><div class="card" id="playsCard"></div></div>
 <div class="fsheet" id="testSheet"><div class="card" id="testCard"></div></div>
 <div class="fsheet" id="howSheet"><div class="card">
@@ -603,7 +685,7 @@ body.rtg-sticky-on .app{bottom:var(--sticky-ad-h,0px)}
   <p>Draw the play in frames. Move, Screen, Pass and Shoot. Next frame starts where everyone ended.</p>
   <p>Run It plays what you drew. Score late to win. Score early and they get the ball back.</p>
   <p>The Daily is one spot a day for everybody. Practice all you want. Then take your one scored shot.</p>
-  <p>The Ladder is a run of late game spots. Win one to open the next. Stars grade the play: the win, an open look, a late shot.</p>
+  <p>The Ladder is a run of late game spots. Win one to open the next. Stars grade the play: the win, a good look, a late shot.</p>
   <p>My Playbooks keeps your plays on your account. Test it runs a play against every defense.</p>
   <div class="row"><button class="btn alt" id="howClose">Close</button></div>
 </div></div>
