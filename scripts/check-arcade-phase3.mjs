@@ -182,7 +182,7 @@ if (run('hub')) {
         st: e.querySelector('.status').textContent.trim(), play: e.querySelector('.play').textContent.trim() }];
     })));
     R.ok(t.cardCareer.prog && t.cardCareer.st === 'In progress' && /^RESUME/.test(t.cardCareer.play), `${tier}: a started game reads In progress, RESUME`, JSON.stringify(t.cardCareer));
-    R.ok(!t.cardAlma.prog && /^PLAY/.test(t.cardAlma.play), `${tier}: an unstarted game reads PLAY`, JSON.stringify(t.cardAlma));
+    R.ok(!t.cardAlma.prog && /^PRESS START/.test(t.cardAlma.play), `${tier}: an unstarted game reads PRESS START`, JSON.stringify(t.cardAlma));
     if (tier !== 'guest') R.ok(t.cardOdd.prog && !t.cardOdd.locked, `${tier}: a card game's started free try is not drawn locked`, JSON.stringify(t.cardOdd));
     await ctx.close();
   }
