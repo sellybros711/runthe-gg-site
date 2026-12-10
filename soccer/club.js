@@ -123,6 +123,7 @@
     'F.C. Hansa Rostock': 'Hansa Rostock',
     'F.C. Lorient': 'Lorient',
     'FC Augsburg': 'Augsburg',
+    'SSC Ancona': 'Ancona',
     'FC Girondins de Bordeaux': 'Bordeaux',
     'FC Gueugnon': 'Gueugnon',
     'FC Istres': 'Istres',

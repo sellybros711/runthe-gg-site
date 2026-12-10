@@ -199,7 +199,11 @@ ok(new Set(units.map(u => u.club + '|' + u.era)).size === units.length, 'a shown
   const run = (fn) => { const a = Array.from({ length: 1500 }, () => draft(fn)).sort((x, y) => x - y); return { p50: a[Math.floor(a.length / 2)], over86: a.filter(x => x >= 86).length / a.length }; };
   const w = run(wcSpin), c = run(clubSpin);
   ok(Math.abs(w.p50 - c.p50) <= 1.5, `a greedy club draft is as strong as a World Cup one: median ${c.p50.toFixed(1)} against ${w.p50.toFixed(1)}`);
-  ok(Math.abs(w.over86 - c.over86) <= 0.12, `and reaches 86 OVR as often: ${Math.round(c.over86 * 100)}% against ${Math.round(w.over86 * 100)}%`);
+  // A club draft may come in stronger (the owner, 2026-12-09: "it's okay that it comes in stronger as it's
+  // all relative"). It may not come in weaker, and an 86 side may not become the norm: the published
+  // title odds are by squad rating, so they hold either way. With Barcelona, Juventus, Roma and Lazio
+  // back in the pool (2026-12-10) the club side reaches 86 in about 70% of greedy drafts.
+  ok(c.over86 >= w.over86 - 0.12 && c.over86 <= 0.85, `and reaches 86 OVR at least as often, and not nearly always: ${Math.round(c.over86 * 100)}% against ${Math.round(w.over86 * 100)}%`);
 }
 
 // The Club Season: the league's rules, and how often each rating wins it. A change to the match
