@@ -17,6 +17,10 @@ first): small, at the bottom, no veil, with the verdict, the score, the reason a
 (Run it again or Next level first). More opens the rest (anything a card marks `xtra`); Less,
 Escape or a tap beside it docks it again. The Daily's filed card on a later visit opens whole.
 Every control is at least 44 by 44 CSS px (check-browser walks home, the clipboard and a card).
+**Undo and Clear** (2026-12-10): Clear takes the steps off and keeps the floor the coach set; with
+no steps left it puts the spots back on the set. Undo right after brings back what Clear took, and
+puts a dragged starting spot back. A dragged spot never lands on a teammate (`board.js MIN_APART`),
+and defenders bunched at the tip are set apart before the first frame (`defense.js settle`).
 Escape closes the sheet on top (Plays, Test it, How it works), and any screen change closes them all.
 
 ## The run view (the tactics board)
@@ -67,7 +71,12 @@ to the best when the defense took it away; his man shoots on the catch. The look
 nothing and never touches the run, so a seed is still the same run anywhere (the Daily, Beat my
 play). `result.read` carries every option's openness, make chance, risk and value, the pick and
 why (`call`, `open`, `best`); a read off the call adds a caption (`They fought over. O2 covered.
-O5 open.`) and leads the reason (`O2 was covered. O1 found O5.`).
+O5 open.`) and leads the reason (`O2 was covered. O1 found O5.`). The word for the man he went past
+is his ring's (`reads.js lookOf`, 2026-12-10): covered under 2 ft, a hand up under 4, late when he
+could only get it off at the bail-out mark, and past 4 ft he was open and the other man was simply
+the better look (`O2 open. O5 the better look.`). What the defense did on a screen is only said
+when a screen was used. A man whose last job is a screen nobody used is not an option (he gets no
+pass the coach did not draw) until a cut uses it or he moves after it.
 
 **The coach's read order** (2026-12-10). The open options list has an up and a down button on every
 line (44 by 44, nothing to drag) and Game order to put it back. The order is `play.reads`, a list
@@ -88,6 +97,14 @@ man tags a roll before the pass, a second defender at the rim takes `crowdShare`
 and the 3-2's left wing sits a step nearer the elbow. The Pin-down starter rolls O5 after the pin
 so it has a real second option: going under it is O2, over the top it is O5, a switch goes
 either way. Its old shape still counts as a starter in the Ladder.
+
+**The film room** (`film.js`, 2026-12-10). Every result card with a run behind it has one coaching
+line under the reason: what the defense did and what beats it (`They switched it. A slip beats a
+switch. Roll the screener to the rim.`). It is picked from the result alone (`how`, `shot`, `scheme`,
+`screens`): the clock or the pass first (no shot, a heave, a lost pass, a make too early, a two
+down 3), then the scheme, and a screen scheme only when a screen was used. `test/film.test.mjs`
+holds every claim against the sim, each zone's soft spots included (measured, a spot-up at each
+place). On a phone under 720 px tall it waits behind More.
 
 Chips stay on the stage, clear of the caption and the readout, and clear of each other. Reduced
 motion: one fixed box, no trails, no bob, a still confetti scatter. The floor is one texture built
@@ -145,8 +162,13 @@ checks; `{ off: true }` keeps the board.
 
 ## Start from a play, and Save this play
 
-**Plays** on the clipboard opens a sheet of four starters (`starters.js`: Pin-down, Floppy, Horns
-Twist, Spain pick and roll), each with its note and a small diagram. A tap puts its spots, steps
+**Plays** on the clipboard opens a sheet of eight starters (`starters.js`: Pin-down, Floppy, Horns
+Twist, Spain pick and roll, and since 2026-12-10 Elevator, Stagger, Veer and Curl), each with its
+note and a small diagram. **Every starter has two men who really get the shot**: over 200 seeds the
+less common shooter takes 15% or more (`test/starters.test.mjs`), and who it is follows the defense
+the way the note says (Floppy: a switch and O3 slips; Horns Twist: fight over and O4 is alone at the
+high post; Spain: the back screener pops for three). Floppy, Horns Twist and Spain were redrawn for
+that; their old shapes still count as starters in the Ladder (`LEGACY_STARTERS`). A tap puts its spots, steps
 and Go at on the clipboard, in free play, the Daily (practice and the scored shot) and Draw yours,
 but not in a Ladder level (below). A clipboard with steps asks "Replace your play?" inline first.
 Undo right after puts the old play back. A starter's spots replace the day's set; the day's seed
@@ -260,11 +282,12 @@ Under a browser driver the page sends nothing, not even the probe, unless a chec
 | `playbook.js` | the play format, the order rule, screen names, what makes a play illegal |
 | `sim.js` | the possession as a pure fixed-step sim (60 Hz, no DOM, no Math.random) |
 | `motion.js`, `defense.js`, `shot.js` | how bodies move; man to man and the three screen schemes; shot quality |
-| `reads.js` | the scoring options a drawing makes, the lane risk, the read's choice and its words |
+| `reads.js` | the scoring options a drawing makes, the coach's read order, the lane risk, the read's choice and its words |
+| `film.js` | the film room: one coaching line a run, from the result |
 | `board.js` | the clipboard: Move, Screen, Pass, Shoot, Undo, Clear, Run It (pointer events) |
 | `run-view.js`, `court2d.js`, `view.js` | the renderer switch and the frame tween; the live court (the tactics board and its coaching layer); feet to pixels, shared with the clipboard |
 | `client.js`, `share.js`, `sound.js` | home, the page flow (the hold, the run, the answer cutaway), the result and the share line; the sounds |
-| `starters.js` | the four starter plays behind Plays (and the first run's play) |
+| `starters.js` | the eight starter plays behind Plays (and the first run's play), and the old shapes that still count |
 | `levels.js`, `ladder-ui.js` | the ladder's levels, sets and star rules; its storage, unlocks and screen |
 | `daily.js`, `daily-ui.js` | the Daily's situation, score and replay (server and page); the API calls, the home card, the result card and board |
 | `challenge.js`, `beat-ui.js` | Beat my play links (format, decode, result); the Challenge screen and the share |

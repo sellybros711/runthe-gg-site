@@ -39,6 +39,7 @@ import { SCENARIO as SC, isZone } from './scenario.js';
 import { simulate } from './sim.js';
 import { optionsOf, optionLine, hasReadOrder, moveRead, READ_NOTE } from './reads.js';
 import { IDS, emptyPlay, problems, playKey, scenarioFor, previewOf, framesOf, cleanSituation, situationKey, GO_AT_MIN, GO_AT_NEW } from './playbook.js';
+import { filmLine } from './film.js';
 import { STARTERS, starterById, starterPlay, isStarter, OWN_HINT, NO_STARTERS } from './starters.js';
 import { drawPlay } from './diagram.js';
 import { LEVELS, levelById, levelScenario, levelOpt, starsOf } from './levels.js';
@@ -120,8 +121,9 @@ const ui = {
     /* a blank Daily board: Plays is the way in */
     $('bPlays').classList.toggle('pulse', mode === 'daily' && !p.steps.length && !!day && !day.played);
     goSync(p);
-    $('bUndo').disabled = !p.steps.length && !(f && f.beat > 1);
-    $('bClear').disabled = !p.steps.length;
+    /* Undo also brings back a Clear or a dragged spot, and Clear resets moved spots (board.js) */
+    $('bUndo').disabled = f ? !f.undo : !p.steps.length;
+    $('bClear').disabled = f ? !f.clear : !p.steps.length;
     if (f) frameStrip(p, f);
     optsSync(p);
     if (mode === 'daily') dayBarSync();
@@ -199,7 +201,7 @@ $('bFrame').addEventListener('click', () => playFrame());
 $('bNext').addEventListener('click', () => { if (board.nextFrame()) ui.hint('Frame ' + board.beat + '. Everyone starts where the last frame ended.'); });
 
 /* ---------- Plays: start from a starter (starters.js) ----------
-   The Plays button opens a sheet of the four starters. One tap puts its
+   The Plays button opens a sheet of the starters. One tap puts its
    spots, steps and Go at on the clipboard, in any mode: a level's or the
    day's spots give way to the starter's (you can drag spots anyway), and the
    scout scheme and the day's seed are left alone. A clipboard with steps on
@@ -751,6 +753,7 @@ function showResult(res) {
   if (practice) add('p', 'practag', 'Practice · not scored');
   verdictHead(add, win ? 'win' : 'lose', win ? 'WINNER' : 'LOSE', win, scoreOfRun(res));
   add('p', 'reason', res.reason);
+  filmUnder(c, res);
   add('p', 'facts xtra', when + (practice ? ' Practice defense: ' : isZone(res.scheme) ? ' Their defense: ' : ' Their call on screens: ') + res.schemeName + '.');
   const row = add('div', 'row');
   const btn = (label, cls, fn, id, to) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = label; if (id) b.id = id; b.addEventListener('click', () => fn(b)); (to || row).appendChild(b); return b; };
@@ -769,6 +772,22 @@ function showResult(res) {
   dock(c, row);
   $('sheet').classList.add('on');
   c.scrollTop = 0;
+}
+
+/* THE FILM ROOM (film.js, 2026-12-10): one line under the reason on every
+   card with a run behind it, what the defense did and what beats it. On a
+   short phone it sits behind More (play.html), so the docked card stays small. */
+function filmUnder(card, res, S) {
+  const text = res ? filmLine(S || SCX(), res) : '';
+  const at = card.querySelector('.reason');
+  if (!text || !at || card.querySelector('.film')) return null;
+  const p = document.createElement('p');
+  p.className = 'film'; p.id = 'filmLine';
+  const b = document.createElement('b'); b.textContent = 'Film room';
+  const t = document.createElement('span'); t.textContent = text;
+  p.append(b, t);
+  at.after(p);
+  return p;
 }
 
 /* THE DOCKED CARD (2026-11-17). A run's card lands small at the bottom of
@@ -832,6 +851,7 @@ function showLevelResult(res) {
   if (better && n > 0) add('p', 'newbest', prev ? 'New best. Up from ' + prev + '.' : 'New best.');
   checklist(add, n, factsOf(res)).classList.add('xtra');
   add('p', 'reason', res.reason);
+  filmUnder(c, res);
   add('p', 'facts xtra', (isZone(res.scheme) ? 'Their defense: ' : 'Their call on screens: ') + res.schemeName + '.');
   const row = add('div', 'row');
   const btn = (label, cls, fn, id, to) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = label; if (id) b.id = id; b.addEventListener('click', () => fn(b)); (to || row).appendChild(b); return b; };
@@ -1138,7 +1158,7 @@ function showDailyCard(result, res) {
     /* a fresh scored run docks; the filed card on another visit opens whole */
     dock: (c, row) => dock(c, row, !res)
   });
-  if (res) cardUp(res, parts.n);
+  if (res) { filmUnder($('card'), res); cardUp(res, parts.n); }
   else { cardUp(null, 0); }
   fillBoard(parts);
 }
@@ -1225,6 +1245,7 @@ function showBeatResult(res) {
     verdictBlock(add, res.outcome === 'win', scoreOfRun(res), n, reduce);
     add('p', 'dscore', summaryOf(res));
     add('p', 'reason', res.reason);
+    filmUnder(c, res);
     add('p', 'facts xtra', (isZone(res.scheme) ? 'Their defense: ' : 'Their call on screens: ') + res.schemeName + '.');
     const row = add('div', 'row');
     btn('Draw yours', 'go', drawYours, 'bDraw2', row);
@@ -1242,6 +1263,7 @@ function showBeatResult(res) {
   add('p', 'vsme', 'You: ' + summaryOf(res), vs).id = 'beatMine';
   add('p', 'vsthem', 'Them: ' + summaryOf(chal.theirs.res), vs).id = 'beatThem';
   add('p', 'reason', res.reason);
+  filmUnder(c, res);
   add('p', 'facts xtra', (isZone(res.scheme) ? 'Their defense: ' : 'Their call on screens: ') + res.schemeName + '.');
   const row = add('div', 'row');
   btn('Try again', 'go', () => { backToBoard(); ui.hint('Same roll. Change the play.'); }, 'bReplay', row);
@@ -1300,7 +1322,7 @@ window.__lastShot = { run, get result() { return lastResult; }, get play() { ret
   view: () => board.view(), get board() { return board; }, get mode() { return mode; }, get edit() { return edit; }, books,
   simulate: (seed, opt) => { const r = simulate(SCX(), play, seed, mode === 'level' && lvl ? levelOpt(lvl.L) : opt || {});
     return { outcome: r.outcome, reason: r.reason, shotAt: r.shotAt, scheme: r.scheme, how: r.how, answer: r.answer, ot: r.ot, us: r.us, them: r.them, down: r.down, stars: starsOf(r),
-      shooter: r.shooter, shot: r.shot, read: r.read ? { pick: r.read.pick, call: r.read.call, why: r.read.why, text: r.read.text, order: !!r.read.order, rank: r.read.rank || null } : null }; },
+      shooter: r.shooter, shot: r.shot, film: filmLine(SCX(), r), read: r.read ? { pick: r.read.pick, call: r.read.call, why: r.read.why, text: r.read.text, order: !!r.read.order, rank: r.read.rank || null } : null }; },
   /* the ladder, for check-ladder.mjs */
   get level() { return lvl ? lvl.L.id : null; }, get ladder() { return ladder; }, openLadder, openLevel: id => openLevel(levelById(id)),
   /* the Daily and Beat my play, for check-daily.mjs and check-beat.mjs */

@@ -163,6 +163,11 @@ body.rtg-sticky-on .app{bottom:var(--sticky-ad-h,0px)}
 .oreset{min-height:44px;margin:6px 0 2px;width:100%}
 .oreset[hidden]{display:none}
 .app.running .optlist,#vGame.lres .optlist{display:none}
+/* THE FILM ROOM (film.js, 2026-12-10): one coaching line under the reason. A short phone keeps it
+   behind More so the docked card stays clear of the play. */
+.film,.cboard .film{margin:6px 0 2px;padding:6px 10px;border-left:4px solid var(--marker);background:rgba(34,50,77,.07);border-radius:0 8px 8px 0;font-size:14px;line-height:1.35;font-weight:600;color:#1c2433}
+.film b{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--marker)}
+@media (max-height:720px){.card.peek .film{display:none}}
 .pop.wrap{white-space:normal;text-align:center;width:max-content;max-width:calc(100% - 32px)}
 .golab{flex:1;font-size:13px;font-weight:700;color:var(--dim)}
 .gostep{display:flex;align-items:center;gap:4px}

@@ -103,15 +103,35 @@ async function feel(name, viewport, mobile) {
     await snap('1c-reorder');
     /* a seed where the roll is covered: he looks at O5 first and goes to O2, the second read */
     const sec = await page.evaluate(() => { for (let s = 1; s < 400; s++) { const r = window.__lastShot.simulate(s); if (r.read && r.read.order && r.read.rank === 2 && r.shot && !r.shot.bailout) return { s, text: r.read.text, reason: r.reason, shooter: r.shooter }; } return null; });
-    ok(sec && sec.text === 'O5 covered. O2 was the second read.' && sec.shooter === 'O2' && /^O5 was covered\. O2 was the second read\. /.test(sec.reason), 'a covered first read is passed up, and the run says so: ' + JSON.stringify(sec));
+    ok(sec && /^O5 (covered|hand up|passed up)\. O2 was the second read\.$/.test(sec.text) && sec.shooter === 'O2' && /^O5 (was covered|had a hand up|was passed up)\. O2 was the second read\. /.test(sec.reason), 'a first read the defense took away is passed up, and the run says so: ' + JSON.stringify(sec));
     const first = await page.evaluate(() => { let n = 0, five = 0; for (let s = 1; s <= 120; s++) { const r = window.__lastShot.simulate(s); if (r.shooter) { n++; if (r.shooter === 'O5') five++; } } return five / n; });
     ok(first > 0.6, 'with O5 first he takes most of them: ' + first.toFixed(2));
     await page.evaluate(s => window.__lastShot.run(s), sec.s);
     await page.waitForFunction(() => /second read/.test(document.getElementById('pop').textContent), null, { timeout: 30000 });
-    ok(true, 'the caption says O5 covered. O2 was the second read.');
+    ok(true, 'the caption says O2 was the second read');
     await snap('1d-second-read');
     await page.waitForSelector('#sheet.on', { timeout: 30000 });
-    ok(/^O5 was covered\. O2 was the second read\./.test(await page.textContent('#card .reason')), 'the result card leads with it');
+    ok(/^O5 (was covered|had a hand up|was passed up)\. O2 was the second read\./.test(await page.textContent('#card .reason')), 'the result card leads with it');
+    /* THE FILM ROOM (film.js): one coaching line under the reason, the sim's own, on the docked card */
+    const film = await page.evaluate(s => window.__lastShot.simulate(s).film, sec.s);
+    const shown = await page.textContent('#filmLine span');
+    ok(film && shown === film && (await page.textContent('#filmLine b')) === 'Film room' && !DASHES.test(shown), 'the card has the film room line: ' + shown);
+    const fb = await page.locator('#filmLine').boundingBox(), rb = await page.locator('#card .reason').boundingBox(), row = await page.locator('#bReplay').boundingBox();
+    ok(fb && fb.y >= rb.y + rb.height - 1 && fb.y + fb.height <= row.y + 1 && fb.x >= 0 && fb.x + fb.width <= vp.width, 'it sits under the reason and above the buttons, on the docked card');
+    await snap('1e-film-room');
+    if (mobile) {
+      /* a short phone: the docked card keeps it behind More */
+      await page.setViewportSize({ width: 360, height: 640 });
+      await page.waitForTimeout(150);
+      ok(await page.isHidden('#filmLine'), '360 by 640: the docked card stays small, the line waits behind More');
+      await page.click('#bMore');
+      const f2 = await page.locator('#filmLine').boundingBox();
+      ok(f2 && f2.x >= 0 && f2.x + f2.width <= 360, '360 by 640: More shows it, inside the card');
+      await snap('1f-film-room-360');
+      await page.click('#bMore');
+      await page.setViewportSize(vp);
+      await page.waitForTimeout(150);
+    }
     await page.click('#bMore'); await page.click('#bBack');
     await page.click('#bOpts');
     await page.click('#optReset');
@@ -119,6 +139,36 @@ async function feel(name, viewport, mobile) {
     ok(back.reads === undefined && back.saved === undefined && back.first === 'O2' && await page.isHidden('#optReset') && (await page.textContent('#optHead')) === 'Options', 'Game order puts it back, and nothing is kept on the play');
   }
   await page.keyboard.press('Escape');
+  /* FROM QA (2026-12-10): Undo brings back a Clear and a dragged spot, Clear
+     resets moved spots, and two players never share a spot. */
+  {
+    const L = fn => page.evaluate(fn);
+    const before = await L(() => JSON.stringify(window.__lastShot.play));
+    await page.click('#bClear');
+    ok((await L(() => window.__lastShot.play.steps.length)) === 0 && !(await page.isDisabled('#bUndo')) && /Undo brings it back/.test(await page.textContent('#hint')), 'Clear takes the steps off and says Undo brings it back');
+    await page.click('#bUndo');
+    ok((await L(() => JSON.stringify(window.__lastShot.play))) === before, 'Undo after Clear: the whole play is back');
+    await page.click('#bClear');
+    const cb = await page.locator('#board').boundingBox();
+    const px = id => page.evaluate(id => { const v = window.__lastShot.view(), p = v.px(window.__lastShot.play.spots[id]); return { x: p.x, y: p.y }; }, id);
+    const drag = async (from, to) => { await page.mouse.move(cb.x + from.x, cb.y + from.y); await page.mouse.down(); await page.mouse.move(cb.x + (from.x + to.x) / 2, cb.y + (from.y + to.y) / 2, { steps: 4 }); await page.mouse.move(cb.x + to.x, cb.y + to.y, { steps: 4 }); await page.mouse.up(); };
+    const s0 = await L(() => JSON.stringify(window.__lastShot.play.spots));
+    await drag(await px('O2'), await px('O5'));   // dropped right on a teammate
+    const gap = await L(() => { const s = window.__lastShot.play.spots; return Math.hypot(s.O2.x - s.O5.x, s.O2.y - s.O5.y); });
+    ok(gap >= 2.0 && (await L(() => JSON.stringify(window.__lastShot.play.spots))) !== s0, 'a spot dropped on a teammate stops beside him: ' + gap.toFixed(2) + ' ft apart');
+    ok(!(await page.isDisabled('#bUndo')) && !(await page.isDisabled('#bClear')), 'a dragged spot can be undone, and Clear is on for moved spots');
+    await page.click('#bUndo');
+    ok((await L(() => JSON.stringify(window.__lastShot.play.spots))) === s0 && /Spot moved back/.test(await page.textContent('#hint')), 'Undo puts the dragged spot back');
+    const p3 = await px('O3');
+    await drag(p3, { x: p3.x - 40, y: p3.y - 30 });
+    const moved = await L(() => JSON.stringify(window.__lastShot.play.spots));
+    ok(moved !== s0, 'a spot moved');
+    await page.click('#bClear');
+    ok((await L(() => JSON.stringify(window.__lastShot.play.spots))) === s0 && /Spots reset/.test(await page.textContent('#hint')), 'Clear with no steps puts the spots back on the set');
+    await page.click('#bUndo');
+    ok((await L(() => JSON.stringify(window.__lastShot.play.spots))) === moved, 'and Undo brings the moved spot back');
+    await L(() => window.__lastShot.setPlay(window.__lastShot.starter()));
+  }
   ok(await page.isHidden('#optList') && (await page.getAttribute('#bOpts', 'aria-expanded')) === 'false', 'Escape shuts it');
   // the list follows the drawing: one Undo takes the shot off, and option 1 is no longer anybody's call
   await page.click('#bUndo');
@@ -140,7 +190,8 @@ async function feel(name, viewport, mobile) {
     const r = await page.evaluate(() => window.__lastShot.result);
     shooters.push(r.shooter);
     ok(r.shooter === who && r.read.pick === who, 'seed ' + sd + ' ends with ' + who + ', the read\'s pick (' + r.scheme + ')');
-    if (r.read.pick !== r.read.call) ok((await page.textContent('.reason')).startsWith(r.read.call + ' was covered.'), 'the reason says the read: ' + await page.textContent('.reason'));
+    /* was: starts "O2 was covered." The word is now his ring's (QA, 2026-12-10): covered, a hand up, late, or the other man was the better look */
+    if (r.read.pick !== r.read.call) ok(new RegExp('^(' + r.read.call + ' (was covered|had a hand up|was late)\\. |' + r.read.pick + ' was the better look\\. |' + r.read.pick + ' had the better look)').test(await page.textContent('.reason')), 'the reason says the read: ' + await page.textContent('.reason'));
     await page.click('#bBack');
     await page.waitForSelector('#board', { state: 'visible' });
   }
