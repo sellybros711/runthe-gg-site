@@ -149,11 +149,14 @@ for (const [id, f] of Object.entries(RAW.people)) {
   if (!born || born < CFG.born_from) { dropped.too_old++; continue; }
   if (!f.name || /^Q\d+$/.test(f.name)) { dropped.no_name++; continue; }
   const spells = [];
-  for (const [q, c] of Object.entries(RAW.clubs)) {
-    if (!CLUB[q]) continue;
+  for (const [q0, c] of Object.entries(RAW.clubs)) {
     for (const s of c.spells) {
       if (s.p !== id) continue;
       const from = +s.from.slice(0, 4);
+      // a spell Wikidata files at the wrong club (config spell_fix, by man: Kaka's Milan years at Inter)
+      const fix = (CFG.spell_fix?.[id] || []).find((x) => x.club === q0 && x.from === from);
+      const q = fix ? fix.to : q0;
+      if (!CLUB[q]) continue;
       if (!s.to && from < NOW - CFG.open_spell_years) continue; // an old spell nobody closed
       const to = s.to ? +s.to.slice(0, 4) : null;
       const last = to ?? NOW;
@@ -166,7 +169,9 @@ for (const [id, f] of Object.entries(RAW.people)) {
   if (!spells.length) { dropped.no_spell++; continue; }
   const nats = [...f.sport, ...f.cit].map(nation).filter((n) => typeof n === 'string');
   for (const n of [...f.sport, ...f.cit].map(nation)) if (n && typeof n === 'object') unknownNations[n.unknown] = (unknownNations[n.unknown] || 0) + 1;
-  const wc = wcMatch(f, born, nats);
+  // config wc_link: a man the match can't settle (his World Cup clubs are outside the pool and a
+  // namesake ties him), linked by hand to his World Cup rows
+  const wc = CFG.wc_link?.[id] ? CFG.wc_link[id].map((w) => WC.find((r) => r.player_id === w)).filter(Boolean) : wcMatch(f, born, nats);
   const pos = position(f.pos, wc);
   if (!pos) { dropped.no_position++; continue; }
   const sportNat = f.sport.map(nation).find((n) => typeof n === 'string');
@@ -174,7 +179,7 @@ for (const [id, f] of Object.entries(RAW.people)) {
   spells.sort((a, b) => a.from - b.from || (a.to ?? 9999) - (b.to ?? 9999) || a.club_id.localeCompare(b.club_id));
   players.push({
     // the World Cup file's name where he is in it ("John Obi Mikel", not Wikidata's "Mikel John Obi"), so both sides agree
-    id, name: wc.length ? [...wc].sort((a, b) => b.year - a.year)[0].name.replace(/ \*$/, '') : fixName(id, f.name, CFG), nation: nat, born, pos,
+    id, name: wc.length ? [...wc].sort((a, b) => b.year - a.year)[0].name.replace(/ \*$/, '') : fixName(id, f.name, CFG, f.labels), nation: nat, born, pos,
     overall: wc.length ? Math.max(...wc.map((r) => r.wc_overall)) : null,
     rated: wc.length ? 'wc' : 'rule',
     links: f.links,
@@ -196,6 +201,8 @@ const rowOwner = {};
 const tossUps = [];
 for (const [w, ps] of Object.entries(claims)) {
   if (ps.length === 1) { rowOwner[w] = ps[0]; continue; }
+  const byHand = ps.filter((p) => CFG.wc_link?.[p.id]?.includes(w));
+  if (byHand.length === 1) { rowOwner[w] = byHand[0]; continue; }
   const row = WC_BY_ID.get(w);
   // the World Cup row names his club at that tournament: the one man with a spell there is him
   const atClub = row.club_id ? ps.filter((p) => p.spells.some((s) => s.club_id === row.club_id)) : [];
@@ -211,7 +218,7 @@ for (const p of players) {
   const mine = p.wc_ids.filter((w) => rowOwner[w] === p);
   if (mine.length === p.wc_ids.length) continue;
   p.wc_ids = mine;
-  if (!mine.length) { p.rated = 'rule'; p.overall = null; p.name = fixName(p.id, RAW.people[p.id].name, CFG); }
+  if (!mine.length) { p.rated = 'rule'; p.overall = null; p.name = fixName(p.id, RAW.people[p.id].name, CFG, RAW.people[p.id].labels); }
   else p.overall = Math.max(...mine.map((w) => WC_BY_ID.get(w).wc_overall));
 }
 

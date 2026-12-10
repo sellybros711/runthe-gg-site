@@ -353,5 +353,22 @@
     "Q946473": "Umut Bulut",
     "Q15044075": "Zana Allée"
   },
-  "_name_fix": "A man whose English Wikidata label was vandalised (or is another man's name), by Wikidata id, with the name his other labels agree on (checked 2026-12-10). check.mjs fails on a name that looks vandalised until it is fixed here or upstream."
+  "_name_fix": "A man whose English Wikidata label was vandalised (or is another man's name), by Wikidata id, with the name his other labels agree on (checked 2026-12-10). check.mjs fails on a name that looks vandalised until it is fixed here or upstream.",
+  "spell_fix": {
+    "Q531814": [
+      {
+        "club": "Q631",
+        "to": "Q1543",
+        "from": 2003
+      }
+    ]
+  },
+  "_spell_fix": "A spell Wikidata files at the wrong club, by man: the club it names, the club it was, and the spell's first year. Kaka's 2003-2009 spell is on Inter Milan (Q631), not AC Milan (Q1543) (found 2026-12-10).",
+  "wc_link": {
+    "Q350761": [
+      "BRA_1990_mazinho",
+      "BRA_1994_mazinho"
+    ]
+  },
+  "_wc_link": "A man the World Cup match can't settle (his World Cup clubs are outside the pool and a namesake ties him), linked by hand. Mazinho (born 1966: Lecce, Fiorentina, Valencia, Celta) went to 1990 and 1994."
 }
