@@ -1056,6 +1056,8 @@
     .tape .tp-mid{flex:0 0 100%;order:2;} .tape .tp-vs{display:none;}
     .tape table{font-size:10.5px;} .tape td{padding:2px 3px;} .tape .tp-nk{display:none;} }
   @media (prefers-reduced-motion: reduce){ .tape .tp-side,.tape .tp-mid{animation:none;} }
+  .skipintro{position:absolute;right:10px;bottom:10px;z-index:10;display:flex;align-items:center;min-height:34px;padding:4px 12px;
+    font:800 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;background:rgba(8,6,8,.8);color:var(--cream);border:1px solid rgba(244,232,219,.3);cursor:pointer;}
   .poseprompt{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:9;display:flex;align-items:center;cursor:pointer;
     padding:8px 14px;background:rgba(8,6,8,.88);border:2px solid #f6d97a;font-family:var(--display);font-size:17px;letter-spacing:.08em;
     color:var(--cream);text-transform:uppercase;animation:decA .2s ease-out;}
@@ -9404,6 +9406,9 @@ let MS=null, FIGHT_SPEED=1, FIGHT_GEN=0;
    and if the match is paused the beat waits for Resume. Nothing in flight is
    cancelled, which is what makes it safe to drop into any await. */
 let PAUSED=false, PAUSE_Q=[];
+// the speed a skipped intro borrowed, handed back at the bell or whenever the match ends
+let INTRO_SPEED=null;
+function introSpeedBack(){ if(INTRO_SPEED!=null){ FIGHT_SPEED=INTRO_SPEED; INTRO_SPEED=null; } }
 const sleep=ms=>new Promise(r=>setTimeout(r, ms/FIGHT_SPEED)).then(()=>PAUSED?new Promise(r=>PAUSE_Q.push(r)):null);
 /* NOT EVERYBODY CAN MASH. A kick-out, an escape or a climb can be played as a
    timed mash or as one untimed press resolved off your stats with the odds
@@ -9430,7 +9435,7 @@ var PAD={ stack:[],
   push(h){ h.inMatch=!!(G && G.screen==='fight'); this.stack.push(h); return ()=>{ const i=this.stack.indexOf(h); if(i>=0) this.stack.splice(i,1); }; },
   /* a match that ends early (Skip, a screen change) leaves its prompts waiting;
      their handlers must not go on eating keys in the menus afterwards */
-  flushMatch(){ this.stack=this.stack.filter(h=>!h.inMatch);
+  flushMatch(){ this.stack=this.stack.filter(h=>!h.inMatch); try{ introSpeedBack(); document.querySelectorAll('#arena .skipintro').forEach(e=>e.remove()); }catch(_){}
     try{ const fp=document.getElementById('fPad'); if(fp){ fp.classList.remove('on'); fp.innerHTML=''; }
       document.querySelectorAll('#arena .revwin,#arena .revpick,#arena .tapwin,#arena .poseprompt').forEach(e=>e.remove());
       const t=document.getElementById('fTape'); if(t){ t.classList.remove('on'); t.innerHTML=''; } }catch(_){} },
@@ -11852,8 +11857,20 @@ async function startFight(o){
   $('fClock').textContent='BELL';
   // ---- video package (big matches only), then entrances ----
   busy(true);
+  /* SKIP THE INTRO, the console way: a chip in the corner, and A or B runs the
+     package and the entrances through at speed. Your own pose prompt still
+     comes up on your walk. */
+  let offIntro=()=>{}, chipI=null;
+  if(!window.RTR_AUTO && _arena){
+    chipI=document.createElement('button'); chipI.type='button'; chipI.className='skipintro';
+    chipI.innerHTML=`${glyph('B')}Skip intro`; _arena.appendChild(chipI);
+    const skipI=()=>{ if(INTRO_SPEED!=null) return; INTRO_SPEED=FIGHT_SPEED; FIGHT_SPEED=Math.max(FIGHT_SPEED,10); if(chipI){ chipI.remove(); chipI=null; } offIntro(); };
+    chipI.addEventListener('click',skipI);
+    offIntro=PAD.push(k=>{ if(k==='A'||k==='B'){ skipI(); return true; } if(k==='START'){ pauseOpen(); return true; } return false; });
+  }
+  const endIntro=()=>{ offIntro(); if(chipI){ chipI.remove(); chipI=null; } introSpeedBack(); };
   await playVideoPackage(o);
-  if(stale()) return;
+  if(stale()){ endIntro(); return; }
   // opponent enters first, then you. Each entrance shows a theme cue banner.
   // in a triple threat the third man walks first, the way the office books it
   if(MS.third){
@@ -11879,6 +11896,7 @@ async function startFight(o){
   await playEntrance('me', THEME_LINE[themeFor(G.w)], G.w.name, G.w.nick||'');
   if(stale()) return;
   fmv('me',{pose:'taunt'},220); fmv('opp',{pose:'taunt'},220); await sleep(420);
+  endIntro();
   if(stale()) return;
   await taleOfTape(o);
   if(stale()) return;
