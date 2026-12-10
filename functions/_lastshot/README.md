@@ -10,7 +10,8 @@ synthesized sound (`sound.js`, mute remembered); dead time plays at 4x.
 **The run gets the room.** While a play runs and its card is up, the clipboard's rows and the mode
 bars step aside (`.app.running`); the top bar and the scoreboard stay. The court's camera
 (`court2d.js`) frames every body, the ball and the rim, as big as the stage allows (never smaller than
-the whole court fit, at most 2.2 times it), easing after the action; with reduced motion it holds
+the whole court fit unless a man out past the sideline needs it, at most 2.2 times it), easing after
+the action but never letting a man's ring off the side of the picture; with reduced motion it holds
 one frame for the whole run. Past half court the floor goes on, mirrored. The clipboard never uses
 it. **The card docks** after the ball has played out (a made winner holds GAME WINNER over the court
 first): small, at the bottom, no veil, with the verdict, the score, the reason and the first row
@@ -27,9 +28,12 @@ Escape closes the sheet on top (Plays, Test it, How it works), and any screen ch
 
 The play is drawn by `court2d.js` (2026-11-19, Phase 1 of the owner's "hybrid"; Phase 2, the 3D
 shot cam, takes the release to the finish on a capable device, see below). A crisp top-down court: light maple boards toward the basket, the lane painted
-navy, number discs with shoulders, a facing pointer and a stride bob on soft shadows (home navy and
-gold, away red), short motion trails, the ball with a height shadow, swish rings on a make and
-confetti on a winner. Over it, the coaching layer, every piece read off the sim:
+navy, the LS centre logo and the wordmark behind each baseline (`courtArt`, shared with the 3D
+floor), glossy number discs (the defense marked X) with shoulders, arms to where the pose has the
+hands, a facing pointer and a stride bob on soft shadows (home navy and gold, away red), the ball
+handler's ring breathing, short motion trails, a tail on the ball in the air, a ring off the hands at
+the catch and at a screen's contact, swish rings on a make, the room lit gold round the edges for a
+winner and dimmed for a losing miss, and confetti on a winner. Over it, the coaching layer, every piece read off the sim:
 
 - the coach's routes, faint as drawn, glowing as each runner covers them (worked out once a run
   from the frames: each runner's routes in order, projected), screen bars that light when set, and
@@ -119,17 +123,35 @@ renderer gives `draw`, `drawAnswer`, `camStart(frames, { res, play })`, `redraw`
 
 ## The 3D shot cam (Phase 2)
 
-The hybrid (`shotcam.js`, 2026-11-22) keeps the board for the play. At the release (the first frame
-with `fr.sk` set, `inShotSpan`) a slanted wipe with a SHOT CAM tag cuts to a 3D camera on a canvas of
-its own, laid over the court: over the shooter's shoulder, then a push in on the rim as the ball
-flies, the make or the miss, and on a made winner a pull back wide with confetti. The answer
-cutaway and anything after the span go back to the board. The scene is `shotcam3d.js`: a dim arena
-with a pool of light, the glossy maple floor (the moving things drawn again mirrored under it), the
-navy lane, the hoop with a net that stretches on a make and sways on a miss, the coach's routes,
-passes, screen bars and the open space ring drawn on the floor as a telestrator (`planRun`, the
-board's own read), and the read chip (`HAND UP · 40%`). The camera fits the shooter, the ball (and
-its peak), the rim and the board into the frame at any aspect, aims under the rim so the hoop sits
-above the GAME WINNER banner, and keeps the chip in the band between the banner and the caption.
+The hybrid (`shotcam.js`, 2026-11-22, rebuilt 2026-12-10 for the owner's "still a very retro look")
+keeps the board for the play. `LEAD` game seconds before the release (the gather) the picture
+dissolves to a 3D camera on a canvas of its own, laid over the court. It opens straight down on the
+board's own framing and cranes down behind the shooter, so the cut is one move. The angle is picked
+by the shot and the run's seed (same run, same look): a jumper opens over the shoulder, a finish at
+the rim on a slash camera off the wing; in flight it stays, or cuts to the baseline corner or above
+the glass (`anglesOf` in `shotcam3d.js`). A camera picks the side that sees the shooter clear of the
+other nine, and goes up over two men on him. The first half second at the rim runs slow (longer and
+slower for a buzzer beater). A made winner pulls back wide, or on a jumper goes to the hero, low,
+with him in the top half over the card. The answer cutaway and anything after the span go back to
+the board.
+
+The scene is `shotcam3d.js`: an arena with two tiers of stands and an instanced crowd (it stands on
+a make and bounces on a winner, with camera flashes), an LED ribbon, light banks and haze, the glossy
+maple floor with the board's own paint (`courtArt` in `court2d.js`), the hoop with a net that
+stretches on a make and sways on a miss, a game clock over the glass (the page's clock, followed the
+moment it changes) with the red light at 0.0, the coach's routes, passes, screen bars and the open
+space ring drawn on the floor as a telestrator (`planRun`, the board's own read), and the read chip
+(`HAND UP · 40%`). The chip never sits on the shooter: under his feet if the band has room, else
+beside him, else over his head; from above the glass or the baseline corner it docks top left. A man
+under the lens with only his head in the picture steps out of it (never the shooter).
+
+**The replay.** After a made winner a Replay button sits at the top right of the stage. A tap plays
+the shot again, slower, from an angle the live run did not use. Never by itself.
+
+**The ear** (`run-view.js`). Every renderer is wrapped with one that hears the frames go by and asks
+`sound.js` (synthesized, one per page, one mute) for the crowd under the play (rising as the clock
+runs down), a sneaker when a man plants, the pass and the catch, the dribble. The make, the miss, the
+roar, the groan and the horn stay `client.js`'s.
 
 **Nothing is invented.** Every body stands, faces and strides where the sim's frame has him. The
 ball is the sim's own shot path and height (`fr.b[2]`, the arc over the line from the hands, riding
@@ -138,8 +160,10 @@ draws. Make, miss, the rim rattle, the winner and the answer are all the result'
 
 **The players** are stylized figures built from primitives in `figures3d.js` (torso and jersey with
 the number front and back, shorts, head, arms, legs), home navy and gold, away red, with procedural
-poses: the shooter's jumper (release, follow through, landing; the gather and the rise happen
-before the release, on the board), the contesting defender's close out with the hand up, the sim's
+poses: the shooter's jumper (the gather and the rise in the 3D since 2026-12-10, then the release,
+follow through and landing), the contesting defender's close out with the hand up (as high as his
+distance to the shooter allows: a man 8 ft off is a late, low reach, so a wide open shot never looks
+contested), the sim's
 run, slide, screen and catch codes, and an idle sway. **A real model replaces that one file**:
 `build()` would clone a rigged GLB and `pose()` drive its bones from the same inputs. Nothing else
 knows about limbs.
