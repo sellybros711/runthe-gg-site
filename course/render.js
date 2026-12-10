@@ -1979,6 +1979,9 @@ export function createRenderer(canvas, map, cfg) {
     }
     if (padMesh) { padMesh.geometry.attributes.color.needsUpdate = true; padMesh.userData.fill.geometry.attributes.position.needsUpdate = true; padMesh.userData.fill.geometry.attributes.color.needsUpdate = true; padsSeen = true; }
     if (goal && goal.key !== 'park' && goal.key !== 'done' && !goal.key.startsWith('mow:')) { const r = 1.1 + (time * 1.3 % 1) * 1.2; ring(goal.x, goal.y, r, cWhite, 0.13); }
+    /* THE HIRING AGENT (main.js): a visitor with your candidates, walking to you from the gate. The page moves them;
+       they are only drawn here, facing where they are going. */
+    if (opts && opts.agent) { const a = opts.agent; golfer(258, a.x, a.y, a.walk ? Math.abs(Math.sin(time * 10)) * 0.12 : 0, 4242, 1, a.walk ? 1 : 0, a.fx, a.fy); shadow(a.x, a.y, 0.55); }
     if (opts && opts.pin) {
       const r = 1.3 + (time * 1.6 % 1) * 1.6; ring(opts.pin.x, opts.pin.y, r, cWarn, 0.14); ring(opts.pin.x, opts.pin.y, 2.9, cWarn, 0.14);
       /* FIND SHOWS THE WAY (the owner, 2026-12-10: "easy to find and locate"): a trail of dots on the ground from you

@@ -1189,7 +1189,16 @@ export function placeAt(S, ctx) {
 }
 /* Buying is a command like any other, and only from the place's own pad. */
 function buy(S, ctx, kind, id) {
-  const cfg = ctx.cfg, eco = cfg.economy, pid = placeAt(S, ctx);
+  const cfg = ctx.cfg, eco = cfg.economy;
+  let pid = placeAt(S, ctx);
+  /* THE HIRING AGENT (the owner, 2026-12-10: "a hiring agent to come in the next day and hand you the list"): the
+     candidates an ad brought are in your hand, wherever you stand. Hiring one, or sending a list home, is a choice
+     about that job's place, made from anywhere. Everything else is still bought standing on its pad. */
+  if (kind === 'cand' || kind === 'pass') {
+    const role = kind === 'cand' ? id.slice(0, id.lastIndexOf(':')) : id;
+    pid = null;
+    if (S.pools[role]) for (const k in eco.places) if (eco.places[k].hire === role || eco.places[k].pro === role) { pid = k; break; }
+  }
   if (!pid) return;
   const card = placeCard(S, ctx, pid), it = card.items.find(v => v.kind === kind && v.id === id);
   if (!it || !it.can) return;

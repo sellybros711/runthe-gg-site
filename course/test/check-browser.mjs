@@ -377,6 +377,40 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(b.errors.length === 0, 'organized: console errors: ' + b.errors.slice(0, 4).join(' | '));
   notes.push('organized: ' + badges + ' pictures over places; four tabs; ' + book.strip + ' in the afford strip; one line opened to ' + (found ? found.n : '?') + ' places and Find bought nothing');
   await b.context.close();
+  /* ---- THE HIRING AGENT (the owner, 2026-12-10): the morning after an ad a visitor walks in, the list opens by
+     itself, the day waits, and it closes only by hiring or by sending them home ---- */
+  const ad = sim.newCourse(CONFIG, MAP, 80); ad.cash = 5000; ad.shiftsFiled = 4;
+  ad.pools = { clerk: { c: sim.candidates(CONFIG, ad.seed, 4, 'clerk', 'paper') }, starter: { c: sim.candidates(CONFIG, ad.seed, 4, 'starter', 'sign') } };
+  const h = await open({ viewport: { width: 390, height: 844 } }, { device: { course: ad, queue: [], uid: null, lost: false } });
+  const walked = await h.page.waitForFunction(() => !!window.__course.agent(), null, { timeout: 8000 }).then(() => true).catch(() => false);
+  const listed = await h.page.waitForFunction(() => document.getElementById('crew').classList.contains('on'), null, { timeout: 12000 }).then(() => true).catch(() => false);
+  ok(walked && listed, 'the hiring agent: candidates were waiting, but no agent walked in and opened the list: ' + JSON.stringify({ walked, listed }));
+  if (listed) {
+    const held = await h.page.evaluate(async () => {
+      const S = window.__course.state(), t0 = S.tick, back = document.getElementById('closeCrew');
+      back.click(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await new Promise(r => setTimeout(r, 900));
+      return { open: document.getElementById('crew').classList.contains('on'), ticks: S.tick - t0, back: getComputedStyle(back).display, head: document.getElementById('crewHead').textContent, n: Object.keys(S.pools).reduce((n, k) => n + S.pools[k].c.length, 0) };
+    });
+    ok(held.open && held.ticks === 0 && held.back === 'none', 'the hiring agent: the list should hold the day and have no way out but a choice: ' + JSON.stringify(held));
+    ok(held.head === 'Hiring agent 1/' + held.n, 'the hiring agent: the list should page through everyone the ads brought: ' + JSON.stringify(held));
+    const hire = await h.page.evaluate(() => {
+      const S = window.__course.state(), cash = S.cash, roles = Object.keys(S.pools).length;
+      document.querySelector('#crewActs .btn:not(.plain)').click();
+      return { spent: cash - S.cash, left: Object.keys(S.pools).length, roles, hired: Object.keys(S.staff).filter(k => S.staff[k]).length, open: document.getElementById('crew').classList.contains('on'), done: document.querySelector('#crewActs .btn.plain').textContent };
+    });
+    ok(hire.spent > 0 && hire.left === hire.roles - 1 && hire.open && /^Done/.test(hire.done), 'the hiring agent: a hire should cost its fee, send that job\'s list home and keep the other list open: ' + JSON.stringify(hire));
+    const sent = await h.page.evaluate(async () => {
+      const S = window.__course.state(), cash = S.cash, t0 = S.tick;
+      document.querySelector('#crewActs .btn.plain').click();
+      await new Promise(r => setTimeout(r, 1500));
+      return { left: Object.keys(S.pools).length, spent: cash - S.cash, open: document.getElementById('crew').classList.contains('on'), ran: S.tick > t0 };
+    });
+    ok(sent.left === 0 && sent.spent === 0 && !sent.open && sent.ran, 'the hiring agent: sending the rest home should cost nothing, close the list and let the day run: ' + JSON.stringify(sent));
+    notes.push('the hiring agent: walked in, the list held the day, one hire for $' + hire.spent + ', the rest sent home');
+  }
+  ok(h.errors.length === 0, 'the hiring agent: console errors: ' + h.errors.slice(0, 4).join(' | '));
+  await h.context.close();
 }
 
 await browser.close(); await s.close();

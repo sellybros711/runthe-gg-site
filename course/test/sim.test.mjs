@@ -1745,3 +1745,25 @@ test('mood bubbles: a group feels what the sim says it is waiting on, and no rul
   const src = fs.readFileSync(new URL('../sim.js', import.meta.url), 'utf8');
   assert.equal(src.split('moodOf(').length, 2, 'the sim defines it and never calls it');
 });
+
+test('the hiring agent: a candidate is hired, and a list sent home, from anywhere on the course', () => {
+  const night = (S, ctx, c) => { command(S, 'end'); while (!S.done) { if (S.phase !== 'after') S.phase = 'after'; step(S, ctx); } return endShift(S, ctx, c).course; };
+  const at = (S, pid) => { S.player.x = MAP.places[pid].x; S.player.y = MAP.places[pid].y; };
+  let c = newCourse(CONFIG, MAP, 21); c.cash = 50000; c.shiftsFiled = 4;
+  let S = startShift(c, CONFIG, MAP), ctx = makeCtx(c, CONFIG, MAP);
+  at(S, 'shop'); command(S, 'buy', 'post', 'clerk:paper'); step(S, ctx);
+  at(S, 'starter'); command(S, 'buy', 'post', 'starter:sign'); step(S, ctx);
+  c = night(S, ctx, c);
+  S = startShift(c, CONFIG, MAP); ctx = makeCtx(c, CONFIG, MAP);
+  /* far from every pad: the list is still in your hand */
+  S.player.x = MAP.bounds.x0 + 10; S.player.y = MAP.bounds.y0 + 10;
+  assert.equal(placeAt(S, ctx), null);
+  const who = placeCard(S, ctx, 'shop').items.find(i => i.kind === 'cand'), cash = S.cash;
+  command(S, 'buy', 'cand', who.id); step(S, ctx);
+  assert.equal(S.staff.clerk, 1); assert.deepEqual(S.crew.clerk, who.who); assert.equal(S.cash, cash - who.cost); assert.equal(S.pools.clerk, undefined);
+  command(S, 'buy', 'pass', 'starter'); step(S, ctx);
+  assert.equal(S.pools.starter, undefined); assert.equal(S.cash, cash - who.cost);
+  /* nothing else is bought from afar, and a job with no list hires no one */
+  const lv = S.levels.shop; command(S, 'buy', 'up', 'shop'); command(S, 'buy', 'cand', 'starter:0'); step(S, ctx);
+  assert.equal(S.levels.shop, lv); assert.equal(S.cash, cash - who.cost);
+});

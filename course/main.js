@@ -7,15 +7,15 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=44';
+import { CONFIG, GAME } from './config.js?v=45';
 import { MAP } from './map.js?v=18';
-import { situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter } from './sim.js?v=48';
+import { situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter } from './sim.js?v=49';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=43';
-import { createStore } from './store.js?v=45';
+import { makeBot } from './bot.js?v=44';
+import { createStore } from './store.js?v=46';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=64';
+import { createRenderer } from './render.js?v=65';
 import { paperOf, beatsOf } from './story.js?v=7';
 import './land.js?v=7';   // fetched beside render.js, which uses it, not after it
 import './links.js?v=1';   // and the second property beside map.js, which carries it
@@ -138,7 +138,7 @@ function fx(type, x, y, n, it) {
   else if (type === 'layout') { floatText(x, y, money(-it.cost), true); burst(x, y); analytics.track('layout', { ord: n, layout: it.layout }); banner('Hole ' + n + ' is ' + cfg.economy.layouts[it.layout].name + ' now. Par ' + it.par + '.', 3200); if (R) R.rebuild(S, ctx); }
   else if (type === 'tier') { banner(cfg.economy.tiers[n].name + ' from tomorrow. Higher fees. More groups.', 3600); burst(x, y); pin = null; analytics.track('tier', { id: n }); if (navigator.vibrate) navigator.vibrate(30); revealed(); }
   else if (type === 'train') { banner(cfg.economy.staff[n].name + ' is level ' + S.staff[n]); burst(x, y); pin = null; if (R) R.rebuild(S, ctx); }
-  else if (type === 'post') { banner('The ad is out. Candidates come in the morning.', 2600); burst(x, y); }
+  else if (type === 'post') { banner('The ad is out. A hiring agent comes in the morning.', 2600); burst(x, y); }
   else if (type === 'moved') { banner((S.crew[n] ? S.crew[n].name : 'They') + ' moved to ' + cfg.economy.staff[n].name + '.', 2400); if (R) R.rebuild(S, ctx); }
   else if (type === 'fired') { banner('The ' + cfg.economy.staff[n].name + ' job is empty.', 2400); if (R) R.rebuild(S, ctx); }
   else if (type === 'hire') { banner((S.crew[n] ? S.crew[n].name + ' hired as ' : '') + cfg.economy.staff[n].name + (S.crew[n] ? '' : ' hired')); burst(x, y); pin = null; analytics.track('hire', { id: n }); if (navigator.vibrate) navigator.vibrate(20); if (R) R.rebuild(S, ctx); }
@@ -186,6 +186,30 @@ const SAID = { great: 'Great day out.', plain: 'It was fine.', greens: 'The gree
 const whoOf = n => (n.critic ? 'The critic' : n.reg ? castOf(cfg, n.reg).name : cfg.golfers.types[n.type].name);
 
 /* ---- a shift ---- */
+/* THE HIRING AGENT (the owner, 2026-12-10: "if you put out an ad I want a hiring agent to come in the next day and
+   hand you the list of potential hires and then it will pop up on the screen, pause the time of your game until you
+   close the pop up by either hiring one or more of them or declining"). The morning after an ad, a visitor walks from
+   the gate to you. When they reach you the list opens, one person a page, and the day waits. It closes only by a
+   choice: hire (the rest of that job's list goes home, the sim's rule) until no list is left, or send them all home.
+   The walk is the page's picture and never the sim's; the hires are ordinary commands (sim.js buy: a list is in your
+   hand anywhere). The bot reads the goal line and never meets them. */
+let agent = null;
+function agentArrive() {
+  agent = null;
+  if (!S || ended || !Object.keys(S.pools).length) return;
+  const g = ctx.map.gate; agent = { x: g.x, y: g.y, fx: S.player.x, fy: S.player.y, walk: true, leave: false, t: 0 };
+}
+function agentStep(dt) {
+  if (!agent) return;
+  if (bot || ended) { agent = null; return; }
+  const a = agent, g = ctx.map.gate, tx = a.leave ? g.x : S.player.x, ty = a.leave ? g.y : S.player.y, dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy), near = a.leave ? 0.6 : 2.3;
+  a.fx = tx; a.fy = ty; a.t += dt;
+  if (d > near) { const s = Math.min(d - near, dt * (a.t > 4 && !a.leave ? 40 : 11)); a.x += dx / d * s; a.y += dy / d * s; a.walk = true; return; }
+  a.walk = false;
+  if (a.leave) { agent = null; return; }
+  if (!Object.keys(S.pools).length) { a.leave = true; return; }   // nothing left to hand over
+  if (!document.querySelector('.veil.on')) { openCrew({ mode: 'agent', i: 0, hired: 0, ok: false }); analytics.track('agent_list', { no: S.no }); }
+}
 function begin() {
   course = store.course(); courseKey = keyOf(course);
   if ((course.land || 'home') !== map.land) { moveTo(course.land); return; }   // the other club is another piece of ground
@@ -200,13 +224,14 @@ function begin() {
   $('dayLabel').textContent = 'Day ' + S.no;
   $('results').classList.remove('on');
   const waiting = Object.keys(S.pools).map(k => cfg.economy.staff[k].name);
-  const news = [waiting.length ? 'Candidates are here for ' + waiting.join(' and ') + '.' : '', S.tally.gate ? 'A crowd came for the tournament. ' + money(S.tally.gate) + ' at the gates.' : '', S.tally.lessons ? 'Lessons booked: ' + money(S.tally.lessons) + '.' : '', S.tally.dues ? S.members + ' members paid ' + money(S.tally.dues) + ' in dues.' : '', S.tally.events ? 'A private event at the Pavilion paid ' + money(S.tally.events) + '.' : '', opened.length ? 'Hole ' + opened.join(' and ') + (opened.length > 1 ? ' are' : ' is') + ' open.' : ''].concat(newPlaces()).filter(Boolean).join(' ');
+  const news = [waiting.length ? 'The hiring agent is here with candidates for ' + waiting.join(' and ') + '.' : '', S.tally.gate ? 'A crowd came for the tournament. ' + money(S.tally.gate) + ' at the gates.' : '', S.tally.lessons ? 'Lessons booked: ' + money(S.tally.lessons) + '.' : '', S.tally.dues ? S.members + ' members paid ' + money(S.tally.dues) + ' in dues.' : '', S.tally.events ? 'A private event at the Pavilion paid ' + money(S.tally.events) + '.' : '', opened.length ? 'Hole ' + opened.join(' and ') + (opened.length > 1 ? ' are' : ' is') + ' open.' : ''].concat(newPlaces()).filter(Boolean).join(' ');
   opened = [];
   if (back) banner('Day ' + S.no + '. Picked up where you left off.', 3200);
   else if (S.no === 1) banner('Welcome to your course. Your first golfers are walking in.', 4200);
   else if (S.event) banner('Day ' + S.no + '. ' + (news ? news + ' ' : '') + (S.champ ? CHAMP_DAY : EVENT[S.event][1]), 4200); else banner('Day ' + S.no + (news ? '. ' + news : ''), news ? 3200 : 0);
   analytics.track('shift_start', { no: S.no });
   if (S.sit) setTimeout(() => { if (S && S.sit && S.sit.pick < 0) banner('Something came up. Tap the ! to decide.', 2600); }, 4400);
+  agentArrive();
   hud(true);
 }
 /* THE DAY'S CARD comes up when the course closes: the last group is in and the numbers are final.
@@ -553,7 +578,7 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (!S) return;
   if (paused) { if ((overview || designing || shaping || decor || peeking) && R) { DRAW.overview = overview; DRAW.focus = designing ? designing.focus : shaping ? shaping.focus : decor ? decor.focus : peeking ? lookAt : null; DRAW.pin = pin; R.draw(S, ctx, 1, now / 1000, null, DRAW); spots(); } return; }
-  DRAW.focus = lookAt;
+  DRAW.focus = lookAt; agentStep(dt); DRAW.agent = agent;
   if (!ended) {
     acc += dt * scale * (S.phase === 'closing' ? cfg.shift.closeSpeed : 1);   // no waiting at the close: the last groups come in fast
     let n = 0;
@@ -635,7 +660,7 @@ function guide() {
       'Holes 4, 5 and 6 come in three layouts. Rebuild one after hours.']],
     ['Seasons', ['A season is ' + cfg.seasons.length + ' days. Its score is your average star rating.', 'Reach ' + cfg.seasons.bar.muni.toFixed(1) + ' stars as a Muni and you are Course of the Year. Every chapter asks for more, and pays more.']],
     ['Your golfer', ['Menu, Your golfer: pick your skin, shirt, pants, hat, glasses and vest.', 'Some pieces are earned as your course grows. The rest are sold at the Pro Shop.']],
-    ['Your staff', ['Post a job from its place. Pick how to advertise. Better ads bring better people.', 'Candidates come the next morning. Each has five skills, a potential, and maybe a strength and a weakness.', 'Every job leans on two skills. They are marked on the person.', 'Skills do more than that. A charming clerk earns bigger tips. A greenskeeper with the knack cuts finer. Each person\'s page lists what they bring to the job.', 'The whole crew counts too. A charming crew warms your regulars. A crew that knows grass makes the course look better.',
+    ['Your staff', ['Post a job from its place. Pick how to advertise. Better ads bring better people.', 'A hiring agent brings the list the next morning. The day waits while you hire or send them home. Each candidate has five skills, a potential, and maybe a strength and a weakness.', 'Every job leans on two skills. They are marked on the person.', 'Skills do more than that. A charming clerk earns bigger tips. A greenskeeper with the knack cuts finer. Each person\'s page lists what they bring to the job.', 'The whole crew counts too. A charming crew warms your regulars. A crew that knows grass makes the course look better.',
       'Pay the one you pick. Train them with cash, up to their own potential.', 'Move a hire to another job, or let them go, from their card.', 'A hire with a handicap of ' + hcpText(cfg.pro.maxHcp) + ' or better can be your Teaching Pro at the Driving Range. Lessons pay every morning.']],
     ['Records', ['Menu, Records: your course record, best day, longest run and trophies.', 'Menu, Milestones: the next few big goals for your course. Each pays cash the night you reach it.']]
   ];
@@ -906,7 +931,19 @@ function paintCrew() {
   const v = crewView, RC = cfg.recruit, ST = cfg.economy.staff, acts = $('crewActs'); acts.textContent = '';
   const here = placeAt(S, ctx), buy = (kind, id) => { command(S, 'buy', kind, id); if (R) R.snapshot(S); step(S, ctx); hud(true); };
   let list, c, role, pid;
-  if (v.mode === 'cands') {
+  $('closeCrew').style.display = v.mode === 'agent' ? 'none' : '';
+  if (v.mode === 'agent') {
+    /* every list the agent brought, one person a page. No way out but a choice. */
+    list = []; for (const r in S.pools) S.pools[r].c.forEach((who, k) => list.push({ role: r, k, who }));
+    if (!list.length) { v.ok = true; closeCrew(); return; }
+    v.i = Math.max(0, Math.min(list.length - 1, v.i)); const e = list[v.i]; c = e.who; role = e.role;
+    $('crewHead').textContent = 'Hiring agent ' + (v.i + 1) + '/' + list.length;
+    $('crewName').textContent = c.name; $('crewJob').textContent = 'For ' + ST[role].name + (S.staff[role] ? ' · takes over the job' : '');
+    $('crewFeeK').textContent = 'Signing fee'; $('crewFee').textContent = money(c.fee);
+    acts.append(crewBtn('Hire ' + c.name, S.cash < c.fee ? 'You have ' + money(S.cash) : '', false, () => { buy('cand', role + ':' + e.k); v.hired++; v.i = 0; paintCrew(); }, S.cash < c.fee));
+    acts.append(crewBtn(v.hired ? 'Done. Send the rest home' : 'No thanks. Send them home', '', true, () => { for (const r of Object.keys(S.pools)) buy('pass', r); v.ok = true; closeCrew(); }));
+    $('crewSay').textContent = '"' + RC.hello[(c.look | 0) % RC.hello.length] + '"';
+  } else if (v.mode === 'cands') {
     role = v.role; pid = placeOfRole(role); list = (S.pools[role] && S.pools[role].c) || [];
     if (!list.length) { closeCrew(); return; }
     v.i = Math.max(0, Math.min(list.length - 1, v.i)); c = list[v.i];
@@ -962,7 +999,9 @@ const PERK = { tip: v => pct(v) + ' tips', patCounter: v => secs(v) + ' wait at 
   practice: v => usd(v) + ' a golfer to warm up', cut: v => (Math.round(v * 10) / 10) + ' cut quality', cutS: v => pct(v) + ' cutting speed', wear: v => (Math.round(v * 10) / 10) + ' green kept overnight',
   pace: v => pct(v) + ' pace of play', design: v => pct(v) + ' course looks', love: v => (Math.round(v * 10) / 10) + ' regulars\' mood' };
 function openCrew(v) { crewView = v; if ($('place').classList.contains('on')) closeSheet('place'); if ($('menu').classList.contains('on')) $('menu').classList.remove('on'); paintCrew(); if (crewView) openSheet('crew'); }
-function closeCrew() { const v = crewView; crewView = null; closeSheet('crew'); if (v && v.pid && placeAt(S, ctx) === v.pid) { paintPlace(v.pid); openSheet('place'); } }
+function closeCrew() { const v = crewView; if (v && v.mode === 'agent' && !v.ok) return;   /* the agent's list closes by a choice only */
+  if (v && v.mode === 'agent' && agent) agent.leave = true;
+  crewView = null; closeSheet('crew'); if (v && v.pid && placeAt(S, ctx) === v.pid) { paintPlace(v.pid); openSheet('place'); } }
 $('crewPrev').addEventListener('click', () => { if (crewView) { crewView.i--; paintCrew(); } });
 $('crewNext').addEventListener('click', () => { if (crewView) { crewView.i++; paintCrew(); } });
 $('closeCrew').addEventListener('click', closeCrew);
@@ -973,7 +1012,7 @@ function whoWhat(c) {
   return Object.keys(R.skills).map(k => R.skills[k].name + ' ' + c[k]).join(' · ') + ' · Handicap ' + hcpText(c.hcp) + ' · Potential ' + c.pot + '.' + (up ? ' ' + up.name + ': ' + up.say : '') + (down ? ' ' + down.name + ': ' + down.say : '');
 }
 function crewWhat(it) {
-  if (it.kind === 'post') return it.waiting ? 'The ad is out. They arrive in the morning.' : it.n + ' candidates come in the morning. You pay whoever you pick.' + (it.replaces ? ' A new hire takes over the job.' : '');
+  if (it.kind === 'post') return it.waiting ? 'The ad is out. They arrive in the morning.' : 'A hiring agent brings ' + it.n + ' candidates in the morning. You pay whoever you pick.' + (it.replaces ? ' A new hire takes over the job.' : '');
   if (it.kind === 'cand') return whoWhat(it.who) + (it.replaces ? ' Takes over the job.' : '');
   if (it.kind === 'pass') return 'Nobody is hired. Post the job again any time.';
   if (it.kind === 'move') return it.swap ? 'They trade jobs. Both keep their training.' : 'They keep their training. This job is empty again.';
@@ -1475,7 +1514,7 @@ window.__course = {
   game: GAME, state: () => S, ctx: () => ctx, info: () => (R ? R.info() : null), store, art: R ? R.artReady : Promise.resolve(false),
   auto(on) { bot = on ? makeBot() : null; }, scale(n) { scale = n; },
   project(x, y, out) { return R ? R.project(x, y, out) : out; },
-  pin: () => pin,
+  pin: () => pin, agent: () => agent,
   portrait(seed, uniform, size, full, feel) { return R && R.portrait ? R.portrait(seed, uniform, size, full, feel) : ''; },
   /* the share card's capture, for the browser check: what the gate sign said in the picture, and after it */
   async capture() { const m = await import('./share.js?v=1'); R.capture(S, ctx, m.signFor(S.brand.name)); return R.signs(); },
