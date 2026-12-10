@@ -953,6 +953,13 @@
   .frevs{font:800 9.5px/1 var(--mono);letter-spacing:.12em;color:var(--text-faint);white-space:nowrap;}
   .frevs b{color:#7dc4e8;letter-spacing:.05em;}
   .fspecrow.auto{display:none;}
+  .fstamrow{display:flex;align-items:center;gap:6px;margin-top:4px;}
+  .fstamrow.auto{display:none;}
+  .fstam-l{font:800 8.5px/1 var(--mono);letter-spacing:.14em;color:var(--text-faint);}
+  .fstam{flex:1;max-width:160px;height:5px;background:rgba(0,0,0,.55);transform:skewX(-20deg);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(244,232,219,.14);}
+  .fstam i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#3f8f45,#8fdc7a);transition:width .35s ease-out;}
+  .fstam.gas i{background:linear-gradient(90deg,#8a2a20,#e0685a);animation:critPulse .7s infinite;}
+  .cmd .c-r.gas{color:#f0907f;}
   .fpad{display:none;margin:10px 0 0;padding:10px 12px 12px;border-radius:14px;
     background:linear-gradient(180deg,rgba(18,14,16,.96),rgba(8,6,7,.96));border:1.5px solid rgba(244,232,219,.16);
     box-shadow:0 10px 30px -14px #000,inset 0 1px 0 rgba(255,255,255,.05);}
@@ -2353,6 +2360,7 @@
       <div class="fbar"><b class="lag"></b><i id="hpMe" style="width:100%"></i></div>
       <div class="fsub" id="fMeSub">-</div>
       <div class="fspecrow" id="fSpecRow"><div class="fspec" title="Special: full means your finisher is ready"><i id="specMe"></i></div><span class="frevs" id="fRevs" title="Reversals left"></span></div>
+      <div class="fstamrow" id="fStamRow"><span class="fstam-l">STAM</span><div class="fstam" title="Stamina: big moves cost more, it comes back between beats"><i id="stamMe"></i></div></div>
       </div>
     </div>
     <div class="fmid">
@@ -9563,10 +9571,23 @@ function toggleAutoMoves(){ G.prefs=G.prefs||{}; G.prefs.autoMoves=!G.prefs.auto
 function specAdd(n){ if(!MS) return; const was=MS.spec||0; MS.spec=clamp(was+n,0,100); paintSpec();
   if(was<100 && MS.spec>=100 && cmdOn()){ try{ sfx('pop'); }catch(_){} burst(atX('me'),'SPECIAL READY'); } }
 function paintSpec(){ if(!MS) return; const i=$('specMe'); if(i) i.style.width=(MS.spec||0)+'%';
+  const st=$('stamMe'); if(st){ const v=MS.stam==null?100:MS.stam; st.style.width=v+'%'; st.parentNode.classList.toggle('gas',v<25); }
+  const sr=$('fStamRow'); if(sr) sr.classList.toggle('auto',!cmdOn() || !!MS.rumble);
   const bar=i&&i.parentNode; if(bar) bar.classList.toggle('full',(MS.spec||0)>=100);
   const row=$('fSpecRow'); if(row) row.classList.toggle('auto',!cmdOn());
   const rv=$('fRevs'); if(rv) rv.innerHTML='REV <b>'+'●'.repeat(Math.max(0,MS.rev||0))+'</b>'+'○'.repeat(Math.max(0,3-(MS.rev||0)));
 }
+/* ---- STAMINA ----
+   Your offense runs on it. A move costs its own stamina (the catalogue's
+   stam field), a high risk move a little more; it comes back between beats,
+   faster with better conditioning, and a taunt is a breather. Under a
+   quarter you are gassed: your moves land softer and they read you easier.
+   Only the pad plays on it: Auto and the harness never spend any. */
+function gassed(){ return MS && cmdOn() && (MS.stam==null?100:MS.stam)<25; }
+function stamCost(fam,mv){ if(!mv) return 0; return Math.round((mv.stam||6)*1.5 + (fam==='risk'?5:fam==='fin'?6:0)); }
+function stamAdd(n){ if(!MS) return; const was=MS.stam==null?100:MS.stam; MS.stam=clamp(was+n,0,100); paintSpec();
+  if(was>=25 && MS.stam<25 && cmdOn() && !MS._gasSaid){ MS._gasSaid=true; fLog(`<span class="bad">You're sucking wind. Slow it down or take a breather.</span>`); } }
+function stamRegen(){ const a=G.w.attrs||{}; return 3 + (a.st||40)/22; }
 function comboHit(){ if(!MS) return; MS.combo=(MS.combo||0)+1; const c=$('fCombo'); if(!c) return;
   if(MS.combo>=2){ c.innerHTML=`${MS.combo} HIT<small>COMBO</small>`; c.classList.add('on'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
     if(MS.combo>=3) MS.quality+=0.6; } }
@@ -9644,6 +9665,7 @@ function counterChance(fam, mv){
   if(fam==='risk' && mv && mv.risk) p+=mv.risk*0.5;
   // a man who is out on his feet cannot read anything
   if(MS.opp.hp<25) p*=0.5;
+  if(gassed()) p+=0.06;
   return clamp(p*diff().ctr,0.02,0.32);
 }
 function riskWord(p){ return p<0.06?'Safe':p<0.12?'Low risk':p<0.2?'Risky':'Gamble'; }
@@ -9656,7 +9678,8 @@ function commandPick(){
     const mv = f==='fin'?fin : f==='taunt'?null : opts[f];
     const off = f==='fin' ? !ready : (f!=='taunt' && !mv);
     const name = f==='taunt' ? 'Play to the crowd' : f==='fin' ? (fin?(G.w.finisherName||fin.name):'Fill the meter') : (mv?mv.name:'Nothing here yet');
-    const r = f==='taunt' ? 'Builds special' : f==='fin' ? (ready?'Ready':'Special '+Math.round(MS.spec||0)+'%') : (mv?riskWord(counterChance(f,mv)):'');
+    const cost=stamCost(f,mv);
+    const r = f==='taunt' ? 'Special · breather' : f==='fin' ? (ready?'Ready':'Special '+Math.round(MS.spec||0)+'%') : (mv?riskWord(counterChance(f,mv))+' · '+cost+' stam':'');
     return `<button class="cmd" data-c="${f}" type="button" ${off?'disabled':''}><span class="c-h">${glyph(FAM_KEY[f])}${FAM_NAME[f]}</span><span class="c-m">${name}</span><span class="c-r">${r}</span></button>`;
   }).join('');
   const ph=phaseNow();
@@ -11761,7 +11784,7 @@ async function startFight(o){
   MS={ o, gen:(FIGHT_GEN=(FIGHT_GEN||0)+1), mom:0, beat:0, decisions:0, decWon:0, big:0, ended:false,
        me:{hp:100,name:G.w.name,ovr:meOvr,limb:newLimbs(),target:null},
        opp:{hp:100,name:o.oppName,ovr:o.oppOvr,limb:newLimbs(),target:null},
-       usedMoves:[], recent:[], oppRecent:[], quality:0, finish:null, spec:0, rev:3, combo:0,
+       usedMoves:[], recent:[], oppRecent:[], quality:0, finish:null, spec:0, rev:3, combo:0, stam:100,
        phase:0, phaseBeat:0, stretch:0, covers:0, nearFalls:0, finisherHit:0,
        clock:0, ally:false, mgrHit:false, hotTag:false, runIn:false, refDown:0, refBumped:false, toldFin:false,
        // Referee for the night. Deterministic by week so the crowd sees the
@@ -12002,6 +12025,7 @@ async function runFight(){
     $('fClock').textContent=clockStr();
 
     const myTurn=phaseTurn(ph);
+    if(cmdOn()) stamAdd(myTurn?stamRegen()*0.5:stamRegen());
     let lastMove=null, lastCat=null, byMe=myTurn, isFin=false;
     /* YOUR CALL. With the pad on, your beat waits for you: pick the family and
        the move it names is the one you throw. A taunt spends the beat on the
@@ -12018,7 +12042,7 @@ async function runFight(){
       const fresh=MS.taunts<=2;
       await spotTaunt(true, fresh);
       MS.mom=clamp(MS.mom+(fresh?12:5),-100,100); setMom();
-      specAdd(fresh?34:18); MS.quality+=fresh?2.5:0.5;
+      specAdd(fresh?34:18); MS.quality+=fresh?2.5:0.5; stamAdd(16);
       G.car.reaction=clamp((G.car.reaction||G.car.pop)+(fresh?1:0),0,100);
       fLog(fresh?`<span class="hi">You stop and play to the crowd. They give it right back.</span>`
                :`<span class="say">Another pose. The crowd has seen this one.</span>`);
@@ -12032,6 +12056,7 @@ async function runFight(){
       const inRingOvr = MS.opp.ovr || o.oppOvr;
       const dmg=clamp((inRingOvr*0.24 + rnd()*6)*(called.fam==='risk'||called.fam==='fin'?1.35:1)*(styleOf().in||1), 3, 34);
       if(called.fam==='fin'){ MS.spec=Math.max(0,(MS.spec||0)-60); paintSpec(); }
+      stamAdd(-stamCost(called.fam, called.mv));
       await callout('REVERSED!');
       fLog(`<span class="bad">${MS.opp.name} saw ${mv.name} coming and turned it around.</span>`);
       comboBreak();
@@ -12044,6 +12069,8 @@ async function runFight(){
       const mv=(called&&called.mv)||myMove(); MS.usedMoves.push(mv); noteMove(mv.id);
       const skill=(G.w.attrs[catById(mv.cat)?catById(mv.cat).attr:'po']||40);
       let dmg=clamp((mv.dmg*0.30 + skill*0.10 + rnd()*6)*(styleOf().out||1), 4, 40);
+      // the pad plays on stamina: the move costs its own, and gassed it lands softer
+      if(called && called.mv){ if(gassed()) dmg*=0.82; stamAdd(-stamCost(called.fam, called.mv)); }
       // the same family three times running is a boring match, and it shows
       if(called){
         const fam=called.fam, lf=MS._lastFam||[];
