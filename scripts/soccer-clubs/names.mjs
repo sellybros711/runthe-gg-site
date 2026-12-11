@@ -9,9 +9,28 @@
 const PARTICLES = new Set(('de da das do dos di del della dal dei der den des du van von te ten ter la le el lo los las y i e à ' +
   'bin ibn al ben af av zu und op het of').split(' '));
 
-export function fixName(id, name, cfg) {
+// The English label, unless the other languages outvote it: when no other language shares it, two
+// or more agree on another name, and the two share no word, the English one was swapped (Jordan
+// Spence labelled "Sebastian romero"). Sharing a word means a spelling or order difference ("Son
+// Heung-min"), which keeps the English form.
+const fold = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+export function agreedName(name, labels) {
+  if (!labels) return name;
+  const others = Object.entries(labels).filter(([l]) => l !== 'en').map(([, v]) => v);
+  const count = {};
+  for (const v of others) count[fold(v)] = (count[fold(v)] || 0) + 1;
+  const en = fold(name);
+  if (count[en]) return name;
+  const [top, n] = Object.entries(count).sort((a, b) => b[1] - a[1])[0] || [];
+  if (!top || n < 2) return name;
+  const words = new Set(en.split(' '));
+  if (top.split(' ').some((w) => words.has(w))) return name;
+  return labels.mul && fold(labels.mul) === top ? labels.mul : others.find((v) => fold(v) === top);
+}
+
+export function fixName(id, name, cfg, labels) {
   if (cfg.name_fix && cfg.name_fix[id]) return cfg.name_fix[id];
-  return String(name).replace(/\s*\((?:[^)]*\b(?:footballer|soccer player|born \d{4})\b[^)]*)\)\s*$/i, '').trim();
+  return String(agreedName(name, labels)).replace(/\s*\((?:[^)]*\b(?:footballer|soccer player|born \d{4})\b[^)]*)\)\s*$/i, '').trim();
 }
 
 // a hyphen or the long dash (built from its code, since this repo bans the character itself)
