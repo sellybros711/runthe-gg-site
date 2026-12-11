@@ -14,12 +14,12 @@
  * window.__bar is for the checks. */
 import { CONFIG, GAME } from './config.js?v=45';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=23';
-import { createSnap } from './snap.js?v=52';
-import { nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen } from './sim.js?v=48';
+import { createSnap } from './snap.js?v=54';
+import { nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen } from './sim.js?v=50';
 import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
-import { makeBot } from './bot.js?v=46';
-import { createStore } from './store.js?v=40';
-import { createRenderer, wearOpts } from './render.js?v=78';
+import { makeBot } from './bot.js?v=48';
+import { createStore } from './store.js?v=42';
+import { createRenderer, wearOpts } from './render.js?v=80';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -177,7 +177,10 @@ function begin() {
   /* a night left part way through (a refresh, a closed tab) picks up where it was */
   let back = false;
   const m = store.mid();
-  if (m) { const r = resume(bar, m.log, m.tick, CONFIG); if (r && midSum(r.S) === m.sum) { S = r.S; ctx = r.ctx; back = true; } else store.dropMid(); }
+  /* The night played again from its commands IS the night: it is what the server will play too. So it is taken whenever
+     it can be played to that tick, even when a number in the game changed since and the take lands a little different.
+     Only a log that cannot be played (out of order, or a night that ended) starts the night fresh. */
+  if (m) { const r = resume(bar, m.log, m.tick, CONFIG); if (r) { S = r.S; ctx = r.ctx; back = true; } else store.dropMid(); }
   midTick = S.tick;
   seen = 0; for (const f of S.fx) seen = Math.max(seen, f.n);
   closeCards(); deco.close(); document.body.classList.remove('after');

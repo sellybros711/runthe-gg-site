@@ -1993,7 +1993,9 @@ export function resume(bar, log, tick, cfg) {
   while (!S.done && S.tick < tick) {
     while (i < log.length && log[i][0] === S.tick) { S.queue.push(log[i].slice(1)); i++; }
     if (i < log.length && log[i][0] < S.tick) return null;
-    if (!S.queue.length && idle(S)) { S.tick = i < log.length ? Math.min(log[i][0], tick) : tick; continue; }
+    /* every tick is played, none skipped (the owner, 2026-12-11: "I finished the first day and closed out and when I went
+       back on it's making me restart"). A skipped stretch once lost a washer that was still running, the night no longer
+       matched and was thrown away. An empty room costs next to nothing to step. */
     step(S, ctx);
   }
   return S.done || i < log.length ? null : { S, ctx };
@@ -2004,7 +2006,8 @@ export function midSum(S) { return [S.tick, S.phase, Math.round(S.take * 100), S
 export function idle(S) {
   const P = S.player;
   return (S.phase === 'open' || S.phase === 'closed' || S.phase === 'after') && !S.patrons.length && !S.fight && !S.kitchen.length
-    && !P.steer && !P.path.length && !P.walking && !P.task && !P.pouring && P.stun <= 0 && S.me.buzz <= 0 && S.staff.every(V => !V.path.length && !V.pour);
+    && !P.steer && !P.path.length && !P.walking && !P.task && !P.pouring && P.stun <= 0 && S.me.buzz <= 0 && S.staff.every(V => !V.path.length && !V.pour)
+    && !(S.washer.t > 0);   // a washer still running finishes by itself
 }
 
 /* ---------------------------------------------------------------- reading the night */

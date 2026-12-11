@@ -334,6 +334,19 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(await page.evaluate(() => { const t = document.getElementById('resCheers').textContent, r = window.__bar.state().result; return new RegExp(r.cheers + ' cheers? tonight').test(t) && /of 10 cheers/.test(t); }), name + ': the night card does not show the cheers and the chapter tally');
   notes.push(name + ': night 1 took $' + res.r.take + ' of a $' + res.r.goal + ' goal, ' + res.r.served + ' drinks, ' + res.r.safe + ' safe rides home');
 
+  /* THE NIGHT IS OVER AND THE PAGE IS CLOSED (the owner, 2026-12-11: "I finished the first day and closed out and when I
+     went back on it's making me restart"). Coming back lands on the same night card, with the same take. */
+  await page.waitForTimeout(3500);
+  const shut = await page.evaluate(() => { const S = window.__bar.state(); return { no: S.no, phase: S.phase, take: S.take, served: S.served }; });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => window.__bar && window.__bar.home() && window.__bar.state(), null, { timeout: 30000 }).catch(() => {});
+  const reopened = await page.evaluate(() => { const S = window.__bar.state(); return { no: S.no, phase: S.phase, take: S.take, served: S.served }; });
+  ok(JSON.stringify(reopened) === JSON.stringify(shut), name + ': closing the page on the night card lost the night (' + JSON.stringify(shut) + ' then ' + JSON.stringify(reopened) + ')');
+  await page.click('#hPlay');
+  await page.waitForFunction(() => !window.__bar.home() && document.getElementById('results').classList.contains('on'), null, { timeout: 30000 }).catch(() => {});
+  ok(await page.evaluate(() => document.getElementById('results').classList.contains('on')), name + ': the night card did not come back after the page was reopened');
+  await page.waitForTimeout(600);
+
   /* the queue you lost is on the card with the number the night counted, and the chapter card opens from it: what the next
      chapter asks for, ticked off, and one thing to do next */
   ok(await page.evaluate(() => { const r = window.__bar.state().result, el = document.getElementById('resLost'); return r.turned ? !el.hidden && el.textContent.startsWith(r.turned + ' guest') : el.hidden; }), name + ': the night card does not show the guests who found no seat');

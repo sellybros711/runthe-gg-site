@@ -191,9 +191,12 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   An element placed by its own `transform` (the Clear chip) never takes an animation of `transform`: pulse what is inside it.
 - **A night in progress is kept** (the owner, 2026-12-08: "if you refresh mid day I don't want it to restart you"). The page
   keeps the night's command log and tick on the device every few seconds and when it is hidden (`store.keepMid`). On load,
-  `resume` in `sim.js` runs the same night to that tick, and `midSum` must match or the night starts fresh. The home says
+  `resume` in `sim.js` plays the same night to that tick, every tick, and the page takes what it gets. The home says
   Continue, with Start night over beside it. It works only because the sim is deterministic, so that rule now guards this too.
-  A change of `CONFIG.version` drops a kept night.
+  A kept night is never thrown away for a number (the owner, 2026-12-11: "I finished the first day and closed out and when I
+  went back on it's making me restart"): not for `midSum`, not for a change of `CONFIG.version`. Only a log that cannot be
+  played starts the night fresh. `idle` in `sim.js` lets the SERVER jump a quiet stretch, so anything that finishes by itself
+  (the washer) must be in it. A test plays both ways and compares.
 - **A long room is looked along by dragging** (the owner, 2026-12-08: "it should be pannable ... so you can see the entire bar").
   The drag moves the look across and up the screen. It reaches the room's edges, starts from a bubble as well
   as the floor, and the camera comes back to you once you walk (`pan` in `render.js`). A guest waiting off any edge is
