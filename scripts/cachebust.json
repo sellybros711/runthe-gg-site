@@ -2551,8 +2551,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "103",
-      "sha": "83159d210cc0ec29"
+      "v": "104",
+      "sha": "bbab00fc9cea1220"
     }
   },
   "baseball/how-to-play.html": {
@@ -3953,11 +3953,11 @@
       "sha": "38cb7ef7d6b131aa"
     },
     "snap.js": {
-      "v": "55",
-      "sha": "f293410da79a6fda"
+      "v": "56",
+      "sha": "880a99bda4224dd7"
     },
     "sim.js": {
-      "v": "51",
+      "v": "52",
       "sha": "5b2e0145f1e33d4d"
     },
     "icons.js": {
@@ -3965,16 +3965,16 @@
       "sha": "cae07d8ce1e5fa4a"
     },
     "bot.js": {
-      "v": "49",
-      "sha": "1b3afb09d4ce411f"
+      "v": "50",
+      "sha": "efbbf6e52a6d7468"
     },
     "store.js": {
-      "v": "43",
-      "sha": "ffd91eacefe0e0b6"
+      "v": "44",
+      "sha": "c8017e0e7d1a5567"
     },
     "render.js": {
-      "v": "81",
-      "sha": "840b2f57b48031a2"
+      "v": "82",
+      "sha": "d456f53e2bdaef36"
     },
     "sound.js": {
       "v": "2",
@@ -4125,8 +4125,8 @@
       "sha": "9cdb2f65672134d3"
     },
     "render.js": {
-      "v": "81",
-      "sha": "840b2f57b48031a2"
+      "v": "82",
+      "sha": "d456f53e2bdaef36"
     }
   },
   "bar/sim.js": {
@@ -4141,13 +4141,13 @@
   },
   "bar/bot.js": {
     "sim.js": {
-      "v": "51",
+      "v": "52",
       "sha": "5b2e0145f1e33d4d"
     }
   },
   "bar/store.js": {
     "sim.js": {
-      "v": "51",
+      "v": "52",
       "sha": "5b2e0145f1e33d4d"
     }
   },
@@ -4177,7 +4177,7 @@
       "sha": "38cb7ef7d6b131aa"
     },
     "sim.js": {
-      "v": "51",
+      "v": "52",
       "sha": "5b2e0145f1e33d4d"
     },
     "street.js": {
