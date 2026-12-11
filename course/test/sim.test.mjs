@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { groundsLeft, gateOf, FILED, moodOf, priceOf, priceList, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf, candidates, crewFx, crewOf, skillOf, lessonsOf, canTeach, hcpText, champCost, perksOf, teamOf, landMap, staffingOf, gmShare, gmCost, clubsOf, hereAfter } from '../sim.js';
+import { staffRoster, groundsLeft, gateOf, FILED, moodOf, priceOf, priceList, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf, candidates, crewFx, crewOf, skillOf, lessonsOf, canTeach, hcpText, champCost, perksOf, teamOf, landMap, staffingOf, gmShare, gmCost, clubsOf, hereAfter } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -1490,6 +1490,42 @@ test('the big stage: Tour grade upgrades from Country Club, and a Championship t
   const old = clone(tour); old.tourney = { next: 0, n: 2, last: 0 }; assert.equal(startShift(old, CONFIG, MAP).champ, false);
 });
 
+test('the tee sheet is tee times: no two closer than the tee can send them, a full sheet turns bookings away, and a kept-up tee never backs up (the owner, 2026-12-11)', () => {
+  const sh = CONFIG.shift, P = CONFIG.price;
+  /* a young course: every booking fits, each in a slot of its own */
+  const young = newCourse(CONFIG, MAP, 21); young.shiftsFiled = 2;
+  let S = startShift(young, CONFIG, MAP);
+  const gapT = S.fx.teeGap * sh.tick, times = q => q.groups.filter(g => g.st === 'sched').map(g => g.arrive).sort((a, b) => a - b);
+  assert.ok(S.sheet.slot >= gapT * sh.sheetSlack - 1 && S.sheet.cap > S.groups.length); assert.equal(S.full, 0);
+  assert.equal(new Set(S.groups.map(g => g.slot)).size, S.groups.length, 'a slot each');
+  for (let t = times(S), i = 1; i < t.length; i++) assert.ok(t[i] - t[i - 1] >= gapT, 'tee times are at least the tee gap apart');
+  /* a cheap fee fills free slots, and the usual bookings keep their times */
+  const cheap = clone(young); cheap.price = -P.std;
+  const C = startShift(cheap, CONFIG, MAP);
+  assert.ok(C.groups.length > S.groups.length && C.groups.length <= C.sheet.cap);
+  for (let i = 0; i < S.groups.length; i++) assert.equal(C.groups[i].arrive, S.groups[i].arrive);
+  for (let t = times(C), i = 1; i < t.length; i++) assert.ok(t[i] - t[i - 1] >= gapT * 0.9);
+  /* a busy course: more want a time than there are slots. The sheet is full and the rest never come. */
+  const busy = clone(young); busy.stars = 5; busy.shiftsFiled = 40; busy.levels.parking = 10;
+  const B = startShift(busy, CONFIG, MAP);
+  assert.equal(B.groups.length, B.sheet.cap); assert.ok(B.full > 0, 'some were turned away');
+  for (let t = times(B), i = 1; i < t.length; i++) assert.ok(t[i] - t[i - 1] >= gapT);
+  /* a dear fee thins the turned away before anyone with a time */
+  const dear = clone(busy); dear.price = 1;
+  const D = startShift(dear, CONFIG, MAP), cut = Math.round((B.groups.length + B.full) * (1 - P.steps[P.std + 1].book));
+  assert.equal(D.full, Math.max(0, B.full - cut)); assert.equal(D.groups.filter(g => g.st === 'gone').length, Math.max(0, cut - B.full));
+  /* a second starting tee doubles the slots */
+  const pub = clone(busy); pub.tier = 'public'; for (const h of pub.holes) if (h.ord <= 9) { h.open = true; pub.unlocks['hole_' + h.ord] = 'done'; }
+  const U = startShift(pub, CONFIG, MAP);
+  assert.equal(U.starts, 2); assert.ok(U.sheet.cap >= B.sheet.cap * 2 - 1);
+  /* run by the bot with a starter, a full sheet never queues on tee 1 and nobody walks off it */
+  const run = clone(busy); run.staff.starter = 1; run.staff.clerk = 1; run.staff.attendant = 1; run.cash = 0;
+  let maxQ = 0;
+  const p = play(run, CONFIG, (S2, ctx) => { makeBotOnce(S2, ctx); let q = 0; for (const g of S2.groups) if (g.st === 'teeWait' && g.hi === 0) q++; if (q > maxQ) maxQ = q; });
+  assert.ok(maxQ <= 2, 'the most groups waiting on tee 1 at once: ' + maxQ);
+  assert.ok(p.S.tally.walkOffs <= 1, 'walk offs on a full day: ' + p.S.tally.walkOffs);
+});
+
 test('the tournament grounds: four builds for a Tour Stop, each bought on its pad, built in the day, and each adds to a tournament day\'s gate (the owner, 2026-12-10)', () => {
   const E = CONFIG.economy, C = CONFIG.championship;
   assert.equal(C.needs.length, 4);
@@ -1739,7 +1775,9 @@ test('the green fee: set for tomorrow, it prices the round and books the tee she
   assert.ok(Math.abs(d.live.length - n * P.steps[P.std + top].book) <= 2, 'about the share the config says');
   for (const g of d.live) { const u = a.S.groups[g.id - 1]; assert.equal(g.arrive, u.arrive); assert.equal(g.size, u.size); assert.equal(g.reg, u.reg); }
   for (const g of d.S.groups) if (g.reg || g.critic) assert.equal(g.st, 'sched', 'a regular and the critic still come');
-  assert.equal(b.live.length, n + Math.round(n * (P.steps[0].book - 1)), 'a cheap day has more');
+  /* a cheap day has more, as far as the tee sheet has slots (the owner, 2026-12-11); the rest are turned away */
+  { const more = Math.round((n + a.S.full) * (P.steps[0].book - 1)), room = a.S.sheet.cap - n, fit = more < room ? more : room;
+    assert.ok(more > 0); assert.equal(b.live.length, n + fit, 'a cheap day has more, up to a full sheet'); assert.equal(b.S.full, a.S.full + more - fit); }
   for (let i = 0; i < n; i++) { assert.equal(b.S.groups[i].arrive, a.S.groups[i].arrive); assert.equal(b.S.groups[i].size, a.S.groups[i].size); assert.equal(b.S.groups[i].type, a.S.groups[i].type); }
   assert.equal(b.S.rng, a.S.rng, 'the extra groups come from their own stream');
   const fa = feeOf(a.S, a.ctx), fd = feeOf(d.S, d.ctx), fb = feeOf(b.S, b.ctx);
@@ -1784,6 +1822,29 @@ test('mood bubbles: a group feels what the sim says it is waiting on, and no rul
   g.t0 = S.tick - 99; assert.equal(feel(), '', 'a thought on the tee, not a sign they carry');
   const src = fs.readFileSync(new URL('../sim.js', import.meta.url), 'utf8');
   assert.equal(src.split('moodOf(').length, 2, 'the sim defines it and never calls it');
+});
+
+test('the staff section: an ad, training and letting go are done from anywhere, and never sit on a pad', () => {
+  let c = newCourse(CONFIG, MAP, 22); c.cash = 50000; c.shiftsFiled = 4;
+  const S = startShift(c, CONFIG, MAP), ctx = makeCtx(c, CONFIG, MAP);
+  S.player.x = MAP.bounds.x0 + 10; S.player.y = MAP.bounds.y0 + 10;
+  assert.equal(placeAt(S, ctx), null);
+  const ros = staffRoster(S, ctx), job = ros.find(j => j.open && !j.hidden && j.items.some(i => i.kind === 'post'));
+  assert.ok(job, 'a new course has an open job to advertise');
+  const ad = job.items.find(i => i.kind === 'post'); let cash = S.cash;
+  command(S, 'buy', 'post', ad.id); step(S, ctx);
+  assert.equal(S.cash, cash - ad.cost); assert.ok(S.posts[job.role], 'the ad is out, bought from the far corner');
+  /* a hire is trained and let go from anywhere too */
+  S.staff[job.role] = 1; S.crew[job.role] = { name: 'Pat', look: 3, pot: 5, hcp: 20 }; cash = S.cash;
+  const tr = staffRoster(S, ctx).find(j => j.role === job.role).items.find(i => i.kind === 'train');
+  assert.ok(tr && tr.can, 'a hire below their potential can be trained');
+  command(S, 'buy', 'train', job.role); step(S, ctx);
+  assert.equal(S.staff[job.role], 2); assert.equal(S.cash, cash - tr.cost);
+  command(S, 'buy', 'fire', job.role); step(S, ctx);
+  assert.ok(!S.staff[job.role], 'let go from anywhere');
+  /* every job on the course is on the roster once, and a job whose place is not built is shut, not missing */
+  const roles = staffRoster(S, ctx).map(j => j.role);
+  assert.deepEqual(roles.slice().sort(), Object.keys(CONFIG.economy.staff).sort());
 });
 
 test('the hiring agent: a candidate is hired, and a list sent home, from anywhere on the course', () => {

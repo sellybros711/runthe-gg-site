@@ -341,9 +341,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   notes.push('upgrades you can watch: one tap spent $' + (bought ? bought.spent : '?') + ', the tag counted down from ' + tag + ', the card came back');
   await u.context.close();
   /* ---- THE COURSE BOOK, ORGANIZED (the owner, 2026-12-10: "organized and easy to understand very quickly", "easy to
-     find and locate"): what you can afford first, four tabs, one line for a thing at several places, Find shows the
+     find and locate"): what you can afford first, three tabs, one line for a thing at several places, Find shows the
      way and buys nothing, and a picture floats over each place ---- */
-  const org = sim.newCourse(CONFIG, MAP, 79); org.cash = 5000;
+  const org = sim.newCourse(CONFIG, MAP, 79); org.cash = 5000; org.tier = 'public'; org.shiftsFiled = 60;   // a Public course: the rough has several stumps and boulders to clear, the repeat the one line is for
   const b = await open({ viewport: { width: 390, height: 844 } }, { device: { course: org, queue: [], uid: null, lost: false } });
   /* the pictures are the Map's (the owner, 2026-12-11): none up close, some on the Map, none again once it closes */
   const shownSpots = () => b.page.evaluate(() => [...document.querySelectorAll('.spot')].filter(e => e.style.display === 'flex').length);
@@ -363,10 +363,10 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     for (const t of tabs) { t.click(); const now = [...document.querySelectorAll('#bookTabs .tab')].find(x => x.dataset.tab === t.dataset.tab); out[t.dataset.tab] = { on: now.classList.contains('on'), rows: document.querySelectorAll('#bookList > .item').length, many: document.querySelectorAll('#bookList .many').length }; }
     return out;
   });
-  ok(book.tabs.length === 4 && book.on === 1, 'organized: the Course Book should have four tabs with one open: ' + JSON.stringify(book));
+  ok(book.tabs.length === 3 && book.on === 1, 'organized: the Course Book should have three tabs with one open (the staff has its own section): ' + JSON.stringify(book));
   ok(book.strip > 0 && !book.wide, 'organized: with $5,000 the "You can afford" strip is empty, or wider than the phone: ' + JSON.stringify(book));
-  ok(['course', 'build', 'crew', 'you'].every(t => book[t] && book[t].on), 'organized: a tab did not open: ' + JSON.stringify(book));
-  const manyTab = ['course', 'build', 'crew', 'you'].find(t => book[t] && book[t].many > 0);
+  ok(['course', 'build', 'you'].every(t => book[t] && book[t].on), 'organized: a tab did not open: ' + JSON.stringify(book));
+  const manyTab = ['course', 'build', 'you'].find(t => book[t] && book[t].many > 0);
   ok(!!manyTab, 'organized: nothing offered at several places was put on one line: ' + JSON.stringify(book));
   let found = null;
   if (manyTab) {
@@ -383,7 +383,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     ok(found.closed && found.pin && found.spent === 0 && found.bought === 0, 'organized: Find should close the book, pin the pad and buy nothing: ' + JSON.stringify(found));
   }
   ok(b.errors.length === 0, 'organized: console errors: ' + b.errors.slice(0, 4).join(' | '));
-  notes.push('organized: ' + badges + ' pictures over places on the Map and none up close; four tabs; ' + book.strip + ' in the afford strip; one line opened to ' + (found ? found.n : '?') + ' places and Find bought nothing');
+  notes.push('organized: ' + badges + ' pictures over places on the Map and none up close; three tabs; ' + book.strip + ' in the afford strip; one line opened to ' + (found ? found.n : '?') + ' places and Find bought nothing');
   await b.context.close();
   /* ---- THE TOURNAMENT GROUNDS (the owner, 2026-12-10: "Before hosting pro tournaments you should have to build
      grandstands and seating around the course and other stuff required to host an event"): a Tour Stop is offered
@@ -453,6 +453,32 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   }
   ok(h.errors.length === 0, 'the hiring agent: console errors: ' + h.errors.slice(0, 4).join(' | '));
   await h.context.close();
+  /* ---- THE STAFF SECTION (the owner, 2026-12-11): one screen for every job. Post an ad, train and assign from
+     wherever you stand. No place card sells a staff choice. ---- */
+  {
+    const st = sim.newCourse(CONFIG, MAP, 81); st.cash = 5000; st.shiftsFiled = 4;
+    const role = 'clerk';   // the Pro Shop stands on day one, so its job is open
+    st.staff[role] = 1; st.crew[role] = sim.candidates(CONFIG, st.seed, 4, role, 'paper')[0];
+    const f = await open({ viewport: { width: 390, height: 844 } }, { device: { course: st, queue: [], uid: null, lost: false } });
+    await f.page.waitForTimeout(600); await f.page.click('#crewBtn'); await f.page.waitForTimeout(400);
+    const seen = await f.page.evaluate(() => {
+      const S = window.__course.state(), el = document.getElementById('staff');
+      return { on: el.classList.contains('on'), heads: [...el.querySelectorAll('h3')].map(h => h.textContent), jobs: el.querySelectorAll('.job').length, wide: el.scrollWidth > innerWidth,
+        team: el.querySelectorAll('.job .pic img').length, ads: [...el.querySelectorAll('.job .acts button')].filter(b => /candidates/.test(b.textContent)).length, cash: S.cash, level: Object.values(S.staff).reduce((a, b) => a + b, 0) };
+    });
+    ok(seen.on && seen.heads.includes('Your team') && seen.heads.includes('Open jobs') && seen.team >= 1 && seen.ads >= 2 && !seen.wide, 'staff: the Staff button should open one screen with your team and the open jobs with their ads: ' + JSON.stringify(seen));
+    const did = await f.page.evaluate(async () => {
+      const S = window.__course.state(), el = document.getElementById('staff'), c0 = S.cash, l0 = Object.values(S.staff).reduce((a, b) => a + b, 0);
+      [...el.querySelectorAll('.job .acts button')].find(b => /^Train/.test(b.textContent)).click(); await new Promise(r => setTimeout(r, 200));
+      const c1 = S.cash, l1 = Object.values(S.staff).reduce((a, b) => a + b, 0);
+      [...el.querySelectorAll('.job .acts button')].find(b => /candidates/.test(b.textContent) && !b.disabled).click(); await new Promise(r => setTimeout(r, 200));
+      return { train: c0 - c1, up: l1 - l0, ad: c1 - S.cash, posts: Object.keys(S.posts || {}).length, out: [...el.querySelectorAll('.job h4')].some(h => /The ad is out/.test(h.textContent)), on: el.classList.contains('on') };
+    });
+    ok(did.train > 0 && did.up === 1 && did.ad > 0 && did.posts === 1 && did.out && did.on, 'staff: training and posting an ad should both work from the Staff screen, wherever you stand: ' + JSON.stringify(did));
+    ok(f.errors.length === 0, 'staff: console errors: ' + f.errors.slice(0, 4).join(' | '));
+    notes.push('staff: ' + seen.jobs + ' jobs on one screen; trained for $' + did.train + ' and posted an ad for $' + did.ad + ' without walking anywhere');
+    await f.context.close();
+  }
 }
 
 await browser.close(); await s.close();

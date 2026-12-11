@@ -2905,8 +2905,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "108",
-      "sha": "1770dc17a419fba3"
+      "v": "109",
+      "sha": "14646dbb996af972"
     }
   },
   "disclaimer.html": {
@@ -3983,28 +3983,28 @@
   },
   "course/main.js": {
     "config.js": {
-      "v": "46",
-      "sha": "b252c518cfa21650"
+      "v": "47",
+      "sha": "442b034da9e60cb7"
     },
     "map.js": {
       "v": "19",
       "sha": "4c003edb970df2e1"
     },
     "sim.js": {
-      "v": "50",
-      "sha": "fcbf187062aeb6b0"
+      "v": "51",
+      "sha": "d29a6daf3dc0ef9a"
     },
     "shot.js": {
       "v": "2",
       "sha": "4a0385f3282b0338"
     },
     "bot.js": {
-      "v": "45",
-      "sha": "5def3246d12c597d"
+      "v": "46",
+      "sha": "c90d71da7a5852cd"
     },
     "store.js": {
-      "v": "47",
-      "sha": "108610c9e568fb28"
+      "v": "48",
+      "sha": "2194fb3a89d7799a"
     },
     "analytics.js": {
       "v": "1",
@@ -4015,8 +4015,8 @@
       "sha": "2987d27952084469"
     },
     "render.js": {
-      "v": "67",
-      "sha": "aef5bddcae481c03"
+      "v": "68",
+      "sha": "bd67e5b04b60bbce"
     },
     "story.js": {
       "v": "7",
@@ -4209,14 +4209,14 @@
   },
   "course/bot.js": {
     "sim.js": {
-      "v": "50",
-      "sha": "fcbf187062aeb6b0"
+      "v": "51",
+      "sha": "d29a6daf3dc0ef9a"
     }
   },
   "course/store.js": {
     "sim.js": {
-      "v": "50",
-      "sha": "fcbf187062aeb6b0"
+      "v": "51",
+      "sha": "d29a6daf3dc0ef9a"
     }
   },
   "course/render.js": {

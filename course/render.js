@@ -411,15 +411,19 @@ export function createRenderer(canvas, map, cfg) {
   }
   /* the staff uniform over whoever wears it, and the player's own clothes (S.wardrobe) over the player */
   const UNIFORM = { k: 'staff', v: { shirt: cStaff, top: 'collar', topC: cTrim, hat: 'cap', hatC: cStaffCap, pants: PANTS[0], shorts: false, skirt: false, glove: false, towel: false, band: false, shoe: SHOES[2] } };
+  const BOOTS = [0xfdfbf4, 0xb98a5a, 0x7a4a26, 0x2c2f36, 0xe9b93a].map(hue);   // sneakers, tan, brown leather, black, gold
   let gearKey = '', gearNow = null;
   function gearOf(S) {
-    const w = S.wardrobe && S.wardrobe.wear, key = w ? JSON.stringify(w) : '';
+    /* BOOTS ARE ON YOUR FEET (the owner, 2026-12-11: "Upgrading boots causes a flower pot to be built?"). They were a pair
+       of boxes set down by the clubhouse, a level at a time. Now the upgrade is the pair you wear: better leather every two levels. */
+    const boots = Math.min(BOOTS.length - 1, ((S.levels && S.levels.boots | 0) || 1) - 1 >> 1);
+    const w = S.wardrobe && S.wardrobe.wear, key = (w ? JSON.stringify(w) : '') + boots;
     if (gearNow && key === gearKey) return gearNow;
     const pick = (slot, fb) => { const it = w && cfg.wardrobe.items.find(i => i.slot === slot && i.id === w[slot]); return it && it.color != null ? hue(it.color) : fb; };
     const vest = w && w.vest !== 'none' ? pick('vest', null) : null, hat = w ? w.hat : 'cap';
     gearKey = key;
     gearNow = { skin: pick('skin', SKINS[1]), h: 1, w: 1, hair: 'short', hairC: HAIRS[2], beard: 'none', specs: w && w.glasses === 'shades' ? 'shades' : w && w.glasses === 'aviators' ? 'glasses' : 'none',
-      hat: hat === 'nohat' ? 'none' : hat, hatC: pick('hatColor', cHeroCap), shirt: pick('shirt', cHero), top: vest ? 'vest' : 'plain', topC: vest || cTrim, pants: pick('pants', PANTS[0]), brow: 0, mouth: 'grin', blush: false, fem: false, eyeC: EYES[0], shorts: false, shoe: SHOES[0], glove: true, stud: false, belly: 0.86, seed: 250, nose: 0, freckles: false, lidA: 0.22, watch: true, towel: false, band: false, skirt: false };
+      hat: hat === 'nohat' ? 'none' : hat, hatC: pick('hatColor', cHeroCap), shirt: pick('shirt', cHero), top: vest ? 'vest' : 'plain', topC: vest || cTrim, pants: pick('pants', PANTS[0]), brow: 0, mouth: 'grin', blush: false, fem: false, eyeC: EYES[0], shorts: false, shoe: BOOTS[boots], glove: true, stud: false, belly: 0.86, seed: 250, nose: 0, freckles: false, lidA: 0.22, watch: true, towel: false, band: false, skirt: false };
     shades(gearNow);
     return gearNow;
   }
@@ -895,7 +899,6 @@ export function createRenderer(canvas, map, cfg) {
       case 'bed': flowers(B, x, y, 0.85, i * 13 + 5); break;
       case 'shrub': land.bush(O, x, y, i + 300, 0.75); break;
       case 'stone': land.rock(O, x, y, i + 500, 0.55, true); break;
-      case 'boots': B.box(x - 0.12, y, 0.18, 0.4, 0, 0.32, c, c); B.box(x + 0.12, y, 0.18, 0.4, 0, 0.32, c, c); break;
       case 'banner': B.cyl(x, y, 0.05, 0.05, 0, 2.8, C.dark, 4); B.box(x + 0.4, y, 0.7, 0.05, 1.5, 1.2, i % 2 ? club : 0x2f8a5a); break;
       case 'statue': B.box(x, y, 0.8, 0.8, 0, 0.7, 0xd9d2c3, 0xe9e3d6); B.cyl(x, y, 0.22, 0.3, 0.7, 0.9, 0xc9c2b3, 8); B.cyl(x, y, 0.28, 0.2, 1.6, 0.4, 0xc9c2b3, 8); break;
       case 'rack': B.box(x, y, 1.3, 0.3, 0, 0.12, C.dark); for (let k = 0; k < 5; k++) B.cyl(x - 0.5 + k * 0.25, y, 0.03, 0.03, 0, 1.1, k % 2 ? C.rock : C.dark, 4); break;
@@ -928,8 +931,7 @@ export function createRenderer(canvas, map, cfg) {
     shop:      { x: 7.6, y: -5.1, dx: 0.95, dy: 0, k: ['bags', 'rack', 'sign', 'bags', 'banner', 'rack', 'planter', 'bags', 'banner'] },
     starter:   { x: 0.6, y: 18.6, dx: -0.95, dy: 0, k: ['sign', 'bin', 'cooler', 'clock', 'planter', 'bench', 'banner', 'lamp', 'flagpole'] },
     shed:      { x: -16.6, y: 5.6, dx: 0, dy: 0.9, k: ['barrel', 'crate', 'wheelbarrow', 'barrel', 'rack', 'crate', 'barrel', 'lamp', 'sign'] },
-    parking:   { x: -1.5, y: -26.6, dx: 0, dy: 1.0, k: ['sign', 'planter', 'lamp', 'shrub', 'bench', 'planter', 'banner', 'shrub', 'flagpole'] },
-    boots:     { x: -6.2, y: -4.95, dx: 0.6, dy: 0, k: ['boots', 'boots', 'boots', 'boots', 'boots', 'boots', 'boots', 'boots', 'boots'] }
+    parking:   { x: -1.5, y: -26.6, dx: 0, dy: 1.0, k: ['sign', 'planter', 'lamp', 'shrub', 'bench', 'planter', 'banner', 'shrub', 'flagpole'] }
   };
   /* a hole's props, round its green, where its pad is: [kind, along the approach (past the pin is +), across] */
   const HOLE_PROPS = [['stake', -11, 4.2], ['bench', 5.6, 2.6], ['washer', 5.2, -2.4], ['bed', -6, -6], ['bin', 4.6, 4.8],
@@ -1131,6 +1133,7 @@ export function createRenderer(canvas, map, cfg) {
     const HOLES = S.holes || map.holes;
     club = cfg.brand.club[S.brand ? S.brand.club : 'orange'] || C.accent;
     const L = looksOf(S, cfg, {});
+    if (!dry) L0 = L;
     if (dry) {
       /* the looks one purchase on: each upgrade a level up, each place you could build now built at its first level */
       const every = cfg.economy.tierEvery, can = {};
@@ -2113,14 +2116,39 @@ export function createRenderer(canvas, map, cfg) {
     }
     tufts.count = nt;
 
-    /* the hires, each at their post */
+    /* THE HIRES ARE AT WORK (the owner, 2026-12-11: a hire "just stand there motionless and don't actually do anything").
+       Each one walks to where the sim says their job is (crewWork) and is seen doing it. With nothing to do they
+       potter about their post. The greenskeeper strides from green to green, at dawn and all day. The picture only:
+       where they stand is never the sim's. */
     {
       let k = 0;
+      crewOf(S, ctx, CW);
+      const rangeUp = L0 && L0['driving_range:st'] === 'done';
       for (const role in cfg.economy.staff) {
         k++;
-        if (!S.staff[role]) continue;
-        const at = role === 'clerk' ? map.counter : role === 'starter' ? map.teeRing : role === 'attendant' ? map.keys.ring : role === 'cook' ? map.snack.ring : role === 'range_hand' ? map.rangeRing : role === 'driver' ? map.places.bev_cart : role === 'marshal' ? map.places.marshal : map.mowerPark;
-        figure(at.x + (role === 'clerk' ? 0.9 : 1.1), at.y + (role === 'clerk' ? 1.5 : 0.6), 0, 0, 0, 0, time, lookA(S.crew && S.crew[role] ? S.crew[role].look : 900 + k, UNIFORM), 230 + k);   // whoever holds the job, in the staff uniform
+        if (!S.staff[role]) { if (CREW[role]) CREW[role].on = false; continue; }
+        const at = role === 'clerk' ? map.counter : role === 'starter' ? map.teeRing : role === 'attendant' ? map.keys.ring : role === 'cook' ? map.snack.ring : role === 'range_hand' ? map.rangeRing : role === 'driver' ? map.places.bev_cart : role === 'marshal' ? map.places.marshal : role === 'pro' ? (rangeUp ? map.rangeRing : map.gardens) : map.mowerPark;
+        const hx = at.x + (role === 'clerk' ? 0.9 : role === 'pro' ? -1.6 : 1.1), hy = at.y + (role === 'clerk' ? 1.5 : role === 'pro' ? 1.4 : 0.6);
+        let c = CREW[role];
+        if (!c || !c.on) c = CREW[role] = { on: true, x: hx, y: hy, ix: hx, iy: hy, wait: 0, n: 0 };
+        const w = CW[role], far = role === 'greenskeeper' || role === 'driver' || role === 'marshal', busy = !!(w && w.at);
+        let tx, ty;
+        if (busy) { tx = w.x + (far ? 1.6 : 1.1); ty = w.y + (far ? -1.2 : 0.6); c.wait = 0; }
+        else {
+          /* nothing to do: a few steps round the post every little while (the clerk stays behind the counter) */
+          c.wait -= frameDt;
+          if (c.wait <= 0) { c.n++; c.wait = 2.5 + hash(k * 13 + c.n) * 5; const r = role === 'clerk' ? 0.5 : far ? 2.6 : 1.5; c.ix = hx + (hash(k * 29 + c.n) - 0.5) * 2 * r; c.iy = hy + (hash(k * 31 + c.n) - 0.5) * r; }
+          tx = c.ix; ty = c.iy;
+        }
+        const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy), sp = (far ? 10 : 3) * frameDt, moving = d > 0.12;
+        if (moving) { const m = sp < d ? sp / d : 1; c.x += dx * m; c.y += dy * m; }
+        const there = busy && !moving;
+        /* at work: tending a green is a slow sweep of the rake; the Teaching Pro shows a swing; the rest lean in and bob */
+        let anim = moving ? 1 : 0, t = 0, lift = 0;
+        if (there && role === 'greenskeeper') { anim = 4; t = (time * 0.9) % 1.3; }
+        else if (there) lift = Math.abs(Math.sin(time * 7 + k)) * 0.05;
+        else if (!moving && role === 'pro' && rangeUp && (S.phase === 'open' || S.phase === 'closing')) { const u = (time * 0.45 + 0.3) % 3; if (u < 1) { anim = 2; t = u; } }
+        figure(c.x, c.y, lift, facing(230 + k, c.x, c.y, there ? w.x : NaN, there ? w.y : NaN, anim === 4 || anim === 2), anim, t, time, lookA(S.crew && S.crew[role] ? S.crew[role].look : 900 + k, UNIFORM), 230 + k);   // whoever holds the job, in the staff uniform
       }
     }
     /* golfers, their patience, their shots */
@@ -2219,7 +2247,9 @@ export function createRenderer(canvas, map, cfg) {
   const clampv = (v, a, b) => (v < a ? a : v > b ? b : v);
 
   /* stations() lives in the sim; the renderer is handed it so this file imports nothing from the game */
-  let stationsOf = () => [], looksOf = () => ({}), netOf = () => null;
+  let stationsOf = () => [], looksOf = () => ({}), netOf = () => null, crewOf = (S, ctx, out) => out;
+  const CW = {}, CREW = {};   // where each hire's work is (the sim's), and where their figure is now (the picture's)
+  let L0 = null;              // the looks at the last rebuild
   function resize(w, h, ratio) { viewW = w; viewH = h; dpr = ratio; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); }
   const ray = new THREE.Vector3(), dir = new THREE.Vector3();
   function pick(sx, sy, out) {
@@ -2251,7 +2281,7 @@ export function createRenderer(canvas, map, cfg) {
     hold(sec) { let n = 0; for (const a of anims) if (!a.done && !a.out && a.t0 < 0) { a.delay += sec; n++; } return n ? sec + BUILD_S : 0; },
     sparkle(x, y, r) { sparkle(x, y, r || 1.2, 0); },
     dust(x, y, r) { dust(x, y, r || 1.4); },
-    setHelpers(st, lk, nt) { stationsOf = st; looksOf = lk; if (nt) netOf = nt; },
+    setHelpers(st, lk, nt, cw) { stationsOf = st; looksOf = lk; if (nt) netOf = nt; if (cw) crewOf = cw; },
     signs: () => ({ gate: gateSign, captured: capturedSign }),
     /* a profile picture of somebody, by their number: a data URL, or '' where it cannot be drawn */
     portrait(seed, uniform, size, full, feel) { return portrait(seed | 0, !!uniform, size, !!full, feel | 0); },

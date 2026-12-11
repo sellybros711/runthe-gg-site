@@ -7,15 +7,15 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=46';
+import { CONFIG, GAME } from './config.js?v=47';
 import { MAP } from './map.js?v=19';
-import { situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter } from './sim.js?v=50';
+import { staffRoster, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter } from './sim.js?v=51';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=45';
-import { createStore } from './store.js?v=47';
+import { makeBot } from './bot.js?v=46';
+import { createStore } from './store.js?v=48';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=67';
+import { createRenderer } from './render.js?v=68';
 import { paperOf, beatsOf } from './story.js?v=7';
 import './land.js?v=7';   // fetched beside render.js, which uses it, not after it
 import './links.js?v=2';   // and the second property beside map.js, which carries it
@@ -157,6 +157,7 @@ function fx(type, x, y, n, it) {
   else if (type === 'met') { const g = S.groups[n - 1], c = castOf(cfg, g.reg), e = S.regDay.slice().reverse().find(v => v.id === g.reg && v.ev === 'hi'); banner(c.name + ' stopped to chat: "' + (e && e.good ? cfg.regulars.meet.good : cfg.regulars.meet.bad) + '"', 3400); }
   else if (type === 'hurry') floatText(x, y, 'Pick it up!');
   else if (type === 'mown') floatText(x, y, n ? 'Green ' + n + ' cut' : 'Putting green cut');
+  else if (type === 'tended') floatText(x, y, 'Green ' + n + ' tended');
 }
 /* a small cloud of construction dust where you bought it (the owner, 2026-11-30: clouds, not confetti) */
 function burst(x, y) { if (R) R.dust(x, y, 1.3); }
@@ -220,11 +221,11 @@ function begin() {
   keptAt = S.tick; keptLog = S.log.length;
   acc = 0; ended = false; goalKey = ''; bot = null; pin = null; cardFor = null; standing = null; standT = 0;
   $('endDay').style.display = 'none'; $('place').classList.remove('on');
-  if (R) { R.setHelpers(stations, looksOf, netOf); R.rebuild(S, ctx); R.snapshot(S); }
+  if (R) { R.setHelpers(stations, looksOf, netOf, crewWork); R.rebuild(S, ctx); R.snapshot(S); }
   $('dayLabel').textContent = 'Day ' + S.no;
   $('results').classList.remove('on');
   const waiting = Object.keys(S.pools).map(k => cfg.economy.staff[k].name);
-  const news = [waiting.length ? 'The hiring agent is here with candidates for ' + waiting.join(' and ') + '.' : '', S.tally.gate ? 'A crowd came for the tournament. ' + money(S.tally.gate) + ' at the gates.' : '', S.tally.lessons ? 'Lessons booked: ' + money(S.tally.lessons) + '.' : '', S.tally.dues ? S.members + ' members paid ' + money(S.tally.dues) + ' in dues.' : '', S.tally.events ? 'A private event at the Pavilion paid ' + money(S.tally.events) + '.' : '', opened.length ? 'Hole ' + opened.join(' and ') + (opened.length > 1 ? ' are' : ' is') + ' open.' : ''].concat(newPlaces()).filter(Boolean).join(' ');
+  const news = [waiting.length ? 'The hiring agent is here with candidates for ' + waiting.join(' and ') + '.' : '', S.tally.gate ? 'A crowd came for the tournament. ' + money(S.tally.gate) + ' at the gates.' : '', S.tally.lessons ? 'Lessons booked: ' + money(S.tally.lessons) + '.' : '', S.tally.dues ? S.members + ' members paid ' + money(S.tally.dues) + ' in dues.' : '', S.tally.events ? 'A private event at the Pavilion paid ' + money(S.tally.events) + '.' : '', opened.length ? 'Hole ' + opened.join(' and ') + (opened.length > 1 ? ' are' : ' is') + ' open.' : '', S.full > 0 ? 'The tee sheet is full. ' + S.full + ' more wanted a time.' : ''].concat(newPlaces()).filter(Boolean).join(' ');
   opened = [];
   if (back) banner('Day ' + S.no + '. Picked up where you left off.', 3200);
   else if (S.no === 1) banner('Welcome to your course. Your first golfers are walking in.', 4200);
@@ -450,7 +451,8 @@ function hud(force) {
     const kind = goal.key.split(':')[0];
     if (!seenGoals.has(kind)) { seenGoals.add(kind); analytics.track('goal_step', { key: kind, no: S.no }); }
   }
-  if (force || (S.tick % 10) === 0) { let can = false; for (const i of stationsNow()) if (i.pad && i.can) { can = true; break; } if (can !== hud.can) { hud.can = can; $('bookBtn').classList.toggle('has', can); } }
+  if (force || (S.tick % 10) === 0) { let can = false; for (const i of stationsNow()) if (i.pad && i.can) { can = true; break; } if (can !== hud.can) { hud.can = can; $('bookBtn').classList.toggle('has', can); }
+    let meet = !!(goal && goal.staff); for (const r in S.pools) { meet = true; break; } if (meet !== hud.meet) { hud.meet = meet; $('crewBtn').classList.toggle('has', meet); } }
   if (S.player.mode !== hudMode) { hudMode = S.player.mode; $('leave').style.display = hudMode === 'walk' ? 'none' : 'block'; }
 }
 const STN = [];
@@ -665,8 +667,8 @@ function guide() {
       'Holes 4, 5 and 6 come in three layouts. Rebuild one after hours.']],
     ['Seasons', ['A season is ' + cfg.seasons.length + ' days. Its score is your average star rating.', 'Reach ' + cfg.seasons.bar.muni.toFixed(1) + ' stars as a Muni and you are Course of the Year. Every chapter asks for more, and pays more.']],
     ['Your golfer', ['Menu, Your golfer: pick your skin, shirt, pants, hat, glasses and vest.', 'Some pieces are earned as your course grows. The rest are sold at the Pro Shop.']],
-    ['Your staff', ['Post a job from its place. Pick how to advertise. Better ads bring better people.', 'A hiring agent brings the list the next morning. The day waits while you hire or send them home. Each candidate has five skills, a potential, and maybe a strength and a weakness.', 'Every job leans on two skills. They are marked on the person.', 'Skills do more than that. A charming clerk earns bigger tips. A greenskeeper with the knack cuts finer. Each person\'s page lists what they bring to the job.', 'The whole crew counts too. A charming crew warms your regulars. A crew that knows grass makes the course look better.',
-      'Pay the one you pick. Train them with cash, up to their own potential.', 'Move a hire to another job, or let them go, from their card.', 'A hire with a handicap of ' + hcpText(cfg.pro.maxHcp) + ' or better can be your Teaching Pro at the Driving Range. Lessons pay every morning.']],
+    ['Your staff', ['Tap Staff. Every job is there. Post an ad for an open one. Better ads bring better people.', 'Train your people there too. Move them between jobs, or let them go.', 'A hiring agent brings the list the next morning. The day waits while you hire or send them home. Each candidate has five skills, a potential, and maybe a strength and a weakness.', 'Every job leans on two skills. They are marked on the person.', 'Skills do more than that. A charming clerk earns bigger tips. A greenskeeper with the knack cuts finer. Each person\'s page lists what they bring to the job.', 'The whole crew counts too. A charming crew warms your regulars. A crew that knows grass makes the course look better.',
+      'Pay the one you pick. Train them with cash, up to their own potential.', 'Tap a person in Staff to move them to another job, or to let them go.', 'A hire with a handicap of ' + hcpText(cfg.pro.maxHcp) + ' or better can be your Teaching Pro at the Driving Range. Lessons pay every morning.']],
     ['Records', ['Menu, Records: your course record, best day, longest run and trophies.', 'Menu, Milestones: the next few big goals for your course. Each pays cash the night you reach it.']]
   ];
 }
@@ -959,8 +961,8 @@ function paintCrew() {
     $('crewHead').textContent = 'Candidates ' + (v.i + 1) + '/' + list.length;
     $('crewName').textContent = c.name; $('crewJob').textContent = 'For ' + ST[role].name + (S.staff[role] ? ' · takes over the job' : '');
     $('crewFeeK').textContent = 'Signing fee'; $('crewFee').textContent = money(c.fee);
-    acts.append(crewBtn('Hire ' + c.name, here === pid ? '' : 'Walk to the ' + cfg.economy.places[pid].name + ' to hire', false, () => { buy('cand', role + ':' + v.i); closeCrew(); }, here !== pid || S.cash < c.fee));
-    if (here === pid) acts.append(crewBtn('Send them all home', '', true, () => { buy('pass', role); closeCrew(); }));
+    acts.append(crewBtn('Hire ' + c.name, S.cash < c.fee ? 'You have ' + money(S.cash) : '', false, () => { buy('cand', role + ':' + v.i); closeCrew(); }, S.cash < c.fee));
+    acts.append(crewBtn('Send them all home', '', true, () => { buy('pass', role); closeCrew(); }));
     $('crewSay').textContent = '"' + RC.hello[(c.look | 0) % RC.hello.length] + '"';
   } else {
     list = Object.keys(ST).filter(r => S.staff[r]);
@@ -971,11 +973,12 @@ function paintCrew() {
     $('crewHead').textContent = 'Your staff ' + (v.i + 1) + '/' + list.length;
     $('crewName').textContent = c.name; $('crewJob').textContent = ST[role].name;
     $('crewFeeK').textContent = 'Level'; $('crewFee').textContent = lv + ' of ' + c.pot;
-    const items = here === pid ? placeCard(S, ctx, pid).items : [], tr = items.find(i => i.kind === 'train');
-    if (here !== pid) { const p = document.createElement('p'); p.className = 'note'; p.textContent = 'Walk to the ' + cfg.economy.places[pid].name + ' to train or move them.'; acts.append(p); }
+    const items = (staffRoster(S, ctx).find(j => j.role === role) || { items: [] }).items, tr = items.find(i => i.kind === 'train');
     if (tr) acts.append(crewBtn(tr.done ? 'Fully trained' : 'Train to level ' + (lv + 1), tr.done ? '' : money(tr.cost), false, () => { buy('train', role); paintCrew(); }, tr.done || !tr.can));
     for (const m of items.filter(i => i.kind === 'move')) acts.append(crewBtn(m.name, m.swap ? 'They trade jobs' : '', true, () => { buy('move', m.id); v.role = m.to; paintCrew(); }));
     const f = items.find(i => i.kind === 'fire'); if (f) acts.append(crewBtn(f.name, '', true, () => { buy('fire', role); paintCrew(); }));
+    /* an ad for the job they hold: whoever is hired from it takes the job over */
+    if (!S.pools[role]) for (const m of items.filter(i => i.kind === 'post' && !i.waiting)) acts.append(crewBtn('Advertise for a replacement: ' + m.name, money(m.cost) + ' · ' + m.n + ' candidates', true, () => { buy('post', m.id); paintCrew(); }, !m.can));
     $('crewSay').textContent = role === 'pro' ? 'Lessons bring ' + money(lessonsOf(S, cfg)) + ' every morning.' : course.work && course.work[role] ? (course.work[role] === 1 ? '1 day on the job' : course.work[role] + ' days on the job') : '';
   }
   /* the portrait is the person as the course draws them (R.portrait); the drawn face only where that cannot be made */
@@ -1007,14 +1010,71 @@ const PERK = { tip: v => pct(v) + ' tips', patCounter: v => secs(v) + ' wait at 
   fee: v => pct(v) + ' fees', snack: v => usd(v) + ' a golfer at the snack shack', bar: v => usd(v) + ' a golfer at the bar', rental: v => usd(v) + ' a golfer on carts', range: v => usd(v) + ' a golfer at the range',
   practice: v => usd(v) + ' a golfer to warm up', cut: v => (Math.round(v * 10) / 10) + ' cut quality', cutS: v => pct(v) + ' cutting speed', wear: v => (Math.round(v * 10) / 10) + ' green kept overnight',
   pace: v => pct(v) + ' pace of play', design: v => pct(v) + ' course looks', love: v => (Math.round(v * 10) / 10) + ' regulars\' mood' };
-function openCrew(v) { crewView = v; if ($('place').classList.contains('on')) closeSheet('place'); if ($('menu').classList.contains('on')) $('menu').classList.remove('on'); paintCrew(); if (crewView) openSheet('crew'); }
+function openCrew(v) { crewView = v; if ($('place').classList.contains('on')) closeSheet('place'); if ($('menu').classList.contains('on')) $('menu').classList.remove('on'); $('staff').classList.remove('on'); paintCrew(); if (crewView) openSheet('crew'); }
 function closeCrew() { const v = crewView; if (v && v.mode === 'agent' && !v.ok) return;   /* the agent's list closes by a choice only */
   if (v && v.mode === 'agent' && agent) agent.leave = true;
-  crewView = null; closeSheet('crew'); if (v && v.pid && placeAt(S, ctx) === v.pid) { paintPlace(v.pid); openSheet('place'); } }
+  crewView = null; closeSheet('crew'); if (v && v.from === 'staff') openStaff(); else if (v && v.pid && placeAt(S, ctx) === v.pid) { paintPlace(v.pid); openSheet('place'); } }
 $('crewPrev').addEventListener('click', () => { if (crewView) { crewView.i--; paintCrew(); } });
 $('crewNext').addEventListener('click', () => { if (crewView) { crewView.i++; paintCrew(); } });
 $('closeCrew').addEventListener('click', closeCrew);
-$('staffBtn').addEventListener('click', () => { if (!Object.keys(cfg.economy.staff).some(r => S.staff[r])) { banner('Nobody is hired yet. Post a job at a place.', 2600); return; } openCrew({ mode: 'staff', i: 0 }); });
+$('staffBtn').addEventListener('click', () => { $('menu').classList.remove('on'); openStaff(); });
+$('crewBtn').addEventListener('click', () => { if (S && !ended) openStaff(); });
+$('closeStaff').addEventListener('click', () => closeSheet('staff'));
+/* THE STAFF SECTION (the owner, 2026-12-11: "You should not have to post ads for different parts of your course. It
+   should be its own section. A fully built out staff section where you put out ads, hire people, assign their roles,
+   and train them etc."). Every job on one screen: who is waiting to meet you, your team (train, or open the person to
+   move them or let them go), the open jobs (pick an ad), and the jobs that come with a place not built yet. Every
+   choice is the sim's own `buy`, made from wherever you stand. */
+const JOB_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="currentColor"/></svg>';
+function staffBuy(kind, id) { command(S, 'buy', kind, id); if (R) R.snapshot(S); step(S, ctx); hud(true); }
+function openStaff() { paintStaff(); openSheet('staff'); analytics.track('staff_open', { no: S.no }); }
+function paintStaff() {
+  const box = $('staffList'), ST = cfg.economy.staff; box.textContent = ''; $('staffCash').textContent = money(S.cash);
+  const ros = staffRoster(S, ctx).filter(j => !j.hidden), team = ros.filter(j => j.open && j.level > 0), free = ros.filter(j => j.open && !j.level), shut = ros.filter(j => !j.open), wait = ros.filter(j => j.open && S.pools[j.role]);
+  $('staffNote').textContent = team.length + ' of ' + (team.length + free.length) + ' jobs filled. Post ads, hire, train and move people here.';
+  const head = t => { const h = document.createElement('h3'); h.textContent = t; box.append(h); };
+  const none = t => { const p = document.createElement('p'); p.className = 'none'; p.textContent = t; box.append(p); };
+  const job = (look, uniform, small, title, text, cls) => {
+    const el = document.createElement('div'), pic = document.createElement('div'), h = document.createElement('h4'), p = document.createElement('p'), acts = document.createElement('div'), sm = document.createElement('small');
+    el.className = 'job' + (cls ? ' ' + cls : ''); pic.className = 'pic'; acts.className = 'acts';
+    const url = look != null && R && R.portrait ? R.portrait(look | 0, uniform, 112) : '';
+    if (url) { const im = document.createElement('img'); im.src = url; im.alt = ''; pic.append(im); } else pic.innerHTML = JOB_I;
+    sm.textContent = small; h.append(sm, title); p.textContent = text; el.append(pic, h, p, acts); box.append(el);
+    return acts;
+  };
+  const act = (acts, label, sub, can, fn, off) => { const b = document.createElement('button'); b.type = 'button'; b.className = can ? 'can' : ''; b.textContent = label; b.disabled = !!off;
+    if (sub) { const sm = document.createElement('small'); sm.textContent = sub; b.append(sm); } b.addEventListener('click', fn); acts.append(b); };
+  /* candidates an ad brought */
+  if (wait.length) { head('Waiting to meet you');
+    for (const j of wait) { const n = S.pools[j.role].c.length, acts = job(S.pools[j.role].c[0].look, false, j.name, n === 1 ? '1 candidate' : n + ' candidates', 'The hiring agent brought them. Hire one, or send them home.');
+      act(acts, 'Meet them', '', true, () => openCrew({ mode: 'cands', role: j.role, i: 0, from: 'staff' })); } }
+  /* the people you have */
+  head('Your team');
+  if (!team.length) none('Nobody yet. Post a job below.');
+  for (const j of team) {
+    const who = j.who, tr = j.items.find(i => i.kind === 'train'), acts = job(who ? who.look : 0, true, j.name, who ? who.name : j.name, 'Level ' + j.level + (tr ? ' of ' + tr.max : '') + '. ' + (WHO[j.role] || ''));
+    if (tr) act(acts, tr.done ? 'Fully trained' : 'Train', tr.done ? '' : money(tr.cost), tr.can, () => { staffBuy('train', j.role); paintStaff(); }, tr.done || !tr.can);
+    act(acts, 'Move or let go', '', false, () => openCrew({ mode: 'staff', role: j.role, from: 'staff' }));
+  }
+  /* the jobs nobody holds */
+  const open = free.filter(j => !S.pools[j.role]);
+  if (open.length) head('Open jobs');
+  for (const j of open) {
+    if (ST[j.role].assign) {
+      /* a job you assign: anyone on the team who can play well enough is moved into it */
+      const acts = job(null, false, j.name, 'Nobody yet', 'A job you assign. Move a hire with a handicap of ' + hcpText(cfg.pro.maxHcp) + ' or better here. Lessons pay every morning.');
+      for (const t of team) { const m = t.items.find(i => i.kind === 'move' && i.to === j.role); if (m) act(acts, 'Assign ' + (t.who ? t.who.name : t.name), 'Now ' + t.name, true, () => { staffBuy('move', m.id); paintStaff(); }); }
+      continue;
+    }
+    const posts = j.items.filter(i => i.kind === 'post'), out = posts.find(i => i.waiting);
+    const acts = job(null, false, j.name, out ? 'The ad is out' : 'Nobody yet', out ? 'A hiring agent brings the candidates in the morning.' : (WHO[j.role] || '') + ' Pick an ad. Better ads bring better people.');
+    if (!out) for (const m of posts) act(acts, m.name, money(m.cost) + ' · ' + m.n + ' candidates', m.can, () => { staffBuy('post', m.id); paintStaff(); }, !m.can);
+  }
+  /* the jobs that come with a place */
+  if (shut.length) { head('Not open yet');
+    for (const j of shut) { const pl = cfg.economy.places[j.pid], unbuilt = pl.build && S.pads[pl.build] && S.pads[pl.build].st !== 'done';
+      job(null, false, j.name, 'No job yet', unbuilt ? 'Build the ' + j.place + ' first.' : 'Comes when the course steps up.', 'shut'); } }
+}
 /* RECRUITING on a card: what an ad brings, who a candidate is, what a move or a goodbye does */
 function whoWhat(c) {
   const R = cfg.recruit, up = c.up && R.strengths[c.up], down = c.down && R.flaws[c.down];
@@ -1078,9 +1138,9 @@ function row(it, button, here) {
    and locate"). It was one list, over seven phone screens long by day 35. Now: what your cash buys right now is a
    strip at the top, the rest is four tabs with a count of what you can afford in each, a thing offered at several
    places is one line that opens, and what is finished folds away at the bottom. Nothing here buys: Find shows the way. */
-const BOOK_TABS = [['course', 'Course'], ['build', 'Buildings'], ['crew', 'Crew'], ['you', 'You']];
-const CREW_KIND = { post: 1, cand: 1, meet: 1, hire: 1, train: 1, gm: 1, job: 1, pass: 1 }, MINE = { boots: 1, my_cart: 1 };
-const tabOf = it => (CREW_KIND[it.kind] ? 'crew' : MINE[it.id] ? 'you' : /^hole_|^ob:/.test(it.pid || '') || it.kind === 'land' || it.kind === 'tier' || it.kind === 'tourney' || it.kind === 'champ' || it.kind === 'clear' ? 'course' : 'build');
+const BOOK_TABS = [['course', 'Course'], ['build', 'Buildings'], ['you', 'You']];   // the staff has a section of its own (paintStaff)
+const STAFF_KIND = { post: 1, cand: 1, hire: 1, train: 1, job: 1, pass: 1, move: 1, fire: 1 }, MINE = { boots: 1, my_cart: 1 };
+const tabOf = it => (MINE[it.id] ? 'you' : /^hole_|^ob:/.test(it.pid || '') || it.kind === 'land' || it.kind === 'gm' || it.kind === 'tier' || it.kind === 'tourney' || it.kind === 'champ' || it.kind === 'clear' ? 'course' : 'build');
 let bookTab = null;
 /* FIND SHOWS THE WAY: the camera swings to the pad for a moment, so you see where it is, and comes back to you.
    The renderer draws the trail while the pin is up (render.js). A pad already on the screen needs no swing. */
@@ -1100,7 +1160,7 @@ function paintBook() {
   const box = $('bookList'), tabs = $('bookTabs'), strip = $('bookCan'); box.textContent = ''; tabs.textContent = ''; strip.textContent = '';
   $('bookCash').textContent = money(S.cash);
   /* one line for a thing offered at several places: the same words at the same price */
-  const all = shopList(S, ctx), lines = [], seen = {};
+  const all = shopList(S, ctx).filter(it => !STAFF_KIND[it.kind]), lines = [], seen = {};
   for (const it of all) {
     const k = it.done ? '' : it.kind + '|' + titleOf(it, true) + '|' + it.cost, g = k && seen[k];
     if (g) { g.items.push(it); if (it.can) g.can = true; }
@@ -1186,18 +1246,8 @@ function paintPlace(pid) {
   $('placeNote').textContent = card.obstacle ? (card.items[0].done ? 'Cleared.' : card.items[0].blocks ? 'It stands where the ' + cfg.economy.pads[card.items[0].blocks].name + ' will go.' : 'It is in the rough. A tidy course reviews better.')
     : card.st === 'locked' ? card.need + '.' : card.st === 'building' ? (hole ? 'It opens tomorrow morning.' : 'It is being built.')
     : card.st === 'clearing' ? 'Mow the plot clear. It opens the next morning.' : hole && card.st === 'open' && map.layouts[cfg.economy.pads[pl.build].hole] ? 'Pick a layout. You can rebuild it later, after hours.' : card.items.every(i => i.done) ? 'Nothing more to buy here.' : '';
-  /* moving a hire or letting them go sits behind one row, so a card stays short */
-  let met = false;
   for (const it of card.items) {
-    /* PEOPLE ARE MET ONE A PAGE (openCrew): the card has one row for the candidates and one for who holds the job */
-    if (it.kind === 'move' || it.kind === 'fire' || it.kind === 'pass') continue;
-    if (it.kind === 'cand') { if (!met) { met = true; const n = card.items.filter(i => i.kind === 'cand').length;
-      const mb = document.createElement('button'); mb.type = 'button'; mb.className = 'go can'; mb.textContent = 'Meet';
-      mb.addEventListener('click', () => openCrew({ mode: 'cands', role: it.role, i: 0, pid }));
-      box.append(row({ kind: 'meet', name: n + ' candidates for ' + it.job, done: false }, mb, true)); } continue; }
-    if (it.kind === 'hire' && it.done) { const vb = document.createElement('button'); vb.type = 'button'; vb.className = 'go can'; vb.textContent = 'View';
-      vb.addEventListener('click', () => openCrew({ mode: 'staff', role: it.id, pid }));
-      box.append(row(it, vb, true)); continue; }
+    if (STAFF_KIND[it.kind]) continue;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'go' + (it.can ? ' can' : '');
     if (it.done) { b.textContent = it.kind === 'hire' ? 'Hired' : it.kind === 'post' ? 'Posted' : it.kind === 'land' ? 'Yours' : it.kind === 'tier' || it.kind === 'tourney' || it.kind === 'champ' ? 'Soon' : 'Max'; b.disabled = true; }
     else {
@@ -1208,6 +1258,13 @@ function paintPlace(pid) {
     }
     box.append(row(it, b, true));
   }
+  /* THE STAFF IS NOT RUN FROM A PAD (the owner, 2026-12-11): a place with a job says who holds it and opens Staff */
+  if (card.st === 'done' && pl) for (const role of [pl.hire, pl.pro]) { if (!role) continue;
+    const who = S.crew[role], name = cfg.economy.staff[role].name, sb = document.createElement('button'); sb.type = 'button'; sb.className = 'go can'; sb.textContent = 'Staff';
+    sb.addEventListener('click', () => { closeSheet('place'); openStaff(); });
+    const r = row({ kind: 'hire', id: role, name: S.staff[role] ? (who ? who.name + ' · ' + name : name) : name + ': nobody yet', done: false }, sb, true);
+    r.querySelector('p').textContent = S.staff[role] ? 'Level ' + (S.staff[role] | 0) + '. Train and move them in Staff.' : S.pools[role] ? 'Candidates are waiting in Staff.' : 'Post the job in Staff.';
+    box.append(r); }
   /* an open hole's design */
   const m = /^hole_(\d+)$/.exec(pid), ord = m ? +m[1] : 0;
   if (ord && S.open.includes(ord)) {
@@ -1418,7 +1475,7 @@ $('closePlace').addEventListener('click', () => closeSheet('place'));
    slides off and its own close button is pressed, so a swipe does exactly what that button does. Short of that it
    springs back. A tap on the dimmed course behind it closes it too. The day's card and the which-course question are
    left out: they have no plain way back. */
-for (const [id, btn] of [['place', 'closePlace'], ['menu', 'closeMenu'], ['book', 'closeBook'], ['crew', 'closeCrew'], ['sit', 'closeSit']]) {
+for (const [id, btn] of [['place', 'closePlace'], ['menu', 'closeMenu'], ['book', 'closeBook'], ['staff', 'closeStaff'], ['crew', 'closeCrew'], ['sit', 'closeSit']]) {
   const veil = $(id), card = veil.querySelector('.card'), phone = window.matchMedia ? matchMedia('(max-width:600px)') : { matches: false };
   let y0 = 0, x0 = 0, t0 = 0, dy = 0, drag = 0, grab = false;   // drag: 0 not yet, 1 dragging, -1 this touch is a scroll
   const settle = off => {

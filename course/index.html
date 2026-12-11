@@ -219,7 +219,7 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 #bookCan .buy b{grid-column:1;font:15.5px/1.1 var(--display);white-space:nowrap}
 #bookCan .buy small{grid-column:1;font:800 11px var(--text);color:var(--ink2);white-space:nowrap}
 #bookCan .buy i{grid-column:2;grid-row:1 / span 2;font:900 13.5px var(--text);font-style:normal;font-variant-numeric:tabular-nums}
-#bookTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 2px;position:sticky;top:0;z-index:2;background:var(--card);padding:6px 0}
+#bookTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 2px;position:sticky;top:0;z-index:2;background:var(--card);padding:6px 0}
 #bookTabs .tab{position:relative;min-height:44px;border:2.5px solid rgba(23,61,37,.2);border-radius:13px;background:var(--card2);color:var(--ink2);font:15px var(--display);padding:4px 2px}
 #bookTabs .tab.on{background:var(--deep);border-color:var(--deep);color:#fff8e6}
 #bookTabs .tab i{position:absolute;top:-7px;right:-3px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--fair);border:2px solid var(--deep);color:#fff;font:900 11.5px/16px var(--text);font-style:normal;text-align:center}
@@ -291,7 +291,7 @@ body.map #goal,body.map #sheet,body.map #leave,body.map #arrow{display:none!impo
 #design .dtools button.on small,#decor .dtools button.on small{color:rgba(255,255,255,.85)}
 #design .dtools button:disabled,#decor .dtools button:disabled{opacity:.45}
 #design .drow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-body.designing #goal,body.designing #sheet,body.designing #leave,body.designing #arrow,body.designing #endDay,body.designing #bookBtn,body.designing #mapBtn{display:none!important}
+body.designing #goal,body.designing #sheet,body.designing #leave,body.designing #arrow,body.designing #endDay,body.designing #bookBtn,body.designing #crewBtn,body.designing #mapBtn{display:none!important}
 #resSaidHead{font:18px var(--display);color:var(--deep);margin:0 0 6px}
 #resSaid{margin:0 0 14px;font-size:14px;text-align:left}
 #resSaid p{margin:0 0 6px;line-height:1.3;color:var(--ink);background:#fff;border:2px solid rgba(23,61,37,.14);border-radius:12px;padding:8px 12px}
@@ -387,6 +387,24 @@ body.map .mood{display:none !important}
 #how details p{margin:0;padding:0 12px 8px 12px;font-size:14px;color:var(--ink);line-height:1.35}
 #how details p:last-child{padding-bottom:12px}
 /* a situation: the ! button, its card, and how it went on the day's card */
+/* THE STAFF SECTION: every job on one screen */
+#staffCash{float:right;font:900 15px var(--text);color:var(--flagD)}
+#staffList h3{margin:16px 0 2px;font:900 11.5px var(--text);letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
+#staffList .none{margin:8px 0 4px;font:700 14px/1.4 var(--text);color:var(--ink2)}
+.job{display:grid;grid-template-columns:54px 1fr;gap:2px 12px;align-items:center;padding:12px;margin:8px 0;background:#fff;border:2px solid rgba(23,61,37,.16);border-radius:18px;box-shadow:0 3px 0 rgba(23,61,37,.16)}
+.job .pic{grid-row:1 / span 2;width:54px;height:54px;border-radius:15px;overflow:hidden;background:var(--card2);border:2px solid rgba(23,61,37,.18);display:flex;align-items:center;justify-content:center;color:var(--deep)}
+.job .pic img{width:100%;height:100%;object-fit:cover}
+.job .pic svg{width:30px;height:30px}
+.job h4{grid-column:2;margin:0;font:18px/1.15 var(--display);color:var(--deep)}
+.job h4 small{display:block;font:900 10.5px var(--text);letter-spacing:.07em;text-transform:uppercase;color:var(--flagD);margin-bottom:1px}
+.job p{grid-column:2;margin:0;font:600 13.5px/1.35 var(--text);color:var(--ink2)}
+.job .acts{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.job .acts:empty{display:none}
+.job .acts button{flex:1 1 118px;min-height:50px;border:2.5px solid rgba(23,61,37,.25);border-radius:14px;background:var(--card2);color:var(--ink2);font:16px/1.1 var(--display);box-shadow:0 3px 0 rgba(23,61,37,.25);padding:5px 8px}
+.job .acts button.can{background:var(--flag);color:#fff;border-color:var(--deep);box-shadow:0 4px 0 var(--deep);text-shadow:0 2px 0 var(--flagD)}
+.job .acts button small{display:block;font:900 12px var(--text);margin-top:2px;text-shadow:none}
+.job .acts button:disabled{opacity:.6}
+.job.shut{opacity:.62;box-shadow:none}
 .round.alert{background:var(--flag);color:#fff;animation:beat 1.6s ease-in-out infinite}
 .round.alert[hidden]{display:none}
 .round.alert b{font:26px/1 var(--display);text-shadow:0 2px 0 var(--flagD)}
@@ -525,6 +543,7 @@ body.map .mood{display:none !important}
 </div>
 <div id="side">
   <button class="round" id="bookBtn" type="button" aria-label="Course Book: everything you can build"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z" fill="#ff6a13" stroke="#173d25" stroke-width="1.6" stroke-linejoin="round"/><path d="M20 4h-4a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4z" fill="#173d25"/></svg>Build</button>
+  <button class="round" id="crewBtn" type="button" aria-label="Staff: ads, hiring, roles and training"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8" r="3.4" fill="#ffd23f" stroke="#173d25" stroke-width="1.6"/><path d="M2.5 20c0-3.6 2.6-6 6-6s6 2.4 6 6z" fill="#ff6a13" stroke="#173d25" stroke-width="1.6" stroke-linejoin="round"/><circle cx="17" cy="9" r="2.7" fill="#ffd23f" stroke="#173d25" stroke-width="1.5"/><path d="M15.5 14.2c3.4-.6 6 1.6 6 5.8h-5" fill="#56c45e" stroke="#173d25" stroke-width="1.5" stroke-linejoin="round"/></svg>Staff</button>
   <button class="round alert" id="sitBtn" type="button" aria-label="Something came up" hidden><b>!</b>Decide</button>
   <button class="round" id="mapBtn" type="button" aria-label="See the whole course"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="#56c45e" stroke="#173d25" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="#173d25" stroke-width="1.8"/></svg>Map</button>
 </div>
@@ -597,6 +616,14 @@ body.map .mood{display:none !important}
   <div class="dtools xtools" id="xTools"></div>
   <p id="xMsg"></p>
   <button class="btn small" id="xDone" type="button">Done</button>
+</div>
+<div id="staff" class="veil" role="dialog" aria-modal="true" aria-labelledby="staffTitle">
+  <div class="card wide">
+    <h2 id="staffTitle">Staff <span id="staffCash"></span></h2>
+    <p id="staffNote"></p>
+    <div id="staffList"></div>
+    <button class="btn plain small" id="closeStaff" type="button">Back to the course</button>
+  </div>
 </div>
 <div id="crew" class="veil" role="dialog" aria-modal="true" aria-labelledby="crewHead">
   <div class="card">
@@ -687,6 +714,6 @@ body.map .mood{display:none !important}
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=108"></script>
+<script type="module" src="main.js?v=109"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 40,
+  version: 41,
   schema: 1,
 
   shift: {
@@ -36,7 +36,8 @@ export const CONFIG = {
     carry: 2,
     rings: { checkin: 2.5, sendoff: 1, mow: 3, keys: 1.5, snack: 1.5, range: 2, bev: 1.5, hurry: 1 },
     ringR: 2.2, padR: 2.4, enterR: 1.5, leaveR: 2.6,
-    teeGapS: 15,              // minimum gap between groups sent off tee 1
+    teeGapS: 8,               // minimum gap between groups sent off tee 1 (15 until 2026-12-11: the sheet booked twice what the tee could send)
+    sheetSlack: 1.1,          // tee times are this much further apart than the gap, so a tee that is kept up with never backs up
     watchdogS: 75             // a group that has not advanced in this long is moved on
   },
 
@@ -625,6 +626,7 @@ export const CONFIG = {
     grow: { max: 10, train: 1.9, speed: 0.02, delay: 0.08, mow: 0.05 },
     saveShare: 0.3,           // the goal line saves for the next hire or building: it only suggests a level that costs up to this share of it
     greenskeeperCut: 85, greenskeeperS: 5,   // a hired greenskeeper cuts a green to this, one every so many seconds of dawn
+    gkDay: { every: 14, touch: 3, over: 8 },   // through the day they tend one green every so many seconds: `touch` more condition, up to `over` past the dawn cut
     /* THE HANDS-ON STATIONS. A group waits this long for cart keys, or at the snack shack, then goes
        on without. The range holds this many baskets; a golfer takes one. The putting green must be
        at least this well kept to charge for. */
@@ -678,7 +680,7 @@ export const CONFIG = {
          off the first tee. */
       lounge:    { name: "Members' Lounge",      cost: 15000, tier: 'club', max: 6, growth: 1.6, patience: 5 },   // groups wait that much longer at the counter, seconds
       caddies:   { name: 'Caddie Programme',     cost: 20000, tier: 'club', max: 6, growth: 1.6, pace: 0.03 },    // holes play that share faster
-      first_tee: { name: 'Championship Tees',  cost: 30000, tier: 'club', max: 6, growth: 1.6, gap: 1.5 }          // groups tee off that much closer together, seconds (shift.teeGapS)
+      first_tee: { name: 'Championship Tees',  cost: 30000, tier: 'club', max: 6, growth: 1.6, gap: 0.6 }          // groups tee off that much closer together, seconds (shift.teeGapS)
     },
     /* What each late build does once built, before any level: the 19th Hole's `bar` and the Halfway House's `halfway`
        dollars a golfer; Irrigation's `decay` less wear on every green overnight; the Maintenance Barn's `cut` better and
