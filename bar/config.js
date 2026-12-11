@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 35,
+  version: 36,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -194,6 +194,15 @@ export const CONFIG = Object.freeze({
   },
   happy: { from: 0, to: 120, priceMul: 0.6, extra: 6, kind: 'afterwork', group: [1, 3] },
 
+  /* THE FIRST NIGHTS (the owner, 2026-12-11: "make the first few nights a little faster too? Maybe less people so
+     it's not so chaotic at first"). One row a night, from night 1. `crowd` is times the people who walk in, `len`
+     is times the length of service, `goal` is times the night's goal. After the last row a night is full size. */
+  early: [
+    { crowd: 0.5, len: 0.7, goal: 0.65 },
+    { crowd: 0.65, len: 0.8, goal: 0.8 },
+    { crowd: 0.8, len: 0.9, goal: 0.9 },
+  ],
+
   /* VIBE: what the room reads as decides who walks in. Every style, piece and upgrade carries
      tags; the room's share of each tag shifts the crowd. A base crowd kind is times
      (base + sum of share * weight); fans and date night walk in only when the room calls them,
@@ -276,7 +285,7 @@ export const CONFIG = Object.freeze({
      on. After the last chapter come endless seasons, each asking for more. */
   chapters: [
     { n: 1, name: 'The Hole-in-the-Wall' },
-    { n: 2, name: 'The Local', unlock: { builds: ['tap3', 'jukebox', 'tv'] }, cheers: 10, nights: 7 },
+    { n: 2, name: 'The Local', unlock: { builds: ['tap3', 'jukebox', 'tv'] }, cheers: 8, nights: 4 },
     { n: 3, name: 'The Spot', unlock: { seats: 26, hires: 2 }, cheers: 13, nights: 7 },
     { n: 4, name: 'The Place to Be', unlock: { seats: 32, tvs: 3, built: 'kitchen' }, cheers: 15, nights: 7 },
     { n: 5, name: 'The Institution', unlock: { seats: 38, hires: 3 }, cheers: 17, nights: 7 },
@@ -824,8 +833,8 @@ export const CONFIG = Object.freeze({
     /* After hours: one pad a place. Each rises into the bar when bought. */
     upgrades: {
       tap3:    { name: 'Third tap', blurb: 'A Dark beer on tap.', cost: 300, order: 1, arrive: 1.1, tags: { pub: 1 } },
-      jukebox: { name: 'Jukebox', blurb: 'Music keeps them longer.', cost: 350, order: 2, patience: 1.2, drinks: 1, tip: 1.05, tags: { party: 2, dive: 1 } },
-      tv:      { name: 'TV', blurb: 'The game is on. More walk in.', cost: 450, order: 3, arrive: 1.2, tags: { sports: 3 } },
+      jukebox: { name: 'Jukebox', blurb: 'Music keeps them longer.', cost: 300, order: 2, patience: 1.2, drinks: 1, tip: 1.05, tags: { party: 2, dive: 1 } },
+      tv:      { name: 'TV', blurb: 'The game is on. More walk in.', cost: 350, order: 3, arrive: 1.2, tags: { sports: 3 } },
       mixers:  { name: 'Mixers', blurb: 'A soda gun and a speed rail. Rum and cola, vodka soda.', cost: 500, order: 4, chapter: 2, tags: { lounge: 2 } },
       kitchen: { name: 'Kitchen', blurb: 'Wings and fries. Food sells, and it slows the buzz.', cost: 900, order: 5, chapter: 2, tags: { sports: 1, pub: 1 } },
       /* WHAT YOU POUR DECIDES WHAT YOU ARE (the owner, 2026-12-03). Each opens two lines on the menu. They are a

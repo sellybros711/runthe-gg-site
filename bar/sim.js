@@ -134,6 +134,8 @@ export function goalOfNight(cfg, night, seats, hands) {
   const cap = Math.round(g.max * Math.min(g.seatCap, Math.max(g.seatFloor, served / 6)));
   return Math.min(cap, g.base + g.perNight * (night - 1));
 }
+/* THE FIRST NIGHTS run smaller and shorter (`config.js` `early`): what this night is times, all 1 once past them */
+export function earlyOf(cfg, night) { return (cfg.early || [])[night - 1] || { crowd: 1, len: 1, goal: 1 }; }
 /* ---------------------------------------------------------------- the week */
 export const dayOf = (night) => (night - 1) % 7;
 export function dayName(cfg, night) { return cfg.week.days[dayOf(night)]; }
@@ -404,7 +406,8 @@ export function startNight(barIn, cfg, mapIgnored) {
   S.day = dayOf(bar.night);
   S.event = bigNightOn(cfg, info, bar.night) || (bar.booked[bar.night] && cfg.events[bar.booked[bar.night]] ? bar.booked[bar.night] : null);
   const EV = S.event ? cfg.events[S.event] : null;
-  S.serviceS = cfg.night.serviceS + (EV && EV.overtimeS || 0);
+  const E = earlyOf(cfg, bar.night), svc = Math.round(cfg.night.serviceS * E.len);
+  S.serviceS = svc + (EV && EV.overtimeS || 0);
   S.moments = EV && EV.moments ? EV.moments.map(m => ({ ...m, done: false })) : [];
   S.green = !!(EV && EV.green); S.brideId = 0; S.brideSafe = false; S.booking = null; S.reserved = 0;
   /* a big party has a reservation: their table is held until they walk in */
@@ -413,13 +416,13 @@ export function startNight(barIn, cfg, mapIgnored) {
     let best = 0; for (const t in per) if (!best || per[t] > per[best]) best = +t;
     S.reserved = best;
   }
-  S.goal = Math.round(S.goal * (cfg.week.goalBase + cfg.week.goalCrowd * cfg.week.crowd[S.day]) * (EV && EV.goal || 1) * (T.goal || 1));
+  S.goal = Math.round(S.goal * (cfg.week.goalBase + cfg.week.goalCrowd * cfg.week.crowd[S.day]) * (EV && EV.goal || 1) * (T.goal || 1) * E.goal);
   /* the hires who work tonight: the server on the tables, the bartender on the stools; the cook has no body here */
   for (const role of Object.keys(cfg.hires)) if (S.hires[role]) clockIn(S, cfg, role);
   /* THE ARRIVALS. Drawn once, up front, so the door list never moves with what the player does. */
   const a = cfg.arrive;
   const mul = (a.repMul[0] + a.repMul[1] * bar.rep) * upgradeMul(ctx, 'arrive') * levelMul(ctx, 'arrive') * vibeMul(ctx, 'arrive') * (a.seatMul[0] + a.seatMul[1] * ctx.seats.length / 6)
-    * cfg.week.crowd[S.day] * (EV && EV.crowd || 1) * (T.crowd || 1) * (S.rival ? 1 - S.rival.pull : 1)
+    * cfg.week.crowd[S.day] * (EV && EV.crowd || 1) * (T.crowd || 1) * E.crowd * (S.rival ? 1 - S.rival.pull : 1)
     * priceGroupsOpen(cfg, bar.built, bar.layout).reduce((m, g) => m + cfg.prices.levels[bar.prices[g] || 'fair'].crowd, 1);
   const span = cfg.night.lastCallMin - cfg.night.openMin;
   /* the room's vibe shifts the crowd: more regulars in a dive, more of the party crowd in a party spot */
@@ -431,7 +434,7 @@ export function startNight(barIn, cfg, mapIgnored) {
     let n = Math.max(0, Math.round((k.n + k.nPerNight * (bar.night - 1)) * mul * vmul(kind)) + (T.kinds && T.kinds[kind] || 0));
     while (n > 0) {
       const g = k.group ? Math.min(n, rngInt(S, k.group[0], k.group[1])) : 1;
-      const at = rngRange(S, k.from, k.to) / span * cfg.night.serviceS;
+      const at = rngRange(S, k.from, k.to) / span * svc;
       S.arrivals.push({ at: Math.round(at * cfg.tickHz) / cfg.tickHz, kind, n: g });
       n -= g;
     }
@@ -448,7 +451,7 @@ export function startNight(barIn, cfg, mapIgnored) {
     let n = w.fixed ? w.n : Math.round(w.n * mul);
     while (n > 0) {
       const g = Math.min(n, rngInt(S, w.group[0], w.group[1]));
-      const at = rngRange(S, w.from, w.to) / span * cfg.night.serviceS;
+      const at = rngRange(S, w.from, w.to) / span * svc;
       S.arrivals.push({ at: Math.round(at * cfg.tickHz) / cfg.tickHz, kind: w.kind, n: g });
       n -= g;
     }
@@ -456,7 +459,7 @@ export function startNight(barIn, cfg, mapIgnored) {
   S.arrivals.sort((p, q) => p.at - q.at || (p.kind < q.kind ? -1 : 1));
   /* SPACED AT THE DOOR (the owner, 2026-12-08: "we should stagger guests more"): two parties never walk in on each other's
      heels. Each waits `gapS` after the one before, less on a night so full that the gaps would not fit. */
-  const gap = Math.min(a.gapS, cfg.night.serviceS * 0.8 / Math.max(1, S.arrivals.length)), endAt = cfg.night.serviceS * 0.97;
+  const gap = Math.min(a.gapS, svc * 0.8 / Math.max(1, S.arrivals.length)), endAt = svc * 0.97;
   let lastAt = -1e9;
   for (const ar of S.arrivals) {
     if (ar.at - lastAt < gap) ar.at = Math.min(Math.max(ar.at, endAt), Math.round((lastAt + gap) * cfg.tickHz) / cfg.tickHz);
