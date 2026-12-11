@@ -20,7 +20,7 @@ import { createPov } from './pov.js?v=58';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=4';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=23';
-import { ingTarget, traySize } from './sim.js?v=50';
+import { ingTarget, traySize } from './sim.js?v=51';
 import { buildStreet, seasonOf } from './street.js?v=16';
 
 const TAU = Math.PI * 2;
@@ -721,7 +721,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       rising.g.scale.set(1, Math.max(0.01, e), 1);
       if (t >= 1.05) { dispose(rising.g); dispose(decor); decor = buildDecor(map, S.layout, cfg, -1); world.add(decor); rising = null; shine(decor, env, ROOM_SHINE); }
     }
-    for (const id in pads) { const pd = map.pads[id]; pads[id].position.set(W(pd.x), 0.02, Zof(pd.y)); pads[id].visible = S.phase === 'after' && !S.built[id] && !(ui && ui.decorating) && !(ui && ui.locked && ui.locked.includes(id)); if (pads[id].visible) pads[id].material.opacity = 0.75 + Math.sin(time * 3) * 0.2; }
+    for (const id in pads) { const pd = map.pads[id]; pads[id].position.set(W(pd.x), 0.02, Zof(pd.y)); /* no pad lies on the floor to be found: the one picked in the shop shows where it will be built */
+      pads[id].visible = S.phase === 'after' && !S.built[id] && !!ui && ui.spot === id; if (pads[id].visible) pads[id].material.opacity = 0.75 + Math.sin(time * 3) * 0.2; }
     showGrid(!!(ui && ui.decorating && ui.grid));
     setGhost(ui && ui.ghost ? ui.ghost.it : null, ui && ui.ghost ? ui.ghost.ok : false);
     if (moment && !moment.done) playMoment();
