@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 37,
+  version: 41,
   schema: 1,
 
   shift: {
@@ -36,7 +36,8 @@ export const CONFIG = {
     carry: 2,
     rings: { checkin: 2.5, sendoff: 1, mow: 3, keys: 1.5, snack: 1.5, range: 2, bev: 1.5, hurry: 1 },
     ringR: 2.2, padR: 2.4, enterR: 1.5, leaveR: 2.6,
-    teeGapS: 15,              // minimum gap between groups sent off tee 1
+    teeGapS: 8,               // minimum gap between groups sent off tee 1 (15 until 2026-12-11: the sheet booked twice what the tee could send)
+    sheetSlack: 1.1,          // tee times are this much further apart than the gap, so a tee that is kept up with never backs up
     watchdogS: 75             // a group that has not advanced in this long is moved on
   },
 
@@ -436,7 +437,9 @@ export const CONFIG = {
      fee, `gate` at the gates, and every review counts `weight` times. Staging it costs `cost`, and `growth` times more
      for each one already staged: the purse gets bigger every year, which is where a Tour Stop's money goes. A day whose
      reviews average `great` stars is a Championship to remember: it goes in the records and the tour pays `bonus`. */
-  championship: { name: 'The Championship', tier: 'tour', cost: 150000, growth: 1.4, every: 28, groups: 1.3, fee: 2, gate: 30000, weight: 3, great: 4.5, bonus: 50000 },
+  championship: { name: 'The Championship', tier: 'tour', cost: 150000, growth: 1.4, every: 28, groups: 1.3, fee: 2, gate: 30000, weight: 3, great: 4.5, bonus: 50000,
+    needs: ['grandstands', 'tv_tower', 'ropes', 'hospitality'],   // the grounds a Championship needs built first (economy.pads)
+    crowd: 0.15 },                                                // the share each of them built adds to a tournament day's gate
 
   /* THE RIVAL (the owner, 2026-12-01: "A rival course"). Across the road from `fromDay`. Its star rating
      starts at `start` and climbs `perDay` a day to its cap for your chapter. Each star you are above it
@@ -479,6 +482,13 @@ export const CONFIG = {
       halfway: { name: 'Halfway House', cost: 6000, buildS: 30, kind: 'unlock' },
       fleet: { name: 'Maintenance Barn', cost: 8000, buildS: 35, kind: 'unlock' },
       pavilion: { name: 'Events Pavilion', cost: 12000, buildS: 40, kind: 'unlock' },
+      /* THE TOURNAMENT GROUNDS (the owner, 2026-12-10: "Before hosting pro tournaments you should have to build grandstands
+         and seating around the course and other stuff required to host an event"). Four builds for a Tour Stop. The
+         Championship needs all four (championship.needs), and each one adds to the gate on a tournament day (championship.crowd). */
+      grandstands: { name: 'Grandstands', cost: 30000, buildS: 45, kind: 'unlock' },
+      tv_tower: { name: 'Leaderboard and TV Tower', cost: 20000, buildS: 40, kind: 'unlock' },
+      ropes: { name: 'Ropes and Fan Paths', cost: 10000, buildS: 30, kind: 'unlock' },
+      hospitality: { name: 'Hospitality and Overflow Parking', cost: 25000, buildS: 45, kind: 'unlock' },
       /* A hole is bought (in one of its layouts, if MAP.layouts has them), its plot mown clear, and it
          opens the next morning. `after` is the hole that must be open first. Holes 1 to 6 are open from
          the start (MAP.openAtStart, the owner, 2026-11-30); 4 to 6 keep a pad here because a layout's
@@ -576,6 +586,11 @@ export const CONFIG = {
       halfway:       { name: 'Halfway House',    build: 'halfway', ups: ['halfway'], chapter: 'semi', reveal: { tier: 'semi' } },
       fleet:         { name: 'Maintenance Barn', build: 'fleet', ups: ['fleet'], chapter: 'semi', reveal: { built: 'halfway' } },
       pavilion:      { name: 'Events Pavilion',  build: 'pavilion', ups: ['pavilion'], chapter: 'semi', reveal: { built: 'fleet' } },
+      /* the tournament grounds: a Tour Stop's, all four shown at once */
+      ropes:         { name: 'Ropes and Fan Paths', build: 'ropes', ups: [], chapter: 'tour', reveal: { tier: 'tour' } },
+      tv_tower:      { name: 'Leaderboard and TV Tower', build: 'tv_tower', ups: [], chapter: 'tour', reveal: { tier: 'tour' } },
+      hospitality:   { name: 'Hospitality and Overflow Parking', build: 'hospitality', ups: [], chapter: 'tour', reveal: { tier: 'tour' } },
+      grandstands:   { name: 'Grandstands', build: 'grandstands', ups: [], chapter: 'tour', reveal: { tier: 'tour' } },
       /* the back nine: Semi-Private's, each shown once the one before it is built */
       hole_10:        { name: 'Hole 10',       build: 'hole_10', ups: ['hole_10'], chapter: 'semi', reveal: { tier: 'semi' } },
       hole_11:        { name: 'Hole 11',       build: 'hole_11', ups: ['hole_11'], chapter: 'semi', reveal: { built: 'hole_10' } },
@@ -611,6 +626,7 @@ export const CONFIG = {
     grow: { max: 10, train: 1.9, speed: 0.02, delay: 0.08, mow: 0.05 },
     saveShare: 0.3,           // the goal line saves for the next hire or building: it only suggests a level that costs up to this share of it
     greenskeeperCut: 85, greenskeeperS: 5,   // a hired greenskeeper cuts a green to this, one every so many seconds of dawn
+    gkDay: { every: 14, touch: 3, over: 8 },   // through the day they tend one green every so many seconds: `touch` more condition, up to `over` past the dawn cut
     /* THE HANDS-ON STATIONS. A group waits this long for cart keys, or at the snack shack, then goes
        on without. The range holds this many baskets; a golfer takes one. The putting green must be
        at least this well kept to charge for. */
@@ -664,7 +680,7 @@ export const CONFIG = {
          off the first tee. */
       lounge:    { name: "Members' Lounge",      cost: 15000, tier: 'club', max: 6, growth: 1.6, patience: 5 },   // groups wait that much longer at the counter, seconds
       caddies:   { name: 'Caddie Programme',     cost: 20000, tier: 'club', max: 6, growth: 1.6, pace: 0.03 },    // holes play that share faster
-      first_tee: { name: 'Championship Tees',  cost: 30000, tier: 'club', max: 6, growth: 1.6, gap: 1.5 }          // groups tee off that much closer together, seconds (shift.teeGapS)
+      first_tee: { name: 'Championship Tees',  cost: 30000, tier: 'club', max: 6, growth: 1.6, gap: 0.6 }          // groups tee off that much closer together, seconds (shift.teeGapS)
     },
     /* What each late build does once built, before any level: the 19th Hole's `bar` and the Halfway House's `halfway`
        dollars a golfer; Irrigation's `decay` less wear on every green overnight; the Maintenance Barn's `cut` better and

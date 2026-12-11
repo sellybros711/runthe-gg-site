@@ -285,7 +285,7 @@ export function createRenderer(canvas, map, cfg) {
   const lam = o => new THREE.MeshLambertMaterial(o);
   const greens = instanced(flat(new THREE.CircleGeometry(1, 28)), lam({}), 18, scene);
   const rings = instanced(flat(new THREE.RingGeometry(0.84, 1, 36)), new THREE.MeshBasicMaterial({ polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), 48, scene);
-  const fills = instanced(flat(new THREE.CircleGeometry(1, 28)), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), 64, scene);
+  const fills = instanced(flat(new THREE.CircleGeometry(1, 28)), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), 128, scene);
   const shadows = instanced(flat(new THREE.CircleGeometry(1, 16)), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.16, depthWrite: false }), 120, scene);
   const bodies = instanced(new THREE.CapsuleGeometry(0.34, 0.5, 3, 8), lam({}), 96, scene);
   const heads = instanced(new THREE.SphereGeometry(0.4, 10, 8), lam({}), 96, scene);
@@ -411,15 +411,19 @@ export function createRenderer(canvas, map, cfg) {
   }
   /* the staff uniform over whoever wears it, and the player's own clothes (S.wardrobe) over the player */
   const UNIFORM = { k: 'staff', v: { shirt: cStaff, top: 'collar', topC: cTrim, hat: 'cap', hatC: cStaffCap, pants: PANTS[0], shorts: false, skirt: false, glove: false, towel: false, band: false, shoe: SHOES[2] } };
+  const BOOTS = [0xfdfbf4, 0xb98a5a, 0x7a4a26, 0x2c2f36, 0xe9b93a].map(hue);   // sneakers, tan, brown leather, black, gold
   let gearKey = '', gearNow = null;
   function gearOf(S) {
-    const w = S.wardrobe && S.wardrobe.wear, key = w ? JSON.stringify(w) : '';
+    /* BOOTS ARE ON YOUR FEET (the owner, 2026-12-11: "Upgrading boots causes a flower pot to be built?"). They were a pair
+       of boxes set down by the clubhouse, a level at a time. Now the upgrade is the pair you wear: better leather every two levels. */
+    const boots = Math.min(BOOTS.length - 1, ((S.levels && S.levels.boots | 0) || 1) - 1 >> 1);
+    const w = S.wardrobe && S.wardrobe.wear, key = (w ? JSON.stringify(w) : '') + boots;
     if (gearNow && key === gearKey) return gearNow;
     const pick = (slot, fb) => { const it = w && cfg.wardrobe.items.find(i => i.slot === slot && i.id === w[slot]); return it && it.color != null ? hue(it.color) : fb; };
     const vest = w && w.vest !== 'none' ? pick('vest', null) : null, hat = w ? w.hat : 'cap';
     gearKey = key;
     gearNow = { skin: pick('skin', SKINS[1]), h: 1, w: 1, hair: 'short', hairC: HAIRS[2], beard: 'none', specs: w && w.glasses === 'shades' ? 'shades' : w && w.glasses === 'aviators' ? 'glasses' : 'none',
-      hat: hat === 'nohat' ? 'none' : hat, hatC: pick('hatColor', cHeroCap), shirt: pick('shirt', cHero), top: vest ? 'vest' : 'plain', topC: vest || cTrim, pants: pick('pants', PANTS[0]), brow: 0, mouth: 'grin', blush: false, fem: false, eyeC: EYES[0], shorts: false, shoe: SHOES[0], glove: true, stud: false, belly: 0.86, seed: 250, nose: 0, freckles: false, lidA: 0.22, watch: true, towel: false, band: false, skirt: false };
+      hat: hat === 'nohat' ? 'none' : hat, hatC: pick('hatColor', cHeroCap), shirt: pick('shirt', cHero), top: vest ? 'vest' : 'plain', topC: vest || cTrim, pants: pick('pants', PANTS[0]), brow: 0, mouth: 'grin', blush: false, fem: false, eyeC: EYES[0], shorts: false, shoe: BOOTS[boots], glove: true, stud: false, belly: 0.86, seed: 250, nose: 0, freckles: false, lidA: 0.22, watch: true, towel: false, band: false, skirt: false };
     shades(gearNow);
     return gearNow;
   }
@@ -868,6 +872,9 @@ export function createRenderer(canvas, map, cfg) {
   function bollard(B, x, y) { B.cyl(x, y, 0.13, 0.11, 0, 0.46, 0xb07a45, 5); B.cyl(x, y, 0.15, 0.15, 0.46, 0.24, C.glow, 5); B.cyl(x, y, 0.2, 0.03, 0.7, 0.12, C.dark, 5); }
   /* a tee marker: a ball on a peg, in the tee's colour */
   function teeBall(B, x, y, c) { B.cyl(x, y, 0.07, 0.07, 0.05, 0.14, C.dark, 5); B.cyl(x, y, 0.13, 0.25, 0.19, 0.13, c, 8); B.cyl(x, y, 0.25, 0.25, 0.32, 0.1, c, 8); B.cyl(x, y, 0.25, 0.11, 0.42, 0.13, c, 8); }
+  /* a fan in the crowd: a shirt and a head, standing at height y0 */
+  const FANS = [C.bad, C.water, C.white, C.gold, C.accent, C.ok, C.cream, 0x7a4fd0];
+  function fan(B, x, y, y0, i) { B.box(x, y, 0.42, 0.32, y0, 0.62, FANS[Math.floor(hash(i + 300) * FANS.length) % FANS.length]); B.cyl(x, y, 0.17, 0.17, y0 + 0.62, 0.3, C.skin, 5); }
   function lamp(B, x, y) { B.cyl(x, y, 0.09, 0.07, 0, 2.6, C.dark, 5); B.cyl(x, y, 0.28, 0.2, 2.6, 0.3, C.glow, 6); }
   /* THE PROP KIT: the small things an upgrade adds, one a level (the owner, 2026-11-30: "any time you upgrade
      something, even if it's small, there needs to be a clear visual element added to the course"). */
@@ -892,7 +899,6 @@ export function createRenderer(canvas, map, cfg) {
       case 'bed': flowers(B, x, y, 0.85, i * 13 + 5); break;
       case 'shrub': land.bush(O, x, y, i + 300, 0.75); break;
       case 'stone': land.rock(O, x, y, i + 500, 0.55, true); break;
-      case 'boots': B.box(x - 0.12, y, 0.18, 0.4, 0, 0.32, c, c); B.box(x + 0.12, y, 0.18, 0.4, 0, 0.32, c, c); break;
       case 'banner': B.cyl(x, y, 0.05, 0.05, 0, 2.8, C.dark, 4); B.box(x + 0.4, y, 0.7, 0.05, 1.5, 1.2, i % 2 ? club : 0x2f8a5a); break;
       case 'statue': B.box(x, y, 0.8, 0.8, 0, 0.7, 0xd9d2c3, 0xe9e3d6); B.cyl(x, y, 0.22, 0.3, 0.7, 0.9, 0xc9c2b3, 8); B.cyl(x, y, 0.28, 0.2, 1.6, 0.4, 0xc9c2b3, 8); break;
       case 'rack': B.box(x, y, 1.3, 0.3, 0, 0.12, C.dark); for (let k = 0; k < 5; k++) B.cyl(x - 0.5 + k * 0.25, y, 0.03, 0.03, 0, 1.1, k % 2 ? C.rock : C.dark, 4); break;
@@ -925,8 +931,7 @@ export function createRenderer(canvas, map, cfg) {
     shop:      { x: 7.6, y: -5.1, dx: 0.95, dy: 0, k: ['bags', 'rack', 'sign', 'bags', 'banner', 'rack', 'planter', 'bags', 'banner'] },
     starter:   { x: 0.6, y: 18.6, dx: -0.95, dy: 0, k: ['sign', 'bin', 'cooler', 'clock', 'planter', 'bench', 'banner', 'lamp', 'flagpole'] },
     shed:      { x: -16.6, y: 5.6, dx: 0, dy: 0.9, k: ['barrel', 'crate', 'wheelbarrow', 'barrel', 'rack', 'crate', 'barrel', 'lamp', 'sign'] },
-    parking:   { x: -1.5, y: -26.6, dx: 0, dy: 1.0, k: ['sign', 'planter', 'lamp', 'shrub', 'bench', 'planter', 'banner', 'shrub', 'flagpole'] },
-    boots:     { x: -6.2, y: -4.95, dx: 0.6, dy: 0, k: ['boots', 'boots', 'boots', 'boots', 'boots', 'boots', 'boots', 'boots', 'boots'] }
+    parking:   { x: -1.5, y: -26.6, dx: 0, dy: 1.0, k: ['sign', 'planter', 'lamp', 'shrub', 'bench', 'planter', 'banner', 'shrub', 'flagpole'] }
   };
   /* a hole's props, round its green, where its pad is: [kind, along the approach (past the pin is +), across] */
   const HOLE_PROPS = [['stake', -11, 4.2], ['bench', 5.6, 2.6], ['washer', 5.2, -2.4], ['bed', -6, -6], ['bin', 4.6, 4.8],
@@ -1112,6 +1117,14 @@ export function createRenderer(canvas, map, cfg) {
       }
       if (!g.children.length) { mat.dispose(); continue; }
       { const dm = db.mesh(mat); dm.geometry.deleteAttribute('color'); dm.frustumCulled = false; dm.renderOrder = 4; g.add(dm); }
+      /* ONE DRAW CALL A GHOST: its pieces share one flat material, so they are welded into one mesh of positions.
+         A ghost of a dozen pieces was a dozen calls whenever the player stood near its pad. */
+      if (mergeGeometries && g.children.length > 1) {
+        const flat = g.children.map(m => { const q = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); for (const k of Object.keys(q.attributes)) if (k !== 'position') q.deleteAttribute(k); return q; });
+        const one = mergeGeometries(flat, false);
+        for (const q of flat) q.dispose();
+        if (one) { for (const m of g.children.slice()) { g.remove(m); m.geometry.dispose(); } const m = new THREE.Mesh(one, mat); m.frustumCulled = false; m.renderOrder = 4; g.add(m); }
+      }
       g.visible = false; scene.add(g);
       ghosts.push({ g, mat, x: (box.min.x + box.max.x) / 2, y: -(box.min.z + box.max.z) / 2 });
     }
@@ -1120,6 +1133,7 @@ export function createRenderer(canvas, map, cfg) {
     const HOLES = S.holes || map.holes;
     club = cfg.brand.club[S.brand ? S.brand.club : 'orange'] || C.accent;
     const L = looksOf(S, cfg, {});
+    if (!dry) L0 = L;
     if (dry) {
       /* the looks one purchase on: each upgrade a level up, each place you could build now built at its first level */
       const every = cfg.economy.tierEvery, can = {};
@@ -1151,7 +1165,7 @@ export function createRenderer(canvas, map, cfg) {
     /* PIECES. Anything an upgrade, a build or a new morning adds is a piece with a name. One seen before is drawn into the
        world; one new since the last rebuild gets a little mesh of its own and rises out of the ground (draw). */
     if (!dry) cartLv = L['my_cart:lv'] || 1;
-    const fresh = [];
+    const fresh = []; let riseCalls = 0;
     const piece = (key, fn) => {
       if (dry) {
         if (seen.has(key)) return;
@@ -1160,9 +1174,11 @@ export function createRenderer(canvas, map, cfg) {
         return;
       }
       const isNew = builtOnce && !seen.has(key); seen.add(key);
-      if (!isNew) { fn(B, O); return; }
+      /* THE DRAW BUDGET: each piece that rises is a few draw calls of its own. Pieces rise until they have used RISE_CALLS of them; any more
+         in that rebuild go straight into the world. A bot's spending spree once put a phone at 159 calls (2026-12-11). */
+      if (!isNew || riseCalls >= RISE_CALLS) { fn(B, O); return; }
       const nb = new Batch(), no = new land.Organic(), keep = buckets; buckets = {};
-      fn(nb, no); fresh.push({ nb, no, art: buckets }); buckets = keep;
+      fn(nb, no); fresh.push({ nb, no, art: buckets }); riseCalls += 1 + (nb.p.length ? 1 : 0) + (no.p.length ? 1 : 0) + Object.keys(buckets).length; buckets = keep;
     };
     const ntree = (x, y, i, sc, far) => { if (dry || (SEA && land.shoreD(x, y) < 15)) return;   /* no trees on the beach or in the water */
       land.tree(O, x, y, i, sc, far); AO.push(x + 0.5, y - 0.4, 2.6 * (sc || 1), 0.32); };
@@ -1385,6 +1401,7 @@ export function createRenderer(canvas, map, cfg) {
 
     /* THE LATE BUILDS (config economy.late): a building beside each pad once it is built, and something more every level */
     const LATE = map.late || {};
+    const tday = S.event === 'tourney';   // a tournament day: fans in the stands, on the ropes and in the field
     for (const id in LATE) {
       const at = LATE[id], st = L[id + ':st'], lv = L[id + ':lv'] || 1;
       if (st === 'building') { piece(id + ':plot', (B) => { B.rect(at.x, at.y, 6, 5, 0.04, C.gravel); B.cyl(at.x - 2.6, at.y, 0.1, 0.1, 0, 1.2, C.wood, 5); B.cyl(at.x + 2.6, at.y, 0.1, 0.1, 0, 1.2, C.wood, 5); }); continue; }
@@ -1413,6 +1430,79 @@ export function createRenderer(canvas, map, cfg) {
           B.gable(at.x, at.y, 9.6, 6.6, 3.1, 1.6, C.white);
         });
         for (let i = 0; i < Math.min(lv, 10); i++) piece('pavilion:deco:' + i, (B) => { const x = at.x - 4.5 + (i % 5) * 2.25, y = at.y - 4.6 - Math.floor(i / 5) * 1.8; if (i % 2) lamp(B, x, y); else flowers(B, x, y, 0.8, 90 + i); });
+      } else if (id === 'grandstands') {
+        /* THE TOURNAMENT GROUNDS (config championship.needs). Five rows of seats facing the 18th green, south of them */
+        piece('grandstands:built', (B) => {
+          for (let i = 0; i < 5; i++) B.box(at.x, at.y - 1.8 + i * 0.9, 10, 0.9, 0, 0.5 + i * 0.55, C.rock, C.white);
+          B.box(at.x, at.y + 2.75, 10, 0.2, 0, 4.3, C.roof, C.roof);
+          for (const sx of [-1, 1]) { B.box(at.x + sx * 5.06, at.y, 0.12, 4.6, 0, 1.3, C.dark); B.cyl(at.x + sx * 4.8, at.y + 2.75, 0.06, 0.05, 4.3, 1.7, C.white, 4); B.box(at.x + sx * 4.8 + 0.5, at.y + 2.75, 0.9, 0.05, 5.4, 0.5, club, club); }
+        });
+        if (tday) for (let i = 0; i < 5; i++) for (let j = 0; j < 13; j++) if (hash(i * 31 + j + 7) < 0.86) fan(B, at.x - 4.5 + j * 0.75, at.y - 1.8 + i * 0.9, 0.5 + i * 0.55, i * 13 + j);
+      } else if (id === 'tv_tower') {
+        piece('tv_tower:built', (B) => {
+          for (const sx of [-1, 1]) for (const sy of [-1, 1]) B.cyl(at.x + sx * 1.1, at.y + sy * 1.1, 0.09, 0.09, 0, 5, C.rock, 4);
+          for (const h of [1.6, 3.3]) { B.box(at.x, at.y - 1.1, 2.3, 0.08, h, 0.1, C.rock); B.box(at.x + 1.1, at.y, 0.08, 2.3, h, 0.1, C.rock); }
+          B.box(at.x, at.y, 2.8, 2.8, 5, 0.2, C.deck, C.deck);
+          B.box(at.x, at.y - 1.36, 2.8, 0.08, 5.2, 0.7, C.white); B.box(at.x + 1.36, at.y, 0.08, 2.8, 5.2, 0.7, C.white);
+          B.cyl(at.x - 0.3, at.y + 0.3, 0.07, 0.07, 5.2, 0.8, C.dark, 4); B.box(at.x - 0.3, at.y + 0.3, 0.5, 1.0, 6.0, 0.45, C.dark);
+          /* the leaderboard, south of the tower and facing the camera */
+          const bx = at.x, by = at.y - 4.5;
+          for (const sx of [-1, 1]) B.cyl(bx + sx * 2.2, by, 0.1, 0.1, 0, 1.4, C.dark, 4);
+          B.box(bx, by, 5.4, 0.3, 1.4, 3.4, C.dark, C.dark);
+          B.box(bx, by - 0.17, 5.0, 0.04, 4.15, 0.5, club, club);
+          for (let i = 0; i < 5; i++) { B.box(bx - 0.6, by - 0.17, 3.4, 0.04, 1.6 + i * 0.5, 0.36, C.white, C.white); B.box(bx + 1.9, by - 0.17, 0.9, 0.04, 1.6 + i * 0.5, 0.36, i > 2 ? C.bad : C.white, C.white); }
+        });
+      } else if (id === 'ropes') {
+        /* the fan gate; the ropes themselves run down the last hole (below) */
+        piece('ropes:built', (B) => {
+          B.rect(at.x, at.y, 4.2, 7, 0.045, C.path);
+          for (const sx of [-1, 1]) { B.box(at.x + sx * 2.6, at.y, 0.5, 0.5, 0, 3.6, C.white, C.white); B.cyl(at.x + sx * 2.6, at.y, 0.05, 0.04, 4.5, 1.2, C.white, 4); B.box(at.x + sx * 2.6 + 0.45, at.y, 0.8, 0.05, 5.2, 0.45, club, club); }
+          B.box(at.x, at.y, 5.7, 0.5, 3.6, 0.9, club, club); B.box(at.x, at.y - 0.27, 4.4, 0.04, 3.8, 0.5, C.white, C.white);
+        });
+      } else if (id === 'hospitality') {
+        /* a marquee, and a mown field for more cars by the drive */
+        const lx = at.x - 27, ly = at.y + 2;
+        piece('hospitality:built', (B) => {
+          B.box(at.x, at.y, 10, 6, 0, 0.2, C.deck, C.deck);
+          for (const sx of [-1, 0, 1]) for (const sy of [-1, 1]) B.box(at.x + sx * 4.7, at.y + sy * 2.8, 0.25, 0.25, 0.2, 2.6, C.white, C.white);
+          B.box(at.x, at.y + 2.9, 10, 0.12, 0.2, 2.6, C.white, C.white);
+          B.box(at.x, at.y, 10.6, 6.6, 2.8, 0.15, C.white, C.white); B.box(at.x, at.y - 3.3, 10.6, 0.08, 2.4, 0.4, club, club);
+          for (const sx of [-1, 1]) { B.cyl(at.x + sx * 2.6, at.y, 3.2, 0.12, 2.95, 2.1, C.white, 10); B.cyl(at.x + sx * 2.6, at.y, 0.05, 0.04, 5.0, 1.0, C.white, 4); B.box(at.x + sx * 2.6 + 0.4, at.y, 0.7, 0.05, 5.55, 0.4, club, club); }
+          for (let i = 0; i < 3; i++) { const tx = at.x - 3 + i * 3, ty = at.y - 0.8; B.cyl(tx, ty, 0.07, 0.07, 0.2, 0.7, C.dark, 4); B.cyl(tx, ty, 0.65, 0.65, 0.9, 0.08, C.white, 10); }
+          B.rect(lx, ly, 13, 8, 0.04, C.fairB); B.rect(lx + 9.6, ly, 6.2, 2.2, 0.04, C.gravel);
+          for (let i = 0; i < 5; i++) B.rect(lx - 6 + i * 3, ly, 0.12, 7.2, 0.045, C.white);
+          for (const sx of [-0.55, 0.55]) B.cyl(lx + 7 + sx, ly - 2.4, 0.06, 0.06, 0, 1.3, C.wood, 4);
+          B.box(lx + 7, ly - 2.4, 1.5, 0.1, 0.75, 0.6, club, club);
+        });
+        if (tday) { for (let i = 0; i < 8; i++) if (i !== 5) car(B, lx - 4.5 + (i % 4) * 3, ly + (i < 4 ? 1.9 : -1.9), i + 3); for (let i = 0; i < 7; i++) fan(B, at.x - 4 + i * 1.3 + hash(i + 40) * 0.5, at.y - 0.6 - hash(i + 41) * 1.6, 0.2, i + 60); }
+      }
+    }
+    /* THE ROPES run down both sides of the last hole open and round the back of its green. A post that would stand on a
+       pad or a build is left out. On a tournament day the fans line them. */
+    if (L['ropes:st'] === 'done') {
+      let last = null; for (const h of HOLES) if (S.open.includes(h.ord) && (!last || h.ord > last.ord)) last = h;
+      if (last) {
+        const ln = last.line, g = ln[ln.length - 1], off = 4.2, posts = [];
+        let len = 0; for (let k = 1; k < ln.length; k++) len += Math.hypot(ln[k].x - ln[k - 1].x, ln[k].y - ln[k - 1].y);
+        const run = Math.min(len * 0.6, 42);
+        const back = (s) => { let k = ln.length - 1; for (; k > 0; k--) { const dx = ln[k].x - ln[k - 1].x, dy = ln[k].y - ln[k - 1].y, l = Math.hypot(dx, dy) || 1; if (s <= l || k === 1) return { x: ln[k].x - dx / l * s, y: ln[k].y - dy / l * s, fx: dx / l, fy: dy / l }; s -= l; } return { x: g.x, y: g.y, fx: 1, fy: 0 }; };
+        const clear = (x, y) => { for (const pid in map.places) if (Math.hypot(map.places[pid].x - x, map.places[pid].y - y) < 3.4) return false; for (const k in LATE) if (Math.hypot(LATE[k].x - x, LATE[k].y - y) < 6) return false; return true; };
+        const add = (x, y, ox, oy) => posts.push({ x: x + ox * off, y: y + oy * off, ox, oy, ok: clear(x + ox * off, y + oy * off) });
+        for (let s = run; s >= 0; s -= 2.4) { const p = back(s); add(p.x, p.y, -p.fy, p.fx); }
+        const e = back(0);
+        for (let k = 1; k < 6; k++) { const a = k / 6 * Math.PI, c = Math.cos(a), sn = Math.sin(a); add(g.x, g.y, -e.fy * c + e.fx * sn, e.fx * c + e.fy * sn); }
+        for (let s = 0; s <= run; s += 2.4) { const p = back(s); add(p.x, p.y, p.fy, -p.fx); }
+        piece('ropes:line:' + last.ord, (B) => {
+          for (let i = 0; i < posts.length; i++) {
+            const p = posts[i], q = posts[i + 1];
+            if (!p.ok) continue;
+            B.cyl(p.x, p.y, 0.07, 0.07, 0, 0.9, C.white, 4);
+            if (q && q.ok) { B.quad(p.x, 0.82, -p.y, q.x, 0.82, -q.y, q.x, 0.7, -q.y, p.x, 0.7, -p.y, C.rope); B.quad(q.x, 0.82, -q.y, p.x, 0.82, -p.y, p.x, 0.7, -p.y, q.x, 0.7, -q.y, C.rope); }
+          }
+        });
+        if (tday) for (let i = 0; i + 1 < posts.length; i++) { const p = posts[i], q = posts[i + 1]; if (!p.ok || !q.ok) continue;
+          if (hash(i + 21) < 0.8) fan(B, p.x + p.ox * 0.8, p.y + p.oy * 0.8, 0, i + 100);
+          if (hash(i + 71) < 0.6) fan(B, (p.x + q.x) / 2 + (p.ox + q.ox) * 0.75, (p.y + q.y) / 2 + (p.oy + q.oy) * 0.75, 0, i + 200); }
       }
     }
 
@@ -1546,7 +1636,7 @@ export function createRenderer(canvas, map, cfg) {
     world = tiled(THREE, B.p, null, B.c, worldMat); scene.add(world);   // in tiles: what the camera cannot see is skipped
     /* the new pieces: each its own group, pivoting at the middle of its foot, ready to rise */
     for (const a of anims) { scene.remove(a.g); a.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); if (a.sc) { scene.remove(a.sc); a.sc.geometry.dispose(); } }
-    anims.length = 0;
+    anims.length = 0; folded = false;
     fresh.forEach((f, n) => {
       for (let i = 0; i < f.nb.p.length; i += 3) f.nb.p[i + 1] += hAt(f.nb.p[i], -f.nb.p[i + 2]);
       const meshes = [];
@@ -1650,12 +1740,29 @@ export function createRenderer(canvas, map, cfg) {
     for (let i = 0; i < prevN; i++) { prev[6 + i * 2] = S.groups[i].x; prev[7 + i * 2] = S.groups[i].y; }
   }
 
+  /* ONCE EVERY NEW PIECE HAS LANDED they are folded into one mesh a material, so what was built this rebuild costs a
+     draw call or two and not a handful each until the next rebuild. Tried once a rebuild. */
+  const RISE_CALLS = 12;
+  let folded = false;
+  function fold() {
+    folded = true;
+    if (!mergeGeometries) return;
+    const by = new Map();
+    for (const a of anims) if (!a.out) for (const m of a.g.children) { const geo = m.geometry.clone(); geo.translate(a.g.position.x, a.g.position.y, a.g.position.z); if (!by.has(m.material)) by.set(m.material, []); by.get(m.material).push(geo); }
+    const g = new THREE.Group(); let good = true;
+    for (const [mat, list] of by) { const geo = good ? (list.length > 1 ? mergeGeometries(list, false) : list[0]) : null; if (!geo) good = false; else { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; g.add(m); } if (!geo || list.length > 1) for (const x of list) x.dispose(); }
+    if (!good) { g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); return; }
+    for (const a of anims) { scene.remove(a.g); a.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); if (a.sc) { scene.remove(a.sc); a.sc.geometry.dispose(); } }
+    anims.length = 0; scene.add(g);
+    anims.push({ g, sc: null, by: 0, top: 0, t0: 0, delay: 0, x: 0, y: 0, r: 1, done: true, out: false });
+  }
+
   const M = new THREE.Matrix4(), col = new THREE.Color(), cGood = new THREE.Color(C.greenGood), cBad = new THREE.Color(C.greenBad),
     cAccent = new THREE.Color(C.accent), cOk = new THREE.Color(C.ok), cWarn = new THREE.Color(C.warn), cBadc = new THREE.Color(C.bad),
     cSkin = new THREE.Color(C.skin), cWhite = new THREE.Color(0xffffff), cGrey = new THREE.Color(0xb9c2c9), cPad = new THREE.Color(0xf6eed8), cPadEdge = new THREE.Color(0xd8cba6), V = new THREE.Vector3();
   const BUILD_S = 1.35;   // how long a new piece takes to be built: scaffold up, drop in, land
   /* a tag that something tall would hide slides along the screen (right is +): the Clubhouse's sat half behind its flower bed */
-  const TAG_SLIDE = { 'place:clubhouse': -2.6 };
+  const TAG_SLIDE = {};
   const PAD_SIZE = 4.2, PAD_TAG = 3.7 /* a pad is a diamond on the screen: its tag sits past the near corner */, PAD_NEAR = 15, PAD_FAR = 24, LABEL_NEAR = 13, LABEL_FAR = 20;
   const ST = [];
 
@@ -1822,7 +1929,7 @@ export function createRenderer(canvas, map, cfg) {
   let nRing = 0, nFill = 0, nShadow = 0, nBody = 0, nBall = 0;
   function put(mesh, i, x, y, h, sx, sy, sz, color) { M.makeScale(sx, sy, sz); M.setPosition(x, h + hAt(x, y), -y); mesh.setMatrixAt(i, M); if (color) mesh.setColorAt(i, color); }
   function ring(x, y, r, color, h) { if (nRing < 48) put(rings, nRing++, x, y, h || 0.09, r, 1, r, color); }
-  function fill(x, y, r, color) { if (nFill < 64 && r > 0.01) put(fills, nFill++, x, y, 0.08, r, 1, r, color); }
+  function fill(x, y, r, color) { if (nFill < 128 && r > 0.01) put(fills, nFill++, x, y, 0.08, r, 1, r, color); }
   function shadow(x, y, r) { if (nShadow < 120) put(shadows, nShadow++, x, y, 0.05, r, 1, r, null); }
   /* A figure faces along its own +z, so a heading atan2(dx, -dy) (dy north) is its yaw. Walking, it turns to where it
      is going; given a point (fx, fy) it faces that point: the ball on a shot or a putt, the pin while it waits. */
@@ -1838,6 +1945,7 @@ export function createRenderer(canvas, map, cfg) {
     waterTime.value = time;
     /* NEW THINGS ARE BUILT (the owner, 2026-12-09: "a real swap when something levels up"): sparkles where it will
        stand, a scaffold goes up, the piece drops in and lands with a squash and a ring of dust, the scaffold comes down. */
+    if (!folded && anims.length > 1 && anims.every(a => a.done)) fold();
     for (const a of anims) {
       if (a.done) continue;
       if (a.t0 < 0) a.t0 = time + a.delay;
@@ -1979,7 +2087,17 @@ export function createRenderer(canvas, map, cfg) {
     }
     if (padMesh) { padMesh.geometry.attributes.color.needsUpdate = true; padMesh.userData.fill.geometry.attributes.position.needsUpdate = true; padMesh.userData.fill.geometry.attributes.color.needsUpdate = true; padsSeen = true; }
     if (goal && goal.key !== 'park' && goal.key !== 'done' && !goal.key.startsWith('mow:')) { const r = 1.1 + (time * 1.3 % 1) * 1.2; ring(goal.x, goal.y, r, cWhite, 0.13); }
-    if (opts && opts.pin) { const r = 1.3 + (time * 1.6 % 1) * 1.6; ring(opts.pin.x, opts.pin.y, r, cWarn, 0.14); ring(opts.pin.x, opts.pin.y, 2.9, cWarn, 0.14); }
+    /* THE HIRING AGENT (main.js): a visitor with your candidates, walking to you from the gate. The page moves them;
+       they are only drawn here, facing where they are going. */
+    if (opts && opts.agent) { const a = opts.agent; golfer(258, a.x, a.y, a.walk ? Math.abs(Math.sin(time * 10)) * 0.12 : 0, 4242, 1, a.walk ? 1 : 0, a.fx, a.fy); shadow(a.x, a.y, 0.55); }
+    if (opts && opts.pin) {
+      const r = 1.3 + (time * 1.6 % 1) * 1.6; ring(opts.pin.x, opts.pin.y, r, cWarn, 0.14); ring(opts.pin.x, opts.pin.y, 2.9, cWarn, 0.14);
+      /* FIND SHOWS THE WAY (the owner, 2026-12-10: "easy to find and locate"): a trail of dots on the ground from you
+         to the pad, marching toward it. Straight, because you walk straight; at most 56 dots however far it is. */
+      const dx = opts.pin.x - px, dy = opts.pin.y - py, d = Math.sqrt(dx * dx + dy * dy);
+      if (d > 5) { const gap = Math.max(1.7, (d - 4.4) / 56), n = Math.floor((d - 4.4) / gap), off = (time * 1.4 % 1) * gap;
+        for (let i = 0; i < n; i++) { const at = 1.6 + off + i * gap; fill(px + dx / d * at, py + dy / d * at, 0.36, cAccent); } }
+    }
 
     /* the cart barn going up */
     const barn = S.pads.cart_barn;
@@ -1998,14 +2116,39 @@ export function createRenderer(canvas, map, cfg) {
     }
     tufts.count = nt;
 
-    /* the hires, each at their post */
+    /* THE HIRES ARE AT WORK (the owner, 2026-12-11: a hire "just stand there motionless and don't actually do anything").
+       Each one walks to where the sim says their job is (crewWork) and is seen doing it. With nothing to do they
+       potter about their post. The greenskeeper strides from green to green, at dawn and all day. The picture only:
+       where they stand is never the sim's. */
     {
       let k = 0;
+      crewOf(S, ctx, CW);
+      const rangeUp = L0 && L0['driving_range:st'] === 'done';
       for (const role in cfg.economy.staff) {
         k++;
-        if (!S.staff[role]) continue;
-        const at = role === 'clerk' ? map.counter : role === 'starter' ? map.teeRing : role === 'attendant' ? map.keys.ring : role === 'cook' ? map.snack.ring : role === 'range_hand' ? map.rangeRing : role === 'driver' ? map.places.bev_cart : role === 'marshal' ? map.places.marshal : map.mowerPark;
-        figure(at.x + (role === 'clerk' ? 0.9 : 1.1), at.y + (role === 'clerk' ? 1.5 : 0.6), 0, 0, 0, 0, time, lookA(S.crew && S.crew[role] ? S.crew[role].look : 900 + k, UNIFORM), 230 + k);   // whoever holds the job, in the staff uniform
+        if (!S.staff[role]) { if (CREW[role]) CREW[role].on = false; continue; }
+        const at = role === 'clerk' ? map.counter : role === 'starter' ? map.teeRing : role === 'attendant' ? map.keys.ring : role === 'cook' ? map.snack.ring : role === 'range_hand' ? map.rangeRing : role === 'driver' ? map.places.bev_cart : role === 'marshal' ? map.places.marshal : role === 'pro' ? (rangeUp ? map.rangeRing : map.gardens) : map.mowerPark;
+        const hx = at.x + (role === 'clerk' ? 0.9 : role === 'pro' ? -1.6 : 1.1), hy = at.y + (role === 'clerk' ? 1.5 : role === 'pro' ? 1.4 : 0.6);
+        let c = CREW[role];
+        if (!c || !c.on) c = CREW[role] = { on: true, x: hx, y: hy, ix: hx, iy: hy, wait: 0, n: 0 };
+        const w = CW[role], far = role === 'greenskeeper' || role === 'driver' || role === 'marshal', busy = !!(w && w.at);
+        let tx, ty;
+        if (busy) { tx = w.x + (far ? 1.6 : 1.1); ty = w.y + (far ? -1.2 : 0.6); c.wait = 0; }
+        else {
+          /* nothing to do: a few steps round the post every little while (the clerk stays behind the counter) */
+          c.wait -= frameDt;
+          if (c.wait <= 0) { c.n++; c.wait = 2.5 + hash(k * 13 + c.n) * 5; const r = role === 'clerk' ? 0.5 : far ? 2.6 : 1.5; c.ix = hx + (hash(k * 29 + c.n) - 0.5) * 2 * r; c.iy = hy + (hash(k * 31 + c.n) - 0.5) * r; }
+          tx = c.ix; ty = c.iy;
+        }
+        const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy), sp = (far ? 10 : 3) * frameDt, moving = d > 0.12;
+        if (moving) { const m = sp < d ? sp / d : 1; c.x += dx * m; c.y += dy * m; }
+        const there = busy && !moving;
+        /* at work: tending a green is a slow sweep of the rake; the Teaching Pro shows a swing; the rest lean in and bob */
+        let anim = moving ? 1 : 0, t = 0, lift = 0;
+        if (there && role === 'greenskeeper') { anim = 4; t = (time * 0.9) % 1.3; }
+        else if (there) lift = Math.abs(Math.sin(time * 7 + k)) * 0.05;
+        else if (!moving && role === 'pro' && rangeUp && (S.phase === 'open' || S.phase === 'closing')) { const u = (time * 0.45 + 0.3) % 3; if (u < 1) { anim = 2; t = u; } }
+        figure(c.x, c.y, lift, facing(230 + k, c.x, c.y, there ? w.x : NaN, there ? w.y : NaN, anim === 4 || anim === 2), anim, t, time, lookA(S.crew && S.crew[role] ? S.crew[role].look : 900 + k, UNIFORM), 230 + k);   // whoever holds the job, in the staff uniform
       }
     }
     /* golfers, their patience, their shots */
@@ -2104,7 +2247,9 @@ export function createRenderer(canvas, map, cfg) {
   const clampv = (v, a, b) => (v < a ? a : v > b ? b : v);
 
   /* stations() lives in the sim; the renderer is handed it so this file imports nothing from the game */
-  let stationsOf = () => [], looksOf = () => ({}), netOf = () => null;
+  let stationsOf = () => [], looksOf = () => ({}), netOf = () => null, crewOf = (S, ctx, out) => out;
+  const CW = {}, CREW = {};   // where each hire's work is (the sim's), and where their figure is now (the picture's)
+  let L0 = null;              // the looks at the last rebuild
   function resize(w, h, ratio) { viewW = w; viewH = h; dpr = ratio; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); }
   const ray = new THREE.Vector3(), dir = new THREE.Vector3();
   function pick(sx, sy, out) {
@@ -2115,7 +2260,7 @@ export function createRenderer(canvas, map, cfg) {
     for (let k = 0; k < 3; k++) { t = (hAt(out.x, out.y) - ray.y) / dir.y; out.x = ray.x + dir.x * t; out.y = -(ray.z + dir.z * t); }   // onto the hills
     return out;
   }
-  function project(x, y, out) { V.set(x, 1.5 + hAt(x, y), -y).project(cam); out.x = (V.x + 1) / 2 * viewW; out.y = (1 - V.y) / 2 * viewH; return out; }
+  function project(x, y, out, lift) { V.set(x, (lift === undefined ? 1.5 : lift) + hAt(x, y), -y).project(cam); out.x = (V.x + 1) / 2 * viewW; out.y = (1 - V.y) / 2 * viewH; return out; }
   let artStart = null;
   const artReady = new Promise(ok => { artStart = () => { artStart = null; loadArt().then(ok, () => ok(false)); }; });
   /* the course as it is drawn now, for the share card: drawn again and handed over in the same moment */
@@ -2136,7 +2281,7 @@ export function createRenderer(canvas, map, cfg) {
     hold(sec) { let n = 0; for (const a of anims) if (!a.done && !a.out && a.t0 < 0) { a.delay += sec; n++; } return n ? sec + BUILD_S : 0; },
     sparkle(x, y, r) { sparkle(x, y, r || 1.2, 0); },
     dust(x, y, r) { dust(x, y, r || 1.4); },
-    setHelpers(st, lk, nt) { stationsOf = st; looksOf = lk; if (nt) netOf = nt; },
+    setHelpers(st, lk, nt, cw) { stationsOf = st; looksOf = lk; if (nt) netOf = nt; if (cw) crewOf = cw; },
     signs: () => ({ gate: gateSign, captured: capturedSign }),
     /* a profile picture of somebody, by their number: a data URL, or '' where it cannot be drawn */
     portrait(seed, uniform, size, full, feel) { return portrait(seed | 0, !!uniform, size, !!full, feel | 0); },

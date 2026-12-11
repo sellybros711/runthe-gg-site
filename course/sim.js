@@ -179,6 +179,22 @@ function crewSum(S, cfg) {
   for (const p of teamOf(S, cfg)) P[p.stat] = (P[p.stat] || 0) + p.v;
   return P;
 }
+const STAFFING = { post: 1, cand: 1, pass: 1, train: 1, move: 1, fire: 1 };
+function placeOfJob(cfg, role) { const P = cfg.economy.places; for (const pid in P) if (P[pid].hire === role || P[pid].pro === role) return pid; return null; }
+/* THE STAFF ROSTER, for the page's Staff section: every job on the course in the config's order. `open` is whether the
+   job is there to be worked; `need` names the place to build when it is not. `items` are that job's choices (the same
+   ones its place card holds), bought with `buy` from anywhere. */
+export function staffRoster(S, ctx) {
+  const cfg = ctx.cfg, eco = cfg.economy, out = [];
+  for (const role in eco.staff) {
+    const pid = placeOfJob(cfg, role); if (!pid) continue;
+    const pl = eco.places[pid], open = jobOpen(S, cfg, role), h = eco.staff[role];
+    const e = { role, name: h.name, pid, place: pl.name, open, hidden: !shown(S, cfg, pid), need: open ? '' : pl.name, who: S.crew[role] || null, level: S.staff[role] | 0, items: [] };
+    if (open) for (const it of placeCard(S, ctx, pid).items) if ((STAFFING[it.kind] || it.kind === 'hire' || it.kind === 'job') && (it.role === role || it.id === role || String(it.id).indexOf(role + ':') === 0)) e.items.push(it);
+    out.push(e);
+  }
+  return out;
+}
 /* is a job there to be worked: its place shows, is built, and its chapter has come */
 function jobOpen(S, cfg, role) {
   const eco = cfg.economy;
@@ -565,6 +581,13 @@ function layoutDesign(S, cfg) {
   }
   return d;
 }
+/* THE TOURNAMENT GROUNDS (config championship.needs): the ones not built yet, and what a tournament day's gate is with
+   the ones that are. Each one built adds `crowd` of the gate: more seats, more fans. */
+export function groundsLeft(S, cfg) { return (cfg.championship.needs || []).filter(id => !S.pads[id] || S.pads[id].st !== 'done'); }
+export function gateOf(S, cfg, base) {
+  const C = cfg.championship, n = (C.needs || []).length - groundsLeft(S, cfg).length;
+  return Math.round(base * (1 + (C.crowd || 0) * n));
+}
 /* How each thing looks: -1 not built, else a tier that rises every cfg.economy.tierEvery levels. */
 export function looksOf(S, cfg, out) {
   const every = cfg.economy.tierEvery;
@@ -589,16 +612,22 @@ const practiceFee = (S, cfg) => (S.pg >= cfg.economy.practiceMinCondition ? S.fx
    by each group's own number so the same seed cuts the same ones. A cheap day: more groups, from their own stream, so
    the usual sheet is the same sheet under them. */
 function priceSheet(S, cfg) {
-  const k = priceOf(cfg, S.price).book, sh = cfg.shift, g = cfg.golfers, n = S.groups.length;
+  /* the price moves how many WANT a time (the seated and the turned away alike). A dear day thins the turned away first,
+     so a full sheet stays full until the fee really bites. A cheap day's extra groups take the free slots, and any
+     past the last free slot are turned away too. */
+  const k = priceOf(cfg, S.price).book, g = cfg.golfers, n = S.groups.length, want = n + S.full, T = S.sheet;
   if (k < 1) {
     const can = S.groups.filter(q => !q.reg && !q.critic).map(q => [mixSeed(S.seed, 2750159 + q.id) >>> 0, q]).sort((a, b) => a[0] - b[0] || a[1].id - b[1].id);
-    let cut = Math.round(n * (1 - k)); if (cut > can.length) cut = can.length;
+    let cut = Math.round(want * (1 - k)); const away = cut < S.full ? cut : S.full; S.full -= away; cut -= away;
+    if (cut > can.length) cut = can.length;
     for (let i = 0; i < cut && n - i > 2; i++) can[i][1].st = 'gone';
   } else if (k > 1) {
-    const more = Math.round(n * (k - 1)), keep = S.rng, odds = cfg.economy.tiers[S.tierDay].typeOdds || g.typeOdds;
+    const more = Math.round(want * (k - 1)), keep = S.rng, odds = cfg.economy.tiers[S.tierDay].typeOdds || g.typeOdds, free = [];
+    { const used = {}; for (const q of S.groups) used[q.slot] = 1; for (let j = 0; j < T.cap; j++) if (!used[j]) free.push(j); }
     S.rng = mixSeed(S.seed, 86028121);
     for (let i = 0; i < more; i++) {
-      const q = addGroup(S, cfg, Math.round((S.dawnS + sh.firstTeeS + (sh.lastTeeS - sh.firstTeeS) * rngNext(S)) * sh.tick));
+      if (!free.length) { S.full++; continue; }
+      const j = free.splice(Math.floor(rngNext(S) * free.length), 1)[0], q = addGroup(S, cfg, T.t0 + j * T.slot); q.slot = j;
       if (S.no <= g.gentleDays) { if (q.pace === 'verySlow') q.pace = 'slow'; } else { q.type = rngPick(S, odds); q.pm = g.types[q.type].patience; }
     }
     S.rng = keep;
@@ -648,7 +677,7 @@ export function startShift(course, cfg, map) {
     cart: { x: map.cartPark.x, y: map.cartPark.y }, mower: { x: map.mowerPark.x, y: map.mowerPark.y },
     groups: [], queue: [], teeQ: {}, busy: {}, lastTee: [-1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9],
     pads: {}, plot: null, carts: course.unlocks.cart_barn === 'done', levels: Object.assign({}, course.levels), fx: null, padList: [],
-    staff: Object.assign({}, course.staff), auto: { checkin: 0, sendoff: 0, sendoff2: 0, keys: 0, snack: 0, range: 0, bev: 0, hurry: 0 }, gk: 0,
+    staff: Object.assign({}, course.staff), auto: { checkin: 0, sendoff: 0, sendoff2: 0, keys: 0, snack: 0, range: 0, bev: 0, hurry: 0 }, gk: 0, gkAt: 0,
     pg: course.unlocks.putting_green === 'done' ? (course.pg || cfg.stars.greenStart) : -1, pgMow: 0, baskets: course.baskets, afterT: 0,
     land: course.land || 'home', gm: course.gm | 0, legacy: course.legacy | 0, hasAway: !!course.away, landNew: false, travel: false, price: 0, priceNext: priceIx(cfg, course.price),
     work: { id: null, t: 0 }, event: '', notes: [],
@@ -691,8 +720,14 @@ export function startShift(course, cfg, map) {
   const n = Math.max(2, Math.round(g.groupsDay1 * (1 + g.bookingsPerStar * (course.stars - cfg.stars.start))
     * (1 + cfg.economy.upgrades.parking.bookings * extra(S, cfg, 'parking')) * (S.event === 'outing' ? 1 + ev.outing.bookings : 1) * (1 + cfg.economy.tiers[S.tierDay].bookings)
     * rivalPull(cfg, course.stars, S.rival) * (S.event === 'sale' ? 1 - ev.sale.bookings : 1) * (S.champ ? cfg.championship.groups : S.event === 'tourney' ? cfg.tourney.groups : 1)));
-  const span = (sh.lastTeeS - sh.firstTeeS) / Math.max(1, n - 1);
-  for (let i = 0; i < n; i++) addGroup(S, cfg, Math.round((S.dawnS + sh.firstTeeS + span * i + (rngNext(S) - 0.5) * span * 0.4) * r));
+  /* THE TEE SHEET IS TEE TIMES (the owner, 2026-12-11: "My groups are getting backed up on the first tee every time").
+     A tee sends a group every `teeGap`, so the sheet is a row of slots that far apart with a little slack
+     (shift.sheetSlack), shared between the starting tees, from the first tee time to the last. A booking takes a slot.
+     Bookings past the last slot never come: the sheet is full (S.full counts them). Before this the sheet booked a
+     group every 5 to 9 seconds onto a tee that sent one every 15, so a queue built on tee 1 however well it was run. */
+  { const slot = Math.ceil(S.fx.teeGap * sh.sheetSlack / (S.starts || 1) * r), t0 = Math.round((S.dawnS + sh.firstTeeS) * r), cap = Math.floor((sh.lastTeeS - sh.firstTeeS) * r / slot) + 1, m = n < cap ? n : cap;
+    S.sheet = { slot, t0, cap }; S.full = n - m;
+    for (let i = 0; i < m; i++) { const j = m > 1 ? Math.round(i * (cap - 1) / (m - 1)) : 0, q = addGroup(S, cfg, t0 + j * slot + Math.round((rngNext(S) - 0.5) * 0.1 * slot)); q.slot = j; } }
   if (no === 1 && S.groups.length) { S.groups[0].arrive = 1; S.groups[0].adv = 1; }   // day one: the first group is walking in as you arrive
   if (no <= g.gentleDays) for (const q of S.groups) if (q.pace === 'verySlow') q.pace = 'slow';
   const odds = cfg.economy.tiers[S.tierDay].typeOdds || g.typeOdds;
@@ -712,7 +747,7 @@ export function startShift(course, cfg, map) {
   /* THE PRO'S LESSONS are booked for the day */
   { const d = lessonsOf(S, cfg); if (d > 0) { S.cash += d; S.tally.lessons = d; } }
   /* A TOUR STOP's tournament day: a crowd at the gates */
-  { const gate = S.champ ? cfg.championship.gate : S.event === 'tourney' ? cfg.economy.tiers[S.tierDay].gate || 0 : 0; if (gate) { S.cash += gate; S.tally.gate = gate; } }
+  { const base = S.champ ? cfg.championship.gate : S.event === 'tourney' ? cfg.economy.tiers[S.tierDay].gate || 0 : 0, gate = gateOf(S, cfg, base); if (gate) { S.cash += gate; S.tally.gate = gate; } }
   /* THE PAVILION hosts a private event every `every` days, paid as the gates open */
   if (S.fx.event > 0 && no % cfg.economy.late.every === 0) { S.cash += S.fx.event; S.tally.events = S.fx.event; }
   /* A thin tee sheet lowers the goal: it is always within reach of good service. */
@@ -1129,8 +1164,8 @@ export function placeCard(S, ctx, pid) {
       { const C = cfg.championship, tn = S.tourney;
         if (tierRank(cfg, S.tierDay) >= tierRank(cfg, C.tier)) {
           if (tn.big > S.no) items.push({ kind: 'champ', id: 'host', name: C.name + ' tomorrow', cost: 0, can: false, done: true, choice: true });
-          else { const wait = tn.bl ? tn.bl + C.every - (S.no + 1) : 0, cost = champCost(cfg, tn.bn | 0), busy = tn.next > S.no;
-            items.push({ kind: 'champ', id: 'host', name: 'Host ' + C.name, cost, wait: wait > 0 ? wait : 0, locked: wait > 0 || busy, busy, n: (tn.bn | 0) + 1, can: wait <= 0 && !busy && S.cash >= cost, done: false, choice: true }); } } }
+          else { const wait = tn.bl ? tn.bl + C.every - (S.no + 1) : 0, cost = champCost(cfg, tn.bn | 0), busy = tn.next > S.no, needs = groundsLeft(S, cfg);   /* the tour wants the grounds built first */
+            items.push({ kind: 'champ', id: 'host', name: 'Host ' + C.name, cost, wait: wait > 0 ? wait : 0, locked: wait > 0 || busy || needs.length > 0, busy, needs, gate: Math.round(C.gate * (1 + (C.crowd || 0) * (C.needs || []).length)) /* what the day pays with the grounds it needs */, n: (tn.bn | 0) + 1, can: wait <= 0 && !busy && !needs.length && S.cash >= cost, done: false, choice: true }); } } }
       /* a tournament for tomorrow: from fromDay, once every `every` days */
       const T = cfg.tourney, tn = S.tourney, name = tourneyName(cfg, tn.n);
       if (tn.next > S.no) items.push({ kind: 'tourney', id: 'host', name: name + ' tomorrow', cost: 0, can: false, done: true });
@@ -1147,7 +1182,7 @@ function padsOf(S, cfg, map, labels) {
     const card = placeCard(S, ctx, pid);
     let cost = Infinity;
     /* the pad's price is the cheapest thing to BUY there: a move, a goodbye, a job to assign and candidates to send home cost nothing and are not it */
-    for (const it of card.items) if (!it.done && it.cost < cost && it.kind !== 'move' && it.kind !== 'fire' && it.kind !== 'pass' && it.kind !== 'job') cost = it.cost;
+    for (const it of card.items) if (!it.done && it.cost < cost && !STAFFING[it.kind] && it.kind !== 'job') cost = it.cost;   // and the staff is run from the Staff section, never from a pad
     out.push({ id: 'place:' + pid, place: pid, x: card.x, y: card.y, r: cfg.shift.padR, pad: true, st: card.st, cost, can: false,
       label: !labels ? '' : card.st === 'open' ? 'Build ' + card.name + ' · ' + money(cost) : card.st === 'locked' ? card.name + ': ' + card.need.charAt(0).toLowerCase() + card.need.slice(1)
         : card.st === 'clearing' ? card.name + ': mow it clear' : card.st === 'building' ? card.name + (cfg.economy.pads[cfg.economy.places[pid].build].kind === 'hole' ? ': opens tomorrow' : ': building') : card.name });
@@ -1189,7 +1224,16 @@ export function placeAt(S, ctx) {
 }
 /* Buying is a command like any other, and only from the place's own pad. */
 function buy(S, ctx, kind, id) {
-  const cfg = ctx.cfg, eco = cfg.economy, pid = placeAt(S, ctx);
+  const cfg = ctx.cfg, eco = cfg.economy;
+  let pid = placeAt(S, ctx);
+  /* THE STAFF IS RUN FROM ONE PLACE (the owner, 2026-12-11: "You should not have to post ads for different parts of your
+     course. It should be its own section. A fully built out staff section where you put out ads, hire people, assign
+     their roles, and train them"). Posting a job, hiring or sending home a candidate, training, moving and letting go
+     are choices about a job, made from anywhere once that job is open. Everything else is still bought on its pad. */
+  if (STAFFING[kind]) {
+    const k = id.indexOf(':'), role = k < 0 ? id : id.slice(0, k);
+    pid = jobOpen(S, cfg, role) ? placeOfJob(cfg, role) : null;
+  }
   if (!pid) return;
   const card = placeCard(S, ctx, pid), it = card.items.find(v => v.kind === kind && v.id === id);
   if (!it || !it.can) return;
@@ -1304,13 +1348,27 @@ function hires(S, ctx, dt) {
     if (!golfers && id !== 'mow' && id !== 'range') continue;     // nobody to serve: every other station is idle
     if (id === 'mow') {
       /* the greenskeeper cuts at dawn, one green at a time, and never quite as well as you */
-      if (S.phase !== 'dawn') continue;
-      S.gk += dt;
-      if (S.gk < S.fx.gkS * (1 - eco.grow.mow * ((S.staff[role] | 0) - 1))) continue;
-      S.gk = 0;
-      let did = false;
-      for (const ord of S.open) if (S.greens[ord] < S.fx.gkCut) { S.greens[ord] = S.fx.gkCut; did = true; const g = ctx.route.holes[ord].green; if (ctx.fx) ctx.fx('mown', g.x, g.y, ord); break; }
-      if (!did && S.pg >= 0 && S.pg < S.fx.gkCut) S.pg = S.fx.gkCut;
+      if (S.phase === 'dawn') {
+        if (!S.gkAt) { for (const ord of S.open) if (S.greens[ord] < S.fx.gkCut) { S.gkAt = ord; break; } }   // where they are headed (crewWork)
+        S.gk += dt;
+        if (S.gk < S.fx.gkS * (1 - eco.grow.mow * ((S.staff[role] | 0) - 1))) continue;
+        S.gk = 0; S.gkAt = 0;
+        let did = false;
+        for (const ord of S.open) if (S.greens[ord] < S.fx.gkCut) { S.greens[ord] = S.fx.gkCut; did = true; const g = ctx.route.holes[ord].green; if (ctx.fx) ctx.fx('mown', g.x, g.y, ord); break; }
+        if (!did && S.pg >= 0 && S.pg < S.fx.gkCut) S.pg = S.fx.gkCut;
+        continue;
+      }
+      /* THROUGH THE DAY THEY TEND THE GREENS (the owner, 2026-12-11: a hired greenskeeper "just stand there motionless and
+         don't actually do anything"). One green at a time, the worst one nobody is playing: every `every` seconds it
+         gains `touch`, up to `over` past the dawn cut. Never to your own 100. */
+      if (S.phase !== 'open' || !S.staff[role]) { S.gkAt = 0; continue; }
+      { const D = eco.gkDay, top = S.fx.gkCut + D.over < 100 ? S.fx.gkCut + D.over : 100;
+        if (!S.gkAt) { let low = top; for (const ord of S.open) if (!S.busy[ord] && S.greens[ord] < low) { low = S.greens[ord]; S.gkAt = ord; } S.gk = 0; }
+        if (!S.gkAt) continue;
+        S.gk += dt;
+        if (S.gk < D.every) continue;
+        const ord = S.gkAt; S.gk = 0; S.gkAt = 0;
+        if (!S.busy[ord] && S.greens[ord] < top) { S.greens[ord] = S.greens[ord] + D.touch < top ? S.greens[ord] + D.touch : top; const g = ctx.route.holes[ord].green; if (ctx.fx) ctx.fx('tended', g.x, g.y, ord); } }
       continue;
     }
     for (let j = 0; j < (list[h].also ? 2 : 1); j++) {
@@ -1321,6 +1379,24 @@ function hires(S, ctx, dt) {
       if (S.auto[sid] >= x.delay + ringSecs(S, ctx.cfg, sid) / (hour < RC.amEnd ? x.am : hour >= RC.pmStart ? x.pm : x.pace)) { S.auto[sid] = 0; ringDo(S, ctx, sid); }
     }
   }
+}
+/* WHERE EACH HIRE'S WORK IS, AND WHETHER THEY ARE AT IT (for the page: the people are drawn walking to their work and
+   doing it, never standing still). out[role] = { x, y, work }: the spot, or null for "at your post", and work true while
+   the sim is counting their job down. Reads only. */
+export function crewWork(S, ctx, out) {
+  const list = hireList(ctx), map = ctx.map;
+  for (let h = 0; h < list.length; h++) {
+    const role = list[h].role, id = list[h].id; let o = out[role];
+    if (!o) o = out[role] = { x: 0, y: 0, at: false, work: false };
+    o.at = false; o.work = false;
+    if (!S.staff[role]) continue;
+    if (id === 'mow') { if (S.gkAt) { const g = ctx.route.holes[S.gkAt].green; o.x = g.x; o.y = g.y; o.at = true; o.work = true; } continue; }
+    const sid = list[h].also && !(S.auto[id] > 0) && S.auto[list[h].also] > 0 ? list[h].also : id;
+    if (!(S.auto[sid] > 0)) continue;
+    const r = ringAt(S, map, sid);
+    if (r) { o.x = r.x; o.y = r.y; o.at = true; o.work = true; }
+  }
+  return out;
 }
 function checkIn(S, ctx) {
   const eco = ctx.cfg.economy, g = S.groups[S.queue.shift() - 1], map = ctx.map;
@@ -2025,7 +2101,8 @@ export function goalOf(S, ctx) {
   if (need) return { key: need, text: SAY[need][0], x: spot.x, y: spot.y };
   if (S.phase === 'after') {
     /* AFTER HOURS: the cheapest thing you can afford, then the day's end */
-    const list = shopList(S, ctx), buyIt = it => ({ key: 'buy:' + it.kind + ':' + it.id + ':' + (it.level || 0), text: 'After hours. Open the ' + it.place + ' pad.', x: it.x, y: it.y, act: 'buy', kind: it.kind, id: it.id });
+    const list = shopList(S, ctx), buyIt = it => (STAFFING[it.kind] ? { key: 'buy:' + it.kind + ':' + it.id + ':' + (it.level || 0), text: 'After hours. Open Staff.', x: p.x, y: p.y, act: 'buy', kind: it.kind, id: it.id, staff: true }
+      : { key: 'buy:' + it.kind + ':' + it.id + ':' + (it.level || 0), text: 'After hours. Open the ' + it.place + ' pad.', x: it.x, y: it.y, act: 'buy', kind: it.kind, id: it.id });
     /* the next big thing is a hire or a building. Buy it when you can; until then only small levels,
        so the cash for it is not frittered away (eco.saveShare of its price is the most a level may cost). */
     const big = list.find(it => !it.done && !it.locked && !it.choice && it.kind !== 'up' && it.kind !== 'train' && it.kind !== 'tourney' && it.kind !== 'champ' && !(it.kind === 'clear' && !it.blocks));   // tidying the rough and hosting a tournament are the player's choice, not a next step
