@@ -189,6 +189,17 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   and "I double tapped a few times and the game scrolled out of screen and I can't get it back"). The body is fixed. The
   second tap of a quick pair is sent on as a plain click, a pinch is refused, and a page that moved is put back (`main.js`).
   An element placed by its own `transform` (the Clear chip) never takes an animation of `transform`: pulse what is inside it.
+- **After hours, everything is bought from the shop** (the owner, 2026-12-10: "The pads on the floor are hard to press
+  accurately and hard to read. We need a new way of doing this"). Nothing to buy lies on the floor and no badge hangs
+  over the room. The Shop button opens one list with five tabs: Build, Levels, Furnish, Staff, Menu (`TABS` in `main.js`;
+  a tab with more than one page shows them as chips, `#decoSub`). A row for an upgrade or a level closes the shop, turns
+  the camera to the spot (`renderer.look`) and opens the card there, with Buy and Back to shop. The pad in `map.js` is
+  only where the thing is built: `buy` in `sim.js` no longer asks where you stand. Keep these true:
+  - Every row is at least 44 px tall and says its price. What you can pay for comes first, then what to save for.
+  - A picked upgrade shows a "goes here" tag and its outline on the floor (`ui.spot`), clear of the card.
+  - A level bought hides its card for a moment so the upgrade is seen, then the card is back for the next level.
+  - The next step line is a button after hours. It opens the shop where that step is bought.
+  - The camera steps round only on the Furnish pages (`deco.front`).
 - **A night in progress is kept** (the owner, 2026-12-08: "if you refresh mid day I don't want it to restart you"). The page
   keeps the night's command log and tick on the device every few seconds and when it is hidden (`store.keepMid`). On load,
   `resume` in `sim.js` plays the same night to that tick, every tick, and the page takes what it gets. The home says
@@ -239,7 +250,8 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   - Each level adds one thing you can point at in the room and keeps the rest (`lvOf` in `room.js`, `room.lvOf` in
     `render.js`, `setTableLevel` for tables). A new level with no new look is a bug.
   - Level 1 of the OPEN sign is the boxed neon sign the owner approved. The ladder above it follows the owner's photos.
-  - Stars show only after hours. A star never sits on an unbought pad (`PAD_SPOT`), and a tap on the room closes the card.
+  - No star hangs over the room. A level is picked from its row in the shop's Levels tab. Only the picked piece wears its
+    star, and a tap on the room closes the card.
   - Buying closes the card and plays the moment in the room (`leveled` in `render.js`): the old piece shakes, dust, the
     new one drops and bounces, stars, the till, a cheer. The room is built without the piece while it plays (`buildRoom`
     `skip` and `only`), so tag new geometry with `tag(id)` or `padd(id, ...)`.
@@ -296,7 +308,7 @@ seats guests by index.
 ## One next step, and the goal line, the chapter card and the auto-player all read it
 
 The owner, 2026-12-10: upgrades and things to do must be "organized and easy to understand very quickly". `nextStep` in
-`sim.js` names the one thing to do next: a stool, a pad that can be paid for, what the next chapter asks for (staff before
+`sim.js` names the one thing to do next: a stool, an upgrade that can be paid for, what the next chapter asks for (staff before
 more seats), then the nights and cheers, then a level with spare cash. The after hours goal line is its `text`, the
 chapter card shows its `line`, and `bot.js` acts on its `act`. A new thing a chapter can ask for gets a step here, with a
 command the game accepts (`bar/test/nextstep.test.mjs` follows every step). A price in a step comes from `CONFIG`.

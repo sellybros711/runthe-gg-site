@@ -378,6 +378,23 @@ body.decorating #goal{bottom:auto;top:calc(var(--st) + 66px)}
 #decoTabs button{flex:1 0 auto;min-width:58px;min-height:52px;padding:4px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:850 11px system-ui,sans-serif;background:transparent;color:var(--ink2);border-radius:14px}
 #decoTabs button svg{width:22px;height:22px}
 #decoTabs button.on{background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608;box-shadow:0 4px 12px rgba(255,160,60,.3),inset 0 1px 0 rgba(255,255,255,.45)}
+#decoSub{flex:none;display:flex;gap:6px;margin:0 0 8px;overflow-x:auto;scrollbar-width:none}
+#decoSub:empty{display:none}
+#decoSub button{flex:none;border:0;min-height:44px;padding:0 16px;border-radius:99px;background:rgba(255,230,190,.08);color:var(--ink2);font:850 13.5px system-ui,sans-serif;white-space:nowrap}
+#decoSub button.on{background:rgba(255,190,100,.22);color:var(--amber2);box-shadow:inset 0 0 0 1.5px var(--amber)}
+#decoList .item .pips{display:flex;gap:3px;margin-top:6px}
+#decoList .item .pips s{width:13px;height:6px;border-radius:3px;background:rgba(255,230,190,.16)}
+#decoList .item .pips s.f{background:var(--amber2)}
+#padCard .btns.two{display:flex;flex-direction:row;gap:10px}
+#padCard .btns.two #padBack{flex:0 0 auto;width:auto;padding:0 18px}
+#padCard .btns.two #buyBtn{flex:1}
+.spotTag{position:absolute;left:0;top:0;z-index:3;padding:9px 13px;border-radius:13px;background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608;font:900 14px Figtree,system-ui,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 4px 0 rgba(42,22,8,.7)}
+.spotTag::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-top-color:var(--amber);border-bottom:0}
+body.after #goalText.go{pointer-events:auto;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px}
+body.after #goalText.go::after{content:"";flex:none;width:8px;height:8px;border-right:2.5px solid #2a1608;border-top:2.5px solid #2a1608;transform:rotate(45deg)}
+body.carded #goal{display:none}
+#decoBtn b{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;background:var(--amber2);color:#2a1608;font:900 12px system-ui,sans-serif;vertical-align:1px}
+#decoBtn b:empty{display:none}
 #decoVibe{flex:none;order:5;padding-top:6px;border-top:1px solid rgba(255,220,170,.1)}
 #decoVibe:empty{display:none}
 #decoVibe .vibe{margin:0}
@@ -872,6 +889,10 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
   body #meBtn{left:max(8px,env(safe-area-inset-left));bottom:calc(var(--sb) + 96px);min-height:38px;padding:4px 10px}
   #goal{left:44vw;right:120px;bottom:calc(var(--sb) + 8px);padding:0}
   #goalText{font-size:13px;padding:8px 12px;border-radius:14px}
+  /* an upgrade's card sits on the right, clear of the spot the camera is showing */
+  #padCard{left:auto;right:max(6px,env(safe-area-inset-right));bottom:6px;width:min(44vw,400px);transform:translateX(115%)}
+  #padCard.on{transform:none}
+  body.carded #endNight{display:none}
   /* Decorate is a panel on the right, as on a computer, so the room stays in view beside it */
   #deco{left:auto;right:max(6px,env(safe-area-inset-right));bottom:6px;top:calc(var(--st) + 6px);width:min(46vw,420px);max-height:none;border-radius:20px;transform:translateX(110%)}
   #deco.on{transform:none}
@@ -1056,7 +1077,7 @@ body.ready #loading{opacity:0;visibility:hidden;pointer-events:none}
 <div id="banner"></div>
 <div id="chips"><div class="crow"><div id="eventChip" class="chalk" style="display:none"></div><div id="hhChip" class="chalk" style="display:none">Happy hour</div><div id="lineChip" class="chalk" style="display:none"></div></div><button id="asks" class="chalk" style="display:none" aria-label="Tonight's cheers"></button></div>
 <button id="endNight" class="btn">Open tomorrow</button>
-<button id="decoBtn" class="btn ghost glass">Decorate</button>
+<button id="decoBtn" class="btn ghost glass">Shop<b id="shopN"></b></button>
 <div id="tray"><div id="rack" aria-label="Clean glasses"></div><div id="trayRow"><div id="trayItems"></div><button id="dumpBtn">Pour<br>out</button></div></div>
 <div id="slots"></div>
 <button id="meBtn" class="wood">Have one</button>
@@ -1072,10 +1093,11 @@ body.ready #loading{opacity:0;visibility:hidden;pointer-events:none}
   <button class="btn" id="fightSwing">SWING</button>
   <div id="fightEnd"><button class="btn" id="walkBtn">Walk them out</button><button class="btn ghost" id="keepBtn">Keep swinging</button></div>
 </section>
-<section id="deco" class="glass" aria-label="Decorate">
+<section id="deco" class="glass" aria-label="The shop">
   <div class="grab"></div>
-  <div id="decoTop"><div class="dt"><small>After hours</small><h3 id="decoTitle">Your pub</h3></div><span id="decoCash" class="cashChip"></span><button id="decoClose" aria-label="Done decorating">Done</button></div>
+  <div id="decoTop"><div class="dt"><small>After hours</small><h3 id="decoTitle">Your pub</h3></div><span id="decoCash" class="cashChip"></span><button id="decoClose" aria-label="Close the shop">Done</button></div>
   <div id="decoTabs" role="tablist"></div>
+  <div id="decoSub" role="tablist"></div>
   <div id="decoList"></div>
   <div id="decoVibe"></div>
 </section>
@@ -1165,7 +1187,7 @@ body.ready #loading{opacity:0;visibility:hidden;pointer-events:none}
   <div class="padTop"><i class="padIc" id="padIc"></i><span><small class="eb">Upgrade</small><h2 id="padName"></h2></span><em id="padPrice"></em></div>
   <p id="padBlurb"></p>
   <div id="padMore"></div>
-  <div class="btns"><button class="btn" id="buyBtn"></button></div>
+  <div class="btns two"><button class="btn ghost" id="padBack">Back to shop</button><button class="btn" id="buyBtn"></button></div>
 </section>
 <section id="menu" class="card glass sheet" aria-label="Menu">
   <i class="grab"></i>
@@ -1220,7 +1242,7 @@ body.ready #loading{opacity:0;visibility:hidden;pointer-events:none}
   </div>
   <h4 class="sh">After close</h4>
   <div class="mlist hlist">
-      <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg></i><span><b>Upgrades</b>Walk to a pad and buy what it shows.</span></div>
+      <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg></i><span><b>Upgrades</b>Open the shop after hours and buy what it shows.</span></div>
       <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><path d="M4 4h13v5H4zM17 6h3v6h-8v3M11 15h2v6h-2z"/></svg></i><span><b>Decorate</b>Make the pub yours: floors, walls, tables, booths, a bigger room, the patio. Some looks unlock when you do something great. The night's card says when.</span></div>
       <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M18 20a6 6 0 0 0-3-5"/></svg></i><span><b>Your crowd</b>How you build the pub decides who walks in. A dive keeps its regulars, a sports bar draws fans, a lounge draws couples (who hate a loud room). What you pour counts too. Every piece shows what it adds.</span></div>
       <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3"/><path d="M4 20a6 6 0 0 1 12 0M19 8v6M16 11h6"/></svg></i><span><b>Hire help</b>Post an ad after hours. The hiring agent brings the list the next day. Hire one, hire two, or pass.</span></div>
@@ -1237,6 +1259,6 @@ body.ready #loading{opacity:0;visibility:hidden;pointer-events:none}
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=102"></script>
+<script type="module" src="main.js?v=104"></script>
 </body>
 </html>

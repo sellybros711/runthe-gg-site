@@ -121,7 +121,7 @@ test('the pour: the green band is perfect, past it runs over', () => {
   assert.ok(S.waste >= 1);
 });
 
-test('after hours: buy from the pad, with the cash, and the third tap puts Dark on the menu', () => {
+test('after hours: buy from the shop, wherever you stand, and the third tap puts Dark on the menu', () => {
   let bar = newBar(CONFIG, 2);
   bar.cash = 1000;
   const { ctx, S } = night(bar);
@@ -129,14 +129,11 @@ test('after hours: buy from the pad, with the cash, and the third tap puts Dark 
   cmd(S, ctx, 'buy', 'tap3');
   assert.ok(!S.built.tap3, 'bought before lock up');
   cmd(S, ctx, 'lockup');
+  /* the shop is a list: nobody walks to a pad (the owner, 2026-12-10: the pads "are hard to press accurately") */
   S.player.x = 6; S.player.y = 6;
-  cmd(S, ctx, 'buy', 'tap3');
-  assert.ok(!S.built.tap3, 'bought from across the room');
-  const pad = MAP.pads.tap3;
-  cmd(S, ctx, 'goto', pad.x, pad.y); playTo(S, ctx, s => !s.player.path.length, null);
   const before = cashNow(S);
   cmd(S, ctx, 'buy', 'tap3');
-  assert.ok(S.built.tap3);
+  assert.ok(S.built.tap3, 'the shop could not buy from across the room');
   assert.equal(cashNow(S), before - CONFIG.economy.upgrades.tap3.cost);
   if (S.card) cmd(S, ctx, 'pick', 0);
   cmd(S, ctx, 'end');
