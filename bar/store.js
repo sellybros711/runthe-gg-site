@@ -23,7 +23,7 @@
  * sends them at the start of the night, so they are in its log and the server plays them too.
  *
  * Every storage call is wrapped: private windows and blocked storage throw, and the game must still play. */
-import { newBar, upgradeBar } from './sim.js?v=48';
+import { newBar, upgradeBar } from './sim.js?v=49';
 
 export const KEY = 'rtbar.v2', OLD_KEY = 'rtbar.v1', BACKUP_KEY = 'rtbar.prev';
 export const QUEUE_MAX = 150;
@@ -84,6 +84,8 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
     write();
     return 'choose';
   }
+  /* is a night in progress kept for this bar */
+  function midFor(b) { let m = null; try { m = JSON.parse(get(MK)); } catch (e) { m = null; } return !!(m && m.night === b.night && m.seed === b.seed && Array.isArray(m.log) && m.tick > 0); }
   function write() { try { if (ls) ls.setItem(K, JSON.stringify(mem)); } catch (e) { /* a browser that will not save keeps the night in memory */ } }
   const who = () => { const s = auth && auth(); return s && s.token ? s : null; };
   async function call(path, body) {
@@ -112,7 +114,7 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
       }
       if (r.status === 409 && r.body && r.body.bar) {
         /* the account is somewhere else (another tab, another phone): its bar wins, and these nights are not its */
-        d.queue = []; d.bar = clean(r.body.bar); write(); return 'server';
+        backup(d.bar); d.queue = []; d.bar = clean(r.body.bar); write(); return 'server';
       }
       if (r.status === 401) return 'signedout';
       if (r.status >= 500) return 'offline';
@@ -133,8 +135,9 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
     pre() { let p = null; try { p = JSON.parse(get(PK)); } catch (e) { p = null; } const b = read().bar; return p && p.night === b.night && p.seed === b.seed && Array.isArray(p.cmds) ? p.cmds : []; },
     addPre(cmd) { const b = read().bar, cmds = this.pre().concat([cmd]); try { if (ls) ls.setItem(PK, JSON.stringify({ night: b.night, seed: b.seed, cmds })); } catch (e) {} },
     /* THE NIGHT IN PROGRESS, so a refresh or a closed tab picks up where it was: the commands so far and the tick, for the
-       night this slot's bar is on. Kept on this device only. A change to the game's numbers drops it. */
-    mid() { let m = null; try { m = JSON.parse(get(MK)); } catch (e) { m = null; } const b = read().bar; return m && m.night === b.night && m.seed === b.seed && m.v === cfg.version && Array.isArray(m.log) && m.tick > 0 ? m : null; },
+       night this slot's bar is on. Kept on this device only. A change to the game's numbers keeps it: the page plays the
+       commands again under today's numbers, as the server will. */
+    mid() { let m = null; try { m = JSON.parse(get(MK)); } catch (e) { m = null; } const b = read().bar; return m && m.night === b.night && m.seed === b.seed && Array.isArray(m.log) && m.tick > 0 ? m : null; },
     keepMid(tick, log, sum) { const b = read().bar; try { if (ls) ls.setItem(MK, JSON.stringify({ night: b.night, seed: b.seed, v: cfg.version, tick, log, sum })); } catch (e) {} },
     dropMid() { try { if (ls) ls.removeItem(MK); } catch (e) {} },
     /* delete this pub: from the account when signed in, and from this device */
@@ -171,6 +174,13 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
         d.uid = s.userId;
         if (never && d.kept && d.start && d.start.seed === sb.seed && d.start.night === 1 && (d.queue.length ? d.queue[0].no === 1 : d.bar.night === 1)) {
           write(); return d.queue.length ? drain(d) : 'saved';
+        }
+        /* The account has a pub nobody ever played (a signed-in visit made it, from another seed), and this device is in
+           its own first night or has just played it. The account starts from this device's pub, so that night is not lost. */
+        if (never && !d.debug && d.kept && d.start && d.start.night === 1 && d.start.seed !== sb.seed && (d.queue.length ? d.queue[0].no === 1 : d.bar.night === 1) && (d.queue.length || midFor(d.bar))) {
+          const z = await call('reset', { seed: d.start.seed });
+          if (z && z.status === 200 && z.body && z.body.bar && z.body.bar.seed === d.start.seed) { write(); return d.queue.length ? drain(d) : 'saved'; }
+          if (!z || z.status >= 500) { d.uid = null; write(); return 'offline'; }
         }
         if (never && d.bar.night > 1 && !d.debug) {
           const c = await call('claim', { bar: d.bar });

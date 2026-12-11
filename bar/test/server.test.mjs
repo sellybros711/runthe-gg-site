@@ -346,9 +346,38 @@ test('the night in progress is kept on the device, for the night the pub is on a
   assert.equal(st.mid(), null, 'a finished night was offered again');
   st.keep(b);
   assert.ok(st.mid());
-  /* the game's numbers changed: a night played on the old ones cannot be picked up */
+  /* the game's numbers changed: the night is still there, and the page plays its commands again under the new ones */
   const st2 = createStore({ cfg: { ...CONFIG, version: CONFIG.version + 1 }, storage: ls, fetchFn: async () => ({ status: 500, json: async () => ({}) }), auth: () => null });
-  assert.equal(st2.mid(), null, 'a night from older numbers was offered');
+  assert.ok(st2.mid(), 'a change to the numbers threw away a night in progress');
   st.dropMid();
   assert.equal(st.mid(), null);
+});
+
+test('an account whose pub was never played starts from this phone\'s first night, in progress or just played', async () => {
+  /* a signed-in visit somewhere made the account's pub, from another seed; nobody played it */
+  for (const played of [false, true]) {
+    const db = memoryDb(), ls = memStorage();
+    await call(db, 'GET', 'state', null, { seed: '900' });
+    let signed = null;
+    const mk = () => createStore({ cfg: CONFIG, storage: ls, fetchFn: fakeFetch(db, () => signed), auth: () => (signed ? { token: 't', userId: signed } : null), randomSeed: () => 901 });
+    const st = mk(), bar = st.bar();
+    assert.equal(bar.seed, 901);
+    let next = bar;
+    if (played) { const n = playNight(bar); assert.equal(await st.finish(n.end.bar, n.end.result, n.log), 'device'); next = n.end.bar; }
+    else st.keepMid(300, [[3, 'goto', 1, 2]], 'x');
+    signed = U;
+    assert.equal(await st.sync(), 'saved');
+    assert.equal(st.bar().seed, 901, 'the phone\'s pub was swapped for the unplayed one');
+    assert.equal(db.bars.get(U).bar.seed, 901, 'the account did not take the phone\'s pub');
+    assert.equal(st.pending(), 0);
+    assert.deepEqual(strip(db.bars.get(U).bar), strip(next));
+    if (!played) assert.ok(mk().mid(), 'the night in progress was lost on sign in');
+  }
+  /* a phone with nothing of its own just takes the account's pub */
+  const db = memoryDb(), ls = memStorage();
+  await call(db, 'GET', 'state', null, { seed: '900' });
+  const st = createStore({ cfg: CONFIG, storage: ls, fetchFn: fakeFetch(db, () => U), auth: () => ({ token: 't', userId: U }), randomSeed: () => 901 });
+  st.bar();
+  assert.equal(await st.sync(), 'server');
+  assert.equal(st.bar().seed, 900);
 });

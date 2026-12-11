@@ -1063,6 +1063,34 @@ test('a night left part way through comes back the same, from its commands so fa
     assert.equal(midSum(r.S), kept.sum);
     assert.equal(strip(r.S), strip(S), 'the resumed night differs at tick ' + stop);
   }
+  /* THE NIGHT IS OVER AND THE PAGE IS LEFT OPEN (the owner, 2026-12-11: "I finished the first day and closed out and when I
+     went back on it's making me restart"). A washer still running at closing finishes by itself while nothing else moves.
+     The night must come back the same after any wait, and the server's replay, which jumps quiet stretches, must agree. */
+  let ran = 0;
+  for (const seed of [21, 5, 99, 7, 12, 30]) {
+    const b2 = newBar(CONFIG, seed), c2 = makeCtx(b2, CONFIG), S2 = startNight(b2, CONFIG), bot2 = makeBot();
+    while (S2.phase !== 'closed' && S2.tick < 40000) { bot2(S2, c2); step(S2, c2); }
+    if (S2.washer.t > 0) ran++;
+    for (const wait of [1, 40, 400]) {
+      for (let i = 0; i < wait; i++) step(S2, c2);
+      const kept = JSON.parse(JSON.stringify({ tick: S2.tick, log: S2.log, sum: midSum(S2) }));
+      const r = resume(b2, kept.log, kept.tick, CONFIG);
+      assert.ok(r, 'a closed night did not resume (seed ' + seed + ')');
+      assert.equal(midSum(r.S), kept.sum, 'a closed night came back different (seed ' + seed + ', after ' + wait + ' ticks)');
+      assert.equal(strip(r.S), strip(S2));
+    }
+    command(S2, 'lockup'); step(S2, c2);
+    for (let i = 0; i < 300; i++) step(S2, c2);
+    if (S2.card && S2.picked === null) { command(S2, 'pick', 0); step(S2, c2); }
+    command(S2, 'end'); step(S2, c2);
+    assert.ok(S2.done);
+    const rp = replay(b2, S2.log.slice(), CONFIG, null);
+    assert.ok(rp, 'the server could not play the night (seed ' + seed + ')');
+    assert.equal(rp.result.checksum, S2.result.checksum);
+    assert.equal(JSON.stringify(endNight(rp.S, rp.ctx, b2).bar), JSON.stringify(endNight(S2, c2, b2).bar), 'the server ended on another bar (seed ' + seed + ')');
+    assert.equal(rp.S.fxN, S2.fxN, 'the server skipped something that happened (seed ' + seed + ')');
+  }
+  assert.ok(ran > 0, 'no night closed with the washer running: this test has lost its teeth');
   assert.equal(resume(bar, [[5, 'goto', 1, 1], [2, 'goto', 2, 2]], 50, CONFIG), null, 'a log out of order resumed');
   assert.equal(resume(bar, [], 0, CONFIG), null);
 });
