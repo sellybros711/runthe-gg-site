@@ -387,6 +387,7 @@ test('the kitchen: fire at the pass, it cooks, pick it up, and food slows the bu
   cmd(S, ctx, 'use', 'st', 'pass'); playTo(S, ctx, s => s.player.tray.some(c => c.d === 'wings'), null, S.tick + 200);
   assert.ok(S.player.tray.some(c => c.d === 'wings'));
   S.player.tray = S.player.tray.filter(c => c.d === 'wings');
+  p.buzz = Math.max(p.buzz, 30); /* a first guest has had nothing yet: give the wings a buzz to work on */
   const tab = p.tab, buzz = p.buzz;
   cmd(S, ctx, 'use', 'p', p.id); playTo(S, ctx, s => !s.player.tray.length, null, S.tick + 300);
   assert.equal(p.tab, tab + CONFIG.drinks.wings.price);
@@ -899,7 +900,7 @@ test('TAKING AN ORDER: a guest waves you over, and what they want is hidden unti
 });
 
 test('BUSSING: a guest who drank leaves empties; nobody sits there until you clear them into the washer', () => {
-  const bar = newBar(CONFIG, 6), { ctx, S } = night(bar);
+  const bar = newBar(CONFIG, 1), { ctx, S } = night(bar);
   playTo(S, ctx, s => s.mess.some(m => m), makeBot(), 30000);
   const i = S.mess.findIndex(m => m);
   assert.ok(i >= 0, 'nobody left a mess all night');
@@ -1049,8 +1050,9 @@ test('a night left part way through comes back the same, from its commands so fa
   const bar = newBar(CONFIG, 21);
   const ctx = makeCtx(bar, CONFIG), S = startNight(bar, CONFIG), bot = makeBot();
   const strip = (s) => JSON.stringify({ ...s, queue: [] });
-  for (const stop of [300, 900, 1500, 2100]) {
-    while (S.tick < stop) { bot(S, ctx); step(S, ctx); }
+  /* night 1 is a short one (`early`), so the stops are shares of its own service */
+  for (const stop of [0.15, 0.4, 0.65, 0.9].map(f => Math.round(f * S.serviceS * CONFIG.tickHz))) {
+    while (S.tick < stop && !S.done) { bot(S, ctx); step(S, ctx); }
     assert.ok(!S.done, "the night ended before tick " + stop);
     assert.ok(S.log.length, 'the bot did nothing');
     /* what the page keeps: the log and the tick, through JSON */
@@ -1377,4 +1379,32 @@ test("TONIGHT'S PRICES: pricey takes more and is rated lower, cheap is rated hig
   const cheap = run('cheap'), fair = run(null), dear = run('dear');
   assert.ok(dear.take > fair.take && fair.take > cheap.take, 'take: ' + [cheap.take, fair.take, dear.take]);
   assert.ok(dear.stars < fair.stars && fair.stars <= cheap.stars, 'stars: ' + [cheap.stars, fair.stars, dear.stars]);
+});
+
+test('the first nights are smaller and shorter, and Chapter 2 can open after four', () => {
+  assert.ok(CONFIG.early.length >= 1 && CONFIG.early.length < CONFIG.chapters[1].nights + 2);
+  const full = Math.round(CONFIG.night.serviceS);
+  let lastLen = 0, lastN = 0;
+  for (let night = 1; night <= CONFIG.early.length + 1; night++) {
+    const E = CONFIG.early[night - 1] || { crowd: 1, len: 1, goal: 1 };
+    let n = 0, len = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const S = startNight({ ...newBar(CONFIG, seed), night }, CONFIG);
+      assert.equal(S.serviceS, Math.round(full * E.len), 'night ' + night + ' runs the wrong length');
+      assert.ok(S.arrivals.every(a => a.at <= S.serviceS), 'a party is due after last call on night ' + night);
+      n += S.arrivals.reduce((s, a) => s + a.n, 0); len = S.serviceS;
+    }
+    assert.ok(len >= lastLen, 'night ' + night + ' is shorter than the night before');
+    if (night > 1) assert.ok(n > lastN, 'night ' + night + ' brings no more people than the night before');
+    lastLen = len; lastN = n;
+  }
+  assert.equal(startNight({ ...newBar(CONFIG, 3), night: CONFIG.early.length + 1 }, CONFIG).serviceS, full, 'the night after the first ones is not full length');
+  /* the auto-player, which follows the goal line, opens Chapter 2 after night 4 in most pubs and never later than 5 */
+  let four = 0;
+  for (let seed = 1; seed <= 10; seed++) {
+    const up = runNights({ nights: 5, seed }).results.find(r => r.chapterUp);
+    assert.ok(up, 'seed ' + seed + ' did not reach Chapter 2 in five nights');
+    if (up.no === CONFIG.chapters[1].nights) four++;
+  }
+  assert.ok(four >= 6, 'only ' + four + ' of 10 pubs opened Chapter 2 on the first night it could');
 });

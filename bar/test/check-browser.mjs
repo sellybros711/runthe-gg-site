@@ -23,6 +23,7 @@
  * say. The page shows its own with ?debug, for a person to read. */
 import { createRequire } from 'node:module';
 import { serve } from './serve.mjs';
+import { CONFIG } from '../config.js';
 const require = createRequire(import.meta.url);
 let chromium = null;
 try { ({ chromium } = require('playwright')); }
@@ -331,7 +332,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(res.on, name + ': the night ended without its card');
   ok(res.r && res.r.stuck === 0, name + ': a patron was stuck');
   ok(res.rows.includes('$' + res.r.take), name + ': the card does not show the take the night played');
-  ok(await page.evaluate(() => { const t = document.getElementById('resCheers').textContent, r = window.__bar.state().result; return new RegExp(r.cheers + ' cheers? tonight').test(t) && /of 10 cheers/.test(t); }), name + ': the night card does not show the cheers and the chapter tally');
+  ok(await page.evaluate((need) => { const t = document.getElementById('resCheers').textContent, r = window.__bar.state().result; return new RegExp(r.cheers + ' cheers? tonight').test(t) && t.includes('of ' + need + ' cheers'); }, CONFIG.chapters[1].cheers), name + ': the night card does not show the cheers and the chapter tally');
   notes.push(name + ': night 1 took $' + res.r.take + ' of a $' + res.r.goal + ' goal, ' + res.r.served + ' drinks, ' + res.r.safe + ' safe rides home');
 
   /* THE NIGHT IS OVER AND THE PAGE IS CLOSED (the owner, 2026-12-11: "I finished the first day and closed out and when I

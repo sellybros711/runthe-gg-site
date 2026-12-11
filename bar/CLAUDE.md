@@ -305,6 +305,17 @@ The owner, 2026-12-10: six stools was "a little too hectic for the first night".
 and `upgradeBar` gives it both, so it keeps its six. The eight stools keep their order in `buildMap`: an older replay
 seats guests by index.
 
+## The first nights are smaller and shorter
+
+The owner's call (2026-12-11): "make the first few nights a little faster too? Maybe less people so it's not so
+chaotic at first", and Chapter 1 takes four nights. `early` in `config.js` has one row a night from night 1: times the
+crowd, times the length of service, times the goal. `earlyOf` in `sim.js` reads it. Keep true:
+
+- A night's length is `S.serviceS`, never `cfg.night.serviceS`. Arrivals, the clock and last call all follow it.
+- A test that scripts night 1 must not assume a full-length night or a busy door.
+- The auto-player opens Chapter 2 after night 4 in most pubs and never later than night 5 (a test holds it). A price
+  or crowd change that breaks this needs the owner.
+
 ## One next step, and the goal line, the chapter card and the auto-player all read it
 
 The owner, 2026-12-10: upgrades and things to do must be "organized and easy to understand very quickly". `nextStep` in
