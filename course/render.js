@@ -1115,6 +1115,14 @@ export function createRenderer(canvas, map, cfg) {
       }
       if (!g.children.length) { mat.dispose(); continue; }
       { const dm = db.mesh(mat); dm.geometry.deleteAttribute('color'); dm.frustumCulled = false; dm.renderOrder = 4; g.add(dm); }
+      /* ONE DRAW CALL A GHOST: its pieces share one flat material, so they are welded into one mesh of positions.
+         A ghost of a dozen pieces was a dozen calls whenever the player stood near its pad. */
+      if (mergeGeometries && g.children.length > 1) {
+        const flat = g.children.map(m => { const q = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); for (const k of Object.keys(q.attributes)) if (k !== 'position') q.deleteAttribute(k); return q; });
+        const one = mergeGeometries(flat, false);
+        for (const q of flat) q.dispose();
+        if (one) { for (const m of g.children.slice()) { g.remove(m); m.geometry.dispose(); } const m = new THREE.Mesh(one, mat); m.frustumCulled = false; m.renderOrder = 4; g.add(m); }
+      }
       g.visible = false; scene.add(g);
       ghosts.push({ g, mat, x: (box.min.x + box.max.x) / 2, y: -(box.min.z + box.max.z) / 2 });
     }
@@ -1154,7 +1162,7 @@ export function createRenderer(canvas, map, cfg) {
     /* PIECES. Anything an upgrade, a build or a new morning adds is a piece with a name. One seen before is drawn into the
        world; one new since the last rebuild gets a little mesh of its own and rises out of the ground (draw). */
     if (!dry) cartLv = L['my_cart:lv'] || 1;
-    const fresh = [];
+    const fresh = []; let riseCalls = 0;
     const piece = (key, fn) => {
       if (dry) {
         if (seen.has(key)) return;
@@ -1163,9 +1171,11 @@ export function createRenderer(canvas, map, cfg) {
         return;
       }
       const isNew = builtOnce && !seen.has(key); seen.add(key);
-      if (!isNew) { fn(B, O); return; }
+      /* THE DRAW BUDGET: each piece that rises is a few draw calls of its own. Pieces rise until they have used RISE_CALLS of them; any more
+         in that rebuild go straight into the world. A bot's spending spree once put a phone at 159 calls (2026-12-11). */
+      if (!isNew || riseCalls >= RISE_CALLS) { fn(B, O); return; }
       const nb = new Batch(), no = new land.Organic(), keep = buckets; buckets = {};
-      fn(nb, no); fresh.push({ nb, no, art: buckets }); buckets = keep;
+      fn(nb, no); fresh.push({ nb, no, art: buckets }); riseCalls += 1 + (nb.p.length ? 1 : 0) + (no.p.length ? 1 : 0) + Object.keys(buckets).length; buckets = keep;
     };
     const ntree = (x, y, i, sc, far) => { if (dry || (SEA && land.shoreD(x, y) < 15)) return;   /* no trees on the beach or in the water */
       land.tree(O, x, y, i, sc, far); AO.push(x + 0.5, y - 0.4, 2.6 * (sc || 1), 0.32); };
@@ -1623,7 +1633,7 @@ export function createRenderer(canvas, map, cfg) {
     world = tiled(THREE, B.p, null, B.c, worldMat); scene.add(world);   // in tiles: what the camera cannot see is skipped
     /* the new pieces: each its own group, pivoting at the middle of its foot, ready to rise */
     for (const a of anims) { scene.remove(a.g); a.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); if (a.sc) { scene.remove(a.sc); a.sc.geometry.dispose(); } }
-    anims.length = 0;
+    anims.length = 0; folded = false;
     fresh.forEach((f, n) => {
       for (let i = 0; i < f.nb.p.length; i += 3) f.nb.p[i + 1] += hAt(f.nb.p[i], -f.nb.p[i + 2]);
       const meshes = [];
@@ -1725,6 +1735,23 @@ export function createRenderer(canvas, map, cfg) {
     prev[0] = S.player.x; prev[1] = S.player.y; prev[2] = S.cart.x; prev[3] = S.cart.y; prev[4] = S.mower.x; prev[5] = S.mower.y;
     prevN = Math.min(64, S.groups.length);
     for (let i = 0; i < prevN; i++) { prev[6 + i * 2] = S.groups[i].x; prev[7 + i * 2] = S.groups[i].y; }
+  }
+
+  /* ONCE EVERY NEW PIECE HAS LANDED they are folded into one mesh a material, so what was built this rebuild costs a
+     draw call or two and not a handful each until the next rebuild. Tried once a rebuild. */
+  const RISE_CALLS = 12;
+  let folded = false;
+  function fold() {
+    folded = true;
+    if (!mergeGeometries) return;
+    const by = new Map();
+    for (const a of anims) if (!a.out) for (const m of a.g.children) { const geo = m.geometry.clone(); geo.translate(a.g.position.x, a.g.position.y, a.g.position.z); if (!by.has(m.material)) by.set(m.material, []); by.get(m.material).push(geo); }
+    const g = new THREE.Group(); let good = true;
+    for (const [mat, list] of by) { const geo = good ? (list.length > 1 ? mergeGeometries(list, false) : list[0]) : null; if (!geo) good = false; else { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; g.add(m); } if (!geo || list.length > 1) for (const x of list) x.dispose(); }
+    if (!good) { g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); return; }
+    for (const a of anims) { scene.remove(a.g); a.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); if (a.sc) { scene.remove(a.sc); a.sc.geometry.dispose(); } }
+    anims.length = 0; scene.add(g);
+    anims.push({ g, sc: null, by: 0, top: 0, t0: 0, delay: 0, x: 0, y: 0, r: 1, done: true, out: false });
   }
 
   const M = new THREE.Matrix4(), col = new THREE.Color(), cGood = new THREE.Color(C.greenGood), cBad = new THREE.Color(C.greenBad),
@@ -1915,6 +1942,7 @@ export function createRenderer(canvas, map, cfg) {
     waterTime.value = time;
     /* NEW THINGS ARE BUILT (the owner, 2026-12-09: "a real swap when something levels up"): sparkles where it will
        stand, a scaffold goes up, the piece drops in and lands with a squash and a ring of dust, the scaffold comes down. */
+    if (!folded && anims.length > 1 && anims.every(a => a.done)) fold();
     for (const a of anims) {
       if (a.done) continue;
       if (a.t0 < 0) a.t0 = time + a.delay;
