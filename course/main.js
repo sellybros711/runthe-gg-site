@@ -510,7 +510,8 @@ const SPOT_AT = { clubhouse: ['clubhouse', 8.5], shed: ['shed', 6], parking: ['p
 const SPOTS = [], SP = { x: 0, y: 0 };
 function spots() {
   let n = 0;
-  if (S && R && !ended && !designing && !shaping && !decor) {
+  /* only on the Map (the owner, 2026-12-11): up close the buildings and the pad tags already say what is what */
+  if (S && R && overview && !ended && !designing && !shaping && !decor) {
     const w = innerWidth, h = innerHeight, map = ctx.map;
     for (const s of stationsNow()) {
       if (!s.place || !SPOT_I[s.place]) continue;

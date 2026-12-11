@@ -345,9 +345,17 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
      way and buys nothing, and a picture floats over each place ---- */
   const org = sim.newCourse(CONFIG, MAP, 79); org.cash = 5000;
   const b = await open({ viewport: { width: 390, height: 844 } }, { device: { course: org, queue: [], uid: null, lost: false } });
-  await b.page.waitForFunction(() => document.querySelectorAll('.spot').length > 0, null, { timeout: 8000 }).catch(() => {});
-  const badges = await b.page.evaluate(() => [...document.querySelectorAll('.spot')].filter(e => e.style.display === 'flex').length);
-  ok(badges > 0, 'organized: no picture floats over any place');
+  /* the pictures are the Map's (the owner, 2026-12-11): none up close, some on the Map, none again once it closes */
+  const shownSpots = () => b.page.evaluate(() => [...document.querySelectorAll('.spot')].filter(e => e.style.display === 'flex').length);
+  await b.page.waitForFunction(() => window.__course && window.__course.state(), null, { timeout: 8000 }).catch(() => {});
+  await b.page.waitForTimeout(800);
+  const close = await shownSpots();
+  await b.page.click('#mapBtn');
+  await b.page.waitForFunction(() => [...document.querySelectorAll('.spot')].some(e => e.style.display === 'flex'), null, { timeout: 8000 }).catch(() => {});
+  const badges = await shownSpots();
+  await b.page.click('#mapBtn'); await b.page.waitForTimeout(900);
+  ok(close === 0 && (await shownSpots()) === 0, 'organized: a picture floats over a place away from the Map: ' + close);
+  ok(badges > 0, 'organized: no picture floats over any place on the Map');
   await b.page.click('#bookBtn'); await b.page.waitForTimeout(400);
   const book = await b.page.evaluate(() => {
     const tabs = [...document.querySelectorAll('#bookTabs .tab')], many = document.querySelector('#bookList .many');
@@ -375,7 +383,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     ok(found.closed && found.pin && found.spent === 0 && found.bought === 0, 'organized: Find should close the book, pin the pad and buy nothing: ' + JSON.stringify(found));
   }
   ok(b.errors.length === 0, 'organized: console errors: ' + b.errors.slice(0, 4).join(' | '));
-  notes.push('organized: ' + badges + ' pictures over places; four tabs; ' + book.strip + ' in the afford strip; one line opened to ' + (found ? found.n : '?') + ' places and Find bought nothing');
+  notes.push('organized: ' + badges + ' pictures over places on the Map and none up close; four tabs; ' + book.strip + ' in the afford strip; one line opened to ' + (found ? found.n : '?') + ' places and Find bought nothing');
   await b.context.close();
   /* ---- THE TOURNAMENT GROUNDS (the owner, 2026-12-10: "Before hosting pro tournaments you should have to build
      grandstands and seating around the course and other stuff required to host an event"): a Tour Stop is offered
