@@ -14,7 +14,7 @@
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { glow } from './room.js?v=36';
 import { studio, chrome as chromeOf, lacquer, handleGeometry, shine } from './look.js?v=4';
-import { createPeople } from './people.js?v=21';
+import { createPeople } from './people.js?v=22';
 import { oneBottle, bottleFor, createBottleSet } from './bottles.js?v=1';
 
 /* THE RENDERED LOOK (the owner, 2026-12-02): this set is lit like the brand mark. Chrome, the lacquered bar

@@ -15,8 +15,8 @@
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=36';
-import { createPeople } from './people.js?v=21';
-import { createPov } from './pov.js?v=58';
+import { createPeople } from './people.js?v=22';
+import { createPov } from './pov.js?v=59';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=4';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=23';
@@ -409,6 +409,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
      figure is drawn part way from where it stood last tick to where it stands now (`ui.alpha`, how far the page is
      into the next tick), so it crosses the floor at an even pace on any screen. A jump (a new night, a seat swap) is
      not glided. `where` gives the page the same spot, so a bubble rides its guest. */
+  const gest = new Map(), tableToast = new Map();   // each guest's small gestures: when they sat, were served, got up to go
   const glides = new Map(), gOut = [0, 0];
   let gTick = -1, gAlpha = 1;
   function glide(key, x, y) {
@@ -629,6 +630,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     frameDt = Math.min(0.1, time - lastT || 0.016); lastT = time; clock = time; frameNo++;
     gTick = S.tick + S.no * 1e6; gAlpha = ui && ui.alpha != null ? Math.max(0, Math.min(1, ui.alpha)) : 1;
     if (!(frameNo % 300)) for (const [k, g] of glides) if (g.seen < frameNo - 120) glides.delete(k);
+    if (!(frameNo % 300)) for (const [k, g] of gest) if (g.seen < frameNo - 120) gest.delete(k);
     /* a phone that is turned can fire its resize before the page has its new shape, or not at all, and the picture
        was then drawn for the old shape and stretched to the new one. So the canvas is measured every frame. */
     if (canvas.clientWidth !== sizedW || canvas.clientHeight !== sizedH) resize();
@@ -696,7 +698,40 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         else if (seat.mid) { x = seat.mid[0] + (x - seat.mid[0]) * K; y = seat.mid[1] + (y - seat.mid[1]) * K; }   // the table shrank toward its middle, and its chairs with it
       } else if (p.path.length) { const [tx, ty] = p.path[0]; yaw = Math.atan2(tx - p.x, p.y - ty); mode = 'walk'; }
       const drinking = seated && p.state === 'drink';
-      const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { glide: true, lift, drunk: STAGE_DRUNK[stage], wave: p.state === 'want' && !p.taken && Math.sin(time * 0.9 + p.id) > -0.3, sip: drinking && seat.kind === 'stool', shirt: shirtOf(p), outfit: outfitOf(p), hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined });
+      /* THE SMALL GESTURES (people.js "guests settle in"): what this guest is doing now against a moment ago */
+      let g = gest.get(p.id);
+      if (!g) { g = { state: p.state, seated: !!seated, satAt: seated ? -9 : 0, toastAt: -9, outAt: -9, sat: !!seated }; gest.set(p.id, g); }
+      if (seated && !g.seated) g.satAt = time;
+      if (seated) g.sat = true;
+      if (p.state !== g.state) {
+        if (p.state === 'drink' && g.state === 'want') { g.toastAt = time; g.hold = true; }
+        if (p.state === 'out' && g.sat && p.lastDrink && stage !== 'done') g.outAt = time;
+        g.state = p.state;
+      }
+      /* a drink that lands behind the pour view: the thanks waits until the room is back */
+      if (g.hold) { if (povBlend > 0.2 && time - g.toastAt < 3) g.toastAt = time; else { g.hold = false; if (seat && seat.table) tableToast.set(seat.table, g.toastAt); } }
+      g.seated = !!seated; g.seen = frameNo;
+      const gz = (tx, ty) => { let a = Math.atan2(tx - x, y - ty) - yaw; while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return Math.max(-1.1, Math.min(1.1, a)); };
+      const G = { peer: p.state === 'in' };
+      if (seated && mode === 'sit') {
+        G.settle = time - g.satAt < 0.7 ? (time - g.satAt) / 0.7 : 0;
+        G.gaze = gz(P.x, P.y);
+        if (p.state === 'want') { const r = p.patMax ? p.pat / p.patMax : 1; G.tap = r < 0.75; G.lean = Math.max(0, Math.min(1, (0.5 - r) / 0.3)); }
+        /* a glass raised as the drink lands, and the whole table joins a round */
+        const tAt = Math.max(g.toastAt, drinking && seat.table && tableToast.has(seat.table) ? tableToast.get(seat.table) + 0.12 : -9);
+        if (!g.hold && time >= tAt && time - tAt < 1.1) G.toast = (time - tAt) / 1.1;
+        /* whoever sits beside them: the next stool, or anyone at their table. They turn to each other and laugh together. */
+        if (p.state === 'drink' || p.state === 'rest') {
+          let nb = null, key = 0;
+          for (const q of S.patrons) {
+            if (q === p || q.seat < 0 || q.state === 'in' || q.state === 'out') continue;
+            const qs = seatList[q.seat]; if (!qs) continue;
+            if (seat.table ? qs.table === seat.table : (!qs.table && qs.kind === seat.kind && Math.abs(qs.y - seat.y) + Math.abs(qs.x - seat.x) < 1.25)) { if (!nb || Math.abs(q.id - p.id) < Math.abs(nb.id - p.id)) { nb = q; key = seat.table ? seat.table * 7.1 : Math.min(p.seat, q.seat) * 3.3; } }
+          }
+          if (nb) { G.chat = gz(nb.x, nb.y) / 1.1; const c = (time * 0.09 + key * 0.137) % 1; if (c < 0.1) G.laugh = Math.sin(c / 0.1 * Math.PI); }
+        }
+      } else if (!seated && time - g.outAt < 1.6) { G.bye = (time - g.outAt) / 1.6; G.gaze = gz(P.x, P.y); }
+      const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { glide: true, lift, drunk: STAGE_DRUNK[stage], wave: p.state === 'want' && !p.taken && Math.sin(time * 0.9 + p.id) > -0.3, sip: drinking && seat.kind === 'stool', shirt: shirtOf(p), outfit: outfitOf(p), hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined, ...G });
       /* the drink: on the bar in front of them, or in hand on its way up for a sip */
       if (drinking) { const fill = Math.max(0.2, Math.min(1, p.t / 12)); if (fr.sipping) putGlass(fr.hand.x, fr.hand.y + 0.02, fr.hand.z, p.lastDrink || 'lager', fill); else { const [dx, dy, dh] = pull(seat, drinkSpot(seat)); putGlass(W(dx), dh, Zof(dy), p.lastDrink || 'lager', fill); } }
     }

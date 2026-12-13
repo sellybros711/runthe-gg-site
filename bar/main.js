@@ -14,12 +14,12 @@
  * window.__bar is for the checks. */
 import { CONFIG, GAME } from './config.js?v=46';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=23';
-import { createSnap } from './snap.js?v=58';
+import { createSnap } from './snap.js?v=59';
 import { nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen } from './sim.js?v=53';
 import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
 import { makeBot } from './bot.js?v=51';
 import { createStore } from './store.js?v=46';
-import { createRenderer, wearOpts } from './render.js?v=84';
+import { createRenderer, wearOpts } from './render.js?v=85';
 import { createSound } from './sound.js?v=4';
 import { buzz, coins, slide, sparkle, countTo, reveal, veil } from './juice.js?v=1';
 
@@ -335,6 +335,8 @@ function floatAt(x, y, h, text, cls) {
   over.appendChild(el); setTimeout(() => el.remove(), 2500);
 }
 
+const BYE = ['Night, boss.', 'See you tomorrow.', 'Good pour tonight.', 'Same time tomorrow?', 'Best seat in town.', 'Thanks for the drink.', 'Tell Earl I said hi.'], BYE_MAX = 4, byeState = new Map();
+let byeNo = 0, byeN = 0;
 const fxLater = [];
 const drinkByName = {}; for (const id in CONFIG.drinks) drinkByName[CONFIG.drinks[id].name] = id;
 const gl = { x: 0, y: 0 };   // where a guest is drawn this frame (render.js glides between ticks)
@@ -362,6 +364,11 @@ function drawOverlays() {
   for (const p of S.patrons) {
     live.add(p.id);
     const o = patEl(p), stage = stageOf(CONFIG, p.buzz);
+    /* A GOODNIGHT on the way out, from a few happy guests a night. Drawing only: the sim never hears it. */
+    if (byeNo !== S.no) { byeNo = S.no; byeN = 0; byeState.clear(); }
+    { const was = byeState.get(p.id);
+      if (was !== p.state) { byeState.set(p.id, p.state);
+        if (p.state === 'out' && was && was !== 'in' && p.lastDrink && !pov && byeN < BYE_MAX && (p.id + S.no) % 3 === 0 && stage !== 'done' && stage !== 'sloppy' && !S.fx.some(f => f.id === p.id && f.k === 'say' && S.tick - f.tick < 40)) { byeN++; floatAt(p.x + 0.3, p.y, 2.6, BYE[(p.id * 5 + S.no) % BYE.length], 'say'); } } }
     const seat = p.seat >= 0 ? ctx.seats[p.seat] : null;
     /* AT A TABLE the order and the drinks owed are the table's: one chip for all of it (below), none a guest */
     const tbl = seat && seat.table && p.state === 'want' ? seat.table : 0;
