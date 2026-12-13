@@ -18,7 +18,7 @@ import { createSnap } from './snap.js?v=58';
 import { nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen } from './sim.js?v=53';
 import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
 import { makeBot } from './bot.js?v=51';
-import { createStore } from './store.js?v=45';
+import { createStore } from './store.js?v=46';
 import { createRenderer, wearOpts } from './render.js?v=84';
 import { createSound } from './sound.js?v=4';
 import { buzz, coins, slide, sparkle, countTo, reveal, veil } from './juice.js?v=1';
@@ -79,7 +79,9 @@ function resync() {
     if (res === 'choose') { openingDecided = true; holdOpen = false; showChoose(); paintAcct(); return; }   // two bars: not a new player
     const sb = store.bar();
     /* a different bar arrived (the account's): a night not started yet begins again on it */
-    if (sb !== bar && (!S || (S.phase === 'open' && !S.iced))) { bar = sb; begin(); }
+    /* or the account holds this night further on than this phone does (played on another phone): pick it up */
+    const came = store.midArrived();
+    if ((sb !== bar || came) && (!S || (S.phase === 'open' && !S.iced))) { bar = sb; begin(); }
     paintAcct(); decideOpening(); paintHome();
   }).catch(() => { openingDecided = true; holdOpen = false; });
 }
@@ -172,8 +174,9 @@ function keepMid() {
   if (S.phase === 'open' && !S.log.length) return;
   store.keepMid(S.tick, S.log, midSum(S));
 }
-addEventListener('pagehide', keepMid);
-document.addEventListener('visibilitychange', () => { if (document.hidden) keepMid(); });
+/* and it goes to the account when the page comes to rest (store.sendMid): hidden, closed, or the night card up */
+addEventListener('pagehide', () => { keepMid(); store.sendMid(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { keepMid(); store.sendMid(true); } });
 function begin() {
   ctx = makeCtx(bar, CONFIG);
   S = startNight(bar, CONFIG);
@@ -1910,7 +1913,7 @@ function frame(now) {
     }
   }
   if (S.phase !== wasPhase) {
-    if (S.phase === 'closed') showResults();
+    if (S.phase === 'closed') { showResults(); keepMid(); store.sendMid(); }
     wasPhase = S.phase;
   }
   if (S.done) {

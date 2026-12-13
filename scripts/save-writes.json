@@ -27,6 +27,7 @@
 
   "bar_night_file": { "kind": "event", "note": "The bar game (193): one filed night. The night must be the bar's next one, so a resend writes nothing. Opening the game (bar_open) writes only on the first visit." },
   "bar_reset": { "kind": "event", "note": "The bar game (193): start over, when the player asks. Writes the new bar once and deletes the old nights." },
+  "bar_slot_mid_put": { "kind": "save", "note": "The bar game (201): the night in progress, kept beside the pub so another phone picks it up. Sent at rest (the night card, a hidden tab), never on a timer. The upsert writes only when the night is further on than what is kept." },
   "bar_slot_night_file": { "kind": "event", "note": "The bar game (194): one filed night in a slot, the same rule as bar_night_file. A resend writes nothing." },
   "bar_slot_reset": { "kind": "event", "note": "The bar game (194): start a pub over, when the player asks." },
   "bar_slot_claim": { "kind": "event", "note": "The bar game (194): a device's pub moved once into a slot never played; a second claim writes nothing." },

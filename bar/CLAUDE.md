@@ -316,6 +316,20 @@ crowd, times the length of service, times the goal. `earlyOf` in `sim.js` reads 
 - The auto-player opens Chapter 2 after night 4 in most pubs and never later than night 5 (a test holds it). A price
   or crowd change that breaks this needs the owner.
 
+## The night in progress follows the account
+
+The owner's call (2026-12-13): a finished night follows you to another phone. A night is filed only at Open tomorrow,
+so until then it is the command log and tick in `rtbar.mid`. Signed in, that also goes to the account (`store.sendMid`,
+`POST /api/bar/mid`, table `bar_mids`, SQL 201) and comes back with `state` (`store.takeMid`). Keep true:
+
+- It is sent at rest only: the night card comes up, the page is hidden or closed. Never on a timer. Never the same
+  one twice. A test reads `main.js` for this.
+- The server keeps it and never trusts it. It is only a log the page plays again, and the night is still played on
+  the server when it is filed.
+- The furthest tick wins, on the device and on the server. It is handed out only while the pub is on that night and
+  has that seed.
+- A database without 201 must change nothing: the load works and the night stays on the device.
+
 ## People are drawn between ticks
 
 The owner's call (2026-12-13): "smooth out all animations". The sim moves people ten times a second. `glide` in
