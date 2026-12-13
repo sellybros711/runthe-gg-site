@@ -588,6 +588,14 @@ export function gateOf(S, cfg, base) {
   const C = cfg.championship, n = (C.needs || []).length - groundsLeft(S, cfg).length;
   return Math.round(base * (1 + (C.crowd || 0) * n));
 }
+/* WHAT A LEVEL ADDS, by name (config economy.looks): the thing the renderer draws when `id` reaches `level`. A level of 1,
+   or an upgrade with nothing listed, adds nothing by name. */
+export function lookOf(cfg, id, level) {
+  const K = cfg.economy.looks, u = cfg.economy.upgrades[id];
+  if (!K || !u || level < 2 || level > (u.max || cfg.economy.upgradeMax)) return '';
+  const list = K[id] || (u.hole ? K.hole : null);
+  return list ? list[level - 2] || '' : K.each[id] || '';
+}
 /* How each thing looks: -1 not built, else a tier that rises every cfg.economy.tierEvery levels. */
 export function looksOf(S, cfg, out) {
   const every = cfg.economy.tierEvery;

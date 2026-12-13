@@ -550,6 +550,25 @@ export const CONFIG = {
        that must be built first. */
     upgradeMax: 10, upgradeGrowth: 1.45,
     tierEvery: 3,             // a building changes its look every this many levels
+    /* WHAT EACH LEVEL ADDS, BY NAME (the owner, 2026-12-13: "it all needs to be significant visual upgrades that
+       genuinely resemble enhanced golf course elements"; and: "I don't want to just overload the course with items. I want
+       to enhance the look of the course and elevate the feel of it and its structures and main / important features").
+       A level improves the building or the ground itself. It never sets a loose object down. One name for each level from 2 up. The card reads the next
+       one out and the renderer draws it (render.js, the ladders). `hole` is every hole's list. `each` is for an upgrade
+       that adds one more of the same real thing every level. */
+    looks: {
+      clubhouse: ['Stone terrace', 'Upstairs dormers', 'Side porch', 'Balcony', 'Bay window', 'Clock tower', 'Second storey', 'Paved forecourt', 'Gold trim and flower beds'],
+      shop: ['Shop sign', 'Glass counter', 'Wider awning', 'Shop extension', 'Shopfront window', 'Striped canopy', 'Stone base', 'Wall lanterns', 'Gold trim'],
+      starter: ['Covered desk', 'Stone plinth', "Starter's hut", 'Serving hatch', 'Veranda', 'Gable clock', "Starter's house", 'Cupola', 'Gold roof and flower beds'],
+      shed: ['Barn doors', 'Concrete apron', 'Wash bay', 'Lean-to', 'Fuel store', 'Red barn boards', 'Loft', 'Sand and soil bays', 'Workshop and cupola'],
+      parking: ['Entrance sign', 'Rail fence', 'Paved and lined', 'Lamp posts', 'Tree islands', 'Bigger lot', 'Covered gate', 'Stone gate pillars', 'Flower borders'],
+      hole: ['Raised tee box', 'Framing trees', 'Greenside bunker', 'Forward tee', 'Fescue rough', 'Fairway bunkers', 'Back tee', 'Stone tee sign', 'Rock garden green'],
+      lounge: ["Members' lounge", 'Lounge deck', 'Striped awning', 'Roof lantern', 'Gold crest'],
+      caddies: ['Caddie shack', 'Shack porch', 'Bag room', 'More caddies', 'Caddie master'],
+      first_tee: ['Championship tee', 'Stone surround', 'Tee plinth', 'Tee stand', 'First tee board'],
+      each: { boots: 'New shoes', my_cart: 'A better cart', cart_barn: 'One more cart', gardens: 'More flower beds', putting_green: 'One more practice hole', snack_shack: 'One more table',
+        driving_range: 'One more bay', bar: 'One more table', short_game: 'More to chip at', irrigation: 'One more sprinkler', halfway: 'One more table', fleet: 'One more mower', pavilion: 'More lights and flowers' }
+    },
     snackBase: 1, rangeBase: 1,   // dollars a golfer at the first level of each
     /* THE PLACES. One pad a place. Standing on it opens the place's card: build it, level what it
        holds, hire who runs it. `build` names a pad above; `ups` name upgrades below; `hire` names staff. */

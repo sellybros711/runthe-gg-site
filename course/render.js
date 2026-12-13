@@ -876,34 +876,41 @@ export function createRenderer(canvas, map, cfg) {
   const FANS = [C.bad, C.water, C.white, C.gold, C.accent, C.ok, C.cream, 0x7a4fd0];
   function fan(B, x, y, y0, i) { B.box(x, y, 0.42, 0.32, y0, 0.62, FANS[Math.floor(hash(i + 300) * FANS.length) % FANS.length]); B.cyl(x, y, 0.17, 0.17, y0 + 0.62, 0.3, C.skin, 5); }
   function lamp(B, x, y) { B.cyl(x, y, 0.09, 0.07, 0, 2.6, C.dark, 5); B.cyl(x, y, 0.28, 0.2, 2.6, 0.3, C.glow, 6); }
-  /* THE PROP KIT: the small things an upgrade adds, one a level (the owner, 2026-11-30: "any time you upgrade
+  /* THE GOLF KIT: the real things a level adds (config economy.looks; the owner, 2026-12-13: "significant visual upgrades
+     that genuinely resemble enhanced golf course elements"). Each is a few boxes and cylinders, drawn to be read from
+     the south at 45 degrees. */
+  /* a board on two posts, facing the camera: a face, and a band of colour along its top */
+  function signBoard(B, x, y, w, y0, h, face, band) {
+    for (const sx of [-1, 1]) B.cyl(x + sx * (w / 2 - 0.12), y + 0.08, 0.06, 0.06, 0, y0 + h, C.wood, 4);
+    B.box(x, y, w, 0.1, y0, h, face, face); if (band) B.box(x, y - 0.01, w + 0.1, 0.14, y0 + h, 0.18, band, band);
+  }
+  /* a caddie: dark trousers, the white bib with the club's colour on it, a green cap */
+  function caddie(B, x, y, jacket) {
+    for (const sx of [-0.1, 0.1]) B.box(x + sx, y, 0.15, 0.17, 0, 0.5, C.dark);
+    B.box(x, y, 0.44, 0.3, 0.5, 0.62, jacket || C.white); if (!jacket) B.box(x, y - 0.16, 0.3, 0.02, 0.7, 0.24, club);
+    B.cyl(x, y, 0.16, 0.16, 1.12, 0.28, C.skin, 6); B.cyl(x, y, 0.19, 0.17, 1.36, 0.1, 0x2f8a5a, 6);
+  }
+  function stonePier(B, x, y, w, h) { B.box(x, y, w, w, 0, h, 0xb9b2a4, 0xb9b2a4); B.box(x, y, w + 0.2, w + 0.2, h, 0.14, 0xfffdf6, 0xfffdf6); }
+  /* white posts with a rope between them, seen from both sides */
+  /* how far a point is from the nearest hole's line of play */
+  function offLine(HS, x, y) { let m = 1e9; for (const h of HS) for (let i = 1; i < h.line.length; i++) { const p0 = h.line[i - 1], p1 = h.line[i], vx = p1.x - p0.x, vy = p1.y - p0.y, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / (vx * vx + vy * vy || 1))); m = Math.min(m, Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t)); } return m; }
+  /* a point a distance s along a line of points, with the way it runs there */
+  function alongLine(ln, s) {
+    for (let k = 1; k < ln.length; k++) { const dx = ln[k].x - ln[k - 1].x, dy = ln[k].y - ln[k - 1].y, l = Math.hypot(dx, dy) || 1; if (s <= l || k === ln.length - 1) return { x: ln[k - 1].x + dx / l * s, y: ln[k - 1].y + dy / l * s, fx: dx / l, fy: dy / l }; s -= l; }
+    return { x: ln[0].x, y: ln[0].y, fx: 1, fy: 0 };
+  }
+  /* THE PROP KIT: the small things the player places as decor (config decor) (the owner, 2026-11-30: "any time you upgrade
      something, even if it's small, there needs to be a clear visual element added to the course"). */
   const BAGS2 = [0x2f6fd0, 0xe5483b, 0x2c3540, 0xf2c230, 0x35c26b, 0x8a5fd0];
   let club = C.accent;   // the club colour (config brand), set at every rebuild from the course's own
   function prop(B, O, kind, x, y, i) {
     const c = BAGS2[i % BAGS2.length];
     switch (kind) {
-      case 'table': B.cyl(x, y, 0.06, 0.06, 0, 0.72, C.dark, 5); B.cyl(x, y, 0.55, 0.55, 0.72, 0.06, C.white, 10); B.cyl(x, y, 0.04, 0.04, 0.78, 1.5, C.dark, 4); B.cyl(x, y, 1.25, 0.06, 2.0, 0.5, i % 2 ? club : 0x2f8a5a, 8); for (const sx of [-0.85, 0.85]) B.cyl(x + sx, y, 0.2, 0.2, 0, 0.45, C.wood, 6); break;
-      case 'planter': B.box(x, y, 0.95, 0.95, 0, 0.55, 0x9c8b6a, 0x6b4a32); land.bush(O, x, y, i + 90, 0.5); break;
       case 'lamp': lamp(B, x, y); break;
       case 'bench': bench(B, x, y); break;
-      case 'flagpole': B.cyl(x, y, 0.07, 0.05, 0, 4.2, C.white, 5); B.quad(x, 4.1, -y, x + 1.5, 3.85, -y, x + 1.5, 3.25, -y, x, 3.5, -y, club); break;
-      case 'sign': for (const sx of [-0.55, 0.55]) B.cyl(x + sx, y, 0.06, 0.06, 0, 1.3, C.wood, 4); B.box(x, y, 1.5, 0.1, 0.75, 0.6, C.accent, C.accentDark); break;
-      case 'barrel': B.cyl(x, y, 0.33, 0.33, 0, 0.75, 0x8a5a33, 9); B.cyl(x, y, 0.35, 0.35, 0.18, 0.06, C.dark, 9); B.cyl(x, y, 0.35, 0.35, 0.52, 0.06, C.dark, 9); break;
-      case 'crate': B.box(x, y, 0.75, 0.75, 0, 0.6, C.deck, C.wood); break;
-      case 'bags': for (let k = 0; k < 3; k++) { const bx = x - 0.4 + k * 0.4; B.cyl(bx, y, 0.15, 0.15, 0, 0.85, BAGS2[(i + k) % 6], 7); B.cyl(bx, y, 0.12, 0.12, 0.85, 0.22, C.rock, 5); } break;
-      case 'cooler': B.box(x, y, 0.8, 0.55, 0, 0.5, 0x2f6fd0, C.white); break;
-      case 'bin': B.cyl(x, y, 0.26, 0.22, 0, 0.75, 0x2f5c3c, 8); break;
-      case 'washer': B.cyl(x, y, 0.07, 0.07, 0, 0.9, C.dark, 5); B.box(x, y, 0.4, 0.3, 0.9, 0.35, c, C.white); break;
-      case 'stake': B.cyl(x, y, 0.08, 0.08, 0, 0.75, C.white, 5); B.cyl(x, y, 0.1, 0.1, 0.75, 0.22, i % 2 ? C.bad : 0x2f6fd0, 5); break;
       case 'bed': flowers(B, x, y, 0.85, i * 13 + 5); break;
       case 'shrub': land.bush(O, x, y, i + 300, 0.75); break;
-      case 'stone': land.rock(O, x, y, i + 500, 0.55, true); break;
-      case 'banner': B.cyl(x, y, 0.05, 0.05, 0, 2.8, C.dark, 4); B.box(x + 0.4, y, 0.7, 0.05, 1.5, 1.2, i % 2 ? club : 0x2f8a5a); break;
       case 'statue': B.box(x, y, 0.8, 0.8, 0, 0.7, 0xd9d2c3, 0xe9e3d6); B.cyl(x, y, 0.22, 0.3, 0.7, 0.9, 0xc9c2b3, 8); B.cyl(x, y, 0.28, 0.2, 1.6, 0.4, 0xc9c2b3, 8); break;
-      case 'rack': B.box(x, y, 1.3, 0.3, 0, 0.12, C.dark); for (let k = 0; k < 5; k++) B.cyl(x - 0.5 + k * 0.25, y, 0.03, 0.03, 0, 1.1, k % 2 ? C.rock : C.dark, 4); break;
-      case 'clock': B.cyl(x, y, 0.08, 0.08, 0, 2.2, C.dark, 5); B.cyl(x, y + 0.02, 0.42, 0.42, 2.2, 0.08, C.white, 12); break;
-      case 'wheelbarrow': B.box(x, y, 0.7, 1.0, 0.25, 0.35, 0x2f8a5a, C.soil); B.cyl(x, y + 0.6, 0.15, 0.15, 0, 0.3, C.dark, 6); break;
     }
   }
   /* NATURAL OBSTACLES, as they stand until they are paid away */
@@ -924,18 +931,6 @@ export function createRenderer(canvas, map, cfg) {
     else { for (let i = 0; i < 6; i++) { const a = i * 1.05 + k * 3, r = 0.5 + hash(i + o.x) * 0.9; O.lump(x + Math.cos(a) * r, h0 + 0.45, z - Math.sin(a) * r, 0.75, 0.55, 0.75, i % 2 ? 0x4d6a2e : 0x6a6a34, 930 + i, 0, 0.3, 0.45); }
       for (let i = 0; i < 5; i++) B.cyl(x + (hash(i + 3) - 0.5) * 2, y + (hash(i + 7) - 0.5) * 2, 0.04, 0.01, 0, 1.3, 0x5b4632, 3); }
   }
-  /* Where each upgrade's props go, in the order it gets them (level 2 first, level 10 last): a start point and a step,
-     placed where the camera sees them, never on a path, a ring or a door. */
-  const ROWS = {
-    clubhouse: { x: -12.5, y: -13.4, dx: 1.25, dy: 0, k: ['table', 'planter', 'lamp', 'table', 'statue', 'planter', 'table', 'flagpole', 'planter'] },
-    shop:      { x: 7.6, y: -5.1, dx: 0.95, dy: 0, k: ['bags', 'rack', 'sign', 'bags', 'banner', 'rack', 'planter', 'bags', 'banner'] },
-    starter:   { x: 0.6, y: 18.6, dx: -0.95, dy: 0, k: ['sign', 'bin', 'cooler', 'clock', 'planter', 'bench', 'banner', 'lamp', 'flagpole'] },
-    shed:      { x: -16.6, y: 5.6, dx: 0, dy: 0.9, k: ['barrel', 'crate', 'wheelbarrow', 'barrel', 'rack', 'crate', 'barrel', 'lamp', 'sign'] },
-    parking:   { x: -1.5, y: -26.6, dx: 0, dy: 1.0, k: ['sign', 'planter', 'lamp', 'shrub', 'bench', 'planter', 'banner', 'shrub', 'flagpole'] }
-  };
-  /* a hole's props, round its green, where its pad is: [kind, along the approach (past the pin is +), across] */
-  const HOLE_PROPS = [['stake', -11, 4.2], ['bench', 5.6, 2.6], ['washer', 5.2, -2.4], ['bed', -6, -6], ['bin', 4.6, 4.8],
-    ['shrub', 7.2, -5], ['cooler', 6.6, 0.2], ['stone', -3, 6.8], ['flagpole', 8.2, 3.6]];
   function fence(B, x0, y0, x1, y1) {
     const l = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(l / 3));
     for (let i = 0; i <= n; i++) B.cyl(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, 0.11, 0.11, 0, 1.0, C.white, 4);
@@ -1241,10 +1236,11 @@ export function createRenderer(canvas, map, cfg) {
     const bays = Math.floor(pw / 2.2);
     if (pt) for (let i = 0; i <= bays; i++) for (const sy of [-1, 1]) B.rect(pk.x - pw / 2 + 0.6 + i * 2.2, pk.y + sy * (pd / 2 - 1.7), 0.14, 3, 0.04, C.white);
     const booked = S.groups.length;
-    for (let i = 0; i < Math.min(booked + 2, bays * 2 - 1, 6); i++) car(B, pk.x - pw / 2 + 1.7 + (i >> 1) * 2.2, pk.y + (i % 2 ? 1 : -1) * (pd / 2 - 1.7), i + S.no);
-    if (pt >= 2) piece('parking:T2', (B) => { for (const sx of [-1, 1]) for (const sy of [-1, 1]) lamp(B, pk.x + sx * (pw / 2 + 0.6), pk.y + sy * (pd / 2 + 0.6)); });
+    const plv = L['parking:lv'] || 1;   // a better lot fills up: one more car is parked every level
+    for (let i = 0; i < Math.min(booked + 1 + plv, bays * 2 - 1, 10); i++) car(B, pk.x - pw / 2 + 1.7 + (i >> 1) * 2.2, pk.y + (i % 2 ? 1 : -1) * (pd / 2 - 1.7), i + S.no);
+    if (pt >= 2) piece('parking:T2', (B) => { for (let i = 0; i < 4; i++) B.rect(map.gate.x - 1.2 + i * 0.8, pk.y + pd / 2 - 0.9, 0.45, 1.5, 0.042, C.white); });   // the bigger lot: a crossing up to the gate
     if (pt >= 1) piece('parking:T1', (B) => hedge(B, pk.x, pk.y - pd / 2 - 1, pw, 0.8));
-    if (pt >= 3) piece('parking:T3', (B) => { flowers(B, pk.x - pw / 2 - 1.6, pk.y + pd / 2 + 1, 1.2, 7); flowers(B, pk.x + pw / 2 + 1.6, pk.y + pd / 2 + 1, 1.2, 9); B.gable(map.gate.x, map.gate.y + 0.2, 3.6, 0.8, 2.6, 0.9, C.roof); B.cyl(map.gate.x - 1.6, map.gate.y + 0.2, 0.15, 0.15, 0, 2.6, C.wood, 5); B.cyl(map.gate.x + 1.6, map.gate.y + 0.2, 0.15, 0.15, 0, 2.6, C.wood, 5); });
+    if (pt >= 3) piece('parking:T3', (B) => { flowers(B, pk.x - pw / 2 - 1.6, pk.y + pd / 2 + 1, 1.2, 7); flowers(B, pk.x + pw / 2 + 1.6, pk.y + pd / 2 + 1, 1.2, 9); for (let i = 0; i < 4; i++) flowers(B, pk.x - pw / 2 + 2 + i * (pw - 4) / 3, pk.y - pd / 2 - 2.2, 0.8, 11 + i); });
 
     /* paths, each with a darker edge under it */
     /* THE CART PATHS are the walks' own network (map.paths, sim.js pathNet): the way groups really go, round the holes */
@@ -1272,15 +1268,20 @@ export function createRenderer(canvas, map, cfg) {
           }
           for (const sx of [-0.5, 0.5]) B.cyl(tee.x - 2 + sx, tee.y + 0.2, 0.07, 0.07, 0, 1.5, 0x8a5a33, 5); B.box(tee.x - 2, tee.y + 0.2, 1.25, 0.1, 0.72, 0.62, 0xf2ead2); B.box(tee.x - 2, tee.y + 0.2, 1.35, 0.14, 1.34, 0.2, TEES[ht] === 0xf7f5ee ? club : TEES[ht]);   // the hole's board: cream, under a band of colour
         });
-        /* EVERY LEVEL ADDS ONE THING: a yardage stake, a bench, a ball washer, flowers, a bin, shrubs by the green, a cooler,
-           a stone, a flag (HOLE_PROPS). The sand comes with every third level, as before. */
-        const l0 = h.line[1], dx = l0.x - tee.x, dy = l0.y - tee.y, ll = Math.hypot(dx, dy), fx0 = dx / ll, fy0 = dy / ll;
-        const m0 = h.line[h.line.length - 2], gdx = gr.x - m0.x, gdy = gr.y - m0.y, gl0 = Math.hypot(gdx, gdy), gfx = gdx / gl0, gfy = gdy / gl0;
-        const hlv = L['hole_' + h.ord + ':lv'] || 1;
-        for (let k = 0; k < Math.min(HOLE_PROPS.length, hlv - 1); k++) {
-          const [kind, a, bb] = HOLE_PROPS[k], px = gr.x + gfx * a - gfy * bb, py = gr.y + gfy * a + gfx * bb;
-          piece('hole_' + h.ord + ':' + (k + 2), (B, O) => prop(B, O, kind, px, py, h.ord + k));
-        }
+        /* THE HOLE'S LADDER (config economy.looks.hole): the course itself gets better. A raised tee box, trees that frame
+           the green, a forward tee, fescue in the rough, a back tee, a stone tee sign. The sand comes with every third level. */
+        const hlv = L['hole_' + h.ord + ':lv'] || 1, hstep = (lv, fn) => { if (hlv >= lv) piece('hole_' + h.ord + ':L' + lv, fn); };
+        let hlen = 0; for (let k = 1; k < h.line.length; k++) hlen += Math.hypot(h.line[k].x - h.line[k - 1].x, h.line[k].y - h.line[k - 1].y);
+        const f0 = alongLine(h.line, 0), lx0 = -f0.fy, ly0 = f0.fx;   // the way the hole leaves the tee, and its left
+        hstep(2, (B) => { B.box(tee.x, tee.y, 3.0, 3.0, 0, 0.1, C.wild, C.tee); for (let k = 0; k < 3; k++) B.rect(tee.x - 1.0 + k * 1.0, tee.y, 0.5, 2.8, 0.106, C.fairB); });
+        hstep(3, (B, O) => { const e = alongLine(h.line, hlen); [[d.greenR + 5, -3.4], [d.greenR + 6.5, 0.4], [d.greenR + 5, 4]].forEach(([f, sd], k) => { const x = gr.x + e.fx * f - e.fy * sd, y = gr.y + e.fy * f + e.fx * sd;
+          if (onSpot(x, y) || onWalk(x, y) || offLine(HOLES, x, y) < d.fairwayHalf + 4.5 || (SEA && land.shoreD(x, y) < 15)) return; land.tree(O, x, y, h.ord * 13 + k + 2000, 1.05); AO.push(x + 0.5, y - 0.4, 2.6, 0.32); }); });
+        hstep(5, (B) => { const x = tee.x + f0.fx * 6, y = tee.y + f0.fy * 6; B.disc(x, y, 1.3, 0.06, C.tee, 12); for (const sg of [-0.8, 0.8]) B.cyl(x + lx0 * sg, y + ly0 * sg, 0.13, 0.13, 0.06, 0.2, C.bad, 6); });
+        hstep(6, (B) => { for (let i = 0; i < 16; i++) { const p = alongLine(h.line, hlen * (0.12 + i * 0.05)), sg = i % 2 ? 1 : -1, o = d.fairwayHalf + 2.6 + hash(h.ord * 31 + i) * 1.8, x = p.x - p.fy * sg * o, y = p.y + p.fx * sg * o;
+          if (onSpot(x, y) || onWalk(x, y)) continue;
+          for (let k = 0; k < 3; k++) B.cyl(x + (hash(i * 7 + k) - 0.5) * 0.7, y + (hash(i * 7 + k + 3) - 0.5) * 0.7, 0.17, 0.01, 0, 0.7 + hash(i + k) * 0.45, k % 2 ? 0xd9c46a : 0xc2ad55, 3); } });
+        hstep(8, (B) => { const x = tee.x - f0.fx * 3.3, y = tee.y - f0.fy * 3.3; B.disc(x, y, 1.25, 0.06, C.tee, 12); for (const sg of [-0.8, 0.8]) B.cyl(x + lx0 * sg, y + ly0 * sg, 0.13, 0.13, 0.06, 0.2, C.gold, 6); });
+        hstep(9, (B) => { const x = tee.x - 2, y = tee.y + 0.2; B.box(x, y + 0.04, 1.9, 0.62, 0, 0.55, 0xb9b2a4, 0xfffdf6); B.box(x, y - 0.02, 1.45, 0.18, 1.54, 0.08, C.gold, C.gold); });
         if (ht >= 1) { const m = h.line[h.line.length - 2], gx = gr.x - m.x, gy = gr.y - m.y, gl = Math.hypot(gx, gy), px = -gy / gl, py = gx / gl;
           for (const sgn of [-1, 1]) { const bx = gr.x + px * sgn * (d.greenR + 1.9) - gx / gl * 1.2, by = gr.y + py * sgn * (d.greenR + 1.9) - gy / gl * 1.2; BUNK.push(bx, by, 1.25, h.ord * 3 + sgn); if (ht < 2) break; } }
         if (ht >= 2) { for (let i = 1; i < h.line.length; i++) { const a = h.line[i - 1], c = h.line[i], f = 0.55, sgn = i % 2 ? 1 : -1, sl = Math.hypot(c.x - a.x, c.y - a.y);
@@ -1301,7 +1302,7 @@ export function createRenderer(canvas, map, cfg) {
     /* THE CLUBHOUSE, built for this camera (it looks north, so the south front is the face of the building):
        a stone base, cream boards, a deep green roof with a pale ridge and wide eaves, tall framed windows with
        shutters, a brick chimney. It grows with its level: a side porch, then a clock tower with a flag, then gold trim. */
-    const ch = map.clubhouse, ct = T('clubhouse'), zf = -(ch.y - ch.d / 2), W = ch.w, D = ch.d, H = ch.h + 0.6;
+    const ch = map.clubhouse, ct = T('clubhouse'), zf = -(ch.y - ch.d / 2), W = ch.w, D = ch.d, clv = L['clubhouse:lv'] || 1, H = ch.h + 0.6 + (clv >= 8 ? 2.4 : 0);   // level 8 is a second storey: everything above the walls rides up with it
     const BR = cfg.brand, BW = BR.wall[S.brand ? S.brand.wall : 'cream'] || BR.wall.cream, BRF = BR.roof[S.brand ? S.brand.roof : 'green'] || BR.roof.green;
     const WALL = ct >= 3 ? BW[1] : BW[0], TRIM = 0xfffdf6, ROOF = BRF[0], ROOF2 = BRF[1], STONE = 0xb9b2a4, SHUT = BRF[0], GLASSC = 0x9fd8f2;
     B.box(ch.x, ch.y, W + 0.5, D + 0.5, 0, 0.5, STONE, STONE);                                   // the base
@@ -1343,25 +1344,32 @@ export function createRenderer(canvas, map, cfg) {
     const st = T('shop'), cx0 = map.counter.x, cy0 = ch.y - ch.d / 2 - 0.6;
     B.box(cx0, cy0, 4.2 + st * 0.5, 1.1, 0, 1.2, C.wood, C.sand);
     for (let i = 0; i < 6 + st; i++) B.box(cx0 - 2.2 - st * 0.25 + i * 0.8 + 0.4, cy0 - 0.45, 0.8, 1.9, 2.6, 0.2, i % 2 || st === 0 ? club : C.white);
-    if (st >= 1) piece('shop:T1', (B) => { B.box(cx0, cy0 + 0.4, 3, 0.15, 3.0, 0.7, C.roof); B.box(cx0 - 3.1, cy0 - 0.2, 0.7, 0.7, 0, 1.0, C.dark, C.accentDark); });
-    if (st >= 2) piece('shop:T2', (B) => { for (let i = 0; i < 4; i++) B.cyl(cx0 + 3.0 + (i % 2) * 0.3, cy0 - 0.5 + (i >> 1) * 0.35, 0.05, 0.05, 0, 1.5, i % 2 ? C.rock : C.dark, 4); B.box(cx0 + 3.2, cy0 + 0.1, 1.0, 0.5, 0, 0.9, C.accentDark); });
-    if (st >= 3) piece('shop:T3', (B) => { B.box(cx0, cy0 + 0.42, 3.4, 0.2, 2.9, 0.9, C.gold); for (const sx of [-1, 1]) lamp(B, cx0 + sx * 3.9, cy0 - 1.2); });
+    /* a wider awning on posts, then a striped canopy over the shop window, then gold round the sign (the levels between: the ladders) */
+    const ex = ch.x + ch.w / 2, xe = ex + 0.8, yc = ch.y - ch.d / 2 + 1.7;   // the shop's extension stands against the clubhouse's east wall
+    if (st >= 1) piece('shop:T1', (B) => { for (const sx of [-1, 1]) B.cyl(cx0 + sx * 2.7, cy0 - 1.3, 0.07, 0.07, 0, 2.6, 0xfffdf6, 5); B.box(cx0, cy0 - 1.38, 5.6, 0.06, 2.42, 0.2, club, club); });
+    if (st >= 2) piece('shop:T2', (B) => { for (let i = 0; i < 5; i++) B.box(ex + 2.0, yc - 1.3 + i * 0.65, 0.9, 0.65, 2.5, 0.1, i % 2 ? C.white : club); });
+    if (st >= 3) piece('shop:T3', (B) => { B.box(cx0, cy0 + 0.44, 3.5, 0.06, 3.15, 0.1, C.gold, C.gold); B.box(cx0, cy0 + 0.44, 3.5, 0.06, 4.05, 0.1, C.gold, C.gold); for (const sx of [-1, 1]) B.box(cx0 + sx * 1.7, cy0 + 0.44, 0.1, 0.06, 3.15, 1.0, C.gold, C.gold); B.box(xe + 0.1, yc - 0.1, 2.04, 3.84, 2.84, 0.07, C.gold, C.gold); });
 
     /* the starter's box by tee 1 */
     const sb = T('starter'), sx0 = map.teeRing.x - 3.6, sy0 = map.teeRing.y + 2.6;
+    const slv = L['starter:lv'] || 1, hw = slv >= 8 ? 2.7 : 1.8, hfy = sy0 - hw / 2, SROOF = sb >= 3 ? C.gold : C.accentDark;   // the hut is a house from level 8
     if (sb === 0) B.box(sx0, sy0, 0.9, 0.7, 0, 1.1, C.wood, C.sand);
-    else piece('starter:T1' + (sb >= 3 ? 'g' : ''), (B) => { house(B, sx0, sy0, 1.8, 1.8, 2.0, C.white, sb >= 3 ? C.gold : C.accentDark, 0.9); windows(B, sx0, 0, 1.4, -(sy0 - 0.9) + 0.02, 0.9, 1); });
-    if (sb >= 2) piece('starter:T2', (B) => { B.cyl(sx0 + 1.8, sy0 - 0.6, 0.07, 0.07, 0, 2.2, C.dark, 5); B.cyl(sx0 + 1.8, sy0 - 0.6, 0.35, 0.35, 2.2, 0.12, C.white, 10); bench(B, sx0 - 2.2, sy0 - 0.4); });
+    else piece('starter:T1' + (sb >= 3 ? 'g' : '') + (slv >= 8 ? 'b' : ''), (B) => { house(B, sx0, sy0, hw, hw, 2.0, C.white, SROOF, 0.9); windows(B, sx0 + hw * 0.12, 0, 1.2, -hfy + 0.02, 0.9, 1); });
+    if (sb >= 2) piece('starter:T2' + (slv >= 8 ? 'b' : ''), (B) => { const yg = sy0 - (hw + 1.2) / 2 - 0.02, h0 = 2.78; B.box(sx0, yg, 0.74, 0.04, h0, 0.74, C.dark, C.dark); B.box(sx0, yg - 0.03, 0.6, 0.03, h0 + 0.07, 0.6, C.white, C.white); B.box(sx0, yg - 0.05, 0.05, 0.02, h0 + 0.36, 0.26, C.dark, C.dark); B.box(sx0 + 0.1, yg - 0.05, 0.22, 0.02, h0 + 0.34, 0.05, C.dark, C.dark); });   // the clock, on the gable
     if (sb >= 3) piece('starter:T3', (B) => flowers(B, sx0, sy0 - 1.7, 0.8, 21));
 
     /* the mower shed */
     const sh = map.shed, sd = T('shed');
     AO.push(sh.x + 0.4, sh.y - 0.4, 5, 0.3);
     {
-      house(B, sh.x, sh.y, sh.w, sh.d, sh.h, sd >= 2 ? C.barn : C.wood, C.roof, 1.2);
-      B.quad(sh.x - 1.1, 0, -(sh.y - sh.d / 2) + 0.02, sh.x + 1.1, 0, -(sh.y - sh.d / 2) + 0.02, sh.x + 1.1, 2.2, -(sh.y - sh.d / 2) + 0.02, sh.x - 1.1, 2.2, -(sh.y - sh.d / 2) + 0.02, C.dark);
-      if (sd >= 1) piece('shed:T1', (B) => { B.cyl(sh.x - sh.w / 2 - 1.1, sh.y, 0.6, 0.6, 0, 1.3, C.bad, 8); B.box(sh.x + sh.w / 2 + 0.6, sh.y - 0.5, 0.5, 1.6, 0, 1.4, C.trunk); });
-      if (sd >= 3) piece('shed:T3', (B) => house(B, sh.x - sh.w / 2 - 2.2, sh.y + 4.2, 3.4, 3, 2.4, C.barn, C.roof, 1.0));
+      const sdl = L['shed:lv'] || 1, shH = sh.h + (sdl >= 8 ? 0.9 : 0), fy = sh.y - sh.d / 2, lx2 = sh.x - sh.w / 2 - 1.6, TR = 0xfffdf6;   // level 8 raises the roof for a loft
+      house(B, sh.x, sh.y, sh.w, sh.d, shH, sd >= 2 ? C.barn : C.wood, C.roof, 1.2);
+      B.quad(sh.x - 1.1, 0, -fy + 0.02, sh.x + 1.1, 0, -fy + 0.02, sh.x + 1.1, 2.2, -fy + 0.02, sh.x - 1.1, 2.2, -fy + 0.02, C.dark);
+      /* a wash bay, then red boards with white corner boards, then a workshop beside it and a cupola (the levels between: the ladders) */
+      if (sd >= 1) piece('shed:T1', (B) => { const x = sh.x - sh.w / 2 - 1.2, y = fy - 1.5; B.rect(x, y, 2.4, 3.0, 0.05, 0xa9adb1); B.rect(x, y, 0.5, 0.5, 0.056, C.dark); B.disc(x + 0.5, y - 0.7, 0.5, 0.058, C.water2, 9); B.box(x - 1.2, y, 0.16, 3.0, 0, 0.5, 0xb8bcc0, 0xb8bcc0); });
+      if (sd >= 2) piece('shed:T2' + (sdl >= 8 ? 'b' : ''), (B) => { for (const sx of [-1, 1]) for (const sy of [-1, 1]) B.box(sh.x + sx * sh.w / 2, sh.y + sy * sh.d / 2, 0.16, 0.16, 0.4, shH + 0.1, TR, TR); B.box(sh.x, fy - 0.03, sh.w, 0.05, 2.3, 0.12, TR, TR); });
+      if (sd >= 3) piece('shed:T3', (B) => { house(B, lx2 - 0.1, sh.y, 3.0, 3.6, 2.0, C.barn, C.roof, 0.9);
+        const top = shH + 0.5 + 1.2 + sh.w * 0.12; B.box(sh.x, sh.y, 0.9, 0.9, top + 0.1, 0.6, TR, TR); B.cyl(sh.x, sh.y, 0.8, 0.05, top + 0.7, 0.5, C.roof, 4); B.cyl(sh.x, sh.y, 0.03, 0.03, top + 1.2, 0.6, C.gold, 4); });
     }
 
     /* the cart barn, once built; one more cart in the yard every level */
@@ -1530,7 +1538,9 @@ export function createRenderer(canvas, map, cfg) {
     for (let i = 0; i < beds; i++) piece('gardens:bed:' + i, (B) => flowers(B, SPOTS[i][0], SPOTS[i][1], 0.9 + hash(i + 60) * 0.5, i * 17));
     if (gt >= 1) piece('gardens:T1', (B) => { hedge(B, ch.x - 3.4, ch.y - ch.d / 2 - 0.5, 4.6, 0.7); hedge(B, ch.x, ch.y + ch.d / 2 + 0.6, ch.w - 1, 0.7); });
     if (gt >= 2) piece('gardens:T2', (B) => { B.cyl(gd.x, gd.y, 2.0, 2.0, 0, 0.4, C.rock, 14); B.disc(gd.x, gd.y, 1.7, 0.42, C.water, 14); B.cyl(gd.x, gd.y, 0.3, 0.2, 0.4, 1.2, C.rock, 8); B.cyl(gd.x, gd.y, 0.7, 0.5, 1.5, 0.15, C.water2, 10); bench(B, gd.x - 3.4, gd.y + 0.5); bench(B, gd.x + 3.4, gd.y + 0.5); });
-    if (gt >= 3) piece('gardens:T3', (B) => { place('windmill', gd.x + 7.5, gd.y + 2.5, 3.2, -0.5); for (let i = 0; i < 10; i++) { const x = map.entrance.x + (i % 2 ? 2.8 : -2.8), y = map.road.y + 5 + (map.parking.y - map.parking.d / 2 - 2 - map.road.y - 5) * (Math.floor(i / 2) / 4); B.cyl(x, y, 0.16, 0.14, 0, 1.2, C.trunk, 5); B.cyl(x, y, 0.9, 1.1, 1.0, 0.7, C.blossom, 7); B.cyl(x, y, 1.1, 0.3, 1.7, 0.8, C.blossom2, 7); } });
+    if (gt >= 3) piece('gardens:T3', (B) => { /* a rose arch over the walk from the clubhouse to the first tee (a windmill stood here once: that is another kind of golf) */
+      { const ax0 = map.paths.nodes.c1.x + 0.2, ay0 = ch.y + 4.6; for (const sx of [-1.15, 1.15]) { B.cyl(ax0 + sx, ay0, 0.08, 0.08, 0, 2.4, 0xfffdf6, 5); B.cyl(ax0 + sx, ay0, 0.3, 0.2, 0, 1.6, C.hedge, 6); for (let k = 0; k < 3; k++) B.cyl(ax0 + sx, ay0 - 0.2, 0.13, 0.05, 0.5 + k * 0.5, 0.14, k % 2 ? C.blossom : C.blossom2, 5); }
+        B.box(ax0, ay0, 2.6, 0.5, 2.4, 0.3, C.hedge, C.hedge2); for (let k = 0; k < 5; k++) B.cyl(ax0 - 1 + k * 0.5, ay0 - 0.26, 0.13, 0.05, 2.5, 0.14, k % 2 ? C.blossom : C.blossom2, 5); } for (let i = 0; i < 10; i++) { const x = map.entrance.x + (i % 2 ? 2.8 : -2.8), y = map.road.y + 5 + (map.parking.y - map.parking.d / 2 - 2 - map.road.y - 5) * (Math.floor(i / 2) / 4); B.cyl(x, y, 0.16, 0.14, 0, 1.2, C.trunk, 5); B.cyl(x, y, 0.9, 1.1, 1.0, 0.7, C.blossom, 7); B.cyl(x, y, 1.1, 0.3, 1.7, 0.8, C.blossom2, 7); } });
 
     /* DECOR THE PLAYER PLACED (config decor): each piece rises in where it was put */
     (S.deco || []).forEach((d, i) => piece('deco:' + d.join(':'), (B, O) => {
@@ -1539,10 +1549,99 @@ export function createRenderer(canvas, map, cfg) {
       else prop(B, O, k === 'flowers' ? 'bed' : k === 'hedge' ? 'shrub' : k, x, y, i);
     }));
 
-    /* EVERY OTHER UPGRADE: one more prop in its row every level (ROWS) */
-    for (const id in ROWS) {
-      const R = ROWS[id], lv = L[id + ':lv'] || 1;
-      for (let k = 0; k < Math.min(R.k.length, lv - 1); k++) piece(id + ':' + (k + 2), (B, O) => prop(B, O, R.k[k], R.x + R.dx * k, R.y + R.dy * k, k));
+    /* THE LADDERS (config economy.looks): what each level of a place adds, by name. The levels where a building changes
+       its look (every tierEvery) are drawn with the building above; these are the levels between. Nothing here is a
+       planter or a barrel: each piece is the thing its name says, where a real club would put it. */
+    const step = (id, lv, fn) => { if ((L[id + ':lv'] || 1) >= lv) piece(id + ':L' + lv, fn); };
+    {
+      /* THE CLUBHOUSE grows as a building: a stone terrace, dormers, a balcony, a bay window, a second storey, a forecourt */
+      const cz = ch.y - D / 2, PAVE = 0xddd3bd;
+      step('clubhouse', 2, (B) => { const x = ch.x - 3.1, y = cz - 1.5; B.box(x, y, 6.6, 2.6, 0, 0.16, STONE, PAVE); B.box(x - 3.2, y, 0.25, 2.6, 0.16, 0.5, STONE, TRIM); B.box(x - 2.1, y - 1.2, 2.3, 0.25, 0.16, 0.5, STONE, TRIM); B.box(x + 2.2, y - 1.2, 2.2, 0.25, 0.16, 0.5, STONE, TRIM); });
+      step('clubhouse', 3, (B) => { for (const yy of [-1.9, 1.7]) {
+        B.box(ch.x + 3.7, ch.y + yy, 2.0, 1.3, H + 1.0, 1.5, WALL, WALL); B.box(ch.x + 4.7, ch.y + yy, 0.04, 1.0, H + 1.3, 1.05, TRIM, TRIM); B.box(ch.x + 4.73, ch.y + yy, 0.04, 0.78, H + 1.42, 0.8, GLASSC, GLASSC);
+        B.box(ch.x + 3.6, ch.y + yy, 2.5, 1.7, H + 2.5, 0.14, ROOF2, ROOF); } });
+      step('clubhouse', 5, (B) => { const by = cz - 1.36;
+        for (const sx of [-1, 1]) B.box(ch.x + sx * 1.6, cz - 1.1, 0.14, 0.7, H - 0.25, 0.55, TRIM, TRIM);
+        B.box(ch.x, by, 3.8, 1.1, H + 0.3, 0.14, C.deck, C.wood);
+        B.box(ch.x, cz - 0.87, 1.36, 0.05, H + 0.44, 1.95, TRIM, TRIM); B.box(ch.x, cz - 0.91, 1.06, 0.05, H + 0.5, 1.75, GLASSC, GLASSC); B.box(ch.x, cz - 0.94, 0.07, 0.04, H + 0.5, 1.75, TRIM, TRIM);
+        for (let i = 0; i <= 8; i++) B.box(ch.x - 1.86 + i * 0.465, by - 0.52, 0.06, 0.06, H + 0.44, 0.72, TRIM, TRIM);
+        B.box(ch.x, by - 0.52, 3.8, 0.07, H + 1.16, 0.08, TRIM, TRIM); for (const sx of [-1, 1]) B.box(ch.x + sx * 1.87, by, 0.07, 1.1, H + 1.16, 0.08, TRIM, TRIM); });
+      step('clubhouse', 6, (B) => { const y = ch.y + 2.3; B.box(ex + 0.45, y, 1.0, 3.1, 0, 0.5, STONE, STONE); B.box(ex + 0.45, y, 0.9, 3.0, 0.5, 2.7, WALL, WALL);
+        B.box(ex + 0.91, y, 0.04, 2.5, 1.1, 1.8, TRIM, TRIM); B.box(ex + 0.94, y, 0.04, 2.3, 1.2, 1.6, GLASSC, GLASSC); for (const sy of [-0.4, 0.4]) B.box(ex + 0.97, y + sy, 0.03, 0.07, 1.2, 1.6, TRIM, TRIM);
+        B.box(ex + 0.45, y - 1.52, 0.6, 0.04, 1.2, 1.6, GLASSC, GLASSC); B.box(ex + 0.5, y, 1.25, 3.35, 3.2, 0.16, ROOF2, ROOF); });
+      step('clubhouse', 8, (B) => { const y0 = H - 2.4 + 0.75;   // the upper floor's windows, and a band where the old eaves were
+        B.box(ch.x, ch.y, W + 0.14, D + 0.14, H - 2.4, 0.14, TRIM, TRIM);
+        for (const wx of [-4.6, -2.5, -0.4, 1.7, 3.8]) { B.box(ch.x + wx, cz - 0.04, 1.2, 0.08, y0, 1.35, TRIM, TRIM); B.box(ch.x + wx, cz - 0.07, 0.96, 0.06, y0 + 0.1, 1.15, GLASSC, GLASSC); B.box(ch.x + wx, cz - 0.1, 0.07, 0.04, y0 + 0.1, 1.15, TRIM, TRIM); for (const sx of [-1, 1]) B.box(ch.x + wx + sx * 0.78, cz - 0.02, 0.3, 0.06, y0, 1.35, SHUT, SHUT); }
+        for (const wy of [-2.4, 0, 2.4]) { B.box(ex + 0.04, ch.y + wy, 0.08, 1.2, y0, 1.35, TRIM, TRIM); B.box(ex + 0.07, ch.y + wy, 0.06, 0.96, y0 + 0.1, 1.15, GLASSC, GLASSC); } });
+      step('clubhouse', 9, (B) => { const x = ch.x - 3, y = cz - 7; B.disc(x, y, 4.6, 0.056, 0xa99f8c, 28); B.disc(x, y, 4.3, 0.06, 0xf3ead2, 28); B.disc(x, y, 2.5, 0.064, 0xa99f8c, 22); B.disc(x, y, 2.2, 0.068, 0xf3ead2, 22); B.disc(x, y, 0.95, 0.072, club, 16); B.disc(x, y, 0.62, 0.076, C.cream, 14); });
+
+      /* THE PRO SHOP becomes a shop: a sign, a glass counter, an extension with a shopfront, a stone base, wall lanterns */
+      step('shop', 2, (B) => { B.box(cx0, cy0 + 0.5, 3.2, 0.08, 3.25, 0.8, club, club); B.box(cx0, cy0 + 0.45, 2.8, 0.04, 3.38, 0.54, C.cream, C.cream); B.box(cx0, cy0 + 0.42, 1.9, 0.03, 3.58, 0.14, C.dark, C.dark); });
+      step('shop', 3, (B) => { B.box(cx0, cy0 - 0.57, 3.4, 0.03, 0.28, 0.72, GLASSC, GLASSC); for (let k = 0; k < 4; k++) B.box(cx0 - 1.7 + k * 1.13, cy0 - 0.585, 0.06, 0.03, 0.28, 0.72, TRIM, TRIM); B.box(cx0, cy0, 4.3 + st * 0.5, 1.16, 1.2, 0.05, 0xd9b36a, 0xd9b36a); });
+      step('shop', 5, (B) => { B.box(xe, yc, 1.7, 3.5, 0, 0.4, STONE, STONE); B.box(xe, yc, 1.6, 3.4, 0.4, 2.5, WALL, WALL); B.box(xe + 0.1, yc - 0.1, 2.0, 3.8, 2.9, 0.16, ROOF2, ROOF);
+        B.box(xe, cz - 0.03, 0.9, 0.05, 0.4, 1.9, TRIM, TRIM); B.box(xe, cz - 0.06, 0.7, 0.05, 0.4, 1.75, C.wood, C.wood); });
+      step('shop', 6, (B) => { B.box(xe, cz - 0.09, 0.7, 0.04, 0.5, 1.6, GLASSC, GLASSC); B.box(ex + 1.62, yc, 0.04, 2.6, 1.0, 1.5, TRIM, TRIM); B.box(ex + 1.65, yc, 0.04, 2.4, 1.1, 1.3, GLASSC, GLASSC);
+        for (const sy of [-0.6, 0.6]) B.box(ex + 1.68, yc + sy, 0.03, 0.07, 1.1, 1.3, TRIM, TRIM); [BAGS2[0], C.white, BAGS2[1]].forEach((c, k) => B.box(ex + 1.675, yc - 0.9 + k * 0.9, 0.02, 0.4, 1.25, 0.7, c, c)); });
+      step('shop', 8, (B) => { B.box(cx0, cy0, 4.4 + st * 0.5, 1.26, 0, 0.36, STONE, STONE); B.box(xe, yc, 1.84, 3.64, 0, 0.62, STONE, STONE); });
+      step('shop', 9, (B) => { for (const [x, y, h] of [[cx0 - 2.7, cy0 + 0.46, 3.0], [cx0 + 2.7, cy0 + 0.46, 3.0], [xe - 0.62, cz - 0.1, 2.3], [xe + 0.62, cz - 0.1, 2.3]]) { B.box(x, y, 0.2, 0.16, h, 0.34, C.glow, C.glow); B.box(x, y, 0.26, 0.22, h + 0.34, 0.07, C.dark, C.dark); B.box(x, y, 0.08, 0.2, h - 0.08, 0.08, C.dark, C.dark); } });
+
+      /* THE STARTER'S BOX becomes a starter's house: a canopy over the desk, a stone plinth, a hatch, a veranda, a bigger house, a cupola */
+      const tr = map.teeRing;
+      if (sb === 0) step('starter', 2, (B) => { for (const sx of [-0.62, 0.62]) B.cyl(sx0 + sx, sy0 + 0.3, 0.05, 0.05, 0, 2.0, C.wood, 4); B.box(sx0, sy0 + 0.1, 1.7, 1.3, 2.0, 0.12, C.accentDark, C.accentDark); });
+      step('starter', 3, (B) => { B.box(sx0, sy0 - 0.5, hw + 1.6, hw + 2.2, 0, 0.12, STONE, PAVE); });   // a stone plinth under the desk, and under the hut that replaces it
+      if (sb >= 1) step('starter', 5, (B) => { const x = sx0 + hw * 0.12; B.box(x, hfy - 0.2, 1.3, 0.4, 0.82, 0.08, C.wood, C.wood); for (const sx of [-1, 1]) B.box(x + sx * 0.72, hfy - 0.04, 0.22, 0.05, 0.9, 1.0, 0x2f8a5a, 0x2f8a5a); });
+      if (sb >= 1) step('starter', 6, (B) => { for (const sx of [-1, 1]) B.cyl(sx0 + sx * (hw / 2 + 0.1), hfy - 1.15, 0.06, 0.06, 0, 2.15, 0xfffdf6, 5); B.box(sx0, hfy - 0.62, hw + 0.5, 1.25, 2.15, 0.1, SROOF, SROOF); });
+      step('starter', 8, (B) => { B.box(sx0 + hw * 0.3, sy0 + 0.4, 0.42, 0.42, 2.4, 1.7, C.brick, 0x8d4636); B.box(sx0 + hw * 0.3, sy0 + 0.4, 0.54, 0.54, 4.1, 0.12, STONE, STONE); });
+      step('starter', 9, (B) => { const top = 2.5 + 0.16 + 0.9 + hw * 0.12; B.box(sx0, sy0 - 0.3, 0.6, 0.6, top - 0.15, 0.5, 0xfffdf6, 0xfffdf6); B.cyl(sx0, sy0 - 0.3, 0.56, 0.04, top + 0.35, 0.45, SROOF, 4); B.cyl(sx0, sy0 - 0.3, 0.03, 0.03, top + 0.8, 0.5, C.gold, 4); B.box(sx0 + 0.12, sy0 - 0.3, 0.36, 0.03, top + 1.1, 0.1, C.gold, C.gold); });
+
+      /* THE MOWER SHED becomes a maintenance yard: barn doors, a concrete apron, a lean-to, a fuel store, a loft, sand and soil bays */
+      const fy = sh.y - sh.d / 2, e2 = sh.x + sh.w / 2, slv2 = L['shed:lv'] || 1, shH = sh.h + (slv2 >= 8 ? 0.9 : 0), DOOR = 0x2f5c3c;
+      step('shed', 2, (B) => { for (const sx of [-1, 1]) { B.box(sh.x + sx * 1.72, fy - 0.05, 1.14, 0.06, 0.06, 2.2, DOOR, DOOR); B.box(sh.x + sx * 1.72, fy - 0.085, 1.14, 0.02, 1.1, 0.1, 0xfffdf6, 0xfffdf6); B.box(sh.x + sx * 1.72, fy - 0.085, 0.1, 0.02, 0.06, 2.2, 0xfffdf6, 0xfffdf6); } B.box(sh.x, fy - 0.07, 4.7, 0.07, 2.28, 0.1, C.dark, C.dark); });
+      step('shed', 3, (B) => { B.rect(sh.x, fy - 1.6, sh.w + 1.2, 3.2, 0.042, 0x9a9ea2); B.rect(sh.x, fy - 1.6, sh.w + 0.8, 2.8, 0.046, 0xb8bcc0); });
+      step('shed', 5, (B) => { const lx = sh.x - sh.w / 2 - 1.6; for (const sy of [-1, 1]) B.cyl(lx - 1.4, sh.y + sy * 1.8, 0.1, 0.1, 0, 2.3, 0xfffdf6, 5); B.box(lx, sh.y, 3.2, 4.0, 2.3, 0.14, C.roof, C.roof); });
+      step('shed', 6, (B) => { const x = e2 + 0.55, y = sh.y - 0.7; B.box(x, y, 1.1, 1.7, 0, 0.3, 0xb8bcc0, 0xb8bcc0); B.box(x, y, 1.0, 1.6, 0.3, 1.5, C.bad, 0xc23a2e); B.box(x + 0.51, y, 0.02, 0.7, 0.4, 1.3, 0xc23a2e, 0xc23a2e); B.box(x, y - 0.81, 0.5, 0.02, 1.1, 0.34, C.white, C.white); B.box(x + 0.05, y, 1.25, 1.8, 1.8, 0.1, C.roof, C.roof); });
+      step('shed', 8, (B) => { const y0 = sh.h + 0.55; B.box(sh.x, fy - 0.03, 1.2, 0.05, y0, 0.95, 0xfffdf6, 0xfffdf6); B.box(sh.x, fy - 0.06, 1.0, 0.05, y0 + 0.05, 0.85, DOOR, DOOR); B.box(sh.x, fy - 0.55, 0.12, 1.0, y0 + 1.25, 0.12, C.dark, C.dark); });
+      step('shed', 9, (B) => { const x = sh.x - 8.4, y = sh.y + 1.9, CON = 0xb8bcc0; B.box(x, y + 0.9, 3.6, 0.2, 0, 1.1, CON, CON); for (const sx of [-1.7, 0, 1.7]) B.box(x + sx, y, 0.2, 1.8, 0, 1.1, CON, CON);
+        B.cyl(x - 0.85, y + 0.1, 0.72, 0.1, 0, 0.75, C.sand, 7); B.cyl(x + 0.85, y + 0.1, 0.72, 0.1, 0, 0.7, C.soil, 7); });
+
+      /* THE PARKING LOT becomes an arrival: a sign on the road, a rail fence, lamps, tree islands, a covered gate, stone pillars */
+      const en = map.entrance, gt0 = map.gate;
+      step('parking', 2, (B) => { const x = en.x + 3.6, y = map.road.y + 5; B.box(x, y, 3.3, 0.8, 0, 0.5, 0xb9b2a4, 0xb9b2a4); B.box(x, y, 2.9, 0.3, 0.5, 1.3, club, club); B.box(x, y - 0.16, 2.5, 0.03, 0.68, 0.9, C.cream, C.cream); B.box(x, y - 0.18, 1.7, 0.03, 1.0, 0.16, C.dark, C.dark); B.box(x, y, 3.1, 0.4, 1.8, 0.12, C.white, C.white); });
+      step('parking', 3, (B) => { const x0 = pk.x - pw / 2 - 0.6, x1 = pk.x + pw / 2 + 0.6, y0 = pk.y - pd / 2 - 0.3, y1 = pk.y + pd / 2 + 0.6; fence(B, x0, y0, x0, y1); fence(B, x0, y1, gt0.x - 2.2, y1); fence(B, gt0.x + 2.2, y1, x1, y1); });
+      step('parking', 5, (B) => { for (const sx of [-1, 1]) for (const sy of [-1, 1]) lamp(B, pk.x + sx * (pw / 2 - 0.4), pk.y + sy * (pd / 2 - 0.4)); });
+      step('parking', 6, (B, O) => { for (const sx of [-1, 1]) { const x = pk.x + sx * (pw / 2 + 1.7), y = pk.y; B.box(x, y, 1.5, 3.4, 0, 0.18, C.kerb, C.soil); land.tree(O, x, y + 0.5, 60 + sx, 0.8); land.bush(O, x, y - 1.0, 64 + sx, 0.5); } });
+      step('parking', 8, (B) => { B.gable(gt0.x, gt0.y + 0.2, 3.6, 0.8, 2.6, 0.9, C.roof); for (const sx of [-1.6, 1.6]) B.cyl(gt0.x + sx, gt0.y + 0.2, 0.15, 0.15, 0, 2.6, C.wood, 5); B.box(gt0.x, gt0.y + 0.2, 3.0, 0.1, 2.25, 0.3, club, club); });
+      step('parking', 9, (B) => { const y = map.road.y + 3.4; for (const sx of [-1, 1]) { const x = en.x + sx * 2.5; stonePier(B, x, y, 0.9, 2.0); B.cyl(x, y, 0.2, 0.26, 2.14, 0.34, C.glow, 6); B.box(x + sx * 1.6, y, 2.3, 0.4, 0, 0.9, 0xb9b2a4, 0xfffdf6); } });
+
+      /* THE MEMBERS' LOUNGE: its own building on the west lawn, then a deck, an awning, a roof lantern, a gold crest */
+      const lx = ch.x - 17.6, ly = ch.y - 10;
+      step('lounge', 2, (B) => { house(B, lx, ly, 4.2, 3.4, 2.8, WALL, ROOF, 1.0); B.rect(lx + 2.9, ly - 0.6, 1.8, 1.2, 0.045, C.path); AO.push(lx + 0.4, ly - 0.4, 4, 0.3); });
+      step('lounge', 3, (B) => { B.box(lx, ly - 2.7, 4.6, 1.8, 0, 0.25, C.deck, C.deck); for (const sx of [-2.2, 2.2]) B.box(lx + sx, ly - 2.7, 0.1, 1.8, 0.25, 0.6, TRIM, TRIM); });
+      step('lounge', 4, (B) => { for (let i = 0; i < 6; i++) B.box(lx - 1.75 + i * 0.7, ly - 2.55, 0.7, 1.6, 2.5, 0.12, i % 2 ? C.white : club); for (const sx of [-2.0, 2.0]) B.cyl(lx + sx, ly - 3.3, 0.07, 0.07, 0.25, 2.25, TRIM, 5); });
+      step('lounge', 5, (B) => { const h = 5.05; B.box(lx, ly, 1.0, 1.0, h - 0.5, 0.75, GLASSC, GLASSC); for (const sx of [-0.5, 0.5]) for (const sy of [-0.5, 0.5]) B.box(lx + sx, ly + sy, 0.1, 0.1, h - 0.5, 0.75, TRIM, TRIM); B.cyl(lx, ly, 0.95, 0.05, h + 0.25, 0.6, ROOF, 4); B.cyl(lx, ly, 0.05, 0.05, h + 0.85, 0.4, C.gold, 4); });
+      step('lounge', 6, (B) => { B.box(lx, ly, 4.44, 3.64, 3.18, 0.1, C.gold, C.gold); B.box(lx, ly - 2.33, 0.6, 0.05, 3.75, 0.6, C.gold, C.gold); });
+
+      /* THE CADDIE PROGRAMME: a shack on the plaza that grows, and more caddies waiting by it */
+      const kx = ch.x + 16.5, ky = ch.y - 13;
+      step('caddies', 2, (B) => { house(B, kx, ky, 2.6, 2.2, 2.0, C.white, 0x2f8a5a, 0.8); caddie(B, kx - 2.0, ky - 1.5); });
+      step('caddies', 3, (B) => { for (const sx of [-1.3, 1.3]) B.cyl(kx + sx, ky - 2.1, 0.06, 0.06, 0, 2.1, 0xfffdf6, 5); B.box(kx, ky - 1.6, 3.0, 1.2, 2.1, 0.1, 0x2f8a5a, 0x2f8a5a); caddie(B, kx - 0.9, ky - 2.6); });
+      step('caddies', 4, (B) => { B.box(kx + 2.3, ky + 0.2, 2.0, 1.9, 0, 1.8, C.white, C.white); B.box(kx + 2.3, ky + 0.1, 2.3, 2.2, 1.8, 0.12, 0x2f8a5a, 0x2f8a5a); B.box(kx + 2.3, ky - 0.77, 1.5, 0.04, 0.1, 1.45, C.dark, C.dark); caddie(B, kx + 0.3, ky - 2.8); });
+      step('caddies', 5, (B) => { caddie(B, kx + 1.4, ky - 2.5); caddie(B, kx + 2.6, ky - 2.2); });
+      step('caddies', 6, (B) => { caddie(B, kx - 2.2, ky - 2.9, 0x24405a); B.box(kx, ky - 1.72, 1.9, 0.06, 2.6, 0.4, club, club); B.box(kx, ky - 1.76, 1.3, 0.03, 2.72, 0.14, C.white, C.white); });
+
+      /* THE CHAMPIONSHIP TEES, beside tee 1: a back tee, a stone surround, a plinth, a stand, a board */
+      const h1 = HOLES[0];
+      if (h1 && S.open.includes(h1.ord)) {
+        const t0 = h1.line[0], a = alongLine(h1.line, 0), rx = a.fy, ry = -a.fx, at1 = (r, f) => ({ x: t0.x + rx * r + a.fx * f, y: t0.y + ry * r + a.fy * f });
+        const ax = Math.abs(rx) >= Math.abs(ry) ? [Math.sign(rx) || 1, 0] : [0, Math.sign(ry) || 1], fa = Math.abs(a.fx) >= Math.abs(a.fy) ? [Math.sign(a.fx) || 1, 0] : [0, Math.sign(a.fy) || 1];
+        step('first_tee', 2, (B) => { const p = at1(2.9, -1.4), q = at1(2.9, -0.7); B.box(p.x, p.y, 2.5, 2.5, 0, 0.14, C.wild, C.fairA);
+          for (const sg of [-0.8, 0.8]) B.cyl(q.x + rx * sg, q.y + ry * sg, 0.14, 0.14, 0.14, 0.2, C.gold, 6); });
+        step('first_tee', 3, (B) => { const p = at1(2.9, -1.4); B.box(p.x - fa[0] * 1.38, p.y - fa[1] * 1.38, fa[0] ? 0.26 : 2.76, fa[0] ? 2.76 : 0.26, 0, 0.5, 0xb9b2a4, 0xfffdf6); B.box(p.x + ax[0] * 1.38, p.y + ax[1] * 1.38, ax[0] ? 0.26 : 2.76, ax[0] ? 2.76 : 0.26, 0, 0.5, 0xb9b2a4, 0xfffdf6); });
+        step('first_tee', 4, (B) => { const p = at1(5.0, -1.4); B.box(p.x, p.y, 0.9, 0.55, 0, 0.95, 0xb9b2a4, 0xfffdf6); B.box(p.x, p.y - 0.29, 0.62, 0.03, 0.4, 0.4, C.gold, C.gold); });
+        step('first_tee', 5, (B) => { const p = at1(5.6, 3.4); for (let i = 0; i < 3; i++) B.box(p.x + ax[0] * i * 0.85, p.y + ax[1] * i * 0.85, ax[0] ? 0.85 : 4.2, ax[0] ? 4.2 : 0.85, 0, 0.45 + i * 0.45, C.rock, C.white);
+          B.box(p.x + ax[0] * 2.15, p.y + ax[1] * 2.15, ax[0] ? 0.08 : 4.2, ax[0] ? 4.2 : 0.08, 1.75, 0.08, C.white, C.white); for (const sg of [-2, 0, 2]) B.box(p.x + ax[0] * 2.15 + (ax[0] ? 0 : sg), p.y + ax[1] * 2.15 + (ax[0] ? sg : 0), 0.08, 0.08, 1.35, 0.45, C.white, C.white); });
+        step('first_tee', 6, (B) => { const p = at1(5.6, -1.0); signBoard(B, p.x, p.y, 2.4, 1.2, 1.6, C.dark, club); for (let i = 0; i < 3; i++) { B.box(p.x - 0.25, p.y - 0.07, 1.6, 0.03, 1.35 + i * 0.45, 0.32, C.white, C.white); B.box(p.x + 0.9, p.y - 0.07, 0.4, 0.03, 1.35 + i * 0.45, 0.32, i ? C.white : C.bad, C.white); } });
+      }
     }
 
     /* NATURAL OBSTACLES: drawn until cleared; one cleared since the last rebuild sinks away (draw) */

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { staffRoster, groundsLeft, gateOf, FILED, moodOf, priceOf, priceList, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf, candidates, crewFx, crewOf, skillOf, lessonsOf, canTeach, hcpText, champCost, perksOf, teamOf, landMap, staffingOf, gmShare, gmCost, clubsOf, hereAfter } from '../sim.js';
+import { lookOf, staffRoster, groundsLeft, gateOf, FILED, moodOf, priceOf, priceList, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf, candidates, crewFx, crewOf, skillOf, lessonsOf, canTeach, hcpText, champCost, perksOf, teamOf, landMap, staffingOf, gmShare, gmCost, clubsOf, hereAfter } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -1822,6 +1822,28 @@ test('mood bubbles: a group feels what the sim says it is waiting on, and no rul
   g.t0 = S.tick - 99; assert.equal(feel(), '', 'a thought on the tee, not a sign they carry');
   const src = fs.readFileSync(new URL('../sim.js', import.meta.url), 'utf8');
   assert.equal(src.split('moodOf(').length, 2, 'the sim defines it and never calls it');
+});
+
+test('every level of every upgrade adds something with a name, and the renderer draws it', () => {
+  const E = CONFIG.economy, K = E.looks, src = fs.readFileSync(new URL('../render.js', import.meta.url), 'utf8');
+  for (const id in E.upgrades) {
+    const u = E.upgrades[id], top = u.max || E.upgradeMax, list = K[id] || (u.hole ? K.hole : null);
+    assert.equal(lookOf(CONFIG, id, 1), '', 'level 1 is the thing itself');
+    assert.equal(lookOf(CONFIG, id, top + 1), '', 'nothing past the top');
+    if (list) assert.equal(list.length, top - 1, id + ' names one thing for each level from 2 to ' + top);
+    else assert.ok(K.each[id], id + ' says what one more level adds');
+    for (let lv = 2; lv <= top; lv++) {
+      assert.ok(lookOf(CONFIG, id, lv), id + ' level ' + lv + ' has a name');
+      if (!list) continue;
+      /* a listed level is drawn by its own step, or it is a level where the building changes its look */
+      const tier = (lv - 1) % E.tierEvery === 0 ? (lv - 1) / E.tierEvery : 0;
+      const own = u.hole ? src.includes('hstep(' + lv + ',') : src.includes("step('" + id + "', " + lv + ',');
+      const look = tier && (u.hole ? src.includes('ht >= ' + tier) : src.includes("'" + id + ':T' + tier + "'"));
+      assert.ok(own || look, id + ' level ' + lv + ' (' + list[lv - 2] + ') is not drawn');
+    }
+  }
+  /* the planters, barrels and crates are the player's own decor now, never an upgrade */
+  assert.ok(!/\bROWS\b|HOLE_PROPS/.test(src), 'no upgrade hands out a prop from a list');
 });
 
 test('the staff section: an ad, training and letting go are done from anywhere, and never sit on a pad', () => {
