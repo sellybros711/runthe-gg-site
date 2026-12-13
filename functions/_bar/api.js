@@ -9,6 +9,7 @@
  *   POST /api/bar/claim          move a bar kept on a device into an account that has none yet: { bar }
  *   POST /api/bar/reset          start over: a new bar at night one, from { seed }
  *   POST /api/bar/replace        the player chose this device's bar over the account's: { bar }
+ *   POST /api/bar/mid            keep the night in progress beside the pub: { no, seed, tick, sum, v, log }
  *
  * THE SERVER OWNS THE BAR. A filed night is the player's command log, nothing else. The server plays the
  * night again with the game's own simulation (bar/sim.js, the same file the page runs) from the bar it has
@@ -21,6 +22,12 @@
  * night (out of order, too big, never reaching the end of the night) is refused, and the page keeps that
  * night on the device and tries again.
  *
+ * THE NIGHT IN PROGRESS FOLLOWS THE ACCOUNT (the owner, 2026-12-13). A night is filed only at Open tomorrow, so until
+ * then it lived on one phone. The page sends its commands so far and its tick when it comes to rest (the night card,
+ * a hidden tab), and `state` hands them back while the pub is still on that night. It is kept, never trusted: it is
+ * only a log the page will play again, and the night is still played here when it is filed. The furthest tick wins.
+ * The database functions are 201. Before 201 is run they fail, and a save works as it did.
+ *
  * A CLAIM is for a bar played on a device before its nights could be replayed (an older save, or more
  * unsent nights than a device keeps). It is taken once, into an account with no bar yet, checked against
  * the game's limits and marked as claimed rather than replayed. */
@@ -29,6 +36,7 @@ import { newBar, upgradeBar, replay, endNight } from '../../bar/sim.js';
 
 export const MAX_BODY = 400000;
 export const MAX_LOG = 20000;
+export const MAX_MID = 250000;   // a night in progress, as text: under what 201's table takes
 const json = (status, body) => ({ status, json: body });
 const slotOf = (v, cfg) => { if (v === undefined || v === null || v === '') return 1; const n = Number(v); return Number.isInteger(n) && n >= 1 && n <= cfg.saves.slots ? n : null; };
 const seedOf = v => { const n = Number(v); return Number.isInteger(n) && n >= -2147483648 && n <= 2147483647 ? n : null; };
@@ -71,7 +79,7 @@ export function claimable(bar, cfg = CONFIG) {
 
 export async function handle({ method, sub, query, body, uid }, db, cfg = CONFIG) {
   const s = String(sub || '').replace(/\/+$/, '');
-  if (s !== 'state' && s !== 'night' && s !== 'claim' && s !== 'reset' && s !== 'replace' && s !== 'slots' && s !== 'drop') return json(404, { error: 'not found' });
+  if (s !== 'state' && s !== 'night' && s !== 'claim' && s !== 'reset' && s !== 'replace' && s !== 'slots' && s !== 'drop' && s !== 'mid') return json(404, { error: 'not found' });
   if (!uid) return json(401, { error: 'sign in' });
   if (s === 'slots') {
     /* the home screen's cards: read only, nothing is made */
@@ -93,10 +101,26 @@ export async function handle({ method, sub, query, body, uid }, db, cfg = CONFIG
   const bar = toBar(row, cfg);
   if (!bar) return json(503, { error: 'database' });
   const info = { filed: row.nights_filed | 0, claimed: !!row.claimed };
-  if (s === 'state') return method === 'GET' ? json(200, { bar, ...info }) : json(405, { error: 'method' });
+  if (s === 'state') {
+    if (method !== 'GET') return json(405, { error: 'method' });
+    /* the night in progress, if one is kept for the night this pub is on. A database without 201 has none. */
+    let mid = null;
+    try { const m = db.mid ? await db.mid(uid, slot) : null; if (m && m.night === bar.night && m.seed === bar.seed && Number.isInteger(m.tick) && m.tick > 0 && cleanLog(m.log)) mid = { night: m.night, seed: m.seed, tick: m.tick, v: m.v | 0, sum: typeof m.sum === 'string' ? m.sum : null, log: m.log }; } catch (e) { mid = null; }
+    return json(200, mid ? { bar, ...info, mid } : { bar, ...info });
+  }
   if (method !== 'POST') return json(405, { error: 'method' });
   if (!body || typeof body !== 'object') return json(400, { error: 'body' });
 
+  if (s === 'mid') {
+    /* the night in progress: only for the night this pub is on, and only a log the sim could have written */
+    if (body.no !== bar.night || body.seed !== bar.seed) return json(409, { error: 'night' });
+    const log = cleanLog(body.log);
+    if (!log || !Number.isInteger(body.tick) || body.tick < 1 || body.tick > 5000000) return json(400, { error: 'log' });
+    if (JSON.stringify(log).length > MAX_MID) return json(400, { error: 'log' });
+    const sum = typeof body.sum === 'string' && body.sum.length <= 64 ? body.sum : null;
+    if (!db.midPut) return json(503, { error: 'database' });
+    try { const r = await db.midPut(uid, { night: bar.night, seed: bar.seed, tick: body.tick, v: cfg.version, sum, log }, slot); return json(200, { ok: true, kept: !!(r && r.kept) }); } catch (e) { return json(503, { error: 'database' }); }
+  }
   if (s === 'reset') {
     /* the player asked to start over: the server makes the new bar itself */
     const seed = seedOf(body.seed);
