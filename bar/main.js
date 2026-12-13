@@ -20,7 +20,8 @@ import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
 import { makeBot } from './bot.js?v=51';
 import { createStore } from './store.js?v=45';
 import { createRenderer, wearOpts } from './render.js?v=84';
-import { createSound } from './sound.js?v=2';
+import { createSound } from './sound.js?v=4';
+import { buzz, coins, slide, sparkle, countTo, reveal, veil } from './juice.js?v=1';
 
 const $ = (id) => document.getElementById(id);
 const DEBUG = /[?&]debug\b/.test(location.search);
@@ -184,7 +185,7 @@ function begin() {
      Only a log that cannot be played (out of order, or a night that ended) starts the night fresh. */
   if (m) { const r = resume(bar, m.log, m.tick, CONFIG); if (r) { S = r.S; ctx = r.ctx; back = true; } else store.dropMid(); }
   midTick = S.tick;
-  seen = 0; for (const f of S.fx) seen = Math.max(seen, f.n);
+  seen = 0; fxLater.length = 0; for (const f of S.fx) seen = Math.max(seen, f.n);
   closeCards(); deco.close(); document.body.classList.remove('after');
   $('nightLabel').textContent = 'Night ' + S.no;
   labelTiles(ctx.map);
@@ -331,6 +332,8 @@ function floatAt(x, y, h, text, cls) {
   over.appendChild(el); setTimeout(() => el.remove(), 2500);
 }
 
+const fxLater = [];
+const drinkByName = {}; for (const id in CONFIG.drinks) drinkByName[CONFIG.drinks[id].name] = id;
 const gl = { x: 0, y: 0 };   // where a guest is drawn this frame (render.js glides between ticks)
 function drawOverlays() {
   const pov = renderer.pov() > 0.15;
@@ -504,20 +507,34 @@ function drawOverlays() {
     place(spotEl, sp.x, sp.y, 1.1);
   } else spotEl.style.display = 'none';
   spread();
-  for (const f of S.fx) {
-    if (f.n <= seen) continue;
-    seen = f.n;
+  /* a serve or a tab that landed behind the pour view is shown as the room comes back, not lost */
+  const due = !pov && fxLater.length ? fxLater.splice(0) : null;
+  const nDue = due ? due.length : 0, fresh = S.fx.filter(f => f.n > seen);
+  for (let fi = 0; fi < nDue + fresh.length; fi++) {
+    const late = fi < nDue, f = late ? due[fi] : fresh[fi - nDue];
+    if (!late) seen = f.n;
     const sfx = { cash: 'cash', serve: 'clink', last: 'bell', orderup: 'ding', safe: 'ding', built: 'whoosh', placed: 'whoosh', styled: 'whoosh', hired: 'whoosh', chapter: 'whoosh', spill: 'oops', over: 'oops', rush: 'cheer', trouble: 'oops', brawl: 'punch', hit: 'punch', miss: 'punch', knocked: 'oops', cheer: 'cheer', lawsuit: 'oops', mydrink: 'clink', story: 'ding', menu: 'whoosh' }[f.k];
-    if (sfx) sound[sfx]();
-    if (pov && f.k !== 'pour') continue;
+    if (sfx && !late) sound[sfx]();
+    if (pov && f.k !== 'pour') { if ((f.k === 'serve' || f.k === 'cash') && fxLater.length < 8) fxLater.push(f); continue; }
     const cls = { say: 'say', cash: 'cash', pour: f.q >= 1 ? 'good' : f.q < 0.7 ? 'bad' : '', over: 'bad', spill: 'bad', safe: 'good', turned: 'bad' }[f.k] || '';
     const at = f.id ? S.patrons.find(p => p.id === f.id) : null, x = at ? at.x + 0.3 : f.x, y = at ? at.y : f.y;
     if (f.k === 'last' || f.k === 'lights' || f.k === 'open' || f.k === 'rush' || f.k === 'chapter' || f.k === 'brawl' || f.k === 'knocked' || f.k === 'lawsuit' || f.k === 'moment' || f.k === 'booked' || f.k === 'menu') banner(f.text);
     else if (f.k === 'hit' || f.k === 'miss') bigFloat(f.text, f.k === 'hit' ? 'good' : 'bad');
     else if (f.k === 'orderup') floatAt(1.2, 13.2, 2.4, f.text, 'good');
-    else if (f.k === 'pour') bigFloat(f.text + (f.streak > 1 ? ' x' + f.streak : ''), cls, 'Tip x' + (Math.round(f.tm * 10) / 10));
-    else if (f.k === 'serve' && f.tip) floatAt(x, y, 2.6, '+$' + f.tip.toFixed(2) + ' tip', f.q >= 1 ? 'good' : f.q < 0.7 ? 'bad' : '');
-    else if (f.k === 'cash') { floatAt(x, y, 2.6, f.text, cls); bump(); }
+    else if (f.k === 'pour') { bigFloat(f.text + (f.streak > 1 ? ' x' + f.streak : ''), cls, 'Tip x' + (Math.round(f.tm * 10) / 10));
+      /* a perfect pour sparkles and sings, a note higher for each one in a row */
+      if (f.q >= 1) { sound.perfect(f.streak); sparkle(over, innerWidth / 2, innerHeight * 0.34, 8, 70); buzz(8); } }
+    else if (f.k === 'serve') {
+      /* the glass slides from your hand to the guest */
+      if (at) { const did = drinkByName[f.text]; renderer.where('me', S.player.x, S.player.y, gl); renderer.project(gl.x, gl.y, 1.35, pt); const fx0 = pt.x, fy0 = pt.y; renderer.project(at.x, at.y, 1.25, pt);
+        if (did && !offScreen(pt)) slide(over, drinkArt(CONFIG, did), { x: fx0, y: fy0 }, { x: pt.x, y: pt.y }); buzz(6); }
+      if (f.tip) floatAt(x, y, 2.6, '+$' + f.tip.toFixed(2) + ' tip', (f.q >= 1 ? 'good' : f.q < 0.7 ? 'bad' : '') + ' tip');
+    }
+    else if (f.k === 'cash') {
+      /* the money hops to the till: the readout jumps as the first coin lands */
+      floatAt(x, y, 2.6, f.text, cls); renderer.project(x, y, 1.6, pt);
+      if (offScreen(pt)) bump(); else coins(over, { x: pt.x, y: pt.y }, $('take'), Math.max(2, Math.min(6, Math.round((parseFloat(String(f.text).replace(/[^0-9.]/g, '')) || 0) / 12) + 2)), () => { bump(); sound.coin(); });
+    }
     else if (f.k === 'leveled') { const at = lvAt(f.id); if (at) floatAt(at[0], at[1], at[2], f.text + ' level ' + f.lv + '!', 'good'); sound.cash(); renderer.leveled(f.id, f.lv, at, S.layout); setTimeout(() => sound.cheer(), 800); }
     else if (f.k === 'built' || f.k === 'placed' || f.k === 'hired') { if (f.room) banner(f.text + '!'); else floatAt(x, y, 1.6, f.text + (f.k === 'hired' ? ' hired!' : ' is in!'), 'good'); }
     else if (f.k === 'styled') banner(f.text + '!');
@@ -536,7 +553,7 @@ function waitingLine() {
   const n = S.patrons.filter(p => p.state === 'want' || p.state === 'ride').length;
   return n ? n + ' waiting' : 'Nobody waiting';
 }
-let takeShown = 0, takeKey = '', takeText = null;
+let takeShown = 0, takeKey = '', takeText = null, goalNo = 0, goalSaid = true;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 function drawHud() {
   const ck = clockOf(S, CONFIG), hm = /(\d+):(\d+)/.exec(ck);
@@ -569,6 +586,10 @@ function drawHud() {
   const f = after ? 1 : Math.max(0, Math.min(1, take / S.goal));
   $('goalFill').style.height = (f * 100).toFixed(1) + '%';
   $('goalFill').classList.toggle('met', !after && take >= S.goal);
+  /* THE GOAL IS MET: once a night, as the take crosses it. A night picked up past its goal says nothing. */
+  { const met = !after && S.phase !== 'closed' && take >= S.goal;
+    if (goalNo !== S.no) { goalNo = S.no; goalSaid = met || after || S.phase === 'closed'; }
+    else if (met && !goalSaid) { goalSaid = true; const r = $('goalBar').getBoundingClientRect(); sound.goal(); sparkle(document.body, r.left + r.width / 2, r.top + 4, 10, 40); buzz([12, 60, 12]); const tp = $('takePill'); tp.classList.add('made'); setTimeout(() => tp.classList.remove('made'), 1300); } }
   const st = S.scores.length ? S.scores.reduce((a, b) => a + b, 0) / S.scores.length : bar.rep;
   $('stars').textContent = st.toFixed(1);
   const g = goalOf(S, ctx);
@@ -762,8 +783,32 @@ function showResults() {
   }).join('');
   $('results').scrollTop = 0; $('resMore').open = false;
   $('results').classList.add('on');
+  /* THE CARD COUNTS UP: the take, then the stars, the tiles, the cheers and the money, a line at a time. A tap shows
+     the rest at once. Every word is in the page from the start, so a screen reader and a check read it whole. */
+  if (resSkip) resSkip();
+  const R = $('results'), steps = [], big = R.querySelector('.hero .big b'), fillBar = R.querySelector('.hero .bar s'), w = fillBar.style.width;
+  let stopCount = null, at = 250;
+  fillBar.style.width = '0%';
+  steps.push([R.querySelector('.hero'), 150, (quick) => { if (quick) { if (stopCount) stopCount(); big.textContent = money(r.take); fillBar.style.transition = 'none'; fillBar.style.width = w; } else { stopCount = countTo(big, r.take, money, 800); requestAnimationFrame(() => { fillBar.style.width = w; }); } }]);
+  at = 950;
+  R.querySelectorAll('.hero .stars i').forEach((st, k) => { if (st.className) { steps.push([st, at, (quick) => { if (!quick) sound.tick(); }]); at += 110; } });
+  at += 120;
+  for (const t of $('resTiles').children) { steps.push([t, at, null]); at += 70; }
+  for (const el of [$('resLost'), ...$('resFeats').children]) if (el && !el.hidden) { steps.push([el, at, null]); at += 120; }
+  steps.push([$('resCheers').querySelector('h4'), at, null]); at += 140;
+  $('resCheers').querySelectorAll('.need > *, .needs > *, li').forEach((li) => { steps.push([li, at, (quick) => { if (!quick) sound.tick(); }]); at += 170; });
+  for (const el of $('resCheers').querySelectorAll('small, #resChap')) { steps.push([el, at, null]); at += 80; }
+  steps.push([R.querySelector('h4.sh'), at, null]); at += 60;
+  for (const el of $('resRows').children) { steps.push([el, at, null]); at += 28; }
+  steps.push([$('resMore'), at, null]);
+  if (r.goalMet) steps.push([null, 900, (quick) => { if (!quick) { sound.goal(); const b = big.getBoundingClientRect(); sparkle(document.body, b.left + 50, b.top + 20, 10, 60); } }]);
+  resSkip = reveal(R, steps);
 }
-$('lockBtn').addEventListener('click', () => { command(S, 'lockup'); $('results').classList.remove('on'); });
+let resSkip = null;
+/* the shop's rows come in one after another when it opens or a tab is picked, and not on every redraw after a buy */
+{ const fresh = () => { const l = $('decoList'); l.classList.remove('fresh'); void l.offsetWidth; l.classList.add('fresh'); clearTimeout(fresh.t); fresh.t = setTimeout(() => l.classList.remove('fresh'), 600); };
+  for (const id of ['decoBtn', 'decoTabs', 'decoSub']) { const el = $(id); if (el) el.addEventListener('click', () => requestAnimationFrame(fresh)); } }
+$('lockBtn').addEventListener('click', () => { if (resSkip) resSkip(); command(S, 'lockup'); $('results').classList.remove('on'); veil($('veil'), 600); });
 $('buyBtn').addEventListener('click', () => { const id = $('buyBtn').dataset.id, lv = $('buyBtn').dataset.lv; if (lv) { command(S, 'level', lv); lvHold = pieceLevel(S.layout, lv); lvQuiet = performance.now() + 4000; $('padCard').classList.remove('on'); /* the card gets out of the way: the upgrade is watched in the room */ } else if (id) command(S, 'buy', id); });
 $('goalText').addEventListener('click', () => {
   if (S.phase !== 'after' || deco.open || !$('goalText').classList.contains('go')) return;
@@ -1870,7 +1915,8 @@ function frame(now) {
   }
   if (S.done) {
     const end = endNight(S, ctx, bar), log = S.log.slice();
-    bar = end.bar; begin(); if (end.result.chapterUp) { banner(end.result.chapterUp, 3200); sound.cheer(); }
+    bar = end.bar; begin(); if (end.result.chapterUp) { banner(end.result.chapterUp, 3200); sound.cheer(); sound.goal(); buzz([14, 70, 14, 70, 20]); sparkle(document.body, innerWidth / 2, innerHeight * 0.36, 16, 130); setTimeout(() => sparkle(document.body, innerWidth / 2, innerHeight * 0.36, 12, 90), 350); }
+    else veil($('veil'));
     /* keep the night, and file it to the account: the server's bar comes back and the next night plays on it */
     store.finish(end.bar, end.result, log, debugPlay).then(took).catch(() => {});
   }

@@ -2551,8 +2551,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "106",
-      "sha": "88dff59f3b2d0b93"
+      "v": "108",
+      "sha": "3b4d98a1efefb9a8"
     }
   },
   "baseball/how-to-play.html": {
@@ -3977,8 +3977,12 @@
       "sha": "7b827b0f34fc9433"
     },
     "sound.js": {
-      "v": "2",
-      "sha": "a35e7fd2b95da722"
+      "v": "4",
+      "sha": "73f2da9706addf2d"
+    },
+    "juice.js": {
+      "v": "1",
+      "sha": "281a7131fbbef393"
     }
   },
   "course/main.js": {

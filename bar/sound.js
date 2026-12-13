@@ -51,6 +51,13 @@ export function createSound() {
   }
   const ok = () => ac && !muted && ac.state === 'running';
   const fx = {
+    /* a perfect pour: two soft bells, a note higher for each one in a row (a pentatonic run, so any length sounds right) */
+    perfect(streak) { if (!ok()) return; const t = ac.currentTime, steps = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24], f = 784 * Math.pow(2, steps[Math.min(steps.length - 1, Math.max(0, (streak || 1) - 1))] / 12); tone(f, t, 0.45, 'sine', 0.13); tone(f * 1.5, t + 0.07, 0.5, 'sine', 0.08); },
+    /* the goal is met: a warm three note rise */
+    goal() { if (!ok()) return; const t = ac.currentTime; [523, 659, 784, 1047].forEach((f, i) => { tone(f, t + i * 0.09, 0.7, 'triangle', 0.13); tone(f * 2, t + i * 0.09, 0.4, 'sine', 0.04); }); },
+    /* a coin lands in the till, a line lands on the night card */
+    coin() { if (!ok()) return; const t = ac.currentTime; tone(1976, t, 0.12, 'triangle', 0.07); tone(2637, t + 0.04, 0.2, 'triangle', 0.06); },
+    tick() { if (!ok()) return; const t = ac.currentTime; tone(1320, t, 0.09, 'sine', 0.06); },
     clink() { if (!ok()) return; const t = ac.currentTime; tone(2350, t, 0.25, 'sine', 0.12); tone(3120, t + 0.04, 0.3, 'sine', 0.08); },
     cash() { if (!ok()) return; const t = ac.currentTime; burst(t, 0.07, 3000, 0.25); tone(1568, t + 0.05, 0.5, 'triangle', 0.14); tone(2093, t + 0.12, 0.6, 'triangle', 0.12); },
     bell() { if (!ok()) return; const t = ac.currentTime; for (let i = 0; i < 3; i++) { tone(880, t + i * 0.32, 1.1, 'sine', 0.2); tone(2213, t + i * 0.32, 0.6, 'sine', 0.06); } },
