@@ -316,6 +316,18 @@ crowd, times the length of service, times the goal. `earlyOf` in `sim.js` reads 
 - The auto-player opens Chapter 2 after night 4 in most pubs and never later than night 5 (a test holds it). A price
   or crowd change that breaks this needs the owner.
 
+## People are drawn between ticks
+
+The owner's call (2026-12-13): "smooth out all animations". The sim moves people ten times a second. `glide` in
+`render.js` draws a figure part way from last tick's spot to this one (`ui.alpha` from `main.js`). Keep true:
+
+- A figure the sim moves takes `glide: true` in `putFigure`. One the page moves each frame (the visitor, the street,
+  the opening movie) does not.
+- Anything in the page that sits on a person (a bubble, a ring) asks `renderer.where` for the spot. `p.x` alone lags
+  or leads the body.
+- The camera follows the glided bartender, not `P.x`.
+- This is drawing only. Nothing in the sim reads it.
+
 ## One next step, and the goal line, the chapter card and the auto-player all read it
 
 The owner, 2026-12-10: upgrades and things to do must be "organized and easy to understand very quickly". `nextStep` in

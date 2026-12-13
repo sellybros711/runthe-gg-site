@@ -2551,8 +2551,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "105",
-      "sha": "e5bd13c19895aa5e"
+      "v": "106",
+      "sha": "88dff59f3b2d0b93"
     }
   },
   "baseball/how-to-play.html": {
@@ -3953,8 +3953,8 @@
       "sha": "38cb7ef7d6b131aa"
     },
     "snap.js": {
-      "v": "57",
-      "sha": "dc98ee4961384a04"
+      "v": "58",
+      "sha": "77c30fb236cb9e2e"
     },
     "sim.js": {
       "v": "53",
@@ -3973,8 +3973,8 @@
       "sha": "4744afd854353f31"
     },
     "render.js": {
-      "v": "83",
-      "sha": "cffd18d6c4be8329"
+      "v": "84",
+      "sha": "7b827b0f34fc9433"
     },
     "sound.js": {
       "v": "2",
@@ -4125,8 +4125,8 @@
       "sha": "9cdb2f65672134d3"
     },
     "render.js": {
-      "v": "83",
-      "sha": "cffd18d6c4be8329"
+      "v": "84",
+      "sha": "7b827b0f34fc9433"
     }
   },
   "bar/sim.js": {
