@@ -20,7 +20,7 @@ import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
 import { makeBot } from './bot.js?v=51';
 import { createStore } from './store.js?v=45';
 import { createRenderer, wearOpts } from './render.js?v=84';
-import { createSound } from './sound.js?v=3';
+import { createSound } from './sound.js?v=4';
 import { buzz, coins, slide, sparkle, countTo, reveal, veil } from './juice.js?v=1';
 
 const $ = (id) => document.getElementById(id);
@@ -789,7 +789,7 @@ function showResults() {
   const R = $('results'), steps = [], big = R.querySelector('.hero .big b'), fillBar = R.querySelector('.hero .bar s'), w = fillBar.style.width;
   let stopCount = null, at = 250;
   fillBar.style.width = '0%';
-  steps.push([R.querySelector('.hero'), 150, (quick) => { if (quick) { if (stopCount) stopCount(); big.textContent = money(r.take); fillBar.style.width = w; } else { stopCount = countTo(big, r.take, money, 800); requestAnimationFrame(() => { fillBar.style.width = w; }); } }]);
+  steps.push([R.querySelector('.hero'), 150, (quick) => { if (quick) { if (stopCount) stopCount(); big.textContent = money(r.take); fillBar.style.transition = 'none'; fillBar.style.width = w; } else { stopCount = countTo(big, r.take, money, 800); requestAnimationFrame(() => { fillBar.style.width = w; }); } }]);
   at = 950;
   R.querySelectorAll('.hero .stars i').forEach((st, k) => { if (st.className) { steps.push([st, at, (quick) => { if (!quick) sound.tick(); }]); at += 110; } });
   at += 120;

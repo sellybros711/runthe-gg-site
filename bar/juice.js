@@ -87,14 +87,15 @@ export function reveal(root, steps) {
   let over = false;
   for (const [el, delay, land] of steps) {
     if (el) anims.push(el.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 280, delay, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' }));
-    if (land) { let ran = false; const go = (quick) => { if (!ran) { ran = true; land(quick); } }; ends.push(go); timers.push(setTimeout(() => go(false), delay)); }
+    /* a skip always lands the step again, quick, so a count that was part way ends on its number */
+    if (land) { ends.push(() => land(true)); timers.push(setTimeout(() => { if (!over) land(false); }, delay)); }
   }
   const skip = () => {
     if (over) return; over = true;
     root.removeEventListener('pointerdown', skip, true);
     for (const a of anims) { try { a.finish(); } catch (e) {} }
     for (const t of timers) clearTimeout(t);
-    for (const go of ends) go(true);
+    for (const end of ends) end();
   };
   root.addEventListener('pointerdown', skip, true);
   return skip;
