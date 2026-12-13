@@ -355,6 +355,18 @@ the night card counts up. Keep true:
 - A serve or a tab that lands behind the pour view is held (`fxLater`) and shown as the room comes back.
 - The buzz is Android only. Nothing may depend on it.
 
+## Guests settle in, and it is drawing only
+
+The owner's cozy plan (2026-12-13). A guest looks round on the way in, scoots onto the seat, taps and leans while
+waiting, raises the glass when the drink lands (a whole table joins), turns to a neighbour and laughs with them, and
+waves on the way out. A few happy guests a night say goodnight. Keep true:
+
+- `render.js` works each gesture out from the guest's state against a moment ago (`gest`), and `people.js` poses it.
+  The sim knows nothing of it, and no gesture changes a number.
+- The goodnight lines are the page's (`BYE` in `main.js`), at most `BYE_MAX` a night, and never over a guest's own
+  complaint.
+- A thanks that would land behind the pour view waits until the room is back.
+
 ## One next step, and the goal line, the chapter card and the auto-player all read it
 
 The owner, 2026-12-10: upgrades and things to do must be "organized and easy to understand very quickly". `nextStep` in
