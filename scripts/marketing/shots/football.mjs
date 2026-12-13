@@ -1,7 +1,7 @@
 /* The Perfect Season: six spins, six signings, then the season plays out to its record.
    Every take is a different draft and a different season, so record a few and keep the best. */
 export const page = '/football/';
-export const seconds = 75;
+export const seconds = 110;
 
 const rows = (page) => page.locator('button:visible:not([disabled])').filter({ hasText: /\d+ yrs/ });
 
@@ -52,6 +52,9 @@ export async function play(page, t) {
   await t.hold(6000);
   const skip = page.locator('button:visible').filter({ hasText: /Skip to the end/i }).first();
   if (await skip.count()) await t.tap(skip);
-  await t.until(() => /SEASON COMPLETE/i.test(document.body.innerText), 40000);
-  await t.hold(2500);
+  await t.until(() => /FINAL RECORD/i.test(document.body.innerText), 60000);
+  await t.hold(3000);
+  // Then the lineup under the record, so the clip ends on the roster that did it.
+  await page.evaluate(() => window.scrollBy({ top: 1150, behavior: 'smooth' }));
+  await t.hold(3500);
 }
