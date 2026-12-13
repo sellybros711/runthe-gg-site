@@ -14,12 +14,12 @@
  * window.__bar is for the checks. */
 import { CONFIG, GAME } from './config.js?v=46';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=23';
-import { createSnap } from './snap.js?v=57';
+import { createSnap } from './snap.js?v=58';
 import { nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen } from './sim.js?v=53';
 import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
 import { makeBot } from './bot.js?v=51';
 import { createStore } from './store.js?v=45';
-import { createRenderer, wearOpts } from './render.js?v=83';
+import { createRenderer, wearOpts } from './render.js?v=84';
 import { createSound } from './sound.js?v=2';
 
 const $ = (id) => document.getElementById(id);
@@ -331,6 +331,7 @@ function floatAt(x, y, h, text, cls) {
   over.appendChild(el); setTimeout(() => el.remove(), 2500);
 }
 
+const gl = { x: 0, y: 0 };   // where a guest is drawn this frame (render.js glides between ticks)
 function drawOverlays() {
   const pov = renderer.pov() > 0.15;
   document.body.classList.toggle('pov', pov);
@@ -385,7 +386,7 @@ function drawOverlays() {
     if (p.state === 'cab') o.bub.style.setProperty('--p', Math.max(0, p.t / CONFIG.ride.cabS).toFixed(3));
     o.bub.classList.toggle('hot', g.k === 'p' && g.id === p.id);
     /* off the screen (a room wider than the phone): counted on an edge chip instead */
-    renderer.project(p.x, p.y, 2.0, pt);
+    renderer.where('p' + p.id, p.x, p.y, gl); renderer.project(gl.x, gl.y, 2.0, pt);
     const needs = !tbl && (p.state === 'want' || p.state === 'ride' || p.state === 'cab' || p.state === 'trouble');
     if (offScreen(pt)) { o.el.style.visibility = 'hidden'; if (needs) edges[edgeOf(pt, p.x, p.y)]++; continue; }
     o.el.style.visibility = '';
@@ -535,6 +536,8 @@ function waitingLine() {
   const n = S.patrons.filter(p => p.state === 'want' || p.state === 'ride').length;
   return n ? n + ' waiting' : 'Nobody waiting';
 }
+let takeShown = 0, takeKey = '', takeText = null;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 function drawHud() {
   const ck = clockOf(S, CONFIG), hm = /(\d+):(\d+)/.exec(ck);
   if ($('clock').dataset.k !== ck) {
@@ -558,7 +561,11 @@ function drawHud() {
   const take = Math.round(S.take);
   $('goalLabel').textContent = after ? 'Cash' : 'Goal';
   $('goalOf').textContent = after ? '' : money(S.goal);
-  $('take').textContent = money(after ? cashNow(S) : take);
+  /* the money counts up to what it is, a few dollars a frame, so a tab paid or an upgrade bought is seen landing */
+  { const tv = after ? cashNow(S) : take, k = S.no + (after ? 'a' : 's');
+    if (takeKey !== k || calm.matches) { takeKey = k; takeShown = tv; }
+    else if (takeShown !== tv) { const d = tv - takeShown; takeShown += Math.sign(d) * Math.max(1, Math.ceil(Math.abs(d) * 0.16)); if (Math.sign(tv - takeShown) !== Math.sign(d)) takeShown = tv; }
+    if (takeText !== takeShown) { takeText = takeShown; $('take').textContent = money(takeShown); } }
   const f = after ? 1 : Math.max(0, Math.min(1, take / S.goal));
   $('goalFill').style.height = (f * 100).toFixed(1) + '%';
   $('goalFill').classList.toggle('met', !after && take >= S.goal);
@@ -1869,7 +1876,7 @@ function frame(now) {
   }
   if (now - midAt > 3000) { midAt = now; keepMid(); }
   stepVisit(dt); stepMovie(dt);
-  const ui = deco.ui(); ui.spot = shopPick; ui.settle = settleFrames > 0; ui.visitor = visitorUi(); ui.movie = movieUi() || homeUi(); ui.ing = selIng;
+  const ui = deco.ui(); ui.alpha = Math.min(1, acc * CONFIG.tickHz); ui.spot = shopPick; ui.settle = settleFrames > 0; ui.visitor = visitorUi(); ui.movie = movieUi() || homeUi(); ui.ing = selIng;
   ui.locked = upgradeList(CONFIG).filter(id => (CONFIG.economy.upgrades[id].chapter || 1) > S.chapter);
   if (S.phase === 'after' && !(S.tick % 10)) lockedFor = upgradeList(CONFIG).filter(id => { const u = CONFIG.economy.upgrades[id]; return u.unlock && needsOf(CONFIG, u.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive(), S.flags)).some(n => !n.ok); });
   if (lockedFor.length) ui.locked = ui.locked.concat(lockedFor); if (settleFrames > 0) settleFrames--;
@@ -1925,6 +1932,7 @@ window.__bar = {
   visit: () => (vis ? vis.phase : null),
   state: () => S, bar: () => bar, ctx: () => ctx, info: () => renderer.info(), fps: () => fps, lite: () => wentLite, pov: () => renderer.pov(),
   project: (x, y, h) => { const o = {}; renderer.project(x, y, h, o); return o; },
+  where: (key, x, y) => renderer.where(key, x, y, {}),
   auto(on, all) { bot = on ? makeBot() : null; botAll = !!all; if (on) debugPlay = true; }, scale(n) { scale = n; },
   summary: () => ({ phase: S.phase, night: S.no, take: Math.round(S.take), result: S.result, built: { ...S.built }, cash: cashNow(S) }),
   load(b) { bar = upgradeBar(b, CONFIG); debugPlay = true; store.debug(bar); begin(); },
