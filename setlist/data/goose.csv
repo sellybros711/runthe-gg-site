@@ -7970,4 +7970,19 @@ show_id,show_date,year,venue,city,state,set,position,song,song_id,is_cover,origi
 1784559906,2026-12-11,2026,Jim Whelan Boardwalk Hall,Atlantic City,NJ,1,6,Fly Like An Eagle,1043,true,Steve Miller Band,,0,1,0,,false,false,,>,true,,Steve Miller Band. FTP.,,,
 1784559906,2026-12-11,2026,Jim Whelan Boardwalk Hall,Atlantic City,NJ,1,7,Arrow,438,false,,,0,107,0,62,false,false,,,false,opener|closer|jam,,,,Rocker
 1784559906,2026-12-11,2026,Jim Whelan Boardwalk Hall,Atlantic City,NJ,2,8,Into the Myst,402,false,,,2,94,0,57,false,false,,>,true,jam,Unfinished. With Stuart Bogie on woodwinds.,,,Space
-1784559906,2026-12-11,2026,Jim Whelan Boardwalk Hall,Atlantic City,NJ,2,9,Pancakes,723,false,Great Blue,,0,81,0,62,false,false,,",",false,opener|closer|jam,With Stuart Bogie on woodwinds.,,,Groove
+1784559906,2026-12-11,2026,Jim Whelan Boardwalk Hall,Atlantic City,NJ,2,9,Pancakes,723,false,Great Blue,,0,81,0,62,false,false,,->,true,opener|closer|jam,Unfinished. With Stuart Bogie on woodwinds.,,,Groove
+1784559906,2026-12-11,2026,Jim Whelan Boardwalk Hall,Atlantic City,NJ,2,10,Arcadia,403,false,,,2,230,0,67,false,false,,",",false,closer,With Stuart Bogie on woodwinds.,,,Groove
+1784559906,2026-12-11,2026,Jim Whelan Boardwalk Hall,Atlantic City,NJ,2,11,So Ready,421,false,,,4,165,0,38,false,false,,->,true,closer,With Stuart Bogie on woodwinds.,,,Groove
+1784559906,2026-12-11,2026,Jim Whelan Boardwalk Hall,Atlantic City,NJ,2,12,Sweet Dreams (Are Made Of This),1044,true,Eurythmics,,0,1,0,,false,false,,>,true,,Eurythmics. FTP. With Stuart Bogie on woodwinds.,,,
+1784559906,2026-12-11,2026,Jim Whelan Boardwalk Hall,Atlantic City,NJ,2,13,Good2B,1017,false,,,2,17,0,44,false,false,,->,true,opener|jam|peak,With Stuart Bogie on woodwinds.,,,Groove
+1784559906,2026-12-11,2026,Jim Whelan Boardwalk Hall,Atlantic City,NJ,2,14,So Ready,421,false,,,0,166,0,38,false,false,,,false,closer,With Stuart Bogie on woodwinds.,,,Groove
+1784559906,2026-12-11,2026,Jim Whelan Boardwalk Hall,Atlantic City,NJ,E,15,Sunset Canyon,1045,true,Foxwarren,,0,1,0,,false,false,,>,true,,Foxwarren. FTP.,,,
+1784559906,2026-12-11,2026,Jim Whelan Boardwalk Hall,Atlantic City,NJ,E,16,Jam,802,false,,,78,27,35,44,false,false,,,false,opener|jam,With DJ Marb Menthols on turntables.,,,Space
+1784559917,2026-12-12,2026,Jim Whelan Boardwalk Hall,Atlantic City,NJ,1,1,Dr. Darkness,712,false,,,9,52,10,,false,false,,",",false,opener,,Peter played Boardwalk Hall’s pipe organ as an intro to the first set.,,Rocker
+1784559917,2026-12-12,2026,Jim Whelan Boardwalk Hall,Atlantic City,NJ,1,2,Savenger,1014,false,,,2,10,0,,false,false,,",",false,opener,,,,Groove
+1784559917,2026-12-12,2026,Jim Whelan Boardwalk Hall,Atlantic City,NJ,1,3,Big Modern!,945,false,,,4,50,0,56,false,false,,>,true,opener|closer|jam|peak,,,,Groove
+1784559917,2026-12-12,2026,Jim Whelan Boardwalk Hall,Atlantic City,NJ,1,4,Enter Sandman,1046,true,Metallica,,0,1,0,,false,false,,>,true,,Metallica. FTP.,,,
+1784559917,2026-12-12,2026,Jim Whelan Boardwalk Hall,Atlantic City,NJ,1,5,Big Modern!,945,false,,,0,51,0,56,false,false,,>,true,opener|closer|jam|peak,,,,Groove
+1784559917,2026-12-12,2026,Jim Whelan Boardwalk Hall,Atlantic City,NJ,1,6,Creatures,420,false,,,4,153,0,63,false,false,,",",false,jam,With Stuart Bogie on woodwinds.,,,Groove
+1784559917,2026-12-12,2026,Jim Whelan Boardwalk Hall,Atlantic City,NJ,1,7,(Don’t Fear) The Reaper,1047,true,Blue Öyster Cult,,0,1,0,,false,false,,->,true,,Blue Öyster Cult. FTP. With Jordan Gauthier on cowbell.,,,
+1784559917,2026-12-12,2026,Jim Whelan Boardwalk Hall,Atlantic City,NJ,1,8,Big Modern!,945,false,,,0,52,0,56,false,false,,,false,opener|closer|jam|peak,With Jordan Gauthier on cowbell.,,,Groove
