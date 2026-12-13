@@ -1075,55 +1075,11 @@ export function createRenderer(canvas, map, cfg) {
      of a rebuild and never needs a second list of what each level adds. */
   const SINK = new Proxy(function () {}, { get: (t, k) => (k === 'length' ? 0 : k === Symbol.toPrimitive ? () => 0 : SINK), apply: () => SINK, set: () => true });
   let dryRun = false, catching = 0;
-  /* a piece's footprint, pegged out on the ground in dashes */
-  function foot(db, box) {
-    const x0 = box.min.x - 0.3, x1 = box.max.x + 0.3, y0 = -box.max.z - 0.3, y1 = -box.min.z + 0.3, W = 0.11;
-    const dash = (ax, ay, bx, by) => { const len = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(len / 0.9)), ux = (bx - ax) / len, uy = (by - ay) / len;
-      for (let k = 0; k < n; k++) { const t0 = k * len / n, t1 = t0 + len / n * 0.6, mx = ax + ux * (t0 + t1) / 2, my = ay + uy * (t0 + t1) / 2; db.box(mx, my, Math.abs(ux) * (t1 - t0) + W, Math.abs(uy) * (t1 - t0) + W, hAt(mx, my) + 0.07, 0.03, 0xffffff); } };
-    dash(x0, y0, x1, y0); dash(x1, y0, x1, y1); dash(x1, y1, x0, y1); dash(x0, y1, x0, y0);
-  }
-  const ghosts = [];
-  /* the ghosts are made a moment after the world (draw), never in the way of the first frame or of a purchase */
-  let ghostsDue = 0;
-  function rebuild(S, ctx) {
-    const first = !builtOnce;
-    build(S, ctx, null);
-    for (const q of ghosts) { scene.remove(q.g); q.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); q.mat.dispose(); }
-    ghosts.length = 0;
-    ghostsDue = performance.now() + (first ? 3000 : 350);
-  }
-  function makeGhosts(S, ctx) {
-    const caught = [];
-    dryRun = true;
-    try { build(S, ctx, caught); } catch (e) { caught.length = 0; } finally { dryRun = false; catching = 0; }
-    const by = {};
-    for (const f of caught) { const id = f.key.split(':')[0]; if (id === 'walk' || id === 'deco' || id === 'open') continue; (by[id] || (by[id] = [])).push(f); }
-    for (const id in by) {
-      const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }), g = new THREE.Group(), box = new THREE.Box3();
-      const db = new Batch();
-      for (const f of by[id]) {
-        for (let i = 0; i < f.nb.p.length; i += 3) f.nb.p[i + 1] += hAt(f.nb.p[i], -f.nb.p[i + 2]);
-        const ms = [], fb = new THREE.Box3();
-        if (f.nb.p.length) ms.push(f.nb.mesh(mat));
-        if (f.no.p.length) ms.push(f.no.mesh(mat));
-        if (ART) for (const key in f.art) { const geo = mergeGeometries(f.art[key], false), pa = geo.attributes.position.array; for (let i = 0; i < pa.length; i += 3) pa[i + 1] += hAt(pa[i], -pa[i + 2]); ms.push(new THREE.Mesh(geo, mat)); for (const q of f.art[key]) q.dispose(); }
-        for (const m of ms) { m.geometry.deleteAttribute('color'); m.geometry.computeBoundingBox(); fb.union(m.geometry.boundingBox); m.frustumCulled = false; m.renderOrder = 4; g.add(m); }
-        if (ms.length) { box.union(fb); foot(db, fb); }
-      }
-      if (!g.children.length) { mat.dispose(); continue; }
-      { const dm = db.mesh(mat); dm.geometry.deleteAttribute('color'); dm.frustumCulled = false; dm.renderOrder = 4; g.add(dm); }
-      /* ONE DRAW CALL A GHOST: its pieces share one flat material, so they are welded into one mesh of positions.
-         A ghost of a dozen pieces was a dozen calls whenever the player stood near its pad. */
-      if (mergeGeometries && g.children.length > 1) {
-        const flat = g.children.map(m => { const q = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); for (const k of Object.keys(q.attributes)) if (k !== 'position') q.deleteAttribute(k); return q; });
-        const one = mergeGeometries(flat, false);
-        for (const q of flat) q.dispose();
-        if (one) { for (const m of g.children.slice()) { g.remove(m); m.geometry.dispose(); } const m = new THREE.Mesh(one, mat); m.frustumCulled = false; m.renderOrder = 4; g.add(m); }
-      }
-      g.visible = false; scene.add(g);
-      ghosts.push({ g, mat, x: (box.min.x + box.max.x) / 2, y: -(box.min.z + box.max.z) / 2 });
-    }
-  }
+  /* NO PREVIEWS OF WHAT IS NOT BUILT (the owner, 2026-12-13: "I don't like the hollowed out objects that aren't built it's too
+     messy"). The see-through shapes of the next upgrade and their pegged out footprints are gone. A place shows what
+     stands there, its pad says the price, and its card names what the next level adds. (`build` still takes `dry`, the
+     pass that drew them. Nothing calls it.) */
+  function rebuild(S, ctx) { build(S, ctx, null); }
   function build(S, ctx, dry) {
     const HOLES = S.holes || map.holes;
     club = cfg.brand.club[S.brand ? S.brand.club : 'orange'] || C.accent;
@@ -2139,12 +2095,6 @@ export function createRenderer(canvas, map, cfg) {
     greens.count = 0;
     if (greenMesh && ng) greenMesh.geometry.attributes.color.needsUpdate = true;
 
-    if (ghostsDue && lastS && performance.now() > ghostsDue) { ghostsDue = 0; makeGhosts(lastS, lastCtx); }
-    /* the ghosts of what comes next: near the player, breathing; none on the map */
-    for (const q of ghosts) {
-      const dx = q.x - px, dy = q.y - py, dd = Math.sqrt(dx * dx + dy * dy), near = opts && opts.overview ? 0 : dd < PAD_NEAR ? 1 : dd > PAD_FAR ? 0 : 1 - (dd - PAD_NEAR) / (PAD_FAR - PAD_NEAR);
-      q.g.visible = near > 0.02; if (q.g.visible) q.mat.opacity = near * (0.36 + Math.sin(time * 2.4) * 0.1);
-    }
     /* stand-to-work rings and pads */
     const wide = !!(opts && (opts.overview || opts.focus));
     stationsOf(S, ctx, ST);
@@ -2384,7 +2334,6 @@ export function createRenderer(canvas, map, cfg) {
     signs: () => ({ gate: gateSign, captured: capturedSign }),
     /* a profile picture of somebody, by their number: a data URL, or '' where it cannot be drawn */
     portrait(seed, uniform, size, full, feel) { return portrait(seed | 0, !!uniform, size, !!full, feel | 0); },
-    ghosts: () => ghosts.length,
     turn: Math.round(YAW / (Math.PI / 8)),   // the stick's sixteen headings, turned to the screen (main.js)
     info() { const t = m => { let n = 0; if (m) m.traverse(o => { if (o.geometry) n += o.geometry.attributes.position.count / 3; }); return Math.round(n); }; return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
     lost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fn(); }); } };
