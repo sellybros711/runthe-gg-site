@@ -328,6 +328,19 @@ The owner's call (2026-12-13): "smooth out all animations". The sim moves people
 - The camera follows the glided bartender, not `P.x`.
 - This is drawing only. Nothing in the sim reads it.
 
+## The small moments are drawing only (`juice.js`)
+
+The owner's call (2026-12-13): a cozy phone game, "smooth out all animations", softer screens and juice on every
+serve. Coins hop to the till, a glass slides to its guest, a perfect pour sparkles and sings, the goal has its moment,
+the night card counts up. Keep true:
+
+- Nothing in `juice.js` is read by the sim, and no effect changes a number. The night card holds every word from the
+  start: only how it arrives is staged, and a tap shows the rest.
+- A phone set to reduced motion gets the end state at once.
+- Each piece is placed with `left` and `top`, so its animation owns `transform`.
+- A serve or a tab that lands behind the pour view is held (`fxLater`) and shown as the room comes back.
+- The buzz is Android only. Nothing may depend on it.
+
 ## One next step, and the goal line, the chapter card and the auto-player all read it
 
 The owner, 2026-12-10: upgrades and things to do must be "organized and easy to understand very quickly". `nextStep` in

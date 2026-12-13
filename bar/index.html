@@ -531,7 +531,7 @@ body.carded #goal{display:none}
 }
 
 /* the cards: the night's results, a pad, the menu, how it works */
-.card{position:fixed;left:50%;bottom:calc(var(--sb) + 14px);z-index:9;width:min(420px,calc(100% - 20px));transform:translate(-50%,130%);visibility:hidden;transition:transform .3s,visibility .3s cubic-bezier(.2,.9,.3,1.05);border-radius:26px;padding:18px 18px 16px;max-height:calc(100% - var(--st) - 40px);overflow:auto}
+.card{position:fixed;left:50%;bottom:calc(var(--sb) + 14px);z-index:9;width:min(420px,calc(100% - 20px));transform:translate(-50%,130%);visibility:hidden;transition:transform .36s cubic-bezier(.2,.9,.3,1.06),visibility .36s;border-radius:26px;padding:18px 18px 16px;max-height:calc(100% - var(--st) - 40px);overflow:auto}
 .card.on{transform:translate(-50%,0);visibility:visible}
 .card h2{margin:0 0 4px;font-size:22px;font-weight:900}
 .card p{margin:0 0 12px;color:var(--ink2);font-weight:700}
@@ -550,6 +550,21 @@ body.after #endNight{display:block}
 .chalk{background:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.07),transparent 60%),linear-gradient(180deg,#2e3d37,#1e2925);box-shadow:inset 0 0 0 3px #7c5232,inset 0 0 0 4px rgba(0,0,0,.45),0 4px 10px rgba(0,0,0,.45);border-radius:7px;color:#f6f1e4}
 #eventChip,#hhChip,#lineChip{padding:6px 10px;font:900 10.5px Figtree,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em}
 #hhChip{color:#ffe08a}
+/* THE SMALL MOMENTS (juice.js): coins to the till, a glass to its guest, sparkles, the day turning. Each is placed
+   with left and top, so its animation owns transform. */
+.coin,.slideG,.spark{position:fixed;z-index:12;pointer-events:none;transform:translate(-50%,-50%)}
+.coin{width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#f6c544 45%,#c98a1c);box-shadow:0 0 0 1.5px #8a5a10,0 2px 4px rgba(0,0,0,.45)}
+.slideG{width:26px;height:26px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))}.slideG svg{width:100%;height:100%;display:block}
+.spark{width:18px;height:18px;background:#ffe9a8;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);filter:drop-shadow(0 0 4px rgba(255,210,120,.9))}
+.float.tip{color:#ffd978}
+#veil{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 45%,#2a160c,#120906 75%)}
+#takePill.made{animation:made 1.2s ease-out}
+@keyframes made{0%{box-shadow:0 0 0 0 rgba(255,217,120,.9)}30%{box-shadow:0 0 0 7px rgba(255,217,120,.55),0 0 26px 6px rgba(255,200,100,.5)}100%{box-shadow:0 0 0 14px rgba(255,217,120,0)}}
+/* the shop's rows come in one after another when a tab opens */
+#decoList.fresh>*{animation:rowIn .3s cubic-bezier(.2,.8,.3,1) backwards}
+#decoList.fresh>*:nth-child(2){animation-delay:.035s}#decoList.fresh>*:nth-child(3){animation-delay:.07s}#decoList.fresh>*:nth-child(4){animation-delay:.105s}#decoList.fresh>*:nth-child(5){animation-delay:.14s}#decoList.fresh>*:nth-child(6){animation-delay:.175s}#decoList.fresh>*:nth-child(n+7){animation-delay:.21s}
+@keyframes rowIn{from{opacity:0;translate:0 10px}}
+@media (prefers-reduced-motion:reduce){#takePill.made,#decoList.fresh>*{animation:none}.card{transition:none}}
 #banner{position:fixed;left:50%;top:32%;z-index:8;width:max-content;max-width:calc(100% - 32px);text-align:center;font:900 24px/1.25 system-ui,sans-serif;color:var(--amber2);padding:14px 22px;border-radius:20px;background:rgba(24,14,10,.9);border:1px solid rgba(255,200,120,.35);box-shadow:0 10px 40px rgba(0,0,0,.5),0 0 40px rgba(255,160,60,.18);pointer-events:none;opacity:0;transform:translate(-50%,0) scale(.85);transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.3,1.4)}
 #banner.on{opacity:1;transform:translate(-50%,0) scale(1)}
 .hrow{display:flex;gap:12px;align-items:flex-start;padding:12px 14px}
@@ -1148,6 +1163,7 @@ body.ready #loading{opacity:0;visibility:hidden;pointer-events:none}
     <div class="hPane" id="hMore" hidden></div>
   </div></div>
 </section>
+<div id="veil" aria-hidden="true"></div>
 <div id="scrim"></div>
 <div id="sayBubble" role="status" aria-live="polite"></div>
 <section id="movie" aria-label="The opening">
@@ -1259,6 +1275,6 @@ body.ready #loading{opacity:0;visibility:hidden;pointer-events:none}
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=106"></script>
+<script type="module" src="main.js?v=107"></script>
 </body>
 </html>
