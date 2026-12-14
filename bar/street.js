@@ -36,10 +36,34 @@ const DRESS = {
    the same and costs a few multiplies. `POOLS` is where the lamps stand, in the world's own metres. */
 const POOLS = [];
 const NIGHT = 'vec3(0.13, 0.16, 0.27)', WARM = 'vec3(1.0, 0.7, 0.4)';
-const night = (o, size) => {
-  const m = pixelSurface(new THREE.MeshBasicMaterial(o), size), px = m.onBeforeCompile, key = m.customProgramCacheKey();
+/* EVERY SURFACE HAS ITS OWN GRAIN (the owner, 2026-12-14: "The surrounding scene has the same texture as the wood
+   flooring. This looks weird. The scenery needs its own textures"). The room's pixel boards are for wood. Out here the
+   same big pixels are laid differently for each thing: asphalt is a fine grit with the odd pale fleck, paving is square
+   slabs with dark joints, grass is blotches with tufts, a roof is courses of shingles, snow is soft drifts with a
+   sparkle, paintwork is nearly clean, leaves are clumps. `pxc` is the pixel on the face, `pxh` its own random number. */
+const HASH = (v, a, b, c) => `fract(sin(dot(${v}, vec2(${a}, ${b}))) * ${c})`;
+const GRAIN = {
+  asphalt: `diffuseColor.rgb *= 0.9 + 0.045 * floor(pxh * 4.0) + step(0.988, pxh) * 0.16;`,
+  paving: `vec2 slab = floor(pxc / 10.0), inSlab = mod(pxc, 10.0); float slabH = ${HASH('slab', '41.3', '289.1', '9137.3')};
+        diffuseColor.rgb *= (0.86 + 0.06 * floor(slabH * 3.0) + 0.025 * floor(pxh * 3.0)) * (pxa.y > 0.5 && (inSlab.x < 1.0 || inSlab.y < 1.0) ? 0.7 : 1.0);`,
+  grass: `vec2 tuft = floor(pxc / 4.0); float tuftH = ${HASH('tuft', '7.13', '157.7', '4391.7')};
+        diffuseColor.rgb *= 0.8 + 0.1 * floor(tuftH * 3.0) + step(0.84, pxh) * 0.14 - step(pxh, 0.1) * 0.1;`,
+  roof: `float course = floor(pxc.y / 4.0); vec2 tile = vec2(floor((pxc.x + mod(course, 2.0) * 4.0) / 8.0), course); float tileH = ${HASH('tile', '23.7', '91.1', '7771.3')};
+        float seam = mod(pxc.x + mod(course, 2.0) * 4.0, 8.0) < 1.0 ? 0.86 : 1.0;
+        diffuseColor.rgb *= pxa.y > 0.5 ? (0.84 + 0.07 * floor(tileH * 3.0)) * (mod(pxc.y, 4.0) < 1.0 ? 0.74 : 1.0) * seam : 0.92 + 0.04 * floor(pxh * 3.0);`,
+  snow: `vec2 drift = floor(pxc / 6.0); float driftH = ${HASH('drift', '13.9', '57.3', '6113.7')};
+        diffuseColor.rgb *= 0.93 + 0.03 * floor(driftH * 3.0) + step(0.975, pxh) * 0.07;`,
+  paintwork: `diffuseColor.rgb *= 0.97 + 0.02 * floor(pxh * 2.0);`,
+  leaf: `vec2 clump = floor(pxc / 2.0); float clumpH = ${HASH('clump', '5.3', '77.7', '3391.1')};
+        diffuseColor.rgb *= 0.78 + 0.13 * floor(clumpH * 3.0) + step(0.9, pxh) * 0.1;`,
+  plain: `diffuseColor.rgb *= 0.92 + 0.035 * floor(pxh * 3.0);`,
+};
+const BOARDS = 'diffuseColor.rgb *= 0.82 + 0.06 * floor((0.7 * pxr + 0.3 * pxh) * 6.0);';
+const night = (o, size, kind) => {
+  const m = pixelSurface(new THREE.MeshBasicMaterial(o), size), px = m.onBeforeCompile, key = m.customProgramCacheKey() + (kind || 'boards');
   m.onBeforeCompile = (sh) => {
     px(sh);
+    if (kind && GRAIN[kind] && sh.fragmentShader.includes(BOARDS)) sh.fragmentShader = sh.fragmentShader.replace(BOARDS, GRAIN[kind]);
     sh.uniforms.pools = { value: POOLS };
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 pools[5];')
       .replace('#include <opaque_fragment>', `float pool = 0.0;
@@ -80,31 +104,32 @@ export function buildStreet(map, season, east, weather) {
   const D = rain ? { ...D0, walk: dim(D0.walk, 0.7), road: dim(D0.road, 0.72), grass: dim(D0.grass, 0.85) } : D0;
   const group = new THREE.Group();
   /* the same two materials the room's own pieces are made of */
-  const flat = night({ vertexColors: true });
-  const paint = night({ vertexColors: true }, 30);
-  const B = new Batch();
+  /* one batch a kind of surface, each drawn in its own grain; `B` is the wood and the plain things (a bench, a post) */
+  const paint = night({ vertexColors: true }, 30, 'paintwork');
+  const B = new Batch(), Rd = new Batch(), Wk = new Batch(), Gr = new Batch(), Rf = new Batch(), Sn = new Batch(), Pl = new Batch();
+  /* a building: plain sides, and a thin lid in the roof's grain (or the snow's) */
+  const built = (x0, x1, y0, y1, h0, h1, body, top) => { Pl.box(x0, x1, y0, y1, h0, h1 - 0.012, body); (snow ? Sn : Rf).box(x0, x1, y0, y1, h1 - 0.012, h1, top); };
   const X0 = -15, X1 = east + 9, door = map.door[0];
   const WALK = D.walk, ROAD = D.road, LINE = snow ? 0xaab2bc : 0xd8c26a, KERB = snow ? 0xdfe6ee : 0xa39d94, SNOW = 0xeef2f7;
 
   /* ---- the ground: it runs on well past what a drag can reach, so the world never ends in a void ---- */
-  B.box(X0 - 30, X1 + 26, -46, 52, -0.3, -0.1, ROAD);
-  B.box(X0 - 30, X1 + 26, -2.7, -0.22, -0.3, -0.03, WALK);                     // your sidewalk
-  B.box(X0 - 30, X1 + 26, -2.82, -2.7, -0.3, -0.01, KERB);
-  for (let x = X0 - 1; x < X1 + 3; x += 1.2) B.box(x, x + 0.04, -2.7, -0.22, -0.3, -0.025, 0x6b665f);   // the joints between its slabs
-  B.box(east + 0.05, east + 2.4, -0.22, 52, -0.3, -0.03, WALK);                // round the corner
-  B.box(east + 2.4, X1 + 26, -0.22, 52, -0.3, -0.04, D.grass);                 // green past the east wall: quiet, so the eye stays on the pub
-  B.box(X0 - 30, X1 + 26, -11, -8.9, -0.3, -0.03, WALK);                       // the far sidewalk
-  B.box(X0 - 30, X1 + 26, -8.9, -8.78, -0.3, -0.01, KERB);
-  B.box(X0 - 30, X1 + 26, -46, -11, -0.3, -0.04, D.grass);                     // the park across the road
-  for (let x = X0 - 6; x < X1 + 8; x += 3) B.box(x, x + 1.4, -5.9, -5.75, -0.3, -0.08, LINE);
-  for (let k = 0; k < 5; k++) B.box(door - 1.9 + k * 0.85, door - 1.45 + k * 0.85, -8.7, -3.0, -0.3, -0.08, snow ? 0xc9d1da : 0xe4e2da);   // the crossing to your door
-  B.box(X0 - 30, -0.3, -0.22, 52, -0.3, -0.06, 0x26262b);                      // the lots next door and behind
-  B.box(-0.3, east + 0.05, 14.35, 52, -0.3, -0.06, 0x26262b);
+  Rd.box(X0 - 30, X1 + 26, -46, 52, -0.3, -0.1, ROAD);
+  Wk.box(X0 - 30, X1 + 26, -2.7, -0.22, -0.3, -0.03, WALK);                    // your sidewalk
+  Pl.box(X0 - 30, X1 + 26, -2.82, -2.7, -0.3, -0.01, KERB);
+  Wk.box(east + 0.05, east + 2.4, -0.22, 52, -0.3, -0.03, WALK);               // round the corner
+  (snow ? Sn : Gr).box(east + 2.4, X1 + 26, -0.22, 52, -0.3, -0.04, D.grass);                 // green past the east wall: quiet, so the eye stays on the pub
+  Wk.box(X0 - 30, X1 + 26, -11, -8.9, -0.3, -0.03, WALK);                      // the far sidewalk
+  Pl.box(X0 - 30, X1 + 26, -8.9, -8.78, -0.3, -0.01, KERB);
+  (snow ? Sn : Gr).box(X0 - 30, X1 + 26, -46, -11, -0.3, -0.04, D.grass);                     // the park across the road
+  for (let x = X0 - 6; x < X1 + 8; x += 3) Pl.box(x, x + 1.4, -5.9, -5.75, -0.3, -0.08, LINE);
+  for (let k = 0; k < 5; k++) Pl.box(door - 1.9 + k * 0.85, door - 1.45 + k * 0.85, -8.7, -3.0, -0.3, -0.08, snow ? 0xc9d1da : 0xe4e2da);   // the crossing to your door
+  Rd.box(X0 - 30, -0.3, -0.22, 52, -0.3, -0.06, 0x26262b);                     // the lots next door and behind
+  Rd.box(-0.3, east + 0.05, 14.35, 52, -0.3, -0.06, 0x26262b);
 
   /* ---- the neighbours: a roof and a body here; the faces you can see are painted brick, lit from inside ---- */
   const faces = (x0, x1, y0, y1, h, o) => {
-    B.box(x0, x1, y0 + 0.05, y1, 0, h - 0.02, o.body, snow ? SNOW : D.roof);
-    B.box(x0 - 0.12, x1 + 0.12, y0 - 0.12, y1 + 0.12, h, h + 0.22, snow ? SNOW : 0x4a4a50);
+    Pl.box(x0, x1, y0 + 0.05, y1, 0, h - 0.02, o.body);
+    built(x0 - 0.12, x1 + 0.12, y0 - 0.12, y1 + 0.12, h, h + 0.22, 0x3a3a40, snow ? SNOW : D.roof);
     const mat = new THREE.MeshBasicMaterial({ map: face(o) });
     const f = new THREE.Mesh(new THREE.PlaneGeometry((x1 - x0) / K, h), mat); f.position.set(W((x0 + x1) / 2), h / 2, Zof(y0) + 0.02); group.add(f);
     /* the side that faces the camera: plain brick in the same wash */
@@ -121,7 +146,7 @@ export function buildStreet(map, season, east, weather) {
   const win = new Batch();
   { const r = rnd(73);
     const block = (x0, x1, y0, y1, h) => {
-      B.box(x0, x1, y0, y1, 0, h, 0x2c2a30, snow ? 0xb9c2cd : 0x222227);
+      built(x0, x1, y0, y1, 0, h, 0x2c2a30, snow ? 0xb9c2cd : 0x2a2a30);
       for (let fl = 0; fl < Math.floor(h / 1.5); fl++) {
         for (let x = x0 + 0.6; x < x1 - 0.8; x += 1.5) if (r() < 0.3) win.box(x, x + 0.7, y0 - 0.03, y0, 0.6 + fl * 1.5, 1.4 + fl * 1.5, 0xe9b866);
         for (let y = y0 + 0.6; y < y1 - 0.8; y += 1.5) if (r() < 0.3) win.box(x1, x1 + 0.03, y, y + 0.7, 0.6 + fl * 1.5, 1.4 + fl * 1.5, 0xe9b866);
@@ -135,15 +160,15 @@ export function buildStreet(map, season, east, weather) {
 
   /* ---- street furniture: lamp posts, a parked cab, a bench, a bin ---- */
   const lamps = [[-10.5, -2.35], [-3.2, -2.35], [-7, -9.3], [3.5, -9.3], [east + 3, -9.3]];   // none in front of the room: nothing tall stands between you and the bar
-  for (const [x, y] of lamps) { B.cyl(x, y, 0.06, 0, 3.3, 0x15161a, 6); B.box(x - 0.22, x + 0.22, y - 0.1, y + 0.1, 3.3, 3.42, 0x15161a); }
+  for (const [x, y] of lamps) { Pl.cyl(x, y, 0.06, 0, 3.3, 0x15161a, 6); Pl.box(x - 0.22, x + 0.22, y - 0.1, y + 0.1, 3.3, 3.42, 0x15161a); }
   B.box(-5.6, -3.9, -1.0, -0.6, 0.38, 0.46, 0x7a4f2c); B.box(-5.6, -3.9, -0.66, -0.6, 0.46, 0.85, 0x7a4f2c);   // a bench outside the pizza place
-  for (const x of [-5.5, -4.0]) B.box(x, x + 0.08, -1.0, -0.6, 0, 0.38, 0x1c1c1c);
-  B.cyl(-8.2, -2.2, 0.24, 0, 0.8, 0x2f5a44, 8);
+  for (const x of [-5.5, -4.0]) Pl.box(x, x + 0.08, -1.0, -0.6, 0, 0.38, 0x1c1c1c);
+  Pl.cyl(-8.2, -2.2, 0.24, 0, 0.8, 0x2f5a44, 8);
 
   /* ---- what the season leaves on the ground ---- */
-  if (D.bits) { const r = rnd(season.length * 97); for (let i = 0; i < 110; i++) { const x = X0 + r() * (X1 - X0), y = r() < 0.7 ? -2.6 + r() * 2.3 : -11 + r() * 2; B.box(x, x + 0.12, y, y + 0.09, -0.3, -0.015, D.bits); } }
-  if (snow) { const r = rnd(41); for (let i = 0; i < 30; i++) { const x = X0 + r() * (X1 - X0), y = -2.75 - r() * 0.5, s = 0.3 + r() * 0.5; B.box(x, x + s * 1.6, y, y + s, -0.3, 0.06 + r() * 0.1, SNOW); } }
-  const ground = B.mesh(flat); ground.receiveShadow = true; group.add(ground);
+  if (D.bits) { const r = rnd(season.length * 97); for (let i = 0; i < 110; i++) { const x = X0 + r() * (X1 - X0), y = r() < 0.7 ? -2.6 + r() * 2.3 : -11 + r() * 2; Pl.box(x, x + 0.12, y, y + 0.09, -0.3, -0.015, D.bits); } }
+  if (snow) { const r = rnd(41); for (let i = 0; i < 30; i++) { const x = X0 + r() * (X1 - X0), y = -2.75 - r() * 0.5, s = 0.3 + r() * 0.5; Sn.box(x, x + s * 1.6, y, y + s, -0.3, 0.06 + r() * 0.1, SNOW); } }
+  for (const [bt, kind, size] of [[B, null, 14], [Rd, 'asphalt', 10], [Wk, 'paving', 10], [Gr, 'grass', 10], [Rf, 'roof', 8], [Sn, 'snow', 10], [Pl, 'plain', 14]]) if (bt.p.length) group.add(bt.mesh(night({ vertexColors: true }, size, kind)));
 
   /* ---- cars, in the bar top's lacquer: a cab at the kerb and two passing ---- */
   const lights = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -164,9 +189,9 @@ export function buildStreet(map, season, east, weather) {
   /* ---- trees: instanced trunks and blobs of leaves in the pixel material, dressed for the season ---- */
   const spots = [[-12.2, -2.1, 1], [-5.0, -2.1, 1], [east + 6, 3, 1.1], [east + 7, 9.5, 1.3], [east + 5.6, 15, 1.2]];
   { const r = rnd(7); for (let x = X0 - 6; x < X1 + 6; x += 2.6 + r() * 1.6) spots.push([x, -12.2 - r() * 3.6, 1.2 + r() * 0.6]); }
-  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.14, 1, 6), night({ color: 0x5a3d28 }), spots.length);
+  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.14, 1, 6), night({ color: 0x5a3d28 }, 14, 'plain'), spots.length);
   const blobs = snow ? [[0, 1.95, 0, 0.42], [0.32, 1.7, 0.1, 0.26], [-0.28, 1.62, -0.1, 0.22]] : [[0, 2.15, 0, 0.9], [0.52, 1.85, 0.2, 0.62], [-0.48, 1.8, -0.2, 0.58], [0.1, 2.7, -0.1, 0.52]];
-  const leaves = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), night({}, 9), spots.length * blobs.length);
+  const leaves = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), night({}, 9, 'leaf'), spots.length * blobs.length);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
   spots.forEach(([x, y, s], i) => {
     m4.compose(v.set(W(x), 0.8 * s, Zof(y)), q, sc.set(s, 1.6 * s, s)); trunks.setMatrixAt(i, m4);
