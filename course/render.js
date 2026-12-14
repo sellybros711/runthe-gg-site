@@ -160,6 +160,33 @@ export function createRenderer(canvas, map, cfg) {
   scene.add(sun, sun.target, amb);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92;
+  /* THE PIXEL PICTURE (the owner, 2026-12-14: "Can we update to the new pixel graphics"). The whole course is drawn small,
+     into a target one art pixel to PXS screen points, then put on the screen enlarged with hard edges. On the way up each
+     pixel is given an inked edge where something nearer stands in front of something further (from the depth the first pass
+     kept), and its light is banded into steps that keep the surface's own colour. So every building at every level, on
+     both lands, is in the look at once: nothing is redrawn by hand. The first pass keeps light it has not yet tone mapped,
+     so it needs a half float target; a phone that cannot draw to one keeps the smooth picture. `?look=classic` asks for
+     the smooth picture too. */
+  const PIXEL = !(typeof location !== 'undefined' && /[?&]look=classic\b/.test(location.search)) && (renderer.capabilities.isWebGL2 !== false) && (renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'));
+  let pxTarget = null, pxUnit = 0;
+  const postScene = new THREE.Scene(), postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const postMat = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, d: { value: null }, px: { value: new THREE.Vector2(1, 1) }, res: { value: new THREE.Vector2(1, 1) } }, depthFunc: THREE.AlwaysDepth, depthWrite: true,   // it hands the picture's depth on, so the words drawn after it are still hidden by what stands in front of them
+    vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: `uniform sampler2D t, d; uniform vec2 px, res; varying vec2 u;
+      float bayer(vec2 p){ int x = int(mod(p.x, 4.)), y = int(mod(p.y, 4.)), i = x + y * 4;
+        float m = i==0?0.:i==1?8.:i==2?2.:i==3?10.:i==4?12.:i==5?4.:i==6?14.:i==7?6.:i==8?3.:i==9?11.:i==10?1.:i==11?9.:i==12?15.:i==13?7.:i==14?13.:5.; return m / 16. - .47; }
+      void main(){ float z = texture2D(d, u).r, e = 0.;
+        for (int i = 0; i < 4; i++) { vec2 o = i == 0 ? vec2(px.x, 0.) : i == 1 ? vec2(-px.x, 0.) : i == 2 ? vec2(0., px.y) : vec2(0., -px.y); e = max(e, texture2D(d, u + o).r - z); }
+        gl_FragColor = vec4(texture2D(t, u).rgb, 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        vec3 c = gl_FragColor.rgb; float l = max(dot(c, vec3(.3, .59, .11)), .001), q = floor((l + bayer(u * res) / 64.) * 13. + .5) / 13.; c *= q / l;
+        float g2 = dot(c, vec3(.3, .59, .11)); c = mix(vec3(g2), c, 1.14);
+        if (e > 0.00017) c *= vec3(.42, .44, .52);
+        gl_FragColor = vec4(c, 1.); gl_FragDepth = z; }` });
+  postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
+  if (!PIXEL) cam.layers.enableAll();
+  let pxCalls = 0, pxTris = 0;   // the frame's draw calls and triangles, all three passes added up (each pass is counted the way one pass always was)   // two passes a frame: the draw calls and triangles the page reports are both passes together
   /* keys by hour: [hour, sun colour, sun strength, sky colour, ground bounce, fill strength] */
   const SKY = [
     [5.5, 0xff9a5a, 0.6, 0x8fa4d8, 0x4a5a48, 0.75], [7, 0xffc078, 2.2, 0xbfd6f2, 0x5f8a4c, 0.95], [9.5, 0xfff0d2, 3.3, 0xc4dcf8, 0x5f8f48, 0.8],
@@ -757,6 +784,7 @@ export function createRenderer(canvas, map, cfg) {
     geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 4).fill(1), 4));
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, vertexColors: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 }));   // in front of the painted paths (the turf is pulled forward too: a walk once ran over the Pro Shop's label)
+    mesh.layers.set(1);   // words and prices are drawn sharp, over the pixel picture (draw's second pass)
     mesh.userData.fades = fades;
     return mesh;
   }
@@ -808,6 +836,7 @@ export function createRenderer(canvas, map, cfg) {
     geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 4).fill(1), 4));
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, vertexColors: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7 }));   // a pad is on top of a path that crosses it, never under it
+    mesh.layers.set(1);   // words and prices are drawn sharp, over the pixel picture (draw's second pass)
     mesh.userData.index = index; mesh.frustumCulled = false; mesh.renderOrder = 2;
     /* THE FILL (the owner, 2026-12-09: "pads that fill as you can afford them"): a second quad on each pad, inside its
        rim, that grows from the near corner as your cash nears the price (draw), its area the share you have. Gold on the way, green when you can buy. */
@@ -2342,9 +2371,15 @@ export function createRenderer(canvas, map, cfg) {
     target.y += (hAt(target.x, -target.z) - target.y) * (snap ? 1 : 0.1);
     const asp = viewW / viewH, halfH = asp < 1 ? zoom * 0.88 / asp : zoom * 1.05;
     cam.left = -halfH * asp; cam.right = halfH * asp; cam.top = halfH; cam.bottom = -halfH; cam.position.copy(target).addScaledVector(camOff, CAM_D); cam.lookAt(target); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    /* the camera moves a whole art pixel at a time, so the ground does not swim as it follows the player */
+    if (pxTarget) { pxUnit = 2 * halfH / pxTarget.height; const me = cam.matrixWorld.elements, P = cam.position, a = P.x * me[0] + P.y * me[1] + P.z * me[2], b = P.x * me[4] + P.y * me[5] + P.z * me[6], da = Math.round(a / pxUnit) * pxUnit - a, db = Math.round(b / pxUnit) * pxUnit - b;
+      P.x += me[0] * da + me[4] * db; P.y += me[1] * da + me[5] * db; P.z += me[2] * da + me[6] * db; cam.updateMatrixWorld(); }
     daylight(S); shadowFlags();
     routeLines.visible = !!(opts && opts.route);
-    renderer.render(scene, cam);
+    if (pxTarget) { const RI = renderer.info.render; cam.layers.set(0); renderer.setRenderTarget(pxTarget); renderer.render(scene, cam); pxCalls = RI.calls; pxTris = RI.triangles; renderer.setRenderTarget(null); renderer.render(postScene, postCam); pxCalls += RI.calls; pxTris += RI.triangles;
+      /* the words and prices (layer 1), sharp, on top: no shadows to redraw, and nothing cleared */
+      cam.layers.set(1); renderer.autoClear = false; renderer.shadowMap.autoUpdate = false; renderer.render(scene, cam); pxCalls += RI.calls; pxTris += RI.triangles; renderer.shadowMap.autoUpdate = true; renderer.autoClear = true; cam.layers.set(0); }
+    else renderer.render(scene, cam);
   }
   const clampv = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -2352,7 +2387,11 @@ export function createRenderer(canvas, map, cfg) {
   let stationsOf = () => [], looksOf = () => ({}), netOf = () => null, crewOf = (S, ctx, out) => out;
   const CW = {}, CREW = {};   // where each hire's work is (the sim's), and where their figure is now (the picture's)
   let L0 = null;              // the looks at the last rebuild
-  function resize(w, h, ratio) { viewW = w; viewH = h; dpr = ratio; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); }
+  function resize(w, h, ratio) { viewW = w; viewH = h; dpr = ratio; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
+    if (PIXEL) { const PXS = w > 900 ? 3 : 2, tw = Math.max(8, Math.round(w / PXS)), th = Math.max(8, Math.round(h / PXS));   // an art pixel is two screen points on a phone, three on a desk
+      if (!pxTarget || pxTarget.width !== tw || pxTarget.height !== th) { if (pxTarget) { pxTarget.depthTexture.dispose(); pxTarget.dispose(); }
+        pxTarget = new THREE.WebGLRenderTarget(tw, th, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(tw, th) });
+        postMat.uniforms.t.value = pxTarget.texture; postMat.uniforms.d.value = pxTarget.depthTexture; postMat.uniforms.px.value.set(1 / tw, 1 / th); postMat.uniforms.res.value.set(tw, th); } } }
   const ray = new THREE.Vector3(), dir = new THREE.Vector3();
   function pick(sx, sy, out) {
     ray.set(sx / viewW * 2 - 1, -(sy / viewH) * 2 + 1, -1).unproject(cam);   // orthographic: the ray starts at the pixel, and every ray runs the same way
@@ -2388,6 +2427,6 @@ export function createRenderer(canvas, map, cfg) {
     /* a profile picture of somebody, by their number: a data URL, or '' where it cannot be drawn */
     portrait(seed, uniform, size, full, feel) { return portrait(seed | 0, !!uniform, size, !!full, feel | 0); },
     turn: Math.round(YAW / (Math.PI / 8)),   // the stick's sixteen headings, turned to the screen (main.js)
-    info() { const t = m => { let n = 0; if (m) m.traverse(o => { if (o.geometry) n += o.geometry.attributes.position.count / 3; }); return Math.round(n); }; return { gcarts: gcarts.count, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
+    info() { const t = m => { let n = 0; if (m) m.traverse(o => { if (o.geometry) n += o.geometry.attributes.position.count / 3; }); return Math.round(n); }; return { pixel: !!pxTarget, gcarts: gcarts.count, calls: pxTarget ? pxCalls : renderer.info.render.calls, triangles: pxTarget ? pxTris : renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
     lost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fn(); }); } };
 }
