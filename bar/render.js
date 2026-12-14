@@ -21,7 +21,7 @@ import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=4';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=23';
 import { ingTarget, traySize, weatherOf } from './sim.js?v=55';
-import { buildStreet, seasonOf } from './street.js?v=17';
+import { buildStreet, seasonOf } from './street.js?v=18';
 
 const TAU = Math.PI * 2;
 export const C = {

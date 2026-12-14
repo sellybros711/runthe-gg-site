@@ -371,6 +371,17 @@ The owner's call (2026-12-14): yes to impact frames, used gently. `impact(ms, px
 for a beat and nudges the picture. It is called for the goal met, a new chapter and a punch. Never for a serve, a
 pour or a tab: this is a cozy game. The sim is only stepped a beat late. Reduced motion gets neither.
 
+## Outside, every surface has its own grain
+
+The owner's call (2026-12-14): "The surrounding scene has the same texture as the wood flooring. This looks weird.
+The scenery needs its own textures to make each element feel natural". The pixel boards are for wood. In `street.js`
+each kind of surface is its own batch with its own grain (`GRAIN`): asphalt, paving, grass, roof, snow, paintwork,
+leaf, plain. Keep true:
+
+- A new thing on the street goes in the batch of what it is made of. Only wood (the bench) uses the boards.
+- A grain is a few lines in the shader over the same big pixels, not a picture file. Everything is still drawn in code.
+- One batch a kind is one draw call. The whole scene stays under 150.
+
 ## The weather dresses the night and changes no rule
 
 The owner's call (2026-12-13): "the vibe of rainy day should feel different from a sunny day and winter should have
