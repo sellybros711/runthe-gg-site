@@ -21,6 +21,8 @@ export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 /* a season lasts as long as one of the game's own seasons (`config.js` `season.nights`); a new pub opens in spring */
 export const seasonOf = (cfg, night) => SEASONS[Math.floor((Math.max(1, night || 1) - 1) / cfg.season.nights) % 4];
 
+/* THE WEATHER is `weatherOf` in sim.js ('clear', 'rain' or 'snow', from the night and the pub's seed). Like the season
+   it only changes how the night is dressed here: rain streaks and a wet street, or snow falling. */
 const DRESS = {
   spring: { leaf: [0xe9a9c6, 0xd98bb0, 0xf3c3d8], grass: 0x3f7a45, walk: 0x8a847c, road: 0x2a2b31, roof: 0x34343a, bits: 0xf3c3d8 },
   summer: { leaf: [0x3c8a48, 0x2f7239, 0x4d9a55], grass: 0x3a7d42, walk: 0x8a847c, road: 0x2a2b31, roof: 0x34343a, bits: 0 },
@@ -71,8 +73,11 @@ const face = (o) => canvasTex(512, 384, (g, w, h) => {
   } else for (let row = 0; row < o.floors; row++) for (let k = 0; k < 5; k++) lit(36 + k * 94, 34 + row * (h - 40) / o.floors, 56, (h - 40) / o.floors - 44, r() < 0.32);
 });
 
-export function buildStreet(map, season, east) {
-  const D = DRESS[season] || DRESS.summer, snow = season === 'winter';
+const dim = (c, k) => (Math.round(((c >> 16) & 255) * k) << 16) | (Math.round(((c >> 8) & 255) * k) << 8) | Math.round((c & 255) * k);
+export function buildStreet(map, season, east, weather) {
+  const D0 = DRESS[season] || DRESS.summer, snow = season === 'winter', rain = weather === 'rain';
+  /* a wet street is darker: the paving and the road drink the light */
+  const D = rain ? { ...D0, walk: dim(D0.walk, 0.7), road: dim(D0.road, 0.72), grass: dim(D0.grass, 0.85) } : D0;
   const group = new THREE.Group();
   /* the same two materials the room's own pieces are made of */
   const flat = night({ vertexColors: true });
@@ -180,8 +185,21 @@ export function buildStreet(map, season, east) {
   for (const [x, y] of [[-6.5, -1.6], [door + 2.5, -1.5]]) { const L = new THREE.PointLight(0xffcf90, 60, 13, 1.3); L.position.set(W(x), 3.1, Zof(y)); group.add(L); }
   POOLS.length = 0;
   for (const [x, y, r] of [[-10.5, -2.2, 6.5], [-3.6, -1.8, 6.5], [door + 2.5, -1.7, 6], [1, -9.2, 6.5], [east + 3, -9.2, 6]]) POOLS.push(new THREE.Vector3(x - 4, 7 - y, r));
+  /* RAIN: short streaks falling over the street and the green, never inside the pub's own walls */
+  let drops = null;
+  if (rain) {
+    const r = rnd(9), n = 520, a = new Float32Array(n * 6);
+    for (let i = 0; i < n; i++) {
+      let x = 0, y = 0;
+      do { x = X0 + r() * (X1 - X0); y = -17 + r() * 40; } while (x > -1.2 && x < east + 1.2 && y > -0.4 && y < 16);
+      const h = r() * 8, o = i * 6;
+      a[o] = W(x); a[o + 1] = h; a[o + 2] = Zof(y); a[o + 3] = W(x) + 0.05; a[o + 4] = h + 0.42; a[o + 5] = Zof(y);
+    }
+    drops = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(a, 3)), new THREE.LineBasicMaterial({ color: 0xc4d2ee, transparent: true, opacity: 0.6, depthWrite: false }));
+    drops.frustumCulled = false; group.add(drops);
+  }
   let flakes = null;
-  if (snow) {
+  if (weather === 'snow') {
     const r = rnd(5), n = 420, a = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { a[i * 3] = W(X0 + r() * (X1 - X0)); a[i * 3 + 1] = r() * 9; a[i * 3 + 2] = Zof(-17 + r() * 40); }
     flakes = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(a, 3)), new THREE.PointsMaterial({ color: 0xffffff, size: 0.13, transparent: true, opacity: 0.85, depthWrite: false }));
@@ -194,13 +212,16 @@ export function buildStreet(map, season, east) {
     { x: east - 2, y: -1.5, v: 1.25, look: 37 }, { x: -3, y: -9.9, v: -1.1, look: 53 },
   ];
   const wspan = X1 - X0;
+  let lastT = 0;
   function update(time) {
     for (const c of cars) { const x = X0 - 11 + (((time * c.v + c.at) % span) + span) % span; c.m.position.set(W(x), 0, Zof(c.lane)); c.m.rotation.y = c.v < 0 ? Math.PI : 0; }
     for (const w of walkers) w.at = X0 + (((w.x - X0 + time * w.v) % wspan) + wspan) % wspan;
+    if (drops) { const a = drops.geometry.attributes.position, d = Math.min(0.1, Math.max(0, time - lastT)) * 11; for (let i = 0; i < a.count; i += 2) { let y = a.getY(i) - d * (1 + (i % 6) * 0.04); if (y < 0) y += 8; a.setY(i, y); a.setY(i + 1, y + 0.42); } a.needsUpdate = true; }
+    lastT = time;
     if (flakes) { const a = flakes.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) - 0.02 - (i % 5) * 0.004; if (y < 0) y += 9; a.setY(i, y); } a.needsUpdate = true; }
   }
   update(0);
   /* a new season or a bigger pub builds the street again: what this one made is let go */
   const dispose = () => group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { for (const k of ['map', 'emissiveMap']) if (o.material[k] && o.material[k] !== glowTex) o.material[k].dispose(); o.material.dispose(); } });
-  return { group, update, walkers, season, dispose };
+  return { group, update, walkers, season, weather: weather || 'clear', dispose };
 }

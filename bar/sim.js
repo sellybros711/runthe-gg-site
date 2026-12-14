@@ -136,6 +136,16 @@ export function goalOfNight(cfg, night, seats, hands) {
 }
 /* THE FIRST NIGHTS run smaller and shorter (`config.js` `early`): what this night is times, all 1 once past them */
 export function earlyOf(cfg, night) { return (cfg.early || [])[night - 1] || { crowd: 1, len: 1, goal: 1 }; }
+/* THE WEATHER TONIGHT: 'clear', 'rain' or 'snow' (`config.js` `weather`). It comes from the night's number and the pub's
+   seed, so a night has the same weather every time it is opened, on any phone. The first night is always clear, and it
+   snows only in winter. Nothing in the sim reads it: the page dresses the night with it. */
+export function weatherOf(cfg, night, seed) {
+  const n = Math.max(1, night | 0), si = Math.floor((n - 1) / cfg.season.nights) % 4;
+  if (n === 1 || !cfg.weather) return 'clear';
+  let h = (Math.imul(n, 0x9e3779b1) + Math.imul(seed | 0, 0x85ebca6b) + 0x1b873593) | 0;
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+  return (h >>> 0) / 4294967296 < cfg.weather.wet[si] ? (si === 3 ? 'snow' : 'rain') : 'clear';
+}
 /* ---------------------------------------------------------------- the week */
 export const dayOf = (night) => (night - 1) % 7;
 export function dayName(cfg, night) { return cfg.week.days[dayOf(night)]; }

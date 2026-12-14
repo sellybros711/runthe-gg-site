@@ -20,8 +20,8 @@ import { createPov } from './pov.js?v=59';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=4';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=23';
-import { ingTarget, traySize } from './sim.js?v=54';
-import { buildStreet, seasonOf } from './street.js?v=16';
+import { ingTarget, traySize, weatherOf } from './sim.js?v=55';
+import { buildStreet, seasonOf } from './street.js?v=17';
 
 const TAU = Math.PI * 2;
 export const C = {
@@ -67,7 +67,13 @@ export function createRenderer(canvas, { cfg, upgrades }) {
      stay outside it, in the room's own metres. */
   const world = new THREE.Group(); world.scale.setScalar(K); scene.add(world);
   const WX = (x) => x - 4, WZ = (y) => 7 - y;   // a spot on the floor, outside the group
-  scene.add(new THREE.HemisphereLight(0x8a6a58, 0x20140f, 0.55));
+  /* the fill light is the weather's: warm on a clear night, cooler and lower when it rains so the lamps do the work, a
+     pale cold light when it snows */
+  const hemi = new THREE.HemisphereLight(0x8a6a58, 0x20140f, 0.55); scene.add(hemi);
+  /* [the fill's colour and strength, the big warm light's colour and share, the dark beyond the street] */
+  const SKY = { clear: [0x8a6a58, 0.55, 0xffc48a, 1, 0x120c0b], rain: [0x58607a, 0.5, 0xd8b49c, 0.7, 0x0b0d14], snow: [0x9aa6c8, 0.72, 0xe9d8cc, 0.9, 0x141924] }, skyTo = new THREE.Color(0x8a6a58), keyTo = new THREE.Color(0xffc48a), bgTo = new THREE.Color(0x120c0b);
+  let keyShare = 1;
+  let weather = 'clear';
   const key = new THREE.SpotLight(0xffc48a, 90, 30, 0.95, 0.65, 1.1);
   key.castShadow = true; key.shadow.mapSize.set(sharp > 1 ? 2048 : 1024, sharp > 1 ? 2048 : 1024); key.shadow.bias = -0.0004; key.shadow.radius = 4;
   scene.add(key, key.target);
@@ -409,6 +415,17 @@ export function createRenderer(canvas, { cfg, upgrades }) {
      figure is drawn part way from where it stood last tick to where it stands now (`ui.alpha`, how far the page is
      into the next tick), so it crosses the floor at an even pace on any screen. A jump (a new night, a seat swap) is
      not glided. `where` gives the page the same spot, so a bubble rides its guest. */
+  /* DRESSED FOR THE WEATHER (config `weather`): on a wet night most guests come in a jacket, a hoodie or a sweater, in
+     long sleeves and trousers, and when it snows some keep a beanie on. The bride, the teams and a date keep their own
+     clothes. Which guests is by their look, so one guest is dressed the same all night. */
+  const COATS = [4, 4, 2, 7, 13];
+  const dressFor = (p) => {
+    const Wc = cfg.weather; if (!Wc || weather === 'clear' || p.bride || p.kind === 'fans' || p.kind === 'bach') return null;
+    const r = ((p.look >>> 3) % 97) / 97, o = {};
+    if (r < Wc.coats[weather]) { if (p.kind !== 'date') o.outfit = COATS[(p.look >>> 5) % COATS.length]; o.bottom = (p.look >>> 9) & 1; o.sleeves = true; }
+    if (weather === 'snow' && ((p.look >>> 7) % 89) / 89 < Wc.hats) o.hair = 11;
+    return o;
+  };
   const gest = new Map(), tableToast = new Map();   // each guest's small gestures: when they sat, were served, got up to go
   const glides = new Map(), gOut = [0, 0];
   let gTick = -1, gAlpha = 1;
@@ -637,8 +654,11 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     sync(S.layout, time, ui && ui.settle);
     stockBottles(S); boughtGlasses(S);
     /* THE STREET OUTSIDE: built for this room's width and this season, and built again when either changes */
-    { const sn = seasonOf(cfg, S.no), sk = sn + '|' + roomMaxX;
-      if (sk !== streetKey && map) { streetKey = sk; if (street) { world.remove(street.group); street.dispose(); } street = buildStreet(map, sn, roomMaxX); world.add(street.group); lit = true; }
+    weather = weatherOf(cfg, S.no, S.seed);
+    { const sky = SKY[weather] || SKY.clear, k = Math.min(1, frameDt * 1.5); skyTo.setHex(sky[0]); hemi.color.lerp(skyTo, k); hemi.intensity += (sky[1] - hemi.intensity) * k;
+      keyTo.setHex(sky[2]); key.color.lerp(keyTo, k); const was = keyShare; keyShare += (sky[3] - keyShare) * k; key.intensity *= keyShare / was; bgTo.setHex(sky[4]); if (scene.background && scene.background.isColor) scene.background.lerp(bgTo, k); }
+    { const sn = seasonOf(cfg, S.no), sk = sn + '|' + roomMaxX + '|' + weather;
+      if (sk !== streetKey && map) { streetKey = sk; if (street) { world.remove(street.group); street.dispose(); } street = buildStreet(map, sn, roomMaxX, weather); world.add(street.group); lit = true; }
       if (street) street.update(time); }
     const P = S.player;
     ng = 0; nt = 0; nb = 0; nc = 0; people.begin();
@@ -731,7 +751,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
           if (nb) { G.chat = gz(nb.x, nb.y) / 1.1; const c = (time * 0.09 + key * 0.137) % 1; if (c < 0.1) G.laugh = Math.sin(c / 0.1 * Math.PI); }
         }
       } else if (!seated && time - g.outAt < 1.6) { G.bye = (time - g.outAt) / 1.6; G.gaze = gz(P.x, P.y); }
-      const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { glide: true, lift, drunk: STAGE_DRUNK[stage], wave: p.state === 'want' && !p.taken && Math.sin(time * 0.9 + p.id) > -0.3, sip: drinking && seat.kind === 'stool', shirt: shirtOf(p), outfit: outfitOf(p), hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined, ...G });
+      const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { glide: true, lift, drunk: STAGE_DRUNK[stage], wave: p.state === 'want' && !p.taken && Math.sin(time * 0.9 + p.id) > -0.3, sip: drinking && seat.kind === 'stool', shirt: shirtOf(p), outfit: outfitOf(p), hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined, ...G, ...dressFor(p) });
       /* the drink: on the bar in front of them, or in hand on its way up for a sip */
       if (drinking) { const fill = Math.max(0.2, Math.min(1, p.t / 12)); if (fr.sipping) putGlass(fr.hand.x, fr.hand.y + 0.02, fr.hand.z, p.lastDrink || 'lager', fill); else { const [dx, dy, dh] = pull(seat, drinkSpot(seat)); putGlass(W(dx), dh, Zof(dy), p.lastDrink || 'lager', fill); } }
     }
@@ -858,6 +878,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
     pov: () => povBlend,
     season: () => (street ? street.season : null),
+    weather: () => weather,
     /* the share of the screen the pour panel leaves free, [x0, y0, x1, y1] from 0 to 1 */
     povFrame: (f) => pov.frame(f),
     /* A PHONE THAT CANNOT KEEP UP: no reflections, no clear coat, and fewer pixels. For good, this visit. */

@@ -548,7 +548,8 @@ body.after #endNight{display:block}
 /* under the plaques, the pub's CHALKBOARDS: tonight's event, happy hour, and the cheers */
 #chips{position:fixed;left:10px;top:calc(var(--st) + 70px);z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:calc(100% - 90px);font-family:Figtree,system-ui,sans-serif}
 .chalk{background:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.07),transparent 60%),linear-gradient(180deg,#2e3d37,#1e2925);box-shadow:inset 0 0 0 3px #7c5232,inset 0 0 0 4px rgba(0,0,0,.45),0 4px 10px rgba(0,0,0,.45);border-radius:7px;color:#f6f1e4}
-#eventChip,#hhChip,#lineChip{padding:6px 10px;font:900 10.5px Figtree,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em}
+#eventChip,#hhChip,#lineChip,#wxChip{padding:6px 10px;font:900 10.5px Figtree,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em}
+#wxChip{color:#bcd2f2}
 #hhChip{color:#ffe08a}
 /* a guest you tapped, on your way or next in line: the tap was heard */
 .bub.queued{outline:2px dashed rgba(255,217,120,.9);outline-offset:2px}
@@ -891,7 +892,7 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
   .plq b{font-size:15px}
   #dial{font-size:24px}#goalBar{width:17px;height:25px}.star{width:18px;height:18px;font-size:11px}
   #menuBtn{width:38px;height:38px}
-  #chips{top:calc(var(--st) + 56px)}#eventChip,#hhChip,#lineChip{padding:5px 10px;font-size:11px}
+  #chips{top:calc(var(--st) + 56px)}#eventChip,#hhChip,#lineChip,#wxChip{padding:5px 10px;font-size:11px}
   #rail{left:auto;right:max(6px,env(safe-area-inset-right));top:calc(var(--st) + 50px);bottom:auto;max-height:calc(100% - var(--st) - 58px);flex-direction:column;flex-wrap:wrap-reverse;align-content:flex-start;gap:4px;
     overflow:visible;padding:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
   #railHead{display:none}
@@ -1092,7 +1093,7 @@ body.ready #loading{opacity:0;visibility:hidden;pointer-events:none}
 
 <div id="goal"><div id="goalText"></div></div>
 <div id="banner"></div>
-<div id="chips"><div class="crow"><div id="eventChip" class="chalk" style="display:none"></div><div id="hhChip" class="chalk" style="display:none">Happy hour</div><div id="lineChip" class="chalk" style="display:none"></div></div><button id="asks" class="chalk" style="display:none" aria-label="Tonight's cheers"></button></div>
+<div id="chips"><div class="crow"><div id="eventChip" class="chalk" style="display:none"></div><div id="hhChip" class="chalk" style="display:none">Happy hour</div><div id="wxChip" class="chalk" style="display:none"></div><div id="lineChip" class="chalk" style="display:none"></div></div><button id="asks" class="chalk" style="display:none" aria-label="Tonight's cheers"></button></div>
 <button id="endNight" class="btn">Open tomorrow</button>
 <button id="decoBtn" class="btn ghost glass">Shop<b id="shopN"></b></button>
 <div id="tray"><div id="rack" aria-label="Clean glasses"></div><div id="trayRow"><div id="trayItems"></div><button id="dumpBtn">Pour<br>out</button></div></div>
@@ -1277,6 +1278,6 @@ body.ready #loading{opacity:0;visibility:hidden;pointer-events:none}
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=111"></script>
+<script type="module" src="main.js?v=112"></script>
 </body>
 </html>

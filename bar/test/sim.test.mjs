@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { newBar, startNight, step, endNight, makeCtx, command, replay, resume, midSum, goalOf, stageOf, cashNow, drinksOnTap, featsFor, statsAfter, recipeOf, recipeScore, wellOf, traySize, rackSize, glassSpace, lean } from '../sim.js';
+import { weatherOf, newBar, startNight, step, endNight, makeCtx, command, replay, resume, midSum, goalOf, stageOf, cashNow, drinksOnTap, featsFor, statsAfter, recipeOf, recipeScore, wellOf, traySize, rackSize, glassSpace, lean } from '../sim.js';
 import { buildMap, canPlace, seatsOf } from '../map.js';
 import { makeBot } from '../bot.js';
 import { runNights } from '../headless.mjs';
@@ -1452,4 +1452,24 @@ test('a tap on the way to a guest is done next, not lost; a tap of your own clea
   /* the auto-player sends `use`, so its nights are what they were: the replay still agrees */
   const { results } = runNights({ nights: 3, seed: 31, check: true });
   assert.equal(results.length, 3);
+});
+
+test('the weather: the same for a night every time, clear on night 1, snow only in winter, as often as config says, and no rule reads it', () => {
+  const Wc = CONFIG.weather, per = CONFIG.season.nights;
+  for (const seed of [1, 77, 123456]) {
+    assert.equal(weatherOf(CONFIG, 1, seed), 'clear', 'the first night is not clear');
+    for (let n = 1; n <= per * 4; n++) {
+      const w = weatherOf(CONFIG, n, seed), winter = Math.floor((n - 1) / per) % 4 === 3;
+      assert.equal(w, weatherOf(CONFIG, n, seed), 'the weather changed between two looks');
+      assert.ok(['clear', 'rain', 'snow'].includes(w));
+      assert.ok(winter ? w !== 'rain' : w !== 'snow', w + ' on night ' + n);
+    }
+  }
+  /* each season is wet about as often as config says */
+  const wet = [0, 0, 0, 0], all = [0, 0, 0, 0];
+  for (let s = 1; s <= 1500; s++) for (let n = 2; n <= per * 4; n++) { const si = Math.floor((n - 1) / per) % 4; all[si]++; if (weatherOf(CONFIG, n, s * 7919) !== 'clear') wet[si]++; }
+  for (let i = 0; i < 4; i++) assert.ok(Math.abs(wet[i] / all[i] - Wc.wet[i]) < 0.03, 'season ' + i + ' is wet ' + (wet[i] / all[i]).toFixed(3) + ' of nights, config says ' + Wc.wet[i]);
+  /* it is dressing only: the sim never calls it, so who comes and what they spend cannot depend on it */
+  const src = fs.readFileSync(new URL('../sim.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.equal((src.match(/weatherOf\(/g) || []).length, 1, 'something in the sim reads the weather');
 });

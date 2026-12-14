@@ -13,7 +13,7 @@ const KEY = 'rtbar.mute';
 export function createSound() {
   let ac = null, master = null, noise = null, muted = false;
   try { muted = localStorage.getItem(KEY) === '1'; } catch (e) {}
-  let pourG = null, crowdG = null, music = null;
+  let pourG = null, crowdG = null, rainG = null, music = null;
 
   function start() {
     if (ac) return;
@@ -32,6 +32,10 @@ export function createSound() {
     const cs = loopNoise(), cf = ac.createBiquadFilter(); cf.type = 'lowpass'; cf.frequency.value = 520;
     const cm = ac.createBiquadFilter(); cm.type = 'peaking'; cm.frequency.value = 300; cm.gain.value = 8;
     crowdG = ac.createGain(); crowdG.gain.value = 0; cs.connect(cf).connect(cm).connect(crowdG).connect(master);
+    /* rain on the roof and the street: a soft wash with the top taken off, heard from inside */
+    const rs = loopNoise(), rh = ac.createBiquadFilter(); rh.type = 'highpass'; rh.frequency.value = 500;
+    const rl = ac.createBiquadFilter(); rl.type = 'lowpass'; rl.frequency.value = 3200;
+    rainG = ac.createGain(); rainG.gain.value = 0; rs.connect(rh).connect(rl).connect(rainG).connect(master);
   }
   function loopNoise() { const n = ac.createBufferSource(); n.buffer = noise; n.loop = true; n.start(); return n; }
   addEventListener('pointerdown', start, { once: false, passive: true });
@@ -84,13 +88,15 @@ export function createSound() {
 
   return {
     ...fx,
-    /* each frame: holding a pour, how full the room is (0 to 1), whether the jukebox plays */
-    frame(pouring, crowd, jukebox) {
+    /* each frame: holding a pour, how full the room is (0 to 1), whether the jukebox plays, the weather ('rain' is heard,
+       'snow' hushes the room a little) */
+    frame(pouring, crowd, jukebox, weather) {
       if (!ac) return;
       if (ac.state === 'suspended' && !muted) ac.resume().catch(() => {});
       const t = ac.currentTime;
       pourG.gain.setTargetAtTime(pouring && !muted ? 0.16 : 0, t, 0.04);
-      crowdG.gain.setTargetAtTime(muted ? 0 : 0.012 + crowd * 0.07, t, 0.6);
+      crowdG.gain.setTargetAtTime(muted ? 0 : (0.012 + crowd * 0.07) * (weather === 'snow' ? 0.8 : 1), t, 0.6);
+      if (rainG) rainG.gain.setTargetAtTime(!muted && weather === 'rain' ? 0.035 : 0, t, 1.2);
       if (jukebox && !music) { const out = ac.createGain(); out.gain.value = 0.9; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; out.connect(lp).connect(master); music = { next: ac.currentTime + 0.1, bar: 0, out }; }
       if (!jukebox && music) { music.out.gain.setTargetAtTime(0, t, 0.3); music = null; }
     },

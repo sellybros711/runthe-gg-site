@@ -12,15 +12,15 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=47';
+import { CONFIG, GAME } from './config.js?v=48';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=23';
-import { createSnap } from './snap.js?v=60';
-import { nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen } from './sim.js?v=54';
+import { createSnap } from './snap.js?v=61';
+import { weatherOf, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen } from './sim.js?v=55';
 import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
-import { makeBot } from './bot.js?v=52';
-import { createStore } from './store.js?v=47';
-import { createRenderer, wearOpts } from './render.js?v=86';
-import { createSound } from './sound.js?v=4';
+import { makeBot } from './bot.js?v=53';
+import { createStore } from './store.js?v=48';
+import { createRenderer, wearOpts } from './render.js?v=87';
+import { createSound } from './sound.js?v=5';
 import { buzz, coins, slide, sparkle, countTo, reveal, veil } from './juice.js?v=1';
 
 const $ = (id) => document.getElementById(id);
@@ -335,6 +335,9 @@ function floatAt(x, y, h, text, cls) {
   over.appendChild(el); setTimeout(() => el.remove(), 2500);
 }
 
+const WX_SAY = { rain: 'Rain tonight', snow: 'Snow tonight' };
+/* on a wet night some of the goodnights are about it */
+const BYE_WX = { rain: ['Stay dry, boss.', 'Good night to be inside.', 'Still coming down out there.'], snow: ['Mind the ice, boss.', 'Warmest room in town.', 'Wish me luck out there.'] };
 const BYE = ['Night, boss.', 'See you tomorrow.', 'Good pour tonight.', 'Same time tomorrow?', 'Best seat in town.', 'Thanks for the drink.', 'Tell Earl I said hi.'], BYE_MAX = 4, byeState = new Map();
 let byeNo = 0, byeN = 0;
 const fxLater = [];
@@ -368,7 +371,7 @@ function drawOverlays() {
     if (byeNo !== S.no) { byeNo = S.no; byeN = 0; byeState.clear(); }
     { const was = byeState.get(p.id);
       if (was !== p.state) { byeState.set(p.id, p.state);
-        if (p.state === 'out' && was && was !== 'in' && p.lastDrink && !pov && byeN < BYE_MAX && (p.id + S.no) % 3 === 0 && stage !== 'done' && stage !== 'sloppy' && !S.fx.some(f => f.id === p.id && f.k === 'say' && S.tick - f.tick < 40)) { byeN++; floatAt(p.x + 0.3, p.y, 2.6, BYE[(p.id * 5 + S.no) % BYE.length], 'say'); } } }
+        if (p.state === 'out' && was && was !== 'in' && p.lastDrink && !pov && byeN < BYE_MAX && (p.id + S.no) % 3 === 0 && stage !== 'done' && stage !== 'sloppy' && !S.fx.some(f => f.id === p.id && f.k === 'say' && S.tick - f.tick < 40)) { byeN++; const wxl = BYE_WX[weatherOf(CONFIG, S.no, S.seed)], line = wxl && byeN % 2 ? wxl[(p.id + S.no) % wxl.length] : BYE[(p.id * 5 + S.no) % BYE.length]; floatAt(p.x + 0.3, p.y, 2.6, line, 'say'); } } }
     const seat = p.seat >= 0 ? ctx.seats[p.seat] : null;
     /* AT A TABLE the order and the drinks owed are the table's: one chip for all of it (below), none a guest */
     const tbl = seat && seat.table && p.state === 'want' ? seat.table : 0;
@@ -579,6 +582,8 @@ function drawHud() {
   const nl = 'Night ' + S.no + ' · ' + dayName(CONFIG, S.no).slice(0, 3) + (hh ? '<u> · Happy hour</u>' : '');
   if ($('nightLabel').dataset.k !== nl) { $('nightLabel').dataset.k = nl; $('nightLabel').innerHTML = nl; }
   $('hhChip').style.display = hh && S.phase !== 'after' && S.phase !== 'closed' ? '' : 'none';
+  /* the weather tonight, on its own chalkboard: said only when there is some */
+  { const wx = weatherOf(CONFIG, S.no, S.seed), wc = $('wxChip'), on = wx !== 'clear' && S.phase !== 'after' && S.phase !== 'closed'; wc.style.display = on ? '' : 'none'; if (on && wc.dataset.k !== wx) { wc.dataset.k = wx; wc.textContent = WX_SAY[wx]; } }
   const evc = $('eventChip'); const evOn = !!S.event && S.phase !== 'after' && S.phase !== 'closed';
   evc.style.display = evOn ? '' : 'none'; if (evOn) evc.textContent = CONFIG.events[S.event].name;
   $('nightLabel').classList.toggle('hh', hh);
@@ -1951,7 +1956,7 @@ function frame(now) {
   /* the room is on screen: lift the loading screen (index.html #loading). Two frames, so the first slow one has landed. */
   if (drawn < 2 && ++drawn === 2) { document.body.classList.add('ready'); const ld = $('loading'); if (ld) setTimeout(() => ld.remove(), 700); }
   const open_ = S.phase === 'service' || S.phase === 'last' || S.phase === 'closing';
-  sound.frame(S.player.pouring, open_ ? Math.min(1, S.patrons.length / Math.max(6, ctx.seats.length)) : 0, open_ && !!S.built.jukebox);
+  sound.frame(S.player.pouring, open_ ? Math.min(1, S.patrons.length / Math.max(6, ctx.seats.length)) : 0, open_ && !!S.built.jukebox, homeOn || S.phase === 'done' ? 'clear' : weatherOf(CONFIG, S.no, S.seed));
   drawOverlays(); drawHud(); drawAsks(); drawStory(); drawSay(); deco.slots();
   frames++;
   if (now - fpsT > 1000) {
