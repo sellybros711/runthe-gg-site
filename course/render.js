@@ -160,6 +160,33 @@ export function createRenderer(canvas, map, cfg) {
   scene.add(sun, sun.target, amb);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92;
+  /* THE PIXEL PICTURE (the owner, 2026-12-14: "Can we update to the new pixel graphics"). The whole course is drawn small,
+     into a target of art pixels (resize), then put on the screen enlarged with hard edges. On the way up each
+     pixel is given an inked edge where something nearer stands in front of something further (from the depth the first pass
+     kept), and its light is banded into steps that keep the surface's own colour. So every building at every level, on
+     both lands, is in the look at once: nothing is redrawn by hand. The first pass keeps light it has not yet tone mapped,
+     so it needs a half float target; a phone that cannot draw to one keeps the smooth picture. `?look=classic` asks for
+     the smooth picture too. */
+  const PIXEL = !(typeof location !== 'undefined' && /[?&]look=classic\b/.test(location.search)) && (renderer.capabilities.isWebGL2 !== false) && (renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'));
+  let pxTarget = null, pxUnit = 0;
+  const postScene = new THREE.Scene(), postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const postMat = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, d: { value: null }, px: { value: new THREE.Vector2(1, 1) }, res: { value: new THREE.Vector2(1, 1) } }, depthFunc: THREE.AlwaysDepth, depthWrite: true,   // it hands the picture's depth on, so the words drawn after it are still hidden by what stands in front of them
+    vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: `uniform sampler2D t, d; uniform vec2 px, res; varying vec2 u;
+      float bayer(vec2 p){ int x = int(mod(p.x, 4.)), y = int(mod(p.y, 4.)), i = x + y * 4;
+        float m = i==0?0.:i==1?8.:i==2?2.:i==3?10.:i==4?12.:i==5?4.:i==6?14.:i==7?6.:i==8?3.:i==9?11.:i==10?1.:i==11?9.:i==12?15.:i==13?7.:i==14?13.:5.; return m / 16. - .47; }
+      void main(){ float z = texture2D(d, u).r, e = 0.;
+        for (int i = 0; i < 4; i++) { vec2 o = i == 0 ? vec2(px.x, 0.) : i == 1 ? vec2(-px.x, 0.) : i == 2 ? vec2(0., px.y) : vec2(0., -px.y); e = max(e, texture2D(d, u + o).r - z); }
+        gl_FragColor = vec4(texture2D(t, u).rgb, 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        vec3 c = gl_FragColor.rgb; float l = max(dot(c, vec3(.3, .59, .11)), .001), q = floor((l + bayer(u * res) / 64.) * 13. + .5) / 13.; c *= q / l;
+        float g2 = dot(c, vec3(.3, .59, .11)); c = mix(vec3(g2), c, 1.14);
+        if (e > 0.00017) c *= vec3(.42, .44, .52);
+        gl_FragColor = vec4(c, 1.); gl_FragDepth = z; }` });
+  postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
+  if (!PIXEL) cam.layers.enableAll();
+  let pxCalls = 0, pxTris = 0;   // the frame's draw calls and triangles, all three passes added up (each pass is counted the way one pass always was)   // two passes a frame: the draw calls and triangles the page reports are both passes together
   /* keys by hour: [hour, sun colour, sun strength, sky colour, ground bounce, fill strength] */
   const SKY = [
     [5.5, 0xff9a5a, 0.6, 0x8fa4d8, 0x4a5a48, 0.75], [7, 0xffc078, 2.2, 0xbfd6f2, 0x5f8a4c, 0.95], [9.5, 0xfff0d2, 3.3, 0xc4dcf8, 0x5f8f48, 0.8],
@@ -404,7 +431,7 @@ export function createRenderer(canvas, map, cfg) {
     a.skirt = a.fem && a.skirtR < 0.4; if (a.hair === 'bald' || a.hair === 'balding') a.band = false;
     if (f) for (const k of ['band', 'glove', 'towel', 'watch', 'skirt', 'freckles']) if (f[k] != null) a[k] = f[k];
     if (a.skirt) a.shorts = true;
-    if (over) a = Object.assign({}, a, over.v);
+    if (over) a = Object.assign({}, a, over.v, { bare: true });   // the staff, and anyone dressed by the game, carry no club
     shades(a);
     LOOKS.set(key, a);
     return a;
@@ -424,6 +451,7 @@ export function createRenderer(canvas, map, cfg) {
     gearKey = key;
     gearNow = { skin: pick('skin', SKINS[1]), h: 1, w: 1, hair: 'short', hairC: HAIRS[2], beard: 'none', specs: w && w.glasses === 'shades' ? 'shades' : w && w.glasses === 'aviators' ? 'glasses' : 'none',
       hat: hat === 'nohat' ? 'none' : hat, hatC: pick('hatColor', cHeroCap), shirt: pick('shirt', cHero), top: vest ? 'vest' : 'plain', topC: vest || cTrim, pants: pick('pants', PANTS[0]), brow: 0, mouth: 'grin', blush: false, fem: false, eyeC: EYES[0], shorts: false, shoe: BOOTS[boots], glove: true, stud: false, belly: 0.86, seed: 250, nose: 0, freckles: false, lidA: 0.22, watch: true, towel: false, band: false, skirt: false };
+    gearNow.bare = true;
     shades(gearNow);
     return gearNow;
   }
@@ -465,7 +493,53 @@ export function createRenderer(canvas, map, cfg) {
     if (k === 1) { const wt = A.watch ? 1 : NIL; partAt(F.watch, i, x, by, z, yaw, px, py, pz, rx, rz, 0, off - 0.17, 0, wt, wt, wt, cShade); }
   }
   /* anim: 0 standing, 1 walking, 2 a full swing (t 0..1), 3 riding, 4 a putt (t 0..1). yaw is the heading (0 faces south, the camera). A is who they are (lookA). */
+  /* THE PEOPLE ARE RUN THE TOUR'S GOLFER (the owner, 2026-12-14), drawn from picture sheets baked by tools/bake-people.mjs.
+     A sheet is one head of hair under one kind of hat: 25 frames across, 8 facings down. Its pixels of skin, hair, shirt,
+     trousers, hat, shoe and beard are not colours but codes (slot and shade), and each person has a row of the palette that
+     turns the codes into their own colours. So your wardrobe still dresses you, and no two guests need look alike.
+     Every sheet in use is one instanced mesh: a flat picture set down on whole art pixels, facing the eye. A sheet is
+     fetched the first time someone needs it; until it lands that person is drawn the old way, so nobody is ever missing.
+     Only in the pixel picture: the smooth one keeps its modelled figures. */
+  const PEOPLE_V = 1, PPL = { sheets: new Map(), rows: new Map(), n: 0, go: false };   // go: the game is being played, so the sheets may be fetched (never in the way of the start: check-browser holds what it takes to start playing under 2 MB)
+  const pplPal = new THREE.DataTexture(new Uint8Array(35 * 256 * 4), 35, 256, THREE.RGBAFormat); pplPal.minFilter = pplPal.magFilter = THREE.NearestFilter;
+  const pplLight = new THREE.Vector3(1, 1, 1), pplRes = new THREE.Vector2(1, 1), pplC = new THREE.Color(), pplQuad = new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0);
+  const HAIR_SHEET = { short: 'short', long: 'long', pony: 'ponytail', bun: 'topknot', afro: 'afro', bald: 'buzz', balding: 'buzz', flat: 'buzz' }, HEAD_SHEET = { none: 'none', cap: 'cap', visor: 'visor', bucket: 'cap', flatcap: 'cap', cowboy: 'cap' };
+  function pplSheet(id) { let sh = PPL.sheets.get(id); if (sh) return sh;
+    sh = { id, mesh: null, n: 0, pos: null, fr: null, sit: null }; PPL.sheets.set(id, sh);
+    const im = new Image(); im.onload = () => { const tex = new THREE.Texture(im); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.colorSpace = THREE.NoColorSpace; tex.needsUpdate = true;
+      const geo = new THREE.InstancedBufferGeometry(); geo.index = pplQuad.index; geo.setAttribute('position', pplQuad.attributes.position);
+      sh.pos = new THREE.InstancedBufferAttribute(new Float32Array(96 * 3), 3); sh.fr = new THREE.InstancedBufferAttribute(new Float32Array(96 * 3), 3); sh.sit = new THREE.InstancedBufferAttribute(new Float32Array(96), 1);
+      for (const a of [sh.pos, sh.fr, sh.sit]) a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('iPos', sh.pos); geo.setAttribute('iFr', sh.fr); geo.setAttribute('iSit', sh.sit); geo.instanceCount = 0;
+      const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, pal: { value: pplPal }, light: { value: pplLight }, res: { value: pplRes } },
+        vertexShader: `attribute vec3 iPos, iFr; attribute float iSit; uniform vec2 res; varying vec2 vUv; varying float vRow;
+          void main(){ vec4 c = projectionMatrix * viewMatrix * vec4(iPos, 1.); vec2 at = floor((c.xy * .5 + .5) * res + .5); float hf = iSit > .5 ? 40. / 72. : 1.;
+            vec2 off = vec2(position.x * 56. - 28., iSit > .5 ? position.y * 72. * hf : position.y * 72. - 14.);
+            gl_Position = vec4((at + off) / res * 2. - 1., c.z - 0.0008, 1.);
+            vUv = vec2((iFr.x + position.x) / 25., 1. - (iFr.y + 1. - (iSit > .5 ? (1. - hf) + position.y * hf : position.y)) / 8.); vRow = iFr.z; }`,
+        fragmentShader: `uniform sampler2D map, pal; uniform vec3 light; varying vec2 vUv; varying float vRow;
+          void main(){ vec4 t = texture2D(map, vUv); if (t.a < .5) discard; vec3 c = t.rgb, b = floor(t.rgb * 255. + .5);
+            if (b.b == 250. && mod(b.r, 20.) == 10. && mod(b.g, 40.) == 20.) c = texture2D(pal, vec2(((b.r - 10.) / 20. * 5. + (b.g - 20.) / 40. + .5) / 35., (vRow + .5) / 256.)).rgb;
+            gl_FragColor = vec4(pow(c, vec3(2.2)) * light, 1.); }` });
+      sh.mesh = new THREE.Mesh(geo, mat); sh.mesh.frustumCulled = false; sh.mesh.userData.flat = true; scene.add(sh.mesh); };   // flat: it casts no shadow of its own (a soft one is laid under each person)
+    im.src = 'art/people/' + id + '.png?v=' + PEOPLE_V; return sh; }
+  /* a person's row of the palette: five shades of each of their colours, dark to light, as the golfer's own renderer steps them */
+  function pplRow(A) { let r = PPL.rows.get(A); if (r !== undefined) return r; if (PPL.n >= 256) { PPL.rows.clear(); PPL.n = 0; }
+    r = PPL.n++; PPL.rows.set(A, r); const d = pplPal.image.data, cols = [A.skin, A.hairC, A.top === 'vest' ? A.topC : A.shirt, A.pants, A.hatC, A.shoe, A.beard && A.beard !== 'none' ? A.hairC : A.skin];
+    for (let sl = 0; sl < 7; sl++) { cols[sl].getRGB(pplC, THREE.SRGBColorSpace); for (let st = 0; st < 5; st++) { const k = st === 0 ? 0.58 : st === 1 ? 0.8 : 1, w = st === 3 ? 0.22 : st === 4 ? 0.44 : 0, o = (r * 35 + sl * 5 + st) * 4;
+        d[o] = Math.round((pplC.r * k + (1 - pplC.r * k) * w) * 255); d[o + 1] = Math.round((pplC.g * k + (1 - pplC.g * k) * w) * 255); d[o + 2] = Math.round((pplC.b * k + (1 - pplC.b * k) * w) * 255); d[o + 3] = 255; } }
+    pplPal.needsUpdate = true; return r; }
+  /* set a person down as a picture. False if their sheet has not landed yet (figure then draws them the old way). */
+  function pplPut(x, y, lift, yaw, anim, t, time, A, seed) {
+    if (!PPL.go) return false;
+    const sh = pplSheet((HAIR_SHEET[A.hair] || 'short') + '_' + (HEAD_SHEET[A.hat] || 'none')); if (!sh.mesh || sh.n >= 96) return false;
+    /* the way they face on the screen, as one of eight: a swing and a putt are drawn side on to the line, which is a quarter turn from the way the figure faces its ball */
+    let hx = Math.sin(yaw), hy = -Math.cos(yaw); if (anim === 2 || anim === 4) { const q = hx; hx = -hy; hy = q; }
+    const row = ((Math.round(Math.atan2(hx * RTX + hy * RTY, hx * UPX + hy * UPY) / (Math.PI / 4)) % 8) + 8) % 8, bare = A.bare && anim !== 2 && anim !== 4;
+    const col = anim === 1 ? (bare ? 16 : 0) + ((Math.floor(time * 11 + seed * 1.7) % 8) + 8) % 8 : anim === 2 ? (t < 0.3 ? 9 : t < 0.62 ? 10 : t < 0.8 ? 11 : 12) : anim === 4 ? (t <= 0 ? 13 : t < 0.4 ? 14 : t < 0.7 ? 15 : 13) : bare ? 24 : 8;
+    const i = sh.n++, sit = anim === 3; sh.pos.setXYZ(i, x, lift + (sit ? 0.5 : 0) + (level ? 0 : hAt(x, y)), -y); sh.fr.setXYZ(i, col, row, pplRow(A)); sh.sit.setX(i, sit ? 1 : 0);
+    if (!sit) shadow(x, y, 0.5); return true; }
   function figure(x, y, lift, yaw, anim, t, time, A, seed) {
+    if (pxTarget && !level && pplPut(x, y, lift, yaw, anim, t, time, A, seed)) return;   // not a portrait: those are drawn by their own small renderer, from the model
     if (F.n >= F.cap) return;
     const i = F.n++, z = -y, ph = time * 11 + seed * 1.7;
     fh = A.h; fw = A.w;
@@ -757,6 +831,7 @@ export function createRenderer(canvas, map, cfg) {
     geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 4).fill(1), 4));
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, vertexColors: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 }));   // in front of the painted paths (the turf is pulled forward too: a walk once ran over the Pro Shop's label)
+    mesh.layers.set(1);   // words and prices are drawn sharp, over the pixel picture (draw's second pass)
     mesh.userData.fades = fades;
     return mesh;
   }
@@ -808,6 +883,7 @@ export function createRenderer(canvas, map, cfg) {
     geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 4).fill(1), 4));
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, vertexColors: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7 }));   // a pad is on top of a path that crosses it, never under it
+    mesh.layers.set(1);   // words and prices are drawn sharp, over the pixel picture (draw's second pass)
     mesh.userData.index = index; mesh.frustumCulled = false; mesh.renderOrder = 2;
     /* THE FILL (the owner, 2026-12-09: "pads that fill as you can afford them"): a second quad on each pad, inside its
        rim, that grows from the near corner as your cash nears the price (draw), its area the share you have. Gold on the way, green when you can buy. */
@@ -2026,6 +2102,7 @@ export function createRenderer(canvas, map, cfg) {
 
   function draw(S, ctx, alpha, time, goal, opts) {
     const p = S.player, sh = cfg.shift;
+    if (S.tick >= 3) PPL.go = true;
     if (artStart && S.tick >= 3) artStart();          // the game is running: now fetch the art
     waterTime.value = time;
     /* NEW THINGS ARE BUILT (the owner, 2026-12-09: "a real swap when something levels up"): sparkles where it will
@@ -2082,7 +2159,7 @@ export function createRenderer(canvas, map, cfg) {
       p.m.material.opacity = Math.min(1, t * 9) * (1 - t * t);
     }
     if (pendingDetail && S.tick >= 2) { const f = pendingDetail; pendingDetail = null; landReady = true; if (flatGround.parent) { scene.remove(flatGround); scene.add(land.ground); } f(); flagged = 0; }
-    nRing = nFill = nShadow = nBody = nBall = nGCart = 0; W.n = 0; W.clubs = 0;
+    nRing = nFill = nShadow = nBody = nBall = nGCart = 0; W.n = 0; W.clubs = 0; for (const sh of PPL.sheets.values()) sh.n = 0;
     frameDt = Math.min(0.1, Math.max(0, time - lastTime)); lastTime = time;
     for (let i = 0; i < chars.length; i++) if (chars[i]) chars[i].root.visible = false;
     /* the player and the two machines */
@@ -2342,9 +2419,18 @@ export function createRenderer(canvas, map, cfg) {
     target.y += (hAt(target.x, -target.z) - target.y) * (snap ? 1 : 0.1);
     const asp = viewW / viewH, halfH = asp < 1 ? zoom * 0.88 / asp : zoom * 1.05;
     cam.left = -halfH * asp; cam.right = halfH * asp; cam.top = halfH; cam.bottom = -halfH; cam.position.copy(target).addScaledVector(camOff, CAM_D); cam.lookAt(target); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    /* the camera moves a whole art pixel at a time, so the ground does not swim as it follows the player */
+    if (pxTarget) { pxUnit = 2 * halfH / pxTarget.height; const me = cam.matrixWorld.elements, P = cam.position, a = P.x * me[0] + P.y * me[1] + P.z * me[2], b = P.x * me[4] + P.y * me[5] + P.z * me[6], da = Math.round(a / pxUnit) * pxUnit - a, db = Math.round(b / pxUnit) * pxUnit - b;
+      P.x += me[0] * da + me[4] * db; P.y += me[1] * da + me[5] * db; P.z += me[2] * da + me[6] * db; cam.updateMatrixWorld(); }
     daylight(S); shadowFlags();
+    /* the people are pictures, so the day's light is laid on them by hand: about what a pale surface facing the sun would take */
+    if (pxTarget) { pplRes.set(pxTarget.width, pxTarget.height); pplLight.set((sun.color.r * sun.intensity * 0.62 + amb.color.r * amb.intensity) / Math.PI, (sun.color.g * sun.intensity * 0.62 + amb.color.g * amb.intensity) / Math.PI, (sun.color.b * sun.intensity * 0.62 + amb.color.b * amb.intensity) / Math.PI);
+      for (const sh of PPL.sheets.values()) if (sh.mesh) { sh.mesh.geometry.instanceCount = sh.n; sh.mesh.visible = sh.n > 0; sh.pos.needsUpdate = sh.fr.needsUpdate = sh.sit.needsUpdate = true; } }
     routeLines.visible = !!(opts && opts.route);
-    renderer.render(scene, cam);
+    if (pxTarget) { const RI = renderer.info.render; cam.layers.set(0); renderer.setRenderTarget(pxTarget); renderer.render(scene, cam); pxCalls = RI.calls; pxTris = RI.triangles; renderer.setRenderTarget(null); renderer.render(postScene, postCam); pxCalls += RI.calls; pxTris += RI.triangles;
+      /* the words and prices (layer 1), sharp, on top: no shadows to redraw, and nothing cleared */
+      cam.layers.set(1); renderer.autoClear = false; renderer.shadowMap.autoUpdate = false; renderer.render(scene, cam); pxCalls += RI.calls; pxTris += RI.triangles; renderer.shadowMap.autoUpdate = true; renderer.autoClear = true; cam.layers.set(0); }
+    else renderer.render(scene, cam);
   }
   const clampv = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -2352,7 +2438,11 @@ export function createRenderer(canvas, map, cfg) {
   let stationsOf = () => [], looksOf = () => ({}), netOf = () => null, crewOf = (S, ctx, out) => out;
   const CW = {}, CREW = {};   // where each hire's work is (the sim's), and where their figure is now (the picture's)
   let L0 = null;              // the looks at the last rebuild
-  function resize(w, h, ratio) { viewW = w; viewH = h; dpr = ratio; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); }
+  function resize(w, h, ratio) { viewW = w; viewH = h; dpr = ratio; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
+    if (PIXEL) { const PXS = w > 900 ? 2 : 1, tw = Math.max(8, Math.round(w / PXS)), th = Math.max(8, Math.round(h / PXS));   // an art pixel is one screen point on a phone (two or three of its own dots) and two on a desk: the size at which a person, drawn 43 pixels tall as Run The Tour draws them, stands a little larger than life beside a door
+      if (!pxTarget || pxTarget.width !== tw || pxTarget.height !== th) { if (pxTarget) { pxTarget.depthTexture.dispose(); pxTarget.dispose(); }
+        pxTarget = new THREE.WebGLRenderTarget(tw, th, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(tw, th) });
+        postMat.uniforms.t.value = pxTarget.texture; postMat.uniforms.d.value = pxTarget.depthTexture; postMat.uniforms.px.value.set(1 / tw, 1 / th); postMat.uniforms.res.value.set(tw, th); } } }
   const ray = new THREE.Vector3(), dir = new THREE.Vector3();
   function pick(sx, sy, out) {
     ray.set(sx / viewW * 2 - 1, -(sy / viewH) * 2 + 1, -1).unproject(cam);   // orthographic: the ray starts at the pixel, and every ray runs the same way
@@ -2388,6 +2478,6 @@ export function createRenderer(canvas, map, cfg) {
     /* a profile picture of somebody, by their number: a data URL, or '' where it cannot be drawn */
     portrait(seed, uniform, size, full, feel) { return portrait(seed | 0, !!uniform, size, !!full, feel | 0); },
     turn: Math.round(YAW / (Math.PI / 8)),   // the stick's sixteen headings, turned to the screen (main.js)
-    info() { const t = m => { let n = 0; if (m) m.traverse(o => { if (o.geometry) n += o.geometry.attributes.position.count / 3; }); return Math.round(n); }; return { gcarts: gcarts.count, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
+    info() { const t = m => { let n = 0; if (m) m.traverse(o => { if (o.geometry) n += o.geometry.attributes.position.count / 3; }); return Math.round(n); }; return { pixel: !!pxTarget, gcarts: gcarts.count, calls: pxTarget ? pxCalls : renderer.info.render.calls, triangles: pxTarget ? pxTris : renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
     lost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fn(); }); } };
 }
