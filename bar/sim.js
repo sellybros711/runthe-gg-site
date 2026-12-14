@@ -379,7 +379,7 @@ export function startNight(barIn, cfg, mapIgnored) {
     built: { ...bar.built }, bank: bar.cash, rep: bar.rep, goal: goalOfNight(cfg, bar.night, ctx.seats.length, handsOf(cfg, bar.hires)), spent: 0, bought: [],
     layout: JSON.parse(JSON.stringify(bar.layout)), feats: bar.feats.slice(), stats0: { ...bar.stats }, newFeats: null,
     hires: { ...bar.hires }, crew: JSON.parse(JSON.stringify(bar.crew)), applicants: bar.adOut ? { ...JSON.parse(JSON.stringify(bar.adOut)), agent: true } : bar.applicants ? JSON.parse(JSON.stringify(bar.applicants)) : null, adOut: null, ads: 0, glassBuy: { ...bar.glassBuy }, promo: { ...bar.promo }, prices: { ...bar.prices }, pushover: bar.pushover, rushAt: 0, wages: 0, claimed: [], staff: [], kitchen: [], food: 0, chapter: bar.chap.n, chap: { ...bar.chap },
-    player: { x: 1.4, y: 8.4, face: 1, path: [], steer: null, task: null, at: null, tray: [], fill: 0, pouring: false, walking: false, stage: 0, lvl0: 0, parts: [], dirty: [], glass: null },
+    player: { x: 1.4, y: 8.4, face: 1, path: [], steer: null, task: null, queue: [], at: null, tray: [], fill: 0, pouring: false, walking: false, stage: 0, lvl0: 0, parts: [], dirty: [], glass: null },
     patrons: [], nextId: 1, seats: ctx.seats.map(() => 0), mess: ctx.seats.map(() => 0), glassAt: ctx.seats.map(() => []), bussed: 0, arrivals: [], line: [], cash: ctx.seats.map(() => 0), cashN: 0, rides: ctx.map.rideSpot.map(() => 0),
     take: 0, stock: 0, sales: 0, tips: 0, served: 0, safe: 0, gaveUp: 0, overServed: 0, turned: 0, waste: 0, stuck: 0, waters: 0, guests: 0, perfect: 0, streak: 0, bestStreak: 0,
     trouble: 0, choice: 0, fight: null, lawsuit: 0, brawls: 0, kicked: 0, fightsWon: 0, fightsLost: 0, myDrinks: 0, me: { buzz: 0 },
@@ -1005,6 +1005,18 @@ function plate(S, ctx, d, q, label, grade, tm, short) {
   if (P.tray.length >= traySize(cfg, S.built)) P.at = null;
   fx(S, 'pour', P.x, P.y, label, { q, streak: S.streak, tm });
 }
+/* what was tapped to do next (`then`): start on the first that can still be done, once the hands are free */
+function nextQueued(S, ctx) {
+  const P = S.player, Q = P.queue;
+  if (!Q || !Q.length) return;
+  if (P.task || P.at || P.path.length || P.steer || S.fight || S.choice || P.stun > 0) { if (P.at || S.fight || S.choice || P.stun > 0) P.queue = []; return; }
+  while (Q.length) {
+    const task = Q.shift(), tg = targetOf(S, ctx, task);
+    if (!tg) continue;
+    P.task = task; P.path = route(ctx.map, P.x, P.y, tg[0], tg[1]);
+    return;
+  }
+}
 function arrive(S, ctx, task) {
   const P = S.player, cfg = ctx.cfg;
   if (task.k === 'st') {
@@ -1589,7 +1601,7 @@ function apply(S, ctx, c) {
       if (!a && !b) { if (!P.steer) return false; P.steer = null; return true; }
       if (P.steer && P.steer[0] === a && P.steer[1] === b) return false;
       if (P.pouring) stopPour(S, ctx);
-      P.at = null; P.fill = 0; P.task = null; P.stage = 0; P.parts = []; letGo(P); P.path = [];
+      P.at = null; P.fill = 0; P.task = null; P.stage = 0; P.parts = []; letGo(P); P.path = []; P.queue = [];
       P.steer = [a, b];
       return true;
     }
@@ -1598,14 +1610,30 @@ function apply(S, ctx, c) {
       P.steer = null;
       if (typeof a !== 'number' || typeof b !== 'number') return false;
       if (P.pouring) stopPour(S, ctx);
-      P.at = null; P.fill = 0; P.task = null; P.stage = 0; P.parts = []; letGo(P);
+      P.at = null; P.fill = 0; P.task = null; P.stage = 0; P.parts = []; letGo(P); P.queue = [];
       const [x, y] = clampRoom(map, a, b);
       P.path = route(map, P.x, P.y, x, y);
       return true;
     }
+    /* A TAP WHILE YOU ARE ON YOUR WAY TO SOMEONE IS DONE NEXT, NOT LOST (the owner, 2026-12-14: input buffering). While
+       the task in hand is a guest or a table to clear, another tap waits its turn, up to `player.queue`. Anything else
+       (standing idle, at a station, walking to one) and it is a plain `use`. The page sends this for a tap; `use`
+       itself is unchanged, so an older night's log plays as it did. */
+    case 'then': {
+      if (S.phase === 'done' || S.fight || P.stun > 0) return false;
+      const task = a === 'p' ? { k: 'p', id: b | 0, verb: v || null } : a === 'm' ? { k: 'm', id: b | 0 } : { k: 'st', id: String(b) };
+      if (!targetOf(S, ctx, task)) return false;
+      const same = (x) => x && x.k === task.k && x.id === task.id && (x.verb || null) === (task.verb || null);
+      const Q = P.queue || (P.queue = []), last = Q.length ? Q[Q.length - 1] : P.task;
+      if (!P.task || P.steer || !P.path.length || !last || last.k === 'st') return apply(S, ctx, ['use', a, b, v]);
+      if (same(P.task) || Q.some(same)) return false;
+      if (Q.length >= cfg.player.queue) return false;
+      Q.push(task);
+      return true;
+    }
     case 'use': {
       if (S.phase === 'done' || S.fight || P.stun > 0) return false;
-      P.steer = null;
+      P.steer = null; P.queue = [];
       const task = a === 'p' ? { k: 'p', id: b | 0, verb: v || null } : a === 'pad' ? { k: 'pad', id: String(b) } : a === 'm' ? { k: 'm', id: b | 0 } : { k: 'st', id: String(b) };
       const tg = targetOf(S, ctx, task); if (!tg) return false;
       if (P.pouring) stopPour(S, ctx);
@@ -1724,7 +1752,7 @@ function apply(S, ctx, c) {
         fx(S, 'note', p.x, p.y, 'Fine. Behave.');
         return true;
       }
-      if (a === 'fight') { S.choice = 0; S.fight = { id: p.id, t0: S.tick, hits: 0, misses: 0, down: false }; P.path = []; P.task = null; return true; }
+      if (a === 'fight') { S.choice = 0; S.fight = { id: p.id, t0: S.tick, hits: 0, misses: 0, down: false }; P.path = []; P.task = null; P.queue = []; return true; }
       return false;
     }
     case 'swing': {
@@ -1869,7 +1897,7 @@ export function step(S, ctx) {
   }
   const pace = cfg.player.speed * (STAGE_N[stageOf(cfg, S.me.buzz)] >= STAGE_N.sloppy ? cfg.me.slowWalk : 1);
   if (P.steer && !(P.stun > 0)) { P.walking = true; steer(P, S.phase === 'after' ? buildMap(S.layout) : ctx.map, pace, dt); }
-  else if (P.path.length && !(P.stun > 0)) { P.walking = true; if (walk(P, cfg.player.speed * (STAGE_N[stageOf(cfg, S.me.buzz)] >= STAGE_N.sloppy ? cfg.me.slowWalk : 1), dt)) { P.walking = false; const t = P.task; P.task = null; if (t) arrive(S, ctx, t); } }
+  else if (P.path.length && !(P.stun > 0)) { P.walking = true; if (walk(P, cfg.player.speed * (STAGE_N[stageOf(cfg, S.me.buzz)] >= STAGE_N.sloppy ? cfg.me.slowWalk : 1), dt)) { P.walking = false; const t = P.task; P.task = null; if (t) arrive(S, ctx, t); nextQueued(S, ctx); } }
   else P.walking = false;
   if (P.pouring) {
     const d = cfg.drinks[ctx.map.stations[P.at].drink];

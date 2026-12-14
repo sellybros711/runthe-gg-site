@@ -355,6 +355,22 @@ the night card counts up. Keep true:
 - A serve or a tab that lands behind the pour view is held (`fxLater`) and shown as the room comes back.
 - The buzz is Android only. Nothing may depend on it.
 
+## A tap on the way to a guest is done next (`then`)
+
+The owner's call (2026-12-14): input buffering. The page sends `then` for a tap on a guest, a table to clear or a
+station. While the task in hand is a guest or a table, the tap waits its turn (`player.queue`, up to
+`CONFIG.player.queue`). Otherwise it is a plain `use`. Keep true:
+
+- `use` itself is unchanged, and the auto-player sends only `use`, so an older night's log plays as it did.
+- A walk of your own (`goto`, `steer`), a plain `use`, a fight, a card or a station in hand clears what was waiting.
+- A queued task whose guest has gone is skipped. A queued guest shows a dashed ring (`.bub.queued`).
+
+## Impact frames are for the big moments only
+
+The owner's call (2026-12-14): yes to impact frames, used gently. `impact(ms, px)` in `main.js` holds the room still
+for a beat and nudges the picture. It is called for the goal met, a new chapter and a punch. Never for a serve, a
+pour or a tab: this is a cozy game. The sim is only stepped a beat late. Reduced motion gets neither.
+
 ## Guests settle in, and it is drawing only
 
 The owner's cozy plan (2026-12-13). A guest looks round on the way in, scoots onto the seat, taps and leans while

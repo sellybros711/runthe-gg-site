@@ -1408,3 +1408,48 @@ test('the first nights are smaller and shorter, and Chapter 2 can open after fou
   }
   assert.ok(four >= 6, 'only ' + four + ' of 10 pubs opened Chapter 2 on the first night it could');
 });
+
+test('a tap on the way to a guest is done next, not lost; a tap of your own clears it; an old log plays the same', () => {
+  const bar = { ...newBar(CONFIG, 31), night: 6 };
+  const { ctx, S } = night(bar);
+  playTo(S, ctx, s => s.phase === 'service' && s.patrons.filter(p => p.seat >= 0 && p.state === 'want').length >= 2, makeBot(), 20000);
+  const [a, b] = S.patrons.filter(p => p.seat >= 0 && p.state === 'want');
+  assert.ok(a && b, 'two guests were never waiting at once');
+  const P = S.player;
+  /* stand well away, hands free */
+  P.at = null; P.pouring = false; P.task = null; P.path = []; P.queue = []; P.tray = [];
+  /* every seat has something to clear, so a table is a task that can be queued. Commands sent together land on one tick. */
+  for (let i = 0; i < S.mess.length; i++) if (!S.seats[i]) S.mess[i] = 1;
+  const far = () => { P.x = 7.2; P.y = 12.5; P.at = null; P.task = null; P.path = []; P.queue = []; };
+  far(); cmd(S, ctx, 'then', 'p', a.id);
+  assert.deepEqual([P.task && P.task.id, P.queue.length], [a.id, 0], 'with nothing in hand a tap is a plain use');
+  far(); command(S, 'then', 'p', a.id); command(S, 'then', 'p', b.id); step(S, ctx);
+  assert.equal(P.task.id, a.id, 'the second tap took over the first');
+  assert.deepEqual(P.queue.map(t => t.id), [b.id], 'the second tap was lost');
+  far(); command(S, 'then', 'p', a.id); command(S, 'then', 'p', b.id); command(S, 'then', 'p', b.id); command(S, 'then', 'p', a.id); step(S, ctx);
+  assert.equal(P.queue.length, 1, 'the same guest was queued twice');
+  /* it holds only so many */
+  far(); command(S, 'then', 'p', a.id); for (let i = 0; i < S.mess.length; i++) command(S, 'then', 'm', i); step(S, ctx);
+  assert.equal(P.queue.length, Math.min(CONFIG.player.queue, S.mess.filter(m => m).length), 'the queue is not its size');
+  far(); command(S, 'then', 'p', a.id); command(S, 'then', 'p', b.id); step(S, ctx);
+  /* walk it: a, then b, with no more taps */
+  let seenB = false;
+  run(S, ctx, 400, () => { if (P.task && P.task.id === b.id) seenB = true; return seenB; });
+  assert.ok(seenB, 'the queued guest was never walked to');
+  assert.equal(P.queue.length, 0);
+  /* a plain use, a walk of your own, or a station in hand clears what was waiting */
+  const m0 = S.mess.findIndex(m => m), m1 = S.mess.findIndex((m, i) => m && i !== m0);
+  far(); command(S, 'then', 'm', m0); command(S, 'then', 'm', m1); step(S, ctx);
+  assert.equal(P.queue.length, 1);
+  cmd(S, ctx, 'goto', 5, 5);
+  assert.equal(P.queue.length, 0, 'walking off kept the queue');
+  far(); command(S, 'use', 'st', 'tap0'); command(S, 'then', 'm', m0); step(S, ctx);
+  assert.deepEqual([P.task.k, P.task.id, P.queue.length], ['m', m0, 0], 'a tap on the way to a station did not take over');
+  /* a table already cleared is skipped, and the one after it is done */
+  far(); command(S, 'then', 'm', m0); command(S, 'then', 'm', m1); step(S, ctx);
+  const m2 = S.mess.findIndex((m, i) => m && i !== m0 && i !== m1);
+  if (m2 >= 0) { command(S, 'then', 'm', m2); step(S, ctx); S.mess[m1] = 0; let went = false; run(S, ctx, 600, () => { if (P.task && P.task.id === m2) went = true; return went; }); assert.ok(went, 'the task after a gone one was dropped'); }
+  /* the auto-player sends `use`, so its nights are what they were: the replay still agrees */
+  const { results } = runNights({ nights: 3, seed: 31, check: true });
+  assert.equal(results.length, 3);
+});

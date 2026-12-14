@@ -12,14 +12,14 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=46';
+import { CONFIG, GAME } from './config.js?v=47';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=23';
-import { createSnap } from './snap.js?v=59';
-import { nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen } from './sim.js?v=53';
+import { createSnap } from './snap.js?v=60';
+import { nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen } from './sim.js?v=54';
 import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
-import { makeBot } from './bot.js?v=51';
-import { createStore } from './store.js?v=46';
-import { createRenderer, wearOpts } from './render.js?v=85';
+import { makeBot } from './bot.js?v=52';
+import { createStore } from './store.js?v=47';
+import { createRenderer, wearOpts } from './render.js?v=86';
 import { createSound } from './sound.js?v=4';
 import { buzz, coins, slide, sparkle, countTo, reveal, veil } from './juice.js?v=1';
 
@@ -219,7 +219,7 @@ function lineFor(g) {
 for (const id of RAIL) {
   const b = document.createElement('button');
   b.className = 'tile glass';
-  b.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); const to = GROUPS[id] ? lineFor(id) : id; if (to) command(S, 'use', 'st', to); });
+  b.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); const to = GROUPS[id] ? lineFor(id) : id; if (to) command(S, 'then', 'st', to); });
   rail.appendChild(b); tiles[id] = b;
 }
 /* a tile says what its station pours tonight: the menu can change between nights */
@@ -253,7 +253,7 @@ function patEl(p) {
   const bub = document.createElement('button'); bub.className = 'bub';
   const tag = document.createElement('button'); tag.className = 'tag';
   el.append(bub, tag); over.appendChild(el);
-  bub.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); const q = S.patrons.find(x => x.id === p.id); if (q) command(S, 'use', 'p', p.id, q.state === 'ride' ? 'cab' : null); });
+  bub.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); const q = S.patrons.find(x => x.id === p.id); if (q) command(S, 'then', 'p', p.id, q.state === 'ride' ? 'cab' : null); });
   tag.addEventListener('click', (e) => { e.stopPropagation(); const q = S.patrons.find(x => x.id === p.id); if (q && q.seat >= 0) showCut(p.id, tag); });
   o = { el, bub, tag, key: '' };
   pats.set(p.id, o);
@@ -398,6 +398,8 @@ function drawOverlays() {
     if (p.state === 'trouble') o.bub.style.setProperty('--p', Math.max(0, p.t / CONFIG.trouble.fuseS).toFixed(3));
     if (p.state === 'cab') o.bub.style.setProperty('--p', Math.max(0, p.t / CONFIG.ride.cabS).toFixed(3));
     o.bub.classList.toggle('hot', g.k === 'p' && g.id === p.id);
+    /* tapped to do next: a ring says the tap was heard */
+    { const Pq = S.player, qd = (Pq.task && Pq.task.k === 'p' && Pq.task.id === p.id) || (Pq.queue || []).some(t => t.k === 'p' && t.id === p.id); if (o.qd !== qd) { o.qd = qd; o.bub.classList.toggle('queued', qd); } }
     /* off the screen (a room wider than the phone): counted on an edge chip instead */
     renderer.where('p' + p.id, p.x, p.y, gl); renderer.project(gl.x, gl.y, 2.0, pt);
     const needs = !tbl && (p.state === 'want' || p.state === 'ride' || p.state === 'cab' || p.state === 'trouble');
@@ -426,7 +428,7 @@ function drawOverlays() {
     let o = tblEls.get(t);
     if (!o) {
       const el = document.createElement('button'); el.className = 'bub tbl glass';
-      el.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); if (o.go) command(S, 'use', 'p', o.go); });
+      el.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); if (o.go) command(S, 'then', 'p', o.go); });
       over.appendChild(el); tblEls.set(t, o = { el, key: '', go: 0 });
     }
     const wave = T.ps.filter(p => !p.taken), owed = T.ps.filter(p => p.taken);
@@ -464,7 +466,7 @@ function drawOverlays() {
     if (!on) { if (messEls[i]) messEls[i].style.display = 'none'; continue; }
     if (!messEls[i]) {
       const b = document.createElement('button'); b.className = 'bub mess glass'; b.setAttribute('aria-label', 'Clear the empties');
-      b.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); command(S, 'use', 'm', i); });
+      b.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); command(S, 'then', 'm', i); });
       over.appendChild(b); messEls[i] = b;
     }
     const b = messEls[i], st = ctx.seats[i];
@@ -529,7 +531,7 @@ function drawOverlays() {
     const cls = { say: 'say', cash: 'cash', pour: f.q >= 1 ? 'good' : f.q < 0.7 ? 'bad' : '', over: 'bad', spill: 'bad', safe: 'good', turned: 'bad' }[f.k] || '';
     const at = f.id ? S.patrons.find(p => p.id === f.id) : null, x = at ? at.x + 0.3 : f.x, y = at ? at.y : f.y;
     if (f.k === 'last' || f.k === 'lights' || f.k === 'open' || f.k === 'rush' || f.k === 'chapter' || f.k === 'brawl' || f.k === 'knocked' || f.k === 'lawsuit' || f.k === 'moment' || f.k === 'booked' || f.k === 'menu') banner(f.text);
-    else if (f.k === 'hit' || f.k === 'miss') bigFloat(f.text, f.k === 'hit' ? 'good' : 'bad');
+    else if (f.k === 'hit' || f.k === 'miss') { bigFloat(f.text, f.k === 'hit' ? 'good' : 'bad'); impact(f.k === 'hit' ? 70 : 40, f.k === 'hit' ? 5 : 3); }
     else if (f.k === 'orderup') floatAt(1.2, 13.2, 2.4, f.text, 'good');
     else if (f.k === 'pour') { bigFloat(f.text + (f.streak > 1 ? ' x' + f.streak : ''), cls, 'Tip x' + (Math.round(f.tm * 10) / 10));
       /* a perfect pour sparkles and sings, a note higher for each one in a row */
@@ -599,7 +601,7 @@ function drawHud() {
   /* THE GOAL IS MET: once a night, as the take crosses it. A night picked up past its goal says nothing. */
   { const met = !after && S.phase !== 'closed' && take >= S.goal;
     if (goalNo !== S.no) { goalNo = S.no; goalSaid = met || after || S.phase === 'closed'; }
-    else if (met && !goalSaid) { goalSaid = true; const r = $('goalBar').getBoundingClientRect(); sound.goal(); sparkle(document.body, r.left + r.width / 2, r.top + 4, 10, 40); buzz([12, 60, 12]); const tp = $('takePill'); tp.classList.add('made'); setTimeout(() => tp.classList.remove('made'), 1300); } }
+    else if (met && !goalSaid) { goalSaid = true; const r = $('goalBar').getBoundingClientRect(); sound.goal(); sparkle(document.body, r.left + r.width / 2, r.top + 4, 10, 40); buzz([12, 60, 12]); impact(60, 3); const tp = $('takePill'); tp.classList.add('made'); setTimeout(() => tp.classList.remove('made'), 1300); } }
   const st = S.scores.length ? S.scores.reduce((a, b) => a + b, 0) / S.scores.length : bar.rep;
   $('stars').textContent = st.toFixed(1);
   const g = goalOf(S, ctx);
@@ -815,6 +817,15 @@ function showResults() {
   resSkip = reveal(R, steps);
 }
 let resSkip = null;
+/* AN IMPACT FRAME, kept for the big moments (the owner, 2026-12-14: yes to impact frames, used gently): the goal met, a
+   new chapter, a punch. The room holds still for `ms` and the picture gives a small nudge of `px`. Never on a serve: this
+   is a cozy game. The sim is only stepped a beat late, so a night plays the same. Reduced motion gets neither. */
+let hitUntil = 0;
+function impact(ms, px) {
+  if (calm.matches || scale > 1) return;
+  hitUntil = performance.now() + ms;
+  try { $('view').animate([{ transform: 'translate(0,0)' }, { transform: 'translate(' + px + 'px,' + -px + 'px)' }, { transform: 'translate(' + -px * 0.6 + 'px,' + px * 0.5 + 'px)' }, { transform: 'translate(0,0)' }], { duration: 240, easing: 'ease-out' }); } catch (e) {}
+}
 /* the shop's rows come in one after another when it opens or a tab is picked, and not on every redraw after a buy */
 { const fresh = () => { const l = $('decoList'); l.classList.remove('fresh'); void l.offsetWidth; l.classList.add('fresh'); clearTimeout(fresh.t); fresh.t = setTimeout(() => l.classList.remove('fresh'), 600); };
   for (const id of ['decoBtn', 'decoTabs', 'decoSub']) { const el = $(id); if (el) el.addEventListener('click', () => requestAnimationFrame(fresh)); } }
@@ -1552,7 +1563,7 @@ view.addEventListener('pointerup', (e) => {
     const d = Math.hypot(pt.x - e.clientX, pt.y - e.clientY);
     if (d < bd) { bd = d; best = p; }
   }
-  if (best && (best.seat >= 0 || best.state === 'ride')) { command(S, 'use', 'p', best.id, best.state === 'ride' ? 'cab' : null); return; }
+  if (best && (best.seat >= 0 || best.state === 'ride')) { command(S, 'then', 'p', best.id, best.state === 'ride' ? 'cab' : null); return; }
   if (at) { renderer.recenter(); command(S, 'goto', Math.round(at.x * 10) / 10, Math.round(at.y * 10) / 10); }
 });
 /* STEP AWAY from the tap: you stay at it while someone else waits on the same drink, so this walks you off it */
@@ -1907,7 +1918,7 @@ let drawn = 0;
 function frame(now) {
   const dt = Math.min(0.25, (now - last) / 1000); last = now;
   if (!paused && !holdOpen && !homeOn && !document.hidden) {
-    acc += dt * scale;
+    if (now >= hitUntil) acc += dt * scale;   // an impact frame holds the room still for a beat (impact)
     const tick = 1 / CONFIG.tickHz;
     let n = 0;
     while (acc >= tick && n < 400) {
@@ -1925,7 +1936,7 @@ function frame(now) {
   }
   if (S.done) {
     const end = endNight(S, ctx, bar), log = S.log.slice();
-    bar = end.bar; begin(); if (end.result.chapterUp) { banner(end.result.chapterUp, 3200); sound.cheer(); sound.goal(); buzz([14, 70, 14, 70, 20]); sparkle(document.body, innerWidth / 2, innerHeight * 0.36, 16, 130); setTimeout(() => sparkle(document.body, innerWidth / 2, innerHeight * 0.36, 12, 90), 350); }
+    bar = end.bar; begin(); if (end.result.chapterUp) { banner(end.result.chapterUp, 3200); sound.cheer(); sound.goal(); buzz([14, 70, 14, 70, 20]); impact(90, 4); sparkle(document.body, innerWidth / 2, innerHeight * 0.36, 16, 130); setTimeout(() => sparkle(document.body, innerWidth / 2, innerHeight * 0.36, 12, 90), 350); }
     else veil($('veil'));
     /* keep the night, and file it to the account: the server's bar comes back and the next night plays on it */
     store.finish(end.bar, end.result, log, debugPlay).then(took).catch(() => {});
