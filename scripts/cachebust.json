@@ -2551,8 +2551,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "111",
-      "sha": "8962f148172c8a80"
+      "v": "112",
+      "sha": "0e3c15962ba8368b"
     }
   },
   "baseball/how-to-play.html": {
@@ -3945,40 +3945,40 @@
   },
   "bar/main.js": {
     "config.js": {
-      "v": "47",
-      "sha": "95800dbe10ccb9c5"
+      "v": "48",
+      "sha": "b629d754b5e4b2f6"
     },
     "map.js": {
       "v": "23",
       "sha": "38cb7ef7d6b131aa"
     },
     "snap.js": {
-      "v": "60",
-      "sha": "191c42af1900cfa3"
+      "v": "61",
+      "sha": "23c784069e48a546"
     },
     "sim.js": {
-      "v": "54",
-      "sha": "ed862931e0eb8b4c"
+      "v": "55",
+      "sha": "3795f3974f1f7e3a"
     },
     "icons.js": {
       "v": "2",
       "sha": "cae07d8ce1e5fa4a"
     },
     "bot.js": {
-      "v": "52",
-      "sha": "d88a96dc9c9a6945"
+      "v": "53",
+      "sha": "8040b3dbedb7133f"
     },
     "store.js": {
-      "v": "47",
-      "sha": "5f03fa1c96cc7ec4"
+      "v": "48",
+      "sha": "ac64dfb5f9cdc072"
     },
     "render.js": {
-      "v": "86",
-      "sha": "7cb1c81190617e8c"
+      "v": "87",
+      "sha": "9f1eecc8704388e9"
     },
     "sound.js": {
-      "v": "4",
-      "sha": "73f2da9706addf2d"
+      "v": "5",
+      "sha": "34cf93f7059835c2"
     },
     "juice.js": {
       "v": "1",
@@ -4129,8 +4129,8 @@
       "sha": "9cdb2f65672134d3"
     },
     "render.js": {
-      "v": "86",
-      "sha": "7cb1c81190617e8c"
+      "v": "87",
+      "sha": "9f1eecc8704388e9"
     }
   },
   "bar/sim.js": {
@@ -4145,14 +4145,14 @@
   },
   "bar/bot.js": {
     "sim.js": {
-      "v": "54",
-      "sha": "ed862931e0eb8b4c"
+      "v": "55",
+      "sha": "3795f3974f1f7e3a"
     }
   },
   "bar/store.js": {
     "sim.js": {
-      "v": "54",
-      "sha": "ed862931e0eb8b4c"
+      "v": "55",
+      "sha": "3795f3974f1f7e3a"
     }
   },
   "bar/render.js": {
@@ -4181,12 +4181,12 @@
       "sha": "38cb7ef7d6b131aa"
     },
     "sim.js": {
-      "v": "54",
-      "sha": "ed862931e0eb8b4c"
+      "v": "55",
+      "sha": "3795f3974f1f7e3a"
     },
     "street.js": {
-      "v": "16",
-      "sha": "352c2624365ec9ed"
+      "v": "17",
+      "sha": "ae7b1c7f741f3d55"
     }
   },
   "course/map.js": {

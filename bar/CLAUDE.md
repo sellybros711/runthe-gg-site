@@ -371,6 +371,19 @@ The owner's call (2026-12-14): yes to impact frames, used gently. `impact(ms, px
 for a beat and nudges the picture. It is called for the goal met, a new chapter and a punch. Never for a serve, a
 pour or a tab: this is a cozy game. The sim is only stepped a beat late. Reduced motion gets neither.
 
+## The weather dresses the night and changes no rule
+
+The owner's call (2026-12-13): "the vibe of rainy day should feel different from a sunny day and winter should have
+snowy days", and it changes what the crowd wears. `weatherOf(cfg, night, seed)` in `sim.js` gives 'clear', 'rain' or
+'snow' from the night and its seed. Rates and clothing shares are `CONFIG.weather`. Keep true:
+
+- Nothing in the sim calls it (a test counts). Who comes and what they spend do not change with it. The owner was
+  asked whether rain should bring fewer people and has not said so.
+- The same night has the same weather on every phone and every reload. Night 1 is clear. It snows only in winter.
+- Rain: streaks outside (never inside the walls), a darker street, a lower cooler light so the lamps do the work, a
+  soft rain sound, a "Rain tonight" chip. Snow: flakes, a pale light, a hushed room, a chip.
+- Guests come in dressed for it (`dressFor` in `render.js`). The bride, the teams and a date keep their own clothes.
+
 ## Guests settle in, and it is drawing only
 
 The owner's cozy plan (2026-12-13). A guest looks round on the way in, scoots onto the seat, taps and leans while

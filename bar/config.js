@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 37,
+  version: 38,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -202,6 +202,13 @@ export const CONFIG = Object.freeze({
     { crowd: 0.65, len: 0.8, goal: 0.8 },
     { crowd: 0.8, len: 0.9, goal: 0.9 },
   ],
+
+  /* THE WEATHER (the owner, 2026-12-13: "the vibe of rainy day should feel different from a sunny day and winter should
+     have snowy days", and it changes what the crowd wears). `wet` is how often a night is wet in spring, summer,
+     autumn and winter: rain, or snow in winter. `coats` is the share of guests who come in dressed for it, `hats` the
+     share in a beanie when it snows. It changes how a night looks and sounds. It does not change who comes or what
+     they spend. */
+  weather: { wet: [0.3, 0.15, 0.35, 0.5], coats: { rain: 0.6, snow: 0.85 }, hats: 0.35 },
 
   /* VIBE: what the room reads as decides who walks in. Every style, piece and upgrade carries
      tags; the room's share of each tag shifts the crowd. A base crowd kind is times
