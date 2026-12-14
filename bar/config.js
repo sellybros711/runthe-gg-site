@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 36,
+  version: 37,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -22,7 +22,7 @@ export const CONFIG = Object.freeze({
     watchdogS: 90,             // a patron who has not moved on in this long is walked out and counted
   },
 
-  player: { speed: 4.6, reach: 0.35, tray: 3, trayWaitS: 9 }, // tray: drinks you carry at once; the goal line adds one more while the first order has trayWaitS to spare
+  player: { speed: 4.6, reach: 0.35, tray: 3, trayWaitS: 9, queue: 3 }, // queue: taps held to do next, after the one you are on (the `then` command). tray: drinks you carry at once; the goal line adds one more while the first order has trayWaitS to spare
 
   /* THE POUR. Hold to fill, let go in the band. Fill is 0 to 1 (1 is a full
      glass with a good head); past `over` it runs down the side and stops. */
