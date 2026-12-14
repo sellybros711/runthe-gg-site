@@ -453,6 +453,20 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   }
   ok(h.errors.length === 0, 'the hiring agent: console errors: ' + h.errors.slice(0, 4).join(' | '));
   await h.context.close();
+  /* ---- GUESTS RIDE (the owner, 2026-12-14): with a cart barn built and keys handed out, a group is drawn in carts, two
+     riders to a cart and two carts at most, and a cart path runs beside the holes ---- */
+  {
+    const cc = sim.newCourse(CONFIG, MAP, 82); cc.cash = 500; cc.shiftsFiled = 12; cc.unlocks.cart_barn = 'done'; for (const r of ['attendant', 'clerk', 'starter']) cc.staff[r] = 1;
+    const k = await open({ viewport: { width: 390, height: 844 } }, { device: { course: cc, queue: [], uid: null, lost: false } });
+    await k.page.waitForFunction(() => window.__course && window.__course.state(), null, { timeout: 8000 }).catch(() => {});
+    await k.page.evaluate(() => { window.__course.auto(true); window.__course.scale(30); });
+    const rode = await k.page.waitForFunction(() => window.__course.info().gcarts > 0, null, { timeout: 60000 }).then(() => true).catch(() => false);
+    const seen = await k.page.evaluate(() => { const S = window.__course.state(), I = window.__course.info(), g = S.groups.filter(x => x.cart && x.st !== 'gone'); return { carts: I.gcarts, groups: g.length, most: g.reduce((n, x) => n + (x.size > 2 ? 2 : 1), 0), built: !!S.carts, calls: I.calls }; });
+    ok(rode && seen.built && seen.carts > 0 && seen.carts <= seen.most && seen.calls < 150, 'carts: with a cart barn and keys, no group was drawn riding, or more carts than two a group: ' + JSON.stringify(seen));
+    ok(k.errors.length === 0, 'carts: console errors: ' + k.errors.slice(0, 4).join(' | '));
+    notes.push('carts: ' + seen.carts + ' guest carts on the course for ' + seen.groups + ' groups with keys, ' + seen.calls + ' draw calls');
+    await k.context.close();
+  }
   /* ---- THE STAFF SECTION (the owner, 2026-12-11): one screen for every job. Post an ad, train and assign from
      wherever you stand. No place card sells a staff choice. ---- */
   {

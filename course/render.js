@@ -1224,6 +1224,8 @@ export function createRenderer(canvas, map, cfg) {
           }
           for (const sx of [-0.5, 0.5]) B.cyl(tee.x - 2 + sx, tee.y + 0.2, 0.07, 0.07, 0, 1.5, 0x8a5a33, 5); B.box(tee.x - 2, tee.y + 0.2, 1.25, 0.1, 0.72, 0.62, 0xf2ead2); B.box(tee.x - 2, tee.y + 0.2, 1.35, 0.14, 1.34, 0.2, TEES[ht] === 0xf7f5ee ? club : TEES[ht]);   // the hole's board: cream, under a band of colour
         });
+        /* with a cart barn, a cart path runs beside the hole: the guests' carts keep to it (cartLine) */
+        if (S.carts) piece('cartpath:' + h.ord, (B) => { const CL = cartLine(h), pts = [], n = Math.max(2, Math.round(CL.len / 2)); for (let q = 0; q <= n; q++) pts.push(CL.at(CL.len * q / n, {})); B.strip(pts, 1.0, 0.03, C.pathEdge, C.pathEdge, 1); B.strip(pts, 0.78, 0.036, C.path, C.path, 1); });   // in short lengths, so it lies on the hills
         /* THE HOLE'S LADDER (config economy.looks.hole): the course itself gets better. A raised tee box, trees that frame
            the green, a forward tee, fescue in the rough, a back tee, a stone tee sign. The sand comes with every third level. */
         const hlv = L['hole_' + h.ord + ':lv'] || 1, hstep = (lv, fn) => { if (hlv >= lv) piece('hole_' + h.ord + ':L' + lv, fn); };
@@ -1981,7 +1983,35 @@ export function createRenderer(canvas, map, cfg) {
     if (anim === 2) swingPose(c, t || 0); else if (anim === 4) puttPose(c, t || 0); else c.mixer.update(dt);
   }
   let face = 0, lastTime = 0, frameDt = 0;
-  let nRing = 0, nFill = 0, nShadow = 0, nBody = 0, nBall = 0;
+  let nRing = 0, nFill = 0, nShadow = 0, nBody = 0, nBall = 0, nGCart = 0;
+  /* THE GUESTS' CARTS (the owner, 2026-12-14: "Once you build a cart barn, your guests should be riding in carts, up to 2 people
+     per cart per group. Up to 2 carts per group. The carts drive along the cart path between and along all holes and the
+     players ride them and get out to swing and then get back in"). The rules already hand a group its keys (g.cart), speed its
+     round and charge the rental; this is the picture of it. Every cart on the course is one instanced mesh: one draw call. */
+  const gcarts = (() => { const b = new Batch();
+    for (const sx of [-0.7, 0.7]) for (const sy of [-0.72, 0.72]) b.box(sx, sy, 0.2, 0.52, 0, 0.5, C.dark, C.dark);                     // wheels
+    b.box(0, 0, 1.36, 2.25, 0.26, 0.42, C.cart, C.cart); b.box(0, 0.98, 1.2, 0.3, 0.68, 0.22, C.cart, C.cart);                             // the body and its nose
+    b.box(0, -0.08, 1.2, 0.5, 0.68, 0.14, 0xe8dcc0, 0xe8dcc0); b.box(0, -0.38, 1.2, 0.14, 0.68, 0.56, 0xe8dcc0, 0xe8dcc0);                 // the bench and its back
+    for (const sx of [-0.6, 0.6]) for (const sy of [-0.62, 0.78]) b.box(sx, sy, 0.07, 0.07, 0.68, 1.22, C.dark, C.dark);                   // the roof's posts
+    b.box(0, 0.06, 1.46, 1.75, 1.9, 0.1, C.accent, C.accentDark);                                                                         // the roof
+    b.box(0, -0.92, 1.2, 0.4, 0.68, 0.3, C.dark, C.dark); b.cyl(-0.3, -0.95, 0.16, 0.18, 0.7, 0.85, 0x2f6fd0, 6); b.cyl(0.3, -0.95, 0.16, 0.18, 0.7, 0.85, C.bad, 6);   // the bag well, two bags in it
+    return instanced(b.mesh(worldMat).geometry, worldMat, 48, scene); })();
+  /* a cart at (x, y) heading (dx, dy): the model's nose is to the north */
+  function gcart(x, y, dx, dy) { if (nGCart >= 48) return; M.makeRotationY(Math.atan2(-dx, dy)); M.setPosition(x, hAt(x, y), -y); gcarts.setMatrixAt(nGCart++, M); }
+  /* THE CART PATH BESIDE A HOLE: the hole's own line, moved off to the side with fewer hazards, from the tee to beside the green.
+     `at` gives the point and the heading a distance along it; `proj` gives the distance along it nearest a point. Kept per line. */
+  const CLINES = new Map();
+  function cartLine(h) { let c = CLINES.get(h.line); if (c) return c; if (CLINES.size > 80) CLINES.clear();
+    const ln = h.line, off = map.draw.fairwayHalf + 4.4, a0 = ln[0], b0 = ln[ln.length - 1]; let left = 0;
+    for (const z of h.hazards || []) left += (b0.x - a0.x) * (z.y - a0.y) - (b0.y - a0.y) * (z.x - a0.x) > 0 ? 1 : -1;
+    const sg = left > 0 ? -1 : 1, pts = [], L = [0];
+    for (let i = 0; i < ln.length; i++) { const p0 = ln[Math.max(0, i - 1)], p1 = ln[Math.min(ln.length - 1, i + 1)], l = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1; pts.push({ x: ln[i].x - (p1.y - p0.y) / l * sg * off, y: ln[i].y + (p1.x - p0.x) / l * sg * off }); }
+    for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+    c = { pts, len: L[L.length - 1],
+      at(s, out) { s = Math.max(0, Math.min(this.len, s)); let i = 1; while (i < L.length - 1 && L[i] < s) i++; const p0 = pts[i - 1], p1 = pts[i], l = (L[i] - L[i - 1]) || 1, t = (s - L[i - 1]) / l; out.x = p0.x + (p1.x - p0.x) * t; out.y = p0.y + (p1.y - p0.y) * t; out.dx = (p1.x - p0.x) / l; out.dy = (p1.y - p0.y) / l; return out; },
+      proj(x, y) { let best = 0, bd = 1e9; for (let i = 1; i < pts.length; i++) { const p0 = pts[i - 1], vx = pts[i].x - p0.x, vy = pts[i].y - p0.y, l2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / l2)), d = Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t); if (d < bd) { bd = d; best = L[i - 1] + t * Math.sqrt(l2); } } return best; } };
+    CLINES.set(h.line, c); return c; }
+  const CT = [{ x: 0, y: 0, dx: 0, dy: 1, mv: false }, { x: 0, y: 0, dx: 0, dy: 1, mv: false }], GHEAD = new Map();
   function put(mesh, i, x, y, h, sx, sy, sz, color) { M.makeScale(sx, sy, sz); M.setPosition(x, h + hAt(x, y), -y); mesh.setMatrixAt(i, M); if (color) mesh.setColorAt(i, color); }
   function ring(x, y, r, color, h) { if (nRing < 48) put(rings, nRing++, x, y, h || 0.09, r, 1, r, color); }
   function fill(x, y, r, color) { if (nFill < 128 && r > 0.01) put(fills, nFill++, x, y, 0.08, r, 1, r, color); }
@@ -2052,7 +2082,7 @@ export function createRenderer(canvas, map, cfg) {
       p.m.material.opacity = Math.min(1, t * 9) * (1 - t * t);
     }
     if (pendingDetail && S.tick >= 2) { const f = pendingDetail; pendingDetail = null; landReady = true; if (flatGround.parent) { scene.remove(flatGround); scene.add(land.ground); } f(); flagged = 0; }
-    nRing = nFill = nShadow = nBody = nBall = 0; W.n = 0; W.clubs = 0;
+    nRing = nFill = nShadow = nBody = nBall = nGCart = 0; W.n = 0; W.clubs = 0;
     frameDt = Math.min(0.1, Math.max(0, time - lastTime)); lastTime = time;
     for (let i = 0; i < chars.length; i++) if (chars[i]) chars[i].root.visible = false;
     /* the player and the two machines */
@@ -2213,6 +2243,14 @@ export function createRenderer(canvas, map, cfg) {
            is not stands by their ball, facing the pin. (The sim decided every shot; this only orders them for the eye.) */
         const f = Math.min(1, (S.tick + alpha - g.t0) / (g.t1 - g.t0)), h = ctx.route.holes[g.ord], F = 0.76, o = orderOf(g, h);
         const N = o.steps.length, u = f < F ? f / F * N : N, kk = Math.min(N, Math.floor(u)), tt = u - kk, e = kk < N ? o.steps[kk] : null, sz = g.size;
+        /* A GROUP WITH KEYS RIDES. Two to a cart, two carts at most. A cart waits on the path level with its riders' balls. When
+           its riders move on, they walk to it, ride it down the path, and walk out to their balls; on the green it waits beside it. */
+        let carts = null;
+        if (g.cart) { const CL = cartLine(h), nC = sz > 2 ? 2 : 1, kq = Math.min(kk, N - 1) * sz; carts = CT;
+          const SX = (m, q) => { const sh = g.shots[m]; return q === 0 ? h.tee.x + (m - (sz - 1) / 2) * 1.3 : q >= sh.length ? o.rest[m * 2] : sh[q - 1].x / k; }, SY = (m, q) => { const sh = g.shots[m]; return q === 0 ? h.tee.y - (m % 2) * 0.5 : q >= sh.length ? o.rest[m * 2 + 1] : sh[q - 1].y / k; };
+          for (let c = 0; c < nC; c++) { let s0 = 0, s1 = 0, n2 = 0, mv = false;
+            for (let m = c * 2; m < Math.min(sz, c * 2 + 2); m++) { const wq = f >= F ? 99 : o.walked[kq + m], hq = f >= F ? 99 : o.hits[kq + m]; s0 += CL.proj(SX(m, wq), SY(m, wq)); s1 += CL.proj(SX(m, hq), SY(m, hq)); n2++; if (f < F && e && e.m < 0 && e.who.includes(m)) mv = true; }
+            s0 = s0 / n2 - c * 2.9; s1 = s1 / n2 - c * 2.9; const t = CT[c]; CL.at(mv ? s0 + (s1 - s0) * Math.min(1, Math.max(0, (tt - 0.18) / 0.64)) : s0, t); t.mv = mv; gcart(t.x, t.y, t.dx, t.dy); } }
         for (let m = 0; m < sz; m++) {
           const shots = g.shots[m], n = shots.length, shirt = g.look + m, teeX = h.tee.x + (m - (sz - 1) / 2) * 1.3, teeY = h.tee.y - (m % 2) * 0.5;
           if (f >= F) {
@@ -2242,6 +2280,11 @@ export function createRenderer(canvas, map, cfg) {
           if (e && e.m < 0 && e.who.includes(m)) {
             /* the group walks on together, each to their own ball */
             const x0 = spotX(walked), y0 = spotY(walked), x1 = spotX(hits), y1 = spotY(hits);
+            if (carts) { const c = carts[m >> 1], sd = m & 1 ? 0.36 : -0.36, seatX = c.x + c.dy * sd, seatY = c.y - c.dx * sd;
+              if (tt < 0.18) golfer(i * 4 + m, lerp(besideX(x0, y0), seatX, tt / 0.18), lerp(besideY(x0, y0), seatY, tt / 0.18), 0, shirt, 1, 1, NaN, NaN);
+              else if (tt < 0.82) figure(seatX, seatY, 0.42, Math.atan2(c.dx, -c.dy), 3, 0, lastTime, lookA(shirt), i * 4 + m);
+              else golfer(i * 4 + m, lerp(seatX, besideX(x1, y1), (tt - 0.82) / 0.18), lerp(seatY, besideY(x1, y1), (tt - 0.82) / 0.18), 0, shirt, 1, 1, NaN, NaN);
+              ball(x1, y1, 0); continue; }
             golfer(i * 4 + m, lerp(besideX(x0, y0), besideX(x1, y1), tt), lerp(besideY(x0, y0), besideY(x1, y1), tt), 0, shirt, 1, 1, NaN, NaN);
             ball(x1, y1, 0);
             continue;
@@ -2257,7 +2300,17 @@ export function createRenderer(canvas, map, cfg) {
       let wx = gx, wy = gy;
       if (g.st === 'teeWait') { const k = S.teeQ[g.ord] ? S.teeQ[g.ord].indexOf(g.id) : 0; if (k > 0) { wx += map.teeWait.dx * 1.25 * k; wy += map.teeWait.dy * 1.25 * k; } }
       const line = g.st === 'queue' || g.st === 'toQueue', sp = 1.05;
-      for (let m = 0; m < g.size; m++) golfer(i * 4 + m, wx + (line ? 0 : OFF[m][0] * sp), wy + (line ? -0.85 * m : OFF[m][1] * sp), walking ? Math.abs(Math.sin(time * 10 + m * 1.7)) * 0.12 : 0, g.look + m, 1, walking ? 1 : 0, NaN, NaN);
+      /* with keys, the group drives between holes: the carts in line astern, two riders in each. Waiting on a tee, the carts stand by. */
+      if (g.cart && (g.st === 'toTee' || g.st === 'toNext' || g.st === 'toSnack')) {
+        let hd = GHEAD.get(g.id); if (!hd) { if (GHEAD.size > 160) GHEAD.clear(); GHEAD.set(g.id, hd = { dx: 0, dy: 1 }); }
+        const mx = i < prevN ? g.x - prev[6 + i * 2] : 0, my = i < prevN ? g.y - prev[7 + i * 2] : 0, ml = Math.hypot(mx, my);
+        if (ml > 0.002) { hd.dx += (mx / ml - hd.dx) * 0.3; hd.dy += (my / ml - hd.dy) * 0.3; const hl = Math.hypot(hd.dx, hd.dy) || 1; hd.dx /= hl; hd.dy /= hl; }
+        for (let c = 0; c < (g.size > 2 ? 2 : 1); c++) { const cx = wx - hd.dx * 2.9 * c, cy = wy - hd.dy * 2.9 * c; gcart(cx, cy, hd.dx, hd.dy);
+          for (let m = c * 2; m < Math.min(g.size, c * 2 + 2); m++) { const sd = m & 1 ? 0.36 : -0.36; figure(cx + hd.dy * sd, cy - hd.dx * sd, 0.42, Math.atan2(hd.dx, -hd.dy), 3, 0, lastTime, lookA(g.look + m), i * 4 + m); } }
+      } else {
+        if (g.cart && g.st === 'teeWait') for (let c = 0; c < (g.size > 2 ? 2 : 1); c++) gcart(wx - map.teeWait.dy * 2.6 - map.teeWait.dx * 2.9 * c, wy + map.teeWait.dx * 2.6 - map.teeWait.dy * 2.9 * c, -map.teeWait.dx, -map.teeWait.dy);
+        for (let m = 0; m < g.size; m++) golfer(i * 4 + m, wx + (line ? 0 : OFF[m][0] * sp), wy + (line ? -0.85 * m : OFF[m][1] * sp), walking ? Math.abs(Math.sin(time * 10 + m * 1.7)) * 0.12 : 0, g.look + m, 1, walking ? 1 : 0, NaN, NaN);
+      }
       /* the patience ring: it empties, and turns from green to red */
       let left = -1;
       if (g.st === 'queue') left = 1 - g.wc / S.fx.patCounter;
@@ -2271,7 +2324,7 @@ export function createRenderer(canvas, map, cfg) {
     }
     for (const m of [rings, fills, shadows, bodies, heads, balls, greens, tufts]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     figDone(W);
-    rings.count = nRing; fills.count = nFill; shadows.count = nShadow; bodies.count = nBody; heads.count = nBody; balls.count = nBall;
+    rings.count = nRing; fills.count = nFill; shadows.count = nShadow; bodies.count = nBody; heads.count = nBody; balls.count = nBall; gcarts.count = nGCart; gcarts.instanceMatrix.needsUpdate = true;
 
 
     /* the camera: soft follow, a little wider when driving */
@@ -2335,6 +2388,6 @@ export function createRenderer(canvas, map, cfg) {
     /* a profile picture of somebody, by their number: a data URL, or '' where it cannot be drawn */
     portrait(seed, uniform, size, full, feel) { return portrait(seed | 0, !!uniform, size, !!full, feel | 0); },
     turn: Math.round(YAW / (Math.PI / 8)),   // the stick's sixteen headings, turned to the screen (main.js)
-    info() { const t = m => { let n = 0; if (m) m.traverse(o => { if (o.geometry) n += o.geometry.attributes.position.count / 3; }); return Math.round(n); }; return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
+    info() { const t = m => { let n = 0; if (m) m.traverse(o => { if (o.geometry) n += o.geometry.attributes.position.count / 3; }); return Math.round(n); }; return { gcarts: gcarts.count, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
     lost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fn(); }); } };
 }
