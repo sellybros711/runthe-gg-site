@@ -500,7 +500,7 @@ export function createRenderer(canvas, map, cfg) {
      Every sheet in use is one instanced mesh: a flat picture set down on whole art pixels, facing the eye. A sheet is
      fetched the first time someone needs it; until it lands that person is drawn the old way, so nobody is ever missing.
      Only in the pixel picture: the smooth one keeps its modelled figures. */
-  const PEOPLE_V = 1, PPL = { sheets: new Map(), rows: new Map(), n: 0 };
+  const PEOPLE_V = 1, PPL = { sheets: new Map(), rows: new Map(), n: 0, go: false };   // go: the game is being played, so the sheets may be fetched (never in the way of the start: check-browser holds what it takes to start playing under 2 MB)
   const pplPal = new THREE.DataTexture(new Uint8Array(35 * 256 * 4), 35, 256, THREE.RGBAFormat); pplPal.minFilter = pplPal.magFilter = THREE.NearestFilter;
   const pplLight = new THREE.Vector3(1, 1, 1), pplRes = new THREE.Vector2(1, 1), pplC = new THREE.Color(), pplQuad = new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0);
   const HAIR_SHEET = { short: 'short', long: 'long', pony: 'ponytail', bun: 'topknot', afro: 'afro', bald: 'buzz', balding: 'buzz', flat: 'buzz' }, HEAD_SHEET = { none: 'none', cap: 'cap', visor: 'visor', bucket: 'cap', flatcap: 'cap', cowboy: 'cap' };
@@ -530,6 +530,7 @@ export function createRenderer(canvas, map, cfg) {
     pplPal.needsUpdate = true; return r; }
   /* set a person down as a picture. False if their sheet has not landed yet (figure then draws them the old way). */
   function pplPut(x, y, lift, yaw, anim, t, time, A, seed) {
+    if (!PPL.go) return false;
     const sh = pplSheet((HAIR_SHEET[A.hair] || 'short') + '_' + (HEAD_SHEET[A.hat] || 'none')); if (!sh.mesh || sh.n >= 96) return false;
     /* the way they face on the screen, as one of eight: a swing and a putt are drawn side on to the line, which is a quarter turn from the way the figure faces its ball */
     let hx = Math.sin(yaw), hy = -Math.cos(yaw); if (anim === 2 || anim === 4) { const q = hx; hx = -hy; hy = q; }
@@ -2101,6 +2102,7 @@ export function createRenderer(canvas, map, cfg) {
 
   function draw(S, ctx, alpha, time, goal, opts) {
     const p = S.player, sh = cfg.shift;
+    if (S.tick >= 3) PPL.go = true;
     if (artStart && S.tick >= 3) artStart();          // the game is running: now fetch the art
     waterTime.value = time;
     /* NEW THINGS ARE BUILT (the owner, 2026-12-09: "a real swap when something levels up"): sparkles where it will
