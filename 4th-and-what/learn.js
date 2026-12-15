@@ -34,7 +34,9 @@
   function typeOf(play, id) {
     var r = routeOf(play, id); if (!r) return null;
     var O = F.place(play.formation, play.moved), m = play.motion && play.motion.who === id && play.motion.pts.length ? play.motion.pts[play.motion.pts.length - 1] : O[id];
-    return E.routeName(m, r.pts);
+    /* the card back's reader (cards.js): a route from the library is its own type, a seam is a seam */
+    var C = window.FAW_CARDS, ri = C && C.routeOfPlayer ? C.routeOfPlayer(play, id) : null;
+    return ri ? ri.type : E.routeName(m, r.pts);
   }
   function job(play, id) {
     var run = !!(play.handoff && play.handoff.to);
@@ -46,10 +48,19 @@
     if (run && play.handoff.to === id) return 'Take the handoff';
     if (blockOf(play, id)) return run ? 'Lead block' : 'Stay in and block';
     var ty = typeOf(play, id);
-    if (ty) return 'Run a ' + (N.ROUTE_LABEL[ty] || ty).toLowerCase() + ' route';
+    if (ty) { var w = (N.ROUTE_LABEL[ty] || ty).toLowerCase(); return 'Run ' + (/^[aeiou]/.test(w) ? 'an ' : 'a ') + w + ' route'; }
     return 'Get open underneath';
   }
-  function depthOf(play, id) { var r = routeOf(play, id); return r && r.pts.length ? Math.max(1, Math.round(r.pts[0][1])) : null; }
+  /* how deep his route goes: the break, or the end of a vertical one (QA, 2026-12-10: this read the
+     first point, so a seam "broke at 4 yards" and a go said 20 with no break). Null behind the line */
+  function routeDepth(play, id) {
+    var r = routeOf(play, id); if (!r || !r.pts.length) return null;
+    var C = window.FAW_CARDS, ri = C && C.routeOfPlayer ? C.routeOfPlayer(play, id) : null;
+    if (!ri) return { depth: Math.max(1, Math.round(r.pts[0][1])), oneLeg: false };
+    return ri.depth >= 1 ? { depth: ri.depth, oneLeg: ri.oneLeg } : null;
+  }
+  function depthOf(play, id) { var d = routeDepth(play, id); return d ? d.depth : null; }
+  function depthText(play, id) { var d = routeDepth(play, id); return d ? (d.oneLeg ? 'Take it to ' : 'Break at ') + d.depth + ' yards.' : null; }
   function pick(list, n, seed, keep) {
     var out = keep ? [keep] : [], pool = list.filter(function (x) { return x !== keep; }), s = seed;
     while (out.length < n && pool.length) { s = (Math.imul(s, 1103515245) + 12345) >>> 0; out.push(pool.splice(s % pool.length, 1)[0]); }
@@ -70,7 +81,8 @@
     var dep = depthOf(play, id);
     if (dep != null && id !== 'QB') {
       var ds = [dep, dep + 2, Math.max(1, dep - 2), dep + 5].map(function (x) { return x + ' yards'; });
-      qs.push({ q: 'How deep is your break?', options: pick(ds, 4, seed + 1, dep + ' yards'), answer: dep + ' yards', why: 'Your route breaks at ' + dep + ' yards past the line.' });
+      var up = routeDepth(play, id).oneLeg;
+      qs.push({ q: up ? 'How deep does your route go?' : 'How deep is your break?', options: pick(ds, 4, seed + 1, dep + ' yards'), answer: dep + ' yards', why: up ? 'Your route goes to ' + dep + ' yards past the line.' : 'Your route breaks at ' + dep + ' yards past the line.' });
     }
     if (!(play.handoff && play.handoff.to)) {
       var tg = play.targets || [];
@@ -167,7 +179,7 @@
     var who = $('lWho').value, label = T.LABEL[who] || who;
     if (step === 'learn') {
       box.appendChild(el('div', { class: 'q' }, [el('p', { class: 'qn', text: 'Your job' }), el('h4', {}, [el('span', { class: 'pchip', text: label, style: 'background:' + T.COLOR[who] }), job(sel.play, who)]),
-        depthOf(sel.play, who) != null && who !== 'QB' ? el('p', { class: 'help', text: 'Break at ' + depthOf(sel.play, who) + ' yards.' }) : null,
+        depthText(sel.play, who) && who !== 'QB' ? el('p', { class: 'help', text: depthText(sel.play, who) }) : null,
         el('p', { class: 'help', text: 'Press Play Animation to watch it against Cover 3.' }),
         el('button', { type: 'button', class: 'btn gold', text: 'Practice it', on: { click: function () { step = 'practice'; qi = 0; score = 0; renderPlay(); } } })]));
       return;

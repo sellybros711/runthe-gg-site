@@ -104,27 +104,28 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   /* one thumb: a drag walks, a tap travels */
   const before = await page.evaluate(() => ({ x: window.__course.state().player.x, y: window.__course.state().player.y }));
   const cx = vp.viewport.width / 2, cy = vp.viewport.height / 2;
-  /* west: nothing to walk into that way, however slow the machine (the cart is parked to the east) */
+  /* the view is turned 45 degrees (render.js YAW), so left on the SCREEN is south west on the ground: x and y fall together.
+     Nothing to walk into that way, however slow the machine (the cart is parked to the east) */
   await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx - 60, cy, { steps: 4 });
   ok(await page.evaluate(() => getComputedStyle(document.getElementById('stick')).display) === 'block', name + ': no joystick under the thumb');
   await page.waitForTimeout(700); await page.mouse.up(); await page.waitForTimeout(250);
   const after = await page.evaluate(() => ({ x: window.__course.state().player.x, y: window.__course.state().player.y, dir: window.__course.state().player.dir }));
-  ok(after.x < before.x - 1.5 && Math.abs(after.y - before.y) < 0.6, name + ': a drag to the left did not walk west (' + JSON.stringify([before, after]) + ')');
+  ok((before.x - after.x + before.y - after.y) * Math.SQRT1_2 > 1.5 && Math.abs((after.x - before.x) - (after.y - before.y)) * Math.SQRT1_2 < 0.6, name + ': a drag to the left did not walk left on the screen (' + JSON.stringify([before, after]) + ')');
   ok(after.dir === -1, name + ': letting go did not stop');
   /* tap to the left of where the player IS on screen: after a quick walk the camera is still catching up, so the
      middle of the screen is not the player (on a slow machine a tap 80 px left of centre landed east of them) */
   const me = await page.evaluate(() => { const S = window.__course.state(), o = { x: 0, y: 0 }; window.__course.project(S.player.x, S.player.y, o); return o; });
-  await page.mouse.click(Math.max(40, me.x - 80), me.y + 60);
+  await page.mouse.click(Math.max(40, me.x - 90), me.y);
   await page.waitForFunction(x => window.__course.state().player.x < x - 1, after.x, { timeout: 5000 }).catch(() => {});
   const tapped = await page.evaluate(() => ({ x: window.__course.state().player.x, y: window.__course.state().player.y }));
   ok(tapped.x < after.x - 1, name + ': a tap did not travel there (' + JSON.stringify([after, tapped, await page.evaluate(() => ({ go: window.__course.state().player.go, gx: window.__course.state().player.gx, mode: window.__course.state().player.mode, place: document.getElementById('place').classList.contains('on') }))]) + ')');
   if (!phone) {
     await page.keyboard.down('KeyW'); await page.waitForFunction(y => window.__course.state().player.y > y + 1, tapped.y, { timeout: 5000 }).catch(() => {}); await page.keyboard.up('KeyW');
     const w = await page.evaluate(() => window.__course.state().player.y);
-    ok(w > tapped.y + 1, name + ': W did not walk north');
+    ok(w > tapped.y + 1, name + ': W did not walk up the screen');
   }
   /* the cart: walk in, ride, Leave */
-  await page.evaluate(() => { const c = window.__course, S = c.state(); S.player.x = S.cart.x - 3; S.player.y = S.cart.y; });   // stand beside the cart (the check's shortcut, not a command)
+  await page.evaluate(() => { const c = window.__course, S = c.state(); S.player.x = S.cart.x - 2.1; S.player.y = S.cart.y - 2.1; });   // stand beside the cart, down the screen's left (the check's shortcut, not a command): D walks right on the screen, into it
   await page.keyboard.down('KeyD'); await page.waitForFunction(() => window.__course.state().player.mode === 'cart', null, { timeout: 5000 }).catch(() => {}); await page.keyboard.up('KeyD');
   ok((await sum(page)).mode === 'cart', name + ': walking into the cart did not ride it');
   ok(await page.evaluate(() => getComputedStyle(document.getElementById('leave')).display) === 'block', name + ': no Leave button in the cart');
@@ -339,6 +340,159 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(u.errors.length === 0, 'upgrades you can watch: console errors: ' + u.errors.slice(0, 4).join(' | '));
   notes.push('upgrades you can watch: one tap spent $' + (bought ? bought.spent : '?') + ', the tag counted down from ' + tag + ', the card came back');
   await u.context.close();
+  /* ---- THE COURSE BOOK, ORGANIZED (the owner, 2026-12-10: "organized and easy to understand very quickly", "easy to
+     find and locate"): what you can afford first, three tabs, one line for a thing at several places, Find shows the
+     way and buys nothing, and a picture floats over each place ---- */
+  const org = sim.newCourse(CONFIG, MAP, 79); org.cash = 5000; org.tier = 'public'; org.shiftsFiled = 60;   // a Public course: the rough has several stumps and boulders to clear, the repeat the one line is for
+  const b = await open({ viewport: { width: 390, height: 844 } }, { device: { course: org, queue: [], uid: null, lost: false } });
+  /* the pictures are the Map's (the owner, 2026-12-11): none up close, some on the Map, none again once it closes */
+  const shownSpots = () => b.page.evaluate(() => [...document.querySelectorAll('.spot')].filter(e => e.style.display === 'flex').length);
+  await b.page.waitForFunction(() => window.__course && window.__course.state(), null, { timeout: 8000 }).catch(() => {});
+  await b.page.waitForTimeout(800);
+  const close = await shownSpots();
+  await b.page.click('#mapBtn');
+  await b.page.waitForFunction(() => [...document.querySelectorAll('.spot')].some(e => e.style.display === 'flex'), null, { timeout: 8000 }).catch(() => {});
+  const badges = await shownSpots();
+  await b.page.click('#mapBtn'); await b.page.waitForTimeout(900);
+  ok(close === 0 && (await shownSpots()) === 0, 'organized: a picture floats over a place away from the Map: ' + close);
+  ok(badges > 0, 'organized: no picture floats over any place on the Map');
+  await b.page.click('#bookBtn'); await b.page.waitForTimeout(400);
+  const book = await b.page.evaluate(() => {
+    const tabs = [...document.querySelectorAll('#bookTabs .tab')], many = document.querySelector('#bookList .many');
+    const out = { tabs: tabs.map(t => t.textContent), strip: document.querySelectorAll('#bookCan .buy.can').length, on: tabs.filter(t => t.classList.contains('on')).length, wide: document.getElementById('bookCan').scrollWidth > innerWidth };
+    for (const t of tabs) { t.click(); const now = [...document.querySelectorAll('#bookTabs .tab')].find(x => x.dataset.tab === t.dataset.tab); out[t.dataset.tab] = { on: now.classList.contains('on'), rows: document.querySelectorAll('#bookList > .item').length, many: document.querySelectorAll('#bookList .many').length }; }
+    return out;
+  });
+  ok(book.tabs.length === 3 && book.on === 1, 'organized: the Course Book should have three tabs with one open (the staff has its own section): ' + JSON.stringify(book));
+  ok(book.strip > 0 && !book.wide, 'organized: with $5,000 the "You can afford" strip is empty, or wider than the phone: ' + JSON.stringify(book));
+  ok(['course', 'build', 'you'].every(t => book[t] && book[t].on), 'organized: a tab did not open: ' + JSON.stringify(book));
+  const manyTab = ['course', 'build', 'you'].find(t => book[t] && book[t].many > 0);
+  ok(!!manyTab, 'organized: nothing offered at several places was put on one line: ' + JSON.stringify(book));
+  let found = null;
+  if (manyTab) {
+    await b.page.click('#bookTabs [data-tab="' + manyTab + '"]');
+    found = await b.page.evaluate(() => {
+      const S = window.__course.state(), line = document.querySelector('#bookList .many'), sub = line.nextElementSibling, hid = sub.hidden;
+      line.querySelector('.go').click();
+      const finds = [...sub.querySelectorAll('.go')], cash = S.cash, buys = S.log.filter(e => e[1] === 'buy').length;
+      const shown = !sub.hidden; finds[finds.length - 1].click();
+      const pin = window.__course.pin();
+      return { hid, shown, n: finds.length, closed: !document.getElementById('book').classList.contains('on'), pin: !!pin && Number.isFinite(pin.x), spent: cash - S.cash, bought: S.log.filter(e => e[1] === 'buy').length - buys };
+    });
+    ok(found.hid && found.shown && found.n > 1, 'organized: the one line did not open to its places: ' + JSON.stringify(found));
+    ok(found.closed && found.pin && found.spent === 0 && found.bought === 0, 'organized: Find should close the book, pin the pad and buy nothing: ' + JSON.stringify(found));
+  }
+  ok(b.errors.length === 0, 'organized: console errors: ' + b.errors.slice(0, 4).join(' | '));
+  notes.push('organized: ' + badges + ' pictures over places on the Map and none up close; three tabs; ' + book.strip + ' in the afford strip; one line opened to ' + (found ? found.n : '?') + ' places and Find bought nothing');
+  await b.context.close();
+  /* ---- THE TOURNAMENT GROUNDS (the owner, 2026-12-10: "Before hosting pro tournaments you should have to build
+     grandstands and seating around the course and other stuff required to host an event"): a Tour Stop is offered
+     the four builds, the Championship is locked and names them, and a Championship day with them built draws ---- */
+  {
+    const mk = (built, champ) => { const c = sim.newCourse(CONFIG, MAP, 81); c.tier = 'tour'; c.shiftsFiled = 200; c.cash = 400000; c.stars = 4.7;
+      for (const hh of c.holes) { hh.open = true; c.unlocks['hole_' + hh.ord] = 'done'; }
+      for (const id in CONFIG.economy.pads) if (CONFIG.economy.pads[id].kind === 'unlock' && (built || !CONFIG.championship.needs.includes(id))) c.unlocks[id] = 'done';
+      if (champ) c.tourney = { next: 201, n: 3, last: 190, big: 201, bn: 0, bl: 0 };
+      return c; };
+    const names = CONFIG.championship.needs.map(id => CONFIG.economy.pads[id].name);
+    const g = await open({ viewport: { width: 390, height: 844 } }, { device: { course: mk(false, false), queue: [], uid: null, lost: false } });
+    await g.page.waitForFunction(() => window.__course && window.__course.state(), null, { timeout: 8000 }).catch(() => {});
+    await g.page.click('#bookBtn');
+    const seen = await g.page.evaluate(async () => {
+      const out = {};
+      for (const t of ['course', 'build']) { const b = document.querySelector('#bookTabs .tab[data-tab="' + t + '"]'); if (b) b.click(); await new Promise(r => setTimeout(r, 120));
+        out[t] = [...document.querySelectorAll('#bookList .item')].map(e => ({ text: e.textContent, off: !!e.querySelector('button:disabled') })); }
+      return out;
+    });
+    const full = Math.round(CONFIG.championship.gate * (1 + CONFIG.championship.crowd * CONFIG.championship.needs.length));
+    const host = (seen.course || []).find(i => /Host The Championship/.test(i.text));
+    ok(host && /Build first: /.test(host.text) && names.every(n => host.text.includes(n)) && host.text.includes('$' + full.toLocaleString('en-US') + ' at the gates'), 'grounds: the Championship should be locked and name the four builds: ' + JSON.stringify(host));
+    ok(names.every(n => (seen.build || []).some(i => i.text.includes(n))), 'grounds: the Build tab should offer all four: ' + JSON.stringify((seen.build || []).map(i => i.text.slice(0, 40))));
+    ok(g.errors.length === 0, 'grounds: console errors: ' + g.errors.slice(0, 4).join(' | '));
+    await g.context.close();
+    const d = await open({ viewport: { width: 390, height: 844 } }, { device: { course: mk(true, true), queue: [], uid: null, lost: false } });
+    await d.page.waitForFunction(() => window.__course && window.__course.state() && window.__course.info(), null, { timeout: 8000 }).catch(() => {});
+    await d.page.waitForTimeout(1500);
+    const day = await d.page.evaluate(() => { const S = window.__course.state(); return { champ: S.champ, gate: S.tally.gate, built: ['grandstands', 'tv_tower', 'ropes', 'hospitality'].every(id => S.pads[id].st === 'done') }; });
+    ok(day.champ && day.built && day.gate === full, 'grounds: a Championship day with the grounds built should pay ' + full + ' at the gates: ' + JSON.stringify(day));
+    ok(d.errors.length === 0, 'grounds: console errors on the day: ' + d.errors.slice(0, 4).join(' | '));
+    notes.push('grounds: the Championship locked and named ' + names.length + ' builds; built, the day paid ' + day.gate + ' at the gates');
+    await d.context.close();
+  }
+  /* ---- THE HIRING AGENT (the owner, 2026-12-10): the morning after an ad a visitor walks in, the list opens by
+     itself, the day waits, and it closes only by hiring or by sending them home ---- */
+  const ad = sim.newCourse(CONFIG, MAP, 80); ad.cash = 5000; ad.shiftsFiled = 4;
+  ad.pools = { clerk: { c: sim.candidates(CONFIG, ad.seed, 4, 'clerk', 'paper') }, starter: { c: sim.candidates(CONFIG, ad.seed, 4, 'starter', 'sign') } };
+  const h = await open({ viewport: { width: 390, height: 844 } }, { device: { course: ad, queue: [], uid: null, lost: false } });
+  const walked = await h.page.waitForFunction(() => !!window.__course.agent(), null, { timeout: 8000 }).then(() => true).catch(() => false);
+  const listed = await h.page.waitForFunction(() => document.getElementById('crew').classList.contains('on'), null, { timeout: 12000 }).then(() => true).catch(() => false);
+  ok(walked && listed, 'the hiring agent: candidates were waiting, but no agent walked in and opened the list: ' + JSON.stringify({ walked, listed }));
+  if (listed) {
+    const held = await h.page.evaluate(async () => {
+      const S = window.__course.state(), t0 = S.tick, back = document.getElementById('closeCrew');
+      back.click(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await new Promise(r => setTimeout(r, 900));
+      return { open: document.getElementById('crew').classList.contains('on'), ticks: S.tick - t0, back: getComputedStyle(back).display, head: document.getElementById('crewHead').textContent, n: Object.keys(S.pools).reduce((n, k) => n + S.pools[k].c.length, 0) };
+    });
+    ok(held.open && held.ticks === 0 && held.back === 'none', 'the hiring agent: the list should hold the day and have no way out but a choice: ' + JSON.stringify(held));
+    ok(held.head === 'Hiring agent 1/' + held.n, 'the hiring agent: the list should page through everyone the ads brought: ' + JSON.stringify(held));
+    const hire = await h.page.evaluate(() => {
+      const S = window.__course.state(), cash = S.cash, roles = Object.keys(S.pools).length;
+      document.querySelector('#crewActs .btn:not(.plain)').click();
+      return { spent: cash - S.cash, left: Object.keys(S.pools).length, roles, hired: Object.keys(S.staff).filter(k => S.staff[k]).length, open: document.getElementById('crew').classList.contains('on'), done: document.querySelector('#crewActs .btn.plain').textContent };
+    });
+    ok(hire.spent > 0 && hire.left === hire.roles - 1 && hire.open && /^Done/.test(hire.done), 'the hiring agent: a hire should cost its fee, send that job\'s list home and keep the other list open: ' + JSON.stringify(hire));
+    const sent = await h.page.evaluate(async () => {
+      const S = window.__course.state(), cash = S.cash, t0 = S.tick;
+      document.querySelector('#crewActs .btn.plain').click();
+      await new Promise(r => setTimeout(r, 1500));
+      return { left: Object.keys(S.pools).length, spent: cash - S.cash, open: document.getElementById('crew').classList.contains('on'), ran: S.tick > t0 };
+    });
+    ok(sent.left === 0 && sent.spent === 0 && !sent.open && sent.ran, 'the hiring agent: sending the rest home should cost nothing, close the list and let the day run: ' + JSON.stringify(sent));
+    notes.push('the hiring agent: walked in, the list held the day, one hire for $' + hire.spent + ', the rest sent home');
+  }
+  ok(h.errors.length === 0, 'the hiring agent: console errors: ' + h.errors.slice(0, 4).join(' | '));
+  await h.context.close();
+  /* ---- GUESTS RIDE (the owner, 2026-12-14): with a cart barn built and keys handed out, a group is drawn in carts, two
+     riders to a cart and two carts at most, and a cart path runs beside the holes ---- */
+  {
+    const cc = sim.newCourse(CONFIG, MAP, 82); cc.cash = 500; cc.shiftsFiled = 12; cc.unlocks.cart_barn = 'done'; for (const r of ['attendant', 'clerk', 'starter']) cc.staff[r] = 1;
+    const k = await open({ viewport: { width: 390, height: 844 } }, { device: { course: cc, queue: [], uid: null, lost: false } });
+    await k.page.waitForFunction(() => window.__course && window.__course.state(), null, { timeout: 8000 }).catch(() => {});
+    await k.page.evaluate(() => { window.__course.auto(true); window.__course.scale(30); });
+    const rode = await k.page.waitForFunction(() => window.__course.info().gcarts > 0, null, { timeout: 60000 }).then(() => true).catch(() => false);
+    const seen = await k.page.evaluate(() => { const S = window.__course.state(), I = window.__course.info(), g = S.groups.filter(x => x.cart && x.st !== 'gone'); return { carts: I.gcarts, groups: g.length, most: g.reduce((n, x) => n + (x.size > 2 ? 2 : 1), 0), built: !!S.carts, calls: I.calls }; });
+    ok(rode && seen.built && seen.carts > 0 && seen.carts <= seen.most && seen.calls < 150, 'carts: with a cart barn and keys, no group was drawn riding, or more carts than two a group: ' + JSON.stringify(seen));
+    ok(k.errors.length === 0, 'carts: console errors: ' + k.errors.slice(0, 4).join(' | '));
+    notes.push('carts: ' + seen.carts + ' guest carts on the course for ' + seen.groups + ' groups with keys, ' + seen.calls + ' draw calls');
+    await k.context.close();
+  }
+  /* ---- THE STAFF SECTION (the owner, 2026-12-11): one screen for every job. Post an ad, train and assign from
+     wherever you stand. No place card sells a staff choice. ---- */
+  {
+    const st = sim.newCourse(CONFIG, MAP, 81); st.cash = 5000; st.shiftsFiled = 4;
+    const role = 'clerk';   // the Pro Shop stands on day one, so its job is open
+    st.staff[role] = 1; st.crew[role] = sim.candidates(CONFIG, st.seed, 4, role, 'paper')[0];
+    const f = await open({ viewport: { width: 390, height: 844 } }, { device: { course: st, queue: [], uid: null, lost: false } });
+    await f.page.waitForTimeout(600); await f.page.click('#crewBtn'); await f.page.waitForTimeout(400);
+    const seen = await f.page.evaluate(() => {
+      const S = window.__course.state(), el = document.getElementById('staff');
+      return { on: el.classList.contains('on'), heads: [...el.querySelectorAll('h3')].map(h => h.textContent), jobs: el.querySelectorAll('.job').length, wide: el.scrollWidth > innerWidth,
+        team: el.querySelectorAll('.job .pic img').length, ads: [...el.querySelectorAll('.job .acts button')].filter(b => /candidates/.test(b.textContent)).length, cash: S.cash, level: Object.values(S.staff).reduce((a, b) => a + b, 0) };
+    });
+    ok(seen.on && seen.heads.includes('Your team') && seen.heads.includes('Open jobs') && seen.team >= 1 && seen.ads >= 2 && !seen.wide, 'staff: the Staff button should open one screen with your team and the open jobs with their ads: ' + JSON.stringify(seen));
+    const did = await f.page.evaluate(async () => {
+      const S = window.__course.state(), el = document.getElementById('staff'), c0 = S.cash, l0 = Object.values(S.staff).reduce((a, b) => a + b, 0);
+      [...el.querySelectorAll('.job .acts button')].find(b => /^Train/.test(b.textContent)).click(); await new Promise(r => setTimeout(r, 200));
+      const c1 = S.cash, l1 = Object.values(S.staff).reduce((a, b) => a + b, 0);
+      [...el.querySelectorAll('.job .acts button')].find(b => /candidates/.test(b.textContent) && !b.disabled).click(); await new Promise(r => setTimeout(r, 200));
+      return { train: c0 - c1, up: l1 - l0, ad: c1 - S.cash, posts: Object.keys(S.posts || {}).length, out: [...el.querySelectorAll('.job h4')].some(h => /The ad is out/.test(h.textContent)), on: el.classList.contains('on') };
+    });
+    ok(did.train > 0 && did.up === 1 && did.ad > 0 && did.posts === 1 && did.out && did.on, 'staff: training and posting an ad should both work from the Staff screen, wherever you stand: ' + JSON.stringify(did));
+    ok(f.errors.length === 0, 'staff: console errors: ' + f.errors.slice(0, 4).join(' | '));
+    notes.push('staff: ' + seen.jobs + ' jobs on one screen; trained for $' + did.train + ' and posted an ad for $' + did.ad + ' without walking anywhere');
+    await f.context.close();
+  }
 }
 
 await browser.close(); await s.close();

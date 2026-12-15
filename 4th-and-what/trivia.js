@@ -102,7 +102,7 @@
   var A = root.FAW_APP, T = root.FAW_TURF, D = root.FAW_DAILY;
   var $ = function (id) { return document.getElementById(id); }, el = A.el;
   var day = D.core.dayOf(), number = D.core.numberOf(day), KEY = 'faw_defense_' + day;
-  var DATA = 'data/defense.json?v=3';
+  var DATA = 'data/defense.json?v=4';
   var item = null, sc = null, V = null, busy = false;
 
   function kept() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
@@ -187,6 +187,8 @@
     Array.prototype.forEach.call(document.querySelectorAll('.tcall'), function (b) { b.disabled = true; b.setAttribute('aria-pressed', String(b.dataset.call === c)); });
     var run = runner(sc, item.play, day), bar = $('tProg');
     bar.hidden = false;
+    /* on a phone the bar and the answer are under the seven calls: bring them up (QA, 2026-12-10) */
+    into(bar);
     (function chunk() {
       var done = run.step(35);
       $('tProgBar').style.width = Math.round(run.done() * 100 / run.total) + '%';
@@ -195,7 +197,13 @@
       bar.hidden = true; busy = false;
       var k = { pick: c, rates: run.rates() };
       keep(k); render();
+      into($('tRes'));
     })();
+  }
+  function into(e) {
+    if (!e || !e.scrollIntoView) return;
+    var still = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    e.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
   }
   function reveal(k) {
     var j = judge(k.rates, k.pick), box = $('tBars');

@@ -26,7 +26,7 @@
   var C = window.FAW_CONFIG, E = window.FAW_ENGINE, B = window.FAW_BOOK, N = window.FAW_NAMES, R = window.FAW_ROUTES, F = window.FAW_FORMATIONS;
   var $ = function (id) { return document.getElementById(id); };
   var COACH = ['studio', 'learn', 'books', 'test', 'print'];
-  var VIEWS = ['home', 'daily', 'trivia', 'play', 'call', 'coach', 'studio', 'replay', 'learn', 'books', 'test', 'print'];
+  var VIEWS = ['home', 'daily', 'trivia', 'play', 'call', 'coach', 'studio', 'replay', 'learn', 'books', 'test', 'print', 'h2h'];
   /* the Studio has two modes: 'game' (Play's draw step: the field, the tools, Snap it) and 'build' */
   var mode = 'build';
   var hooks = {}, current = null;
@@ -119,6 +119,7 @@
   /* ---------- the views ---------- */
   function show(v, o) {
     if (VIEWS.indexOf(v) < 0) v = 'home';
+    var was = current, wasHash = location.hash;
     if (v === 'studio') mode = o && o.mode === 'game' ? 'game' : 'build';
     document.body.classList.toggle('gamemode', v === 'studio' && mode === 'game');
     current = v;
@@ -131,7 +132,9 @@
     Array.prototype.forEach.call(document.querySelectorAll('.tabs .tab'), function (t) { if (t.dataset.view === (coach ? 'coach' : tabOf)) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
     Array.prototype.forEach.call(document.querySelectorAll('.subtabs .tab'), function (t) { if (t.dataset.view === tabOf) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
     var hash = v === 'studio' && mode === 'game' ? 'draw' : v;
-    if (location.hash !== '#' + hash) history.replaceState(null, '', '#' + hash);
+    /* THE BACK BUTTON (QA, 2026-12-10): a new view is a new history entry, so a phone's back goes
+       to the screen before it, not off the site. The first view of a visit replaces */
+    if (wasHash !== '#' + hash) { if (was) history.pushState(null, '', '#' + hash); else history.replaceState(null, '', '#' + hash); }
     (hooks[v] || []).forEach(function (fn) { try { fn(); } catch (e) { console.error(e); } });
     if (!(v === 'studio' && mode === 'game')) seen(v);
     window.scrollTo(0, 0);
@@ -148,7 +151,18 @@
   document.querySelector('.logo').addEventListener('click', function (ev) { ev.preventDefault(); show('home'); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) { b.addEventListener('click', function () { show(b.dataset.go); }); });
   function fromHash(h) { return h === 'draw' ? show('studio', { mode: 'game' }) : show(h); }
-  window.addEventListener('hashchange', function () { var v = location.hash.slice(1); if (v !== current && !(v === 'draw' && current === 'studio')) fromHash(v); });
+  window.addEventListener('hashchange', function () { var v = location.hash.slice(1); if (v !== current && !(v === 'draw' && current === 'studio')) { closeOver(); fromHash(v); } });
+  /* back (or a typed #view) with the stadium or Stop the Push up: close it first, the way its own
+     close button does, so the screen it goes to is not left under it */
+  function closeOver() {
+    if (!$('watch').hidden) { if (live) live.stop(); live = null; $('watch').hidden = true; $('filmBar').hidden = true; $('rCard').hidden = true; }
+    var P = window.FAW_PUSHV, pe = $('push'); if (P && pe && !pe.hidden) P.close();
+  }
+  /* Escape closes the stadium like its close button, unless a dialog is up (it closes that) */
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape' || $('watch').hidden || document.querySelector('dialog[open]')) return;
+    $('bClose3d').click();
+  });
 
   /* ---------- save a play into a playbook ---------- */
   function saveDialog(play, o) {
@@ -212,7 +226,8 @@
      drawn play, off for a card, until the player says otherwise */
   function coachPref(kind) { try { var o = JSON.parse(localStorage.getItem('faw_coach') || '{}'); if (o[kind] != null) return !!o[kind]; } catch (e) {} return kind !== 'cards'; }
   function coachKeep(kind, on) { try { var o = JSON.parse(localStorage.getItem('faw_coach') || '{}'); o[kind] = !!on; localStorage.setItem('faw_coach', JSON.stringify(o)); } catch (e) {} }
-  /* watch3d(res, done, o): o.play is what was snapped (its reads), o.kind 'drawn' or 'cards' */
+  /* watch3d(res, done, o): o.play is what was snapped (its reads), o.kind 'drawn' or 'cards';
+     o.tick(k, res) hears the play's progress and o.stamp words the stamp (the drill's clock) */
   function watch3d(res, done, o) {
     o = o || {};
     var w = $('watch'); w.hidden = false; $('cap').textContent = ''; $('bSkip').hidden = false; $('rCard').hidden = true; $('filmBar').hidden = true;
@@ -235,7 +250,7 @@
       caption: function (t) { $('cap').textContent = t; },
       pressure: function (p) { $('pressFill').style.width = Math.round(p * 100) + '%'; $('press').style.opacity = res.isRun ? '0' : '1'; },
       snap: function () { if (FE) FE.play('snap'); },
-      progress: function (k) { if (FE) FE.crowdLevel(k); },
+      progress: function (k) { if (FE) FE.crowdLevel(k); if (o.tick) o.tick(k, res); },
       event: function (e) { if (FE) FE.event(e); },
       measure: function () { meas.hidden = false; $('cap').textContent = 'Bring out the chains.'; if (FE) { FE.play('whistle'); setTimeout(function () { FE.play('chains'); }, 450); } },
       final: function (r) {
@@ -245,6 +260,8 @@
         $('stampBig').textContent = td ? 'Touchdown' : r.win ? 'First down' : r.outcome === 'interception' ? 'Picked' : 'Stopped';
         $('stampSub').textContent = marginText(r);
         stamp.className = 'stamp ' + (td ? 'td' : r.win ? 'win' : 'lose');
+        /* the Two-Minute Drill says it in its own words (drive.js) */
+        if (o.stamp) o.stamp(r, $('stampBig'), $('stampSub'), stamp);
         stamp.hidden = false;
         if (FE) FE.result(r);
       },
@@ -303,5 +320,6 @@
     saveDialog: saveDialog, watch3d: watch3d, film: film, marginText: marginText
   };
   /* the views register themselves after this file; the first view is shown once they have */
-  window.addEventListener('DOMContentLoaded', function () { fromHash(location.hash.slice(1) || 'home'); });
+  /* a Head to Head link (?h2h=) opens the shootout it carries (h2hview.js) */
+  window.addEventListener('DOMContentLoaded', function () { fromHash(/[?&]h2h=/.test(location.search) ? 'h2h' : location.hash.slice(1) || 'home'); });
 })();

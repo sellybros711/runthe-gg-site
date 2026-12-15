@@ -1,0 +1,283 @@
+{
+ "_note": "The 2026 bracket. slots and the game ids must match the cfb_bracket_seasons row in supabase/197_cfb_bracket.sql; test_bracket_challenge.mjs holds them together. A slot's game is shown for its date only: grading is by round, never by slot. The lock is 7pm ET on the first game's day, an hour before kickoff (the owner, 2026-12-09).",
+ "season": 2026,
+ "locks_at": "2026-12-19T00:00:00Z",
+ "title_game": "401874322",
+ "points": [
+  1,
+  2,
+  4,
+  8
+ ],
+ "rounds": [
+  "First round",
+  "Quarterfinals",
+  "Semifinals",
+  "Title game"
+ ],
+ "slots": [
+  {
+   "slot": "R1-8v9",
+   "round": 1,
+   "a": "BYU",
+   "b": "IU",
+   "game": "401874295"
+  },
+  {
+   "slot": "R1-7v10",
+   "round": 1,
+   "a": "MIA",
+   "b": "TTU",
+   "game": "401874298"
+  },
+  {
+   "slot": "R1-6v11",
+   "round": 1,
+   "a": "TENN",
+   "b": "IOWA",
+   "game": "401874296"
+  },
+  {
+   "slot": "R1-5v12",
+   "round": 1,
+   "a": "TEX",
+   "b": "BOIS",
+   "game": "401874297"
+  },
+  {
+   "slot": "QF-1",
+   "round": 2,
+   "a": "UGA",
+   "b": "R1-8v9",
+   "game": "401874342"
+  },
+  {
+   "slot": "QF-2",
+   "round": 2,
+   "a": "UTAH",
+   "b": "R1-7v10",
+   "game": "401874299"
+  },
+  {
+   "slot": "QF-3",
+   "round": 2,
+   "a": "ND",
+   "b": "R1-6v11",
+   "game": "401874320"
+  },
+  {
+   "slot": "QF-4",
+   "round": 2,
+   "a": "WAKE",
+   "b": "R1-5v12",
+   "game": "401874321"
+  },
+  {
+   "slot": "SF-1",
+   "round": 3,
+   "a": "QF-1",
+   "b": "QF-4"
+  },
+  {
+   "slot": "SF-2",
+   "round": 3,
+   "a": "QF-2",
+   "b": "QF-3"
+  },
+  {
+   "slot": "F",
+   "round": 4,
+   "a": "SF-1",
+   "b": "SF-2",
+   "game": "401874322"
+  }
+ ],
+ "games": {
+  "401874295": {
+   "round": 1,
+   "kick": "2026-12-19T01:00Z",
+   "tv": [
+    "ESPN"
+   ]
+  },
+  "401874296": {
+   "round": 1,
+   "kick": "2026-12-19T17:00Z",
+   "tv": [
+    "ABC",
+    "ESPN"
+   ]
+  },
+  "401874297": {
+   "round": 1,
+   "kick": "2026-12-19T20:30Z",
+   "tv": [
+    "TNT"
+   ]
+  },
+  "401874298": {
+   "round": 1,
+   "kick": "2026-12-20T00:30Z",
+   "tv": [
+    "TNT"
+   ]
+  },
+  "401874299": {
+   "round": 2,
+   "kick": "2026-12-31T00:30Z",
+   "tv": [
+    "TNT"
+   ],
+   "bowl": "Fiesta Bowl"
+  },
+  "401874320": {
+   "round": 2,
+   "kick": "2027-01-01T17:00Z",
+   "tv": [
+    "TNT"
+   ],
+   "bowl": "Cotton Bowl"
+  },
+  "401874342": {
+   "round": 2,
+   "kick": "2027-01-01T21:00Z",
+   "tv": [
+    "ABC",
+    "ESPN"
+   ],
+   "bowl": "Peach Bowl"
+  },
+  "401874321": {
+   "round": 2,
+   "kick": "2027-01-02T01:00Z",
+   "tv": [
+    "ESPN"
+   ],
+   "bowl": "Rose Bowl"
+  },
+  "401874300": {
+   "round": 3,
+   "kick": "2027-01-15T00:30Z",
+   "tv": [
+    "TNT"
+   ],
+   "bowl": "Orange Bowl"
+  },
+  "401874301": {
+   "round": 3,
+   "kick": "2027-01-16T00:30Z",
+   "tv": [
+    "ABC",
+    "ESPN"
+   ],
+   "bowl": "Sugar Bowl"
+  },
+  "401874322": {
+   "round": 4,
+   "kick": "2027-01-26T00:30Z",
+   "tv": [
+    "ABC",
+    "ESPN"
+   ],
+   "bowl": "National Championship"
+  }
+ },
+ "teams": {
+  "BYU": {
+   "id": "252",
+   "school": "BYU",
+   "name": "Cougars",
+   "seed": 8,
+   "color": "#0047ba",
+   "alt": "#002e5d"
+  },
+  "IU": {
+   "id": "84",
+   "school": "Indiana",
+   "name": "Hoosiers",
+   "seed": 9,
+   "color": "#970310",
+   "alt": "#ffffff"
+  },
+  "TENN": {
+   "id": "2633",
+   "school": "Tennessee",
+   "name": "Volunteers",
+   "seed": 6,
+   "color": "#ff8200",
+   "alt": "#ffffff"
+  },
+  "IOWA": {
+   "id": "2294",
+   "school": "Iowa",
+   "name": "Hawkeyes",
+   "seed": 11,
+   "color": "#231f20",
+   "alt": "#fcd116"
+  },
+  "TEX": {
+   "id": "251",
+   "school": "Texas",
+   "name": "Longhorns",
+   "seed": 5,
+   "color": "#af5c37",
+   "alt": "#ffffff"
+  },
+  "BOIS": {
+   "id": "68",
+   "school": "Boise State",
+   "name": "Broncos",
+   "seed": 12,
+   "color": "#0033a0",
+   "alt": "#d64309"
+  },
+  "MIA": {
+   "id": "2390",
+   "school": "Miami",
+   "name": "Hurricanes",
+   "seed": 7,
+   "color": "#f47423",
+   "alt": "#035131"
+  },
+  "TTU": {
+   "id": "2641",
+   "school": "Texas Tech",
+   "name": "Red Raiders",
+   "seed": 10,
+   "color": "#da291c",
+   "alt": "#000000"
+  },
+  "UTAH": {
+   "id": "254",
+   "school": "Utah",
+   "name": "Utes",
+   "seed": 2,
+   "color": "#be0000",
+   "alt": "#ffffff"
+  },
+  "ND": {
+   "id": "87",
+   "school": "Notre Dame",
+   "name": "Fighting Irish",
+   "seed": 3,
+   "color": "#062340",
+   "alt": "#c99700"
+  },
+  "UGA": {
+   "id": "61",
+   "school": "Georgia",
+   "name": "Bulldogs",
+   "seed": 1,
+   "color": "#ba0c2f",
+   "alt": "#2c2a29"
+  },
+  "WAKE": {
+   "id": "154",
+   "school": "Wake Forest",
+   "name": "Demon Deacons",
+   "seed": 4,
+   "color": "#2c2a29",
+   "alt": "#2c2a29"
+  }
+ }
+}

@@ -1,6 +1,6 @@
 name: Run The Pub SQL
 
-# Run The Pub's server saves (supabase/193_bar.sql, 194_bar_slots.sql) against a real Postgres:
+# Run The Pub's server saves (supabase/193_bar.sql, 194_bar_slots.sql, 201_bar_mid.sql) against a real Postgres:
 # the migration twice (it must be safe to run again), then its checks.
 # Path filtered: it runs only when the bar's SQL, its test or its server code
 # changes.
@@ -13,12 +13,16 @@ name: Run The Pub SQL
 #   psql -d ev -f supabase/194_bar_slots.sql   (twice)
 #   psql -d ev -f supabase/test/bar_test.sql
 #   psql -d ev -f supabase/test/bar_slots_test.sql
+#   psql -d ev -f supabase/201_bar_mid.sql   (twice)
+#   psql -d ev -f supabase/test/bar_mid_test.sql
 
 on:
   pull_request:
     paths:
       - 'supabase/193_bar.sql'
       - 'supabase/194_bar_slots.sql'
+      - 'supabase/201_bar_mid.sql'
+      - 'supabase/test/bar_mid_test.sql'
       - 'supabase/test/bar_test.sql'
       - 'supabase/test/bar_slots_test.sql'
       - 'functions/_bar/**'
@@ -29,6 +33,8 @@ on:
     paths:
       - 'supabase/193_bar.sql'
       - 'supabase/194_bar_slots.sql'
+      - 'supabase/201_bar_mid.sql'
+      - 'supabase/test/bar_mid_test.sql'
       - 'supabase/test/bar_test.sql'
       - 'supabase/test/bar_slots_test.sql'
       - '.github/workflows/bar-sql.yml'
@@ -69,3 +75,8 @@ jobs:
           psql -q -d ev -f supabase/test/bar_slots_test.sql 2>&1 | tee slots.txt
           test "$(grep -c '^ ok ' slots.txt)" -ge 40
           ! grep -v '^ ok ' slots.txt | grep -q .
+          psql -q -d ev -v ON_ERROR_STOP=1 -f supabase/201_bar_mid.sql
+          psql -q -d ev -v ON_ERROR_STOP=1 -f supabase/201_bar_mid.sql
+          psql -q -d ev -f supabase/test/bar_mid_test.sql 2>&1 | tee mid.txt
+          test "$(grep -c '^ ok ' mid.txt)" -ge 31
+          ! grep -v '^ ok ' mid.txt | grep -q .

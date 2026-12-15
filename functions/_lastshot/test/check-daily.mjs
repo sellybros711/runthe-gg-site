@@ -282,7 +282,9 @@ async function run(name, viewport, mobile, uid, days) {
 
   // #daily goes straight to the Daily
   await page.goto(BASE + '/last-shot#daily');
-  await page.waitForSelector('#dayBar', { state: 'visible', timeout: 10000 });
+  /* filed already, so it opens on the filed card, and the day bar steps aside for it (2026-12-10) */
+  await page.waitForSelector('#sheet.on #bDayHome', { state: 'visible', timeout: 10000 });
+  ok(await page.isHidden('#dayBar'), 'the filed card has the screen: no day bar over it');
   ok((await L(() => window.__lastShot.mode)) === 'daily', '#daily opens the Daily');
   await page.click('#bDayHome');
   ok(await page.isVisible('#vHome') && (await L(() => location.hash)) === '', 'Home clears #daily');

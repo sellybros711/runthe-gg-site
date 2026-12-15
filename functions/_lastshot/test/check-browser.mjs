@@ -78,14 +78,97 @@ async function feel(name, viewport, mobile) {
   ok(await page.isVisible('#bOpts') && (await page.textContent('#optLine')) === want.join(' · ') && want[0] === '1 O2' && want[1] === '2 O5', 'the clipboard lists the options: ' + await page.textContent('#optLine'));
   ok(await page.isHidden('#optList'), 'the full list is shut till asked for');
   await page.click('#bOpts');
-  const lines = await page.$$eval('#optList li', els => els.map(e => [...e.children].map(c => c.textContent).join(' ')));
+  /* a line is its number, its man and its label; the two read order buttons after them carry no text */
+  const lines = await page.$$eval('#optList li', els => els.map(e => [...e.children].slice(0, 3).map(c => c.textContent).join(' ')));
   const full = await page.evaluate(() => window.__lastShot.options().map(o => o.n + ' ' + o.who + ' ' + o.label));
   ok(await page.isVisible('#optList') && lines.join('|') === full.join('|') && full[0] === '1 O2 wing three off the pin-down' && full[1] === '2 O5 roll to the rim', 'a tap opens every option, the drawn shot first: ' + full.join(', '));
   ok(!DASHES.test(full.join(' ')), 'option copy has no dashes');
   const tools = await page.locator('#actions').boundingBox(), vp = page.viewportSize();
   ok(tools && tools.y + tools.height <= vp.height + 0.5, 'the tools stay on screen with the list open');
   await snap('1b-options');
+  /* THE COACH'S READ ORDER (2026-12-10). Up and down on every line, a thumb
+     each; the order rides on the play; Game order puts it back; and a run
+     says when the man with the ball went to the second read. */
+  {
+    const mv = await page.$$eval('#optList .omv', els => els.map(e => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, off: e.disabled, label: e.getAttribute('aria-label') }; }));
+    ok(mv.length === full.length * 2 && mv.every(m => m.w >= 44 && m.h >= 44 && /^Move O\d (up|down) the read order$/.test(m.label)), 'every option has an up and a down, 44 by 44 or more: ' + mv.length);
+    ok(mv[0].off && mv[mv.length - 1].off && !mv[1].off, 'the top cannot go up, the bottom cannot go down');
+    ok(await page.isHidden('#optReset') && (await page.textContent('#optHead')) === 'Options' && /top to bottom/.test(await page.textContent('#optNote')), 'the game order: no reset, and one line on what the order does');
+    await page.click('#optList .omv.up[data-who="O5"]');
+    const after = await page.evaluate(() => ({ line: document.getElementById('optLine').textContent, reads: window.__lastShot.play.reads, first: window.__lastShot.options()[0].who, saved: JSON.parse(localStorage.getItem('last_shot_play_v1')).reads }));
+    ok(after.first === 'O5' && /^1 O5 · 2 O2/.test(after.line) && after.reads[0] === 'O5' && after.saved[0] === 'O5', 'one tap up: O5 is the first read, on the play and saved: ' + after.line);
+    ok(await page.isVisible('#optList') && await page.isVisible('#optReset') && (await page.textContent('#optHead')) === 'Your reads', 'the list stays open, says Your reads and offers Game order');
+    const box = await page.locator('#optList').boundingBox(), rs = await page.locator('#optReset').boundingBox(), stg = await page.locator('#stage').boundingBox();
+    ok(rs.height >= 44 && box.y >= stg.y - 0.5 && box.x >= 0 && box.x + box.width <= vp.width + 0.5, 'the list stays inside the clipboard, the reset is a full thumb');
+    await snap('1c-reorder');
+    /* a seed where the roll is covered: he looks at O5 first and goes to O2, the second read */
+    const sec = await page.evaluate(() => { for (let s = 1; s < 400; s++) { const r = window.__lastShot.simulate(s); if (r.read && r.read.order && r.read.rank === 2 && r.shot && !r.shot.bailout) return { s, text: r.read.text, reason: r.reason, shooter: r.shooter }; } return null; });
+    ok(sec && /^O5 (covered|hand up|passed up)\. O2 was the second read\.$/.test(sec.text) && sec.shooter === 'O2' && /^O5 (was covered|had a hand up|was passed up)\. O2 was the second read\. /.test(sec.reason), 'a first read the defense took away is passed up, and the run says so: ' + JSON.stringify(sec));
+    const first = await page.evaluate(() => { let n = 0, five = 0; for (let s = 1; s <= 120; s++) { const r = window.__lastShot.simulate(s); if (r.shooter) { n++; if (r.shooter === 'O5') five++; } } return five / n; });
+    ok(first > 0.6, 'with O5 first he takes most of them: ' + first.toFixed(2));
+    await page.evaluate(s => window.__lastShot.run(s), sec.s);
+    await page.waitForFunction(() => /second read/.test(document.getElementById('pop').textContent), null, { timeout: 30000 });
+    ok(true, 'the caption says O2 was the second read');
+    await snap('1d-second-read');
+    await page.waitForSelector('#sheet.on', { timeout: 30000 });
+    ok(/^O5 (was covered|had a hand up|was passed up)\. O2 was the second read\./.test(await page.textContent('#card .reason')), 'the result card leads with it');
+    /* THE FILM ROOM (film.js): one coaching line under the reason, the sim's own, on the docked card */
+    const film = await page.evaluate(s => window.__lastShot.simulate(s).film, sec.s);
+    const shown = await page.textContent('#filmLine span');
+    ok(film && shown === film && (await page.textContent('#filmLine b')) === 'Film room' && !DASHES.test(shown), 'the card has the film room line: ' + shown);
+    const fb = await page.locator('#filmLine').boundingBox(), rb = await page.locator('#card .reason').boundingBox(), row = await page.locator('#bReplay').boundingBox();
+    ok(fb && fb.y >= rb.y + rb.height - 1 && fb.y + fb.height <= row.y + 1 && fb.x >= 0 && fb.x + fb.width <= vp.width, 'it sits under the reason and above the buttons, on the docked card');
+    await snap('1e-film-room');
+    if (mobile) {
+      /* a short phone: the docked card keeps it behind More */
+      await page.setViewportSize({ width: 360, height: 640 });
+      await page.waitForTimeout(150);
+      ok(await page.isHidden('#filmLine'), '360 by 640: the docked card stays small, the line waits behind More');
+      await page.click('#bMore');
+      const f2 = await page.locator('#filmLine').boundingBox();
+      ok(f2 && f2.x >= 0 && f2.x + f2.width <= 360, '360 by 640: More shows it, inside the card');
+      await snap('1f-film-room-360');
+      await page.click('#bMore');
+      await page.setViewportSize(vp);
+      await page.waitForTimeout(150);
+    }
+    await page.click('#bMore'); await page.click('#bBack');
+    await page.click('#bOpts');
+    await page.click('#optReset');
+    const back = await page.evaluate(() => ({ reads: window.__lastShot.play.reads, first: window.__lastShot.options()[0].who, saved: JSON.parse(localStorage.getItem('last_shot_play_v1')).reads }));
+    ok(back.reads === undefined && back.saved === undefined && back.first === 'O2' && await page.isHidden('#optReset') && (await page.textContent('#optHead')) === 'Options', 'Game order puts it back, and nothing is kept on the play');
+  }
   await page.keyboard.press('Escape');
+  /* FROM QA (2026-12-10): Undo brings back a Clear and a dragged spot, Clear
+     resets moved spots, and two players never share a spot. */
+  {
+    const L = fn => page.evaluate(fn);
+    const before = await L(() => JSON.stringify(window.__lastShot.play));
+    await page.click('#bClear');
+    ok((await L(() => window.__lastShot.play.steps.length)) === 0 && !(await page.isDisabled('#bUndo')) && /Undo brings it back/.test(await page.textContent('#hint')), 'Clear takes the steps off and says Undo brings it back');
+    await page.click('#bUndo');
+    ok((await L(() => JSON.stringify(window.__lastShot.play))) === before, 'Undo after Clear: the whole play is back');
+    await page.click('#bClear');
+    const cb = await page.locator('#board').boundingBox();
+    const px = id => page.evaluate(id => { const v = window.__lastShot.view(), p = v.px(window.__lastShot.play.spots[id]); return { x: p.x, y: p.y }; }, id);
+    const drag = async (from, to) => { await page.mouse.move(cb.x + from.x, cb.y + from.y); await page.mouse.down(); await page.mouse.move(cb.x + (from.x + to.x) / 2, cb.y + (from.y + to.y) / 2, { steps: 4 }); await page.mouse.move(cb.x + to.x, cb.y + to.y, { steps: 4 }); await page.mouse.up(); };
+    const s0 = await L(() => JSON.stringify(window.__lastShot.play.spots));
+    await drag(await px('O2'), await px('O5'));   // dropped right on a teammate
+    const gap = await L(() => { const s = window.__lastShot.play.spots; return Math.hypot(s.O2.x - s.O5.x, s.O2.y - s.O5.y); });
+    ok(gap >= 2.0 && (await L(() => JSON.stringify(window.__lastShot.play.spots))) !== s0, 'a spot dropped on a teammate stops beside him: ' + gap.toFixed(2) + ' ft apart');
+    ok(!(await page.isDisabled('#bUndo')) && !(await page.isDisabled('#bClear')), 'a dragged spot can be undone, and Clear is on for moved spots');
+    await page.click('#bUndo');
+    ok((await L(() => JSON.stringify(window.__lastShot.play.spots))) === s0 && /Spot moved back/.test(await page.textContent('#hint')), 'Undo puts the dragged spot back');
+    const p3 = await px('O3');
+    await drag(p3, { x: p3.x - 40, y: p3.y - 30 });
+    const moved = await L(() => JSON.stringify(window.__lastShot.play.spots));
+    ok(moved !== s0, 'a spot moved');
+    await page.click('#bClear');
+    ok((await L(() => JSON.stringify(window.__lastShot.play.spots))) === s0 && /Spots reset/.test(await page.textContent('#hint')), 'Clear with no steps puts the spots back on the set');
+    await page.click('#bUndo');
+    ok((await L(() => JSON.stringify(window.__lastShot.play.spots))) === moved, 'and Undo brings the moved spot back');
+    await L(() => window.__lastShot.setPlay(window.__lastShot.starter()));
+  }
   ok(await page.isHidden('#optList') && (await page.getAttribute('#bOpts', 'aria-expanded')) === 'false', 'Escape shuts it');
   // the list follows the drawing: one Undo takes the shot off, and option 1 is no longer anybody's call
   await page.click('#bUndo');
@@ -107,7 +190,8 @@ async function feel(name, viewport, mobile) {
     const r = await page.evaluate(() => window.__lastShot.result);
     shooters.push(r.shooter);
     ok(r.shooter === who && r.read.pick === who, 'seed ' + sd + ' ends with ' + who + ', the read\'s pick (' + r.scheme + ')');
-    if (r.read.pick !== r.read.call) ok((await page.textContent('.reason')).startsWith(r.read.call + ' was covered.'), 'the reason says the read: ' + await page.textContent('.reason'));
+    /* was: starts "O2 was covered." The word is now his ring's (QA, 2026-12-10): covered, a hand up, late, or the other man was the better look */
+    if (r.read.pick !== r.read.call) ok(new RegExp('^(' + r.read.call + ' (was covered|had a hand up|was late)\\. |' + r.read.pick + ' was the better look\\. |' + r.read.pick + ' had the better look)').test(await page.textContent('.reason')), 'the reason says the read: ' + await page.textContent('.reason'));
     await page.click('#bBack');
     await page.waitForSelector('#board', { state: 'visible' });
   }
@@ -187,7 +271,7 @@ async function feel(name, viewport, mobile) {
   const A = await page.evaluate(s => window.__lastShot.simulate(s).answer, ans);
   await page.evaluate(s => window.__lastShot.run(s), ans);
   await page.waitForSelector('#cut:not([hidden])', { timeout: 20000 });
-  ok((await page.textContent('#cutHead')) === 'Their ball, ' + A.startAt.toFixed(1) + ' left', 'the cutaway says their ball and the time left: ' + await page.textContent('#cutHead'));
+  ok((await page.textContent('#cutHead')) === 'Their ball.', 'the cutaway says their ball, no number (the clock above has it): ' + await page.textContent('#cutHead'));
   await page.waitForTimeout(500);
   const ck = Number(await page.textContent('#clock'));
   ok(ck <= A.startAt && ck >= A.at, 'their clock runs from ' + A.startAt + ' to ' + A.at + ': ' + ck);

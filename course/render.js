@@ -141,9 +141,16 @@ export function createRenderer(canvas, map, cfg) {
   renderer.setClearColor(C.rough);
   const scene = new THREE.Scene();
   /* A real camera with depth: 43 degrees above the ground, looking north, a narrow lens. Walls and faces show, not only roofs. */
-  const FOV = 30, ELEV = 0.75, TANH = Math.tan(FOV * Math.PI / 360);
-  const cam = new THREE.PerspectiveCamera(FOV, 1, 2, 3000);
-  const camOff = new THREE.Vector3(0, Math.sin(ELEV), Math.cos(ELEV));
+  /* THE CAMERA (the owner, 2026-12-09: "definitely 45 degree angle", "true orthogonal works"): a true orthographic
+     view from the south east, turned YAW off north. Nothing shrinks with distance and every line stays parallel.
+     UPX/UPY is "up the screen" on the ground in the sim's x,y, and RTX/RTY is "right". Anything that lies flat and
+     must read (a label, a pad's picture) is turned by spin() to face this view; the page turns the stick by TURN. */
+  const YAW = Math.PI / 4, ELEV = 0.66, CAM_D = 600;
+  const SY = Math.sin(YAW), CY = Math.cos(YAW), UPX = -SY, UPY = CY, RTX = CY, RTY = SY;
+  /* turn a flat offset (dx along the old screen right, dz along the old screen down, both in world x,z) to the view */
+  const spinX = (dx, dz) => dx * CY + dz * SY, spinZ = (dx, dz) => -dx * SY + dz * CY;
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 2, 3000);
+  const camOff = new THREE.Vector3(Math.cos(ELEV) * SY, Math.sin(ELEV), Math.cos(ELEV) * CY);
   const target = new THREE.Vector3(map.start.x, 0, -map.start.y);
   /* THE SUN FOLLOWS THE CLOCK. It rises in the east, climbs to the south at midday and sets in the west;
      its height, colour and strength and the sky's fill light come from the hour, and everything casts a
@@ -278,7 +285,7 @@ export function createRenderer(canvas, map, cfg) {
   const lam = o => new THREE.MeshLambertMaterial(o);
   const greens = instanced(flat(new THREE.CircleGeometry(1, 28)), lam({}), 18, scene);
   const rings = instanced(flat(new THREE.RingGeometry(0.84, 1, 36)), new THREE.MeshBasicMaterial({ polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), 48, scene);
-  const fills = instanced(flat(new THREE.CircleGeometry(1, 28)), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), 64, scene);
+  const fills = instanced(flat(new THREE.CircleGeometry(1, 28)), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), 128, scene);
   const shadows = instanced(flat(new THREE.CircleGeometry(1, 16)), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.16, depthWrite: false }), 120, scene);
   const bodies = instanced(new THREE.CapsuleGeometry(0.34, 0.5, 3, 8), lam({}), 96, scene);
   const heads = instanced(new THREE.SphereGeometry(0.4, 10, 8), lam({}), 96, scene);
@@ -404,15 +411,19 @@ export function createRenderer(canvas, map, cfg) {
   }
   /* the staff uniform over whoever wears it, and the player's own clothes (S.wardrobe) over the player */
   const UNIFORM = { k: 'staff', v: { shirt: cStaff, top: 'collar', topC: cTrim, hat: 'cap', hatC: cStaffCap, pants: PANTS[0], shorts: false, skirt: false, glove: false, towel: false, band: false, shoe: SHOES[2] } };
+  const BOOTS = [0xfdfbf4, 0xb98a5a, 0x7a4a26, 0x2c2f36, 0xe9b93a].map(hue);   // sneakers, tan, brown leather, black, gold
   let gearKey = '', gearNow = null;
   function gearOf(S) {
-    const w = S.wardrobe && S.wardrobe.wear, key = w ? JSON.stringify(w) : '';
+    /* BOOTS ARE ON YOUR FEET (the owner, 2026-12-11: "Upgrading boots causes a flower pot to be built?"). They were a pair
+       of boxes set down by the clubhouse, a level at a time. Now the upgrade is the pair you wear: better leather every two levels. */
+    const boots = Math.min(BOOTS.length - 1, ((S.levels && S.levels.boots | 0) || 1) - 1 >> 1);
+    const w = S.wardrobe && S.wardrobe.wear, key = (w ? JSON.stringify(w) : '') + boots;
     if (gearNow && key === gearKey) return gearNow;
     const pick = (slot, fb) => { const it = w && cfg.wardrobe.items.find(i => i.slot === slot && i.id === w[slot]); return it && it.color != null ? hue(it.color) : fb; };
     const vest = w && w.vest !== 'none' ? pick('vest', null) : null, hat = w ? w.hat : 'cap';
     gearKey = key;
     gearNow = { skin: pick('skin', SKINS[1]), h: 1, w: 1, hair: 'short', hairC: HAIRS[2], beard: 'none', specs: w && w.glasses === 'shades' ? 'shades' : w && w.glasses === 'aviators' ? 'glasses' : 'none',
-      hat: hat === 'nohat' ? 'none' : hat, hatC: pick('hatColor', cHeroCap), shirt: pick('shirt', cHero), top: vest ? 'vest' : 'plain', topC: vest || cTrim, pants: pick('pants', PANTS[0]), brow: 0, mouth: 'grin', blush: false, fem: false, eyeC: EYES[0], shorts: false, shoe: SHOES[0], glove: true, stud: false, belly: 0.86, seed: 250, nose: 0, freckles: false, lidA: 0.22, watch: true, towel: false, band: false, skirt: false };
+      hat: hat === 'nohat' ? 'none' : hat, hatC: pick('hatColor', cHeroCap), shirt: pick('shirt', cHero), top: vest ? 'vest' : 'plain', topC: vest || cTrim, pants: pick('pants', PANTS[0]), brow: 0, mouth: 'grin', blush: false, fem: false, eyeC: EYES[0], shorts: false, shoe: BOOTS[boots], glove: true, stud: false, belly: 0.86, seed: 250, nose: 0, freckles: false, lidA: 0.22, watch: true, towel: false, band: false, skirt: false };
     shades(gearNow);
     return gearNow;
   }
@@ -713,16 +724,20 @@ export function createRenderer(canvas, map, cfg) {
       g.fillStyle = ink; g.fillText(text, cx + CW / 2, ly + lh / 2 + 1);
       const u0 = cx / cv.width, u1 = (cx + CW) / cv.width, v1 = 1 - cy / cv.height, v0 = 1 - (cy + CH) / cv.height, h = w / 4;
       const z = -y, gh = hAt(x, y);
-      if (stand) { const b = 1.6 + gh, t = b + h * 0.94, zb = z, zt = z - h * 0.34; pos.push(x - w / 2, b, zb, x + w / 2, b, zb, x + w / 2, t, zt, x - w / 2, b, zb, x + w / 2, t, zt, x - w / 2, t, zt); }
-      else { const e = 0.07 + gh; pos.push(x - w / 2, e, z + h / 2, x + w / 2, e, z + h / 2, x + w / 2, e, z - h / 2, x - w / 2, e, z + h / 2, x + w / 2, e, z - h / 2, x - w / 2, e, z - h / 2); }
+      /* every tag is turned to the camera (spin): a flat one reads level across the screen, a standing one faces it */
+      const q = (dx, e, dz) => pos.push(x + spinX(dx, dz), e, z + spinZ(dx, dz));
+      if (stand) { const b = 1.6 + gh, t = b + h * 0.94, zt = -h * 0.34; q(-w / 2, b, 0); q(w / 2, b, 0); q(w / 2, t, zt); q(-w / 2, b, 0); q(w / 2, t, zt); q(-w / 2, t, zt); }
+      else { const e = 0.07 + gh; q(-w / 2, e, h / 2); q(w / 2, e, h / 2); q(w / 2, e, -h / 2); q(-w / 2, e, h / 2); q(w / 2, e, -h / 2); q(-w / 2, e, -h / 2); }
       uv.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1);
     }
     const money = v => '$' + v.toLocaleString('en-US'), pads = cfg.economy.pads;
-    add('Check in', map.counter.x, map.counter.y - 3.3, 5, false, true);
-    add('Tee ' + ctx.route.first, map.teeRing.x - 4.6, map.teeRing.y, 4, false, true);
-    if (ctx.route.starts.length > 1) { const o = ctx.route.plan[ctx.route.starts[1]], at = o === 10 && map.teeRing10 ? map.teeRing10 : map.teeRing2; add('Tee ' + o, at.x, at.y - 3.3, 4, false, true); }
+    /* a tag sits below its ring ON THE SCREEN, which on the ground is toward the camera */
+    const below = (at, d, f) => f(at.x - UPX * d, at.y - UPY * d);
+    below(map.counter, 3.3, (x, y) => add('Check in', x, y, 5, false, true));
+    below(map.teeRing, 3.3, (x, y) => add('Tee ' + ctx.route.first, x, y, 4, false, true));
+    if (ctx.route.starts.length > 1) { const o = ctx.route.plan[ctx.route.starts[1]], at = o === 10 && map.teeRing10 ? map.teeRing10 : map.teeRing2; below(at, 3.3, (x, y) => add('Tee ' + o, x, y, 4, false, true)); }
     /* every pad says what it is, its next level and its price (the sim words it) */
-    for (const st of stationsOf(S, ctx, [], true)) if (st.pad && st.label) add(st.label.replace(/^Build /, '').replace(/ · .*$/, '').replace(/:.*$/, ''), st.x, st.y - 2.9, 5, false, false, true);
+    for (const st of stationsOf(S, ctx, [], true)) if (st.pad && st.label) add(st.label.replace(/^Build /, '').replace(/ · .*$/, '').replace(/:.*$/, ''), st.x - UPX * PAD_TAG + RTX * (TAG_SLIDE[st.id] || 0), st.y - UPY * PAD_TAG + RTY * (TAG_SLIDE[st.id] || 0), 5, false, false, true);
     for (const h of S.holes || map.holes) {
       /* a hole with a place of its own has its pad's label; the rest show their price at the tee */
       if (S.open.includes(h.ord) || cfg.economy.places['hole_' + h.ord] || h.ord > 9) continue;
@@ -763,6 +778,8 @@ export function createRenderer(canvas, map, cfg) {
       g.fillStyle = pg2; g.beginPath(); g.roundRect(m, m, CELL - m * 2, CELL - m * 2, 34); g.fill();
       g.strokeStyle = '#fff8e6'; g.lineWidth = 6; g.beginPath(); g.roundRect(m + 3, m + 3, CELL - m * 2 - 6, CELL - m * 2 - 6, 31); g.stroke();
       g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 3; g.beginPath(); g.roundRect(m + 12, m + 12, CELL - m * 2 - 24, CELL - m * 2 - 24, 24); g.stroke();
+      /* the plate lies square on the ground, so it is a diamond on the screen. Its picture and price are turned inside it to read level. */
+      g.translate(CELL / 2, CELL / 2); g.rotate(-YAW); g.scale(0.84, 0.84); g.translate(-CELL / 2, -CELL / 2 - 6);
       g.fillStyle = 'rgba(255,255,255,0.18)'; g.beginPath(); g.arc(CELL / 2, 62, 34, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#ffffff'; g.strokeStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
       /* the picture: a hammer to build, a padlock when locked, an arrow up to level, a tick when nothing is left */
@@ -793,7 +810,7 @@ export function createRenderer(canvas, map, cfg) {
     const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, vertexColors: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7 }));   // a pad is on top of a path that crosses it, never under it
     mesh.userData.index = index; mesh.frustumCulled = false; mesh.renderOrder = 2;
     /* THE FILL (the owner, 2026-12-09: "pads that fill as you can afford them"): a second quad on each pad, inside its
-       rim, that grows from the near edge as your cash nears the price (draw). Gold on the way, green when you can buy. */
+       rim, that grows from the near corner as your cash nears the price (draw), its area the share you have. Gold on the way, green when you can buy. */
     const fgeo = new THREE.BufferGeometry();
     fgeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(pos), 3));
     fgeo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 4), 4));
@@ -855,36 +872,45 @@ export function createRenderer(canvas, map, cfg) {
   function bollard(B, x, y) { B.cyl(x, y, 0.13, 0.11, 0, 0.46, 0xb07a45, 5); B.cyl(x, y, 0.15, 0.15, 0.46, 0.24, C.glow, 5); B.cyl(x, y, 0.2, 0.03, 0.7, 0.12, C.dark, 5); }
   /* a tee marker: a ball on a peg, in the tee's colour */
   function teeBall(B, x, y, c) { B.cyl(x, y, 0.07, 0.07, 0.05, 0.14, C.dark, 5); B.cyl(x, y, 0.13, 0.25, 0.19, 0.13, c, 8); B.cyl(x, y, 0.25, 0.25, 0.32, 0.1, c, 8); B.cyl(x, y, 0.25, 0.11, 0.42, 0.13, c, 8); }
+  /* a fan in the crowd: a shirt and a head, standing at height y0 */
+  const FANS = [C.bad, C.water, C.white, C.gold, C.accent, C.ok, C.cream, 0x7a4fd0];
+  function fan(B, x, y, y0, i) { B.box(x, y, 0.42, 0.32, y0, 0.62, FANS[Math.floor(hash(i + 300) * FANS.length) % FANS.length]); B.cyl(x, y, 0.17, 0.17, y0 + 0.62, 0.3, C.skin, 5); }
   function lamp(B, x, y) { B.cyl(x, y, 0.09, 0.07, 0, 2.6, C.dark, 5); B.cyl(x, y, 0.28, 0.2, 2.6, 0.3, C.glow, 6); }
-  /* THE PROP KIT: the small things an upgrade adds, one a level (the owner, 2026-11-30: "any time you upgrade
+  /* THE GOLF KIT: the real things a level adds (config economy.looks; the owner, 2026-12-13: "significant visual upgrades
+     that genuinely resemble enhanced golf course elements"). Each is a few boxes and cylinders, drawn to be read from
+     the south at 45 degrees. */
+  /* a board on two posts, facing the camera: a face, and a band of colour along its top */
+  function signBoard(B, x, y, w, y0, h, face, band) {
+    for (const sx of [-1, 1]) B.cyl(x + sx * (w / 2 - 0.12), y + 0.08, 0.06, 0.06, 0, y0 + h, C.wood, 4);
+    B.box(x, y, w, 0.1, y0, h, face, face); if (band) B.box(x, y - 0.01, w + 0.1, 0.14, y0 + h, 0.18, band, band);
+  }
+  /* a caddie: dark trousers, the white bib with the club's colour on it, a green cap */
+  function caddie(B, x, y, jacket) {
+    for (const sx of [-0.1, 0.1]) B.box(x + sx, y, 0.15, 0.17, 0, 0.5, C.dark);
+    B.box(x, y, 0.44, 0.3, 0.5, 0.62, jacket || C.white); if (!jacket) B.box(x, y - 0.16, 0.3, 0.02, 0.7, 0.24, club);
+    B.cyl(x, y, 0.16, 0.16, 1.12, 0.28, C.skin, 6); B.cyl(x, y, 0.19, 0.17, 1.36, 0.1, 0x2f8a5a, 6);
+  }
+  function stonePier(B, x, y, w, h) { B.box(x, y, w, w, 0, h, 0xb9b2a4, 0xb9b2a4); B.box(x, y, w + 0.2, w + 0.2, h, 0.14, 0xfffdf6, 0xfffdf6); }
+  /* white posts with a rope between them, seen from both sides */
+  /* how far a point is from the nearest hole's line of play */
+  function offLine(HS, x, y) { let m = 1e9; for (const h of HS) for (let i = 1; i < h.line.length; i++) { const p0 = h.line[i - 1], p1 = h.line[i], vx = p1.x - p0.x, vy = p1.y - p0.y, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / (vx * vx + vy * vy || 1))); m = Math.min(m, Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t)); } return m; }
+  /* a point a distance s along a line of points, with the way it runs there */
+  function alongLine(ln, s) {
+    for (let k = 1; k < ln.length; k++) { const dx = ln[k].x - ln[k - 1].x, dy = ln[k].y - ln[k - 1].y, l = Math.hypot(dx, dy) || 1; if (s <= l || k === ln.length - 1) return { x: ln[k - 1].x + dx / l * s, y: ln[k - 1].y + dy / l * s, fx: dx / l, fy: dy / l }; s -= l; }
+    return { x: ln[0].x, y: ln[0].y, fx: 1, fy: 0 };
+  }
+  /* THE PROP KIT: the small things the player places as decor (config decor) (the owner, 2026-11-30: "any time you upgrade
      something, even if it's small, there needs to be a clear visual element added to the course"). */
   const BAGS2 = [0x2f6fd0, 0xe5483b, 0x2c3540, 0xf2c230, 0x35c26b, 0x8a5fd0];
   let club = C.accent;   // the club colour (config brand), set at every rebuild from the course's own
   function prop(B, O, kind, x, y, i) {
     const c = BAGS2[i % BAGS2.length];
     switch (kind) {
-      case 'table': B.cyl(x, y, 0.06, 0.06, 0, 0.72, C.dark, 5); B.cyl(x, y, 0.55, 0.55, 0.72, 0.06, C.white, 10); B.cyl(x, y, 0.04, 0.04, 0.78, 1.5, C.dark, 4); B.cyl(x, y, 1.25, 0.06, 2.0, 0.5, i % 2 ? club : 0x2f8a5a, 8); for (const sx of [-0.85, 0.85]) B.cyl(x + sx, y, 0.2, 0.2, 0, 0.45, C.wood, 6); break;
-      case 'planter': B.box(x, y, 0.95, 0.95, 0, 0.55, 0x9c8b6a, 0x6b4a32); land.bush(O, x, y, i + 90, 0.5); break;
       case 'lamp': lamp(B, x, y); break;
       case 'bench': bench(B, x, y); break;
-      case 'flagpole': B.cyl(x, y, 0.07, 0.05, 0, 4.2, C.white, 5); B.quad(x, 4.1, -y, x + 1.5, 3.85, -y, x + 1.5, 3.25, -y, x, 3.5, -y, club); break;
-      case 'sign': for (const sx of [-0.55, 0.55]) B.cyl(x + sx, y, 0.06, 0.06, 0, 1.3, C.wood, 4); B.box(x, y, 1.5, 0.1, 0.75, 0.6, C.accent, C.accentDark); break;
-      case 'barrel': B.cyl(x, y, 0.33, 0.33, 0, 0.75, 0x8a5a33, 9); B.cyl(x, y, 0.35, 0.35, 0.18, 0.06, C.dark, 9); B.cyl(x, y, 0.35, 0.35, 0.52, 0.06, C.dark, 9); break;
-      case 'crate': B.box(x, y, 0.75, 0.75, 0, 0.6, C.deck, C.wood); break;
-      case 'bags': for (let k = 0; k < 3; k++) { const bx = x - 0.4 + k * 0.4; B.cyl(bx, y, 0.15, 0.15, 0, 0.85, BAGS2[(i + k) % 6], 7); B.cyl(bx, y, 0.12, 0.12, 0.85, 0.22, C.rock, 5); } break;
-      case 'cooler': B.box(x, y, 0.8, 0.55, 0, 0.5, 0x2f6fd0, C.white); break;
-      case 'bin': B.cyl(x, y, 0.26, 0.22, 0, 0.75, 0x2f5c3c, 8); break;
-      case 'washer': B.cyl(x, y, 0.07, 0.07, 0, 0.9, C.dark, 5); B.box(x, y, 0.4, 0.3, 0.9, 0.35, c, C.white); break;
-      case 'stake': B.cyl(x, y, 0.08, 0.08, 0, 0.75, C.white, 5); B.cyl(x, y, 0.1, 0.1, 0.75, 0.22, i % 2 ? C.bad : 0x2f6fd0, 5); break;
       case 'bed': flowers(B, x, y, 0.85, i * 13 + 5); break;
       case 'shrub': land.bush(O, x, y, i + 300, 0.75); break;
-      case 'stone': land.rock(O, x, y, i + 500, 0.55, true); break;
-      case 'boots': B.box(x - 0.12, y, 0.18, 0.4, 0, 0.32, c, c); B.box(x + 0.12, y, 0.18, 0.4, 0, 0.32, c, c); break;
-      case 'banner': B.cyl(x, y, 0.05, 0.05, 0, 2.8, C.dark, 4); B.box(x + 0.4, y, 0.7, 0.05, 1.5, 1.2, i % 2 ? club : 0x2f8a5a); break;
       case 'statue': B.box(x, y, 0.8, 0.8, 0, 0.7, 0xd9d2c3, 0xe9e3d6); B.cyl(x, y, 0.22, 0.3, 0.7, 0.9, 0xc9c2b3, 8); B.cyl(x, y, 0.28, 0.2, 1.6, 0.4, 0xc9c2b3, 8); break;
-      case 'rack': B.box(x, y, 1.3, 0.3, 0, 0.12, C.dark); for (let k = 0; k < 5; k++) B.cyl(x - 0.5 + k * 0.25, y, 0.03, 0.03, 0, 1.1, k % 2 ? C.rock : C.dark, 4); break;
-      case 'clock': B.cyl(x, y, 0.08, 0.08, 0, 2.2, C.dark, 5); B.cyl(x, y + 0.02, 0.42, 0.42, 2.2, 0.08, C.white, 12); break;
-      case 'wheelbarrow': B.box(x, y, 0.7, 1.0, 0.25, 0.35, 0x2f8a5a, C.soil); B.cyl(x, y + 0.6, 0.15, 0.15, 0, 0.3, C.dark, 6); break;
     }
   }
   /* NATURAL OBSTACLES, as they stand until they are paid away */
@@ -905,19 +931,6 @@ export function createRenderer(canvas, map, cfg) {
     else { for (let i = 0; i < 6; i++) { const a = i * 1.05 + k * 3, r = 0.5 + hash(i + o.x) * 0.9; O.lump(x + Math.cos(a) * r, h0 + 0.45, z - Math.sin(a) * r, 0.75, 0.55, 0.75, i % 2 ? 0x4d6a2e : 0x6a6a34, 930 + i, 0, 0.3, 0.45); }
       for (let i = 0; i < 5; i++) B.cyl(x + (hash(i + 3) - 0.5) * 2, y + (hash(i + 7) - 0.5) * 2, 0.04, 0.01, 0, 1.3, 0x5b4632, 3); }
   }
-  /* Where each upgrade's props go, in the order it gets them (level 2 first, level 10 last): a start point and a step,
-     placed where the camera sees them, never on a path, a ring or a door. */
-  const ROWS = {
-    clubhouse: { x: -12.5, y: -13.4, dx: 1.25, dy: 0, k: ['table', 'planter', 'lamp', 'table', 'statue', 'planter', 'table', 'flagpole', 'planter'] },
-    shop:      { x: 7.6, y: -5.1, dx: 0.95, dy: 0, k: ['bags', 'rack', 'sign', 'bags', 'banner', 'rack', 'planter', 'bags', 'banner'] },
-    starter:   { x: 0.6, y: 18.6, dx: -0.95, dy: 0, k: ['sign', 'bin', 'cooler', 'clock', 'planter', 'bench', 'banner', 'lamp', 'flagpole'] },
-    shed:      { x: -16.6, y: 5.6, dx: 0, dy: 0.9, k: ['barrel', 'crate', 'wheelbarrow', 'barrel', 'rack', 'crate', 'barrel', 'lamp', 'sign'] },
-    parking:   { x: -1.5, y: -26.6, dx: 0, dy: 1.0, k: ['sign', 'planter', 'lamp', 'shrub', 'bench', 'planter', 'banner', 'shrub', 'flagpole'] },
-    boots:     { x: -6.2, y: -4.95, dx: 0.6, dy: 0, k: ['boots', 'boots', 'boots', 'boots', 'boots', 'boots', 'boots', 'boots', 'boots'] }
-  };
-  /* a hole's props, round its green, where its pad is: [kind, along the approach (past the pin is +), across] */
-  const HOLE_PROPS = [['stake', -11, 4.2], ['bench', 5.6, 2.6], ['washer', 5.2, -2.4], ['bed', -6, -6], ['bin', 4.6, 4.8],
-    ['shrub', 7.2, -5], ['cooler', 6.6, 0.2], ['stone', -3, 6.8], ['flagpole', 8.2, 3.6]];
   function fence(B, x0, y0, x1, y1) {
     const l = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(l / 3));
     for (let i = 0; i <= n; i++) B.cyl(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, 0.11, 0.11, 0, 1.0, C.white, 4);
@@ -1062,51 +1075,16 @@ export function createRenderer(canvas, map, cfg) {
      of a rebuild and never needs a second list of what each level adds. */
   const SINK = new Proxy(function () {}, { get: (t, k) => (k === 'length' ? 0 : k === Symbol.toPrimitive ? () => 0 : SINK), apply: () => SINK, set: () => true });
   let dryRun = false, catching = 0;
-  /* a piece's footprint, pegged out on the ground in dashes */
-  function foot(db, box) {
-    const x0 = box.min.x - 0.3, x1 = box.max.x + 0.3, y0 = -box.max.z - 0.3, y1 = -box.min.z + 0.3, W = 0.11;
-    const dash = (ax, ay, bx, by) => { const len = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(len / 0.9)), ux = (bx - ax) / len, uy = (by - ay) / len;
-      for (let k = 0; k < n; k++) { const t0 = k * len / n, t1 = t0 + len / n * 0.6, mx = ax + ux * (t0 + t1) / 2, my = ay + uy * (t0 + t1) / 2; db.box(mx, my, Math.abs(ux) * (t1 - t0) + W, Math.abs(uy) * (t1 - t0) + W, hAt(mx, my) + 0.07, 0.03, 0xffffff); } };
-    dash(x0, y0, x1, y0); dash(x1, y0, x1, y1); dash(x1, y1, x0, y1); dash(x0, y1, x0, y0);
-  }
-  const ghosts = [];
-  /* the ghosts are made a moment after the world (draw), never in the way of the first frame or of a purchase */
-  let ghostsDue = 0;
-  function rebuild(S, ctx) {
-    const first = !builtOnce;
-    build(S, ctx, null);
-    for (const q of ghosts) { scene.remove(q.g); q.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); q.mat.dispose(); }
-    ghosts.length = 0;
-    ghostsDue = performance.now() + (first ? 3000 : 350);
-  }
-  function makeGhosts(S, ctx) {
-    const caught = [];
-    dryRun = true;
-    try { build(S, ctx, caught); } catch (e) { caught.length = 0; } finally { dryRun = false; catching = 0; }
-    const by = {};
-    for (const f of caught) { const id = f.key.split(':')[0]; if (id === 'walk' || id === 'deco' || id === 'open') continue; (by[id] || (by[id] = [])).push(f); }
-    for (const id in by) {
-      const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }), g = new THREE.Group(), box = new THREE.Box3();
-      const db = new Batch();
-      for (const f of by[id]) {
-        for (let i = 0; i < f.nb.p.length; i += 3) f.nb.p[i + 1] += hAt(f.nb.p[i], -f.nb.p[i + 2]);
-        const ms = [], fb = new THREE.Box3();
-        if (f.nb.p.length) ms.push(f.nb.mesh(mat));
-        if (f.no.p.length) ms.push(f.no.mesh(mat));
-        if (ART) for (const key in f.art) { const geo = mergeGeometries(f.art[key], false), pa = geo.attributes.position.array; for (let i = 0; i < pa.length; i += 3) pa[i + 1] += hAt(pa[i], -pa[i + 2]); ms.push(new THREE.Mesh(geo, mat)); for (const q of f.art[key]) q.dispose(); }
-        for (const m of ms) { m.geometry.deleteAttribute('color'); m.geometry.computeBoundingBox(); fb.union(m.geometry.boundingBox); m.frustumCulled = false; m.renderOrder = 4; g.add(m); }
-        if (ms.length) { box.union(fb); foot(db, fb); }
-      }
-      if (!g.children.length) { mat.dispose(); continue; }
-      { const dm = db.mesh(mat); dm.geometry.deleteAttribute('color'); dm.frustumCulled = false; dm.renderOrder = 4; g.add(dm); }
-      g.visible = false; scene.add(g);
-      ghosts.push({ g, mat, x: (box.min.x + box.max.x) / 2, y: -(box.min.z + box.max.z) / 2 });
-    }
-  }
+  /* NO PREVIEWS OF WHAT IS NOT BUILT (the owner, 2026-12-13: "I don't like the hollowed out objects that aren't built it's too
+     messy"). The see-through shapes of the next upgrade and their pegged out footprints are gone. A place shows what
+     stands there, its pad says the price, and its card names what the next level adds. (`build` still takes `dry`, the
+     pass that drew them. Nothing calls it.) */
+  function rebuild(S, ctx) { build(S, ctx, null); }
   function build(S, ctx, dry) {
     const HOLES = S.holes || map.holes;
     club = cfg.brand.club[S.brand ? S.brand.club : 'orange'] || C.accent;
     const L = looksOf(S, cfg, {});
+    if (!dry) L0 = L;
     if (dry) {
       /* the looks one purchase on: each upgrade a level up, each place you could build now built at its first level */
       const every = cfg.economy.tierEvery, can = {};
@@ -1138,7 +1116,7 @@ export function createRenderer(canvas, map, cfg) {
     /* PIECES. Anything an upgrade, a build or a new morning adds is a piece with a name. One seen before is drawn into the
        world; one new since the last rebuild gets a little mesh of its own and rises out of the ground (draw). */
     if (!dry) cartLv = L['my_cart:lv'] || 1;
-    const fresh = [];
+    const fresh = []; let riseCalls = 0;
     const piece = (key, fn) => {
       if (dry) {
         if (seen.has(key)) return;
@@ -1147,9 +1125,11 @@ export function createRenderer(canvas, map, cfg) {
         return;
       }
       const isNew = builtOnce && !seen.has(key); seen.add(key);
-      if (!isNew) { fn(B, O); return; }
+      /* THE DRAW BUDGET: each piece that rises is a few draw calls of its own. Pieces rise until they have used RISE_CALLS of them; any more
+         in that rebuild go straight into the world. A bot's spending spree once put a phone at 159 calls (2026-12-11). */
+      if (!isNew || riseCalls >= RISE_CALLS) { fn(B, O); return; }
       const nb = new Batch(), no = new land.Organic(), keep = buckets; buckets = {};
-      fn(nb, no); fresh.push({ nb, no, art: buckets }); buckets = keep;
+      fn(nb, no); fresh.push({ nb, no, art: buckets }); riseCalls += 1 + (nb.p.length ? 1 : 0) + (no.p.length ? 1 : 0) + Object.keys(buckets).length; buckets = keep;
     };
     const ntree = (x, y, i, sc, far) => { if (dry || (SEA && land.shoreD(x, y) < 15)) return;   /* no trees on the beach or in the water */
       land.tree(O, x, y, i, sc, far); AO.push(x + 0.5, y - 0.4, 2.6 * (sc || 1), 0.32); };
@@ -1212,10 +1192,11 @@ export function createRenderer(canvas, map, cfg) {
     const bays = Math.floor(pw / 2.2);
     if (pt) for (let i = 0; i <= bays; i++) for (const sy of [-1, 1]) B.rect(pk.x - pw / 2 + 0.6 + i * 2.2, pk.y + sy * (pd / 2 - 1.7), 0.14, 3, 0.04, C.white);
     const booked = S.groups.length;
-    for (let i = 0; i < Math.min(booked + 2, bays * 2 - 1, 6); i++) car(B, pk.x - pw / 2 + 1.7 + (i >> 1) * 2.2, pk.y + (i % 2 ? 1 : -1) * (pd / 2 - 1.7), i + S.no);
-    if (pt >= 2) piece('parking:T2', (B) => { for (const sx of [-1, 1]) for (const sy of [-1, 1]) lamp(B, pk.x + sx * (pw / 2 + 0.6), pk.y + sy * (pd / 2 + 0.6)); });
+    const plv = L['parking:lv'] || 1;   // a better lot fills up: one more car is parked every level
+    for (let i = 0; i < Math.min(booked + 1 + plv, bays * 2 - 1, 10); i++) car(B, pk.x - pw / 2 + 1.7 + (i >> 1) * 2.2, pk.y + (i % 2 ? 1 : -1) * (pd / 2 - 1.7), i + S.no);
+    if (pt >= 2) piece('parking:T2', (B) => { for (let i = 0; i < 4; i++) B.rect(map.gate.x - 1.2 + i * 0.8, pk.y + pd / 2 - 0.9, 0.45, 1.5, 0.042, C.white); });   // the bigger lot: a crossing up to the gate
     if (pt >= 1) piece('parking:T1', (B) => hedge(B, pk.x, pk.y - pd / 2 - 1, pw, 0.8));
-    if (pt >= 3) piece('parking:T3', (B) => { flowers(B, pk.x - pw / 2 - 1.6, pk.y + pd / 2 + 1, 1.2, 7); flowers(B, pk.x + pw / 2 + 1.6, pk.y + pd / 2 + 1, 1.2, 9); B.gable(map.gate.x, map.gate.y + 0.2, 3.6, 0.8, 2.6, 0.9, C.roof); B.cyl(map.gate.x - 1.6, map.gate.y + 0.2, 0.15, 0.15, 0, 2.6, C.wood, 5); B.cyl(map.gate.x + 1.6, map.gate.y + 0.2, 0.15, 0.15, 0, 2.6, C.wood, 5); });
+    if (pt >= 3) piece('parking:T3', (B) => { flowers(B, pk.x - pw / 2 - 1.6, pk.y + pd / 2 + 1, 1.2, 7); flowers(B, pk.x + pw / 2 + 1.6, pk.y + pd / 2 + 1, 1.2, 9); for (let i = 0; i < 4; i++) flowers(B, pk.x - pw / 2 + 2 + i * (pw - 4) / 3, pk.y - pd / 2 - 2.2, 0.8, 11 + i); });
 
     /* paths, each with a darker edge under it */
     /* THE CART PATHS are the walks' own network (map.paths, sim.js pathNet): the way groups really go, round the holes */
@@ -1243,15 +1224,22 @@ export function createRenderer(canvas, map, cfg) {
           }
           for (const sx of [-0.5, 0.5]) B.cyl(tee.x - 2 + sx, tee.y + 0.2, 0.07, 0.07, 0, 1.5, 0x8a5a33, 5); B.box(tee.x - 2, tee.y + 0.2, 1.25, 0.1, 0.72, 0.62, 0xf2ead2); B.box(tee.x - 2, tee.y + 0.2, 1.35, 0.14, 1.34, 0.2, TEES[ht] === 0xf7f5ee ? club : TEES[ht]);   // the hole's board: cream, under a band of colour
         });
-        /* EVERY LEVEL ADDS ONE THING: a yardage stake, a bench, a ball washer, flowers, a bin, shrubs by the green, a cooler,
-           a stone, a flag (HOLE_PROPS). The sand comes with every third level, as before. */
-        const l0 = h.line[1], dx = l0.x - tee.x, dy = l0.y - tee.y, ll = Math.hypot(dx, dy), fx0 = dx / ll, fy0 = dy / ll;
-        const m0 = h.line[h.line.length - 2], gdx = gr.x - m0.x, gdy = gr.y - m0.y, gl0 = Math.hypot(gdx, gdy), gfx = gdx / gl0, gfy = gdy / gl0;
-        const hlv = L['hole_' + h.ord + ':lv'] || 1;
-        for (let k = 0; k < Math.min(HOLE_PROPS.length, hlv - 1); k++) {
-          const [kind, a, bb] = HOLE_PROPS[k], px = gr.x + gfx * a - gfy * bb, py = gr.y + gfy * a + gfx * bb;
-          piece('hole_' + h.ord + ':' + (k + 2), (B, O) => prop(B, O, kind, px, py, h.ord + k));
-        }
+        /* with a cart barn, a cart path runs beside the hole: the guests' carts keep to it (cartLine) */
+        if (S.carts) piece('cartpath:' + h.ord, (B) => { const CL = cartLine(h), pts = [], n = Math.max(2, Math.round(CL.len / 2)); for (let q = 0; q <= n; q++) pts.push(CL.at(CL.len * q / n, {})); B.strip(pts, 1.0, 0.03, C.pathEdge, C.pathEdge, 1); B.strip(pts, 0.78, 0.036, C.path, C.path, 1); });   // in short lengths, so it lies on the hills
+        /* THE HOLE'S LADDER (config economy.looks.hole): the course itself gets better. A raised tee box, trees that frame
+           the green, a forward tee, fescue in the rough, a back tee, a stone tee sign. The sand comes with every third level. */
+        const hlv = L['hole_' + h.ord + ':lv'] || 1, hstep = (lv, fn) => { if (hlv >= lv) piece('hole_' + h.ord + ':L' + lv, fn); };
+        let hlen = 0; for (let k = 1; k < h.line.length; k++) hlen += Math.hypot(h.line[k].x - h.line[k - 1].x, h.line[k].y - h.line[k - 1].y);
+        const f0 = alongLine(h.line, 0), lx0 = -f0.fy, ly0 = f0.fx;   // the way the hole leaves the tee, and its left
+        hstep(2, (B) => { B.box(tee.x, tee.y, 3.0, 3.0, 0, 0.1, C.wild, C.tee); for (let k = 0; k < 3; k++) B.rect(tee.x - 1.0 + k * 1.0, tee.y, 0.5, 2.8, 0.106, C.fairB); });
+        hstep(3, (B, O) => { const e = alongLine(h.line, hlen); [[d.greenR + 5, -3.4], [d.greenR + 6.5, 0.4], [d.greenR + 5, 4]].forEach(([f, sd], k) => { const x = gr.x + e.fx * f - e.fy * sd, y = gr.y + e.fy * f + e.fx * sd;
+          if (onSpot(x, y) || onWalk(x, y) || offLine(HOLES, x, y) < d.fairwayHalf + 4.5 || (SEA && land.shoreD(x, y) < 15)) return; land.tree(O, x, y, h.ord * 13 + k + 2000, 1.05); AO.push(x + 0.5, y - 0.4, 2.6, 0.32); }); });
+        hstep(5, (B) => { const x = tee.x + f0.fx * 6, y = tee.y + f0.fy * 6; B.disc(x, y, 1.3, 0.06, C.tee, 12); for (const sg of [-0.8, 0.8]) B.cyl(x + lx0 * sg, y + ly0 * sg, 0.13, 0.13, 0.06, 0.2, C.bad, 6); });
+        hstep(6, (B) => { for (let i = 0; i < 16; i++) { const p = alongLine(h.line, hlen * (0.12 + i * 0.05)), sg = i % 2 ? 1 : -1, o = d.fairwayHalf + 2.6 + hash(h.ord * 31 + i) * 1.8, x = p.x - p.fy * sg * o, y = p.y + p.fx * sg * o;
+          if (onSpot(x, y) || onWalk(x, y)) continue;
+          for (let k = 0; k < 3; k++) B.cyl(x + (hash(i * 7 + k) - 0.5) * 0.7, y + (hash(i * 7 + k + 3) - 0.5) * 0.7, 0.17, 0.01, 0, 0.7 + hash(i + k) * 0.45, k % 2 ? 0xd9c46a : 0xc2ad55, 3); } });
+        hstep(8, (B) => { const x = tee.x - f0.fx * 3.3, y = tee.y - f0.fy * 3.3; B.disc(x, y, 1.25, 0.06, C.tee, 12); for (const sg of [-0.8, 0.8]) B.cyl(x + lx0 * sg, y + ly0 * sg, 0.13, 0.13, 0.06, 0.2, C.gold, 6); });
+        hstep(9, (B) => { const x = tee.x - 2, y = tee.y + 0.2; B.box(x, y + 0.04, 1.9, 0.62, 0, 0.55, 0xb9b2a4, 0xfffdf6); B.box(x, y - 0.02, 1.45, 0.18, 1.54, 0.08, C.gold, C.gold); });
         if (ht >= 1) { const m = h.line[h.line.length - 2], gx = gr.x - m.x, gy = gr.y - m.y, gl = Math.hypot(gx, gy), px = -gy / gl, py = gx / gl;
           for (const sgn of [-1, 1]) { const bx = gr.x + px * sgn * (d.greenR + 1.9) - gx / gl * 1.2, by = gr.y + py * sgn * (d.greenR + 1.9) - gy / gl * 1.2; BUNK.push(bx, by, 1.25, h.ord * 3 + sgn); if (ht < 2) break; } }
         if (ht >= 2) { for (let i = 1; i < h.line.length; i++) { const a = h.line[i - 1], c = h.line[i], f = 0.55, sgn = i % 2 ? 1 : -1, sl = Math.hypot(c.x - a.x, c.y - a.y);
@@ -1272,7 +1260,7 @@ export function createRenderer(canvas, map, cfg) {
     /* THE CLUBHOUSE, built for this camera (it looks north, so the south front is the face of the building):
        a stone base, cream boards, a deep green roof with a pale ridge and wide eaves, tall framed windows with
        shutters, a brick chimney. It grows with its level: a side porch, then a clock tower with a flag, then gold trim. */
-    const ch = map.clubhouse, ct = T('clubhouse'), zf = -(ch.y - ch.d / 2), W = ch.w, D = ch.d, H = ch.h + 0.6;
+    const ch = map.clubhouse, ct = T('clubhouse'), zf = -(ch.y - ch.d / 2), W = ch.w, D = ch.d, clv = L['clubhouse:lv'] || 1, H = ch.h + 0.6 + (clv >= 8 ? 2.4 : 0);   // level 8 is a second storey: everything above the walls rides up with it
     const BR = cfg.brand, BW = BR.wall[S.brand ? S.brand.wall : 'cream'] || BR.wall.cream, BRF = BR.roof[S.brand ? S.brand.roof : 'green'] || BR.roof.green;
     const WALL = ct >= 3 ? BW[1] : BW[0], TRIM = 0xfffdf6, ROOF = BRF[0], ROOF2 = BRF[1], STONE = 0xb9b2a4, SHUT = BRF[0], GLASSC = 0x9fd8f2;
     B.box(ch.x, ch.y, W + 0.5, D + 0.5, 0, 0.5, STONE, STONE);                                   // the base
@@ -1314,25 +1302,32 @@ export function createRenderer(canvas, map, cfg) {
     const st = T('shop'), cx0 = map.counter.x, cy0 = ch.y - ch.d / 2 - 0.6;
     B.box(cx0, cy0, 4.2 + st * 0.5, 1.1, 0, 1.2, C.wood, C.sand);
     for (let i = 0; i < 6 + st; i++) B.box(cx0 - 2.2 - st * 0.25 + i * 0.8 + 0.4, cy0 - 0.45, 0.8, 1.9, 2.6, 0.2, i % 2 || st === 0 ? club : C.white);
-    if (st >= 1) piece('shop:T1', (B) => { B.box(cx0, cy0 + 0.4, 3, 0.15, 3.0, 0.7, C.roof); B.box(cx0 - 3.1, cy0 - 0.2, 0.7, 0.7, 0, 1.0, C.dark, C.accentDark); });
-    if (st >= 2) piece('shop:T2', (B) => { for (let i = 0; i < 4; i++) B.cyl(cx0 + 3.0 + (i % 2) * 0.3, cy0 - 0.5 + (i >> 1) * 0.35, 0.05, 0.05, 0, 1.5, i % 2 ? C.rock : C.dark, 4); B.box(cx0 + 3.2, cy0 + 0.1, 1.0, 0.5, 0, 0.9, C.accentDark); });
-    if (st >= 3) piece('shop:T3', (B) => { B.box(cx0, cy0 + 0.42, 3.4, 0.2, 2.9, 0.9, C.gold); for (const sx of [-1, 1]) lamp(B, cx0 + sx * 3.9, cy0 - 1.2); });
+    /* a wider awning on posts, then a striped canopy over the shop window, then gold round the sign (the levels between: the ladders) */
+    const ex = ch.x + ch.w / 2, xe = ex + 0.8, yc = ch.y - ch.d / 2 + 1.7;   // the shop's extension stands against the clubhouse's east wall
+    if (st >= 1) piece('shop:T1', (B) => { for (const sx of [-1, 1]) B.cyl(cx0 + sx * 2.7, cy0 - 1.3, 0.07, 0.07, 0, 2.6, 0xfffdf6, 5); B.box(cx0, cy0 - 1.38, 5.6, 0.06, 2.42, 0.2, club, club); });
+    if (st >= 2) piece('shop:T2', (B) => { for (let i = 0; i < 5; i++) B.box(ex + 2.0, yc - 1.3 + i * 0.65, 0.9, 0.65, 2.5, 0.1, i % 2 ? C.white : club); });
+    if (st >= 3) piece('shop:T3', (B) => { B.box(cx0, cy0 + 0.44, 3.5, 0.06, 3.15, 0.1, C.gold, C.gold); B.box(cx0, cy0 + 0.44, 3.5, 0.06, 4.05, 0.1, C.gold, C.gold); for (const sx of [-1, 1]) B.box(cx0 + sx * 1.7, cy0 + 0.44, 0.1, 0.06, 3.15, 1.0, C.gold, C.gold); B.box(xe + 0.1, yc - 0.1, 2.04, 3.84, 2.84, 0.07, C.gold, C.gold); });
 
     /* the starter's box by tee 1 */
     const sb = T('starter'), sx0 = map.teeRing.x - 3.6, sy0 = map.teeRing.y + 2.6;
+    const slv = L['starter:lv'] || 1, hw = slv >= 8 ? 2.7 : 1.8, hfy = sy0 - hw / 2, SROOF = sb >= 3 ? C.gold : C.accentDark;   // the hut is a house from level 8
     if (sb === 0) B.box(sx0, sy0, 0.9, 0.7, 0, 1.1, C.wood, C.sand);
-    else piece('starter:T1' + (sb >= 3 ? 'g' : ''), (B) => { house(B, sx0, sy0, 1.8, 1.8, 2.0, C.white, sb >= 3 ? C.gold : C.accentDark, 0.9); windows(B, sx0, 0, 1.4, -(sy0 - 0.9) + 0.02, 0.9, 1); });
-    if (sb >= 2) piece('starter:T2', (B) => { B.cyl(sx0 + 1.8, sy0 - 0.6, 0.07, 0.07, 0, 2.2, C.dark, 5); B.cyl(sx0 + 1.8, sy0 - 0.6, 0.35, 0.35, 2.2, 0.12, C.white, 10); bench(B, sx0 - 2.2, sy0 - 0.4); });
+    else piece('starter:T1' + (sb >= 3 ? 'g' : '') + (slv >= 8 ? 'b' : ''), (B) => { house(B, sx0, sy0, hw, hw, 2.0, C.white, SROOF, 0.9); windows(B, sx0 + hw * 0.12, 0, 1.2, -hfy + 0.02, 0.9, 1); });
+    if (sb >= 2) piece('starter:T2' + (slv >= 8 ? 'b' : ''), (B) => { const yg = sy0 - (hw + 1.2) / 2 - 0.02, h0 = 2.78; B.box(sx0, yg, 0.74, 0.04, h0, 0.74, C.dark, C.dark); B.box(sx0, yg - 0.03, 0.6, 0.03, h0 + 0.07, 0.6, C.white, C.white); B.box(sx0, yg - 0.05, 0.05, 0.02, h0 + 0.36, 0.26, C.dark, C.dark); B.box(sx0 + 0.1, yg - 0.05, 0.22, 0.02, h0 + 0.34, 0.05, C.dark, C.dark); });   // the clock, on the gable
     if (sb >= 3) piece('starter:T3', (B) => flowers(B, sx0, sy0 - 1.7, 0.8, 21));
 
     /* the mower shed */
     const sh = map.shed, sd = T('shed');
     AO.push(sh.x + 0.4, sh.y - 0.4, 5, 0.3);
     {
-      house(B, sh.x, sh.y, sh.w, sh.d, sh.h, sd >= 2 ? C.barn : C.wood, C.roof, 1.2);
-      B.quad(sh.x - 1.1, 0, -(sh.y - sh.d / 2) + 0.02, sh.x + 1.1, 0, -(sh.y - sh.d / 2) + 0.02, sh.x + 1.1, 2.2, -(sh.y - sh.d / 2) + 0.02, sh.x - 1.1, 2.2, -(sh.y - sh.d / 2) + 0.02, C.dark);
-      if (sd >= 1) piece('shed:T1', (B) => { B.cyl(sh.x - sh.w / 2 - 1.1, sh.y, 0.6, 0.6, 0, 1.3, C.bad, 8); B.box(sh.x + sh.w / 2 + 0.6, sh.y - 0.5, 0.5, 1.6, 0, 1.4, C.trunk); });
-      if (sd >= 3) piece('shed:T3', (B) => house(B, sh.x - sh.w / 2 - 2.2, sh.y + 4.2, 3.4, 3, 2.4, C.barn, C.roof, 1.0));
+      const sdl = L['shed:lv'] || 1, shH = sh.h + (sdl >= 8 ? 0.9 : 0), fy = sh.y - sh.d / 2, lx2 = sh.x - sh.w / 2 - 1.6, TR = 0xfffdf6;   // level 8 raises the roof for a loft
+      house(B, sh.x, sh.y, sh.w, sh.d, shH, sd >= 2 ? C.barn : C.wood, C.roof, 1.2);
+      B.quad(sh.x - 1.1, 0, -fy + 0.02, sh.x + 1.1, 0, -fy + 0.02, sh.x + 1.1, 2.2, -fy + 0.02, sh.x - 1.1, 2.2, -fy + 0.02, C.dark);
+      /* a wash bay, then red boards with white corner boards, then a workshop beside it and a cupola (the levels between: the ladders) */
+      if (sd >= 1) piece('shed:T1', (B) => { const x = sh.x - sh.w / 2 - 1.2, y = fy - 1.5; B.rect(x, y, 2.4, 3.0, 0.05, 0xa9adb1); B.rect(x, y, 0.5, 0.5, 0.056, C.dark); B.disc(x + 0.5, y - 0.7, 0.5, 0.058, C.water2, 9); B.box(x - 1.2, y, 0.16, 3.0, 0, 0.5, 0xb8bcc0, 0xb8bcc0); });
+      if (sd >= 2) piece('shed:T2' + (sdl >= 8 ? 'b' : ''), (B) => { for (const sx of [-1, 1]) for (const sy of [-1, 1]) B.box(sh.x + sx * sh.w / 2, sh.y + sy * sh.d / 2, 0.16, 0.16, 0.4, shH + 0.1, TR, TR); B.box(sh.x, fy - 0.03, sh.w, 0.05, 2.3, 0.12, TR, TR); });
+      if (sd >= 3) piece('shed:T3', (B) => { house(B, lx2 - 0.1, sh.y, 3.0, 3.6, 2.0, C.barn, C.roof, 0.9);
+        const top = shH + 0.5 + 1.2 + sh.w * 0.12; B.box(sh.x, sh.y, 0.9, 0.9, top + 0.1, 0.6, TR, TR); B.cyl(sh.x, sh.y, 0.8, 0.05, top + 0.7, 0.5, C.roof, 4); B.cyl(sh.x, sh.y, 0.03, 0.03, top + 1.2, 0.6, C.gold, 4); });
     }
 
     /* the cart barn, once built; one more cart in the yard every level */
@@ -1372,6 +1367,7 @@ export function createRenderer(canvas, map, cfg) {
 
     /* THE LATE BUILDS (config economy.late): a building beside each pad once it is built, and something more every level */
     const LATE = map.late || {};
+    const tday = S.event === 'tourney';   // a tournament day: fans in the stands, on the ropes and in the field
     for (const id in LATE) {
       const at = LATE[id], st = L[id + ':st'], lv = L[id + ':lv'] || 1;
       if (st === 'building') { piece(id + ':plot', (B) => { B.rect(at.x, at.y, 6, 5, 0.04, C.gravel); B.cyl(at.x - 2.6, at.y, 0.1, 0.1, 0, 1.2, C.wood, 5); B.cyl(at.x + 2.6, at.y, 0.1, 0.1, 0, 1.2, C.wood, 5); }); continue; }
@@ -1400,6 +1396,79 @@ export function createRenderer(canvas, map, cfg) {
           B.gable(at.x, at.y, 9.6, 6.6, 3.1, 1.6, C.white);
         });
         for (let i = 0; i < Math.min(lv, 10); i++) piece('pavilion:deco:' + i, (B) => { const x = at.x - 4.5 + (i % 5) * 2.25, y = at.y - 4.6 - Math.floor(i / 5) * 1.8; if (i % 2) lamp(B, x, y); else flowers(B, x, y, 0.8, 90 + i); });
+      } else if (id === 'grandstands') {
+        /* THE TOURNAMENT GROUNDS (config championship.needs). Five rows of seats facing the 18th green, south of them */
+        piece('grandstands:built', (B) => {
+          for (let i = 0; i < 5; i++) B.box(at.x, at.y - 1.8 + i * 0.9, 10, 0.9, 0, 0.5 + i * 0.55, C.rock, C.white);
+          B.box(at.x, at.y + 2.75, 10, 0.2, 0, 4.3, C.roof, C.roof);
+          for (const sx of [-1, 1]) { B.box(at.x + sx * 5.06, at.y, 0.12, 4.6, 0, 1.3, C.dark); B.cyl(at.x + sx * 4.8, at.y + 2.75, 0.06, 0.05, 4.3, 1.7, C.white, 4); B.box(at.x + sx * 4.8 + 0.5, at.y + 2.75, 0.9, 0.05, 5.4, 0.5, club, club); }
+        });
+        if (tday) for (let i = 0; i < 5; i++) for (let j = 0; j < 13; j++) if (hash(i * 31 + j + 7) < 0.86) fan(B, at.x - 4.5 + j * 0.75, at.y - 1.8 + i * 0.9, 0.5 + i * 0.55, i * 13 + j);
+      } else if (id === 'tv_tower') {
+        piece('tv_tower:built', (B) => {
+          for (const sx of [-1, 1]) for (const sy of [-1, 1]) B.cyl(at.x + sx * 1.1, at.y + sy * 1.1, 0.09, 0.09, 0, 5, C.rock, 4);
+          for (const h of [1.6, 3.3]) { B.box(at.x, at.y - 1.1, 2.3, 0.08, h, 0.1, C.rock); B.box(at.x + 1.1, at.y, 0.08, 2.3, h, 0.1, C.rock); }
+          B.box(at.x, at.y, 2.8, 2.8, 5, 0.2, C.deck, C.deck);
+          B.box(at.x, at.y - 1.36, 2.8, 0.08, 5.2, 0.7, C.white); B.box(at.x + 1.36, at.y, 0.08, 2.8, 5.2, 0.7, C.white);
+          B.cyl(at.x - 0.3, at.y + 0.3, 0.07, 0.07, 5.2, 0.8, C.dark, 4); B.box(at.x - 0.3, at.y + 0.3, 0.5, 1.0, 6.0, 0.45, C.dark);
+          /* the leaderboard, south of the tower and facing the camera */
+          const bx = at.x, by = at.y - 4.5;
+          for (const sx of [-1, 1]) B.cyl(bx + sx * 2.2, by, 0.1, 0.1, 0, 1.4, C.dark, 4);
+          B.box(bx, by, 5.4, 0.3, 1.4, 3.4, C.dark, C.dark);
+          B.box(bx, by - 0.17, 5.0, 0.04, 4.15, 0.5, club, club);
+          for (let i = 0; i < 5; i++) { B.box(bx - 0.6, by - 0.17, 3.4, 0.04, 1.6 + i * 0.5, 0.36, C.white, C.white); B.box(bx + 1.9, by - 0.17, 0.9, 0.04, 1.6 + i * 0.5, 0.36, i > 2 ? C.bad : C.white, C.white); }
+        });
+      } else if (id === 'ropes') {
+        /* the fan gate; the ropes themselves run down the last hole (below) */
+        piece('ropes:built', (B) => {
+          B.rect(at.x, at.y, 4.2, 7, 0.045, C.path);
+          for (const sx of [-1, 1]) { B.box(at.x + sx * 2.6, at.y, 0.5, 0.5, 0, 3.6, C.white, C.white); B.cyl(at.x + sx * 2.6, at.y, 0.05, 0.04, 4.5, 1.2, C.white, 4); B.box(at.x + sx * 2.6 + 0.45, at.y, 0.8, 0.05, 5.2, 0.45, club, club); }
+          B.box(at.x, at.y, 5.7, 0.5, 3.6, 0.9, club, club); B.box(at.x, at.y - 0.27, 4.4, 0.04, 3.8, 0.5, C.white, C.white);
+        });
+      } else if (id === 'hospitality') {
+        /* a marquee, and a mown field for more cars by the drive */
+        const lx = at.x - 27, ly = at.y + 2;
+        piece('hospitality:built', (B) => {
+          B.box(at.x, at.y, 10, 6, 0, 0.2, C.deck, C.deck);
+          for (const sx of [-1, 0, 1]) for (const sy of [-1, 1]) B.box(at.x + sx * 4.7, at.y + sy * 2.8, 0.25, 0.25, 0.2, 2.6, C.white, C.white);
+          B.box(at.x, at.y + 2.9, 10, 0.12, 0.2, 2.6, C.white, C.white);
+          B.box(at.x, at.y, 10.6, 6.6, 2.8, 0.15, C.white, C.white); B.box(at.x, at.y - 3.3, 10.6, 0.08, 2.4, 0.4, club, club);
+          for (const sx of [-1, 1]) { B.cyl(at.x + sx * 2.6, at.y, 3.2, 0.12, 2.95, 2.1, C.white, 10); B.cyl(at.x + sx * 2.6, at.y, 0.05, 0.04, 5.0, 1.0, C.white, 4); B.box(at.x + sx * 2.6 + 0.4, at.y, 0.7, 0.05, 5.55, 0.4, club, club); }
+          for (let i = 0; i < 3; i++) { const tx = at.x - 3 + i * 3, ty = at.y - 0.8; B.cyl(tx, ty, 0.07, 0.07, 0.2, 0.7, C.dark, 4); B.cyl(tx, ty, 0.65, 0.65, 0.9, 0.08, C.white, 10); }
+          B.rect(lx, ly, 13, 8, 0.04, C.fairB); B.rect(lx + 9.6, ly, 6.2, 2.2, 0.04, C.gravel);
+          for (let i = 0; i < 5; i++) B.rect(lx - 6 + i * 3, ly, 0.12, 7.2, 0.045, C.white);
+          for (const sx of [-0.55, 0.55]) B.cyl(lx + 7 + sx, ly - 2.4, 0.06, 0.06, 0, 1.3, C.wood, 4);
+          B.box(lx + 7, ly - 2.4, 1.5, 0.1, 0.75, 0.6, club, club);
+        });
+        if (tday) { for (let i = 0; i < 8; i++) if (i !== 5) car(B, lx - 4.5 + (i % 4) * 3, ly + (i < 4 ? 1.9 : -1.9), i + 3); for (let i = 0; i < 7; i++) fan(B, at.x - 4 + i * 1.3 + hash(i + 40) * 0.5, at.y - 0.6 - hash(i + 41) * 1.6, 0.2, i + 60); }
+      }
+    }
+    /* THE ROPES run down both sides of the last hole open and round the back of its green. A post that would stand on a
+       pad or a build is left out. On a tournament day the fans line them. */
+    if (L['ropes:st'] === 'done') {
+      let last = null; for (const h of HOLES) if (S.open.includes(h.ord) && (!last || h.ord > last.ord)) last = h;
+      if (last) {
+        const ln = last.line, g = ln[ln.length - 1], off = 4.2, posts = [];
+        let len = 0; for (let k = 1; k < ln.length; k++) len += Math.hypot(ln[k].x - ln[k - 1].x, ln[k].y - ln[k - 1].y);
+        const run = Math.min(len * 0.6, 42);
+        const back = (s) => { let k = ln.length - 1; for (; k > 0; k--) { const dx = ln[k].x - ln[k - 1].x, dy = ln[k].y - ln[k - 1].y, l = Math.hypot(dx, dy) || 1; if (s <= l || k === 1) return { x: ln[k].x - dx / l * s, y: ln[k].y - dy / l * s, fx: dx / l, fy: dy / l }; s -= l; } return { x: g.x, y: g.y, fx: 1, fy: 0 }; };
+        const clear = (x, y) => { for (const pid in map.places) if (Math.hypot(map.places[pid].x - x, map.places[pid].y - y) < 3.4) return false; for (const k in LATE) if (Math.hypot(LATE[k].x - x, LATE[k].y - y) < 6) return false; return true; };
+        const add = (x, y, ox, oy) => posts.push({ x: x + ox * off, y: y + oy * off, ox, oy, ok: clear(x + ox * off, y + oy * off) });
+        for (let s = run; s >= 0; s -= 2.4) { const p = back(s); add(p.x, p.y, -p.fy, p.fx); }
+        const e = back(0);
+        for (let k = 1; k < 6; k++) { const a = k / 6 * Math.PI, c = Math.cos(a), sn = Math.sin(a); add(g.x, g.y, -e.fy * c + e.fx * sn, e.fx * c + e.fy * sn); }
+        for (let s = 0; s <= run; s += 2.4) { const p = back(s); add(p.x, p.y, p.fy, -p.fx); }
+        piece('ropes:line:' + last.ord, (B) => {
+          for (let i = 0; i < posts.length; i++) {
+            const p = posts[i], q = posts[i + 1];
+            if (!p.ok) continue;
+            B.cyl(p.x, p.y, 0.07, 0.07, 0, 0.9, C.white, 4);
+            if (q && q.ok) { B.quad(p.x, 0.82, -p.y, q.x, 0.82, -q.y, q.x, 0.7, -q.y, p.x, 0.7, -p.y, C.rope); B.quad(q.x, 0.82, -q.y, p.x, 0.82, -p.y, p.x, 0.7, -p.y, q.x, 0.7, -q.y, C.rope); }
+          }
+        });
+        if (tday) for (let i = 0; i + 1 < posts.length; i++) { const p = posts[i], q = posts[i + 1]; if (!p.ok || !q.ok) continue;
+          if (hash(i + 21) < 0.8) fan(B, p.x + p.ox * 0.8, p.y + p.oy * 0.8, 0, i + 100);
+          if (hash(i + 71) < 0.6) fan(B, (p.x + q.x) / 2 + (p.ox + q.ox) * 0.75, (p.y + q.y) / 2 + (p.oy + q.oy) * 0.75, 0, i + 200); }
       }
     }
 
@@ -1427,7 +1496,9 @@ export function createRenderer(canvas, map, cfg) {
     for (let i = 0; i < beds; i++) piece('gardens:bed:' + i, (B) => flowers(B, SPOTS[i][0], SPOTS[i][1], 0.9 + hash(i + 60) * 0.5, i * 17));
     if (gt >= 1) piece('gardens:T1', (B) => { hedge(B, ch.x - 3.4, ch.y - ch.d / 2 - 0.5, 4.6, 0.7); hedge(B, ch.x, ch.y + ch.d / 2 + 0.6, ch.w - 1, 0.7); });
     if (gt >= 2) piece('gardens:T2', (B) => { B.cyl(gd.x, gd.y, 2.0, 2.0, 0, 0.4, C.rock, 14); B.disc(gd.x, gd.y, 1.7, 0.42, C.water, 14); B.cyl(gd.x, gd.y, 0.3, 0.2, 0.4, 1.2, C.rock, 8); B.cyl(gd.x, gd.y, 0.7, 0.5, 1.5, 0.15, C.water2, 10); bench(B, gd.x - 3.4, gd.y + 0.5); bench(B, gd.x + 3.4, gd.y + 0.5); });
-    if (gt >= 3) piece('gardens:T3', (B) => { place('windmill', gd.x + 7.5, gd.y + 2.5, 3.2, -0.5); for (let i = 0; i < 10; i++) { const x = map.entrance.x + (i % 2 ? 2.8 : -2.8), y = map.road.y + 5 + (map.parking.y - map.parking.d / 2 - 2 - map.road.y - 5) * (Math.floor(i / 2) / 4); B.cyl(x, y, 0.16, 0.14, 0, 1.2, C.trunk, 5); B.cyl(x, y, 0.9, 1.1, 1.0, 0.7, C.blossom, 7); B.cyl(x, y, 1.1, 0.3, 1.7, 0.8, C.blossom2, 7); } });
+    if (gt >= 3) piece('gardens:T3', (B) => { /* a rose arch over the walk from the clubhouse to the first tee (a windmill stood here once: that is another kind of golf) */
+      { const ax0 = map.paths.nodes.c1.x + 0.2, ay0 = ch.y + 4.6; for (const sx of [-1.15, 1.15]) { B.cyl(ax0 + sx, ay0, 0.08, 0.08, 0, 2.4, 0xfffdf6, 5); B.cyl(ax0 + sx, ay0, 0.3, 0.2, 0, 1.6, C.hedge, 6); for (let k = 0; k < 3; k++) B.cyl(ax0 + sx, ay0 - 0.2, 0.13, 0.05, 0.5 + k * 0.5, 0.14, k % 2 ? C.blossom : C.blossom2, 5); }
+        B.box(ax0, ay0, 2.6, 0.5, 2.4, 0.3, C.hedge, C.hedge2); for (let k = 0; k < 5; k++) B.cyl(ax0 - 1 + k * 0.5, ay0 - 0.26, 0.13, 0.05, 2.5, 0.14, k % 2 ? C.blossom : C.blossom2, 5); } for (let i = 0; i < 10; i++) { const x = map.entrance.x + (i % 2 ? 2.8 : -2.8), y = map.road.y + 5 + (map.parking.y - map.parking.d / 2 - 2 - map.road.y - 5) * (Math.floor(i / 2) / 4); B.cyl(x, y, 0.16, 0.14, 0, 1.2, C.trunk, 5); B.cyl(x, y, 0.9, 1.1, 1.0, 0.7, C.blossom, 7); B.cyl(x, y, 1.1, 0.3, 1.7, 0.8, C.blossom2, 7); } });
 
     /* DECOR THE PLAYER PLACED (config decor): each piece rises in where it was put */
     (S.deco || []).forEach((d, i) => piece('deco:' + d.join(':'), (B, O) => {
@@ -1436,10 +1507,99 @@ export function createRenderer(canvas, map, cfg) {
       else prop(B, O, k === 'flowers' ? 'bed' : k === 'hedge' ? 'shrub' : k, x, y, i);
     }));
 
-    /* EVERY OTHER UPGRADE: one more prop in its row every level (ROWS) */
-    for (const id in ROWS) {
-      const R = ROWS[id], lv = L[id + ':lv'] || 1;
-      for (let k = 0; k < Math.min(R.k.length, lv - 1); k++) piece(id + ':' + (k + 2), (B, O) => prop(B, O, R.k[k], R.x + R.dx * k, R.y + R.dy * k, k));
+    /* THE LADDERS (config economy.looks): what each level of a place adds, by name. The levels where a building changes
+       its look (every tierEvery) are drawn with the building above; these are the levels between. Nothing here is a
+       planter or a barrel: each piece is the thing its name says, where a real club would put it. */
+    const step = (id, lv, fn) => { if ((L[id + ':lv'] || 1) >= lv) piece(id + ':L' + lv, fn); };
+    {
+      /* THE CLUBHOUSE grows as a building: a stone terrace, dormers, a balcony, a bay window, a second storey, a forecourt */
+      const cz = ch.y - D / 2, PAVE = 0xddd3bd;
+      step('clubhouse', 2, (B) => { const x = ch.x - 3.1, y = cz - 1.5; B.box(x, y, 6.6, 2.6, 0, 0.16, STONE, PAVE); B.box(x - 3.2, y, 0.25, 2.6, 0.16, 0.5, STONE, TRIM); B.box(x - 2.1, y - 1.2, 2.3, 0.25, 0.16, 0.5, STONE, TRIM); B.box(x + 2.2, y - 1.2, 2.2, 0.25, 0.16, 0.5, STONE, TRIM); });
+      step('clubhouse', 3, (B) => { for (const yy of [-1.9, 1.7]) {
+        B.box(ch.x + 3.7, ch.y + yy, 2.0, 1.3, H + 1.0, 1.5, WALL, WALL); B.box(ch.x + 4.7, ch.y + yy, 0.04, 1.0, H + 1.3, 1.05, TRIM, TRIM); B.box(ch.x + 4.73, ch.y + yy, 0.04, 0.78, H + 1.42, 0.8, GLASSC, GLASSC);
+        B.box(ch.x + 3.6, ch.y + yy, 2.5, 1.7, H + 2.5, 0.14, ROOF2, ROOF); } });
+      step('clubhouse', 5, (B) => { const by = cz - 1.36;
+        for (const sx of [-1, 1]) B.box(ch.x + sx * 1.6, cz - 1.1, 0.14, 0.7, H - 0.25, 0.55, TRIM, TRIM);
+        B.box(ch.x, by, 3.8, 1.1, H + 0.3, 0.14, C.deck, C.wood);
+        B.box(ch.x, cz - 0.87, 1.36, 0.05, H + 0.44, 1.95, TRIM, TRIM); B.box(ch.x, cz - 0.91, 1.06, 0.05, H + 0.5, 1.75, GLASSC, GLASSC); B.box(ch.x, cz - 0.94, 0.07, 0.04, H + 0.5, 1.75, TRIM, TRIM);
+        for (let i = 0; i <= 8; i++) B.box(ch.x - 1.86 + i * 0.465, by - 0.52, 0.06, 0.06, H + 0.44, 0.72, TRIM, TRIM);
+        B.box(ch.x, by - 0.52, 3.8, 0.07, H + 1.16, 0.08, TRIM, TRIM); for (const sx of [-1, 1]) B.box(ch.x + sx * 1.87, by, 0.07, 1.1, H + 1.16, 0.08, TRIM, TRIM); });
+      step('clubhouse', 6, (B) => { const y = ch.y + 2.3; B.box(ex + 0.45, y, 1.0, 3.1, 0, 0.5, STONE, STONE); B.box(ex + 0.45, y, 0.9, 3.0, 0.5, 2.7, WALL, WALL);
+        B.box(ex + 0.91, y, 0.04, 2.5, 1.1, 1.8, TRIM, TRIM); B.box(ex + 0.94, y, 0.04, 2.3, 1.2, 1.6, GLASSC, GLASSC); for (const sy of [-0.4, 0.4]) B.box(ex + 0.97, y + sy, 0.03, 0.07, 1.2, 1.6, TRIM, TRIM);
+        B.box(ex + 0.45, y - 1.52, 0.6, 0.04, 1.2, 1.6, GLASSC, GLASSC); B.box(ex + 0.5, y, 1.25, 3.35, 3.2, 0.16, ROOF2, ROOF); });
+      step('clubhouse', 8, (B) => { const y0 = H - 2.4 + 0.75;   // the upper floor's windows, and a band where the old eaves were
+        B.box(ch.x, ch.y, W + 0.14, D + 0.14, H - 2.4, 0.14, TRIM, TRIM);
+        for (const wx of [-4.6, -2.5, -0.4, 1.7, 3.8]) { B.box(ch.x + wx, cz - 0.04, 1.2, 0.08, y0, 1.35, TRIM, TRIM); B.box(ch.x + wx, cz - 0.07, 0.96, 0.06, y0 + 0.1, 1.15, GLASSC, GLASSC); B.box(ch.x + wx, cz - 0.1, 0.07, 0.04, y0 + 0.1, 1.15, TRIM, TRIM); for (const sx of [-1, 1]) B.box(ch.x + wx + sx * 0.78, cz - 0.02, 0.3, 0.06, y0, 1.35, SHUT, SHUT); }
+        for (const wy of [-2.4, 0, 2.4]) { B.box(ex + 0.04, ch.y + wy, 0.08, 1.2, y0, 1.35, TRIM, TRIM); B.box(ex + 0.07, ch.y + wy, 0.06, 0.96, y0 + 0.1, 1.15, GLASSC, GLASSC); } });
+      step('clubhouse', 9, (B) => { const x = ch.x - 3, y = cz - 7; B.disc(x, y, 4.6, 0.056, 0xa99f8c, 28); B.disc(x, y, 4.3, 0.06, 0xf3ead2, 28); B.disc(x, y, 2.5, 0.064, 0xa99f8c, 22); B.disc(x, y, 2.2, 0.068, 0xf3ead2, 22); B.disc(x, y, 0.95, 0.072, club, 16); B.disc(x, y, 0.62, 0.076, C.cream, 14); });
+
+      /* THE PRO SHOP becomes a shop: a sign, a glass counter, an extension with a shopfront, a stone base, wall lanterns */
+      step('shop', 2, (B) => { B.box(cx0, cy0 + 0.5, 3.2, 0.08, 3.25, 0.8, club, club); B.box(cx0, cy0 + 0.45, 2.8, 0.04, 3.38, 0.54, C.cream, C.cream); B.box(cx0, cy0 + 0.42, 1.9, 0.03, 3.58, 0.14, C.dark, C.dark); });
+      step('shop', 3, (B) => { B.box(cx0, cy0 - 0.57, 3.4, 0.03, 0.28, 0.72, GLASSC, GLASSC); for (let k = 0; k < 4; k++) B.box(cx0 - 1.7 + k * 1.13, cy0 - 0.585, 0.06, 0.03, 0.28, 0.72, TRIM, TRIM); B.box(cx0, cy0, 4.3 + st * 0.5, 1.16, 1.2, 0.05, 0xd9b36a, 0xd9b36a); });
+      step('shop', 5, (B) => { B.box(xe, yc, 1.7, 3.5, 0, 0.4, STONE, STONE); B.box(xe, yc, 1.6, 3.4, 0.4, 2.5, WALL, WALL); B.box(xe + 0.1, yc - 0.1, 2.0, 3.8, 2.9, 0.16, ROOF2, ROOF);
+        B.box(xe, cz - 0.03, 0.9, 0.05, 0.4, 1.9, TRIM, TRIM); B.box(xe, cz - 0.06, 0.7, 0.05, 0.4, 1.75, C.wood, C.wood); });
+      step('shop', 6, (B) => { B.box(xe, cz - 0.09, 0.7, 0.04, 0.5, 1.6, GLASSC, GLASSC); B.box(ex + 1.62, yc, 0.04, 2.6, 1.0, 1.5, TRIM, TRIM); B.box(ex + 1.65, yc, 0.04, 2.4, 1.1, 1.3, GLASSC, GLASSC);
+        for (const sy of [-0.6, 0.6]) B.box(ex + 1.68, yc + sy, 0.03, 0.07, 1.1, 1.3, TRIM, TRIM); [BAGS2[0], C.white, BAGS2[1]].forEach((c, k) => B.box(ex + 1.675, yc - 0.9 + k * 0.9, 0.02, 0.4, 1.25, 0.7, c, c)); });
+      step('shop', 8, (B) => { B.box(cx0, cy0, 4.4 + st * 0.5, 1.26, 0, 0.36, STONE, STONE); B.box(xe, yc, 1.84, 3.64, 0, 0.62, STONE, STONE); });
+      step('shop', 9, (B) => { for (const [x, y, h] of [[cx0 - 2.7, cy0 + 0.46, 3.0], [cx0 + 2.7, cy0 + 0.46, 3.0], [xe - 0.62, cz - 0.1, 2.3], [xe + 0.62, cz - 0.1, 2.3]]) { B.box(x, y, 0.2, 0.16, h, 0.34, C.glow, C.glow); B.box(x, y, 0.26, 0.22, h + 0.34, 0.07, C.dark, C.dark); B.box(x, y, 0.08, 0.2, h - 0.08, 0.08, C.dark, C.dark); } });
+
+      /* THE STARTER'S BOX becomes a starter's house: a canopy over the desk, a stone plinth, a hatch, a veranda, a bigger house, a cupola */
+      const tr = map.teeRing;
+      if (sb === 0) step('starter', 2, (B) => { for (const sx of [-0.62, 0.62]) B.cyl(sx0 + sx, sy0 + 0.3, 0.05, 0.05, 0, 2.0, C.wood, 4); B.box(sx0, sy0 + 0.1, 1.7, 1.3, 2.0, 0.12, C.accentDark, C.accentDark); });
+      step('starter', 3, (B) => { B.box(sx0, sy0 - 0.5, hw + 1.6, hw + 2.2, 0, 0.12, STONE, PAVE); });   // a stone plinth under the desk, and under the hut that replaces it
+      if (sb >= 1) step('starter', 5, (B) => { const x = sx0 + hw * 0.12; B.box(x, hfy - 0.2, 1.3, 0.4, 0.82, 0.08, C.wood, C.wood); for (const sx of [-1, 1]) B.box(x + sx * 0.72, hfy - 0.04, 0.22, 0.05, 0.9, 1.0, 0x2f8a5a, 0x2f8a5a); });
+      if (sb >= 1) step('starter', 6, (B) => { for (const sx of [-1, 1]) B.cyl(sx0 + sx * (hw / 2 + 0.1), hfy - 1.15, 0.06, 0.06, 0, 2.15, 0xfffdf6, 5); B.box(sx0, hfy - 0.62, hw + 0.5, 1.25, 2.15, 0.1, SROOF, SROOF); });
+      step('starter', 8, (B) => { B.box(sx0 + hw * 0.3, sy0 + 0.4, 0.42, 0.42, 2.4, 1.7, C.brick, 0x8d4636); B.box(sx0 + hw * 0.3, sy0 + 0.4, 0.54, 0.54, 4.1, 0.12, STONE, STONE); });
+      step('starter', 9, (B) => { const top = 2.5 + 0.16 + 0.9 + hw * 0.12; B.box(sx0, sy0 - 0.3, 0.6, 0.6, top - 0.15, 0.5, 0xfffdf6, 0xfffdf6); B.cyl(sx0, sy0 - 0.3, 0.56, 0.04, top + 0.35, 0.45, SROOF, 4); B.cyl(sx0, sy0 - 0.3, 0.03, 0.03, top + 0.8, 0.5, C.gold, 4); B.box(sx0 + 0.12, sy0 - 0.3, 0.36, 0.03, top + 1.1, 0.1, C.gold, C.gold); });
+
+      /* THE MOWER SHED becomes a maintenance yard: barn doors, a concrete apron, a lean-to, a fuel store, a loft, sand and soil bays */
+      const fy = sh.y - sh.d / 2, e2 = sh.x + sh.w / 2, slv2 = L['shed:lv'] || 1, shH = sh.h + (slv2 >= 8 ? 0.9 : 0), DOOR = 0x2f5c3c;
+      step('shed', 2, (B) => { for (const sx of [-1, 1]) { B.box(sh.x + sx * 1.72, fy - 0.05, 1.14, 0.06, 0.06, 2.2, DOOR, DOOR); B.box(sh.x + sx * 1.72, fy - 0.085, 1.14, 0.02, 1.1, 0.1, 0xfffdf6, 0xfffdf6); B.box(sh.x + sx * 1.72, fy - 0.085, 0.1, 0.02, 0.06, 2.2, 0xfffdf6, 0xfffdf6); } B.box(sh.x, fy - 0.07, 4.7, 0.07, 2.28, 0.1, C.dark, C.dark); });
+      step('shed', 3, (B) => { B.rect(sh.x, fy - 1.6, sh.w + 1.2, 3.2, 0.042, 0x9a9ea2); B.rect(sh.x, fy - 1.6, sh.w + 0.8, 2.8, 0.046, 0xb8bcc0); });
+      step('shed', 5, (B) => { const lx = sh.x - sh.w / 2 - 1.6; for (const sy of [-1, 1]) B.cyl(lx - 1.4, sh.y + sy * 1.8, 0.1, 0.1, 0, 2.3, 0xfffdf6, 5); B.box(lx, sh.y, 3.2, 4.0, 2.3, 0.14, C.roof, C.roof); });
+      step('shed', 6, (B) => { const x = e2 + 0.55, y = sh.y - 0.7; B.box(x, y, 1.1, 1.7, 0, 0.3, 0xb8bcc0, 0xb8bcc0); B.box(x, y, 1.0, 1.6, 0.3, 1.5, C.bad, 0xc23a2e); B.box(x + 0.51, y, 0.02, 0.7, 0.4, 1.3, 0xc23a2e, 0xc23a2e); B.box(x, y - 0.81, 0.5, 0.02, 1.1, 0.34, C.white, C.white); B.box(x + 0.05, y, 1.25, 1.8, 1.8, 0.1, C.roof, C.roof); });
+      step('shed', 8, (B) => { const y0 = sh.h + 0.55; B.box(sh.x, fy - 0.03, 1.2, 0.05, y0, 0.95, 0xfffdf6, 0xfffdf6); B.box(sh.x, fy - 0.06, 1.0, 0.05, y0 + 0.05, 0.85, DOOR, DOOR); B.box(sh.x, fy - 0.55, 0.12, 1.0, y0 + 1.25, 0.12, C.dark, C.dark); });
+      step('shed', 9, (B) => { const x = sh.x - 8.4, y = sh.y + 1.9, CON = 0xb8bcc0; B.box(x, y + 0.9, 3.6, 0.2, 0, 1.1, CON, CON); for (const sx of [-1.7, 0, 1.7]) B.box(x + sx, y, 0.2, 1.8, 0, 1.1, CON, CON);
+        B.cyl(x - 0.85, y + 0.1, 0.72, 0.1, 0, 0.75, C.sand, 7); B.cyl(x + 0.85, y + 0.1, 0.72, 0.1, 0, 0.7, C.soil, 7); });
+
+      /* THE PARKING LOT becomes an arrival: a sign on the road, a rail fence, lamps, tree islands, a covered gate, stone pillars */
+      const en = map.entrance, gt0 = map.gate;
+      step('parking', 2, (B) => { const x = en.x + 3.6, y = map.road.y + 5; B.box(x, y, 3.3, 0.8, 0, 0.5, 0xb9b2a4, 0xb9b2a4); B.box(x, y, 2.9, 0.3, 0.5, 1.3, club, club); B.box(x, y - 0.16, 2.5, 0.03, 0.68, 0.9, C.cream, C.cream); B.box(x, y - 0.18, 1.7, 0.03, 1.0, 0.16, C.dark, C.dark); B.box(x, y, 3.1, 0.4, 1.8, 0.12, C.white, C.white); });
+      step('parking', 3, (B) => { const x0 = pk.x - pw / 2 - 0.6, x1 = pk.x + pw / 2 + 0.6, y0 = pk.y - pd / 2 - 0.3, y1 = pk.y + pd / 2 + 0.6; fence(B, x0, y0, x0, y1); fence(B, x0, y1, gt0.x - 2.2, y1); fence(B, gt0.x + 2.2, y1, x1, y1); });
+      step('parking', 5, (B) => { for (const sx of [-1, 1]) for (const sy of [-1, 1]) lamp(B, pk.x + sx * (pw / 2 - 0.4), pk.y + sy * (pd / 2 - 0.4)); });
+      step('parking', 6, (B, O) => { for (const sx of [-1, 1]) { const x = pk.x + sx * (pw / 2 + 1.7), y = pk.y; B.box(x, y, 1.5, 3.4, 0, 0.18, C.kerb, C.soil); land.tree(O, x, y + 0.5, 60 + sx, 0.8); land.bush(O, x, y - 1.0, 64 + sx, 0.5); } });
+      step('parking', 8, (B) => { B.gable(gt0.x, gt0.y + 0.2, 3.6, 0.8, 2.6, 0.9, C.roof); for (const sx of [-1.6, 1.6]) B.cyl(gt0.x + sx, gt0.y + 0.2, 0.15, 0.15, 0, 2.6, C.wood, 5); B.box(gt0.x, gt0.y + 0.2, 3.0, 0.1, 2.25, 0.3, club, club); });
+      step('parking', 9, (B) => { const y = map.road.y + 3.4; for (const sx of [-1, 1]) { const x = en.x + sx * 2.5; stonePier(B, x, y, 0.9, 2.0); B.cyl(x, y, 0.2, 0.26, 2.14, 0.34, C.glow, 6); B.box(x + sx * 1.6, y, 2.3, 0.4, 0, 0.9, 0xb9b2a4, 0xfffdf6); } });
+
+      /* THE MEMBERS' LOUNGE: its own building on the west lawn, then a deck, an awning, a roof lantern, a gold crest */
+      const lx = ch.x - 17.6, ly = ch.y - 10;
+      step('lounge', 2, (B) => { house(B, lx, ly, 4.2, 3.4, 2.8, WALL, ROOF, 1.0); B.rect(lx + 2.9, ly - 0.6, 1.8, 1.2, 0.045, C.path); AO.push(lx + 0.4, ly - 0.4, 4, 0.3); });
+      step('lounge', 3, (B) => { B.box(lx, ly - 2.7, 4.6, 1.8, 0, 0.25, C.deck, C.deck); for (const sx of [-2.2, 2.2]) B.box(lx + sx, ly - 2.7, 0.1, 1.8, 0.25, 0.6, TRIM, TRIM); });
+      step('lounge', 4, (B) => { for (let i = 0; i < 6; i++) B.box(lx - 1.75 + i * 0.7, ly - 2.55, 0.7, 1.6, 2.5, 0.12, i % 2 ? C.white : club); for (const sx of [-2.0, 2.0]) B.cyl(lx + sx, ly - 3.3, 0.07, 0.07, 0.25, 2.25, TRIM, 5); });
+      step('lounge', 5, (B) => { const h = 5.05; B.box(lx, ly, 1.0, 1.0, h - 0.5, 0.75, GLASSC, GLASSC); for (const sx of [-0.5, 0.5]) for (const sy of [-0.5, 0.5]) B.box(lx + sx, ly + sy, 0.1, 0.1, h - 0.5, 0.75, TRIM, TRIM); B.cyl(lx, ly, 0.95, 0.05, h + 0.25, 0.6, ROOF, 4); B.cyl(lx, ly, 0.05, 0.05, h + 0.85, 0.4, C.gold, 4); });
+      step('lounge', 6, (B) => { B.box(lx, ly, 4.44, 3.64, 3.18, 0.1, C.gold, C.gold); B.box(lx, ly - 2.33, 0.6, 0.05, 3.75, 0.6, C.gold, C.gold); });
+
+      /* THE CADDIE PROGRAMME: a shack on the plaza that grows, and more caddies waiting by it */
+      const kx = ch.x + 16.5, ky = ch.y - 13;
+      step('caddies', 2, (B) => { house(B, kx, ky, 2.6, 2.2, 2.0, C.white, 0x2f8a5a, 0.8); caddie(B, kx - 2.0, ky - 1.5); });
+      step('caddies', 3, (B) => { for (const sx of [-1.3, 1.3]) B.cyl(kx + sx, ky - 2.1, 0.06, 0.06, 0, 2.1, 0xfffdf6, 5); B.box(kx, ky - 1.6, 3.0, 1.2, 2.1, 0.1, 0x2f8a5a, 0x2f8a5a); caddie(B, kx - 0.9, ky - 2.6); });
+      step('caddies', 4, (B) => { B.box(kx + 2.3, ky + 0.2, 2.0, 1.9, 0, 1.8, C.white, C.white); B.box(kx + 2.3, ky + 0.1, 2.3, 2.2, 1.8, 0.12, 0x2f8a5a, 0x2f8a5a); B.box(kx + 2.3, ky - 0.77, 1.5, 0.04, 0.1, 1.45, C.dark, C.dark); caddie(B, kx + 0.3, ky - 2.8); });
+      step('caddies', 5, (B) => { caddie(B, kx + 1.4, ky - 2.5); caddie(B, kx + 2.6, ky - 2.2); });
+      step('caddies', 6, (B) => { caddie(B, kx - 2.2, ky - 2.9, 0x24405a); B.box(kx, ky - 1.72, 1.9, 0.06, 2.6, 0.4, club, club); B.box(kx, ky - 1.76, 1.3, 0.03, 2.72, 0.14, C.white, C.white); });
+
+      /* THE CHAMPIONSHIP TEES, beside tee 1: a back tee, a stone surround, a plinth, a stand, a board */
+      const h1 = HOLES[0];
+      if (h1 && S.open.includes(h1.ord)) {
+        const t0 = h1.line[0], a = alongLine(h1.line, 0), rx = a.fy, ry = -a.fx, at1 = (r, f) => ({ x: t0.x + rx * r + a.fx * f, y: t0.y + ry * r + a.fy * f });
+        const ax = Math.abs(rx) >= Math.abs(ry) ? [Math.sign(rx) || 1, 0] : [0, Math.sign(ry) || 1], fa = Math.abs(a.fx) >= Math.abs(a.fy) ? [Math.sign(a.fx) || 1, 0] : [0, Math.sign(a.fy) || 1];
+        step('first_tee', 2, (B) => { const p = at1(2.9, -1.4), q = at1(2.9, -0.7); B.box(p.x, p.y, 2.5, 2.5, 0, 0.14, C.wild, C.fairA);
+          for (const sg of [-0.8, 0.8]) B.cyl(q.x + rx * sg, q.y + ry * sg, 0.14, 0.14, 0.14, 0.2, C.gold, 6); });
+        step('first_tee', 3, (B) => { const p = at1(2.9, -1.4); B.box(p.x - fa[0] * 1.38, p.y - fa[1] * 1.38, fa[0] ? 0.26 : 2.76, fa[0] ? 2.76 : 0.26, 0, 0.5, 0xb9b2a4, 0xfffdf6); B.box(p.x + ax[0] * 1.38, p.y + ax[1] * 1.38, ax[0] ? 0.26 : 2.76, ax[0] ? 2.76 : 0.26, 0, 0.5, 0xb9b2a4, 0xfffdf6); });
+        step('first_tee', 4, (B) => { const p = at1(5.0, -1.4); B.box(p.x, p.y, 0.9, 0.55, 0, 0.95, 0xb9b2a4, 0xfffdf6); B.box(p.x, p.y - 0.29, 0.62, 0.03, 0.4, 0.4, C.gold, C.gold); });
+        step('first_tee', 5, (B) => { const p = at1(5.6, 3.4); for (let i = 0; i < 3; i++) B.box(p.x + ax[0] * i * 0.85, p.y + ax[1] * i * 0.85, ax[0] ? 0.85 : 4.2, ax[0] ? 4.2 : 0.85, 0, 0.45 + i * 0.45, C.rock, C.white);
+          B.box(p.x + ax[0] * 2.15, p.y + ax[1] * 2.15, ax[0] ? 0.08 : 4.2, ax[0] ? 4.2 : 0.08, 1.75, 0.08, C.white, C.white); for (const sg of [-2, 0, 2]) B.box(p.x + ax[0] * 2.15 + (ax[0] ? 0 : sg), p.y + ax[1] * 2.15 + (ax[0] ? sg : 0), 0.08, 0.08, 1.35, 0.45, C.white, C.white); });
+        step('first_tee', 6, (B) => { const p = at1(5.6, -1.0); signBoard(B, p.x, p.y, 2.4, 1.2, 1.6, C.dark, club); for (let i = 0; i < 3; i++) { B.box(p.x - 0.25, p.y - 0.07, 1.6, 0.03, 1.35 + i * 0.45, 0.32, C.white, C.white); B.box(p.x + 0.9, p.y - 0.07, 0.4, 0.03, 1.35 + i * 0.45, 0.32, i ? C.white : C.bad, C.white); } });
+      }
     }
 
     /* NATURAL OBSTACLES: drawn until cleared; one cleared since the last rebuild sinks away (draw) */
@@ -1533,7 +1693,7 @@ export function createRenderer(canvas, map, cfg) {
     world = tiled(THREE, B.p, null, B.c, worldMat); scene.add(world);   // in tiles: what the camera cannot see is skipped
     /* the new pieces: each its own group, pivoting at the middle of its foot, ready to rise */
     for (const a of anims) { scene.remove(a.g); a.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); if (a.sc) { scene.remove(a.sc); a.sc.geometry.dispose(); } }
-    anims.length = 0;
+    anims.length = 0; folded = false;
     fresh.forEach((f, n) => {
       for (let i = 0; i < f.nb.p.length; i += 3) f.nb.p[i + 1] += hAt(f.nb.p[i], -f.nb.p[i + 2]);
       const meshes = [];
@@ -1637,11 +1797,30 @@ export function createRenderer(canvas, map, cfg) {
     for (let i = 0; i < prevN; i++) { prev[6 + i * 2] = S.groups[i].x; prev[7 + i * 2] = S.groups[i].y; }
   }
 
+  /* ONCE EVERY NEW PIECE HAS LANDED they are folded into one mesh a material, so what was built this rebuild costs a
+     draw call or two and not a handful each until the next rebuild. Tried once a rebuild. */
+  const RISE_CALLS = 12;
+  let folded = false;
+  function fold() {
+    folded = true;
+    if (!mergeGeometries) return;
+    const by = new Map();
+    for (const a of anims) if (!a.out) for (const m of a.g.children) { const geo = m.geometry.clone(); geo.translate(a.g.position.x, a.g.position.y, a.g.position.z); if (!by.has(m.material)) by.set(m.material, []); by.get(m.material).push(geo); }
+    const g = new THREE.Group(); let good = true;
+    for (const [mat, list] of by) { const geo = good ? (list.length > 1 ? mergeGeometries(list, false) : list[0]) : null; if (!geo) good = false; else { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; g.add(m); } if (!geo || list.length > 1) for (const x of list) x.dispose(); }
+    if (!good) { g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); return; }
+    for (const a of anims) { scene.remove(a.g); a.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); if (a.sc) { scene.remove(a.sc); a.sc.geometry.dispose(); } }
+    anims.length = 0; scene.add(g);
+    anims.push({ g, sc: null, by: 0, top: 0, t0: 0, delay: 0, x: 0, y: 0, r: 1, done: true, out: false });
+  }
+
   const M = new THREE.Matrix4(), col = new THREE.Color(), cGood = new THREE.Color(C.greenGood), cBad = new THREE.Color(C.greenBad),
     cAccent = new THREE.Color(C.accent), cOk = new THREE.Color(C.ok), cWarn = new THREE.Color(C.warn), cBadc = new THREE.Color(C.bad),
     cSkin = new THREE.Color(C.skin), cWhite = new THREE.Color(0xffffff), cGrey = new THREE.Color(0xb9c2c9), cPad = new THREE.Color(0xf6eed8), cPadEdge = new THREE.Color(0xd8cba6), V = new THREE.Vector3();
   const BUILD_S = 1.35;   // how long a new piece takes to be built: scaffold up, drop in, land
-  const PAD_SIZE = 4.2, PAD_NEAR = 15, PAD_FAR = 24, LABEL_NEAR = 13, LABEL_FAR = 20;
+  /* a tag that something tall would hide slides along the screen (right is +): the Clubhouse's sat half behind its flower bed */
+  const TAG_SLIDE = {};
+  const PAD_SIZE = 4.2, PAD_TAG = 3.7 /* a pad is a diamond on the screen: its tag sits past the near corner */, PAD_NEAR = 15, PAD_FAR = 24, LABEL_NEAR = 13, LABEL_FAR = 20;
   const ST = [];
 
   /* ---- the art: Kenney's CC0 model packs, loaded behind the game ---- */
@@ -1804,10 +1983,38 @@ export function createRenderer(canvas, map, cfg) {
     if (anim === 2) swingPose(c, t || 0); else if (anim === 4) puttPose(c, t || 0); else c.mixer.update(dt);
   }
   let face = 0, lastTime = 0, frameDt = 0;
-  let nRing = 0, nFill = 0, nShadow = 0, nBody = 0, nBall = 0;
+  let nRing = 0, nFill = 0, nShadow = 0, nBody = 0, nBall = 0, nGCart = 0;
+  /* THE GUESTS' CARTS (the owner, 2026-12-14: "Once you build a cart barn, your guests should be riding in carts, up to 2 people
+     per cart per group. Up to 2 carts per group. The carts drive along the cart path between and along all holes and the
+     players ride them and get out to swing and then get back in"). The rules already hand a group its keys (g.cart), speed its
+     round and charge the rental; this is the picture of it. Every cart on the course is one instanced mesh: one draw call. */
+  const gcarts = (() => { const b = new Batch();
+    for (const sx of [-0.7, 0.7]) for (const sy of [-0.72, 0.72]) b.box(sx, sy, 0.2, 0.52, 0, 0.5, C.dark, C.dark);                     // wheels
+    b.box(0, 0, 1.36, 2.25, 0.26, 0.42, C.cart, C.cart); b.box(0, 0.98, 1.2, 0.3, 0.68, 0.22, C.cart, C.cart);                             // the body and its nose
+    b.box(0, -0.08, 1.2, 0.5, 0.68, 0.14, 0xe8dcc0, 0xe8dcc0); b.box(0, -0.38, 1.2, 0.14, 0.68, 0.56, 0xe8dcc0, 0xe8dcc0);                 // the bench and its back
+    for (const sx of [-0.6, 0.6]) for (const sy of [-0.62, 0.78]) b.box(sx, sy, 0.07, 0.07, 0.68, 1.22, C.dark, C.dark);                   // the roof's posts
+    b.box(0, 0.06, 1.46, 1.75, 1.9, 0.1, C.accent, C.accentDark);                                                                         // the roof
+    b.box(0, -0.92, 1.2, 0.4, 0.68, 0.3, C.dark, C.dark); b.cyl(-0.3, -0.95, 0.16, 0.18, 0.7, 0.85, 0x2f6fd0, 6); b.cyl(0.3, -0.95, 0.16, 0.18, 0.7, 0.85, C.bad, 6);   // the bag well, two bags in it
+    return instanced(b.mesh(worldMat).geometry, worldMat, 48, scene); })();
+  /* a cart at (x, y) heading (dx, dy): the model's nose is to the north */
+  function gcart(x, y, dx, dy) { if (nGCart >= 48) return; M.makeRotationY(Math.atan2(-dx, dy)); M.setPosition(x, hAt(x, y), -y); gcarts.setMatrixAt(nGCart++, M); }
+  /* THE CART PATH BESIDE A HOLE: the hole's own line, moved off to the side with fewer hazards, from the tee to beside the green.
+     `at` gives the point and the heading a distance along it; `proj` gives the distance along it nearest a point. Kept per line. */
+  const CLINES = new Map();
+  function cartLine(h) { let c = CLINES.get(h.line); if (c) return c; if (CLINES.size > 80) CLINES.clear();
+    const ln = h.line, off = map.draw.fairwayHalf + 4.4, a0 = ln[0], b0 = ln[ln.length - 1]; let left = 0;
+    for (const z of h.hazards || []) left += (b0.x - a0.x) * (z.y - a0.y) - (b0.y - a0.y) * (z.x - a0.x) > 0 ? 1 : -1;
+    const sg = left > 0 ? -1 : 1, pts = [], L = [0];
+    for (let i = 0; i < ln.length; i++) { const p0 = ln[Math.max(0, i - 1)], p1 = ln[Math.min(ln.length - 1, i + 1)], l = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1; pts.push({ x: ln[i].x - (p1.y - p0.y) / l * sg * off, y: ln[i].y + (p1.x - p0.x) / l * sg * off }); }
+    for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+    c = { pts, len: L[L.length - 1],
+      at(s, out) { s = Math.max(0, Math.min(this.len, s)); let i = 1; while (i < L.length - 1 && L[i] < s) i++; const p0 = pts[i - 1], p1 = pts[i], l = (L[i] - L[i - 1]) || 1, t = (s - L[i - 1]) / l; out.x = p0.x + (p1.x - p0.x) * t; out.y = p0.y + (p1.y - p0.y) * t; out.dx = (p1.x - p0.x) / l; out.dy = (p1.y - p0.y) / l; return out; },
+      proj(x, y) { let best = 0, bd = 1e9; for (let i = 1; i < pts.length; i++) { const p0 = pts[i - 1], vx = pts[i].x - p0.x, vy = pts[i].y - p0.y, l2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((x - p0.x) * vx + (y - p0.y) * vy) / l2)), d = Math.hypot(x - p0.x - vx * t, y - p0.y - vy * t); if (d < bd) { bd = d; best = L[i - 1] + t * Math.sqrt(l2); } } return best; } };
+    CLINES.set(h.line, c); return c; }
+  const CT = [{ x: 0, y: 0, dx: 0, dy: 1, mv: false }, { x: 0, y: 0, dx: 0, dy: 1, mv: false }], GHEAD = new Map();
   function put(mesh, i, x, y, h, sx, sy, sz, color) { M.makeScale(sx, sy, sz); M.setPosition(x, h + hAt(x, y), -y); mesh.setMatrixAt(i, M); if (color) mesh.setColorAt(i, color); }
   function ring(x, y, r, color, h) { if (nRing < 48) put(rings, nRing++, x, y, h || 0.09, r, 1, r, color); }
-  function fill(x, y, r, color) { if (nFill < 64 && r > 0.01) put(fills, nFill++, x, y, 0.08, r, 1, r, color); }
+  function fill(x, y, r, color) { if (nFill < 128 && r > 0.01) put(fills, nFill++, x, y, 0.08, r, 1, r, color); }
   function shadow(x, y, r) { if (nShadow < 120) put(shadows, nShadow++, x, y, 0.05, r, 1, r, null); }
   /* A figure faces along its own +z, so a heading atan2(dx, -dy) (dy north) is its yaw. Walking, it turns to where it
      is going; given a point (fx, fy) it faces that point: the ball on a shot or a putt, the pin while it waits. */
@@ -1823,6 +2030,7 @@ export function createRenderer(canvas, map, cfg) {
     waterTime.value = time;
     /* NEW THINGS ARE BUILT (the owner, 2026-12-09: "a real swap when something levels up"): sparkles where it will
        stand, a scaffold goes up, the piece drops in and lands with a squash and a ring of dust, the scaffold comes down. */
+    if (!folded && anims.length > 1 && anims.every(a => a.done)) fold();
     for (const a of anims) {
       if (a.done) continue;
       if (a.t0 < 0) a.t0 = time + a.delay;
@@ -1874,7 +2082,7 @@ export function createRenderer(canvas, map, cfg) {
       p.m.material.opacity = Math.min(1, t * 9) * (1 - t * t);
     }
     if (pendingDetail && S.tick >= 2) { const f = pendingDetail; pendingDetail = null; landReady = true; if (flatGround.parent) { scene.remove(flatGround); scene.add(land.ground); } f(); flagged = 0; }
-    nRing = nFill = nShadow = nBody = nBall = 0; W.n = 0; W.clubs = 0;
+    nRing = nFill = nShadow = nBody = nBall = nGCart = 0; W.n = 0; W.clubs = 0;
     frameDt = Math.min(0.1, Math.max(0, time - lastTime)); lastTime = time;
     for (let i = 0; i < chars.length; i++) if (chars[i]) chars[i].root.visible = false;
     /* the player and the two machines */
@@ -1917,12 +2125,6 @@ export function createRenderer(canvas, map, cfg) {
     greens.count = 0;
     if (greenMesh && ng) greenMesh.geometry.attributes.color.needsUpdate = true;
 
-    if (ghostsDue && lastS && performance.now() > ghostsDue) { ghostsDue = 0; makeGhosts(lastS, lastCtx); }
-    /* the ghosts of what comes next: near the player, breathing; none on the map */
-    for (const q of ghosts) {
-      const dx = q.x - px, dy = q.y - py, dd = Math.sqrt(dx * dx + dy * dy), near = opts && opts.overview ? 0 : dd < PAD_NEAR ? 1 : dd > PAD_FAR ? 0 : 1 - (dd - PAD_NEAR) / (PAD_FAR - PAD_NEAR);
-      q.g.visible = near > 0.02; if (q.g.visible) q.mat.opacity = near * (0.36 + Math.sin(time * 2.4) * 0.1);
-    }
     /* stand-to-work rings and pads */
     const wide = !!(opts && (opts.overview || opts.focus));
     stationsOf(S, ctx, ST);
@@ -1944,9 +2146,9 @@ export function createRenderer(canvas, map, cfg) {
           /* the fill: how near your cash is to the cheapest thing here */
           const F = padMesh.userData.fill, fp = F.geometry.attributes.position.array, fc = F.geometry.attributes.color.array;
           const f = isFinite(s.cost) && s.cost > 0 && s.st !== 'locked' && s.st !== 'clearing' && s.st !== 'building' ? Math.min(1, S.cash / s.cost) : 0;
-          const hh = PAD_SIZE / 2 * 0.8, z0 = -s.y + hh, z1 = z0 - 2 * hh * f, fa = f > 0 ? al * (active ? 0.5 + Math.sin(time * 4) * 0.08 : 0.5) : 0;
-          fp[k * 3] = s.x - hh; fp[k * 3 + 2] = z0; fp[k * 3 + 3] = s.x + hh; fp[k * 3 + 5] = z0; fp[k * 3 + 6] = s.x + hh; fp[k * 3 + 8] = z1;
-          fp[k * 3 + 9] = s.x - hh; fp[k * 3 + 11] = z0; fp[k * 3 + 12] = s.x + hh; fp[k * 3 + 14] = z1; fp[k * 3 + 15] = s.x - hh; fp[k * 3 + 17] = z1;
+          const hh = PAD_SIZE / 2 * 0.8, L = 2 * hh * Math.sqrt(f), xl = s.x + hh - L, z0 = -s.y + hh, z1 = z0 - L, fa = f > 0 ? al * (active ? 0.5 + Math.sin(time * 4) * 0.08 : 0.5) : 0;
+          fp[k * 3] = xl; fp[k * 3 + 2] = z0; fp[k * 3 + 3] = s.x + hh; fp[k * 3 + 5] = z0; fp[k * 3 + 6] = s.x + hh; fp[k * 3 + 8] = z1;
+          fp[k * 3 + 9] = xl; fp[k * 3 + 11] = z0; fp[k * 3 + 12] = s.x + hh; fp[k * 3 + 14] = z1; fp[k * 3 + 15] = xl; fp[k * 3 + 17] = z1;
           for (let v = k; v < k + 6; v++) { fc[v * 4] = active ? 0.36 : 1; fc[v * 4 + 1] = active ? 0.86 : 0.76; fc[v * 4 + 2] = active ? 0.34 : 0.1; fc[v * 4 + 3] = fa; }
         }
       } else ring(s.x, s.y, s.r * pulse, active ? cAccent : cGrey);
@@ -1964,7 +2166,17 @@ export function createRenderer(canvas, map, cfg) {
     }
     if (padMesh) { padMesh.geometry.attributes.color.needsUpdate = true; padMesh.userData.fill.geometry.attributes.position.needsUpdate = true; padMesh.userData.fill.geometry.attributes.color.needsUpdate = true; padsSeen = true; }
     if (goal && goal.key !== 'park' && goal.key !== 'done' && !goal.key.startsWith('mow:')) { const r = 1.1 + (time * 1.3 % 1) * 1.2; ring(goal.x, goal.y, r, cWhite, 0.13); }
-    if (opts && opts.pin) { const r = 1.3 + (time * 1.6 % 1) * 1.6; ring(opts.pin.x, opts.pin.y, r, cWarn, 0.14); ring(opts.pin.x, opts.pin.y, 2.9, cWarn, 0.14); }
+    /* THE HIRING AGENT (main.js): a visitor with your candidates, walking to you from the gate. The page moves them;
+       they are only drawn here, facing where they are going. */
+    if (opts && opts.agent) { const a = opts.agent; golfer(258, a.x, a.y, a.walk ? Math.abs(Math.sin(time * 10)) * 0.12 : 0, 4242, 1, a.walk ? 1 : 0, a.fx, a.fy); shadow(a.x, a.y, 0.55); }
+    if (opts && opts.pin) {
+      const r = 1.3 + (time * 1.6 % 1) * 1.6; ring(opts.pin.x, opts.pin.y, r, cWarn, 0.14); ring(opts.pin.x, opts.pin.y, 2.9, cWarn, 0.14);
+      /* FIND SHOWS THE WAY (the owner, 2026-12-10: "easy to find and locate"): a trail of dots on the ground from you
+         to the pad, marching toward it. Straight, because you walk straight; at most 56 dots however far it is. */
+      const dx = opts.pin.x - px, dy = opts.pin.y - py, d = Math.sqrt(dx * dx + dy * dy);
+      if (d > 5) { const gap = Math.max(1.7, (d - 4.4) / 56), n = Math.floor((d - 4.4) / gap), off = (time * 1.4 % 1) * gap;
+        for (let i = 0; i < n; i++) { const at = 1.6 + off + i * gap; fill(px + dx / d * at, py + dy / d * at, 0.36, cAccent); } }
+    }
 
     /* the cart barn going up */
     const barn = S.pads.cart_barn;
@@ -1983,14 +2195,39 @@ export function createRenderer(canvas, map, cfg) {
     }
     tufts.count = nt;
 
-    /* the hires, each at their post */
+    /* THE HIRES ARE AT WORK (the owner, 2026-12-11: a hire "just stand there motionless and don't actually do anything").
+       Each one walks to where the sim says their job is (crewWork) and is seen doing it. With nothing to do they
+       potter about their post. The greenskeeper strides from green to green, at dawn and all day. The picture only:
+       where they stand is never the sim's. */
     {
       let k = 0;
+      crewOf(S, ctx, CW);
+      const rangeUp = L0 && L0['driving_range:st'] === 'done';
       for (const role in cfg.economy.staff) {
         k++;
-        if (!S.staff[role]) continue;
-        const at = role === 'clerk' ? map.counter : role === 'starter' ? map.teeRing : role === 'attendant' ? map.keys.ring : role === 'cook' ? map.snack.ring : role === 'range_hand' ? map.rangeRing : role === 'driver' ? map.places.bev_cart : role === 'marshal' ? map.places.marshal : map.mowerPark;
-        figure(at.x + (role === 'clerk' ? 0.9 : 1.1), at.y + (role === 'clerk' ? 1.5 : 0.6), 0, 0, 0, 0, time, lookA(S.crew && S.crew[role] ? S.crew[role].look : 900 + k, UNIFORM), 230 + k);   // whoever holds the job, in the staff uniform
+        if (!S.staff[role]) { if (CREW[role]) CREW[role].on = false; continue; }
+        const at = role === 'clerk' ? map.counter : role === 'starter' ? map.teeRing : role === 'attendant' ? map.keys.ring : role === 'cook' ? map.snack.ring : role === 'range_hand' ? map.rangeRing : role === 'driver' ? map.places.bev_cart : role === 'marshal' ? map.places.marshal : role === 'pro' ? (rangeUp ? map.rangeRing : map.gardens) : map.mowerPark;
+        const hx = at.x + (role === 'clerk' ? 0.9 : role === 'pro' ? -1.6 : 1.1), hy = at.y + (role === 'clerk' ? 1.5 : role === 'pro' ? 1.4 : 0.6);
+        let c = CREW[role];
+        if (!c || !c.on) c = CREW[role] = { on: true, x: hx, y: hy, ix: hx, iy: hy, wait: 0, n: 0 };
+        const w = CW[role], far = role === 'greenskeeper' || role === 'driver' || role === 'marshal', busy = !!(w && w.at);
+        let tx, ty;
+        if (busy) { tx = w.x + (far ? 1.6 : 1.1); ty = w.y + (far ? -1.2 : 0.6); c.wait = 0; }
+        else {
+          /* nothing to do: a few steps round the post every little while (the clerk stays behind the counter) */
+          c.wait -= frameDt;
+          if (c.wait <= 0) { c.n++; c.wait = 2.5 + hash(k * 13 + c.n) * 5; const r = role === 'clerk' ? 0.5 : far ? 2.6 : 1.5; c.ix = hx + (hash(k * 29 + c.n) - 0.5) * 2 * r; c.iy = hy + (hash(k * 31 + c.n) - 0.5) * r; }
+          tx = c.ix; ty = c.iy;
+        }
+        const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy), sp = (far ? 10 : 3) * frameDt, moving = d > 0.12;
+        if (moving) { const m = sp < d ? sp / d : 1; c.x += dx * m; c.y += dy * m; }
+        const there = busy && !moving;
+        /* at work: tending a green is a slow sweep of the rake; the Teaching Pro shows a swing; the rest lean in and bob */
+        let anim = moving ? 1 : 0, t = 0, lift = 0;
+        if (there && role === 'greenskeeper') { anim = 4; t = (time * 0.9) % 1.3; }
+        else if (there) lift = Math.abs(Math.sin(time * 7 + k)) * 0.05;
+        else if (!moving && role === 'pro' && rangeUp && (S.phase === 'open' || S.phase === 'closing')) { const u = (time * 0.45 + 0.3) % 3; if (u < 1) { anim = 2; t = u; } }
+        figure(c.x, c.y, lift, facing(230 + k, c.x, c.y, there ? w.x : NaN, there ? w.y : NaN, anim === 4 || anim === 2), anim, t, time, lookA(S.crew && S.crew[role] ? S.crew[role].look : 900 + k, UNIFORM), 230 + k);   // whoever holds the job, in the staff uniform
       }
     }
     /* golfers, their patience, their shots */
@@ -2006,6 +2243,14 @@ export function createRenderer(canvas, map, cfg) {
            is not stands by their ball, facing the pin. (The sim decided every shot; this only orders them for the eye.) */
         const f = Math.min(1, (S.tick + alpha - g.t0) / (g.t1 - g.t0)), h = ctx.route.holes[g.ord], F = 0.76, o = orderOf(g, h);
         const N = o.steps.length, u = f < F ? f / F * N : N, kk = Math.min(N, Math.floor(u)), tt = u - kk, e = kk < N ? o.steps[kk] : null, sz = g.size;
+        /* A GROUP WITH KEYS RIDES. Two to a cart, two carts at most. A cart waits on the path level with its riders' balls. When
+           its riders move on, they walk to it, ride it down the path, and walk out to their balls; on the green it waits beside it. */
+        let carts = null;
+        if (g.cart) { const CL = cartLine(h), nC = sz > 2 ? 2 : 1, kq = Math.min(kk, N - 1) * sz; carts = CT;
+          const SX = (m, q) => { const sh = g.shots[m]; return q === 0 ? h.tee.x + (m - (sz - 1) / 2) * 1.3 : q >= sh.length ? o.rest[m * 2] : sh[q - 1].x / k; }, SY = (m, q) => { const sh = g.shots[m]; return q === 0 ? h.tee.y - (m % 2) * 0.5 : q >= sh.length ? o.rest[m * 2 + 1] : sh[q - 1].y / k; };
+          for (let c = 0; c < nC; c++) { let s0 = 0, s1 = 0, n2 = 0, mv = false;
+            for (let m = c * 2; m < Math.min(sz, c * 2 + 2); m++) { const wq = f >= F ? 99 : o.walked[kq + m], hq = f >= F ? 99 : o.hits[kq + m]; s0 += CL.proj(SX(m, wq), SY(m, wq)); s1 += CL.proj(SX(m, hq), SY(m, hq)); n2++; if (f < F && e && e.m < 0 && e.who.includes(m)) mv = true; }
+            s0 = s0 / n2 - c * 2.9; s1 = s1 / n2 - c * 2.9; const t = CT[c]; CL.at(mv ? s0 + (s1 - s0) * Math.min(1, Math.max(0, (tt - 0.18) / 0.64)) : s0, t); t.mv = mv; gcart(t.x, t.y, t.dx, t.dy); } }
         for (let m = 0; m < sz; m++) {
           const shots = g.shots[m], n = shots.length, shirt = g.look + m, teeX = h.tee.x + (m - (sz - 1) / 2) * 1.3, teeY = h.tee.y - (m % 2) * 0.5;
           if (f >= F) {
@@ -2035,6 +2280,11 @@ export function createRenderer(canvas, map, cfg) {
           if (e && e.m < 0 && e.who.includes(m)) {
             /* the group walks on together, each to their own ball */
             const x0 = spotX(walked), y0 = spotY(walked), x1 = spotX(hits), y1 = spotY(hits);
+            if (carts) { const c = carts[m >> 1], sd = m & 1 ? 0.36 : -0.36, seatX = c.x + c.dy * sd, seatY = c.y - c.dx * sd;
+              if (tt < 0.18) golfer(i * 4 + m, lerp(besideX(x0, y0), seatX, tt / 0.18), lerp(besideY(x0, y0), seatY, tt / 0.18), 0, shirt, 1, 1, NaN, NaN);
+              else if (tt < 0.82) figure(seatX, seatY, 0.42, Math.atan2(c.dx, -c.dy), 3, 0, lastTime, lookA(shirt), i * 4 + m);
+              else golfer(i * 4 + m, lerp(seatX, besideX(x1, y1), (tt - 0.82) / 0.18), lerp(seatY, besideY(x1, y1), (tt - 0.82) / 0.18), 0, shirt, 1, 1, NaN, NaN);
+              ball(x1, y1, 0); continue; }
             golfer(i * 4 + m, lerp(besideX(x0, y0), besideX(x1, y1), tt), lerp(besideY(x0, y0), besideY(x1, y1), tt), 0, shirt, 1, 1, NaN, NaN);
             ball(x1, y1, 0);
             continue;
@@ -2050,7 +2300,17 @@ export function createRenderer(canvas, map, cfg) {
       let wx = gx, wy = gy;
       if (g.st === 'teeWait') { const k = S.teeQ[g.ord] ? S.teeQ[g.ord].indexOf(g.id) : 0; if (k > 0) { wx += map.teeWait.dx * 1.25 * k; wy += map.teeWait.dy * 1.25 * k; } }
       const line = g.st === 'queue' || g.st === 'toQueue', sp = 1.05;
-      for (let m = 0; m < g.size; m++) golfer(i * 4 + m, wx + (line ? 0 : OFF[m][0] * sp), wy + (line ? -0.85 * m : OFF[m][1] * sp), walking ? Math.abs(Math.sin(time * 10 + m * 1.7)) * 0.12 : 0, g.look + m, 1, walking ? 1 : 0, NaN, NaN);
+      /* with keys, the group drives between holes: the carts in line astern, two riders in each. Waiting on a tee, the carts stand by. */
+      if (g.cart && (g.st === 'toTee' || g.st === 'toNext' || g.st === 'toSnack')) {
+        let hd = GHEAD.get(g.id); if (!hd) { if (GHEAD.size > 160) GHEAD.clear(); GHEAD.set(g.id, hd = { dx: 0, dy: 1 }); }
+        const mx = i < prevN ? g.x - prev[6 + i * 2] : 0, my = i < prevN ? g.y - prev[7 + i * 2] : 0, ml = Math.hypot(mx, my);
+        if (ml > 0.002) { hd.dx += (mx / ml - hd.dx) * 0.3; hd.dy += (my / ml - hd.dy) * 0.3; const hl = Math.hypot(hd.dx, hd.dy) || 1; hd.dx /= hl; hd.dy /= hl; }
+        for (let c = 0; c < (g.size > 2 ? 2 : 1); c++) { const cx = wx - hd.dx * 2.9 * c, cy = wy - hd.dy * 2.9 * c; gcart(cx, cy, hd.dx, hd.dy);
+          for (let m = c * 2; m < Math.min(g.size, c * 2 + 2); m++) { const sd = m & 1 ? 0.36 : -0.36; figure(cx + hd.dy * sd, cy - hd.dx * sd, 0.42, Math.atan2(hd.dx, -hd.dy), 3, 0, lastTime, lookA(g.look + m), i * 4 + m); } }
+      } else {
+        if (g.cart && g.st === 'teeWait') for (let c = 0; c < (g.size > 2 ? 2 : 1); c++) gcart(wx - map.teeWait.dy * 2.6 - map.teeWait.dx * 2.9 * c, wy + map.teeWait.dx * 2.6 - map.teeWait.dy * 2.9 * c, -map.teeWait.dx, -map.teeWait.dy);
+        for (let m = 0; m < g.size; m++) golfer(i * 4 + m, wx + (line ? 0 : OFF[m][0] * sp), wy + (line ? -0.85 * m : OFF[m][1] * sp), walking ? Math.abs(Math.sin(time * 10 + m * 1.7)) * 0.12 : 0, g.look + m, 1, walking ? 1 : 0, NaN, NaN);
+      }
       /* the patience ring: it empties, and turns from green to red */
       let left = -1;
       if (g.st === 'queue') left = 1 - g.wc / S.fx.patCounter;
@@ -2064,22 +2324,24 @@ export function createRenderer(canvas, map, cfg) {
     }
     for (const m of [rings, fills, shadows, bodies, heads, balls, greens, tufts]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     figDone(W);
-    rings.count = nRing; fills.count = nFill; shadows.count = nShadow; bodies.count = nBody; heads.count = nBody; balls.count = nBall;
+    rings.count = nRing; fills.count = nFill; shadows.count = nShadow; bodies.count = nBody; heads.count = nBody; balls.count = nBall; gcarts.count = nGCart; gcarts.instanceMatrix.needsUpdate = true;
 
 
     /* the camera: soft follow, a little wider when driving */
     const over = opts && opts.overview, foc = opts && opts.focus;
     const asp0 = viewW / viewH, fitW = (map.bounds.x1 - map.bounds.x0) / 2 * 1.02, fitH = (map.bounds.y1 - map.bounds.y0) / 2 * 1.02;
-    const fit = asp0 < 1 ? Math.max(fitW / 0.88, fitH * asp0 / 0.88) : Math.max(fitH / 1.05, fitW / (1.05 * asp0));
+    /* the land is turned on the screen: its width across is both sides' share, and its height is the ground seen at ELEV */
+    const acr = fitW * CY + fitH * SY, tall = (fitW * SY + fitH * CY) * Math.sin(ELEV) + 6;
+    const fit = asp0 < 1 ? Math.max(acr / 0.88, tall * asp0 / 0.88) : Math.max(tall / 1.05, acr / (1.05 * asp0));
     const want = foc ? foc.zoom : over ? fit : p.mode === 'walk' ? 9.5 : 13;
     const snap = !!(opts && opts.snap);
     zoom += (want - zoom) * (snap ? 1 : over || foc || zoom > 30 ? 0.14 : 0.05);
     const lead = opts && opts.snap ? 1 : 0.1;
-    const tx = foc ? foc.x : over ? (map.bounds.x0 + map.bounds.x1) / 2 : clampv(px + p.vx * 0.5, map.bounds.x0 + 8, map.bounds.x1 - 8), ty = foc ? foc.y : over ? (map.bounds.y0 + map.bounds.y1) / 2 : clampv(py + p.vy * 0.5 + 3, map.bounds.y0 + 8, map.bounds.y1 - 8);
+    const tx = foc ? foc.x : over ? (map.bounds.x0 + map.bounds.x1) / 2 : clampv(px + p.vx * 0.5 + UPX * 3, map.bounds.x0 + 8, map.bounds.x1 - 8), ty = foc ? foc.y : over ? (map.bounds.y0 + map.bounds.y1) / 2 : clampv(py + p.vy * 0.5 + UPY * 3, map.bounds.y0 + 8, map.bounds.y1 - 8);
     target.x += (tx - target.x) * (snap ? 1 : over || foc ? 0.14 : lead); target.z += (-ty - target.z) * (snap ? 1 : over || foc ? 0.14 : lead);
     target.y += (hAt(target.x, -target.z) - target.y) * (snap ? 1 : 0.1);
     const asp = viewW / viewH, halfH = asp < 1 ? zoom * 0.88 / asp : zoom * 1.05;
-    cam.aspect = asp; cam.position.copy(target).addScaledVector(camOff, halfH / TANH); cam.lookAt(target); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    cam.left = -halfH * asp; cam.right = halfH * asp; cam.top = halfH; cam.bottom = -halfH; cam.position.copy(target).addScaledVector(camOff, CAM_D); cam.lookAt(target); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     daylight(S); shadowFlags();
     routeLines.visible = !!(opts && opts.route);
     renderer.render(scene, cam);
@@ -2087,18 +2349,20 @@ export function createRenderer(canvas, map, cfg) {
   const clampv = (v, a, b) => (v < a ? a : v > b ? b : v);
 
   /* stations() lives in the sim; the renderer is handed it so this file imports nothing from the game */
-  let stationsOf = () => [], looksOf = () => ({}), netOf = () => null;
+  let stationsOf = () => [], looksOf = () => ({}), netOf = () => null, crewOf = (S, ctx, out) => out;
+  const CW = {}, CREW = {};   // where each hire's work is (the sim's), and where their figure is now (the picture's)
+  let L0 = null;              // the looks at the last rebuild
   function resize(w, h, ratio) { viewW = w; viewH = h; dpr = ratio; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); }
   const ray = new THREE.Vector3(), dir = new THREE.Vector3();
   function pick(sx, sy, out) {
-    ray.set(sx / viewW * 2 - 1, -(sy / viewH) * 2 + 1, 0.5).unproject(cam);
-    dir.copy(ray).sub(cam.position).normalize();
-    let t = -cam.position.y / dir.y;
-    out.x = cam.position.x + dir.x * t; out.y = -(cam.position.z + dir.z * t);
-    for (let k = 0; k < 3; k++) { t = (hAt(out.x, out.y) - cam.position.y) / dir.y; out.x = cam.position.x + dir.x * t; out.y = -(cam.position.z + dir.z * t); }   // onto the hills
+    ray.set(sx / viewW * 2 - 1, -(sy / viewH) * 2 + 1, -1).unproject(cam);   // orthographic: the ray starts at the pixel, and every ray runs the same way
+    dir.copy(camOff).negate();
+    let t = -ray.y / dir.y;
+    out.x = ray.x + dir.x * t; out.y = -(ray.z + dir.z * t);
+    for (let k = 0; k < 3; k++) { t = (hAt(out.x, out.y) - ray.y) / dir.y; out.x = ray.x + dir.x * t; out.y = -(ray.z + dir.z * t); }   // onto the hills
     return out;
   }
-  function project(x, y, out) { V.set(x, 1.5 + hAt(x, y), -y).project(cam); out.x = (V.x + 1) / 2 * viewW; out.y = (1 - V.y) / 2 * viewH; return out; }
+  function project(x, y, out, lift) { V.set(x, (lift === undefined ? 1.5 : lift) + hAt(x, y), -y).project(cam); out.x = (V.x + 1) / 2 * viewW; out.y = (1 - V.y) / 2 * viewH; return out; }
   let artStart = null;
   const artReady = new Promise(ok => { artStart = () => { artStart = null; loadArt().then(ok, () => ok(false)); }; });
   /* the course as it is drawn now, for the share card: drawn again and handed over in the same moment */
@@ -2119,11 +2383,11 @@ export function createRenderer(canvas, map, cfg) {
     hold(sec) { let n = 0; for (const a of anims) if (!a.done && !a.out && a.t0 < 0) { a.delay += sec; n++; } return n ? sec + BUILD_S : 0; },
     sparkle(x, y, r) { sparkle(x, y, r || 1.2, 0); },
     dust(x, y, r) { dust(x, y, r || 1.4); },
-    setHelpers(st, lk, nt) { stationsOf = st; looksOf = lk; if (nt) netOf = nt; },
+    setHelpers(st, lk, nt, cw) { stationsOf = st; looksOf = lk; if (nt) netOf = nt; if (cw) crewOf = cw; },
     signs: () => ({ gate: gateSign, captured: capturedSign }),
     /* a profile picture of somebody, by their number: a data URL, or '' where it cannot be drawn */
     portrait(seed, uniform, size, full, feel) { return portrait(seed | 0, !!uniform, size, !!full, feel | 0); },
-    ghosts: () => ghosts.length,
-    info() { const t = m => { let n = 0; if (m) m.traverse(o => { if (o.geometry) n += o.geometry.attributes.position.count / 3; }); return Math.round(n); }; return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
+    turn: Math.round(YAW / (Math.PI / 8)),   // the stick's sixteen headings, turned to the screen (main.js)
+    info() { const t = m => { let n = 0; if (m) m.traverse(o => { if (o.geometry) n += o.geometry.attributes.position.count / 3; }); return Math.round(n); }; return { gcarts: gcarts.count, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr, parts: { world: t(world), natural: t(natural), turf: t(turf), ground: land.ground.geometry.index.count / 3 } }; },
     lost(fn) { canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fn(); }); } };
 }

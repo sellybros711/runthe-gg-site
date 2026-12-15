@@ -8,10 +8,17 @@
  *      keeps the board, and three.js is never fetched
  *   2. the 3D on a stepped clock (60 frames a second of page time, however
  *      slow the software draws): three.js waits for the clipboard, then the
- *      3D canvas appears at the release and only in the shot span, the read
- *      chip stays clear of the caption, it hands back to the board for the
- *      card, and tap to result is the board's own time to the frame (the
- *      seed 1 win and the seed 5 loss)
+ *      3D canvas appears at the gather (LEAD game seconds before the release,
+ *      since 2026-12-10; it was at the release) and only in the shot span,
+ *      the ball and the rim stay in the picture, the clock over the glass is
+ *      the page's and the light round it comes on at 0.0, the crowd stands
+ *      for a make, the read chip stays clear of the caption, the angle is the
+ *      seed's (a slash camera at the rim, over the shoulder for a jumper),
+ *      the draw calls stay in their budget, the run's ear asks for its
+ *      sounds, and tap to result is the board's own time to the frame (the
+ *      seed 1 win, the seed 5 loss and a made three)
+ *   2b. the replay: a button after a made winner, never by itself, from an
+ *      angle the live run did not use, gone with the court
  *   3. no WebGL at all: the board, the same timing, no errors
  *   4. reduced motion: the board, never the 3D
  *   5. the watchdog on the real clock: SwiftShader is slow, so whatever rate
@@ -56,7 +63,8 @@ async function open(how = {}) {
     window.__seen = [];
     const tick = () => {
       const c = document.querySelector('canvas.shot3d'), s = window.__shotCam, ls = window.__lastShot;
-      if (c && s && ls && ls.phase && ls.phase !== 'preview') window.__seen.push({ vis: !c.hidden, span: s.span, on: s.on, sk: s.sk, af: s.after, phase: ls.phase });
+      if (c && s && ls && ls.phase && ls.phase !== 'preview') window.__seen.push({ vis: !c.hidden, span: s.span, lead: s.lead, on: s.on, sk: s.sk, af: s.after, phase: ls.phase, angle: s.angle, calls: s.stats ? s.stats.calls : 0, tris: s.stats ? s.stats.tris : 0,
+        p: s.on && s.probe ? { rx: s.probe.rim.x, ry: s.probe.rim.y, bx: s.probe.ball.x, by: s.probe.ball.y, w: s.probe.w, h: s.probe.h, clock: s.probe.clock, lamp: s.probe.lamp, up: s.probe.up, page: document.getElementById('clock').textContent } : null });
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -121,7 +129,12 @@ const BASE = {};
   const s0 = await settle(page);
   ok(s0.state === 'ready' && three.length === 1, 'on the clipboard three.js comes in and the scene warms (' + s0.state + ', ' + three.length + ' fetch)');
   ok(three.every(u => new URL(u).pathname === '/shut-the-door/3d/vendor/three-0.170.0/three.module.min.js'), 'three.js is Shut The Door\'s vendored copy, by URL');
-  for (const [seed, kind] of [[1, 'win'], [5, 'miss']]) {
+  /* the draw calls a frame may take (two passes: the mirror under the floor,
+     then the scene): 10 figures of 15 pieces twice, the hoop twice, the arena */
+  const CALLS = 480;
+  const inPic = (x, y, p) => x >= 0 && x <= p.w && y >= 0 && y <= p.h;
+  for (const [seed, kind, starter] of [[1, 'win'], [5, 'miss'], [1, 'three', 'floppy']]) {
+    if (starter) { await page.click('#bBack'); await page.evaluate(id => window.__lastShot.loadStarter(id), starter); await page.clock.runFor(200); }
     let chip = null, pop = null, shot = 0;
     const out = await stepped(page, seed, async pg => {
       const q = await pg.evaluate(() => { const s = window.__shotCam, st = document.getElementById('stage').getBoundingClientRect(), p = document.getElementById('pop');
@@ -131,24 +144,66 @@ const BASE = {};
     });
     const seen = out.seen, vis = seen.filter(f => f.vis);
     const st = await status(page);
-    ok(kind === 'win' ? out.r.made && out.r.outcome === 'win' : !out.r.made, 'seed ' + seed + ' is the ' + kind + ' (' + JSON.stringify(out.r) + ')');
+    const ear = await page.evaluate(() => window.__runEar);
+    ok(kind === 'miss' ? !out.r.made : out.r.made && out.r.outcome === 'win', 'seed ' + seed + (starter ? ' of ' + starter : '') + ' is the ' + kind + ' (' + JSON.stringify(out.r) + ')');
     ok(vis.length > 30, 'the 3D canvas shows in the shot span (' + vis.length + ' frames)');
-    ok(vis.every(f => f.span), 'and only there: never before the release');
-    const firstVis = seen.findIndex(f => f.vis), firstUp = seen.findIndex(f => f.span);
-    ok(firstVis >= 0 && firstVis - firstUp <= 2, 'the cut comes at the release (frame ' + firstVis + ', ball up at ' + firstUp + ')');
+    ok(vis.every(f => f.span), 'and only there: never before the gather');
+    const firstVis = seen.findIndex(f => f.vis), firstUp = seen.findIndex(f => f.span), release = seen.findIndex(f => f.vis && f.sk != null);
+    ok(firstVis >= 0 && firstVis - firstUp <= 2 && seen[firstVis].lead && seen[firstVis].sk == null, 'the cut comes at the gather, before the ball is up (frame ' + firstVis + ', the span opens at ' + firstUp + ')');
+    ok(release > firstVis + 5 && seen.slice(firstVis, release).every(f => f.vis && f.lead), 'and the 3D shows the gather and the rise to the release (' + (release - firstVis) + ' frames)');
     ok(st.dropped === 0 && st.fps >= 40, 'held its frame rate on page time (' + st.fps + ')');
+    // the picture: the rim and the ball, the clock, the lamp, the crowd
+    const air = vis.filter(f => f.p && f.sk != null && f.af == null), rimIn = air.filter(f => inPic(f.p.rx, f.p.ry, f.p)), ballIn = air.filter(f => inPic(f.p.bx, f.p.by, f.p));
+    ok(air.length > 20 && rimIn.length === air.length, 'the rim is in the picture for the whole flight (' + rimIn.length + ' of ' + air.length + ' frames)');
+    ok(ballIn.length === air.length, 'and so is the ball (' + ballIn.length + ' of ' + air.length + ')');
+    const clocks = vis.filter(f => f.p && f.p.clock != null), same = clocks.filter(f => f.p.clock.replace('!', '') === f.p.page);
+    ok(clocks.length > 30 && same.length === clocks.length, 'the clock over the glass is the page\'s clock (' + same.length + ' of ' + clocks.length + ' frames)');
+    const lastP = vis[vis.length - 1].p;
+    ok(lastP.page === '0.0' && lastP.lamp && vis.filter(f => f.p && f.p.lamp).every(f => f.p.page === '0.0'), 'the light round the glass comes on at 0.0 and not before');
+    ok(kind === 'miss' ? vis.every(f => !f.p || f.p.up === 0) : lastP.up === 1, kind === 'miss' ? 'the crowd stays in its seats for a miss' : 'the crowd is on its feet for the winner');
+    const want = kind === 'three' ? 'shoulder' : 'slash';
+    ok(st.angles && st.angles.live.a === want && seen[release].angle === want, 'the opening angle is the shot\'s: ' + want + (st.angles ? ' (then ' + (st.angles.live.b || 'it stays') + ', the replay from ' + st.angles.replay + ')' : ''));
+    ok(st.angles && st.angles.replay !== st.angles.live.a && st.angles.replay !== st.angles.live.b, 'the replay\'s angle is one the live run did not use');
+    const calls = Math.max(...vis.map(f => f.calls)), tris = Math.max(...vis.map(f => f.tris));
+    ok(calls > 0 && calls <= CALLS, 'a frame is at most ' + calls + ' draw calls (budget ' + CALLS + '), ' + tris + ' triangles');
     ok(!!chip, 'the read chip is up in flight' + (chip ? ': ' + JSON.stringify(chip) : ''));
     if (chip && pop) ok(chip.y + chip.h <= pop.y || chip.y >= pop.y + pop.h || chip.x + chip.w <= pop.x || chip.x >= pop.x + pop.w, 'the chip and the caption do not touch');
-    ok(Math.abs(out.timing - BASE[seed]) < 50, 'tap to result is the board\'s: ' + Math.round(out.timing) + ' ms against ' + Math.round(BASE[seed]) + ' ms');
-    /* the starter's own length on these seeds, on page time: 9.2 and 8.3 s
-       until 2026-11-26, 8.7 and 7.8 since the Pin-down rolls O5 and the read
-       takes the ball to him (a slow beat at the read included) */
-    ok(kind === 'win' ? Math.abs(out.timing - 8700) < 300 : Math.abs(out.timing - 7800) < 300, 'and the retry is as fast as before (' + (kind === 'win' ? '8.7' : '7.8') + ' s)');
+    // the run's ear (run-view.js): what the frames asked sound.js for
+    ok(ear.pass >= 1 && ear.grab >= 1 && ear.squeak >= 1, 'the ear heard the pass, the catch and sneakers (' + JSON.stringify(ear) + ')');
+    ok(ear.buzzer === 1 && (kind === 'miss' ? ear.rim === 1 && ear.groan === 1 && !ear.swish : ear.swish === 1 && ear.crowd >= 1 && !ear.rim), 'and the page asked for the ' + (kind === 'miss' ? 'iron, the groan' : 'net, the roar') + ' and the horn once');
+    if (!starter) {
+      ok(Math.abs(out.timing - BASE[seed]) < 50, 'tap to result is the board\'s: ' + Math.round(out.timing) + ' ms against ' + Math.round(BASE[seed]) + ' ms');
+      /* the starter's own length on these seeds, on page time: 9.2 and 8.3 s
+         until 2026-11-26, 8.7 and 7.8 since the Pin-down rolls O5 and the read
+         takes the ball to him (a slow beat at the read included) */
+      ok(kind === 'win' ? Math.abs(out.timing - 8700) < 300 : Math.abs(out.timing - 7800) < 300, 'and the retry is as fast as before (' + (kind === 'win' ? '8.7' : '7.8') + ' s)');
+    }
     ok(await page.isVisible('#sheet.on') && await page.isVisible('#court'), 'the card comes up on the court');
+
+    /* ---------- 2b. the replay ---------- */
+    await page.clock.runFor(500);
+    if (kind === 'miss') { ok(await page.isHidden('.replay3d'), 'no replay button after a miss'); continue; }
+    const btn = await page.locator('.replay3d').boundingBox();
+    ok(!!btn && btn.width >= 44 && btn.height >= 44, 'after the winner a Replay button is on the stage, at least 44 by 44 (' + (btn ? Math.round(btn.width) + ' by ' + Math.round(btn.height) : 'none') + ')');
+    await page.clock.runFor(3000);
+    const idle = await status(page);
+    /* (replays counts the page's whole life: the seed 1 win played one) */
+    const played = kind === 'three' ? 1 : 0;
+    ok(idle.replays === played && idle.replay === 'offered', 'it never plays by itself (' + idle.replay + ', ' + (idle.replays - played) + ' played)');
+    if (kind === 'three') continue;
+    await page.click('.replay3d');
+    await page.clock.runFor(600);
+    const playing = await status(page);
+    ok(playing.replay === 'playing' && playing.replays === 1 && await page.isHidden('.replay3d'), 'a tap plays it (' + playing.replay + ')');
+    ok((await page.textContent('.shotcam')) === 'REPLAY' && await page.isVisible('.shotcam'), 'under a REPLAY tag');
+    ok(playing.angle === idle.angles.replay, 'from the replay\'s angle: ' + playing.angle);
+    for (let i = 0; i < 80 && (await status(page)).replay === 'playing'; i++) await page.clock.runFor(250);
+    const done = await status(page);
+    ok(done.replay === 'offered' && done.replays === 1 && await page.isVisible('.replay3d') && await page.isHidden('.shotcam'), 'it ends by itself and offers again (' + done.replay + ')');
   }
   // back to the clipboard: the 3D goes with the court
   await page.click('#bBack');
-  ok(await page.isHidden('canvas.shot3d') && await page.isHidden('.shotcam'), 'back on the clipboard the 3D canvas and its tag are gone');
+  ok(await page.isHidden('canvas.shot3d') && await page.isHidden('.shotcam') && await page.isHidden('.replay3d'), 'back on the clipboard the 3D canvas, its tag and the replay button are gone');
   ok(errs.length === 0, 'no console errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await ctx.close();
 }

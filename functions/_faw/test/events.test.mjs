@@ -24,6 +24,15 @@ test('a batch keeps only known events, known props and good values', () => {
   assert.ok(b.rows.every(r => r.session_id === S));
 });
 
+test('Stop the Push: its share and today\'s flag are kept', () => {
+  const b = cleanBatch({ d: D, s: S, ev: [
+    { n: 'share', t: 1, p: { kind: 'push' } },
+    { n: 'push_end', t: 2, p: { stopped: true, row: 3, front: 'low', grade: 'great', look: 'leap', daily: true } }
+  ] });
+  assert.deepEqual(b.rows[0].props, { kind: 'push' });
+  assert.deepEqual(b.rows[1].props, { stopped: true, row: 3, front: 'low', grade: 'great', look: 'leap', daily: true });
+});
+
 test('a bad body stores nothing; a batch is capped', () => {
   for (const bad of [null, 'x', {}, { d: 'no', s: S, ev: [] }, { d: D, s: 'bad id!', ev: [] }, { d: D, s: S, ev: 'x' }]) assert.equal(cleanBatch(bad), null);
   const many = cleanBatch({ d: D, s: S, ev: Array.from({ length: 100 }, (_, i) => ({ n: 'snap', t: i, p: {} })) });
@@ -41,4 +50,14 @@ test('another site cannot post; a store is one call to faw_events_add, and never
   assert.equal(calls[0][1].p_device, D);
   assert.equal(await store(env, cleanBatch({ d: D, s: S, ev: [{ n: 'open', t: 0 }] }), async () => { throw new Error('down'); }), 0);
   assert.equal(await store({}, cleanBatch({ d: D, s: S, ev: [{ n: 'open', t: 0 }] })), 0, 'no keys, no write');
+});
+
+test('Head to Head: a link sent and a link opened keep their props; a shared card is kind h2h', () => {
+  const b = cleanBatch({ d: D, s: S, ev: [
+    { n: 'hth_send', t: 1, p: { round: 3, role: 'a', step: 'call', call: 'cover1' } },
+    { n: 'hth_open', t: 2, p: { round: 1, role: 'b', link: 'new', seed: 99 } },
+    { n: 'hth_open', t: 3, p: { round: 0, role: 'c', link: 'hacked' } },
+    { n: 'share', t: 4, p: { kind: 'h2h' } }
+  ] });
+  assert.deepEqual(b.rows.map(r => r.props), [{ round: 3, role: 'a', step: 'call' }, { round: 1, role: 'b', link: 'new' }, {}, { kind: 'h2h' }], 'never the hidden call, never the seed');
 });

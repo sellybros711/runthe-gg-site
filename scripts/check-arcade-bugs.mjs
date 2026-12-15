@@ -105,11 +105,20 @@ if ('lockout'.includes(only) || !only) {
     await FIRST.almamater(p); await sleep(800);
     const c1 = await chip();
     R.ok(c0 === c1 && new RegExp('\\b' + GUEST_LEFT + ' games left').test(c1), 'first move leaves the counter alone', c0 + ' -> ' + c1);
-    // a wrong pick ends an Alma Mater run: that is completion
-    await p.evaluate(() => { const r = document.querySelectorAll('#choices .choice'); for (const b of r) { if (!b.classList.contains('correct')) { b.click(); return; } } });
-    await p.click('#choices .choice >> nth=0').catch(() => {});
-    // the fact line holds until a tap (or 4 seconds): tap past it, as a player would
-    await sleep(700); await p.mouse.click(5, 300); await sleep(1500);
+    // A wrong pick ends an Alma Mater run: that is completion. Which choice is wrong is not on the
+    // page, and on about one day in four the first one is right, so pick until the run is over.
+    // A right pick brings the next player.
+    // Each pick is followed by a tap past the fact line, as a player would.
+    for (let i = 0; i < 24; i++) {
+      if (!(await p.evaluate(() => RTGTokens.inProgress('almamater')))) break;
+      // every new player starts on the text box: the choices come up when the player bails
+      await p.click('#choices .choice >> nth=0', { timeout: 400 }).catch(async () => {
+        await p.click('#bailBtn', { timeout: 1500 }).catch(() => {}); await sleep(400);
+        await p.click('#choices .choice >> nth=0', { timeout: 1500 }).catch(() => {});
+      });
+      await sleep(600); await p.mouse.click(5, 300); await sleep(900);
+    }
+    await sleep(600);
     const c2 = await chip();
     const done = await p.evaluate(() => RTGTokens.inProgress('almamater'));
     R.ok(!done && new RegExp('\\b' + (GUEST_LEFT - 1) + ' games left').test(c2), 'finishing the game drops it', c2);
@@ -297,7 +306,7 @@ if ('review'.includes(only) || !only) {
 
 /* ------------------------------------------------------------------- bug 9 */
 if ('fact'.includes(only) || !only) {
-  R.section('Bug 9: the fact line keeps its space and stays until a tap or 4 seconds');
+  R.section('Bug 9: the fact line keeps its space and stays until a tap or its hold runs out');
   for (const g of ['almamater', 'career', 'oddone', 'table']) {
     const { ctx, p } = await open(g, { mobile: true });
     const h = await p.evaluate(() => { const f = document.getElementById('factline'); const lh = parseFloat(getComputedStyle(f).lineHeight);
@@ -314,9 +323,11 @@ if ('fact'.includes(only) || !only) {
     hint: document.getElementById('hintline').getBoundingClientRect().top, fact: document.getElementById('factline').getBoundingClientRect().height }));
   R.ok(shown.on, 'a fact is shown after the answer');
   R.ok(Math.abs(shown.hint - before.hint) < 1 && Math.abs(shown.fact - before.fact) < 1, 'writing the fact moves nothing below it', JSON.stringify({ before, shown }));
-  await sleep(2600);
+  // Alma Mater holds a shown fact for 2.5 seconds after a right answer and 3 after a wrong one
+  // (arcade/almamater/index.html, afterFact), not the 4 second default, so look before both.
+  await sleep(1750);
   const mid = await p.evaluate(() => ({ name: document.getElementById('pName').textContent, over: !document.getElementById('scrim').classList.contains('hidden') }));
-  R.ok(mid.name === before.name && !mid.over, 'at 2.75 seconds the fact is still up and the game has not moved on', JSON.stringify(mid));
+  R.ok(mid.name === before.name && !mid.over, 'at 1.9 seconds the fact is still up and the game has not moved on', JSON.stringify(mid));
   await p.mouse.click(20, 200); await sleep(700);
   const after = await p.evaluate(() => ({ name: document.getElementById('pName').textContent, over: !document.getElementById('scrim').classList.contains('hidden') }));
   R.ok(after.name !== before.name || after.over, 'a tap moves on at once', JSON.stringify(after));

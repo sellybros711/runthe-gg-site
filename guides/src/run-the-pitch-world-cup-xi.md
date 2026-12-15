@@ -4,6 +4,7 @@ title: Picking a World Cup XI across the decades
 description: How Run The Pitch deals squads from 1966 to 2026, what each era is good for, and how to mix them into an XI that lasts in the knockouts.
 game: soccer
 play_url: /soccer/
+published: 2026-10-24
 ---
 
 Run The Pitch hands you a real World Cup squad every round, from 1966 to 2026. Your XI ends up a mix of decades either way. This guide is about doing it on purpose. It covers how eras get dealt, what each one is good at, and how the sim reads the side you build. It's written for Full Team, the 11-round draft.

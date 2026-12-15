@@ -263,6 +263,16 @@ window.__P = {
     var card=document.querySelector('#pv-pass'), buy=document.querySelector('#pv-buy');
     var out={tile:txt, pv:pv, passBtn:card?card.innerText.trim():null, buyBtn:!!buy};
     S.shopPreview=null; S.overlay=null; render(); return out; },
+  /* the comeback offer (2026-12-10): hist is the server's answer (null: not answered), arc the season archive */
+  cbSet(hist, arc){ _passHist=hist; _passHistUid=sbUser?sbUser.id:null; LS.set(acctKey('bag_passprev'), arc||{}); return passComeback(); },
+  cbView(){ S.overlay=null; S.screen='title'; render();
+    var cb=document.querySelector('.ft-cb'), q=function(x){ var e=cb&&cb.querySelector(x); return e?e.innerText.replace(/\\s+/g,' ').trim():null; };
+    var card=cb?{k:q('.ft-cbk'), t:q('.ft-cbt'), s:q('.ft-cbs'), v:q('.ft-cbv'), buy:q('.ft-cbbuy'), thumbs:cb.querySelectorAll('.ft-cbth').length}:null, row=!!document.querySelector('.ft-tdpass');
+    var d=document.createElement('div'); document.body.appendChild(d); S.overlay='tourpass'; overlayTourPass(d); var sub=(d.querySelector('.tps-sub')||{innerText:''}).innerText; d.remove();
+    S.overlay=null; var L=window.__P.launch().txt;
+    return {card:card, row:row, page:sub, launch:L, offer:puttHost().passOffer()}; },
+  cbHide(){ S.overlay=null; S.screen='title'; render(); var x=document.querySelector('.ft-cb .ft-cbx'); if(x) x.click(); var r={card:!!document.querySelector('.ft-cb'), row:!!document.querySelector('.ft-tdpass')}; LS.set(acctKey('bag_cb_hide'),''); return r; },
+  cbBuy(){ S.overlay=null; S.screen='title'; render(); window.__lpCalls=[]; var b=document.querySelector('.ft-cb .ft-cbbuy'); if(b) b.click(); return window.__lpCalls.slice(); },
   lpSeenTrue(){ LS.set(seasonLaunchKey(passSeason().n), true); },
   lpSeason4(on){ if(on){ window.__s4=PASS_SEASONS[4]; PASS_SEASONS[4]=Object.assign({}, PASS_SEASONS[3]); } else { if(window.__s4) PASS_SEASONS[4]=window.__s4; else delete PASS_SEASONS[4]; } return !!PASS_SEASONS[4]; },
   levelUp(fromTier, toTier){ var s=passState(); s.xp=passXpForTierX(toTier); passSave(s);
@@ -914,6 +924,39 @@ try {
     await page.clock.setSystemTime(new Date('2026-12-26T17:00:00Z')); await E('lpAs', 'own');
     B = await E('saleTry', 'hw', 'icecrown', 2000000);
     ok('Dec 26: the sale is over, even for a holder', !B.ok && !B.on, B);
+    await page.clock.setSystemTime(new Date('2026-10-10T16:00:00Z')); await E('signIn');
+  }
+
+  head('the comeback offer: a player who had an earlier pass is welcomed back (the owner, 2026-12-10)');
+  {
+    await page.clock.setSystemTime(new Date('2026-12-08T17:00:00Z'));
+    const WB = (n) => `Welcome back. You had the Season ${n} pass.`;
+    await E('lpAs', 'free');
+    let n = await E('cbSet', ['S1'], {}), V = await E('cbView');
+    ok('a Season 1 buyer without Season 3 gets a welcome back card of its own on the home', n === 1 && V.card && V.card.k === 'WELCOME BACK' && /^You had the Season 1 pass$/i.test(V.card.t)
+      && V.card.s === 'Season 3 is Winter Wonderlinks. Start at tier 20.' && V.card.thumbs === 6 && /^22 exclusives · 30,000 coins · 2 packs · \d+ days? left$/.test(V.card.v), V.card);
+    ok('...with Buy first (the price read from TOURPASS), standing in for the plain pass row', /Buy now, start at tier 20 · \$14\.99/.test(V.card.buy) && !V.row, { buy: V.card.buy, row: V.row });
+    const calls = await E('cbBuy');
+    ok('...and Buy goes to the pass checkout', calls.length === 1 && /tourpass/.test(calls[0]), calls);
+    const H = await E('cbHide');
+    ok('the x puts it away for the season, and the pass row comes back', !H.card && H.row, H);
+    ok('...on the pass page and on the season popup', V.page.includes(WB(1)) && V.launch.includes(WB(1)), { page: V.page.slice(0, 120), launch: V.launch.slice(0, 200) });
+    ok('Putt Putt is offered the pass at the checkout\'s price, with the tier 20 head start', V.offer && V.offer.offer === 'buy' && V.offer.usd === 14.99 && V.offer.boost === 20 && V.offer.back === 1, V.offer);
+    n = await E('cbSet', ['S1', 'S2'], {});
+    ok('a buyer of both seasons is greeted with the latest', n === 2, n);
+    n = await E('cbSet', null, { 1: { season: 1, xp: 900, pro: true, proS: '', claimed: { free: [], prem: [] } } });
+    ok('before the server answers, the season archive\'s Pro mark stands in', n === 1, n);
+    n = await E('cbSet', null, { 1: { season: 1, xp: 900, pro: false, proS: '', claimed: { free: [], prem: [] } } });
+    ok('...and a free player\'s archive is not a buyer', n === 0, n);
+    n = await E('cbSet', [], {}); V = await E('cbView');
+    ok('a player who never bought sees nothing new', n === 0 && V.card === null && V.row && !V.page.includes('Welcome back') && !V.launch.includes('Welcome back') && V.offer && V.offer.back === 0, { n, V: V.card });
+    n = await E('cbSet', ['S3'], {});
+    ok('this season\'s own row is not a comeback', n === 0, n);
+    await E('lpAs', 'own'); n = await E('cbSet', ['S1', 'S3'], {}); V = await E('cbView');
+    ok('an owner of this season\'s pass is never sold to', n === 0 && V.card === null && V.offer === null, { n, offer: V.offer });
+    await E('lpAs', 'guest'); n = await E('cbSet', ['S1'], {});
+    ok('a guest is never greeted (the account has not answered)', n === 0, n);
+    await E('lpAs', 'free'); await E('cbSet', [], {});
     await page.clock.setSystemTime(new Date('2026-10-10T16:00:00Z')); await E('signIn');
   }
 

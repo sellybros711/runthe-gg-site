@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 28,
+  version: 38,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -22,7 +22,7 @@ export const CONFIG = Object.freeze({
     watchdogS: 90,             // a patron who has not moved on in this long is walked out and counted
   },
 
-  player: { speed: 4.6, reach: 0.35, tray: 3, trayWaitS: 9 }, // tray: drinks you carry at once; the goal line adds one more while the first order has trayWaitS to spare
+  player: { speed: 4.6, reach: 0.35, tray: 3, trayWaitS: 9, queue: 3 }, // queue: taps held to do next, after the one you are on (the `then` command). tray: drinks you carry at once; the goal line adds one more while the first order has trayWaitS to spare
 
   /* THE POUR. Hold to fill, let go in the band. Fill is 0 to 1 (1 is a full
      glass with a good head); past `over` it runs down the side and stops. */
@@ -177,7 +177,38 @@ export const CONFIG = Object.freeze({
 
   /* HAPPY HOUR. Set after hours for tomorrow: drinks cost priceMul from `from` to `to` (minutes
      after 6 PM), and `extra` more people walk in for it, times the night's arrivals. */
+  /* TONIGHT'S PRICES (the owner, 2026-12-09: "I like 1 also"; 2026-12-10: one setting "each" for beer, mixed drinks
+     and food). Set after hours, for tomorrow. A level changes four things for its group: `price` (what a drink
+     sells for, and so its tip), `orders` (how much guests lean to that group), `patience` (how long they wait for
+     it), `crowd` (a share more or fewer guests through the door) `stars` (what a guest who paid it adds to
+     or takes off their rating) and `rounds` (how much more or less of the night's plan each such drink uses up:
+     at 0.5 a guest who came for three has two). Mixed drinks is everything poured that is not
+     a beer: shots, wine, the shelf and cocktails too. */
+  prices: {
+    groups: { beer: { name: 'Beer' }, mixed: { name: 'Mixed drinks' }, food: { name: 'Food' } },
+    levels: {
+      cheap: { name: 'Cheap', price: 0.8, orders: 1.35, patience: 1.15, crowd: 0.1, stars: 0.3, rounds: -0.25, blurb: 'Happier guests. They wait longer and stay for one more.' },
+      fair:  { name: 'Fair', price: 1, orders: 1, patience: 1, crowd: 0, stars: 0, rounds: 0, blurb: 'The listed price.' },
+      dear:  { name: 'Pricey', price: 1.25, orders: 0.7, patience: 0.85, crowd: -0.1, stars: -0.6, rounds: 0.5, blurb: 'More a drink. They leave sooner and rate you lower.' },
+    },
+  },
   happy: { from: 0, to: 120, priceMul: 0.6, extra: 6, kind: 'afterwork', group: [1, 3] },
+
+  /* THE FIRST NIGHTS (the owner, 2026-12-11: "make the first few nights a little faster too? Maybe less people so
+     it's not so chaotic at first"). One row a night, from night 1. `crowd` is times the people who walk in, `len`
+     is times the length of service, `goal` is times the night's goal. After the last row a night is full size. */
+  early: [
+    { crowd: 0.5, len: 0.7, goal: 0.65 },
+    { crowd: 0.65, len: 0.8, goal: 0.8 },
+    { crowd: 0.8, len: 0.9, goal: 0.9 },
+  ],
+
+  /* THE WEATHER (the owner, 2026-12-13: "the vibe of rainy day should feel different from a sunny day and winter should
+     have snowy days", and it changes what the crowd wears). `wet` is how often a night is wet in spring, summer,
+     autumn and winter: rain, or snow in winter. `coats` is the share of guests who come in dressed for it, `hats` the
+     share in a beanie when it snows. It changes how a night looks and sounds. It does not change who comes or what
+     they spend. */
+  weather: { wet: [0.3, 0.15, 0.35, 0.5], coats: { rain: 0.6, snow: 0.85 }, hats: 0.35 },
 
   /* VIBE: what the room reads as decides who walks in. Every style, piece and upgrade carries
      tags; the room's share of each tag shifts the crowd. A base crowd kind is times
@@ -261,7 +292,7 @@ export const CONFIG = Object.freeze({
      on. After the last chapter come endless seasons, each asking for more. */
   chapters: [
     { n: 1, name: 'The Hole-in-the-Wall' },
-    { n: 2, name: 'The Local', unlock: { builds: ['tap3', 'jukebox', 'tv'] }, cheers: 10, nights: 7 },
+    { n: 2, name: 'The Local', unlock: { builds: ['tap3', 'jukebox', 'tv'] }, cheers: 8, nights: 4 },
     { n: 3, name: 'The Spot', unlock: { seats: 26, hires: 2 }, cheers: 13, nights: 7 },
     { n: 4, name: 'The Place to Be', unlock: { seats: 32, tvs: 3, built: 'kitchen' }, cheers: 15, nights: 7 },
     { n: 5, name: 'The Institution', unlock: { seats: 38, hires: 3 }, cheers: 17, nights: 7 },
@@ -339,6 +370,10 @@ export const CONFIG = Object.freeze({
       tommy: { name: 'Cousin Tommy', role: 'Family. Unfortunately.', shirt: 0xe07a2a, pants: 0x34507a },
       ruth:  { name: 'Ruth', role: 'Runs the neighborhood paper', shirt: 0x2f8a8a, pants: 0x4a3a2a },
       vince: { name: 'Vince', role: 'Owns The Velvet, across the street', shirt: 0x5a1a6a, pants: 0x111111 },
+      /* THE HIRING AGENT (the owner, 2026-12-10): post an ad after hours and she walks in the next day, before you
+         open, and hands you the list. `hand` is what she says on the way in, `bye` and `none` on the way out. */
+      agent: { name: 'June', role: 'The hiring agent', shirt: 0x2c4a6e, pants: 0x23262e,
+        hand: 'Here is who answered your ad.', bye: 'Good pick. They start tonight.', none: 'No hard feelings. Post again any time.' },
     },
     visit: { speed: 1.7, sayS: 3.5 },   // how fast they walk in, and how long their answer stays up
     cards: {
@@ -593,7 +628,9 @@ export const CONFIG = Object.freeze({
   /* THE ROOM. Bigger rooms, a longer bar, the patio. Bought after hours from
      the Decorate menu. `needs` must be built first. */
   expand: {
-    barExt: { name: 'Longer bar', blurb: 'The bar runs further. Two more stools.', cost: 800 },
+    stool5: { name: 'Fifth stool', blurb: 'One more seat at the bar.', cost: 120 },
+    stool6: { name: 'Sixth stool', blurb: 'One more seat at the bar.', cost: 160, needs: 'stool5' },
+    barExt: { name: 'Longer bar', blurb: 'The bar runs further. Two more stools.', cost: 800, needs: 'stool6' },
     wide:   { name: 'Knock out the wall', blurb: 'Four more meters of floor to the east.', cost: 1200 },
     patio:  { name: 'Back patio', blurb: 'A courtyard out the side, string lights and all.', cost: 2000, needs: 'wide' },
     /* the pub you start with is the starter size, and the floor grows as you buy it (the owner, 2026-12-08: "we keep what
@@ -607,9 +644,9 @@ export const CONFIG = Object.freeze({
   /* cost and wage are what an average hire asks; a recruit's own fee and wage follow their ratings (`recruit`).
      `stats` are the ratings that matter for the role, and `does` says what each one does for them. */
   hires: {
-    server:    { name: 'Server', blurb: 'Runs the tables for you.', cost: 400, wage: 50, speed: 0.8, pourQ: 0.9, think: 1.0, works: 'tables', unlock: { tables: 2 },
+    server:    { name: 'Server', blurb: 'Runs the tables: orders, drinks, food, empties.', cost: 300, wage: 50, speed: 0.8, pourQ: 0.9, think: 0.6, works: 'tables', unlock: { tables: 2 },
       stats: ['speed', 'skill', 'charm'], does: { speed: 'walks', skill: 'pours', charm: 'tips' } },
-    bartender: { name: 'Bartender', blurb: 'Works the stools with you.', cost: 600, wage: 70, speed: 0.8, pourQ: 0.9, think: 1.0, works: 'stools', chapter: 2, unlock: { stools: 8 },
+    bartender: { name: 'Bartender', blurb: 'Runs the stools: orders, drinks, food, empties.', cost: 600, wage: 70, speed: 0.8, pourQ: 0.9, think: 0.6, works: 'stools', chapter: 2, unlock: { stools: 8 },
       stats: ['speed', 'skill', 'charm'], does: { speed: 'walks', skill: 'pours', charm: 'tips' } },
     security:  { name: 'Security', blurb: 'Walks trouble out the door. Fewer fights start.', cost: 700, wage: 60, speed: 0.9, works: 'trouble', chapter: 2,
       stats: ['speed', 'charm'], does: { speed: 'gets there', charm: 'calms the room' } },
@@ -617,6 +654,12 @@ export const CONFIG = Object.freeze({
       stats: ['speed', 'skill'], does: { speed: 'cooks fast', skill: 'food tips' } },
     barback:   { name: 'Barback', blurb: 'Clears the empties and runs the glass washer.', cost: 250, wage: 25, speed: 0.85, think: 1.0, works: 'mess',
       stats: ['speed', 'skill'], does: { speed: 'walks', skill: 'thinks ahead' } },
+    /* A SECOND PAIR OF HANDS (the owner, 2026-12-10: "hiring one or more of them"). `same` names the job it doubles:
+       it opens once that job is filled, and one ad for the job can fill both from the same list. */
+    server2:   { name: 'Server', same: 'server', blurb: 'A second server. One cannot run a full floor.', cost: 400, wage: 50, speed: 0.8, pourQ: 0.9, think: 0.6, works: 'tables', unlock: { tables: 4 },
+      stats: ['speed', 'skill', 'charm'], does: { speed: 'walks', skill: 'pours', charm: 'tips' } },
+    bartender2: { name: 'Bartender', same: 'bartender', blurb: 'A second bartender for a long bar.', cost: 600, wage: 70, speed: 0.8, pourQ: 0.9, think: 0.6, works: 'stools', chapter: 3, unlock: { stools: 8 },
+      stats: ['speed', 'skill', 'charm'], does: { speed: 'walks', skill: 'pours', charm: 'tips' } },
   },
   /* RECRUITING (the owner, 2026-12-03: "you pay recruiters to go out and look for hires, and they come back with a
      list of employees that have different strengths and weaknesses... based on what you choose decides the level of
@@ -632,7 +675,7 @@ export const CONFIG = Object.freeze({
       online: { name: 'Job site', blurb: 'More people see it. Better ones apply.', cost: 180, n: 4, lo: 3, hi: 8 },
       agency: { name: 'Hospitality recruiter', blurb: 'A pro brings you the best in town.', cost: 450, n: 3, lo: 5, hi: 10, chapter: 2 },
     },
-    mid: 5, speed: 0.05, skill: 0.06, charm: 0.05,
+    mid: 5, speed: 0.07, skill: 0.07, charm: 0.05,
     fee: [0.4, 0.12], wage: [0.6, 0.08],
     names: { speed: 'Speed', skill: 'Skill', charm: 'Charm' },
     good: { speed: 'Quick on their feet.', skill: 'Knows the job cold.', charm: 'People love them.' },
@@ -650,9 +693,11 @@ export const CONFIG = Object.freeze({
      autonomously"). Once, after hours: a trained hire is quicker, and the server and the bartender
      also clear the seats they work. */
   train: {
-    server:    { cost: 350, speed: 1.15, bus: true, blurb: 'Quicker, and clears the tables too.' },
-    bartender: { cost: 450, speed: 1.15, bus: true, blurb: 'Quicker, and clears the stools too.' },
+    server:    { cost: 350, speed: 1.15, bus: true, blurb: 'Quicker on their feet and at the taps.' },
+    bartender: { cost: 450, speed: 1.15, bus: true, blurb: 'Quicker on their feet and at the taps.' },
     barback:   { cost: 200, speed: 1.3, blurb: 'Quicker on their feet.' },
+    server2:   { cost: 350, speed: 1.15, bus: true, blurb: 'Quicker on their feet and at the taps.' },
+    bartender2: { cost: 450, speed: 1.15, bus: true, blurb: 'Quicker on their feet and at the taps.' },
   },
   /* BUSSING (the owner, 2026-12-03: "you have to clean up after the customers and bust the tables until
      you hire more staff"). A guest who had something leaves empties. Nobody sits at a messy seat until
@@ -790,13 +835,13 @@ export const CONFIG = Object.freeze({
 
   economy: {
     startCash: 0,
-    goal: { base: 210, perNight: 30, max: 380, seatCap: 1.6 }, // the max grows with seats / 6, up to seatCap times
+    goal: { base: 210, perNight: 30, max: 380, seatCap: 1.9, seatFloor: 0.7, perHand: 6 }, // the max grows with seats / 6, from seatFloor (a pub of four stools) up to seatCap times
     goalBonus: 50,
     /* After hours: one pad a place. Each rises into the bar when bought. */
     upgrades: {
       tap3:    { name: 'Third tap', blurb: 'A Dark beer on tap.', cost: 300, order: 1, arrive: 1.1, tags: { pub: 1 } },
-      jukebox: { name: 'Jukebox', blurb: 'Music keeps them longer.', cost: 350, order: 2, patience: 1.2, drinks: 1, tip: 1.05, tags: { party: 2, dive: 1 } },
-      tv:      { name: 'TV', blurb: 'The game is on. More walk in.', cost: 450, order: 3, arrive: 1.2, tags: { sports: 3 } },
+      jukebox: { name: 'Jukebox', blurb: 'Music keeps them longer.', cost: 300, order: 2, patience: 1.2, drinks: 1, tip: 1.05, tags: { party: 2, dive: 1 } },
+      tv:      { name: 'TV', blurb: 'The game is on. More walk in.', cost: 350, order: 3, arrive: 1.2, tags: { sports: 3 } },
       mixers:  { name: 'Mixers', blurb: 'A soda gun and a speed rail. Rum and cola, vodka soda.', cost: 500, order: 4, chapter: 2, tags: { lounge: 2 } },
       kitchen: { name: 'Kitchen', blurb: 'Wings and fries. Food sells, and it slows the buzz.', cost: 900, order: 5, chapter: 2, tags: { sports: 1, pub: 1 } },
       /* WHAT YOU POUR DECIDES WHAT YOU ARE (the owner, 2026-12-03). Each opens two lines on the menu. They are a
@@ -811,6 +856,48 @@ export const CONFIG = Object.freeze({
       tray4: { name: 'Bigger tray', blurb: 'Carries 4 drinks.', cost: 350, order: 11, pick: true, tray: 1, tags: {} },
       tray5: { name: 'Server tray', blurb: 'Carries 5 drinks.', cost: 600, order: 12, pick: true, tray: 1, tags: {}, unlock: { built: 'tray4' } },
       tray6: { name: 'Banquet tray', blurb: 'Carries 6 drinks.', cost: 900, order: 13, pick: true, tray: 1, tags: {}, unlock: { built: 'tray5' } },
+    },
+  },
+  /* UPGRADES ARE A LONG GAME (the owner, 2026-12-09: "I want players to be able to upgrade everything in their bar and i want
+     it to be a satisfying visual upgrade each time", then, shown three levels a piece: "I want more than just 3
+     upgrades....I don't want people maxing out their upgrades quickly this is meant to be a long game").
+     Every piece climbs from level 1 to `max`. A level costs `base` times `grow` for every level already bought, rounded to
+     `round`. Each level above the first is worth `step` of the piece's effect (`fx`), so a full piece is worth
+     (max - 1) * step. Levels come in tiers: a tier's first level is a new material, the rest add its trim, and a tier
+     opens at its `chapter` so cash alone never buys the top early. A piece with `needs` shows once that is built.
+     `fx`: arrive (more walk in), patience (everyone waits longer), patStool and patTable (at the bar, at tables),
+     tip (all tips), tipStool and tipTable, wash (the washer runs faster), cook (the kitchen is faster). */
+  /* COMPLAINTS: a guest leaving says one line about the weakest thing in the pub. A hint, shown and nothing more.
+     `perNight` is the most in one night, `gapS` the seconds of service between two, `oneIn` how few leavers speak,
+     and a piece at level `below` or higher is never complained about. */
+  complaints: { perNight: 3, gapS: 40, oneIn: 4, below: 6 },
+  upgrade: {
+    max: 10, step: 0.03, round: 5,
+    /* MOSTLY PRICE (the owner, 2026-12-09: "We could lock certain things behind chapters to help with the storyline but I
+       think most things should be price"). Nine levels are bought with cash alone. Only the last, Legend, waits for the
+       story: a pub is a legend when it is an institution. */
+    tiers: [
+      { name: 'Worn', from: 1, chapter: 1 },
+      { name: 'Fixed up', from: 2, chapter: 1 },
+      { name: 'Proper', from: 4, chapter: 1 },
+      { name: 'Fine', from: 6, chapter: 1 },
+      { name: 'Grand', from: 8, chapter: 1 },
+      { name: 'Legend', from: 10, chapter: 5 },
+    ],
+    pieces: {
+      stools: { name: 'Stools', does: 'Bar guests wait longer.', fx: 'patStool', base: 150, grow: 1.58 },
+      bartop: { name: 'Bar top', does: 'Bigger tips at the bar.', fx: 'tipStool', base: 220, grow: 1.58 },
+      taps:   { name: 'Taps', does: 'Bigger tips all round.', fx: 'tip', base: 220, grow: 1.6 },
+      shelf:  { name: 'Back shelf', does: 'Everyone waits a little longer.', fx: 'patience', base: 190, grow: 1.6 },
+      lamps:  { name: 'Lamps', does: 'Table guests wait longer.', fx: 'patTable', base: 150, grow: 1.58 },
+      tables: { name: 'Tables', does: 'Bigger tips at tables.', fx: 'tipTable', base: 190, grow: 1.58 },
+      floor:  { name: 'Floor', does: 'More walk in.', fx: 'arrive', base: 190, grow: 1.6 },
+      door:   { name: 'Door and sign', does: 'More walk in.', fx: 'arrive', base: 190, grow: 1.6 },
+      open:   { name: 'OPEN sign', does: 'More walk in.', fx: 'arrive', base: 150, grow: 1.58 },
+      washer: { name: 'Glass washer', does: 'Glasses wash faster.', fx: 'wash', base: 190, grow: 1.58 },
+      jukebox: { name: 'Jukebox', does: 'Everyone waits a little longer.', fx: 'patience', base: 220, grow: 1.6, needs: 'jukebox' },
+      tv:     { name: 'TV', does: 'More walk in.', fx: 'arrive', base: 260, grow: 1.6, needs: 'tv' },
+      pass:   { name: 'Kitchen pass', does: 'Food comes out faster.', fx: 'cook', base: 220, grow: 1.6, needs: 'kitchen' },
     },
   },
 });

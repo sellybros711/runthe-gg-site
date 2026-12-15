@@ -146,7 +146,22 @@
        the shell is the same for every card, the box is the run's */
     $('cHint').textContent = hintText(p === hand[0].play ? lk : E.look(sc, hand[0].play, seed), sc);
     var shown = pick === 'mine' || pick >= 0;
+    c.hidden = false;
     V.field().play(p, { offense: shown, defense: true, plans: lk.defense, coverage: false, distance: sc.distance, depths: shown });
+    /* THE DRILL DRAWS IT IN 3D (the owner, 2026-12-10, on the Two-Minute Drill mockup): the same look,
+       lined up in the stadium (live3d.js lineup), the snap's own first frame. Its height is fixed by its
+       width (shorter on a short phone, and never more than 45% of the window on a wide screen), so
+       picking a card never pushes Snap it down. Without WebGL, or if
+       it fails, the flat field stays. */
+    var c3 = $('cField3d'), L3 = root.FAW_LIVE3D, DV = root.FAW_DRIVE;
+    c3.hidden = true;
+    if (DV && DV.active() && L3 && L3.lineup && L3.ok()) {
+      try {
+        c3.hidden = false; c.hidden = true;
+        c3.style.height = Math.round(Math.min(c3.parentNode.clientWidth * (short ? 0.62 : 0.75), root.innerHeight * 0.45)) + 'px';
+        L3.lineup(c3, E.run(sc, p, seed), { offense: shown });
+      } catch (e) { c3.hidden = true; c.hidden = false; }
+    }
   }
   function renderCards() {
     var box = $('cCards'); box.textContent = '';

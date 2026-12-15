@@ -9,7 +9,13 @@
  * push.js's; this file feeds it time and taps and draws what it says. The 3D view is
  * live3d.js's push(); without WebGL a flat top-down picture stands in.
  *
- * Kept on the device: the best streak (faw_push). No server, no account.
+ * Today's push (v2, 2026-12-10): the day's first streak plays push.js dailySeed(day, k)
+ * for push k, the same for everybody; the first one that ends is today's, and every
+ * streak after it is practice with fresh seeds. The card says which. Leaving a push of
+ * today's after Line up counts as them getting it, so a bad pile cannot be walked away from.
+ *
+ * Kept on the device (faw_push): the best streak, the front, today's streak (done) and
+ * today's streak in progress (live). No server, no account.
  *
  * Plain script: window.FAW_PUSHV.
  */
@@ -19,11 +25,32 @@
   var $ = function (id) { return document.getElementById(id); };
   var KEY = 'faw_push', Y0 = 65;
   var view = null, s = null, front = 'low', off = null, st = null, row = 0, best = 0, raf = 0, t0 = 0, taps = [], jumpAt = null, said = 0;
+  /* today's push: daily is on while the day's first streak plays; done is that streak once it
+     ended ({ day, row }); live is it in progress ({ day, row, snapped }); shown is the card's streak */
+  var daily = false, day = '', done = null, live = null, shown = 0, cardDaily = false;
 
-  function load() { try { var o = JSON.parse(localStorage.getItem(KEY) || '{}'); best = +o.best || 0; if (o.front && P.CFG.front[o.front]) front = o.front; } catch (e) {} }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify({ best: best, front: front })); } catch (e) {} }
+  function dayNow() { var D = window.FAW_DAILY; return D && D.core && D.core.dayOf ? D.core.dayOf() : new Date().toISOString().slice(0, 10); }
+  function load() {
+    try {
+      var o = JSON.parse(localStorage.getItem(KEY) || '{}'); best = +o.best || 0; if (o.front && P.CFG.front[o.front]) front = o.front;
+      done = o.done && o.done.day ? o.done : null; live = o.live && o.live.day ? o.live : null;
+    } catch (e) {}
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ best: best, front: front, done: done, live: live })); } catch (e) {} }
   function sfx(k, a) { if (FE) FE.play(k, a); }
   function buzz(p) { if (FE) FE.buzz(p); }
+
+  /* the Home card's sub line: today's streak and the best, once there is one */
+  var SUB0 = '';
+  function homeSub() {
+    var el = $('hPushSub'); if (!el) return;
+    if (!SUB0) SUB0 = el.textContent;
+    load();
+    var d = dayNow(), t = done && done.day === d ? done : null;
+    var n = function (k) { return k === 1 ? '1 stop' : k + ' stops'; };
+    el.textContent = t ? 'Today: ' + n(t.row) + '.' + (best ? ' Best: ' + best + '.' : '') : best ? 'Best: ' + n(best) + ". Today's push is up." : SUB0;
+    el.classList.toggle('scored', !!(t || best));
+  }
 
   /* ---------- the picture: 3D, or the flat fallback ---------- */
   function flat() {
@@ -66,7 +93,7 @@
   /* 1: they line up. The QB's tell is the look: up on his toes means he's going over. */
   function lineUp() {
     cancelAnimationFrame(raf); raf = 0;
-    s = P.snap(RNG.freshSeed()); off = null; st = null; jumpAt = null; taps = [];
+    s = P.snap(daily ? P.dailySeed(day, row) : RNG.freshSeed()); off = null; st = null; jumpAt = null; taps = [];
     $('pTell').textContent = s.look === 'leap' ? 'QB under center. He\'s up on his toes. Pick where your weight goes.' : 'QB under center. Three backs behind him. Pick where your weight goes.';
     if (view) view.set({ phase: 'set', look: s.look });
     bug(); chips(); beat(1);
@@ -75,6 +102,7 @@
   /* 2: the cadence. The needle runs over the whole count; the get off zone lights at the snap. */
   function cadence() {
     if (FE) FE.unlock();
+    if (daily) { live = { day: day, row: row, snapped: true }; save(); }
     beat(2); said = 0;
     var span = s.snapAt + P.CFG.late;
     var cad = $('pCad'); cad.innerHTML = '';
@@ -90,7 +118,7 @@
       while (said < s.calls.length && s.calls[said].t <= t) {
         var c = s.calls[said]; cad.children[said].classList.add('on');
         if (c.snap) { zone.hidden = false; early.hidden = false; sfx('snap'); if (view) view.set({ phase: 'snap' }); }
-        else if (c.fake) { sfx('pip'); buzz(15); }
+        else if (c.fake) { sfx('pip'); buzz(15); shake(); }
         said++;
       }
       needle.style.left = Math.min(100, 100 * t / span) + '%';
@@ -99,6 +127,8 @@
     }
     raf = requestAnimationFrame(step);
   }
+  /* the hard count rattles the meter */
+  function shake() { var m = document.querySelector('#push .pmeter'); if (!m) return; m.classList.remove('shake'); void m.offsetWidth; m.classList.add('shake'); }
   function jump(at) {
     if (!s || off) return;
     cancelAnimationFrame(raf); raf = 0;
@@ -139,8 +169,12 @@
     if (view) view.set({ phase: 'end', over: r.over, p: r.p });
     if (stop) { row++; if (row > best) best = row; sfx('roar', row > 2); buzz([30, 40, 90]); }
     else { sfx('groan'); }
+    /* today's: a stop carries the streak to push k + 1; the first that ends is the day's */
+    cardDaily = daily; shown = row;
+    if (daily) { if (stop) live = { day: day, row: row, snapped: false }; else { done = { day: day, row: row }; live = null; daily = false; } }
     save(); bug();
-    var ev = window.FAW_EVENTS; if (ev) ev.track('push_end', { stopped: stop, row: row, front: front, grade: off.grade, look: s.look });
+    var ev = window.FAW_EVENTS; if (ev) ev.track('push_end', { stopped: stop, row: row, front: front, grade: off.grade, look: s.look, daily: cardDaily });
+    $('pStep4').textContent = 'Stop the Push · ' + (cardDaily ? 'Today' : 'Practice');
     $('pStampT').textContent = stop ? 'Stuffed!' : r.offside ? 'Offside!' : 'They got it.';
     $('pStampS').textContent = stop ? P.shortText(r.p) : r.offside ? 'Free first down' : 'First down';
     $('push').classList.toggle('lost', !stop);
@@ -156,7 +190,14 @@
 
   /* ---------- open and close ---------- */
   function open() {
-    load(); row = 0;
+    load(); row = 0; day = dayNow(); daily = false;
+    if (live && live.day !== day) live = null;
+    if (!(done && done.day === day)) {
+      /* walked away after Line up: that push went to them, and today's streak ends there */
+      if (live && live.snapped) { done = { day: day, row: live.row }; if (live.row > best) best = live.row; live = null; }
+      else { daily = true; row = live ? live.row : 0; }
+    }
+    save();
     var el = $('push'); el.hidden = false; document.body.classList.add('pushing');
     if (!view) view = picture();
     lineUp();
@@ -166,14 +207,24 @@
     cancelAnimationFrame(raf); raf = 0;
     if (view) { view.stop(); view = null; }
     $('push').hidden = true; document.body.classList.remove('pushing');
+    homeSub();
+  }
+  /* the share line: the day and the streak on the card, never the looks */
+  function share() {
+    var t = P.shareText({ daily: cardDaily, day: day, row: shown, url: window.FAW_SHARE ? window.FAW_SHARE.URL : null });
+    var ev = window.FAW_EVENTS; if (ev) ev.track('share', { kind: 'push' });
+    var A = window.FAW_APP, SH = window.FAW_SHARE;
+    if (!SH) return;
+    SH.send(t).then(function (how) { if (A) A.toast('pToast', how === 'copied' ? 'Copied. Paste it anywhere.' : how === 'shared' ? 'Shared.' : how === 'cancelled' ? '' : 'Could not share from here.'); });
   }
 
   Array.prototype.forEach.call(document.querySelectorAll('#pChips .pfront'), function (b) { b.addEventListener('click', function () { front = b.dataset.front; chips(); save(); }); });
   $('pLine').addEventListener('click', cadence);
   /* the jump and the taps go on pointerdown, so a fast thumb is never a click late */
   $('pGoBtn').addEventListener('pointerdown', function (e) { e.preventDefault(); jump(performance.now()); });
-  $('pDrive').addEventListener('pointerdown', function (e) { e.preventDefault(); taps.push(performance.now()); this.classList.remove('hit'); void this.offsetWidth; this.classList.add('hit'); });
-  $('pNext').addEventListener('click', function () { if ($('push').classList.contains('lost')) { row = 0; } $('push').classList.remove('lost'); lineUp(); });
+  $('pDrive').addEventListener('pointerdown', function (e) { e.preventDefault(); taps.push(performance.now()); buzz(8); this.classList.remove('hit'); void this.offsetWidth; this.classList.add('hit'); });
+  $('pShare').addEventListener('click', share);
+  $('pNext').addEventListener('click', function () { $('pToast').hidden = true; if ($('push').classList.contains('lost')) { row = 0; } $('push').classList.remove('lost'); lineUp(); });
   $('pX').addEventListener('click', close);
   $('hPush').addEventListener('click', open);
   /* a keyboard: space is the jump and the tap */
@@ -186,5 +237,9 @@
     else if (b === '3' && e.key === ' ') { e.preventDefault(); taps.push(performance.now()); }
   });
 
-  window.FAW_PUSHV = { open: open, close: close, state: function () { return { s: s, off: off, st: st, row: row, best: best, front: front }; } };
+  if (window.FAW_APP && window.FAW_APP.on) window.FAW_APP.on('home', homeSub);
+  homeSub();
+
+  window.FAW_PUSHV = { open: open, close: close, share: function () { return P.shareText({ daily: cardDaily, day: day, row: shown }); },
+    state: function () { return { s: s, off: off, st: st, row: row, best: best, front: front, daily: daily, day: day, done: done, live: live, card: cardDaily }; } };
 })();

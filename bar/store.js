@@ -22,8 +22,11 @@
  * of commands for the night not yet opened, kept here with that night's number so a refresh keeps it. The page
  * sends them at the start of the night, so they are in its log and the server plays them too.
  *
+ * THE NIGHT IN PROGRESS (`mid`) is on this device, and beside the account's pub too (`sendMid`, `takeMid`), so a night
+ * finished on one phone is there on another before it is opened tomorrow.
+ *
  * Every storage call is wrapped: private windows and blocked storage throw, and the game must still play. */
-import { newBar, upgradeBar } from './sim.js?v=35';
+import { newBar, upgradeBar } from './sim.js?v=55';
 
 export const KEY = 'rtbar.v2', OLD_KEY = 'rtbar.v1', BACKUP_KEY = 'rtbar.prev';
 export const QUEUE_MAX = 150;
@@ -35,7 +38,7 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
   const doFetch = fetchFn || ((u, o) => fetch(u, o));
   const ls = storage !== undefined ? storage : (typeof localStorage !== 'undefined' ? localStorage : null);
   const seed = randomSeed || (() => ((Date.now() & 0x7fffffff) | 1));
-  let mem = null, busy = null;
+  let mem = null, busy = null, midSent = '', midCame = false;
   const fresh = () => ({ bar: newBar(cfg, seed()), queue: [], uid: null, start: null, kept: true });
   const get = (k) => { try { return ls ? ls.getItem(k) : null; } catch (e) { return null; } };
   /* a bar as stored on a device: the game's own shape, its upgrades and hires known */
@@ -84,16 +87,27 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
     write();
     return 'choose';
   }
+  /* is a night in progress kept for this bar */
+  function midFor(b) { let m = null; try { m = JSON.parse(get(MK)); } catch (e) { m = null; } return !!(m && m.night === b.night && m.seed === b.seed && Array.isArray(m.log) && m.tick > 0); }
+  /* THE NIGHT IN PROGRESS FROM THE ACCOUNT (the owner, 2026-12-13: a finished night follows you to another phone). The
+     server hands it back with the pub. It is taken when it is for this pub's night and further on than what this
+     device holds. The page plays it again like its own. */
+  function takeMid(m, b) {
+    if (!m || !b || m.night !== b.night || m.seed !== b.seed || !Array.isArray(m.log) || !(m.tick > 0)) return;
+    let mine = null; try { mine = JSON.parse(get(MK)); } catch (e) { mine = null; }
+    if (mine && mine.night === b.night && mine.seed === b.seed && mine.tick >= m.tick) return;
+    try { if (ls) ls.setItem(MK, JSON.stringify({ night: m.night, seed: m.seed, v: m.v, tick: m.tick, log: m.log, sum: m.sum })); midCame = true; midSent = m.night + ':' + m.seed + ':' + m.tick; } catch (e) {}
+  }
   function write() { try { if (ls) ls.setItem(K, JSON.stringify(mem)); } catch (e) { /* a browser that will not save keeps the night in memory */ } }
   const who = () => { const s = auth && auth(); return s && s.token ? s : null; };
-  async function call(path, body) {
+  async function call(path, body, keep) {
     const s = who();
     if (!s) return null;
     try {
       if (body) body = { ...body, slot }; else path += (path.includes('?') ? '&' : '?') + 'slot=' + slot;
       const r = await doFetch(api + path, { method: body ? 'POST' : 'GET', cache: 'no-store',
         headers: body ? { Authorization: 'Bearer ' + s.token, 'Content-Type': 'application/json' } : { Authorization: 'Bearer ' + s.token },
-        body: body ? JSON.stringify(body) : undefined });
+        body: body ? JSON.stringify(body) : undefined, ...(keep ? { keepalive: true } : {}) });
       let j = null;
       try { j = await r.json(); } catch (e) { j = null; }
       return { status: r.status, body: j };
@@ -112,7 +126,7 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
       }
       if (r.status === 409 && r.body && r.body.bar) {
         /* the account is somewhere else (another tab, another phone): its bar wins, and these nights are not its */
-        d.queue = []; d.bar = clean(r.body.bar); write(); return 'server';
+        backup(d.bar); d.queue = []; d.bar = clean(r.body.bar); write(); return 'server';
       }
       if (r.status === 401) return 'signedout';
       if (r.status >= 500) return 'offline';
@@ -133,10 +147,25 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
     pre() { let p = null; try { p = JSON.parse(get(PK)); } catch (e) { p = null; } const b = read().bar; return p && p.night === b.night && p.seed === b.seed && Array.isArray(p.cmds) ? p.cmds : []; },
     addPre(cmd) { const b = read().bar, cmds = this.pre().concat([cmd]); try { if (ls) ls.setItem(PK, JSON.stringify({ night: b.night, seed: b.seed, cmds })); } catch (e) {} },
     /* THE NIGHT IN PROGRESS, so a refresh or a closed tab picks up where it was: the commands so far and the tick, for the
-       night this slot's bar is on. Kept on this device only. A change to the game's numbers drops it. */
-    mid() { let m = null; try { m = JSON.parse(get(MK)); } catch (e) { m = null; } const b = read().bar; return m && m.night === b.night && m.seed === b.seed && m.v === cfg.version && Array.isArray(m.log) && m.tick > 0 ? m : null; },
+       night this slot's bar is on. Kept on this device only. A change to the game's numbers keeps it: the page plays the
+       commands again under today's numbers, as the server will. */
+    mid() { let m = null; try { m = JSON.parse(get(MK)); } catch (e) { m = null; } const b = read().bar; return m && m.night === b.night && m.seed === b.seed && Array.isArray(m.log) && m.tick > 0 ? m : null; },
     keepMid(tick, log, sum) { const b = read().bar; try { if (ls) ls.setItem(MK, JSON.stringify({ night: b.night, seed: b.seed, v: cfg.version, tick, log, sum })); } catch (e) {} },
     dropMid() { try { if (ls) ls.removeItem(MK); } catch (e) {} },
+    /* did the account just hand this device a night in progress (asked once: the page starts the night again on it) */
+    midArrived() { const c = midCame; midCame = false; return c; },
+    /* SEND THE NIGHT IN PROGRESS TO THE ACCOUNT, at rest: the night card came up, or the tab was hidden. Never on a
+       timer, and never the same one twice. Only when the account's pub is this one, with nothing waiting to be filed.
+       `leaving` asks the browser to finish the send after the page has gone, when it is small enough to be allowed. */
+    sendMid(leaving) {
+      const d = read(), s = who(), m = this.mid();
+      if (!s || d.uid !== s.userId || d.debug || !d.kept || d.queue.length || !m) return Promise.resolve('skip');
+      const k = m.night + ':' + m.seed + ':' + m.tick;
+      if (k === midSent) return Promise.resolve('same');
+      const body = { no: m.night, seed: m.seed, tick: m.tick, sum: m.sum, v: m.v, log: m.log };
+      const was = midSent; midSent = k;
+      return call('mid', body, !!leaving && JSON.stringify(body).length < 60000).then((r) => { if (!r || r.status !== 200) { if (midSent === k) midSent = was; return 'held'; } return r.body && r.body.kept ? 'sent' : 'behind'; });
+    },
     /* delete this pub: from the account when signed in, and from this device */
     async drop() {
       const s = who();
@@ -165,12 +194,19 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
           if (d.queue.length && d.queue[0].no === sb.night) return drain(d);
           const c0 = askChoice(d, sb); if (c0) return c0;
           if (d.bar.night !== sb.night || d.bar.cash !== sb.cash) backup(d.bar);
-          d.queue = []; d.bar = sb; d.conflict = null; write(); return 'saved';
+          d.queue = []; d.bar = sb; d.conflict = null; write(); takeMid(server.mid, sb); return 'saved';
         }
         /* a guest's bar, first sign in on this device */
         d.uid = s.userId;
         if (never && d.kept && d.start && d.start.seed === sb.seed && d.start.night === 1 && (d.queue.length ? d.queue[0].no === 1 : d.bar.night === 1)) {
           write(); return d.queue.length ? drain(d) : 'saved';
+        }
+        /* The account has a pub nobody ever played (a signed-in visit made it, from another seed), and this device is in
+           its own first night or has just played it. The account starts from this device's pub, so that night is not lost. */
+        if (never && !d.debug && d.kept && d.start && d.start.night === 1 && d.start.seed !== sb.seed && (d.queue.length ? d.queue[0].no === 1 : d.bar.night === 1) && (d.queue.length || midFor(d.bar))) {
+          const z = await call('reset', { seed: d.start.seed });
+          if (z && z.status === 200 && z.body && z.body.bar && z.body.bar.seed === d.start.seed) { write(); return d.queue.length ? drain(d) : 'saved'; }
+          if (!z || z.status >= 500) { d.uid = null; write(); return 'offline'; }
         }
         if (never && d.bar.night > 1 && !d.debug) {
           const c = await call('claim', { bar: d.bar });
@@ -180,7 +216,7 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
         /* the account has a bar already (or would not take this one): ask when this device is further on */
         const c1 = askChoice(d, sb); if (c1) return c1;
         backup(d.bar);
-        d.queue = []; d.bar = sb; d.kept = true; d.start = { seed: sb.seed, night: sb.night }; write();
+        d.queue = []; d.bar = sb; d.kept = true; d.start = { seed: sb.seed, night: sb.night }; write(); takeMid(server.mid, sb);
         return 'server';
       });
     },

@@ -81,3 +81,25 @@ test('the words are read off the snap, with no dashes', () => {
     }
   }
 });
+
+/* Today's push (v2, 2026-12-10): the day's first streak is the same for everybody */
+test("today's push: the seeds hold for a day and move with k and with the day", () => {
+  const d = '2026-12-10', e = '2026-12-11';
+  assert.equal(P.dailySeed(d, 0), P.dailySeed(d, 0), 'the same day and k, the same seed');
+  assert.deepEqual(P.snap(P.dailySeed(d, 3)), P.snap(P.dailySeed(d, 3)), 'and the same push');
+  const ks = new Set(); for (let k = 0; k < 50; k++) ks.add(P.dailySeed(d, k));
+  assert.equal(ks.size, 50, 'every push of the streak has its own seed');
+  for (let k = 0; k < 50; k++) assert.notEqual(P.dailySeed(d, k), P.dailySeed(e, k), 'tomorrow is new: push ' + k);
+  for (let k = 0; k < 50; k++) { const x = P.dailySeed(d, k); assert.ok(Number.isInteger(x) && x >= 0 && x < 2 ** 32); }
+});
+
+test('the share line: the day or Practice, the streak, the url, and no dashes', () => {
+  assert.equal(P.shareText({ daily: true, day: '2026-12-10', row: 4 }), 'Stop the Push · Dec 10 · 4 stops in a row\nhttps://runthe.gg/4th-and-what');
+  assert.equal(P.shareText({ daily: false, day: '2026-12-10', row: 1 }).split('\n')[0], 'Stop the Push · Practice · 1 stop');
+  assert.equal(P.shareText({ daily: true, day: '2027-01-02', row: 0 }).split('\n')[0], 'Stop the Push · Jan 2 · No stops');
+  for (let n = 0; n < 30; n++) for (const daily of [true, false]) {
+    const t = P.shareText({ daily, day: '2026-12-' + String(1 + n).padStart(2, '0'), row: n });
+    assert.ok(![8211, 8212].some((c) => t.includes(String.fromCharCode(c))), t);
+    assert.ok(!/\d{4}-\d{2}-\d{2}/.test(t), 'the date reads like a date: ' + t);
+  }
+});

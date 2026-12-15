@@ -163,6 +163,16 @@ body.pov #rail,body.after #rail{display:none}
 @keyframes beat{50%{transform:scale(1.08)}}.bub.mess.hot{animation:none}.bub.mess.hot::before,.bub.mess.hot::after,.bub.mess.hot>*{animation:beat 1.2s ease-in-out infinite}
 .bub.solo{padding:8px;justify-content:center}
 .pat.quiet .tag{display:none}
+/* a piece's level, after hours: a brass star and a number, in the tier's colour */
+.bub.lv{position:absolute;left:0;top:0;padding:8px 10px;gap:2px;justify-content:center;color:var(--ring);font:900 13px Figtree,system-ui,sans-serif;transition:filter .09s}
+.bub.lv svg{width:15px;height:15px}.bub.lv b{color:#fff3df}
+.bub.lv.hot::before{box-shadow:0 0 0 2px #fff3df,var(--lift)}
+.lvRow{display:flex;align-items:center;gap:10px;margin:4px 0 10px}
+.lvRow span{flex:1;display:flex;flex-direction:column;gap:1px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.22);min-width:0}
+.lvRow span.nx{background:rgba(255,200,110,.13);box-shadow:inset 0 0 0 1.5px rgba(255,200,110,.45)}
+.lvRow small{font:800 10px Figtree,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--ink2)}
+.lvRow b{font:900 17px Figtree,system-ui,sans-serif}.lvRow i{font-style:normal;font-size:12px;color:var(--ink2)}.lvRow em{font-style:normal;font:800 12px Figtree,system-ui,sans-serif;color:var(--ok)}
+.lvRow u{flex:none;width:0;height:0;border:7px solid transparent;border-left-color:var(--amber);text-decoration:none}
 .bub.tbl{position:absolute;left:0;top:0;padding:8px 11px;gap:6px;justify-content:center;transition:filter .09s}
 .bub.tbl .dk{flex-direction:row;align-items:center;gap:1px;font:900 12px Figtree,system-ui,sans-serif}.bub.tbl .dk b{font-weight:900}
 .bub.tbl.hot{animation:none}.bub.tbl.hot::before,.bub.tbl.hot::after,.bub.tbl.hot>*{animation:beat 1.2s ease-in-out infinite}
@@ -280,7 +290,7 @@ body.pov #goal{display:none}
 body.fighting #goal,body.fighting #tray,body.fighting #meBtn{display:none!important}
 
 /* DECORATE: a sheet of tabs and rows; while placing it shrinks to a bar */
-#decoBtn{position:fixed;left:12px;bottom:calc(var(--sb) + 70px);z-index:6;display:none;width:auto}
+#decoBtn{position:fixed;left:12px;bottom:calc(var(--sb) + 70px + var(--cardUp,0px));z-index:6;display:none;width:auto;transition:bottom .25s}
 body.after #decoBtn{display:block}
 body.decorating #decoBtn,body.decorating #endNight,body.decorating #padCard{display:none!important}
 #deco{position:fixed;left:0;right:0;bottom:0;z-index:9;max-height:62%;display:flex;flex-direction:column;border-radius:24px 24px 0 0;padding:12px 12px calc(var(--sb) + 10px);transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.9,.3,1.05);visibility:hidden}
@@ -368,6 +378,23 @@ body.decorating #goal{bottom:auto;top:calc(var(--st) + 66px)}
 #decoTabs button{flex:1 0 auto;min-width:58px;min-height:52px;padding:4px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:850 11px system-ui,sans-serif;background:transparent;color:var(--ink2);border-radius:14px}
 #decoTabs button svg{width:22px;height:22px}
 #decoTabs button.on{background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608;box-shadow:0 4px 12px rgba(255,160,60,.3),inset 0 1px 0 rgba(255,255,255,.45)}
+#decoSub{flex:none;display:flex;gap:6px;margin:0 0 8px;overflow-x:auto;scrollbar-width:none}
+#decoSub:empty{display:none}
+#decoSub button{flex:none;border:0;min-height:44px;padding:0 16px;border-radius:99px;background:rgba(255,230,190,.08);color:var(--ink2);font:850 13.5px system-ui,sans-serif;white-space:nowrap}
+#decoSub button.on{background:rgba(255,190,100,.22);color:var(--amber2);box-shadow:inset 0 0 0 1.5px var(--amber)}
+#decoList .item .pips{display:flex;gap:3px;margin-top:6px}
+#decoList .item .pips s{width:13px;height:6px;border-radius:3px;background:rgba(255,230,190,.16)}
+#decoList .item .pips s.f{background:var(--amber2)}
+#padCard .btns.two{display:flex;flex-direction:row;gap:10px}
+#padCard .btns.two #padBack{flex:0 0 auto;width:auto;padding:0 18px}
+#padCard .btns.two #buyBtn{flex:1}
+.spotTag{position:absolute;left:0;top:0;z-index:3;padding:9px 13px;border-radius:13px;background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608;font:900 14px Figtree,system-ui,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 4px 0 rgba(42,22,8,.7)}
+.spotTag::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-top-color:var(--amber);border-bottom:0}
+body.after #goalText.go{pointer-events:auto;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px}
+body.after #goalText.go::after{content:"";flex:none;width:8px;height:8px;border-right:2.5px solid #2a1608;border-top:2.5px solid #2a1608;transform:rotate(45deg)}
+body.carded #goal{display:none}
+#decoBtn b{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;background:var(--amber2);color:#2a1608;font:900 12px system-ui,sans-serif;vertical-align:1px}
+#decoBtn b:empty{display:none}
 #decoVibe{flex:none;order:5;padding-top:6px;border-top:1px solid rgba(255,220,170,.1)}
 #decoVibe:empty{display:none}
 #decoVibe .vibe{margin:0}
@@ -504,7 +531,7 @@ body.decorating #goal{bottom:auto;top:calc(var(--st) + 66px)}
 }
 
 /* the cards: the night's results, a pad, the menu, how it works */
-.card{position:fixed;left:50%;bottom:calc(var(--sb) + 14px);z-index:9;width:min(420px,calc(100% - 20px));transform:translate(-50%,130%);visibility:hidden;transition:transform .3s,visibility .3s cubic-bezier(.2,.9,.3,1.05);border-radius:26px;padding:18px 18px 16px;max-height:calc(100% - var(--st) - 40px);overflow:auto}
+.card{position:fixed;left:50%;bottom:calc(var(--sb) + 14px);z-index:9;width:min(420px,calc(100% - 20px));transform:translate(-50%,130%);visibility:hidden;transition:transform .36s cubic-bezier(.2,.9,.3,1.06),visibility .36s;border-radius:26px;padding:18px 18px 16px;max-height:calc(100% - var(--st) - 40px);overflow:auto}
 .card.on{transform:translate(-50%,0);visibility:visible}
 .card h2{margin:0 0 4px;font-size:22px;font-weight:900}
 .card p{margin:0 0 12px;color:var(--ink2);font-weight:700}
@@ -515,13 +542,32 @@ body.decorating #goal{bottom:auto;top:calc(var(--st) + 66px)}
 .btn.ghost{background:rgba(255,230,190,.1);color:var(--ink);box-shadow:var(--edge)}
 .btn[disabled]{opacity:.45}
 .btns{display:flex;flex-direction:column;gap:8px}
-#endNight{position:fixed;right:12px;width:auto;bottom:calc(var(--sb) + 70px);z-index:6;display:none;width:auto}
+/* Open tomorrow and Decorate ride above an upgrade card (--cardUp, set by main.js): a card you cannot pay for never covers them */
+#endNight{position:fixed;right:12px;width:auto;bottom:calc(var(--sb) + 70px + var(--cardUp,0px));z-index:6;display:none;width:auto;transition:bottom .25s}
 body.after #endNight{display:block}
 /* under the plaques, the pub's CHALKBOARDS: tonight's event, happy hour, and the cheers */
 #chips{position:fixed;left:10px;top:calc(var(--st) + 70px);z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:calc(100% - 90px);font-family:Figtree,system-ui,sans-serif}
 .chalk{background:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.07),transparent 60%),linear-gradient(180deg,#2e3d37,#1e2925);box-shadow:inset 0 0 0 3px #7c5232,inset 0 0 0 4px rgba(0,0,0,.45),0 4px 10px rgba(0,0,0,.45);border-radius:7px;color:#f6f1e4}
-#eventChip,#hhChip,#lineChip{padding:6px 10px;font:900 10.5px Figtree,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em}
+#eventChip,#hhChip,#lineChip,#wxChip{padding:6px 10px;font:900 10.5px Figtree,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em}
+#wxChip{color:#bcd2f2}
 #hhChip{color:#ffe08a}
+/* a guest you tapped, on your way or next in line: the tap was heard */
+.bub.queued{outline:2px dashed rgba(255,217,120,.9);outline-offset:2px}
+/* THE SMALL MOMENTS (juice.js): coins to the till, a glass to its guest, sparkles, the day turning. Each is placed
+   with left and top, so its animation owns transform. */
+.coin,.slideG,.spark{position:fixed;z-index:12;pointer-events:none;transform:translate(-50%,-50%)}
+.coin{width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#f6c544 45%,#c98a1c);box-shadow:0 0 0 1.5px #8a5a10,0 2px 4px rgba(0,0,0,.45)}
+.slideG{width:26px;height:26px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))}.slideG svg{width:100%;height:100%;display:block}
+.spark{width:18px;height:18px;background:#ffe9a8;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);filter:drop-shadow(0 0 4px rgba(255,210,120,.9))}
+.float.tip{color:#ffd978}
+#veil{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 45%,#2a160c,#120906 75%)}
+#takePill.made{animation:made 1.2s ease-out}
+@keyframes made{0%{box-shadow:0 0 0 0 rgba(255,217,120,.9)}30%{box-shadow:0 0 0 7px rgba(255,217,120,.55),0 0 26px 6px rgba(255,200,100,.5)}100%{box-shadow:0 0 0 14px rgba(255,217,120,0)}}
+/* the shop's rows come in one after another when a tab opens */
+#decoList.fresh>*{animation:rowIn .3s cubic-bezier(.2,.8,.3,1) backwards}
+#decoList.fresh>*:nth-child(2){animation-delay:.035s}#decoList.fresh>*:nth-child(3){animation-delay:.07s}#decoList.fresh>*:nth-child(4){animation-delay:.105s}#decoList.fresh>*:nth-child(5){animation-delay:.14s}#decoList.fresh>*:nth-child(6){animation-delay:.175s}#decoList.fresh>*:nth-child(n+7){animation-delay:.21s}
+@keyframes rowIn{from{opacity:0;translate:0 10px}}
+@media (prefers-reduced-motion:reduce){#takePill.made,#decoList.fresh>*{animation:none}.card{transition:none}}
 #banner{position:fixed;left:50%;top:32%;z-index:8;width:max-content;max-width:calc(100% - 32px);text-align:center;font:900 24px/1.25 system-ui,sans-serif;color:var(--amber2);padding:14px 22px;border-radius:20px;background:rgba(24,14,10,.9);border:1px solid rgba(255,200,120,.35);box-shadow:0 10px 40px rgba(0,0,0,.5),0 0 40px rgba(255,160,60,.18);pointer-events:none;opacity:0;transform:translate(-50%,0) scale(.85);transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.3,1.4)}
 #banner.on{opacity:1;transform:translate(-50%,0) scale(1)}
 .hrow{display:flex;gap:12px;align-items:flex-start;padding:12px 14px}
@@ -573,6 +619,15 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 #resCheers h4{margin:4px 0;font:900 13px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--amber2)}
 #resCheers small{display:block;margin:4px 0 10px;color:var(--ink2);font-weight:700}
 .nextch{padding:0 4px 6px}
+/* TONIGHT'S PRICES: a group a row, three buttons each */
+.prow{flex:none;display:flex;flex-direction:column;gap:8px;padding:11px 12px;border-radius:16px;background:rgba(255,230,190,.06);border:1px solid rgba(255,220,170,.12)}
+.prow .pt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.prow .pt b{font:850 16px system-ui,sans-serif}
+.prow .pt small{color:var(--ink2);font-weight:700;font-size:12.5px;line-height:1.3}
+.prow .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.prow .sg{min-height:44px;border:0;border-radius:12px;background:rgba(0,0,0,.32);color:var(--ink2);font:850 14px system-ui,sans-serif}
+.prow .sg.on{background:linear-gradient(#ffc869,#f09a2e);color:#2a1608}
+@media (min-width:700px){.prow{flex-direction:row;align-items:center}.prow .pt{flex:1}.prow .seg{flex:0 0 300px}}
 .lines{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:2px 0 8px;flex:none}
 .lines .ln{border:0;border-radius:14px;min-height:52px;padding:6px 8px;background:rgba(255,230,190,.08);display:flex;flex-direction:column;align-items:flex-start;text-align:left}
 .lines .ln b{font:900 12px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--amber2)}
@@ -607,7 +662,7 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 .hero .big small{display:block;font:850 11px system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
 .hero .big b{display:block;font:950 38px/1.05 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
 .hero .bar{height:8px;border-radius:4px;background:rgba(255,230,190,.12);margin:8px 0 4px;overflow:hidden}
-.hero .bar s{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--amber),var(--amber2))}
+.hero .bar s{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--amber),var(--amber2));transition:width .8s cubic-bezier(.3,.8,.3,1)}
 .hero .bar.miss s{background:linear-gradient(90deg,#c0583a,#e08a5a)}
 .hero .big em{font:800 12px system-ui,sans-serif;font-style:normal;color:var(--ink2)}
 .hero .rate{flex:none;text-align:center}
@@ -618,6 +673,19 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 #resTiles div{border-radius:16px;padding:10px 8px;text-align:center;background:rgba(255,230,190,.07);box-shadow:inset 0 0 0 1px rgba(255,220,170,.1)}
 #resTiles b{display:block;font:950 22px/1.1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 #resTiles small{display:block;font:800 11px/1.2 system-ui,sans-serif;color:var(--ink2);margin-top:3px}
+/* the guests the pub had no seat for (the night's card), and the chapter card: what the next chapter asks for, ticked off */
+#resLost{margin:8px 0 0;padding:9px 12px;border-radius:14px;background:rgba(255,138,61,.12);box-shadow:inset 0 0 0 1px rgba(255,138,61,.3);color:var(--ink);font-weight:800;font-size:13.5px}
+#resChap{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;border:0;border-radius:12px;background:rgba(255,230,190,.08);color:var(--amber2);font:800 13px system-ui,sans-serif;text-align:left}
+#chapCard{z-index:10}
+body.home #chapCard{z-index:15}
+#chapList{display:grid;gap:6px;margin:10px 0 12px}
+#chapList div{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(255,230,190,.06);font-weight:800;font-size:14px}
+#chapList div i{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;background:rgba(255,138,138,.16);color:#ff8a8a}
+#chapList div.ok{color:var(--ink2)}#chapList div.ok i{background:rgba(95,211,138,.18);color:var(--ok)}
+#chapNext{margin:0 0 12px;padding:12px 14px;border-radius:16px;background:linear-gradient(180deg,#ffc869,#f09a2e);color:#2a1608}
+#chapNext small{display:block;font:900 10px system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase}
+#chapNext b{display:block;font:900 16px/1.25 system-ui,sans-serif;margin-top:2px}
+#hPubLine{cursor:pointer}
 #resCheers{margin-top:10px;padding:12px;border-radius:16px;background:rgba(255,230,190,.06)}
 #resCheers .needs{gap:6px}
 #resCheers .needs i{border-radius:999px;padding:3px 9px;background:rgba(255,230,190,.08)}
@@ -814,7 +882,7 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
   @keyframes hUp{from{transform:translateY(40px);opacity:0}}
 }
 /* A PHONE TURNED SIDEWAYS (the owner, 2026-12-07: "if you play on a phone rotated sideways it should also have a
-   horizontal layout"). The room runs across the screen (render.js, the wide view). The HUD shrinks to the edges:
+   horizontal layout"). The room is fitted into what the HUD leaves (render.js, `resize`). The HUD shrinks to the edges:
    a slim top bar, the stations in a column of small tiles on the right, the tray and the goal along the bottom. */
 @media (orientation:landscape) and (max-height:520px){
   #top{padding:calc(var(--st) + 12px) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));gap:6px}
@@ -824,7 +892,7 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
   .plq b{font-size:15px}
   #dial{font-size:24px}#goalBar{width:17px;height:25px}.star{width:18px;height:18px;font-size:11px}
   #menuBtn{width:38px;height:38px}
-  #chips{top:calc(var(--st) + 56px)}#eventChip,#hhChip,#lineChip{padding:5px 10px;font-size:11px}
+  #chips{top:calc(var(--st) + 56px)}#eventChip,#hhChip,#lineChip,#wxChip{padding:5px 10px;font-size:11px}
   #rail{left:auto;right:max(6px,env(safe-area-inset-right));top:calc(var(--st) + 50px);bottom:auto;max-height:calc(100% - var(--st) - 58px);flex-direction:column;flex-wrap:wrap-reverse;align-content:flex-start;gap:4px;
     overflow:visible;padding:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
   #railHead{display:none}
@@ -839,6 +907,10 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
   body #meBtn{left:max(8px,env(safe-area-inset-left));bottom:calc(var(--sb) + 96px);min-height:38px;padding:4px 10px}
   #goal{left:44vw;right:120px;bottom:calc(var(--sb) + 8px);padding:0}
   #goalText{font-size:13px;padding:8px 12px;border-radius:14px}
+  /* an upgrade's card sits on the right, clear of the spot the camera is showing */
+  #padCard{left:auto;right:max(6px,env(safe-area-inset-right));bottom:6px;width:min(44vw,400px);transform:translateX(115%)}
+  #padCard.on{transform:none}
+  body.carded #endNight{display:none}
   /* Decorate is a panel on the right, as on a computer, so the room stays in view beside it */
   #deco{left:auto;right:max(6px,env(safe-area-inset-right));bottom:6px;top:calc(var(--st) + 6px);width:min(46vw,420px);max-height:none;border-radius:20px;transform:translateX(110%)}
   #deco.on{transform:none}
@@ -936,9 +1008,69 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
   #hold,body.mixing #hold{width:64px;height:64px;font-size:13px}
   #pourRow #stepBack,#mixBtn{min-height:40px;font-size:12.500px;padding:6px 8px}
 }
+/* THE LOADING SCREEN: a pint pours itself while the scripts and the room arrive. All CSS, so it moves before any script has
+   run. main.js adds body.ready after the room's first drawn frames, and takes the cover out. */
+#loading{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:calc(var(--st) + 16px) 16px calc(var(--sb) + 16px);
+  background:radial-gradient(120% 80% at 50% 38%,#3a2318 0%,#1d1310 52%,#120c0b 100%);text-align:center;transition:opacity .45s ease,visibility 0s .45s}
+body.ready #loading{opacity:0;visibility:hidden;pointer-events:none}
+#loading svg{width:min(46vw,34vh,230px);height:auto;overflow:visible;filter:drop-shadow(0 14px 22px rgba(0,0,0,.5))}
+#loading b{font:900 30px/1.1 Fraunces,Georgia,serif;color:var(--ink);text-shadow:0 2px 0 rgba(0,0,0,.4);margin-top:6px}
+#ldLines{display:grid;height:22px;font:800 12px Figtree,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--amber2)}
+#ldLines span{grid-area:1/1;opacity:0;animation:ldLine 10s linear infinite}
+#ldLines span:nth-child(2){animation-delay:2s}#ldLines span:nth-child(3){animation-delay:4s}#ldLines span:nth-child(4){animation-delay:6s}#ldLines span:nth-child(5){animation-delay:8s}
+#ldSlow{font:700 13px Figtree,system-ui,sans-serif;color:var(--ink2);opacity:0;animation:ldIn .6s ease 14s forwards}
+.ldBeer{animation:ldPour 4s cubic-bezier(.3,.1,.5,1) infinite}
+.ldIn{animation:ldGone 4s linear infinite}
+.ldStream{transform-box:fill-box;transform-origin:50% 0;animation:ldStream 4s linear infinite}
+.ldHandle{transform-box:fill-box;transform-origin:50% 100%;animation:ldHandle 4s ease-in-out infinite}
+.ldHead circle{transform-box:fill-box;transform-origin:50% 100%;animation:ldHead 4s ease-out infinite}
+.ldHead circle:nth-child(2){animation-delay:.08s}.ldHead circle:nth-child(3){animation-delay:.16s}.ldHead circle:nth-child(4){animation-delay:.05s}
+.ldBub circle{animation:ldBub 1.6s ease-in infinite}.ldBub circle:nth-child(2){animation-delay:.5s}.ldBub circle:nth-child(3){animation-delay:.9s}.ldBub circle:nth-child(4){animation-delay:1.3s}
+.ldStar{transform-box:fill-box;transform-origin:50% 50%;animation:ldStar 4s ease-out infinite}
+@keyframes ldPour{0%{transform:translateY(128px)}6%{transform:translateY(118px)}64%,100%{transform:translateY(40px)}}
+@keyframes ldGone{0%,90%{opacity:1}100%{opacity:0}}
+@keyframes ldStream{0%{transform:scaleY(0);opacity:1}6%,60%{transform:scaleY(1);opacity:1}66%,100%{transform:scaleY(1);opacity:0}}
+@keyframes ldHandle{0%,100%{transform:rotate(0)}6%,60%{transform:rotate(24deg)}68%{transform:rotate(0)}}
+@keyframes ldHead{0%,58%{transform:scale(.2);opacity:0}70%{transform:scale(1.08);opacity:1}76%,90%{transform:scale(1);opacity:1}100%{transform:scale(1);opacity:0}}
+@keyframes ldBub{0%{transform:translateY(0);opacity:0}15%{opacity:.8}100%{transform:translateY(-58px);opacity:0}}
+@keyframes ldStar{0%,68%{transform:scale(0) rotate(0);opacity:0}76%{transform:scale(1.2) rotate(40deg);opacity:1}90%{transform:scale(1) rotate(60deg);opacity:1}100%{transform:scale(.6) rotate(80deg);opacity:0}}
+@keyframes ldLine{0%{opacity:0;translate:0 7px}3%,17%{opacity:1;translate:0 0}20%,100%{opacity:0;translate:0 -7px}}
+@keyframes ldIn{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){
+  #loading *{animation:none!important}
+  .ldBeer{transform:translateY(40px)}.ldStream{opacity:0}#ldLines span:first-child{opacity:1}
+}
+@media (orientation:landscape) and (max-height:520px){#loading{gap:5px}#loading svg{width:min(30vh,120px)}#loading b{font-size:22px;margin-top:0}}
 </style>
 </head>
 <body>
+<div id="loading" role="status" aria-label="Loading the pub">
+  <svg viewBox="0 0 120 132" aria-hidden="true">
+    <defs>
+      <clipPath id="ldClip"><path d="M37 31h46l-6 86H43z"/></clipPath>
+      <linearGradient id="ldAle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc24f"/><stop offset="1" stop-color="#c9741a"/></linearGradient>
+      <linearGradient id="ldBrass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a8742c"/><stop offset=".5" stop-color="#fbe4a6"/><stop offset="1" stop-color="#a8742c"/></linearGradient>
+    </defs>
+    <rect class="ldStream" x="57.500" y="14" width="5" height="103" rx="2.500" fill="#ffc24f"/>
+    <g class="ldIn" clip-path="url(#ldClip)">
+      <g class="ldBeer">
+        <rect x="30" y="0" width="60" height="100" fill="url(#ldAle)"/>
+        <g class="ldBub" fill="#fff3df"><circle cx="50" cy="72" r="1.800"/><circle cx="62" cy="76" r="1.400"/><circle cx="70" cy="70" r="1.600"/><circle cx="56" cy="78" r="1.200"/></g>
+        <rect x="30" y="-9" width="60" height="10" fill="#fff3df"/>
+      </g>
+    </g>
+    <g class="ldIn ldHead" fill="#fff3df"><circle cx="45" cy="30" r="8"/><circle cx="60" cy="28" r="10"/><circle cx="75" cy="30" r="8"/><circle cx="53" cy="25" r="6"/></g>
+    <path d="M34 28h52l-7 92H41z" fill="rgba(255,243,223,.07)" stroke="#fff3df" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M43 40l3.500 62" stroke="rgba(255,243,223,.5)" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <rect class="ldHandle" x="57" y="-12" width="6" height="16" rx="3" fill="#2a1a12" stroke="url(#ldBrass)" stroke-width="1.500"/>
+    <path d="M50 3h20v7a4 4 0 0 1-4 4h-12a4 4 0 0 1-4-4z" fill="url(#ldBrass)"/>
+    <path class="ldIn ldStar" d="M94 8l2.600 6.400 6.400 2.600-6.400 2.600L94 26l-2.600-6.400L85 17l6.400-2.600z" fill="#ffd24a"/>
+    <rect x="30" y="122" width="60" height="5" rx="2.500" fill="#2a1a12" stroke="url(#ldBrass)" stroke-width="1.200"/>
+  </svg>
+  <b>Run The Pub</b>
+  <div id="ldLines"><span>Tapping the keg</span><span>Wiping the bar</span><span>Polishing glasses</span><span>Lighting the lamps</span><span>Unlocking the door</span></div>
+  <div id="ldSlow">Slow connection. Still pouring.</div>
+</div>
 <canvas id="view"></canvas>
 <div id="over"></div>
 <div id="rail"><div id="railHead">Tap to go</div></div>
@@ -961,9 +1093,9 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
 
 <div id="goal"><div id="goalText"></div></div>
 <div id="banner"></div>
-<div id="chips"><div class="crow"><div id="eventChip" class="chalk" style="display:none"></div><div id="hhChip" class="chalk" style="display:none">Happy hour</div><div id="lineChip" class="chalk" style="display:none"></div></div><button id="asks" class="chalk" style="display:none" aria-label="Tonight's cheers"></button></div>
+<div id="chips"><div class="crow"><div id="eventChip" class="chalk" style="display:none"></div><div id="hhChip" class="chalk" style="display:none">Happy hour</div><div id="wxChip" class="chalk" style="display:none"></div><div id="lineChip" class="chalk" style="display:none"></div></div><button id="asks" class="chalk" style="display:none" aria-label="Tonight's cheers"></button></div>
 <button id="endNight" class="btn">Open tomorrow</button>
-<button id="decoBtn" class="btn ghost glass">Decorate</button>
+<button id="decoBtn" class="btn ghost glass">Shop<b id="shopN"></b></button>
 <div id="tray"><div id="rack" aria-label="Clean glasses"></div><div id="trayRow"><div id="trayItems"></div><button id="dumpBtn">Pour<br>out</button></div></div>
 <div id="slots"></div>
 <button id="meBtn" class="wood">Have one</button>
@@ -979,10 +1111,11 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
   <button class="btn" id="fightSwing">SWING</button>
   <div id="fightEnd"><button class="btn" id="walkBtn">Walk them out</button><button class="btn ghost" id="keepBtn">Keep swinging</button></div>
 </section>
-<section id="deco" class="glass" aria-label="Decorate">
+<section id="deco" class="glass" aria-label="The shop">
   <div class="grab"></div>
-  <div id="decoTop"><div class="dt"><small>After hours</small><h3 id="decoTitle">Your pub</h3></div><span id="decoCash" class="cashChip"></span><button id="decoClose" aria-label="Done decorating">Done</button></div>
+  <div id="decoTop"><div class="dt"><small>After hours</small><h3 id="decoTitle">Your pub</h3></div><span id="decoCash" class="cashChip"></span><button id="decoClose" aria-label="Close the shop">Done</button></div>
   <div id="decoTabs" role="tablist"></div>
+  <div id="decoSub" role="tablist"></div>
   <div id="decoList"></div>
   <div id="decoVibe"></div>
 </section>
@@ -1033,6 +1166,7 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
     <div class="hPane" id="hMore" hidden></div>
   </div></div>
 </section>
+<div id="veil" aria-hidden="true"></div>
 <div id="scrim"></div>
 <div id="sayBubble" role="status" aria-live="polite"></div>
 <section id="movie" aria-label="The opening">
@@ -1059,6 +1193,7 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
   <p id="resLine"></p>
   <div id="resHero"></div>
   <div id="resTiles"></div>
+  <p id="resLost" hidden></p>
   <div id="resFeats"></div>
   <div id="resCheers"></div>
   <h4 class="sh">The money</h4>
@@ -1071,7 +1206,7 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
   <div class="padTop"><i class="padIc" id="padIc"></i><span><small class="eb">Upgrade</small><h2 id="padName"></h2></span><em id="padPrice"></em></div>
   <p id="padBlurb"></p>
   <div id="padMore"></div>
-  <div class="btns"><button class="btn" id="buyBtn"></button></div>
+  <div class="btns two"><button class="btn ghost" id="padBack">Back to shop</button><button class="btn" id="buyBtn"></button></div>
 </section>
 <section id="menu" class="card glass sheet" aria-label="Menu">
   <i class="grab"></i>
@@ -1082,6 +1217,7 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
     <button class="btn ghost" id="olderBtn" style="display:none">Bring back an earlier pub</button>
   </div>
   <div class="mlist">
+    <button class="mrow" id="chapBtn"><i class="mi"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></i><span>Next chapter</span><small id="chapWord"></small><b class="chev">›</b></button>
     <button class="mrow" id="homeBtn"><i class="mi"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/></svg></i><span>Home</span><b class="chev">›</b></button>
     <button class="mrow" id="howBtn"><i class="mi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></i><span>How it works</span><b class="chev">›</b></button>
     <button class="mrow" id="openingBtn"><i class="mi"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg></i><span>Watch the opening</span><b class="chev">›</b></button>
@@ -1093,6 +1229,14 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
   <div class="btns stick">
     <button class="btn" id="closeMenu">Back to the pub</button>
   </div>
+</section>
+<section id="chapCard" class="card glass sheet" aria-label="Next chapter">
+  <i class="grab"></i>
+  <small class="eb" id="chapEb"></small>
+  <h2 id="chapTitle"></h2>
+  <div id="chapList"></div>
+  <div id="chapNext"><small>Do this next</small><b id="chapStep"></b></div>
+  <div class="btns stick"><button class="btn" id="chapClose">Got it</button></div>
 </section>
 <section id="how" class="card glass sheet" aria-label="How it works" hidden>
   <i class="grab"></i>
@@ -1117,10 +1261,10 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
   </div>
   <h4 class="sh">After close</h4>
   <div class="mlist hlist">
-      <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg></i><span><b>Upgrades</b>Walk to a pad and buy what it shows.</span></div>
+      <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg></i><span><b>Upgrades</b>Open the shop after hours and buy what it shows.</span></div>
       <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><path d="M4 4h13v5H4zM17 6h3v6h-8v3M11 15h2v6h-2z"/></svg></i><span><b>Decorate</b>Make the pub yours: floors, walls, tables, booths, a bigger room, the patio. Some looks unlock when you do something great. The night's card says when.</span></div>
       <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M18 20a6 6 0 0 0-3-5"/></svg></i><span><b>Your crowd</b>How you build the pub decides who walks in. A dive keeps its regulars, a sports bar draws fans, a lounge draws couples (who hate a loud room). What you pour counts too. Every piece shows what it adds.</span></div>
-      <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3"/><path d="M4 20a6 6 0 0 1 12 0M19 8v6M16 11h6"/></svg></i><span><b>Hire help</b>Post an ad. Applicants come in with their own ratings, fee and wage. Hire the one you like.</span></div>
+      <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3"/><path d="M4 20a6 6 0 0 1 12 0M19 8v6M16 11h6"/></svg></i><span><b>Hire help</b>Post an ad after hours. The hiring agent brings the list the next day. Hire one, hire two, or pass.</span></div>
       <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></i><span><b>The right room</b>Every event needs the right room: a Super Bowl party needs TVs and a lot of seats, trivia needs tables, karaoke needs a stage. Each lock shows its checklist.</span></div>
       <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></i><span><b>The week</b>Every night is a day of the week. Fridays and Saturdays are packed. Book an event for tomorrow in Decorate, Events: trivia, a watch party, karaoke. Big nights come once a week from Chapter 2.</span></div>
       <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></i><span><b>Rushes</b>Rushes hit after work and late at night. Set a happy hour after close: cheaper drinks, more people.</span></div>
@@ -1134,6 +1278,6 @@ body.mixing .ing span{white-space:normal;text-align:center;line-height:1.05}
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=73"></script>
+<script type="module" src="main.js?v=113"></script>
 </body>
 </html>

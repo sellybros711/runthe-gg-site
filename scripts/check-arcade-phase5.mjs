@@ -104,7 +104,8 @@ const FINISH = {
   crossword: async p => {
     const cells = await p.evaluate(() => {
       const D = RTGArchive.date();
-      const P = (window.RTG_PUZZLES && RTG_PUZZLES.puzzles && RTG_PUZZLES.puzzles.find(x => x.id === D))
+      // the puzzle the page dealt; on today it comes from the prebuilt file and the pool is not loaded
+      const P = (window.__rtgDeal && window.__rtgDeal()) || (window.RTG_PUZZLES && RTG_PUZZLES.puzzles && RTG_PUZZLES.puzzles.find(x => x.id === D))
         || (window.RTGFlags && RTGFlags.on('densecw', D) && window.RTG_CWMINI && RTG_CWMINI.forDate(D))
         || (window.RTG_CWGEN && RTG_CWGEN.forDate(D)) || RTG_PUZZLES.forDate(D);
       const out = []; P.rows.forEach((row, r) => [...row].forEach((ch, c) => { if (ch !== '#') out.push([r, c, ch]); }));

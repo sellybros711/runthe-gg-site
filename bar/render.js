@@ -14,13 +14,14 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=21';
-import { createPeople } from './people.js?v=21';
-import { createPov } from './pov.js?v=43';
+import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=36';
+import { createPeople } from './people.js?v=22';
+import { createPov } from './pov.js?v=59';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
-import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=3';
-import { buildMap, cellsOf, seatsOf } from './map.js?v=16';
-import { ingTarget, traySize } from './sim.js?v=35';
+import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=4';
+import { buildMap, cellsOf, seatsOf } from './map.js?v=23';
+import { ingTarget, traySize, weatherOf } from './sim.js?v=55';
+import { buildStreet, seasonOf } from './street.js?v=18';
 
 const TAU = Math.PI * 2;
 export const C = {
@@ -57,7 +58,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x120c0b);
-  const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 140);
+  const camera = new THREE.PerspectiveCamera(12, 1, 1, 500);
   const env = studio(renderer), ROOM_SHINE = 0.6;
   let lit = false;   // something new was built: give what shines in it the studio
   const pov = createPov(cfg, renderer, C);
@@ -66,29 +67,74 @@ export function createRenderer(canvas, { cfg, upgrades }) {
      stay outside it, in the room's own metres. */
   const world = new THREE.Group(); world.scale.setScalar(K); scene.add(world);
   const WX = (x) => x - 4, WZ = (y) => 7 - y;   // a spot on the floor, outside the group
-  scene.add(new THREE.HemisphereLight(0x8a6a58, 0x20140f, 0.55));
+  /* the fill light is the weather's: warm on a clear night, cooler and lower when it rains so the lamps do the work, a
+     pale cold light when it snows */
+  const hemi = new THREE.HemisphereLight(0x8a6a58, 0x20140f, 0.55); scene.add(hemi);
+  /* [the fill's colour and strength, the big warm light's colour and share, the dark beyond the street] */
+  const SKY = { clear: [0x8a6a58, 0.55, 0xffc48a, 1, 0x120c0b], rain: [0x58607a, 0.5, 0xd8b49c, 0.7, 0x0b0d14], snow: [0x9aa6c8, 0.72, 0xe9d8cc, 0.9, 0x141924] }, skyTo = new THREE.Color(0x8a6a58), keyTo = new THREE.Color(0xffc48a), bgTo = new THREE.Color(0x120c0b);
+  let keyShare = 1;
+  let weather = 'clear';
   const key = new THREE.SpotLight(0xffc48a, 90, 30, 0.95, 0.65, 1.1);
   key.castShadow = true; key.shadow.mapSize.set(sharp > 1 ? 2048 : 1024, sharp > 1 ? 2048 : 1024); key.shadow.bias = -0.0004; key.shadow.radius = 4;
   scene.add(key, key.target);
 
   /* ---------------------------------------------------------------- the room, rebuilt from the layout */
   let map = null, room = null, decor = null, roomKey = '', decorKey = '', seats = [];
-  const shellKey = (L) => JSON.stringify([L.barExt, L.wide, L.wide2, L.patio, L.styles, L.name]) + JSON.stringify(L.menu || {});
-  const itemsKey = (L) => JSON.stringify(L.items) + map.w + map.patio;
-  function dispose(g) { if (!g) return; world.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && !o.material.map) o.material.dispose(); }); }
+  const shellKey = (L) => JSON.stringify([L.barExt, L.wide, L.wide2, L.patio, L.styles, L.name, L.stool5, L.stool6]) + JSON.stringify(L.menu || {});
+  const itemsKey = (L) => JSON.stringify(L.items) + map.w + map.patio + ((L.lv || {}).tables || 1);
+  function dispose(g) {
+    if (!g) return; world.remove(g);
+    g.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of o.material ? [].concat(o.material) : []) { const own = m.map && m.map.userData.temp; if (own) m.map.dispose(); if (!m.map || own) m.dispose(); } });
+  }
   const known = new Set();
   let rising = null;
+  /* THE UPGRADE MOMENT (the owner, 2026-12-09: "Let's build the upgrade moment fully"). A piece that gains a level is lifted
+     out of the room: the old one shakes where it stands, goes in a puff of dust, and the new one drops in, bounces and
+     sparkles. The room is built without that piece while it plays (`buildRoom`'s `skip` and `only`). */
+  const ROOM_PIECES = new Set(['stools', 'bartop', 'taps', 'shelf', 'washer', 'door', 'lamps', 'open']);
+  const HUNG = { lamps: 2.75, open: 2.86 };
+  let moment = null, shell = '';
+  const pivot = (g, at, h) => { const piv = new THREE.Group(); piv.position.set(W(at[0]), h, Zof(at[1])); g.position.set(-W(at[0]), -h, -Zof(at[1])); piv.add(g); world.add(piv); return piv; };
+  function leveled(id, lv, at, L) {
+    if (moment) { dispose(moment.old); dispose(moment.neu); moment = null; }
+    if (!map || !at) return;
+    moment = { id, at, t0: clock, stage: 0, old: null, neu: null };
+    if (ROOM_PIECES.has(id)) {
+      const h = HUNG[id] || 0, was = buildRoom(map, L, cfg, { only: id, lv: { [id]: lv - 1 } }).group;
+      /* a long piece (the row of stools, the bar top) gets its dust and its stars along its whole length */
+      was.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(was);
+      if (isFinite(bx.min.x)) { const sx = bx.max.x - bx.min.x, sz = bx.max.z - bx.min.z, cx = (bx.min.x + bx.max.x) / 2 * K + 4, cy = 7 - (bx.min.z + bx.max.z) / 2 * K; moment.run = sx > sz ? [cx, cy, sx * K * 0.36, 0] : [cx, cy, 0, sz * K * 0.36]; }
+      moment.old = pivot(was, at, h);
+      moment.neu = pivot(buildRoom(map, L, cfg, { only: id }).group, at, h); moment.neu.visible = false;
+      lit = true;
+    }
+  }
+  const spot = (m, k) => m.run ? [m.run[0] + m.run[2] * k, m.run[1] + m.run[3] * k, m.at[2]] : m.at;
+  function playMoment() {
+    const m = moment, t = clock - m.t0, u = t - 0.5;
+    if (m.old) { const a = Math.min(1, t / 0.5); m.old.position.x = W(m.at[0]) + Math.sin(t * 70) * 0.04 * a; m.old.position.z = Zof(m.at[1]) + Math.cos(t * 55) * 0.03 * a; m.old.rotation.z = Math.sin(t * 46) * 0.012 * a; }
+    if (m.stage === 0 && u >= 0) { m.stage = 1; for (const k of [-1, 0, 1]) dust(spot(m, k)[0], spot(m, k)[1], 1.5, 6); dispose(m.old); m.old = null; if (m.neu) m.neu.visible = true; }
+    if (m.neu && u >= 0) {
+      /* a fall, then two bounces that die away, with a squash as it lands */
+      const v = u - 0.26, base = HUNG[m.id] || 0;
+      m.neu.position.y = base + (v < 0 ? 1.9 * (1 - Math.pow(u / 0.26, 2)) : Math.abs(Math.sin(v * 9)) * 0.22 * Math.exp(-v * 5));
+      m.neu.scale.y = v < 0 ? 1.04 : 1 - Math.sin(Math.min(1, v / 0.5) * Math.PI * 3) * 0.09 * Math.exp(-v * 5);
+    }
+    if (m.stage === 1 && u >= 0.26) { m.stage = 2; sparkle(m); }
+    if (t >= 1.7) m.done = true;
+  }
   function sync(L, time, settle) {
-    const sk = shellKey(L);
+    if (moment && moment.done) { dispose(moment.neu); moment = null; }
+    const sh = shellKey(L), sk = sh + JSON.stringify(L.lv || {}) + (moment && ROOM_PIECES.has(moment.id) ? moment.id : '');
     if (sk !== roomKey) {
-      const first = !roomKey; roomKey = sk;
+      const first = !roomKey, same = sh === shell; roomKey = sk; shell = sh;
       map = buildMap(L);
       dispose(room && room.group);
-      room = buildRoom(map, L, cfg); world.add(room.group); lit = true;
+      room = buildRoom(map, L, cfg, moment && ROOM_PIECES.has(moment.id) ? { skip: moment.id } : {}); world.add(room.group); lit = true;
       key.position.set(WX(map.w * 0.5 + 0.2), 8.5, WZ(6.5)); key.target.position.set(WX(Math.min(6.5, map.w * 0.4)), 0, WZ(8));
       key.distance = 14 + map.w * 1.4;
       placeUpgrades();
-      if (!first && !settle) dust(map.w / 2, 7, 3);
+      if (!first && !settle && !same) dust(map.w / 2, 7, 3);
       resize();
       pov.setStation('lager', LOOK.bartop[L.styles.bartop] || LOOK.bartop.walnut);
       povDrink = null;
@@ -128,7 +174,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       let at;
       if (id === 'tap3') {
         const s = S.tap2;
-        g.add(tapTower(cn.x0, s.y, new THREE.Color(cfg.drinks[s.drink].color), chromeMat));
+        g.add(tapTower(cn.x0, s.y, new THREE.Color(cfg.drinks[s.drink].color), chromeMat, room.lvOf('taps')));
         m.box(cn.x0 + 0.06, cn.x0 + 0.3, s.y - 0.12, s.y + 0.12, 1.02, 1.11, 0x8a9298);
         at = [cn.x0 + 0.2, s.y];
       } else if (id === 'jukebox') {
@@ -141,6 +187,15 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         const L = new THREE.PointLight(0xff5ab0, 2.5, 4, 1.5); L.position.set(W(x), 1.2, Zof(y - 0.9)); g.add(L);
         const gl = glow(0xff5ab0, 1.6, 0.5); gl.position.set(W(x), 1.0, Zof(y - 0.45)); g.add(gl);
         u_anim(u, (t) => { const c = strip.material.color; c.setHSL((t * 0.12) % 1, 0.9, 0.6); L.color.copy(c); gl.material.color.copy(c); });
+        /* its levels: a kick plate, pipes, a grille, a plinth, brass, speakers, a brighter glow, a topper, and gold */
+        { const jl = room.lvOf('jukebox'), jt = jl >= 10 ? 0xffc83d : jl >= 6 ? 0xc99a4a : 0xc7ccd1;
+          if (jl >= 2) m.box(x - 0.5, x + 0.5, y - 0.37, y - 0.35, 0, 0.12, jt);
+          if (jl >= 3) for (const k of [-1, 1]) m.cyl(x + k * 0.46, y - 0.37, 0.035, 0.12, 1.3, jt, 8);
+          if (jl >= 4) b.box(x - 0.34, x + 0.34, y - 0.38, y - 0.35, 0.14, 0.33, 0x151515);
+          if (jl >= 5) b.box(x - 0.58, x + 0.58, y - 0.43, y + 0.35, 0, 0.07, 0x2a1810);
+          if (jl >= 7) for (const k of [-1, 1]) { b.box(x + k * 0.78 - 0.2, x + k * 0.78 + 0.2, y - 0.28, y + 0.3, 0, 0.95, 0x2a1810, 0x3a2416); b.box(x + k * 0.78 - 0.14, x + k * 0.78 + 0.14, y - 0.295, y - 0.28, 0.3, 0.85, 0x111111); }
+          if (jl >= 8) { L.intensity = 4; gl.scale.setScalar(2.1); }
+          if (jl >= 9) { m.cyl(x, y, 0.05, 1.8, 1.92, jt, 8); m.cyl(x, y, 0.12, 1.92, 1.96, jt, 12); } }
         at = [x, y];
       } else if (id === 'mixers') {
         /* a speed rail of bottles and a soda gun on its hose, at the mixing spot */
@@ -159,6 +214,15 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         win.position.set(W((x0 + x1) / 2), 1.71, Zof(y + 0.06)); g.add(win);
         for (const x of [0.75, 1.55]) { m.box(x - 0.15, x + 0.15, y - 0.25, y - 0.05, 2.12, 2.2, 0x8a1f1f); const hl = glow(0xff5a2a, 0.7, 0.6); hl.position.set(W(x), 2.0, Zof(y - 0.15)); g.add(hl); }
         m.cyl(1.9, y - 0.1, 0.06, 1.12, 1.2, 0xe0b050, 10);
+        /* its levels: a steel sill, a ticket rail, tickets, a third heat lamp, brass, a hood, plates, trim on the hood, gold */
+        { const kl = room.lvOf('pass'), kt = kl >= 10 ? 0xffc83d : kl >= 6 ? 0xc99a4a : 0xc7ccd1;
+          if (kl >= 2) m.box(x0 - 0.1, x1 + 0.1, y - 0.24, y - 0.08, 1.1, 1.13, kt);
+          if (kl >= 3) m.box(x0, x1, y - 0.12, y - 0.09, 2.22, 2.25, kt);
+          if (kl >= 4) for (let k = 0; k < 5; k++) b.box(x0 + 0.2 + k * 0.3, x0 + 0.32 + k * 0.3, y - 0.115, y - 0.105, 2.02 + (k % 2) * 0.04, 2.22, 0xf4f0e0);
+          if (kl >= 5) { m.box(1.0, 1.3, y - 0.25, y - 0.05, 2.12, 2.2, 0x8a1f1f); const hl = glow(0xff5a2a, 0.7, 0.6); hl.position.set(W(1.15), 2.0, Zof(y - 0.15)); g.add(hl); }
+          if (kl >= 7) b.box(x0 - 0.16, x1 + 0.16, y - 0.42, y + 0.05, 2.42, 2.56, 0x7a1f1f, 0x8a2626);
+          if (kl >= 8) for (let k = 0; k < 4; k++) m.cyl(0.5, y - 0.16, 0.11, 1.13 + k * 0.025, 1.15 + k * 0.025, 0xf0f0f0, 12);
+          if (kl >= 9) m.box(x0 - 0.17, x1 + 0.17, y - 0.43, y + 0.05, 2.42, 2.45, kt); }
         const L = new THREE.PointLight(0xff9a4a, 3, 4, 1.5); L.position.set(W(1.15), 1.7, Zof(13.4)); g.add(L);
         u_anim(u, (t) => { win.material.color.setHSL(0.07, 1, 0.62 + Math.sin(t * 9) * 0.02); });
         at = [1.15, 13.9];
@@ -214,6 +278,17 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       } else if (id === 'tv') {
         const x = map.pads.tv.x, y = 14.05;
         b.box(x - 0.95, x + 0.95, y - 0.12, y + 0.05, 1.9, 3.0, 0x111111);
+        /* its levels: a trim bar, a sound bar, a wooden surround, pennants, a brass top, a shelf with a trophy, more
+           trophies, banners, and gold */
+        { const vl = room.lvOf('tv'), vt = vl >= 10 ? 0xffc83d : 0xc99a4a;
+          if (vl >= 2) m.box(x - 0.95, x + 0.95, y - 0.135, y - 0.12, 1.9, 1.95, vl >= 10 ? vt : 0x8a9298);
+          if (vl >= 3) b.box(x - 0.8, x + 0.8, y - 0.16, y + 0.05, 1.72, 1.86, 0x1c1c1e);
+          if (vl >= 4) b.box(x - 1.07, x + 1.07, y - 0.09, y + 0.05, 1.66, 3.08, 0x4a2c1c);
+          if (vl >= 5) for (let k = -3; k <= 3; k++) b.box(x + k * 0.28 - 0.1, x + k * 0.28 + 0.1, y - 0.06, y + 0.05, 3.1, 3.3 - Math.abs(k % 2) * 0.05, [0xd94f4f, 0xf4f0e0, 0x2f5fa8][(k + 3) % 3]);
+          if (vl >= 6) m.box(x - 1.09, x + 1.09, y - 0.11, y + 0.05, 3.08, 3.11, vt);
+          if (vl >= 7) { b.box(x - 0.7, x + 0.7, y - 0.34, y + 0.05, 1.6, 1.66, 0x4a2c1c); m.cyl(x, y - 0.2, 0.06, 1.66, 1.7, vt, 10); m.cyl(x, y - 0.2, 0.025, 1.7, 1.78, vt, 6); m.cyl(x, y - 0.2, 0.075, 1.78, 1.9, vt, 10); }
+          if (vl >= 8) for (const k of [-1, 1]) { m.cyl(x + k * 0.45, y - 0.2, 0.045, 1.66, 1.7, vt, 8); m.cyl(x + k * 0.45, y - 0.2, 0.055, 1.7, 1.82, vt, 8); }
+          if (vl >= 9) for (const k of [-1, 1]) b.box(x + k * 1.3 - 0.14, x + k * 1.3 + 0.14, y - 0.03, y + 0.05, 1.9, 3.0, k < 0 ? 0xa82a2a : 0x2f5fa8); }
         const tvCan = document.createElement('canvas'); tvCan.width = 128; tvCan.height = 72;
         const tg = tvCan.getContext('2d'), tvTex = new THREE.CanvasTexture(tvCan); tvTex.colorSpace = THREE.SRGBColorSpace;
         const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 0.98), new THREE.MeshBasicMaterial({ map: tvTex }));
@@ -290,13 +365,19 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   const starTex = canvasTex(64, 64, (g) => { g.fillStyle = '#ffe25a'; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 12 : 28, a = i / 10 * Math.PI * 2 - Math.PI / 2; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } g.closePath(); g.fill(); g.strokeStyle = '#8a5a00'; g.lineWidth = 3; g.stroke(); });
   for (let i = 0; i < 6; i++) brawl.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, color: 0xfff4e0, transparent: true, opacity: 1, depthWrite: false, toneMapped: false })));
   for (let i = 0; i < 3; i++) { const st = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, transparent: true, depthWrite: false })); st.scale.set(0.5, 0.5, 1); brawl.add(st); }
-  function dust(x, y, r) {
+  /* the sparkle on a new piece: gold stars thrown up and out from it, turning as they fade */
+  const sparks = [];
+  for (let i = 0; i < 8; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, transparent: true, depthWrite: false, depthTest: false, toneMapped: false, opacity: 0 })); m.visible = false; world.add(m); sparks.push({ m, t0: -1 }); }
+  function sparkle(m) {
+    sparks.forEach((p, i) => { const a = i / sparks.length * TAU + 0.3, at = spot(m, i / (sparks.length - 1) * 2 - 1); p.t0 = clock + (i % 3) * 0.05; p.x = W(at[0]); p.z = Zof(at[1]); p.y = Math.max(0.9, at[2] - 0.5); p.vx = Math.cos(a) * (0.8 + (i % 4) * 0.25); p.vz = Math.sin(a) * (0.8 + (i % 4) * 0.25); p.vy = 1.3 + (i % 3) * 0.5; });
+  }
+  function dust(x, y, r, n = 12) {
     let k = 0;
     for (const p of puffs) {
       if (p.t0 >= 0) continue;
-      const a = k / 12 * TAU; k++;
+      const a = k / n * TAU; k++;
       p.t0 = clock; p.x = W(x) + Math.cos(a) * r * 0.3; p.z = Zof(y) + Math.sin(a) * r * 0.3; p.vx = Math.cos(a) * r * 1.2; p.vz = Math.sin(a) * r * 1.2; p.m.visible = true;
-      if (k >= 12) break;
+      if (k >= n) break;
     }
   }
 
@@ -330,7 +411,43 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       gm.compose(gp, bq, ONE); P_.coin.setMatrixAt(nc, gm); nc++;
     }
   }
+  /* BETWEEN TICKS (the owner, 2026-12-13: "smooth out all animations"). The sim moves people ten times a second. A
+     figure is drawn part way from where it stood last tick to where it stands now (`ui.alpha`, how far the page is
+     into the next tick), so it crosses the floor at an even pace on any screen. A jump (a new night, a seat swap) is
+     not glided. `where` gives the page the same spot, so a bubble rides its guest. */
+  /* DRESSED FOR THE WEATHER (config `weather`): on a wet night most guests come in a jacket, a hoodie or a sweater, in
+     long sleeves and trousers, and when it snows some keep a beanie on. The bride, the teams and a date keep their own
+     clothes. Which guests is by their look, so one guest is dressed the same all night. */
+  const COATS = [4, 4, 2, 7, 13];
+  const dressFor = (p) => {
+    const Wc = cfg.weather; if (!Wc || weather === 'clear' || p.bride || p.kind === 'fans' || p.kind === 'bach') return null;
+    const r = ((p.look >>> 3) % 97) / 97, o = {};
+    if (r < Wc.coats[weather]) { if (p.kind !== 'date') o.outfit = COATS[(p.look >>> 5) % COATS.length]; o.bottom = (p.look >>> 9) & 1; o.sleeves = true; }
+    if (weather === 'snow' && ((p.look >>> 7) % 89) / 89 < Wc.hats) o.hair = 11;
+    return o;
+  };
+  const gest = new Map(), tableToast = new Map();   // each guest's small gestures: when they sat, were served, got up to go
+  const glides = new Map(), gOut = [0, 0];
+  let gTick = -1, gAlpha = 1;
+  function glide(key, x, y) {
+    let g = glides.get(key);
+    if (!g) { g = { px: x, py: y, cx: x, cy: y, tick: gTick }; glides.set(key, g); }
+    if (g.tick !== gTick) {
+      const far = Math.abs(x - g.cx) + Math.abs(y - g.cy) > 1.2 || gTick - g.tick > 3 || gTick < g.tick;
+      g.px = far ? x : g.cx; g.py = far ? y : g.cy; g.cx = x; g.cy = y; g.tick = gTick;
+    } else if (x !== g.cx || y !== g.cy) { g.px += x - g.cx; g.py += y - g.cy; g.cx = x; g.cy = y; }   // a seat's own offset moved it, not a tick
+    g.seen = frameNo;
+    gOut[0] = g.px + (g.cx - g.px) * gAlpha; gOut[1] = g.py + (g.cy - g.py) * gAlpha;
+    return gOut;
+  }
+  function where(key, x, y, out) {
+    const g = glides.get(key);
+    if (g && g.seen >= frameNo - 1 && Math.abs(x - g.cx) + Math.abs(y - g.cy) < 0.3) { out.x = g.px + (g.cx - g.px) * gAlpha; out.y = g.py + (g.cy - g.py) * gAlpha; }
+    else { out.x = x; out.y = y; }
+    return out;
+  }
   function putFigure(key, x, y, yaw, mode, t, sway, look, opts) {
+    if (opts.glide) { const g = glide(key, x, y); x = g[0]; y = g[1]; }
     const r = people.put(key, x, y, yaw, mode, t, sway, look, { ...opts, tray: opts.carry ? opts.carry.length : 0 }, frameDt);
     if (key === 'me') meYaw = yaw;
     /* what is in hand: one glass, or a tray of them on the right hand */
@@ -357,82 +474,85 @@ export function createRenderer(canvas, { cfg, upgrades }) {
 
   /* ---------------------------------------------------------------- framing */
   const target = new THREE.Vector3();
-  let PITCH = 47 * Math.PI / 180;   // a phone looks down steeply; a wide screen comes lower, closer to the faces
-  let D = 30, halfView = 4.15, follow = false, focusX = 3.75, pan = 0, roomMinX = -0.2, roomMaxX = 8.2;
-  /* THE WIDE VIEW (the owner, 2026-12-07: "the bar scene should take up the width of the screen", and a phone
-     turned sideways "should also have a horizontal layout"). The room is 14 metres deep and about 8 wide, so on any
-     landscape screen the camera stands on the customers' side (the east) and looks at the bar: the room's length
-     runs across the screen and the bar, its mirror and its bottles are the back of the picture. The east wall faces
-     away from that camera, so it is not drawn. `side` is true in this view. */
-  let side = false, focusY = 7, roomDepth = 8.6, sideHalf = 4.3;
-  const SIDE_FIT = 13;
-  /* the HUD's edges, in pixels: the wide view fits the room into what they leave and centres it there */
+  /* THE CORNER VIEW (the owner, 2026-12-09: "Can I see how this game would look if it were at a 45 degree angle? Like an
+     isometric drawing", then picked it). One camera for every screen: it stands off the room's south-east corner and looks
+     down at the bar, through a long lens so the room reads as a drawing and nothing far away shrinks. The front wall and
+     the east wall face away from it, so they are not drawn and the room is open like a model. A room that fits is shown
+     whole. One that does not (an upright phone, the shop next door) is shown at a size where people still read, and the
+     camera follows you; a drag looks around. */
+  const ISO_PITCH = 45 * Math.PI / 180, ISO_FOV = 12, MIN_PX = 44;   // MIN_PX: a metre of floor is never drawn smaller than this
+  let yaw = Math.PI / 4, yawTo = Math.PI / 4;
+  let D = 90, follow = false, roomMinX = -0.3, roomMaxX = 8.3;
+  let side = false;   // a landscape screen: the page lays the HUD out for it; the camera is the same one
+  /* the screen's own axes in the world: R runs to the right, U up the screen, C toward the camera */
+  const axR = new THREE.Vector3(), axU = new THREE.Vector3(), axC = new THREE.Vector3();
+  const setAxes = () => {
+    const cp = Math.cos(ISO_PITCH), sp = Math.sin(ISO_PITCH), cy = Math.cos(yaw), sy = Math.sin(yaw);
+    axC.set(cp * sy, sp, cp * cy); axR.set(cy, 0, -sy); axU.set(-sp * sy, cp, -sp * cy);
+  };
+  setAxes();
+  /* what the room covers on the screen, in metres along R and U, and how much of that the screen shows */
+  const SEE_STREET = 3.5;   // how far past the room a drag can look, in metres on the screen: a little of the street, never a tour
+  const box = { r0: 0, r1: 1, u0: 0, u1: 1 }, half = { r: 8, u: 6 }, at = { r: 0, u: 0 }, panBy = { r: 0, u: 0 };
+  const sv = new THREE.Vector3();
+  const measure = () => {
+    box.r0 = box.u0 = 1e9; box.r1 = box.u1 = -1e9;
+    for (const x of [roomMinX, roomMaxX]) for (const y of [-0.5, 14.3]) for (const h of [0, 2.9 * K]) {
+      sv.set(WX(x), h, WZ(y)); const r = sv.dot(axR), u = sv.dot(axU);
+      box.r0 = Math.min(box.r0, r); box.r1 = Math.max(box.r1, r); box.u0 = Math.min(box.u0, u); box.u1 = Math.max(box.u1, u);
+    }
+  };
+  /* the HUD's edges, in pixels: the room is fitted into what they leave and centred there */
   const inset = { l: 0, r: 0, t: 0, b: 0 };
-  let offOn = false, front = false;   // Decorate asks for the front view: it hangs things on the east wall, which the wide view does not draw
+  let offOn = false, front = false;   // Decorate asks to see the east wall: the camera steps round to the south-west corner
   const offset = (on) => {
     if (on) { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; camera.setViewOffset(w, h, (inset.r - inset.l) / 2, (inset.b - inset.t) / 2, w, h); offOn = true; }
     else if (offOn) { camera.clearViewOffset(); offOn = false; }
   };
-  let sizedW = 0, sizedH = 0;
+  let sizedW = 0, sizedH = 0, pxPerM = 40;
   function resize() {
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
     sizedW = canvas.clientWidth; sizedH = canvas.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    const tv = Math.tan(camera.fov * Math.PI / 360), th = tv * camera.aspect;
+    const tv = Math.tan(ISO_FOV * Math.PI / 360), th = tv * camera.aspect;
     if (!map) return;
     roomMinX = -0.3; roomMaxX = (map.patio ? map.patioBox.x1 + 0.6 : map.w + 0.3);
-    side = camera.aspect >= 1.15 && !front;
-    if (side) {
-      roomDepth = roomMaxX - roomMinX;
-      PITCH = 42 * Math.PI / 180;
-      halfView = 7.35;
-      const fw = Math.max(0.4, 1 - (inset.l + inset.r) / w), fh = Math.max(0.4, 1 - (inset.t + inset.b) / h);
-      /* a room up to SIDE_FIT metres deep is shown whole. A deeper one (the shop next door, the patio) would shrink
-         to a strip, so the camera shows that much of it and follows you front to back. */
-      sideHalf = Math.min(roomDepth, SIDE_FIT) / 2;
-      const dW = halfView / (th * fw), dH = (sideHalf * 2 * Math.sin(PITCH) + 2.6 * K * Math.cos(PITCH)) / 2 / (tv * fh);
-      D = Math.max(dW, dH); follow = roomDepth > SIDE_FIT + 0.05; focusY = 7;
-      focusX = follow ? Math.max(roomMinX + sideHalf, Math.min(roomMaxX - sideHalf, focusX)) : (roomMinX + roomMaxX) / 2;
-      pov.resize(camera.aspect); camera.updateProjectionMatrix();
-      return;
-    }
-    const roomHalf = (roomMaxX - roomMinX) / 2;
-    /* a phone held upright shows 8 metres across and follows; a wide screen shows the room up to 14 metres */
-    const maxHalf = camera.aspect < 0.8 ? 4.15 : 7.2;
-    PITCH = (camera.aspect < 0.8 ? 47 : 40) * Math.PI / 180;
-    halfView = Math.min(roomHalf, maxHalf);
-    const dW = halfView / th, dH = (14 * Math.sin(PITCH) + 3.4 * K * Math.cos(PITCH)) / 2 / tv * (camera.aspect < 0.8 ? 1.18 : 1.04);
-    D = Math.max(dW, dH);
-    follow = roomHalf > halfView + 0.05;
-    if (!follow) focusX = (roomMinX + roomMaxX) / 2;
+    side = camera.aspect >= 1.15;
+    measure();
+    const fw = Math.max(0.4, 1 - (inset.l + inset.r) / w), fh = Math.max(0.4, 1 - (inset.t + inset.b) / h);
+    const fit = Math.max((box.r1 - box.r0) / 2 / (th * fw), (box.u1 - box.u0) / 2 / (tv * fh)) * 1.03;
+    D = Math.min(fit, h / (2 * tv * MIN_PX));
+    pxPerM = h / (2 * tv * D);
+    half.r = D * th * fw; half.u = D * tv * fh;
+    snap = true;
     pov.resize(camera.aspect);
     camera.updateProjectionMatrix();
   }
-/* A DRAG LOOKS ALONG A ROOM LONGER THAN THE SCREEN, to either end wall and no further. The look is yours while you stand
+  /* A DRAG LOOKS AROUND A ROOM BIGGER THAN THE SCREEN, to its edges and no further. The look is yours while you stand
      still. Once you walk, the camera comes back to you. */
-  let lastPx = 0;
-  const panHalf = () => (side ? sideHalf : halfView * 0.92);
-  function settlePan(dt, px) {
-    if (Math.abs(px - lastPx) > 1e-4) pan *= Math.max(0, 1 - dt * 1.6);
-    lastPx = px;
-  }
-  function frameCam(dt, px) {
-    if (side) {
-      settlePan(dt, px);
-      if (follow) focusX += (Math.max(roomMinX + sideHalf, Math.min(roomMaxX - sideHalf, px + pan)) - focusX) * Math.min(1, dt * 3);
-      target.set(WX(focusX), 0.9 * K, WZ(focusY));
-      camera.position.set(target.x + Math.cos(PITCH) * D, target.y + Math.sin(PITCH) * D, target.z);
-      camera.lookAt(target);
-      return;
-    }
-    settlePan(dt, px);
-    if (follow) {
-      const want = px + pan, lo = roomMinX + halfView * 0.92, hi = roomMaxX - halfView * 0.92;
-      focusX += (Math.max(lo, Math.min(hi, want)) - focusX) * Math.min(1, dt * 5);
-    } else focusX = (roomMinX + roomMaxX) / 2 - (camera.aspect < 0.8 ? 0.25 : 0);
-    target.set(WX(focusX), 0.6 * K, WZ(camera.aspect < 0.8 ? 7.0 : 7.35));   // a wide screen aims a little further back, so the sign clears the HUD
-    camera.position.set(target.x, target.y + Math.sin(PITCH) * D, target.z + Math.cos(PITCH) * D);
+  let lastPx = 0, lastPy = 0;
+  /* where the camera aims along one screen axis. With no drag it is you, held inside the room; or the room's middle when
+     the room fits the screen. A drag adds to that, out to a little of the street and no further. [aim, lo, hi] */
+  const span = [0, 0, 0];
+  const aimAx = (p, lo, hi, h) => {
+    const base = hi - lo <= h * 2 ? (lo + hi) / 2 : Math.max(lo + h, Math.min(hi - h, p));
+    span[0] = base; span[1] = Math.min(base, lo - SEE_STREET + h); span[2] = Math.max(base, hi + SEE_STREET - h);
+    return span;
+  };
+  const within = (v) => Math.max(span[1], Math.min(span[2], v));
+  let snap = true;
+  function frameCam(dt, px, py) {
+    if (Math.abs(yawTo - yaw) > 1e-3) { yaw += (yawTo - yaw) * Math.min(1, dt * 6); setAxes(); measure(); } else if (yaw !== yawTo) { yaw = yawTo; setAxes(); measure(); }
+    if (Math.abs(px - lastPx) + Math.abs(py - lastPy) > 1e-4) { const k = Math.max(0, 1 - dt * 1.6); panBy.r *= k; panBy.u *= k; }
+    lastPx = px; lastPy = py;
+    sv.set(WX(px), 0.9 * K, WZ(py));
+    aimAx(sv.dot(axR), box.r0, box.r1, half.r); const wr = within(span[0] + panBy.r); follow = span[2] - span[1] > 0.05;
+    aimAx(sv.dot(axU), box.u0, box.u1, half.u); const wu = within(span[0] + panBy.u); follow = follow || span[2] - span[1] > 0.05;
+    const k = snap ? 1 : Math.min(1, dt * 5); snap = false;
+    at.r += (wr - at.r) * k; at.u += (wu - at.u) * k;
+    target.set(0, 0, 0).addScaledVector(axR, at.r).addScaledVector(axU, at.u);
+    camera.position.copy(target).addScaledVector(axC, D);
     camera.lookAt(target);
   }
 
@@ -522,13 +642,24 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     inst.instanceMatrix.needsUpdate = true; glassShelf.add(inst);
   }
 
+  let street = null, streetKey = '';
   function draw(S, ctx, time, ui) {
     frameDt = Math.min(0.1, time - lastT || 0.016); lastT = time; clock = time; frameNo++;
+    gTick = S.tick + S.no * 1e6; gAlpha = ui && ui.alpha != null ? Math.max(0, Math.min(1, ui.alpha)) : 1;
+    if (!(frameNo % 300)) for (const [k, g] of glides) if (g.seen < frameNo - 120) glides.delete(k);
+    if (!(frameNo % 300)) for (const [k, g] of gest) if (g.seen < frameNo - 120) gest.delete(k);
     /* a phone that is turned can fire its resize before the page has its new shape, or not at all, and the picture
        was then drawn for the old shape and stretched to the new one. So the canvas is measured every frame. */
     if (canvas.clientWidth !== sizedW || canvas.clientHeight !== sizedH) resize();
     sync(S.layout, time, ui && ui.settle);
     stockBottles(S); boughtGlasses(S);
+    /* THE STREET OUTSIDE: built for this room's width and this season, and built again when either changes */
+    weather = weatherOf(cfg, S.no, S.seed);
+    { const sky = SKY[weather] || SKY.clear, k = Math.min(1, frameDt * 1.5); skyTo.setHex(sky[0]); hemi.color.lerp(skyTo, k); hemi.intensity += (sky[1] - hemi.intensity) * k;
+      keyTo.setHex(sky[2]); key.color.lerp(keyTo, k); const was = keyShare; keyShare += (sky[3] - keyShare) * k; key.intensity *= keyShare / was; bgTo.setHex(sky[4]); if (scene.background && scene.background.isColor) scene.background.lerp(bgTo, k); }
+    { const sn = seasonOf(cfg, S.no), sk = sn + '|' + roomMaxX + '|' + weather;
+      if (sk !== streetKey && map) { streetKey = sk; if (street) { world.remove(street.group); street.dispose(); } street = buildStreet(map, sn, roomMaxX, weather); world.add(street.group); lit = true; }
+      if (street) street.update(time); }
     const P = S.player;
     ng = 0; nt = 0; nb = 0; nc = 0; people.begin();
     /* THE OPENING (main.js): a scene of the bar's past and present with its own cast, in place of the night */
@@ -563,14 +694,14 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     if (P.walking && P.path.length) { const [tx, ty] = P.path[0]; pyaw = Math.abs(tx - P.x) + Math.abs(ty - P.y) > 0.02 ? Math.atan2(tx - P.x, P.y - ty) : meYaw; }
     if (S.phase === 'after' && !P.walking) pyaw = 0;
     const carry = P.pouring ? [ctx.map.stations[P.at].drink] : P.tray.map(c => c.d);
-    putFigure('me', P.x, P.y, pyaw, pmode, time, 0, 4242, { ...wearOpts(cfg, S.layout && S.layout.me), carry, fill: P.pouring ? P.fill : 1, trayAlways: !P.pouring });
+    putFigure('me', P.x, P.y, pyaw, pmode, time, 0, 4242, { ...wearOpts(cfg, S.layout && S.layout.me), glide: true, carry, fill: P.pouring ? P.fill : 1, trayAlways: !P.pouring });
     /* the server, in a red polo */
     for (const V of (S.phase !== 'after' && S.phase !== 'closed' ? S.staff || [] : [])) {
       let vy = Math.PI / 2;
       if (V.path.length) { const [tx, ty] = V.path[0]; vy = Math.atan2(tx - V.x, V.y - ty); }
       /* the server in a red polo, the bartender in a blue one */
-      const bt = V.role === 'bartender', sec = V.role === 'security', bb = V.role === 'barback';
-      putFigure(V.role, V.x, V.y, sec && !V.path.length ? 0 : vy, V.walking ? 'walk' : V.pour ? 'pour' : V.tray.length ? 'carry' : 'stand', time, 0, V.look != null ? V.look : bt ? 9002 : sec ? 9003 : bb ? 9004 : 9001, { shirt: bt ? 0x24508f : sec ? 0x111111 : bb ? 0x3f6b3a : 0xb8262b, pants: 0x1c1c1c, apron: !sec, carry: V.tray.map(c => c.d), trayAlways: !bt });
+      const bt = V.role === 'bartender' || V.role === 'bartender2', sec = V.role === 'security', bb = V.role === 'barback';
+      putFigure(V.role, V.x, V.y, sec && !V.path.length ? 0 : vy, V.walking ? 'walk' : V.pour ? 'pour' : V.tray.length ? 'carry' : 'stand', time, 0, V.look != null ? V.look : bt ? 9002 : sec ? 9003 : bb ? 9004 : 9001, { glide: true, shirt: bt ? 0x24508f : sec ? 0x111111 : bb ? 0x3f6b3a : 0xb8262b, pants: 0x1c1c1c, apron: !sec, carry: V.tray.map(c => c.d), trayAlways: !bt });
     }
     /* the patrons */
     const seatList = ctx.seats;
@@ -587,7 +718,40 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         else if (seat.mid) { x = seat.mid[0] + (x - seat.mid[0]) * K; y = seat.mid[1] + (y - seat.mid[1]) * K; }   // the table shrank toward its middle, and its chairs with it
       } else if (p.path.length) { const [tx, ty] = p.path[0]; yaw = Math.atan2(tx - p.x, p.y - ty); mode = 'walk'; }
       const drinking = seated && p.state === 'drink';
-      const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { lift, drunk: STAGE_DRUNK[stage], wave: p.state === 'want' && !p.taken && Math.sin(time * 0.9 + p.id) > -0.3, sip: drinking && seat.kind === 'stool', shirt: shirtOf(p), outfit: outfitOf(p), hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined });
+      /* THE SMALL GESTURES (people.js "guests settle in"): what this guest is doing now against a moment ago */
+      let g = gest.get(p.id);
+      if (!g) { g = { state: p.state, seated: !!seated, satAt: seated ? -9 : 0, toastAt: -9, outAt: -9, sat: !!seated }; gest.set(p.id, g); }
+      if (seated && !g.seated) g.satAt = time;
+      if (seated) g.sat = true;
+      if (p.state !== g.state) {
+        if (p.state === 'drink' && g.state === 'want') { g.toastAt = time; g.hold = true; }
+        if (p.state === 'out' && g.sat && p.lastDrink && stage !== 'done') g.outAt = time;
+        g.state = p.state;
+      }
+      /* a drink that lands behind the pour view: the thanks waits until the room is back */
+      if (g.hold) { if (povBlend > 0.2 && time - g.toastAt < 3) g.toastAt = time; else { g.hold = false; if (seat && seat.table) tableToast.set(seat.table, g.toastAt); } }
+      g.seated = !!seated; g.seen = frameNo;
+      const gz = (tx, ty) => { let a = Math.atan2(tx - x, y - ty) - yaw; while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return Math.max(-1.1, Math.min(1.1, a)); };
+      const G = { peer: p.state === 'in' };
+      if (seated && mode === 'sit') {
+        G.settle = time - g.satAt < 0.7 ? (time - g.satAt) / 0.7 : 0;
+        G.gaze = gz(P.x, P.y);
+        if (p.state === 'want') { const r = p.patMax ? p.pat / p.patMax : 1; G.tap = r < 0.75; G.lean = Math.max(0, Math.min(1, (0.5 - r) / 0.3)); }
+        /* a glass raised as the drink lands, and the whole table joins a round */
+        const tAt = Math.max(g.toastAt, drinking && seat.table && tableToast.has(seat.table) ? tableToast.get(seat.table) + 0.12 : -9);
+        if (!g.hold && time >= tAt && time - tAt < 1.1) G.toast = (time - tAt) / 1.1;
+        /* whoever sits beside them: the next stool, or anyone at their table. They turn to each other and laugh together. */
+        if (p.state === 'drink' || p.state === 'rest') {
+          let nb = null, key = 0;
+          for (const q of S.patrons) {
+            if (q === p || q.seat < 0 || q.state === 'in' || q.state === 'out') continue;
+            const qs = seatList[q.seat]; if (!qs) continue;
+            if (seat.table ? qs.table === seat.table : (!qs.table && qs.kind === seat.kind && Math.abs(qs.y - seat.y) + Math.abs(qs.x - seat.x) < 1.25)) { if (!nb || Math.abs(q.id - p.id) < Math.abs(nb.id - p.id)) { nb = q; key = seat.table ? seat.table * 7.1 : Math.min(p.seat, q.seat) * 3.3; } }
+          }
+          if (nb) { G.chat = gz(nb.x, nb.y) / 1.1; const c = (time * 0.09 + key * 0.137) % 1; if (c < 0.1) G.laugh = Math.sin(c / 0.1 * Math.PI); }
+        }
+      } else if (!seated && time - g.outAt < 1.6) { G.bye = (time - g.outAt) / 1.6; G.gaze = gz(P.x, P.y); }
+      const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { glide: true, lift, drunk: STAGE_DRUNK[stage], wave: p.state === 'want' && !p.taken && Math.sin(time * 0.9 + p.id) > -0.3, sip: drinking && seat.kind === 'stool', shirt: shirtOf(p), outfit: outfitOf(p), hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined, ...G, ...dressFor(p) });
       /* the drink: on the bar in front of them, or in hand on its way up for a sip */
       if (drinking) { const fill = Math.max(0.2, Math.min(1, p.t / 12)); if (fr.sipping) putGlass(fr.hand.x, fr.hand.y + 0.02, fr.hand.z, p.lastDrink || 'lager', fill); else { const [dx, dy, dh] = pull(seat, drinkSpot(seat)); putGlass(W(dx), dh, Zof(dy), p.lastDrink || 'lager', fill); } }
     }
@@ -596,7 +760,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     for (const e of S.line || []) {
       let yaw = Math.PI * 0.3 + Math.sin(time * 0.4 + e.id * 1.7) * 0.5, mode = 'stand';   // glancing about, faces to the room's open side
       if (e.path.length) { const [tx, ty] = e.path[0]; yaw = Math.atan2(tx - e.x, e.y - ty); mode = 'walk'; }
-      putFigure('q' + e.id, e.x, e.y, yaw, mode, time + e.id, 0, e.look, { shirt: shirtOf(e), outfit: outfitOf(e) });
+      putFigure('q' + e.id, e.x, e.y, yaw, mode, time + e.id, 0, e.look, { glide: true, shirt: shirtOf(e), outfit: outfitOf(e) });
     }
     /* CASH ON THE TABLE: what a guest left when they went, on the bar by their stool or in the middle of their table */
     if (S.cashN) for (let i = 0; i < S.cash.length; i++) {
@@ -608,17 +772,19 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     /* the morning's visitor, walking in to see you */
     const vz = ui && ui.visitor;
     if (vz) putFigure('visitor', vz.x, vz.y, vz.yaw, vz.mode, time, 0, vz.look, { shirt: vz.shirt, pants: vz.pants, talk: vz.mode === 'stand' });
+    /* people passing on the sidewalk: the same rig, walking the way they are headed */
+    if (street && povBlend < 0.5) for (const w of street.walkers) putFigure('sw' + w.look, w.at, w.y, w.v > 0 ? Math.PI / 2 : -Math.PI / 2, 'walk', time + w.look, 0, w.look * 9173, {});
     people.end();
     for (const m of Object.values(P_)) { m.count = m === P_.glass ? ng : m === P_.bill ? nb : m === P_.coin ? nc : nt; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 
     /* the room's moving light */
     const open = mv ? !!mv.lit : S.phase === 'service' || S.phase === 'last';
-    const o = open ? 0.95 + Math.sin(time * 40) * 0.03 : 0.12;
-    room.openSign.material.opacity += (o - room.openSign.material.opacity) * Math.min(1, frameDt * 6); room.openGlow.material.opacity = (room.openSign.material.opacity - 0.12) * 0.6;
+    const o = open ? 0.95 + Math.sin(time * 40) * 0.03 : 0;
+    { const tubes = room.openSign.children, m0 = tubes[0].material; m0.opacity += (o - m0.opacity) * Math.min(1, frameDt * 6); for (const t of tubes) t.material.opacity = m0.opacity; room.openGlow.material.opacity = m0.opacity * 0.1; }
     room.neon.material.opacity = 0.92 + (Math.sin(time * 31) > 0.97 ? -0.4 : 0);
     if (room.rainbow) room.neonLight.color.setHSL((time * 0.1) % 1, 0.9, 0.6);
     for (const w of room.wins) { const ph = (time * 0.13 + w.y * 0.17) % 1; w.sweep.material.opacity = ph < 0.12 ? Math.sin(ph / 0.12 * Math.PI) * 0.7 : 0; w.sweep.position.z = Zof(w.y) + (ph / 0.12 - 0.5) * 2; }
-    room.pendants.forEach((L, i) => { L.intensity = 7 + Math.sin(time * 1.3 + i) * 0.25; });
+    room.pendants.forEach((L, i) => { L.intensity = room.lampGain + Math.sin(time * 1.3 + i) * 0.25; });
     if (decor) decor.children.forEach(c => { if (c.userData.flicker) c.material.opacity = 0.55 + Math.sin(time * 17) * 0.1 + Math.sin(time * 7) * 0.08; if (c.userData.spin) c.material.color.setHSL((time * 0.3) % 1, 0.6, 0.8); });
     /* upgrades: shown when built; a new one rises with a little overshoot and a ring of dust */
     for (const id in ups) {
@@ -636,9 +802,19 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       rising.g.scale.set(1, Math.max(0.01, e), 1);
       if (t >= 1.05) { dispose(rising.g); dispose(decor); decor = buildDecor(map, S.layout, cfg, -1); world.add(decor); rising = null; shine(decor, env, ROOM_SHINE); }
     }
-    for (const id in pads) { const pd = map.pads[id]; pads[id].position.set(W(pd.x), 0.02, Zof(pd.y)); pads[id].visible = S.phase === 'after' && !S.built[id] && !(ui && ui.decorating) && !(ui && ui.locked && ui.locked.includes(id)); if (pads[id].visible) pads[id].material.opacity = 0.75 + Math.sin(time * 3) * 0.2; }
+    for (const id in pads) { const pd = map.pads[id]; pads[id].position.set(W(pd.x), 0.02, Zof(pd.y)); /* no pad lies on the floor to be found: the one picked in the shop shows where it will be built */
+      pads[id].visible = S.phase === 'after' && !S.built[id] && !!ui && ui.spot === id; if (pads[id].visible) pads[id].material.opacity = 0.75 + Math.sin(time * 3) * 0.2; }
     showGrid(!!(ui && ui.decorating && ui.grid));
     setGhost(ui && ui.ghost ? ui.ghost.it : null, ui && ui.ghost ? ui.ghost.ok : false);
+    if (moment && !moment.done) playMoment();
+    for (const p of sparks) {
+      if (p.t0 < 0) continue;
+      const t = (time - p.t0) / 0.9;
+      if (t >= 1) { p.t0 = -1; p.m.visible = false; continue; }
+      if (t < 0) continue;
+      p.m.visible = true; p.m.position.set(p.x + p.vx * t, p.y + p.vy * t - 1.6 * t * t, p.z + p.vz * t);
+      const k = Math.sin(Math.min(1, t * 4) * Math.PI / 2) * (1 - t * t) * 0.62; p.m.scale.set(k, k, 1); p.m.material.opacity = 1 - t * t; p.m.material.rotation = t * 3 + p.vx;
+    }
     for (const p of puffs) {
       if (p.t0 < 0) continue;
       const t = (time - p.t0) / 0.9;
@@ -661,11 +837,13 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     if (P.lastPour && P.lastPour.tick !== lastPourTick) { lastPourTick = P.lastPour.tick; if (povBlend > 0.3) { povHold = time + 0.75; povEndFill = P.lastPour.f; } }
     const wantPov = atPour || time < povHold;
     povBlend = Math.max(0, Math.min(1, povBlend + (wantPov ? 1 : -1) * frameDt / 0.35));
-    frameCam(frameDt, P.x);
-    offset(side && !(mv && mv.cam) && povBlend < 0.5);
+    { const g = glide('me', P.x, P.y); frameCam(frameDt, g[0], g[1]); }
+    offset(!(mv && mv.cam) && povBlend < 0.5);
     /* a shot can ask for a wider lens (the home screen's portrait of you); back to the room's lens after */
-    const wantFov = mv && mv.cam && mv.cam.fov ? mv.cam.fov : 38;
-    if (camera.fov !== wantFov) { camera.fov = wantFov; camera.updateProjectionMatrix(); if (wantFov === 38) resize(); }
+    /* the room is drawn through the long lens; the opening's shots and the swoop into a pour use a normal one */
+    const swoop = povBlend > 0 && povBlend < 0.5 ? Math.min(1, povBlend * 2) : 0;
+    const wantFov = mv && mv.cam ? mv.cam.fov || 38 : ISO_FOV + (38 - ISO_FOV) * swoop * swoop;
+    if (camera.fov !== wantFov) { camera.fov = wantFov; camera.updateProjectionMatrix(); }
     if (mv && mv.cam) {
       /* the opening's camera: placed by the scene in the room's metres [x, y, height], easing from shot to shot */
       const [a, l] = [mv.cam.at, mv.cam.look], k = mv.cut ? 1 : Math.min(1, frameDt * 1.6);
@@ -696,24 +874,33 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     }
   }
   return {
-    draw, resize, project, unproject, dust,
+    draw, resize, project, unproject, where, dust, leveled,
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
     pov: () => povBlend,
+    season: () => (street ? street.season : null),
+    weather: () => weather,
     /* the share of the screen the pour panel leaves free, [x0, y0, x1, y1] from 0 to 1 */
     povFrame: (f) => pov.frame(f),
     /* A PHONE THAT CANNOT KEEP UP: no reflections, no clear coat, and fewer pixels. For good, this visit. */
     lite() { goLite(scene, pov.scene); renderer.setPixelRatio(Math.min(1.25, sharp)); resize(); },
-    /* upright the room runs across the screen; in the wide view it runs up the screen, and a drag down looks toward the bar */
+    /* a drag moves the look by what the finger moved, across and up the screen, from where the camera is */
     pan(dxPixels, dyPixels) {
-      const d = side ? (dyPixels || 0) * (sideHalf * 2) / ((canvas.clientHeight || 1) * Math.sin(PITCH)) : dxPixels * (halfView * 2) / (canvas.clientWidth || 1);
-      const lo = roomMinX + panHalf() - lastPx, hi = roomMaxX - panHalf() - lastPx;
-      if (hi < lo) return;
-      pan = Math.max(lo, Math.min(hi, Math.max(lo, Math.min(hi, pan)) - d));   // from where the camera is, so a drag moves it at once
+      sv.set(WX(lastPx), 0.9 * K, WZ(lastPy));
+      const pr = sv.dot(axR), pu = sv.dot(axU);
+      aimAx(pr, box.r0, box.r1, half.r); panBy.r = within(within(span[0] + panBy.r) - dxPixels / pxPerM) - span[0];
+      aimAx(pu, box.u0, box.u1, half.u); panBy.u = within(within(span[0] + panBy.u) + (dyPixels || 0) / pxPerM) - span[0];
     },
-    recenter() { pan *= 0.9; },
+    recenter() { panBy.r *= 0.9; panBy.u *= 0.9; },
+    /* look at a spot in the room (trouble starting, a guest waiting off the edge): it holds until you walk */
+    look(x, y) {
+      sv.set(WX(lastPx), 0.9 * K, WZ(lastPy)); const pr = sv.dot(axR), pu = sv.dot(axU);
+      sv.set(WX(x), 0.9 * K, WZ(y)); const tr = sv.dot(axR), tu = sv.dot(axU);
+      aimAx(pr, box.r0, box.r1, half.r); panBy.r = within(tr) - span[0];
+      aimAx(pu, box.u0, box.u1, half.u); panBy.u = within(tu) - span[0];
+    },
     following: () => follow,
     side: () => side,
-    front(on) { if (front !== !!on) { front = !!on; resize(); } },
+    front(on) { if (front !== !!on) { front = !!on; yawTo = front ? -Math.PI / 4 : Math.PI / 4; } },
     inset(l, r, t, b) { if (l === inset.l && r === inset.r && t === inset.t && b === inset.b) return; inset.l = l; inset.r = r; inset.t = t; inset.b = b; resize(); },
     map: () => map,
   };

@@ -573,6 +573,35 @@ export function createPeople(THREE, scene, opt) {
       const k = Math.sin(t * 5 + look);
       Rt.up.rotation.x = -2.5; Rt.up.rotation.z = 0.35 + k * 0.18; Rt.el.rotation.x = -0.35; Rt.el.rotation.z = k * 0.25; head.rotation.y = 0;
     }
+    /* GUESTS SETTLE IN (the owner, 2026-12-13: a cozy game; "guests settle in" from the cozy plan). Small gestures, each
+       0 to 1 as it plays: a look round on the way in, a scoot onto the seat, fingers tapping and a lean while they
+       wait, a glass raised when the drink lands, a laugh with a neighbour, a wave on the way out. Drawing only. */
+    if (opts.peer && !seated) head.rotation.y = Math.sin(t * 2.3 + look) * 0.75;
+    if (opts.settle > 0 && seated) {
+      /* down onto the seat with a bounce, and a shuffle to get comfortable */
+      const e = opts.settle, b = Math.sin(e * Math.PI * 2.5) * (1 - e);
+      hips.position.y += (1 - e) * 0.1 + b * 0.05; hips.position.x += b * 0.045; spine.rotation.z += b * 0.1; spine.rotation.x += (1 - e) * 0.12;
+    }
+    if (seated && mode === 'sit' && !opts.wave) {
+      if (opts.tap) { const k = Math.max(0, Math.sin(t * 9 + look)); Rt.el.rotation.x += k * 0.16; head.rotation.y = head.rotation.y * 0.4 + (opts.gaze || 0) * 0.6; }
+      if (opts.lean > 0) { spine.rotation.x += opts.lean * 0.2; neck.rotation.x -= opts.lean * 0.12; head.rotation.y = (opts.gaze || 0); L.up.rotation.x -= opts.lean * 0.15; }
+      if (opts.chat != null && !opts.tap && !(opts.lean > 0)) {
+        /* turned to whoever sits beside them, and now and then they both laugh */
+        head.rotation.y = opts.chat * 0.8 + Math.sin(t * 0.6 + look) * 0.12; spine.rotation.y += opts.chat * 0.18;
+        if (opts.laugh > 0) { const j = Math.sin(t * 17) * opts.laugh; neck.rotation.x -= opts.laugh * 0.28; chest.scale.y += j * 0.035; hips.position.y += Math.abs(j) * 0.012; for (const S of [L, Rt]) S.sh.rotation.z += S.s * Math.abs(j) * 0.06; }
+      }
+      if (opts.toast > 0) {
+        /* the glass comes up to you: thanks */
+        const e = Math.sin(Math.min(1, opts.toast) * Math.PI);
+        Rt.up.rotation.x = -0.55 - e * 1.25; Rt.up.rotation.z = -0.15 + e * 0.3; Rt.el.rotation.x = -1.05 + e * 0.55; head.rotation.y = (opts.gaze || 0) * e + head.rotation.y * (1 - e); sipping = e > 0.25;
+      }
+    }
+    if (opts.bye > 0 && !seated) {
+      /* a wave on the way out, with a look back at you */
+      const e = Math.sin(Math.min(1, opts.bye) * Math.PI), k = Math.sin(t * 7 + look);
+      L.up.rotation.x = L.up.rotation.x * (1 - e) - 2.4 * e; L.up.rotation.z = -(0.3 + k * 0.2) * e; L.el.rotation.x = L.el.rotation.x * (1 - e) - 0.4 * e; L.el.rotation.z = -k * 0.25 * e;
+      head.rotation.y = head.rotation.y * (1 - e) + (opts.gaze || 0) * e;
+    }
     if (opts.talk) { head.rotation.y = 0; head.rotation.x = Math.sin(t * 6) * 0.04; L.el.rotation.x = -0.6 - Math.max(0, Math.sin(t * 2.3)) * 0.5; }
 
     /* DRUNK: the body sways and the head wobbles a beat behind */
@@ -584,6 +613,10 @@ export function createPeople(THREE, scene, opt) {
     else if (mode === 'head-down') { eyes = 2; mouth = 3; lift = -1; }
     else if (opts.wave) { mouth = 1; lift = 1; }
     else if (opts.talk) { mouth = Math.sin(t * 7) > 0 ? 2 : 0; }
+    else if (opts.toast > 0.15 && opts.toast < 0.85) { eyes = 3; mouth = 1; lift = 1; }
+    else if (opts.laugh > 0.2) { eyes = 3; mouth = 2; lift = 1; }
+    else if (opts.bye > 0.2 && opts.bye < 0.9) { mouth = 1; lift = 1; }
+    else if (opts.lean > 0.5) { lift = -1; }
     else if (sipping) { mouth = 2; }
     if (drunk > 0.15 && mode !== 'head-down') {
       if (eyes === 0 && drunk >= 0.45) eyes = 1;   // heavy lids

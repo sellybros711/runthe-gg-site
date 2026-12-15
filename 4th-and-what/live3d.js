@@ -40,6 +40,12 @@ const wx = (x) => x - FIELD_W / 2, wz = (y) => -y;
 const ACROSS = 33, TILT = 52 * Math.PI / 180, BIG = 1.4;
 /* the film's camera: higher and wider, the coaches' tape */
 const FILM = { across: 40, tilt: 66 * Math.PI / 180 };
+/* THE GOAL LINE (the owner, 2026-12-10: "raise the goal line camera to show the end zone"). From
+   inside their 30 the camera tilts up toward GOAL.tilt, and its aim eases back until the top of the
+   picture lands no more than GOAL.past yards beyond the end line (110); both are in full by their
+   15, so a snap at the 10 shows the end zone, not the stands. Midfield is as it was, and the width
+   (ACROSS) does not change. */
+const GOAL = { from: 70, to: 85, tilt: 70 * Math.PI / 180, end: 110, past: 18 };
 const aimX = (bx) => (bx + FIELD_W / 2) / 2;
 
 /* the stadium, built once per name and shared by every canvas that asks for
@@ -528,9 +534,14 @@ function show(canvas, res, ui) {
     const k = pre || lastDraw == null ? 1 : 1 - Math.exp(-Math.min(0.4, (now - lastDraw) / 1000) * 2.2); lastDraw = now;
     const tx = pre ? aimX(res.BX) : aimX(res.BX) + (bx - res.BX) * 0.25, ty = pre ? res.Y0 + 12 : Math.max(res.Y0 + 12, by - 10);
     C.x += (tx - C.x) * k; C.y += (ty - C.y) * k;
-    const across = ui.film ? FILM.across : ACROSS, tilt = ui.film ? FILM.tilt : TILT;
+    const across = ui.film ? FILM.across : ACROSS, tilt0 = ui.film ? FILM.tilt : TILT;
     const D = Math.min(140, Math.max(45, across / (2 * Math.tan(v.cam.fov * Math.PI / 360) * v.cam.aspect)));
-    v.cam.position.set(wx(C.x), D * Math.sin(tilt), wz(C.y - D * Math.cos(tilt))); v.cam.lookAt(wx(C.x), 0, wz(C.y));
+    const g = Math.min(1, Math.max(0, (res.Y0 - GOAL.from) / (GOAL.to - GOAL.from)));
+    const tilt = tilt0 + Math.max(0, GOAL.tilt - tilt0) * g;
+    const up = tilt - v.cam.fov * Math.PI / 360;
+    let aimY = C.y;
+    if (g > 0 && up > 0.05) aimY = C.y + (Math.min(C.y, GOAL.end + GOAL.past - (D * Math.sin(tilt) / Math.tan(up) - D * Math.cos(tilt))) - C.y) * g;
+    v.cam.position.set(wx(C.x), D * Math.sin(tilt), wz(aimY - D * Math.cos(tilt))); v.cam.lookAt(wx(C.x), 0, wz(aimY));
     if (trails) trails.update(Math.max(0, tt));
     if (coach) coach.update(tt, W.men);
     if (ui.pressure) ui.pressure(pre || res.isRun ? 0 : F.a.pressure);
@@ -643,22 +654,28 @@ function push(canvas, o) {
   });
   /* the state the page sets: phase 'set' | 'snap' | 'drive' | 'end', the pile (yards they have gained),
      whether you jumped, the look (a leap lifts the QB over the pile), the result */
-  const S = { phase: 'set', p: 0, jumped: false, look: 'push', over: null, k: 0 };
+  const S = { phase: 'set', p: 0, jumped: false, look: 'push', over: null, k: 0, air: 0 };
+  /* the leap: from the snap the QB goes up and over the pile in an arc, LEAP seconds long, then rides it */
+  const LEAP = 0.9;
   let raf = 0, last = 0, alive = true;
   const at = (m, x, y, lift) => { m.G.position.set(wx(BX + x), lift || 0, wz(Y0 + y)); };
   function place(dt) {
     const set = S.phase === 'set' || (S.phase === 'snap' && !S.jumped), on = S.phase !== 'set';
     const ease = Math.min(1, dt * 9);
     S.k = on ? Math.min(1, S.k + dt * 4) : 0;
+    S.air = on && S.look === 'leap' ? S.air + dt : 0;
     const k = S.k, p = S.p;
     W.men.forEach((m, i) => {
       const O = i < 11, s = (O ? PUSH_O : PUSH_D)[i % 11], j = i % 11;
       if (O) {
         if (j === 7) {
           /* the QB: under center, then in the pile (or over it, on a leap) */
-          const y = s[1] + k * (2.0 + p), lift = S.look === 'leap' ? k * 1.4 : k * 0.7;
+          const leap = S.look === 'leap', u = Math.min(1, S.air / LEAP), flying = leap && on && u < 1;
+          const rest = S.over === 'stuffed' ? 0.5 : 1.0;
+          const y = s[1] + k * (2.0 + p) + (leap ? 0.6 * u : 0);
+          const lift = leap ? rest * u + 2.4 * Math.sin(Math.PI * u) : k * 0.7;
           at(m, s[0], y, lift);
-          const pz = S.over === 'stuffed' ? POSE.down(0, 1, 0, 0) : on ? POSE.carry(0, 1, 0.3, 0) : (S.look === 'leap' ? POSE.stance(0, 1, 0, 0) : POSE.qb(0, 1, 0, 0));
+          const pz = S.over === 'stuffed' && !flying ? POSE.down(0, 1, 0, 0) : flying ? POSE.dive(0, 1, 0, 0) : on ? POSE.carry(0, 1, 0.3, 0) : (leap ? POSE.stance(0, 1, 0, 0) : POSE.qb(0, 1, 0, 0));
           applyPose(m, pz, set ? 1 : ease);
           return;
         }
@@ -689,9 +706,49 @@ function push(canvas, o) {
   window.addEventListener('resize', onResize);
   place(1); r.render(W.S, cam); raf = requestAnimationFrame(tick);
   return {
-    set(x) { Object.assign(S, x); if (x && x.phase === 'set') { S.k = 0; S.p = 0; S.jumped = false; S.over = null; W.gain.material.color.set('#ffd628'); } },
+    set(x) { Object.assign(S, x); if (x && x.phase === 'set') { S.k = 0; S.air = 0; S.p = 0; S.jumped = false; S.over = null; W.gain.material.color.set('#ffd628'); } },
     stop() { alive = false; if (raf) cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); r.dispose(); }
   };
+}
+
+/* ---------- the lineup, on the drill's Call it (the owner, 2026-12-10: "yes", to Call it drawing the
+   defense in 3D like the Two-Minute Drill mockup) ----------
+   One still picture of the snap's first frame, which is the look (the engine lines the defense up to
+   show its shell; the call and the blitz only show after the snap). Its own world, so the stadium the
+   snap plays in is untouched. o.offense false hides the offense, as the flat field does until a card
+   is picked. The camera is high and steep over the line, aimed LINE.ahead yards past the ball, and far
+   enough back for at least LINE.across yards of width and LINE.deep yards from front to back, so both
+   lines and the deep men are in the picture on a phone and on a wide screen. */
+const LINE = { across: 34, deep: 26, tilt: 70 * Math.PI / 180, ahead: 4 };
+function lineup(canvas, res, o) {
+  o = o || {};
+  const W = build('call');
+  let v = views.get(canvas);
+  if (!v) {
+    const r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+    r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+    v = { r, cam: new THREE.PerspectiveCamera(50, 1, 0.5, 500) }; views.set(canvas, v);
+  }
+  const w = canvas.clientWidth || 360, h = canvas.clientHeight || 300;
+  v.r.setPixelRatio(LITE ? 1 : Math.min(2, window.devicePixelRatio || 1)); v.r.setSize(w, h, false);
+  v.cam.aspect = w / h; v.cam.updateProjectionMatrix();
+  const f0 = res.frames[0], used = {};
+  W.los.position.z = wz(res.Y0); W.gain.visible = res.marker < 100; W.gain.position.z = wz(res.marker); W.gain.material.color.set('#ffd628');
+  W.confetti.visible = false;
+  res.ids.forEach((e, j) => {
+    const m = W.men[j]; if (!m) return;
+    m.G.visible = e.side !== 'O' || o.offense !== false;
+    setNumber(m, numberOf(e, j, used), e.side === 'O' ? 'O' : 'D'); m.G.scale.setScalar((e.big ? 1.1 : 1) * BIG);
+    m.G.position.set(wx(f0.p[j][0]), 0, wz(f0.p[j][1])); m.G.rotation.y = e.side === 'O' ? 0 : Math.PI;
+    applyPose(m, POSE[e.role === 'ol' || e.role === 'dl' ? 'stance3' : e.id === 'QB' ? 'qb' : 'stance'](0, 1, 0, 0), 1);
+  });
+  for (let i = res.ids.length; i < W.men.length; i++) W.men[i].G.visible = false;
+  W.ball.visible = o.offense !== false; W.ball.position.set(wx(res.BX), 0.15, wz(res.Y0 - 0.25)); W.ball.rotation.set(0, 0, 0); W.ballShadow.visible = false;
+  const half = Math.tan(v.cam.fov * Math.PI / 360);
+  const D = Math.min(140, Math.max(20, LINE.across / (2 * half * v.cam.aspect), LINE.deep * Math.sin(LINE.tilt) / (2 * half)));
+  const cx = aimX(res.BX), cy = res.Y0 + LINE.ahead;
+  v.cam.position.set(wx(cx), D * Math.sin(LINE.tilt), wz(cy - D * Math.cos(LINE.tilt))); v.cam.lookAt(wx(cx), 0, wz(cy));
+  v.r.render(W.S, v.cam);
 }
 
 /* build the stadium ahead of time, while Call it is up */
@@ -718,4 +775,4 @@ function sheet(canvas, names) {
   return list;
 }
 
-window.FAW_LIVE3D = { ok, show, prepare, sheet, push };
+window.FAW_LIVE3D = { ok, show, prepare, sheet, push, lineup };

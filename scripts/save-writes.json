@@ -8,6 +8,8 @@
   "rtd_career_merge": { "kind": "save", "note": "Kept for cached pages. Since 172 it rewrites rtd_career.rows only when a season is new." },
   "rtd_career_sync": { "kind": "save", "note": "Run The Diamond's career (172). The page sends only seasons the server has not kept, once a visit; the row is written only when one is new." },
 
+  "cfb_bracket_submit": { "kind": "event", "note": "the Bracket Challenge's Enter and Save buttons (197): one write a press, refused after the lock" },
+  "cfb_bracket_settle": { "kind": "event", "note": "pays the Bracket Challenge once a season (197), off the title game's final row; returns before any write once the prize row is not 'none'" },
   "cfb_fantasy_grant_pass": { "kind": "event", "note": "once, when a College Fantasy pass is bought" },
   "fantasy_grant_pass": { "kind": "event", "note": "once, when a Fantasy pass is bought" },
   "premium_grant_bundle": { "kind": "event", "note": "once per purchase or webhook" },
@@ -25,6 +27,7 @@
 
   "bar_night_file": { "kind": "event", "note": "The bar game (193): one filed night. The night must be the bar's next one, so a resend writes nothing. Opening the game (bar_open) writes only on the first visit." },
   "bar_reset": { "kind": "event", "note": "The bar game (193): start over, when the player asks. Writes the new bar once and deletes the old nights." },
+  "bar_slot_mid_put": { "kind": "save", "note": "The bar game (201): the night in progress, kept beside the pub so another phone picks it up. Sent at rest (the night card, a hidden tab), never on a timer. The upsert writes only when the night is further on than what is kept." },
   "bar_slot_night_file": { "kind": "event", "note": "The bar game (194): one filed night in a slot, the same rule as bar_night_file. A resend writes nothing." },
   "bar_slot_reset": { "kind": "event", "note": "The bar game (194): start a pub over, when the player asks." },
   "bar_slot_claim": { "kind": "event", "note": "The bar game (194): a device's pub moved once into a slot never played; a second claim writes nothing." },

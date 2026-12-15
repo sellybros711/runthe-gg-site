@@ -52,6 +52,7 @@
  * The MATCH-UP zone plays man principles, switches every screen and sags into
  * the lane like a zone. */
 import { COURT, dist, toRim } from './court-geo.js';
+import { separate } from './motion.js';
 import { isAreaZone } from './scenario.js';
 
 /* Each zone's spots, by defender (X1 the PG's size up to X5 the C's). */
@@ -278,12 +279,26 @@ export function useScreen(st, T, screener, cutter, name) {
   return use;
 }
 
+/* Defenders placed on top of each other (or on an O) step apart until they
+   have room, the same push the sim gives every tick (motion.js separate),
+   run to rest. Nothing moves when nobody overlaps. */
+export function settle(offense, X, T) {
+  for (let n = 0; n < 12; n++) {
+    const before = X.map(x => x.pos.x + ',' + x.pos.y).join(';');
+    separate(offense, X, T);
+    if (X.map(x => x.pos.x + ',' + x.pos.y).join(';') === before) break;
+  }
+  for (const x of X) x.aim = { ...x.pos };
+}
+
 /* Where the defenders start, for the clipboard: the same rule the sim uses. */
 export function startSpots(sc, play) {
   const st = { O: {}, X: [], ball: { holder: sc.handler, pos: null, flight: null } };
   for (const id of Object.keys(play.spots)) st.O[id] = { id, arch: sc.roster[id].arch, pos: { ...play.spots[id] }, vel: { x: 0, y: 0 } };
   const out = {};
   for (const [xid, man] of Object.entries(sc.matchups)) st.X.push({ id: xid, man, holdT: 0, underT: 0 });
-  for (const x of st.X) out[x.id] = targetFor(x, st, sc.tuning);
+  for (const x of st.X) x.pos = targetFor(x, st, sc.tuning);
+  settle(Object.values(st.O), st.X, sc.tuning);
+  for (const x of st.X) out[x.id] = x.pos;
   return out;
 }

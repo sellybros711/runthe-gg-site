@@ -143,6 +143,24 @@ try {
     await page.context().close();
   }
 
+  head('the big screen: the home grows past 1440 x 900, and nothing smaller changes (the owner, 2026-12-10)');
+  {
+    const base = {};
+    for (const [w, h, k] of [[1440, 900, 1], [1280, 720, 1], [1920, 1080, 1.2], [2000, 1226, 2000 / 1440 < 1226 / 900 ? 2000 / 1440 : 1226 / 900], [2560, 1440, 1.6], [3840, 2160, 1.75]]) {
+      const page = await open('2026-12-05T16:00:00Z', w, h);
+      const r = await stage(page, { uid: 'h-mid', career: 3, lv: 23 });
+      const m = await page.evaluate(() => { const bx = (q) => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
+        return { k: +getComputedStyle(document.documentElement).getPropertyValue('--ftk'), rcol: bx('.ft-rcol'), tag: bx('.ft-tag'), fig: bx('.ft-fig'), pro: bx('.ft-door.pro'), putt: bx('.ft-door.putt'), proA: bx('.ft-door.pro .ft-dacts'), puttA: bx('.ft-door.putt .ft-dacts') }; });
+      if (w === 1440) Object.assign(base, m);
+      ok(`${w}x${h}: the scale is ${k.toFixed(2)}`, Math.abs(m.k - k) < 0.002, m.k);
+      if (k > 1) ok(`${w}x${h}: the Today bar, the doors and the tag are ${k.toFixed(2)} times their 1440 size`,
+        ['rcol', 'pro', 'tag'].every((q) => Math.abs(m[q].w / base[q].w - k) < 0.02), { rcol: m.rcol.w, pro: m.pro.w, tag: m.tag.w, base: [base.rcol.w, base.pro.w, base.tag.w] });
+      ok(`${w}x${h}: nothing overlaps, and everything is on screen`, !hit(m.rcol, m.putt) && !hit(m.tag, m.proA) && !hit(m.tag, m.puttA) && !hit(m.fig, m.proA) && !hit(m.fig, m.puttA) && !hit(m.rcol, m.fig)
+        && [m.rcol, m.pro, m.putt, m.tag].every((b) => b.l >= 0 && b.r <= w && b.b <= h) && r.sw === r.vw, m);
+      await page.context().close();
+    }
+  }
+
   head('the Today bar');
   for (const [w, h] of [[390, 844], [375, 667], [1440, 900]]) {
     const page = await open('2026-12-05T16:00:00Z', w, h);

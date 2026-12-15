@@ -1,4 +1,4 @@
-# Run The Pitch (the World Cup squad builder, with a club side in preview)
+# Run The Pitch (the soccer draft game: a club side and a World Cup side)
 
 The repo-wide rules are in the root CLAUDE.md. This file holds only what a change to `soccer/`
 must obey. The why, the history and the full design live in the knowledge base.
@@ -45,12 +45,16 @@ node scripts/check-home-games.mjs              the home page card
 
 **Two sides: a club side and a World Cup side** (the owner's call, 2026-11-26)
 
-- **Front screen A is built and is a preview** (the owner's pick: both sides on one screen, the
-  club side in maroon and wider, the World Cup side in teal, each with its own Play). It shows
-  only after `/soccer/?club=1` (`homeTwoSides()` adds `.two` to `#home-sides`); without the
-  switch the front screen is the one START WORLD CUP button. Going public is the owner's word:
-  that PR takes the switch off and renames the game (titles, descriptions, share text, the
-  manifest, how-to-play and About) as a soccer game with two sides.
+- **The front screen is "Pick your half"** (the owner's pick, 2026-12-10): the page is the pitch
+  from above, the wordmark sits in the centre circle, and the Daily, the online modes, the boards
+  and the guide run along the bottom as a scoreboard. Both halves are public (the owner's word,
+  2026-12-10): the claret Club Season half and the teal World Cup half, each with its own Play
+  (`#home-sides`, `btn-club`, `btn-start`). The game is named as a soccer game with two sides:
+  "Club & Country" on the front screen, then the side being played. "World Cup" wording stays
+  on the World Cup side.
+- The front screen's blocks (the pitch, the Daily, the tiles, the board link) are separate children
+  of `.hero`, because `pitchClear()` moves a block the bottom banner would cover, whole. Keep
+  `#btn-start` inside the pitch and never wrap the scoreboard and the pitch in one block.
 - A club draft is a normal draft whose state carries `gs.club`. The two sides share the draft,
   the reveal and the sim; ask `isClub()` where they differ. Never fork a second copy of the flow.
 - **Club names, never brands, never crests.** A club shows as plain text and a three letter chip.
@@ -76,6 +80,13 @@ node scripts/check-home-games.mjs              the home page card
 - The cup's sides sit on the World Cup pool's rating scale, and the wheel is weighted by squad
   size, so both sides draft to the same strength and the published odds hold for both.
   `check-club` measures it. Change the spin or the pool and rerun it.
+- **Full squads only** (the owner, 2026-12-09). Once the pool holds `FULL_MIN` squads the club
+  side's wheel, league and cup are the pool's clubs alone (`RTPClub.clubUnits`): no club known
+  only from the men it sent to a World Cup. Under `FULL_MIN` (the pool missing or mostly failed)
+  the World Cup squads stay in, so there is always a wheel.
+- **One squad a club in a league, and a drafted man is tagged with his club** (the owner,
+  2026-12-09). `seasonOpponents` never puts two decades of one club in a league. On the club side
+  a pick shows the club and decade he was drafted from (`pickTag`), not a World Cup year.
 - **The club pool** (`data/club_players.json`, the Rosters Agent's, refreshed monthly) is who else
   was at a club besides its World Cup men. Its squads replace the World Cup ones for the clubs and
   decades it lists (`buildPool`, `mergeUnits`). The file is one file (`{ clubs, players }`) or an

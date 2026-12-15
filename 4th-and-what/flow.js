@@ -121,6 +121,9 @@
   function pending() {
     var D = window.FAW_DAILY, ds = D && D.active() ? D.seed() : null;
     if (ds != null) return ds;
+    /* the Two-Minute Drill: snap k of the drive (drive.js) */
+    var DV = window.FAW_DRIVE, vs = DV ? DV.seed() : null;
+    if (vs != null) return vs;
     var G = window.FAW_GO, gs = G ? G.seed() : null;
     if (gs != null) return gs;
     if (forced != null) return +forced >>> 0;
@@ -134,6 +137,9 @@
     var p = A.copy(given || A.draft.play);
     if (!ready(p)) { A.toast('sToast', 'Give it a read (Read, then tap a receiver) or make it a run first.'); $('sHint').textContent = 'Give it a read, or make it a run.'; return false; }
     var D = window.FAW_DAILY;
+    /* the drill: no snap when the runoff takes the last of the clock (the drive card instead) */
+    var DV = window.FAW_DRIVE, drv = !!(DV && DV.active());
+    if (drv && DV.blocked(card)) return false;
     if (window.FAW_FEEL) window.FAW_FEEL.unlock();
     var seed = pending(); forced = null; pend = null;
     played = p; playedName = name || A.draft.name || A.nameFor(p);
@@ -145,16 +151,17 @@
     res = E.run(A.SC, p, seed);
     if (D && D.active()) D.snapped(res, p);
     if (window.FAW_GO) window.FAW_GO.snapped(res);
+    if (drv) DV.snapped(res, p, playedName, card);
     /* the coach record and the moments (profile.js) */
     var G = window.FAW_GO;
     if (window.FAW_PROFILE) window.FAW_PROFILE.snapped(res, { name: playedName, run: G && G.active() && G.run() ? G.run().n : null });
     remember(res, p, D && D.active(), at);
-    if (window.FAW_EVENTS) window.FAW_EVENTS.track('snap', { mode: G && G.active() ? (G.run() && G.run().daily ? 'today' : 'go') : D && D.active() ? 'daily' : 'practice',
+    if (window.FAW_EVENTS) window.FAW_EVENTS.track('snap', { mode: drv ? 'drive' : G && G.active() ? (G.run() && G.run().daily ? 'today' : 'go') : D && D.active() ? 'daily' : 'practice',
       card: card || 'own', win: !!res.win, outcome: res.outcome, shell: res.shell, distance: res.distance });
     /* a playbook play counts the snap against whatever the defense called */
     var r = A.draft.ref, b = r && A.signedIn() ? A.store.book(r.book) : null;
     if (b) b.plays.forEach(function (e) { if (e.id === r.id) { B.countSnap(e, res.distance, res.callKey, res.win, res.level); A.store.putStats(b); } });
-    A.watch3d(res, showCard, { play: p, kind: card && card !== 'own' && card !== 'mine' ? 'cards' : 'drawn' });
+    A.watch3d(res, drv ? DV.done : showCard, { play: p, kind: card && card !== 'own' && card !== 'mine' ? 'cards' : 'drawn', tick: drv ? DV.tick : null, stamp: drv ? DV.stamp : null });
     return true;
   }
   $('sSnap').addEventListener('click', function () { snap(); });
@@ -266,9 +273,13 @@
     card = null;
     $('dbgTxt').textContent = 'seed ' + r.seed + ' · replay this exact snap: ?seed=' + r.seed;
   }
+  /* the situation the shown snap was played in: Go For It has already moved A.SC on to the next
+     down, so the card, the picture and the video read this (QA, 2026-12-10: they said the next down) */
+  function atSnap() { return shown && res && shown.seed === res.seed ? shown.sc : A.SC; }
   /* the card a player keeps: the play on turf, the result and the situation */
   function makeCard() {
     if (card) return card;
+    var at = atSnap(), sit = A.sitText(at);
     var W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
     var x = c.getContext('2d');
     var g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0f1c2b'); g.addColorStop(1, '#0a1420');
@@ -278,8 +289,8 @@
     x.fillStyle = '#19c6a7'; x.fillText('&', 60 + w1 + 6, 50); var w2 = x.measureText('&').width;
     x.fillStyle = '#fff'; x.fillText('WHAT', 60 + w1 + w2 + 12, 50);
     x.fillStyle = '#8fa2b8'; x.font = '700 34px Inter, sans-serif'; x.textAlign = 'right';
-    x.fillText(A.sitText().down + ' · ' + A.sitText().spot, W - 60, 70); x.textAlign = 'left';
-    var t = T.thumb(played, W - 120, 760, { distance: A.SC.distance });
+    x.fillText(sit.down + ' · ' + sit.spot, W - 60, 70); x.textAlign = 'left';
+    var t = T.thumb(played, W - 120, 760, { distance: at.distance });
     x.save(); x.beginPath(); x.roundRect ? x.roundRect(60, 160, W - 120, 760, 24) : x.rect(60, 160, W - 120, 760); x.clip();
     x.drawImage(t, 60, 160, W - 120, 760); x.restore();
     x.fillStyle = res.win ? '#36d399' : '#ef4b3f'; x.font = 'italic 900 120px "Barlow Condensed", Inter, sans-serif';
@@ -335,7 +346,7 @@
     $('rShare').textContent = 'Share';
     if (!CL || !CL.supported()) return;
     var gained = r.outcome === 'incomplete' || r.outcome === 'throwaway' || r.outcome === 'interception' ? 'No gain' : (r.yards >= 0 ? 'Gained ' + r.yards : 'Lost ' + (-r.yards));
-    var D = window.FAW_DAILY, s = A.sitText();
+    var D = window.FAW_DAILY, s = A.sitText(atSnap());
     CL.start(r, { situation: (D && D.active() ? 'Daily #' + D.number() + ' · ' : '') + s.down + ' · ' + s.spot,
       name: A.draft.name || A.nameFor(played), title: r.title, line: gained + ' · vs ' + r.callName, win: r.win });
   }

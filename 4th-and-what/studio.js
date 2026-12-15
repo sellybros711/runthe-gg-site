@@ -53,7 +53,9 @@
     /* Play's draw screen shows the defense this snap will face, lined up
        (FAW_ENGINE.look with the snap's own seed), never its call */
     var game = document.body.classList.contains('gamemode') && window.FAW_FLOW;
-    if (game) { try { look = E.look(A.SC, p, window.FAW_FLOW.pending()); plans = look.defense; } catch (e) { look = null; } }
+    /* Head to Head's draw (h2hview.js): the look of the friend's hidden call, never the call */
+    var HV = window.FAW_H2HV;
+    if (game) { try { look = HV && HV.drawing() ? HV.look(p) : E.look(A.SC, p, window.FAW_FLOW.pending()); plans = look.defense; } catch (e) { look = null; } }
     else if (view !== 'offense' && E.plans) { try { plans = E.plans(A.SC, p, call); } catch (e) { plans = null; } }
     if (game && look && window.FAW_CALLS) { var gh = document.querySelector('.gamebar .hint'); if (gh) gh.textContent = window.FAW_CALLS.readText(look); }
     V.field().play(p, {
@@ -541,6 +543,7 @@
 
   window.FAW_STUDIO = {
     open: open, newPlay: newPlay, setTool: setTool, flip: flip, giveRoute: giveRoute, setRead: setRead,
-    play: function () { return A.copy(P()); }, toScreen: function (q) { return V.toScreen(q); }, view: function () { return V; }
+    play: function () { return A.copy(P()); }, toScreen: function (q) { return V.toScreen(q); }, view: function () { return V; },
+    refresh: function () { undo = []; changed(); }
   };
 })();

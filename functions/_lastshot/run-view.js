@@ -18,17 +18,76 @@
  *            on a canvas of its own. A device that fails its gate, reduced
  *            motion, a slow first half second or a scene not loaded by the
  *            release all keep the board for the run.
- * client.js, the timing, the captions and the card do not change. */
+ * client.js, the timing, the captions and the card do not change.
+ *
+ * THE EAR (2026-12-10). Every renderer is wrapped with one: it hears the
+ * frames go by and asks sound.js for what a gym sounds like, all read off the
+ * sim's frame, nothing invented: the crowd under the play (rising as the
+ * clock runs down, up again with the ball in the air), a sneaker when a man
+ * plants or a defender closes out, the pass leaving and the catch, the
+ * dribble on the move. The make, the miss and the horn stay client.js's. */
 import { createCourt2d, warm as warm2d } from './court2d.js';
 import { createShotCam, warm as warmShotCam } from './shotcam.js';
+import { createSound } from './sound.js';
+import { IDS } from './playbook.js';
 
 const RENDERERS = {
   board: { create: createCourt2d, warm: warm2d },
-  hybrid: { create: cv => createShotCam(cv, inShotSpan), warm: warmShotCam }
+  hybrid: { create: cv => createShotCam(cv, inShotSpan, between), warm: warmShotCam }
 };
 export const RUN_VIEW = 'hybrid';
 
-export function createRunView(cv, kind = RUN_VIEW) { return (RENDERERS[kind] || RENDERERS.board).create(cv); }
+export function createRunView(cv, kind = RUN_VIEW) {
+  const v = (RENDERERS[kind] || RENDERERS.board).create(cv), ear = createEar();
+  return Object.assign({}, v, {
+    camStart(frames, run) { ear.start(); return v.camStart(frames, run); },
+    draw(fr, opts) { ear.hear(fr, opts || {}); return v.draw(fr, opts); }
+  });
+}
+
+/* ---------- the ear ---------- */
+/* How loud the room is, 0 to 1: the clock running down, the ball in the air, the ball coming down. */
+export function roomLevel(fr, opts = {}) {
+  if (!fr) return 0;
+  if (opts.hold) return 0.3;
+  if (opts.after) return opts.after.made ? 0.85 : Math.max(0.2, 0.6 - opts.after.t * 0.4);
+  if (fr.sk != null) return 0.72 + 0.23 * fr.sk;
+  return 0.32 + 0.33 * (1 - Math.max(0, Math.min(1, fr.t / 10)));
+}
+/* Does this change of pose plant a foot hard enough to hear? (sim.js POSE) */
+export function plants(def, was, now) {
+  if (was === now) return false;
+  if (def) return now === 4 || now === 3 || (was === 2 && now === 1) || (was === 1 && now === 2) || (was === 2 && now === 0);
+  return (was === 1 || was === 2) && (now === 0 || now === 4 || now === 5 || now === 6 || now === 8);
+}
+const SQUEAK_GAP = 0.16;   // game seconds between two squeaks
+function createEar() {
+  const sound = createSound();
+  /* what was asked for, for the checks (read only) */
+  const heard = {};
+  sound.onCue = name => { heard[name] = (heard[name] || 0) + 1; };
+  if (typeof window !== 'undefined') Object.defineProperty(window, '__runEar', { get: () => Object.assign({ bed: sound.bedLevel }, heard), configurable: true });
+  let prev = null, lastSq = 1e9;
+  return {
+    start() { prev = null; lastSq = 1e9; for (const k of Object.keys(heard)) delete heard[k]; },
+    hear(fr, opts) {
+      sound.bed(roomLevel(fr, opts));
+      if (!fr || opts.hold || opts.after || !fr.k) { prev = null; return; }
+      const p = prev;
+      prev = { t: fr.t, h: fr.h, sk: fr.sk, k: fr.k, g: fr.g };
+      if (!p || fr.t > p.t || p.t - fr.t > 0.5 || !p.k) return;
+      if (fr.sk == null && p.sk == null) {
+        if (p.h && !fr.h) sound.pass();
+        if (!p.h && fr.h) sound.grab();
+      }
+      // the dribble on the move: once a stride
+      const hi = fr.h ? IDS.indexOf(fr.h) : -1;
+      if (hi >= 0 && fr.k[hi] === 2 && p.g && fr.g && fr.g[hi] % 50 < p.g[hi] % 50) sound.tick();
+      // a sneaker: somebody planted
+      if (lastSq - fr.t >= SQUEAK_GAP) for (let n = 0; n < 10; n++) if (plants(n >= 5, p.k[n], fr.k[n])) { sound.squeak(); lastSq = fr.t; break; }
+    }
+  };
+}
 export function warm(kind = RUN_VIEW) { const r = RENDERERS[kind] || RENDERERS.board; if (r.warm) r.warm(); }
 
 /* The span a shot cam would own: the ball in the air, then playing out. */

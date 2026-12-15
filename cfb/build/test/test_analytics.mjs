@@ -1,5 +1,5 @@
 /*
- * test_analytics.mjs : College Fantasy and Commissioner Mode send their events, the site's way.
+ * test_analytics.mjs : College Fantasy, the Bracket Challenge and Commissioner Mode send their events, the site's way.
  *
  *   node cfb/build/test/test_analytics.mjs
  *
@@ -24,6 +24,9 @@ const PAGES = [
     tier: /o\.tier = tierNow\(\);/,
     events: ['fantasy_opened', 'fantasy_draw_used', 'fantasy_draft_done', 'fantasy_lineup_saved', 'fantasy_entered',
       'fantasy_swap', 'fantasy_live_opened'] },
+  { file: 'cfb/bracket/index.html', game: 'Bracket Challenge', call: /ga\('([a-z_]+)'/g,
+    tier: /o\.tier = tierNow\(\);/,
+    events: ['bracket_opened', 'bracket_entered', 'bracket_signin', 'bracket_viewed'] },
   { file: 'cfb/commish/index.html', game: 'Commissioner Mode', call: /cfbCommishEvent\('([a-z_]+)'/g,
     tier: /o\.tier=typeof window\.cfbCommishTier==='function'/,
     events: ['commish_opened', 'commish_term_start', 'commish_season_played', 'commish_ruling', 'commish_term_renewed',

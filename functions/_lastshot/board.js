@@ -18,12 +18,15 @@
  * are presentation only: the sim never reads them (playbook.js). */
 import { fitView, sizeCanvas, courtLines } from './view.js';
 import { COURT, dist } from './court-geo.js';
-import { IDS, holderAfter, spotsAfter, shooterOf, problems, labelsOf, beatOf, framesOf, stepsBefore, stepsThrough, addToFrame } from './playbook.js';
-import { startSpots, targetFor } from './defense.js';
+import { IDS, holderAfter, spotsAfter, shooterOf, problems, labelsOf, beatOf, framesOf, stepsBefore, stepsThrough, addToFrame, playKey } from './playbook.js';
+import { startSpots, targetFor, settle } from './defense.js';
 import { optionsOf } from './reads.js';
 
 const HIT = 3.4;          // feet: how close a tap must land to a player
 const MIN_ROUTE = 2.5;    // feet: shorter than this is a tap, not a route
+/* Two players never share a spot (from QA, 2026-12-10): a dragged spot stops
+   this far from every other one, a body's width and a little. */
+export const MIN_APART = 2.2;
 
 export function createBoard(cv, sc, getPlay, setPlay, ui) {
   let tool = null, drag = null, pickFrom = null, V = null, showH = null;
@@ -37,6 +40,15 @@ export function createBoard(cv, sc, getPlay, setPlay, ui) {
   }
   /* the frame on show, and how many there are (the last may be empty, just opened) */
   let beat = 1, frameCount = 1;
+  /* WHAT UNDO CAN BRING BACK besides a step (from QA, 2026-12-10): the play
+     as it was before Clear, or before a starting spot was dragged. It holds
+     only while the play is still what that left (playKey), so an Undo never
+     reaches back over a later edit. */
+  let stash = null;
+  const stashed = () => { try { return !!stash && playKey(play()) === stash.key; } catch (e) { return false; } };
+  const keep = (prev, now, what) => { try { stash = { prev, key: playKey(now), what }; } catch (e) { stash = null; } };
+  /* have the starting spots been moved off the scenario's set? */
+  const spotsMoved = () => { const a = play().spots, b = sc0().spots; return IDS.some(id => !a[id] || !b[id] || dist(a[id], b[id]) > 0.05); };
 
   const play = () => getPlay();
   const steps = () => play().steps;
@@ -70,7 +82,7 @@ export function createBoard(cv, sc, getPlay, setPlay, ui) {
       if (!who) return;
       if (beat > 1) { ui.hint('Players start where frame 1 has them. Go to frame 1 to move them.'); return; }
       if (steps().some(s => s.who === who || s.from === who || s.to === who)) { ui.hint(who + ' already has a job. Undo or Clear to move him.'); return; }
-      drag = { kind: 'spot', who };
+      drag = { kind: 'spot', who, from: clone(play()), ok: { ...play().spots[who] } };
       return;
     }
     if (tool === 'move' || tool === 'screen') {
@@ -103,7 +115,11 @@ export function createBoard(cv, sc, getPlay, setPlay, ui) {
     if (!drag || !V) return;
     const ft = clampFt(V.ft({ x: e.offsetX, y: e.offsetY }));
     if (drag.kind === 'spot') {
-      const p = clone(play()); p.spots[drag.who] = r1(ft); setPlay(p); draw(); return;
+      /* never on top of a teammate: pushed out to MIN_APART, or left where it last had room */
+      const at = apart(ft, drag.who, play().spots);
+      if (!at) return;
+      drag.ok = at;
+      const p = clone(play()); p.spots[drag.who] = r1(at); setPlay(p); draw(); return;
     }
     const last = drag.raw[drag.raw.length - 1];
     if (dist(last, ft) >= 0.6) { drag.raw.push(ft); drag.pts = simplify(drag.raw, 1.3); draw(); }
@@ -112,7 +128,11 @@ export function createBoard(cv, sc, getPlay, setPlay, ui) {
   function up() {
     if (!drag) return;
     const d = drag; drag = null;
-    if (d.kind === 'spot') { commit(play()); return; }
+    if (d.kind === 'spot') {
+      const was = d.from.spots[d.who], now = play().spots[d.who];
+      if (dist(was, now) > 0.05) { keep(d.from, play(), 'spot'); }
+      commit(play()); return;
+    }
     const pts = simplify(d.raw, 1.3).slice(1);
     const len = pathLen([d.raw[0], ...pts]);
     if (len < MIN_ROUTE) { ui.hint('Drag farther to draw a route.'); draw(); return; }
@@ -193,7 +213,7 @@ export function createBoard(cv, sc, getPlay, setPlay, ui) {
     /* the scoring options (reads.js), numbered where each one catches it, on
        the frame where the play ends. Drawn only: nothing to tap. */
     if (beat >= lastBeat() && p.steps.length) for (const o of optionsOf(S, p)) badge(ctx, V.px(o.at), o.n, o.call);
-    ui.changed(p, { beat, frames: frameCount });
+    ui.changed(p, { beat, frames: frameCount, undo: steps().length > 0 || beat > 1 || stashed(), clear: steps().length > 0 || spotsMoved() });
   }
 
   function drawStep(ctx, s, at, n, label, faint) {
@@ -242,6 +262,13 @@ export function createBoard(cv, sc, getPlay, setPlay, ui) {
     get tool() { return tool; },
     /* Undo takes back the last step of the frame on show; an empty frame closes. */
     undo() {
+      /* straight after Clear or a dragged spot: that comes back first */
+      if (stashed()) {
+        const u = stash; stash = null; pickFrom = null;
+        setPlay(u.prev); frameCount = lastBeat(); beat = frameCount; draw();
+        ui.hint(u.what === 'spot' ? 'Spot moved back.' : 'Your play is back.');
+        return;
+      }
       const p = clone(play());
       let k = -1;
       p.steps.forEach((st, i) => { if (beatOf(st) === beat) k = i; });
@@ -251,7 +278,22 @@ export function createBoard(cv, sc, getPlay, setPlay, ui) {
       else if (beat > 1) return;
       syncFrames(); draw();
     },
-    clear() { const p = clone(play()); p.steps = []; pickFrom = null; beat = 1; frameCount = 1; commit(p); },
+    /* Clear takes the steps off and keeps the floor the coach set. With no
+       steps left it puts the spots back on the scenario's set. Undo right
+       after brings back what it took. */
+    clear() {
+      const before = clone(play()), p = clone(before);
+      const hadSteps = p.steps.length > 0;
+      if (hadSteps) { p.steps = []; delete p.reads; }
+      else if (spotsMoved()) p.spots = clone(sc0().spots);
+      else return;
+      pickFrom = null; beat = 1; frameCount = 1;
+      keep(before, p, 'clear');
+      commit(p);
+      ui.hint(hadSteps ? 'Cleared. Undo brings it back.' : 'Spots reset. Undo brings them back.');
+    },
+    get canUndo() { return steps().length > 0 || beat > 1 || stashed(); },
+    get canClear() { return steps().length > 0 || spotsMoved(); },
     get beat() { return beat; },
     get frames() { return frameCount; },
     /* Go to a frame (1 to frames). */
@@ -265,7 +307,7 @@ export function createBoard(cv, sc, getPlay, setPlay, ui) {
       draw(); return true;
     },
     /* A play swapped in from outside (the playbook): show its last frame. */
-    reset() { frameCount = lastBeat(); beat = frameCount; pickFrom = null; drag = null; draw(); },
+    reset() { stash = null; frameCount = lastBeat(); beat = frameCount; pickFrom = null; drag = null; draw(); },
     problems: () => problems(sc, play()),
     view: () => V
   };
@@ -280,8 +322,29 @@ function scoutSpots(sc, play, scheme) {
   for (const id of Object.keys(play.spots)) st.O[id] = { id, arch: sc.roster[id].arch, pos: { ...play.spots[id] }, vel: { x: 0, y: 0 } };
   for (const [xid, man] of Object.entries(sc.matchups)) st.X.push({ id: xid, man, holdT: 0, underT: 0 });
   const out = {};
-  for (const x of st.X) { x.pos = targetFor(x, st, sc.tuning); out[x.id] = x.pos; }
+  for (const x of st.X) x.pos = targetFor(x, st, sc.tuning);
+  settle(Object.values(st.O), st.X, sc.tuning);
+  for (const x of st.X) out[x.id] = x.pos;
   return out;
+}
+/* A dragged spot, kept MIN_APART from every other player: pushed straight
+   out of anyone it lands on. Null when there is no room there (wedged
+   between two, or against a line): the spot stays where it last fit. */
+export function apart(ft, who, spots) {
+  let p = { x: ft.x, y: ft.y };
+  for (let pass = 0; pass < 4; pass++) {
+    let hit = false;
+    for (const id of IDS) {
+      if (id === who || !spots[id]) continue;
+      const o = spots[id], dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy);
+      if (d >= MIN_APART - 1e-6) continue;
+      hit = true;
+      const ux = d > 1e-6 ? dx / d : 0, uy = d > 1e-6 ? dy / d : 1;
+      p = clampFt({ x: o.x + ux * (MIN_APART + 0.01), y: o.y + uy * (MIN_APART + 0.01) });
+    }
+    if (!hit) return p;
+  }
+  return IDS.every(id => id === who || !spots[id] || dist(p, spots[id]) >= MIN_APART - 1e-6) ? p : null;
 }
 const clone = o => JSON.parse(JSON.stringify(o));
 const r1 = p => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 });

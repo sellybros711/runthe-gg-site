@@ -157,7 +157,7 @@
       link.setAttribute('href', '/arcade/' + next[0] + '/');
       link.innerHTML = '<small>Next</small><span>' + next[1] + ' <span aria-hidden="true">→</span></span>';
       if (home) home.style.display = '';
-      warmNext(next[0]);
+      if (resultOpen()) warmNext(next[0]);
     } else {
       if (pt) pt.textContent = allDone ? ('All ' + total + ' played') : (played + ' of ' + total + ' today');
       /* The last game's button opens the Day Card rather than the hub: the
@@ -342,6 +342,13 @@
    * result screen it is sitting behind, and every request is rel=prefetch,
    * which browsers schedule at the lowest priority and are free to drop.
    */
+  /* Only while a result is on screen. apply() also runs once as the page loads, to fill the hidden
+     result screen, and warming then made every game page download the next game while it was
+     still loading itself (on Sportegories it held its own data back by about 4 s on a slow phone). */
+  function resultOpen() {
+    var sc = document.getElementById('scrim'), rm = document.getElementById('resultModal');
+    return !!((sc && !sc.classList.contains('hidden') && !sc.hasAttribute('hidden')) || (rm && !rm.hasAttribute('hidden')));
+  }
   var warmed = {};
   function warmNext(key) {
     if (!key || warmed[key]) return;
@@ -369,8 +376,12 @@
           for (var i = 0; i < own.length; i++) {
             have[abs(own[i].getAttribute('src') || own[i].getAttribute('href'))] = 1;
           }
-          var re = /(?:src|href)="(\/[^"]+\.(?:js|css)\?v=[^"]+)"/g, m;
+          /* A tag marked type="text/rtg-pool" is one the next page loads only when it has to (the
+             Crossword's player pool, skipped on a day with a prebuilt puzzle, arcade/daily/), so
+             it is not warmed: that was about 270 KB a phone never used. */
+          var re = /<(?:script|link)\b[^>]*?(?:src|href)="(\/[^"]+\.(?:js|css)\?v=[^"]+)"[^>]*>/g, m;
           while ((m = re.exec(html))) {
+            if (/text\/rtg-pool/.test(m[0])) continue;
             var u = abs(m[1]);
             if (!have[u]) { have[u] = 1; hint(u); }
           }
@@ -407,6 +418,13 @@
       new MutationObserver(function () {
         if (!scrim.classList.contains('hidden')) apply();
       }).observe(scrim, { attributes: true, attributeFilter: ['class'] });
+    }
+    // Common Ground's result is #resultModal, opened by removing hidden
+    var rm = document.getElementById('resultModal');
+    if (rm && window.MutationObserver) {
+      new MutationObserver(function () {
+        if (!rm.hasAttribute('hidden')) apply();
+      }).observe(rm, { attributes: true, attributeFilter: ['hidden'] });
     }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch);

@@ -1,0 +1,94 @@
+name: Arcade daily puzzles
+
+# The prebuilt daily puzzles (games/arcade/features/2026-12-10-arcade-prebuilt-daily.md in the
+# vault). Each night this deals yesterday to two days ahead with the games' own dealers
+# (scripts/build-daily.mjs), proves in a real browser that the pages deal the same
+# (scripts/check-daily.mjs --strict) and commits arcade/daily/. A day that has passed is never
+# rewritten. It runs after the Sportegories rebuild (12:30 UTC), so a day is dealt from that
+# day's data. A push made with GITHUB_TOKEN triggers no workflow, so a cron is what runs.
+#
+# On a PR it only runs the browser comparison, so a change to a dealer or a pool file that
+# would make the builder deal differently from the page fails there.
+#
+# Runnable locally:
+#   node scripts/build-daily.mjs
+#   node scripts/check-daily.mjs
+#
+# No secrets, no network beyond the npm install, no deploy.
+
+on:
+  schedule:
+    - cron: '15 13 * * *'
+  workflow_dispatch: {}
+  pull_request:
+    paths:
+      - 'arcade/crossword/**'
+      - 'arcade/sportegories/**'
+      - 'arcade/sportegories.js'
+      - 'arcade/sportegories-data.js'
+      - 'arcade/data.js'
+      - 'arcade/flags.js'
+      - 'arcade/fame.js'
+      - 'arcade/former.js'
+      - 'arcade/primary.js'
+      - 'arcade/awards.js'
+      - 'arcade/stars.js'
+      - 'arcade/supplement.js'
+      - 'arcade/cluebank.js'
+      - 'arcade/franchise.js'
+      - 'arcade/type.js'
+      - 'arcade/match/entities.js'
+      - 'arcade/daily/**'
+      - 'scripts/build-daily.mjs'
+      - 'scripts/check-daily.mjs'
+      - 'scripts/lib/daily-dealers.mjs'
+      - '.github/workflows/arcade-daily.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: arcade-daily-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --no-save playwright@1.49.1
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/check-daily.mjs
+
+  build:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --no-save playwright@1.49.1
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/build-daily.mjs
+      - name: The files are the pages' deals
+        run: node scripts/check-daily.mjs --strict
+      - name: Commit if changed
+        run: |
+          git config user.name "roster-bot"
+          git config user.email "noreply@anthropic.com"
+          git add arcade/daily
+          git diff --cached --quiet && echo "no changes" || {
+            git commit -m "Arcade daily puzzles"
+            for i in 1 2 3 4 5; do
+              git push && break
+              echo "push rejected, rebasing onto latest main (attempt $i)"
+              git pull --rebase origin main || exit 1
+            done
+          }

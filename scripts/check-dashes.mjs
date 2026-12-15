@@ -46,10 +46,14 @@ import { join, relative } from 'path';
    football and assets took a real clean first: 62 and 4. Twenty of the football
    ones were reachable by a player, including the Challenge Bowl share text and
    the <title> of the two pages a shared challenge link opens. The rest were
-   comments, which this rule covers too. */
+   comments, which this rule covers too.
+   soccer took a clean first as well: 142 across index.html and about.html.
+   Twenty-three of them were not punctuation: the empty squad rating, and the
+   separator in every scoreline (the canvas share card included). Those became
+   plain hyphens, and nothing compared against or split on the old character. */
 const GUARDED = ['wrestling', 'hoops', 'mythiball', 'golf', 'cfb', 'football',
   'assets', 'baseball', 'arcade', '4th-and-what', 'guides', 'shut-the-door',
-  'course', 'functions/_course', 'functions/api/course', 'bar'];
+  'course', 'functions/_course', 'functions/api/course', 'bar', 'soccer'];
 const EXT = /\.(html|js|mjs|css|json|md|txt|svg)$/i;
 const SKIP = /(^|\/)(node_modules|\.git)(\/|$)/;
 

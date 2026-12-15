@@ -1,5 +1,5 @@
 /* Run The Pub's database calls, over Supabase's REST API with the service role. The functions are
- * supabase/194_bar_slots.sql (on 193's tables), granted to the service role only: no browser role can read or
+ * supabase/194_bar_slots.sql (on 193's tables) and 201_bar_mid.sql (the night in progress), granted to the service role only: no browser role can read or
  * write a bar. Every call names its slot, 1 to 3. */
 export function supabaseDb(env, fetchFn = fetch) {
   const base = env.SUPABASE_URL.replace(/\/+$/, '') + '/rest/v1/rpc/';
@@ -16,6 +16,8 @@ export function supabaseDb(env, fetchFn = fetch) {
     reset: (uid, bar, slot = 1) => rpc('bar_slot_reset', { p_user: uid, p_slot: slot, p_bar: bar }),
     slots: (uid) => rpc('bar_slots', { p_user: uid }),
     drop: (uid, slot) => rpc('bar_slot_drop', { p_user: uid, p_slot: slot }),
+    mid: (uid, slot = 1) => rpc('bar_slot_mid_get', { p_user: uid, p_slot: slot }),
+    midPut: (uid, m, slot = 1) => rpc('bar_slot_mid_put', { p_user: uid, p_slot: slot, p_night: m.night, p_seed: m.seed, p_tick: m.tick, p_config_version: m.v, p_sum: m.sum, p_log: m.log }),
   };
 }
 
@@ -23,11 +25,11 @@ export function supabaseDb(env, fetchFn = fetch) {
    a night files once and in order, and a claim only lands in a pub that was never played. Slot 1 is keyed by the
    account alone, so a test can read db.bars.get(uid); slots 2 and 3 are uid#2 and uid#3. */
 export function memoryDb() {
-  const bars = new Map(), nights = [];
+  const bars = new Map(), nights = [], mids = new Map();
   const key = (uid, slot) => (slot && slot !== 1 ? uid + '#' + slot : uid);
   const view = (b) => JSON.parse(JSON.stringify({ bar: b.bar, nights_filed: b.filed, claimed: b.claimed }));
   return {
-    bars, nights, writes: 0,
+    bars, nights, mids, writes: 0,
     async open(uid, seed, bar, slot = 1) {
       if (!uid || !(slot >= 1 && slot <= 3)) return null;
       const k = key(uid, slot);
@@ -65,9 +67,23 @@ export function memoryDb() {
       return out;
     },
     async drop(uid, slot) {
-      const k = key(uid, slot), had = bars.delete(k);
+      const k = key(uid, slot), had = bars.delete(k); mids.delete(k);
       for (let i = nights.length - 1; i >= 0; i--) if (nights[i].uid === uid && (nights[i].slot || 1) === slot) nights.splice(i, 1);
       return { dropped: had };
+    },
+    /* 201: the night in progress. Kept only for the night the pub is on, and only when further on than what is kept. */
+    async mid(uid, slot = 1) {
+      const k = key(uid, slot), b = bars.get(k), m = mids.get(k);
+      return b && m && m.night === b.bar.night && m.seed === b.bar.seed ? JSON.parse(JSON.stringify(m)) : null;
+    },
+    async midPut(uid, m, slot = 1) {
+      const k = key(uid, slot), b = bars.get(k);
+      if (!b) return null;
+      if (m.night !== b.bar.night || m.seed !== b.bar.seed) return { kept: false };
+      const old = mids.get(k);
+      if (old && old.night === m.night && old.seed === m.seed && m.tick <= old.tick) return { kept: false };
+      mids.set(k, JSON.parse(JSON.stringify(m))); this.writes++;
+      return { kept: true };
     },
   };
 }

@@ -10,22 +10,30 @@ synthesized sound (`sound.js`, mute remembered); dead time plays at 4x.
 **The run gets the room.** While a play runs and its card is up, the clipboard's rows and the mode
 bars step aside (`.app.running`); the top bar and the scoreboard stay. The court's camera
 (`court2d.js`) frames every body, the ball and the rim, as big as the stage allows (never smaller than
-the whole court fit, at most 2.2 times it), easing after the action; with reduced motion it holds
+the whole court fit unless a man out past the sideline needs it, at most 2.2 times it), easing after
+the action but never letting a man's ring off the side of the picture; with reduced motion it holds
 one frame for the whole run. Past half court the floor goes on, mirrored. The clipboard never uses
 it. **The card docks** after the ball has played out (a made winner holds GAME WINNER over the court
 first): small, at the bottom, no veil, with the verdict, the score, the reason and the first row
 (Run it again or Next level first). More opens the rest (anything a card marks `xtra`); Less,
 Escape or a tap beside it docks it again. The Daily's filed card on a later visit opens whole.
 Every control is at least 44 by 44 CSS px (check-browser walks home, the clipboard and a card).
+**Undo and Clear** (2026-12-10): Clear takes the steps off and keeps the floor the coach set; with
+no steps left it puts the spots back on the set. Undo right after brings back what Clear took, and
+puts a dragged starting spot back. A dragged spot never lands on a teammate (`board.js MIN_APART`),
+and defenders bunched at the tip are set apart before the first frame (`defense.js settle`).
 Escape closes the sheet on top (Plays, Test it, How it works), and any screen change closes them all.
 
 ## The run view (the tactics board)
 
 The play is drawn by `court2d.js` (2026-11-19, Phase 1 of the owner's "hybrid"; Phase 2, the 3D
 shot cam, takes the release to the finish on a capable device, see below). A crisp top-down court: light maple boards toward the basket, the lane painted
-navy, number discs with shoulders, a facing pointer and a stride bob on soft shadows (home navy and
-gold, away red), short motion trails, the ball with a height shadow, swish rings on a make and
-confetti on a winner. Over it, the coaching layer, every piece read off the sim:
+navy, the LS centre logo and the wordmark behind each baseline (`courtArt`, shared with the 3D
+floor), glossy number discs (the defense marked X) with shoulders, arms to where the pose has the
+hands, a facing pointer and a stride bob on soft shadows (home navy and gold, away red), the ball
+handler's ring breathing, short motion trails, a tail on the ball in the air, a ring off the hands at
+the catch and at a screen's contact, swish rings on a make, the room lit gold round the edges for a
+winner and dimmed for a losing miss, and confetti on a winner. Over it, the coaching layer, every piece read off the sim:
 
 - the coach's routes, faint as drawn, glowing as each runner covers them (worked out once a run
   from the frames: each runner's routes in order, projected), screen bars that light when set, and
@@ -67,8 +75,25 @@ to the best when the defense took it away; his man shoots on the catch. The look
 nothing and never touches the run, so a seed is still the same run anywhere (the Daily, Beat my
 play). `result.read` carries every option's openness, make chance, risk and value, the pick and
 why (`call`, `open`, `best`); a read off the call adds a caption (`They fought over. O2 covered.
-O5 open.`) and leads the reason (`O2 was covered. O1 found O5.`). `choose()` holds the seam for a
-coach's read order (a progression), not wired.
+O5 open.`) and leads the reason (`O2 was covered. O1 found O5.`). The word for the man he went past
+is his ring's (`reads.js lookOf`, 2026-12-10): covered under 2 ft, a hand up under 4, late when he
+could only get it off at the bail-out mark, and past 4 ft he was open and the other man was simply
+the better look (`O2 open. O5 the better look.`). What the defense did on a screen is only said
+when a screen was used. A man whose last job is a screen nobody used is not an option (he gets no
+pass the coach did not draw) until a cut uses it or he moves after it.
+
+**The coach's read order** (2026-12-10). The open options list has an up and a down button on every
+line (44 by 44, nothing to drag) and Game order to put it back. The order is `play.reads`, a list
+of player ids, so it saves wherever the play does: the free play, a level's kept play, a playbook,
+the Daily's filed play (`daily.js cleanPlay`) and a Beat my play link (`r`, the player numbers,
+only when the play has one). With an order the options are numbered in it, and the read is a
+progression (`reads.js choose`): the man with the ball takes the first one whose value is at
+least `readOrderStay` (0.75) of the best look. So the order matters, and a covered first read is
+passed up. The run says how far down he went: the caption (`O5 covered. O2 was the second read.`),
+the board's chip (`2ND READ: O2 OPEN`) and the reason. `result.read` carries `order` and `rank`.
+A play with no `reads`, or with the game's own order, runs exactly as before: an old save, link or
+Daily is untouched. The order is part of `playKey` and not of `shapeKey`, so a reordered starter is
+still a starter in the Ladder. Clear drops it.
 
 **The defense's answer** (tuned so the feel stays in `targets.test.mjs`): a cutter trailing his
 man by `tagGap` draws a tag from the nearest helper (never off the SG or the screener), the low
@@ -76,6 +101,14 @@ man tags a roll before the pass, a second defender at the rim takes `crowdShare`
 and the 3-2's left wing sits a step nearer the elbow. The Pin-down starter rolls O5 after the pin
 so it has a real second option: going under it is O2, over the top it is O5, a switch goes
 either way. Its old shape still counts as a starter in the Ladder.
+
+**The film room** (`film.js`, 2026-12-10). Every result card with a run behind it has one coaching
+line under the reason: what the defense did and what beats it (`They switched it. A slip beats a
+switch. Roll the screener to the rim.`). It is picked from the result alone (`how`, `shot`, `scheme`,
+`screens`): the clock or the pass first (no shot, a heave, a lost pass, a make too early, a two
+down 3), then the scheme, and a screen scheme only when a screen was used. `test/film.test.mjs`
+holds every claim against the sim, each zone's soft spots included (measured, a spot-up at each
+place). On a phone under 720 px tall it waits behind More.
 
 Chips stay on the stage, clear of the caption and the readout, and clear of each other. Reduced
 motion: one fixed box, no trails, no bob, a still confetti scatter. The floor is one texture built
@@ -90,17 +123,35 @@ renderer gives `draw`, `drawAnswer`, `camStart(frames, { res, play })`, `redraw`
 
 ## The 3D shot cam (Phase 2)
 
-The hybrid (`shotcam.js`, 2026-11-22) keeps the board for the play. At the release (the first frame
-with `fr.sk` set, `inShotSpan`) a slanted wipe with a SHOT CAM tag cuts to a 3D camera on a canvas of
-its own, laid over the court: over the shooter's shoulder, then a push in on the rim as the ball
-flies, the make or the miss, and on a made winner a pull back wide with confetti. The answer
-cutaway and anything after the span go back to the board. The scene is `shotcam3d.js`: a dim arena
-with a pool of light, the glossy maple floor (the moving things drawn again mirrored under it), the
-navy lane, the hoop with a net that stretches on a make and sways on a miss, the coach's routes,
-passes, screen bars and the open space ring drawn on the floor as a telestrator (`planRun`, the
-board's own read), and the read chip (`HAND UP · 40%`). The camera fits the shooter, the ball (and
-its peak), the rim and the board into the frame at any aspect, aims under the rim so the hoop sits
-above the GAME WINNER banner, and keeps the chip in the band between the banner and the caption.
+The hybrid (`shotcam.js`, 2026-11-22, rebuilt 2026-12-10 for the owner's "still a very retro look")
+keeps the board for the play. `LEAD` game seconds before the release (the gather) the picture
+dissolves to a 3D camera on a canvas of its own, laid over the court. It opens straight down on the
+board's own framing and cranes down behind the shooter, so the cut is one move. The angle is picked
+by the shot and the run's seed (same run, same look): a jumper opens over the shoulder, a finish at
+the rim on a slash camera off the wing; in flight it stays, or cuts to the baseline corner or above
+the glass (`anglesOf` in `shotcam3d.js`). A camera picks the side that sees the shooter clear of the
+other nine, and goes up over two men on him. The first half second at the rim runs slow (longer and
+slower for a buzzer beater). A made winner pulls back wide, or on a jumper goes to the hero, low,
+with him in the top half over the card. The answer cutaway and anything after the span go back to
+the board.
+
+The scene is `shotcam3d.js`: an arena with two tiers of stands and an instanced crowd (it stands on
+a make and bounces on a winner, with camera flashes), an LED ribbon, light banks and haze, the glossy
+maple floor with the board's own paint (`courtArt` in `court2d.js`), the hoop with a net that
+stretches on a make and sways on a miss, a game clock over the glass (the page's clock, followed the
+moment it changes) with the red light at 0.0, the coach's routes, passes, screen bars and the open
+space ring drawn on the floor as a telestrator (`planRun`, the board's own read), and the read chip
+(`HAND UP · 40%`). The chip never sits on the shooter: under his feet if the band has room, else
+beside him, else over his head; from above the glass or the baseline corner it docks top left. A man
+under the lens with only his head in the picture steps out of it (never the shooter).
+
+**The replay.** After a made winner a Replay button sits at the top right of the stage. A tap plays
+the shot again, slower, from an angle the live run did not use. Never by itself.
+
+**The ear** (`run-view.js`). Every renderer is wrapped with one that hears the frames go by and asks
+`sound.js` (synthesized, one per page, one mute) for the crowd under the play (rising as the clock
+runs down), a sneaker when a man plants, the pass and the catch, the dribble. The make, the miss, the
+roar, the groan and the horn stay `client.js`'s.
 
 **Nothing is invented.** Every body stands, faces and strides where the sim's frame has him. The
 ball is the sim's own shot path and height (`fr.b[2]`, the arc over the line from the hands, riding
@@ -109,8 +160,10 @@ draws. Make, miss, the rim rattle, the winner and the answer are all the result'
 
 **The players** are stylized figures built from primitives in `figures3d.js` (torso and jersey with
 the number front and back, shorts, head, arms, legs), home navy and gold, away red, with procedural
-poses: the shooter's jumper (release, follow through, landing; the gather and the rise happen
-before the release, on the board), the contesting defender's close out with the hand up, the sim's
+poses: the shooter's jumper (the gather and the rise in the 3D since 2026-12-10, then the release,
+follow through and landing), the contesting defender's close out with the hand up (as high as his
+distance to the shooter allows: a man 8 ft off is a late, low reach, so a wide open shot never looks
+contested), the sim's
 run, slide, screen and catch codes, and an idle sway. **A real model replaces that one file**:
 `build()` would clone a rigged GLB and `pose()` drive its bones from the same inputs. Nothing else
 knows about limbs.
@@ -133,8 +186,13 @@ checks; `{ off: true }` keeps the board.
 
 ## Start from a play, and Save this play
 
-**Plays** on the clipboard opens a sheet of four starters (`starters.js`: Pin-down, Floppy, Horns
-Twist, Spain pick and roll), each with its note and a small diagram. A tap puts its spots, steps
+**Plays** on the clipboard opens a sheet of eight starters (`starters.js`: Pin-down, Floppy, Horns
+Twist, Spain pick and roll, and since 2026-12-10 Elevator, Stagger, Veer and Curl), each with its
+note and a small diagram. **Every starter has two men who really get the shot**: over 200 seeds the
+less common shooter takes 15% or more (`test/starters.test.mjs`), and who it is follows the defense
+the way the note says (Floppy: a switch and O3 slips; Horns Twist: fight over and O4 is alone at the
+high post; Spain: the back screener pops for three). Each set is named the way a coach calls it (`elevator`, `stagger`, `curl to the rim`, the Spain big's `roll off the back screen`). Floppy, Horns Twist and Spain were redrawn for
+that; their old shapes still count as starters in the Ladder (`LEGACY_STARTERS`). A tap puts its spots, steps
 and Go at on the clipboard, in free play, the Daily (practice and the scored shot) and Draw yours,
 but not in a Ladder level (below). A clipboard with steps asks "Replace your play?" inline first.
 Undo right after puts the old play back. A starter's spots replace the day's set; the day's seed
@@ -152,9 +210,10 @@ Line 3 of home's practice plan. 24 levels in four chapters (Down 1, Down 2, Zone
 with its own clock, score, starting set and sometimes a defense the scout already told you about
 ("Scout: 2-3 zone", shown on the tile and above the clipboard, and the X's set up that way). A
 level opens once the one before it is won; 1-1 is always open. Three stars a level: win, win with
-an open look, and let it go late. The result card lands the stars one at a time with the rules
-as a checklist, says New best, and offers Next level, Try again and Back to Ladder. Three stars
-gets a party. Down 2 and down 3 bring overtime (a coin flip), which gets its own OVERTIME beat.
+a good look (the make chance, not the feet: the release chip's "Open look" is feet), and let it go
+late. The result card lands the stars one at a time with the rules as a checklist, says New best,
+and offers Next level, Run it again and Back to Ladder. Winning 4-6, the last level, adds one line:
+"You cleared the Ladder." Three stars gets a party. Down 2 and down 3 bring overtime (a coin flip), which gets its own OVERTIME beat.
 
 **A level runs only your own play** (the owner, 2026-11-23). In the playtest the unedited Pin-down
 starter won 1-1 to 1-5 with no drawing, so a new player was never pushed to draw. In a level the
@@ -247,12 +306,14 @@ Under a browser driver the page sends nothing, not even the probe, unless a chec
 | `scenario.js` | the one scenario object: score, clock, rosters, every tuning number. Start here |
 | `playbook.js` | the play format, the order rule, screen names, what makes a play illegal |
 | `sim.js` | the possession as a pure fixed-step sim (60 Hz, no DOM, no Math.random) |
-| `motion.js`, `defense.js`, `shot.js` | how bodies move; man to man and the three screen schemes; shot quality |
-| `reads.js` | the scoring options a drawing makes, the lane risk, the read's choice and its words |
+| `motion.js`, `defense.js`, `shot.js` | how bodies move; man to man and the three screen schemes; shot quality (with the deep three: free to 3 ft past the arc, then the `deepFeet`/`deepShare` table in `scenario.js`, a heave from half court about 2%) |
+| `reads.js` | the scoring options a drawing makes, the coach's read order, the lane risk, the read's choice and its words |
+| `film.js` | the film room: one coaching line a run, from the result |
 | `board.js` | the clipboard: Move, Screen, Pass, Shoot, Undo, Clear, Run It (pointer events) |
 | `run-view.js`, `court2d.js`, `view.js` | the renderer switch and the frame tween; the live court (the tactics board and its coaching layer); feet to pixels, shared with the clipboard |
+| `nav.js` | the phone's Back: one history entry per step into the game, out only from home; a tap beside a sheet closes it |
 | `client.js`, `share.js`, `sound.js` | home, the page flow (the hold, the run, the answer cutaway), the result and the share line; the sounds |
-| `starters.js` | the four starter plays behind Plays (and the first run's play) |
+| `starters.js` | the eight starter plays behind Plays (and the first run's play), and the old shapes that still count |
 | `levels.js`, `ladder-ui.js` | the ladder's levels, sets and star rules; its storage, unlocks and screen |
 | `daily.js`, `daily-ui.js` | the Daily's situation, score and replay (server and page); the API calls, the home card, the result card and board |
 | `challenge.js`, `beat-ui.js` | Beat my play links (format, decode, result); the Challenge screen and the share |
@@ -281,6 +342,7 @@ node functions/_lastshot/test/check-beat.mjs      Beat my play links: watch, bea
 node functions/_lastshot/test/check-starters.mjs  Plays (the starters, replace, undo, a level's scout) and Save this play
 node functions/_lastshot/test/check-analytics.mjs the tester round's events: every name, the beacon on hide, the probe (off sends nothing), inert under automation
 node functions/_lastshot/test/check-shotcam.mjs   the 3D shot cam: the cut in the span only, the timing, the fallbacks, the watchdog
+node functions/_lastshot/test/check-phone.mjs     360x640 and 390x844: the court 250 px in every mode, loading, the options line, the cards, storage blocked, Back, a phone on its side (SHOTS=dir)
 ```
 
 The seed for any result is behind **Seed** on the result screen. The same seed and the same play

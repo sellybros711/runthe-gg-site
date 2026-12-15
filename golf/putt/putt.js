@@ -7759,7 +7759,7 @@ function open(host, o){
   try{ sessionStorage.setItem('ppt_open', '1'); }catch(e){}
   S.onKey = function(e){ onKey(e); }; window.addEventListener('keydown', S.onKey);
   // GET TOUR PASS, from any sheet: the page's own Tour Pass, with Putt Putt closed behind it
-  ov.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-pass]'); if (!b) return; var h = S && S.host; if (h && h.pass){ close(); try{ h.pass(); }catch(x){} } });
+  ov.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-pass]'); if (!b) return; var h = S && S.host; if (h && h.pass){ try{ h.track && h.track('putt_pass_tap', { from:b.getAttribute('data-pass') || '' }); }catch(x){} close(); try{ h.pass(); }catch(x){} } });
   syncPutters();
   if (o && o.go === 'daily'){ showMenu(); startDaily(); }
   // a door that names its tour (the First Tee's "Into the world", which shows the main tour's place) opens that tour's frontier
@@ -8105,6 +8105,14 @@ function guestSheet(n, tid){
 /* THE TOUR PASS DOUBLES YOUR LIVES. Every line that sells it reads these two numbers, so the copy is the game. */
 var LIVES_FREE = 9, LIVES_PASS = 18;
 function livesMax(){ try{ var h = hostOf(); return h.passActive && h.passActive() ? LIVES_PASS : LIVES_FREE; }catch(e){ return LIVES_FREE; } }
+/* GET TOUR PASS, as every lives screen offers it (the owner, 2026-12-10): the price and this season's head start, read
+   from the host (passOffer), so a number here is the number the checkout charges. No offer (an older host, or a
+   wallet that has not answered) is the plain button. data-pass names the screen for the funnel. */
+function passOffer(){ try{ var h = hostOf(); return h.passOffer ? h.passOffer() : null; }catch(e){ return null; } }
+function passBtn(from){ var o = passOffer(), guest = o && o.offer === 'signin';
+  var t = guest ? 'Sign in to get the Tour Pass' : 'Get Tour Pass' + (o && o.usd ? ' · $' + Number(o.usd).toFixed(2) : '');
+  var sub = LIVES_PASS + ' lives all season' + (o && o.boost ? ' · start at tier ' + o.boost : '');
+  return '<button class="pt-go pp-wide pass" data-pass="' + from + '">' + t + '<small>' + sub + '</small></button>'; }
 function passLivesLine(){ return 'A Tour Pass doubles your lives: ' + LIVES_PASS + ', not ' + LIVES_FREE + '.'; }
 var PER_HEART = 3;
 function loseLife(st){ if (lifeExtra(st) > 0){ st.bspent = (st.bspent || 0) + 1; psave(st); return; } if (st.lives == null) st.lives = livesMax(); if (st.lives <= 0) return;
@@ -9860,7 +9868,7 @@ function outOfLives(){
     <div class="lbl">Next life in</div><div class="pp-big" data-c>' + hms((st.refillAt || Date.now()) - Date.now()) + '</div>\
     <div class="m">Each life comes back 24 hours after you lost it. The clocks keep running while you are away.</div>\
     ' + (membersOpen() ? '' : '<div class="pp-x2b"><i class="pp-x2h">' + heartSvg(PER_HEART) + '</i><b>Double your lives</b>The Tour Pass gives you ' + LIVES_PASS + ' lives, not ' + LIVES_FREE + '. It opens the Members Tour too.</div>\
-    <button class="pt-go pp-wide pass" data-pass>Get Tour Pass<small>' + LIVES_PASS + ' lives</small></button>') +
+    ' + passBtn('outoflives')) +
     buyRow(st) +
     // spares fill the hearts on their own (spareFill), so this shows only when the server could not take one
     (bankHeld(st) && livesNow(st) <= 0 ? '<button class="pt-go pp-wide" data-spare>Use a spare life<small>' + bankHeld(st) + ' saved from the trails</small></button>' : '') +
@@ -9890,6 +9898,7 @@ function livesSheet(){ if (S.ov.querySelector('.pp-livesh')) return; var st = pl
     <div class="t">' + n + (n === 1 ? ' life' : ' lives') + '</div>' +
     (st.refillAt ? '<div class="m">Next life back in ' + hms(st.refillAt - Date.now()) + '.</div>' : '') +
     (bankHeld(st) ? '<div class="m">' + bankHeld(st) + ' spare ' + (bankHeld(st) === 1 ? 'life' : 'lives') + ' banked from the trails.</div>' : '') +
+    (membersOpen() ? '' : '<div class="m">' + esc(passLivesLine()) + '</div>' + passBtn('lives')) +
     buyRow(st) + '<button class="pt-bt pp-wide" data-n>Close</button></div></div>');
   S.ov.appendChild(sh); wireBuy(sh); sh.querySelector('[data-n]').onclick = function(){ sh.remove(); }; }
 function buyLives(sh, b, pack){
@@ -10121,7 +10130,7 @@ function tourOut(holed){
   loseLife(st);
   var over = popup('<div class="k">OUT OF STROKES</div><div class="t">Over par</div><div class="s">' + par + ' strokes used and still not down.</div>\
     <div class="pp-lives">' + hearts(st) + '</div><div class="s">' + (livesNow(st) ? livesNow(st) + (livesNow(st) === 1 ? ' life' : ' lives') + ' left' : 'That was your last life.') + '</div>' +
-    (membersOpen() ? '' : '<div class="s pp-x2s"><i class="pp-x2h">' + heartSvg(PER_HEART) + '</i> ' + esc(passLivesLine()) + '</div>' + (livesNow(st) <= PER_HEART ? '<button class="pt-go pp-wide pass" data-pass>Get Tour Pass<small>' + LIVES_PASS + ' lives</small></button>' : '')) +
+    (membersOpen() ? '' : '<div class="s pp-x2s"><i class="pp-x2h">' + heartSvg(PER_HEART) + '</i> ' + esc(passLivesLine()) + '</div>' + (livesNow(st) <= PER_HEART ? passBtn('overpar') : '')) +
     buyRow(st) +
     '<div class="row"><button class="pt-bt" data-a="map">Map</button><button class="pt-go" data-a="again">' + (livesNow(st) ? 'Try again' : 'Refill') + '</button></div>',
     { map:function(){ showHub(tid); }, again:function(){ if (livesNow(pload()) > 0 || allAccess()) startLevel(n, tid); else { showHub(tid); outOfLives(); } } }, 'over');
@@ -11705,7 +11714,7 @@ RTT_PUTT._holeTips = function(n, tid){ var L = tourOf(tid || 'main').levels[n - 
 RTT_PUTT._loot = trailLoot; RTT_PUTT._merge = pmerge; RTT_PUTT._prog = cloudProg; RTT_PUTT._bag = function(){ bagSheet(); }; RTT_PUTT._closet = function(){ closetSheet(); }; RTT_PUTT._foot = courseFoot; RTT_PUTT._left = trailLeft;
 RTT_PUTT._putt = function(ang, ft){ var P = S && S.play; if (!P || P.state !== 'aim') return false; P.aimAng = ang; P.pow = ft / maxFt(P.C); strike(); return true; };
 RTT_PUTT._covers = function(){ var P = S.play; return P && P.camNow ? golferCovers(P, P.camNow) : null; };
-RTT_PUTT._lose = function(){ loseLife(pload()); };
+RTT_PUTT._lose = function(){ loseLife(pload()); }; RTT_PUTT._livesSheet = function(){ livesSheet(); }; RTT_PUTT._outOfLives = function(){ outOfLives(); }; RTT_PUTT._passBtn = passBtn;
 RTT_PUTT._chestRoll = chestRoll; RTT_PUTT._chestLuck = chestLuck; RTT_PUTT._keeperBlocks = function(n){ return keeperBlocks(pload(), n, 'main'); };
 RTT_PUTT._overPar = function(){ if (S && S.play && S.round && S.round.mode === 'ppt'){ S.play.strokes = S.play.C.par; S.play.state = 'done'; return tourOut(false); } };   // checks: a hole lost to par
 RTT_PUTT._dailyFinish = function(s, par, ms){ return dailyFinish(s, par, ms); };
