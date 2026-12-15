@@ -18,7 +18,7 @@ node scripts/setlist/ingest_band.mjs        # → setlist/data/goose.csv
 node scripts/setlist/ingest_band.mjs --probe   # check the API before trusting a run
 ```
 
-As of the last run: **7996 performances · 691 shows · 377 songs**, 2014-2026.
+As of the last run: **8003 performances · 691 shows · 377 songs**, 2014-2026.
 A run that lands far below that is a bad run, not a smaller band — see below.
 
 The show table from the same run: **866 shows · 691 with a setlist · 7 still to
