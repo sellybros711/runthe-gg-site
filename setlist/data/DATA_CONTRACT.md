@@ -21,7 +21,7 @@ node scripts/setlist/ingest_band.mjs --probe   # check the API before trusting a
 As of the last run: **8003 performances · 691 shows · 377 songs**, 2014-2026.
 A run that lands far below that is a bad run, not a smaller band — see below.
 
-The show table from the same run: **866 shows · 691 with a setlist · 7 still to
+The show table from the same run: **867 shows · 691 with a setlist · 8 still to
 play**. The gap between those first two figures is not an error. It is announced
 dates that were never played, plus shows nobody has transcribed.
 
