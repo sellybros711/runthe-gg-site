@@ -147,7 +147,7 @@
    "id": "401874296",
    "kick": "2026-12-19T17:00Z",
    "neutral": false,
-   "spread": -4.5,
+   "spread": -4,
    "total": 36.5,
    "tv": [
     "ABC",
@@ -180,7 +180,7 @@
    "id": "401874297",
    "kick": "2026-12-19T20:30Z",
    "neutral": false,
-   "spread": -18.5,
+   "spread": -17.5,
    "total": 51.5,
    "tv": [
     "TNT"
@@ -212,8 +212,8 @@
    "id": "401874298",
    "kick": "2026-12-20T00:30Z",
    "neutral": false,
-   "spread": -8.5,
-   "total": 62.5,
+   "spread": -7,
+   "total": 64.5,
    "tv": [
     "TNT"
    ],
