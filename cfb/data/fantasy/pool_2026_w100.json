@@ -115,8 +115,8 @@
    "id": "401874295",
    "kick": "2026-12-19T01:00Z",
    "neutral": false,
-   "spread": 1.5,
-   "total": 43.5,
+   "spread": null,
+   "total": null,
    "tv": [
     "ESPN"
    ],
@@ -147,8 +147,8 @@
    "id": "401874296",
    "kick": "2026-12-19T17:00Z",
    "neutral": false,
-   "spread": -4,
-   "total": 36.5,
+   "spread": null,
+   "total": null,
    "tv": [
     "ABC",
     "ESPN"
@@ -180,7 +180,7 @@
    "id": "401874297",
    "kick": "2026-12-19T20:30Z",
    "neutral": false,
-   "spread": -17.5,
+   "spread": -18.5,
    "total": 51.5,
    "tv": [
     "TNT"
@@ -212,8 +212,8 @@
    "id": "401874298",
    "kick": "2026-12-20T00:30Z",
    "neutral": false,
-   "spread": -7,
-   "total": 64.5,
+   "spread": -7.5,
+   "total": 61.5,
    "tv": [
     "TNT"
    ],
@@ -308,8 +308,8 @@
    "id": "401874342",
    "kick": "2027-01-01T21:00Z",
    "neutral": true,
-   "spread": null,
-   "total": null,
+   "spread": -17.5,
+   "total": 49.5,
    "tv": [
     "ABC",
     "ESPN"
@@ -327,14 +327,14 @@
     "rank": 1
    },
    "away": {
-    "id": "-2",
-    "abbr": "TBD",
-    "school": "TBD",
-    "name": "TBD",
-    "color": null,
-    "alt": null,
-    "conf": null,
-    "rank": null
+    "id": "252",
+    "abbr": "BYU",
+    "school": "BYU",
+    "name": "Cougars",
+    "color": "0047ba",
+    "alt": "002e5d",
+    "conf": "4",
+    "rank": 8
    }
   },
   {
