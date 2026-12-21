@@ -39,6 +39,7 @@ jobs:
           EXPECTED=$(node -e "console.log(require('./data/players_all.json').length)")
           echo "Expected wc_players rows (from repo data): $EXPECTED"
           echo ""
+          echo "===== Run The Pitch, WORLD CUP SIDE (table drafts, and the Daily) ====="
           echo "----- leaderboard / ratings metrics -----"
           psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -P pager=off -A -F $'\t' -c "
             select metric, value from (
@@ -56,6 +57,28 @@ jobs:
               union all select 12, 'min_overall',      coalesce(min(overall)::text,'-') from drafts
               union all select 13, 'wc_players_rows',  count(*)::text from wc_players
             ) t order by ord;"
+          echo "-----------------------------------------"
+          echo ""
+
+          # The club side (launched 2026-12-10) never posts to drafts: a finished Club Season is one
+          # row in soccer_club_seasons (supabase/191). Read only. A missing table warns, never fails.
+          echo "===== Run The Pitch, CLUB SIDE (table soccer_club_seasons, finished seasons only) ====="
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -P pager=off -A -F $'\t' -c "
+            select metric, value from (
+              select 1 ord, 'club_seasons_total'    metric, count(*)::text value from soccer_club_seasons
+              union all select 2, 'club_seasons_last_24h', count(*)::text from soccer_club_seasons where created_at >= now() - interval '24 hours'
+              union all select 3, 'club_seasons_accounts', count(*)::text from soccer_club_seasons where not is_guest
+              union all select 4, 'club_seasons_guests',   count(*)::text from soccer_club_seasons where is_guest
+              union all select 5, 'club_seasons_full',     count(*)::text from soccer_club_seasons where draft_type = 'full'
+              union all select 6, 'club_seasons_quick',    count(*)::text from soccer_club_seasons where draft_type = 'quick'
+              union all select 7, 'club_seasons_hidden',   count(*)::text from soccer_club_seasons where hidden
+            ) t order by ord;" || echo "::warning::could not read soccer_club_seasons (has supabase/191 been run?)"
+          echo "----- club seasons per day (UTC) since the launch, 2026-12-10 -----"
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -P pager=off -A -F $'\t' -c "
+            select created_at::date as day, count(*) as seasons,
+                   count(*) filter (where not is_guest) as accounts, count(*) filter (where is_guest) as guests
+              from soccer_club_seasons where created_at >= '2026-12-10'
+             group by 1 order by 1;" || echo "::warning::could not read soccer_club_seasons per day"
           echo "-----------------------------------------"
           echo ""
 
