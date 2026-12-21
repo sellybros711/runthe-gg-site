@@ -127,7 +127,9 @@
     V.layout(); V.field(); V.play(item.play, { reads: true });
   }
   function render() {
-    if (!item) { $('tSit').textContent = 'Loading today\'s play.'; return; }
+    /* offline or a bad connection: say so, and coming back to it tries again (QA, 2026-12-21: it said
+       Loading forever) */
+    if (!item) { $('tSit').textContent = failed ? "Today's play didn't load. Check your connection and try again." : 'Loading today\'s play.'; if (failed) load(); return; }
     var k = kept();
     $('tNum').textContent = 'Daily Defense #' + number + ' · ' + D.core.dateText(day);
     $('tSit').textContent = situation() + '. They line up and run this.';
@@ -244,12 +246,17 @@
   });
   $('tBack').addEventListener('click', function () { A.show('home'); });
   A.on('trivia', render);
-  fetch(DATA).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-    if (!d || !d.days || !d.days.length) return;
-    var e = entryFor(d.days, number);
-    item = itemOf(e); sc = scenarioFor(day, e.distance);
-    if (A.current() === 'trivia') render();
-  }).catch(function () {});
+  var failed = false, loading = false;
+  function load() {
+    if (loading) return; loading = true;
+    fetch(DATA).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d || !d.days || !d.days.length) throw new Error('no days');
+      var e = entryFor(d.days, number);
+      item = itemOf(e); sc = scenarioFor(day, e.distance); failed = false; loading = false;
+      if (A.current() === 'trivia') render();
+    }).catch(function () { loading = false; failed = true; if (A.current() === 'trivia' && !item) $('tSit').textContent = "Today's play didn't load. Check your connection and try again."; });
+  }
+  load();
   window.addEventListener('resize', function () { if (A.current() === 'trivia') drawField(); });
 
   root.FAW_TRIVIA = { item: function () { return item; }, scenario: function () { return sc; }, kept: kept, judge: judge, core: CORE, share: shareText };

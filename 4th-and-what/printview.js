@@ -95,7 +95,15 @@
   }
   function render() {
     var out = $('pOpts'); out.innerHTML = ''; $('pPresets').innerHTML = ''; $('pPreview').innerHTML = '';
-    if (!A.signedIn()) { out.appendChild(el('p', { class: 'help', text: 'Printing works from a playbook, and playbooks live on your Run The Games account. Sign in first.' })); return; }
+    /* signed out, the four buttons had nothing to print and did nothing (QA, 2026-12-21): they are
+       off, and a Sign in button says how to turn them on */
+    var acts = ['pPrint', 'pPng', 'pPlays', 'pFile'];
+    acts.forEach(function (id) { if ($(id)) $(id).disabled = !A.signedIn(); });
+    if (!A.signedIn()) {
+      out.appendChild(el('p', { class: 'help', text: 'Printing works from a playbook. Playbooks live on your free Run The Games account.' }));
+      out.appendChild(el('button', { type: 'button', class: 'btn gold', text: 'Sign in', on: { click: function () { if (window.RTGAuthUI) window.RTGAuthUI.open(); } } }));
+      return;
+    }
     if (!A.store.ready()) { A.openStore().then(render); return; }
     var books = A.store.books();
     if (!books.length) { out.appendChild(el('p', { class: 'help', text: 'No playbooks yet. Save a play from the Studio first.' })); return; }
