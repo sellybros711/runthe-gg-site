@@ -685,6 +685,9 @@ function frontOf(st, m){
 /* WHAT HAPPENED, AS THE CARD'S ANSWER. Returns { i, extra } for C.choose.
    Your shot's touch is the release and how open you were; a teammate's is
    how open the man you found was. A ball that never got to a shot is lost. */
+/* WHAT A SHOT IS WORTH, by where it went up. The card's words say the
+   number (C.choose reads extra.pts), so a pull-up three is never "two". */
+var PTS = { three: 3, mid: 2, rim: 2 };
 function answerOf(card, st){
   var e = st.end, kind = st.kind;
   if (!e) return null;
@@ -715,6 +718,7 @@ function answerOf(card, st){
   var extra = { touch: green ? 1 : touch };
   if (green) extra.green = true;
   if (lost) extra.lost = true;
+  if (e.kind === 'shot' && PTS[e.zone]) extra.pts = PTS[e.zone];
   return { i: i, extra: extra, end: e };
 }
 
@@ -766,7 +770,7 @@ function play(spec, bot, cap){
   return st;
 }
 
-var api = { defTargets: defTargets, nearestFront: nearestFront, lanes: lanes, laneSafe: laneSafe, passTarget: passTarget, ROLES: ROLES, MOVES: MOVES, roleOf: roleOf, movesOf: movesOf, KINDS: KINDS, kindOf: kindOf, specOf: specOf, start: start, step: step, answerOf: answerOf, bots: bots, play: play, zoneOf: zoneOf, openOf: openOf, RIM: RIM, DT: DT };
+var api = { defTargets: defTargets, nearestFront: nearestFront, lanes: lanes, laneSafe: laneSafe, passTarget: passTarget, ROLES: ROLES, MOVES: MOVES, roleOf: roleOf, movesOf: movesOf, KINDS: KINDS, kindOf: kindOf, specOf: specOf, start: start, step: step, answerOf: answerOf, PTS: PTS, bots: bots, play: play, zoneOf: zoneOf, openOf: openOf, RIM: RIM, DT: DT };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (root) root.RTF_POSSESSION = api;
 })(typeof window !== 'undefined' ? window : null);

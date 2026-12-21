@@ -173,6 +173,31 @@ section('6. the engine takes it');
   ok(same === 6, `an answer with no touch plays as it did (${same} of 6)`);
 }
 
+section('6b. the card says the points the court played');
+{
+  /* A pull-up three on a runout is the poster card's second answer, and its
+     line said "Two points." whatever the shot was. The points come off the
+     zone the shot went up from (P.PTS), through extra.pts, never a number the
+     card assumed. On main this read "Two points" for a three. */
+  const ps = P.play(spec('poster', 'pts'), P.bots.decent(0.6));
+  const said = (zone) => {
+    const L = C.newLife({ seed: 'cp-pts', league, start: 'draft' });
+    let g = 0; while (g++ < 4000 && !(L.stage === 'nba' && L.history.length >= 1 && L.phase === 'early' && !L.pending.length)) { if (L.pending.length) C.choose(L, 0); else C.step(L); }
+    L.opt = Object.assign({}, L.opt, { duel: true });
+    L.pending.unshift({ id: 'moment', kind: 'moment', key: 'cp:pts:' + zone, ctx: { m: 'poster', opp: 'BOS', won: true, mate: 'Kel Varner', plays: ['poster', null] }, title: '', text: '', eyebrow: '', options: [{ label: 'a', hint: '' }, { label: 'b', hint: '' }] });
+    const ans = P.answerOf(cardOf('poster'), Object.assign({}, ps, { end: Object.assign({}, ps.end, { kind: 'shot', who: 0, zone, rel: 1, open: 1, front: false }) }));
+    C.choose(L, ans.i, ans.extra);
+    return { i: ans.i, pts: ans.extra.pts, text: L.last.text };
+  };
+  const three = said('three'), mid = said('mid'), rim = said('rim');
+  ok(!!P.PTS && P.PTS.three === 3 && P.PTS.mid === 2 && P.PTS.rim === 2, 'a shot is worth three from deep and two inside it (P.PTS)');
+  ok(three.i === 1 && three.pts === 3, `a pull-up three on a runout is the card's second answer and carries three points (${three.i}, ${three.pts})`);
+  ok(/^Three points\./.test(three.text) && !/\btwo\b/i.test(three.text), `and its line says three, never two ("${three.text}")`);
+  ok(/^Two points\./.test(mid.text), `a pull-up inside the arc still says two ("${mid.text}")`);
+  ok(rim.pts === 2, `a finish at the rim carries two (${rim.pts})`);
+  ok(![three, mid, rim].some((r) => /\{|\}/.test(r.text)), 'no line carries an unfilled token');
+}
+
 section('8. your moves are your position\'s');
 {
   /* the owner's call (2026-11-30): bigs post up, guards and wings cross and step back */
