@@ -412,6 +412,14 @@ section('4. The daily puzzles on top, Classic, the Daily Draft, then More ways t
    the Daily Draft tile, as tall as the two rows of tiles beside it, has no
    empty block in it: its five slots fill the card down to Play today. */
 section('7. the front page keeps the 10px floor, and the desktop Daily Draft tile is filled');
+/* and every screen the page and the modes draw, by their own rules: the draft,
+   the season, the result, Six Passes' shot clock, Conquest, Fix History. No
+   font-size under 10px is written in the page or in modes-ui.js. */
+{
+  const low = (file) => { const t = fs.readFileSync(path.join(HERE, file), 'utf8'); return [...t.matchAll(/font-size:\s*([0-9](?:\.[0-9]+)?)px/g)].map((m) => m[1] + 'px'); };
+  const a = low('index.html'), m = low('modes-ui.js');
+  ok(a.length === 0 && m.length === 0, `no rule in the page or in modes-ui.js sets type under 10px (page ${a.length}, modes ${m.length})`);
+}
 for (const [w, h] of [[390, 844], [360, 640], [1440, 900]]) {
   const { page, ctx, boom } = await homePage(browser, w, h);
   await page.waitForTimeout(600);
@@ -424,6 +432,12 @@ for (const [w, h] of [[390, 844], [360, 640], [1440, 900]]) {
   if (w >= 1000) {
     const d = await page.evaluate(() => { const g = document.querySelector('#dl-go').getBoundingClientRect(), sl = document.querySelector('#dl-slots').getBoundingClientRect(), c = document.querySelector('#b-daily-go').getBoundingClientRect(), m = document.querySelector('#mw-grid').getBoundingClientRect();
       return { gap: Math.round(g.top - sl.bottom), slot: Math.round(sl.height), over: Math.round(c.bottom - m.bottom) }; });
+    const q = await page.evaluate(() => { const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+      const row = document.querySelector('#home-quiet').getBoundingClientRect(), above = Math.max(document.querySelector('#b-daily-go').getBoundingClientRect().bottom, document.querySelector('#mw-grid').getBoundingClientRect().bottom);
+      const named = [...document.querySelectorAll('#s-home button, #s-home summary h2')].filter(vis).filter((e) => /^how to play/i.test(e.textContent.trim())).length;
+      return { clear: Math.round(row.top - above), named }; });
+    ok(q.clear >= 12, `${w}: the row of doors stands clear of the tiles above it (${q.clear}px)`);
+    ok(q.named === 1, `${w}: How to play is named once on the page, not twice (${q.named})`);
     ok(d.gap <= 30 && d.slot >= 60 && d.over <= 2, `${w}: the Daily Draft tile's five slots fill it down to Play today, and it is no taller than the tiles beside it (${d.gap}px gap, slots ${d.slot}px, ${d.over}px past the row)`);
   }
   ok(boom.length === 0, `${w}: no page errors (${boom.join(' | ') || 'none'})`);
