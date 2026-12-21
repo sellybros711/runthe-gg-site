@@ -45,7 +45,10 @@
   /* A tile picks the distance; Play now goes (the owner's mockup, 2026-11-06) */
   function renderDists() {
     var box = $('pDists'); box.innerHTML = '';
+    /* inside the opponent's 15 several distances are all "and Goal": one tile for them (QA, 2026-12-21) */
+    var shownGoal = false;
     C.DISTANCES.forEach(function (d) {
+      if (d >= A.SC.ballOn) { if (shownGoal) return; shownGoal = true; }
       var goal = d >= A.SC.ballOn, cur = Math.min(d, A.SC.ballOn) === A.SC.distance;
       box.appendChild(el('button', { type: 'button', class: 'dist', 'data-d': String(d), 'aria-pressed': String(cur), on: { click: function () { choose(Math.min(d, A.SC.ballOn)); } } },
         [el('small', { text: A.ordinal(A.SC.down) + ' and' }), el('b', { text: goal ? 'Goal' : String(d) })]));

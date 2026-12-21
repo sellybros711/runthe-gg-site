@@ -130,7 +130,7 @@
     var coach = COACH.indexOf(tabOf) >= 0 || tabOf === 'coach';
     document.body.classList.toggle('coachmode', coach);
     Array.prototype.forEach.call(document.querySelectorAll('.tabs .tab'), function (t) { if (t.dataset.view === (coach ? 'coach' : tabOf)) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
-    Array.prototype.forEach.call(document.querySelectorAll('.subtabs .tab'), function (t) { if (t.dataset.view === tabOf) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
+    Array.prototype.forEach.call(document.querySelectorAll('.subtabs .tab'), function (t) { if (t.dataset.view === tabOf) { t.setAttribute('aria-current', 'page'); if (t.scrollIntoView && t.offsetParent) try { t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {} } else t.removeAttribute('aria-current'); });
     var hash = v === 'studio' && mode === 'game' ? 'draw' : v;
     /* THE BACK BUTTON (QA, 2026-12-10): a new view is a new history entry, so a phone's back goes
        to the screen before it, not off the site. The first view of a visit replaces */
@@ -260,7 +260,9 @@
         meas.hidden = true;
         var td = r.outcome === 'touchdown';
         if (r.events.length) $('cap').textContent = r.events[r.events.length - 1].text;
-        $('stampBig').textContent = td ? 'Touchdown' : r.win ? 'First down' : r.outcome === 'interception' ? 'Picked' : 'Stopped';
+        /* before 4th down a miss is not a stop (QA, 2026-12-21: a 3rd down incompletion said Stopped) */
+        var early = r.downNum && r.downNum < 4;
+        $('stampBig').textContent = td ? 'Touchdown' : r.win ? 'First down' : r.outcome === 'interception' ? 'Picked' : early ? (r.outcome === 'incomplete' || r.outcome === 'throwaway' ? 'Incomplete' : 'Short') : 'Stopped';
         $('stampSub').textContent = marginText(r);
         stamp.className = 'stamp ' + (td ? 'td' : r.win ? 'win' : 'lose');
         /* the Two-Minute Drill says it in its own words (drive.js) */

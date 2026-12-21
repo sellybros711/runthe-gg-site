@@ -1055,6 +1055,8 @@ body.coachmode .subtabs { display: flex; }
 .ctile span { color: #cfd9e4; font-size: 13px; }
 .ctile:hover { border-color: var(--teal); box-shadow: 0 0 0 1px var(--teal); }
 @media (max-width: 760px) { .subtabs { padding: 0 8px; } }
+/* a phone: the Coach row scrolls, and its right edge fades so the tools past it show (QA, 2026-12-21) */
+@media (max-width: 520px) { .subtabs { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); padding-right: 32px; } }
 /* your playbook as cards (Phase 3B) */
 .cminebox { padding: 10px; border-radius: 12px; background: rgba(6, 16, 28, .95); border: 1px solid var(--gold); }
 .cminehead { display: flex; justify-content: space-between; margin: 0 0 8px; color: var(--gold); font: italic 900 18px/1 'Barlow Condensed', sans-serif; text-transform: uppercase; }
