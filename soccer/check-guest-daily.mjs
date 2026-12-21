@@ -300,6 +300,41 @@ const playDaily = (page) => page.evaluate(async () => {
   await ctx.close();
 }
 
+{
+  // Hard is a blind pick: on the pitch a drafted man's rating and badges wait for the reveal
+  const { ctx, page, errors } = await open();
+  const r = await page.evaluate(async () => {
+    const seen = () => [...document.querySelectorAll('.pslot.filled')].map(el => {
+      const ov = el.querySelector('.psl-badge-ov');
+      return ov && getComputedStyle(ov).display !== 'none';
+    });
+    const draft = async (mode) => {
+      draftType = 'full'; gameMode = mode;
+      gs = G.createGameState({ draftType: 'full', openSlots: FULL_OPEN_SLOTS, respins: { full: 0 } });
+      const order = ['GK', 'DEF', 'DEF', 'DEF', 'MID', 'MID', 'FWD', 'FWD', 'MID', 'MID', 'FWD'], used = new Set();
+      let mid = null;
+      for (let i = 0; i < 11; i++) {
+        const p = window.PLAYERS.find(x => x.position === order[i] && !used.has(x.player_id)); used.add(p.player_id);
+        gs = G.confirmSpin(gs, p.country, p.year);
+        const sl = eligibleSlotsFor(p);
+        if (i === 10) { showScreen('home'); updatePitch(); mid = seen(); }
+        assign(p, sl[0]);
+      }
+      const before = seen();
+      await new Promise(res => runPitchReveal(res));
+      return { mid, before, after: seen() };
+    };
+    const hard = await draft('hard'), easy = await draft('easy');
+    return { hard, easy };
+  });
+  const all = (a, v) => a.length > 0 && a.every(x => x === v);
+  ok(all(r.hard.mid, false) && all(r.hard.before, false), `on Hard the pitch hides each man's rating until the reveal (${r.hard.mid.length} circles)`);
+  ok(all(r.hard.after, true), 'and the reveal shows them');
+  ok(all(r.easy.mid, true) && all(r.easy.after, true), 'on Easy the ratings show all along');
+  ok(errors.length === 0, `no page errors${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 console.log(fails ? `\n${fails} failed` : '\nall passed');
