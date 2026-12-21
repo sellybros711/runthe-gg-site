@@ -6,6 +6,7 @@
  *   - a lazy one tap shot does not clear it easily
  *   - the reference play is the player's own, never a starter: a level will
  *     not run a starter as is (the owner, 2026-11-23)
+ * The levels were retuned 2026-12-21: these plays came from the same search on the new levels.
  * Retuning the sim can move these. If one fails, re-run the search and fix
  * the level or the play here; do not just loosen the bar. */
 import test from 'node:test';
@@ -24,9 +25,9 @@ const REF = {
   '1-1': ['scr', 'O4', 'O2', [35, 27], 5.4], '1-2': ['scr', 'O4', 'O2', [35, 27], 5.4], '1-3': ['scr', 'O4', 'O2', [35, 27], 5.4],
   '1-4': ['scr', 'O5', 'O2', [7, 23], 6.2], '1-5': ['scr', 'O5', 'O2', [15, 27], 6.2], '1-6': ['scr', 'O5', 'O2', [15, 27], 5.5],
   '2-1': ['scr', 'O4', 'O2', [35, 27], 5.4], '2-2': ['scr', 'O4', 'O2', [35, 27], 5.4], '2-3': ['scr', 'O5', 'O2', [15, 27], 5.6],
-  '2-4': ['scr', 'O5', 'O2', [7, 23], 6], '2-5': __2-5, '2-6': __2-6,
-  '3-1': ['scr', 'O4', 'O2', [35, 27], 6.2], '3-2': ['pop', null, 'O2', [7, 23], 5.4], '3-3': ['scr', 'O5', 'O2', [7, 23], 6.2],
-  '3-4': ['pop', null, 'O2', [15, 27], 5.4], '3-5': __3-5, '3-6': __3-6,
+  '2-4': ['scr', 'O5', 'O2', [7, 23], 6], '2-5': ['scr', 'O4', 'O2', [7, 23], 6.8], '2-6': ['scr', 'O4', 'O2', [15, 27], 6.4],
+  '3-1': ['scr', 'O4', 'O2', [35, 27], 6.2], '3-2': ['pop', null, 'O2', [7, 23], 5.4], '3-3': ['scr', 'O5', 'O2', [15, 27], 6.4],
+  '3-4': ['scr', 'O5', 'O2', [7, 23], 6.2], '3-5': ['scr', 'O4', 'O2', [47, 3.5], 6], '3-6': ['pop', null, 'O2', [15, 27], 5.4],
   '4-1': ['scr', 'O4', 'O2', [35, 27], 5.4], '4-2': ['scr', 'O5', 'O2', [15, 27], 6.2], '4-3': ['scr', 'O4', 'O2', [15, 27], 6.2],
   '4-4': ['scr', 'O5', 'O2', [35, 27], 5.4], '4-5': ['pop', null, 'O2', [7, 23], 5.4], '4-6': ['scr', 'O4', 'O2', [35, 27], 5.4]
 };
