@@ -13793,7 +13793,8 @@ async function endFight(iWon){
   // ---- after the bell ----
   // Two things that only happen once the match is over, and both of them are
   // how a feud moves on television rather than in a hallway.
-  try{ await postBellBeats(iWon); }catch(_){}
+  // an error here used to vanish; it goes in the trace, where the suite reads it
+  try{ await postBellBeats(iWon); }catch(e){ trace('postbell-error:'+String(e&&e.message||e).slice(0,80)); }
   await sleep(300);
   if(stale()) return;                 // a replaced match must not be finalized twice
   stopCrowdAmbient();
