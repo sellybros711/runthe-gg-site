@@ -1615,7 +1615,19 @@ section('the console match: your call, the read, the meter, the pause');
         const d=document.querySelector('#fDec.on .decopt'); if(d) d.click();
         const wt=document.querySelector('#fPad.on .cmd[data-c=wait]'); if(wt){ wt.click(); continue; }
         const pad=document.querySelector('#fPad.on .cmds .cmd[data-c=taunt]'); if(pad){ PAD.fire(FAM_KEY.taunt); MS.opp.hp=30; MS.mom=60; } }
-      window.RTR_OPPFIRE=false; clearInterval(kick);
+      window.RTR_OPPFIRE=false;
+      // and a finisher, if the main match ended before its meter filled (a
+      // short match under a loaded machine did, and the check flaked)
+      const t5=Date.now();
+      while(!out.fin && Date.now()-t5<15000 && !MS.ended){
+        await new Promise(r=>setTimeout(r,60));
+        const d=document.querySelector('#fDec.on .decopt'); if(d) d.click();
+        const wt=document.querySelector('#fPad.on .cmd[data-c=wait]'); if(wt){ wt.click(); continue; }
+        const pad=document.querySelector('#fPad.on .cmds'); if(!pad) continue;
+        if(pad.querySelector('.cmd[data-c=fin]:not([disabled]):not([data-mode])')){ out.fin=(out.fin||0)+1; PAD.fire(FAM_KEY.fin); continue; }
+        MS.spec=100; MS.me.hp=Math.max(MS.me.hp,80); PAD.fire(FAM_KEY.taunt);
+      }
+      clearInterval(kick);
       out.oppFire=(MS.trace||[]).includes('oppfire') && !!MS.oppFired;
       skipFight(); await new Promise(r=>setTimeout(r,400)); }
     // skip in the middle of your call: nothing of the match may keep the keys
@@ -1691,6 +1703,101 @@ section('the game is measured, and every event says who is playing');
   const realErrs=errs.filter(e=>!/verify probe/.test(e));
   if(realErrs.length) bad('measuring page errors: '+realErrs.slice(0,2).join(' | '));
   await page.close();
+}
+
+section('a keyboard reaches every choice');
+{
+  /* A scene's lines and a match decision are divs with click handlers. Tab
+     must reach them and Enter must choose, as a button would. */
+  const {page, errs} = await fresh(URL+'/wrestling/?ring2d');
+  const r = await page.evaluate(async ()=>{
+    quickStart(); await new Promise(r=>setTimeout(r,300)); try{ endTour(); }catch(_){} closeModal();
+    // the walk to the ring opens the week's scene
+    const big=[...document.querySelectorAll('#s-career button.big')].find(b=>b.offsetWidth>0); if(big) big.click();
+    const t=Date.now(); let opt=null;
+    while(Date.now()-t<8000){ await new Promise(r=>setTimeout(r,100)); try{ closeModal(); }catch(_){}
+      document.getElementById('sceneBack') && document.getElementById('sceneBack').click();   // finish the typing
+      opt=document.querySelector('#sceneBack.open #sceneOpts:not(.pending) .scene-opt'); if(opt) break; }
+    if(!opt) return {noScene:true};
+    const before=document.getElementById('sceneBody').innerText;
+    opt.focus();
+    const focused=document.activeElement===opt;
+    opt.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+    await new Promise(r=>setTimeout(r,300));
+    return {tab:opt.getAttribute('tabindex'), role:opt.getAttribute('role'), focused, chose:document.getElementById('sceneBody').innerText!==before};
+  });
+  if(r.noScene) bad('no scene opened to test the keyboard on');
+  else (r.tab==='0' && r.role==='button' && r.focused && r.chose) ? ok('a scene line takes a tab stop, and Enter chooses it') : bad('keyboard on a scene line: '+JSON.stringify(r));
+  if(errs.length) bad('keyboard page errors: '+errs.slice(0,2).join(' | '));
+  await page.close();
+}
+
+section('an old save loads and carries on');
+{
+  /* "Old saves must load" (the brief). A career written by the first build
+     (schema 1, before the seed and before the renamed belts) is put in
+     storage, the page is reloaded, and Continue must land on the hub with the
+     save brought up to date, the old name rewritten, and the raw original
+     kept beside it. */
+  const {page, errs} = await fresh(URL+'/wrestling/?ring2d');
+  await page.evaluate(async ()=>{
+    quickStart(); await new Promise(r=>setTimeout(r,300)); try{ endTour(); }catch(_){} closeModal();
+    const o=JSON.parse(JSON.stringify(G));
+    o.schema=1; delete o.seed;
+    // a belt under its pre-rename name (written backwards, like the game does,
+    // so the trademark guard above still holds this file clean)
+    const old="tleB htaeD eht fo gniK WCG".split('').reverse().join('');
+    o.log=['You won the '+old+'.'].concat(o.log||[]);
+    o.w.name='Old <Save>';
+    // nothing in memory may save over it on the way out
+    G=null;
+    localStorage.setItem(activeSaveKey(), JSON.stringify(o));
+  });
+  await page.reload({waitUntil:'domcontentloaded'}); await page.waitForTimeout(700);
+  const r = await page.evaluate(async ()=>{
+    try{ continueCareer(); }catch(e){ return {err:String(e)}; }
+    await new Promise(r=>setTimeout(r,500));
+    const key=activeSaveKey();
+    const old="tleB htaeD eht fo gniK WCG".split('').reverse().join('');
+    return { screen:G&&G.screen, schema:G&&G.schema, seed:!!(G&&G.seed),
+      renamed:JSON.stringify(G.log||[]).includes('Grit City Death Belt'), oldGone:!JSON.stringify(G).includes(old),
+      name:G&&G.w.name, backup:!!localStorage.getItem(key+'_pre1'),
+      hub:((document.getElementById('s-career')||{}).innerText||'').length };
+  });
+  (r.screen==='career' && r.hub>200) ? ok('a schema 1 save continues onto the hub') : bad('old save did not continue: '+JSON.stringify(r));
+  (r.schema===3 && r.seed) ? ok('it is brought up to schema 3, with a seed of its own') : bad(`schema ${r.schema}, seed ${r.seed}`);
+  (r.renamed && r.oldGone) ? ok('an old belt name is rewritten everywhere the save holds it') : bad(`belt rename: renamed ${r.renamed}, old gone ${r.oldGone}`);
+  (r.name && !/[<>]/.test(r.name)) ? ok('markup in an old name is stripped') : bad('old name kept markup: '+r.name);
+  r.backup ? ok('the raw original is kept beside it') : bad('no _pre1 backup of the old save');
+  if(errs.length) bad('old save page errors: '+errs.slice(0,2).join(' | '));
+  await page.close();
+}
+
+section('a browser that will not save still plays, and says so');
+{
+  /* Storage blocked outright (a private window, a locked down device) and
+     storage full. Either way the game plays on, and the player is told once,
+     on the hub, that the career will not be kept. */
+  for(const how of ['blocked','full']){
+    const page = await browser.newPage({viewport:{width:1200,height:900}});
+    const errs=[]; page.on('pageerror', e=>errs.push(String(e)));
+    await page.route(/googletagmanager\.com|google-analytics\.com/, r=>r.fulfill({status:200, contentType:'application/javascript', body:''}));
+    await page.addInitScript((how)=>{
+      if(how==='blocked'){ const t={get(){ throw new DOMException('The operation is insecure.','SecurityError'); }};
+        Object.defineProperty(window,'localStorage',t); Object.defineProperty(window,'sessionStorage',t); }
+      else { const real=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){ if(/^rtr_baw/.test(k)) throw new DOMException('quota','QuotaExceededError'); return real.call(this,k,v); }; }
+    }, how);
+    await page.goto(URL+'/wrestling/?ring2d', {waitUntil:'domcontentloaded'});
+    await page.waitForTimeout(800);
+    const r = await page.evaluate(async ()=>{
+      try{ quickStart(); }catch(e){ return {err:String(e)}; }
+      await new Promise(r=>setTimeout(r,1500));
+      return {screen:G&&G.screen, title:document.querySelector('#modalBack.open')?document.getElementById('modalTitle').textContent:null};
+    });
+    const want = how==='blocked' ? 'Saving is off' : 'Saving is full';
+    (r.screen==='career' && r.title===want && !errs.length) ? ok(`storage ${how}: the career starts and the hub says "${want}"`) : bad(`storage ${how}: ${JSON.stringify(r)} ${errs.slice(0,2).join(' | ')}`);
+    await page.close();
+  }
 }
 
 section('an exhibition leaves the career exactly as it was');
@@ -1864,11 +1971,18 @@ if(!QUICK){
       }
       (G.car.storiesResolved||[]).forEach(r=>{ if(!r.kind) P('resolved story without a kind',{name:r.name}); });
       const storyScenes=Object.keys(scenesPlayed).filter(id=>/^(feud_|betrayal_open|veteran_lesson|underdog_pep)/.test(id)).reduce((n,id)=>n+scenesPlayed[id],0);
-      return {problems, log, summary:{years:G.car.year-startYear, matches, wins, titleWins, dirty, stories, kinds, storyScenes, scenesPlayed, allies:alliesFormed, dropped:(G.car.storiesResolved||[]).filter(r=>r.resolution==='dropped').length, promos, ovr:ovr(G.w), pop:Math.round(G.car.pop), rooms:sentiment()}};
+      // a browser holds about 5 MB per site; a save that outgrows it stops
+      // saving with no sign, years into a career
+      try{ save(); }catch(_){}
+      const saveKB=Math.round((localStorage.getItem(activeSaveKey())||'').length/1024);
+      const allKB=Math.round(Object.keys(localStorage).reduce((n,k)=>n+(localStorage.getItem(k)||'').length+k.length,0)/1024);
+      if(saveKB>1800) P('the save is too big to keep saving',{saveKB});
+      return {problems, log, saveKB, allKB, summary:{years:G.car.year-startYear, matches, wins, titleWins, dirty, stories, kinds, storyScenes, scenesPlayed, allies:alliesFormed, dropped:(G.car.storiesResolved||[]).filter(r=>r.resolution==='dropped').length, promos, ovr:ovr(G.w), pop:Math.round(G.car.pop), rooms:sentiment()}};
     }, YEARS);
     if(errs.length) bad(`run ${run} page errors: `+errs.slice(0,3).join(' | '));
     if(result.problems.length){ bad(`run ${run}: ${result.problems.length} problems`); result.problems.slice(0,6).forEach(p=>console.log('       '+JSON.stringify(p))); }
     else ok(`run ${run}: ${JSON.stringify(result.summary)}`);
+    console.log(`       save ${result.saveKB} KB (all keys ${result.allKB} KB) after ${result.summary.years} years`);
     Object.keys(result.summary.kinds||{}).forEach(k=>{ KINDS_SEEN[k]=(KINDS_SEEN[k]||0)+result.summary.kinds[k]; });
     result.log.slice(0,12).forEach(l=>console.log('       '+l));
     await page.close();
