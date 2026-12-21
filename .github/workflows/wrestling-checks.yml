@@ -67,7 +67,7 @@ jobs:
       - name: Install Chromium
         if: steps.changed.outputs.run == 'true'
         run: |
-          npm install --no-save playwright@1.49.1
+          npm install --no-save playwright@1.63.0
           npx playwright install --with-deps chromium
       - name: The game (verify, quick)
         if: steps.changed.outputs.run == 'true'
