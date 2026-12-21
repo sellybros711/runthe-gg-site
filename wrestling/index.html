@@ -13144,7 +13144,9 @@ async function submissionAttempt(byMe, mvName){
      free at ringside is the fall he exists to prevent, so a hold is no safer
      than a cover here. This was only wired into pinSequence, which meant a
      triple threat that went to a submission never saw him at all. */
-  if(isTriple() && !MS.thirdBusy && !MS.ended && rulesAllowSub && MS.phase>=3 && pTap>0.25
+  // a pinned break-up (the harness, never a real match) waives the phase and the
+  // odds of the hold: CI caught a forced break-up match ending on a tap without one
+  if(isTriple() && !MS.thirdBusy && !MS.ended && rulesAllowSub && ((MS.phase>=3 && pTap>0.25) || pinnedIs('breakup'))
      && (MS.thirdBreaks||0)<2 && (pinnedIs('breakup') || !MS.thirdBreaks || rnd()<0.45)){
     MS.thirdBreaks=(MS.thirdBreaks||0)+1;
     await tripleBreakUp(Math.round(atX(D)*0.30), A);
