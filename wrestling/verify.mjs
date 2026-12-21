@@ -146,7 +146,11 @@ const fresh = async (url)=>{
      webfont. The game does not need the font to work and the suite does not test
      typography, so a failed EXTERNAL asset is not a finding. Anything from the
      page's own origin still counts. */
-  const NOT_OURS=/ERR_CONNECTION|ERR_CERT|ERR_PROXY|ERR_NAME_NOT_RESOLVED|favicon|fonts\.googleapis\.com|fonts\.gstatic\.com/;
+  const NOT_OURS=/ERR_CONNECTION|ERR_CERT|ERR_PROXY|ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|favicon|fonts\.googleapis\.com|fonts\.gstatic\.com/;
+  /* The GA loader asks googletagmanager.com for its script. The suite needs no
+     network and never reports to the real property, so it gets an empty one:
+     the game's events still land in window.dataLayer, where they are read. */
+  await page.route(/googletagmanager\.com|google-analytics\.com/, r=>r.fulfill({status:200, contentType:'application/javascript', body:''}));
   page.on('console', m=>{ if(m.type()==='error' && !NOT_OURS.test(m.text())) errs.push('console: '+m.text()); });
   await page.goto(url, {waitUntil:'domcontentloaded'});
   await page.waitForTimeout(600);
@@ -1648,6 +1652,44 @@ section('the console match: your call, the read, the meter, the pause');
   (r.skipPadSeen && r.skipStack===0 && !r.skipPad) ? ok('Skip in the middle of your call puts the pad and its keys away') : bad(`skip mid call: pad seen ${r.skipPadSeen}, handlers left ${r.skipStack}, pad up ${r.skipPad}`);
   r.guideFn ? ok('how to play is a button, not a popup') : bad('no how to play button on the match screen');
   if(errs.length) bad('console match page errors: '+errs.slice(0,2).join(' | '));
+  await page.close();
+}
+
+section('the game is measured, and every event says who is playing');
+{
+  /* The site rule (platform-measuring): a launching game sends GA events for
+     the game opened, play started, the first real action, a run finished and
+     a share, and every event carries the player's tier so guests count. QA
+     checks it the same way: read window.dataLayer. */
+  const {page, errs} = await fresh(URL+'/wrestling/?ring2d');
+  const r = await page.evaluate(async ()=>{
+    const evs=()=>[...(window.dataLayer||[])].filter(a=>a&&a[0]==='event').map(a=>({n:a[1],p:a[2]||{}}));
+    const consent=[...(window.dataLayer||[])].some(a=>a&&a[0]==='consent'&&a[1]==='default');
+    quickStart(); await new Promise(r=>setTimeout(r,300)); try{ endTour(); }catch(_){} closeModal();
+    G.prefs=Object.assign(G.prefs||{},{sound:false});
+    window.RTR_AUTO={tap:true,decide:0}; FIGHT_SPEED=20;
+    const opp=houseRoster(myPromoId())[0];
+    const o={oppId:opp.id,oppName:opp.name,oppOvr:ovr(G.w),stip:'singles',stipLabel:'Singles Match',mult:1,purse:500,stakes:'standard',card:'Opener'};
+    G.car.booking={type:'match',o}; startFight(o);
+    const t=Date.now(); while(Date.now()-t<60000 && !(LAST_RESULT&&LAST_RESULT.o===o)) await new Promise(r=>setTimeout(r,150));
+    window.RTR_AUTO=null;
+    // a thrown error is reported, and only the first three of a visit
+    for(let i=0;i<5;i++) setTimeout(()=>{ throw new Error('verify probe '+i); },0);
+    await new Promise(r=>setTimeout(r,200));
+    return {consent, gaId:window.GA_ID, events:evs()};
+  });
+  const names=r.events.map(e=>e.n);
+  r.consent ? ok('consent defaults are set before any analytics') : bad('no consent default before the GA tag');
+  for(const n of ['ropes_opened','ropes_career_started','ropes_match_started','ropes_match_finished'])
+    names.includes(n) ? ok(`${n} is sent`) : bad(`${n} was never sent (got ${[...new Set(names)].join(', ')||'nothing'})`);
+  const untiered=r.events.filter(e=>/^ropes_/.test(e.n) && !e.p.tier);
+  untiered.length ? bad('events with no tier: '+untiered.map(e=>e.n).join(', ')) : ok(`every ropes_ event carries a tier (${r.events.filter(e=>/^ropes_/.test(e.n)).length} sent)`);
+  const fin=r.events.find(e=>e.n==='ropes_match_finished');
+  (fin && /^(win|loss|draw)$/.test(fin.p.result) && typeof fin.p.stars==='number') ? ok(`a finished match says how it went (${fin.p.result}, ${fin.p.stars} stars)`) : bad('match_finished is missing its result or stars: '+JSON.stringify(fin&&fin.p));
+  const errEv=r.events.filter(e=>e.n==='ropes_error');
+  (errEv.length===3 && /verify probe 0/.test(errEv[0].p.msg)) ? ok('a script error is reported, three a visit at most') : bad('error reports: '+JSON.stringify(errEv.map(e=>e.p.msg)));
+  const realErrs=errs.filter(e=>!/verify probe/.test(e));
+  if(realErrs.length) bad('measuring page errors: '+realErrs.slice(0,2).join(' | '));
   await page.close();
 }
 

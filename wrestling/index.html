@@ -25,6 +25,38 @@
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
+<!-- CONSENT MODE DEFAULTS, before any analytics tag, so nothing is stored until Google's certified
+     CMP answers: the same block the rest of runthe.gg runs. -->
+<script>
+window.dataLayer=window.dataLayer||[];
+window.gtag=window.gtag||function(){dataLayer.push(arguments);};
+/* Europe (EEA, UK, Switzerland): analytics waits for consent too, until the certified CMP answers. */
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',region:['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'],wait_for_update:500});
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted',wait_for_update:500});
+</script>
+<!-- GA4: the same property as the rest of runthe.gg, gated by the consent defaults above. The game
+     sends ropes_* events through ropesEv(), each with the player's tier. Analytics only: the
+     posture check still refuses an ad tag before launch. -->
+<script>
+window.GA_ID='G-L29P5MRWKE';
+(function(){var id=window.GA_ID;if(!id||id.indexOf('G-')!==0||/X{4,}/.test(id))return;
+  window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};
+  gtag('js',new Date());gtag('set',{game_name:'Run The Ropes'}); gtag('config',id);
+  var s=document.createElement('script');s.async=true;
+  s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(id);
+  document.head.appendChild(s);})();
+/* A SCRIPT ERROR IN THE WILD is otherwise invisible: a match that freezes on one phone never
+   reaches us. Registered here, before the game's own script, so an error at boot is caught too.
+   The first three per visit go to GA as ropes_error with the message and where it was thrown,
+   cut short, and nothing about the player. */
+(function(){ var n=0; function send(msg,where){ if(n>=3||typeof window.gtag!=='function') return; n++;
+    try{ window.gtag('event','ropes_error',{tier:'guest', msg:String(msg||'').slice(0,120),
+      where:String(where||'').replace(/^https?:\/\/[^\/]+/,'').slice(0,80),
+      screen:(window.G&&window.G.screen)||(typeof G!=='undefined'&&G&&G.screen)||''}); }catch(_){} }
+  addEventListener('error',function(e){ if(e&&e.message) send(e.message,(e.filename||'')+':'+(e.lineno||0)); });
+  addEventListener('unhandledrejection',function(e){ var r=e&&e.reason; send(r&&(r.message||String(r)),'promise'); });
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Semi+Condensed:wght@500;600;700;800;900&family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet">
@@ -6567,6 +6599,7 @@ function finishCreate(){
   try { assignSeason(); } catch(_){}
   G.car._briefingDeferred = false;
   save(); go('career'); toast('Welcome to the business, '+name);
+  ropesEv('career_started',{style:CREATE.style||'', align:G.w.align||'', promo:myPromoId()});
   if(!G.car._briefingDeferred){
     briefSoon(900);
   }
@@ -8151,6 +8184,7 @@ function pickSlot(i, isEmpty){
 // mentor-taught moves live on the save; fold them back into the catalogue on load
 function mergeCustomMoves(){ (G.w.custom||[]).forEach(mv=>{ if(!MOVES.find(x=>x.id===mv.id)) MOVES.push(mv); }); }
 function continueCareer(dest){ G=load(); if(!G){ renderHome(); return; }
+  ropesEv('career_continued',{year:G.car&&G.car.year, week:G.car&&G.car.week});
   if(!G.car.plan) G.car.plan={a:'strike',b:'technical'};
   G.w.custom=G.w.custom||[]; mergeCustomMoves();
   if(!G.world) initWorld();               // living world state for older saves
@@ -9856,6 +9890,7 @@ var EXHIB=null, EXHIB_PICK=null;
 const EXHIB_STIPS=['singles','hardcore','cage','ladder','sub','lms','iquit','iron'];
 function exhibitionOvr(ch){ return Math.round(clamp(ovr(G.w)+((ch.over||55)-55)*0.3,12,99)); }
 function exhibitionOpen(){
+  ropesEv('exhibition_opened');
   if(!G || !G.car || G.car.retired) return;
   const roster=houseRoster(myPromoId()).slice(0,12);
   if(!roster.length){ toast('Nobody on the roster to wrestle yet.'); return; }
@@ -10024,6 +10059,7 @@ const MATCH_GUIDE=`
       <p class="log">Controls: tap the buttons, or keys <b>1 2 3 4</b> and <b>Space</b>, or a controller (<b>A X Y B</b> and <b>RT</b>). Prefer to watch? Set your offense to Auto in the pause menu. Want practice? Play an <b>Exhibition match</b> from the hub. It never touches your career.</p>
       <p class="log">Remember: you're graded on <b>how good the match is</b>, not just whether you win. The <b>crowd</b> lights under the clock show how it's going.</p>`;
 async function matchGuide(){
+  ropesEv('guide_opened',{where:(G&&G.screen)||''});
   const live=!!(MS && !MS.ended && G && G.screen==='fight');
   const held=live && !PAUSED;
   if(held){ PAUSED=true; const a=$('arena'); if(a) a.classList.add('paused'); }
@@ -12007,6 +12043,8 @@ async function midMatchExchange(){
 }
 
 async function startFight(o){
+  ropesEv('match_started',{stip:o&&o.stip||'', mode:cmdOn()?'pad':'auto', exhibition:!!(o&&o.exhibition),
+    ring:(typeof ST!=='undefined'&&ST.r3d)?'3d':'2d', input:INPUT_MODE, first:!(G&&G.car&&G.car.rec&&(G.car.rec.w+G.car.rec.l)>0)});
   // rumble runs its own compact eliminations loop, no shine/heat/stretch cycle
   if(o && o.stip==='rumble'){ return runRumble(o); }
   // The match guide no longer opens by itself (no auto tutorials). It is the
@@ -13786,6 +13824,9 @@ function finalizeFight(iWon){
     const tr=MS.trace||[];
     res.pad={ reads:tr.filter(t=>t==='reversal').length, offered:MS.readsOffered||0, turned:tr.filter(t=>t==='reversed').length, fired:!!MS.fired };
   }
+  ropesEv('match_finished',{stip:o.stip, result:res.draw?'draw':iWon?'win':'loss', stars:starsOf(res.quality),
+    finish:(res.finish&&res.finish.type)||'', exhibition:!!o.exhibition, mode:cmdOn()?'pad':'auto',
+    skipped:!!MS._skipped, reads:(res.pad&&res.pad.reads)||0});
   if(o.exhibition){ exhibitionEnd(o,iWon); return; }
   applyMatch(o,res);
   if(G.car.retired){ go('hof'); return; }
@@ -13828,7 +13869,7 @@ function finishLine(res,o){
 
 function skipFight(){
   if(!MS||MS.ended) return;
-  MS.ended=true;
+  MS.ended=true; MS._skipped=true;
   PAD.flushMatch();
   // Resolve the REST of the match properly: same odds the live loop would face,
   // nudged by however the match was actually going when you skipped.
@@ -16157,6 +16198,7 @@ function legacyOf(c,w){
   return Math.round(titles+side+tierPts+crowd+work+years+record+honours);
 }
 function retire(reason){ G.car.retired=true; G.car.retireReason=reason||'You walked away on your own terms.';
+  ropesEv('retired',{years:G.car.year, wins:(G.car.rec||{}).w||0, titles:(G.car.reigns||[]).length});
   _retireCoinBonus();     // a finished career is the biggest single coin award in the game
   archiveToLegends();     // record this career to the cross-save Hall of Legends
   save(); go('hof'); }
@@ -16553,6 +16595,7 @@ function showStreakCard(){
   return true;
 }
 function buyItem(id){ const c=cosmById(id), r=RAR[c.rarity]; if(G.bag.coins<r.price) return;
+  ropesEv('merch_bought',{rarity:c.rarity||'', coins:r.price});
   G.bag.coins-=r.price; G.bag.owned[id]=true; save(); renderShop(); refreshHud(); toast('Unlocked '+c.name); }
 // dramatic one-by-one reveal
 async function revealPack(pack,got){
@@ -16594,6 +16637,7 @@ function openPack(pid){
   const p=PACKS.find(x=>x.id===pid); if(!p) return;
   const free=packsOwned(pid);
   if(!free && G.bag.coins<p.price) return;
+  ropesEv('pack_opened',{pack:pid, free:!!free});
   if(free){ G.bag.packs[pid]=free-1; } else { G.bag.coins-=p.price; }
   const pool=COSM.filter(c=>!c.owned&&!G.bag.owned[c.id]);
   const got=[], order=['common','rare','epic','legendary'];
@@ -17048,6 +17092,13 @@ async function drawShareCard(cv){
 }
 /* The link the shared card's text ends on, and the url beside it. Full https:// with the trailing slash, as arcade/share.js does: messages apps only make "https://runthe.gg/..." a tappable link, and the slash is the canonical page. */
 const SHARE_URL='https://runthe.gg/wrestling/';
+/* MEASURING. Every event goes to the site's GA property as ropes_<name>, and
+   every one says who is playing. There is no account in this game yet, so
+   everyone is a guest, and a guest is counted like anyone else (the site
+   rule, platform-measuring). It never throws and never waits. */
+function ropesEv(name, params){
+  try{ if(typeof window.gtag==='function') window.gtag('event','ropes_'+name, Object.assign({tier:'guest'}, params||{})); }catch(_){}
+}
 function shareCardText(){
   const c=G.car, w=G.w, n=(c.reigns||[]).length;
   const lead=c.title?`${w.name}, champion.`:n?`${w.name}, ${n}-time champion.`:`${w.name}.`;
@@ -17055,6 +17106,7 @@ function shareCardText(){
 }
 async function shareMyCard(save){
   if(!G||!G.w) return;
+  ropesEv('share',{what:'card', how:save?'save':'share', year:G.car.year});
   const cv=document.createElement('canvas');
   try{ await drawShareCard(cv); }catch(e){ toast("Couldn't build the card."); return; }
   cv.toBlob(async b=>{
@@ -22382,6 +22434,7 @@ function showLegends(){
 /* ---------- boot ---------- */
 paintRings();
 renderHome();
+try{ ropesEv('opened',{returning:!!load()}); }catch(_){}
 </script>
 </body>
 </html>
