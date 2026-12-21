@@ -1800,6 +1800,38 @@ section('a browser that will not save still plays, and says so');
   }
 }
 
+section('a result can be shared as a card');
+{
+  /* The bell is when a player wants to post. The result screen offers a card
+     on the player card's grid: both wrestlers drawn, the size the share sheet
+     gets, and text that names the stars and ends on the link. */
+  const {page, errs} = await fresh(URL+'/wrestling/?ring2d');
+  const r = await page.evaluate(async ()=>{
+    quickStart(); await new Promise(r=>setTimeout(r,300)); try{ endTour(); }catch(_){} closeModal();
+    window.RTR_AUTO={tap:true,decide:0}; FIGHT_SPEED=20; const opp=houseRoster(myPromoId())[0];
+    const o={oppId:opp.id,oppName:opp.name,oppOvr:ovr(G.w),stip:'singles',stipLabel:'Singles Match',mult:1,purse:500,stakes:'standard',card:'Opener'};
+    G.car.booking={type:'match',o}; startFight(o);
+    const t=Date.now(); while(Date.now()-t<60000 && !(LAST_RESULT&&LAST_RESULT.o===o)) await new Promise(r=>setTimeout(r,150));
+    window.RTR_AUTO=null;
+    const out={button:!!document.querySelector('#s-match button[onclick^="shareResult"]'), cards:[]};
+    for(const k of ['win','loss','draw','flat']){
+      // a four star night, and a flat loss the line must not boast about
+      const res=Object.assign({},LAST_RESULT.res,{win:k==='win'?true:k==='draw'?null:false, draw:k==='draw', quality:k==='flat'?26:86});
+      const cv=document.createElement('canvas'); await drawResultCard(cv, LAST_RESULT.o, res);
+      out.cards.push({k, w:cv.width, h:cv.height, drew:cv._drew, text:resultShareText(LAST_RESULT.o,res), stars:starStr(res.quality)});
+    }
+    return out;
+  });
+  r.button ? ok('the result screen offers Share result') : bad('no share button on the result screen');
+  for(const c of r.cards){
+    const starsOk = c.k==='flat' ? !/ star /.test(c.text) : c.text.includes(c.stars+' star');
+    const good = c.w===1120 && c.h===1600 && c.drew.me && c.drew.opp && c.text.includes('https://runthe.gg/wrestling/') && starsOk;
+    good ? ok(`a ${c.k} card draws both wrestlers, and the text says "${c.text.replace(/ Run The Ropes.*/,'')}"`) : bad(`${c.k} card: ${JSON.stringify(c)}`);
+  }
+  if(errs.length) bad('result card page errors: '+errs.slice(0,2).join(' | '));
+  await page.close();
+}
+
 section('an exhibition leaves the career exactly as it was');
 {
   /* An exhibition copies the save before the bell and puts it back after.

@@ -2503,7 +2503,7 @@ window.GA_ID='G-L29P5MRWKE';
       <div class="card" style="margin-top:12px;"><h3 style="margin-top:0;">Payoff</h3><div id="mRewards" class="log"></div></div>
     </div>
   </div>
-  <div class="row" style="margin-top:18px;"><button class="big" onclick="leaveResult()">Continue →</button><span id="postMicSlot"></span></div>
+  <div class="row" style="margin-top:18px;"><button class="big" onclick="leaveResult()">Continue →</button><button class="ghost" onclick="shareResult(false)">Share result</button><span id="postMicSlot"></span></div>
 </div>
 
 <!-- ============ ARSENAL / MOVES ============ -->
@@ -17126,6 +17126,99 @@ async function drawShareCard(cv){
   P.outline(top,P.K); P.draw(ctx,top,0,0,U);
   P.outline(txt,P.K); P.draw(ctx,txt,0,0,U);
   return cv;
+}
+/* THE RESULT CARD. The moment a player wants to post is the bell, not the
+   profile: a four star match, a title win, an upset. Same 140 x 200 pixel
+   grid and toolkit as the player card, so the two read as one family: the
+   result on the ribbon, both wrestlers, the stars, the finish and the link.
+   Every number on it is the one the result screen shows. */
+const FINISH_WORD={pin:'PINFALL',sub:'SUBMISSION',ko:'KNOCKOUT',count:'COUNT-OUT',dq:'DQ',nc:'NO CONTEST',climb:'CLIMB',rumble:'LAST ONE IN'};
+const STAR_PX=["....1....","...111...","...111...","111111111",".1111111.","..11111..","..11111..",".111.111.","11.....11"];
+async function drawResultCard(cv, o, res){
+  const P=RPK, GW=CARD_GW, GH=CARD_GH, U=CARD_U, w=G.w;
+  const draw=res.draw||res.win==null, kind=draw?'draw':res.win?'win':'loss';
+  cv.width=GW*U; cv.height=GH*U; const ctx=cv.getContext('2d'); ctx.imageSmoothingEnabled=false;
+  cv._drew={me:false, opp:false};
+  P.draw(ctx,P.arena(GW,GH,{ringTop:0.96, spots:[[0.3,0.14],[0.7,0.14]], flashes:kind==='win'?26:10, seed:23}),0,0,U);
+  const top=P.grid(GW,GH), txt=P.grid(GW,GH);
+  for(let y=0;y<GH;y++) for(let x=0;x<GW;x++){ const d=Math.min(x,y,GW-1-x,GH-1-y);
+    if(d===0||d===3) top.put(x,y,P.K); else if(d<=2) top.put(x,y,(x+y<(GW+GH)/2)?P.GOLD[2]:P.RED[3]); }
+  P.stamp(top,P.lockup(),Math.round((GW-P.LW)/2),5);
+  const cen=(g,t,y,o2)=>P.text(g,t,Math.round(GW/2-P.textW(t,o2)/2),y,o2);
+  const fit=(t,max,o2)=>{ t=String(t||''); while(P.textW(t,o2)>max && t.length>1) t=t.slice(0,-1); return t; };
+  // the ribbon: the result, gold for a win, red for a loss
+  const head=kind==='win'?'WIN':kind==='loss'?'LOSS':'DRAW', ho={bold:true,scale:1}, hw=P.textW(head,ho)+22, hx=Math.round(GW/2-hw/2);
+  const band=kind==='loss'?P.RED:kind==='win'?P.GOLD:P.CREAM;
+  for(let y=66;y<78;y++) for(let x=hx;x<hx+hw;x++){ const j=y-66; top.put(x,y,band[Math.min(band.length-1,j<1?0:j<5?1:j<9?2:3)]); }
+  cen(top,head,68,Object.assign({color:kind==='loss'?P.CREAM[0]:'#2a1604'},ho));
+  cen(txt,fit([o.stipLabel||'Singles Match', myPromo().short].filter(Boolean).join(' · '),GW-12,{}),81,{color:P.GOLD[1]});
+  // two frames, you on the left and them on the right, facing each other
+  const fh=46, fw=50, fy0=92, frames=[{x:12,look:w.look,flip:false,key:'me'},{x:78,flip:true,key:'opp',
+    look:(charById(o.oppId)||{}).look||oppLook(o.oppId||'x',o.oppName||'x')}];
+  for(const f of frames){
+    const won = draw ? true : (f.key==='me') === !!res.win;
+    for(let y=fy0;y<fy0+fh;y++) for(let x=f.x;x<f.x+fw;x++){ const e=(x===f.x||x===f.x+fw-1||y===fy0||y===fy0+fh-1);
+      const gear=hex6((f.look&&f.look.gear)||'#C6392C'), t=(y-fy0)/fh; top.put(x,y,e?(won?P.GOLD[2]:P.CREAM[2]):shade(gear,-34-Math.round(t*34))); }
+    try{
+      let svg=wrestlerSVGRetro(f.look,{frame:'full'});
+      svg=svg.replace(/viewBox="[^"]*"/,'viewBox="9 -5 '+(fw-2)+' '+(fh-2)+'"');
+      if(!/xmlns=/.test(svg)) svg=svg.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');
+      const im=await svgImage(svg), fc=document.createElement('canvas'); fc.width=fw-2; fc.height=fh-2;
+      const fx=fc.getContext('2d'); fx.imageSmoothingEnabled=false;
+      if(f.flip){ fx.translate(fc.width,0); fx.scale(-1,1); }
+      fx.drawImage(im,0,0,fc.width,fc.height);
+      P.stamp(top,P.fromCanvas(fc),f.x+1,fy0+1); cv._drew[f.key]=true;
+    }catch(_){}
+  }
+  cen(txt,'VS',fy0+fh/2-3,{bold:true,color:P.GOLD[1]});
+  // a name too long for its frame goes by the surname before it is ever cut mid word
+  const nameFit=(n)=>{ n=String(n||''); if(P.textW(n,{})<=fw) return n; const ws=n.split(/\s+/).filter(Boolean);
+    for(const c of [ws.slice(-1)[0], ws[0]]) if(c && P.textW(c,{})<=fw) return c; return fit(ws.slice(-1)[0]||n,fw,{}); };
+  const mn=nameFit(w.name||'You'), on=nameFit(o.oppName||'');
+  P.text(txt,mn,12+Math.round((fw-P.textW(mn,{}))/2),fy0+fh+3,{color:P.CREAM[0]});
+  P.text(txt,on,78+Math.round((fw-P.textW(on,{}))/2),fy0+fh+3,{color:P.CREAM[1]});
+  // the stars, filled to the quarter the rating earned
+  const st=starsOf(res.quality), sw=9, sg=3, sx0=Math.round((GW-(sw*5+sg*4))/2), sy=152;
+  for(let k=0;k<5;k++){ const fill=Math.max(0,Math.min(1,st-k)), x0=sx0+k*(sw+sg);
+    STAR_PX.forEach((row,j)=>{ for(let i=0;i<sw;i++) if(row[i]==='1') top.put(x0+i,sy+j, i<Math.round(fill*sw)?P.GOLD[j<3?1:2]:'rgba(255,255,255,.16)'); }); }
+  cen(txt,`${starStr(res.quality)} STARS · RATED ${res.quality}`,166,{color:P.CREAM[0]});
+  const fin=res.finish||{}, fword=FINISH_WORD[fin.type]||'';
+  cen(txt,fit([fword, res.time].filter(Boolean).join(' · '),GW-12,{}),176,{color:P.CREAM[2]});
+  cen(txt,'RUNTHE.GG/WRESTLING',188,{color:P.GOLD[2]});
+  P.outline(top,P.K); P.draw(ctx,top,0,0,U);
+  P.outline(txt,P.K); P.draw(ctx,txt,0,0,U);
+  return cv;
+}
+// the stars go in the line when they are worth posting; "a 0 star match" is not
+function resultShareText(o,res){
+  const n=starsOf(res.quality), stip=(o.stipLabel||'match').toLowerCase(), who=G.w.name;
+  const a = n>=1 ? `a ${starStr(res.quality)} star ${stip}` : `a ${stip}`;
+  const lead = (res.draw||res.win==null) ? `${who} and ${o.oppName} went to a draw in ${a}.`
+    : res.win ? `${who} beat ${o.oppName} in ${a}.`
+    : n>=3 ? `${who} lost to ${o.oppName}, but it was ${a}.` : `${who} lost to ${o.oppName} in ${a}.`;
+  return `${lead} Run The Ropes: ${SHARE_URL}`;
+}
+// one way out for every card: the share sheet where there is one, else a download
+async function shareCanvas(cv, fname, text, save){
+  return new Promise(done=>cv.toBlob(async b=>{
+    if(!b){ toast("Couldn't build the card."); done(false); return; }
+    const file=new File([b],fname,{type:'image/png'});
+    if(!save && navigator.canShare && navigator.canShare({files:[file]})){
+      try{ await navigator.share({files:[file], text, url:SHARE_URL}); done(true); return; }
+      catch(e){ if(e&&e.name==='AbortError'){ done(false); return; } }
+    }
+    const u=URL.createObjectURL(b); const a=document.createElement('a'); a.href=u; a.download=fname; a.click();
+    setTimeout(()=>URL.revokeObjectURL(u),2000);
+    toast(save?'Card saved.':'Card saved. Attach it to your post.'); done(true);
+  },'image/png'));
+}
+async function shareResult(save){
+  const lr=LAST_RESULT; if(!G||!G.w||!lr||!lr.o||!lr.res) return;
+  if(typeof ropesEv==='function') ropesEv('share',{what:'result', how:save?'save':'share', stars:starsOf(lr.res.quality), result:lr.res.draw?'draw':lr.res.win?'win':'loss'});
+  const cv=document.createElement('canvas');
+  try{ await drawResultCard(cv, lr.o, lr.res); }catch(e){ toast("Couldn't build the card."); return; }
+  const fname=((G.w.name||'wrestler').replace(/\s+/g,'-'))+'-vs-'+((lr.o.oppName||'opponent').replace(/\s+/g,'-'))+'.png';
+  await shareCanvas(cv, fname, resultShareText(lr.o, lr.res), save);
 }
 /* The link the shared card's text ends on, and the url beside it. Full https:// with the trailing slash, as arcade/share.js does: messages apps only make "https://runthe.gg/..." a tappable link, and the slash is the canonical page. */
 const SHARE_URL='https://runthe.gg/wrestling/';
