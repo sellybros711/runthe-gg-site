@@ -77,6 +77,29 @@
   // After a buy the server credits the account within seconds. Ask a few times, then stop.
   function settle() { [1500, 4000, 9000, 20000].forEach(function (t) { setTimeout(refreshAccount, t); }); }
 
+  // A finished buy lands the way a Stripe return does: the page's own return handlers poll the wallet or
+  // the lives, celebrate what landed, and grant the client-side extras (the bucket bonus packs, the pass
+  // packs, the first-buy wheel spin) from the purchase rows the server wrote. The app only stages the
+  // return they look for (?purchase=success, ?putt=lives_paid) and calls them.
+  function landed(kind, id) {
+    try {
+      var u = new URL(location.href);
+      if (kind === 'lives') {
+        u.searchParams.set('putt', 'lives_paid'); u.searchParams.set('pack', id);
+        history.replaceState(null, '', u.pathname + u.search + u.hash);
+        window._puttLivesHandled = false;
+        if (typeof puttLivesReturn === 'function') return puttLivesReturn();
+      } else {
+        u.searchParams.set('purchase', 'success');
+        history.replaceState(null, '', u.pathname + u.search + u.hash);
+        window._purchaseHandled = false;
+        if (typeof purchaseCheck === 'function') return purchaseCheck();
+      }
+    } catch (e) {}
+    settle();
+  }
+  function livesNow() { try { return +RTT_PUTT.summary(puttHost()).lives || 0; } catch (e) { return 0; } }
+
   var busy = false;
   function appBuy(kind, id) {
     var done = Promise.resolve({ app: true, kind: kind, id: id });
@@ -92,13 +115,14 @@
     if (!product) { say('That one isn\'t in the App Store yet. Try again later.'); return done; }
     busy = true;
     try { if (typeof track === 'function') track('app_iap_start', { id: id }); } catch (e) {}
+    // the lives held now, so the return knows when the buy has landed (puttBuyLives does the same on the site)
+    if (kind === 'lives') { try { sessionStorage.setItem('putt_lives_before', String(livesNow())); } catch (e) {} }
     return iapFollowUser().then(function () {
       return Purchases.purchaseStoreProduct({ product: product });
     }).then(function () {
       busy = false;
       haptic('done');
-      say(kind === 'lives' ? 'Thanks! Your lives are on the way.' : 'Thanks! It\'s on its way to your account.');
-      settle();
+      landed(kind, id);
       return { app: true, kind: kind, id: id, bought: true };
     }, function (e) {
       busy = false;
