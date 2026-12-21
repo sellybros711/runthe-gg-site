@@ -6692,6 +6692,28 @@ const PROMO_RIVALRIES = [
 function areRivalPromos(a,b){
   return PROMO_RIVALRIES.some(pair=>(pair[0]===a&&pair[1]===b)||(pair[0]===b&&pair[1]===a));
 }
+/* THE NO-COMPETE IS A REAL CLAUSE. The offer card printed "6mo no-compete"
+   and nothing ever read it. A deal that ends (its term runs out, or you leave
+   for another house) starts its no-compete: for that many months you cannot
+   sign with that promotion's rival. Other houses are open. */
+function absWk(){ return G.car.year*WEEKS_PER_YEAR+G.car.week; }
+function ncWeeks(months){ return Math.round((months||0)*WEEKS_PER_YEAR/12); }
+function ncBlocks(promoId){ const n=G&&G.car&&G.car.ncLock; if(!n||!promoId) return 0;
+  const left=n.until-absWk(); return (left>0 && areRivalPromos(n.from,promoId)) ? left : 0; }
+function startNoCompete(){ const c=G.car, d=c.deal;
+  if(d && d.noCompete>0) c.ncLock={from:d.promo, until:absWk()+ncWeeks(d.noCompete), months:d.noCompete}; }
+/* You do not take a belt with you: every one you hold is relinquished on the
+   way out, and its reign closes as vacated. It used to drop the world title
+   only, and the scouting path dropped nothing. */
+function vacateOnLeaving(old){
+  const c=G.car, gone=[];
+  const close=belt=>{ const r=(c.reigns||[]).slice().reverse().find(x=>x.title===belt&&!x.lostYear);
+    if(r){ r.lostYear=c.year; r.lostWeek=c.week; r.vacated=true; r.endReason='left '+(old&&old.short||'the company'); } };
+  if(c.title){ close(c.title); gone.push(c.title); c.title=null; c.defenses=0; }
+  if(c.secondary){ close(c.secondary); gone.push(c.secondary); c.secondary=null; c.secDefenses=0; }
+  if(c.tagTitle){ close(c.tagTitle); gone.push(c.tagTitle); c.tagTitle=null; c.tagDefenses=0; }
+  if(gone.length) pushLog(`You had to relinquish the ${gone.join(' and the ')} on the way out of ${(old&&old.short)||'the company'}.`);
+}
 function initWorld(){
   if(G.world) return;
   const c=G.car;
@@ -7034,7 +7056,9 @@ function maybeScoutingOffer(){
   // Find a promo one tier up
   const targetTier = TIERS[wi+1];
   if(!targetTier) return;
-  const bigger = PROMOS.filter(p=>p.tier===targetTier.id && p.id!==myPromoId());
+  // leaving now starts this deal's no-compete, so its rival cannot be the one calling
+  const curNC = (c.deal&&c.deal.noCompete>0) ? c.deal.promo : null;
+  const bigger = PROMOS.filter(p=>p.tier===targetTier.id && p.id!==myPromoId() && !ncBlocks(p.id) && !(curNC && areRivalPromos(curNC,p.id)));
   if(!bigger.length) return;
   const suitor = bigger[Math.floor(rnd()*bigger.length)];
   c._lastScout = c.year*WEEKS_PER_YEAR+c.week;
@@ -7049,11 +7073,12 @@ function openScoutOffer(){
   const suitor = promoById(s.promoId); if(!suitor) return;
   const weekly = dealValue(suitor, c.pop||60, c.rep, c.standing||60);
   const body = `<div class="log"><b>${suitor.name}</b> wants you on a fresh deal at <b>${money(weekly)}/week</b> for a year.<br><br>
-    Taking the meeting means breaking your current contract with <b>${myPromo().name}</b>. Your standing there takes a hit. A jump to a bigger house also resets your rivalries: they belong to a different room now.</div>`;
+    Taking the meeting means breaking your current contract with <b>${myPromo().name}</b>. Your standing there takes a hit. A jump to a bigger house also resets your rivalries: they belong to a different room now.${c.deal&&c.deal.noCompete>0?`<br><br>Your ${c.deal.noCompete} month no-compete starts the day you leave.`:''}${(c.title||c.secondary||c.tagTitle)?`<br><br>Your belts stay here.`:''}</div>`;
   modal(`The ${suitor.short} offer`, body, [
     {label:'Decline',cls:'ghost',fn:()=>{ closeModal(); pushInboxItem({ico:pico('handshake',18),sev:'info',txt:`You passed on ${suitor.short}. They'll remember.`}); c._scoutOffer=null; save(); }},
     {label:'Sign with '+suitor.short, cls:'primary', fn:()=>{
       closeModal();
+      const oldP=myPromo(); startNoCompete(); vacateOnLeaving(oldP);
       c.deal = { promo:suitor.id, weekly, weeksLeft:WEEKS_PER_YEAR, years:1, sched:c.deal?c.deal.sched:'medium', creative:c.deal?c.deal.creative:false };
       c.standing = clamp((c.standing||50) - 8);
       c.rivalId = null;                    // rivalries are room-specific
@@ -15444,7 +15469,7 @@ function advanceWeek(){
       }
     }
   }
-  if(c.deal && c.deal.weeksLeft<=0){ c.freeAgent=true; c.faOffers=freeAgentOffers(); }
+  if(c.deal && c.deal.weeksLeft<=0){ startNoCompete(); c.freeAgent=true; c.faOffers=freeAgentOffers(); }
   // Scouting: when you have clearly outgrown your promo's tier, a bigger
   // house reaches out with a signing overture. Not automatic; you can decline
   // and hold out for a better offer or accept and break your current deal.
@@ -19426,12 +19451,14 @@ function renderDeal(){
       <h3 style="margin-top:0;">You're a free agent</h3>
       <p class="log">Your deal with ${p.name} is up. ${c.faOffers.length?`${c.faOffers.length} promotion${c.faOffers.length>1?'s have':' has'} made an offer.`:'Nobody is calling. Take a cheap deal and rebuild.'}</p></div>
       <div class="grid" style="gap:12px;margin-top:12px;">`;
-    if(!c.faOffers.length) c.faOffers=[{promo:PROMOS.filter(x=>x.tier==='indie')[0].id,years:1,weekly:300,creative:false,merch:0.05,want:5,pitch:'A one-year deal to get you back on shows.'}];
+    // never a free agent with nothing to sign: a house the no-compete does not cover takes you on
+    if(!c.faOffers.length || c.faOffers.every(o=>ncBlocks(o.promo))) c.faOffers=c.faOffers.concat([{promo:(PROMOS.find(x=>x.tier==='indie'&&!ncBlocks(x.id))||PROMOS.filter(x=>x.tier==='indie')[0]).id,years:1,weekly:300,creative:false,merch:0.05,want:5,pitch:'A one-year deal to get you back on shows.'}]);
     c.faOffers.forEach((o,i)=>{
       const pr=promoById(o.promo), up=promoTierIdx(pr)>promoTierIdx(p);
       const bk=bookerFor(pr.id);
       const bonus=o.signingBonus||0, downside=o.downside||0, nc=o.noCompete||0;
-      h+=`<div class="opt" onclick="signDeal(${i})" style="border-left:3px solid ${pr.color}">
+      const ncLeft=ncBlocks(o.promo);
+      h+=`<div class="opt${ncLeft?' locked':''}" ${ncLeft?'aria-disabled="true"':`onclick="signDeal(${i})"`} style="border-left:3px solid ${pr.color}${ncLeft?';opacity:.6':''}">
         <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <h4>${pr.name}</h4>
           <span class="badge ${up?'b-leg':'b-com'}">${cap(pr.tier)}${up?' · STEP UP':''}</span></div>
@@ -19442,6 +19469,7 @@ function renderDeal(){
           ${bonus?`<span class="fa-cl good">${pico('money',12)} ${money(bonus)} signing bonus</span>`:''}
           <span class="fa-cl">${pico('shield',12)} ${money(downside)} a week, guaranteed</span>
           ${nc?`<span class="fa-cl ${nc>=6?'red':''}">${pico('clipboard',12)} ${nc}mo no-compete</span>`:'<span class="fa-cl good">no no-compete</span>'}
+          ${ncLeft?`<span class="fa-cl red">${pico('clipboard',12)} Your ${promoById(c.ncLock.from).short} no-compete covers them: ${ncLeft} more week${ncLeft>1?'s':''}</span>`:''}
         </div>
         <div class="hint" style="margin-top:6px;">Guaranteed over the term: <b>${money((o.weekly*WEEKS_PER_YEAR*o.years)+bonus)}</b> · interest ${o.want}</div>
       </div>`;
@@ -19508,6 +19536,7 @@ function renderDeal(){
 }
 function signDeal(i){
   const c=G.car, o=c.faOffers[i]; if(!o) return;
+  if(ncBlocks(o.promo)){ toast('Your no-compete still covers them.'); return; }
   const pr=promoById(o.promo), old=myPromo();
   c.deal={ promo:o.promo, years:o.years, weeksLeft:WEEKS_PER_YEAR*o.years, weekly:o.weekly,
            sched:(c.deal&&c.deal.sched)||'regular', creative:o.creative, merch:o.merch, signedY:c.year,
@@ -19520,8 +19549,8 @@ function signDeal(i){
   if(o.signingBonus){ c.earnings += o.signingBonus;
     pushInboxItem({ico:pico('money',18),sev:'good',txt:`<b>Signing bonus.</b> ${money(o.signingBonus)} on signing day.`}); }
   if(pr.id!==old.id){
-    // you do not take the belt with you
-    if(c.title){ pushLog(`You had to relinquish the ${c.title} on the way out of ${old.short}.`); c.title=null; c.defenses=0; }
+    // you do not take a belt with you
+    vacateOnLeaving(old);
     c.standing=clamp(48+(o.want-40)*0.20);
     c.rivalId=null; G.story=null; c.faction=null;
     pushLog(`You sign with <b>${pr.name}</b>, ${o.years} year${o.years>1?'s':''} at ${money(o.weekly)}/week.`);

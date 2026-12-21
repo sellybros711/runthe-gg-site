@@ -1897,6 +1897,39 @@ section('one new act a year: a turn or a repackage cannot be farmed');
   await page.close();
 }
 
+section('a no-compete is a real clause, and every belt stays behind');
+{
+  /* The offer card printed a no-compete and nothing read it, and leaving a
+     company kept its secondary and tag belts (the audit). */
+  const {page, errs} = await fresh(URL+'/wrestling/?ring2d');
+  const r = await page.evaluate(async ()=>{
+    quickStart(); await new Promise(r=>setTimeout(r,300)); try{ endTour(); }catch(_){} closeModal();
+    const c=G.car; c.deal.promo='gcw'; c.deal.noCompete=6;
+    // the deal runs out: its no-compete starts
+    c.deal.weeksLeft=0; startNoCompete(); c.freeAgent=true;
+    const offer=(promo)=>({promo, years:1, weekly:500, creative:false, merch:0.06, want:50, downside:500, noCompete:0, pitch:'Test.'});
+    c.faOffers=[offer('cdp'), offer('sbcw')];
+    go('deal'); await new Promise(r=>setTimeout(r,200));
+    const html=(document.getElementById('s-deal')||{}).innerHTML||'';
+    const shown=/no-compete covers them/.test(html);
+    signDeal(0); const blocked=myPromoId()==='gcw';
+    // belts: hold all three, sign elsewhere, and none come along
+    c.title='Grit City Death Belt'; c.secondary='Grit City Hardcore Championship'; c.tagTitle='Grit City Tag Titles';
+    c.reigns=[{title:c.title,year:1,week:1},{title:c.secondary,year:1,week:1},{title:c.tagTitle,year:1,week:1}];
+    c.faOffers=[offer('cdp'), offer('sbcw')];
+    signDeal(1);
+    const moved=myPromoId()==='sbcw', belts=[c.title,c.secondary,c.tagTitle].filter(Boolean).length, closed=c.reigns.every(x=>x.lostYear && x.vacated);
+    // the window passes
+    c.year+=2; const freeLater=!ncBlocks('cdp');
+    return {shown, blocked, moved, belts, closed, freeLater, weeks:ncWeeks(6)};
+  });
+  (r.shown && r.blocked) ? ok(`a 6 month no-compete (${r.weeks} weeks) shows on the rival's offer and stops the signing`) : bad('no-compete not held: '+JSON.stringify(r));
+  (r.moved && r.belts===0 && r.closed) ? ok('leaving for another house leaves all three belts behind, each reign closed') : bad('belts on leaving: '+JSON.stringify(r));
+  r.freeLater ? ok('once the window passes, the rival can sign you') : bad('the no-compete never ended');
+  if(errs.length) bad('contract page errors: '+errs.slice(0,2).join(' | '));
+  await page.close();
+}
+
 section('an exhibition leaves the career exactly as it was');
 {
   /* An exhibition copies the save before the bell and puts it back after.
