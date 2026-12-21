@@ -4314,6 +4314,13 @@ function claimGuests(){
   if (any) save();
 }
 
+/* THE RIVAL IN SHORT SENTENCES, and a zero said in words (2026-12-21): the line
+   read "2,116 points, 0x All-Star, 0 rings." */
+function rivalLine(r){
+  return r.name + ': ' + r.pts.toLocaleString('en-US') + ' points. '
+    + (r.star ? r.star + 'x All-Star. ' : 'Never an All-Star. ')
+    + (r.rings ? r.rings + (r.rings === 1 ? ' ring.' : ' rings.') : 'No rings.');
+}
 function finalView(card){
   var T = card.totals;
   var gp = Math.max(1, T.gp);
@@ -4362,8 +4369,7 @@ function finalView(card){
       + (card.origin || (card.ending && card.ending.routes.length) ? '<p><span class="k">The road</span>' + esc([card.origin].concat(card.ending ? card.ending.routes : []).filter(Boolean).join(' · ')) + '</p>' : '')
       + (card.epilogue ? '<p><span class="k">Years later</span>' + esc(card.epilogue) + '</p>'
         : card.after ? '<p><span class="k">' + (gone ? 'Opening night' : 'After basketball') + '</span>' + esc(card.after) + '</p>' : '')
-      + (card.rival ? '<p><span class="k">Your rival</span>' + esc(card.rival.name) + ': ' + card.rival.pts.toLocaleString('en-US') + ' points, '
-        + card.rival.star + 'x All-Star, ' + card.rival.rings + (card.rival.rings === 1 ? ' ring.' : ' rings.')
+      + (card.rival ? '<p><span class="k">Your rival</span>' + esc(rivalLine(card.rival))
         + (card.totals.pts > card.rival.pts ? ' You had the better career.' : ' He had the better career.') + '</p>' : '')
       + (card.life ? '<p><span class="k">Off the floor</span>' + esc(card.life) + '.</p>' : '')
       + (card.traits && (card.traits.length || card.sig) ? '<p><span class="k">Known for</span>' + esc(card.traits.concat(card.sig ? [card.sig] : []).join(' · ')) + '.</p>' : '')
@@ -5297,6 +5303,7 @@ function heroCast(L){
 }
 
 window.RTF_CAREER_UI = {
+  rivalLine: rivalLine,
   open: open,
   renderHero: renderHero,
   reload: reload,
