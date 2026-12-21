@@ -1832,6 +1832,42 @@ section('a result can be shared as a card');
   await page.close();
 }
 
+section('a new career keeps the wallet: coins, gear, packs and the pass');
+{
+  /* "No player may lose a cosmetic they bought or unlocked." A new career
+     used to start from an empty wallet. Each way to start over (Quick setup
+     over a career, Design my wrestler over one, New career from the record)
+     must hand the next career the same coins, gear, packs, shards and pass,
+     once, and leave nothing behind to be claimed twice. */
+  const {page, errs} = await fresh(URL+'/wrestling/?ring2d');
+  const r = await page.evaluate(async ()=>{
+    const wait=ms=>new Promise(r=>setTimeout(r,ms));
+    const click=(re)=>{ const b=[...document.querySelectorAll('#modalBtns button')].find(x=>re.test(x.textContent)); if(b) b.click(); return !!b; };
+    const stamp=()=>{ const it=COSM.find(c=>!c.owned); G.bag.coins=12345; G.bag.owned[it.id]=true; G.bag.shards=7; G.bag.packs={[PACKS[0].id]:2};
+      passState().pro=true; passState().xp=900; save(); return it.id; };
+    const read=()=>({coins:G.bag.coins, shards:G.bag.shards, packs:JSON.stringify(G.bag.packs), pro:!!(G.bag.pass&&G.bag.pass.pro), xp:G.bag.pass&&G.bag.pass.xp});
+    const out=[];
+    // let the first career's own day one streak land before the wallet is stamped
+    quickStart(); await wait(1500); try{ endTour(); }catch(_){} closeModal();
+    for(const how of ['quick','design','record']){
+      const item=stamp(); const name=G.w.name;
+      if(how==='quick'){ quickStart(); click(/Erase/); }
+      else if(how==='design'){ startCreate(); click(/Erase/); await wait(200); finishCreate(); }
+      else { newCareerConfirm(); click(/New Career/); await wait(200); quickStart(); }
+      await wait(1500); try{ closeModal(); }catch(_){}
+      out.push(Object.assign({how, newName:G.w.name!==name || how==='record', item:!!G.bag.owned[item],
+        leftover:!!localStorage.getItem(activeSaveKey()+'_carry')}, read()));
+    }
+    return out;
+  });
+  for(const x of r){
+    const good = x.coins===12345 && x.item && x.shards===7 && /2/.test(x.packs) && x.pro && x.xp===900 && !x.leftover;
+    good ? ok(`starting over by ${x.how}: coins, the gear, packs, shards and the PRO pass come along, once`) : bad(`wallet after ${x.how}: ${JSON.stringify(x)}`);
+  }
+  if(errs.length) bad('wallet page errors: '+errs.slice(0,2).join(' | '));
+  await page.close();
+}
+
 section('an exhibition leaves the career exactly as it was');
 {
   /* An exhibition copies the save before the bell and puts it back after.
