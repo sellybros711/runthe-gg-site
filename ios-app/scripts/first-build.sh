@@ -44,7 +44,7 @@ step "Opening it in a Simulator"
 DEVICE=$(xcrun simctl list devices available | grep -E 'iPhone 1[5-9]|iPhone 2[0-9]' | grep -v Plus | head -n 1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
 [ -n "$DEVICE" ] || fail "no iPhone Simulator found. In Xcode: Settings, Components, add an iOS Simulator"
 xcrun simctl boot "$DEVICE" 2>/dev/null || true
-open -a Simulator
+open "$(xcode-select -p)/Applications/Simulator.app" 2>/dev/null || open -a Simulator
 xcrun simctl install "$DEVICE" "$APP_PATH"
 xcrun simctl launch "$DEVICE" gg.runthe.tour
 
