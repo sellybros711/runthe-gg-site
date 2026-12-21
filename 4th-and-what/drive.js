@@ -146,9 +146,13 @@
   function word(n) { return WORDS[n] || String(n); }
   function plural(n, one, many) { return n === 1 ? one : many; }
   function short(name) { return String(name || '').split(' · ')[0] || 'Your play'; }
+  /* a saved snap keeps the name its card had ("Smash"), not one built from its routes (QA,
+     2026-12-21: "Ace Curl Corner Curl Corner"); a play from your playbook keeps its own name */
+  function nameOf(e) { return e.card && e.card !== 'own' && e.name ? (e.card === 'mine' ? e.name : short(e.name)) : A.nameFor(e.play); }
   /* the last snap, above Call it: "+4 · 0:07" and what the clock did */
   function lastOf(st) { return st.log.length ? st.log[st.log.length - 1] : null; }
-  function lastTag(e) { return e.kind === 'spike' ? '0 · ' + clockText(e.runoff) : gainText(e.yards) + ' · ' + clockText(e.runoff + e.t); }
+  /* the tag over Call it: what the snap gained and the clock it took ("No gain", not "0", QA 2026-12-21) */
+  function lastTag(e) { return e.kind === 'spike' ? 'Spike · ' + clockText(e.runoff) : (e.yards ? gainText(e.yards) : 'No gain') + ' · ' + clockText(e.runoff + e.t); }
   /* a timeout called since the last snap */
   function timedOut(st) { var t = st.tos[st.tos.length - 1]; return !!t && t.k === st.k; }
   function lastLine(e, running) {
@@ -183,7 +187,7 @@
     var f = fourths(st), last = lastOf(st), out = [];
     if (f.n && won(st)) out.push(word(f.n) + ' 4th ' + plural(f.n, 'down', 'downs') + '. ' + (f.c === f.n ? (f.n === 1 ? 'Converted.' : word(f.c) + ' conversions.') : word(f.c) + ' converted.'));
     else if (f.c) out.push(word(f.c) + ' 4th ' + plural(f.c, 'down', 'downs') + ' converted.');
-    if (won(st) && last && last.kind === 'play') out.push('The last snap took ' + (last.t / 10).toFixed(1) + ' s off the clock.');
+    if (won(st) && last && last.kind === 'play') out.push('The last snap took ' + clockText(last.t) + ' off the clock.');
     else if (st.over === 'time') out.push('Out of time at ' + spotWords(st.ballOn) + '. ' + st.ballOn + ' yards to go.');
     else if (!won(st) && last) out.push(({ pick: 'Picked off', fumble: 'Fumbled', safety: 'A safety' }[st.over] || 'Stopped') + ' on ' + ddText(last.down, last.distance, last.ballOn).replace('&', 'and') + ' at ' + spotWords(last.ballOn) + '.');
     if (!out.length) out.push(word(st.snaps) + ' ' + plural(st.snaps, 'snap', 'snaps') + '. ' + clockText(used(st)) + ' off the clock.');
@@ -311,12 +315,23 @@
     var t = $('drvTO');
     t.disabled = !canTimeout(st);
     t.querySelector('small').textContent = !st.to ? 'None left.' : !st.running ? st.to + ' left.' : 'Stops it. ' + st.to + ' left.';
+    /* the runoff would take the last of the clock (QA, 2026-12-21): with a timeout or a spike left,
+       Snap it waits for one, so a drive never ends at 0:00 with timeouts in the pocket */
+    var save = out && (canTimeout(st) || canSpike(st));
+    t.classList.toggle('warn', save && canTimeout(st)); sp.classList.toggle('warn', save && !canTimeout(st));
+    if (save) { $('cSnap').disabled = true; $('cSnapTxt').textContent = canTimeout(st) ? 'Call timeout first' : 'Spike it first'; }
+    else if (/first$/.test($('cSnapTxt').textContent)) {
+      var ready = !!document.querySelector('#cCards .ccard[aria-pressed="true"]');
+      $('cSnap').disabled = !ready; $('cSnapTxt').textContent = ready ? 'Snap it' : 'Pick a play';
+    }
   }
   $('cCards').addEventListener('click', function () { if (active) renderClock(); });
   $('drvStart').addEventListener('click', function () {
     st.started = true; save(KEY, st); wasBest = false;
     track('drive_start', { level: st.level });
     render();
+    /* the field was laid out under the intro: lay it out again now Snap it shows */
+    if (root.FAW_CALLS && root.FAW_CALLS.redraw) root.FAW_CALLS.redraw();
   });
   $('drvSpike').addEventListener('click', function () {
     if (!canSpike(st)) return;
@@ -426,6 +441,7 @@
     $('drvCard').hidden = false;
   }
   function film(d, e) {
+    if (root.FAW_3D && root.FAW_3D.pending()) { root.FAW_3D.ready(function () { if (active && !$('drvCard').hidden) film(d, e); }); return; }
     var r = resOf(e);
     filming = true; document.body.classList.add('drvfilm');
     $('drvCard').hidden = true; $('stamp').hidden = true;
@@ -443,7 +459,7 @@
     else if (!$('drvCard').hidden) { $('drvCard').hidden = true; if (shown === st && st.over) A.show('home'); }
   });
   function saveOne(e) {
-    A.saveDialog(A.copy(e.play), { distance: e.distance, tag: A.tagOf(e.play), done: function (bk, entry) {
+    A.saveDialog(A.copy(e.play), { name: nameOf(e), distance: e.distance, tag: A.tagOf(e.play), done: function (bk, entry) {
       if (e.callKey) { B.countSnap(entry, Math.min(e.distance, e.ballOn), e.callKey, e.win, 'nfl'); A.store.putStats(bk); }
       A.toast('drvToast', 'Saved to ' + bk.name + '.');
       track('save', { kind: 'play' });
@@ -468,7 +484,7 @@
     b.plays.forEach(function (p) { have[JSON.stringify(p.play)] = 1; });
     list.forEach(function (e) {
       if (have[JSON.stringify(e.play)]) { skip++; return; }
-      var entry = B.newPlay(b, e.play, { distance: e.distance, name: A.nameFor(e.play), tag: A.tagOf(e.play) });
+      var entry = B.newPlay(b, e.play, { distance: e.distance, name: nameOf(e), tag: A.tagOf(e.play) });
       if (e.callKey) B.countSnap(entry, Math.min(e.distance, e.ballOn), e.callKey, e.win, 'nfl');
       b.plays.push(entry); n++;
     });
@@ -501,6 +517,8 @@
     var t = $('hDriveT'); if (!t) return;
     var live = st && st.started && !st.over, b = load(BEST), L = levelOf(0);
     t.textContent = live ? 'Resume drive' : 'Two-Minute Drill';
+    /* the card's scoreboard shows the clock the drive really starts with (QA, 2026-12-21: it said 2:00) */
+    if ($('hDriveClk')) $('hDriveClk').textContent = clockText((live ? st.clock : L.clock * 10));
     $('hDriveSub').textContent = live ? ddText(st.down, st.distance, st.ballOn) + ' · ' + spotText(st.ballOn) + ' · ' + clockText(st.clock) + ' left.'
       : b && b.row ? 'Best: ' + b.row + (b.row === 1 ? ' drive won.' : ' drives in a row.') : 'Down ' + L.deficit + '. ' + clockText(L.clock * 10) + ' left. Only a touchdown wins it.';
   }
