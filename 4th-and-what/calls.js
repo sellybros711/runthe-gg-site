@@ -131,7 +131,12 @@
     $('cMine').hidden = true;
     $('cSit').textContent = sitText();
     renderCards(); draw();
+    /* the run's chip and the drill's rows go in after this hook: fit Snap it again once they have */
+    setTimeout(function () { if (!$('vCall').hidden && hand.length) draw(); }, 0);
   }
+  /* how far Snap it reaches past the bottom of the window (Call it opens scrolled to the top) */
+  var FIT = 0.6;
+  function overflow() { var b = $('cSnap').getBoundingClientRect().bottom; return b ? Math.ceil(b + 8 - root.innerHeight) : 0; }
   function draw() {
     var c = $('cField'), sc = A.SC, Y0 = 100 - sc.ballOn, p = current();
     if (!V) V = T.view(c, {});
@@ -140,11 +145,17 @@
     var short = root.innerHeight < 760;
     V.set({ BX: sc.ballX, Y0: Y0, marker: Math.min(100, Y0 + sc.distance), behind: short ? 6 : 8, ahead: short ? 15 : 19, across: T.across() });
     V.layout();
+    /* SNAP IT ABOVE THE FOLD (QA, 2026-12-21: at 360x640 it sat 12 px under it). Still below, the
+       field shows more width and so less height, down to FIT of its own height */
+    $('cField').hidden = false;
+    var over = overflow();
+    if (over > 0) { var h = c.getBoundingClientRect().height, k = Math.max(FIT, (h - over) / h); V.set({ across: T.across() / k }); V.layout(); }
     var lk = E.look(sc, p, seed);
     $('cRead').textContent = readText(lk);
     /* the hint counts the box against the run card, whichever card is up:
        the shell is the same for every card, the box is the run's */
-    $('cHint').textContent = hintText(p === hand[0].play ? lk : E.look(sc, hand[0].play, seed), sc);
+    /* the hints are measured on 4th down: the drill's early downs show the read alone (QA, 2026-12-21) */
+    $('cHint').textContent = sc.down && sc.down < 4 ? '' : hintText(p === hand[0].play ? lk : E.look(sc, hand[0].play, seed), sc);
     var shown = pick === 'mine' || pick >= 0;
     c.hidden = false;
     V.field().play(p, { offense: shown, defense: true, plans: lk.defense, coverage: false, distance: sc.distance, depths: shown });
@@ -159,8 +170,9 @@
     if (DV && DV.active() && !L3 && root.FAW_3D && root.FAW_3D.pending()) root.FAW_3D.ready(function () { if (!$('vCall').hidden && hand.length) draw(); });
     if (DV && DV.active() && L3 && L3.lineup && L3.ok()) {
       try {
-        c3.hidden = false; c.hidden = true;
-        c3.style.height = Math.round(Math.min(c3.parentNode.clientWidth * (short ? 0.62 : 0.75), root.innerHeight * 0.45)) + 'px';
+        var h3 = Math.round(Math.min(c3.parentNode.clientWidth * (short ? 0.62 : 0.75), root.innerHeight * 0.45));
+        c3.hidden = false; c.hidden = true; c3.style.height = h3 + 'px';
+        var o3 = overflow(); if (o3 > 0) c3.style.height = Math.round(Math.max(h3 * FIT, h3 - o3)) + 'px';
         L3.lineup(c3, E.run(sc, p, seed), { offense: shown });
       } catch (e) { c3.hidden = true; c.hidden = false; }
     }
@@ -212,5 +224,5 @@
   A.on('call', open);
   window.addEventListener('resize', function () { if (!$('vCall').hidden && hand.length) draw(); });
 
-  root.FAW_CALLS = { openMine: openMine, deal: deal, readText: readText, hintText: hintText, revealText: revealText, hand: function () { return hand; }, seed: function () { return seed; }, choose: choose };
+  root.FAW_CALLS = { redraw: function () { if (!$('vCall').hidden && hand.length) draw(); }, openMine: openMine, deal: deal, readText: readText, hintText: hintText, revealText: revealText, hand: function () { return hand; }, seed: function () { return seed; }, choose: choose };
 })(typeof window !== 'undefined' ? window : this);
