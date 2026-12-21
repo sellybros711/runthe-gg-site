@@ -17,6 +17,18 @@ Everything lives in `ios-app/`. The site's own files are never edited by the app
 | `ios/App/App/PrivacyInfo.xcprivacy` | the privacy manifest |
 | `ios-web/` | build output, not committed |
 
+## The first build, in one command
+
+On a Mac with Xcode, from the repo on the `ios-app` branch:
+
+```
+cd ios-app
+bash scripts/first-build.sh
+```
+
+It checks Xcode and Node 24, installs the packages, builds, and opens the app in an iPhone
+Simulator. If it stops, it says why, and the whole run is in `ios-app/first-build.log`.
+
 ## Rebuild after changing the game
 
 You need a Mac with Xcode 16 or later and Node 24 (the Capacitor 9 CLI refuses older Node).
