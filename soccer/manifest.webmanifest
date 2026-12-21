@@ -1,7 +1,7 @@
 {
   "name": "Run The Pitch: Soccer Draft Game",
   "short_name": "RunThePitch",
-  "description": "Spin, draft a legend each round and build your dream XI. Then play a club season or a World Cup.",
+  "description": "Spin, draft a legend each round and build your dream squad. Then play a club season or a World Cup.",
   "start_url": "/soccer/",
   "scope": "/soccer/",
   "display": "standalone",
