@@ -41,9 +41,17 @@ Then:
 node wrestling/verify.mjs            script tags resolve, no trademarks, both pages load, careers
 node wrestling/verify.mjs --quick    everything but the careers
 node wrestling/ring3d/check.mjs      poses, clips, builds, a real match, and both fallbacks
+node wrestling/check-posture.mjs     still unlisted: noindexed, linked from nowhere, off the sitemap
 ```
 
+CI runs all four (`.github/workflows/wrestling-checks.yml`); the posture job runs on every PR.
+
 ## Rules a change here must keep
+
+- **Unlisted until launch.** No link, nav entry, home page tile, sitemap entry or newsletter
+  listing, and the page stays noindexed with no ad tag. Launching is one deliberate commit that
+  flips `INDEXED` and `LINKED` in `check-posture.mjs`; it is prepared in the knowledge base
+  (`wrestling-launch.md`) and the owner merges it.
 
 - **`wrestling/booking/` loads `../roster.js`, `../corrections.js` and `../personalities.js`.**
   They look unused from the career game and are not. They were deleted once as dead code and the
