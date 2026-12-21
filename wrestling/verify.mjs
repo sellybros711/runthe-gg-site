@@ -1832,6 +1832,104 @@ section('a result can be shared as a card');
   await page.close();
 }
 
+section('a new career keeps the wallet: coins, gear, packs and the pass');
+{
+  /* "No player may lose a cosmetic they bought or unlocked." A new career
+     used to start from an empty wallet. Each way to start over (Quick setup
+     over a career, Design my wrestler over one, New career from the record)
+     must hand the next career the same coins, gear, packs, shards and pass,
+     once, and leave nothing behind to be claimed twice. */
+  const {page, errs} = await fresh(URL+'/wrestling/?ring2d');
+  const r = await page.evaluate(async ()=>{
+    const wait=ms=>new Promise(r=>setTimeout(r,ms));
+    const click=(re)=>{ const b=[...document.querySelectorAll('#modalBtns button')].find(x=>re.test(x.textContent)); if(b) b.click(); return !!b; };
+    const stamp=()=>{ const it=COSM.find(c=>!c.owned); G.bag.coins=12345; G.bag.owned[it.id]=true; G.bag.shards=7; G.bag.packs={[PACKS[0].id]:2};
+      passState().pro=true; passState().xp=900; save(); return it.id; };
+    const read=()=>({coins:G.bag.coins, shards:G.bag.shards, packs:JSON.stringify(G.bag.packs), pro:!!(G.bag.pass&&G.bag.pass.pro), xp:G.bag.pass&&G.bag.pass.xp});
+    const out=[];
+    // let the first career's own day one streak land before the wallet is stamped
+    quickStart(); await wait(1500); try{ endTour(); }catch(_){} closeModal();
+    for(const how of ['quick','design','record']){
+      const item=stamp(); const name=G.w.name;
+      if(how==='quick'){ quickStart(); click(/Erase/); }
+      else if(how==='design'){ startCreate(); click(/Erase/); await wait(200); finishCreate(); }
+      else { newCareerConfirm(); click(/New Career/); await wait(200); quickStart(); }
+      await wait(1500); try{ closeModal(); }catch(_){}
+      out.push(Object.assign({how, newName:G.w.name!==name || how==='record', item:!!G.bag.owned[item],
+        leftover:!!localStorage.getItem(activeSaveKey()+'_carry')}, read()));
+    }
+    return out;
+  });
+  // a signing bonus is kayfabe money: the bank, never the coin wallet
+  const sb = await page.evaluate(()=>{ const c=G.car, coins=G.bag.coins, earn=c.earnings||0, pr=myPromo();
+    c.faOffers=[{promo:pr.id, years:2, weekly:900, creative:false, merch:0.06, signingBonus:36000, downside:900, noCompete:0}];
+    signDeal(0); return {coins:G.bag.coins-coins, earn:(c.earnings||0)-earn}; });
+  (sb.coins===0 && sb.earn===36000) ? ok('a $36,000 signing bonus goes in the bank, not the coin wallet') : bad('signing bonus: '+JSON.stringify(sb));
+  for(const x of r){
+    const good = x.coins===12345 && x.item && x.shards===7 && /2/.test(x.packs) && x.pro && x.xp===900 && !x.leftover;
+    good ? ok(`starting over by ${x.how}: coins, the gear, packs, shards and the PRO pass come along, once`) : bad(`wallet after ${x.how}: ${JSON.stringify(x)}`);
+  }
+  if(errs.length) bad('wallet page errors: '+errs.slice(0,2).join(' | '));
+  await page.close();
+}
+
+section('one new act a year: a turn or a repackage cannot be farmed');
+{
+  /* A turn paid standing and momentum and a repackage paid attributes every
+     time, so either could be run back to back. One per year now. */
+  const {page, errs} = await fresh(URL+'/wrestling/?ring2d');
+  const r = await page.evaluate(async ()=>{
+    quickStart(); await new Promise(r=>setTimeout(r,300)); try{ endTour(); }catch(_){} closeModal();
+    const click=re=>{ const b=[...document.querySelectorAll('#modalBtns button')].find(x=>re.test(x.textContent)); if(b) b.click(); return !!b; };
+    const al0=G.w.align;
+    doTurn(); click(/^Turn /); const turned=G.w.align!==al0, st1=G.car.standing;
+    doTurn(); const blocked=/Too soon/.test(document.getElementById('modalTitle').textContent); click(/Got it/);
+    const attrs0=JSON.stringify(G.w.attrs);
+    openRepackage(); const repBlocked=/Too soon/.test(document.getElementById('modalTitle').textContent); click(/Got it/);
+    const g=GIMMICKS.find(x=>x.align===G.w.align && x.id!==(G.w.gimmick||{}).id);
+    doRepackage(g.id); const attrsSame=JSON.stringify(G.w.attrs)===attrs0;
+    G.car.year++;   // a year on
+    openRepackage(); const nextYear=!!document.querySelector('#modalBody .opt'); closeModal();
+    return {turned, blocked, repBlocked, attrsSame, standingSame:G.car.standing===st1, nextYear};
+  });
+  (r.turned && r.blocked && r.repBlocked && r.attrsSame && r.nextYear) ? ok('one turn a year goes through; a second turn or a repackage that year is refused, and the next year opens') : bad('act changes: '+JSON.stringify(r));
+  if(errs.length) bad('act change page errors: '+errs.slice(0,2).join(' | '));
+  await page.close();
+}
+
+section('a no-compete is a real clause, and every belt stays behind');
+{
+  /* The offer card printed a no-compete and nothing read it, and leaving a
+     company kept its secondary and tag belts (the audit). */
+  const {page, errs} = await fresh(URL+'/wrestling/?ring2d');
+  const r = await page.evaluate(async ()=>{
+    quickStart(); await new Promise(r=>setTimeout(r,300)); try{ endTour(); }catch(_){} closeModal();
+    const c=G.car; c.deal.promo='gcw'; c.deal.noCompete=6;
+    // the deal runs out: its no-compete starts
+    c.deal.weeksLeft=0; startNoCompete(); c.freeAgent=true;
+    const offer=(promo)=>({promo, years:1, weekly:500, creative:false, merch:0.06, want:50, downside:500, noCompete:0, pitch:'Test.'});
+    c.faOffers=[offer('cdp'), offer('sbcw')];
+    go('deal'); await new Promise(r=>setTimeout(r,200));
+    const html=(document.getElementById('s-deal')||{}).innerHTML||'';
+    const shown=/no-compete covers them/.test(html);
+    signDeal(0); const blocked=myPromoId()==='gcw';
+    // belts: hold all three, sign elsewhere, and none come along
+    c.title='Grit City Death Belt'; c.secondary='Grit City Hardcore Championship'; c.tagTitle='Grit City Tag Titles';
+    c.reigns=[{title:c.title,year:1,week:1},{title:c.secondary,year:1,week:1},{title:c.tagTitle,year:1,week:1}];
+    c.faOffers=[offer('cdp'), offer('sbcw')];
+    signDeal(1);
+    const moved=myPromoId()==='sbcw', belts=[c.title,c.secondary,c.tagTitle].filter(Boolean).length, closed=c.reigns.every(x=>x.lostYear && x.vacated);
+    // the window passes
+    c.year+=2; const freeLater=!ncBlocks('cdp');
+    return {shown, blocked, moved, belts, closed, freeLater, weeks:ncWeeks(6)};
+  });
+  (r.shown && r.blocked) ? ok(`a 6 month no-compete (${r.weeks} weeks) shows on the rival's offer and stops the signing`) : bad('no-compete not held: '+JSON.stringify(r));
+  (r.moved && r.belts===0 && r.closed) ? ok('leaving for another house leaves all three belts behind, each reign closed') : bad('belts on leaving: '+JSON.stringify(r));
+  r.freeLater ? ok('once the window passes, the rival can sign you') : bad('the no-compete never ended');
+  if(errs.length) bad('contract page errors: '+errs.slice(0,2).join(' | '));
+  await page.close();
+}
+
 section('an exhibition leaves the career exactly as it was');
 {
   /* An exhibition copies the save before the bell and puts it back after.
