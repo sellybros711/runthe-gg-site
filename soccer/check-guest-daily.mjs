@@ -249,6 +249,57 @@ const playDaily = (page) => page.evaluate(async () => {
   await ctx.close();
 }
 
+{
+  // Boxing Day (2026-12-26 only): Premier League men only, and every other day keeps the rotation
+  const { ctx, page, errors } = await open();
+  const plIndex = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/club_players.json'), 'utf8'));
+  const plIds = Object.entries(plIndex.clubs).filter(([, c]) => c.league === 'Premier League').map(([k]) => k).sort();
+  const r = await page.evaluate(async (plIds) => {
+    const real = window.utcDateStr, realI = window.utcDayIndex, out = {};
+    const at = (d) => { window.utcDateStr = () => d; window.utcDayIndex = () => Math.floor(Date.parse(d + 'T12:00:00Z') / 86400000); return todaysTheme(); };
+    out.set = [...PL_CLUBS].sort().join(',') === plIds.join(',');
+    out.day = at('2026-12-26').id;
+    out.others = ['2026-12-25', '2026-12-27', '2027-12-26'].every(d => { const t = at(d); const i = Math.floor(Date.parse(d + 'T12:00:00Z') / 86400000); return t === THEMES[((i % THEMES.length) + THEMES.length) % THEMES.length]; });
+    at('2026-12-26');
+    out.pool = dailyPoolForTheme(todaysTheme()).length;
+    // thirty random drafts through the real select screen logic: none may dead-end
+    let dead = 0, notPL = 0, short = 0;
+    for (let run = 0; run < 30; run++) {
+      startDailyChallenge();
+      if (DAILY.seq.length !== 11) short++;
+      for (let k = 0; k < 11 && gs.phase !== 'COMPLETE'; k++) {
+        const pair = DAILY.seq[DAILY.idx++];
+        resolveSpin(pair.country, pair.year);
+        const sq = gs.currentSpin.squad;
+        if (sq.some(p => !PL_CLUBS.has(p.club_id))) notPL++;
+        const ids = new Set(gs.picks.map(x => x.player.player_id));
+        const can = sq.filter(p => !ids.has(p.player_id) && eligibleSlotsFor(p).length);
+        if (!can.length) { dead++; break; }
+        const p = can[Math.floor(Math.random() * can.length)], sl = eligibleSlotsFor(p);
+        gs = G.selectPlayer(gs, p.player_id, sl[Math.floor(Math.random() * sl.length)]);
+      }
+    }
+    out.dead = dead; out.notPL = notPL; out.short = short; out.done = gs.phase === 'COMPLETE';
+    // the select screen itself lists only those men
+    startDailyChallenge();
+    const pair = DAILY.seq[DAILY.idx++]; resolveSpin(pair.country, pair.year); goToSelect();
+    const names = [...document.querySelectorAll('#player-grid .pcard .nm')].map(e => e.textContent.replace('★', ''));
+    out.grid = names.length === gs.currentSpin.squad.length && names.length > 0 && names.length < G.getSquad(pair.country, pair.year).length;
+    out.intro = (openDailyIntro(), document.getElementById('daily-intro-name').textContent);
+    out.theme = gs.dailyThemeName;
+    window.utcDateStr = real; window.utcDayIndex = realI;
+    return out;
+  }, plIds);
+  ok(r.set, 'the Boxing Day club list matches the pool index\'s Premier League clubs');
+  ok(r.day === 'boxingday' && r.others, '2026-12-26 is Boxing Day, and the days around it keep the rotation');
+  ok(r.pool >= 16 && r.short === 0, `the Boxing Day pool has ${r.pool} squads and every run gets eleven spins`);
+  ok(r.notPL === 0 && r.grid, 'every man offered was at a Premier League club, and the roster lists only them');
+  ok(r.dead === 0 && r.done, `thirty random Boxing Day drafts all finish (${r.dead} dead ends)`);
+  ok(r.intro === 'Boxing Day Premier League XI' && /^[A-Za-z0-9 ]+$/.test(r.theme), 'the intro names it, and the name passes the guest board\'s theme filter');
+  ok(errors.length === 0, `no page errors${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 console.log(fails ? `\n${fails} failed` : '\nall passed');
