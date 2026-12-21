@@ -2107,7 +2107,7 @@
   }
   button:hover{filter:brightness(1.08);}
   button:active{transform:translateY(2px);box-shadow:0 -2px 0 0 #8f2416,0 2px 0 0 #8f2416,-2px 0 0 0 #8f2416,2px 0 0 0 #8f2416,0 2px 0 0 rgba(0,0,0,.6);}
-  button:focus-visible{outline:2px solid var(--gold);outline-offset:4px;}
+  button:focus-visible,[role=button]:focus-visible{outline:2px solid var(--gold);outline-offset:4px;}
   button.ghost{background:var(--panel);color:var(--text);box-shadow:0 -2px 0 0 var(--steel),0 2px 0 0 var(--steel),-2px 0 0 0 var(--steel),2px 0 0 0 var(--steel),0 4px 0 0 rgba(0,0,0,.6);}
   button.ghost:hover{background:var(--panel-raised);color:var(--cream);}
   button.gold{background:var(--gold);color:var(--onaccent);box-shadow:0 -2px 0 0 #9b7413,0 2px 0 0 #9b7413,-2px 0 0 0 #9b7413,2px 0 0 0 #9b7413,0 4px 0 0 rgba(0,0,0,.6);}
@@ -22409,6 +22409,24 @@ function showLegends(){
   modal('Hall of Legends', rows, [{label:'Close',fn:closeModal}]);
 }
 
+/* KEYBOARD REACH. A choice card that is a div with a click handler (a scene's
+   lines, a match decision, a tile you can open) was reachable by mouse,
+   touch and the controller's navigator, but not by Tab. Every one gets a
+   tab stop and the button role as it appears, and Enter or Space presses it,
+   unless the input router already took the key (a prompt on screen), so
+   nothing fires twice. */
+const KB_SEL='.decopt,.scene-opt,[onclick]:not(button):not(a):not(input):not(select):not(textarea):not(label):not(option)';
+function kbReach(root){ try{ (root&&root.querySelectorAll?root:document).querySelectorAll(KB_SEL).forEach(el=>{
+  if(!el.hasAttribute('tabindex')) el.setAttribute('tabindex','0'); if(!el.hasAttribute('role')) el.setAttribute('role','button'); }); }catch(_){} }
+try{ new MutationObserver(ms=>{ for(const m of ms) for(const n of m.addedNodes){ if(n.nodeType!==1) continue;
+    if(n.matches && n.matches(KB_SEL)){ if(!n.hasAttribute('tabindex')) n.setAttribute('tabindex','0'); if(!n.hasAttribute('role')) n.setAttribute('role','button'); }
+    if(n.firstElementChild) kbReach(n); } }).observe(document.body,{childList:true,subtree:true}); }catch(_){}
+document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented || (e.key!=='Enter' && e.key!==' ')) return;
+  const t=e.target; if(!t || !t.getAttribute || t.getAttribute('role')!=='button' || /^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) return;
+  e.preventDefault(); t.click();
+});
+kbReach(document);
 /* ---------- boot ---------- */
 paintRings();
 renderHome();

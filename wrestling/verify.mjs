@@ -1662,6 +1662,33 @@ section('the console match: your call, the read, the meter, the pause');
   await page.close();
 }
 
+section('a keyboard reaches every choice');
+{
+  /* A scene's lines and a match decision are divs with click handlers. Tab
+     must reach them and Enter must choose, as a button would. */
+  const {page, errs} = await fresh(URL+'/wrestling/?ring2d');
+  const r = await page.evaluate(async ()=>{
+    quickStart(); await new Promise(r=>setTimeout(r,300)); try{ endTour(); }catch(_){} closeModal();
+    // the walk to the ring opens the week's scene
+    const big=[...document.querySelectorAll('#s-career button.big')].find(b=>b.offsetWidth>0); if(big) big.click();
+    const t=Date.now(); let opt=null;
+    while(Date.now()-t<8000){ await new Promise(r=>setTimeout(r,100)); try{ closeModal(); }catch(_){}
+      document.getElementById('sceneBack') && document.getElementById('sceneBack').click();   // finish the typing
+      opt=document.querySelector('#sceneBack.open #sceneOpts:not(.pending) .scene-opt'); if(opt) break; }
+    if(!opt) return {noScene:true};
+    const before=document.getElementById('sceneBody').innerText;
+    opt.focus();
+    const focused=document.activeElement===opt;
+    opt.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+    await new Promise(r=>setTimeout(r,300));
+    return {tab:opt.getAttribute('tabindex'), role:opt.getAttribute('role'), focused, chose:document.getElementById('sceneBody').innerText!==before};
+  });
+  if(r.noScene) bad('no scene opened to test the keyboard on');
+  else (r.tab==='0' && r.role==='button' && r.focused && r.chose) ? ok('a scene line takes a tab stop, and Enter chooses it') : bad('keyboard on a scene line: '+JSON.stringify(r));
+  if(errs.length) bad('keyboard page errors: '+errs.slice(0,2).join(' | '));
+  await page.close();
+}
+
 section('an old save loads and carries on');
 {
   /* "Old saves must load" (the brief). A career written by the first build
