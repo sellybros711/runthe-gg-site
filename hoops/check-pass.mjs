@@ -118,6 +118,27 @@ const nyHour = (ms) => +new Intl.DateTimeFormat('en-US', { timeZone: 'America/Ne
   ok(packs('prem') >= packs('free') * 2, '6 the premium lane carries at least twice the free lane\'s packs, at shop prices (' + packs('prem') + ' against ' + packs('free') + ')');
 }
 
+/* 13: NO SEASON IS EVER EMPTY. Season 2 began on 2026-12-11 with no entry in
+   SEASONS, and the pass on the front page went empty (no pieces, no capstone,
+   a generic name) with nothing red until the browser half of this file read
+   the plinth. An unwritten season now reruns a written one. Read on the real
+   clock, so a broken rerun fails today and a month ahead, not on the day. */
+{
+  const now = Date.now(), full = (d) => !!d && !!d.capstone && !!(d.prem[60] || []).length && !!(d.free[60] || []).length && d.name !== 'Floor Pass';
+  const cur = P.season(now).n;
+  ok(full(P.def(cur)), '13 the season running today (' + cur + ') has a name, a capstone and tier 60 pieces (' + (P.def(cur) || {}).name + ')');
+  const thin = []; for (let d = 0; d <= 30; d++) { const n = P.season(now + d * 864e5).n; if (!full(P.def(n)) && thin.indexOf(n) < 0) thin.push(n); }
+  ok(!thin.length, '13 and so does every season that starts in the next 30 days (' + thin.join(', ') + ')');
+  const far = []; for (let n = 1; n <= 24; n++) if (!full(P.def(n))) far.push(n);
+  ok(!far.length, '13 every season 1 to 24 does, written or a rerun (' + far.join(', ') + ')');
+  const d2 = P.def(2);
+  ok(P.authored(2) || (d2.rerun && /rerun/i.test(d2.name) && d2.capstone === P.SEASONS[1].capstone), '13 an unwritten Season 2 is Season 1\'s track, named as a rerun (' + d2.name + ')');
+  let same = true; for (let t = 1; t <= 60; t++) ['free', 'prem'].forEach((l) => { if (JSON.stringify(P.reward(t, l, 2)) !== JSON.stringify(P.reward(t, l, 1))) same = false; });
+  ok(P.authored(2) || same, '13 and pays Season 1\'s lanes and pieces, tier for tier');
+  ok(P.def(1) === P.SEASONS[1] && !P.def(1).rerun, '13 a written season is its own entry, untouched');
+  for (let d = 0; d <= 30; d++) { const n = P.season(now + d * 864e5).n; if (!P.authored(n)) { console.log('  note: Season ' + n + ' is a rerun (no entry in hoops/pass.js SEASONS)'); break; } }
+}
+
 /* 7 */
 {
   const st = fresh(), w = X.fresh();

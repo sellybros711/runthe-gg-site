@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How to Play 4th and What | RunThe.GG</title>
+<!-- UNLISTED UNTIL THE OWNER PUTS IT LIVE, like index.html: noindex, no ad tag, linked from
+     nowhere outside this folder. The launch commit flips this to index, follow (and
+     4th-and-what/check-posture.mjs with it). -->
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="The rules of 4th and What, a free 4th down football game. Go For It, a real NFL 4th down every day, the Two-Minute Drill, Head to Head and the coach tools.">
+<link rel="canonical" href="https://runthe.gg/4th-and-what/how-to-play">
+<meta name="theme-color" content="#0b1522">
+
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="RunThe.GG">
+<meta property="og:url" content="https://runthe.gg/4th-and-what/how-to-play">
+<meta property="og:title" content="How to Play 4th and What">
+<meta property="og:description" content="Go for it on 4th down. Read the defense. Call the play. Watch it run. The rules of every mode.">
+<meta property="og:image" content="https://runthe.gg/4th-and-what/og.png?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@RunTheGG">
+<meta name="twitter:image" content="https://runthe.gg/4th-and-what/og.png?v=1">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Barlow+Condensed:ital,wght@0,700;0,800;1,800;1,900&display=swap" rel="stylesheet">
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"HowTo","name":"How to play 4th and What","description":"Go for it on 4th down. Read the defense, call a play from three cards or draw your own, and watch it run in a 3D stadium.","estimatedCost":{"@type":"MonetaryAmount","currency":"USD","value":"0"},"step":[{"@type":"HowToStep","name":"Read the look","text":"The defense lines up before the snap. Count the men deep and the men in the box."},{"@type":"HowToStep","name":"Call it","text":"Pick one of three play cards, or draw your own play."},{"@type":"HowToStep","name":"Snap it","text":"Your players run exactly what was called. Watch it play out in the stadium."},{"@type":"HowToStep","name":"Keep going","text":"Convert and go again from the spot, with a little more to go. Three stops end the run. A pick costs two."}]}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"Is 4th and What free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Every mode is free to play in your browser. There is nothing to buy."}},
+{"@type":"Question","name":"Do I need an account?","acceptedAnswer":{"@type":"Answer","text":"No. You can play every mode signed out. A free Run The Games account saves plays to your playbooks and posts your daily results to the board."}},
+{"@type":"Question","name":"Does it work on a phone?","acceptedAnswer":{"@type":"Answer","text":"Yes. It is built for a phone first. A browser without 3D graphics gets a flat stadium instead, and the play is the same."}},
+{"@type":"Question","name":"Is the daily a real NFL play?","acceptedAnswer":{"@type":"Answer","text":"Yes. The daily 4th down is a real one from nflverse play-by-play data (CC-BY 4.0). The teams, the score, the clock and the spot are that play's."}},
+{"@type":"Question","name":"Is this affiliated with the NFL?","acceptedAnswer":{"@type":"Answer","text":"No. It is an independent fan game, not affiliated with or endorsed by the NFL or any team."}}]}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[
+{"@type":"ListItem","position":1,"name":"RunThe.GG","item":"https://runthe.gg/"},
+{"@type":"ListItem","position":2,"name":"4th and What","item":"https://runthe.gg/4th-and-what/"},
+{"@type":"ListItem","position":3,"name":"How to play","item":"https://runthe.gg/4th-and-what/how-to-play"}]}
+</script>
+
+<style>
+  /* Always dark, like the game (the owner, 2026-11-06). The colors are style.css's. */
+  :root{
+    --bg:#0a1420; --panel:#0f1c2b; --panel2:#132438; --edge:#1f3349; --ink:#e9eff6; --dim:#8fa2b8;
+    --teal:#19c6a7; --gold:#f5b72a; --gold2:#d99a10; --line:rgba(255,255,255,.08);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html{background:var(--bg);}
+  html,body{margin:0;padding:0;}
+  body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.6;
+    color:var(--ink);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased;
+    background:
+      radial-gradient(900px 460px at 20% -6%, rgba(245,183,42,.13), transparent 60%),
+      radial-gradient(900px 460px at 85% 2%, rgba(25,198,167,.11), transparent 58%),
+      linear-gradient(180deg,#0b1726 0%, var(--bg) 46%, #060e18 100%);
+    background-attachment:fixed;}
+  .wrap{max-width:640px;margin:0 auto;padding:22px 16px 56px;}
+  .crumb{font-size:12.5px;color:#61758c;margin:0 0 16px;text-align:center;}
+  .crumb a{color:#9fb3c9;text-decoration:none;font-weight:700;}
+  .crumb a:hover{color:var(--ink);}
+  .crumb .sep{margin:0 7px;color:#33475d;}
+
+  .mast{text-align:center;margin:4px 0 18px;font-family:'Barlow Condensed',Impact,sans-serif;
+    font-style:italic;font-weight:900;font-size:clamp(40px,12vw,58px);line-height:.95;letter-spacing:.01em;}
+  .mast a{color:inherit;text-decoration:none;}
+  .mast .p4{color:var(--gold);text-shadow:0 0 22px rgba(245,183,42,.35);}
+  .mast .pand{color:var(--ink);font-size:.6em;vertical-align:.18em;margin:0 .08em;}
+  .mast .pwhat{color:var(--teal);text-shadow:0 0 22px rgba(25,198,167,.35);}
+
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--edge);
+    border-radius:16px;padding:24px 20px 26px;}
+  h1{font-family:'Barlow Condensed',Impact,sans-serif;font-weight:800;text-transform:uppercase;letter-spacing:.01em;
+    font-size:clamp(30px,7.6vw,42px);line-height:1;margin:0 0 10px;}
+  h1 .a{color:var(--gold);}
+  .lede{font-size:16px;color:#c7d4e3;margin:0 0 6px;}
+  h2{font-family:'Barlow Condensed',Impact,sans-serif;font-weight:800;text-transform:uppercase;letter-spacing:.03em;
+    font-size:22px;line-height:1.1;margin:28px 0 10px;display:flex;align-items:center;color:var(--ink);}
+  h2:before{content:"";width:10px;height:10px;background:var(--gold);border-radius:2px;margin-right:10px;flex:0 0 auto;
+    box-shadow:0 0 10px rgba(245,183,42,.5);}
+  h2.t:before{background:var(--teal);box-shadow:0 0 10px rgba(25,198,167,.5);}
+  h3{font-size:15px;font-weight:800;margin:16px 0 6px;color:var(--ink);}
+  p{margin:0 0 12px;font-size:15.5px;color:var(--dim);}
+  p b,li b,strong{color:var(--ink);font-weight:800;}
+  a{color:var(--teal);font-weight:700;text-decoration:none;}
+  a:hover{text-decoration:underline;}
+  ul,ol{margin:0 0 12px;padding-left:20px;}
+  li{margin:0 0 8px;font-size:15.5px;color:var(--dim);}
+  ol.rules{padding:0;list-style:none;counter-reset:r;}
+  ol.rules li{position:relative;counter-increment:r;padding:0 0 0 36px;margin:0 0 12px;}
+  ol.rules li:before{content:counter(r);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:7px;
+    background:linear-gradient(180deg,var(--gold),var(--gold2));color:#1a1205;
+    font:900 13px/24px 'Inter',sans-serif;text-align:center;}
+  .shells{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 14px;}
+  .shell{background:#0b1724;border:1px solid var(--edge);border-radius:12px;padding:10px 10px 11px;}
+  .shell b{display:block;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:18px;text-transform:uppercase;color:var(--teal);line-height:1.1;}
+  .shell small{display:block;font-size:12.5px;line-height:1.4;color:var(--dim);margin-top:4px;}
+  .panel{background:#0b1724;border:1px solid var(--edge);border-radius:12px;padding:14px 16px 4px;margin:14px 0;}
+  .panel p:last-child{margin-bottom:10px;}
+  .cta{display:block;text-align:center;background:linear-gradient(180deg,#ffd166,var(--gold) 45%,var(--gold2));color:#1a1205;
+    font-family:'Barlow Condensed',Impact,sans-serif;font-style:italic;font-weight:900;text-transform:uppercase;
+    letter-spacing:.04em;font-size:22px;padding:13px 26px;border-radius:12px;text-decoration:none;margin:20px 0 4px;
+    box-shadow:0 0 0 1px rgba(255,214,102,.4),0 10px 28px -12px rgba(245,183,42,.8);}
+  .cta:hover{filter:brightness(1.05);text-decoration:none;}
+  dl.faq{margin:0;}
+  dl.faq dt{font-weight:800;color:var(--ink);font-size:15.5px;margin:14px 0 4px;}
+  dl.faq dd{margin:0;font-size:15.5px;color:var(--dim);}
+  .disc{font-size:12.5px;color:#6a7e95;margin:24px 0 0;padding-top:14px;border-top:1px solid var(--line);}
+  .foot{margin-top:24px;text-align:center;font-size:12.5px;color:#61758c;line-height:2;}
+  .foot a{color:#9fb3c9;text-decoration:none;font-weight:700;}
+  .foot a:hover{color:var(--ink);}
+  .foot .sep{margin:0 7px;color:#33475d;}
+  @media (max-width:420px){
+    .card{padding:20px 16px 22px;}
+    .shells{gap:6px;}
+    .shell{padding:9px 8px 10px;}
+    .shell b{font-size:16px;}
+  }
+</style>
+
+<!-- Consent defaults before the analytics tag: the same block as index.html. No ad tag
+     before launch (check-posture.mjs). -->
+<script>
+window.dataLayer=window.dataLayer||[];
+window.gtag=window.gtag||function(){dataLayer.push(arguments);};
+/* Europe (EEA, UK, Switzerland): analytics waits for consent too, until the certified CMP answers. */
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',region:['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'],wait_for_update:500});
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted',wait_for_update:500});
+</script>
+<script>
+window.GA_ID='G-L29P5MRWKE';
+(function(){var id=window.GA_ID;if(!id||id.indexOf('G-')!==0||/X{4,}/.test(id))return;
+  window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};
+  gtag('js',new Date());gtag('set',{game_name:'4th and What'});gtag('config',id);
+  var s=document.createElement('script');s.async=true;
+  s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(id);
+  document.head.appendChild(s);})();
+</script>
+</head>
+<body>
+  <div class="wrap">
+    <div class="mast"><a href="./" aria-label="4th and What"><span class="p4">4TH</span> <span class="pand">AND</span> <span class="pwhat">WHAT?</span></a></div>
+    <nav class="crumb"><a href="/">RunThe.GG</a><span class="sep">›</span><a href="./">4th and What</a><span class="sep">›</span>How to play</nav>
+
+    <main class="card">
+      <h1>How to Play <span class="a">4th and What</span></h1>
+      <p class="lede">It's 4th down. You're going for it. Read the defense. Call the play. Watch it run.
+        Free in your browser, no download and no account needed.</p>
+
+      <h2>The snap</h2>
+      <ol class="rules">
+        <li><b>Read the look.</b> The defense lines up and shows you its shell. You see how many are deep and how many are in the box. You never see the call.</li>
+        <li><b>Call it.</b> You get three cards: a run, a quick pass and a shot. Or tap <b>Draw your own</b> and draw the play yourself.</li>
+        <li><b>Snap it.</b> The play runs in a 3D stadium. Your guys run exactly what was called. The QB still has to find the open man.</li>
+        <li><b>See what happened.</b> The card tells you why it worked or why it didn't. Run it back, save the play or watch the film.</li>
+      </ol>
+
+      <h2>Go For It</h2>
+      <p>The main mode. It's 4th down after 4th down. Convert and you go again from where the ball ended. The distance climbs as you convert.</p>
+      <ul>
+        <li><b>A stop is a turnover on downs.</b> You get the ball back at your own 35 and the run keeps going.</li>
+        <li><b>Three stops end the run.</b> A pick counts as two. Throwing into coverage isn't free.</li>
+        <li><b>A touchdown</b> starts a new drive from your own 25. The run keeps going.</li>
+        <li><b>Your score</b> is how many you converted. The yards and the touchdowns are the rest of the story. Your best run is kept.</li>
+      </ul>
+      <p><b>Go for it</b> starts a fresh run. <b>Today's run</b> is the same run for everybody: same looks, same hands. Your first one of the day goes on the board when you're signed in. Below them, practice any down, distance, spot, level and hash.</p>
+      <p>Leave in the middle of a run and it waits for you. A reload gives you the same down against the same look. No rerolls.</p>
+
+      <h2 class="t">The Daily</h2>
+      <p>One real NFL 4th down a day. A team really faced it, in a game that mattered. You get the teams, the score, the clock and the spot. Then you make the call.</p>
+      <p>It's the same play for everybody, on the Eastern day. <b>Your first snap counts.</b> Every snap after it is practice. Once it's in, you see what really happened.</p>
+      <p>Play every day to build a streak. Signed in, the streak and the board are on your account. Signed out, the streak lives on this device.</p>
+      <p>The plays come from <a href="https://github.com/nflverse" rel="noopener">nflverse</a> play-by-play data, used under CC-BY 4.0.</p>
+
+      <h2 class="t">Daily Defense</h2>
+      <p>Flip it around. You see the offense's play and pick the defense you think stops it. Your pick locks. Then the engine snaps the play over and over against every call, with the same dice for each. The call that gives up the fewest first downs is the answer. Nobody types it in.</p>
+
+      <h2>The Two-Minute Drill</h2>
+      <p>One drive against the clock. You're down a score with under two minutes left, deep in your own end. Only a touchdown wins it.</p>
+      <ul>
+        <li><b>Every down counts.</b> You play 1st, 2nd and 3rd down too. A first down is 10 yards.</li>
+        <li><b>In bounds keeps it running.</b> A tackle in bounds or a sack and the clock keeps going while you line up.</li>
+        <li><b>Out of bounds stops it.</b> So does an incompletion, a timeout and a score.</li>
+        <li><b>Hurry up.</b> A card from your hand is the no huddle, so less time comes off. Your own play means a huddle, and that costs more.</li>
+        <li><b>Spike it</b> to stop the clock. It costs a down and a few seconds. Not on 4th down.</li>
+        <li><b>Timeouts</b> stop it for free. Use them well. Later drives give you fewer.</li>
+        <li><b>It's over</b> on a missed 4th down, a pick, a fumble, a safety or 0:00.</li>
+      </ul>
+      <p>Win and the next drive is harder: less time, a bigger deficit, a longer field, fewer timeouts. Lose and you start over. When it ends, go back through every snap. Watch the film or save the plays, one at a time or all at once.</p>
+
+      <h2>Head to Head</h2>
+      <p>A shootout with a friend, by link. The ball is on the 10. It's 4th and goal. A touchdown or nothing.</p>
+      <ul>
+        <li><b>On defense</b>, you pick one of seven calls, or Surprise me. Then show it, or disguise it as another shell. Send the link.</li>
+        <li><b>On offense</b>, your friend sees the look but never the call. They draw a play or pick a card. Test it first runs it against every call, so it can't give away yours.</li>
+        <li><b>Each round</b> you both defend once and snap once. Score when the other side gets stopped and you win. Otherwise it's another round.</li>
+      </ul>
+      <p>No account, no server. The link carries the calls and the plays, and every result is played again by the engine on each phone.</p>
+
+      <h2>Stop the Push</h2>
+      <p>Now you're the defense. It's 4th and 1 and they're lining up the push. Three beats:</p>
+      <ol class="rules">
+        <li><b>Set your front.</b> Shoot the A-gaps, get low or go over the top. Watch the QB. Up on his toes means he's going over the pile.</li>
+        <li><b>Time the snap.</b> Listen to the cadence. A hard count can draw you off. Jump early and it's offside. That's their first down.</li>
+        <li><b>Hold the line.</b> Tap Drive! as fast as you can. Your last taps push back against their surge.</li>
+      </ol>
+      <p>A stop lines them up again. A conversion ends your streak. Today's push is the same for everybody. Every streak after your first is practice.</p>
+
+      <h2 class="t">Reading the defense</h2>
+      <p>Before every snap you get the look: the shell and the box count. It's the whole game.</p>
+      <div class="shells">
+        <div class="shell"><b>Two deep</b><small>Two safeties back. Attack the middle.</small></div>
+        <div class="shell"><b>One deep</b><small>One safety in the middle. Get a man on him.</small></div>
+        <div class="shell"><b>Nobody deep</b><small>They're coming. Get it out fast.</small></div>
+      </div>
+      <p><b>The box.</b> Count the men near the line. A run is blocked by count. More men in the box than blockers leaves a free hitter. A light box is a green light to run.</p>
+      <p><b>Disguises.</b> Some snaps, the defense shows one shell and rotates to another at the snap. The read is usually right. Not always.</p>
+      <p><b>Every route is an option.</b> The reads are the order the QB looks. He throws to whoever is open. With nobody open, he dumps it off, takes the sack or throws it up on 4th down.</p>
+
+      <h2>The Coach tools</h2>
+      <p>Coach is the other half of the game. It's built for real coaches too.</p>
+      <ul>
+        <li><b>Studio.</b> Draw a play. Pick a formation or a concept, then give each man a route, a block or a run path. Set the reads and the motion. Your players run exactly what you drew.</li>
+        <li><b>Playbooks.</b> Save plays to a book and name them your way. Needs a free Run The Games account. Snap a saved play and its stats add up.</li>
+        <li><b>Test vs Defense.</b> Your play against every defense, many snaps each, with the rate for each one.</li>
+        <li><b>Learn.</b> Pick a position. Watch the play, then say what your job is.</li>
+        <li><b>Print.</b> Play cards, call sheets by situation, wristbands, scout cards, practice scripts and install packets.</li>
+      </ul>
+      <p><b>Levels.</b> Pick High School, College or NFL. Each one changes speed, the QB's arm and accuracy, how fast the defense reads and closes, and the hash marks. High school and college are tuned to sensible ranges, not exact data. Every mode but Practice plays the NFL from the middle of the field.</p>
+
+      <a class="cta" href="./">Go for it</a>
+
+      <h2>FAQ</h2>
+      <dl class="faq">
+        <dt>Is it free?</dt>
+        <dd>Yes. Every mode is free in your browser. There's nothing to buy.</dd>
+        <dt>Do I need an account?</dt>
+        <dd>No. Every mode plays signed out. A free Run The Games account saves plays to your playbooks and puts your daily results on the board.</dd>
+        <dt>Does it work on my phone?</dt>
+        <dd>Yes. It's built for a phone first. A browser without 3D graphics gets a flat stadium. The play is the same.</dd>
+        <dt>Is the daily real NFL data?</dt>
+        <dd>Yes. Every daily 4th down really happened. The teams, the score, the clock and the spot come straight from nflverse play-by-play.</dd>
+        <dt>Is this the NFL's game?</dt>
+        <dd>No. It's an independent fan game. It isn't affiliated with or endorsed by the NFL or any team.</dd>
+      </dl>
+
+      <p class="disc">An independent fan project from RunThe.GG. Not affiliated with, endorsed by,
+        or sponsored by the NFL, the NFLPA or any club. Every snap is simulated. Daily plays from
+        nflverse play-by-play (CC-BY 4.0).</p>
+    </main>
+
+    <footer class="foot">
+      <a href="/">Home</a><span class="sep">·</span>
+      <a href="./">Play</a><span class="sep">·</span>
+      <a href="/about.html">About</a><span class="sep">·</span>
+      <a href="/privacy.html">Privacy</a><span class="sep">·</span>
+      <a href="/terms.html">Terms</a><span class="sep">·</span>
+      <a href="/disclaimer.html">Disclaimer</a><span class="sep">·</span>
+      <a href="/contact.html">Contact</a>
+    </footer>
+  </div>
+</body>
+</html>
