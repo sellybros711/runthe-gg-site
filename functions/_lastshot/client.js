@@ -1362,6 +1362,7 @@ window.__lastShot = { run, get result() { return lastResult; }, get play() { ret
   cardOpen, courtView: () => { const V = court.view(); return V ? { s: V.s, ox: V.ox, oy: V.oy } : null; } };
 $('cut').addEventListener('pointerdown', () => { if (live && live.skip) live.skip(); });
 
+for (const e of document.querySelectorAll('.winw')) e.textContent = SC.winWindow.toFixed(1);   // How it works says the sim's own number
 setScore(SC.us, SC.them, SC.clock);
 homeSync();
 /* the first event of the page load: where it came in, and whether this

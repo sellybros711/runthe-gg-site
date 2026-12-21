@@ -32,7 +32,7 @@ export const SETS = Object.freeze({
 const L = (id, chapter, title, sit, set, scheme) => Object.freeze({ id, chapter, title, sit: Object.freeze(sit), set, scheme: scheme || null });
 
 export const CHAPTERS = Object.freeze([
-  { id: 1, name: 'Down 1', note: 'Any bucket in the last 5 seconds wins.' },
+  { id: 1, name: 'Down 1', note: 'Any bucket with under ' + SCENARIO.winWindow.toFixed(1) + ' left wins.' },
   { id: 2, name: 'Down 2', note: 'A two ties it. Overtime is a coin flip. A three wins.' },
   { id: 3, name: 'Zones', note: 'The scout says zone. Find the gap.' },
   { id: 4, name: 'Down 3', note: 'Only a three ties it. Then overtime.' }
