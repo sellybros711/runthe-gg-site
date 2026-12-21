@@ -404,6 +404,85 @@ section('4. The daily puzzles on top, Classic, the Daily Draft, then More ways t
   }
 }
 
+// ── 5. sign in that never loads ends as signed out ──────────────────────────
+section('5. sign in that never loads: signed out, in one short line');
+{
+  /* THREE WAYS supabase-js fails to arrive, and each must end on the signed
+     out state with a short line instead of "Checking for your account" for
+     good: refused (the tag's error), hanging (the deadline in auth.js), and
+     hanging with the league also refused (boot() never calls A.boot(), which
+     is where the deadline used to start). A fourth arrives late, after the
+     deadline, and must still start: a short deadline can cost a slow phone
+     a few seconds as a guest, never the account. Every wait is a bound, not
+     a sleep, so a failure reads as a claim and not a timeout. */
+  const FAKE_SB = `window.supabase = { createClient: function(){ return { auth: {
+    onAuthStateChange: function(){ return { data: { subscription: { unsubscribe: function(){} } } }; },
+    getSession: function(){ return Promise.resolve({ data: { session: null } }); } } }; } };`;
+  async function authPage({ cdn, league = true, lateMs = 0 }) {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+    const page = await ctx.newPage();
+    const boom = [];
+    page.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));
+    await page.route('**/*', async (route) => {
+      const u = new URL(route.request().url());
+      if (u.hostname === 'cdn.jsdelivr.net') {
+        if (cdn === 'refuse') return route.abort('internetdisconnected');
+        if (cdn === 'hang') return;   // never answered
+        await new Promise((r) => setTimeout(r, lateMs));
+        return route.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_SB });
+      }
+      if (!league && /\/data\/players\.json$/.test(u.pathname)) return route.abort('internetdisconnected');
+      return serve(route);
+    });
+    page.goto('http://local.test/hoops/', { waitUntil: 'commit' }).catch(() => {});
+    await page.waitForSelector('#ab-action', { state: 'attached', timeout: 30000 });
+    await page.waitForTimeout(400);
+    /* The sheet is opened BEFORE the answer, so it must repaint by itself. */
+    await page.evaluate(() => document.querySelector('#ab-action').click());
+    return { page, ctx, boom };
+  }
+  const acct = (page) => page.evaluate(() => (document.querySelector('#pf-acct') || { textContent: '' }).textContent.trim());
+  const settled = (page, ms) => page.waitForFunction(() => {
+    const t = (document.querySelector('#pf-acct') || { textContent: '' }).textContent;
+    return t && !/checking/i.test(t);
+  }, null, { timeout: ms }).then(() => true, () => false);
+  const T_REFUSED = 4000, T_HUNG = 12000;
+
+  for (const [name, opt, within] of [
+    ['refused', { cdn: 'refuse' }, T_REFUSED],
+    ['hanging', { cdn: 'hang' }, T_HUNG],
+    ['hanging, with no league', { cdn: 'hang', league: false }, T_HUNG],
+  ]) {
+    const { page, ctx, boom } = await authPage(opt);
+    const t0 = Date.now();
+    const done = await settled(page, within);
+    const said = await acct(page);
+    ok(done, `${name}: the account sheet stops checking within ${within / 1000}s (${((Date.now() - t0) / 1000).toFixed(1)}s, "${said}")`);
+    ok(/signed out/i.test(said) && said.length < 90, `${name}: and says you are playing signed out, in one short line`);
+    await page.evaluate(() => { const b = document.querySelector('#pt-badges'); if (b) b.click(); });
+    await page.waitForTimeout(200);
+    const cab = await page.evaluate(() => (document.querySelector('#pf-badges') || { textContent: '' }).textContent);
+    ok(!/checking/i.test(cab), `${name}: the badge cabinet is not checking either`);
+    ok(boom.length === 0, `${name}: no page errors (${boom.join(' | ') || 'none'})`);
+    await ctx.close();
+  }
+
+  /* Late: the library lands two seconds after the deadline. */
+  {
+    const { page, ctx, boom } = await authPage({ cdn: 'late', lateMs: 10000 });
+    const gaveUp = await settled(page, T_HUNG);
+    const up = await page.waitForFunction(() => window.RTF_AUTH && window.RTF_AUTH.state().ready, null, { timeout: 8000 })
+      .then(() => true, () => false);
+    await page.waitForTimeout(300);
+    const said = await acct(page);
+    ok(gaveUp, 'late: the sheet first settles on signed out');
+    ok(up, 'late: a library that lands after the deadline still starts');
+    ok(/sign in/i.test(said) && !/did not load/i.test(said), `late: and the sheet offers sign in again ("${said.slice(0, 60)}")`);
+    ok(boom.length === 0, `late: no page errors (${boom.join(' | ') || 'none'})`);
+    await ctx.close();
+  }
+}
+
 await browser.close();
 
 console.log('');
