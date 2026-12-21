@@ -19514,7 +19514,9 @@ function signDeal(i){
   c.freeAgent=false; c.faOffers=null; c.offers=null;
   c.peakTier=Math.max(c.peakTier||0, promoTierIdx(pr));   // the highest rung you actually worked
   // signing bonus lands in the bank on signing day
-  if(o.signingBonus){ G.bag.coins += o.signingBonus; c.earnings += o.signingBonus;
+  // kayfabe money: it goes in the bank (earnings), never in the coin wallet, where
+  // a $36,000 bonus used to land as 36,000 coins, a dozen packs
+  if(o.signingBonus){ c.earnings += o.signingBonus;
     pushInboxItem({ico:pico('money',18),sev:'good',txt:`<b>Signing bonus.</b> ${money(o.signingBonus)} on signing day.`}); }
   if(pr.id!==old.id){
     // you do not take the belt with you

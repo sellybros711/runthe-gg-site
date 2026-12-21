@@ -1860,6 +1860,11 @@ section('a new career keeps the wallet: coins, gear, packs and the pass');
     }
     return out;
   });
+  // a signing bonus is kayfabe money: the bank, never the coin wallet
+  const sb = await page.evaluate(()=>{ const c=G.car, coins=G.bag.coins, earn=c.earnings||0, pr=myPromo();
+    c.faOffers=[{promo:pr.id, years:2, weekly:900, creative:false, merch:0.06, signingBonus:36000, downside:900, noCompete:0}];
+    signDeal(0); return {coins:G.bag.coins-coins, earn:(c.earnings||0)-earn}; });
+  (sb.coins===0 && sb.earn===36000) ? ok('a $36,000 signing bonus goes in the bank, not the coin wallet') : bad('signing bonus: '+JSON.stringify(sb));
   for(const x of r){
     const good = x.coins===12345 && x.item && x.shards===7 && /2/.test(x.packs) && x.pro && x.xp===900 && !x.leftover;
     good ? ok(`starting over by ${x.how}: coins, the gear, packs, shards and the PRO pass come along, once`) : bad(`wallet after ${x.how}: ${JSON.stringify(x)}`);
