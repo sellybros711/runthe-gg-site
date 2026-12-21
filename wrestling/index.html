@@ -12141,7 +12141,9 @@ async function startFight(o){
      for. The arena starts empty; each entrance is a real walk-in. */
   fmv('me', {pose:'run',fwd:-ST.W*0.62},0);
   fmv('opp',{pose:'run',fwd:-ST.W*0.62},0);
-  $('fClock').textContent='BELL';
+  // the clock starts at zero; the word BELL is the phase line's, and both
+  // saying it read "BELL BELL" under the stipulation
+  $('fClock').textContent='0:00';
   // ---- video package (big matches only), then entrances ----
   busy(true);
   /* SKIP THE INTRO, the console way: a chip in the corner, and A or B runs the
@@ -13314,7 +13316,7 @@ async function midDecision(){
   const ae=G.w.attrs.ae, te=G.w.attrs.te, ch=G.w.attrs.ch;
   const air=knownMove(['aerial']), chain=knownMove(['technical','suplex']), stp=stipWord();
   const pick=await decide(callHead(['SWING THE MATCH.','A WINDOW OPENS.','YOUR CALL.','READ THE ROOM.']),
-    stp?`Halfway through a ${stp.toLowerCase()}. What do you call?`:'A window opens. What do you call?',[
+    stp?`Halfway through a ${stp.toLowerCase()}. What do you call?`:'What do you call?',[
     {name:air?`Go up top: ${air.name}`:'High-Risk Spot',desc:'Big pop if you hit it. Hurts if you miss.',p:clamp(0.30+ae*0.006+styleDec('risk')+facBonus('risk',0),0,0.93),kind:'risk'},
     {name:chain?`Chain into a ${chain.name}`:'Chain Wrestling',desc:'Slow, technical, reliable.',p:clamp(0.55+te*0.004+styleDec('chain'),0,0.95),kind:'chain'},
     {name:'Work The Crowd',desc:'Build heat before the finish.',p:clamp(0.48+ch*0.005+styleDec('heat'),0,0.95),kind:'heat'},
@@ -15169,7 +15171,7 @@ function playPressConference(p){
         body.innerHTML = `<div class="scene-tag">CHAMPION PRESS CONFERENCE · you said</div>
           <div class="scene-head"><div class="scene-av scene-av-narr">${pico('microphone',36)}</div>
             <div><div class="scene-who">${p.at}</div>
-            <div class="scene-line">"${o.t}"</div></div></div>
+            <div class="scene-line">${sayLine(o.t)}</div></div></div>
           <div class="scene-outcome"><div class="scene-outcome-line">${o.note||'The room takes it in.'}</div>${summarizeEffect(o.eff||{})}</div>
           <div class="scene-continue"><button id="sceneCont">On to next week →</button></div>`;
         setTimeout(()=>{ const c2=document.getElementById('sceneCont'); if(c2) c2.onclick=dismiss; }, 20);
@@ -21599,6 +21601,8 @@ function hashStr(s){ let h=0; s=String(s); for(let i=0;i<s.length;i++){ h=(h*31+
    flight, so closing a scene or advancing a beat never leaves a stale
    timer writing into a recycled element. */
 let TYPE_CANCEL = 0;
+// what you said, in quotes once: some lines are written with their own quotes
+function sayLine(t){ t=String(t==null?'':t).trim(); return /^["\u201c]/.test(t) ? t : '"'+t+'"'; }
 function typeInto(el, text, opts){
   if(!el) return Promise.resolve();
   const o = opts||{};
@@ -21756,7 +21760,7 @@ function playScene(scene, onDone){
           body.innerHTML = `<div class="scene-tag">${scene.tag} <span style="opacity:.55">you chose</span></div>
             <div class="scene-head">${avatarFor(who)}<div>
               <div class="scene-who">${nameFor(who,beat)}</div>
-              <div class="scene-line">"${o.t}"</div></div></div>
+              <div class="scene-line">${sayLine(o.t)}</div></div></div>
             <div class="scene-outcome">
               <div class="scene-outcome-line" id="sceneOutLine"></div>
               <div id="sceneChips" class="pending">${summarizeEffect(Object.assign({}, o.eff||{}, (out&&out.eff)||{}))}${out?outcomeChips(out):''}</div>
@@ -21846,7 +21850,7 @@ function playSegment(seg, onDone){
         markSegmentPlayed();
         // Second view: the pick + outcome. Big "On to the match" CTA.
         body.innerHTML = `<div class="scene-tag">${seg.tag} · you chose</div>
-          <div class="scene-head">${avatar}<div>${whoName}<div class="scene-line">"${o.t}"</div></div></div>
+          <div class="scene-head">${avatar}<div>${whoName}<div class="scene-line">${sayLine(o.t)}</div></div></div>
           <div class="scene-outcome">
             <div class="scene-outcome-line">${o.note||'The moment passes.'}</div>
             ${summarizeEffect(o.eff||{})}
