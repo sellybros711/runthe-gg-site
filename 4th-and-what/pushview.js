@@ -199,8 +199,10 @@
     }
     save();
     var el = $('push'); el.hidden = false; document.body.classList.add('pushing');
-    if (!view) view = picture();
-    lineUp();
+    /* the stadium loads after Home (boot3d.js): the push waits for it, so it is drawn in 3D */
+    var B3 = window.FAW_3D;
+    if (!view && B3 && B3.pending()) { B3.ready(function () { if (!view && !el.hidden) { view = picture(); lineUp(); } }); }
+    else { if (!view) view = picture(); lineUp(); }
     var ev = window.FAW_EVENTS; if (ev) ev.track('push_open', {});
   }
   function close() {

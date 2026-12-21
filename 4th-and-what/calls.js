@@ -155,6 +155,8 @@
        it fails, the flat field stays. */
     var c3 = $('cField3d'), L3 = root.FAW_LIVE3D, DV = root.FAW_DRIVE;
     c3.hidden = true;
+    /* the stadium loads after Home (boot3d.js): the flat field until it is here, then this again */
+    if (DV && DV.active() && !L3 && root.FAW_3D && root.FAW_3D.pending()) root.FAW_3D.ready(function () { if (!$('vCall').hidden && hand.length) draw(); });
     if (DV && DV.active() && L3 && L3.lineup && L3.ok()) {
       try {
         c3.hidden = false; c.hidden = true;

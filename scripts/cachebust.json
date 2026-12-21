@@ -84,13 +84,13 @@
       "v": "5",
       "sha": "f47af376ff4c615f"
     },
-    "live3d.js": {
-      "v": "14",
-      "sha": "c5bb411fc4806191"
+    "boot3d.js": {
+      "v": "1",
+      "sha": "9609705d886c4bc0"
     },
     "app.js": {
-      "v": "20",
-      "sha": "b399fd9addef8ef2"
+      "v": "21",
+      "sha": "b88196831e31a154"
     },
     "home.js": {
       "v": "5",
@@ -121,20 +121,20 @@
       "sha": "7c1b3516d2ec09fa"
     },
     "calls.js": {
-      "v": "15",
-      "sha": "565760037b47f3d2"
+      "v": "16",
+      "sha": "f70e5ef874091d00"
     },
     "goforit.js": {
       "v": "11",
       "sha": "1f6178df60d06915"
     },
     "drive.js": {
-      "v": "1",
-      "sha": "986f8602c715a02f"
+      "v": "2",
+      "sha": "51edb1a20d42471e"
     },
     "pushview.js": {
-      "v": "4",
-      "sha": "8e4adf14ac607e08"
+      "v": "5",
+      "sha": "2264cc64c6a850a2"
     },
     "h2h.js": {
       "v": "1",
@@ -3941,6 +3941,12 @@
     "poses.js": {
       "v": "1",
       "sha": "cc3b1662c7b56f34"
+    }
+  },
+  "4th-and-what/boot3d.js": {
+    "live3d.js": {
+      "v": "14",
+      "sha": "c5bb411fc4806191"
     }
   },
   "bar/main.js": {

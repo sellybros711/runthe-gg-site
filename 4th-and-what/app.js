@@ -230,6 +230,9 @@
      o.tick(k, res) hears the play's progress and o.stamp words the stamp (the drill's clock) */
   function watch3d(res, done, o) {
     o = o || {};
+    /* the stadium loads after Home (boot3d.js): a snap that beats it waits for it */
+    var B3 = window.FAW_3D;
+    if (B3 && B3.pending()) { $('watch').hidden = false; $('cap').textContent = 'Lining up.'; B3.ready(function () { watch3d(res, done, o); }); return; }
     var w = $('watch'); w.hidden = false; $('cap').textContent = ''; $('bSkip').hidden = false; $('rCard').hidden = true; $('filmBar').hidden = true;
     if (live) live.stop();
     window.FAW_LIVE.prepare(res.BX, res.Y0, res.level);
@@ -277,6 +280,8 @@
      the breakdown. */
   function film(res, o) {
     o = o || {};
+    var B3 = window.FAW_3D;
+    if (B3 && B3.pending()) { B3.ready(function () { if (!film(res, o) && o.breakdown) o.breakdown(); }); return true; }
     var D3 = window.FAW_LIVE3D;
     if (!D3 || !D3.ok()) { if (o.breakdown) o.breakdown(); return false; }
     var w = $('watch'); w.hidden = false; $('rCard').hidden = true; $('bSkip').hidden = true; $('stamp').hidden = true; $('measure').hidden = true;
