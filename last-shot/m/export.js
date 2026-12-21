@@ -25,10 +25,10 @@
  * key no longer matches the play is stale and is left off.
  *
  * ES module, served to the browser from last-shot/m/ like the rest of Last Shot. */
-import { drawFrame, drawPlay, aspectOf } from './diagram.js?b=26b670ee81';
-import { framesOf, scenarioFor, situationKey, playKey } from './playbook.js?b=26b670ee81';
-import { captionOf } from './names.js?b=26b670ee81';
-import { SCHEME_NAMES } from './scenario.js?b=26b670ee81';
+import { drawFrame, drawPlay, aspectOf } from './diagram.js?b=3ed8603e6d';
+import { framesOf, scenarioFor, situationKey, playKey } from './playbook.js?b=3ed8603e6d';
+import { captionOf } from './names.js?b=3ed8603e6d';
+import { SCHEME_NAMES } from './scenario.js?b=3ed8603e6d';
 
 /* The page plumbing both coaching games share: /assets/playbook.js (window.RTG_PLAYBOOK), loaded
    by web/play.html. Paper sizes, which plays print and their numbers, printing and downloading are

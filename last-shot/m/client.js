@@ -35,29 +35,29 @@
  * ACCOUNT PLUG POINTS still out of scope:
  *   TODO(results): save a free play or ladder possession through a gated API,
  *     the way the daily's run is filed (daily-ui.js). */
-import { SCENARIO as SC, isZone } from './scenario.js?b=26b670ee81';
-import { simulate } from './sim.js?b=26b670ee81';
-import { optionsOf, optionLine, hasReadOrder, moveRead, READ_NOTE } from './reads.js?b=26b670ee81';
-import { IDS, emptyPlay, problems, playKey, scenarioFor, previewOf, framesOf, cleanSituation, situationKey, GO_AT_MIN, GO_AT_NEW } from './playbook.js?b=26b670ee81';
-import { filmLine } from './film.js?b=26b670ee81';
-import { STARTERS, starterById, starterPlay, isStarter, OWN_HINT, NO_STARTERS } from './starters.js?b=26b670ee81';
-import { drawPlay } from './diagram.js?b=26b670ee81';
-import { LEVELS, levelById, levelScenario, levelOpt, starsOf } from './levels.js?b=26b670ee81';
+import { SCENARIO as SC, isZone } from './scenario.js?b=3ed8603e6d';
+import { simulate } from './sim.js?b=3ed8603e6d';
+import { optionsOf, optionLine, hasReadOrder, moveRead, READ_NOTE } from './reads.js?b=3ed8603e6d';
+import { IDS, emptyPlay, problems, playKey, scenarioFor, previewOf, framesOf, cleanSituation, situationKey, GO_AT_MIN, GO_AT_NEW } from './playbook.js?b=3ed8603e6d';
+import { filmLine } from './film.js?b=3ed8603e6d';
+import { STARTERS, starterById, starterPlay, isStarter, OWN_HINT, NO_STARTERS } from './starters.js?b=3ed8603e6d';
+import { drawPlay } from './diagram.js?b=3ed8603e6d';
+import { LEVELS, levelById, levelScenario, levelOpt, starsOf } from './levels.js?b=3ed8603e6d';
 import { loadLadder, saveLadder, renderLadder, isOpen, nextOf, starsIn, maxStars, clockLine, scoutLine, starText, cleanPlay as cleanStored,
-  keepPlay, markDay, streakOf, startLadderSync, flushLadder, ladderWrites } from './ladder-ui.js?b=26b670ee81';
-import { dailyScenario, scoreOf, cleanPlay as filePlay } from './daily.js?b=26b670ee81';
-import { challengeOpt, beats } from './challenge.js?b=26b670ee81';
-import * as D from './daily-ui.js?b=26b670ee81';
-import { readHash, clearHash, openChallenge, beatLink, shareBeat, theirLine, sitLine, scoutOf, renderChallenge, renderBadLink } from './beat-ui.js?b=26b670ee81';
-import { adder, verdictBlock, verdictHead, checklist, factsOf, summaryOf, scoreOfRun } from './cards.js?b=26b670ee81';
-import { createBoard } from './board.js?b=26b670ee81';
-import { mountBooks } from './book-ui.js?b=26b670ee81';
-import { createRunView, between, warm } from './run-view.js?b=26b670ee81';
-import { shareText, dailyShareText } from './share.js?b=26b670ee81';
-import { freshSeed } from './rng.js?b=26b670ee81';
-import { createSound } from './sound.js?b=26b670ee81';
-import { track, trackOpen, flushNow } from './analytics.js?b=26b670ee81';
-import { initNav } from './nav.js?b=26b670ee81';
+  keepPlay, markDay, streakOf, startLadderSync, flushLadder, ladderWrites } from './ladder-ui.js?b=3ed8603e6d';
+import { dailyScenario, scoreOf, cleanPlay as filePlay } from './daily.js?b=3ed8603e6d';
+import { challengeOpt, beats } from './challenge.js?b=3ed8603e6d';
+import * as D from './daily-ui.js?b=3ed8603e6d';
+import { readHash, clearHash, openChallenge, beatLink, shareBeat, theirLine, sitLine, scoutOf, renderChallenge, renderBadLink } from './beat-ui.js?b=3ed8603e6d';
+import { adder, verdictBlock, verdictHead, checklist, factsOf, summaryOf, scoreOfRun } from './cards.js?b=3ed8603e6d';
+import { createBoard } from './board.js?b=3ed8603e6d';
+import { mountBooks } from './book-ui.js?b=3ed8603e6d';
+import { createRunView, between, warm } from './run-view.js?b=3ed8603e6d';
+import { shareText, dailyShareText } from './share.js?b=3ed8603e6d';
+import { freshSeed } from './rng.js?b=3ed8603e6d';
+import { createSound } from './sound.js?b=3ed8603e6d';
+import { track, trackOpen, flushNow } from './analytics.js?b=3ed8603e6d';
+import { initNav } from './nav.js?b=3ed8603e6d';
 
 const $ = id => document.getElementById(id);
 const KEY = 'last_shot_play_v1', SPEED_KEY = 'last_shot_speed';
@@ -156,8 +156,12 @@ function earlyHint() {
   if (key === earlyKey) return earlyText;
   earlyKey = key; earlyText = '';
   try {
-    const at = [101, 202, 303].map(seed => simulate(sc, play, seed)).filter(r => r.shot && !r.shot.bailout && r.shotAt != null).map(r => r.shotAt).sort((x, y) => x - y);
-    if (at.length >= 2 && at[1] >= sc.winWindow) earlyText = 'Shot at ' + at[1].toFixed(1) + '. Under ' + sc.winWindow.toFixed(1) + ' wins. Hold longer.';
+    const runs = [101, 202, 303].map(seed => simulate(sc, play, seed));
+    const at = runs.filter(r => r.shot && !r.shot.bailout && r.shotAt != null).map(r => r.shotAt).sort((x, y) => x - y);
+    /* and the other side (pass 2, 2026-12-21): held one tap too long, the play never gets its shot off before the bail-out mark */
+    const heaves = runs.filter(r => r.shot && r.shot.bailout).length;
+    if (heaves >= 2) earlyText = 'Too late. It is a heave at ' + sc.bailoutAt.toFixed(1) + '. Go sooner.';
+    else if (at.length >= 2 && at[1] >= sc.winWindow) earlyText = 'Shot at ' + at[1].toFixed(1) + '. Under ' + sc.winWindow.toFixed(1) + ' wins. Hold longer.';
   } catch (e) { earlyText = ''; }
   return earlyText;
 }
@@ -901,11 +905,17 @@ function showLevelResult(res) {
 }
 /* Up with the card: the clipboard's controls aside, the last frame behind
    it, the stars landing one at a time, a ding each; three of them is a party. */
+/* A keyboard player gets the card's first button focused (pass 2, 2026-12-21: focus fell to the
+   page, three Tabs from Run it again). A tap or click turns it off, so a phone never gets a ring. */
+let keyed = false;
+document.addEventListener('keydown', e => { if (e.key === 'Tab' || e.key === 'Enter' || e.key === ' ') keyed = true; }, true);
+document.addEventListener('pointerdown', () => { keyed = false; }, true);
 function cardUp(res, n) {
   const c = $('card'), reduce = reduced();
   $('vGame').classList.add('lres');
   if (res) court.redraw();   // the last picture of the run, the ball where it came to rest
   $('sheet').classList.add('on');
+  if (keyed) { const b = c.querySelector('.row .btn.go') || c.querySelector('.row .btn'); if (b) try { b.focus({ preventScroll: true }); } catch (e) {} }
   c.scrollTop = 0;
   clearStars();
   for (let i = 0; i < n; i++) starTimers.push(setTimeout(() => { sound.star(i + 1); buzz(12); }, reduce ? 0 : (250 + i * 400 + 200)));
@@ -1362,7 +1372,8 @@ window.__lastShot = { run, get result() { return lastResult; }, get play() { ret
   cardOpen, courtView: () => { const V = court.view(); return V ? { s: V.s, ox: V.ox, oy: V.oy } : null; } };
 $('cut').addEventListener('pointerdown', () => { if (live && live.skip) live.skip(); });
 
-for (const e of document.querySelectorAll('.winw')) e.textContent = SC.winWindow.toFixed(1);   // How it works says the sim's own number
+for (const e of document.querySelectorAll('.winw')) e.textContent = SC.winWindow.toFixed(1);
+for (const e of document.querySelectorAll('.bail')) e.textContent = SC.bailoutAt.toFixed(1);   // How it works says the sim's own number
 setScore(SC.us, SC.them, SC.clock);
 homeSync();
 /* the first event of the page load: where it came in, and whether this

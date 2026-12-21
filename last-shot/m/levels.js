@@ -15,8 +15,8 @@
  * keeps the same rule: that is what makes 4.0 left hard.
  *
  * Every level is checked winnable by test/levels.test.mjs. */
-import { SCENARIO } from './scenario.js?b=26b670ee81';
-import { scenarioFor } from './playbook.js?b=26b670ee81';
+import { SCENARIO } from './scenario.js?b=3ed8603e6d';
+import { scenarioFor } from './playbook.js?b=3ed8603e6d';
 
 export const LOOK = 0.5;
 export const CLUTCH = 3.0;

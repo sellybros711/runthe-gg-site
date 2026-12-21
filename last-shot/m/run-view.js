@@ -26,10 +26,10 @@
  * clock runs down, up again with the ball in the air), a sneaker when a man
  * plants or a defender closes out, the pass leaving and the catch, the
  * dribble on the move. The make, the miss and the horn stay client.js's. */
-import { createCourt2d, warm as warm2d } from './court2d.js?b=26b670ee81';
-import { createShotCam, warm as warmShotCam } from './shotcam.js?b=26b670ee81';
-import { createSound } from './sound.js?b=26b670ee81';
-import { IDS } from './playbook.js?b=26b670ee81';
+import { createCourt2d, warm as warm2d } from './court2d.js?b=3ed8603e6d';
+import { createShotCam, warm as warmShotCam } from './shotcam.js?b=3ed8603e6d';
+import { createSound } from './sound.js?b=3ed8603e6d';
+import { IDS } from './playbook.js?b=3ed8603e6d';
 
 const RENDERERS = {
   board: { create: createCourt2d, warm: warm2d },

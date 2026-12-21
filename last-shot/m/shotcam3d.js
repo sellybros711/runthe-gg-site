@@ -52,10 +52,10 @@
  * call each, one mirrored pass of the moving things only. Every texture is
  * built once a page, while the coach draws (warm), a piece at a time, and
  * every shader is compiled then too, so the first cut does not hitch. */
-import { COURT } from './court-geo.js?b=26b670ee81';
-import { courtLines } from './view.js?b=26b670ee81';
-import { ballAfter, courtArt } from './court2d.js?b=26b670ee81';
-import { figureKit, AWAY_NUMBERS, RELEASE, PARTS } from './figures3d.js?b=26b670ee81';
+import { COURT } from './court-geo.js?b=3ed8603e6d';
+import { courtLines } from './view.js?b=3ed8603e6d';
+import { ballAfter, courtArt } from './court2d.js?b=3ed8603e6d';
+import { figureKit, AWAY_NUMBERS, RELEASE, PARTS } from './figures3d.js?b=3ed8603e6d';
 
 const RIM = COURT.RIM, RIM_H = 10, SHIFT = 0.22, HERO_SHIFT = 0.45;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

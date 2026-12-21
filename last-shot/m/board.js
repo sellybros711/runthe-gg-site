@@ -16,11 +16,11 @@
  * opens a new frame with everyone where the last one left them, and the
  * frames before it show faintly. A new step joins the frame on show. Frames
  * are presentation only: the sim never reads them (playbook.js). */
-import { fitView, sizeCanvas, courtLines } from './view.js?b=26b670ee81';
-import { COURT, dist } from './court-geo.js?b=26b670ee81';
-import { IDS, holderAfter, spotsAfter, shooterOf, problems, labelsOf, beatOf, framesOf, stepsBefore, stepsThrough, addToFrame, playKey } from './playbook.js?b=26b670ee81';
-import { startSpots, targetFor, settle } from './defense.js?b=26b670ee81';
-import { optionsOf } from './reads.js?b=26b670ee81';
+import { fitView, sizeCanvas, courtLines } from './view.js?b=3ed8603e6d';
+import { COURT, dist } from './court-geo.js?b=3ed8603e6d';
+import { IDS, holderAfter, spotsAfter, shooterOf, problems, labelsOf, beatOf, framesOf, stepsBefore, stepsThrough, addToFrame, playKey } from './playbook.js?b=3ed8603e6d';
+import { startSpots, targetFor, settle } from './defense.js?b=3ed8603e6d';
+import { optionsOf } from './reads.js?b=3ed8603e6d';
 
 const HIT = 3.4;          // feet: how close a tap must land to a player
 const MIN_ROUTE = 2.5;    // feet: shorter than this is a tap, not a route

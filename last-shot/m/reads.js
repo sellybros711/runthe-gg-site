@@ -29,8 +29,8 @@
  * he is not an option (a center at the arc). At most MAX_OPTIONS are listed.
  *
  * Nothing here draws a random number. */
-import { COURT, dist, toRim, zoneOf, segDist } from './court-geo.js?b=26b670ee81';
-import { IDS, planOf, spotsAfter, holderAfter, cleanReads } from './playbook.js?b=26b670ee81';
+import { COURT, dist, toRim, zoneOf, segDist } from './court-geo.js?b=3ed8603e6d';
+import { IDS, planOf, spotsAfter, holderAfter, cleanReads } from './playbook.js?b=3ed8603e6d';
 
 export const MAX_OPTIONS = 5;
 /* THE COACH'S READ ORDER (2026-12-10). play.reads is a list of player ids,

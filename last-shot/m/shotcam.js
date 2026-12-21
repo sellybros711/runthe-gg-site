@@ -36,8 +36,8 @@
  * why, runs shown, dropped, the last cut's measured fps. A check may set
  * window.__shotCamOpts = { software: true } before the page loads, to let a
  * software renderer (headless Chromium's SwiftShader) through the gate. */
-import { createCourt2d, warm as warm2d, planRun } from './court2d.js?b=26b670ee81';
-import { createSound } from './sound.js?b=26b670ee81';
+import { createCourt2d, warm as warm2d, planRun } from './court2d.js?b=3ed8603e6d';
+import { createSound } from './sound.js?b=3ed8603e6d';
 
 export const THREE = '/shut-the-door/3d/vendor/three-0.170.0/three.module.min.js';
 /* LEAD: game seconds before the release that the 3D takes over (the gather). */
@@ -97,7 +97,7 @@ function load() {
   STATUS.state = 'loading';
   const host = HOST;
   LOADING = (async () => {
-    const [T, M] = await Promise.all([import(THREE), import('./shotcam3d.js?b=26b670ee81')]);
+    const [T, M] = await Promise.all([import(THREE), import('./shotcam3d.js?b=3ed8603e6d')]);
     await breathe();
     const t0 = performance.now();
     const sc = M.createScene(T, host.c3);

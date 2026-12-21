@@ -24,8 +24,8 @@
  *
  * Measured over 400 seeds (and 120 a defense) and held by
  * test/starters.test.mjs. Steps carry beat 1: one storyboard frame. */
-import { SCENARIO } from './scenario.js?b=26b670ee81';
-import { shapeKey } from './playbook.js?b=26b670ee81';
+import { SCENARIO } from './scenario.js?b=3ed8603e6d';
+import { shapeKey } from './playbook.js?b=3ed8603e6d';
 
 const P = (x, y) => ({ x, y });
 const one = steps => steps.map(s => ({ ...s, beat: 1 }));
