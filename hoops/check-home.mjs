@@ -404,6 +404,32 @@ section('4. The daily puzzles on top, Classic, the Daily Draft, then More ways t
   }
 }
 
+// ── 7. the front page keeps Career's 10px floor ────────────────────────────
+/* NO TEXT ON THE FRONT PAGE UNDER 10px (the art audit, 2026-12-21), the floor
+   Career has held since batch 4: the hero's "Career mode" was 8px, the puzzle
+   days 9.5px, Unlimited 9px, the desktop mode tags 9.5px and the wordmark 8px
+   on a small phone. The wordmark still fits its bar, uncut. And on a desktop
+   the Daily Draft tile, as tall as the two rows of tiles beside it, has no
+   empty block in it: its five slots fill the card down to Play today. */
+section('7. the front page keeps the 10px floor, and the desktop Daily Draft tile is filled');
+for (const [w, h] of [[390, 844], [360, 640], [1440, 900]]) {
+  const { page, ctx, boom } = await homePage(browser, w, h);
+  await page.waitForTimeout(600);
+  const t = await page.evaluate(() => { const out = []; for (const sc of ['#s-home', '.appbar']) { const root = document.querySelector(sc); if (!root) continue; const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+    while ((n = tw.nextNode())) { if (!n.textContent.trim()) continue; const p = n.parentElement, r = p.getBoundingClientRect(), cs = getComputedStyle(p); if (!r.width || !r.height || cs.visibility === 'hidden' || p.closest('[hidden]')) continue;
+      const f = parseFloat(cs.fontSize); if (f < 9.95 && out.length < 5) out.push(String(p.className || p.tagName).split(' ').pop() + ' ' + f + 'px "' + n.textContent.trim().slice(0, 14) + '"'); } }
+    const wm = document.querySelector('.appbar .wm'); return { small: out, wmCut: !!wm && wm.scrollWidth > wm.clientWidth + 1 }; });
+  ok(t.small.length === 0, `${w}: no text on the front page or its bar is under 10px (${t.small.join('; ') || 'none'})`);
+  ok(!t.wmCut, `${w}: the wordmark fits its bar, uncut`);
+  if (w >= 1000) {
+    const d = await page.evaluate(() => { const g = document.querySelector('#dl-go').getBoundingClientRect(), sl = document.querySelector('#dl-slots').getBoundingClientRect(), c = document.querySelector('#b-daily-go').getBoundingClientRect(), m = document.querySelector('#mw-grid').getBoundingClientRect();
+      return { gap: Math.round(g.top - sl.bottom), slot: Math.round(sl.height), over: Math.round(c.bottom - m.bottom) }; });
+    ok(d.gap <= 30 && d.slot >= 60 && d.over <= 2, `${w}: the Daily Draft tile's five slots fill it down to Play today, and it is no taller than the tiles beside it (${d.gap}px gap, slots ${d.slot}px, ${d.over}px past the row)`);
+  }
+  ok(boom.length === 0, `${w}: no page errors (${boom.join(' | ') || 'none'})`);
+  await ctx.close();
+}
+
 await browser.close();
 
 console.log('');

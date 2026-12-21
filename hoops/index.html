@@ -1818,7 +1818,7 @@
   .ch-p.s.r .rtf-baller{transform:scaleX(-1);}
   .ch-p.s.swap{opacity:0;transform:translateY(8px);}
   .ch-body{position:relative;z-index:2;padding:4px 16px 16px;}
-  .career-hero .ch-eye{display:inline-flex;gap:8px;align-items:center;font-family:var(--pixel);font-size:8px;line-height:1.6;letter-spacing:.02em;text-transform:uppercase;color:#ffd166;}
+  .career-hero .ch-eye{display:inline-flex;gap:8px;align-items:center;font-family:var(--pixel);font-size:10px;line-height:1.6;letter-spacing:.02em;text-transform:uppercase;color:#ffd166;}
   .career-hero h2{font-size:30px;line-height:1.02;margin:6px 0 6px;display:block;}
   .career-hero .ch-say{margin:0 0 12px;color:var(--mut);font-size:14.5px;line-height:1.45;max-width:30em;}
   .ch-feats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 14px;padding:0;list-style:none;}
@@ -2148,7 +2148,7 @@
   .cl-eye{display:inline-flex;gap:8px;align-items:center;font-size:10.5px;letter-spacing:.22em;
     text-transform:uppercase;font-weight:800;color:var(--orange);}
   .cl-eye i{font-style:normal;letter-spacing:.12em;color:#06140c;background:var(--green);
-    border-radius:999px;padding:2px 7px;font-size:9px;}
+    border-radius:999px;padding:2px 7px;font-size:10px;}
   .classic .cl-title{display:block;font-family:var(--display);font-weight:400;
     font-size:clamp(26px,7.4vw,36px);line-height:1.02;text-transform:uppercase;margin:6px 0;}
   .cl-say{font-size:14px;color:var(--mut);margin:0 auto;max-width:36ch;line-height:1.45;}
@@ -2243,7 +2243,7 @@
     background:var(--c);color:#10141d;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;
     font-variant-numeric:tabular-nums;}
   .pz.done .pz-chip{background:rgba(52,211,153,.14);color:#6ee7b7;}
-  .pz-tag{font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--c);
+  .pz-tag{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--c);
     max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .pz.done .pz-tag{color:var(--dim);}
   .pz-name{font-family:var(--display);font-weight:400;font-size:21px;line-height:1;letter-spacing:.02em;
@@ -2281,7 +2281,7 @@
   .mtile .mt-ico{grid-area:ico;width:28px;height:28px;fill:none;stroke:var(--c);stroke-width:1.9;
     stroke-linecap:round;stroke-linejoin:round;}
   .mtile .mt-ico.pix{stroke:none;display:flex;align-items:center;justify-content:center;}
-  .mtile .mt-tag{grid-area:tag;font-size:9.5px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;
+  .mtile .mt-tag{grid-area:tag;font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;
     color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .mtile .mt-name{grid-area:name;font-size:16px;font-weight:800;letter-spacing:.005em;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -2335,7 +2335,14 @@
     .dailycard{flex-direction:column;align-items:stretch;justify-content:space-between;gap:16px;
       padding:20px 20px 22px;height:100%;}
     .dc-title{font-size:30px;}
-    .dc-slots{display:flex;}
+    /* THE TILE IS AS TALL AS THE TWO ROWS BESIDE IT, and its words and its
+       button left a block of empty card between them (the art audit,
+       2026-12-21). Today's five spots grow into that space instead, five
+       tall empty slots, the roster the five spins fill. The card keeps the
+       height the row gives it. */
+    .dailycard .dc-txt{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;}
+    .dc-slots{display:flex;flex:1 1 auto;min-height:44px;max-height:170px;align-items:stretch;}
+    .dc-slots i{display:flex;align-items:flex-end;justify-content:center;padding:10px 0;}
     .dc-sub{font-size:13.5px;}
     .dc-go{align-self:flex-start;font-size:15px;padding:12px 20px;}
     .hp-tiles{display:block;}
@@ -2535,7 +2542,9 @@
   /* The mark is the way home from every screen, so it has to read as a control
      rather than as a logo printed on the page. */
   .appbar .mark:active{opacity:.6;}
-  @media(max-width:374px){ .appbar .wm{font-size:8px;} }
+  /* no text on the front page under 10px (2026-12-21): the wordmark kept its
+     size on a small phone, and the bar still fits it (check-home 7) */
+  @media(max-width:374px){ .appbar .wm{font-size:10px;} }
   /* THE NAME IS NEVER CUT. A phone has room for the name or for a chip (the
      career, a puzzle's day, a mode), not both, and squeezed together the bar
      read "RUN THE F..." and "RUN ...". With a chip up, the ball alone is the
