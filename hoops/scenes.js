@@ -1426,7 +1426,7 @@ function play(beats, ctx, opts){
     try { po = PU.optsFor(ctx.L, card, me); } catch (e) { po = null; }
     $('.sc-body').innerHTML = '<div class="sc-q"><div class="eye">' + esc(card.eyebrow || '') + '</div><h3>' + esc(card.title) + '</h3>'
       + (card.text ? '<p>' + esc(card.text) + '</p>' : '')
-      + '<p class="ps-how">One possession. Move, pass, shoot.</p>'
+      + '<p class="ps-how">' + esc(PU.how ? PU.how(card) : 'One possession. Move, pass, shoot.') + '</p>'
       + '<div class="sc-ch ps-ask"><button type="button" class="ps-go" data-ps="play">Play it<small>The clock is running</small></button>'
       + '<button type="button" data-ps="skip">Skip<small>' + esc(card.options[0] ? card.options[0].label : '') + '</small></button></div></div>';
     if (po) PU.warm(po);
