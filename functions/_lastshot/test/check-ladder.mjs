@@ -84,7 +84,7 @@ async function run(name, viewport, mobile) {
   ok(open0.join() === '1-1', 'only 1-1 is open at the start: ' + open0.join());
   await L(() => document.querySelector('[data-level="1-3"]').click());
   ok((await L(() => window.__lastShot.level)) === null && await page.isVisible('#vLadder'), 'a locked tile cannot be tapped');
-  ok((await page.textContent('[data-level="3-1"] .tscout')) === 'Scout: 2-3 zone', 'a tile shows the scout: ' + await page.textContent('[data-level="3-1"] .tscout'));
+  ok((await page.textContent('[data-level="3-2"] .tscout')) === 'Scout: 2-3 zone', 'a tile shows the scout: ' + await page.textContent('[data-level="3-2"] .tscout'));
 
   // 1-1 on the clipboard: its clock, a blank play on its set, Go at 8.0
   await page.click('[data-level="1-1"]');
