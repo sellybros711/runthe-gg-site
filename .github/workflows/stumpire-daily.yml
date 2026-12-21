@@ -16,6 +16,16 @@ name: "Stumpire: set up and publish the daily slates"
 #      missed night leaves nobody without a game.
 #   5. Read the slates back, and commit search_avg.json if it moved (monthly)
 #      so the admin tool's preview grades with the same numbers.
+#
+# Before 3, the entity list is rebuilt from arcade/sportegories-data.js, which
+# the daily Sportegories job refreshes. Nothing did this before, so every
+# player Sportegories added was a miss here until a hand rebuild (site PR 1294
+# found the replay at 95.78% against a 99% target). The owner approved doing it
+# nightly (2026-12-21). It runs here, not in the Sportegories job, because new
+# ids need search interest from step 3 before the pool prompts can fit, and
+# the monthly pageview cache lives in this job. A rebuild that breaks the
+# Stumpire tests or the replay is thrown away: the committed list and search
+# data stand, tonight's slates still publish, and the run ends red.
 
 on:
   schedule:
@@ -78,6 +88,11 @@ jobs:
           key: stumpire-wiki-${{ steps.month.outputs.m }}
           restore-keys: stumpire-wiki-
 
+      # The ids lost since the last build are logged. A published slate keeps
+      # the display name too, so a lost id never breaks a past result.
+      - name: Rebuild the entity list from today's Sportegories data
+        run: node functions/_stumpire/build/build-entities.mjs
+
       # A Wikimedia outage must not leave tomorrow without a game: on failure
       # the committed file is used, whatever it is, and the log says which.
       - name: Import search interest
@@ -85,6 +100,21 @@ jobs:
         run: node functions/_stumpire/build/import-search.mjs --source wikipedia --concurrency 8
       - name: Which search data
         run: node -e "const f=require('./functions/_stumpire/data/search_avg.json');console.log('search_avg source:',f.source,Object.keys(f.values).length,'values')"
+
+      # GATE THE REBUILD before anything publishes with it. On a failure, put
+      # back the committed entity list and search data (the search values are
+      # keyed by entity id, so the two move together) and carry on.
+      - name: Stumpire still holds up on the rebuilt list
+        id: gate
+        continue-on-error: true
+        run: |
+          node --test functions/_stumpire/test/*.test.mjs
+          node functions/_stumpire/build/replay-sportegories.mjs --fixture --strict
+      - name: Keep the committed list if the rebuild failed
+        if: steps.gate.outcome == 'failure'
+        run: |
+          git checkout -- functions/_stumpire/data/entities.js functions/_stumpire/data/search_avg.json
+          echo "::error::The rebuilt entity list failed the Stumpire checks. Kept the committed list. Tonight's slates publish from it."
 
       - name: Read recent and authored prompts
         run: |
@@ -102,12 +132,16 @@ jobs:
       - name: Read back
         run: psql "$SUPABASE_DB_URL" -c "select slate_date, slate_no, prompt_ids, (select count(*) from stumpire_prompt_answers a where a.slate_date = s.slate_date) as answers from stumpire_slates s where slate_date >= current_date - 1 order by 1;"
 
-      - name: Commit search_avg.json if it moved
+      - name: Commit the entity list and search_avg.json if they moved
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add functions/_stumpire/data/search_avg.json
-          if git diff --cached --quiet; then echo "search data unchanged"; exit 0; fi
-          git commit -q -m "Stumpire: refresh search_avg from Wikipedia pageviews"
+          git add functions/_stumpire/data/entities.js functions/_stumpire/data/search_avg.json
+          if git diff --cached --quiet; then echo "entity list and search data unchanged"; exit 0; fi
+          git commit -q -m "Stumpire: rebuild entities from Sportegories, refresh search_avg"
           for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((2**i)); done
           exit 1
+
+      - name: Fail the run if the rebuild was thrown away
+        if: steps.gate.outcome == 'failure'
+        run: exit 1
