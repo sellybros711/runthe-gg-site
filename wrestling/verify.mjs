@@ -1911,6 +1911,14 @@ if(!QUICK){
       try{ endTour(); closeModal(); }catch(_){}
       const problems=[], log=[];
       const P=(msg,ctx)=>problems.push(Object.assign({msg, y:G.car.year, w:G.car.week}, ctx||{}));
+      /* THE COPY READ, by machine. Every line the game writes for the player
+         over the career (the log, the inbox, cards, toasts) is caught as it is
+         written and read for the slips a template makes: a value that was
+         missing, a placeholder never filled, a word twice. */
+      const said=[];
+      const strip=t=>String(t==null?'':t).replace(/<\/?(b|i|em|strong|span|u|a)\b[^>]*>/gi,'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&[a-z]+;/g,' ');
+      const wrap=(name,pick)=>{ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ try{ said.push([name,strip(pick(arguments))]); }catch(_){} return f.apply(this,arguments); }; };
+      wrap('pushLog',a=>a[0]); wrap('pushInboxItem',a=>a[0]&&a[0].txt); wrap('toast',a=>a[0]); wrap('modal',a=>a[0]+' . '+a[1]); wrap('fLog',a=>a[0]);
       const startYear=G.car.year; let guard=0;
       let matches=0, wins=0, titleWins=0, dirty=0, stories=0, promos=0, alliesFormed=0, lastSk=null; const kinds={}, scenesPlayed={};
       while(G.car.year < startYear+YEARS && guard++<4000){
@@ -2003,6 +2011,13 @@ if(!QUICK){
       }
       (G.car.storiesResolved||[]).forEach(r=>{ if(!r.kind) P('resolved story without a kind',{name:r.name}); });
       const storyScenes=Object.keys(scenesPlayed).filter(id=>/^(feud_|betrayal_open|veteran_lesson|underdog_pep)/.test(id)).reduce((n,id)=>n+scenesPlayed[id],0);
+      const SLIPS=[[/\bundefined\b/,'undefined'],[/\bNaN\b/,'NaN'],[/\[object /,'[object'],[/\$\{/,'unfilled ${'],[/\{[a-z_]+\}/i,'unfilled {placeholder}'],
+        [/\b(the|a|an|to|of|and|is|you|your) \1\b/i,'a word twice'],[/ [,.!?;:](?!\d)/,'a space before punctuation'],[/\bnull\b/,'null'],[/,,|\.\.(?!\.)/,'doubled punctuation']];
+      const slips={}; let lines=0;
+      for(const [src,t] of said){ const line=t.replace(/\s+/g,' ').trim(); if(!line) continue; lines++;
+        for(const [re,why] of SLIPS){ if(re.test(line)){ const k=why+': '+line.slice(0,110); slips[k]=(slips[k]||0)+1; } } }
+      Object.keys(slips).slice(0,8).forEach(k=>P('copy slip ('+slips[k]+'x) '+k));
+      log.unshift(`copy read: ${lines} lines written, ${Object.keys(slips).length} distinct slips`);
       // a browser holds about 5 MB per site; a save that outgrows it stops
       // saving with no sign, years into a career
       try{ save(); }catch(_){}
