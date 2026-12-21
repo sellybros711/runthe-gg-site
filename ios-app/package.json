@@ -1,8 +1,8 @@
 {
-  "name": "putt-putt-tour-ios",
+  "name": "run-the-tour-ios",
   "private": true,
   "version": "1.0.0",
-  "description": "Putt Putt Tour as an iOS app (Capacitor). The game's source stays in golf/; this folder only copies it.",
+  "description": "Run The Tour (with Putt Putt Tour) as an iOS app (Capacitor). The game's source stays in golf/; this folder only copies it.",
   "scripts": {
     "build:web": "node scripts/build-web.mjs",
     "sync": "node scripts/build-web.mjs && npx cap sync ios",
@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "@capacitor/app": "^9.0.3",
-    "@capacitor/app-launcher": "^9.0.3",
     "@capacitor/core": "^9.2.0",
     "@capacitor/haptics": "^9.0.0",
     "@capacitor/ios": "^9.2.0",

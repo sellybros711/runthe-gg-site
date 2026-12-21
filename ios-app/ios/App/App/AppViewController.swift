@@ -1,13 +1,9 @@
 import UIKit
 import Capacitor
 
-/// The bridge view controller, with the app's own plugins registered and the web view
-/// set up to feel like an app: no bounce, no link previews, no pinch zoom.
+/// The bridge view controller, with the web view set up to feel like an app:
+/// no bounce, no link previews, no pinch zoom.
 class AppViewController: CAPBridgeViewController {
-    override open func capacitorDidLoad() {
-        bridge?.registerPluginInstance(StorefrontPlugin())
-    }
-
     override func viewDidLoad() {
         super.viewDidLoad()
         guard let webView = webView else { return }

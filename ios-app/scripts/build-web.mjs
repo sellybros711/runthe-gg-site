@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Builds ios-app/ios-web/: the Putt Putt Tour files the iOS app bundles. The source of truth stays
+ * Builds ios-app/ios-web/: the Run The Tour files the iOS app bundles. The source of truth stays
  * in golf/ and assets/. Nothing there is edited. This script copies, then makes the app-only
  * changes on the COPIES, each one asserted so a change on the site that moves the text fails the
  * build loudly instead of shipping a half-patched app.
@@ -66,6 +66,9 @@ patch(page, 'AdSense tag', /<script async src="https:\/\/pagead2\.googlesyndicat
 patch(page, 'ad layer (rtg-ads.js)', /<script src="\/assets\/rtg-ads\.js[^"]*"><\/script>\n?/, '');
 patch(page, 'ad privacy link (rtg-privacy.js)', /<script src="\/assets\/rtg-privacy\.js[^"]*"><\/script>\n?/, '');
 patch(page, 'GA4 (no gtag.js request)', "window.GA_ID='G-", "window.GA_ID='OFF-");
+// The page's own ad slots: the AdSense rails (gadWant) and the First Tee's slot and house ad (ftAd).
+patch(page, 'no in-page ad rails', 'function gadWant(spot){', 'function gadWant(spot){ return false;');
+patch(page, 'no First Tee ad or house ad', 'function ftAd(where){', 'function ftAd(where){ return null;');
 patch(page, 'newsletter popup', /<script defer src="\/assets\/newsletter\.js[^"]*"><\/script>\n?/, '');
 // 2. Ko-fi and any outside donation link
 patch(page, 'Ko-fi button', /<a href="https:\/\/ko-fi\.com\/runthegames"[^>]*>[^<]*<\/a>/, '');
@@ -76,11 +79,11 @@ patch(page, 'viewport', /<meta name="viewport" content="[^"]*">/, '<meta name="v
 // 5. The app shell, last, so it runs after every deferred game script
 patch(page, 'app shell', '</body>', '<link rel="stylesheet" href="/app/app.css">\n<script defer src="/app/capacitor.js"></script>\n<script defer src="/app/app-config.js"></script>\n<script defer src="/app/app-shim.js"></script>\n</body>');
 
-// 6. putt.js: no prices in the app, a web hand-off instead of a checkout, a haptic on the stroke
+// 6. putt.js: no web price on the lives button, the app's purchase instead of a checkout, a haptic on the stroke
 patch(putt, 'lives label without a price', "function buyLabel(p){ return 'Get ' + p.lives + ' lives · $' + (p.cents / 100).toFixed(2); }",
   "function buyLabel(p){ return 'Get ' + p.lives + ' lives'; }");
-patch(putt, 'lives buy opens the website', "if (d && d.url){ location.href = d.url; return; }",
-  "if (d && d.web){ bs.forEach(function(x){ x.disabled = false; }); return; } if (d && d.url){ location.href = d.url; return; }");
+patch(putt, 'lives buy goes to the app store', "if (d && d.url){ location.href = d.url; return; }",
+  "if (d && d.app){ bs.forEach(function(x){ x.disabled = false; }); return; } if (d && d.url){ location.href = d.url; return; }");
 patch(putt, 'haptic on the stroke', "P.strokes++; P.state = 'roll';",
   "P.strokes++; try{ var hk = hostOf(); hk.haptic && hk.haptic('putt'); }catch(e){} P.state = 'roll';");
 

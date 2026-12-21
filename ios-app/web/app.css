@@ -4,15 +4,9 @@ html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout
 input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; }
 /* Third party sign-in is off in the app (email and username sign-in stay). */
 #au-google, .gbtn { display: none !important; }
-/* No storefront outside the US, or until it is known: every purchase button is gone. */
-html.app-nostore .pp-buys, html.app-nostore .pp-buy, html.app-nostore [data-buy],
-html.app-nostore [data-pass], html.app-nostore [data-app-buy] { display: none !important; }
 /* The offline note */
 #app-offline { position: fixed; left: 12px; right: 12px; top: calc(env(safe-area-inset-top) + 8px); z-index: 2147483000;
   background: #0b1f3a; color: #f3e3b5; border: 1px solid #d4a63a; border-radius: 12px; padding: 10px 14px;
   font: 600 14px/1.35 -apple-system, system-ui, sans-serif; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
 #app-offline[hidden] { display: none; }
 .app-del { margin-top: 8px; width: 100%; }
-/* The golf page's own home (the First Tee, its bottom bar, the about text) never shows in the app.
-   Putt Putt opens over it, and the account sheets sit on top of it. */
-.ft-home, .botnav, .rtt-about, .footlinks { visibility: hidden !important; }

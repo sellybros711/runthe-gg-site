@@ -1,9 +1,9 @@
-/* THE APP SHELL for Putt Putt Tour on iOS. Loaded last on the copied golf page (build-web.mjs), only
+/* THE APP SHELL for Run The Tour on iOS. Loaded last on the copied golf page (build-web.mjs), only
  * in the app. It changes nothing on the website.
  *
- *  - Boots straight into Putt Putt, and Home inside Putt Putt comes back to Putt Putt.
- *  - Every purchase is a button that opens runthe.gg in Safari (openWebStore). No checkout runs here.
- *  - Purchase buttons show only on the US App Store storefront. Anything else, or a failed read, hides them.
+ *  - Opens on the First Tee, like the website: the Tour side and Putt Putt both play.
+ *  - Every purchase goes through appBuy(kind, id). Apple in-app purchase replaces it (the next step);
+ *    until then it only says purchases are on the way. No Stripe checkout ever runs in the app.
  *  - Haptics on the stroke, the ball in the cup and a hole cleared.
  *  - A friendly note when offline. In-app account deletion. Lives and wallet refresh on return to the app.
  */
@@ -14,29 +14,18 @@
   var native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
   function plugin(name) { try { return Cap && Cap.registerPlugin ? Cap.registerPlugin(name) : null; } catch (e) { return null; } }
   function quiet(fn) { try { var r = fn(); if (r && r.catch) r.catch(function () {}); } catch (e) {} }
-  var Haptics = plugin('Haptics'), AppLauncher = plugin('AppLauncher'), Storefront = plugin('Storefront'),
+  var Haptics = plugin('Haptics'),
       StatusBar = plugin('StatusBar'), SplashScreen = plugin('SplashScreen'), App = plugin('App');
 
-  /* ------------------------------------------------------------------ the storefront gate */
-  var storeOK = false;                                   // false until the storefront says US
-  document.documentElement.classList.add('app-nostore');
-  function setStore(ok) { storeOK = !!ok; document.documentElement.classList.toggle('app-nostore', !storeOK); }
-  function readStorefront() {
-    if (!native || !Storefront) return Promise.resolve(setStore(false));
-    return Storefront.get().then(function (r) { setStore(r && r.countryCode === CFG.STORE_COUNTRY); },
-      function () { setStore(false); });
-  }
-
   /* ------------------------------------------------------------------ one way to a purchase */
-  // Opens the matching runthe.gg page in Safari (UIApplication.open, not an in-app browser).
-  function openWebStore(path) {
-    if (!storeOK) return false;
-    var url = String(CFG.WEB_BASE || 'https://runthe.gg') + (path || (CFG.STORE_PATHS || {}).other || '/');
-    try { if (AppLauncher) { AppLauncher.openUrl({ url: url }); return true; } } catch (e) {}
-    return false;
+  // kind: 'coins' | 'tokens' | 'pass' | 'lives'; id: the site's package id (small, tok3, tourpass, nine).
+  // Apple in-app purchase lands here next. Until it does, nothing is charged and nothing opens.
+  function say(msg) { try { if (typeof toast === 'function') return toast(msg); } catch (e) {} try { window.alert(msg); } catch (e) {} }
+  function appBuy(kind, id) {
+    say('Purchases are coming to the app soon.');
+    return Promise.resolve({ app: true, kind: kind, id: id });
   }
-  window.openWebStore = openWebStore;
-  var SP = CFG.STORE_PATHS || {};
+  window.appBuy = appBuy;
 
   /* ------------------------------------------------------------------ haptics */
   function hapticsAllowed() { try { return typeof hapticsOn !== 'function' || hapticsOn(); } catch (e) { return true; } }
@@ -68,49 +57,22 @@
       h.buzz = function (p) { haptic(patternKind(p)); };
       var track = h.track;
       h.track = function (ev, props) { if (ev === 'putt_tour_done' || ev === 'putt_daily_done') haptic('done'); try { track && track(ev, props); } catch (e) {} };
-      h.goHome = function () { setTimeout(bootPutt, 0); };
-      if (storeOK) {
-        h.buyLives = function () { openWebStore(SP.lives); return Promise.resolve({ web: true }); };
-        h.pass = function () { openWebStore(SP.pass); };
-      } else {
-        delete h.buyLives;                               // putt.js draws no lives buttons without it
-        delete h.pass;                                   // nor a Tour Pass button
-      }
+      if (h.buyLives) h.buyLives = function (which) { return appBuy('lives', which); };
       return h;
     };
     wrapped._app = true;
     window.puttHost = wrapped;
   }
-  // The shop's own checkouts (coins, tokens, the pass, bundles): the website, or nothing.
+  // The shop's own checkouts (coins, tokens, the pass): never Stripe in the app, always appBuy.
   function wrapCheckouts() {
-    var to = function (path) { return function () { if (storeOK) openWebStore(path); }; };
-    if (typeof window.beginCheckout === 'function') window.beginCheckout = function (id) { if (storeOK) openWebStore(/pass/.test(String(id)) ? SP.pass : SP.coins); };
-    if (typeof window.beginPassPurchase === 'function') window.beginPassPurchase = to(SP.pass);
-    if (typeof window.beginBucketPurchase === 'function') window.beginBucketPurchase = to(SP.coins);
-    if (typeof window.beginTokenPurchase === 'function') window.beginTokenPurchase = to(SP.other);
-    if (typeof window.puttBuyLives === 'function') window.puttBuyLives = function () { openWebStore(SP.lives); return Promise.resolve({ web: true }); };
-  }
-
-  function bootPutt() {
-    try { if (!document.querySelector('.pt-ov') && typeof openPutt === 'function') openPutt(); } catch (e) {}
-  }
-  // The app is Putt Putt only. Whenever the golf page falls back to its own home (Close, Home, the
-  // end of sign in), Putt Putt opens again. The closet and the account sheet are left alone.
-  // The golf page's own sheets the app keeps: sign in, the account, the rules pages. Its shop and
-  // Tour Pass sheets go to the website (US) or nowhere. Its promos and every other sheet are closed.
-  var KEEP = { account: 1, login: 1, record: 1, privacy: 1, terms: 1, about: 1, playercard: 1, coinlog: 1, leaderboard: 1, feedback: 1, purchased: 1 };
-  var STORE = { shop: SP.coins, tourpass: SP.pass, passlevel: SP.pass, packwheel: SP.other };
-  function keepInPutt() {
-    try {
-      if (typeof S === 'undefined') return;
-      if (S.overlay && !KEEP[S.overlay]) {
-        var to = STORE[S.overlay]; S.overlay = null; try { render(); } catch (e) {}
-        if (to) openWebStore(to);
-      }
-      if (document.querySelector('.pt-ov')) return;
-      if (S.overlay || S.screen !== 'title') return;
-      bootPutt();
-    } catch (e) {}
+    if (window.beginCheckout && window.beginCheckout._app) return;
+    var kindOf = function (id) { id = String(id); return id === 'tourpass' ? 'pass' : /^tok/.test(id) ? 'tokens' : 'coins'; };
+    window.beginCheckout = function (id) { appBuy(kindOf(id), id); };
+    window.beginCheckout._app = true;
+    window.beginBucketPurchase = function (id) { appBuy('coins', id); };
+    window.beginPassPurchase = function () { appBuy('pass', 'tourpass'); };
+    window.beginTokenPurchase = function (id) { appBuy('tokens', id); };
+    if (typeof window.puttBuyLives === 'function') window.puttBuyLives = function (which) { return appBuy('lives', which); };
   }
 
   /* ------------------------------------------------------------------ account deletion */
@@ -127,7 +89,7 @@
       Promise.resolve(sb.rpc('rtg_delete_my_account')).then(function (r) {
         var d = r && r.data;
         if (r && !r.error && d && d.ok) {
-          return Promise.resolve(sbSignOut()).then(function () { try { S.overlay = null; render(); } catch (e) {} window.alert('Your account is deleted.'); setTimeout(bootPutt, 0); });
+          return Promise.resolve(sbSignOut()).then(function () { try { S.overlay = null; render(); } catch (e) {} window.alert('Your account is deleted.'); });
         }
         b.disabled = false; b.textContent = 'Delete account';
         window.alert(d && d.reason === 'active_subscription'
@@ -138,6 +100,19 @@
     out.parentNode.insertBefore(b, out.nextSibling);
   }
 
+  /* ------------------------------------------------------------------ links to the rest of the site */
+  // The bundle holds only golf/. A site link outside it (privacy, terms, contact, password reset,
+  // another game) goes to runthe.gg instead, which Capacitor opens in Safari.
+  var SITE = 'https://runthe.gg';
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href^="/"]') : null;
+    if (!a) return;
+    var href = a.getAttribute('href');
+    if (href === '/' || href.indexOf('/golf/') === 0) return;
+    a.setAttribute('href', SITE + href);
+    a.removeAttribute('target');
+  }, true);
+
   /* ------------------------------------------------------------------ offline */
   var note = document.createElement('div');
   note.id = 'app-offline'; note.hidden = true; note.setAttribute('role', 'status');
@@ -145,7 +120,7 @@
   function online() { note.hidden = navigator.onLine !== false; }
 
   /* ------------------------------------------------------------------ back in the app */
-  // Bought something on the website? Coming back refreshes the wallet, the pass and the lives.
+  // Bought something on the website, or back after a while? The wallet, the pass and the lives refresh.
   function refreshAccount() {
     try { if (typeof sbSignedIn === 'function' && sbSignedIn() && typeof sbApply === 'function' && sb) sb.auth.getSession().then(function (r) { return sbApply(r && r.data && r.data.session); }).catch(function () {}); } catch (e) {}
     try { if (window.RTT_PUTT && RTT_PUTT.livesRefresh) RTT_PUTT.livesRefresh(); } catch (e) {}
@@ -155,15 +130,12 @@
     document.body.appendChild(note); online();
     window.addEventListener('online', online); window.addEventListener('offline', online);
     wrapHost(); wrapCheckouts();
-    new MutationObserver(function () { addDelete(); keepInPutt(); }).observe(document.body, { childList: true, subtree: true });
+    new MutationObserver(function () { addDelete(); }).observe(document.body, { childList: true, subtree: true });
     if (native) {
       quiet(function () { return StatusBar.setStyle({ style: 'DARK' }); });
-      quiet(function () { return App.addListener('resume', function () { readStorefront().then(refreshAccount); }); });
-    } else {
-      window.RTG_APP._setStoreForTest = setStore;          // the browser smoke test only; never on a device
+      quiet(function () { return App.addListener('resume', refreshAccount); });
+      quiet(function () { return SplashScreen.hide(); });
     }
-    readStorefront().then(function () { wrapHost(); bootPutt(); setInterval(keepInPutt, 700);
-      if (native) quiet(function () { return SplashScreen.hide(); }); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
