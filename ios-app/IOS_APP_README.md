@@ -49,8 +49,9 @@ an app with an ad or a checkout left in.
   Apple in-app purchase, through RevenueCat (`@revenuecat/purchases-capacitor`), to the same account
   and wallet. Every buy button calls `appBuy(kind, id)` in `web/app-shim.js`; no Stripe checkout runs
   in the app. The signed-in Supabase user id is the RevenueCat app user id, and a buy needs sign in.
-  The app never grants anything itself: the server's Apple purchase endpoint credits the account when
-  RevenueCat reports the buy, and the app re-reads the wallet and lives. Every price on screen is
+  The app never grants anything itself: `functions/api/apple/revenuecat.js` credits the account when
+  RevenueCat reports the buy, through the same database functions the Stripe webhook uses
+  (`supabase/202_runtour_apple_purchases.sql`), and the app re-reads the wallet and lives. Every price on screen is
   Apple's (`appPrice`), in the player's currency. Restore purchases sits next to Delete account.
   With `REVENUECAT_IOS_KEY` empty in `web/app-config.js`, every buy says purchases are coming.
 - **Products.** `PRODUCTS` in `web/app-config.js` maps the site's package ids to App Store product
@@ -79,4 +80,7 @@ in `web/app-config.js` (a free RevenueCat project, with the same product ids).
 6. In App Store Connect, add every product in `PRODUCTS` (`web/app-config.js`) with the same id and
    the site's price. Join the App Store Small Business Program (Apple keeps 15%, not 30%).
 7. Make a RevenueCat project, add the app and the products, and put its public iOS key in
-   `REVENUECAT_IOS_KEY`. Point its webhook at the Apple purchase endpoint (coming next).
+   `REVENUECAT_IOS_KEY`. Add a webhook to `https://runthe.gg/api/apple/revenuecat` with an
+   Authorization header, and put the same value in the Cloudflare Pages variable
+   `REVENUECAT_WEBHOOK_AUTH` (see `functions/api/apple/revenuecat.js`). Run
+   `supabase/202_runtour_apple_purchases.sql` first.

@@ -1,0 +1,50 @@
+name: apple-iap-check
+
+# Run The Tour bought in the iOS app (supabase/202): every product credits what its Stripe twin
+# does, once, and a refund takes it back once. Built in a real Postgres on golf's wallet as it is
+# live (supabase/test/runtour_wallet_base.sql) and the Putt Putt lives.
+on:
+  pull_request:
+    paths:
+      - 'supabase/202_runtour_apple_purchases.sql'
+      - 'supabase/1[3-5][0-9]_putt_lives*.sql'
+      - 'supabase/test/runtour_wallet_base.sql'
+      - 'supabase/test/runtour_apple_purchases_test.sql'
+      - 'functions/api/apple/**'
+      - '.github/workflows/apple-iap-check.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/202_runtour_apple_purchases.sql'
+      - 'supabase/1[3-5][0-9]_putt_lives*.sql'
+      - 'supabase/test/runtour_wallet_base.sql'
+      - 'supabase/test/runtour_apple_purchases_test.sql'
+      - 'functions/api/apple/**'
+      - '.github/workflows/apple-iap-check.yml'
+
+jobs:
+  apple:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start Postgres
+        run: |
+          sudo systemctl start postgresql.service
+          sudo -u postgres createuser -s "$USER"
+      - name: Apple buys credit and refund like Stripe buys (supabase/202)
+        run: |
+          createdb papple
+          P="psql -X -q -v ON_ERROR_STOP=1 -d papple"
+          $P -f supabase/test/baseball_pro_base.sql
+          $P -f supabase/test/runtour_wallet_base.sql
+          $P -f supabase/138_putt_lives.sql
+          $P -f supabase/146_putt_lives_nine.sql
+          $P -f supabase/149_putt_lives_buy.sql
+          $P -f supabase/151_putt_lives_extra.sql
+          $P -f supabase/152_putt_lives_refund.sql
+          $P -f supabase/202_runtour_apple_purchases.sql
+          $P -f supabase/202_runtour_apple_purchases.sql
+          $P -f supabase/test/runtour_apple_purchases_test.sql
+      - name: The webhook parses
+        run: node --check functions/api/apple/revenuecat.js
