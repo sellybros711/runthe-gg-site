@@ -51,7 +51,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { roundGate, PUBLIC_EVENTS } from './gate.js';
 import { PAGE } from './pages.js';
-import { staticProblems } from './build/pages.mjs';
+import { staticProblems, compile } from './build/pages.mjs';
 import { memoryDb } from './db-supabase.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -77,7 +77,7 @@ if (LINKED && !INDEXED) problems.push('LINKED without INDEXED: a page the site s
  * ------------------------------------------------------------------ */
 const SRC = 'functions/_lastshot/web/play.html';
 const page = read(SRC);
-if (PAGE !== page.replaceAll('__BUILD__', (PAGE.match(/\/last-shot\/m\/client\.js\?b=([^"]+)"/) || [])[1] || '__BUILD__'))
+if (PAGE !== compile().page)   // the build's own page: the build stamp and the module preloads (2026-12-21)
   problems.push('pages.js is not built from ' + SRC + '. Run node functions/_lastshot/build/pages.mjs.');
 const open = exists('last-shot');
 if (INDEXED && !open) problems.push('there is no last-shot/ folder, so nobody gets the page. INDEXED says anybody does. Run node functions/_lastshot/build/pages.mjs.');
