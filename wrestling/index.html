@@ -19482,9 +19482,10 @@ function renderDeal(){
     <div class="hint" style="margin-top:4px;">Freshness ${Math.round(heat)}/100: ${heat<32?'the act is dead, the crowd has stopped reacting':heat<55?'starting to go stale':'still getting a reaction'}</div>
     <p class="log" style="margin-top:12px;">A turn or a repackage resets the character. It costs you popularity in the short term and buys you a new run.</p>
     <div class="row" style="margin-top:8px;">
-      <button onclick="doTurn()">Turn ${G.w.align==='face'?'Heel':'Face'}</button>
-      <button class="ghost" onclick="openRepackage()">Repackage</button>
+      <button onclick="doTurn()" ${actChangeOk()?'':'disabled'}>Turn ${G.w.align==='face'?'Heel':'Face'}</button>
+      <button class="ghost" onclick="openRepackage()" ${actChangeOk()?'':'disabled'}>Repackage</button>
     </div>
+    ${actChangeOk()?'':`<p class="hint" style="margin-top:6px;">You changed the act this year. Next chance: year ${G.car.year+1}.</p>`}
     ${(c.accolades&&c.accolades.length)?`<div class="flab" style="margin-top:16px;">Accolades</div>
       <div class="hint" style="line-height:1.9;">${c.accolades.slice(0,10).map(a=>`${a.ico} ${a.txt} <span style="opacity:.6">(Y${a.y})</span>`).join('<br>')}</div>`:''}
   </div>`;
@@ -19561,13 +19562,20 @@ function renegotiate(){
         save(); renderDeal(); }}]);
 }
 function setSchedule(id){ G.car.deal.sched=id; save(); renderDeal(); toast(schedOf(id).name+' it is'); }
+/* ONE NEW ACT A YEAR. A turn paid standing and momentum and a repackage paid
+   the gimmick's attribute bonus every time, with only a popularity dip in the
+   way, so either could be run back to back as a farm (the audit). A crowd
+   needs time with an act anyway: one turn or repackage per year. */
+function actChangeOk(){ return !(G && G.car && G.car.actChangeY===G.car.year); }
+function actChangeNo(){ modal('Too soon', `<p class="log">You already changed the act this year. The crowd needs time with it.</p><p class="log">Next chance: year ${G.car.year+1}.</p>`, [{label:'Got it',cls:'primary',fn:closeModal}]); }
 function doTurn(){
+  if(!actChangeOk()){ actChangeNo(); return; }
   const c=G.car, w=G.w, to=w.align==='face'?'heel':'face';
   modal(`Turn ${cap(to)}?`, `Turning is the oldest trick in the book, and it works. But the crowd needs a reason.
     You'll lose some popularity while they catch up. You get a whole new act out of it.`,
     [{label:'Not yet',cls:'ghost',fn:closeModal},
      {label:`Turn ${cap(to)}`,fn:()=>{ closeModal();
-       w.align=to; c.turns=(c.turns||0)+1;
+       w.align=to; c.turns=(c.turns||0)+1; c.actChangeY=c.year;
        const fits=GIMMICKS.filter(g=>g.align===to);
        const g=fits[Math.floor(rnd()*fits.length)];
        // Archive the outgoing gimmick before we overwrite it, so the HOF
@@ -19584,6 +19592,7 @@ function doTurn(){
        save(); renderDeal(); toast(`You're a ${to} now`); }}]);
 }
 function openRepackage(){
+  if(!actChangeOk()){ actChangeNo(); return; }
   const cur=G.w.gimmick?G.w.gimmick.id:null;
   const opts=GIMMICKS.filter(g=>g.align===G.w.align&&g.id!==cur);
   const pick=opts.slice(0,6);
@@ -19595,7 +19604,8 @@ function openRepackage(){
 }
 function doRepackage(id){
   closeModal();
-  const c=G.car, w=G.w, g=gimById(id);
+  if(!actChangeOk()){ actChangeNo(); return; }
+  const c=G.car, w=G.w, g=gimById(id); c.actChangeY=c.year;
   Object.entries(g.b).forEach(([k,v])=>{ w.attrs[k]=clamp(w.attrs[k]+v); });
   // Same archival as a turn, so the HOF Character grade grows with real changes.
   if(w.gimmick){ c.gimmickPast=c.gimmickPast||[];

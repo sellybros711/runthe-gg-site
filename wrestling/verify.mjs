@@ -1873,6 +1873,30 @@ section('a new career keeps the wallet: coins, gear, packs and the pass');
   await page.close();
 }
 
+section('one new act a year: a turn or a repackage cannot be farmed');
+{
+  /* A turn paid standing and momentum and a repackage paid attributes every
+     time, so either could be run back to back. One per year now. */
+  const {page, errs} = await fresh(URL+'/wrestling/?ring2d');
+  const r = await page.evaluate(async ()=>{
+    quickStart(); await new Promise(r=>setTimeout(r,300)); try{ endTour(); }catch(_){} closeModal();
+    const click=re=>{ const b=[...document.querySelectorAll('#modalBtns button')].find(x=>re.test(x.textContent)); if(b) b.click(); return !!b; };
+    const al0=G.w.align;
+    doTurn(); click(/^Turn /); const turned=G.w.align!==al0, st1=G.car.standing;
+    doTurn(); const blocked=/Too soon/.test(document.getElementById('modalTitle').textContent); click(/Got it/);
+    const attrs0=JSON.stringify(G.w.attrs);
+    openRepackage(); const repBlocked=/Too soon/.test(document.getElementById('modalTitle').textContent); click(/Got it/);
+    const g=GIMMICKS.find(x=>x.align===G.w.align && x.id!==(G.w.gimmick||{}).id);
+    doRepackage(g.id); const attrsSame=JSON.stringify(G.w.attrs)===attrs0;
+    G.car.year++;   // a year on
+    openRepackage(); const nextYear=!!document.querySelector('#modalBody .opt'); closeModal();
+    return {turned, blocked, repBlocked, attrsSame, standingSame:G.car.standing===st1, nextYear};
+  });
+  (r.turned && r.blocked && r.repBlocked && r.attrsSame && r.nextYear) ? ok('one turn a year goes through; a second turn or a repackage that year is refused, and the next year opens') : bad('act changes: '+JSON.stringify(r));
+  if(errs.length) bad('act change page errors: '+errs.slice(0,2).join(' | '));
+  await page.close();
+}
+
 section('an exhibition leaves the career exactly as it was');
 {
   /* An exhibition copies the save before the bell and puts it back after.
