@@ -13210,7 +13210,10 @@ async function submissionAttempt(byMe, mvName){
      to a submission could never produce one: the harness would force 'steal',
      the match would end by tap, and the beat simply never happened. Same gap
      the break-up comment above this one records, left open one line further. */
-  if(willTap && byMe && isTriple() && !MS.thirdBusy && !MS.ended && !MS.thirdStole && MS.phase>=4
+  // a pinned beat (the harness's RTR_FORCE, never a real match) waives the
+  // phase: a forced win could land its fall before the stretch and the steal
+  // it was there to prove never happened
+  if(willTap && byMe && isTriple() && !MS.thirdBusy && !MS.ended && !MS.thirdStole && (MS.phase>=4 || pinnedIs('steal'))
      && (pinnedIs('steal') || (!randomBeatsOff() && rnd()<0.30))){
     MS.thirdStole=true;
     await tripleSteal(Math.round(atX(D)*0.30), true);
@@ -13550,7 +13553,7 @@ async function pinSequence(iAmPinning, three, power, mvName, isFin){
      whole job is to make sure it does not count. He breaks it up, or, if it was
      YOUR finish, he throws you off and takes the cover himself. */
   if(three && isTriple() && !MS.thirdBusy && !MS.ended){
-    const stole = iAmPinning && !MS.thirdStole && MS.phase>=4
+    const stole = iAmPinning && !MS.thirdStole && (MS.phase>=4 || pinnedIs('steal'))
       && (pinnedIs('steal') || (!randomBeatsOff() && rnd()<0.30));
     // he saves the first fall and then has one more in him. Any more than that
     // and no triple threat could ever end.
