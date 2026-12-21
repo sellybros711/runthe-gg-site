@@ -3069,8 +3069,8 @@
   },
   "functions/_lastshot/web/play.html": {
     "/assets/rtg-ads.js": {
-      "v": "5",
-      "sha": "5db35f8b2981e3a6"
+      "v": "7",
+      "sha": "0586286893edebb0"
     },
     "/arcade/auth.js": {
       "v": "4",
@@ -3591,8 +3591,8 @@
   },
   "last-shot/index.html": {
     "/assets/rtg-ads.js": {
-      "v": "5",
-      "sha": "5db35f8b2981e3a6"
+      "v": "7",
+      "sha": "0586286893edebb0"
     },
     "/arcade/auth.js": {
       "v": "4",
