@@ -17,6 +17,9 @@
 export function defaultLayout() {
   return {
     barExt: 0, wide: 0, wide2: 0, patio: 0,
+    /* the pub starts with four stools (the owner, 2026-12-10: "start with a few less barstools", six was "a little too
+       hectic for the first night"). The fifth and sixth are bought, and a bar saved before this keeps its six (`upgradeBar`). */
+    stool5: 0, stool6: 0,
     styles: { floor: 'oldwood', walls: 'brick', bartop: 'walnut', stools: 'red', neon: 'amber', lamps: 'green' },
     owned: [],
     /* the level of each piece you have upgraded (`config.js` `upgrade`): a piece not here is level 1 */
@@ -31,7 +34,7 @@ export function defaultLayout() {
   };
 }
 
-const BASE_STOOLS = [11.6, 10.3, 9.0, 7.7, 6.4, 5.1], EXT_STOOLS = [3.8, 2.5];
+const BASE_STOOLS = [11.6, 10.3, 9.0, 7.7], STOOL5 = 6.4, STOOL6 = 5.1, EXT_STOOLS = [3.8, 2.5];
 
 export function cellsOf(def, it) {
   const cw = it.rot ? def.d : def.w, cd = it.rot ? def.w : def.d;
@@ -67,7 +70,10 @@ export function buildMap(layout) {
   const W = 8 + (L.wide ? 4 : 0) + (L.wide && L.wide2 ? 4 : 0);   // the inside of the east wall: 8 to start, 4 more for each wall knocked out
   const patio = !!(L.wide && L.patio);
   const counter = { x0: 2.1, x1: 2.9, y0: L.barExt ? 1.9 : 3.0, y1: 12.6 };
-  const stools = L.barExt ? BASE_STOOLS.concat(EXT_STOOLS) : BASE_STOOLS.slice();
+  const stools = BASE_STOOLS.slice();
+  if (L.stool5) stools.push(STOOL5);
+  if (L.stool5 && L.stool6) stools.push(STOOL6);
+  if (L.barExt) stools.push(...EXT_STOOLS);
   const map = {
     w: W, h: 14, wide: !!L.wide, patio, barExt: !!L.barExt,
     counter,

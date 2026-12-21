@@ -83,6 +83,29 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   a better ad brings more and better applicants (`recruit.ads`). Each has their own ratings, fee and wage, and hiring one
   (`hire` with their place in the list) pays the fee on top. Ratings change how the hire plays (`lean`), and an older
   hire with no ratings is an average one. `bar/test/sim.test.mjs` holds it.
+- **The hiring agent brings the list the next day** (the owner, 2026-12-10: "if you put out an ad I want a hiring agent
+  to come in the next day and hand you the list of potential hires and then it will pop up on the screen, pause the
+  time of your game until you close the pop up by either hiring one or more of them or declining"). `advertise` pays
+  and stores the ad on the bar (`adOut`, one at a time, its list drawn then so a replay matches). `startNight` turns it
+  into `S.applicants` with `agent: true`. While `agentIn(S)` the sign will not flip. She walks in (`stepAgent` in
+  main.js), the hire screen opens by itself, and it closes by hiring or by Decline or Done (`dismiss`). `hire` takes
+  an applicant off the list and leaves the rest, and before opening the new hire is on the floor and on the wage bill
+  that same night (`clockIn`). The auto-player hires the cheapest it can pay for, then dismisses. A list saved by an
+  older pub (no `agent` flag) is still read after hours from the Staff tab.
+- **The goal follows your staff** (the owner, 2026-12-10, after the auto-play showed a bigger pub made nights worse).
+  Seats raise the night's goal only as far as there are hands to serve them: you and every hire who pours
+  (`handsOf`), `economy.goal.perHand` seats each (`goalOfNight`). The next step uses the same sum: more seats than
+  hands can serve means the next pair of hands comes before anything else, someone who pours is always the first
+  hire, and a rack smaller than the room is topped up (`glasses` step).
+- **You set tomorrow's prices, one setting each for beer, mixed drinks and food** (the owner, 2026-12-09: "I like 1
+  also"; 2026-12-10: "Each"). After hours, on the Menu tab (`price` command, kept on the bar as `prices`). Cheap, fair
+  or pricey (`CONFIG.prices.levels`): a level moves what a drink sells for (`priceOf`, and so its tip), how much
+  guests lean to that group, how long they wait for it, how many walk in, what they rate you, and how many they
+  stay for (the purse). Mixed drinks is everything poured that is not a beer. Any price shown is the one `priceOf`
+  charges. A setting the game does not know loads as fair (`upgradeBar`).
+- **A job can have a second pair of hands** (`server2`, `bartender2`, each with `same`). It opens once the first is
+  filled, one ad for the job fills either (`slotFor`), and it shares the first's uniform and training. A new slot is a
+  full entry in `CONFIG.hires` and `CONFIG.train`, because saves and the server check hires by their key.
 - **After hours feels like an app** (the owner, 2026-12-03, of Game Dev Story's hire screen: "this is a good layout and
   I like it", in "our own 3D rendered graphical style", and "anything else that isn't the actual gameplay ... so it
   feels like a real app"). Hiring is one applicant card at a time with a 3D portrait (`#hire`). Pictures of people
@@ -99,8 +122,14 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   works their seats, have been to them (`p.taken`). A regular having the same again orders the usual.
 - **You bus the seats** (the owner, 2026-12-03: "you have to clean up after the customers and bust the tables
   until you hire more staff"). A guest who had something leaves empties (`S.mess`); nobody sits there until they
-  are cleared to the glass washer. A Barback clears everything; training (`train`) makes a hire quicker, and a trained
-  server or bartender also clears the seats they work.
+  are cleared to the glass washer. A Barback clears everything, and a server or bartender clears the seats they work.
+- **A hire runs their part of the bar with no help** (the owner, 2026-12-10: "the staff need to be truly helpful and
+  automatically help you run the bar and how good they are at certain tasks will determine how fast they get things
+  done"). In the seats they work a hire takes the orders, pours a round from the orders that still have a clean glass
+  (never stalls on a glass that is out), carries plates from the pass (`planFood`), clears the seats, brings back the
+  empties and runs the washer. Speed is how fast they walk (`speedOf`), skill is how fast they pour and think
+  (`pourOf`), charm is their tips. Training (`train`) makes them quicker at all of it. The cook fires an order the
+  moment it is taken, with nothing on the pass or not. The goal line never sends you into a hire's seats.
 - **The home comes first** (the owner, 2026-12-03: "a home page for this game before the game"). The page opens
   on the home: you in the bar, the counters, the pub's name on a sign, Play (Continue once a pub has a night
   behind it), and round buttons for Look, Pubs, Learn and the account, each opening a panel over the scene. It
@@ -160,11 +189,25 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   and "I double tapped a few times and the game scrolled out of screen and I can't get it back"). The body is fixed. The
   second tap of a quick pair is sent on as a plain click, a pinch is refused, and a page that moved is put back (`main.js`).
   An element placed by its own `transform` (the Clear chip) never takes an animation of `transform`: pulse what is inside it.
+- **After hours, everything is bought from the shop** (the owner, 2026-12-10: "The pads on the floor are hard to press
+  accurately and hard to read. We need a new way of doing this"). Nothing to buy lies on the floor and no badge hangs
+  over the room. The Shop button opens one list with five tabs: Build, Levels, Furnish, Staff, Menu (`TABS` in `main.js`;
+  a tab with more than one page shows them as chips, `#decoSub`). A row for an upgrade or a level closes the shop, turns
+  the camera to the spot (`renderer.look`) and opens the card there, with Buy and Back to shop. The pad in `map.js` is
+  only where the thing is built: `buy` in `sim.js` no longer asks where you stand. Keep these true:
+  - Every row is at least 44 px tall and says its price. What you can pay for comes first, then what to save for.
+  - A picked upgrade shows a "goes here" tag and its outline on the floor (`ui.spot`), clear of the card.
+  - A level bought hides its card for a moment so the upgrade is seen, then the card is back for the next level.
+  - The next step line is a button after hours. It opens the shop where that step is bought.
+  - The camera steps round only on the Furnish pages (`deco.front`).
 - **A night in progress is kept** (the owner, 2026-12-08: "if you refresh mid day I don't want it to restart you"). The page
   keeps the night's command log and tick on the device every few seconds and when it is hidden (`store.keepMid`). On load,
-  `resume` in `sim.js` runs the same night to that tick, and `midSum` must match or the night starts fresh. The home says
+  `resume` in `sim.js` plays the same night to that tick, every tick, and the page takes what it gets. The home says
   Continue, with Start night over beside it. It works only because the sim is deterministic, so that rule now guards this too.
-  A change of `CONFIG.version` drops a kept night.
+  A kept night is never thrown away for a number (the owner, 2026-12-11: "I finished the first day and closed out and when I
+  went back on it's making me restart"): not for `midSum`, not for a change of `CONFIG.version`. Only a log that cannot be
+  played starts the night fresh. `idle` in `sim.js` lets the SERVER jump a quiet stretch, so anything that finishes by itself
+  (the washer) must be in it. A test plays both ways and compares.
 - **A long room is looked along by dragging** (the owner, 2026-12-08: "it should be pannable ... so you can see the entire bar").
   The drag moves the look across and up the screen. It reaches the room's edges, starts from a bubble as well
   as the floor, and the camera comes back to you once you walk (`pan` in `render.js`). A guest waiting off any edge is
@@ -207,7 +250,8 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   - Each level adds one thing you can point at in the room and keeps the rest (`lvOf` in `room.js`, `room.lvOf` in
     `render.js`, `setTableLevel` for tables). A new level with no new look is a bug.
   - Level 1 of the OPEN sign is the boxed neon sign the owner approved. The ladder above it follows the owner's photos.
-  - Stars show only after hours. A star never sits on an unbought pad (`PAD_SPOT`), and a tap on the room closes the card.
+  - No star hangs over the room. A level is picked from its row in the shop's Levels tab. Only the picked piece wears its
+    star, and a tap on the room closes the card.
   - Buying closes the card and plays the moment in the room (`leveled` in `render.js`): the old piece shakes, dust, the
     new one drops and bounces, stars, the till, a cheer. The room is built without the piece while it plays (`buildRoom`
     `skip` and `only`), so tag new geometry with `tag(id)` or `padd(id, ...)`.
@@ -253,3 +297,124 @@ node scripts/check-cachebust.mjs
 The owner, 2026-12-10: a black page while the game loads "looks broken". `#loading` in `index.html` is markup and CSS only, so
 the pint pours before any script has arrived. `main.js` adds `body.ready` after the room's second drawn frame and removes
 the cover. Keep it script free, and keep the lift tied to a drawn frame, not to a timer.
+
+## A new pub opens with four stools
+
+The owner, 2026-12-10: six stools was "a little too hectic for the first night". The fifth and sixth are bought after hours
+(`CONFIG.expand.stool5`, `stool6`), and the longer bar waits for the sixth. A bar saved before this has no `stool5` field,
+and `upgradeBar` gives it both, so it keeps its six. The eight stools keep their order in `buildMap`: an older replay
+seats guests by index.
+
+## The first nights are smaller and shorter
+
+The owner's call (2026-12-11): "make the first few nights a little faster too? Maybe less people so it's not so
+chaotic at first", and Chapter 1 takes four nights. `early` in `config.js` has one row a night from night 1: times the
+crowd, times the length of service, times the goal. `earlyOf` in `sim.js` reads it. Keep true:
+
+- A night's length is `S.serviceS`, never `cfg.night.serviceS`. Arrivals, the clock and last call all follow it.
+- A test that scripts night 1 must not assume a full-length night or a busy door.
+- The auto-player opens Chapter 2 after night 4 in most pubs and never later than night 5 (a test holds it). A price
+  or crowd change that breaks this needs the owner.
+
+## The night in progress follows the account
+
+The owner's call (2026-12-13): a finished night follows you to another phone. A night is filed only at Open tomorrow,
+so until then it is the command log and tick in `rtbar.mid`. Signed in, that also goes to the account (`store.sendMid`,
+`POST /api/bar/mid`, table `bar_mids`, SQL 201) and comes back with `state` (`store.takeMid`). Keep true:
+
+- It is sent at rest only: the night card comes up, the page is hidden or closed. Never on a timer. Never the same
+  one twice. A test reads `main.js` for this.
+- The server keeps it and never trusts it. It is only a log the page plays again, and the night is still played on
+  the server when it is filed.
+- The furthest tick wins, on the device and on the server. It is handed out only while the pub is on that night and
+  has that seed.
+- A database without 201 must change nothing: the load works and the night stays on the device.
+
+## People are drawn between ticks
+
+The owner's call (2026-12-13): "smooth out all animations". The sim moves people ten times a second. `glide` in
+`render.js` draws a figure part way from last tick's spot to this one (`ui.alpha` from `main.js`). Keep true:
+
+- A figure the sim moves takes `glide: true` in `putFigure`. One the page moves each frame (the visitor, the street,
+  the opening movie) does not.
+- Anything in the page that sits on a person (a bubble, a ring) asks `renderer.where` for the spot. `p.x` alone lags
+  or leads the body.
+- The camera follows the glided bartender, not `P.x`.
+- This is drawing only. Nothing in the sim reads it.
+
+## The small moments are drawing only (`juice.js`)
+
+The owner's call (2026-12-13): a cozy phone game, "smooth out all animations", softer screens and juice on every
+serve. Coins hop to the till, a glass slides to its guest, a perfect pour sparkles and sings, the goal has its moment,
+the night card counts up. Keep true:
+
+- Nothing in `juice.js` is read by the sim, and no effect changes a number. The night card holds every word from the
+  start: only how it arrives is staged, and a tap shows the rest.
+- A phone set to reduced motion gets the end state at once.
+- Each piece is placed with `left` and `top`, so its animation owns `transform`.
+- A serve or a tab that lands behind the pour view is held (`fxLater`) and shown as the room comes back.
+- The buzz is Android only. Nothing may depend on it.
+
+## A tap on the way to a guest is done next (`then`)
+
+The owner's call (2026-12-14): input buffering. The page sends `then` for a tap on a guest, a table to clear or a
+station. While the task in hand is a guest or a table, the tap waits its turn (`player.queue`, up to
+`CONFIG.player.queue`). Otherwise it is a plain `use`. Keep true:
+
+- `use` itself is unchanged, and the auto-player sends only `use`, so an older night's log plays as it did.
+- A walk of your own (`goto`, `steer`), a plain `use`, a fight, a card or a station in hand clears what was waiting.
+- A queued task whose guest has gone is skipped. A queued guest shows a dashed ring (`.bub.queued`).
+
+## Impact frames are for the big moments only
+
+The owner's call (2026-12-14): yes to impact frames, used gently. `impact(ms, px)` in `main.js` holds the room still
+for a beat and nudges the picture. It is called for the goal met, a new chapter and a punch. Never for a serve, a
+pour or a tab: this is a cozy game. The sim is only stepped a beat late. Reduced motion gets neither.
+
+## Outside, every surface has its own grain
+
+The owner's call (2026-12-14): "The surrounding scene has the same texture as the wood flooring. This looks weird.
+The scenery needs its own textures to make each element feel natural". The pixel boards are for wood. In `street.js`
+each kind of surface is its own batch with its own grain (`GRAIN`): asphalt, paving, grass, roof, snow, paintwork,
+leaf, plain. Keep true:
+
+- A new thing on the street goes in the batch of what it is made of. Only wood (the bench) uses the boards.
+- A grain is a few lines in the shader over the same big pixels, not a picture file. Everything is still drawn in code.
+- One batch a kind is one draw call. The whole scene stays under 150.
+
+## The weather dresses the night and changes no rule
+
+The owner's call (2026-12-13): "the vibe of rainy day should feel different from a sunny day and winter should have
+snowy days", and it changes what the crowd wears. `weatherOf(cfg, night, seed)` in `sim.js` gives 'clear', 'rain' or
+'snow' from the night and its seed. Rates and clothing shares are `CONFIG.weather`. Keep true:
+
+- Nothing in the sim calls it (a test counts). Who comes and what they spend do not change with it. The owner was
+  asked whether rain should bring fewer people and has not said so.
+- The same night has the same weather on every phone and every reload. Night 1 is clear. It snows only in winter.
+- Rain: streaks outside (never inside the walls), a darker street, a lower cooler light so the lamps do the work, a
+  soft rain sound, a "Rain tonight" chip. Snow: flakes, a pale light, a hushed room, a chip.
+- Guests come in dressed for it (`dressFor` in `render.js`). The bride, the teams and a date keep their own clothes.
+
+## Guests settle in, and it is drawing only
+
+The owner's cozy plan (2026-12-13). A guest looks round on the way in, scoots onto the seat, taps and leans while
+waiting, raises the glass when the drink lands (a whole table joins), turns to a neighbour and laughs with them, and
+waves on the way out. A few happy guests a night say goodnight. Keep true:
+
+- `render.js` works each gesture out from the guest's state against a moment ago (`gest`), and `people.js` poses it.
+  The sim knows nothing of it, and no gesture changes a number.
+- The goodnight lines are the page's (`BYE` in `main.js`), at most `BYE_MAX` a night, and never over a guest's own
+  complaint.
+- A thanks that would land behind the pour view waits until the room is back.
+
+## One next step, and the goal line, the chapter card and the auto-player all read it
+
+The owner, 2026-12-10: upgrades and things to do must be "organized and easy to understand very quickly". `nextStep` in
+`sim.js` names the one thing to do next: a stool, an upgrade that can be paid for, what the next chapter asks for (staff before
+more seats), then the nights and cheers, then a level with spare cash. The after hours goal line is its `text`, the
+chapter card shows its `line`, and `bot.js` acts on its `act`. A new thing a chapter can ask for gets a step here, with a
+command the game accepts (`bar/test/nextstep.test.mjs` follows every step). A price in a step comes from `CONFIG`.
+
+The chapter card (`#chapCard`) opens from the menu, the night's card and the home screen: only by a button. The night's
+card shows the guests who found no seat (`r.turned`).
+

@@ -10,7 +10,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
-import { newBar, startNight, step, endNight, makeCtx, command, upgradeBar } from '../sim.js';
+import { newBar, startNight, step, endNight, makeCtx, command, upgradeBar, resume, midSum } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { createStore, KEY, OLD_KEY, BACKUP_KEY } from '../store.js';
 import { handle, cleanLog, verifyAccount } from '../../functions/_bar/api.js';
@@ -64,7 +64,7 @@ test('a night with everything after hours (the card, a floor, a hire, the menu, 
   await call(db, 'POST', 'night', { no: 1, v: CONFIG.version, checksum: one.end.result.checksum, log: one.log });
   bar = one.end.bar;
   const two = playNight(bar, (S, ctx) => {
-    for (const c of [['pick', 0], ['style', 'floor', 'tile'], ['promo', 'happy', 1], ['expand', 'barExt'], ['menu', 'tap1', 'lager'], ['hire', 'server'], ['advertise', 'barback', 'paper'], ['hire', 'barback', 0], ['train', 'barback'], ['glasses', 'pint'], ['wear', 'shirt', 'denim'], ['rename', 'The Hideout'], ['level', 'stools']]) { command(S, ...c); step(S, ctx); }
+    for (const c of [['pick', 0], ['style', 'floor', 'tile'], ['promo', 'happy', 1], ['price', 'beer', 'dear'], ['expand', 'barExt'], ['menu', 'tap1', 'lager'], ['hire', 'server'], ['advertise', 'barback', 'paper'], ['glasses', 'pint'], ['wear', 'shirt', 'denim'], ['rename', 'The Hideout'], ['level', 'stools']]) { command(S, ...c); step(S, ctx); }
   });
   assert.ok(two.log.some(c => c[1] === 'style') && two.log.some(c => c[1] === 'pick'), 'the after hours commands did not land: ' + JSON.stringify(two.log.slice(-8)));
   const r = await call(db, 'POST', 'night', { no: 2, v: CONFIG.version, checksum: two.end.result.checksum, log: two.log });
@@ -346,9 +346,129 @@ test('the night in progress is kept on the device, for the night the pub is on a
   assert.equal(st.mid(), null, 'a finished night was offered again');
   st.keep(b);
   assert.ok(st.mid());
-  /* the game's numbers changed: a night played on the old ones cannot be picked up */
+  /* the game's numbers changed: the night is still there, and the page plays its commands again under the new ones */
   const st2 = createStore({ cfg: { ...CONFIG, version: CONFIG.version + 1 }, storage: ls, fetchFn: async () => ({ status: 500, json: async () => ({}) }), auth: () => null });
-  assert.equal(st2.mid(), null, 'a night from older numbers was offered');
+  assert.ok(st2.mid(), 'a change to the numbers threw away a night in progress');
   st.dropMid();
   assert.equal(st.mid(), null);
+});
+
+test('an account whose pub was never played starts from this phone\'s first night, in progress or just played', async () => {
+  /* a signed-in visit somewhere made the account's pub, from another seed; nobody played it */
+  for (const played of [false, true]) {
+    const db = memoryDb(), ls = memStorage();
+    await call(db, 'GET', 'state', null, { seed: '900' });
+    let signed = null;
+    const mk = () => createStore({ cfg: CONFIG, storage: ls, fetchFn: fakeFetch(db, () => signed), auth: () => (signed ? { token: 't', userId: signed } : null), randomSeed: () => 901 });
+    const st = mk(), bar = st.bar();
+    assert.equal(bar.seed, 901);
+    let next = bar;
+    if (played) { const n = playNight(bar); assert.equal(await st.finish(n.end.bar, n.end.result, n.log), 'device'); next = n.end.bar; }
+    else st.keepMid(300, [[3, 'goto', 1, 2]], 'x');
+    signed = U;
+    assert.equal(await st.sync(), 'saved');
+    assert.equal(st.bar().seed, 901, 'the phone\'s pub was swapped for the unplayed one');
+    assert.equal(db.bars.get(U).bar.seed, 901, 'the account did not take the phone\'s pub');
+    assert.equal(st.pending(), 0);
+    assert.deepEqual(strip(db.bars.get(U).bar), strip(next));
+    if (!played) assert.ok(mk().mid(), 'the night in progress was lost on sign in');
+  }
+  /* a phone with nothing of its own just takes the account's pub */
+  const db = memoryDb(), ls = memStorage();
+  await call(db, 'GET', 'state', null, { seed: '900' });
+  const st = createStore({ cfg: CONFIG, storage: ls, fetchFn: fakeFetch(db, () => U), auth: () => ({ token: 't', userId: U }), randomSeed: () => 901 });
+  st.bar();
+  assert.equal(await st.sync(), 'server');
+  assert.equal(st.bar().seed, 900);
+});
+
+test('a night finished on one phone is there on another before it is opened tomorrow', async () => {
+  const db = memoryDb(), A = memStorage(), B = memStorage();
+  const mk = (ls, seed) => createStore({ cfg: CONFIG, storage: ls, fetchFn: fakeFetch(db, () => U), auth: () => ({ token: 't', userId: U }), randomSeed: () => seed });
+  /* phone A: signed in, plays night 1 to the night card and leaves it there */
+  const a = mk(A, 950);
+  await a.sync();
+  const bar = a.bar(), ctx = makeCtx(bar, CONFIG), S = startNight(bar, CONFIG), bot = makeBot();
+  while (S.phase !== 'closed' && S.tick < 40000) { bot(S, ctx); step(S, ctx); }
+  assert.equal(await a.sendMid(), 'skip', 'sent with nothing kept');
+  a.keepMid(S.tick, S.log, midSum(S));
+  const writes = db.writes;
+  assert.equal(await a.sendMid(), 'sent');
+  assert.equal(db.writes, writes + 1);
+  /* the same night again is not sent, and the server would not write it if it were */
+  assert.equal(await a.sendMid(), 'same');
+  assert.equal(db.writes, writes + 1, 'the same night was written twice');
+  const again = await call(db, 'POST', 'mid', { no: 1, seed: bar.seed, tick: S.tick, sum: midSum(S), v: CONFIG.version, log: S.log });
+  assert.equal(again.status, 200); assert.equal(again.json.kept, false);
+  assert.equal(db.writes, writes + 1);
+
+  /* phone B: a different device, signs in to the same account */
+  const b = mk(B, 951);
+  assert.equal(await b.sync(), 'server');
+  assert.equal(b.bar().seed, bar.seed);
+  assert.ok(b.midArrived(), 'the account did not hand over the night in progress');
+  assert.ok(!b.midArrived(), 'it is asked once');
+  const m = b.mid();
+  assert.ok(m && m.tick === S.tick, 'phone B does not hold the night');
+  const r = resume(b.bar(), m.log, m.tick, CONFIG);
+  assert.ok(r && r.S.phase === 'closed', 'the night did not come back at its card');
+  assert.equal(midSum(r.S), midSum(S), 'it came back a different night');
+  assert.equal(r.S.result.take, S.result.take);
+  /* B buys after hours and opens tomorrow: the night files from B, and the account moves on */
+  command(r.S, 'lockup'); step(r.S, r.ctx);
+  if (r.S.card && r.S.picked === null) { command(r.S, 'pick', 0); step(r.S, r.ctx); }
+  command(r.S, 'end'); step(r.S, r.ctx);
+  const end = endNight(r.S, r.ctx, b.bar());
+  assert.equal(await b.finish(end.bar, end.result, r.S.log.slice()), 'saved');
+  assert.equal(db.bars.get(U).bar.night, 2);
+  /* the kept night is for night 1: the server no longer hands it out, and phone A just takes the account's pub */
+  const st = await call(db, 'GET', 'state', null, {});
+  assert.ok(!st.json.mid, 'a filed night is still handed out as in progress');
+  assert.equal(await a.sync(), 'saved');
+  assert.equal(a.bar().night, 2);
+  assert.equal(a.mid(), null);
+});
+
+test('the night in progress: the furthest one wins, a stale or broken one is refused, and a database without 201 changes nothing', async () => {
+  const db = memoryDb();
+  await call(db, 'GET', 'state', null, { seed: '960' });
+  const put = (over) => call(db, 'POST', 'mid', { no: 1, seed: 960, tick: 400, sum: 's', v: CONFIG.version, log: [[3, 'goto', 1, 2]], ...over });
+  assert.equal((await put({})).json.kept, true);
+  assert.equal((await put({ tick: 200 })).json.kept, false, 'a night further back replaced one further on');
+  assert.equal((await put({ tick: 900 })).json.kept, true);
+  assert.equal((await call(db, 'GET', 'state', null, {})).json.mid.tick, 900);
+  assert.equal((await put({ no: 2 })).status, 409, 'a night the pub is not on was taken');
+  assert.equal((await put({ seed: 1 })).status, 409, 'another pub\'s night was taken');
+  assert.equal((await put({ tick: 0 })).status, 400);
+  assert.equal((await put({ tick: 1.5 })).status, 400);
+  assert.equal((await put({ log: [[5, 'a'], [2, 'b']] })).status, 400, 'a log that goes backwards was taken');
+  assert.equal((await put({ log: 'x' })).status, 400);
+  assert.equal((await call(db, 'POST', 'mid', { no: 1, seed: 960, tick: 5, log: [] }, {}, null)).status, 401);
+  /* a pub that starts over no longer hands the old night out */
+  await call(db, 'POST', 'reset', { seed: 961 });
+  assert.ok(!(await call(db, 'GET', 'state', null, {})).json.mid);
+  /* slot 2 has its own */
+  await call(db, 'GET', 'state', null, { seed: '962', slot: '2' });
+  assert.equal((await call(db, 'POST', 'mid', { no: 1, seed: 962, tick: 10, log: [], slot: 2 })).json.kept, true);
+  assert.ok(!(await call(db, 'GET', 'state', null, {})).json.mid, 'slot 2\'s night showed up in slot 1');
+  /* before 201 is run the database has neither function: a load still works, and a send is held, not lost */
+  const old = memoryDb(); delete old.mid; delete old.midPut;
+  const s0 = await call(old, 'GET', 'state', null, { seed: '970' });
+  assert.equal(s0.status, 200); assert.ok(!s0.json.mid);
+  assert.equal((await call(old, 'POST', 'mid', { no: 1, seed: 970, tick: 10, log: [] })).status, 503);
+  const broke = memoryDb(); broke.mid = async () => { throw new Error('db 404'); };
+  assert.equal((await call(broke, 'GET', 'state', null, { seed: '971' })).status, 200, 'a missing function broke the load');
+  const ls = memStorage(), st = createStore({ cfg: CONFIG, storage: ls, fetchFn: fakeFetch(old, () => U), auth: () => ({ token: 't', userId: U }), randomSeed: () => 970 });
+  await st.sync(); st.keepMid(300, [[3, 'goto', 1, 2]], 'x');
+  assert.equal(await st.sendMid(), 'held');
+  assert.ok(st.mid(), 'the night in progress was dropped when the send failed');
+  assert.equal(await st.sendMid(), 'held', 'a held night is tried again, not marked sent');
+});
+
+test('the page sends the night in progress only at rest, never on a timer', () => {
+  const src = fs.readFileSync(new URL('../main.js', import.meta.url), 'utf8');
+  const lines = src.split('\n').filter(l => l.includes('store.sendMid('));
+  assert.equal(lines.length, 3, 'store.sendMid is called from ' + lines.length + ' places');
+  assert.ok(lines.some(l => l.includes("'pagehide'")) && lines.some(l => l.includes('document.hidden')) && lines.some(l => l.includes("S.phase === 'closed'")), 'sendMid is called somewhere other than a hidden page or the night card');
+  assert.ok(!/setInterval\([^)]*sendMid|setTimeout\([^)]*sendMid/.test(src));
 });

@@ -14,14 +14,14 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=33';
-import { createPeople } from './people.js?v=21';
-import { createPov } from './pov.js?v=55';
+import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=36';
+import { createPeople } from './people.js?v=22';
+import { createPov } from './pov.js?v=59';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=4';
-import { buildMap, cellsOf, seatsOf } from './map.js?v=20';
-import { ingTarget, traySize } from './sim.js?v=40';
-import { buildStreet, seasonOf } from './street.js?v=13';
+import { buildMap, cellsOf, seatsOf } from './map.js?v=23';
+import { ingTarget, traySize, weatherOf } from './sim.js?v=55';
+import { buildStreet, seasonOf } from './street.js?v=18';
 
 const TAU = Math.PI * 2;
 export const C = {
@@ -67,14 +67,20 @@ export function createRenderer(canvas, { cfg, upgrades }) {
      stay outside it, in the room's own metres. */
   const world = new THREE.Group(); world.scale.setScalar(K); scene.add(world);
   const WX = (x) => x - 4, WZ = (y) => 7 - y;   // a spot on the floor, outside the group
-  scene.add(new THREE.HemisphereLight(0x8a6a58, 0x20140f, 0.55));
+  /* the fill light is the weather's: warm on a clear night, cooler and lower when it rains so the lamps do the work, a
+     pale cold light when it snows */
+  const hemi = new THREE.HemisphereLight(0x8a6a58, 0x20140f, 0.55); scene.add(hemi);
+  /* [the fill's colour and strength, the big warm light's colour and share, the dark beyond the street] */
+  const SKY = { clear: [0x8a6a58, 0.55, 0xffc48a, 1, 0x120c0b], rain: [0x58607a, 0.5, 0xd8b49c, 0.7, 0x0b0d14], snow: [0x9aa6c8, 0.72, 0xe9d8cc, 0.9, 0x141924] }, skyTo = new THREE.Color(0x8a6a58), keyTo = new THREE.Color(0xffc48a), bgTo = new THREE.Color(0x120c0b);
+  let keyShare = 1;
+  let weather = 'clear';
   const key = new THREE.SpotLight(0xffc48a, 90, 30, 0.95, 0.65, 1.1);
   key.castShadow = true; key.shadow.mapSize.set(sharp > 1 ? 2048 : 1024, sharp > 1 ? 2048 : 1024); key.shadow.bias = -0.0004; key.shadow.radius = 4;
   scene.add(key, key.target);
 
   /* ---------------------------------------------------------------- the room, rebuilt from the layout */
   let map = null, room = null, decor = null, roomKey = '', decorKey = '', seats = [];
-  const shellKey = (L) => JSON.stringify([L.barExt, L.wide, L.wide2, L.patio, L.styles, L.name]) + JSON.stringify(L.menu || {});
+  const shellKey = (L) => JSON.stringify([L.barExt, L.wide, L.wide2, L.patio, L.styles, L.name, L.stool5, L.stool6]) + JSON.stringify(L.menu || {});
   const itemsKey = (L) => JSON.stringify(L.items) + map.w + map.patio + ((L.lv || {}).tables || 1);
   function dispose(g) {
     if (!g) return; world.remove(g);
@@ -405,7 +411,43 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       gm.compose(gp, bq, ONE); P_.coin.setMatrixAt(nc, gm); nc++;
     }
   }
+  /* BETWEEN TICKS (the owner, 2026-12-13: "smooth out all animations"). The sim moves people ten times a second. A
+     figure is drawn part way from where it stood last tick to where it stands now (`ui.alpha`, how far the page is
+     into the next tick), so it crosses the floor at an even pace on any screen. A jump (a new night, a seat swap) is
+     not glided. `where` gives the page the same spot, so a bubble rides its guest. */
+  /* DRESSED FOR THE WEATHER (config `weather`): on a wet night most guests come in a jacket, a hoodie or a sweater, in
+     long sleeves and trousers, and when it snows some keep a beanie on. The bride, the teams and a date keep their own
+     clothes. Which guests is by their look, so one guest is dressed the same all night. */
+  const COATS = [4, 4, 2, 7, 13];
+  const dressFor = (p) => {
+    const Wc = cfg.weather; if (!Wc || weather === 'clear' || p.bride || p.kind === 'fans' || p.kind === 'bach') return null;
+    const r = ((p.look >>> 3) % 97) / 97, o = {};
+    if (r < Wc.coats[weather]) { if (p.kind !== 'date') o.outfit = COATS[(p.look >>> 5) % COATS.length]; o.bottom = (p.look >>> 9) & 1; o.sleeves = true; }
+    if (weather === 'snow' && ((p.look >>> 7) % 89) / 89 < Wc.hats) o.hair = 11;
+    return o;
+  };
+  const gest = new Map(), tableToast = new Map();   // each guest's small gestures: when they sat, were served, got up to go
+  const glides = new Map(), gOut = [0, 0];
+  let gTick = -1, gAlpha = 1;
+  function glide(key, x, y) {
+    let g = glides.get(key);
+    if (!g) { g = { px: x, py: y, cx: x, cy: y, tick: gTick }; glides.set(key, g); }
+    if (g.tick !== gTick) {
+      const far = Math.abs(x - g.cx) + Math.abs(y - g.cy) > 1.2 || gTick - g.tick > 3 || gTick < g.tick;
+      g.px = far ? x : g.cx; g.py = far ? y : g.cy; g.cx = x; g.cy = y; g.tick = gTick;
+    } else if (x !== g.cx || y !== g.cy) { g.px += x - g.cx; g.py += y - g.cy; g.cx = x; g.cy = y; }   // a seat's own offset moved it, not a tick
+    g.seen = frameNo;
+    gOut[0] = g.px + (g.cx - g.px) * gAlpha; gOut[1] = g.py + (g.cy - g.py) * gAlpha;
+    return gOut;
+  }
+  function where(key, x, y, out) {
+    const g = glides.get(key);
+    if (g && g.seen >= frameNo - 1 && Math.abs(x - g.cx) + Math.abs(y - g.cy) < 0.3) { out.x = g.px + (g.cx - g.px) * gAlpha; out.y = g.py + (g.cy - g.py) * gAlpha; }
+    else { out.x = x; out.y = y; }
+    return out;
+  }
   function putFigure(key, x, y, yaw, mode, t, sway, look, opts) {
+    if (opts.glide) { const g = glide(key, x, y); x = g[0]; y = g[1]; }
     const r = people.put(key, x, y, yaw, mode, t, sway, look, { ...opts, tray: opts.carry ? opts.carry.length : 0 }, frameDt);
     if (key === 'me') meYaw = yaw;
     /* what is in hand: one glass, or a tray of them on the right hand */
@@ -603,14 +645,20 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   let street = null, streetKey = '';
   function draw(S, ctx, time, ui) {
     frameDt = Math.min(0.1, time - lastT || 0.016); lastT = time; clock = time; frameNo++;
+    gTick = S.tick + S.no * 1e6; gAlpha = ui && ui.alpha != null ? Math.max(0, Math.min(1, ui.alpha)) : 1;
+    if (!(frameNo % 300)) for (const [k, g] of glides) if (g.seen < frameNo - 120) glides.delete(k);
+    if (!(frameNo % 300)) for (const [k, g] of gest) if (g.seen < frameNo - 120) gest.delete(k);
     /* a phone that is turned can fire its resize before the page has its new shape, or not at all, and the picture
        was then drawn for the old shape and stretched to the new one. So the canvas is measured every frame. */
     if (canvas.clientWidth !== sizedW || canvas.clientHeight !== sizedH) resize();
     sync(S.layout, time, ui && ui.settle);
     stockBottles(S); boughtGlasses(S);
     /* THE STREET OUTSIDE: built for this room's width and this season, and built again when either changes */
-    { const sn = seasonOf(cfg, S.no), sk = sn + '|' + roomMaxX;
-      if (sk !== streetKey && map) { streetKey = sk; if (street) { world.remove(street.group); street.dispose(); } street = buildStreet(map, sn, roomMaxX); world.add(street.group); lit = true; }
+    weather = weatherOf(cfg, S.no, S.seed);
+    { const sky = SKY[weather] || SKY.clear, k = Math.min(1, frameDt * 1.5); skyTo.setHex(sky[0]); hemi.color.lerp(skyTo, k); hemi.intensity += (sky[1] - hemi.intensity) * k;
+      keyTo.setHex(sky[2]); key.color.lerp(keyTo, k); const was = keyShare; keyShare += (sky[3] - keyShare) * k; key.intensity *= keyShare / was; bgTo.setHex(sky[4]); if (scene.background && scene.background.isColor) scene.background.lerp(bgTo, k); }
+    { const sn = seasonOf(cfg, S.no), sk = sn + '|' + roomMaxX + '|' + weather;
+      if (sk !== streetKey && map) { streetKey = sk; if (street) { world.remove(street.group); street.dispose(); } street = buildStreet(map, sn, roomMaxX, weather); world.add(street.group); lit = true; }
       if (street) street.update(time); }
     const P = S.player;
     ng = 0; nt = 0; nb = 0; nc = 0; people.begin();
@@ -646,14 +694,14 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     if (P.walking && P.path.length) { const [tx, ty] = P.path[0]; pyaw = Math.abs(tx - P.x) + Math.abs(ty - P.y) > 0.02 ? Math.atan2(tx - P.x, P.y - ty) : meYaw; }
     if (S.phase === 'after' && !P.walking) pyaw = 0;
     const carry = P.pouring ? [ctx.map.stations[P.at].drink] : P.tray.map(c => c.d);
-    putFigure('me', P.x, P.y, pyaw, pmode, time, 0, 4242, { ...wearOpts(cfg, S.layout && S.layout.me), carry, fill: P.pouring ? P.fill : 1, trayAlways: !P.pouring });
+    putFigure('me', P.x, P.y, pyaw, pmode, time, 0, 4242, { ...wearOpts(cfg, S.layout && S.layout.me), glide: true, carry, fill: P.pouring ? P.fill : 1, trayAlways: !P.pouring });
     /* the server, in a red polo */
     for (const V of (S.phase !== 'after' && S.phase !== 'closed' ? S.staff || [] : [])) {
       let vy = Math.PI / 2;
       if (V.path.length) { const [tx, ty] = V.path[0]; vy = Math.atan2(tx - V.x, V.y - ty); }
       /* the server in a red polo, the bartender in a blue one */
-      const bt = V.role === 'bartender', sec = V.role === 'security', bb = V.role === 'barback';
-      putFigure(V.role, V.x, V.y, sec && !V.path.length ? 0 : vy, V.walking ? 'walk' : V.pour ? 'pour' : V.tray.length ? 'carry' : 'stand', time, 0, V.look != null ? V.look : bt ? 9002 : sec ? 9003 : bb ? 9004 : 9001, { shirt: bt ? 0x24508f : sec ? 0x111111 : bb ? 0x3f6b3a : 0xb8262b, pants: 0x1c1c1c, apron: !sec, carry: V.tray.map(c => c.d), trayAlways: !bt });
+      const bt = V.role === 'bartender' || V.role === 'bartender2', sec = V.role === 'security', bb = V.role === 'barback';
+      putFigure(V.role, V.x, V.y, sec && !V.path.length ? 0 : vy, V.walking ? 'walk' : V.pour ? 'pour' : V.tray.length ? 'carry' : 'stand', time, 0, V.look != null ? V.look : bt ? 9002 : sec ? 9003 : bb ? 9004 : 9001, { glide: true, shirt: bt ? 0x24508f : sec ? 0x111111 : bb ? 0x3f6b3a : 0xb8262b, pants: 0x1c1c1c, apron: !sec, carry: V.tray.map(c => c.d), trayAlways: !bt });
     }
     /* the patrons */
     const seatList = ctx.seats;
@@ -670,7 +718,40 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         else if (seat.mid) { x = seat.mid[0] + (x - seat.mid[0]) * K; y = seat.mid[1] + (y - seat.mid[1]) * K; }   // the table shrank toward its middle, and its chairs with it
       } else if (p.path.length) { const [tx, ty] = p.path[0]; yaw = Math.atan2(tx - p.x, p.y - ty); mode = 'walk'; }
       const drinking = seated && p.state === 'drink';
-      const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { lift, drunk: STAGE_DRUNK[stage], wave: p.state === 'want' && !p.taken && Math.sin(time * 0.9 + p.id) > -0.3, sip: drinking && seat.kind === 'stool', shirt: shirtOf(p), outfit: outfitOf(p), hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined });
+      /* THE SMALL GESTURES (people.js "guests settle in"): what this guest is doing now against a moment ago */
+      let g = gest.get(p.id);
+      if (!g) { g = { state: p.state, seated: !!seated, satAt: seated ? -9 : 0, toastAt: -9, outAt: -9, sat: !!seated }; gest.set(p.id, g); }
+      if (seated && !g.seated) g.satAt = time;
+      if (seated) g.sat = true;
+      if (p.state !== g.state) {
+        if (p.state === 'drink' && g.state === 'want') { g.toastAt = time; g.hold = true; }
+        if (p.state === 'out' && g.sat && p.lastDrink && stage !== 'done') g.outAt = time;
+        g.state = p.state;
+      }
+      /* a drink that lands behind the pour view: the thanks waits until the room is back */
+      if (g.hold) { if (povBlend > 0.2 && time - g.toastAt < 3) g.toastAt = time; else { g.hold = false; if (seat && seat.table) tableToast.set(seat.table, g.toastAt); } }
+      g.seated = !!seated; g.seen = frameNo;
+      const gz = (tx, ty) => { let a = Math.atan2(tx - x, y - ty) - yaw; while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return Math.max(-1.1, Math.min(1.1, a)); };
+      const G = { peer: p.state === 'in' };
+      if (seated && mode === 'sit') {
+        G.settle = time - g.satAt < 0.7 ? (time - g.satAt) / 0.7 : 0;
+        G.gaze = gz(P.x, P.y);
+        if (p.state === 'want') { const r = p.patMax ? p.pat / p.patMax : 1; G.tap = r < 0.75; G.lean = Math.max(0, Math.min(1, (0.5 - r) / 0.3)); }
+        /* a glass raised as the drink lands, and the whole table joins a round */
+        const tAt = Math.max(g.toastAt, drinking && seat.table && tableToast.has(seat.table) ? tableToast.get(seat.table) + 0.12 : -9);
+        if (!g.hold && time >= tAt && time - tAt < 1.1) G.toast = (time - tAt) / 1.1;
+        /* whoever sits beside them: the next stool, or anyone at their table. They turn to each other and laugh together. */
+        if (p.state === 'drink' || p.state === 'rest') {
+          let nb = null, key = 0;
+          for (const q of S.patrons) {
+            if (q === p || q.seat < 0 || q.state === 'in' || q.state === 'out') continue;
+            const qs = seatList[q.seat]; if (!qs) continue;
+            if (seat.table ? qs.table === seat.table : (!qs.table && qs.kind === seat.kind && Math.abs(qs.y - seat.y) + Math.abs(qs.x - seat.x) < 1.25)) { if (!nb || Math.abs(q.id - p.id) < Math.abs(nb.id - p.id)) { nb = q; key = seat.table ? seat.table * 7.1 : Math.min(p.seat, q.seat) * 3.3; } }
+          }
+          if (nb) { G.chat = gz(nb.x, nb.y) / 1.1; const c = (time * 0.09 + key * 0.137) % 1; if (c < 0.1) G.laugh = Math.sin(c / 0.1 * Math.PI); }
+        }
+      } else if (!seated && time - g.outAt < 1.6) { G.bye = (time - g.outAt) / 1.6; G.gaze = gz(P.x, P.y); }
+      const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { glide: true, lift, drunk: STAGE_DRUNK[stage], wave: p.state === 'want' && !p.taken && Math.sin(time * 0.9 + p.id) > -0.3, sip: drinking && seat.kind === 'stool', shirt: shirtOf(p), outfit: outfitOf(p), hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined, ...G, ...dressFor(p) });
       /* the drink: on the bar in front of them, or in hand on its way up for a sip */
       if (drinking) { const fill = Math.max(0.2, Math.min(1, p.t / 12)); if (fr.sipping) putGlass(fr.hand.x, fr.hand.y + 0.02, fr.hand.z, p.lastDrink || 'lager', fill); else { const [dx, dy, dh] = pull(seat, drinkSpot(seat)); putGlass(W(dx), dh, Zof(dy), p.lastDrink || 'lager', fill); } }
     }
@@ -679,7 +760,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     for (const e of S.line || []) {
       let yaw = Math.PI * 0.3 + Math.sin(time * 0.4 + e.id * 1.7) * 0.5, mode = 'stand';   // glancing about, faces to the room's open side
       if (e.path.length) { const [tx, ty] = e.path[0]; yaw = Math.atan2(tx - e.x, e.y - ty); mode = 'walk'; }
-      putFigure('q' + e.id, e.x, e.y, yaw, mode, time + e.id, 0, e.look, { shirt: shirtOf(e), outfit: outfitOf(e) });
+      putFigure('q' + e.id, e.x, e.y, yaw, mode, time + e.id, 0, e.look, { glide: true, shirt: shirtOf(e), outfit: outfitOf(e) });
     }
     /* CASH ON THE TABLE: what a guest left when they went, on the bar by their stool or in the middle of their table */
     if (S.cashN) for (let i = 0; i < S.cash.length; i++) {
@@ -721,7 +802,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       rising.g.scale.set(1, Math.max(0.01, e), 1);
       if (t >= 1.05) { dispose(rising.g); dispose(decor); decor = buildDecor(map, S.layout, cfg, -1); world.add(decor); rising = null; shine(decor, env, ROOM_SHINE); }
     }
-    for (const id in pads) { const pd = map.pads[id]; pads[id].position.set(W(pd.x), 0.02, Zof(pd.y)); pads[id].visible = S.phase === 'after' && !S.built[id] && !(ui && ui.decorating) && !(ui && ui.locked && ui.locked.includes(id)); if (pads[id].visible) pads[id].material.opacity = 0.75 + Math.sin(time * 3) * 0.2; }
+    for (const id in pads) { const pd = map.pads[id]; pads[id].position.set(W(pd.x), 0.02, Zof(pd.y)); /* no pad lies on the floor to be found: the one picked in the shop shows where it will be built */
+      pads[id].visible = S.phase === 'after' && !S.built[id] && !!ui && ui.spot === id; if (pads[id].visible) pads[id].material.opacity = 0.75 + Math.sin(time * 3) * 0.2; }
     showGrid(!!(ui && ui.decorating && ui.grid));
     setGhost(ui && ui.ghost ? ui.ghost.it : null, ui && ui.ghost ? ui.ghost.ok : false);
     if (moment && !moment.done) playMoment();
@@ -755,7 +837,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     if (P.lastPour && P.lastPour.tick !== lastPourTick) { lastPourTick = P.lastPour.tick; if (povBlend > 0.3) { povHold = time + 0.75; povEndFill = P.lastPour.f; } }
     const wantPov = atPour || time < povHold;
     povBlend = Math.max(0, Math.min(1, povBlend + (wantPov ? 1 : -1) * frameDt / 0.35));
-    frameCam(frameDt, P.x, P.y);
+    { const g = glide('me', P.x, P.y); frameCam(frameDt, g[0], g[1]); }
     offset(!(mv && mv.cam) && povBlend < 0.5);
     /* a shot can ask for a wider lens (the home screen's portrait of you); back to the room's lens after */
     /* the room is drawn through the long lens; the opening's shots and the swoop into a pour use a normal one */
@@ -792,10 +874,11 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     }
   }
   return {
-    draw, resize, project, unproject, dust, leveled,
+    draw, resize, project, unproject, where, dust, leveled,
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
     pov: () => povBlend,
     season: () => (street ? street.season : null),
+    weather: () => weather,
     /* the share of the screen the pour panel leaves free, [x0, y0, x1, y1] from 0 to 1 */
     povFrame: (f) => pov.frame(f),
     /* A PHONE THAT CANNOT KEEP UP: no reflections, no clear coat, and fewer pixels. For good, this visit. */
