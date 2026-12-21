@@ -3068,6 +3068,10 @@
     }
   },
   "functions/_lastshot/web/play.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    },
     "/assets/rtg-ads.js": {
       "v": "7",
       "sha": "0586286893edebb0"
@@ -3590,6 +3594,10 @@
     }
   },
   "last-shot/index.html": {
+    "/assets/rtg-privacy.js": {
+      "v": "2",
+      "sha": "bae8c4dc47ddf0a2"
+    },
     "/assets/rtg-ads.js": {
       "v": "7",
       "sha": "0586286893edebb0"
