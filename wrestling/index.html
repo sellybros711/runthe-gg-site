@@ -25,9 +25,11 @@
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Semi+Condensed:wght@500;600;700;800;900&family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet">
+<!-- Every face the game uses is self hosted in fonts/ (OFL). The Google Fonts sheet that used to
+     load here blocked the first paint on a request to another server, and its Anton and Cinzel
+     were overridden and never drawn. -->
+<link rel="preload" href="fonts/barlow-sc-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/jersey-10.woff2" as="font" type="font/woff2" crossorigin>
 <style>
   :root{
     --cream:#F4E8DB; --oncard:#F4E8DB; --ink:#0c0b0b;
@@ -2052,6 +2054,9 @@
   @font-face{font-family:'Barlow Semi Condensed';font-weight:400;src:url(fonts/barlow-sc-400.woff2) format('woff2');font-display:swap}
   @font-face{font-family:'Barlow Semi Condensed';font-weight:600;src:url(fonts/barlow-sc-600.woff2) format('woff2');font-display:swap}
   @font-face{font-family:'Barlow Semi Condensed';font-weight:700;src:url(fonts/barlow-sc-700.woff2) format('woff2');font-display:swap}
+  @font-face{font-family:'Barlow Semi Condensed';font-weight:500;src:url(fonts/barlow-sc-500.woff2) format('woff2');font-display:swap}
+  @font-face{font-family:'Barlow Semi Condensed';font-weight:800;src:url(fonts/barlow-sc-800.woff2) format('woff2');font-display:swap}
+  @font-face{font-family:'Barlow Semi Condensed';font-weight:900;src:url(fonts/barlow-sc-900.woff2) format('woff2');font-display:swap}
   :root{
     --px:2px;
     --cream:#f4ecdf; --oncard:#f4ecdf; --ink:#0e0b08; --onaccent:#0e0b08;
