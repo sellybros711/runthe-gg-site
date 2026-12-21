@@ -204,7 +204,13 @@
 
   /* ---- the intro: the situation, big ---- */
   function renderIntro() {
-    if (!today) return;
+    /* the day's play could not load (offline, a bad connection): say so, and Make the call tries again
+       (QA, 2026-12-21: it showed an empty scoreboard and a button that did nothing) */
+    if (!today) {
+      if (failed) { $('dGoTxt').textContent = 'Try again'; $('dStats').hidden = false; $('dStats').textContent = "Today's play didn't load. Check your connection and try again."; }
+      return;
+    }
+    if (/^Try again$/.test($('dGoTxt').textContent)) $('dGoTxt').textContent = 'Make the call';
     var k = kept();
     $('dNum').textContent = 'Daily #' + number + ' · ' + dateText(day);
     $('dDown').textContent = downText(today);
@@ -337,7 +343,7 @@
     banner.addEventListener('click', openDaily);
     banner.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openDaily(); } });
   }
-  $('dGo') && $('dGo').addEventListener('click', enter);
+  $('dGo') && $('dGo').addEventListener('click', function () { if (!today) { if (failed) { $('dGoTxt').textContent = 'Loading'; loadPlays(); } return; } enter(); });
   /* what next, from the day's card: the main mode, or the other daily */
   function off() { leave(); var w = $('watch'); if (w) w.hidden = true; $('rCard').hidden = true; }
   $('rDailyGo') && $('rDailyGo').addEventListener('click', function () {
@@ -357,12 +363,17 @@
   /* the Studio drew before this hook ran: draw it again on the situation and the play put back */
   A.on('studio', function () { if (A.mode() !== 'game' && active) { leave(); A.fire('studio'); } });
 
-  fetch(DATA).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-    if (!d || !d.plays || !d.plays.length) return;
-    plays = d.plays; today = playFor(plays, number);
-    renderHome(); if (A.current() === 'daily') renderIntro();
-    refreshStats();
-  }).catch(function () {});
+  var failed = false;
+  function loadPlays() {
+    failed = false;
+    return fetch(DATA).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d || !d.plays || !d.plays.length) throw new Error('no plays');
+      plays = d.plays; today = playFor(plays, number);
+      renderHome(); if (A.current() === 'daily') renderIntro();
+      refreshStats();
+    }).catch(function () { failed = true; if (A.current() === 'daily') renderIntro(); });
+  }
+  loadPlays();
   if (root.RTG_AUTH && root.RTG_AUTH.onChange) root.RTG_AUTH.onChange(function (s) { if (s && s.resolved && today) refreshStats(); });
 
   root.FAW_DAILY = { active: function () { return active; }, today: function () { return today; }, day: function () { return day; }, number: function () { return number; },
