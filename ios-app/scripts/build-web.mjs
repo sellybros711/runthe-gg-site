@@ -68,7 +68,8 @@ patch(page, 'ad privacy link (rtg-privacy.js)', /<script src="\/assets\/rtg-priv
 patch(page, 'GA4 (no gtag.js request)', "window.GA_ID='G-", "window.GA_ID='OFF-");
 // The page's own ad slots: the AdSense rails (gadWant) and the First Tee's slot and house ad (ftAd).
 patch(page, 'no in-page ad rails', 'function gadWant(spot){', 'function gadWant(spot){ return false;');
-patch(page, 'no First Tee ad or house ad', 'function ftAd(where){', 'function ftAd(where){ return null;');
+// an empty comment, not null: the Pro Tour hub appends it without a check (null broke the hub)
+patch(page, 'no First Tee ad or house ad', 'function ftAd(where){', "function ftAd(where){ return document.createComment('no ad');");
 patch(page, 'newsletter popup', /<script defer src="\/assets\/newsletter\.js[^"]*"><\/script>\n?/, '');
 // 2. Ko-fi and any outside donation link
 patch(page, 'Ko-fi button', /<a href="https:\/\/ko-fi\.com\/runthegames"[^>]*>[^<]*<\/a>/, '');
