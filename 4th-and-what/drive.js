@@ -441,7 +441,7 @@
     $('drvCard').hidden = false;
   }
   function film(d, e) {
-    if (root.FAW_3D && root.FAW_3D.pending()) { root.FAW_3D.ready(function () { film(d, e); }); return; }
+    if (root.FAW_3D && root.FAW_3D.pending()) { root.FAW_3D.ready(function () { if (active && !$('drvCard').hidden) film(d, e); }); return; }
     var r = resOf(e);
     filming = true; document.body.classList.add('drvfilm');
     $('drvCard').hidden = true; $('stamp').hidden = true;

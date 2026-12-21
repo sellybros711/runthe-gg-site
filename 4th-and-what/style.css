@@ -1247,3 +1247,5 @@ body.drive .stage .filmbar { bottom: 44px; }
   .plogo h1 { font-size: clamp(28px, 9.2vw, 44px); padding-left: 20px; padding-right: 26px; }
   .pspoth { max-width: calc(100% - 12px); font-size: 14px; letter-spacing: .03em; padding: 4px 16px; }
 }
+/* Stop the Push opened before the 3D stadium arrived (boot3d.js): the beats wait for it, a moment */
+.pwait .pbeat { pointer-events: none; opacity: .35; }

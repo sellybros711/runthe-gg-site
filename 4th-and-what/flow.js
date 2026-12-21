@@ -384,8 +384,9 @@
      Head to Head have their own close (drive.js, h2hview.js) */
   $('bClose3d').addEventListener('click', function () {
     $('rCard').hidden = true;
-    var DV = window.FAW_DRIVE;
-    if (A.current() === 'call' && !(DV && DV.active())) A.show('call');
+    var DV = window.FAW_DRIVE, G = window.FAW_GO, gr = G && G.active() && G.run();
+    /* a Go For It run that ended goes to Play (goforit.js), not through Call it */
+    if (A.current() === 'call' && !(DV && DV.active()) && !(gr && gr.over)) A.show('call');
   });
 
   A.on('play', spotLine);

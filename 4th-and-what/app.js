@@ -232,7 +232,8 @@
     o = o || {};
     /* the stadium loads after Home (boot3d.js): a snap that beats it waits for it */
     var B3 = window.FAW_3D;
-    if (B3 && B3.pending()) { $('watch').hidden = false; $('cap').textContent = 'Lining up.'; B3.ready(function () { watch3d(res, done, o); }); return; }
+    /* closed or left while it waited (the stadium's X, Escape, back): it does not pop up later */
+    if (B3 && B3.pending()) { $('watch').hidden = false; $('cap').textContent = 'Lining up.'; B3.ready(function () { if (!$('watch').hidden) watch3d(res, done, o); }); return; }
     var w = $('watch'); w.hidden = false; $('cap').textContent = ''; $('bSkip').hidden = false; $('rCard').hidden = true; $('filmBar').hidden = true;
     if (live) live.stop();
     window.FAW_LIVE.prepare(res.BX, res.Y0, res.level);
@@ -283,7 +284,8 @@
   function film(res, o) {
     o = o || {};
     var B3 = window.FAW_3D;
-    if (B3 && B3.pending()) { B3.ready(function () { if (!film(res, o) && o.breakdown) o.breakdown(); }); return true; }
+    /* film() opens the breakdown itself when it cannot draw; only if the screen that asked is still up */
+    if (B3 && B3.pending()) { var at = current; B3.ready(function () { if (current === at) film(res, o); }); return true; }
     var D3 = window.FAW_LIVE3D;
     if (!D3 || !D3.ok()) { if (o.breakdown) o.breakdown(); return false; }
     var w = $('watch'); w.hidden = false; $('rCard').hidden = true; $('bSkip').hidden = true; $('stamp').hidden = true; $('measure').hidden = true;
