@@ -728,7 +728,8 @@ async function possessions() {
     ok(ask.length === 2 && /^Play it/.test(ask[0]) && /^Skip/.test(ask[1]), `14 a possession card shows Play it and Skip (${ask.join(' | ')})`);
     /* Skip answers it the way a one-press moment did with no press */
     await page.evaluate(() => document.querySelectorAll('#scov .sc-ch button')[1].click());
-    await page.waitForTimeout(150);
+    /* on the answer, not on 150ms: a loaded machine had not filed it yet */
+    await page.waitForFunction(() => window.__rec.length >= 1, null, { timeout: 10000 }).catch(() => {});
     const sk = await page.evaluate(() => ({ rec: window.__rec, ps: !!document.querySelector('.ps') }));
     ok(sk.rec.length === 1 && sk.rec[0][0] === 0 && sk.rec[0][1] === null && !sk.ps, `14 Skip answers the first option with no touch, and plays nothing (${JSON.stringify(sk.rec)})`);
     await page.keyboard.press('Escape');
@@ -780,7 +781,8 @@ async function possessions() {
     const endTx = await page.evaluate(() => ({ t: document.querySelector('.ps .ps-end p').textContent, go: !!document.querySelector('#scov .ps-end .ct-go') }));
     ok(endTx.t.length > 4 && endTx.go, `14 the court shows the engine's result and its text ("${endTx.t}")`);
     await page.evaluate(() => document.querySelector('#scov .ct-go').click());
-    await page.waitForTimeout(200);
+    /* on the career going on, not on 200ms */
+    await page.waitForFunction(() => !document.querySelector('.ps') && window.__done >= 1, null, { timeout: 10000 }).catch(() => {});
     ok(await page.evaluate(() => !document.querySelector('.ps') && window.__done === 1), '14 Continue goes on with the career');
 
     /* a pass flies, and a teammate's shot is the answer */
@@ -817,14 +819,23 @@ async function possessions() {
       await toChoice(page);
       const opt = await page.evaluate(() => ({ ask: !!document.querySelector('#scov .ps-ask'), first: (document.querySelector('#scov .sc-ch button') || {}).textContent || '' }));
       await page.evaluate(() => document.querySelector('#scov .sc-ch button').click());
-      /* Pressed from inside the page, on the first frame the button shows.
-         Polled from node every 100ms, a loaded machine let the moment's own
-         window close between two looks, and it answered itself unpressed. */
+      /* PRESSED ON THE GAME'S STATE, NOT ON A FRAME. Polled from node every
+         100ms, a loaded machine let the moment's own window close between two
+         looks. Polled on animation frames it still lost: a starved page draws
+         a frame every second or two, and the steal's own timers (thrown, then
+         "Too late" 1.1s on) ran out between two frames, so it answered itself
+         unpressed ("0 press"). Now a MutationObserver presses in the same turn
+         the court arms the button and shows it, before any of the moment's
+         timers can fire. The press is the same click on the same button. */
       let pressed = 0;
       for (let k = 0; k < 30 && !(await page.evaluate(() => window.__rec.length >= 1)); k++) {
         pressed += await page.evaluate(() => new Promise((done) => {
-          const w0 = performance.now();
-          const look = () => { if (window.__rec.length >= 1) return done(0); const g = document.querySelector('#scov .ct-go'); if (g && g.offsetParent) { g.click(); return done(1); } if (performance.now() - w0 > 5000) return done(0); requestAnimationFrame(look); };
+          let over = false, mo = null;
+          const end = (n) => { if (over) return; over = true; if (mo) mo.disconnect(); clearTimeout(cap); done(n); };
+          const look = () => { if (over) return; if (window.__rec.length >= 1) return end(0); const g = document.querySelector('#scov .ct-go'); if (g && g.offsetParent && !g.disabled) { g.click(); end(1); } };
+          const cap = setTimeout(() => end(0), 20000);
+          mo = new MutationObserver(look);
+          mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class', 'style', 'disabled'] });
           look();
         }));
         await page.waitForTimeout(50);
