@@ -146,7 +146,11 @@ const fresh = async (url)=>{
      webfont. The game does not need the font to work and the suite does not test
      typography, so a failed EXTERNAL asset is not a finding. Anything from the
      page's own origin still counts. */
-  const NOT_OURS=/ERR_CONNECTION|ERR_CERT|ERR_PROXY|ERR_NAME_NOT_RESOLVED|favicon|fonts\.googleapis\.com|fonts\.gstatic\.com/;
+  const NOT_OURS=/ERR_CONNECTION|ERR_CERT|ERR_PROXY|ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|favicon|fonts\.googleapis\.com|fonts\.gstatic\.com/;
+  /* The GA loader asks googletagmanager.com for its script. The suite needs no
+     network and never reports to the real property, so it gets an empty one:
+     the game's events still land in window.dataLayer, where they are read. */
+  await page.route(/googletagmanager\.com|google-analytics\.com/, r=>r.fulfill({status:200, contentType:'application/javascript', body:''}));
   page.on('console', m=>{ if(m.type()==='error' && !NOT_OURS.test(m.text())) errs.push('console: '+m.text()); });
   await page.goto(url, {waitUntil:'domcontentloaded'});
   await page.waitForTimeout(600);
@@ -1611,7 +1615,19 @@ section('the console match: your call, the read, the meter, the pause');
         const d=document.querySelector('#fDec.on .decopt'); if(d) d.click();
         const wt=document.querySelector('#fPad.on .cmd[data-c=wait]'); if(wt){ wt.click(); continue; }
         const pad=document.querySelector('#fPad.on .cmds .cmd[data-c=taunt]'); if(pad){ PAD.fire(FAM_KEY.taunt); MS.opp.hp=30; MS.mom=60; } }
-      window.RTR_OPPFIRE=false; clearInterval(kick);
+      window.RTR_OPPFIRE=false;
+      // and a finisher, if the main match ended before its meter filled (a
+      // short match under a loaded machine did, and the check flaked)
+      const t5=Date.now();
+      while(!out.fin && Date.now()-t5<15000 && !MS.ended){
+        await new Promise(r=>setTimeout(r,60));
+        const d=document.querySelector('#fDec.on .decopt'); if(d) d.click();
+        const wt=document.querySelector('#fPad.on .cmd[data-c=wait]'); if(wt){ wt.click(); continue; }
+        const pad=document.querySelector('#fPad.on .cmds'); if(!pad) continue;
+        if(pad.querySelector('.cmd[data-c=fin]:not([disabled]):not([data-mode])')){ out.fin=(out.fin||0)+1; PAD.fire(FAM_KEY.fin); continue; }
+        MS.spec=100; MS.me.hp=Math.max(MS.me.hp,80); PAD.fire(FAM_KEY.taunt);
+      }
+      clearInterval(kick);
       out.oppFire=(MS.trace||[]).includes('oppfire') && !!MS.oppFired;
       skipFight(); await new Promise(r=>setTimeout(r,400)); }
     // skip in the middle of your call: nothing of the match may keep the keys
@@ -1648,6 +1664,171 @@ section('the console match: your call, the read, the meter, the pause');
   (r.skipPadSeen && r.skipStack===0 && !r.skipPad) ? ok('Skip in the middle of your call puts the pad and its keys away') : bad(`skip mid call: pad seen ${r.skipPadSeen}, handlers left ${r.skipStack}, pad up ${r.skipPad}`);
   r.guideFn ? ok('how to play is a button, not a popup') : bad('no how to play button on the match screen');
   if(errs.length) bad('console match page errors: '+errs.slice(0,2).join(' | '));
+  await page.close();
+}
+
+section('the game is measured, and every event says who is playing');
+{
+  /* The site rule (platform-measuring): a launching game sends GA events for
+     the game opened, play started, the first real action, a run finished and
+     a share, and every event carries the player's tier so guests count. QA
+     checks it the same way: read window.dataLayer. */
+  const {page, errs} = await fresh(URL+'/wrestling/?ring2d');
+  const r = await page.evaluate(async ()=>{
+    const evs=()=>[...(window.dataLayer||[])].filter(a=>a&&a[0]==='event').map(a=>({n:a[1],p:a[2]||{}}));
+    const consent=[...(window.dataLayer||[])].some(a=>a&&a[0]==='consent'&&a[1]==='default');
+    quickStart(); await new Promise(r=>setTimeout(r,300)); try{ endTour(); }catch(_){} closeModal();
+    G.prefs=Object.assign(G.prefs||{},{sound:false});
+    window.RTR_AUTO={tap:true,decide:0}; FIGHT_SPEED=20;
+    const opp=houseRoster(myPromoId())[0];
+    const o={oppId:opp.id,oppName:opp.name,oppOvr:ovr(G.w),stip:'singles',stipLabel:'Singles Match',mult:1,purse:500,stakes:'standard',card:'Opener'};
+    G.car.booking={type:'match',o}; startFight(o);
+    const t=Date.now(); while(Date.now()-t<60000 && !(LAST_RESULT&&LAST_RESULT.o===o)) await new Promise(r=>setTimeout(r,150));
+    window.RTR_AUTO=null;
+    // a thrown error is reported, and only the first three of a visit
+    for(let i=0;i<5;i++) setTimeout(()=>{ throw new Error('verify probe '+i); },0);
+    await new Promise(r=>setTimeout(r,200));
+    return {consent, gaId:window.GA_ID, events:evs()};
+  });
+  const names=r.events.map(e=>e.n);
+  r.consent ? ok('consent defaults are set before any analytics') : bad('no consent default before the GA tag');
+  for(const n of ['ropes_opened','ropes_career_started','ropes_match_started','ropes_match_finished'])
+    names.includes(n) ? ok(`${n} is sent`) : bad(`${n} was never sent (got ${[...new Set(names)].join(', ')||'nothing'})`);
+  const untiered=r.events.filter(e=>/^ropes_/.test(e.n) && !e.p.tier);
+  untiered.length ? bad('events with no tier: '+untiered.map(e=>e.n).join(', ')) : ok(`every ropes_ event carries a tier (${r.events.filter(e=>/^ropes_/.test(e.n)).length} sent)`);
+  const fin=r.events.find(e=>e.n==='ropes_match_finished');
+  (fin && /^(win|loss|draw)$/.test(fin.p.result) && typeof fin.p.stars==='number') ? ok(`a finished match says how it went (${fin.p.result}, ${fin.p.stars} stars)`) : bad('match_finished is missing its result or stars: '+JSON.stringify(fin&&fin.p));
+  const errEv=r.events.filter(e=>e.n==='ropes_error');
+  (errEv.length===3 && /verify probe 0/.test(errEv[0].p.msg)) ? ok('a script error is reported, three a visit at most') : bad('error reports: '+JSON.stringify(errEv.map(e=>e.p.msg)));
+  const realErrs=errs.filter(e=>!/verify probe/.test(e));
+  if(realErrs.length) bad('measuring page errors: '+realErrs.slice(0,2).join(' | '));
+  await page.close();
+}
+
+section('a keyboard reaches every choice');
+{
+  /* A scene's lines and a match decision are divs with click handlers. Tab
+     must reach them and Enter must choose, as a button would. */
+  const {page, errs} = await fresh(URL+'/wrestling/?ring2d');
+  const r = await page.evaluate(async ()=>{
+    quickStart(); await new Promise(r=>setTimeout(r,300)); try{ endTour(); }catch(_){} closeModal();
+    // the walk to the ring opens the week's scene
+    const big=[...document.querySelectorAll('#s-career button.big')].find(b=>b.offsetWidth>0); if(big) big.click();
+    const t=Date.now(); let opt=null;
+    while(Date.now()-t<8000){ await new Promise(r=>setTimeout(r,100)); try{ closeModal(); }catch(_){}
+      document.getElementById('sceneBack') && document.getElementById('sceneBack').click();   // finish the typing
+      opt=document.querySelector('#sceneBack.open #sceneOpts:not(.pending) .scene-opt'); if(opt) break; }
+    if(!opt) return {noScene:true};
+    const before=document.getElementById('sceneBody').innerText;
+    opt.focus();
+    const focused=document.activeElement===opt;
+    opt.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+    await new Promise(r=>setTimeout(r,300));
+    return {tab:opt.getAttribute('tabindex'), role:opt.getAttribute('role'), focused, chose:document.getElementById('sceneBody').innerText!==before};
+  });
+  if(r.noScene) bad('no scene opened to test the keyboard on');
+  else (r.tab==='0' && r.role==='button' && r.focused && r.chose) ? ok('a scene line takes a tab stop, and Enter chooses it') : bad('keyboard on a scene line: '+JSON.stringify(r));
+  if(errs.length) bad('keyboard page errors: '+errs.slice(0,2).join(' | '));
+  await page.close();
+}
+
+section('an old save loads and carries on');
+{
+  /* "Old saves must load" (the brief). A career written by the first build
+     (schema 1, before the seed and before the renamed belts) is put in
+     storage, the page is reloaded, and Continue must land on the hub with the
+     save brought up to date, the old name rewritten, and the raw original
+     kept beside it. */
+  const {page, errs} = await fresh(URL+'/wrestling/?ring2d');
+  await page.evaluate(async ()=>{
+    quickStart(); await new Promise(r=>setTimeout(r,300)); try{ endTour(); }catch(_){} closeModal();
+    const o=JSON.parse(JSON.stringify(G));
+    o.schema=1; delete o.seed;
+    // a belt under its pre-rename name (written backwards, like the game does,
+    // so the trademark guard above still holds this file clean)
+    const old="tleB htaeD eht fo gniK WCG".split('').reverse().join('');
+    o.log=['You won the '+old+'.'].concat(o.log||[]);
+    o.w.name='Old <Save>';
+    // nothing in memory may save over it on the way out
+    G=null;
+    localStorage.setItem(activeSaveKey(), JSON.stringify(o));
+  });
+  await page.reload({waitUntil:'domcontentloaded'}); await page.waitForTimeout(700);
+  const r = await page.evaluate(async ()=>{
+    try{ continueCareer(); }catch(e){ return {err:String(e)}; }
+    await new Promise(r=>setTimeout(r,500));
+    const key=activeSaveKey();
+    const old="tleB htaeD eht fo gniK WCG".split('').reverse().join('');
+    return { screen:G&&G.screen, schema:G&&G.schema, seed:!!(G&&G.seed),
+      renamed:JSON.stringify(G.log||[]).includes('Grit City Death Belt'), oldGone:!JSON.stringify(G).includes(old),
+      name:G&&G.w.name, backup:!!localStorage.getItem(key+'_pre1'),
+      hub:((document.getElementById('s-career')||{}).innerText||'').length };
+  });
+  (r.screen==='career' && r.hub>200) ? ok('a schema 1 save continues onto the hub') : bad('old save did not continue: '+JSON.stringify(r));
+  (r.schema===3 && r.seed) ? ok('it is brought up to schema 3, with a seed of its own') : bad(`schema ${r.schema}, seed ${r.seed}`);
+  (r.renamed && r.oldGone) ? ok('an old belt name is rewritten everywhere the save holds it') : bad(`belt rename: renamed ${r.renamed}, old gone ${r.oldGone}`);
+  (r.name && !/[<>]/.test(r.name)) ? ok('markup in an old name is stripped') : bad('old name kept markup: '+r.name);
+  r.backup ? ok('the raw original is kept beside it') : bad('no _pre1 backup of the old save');
+  if(errs.length) bad('old save page errors: '+errs.slice(0,2).join(' | '));
+  await page.close();
+}
+
+section('a browser that will not save still plays, and says so');
+{
+  /* Storage blocked outright (a private window, a locked down device) and
+     storage full. Either way the game plays on, and the player is told once,
+     on the hub, that the career will not be kept. */
+  for(const how of ['blocked','full']){
+    const page = await browser.newPage({viewport:{width:1200,height:900}});
+    const errs=[]; page.on('pageerror', e=>errs.push(String(e)));
+    await page.route(/googletagmanager\.com|google-analytics\.com/, r=>r.fulfill({status:200, contentType:'application/javascript', body:''}));
+    await page.addInitScript((how)=>{
+      if(how==='blocked'){ const t={get(){ throw new DOMException('The operation is insecure.','SecurityError'); }};
+        Object.defineProperty(window,'localStorage',t); Object.defineProperty(window,'sessionStorage',t); }
+      else { const real=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){ if(/^rtr_baw/.test(k)) throw new DOMException('quota','QuotaExceededError'); return real.call(this,k,v); }; }
+    }, how);
+    await page.goto(URL+'/wrestling/?ring2d', {waitUntil:'domcontentloaded'});
+    await page.waitForTimeout(800);
+    const r = await page.evaluate(async ()=>{
+      try{ quickStart(); }catch(e){ return {err:String(e)}; }
+      await new Promise(r=>setTimeout(r,1500));
+      return {screen:G&&G.screen, title:document.querySelector('#modalBack.open')?document.getElementById('modalTitle').textContent:null};
+    });
+    const want = how==='blocked' ? 'Saving is off' : 'Saving is full';
+    (r.screen==='career' && r.title===want && !errs.length) ? ok(`storage ${how}: the career starts and the hub says "${want}"`) : bad(`storage ${how}: ${JSON.stringify(r)} ${errs.slice(0,2).join(' | ')}`);
+    await page.close();
+  }
+}
+
+section('a result can be shared as a card');
+{
+  /* The bell is when a player wants to post. The result screen offers a card
+     on the player card's grid: both wrestlers drawn, the size the share sheet
+     gets, and text that names the stars and ends on the link. */
+  const {page, errs} = await fresh(URL+'/wrestling/?ring2d');
+  const r = await page.evaluate(async ()=>{
+    quickStart(); await new Promise(r=>setTimeout(r,300)); try{ endTour(); }catch(_){} closeModal();
+    window.RTR_AUTO={tap:true,decide:0}; FIGHT_SPEED=20; const opp=houseRoster(myPromoId())[0];
+    const o={oppId:opp.id,oppName:opp.name,oppOvr:ovr(G.w),stip:'singles',stipLabel:'Singles Match',mult:1,purse:500,stakes:'standard',card:'Opener'};
+    G.car.booking={type:'match',o}; startFight(o);
+    const t=Date.now(); while(Date.now()-t<60000 && !(LAST_RESULT&&LAST_RESULT.o===o)) await new Promise(r=>setTimeout(r,150));
+    window.RTR_AUTO=null;
+    const out={button:!!document.querySelector('#s-match button[onclick^="shareResult"]'), cards:[]};
+    for(const k of ['win','loss','draw','flat']){
+      // a four star night, and a flat loss the line must not boast about
+      const res=Object.assign({},LAST_RESULT.res,{win:k==='win'?true:k==='draw'?null:false, draw:k==='draw', quality:k==='flat'?26:86});
+      const cv=document.createElement('canvas'); await drawResultCard(cv, LAST_RESULT.o, res);
+      out.cards.push({k, w:cv.width, h:cv.height, drew:cv._drew, text:resultShareText(LAST_RESULT.o,res), stars:starStr(res.quality)});
+    }
+    return out;
+  });
+  r.button ? ok('the result screen offers Share result') : bad('no share button on the result screen');
+  for(const c of r.cards){
+    const starsOk = c.k==='flat' ? !/ star /.test(c.text) : c.text.includes(c.stars+' star');
+    const good = c.w===1120 && c.h===1600 && c.drew.me && c.drew.opp && c.text.includes('https://runthe.gg/wrestling/') && starsOk;
+    good ? ok(`a ${c.k} card draws both wrestlers, and the text says "${c.text.replace(/ Run The Ropes.*/,'')}"`) : bad(`${c.k} card: ${JSON.stringify(c)}`);
+  }
+  if(errs.length) bad('result card page errors: '+errs.slice(0,2).join(' | '));
   await page.close();
 }
 
@@ -1730,6 +1911,14 @@ if(!QUICK){
       try{ endTour(); closeModal(); }catch(_){}
       const problems=[], log=[];
       const P=(msg,ctx)=>problems.push(Object.assign({msg, y:G.car.year, w:G.car.week}, ctx||{}));
+      /* THE COPY READ, by machine. Every line the game writes for the player
+         over the career (the log, the inbox, cards, toasts) is caught as it is
+         written and read for the slips a template makes: a value that was
+         missing, a placeholder never filled, a word twice. */
+      const said=[];
+      const strip=t=>String(t==null?'':t).replace(/<\/?(b|i|em|strong|span|u|a)\b[^>]*>/gi,'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&[a-z]+;/g,' ');
+      const wrap=(name,pick)=>{ const f=window[name]; if(typeof f!=='function') return; window[name]=function(){ try{ said.push([name,strip(pick(arguments))]); }catch(_){} return f.apply(this,arguments); }; };
+      wrap('pushLog',a=>a[0]); wrap('pushInboxItem',a=>a[0]&&a[0].txt); wrap('toast',a=>a[0]); wrap('modal',a=>a[0]+' . '+a[1]); wrap('fLog',a=>a[0]);
       const startYear=G.car.year; let guard=0;
       let matches=0, wins=0, titleWins=0, dirty=0, stories=0, promos=0, alliesFormed=0, lastSk=null; const kinds={}, scenesPlayed={};
       while(G.car.year < startYear+YEARS && guard++<4000){
@@ -1822,11 +2011,25 @@ if(!QUICK){
       }
       (G.car.storiesResolved||[]).forEach(r=>{ if(!r.kind) P('resolved story without a kind',{name:r.name}); });
       const storyScenes=Object.keys(scenesPlayed).filter(id=>/^(feud_|betrayal_open|veteran_lesson|underdog_pep)/.test(id)).reduce((n,id)=>n+scenesPlayed[id],0);
-      return {problems, log, summary:{years:G.car.year-startYear, matches, wins, titleWins, dirty, stories, kinds, storyScenes, scenesPlayed, allies:alliesFormed, dropped:(G.car.storiesResolved||[]).filter(r=>r.resolution==='dropped').length, promos, ovr:ovr(G.w), pop:Math.round(G.car.pop), rooms:sentiment()}};
+      const SLIPS=[[/\bundefined\b/,'undefined'],[/\bNaN\b/,'NaN'],[/\[object /,'[object'],[/\$\{/,'unfilled ${'],[/\{[a-z_]+\}/i,'unfilled {placeholder}'],
+        [/\b(the|a|an|to|of|and|is|you|your) \1\b/i,'a word twice'],[/ [,.!?;:](?!\d)/,'a space before punctuation'],[/\bnull\b/,'null'],[/,,|\.\.(?!\.)/,'doubled punctuation']];
+      const slips={}; let lines=0;
+      for(const [src,t] of said){ const line=t.replace(/\s+/g,' ').trim(); if(!line) continue; lines++;
+        for(const [re,why] of SLIPS){ if(re.test(line)){ const k=why+': '+line.slice(0,110); slips[k]=(slips[k]||0)+1; } } }
+      Object.keys(slips).slice(0,8).forEach(k=>P('copy slip ('+slips[k]+'x) '+k));
+      log.unshift(`copy read: ${lines} lines written, ${Object.keys(slips).length} distinct slips`);
+      // a browser holds about 5 MB per site; a save that outgrows it stops
+      // saving with no sign, years into a career
+      try{ save(); }catch(_){}
+      const saveKB=Math.round((localStorage.getItem(activeSaveKey())||'').length/1024);
+      const allKB=Math.round(Object.keys(localStorage).reduce((n,k)=>n+(localStorage.getItem(k)||'').length+k.length,0)/1024);
+      if(saveKB>1800) P('the save is too big to keep saving',{saveKB});
+      return {problems, log, saveKB, allKB, summary:{years:G.car.year-startYear, matches, wins, titleWins, dirty, stories, kinds, storyScenes, scenesPlayed, allies:alliesFormed, dropped:(G.car.storiesResolved||[]).filter(r=>r.resolution==='dropped').length, promos, ovr:ovr(G.w), pop:Math.round(G.car.pop), rooms:sentiment()}};
     }, YEARS);
     if(errs.length) bad(`run ${run} page errors: `+errs.slice(0,3).join(' | '));
     if(result.problems.length){ bad(`run ${run}: ${result.problems.length} problems`); result.problems.slice(0,6).forEach(p=>console.log('       '+JSON.stringify(p))); }
     else ok(`run ${run}: ${JSON.stringify(result.summary)}`);
+    console.log(`       save ${result.saveKB} KB (all keys ${result.allKB} KB) after ${result.summary.years} years`);
     Object.keys(result.summary.kinds||{}).forEach(k=>{ KINDS_SEEN[k]=(KINDS_SEEN[k]||0)+result.summary.kinds[k]; });
     result.log.slice(0,12).forEach(l=>console.log('       '+l));
     await page.close();
