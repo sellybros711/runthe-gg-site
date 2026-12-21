@@ -2416,6 +2416,16 @@
     background:linear-gradient(90deg,var(--orange),var(--gold));
     transition:width .3s cubic-bezier(.2,.8,.3,1);}
   .boot.failed .boottrack i{background:var(--red);}
+  .boot.failed #loadmsg{color:#fca5a5;}
+  /* RETRY, after a load that failed (the league, the board), in the Arena
+     Arcade look: square, a stepped pixel frame, a press that sinks. */
+  button.rtf-retry{display:inline-block;margin:10px auto 0;padding:9px 22px;border:0;border-radius:0;
+    background:#ff7a1a;color:#160b02;font-weight:800;font-size:13px;letter-spacing:.04em;text-transform:uppercase;
+    box-shadow:0 -3px 0 0 #05070d,-3px 0 0 0 #05070d,3px 0 0 0 #05070d,0 3px 0 0 #b04a06,0 6px 0 0 #05070d;min-height:44px;}
+  button.rtf-retry:active{transform:translateY(3px);box-shadow:0 -3px 0 0 #05070d,-3px 0 0 0 #05070d,3px 0 0 0 #05070d,0 3px 0 0 #05070d;}
+  button.rtf-retry[hidden]{display:none;}
+  .bd-retry{text-align:center;margin:-14px 0 18px;}
+  .career-hero .ch-say.bad{color:#fca5a5;}
 
   /* ── the connection rail ────────────────────────────────────────────────
      An arc diagram, the same one both football games use. Every slot is a node
@@ -3544,14 +3554,14 @@
 <script src="courts.js?v=2"></script>
 <script src="modes.js?v=9"></script>
 <script src="career.js?v=75"></script>
-<script src="possession.js?v=5"></script>
+<script src="possession.js?v=6"></script>
 <script src="baller.js?v=29"></script>
 <script src="economy.js?v=5"></script>
 <script src="catalog.js?v=5"></script>
 <script src="idles.js?v=2"></script>
 <script src="packs.js?v=2"></script>
 <script src="daily.js?v=1"></script>
-<script src="pass.js?v=2"></script>
+<script src="pass.js?v=3"></script>
 <script src="wardrobe.js?v=9"></script>
 <script src="earn.js?v=6"></script>
 <!-- ACCOUNTS AND THE LEADERBOARD. All three are OPTIONAL: if the CDN is blocked
@@ -3563,7 +3573,7 @@
      comes out of cache in milliseconds while this is still in flight. -->
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="board.js?v=9"></script>
-<script src="auth.js?v=8"></script>
+<script src="auth.js?v=9"></script>
 <!-- THE SHELF. cloudsave.js is the transport and is shared with the football and
      college games; cloud.js is this game's own policy about slots, progress and
      what happens when two devices disagree. The transport asks window.RTF_AUTH
@@ -3575,17 +3585,17 @@
 <script src="cloud.js?v=6"></script>
 <!-- The page's own script: the draft game, the bracket, the boards, the shelf and the wiring.
      Its source is hoops/page/, built into page.js by hoops/build/bundle.mjs. -->
-<script src="page.js?v=4"></script>
+<script src="page.js?v=5"></script>
 <!-- AFTER the page, because it draws through window.RTF_PAGE, which the script
      above publishes. -->
 <script src="modes-ui.js?v=28"></script>
 <script src="career-kit.js?v=19"></script>
 <script src="sound.js?v=2"></script>
 <script src="court.js?v=16"></script>
-<script src="possession-ui.js?v=7"></script>
+<script src="possession-ui.js?v=8"></script>
 <script src="ticker.js?v=4"></script>
 <script src="stage3d.js?v=1"></script>
-<script src="scenes.js?v=29"></script>
+<script src="scenes.js?v=30"></script>
 <script src="itemart.js?v=4"></script>
 <script src="closet-ui.js?v=18"></script>
 <script src="shop-ui.js?v=11"></script>

@@ -404,8 +404,130 @@ section('4. The daily puzzles on top, Classic, the Daily Draft, then More ways t
   }
 }
 
-// ── 5. sign in that never loads ends as signed out ──────────────────────────
-section('5. sign in that never loads: signed out, in one short line');
+// ── 5. a load that fails says so, and Retry brings it back ─────────────────
+section('5. a failed load: a sentence a player reads, and a Retry that works');
+{
+  /* EACH REQUEST IS REFUSED THE WAY A DEAD CONNECTION REFUSES IT (an abort,
+     which the page reads as "Failed to fetch"), then let through, then Retry
+     is pressed. A message with no working Retry fails here, and so does the
+     browser's own error text reaching the screen. `blocked` is read on every
+     request, so letting it through is one assignment. */
+  const RAW = /failed to fetch|networkerror|load failed|top:|list:|total:/i;
+  async function failingPage(isBlocked) {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+    const page = await ctx.newPage();
+    const boom = [];
+    const gate = { blocked: true, hits: 0 };
+    page.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));
+    await page.addInitScript(() => { window.RTF_BOARD_URL = 'http://board.test'; });
+    await page.route('**/*', (route) => {
+      const u = new URL(route.request().url());
+      if (isBlocked(u)) {
+        gate.hits++;
+        if (gate.blocked) return route.abort('internetdisconnected');
+        if (u.hostname === 'board.test') {
+          const count = (route.request().headers()['prefer'] || '').includes('count=exact');
+          return route.fulfill({ status: 200, contentType: 'application/json', body: '[]',
+            headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range',
+              ...(count ? { 'content-range': '*/0' } : {}) } });
+        }
+      }
+      return serve(route);
+    });
+    return { page, ctx, boom, gate };
+  }
+
+  /* 5a. THE LEAGUE: data/players.json. */
+  {
+    const { page, ctx, boom, gate } = await failingPage((u) => u.hostname === 'local.test' && /\/data\/players\.json$/.test(u.pathname));
+    await page.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#boot.failed', { timeout: 30000 }).catch(() => {});
+    const down = await page.evaluate(() => {
+      const r = document.querySelector('#b-boot-retry');
+      return { failed: document.querySelector('#boot').classList.contains('failed'),
+        msg: document.querySelector('#loadmsg').textContent.trim(),
+        retry: !!r && !r.hidden && r.getBoundingClientRect().height >= 44,
+        start: document.querySelector('#b-start').disabled };
+    });
+    ok(gate.hits > 0, `the league file was asked for and refused (${gate.hits})`);
+    ok(down.failed, 'a league that did not load marks the bar failed');
+    ok(/did not load/i.test(down.msg) && down.msg.length < 90, `and says so in a short sentence ("${down.msg}")`);
+    ok(!RAW.test(down.msg), 'not in the browser\'s own words');
+    ok(down.retry, 'with a Retry big enough to press');
+    ok(down.start, 'and Start stays shut while there is no league');
+    gate.blocked = false;
+    /* A missing Retry is a failure reported above, not a thirty second hang. */
+    if (down.retry) await page.click('#b-boot-retry');
+    await page.waitForSelector('#b-start:not([disabled])', { state: 'attached', timeout: 30000 }).catch(() => {});
+    const up = await page.evaluate(() => ({
+      start: !document.querySelector('#b-start').disabled,
+      failed: document.querySelector('#boot').classList.contains('failed'),
+      retry: !!document.querySelector('#b-boot-retry') && !document.querySelector('#b-boot-retry').hidden }));
+    ok(up.start, 'Retry loads the league and Start opens');
+    ok(!up.failed && !up.retry, 'and the failure and its Retry are gone');
+    ok(boom.length === 0, `no page errors (${boom.join(' | ') || 'none'})`);
+    await ctx.close();
+  }
+
+  /* 5b. CAREER: career.js. */
+  {
+    const { page, ctx, boom, gate } = await failingPage((u) => u.hostname === 'local.test' && /\/career\.js$/.test(u.pathname));
+    await page.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#b-start:not([disabled])', { state: 'attached', timeout: 30000 });
+    await page.waitForTimeout(300);
+    const down = await page.evaluate(() => {
+      const b = document.querySelector('#b-career'), say = document.querySelector('#ch-say');
+      return { label: b.textContent.trim(), disabled: b.disabled, say: say ? say.textContent.trim() : '',
+        shown: !!say && !say.hidden && say.getBoundingClientRect().height > 0 };
+    });
+    ok(gate.hits > 0, `career.js was asked for and refused (${gate.hits})`);
+    ok(down.shown && /career did not load/i.test(down.say) && down.say.length < 90,
+      `the Career card says it did not load ("${down.say}")`);
+    ok(down.label === 'Retry' && !down.disabled, `and its button is a Retry you can press ("${down.label}")`);
+    gate.blocked = false;
+    await page.evaluate(() => document.querySelector('#b-career').click());
+    await page.waitForFunction(() => { const b = document.querySelector('#b-career');
+      return b && !b.disabled && /career/i.test(b.textContent); }, null, { timeout: 30000 }).catch(() => {});
+    const up = await page.evaluate(() => ({ label: document.querySelector('#b-career').textContent.trim(),
+      disabled: document.querySelector('#b-career').disabled, ui: !!window.RTF_CAREER_UI }));
+    ok(up.ui && !up.disabled && /start your career/i.test(up.label), `Retry brings Career back ("${up.label}")`);
+    await page.evaluate(() => document.querySelector('#b-career').click());
+    await page.waitForSelector('#s-car.active', { timeout: 10000 }).then(() => true, () => false)
+      .then((on) => ok(on, 'and the button opens Career'));
+    ok(boom.length === 0, `no page errors (${boom.join(' | ') || 'none'})`);
+    await ctx.close();
+  }
+
+  /* 5c. THE BOARD: every request to the leaderboard. */
+  {
+    const { page, ctx, boom, gate } = await failingPage((u) => u.hostname === 'board.test');
+    await page.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#b-start:not([disabled])', { state: 'attached', timeout: 30000 });
+    await page.evaluate(() => document.querySelector('#b-home-board').click());
+    await page.waitForSelector('#bd-list .bd-empty.bad', { timeout: 15000 }).catch(() => {});
+    const down = await page.evaluate(() => {
+      const r = document.querySelector('#bd-retry');
+      return { note: (document.querySelector('#bd-list .bd-empty') || { textContent: '' }).textContent.trim(),
+        sheet: document.querySelector('#s-board').innerText,
+        retry: !!r && r.getBoundingClientRect().height >= 44 };
+    });
+    ok(gate.hits > 0, `the board was asked and refused (${gate.hits})`);
+    ok(/not reachable/i.test(down.note), `the board says it is not reachable ("${down.note}")`);
+    ok(!RAW.test(down.sheet), 'and no raw error is printed anywhere on the board');
+    ok(down.retry, 'with a Retry big enough to press');
+    gate.blocked = false;
+    if (down.retry) await page.click('#bd-retry');
+    await page.waitForSelector('#bd-list .bd-empty.first', { timeout: 15000 }).catch(() => {});
+    const up = await page.evaluate(() => ({ first: !!document.querySelector('#bd-list .bd-empty.first'),
+      bad: !!document.querySelector('#bd-list .bd-empty.bad'), retry: !!document.querySelector('#bd-retry') }));
+    ok(up.first && !up.bad && !up.retry, 'Retry asks again and paints the board that answered');
+    ok(boom.length === 0, `no page errors (${boom.join(' | ') || 'none'})`);
+    await ctx.close();
+  }
+}
+
+// ── 6. sign in that never loads ends as signed out ──────────────────────────
+section('6. sign in that never loads: signed out, in one short line');
 {
   /* THREE WAYS supabase-js fails to arrive, and each must end on the signed
      out state with a short line instead of "Checking for your account" for

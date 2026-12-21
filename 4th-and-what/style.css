@@ -79,7 +79,9 @@ h3 { font: 800 13px/1.2 'Inter', sans-serif; text-transform: uppercase; letter-s
 .toast { margin: 8px 0 0; padding: 8px 10px; border-radius: 9px; background: rgba(25, 198, 167, .14); color: var(--teal); font-weight: 700; font-size: 13px; }
 .star { border: 1px solid var(--edge); background: var(--panel2); color: #5a6b80; font-size: 22px; border-radius: 10px; width: 42px; height: 42px; align-self: flex-end; margin-bottom: 8px; }
 .star[aria-pressed="true"] { color: var(--gold); }
-.dbg { margin-top: 10px; color: var(--dim); font-size: 11px; }
+/* the engine's numbers for a snap, for us: off for players (QA, 2026-12-21), on with ?debug */
+.dbg { display: none; margin-top: 10px; color: var(--dim); font-size: 11px; }
+body.debug .dbg { display: block; }
 .dbg pre { white-space: pre-wrap; }
 
 /* ---------- play ---------- */
@@ -1029,6 +1031,7 @@ html:has(#vPlay:not([hidden])), html:has(#vStudio:not([hidden])), html:has(#vPla
 .godaily { margin-top: 8px; padding: 10px 26px; border-radius: 999px; cursor: pointer; color: #8fe7ff; background: rgba(25, 198, 167, .12); border: 2px solid var(--teal);
   font: italic 900 20px/1 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: .04em; box-shadow: 0 0 16px rgba(25, 198, 167, .3); }
 .godaily:hover { background: rgba(25, 198, 167, .22); }
+.godaily:disabled { cursor: default; opacity: .7; } .godaily:disabled:hover { background: rgba(25, 198, 167, .12); }
 .godailysub { color: #9fb2c8; font-size: 13px; }
 .rgoboard { width: 100%; margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: rgba(4, 10, 18, .6); text-align: left; }
 .rgoboard p { margin: 2px 0; font-size: 13px; }
@@ -1052,6 +1055,8 @@ body.coachmode .subtabs { display: flex; }
 .ctile span { color: #cfd9e4; font-size: 13px; }
 .ctile:hover { border-color: var(--teal); box-shadow: 0 0 0 1px var(--teal); }
 @media (max-width: 760px) { .subtabs { padding: 0 8px; } }
+/* a phone: the Coach row scrolls, and its right edge fades so the tools past it show (QA, 2026-12-21) */
+@media (max-width: 520px) { .subtabs { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); padding-right: 32px; } }
 /* your playbook as cards (Phase 3B) */
 .cminebox { padding: 10px; border-radius: 12px; background: rgba(6, 16, 28, .95); border: 1px solid var(--gold); }
 .cminehead { display: flex; justify-content: space-between; margin: 0 0 8px; color: var(--gold); font: italic 900 18px/1 'Barlow Condensed', sans-serif; text-transform: uppercase; }
@@ -1198,7 +1203,9 @@ body.drive .stage .filmbar { bottom: 44px; }
 .stage:has(.drvcard:not([hidden])) .stamp { top: 76px; }
 .stage:has(.drvcard:not([hidden])) .stamp b { font-size: clamp(40px, 11vw, 64px); }
 .stage:has(.drvcard:not([hidden])) .stamp span { font-size: 20px; }
-.stage:has(.drvcard:not([hidden])) .close { top: 8px; right: 8px; opacity: 0; pointer-events: none; }
+/* the drive card's X (QA, 2026-12-21): it was hidden under the score bug, so the only way out was
+   New drive. It sits under the bug, as it does during the drive, and goes Home */
+.stage:has(.drvcard:not([hidden])) .close { top: 74px; right: 8px; z-index: 3; }
 /* the drive card */
 .drvcard { position: absolute; left: 8px; right: 8px; bottom: 8px; max-height: calc(100% - 170px); overflow-y: auto; display: grid; gap: 8px; padding: 14px; border-radius: 16px; background: rgba(10, 18, 30, .97); border: 1px solid var(--edge); color: #fff; }
 .drvstep.dim { color: #8fa1b5; margin-top: 2px; }
@@ -1234,3 +1241,11 @@ body.drive .stage .filmbar { bottom: 44px; }
   .drvtm b { font-size: 17px; } .drvclk b { font-size: 22px; } .drvbug .drvtm, .drvbug .drvsit, .drvbug .drvclk { padding-top: 4px; padding-bottom: 4px; }
 }
 @media (max-width: 420px) { .drvcard .drvgo { font-size: 22px; padding: 8px 20px; } }
+/* a phone: the Play banner and the spot heading fit the width (QA, 2026-12-21: both ran past the
+   right edge at 360 and 390) */
+@media (max-width: 420px) {
+  .plogo h1 { font-size: clamp(28px, 9.2vw, 44px); padding-left: 20px; padding-right: 26px; }
+  .pspoth { max-width: calc(100% - 12px); font-size: 14px; letter-spacing: .03em; padding: 4px 16px; }
+}
+/* Stop the Push opened before the 3D stadium arrived (boot3d.js): the beats wait for it, a moment */
+.pwait .pbeat { pointer-events: none; opacity: .35; }

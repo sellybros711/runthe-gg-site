@@ -75,6 +75,8 @@ async function open(url, opts = {}) {
   /* a failed load is read by its URL, because the console line for it names none */
   page.on('console', (m) => { if (m.type() === 'error' && !NOT_OURS.test(m.text()) && !/^Failed to load resource/.test(m.text())) errs.push('console: ' + m.text()); });
   page.on('response', (r) => { if (r.status() >= 400 && !/favicon/.test(r.url()) && !(opts.block && /ring3d/.test(r.url()))) errs.push(r.status() + ' ' + r.url()); });
+  // no network, and never the real analytics property: the GA script is an empty stub
+  await page.route(/googletagmanager\.com|google-analytics\.com/, (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
   if (opts.block) await page.route(opts.block, (r) => r.abort());
   if (opts.init) await page.addInitScript(opts.init);
   await page.goto(url, { waitUntil: 'domcontentloaded' });
