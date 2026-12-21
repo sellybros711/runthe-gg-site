@@ -5,7 +5,7 @@
   "loggingBehavior": "debug",
   "ios": {
     "contentInset": "never",
-    "scrollEnabled": false,
+    "scrollEnabled": true,
     "allowsLinkPreview": false,
     "backgroundColor": "#0b1f3a",
     "limitsNavigationsToAppBoundDomains": false,
