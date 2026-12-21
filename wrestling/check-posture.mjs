@@ -8,9 +8,8 @@
  * no ad tag, not in the sitemap, linked from no page or script outside its
  * own folder, and not on the newsletter's list of games.
  *
- * It is the posture 4th and What and Shut The Door use (see
- * 4th-and-what/check-posture.mjs), so a launch reads the same way for every
- * game.
+ * It is the posture 4th and What and Shut The Door use (their own posture
+ * checks have the same shape), so a launch reads the same way for every game.
  *
  * LAUNCHING IT IS A DELIBERATE EDIT TO THIS FILE, in the same commit as the
  * launch: flip INDEXED and LINKED, add the home page tile and the sitemap

@@ -52,7 +52,6 @@ CI runs all four (`.github/workflows/wrestling-checks.yml`); the posture job run
   listing, and the page stays noindexed with no ad tag. Launching is one deliberate commit that
   flips `INDEXED` and `LINKED` in `check-posture.mjs`; it is prepared in the knowledge base
   (`wrestling-launch.md`) and the owner merges it.
-
 - **`wrestling/booking/` loads `../roster.js`, `../corrections.js` and `../personalities.js`.**
   They look unused from the career game and are not. They were deleted once as dead code and the
   booking sim shipped broken for a week.
