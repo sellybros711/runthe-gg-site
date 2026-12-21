@@ -3481,8 +3481,8 @@
       "sha": "ef1dc4f60b3b480b"
     },
     "page.js": {
-      "v": "3",
-      "sha": "ff4b9b8028e99f45"
+      "v": "4",
+      "sha": "f5411f10161c6160"
     },
     "modes-ui.js": {
       "v": "28",
@@ -4039,20 +4039,6 @@
     "sound.js": {
       "v": "1",
       "sha": "f82dea30ef804439"
-    }
-  },
-  "hoops/page.js": {
-    "data/players.json": {
-      "v": "5",
-      "sha": "16037dd46b6ac2f9"
-    },
-    "data/chemistry.json": {
-      "v": "1",
-      "sha": "92660036068e82d5"
-    },
-    "data/teams.json": {
-      "v": "4",
-      "sha": "2fd302df45789fe0"
     }
   },
   "mythiball/proto3d/main.js": {
