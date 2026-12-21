@@ -1610,7 +1610,19 @@ section('the console match: your call, the read, the meter, the pause');
         const d=document.querySelector('#fDec.on .decopt'); if(d) d.click();
         const wt=document.querySelector('#fPad.on .cmd[data-c=wait]'); if(wt){ wt.click(); continue; }
         const pad=document.querySelector('#fPad.on .cmds .cmd[data-c=taunt]'); if(pad){ PAD.fire(FAM_KEY.taunt); MS.opp.hp=30; MS.mom=60; } }
-      window.RTR_OPPFIRE=false; clearInterval(kick);
+      window.RTR_OPPFIRE=false;
+      // and a finisher, if the main match ended before its meter filled (a
+      // short match under a loaded machine did, and the check flaked)
+      const t5=Date.now();
+      while(!out.fin && Date.now()-t5<15000 && !MS.ended){
+        await new Promise(r=>setTimeout(r,60));
+        const d=document.querySelector('#fDec.on .decopt'); if(d) d.click();
+        const wt=document.querySelector('#fPad.on .cmd[data-c=wait]'); if(wt){ wt.click(); continue; }
+        const pad=document.querySelector('#fPad.on .cmds'); if(!pad) continue;
+        if(pad.querySelector('.cmd[data-c=fin]:not([disabled]):not([data-mode])')){ out.fin=(out.fin||0)+1; PAD.fire(FAM_KEY.fin); continue; }
+        MS.spec=100; MS.me.hp=Math.max(MS.me.hp,80); PAD.fire(FAM_KEY.taunt);
+      }
+      clearInterval(kick);
       out.oppFire=(MS.trace||[]).includes('oppfire') && !!MS.oppFired;
       skipFight(); await new Promise(r=>setTimeout(r,400)); }
     // skip in the middle of your call: nothing of the match may keep the keys
