@@ -1672,6 +1672,9 @@ section('the game is measured, and every event says who is playing');
     G.car.booking={type:'match',o}; startFight(o);
     const t=Date.now(); while(Date.now()-t<60000 && !(LAST_RESULT&&LAST_RESULT.o===o)) await new Promise(r=>setTimeout(r,150));
     window.RTR_AUTO=null;
+    // a thrown error is reported, and only the first three of a visit
+    for(let i=0;i<5;i++) setTimeout(()=>{ throw new Error('verify probe '+i); },0);
+    await new Promise(r=>setTimeout(r,200));
     return {consent, gaId:window.GA_ID, events:evs()};
   });
   const names=r.events.map(e=>e.n);
@@ -1682,7 +1685,10 @@ section('the game is measured, and every event says who is playing');
   untiered.length ? bad('events with no tier: '+untiered.map(e=>e.n).join(', ')) : ok(`every ropes_ event carries a tier (${r.events.filter(e=>/^ropes_/.test(e.n)).length} sent)`);
   const fin=r.events.find(e=>e.n==='ropes_match_finished');
   (fin && /^(win|loss|draw)$/.test(fin.p.result) && typeof fin.p.stars==='number') ? ok(`a finished match says how it went (${fin.p.result}, ${fin.p.stars} stars)`) : bad('match_finished is missing its result or stars: '+JSON.stringify(fin&&fin.p));
-  if(errs.length) bad('measuring page errors: '+errs.slice(0,2).join(' | '));
+  const errEv=r.events.filter(e=>e.n==='ropes_error');
+  (errEv.length===3 && /verify probe 0/.test(errEv[0].p.msg)) ? ok('a script error is reported, three a visit at most') : bad('error reports: '+JSON.stringify(errEv.map(e=>e.p.msg)));
+  const realErrs=errs.filter(e=>!/verify probe/.test(e));
+  if(realErrs.length) bad('measuring page errors: '+realErrs.slice(0,2).join(' | '));
   await page.close();
 }
 

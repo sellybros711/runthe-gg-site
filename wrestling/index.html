@@ -45,6 +45,17 @@ window.GA_ID='G-L29P5MRWKE';
   var s=document.createElement('script');s.async=true;
   s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(id);
   document.head.appendChild(s);})();
+/* A SCRIPT ERROR IN THE WILD is otherwise invisible: a match that freezes on one phone never
+   reaches us. Registered here, before the game's own script, so an error at boot is caught too.
+   The first three per visit go to GA as ropes_error with the message and where it was thrown,
+   cut short, and nothing about the player. */
+(function(){ var n=0; function send(msg,where){ if(n>=3||typeof window.gtag!=='function') return; n++;
+    try{ window.gtag('event','ropes_error',{tier:'guest', msg:String(msg||'').slice(0,120),
+      where:String(where||'').replace(/^https?:\/\/[^\/]+/,'').slice(0,80),
+      screen:(window.G&&window.G.screen)||(typeof G!=='undefined'&&G&&G.screen)||''}); }catch(_){} }
+  addEventListener('error',function(e){ if(e&&e.message) send(e.message,(e.filename||'')+':'+(e.lineno||0)); });
+  addEventListener('unhandledrejection',function(e){ var r=e&&e.reason; send(r&&(r.message||String(r)),'promise'); });
+})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
