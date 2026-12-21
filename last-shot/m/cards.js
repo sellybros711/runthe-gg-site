@@ -6,7 +6,7 @@
  * the server's filed detail (no sim result on a second visit) exactly as the
  * level card builds them from a fresh run:
  *   { win, ot, p (the make chance or null), shotAt, bailout } */
-import { STAR_RULES, LOOK, CLUTCH, starsOf } from './levels.js?b=3ed8603e6d';
+import { STAR_RULES, LOOK, CLUTCH, starsOf } from './levels.js?b=342638a08a';
 
 export const pct = p => Math.round(p * 100) + '%';
 

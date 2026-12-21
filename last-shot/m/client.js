@@ -35,29 +35,29 @@
  * ACCOUNT PLUG POINTS still out of scope:
  *   TODO(results): save a free play or ladder possession through a gated API,
  *     the way the daily's run is filed (daily-ui.js). */
-import { SCENARIO as SC, isZone } from './scenario.js?b=3ed8603e6d';
-import { simulate } from './sim.js?b=3ed8603e6d';
-import { optionsOf, optionLine, hasReadOrder, moveRead, READ_NOTE } from './reads.js?b=3ed8603e6d';
-import { IDS, emptyPlay, problems, playKey, scenarioFor, previewOf, framesOf, cleanSituation, situationKey, GO_AT_MIN, GO_AT_NEW } from './playbook.js?b=3ed8603e6d';
-import { filmLine } from './film.js?b=3ed8603e6d';
-import { STARTERS, starterById, starterPlay, isStarter, OWN_HINT, NO_STARTERS } from './starters.js?b=3ed8603e6d';
-import { drawPlay } from './diagram.js?b=3ed8603e6d';
-import { LEVELS, levelById, levelScenario, levelOpt, starsOf } from './levels.js?b=3ed8603e6d';
+import { SCENARIO as SC, isZone } from './scenario.js?b=342638a08a';
+import { simulate } from './sim.js?b=342638a08a';
+import { optionsOf, optionLine, hasReadOrder, moveRead, READ_NOTE } from './reads.js?b=342638a08a';
+import { IDS, emptyPlay, problems, playKey, scenarioFor, previewOf, framesOf, cleanSituation, situationKey, GO_AT_MIN, GO_AT_NEW } from './playbook.js?b=342638a08a';
+import { filmLine } from './film.js?b=342638a08a';
+import { STARTERS, starterById, starterPlay, isStarter, OWN_HINT, NO_STARTERS } from './starters.js?b=342638a08a';
+import { drawPlay } from './diagram.js?b=342638a08a';
+import { LEVELS, levelById, levelScenario, levelOpt, starsOf } from './levels.js?b=342638a08a';
 import { loadLadder, saveLadder, renderLadder, isOpen, nextOf, starsIn, maxStars, clockLine, scoutLine, starText, cleanPlay as cleanStored,
-  keepPlay, markDay, streakOf, startLadderSync, flushLadder, ladderWrites } from './ladder-ui.js?b=3ed8603e6d';
-import { dailyScenario, scoreOf, cleanPlay as filePlay } from './daily.js?b=3ed8603e6d';
-import { challengeOpt, beats } from './challenge.js?b=3ed8603e6d';
-import * as D from './daily-ui.js?b=3ed8603e6d';
-import { readHash, clearHash, openChallenge, beatLink, shareBeat, theirLine, sitLine, scoutOf, renderChallenge, renderBadLink } from './beat-ui.js?b=3ed8603e6d';
-import { adder, verdictBlock, verdictHead, checklist, factsOf, summaryOf, scoreOfRun } from './cards.js?b=3ed8603e6d';
-import { createBoard } from './board.js?b=3ed8603e6d';
-import { mountBooks } from './book-ui.js?b=3ed8603e6d';
-import { createRunView, between, warm } from './run-view.js?b=3ed8603e6d';
-import { shareText, dailyShareText } from './share.js?b=3ed8603e6d';
-import { freshSeed } from './rng.js?b=3ed8603e6d';
-import { createSound } from './sound.js?b=3ed8603e6d';
-import { track, trackOpen, flushNow } from './analytics.js?b=3ed8603e6d';
-import { initNav } from './nav.js?b=3ed8603e6d';
+  keepPlay, markDay, streakOf, startLadderSync, flushLadder, ladderWrites } from './ladder-ui.js?b=342638a08a';
+import { dailyScenario, scoreOf, cleanPlay as filePlay } from './daily.js?b=342638a08a';
+import { challengeOpt, beats } from './challenge.js?b=342638a08a';
+import * as D from './daily-ui.js?b=342638a08a';
+import { readHash, clearHash, openChallenge, beatLink, shareBeat, theirLine, sitLine, scoutOf, renderChallenge, renderBadLink } from './beat-ui.js?b=342638a08a';
+import { adder, verdictBlock, verdictHead, checklist, factsOf, summaryOf, scoreOfRun } from './cards.js?b=342638a08a';
+import { createBoard } from './board.js?b=342638a08a';
+import { mountBooks } from './book-ui.js?b=342638a08a';
+import { createRunView, between, warm } from './run-view.js?b=342638a08a';
+import { shareText, dailyShareText } from './share.js?b=342638a08a';
+import { freshSeed } from './rng.js?b=342638a08a';
+import { createSound } from './sound.js?b=342638a08a';
+import { track, trackOpen, flushNow } from './analytics.js?b=342638a08a';
+import { initNav } from './nav.js?b=342638a08a';
 
 const $ = id => document.getElementById(id);
 const KEY = 'last_shot_play_v1', SPEED_KEY = 'last_shot_speed';

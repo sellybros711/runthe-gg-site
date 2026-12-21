@@ -9,10 +9,10 @@
  * read from the link. A link that does not decode is "That link didn't
  * work." and a way home, never a crash. The page clears the hash when the
  * player leaves, so a reload does not trap them in it. */
-import { encode, decode, resultOf, challengeScenario, MAX_LINK } from './challenge.js?b=3ed8603e6d';
-import { SCHEME_NAMES, isZone } from './scenario.js?b=3ed8603e6d';
-import { adder, summaryOf } from './cards.js?b=3ed8603e6d';
-import { track } from './analytics.js?b=3ed8603e6d';
+import { encode, decode, resultOf, challengeScenario, MAX_LINK } from './challenge.js?b=342638a08a';
+import { SCHEME_NAMES, isZone } from './scenario.js?b=342638a08a';
+import { adder, summaryOf } from './cards.js?b=342638a08a';
+import { track } from './analytics.js?b=342638a08a';
 
 const SET_NAMES = { box: 'Box', horns: 'Horns', high14: '1-4 high', out41: 'Spread' };
 export const BEAT_TEXT = 'I drew this one. Beat it.';

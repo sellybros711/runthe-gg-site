@@ -15,12 +15,12 @@
  *
  * Score: a win is 1000, plus 100 a star, plus the shot's make chance in
  * percent (the look, which also breaks ties). A loss is the look alone. */
-import { SCENARIO } from './scenario.js?b=3ed8603e6d';
-import { simulate } from './sim.js?b=3ed8603e6d';
-import { problems, scenarioFor, IDS, cleanReads } from './playbook.js?b=3ed8603e6d';
-import { SETS, starsOf } from './levels.js?b=3ed8603e6d';
-import { SCHEME_NAMES } from './scenario.js?b=3ed8603e6d';
-import { COURT } from './court-geo.js?b=3ed8603e6d';
+import { SCENARIO } from './scenario.js?b=342638a08a';
+import { simulate } from './sim.js?b=342638a08a';
+import { problems, scenarioFor, IDS, cleanReads } from './playbook.js?b=342638a08a';
+import { SETS, starsOf } from './levels.js?b=342638a08a';
+import { SCHEME_NAMES } from './scenario.js?b=342638a08a';
+import { COURT } from './court-geo.js?b=342638a08a';
 
 export const DAILY_VERSION = 1;
 /* A run cannot be filed faster than this, in sim frames at 60 Hz (the Lab's

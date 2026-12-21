@@ -30,7 +30,7 @@
  * A cut "uses" a screen when its route passes within useReach feet of where
  * the screen is set, the screen was drawn earlier, and the screener has not
  * been given anything else to do in between. */
-import { COURT, dist, toRim, isThree } from './court-geo.js?b=3ed8603e6d';
+import { COURT, dist, toRim, isThree } from './court-geo.js?b=342638a08a';
 
 export const IDS = Object.freeze(['O1', 'O2', 'O3', 'O4', 'O5']);
 

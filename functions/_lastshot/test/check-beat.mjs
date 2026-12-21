@@ -166,9 +166,9 @@ async function run(name, viewport, mobile) {
 
   // and from a ladder level, with its scout scheme
   await page.click('#bBeatHome');
-  await L(() => window.__lastShot.openLevel('1-5'));
+  await L(() => window.__lastShot.openLevel('1-2'));
   await page.waitForSelector('#board', { state: 'visible' });
-  const L5 = LEVELS.find(l => l.id === '1-5'), s5 = levelScenario(L5).spots;
+  const L5 = LEVELS.find(l => l.id === '1-2'), s5 = levelScenario(L5).spots;
   await L(p => window.__lastShot.setPlay(p), { ...THEIRS, spots: s5 });
   await L(() => window.__lastShot.run(77));
   await page.waitForSelector('#sheet.on', { timeout: 40000 });

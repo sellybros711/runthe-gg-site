@@ -16,8 +16,8 @@
      audit. Take the noindex off and this page joins the reviewed site, and it is not
      ready to be reviewed. -->
 <meta name="robots" content="noindex, nofollow">
-<title>Run The Floor: NBA History Games | RunThe.GG</title>
-<meta name="description" content="Run The Floor: fix a real NBA team at the trade deadline, pass the ball through real teammates, hold the court against history, or draft a starting five under a $120M cap.">
+<title>Run The Floor: Build a Player, Live an NBA Life | RunThe.GG</title>
+<meta name="description" content="Build a player and live his whole NBA life, from high school to the Hall of Fame. Every call is yours. Daily puzzles and a five spin draft too.">
 <meta name="theme-color" content="#0d1117">
 <!-- an iPhone opens it full screen from the home screen, under a plain black status bar (batch 6) -->
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -38,21 +38,21 @@
      questions are unrelated and only one of them is about launching.
 
      hoops/og.png is built by hoops/build/og.mjs from hoops/og-source.html. -->
-<meta property="og:title" content="Run The Floor: NBA History Games">
-<meta property="og:description" content="Run The Floor: fix a real NBA team at the trade deadline, pass the ball through real teammates, hold the court against history, or draft a starting five under a $120M cap.">
+<meta property="og:title" content="Run The Floor: Build a Player. Live an NBA Life.">
+<meta property="og:description" content="Build a player and live his whole NBA life, from high school to the Hall of Fame. Every call is yours. Daily puzzles and a five spin draft too.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="RunThe.GG">
 <meta property="og:url" content="https://runthe.gg/hoops/">
 <meta property="og:locale" content="en_US">
-<meta property="og:image" content="https://runthe.gg/hoops/og.png?v=2">
+<meta property="og:image" content="https://runthe.gg/hoops/og.png?v=3">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Run The Floor: draft an NBA starting five under a $120M cap and play all 82 games. The five roster spots shown as PG, SG, SF, PF and C.">
+<meta property="og:image:alt" content="Run The Floor, career mode: build a player, live an NBA life. Three pixel art players on an arena floor, one in orange with the ball.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Run The Floor: Free NBA History Games">
-<meta name="twitter:description" content="Fix a real NBA team at the trade deadline, pass the ball through real teammates, hold the court against history, or draft a starting five under a $120M cap.">
-<meta name="twitter:image" content="https://runthe.gg/hoops/og.png?v=2">
-<meta name="twitter:image:alt" content="Run The Floor: draft an NBA starting five under a $120M cap and play all 82 games.">
+<meta name="twitter:title" content="Run The Floor: Build a Player. Live an NBA Life.">
+<meta name="twitter:description" content="Build a player and live his whole NBA life, from high school to the Hall of Fame. Every call is yours. Daily puzzles and a five spin draft too.">
+<meta name="twitter:image" content="https://runthe.gg/hoops/og.png?v=3">
+<meta name="twitter:image:alt" content="Run The Floor, career mode: build a player, live an NBA life.">
 <link rel="manifest" href="manifest.webmanifest">
 <!-- THE MARK IS AN 8-BIT BALL, built by hoops/build/logo.mjs from one pixel grid. The
      favicons are the 15 cell ball at 1x, 2x and 3x rather than one image scaled, because a
@@ -2416,6 +2416,16 @@
     background:linear-gradient(90deg,var(--orange),var(--gold));
     transition:width .3s cubic-bezier(.2,.8,.3,1);}
   .boot.failed .boottrack i{background:var(--red);}
+  .boot.failed #loadmsg{color:#fca5a5;}
+  /* RETRY, after a load that failed (the league, the board), in the Arena
+     Arcade look: square, a stepped pixel frame, a press that sinks. */
+  button.rtf-retry{display:inline-block;margin:10px auto 0;padding:9px 22px;border:0;border-radius:0;
+    background:#ff7a1a;color:#160b02;font-weight:800;font-size:13px;letter-spacing:.04em;text-transform:uppercase;
+    box-shadow:0 -3px 0 0 #05070d,-3px 0 0 0 #05070d,3px 0 0 0 #05070d,0 3px 0 0 #b04a06,0 6px 0 0 #05070d;min-height:44px;}
+  button.rtf-retry:active{transform:translateY(3px);box-shadow:0 -3px 0 0 #05070d,-3px 0 0 0 #05070d,3px 0 0 0 #05070d,0 3px 0 0 #05070d;}
+  button.rtf-retry[hidden]{display:none;}
+  .bd-retry{text-align:center;margin:-14px 0 18px;}
+  .career-hero .ch-say.bad{color:#fca5a5;}
 
   /* ── the connection rail ────────────────────────────────────────────────
      An arc diagram, the same one both football games use. Every slot is a node
@@ -3544,14 +3554,14 @@
 <script src="courts.js?v=2"></script>
 <script src="modes.js?v=9"></script>
 <script src="career.js?v=75"></script>
-<script src="possession.js?v=5"></script>
+<script src="possession.js?v=6"></script>
 <script src="baller.js?v=29"></script>
 <script src="economy.js?v=5"></script>
 <script src="catalog.js?v=5"></script>
 <script src="idles.js?v=2"></script>
 <script src="packs.js?v=2"></script>
 <script src="daily.js?v=1"></script>
-<script src="pass.js?v=2"></script>
+<script src="pass.js?v=3"></script>
 <script src="wardrobe.js?v=9"></script>
 <script src="earn.js?v=6"></script>
 <!-- ACCOUNTS AND THE LEADERBOARD. All three are OPTIONAL: if the CDN is blocked
@@ -3563,7 +3573,7 @@
      comes out of cache in milliseconds while this is still in flight. -->
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="board.js?v=9"></script>
-<script src="auth.js?v=7"></script>
+<script src="auth.js?v=9"></script>
 <!-- THE SHELF. cloudsave.js is the transport and is shared with the football and
      college games; cloud.js is this game's own policy about slots, progress and
      what happens when two devices disagree. The transport asks window.RTF_AUTH
@@ -3575,17 +3585,17 @@
 <script src="cloud.js?v=6"></script>
 <!-- The page's own script: the draft game, the bracket, the boards, the shelf and the wiring.
      Its source is hoops/page/, built into page.js by hoops/build/bundle.mjs. -->
-<script src="page.js?v=3"></script>
+<script src="page.js?v=5"></script>
 <!-- AFTER the page, because it draws through window.RTF_PAGE, which the script
      above publishes. -->
 <script src="modes-ui.js?v=28"></script>
 <script src="career-kit.js?v=19"></script>
 <script src="sound.js?v=2"></script>
-<script src="court.js?v=16"></script>
-<script src="possession-ui.js?v=7"></script>
+<script src="court.js?v=21"></script>
+<script src="possession-ui.js?v=8"></script>
 <script src="ticker.js?v=4"></script>
-<script src="stage3d.js?v=1"></script>
-<script src="scenes.js?v=29"></script>
+<script src="stage3d.js?v=7"></script>
+<script src="scenes.js?v=33"></script>
 <script src="itemart.js?v=4"></script>
 <script src="closet-ui.js?v=18"></script>
 <script src="shop-ui.js?v=11"></script>

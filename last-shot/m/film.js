@@ -22,7 +22,7 @@
  *
  * Pure. Numbers in a line come from the scenario and the result. Short
  * sentences, no dashes, a coach talking on the walk back to the bench. */
-import { isZone } from './scenario.js?b=3ed8603e6d';
+import { isZone } from './scenario.js?b=342638a08a';
 
 /* Each zone in a coach's words, and where its shape is soft. Measured, not
    taken from a book: a spot-up at each place against each zone (the film
