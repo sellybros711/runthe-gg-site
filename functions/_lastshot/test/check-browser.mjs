@@ -74,8 +74,8 @@ async function feel(name, viewport, mobile) {
      option the drawing makes (reads.js, the same list the sim reads), the
      drawn Shoot first; a run marks them at the decision moment; and one play
      ends with different shooters on different seeds. */
-  const want = await page.evaluate(() => window.__lastShot.options().map(o => o.n + ' ' + o.who));
-  ok(await page.isVisible('#bOpts') && (await page.textContent('#optLine')) === want.join(' · ') && want[0] === '1 O2' && want[1] === '2 O5', 'the clipboard lists the options: ' + await page.textContent('#optLine'));
+  const want = await page.evaluate(() => window.__lastShot.options().map(o => o.who));
+  ok(await page.isVisible('#bOpts') && (await page.textContent('#optLine')) === want.join(' › ') && want[0] === 'O2' && want[1] === 'O5', 'the clipboard lists the options: ' + await page.textContent('#optLine'));
   ok(await page.isHidden('#optList'), 'the full list is shut till asked for');
   await page.click('#bOpts');
   /* a line is its number, its man and its label; the two read order buttons after them carry no text */
@@ -96,7 +96,7 @@ async function feel(name, viewport, mobile) {
     ok(await page.isHidden('#optReset') && (await page.textContent('#optHead')) === 'Options' && /top to bottom/.test(await page.textContent('#optNote')), 'the game order: no reset, and one line on what the order does');
     await page.click('#optList .omv.up[data-who="O5"]');
     const after = await page.evaluate(() => ({ line: document.getElementById('optLine').textContent, reads: window.__lastShot.play.reads, first: window.__lastShot.options()[0].who, saved: JSON.parse(localStorage.getItem('last_shot_play_v1')).reads }));
-    ok(after.first === 'O5' && /^1 O5 · 2 O2/.test(after.line) && after.reads[0] === 'O5' && after.saved[0] === 'O5', 'one tap up: O5 is the first read, on the play and saved: ' + after.line);
+    ok(after.first === 'O5' && /^O5 › O2/.test(after.line) && after.reads[0] === 'O5' && after.saved[0] === 'O5', 'one tap up: O5 is the first read, on the play and saved: ' + after.line);
     ok(await page.isVisible('#optList') && await page.isVisible('#optReset') && (await page.textContent('#optHead')) === 'Your reads', 'the list stays open, says Your reads and offers Game order');
     const box = await page.locator('#optList').boundingBox(), rs = await page.locator('#optReset').boundingBox(), stg = await page.locator('#stage').boundingBox();
     ok(rs.height >= 44 && box.y >= stg.y - 0.5 && box.x >= 0 && box.x + box.width <= vp.width + 0.5, 'the list stays inside the clipboard, the reset is a full thumb');

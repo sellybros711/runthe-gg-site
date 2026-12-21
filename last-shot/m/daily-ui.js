@@ -18,9 +18,9 @@
  * the play on the clipboard, the play that was filed (for Beat my play on a
  * second visit) and whether start was posted, so a reload does not count as
  * a restart. A new day drops it. Read through cleanPlay, never trusted. */
-import { MIN_FRAMES } from './daily.js?b=6726339c2e';
-import { cleanPlay, starText, streakLine } from './ladder-ui.js?b=6726339c2e';
-import { adder, verdictBlock, checklist, factsOfDetail, scoreOfRun } from './cards.js?b=6726339c2e';
+import { MIN_FRAMES } from './daily.js?b=26b670ee81';
+import { cleanPlay, starText, streakLine } from './ladder-ui.js?b=26b670ee81';
+import { adder, verdictBlock, checklist, factsOfDetail, scoreOfRun } from './cards.js?b=26b670ee81';
 
 export const GAME_ID = 'last-shot';
 export const DAY_KEY = 'last_shot_daily';

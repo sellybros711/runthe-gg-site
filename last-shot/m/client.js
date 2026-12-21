@@ -35,29 +35,29 @@
  * ACCOUNT PLUG POINTS still out of scope:
  *   TODO(results): save a free play or ladder possession through a gated API,
  *     the way the daily's run is filed (daily-ui.js). */
-import { SCENARIO as SC, isZone } from './scenario.js?b=6726339c2e';
-import { simulate } from './sim.js?b=6726339c2e';
-import { optionsOf, optionLine, hasReadOrder, moveRead, READ_NOTE } from './reads.js?b=6726339c2e';
-import { IDS, emptyPlay, problems, playKey, scenarioFor, previewOf, framesOf, cleanSituation, situationKey, GO_AT_MIN, GO_AT_NEW } from './playbook.js?b=6726339c2e';
-import { filmLine } from './film.js?b=6726339c2e';
-import { STARTERS, starterById, starterPlay, isStarter, OWN_HINT, NO_STARTERS } from './starters.js?b=6726339c2e';
-import { drawPlay } from './diagram.js?b=6726339c2e';
-import { LEVELS, levelById, levelScenario, levelOpt, starsOf } from './levels.js?b=6726339c2e';
+import { SCENARIO as SC, isZone } from './scenario.js?b=26b670ee81';
+import { simulate } from './sim.js?b=26b670ee81';
+import { optionsOf, optionLine, hasReadOrder, moveRead, READ_NOTE } from './reads.js?b=26b670ee81';
+import { IDS, emptyPlay, problems, playKey, scenarioFor, previewOf, framesOf, cleanSituation, situationKey, GO_AT_MIN, GO_AT_NEW } from './playbook.js?b=26b670ee81';
+import { filmLine } from './film.js?b=26b670ee81';
+import { STARTERS, starterById, starterPlay, isStarter, OWN_HINT, NO_STARTERS } from './starters.js?b=26b670ee81';
+import { drawPlay } from './diagram.js?b=26b670ee81';
+import { LEVELS, levelById, levelScenario, levelOpt, starsOf } from './levels.js?b=26b670ee81';
 import { loadLadder, saveLadder, renderLadder, isOpen, nextOf, starsIn, maxStars, clockLine, scoutLine, starText, cleanPlay as cleanStored,
-  keepPlay, markDay, streakOf, startLadderSync, flushLadder, ladderWrites } from './ladder-ui.js?b=6726339c2e';
-import { dailyScenario, scoreOf, cleanPlay as filePlay } from './daily.js?b=6726339c2e';
-import { challengeOpt, beats } from './challenge.js?b=6726339c2e';
-import * as D from './daily-ui.js?b=6726339c2e';
-import { readHash, clearHash, openChallenge, beatLink, shareBeat, theirLine, sitLine, scoutOf, renderChallenge, renderBadLink } from './beat-ui.js?b=6726339c2e';
-import { adder, verdictBlock, verdictHead, checklist, factsOf, summaryOf, scoreOfRun } from './cards.js?b=6726339c2e';
-import { createBoard } from './board.js?b=6726339c2e';
-import { mountBooks } from './book-ui.js?b=6726339c2e';
-import { createRunView, between, warm } from './run-view.js?b=6726339c2e';
-import { shareText, dailyShareText } from './share.js?b=6726339c2e';
-import { freshSeed } from './rng.js?b=6726339c2e';
-import { createSound } from './sound.js?b=6726339c2e';
-import { track, trackOpen, flushNow } from './analytics.js?b=6726339c2e';
-import { initNav } from './nav.js?b=6726339c2e';
+  keepPlay, markDay, streakOf, startLadderSync, flushLadder, ladderWrites } from './ladder-ui.js?b=26b670ee81';
+import { dailyScenario, scoreOf, cleanPlay as filePlay } from './daily.js?b=26b670ee81';
+import { challengeOpt, beats } from './challenge.js?b=26b670ee81';
+import * as D from './daily-ui.js?b=26b670ee81';
+import { readHash, clearHash, openChallenge, beatLink, shareBeat, theirLine, sitLine, scoutOf, renderChallenge, renderBadLink } from './beat-ui.js?b=26b670ee81';
+import { adder, verdictBlock, verdictHead, checklist, factsOf, summaryOf, scoreOfRun } from './cards.js?b=26b670ee81';
+import { createBoard } from './board.js?b=26b670ee81';
+import { mountBooks } from './book-ui.js?b=26b670ee81';
+import { createRunView, between, warm } from './run-view.js?b=26b670ee81';
+import { shareText, dailyShareText } from './share.js?b=26b670ee81';
+import { freshSeed } from './rng.js?b=26b670ee81';
+import { createSound } from './sound.js?b=26b670ee81';
+import { track, trackOpen, flushNow } from './analytics.js?b=26b670ee81';
+import { initNav } from './nav.js?b=26b670ee81';
 
 const $ = id => document.getElementById(id);
 const KEY = 'last_shot_play_v1', SPEED_KEY = 'last_shot_speed';
@@ -139,11 +139,27 @@ const ui = {
 function defaultHint() {
   if (!board) return '';
   if (!play.steps.length && !board.tool && mode === 'daily') return 'Tap Plays to start from one. Or draw your own.';
-  if (!play.steps.length && !board.tool) return 'Drag players to set the floor. Then pick a tool.';
+  if (!play.steps.length && !board.tool) return 'Pick a tool. Then draw on the court.';
   const why = problems(SCX(), play);
-  if (!why.length) return starterLocked(play) ? OWN_HINT : 'Ready. Run It.';
+  if (!why.length) return starterLocked(play) ? OWN_HINT : (earlyHint() || 'Ready. Run It.');
   /* Run It is off: say why (playbook.js problems, "Pick a shooter.") */
   return play.steps.length ? why[0] : '';
+}
+
+/* TOO EARLY, said before the run (playtest, 2026-12-21: a one tap shot at Go at
+   went up with 5.7 left and lost, and the rule was only told after). Three
+   fixed seeds; if most shots go up with winWindow or more left, say when and
+   what wins. Cached by the play and the situation, so a hint refresh is free. */
+let earlyKey = null, earlyText = '';
+function earlyHint() {
+  const sc = SCX(), key = playKey(play) + '|' + sc.clock + '|' + sc.winWindow + '|' + (play.goAt == null ? '' : play.goAt);
+  if (key === earlyKey) return earlyText;
+  earlyKey = key; earlyText = '';
+  try {
+    const at = [101, 202, 303].map(seed => simulate(sc, play, seed)).filter(r => r.shot && !r.shot.bailout && r.shotAt != null).map(r => r.shotAt).sort((x, y) => x - y);
+    if (at.length >= 2 && at[1] >= sc.winWindow) earlyText = 'Shot at ' + at[1].toFixed(1) + '. Under ' + sc.winWindow.toFixed(1) + ' wins. Hold longer.';
+  } catch (e) { earlyText = ''; }
+  return earlyText;
 }
 
 function savePlay(p) {
@@ -360,7 +376,7 @@ function optsSync(p) {
   if (b.hidden) optsOpen(false);
   if (key === optsKey) return;
   optsKey = key;
-  $('optLine').textContent = o.map(x => x.n + ' ' + x.who).join(' · ');
+  $('optLine').textContent = o.map(x => x.who).join(' › ');   // the order is the arrows: "1 O2" read as 101 on a phone (playtest, 2026-12-21)
   $('optHead').textContent = own ? 'Your reads' : 'Options';
   b.setAttribute('aria-label', (own ? 'Your read order: ' : 'Scoring options: ') + o.map(optionLine).join(', '));
   list.innerHTML = '';
@@ -868,9 +884,11 @@ function showLevelResult(res) {
   if (canNext && n >= 1) goNext();
   btn('Run it again', canNext && n >= 1 ? 'alt' : 'go', () => run(freshSeed()), 'bReplay');
   if (canNext && n < 1) goNext();
+  /* a loss wants the play changed: Edit the play sits next to Run it again (playtest, 2026-12-21) */
+  if (n < 1) btn('Edit the play', 'alt', backToBoard, 'bBack');
   const row2 = add('div', 'row xtra');
   saveButton(row2, runOf(res));
-  btn('Edit the play', 'alt', backToBoard, 'bBack', row2);
+  if (n >= 1) btn('Edit the play', 'alt', backToBoard, 'bBack', row2);
   btn('Back to Ladder', 'alt', openLadder, 'bLadder', row2);
   const ch = beatOf(res);
   if (ch) btn('Beat my play', 'alt', b => shareChallenge(ch, b), 'bBeat', row2);
@@ -1344,6 +1362,7 @@ window.__lastShot = { run, get result() { return lastResult; }, get play() { ret
   cardOpen, courtView: () => { const V = court.view(); return V ? { s: V.s, ox: V.ox, oy: V.oy } : null; } };
 $('cut').addEventListener('pointerdown', () => { if (live && live.skip) live.skip(); });
 
+for (const e of document.querySelectorAll('.winw')) e.textContent = SC.winWindow.toFixed(1);   // How it works says the sim's own number
 setScore(SC.us, SC.them, SC.clock);
 homeSync();
 /* the first event of the page load: where it came in, and whether this

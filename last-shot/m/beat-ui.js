@@ -9,10 +9,10 @@
  * read from the link. A link that does not decode is "That link didn't
  * work." and a way home, never a crash. The page clears the hash when the
  * player leaves, so a reload does not trap them in it. */
-import { encode, decode, resultOf, challengeScenario, MAX_LINK } from './challenge.js?b=6726339c2e';
-import { SCHEME_NAMES, isZone } from './scenario.js?b=6726339c2e';
-import { adder, summaryOf } from './cards.js?b=6726339c2e';
-import { track } from './analytics.js?b=6726339c2e';
+import { encode, decode, resultOf, challengeScenario, MAX_LINK } from './challenge.js?b=26b670ee81';
+import { SCHEME_NAMES, isZone } from './scenario.js?b=26b670ee81';
+import { adder, summaryOf } from './cards.js?b=26b670ee81';
+import { track } from './analytics.js?b=26b670ee81';
 
 const SET_NAMES = { box: 'Box', horns: 'Horns', high14: '1-4 high', out41: 'Spread' };
 export const BEAT_TEXT = 'I drew this one. Beat it.';
@@ -79,7 +79,7 @@ export function renderChallenge(root, chal, h) {
   add('h2', 'beathead', theirLine(chal.theirs.res), card).id = 'beatHead';
   add('p', 'beatsit', sitLine(chal.ch), card).id = 'beatSpot';
   if (chal.ch.scheme) add('span', 'lscout', scoutOf(chal.ch), card).id = 'beatScoutIntro';
-  add('p', 'muted', 'Same spot. Same roll. Same defense. Draw yours.', card);
+  add('p', 'muted', 'Same clock. Same defense. Your play.', card);
   const row = add('div', 'row', null, card);
   const btn = (label, cls, fn, id) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = label; b.id = id; b.addEventListener('click', fn); row.appendChild(b); return b; };
   btn('Watch their play', 'dark', h.watch, 'bWatch');
@@ -87,6 +87,11 @@ export function renderChallenge(root, chal, h) {
   const row2 = add('div', 'row', null, card);
   const home = document.createElement('button'); home.className = 'btn alt'; home.textContent = 'Home'; home.id = 'bBeatHome';
   home.addEventListener('click', h.home); row2.appendChild(home);
+  /* a shared link is how most people meet the game (playtest, 2026-12-21): say what it is */
+  const what = add('div', 'beatwhat');
+  what.id = 'beatWhat';
+  add('p', 'beatwhathead', 'New to Last Shot?', what);
+  add('p', 'muted', 'You are the coach. One possession decides it. Draw the play. Your five run it.', what);
 }
 
 export function renderBadLink(root, home) {

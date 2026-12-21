@@ -16,14 +16,14 @@
  *   mountBooks({ sc, show, openPlay, goHome, runAgainst, currentPlay, redraw })
  *     -> { open, back, showBook, playChanged, countRun, fillEditBar,
  *          signedState, saveRun, openSaved (Save this play on a result card) } */
-import * as B from './book.js?b=6726339c2e';
-import * as N from './names.js?b=6726339c2e';
-import { DEFENSES, DEFENSE_NAMES, RUNS, testKey } from './testit.js?b=6726339c2e';
-import { simulate } from './sim.js?b=6726339c2e';
-import { IDS, emptyPlay, scenarioFor, situationKey, playKey, cleanSituation, CLOCK_MIN, CLOCK_MAX } from './playbook.js?b=6726339c2e';
-import { hashStr } from './rng.js?b=6726339c2e';
-import { drawPlay } from './diagram.js?b=6726339c2e';
-import * as X from './export.js?b=6726339c2e';
+import * as B from './book.js?b=26b670ee81';
+import * as N from './names.js?b=26b670ee81';
+import { DEFENSES, DEFENSE_NAMES, RUNS, testKey } from './testit.js?b=26b670ee81';
+import { simulate } from './sim.js?b=26b670ee81';
+import { IDS, emptyPlay, scenarioFor, situationKey, playKey, cleanSituation, CLOCK_MIN, CLOCK_MAX } from './playbook.js?b=26b670ee81';
+import { hashStr } from './rng.js?b=26b670ee81';
+import { drawPlay } from './diagram.js?b=26b670ee81';
+import * as X from './export.js?b=26b670ee81';
 
 const $ = id => document.getElementById(id);
 function el(tag, attrs, kids) {

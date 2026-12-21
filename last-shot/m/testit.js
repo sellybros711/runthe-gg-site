@@ -11,10 +11,10 @@
  * DEFENSES is the list Test it walks: the three man schemes and the four
  * zones (2-3, 1-3-1, 3-2, match-up). Each is one key the sim understands and
  * one row here. */
-import { simulate } from './sim.js?b=6726339c2e';
-import { DEFENSES as ALL, SCHEME_NAMES } from './scenario.js?b=6726339c2e';
-import { playKey, situationKey } from './playbook.js?b=6726339c2e';
-import { hashStr } from './rng.js?b=6726339c2e';
+import { simulate } from './sim.js?b=26b670ee81';
+import { DEFENSES as ALL, SCHEME_NAMES } from './scenario.js?b=26b670ee81';
+import { playKey, situationKey } from './playbook.js?b=26b670ee81';
+import { hashStr } from './rng.js?b=26b670ee81';
 
 export const DEFENSES = ALL;
 export const DEFENSE_NAMES = SCHEME_NAMES;

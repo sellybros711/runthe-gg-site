@@ -15,8 +15,8 @@
  * keeps the same rule: that is what makes 4.0 left hard.
  *
  * Every level is checked winnable by test/levels.test.mjs. */
-import { SCENARIO } from './scenario.js?b=6726339c2e';
-import { scenarioFor } from './playbook.js?b=6726339c2e';
+import { SCENARIO } from './scenario.js?b=26b670ee81';
+import { scenarioFor } from './playbook.js?b=26b670ee81';
 
 export const LOOK = 0.5;
 export const CLUTCH = 3.0;
@@ -24,15 +24,15 @@ export const CLUTCH = 3.0;
 const P = (x, y) => ({ x, y });
 export const SETS = Object.freeze({
   box: SCENARIO.spots,
-  horns: { O1: P(25, 31), O2: P(46, 4), O3: P(4, 4), O4: P(19, 19.5), O5: P(31, 19.5) },
+  horns: { O1: P(25, 31), O2: P(48, 4), O3: P(2, 4), O4: P(19, 19.5), O5: P(31, 19.5) },
   high14: { O1: P(25, 32), O2: P(44, 22), O3: P(6, 22), O4: P(18.5, 19.5), O5: P(31.5, 19.5) },
-  out41: { O1: P(25, 31), O2: P(43, 22), O3: P(4, 4), O4: P(7, 22), O5: P(31, 7) }
+  out41: { O1: P(25, 31), O2: P(43, 22), O3: P(2, 4), O4: P(7, 22), O5: P(31, 7) }
 });
 
 const L = (id, chapter, title, sit, set, scheme) => Object.freeze({ id, chapter, title, sit: Object.freeze(sit), set, scheme: scheme || null });
 
 export const CHAPTERS = Object.freeze([
-  { id: 1, name: 'Down 1', note: 'Any bucket in the last 5 seconds wins.' },
+  { id: 1, name: 'Down 1', note: 'Any bucket with under ' + SCENARIO.winWindow.toFixed(1) + ' left wins.' },
   { id: 2, name: 'Down 2', note: 'A two ties it. Overtime is a coin flip. A three wins.' },
   { id: 3, name: 'Zones', note: 'The scout says zone. Find the gap.' },
   { id: 4, name: 'Down 3', note: 'Only a three ties it. Then overtime.' }

@@ -13,11 +13,11 @@
  *     r: the coach's read order as player numbers ('521'), only when the play has one }
  * A link from before read orders has no r and runs exactly as it did.
  * A typical play is under a kilobyte. */
-import { SCENARIO, DEFENSES } from './scenario.js?b=6726339c2e';
-import { IDS, scenarioFor, cleanReads } from './playbook.js?b=6726339c2e';
-import { SETS } from './levels.js?b=6726339c2e';
-import { cleanPlay, scoreOf } from './daily.js?b=6726339c2e';
-import { simulate } from './sim.js?b=6726339c2e';
+import { SCENARIO, DEFENSES } from './scenario.js?b=26b670ee81';
+import { IDS, scenarioFor, cleanReads } from './playbook.js?b=26b670ee81';
+import { SETS } from './levels.js?b=26b670ee81';
+import { cleanPlay, scoreOf } from './daily.js?b=26b670ee81';
+import { simulate } from './sim.js?b=26b670ee81';
 
 export const CHALLENGE_VERSION = 1;
 export const MAX_LINK = 6000;

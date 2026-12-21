@@ -16,11 +16,11 @@
  * opens a new frame with everyone where the last one left them, and the
  * frames before it show faintly. A new step joins the frame on show. Frames
  * are presentation only: the sim never reads them (playbook.js). */
-import { fitView, sizeCanvas, courtLines } from './view.js?b=6726339c2e';
-import { COURT, dist } from './court-geo.js?b=6726339c2e';
-import { IDS, holderAfter, spotsAfter, shooterOf, problems, labelsOf, beatOf, framesOf, stepsBefore, stepsThrough, addToFrame, playKey } from './playbook.js?b=6726339c2e';
-import { startSpots, targetFor, settle } from './defense.js?b=6726339c2e';
-import { optionsOf } from './reads.js?b=6726339c2e';
+import { fitView, sizeCanvas, courtLines } from './view.js?b=26b670ee81';
+import { COURT, dist } from './court-geo.js?b=26b670ee81';
+import { IDS, holderAfter, spotsAfter, shooterOf, problems, labelsOf, beatOf, framesOf, stepsBefore, stepsThrough, addToFrame, playKey } from './playbook.js?b=26b670ee81';
+import { startSpots, targetFor, settle } from './defense.js?b=26b670ee81';
+import { optionsOf } from './reads.js?b=26b670ee81';
 
 const HIT = 3.4;          // feet: how close a tap must land to a player
 const MIN_ROUTE = 2.5;    // feet: shorter than this is a tap, not a route
@@ -413,11 +413,17 @@ function drawO(ctx, p, id, o = {}) {
   ctx.globalAlpha = 1;
   if (o.picked) ring(ctx, p, '#E8742A');
 }
-/* An option's number, up and left of where he ends (the ball dot sits up and right). */
+/* An option's number, up and left of where he ends (the ball dot sits up and right). A
+   rounded square, so it never reads as a step's round number on the route (playtest, 2026-12-21). */
 function badge(ctx, p, n, call) {
-  const x = p.x - 14, y = p.y - 14;
+  const x = p.x - 14, y = p.y - 14, h = 8.5, r = 3;
   ctx.fillStyle = call ? '#E8742A' : '#22324d'; ctx.strokeStyle = '#fbfaf6'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x - h + r, y - h); ctx.lineTo(x + h - r, y - h); ctx.quadraticCurveTo(x + h, y - h, x + h, y - h + r);
+  ctx.lineTo(x + h, y + h - r); ctx.quadraticCurveTo(x + h, y + h, x + h - r, y + h);
+  ctx.lineTo(x - h + r, y + h); ctx.quadraticCurveTo(x - h, y + h, x - h, y + h - r);
+  ctx.lineTo(x - h, y - h + r); ctx.quadraticCurveTo(x - h, y - h, x - h + r, y - h);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#fff'; ctx.font = '800 11px Outfit, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(String(n), x, y + 0.5);
 }

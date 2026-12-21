@@ -13,14 +13,14 @@
  * are thrown can change with the defense, and a pass thrown somewhere else
  * draws its risk roll (if it has any) in the same place the drawn pass would
  * have: the order stays scheme, risky passes, shot, answer. */
-import { mulberry32 } from './rng.js?b=6726339c2e';
-import { SCHEMES, ZONES, DEFENSES, SCHEME_NAMES, isZone } from './scenario.js?b=6726339c2e';
-import { COURT, dist, toRim, zoneOf } from './court-geo.js?b=6726339c2e';
-import { advanceRunner, advanceDefender, speedOf, separate, pinBehind, turnFace } from './motion.js?b=6726339c2e';
-import { targetFor, screens, defenderOf, useScreen, settle } from './defense.js?b=6726339c2e';
-import { shotQuality, openWord } from './shot.js?b=6726339c2e';
-import { IDS, problems, planOf } from './playbook.js?b=6726339c2e';
-import { optionsOf, hasReadOrder, deciderOf, laneRisk, choose, readCaption, readReason } from './reads.js?b=6726339c2e';
+import { mulberry32 } from './rng.js?b=26b670ee81';
+import { SCHEMES, ZONES, DEFENSES, SCHEME_NAMES, isZone } from './scenario.js?b=26b670ee81';
+import { COURT, dist, toRim, zoneOf } from './court-geo.js?b=26b670ee81';
+import { advanceRunner, advanceDefender, speedOf, separate, pinBehind, turnFace } from './motion.js?b=26b670ee81';
+import { targetFor, screens, defenderOf, useScreen, settle } from './defense.js?b=26b670ee81';
+import { shotQuality, openWord } from './shot.js?b=26b670ee81';
+import { IDS, problems, planOf } from './playbook.js?b=26b670ee81';
+import { optionsOf, hasReadOrder, deciderOf, laneRisk, choose, readCaption, readReason } from './reads.js?b=26b670ee81';
 
 export const DT = 1 / 60;
 const FRAME_EVERY = 2;
@@ -778,7 +778,8 @@ export function reasonOf(sc, st) {
   else if (use && use.scheme === 'switch') d = ' They switched it.';
   else if (use && use.scheme === 'under') d = s.q.zone === 'rim' ? ' They went under and sat in the lane.' : s.q.open >= 4 ? ' They went under and gave him room.' : ' They went under and still got there.';
   else if (use && use.scheme === 'over') d = s.q.open >= 4 ? ' His man got caught on the screen.' : ' They fought over and got a hand up.';
-  if (!d && isZone(st.scheme)) d = s.q.open >= 4 ? ' He found the gap in the ' + SCHEME_NAMES[st.scheme] + '.' : ' The ' + SCHEME_NAMES[st.scheme] + ' closed out.';
+  const zn = SCHEME_NAMES[st.scheme].replace(/^Match/, 'match');   // mid sentence: "the match-up zone"
+  if (!d && isZone(st.scheme)) d = s.q.open >= 4 ? ' He found the gap in the ' + zn + '.' : ' The ' + zn + ' closed out.';
 
   const when = s.at.toFixed(1);
   if (how === 'miss') return lead + d + ' The ' + zoneWord(s.q.zone) + ' rimmed out.';

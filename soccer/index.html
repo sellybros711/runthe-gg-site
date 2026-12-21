@@ -1224,6 +1224,8 @@
     white-space:nowrap;pointer-events:none;z-index:3;
   }
   .pslot.filled .psl-badge{display:flex;}
+  /* Hard is a blind pick: a drafted man's rating, captaincy and awards wait for the reveal (the owner's call, 2026-12-21) */
+  .pslot.blind .psl-badge-ov, .pslot.blind .psl-corner{display:none;}
   .psl-badge-year{
     font-size:9px;font-weight:900;letter-spacing:.5px;color:#fff;
     background:rgba(0,0,0,.6);border-radius:4px;padding:1px 5px;line-height:1.4;
@@ -6014,6 +6016,7 @@ function setPitchSlot(id, player, color, emptyLabel, noPop){
     lbl.textContent=shortName(player.name);
     fitLabel(el);
     pitchSlotPlayers[id]=player;
+    el.classList.toggle('blind', gameMode==='hard' && !(gs && gs.pitchRevealed));
     // year + overall badge below the circle
     let badge=el.querySelector('.psl-badge');
     if(!badge){ badge=document.createElement('div'); badge.className='psl-badge'; el.appendChild(badge); }
@@ -6038,6 +6041,7 @@ function setPitchSlot(id, player, color, emptyLabel, noPop){
     el.style.background='';
     el.style.backgroundImage='';
     wm.style.backgroundImage=''; wm.textContent='';
+    el.classList.remove('blind');
     el.querySelectorAll('.psl-corner').forEach(c=>c.remove());
     lbl.style.whiteSpace='';
     lbl.style.fontSize='';
@@ -6173,6 +6177,7 @@ function runPitchReveal(done){
   const order = isFullDraft()
     ? fullPitchLayout.map(s=>s.id)
     : ['ps-gk','ps-def1','ps-def2','ps-mid','ps-fwd','ps-flex'];
+  gs.pitchRevealed=true;   // Hard's hidden ratings and badges come back from here on
   const ovById={};
   (gs.result.scoredPicks||[]).forEach(sp=>{ ovById[sp.player.player_id]=sp.player.overall; });
   order.forEach((id,i)=>{
@@ -6180,6 +6185,7 @@ function runPitchReveal(done){
       const el=$(id), pl=pitchSlotPlayers[id];
       el.classList.add('flip');
       setTimeout(()=>{
+        el.classList.remove('blind');
         const ov=pl?ovById[pl.player_id]:null;
         if(ov!=null) el.querySelector('.psl-label').innerHTML=`<span class="psl-ov">${ov}</span>`;
       },250);

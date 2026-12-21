@@ -14,7 +14,7 @@
  *            then down a table, steeply, to a heave from half court
  *
  * The product is clamped to [minMake, maxMake] and rolled once by the sim. */
-import { zoneOf, dist, toRim, COURT } from './court-geo.js?b=6726339c2e';
+import { zoneOf, dist, toRim, COURT } from './court-geo.js?b=26b670ee81';
 
 /* Piecewise linear over [0, 2, 4, 6] feet. */
 export function contestOf(d, table) {
