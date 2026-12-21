@@ -2416,6 +2416,16 @@
     background:linear-gradient(90deg,var(--orange),var(--gold));
     transition:width .3s cubic-bezier(.2,.8,.3,1);}
   .boot.failed .boottrack i{background:var(--red);}
+  .boot.failed #loadmsg{color:#fca5a5;}
+  /* RETRY, after a load that failed (the league, the board), in the Arena
+     Arcade look: square, a stepped pixel frame, a press that sinks. */
+  button.rtf-retry{display:inline-block;margin:10px auto 0;padding:9px 22px;border:0;border-radius:0;
+    background:#ff7a1a;color:#160b02;font-weight:800;font-size:13px;letter-spacing:.04em;text-transform:uppercase;
+    box-shadow:0 -3px 0 0 #05070d,-3px 0 0 0 #05070d,3px 0 0 0 #05070d,0 3px 0 0 #b04a06,0 6px 0 0 #05070d;min-height:44px;}
+  button.rtf-retry:active{transform:translateY(3px);box-shadow:0 -3px 0 0 #05070d,-3px 0 0 0 #05070d,3px 0 0 0 #05070d,0 3px 0 0 #05070d;}
+  button.rtf-retry[hidden]{display:none;}
+  .bd-retry{text-align:center;margin:-14px 0 18px;}
+  .career-hero .ch-say.bad{color:#fca5a5;}
 
   /* ── the connection rail ────────────────────────────────────────────────
      An arc diagram, the same one both football games use. Every slot is a node
@@ -3575,7 +3585,7 @@
 <script src="cloud.js?v=6"></script>
 <!-- The page's own script: the draft game, the bracket, the boards, the shelf and the wiring.
      Its source is hoops/page/, built into page.js by hoops/build/bundle.mjs. -->
-<script src="page.js?v=3"></script>
+<script src="page.js?v=4"></script>
 <!-- AFTER the page, because it draws through window.RTF_PAGE, which the script
      above publishes. -->
 <script src="modes-ui.js?v=28"></script>
