@@ -3606,6 +3606,14 @@ window.GA_ID='G-L29P5MRWKE';
      Course Passport, Pick a username). Reserve its corner so the title wraps instead of running under it.
      The shop overlay is excluded - its header lives in its own sticky bar. */
   @media (max-width:360px){ .ov:not(.ov-shop) h3{padding-right:104px} }
+  /* The account screens (sign in, create, pick a username) are one 360px column: the title, the form
+     and the Close share its edges. They were three: the title on the left of the 600px overlay column,
+     the form 360px and centered inside it, and the Close pinned to the 600px column's right edge, so on
+     a desktop the title sat 120px left of the form (the owner, 2026-12-04). The title keeps clear of
+     the Close at every width. */
+  .ov.ov-acct{padding-left:max(18px, calc((100% - 360px)/2)); padding-right:max(18px, calc((100% - 360px)/2))}
+  .ov.ov-acct .x{right:max(14px, calc((100% - 360px)/2))}
+  .ov.ov-acct h3{padding-right:104px}
 
   /* ---- Pro Shop / locker ---- */
   /* pin flush to the very top: safe-area is padded INSIDE (opaque bg fills the notch band) so no item tile can
@@ -14188,7 +14196,7 @@ function overlayAccount(screen){
   const mode = sbSignedIn() ? 'username' : (S.acctMode==='signup'?'signup':'signin');
   const err=S.acctErr||''; const busy=!!S.acctBusy;
   const title=mode==='username'?(forceName?'Choose a new username':'Pick a username'):(mode==='signup'?'Create your account':'Sign in');
-  const ov=$(`<div class="ov" role="dialog" aria-modal="true" aria-label="Account">
+  const ov=$(`<div class="ov ov-acct" role="dialog" aria-modal="true" aria-label="Account">
     ${forceName?'':'<button class="btn ghost x" style="width:auto;padding:8px 12px;font-size:14px">Close ✕</button>'}
     <h3>${title}</h3><div class="authbox"></div></div>`);
   const box=ov.querySelector('.authbox');
@@ -17130,6 +17138,12 @@ function ftStyleOnce(){ if(document.getElementById('ft-css')) return; const st=d
 .ft-tbar{width:64px;height:6px;border-radius:3px;background:rgba(0,0,0,.2);overflow:hidden}
 .ft-tbar i{display:block;height:100%;background:#2a1a00}
 .ft-me{position:relative;width:42px;height:42px;padding:0;border-radius:50%;border:2px solid var(--brass);background:rgba(6,20,14,.6);display:grid;place-items:center;overflow:visible}
+/* The ring centers its golfer however it is displayed. .ft-desk shows it on a desktop with
+   display:inline-flex!important, which overrides the grid above, and place-items does not center a
+   flex item across the row, so the golfer sat 4px left of the ring's middle. justify-content and
+   align-items center it as a grid or a flex box. The chip is round to match the ring. */
+.ft-me{justify-content:center;align-items:center}
+.ft-me .pxchip{border-radius:50%}
 .ft-badge{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#e2463f;color:#fff;font:800 12px/20px var(--body);text-align:center}
 .ft-badge.dot{min-width:11px;height:11px;padding:0;top:-2px;right:-2px}
 .ft-back{display:inline-flex;align-items:center;height:36px;padding:0 15px;border-radius:99px;background:rgba(6,20,14,.6);border:1px solid rgba(244,227,201,.2);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font:800 13px var(--body);letter-spacing:1px;text-transform:uppercase}
