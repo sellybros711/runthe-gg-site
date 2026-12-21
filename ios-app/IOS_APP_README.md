@@ -1,8 +1,9 @@
-# Run The Tour for iOS
+# Putt Putt Tour for iOS
 
-A Capacitor 9 app that bundles Run The Tour from `golf/`, the Tour side and Putt Putt Tour, and talks
-to the same backend as runthe.gg. It opens on the First Tee. App name "Run The Tour", bundle ID
-`gg.runthe.tour` (fixed once the app exists in App Store Connect). No signing team is set, so it
+A Capacitor 9 app that bundles Run The Tour from `golf/`, Putt Putt Tour and the Pro Tour, and talks
+to the same backend as runthe.gg. Putt Putt is the main game: the app opens on the Putt Putt hub, and
+the Pro Tour and the First Tee are in the bottom bar. App name "Putt Putt Tour", bundle ID
+`gg.runthe.tour` (the ID is fixed once the app exists in App Store Connect). No signing team is set, so it
 builds for the Simulator only.
 
 Everything lives in `ios-app/`. The site's own files are never edited by the app build.
@@ -84,7 +85,7 @@ in `web/app-config.js` (a free RevenueCat project, with the same product ids).
 ## What you do by hand later
 
 1. Enroll in the Apple Developer Program, then set your team on the App target (Signing & Capabilities).
-2. In App Store Connect, create the app with the bundle ID above.
+2. In App Store Connect, create the app named Putt Putt Tour with the bundle ID above.
 3. Upload screenshots (6.9 inch and 6.5 inch iPhone at least).
 4. App Privacy: declare email address, user ID, gameplay content and purchase history, linked to
    the user, for app functionality, no tracking. This matches `PrivacyInfo.xcprivacy`.

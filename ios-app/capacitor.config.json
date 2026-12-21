@@ -1,6 +1,6 @@
 {
   "appId": "gg.runthe.tour",
-  "appName": "Run The Tour",
+  "appName": "Putt Putt Tour",
   "webDir": "ios-web",
   "loggingBehavior": "debug",
   "ios": {
