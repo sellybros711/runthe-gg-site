@@ -2,8 +2,9 @@
  * in the app. It changes nothing on the website.
  *
  *  - Opens on the First Tee, like the website: the Tour side and Putt Putt both play.
- *  - Every purchase goes through appBuy(kind, id). Apple in-app purchase replaces it (the next step);
- *    until then it only says purchases are on the way. No Stripe checkout ever runs in the app.
+ *  - Every purchase goes through appBuy(kind, id): Apple in-app purchase through RevenueCat, credited
+ *    to the same account by the server. No Stripe checkout ever runs in the app. Prices are Apple's.
+ *  - Restore purchases sits next to Delete account.
  *  - Haptics on the stroke, the ball in the cup and a hole cleared.
  *  - A friendly note when offline. In-app account deletion. Lives and wallet refresh on return to the app.
  */
@@ -19,13 +20,105 @@
 
   /* ------------------------------------------------------------------ one way to a purchase */
   // kind: 'coins' | 'tokens' | 'pass' | 'lives'; id: the site's package id (small, tok3, tourpass, nine).
-  // Apple in-app purchase lands here next. Until it does, nothing is charged and nothing opens.
+  // Apple in-app purchase through RevenueCat. The app never grants anything itself: the Apple purchase
+  // endpoint credits the account once RevenueCat tells it, and the app then re-reads the wallet.
+  var Purchases = plugin('Purchases');
+  var PRODUCTS = CFG.PRODUCTS || {};
+  var IAP = { ready: false, user: null, products: {} };   // products: site id -> RevenueCat StoreProduct
   function say(msg) { try { if (typeof toast === 'function') return toast(msg); } catch (e) {} try { window.alert(msg); } catch (e) {} }
+  function siteIdOf(productId) { for (var k in PRODUCTS) if (PRODUCTS[k] === productId) return k; return null; }
+
+  function iapStart() {
+    if (!native || !Purchases || !CFG.REVENUECAT_IOS_KEY) return Promise.resolve(false);
+    return currentUser().then(function (uid) {
+      IAP.user = uid;
+      var conf = { apiKey: CFG.REVENUECAT_IOS_KEY };
+      if (uid) conf.appUserID = uid;
+      return Purchases.configure(conf);
+    }).then(function () {
+      IAP.ready = true;
+      var ids = Object.keys(PRODUCTS).map(function (k) { return PRODUCTS[k]; });
+      return Purchases.getProducts({ productIdentifiers: ids });
+    }).then(function (r) {
+      ((r && r.products) || []).forEach(function (p) { var k = siteIdOf(p.identifier); if (k) IAP.products[k] = p; });
+      try { if (typeof render === 'function') render(); } catch (e) {}
+      return true;
+    }).catch(function () { return IAP.ready; });
+  }
+  // The signed-in Supabase user's id is the RevenueCat app user id, so every buy names its account.
+  function currentUser() {
+    try {
+      if (typeof sb === 'undefined' || !sb || !sb.auth) return Promise.resolve(null);
+      return sb.auth.getSession().then(function (r) { var s = r && r.data && r.data.session; return (s && s.user && s.user.id) || null; }, function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
+  }
+  function iapFollowUser() {
+    return currentUser().then(function (uid) {
+      if (!IAP.ready || uid === IAP.user) return;
+      IAP.user = uid;
+      return uid ? Purchases.logIn({ appUserID: uid }) : Purchases.logOut();
+    }).catch(function () {});
+  }
+
+  // The price a buy button shows: Apple's, in the player's own currency, once the store has answered.
+  // Until then (or with no store) the site's dollar price, which is the same in the US.
+  function appPrice(item) {
+    var id = item && (item.id || item.pack);
+    var p = id && IAP.products[id];
+    if (p && p.priceString) return p.priceString;
+    var usd = item && item.usd != null ? item.usd : item && item.cents != null ? item.cents / 100 : null;
+    return usd == null ? '' : '$' + Number(usd).toFixed(2);
+  }
+  window.appPrice = appPrice;
+
+  function cancelled(e) { return !!(e && (e.userCancelled === true || String(e.code) === '1' || (e.data && (e.data.userCancelled === true || String(e.data.code) === '1')))); }
+  function pending(e) { return !!(e && (String(e.code) === '20' || (e.data && String(e.data.code) === '20'))); }
+
+  // After a buy the server credits the account within seconds. Ask a few times, then stop.
+  function settle() { [1500, 4000, 9000, 20000].forEach(function (t) { setTimeout(refreshAccount, t); }); }
+
+  var busy = false;
   function appBuy(kind, id) {
-    say('Purchases are coming to the app soon.');
-    return Promise.resolve({ app: true, kind: kind, id: id });
+    var done = Promise.resolve({ app: true, kind: kind, id: id });
+    if (busy) return done;
+    if (typeof sbSignedIn === 'function' && !sbSignedIn()) {
+      say('Sign in to buy');
+      try { S.overlay = 'account'; S.acctMode = 'signup'; S.acctErr = ''; render(); } catch (e) {}
+      return done;
+    }
+    if (!IAP.ready) { say('Purchases are coming to the app soon.'); return done; }
+    if (kind === 'pass') { try { if (typeof dailyPassActive === 'function' && dailyPassActive()) { say('You already have this season\'s Tour Pass.'); return done; } } catch (e) {} }
+    var product = IAP.products[id];
+    if (!product) { say('That one isn\'t in the App Store yet. Try again later.'); return done; }
+    busy = true;
+    try { if (typeof track === 'function') track('app_iap_start', { id: id }); } catch (e) {}
+    return iapFollowUser().then(function () {
+      return Purchases.purchaseStoreProduct({ product: product });
+    }).then(function () {
+      busy = false;
+      haptic('done');
+      say(kind === 'lives' ? 'Thanks! Your lives are on the way.' : 'Thanks! It\'s on its way to your account.');
+      settle();
+      return { app: true, kind: kind, id: id, bought: true };
+    }, function (e) {
+      busy = false;
+      if (cancelled(e)) return { app: true, cancelled: true };
+      if (pending(e)) { say('Your purchase is waiting for approval.'); settle(); return { app: true, pending: true }; }
+      say('That purchase didn\'t go through. You weren\'t charged.');
+      return { app: true, error: true };
+    });
   }
   window.appBuy = appBuy;
+
+  // Restore Purchases, in the account sheet. Consumables never come back (Apple's rule), but the Tour
+  // Pass does: it is already on the account, so this re-syncs the store and re-reads the wallet.
+  function restore(b) {
+    if (!IAP.ready) { say('Nothing to restore yet.'); return; }
+    b.disabled = true;
+    iapFollowUser().then(function () { return Purchases.restorePurchases(); }).then(function () {
+      b.disabled = false; say('Purchases restored.'); settle();
+    }, function () { b.disabled = false; say('We couldn\'t reach the App Store. Try again in a bit.'); });
+  }
 
   /* ------------------------------------------------------------------ haptics */
   function hapticsAllowed() { try { return typeof hapticsOn !== 'function' || hapticsOn(); } catch (e) { return true; } }
@@ -98,6 +191,10 @@
       }, function () { b.disabled = false; b.textContent = 'Delete account'; window.alert('We could not delete the account right now. Try again in a bit.'); });
     };
     out.parentNode.insertBefore(b, out.nextSibling);
+    var r = document.createElement('button');
+    r.type = 'button'; r.className = (out.className || 'btn ghost') + ' app-del app-restore'; r.textContent = 'Restore purchases';
+    r.onclick = function () { restore(r); };
+    out.parentNode.insertBefore(r, out.nextSibling);
   }
 
   /* ------------------------------------------------------------------ links to the rest of the site */
@@ -133,8 +230,11 @@
     new MutationObserver(function () { addDelete(); }).observe(document.body, { childList: true, subtree: true });
     if (native) {
       quiet(function () { return StatusBar.setStyle({ style: 'DARK' }); });
-      quiet(function () { return App.addListener('resume', refreshAccount); });
+      quiet(function () { return App.addListener('resume', function () { refreshAccount(); iapFollowUser(); }); });
       quiet(function () { return SplashScreen.hide(); });
+      iapStart().then(function () {
+        try { if (sb && sb.auth && sb.auth.onAuthStateChange) sb.auth.onAuthStateChange(function () { setTimeout(iapFollowUser, 0); }); } catch (e) {}
+      });
     }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

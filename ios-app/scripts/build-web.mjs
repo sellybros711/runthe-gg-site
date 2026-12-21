@@ -75,13 +75,24 @@ patch(page, 'Ko-fi button', /<a href="https:\/\/ko-fi\.com\/runthegames"[^>]*>[^
 // 3. Browser-only: the service worker (the app's files are already on the device)
 patch(page, 'service worker registration', "if('serviceWorker' in navigator){", "if(false){");
 // 4. The viewport: no pinch zoom, draw under the notch (the page pads itself with env(safe-area-inset))
-patch(page, 'viewport', /<meta name="viewport" content="[^"]*">/, '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">');
+patch(page, 'viewport', /<meta name="viewport" content="[^"]*">/, '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">' +
+  // appPrice before any game script draws a price; app-shim.js swaps in Apple's prices once the store answers
+  '<script>window.appPrice=function(i){var u=i&&i.usd!=null?i.usd:i&&i.cents!=null?i.cents/100:null;return u==null?\'\':\'\\x24\'+Number(u).toFixed(2);};</script>');
 // 5. The app shell, last, so it runs after every deferred game script
 patch(page, 'app shell', '</body>', '<link rel="stylesheet" href="/app/app.css">\n<script defer src="/app/capacitor.js"></script>\n<script defer src="/app/app-config.js"></script>\n<script defer src="/app/app-shim.js"></script>\n</body>');
 
-// 6. putt.js: no web price on the lives button, the app's purchase instead of a checkout, a haptic on the stroke
-patch(putt, 'lives label without a price', "function buyLabel(p){ return 'Get ' + p.lives + ' lives · $' + (p.cents / 100).toFixed(2); }",
-  "function buyLabel(p){ return 'Get ' + p.lives + ' lives'; }");
+// 5a. The Arcade promo (off on the site today) points at the site, not a page the bundle lacks
+patch(page, 'arcade link to the site', "ARCADE_URL='/arcade/'", "ARCADE_URL='https://runthe.gg/arcade/'");
+
+// 5b. Every price on the page is Apple's, in the player's currency (appPrice in app-shim.js). The site
+// writes each one as a dollar sign and the package's usd; the counts are asserted, and none may be left.
+patch(page, 'prices from the App Store (templates)', /\$\$\{([\w.]+)\.usd\.toFixed\(2\)\}/, '${appPrice($1)}', 11);
+patch(page, 'prices from the App Store (strings)', /\$'\+([\w.]+)\.usd\.toFixed\(2\)/, "'+appPrice($1)", 5);
+if (/\.usd\.toFixed/.test(fs.readFileSync(page, 'utf8'))) throw new Error('a site price is left on the page (.usd.toFixed)');
+
+// 6. putt.js: the App Store price on the lives button, the app's purchase instead of a checkout, a haptic on the stroke
+patch(putt, 'lives label with the App Store price', "function buyLabel(p){ return 'Get ' + p.lives + ' lives · $' + (p.cents / 100).toFixed(2); }",
+  "function buyLabel(p){ return 'Get ' + p.lives + ' lives · ' + (window.appPrice ? appPrice(p) : ''); }");
 patch(putt, 'lives buy goes to the app store', "if (d && d.url){ location.href = d.url; return; }",
   "if (d && d.app){ bs.forEach(function(x){ x.disabled = false; }); return; } if (d && d.url){ location.href = d.url; return; }");
 patch(putt, 'haptic on the stroke', "P.strokes++; P.state = 'roll';",

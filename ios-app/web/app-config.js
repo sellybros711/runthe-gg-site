@@ -1,5 +1,28 @@
 /* The app's settings. The game itself talks to Supabase directly (its own SB_URL in golf/index.html,
-   unchanged). Purchases are Apple in-app purchase only (app-shim.js, appBuy). */
+   unchanged). Purchases are Apple in-app purchase through RevenueCat (app-shim.js, appBuy).
+
+   REVENUECAT_IOS_KEY is RevenueCat's PUBLIC iOS SDK key (it starts appl_). It is meant to ship inside
+   the app, so it is not a secret. Empty until the owner makes the RevenueCat project; with it empty
+   every buy button says purchases are coming and nothing is charged.
+
+   PRODUCTS maps the site's own package id to the App Store product id. The ids are fixed once the
+   products exist in App Store Connect. What each one grants is the server's (the Apple purchase
+   endpoint), never this file's. */
 window.RTG_APP = {
-  platform: 'ios'
+  platform: 'ios',
+  REVENUECAT_IOS_KEY: '',
+  PRODUCTS: {
+    small:    'gg.runthe.tour.coins.small',     // Small Bucket, consumable
+    medium:   'gg.runthe.tour.coins.medium',    // Medium Bucket, consumable
+    large:    'gg.runthe.tour.coins.large',     // Large Bucket, consumable
+    xl:       'gg.runthe.tour.coins.xl',        // XL Bucket, consumable
+    mega:     'gg.runthe.tour.coins.mega',      // Mega Bucket, consumable
+    tok1:     'gg.runthe.tour.tokens.1',        // 1 Daily token, consumable
+    tok3:     'gg.runthe.tour.tokens.3',        // 3 Daily tokens, consumable
+    tok7:     'gg.runthe.tour.tokens.7',        // 7 Daily tokens, consumable
+    tok15:    'gg.runthe.tour.tokens.15',       // 15 Daily tokens, consumable
+    tourpass: 'gg.runthe.tour.pass.season',     // Tour Pass, non-renewing subscription (one 60 day season)
+    nine:     'gg.runthe.tour.lives.9',         // Putt Putt lives: 9, consumable
+    three:    'gg.runthe.tour.lives.3'          // Putt Putt lives: 3, consumable
+  }
 };

@@ -46,19 +46,37 @@ an app with an ad or a checkout left in.
   unchanged). Sign in is Supabase email or username plus password. The session is kept in the web
   view's localStorage, not a cookie.
 - **Purchases.** Bought on the site goes through Stripe, unchanged. Bought in the app goes through
-  Apple in-app purchase, to the same account and wallet. Every buy button in the app calls
-  `appBuy(kind, id)` in `web/app-shim.js`; no Stripe checkout runs in the app. Apple in-app purchase
-  (RevenueCat) is the next step. Until it lands, `appBuy` only says purchases are coming.
+  Apple in-app purchase, through RevenueCat (`@revenuecat/purchases-capacitor`), to the same account
+  and wallet. Every buy button calls `appBuy(kind, id)` in `web/app-shim.js`; no Stripe checkout runs
+  in the app. The signed-in Supabase user id is the RevenueCat app user id, and a buy needs sign in.
+  The app never grants anything itself: the server's Apple purchase endpoint credits the account when
+  RevenueCat reports the buy, and the app re-reads the wallet and lives. Every price on screen is
+  Apple's (`appPrice`), in the player's currency. Restore purchases sits next to Delete account.
+  With `REVENUECAT_IOS_KEY` empty in `web/app-config.js`, every buy says purchases are coming.
+- **Products.** `PRODUCTS` in `web/app-config.js` maps the site's package ids to App Store product
+  ids (`gg.runthe.tour.coins.small` and so on). Every one is a consumable except the Tour Pass,
+  `gg.runthe.tour.pass.season`, a non-renewing subscription for one 60 day season.
 - **Ads.** None. `build-web.mjs` strips the AdSense tag, the ad layer, the page's ad rails and the
   First Tee's ad slot and house ad.
 - **Site links.** A link to a site page outside `golf/` (privacy, terms, contact, password reset)
   is pointed at runthe.gg, which opens in Safari.
+
+### Testing purchases in the Simulator
+
+`ios/App/App/Products.storekit` lists every product at the site's price, so purchases run in the
+Simulator with no paid Apple account and no charge. In Xcode: Product, Scheme, Edit Scheme, Run,
+Options, StoreKit Configuration, pick `Products.storekit`. RevenueCat still needs its public iOS key
+in `web/app-config.js` (a free RevenueCat project, with the same product ids).
 
 ## What you do by hand later
 
 1. Enroll in the Apple Developer Program, then set your team on the App target (Signing & Capabilities).
 2. In App Store Connect, create the app with the bundle ID above.
 3. Upload screenshots (6.9 inch and 6.5 inch iPhone at least).
-4. App Privacy: declare email address, user ID and gameplay content, linked to the user, for app
-   functionality, no tracking. This matches `PrivacyInfo.xcprivacy`.
+4. App Privacy: declare email address, user ID, gameplay content and purchase history, linked to
+   the user, for app functionality, no tracking. This matches `PrivacyInfo.xcprivacy`.
 5. Replace the placeholder icon in `ios/App/App/Assets.xcassets/AppIcon.appiconset/` (1024 x 1024 PNG).
+6. In App Store Connect, add every product in `PRODUCTS` (`web/app-config.js`) with the same id and
+   the site's price. Join the App Store Small Business Program (Apple keeps 15%, not 30%).
+7. Make a RevenueCat project, add the app and the products, and put its public iOS key in
+   `REVENUECAT_IOS_KEY`. Point its webhook at the Apple purchase endpoint (coming next).
