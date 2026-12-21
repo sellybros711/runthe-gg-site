@@ -35,7 +35,7 @@ const DASHES = new RegExp('[' + String.fromCharCode(8211, 8212) + ']');
 /* A screen for O2 to a spot, the pass and the shot, the shape test/levels.test.mjs
    uses for its reference plays (a few of them, enough to win and to tie). */
 const P = (x, y) => ({ x, y });
-const REF = { '1-1': ['O4', [35, 27], 5.4], '1-5': ['O4', [35, 27], 5.4], '2-1': ['O4', [35, 27], 5.4], '4-1': ['O4', [35, 27], 5.4] };
+const REF = { '1-1': ['O4', [35, 27], 5.4], '1-2': ['O4', [35, 27], 5.4], '2-1': ['O4', [35, 27], 5.4], '4-1': ['O4', [35, 27], 5.4] };
 function refPlay(id) {
   const L = LEVELS.find(l => l.id === id), sc = levelScenario(L), [s, [tx, ty], g] = REF[id], a = sc.spots.O2;
   const scr = P((a.x + tx) / 2 + 0.5, (a.y + ty) / 2);
@@ -121,11 +121,11 @@ async function run(name, viewport, mobile) {
   await page.waitForSelector('#sheet.on', { timeout: 40000 });
   ok(await page.isHidden('.newbest') || (await page.locator('.newbest').count()) === 0, 'no New best when it does not beat three');
 
-  // Next level: 1-2, its own clock and set
+  // Next level: 1-2, its own scout (since the 2026-12-21 retune: They switch everything, 22.0)
   await page.click('#bNextLvl');
   await page.waitForSelector('#board', { state: 'visible' });
-  ok((await L(() => window.__lastShot.level)) === '1-2' && (await page.textContent('#lvlSit')) === '9.0 · Down 1' && (await page.textContent('#clock')) === '9.0', 'Next level opens 1-2 at 9.0');
-  ok((await page.textContent('#goChip')) === 'Go at 8.0', 'Go at starts at 8.0 under a 9.0 clock');
+  ok((await L(() => window.__lastShot.level)) === '1-2' && (await page.textContent('#lvlSit')) === '22.0 · Down 1' && (await page.textContent('#clock')) === '22.0', 'Next level opens 1-2 at 22.0');
+  ok((await page.textContent('#goChip')) === 'Go at 8.0', 'Go at starts at 8.0');
 
   // back to the Ladder: 1-1 starred, 1-2 open, 1-3 locked
   await page.click('#back');
@@ -153,17 +153,17 @@ async function run(name, viewport, mobile) {
   await shot('2-ladder-down');
 
   // the scout line on a level, and the defense set up as the scout says
-  await page.click('[data-level="1-5"]');
+  await page.click('[data-level="1-2"]');
   await page.waitForSelector('#board', { state: 'visible' });
   ok((await page.textContent('#lvlScout')) === 'Scout: Switch on screens' && await page.isVisible('#lvlScout'), 'the scout line on the board: ' + await page.textContent('#lvlScout'));
   await shot('3-level-scout');
-  await L(p => window.__lastShot.setPlay(p), refPlay('1-5'));
+  await L(p => window.__lastShot.setPlay(p), refPlay('1-2'));
   ok((await L(() => [1, 2, 3].map(s => window.__lastShot.simulate(s).scheme).join())) === 'switch,switch,switch', 'the level plays the scout\'s scheme');
   await page.click('#back');
-  await L(() => { const d = JSON.parse(localStorage.getItem('last_shot_ladder')); d.best['2-2'] = 1; d.best['2-3'] = 1; d.best['2-4'] = 1; d.best['2-5'] = 1; d.best['2-6'] = 1; localStorage.setItem('last_shot_ladder', JSON.stringify(d)); });
+  await L(() => { const d = JSON.parse(localStorage.getItem('last_shot_ladder')); d.best['2-2'] = 1; d.best['2-3'] = 1; d.best['2-4'] = 1; d.best['2-5'] = 1; d.best['2-6'] = 1; d.best['3-1'] = 1; localStorage.setItem('last_shot_ladder', JSON.stringify(d)); });
   await page.click('#back');
   await page.click('#hLadder');
-  await page.click('[data-level="3-1"]');
+  await page.click('[data-level="3-2"]');
   await page.waitForSelector('#board', { state: 'visible' });
   ok((await page.textContent('#lvlScout')) === 'Scout: 2-3 zone', 'a zone level: Scout: 2-3 zone');
   await shot('3-level-zone');

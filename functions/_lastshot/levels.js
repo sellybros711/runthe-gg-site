@@ -39,26 +39,32 @@ export const CHAPTERS = Object.freeze([
 ]);
 
 export const LEVELS = Object.freeze([
+  /* RETUNED 2026-12-21 (the owner: "Retune the Ladder"). Each chapter now gets harder toward its
+     end, measured by the best of 32 play shapes at every Go at (200 seeds): chapter 1 about 77% down
+     to 60%, chapter 2 77% down to 45% (its last two take the three away, so a tie and overtime
+     matter), Zones 81% down to 45% (a 2-3, down 2, at the horn), chapter 4 about a third (down 3 a
+     three only ties, then overtime is a coin flip: that is its ceiling). The ids stay, so stars
+     already earned stay on the same id. */
   L('1-1', 1, 'Draw it up', { clock: 22 }, 'box'),
-  L('1-2', 1, 'Spread the floor', { clock: 9 }, 'out41'),
-  L('1-3', 1, 'Horns', { clock: 14 }, 'horns'),
-  L('1-4', 1, 'Quick hitter', { clock: 5.5 }, 'high14'),
-  L('1-5', 1, 'They switch everything', { clock: 22 }, 'box', 'switch'),
-  L('1-6', 1, 'They go under', { clock: 18 }, 'box', 'under'),
+  L('1-2', 1, 'They switch everything', { clock: 22 }, 'box', 'switch'),
+  L('1-3', 1, 'They go under', { clock: 18 }, 'box', 'under'),
+  L('1-4', 1, 'Spread the floor', { clock: 9 }, 'out41'),
+  L('1-5', 1, 'Horns', { clock: 14 }, 'horns'),
+  L('1-6', 1, 'Quick hitter', { clock: 5.5 }, 'high14'),
 
   L('2-1', 2, 'Two to tie', { clock: 22, down: 2 }, 'box'),
-  L('2-2', 2, 'Horns for three', { clock: 12, down: 2 }, 'horns'),
-  L('2-3', 2, 'Spread them out', { clock: 6, down: 2 }, 'out41'),
-  L('2-4', 2, 'They fight over', { clock: 20, down: 2 }, 'box', 'over'),
-  L('2-5', 2, 'Wings up', { clock: 16, down: 2 }, 'high14'),
-  L('2-6', 2, 'Five seconds', { clock: 5, down: 2 }, 'box'),
+  L('2-2', 2, 'They fight over', { clock: 20, down: 2 }, 'box', 'over'),
+  L('2-3', 2, 'Wings up', { clock: 16, down: 2 }, 'high14'),
+  L('2-4', 2, 'Spread them out', { clock: 6, down: 2 }, 'out41'),
+  L('2-5', 2, 'Horns, they fight over', { clock: 12, down: 2 }, 'horns', 'over'),
+  L('2-6', 2, 'Five seconds, no three', { clock: 5, down: 2 }, 'out41', 'over'),
 
-  L('3-1', 3, 'The 2-3', { clock: 20 }, 'box', 'zone23'),
-  L('3-2', 3, 'The 1-3-1', { clock: 16 }, 'horns', 'zone131'),
-  L('3-3', 3, 'The 3-2', { clock: 12 }, 'high14', 'zone32'),
-  L('3-4', 3, 'Match-up', { clock: 18 }, 'out41', 'matchup'),
-  L('3-5', 3, 'Zone, down 2', { clock: 8, down: 2 }, 'box', 'zone23'),
-  L('3-6', 3, 'Zone at the horn', { clock: 4.5 }, 'horns', 'zone32'),
+  L('3-1', 3, 'The 1-3-1', { clock: 16 }, 'horns', 'zone131'),
+  L('3-2', 3, 'The 2-3', { clock: 20 }, 'box', 'zone23'),
+  L('3-3', 3, 'Match-up', { clock: 18 }, 'out41', 'matchup'),
+  L('3-4', 3, 'The 3-2', { clock: 12 }, 'high14', 'zone32'),
+  L('3-5', 3, 'Zone, down 2', { clock: 8, down: 2 }, 'box', 'zone32'),
+  L('3-6', 3, 'Zone at the horn', { clock: 4.5, down: 2 }, 'horns', 'zone23'),
 
   L('4-1', 4, 'Need three', { clock: 22, down: 3 }, 'box'),
   L('4-2', 4, 'Horns, three', { clock: 10, down: 3 }, 'horns'),
