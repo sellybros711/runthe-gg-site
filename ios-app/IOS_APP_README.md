@@ -88,7 +88,7 @@ in `web/app-config.js` (a free RevenueCat project, with the same product ids).
 3. Upload screenshots (6.9 inch and 6.5 inch iPhone at least).
 4. App Privacy: declare email address, user ID, gameplay content and purchase history, linked to
    the user, for app functionality, no tracking. This matches `PrivacyInfo.xcprivacy`.
-5. Replace the placeholder icon in `ios/App/App/Assets.xcassets/AppIcon.appiconset/` (1024 x 1024 PNG).
+5. The icon is golf's own `golf/icon-512.png`, doubled to 1024 (pixel art scales clean). The launch screen is the same green with the icon.
 6. In App Store Connect, add every product in `PRODUCTS` (`web/app-config.js`) with the same id and
    the site's price. Join the App Store Small Business Program (Apple keeps 15%, not 30%).
 7. Make a RevenueCat project, add the app and the products, and put its public iOS key in
