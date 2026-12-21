@@ -36577,6 +36577,31 @@ function p18Hero(key){
     <ellipse cx="303" cy="197" rx="32" ry="9" fill="${gr}"/><ellipse cx="250" cy="232" rx="20" ry="6" fill="${sand}"/>
     <path d="M308 196 V160" stroke="#f4f4f4" stroke-width="1.6"/><path d="M308 160 l14 4.5 -14 4.5z" fill="${flc}"/>
     <path d="M176 330 C196 284 226 248 288 208" stroke="#fff" stroke-width="1.4" stroke-dasharray="1 6" stroke-linecap="round" opacity=".7" fill="none"/></svg>`; }
+// the same course for a big screen (the owner, 2026-12-21: "it should feel like you are immersed in the world
+// no matter what device you're on"): the whole window is the hole, the player's golfer stands on the tee
+function p18HeroWide(key){
+  const B=hvBiome(key)||{}, th=dailyTheme(key), sh=(c,f)=>{ try{ return hvHexShift(c,0,f,1); }catch(e){ return c; } };
+  const base=B.base||'#2d6b43', fw=B.fw||'#5fbf63', gr=B.green||'#a6ea98', sand=B.sand||'#ead9a2', water=B.water||null, deep=B.deep||'#12381f';
+  const fl=(function(){ try{ return hvFlag(key)||{}; }catch(e){ return {}; } })(), flc=fl.col||fl.c||'#ff5a4e';
+  const tree=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${x+r*.8}" cy="${y+r*.25}" r="${r*.8}"/><circle cx="${x-r*.75}" cy="${y+r*.3}" r="${r*.7}"/>`;
+  return `<svg class="p18artw" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>
+    <linearGradient id="p18wsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#081c2c"/><stop offset=".45" stop-color="#1f4f63"/><stop offset=".78" stop-color="#3f7c7f"/><stop offset="1" stop-color="${th.accent}"/></linearGradient>
+    <radialGradient id="p18wsun" cx=".72" cy=".42" r=".38"><stop offset="0" stop-color="#ffe7a8" stop-opacity=".75"/><stop offset=".5" stop-color="#ffd27a" stop-opacity=".18"/><stop offset="1" stop-color="#ffe7a8" stop-opacity="0"/></radialGradient>
+    <linearGradient id="p18wfw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sh(fw,1.12)}"/><stop offset="1" stop-color="${sh(fw,.72)}"/></linearGradient>
+    <linearGradient id="p18wh3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${base}"/><stop offset="1" stop-color="${sh(base,.45)}"/></linearGradient></defs>
+    <rect width="1600" height="900" fill="url(#p18wsky)"/><rect width="1600" height="900" fill="url(#p18wsun)"/>
+    <g fill="#fff" opacity=".1"><ellipse cx="300" cy="150" rx="140" ry="18"/><ellipse cx="380" cy="135" rx="90" ry="16"/><ellipse cx="1180" cy="110" rx="170" ry="16"/><ellipse cx="1260" cy="96" rx="80" ry="14"/></g>
+    <path d="M0 470 C200 430 380 455 600 430 S1000 400 1200 420 S1480 410 1600 425 V900 H0z" fill="${sh(base,.62)}" opacity=".7"/>
+    <g fill="${sh(deep,.9)}" opacity=".8">${tree(120,440,26)}${tree(210,432,20)}${tree(520,425,22)}${tree(1330,405,24)}${tree(1420,400,30)}${tree(1520,410,22)}</g>
+    <path d="M0 540 C260 500 480 520 760 500 S1240 470 1600 495 V900 H0z" fill="${sh(base,.85)}"/>
+    <g fill="${deep}">${tree(60,520,40)}${tree(1470,470,46)}${tree(1560,480,34)}</g>
+    <path d="M0 640 C300 590 560 610 860 585 S1350 560 1600 580 V900 H0z" fill="url(#p18wh3)"/>
+    ${water?`<path d="M60 694 C150 666 330 670 410 694 C340 716 150 720 60 694z" fill="${water}" opacity=".9"/>`:''}
+    <path d="M360 900 C430 800 600 680 820 612 C880 594 950 586 1000 590 C930 626 820 700 740 790 C705 832 688 870 682 900z" fill="url(#p18wfw)"/>
+    <ellipse cx="960" cy="592" rx="88" ry="20" fill="${gr}"/><ellipse cx="840" cy="640" rx="48" ry="11" fill="${sand}"/><ellipse cx="1060" cy="606" rx="30" ry="8" fill="${sand}"/>
+    <path d="M972 590 V500" stroke="#f4f4f4" stroke-width="3"/><path d="M972 500 l32 10 -32 10z" fill="${flc}"/>
+    <path d="M520 872 C590 780 720 680 950 600" stroke="#fff" stroke-width="2.4" stroke-dasharray="2 12" stroke-linecap="round" opacity=".55" fill="none"/>
+    <ellipse cx="496" cy="884" rx="140" ry="24" fill="${sh(fw,1.25)}" opacity=".9"/></svg>`; }
 // the streak week (streakWeekState / STREAK_WEEK_TRACK): signed in only, as the rewards are the account's
 function p18StreakHTML(){
   if(!sbSignedIn() || S.special || PRACTICE) return '';
@@ -36673,6 +36698,30 @@ function p18StyleOnce(){ if(document.getElementById('p18-css')) return; const st
 .p18row{display:flex;gap:14px;align-items:center}.p18row b{display:block;font:800 16px var(--body)}.p18row span span{display:block;font:600 14px var(--body);color:rgba(244,232,214,.64)}
 .p18ic{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:var(--gold)}.p18ic .p18i{width:22px;height:22px}
 .p18ok{text-transform:uppercase;width:100%;height:58px;margin-top:22px;border-radius:18px;border:0;font:400 26px var(--display);letter-spacing:1px;color:#17120a;background:linear-gradient(180deg,#fff0a6,var(--gold) 45%,#d9a91c);cursor:pointer}
+/* a big screen is the course itself: the hole fills the window, your golfer is on the tee, the card floats on the right */
+.p18artw,.p18fig{display:none}
+@media(min-width:900px){
+  .scr-dailyprev{max-width:none!important;padding:0!important}
+  .p18{max-width:none;position:relative;min-height:calc(100vh - 64px)}
+  .p18hero{position:fixed;inset:0;height:auto!important;margin:0!important;border-radius:0!important;z-index:0}
+  .p18bgw{-webkit-mask-image:none!important;mask-image:none!important}
+  .p18art{display:none} .p18artw{display:block;position:absolute;inset:0;width:100%;height:100%}
+  .p18fade{top:0;height:auto!important;background:linear-gradient(90deg,rgba(4,14,9,.6),rgba(4,14,9,.05) 45%,rgba(4,14,9,0) 60%,rgba(4,14,9,.35)),linear-gradient(180deg,rgba(4,14,9,0) 60%,rgba(4,14,9,.5))!important}
+  .p18fig{display:block;position:absolute;left:31%;bottom:6vh;transform:translateX(-50%);filter:drop-shadow(0 18px 24px rgba(0,0,0,.45));pointer-events:none}
+  .p18fig .pxfigsm,.p18fig img,.p18fig canvas{height:clamp(200px,34vh,340px)!important;width:auto!important}
+  .p18ht{left:6vw;right:auto;top:calc(56px + 7vh);bottom:auto;max-width:54vw}
+  .p18name{font-size:clamp(46px,4.6vw,84px);line-height:.94}
+  .p18kick{font-size:13px} .p18meta{font-size:17px;gap:22px;margin-top:14px} .p18meta .p18i{width:19px;height:19px}
+  .p18help{top:calc(64px + 20px);right:28px;width:46px;height:46px}
+  .p18body{position:relative;z-index:2;margin-left:auto;margin-right:max(4vw,24px);padding-top:calc(64px + 4vh);padding-bottom:5vh;width:440px;min-height:calc(100vh - 64px);display:flex;flex-direction:column;justify-content:flex-end}
+  .p18body>*{position:relative}
+  .p18goal,.p18stk,.p18seg{background:rgba(6,18,12,.62)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-color:rgba(244,232,214,.16)!important}
+  .p18lab,.p18watch{text-shadow:0 1px 8px rgba(0,0,0,.6)} .p18watch{color:rgba(244,232,214,.82)}
+  .p18foot{position:relative!important;margin:14px 0 0!important;padding:0!important;background:none!important}
+  .p18sub{text-shadow:0 1px 8px rgba(0,0,0,.6);color:rgba(244,232,214,.85)}
+  .p18after{position:relative;z-index:2;width:440px;margin:0 max(4vw,24px) 0 auto}
+}
+@media(min-width:900px) and (max-height:760px){ .p18ht{top:calc(64px + 3vh)} .p18name{font-size:clamp(44px,5vw,70px)} .p18body{padding-bottom:3vh} }
 @media(max-height:760px){ .p18hero{height:196px} .p18name{font-size:30px} .p18goal>*{padding:9px 14px} .p18gv{font-size:30px} .p18lab{margin:10px 2px 6px} .p18stk{padding:8px 12px 10px} .p18stkh{margin-bottom:6px} .p18foot{padding-top:8px} .p18sub{margin-top:6px} }
 @media(min-width:700px){ .p18hero{margin:6px 0 0;border-radius:24px;height:320px} .p18bgw{-webkit-mask-image:none;mask-image:none} .p18fade{background:linear-gradient(180deg,rgba(4,14,9,0),rgba(4,14,9,.82) 70%)} .p18foot{position:relative;margin:12px 0 0;padding:6px 0 0;background:none} }
 @media(min-width:700px) and (max-height:820px){ .p18hero{height:210px} .p18sbox{bottom:auto;top:50%;transform:translateY(-50%);border-radius:24px;border:1px solid rgba(244,232,214,.14)} }`;
@@ -36685,29 +36734,30 @@ function scrDailyPreview(){
   const root=$(`<div class="p18"></div>`);
   const kick=S.special?'Monthly Spotlight · today only':PRACTICE?'Practice round':`Today's course · <span class="dc-val" data-cd="clock">${dCd('clock')}</span> left`;
   const w=curWind(), wtxt=w&&w.mph?`${w.mph} mph ${w.dir||''}`.trim():dWindCondLabel();
-  root.appendChild($(`<div class="p18hero"><div class="p18bgw">${p18Hero(key)}<div class="p18fade"></div></div>
+  root.appendChild($(`<div class="p18hero"><div class="p18bgw">${p18Hero(key)}${p18HeroWide(key)}<div class="p18fade"></div></div><div class="p18fig" aria-hidden="true">${(function(){ try{ return pxFigureHTML(S.look,300); }catch(e){ return ''; } })()}</div>
     <button type="button" class="p18help" aria-label="How Play 18 works">${p18I('q')}</button>
     <div class="p18ht"><div class="p18kick"><i></i>${kick}</div>
       <button type="button" class="p18name" aria-label="${esc(c.v)}. More about this course">${esc(dShort(c.v))}</button>
       <div class="p18meta"><span>${p18I('flag')}Par ${c.par}</span><span>${p18I('yds')}${c.yd.toLocaleString()} yds</span><span>${p18I('wind')}${esc(wtxt)}</span></div></div></div>`));
-  if(PRACTICE && !S.special) root.appendChild($(`<div class="p18prac">Practice mode · unlimited rounds, nothing counts</div>`));
+  const body=$(`<div class="p18body"></div>`); root.appendChild(body);
+  if(PRACTICE && !S.special) body.appendChild($(`<div class="p18prac">Practice mode · unlimited rounds, nothing counts</div>`));
   // the goal: beat the real tour scoring average here; the record beside it opens the course records
   const recBig=rec?`${c.par+rec.toPar}<small>${esc(crHolders(rec))}</small>`:`-<small>${sbSignedIn()?'be the first':'sign in to post'}</small>`;
-  root.appendChild($(`<div class="p18goal"><div><div class="p18gl">Beat the pros</div><div class="p18gv g">${(c.par+av).toFixed(1)}</div></div>
+  body.appendChild($(`<div class="p18goal"><div><div class="p18gl">Beat the pros</div><div class="p18gv g">${(c.par+av).toFixed(1)}</div></div>
     <button type="button" data-crlink aria-label="Course record. Open the course records"><div class="p18gl">Course record</div><div class="p18gv">${recBig}</div></button></div>`));
-  const stk=p18StreakHTML(); if(stk) root.appendChild($(stk));
-  root.appendChild($(`<div class="p18lab">Your plan</div>`));
+  const stk=p18StreakHTML(); if(stk) body.appendChild($(stk));
+  body.appendChild($(`<div class="p18lab">Your plan</div>`));
   const seg=$(`<div class="p18seg" role="radiogroup" aria-label="Your game plan"></div>`);
   [['conservative','safe','Safe'],['balanced','bal','Balanced'],['aggressive','atk','Attack']].forEach(([k,ico,lab])=>{
     const on=S.dailyPlan===k; const b=$(`<button type="button" role="radio" aria-checked="${on}" class="${on?'on':''}">${p18I(ico)}${lab}</button>`);
     b.onclick=()=>{ S.dailyPlan=k; render(); }; seg.appendChild(b); });
-  root.appendChild(seg);
+  body.appendChild(seg);
   // watch mode: Quick round (fast-sim the routine holes, watch the ones that matter) or every shot
   const quick=LS.get('bag_daily_mode','quick')!=='full';
   const wat=$(`<div class="p18watch"><span>${quick?'Watch <b>the key holes</b> · 2 min':'Watch <b>every shot</b>'}</span>
     <button type="button" class="p18tog" role="switch" aria-checked="${quick}">Quick round<span class="p18sw"></span></button></div>`);
   wat.querySelector('.p18tog').onclick=()=>{ LS.set('bag_daily_mode',quick?'full':'quick'); render(); };
-  root.appendChild(wat);
+  body.appendChild(wat);
   // Tee off, pinned to the foot of the screen
   const foot=$(`<div class="p18foot"></div>`);
   const canDraft = PRACTICE || dailyAttemptsLeft()>0;
@@ -36720,7 +36770,7 @@ function scrDailyPreview(){
     foot.appendChild($(`<div class="p18out"><b>Out of plays today</b><div class="p18sm" style="margin-top:3px">A new course drops in ${dCd('clock')}.</div></div>`));
   }
   foot.appendChild($(`<div class="p18sub"><button type="button" data-crlink>${p18I('cup')}Records</button>${sigs.length?`<button type="button" data-sig>${p18I('star')}Signature ${sigs.join(' · ')}</button>`:''}</div>`));
-  root.appendChild(foot);
+  body.appendChild(foot);
   root.querySelectorAll('[data-crlink]').forEach(x=>{ x.onclick=()=>{ track('preview_record_tap'); S.overlay='courserecords'; render(); }; });
   root.querySelector('.p18help').onclick=()=>{ try{ track('p18_help'); }catch(e){} S.p18Sheet='help'; render(); };
   const more=()=>{ S.p18Sheet='course'; render(); };
