@@ -1,7 +1,8 @@
 /* THE APP SHELL for Run The Tour on iOS. Loaded last on the copied golf page (build-web.mjs), only
  * in the app. It changes nothing on the website.
  *
- *  - Opens on the First Tee, like the website: the Tour side and Putt Putt both play.
+ *  - Opens on the Putt Putt hub: Putt Putt is the app's main game. The Pro Tour and the First Tee
+ *    are in the bottom bar.
  *  - Every purchase goes through appBuy(kind, id): Apple in-app purchase through RevenueCat, credited
  *    to the same account by the server. No Stripe checkout ever runs in the app. Prices are Apple's.
  *  - Restore purchases sits next to Delete account.
@@ -247,8 +248,23 @@
     try { if (window.RTT_PUTT && RTT_PUTT.livesRefresh) RTT_PUTT.livesRefresh(); } catch (e) {}
   }
 
+  /* ------------------------------------------------------------------ Putt Putt first */
+  // The owner's call (2026-12-21): Putt Putt Tour is the app's main game, the Pro Tour a feature
+  // inside it. So the app opens on the Putt Putt hub; the Pro Tour tab and Home (the First Tee)
+  // are one tap away. Only at launch, and only over the plain home: never over a sheet, a sign
+  // in, a purchase return or a Putt Putt hole the page has reopened.
+  function puttFirst() {
+    try {
+      if (typeof S === 'undefined' || typeof ftGo !== 'function') return;
+      if (S.screen !== 'title' || S.overlay || document.querySelector('.pt-ov')) return;
+      if (/[?&](purchase|putt)=/.test(location.search)) return;
+      ftGo('putthub');
+    } catch (e) {}
+  }
+
   function start() {
     document.body.appendChild(note); online();
+    puttFirst();
     window.addEventListener('online', online); window.addEventListener('offline', online);
     wrapHost(); wrapCheckouts();
     new MutationObserver(function () { addDelete(); }).observe(document.body, { childList: true, subtree: true });
