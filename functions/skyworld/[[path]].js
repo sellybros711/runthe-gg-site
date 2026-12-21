@@ -6,14 +6,15 @@
  *   /skyworld/api/me      the player's token in, the page cookie out, for a tester only
  *   /skyworld/api/world   the world, for a tester's cookie only
  *   /skyworld/api/ideas   the Advisor Agent's suggestions, for a tester's cookie only
- *   /skyworld/api/agents, agent, tasks, task (POST)   the agents and their tasks, for a tester's cookie only
+ *   /skyworld/api/agents, agent   the agents, for a tester's cookie only
+ *   /skyworld/api/board   the Board, for an admin's cookie only
  *   /skyworld/m/<file>    the world's browser modules, for a tester's cookie only
  *
  * Everything but the sign in screen answers a non-tester exactly as Stumpire does: the site's own
  * 404 page (or {"error":"not_found"} for the API), status 404. The cookie is Stumpire's, so one
  * sign in opens every tester page. The tester list is asked again on every request.
  *
- * Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE, SUPABASE_ANON, SKY_GITHUB_TOKEN, SKY_VAULT_TOKEN for tasks, SKY_MERGE_TOKEN for Merge.
+ * Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE, SUPABASE_ANON, SKY_GITHUB_TOKEN, SKY_MERGE_TOKEN for Merge.
  */
 import { verifyUser } from '../api/stripe/_verify.js';
 import { verify, sign, readCookie, setCookie, secretOf } from '../_stumpire/cookie.js';
@@ -22,7 +23,7 @@ import { handle } from '../_skyworld/api.js';
 import { buildWorld, artVersions } from '../_skyworld/world.js';
 import { ideas } from '../_skyworld/ideas.js';
 import { readAgents, githubAgents, registry, lastRuns } from '../_skyworld/agents.js';
-import { queueTask, listTasks } from '../_skyworld/tasks.js';
+import { boardOf } from '../_skyworld/board.js';
 import { mergePR } from '../_skyworld/merge.js';
 import { SHELL, MODULES } from '../_skyworld/pages.js';
 
@@ -69,17 +70,16 @@ async function api(context, path) {
         return { ...w, art };
       },
       ideas: async () => { need(); return ideas(env); },
-      agents: async () => { need(); return cached('agents/v1', 180, async () => { const w = await buildWorld(env); return { fetchedAt: new Date().toISOString(), ...(await readAgents(githubAgents(env), w.games)) }; }); },
+      agents: async () => { need(); return cached('agents/v4', 180, async () => { const w = await buildWorld(env); return { fetchedAt: new Date().toISOString(), ...(await readAgents(githubAgents(env), w.games)) }; }); },
       agent: async id => { need(); return cached('agent/' + id, 600, async () => { const s = githubAgents(env); return { id, runs: lastRuns(await s.vaultFile('agents/' + id + '/' + id + '-log.md')) }; }); },
-      agentIds: async () => { need(); return cached('agent-ids/v1', 600, async () => { const s = githubAgents(env); return registry(await s.siteTree(), await s.vaultTree()).map(a => a.id); }); },
-      canTask: () => !!env.SKY_VAULT_TOKEN,
-      tasks: () => listTasks(env),
-      queue: t => queueTask(env, t),
+      // the Board reads the same agents (and their cache), so it costs nothing more than the characters do
+      board: async () => { need(); const w = await buildWorld(env), d = await cached('agents/v4', 180, async () => ({ fetchedAt: new Date().toISOString(), ...(await readAgents(githubAgents(env), w.games)) }));
+        return { fetchedAt: d.fetchedAt, ...boardOf(w.games, d.agents) }; },
       canMerge: () => !!env.SKY_MERGE_TOKEN,
-      merge: async (n, sha) => { need(); const s = githubAgents(env), st = (await s.status()) || { sessions: [] };
-        const ids = registry(await s.siteTree(), await s.vaultTree()).map(a => a.id), branches = (st.sessions || []).filter(x => x.agent && x.branch).map(x => x.branch);
-        const r = await mergePR(env, n, sha, ids, branches);
-        if (r.ok && globalThis.caches) await caches.default.delete('https://skyworld.cache/agents/v1');   // the PR is gone from its agent's list now
+      merge: async (n, sha) => { need(); const s = githubAgents(env);
+        const ids = registry(await s.siteTree(), await s.vaultTree()).map(a => a.id);
+        const r = await mergePR(env, n, sha, ids, []);
+        if (r.ok && globalThis.caches) await caches.default.delete('https://skyworld.cache/agents/v4');   // the PR is gone from its agent's list now
         return r; }
     });
   } catch (e) { res = { status: 404, body: { error: 'not_found' } }; }

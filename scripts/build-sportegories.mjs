@@ -779,12 +779,50 @@ const DEC0 = 1900;
 const decBits = (ds) => ds.reduce((m, d) => m | (1 << Math.max(0, Math.round((d - DEC0) / 10))), 0);
 
 // conference groupings (college axis)
-const CONF = {
+/* "Played at a Big 12 school" means the conference the school was in when the
+   player was there. We do not have college years, so a school counts for every
+   one of these four it has been in since 1996 (the Big 12's first season).
+   Oklahoma and Texas count as Big 12 and SEC; Nebraska as Big 12 and Big Ten;
+   Maryland as ACC and Big Ten. Before this the lists were 2024 membership, and
+   a player who named DeMarco Murray (Oklahoma, 2006-10) for the Big 12 was
+   told he was wrong (player report, 2026-11-30).
+   A school also counts under every spelling the data files use (LSU, Ole Miss,
+   TCU, USC, Miami, a "School A; School B" transfer): before this, Shaquille
+   O'Neal and Justin Jefferson ("LSU") were not SEC players here.
+
+   TWO MAPS, ON PURPOSE. CONF (below) ships as D.conf and is what JUDGES an
+   answer. CONF_DEAL is the old map, and it alone decides which categories a
+   letter can serve (n, viab, byLetter), so no day's board changes, past or
+   future: a widened conference proves more answers and never moves a board
+   somebody already played. The same rule as `same` in sportegories-people. */
+const CONF_DEAL = {
   SEC: ['Alabama', 'Georgia', 'Florida', 'Louisiana State', 'Auburn', 'Tennessee', 'Kentucky', 'Texas A&M', 'Mississippi', 'Missouri', 'Arkansas', 'South Carolina', 'Vanderbilt', 'Mississippi State', 'Oklahoma', 'Texas'],
   'Big Ten': ['Ohio State', 'Michigan', 'Penn State', 'Wisconsin', 'Iowa', 'Nebraska', 'Michigan State', 'Minnesota', 'Illinois', 'Indiana', 'Purdue', 'Northwestern', 'Maryland', 'Rutgers', 'Southern California', 'UCLA', 'Oregon', 'Washington'],
   ACC: ['Clemson', 'Florida State', 'Miami (FL)', 'North Carolina', 'Duke', 'Virginia', 'Virginia Tech', 'Georgia Tech', 'Pittsburgh', 'Syracuse', 'Louisville', 'Boston College', 'Wake Forest', 'North Carolina State'],
   'Big 12': ['Baylor', 'Texas Christian', 'Oklahoma State', 'Kansas', 'Kansas State', 'Iowa State', 'West Virginia', 'Texas Tech', 'Cincinnati', 'Houston']
 };
+const CONF_SINCE_1996 = {
+  SEC: ['Alabama', 'Georgia', 'Florida', 'Louisiana State', 'Auburn', 'Tennessee', 'Kentucky', 'Texas A&M', 'Mississippi', 'Missouri', 'Arkansas', 'South Carolina', 'Vanderbilt', 'Mississippi State', 'Oklahoma', 'Texas'],
+  'Big Ten': ['Ohio State', 'Michigan', 'Penn State', 'Wisconsin', 'Iowa', 'Nebraska', 'Michigan State', 'Minnesota', 'Illinois', 'Indiana', 'Purdue', 'Northwestern', 'Maryland', 'Rutgers', 'Southern California', 'UCLA', 'Oregon', 'Washington'],
+  ACC: ['Clemson', 'Florida State', 'Miami (FL)', 'North Carolina', 'Duke', 'Virginia', 'Virginia Tech', 'Georgia Tech', 'Pittsburgh', 'Syracuse', 'Louisville', 'Boston College', 'Wake Forest', 'North Carolina State', 'Maryland', 'California', 'Stanford', 'Southern Methodist'],
+  'Big 12': ['Baylor', 'Colorado', 'Iowa State', 'Kansas', 'Kansas State', 'Missouri', 'Nebraska', 'Oklahoma', 'Oklahoma State', 'Texas', 'Texas A&M', 'Texas Tech', 'Texas Christian', 'West Virginia', 'Brigham Young', 'Cincinnati', 'Houston', 'Central Florida', 'Arizona', 'Arizona State', 'Utah']
+};
+// Other spellings in the data, to the name above. A bare "Miami" in these
+// files is the Hurricanes (Frank Gore, Greg Olsen); Miami of Ohio is always
+// written "Miami (OH)" or "Miami, O.".
+const CONF_ALIAS = {
+  'LSU': 'Louisiana State', 'Ole Miss': 'Mississippi', 'NC State': 'North Carolina State',
+  'Miami': 'Miami (FL)', 'Miami (Fla.)': 'Miami (FL)', 'TCU': 'Texas Christian', 'USC': 'Southern California',
+  'BYU': 'Brigham Young', 'UCF': 'Central Florida', 'SMU': 'Southern Methodist', 'Pitt': 'Pittsburgh', 'Cal': 'California'
+};
+const confSchool = (part) => { const t = tidy(part); return CONF_ALIAS[t] || t; };
+const CONF = {};
+for (const [c, members] of Object.entries(CONF_SINCE_1996)) {
+  const set = new Set(members);
+  const spellings = Object.keys(CONF_ALIAS).filter((a) => set.has(CONF_ALIAS[a]));
+  const inData = COLS.filter((col) => col.split(';').some((part) => set.has(confSchool(part))));
+  CONF[c] = uniq([...members, ...spellings, ...inData]);
+}
 
 // ------------------------------------------------------- category library
 /* A category is DATA. Predicate kinds:
@@ -1006,7 +1044,7 @@ function test(p, pr) {
     case 'award': return p.aw.includes(pr.v);
     case 'awardRe': return p.aw.some((a) => a.includes(pr.v));
     case 'col': return p.col === pr.v;
-    case 'conf': return !!p.col && (CONF[pr.v] || []).includes(p.col);
+    case 'conf': return !!p.col && (CONF_DEAL[pr.v] || []).includes(p.col);   // the deal's map: see CONF_DEAL
     case 'stat': return !!p.st && p.st[pr.v] != null && p.st[pr.v] >= pr.min;
     case 'decade': return p.decade.includes(pr.v);
     case 'act': return p.act === 1;

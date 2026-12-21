@@ -1,8 +1,7 @@
-/* What needs the owner: the questions chats are waiting on, and the Merge button's rules. */
+/* What needs the owner: the Merge button's rules. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mayMerge } from '../merge.js';
-import { withAsks, trimAsk } from '../dispatch/asks.mjs';
 import { handle } from '../api.js';
 
 const PR = { state: 'open', draft: false, head: { sha: 'a'.repeat(40), ref: 'claude/x' }, body: 'Fixes.\n\nAgent: golf-course\n', mergeable_state: 'clean' };
@@ -30,12 +29,4 @@ test('Merge is for an admin; a tester is told so; a stranger gets the 404', asyn
   assert.equal((await handle({ method: 'GET', path: 'merge', cookieUid: 'u' }, deps('admin'))).status, 404, 'merging is a POST');
   assert.deepEqual(await handle({ method: 'GET', path: 'whoami', cookieUid: 'u' }, deps('tester')), { status: 200, body: { role: 'tester' } });
   assert.equal((await handle({ method: 'GET', path: 'whoami', cookieUid: null }, deps('admin'))).status, 404);
-});
-
-test('a waiting chat carries its question; one at work carries none', () => {
-  const st = { asOf: 'x', sessions: [{ id: 'a', bucket: 'blocked' }, { id: 'b', bucket: 'working' }, { id: 'c', bucket: 'review_ready' }] };
-  const out = withAsks(st, { a: 'Which hole first?', b: 'not asked', c: 'x'.repeat(2000) });
-  assert.equal(out.sessions[0].ask, 'Which hole first?'); assert.equal(out.sessions[1].ask, null);
-  assert.equal(out.sessions[2].ask.length, 1203); assert.match(out.sessions[2].ask, /^\.\.\./);
-  assert.equal(trimAsk('  hi  '), 'hi');
 });

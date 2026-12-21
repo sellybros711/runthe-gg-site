@@ -272,7 +272,7 @@
     } else if (ti.signed) {
       out += '<button class="rtgmc-btn go" type="button" id="rtgmcBuy">Get the Arcade Card<small>Unlimited plays · every past day</small></button>';
     } else {
-      out += '<button class="rtgmc-btn signin" type="button" id="rtgmcSignup">Create free account<small>Save your streak · one play of every Card game</small></button>' +
+      out += '<button class="rtgmc-btn signin" type="button" id="rtgmcSignup">Create free account<small>Save your streak · get on the leaderboard</small></button>' +
         '<button class="rtgmc-sub" type="button" id="rtgmcSignin">Already have an account? Sign in</button>';
     }
 

@@ -1,0 +1,47 @@
+name: Today's puzzle card check
+
+# The arcade's Today's puzzle card on The Perfect Season and College Football result screens
+# (arcade/todaycard.js, placed in each page's .next-panel). It holds that the card is the last
+# thing in the panel, below every button, one same-tab link with the right from=, 44px to tap,
+# and that nothing opens by itself. Spec: vault games/arcade/features/
+# 2026-11-19-arcade-todays-puzzle-card.md.
+#
+# Runnable locally with the exact same command:
+#   node scripts/check-today-card.mjs
+#
+# No secrets, no network, no deploy.
+
+on:
+  pull_request:
+    paths:
+      - 'arcade/todaycard.js'
+      - 'football/index.html'
+      - 'cfb/index.html'
+      - 'scripts/check-today-card.mjs'
+      - '.github/workflows/today-card-check.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'arcade/todaycard.js'
+      - 'football/index.html'
+      - 'cfb/index.html'
+      - 'scripts/check-today-card.mjs'
+      - '.github/workflows/today-card-check.yml'
+  workflow_dispatch: {}
+
+concurrency:
+  group: today-card-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --no-save playwright@1.49.1
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/check-today-card.mjs

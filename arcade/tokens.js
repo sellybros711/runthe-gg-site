@@ -110,10 +110,20 @@
     }
     if(touched){ writeTrial(s); emit('rtg:tokens'); }
   }
+  /* A SIGNED OUT VISITOR GETS THE FREE LOOK TOO (the owner's call, 2026-12-05).
+     The eight card games came off search because a visitor from Google landed on
+     a sign-in wall. Now the one free play of each is open without an account, so
+     the page a searcher lands on is a game. A guest's look is kept on this
+     device (rtg:trial:v1); there is no account to key a server row on, and the
+     page never needed the server to start a play. An account keeps its own
+     server-kept look exactly as before. false here puts every card game back
+     behind the sign-in wall for a visitor, and nothing else changes. */
+  var GUEST_TRIAL = true;
+
   // Is there a free look at this game available right now? Cardholders do not
   // need one and free games do not have one.
   function trialOpen(game){
-    if(unlimited() || !signedIn()) return false;
+    if(unlimited() || (!signedIn() && !GUEST_TRIAL)) return false;
     if(isFreeGame(game)) return false;
     return !trialUsed(game);
   }
@@ -130,7 +140,9 @@
      argument made once, honestly, in the place built for it.
 
      So it is trialOpen exactly, and the name stays because the callers are
-     asking about a badge, not about the right to play. */
+     asking about a badge, not about the right to play. Since GUEST_TRIAL
+     (2026-12-05) a guest's tile offers the look again, and this time it is a
+     real one: the tile opens a game, not a sign-up wall. */
   function trialOffer(game){ return trialOpen(game); }
 
   // Supabase session key (mirrors auth.js). Presence of a session blob = signed in.
@@ -177,7 +189,7 @@
   function unlocked(game){
     if(unlimited()) return true;
     if(isFreeGame(game)) return true;          // no account needed for these four
-    return signedIn() && trialOpen(game);      // the free try is keyed to an account
+    return (signedIn() || GUEST_TRIAL) && trialOpen(game);   // the free try: an account's, or a guest's on this device
   }
   function locked(game){ return !unlocked(game); }
   // "Is this game behind the card for this player?" - unlike locked(), a signed
@@ -360,7 +372,7 @@
     // A card game is playable exactly once: while the free look is open, and
     // not again after it has been taken (this run included, so the Play Again
     // button turns into the offer the moment the trial play ends). trialOpen
-    // is false without an account, which is what keeps the eight behind one.
+    // is false without an account only when GUEST_TRIAL is off.
     if(!isFreeGame(game)) return trialOpen(game) && playsOf(game) < 1;
     return playsOf(game) < capOf(game);            // capOf folds in today's bonus
   }
@@ -416,7 +428,7 @@
     // is gone. Signing in does not hand back a play, so 'signin' would be the
     // wrong ask, and it was the one a guest used to get.
     if(unlimited() || isFreeGame(game)) return 'spent';
-    if(!signedIn()) return 'signin';               // the free try needs an account
+    if(!signedIn() && !GUEST_TRIAL) return 'signin';   // the free try needs an account (GUEST_TRIAL off)
     if(trialUsed(game)) return 'tried';
     if(!unlocked(game)) return 'card';
     return 'spent';
@@ -501,7 +513,7 @@
     if(hasCard()) return 'Arcade Card · unlimited';
     if(TESTING)   return 'Testing · unlimited';
     if(!isFreeGame(game)){
-      if(!signedIn()) return 'Free account to try it';
+      if(!signedIn() && !GUEST_TRIAL) return 'Free account to try it';
       return trialOpen(game) ? 'One free play' : 'Arcade Card game';
     }
     return remainingOf(game)>0 ? 'Your free play' : 'Free play used';
@@ -556,6 +568,7 @@
     why: why,
     // the one free look at a card game
     trialOpen: trialOpen,
+    guestTrial: function(){ return GUEST_TRIAL; },   // a signed out visitor gets the free look too
     trialOffer: trialOffer,
     trialUsed: trialUsed,
     setServerTrials: setServerTrials,

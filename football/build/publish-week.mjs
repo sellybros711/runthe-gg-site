@@ -240,5 +240,5 @@ if (process.argv[1] && process.argv[1].endsWith('publish-week.mjs')) {
        republish of an older week would send TODAY's cap with YESTERDAY's prices, which is
        the one thing a published week must never do to itself. `capFor` falls back to the
        constant for a pool built before that key existed. */
-    : poolSQL(j, { cap: DRAFT.capFor(j), slots: DRAFT.SLOTS }));
+    : poolSQL(j, { cap: DRAFT.capFor(j), slots: j.slots || DRAFT.SLOTS }));
 }

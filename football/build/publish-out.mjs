@@ -76,6 +76,12 @@ export function outSQL(pool, inj) {
 
   const men = (inj && inj.men) || {};
   const gone = Object.keys(men).filter((id) => OUT_STATUSES.includes(men[id] && men[id].st));
+  /* A PLAYOFF ROUND'S CAPTAIN is the same man, so he is ruled out with his own row, or a
+     lineup holding him as captain could never swap him. */
+  const onBoard = new Set(pool.pool.map((m) => m.player_id));
+  for (const id of gone.slice()) {
+    if (onBoard.has(`${id}@C`)) { gone.push(`${id}@C`); men[`${id}@C`] = men[id]; }
+  }
   out.push(`-- ${gone.length} men ruled out`);
   out.push(`delete from public.fantasy_out where season = ${season} and week = ${week};`);
   if (gone.length) {

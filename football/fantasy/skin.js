@@ -134,7 +134,7 @@
     '  background:linear-gradient(90deg,#f0c96b,#22c55e);transition:transform .32s cubic-bezier(.2,.9,.3,1)}',
     '.slot{position:relative;background:rgba(255,255,255,.025);border-color:rgba(255,255,255,.08);',
     '  border-top:2px solid var(--sc,rgba(255,255,255,.12))}',
-    '.slot.sQB{--sc:var(--qb)} .slot.sRB{--sc:var(--rb)} .slot.sWR{--sc:var(--wr)} .slot.sTE{--sc:var(--te)}',
+    '.slot.sCPT{--sc:var(--gold)} .slot.sQB{--sc:var(--qb)} .slot.sRB{--sc:var(--rb)} .slot.sWR{--sc:var(--wr)} .slot.sTE{--sc:var(--te)}',
     '.slot.done{background:linear-gradient(180deg,rgba(34,197,94,.14),rgba(34,197,94,.05))}',
     '.slot.now{box-shadow:0 0 0 1px var(--gold),0 0 14px -4px rgba(240,201,107,.6)}',
     '.man{background:linear-gradient(180deg,#18213a,#121a2d);border-color:rgba(255,255,255,.08);',

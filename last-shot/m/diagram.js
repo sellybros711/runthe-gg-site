@@ -32,10 +32,10 @@
  *                small frame stays readable (the court still fits the box)
  *
  * ES module, served to the browser from last-shot/m/ like the rest of Last Shot. */
-import { COURT, dist } from './court-geo.js?b=e8adaf5f5c';
-import { courtLines } from './view.js?b=e8adaf5f5c';
-import { IDS, spotsAfter, holderAfter, framesOf, stepsBefore } from './playbook.js?b=e8adaf5f5c';
-import { startSpots } from './defense.js?b=e8adaf5f5c';
+import { COURT, dist } from './court-geo.js?b=6726339c2e';
+import { courtLines } from './view.js?b=6726339c2e';
+import { IDS, spotsAfter, holderAfter, framesOf, stepsBefore } from './playbook.js?b=6726339c2e';
+import { startSpots } from './defense.js?b=6726339c2e';
 
 const FONT = '"DM Sans", Inter, Arial, sans-serif';
 const HEAD = 'Outfit, "DM Sans", Arial, sans-serif';

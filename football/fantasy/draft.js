@@ -39,6 +39,33 @@
      always written in, so the screen needs no second list to display it. */
   var SLOTS = ['QB', 'RB', 'RB', 'WR', 'WR', 'TE'];
 
+  /*
+   * THE PLAYOFF ROUNDS ADD A CAPTAIN (the owner's call, 2026-12-03). A round board (weeks 19
+   * to 22) carries every man twice: once at his own position and once as `<id>@C`, position
+   * CPT, at 1.5 times the price, scoring 1.5 times the points. Six men: a captain at any
+   * position, then QB, RB, WR, WR, TE. Without him the Conference and Super Bowl boards, four
+   * teams and two, would hand most entrants the same six.
+   *
+   * THE SLOTS ARE READ OFF THE POOL, never off a mode flag, so every function below that
+   * takes a pool already knows which lineup it is filling, and a page holding two contests at
+   * once (a round and the whole playoffs) cannot draft one with the other's slots.
+   */
+  var CPT_SLOTS = ['CPT', 'QB', 'RB', 'WR', 'WR', 'TE'];
+  var CAPTAIN_X = 1.5;
+  function slotsFor(pool) {
+    if (pool) for (var i = 0; i < pool.length; i++) if (pool[i].position === 'CPT') return CPT_SLOTS;
+    return SLOTS;
+  }
+  /* One man, whichever row he is drafted on. A captain and his own row are two ids and one
+     player, so "already signed" asks this; 194_fantasy_captain_once.sql asks the same. */
+  function baseId(id) { return String(id == null ? '' : id).split('@')[0]; }
+  function takenHas(takenIds, id) {
+    if (!takenIds) return false;
+    var b = baseId(id);
+    for (var i = 0; i < takenIds.length; i++) if (baseId(takenIds[i]) === b) return true;
+    return false;
+  }
+
   /* How many men a spin offers. Five is a decision on a phone. Three is a coin toss with a
      third option and eight is a list you scroll. */
   var DRAW = 5;
@@ -145,6 +172,16 @@
   var CAP_MUSD = 110;
 
   /*
+   * A PLAYOFF ROUND'S CAP, which has to pay for a captain. He is one man at 1.5 times, so a
+   * round lineup costs about half a man more than a week's. And on the Super Bowl board the
+   * quarterback slot holds two men: with the best of them as captain the other one IS the
+   * quarterback, and at $110M that pair plus the cheapest four left no room at all (2025's
+   * board: $72M + $27.8M + $12M = $111.8M), so the best captain on the board could never be
+   * signed. At $120M he can, with the cheapest four around him, which is the decision.
+   */
+  var CAP_CPT_MUSD = 120;
+
+  /*
    * AND THE CAP A PLAYER ACTUALLY DRAFTS AGAINST IS THE WEEK'S, NEVER THIS CONSTANT.
    *
    * This one is what the NEXT week is built and published with. A week already on the
@@ -246,9 +283,11 @@
   };
 
   /* The cheapest man at a position, which is what a remaining slot is guaranteed to cost. */
-  function cheapestAt(pool, pos) {
+  function cheapestAt(pool, pos, takenIds) {
     var men = byPos(pool, pos), lo = Infinity;
     for (var i = 0; i < men.length; i++) {
+      /* A man already signed (his captain row included) cannot fill this slot too. */
+      if (takenHas(takenIds, men[i].player_id)) continue;
       /* SKIPPED, because this number is a PROMISE that the last slot can be filled. A
          floor read off a man who cannot be signed is a draft that spends down to it and
          then finds nothing legal on the board, which is the stranded screen with no way
@@ -263,22 +302,22 @@
      COMPUTED OFF THE POOL AND NOT OFF A CONSTANT, because the cheapest tight end in week
      three is not the cheapest tight end in week twelve, and a stale floor either strands a
      draft or hands back money that was never there. */
-  function reserveAfter(pool, i) {
-    var t = 0;
-    for (var k = i + 1; k < SLOTS.length; k++) t += cheapestAt(pool, SLOTS[k]);
+  function reserveAfter(pool, i, takenIds) {
+    var t = 0, slots = slotsFor(pool);
+    for (var k = i + 1; k < slots.length; k++) t += cheapestAt(pool, slots[k], takenIds);
     return t;
   }
 
   /* The dearest a man can be and still leave every remaining slot fillable. */
-  function ceilingAt(pool, i, left) {
-    return left - reserveAfter(pool, i);
+  function ceilingAt(pool, i, left, takenIds) {
+    return left - reserveAfter(pool, i, takenIds);
   }
 
   /* Everybody at slot i who is not already signed, dearest first. */
   function atSlot(pool, i, takenIds) {
-    var men = byPos(pool, SLOTS[i]), out = [];
+    var men = byPos(pool, slotsFor(pool)[i]), out = [];
     for (var k = 0; k < men.length; k++) {
-      if (takenIds && takenIds.indexOf(men[k].player_id) >= 0) continue;
+      if (takenHas(takenIds, men[k].player_id)) continue;
       out.push(men[k]);
     }
     out.sort(function (a, b) { return b.price_musd - a.price_musd; });
@@ -287,7 +326,7 @@
 
   /* Everybody who could legally be signed into slot i with `left` million to spend. */
   function eligible(pool, i, left, takenIds) {
-    var ceiling = ceilingAt(pool, i, left);
+    var ceiling = ceilingAt(pool, i, left, takenIds);
     var men = atSlot(pool, i, takenIds), out = [];
     for (var k = 0; k < men.length; k++) {
       if (men[k].price_musd > ceiling + 1e-9) continue;
@@ -318,8 +357,10 @@
   }
 
   function depthFor(pool, pos) {
-    var starts = 0;
-    for (var i = 0; i < SLOTS.length; i++) if (SLOTS[i] === pos) starts++;
+    var starts = 0, slots = slotsFor(pool);
+    /* A captain can be anybody a club starts, so his reach is the whole lineup's. */
+    if (pos === 'CPT') return Math.min(DEPTH, clubsIn(pool) * CPT_SLOTS.length);
+    for (var i = 0; i < slots.length; i++) if (slots[i] === pos) starts++;
     return Math.min(DEPTH, clubsIn(pool) * starts);
   }
 
@@ -359,7 +400,7 @@
     /* Nothing signable at all is the stranded board, and it is still the same answer: the
        page says so rather than showing five men it will refuse. */
     if (!can.length) return [];
-    var top = atSlot(pool, i, takenIds).slice(0, depthFor(pool, SLOTS[i]));
+    var top = atSlot(pool, i, takenIds).slice(0, depthFor(pool, slotsFor(pool)[i]));
     var out = [];
     for (var n = 0; n < DRAW && top.length; n++) {
       out.push(top.splice(Math.floor(rnd() * top.length), 1)[0]);
@@ -368,7 +409,7 @@
        sorting BEFORE the swap is what makes the swap land on the cheapest man rather than
        on whoever the draw happened to pull last. */
     out.sort(function (a, b) { return b.price_musd - a.price_musd; });
-    var ceiling = ceilingAt(pool, i, left), any = false;
+    var ceiling = ceilingAt(pool, i, left, takenIds), any = false;
     for (var k = 0; k < out.length; k++) {
       if (out[k].price_musd <= ceiling + 1e-9) { any = true; break; }
     }
@@ -406,10 +447,13 @@
     return Math.round(t * 10) / 10;
   }
 
-  var full = function (chance) { return chance.men.length >= SLOTS.length; };
+  /* A chance knows how many men it needs from the pool it was drafted on; a caller without
+     the pool gets the weekly six, which is every chance drafted before the captain. */
+  var full = function (chance, pool) { return chance.men.length >= slotsFor(pool).length; };
 
   var api = {
-    SLOTS: SLOTS, DRAW: DRAW, DEPTH: DEPTH, CAP_MUSD: CAP_MUSD, CHANCES: CHANCES,
+    SLOTS: SLOTS, CPT_SLOTS: CPT_SLOTS, CAP_CPT_MUSD: CAP_CPT_MUSD, CAPTAIN_X: CAPTAIN_X, slotsFor: slotsFor,
+    baseId: baseId, DRAW: DRAW, DEPTH: DEPTH, CAP_MUSD: CAP_MUSD, CHANCES: CHANCES,
     /* THE CAP THE WEEK WAS PUBLISHED WITH. Every screen and every bot asks this rather
        than CAP_MUSD, or the page drafts a week the server will not take. */
     capFor: capFor,
@@ -420,8 +464,9 @@
        One source for the page's grey rows, the click handler's refusal and every bot, so a
        board that LOOKS unaffordable and a press that is REFUSED can never come apart. That
        is the Full Team glow's lesson: the picture and the rule read one function. */
-    canSign: function (pool, i, left, man) {
-      return !!man && !hurt(man) && man.price_musd <= ceilingAt(pool, i, left) + 1e-9;
+    canSign: function (pool, i, left, man, takenIds) {
+      return !!man && !hurt(man) && !takenHas(takenIds, man.player_id)
+        && man.price_musd <= ceilingAt(pool, i, left, takenIds) + 1e-9;
     },
     /* WHY a row is refused, because the two reasons want two different sentences and two
        different colours. A board that greyed an injured man with "over budget" on him

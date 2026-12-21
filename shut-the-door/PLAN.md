@@ -21,7 +21,7 @@ Status: approved with the owner's changes (2026-10-17). The contract is `CONTRAC
 | daily | the Eastern day, `dayNumberOf(day)` from an epoch, the daily seed from the day, the outing in localStorage keyed by day so rollover needs no reset |
 | account | migration `153_shut_the_door.sql`: `shutdoor_outings`, `shutdoor_streaks`, `shutdoor_submit`, `shutdoor_board`, `shutdoor_my_stats`, granted to `authenticated`, with a `supabase/test/` pair and a line in `launch_preflight.sql` |
 | hidden | `shut-the-door/check-posture.mjs`: INDEXED and LINKED both false, run on every PR (no path filter) |
-| checks | `.github/workflows/shut-the-door-checks.yml`: posture, engine tests, dashes, copy, the migration applied twice against Postgres |
+| checks | `.github/workflows/shut-the-door-checks.yml`: posture, on every PR. `.github/workflows/shut-the-door-engine.yml` (path filtered): engine tests, dashes, copy, the migrations applied twice against Postgres |
 
 ## Data path (the data hosts are blocked in this session)
 

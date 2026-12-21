@@ -12,8 +12,8 @@
  * STAGE 1 (the stadium): one field for every snap (both end zones, the
  * numbers, the hashes), stands of crowd on three sides under four light
  * towers, the line of scrimmage and the yellow line laid on the turf for the
- * snap, the broadcast camera behind the offense following the ball and
- * leaning in at the throw, the catch and the tackle, players built of a few
+ * snap, an All-22 camera high behind the offense that keeps all 22 men in
+ * the picture (the owner, 2026-11-25), players built of a few
  * rounded shapes in their team's colours with numbers, a soft shadow under
  * each, a leg and arm swing from how fast each man moves, and the ball.
  * Shadows are painted, not cast, so a phone keeps its frame rate.
@@ -35,8 +35,24 @@ const DNUM = { dl: [90, 94, 97, 99], lb: [50, 54, 56, 59], cb: [21, 24], s: [31,
 
 /* field yards to the world: x across, z = minus the yards downfield, y up; 1 unit = 1 yard */
 const wx = (x) => x - FIELD_W / 2, wz = (y) => -y;
+/* the All-22 camera: yards of width that always fit, the tilt down from level,
+   and how much bigger than life the men are drawn so they read from up there */
+const ACROSS = 33, TILT = 52 * Math.PI / 180, BIG = 1.4;
+/* the film's camera: higher and wider, the coaches' tape */
+const FILM = { across: 40, tilt: 66 * Math.PI / 180 };
+/* THE GOAL LINE (the owner, 2026-12-10: "raise the goal line camera to show the end zone"). From
+   inside their 30 the camera tilts up toward GOAL.tilt, and its aim eases back until the top of the
+   picture lands no more than GOAL.past yards beyond the end line (110); both are in full by their
+   15, so a snap at the 10 shows the end zone, not the stands. Midfield is as it was, and the width
+   (ACROSS) does not change. */
+const GOAL = { from: 70, to: 85, tilt: 70 * Math.PI / 180, end: 110, past: 18 };
+const aimX = (bx) => (bx + FIELD_W / 2) / 2;
 
-let world = null;      /* the stadium, built once and shared by every canvas */
+/* the stadium, built once per name and shared by every canvas that asks for
+   it: 'main' for the snap and the film, 'clip' for the share video, which
+   records in the background while the film may be open */
+const worlds = {};
+let world = null;
 const views = new WeakMap();
 
 let can = null;
@@ -152,11 +168,195 @@ function applyPose(m, t, k) {
 }
 
 
+/* ---------- the coach layer (stage 3) ----------
+ * The owner, 2026-11-19: "fun game And educational coaching tool". Over the
+ * snap, on the turf: each route in its clipboard colour, solid where he has
+ * run and dashed ahead (the frames know the whole play, so the route is the one
+ * he really runs), an arrow at its end; a run's path in green. The reads float
+ * over the receivers as gold numbers, the one the QB is on now lit, a covered
+ * one dimmed, the one he throws to turned teal. After the snap (never before:
+ * the look is the shell, never the call) the coverage fades in: each zone
+ * shaded where it sits (deep ones blue, short ones teal) and a line from each
+ * man defender to his man. The chip says which read he is on. */
+const RCOL = { WR1: '#3d8bff', WR2: '#ef4b3f', SLOT: '#b06cff', TE: '#f5c542', RB: '#2ec4a6', QB: '#5b8cff' };
+const RLAB = { WR1: 'X', WR2: 'Z', SLOT: 'H', TE: 'Y', RB: 'RB', QB: 'QB' };
+const RUNC = '#36d399';
+const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
+const ribbonMat = (col) => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide,
+  uniforms: { col: { value: new THREE.Color(col) }, prog: { value: 0 }, op: { value: 1 } },
+  vertexShader: 'attribute float dist; varying float vD; void main() { vD = dist; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'uniform vec3 col; uniform float prog; uniform float op; varying float vD; void main() { float a = 0.95; if (vD > prog) { if (mod(vD, 1.3) > 0.75) discard; a = 0.5; } gl_FragColor = vec4(col, a * op);\n#include <colorspace_fragment>\n}'
+});
+/* a flat strip along a path of world points, with the distance along it per vertex */
+function ribbon(pts, w) {
+  const pos = [], dist = [], idx = []; let d = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    let dx = b[0] - a[0], dz = b[1] - a[1]; const L2 = Math.hypot(dx, dz) || 1; dx /= L2; dz /= L2;
+    if (i) d += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    pos.push(pts[i][0] - dz * w / 2, 0.04, pts[i][1] + dx * w / 2, pts[i][0] + dz * w / 2, 0.04, pts[i][1] - dx * w / 2);
+    dist.push(d, d);
+    if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('dist', new THREE.Float32BufferAttribute(dist, 1)); g.setIndex(idx);
+  return { g, len: d };
+}
+function badgeTex(text, fill, ink) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.beginPath(); g.arc(64, 64, 54, 0, 7); g.fillStyle = fill; g.fill(); g.lineWidth = 8; g.strokeStyle = 'rgba(6,12,22,.85)'; g.stroke();
+  g.fillStyle = ink; g.font = '900 ' + (text.length > 1 ? 52 : 74) + 'px "Barlow Condensed", Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 64, 68);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function makeCoach(W, res, opt) {
+  const G = new THREE.Group(), frames = res.frames, ids = res.ids, idx = {}, tEnd = frames[frames.length - 1].t;
+  ids.forEach((e, i) => { idx[e.id] = i; });
+  /* every route runner is an option (the engine's res.options: the reads in
+     their order, then the rest); the reads wear gold numbers, the rest white */
+  const nReads = !res.isRun && opt.play && opt.play.targets ? opt.play.targets.filter((id) => idx[id] != null).slice(0, 3).length : 0;
+  const targets = res.isRun ? [] : (res.options || (opt.play && opt.play.targets) || []).filter((id) => idx[id] != null);
+  const board = {}; ((res.throwInfo && res.throwInfo.board) || []).forEach((b) => { board[b.id] = b.sep; });
+  const ev = res.events || [], thr = ev.find((e) => e.kind === 'throw'), to = res.throwInfo && res.throwInfo.to;
+  const routes = [];
+  const pathOf = (j, t1) => { const out = [], ts = []; let last = null; for (const f of frames) { if (f.t > t1) break; const p = f.p[j]; if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) > 0.35) { out.push([wx(p[0]), wz(p[1])]); ts.push(f.t); last = p; } } return { out, ts }; };
+  const carrierId = res.isRun ? (ids.find((e, j) => e.side === 'O' && frames.some((f) => f.p[j][2] === 'carry')) || {}).id : null;
+  ids.forEach((e, j) => {
+    if (e.side !== 'O' || e.role === 'ol') return;
+    const isCarrier = e.id === carrierId;
+    if (res.isRun ? !isCarrier : (!RCOL[e.id] || e.id === 'QB')) return;
+    const t1 = res.isRun || e.id === to ? tEnd : thr ? thr.t + 0.7 : tEnd;
+    const { out, ts } = pathOf(j, t1);
+    let travel = 0; for (let i = 1; i < out.length; i++) travel += Math.hypot(out[i][0] - out[i - 1][0], out[i][1] - out[i - 1][1]);
+    if (out.length < 2 || travel < 2.5) return; /* a man who stays in to block has no route */
+    const col = res.isRun ? RUNC : RCOL[e.id], R = ribbon(out, 0.34), mat = ribbonMat(col), m = new THREE.Mesh(R.g, mat); m.renderOrder = 2; G.add(m);
+    /* the arrow at its end */
+    const a = out[out.length - 1], b = out[out.length - 2], ang = Math.atan2(a[0] - b[0], a[1] - b[1]);
+    const tri = new THREE.Shape(); tri.moveTo(0, 0.75); tri.lineTo(-0.5, -0.25); tri.lineTo(0.5, -0.25); tri.closePath();
+    const arrow = new THREE.Mesh(new THREE.ShapeGeometry(tri), new THREE.MeshBasicMaterial({ color: col, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+    arrow.rotation.set(-Math.PI / 2, 0, ang + Math.PI); arrow.position.set(a[0], 0.045, a[1]); arrow.renderOrder = 2; G.add(arrow);
+    /* how far along he is at time t */
+    const cum = [0]; for (let i = 1; i < out.length; i++) cum.push(cum[i - 1] + Math.hypot(out[i][0] - out[i - 1][0], out[i][1] - out[i - 1][1]));
+    routes.push({ mat, arrow, ts, cum, len: R.len });
+  });
+  /* the coverage, from the defense's plan */
+  const cover = [], tethers = [];
+  (res.plans || []).forEach((q) => {
+    if (q.plan === 'zone' && q.mark) {
+      const r = (q.width || 9) / 2, z = new THREE.Mesh(new THREE.CircleGeometry(r, 40), new THREE.MeshBasicMaterial({ color: q.deep ? '#3d9bff' : '#19c6a7', transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+      z.rotation.x = -Math.PI / 2; z.scale.set(1, q.deep ? 0.75 : 0.6, 1); z.position.set(wx(res.BX + q.mark[0]), 0.035, wz(res.Y0 + q.mark[1])); z.renderOrder = 1; z.userData.peak = q.deep ? 0.27 : 0.2; G.add(z); cover.push(z);
+      const ringG = new THREE.RingGeometry(r - 0.12, r, 48), ring = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: q.deep ? '#7cc0ff' : '#5fe3c6', transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+      ring.rotation.x = -Math.PI / 2; ring.scale.copy(z.scale); ring.position.copy(z.position); ring.position.y = 0.037; ring.renderOrder = 1; ring.userData.peak = 0.55; G.add(ring); cover.push(ring);
+    } else if (q.plan === 'man' && q.man && idx[q.man] != null && idx[q.id] != null) {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0], 3));
+      const l = new THREE.Line(g, new THREE.LineDashedMaterial({ color: '#ffffff', dashSize: 0.6, gapSize: 0.45, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+      l.frustumCulled = false; l.userData.peak = 0.75; l.userData.a = idx[q.id]; l.userData.b = idx[q.man]; G.add(l); tethers.push(l);
+    }
+  });
+  /* the reads, over the receivers' heads */
+  const tex = {}, T = (k, txt, fill, ink) => tex[k] || (tex[k] = badgeTex(txt, fill, ink));
+  const fresh = (n) => n < nReads ? T('w' + n, String(n + 1), '#f5b72a', '#0b1626') : T('o' + n, String(n + 1), '#eef2f7', '#0b1626');
+  const reads = targets.map((id, n) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: fresh(n), depthTest: false, transparent: true, toneMapped: false })); sp.renderOrder = 5; sp.scale.set(n < nReads ? 1.9 : 1.55, n < nReads ? 1.9 : 1.55, 1); G.add(sp); return { id, j: idx[id], sp, n }; });
+  W.S.add(G);
+  let on = !!opt.on, lastRead = -2;
+  G.visible = on;
+  function update(tt, men) {
+    if (!on) return;
+    const t = Math.max(0, tt);
+    routes.forEach((r) => {
+      let k = 0; while (k < r.ts.length - 1 && r.ts[k + 1] <= t) k++;
+      const u = k < r.ts.length - 1 ? Math.min(1, (t - r.ts[k]) / ((r.ts[k + 1] - r.ts[k]) || 1)) : 0;
+      r.mat.uniforms.prog.value = tt < 0 ? 0 : r.cum[k] + (r.cum[Math.min(k + 1, r.cum.length - 1)] - r.cum[k]) * u;
+    });
+    /* the coverage shows once the defense is playing it */
+    const f = tt <= 0 ? 0 : Math.min(1, tt / 0.8);
+    cover.forEach((m) => { m.material.opacity = m.userData.peak * f; });
+    tethers.forEach((l) => {
+      const A = men[l.userData.a].G.position, B = men[l.userData.b].G.position, p = l.geometry.attributes.position;
+      p.setXYZ(0, A.x, 0.06, A.z); p.setXYZ(1, B.x, 0.06, B.z); p.needsUpdate = true; l.computeLineDistances(); l.material.opacity = l.userData.peak * f;
+    });
+    /* which option his eyes are on: each progression names the man he moves to,
+       and so does the throw when the pocket goes */
+    let eye = 0, gone = false;
+    ev.forEach((e) => { if (e.t > t || tt < 0) return; if ((e.kind === 'progress' || e.kind === 'checkdown') && e.to) { const k = targets.indexOf(e.to); if (k >= 0) eye = k; } if (e.kind === 'throw') gone = true; });
+    reads.forEach((r) => {
+      const m = men[r.j]; const P = m.G.position; r.sp.position.set(P.x, 3.25 * BIG, P.z);
+      const thrownTo = gone && r.id === to, live = !gone && r.n === eye && tt >= 0, passed = !gone && r.n < eye;
+      /* after the throw every option shows how he stood: open (3 yards or more) green, covered grey */
+      const sep = board[r.id], open = sep != null && sep >= 3;
+      r.sp.material.map = thrownTo ? T('t' + r.n, String(r.n + 1), '#19c6a7', '#04120d')
+        : gone ? (open ? T('g' + r.n, String(r.n + 1), '#36d399', '#04120d') : T('p' + r.n, String(r.n + 1), '#46505e', '#c9d2dc'))
+        : passed ? T('p' + r.n, String(r.n + 1), '#46505e', '#c9d2dc') : fresh(r.n);
+      const base = r.n < nReads ? 1.9 : 1.55, pulse = live ? 1.3 + 0.12 * Math.sin(performance.now() / 120) : thrownTo ? 1.3 : 1;
+      r.sp.scale.set(base * pulse, base * pulse, 1); r.sp.material.opacity = gone && !thrownTo && !open ? 0.5 : 1;
+    });
+    const read = res.isRun || !targets.length ? -1 : gone ? 99 : tt < 0 ? -1 : eye;
+    if (read !== lastRead) {
+      lastRead = read;
+      const lab = (id) => RLAB[id] || id, look = res.throwInfo && res.throwInfo.look != null ? res.throwInfo.look : -1;
+      if (opt.say) opt.say(read === -1 ? '' : read === 99 ? (to ? 'Ball to ' + lab(to) + (look >= 0 ? ' · ' + (ORD[look] || '') + ' look' : '') : '') : (ORD[read] || '') + ' look · ' + lab(targets[read]));
+    }
+  }
+  return {
+    update, get on() { return on; },
+    set(v) { on = !!v; G.visible = on; lastRead = -2; if (!on && opt.say) opt.say(''); },
+    dispose() { W.S.remove(G); G.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); Object.values(tex).forEach((t) => t.dispose()); }
+  };
+}
+
+/* ---------- the film (stage 4) ----------
+ * The owner, 2026-11-19 (stage 4 of "Build it"), built 2026-11-26: the snap
+ * replayed as coaches watch it. A higher All-22 camera, and behind every man
+ * the path he ran, drawn on the turf as he runs it: the routes in their
+ * clipboard colours, the line faint, the defense pale blue, each trail fading
+ * toward its tail. The ball's flight is a white arc. Play, pause, scrub and
+ * the speed belong to whoever opened it (app.js film()). */
+const trailMat = (col, op) => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide,
+  uniforms: { col: { value: new THREE.Color(col) }, prog: { value: 0 }, op: { value: op } },
+  vertexShader: 'attribute float dist; varying float vD; void main() { vD = dist; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'uniform vec3 col; uniform float prog; uniform float op; varying float vD; void main() { if (vD > prog) discard; float a = op * (0.3 + 0.7 * clamp(1.0 - (prog - vD) / 14.0, 0.0, 1.0)); gl_FragColor = vec4(col, a);\n#include <colorspace_fragment>\n}'
+});
+function makeTrails(W, res) {
+  const G = new THREE.Group(), frames = res.frames, list = [];
+  res.ids.forEach((e, j) => {
+    const out = [], ts = []; let last = null;
+    for (const f of frames) { const p = f.p[j]; if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) > 0.3) { out.push([wx(p[0]), wz(p[1])]); ts.push(f.t); last = p; } }
+    if (out.length < 2) return;
+    const skill = e.side === 'O' && RCOL[e.id] && e.id !== 'QB';
+    const col = e.side === 'O' ? (skill ? RCOL[e.id] : e.id === 'QB' ? '#ffffff' : '#c9d2dc') : '#8fb4e6';
+    const op = e.side === 'O' ? (skill ? 0.9 : e.id === 'QB' ? 0.7 : 0.35) : 0.75;
+    const R = ribbon(out, skill ? 0.28 : e.side === 'D' ? 0.22 : 0.18), mat = trailMat(col, op), m = new THREE.Mesh(R.g, mat); m.renderOrder = 1; G.add(m);
+    const cum = [0]; for (let i = 1; i < out.length; i++) cum.push(cum[i - 1] + Math.hypot(out[i][0] - out[i - 1][0], out[i][1] - out[i - 1][1]));
+    list.push({ mat, ts, cum });
+  });
+  /* the ball: its whole flight, shown up to now */
+  const bp = [], bt = [];
+  frames.forEach((f) => { bp.push(wx(f.ball[0]), Math.max(0.12, f.ball[2]), wz(f.ball[1])); bt.push(f.t); });
+  const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3));
+  const ball = new THREE.Line(bg, new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, toneMapped: false }));
+  ball.frustumCulled = false; G.add(ball);
+  W.S.add(G);
+  return {
+    update(t) {
+      list.forEach((r) => {
+        let k = 0; while (k < r.ts.length - 1 && r.ts[k + 1] <= t) k++;
+        const u = k < r.ts.length - 1 ? Math.min(1, (t - r.ts[k]) / ((r.ts[k + 1] - r.ts[k]) || 1)) : 0;
+        r.mat.uniforms.prog.value = t <= 0 ? -1 : r.cum[k] + (r.cum[Math.min(k + 1, r.cum.length - 1)] - r.cum[k]) * u;
+      });
+      let n = 0; while (n < bt.length && bt[n] <= t) n++;
+      bg.setDrawRange(0, Math.max(0, n));
+    },
+    dispose() { W.S.remove(G); G.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+  };
+}
+
 /* ---------- the stadium ---------- */
-function build() {
-  if (world) return world;
+function build(name) {
+  name = name || 'main';
+  if (worlds[name]) return (world = worlds[name]);
   const S = new THREE.Scene();
-  S.background = new THREE.Color('#050b16'); S.fog = new THREE.Fog('#050b16', 120, 230);
+  S.background = new THREE.Color('#050b16'); S.fog = new THREE.Fog('#050b16', 170, 330);
   const F = fieldTexture();
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(F.w, F.l), new THREE.MeshLambertMaterial({ map: F.tex }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(wx(F.cx), 0, wz(F.cy)); S.add(ground);
@@ -237,7 +437,7 @@ function build() {
   const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.BufferAttribute(cpos, 3)); cg.setAttribute('color', new THREE.BufferAttribute(ccol, 3));
   const confetti = new THREE.Points(cg, new THREE.PointsMaterial({ size: 0.55, vertexColors: true, transparent: true, depthWrite: false }));
   confetti.visible = false; confetti.frustumCulled = false; S.add(confetti);
-  world = { S, men, ball, ballShadow, los, gain, confetti, cvel: new Float32Array(NC * 3), numCache: {} };
+  world = worlds[name] = { S, men, ball, ballShadow, los, gain, confetti, cvel: new Float32Array(NC * 3), numCache: {} };
   return world;
 }
 
@@ -256,12 +456,12 @@ function setNumber(m, n, side) {
 
 /* ---------- one snap ---------- */
 function show(canvas, res, ui) {
-  const L = window.FAW_LIVE, W = build();
+  const L = window.FAW_LIVE, W = build(ui.world);
   let v = views.get(canvas);
   if (!v) {
     const r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
-    const cam = new THREE.PerspectiveCamera(46, 0.5, 0.5, 400);
+    const cam = new THREE.PerspectiveCamera(50, 0.5, 0.5, 500);
     v = { r, cam }; views.set(canvas, v);
   }
   const size = () => {
@@ -270,15 +470,25 @@ function show(canvas, res, ui) {
     v.r.setSize(w, h, false); v.cam.aspect = w / h; v.cam.updateProjectionMatrix();
   };
   size();
-  const frames = res.frames, ids = res.ids, rate = L.rater(res), SET = L.SET;
+  const frames = res.frames, ids = res.ids;
   W.los.position.z = wz(res.Y0); W.gain.visible = res.marker < 100; W.gain.position.z = wz(res.marker);
   const used = {};
-  ids.forEach((e, i) => { const m = W.men[i]; if (!m) return; m.e = e; m.G.visible = true; setNumber(m, numberOf(e, i, used), e.side === 'O' ? 'O' : 'D'); m.G.scale.setScalar(e.big ? 1.1 : 1); m.last = null; });
+  ids.forEach((e, i) => { const m = W.men[i]; if (!m) return; m.e = e; m.G.visible = true; setNumber(m, numberOf(e, i, used), e.side === 'O' ? 'O' : 'D'); m.G.scale.setScalar((e.big ? 1.1 : 1) * BIG); m.last = null; });
   for (let i = ids.length; i < W.men.length; i++) W.men[i].G.visible = false;
-  /* the camera, eased toward where it wants to be */
-  const C = { x: res.BX, y: res.Y0 + 1, d: 28, h: 19 };
+  /* the camera: All-22 (the owner, 2026-11-25: "I like the wider view better
+     ... that can see the full play develop. Like All-22"). High behind the
+     offense, looking down the field at 52 degrees, as far back as it takes to
+     fit ACROSS yards of width on this screen, so all 22 are in the picture
+     from the snap to the whistle. It holds still; it only drifts across a
+     little with the ball, and downfield when the ball goes deep. */
+  const C = { x: aimX(res.BX), y: res.Y0 + 12 };
   let lastT = null, lastDraw = null;
 
+  /* the coach layer for this snap (ui.coach: { on, play, say }); the last one is cleared */
+  if (W.coach) { W.coach.dispose(); W.coach = null; }
+  const coach = ui.coach ? (W.coach = makeCoach(W, res, ui.coach)) : null;
+  if (W.trails) { W.trails.dispose(); W.trails = null; }
+  const trails = ui.film ? (W.trails = makeTrails(W, res)) : null;
   function draw(tt) {
     const pre = tt < 0, F = L.frameOf(res, Math.max(0, tt)), now = performance.now(), dts = lastT == null ? 0 : Math.min(0.05, (now - lastT) / 1000); lastT = now;
     /* each man: where the engine has him, which way he faces, and his pose,
@@ -321,15 +531,19 @@ function show(canvas, res, ui) {
       else if (pre) W.ball.rotation.set(0, 0, 0);
     }
     W.ballShadow.position.set(wx(bx), 0.03, wz(by)); W.ballShadow.visible = bz > 0.3 && !F.a.held;
-    /* the broadcast camera: behind the offense, on the ball, leaning in when the play slows */
-    /* the snap's own wide look first (the whole formation), then on the ball,
-       closer once it is out of the pocket and closer still in the slow moments */
-    const slow = !pre && rate(Math.max(0, tt)) < 1, out = !pre && Math.abs(by - res.Y0) > 6;
-    const k = pre || lastDraw == null ? 1 : 1 - Math.exp(-Math.min(0.4, (now - lastDraw) / 1000) * 3.2); lastDraw = now;
-    const tx = pre ? res.BX : bx * 0.75 + res.BX * 0.25, ty = pre ? res.Y0 + 1 : Math.max(by, res.Y0) + 2;
-    const wantD = slow ? 22 : out ? 25 : 28, wantH = slow ? 13 : out ? 16 : 19;
-    C.x += (tx - C.x) * k; C.y += (ty - C.y) * k; C.d += (wantD - C.d) * k; C.h += (wantH - C.h) * k;
-    v.cam.position.set(wx(C.x), C.h, wz(C.y - C.d)); v.cam.lookAt(wx(C.x), 0, wz(C.y + 9));
+    const k = pre || lastDraw == null ? 1 : 1 - Math.exp(-Math.min(0.4, (now - lastDraw) / 1000) * 2.2); lastDraw = now;
+    const tx = pre ? aimX(res.BX) : aimX(res.BX) + (bx - res.BX) * 0.25, ty = pre ? res.Y0 + 12 : Math.max(res.Y0 + 12, by - 10);
+    C.x += (tx - C.x) * k; C.y += (ty - C.y) * k;
+    const across = ui.film ? FILM.across : ACROSS, tilt0 = ui.film ? FILM.tilt : TILT;
+    const D = Math.min(140, Math.max(45, across / (2 * Math.tan(v.cam.fov * Math.PI / 360) * v.cam.aspect)));
+    const g = Math.min(1, Math.max(0, (res.Y0 - GOAL.from) / (GOAL.to - GOAL.from)));
+    const tilt = tilt0 + Math.max(0, GOAL.tilt - tilt0) * g;
+    const up = tilt - v.cam.fov * Math.PI / 360;
+    let aimY = C.y;
+    if (g > 0 && up > 0.05) aimY = C.y + (Math.min(C.y, GOAL.end + GOAL.past - (D * Math.sin(tilt) / Math.tan(up) - D * Math.cos(tilt))) - C.y) * g;
+    v.cam.position.set(wx(C.x), D * Math.sin(tilt), wz(aimY - D * Math.cos(tilt))); v.cam.lookAt(wx(C.x), 0, wz(aimY));
+    if (trails) trails.update(Math.max(0, tt));
+    if (coach) coach.update(tt, W.men);
     if (ui.pressure) ui.pressure(pre || res.isRun ? 0 : F.a.pressure);
     v.r.render(W.S, v.cam);
   }
@@ -365,9 +579,176 @@ function show(canvas, res, ui) {
     };
     party = requestAnimationFrame(step);
   };
+  if (ui.film) {
+    /* the film's own clock: play, pause, scrub, speed; it never fires the
+       game's events (no sounds, no stamp, no card) */
+    const tEnd = frames[frames.length - 1].t;
+    let t = 0, playing = false, speed = 1, raf2 = 0, prev2 = 0;
+    const caption = () => { if (!ui.caption) return; let txt = ''; (res.events || []).forEach((e) => { if (e.t <= t) txt = e.text; }); ui.caption(txt); };
+    const tick = (now) => {
+      const d = Math.min(0.1, (now - prev2) / 1000); prev2 = now;
+      t = Math.min(tEnd, t + d * speed); draw(t); caption(); if (ui.time) ui.time(t, tEnd);
+      if (t >= tEnd) { playing = false; if (ui.state) ui.state(false); return; }
+      raf2 = requestAnimationFrame(tick);
+    };
+    const ctl = {
+      duration: tEnd,
+      play() { if (t >= tEnd) t = 0; playing = true; prev2 = performance.now(); if (ui.state) ui.state(true); cancelAnimationFrame(raf2); raf2 = requestAnimationFrame(tick); },
+      pause() { playing = false; cancelAnimationFrame(raf2); if (ui.state) ui.state(false); },
+      seek(x) { t = Math.max(0, Math.min(tEnd, x)); lastT = null; draw(t); caption(); if (ui.time) ui.time(t, tEnd); },
+      speed(x) { speed = x; },
+      get playing() { return playing; },
+      skip() {},
+      stop() { cancelAnimationFrame(raf2); window.removeEventListener('resize', onResize); },
+      coach: (want) => { if (!coach) return false; if (want != null) { coach.set(want); v.r.render(W.S, v.cam); } return coach.on; }
+    };
+    draw(-0.01); ctl.seek(0); ctl.play();
+    return ctl;
+  }
   const ui2 = Object.assign({}, ui, { final: ui.final ? (r, skipped) => { celebrate(r); ui.final(r, skipped); } : undefined, done: (r) => { if (!ui.final) celebrate(r || res); ui.done(r); } });
   const h = L.run(res, ui2, draw);
-  return { skip: h.skip, stop: () => { window.removeEventListener('resize', onResize); if (party) cancelAnimationFrame(party); W.confetti.visible = false; h.stop(); } };
+  return {
+    skip: h.skip,
+    stop: () => { window.removeEventListener('resize', onResize); if (party) cancelAnimationFrame(party); W.confetti.visible = false; h.stop(); },
+    /* the Coach view toggle: on or off mid-snap, and the picture redrawn at once */
+    coach: (want) => { if (!coach) return false; if (want != null) { coach.set(want); v.r.render(W.S, v.cam); } return coach.on; }
+  };
+}
+
+/* ---------- Stop the Push (pushview.js; the owner, 2026-12-05: "build it as shown") ----------
+   Its own world, so the snap and the film keep theirs. The push lines up as it
+   really does (the top-down broadcast shot the owner sent): the line in tight
+   splits, the center's head over the ball, a tight end and a wing, the QB under
+   center and three backs set to shove. Your front: eight down, two backers over
+   the A-gaps, one safety. The spots are push.js's LINEUP, which the flat
+   fallback draws too. */
+/* the camera: high above and behind your defense, near top down, so every man
+   has his own spot and the two lines never overlap (the owner, 2026-12-04:
+   "the players look too jumbled") */
+const PUSH_CAM = { h: 30, back: 11, aim: 2.5, fov: 46 };
+function push(canvas, o) {
+  o = o || {};
+  const W = build('push'), Y0 = o.Y0 || 65, BX = FIELD_W / 2, need = o.need || 1;
+  const PUSH_O = window.FAW_PUSH.LINEUP.O, PUSH_D = window.FAW_PUSH.LINEUP.D;
+  const r = new THREE.WebGLRenderer({ canvas, antialias: !LITE, powerPreference: 'high-performance' });
+  r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+  const cam = new THREE.PerspectiveCamera(PUSH_CAM.fov, 0.5, 0.5, 500);
+  const size = () => {
+    const w = canvas.clientWidth || 390, h = canvas.clientHeight || 844;
+    r.setPixelRatio(LITE ? 1 : Math.min(2, window.devicePixelRatio || 1)); r.setSize(w, h, false);
+    /* a wide screen keeps the same height of field; a narrow one widens the lens to keep both ends of the line */
+    const a = w / h; cam.aspect = a; cam.fov = a < 0.42 ? PUSH_CAM.fov * 0.42 / a : PUSH_CAM.fov; cam.updateProjectionMatrix();
+    /* on a wide screen the width is free, so the camera comes in and the men read bigger */
+    const near = a > 0.9 ? 0.75 : 1;
+    cam.position.set(wx(BX), PUSH_CAM.h * near, wz(Y0 + PUSH_CAM.aim + (PUSH_CAM.back - PUSH_CAM.aim) * near)); cam.lookAt(wx(BX), 0, wz(Y0 + PUSH_CAM.aim));
+  };
+  size();
+  W.los.position.z = wz(Y0); W.gain.visible = true; W.gain.position.z = wz(Y0 + need); W.gain.material.color.set('#ffd628');
+  W.confetti.visible = false; W.ballShadow.visible = false;
+  if (W.coach) { W.coach.dispose(); W.coach = null; }
+  if (W.trails) { W.trails.dispose(); W.trails = null; }
+  world = W;
+  W.men.forEach((m, i) => {
+    const side = i < 11 ? 'O' : 'D', s = (side === 'O' ? PUSH_O : PUSH_D)[i % 11];
+    m.G.visible = true; m.G.scale.setScalar(1); m.G.rotation.y = side === 'O' ? 0 : Math.PI; setNumber(m, s[2], side);
+  });
+  /* the state the page sets: phase 'set' | 'snap' | 'drive' | 'end', the pile (yards they have gained),
+     whether you jumped, the look (a leap lifts the QB over the pile), the result */
+  const S = { phase: 'set', p: 0, jumped: false, look: 'push', over: null, k: 0, air: 0 };
+  /* the leap: from the snap the QB goes up and over the pile in an arc, LEAP seconds long, then rides it */
+  const LEAP = 0.9;
+  let raf = 0, last = 0, alive = true;
+  const at = (m, x, y, lift) => { m.G.position.set(wx(BX + x), lift || 0, wz(Y0 + y)); };
+  function place(dt) {
+    const set = S.phase === 'set' || (S.phase === 'snap' && !S.jumped), on = S.phase !== 'set';
+    const ease = Math.min(1, dt * 9);
+    S.k = on ? Math.min(1, S.k + dt * 4) : 0;
+    S.air = on && S.look === 'leap' ? S.air + dt : 0;
+    const k = S.k, p = S.p;
+    W.men.forEach((m, i) => {
+      const O = i < 11, s = (O ? PUSH_O : PUSH_D)[i % 11], j = i % 11;
+      if (O) {
+        if (j === 7) {
+          /* the QB: under center, then in the pile (or over it, on a leap) */
+          const leap = S.look === 'leap', u = Math.min(1, S.air / LEAP), flying = leap && on && u < 1;
+          const rest = S.over === 'stuffed' ? 0.5 : 1.0;
+          const y = s[1] + k * (2.0 + p) + (leap ? 0.6 * u : 0);
+          const lift = leap ? rest * u + 2.4 * Math.sin(Math.PI * u) : k * 0.7;
+          at(m, s[0], y, lift);
+          const pz = S.over === 'stuffed' && !flying ? POSE.down(0, 1, 0, 0) : flying ? POSE.dive(0, 1, 0, 0) : on ? POSE.carry(0, 1, 0.3, 0) : (leap ? POSE.stance(0, 1, 0, 0) : POSE.qb(0, 1, 0, 0));
+          applyPose(m, pz, set ? 1 : ease);
+          return;
+        }
+        const fwd = j < 7 ? 1.0 : 1.4;
+        at(m, s[0], s[1] + k * (fwd + p));
+        applyPose(m, on ? POSE.block(0, 1, 0, 1) : (j === 6 || j === 10 ? POSE.stance(0, 1, 0, 0) : j > 7 ? POSE.block(0, 1, 0, 0) : POSE.stance3(0, 1, 0, 0)), set ? 1 : ease);
+      } else {
+        /* your front: off on the jump; a man who has not jumped is still in his stance */
+        const go = S.jumped || S.phase === 'drive' || S.phase === 'end';
+        const kd = go ? k : 0;
+        if (j < 8) { at(m, s[0], s[1] - kd * 0.95 + kd * p); applyPose(m, go ? POSE.block(0, 1, 0, 0) : POSE.stance3(0, 1, 0, 0), set ? 1 : ease); }
+        else { at(m, s[0], s[1] - kd * (j < 10 ? 1.6 : 2.5) + kd * p); applyPose(m, go ? POSE.run(0.3, 1, 0, 0) : (j < 10 ? POSE.stance(0, 1, 0, 0) : POSE.idle(0, 1, 0, 0)), set ? 1 : ease); }
+      }
+    });
+    /* the ball: at the center's hands, then in the QB's */
+    const qb = W.men[7];
+    if (S.phase === 'set') W.ball.position.set(wx(BX), 0.15, wz(Y0 - 0.15));
+    else W.ball.position.set(qb.G.position.x + 0.25, qb.G.position.y + (S.over === 'stuffed' ? 0.4 : 1.25), qb.G.position.z - 0.2);
+    if (S.over) W.gain.material.color.set(S.over === 'stuffed' ? '#ff4a3d' : '#36d399');
+  }
+  function tick(now) {
+    raf = 0; if (!alive) return;
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016; last = now;
+    place(dt); r.render(W.S, cam);
+    raf = requestAnimationFrame(tick);
+  }
+  const onResize = () => size();
+  window.addEventListener('resize', onResize);
+  place(1); r.render(W.S, cam); raf = requestAnimationFrame(tick);
+  return {
+    set(x) { Object.assign(S, x); if (x && x.phase === 'set') { S.k = 0; S.air = 0; S.p = 0; S.jumped = false; S.over = null; W.gain.material.color.set('#ffd628'); } },
+    stop() { alive = false; if (raf) cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); r.dispose(); }
+  };
+}
+
+/* ---------- the lineup, on the drill's Call it (the owner, 2026-12-10: "yes", to Call it drawing the
+   defense in 3D like the Two-Minute Drill mockup) ----------
+   One still picture of the snap's first frame, which is the look (the engine lines the defense up to
+   show its shell; the call and the blitz only show after the snap). Its own world, so the stadium the
+   snap plays in is untouched. o.offense false hides the offense, as the flat field does until a card
+   is picked. The camera is high and steep over the line, aimed LINE.ahead yards past the ball, and far
+   enough back for at least LINE.across yards of width and LINE.deep yards from front to back, so both
+   lines and the deep men are in the picture on a phone and on a wide screen. */
+const LINE = { across: 34, deep: 26, tilt: 70 * Math.PI / 180, ahead: 4 };
+function lineup(canvas, res, o) {
+  o = o || {};
+  const W = build('call');
+  let v = views.get(canvas);
+  if (!v) {
+    const r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+    r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+    v = { r, cam: new THREE.PerspectiveCamera(50, 1, 0.5, 500) }; views.set(canvas, v);
+  }
+  const w = canvas.clientWidth || 360, h = canvas.clientHeight || 300;
+  v.r.setPixelRatio(LITE ? 1 : Math.min(2, window.devicePixelRatio || 1)); v.r.setSize(w, h, false);
+  v.cam.aspect = w / h; v.cam.updateProjectionMatrix();
+  const f0 = res.frames[0], used = {};
+  W.los.position.z = wz(res.Y0); W.gain.visible = res.marker < 100; W.gain.position.z = wz(res.marker); W.gain.material.color.set('#ffd628');
+  W.confetti.visible = false;
+  res.ids.forEach((e, j) => {
+    const m = W.men[j]; if (!m) return;
+    m.G.visible = e.side !== 'O' || o.offense !== false;
+    setNumber(m, numberOf(e, j, used), e.side === 'O' ? 'O' : 'D'); m.G.scale.setScalar((e.big ? 1.1 : 1) * BIG);
+    m.G.position.set(wx(f0.p[j][0]), 0, wz(f0.p[j][1])); m.G.rotation.y = e.side === 'O' ? 0 : Math.PI;
+    applyPose(m, POSE[e.role === 'ol' || e.role === 'dl' ? 'stance3' : e.id === 'QB' ? 'qb' : 'stance'](0, 1, 0, 0), 1);
+  });
+  for (let i = res.ids.length; i < W.men.length; i++) W.men[i].G.visible = false;
+  W.ball.visible = o.offense !== false; W.ball.position.set(wx(res.BX), 0.15, wz(res.Y0 - 0.25)); W.ball.rotation.set(0, 0, 0); W.ballShadow.visible = false;
+  const half = Math.tan(v.cam.fov * Math.PI / 360);
+  const D = Math.min(140, Math.max(20, LINE.across / (2 * half * v.cam.aspect), LINE.deep * Math.sin(LINE.tilt) / (2 * half)));
+  const cx = aimX(res.BX), cy = res.Y0 + LINE.ahead;
+  v.cam.position.set(wx(cx), D * Math.sin(LINE.tilt), wz(cy - D * Math.cos(LINE.tilt))); v.cam.lookAt(wx(cx), 0, wz(cy));
+  v.r.render(W.S, v.cam);
 }
 
 /* build the stadium ahead of time, while Call it is up */
@@ -394,4 +775,4 @@ function sheet(canvas, names) {
   return list;
 }
 
-window.FAW_LIVE3D = { ok, show, prepare, sheet };
+window.FAW_LIVE3D = { ok, show, prepare, sheet, push, lineup };

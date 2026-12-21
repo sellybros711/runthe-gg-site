@@ -787,7 +787,24 @@ check_rows(sort, migration, what, breaks, ok) as (
       (select count(*) > 0 from con
         where name = 'premium_unlocks_product_ck' and def like '%std_premium%')
       and (select count(*) > 0 from proc
-            where name = 'shutdoor_is_pro' and body like '%PRO_LIVE constant boolean := true%'))
+            where name = 'shutdoor_is_pro' and body like '%PRO_LIVE constant boolean := true%')),
+
+  -- THE NFL PLAYOFFS (weeks 19 to 22 and 100). A round's captain is his own row,
+  -- '<id>@C', so without 194 a lineup can name one man twice and score him 2.5x.
+  (70, '194_fantasy_captain_once',
+      'a playoff lineup cannot name its captain twice',
+      'A round lineup can hold a man as captain and again in his own slot, and he scores two and a half times. Run 194 before the Wild Card board opens.',
+      (select count(*) > 0 from proc where name = 'fantasy_captain_once')
+      and (select count(*) > 0 from trg
+            where name = 'fantasy_entries_captain_once' and tbl = 'fantasy_entries')),
+
+  -- Asked of the grant's BODY: re-running 124 or 120 on its own puts back a grant
+  -- that pays the whole playoffs 30 days of Pro, and the page promises a year.
+  (71, '195_fantasy_playoff_bundle',
+      'the whole playoffs winner gets a year of Run The Bundle',
+      'The whole playoffs winner is paid 30 days of Pro, not the year of Run The Bundle the page promises. Run 195 (again) before the Super Bowl settles.',
+      (select count(*) > 0 from proc
+        where name = 'fantasy_grant_pass' and body like '%arcade_card_year%'))
 )
 -- The summary has to come LAST, and a UNION can only be ordered by an output
 -- column, so the sort key is carried through a subquery rather than sorted on

@@ -4,6 +4,7 @@ title: How Putt Putt stars, lives and worlds work
 description: How stars open new worlds in Putt Putt Tour, what costs a life, how lives come back, and how to keep climbing the tour.
 game: golf
 play_url: /golf/
+published: 2026-10-24
 ---
 
 Putt Putt Tour is the mini golf game inside Run The Tour. You walk a trail from hole to hole and play each one yourself. It runs in your browser on a phone or a computer. This guide covers the three things that decide how far you get: stars, lives and worlds.

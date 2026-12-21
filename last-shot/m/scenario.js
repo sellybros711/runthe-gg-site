@@ -88,6 +88,17 @@ export const SCENARIO = Object.freeze({
     /* Low man help: a ball inside helpZone feet with his defender beaten
        brings the nearest helper (never the one on the SG) after helpDelay. */
     helpZone: 13, helpDelay: 0.25,
+    /* The tag (defense.js): a cutter tagGap feet clear of his man, moving at
+       tagSpeed or more, draws the nearest helper within tagReach after
+       tagDelay. He sits tagOff off the cutter till his man is within tagBack,
+       then tagHold more. 0 tagGap turns it off. */
+    tagGap: 5, tagSpeed: 6, tagReach: 22, tagDelay: 0.15, tagOff: 2.5, tagBack: 3.5, tagHold: 0.6,
+    /* The read (sim.js): the man with the ball keeps the drawn option while
+       its value is at least readStay of the best look on the floor. */
+    readStay: 0.9,
+    /* With a read order of the coach's own (play.reads) he takes the first
+       man in it whose look is worth at least readOrderStay of the best one. */
+    readOrderStay: 0.75,
     /* A big guarding a guard on the perimeter gives him this much more room,
        per point of size, so he cannot be blown by. */
     cushion: 1.0,
@@ -122,10 +133,19 @@ export const SCENARIO = Object.freeze({
     /* At the rim, each point of size the defender has on the shooter makes
        his contest this much stronger (and weaker the other way round). */
     sizeEdge: 0.18,
+    /* A second defender within crowdReach feet of a finish at the rim takes
+       crowdShare off its make chance (shot.js). */
+    crowdReach: 4, crowdShare: 0.08,
     /* Off the dribble and on the move. */
     pullupThree: 0.72, pullupTwo: 0.82, runningThree: 0.94, runningTwo: 0.96,
     /* A shot forced up at the bail-out mark. */
     bailout: 0.5,
+    /* The deep three (shot.js deepOf): the share of his make rate a shooter
+       keeps deepFeet past the three point line. Nothing lost for the first
+       deepFree feet (a normal deep three, and every spot a set or a starter
+       shoots from), gentle for the next two, then steep: about a third at
+       36 feet, a heave from half court (17 feet past) a few percent. */
+    deepFree: 3, deepFeet: [3, 5, 8, 12, 16, 20], deepShare: [1, 0.9, 0.62, 0.3, 0.07, 0.03],
     minMake: 0.02, maxMake: 0.9,
     shotFlight: 1.0,
 

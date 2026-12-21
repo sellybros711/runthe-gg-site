@@ -143,7 +143,7 @@ if (want('head')) {
   console.log('\n=== the head, and what a reader needs ===');
   const EXPECT = {
     '/cfb/index.html': { canon: 'https://runthe.gg/cfb/', h1: 1 },
-    '/cfb/how-to-play.html': { canon: 'https://runthe.gg/cfb/how-to-play.html', h1: 1 },
+    '/cfb/how-to-play.html': { canon: 'https://runthe.gg/cfb/how-to-play', h1: 1 },
   };
   for (const [path, exp] of Object.entries(EXPECT)) {
     const p = await newPage({ width: 390, height: 844 });

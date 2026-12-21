@@ -107,11 +107,33 @@ console.log('\n1. Career Path, flag eras');
   for (const sp of ['all']) {
     // `current` is on for everybody from 2026-10-06 and would deal the
     // modern pool on both sides, so the eras gate is asked with it off
-    /* ON A FIXED DAY. The gate only reorders a deal that needs it, and some days the ungated
-       opening already reaches the 1990s (2026-10-23 and 10-24 did), so on those days the two
-       deals match and "the gate does nothing" fails with nothing wrong. 2026-10-15 deals Babe
-       Ruth, Warren Spahn and Ralph Terry early with the flag off. */
-    const ERAS_DAY = '2026-10-15';
+    /* ON A DAY THE GATE HAS WORK. The gate only reorders a deal that needs it: some days the
+       ungated opening already reaches the 1990s, and then the two deals match and "the gate does
+       nothing" fails with nothing wrong. This was pinned to 2026-10-15, which dealt Babe Ruth,
+       Warren Spahn and Ralph Terry early with the flag off, until the roster bot's former-player
+       refresh of 2026-12-02 changed that day's pool and its ungated deal came out in order. So
+       the day is found, not pinned: the first from 2026-10-15 whose ungated deal puts a career
+       too early for its era step. On that day the gate must hold the order and change the deal.
+       If no day in the scan needs the gate, that is reported, never passed. */
+    const DAY0 = Date.UTC(2026, 9, 15), SCAN = 40;
+    let ERAS_DAY = null, offDeal = null;
+    for (let i = 0; i < SCAN && !ERAS_DAY; i++) {
+      const day = new Date(DAY0 + i * 864e5).toISOString().slice(0, 10);
+      const o = await open('career', '-eras,-current', day);
+      const r = await o.page.evaluate(() => {
+        const steps = window.RTGFame.ERA_STEPS;
+        const d = window.__rtgDeal(30).map((x) => ({ n: x.target.name, d: x.target.decade || [] }));
+        const early = d.filter((x, k) => {
+          const floor = (steps.find((st) => k < st[0]) || [0, 0])[1];
+          const l = x.d.length ? Math.max(...x.d) : 0;
+          return floor && l && l < floor;
+        });
+        return { names: d.map((x) => x.n), early: early.map((x) => x.n) };
+      });
+      await o.close();
+      if (r.early.length) { ERAS_DAY = day; offDeal = r.names; console.log('       (' + day + ': with the flag off ' + r.early.slice(0, 3).join(', ') + ' come too early)'); }
+    }
+    if (!ERAS_DAY) { fail('no day of ' + SCAN + ' from 2026-10-15 deals an old career early with the flag off, so nothing shows the gate working'); continue; }
     const { page, close } = await open('career', 'eras,-current', ERAS_DAY);
     const deal = await page.evaluate(() => window.__rtgDeal(30).map((r) => ({ n: r.target.name, d: r.target.decade || [] })));
     const steps = await page.evaluate(() => window.RTGFame.ERA_STEPS);
@@ -124,11 +146,8 @@ console.log('\n1. Career Path, flag eras');
     else ok('the first ' + steps[0][0] + ' cards reached the ' + steps[0][1] + 's, the next to ' + steps[1][0] + ' the ' + steps[1][1] + 's: ' + deal.slice(0, 4).map((r) => r.n).join(', ') + ' ...');
     await close();
     // and the gate is what did it: with the flag off the opening is not held
-    const off = await open('career', '-eras,-current', ERAS_DAY);
-    const offDeal = await off.page.evaluate(() => window.__rtgDeal(30).map((r) => r.target.name));
     if (JSON.stringify(offDeal) === JSON.stringify(deal.map((r) => r.n))) fail('the deal is the same with the flag off: the gate does nothing');
     else ok('with the flag off the day deals as it did');
-    await off.close();
   }
 }
 

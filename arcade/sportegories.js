@@ -724,12 +724,88 @@
     return results.reduce(function (n, r) { return n + (r && r.ok ? r.points : 0); }, 0);
   }
 
+  /* ---------- the deeper answer pool ----------
+   * The owner, 2026-11-30: "open up the roster list". DeMarco Murray was refused for "Played at a
+   * Big 12 school" because no file this game reads carried him; the football game's data did.
+   * arcade/sportegories-deep.js (scripts/build-sportegories-deep.mjs) holds about 20,000 NFL, NBA
+   * and MLB men from the season games, in this file's vocabulary, for JUDGING ONLY: nothing here
+   * deals a board, a hint or a suggestion, so no board moves (check-sportegories-deep proves it).
+   *
+   * It only ever ACCEPTS. The page asks deep() for an answer check() could not confirm ('unknown')
+   * or refused ('category'). A deep record that fits wins it, at Rare like a live-check win (f 0).
+   * Anything else is left exactly as it was: an unknown goes on to the live check, a refusal stays
+   * a refusal. A man a deep record holds is keyed by NAME for "already used", since he has no index
+   * in this file: one typed name, one answer, whichever file found him.
+   *
+   * Loaded on demand (the page starts it on the first keystroke), versioned by DEEP_V here, because
+   * a file fetched from code is one check-cachebust cannot see; the check holds the two together. */
+  var DEEP_V = 1;
+  var DEEP_BY = null, deepLoading = null;
+  function setDeep(X) {
+    if (!X) return null;
+    DEEP_BY = {};
+    X.players.forEach(function (r) {
+      var rec = {
+        idx: -1, name: r[0], sport: X.sports[r[1]], pos: r[2] >= 0 ? X.pos[r[2]] : null, rpos: null,
+        teams: r[3].map(function (x) { return X.teams[x]; }), col: r[4] >= 0 ? X.cols[r[4]] : null,
+        aw: r[5].map(function (x) { return X.awards[x]; }), decBits: r[6],
+        act: !!(r[7] & 1), dp1: !!(r[7] & 2), tpart: !!(r[7] & 4), f: r[8] || 0, st: null
+      };
+      var k = keyOf(tokens(r[0]));
+      if (k) (DEEP_BY[k] = DEEP_BY[k] || []).push(rec);
+    });
+    return X;
+  }
+  function deepLoad() {
+    if (deepLoading) return deepLoading;
+    deepLoading = new Promise(function (resolve) {
+      var w = typeof window !== 'undefined' ? window : null;
+      if (w && w.RTG_SPORTEGORIES_DEEP) return resolve(w.RTG_SPORTEGORIES_DEEP);
+      if (typeof document === 'undefined') return resolve(null);
+      var el = document.createElement('script');
+      el.src = '/arcade/sportegories-deep.js?v=' + DEEP_V; el.async = true;
+      el.onload = function () { resolve(w.RTG_SPORTEGORIES_DEEP || null); };
+      el.onerror = function () { resolve(null); };
+      document.head.appendChild(el);
+    }).then(setDeep, function () { return null; });
+    return deepLoading;
+  }
+  /* items: [{ i: category index, text }]. usedNames: name keys already scored on this card, which
+     deep() adds to. Resolves to { i: result } for the answers a deep record wins; others are absent. */
+  function deep(puz, items, usedNames) {
+    return deepLoad().then(function () {
+      var out = {};
+      if (!DEEP_BY || !data()) return out;
+      var L = puz.letter.toLowerCase();
+      items.forEach(function (it) {
+        var toks = tokens(it.text), t = trimSuffix(toks), k = keyOf(toks);
+        if (!k || t.length < 2 || (usedNames && usedNames[k])) return;
+        if (t[0][0] !== L && t[t.length - 1][0] !== L) return;
+        var cat = puz.cats[it.i], def = cat && D.cats[cat.i];
+        if (!def) return;
+        var recs = DEEP_BY[k] || [], hit = null;
+        for (var j = 0; j < recs.length; j++) if (evalTri(recs[j], def.p) === true) { hit = recs[j]; break; }
+        if (!hit) return;
+        var allit = 0;
+        for (var m = 0; m < t.length; m++) if (t[m][0] === L) allit++;
+        var rar = rarityOf(hit);
+        if (usedNames) usedNames[k] = 1;
+        out[it.i] = {
+          ok: true, deep: true, player: { idx: -1, key: k, name: hit.name, sport: hit.sport, f: hit.f },
+          base: allit, allit: allit, rarity: rar, points: allit + rar.bonus
+        };
+      });
+      return out;
+    });
+  }
+
   return {
     setData: setData, data: function () { return data(); },
     daily: daily, practice: practice, build: build, wheelLetters: wheelLetters,
     check: check, suggest: suggest, answersFor: answersFor, score: scoreOf,
     letterHits: letterHits,
     nameKey: nameKey, setRulings: setRulings, credit: credit,
+    deep: deep, deepLoad: deepLoad, setDeep: setDeep, DEEP_V: DEEP_V,
     test: test, evalTri: evalTri, rarityOf: rarityOf, CATS_PER: CATS_PER, STAT_SURE: STAT_SURE, sureCat: sureCat, players: function () { return P; }
   };
 });

@@ -46,7 +46,7 @@ export async function run(ROOT, POOL) {
       boot: function(){ setTimeout(function(){ ls.forEach(function(f){ f(state()); }); }, 30); },
       state: state, onChange: function(f){ ls.push(f); return function(){}; },
       token: function(){ return s ? 'tok' : null; },
-      /* Three drafts for a free account and five for Pro, so Pro is a field on the fixture. */
+      /* Pro is a field on the fixture so a Pro account can be shown to get three like anyone. */
       premiumProducts: function(){
         return Promise.resolve(s && s.pro ? ['ps_premium','cfb_premium'] : []); } };
   })();`;
@@ -176,7 +176,23 @@ export async function run(ROOT, POOL) {
         { at: LOCK - 36 * 3600e3, who: { ...USER, pro: true } });
       await waitScreen(page, 's-home');
       await page.waitForTimeout(300);
-      ok('a Pro account gets five drafts', (await page.textContent('#home-drafts')) === '0 of 5',
+      ok('a Pro account gets three drafts too: Pro buys no draws in a prize contest',
+        (await page.textContent('#home-drafts')) === '0 of 3', await page.textContent('#home-drafts'));
+      const step = await page.textContent('#s-home .steps');
+      ok('  and the home screen never says Pro gets more', !/Pro gets/.test(step), step.slice(0, 160));
+      ok('  and the review screen has no note selling extra drafts', !(await page.$('#r-pro')));
+      ok('  and nothing threw', !boom.length, boom.join(' | ') || 'clean');
+      await page.close();
+    }
+    {
+      /* A DRAFT ALREADY MADE IS NEVER TAKEN AWAY: a week started while Pro got five keeps five. */
+      const saved = { season: POOL.season, week: POOL.week, pick: null, submitted: null,
+        chances: [1, 2, 3, 4, 5].map((k) => ({ seed: 700 + k, ids: [] })) };
+      const { page, boom } = await openPage('/cfb/fantasy/', { at: LOCK - 36 * 3600e3,
+        storage: { key: `cfb_fantasy_${POOL.season}_w${POOL.week}`, value: JSON.stringify(saved) } });
+      await waitScreen(page, 's-home');
+      await page.waitForTimeout(300);
+      ok('a week saved with five drafts keeps all five', /of 5$/.test(await page.textContent('#home-drafts')),
         await page.textContent('#home-drafts'));
       ok('  and nothing threw', !boom.length, boom.join(' | ') || 'clean');
       await page.close();

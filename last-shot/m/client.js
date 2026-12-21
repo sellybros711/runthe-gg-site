@@ -35,29 +35,34 @@
  * ACCOUNT PLUG POINTS still out of scope:
  *   TODO(results): save a free play or ladder possession through a gated API,
  *     the way the daily's run is filed (daily-ui.js). */
-import { SCENARIO as SC, isZone } from './scenario.js?b=e8adaf5f5c';
-import { simulate } from './sim.js?b=e8adaf5f5c';
-import { IDS, emptyPlay, problems, playKey, scenarioFor, previewOf, framesOf, cleanSituation, situationKey, GO_AT_MIN, GO_AT_NEW } from './playbook.js?b=e8adaf5f5c';
-import { STARTERS, starterById, starterPlay, isStarter, OWN_HINT, NO_STARTERS } from './starters.js?b=e8adaf5f5c';
-import { drawPlay } from './diagram.js?b=e8adaf5f5c';
-import { LEVELS, levelById, levelScenario, levelOpt, starsOf } from './levels.js?b=e8adaf5f5c';
+import { SCENARIO as SC, isZone } from './scenario.js?b=6726339c2e';
+import { simulate } from './sim.js?b=6726339c2e';
+import { optionsOf, optionLine, hasReadOrder, moveRead, READ_NOTE } from './reads.js?b=6726339c2e';
+import { IDS, emptyPlay, problems, playKey, scenarioFor, previewOf, framesOf, cleanSituation, situationKey, GO_AT_MIN, GO_AT_NEW } from './playbook.js?b=6726339c2e';
+import { filmLine } from './film.js?b=6726339c2e';
+import { STARTERS, starterById, starterPlay, isStarter, OWN_HINT, NO_STARTERS } from './starters.js?b=6726339c2e';
+import { drawPlay } from './diagram.js?b=6726339c2e';
+import { LEVELS, levelById, levelScenario, levelOpt, starsOf } from './levels.js?b=6726339c2e';
 import { loadLadder, saveLadder, renderLadder, isOpen, nextOf, starsIn, maxStars, clockLine, scoutLine, starText, cleanPlay as cleanStored,
-  keepPlay, markDay, streakOf, startLadderSync, flushLadder, ladderWrites } from './ladder-ui.js?b=e8adaf5f5c';
-import { dailyScenario, scoreOf, cleanPlay as filePlay } from './daily.js?b=e8adaf5f5c';
-import { challengeOpt, beats } from './challenge.js?b=e8adaf5f5c';
-import * as D from './daily-ui.js?b=e8adaf5f5c';
-import { readHash, clearHash, openChallenge, beatLink, shareBeat, theirLine, sitLine, scoutOf, renderChallenge, renderBadLink } from './beat-ui.js?b=e8adaf5f5c';
-import { adder, verdictBlock, verdictHead, checklist, factsOf, summaryOf, scoreOfRun } from './cards.js?b=e8adaf5f5c';
-import { createBoard } from './board.js?b=e8adaf5f5c';
-import { mountBooks } from './book-ui.js?b=e8adaf5f5c';
-import { createRunView, between, warm } from './run-view.js?b=e8adaf5f5c';
-import { shareText, dailyShareText } from './share.js?b=e8adaf5f5c';
-import { freshSeed } from './rng.js?b=e8adaf5f5c';
-import { createSound } from './sound.js?b=e8adaf5f5c';
-import { track, trackOpen, flushNow } from './analytics.js?b=e8adaf5f5c';
+  keepPlay, markDay, streakOf, startLadderSync, flushLadder, ladderWrites } from './ladder-ui.js?b=6726339c2e';
+import { dailyScenario, scoreOf, cleanPlay as filePlay } from './daily.js?b=6726339c2e';
+import { challengeOpt, beats } from './challenge.js?b=6726339c2e';
+import * as D from './daily-ui.js?b=6726339c2e';
+import { readHash, clearHash, openChallenge, beatLink, shareBeat, theirLine, sitLine, scoutOf, renderChallenge, renderBadLink } from './beat-ui.js?b=6726339c2e';
+import { adder, verdictBlock, verdictHead, checklist, factsOf, summaryOf, scoreOfRun } from './cards.js?b=6726339c2e';
+import { createBoard } from './board.js?b=6726339c2e';
+import { mountBooks } from './book-ui.js?b=6726339c2e';
+import { createRunView, between, warm } from './run-view.js?b=6726339c2e';
+import { shareText, dailyShareText } from './share.js?b=6726339c2e';
+import { freshSeed } from './rng.js?b=6726339c2e';
+import { createSound } from './sound.js?b=6726339c2e';
+import { track, trackOpen, flushNow } from './analytics.js?b=6726339c2e';
+import { initNav } from './nav.js?b=6726339c2e';
 
 const $ = id => document.getElementById(id);
 const KEY = 'last_shot_play_v1', SPEED_KEY = 'last_shot_speed';
+/* the filed Daily card is up with no run under it (a later visit): Back is its Home */
+let filedUp = false;
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 /* Set on this browser's first run (2026-11-16). Until then Home leads with
@@ -93,7 +98,7 @@ const SCX = () => (mode === 'edit' && edit ? scenarioFor(SC, edit.entry.situatio
 function loadPlay() {
   const raw = lsGet(KEY);
   /* FIRST RUN: nothing saved yet, so the clipboard opens with a play already
-     on it (the Pin-down starter: O5 pins for O2, holding till 6.0) and Run It
+     on it (the Pin-down starter: O5 pins for O2 and rolls, holding till 6.0) and Run It
      pulses. No popup. */
   if (raw == null) return starterPlay('pin-down');
   try {
@@ -119,9 +124,11 @@ const ui = {
     /* a blank Daily board: Plays is the way in */
     $('bPlays').classList.toggle('pulse', mode === 'daily' && !p.steps.length && !!day && !day.played);
     goSync(p);
-    $('bUndo').disabled = !p.steps.length && !(f && f.beat > 1);
-    $('bClear').disabled = !p.steps.length;
+    /* Undo also brings back a Clear or a dragged spot, and Clear resets moved spots (board.js) */
+    $('bUndo').disabled = f ? !f.undo : !p.steps.length;
+    $('bClear').disabled = f ? !f.clear : !p.steps.length;
     if (f) frameStrip(p, f);
+    optsSync(p);
     if (mode === 'daily') dayBarSync();
     if (!hintTimer || !$('hint').textContent) $('hint').textContent = defaultHint();
   },
@@ -133,8 +140,10 @@ function defaultHint() {
   if (!board) return '';
   if (!play.steps.length && !board.tool && mode === 'daily') return 'Tap Plays to start from one. Or draw your own.';
   if (!play.steps.length && !board.tool) return 'Drag players to set the floor. Then pick a tool.';
-  if (!problems(SCX(), play).length) return starterLocked(play) ? OWN_HINT : 'Ready. Run It.';
-  return board.tool ? '' : 'Pick a tool.';
+  const why = problems(SCX(), play);
+  if (!why.length) return starterLocked(play) ? OWN_HINT : 'Ready. Run It.';
+  /* Run It is off: say why (playbook.js problems, "Pick a shooter.") */
+  return play.steps.length ? why[0] : '';
 }
 
 function savePlay(p) {
@@ -197,7 +206,7 @@ $('bFrame').addEventListener('click', () => playFrame());
 $('bNext').addEventListener('click', () => { if (board.nextFrame()) ui.hint('Frame ' + board.beat + '. Everyone starts where the last frame ended.'); });
 
 /* ---------- Plays: start from a starter (starters.js) ----------
-   The Plays button opens a sheet of the four starters. One tap puts its
+   The Plays button opens a sheet of the starters. One tap puts its
    spots, steps and Go at on the clipboard, in any mode: a level's or the
    day's spots give way to the starter's (you can drag spots anyway), and the
    scout scheme and the day's seed are left alone. A clipboard with steps on
@@ -339,6 +348,60 @@ function countResult(res) {
     stars: c.mode === 'level' || c.mode === 'daily' ? starsOf(res) : undefined, level: c.level, look });
 }
 
+/* ---------- the options (reads.js) ----------
+   One line by the frames: every scoring option the drawing makes, the drawn
+   Shoot first, as the sim will read them. A tap opens the full list over the
+   foot of the clipboard; another tap, Escape or a run closes it. */
+let optsKey = null;
+function optsSync(p) {
+  const S = SCX(), o = optionsOf(S, p), b = $('bOpts'), list = $('optItems'), own = hasReadOrder(S, p);
+  const key = JSON.stringify([own, o.map(x => [x.n, x.who, x.label, x.call])]);
+  b.hidden = !p.steps.length || !o.length;
+  if (b.hidden) optsOpen(false);
+  if (key === optsKey) return;
+  optsKey = key;
+  $('optLine').textContent = o.map(x => x.n + ' ' + x.who).join(' · ');
+  $('optHead').textContent = own ? 'Your reads' : 'Options';
+  b.setAttribute('aria-label', (own ? 'Your read order: ' : 'Scoring options: ') + o.map(optionLine).join(', '));
+  list.innerHTML = '';
+  o.forEach((x, k) => {
+    const li = document.createElement('li');
+    if (x.call) li.className = 'call';
+    li.innerHTML = '<i></i><b></b><span></span>';
+    li.children[0].textContent = x.n; li.children[1].textContent = x.who; li.children[2].textContent = x.label;
+    /* THE COACH'S READ ORDER: up and down, a thumb each. Nothing to drag. */
+    for (const [dir, word] of [[-1, 'up'], [1, 'down']]) {
+      const m = document.createElement('button');
+      m.className = 'omv ' + word; m.dataset.who = x.who; m.dataset.dir = String(dir);
+      m.setAttribute('aria-label', 'Move ' + x.who + ' ' + word + ' the read order');
+      m.disabled = o.length < 2 || (dir < 0 ? k === 0 : k === o.length - 1);
+      m.addEventListener('click', () => readMove(x.who, dir));
+      li.appendChild(m);
+    }
+    list.appendChild(li);
+  });
+  $('optNote').textContent = o.length > 1 ? READ_NOTE : '';
+  $('optReset').hidden = !own;
+}
+/* One place up or down the read order (who null: back to the game's order).
+   The order rides on the play (play.reads), so it saves wherever the play does. */
+function readMove(who, dir) {
+  if (live) return;
+  const next = moveRead(SCX(), play, who, dir);
+  savePlay(next); board.draw();
+  /* the list was built again: the thumb stays on the same man's button */
+  const sel = who == null ? null : '.omv.' + (dir < 0 ? 'up' : 'down') + '[data-who="' + who + '"]';
+  const again = sel && document.querySelector('#optItems ' + sel);
+  if (again && !again.disabled) again.focus(); else if (again) { const other = document.querySelector('#optItems .omv.' + (dir < 0 ? 'down' : 'up') + '[data-who="' + who + '"]'); if (other) other.focus(); }
+  if (who == null) ui.hint('Back to the game\'s read order.');
+}
+$('optReset').addEventListener('click', () => readMove(null, 0));
+function optsOpen(on) {
+  $('optList').hidden = !on;
+  $('bOpts').setAttribute('aria-expanded', String(!!on));
+}
+$('bOpts').addEventListener('click', () => optsOpen($('optList').hidden));
+
 /* ---------- the storyboard strip ---------- */
 function frameStrip(p, f) {
   const box = $('frames');
@@ -410,6 +473,8 @@ function slowWindows(res) {
   const s = F.find(f => f.sk != null);
   if (s) { out.push({ a: s.t + 0.2, b: -1, rate: 0.5 }); out.push({ a: s.t + 0.04, b: s.t - 0.24, rate: 0.28 }); }
   for (const e of res.events) if (e.slow && !e.shot && !e.final) out.push({ a: e.t + 0.25, b: e.t - 0.25, rate: 0.7 });
+  /* the read (2026-11-26): the board marks every option and the pick, slow enough to see */
+  if (res.read) out.push({ a: res.read.at + 0.15, b: res.read.at - 0.7, rate: 0.4 });
   return out;
 }
 
@@ -462,6 +527,7 @@ function run(seed, opt, pl) {
   lastResult = res; ranOnce = true; lastTiming = null;
   if (!lsGet(RAN_KEY)) lsSet(RAN_KEY, '1');
   $('framesRow').hidden = true;   // the court gets the strip's room while it plays
+  optsOpen(false);
   countRunStart(res);
   if (mode === 'edit' && edit) books.countRun(edit, res);
   $('board').hidden = true; $('court').hidden = false;
@@ -633,12 +699,13 @@ function banner(text) {
   el.hidden = !text;
   if (text) { el.textContent = text; void el.offsetWidth; el.classList.add('on'); }
 }
-/* The answer cutaway's words: their ball and the time they got, then how it went. */
+/* The answer cutaway's words: their ball, then how it went. No time on it:
+   the scoreboard's clock is running theirs down right above. */
 function cutUi(A) {
   const el = $('cut');
   el.hidden = !A;
   if (!A) return;
-  $('cutHead').textContent = 'Their ball, ' + A.startAt.toFixed(1) + ' left';
+  $('cutHead').textContent = 'Their ball.';
   const v = $('cutV'); v.textContent = ''; v.className = 'cutv'; $('cutSub').textContent = '';
 }
 function cutVerdict(A, res) {
@@ -660,12 +727,13 @@ function caption(e) {
 function pumpCaptions(now) {
   if (now < caps.until || !caps.q.length) return;
   const e = caps.q.shift();
-  pop(e.text, e.final, e.shot);
+  pop(e.text, e.final, e.shot, e.read);
   caps.until = now + (e.final ? 1300 : e.shot ? 1100 : 950) / (speed > 1 ? 1.4 : 1);
 }
 
-function pop(text, final, shot) {
+function pop(text, final, shot, wrap) {
   const el = $('pop'); el.textContent = text; el.classList.remove('on', 'shot'); el.classList.toggle('final', !!final);
+  el.classList.toggle('wrap', !!wrap);   // the read's three short sentences may take two lines on a phone
   if (shot) el.classList.add('shot');
   void el.offsetWidth; el.classList.add('on');
 }
@@ -691,6 +759,7 @@ function showResult(res) {
   if (practice) add('p', 'practag', 'Practice · not scored');
   verdictHead(add, win ? 'win' : 'lose', win ? 'WINNER' : 'LOSE', win, scoreOfRun(res));
   add('p', 'reason', res.reason);
+  filmUnder(c, res);
   add('p', 'facts xtra', when + (practice ? ' Practice defense: ' : isZone(res.scheme) ? ' Their defense: ' : ' Their call on screens: ') + res.schemeName + '.');
   const row = add('div', 'row');
   const btn = (label, cls, fn, id, to) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = label; if (id) b.id = id; b.addEventListener('click', () => fn(b)); (to || row).appendChild(b); return b; };
@@ -709,6 +778,22 @@ function showResult(res) {
   dock(c, row);
   $('sheet').classList.add('on');
   c.scrollTop = 0;
+}
+
+/* THE FILM ROOM (film.js, 2026-12-10): one line under the reason on every
+   card with a run behind it, what the defense did and what beats it. On a
+   short phone it sits behind More (play.html), so the docked card stays small. */
+function filmUnder(card, res, S) {
+  const text = res ? filmLine(S || SCX(), res) : '';
+  const at = card.querySelector('.reason');
+  if (!text || !at || card.querySelector('.film')) return null;
+  const p = document.createElement('p');
+  p.className = 'film'; p.id = 'filmLine';
+  const b = document.createElement('b'); b.textContent = 'Film room';
+  const t = document.createElement('span'); t.textContent = text;
+  p.append(b, t);
+  at.after(p);
+  return p;
 }
 
 /* THE DOCKED CARD (2026-11-17). A run's card lands small at the bottom of
@@ -770,8 +855,10 @@ function showLevelResult(res) {
   add('p', 'lvlname', L.id + ' · ' + L.title);
   verdictBlock(add, win, scoreOfRun(res), n, reduce);
   if (better && n > 0) add('p', 'newbest', prev ? 'New best. Up from ' + prev + '.' : 'New best.');
+  if (win && !nextOf(L.id)) add('p', 'cleared', 'You cleared the Ladder.').id = 'lvlCleared';   // the last level, won
   checklist(add, n, factsOf(res)).classList.add('xtra');
   add('p', 'reason', res.reason);
+  filmUnder(c, res);
   add('p', 'facts xtra', (isZone(res.scheme) ? 'Their defense: ' : 'Their call on screens: ') + res.schemeName + '.');
   const row = add('div', 'row');
   const btn = (label, cls, fn, id, to) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = label; if (id) b.id = id; b.addEventListener('click', () => fn(b)); (to || row).appendChild(b); return b; };
@@ -828,10 +915,10 @@ function party(c, word = 'PERFECT') {
 }
 
 function backToBoard() {
-  live = null; clearStars();
+  live = null; clearStars(); filedUp = false;
   $('vGame').classList.remove('lres');
   $('sheet').classList.remove('on', 'peek');
-  banner(null); cutUi(null); $('clock').classList.remove('them'); $('stage').classList.remove('slow');
+  banner(null); cutUi(null); $('clock').classList.remove('them', 'zero'); $('stage').classList.remove('slow');
   caps.q = []; $('pop').classList.remove('on', 'final', 'shot');
   $('court').hidden = true; $('board').hidden = false; $('framesRow').hidden = false;
   clipTools(true);
@@ -873,6 +960,7 @@ $('back').addEventListener('click', e => {
    and any screen change closes them all. With none open, Escape docks an
    open result card. */
 function closeSheets() {
+  optsOpen(false);
   if ($('playsSheet').classList.contains('on')) closePlays();
   document.querySelectorAll('.fsheet.on').forEach(el => el.classList.remove('on'));
 }
@@ -880,6 +968,7 @@ document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' && e.key !== 'Esc') return;
   const open = document.querySelector('.fsheet.on');
   if (open) { e.preventDefault(); if (open.id === 'playsSheet') closePlays(); else open.classList.remove('on'); return; }
+  if (!$('optList').hidden) { e.preventDefault(); optsOpen(false); return; }
   if ($('sheet').classList.contains('on') && !$('card').classList.contains('peek') && $('bMore')) { e.preventDefault(); cardOpen(false); }
 });
 function goHome() {
@@ -887,7 +976,7 @@ function goHome() {
   if (mode === 'edit') books.flush();   // leaving a playbook play: write its runs once
   if (live) backToBoard();
   clearStars();
-  mode = 'game'; edit = null; lvl = null; dly = null; chal = null; bars(); homeSync(); show('vHome');
+  mode = 'game'; filedUp = false; edit = null; lvl = null; dly = null; chal = null; bars(); homeSync(); show('vHome');
 }
 /* The edit bar shows for a playbook play, the level bar for a level, the
    day bar for the Daily, the challenge bar for a Beat my play link. Run It
@@ -1076,8 +1165,8 @@ function showDailyCard(result, res) {
     /* a fresh scored run docks; the filed card on another visit opens whole */
     dock: (c, row) => dock(c, row, !res)
   });
-  if (res) cardUp(res, parts.n);
-  else { cardUp(null, 0); }
+  if (res) { filmUnder($('card'), res); cardUp(res, parts.n); }
+  else { cardUp(null, 0); filedUp = true; }
   fillBoard(parts);
 }
 /* The scored run's play, to save: the one just run, or the one filed
@@ -1163,6 +1252,7 @@ function showBeatResult(res) {
     verdictBlock(add, res.outcome === 'win', scoreOfRun(res), n, reduce);
     add('p', 'dscore', summaryOf(res));
     add('p', 'reason', res.reason);
+    filmUnder(c, res);
     add('p', 'facts xtra', (isZone(res.scheme) ? 'Their defense: ' : 'Their call on screens: ') + res.schemeName + '.');
     const row = add('div', 'row');
     btn('Draw yours', 'go', drawYours, 'bDraw2', row);
@@ -1180,6 +1270,7 @@ function showBeatResult(res) {
   add('p', 'vsme', 'You: ' + summaryOf(res), vs).id = 'beatMine';
   add('p', 'vsthem', 'Them: ' + summaryOf(chal.theirs.res), vs).id = 'beatThem';
   add('p', 'reason', res.reason);
+  filmUnder(c, res);
   add('p', 'facts xtra', (isZone(res.scheme) ? 'Their defense: ' : 'Their call on screens: ') + res.schemeName + '.');
   const row = add('div', 'row');
   btn('Try again', 'go', () => { backToBoard(); ui.hint('Same roll. Change the play.'); }, 'bReplay', row);
@@ -1234,10 +1325,11 @@ async function doShare(text, btn, kind) {
 window.__lastShot = { run, get result() { return lastResult; }, get play() { return play; }, setPlay(p) { if (mode === 'level' || mode === 'daily' || mode === 'beat') savePlay(p); else play = p; board.reset(); },
   /* the feel: tap to result in ms, the live phase, a pause for screenshots, the sound's state */
   get timing() { return lastTiming; }, get phase() { return live ? live.phase || 'preview' : null; }, set paused(v) { paused = !!v; }, get speed() { return speed; },
-  get sound() { return { muted: sound.muted, state: sound.state }; }, starter: () => starterPlay('pin-down'), openPlays, loadStarter, home: goHome, savedRuns: () => [...savedRuns.values()],
+  get sound() { return { muted: sound.muted, state: sound.state }; }, starter: () => starterPlay('pin-down'), options: () => optionsOf(SCX(), play), openPlays, loadStarter, home: goHome, savedRuns: () => [...savedRuns.values()],
   view: () => board.view(), get board() { return board; }, get mode() { return mode; }, get edit() { return edit; }, books,
   simulate: (seed, opt) => { const r = simulate(SCX(), play, seed, mode === 'level' && lvl ? levelOpt(lvl.L) : opt || {});
-    return { outcome: r.outcome, reason: r.reason, shotAt: r.shotAt, scheme: r.scheme, how: r.how, answer: r.answer, ot: r.ot, us: r.us, them: r.them, down: r.down, stars: starsOf(r) }; },
+    return { outcome: r.outcome, reason: r.reason, shotAt: r.shotAt, scheme: r.scheme, how: r.how, answer: r.answer, ot: r.ot, us: r.us, them: r.them, down: r.down, stars: starsOf(r),
+      shooter: r.shooter, shot: r.shot, film: filmLine(SCX(), r), read: r.read ? { pick: r.read.pick, call: r.read.call, why: r.read.why, text: r.read.text, order: !!r.read.order, rank: r.read.rank || null } : null }; },
   /* the ladder, for check-ladder.mjs */
   get level() { return lvl ? lvl.L.id : null; }, get ladder() { return ladder; }, openLadder, openLevel: id => openLevel(levelById(id)),
   /* the Daily and Beat my play, for check-daily.mjs and check-beat.mjs */
@@ -1257,6 +1349,14 @@ homeSync();
 /* the first event of the page load: where it came in, and whether this
    browser ever opened Last Shot before */
 { const h = readHash(location.hash); trackOpen(h && h.kind === 'beat' ? 'beat' : h && h.kind === 'daily' ? 'daily' : 'home'); }
+/* The phone's Back button (nav.js): one step back in the page, the way the
+   page itself would go, and out only from home. */
+initNav(() => {
+  if (document.querySelector('.fsheet.on')) closeSheets();
+  else if (filedUp) goHome();   // the filed Daily card, opened from home: its Home button
+  else if (live || $('sheet').classList.contains('on')) backToBoard();
+  else if ($('back').dataset.to !== 'arcade') $('back').click();
+});
 /* A link in (#beat= a challenge, #daily the Daily), else home. */
 function fromHash() {
   const h = readHash(location.hash);
@@ -1271,6 +1371,11 @@ board.reset();
 $('hint').textContent = defaultHint();
 /* Build the court's floor in the background while the coach draws (run-view.js). */
 warm();
+/* HOME IS READY. play.html ships home's buttons off and marked Loading, so a
+   tap before this module (and everything it imports) has run does not look
+   like a dead button on a slow connection. Everything above has run. */
+document.querySelectorAll('#vHome button').forEach(b => { b.disabled = false; });
+APP.classList.remove('loading');
 /* The ladder's account copy, once the sign in has said who this is: a merge
    that brings stars or plays in shows at once. The write interval can be
    shortened by a check (window.__lastShotSyncMs). */

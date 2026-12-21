@@ -82,6 +82,14 @@ jobs:
           WEEK_ARG=""
           if [ -n "${{ inputs.week }}" ]; then WEEK_ARG="--week ${{ inputs.week }}"; fi
           node football/build/injuries.mjs $WEEK_ARG --write
+          # THE WHOLE PLAYOFFS (week 100) runs beside the round on the pointer, named in its
+          # `also`. Its kickoffs fill in as nflverse lists each round (a top seed's first game
+          # is the Divisional), never its prices, and it has its own out list.
+          if [ -z "${{ inputs.week }}" ] && node -e 'process.exit((require("./football/data/fantasy_now.json").also||[]).includes(100)?0:1)'; then
+            node football/build/playoff-refresh.mjs --write
+            node football/build/injuries.mjs --week 100 --write \
+              || echo "::warning::the whole playoffs' report could not be refreshed"
+          fi
 
       # A FILE THAT WILL NOT PARSE IS WORSE THAN NO FILE, because the page fetches it on
       # every boot and a broken one is a mode that loads and then draws a board nobody has
@@ -104,6 +112,7 @@ jobs:
           git config user.name "fantasy-bot"
           git config user.email "noreply@anthropic.com"
           git add football/data/injuries_*.json
+          git add football/data/weekly_*_w100.json 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "the report has not moved"
             exit 0
@@ -154,6 +163,11 @@ jobs:
           if [ -n "${{ inputs.week }}" ]; then WEEK_ARG="--week ${{ inputs.week }}"; fi
           node football/build/publish-out.mjs $WEEK_ARG \
             | psql -q -v ON_ERROR_STOP=1 "$SUPABASE_DB_URL"
+          if [ -z "${{ inputs.week }}" ] && node -e 'process.exit((require("./football/data/fantasy_now.json").also||[]).includes(100)?0:1)'; then
+            node football/build/publish-out.mjs --week 100 \
+              | psql -q -v ON_ERROR_STOP=1 "$SUPABASE_DB_URL"
+            echo "wrote the whole playoffs' out list and kickoffs"
+          fi
           # Read back the week that was written, so the log says what the server now holds.
           SW=$(node -e '
             const n = require("./football/data/fantasy_now.json");

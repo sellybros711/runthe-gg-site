@@ -65,7 +65,7 @@ const LINKED = true;
    it is the template the share card is rendered from, never a page, and it is
    checked separately at the bottom for staying out of the index either way. */
 const PAGES = ['baseball/index.html', 'baseball/how-to-play.html'];
-const URLS = ['https://runthe.gg/baseball/', 'https://runthe.gg/baseball/how-to-play.html'];
+const URLS = ['https://runthe.gg/baseball/', 'https://runthe.gg/baseball/how-to-play'];
 
 /* The pages that actually carry navigation. Checked against these rather than
    against the whole repo, because the build scripts, the sitemap and this file

@@ -453,6 +453,8 @@ function newSeason(L) {
     used: {}, acts: {}, allstar: false, awards: [], po: null, notes: [], role: null,
     startOvr: ovrOf(L), startTeam: L.team, asked: {},
   };
+  /* Games the league or a judge still holds are served first (wild.js). */
+  wildTipoff(L);
 }
 
 /* The overall you play at this season: the real number, plus how you feel. */
@@ -725,7 +727,8 @@ function playChunk(L, chunk, beats) {
   const box = s.box = [];
   for (let g = from; g <= to; g++) {
     const home = g % 2 === 0;
-    const hurt = s.injury && g >= s.injury.from && g < s.injury.until;
+    /* Hurt, or sat down by the league or a judge (wild.js). */
+    const hurt = (s.injury && g >= s.injury.from && g < s.injury.until) || sitting(s, g);
     const rest = !hurt && s.mods.rest > 0 && rng() < s.mods.rest;
     let net = net0;
     if (!hurt && !rest) {
@@ -1015,6 +1018,7 @@ function playoffImpact(L) {
   const role = s.role || roleOf(L);
   const playMin = Math.min(40, role.min + (role.starter ? 3 : 1));
   if (s.injury && s.injury.until > GAMES + 4) return 0;
+  if (s.ban && s.ban.until > GAMES) return 0;
   return impact(L, playMin) + s.mods.win + (trait(L, 'bigStage') ? 0.8 : 0);
 }
 /* A series that does not involve you, in one go. The score comes back too,
@@ -1265,7 +1269,7 @@ function endSeries(L, beats) {
    your shot without printing a number. */
 const feel = (v, hi, mid, lo) => v >= 70 ? hi : v >= 55 ? mid : lo;
 const MOMENTS = {
-  buzzer: { w: () => 2, scene: 'Crunch time', title: 'Tied, four seconds left. Who takes it?',
+  buzzer: { w: () => 2, scene: 'Crunch time', title: 'Tied, eight seconds left. Who takes it?',
     text: (L, o) => 'Tied with the ' + o + '. The play breaks down and the ball finds you.',
     opts: (L) => [
       { label: 'Take the shot yourself', hint: feel(L.rt.sho, 'Your stroke, your moment', 'Could go either way', 'Not really your shot'), p: clamp(0.3 + (L.rt.sho - 50) * 0.006, 0.15, 0.62), play: 'buzzer' },
@@ -1339,6 +1343,7 @@ function queueMoment(L, chunk) {
   const s = L.season, role = s.role || roleOf(L);
   if (role.min < 18) return;
   if (s.injury && s.g >= s.injury.from && s.g < s.injury.until) return;
+  if (sitting(s, s.g)) return;
   const rng = rngAt(L, 'moment:' + chunk);
   if (rng() >= MOMENT_P) return;
   const id = weighted(rng, (Object.keys(MOMENTS)), (k) => MOMENTS[k].w(L));
@@ -1430,7 +1435,9 @@ function momentResolve(L, card, i, rng, touch, touches) {
   }
   if (!o.play) {
     if (card.ctx.m === 'block') return duel ? { text: duelLine(L, card, 'letgo', null, won), tone: '', made: false, won } : { text: 'Two points for them. Nobody notices.', tone: '', made: false };
-    const ok = rng() < o.p;
+    /* The pass is played now too (possession.js): how open the man you found
+       was moves it, as a release moves a shot. With no touch it is o.p. */
+    const ok = rng() < touched(o.p, touch, L);
     if (duel) {
       const key = { buzzer: 'kick', poster: 'layup', stop: 'double', post: 'kickout', lob: 'layin', steal: 'stance' }[card.ctx.m];
       bump(L, ok ? { trust: 2 } : { morale: -1 });
@@ -1506,8 +1513,18 @@ function clutchCard(L, cur, home) {
     eyebrow: 'Game 7 · ' + ROUNDS[cur.round], scene: 'Game 7', title: "Tied, nine seconds, your ball. What's the play?",
     text: (home ? "The home crowd's on its feet" : "A road crowd's trying to rattle you") + ' against the ' + nick(cur.opp) + '. ' + (look ? LOOKS[look].t : 'Everybody knows who gets it.'),
     ctx,
-    options: opts.map((o) => ({ label: o.label, hint: feel(L.rt[o.rate], "That's your shot", 'A fair look', 'Not your strength') })),
+    options: clutchHints(L, opts),
   };
+}
+/* What each look is worth to HIM. A man good at everything read "That's your
+   shot" four times, which said nothing: when the best one is not alone in its
+   word, it is named as the best. Nothing but the hint moves. */
+function clutchHints(L, opts) {
+  const out = opts.map((o) => ({ label: o.label, hint: feel(L.rt[o.rate], "That's your shot", 'A fair look', 'Not your strength') }));
+  let top = 0;
+  for (let i = 1; i < opts.length; i++) if (L.rt[opts[i].rate] > L.rt[opts[top].rate]) top = i;
+  if (out.some((x, i) => i !== top && x.hint === out[top].hint) && !opts.some((o, i) => i !== top && L.rt[o.rate] === L.rt[opts[top].rate])) out[top].hint = 'Your best look';
+  return out;
 }
 /* The answers to Game 7's last shot (choose() runs them). */
 ANSWER.clutch = function(L, card, i, opt, rng, beats, touch, touches) {
@@ -1872,7 +1889,7 @@ function offseason(L, beats) {
   }
   /* Something off the court, most summers, and now and then the brands. */
   brandCard(L);
-  queueEvents(L, 'off', 1);
+  queueEvents(L, 'off', rngAt(L, 'n:off')() < PACE.off ? 1 : 0);
 }
 /* The answers to no offer this summer (choose() runs them). */
 ANSWER.nooffer = function(L, card, i, opt, rng, beats, touch, touches) {

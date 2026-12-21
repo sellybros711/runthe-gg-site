@@ -49,8 +49,11 @@ import fs from 'fs';
 import path from 'path';
 import {
   POSITIONS, nflverseCSV, cachedCSV, parseCSVObjects, GAMES_URL,
-  DATA_DIR, quantileSorted, round,
+  DATA_DIR, quantileSorted, round, FRANCHISE_BY_ID, franchiseId,
 } from './lib.mjs';
+import {
+  gameIn, isRound, isBracket, withCaptains, topSeeds, bracketTeams, ROUND_NAMES,
+} from './playoffs.mjs';
 import { BASE_PRICE, MAX_PRICE, PRICE_K, BASELINE_RANK } from './01-players.mjs';
 import { backupQBs, ROSTER_OK } from './injuries.mjs';
 /* The cap the board is drawn and priced for, off the same file the page drafts against, so
@@ -146,8 +149,7 @@ export function statLine(p) {
 export function clubsPlaying(games, season, week) {
   const on = new Set();
   for (const g of games) {
-    if (num(g.season) !== season || num(g.week) !== week) continue;
-    if (g.game_type && g.game_type !== 'REG') continue;
+    if (!gameIn(g, season, week)) continue;
     if (g.home_team) on.add(g.home_team);
     if (g.away_team) on.add(g.away_team);
   }
@@ -158,8 +160,7 @@ export function clubsPlaying(games, season, week) {
 export function opponentsIn(games, season, week) {
   const by = new Map();
   for (const g of games) {
-    if (num(g.season) !== season || num(g.week) !== week) continue;
-    if (g.game_type && g.game_type !== 'REG') continue;
+    if (!gameIn(g, season, week)) continue;
     if (!g.home_team || !g.away_team) continue;
     by.set(g.home_team, g.away_team);
     by.set(g.away_team, g.home_team);
@@ -199,8 +200,7 @@ export function easternInstant(day, time) {
 export function weekGames(games, season, week) {
   const by = new Map();
   for (const g of games) {
-    if (num(g.season) !== season || num(g.week) !== week) continue;
-    if (g.game_type && g.game_type !== 'REG') continue;
+    if (!gameIn(g, season, week)) continue;
     if (!g.home_team || !g.away_team) continue;
     const kick = easternInstant(g.gameday, g.gametime);
     by.set(g.home_team, { opp: g.away_team, home: true, kick });
@@ -709,6 +709,10 @@ export function pricePool(men, levels = null, w = PRICE_PROJ_W) {
     p.est_ppg = w > 0
       ? (1 - w) * shrunkPPG(p) + w * projectedPoints(p, levels, p.fit == null ? 1 : p.fit)
       : shrunkPPG(p);
+    /* THE WHOLE PLAYOFFS BOARD prices a man on what he should score over the games his team
+       should play, so a top seed's receiver and a Wild Card underdog's are read on one scale.
+       Unset on every other board. */
+    if (p.games_x) p.est_ppg *= p.games_x;
   }
   const desc = men.map((p) => p.est_ppg).sort((a, b) => b - a);
   const rank = Math.max(1, Math.round(desc.length * BASELINE_FRACTION));
@@ -854,7 +858,11 @@ function asShown(p) {
   Object.assign(p, p.disp); delete p.disp;
 }
 
-export async function buildWeeklyPool({ season, week, minGames = 1 }) {
+export async function buildWeeklyPool({ season, week, minGames = 1, byes = null, now = Date.now() }) {
+  /* A PLAYOFF ROUND reads the season like the week after week 18. The WHOLE PLAYOFFS reads it
+     as of the Wild Card, and its board is the fourteen teams (playoffs.mjs). */
+  const bracket = isBracket(week);
+  const statsWeek = bracket ? 19 : week;
   const text = await nflverseCSV('stats_player', `stats_player_week_${season}.csv`);
   const rows = parseCSVObjects(text);
   if (!rows.length) throw new Error(`no rows in stats_player_week_${season}.csv`);
@@ -877,9 +885,22 @@ export async function buildWeeklyPool({ season, week, minGames = 1 }) {
   if (!checked) throw new Error('no REG rows to check the half PPR identity against');
 
   const games = parseCSVObjects(await cachedCSV(GAMES_URL, 'games.csv'));
-  const playing = clubsPlaying(games, season, week);
+  let playing, sched, bteams = null;
+  if (bracket) {
+    const confOf = (t) => (FRANCHISE_BY_ID.get(franchiseId(t)) || {}).conf;
+    const top = byes || topSeeds(games, season, confOf);
+    bteams = bracketTeams(games, season, top);
+    playing = new Set(bteams.keys());
+    sched = new Map();
+    for (const [t, b] of bteams) {
+      sched.set(t, { opp: b.opp, home: b.home,
+        kick: b.game ? easternInstant(b.game.gameday, b.game.gametime) : null });
+    }
+  } else {
+    playing = clubsPlaying(games, season, week);
+    sched = weekGames(games, season, week);
+  }
   if (!playing.size) throw new Error(`the schedule has no week ${week} of ${season}`);
-  const sched = weekGames(games, season, week);
 
   /* THE WEEK LOCKS AT THE FIRST KICKOFF, not at the Sunday one. A Thursday game is a real
      game and a lineup submitted after it has started is a lineup submitted knowing how one
@@ -893,7 +914,7 @@ export async function buildWeeklyPool({ season, week, minGames = 1 }) {
   const dcLines = dcText.split('\n');
   const depth = parseCSVObjects([dcLines[0], ...dcLines.slice(1).filter((l) => l.includes(',QB,'))]
     .join('\n'));
-  const todate = applyRoles(seasonToDate(rows, week), rows, week, rosterRows, depth);
+  const todate = applyRoles(seasonToDate(rows, statsWeek), rows, statsWeek, rosterRows, depth, now);
   /* THE BOARD IS PRICED AGAINST ITSELF. A man whose club is idle is not on it, so he is not
      in the pricing either, and that is not tidiness: the anchors above are the cheapest and
      the dearest man ON THE BOARD, so a leader sitting out a bye would otherwise set a
@@ -906,7 +927,7 @@ export async function buildWeeklyPool({ season, week, minGames = 1 }) {
      availability. Read off the schedule rather than as `week - 1`, because a bye is a week
      nobody could have played in and counting it as a miss would mark half the league unfit
      every October. */
-  const clubGames = clubGamesToDate(games, season, week);
+  const clubGames = clubGamesToDate(games, season, statsWeek);
   /* Never fewer than he has played: a man who moved clubs can have played more games than
      his new club (Kirk Cousins read "9 of 8" in week 10). */
   for (const p of eligible) p.played_of = Math.max(clubGames.get(p.team) || 0, p.games);
@@ -963,7 +984,8 @@ export async function buildWeeklyPool({ season, week, minGames = 1 }) {
     reportWeek = null;
     clearReport();
   }
-  for (const p of eligible) p.fit = injuryFactor(p, week);
+  for (const p of eligible) p.fit = injuryFactor(p, statsWeek);
+  if (bteams) for (const p of eligible) p.games_x = bteams.get(p.team).expected;
 
   /* What each position is doing on THIS board, which is what a thin sample is argued
      toward. Read over the eligible men, so a bye week narrows it by itself. */
@@ -978,8 +1000,11 @@ export async function buildWeeklyPool({ season, week, minGames = 1 }) {
 
   /* The projection is the price's, so it is read with the priced fields, then the card's
      fields go back. */
-  for (const p of eligible) { p.proj_now = projectedPoints(p, levels, p.fit); asShown(p); }
-  const pool = eligible.map((p) => ({
+  for (const p of eligible) {
+    p.proj_now = projectedPoints(p, levels, p.fit) * (p.games_x || 1);
+    asShown(p);
+  }
+  let pool = eligible.map((p) => ({
     player_id: p.player_id,
     name: p.name,
     position: p.position,
@@ -1009,10 +1034,21 @@ export async function buildWeeklyPool({ season, week, minGames = 1 }) {
     opp: (sched.get(p.team) || {}).opp || '',
     home: !!(sched.get(p.team) || {}).home,
     kick: (sched.get(p.team) || {}).kick || null,
+    /* The whole playoffs: the games his team should play, which the price read, and the
+       round he first plays in (20 for a top seed). The card says both. */
+    ...(bteams ? { exp_games: bteams.get(p.team).expected, first: bteams.get(p.team).first } : {}),
   }));
+  /* A ROUND BOARD CARRIES EVERY MAN TWICE: his own row, and his captain row (playoffs.mjs). */
+  if (isRound(week)) pool = withCaptains(pool);
 
   return {
     season, week, minGames,
+    /* WHICH CONTEST THIS IS, and its lineup. The server's week row takes `slots` from here. */
+    kind: bracket ? 'bracket' : isRound(week) ? 'round' : 'week',
+    ...(isRound(week) ? { round: ROUND_NAMES[week] } : {}),
+    slots: isRound(week) ? DRAFT.CPT_SLOTS : DRAFT.SLOTS,
+    ...(bteams ? { teams: Object.fromEntries([...bteams].map(([t, b]) =>
+      [t, { first: b.first, p: b.p, expected: b.expected }])) } : {}),
     /* THE CAP THIS BOARD WAS PRICED AND DRAWN FOR, written into the week rather than left
        to whatever `draft.js` happens to say on the day somebody reads it.
        A published week's cap is fixed for ever, because `fantasy_submit` checks a lineup
@@ -1021,7 +1057,7 @@ export async function buildWeeklyPool({ season, week, minGames = 1 }) {
        is. Week 3 of 2026 was published at 90 and the constant went to 110 the next day,
        which drew every reader a different board and would have refused a legal looking
        lineup at the last press of five drafts. */
-    cap_musd: DRAFT.CAP_MUSD,
+    cap_musd: isRound(week) ? DRAFT.CAP_CPT_MUSD : DRAFT.CAP_MUSD,
     ...anchors,
     checked,
     clubs_playing: playing.size,
@@ -1062,7 +1098,13 @@ if (process.argv[1] && process.argv[1].endsWith('weekly-pool.mjs')) {
   const season = Number(arg('--season', '2024'));
   const week = Number(arg('--week', '8'));
   const minGames = Number(arg('--min-games', '1'));
-  const built = await buildWeeklyPool({ season, week, minGames });
+  /* `--now` replays a past week as of that date (a rehearsal on last season's playoffs reads
+     the depth charts as they stood then); `--byes AAA,BBB` names the top seeds by hand. */
+  const nowArg = arg('--now', '');
+  const byesArg = arg('--byes', '');
+  const built = await buildWeeklyPool({ season, week, minGames,
+    byes: byesArg ? byesArg.split(',') : null,
+    now: nowArg ? Date.parse(nowArg) : Date.now() });
   const on = built.pool;
 
   console.log(`${season} week ${week}: built from weeks 1 to ${week - 1}`);
@@ -1115,15 +1157,34 @@ if (process.argv[1] && process.argv[1].endsWith('weekly-pool.mjs')) {
       ? JSON.parse(fs.readFileSync(nowFile, 'utf8')) : null;
     const back = was && (was.season > season
       || (was.season === season && was.week > week));
-    if (back) {
+    if (isBracket(week)) {
+      /*
+       * THE WHOLE PLAYOFFS NEVER TAKES THE POINTER. It runs beside the four rounds, so it is
+       * named in the pointer's `also`, and the round stays the pointer's week: the live
+       * scorer, the injury job and the page read both from there. Built before the Wild Card
+       * round's own board, it waits for that build to name it.
+       */
+      if (was && was.season === season && was.week >= 19) {
+        const also = [...new Set([...(was.also || []), week])];
+        fs.writeFileSync(nowFile, JSON.stringify({ ...was, also }, null, 1) + '\n');
+        console.log(`\n  wrote ${name}, and named it in fantasy_now.json's also`);
+      } else {
+        console.log(`\n  wrote ${name}. fantasy_now.json is not on a playoff round yet, so it `
+          + 'is left alone. Build the Wild Card round, then this again.');
+      }
+    } else if (back) {
       console.log(`\n  wrote ${name}`);
       console.log(`  LEFT fantasy_now.json ALONE: it points at ${was.season} week ${was.week}, `
         + `and this is week ${week}.`);
       console.log('  Nothing moves the live week backwards. Edit it by hand if that is '
         + 'really what you want.');
     } else {
-      fs.writeFileSync(nowFile,
-        JSON.stringify({ season, week, file: name, locks_at: built.locks_at }, null, 1) + '\n');
+      /* A later round keeps the whole playoffs beside it. */
+      const also = isRound(week) && was && was.season === season && was.also ? was.also : null;
+      fs.writeFileSync(nowFile, JSON.stringify({ season, week, file: name, locks_at: built.locks_at,
+        ...(built.kind !== 'week' ? { kind: built.kind } : {}),
+        ...(built.round ? { round: built.round } : {}),
+        ...(also ? { also } : {}) }, null, 1) + '\n');
       console.log(`\n  wrote ${name} and fantasy_now.json`);
     }
   }

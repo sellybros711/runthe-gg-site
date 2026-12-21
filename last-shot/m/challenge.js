@@ -9,13 +9,15 @@
  * Format: '#beat=' + base64url(JSON) of
  *   { v, c: clock, d: down, s: set, x: scheme or null, seed,
  *     o: [10 spot numbers, tenths of a foot], g: goAt or null,
- *     k: steps as ['m'|'s', who, x1, y1, x2, y2, ...] | ['p', from, to] | ['h', who] }
+ *     k: steps as ['m'|'s', who, x1, y1, x2, y2, ...] | ['p', from, to] | ['h', who],
+ *     r: the coach's read order as player numbers ('521'), only when the play has one }
+ * A link from before read orders has no r and runs exactly as it did.
  * A typical play is under a kilobyte. */
-import { SCENARIO, DEFENSES } from './scenario.js?b=e8adaf5f5c';
-import { IDS, scenarioFor } from './playbook.js?b=e8adaf5f5c';
-import { SETS } from './levels.js?b=e8adaf5f5c';
-import { cleanPlay, scoreOf } from './daily.js?b=e8adaf5f5c';
-import { simulate } from './sim.js?b=e8adaf5f5c';
+import { SCENARIO, DEFENSES } from './scenario.js?b=6726339c2e';
+import { IDS, scenarioFor, cleanReads } from './playbook.js?b=6726339c2e';
+import { SETS } from './levels.js?b=6726339c2e';
+import { cleanPlay, scoreOf } from './daily.js?b=6726339c2e';
+import { simulate } from './sim.js?b=6726339c2e';
 
 export const CHALLENGE_VERSION = 1;
 export const MAX_LINK = 6000;
@@ -34,6 +36,8 @@ export function encode(ch) {
     : [s.kind === 'move' ? 'm' : 's', s.who, ...s.pts.flatMap(q => [t10(q.x), t10(q.y)])]);
   const o = IDS.flatMap(id => [t10(p.spots[id].x), t10(p.spots[id].y)]);
   const body = { v: CHALLENGE_VERSION, c: ch.clock, d: ch.down || 1, s: ch.set || 'box', x: ch.scheme || null, seed: ch.seed >>> 0, o, g: p.goAt ?? null, k };
+  const reads = cleanReads(p.reads);
+  if (reads) body.r = reads.map(id => id.slice(1)).join('');
   return b64(JSON.stringify(body));
 }
 
@@ -62,6 +66,7 @@ export function decode(str) {
     });
     const raw = { spots, steps };
     if (b.g != null) raw.goAt = b.g;
+    if (b.r != null) { if (typeof b.r !== 'string' || !/^[1-5]{1,5}$/.test(b.r)) return null; raw.reads = b.r.split('').map(n => 'O' + n); }
     const play = cleanPlay(raw);
     if (!play) return null;
     return { clock: b.c, down: b.d, set: b.s, scheme: b.x, seed: b.seed, play };

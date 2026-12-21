@@ -419,6 +419,14 @@
       ],
       "size": "300x250"
     },
+    "college-bracket": {
+      "slot": "4462885269",
+      "status": "live",
+      "where": [
+        "cfb/bracket/index.html"
+      ],
+      "size": "300x250, the bottom of the page, under the rules"
+    },
     "college-fantasy-sticky": {
       "slot": "9854598778",
       "status": "live",

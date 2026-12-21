@@ -22,6 +22,7 @@ name: Stripe checks
 #                     Postgres built from the migrations, asserting after every event
 #                     that no lifetime row moved and no Fantasy pass was cut short
 #   premium_yearly    supabase/124 driven in SQL, the same database the replay builds
+#   playoff_bundle    supabase/195: the whole playoffs winner gets a year of Run The Bundle
 #   arcade_cap        supabase/125's ranked cap, on the arcade chain it restates
 #   ad_rewards        supabase/158's rewarded videos: a single use code, three a day,
 #                     a Putt Putt life never past the max, an arcade play of one free game
@@ -105,6 +106,12 @@ jobs:
         run: |
           createdb -T stripe_replay yr
           psql -v ON_ERROR_STOP=1 -q -d yr -f supabase/test/premium_yearly_test.sql
+      - name: supabase/195's whole playoffs prize, a year of Run The Bundle
+        run: |
+          createdb -T stripe_replay pb
+          psql -v ON_ERROR_STOP=1 -q -d pb -f supabase/195_fantasy_playoff_bundle.sql
+          psql -v ON_ERROR_STOP=1 -q -d pb -f supabase/195_fantasy_playoff_bundle.sql
+          psql -v ON_ERROR_STOP=1 -q -d pb -f supabase/test/fantasy_playoff_bundle_test.sql
       - name: supabase/125's ranked cap, on the arcade chain
         run: |
           createdb capt

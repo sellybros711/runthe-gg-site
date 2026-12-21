@@ -3,6 +3,19 @@
 /grid /arcade 301
 /grid/* /arcade/:splat 301
 
+# Old and miscased links Search Console found answering 404 (2026-12-03). Exact
+# paths only: /Football/Fantasy/ is a real page and must keep answering. No
+# trailing-slash forms: if a rule ever matched without regard to case, "/Football/"
+# would catch /football/ itself and loop. These two can only ever send /football
+# and /cfb where Pages already sends them.
+/CFB /cfb/ 301
+/Football /football/ 301
+# Retired arcade games. /arcade/stumpire/ is tester-gated and 404s on purpose, so it is not here.
+/arcade/wordsearch /arcade/ 301
+/arcade/wordsearch/* /arcade/ 301
+/arcade/rosters /arcade/ 301
+/arcade/rosters/* /arcade/ 301
+
 # Run The Floor answers at /basketball too.
 #
 # The game lives at /hoops/ and stays there: that is the canonical link, it is

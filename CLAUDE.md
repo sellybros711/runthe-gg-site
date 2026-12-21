@@ -82,6 +82,15 @@ is not enough.
 `scripts/newsletter/README.md` is the runbook. A game goes on `scripts/newsletter/games.json` the day it
 goes on the home page and not before. Addresses live in `newsletter_subscribers`, never in `profiles`.
 
+## Agents work independently
+
+The owner's call (2026-12-04). Each agent works in its own chat, directly with the owner. There is no
+hub to report to: send no start, PR, merge or decision messages. Ask the owner in your own chat, and
+write the owner's decisions to your game's note in the knowledge base. The full rule is in the
+knowledge base, `agents/README.md`.
+
+Finish one piece of work before starting the next.
+
 ## The knowledge base
 
 Long-term knowledge lives in a separate private repo, `sellybros711/runthe-gg-kb` (an Obsidian

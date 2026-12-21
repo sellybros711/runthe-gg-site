@@ -13,6 +13,7 @@ name: Hoops checks
 #   node hoops/check-saves.mjs          old saves migrate and play on unchanged
 #   node hoops/check-sprite.mjs         no existing sprite pose moves a cell
 #   node hoops/check-moments.mjs --quick the touch, the moments, the frames
+#   node hoops/check-possession.mjs     a moment as one possession you play (bots)
 #   node hoops/check-economy.mjs        the coin ledger, the daily rule, the merge, the faucet
 #   node hoops/check-wardrobe.mjs       every item painted, in every pose, on every build
 #   node hoops/check-idles.mjs          every idle frame painted, the loop closes, the page plays it
@@ -121,6 +122,8 @@ jobs:
       # locally.
       - name: Playable moments
         run: node hoops/check-moments.mjs --quick
+      - name: The possession (a moment you play)
+        run: node hoops/check-possession.mjs
 
       # Coins are a keyed ledger: a key pays once, two devices merge exactly,
       # careers count by career, and a measured career pays what the plan says.

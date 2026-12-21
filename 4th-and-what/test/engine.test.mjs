@@ -154,7 +154,10 @@ test('outcomes follow the spot: past the marker wins, short loses', () => {
 test('a sensible play converts about as often as a real 4th down', () => {
   /* the tuner's numbers, held within a band: a retune that moves them far
      from real football fails here, and the vault note is updated with them */
-  const TARGET = { 1: 65, 3: 55, 5: 45, 7: 38, 10: 28, 15: 18 };
+  /* the real 4th down conversion, every regular season run and pass of 2021 to 2024 in nflverse
+     play by play (3,079 attempts): 4th and 1 68% (1,223), 3 50%, 5 49%, 7 43%, 10 30%, and 14 to 16
+     yards 14% (69; exactly 15 is 21% of only 33). Measured 2026-11-26; build/real-rates.mjs redoes it. */
+  const TARGET = { 1: 68, 3: 50, 5: 49, 7: 43, 10: 30, 15: 14 };
   const SENS = { 1: ['sneak', 'inside zone', 'slant flat', 'stick'], 5: ['slant flat', 'stick', 'mesh', 'curls'], 15: ['dig', 'deep shot', 'curls'] };
   for (const d of [1, 5, 15]) {
     const avg = SENS[d].reduce((a, n) => a + rate(PLAYBOOK[n], d, 120), 0) / SENS[d].length * 100;
@@ -178,4 +181,54 @@ test('interceptions: about 3% of throws, only into tight coverage, and they neve
     } else assert.equal(r.outcome === 'touchdown' || r.win, r0.outcome === 'touchdown' || r0.win, 'everything else is the same snap: ' + n + ' ' + s);
   }
   assert.ok(ints / thr > 0.01 && ints / thr < 0.06, 'interceptions per throw: ' + (ints / thr).toFixed(3));
+});
+
+/* HEAD TO HEAD'S FORCED LOOK (opt.shell, 2026-12-10): Show it and Disguise it pick
+   the shell without moving one of the play's dice. Where the seed's own roll
+   already showed that shell, the forced snap is the same snap to the frame; and
+   a show and a disguise of one call roll the same pocket, the same dice. */
+test('a forced look moves none of the play\'s dice', () => {
+  const sc = Object.assign({}, C.SCENARIO, { distance: 10, ballOn: 10, ballX: E.FIELD_W / 2 });
+  const plays = [PLAYBOOK['deep shot'], PLAYBOOK.mesh, PLAYBOOK['inside zone']];
+  let same = 0, shown = 0, hid = 0;
+  for (const p of plays) for (const call of E.CALL_KEYS) for (let s = 1; s <= 40; s++) {
+    const free = E.run(sc, p, s, { call });
+    const real = E.SHELL[E.CALLS[call].coverage];
+    const force = free.disguised ? 'disguise' : 'show';
+    const forced = E.run(sc, p, s, { call, shell: force });
+    assert.equal(JSON.stringify(forced), JSON.stringify(free), 'forcing the shell the seed rolled is the same snap: ' + call + ' seed ' + s);
+    same++;
+    const a = E.run(sc, p, s, { call, shell: 'show' }), b = E.run(sc, p, s, { call, shell: 'disguise' });
+    assert.equal(a.shell, real, 'Show it shows the call\'s own shell');
+    assert.ok(b.disguised || b.shell === real, 'Disguise it shows another shell (one safety can only show one deep)');
+    assert.equal(a.pocket, b.pocket, 'the pocket is rolled the same either way');
+    assert.equal(a.callKey, call); assert.equal(b.callKey, call);
+    if (b.disguised) hid++; else shown++;
+    const la = E.look(sc, p, s, { call, shell: 'disguise' });
+    assert.equal(la.shell, b.shell, 'the look is the snap\'s look');
+  }
+  assert.ok(same > 800 && hid > 0, 'every call, both looks: ' + same + ' snaps, ' + hid + ' disguised');
+  /* nothing changes without it: the look and the run with no shell are as they were */
+  assert.equal(JSON.stringify(E.look(sc, plays[0], 7)), JSON.stringify(E.look(sc, plays[0], 7, {})));
+});
+
+test('4th down covers tighter: the fourth patch plays on 4th down only', () => {
+  /* the owner, 2026-12-10: "yes, tighten 4th down coverage" */
+  const T0 = JSON.parse(JSON.stringify(C.TUNING)); T0.fourth = null;
+  const Tx = JSON.parse(JSON.stringify(C.TUNING)); Tx.fourth = { man: { cushion: 6 }, breakSpeed: 0.2 };
+  const T4 = JSON.parse(JSON.stringify(T0)); T4.man.cushion = 6; T4.breakSpeed = 0.2;
+  const play = PLAYBOOK['stick'];
+  let moved = 0;
+  for (let s = 1; s <= 20; s++) {
+    for (const down of [1, 2, 3]) {
+      const sc = Object.assign({}, C.SCENARIO, { down, distance: 7, ballOn: 40 });
+      assert.deepEqual(E.run(sc, play, s, { tuning: Tx }).frames, E.run(sc, play, s, { tuning: T0 }).frames, 'down ' + down + ' plays the tuning as it stands');
+    }
+    const sc4 = Object.assign({}, C.SCENARIO, { down: 4, distance: 7, ballOn: 40 });
+    const a = E.run(sc4, play, s, { tuning: Tx }), b = E.run(sc4, play, s, { tuning: T4 }), c = E.run(sc4, play, s, { tuning: T0 });
+    assert.deepEqual(a.frames, b.frames, '4th down plays the tuning with its fourth patch');
+    if (JSON.stringify(a.frames) !== JSON.stringify(c.frames)) moved++;
+  }
+  assert.ok(moved >= 3, 'the patch changes 4th down snaps: ' + moved);
+  assert.ok(C.TUNING.fourth && C.TUNING.fourth.man, 'the NFL has a 4th down patch');
 });

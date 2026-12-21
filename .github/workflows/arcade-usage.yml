@@ -159,6 +159,51 @@ jobs:
              where g.puzzle_date >= current_date - $DAYS
              group by 1 order by 1;"
 
+          echo "── 10. Week by week: accounts, guests, new, returning, next-day ──"
+          # The trend read (vault: games/arcade/arcade-usage). Monday weeks. A
+          # guest is a run with no auth user behind it (185). new = first run
+          # ever that week; returning = everyone else. next_day_pct: of the
+          # player-days that week, the share whose player played again the very
+          # next day, looking past the window so the edge is not cut short. The
+          # last week reads low until its next days have happened. Run with a
+          # longer window (days: 90) to see a season.
+          Q "with r as (
+               select g.user_id, g.puzzle_date, g.game, (u.id is null) as guest
+               from grid_runs g left join auth.users u on u.id = g.user_id),
+             firsts as (select user_id, min(puzzle_date) f from r group by 1),
+             pd as (select distinct user_id, puzzle_date, guest from r),
+             nx as (select user_id, puzzle_date, guest,
+                      lead(puzzle_date) over (partition by user_id order by puzzle_date) - puzzle_date as gap
+                    from pd)
+             select date_trunc('week', nx.puzzle_date)::date as week,
+                    count(distinct nx.user_id) filter (where not nx.guest) as accounts,
+                    count(distinct nx.user_id) filter (where nx.guest)     as guests,
+                    count(distinct nx.user_id) filter (where f.f >= date_trunc('week', nx.puzzle_date)::date) as new,
+                    count(distinct nx.user_id) filter (where f.f <  date_trunc('week', nx.puzzle_date)::date) as returning,
+                    round(100.0*count(*) filter (where nx.gap = 1)/nullif(count(*),0),1) as next_day_pct
+             from nx join firsts f using (user_id)
+             where nx.puzzle_date >= current_date - $DAYS
+             group by 1 order by 1;"
+
+          echo "── 11. Week by week, game by game (players) ──"
+          # Which games a drop or a rise comes from. Sport editions fold into
+          # their game. Accounts and guests together; 10 splits them.
+          Q "select date_trunc('week', puzzle_date)::date as week,
+                    count(distinct user_id) filter (where b = 'sportegories') as sportegories,
+                    count(distinct user_id) filter (where b = 'almamater')    as almamater,
+                    count(distinct user_id) filter (where b = 'career')       as career,
+                    count(distinct user_id) filter (where b = 'crossword')    as crossword,
+                    count(distinct user_id) filter (where b = 'rankit')       as rankit,
+                    count(distinct user_id) filter (where b = 'highlow')      as highlow,
+                    count(distinct user_id) filter (where b = 'rollcall')     as rollcall,
+                    count(distinct user_id) filter (where b = 'match')        as match,
+                    count(distinct user_id) filter (where b not in ('sportegories','almamater','career','crossword','rankit','highlow','rollcall','match')) as other,
+                    count(distinct user_id) as all_games
+             from (select user_id, puzzle_date, regexp_replace(game,'_(nba|nfl|mlb)\$','') as b
+                   from grid_runs where puzzle_date >= current_date - $DAYS) x
+             group by 1 order by 1;"
+
           echo ""
           echo "Read 2 and 4 together: they are the 'too many options' question."
           echo "Read 6 and 7 together: they are the 'too hard' question."
+          echo "Read 10 and 11 together: they are the trend, and which games it comes from."

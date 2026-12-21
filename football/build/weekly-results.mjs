@@ -30,6 +30,10 @@
  * mistake here that nothing on screen would show.
  */
 
+import {
+  gameIn, statIn, weeksOf, isRound, isBracket, captainId, captainScore, EXPECTED_GAMES,
+  ROUND_SHORT,
+} from './playoffs.mjs';
 import fs from 'fs';
 import path from 'path';
 import {
@@ -59,11 +63,8 @@ export function playLine(r) {
 
 export async function buildWeeklyResults({ season, week, partial = false, maxAgeMs }) {
   const games = parseCSVObjects(await cachedCSV(GAMES_URL, 'games.csv', { maxAgeMs }));
-  const sched = weekGames(games, season, week);
-  if (!sched.size) throw new Error(`the schedule has no week ${week} of ${season}`);
-
-  const inWeek = games.filter((g) => num(g.season) === season && num(g.week) === week
-    && (!g.game_type || g.game_type === 'REG'));
+  const inWeek = games.filter((g) => gameIn(g, season, week));
+  if (!inWeek.length) throw new Error(`the schedule has no week ${week} of ${season}`);
   const unplayed = inWeek.filter((g) => scoreOf(g.home_score) == null);
   if (unplayed.length && !partial) {
     throw new Error(`week ${week} of ${season} is not finished: `
@@ -77,7 +78,7 @@ export async function buildWeeklyResults({ season, week, partial = false, maxAge
   const scored = new Map();
   let checked = 0;
   for (const r of rows) {
-    if (String(r.season_type) !== 'REG') continue;
+    if (String(r.season_type) !== 'REG' && String(r.season_type) !== 'POST') continue;
     /* The identity half PPR stands on, asserted here as well as in the pool, because this
        is the file that PAYS on it. */
     if (Math.abs((num(r.fantasy_points) + num(r.receptions)) - num(r.fantasy_points_ppr)) > 0.02) {
@@ -85,14 +86,37 @@ export async function buildWeeklyResults({ season, week, partial = false, maxAge
         + `week ${r.week}`);
     }
     checked++;
-    if (num(r.week) !== week || !r.player_id) continue;
+    if (!statIn(r, week) || !r.player_id) continue;
+    /* THE WHOLE PLAYOFFS ADDS A MAN'S GAMES UP, and keeps each round's points so the board can
+       show them a column each. Every other week is one game a man. */
+    const was = scored.get(r.player_id);
+    const half = round(halfPPR(r), 1);
+    const tag = isBracket(week) ? `${ROUND_SHORT[num(r.week)]}: ` : '';
+    const by = was ? was.by : {};
+    if (isBracket(week)) by[num(r.week)] = half;
     scored.set(r.player_id, {
       player_id: r.player_id,
-      half: round(halfPPR(r), 1),
-      line: playLine(r),
+      half: round((was ? was.half : 0) + half, 1),
+      line: (was ? was.line + ' · ' : '') + tag + playLine(r),
+      by,
     });
   }
   if (!checked) throw new Error('no REG rows to check the half PPR identity against');
+  /* The whole playoffs' line is his points a round, which fits a phone; four games of yards
+     would not. */
+  if (isBracket(week)) {
+    for (const s of scored.values()) {
+      s.line = Object.keys(s.by).sort().map((w) => `${ROUND_SHORT[w]} ${s.by[w]}`).join(' · ');
+    }
+  }
+  /* A ROUND'S CAPTAIN ROWS: every man again as '<id>@C', at 1.5 times. The server scores a
+     lineup off these rows, so a captain needs nothing of his own there. */
+  if (isRound(week)) {
+    for (const s of [...scored.values()]) {
+      scored.set(captainId(s.player_id), { ...s, player_id: captainId(s.player_id),
+        half: captainScore(s.half) });
+    }
+  }
 
   /*
    * ─── THE SCHEDULE SAYING A GAME IS OVER IS NOT THE STATS BEING IN ──────────────────
@@ -114,19 +138,24 @@ export async function buildWeeklyResults({ season, week, partial = false, maxAge
   const clubsPlayed = new Set();
   for (const g of inWeek) {
     if (scoreOf(g.home_score) == null) continue;
-    if (g.home_team) clubsPlayed.add(g.home_team);
-    if (g.away_team) clubsPlayed.add(g.away_team);
+    const k = (t) => (isBracket(week) ? `${t}|${num(g.week)}` : t);
+    if (g.home_team) clubsPlayed.add(k(g.home_team));
+    if (g.away_team) clubsPlayed.add(k(g.away_team));
   }
   const clubsScored = new Set();
   for (const r of rows) {
-    if (String(r.season_type) !== 'REG' || num(r.week) !== week) continue;
-    if (r.team) clubsScored.add(r.team);
+    if (!statIn(r, week)) continue;
+    /* The whole playoffs: a club scored in the round of THAT game, so key on both. */
+    if (r.team) clubsScored.add(isBracket(week) ? `${r.team}|${num(r.week)}` : r.team);
   }
   const missing = [...clubsPlayed].filter((t) => !clubsScored.has(t)).sort();
 
   return {
     season, week,
-    final: !unplayed.length && !missing.length,
+    /* THE WHOLE PLAYOFFS IS FINAL ONLY WITH ALL THIRTEEN GAMES ON THE SCHEDULE AND OVER. A
+       finished Divisional round is every game listed so far, and that is not the end. */
+    final: !unplayed.length && !missing.length
+      && (!isBracket(week) || inWeek.length === EXPECTED_GAMES),
     /* Named rather than folded into `final`, so a caller can say WHY a finished week is not
        being marked final yet, and so the live workflow's log answers the question this
        whole design is trying to measure: how far behind the stats run the whistle. */
@@ -140,6 +169,10 @@ export async function buildWeeklyResults({ season, week, partial = false, maxAge
     /* Keyed by player id, because the page looks up the six men it already holds rather
        than walking a list. A man with no entry scored zero and did not play. */
     scores: Object.fromEntries([...scored].map(([id, s]) => [id, [s.half, s.line]])),
+    /* The whole playoffs: each man's points by round, {19: 12.4, 20: 8.0}, for the board's
+       round columns. */
+    ...(isBracket(week) ? { by_round: Object.fromEntries([...scored]
+      .filter(([, s]) => Object.keys(s.by).length).map(([id, s]) => [id, s.by])) } : {}),
   };
 }
 

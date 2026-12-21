@@ -64,6 +64,15 @@ for (const [label, gs, from, to] of [
   ok(`${label}: and once more 10 minutes after each`, lives.length === kicks.length * 2,
     `${lives.length} wakes for ${kicks.length} kickoffs`);
 }
+/* The playoff Fantasy (weeks 19 to 22 and the whole playoffs) scores off the same wakes. The
+   clock never reads a game's type, so this holds it to every postseason kickoff on the file. */
+const post = games.filter((g) => g.s === 2025 && g.t !== 'REG');
+const postKicks = [...new Set(post.map((g) => g.k))];
+const postLives = walk('2026-01-09T00:00:00Z', '2026-02-10T00:00:00Z', post).filter((d) => d.workflow === 'fantasy-live.yml');
+ok(`the 2025 playoffs: woken before and after every one of ${postKicks.length} kickoffs`,
+  postKicks.length === 13 && postKicks.every((k) => postLives.some((d) => d.t === Date.parse(k) - 20 * 60000)
+    && postLives.some((d) => d.t === Date.parse(k) + 10 * 60000)),
+  `${postLives.length} wakes`);
 const wed = wk12.filter((g) => eastern(Date.parse(g.k)).dow === 3);
 ok('the Thanksgiving Eve game is one of them', wed.length >= 1,
   wed.map((g) => g.a + ' at ' + g.h + ' ' + g.k).join(', '));

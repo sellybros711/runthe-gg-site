@@ -576,7 +576,7 @@ node scripts/stripe/verify-bundles.mjs     the catalog, the constraint, the page
 node scripts/stripe/check-checkout.mjs     who may buy door-pro and the pair
 node scripts/stripe/check-recurring.mjs    sections 6 and 7
 node scripts/stripe/replay-webhook.mjs     both, against a real Postgres with 181 in it
-psql ... -f supabase/test/shut_the_door_pro_test.sql   181 in SQL (shut-the-door-checks.yml)
+psql ... -f supabase/test/shut_the_door_pro_test.sql   181 in SQL (shut-the-door-engine.yml)
 ```
 
 ### Go-live, in this order

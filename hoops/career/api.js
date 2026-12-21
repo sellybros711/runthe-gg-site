@@ -107,6 +107,7 @@ function roadView(L) {
    career ends, and a challenge met is kept in the Vault. */
 const regGames = (L) => L.history.reduce((n, h) => n + (h.gp || 0), 0);
 const clubsOf = (L) => new Set(L.history.map((h) => h.t)).size;
+const MOGUL_WORTH = 300, HOUSE_NET = 5;
 const CHALLENGES = {
   ch_city: { name: 'One city', blurb: 'Play twelve seasons and every one for the same team.',
     test: (L) => L.history.length >= 12 && clubsOf(L) === 1, out: (L) => clubsOf(L) > 1,
@@ -129,6 +130,25 @@ const CHALLENGES = {
     test: (L) => regGames(L) >= 1200, prog: (L) => regGames(L).toLocaleString('en-US') + ' of 1,200 games' },
   ch_hard: { name: 'The hard way', blurb: 'On Hard, make the Hall of Fame.', diff: 'hard',
     test: (L) => !!(L.final && L.final.ending && L.final.ending.hof), prog: (L) => L.retired ? (L.final && L.final.ending && L.final.ending.hof ? 'Done' : 'Not in') : 'The voters decide at the end' },
+  /* Phase 7 of the BitLife plan: five more, two of them lived off the floor. */
+  ch_roy: { name: 'Instant impact', blurb: 'Win Rookie of the Year.',
+    test: (L) => totals(L).roy >= 1, out: (L) => L.history.length >= 1 && !totals(L).roy,
+    prog: (L) => totals(L).roy ? 'Done' : L.history.length ? 'The rookie year is gone' : 'The rookie year is ahead' },
+  ch_old: { name: 'Father Time', blurb: 'Play a season at 36 or older.',
+    test: (L) => L.history.some((h) => h.age >= 36), prog: (L) => L.history.some((h) => h.age >= 36) ? 'Done' : 'You are ' + L.age },
+  ch_suitcase: { name: 'Suitcase', blurb: 'Play for five teams.',
+    test: (L) => clubsOf(L) >= 5, prog: (L) => clubsOf(L) + ' of 5 teams' },
+  ch_family: { name: 'Family man', blurb: 'Get married and raise three kids. No divorce.',
+    test: (L) => lifeOf(L).rel === 'married' && lifeOf(L).kids >= 3 && !lifeOf(L).div, out: (L) => !!lifeOf(L).div,
+    prog: (L) => lifeOf(L).div ? 'Divorced' : (lifeOf(L).rel === 'married' ? 'Married' : 'Not married') + ', ' + lifeOf(L).kids + ' of 3 kids' },
+  ch_mogul: { name: 'Mogul', blurb: 'Retire worth ' + money(MOGUL_WORTH) + '.',
+    test: (L) => !!L.retired && netWorth(L) >= MOGUL_WORTH, prog: (L) => 'Worth ' + money(netWorth(L)) + ' of ' + money(MOGUL_WORTH) },
+  /* Phase 4: two from the wild side. */
+  ch_clean: { name: 'Clean slate', blurb: 'Go to rehab. Then make an All-Star team.',
+    test: (L) => !!(L.wild && L.wild.clean) && L.history.some((h) => h.y > L.wild.clean && (h.aw || []).indexOf('star') >= 0),
+    prog: (L) => !(L.wild && L.wild.clean) ? 'No rehab yet' : L.history.some((h) => h.y > L.wild.clean && (h.aw || []).indexOf('star') >= 0) ? 'Done' : 'Clean since ' + L.wild.clean + '. No All-Star yet' },
+  ch_house: { name: 'House money', blurb: 'Retire up ' + money(HOUSE_NET) + ' at gambling.',
+    test: (L) => !!L.retired && !!L.wild && L.wild.net >= HOUSE_NET, prog: (L) => { const n = L.wild ? L.wild.net : 0; return (n >= 0 ? 'Up ' + money(n) : 'Down ' + money(-n)) + ' of ' + money(HOUSE_NET); } },
 };
 const CHALLENGE_KEYS = Object.keys(CHALLENGES);
 /* A challenge that starts you low on the board does it once, at the combine. */
@@ -227,6 +247,27 @@ const numWord = (n) => NUMWORDS[n] || String(n);
    that could say something the career did not do, and it is written to the
    player in short sentences. Called by the page when a career ends, so it
    moves nothing the season reads. */
+/* What a played childhood left, in two or three short sentences off what he chose. */
+const KID_SAY = {
+  teacher: { dad: 'Your father taught you to shoot in the driveway.', park: 'You learned the game from the big kids at the park.', self: 'You taught yourself, alone with a ball.' },
+  sport: { soccer: 'You played soccer too.', football: 'You played football too.', chess: 'You were in the chess club.', hoops: 'It was only ever basketball.' },
+  aau: { went: 'Your mother worked two jobs for the travel team.', stayed: 'You stayed on the town team with your friends.' },
+};
+function kidStory(L) {
+  if (!L.kid || !L.kid.done) return '';
+  const out = [];
+  for (const k of ['teacher', 'sport', 'aau']) { const m = recall(L, 'kid.' + k); if (m && KID_SAY[k][m.v]) out.push(KID_SAY[k][m.v]); }
+  return out.join(' ');
+}
+/* The rest of the life, when it was lived (later.js). */
+function laterStory(L) {
+  const P = L.later;
+  if (!P) return '';
+  const out = [P.job === 'family' && !P.peak ? 'You went home and stayed.' : 'After the game: ' + LATER_JOBS[P.job].n[P.peak].toLowerCase() + '.'];
+  if (P.gave) out.push('You gave away ' + money(P.gave) + '.');
+  if (P.over) out.push('You lived to ' + P.died + '.');
+  return out.join(' ');
+}
 function careerStory(L) {
   const f = L.final || legacy(L);
   const H = L.history, T = totals(L), d = L.draft || {};
@@ -234,6 +275,9 @@ function careerStory(L) {
   const start = [];
   if (L.parent) start.push('Your father was ' + L.parent.name + '. ' + L.parent.verdict + '.');
   if (L.origin && ORIGINS[L.origin] && !L.parent) start.push(ORIGINS[L.origin].name + '.');
+  /* A childhood that was played is the first thing it says (childhood.js). */
+  const kid = kidStory(L);
+  if (kid) start.push(kid);
   const road = roadStory(L).slice(0, -1);
   if (road.length) start.push(road.join(' '));
   else if (BACKGROUNDS[L.bg] && !L.amHist.length) start.push(BACKGROUNDS[L.bg].name + '.');
@@ -268,7 +312,8 @@ function careerStory(L) {
     const M = memories(L).slice(-3);
     if (M.length) out.push({ h: 'What people remember', p: M.map((m) => m.t).join(' ') });
     const last = H[H.length - 1];
-    const end = ['You retired at ' + last.age + ', ' + T.pts.toLocaleString('en-US') + ' points in all.', f.verdict + '.'];
+    /* A man who died young did not retire. */
+    const end = [(L.flags.died ? 'You were gone at ' + L.age : 'You retired at ' + last.age) + ', ' + T.pts.toLocaleString('en-US') + ' points in all.', f.verdict + '.'];
     if (f.ending) {
       end.push(f.ending.tierName + '.');
       if (f.ending.secretName) end.push(f.ending.secretName + '.');
@@ -278,6 +323,8 @@ function careerStory(L) {
   }
   const dn = dealNames(L);
   if (dn.length) out.push({ h: 'Your face sold', p: listWords(dn) + '.' });
+  const after = laterStory(L);
+  if (after) out.push({ h: 'After the whistle', p: after });
   const cc = H.length ? careerComps(L) : [];
   if (cc.length) out.push({ h: 'Who you were like', p: 'Your career reads like ' + listWords(cc) + '.' });
   if (f.epilogue) out.push({ h: 'Years later', p: f.epilogue });
@@ -343,7 +390,7 @@ const publicAPI = {
   ARCHES, ARCH_KEYS, POS_ARCHES, archesFor, archBase, POS_SIZE, wtFor, wtRange, sizeOf, sizeTilt, heightText, BACKGROUNDS, BG_KEYS, AGENTS, AWARD_NAME, ROUNDS, VERDICTS, EVENTS,
   perfOf, coachStyle, COACH_STYLES, needAt, coachTalkCard, tradeDeadline, youW, weakSpot,
   picksText, leagueTable, transactions, clubModes, TEAM_EV, TEAM_KINDS,
-  seedLeague, normaliseNets, newLife, rotationOf, clubView, bestFive, fitAt, rostOf, rostNow, randomName, overall, ovrOf, step, choose, nextLabel,
+  seedLeague, normaliseNets, newLife, rotationOf, clubView, bestFive, fitAt, rostOf, rostNow, randomName, overall, ovrOf, step, ageUp, yearSummary, peopleOpen, peopleAll, realMan, personAct, bondsLeft, bondsPeriod, summerOf, summerPick, BONDS, BOND_MAX, RIBBONS, RIBBON_KEYS, ribbonOf, lifeCard, KID, KID_AGES, kidOf, laterStart, laterAge, laterOf, LATER_JOBS, LATER_JOB_KEYS, LATER_EV, LATER_EV_KEYS, LATER_STEP, wildOpen, wildAct, WILD, WILD_KEYS, WILD_MAX, HABITS, HOOKED_AT, JAIL_GAMES, wealthOpen, wealthAct, netWorth, upkeepOf, THINGS, STAFF, INVEST, FIRE_SALE, SELL_FEE, choose, nextLabel,
   view, perGame, totals, legacy, legacyScore, clubNet, clubTier, rotationBar,
   roleOf, effOvr, CLEAR_GAP, lineMeans, capFor, marketSalary, projectedPick, draftOrder, money, ordinal,
   clutchOptions, offers, ACTS, actsOpen, act, retireNow, lifeOf, lifeLine, sonsOf, rivalOn, featSummary, boardSummary, boardName, cleanName, verdictOf,

@@ -34,6 +34,13 @@ test('the link carries no score, so it cannot claim one', () => {
   assert.equal(json.outcome, undefined);
 });
 
+test('a link with a play the clipboard could not draw is refused, the board\'s edge is not', () => {
+  for (const pos of [P(-1, 10), P(50.2, 10), P(20, 0.3), P(20, 47)]) assert.equal(decode(encode({ ...base, play: { ...play, spots: { ...play.spots, O3: pos } } })), null, JSON.stringify(pos));
+  assert.equal(decode(encode({ ...base, play: { ...play, steps: [...play.steps.slice(0, 1), { kind: 'move', who: 'O2', pts: [P(40, 6), P(52, 21)] }, ...play.steps.slice(2)] } })), null, 'a route off the floor');
+  const edge = decode(encode({ ...base, play: { ...play, spots: { ...play.spots, O3: P(0.5, 0.5), O4: P(49.5, 46.5) } } }));
+  assert.ok(edge && edge.play.spots.O3.x === 0.5 && edge.play.spots.O4.y === 46.5);
+});
+
 test('garbage is null, never a throw', () => {
   const bad = ['', 'x', '%%%', 'e30', 'A'.repeat(MAX_LINK + 1), null, 42,
     encode({ ...base, play }).slice(0, 40),

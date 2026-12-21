@@ -9,10 +9,10 @@
  * read from the link. A link that does not decode is "That link didn't
  * work." and a way home, never a crash. The page clears the hash when the
  * player leaves, so a reload does not trap them in it. */
-import { encode, decode, resultOf, challengeScenario, MAX_LINK } from './challenge.js?b=e8adaf5f5c';
-import { SCHEME_NAMES, isZone } from './scenario.js?b=e8adaf5f5c';
-import { adder, summaryOf } from './cards.js?b=e8adaf5f5c';
-import { track } from './analytics.js?b=e8adaf5f5c';
+import { encode, decode, resultOf, challengeScenario, MAX_LINK } from './challenge.js?b=6726339c2e';
+import { SCHEME_NAMES, isZone } from './scenario.js?b=6726339c2e';
+import { adder, summaryOf } from './cards.js?b=6726339c2e';
+import { track } from './analytics.js?b=6726339c2e';
 
 const SET_NAMES = { box: 'Box', horns: 'Horns', high14: '1-4 high', out41: 'Spread' };
 export const BEAT_TEXT = 'I drew this one. Beat it.';
@@ -26,7 +26,8 @@ export function readHash(hash) {
 }
 export function clearHash() {
   if (!location.hash) return;
-  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+  /* the entry keeps its state: nav.js stamps it with how deep the page is */
+  try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
 }
 
 /* The challenge and what their play did, or null for a bad link. Counted

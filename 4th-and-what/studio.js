@@ -53,7 +53,9 @@
     /* Play's draw screen shows the defense this snap will face, lined up
        (FAW_ENGINE.look with the snap's own seed), never its call */
     var game = document.body.classList.contains('gamemode') && window.FAW_FLOW;
-    if (game) { try { look = E.look(A.SC, p, window.FAW_FLOW.pending()); plans = look.defense; } catch (e) { look = null; } }
+    /* Head to Head's draw (h2hview.js): the look of the friend's hidden call, never the call */
+    var HV = window.FAW_H2HV;
+    if (game) { try { look = HV && HV.drawing() ? HV.look(p) : E.look(A.SC, p, window.FAW_FLOW.pending()); plans = look.defense; } catch (e) { look = null; } }
     else if (view !== 'offense' && E.plans) { try { plans = E.plans(A.SC, p, call); } catch (e) { plans = null; } }
     if (game && look && window.FAW_CALLS) { var gh = document.querySelector('.gamebar .hint'); if (gh) gh.textContent = window.FAW_CALLS.readText(look); }
     V.field().play(p, {
@@ -440,7 +442,7 @@
       if (d.extend && r) { r.pts = r.pts.concat(pts).slice(0, 8); delete r.type; delete r.depth; }
       else { p.routes = p.routes.filter(function (x) { return x.who !== d.who; }); p.routes.push({ who: d.who, pts: pts.slice(0, 6) }); }
       if (!p.targets.length && !isRun()) p.targets.push(d.who);
-      hint(isRun() ? '' : 'Use Read to set the 1st, 2nd and 3rd read.');
+      hint(isRun() ? '' : 'Every route is an option. Read sets the order he looks.');
     } else if (d.kind === 'path') {
       if (d.give) { give(d.who); p = P(); }
       p.handoff.path = d.extend ? p.handoff.path.concat(pts).slice(0, 8) : pts.slice(0, 6);
@@ -541,6 +543,7 @@
 
   window.FAW_STUDIO = {
     open: open, newPlay: newPlay, setTool: setTool, flip: flip, giveRoute: giveRoute, setRead: setRead,
-    play: function () { return A.copy(P()); }, toScreen: function (q) { return V.toScreen(q); }, view: function () { return V; }
+    play: function () { return A.copy(P()); }, toScreen: function (q) { return V.toScreen(q); }, view: function () { return V; },
+    refresh: function () { undo = []; changed(); }
   };
 })();

@@ -237,7 +237,11 @@
        this function, not this one. Sending them to a sign-up box instead
        answered a question they had not asked and charged them an account for a
        play that does not exist yet. */
-    if(!signedIn() && !(T && T.isFreeGame && T.isFreeGame(GAME))){
+    /* With the guest free look on (tokens.js GUEST_TRIAL) a signed out visitor only gets this
+       far once that look is spent, and an account would not hand it back. So they take the
+       card-game branch below, "You've used your free play", and this wall is for GUEST_TRIAL off. */
+    var guestLook = !!(T && T.guestTrial && T.guestTrial());
+    if(!signedIn() && !guestLook && !(T && T.isFreeGame && T.isFreeGame(GAME))){
       // Show what the game is before asking for anything: the rules are the
       // pitch, and the account is what hands them a play of it.
       b.innerHTML=
@@ -296,7 +300,7 @@
       (!signedIn()
         ? '<button class="rtgpg-invite" id="rtgpgAcct" type="button">'+
             '<span class="ic">'+icon('invite')+'</span>'+
-            '<span class="tx">Free account: <b>keep your streak, get on the leaderboard</b>, and play every Card game once</span>'+
+            '<span class="tx">Free account: <b>keep your streak, get on the leaderboard</b>'+(guestLook ? '' : ', and play every Card game once')+'</span>'+
           '</button>'
         : '')+
       (canInvite()

@@ -4,6 +4,7 @@ title: How the salary cap decides your Perfect Season
 description: How the draft wheel, the $140M cap and re-spins work in The Perfect Season, and how to spend the money so your team can go unbeaten.
 game: football
 play_url: /football/
+published: 2026-10-24
 ---
 
 The Perfect Season is the NFL game on RunThe.GG. You draft six players from real seasons, then play a full season and the playoffs. Go unbeaten and you finish 20-0. Most runs are won or lost before a game is played, in how you spend the cap. This guide covers how that money works and how to use it.
