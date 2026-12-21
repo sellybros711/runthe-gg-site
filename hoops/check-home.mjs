@@ -83,6 +83,54 @@ async function homePage(browser, width, height) {
   return { page, ctx, boom };
 }
 
+// ── 0. the share preview is the front page's own words ────────────────────
+/* A LINK TO THE GAME UNFURLS INTO THESE TAGS AND og.png, and the front page leads
+   with Career (2026-12-21). The card and the tags used to sell the five spin draft
+   ("NBA History Games", a $120M cap) while the page opened on Career, so every
+   Career share arrived looking like the other game. These claims hold the tags and
+   the card's source to the hero's own headline and line. Read statically: the tags
+   are what a chat app reads, and it runs no script. */
+section('0. the share preview leads with Career, in the hero\'s own words');
+{
+  const html = fs.readFileSync(path.join(HERE, 'index.html'), 'utf8');
+  const src = fs.readFileSync(path.join(HERE, 'og-source.html'), 'utf8');
+  const meta = (re) => { const m = re.exec(html); return m ? m[1] : null; };
+  const norm = (t) => String(t || '').toLowerCase().replace(/<br\s*\/?>/g, ' ').replace(/&middot;/g, ' ').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const hero = meta(/<h2 id="ch-title">([^<]+)<\/h2>/), say = meta(/<p class="ch-say" id="ch-say">([^<]+)<\/p>/);
+  const feats = [...(/<ul class="ch-feats"[\s\S]*?<\/ul>/.exec(html) || [''])[0].matchAll(/<li><b>([^<]+)<\/b><span>([^<]+)<\/span><\/li>/g)].map((m) => [m[1], m[2]]);
+  ok(!!hero && !!say && feats.length === 3, `the hero's headline, line and three tiles are read (${hero}; ${feats.length} tiles)`);
+  const tags = {
+    title: meta(/<title>([^<]+)<\/title>/), 'og:title': meta(/<meta property="og:title" content="([^"]*)">/), 'twitter:title': meta(/<meta name="twitter:title" content="([^"]*)">/),
+    description: meta(/<meta name="description" content="([^"]*)">/), 'og:description': meta(/<meta property="og:description" content="([^"]*)">/), 'twitter:description': meta(/<meta name="twitter:description" content="([^"]*)">/),
+  };
+  const missing = Object.keys(tags).filter((k) => !tags[k]);
+  ok(missing.length === 0, `every title and description tag is there (${missing.join(', ') || 'all'})`);
+  /* the headline's two sentences, each as words, in every title */
+  const parts = norm(hero).split(/\s(?=live)/);
+  const badT = ['title', 'og:title', 'twitter:title'].filter((k) => !parts.every((p) => norm(tags[k]).includes(p)));
+  ok(badT.length === 0, `every title carries the hero's headline, "${hero}" (${badT.map((k) => k + ': ' + tags[k]).join('; ') || 'all three'})`);
+  const badD = ['description', 'og:description', 'twitter:description'].filter((k) => !/high school to the hall of fame/.test(norm(tags[k])) || /120m|history games/.test(norm(tags[k])));
+  ok(badD.length === 0, `every description leads with the career, high school to the Hall of Fame, not the draft's cap (${badD.join(', ') || 'all three'})`);
+  ok(tags['og:description'] === tags.description && tags['twitter:description'] === tags.description, 'the three descriptions are one sentence set, so no app shows a different pitch');
+  /* the picture: there, 1200x630 as the tags say, and a large card */
+  const img = meta(/<meta property="og:image" content="([^"]*)">/), tw = meta(/<meta name="twitter:image" content="([^"]*)">/);
+  const w = meta(/<meta property="og:image:width" content="(\d+)">/), h = meta(/<meta property="og:image:height" content="(\d+)">/);
+  const png = fs.readFileSync(path.join(HERE, 'og.png'));
+  const pw2 = png.readUInt32BE(16), ph2 = png.readUInt32BE(20);
+  ok(!!img && /^https:\/\/runthe\.gg\/hoops\/og\.png\?v=\d+$/.test(img) && tw === img, `og:image and twitter:image are the same versioned og.png (${img})`);
+  ok(png.slice(1, 4).toString() === 'PNG' && pw2 === 1200 && ph2 === 630 && w === '1200' && h === '630', `og.png is 1200x630 and the tags say so (${pw2}x${ph2}, tags ${w}x${h})`);
+  ok(meta(/<meta name="twitter:card" content="([^"]*)">/) === 'summary_large_image', 'it unfurls as a large card');
+  const alt = meta(/<meta property="og:image:alt" content="([^"]*)">/);
+  ok(!!alt && /career/i.test(alt) && !/\$120M/.test(alt), `the picture's alt text describes the career card (${alt})`);
+  /* the card's source says what the hero says, word for word */
+  const body = norm(src.replace(/<style[\s\S]*?<\/style>/g, ''));
+  const off = [norm(hero), norm(say.split('. ').slice(0, 2).join('. '))].concat(feats.flat().map(norm)).filter((t) => !body.includes(t));
+  ok(off.length === 0, `og-source.html carries the hero's headline, line and tiles word for word (${off.join('; ') || 'all'})`);
+  ok(/id="stage"/.test(src) && !/fonts\.googleapis/.test(src), 'the card draws the hero\'s own stage and the game\'s own fonts');
+  /* and still not for search */
+  ok(/<meta name="robots" content="noindex, nofollow">/.test(html), 'the page is still noindexed');
+}
+
 const browser = await pw.chromium.launch({ executablePath: CHROME });
 
 // ── 1. the front page fits ──────────────────────────────────────────────────
