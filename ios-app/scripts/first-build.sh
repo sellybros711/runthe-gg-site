@@ -18,12 +18,10 @@ step "Checking the tools"
 [ "$(uname)" = "Darwin" ] || fail "this needs a Mac"
 xcodebuild -version || fail "Xcode is missing. Install it from the App Store, open it once, then run this again."
 xcrun simctl help >/dev/null 2>&1 || fail "Xcode's command line tools are not set. Run: sudo xcode-select -s /Applications/Xcode.app"
+# brew's node@24 is keg-only (not on the PATH by itself), so look for it first
+for d in /opt/homebrew/opt/node@24/bin /usr/local/opt/node@24/bin; do [ -x "$d/node" ] && export PATH="$d:$PATH" && break; done
 command -v node >/dev/null || fail "Node is missing. Install it: brew install node@24"
 NODE_MAJOR=$(node -p 'process.versions.node.split(".")[0]')
-if [ "$NODE_MAJOR" -lt 24 ]; then
-  for d in /opt/homebrew/opt/node@24/bin /usr/local/opt/node@24/bin; do [ -x "$d/node" ] && export PATH="$d:$PATH"; done
-  NODE_MAJOR=$(node -p 'process.versions.node.split(".")[0]')
-fi
 [ "$NODE_MAJOR" -ge 24 ] || fail "Node 24 or newer is needed (found $(node -v)). Install it: brew install node@24"
 echo "node $(node -v)"
 
