@@ -1,0 +1,77 @@
+name: Run The Ropes checks
+
+# Run The Ropes (wrestling/) is served and unlisted until the owner puts it live.
+#
+#   node wrestling/check-posture.mjs     noindexed, unlinked, off the sitemap and the newsletter
+#   the big script parses                one name collision in wrestling/index.html kills the game
+#   node wrestling/verify.mjs --quick    script tags, no trademarks, both pages, every stipulation,
+#                                        the console match, a controller-only career, exhibitions
+#   node wrestling/ring3d/check.mjs      the 3D ring: poses, clips, a real match, both fallbacks
+#
+# The full careers (verify.mjs without --quick) run in the QA nightly.
+#
+# The posture job runs on EVERY pull request, with no path filter: a link
+# added anywhere on the site is what would launch the game, and a filter on
+# wrestling/** would never see it. The rest runs when the game changes.
+#
+# No secrets, no network beyond the npm install, no deploy.
+
+on:
+  pull_request: {}
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: wrestling-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  posture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Still unlisted
+        run: node wrestling/check-posture.mjs
+
+  game:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Did the game change
+        id: changed
+        run: |
+          base="${{ github.event.pull_request.base.sha || github.event.before }}"
+          if [ -z "$base" ] || ! git cat-file -e "$base" 2>/dev/null; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git fetch --no-tags --depth=1 origin "$base" 2>/dev/null || true
+          if git diff --name-only "$base" HEAD | grep -qE '^(wrestling/|Wrestling/|\.github/workflows/wrestling-checks\.yml)'; then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=false" >> "$GITHUB_OUTPUT"; fi
+      - name: The big script parses
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          python3 -c "
+          import re
+          s=open('wrestling/index.html').read()
+          b=max(re.findall(r'<script[^>]*>(.*?)</script>',s,re.S),key=len)
+          open('/tmp/ropes.js','w').write(b)
+          "
+          node --check /tmp/ropes.js
+      - name: Install Chromium
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: The game (verify, quick)
+        if: steps.changed.outputs.run == 'true'
+        run: node wrestling/verify.mjs --quick
+      - name: The 3D ring
+        if: steps.changed.outputs.run == 'true'
+        run: node wrestling/ring3d/check.mjs

@@ -1354,7 +1354,8 @@ section('two styles, one rig');
        the chest, and the middle of the crotch has to be inside it. */
     out.crotch=[]; out.trunksSeen=0;
     const host=document.createElement('div'); host.style.cssText='position:absolute;left:-9999px;width:200px'; document.body.appendChild(host);
-    const inF=(el,x,y)=>el.isPointInFill(new DOMPoint(x,y));
+    // a newer Chromium takes a DOMPoint, an older one only an SVGPoint
+    const inF=(el,x,y)=>{ try{ return el.isPointInFill(new DOMPoint(x,y)); }catch(_){ const sv=el.ownerSVGElement, p=sv.createSVGPoint(); p.x=x; p.y=y; return el.isPointInFill(p); } };
     pool('attire').forEach(a=>{
       host.innerHTML=wrestlerSVGSmooth(Object.assign({},DEFLOOK,{attire:a,gear:'#111111',pattern:'none'}),{pose:'ready'});
       const tr=[...host.querySelectorAll('path')].filter(p=>/^url/.test(p.getAttribute('fill')||'')
