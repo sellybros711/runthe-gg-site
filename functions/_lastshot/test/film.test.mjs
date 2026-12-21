@@ -62,10 +62,8 @@ test('every run has a film room line: short, plain, and about that run', () => {
 test('down 3, a made two gets the line about the three, with the game\'s own number', () => {
   const d3 = scenarioFor(SC, { down: 3 });
   let seen = 0;
-  // O1 drives to the elbow and pulls up: a two (a starter's corners are threes since 2026-12-21)
-  const elbow = { goAt: 7, spots: SC.spots, steps: [{ kind: 'move', who: 'O1', pts: [P(19, 19)], beat: 1 }, { kind: 'shoot', who: 'O1', beat: 1 }] };
-  for (let i = 1; i <= 200 && !seen; i++) {
-    const r = simulate(d3, elbow, seedOf(i));
+  for (let i = 1; i <= 80 && !seen; i++) {
+    const r = simulate(d3, starterPlay('horns-twist'), seedOf(i));
     if (r.how !== 'short') continue;
     seen++;
     assert.equal(filmLine(d3, r), 'Down 3, a two was never enough. Draw it for three.');

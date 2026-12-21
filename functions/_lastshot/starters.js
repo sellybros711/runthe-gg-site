@@ -51,7 +51,7 @@ export const STARTERS = Object.freeze([
   },
   {
     id: 'horns-twist', name: 'Horns Twist', note: 'O4 screens, O5 screens back and rolls. O4 is the outlet up high. Works on anybody.',
-    play: { goAt: 8, spots: { O1: P(25, 31), O2: P(48, 4), O3: P(2, 4), O4: P(19, 19.5), O5: P(31, 19.5) }, steps: one([
+    play: { goAt: 8, spots: { O1: P(25, 31), O2: P(46, 4), O3: P(4, 4), O4: P(19, 19.5), O5: P(31, 19.5) }, steps: one([
       { kind: 'screen', who: 'O4', pts: [P(22.5, 28.5)] },
       { kind: 'move', who: 'O1', pts: [P(21, 30), P(18, 25)] },
       { kind: 'screen', who: 'O5', pts: [P(22, 23)] },
@@ -85,7 +85,7 @@ export const STARTERS = Object.freeze([
   },
   {
     id: 'stagger', name: 'Stagger', note: 'O4 and O5 screen in a row for O2. Chase him over both and O5 slips to the rim.',
-    play: { goAt: 7, spots: { O1: P(40, 25), O2: P(2, 5), O3: P(48, 5), O4: P(11, 11), O5: P(19, 19) }, steps: one([
+    play: { goAt: 7, spots: { O1: P(40, 25), O2: P(5, 5), O3: P(46, 5), O4: P(11, 11), O5: P(19, 19) }, steps: one([
       { kind: 'screen', who: 'O4', pts: [P(10, 12)] },
       { kind: 'screen', who: 'O5', pts: [P(18, 21)] },
       { kind: 'move', who: 'O2', pts: [P(7, 11), P(14, 20), P(24, 30)] },
@@ -95,7 +95,7 @@ export const STARTERS = Object.freeze([
   },
   {
     id: 'veer', name: 'Veer', note: 'O5 picks for O1, then veers away to pin for O2. The three, or O5 on the roll.',
-    play: { goAt: 9, spots: { O1: P(25, 31), O2: P(2, 5), O3: P(48, 5), O4: P(17, 16), O5: P(31.5, 18.5) }, steps: one([
+    play: { goAt: 9, spots: { O1: P(25, 31), O2: P(4, 5), O3: P(46, 5), O4: P(17, 16), O5: P(31.5, 18.5) }, steps: one([
       { kind: 'screen', who: 'O5', pts: [P(27, 28.5)] },
       { kind: 'move', who: 'O1', pts: [P(31, 28), P(35, 23)] },
       { kind: 'screen', who: 'O5', pts: [P(9, 12)] },
@@ -143,7 +143,7 @@ const LEGACY = [
   { goAt: 6, spots: { O1: P(25, 31), O2: P(25, 4), O3: P(34, 7), O4: P(17, 8), O5: P(32, 8.5) }, steps: [
     { kind: 'screen', who: 'O5', pts: [P(33, 10)] }, { kind: 'move', who: 'O2', pts: [P(30, 6), P(36, 12), P(43, 22)] },
     { kind: 'pass', from: 'O1', to: 'O2' }, { kind: 'shoot', who: 'O2' }] },
-  { goAt: 8, spots: { O1: P(25, 31), O2: P(48, 4), O3: P(2, 4), O4: P(19, 19.5), O5: P(31, 19.5) }, steps: [
+  { goAt: 8, spots: { O1: P(25, 31), O2: P(46, 4), O3: P(4, 4), O4: P(19, 19.5), O5: P(31, 19.5) }, steps: [
     { kind: 'screen', who: 'O4', pts: [P(22.5, 28.5)] }, { kind: 'move', who: 'O1', pts: [P(21, 30), P(18, 25)] },
     { kind: 'screen', who: 'O5', pts: [P(22, 23)] }, { kind: 'move', who: 'O1', pts: [P(23, 22), P(28, 19)] },
     { kind: 'move', who: 'O5', pts: [P(25, 9)] }, { kind: 'pass', from: 'O1', to: 'O5' }, { kind: 'shoot', who: 'O5' }] },

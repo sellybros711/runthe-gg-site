@@ -778,8 +778,7 @@ export function reasonOf(sc, st) {
   else if (use && use.scheme === 'switch') d = ' They switched it.';
   else if (use && use.scheme === 'under') d = s.q.zone === 'rim' ? ' They went under and sat in the lane.' : s.q.open >= 4 ? ' They went under and gave him room.' : ' They went under and still got there.';
   else if (use && use.scheme === 'over') d = s.q.open >= 4 ? ' His man got caught on the screen.' : ' They fought over and got a hand up.';
-  const zn = SCHEME_NAMES[st.scheme].replace(/^Match/, 'match');   // mid sentence: "the match-up zone"
-  if (!d && isZone(st.scheme)) d = s.q.open >= 4 ? ' He found the gap in the ' + zn + '.' : ' The ' + zn + ' closed out.';
+  if (!d && isZone(st.scheme)) d = s.q.open >= 4 ? ' He found the gap in the ' + SCHEME_NAMES[st.scheme] + '.' : ' The ' + SCHEME_NAMES[st.scheme] + ' closed out.';
 
   const when = s.at.toFixed(1);
   if (how === 'miss') return lead + d + ' The ' + zoneWord(s.q.zone) + ' rimmed out.';

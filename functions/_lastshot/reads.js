@@ -268,8 +268,7 @@ export function readCaption(read, lead) {
   if (look === 'open') return c.who + ' open. ' + (p.who === read.by ? p.who + ' keeps it.' : p.who + ' the better look.');
   const head = (lead ? lead + ' ' : '') + passedLine([c]);
   if (p.who === read.by) return head + ' ' + p.who + ' keeps it.';
-  /* the pick covered too: the chip says COVERED, so the caption does not call it a good look (playtest, 2026-12-21) */
-  return head + ' ' + p.who + (p.open >= OPEN_FT ? ' open.' : p.open < COVERED_FT ? ' had more room.' : ' the best look.');
+  return head + ' ' + p.who + (p.open >= OPEN_FT ? ' open.' : ' the best look.');
 }
 /* What the reason leads with when the read went off the call (past tense). */
 export function readReason(read) {

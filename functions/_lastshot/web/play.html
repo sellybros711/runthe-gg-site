@@ -157,7 +157,7 @@ body.rtg-sticky-on .app{bottom:var(--sticky-ad-h,0px)}
 .fr.opts span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'Outfit',sans-serif;font-weight:800;font-size:14px}
 /* a phone: all five options ("1 O2 · 2 O5 · 3 O3 · 4 O4 · 5 O1") fit on the line, not three and a
    cut. Next frame goes on two lines to give the room. */
-@media (max-width:430px){.fr.opts,.tray .fr.opts{padding:0 6px}.fr.opts span{font-size:12.5px}
+@media (max-width:430px){.fr.opts,.tray .fr.opts{padding:0 6px}.fr.opts span{font-size:12.5px;letter-spacing:-.02em}
   .tray .fr.next{padding:0 6px;font-size:12.5px;white-space:normal;line-height:1.1;text-align:center;width:min-content;min-width:52px}}
 @media (max-width:380px){.fr.opts span{font-size:11.5px}.tray .fr.next{font-size:12px}}
 .optlist{position:absolute;left:14px;right:14px;bottom:12px;margin:0;padding:6px 10px;max-height:72%;overflow:auto;background:rgba(251,250,246,.97);border:2px solid var(--marker);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:3}
@@ -330,7 +330,6 @@ body.rtg-sticky-on .app{bottom:var(--sticky-ad-h,0px)}
 .card.peek .row{margin-top:8px}.card.peek .row .btn{white-space:nowrap;padding:0 10px;font-size:15px}
 .btn.morebtn{flex:.55}
 /* Beat my play: the Challenge screen, the bar on the clipboard, the verdict card */
-.beatwhat{margin-top:14px;padding:4px 16px}.beatwhat p{margin:4px 0}.beatwhathead{font-weight:800;color:var(--ink,#1d2129)}
 .beatcard{background:#fff;border:1px solid var(--edge);border-radius:18px;padding:18px 16px;margin-top:8px;box-shadow:0 8px 20px -14px rgba(0,0,0,.35)}
 .beatkick{margin:0;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
 .beathead{margin:6px 0;font-family:'Russo One','Outfit',sans-serif;font-weight:400;font-size:24px;line-height:1.15}

@@ -79,7 +79,7 @@ export function renderChallenge(root, chal, h) {
   add('h2', 'beathead', theirLine(chal.theirs.res), card).id = 'beatHead';
   add('p', 'beatsit', sitLine(chal.ch), card).id = 'beatSpot';
   if (chal.ch.scheme) add('span', 'lscout', scoutOf(chal.ch), card).id = 'beatScoutIntro';
-  add('p', 'muted', 'Same clock. Same defense. Your play.', card);
+  add('p', 'muted', 'Same spot. Same roll. Same defense. Draw yours.', card);
   const row = add('div', 'row', null, card);
   const btn = (label, cls, fn, id) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = label; b.id = id; b.addEventListener('click', fn); row.appendChild(b); return b; };
   btn('Watch their play', 'dark', h.watch, 'bWatch');
@@ -87,11 +87,6 @@ export function renderChallenge(root, chal, h) {
   const row2 = add('div', 'row', null, card);
   const home = document.createElement('button'); home.className = 'btn alt'; home.textContent = 'Home'; home.id = 'bBeatHome';
   home.addEventListener('click', h.home); row2.appendChild(home);
-  /* a shared link is how most people meet the game (playtest, 2026-12-21): say what it is */
-  const what = add('div', 'beatwhat');
-  what.id = 'beatWhat';
-  add('p', 'beatwhathead', 'New to Last Shot?', what);
-  add('p', 'muted', 'You are the coach. One possession decides it. Draw the play. Your five run it.', what);
 }
 
 export function renderBadLink(root, home) {
