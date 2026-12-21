@@ -1286,6 +1286,9 @@
   .rm-b i{display:block;height:100%;border-radius:3px;transition:width .5s;}
   .rm-s{font-size:11.5px;letter-spacing:.02em;line-height:1.3;}
   .detailtoggle{width:100%;font-size:11px;letter-spacing:.06em;padding:8px 10px;margin-bottom:8px;}
+  /* it sits in the vitals grid: on its own row at its own height, not stretched
+     into a tall empty box beside the four meters on a desktop */
+  .grid > .detailtoggle, .grid > .rooms{grid-column:1/-1;align-self:start;}
   .vitalsdetail{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:12px;}
   /* Stripped booking sheet: opponent + one-line stakes + single CTA, details tucked */
   .bs-headline{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px;flex-wrap:wrap;}
@@ -2087,7 +2090,9 @@
   .tile-opt.locked{opacity:.55;}
   h2{font-family:var(--display);font-size:30px;letter-spacing:.04em;font-weight:400;border-bottom:2px solid var(--steel);line-height:1;}
   h3{font-family:var(--display);font-weight:400;letter-spacing:.04em;}
-  .lab,.badge,.scene-tag,.arc-k{font-family:var(--label);letter-spacing:.06em;}
+  /* small labels set Silkscreen at its regular weight: the bold cut draws W and M
+     as solid blocks, and at 10px "WEEKLY SHOW" read as a row of blobs */
+  .lab,.badge,.scene-tag,.arc-k{font-family:var(--label);letter-spacing:.06em;font-weight:400;}
   /* a form label can run to a sentence, and a sentence in the pixel label face
      is hard work; it stays in the body face, set small and bold */
   .flab{font-family:var(--body);font-weight:700;letter-spacing:.08em;}
@@ -2114,6 +2119,11 @@
   .sitebar .sb-home,.sitebar .sb-prof,.sitebar .sb-coin{background:var(--panel);border:0;box-shadow:0 -2px 0 0 var(--steel),0 2px 0 0 var(--steel),-2px 0 0 0 var(--steel),2px 0 0 0 var(--steel);}
   .sitebar .sb-home{font-family:var(--label);}
   .sb-mark{font-family:var(--display);font-size:22px;letter-spacing:.06em;}
+  /* a phone: the wordmark had to share the row with the site link, the coins and
+     the face, and at 22px it was cut to "RUN THE ..." */
+  .sbm-pre{font-style:normal;}
+  @media(max-width:480px){ .sb-mark{font-size:17px;letter-spacing:.02em;gap:4px;} .sb-mark canvas{display:none;} }
+  @media(max-width:379px){ .sbm-pre{display:none;} }
   .botnav{background:#0f0d14;border-top:2px solid var(--steel);-webkit-backdrop-filter:none;backdrop-filter:none;}
   .botnav button{background:transparent;box-shadow:none;color:var(--text-faint);margin:0;}
   .botnav button.on{color:var(--gold);}
@@ -2141,7 +2151,7 @@
 <div class="sitebar" id="sitebar">
   <div class="sb-row">
     <a class="sb-home" href="https://runthe.gg" title="RunThe.GG">RunThe<span>.GG</span></a>
-    <div class="sb-mark" onclick="go('home')"><canvas class="sbm-mark" data-rpk="icon16" aria-hidden="true"></canvas><span>RUN THE <b>ROPES</b></span></div>
+    <div class="sb-mark" onclick="go('home')"><canvas class="sbm-mark" data-rpk="icon16" aria-hidden="true"></canvas><span><i class="sbm-pre">RUN THE </i><b>ROPES</b></span></div>
     <div class="sb-right">
       <button class="sb-coin" id="sbCoin" onclick="go('shop')" title="Coins"></button>
       <button class="sb-prof" id="sbProf" onclick="openProfile()" title="Your wrestler"></button>
@@ -4819,7 +4829,27 @@ function save(){
     G.savedAt = Date.now();
     G.rng = RNG>>>0;            // the stream carries on from here after a resume
     localStorage.setItem(activeSaveKey(),JSON.stringify(G));
-  }catch(e){ console.warn('RTR: save failed',e); }
+    SAVE_FAIL=null;
+  }catch(e){ console.warn('RTR: save failed',e); saveFailed(e); }
+}
+/* A SAVE THAT FAILS SAYS SO, once. A browser that blocks storage (some private
+   windows, a locked down school laptop) or one that is full used to fail
+   silently, and the player found out when the career was gone. It is told
+   once, on the hub, never over a match. */
+var SAVE_FAIL=null, SAVE_FAIL_TOLD=false;
+function saveFailed(e){
+  SAVE_FAIL = (e && (e.name==='QuotaExceededError' || /quota/i.test(e.message||''))) ? 'full' : 'blocked';
+  if(SAVE_FAIL_TOLD) return;
+  if(G && (G.screen==='fight' || G.screen==='promo')) return;    // the hub tells them
+  saveFailTell();
+}
+function saveFailTell(){
+  if(SAVE_FAIL_TOLD || !SAVE_FAIL) return; SAVE_FAIL_TOLD=true;
+  const full=SAVE_FAIL==='full';
+  setTimeout(()=>{ try{ modal(full?'Saving is full':'Saving is off',
+    full ? `<p class="log">This browser's storage for the site is full, so your career can't save.</p><p class="log">Clearing other site data in your browser settings frees room. Until then, progress ends when you close the tab.</p>`
+         : `<p class="log">This browser isn't letting the game save. A private window does this, and so do some school and work devices.</p><p class="log">You can keep playing. Your career ends when you close the tab.</p>`,
+    [{label:'Got it',cls:'primary',fn:closeModal}]); }catch(_){} }, 300);
 }
 function load(){
   try{
@@ -7613,7 +7643,7 @@ function go(s){
   document.body.classList.toggle('inmatch', s==='fight'||s==='promo');
   window.scrollTo(0,0);
   if(G){ refreshHud(); firstVisit(s);
-    if(s==='career'){ renderCareer(); if(G.car && G.car._briefPending){ G.car._briefPending=false; briefSoon(700); } }
+    if(s==='career'){ renderCareer(); if(SAVE_FAIL && !SAVE_FAIL_TOLD) saveFailTell(); if(G.car && G.car._briefPending){ G.car._briefPending=false; briefSoon(700); } }
     if(s==='moves') renderMoves();
     if(s==='train') renderTrain();
     if(s==='mentors') renderMentors();
