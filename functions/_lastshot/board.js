@@ -413,17 +413,11 @@ function drawO(ctx, p, id, o = {}) {
   ctx.globalAlpha = 1;
   if (o.picked) ring(ctx, p, '#E8742A');
 }
-/* An option's number, up and left of where he ends (the ball dot sits up and right). A
-   rounded square, so it never reads as a step's round number on the route (playtest, 2026-12-21). */
+/* An option's number, up and left of where he ends (the ball dot sits up and right). */
 function badge(ctx, p, n, call) {
-  const x = p.x - 14, y = p.y - 14, h = 8.5, r = 3;
+  const x = p.x - 14, y = p.y - 14;
   ctx.fillStyle = call ? '#E8742A' : '#22324d'; ctx.strokeStyle = '#fbfaf6'; ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(x - h + r, y - h); ctx.lineTo(x + h - r, y - h); ctx.quadraticCurveTo(x + h, y - h, x + h, y - h + r);
-  ctx.lineTo(x + h, y + h - r); ctx.quadraticCurveTo(x + h, y + h, x + h - r, y + h);
-  ctx.lineTo(x - h + r, y + h); ctx.quadraticCurveTo(x - h, y + h, x - h, y + h - r);
-  ctx.lineTo(x - h, y - h + r); ctx.quadraticCurveTo(x - h, y - h, x - h + r, y - h);
-  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#fff'; ctx.font = '800 11px Outfit, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(String(n), x, y + 0.5);
 }
