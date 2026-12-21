@@ -25,9 +25,43 @@
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Semi+Condensed:wght@500;600;700;800;900&family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet">
+<!-- CONSENT MODE DEFAULTS, before any analytics tag, so nothing is stored until Google's certified
+     CMP answers: the same block the rest of runthe.gg runs. -->
+<script>
+window.dataLayer=window.dataLayer||[];
+window.gtag=window.gtag||function(){dataLayer.push(arguments);};
+/* Europe (EEA, UK, Switzerland): analytics waits for consent too, until the certified CMP answers. */
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',region:['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'],wait_for_update:500});
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted',wait_for_update:500});
+</script>
+<!-- GA4: the same property as the rest of runthe.gg, gated by the consent defaults above. The game
+     sends ropes_* events through ropesEv(), each with the player's tier. Analytics only: the
+     posture check still refuses an ad tag before launch. -->
+<script>
+window.GA_ID='G-L29P5MRWKE';
+(function(){var id=window.GA_ID;if(!id||id.indexOf('G-')!==0||/X{4,}/.test(id))return;
+  window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};
+  gtag('js',new Date());gtag('set',{game_name:'Run The Ropes'}); gtag('config',id);
+  var s=document.createElement('script');s.async=true;
+  s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(id);
+  document.head.appendChild(s);})();
+/* A SCRIPT ERROR IN THE WILD is otherwise invisible: a match that freezes on one phone never
+   reaches us. Registered here, before the game's own script, so an error at boot is caught too.
+   The first three per visit go to GA as ropes_error with the message and where it was thrown,
+   cut short, and nothing about the player. */
+(function(){ var n=0; function send(msg,where){ if(n>=3||typeof window.gtag!=='function') return; n++;
+    try{ window.gtag('event','ropes_error',{tier:'guest', msg:String(msg||'').slice(0,120),
+      where:String(where||'').replace(/^https?:\/\/[^\/]+/,'').slice(0,80),
+      screen:(window.G&&window.G.screen)||(typeof G!=='undefined'&&G&&G.screen)||''}); }catch(_){} }
+  addEventListener('error',function(e){ if(e&&e.message) send(e.message,(e.filename||'')+':'+(e.lineno||0)); });
+  addEventListener('unhandledrejection',function(e){ var r=e&&e.reason; send(r&&(r.message||String(r)),'promise'); });
+})();
+</script>
+<!-- Every face the game uses is self hosted in fonts/ (OFL). The Google Fonts sheet that used to
+     load here blocked the first paint on a request to another server, and its Anton and Cinzel
+     were overridden and never drawn. -->
+<link rel="preload" href="fonts/barlow-sc-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/jersey-10.woff2" as="font" type="font/woff2" crossorigin>
 <style>
   :root{
     --cream:#F4E8DB; --oncard:#F4E8DB; --ink:#0c0b0b;
@@ -1286,6 +1320,9 @@
   .rm-b i{display:block;height:100%;border-radius:3px;transition:width .5s;}
   .rm-s{font-size:11.5px;letter-spacing:.02em;line-height:1.3;}
   .detailtoggle{width:100%;font-size:11px;letter-spacing:.06em;padding:8px 10px;margin-bottom:8px;}
+  /* it sits in the vitals grid: on its own row at its own height, not stretched
+     into a tall empty box beside the four meters on a desktop */
+  .grid > .detailtoggle, .grid > .rooms{grid-column:1/-1;align-self:start;}
   .vitalsdetail{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:12px;}
   /* Stripped booking sheet: opponent + one-line stakes + single CTA, details tucked */
   .bs-headline{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px;flex-wrap:wrap;}
@@ -2052,6 +2089,9 @@
   @font-face{font-family:'Barlow Semi Condensed';font-weight:400;src:url(fonts/barlow-sc-400.woff2) format('woff2');font-display:swap}
   @font-face{font-family:'Barlow Semi Condensed';font-weight:600;src:url(fonts/barlow-sc-600.woff2) format('woff2');font-display:swap}
   @font-face{font-family:'Barlow Semi Condensed';font-weight:700;src:url(fonts/barlow-sc-700.woff2) format('woff2');font-display:swap}
+  @font-face{font-family:'Barlow Semi Condensed';font-weight:500;src:url(fonts/barlow-sc-500.woff2) format('woff2');font-display:swap}
+  @font-face{font-family:'Barlow Semi Condensed';font-weight:800;src:url(fonts/barlow-sc-800.woff2) format('woff2');font-display:swap}
+  @font-face{font-family:'Barlow Semi Condensed';font-weight:900;src:url(fonts/barlow-sc-900.woff2) format('woff2');font-display:swap}
   :root{
     --px:2px;
     --cream:#f4ecdf; --oncard:#f4ecdf; --ink:#0e0b08; --onaccent:#0e0b08;
@@ -2087,7 +2127,9 @@
   .tile-opt.locked{opacity:.55;}
   h2{font-family:var(--display);font-size:30px;letter-spacing:.04em;font-weight:400;border-bottom:2px solid var(--steel);line-height:1;}
   h3{font-family:var(--display);font-weight:400;letter-spacing:.04em;}
-  .lab,.badge,.scene-tag,.arc-k{font-family:var(--label);letter-spacing:.06em;}
+  /* small labels set Silkscreen at its regular weight: the bold cut draws W and M
+     as solid blocks, and at 10px "WEEKLY SHOW" read as a row of blobs */
+  .lab,.badge,.scene-tag,.arc-k{font-family:var(--label);letter-spacing:.06em;font-weight:400;}
   /* a form label can run to a sentence, and a sentence in the pixel label face
      is hard work; it stays in the body face, set small and bold */
   .flab{font-family:var(--body);font-weight:700;letter-spacing:.08em;}
@@ -2102,7 +2144,7 @@
   }
   button:hover{filter:brightness(1.08);}
   button:active{transform:translateY(2px);box-shadow:0 -2px 0 0 #8f2416,0 2px 0 0 #8f2416,-2px 0 0 0 #8f2416,2px 0 0 0 #8f2416,0 2px 0 0 rgba(0,0,0,.6);}
-  button:focus-visible{outline:2px solid var(--gold);outline-offset:4px;}
+  button:focus-visible,[role=button]:focus-visible{outline:2px solid var(--gold);outline-offset:4px;}
   button.ghost{background:var(--panel);color:var(--text);box-shadow:0 -2px 0 0 var(--steel),0 2px 0 0 var(--steel),-2px 0 0 0 var(--steel),2px 0 0 0 var(--steel),0 4px 0 0 rgba(0,0,0,.6);}
   button.ghost:hover{background:var(--panel-raised);color:var(--cream);}
   button.gold{background:var(--gold);color:var(--onaccent);box-shadow:0 -2px 0 0 #9b7413,0 2px 0 0 #9b7413,-2px 0 0 0 #9b7413,2px 0 0 0 #9b7413,0 4px 0 0 rgba(0,0,0,.6);}
@@ -2114,6 +2156,11 @@
   .sitebar .sb-home,.sitebar .sb-prof,.sitebar .sb-coin{background:var(--panel);border:0;box-shadow:0 -2px 0 0 var(--steel),0 2px 0 0 var(--steel),-2px 0 0 0 var(--steel),2px 0 0 0 var(--steel);}
   .sitebar .sb-home{font-family:var(--label);}
   .sb-mark{font-family:var(--display);font-size:22px;letter-spacing:.06em;}
+  /* a phone: the wordmark had to share the row with the site link, the coins and
+     the face, and at 22px it was cut to "RUN THE ..." */
+  .sbm-pre{font-style:normal;}
+  @media(max-width:480px){ .sb-mark{font-size:17px;letter-spacing:.02em;gap:4px;} .sb-mark canvas{display:none;} }
+  @media(max-width:379px){ .sbm-pre{display:none;} }
   .botnav{background:#0f0d14;border-top:2px solid var(--steel);-webkit-backdrop-filter:none;backdrop-filter:none;}
   .botnav button{background:transparent;box-shadow:none;color:var(--text-faint);margin:0;}
   .botnav button.on{color:var(--gold);}
@@ -2141,7 +2188,7 @@
 <div class="sitebar" id="sitebar">
   <div class="sb-row">
     <a class="sb-home" href="https://runthe.gg" title="RunThe.GG">RunThe<span>.GG</span></a>
-    <div class="sb-mark" onclick="go('home')"><canvas class="sbm-mark" data-rpk="icon16" aria-hidden="true"></canvas><span>RUN THE <b>ROPES</b></span></div>
+    <div class="sb-mark" onclick="go('home')"><canvas class="sbm-mark" data-rpk="icon16" aria-hidden="true"></canvas><span><i class="sbm-pre">RUN THE </i><b>ROPES</b></span></div>
     <div class="sb-right">
       <button class="sb-coin" id="sbCoin" onclick="go('shop')" title="Coins"></button>
       <button class="sb-prof" id="sbProf" onclick="openProfile()" title="Your wrestler"></button>
@@ -2456,7 +2503,7 @@
       <div class="card" style="margin-top:12px;"><h3 style="margin-top:0;">Payoff</h3><div id="mRewards" class="log"></div></div>
     </div>
   </div>
-  <div class="row" style="margin-top:18px;"><button class="big" onclick="leaveResult()">Continue →</button><span id="postMicSlot"></span></div>
+  <div class="row" style="margin-top:18px;"><button class="big" onclick="leaveResult()">Continue →</button><button class="ghost" onclick="shareResult(false)">Share result</button><span id="postMicSlot"></span></div>
 </div>
 
 <!-- ============ ARSENAL / MOVES ============ -->
@@ -4819,7 +4866,52 @@ function save(){
     G.savedAt = Date.now();
     G.rng = RNG>>>0;            // the stream carries on from here after a resume
     localStorage.setItem(activeSaveKey(),JSON.stringify(G));
-  }catch(e){ console.warn('RTR: save failed',e); }
+    SAVE_FAIL=null;
+  }catch(e){ console.warn('RTR: save failed',e); saveFailed(e); }
+}
+/* A SAVE THAT FAILS SAYS SO, once. A browser that blocks storage (some private
+   windows, a locked down school laptop) or one that is full used to fail
+   silently, and the player found out when the career was gone. It is told
+   once, on the hub, never over a match. */
+var SAVE_FAIL=null, SAVE_FAIL_TOLD=false;
+function saveFailed(e){
+  SAVE_FAIL = (e && (e.name==='QuotaExceededError' || /quota/i.test(e.message||''))) ? 'full' : 'blocked';
+  if(SAVE_FAIL_TOLD) return;
+  if(G && (G.screen==='fight' || G.screen==='promo')) return;    // the hub tells them
+  saveFailTell();
+}
+function saveFailTell(){
+  if(SAVE_FAIL_TOLD || !SAVE_FAIL) return; SAVE_FAIL_TOLD=true;
+  const full=SAVE_FAIL==='full';
+  setTimeout(()=>{ try{ modal(full?'Saving is full':'Saving is off',
+    full ? `<p class="log">This browser's storage for the site is full, so your career can't save.</p><p class="log">Clearing other site data in your browser settings frees room. Until then, progress ends when you close the tab.</p>`
+         : `<p class="log">This browser isn't letting the game save. A private window does this, and so do some school and work devices.</p><p class="log">You can keep playing. Your career ends when you close the tab.</p>`,
+    [{label:'Got it',cls:'primary',fn:closeModal}]); }catch(_){} }, 300);
+}
+/* THE WALLET OUTLIVES THE CAREER. Coins, owned gear, unopened packs, shards and
+   the Ropes Pass are the player's, not the wrestler's: a new career used to
+   start from an empty wallet, so starting over threw away every cosmetic you
+   had unlocked, the PRO lane you had paid coins for, and the coins a finished
+   career pays out. Erasing a career now sets its wallet aside for the slot,
+   and the next career there starts with it. Each slot keeps its own, so
+   nothing is ever counted twice. */
+const CARRY_SUFFIX='_carry';
+function carryWallet(){
+  try{
+    let bag=G&&G.bag;
+    if(!bag){ const r=localStorage.getItem(activeSaveKey()); if(r){ const o=JSON.parse(r); bag=o&&o.bag; } }
+    if(bag) localStorage.setItem(activeSaveKey()+CARRY_SUFFIX, JSON.stringify(bag));
+  }catch(_){}
+}
+function eraseCareer(){ carryWallet(); try{ localStorage.removeItem(activeSaveKey()); }catch(_){} }
+// the new career's wallet: the one set aside for this slot, or a fresh one
+function takeCarriedWallet(fresh){
+  try{
+    const k=activeSaveKey()+CARRY_SUFFIX, r=localStorage.getItem(k); if(!r) return fresh;
+    const b=JSON.parse(r); localStorage.removeItem(k);
+    if(!b || typeof b!=='object') return fresh;
+    return Object.assign({}, fresh, b, { owned:Object.assign({}, b.owned||{}), packs:Object.assign({}, b.packs||{}), _carried:true });
+  }catch(_){ return fresh; }
 }
 function load(){
   try{
@@ -6258,8 +6350,8 @@ function mastMult(cat){ const m=styleOf().mast||{}; return m[cat]||1; }
 let CREATE={style:'allrounder', look:Object.assign({},DEFLOOK)};
 
 function startCreate(){
-  if(load()){ modal('Start a new career?','This erases your current wrestler and their whole career. This can\'t be undone.',
-    [{label:'Cancel',cls:'ghost',fn:closeModal},{label:'Erase & Start',fn:()=>{closeModal(); localStorage.removeItem(activeSaveKey()); doStartCreate();}}]); return; }
+  if(load()){ modal('Start a new career?','This erases your current wrestler and their whole career. This can\'t be undone. Your coins, gear and pass stay with you.',
+    [{label:'Cancel',cls:'ghost',fn:closeModal},{label:'Erase & Start',fn:()=>{closeModal(); eraseCareer(); doStartCreate();}}]); return; }
   doStartCreate();
 }
 function doStartCreate(){
@@ -6336,8 +6428,8 @@ function doQuickStart(){
   toast('Rolled: '+STYLES.find(s=>s.id===CREATE.style).name+' · straight to week 1');
 }
 function quickStart(){
-  if(load()){ modal('Start a new career?','This erases your current wrestler and their whole career. This can\'t be undone.',
-    [{label:'Cancel',cls:'ghost',fn:closeModal},{label:'Erase & Start',fn:()=>{closeModal(); localStorage.removeItem(activeSaveKey()); doQuickStart();}}]); return; }
+  if(load()){ modal('Start a new career?','This erases your current wrestler and their whole career. This can\'t be undone. Your coins, gear and pass stay with you.',
+    [{label:'Cancel',cls:'ghost',fn:closeModal},{label:'Erase & Start',fn:()=>{closeModal(); eraseCareer(); doQuickStart();}}]); return; }
   doQuickStart();
 }
 /* The archetype cards used to read "+11 PO · +6 TO", which tells you nothing
@@ -6514,7 +6606,7 @@ function finishCreate(){
           deal:{ promo:startingPromotion(CREATE.style), years:1, weeksLeft:WEEKS_PER_YEAR, weekly:0, sched:'regular', creative:false, merch:0.06, signedY:1 },
           standing:50, wear:0, injuries:[], hurt:null, accolades:[], yearLog:[], turns:0,
           reaction:5, lean:($('cAlign').value==='heel'?-14:$('cAlign').value==='face'?14:0), promos:[] },
-    bag:{ coins:COIN_START, lifetime:0, owned:{}, shards:0, packs:{}, epoch:COIN_EPOCH },
+    bag:takeCarriedWallet({ coins:COIN_START, lifetime:0, owned:{}, shards:0, packs:{}, epoch:COIN_EPOCH }),
     log:[], hist:[]
   };
   RNG=(name.length*7919+Date.now())>>>0;
@@ -6566,7 +6658,9 @@ function finishCreate(){
   // Help > Walkthrough still opens the tour on demand.
   try { assignSeason(); } catch(_){}
   G.car._briefingDeferred = false;
-  save(); go('career'); toast('Welcome to the business, '+name);
+  save(); go('career'); toast('Welcome to the business, '+name+(G.bag._carried?'. Your coins, gear and pass came with you.':''));
+  if(G.bag._carried) delete G.bag._carried;
+  ropesEv('career_started',{style:CREATE.style||'', align:G.w.align||'', promo:myPromoId()});
   if(!G.car._briefingDeferred){
     briefSoon(900);
   }
@@ -6597,6 +6691,28 @@ const PROMO_RIVALRIES = [
 ];
 function areRivalPromos(a,b){
   return PROMO_RIVALRIES.some(pair=>(pair[0]===a&&pair[1]===b)||(pair[0]===b&&pair[1]===a));
+}
+/* THE NO-COMPETE IS A REAL CLAUSE. The offer card printed "6mo no-compete"
+   and nothing ever read it. A deal that ends (its term runs out, or you leave
+   for another house) starts its no-compete: for that many months you cannot
+   sign with that promotion's rival. Other houses are open. */
+function absWk(){ return G.car.year*WEEKS_PER_YEAR+G.car.week; }
+function ncWeeks(months){ return Math.round((months||0)*WEEKS_PER_YEAR/12); }
+function ncBlocks(promoId){ const n=G&&G.car&&G.car.ncLock; if(!n||!promoId) return 0;
+  const left=n.until-absWk(); return (left>0 && areRivalPromos(n.from,promoId)) ? left : 0; }
+function startNoCompete(){ const c=G.car, d=c.deal;
+  if(d && d.noCompete>0) c.ncLock={from:d.promo, until:absWk()+ncWeeks(d.noCompete), months:d.noCompete}; }
+/* You do not take a belt with you: every one you hold is relinquished on the
+   way out, and its reign closes as vacated. It used to drop the world title
+   only, and the scouting path dropped nothing. */
+function vacateOnLeaving(old){
+  const c=G.car, gone=[];
+  const close=belt=>{ const r=(c.reigns||[]).slice().reverse().find(x=>x.title===belt&&!x.lostYear);
+    if(r){ r.lostYear=c.year; r.lostWeek=c.week; r.vacated=true; r.endReason='left '+(old&&old.short||'the company'); } };
+  if(c.title){ close(c.title); gone.push(c.title); c.title=null; c.defenses=0; }
+  if(c.secondary){ close(c.secondary); gone.push(c.secondary); c.secondary=null; c.secDefenses=0; }
+  if(c.tagTitle){ close(c.tagTitle); gone.push(c.tagTitle); c.tagTitle=null; c.tagDefenses=0; }
+  if(gone.length) pushLog(`You had to relinquish the ${gone.join(' and the ')} on the way out of ${(old&&old.short)||'the company'}.`);
 }
 function initWorld(){
   if(G.world) return;
@@ -6940,7 +7056,9 @@ function maybeScoutingOffer(){
   // Find a promo one tier up
   const targetTier = TIERS[wi+1];
   if(!targetTier) return;
-  const bigger = PROMOS.filter(p=>p.tier===targetTier.id && p.id!==myPromoId());
+  // leaving now starts this deal's no-compete, so its rival cannot be the one calling
+  const curNC = (c.deal&&c.deal.noCompete>0) ? c.deal.promo : null;
+  const bigger = PROMOS.filter(p=>p.tier===targetTier.id && p.id!==myPromoId() && !ncBlocks(p.id) && !(curNC && areRivalPromos(curNC,p.id)));
   if(!bigger.length) return;
   const suitor = bigger[Math.floor(rnd()*bigger.length)];
   c._lastScout = c.year*WEEKS_PER_YEAR+c.week;
@@ -6955,11 +7073,12 @@ function openScoutOffer(){
   const suitor = promoById(s.promoId); if(!suitor) return;
   const weekly = dealValue(suitor, c.pop||60, c.rep, c.standing||60);
   const body = `<div class="log"><b>${suitor.name}</b> wants you on a fresh deal at <b>${money(weekly)}/week</b> for a year.<br><br>
-    Taking the meeting means breaking your current contract with <b>${myPromo().name}</b>. Your standing there takes a hit. A jump to a bigger house also resets your rivalries: they belong to a different room now.</div>`;
+    Taking the meeting means breaking your current contract with <b>${myPromo().name}</b>. Your standing there takes a hit. A jump to a bigger house also resets your rivalries: they belong to a different room now.${c.deal&&c.deal.noCompete>0?`<br><br>Your ${c.deal.noCompete} month no-compete starts the day you leave.`:''}${(c.title||c.secondary||c.tagTitle)?`<br><br>Your belts stay here.`:''}</div>`;
   modal(`The ${suitor.short} offer`, body, [
     {label:'Decline',cls:'ghost',fn:()=>{ closeModal(); pushInboxItem({ico:pico('handshake',18),sev:'info',txt:`You passed on ${suitor.short}. They'll remember.`}); c._scoutOffer=null; save(); }},
     {label:'Sign with '+suitor.short, cls:'primary', fn:()=>{
       closeModal();
+      const oldP=myPromo(); startNoCompete(); vacateOnLeaving(oldP);
       c.deal = { promo:suitor.id, weekly, weeksLeft:WEEKS_PER_YEAR, years:1, sched:c.deal?c.deal.sched:'medium', creative:c.deal?c.deal.creative:false };
       c.standing = clamp((c.standing||50) - 8);
       c.rivalId = null;                    // rivalries are room-specific
@@ -7560,7 +7679,7 @@ function set3D(){ if(!window.RTR_3D) return; RTR_3D.set(!RTR_3D.on()); openHelp(
 function openHelp(){
   const p=(G&&G.prefs)||{};
   const row=(k,label,on)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>${label}</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="setPref('${k}')">${on?'On':'Off'}</button></div>`;
-  modal('Help', `<p class="log">New here, or want the details?</p>${G&&G.car?`<div class="log" style="margin-top:6px;"><b>Settings</b>${row('untimed','Timing spots',!p.untimed)}${row('noMoments','Milestone cards',!p.noMoments)}${window.RTR_3D&&RTR_3D.ok?`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>3D ring</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="set3D()">${RTR_3D.on()?'On':'Off'}</button></div>`:''}<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>Your offense in a match</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="toggleAutoMoves();openHelp()">${(G.prefs&&G.prefs.autoMoves)?'Auto':'You call it'}</button></div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>Match difficulty</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="cycleDiff();openHelp()">${diff().n}</button></div></div>`:''}`,
+  modal('Help', `<p class="log">New here, or want the details? <a href="how-to-play.html" target="_blank" rel="noopener">Read How to play</a>.</p>${G&&G.car?`<div class="log" style="margin-top:6px;"><b>Settings</b>${row('untimed','Timing spots',!p.untimed)}${row('noMoments','Milestone cards',!p.noMoments)}${window.RTR_3D&&RTR_3D.ok?`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>3D ring</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="set3D()">${RTR_3D.on()?'On':'Off'}</button></div>`:''}<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>Your offense in a match</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="toggleAutoMoves();openHelp()">${(G.prefs&&G.prefs.autoMoves)?'Auto':'You call it'}</button></div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>Match difficulty</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="cycleDiff();openHelp()">${diff().n}</button></div></div>`:''}`,
     [{label:'Walkthrough',cls:'ghost',fn:()=>{closeModal(); startTour('hub');}},
      {label:'Open the Rulebook',fn:()=>{closeModal(); openRules(0);}}]);
 }
@@ -7613,7 +7732,7 @@ function go(s){
   document.body.classList.toggle('inmatch', s==='fight'||s==='promo');
   window.scrollTo(0,0);
   if(G){ refreshHud(); firstVisit(s);
-    if(s==='career'){ renderCareer(); if(G.car && G.car._briefPending){ G.car._briefPending=false; briefSoon(700); } }
+    if(s==='career'){ renderCareer(); if(SAVE_FAIL && !SAVE_FAIL_TOLD) saveFailTell(); if(G.car && G.car._briefPending){ G.car._briefPending=false; briefSoon(700); } }
     if(s==='moves') renderMoves();
     if(s==='train') renderTrain();
     if(s==='mentors') renderMentors();
@@ -8151,6 +8270,7 @@ function pickSlot(i, isEmpty){
 // mentor-taught moves live on the save; fold them back into the catalogue on load
 function mergeCustomMoves(){ (G.w.custom||[]).forEach(mv=>{ if(!MOVES.find(x=>x.id===mv.id)) MOVES.push(mv); }); }
 function continueCareer(dest){ G=load(); if(!G){ renderHome(); return; }
+  ropesEv('career_continued',{year:G.car&&G.car.year, week:G.car&&G.car.week});
   if(!G.car.plan) G.car.plan={a:'strike',b:'technical'};
   G.w.custom=G.w.custom||[]; mergeCustomMoves();
   if(!G.world) initWorld();               // living world state for older saves
@@ -9856,6 +9976,7 @@ var EXHIB=null, EXHIB_PICK=null;
 const EXHIB_STIPS=['singles','hardcore','cage','ladder','sub','lms','iquit','iron'];
 function exhibitionOvr(ch){ return Math.round(clamp(ovr(G.w)+((ch.over||55)-55)*0.3,12,99)); }
 function exhibitionOpen(){
+  ropesEv('exhibition_opened');
   if(!G || !G.car || G.car.retired) return;
   const roster=houseRoster(myPromoId()).slice(0,12);
   if(!roster.length){ toast('Nobody on the roster to wrestle yet.'); return; }
@@ -10024,6 +10145,7 @@ const MATCH_GUIDE=`
       <p class="log">Controls: tap the buttons, or keys <b>1 2 3 4</b> and <b>Space</b>, or a controller (<b>A X Y B</b> and <b>RT</b>). Prefer to watch? Set your offense to Auto in the pause menu. Want practice? Play an <b>Exhibition match</b> from the hub. It never touches your career.</p>
       <p class="log">Remember: you're graded on <b>how good the match is</b>, not just whether you win. The <b>crowd</b> lights under the clock show how it's going.</p>`;
 async function matchGuide(){
+  ropesEv('guide_opened',{where:(G&&G.screen)||''});
   const live=!!(MS && !MS.ended && G && G.screen==='fight');
   const held=live && !PAUSED;
   if(held){ PAUSED=true; const a=$('arena'); if(a) a.classList.add('paused'); }
@@ -12007,6 +12129,8 @@ async function midMatchExchange(){
 }
 
 async function startFight(o){
+  ropesEv('match_started',{stip:o&&o.stip||'', mode:cmdOn()?'pad':'auto', exhibition:!!(o&&o.exhibition),
+    ring:(typeof ST!=='undefined'&&ST.r3d)?'3d':'2d', input:INPUT_MODE, first:!(G&&G.car&&G.car.rec&&(G.car.rec.w+G.car.rec.l)>0)});
   // rumble runs its own compact eliminations loop, no shine/heat/stretch cycle
   if(o && o.stip==='rumble'){ return runRumble(o); }
   // The match guide no longer opens by itself (no auto tutorials). It is the
@@ -12111,7 +12235,9 @@ async function startFight(o){
      for. The arena starts empty; each entrance is a real walk-in. */
   fmv('me', {pose:'run',fwd:-ST.W*0.62},0);
   fmv('opp',{pose:'run',fwd:-ST.W*0.62},0);
-  $('fClock').textContent='BELL';
+  // the clock starts at zero; the word BELL is the phase line's, and both
+  // saying it read "BELL BELL" under the stipulation
+  $('fClock').textContent='0:00';
   // ---- video package (big matches only), then entrances ----
   busy(true);
   /* SKIP THE INTRO, the console way: a chip in the corner, and A or B runs the
@@ -13018,7 +13144,9 @@ async function submissionAttempt(byMe, mvName){
      free at ringside is the fall he exists to prevent, so a hold is no safer
      than a cover here. This was only wired into pinSequence, which meant a
      triple threat that went to a submission never saw him at all. */
-  if(isTriple() && !MS.thirdBusy && !MS.ended && rulesAllowSub && MS.phase>=3 && pTap>0.25
+  // a pinned break-up (the harness, never a real match) waives the phase and the
+  // odds of the hold: CI caught a forced break-up match ending on a tap without one
+  if(isTriple() && !MS.thirdBusy && !MS.ended && rulesAllowSub && ((MS.phase>=3 && pTap>0.25) || pinnedIs('breakup'))
      && (MS.thirdBreaks||0)<2 && (pinnedIs('breakup') || !MS.thirdBreaks || rnd()<0.45)){
     MS.thirdBreaks=(MS.thirdBreaks||0)+1;
     await tripleBreakUp(Math.round(atX(D)*0.30), A);
@@ -13084,7 +13212,10 @@ async function submissionAttempt(byMe, mvName){
      to a submission could never produce one: the harness would force 'steal',
      the match would end by tap, and the beat simply never happened. Same gap
      the break-up comment above this one records, left open one line further. */
-  if(willTap && byMe && isTriple() && !MS.thirdBusy && !MS.ended && !MS.thirdStole && MS.phase>=4
+  // a pinned beat (the harness's RTR_FORCE, never a real match) waives the
+  // phase: a forced win could land its fall before the stretch and the steal
+  // it was there to prove never happened
+  if(willTap && byMe && isTriple() && !MS.thirdBusy && !MS.ended && !MS.thirdStole && (MS.phase>=4 || pinnedIs('steal'))
      && (pinnedIs('steal') || (!randomBeatsOff() && rnd()<0.30))){
     MS.thirdStole=true;
     await tripleSteal(Math.round(atX(D)*0.30), true);
@@ -13284,7 +13415,7 @@ async function midDecision(){
   const ae=G.w.attrs.ae, te=G.w.attrs.te, ch=G.w.attrs.ch;
   const air=knownMove(['aerial']), chain=knownMove(['technical','suplex']), stp=stipWord();
   const pick=await decide(callHead(['SWING THE MATCH.','A WINDOW OPENS.','YOUR CALL.','READ THE ROOM.']),
-    stp?`Halfway through a ${stp.toLowerCase()}. What do you call?`:'A window opens. What do you call?',[
+    stp?`Halfway through a ${stp.toLowerCase()}. What do you call?`:'What do you call?',[
     {name:air?`Go up top: ${air.name}`:'High-Risk Spot',desc:'Big pop if you hit it. Hurts if you miss.',p:clamp(0.30+ae*0.006+styleDec('risk')+facBonus('risk',0),0,0.93),kind:'risk'},
     {name:chain?`Chain into a ${chain.name}`:'Chain Wrestling',desc:'Slow, technical, reliable.',p:clamp(0.55+te*0.004+styleDec('chain'),0,0.95),kind:'chain'},
     {name:'Work The Crowd',desc:'Build heat before the finish.',p:clamp(0.48+ch*0.005+styleDec('heat'),0,0.95),kind:'heat'},
@@ -13424,7 +13555,7 @@ async function pinSequence(iAmPinning, three, power, mvName, isFin){
      whole job is to make sure it does not count. He breaks it up, or, if it was
      YOUR finish, he throws you off and takes the cover himself. */
   if(three && isTriple() && !MS.thirdBusy && !MS.ended){
-    const stole = iAmPinning && !MS.thirdStole && MS.phase>=4
+    const stole = iAmPinning && !MS.thirdStole && (MS.phase>=4 || pinnedIs('steal'))
       && (pinnedIs('steal') || (!randomBeatsOff() && rnd()<0.30));
     // he saves the first fall and then has one more in him. Any more than that
     // and no triple threat could ever end.
@@ -13664,7 +13795,8 @@ async function endFight(iWon){
   // ---- after the bell ----
   // Two things that only happen once the match is over, and both of them are
   // how a feud moves on television rather than in a hallway.
-  try{ await postBellBeats(iWon); }catch(_){}
+  // an error here used to vanish; it goes in the trace, where the suite reads it
+  try{ await postBellBeats(iWon); }catch(e){ trace('postbell-error:'+String(e&&e.message||e).slice(0,80)); }
   await sleep(300);
   if(stale()) return;                 // a replaced match must not be finalized twice
   stopCrowdAmbient();
@@ -13786,6 +13918,9 @@ function finalizeFight(iWon){
     const tr=MS.trace||[];
     res.pad={ reads:tr.filter(t=>t==='reversal').length, offered:MS.readsOffered||0, turned:tr.filter(t=>t==='reversed').length, fired:!!MS.fired };
   }
+  ropesEv('match_finished',{stip:o.stip, result:res.draw?'draw':iWon?'win':'loss', stars:starsOf(res.quality),
+    finish:(res.finish&&res.finish.type)||'', exhibition:!!o.exhibition, mode:cmdOn()?'pad':'auto',
+    skipped:!!MS._skipped, reads:(res.pad&&res.pad.reads)||0});
   if(o.exhibition){ exhibitionEnd(o,iWon); return; }
   applyMatch(o,res);
   if(G.car.retired){ go('hof'); return; }
@@ -13828,7 +13963,7 @@ function finishLine(res,o){
 
 function skipFight(){
   if(!MS||MS.ended) return;
-  MS.ended=true;
+  MS.ended=true; MS._skipped=true;
   PAD.flushMatch();
   // Resolve the REST of the match properly: same odds the live loop would face,
   // nudged by however the match was actually going when you skipped.
@@ -15139,7 +15274,7 @@ function playPressConference(p){
         body.innerHTML = `<div class="scene-tag">CHAMPION PRESS CONFERENCE · you said</div>
           <div class="scene-head"><div class="scene-av scene-av-narr">${pico('microphone',36)}</div>
             <div><div class="scene-who">${p.at}</div>
-            <div class="scene-line">"${o.t}"</div></div></div>
+            <div class="scene-line">${sayLine(o.t)}</div></div></div>
           <div class="scene-outcome"><div class="scene-outcome-line">${o.note||'The room takes it in.'}</div>${summarizeEffect(o.eff||{})}</div>
           <div class="scene-continue"><button id="sceneCont">On to next week →</button></div>`;
         setTimeout(()=>{ const c2=document.getElementById('sceneCont'); if(c2) c2.onclick=dismiss; }, 20);
@@ -15340,7 +15475,7 @@ function advanceWeek(){
       }
     }
   }
-  if(c.deal && c.deal.weeksLeft<=0){ c.freeAgent=true; c.faOffers=freeAgentOffers(); }
+  if(c.deal && c.deal.weeksLeft<=0){ startNoCompete(); c.freeAgent=true; c.faOffers=freeAgentOffers(); }
   // Scouting: when you have clearly outgrown your promo's tier, a bigger
   // house reaches out with a signing overture. Not automatic; you can decline
   // and hold out for a better offer or accept and break your current deal.
@@ -16157,6 +16292,7 @@ function legacyOf(c,w){
   return Math.round(titles+side+tierPts+crowd+work+years+record+honours);
 }
 function retire(reason){ G.car.retired=true; G.car.retireReason=reason||'You walked away on your own terms.';
+  ropesEv('retired',{years:G.car.year, wins:(G.car.rec||{}).w||0, titles:(G.car.reigns||[]).length});
   _retireCoinBonus();     // a finished career is the biggest single coin award in the game
   archiveToLegends();     // record this career to the cross-save Hall of Legends
   save(); go('hof'); }
@@ -16262,13 +16398,13 @@ function startNextChapter(){
     if(nn) nn.onclick=()=>{ closeModal(); newCareerConfirm(); };
   }, 30);
 }
-function newCareerConfirm(){ modal('Start a new career?','Your current wrestler retires for good and a new career starts. We keep a backup of your old save in case you hit this by accident.',
+function newCareerConfirm(){ modal('Start a new career?','Your current wrestler retires for good and a new career starts. Your coins, gear and pass come with you. We keep a backup of your old save in case you hit this by accident.',
   [{label:'Cancel',cls:'ghost',fn:closeModal},{label:'New Career',fn:()=>{
     // If they haven't already been archived, keep them anyway as an unfinished run
     try{ archiveToLegends(); }catch(_e){}
     // And keep the raw save one step back so a misclick is recoverable
     try{ const cur=localStorage.getItem(activeSaveKey()); if(cur) localStorage.setItem(activeSaveKey()+'_prev', cur); }catch(_e){}
-    closeModal(); localStorage.removeItem(activeSaveKey()); G=null; go('home');}}]); }
+    closeModal(); eraseCareer(); G=null; go('home');}}]); }
 // Recover the last career from the auto-backup slot (available on the home screen).
 function restoreBackup(){
   try{
@@ -16553,6 +16689,7 @@ function showStreakCard(){
   return true;
 }
 function buyItem(id){ const c=cosmById(id), r=RAR[c.rarity]; if(G.bag.coins<r.price) return;
+  ropesEv('merch_bought',{rarity:c.rarity||'', coins:r.price});
   G.bag.coins-=r.price; G.bag.owned[id]=true; save(); renderShop(); refreshHud(); toast('Unlocked '+c.name); }
 // dramatic one-by-one reveal
 async function revealPack(pack,got){
@@ -16594,6 +16731,7 @@ function openPack(pid){
   const p=PACKS.find(x=>x.id===pid); if(!p) return;
   const free=packsOwned(pid);
   if(!free && G.bag.coins<p.price) return;
+  ropesEv('pack_opened',{pack:pid, free:!!free});
   if(free){ G.bag.packs[pid]=free-1; } else { G.bag.coins-=p.price; }
   const pool=COSM.filter(c=>!c.owned&&!G.bag.owned[c.id]);
   const got=[], order=['common','rare','epic','legendary'];
@@ -17046,8 +17184,108 @@ async function drawShareCard(cv){
   P.outline(txt,P.K); P.draw(ctx,txt,0,0,U);
   return cv;
 }
+/* THE RESULT CARD. The moment a player wants to post is the bell, not the
+   profile: a four star match, a title win, an upset. Same 140 x 200 pixel
+   grid and toolkit as the player card, so the two read as one family: the
+   result on the ribbon, both wrestlers, the stars, the finish and the link.
+   Every number on it is the one the result screen shows. */
+const FINISH_WORD={pin:'PINFALL',sub:'SUBMISSION',ko:'KNOCKOUT',count:'COUNT-OUT',dq:'DQ',nc:'NO CONTEST',climb:'CLIMB',rumble:'LAST ONE IN'};
+const STAR_PX=["....1....","...111...","...111...","111111111",".1111111.","..11111..","..11111..",".111.111.","11.....11"];
+async function drawResultCard(cv, o, res){
+  const P=RPK, GW=CARD_GW, GH=CARD_GH, U=CARD_U, w=G.w;
+  const draw=res.draw||res.win==null, kind=draw?'draw':res.win?'win':'loss';
+  cv.width=GW*U; cv.height=GH*U; const ctx=cv.getContext('2d'); ctx.imageSmoothingEnabled=false;
+  cv._drew={me:false, opp:false};
+  P.draw(ctx,P.arena(GW,GH,{ringTop:0.96, spots:[[0.3,0.14],[0.7,0.14]], flashes:kind==='win'?26:10, seed:23}),0,0,U);
+  const top=P.grid(GW,GH), txt=P.grid(GW,GH);
+  for(let y=0;y<GH;y++) for(let x=0;x<GW;x++){ const d=Math.min(x,y,GW-1-x,GH-1-y);
+    if(d===0||d===3) top.put(x,y,P.K); else if(d<=2) top.put(x,y,(x+y<(GW+GH)/2)?P.GOLD[2]:P.RED[3]); }
+  P.stamp(top,P.lockup(),Math.round((GW-P.LW)/2),5);
+  const cen=(g,t,y,o2)=>P.text(g,t,Math.round(GW/2-P.textW(t,o2)/2),y,o2);
+  const fit=(t,max,o2)=>{ t=String(t||''); while(P.textW(t,o2)>max && t.length>1) t=t.slice(0,-1); return t; };
+  // the ribbon: the result, gold for a win, red for a loss
+  const head=kind==='win'?'WIN':kind==='loss'?'LOSS':'DRAW', ho={bold:true,scale:1}, hw=P.textW(head,ho)+22, hx=Math.round(GW/2-hw/2);
+  const band=kind==='loss'?P.RED:kind==='win'?P.GOLD:P.CREAM;
+  for(let y=66;y<78;y++) for(let x=hx;x<hx+hw;x++){ const j=y-66; top.put(x,y,band[Math.min(band.length-1,j<1?0:j<5?1:j<9?2:3)]); }
+  cen(top,head,68,Object.assign({color:kind==='loss'?P.CREAM[0]:'#2a1604'},ho));
+  cen(txt,fit([o.stipLabel||'Singles Match', myPromo().short].filter(Boolean).join(' · '),GW-12,{}),81,{color:P.GOLD[1]});
+  // two frames, you on the left and them on the right, facing each other
+  const fh=46, fw=50, fy0=92, frames=[{x:12,look:w.look,flip:false,key:'me'},{x:78,flip:true,key:'opp',
+    look:(charById(o.oppId)||{}).look||oppLook(o.oppId||'x',o.oppName||'x')}];
+  for(const f of frames){
+    const won = draw ? true : (f.key==='me') === !!res.win;
+    for(let y=fy0;y<fy0+fh;y++) for(let x=f.x;x<f.x+fw;x++){ const e=(x===f.x||x===f.x+fw-1||y===fy0||y===fy0+fh-1);
+      const gear=hex6((f.look&&f.look.gear)||'#C6392C'), t=(y-fy0)/fh; top.put(x,y,e?(won?P.GOLD[2]:P.CREAM[2]):shade(gear,-34-Math.round(t*34))); }
+    try{
+      let svg=wrestlerSVGRetro(f.look,{frame:'full'});
+      svg=svg.replace(/viewBox="[^"]*"/,'viewBox="9 -5 '+(fw-2)+' '+(fh-2)+'"');
+      if(!/xmlns=/.test(svg)) svg=svg.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');
+      const im=await svgImage(svg), fc=document.createElement('canvas'); fc.width=fw-2; fc.height=fh-2;
+      const fx=fc.getContext('2d'); fx.imageSmoothingEnabled=false;
+      if(f.flip){ fx.translate(fc.width,0); fx.scale(-1,1); }
+      fx.drawImage(im,0,0,fc.width,fc.height);
+      P.stamp(top,P.fromCanvas(fc),f.x+1,fy0+1); cv._drew[f.key]=true;
+    }catch(_){}
+  }
+  cen(txt,'VS',fy0+fh/2-3,{bold:true,color:P.GOLD[1]});
+  // a name too long for its frame goes by the surname before it is ever cut mid word
+  const nameFit=(n)=>{ n=String(n||''); if(P.textW(n,{})<=fw) return n; const ws=n.split(/\s+/).filter(Boolean);
+    for(const c of [ws.slice(-1)[0], ws[0]]) if(c && P.textW(c,{})<=fw) return c; return fit(ws.slice(-1)[0]||n,fw,{}); };
+  const mn=nameFit(w.name||'You'), on=nameFit(o.oppName||'');
+  P.text(txt,mn,12+Math.round((fw-P.textW(mn,{}))/2),fy0+fh+3,{color:P.CREAM[0]});
+  P.text(txt,on,78+Math.round((fw-P.textW(on,{}))/2),fy0+fh+3,{color:P.CREAM[1]});
+  // the stars, filled to the quarter the rating earned
+  const st=starsOf(res.quality), sw=9, sg=3, sx0=Math.round((GW-(sw*5+sg*4))/2), sy=152;
+  for(let k=0;k<5;k++){ const fill=Math.max(0,Math.min(1,st-k)), x0=sx0+k*(sw+sg);
+    STAR_PX.forEach((row,j)=>{ for(let i=0;i<sw;i++) if(row[i]==='1') top.put(x0+i,sy+j, i<Math.round(fill*sw)?P.GOLD[j<3?1:2]:'rgba(255,255,255,.16)'); }); }
+  cen(txt,`${starStr(res.quality)} STARS · RATED ${res.quality}`,166,{color:P.CREAM[0]});
+  const fin=res.finish||{}, fword=FINISH_WORD[fin.type]||'';
+  cen(txt,fit([fword, res.time].filter(Boolean).join(' · '),GW-12,{}),176,{color:P.CREAM[2]});
+  cen(txt,'RUNTHE.GG/WRESTLING',188,{color:P.GOLD[2]});
+  P.outline(top,P.K); P.draw(ctx,top,0,0,U);
+  P.outline(txt,P.K); P.draw(ctx,txt,0,0,U);
+  return cv;
+}
+// the stars go in the line when they are worth posting; "a 0 star match" is not
+function resultShareText(o,res){
+  const n=starsOf(res.quality), stip=(o.stipLabel||'match').toLowerCase(), who=G.w.name;
+  const a = n>=1 ? `a ${starStr(res.quality)} star ${stip}` : `a ${stip}`;
+  const lead = (res.draw||res.win==null) ? `${who} and ${o.oppName} went to a draw in ${a}.`
+    : res.win ? `${who} beat ${o.oppName} in ${a}.`
+    : n>=3 ? `${who} lost to ${o.oppName}, but it was ${a}.` : `${who} lost to ${o.oppName} in ${a}.`;
+  return `${lead} Run The Ropes: ${SHARE_URL}`;
+}
+// one way out for every card: the share sheet where there is one, else a download
+async function shareCanvas(cv, fname, text, save){
+  return new Promise(done=>cv.toBlob(async b=>{
+    if(!b){ toast("Couldn't build the card."); done(false); return; }
+    const file=new File([b],fname,{type:'image/png'});
+    if(!save && navigator.canShare && navigator.canShare({files:[file]})){
+      try{ await navigator.share({files:[file], text, url:SHARE_URL}); done(true); return; }
+      catch(e){ if(e&&e.name==='AbortError'){ done(false); return; } }
+    }
+    const u=URL.createObjectURL(b); const a=document.createElement('a'); a.href=u; a.download=fname; a.click();
+    setTimeout(()=>URL.revokeObjectURL(u),2000);
+    toast(save?'Card saved.':'Card saved. Attach it to your post.'); done(true);
+  },'image/png'));
+}
+async function shareResult(save){
+  const lr=LAST_RESULT; if(!G||!G.w||!lr||!lr.o||!lr.res) return;
+  if(typeof ropesEv==='function') ropesEv('share',{what:'result', how:save?'save':'share', stars:starsOf(lr.res.quality), result:lr.res.draw?'draw':lr.res.win?'win':'loss'});
+  const cv=document.createElement('canvas');
+  try{ await drawResultCard(cv, lr.o, lr.res); }catch(e){ toast("Couldn't build the card."); return; }
+  const fname=((G.w.name||'wrestler').replace(/\s+/g,'-'))+'-vs-'+((lr.o.oppName||'opponent').replace(/\s+/g,'-'))+'.png';
+  await shareCanvas(cv, fname, resultShareText(lr.o, lr.res), save);
+}
 /* The link the shared card's text ends on, and the url beside it. Full https:// with the trailing slash, as arcade/share.js does: messages apps only make "https://runthe.gg/..." a tappable link, and the slash is the canonical page. */
 const SHARE_URL='https://runthe.gg/wrestling/';
+/* MEASURING. Every event goes to the site's GA property as ropes_<name>, and
+   every one says who is playing. There is no account in this game yet, so
+   everyone is a guest, and a guest is counted like anyone else (the site
+   rule, platform-measuring). It never throws and never waits. */
+function ropesEv(name, params){
+  try{ if(typeof window.gtag==='function') window.gtag('event','ropes_'+name, Object.assign({tier:'guest'}, params||{})); }catch(_){}
+}
 function shareCardText(){
   const c=G.car, w=G.w, n=(c.reigns||[]).length;
   const lead=c.title?`${w.name}, champion.`:n?`${w.name}, ${n}-time champion.`:`${w.name}.`;
@@ -17055,6 +17293,7 @@ function shareCardText(){
 }
 async function shareMyCard(save){
   if(!G||!G.w) return;
+  ropesEv('share',{what:'card', how:save?'save':'share', year:G.car.year});
   const cv=document.createElement('canvas');
   try{ await drawShareCard(cv); }catch(e){ toast("Couldn't build the card."); return; }
   cv.toBlob(async b=>{
@@ -19218,12 +19457,14 @@ function renderDeal(){
       <h3 style="margin-top:0;">You're a free agent</h3>
       <p class="log">Your deal with ${p.name} is up. ${c.faOffers.length?`${c.faOffers.length} promotion${c.faOffers.length>1?'s have':' has'} made an offer.`:'Nobody is calling. Take a cheap deal and rebuild.'}</p></div>
       <div class="grid" style="gap:12px;margin-top:12px;">`;
-    if(!c.faOffers.length) c.faOffers=[{promo:PROMOS.filter(x=>x.tier==='indie')[0].id,years:1,weekly:300,creative:false,merch:0.05,want:5,pitch:'A one-year deal to get you back on shows.'}];
+    // never a free agent with nothing to sign: a house the no-compete does not cover takes you on
+    if(!c.faOffers.length || c.faOffers.every(o=>ncBlocks(o.promo))) c.faOffers=c.faOffers.concat([{promo:(PROMOS.find(x=>x.tier==='indie'&&!ncBlocks(x.id))||PROMOS.filter(x=>x.tier==='indie')[0]).id,years:1,weekly:300,creative:false,merch:0.05,want:5,pitch:'A one-year deal to get you back on shows.'}]);
     c.faOffers.forEach((o,i)=>{
       const pr=promoById(o.promo), up=promoTierIdx(pr)>promoTierIdx(p);
       const bk=bookerFor(pr.id);
       const bonus=o.signingBonus||0, downside=o.downside||0, nc=o.noCompete||0;
-      h+=`<div class="opt" onclick="signDeal(${i})" style="border-left:3px solid ${pr.color}">
+      const ncLeft=ncBlocks(o.promo);
+      h+=`<div class="opt${ncLeft?' locked':''}" ${ncLeft?'aria-disabled="true"':`onclick="signDeal(${i})"`} style="border-left:3px solid ${pr.color}${ncLeft?';opacity:.6':''}">
         <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <h4>${pr.name}</h4>
           <span class="badge ${up?'b-leg':'b-com'}">${cap(pr.tier)}${up?' · STEP UP':''}</span></div>
@@ -19234,6 +19475,7 @@ function renderDeal(){
           ${bonus?`<span class="fa-cl good">${pico('money',12)} ${money(bonus)} signing bonus</span>`:''}
           <span class="fa-cl">${pico('shield',12)} ${money(downside)} a week, guaranteed</span>
           ${nc?`<span class="fa-cl ${nc>=6?'red':''}">${pico('clipboard',12)} ${nc}mo no-compete</span>`:'<span class="fa-cl good">no no-compete</span>'}
+          ${ncLeft?`<span class="fa-cl red">${pico('clipboard',12)} Your ${promoById(c.ncLock.from).short} no-compete covers them: ${ncLeft} more week${ncLeft>1?'s':''}</span>`:''}
         </div>
         <div class="hint" style="margin-top:6px;">Guaranteed over the term: <b>${money((o.weekly*WEEKS_PER_YEAR*o.years)+bonus)}</b> · interest ${o.want}</div>
       </div>`;
@@ -19274,9 +19516,10 @@ function renderDeal(){
     <div class="hint" style="margin-top:4px;">Freshness ${Math.round(heat)}/100: ${heat<32?'the act is dead, the crowd has stopped reacting':heat<55?'starting to go stale':'still getting a reaction'}</div>
     <p class="log" style="margin-top:12px;">A turn or a repackage resets the character. It costs you popularity in the short term and buys you a new run.</p>
     <div class="row" style="margin-top:8px;">
-      <button onclick="doTurn()">Turn ${G.w.align==='face'?'Heel':'Face'}</button>
-      <button class="ghost" onclick="openRepackage()">Repackage</button>
+      <button onclick="doTurn()" ${actChangeOk()?'':'disabled'}>Turn ${G.w.align==='face'?'Heel':'Face'}</button>
+      <button class="ghost" onclick="openRepackage()" ${actChangeOk()?'':'disabled'}>Repackage</button>
     </div>
+    ${actChangeOk()?'':`<p class="hint" style="margin-top:6px;">You changed the act this year. Next chance: year ${G.car.year+1}.</p>`}
     ${(c.accolades&&c.accolades.length)?`<div class="flab" style="margin-top:16px;">Accolades</div>
       <div class="hint" style="line-height:1.9;">${c.accolades.slice(0,10).map(a=>`${a.ico} ${a.txt} <span style="opacity:.6">(Y${a.y})</span>`).join('<br>')}</div>`:''}
   </div>`;
@@ -19299,6 +19542,7 @@ function renderDeal(){
 }
 function signDeal(i){
   const c=G.car, o=c.faOffers[i]; if(!o) return;
+  if(ncBlocks(o.promo)){ toast('Your no-compete still covers them.'); return; }
   const pr=promoById(o.promo), old=myPromo();
   c.deal={ promo:o.promo, years:o.years, weeksLeft:WEEKS_PER_YEAR*o.years, weekly:o.weekly,
            sched:(c.deal&&c.deal.sched)||'regular', creative:o.creative, merch:o.merch, signedY:c.year,
@@ -19306,11 +19550,13 @@ function signDeal(i){
   c.freeAgent=false; c.faOffers=null; c.offers=null;
   c.peakTier=Math.max(c.peakTier||0, promoTierIdx(pr));   // the highest rung you actually worked
   // signing bonus lands in the bank on signing day
-  if(o.signingBonus){ G.bag.coins += o.signingBonus; c.earnings += o.signingBonus;
+  // kayfabe money: it goes in the bank (earnings), never in the coin wallet, where
+  // a $36,000 bonus used to land as 36,000 coins, a dozen packs
+  if(o.signingBonus){ c.earnings += o.signingBonus;
     pushInboxItem({ico:pico('money',18),sev:'good',txt:`<b>Signing bonus.</b> ${money(o.signingBonus)} on signing day.`}); }
   if(pr.id!==old.id){
-    // you do not take the belt with you
-    if(c.title){ pushLog(`You had to relinquish the ${c.title} on the way out of ${old.short}.`); c.title=null; c.defenses=0; }
+    // you do not take a belt with you
+    vacateOnLeaving(old);
     c.standing=clamp(48+(o.want-40)*0.20);
     c.rivalId=null; G.story=null; c.faction=null;
     pushLog(`You sign with <b>${pr.name}</b>, ${o.years} year${o.years>1?'s':''} at ${money(o.weekly)}/week.`);
@@ -19351,13 +19597,20 @@ function renegotiate(){
         save(); renderDeal(); }}]);
 }
 function setSchedule(id){ G.car.deal.sched=id; save(); renderDeal(); toast(schedOf(id).name+' it is'); }
+/* ONE NEW ACT A YEAR. A turn paid standing and momentum and a repackage paid
+   the gimmick's attribute bonus every time, with only a popularity dip in the
+   way, so either could be run back to back as a farm (the audit). A crowd
+   needs time with an act anyway: one turn or repackage per year. */
+function actChangeOk(){ return !(G && G.car && G.car.actChangeY===G.car.year); }
+function actChangeNo(){ modal('Too soon', `<p class="log">You already changed the act this year. The crowd needs time with it.</p><p class="log">Next chance: year ${G.car.year+1}.</p>`, [{label:'Got it',cls:'primary',fn:closeModal}]); }
 function doTurn(){
+  if(!actChangeOk()){ actChangeNo(); return; }
   const c=G.car, w=G.w, to=w.align==='face'?'heel':'face';
   modal(`Turn ${cap(to)}?`, `Turning is the oldest trick in the book, and it works. But the crowd needs a reason.
     You'll lose some popularity while they catch up. You get a whole new act out of it.`,
     [{label:'Not yet',cls:'ghost',fn:closeModal},
      {label:`Turn ${cap(to)}`,fn:()=>{ closeModal();
-       w.align=to; c.turns=(c.turns||0)+1;
+       w.align=to; c.turns=(c.turns||0)+1; c.actChangeY=c.year;
        const fits=GIMMICKS.filter(g=>g.align===to);
        const g=fits[Math.floor(rnd()*fits.length)];
        // Archive the outgoing gimmick before we overwrite it, so the HOF
@@ -19374,6 +19627,7 @@ function doTurn(){
        save(); renderDeal(); toast(`You're a ${to} now`); }}]);
 }
 function openRepackage(){
+  if(!actChangeOk()){ actChangeNo(); return; }
   const cur=G.w.gimmick?G.w.gimmick.id:null;
   const opts=GIMMICKS.filter(g=>g.align===G.w.align&&g.id!==cur);
   const pick=opts.slice(0,6);
@@ -19385,7 +19639,8 @@ function openRepackage(){
 }
 function doRepackage(id){
   closeModal();
-  const c=G.car, w=G.w, g=gimById(id);
+  if(!actChangeOk()){ actChangeNo(); return; }
+  const c=G.car, w=G.w, g=gimById(id); c.actChangeY=c.year;
   Object.entries(g.b).forEach(([k,v])=>{ w.attrs[k]=clamp(w.attrs[k]+v); });
   // Same archival as a turn, so the HOF Character grade grows with real changes.
   if(w.gimmick){ c.gimmickPast=c.gimmickPast||[];
@@ -21569,6 +21824,8 @@ function hashStr(s){ let h=0; s=String(s); for(let i=0;i<s.length;i++){ h=(h*31+
    flight, so closing a scene or advancing a beat never leaves a stale
    timer writing into a recycled element. */
 let TYPE_CANCEL = 0;
+// what you said, in quotes once: some lines are written with their own quotes
+function sayLine(t){ t=String(t==null?'':t).trim(); return /^["\u201c]/.test(t) ? t : '"'+t+'"'; }
 function typeInto(el, text, opts){
   if(!el) return Promise.resolve();
   const o = opts||{};
@@ -21726,7 +21983,7 @@ function playScene(scene, onDone){
           body.innerHTML = `<div class="scene-tag">${scene.tag} <span style="opacity:.55">you chose</span></div>
             <div class="scene-head">${avatarFor(who)}<div>
               <div class="scene-who">${nameFor(who,beat)}</div>
-              <div class="scene-line">"${o.t}"</div></div></div>
+              <div class="scene-line">${sayLine(o.t)}</div></div></div>
             <div class="scene-outcome">
               <div class="scene-outcome-line" id="sceneOutLine"></div>
               <div id="sceneChips" class="pending">${summarizeEffect(Object.assign({}, o.eff||{}, (out&&out.eff)||{}))}${out?outcomeChips(out):''}</div>
@@ -21816,7 +22073,7 @@ function playSegment(seg, onDone){
         markSegmentPlayed();
         // Second view: the pick + outcome. Big "On to the match" CTA.
         body.innerHTML = `<div class="scene-tag">${seg.tag} · you chose</div>
-          <div class="scene-head">${avatar}<div>${whoName}<div class="scene-line">"${o.t}"</div></div></div>
+          <div class="scene-head">${avatar}<div>${whoName}<div class="scene-line">${sayLine(o.t)}</div></div></div>
           <div class="scene-outcome">
             <div class="scene-outcome-line">${o.note||'The moment passes.'}</div>
             ${summarizeEffect(o.eff||{})}
@@ -22379,9 +22636,28 @@ function showLegends(){
   modal('Hall of Legends', rows, [{label:'Close',fn:closeModal}]);
 }
 
+/* KEYBOARD REACH. A choice card that is a div with a click handler (a scene's
+   lines, a match decision, a tile you can open) was reachable by mouse,
+   touch and the controller's navigator, but not by Tab. Every one gets a
+   tab stop and the button role as it appears, and Enter or Space presses it,
+   unless the input router already took the key (a prompt on screen), so
+   nothing fires twice. */
+const KB_SEL='.decopt,.scene-opt,[onclick]:not(button):not(a):not(input):not(select):not(textarea):not(label):not(option)';
+function kbReach(root){ try{ (root&&root.querySelectorAll?root:document).querySelectorAll(KB_SEL).forEach(el=>{
+  if(!el.hasAttribute('tabindex')) el.setAttribute('tabindex','0'); if(!el.hasAttribute('role')) el.setAttribute('role','button'); }); }catch(_){} }
+try{ new MutationObserver(ms=>{ for(const m of ms) for(const n of m.addedNodes){ if(n.nodeType!==1) continue;
+    if(n.matches && n.matches(KB_SEL)){ if(!n.hasAttribute('tabindex')) n.setAttribute('tabindex','0'); if(!n.hasAttribute('role')) n.setAttribute('role','button'); }
+    if(n.firstElementChild) kbReach(n); } }).observe(document.body,{childList:true,subtree:true}); }catch(_){}
+document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented || (e.key!=='Enter' && e.key!==' ')) return;
+  const t=e.target; if(!t || !t.getAttribute || t.getAttribute('role')!=='button' || /^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) return;
+  e.preventDefault(); t.click();
+});
+kbReach(document);
 /* ---------- boot ---------- */
 paintRings();
 renderHome();
+try{ ropesEv('opened',{returning:!!load()}); }catch(_){}
 </script>
 </body>
 </html>

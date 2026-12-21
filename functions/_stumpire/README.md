@@ -66,10 +66,15 @@ main and every night after (about 11pm Eastern), using the repo's
 1. applies `supabase/133_stumpire.sql` (idempotent);
 2. seeds the testers, only while the table is empty: `csel8` as admin,
    `runnyj`, `malikwillislover`, `slimeyb3` and `jordantest` as testers;
-3. imports real search interest (Wikipedia pageviews, cached per month);
-4. publishes today and the next two days from the prompt pool, skipping any
+3. rebuilds `data/entities.js` from the day's Sportegories data, so a new
+   player is an answer here the night after Sportegories adds him;
+4. imports real search interest (Wikipedia pageviews, cached per month);
+5. runs the Stumpire tests and the replay on the rebuilt list. If they fail,
+   the committed list and search data stand and the run ends red;
+6. publishes today and the next two days from the prompt pool, skipping any
    date already published and avoiding prompts used in the last six days;
-5. commits `search_avg.json` when it moved, so the admin preview agrees.
+7. commits `entities.js` and `search_avg.json` when they moved, so the admin
+   preview agrees.
 
 Nothing to set in Cloudflare: the page cookie is keyed off the service role
 secret the site already has (`STUMPIRE_COOKIE_SECRET` overrides it if set).
