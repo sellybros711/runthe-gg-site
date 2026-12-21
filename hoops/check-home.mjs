@@ -83,6 +83,54 @@ async function homePage(browser, width, height) {
   return { page, ctx, boom };
 }
 
+// ── 0. the share preview is the front page's own words ────────────────────
+/* A LINK TO THE GAME UNFURLS INTO THESE TAGS AND og.png, and the front page leads
+   with Career (2026-12-21). The card and the tags used to sell the five spin draft
+   ("NBA History Games", a $120M cap) while the page opened on Career, so every
+   Career share arrived looking like the other game. These claims hold the tags and
+   the card's source to the hero's own headline and line. Read statically: the tags
+   are what a chat app reads, and it runs no script. */
+section('0. the share preview leads with Career, in the hero\'s own words');
+{
+  const html = fs.readFileSync(path.join(HERE, 'index.html'), 'utf8');
+  const src = fs.readFileSync(path.join(HERE, 'og-source.html'), 'utf8');
+  const meta = (re) => { const m = re.exec(html); return m ? m[1] : null; };
+  const norm = (t) => String(t || '').toLowerCase().replace(/<br\s*\/?>/g, ' ').replace(/&middot;/g, ' ').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const hero = meta(/<h2 id="ch-title">([^<]+)<\/h2>/), say = meta(/<p class="ch-say" id="ch-say">([^<]+)<\/p>/);
+  const feats = [...(/<ul class="ch-feats"[\s\S]*?<\/ul>/.exec(html) || [''])[0].matchAll(/<li><b>([^<]+)<\/b><span>([^<]+)<\/span><\/li>/g)].map((m) => [m[1], m[2]]);
+  ok(!!hero && !!say && feats.length === 3, `the hero's headline, line and three tiles are read (${hero}; ${feats.length} tiles)`);
+  const tags = {
+    title: meta(/<title>([^<]+)<\/title>/), 'og:title': meta(/<meta property="og:title" content="([^"]*)">/), 'twitter:title': meta(/<meta name="twitter:title" content="([^"]*)">/),
+    description: meta(/<meta name="description" content="([^"]*)">/), 'og:description': meta(/<meta property="og:description" content="([^"]*)">/), 'twitter:description': meta(/<meta name="twitter:description" content="([^"]*)">/),
+  };
+  const missing = Object.keys(tags).filter((k) => !tags[k]);
+  ok(missing.length === 0, `every title and description tag is there (${missing.join(', ') || 'all'})`);
+  /* the headline's two sentences, each as words, in every title */
+  const parts = norm(hero).split(/\s(?=live)/);
+  const badT = ['title', 'og:title', 'twitter:title'].filter((k) => !parts.every((p) => norm(tags[k]).includes(p)));
+  ok(badT.length === 0, `every title carries the hero's headline, "${hero}" (${badT.map((k) => k + ': ' + tags[k]).join('; ') || 'all three'})`);
+  const badD = ['description', 'og:description', 'twitter:description'].filter((k) => !/high school to the hall of fame/.test(norm(tags[k])) || /120m|history games/.test(norm(tags[k])));
+  ok(badD.length === 0, `every description leads with the career, high school to the Hall of Fame, not the draft's cap (${badD.join(', ') || 'all three'})`);
+  ok(tags['og:description'] === tags.description && tags['twitter:description'] === tags.description, 'the three descriptions are one sentence set, so no app shows a different pitch');
+  /* the picture: there, 1200x630 as the tags say, and a large card */
+  const img = meta(/<meta property="og:image" content="([^"]*)">/), tw = meta(/<meta name="twitter:image" content="([^"]*)">/);
+  const w = meta(/<meta property="og:image:width" content="(\d+)">/), h = meta(/<meta property="og:image:height" content="(\d+)">/);
+  const png = fs.readFileSync(path.join(HERE, 'og.png'));
+  const pw2 = png.readUInt32BE(16), ph2 = png.readUInt32BE(20);
+  ok(!!img && /^https:\/\/runthe\.gg\/hoops\/og\.png\?v=\d+$/.test(img) && tw === img, `og:image and twitter:image are the same versioned og.png (${img})`);
+  ok(png.slice(1, 4).toString() === 'PNG' && pw2 === 1200 && ph2 === 630 && w === '1200' && h === '630', `og.png is 1200x630 and the tags say so (${pw2}x${ph2}, tags ${w}x${h})`);
+  ok(meta(/<meta name="twitter:card" content="([^"]*)">/) === 'summary_large_image', 'it unfurls as a large card');
+  const alt = meta(/<meta property="og:image:alt" content="([^"]*)">/);
+  ok(!!alt && /career/i.test(alt) && !/\$120M/.test(alt), `the picture's alt text describes the career card (${alt})`);
+  /* the card's source says what the hero says, word for word */
+  const body = norm(src.replace(/<style[\s\S]*?<\/style>/g, ''));
+  const off = [norm(hero), norm(say.split('. ').slice(0, 2).join('. '))].concat(feats.flat().map(norm)).filter((t) => !body.includes(t));
+  ok(off.length === 0, `og-source.html carries the hero's headline, line and tiles word for word (${off.join('; ') || 'all'})`);
+  ok(/id="stage"/.test(src) && !/fonts\.googleapis/.test(src), 'the card draws the hero\'s own stage and the game\'s own fonts');
+  /* and still not for search */
+  ok(/<meta name="robots" content="noindex, nofollow">/.test(html), 'the page is still noindexed');
+}
+
 const browser = await pw.chromium.launch({ executablePath: CHROME });
 
 // ── 1. the front page fits ──────────────────────────────────────────────────
@@ -442,6 +490,128 @@ for (const [w, h] of [[390, 844], [360, 640], [1440, 900]]) {
   }
   ok(boom.length === 0, `${w}: no page errors (${boom.join(' | ') || 'none'})`);
   await ctx.close();
+}
+
+// ── 5. a load that fails says so, and Retry brings it back ─────────────────
+section('5. a failed load: a sentence a player reads, and a Retry that works');
+{
+  /* EACH REQUEST IS REFUSED THE WAY A DEAD CONNECTION REFUSES IT (an abort,
+     which the page reads as "Failed to fetch"), then let through, then Retry
+     is pressed. A message with no working Retry fails here, and so does the
+     browser's own error text reaching the screen. `blocked` is read on every
+     request, so letting it through is one assignment. */
+  const RAW = /failed to fetch|networkerror|load failed|top:|list:|total:/i;
+  async function failingPage(isBlocked) {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+    const page = await ctx.newPage();
+    const boom = [];
+    const gate = { blocked: true, hits: 0 };
+    page.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));
+    await page.addInitScript(() => { window.RTF_BOARD_URL = 'http://board.test'; });
+    await page.route('**/*', (route) => {
+      const u = new URL(route.request().url());
+      if (isBlocked(u)) {
+        gate.hits++;
+        if (gate.blocked) return route.abort('internetdisconnected');
+        if (u.hostname === 'board.test') {
+          const count = (route.request().headers()['prefer'] || '').includes('count=exact');
+          return route.fulfill({ status: 200, contentType: 'application/json', body: '[]',
+            headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range',
+              ...(count ? { 'content-range': '*/0' } : {}) } });
+        }
+      }
+      return serve(route);
+    });
+    return { page, ctx, boom, gate };
+  }
+
+  /* 5a. THE LEAGUE: data/players.json. */
+  {
+    const { page, ctx, boom, gate } = await failingPage((u) => u.hostname === 'local.test' && /\/data\/players\.json$/.test(u.pathname));
+    await page.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#boot.failed', { timeout: 30000 }).catch(() => {});
+    const down = await page.evaluate(() => {
+      const r = document.querySelector('#b-boot-retry');
+      return { failed: document.querySelector('#boot').classList.contains('failed'),
+        msg: document.querySelector('#loadmsg').textContent.trim(),
+        retry: !!r && !r.hidden && r.getBoundingClientRect().height >= 44,
+        start: document.querySelector('#b-start').disabled };
+    });
+    ok(gate.hits > 0, `the league file was asked for and refused (${gate.hits})`);
+    ok(down.failed, 'a league that did not load marks the bar failed');
+    ok(/did not load/i.test(down.msg) && down.msg.length < 90, `and says so in a short sentence ("${down.msg}")`);
+    ok(!RAW.test(down.msg), 'not in the browser\'s own words');
+    ok(down.retry, 'with a Retry big enough to press');
+    ok(down.start, 'and Start stays shut while there is no league');
+    gate.blocked = false;
+    /* A missing Retry is a failure reported above, not a thirty second hang. */
+    if (down.retry) await page.click('#b-boot-retry');
+    await page.waitForSelector('#b-start:not([disabled])', { state: 'attached', timeout: 30000 }).catch(() => {});
+    const up = await page.evaluate(() => ({
+      start: !document.querySelector('#b-start').disabled,
+      failed: document.querySelector('#boot').classList.contains('failed'),
+      retry: !!document.querySelector('#b-boot-retry') && !document.querySelector('#b-boot-retry').hidden }));
+    ok(up.start, 'Retry loads the league and Start opens');
+    ok(!up.failed && !up.retry, 'and the failure and its Retry are gone');
+    ok(boom.length === 0, `no page errors (${boom.join(' | ') || 'none'})`);
+    await ctx.close();
+  }
+
+  /* 5b. CAREER: career.js. */
+  {
+    const { page, ctx, boom, gate } = await failingPage((u) => u.hostname === 'local.test' && /\/career\.js$/.test(u.pathname));
+    await page.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#b-start:not([disabled])', { state: 'attached', timeout: 30000 });
+    await page.waitForTimeout(300);
+    const down = await page.evaluate(() => {
+      const b = document.querySelector('#b-career'), say = document.querySelector('#ch-say');
+      return { label: b.textContent.trim(), disabled: b.disabled, say: say ? say.textContent.trim() : '',
+        shown: !!say && !say.hidden && say.getBoundingClientRect().height > 0 };
+    });
+    ok(gate.hits > 0, `career.js was asked for and refused (${gate.hits})`);
+    ok(down.shown && /career did not load/i.test(down.say) && down.say.length < 90,
+      `the Career card says it did not load ("${down.say}")`);
+    ok(down.label === 'Retry' && !down.disabled, `and its button is a Retry you can press ("${down.label}")`);
+    gate.blocked = false;
+    await page.evaluate(() => document.querySelector('#b-career').click());
+    await page.waitForFunction(() => { const b = document.querySelector('#b-career');
+      return b && !b.disabled && /career/i.test(b.textContent); }, null, { timeout: 30000 }).catch(() => {});
+    const up = await page.evaluate(() => ({ label: document.querySelector('#b-career').textContent.trim(),
+      disabled: document.querySelector('#b-career').disabled, ui: !!window.RTF_CAREER_UI }));
+    ok(up.ui && !up.disabled && /start your career/i.test(up.label), `Retry brings Career back ("${up.label}")`);
+    await page.evaluate(() => document.querySelector('#b-career').click());
+    await page.waitForSelector('#s-car.active', { timeout: 10000 }).then(() => true, () => false)
+      .then((on) => ok(on, 'and the button opens Career'));
+    ok(boom.length === 0, `no page errors (${boom.join(' | ') || 'none'})`);
+    await ctx.close();
+  }
+
+  /* 5c. THE BOARD: every request to the leaderboard. */
+  {
+    const { page, ctx, boom, gate } = await failingPage((u) => u.hostname === 'board.test');
+    await page.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#b-start:not([disabled])', { state: 'attached', timeout: 30000 });
+    await page.evaluate(() => document.querySelector('#b-home-board').click());
+    await page.waitForSelector('#bd-list .bd-empty.bad', { timeout: 15000 }).catch(() => {});
+    const down = await page.evaluate(() => {
+      const r = document.querySelector('#bd-retry');
+      return { note: (document.querySelector('#bd-list .bd-empty') || { textContent: '' }).textContent.trim(),
+        sheet: document.querySelector('#s-board').innerText,
+        retry: !!r && r.getBoundingClientRect().height >= 44 };
+    });
+    ok(gate.hits > 0, `the board was asked and refused (${gate.hits})`);
+    ok(/not reachable/i.test(down.note), `the board says it is not reachable ("${down.note}")`);
+    ok(!RAW.test(down.sheet), 'and no raw error is printed anywhere on the board');
+    ok(down.retry, 'with a Retry big enough to press');
+    gate.blocked = false;
+    if (down.retry) await page.click('#bd-retry');
+    await page.waitForSelector('#bd-list .bd-empty.first', { timeout: 15000 }).catch(() => {});
+    const up = await page.evaluate(() => ({ first: !!document.querySelector('#bd-list .bd-empty.first'),
+      bad: !!document.querySelector('#bd-list .bd-empty.bad'), retry: !!document.querySelector('#bd-retry') }));
+    ok(up.first && !up.bad && !up.retry, 'Retry asks again and paints the board that answered');
+    ok(boom.length === 0, `no page errors (${boom.join(' | ') || 'none'})`);
+    await ctx.close();
+  }
 }
 
 await browser.close();

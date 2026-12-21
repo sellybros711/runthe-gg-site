@@ -174,15 +174,24 @@ function addPeople(rows) {
     }
   }
 }
+const NAME_LANGS = ['en', 'mul', 'es', 'pt', 'it', 'fr', 'de'];
+function addLabels(rows) {
+  for (const b of rows) {
+    const f = facts[qid(val(b, 'p'))];
+    if (!f) continue;
+    (f.labels ||= {})[b.l['xml:lang']] = val(b, 'l');
+  }
+}
 const addCaps = (rows) => { for (const b of rows) natSpells.push({ p: qid(val(b, 'p')), team: qid(val(b, 'team')), apps: val(b, 'apps'), goals: val(b, 'goals') }); };
 if (CACHED_ONLY) {
   // every batch already pulled, whatever its boundaries were: a changed club list shifts them
   const want = new Set(ids);
   for (const f of fs.readdirSync(CACHE)) {
-    const rows = /^(people|caps)-/.test(f) ? JSON.parse(fs.readFileSync(path.join(CACHE, f), 'utf8')).filter((b) => want.has(qid(val(b, 'p')))) : null;
+    const rows = /^(people|caps)-/.test(f) && !f.startsWith('labels-') ? JSON.parse(fs.readFileSync(path.join(CACHE, f), 'utf8')).filter((b) => want.has(qid(val(b, 'p')))) : null;
     if (rows && f.startsWith('people-')) addPeople(rows);
     if (rows && f.startsWith('caps-')) addCaps(rows);
   }
+  for (const f of fs.readdirSync(CACHE)) if (f.startsWith('labels-people-')) addLabels(JSON.parse(fs.readFileSync(path.join(CACHE, f), 'utf8')));
 }
 for (let i = 0; i < ids.length && !CACHED_ONLY; i += CHUNK) {
   const chunk = ids.slice(i, i + CHUNK);
@@ -210,6 +219,15 @@ for (let i = 0; i < ids.length && !CACHED_ONLY; i += CHUNK) {
     return r;
   });
   addCaps(caps);
+  // the name in several languages, so a vandalised English label can be outvoted (names.mjs)
+  const labels = await cached(`labels-people-${i / CHUNK}-${chunk[0]}.json`, async () => {
+    const r = await byChunk(chunk, (chunk) => `
+      SELECT ?p ?l WHERE { VALUES ?p { ${chunk.map((x) => 'wd:' + x).join(' ')} }
+        ?p rdfs:label ?l FILTER(lang(?l) IN (${NAME_LANGS.map((x) => '"' + x + '"').join(',')})) }`);
+    await sleep(1000);
+    return r;
+  });
+  addLabels(labels);
   console.log(`people ${Math.min(i + CHUNK, ids.length)}/${ids.length}`);
 }
 // name the positions and nations once, and put the names where the ids were
