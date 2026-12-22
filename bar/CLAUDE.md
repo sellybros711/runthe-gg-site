@@ -330,6 +330,27 @@ so until then it is the command log and tick in `rtbar.mid`. Signed in, that als
   has that seed.
 - A database without 201 must change nothing: the load works and the night stays on the device.
 
+## Leaving stops the night, and coming back is gentle (`rest`)
+
+The owner's cozy plan (2026-12-22): "Auto pause. The night stops by itself when you leave the app", and "Welcome back card.
+The night, the time, who is waiting, your take against the goal. Then a three count before the clock runs". `rest` in
+`main.js` is the pause: `away` while the page is hidden, `card` while the card is up, `count` for 3, 2, 1. Keep true:
+
+- The pause is the page not stepping the sim. No command starts or ends it, nothing in `sim.js` knows of it, and a replay
+  matches. The one thing sent is letting go of a held pour or key, as a lifted finger would.
+- `rest` is not `paused`. `paused` belongs to the cards a player opens, and closing one must never end a rest.
+- The card comes up after `CONFIG.rest.awayS` seconds away (read off the wall clock, because a sleeping phone stops
+  `performance.now`), on Continue into a night under way, and from Pause in the menu. Only in service or last call. Never
+  before the sign is flipped, after hours, over the night card, over another card or for the auto-player on Continue.
+- It is not a guide. Every number on it is read from the state as it opens, and its line is `goalOf`.
+- The night never runs until the count is done. Leaving during the count puts the card back. A tap
+  at any moment skips it, with no dead time at the start.
+  Reduced motion goes straight on from the button.
+- Keeping and sending the night (`keepMid`, `store.sendMid`) has its own listener, and it runs first.
+- The sound sleeps while the page is hidden.
+- On a sideways phone the card docks right like `#padCard`, and the count sits in the gap of the top bar.
+  Elsewhere the count sits on the open floor, below the guests at the bar. A guest at a table can still be under it for a moment.
+
 ## People are drawn between ticks
 
 The owner's call (2026-12-13): "smooth out all animations". The sim moves people ten times a second. `glide` in

@@ -12,7 +12,7 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=49';
+import { CONFIG, GAME } from './config.js?v=50';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=23';
 import { createSnap } from './snap.js?v=66';
 import { weatherOf, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen } from './sim.js?v=55';
@@ -20,8 +20,8 @@ import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
 import { makeBot } from './bot.js?v=53';
 import { createStore } from './store.js?v=48';
 import { createRenderer, wearOpts } from './render.js?v=92';
-import { createSound } from './sound.js?v=5';
-import { buzz, coins, slide, sparkle, countTo, reveal, veil } from './juice.js?v=1';
+import { createSound } from './sound.js?v=7';
+import { buzz, coins, slide, sparkle, countTo, reveal, veil, isCalm } from './juice.js?v=1';
 
 const $ = (id) => document.getElementById(id);
 const DEBUG = /[?&]debug\b/.test(location.search);
@@ -63,7 +63,7 @@ function showChoose(fromMenu) {
   $('choose').querySelector('p').textContent = fromMenu ? 'This phone kept a pub that got further than this one.' : 'This phone has a pub your account does not. Which one do you keep?';
   $('chooseBtns').innerHTML = '<button class="btn" data-keep="mine"><span>' + (fromMenu ? 'Bring it back' : 'Keep this phone\'s bar') + '</span><small>' + line(c.mine) + '</small></button>' +
     '<button class="btn ghost" data-keep="server"><span>' + (fromMenu ? 'Keep the one I am playing' : signed ? 'Use my account\'s bar' : 'Keep the one I am playing') + '</span><small>' + line(c.server) + '</small></button>';
-  el.classList.add('on'); paused = true;
+  endRest(); el.classList.add('on'); paused = true;
 }
 $('olderBtn').addEventListener('click', () => { if (store.offerOlder()) { $('menu').classList.remove('on'); $('scrim').classList.remove('on'); showChoose(true); } });
 $('chooseBtns').addEventListener('click', async (e) => {
@@ -72,7 +72,7 @@ $('chooseBtns').addEventListener('click', async (e) => {
   const got = await store.choose(b.dataset.keep);
   if (!got) { for (const x of $('chooseBtns').querySelectorAll('button')) x.disabled = false; paintAcct('Could not reach your account. Try again in a minute.'); return; }
   $('choose').classList.remove('on'); paused = false;
-  bar = got; begin(); paintAcct();
+  bar = got; begin(); restBack(); paintAcct();
 });
 function resync() {
   store.sync().then((res) => {
@@ -81,7 +81,7 @@ function resync() {
     /* a different bar arrived (the account's): a night not started yet begins again on it */
     /* or the account holds this night further on than this phone does (played on another phone): pick it up */
     const came = store.midArrived();
-    if ((sb !== bar || came) && (!S || (S.phase === 'open' && !S.iced))) { bar = sb; begin(); }
+    if ((sb !== bar || came) && (!S || (S.phase === 'open' && !S.iced))) { bar = sb; begin(); restBack(); }
     paintAcct(); decideOpening(); paintHome();
   }).catch(() => { openingDecided = true; holdOpen = false; });
 }
@@ -150,8 +150,8 @@ const renderer = createRenderer($('view'), { cfg: CONFIG, upgrades: upgradeList(
 function fitHud() {
   const r = rail.getBoundingClientRect(), col = r.width > 0 && r.left > innerWidth * 0.5 && r.height > r.width, t = $('top').getBoundingClientRect();
   renderer.front(deco.front());
-  /* an upgrade's card docked on the right of a sideways phone: the room is framed in what it leaves free */
-  const pc = $('padCard'), docked = pc.classList.contains('on') && innerHeight < 520 && innerWidth > innerHeight;
+  /* an upgrade's card or the pause card docked on the right of a sideways phone: the room is framed in what it leaves free */
+  const pc = rest && rest.k === 'card' ? $('restCard') : $('padCard'), docked = pc.classList.contains('on') && innerHeight < 520 && innerWidth > innerHeight;
   renderer.inset(0, docked ? Math.round(pc.offsetWidth + 14) : col ? Math.round(innerWidth - r.left + 6) : 0, Math.round(Math.max(0, t.bottom)), innerHeight < 520 ? 44 : 60);
   /* the pour panel: the glass is framed in what it leaves free (beside it on a wide screen, above it on a tall one) */
   const pr = $('pour');
@@ -189,7 +189,7 @@ function begin() {
   if (m) { const r = resume(bar, m.log, m.tick, CONFIG); if (r) { S = r.S; ctx = r.ctx; back = true; } else store.dropMid(); }
   midTick = S.tick;
   seen = 0; fxLater.length = 0; for (const f of S.fx) seen = Math.max(seen, f.n);
-  closeCards(); deco.close(); document.body.classList.remove('after');
+  closeCards(); endRest(); deco.close(); document.body.classList.remove('after');
   $('nightLabel').textContent = 'Night ' + S.no;
   labelTiles(ctx.map);
   vis = null;
@@ -1009,8 +1009,89 @@ $('hPubLine').addEventListener('click', showChap);
 let paused = false;
 /* the first night holds still until the page knows whether the opening plays (decideOpening, below) */
 let openingDecided = false, holdOpen = true;
-$('menuBtn').addEventListener('click', () => { paintAcct(); paintMenuHead(); $('menu').classList.add('on'); $('scrim').classList.add('on'); paused = true; });
+$('menuBtn').addEventListener('click', () => { paintAcct(); paintMenuHead(); $('pauseBtn').hidden = !inNight(); $('menu').classList.add('on'); $('scrim').classList.add('on'); paused = true; });
 $('closeMenu').addEventListener('click', () => { $('menu').classList.remove('on'); $('scrim').classList.remove('on'); paused = false; });
+
+/* STEPPING AWAY (the owner's cozy plan, 2026-12-22: "Auto pause. The night stops by itself when you leave the app", and
+   "Welcome back card ... Then a three count before the clock runs"). `rest` is that pause, and it is its own state, never
+   `paused`: that one belongs to the cards you open yourself. While it is set the loop does not step the sim. Nothing
+   else happens to the night: no command, no change to what is kept.
+     away    the page is out of sight. Back within CONFIG.rest.awayS and the night just goes on.
+     card    the card is up: the night, the time, who is waiting, the tray, the take. It waits for its button.
+     count   3, 2, 1 over the room, and the clock runs. A tap skips it. Leaving again puts the card back. */
+let rest = null, hidAt = 0;
+const inNight = () => !!S && !S.done && (S.phase === 'service' || S.phase === 'last');
+/* nothing stays held down while you are gone: a pour, a key */
+function letGoAll() {
+  release();
+  if (S && S.player.pouring && !bot) command(S, 'stop');
+  if (held.size) { held.clear(); sendSteer(); }
+}
+function paintRest(back) {
+  const P = S.player, waits = S.patrons.filter(p => p.state === 'want' || p.state === 'ride'), wants = waits.filter(p => p.state === 'want');
+  const m = wants.length ? moodOf(Math.max(0, Math.min(...wants.map(p => p.pat / p.patMax)))) : -1;
+  const take = Math.round(S.take), f = Math.max(0, Math.min(1, take / S.goal));
+  $('restEb').textContent = 'Night ' + S.no + ' · ' + dayName(CONFIG, S.no);
+  $('restTitle').textContent = back ? 'Welcome back' : 'Paused';
+  $('restHero').innerHTML = '<i class="pintG' + (take >= S.goal ? ' met' : '') + '" aria-hidden="true"><i><s style="height:' + (f * 100).toFixed(1) + '%"></s></i></i>'
+    + '<span class="big"><small>The take</small><b>' + money(take) + '</b><em>of ' + money(S.goal) + '</em></span>'
+    + '<span class="togo' + (take >= S.goal ? ' met' : '') + '">' + (take >= S.goal ? 'Goal met' : '<b>' + money(S.goal - take) + '</b><small>to go</small>') + '</span>';
+  $('restTiles').innerHTML = '<div><b>' + clockOf(S, CONFIG).replace(/ ?([AP]M)$/, ' <i>$1</i>') + '</b><small>' + (S.phase === 'last' ? 'Last call' : 'The clock') + '</small></div>'
+    + '<div' + (m > 0 ? ' role="group" aria-label="' + waits.length + ' waiting, ' + MOOD_SAY[m] + '"' : '') + '><b>' + waits.length + (m >= 0 ? moodFace(m) : '') + '</b><small>Waiting</small></div>'
+    + '<div><b>' + P.tray.length + (P.tray.length ? '<span class="tk">' + P.tray.map(c => drinkIcon(c.d)).join('') + '</span>' : '') + '</b><small>On your tray</small></div>';
+  /* your hand is off the pour, so the line is the one you come back to */
+  $('restStep').textContent = goalOf({ ...S, player: { ...P, pouring: false } }, ctx).text;
+}
+function openRest(back) {
+  if (!inNight()) { endRest(); return; }
+  letGoAll(); hideCut();
+  rest = { k: 'card', back }; paintRest(back);
+  $('countIn').hidden = true; $('restCard').classList.add('on'); $('scrim').classList.add('on'); document.body.classList.add('resting');
+  fitHud(); $('restGo').focus({ preventScroll: true });
+}
+function endRest() {
+  if (!rest) return;
+  const had = rest.k; rest = null;
+  $('countIn').hidden = true; $('restCard').classList.remove('on'); document.body.classList.remove('resting');
+  if (had === 'card') { $('scrim').classList.remove('on'); fitHud(); }
+  if (document.activeElement && document.activeElement.closest('#restCard, #countIn')) document.activeElement.blur();
+}
+/* coming back into a night that was under way: Continue on the home, or a night the account brought in. A check that
+   plays the page by itself (`bot`) has not been anywhere. */
+function restBack() { if (!homeOn && !paused && !bot && inNight()) openRest(true); }
+function startCount() {
+  if (!rest || rest.k !== 'card') return;
+  const back = rest.back; endRest();
+  if (isCalm()) return;
+  rest = { k: 'count', t: 0, n: 0, back };
+  $('countIn').hidden = false; $('countIn').focus({ preventScroll: true });
+  showCount(CONFIG.rest.count);
+}
+function showCount(n) {
+  rest.n = n; const b = $('countN'); b.textContent = n; sound.knock(CONFIG.rest.count - n);
+  b.animate([{ transform: 'scale(1.7)', opacity: 0 }, { transform: 'scale(.94)', opacity: 1, offset: 0.55 }, { transform: 'scale(1)', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.2,.8,.3,1)' });
+}
+function stepRest(dt) {
+  if (!rest || rest.k !== 'count' || document.hidden) return;
+  rest.t += dt * scale;   // the checks' clock: scale(0) holds a number still
+  const n = CONFIG.rest.count - Math.floor(rest.t / CONFIG.rest.beatS);
+  if (n <= 0) endRest(); else if (n !== rest.n) showCount(n);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (!hidAt) hidAt = Date.now();   // the wall clock: performance.now stops on some phones while they sleep
+    sound.sleep(); letGoAll();
+    if (rest && rest.k === 'count') openRest(rest.back);
+    else if (!rest && !paused && !homeOn && inNight()) rest = { k: 'away' };
+    return;
+  }
+  const gone = hidAt ? Date.now() - hidAt : 0; hidAt = 0;
+  if (rest && rest.k === 'away') { if (gone >= CONFIG.rest.awayS * 1000) openRest(true); else endRest(); }
+});
+$('restGo').addEventListener('click', startCount);
+/* a tap at any moment of the count skips it, the first one included: whoever taps twice on the button wants to be in */
+$('countIn').addEventListener('click', () => { if (rest && rest.k === 'count') endRest(); });
+$('pauseBtn').addEventListener('click', () => { $('menu').classList.remove('on'); $('scrim').classList.remove('on'); paused = false; openRest(false); });
 const soundBtn = $('soundBtn');
 const soundLabel = () => { soundBtn.setAttribute('aria-pressed', sound.muted ? 'false' : 'true'); $('soundWord').textContent = sound.muted ? 'Off' : 'On'; };
 /* the menu's top: you, the pub's name, the night and the cash */
@@ -1583,7 +1664,7 @@ const press = (e) => { e.preventDefault(); if (!S.player.at) return; hold.classL
 const release = () => { if (!hold.classList.contains('down')) return; hold.classList.remove('down'); command(S, 'stop'); };
 hold.addEventListener('pointerdown', press);
 hold.addEventListener('pointerup', release); hold.addEventListener('pointercancel', release); hold.addEventListener('lostpointercapture', release);
-addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat && S.player.at) { e.preventDefault(); hold.classList.add('down'); pourNow(); } });
+addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat && S.player.at && !rest) { e.preventDefault(); hold.classList.add('down'); pourNow(); } });
 addEventListener('keyup', (e) => { if (e.code === 'Space') release(); });
 
 /* THE KEYS on a desktop: the arrows or WASD walk the bartender (up the screen is up), E or Enter uses what is
@@ -1626,7 +1707,7 @@ function reach() {
   return best;
 }
 addEventListener('keydown', (e) => {
-  if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (rest || typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
   if (KEYS[e.code]) { e.preventDefault(); held.add(e.code); sendSteer(); return; }
   if ((e.code === 'KeyE' || e.code === 'Enter') && !e.repeat) {
     const t = reach(); if (!t) return;
@@ -1876,7 +1957,7 @@ $('hOver').addEventListener('click', () => {
   if (!confirm('Start night ' + S.no + ' over? What you did tonight is lost.')) return;
   store.dropMid(); begin(); store.dropMid(); paintHome();
 });
-function playFromHome() { hideHome(); if (openingDecided) maybeOpening(); }
+function playFromHome() { hideHome(); if (openingDecided) maybeOpening(); restBack(); }
 /* another pub */
 function useSlot(n, quiet) {
   if (n === slot) return;
@@ -1939,7 +2020,7 @@ let slowFor = 0, wentLite = /[?&]shine\b/.test(location.search);   // ?shine kee
 let drawn = 0;
 function frame(now) {
   const dt = Math.min(0.25, (now - last) / 1000); last = now;
-  if (!paused && !holdOpen && !homeOn && !document.hidden) {
+  if (!paused && !rest && !holdOpen && !homeOn && !document.hidden) {
     if (now >= hitUntil) acc += dt * scale;   // an impact frame holds the room still for a beat (impact)
     const tick = 1 / CONFIG.tickHz;
     let n = 0;
@@ -1964,7 +2045,7 @@ function frame(now) {
     store.finish(end.bar, end.result, log, debugPlay).then(took).catch(() => {});
   }
   if (now - midAt > 3000) { midAt = now; keepMid(); }
-  stepVisit(dt); stepMovie(dt);
+  stepVisit(dt); stepMovie(dt); stepRest(dt);
   const ui = deco.ui(); ui.alpha = Math.min(1, acc * CONFIG.tickHz); ui.spot = shopPick; ui.settle = settleFrames > 0; ui.visitor = visitorUi(); ui.movie = movieUi() || homeUi(); ui.ing = selIng;
   ui.locked = upgradeList(CONFIG).filter(id => (CONFIG.economy.upgrades[id].chapter || 1) > S.chapter);
   if (S.phase === 'after' && !(S.tick % 10)) lockedFor = upgradeList(CONFIG).filter(id => { const u = CONFIG.economy.upgrades[id]; return u.unlock && needsOf(CONFIG, u.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive(), S.flags)).some(n => !n.ok); });
@@ -1973,7 +2054,7 @@ function frame(now) {
   /* the room is on screen: lift the loading screen (index.html #loading). Two frames, so the first slow one has landed. */
   if (drawn < 2 && ++drawn === 2) { document.body.classList.add('ready'); const ld = $('loading'); if (ld) setTimeout(() => ld.remove(), 700); }
   const open_ = S.phase === 'service' || S.phase === 'last' || S.phase === 'closing';
-  sound.frame(S.player.pouring, open_ ? Math.min(1, S.patrons.length / Math.max(6, ctx.seats.length)) : 0, open_ && !!S.built.jukebox, homeOn || S.phase === 'done' ? 'clear' : weatherOf(CONFIG, S.no, S.seed));
+  sound.frame(S.player.pouring && !rest, open_ ? Math.min(1, S.patrons.length / Math.max(6, ctx.seats.length)) : 0, open_ && !!S.built.jukebox, homeOn || S.phase === 'done' ? 'clear' : weatherOf(CONFIG, S.no, S.seed));
   drawOverlays(); drawHud(); drawAsks(); drawStory(); drawSay(); deco.slots();
   frames++;
   if (now - fpsT > 1000) {
@@ -2033,5 +2114,6 @@ window.__bar = {
   marker: () => fightMarker(S, CONFIG),
   game: GAME,
   movie: () => (movie ? movie.i : -1), movieShown: () => movieShown, skipMovie: () => endMovie(),
+  rest: () => (rest ? { k: rest.k, n: rest.n || 0 } : null),
   home: () => homeOn, slot: () => slot, play: () => playFromHome(), homeShot(at, look, pos, fov, front) { HOME_SHOT = { at, look, fov, front: !!front }; if (pos) HOME_AT = pos; homeCut = true; },
 };

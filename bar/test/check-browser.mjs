@@ -16,6 +16,8 @@
  *   cash left at a seat shows as its sum on the Clear chip
  *   trouble: a Trouble bubble, the choice card, a fight won with the SWING timing, your own drinks blur the room
  *   chapter 2: happy hour shows, the kitchen tile is up, a rum and cola is two holds, sound switches
+ *   leaving the page stops the night: a short look away goes straight on, a longer one (or Continue on the home) gets
+ *   the welcome back card with the night's own numbers, then 3, 2, 1, and only then does the clock run
  *   under 150 draw calls; every tile, bubble and button a thumb uses is 44 by 44
  *   what it takes to start playing is under 1.5 MB
  *
@@ -313,8 +315,98 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.waitForTimeout(600);
   ok(await page.evaluate(t => window.__bar.state().tick === t, back.tick), name + ': the saved night ran on under the home');
   await page.click('#hPlay');
-  await page.waitForFunction(t => !window.__bar.home() && window.__bar.state().tick > t, back.tick, { timeout: 30000 }).catch(() => {});
   ok(await page.evaluate(() => window.__bar.movie()) === -1, name + ': the opening played over a night in progress');
+  /* SHORT SESSIONS (the owner's cozy plan, 2026-12-22): Continue on a night under way brings the welcome back card. Its
+     numbers are the night's, the clock waits for its button, and then for 3, 2, 1. */
+  const restIs = (k) => page.waitForFunction(k => { const r = window.__bar.rest(); return (r ? r.k : null) === k; }, k, { timeout: 20000, polling: 30 }).then(() => true, () => false);
+  const cardOk = async (why) => {
+    ok(await restIs('card'), name + ': no welcome back card ' + why);
+    const c = await page.evaluate(() => { const S = window.__bar.state(), t = (id) => document.getElementById(id).textContent, tiles = [...document.querySelectorAll('#restTiles b')].map(b => b.textContent.trim());
+      const waits = S.patrons.filter(p => p.state === 'want' || p.state === 'ride').length, r = document.getElementById('restCard').getBoundingClientRect(), g = document.getElementById('restGo').getBoundingClientRect();
+      return { on: document.getElementById('restCard').classList.contains('on'), take: document.querySelector('#restHero .big b').textContent, want: '$' + Math.round(S.take), goal: document.querySelector('#restHero .big em').textContent === 'of $' + S.goal,
+        waiting: tiles[1], waits: String(waits), face: !!document.querySelector('#restTiles .mood') === S.patrons.some(p => p.state === 'want'), tray: tiles[2], carried: String(S.player.tray.length),
+        clock: tiles[0].replace(/\s/g, '') === document.getElementById('clock').textContent.replace(/\s/g, ''), eb: t('restEb').startsWith('Night ' + S.no + ' '), step: t('restStep').length > 3, tick: S.tick, tall: g.height >= 44, w: r.width }; });
+    ok(c.on && c.take === c.want && c.goal && c.waiting === c.waits && c.face && c.tray === c.carried && c.clock && c.eb && c.step && c.tall, name + ': the welcome back card ' + why + ' does not match the night (' + JSON.stringify(c) + ')');
+    await page.waitForTimeout(500);
+    ok(await page.evaluate(() => window.__bar.state().tick) === c.tick, name + ': the night ran under the welcome back card ' + why);
+    return c.tick;
+  };
+  /* every frame of the count is written down: the numbers it showed, and the tick under each */
+  const countOk = async (tick, why) => {
+    await page.evaluate(() => { window.__cn = []; const f = () => { const r = window.__bar.rest(); if (r && r.k === 'count') window.__cn.push([r.n, window.__bar.state().tick, +document.getElementById('countN').textContent]); if (r) requestAnimationFrame(f); }; f(); });
+    await tap('#restGo', () => !document.getElementById('restCard').classList.contains('on'));
+    ok(await restIs(null), name + ': the count never ended ' + why);
+    const seen = await page.evaluate(() => window.__cn), ns = seen.map(x => x[0]).filter((x, i, a) => x !== a[i - 1]).join();
+    ok(ns === Array.from({ length: CONFIG.rest.count }, (_, i) => CONFIG.rest.count - i).join() && seen.every(x => x[0] === x[2]), name + ': the count ' + why + ' showed ' + ns);
+    ok(seen.every(x => x[1] === tick), name + ': the night ran during the count ' + why);
+    ok(await page.waitForFunction(t => window.__bar.state().tick > t, tick, { timeout: 20000 }).then(() => true, () => false), name + ': the night did not run after the count ' + why);
+  };
+  await countOk(await cardOk('after Continue'), 'after Continue');
+  const hide = (v) => page.evaluate(v => { if (v) { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); } else { delete document.hidden; delete document.visibilityState; }
+    document.dispatchEvent(new Event('visibilitychange')); return window.__bar.state().tick; }, v);
+  /* a short look away: the clock stops, and there is no card */
+  const t1 = await hide(true);
+  await page.waitForTimeout(1000);
+  ok(await page.evaluate(() => window.__bar.state().tick) === t1, name + ': the night ran while the page was hidden');
+  await hide(false);
+  ok(await page.evaluate(() => window.__bar.rest() === null && !document.getElementById('restCard').classList.contains('on')), name + ': a short look away brought up the welcome back card');
+  ok(await page.waitForFunction(t => window.__bar.state().tick > t, t1, { timeout: 20000 }).then(() => true, () => false), name + ': the night did not go on after a short look away');
+  /* a longer one: the card, then the count */
+  const t2 = await hide(true);
+  await page.waitForTimeout(CONFIG.rest.awayS * 1000 + 500);
+  ok(await page.evaluate(() => window.__bar.state().tick) === t2 && await restIs('away'), name + ': the night was not paused while the page was hidden');
+  await hide(false);
+  ok(await cardOk('after leaving') === t2, name + ': the night moved between leaving and the card');
+  if (vp.hasTouch) {
+    /* a sideways phone: the card is docked on the right, whole, and the room is seen beside it */
+    await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(700);
+    const d = await page.evaluate(() => { const c = document.getElementById('restCard'), r = c.getBoundingClientRect(), g = document.getElementById('restGo').getBoundingClientRect(); return { left: r.left, in: r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, whole: c.scrollHeight <= c.clientHeight + 1, go: g.height, seen: g.bottom <= innerHeight }; });
+    ok(d.left >= 400 && d.in && d.whole && d.go >= 44 && d.seen, name + ': the welcome back card does not fit a sideways phone (' + JSON.stringify(d) + ')');
+    await page.setViewportSize(vp.viewport); await page.waitForTimeout(700);
+  }
+  await countOk(t2, 'after leaving');
+  /* leaving during the count puts the card back. The clock is held (scale 0), so the count cannot end between two steps of
+     this check however slow the machine is. */
+  const pauseAt = () => page.evaluate(() => { window.__bar.scale(0); document.getElementById('menuBtn').click(); document.getElementById('pauseBtn').click(); });
+  await pauseAt();
+  await page.evaluate(() => document.getElementById('restGo').click());
+  ok(await page.evaluate(() => (window.__bar.rest() || {}).k) === 'count', name + ': the count did not start');
+  await hide(true); await hide(false);
+  ok(await restIs('card'), name + ': leaving during the count did not put the card back');
+  await page.evaluate(() => { document.getElementById('restGo').click(); window.__bar.scale(1); });
+  await restIs(null);
+  /* A TAP SKIPS THE COUNT at any moment of it: a real tap on the room, on the first instant and on every number. Each
+     number is held on screen (scale 0) while the tap is sent, so this waits on the count and never on time. */
+  const spots = [[0.5, 0.5], [0.12, 0.3], [0.9, 0.12], [0.5, 0.95]];
+  for (let i = 0; i <= CONFIG.rest.count; i++) {
+    const n = i ? CONFIG.rest.count + 1 - i : CONFIG.rest.count, first = !i;
+    await pauseAt();
+    const held = await page.evaluate(([n, first]) => new Promise(done => {
+      document.getElementById('restGo').click();
+      const now = () => { const r = window.__bar.rest(); return { k: r && r.k, n: r && r.n, tick: window.__bar.state().tick }; };
+      if (first) { done(now()); return; }
+      /* let it run into this number by at least a frame, then hold it there */
+      let on = 0; window.__bar.scale(1);
+      const f = () => { const r = window.__bar.rest(); if (!r || (r.n === n && on++)) { window.__bar.scale(0); done(now()); } else requestAnimationFrame(f); }; requestAnimationFrame(f);
+    }), [n, first]);
+    ok(held.k === 'count' && held.n === n, name + ': the count did not hold on ' + n + ' (' + JSON.stringify(held) + ')');
+    const x = vp.viewport.width * spots[i % spots.length][0], y = vp.viewport.height * spots[i % spots.length][1];
+    if (vp.hasTouch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
+    ok(await restIs(null), name + ': a tap did not skip the count on ' + n + (first ? ', at its first instant' : ''));
+    ok(await page.evaluate(() => window.__bar.state().tick) === held.tick, name + ': the night ran before the count was skipped on ' + n);
+    await page.evaluate(() => window.__bar.scale(1));
+    ok(await page.waitForFunction(t => window.__bar.state().tick > t, held.tick, { timeout: 20000 }).then(() => true, () => false), name + ': the night did not run after a tap skipped the count on ' + n);
+  }
+  /* a menu left open is its own pause: no card over it. Its Pause row opens the same card, and reduced motion has no count */
+  await tap('#menuBtn', () => document.getElementById('menu').classList.contains('on'));
+  await hide(true); await page.waitForTimeout(CONFIG.rest.awayS * 1000 + 300); await hide(false);
+  ok(await page.evaluate(() => window.__bar.rest() === null && document.getElementById('menu').classList.contains('on')), name + ': the welcome back card came up over the menu');
+  await tap('#pauseBtn', () => document.getElementById('restCard').classList.contains('on'));
+  ok(await page.evaluate(() => document.getElementById('restTitle').textContent === 'Paused' && !document.getElementById('menu').classList.contains('on')), name + ': Pause in the menu did not open the pause card');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(() => document.getElementById('restGo').click());
+  ok(await page.evaluate(() => window.__bar.rest() === null && document.getElementById('countIn').hidden), name + ': reduced motion still got the count');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.evaluate(() => window.__bar.auto(true));
   await page.waitForTimeout(400);
   /* a chip that is placed by its own transform must not pulse by its transform: the Clear chip flew to the corner and back */
