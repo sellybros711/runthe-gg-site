@@ -30,7 +30,7 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
 | `analytics.js` | first party events to `/api/course/e`, off in the EU, the UK and Switzerland, inert under a browser driver |
 | `main.js`, `index.html` | the loop, the HUD, the results card, the menu, the debug tools (`?debug`) |
 | `functions/_course/`, `functions/api/course/[[path]].js` | the save route: who is asking, the replay, the database, the events |
-| `supabase/187_course.sql` | the course on the server. Only the service role reads or writes it |
+| `supabase/187_course.sql`, `203_course_adopt.sql` | the course on the server. Only the service role reads or writes it |
 
 ## The shape of the game (agreed with the owner, 2026-11-25)
 

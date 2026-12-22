@@ -3,6 +3,7 @@
  *
  *   GET  /api/course/state?seed=N   the account's course (made on the first visit)
  *   POST /api/course/shift          file one shift: { no, v, checksum, log }
+ *   POST /api/course/adopt          an account with no day filed takes a device's course: { seed }
  *   GET  /api/course/e              the events probe: { on }
  *   POST /api/course/e              a batch of events (events.js)
  *
@@ -12,6 +13,11 @@
  * has stored, and files ITS numbers. The page's checksum is only compared,
  * to say whether the two agreed. The shift number must be the next one, so a
  * retry or a second tab changes nothing.
+ *
+ * ADOPT TAKES A SEED AND NOTHING ELSE. The account's course is made again from
+ * it, as a first visit makes one, and only while no day is filed (the
+ * database decides that, under a lock: supabase/203). The device's days are
+ * then filed and replayed like any others, so no number of the page's is used.
  *
  * A course belongs to a signed in account. A guest plays on the device and
  * the page files those shifts, in order, after signing in. */
@@ -89,8 +95,17 @@ export async function handle({ method, sub, query, body, uid, country }, db, cfg
     if (batch && allowed(country) && (uid || batch.device)) { try { await db.events(uid, batch.device, batch.rows); } catch (e) { /* a failed write is dropped, never shown */ } }
     return { status: 204, json: null };
   }
-  if (s !== 'state' && s !== 'shift') return json(404, { error: 'not found' });
+  if (s !== 'state' && s !== 'shift' && s !== 'adopt') return json(404, { error: 'not found' });
   if (!uid) return json(401, { error: 'sign in' });
+  if (s === 'adopt') {
+    if (method !== 'POST') return json(405, { error: 'method' });
+    const seed = body && typeof body.seed === 'number' ? seedOf(body.seed) : null;
+    if (seed === null) return json(400, { error: 'seed' });
+    let a = null;
+    try { a = await db.adopt(uid, seed, seedHoles()); } catch (e) { return json(503, { error: 'database' }); }   // 203 not run yet lands here too: the page keeps its course and asks again later
+    if (!a || !a.row || !a.row.course) return json(503, { error: 'database' });
+    return a.adopted ? json(200, { ok: true, course: toCourse(a.row) }) : json(409, { error: 'played', course: toCourse(a.row) });
+  }
   let row = null;
   try {
     const seed = seedOf(query && query.seed);
@@ -102,6 +117,10 @@ export async function handle({ method, sub, query, body, uid, country }, db, cfg
 
   if (method !== 'POST') return json(405, { error: 'method' });
   if (!body || typeof body !== 'object') return json(400, { error: 'body' });
+  /* A day belongs to the seed it was played on. Another device can have the account take its course between two of this
+     one's days, so a day that says its seed is refused on any other. */
+  const from = seedOf(query && query.seed);
+  if (query && query.seed !== undefined && from !== course.seed) return json(409, { error: 'seed', course });
   if (body.no !== course.shiftsFiled + 1) return json(409, { error: 'shift', course });
   /* A page a deploy or two behind still has its day kept: the server's own replay decides every number anyway, so the
      day is played again under today's rules (2026-12-01: a played day must never be thrown away for a version). */

@@ -135,13 +135,13 @@ test('the store: an account that already has a course keeps it', async () => {
 
 test('the store: more progress is never overwritten by less without asking, and a replaced course is backed up (2026-12-02)', async () => {
   const db = memoryDb(), who = { id: 'u1' }, acct = page(db, who);
-  await acct.store.sync();                                   // the account has a course on day 0
+  await acct.store.sync(); const one = play(acct.store.course()); await acct.store.finish(one.end, one.log, false);   // the account has a course with one day filed
   /* a guest plays three days on this device, then signs in to that account */
   const guest = { id: null }, p = page(db, guest, mem(), 4242);
   let c = p.store.course();
   for (let i = 0; i < 3; i++) { const g = play(c); await p.store.finish(g.end, g.log, false); c = g.end.course; }
   guest.id = 'u1';
-  assert.equal(await p.store.sync(), 'ask', 'three days here, none there: ask');
+  assert.equal(await p.store.sync(), 'ask', 'three days here, one there: ask');
   assert.equal(p.store.course().shiftsFiled, 3);
   /* keep this device's: never replaced on later loads, and its days stay here */
   assert.equal(p.store.choose(false), 'kept');
@@ -435,12 +435,12 @@ test('the store: a device\'s days are never filed onto an account\'s course of a
   assert.equal(again.store.course().seed, 4242); assert.equal(again.store.course().shiftsFiled, c.shiftsFiled + 1);
 });
 
-test('the store: keeping this device\'s course on an empty account is said as it is, and filing starts only when the account\'s course is this one', async () => {
-  const db = memoryDb(); await page(db, { id: 'u1' }).store.sync();
+test('the store: keeping this device\'s course on a played account is said as it is, and filing starts only when the account\'s course is this one', async () => {
+  const db = memoryDb(), first = page(db, { id: 'u1' }); await first.store.sync(); await days(first, 1);
   const guest = { id: null }, storage = mem(), p = page(db, guest, storage, 4242); await days(p, 2);
   assert.equal(p.store.where(), 'guest');
-  guest.id = 'u1'; await p.store.sync(); p.store.choose(false);
-  assert.equal(p.store.where(), 'kept'); assert.equal(db.courses.get('u1').shifts_filed, 0);
+  guest.id = 'u1'; await p.store.sync(); assert.equal(p.store.canSave(), false); assert.equal(p.store.choose(false), 'kept');
+  assert.equal(p.store.where(), 'kept'); assert.equal(db.courses.get('u1').shifts_filed, 1); assert.equal(db.courses.get('u1').seed, 5);
   /* another account that has never been opened takes the device's course, seed and all, day by day */
   const other = { id: null }, q = page(db, other, mem(), 777), c = await days(q, 2);
   other.id = 'u2';
@@ -464,4 +464,113 @@ test('the store: too many unfiled days to file is asked about, never answered wi
   const g = play(p.store.course()), n = g.end.course.shiftsFiled;
   assert.equal(await p.store.finish(g.end, g.log, false), 'ask');
   assert.equal(p.store.course().shiftsFiled, n, 'still the device\'s'); assert.deepEqual(p.store.asked(), { device: n, account: 0, same: true });
+});
+
+/* AN UNPLAYED ACCOUNT TAKES THE DEVICE'S COURSE (2026-12-22, supabase/203): the seed is all that is sent, then the days are
+   filed and replayed as any others. */
+const adoptAs = (db, uid, body, method = 'POST', query = {}) => handle({ method, sub: 'adopt', uid, query, body }, db);
+/* an account opened once and never played (seed 5), and a device that signs in to it with n days of seed 4242 */
+async function unplayed(n, opts = {}) {
+  const db = memoryDb(); await page(db, { id: 'u1' }).store.sync();
+  const guest = { id: null }, storage = mem(), w = wire(db, guest), hit = { adopt: null };
+  const fetchFn = async (url, o) => (hit.adopt && /adopt/.test(url) ? hit.adopt(url, o) : w.fetchFn(url, o));
+  const make = () => createStore({ cfg: CONFIG, map: MAP, storage, fetchFn, auth: w.auth, randomSeed: () => 4242 });
+  const store = make(), c = await days({ store }, n); guest.id = 'u1';
+  if (!opts.quiet) { assert.equal(await store.sync(), 'ask'); }
+  return { db, store, make, storage, net: w.net, hit, c, send: w.fetchFn };
+}
+
+test('the route: adopt gives an unplayed account the new course of that seed, exactly as a first visit makes it', async () => {
+  const db = memoryDb(); await handle({ method: 'GET', sub: 'state', uid: 'u1', query: { seed: '5' } }, db);
+  const r = await adoptAs(db, 'u1', { seed: 77, cash: 999999, stars: 5, course: { cash: 1 }, holes: [] });
+  assert.equal(r.status, 200); assert.deepEqual(r.json.course, newCourse(CONFIG, MAP, 77), 'nothing but the seed is read');
+  await handle({ method: 'GET', sub: 'state', uid: 'u2', query: { seed: '77' } }, db);
+  assert.deepEqual({ ...db.courses.get('u1'), id: 0 }, { ...db.courses.get('u2'), id: 0 }, 'the same row a first visit makes');
+  const writes = db.writes; assert.equal((await adoptAs(db, 'u1', { seed: 77 })).status, 200); assert.equal(db.writes, writes, 'the same seed again writes nothing');
+});
+
+test('the route: adopt never touches a course with a day filed, and refuses a guest, a bad seed and a GET', async () => {
+  const db = memoryDb(), p = page(db, { id: 'u1' }); await p.store.sync(); await days(p, 1);
+  const before = JSON.stringify(db.courses.get('u1')), writes = db.writes;
+  for (const seed of [77, 5]) {
+    const r = await adoptAs(db, 'u1', { seed });
+    assert.equal(r.status, 409); assert.deepEqual(r.json.course, p.store.course(), 'and says what is stored');
+  }
+  assert.equal((await adoptAs(db, null, { seed: 77 })).status, 401);
+  for (const b of [null, {}, { seed: null }, { seed: '77' }, { seed: 1.5 }, { seed: 4294967296 }, { seed: [] }]) assert.equal((await adoptAs(db, 'u1', b)).status, 400, JSON.stringify(b));
+  assert.equal((await adoptAs(db, 'u1', null, 'GET')).status, 405);
+  assert.equal(JSON.stringify(db.courses.get('u1')), before); assert.equal(db.writes, writes);
+  /* 203 not run yet: the database has no such function */
+  assert.equal((await adoptAs({ adopt: async () => { throw new Error('db 404'); } }, 'u1', { seed: 77 })).status, 503);
+});
+
+test('the route: a day that says it is of another seed is never filed', async () => {
+  const db = memoryDb(), c = (await handle({ method: 'GET', sub: 'state', uid: 'u1', query: { seed: '7' } }, db)).json.course, a = play(c);
+  const send = seed => handle({ method: 'POST', sub: 'shift', uid: 'u1', query: { seed }, body: { no: 1, v: CONFIG.version, log: a.log } }, db);
+  const r = await send('8'); assert.equal(r.status, 409); assert.equal(r.json.course.seed, 7); assert.equal(db.shifts.length, 0);
+  assert.equal((await send('7')).status, 200);
+});
+
+test('the store: keeping this device\'s course on an unplayed account makes it the account\'s, day by day', async () => {
+  const { db, store, net, c } = await unplayed(2);
+  assert.equal(store.canSave(), true);
+  assert.equal(store.choose(false), 'sending'); assert.equal(store.where(), 'pending', 'not said to be saved before it is');
+  const from = net.calls.length;
+  assert.equal(await store.sync(), 'saved');
+  assert.deepEqual(net.calls.slice(from), ['GET state', 'POST adopt', 'POST shift', 'POST shift']);
+  assert.equal(store.where(), 'account'); assert.equal(store.pending(), 0); assert.equal(store.keptHere(), false); assert.deepEqual(store.course(), c);
+  const row = db.courses.get('u1'); assert.equal(row.seed, 4242); assert.equal(row.shifts_filed, 2); assert.equal(row.cash, c.cash); assert.ok(db.shifts.every(x => x.verified === 'replay'));
+  /* a second device gets it, and the next day is filed as usual */
+  const other = page(db, { id: 'u1' }, mem(), 9); assert.equal(await other.store.sync(), 'saved'); assert.deepEqual(other.store.course(), c);
+  const g = play(store.course()); assert.equal(await store.finish(g.end, g.log, false), 'saved'); assert.equal(db.shifts.length, 3);
+});
+
+test('the store: an adopt that does not go through changes nothing here, and is sent again', async () => {
+  const { db, store, make, net, hit, c } = await unplayed(2);
+  store.choose(false);
+  const still = (s, n) => { assert.equal(s.course().seed, 4242); assert.equal(s.pending(), n); assert.equal(s.where(), 'pending'); assert.equal(s.asked(), null); assert.equal(db.shifts.length, 0); };
+  net.up = false; assert.equal(await store.sync(), 'offline'); still(store, 2); net.up = true;
+  hit.adopt = async () => { throw new Error('dropped'); }; assert.equal(await store.sync(), 'offline'); still(store, 2);
+  for (const status of [503, 404, 500]) { hit.adopt = async () => ({ status, json: async () => ({ error: 'x' }) }); assert.equal(await store.sync(), 'later'); still(store, 2); }
+  hit.adopt = async () => ({ status: 200, json: async () => { throw new Error('not json'); } }); assert.equal(await store.sync(), 'later'); still(store, 2);
+  hit.adopt = async () => ({ status: 401, json: async () => ({}) }); assert.equal(await store.sync(), 'signedout'); still(store, 2);
+  assert.deepEqual(store.course(), c);
+  /* a day played meanwhile is kept with the rest */
+  hit.adopt = async () => ({ status: 503, json: async () => ({}) });
+  const g = play(store.course()); assert.equal(await store.finish(g.end, g.log, false), 'later'); still(store, 3);
+  /* the page opens again with the server back: nothing is asked twice, and it goes */
+  hit.adopt = null; const again = make();
+  assert.equal(await again.sync(), 'saved'); assert.equal(again.where(), 'account'); assert.equal(db.shifts.length, 3); assert.deepEqual(again.course(), g.end.course);
+});
+
+test('the store: an adopt whose answer was lost is picked up from the account', async () => {
+  const { db, store, hit, send, c } = await unplayed(1);
+  store.choose(false);
+  hit.adopt = async (u, o) => { await send(u, o); throw new Error('the answer was lost'); };
+  assert.equal(await store.sync(), 'offline'); assert.equal(db.courses.get('u1').seed, 4242);
+  assert.equal(await store.sync(), 'saved'); assert.equal(store.where(), 'account'); assert.equal(db.shifts.length, 1); assert.deepEqual(store.course(), c);
+});
+
+test('the store: an account played on before the adopt is never replaced: it is asked about again', async () => {
+  for (const late of [false, true]) {
+    const { db, store, hit, send, c } = await unplayed(2);
+    store.choose(false);
+    const phone = page(db, { id: 'u1' }); await phone.store.sync();
+    /* the other device files its day before this one asks (late: between its question and its adopt) */
+    if (late) hit.adopt = async (u, o) => { await days(phone, 1); return send(u, o); }; else await days(phone, 1);
+    assert.equal(await store.sync(), 'ask');
+    assert.equal(store.canSave(), false); assert.deepEqual(store.asked(), { device: 2, account: 1, same: false });
+    assert.equal(db.courses.get('u1').seed, 5); assert.equal(db.shifts.length, 1); assert.deepEqual(store.course(), c);
+    assert.equal(store.choose(false), 'kept'); assert.equal(store.where(), 'kept');
+  }
+});
+
+test('the store: a course with more days than the queue holds, or one restored from a backup, is kept here and nothing is sent', async () => {
+  const long = await unplayed(QUEUE_MAX + 2);
+  assert.equal(long.store.canSave(), false); assert.equal(long.store.choose(false), 'kept'); assert.equal(long.store.where(), 'kept');
+  /* start over on the account, then restore: its days are gone */
+  const { db, store, net, c } = await unplayed(2);
+  assert.equal(store.choose(true), 'saved'); assert.equal(store.course().seed, 5);
+  store.restore(0); assert.deepEqual(store.course(), c); assert.equal(store.where(), 'kept');
+  assert.equal(await store.sync(), 'kept'); assert.ok(!net.calls.includes('POST adopt')); assert.equal(db.courses.get('u1').seed, 5);
 });

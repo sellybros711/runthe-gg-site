@@ -12,7 +12,7 @@ import { MAP } from './map.js?v=19';
 import { cartsAt, wantedOf, nextSpend, owedOf, asksOf, lookOf, staffRoster, candidates, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter } from './sim.js?v=53';
 import { holeGeom, playRounds } from './shot.js?v=2';
 import { makeBot } from './bot.js?v=48';
-import { createStore } from './store.js?v=51';
+import { createStore } from './store.js?v=52';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=2';
 import { createRenderer } from './render.js?v=82';
@@ -1992,21 +1992,23 @@ function askWhich() {
   if (!q) return;
   const none = !q.account; $('whichAccount').textContent = none ? 'Start over on day 1' : 'Use my account\'s course';   // an account nobody has finished a day on has nothing to go back to
   $('whichText').textContent = 'This device has a course on day ' + (q.device + 1) + '. ' + (none ? 'Your account has no days saved yet.' : 'Your account has ' + (q.same ? 'the same course on day ' : 'a course on day ') + (q.account + 1) + '.');
-  $('whichNote').textContent = 'Keep this device\'s and it stays here only, not in your account. ' + (none ? 'Start over' : 'Use your account\'s') + ' and this one is backed up in Menu, Older courses.';
+  $('whichNote').textContent = (store.canSave() ? 'Keep this device\'s and it is saved to your account. ' : 'Keep this device\'s and it stays here only, not in your account. ') + (none ? 'Start over' : 'Use your account\'s') + ' and this one is backed up in Menu, Older courses.';
   openSheet('which');
 }
 function chose(useAccount) {
-  store.choose(useAccount); closeSheet('which');
+  const how = store.choose(useAccount); closeSheet('which');
+  if (how === 'sending') { banner('Saving this course to your account.', 2600); paintAcct(); resync(true); return; }
   if (keyOf(store.course()) !== courseKey && !ended) begin();
   banner(useAccount ? 'Your account\'s course is loaded.' : 'Kept on this device. It is not in your account.', 2600); paintAcct();
 }
 $('whichDevice').addEventListener('click', () => chose(false));
 $('whichAccount').addEventListener('click', () => chose(true));
-function resync() {
+function resync(told) {
   store.sync().then(how => {
     if (how === 'ask') { askWhich(); return; }
     /* a different course arrived (the account's): the day starts again on it */
     if (keyOf(store.course()) !== courseKey && (!ended || $('results').classList.contains('on'))) { if (!ended) begin(); }
+    if (told) banner(how === 'saved' ? 'Saved to your account.' : how === 'refused' || how === 'server' ? 'Your account\'s course is loaded.' : 'Not saved to your account yet. It is kept on this device and sent again later.', 3600);
     paintAcct();
   });
 }

@@ -279,6 +279,39 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await w.context.close();
 }
 
+/* AN UNPLAYED ACCOUNT TAKES THE DEVICE'S COURSE (2026-12-22): a guest's two days, signed in to an account opened once and
+   never played. A server that cannot do it yet changes nothing and is not called a save; the next open sends it. */
+{
+  const { CONFIG } = await import('../config.js'), { MAP } = await import('../map.js'), sim = await import('../sim.js'), { makeBot } = await import('../bot.js');
+  let c = sim.newCourse(CONFIG, MAP, 4242); const queue = [];
+  for (let i = 0; i < 2; i++) {
+    const ctx = sim.makeCtx(c, CONFIG, MAP), S = sim.startShift(c, CONFIG, MAP), bot = makeBot();
+    while (!S.done) { bot(S, ctx); sim.step(S, ctx); }
+    const end = sim.endShift(S, ctx, c); queue.push({ no: end.result.no, v: end.result.v, checksum: end.result.checksum, log: S.log }); c = end.course;
+  }
+  await s.db.open('u6', 5, sim.newCourse(CONFIG, MAP, 5).holes.map(h => ({ ord: h.ord, par: h.par, template: 'x', open: h.open, condition: { green: h.green, fairway: h.fairway } })));
+  const real = s.db.adopt, shifts = s.db.shifts.length; s.db.adopt = async () => { throw new Error('db 404'); };   // as before supabase/203 is run
+  const k = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, { signedAs: 'u6', device: { course: c, queue, uid: null, lost: false } });
+  const acct = () => k.page.evaluate(() => ({ where: window.__course.store.where(), acct: document.getElementById('acct').textContent, said: document.getElementById('banner').textContent, day: window.__course.store.course().shiftsFiled, seed: window.__course.store.course().seed, pending: window.__course.store.pending() }));
+  await k.page.waitForFunction(() => document.getElementById('which').classList.contains('on'), null, { timeout: 10000 }).catch(() => {});
+  const note = await k.page.evaluate(() => document.getElementById('whichNote').textContent);
+  ok(/it is saved to your account/.test(note) && !/stays here only/.test(note), 'adopt: the question does not say the course is saved to the account: "' + note + '"');
+  await k.page.evaluate(() => document.getElementById('whichDevice').click());
+  await k.page.waitForFunction(() => /Not saved to your account yet/.test(document.getElementById('banner').textContent), null, { timeout: 8000 }).catch(() => {});
+  const no = await acct();
+  ok(/Not saved to your account yet/.test(no.said) && /2 days are on this device and not in your account yet/.test(no.acct) && no.day === 2 && no.seed === 4242 && no.pending === 2 && s.db.courses.get('u6').seed === 5, 'adopt: a server that could not do it was not told as it is, or cost the device something: ' + JSON.stringify(no));
+  s.db.adopt = real; s.log.length = 0;
+  await k.page.reload({ waitUntil: 'commit' });
+  await k.page.waitForFunction(() => window.__course && window.__course.store.where() === 'account' && /saved to your account/.test(document.getElementById('acct').textContent), null, { timeout: 30000 }).catch(() => {});
+  const yes = await acct(), row = s.db.courses.get('u6');
+  ok(yes.where === 'account' && /Your course is saved to your account/.test(yes.acct) && yes.day === 2 && yes.pending === 0, 'adopt: the next open did not save the course to the account: ' + JSON.stringify(yes));
+  ok(row.seed === 4242 && row.shifts_filed === 2 && row.cash === c.cash && s.db.shifts.length === shifts + 2 && s.db.shifts.slice(-2).every(x => x.verified === 'replay'), 'adopt: the account does not hold the two replayed days');
+  ok(s.log.filter(l => l === 'POST adopt').length === 1 && s.log.filter(l => l === 'POST shift').length === 2, 'adopt: it was not one adopt and two days: ' + s.log.join(', '));
+  ok(k.errors.length === 0, 'adopt: console errors: ' + k.errors.slice(0, 4).join(' | '));
+  notes.push('adopt: an unplayed account took the device\'s course and its two days, after a first try the server could not do');
+  await k.context.close();
+}
+
 /* ---- TWO CLUBS (the owner, 2026-12-07): the page draws the club you are at, Your clubs shows both, and saying you
    are travelling starts the next morning on the other property ---- */
 {

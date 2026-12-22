@@ -64,8 +64,8 @@ jobs:
       - name: A whole shift at 390x844 and 1440x900
         run: node course/test/check-browser.mjs
 
-  # 187 applied twice (it must be safe to run twice) on top of the events
-  # tables it writes to, then its checks.
+  # 187 and 203 applied twice (each must be safe to run twice) on top of the
+  # events tables 187 writes to, then their checks.
   sql:
     runs-on: ubuntu-latest
     services:
@@ -81,7 +81,7 @@ jobs:
       PGPASSWORD: postgres
     steps:
       - uses: actions/checkout@v4
-      - name: The migration twice, then its checks
+      - name: Each migration twice, then its checks
         run: |
           createdb ev
           psql -q -d ev -c 'create role authenticated' -c 'create role anon' -c 'create role service_role'
@@ -93,3 +93,8 @@ jobs:
           psql -q -d ev -f supabase/test/course_test.sql 2>&1 | tee out.txt
           test "$(grep -c '^ ok ' out.txt)" -ge 39
           ! grep -v '^ ok ' out.txt | grep -q .
+          psql -q -d ev -v ON_ERROR_STOP=1 -f supabase/203_course_adopt.sql
+          psql -q -d ev -v ON_ERROR_STOP=1 -f supabase/203_course_adopt.sql
+          psql -q -d ev -f supabase/test/course_adopt_test.sql 2>&1 | tee adopt.txt
+          test "$(grep -c '^ ok ' adopt.txt)" -ge 19
+          ! grep -v '^ ok ' adopt.txt | grep -q .
