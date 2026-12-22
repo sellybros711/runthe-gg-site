@@ -42036,7 +42036,8 @@ function maybeBucketRewards(){ try{
     var st=LS.get(acctKey('bag_bucket_packs'),null)||{}; st.granted=st.granted||{};
     var got=[], changed=false;
     rows.forEach(function(r){
-      var cfg=tiers[r&&r.package_id]; if(!cfg||!r.stripe_event) return;
+      // A first coin buy is filed as '<id>+fp' (the +100% first purchase), so strip it as loadBucketBuys does.
+      var cfg=tiers[String((r&&r.package_id)||'').replace(/\+fp$/,'')]; if(!cfg||!r.stripe_event) return;
       if(st.granted[r.stripe_event]) return;
       st.granted[r.stripe_event]=1; changed=true;
       if(r.status!=='paid') return;   // refunded/disputed before the packs were granted -> never grant
