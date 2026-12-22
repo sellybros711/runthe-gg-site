@@ -3432,12 +3432,12 @@ async function browser() {
           return bad;
         });
         ok(keep.length === 0, `${tag}: switching tabs redraws nothing that did not change (${keep.slice(0, 3).join(', ') || 'face, tab bar, card and meters kept'})`);
-        const pr = { n: 0, face: 0, bar: 0, card: 0, stale: [] };
+        const pr = { n: 0, face: 0, bar: 0, card: 0, stale: [], same: 0, actor: 0 };
         for (let i = 0; i < 40 && pr.n < 16; i++) {
           /* the year's summary is tapped through, as every walk does (Age up) */
           if (await passYear(page)) { await page.waitForTimeout(150); continue; }
           if (await page.$('#tkov:not([hidden]) #tk-go')) { await page.click('#tkov #tk-go').catch(() => {}); await page.waitForTimeout(150); continue; }
-          const before = await page.evaluate(() => { window.__m = [document.querySelector('#cr-lookbtn'), document.querySelector('.k-tabbar'), document.querySelector('.cr-id')]; return !!RTF_CAREER_UI.state().cur; });
+          const before = await page.evaluate(() => { const id = document.querySelector('.cr-id'); window.__m = [document.querySelector('#cr-lookbtn'), document.querySelector('.k-tabbar'), id, document.querySelector('.cr-id .k-actor > *'), id && id.getAttribute('data-ident')]; return !!RTF_CAREER_UI.state().cur; });
           const sel = (await page.$('.cr-choice')) ? '.cr-choice' : (await page.$('#cr-next')) ? '#cr-next' : null;
           if (!before || !sel) break;
           await page.waitForFunction((sel) => { const e = document.querySelector(sel); return e && !e.disabled; }, sel, { timeout: 3000 }).catch(() => {});
@@ -3445,13 +3445,16 @@ async function browser() {
           await page.waitForTimeout(450);
           const a = await page.evaluate(() => { const L = RTF_CAREER_UI.state().cur; if (!L) return null; const C = window.RTF_CAREER, m = window.__m;
             return { face: document.querySelector('#cr-lookbtn') === m[0], bar: document.querySelector('.k-tabbar') === m[1], card: document.querySelector('.cr-id') === m[2],
-              ovr: (document.querySelector('#cr-ovr') || {}).textContent, eng: String(C.show(C.ovrOf(L))), team: L.team }; });
+              ovr: (document.querySelector('#cr-ovr') || {}).textContent, eng: String(C.show(C.ovrOf(L))), team: L.team,
+              /* his figure on the card, while the face it shows did not change */
+              same: !!document.querySelector('.cr-id') && document.querySelector('.cr-id').getAttribute('data-ident') === m[4], actor: document.querySelector('.cr-id .k-actor > *') === m[3] }; });
           if (!a) break;
-          pr.n++; pr.face += a.face; pr.bar += a.bar; pr.card += a.card;
+          pr.n++; pr.face += a.face; pr.bar += a.bar; pr.card += a.card; if (a.same) { pr.same++; pr.actor += a.actor; }
           if (a.ovr !== a.eng && pr.stale.length < 3) pr.stale.push(a.ovr + ' for ' + a.eng);
         }
         ok(pr.n >= 10 && pr.face === pr.n && pr.bar === pr.n, `${tag}: across ${pr.n} presses his face and the tab bar are never redrawn (${pr.face} and ${pr.bar} kept)`);
         ok(pr.n >= 10 && pr.card * 2 >= pr.n && !pr.stale.length, `${tag}: the player card is kept when it did not change, and never shows a stale overall (${pr.card} of ${pr.n} kept; ${pr.stale.join(', ') || 'none stale'})`);
+        ok(pr.same >= 8 && pr.actor === pr.same, `${tag}: a new overall, age or contract changes the number on the card, never his figure (${pr.actor} of ${pr.same} presses kept him)`);
         const running = () => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('#s-car, #cr-sheet') && (a.effect.getComputedTiming().duration || 0) > 0)
           .map((a) => ({ name: a.animationName || '', el: (a.effect.target.id || a.effect.target.className || '').toString().slice(0, 24), tf: JSON.stringify(a.effect.getKeyframes()).indexOf('transform') >= 0 })));
         /* reduced motion (this context): nothing moves on a tab or a sheet */

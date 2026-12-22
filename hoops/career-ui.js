@@ -3267,7 +3267,10 @@ function shellHtml(L){
    two columns, the app bar and the tab bar are opened up and patched inside.
    A part is compared with the markup it was drawn from (__kh), never with the
    live page, which scripts change after (a fitted font size, an open fold). */
-var PATCH_OPEN = { 'cr-grid': 1, 'cr-side': 1, 'cr-main': 1, 'k-abar': 1, 'k-tabbar': 1 };
+/* The player card and its stage are opened too (2026-12-21): his overall, age
+   or contract moves on most presses now, and the whole card went with it, his
+   figure redrawn for a new number. Opened, the number changes and he stays. */
+var PATCH_OPEN = { 'cr-grid': 1, 'cr-side': 1, 'cr-main': 1, 'k-abar': 1, 'k-tabbar': 1, 'cr-id': 1, 'k-stage': 1 };
 var PATCH_RUNTIME = { 'cr-tabin': 1, 'k-more-r': 1, 'is-open': 1 };
 function partKey(el){
   if (el.id) return '#' + el.id;
@@ -3289,7 +3292,10 @@ function patchParts(oldP, newP){
     var k = partKey(n), o = null;
     for (var i = 0; i < olds.length; i++) if (olds[i] && partKey(olds[i]) === k) { o = olds[i]; olds[i] = null; break; }
     if (o && PATCH_OPEN[k] && o.tagName === n.tagName) {
-      if (o.getAttribute('class') !== n.getAttribute('class')) o.setAttribute('class', n.getAttribute('class') || '');
+      /* an opened part keeps its node, so its own attributes are carried over
+         (the card's data-ident is the face it shows) */
+      [].slice.call(o.attributes).forEach(function(a){ if (!n.hasAttribute(a.name)) o.removeAttribute(a.name); });
+      [].slice.call(n.attributes).forEach(function(a){ if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value); });
       patchParts(o, n); return o;
     }
     var h = PATCH_OPEN[k] ? null : partHtml(n);
