@@ -16,7 +16,7 @@
  * Sizes are in the room's own units (`room.js` W, Zof; a wall is 3.4 high). The front wall stands at y = 0, the east
  * wall at x = map.w + 0.2, and the street is y < 0. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, Batch, canvasTex, glowTex, paintWall } from './room.js?v=37';
+import { W, Zof, K, Batch, canvasTex, glowTex, paintWall } from './room.js?v=38';
 import { pixelSurface } from './look.js?v=4';
 
 const GROUND = 3.4, TOP = 6.3, ROOF = 6.62;   // the shopfront's height, the upper floor's, the parapet's
@@ -185,7 +185,8 @@ export function buildFront(map, layout, opt = {}) {
     timber.box(a, a + 0.06, YF - 0.07, YF + 0.02, SILL, LIGHT, GREEN); timber.box(b - 0.06, b, YF - 0.07, YF + 0.02, SILL, LIGHT, GREEN);
     timber.box(a, b, YF - 0.07, YF + 0.02, LIGHT - 0.06, LIGHT, GREEN); timber.box(a, b, YF - 0.08, YF + 0.02, HEAD - 0.035, HEAD + 0.035, GREEN);
     const tall = Math.max(1, Math.round((b - a) / 0.72));
-    for (let i = 1; i < tall; i++) { const x = a + (b - a) * i / tall; timber.box(x - 0.022, x + 0.022, YF - 0.06, YF + 0.01, SILL, HEAD, GREEN); }
+    /* the window OPEN hangs in (the first to the right of the door) is one clear pane, so no bar crosses the sign */
+    if (!(right.length && idx === left.length)) for (let i = 1; i < tall; i++) { const x = a + (b - a) * i / tall; timber.box(x - 0.022, x + 0.022, YF - 0.06, YF + 0.01, SILL, HEAD, GREEN); }
     const small = tall * 2;
     for (let i = 1; i < small; i++) { const x = a + (b - a) * i / small; timber.box(x - 0.015, x + 0.015, YF - 0.06, YF + 0.01, HEAD, LIGHT, GREEN); }
     glass.box(a + 0.06, b - 0.06, YF - 0.035, YF - 0.025, SILL + 0.02, HEAD - 0.035, 0xcfe4ff);
@@ -438,6 +439,10 @@ export function buildFront(map, layout, opt = {}) {
   }
   update(0, 1);
   const dispose = () => { group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map !== glowTex && o.material.dispose) o.material.dispose(); }); for (const t of temps) t.dispose(); };
-  return { group, update, dispose, glassMesh, key: frontKey(map, layout, snow, opt) };
+  /* OPEN HANGS IN THE WINDOW TO THE RIGHT OF THE DOOR (the owner, 2026-12-22: "Can we put the open sign in the window to
+     the right of the door"). This is that pane: its middle, and the room the sign has, a little inside the frame. */
+  const ob = right[0] || left[left.length - 1];
+  const openSpot = ob ? { x: (ob[0] + ob[1]) / 2, h: (SILL + HEAD) / 2, w: (ob[1] - ob[0]) - 0.24, tall: HEAD - SILL - 0.2 } : null;
+  return { group, update, dispose, glassMesh, openSpot, key: frontKey(map, layout, snow, opt) };
 }
 export const frontKey = (map, layout, snow, opt = {}) => [map.w, map.doorIn[0], map.patio ? 1 : 0, (layout && layout.name || 'The Corner Tap').toUpperCase(), snow ? 1 : 0, Math.round((opt.grade == null ? 1 : opt.grade) * 40), opt.door || 1, opt.lamps || 1, opt.vibe || 'dive'].join('|');
