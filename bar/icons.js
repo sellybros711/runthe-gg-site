@@ -187,3 +187,38 @@ const GLASS = {
   mug: () => G.copper('#b8622f'),
 };
 export const glassArt = (kind) => svg(GLASS[kind] ? GLASS[kind]() : GLASS.pint());
+
+/* THE KEEPSAKES the regulars leave (config `regulars.list[..].keep`), the same things that hang in the room (`KEEP` in room.js) */
+const KEEP = {
+  glove:  () => fill('M5 13.500c-1.300-3.200-.700-5.500.800-5.700c.900-.100 1.400.700 1.600 1.700c-.200-3.300.200-5.500 1.700-5.600c1.300 0 1.700 1.300 1.700 3.700c.100-2.600.700-4.200 2-4.100c1.300.100 1.600 1.700 1.500 4.200c.400-1.900 1.100-3 2.200-2.700c1.300.400 1.400 2.100 1 4.400c-.200 1.500-.200 2.700.800 3.600c1.500 1.400 1.600 3.200.100 4.100c-1.200.700-2 .500-2.700 1.400c-1.100 1.500-2.700 2.200-5 2c-3.200-.300-4.500-3.600-5.700-7z', '#a8622c')
+    + line('M7.400 9.500l1.200 4.500M10.800 7.600l.6 5M14.300 7.700l-.300 5', 0.9, '#6a3a16') + dot(12.400, 15, 2.700, '#fff3df') + line('M10.700 13.300q1 1.700 0 3.400M14.100 13.300q-1 1.700 0 3.400', 0.7, '#d8302a'),
+  dart:   () => dot(12, 12, 9.500, '#1a1412') + dot(12, 12, 8, '#f6e7c0') + dot(12, 12, 5.900, '#1f8a3a') + dot(12, 12, 4.100, '#f6e7c0') + dot(12, 12, 2.100, '#c0262b') + line('M12 12l5.500-5.500', 1.500, '#ffd24a') + fill('M16.200 5.400l3.200-2.600.700 1.800 1.800.700-2.600 3.200-2.400-.500z', '#b59ad6'),
+  plate:  () => box(2, 6.500, 20, 11, 1.600, '#f6f0dc') + box(3, 7.500, 18, 9, 1, '#24508f') + line('M7 14.500l1.600-5 1.600 5M7.500 13h2.200M12.500 9.500v5h2.600M17 9.500v5', 1.300, '#fff3df') + dot(5, 9, 0.6, '#1a1412') + dot(19, 9, 0.6, '#1a1412'),
+  guitar: () => line('M13.500 10.500l6-6', 2.200, '#5a3420') + line('M18.200 3.800l2.200 2.200', 2.400, '#2a1a12') + dot(9.700, 14.300, 4.200, '#d98a3a') + dot(6.900, 17.100, 4.700, '#d98a3a') + dot(8.900, 15.100, 1.700, '#3a2014') + line('M5.400 18.600l13-13', 0.6, '#fff3df'),
+  wheel:  () => line('M12 2.500v19M2.500 12h19M5.300 5.300l13.400 13.400M18.700 5.300L5.300 18.700', 1.700, '#8a5a30') + '<circle cx="12" cy="12" r="6.200" fill="none" stroke="#a8703a" stroke-width="2.400"/>' + dot(12, 12, 2.200, '#ffd24a'),
+  shoe:   () => line('M7.200 19.500c-3.700-5.200-3.400-15 4.800-15s8.500 9.800 4.800 15', 3.900, '#aab2b8') + line('M7.200 19.500c-3.700-5.200-3.400-15 4.800-15s8.500 9.800 4.800 15', 0.9, '#5a6268') + dot(6.300, 13.500, 0.7, '#1a1412') + dot(17.700, 13.500, 0.7, '#1a1412') + dot(8.300, 7.500, 0.7, '#1a1412') + dot(15.700, 7.500, 0.7, '#1a1412'),
+  page:   () => box(3, 2.500, 18, 19, 1.200, '#5a3420') + box(4.600, 4.100, 14.800, 15.800, 0.4, '#f6f0dc') + box(6, 5.500, 12, 2.200, 0.2, '#1a1412') + box(6, 9, 6, 5, 0.2, '#8a7a68') + line('M13.500 9.500h4.300M13.500 11.500h4.300M13.500 13.500h4.300M6 16h12M6 18h8', 0.9, '#8a7a68'),
+  record: () => box(2.500, 2.500, 19, 19, 1.400, '#2a1a12') + dot(12, 11.500, 7.500, '#ffc83d') + '<circle cx="12" cy="11.500" r="5.600" fill="none" stroke="#c98a1c" stroke-width=".7"/><circle cx="12" cy="11.500" r="4.200" fill="none" stroke="#c98a1c" stroke-width=".7"/>' + dot(12, 11.500, 2.500, '#c0262b') + dot(12, 11.500, 0.7, '#1a1412'),
+};
+export const keepArt = (id) => svg(KEEP[id] ? KEEP[id]() : '');
+
+/* THE COASTERS: a round board of pulp with a printed face. The colour of the face is the kind of drink; a regular's is
+   pink with a heart, a big night's is gold. The room's board (`COASTER_COL` below, room.js) uses the same colours. */
+export const COASTER_COL = { beer: '#2f6b3f', shot: '#9a3a1e', mixed: '#1f6a86', wine: '#7a1f3c', rocks: '#7a4a1c', cocktail: '#553a8a', regular: '#c8407a', night: '#c98a1c' };
+const NIGHT = {
+  playoff:   () => '<g transform="rotate(-35 12 12)"><ellipse cx="12" cy="12" rx="9" ry="5.400" fill="#8a4a1e" stroke="#fff3df" stroke-width="1.200"/></g>' + line('M9 14.200l6-4.400M10 11.800l1.500 2M12.200 10.300l1.500 2', 1, '#fff3df'),
+  bach:      () => '<circle cx="12" cy="14.500" r="5.500" fill="none" stroke="#fff3df" stroke-width="2.200"/>' + fill('M8.500 5h7l2 2.800L12 12 6.500 7.800z', '#9fe8ff') + line('M6.500 7.800h11M10.500 5L9.800 7.800 12 12l2.200-4.200L13.500 5', 0.7, '#ffffff'),
+  superbowl: () => fill('M7 3.500h10v5a5 5 0 0 1-10 0z', '#fff3df') + line('M7 5H4.200c0 3 1 4.600 3.300 4.800M17 5h2.800c0 3-1 4.600-3.300 4.800', 1.500, '#fff3df') + line('M12 13.500v4', 2.200, '#fff3df') + box(7.500, 17.500, 9, 2.600, 0.6, '#fff3df'),
+  stpat:     () => dot(12, 7.600, 3.500, '#5fd36a') + dot(8, 12.600, 3.500, '#5fd36a') + dot(16, 12.600, 3.500, '#5fd36a') + line('M12 11.500q.2 5 2.600 8', 1.800, '#5fd36a'),
+};
+const HEART = 'M12 20.500S3.500 15 3.500 9.200A4.600 4.600 0 0 1 12 6.800a4.600 4.600 0 0 1 8.500 2.400C20.500 15 12 20.500 12 20.500z';
+/* the kind of coaster: the family of the drink, or 'regular', or 'night' */
+export const coasterKind = (cfg, c) => c.kind === 'drink' ? cfg.menu.family[cfg.drinks[c.of].line] : c.kind;
+export function coasterArt(cfg, c) {
+  const D = cfg.drinks[c.of], col = COASTER_COL[coasterKind(cfg, c)];
+  const pic = c.kind === 'drink' ? (DRINK[c.of] ? DRINK[c.of](D.color) : fallback(D)) : c.kind === 'regular' ? KEEP[cfg.regulars.list[c.of].keep.id]() : NIGHT[c.of]();
+  return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#e9d3a8"/><circle cx="24" cy="24" r="21.200" fill="' + col + '"/><circle cx="24" cy="24" r="18.900" fill="none" stroke="#fff3df" stroke-width=".9" stroke-dasharray="1.500 2.200"/>'
+    + '<g class="cpic" transform="translate(' + (c.kind === 'drink' ? '8.400 8) scale(1.300)' : '9.600 9.600) scale(1.200)') + '">' + pic + '</g>' + (c.kind === 'regular' ? '<g transform="translate(33 32) scale(.6)">' + '<path d="' + HEART + '" fill="#ff8ab8" stroke="#fff3df" stroke-width="2"/></g>' : '') + '</svg>';
+}
+/* A HEART for a regular, full or still to come */
+export const heartArt = (on) => '<svg class="hrt' + (on ? ' on' : '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + HEART + '"/></svg>';

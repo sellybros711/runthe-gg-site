@@ -22,5 +22,6 @@ export async function onRequest({ request, env, params }) {
       out = await handle({ method: request.method, sub, uid, body, query: Object.fromEntries(new URL(request.url).searchParams) }, supabaseDb(env));
     }
   } catch (e) { out = { status: 503, json: { error: 'unavailable' } }; }
+  if (out.cache) head['Cache-Control'] = 'public, max-age=' + out.cache;   // only the answer that is the same for everyone
   return new Response(out.json === null ? null : JSON.stringify(out.json), { status: out.status, headers: head });
 }

@@ -306,13 +306,19 @@ function pop(title, rew){
   popQ.push([title, rew]);
   if (!popOn) nextPop();
 }
-function nextPop(){
-  var p = popQ.shift(); if (!p) { popOn = false; return; }
-  popOn = true;
+function popEl(p){
   var el = document.createElement('button');
   el.type = 'button'; el.className = 'dy-pop';
   el.innerHTML = bigIcon(p[1]) + '<span><b>' + esc(p[0]) + '</b><span class="dy-pc">' + chips(p[1]) + '</span></span>';
   el.onclick = function(){ el.remove(); open(/Quest/.test(p[0]) ? 'quests' : 'streak'); };
+  return el;
+}
+function nextPop(){
+  var p = popQ.shift(); if (!p) { popOn = false; return; }
+  /* the kit's lane gives every pop its turn in one slot, these with the rest */
+  if (window.RTF_KIT && RTF_KIT.post) { RTF_KIT.post(popEl(p), 3600, function(el){ el.remove(); }); nextPop(); return; }
+  popOn = true;
+  var el = popEl(p);
   (window.RTF_KIT && RTF_KIT.lane ? RTF_KIT.lane() : document.body).appendChild(el);
   requestAnimationFrame(function(){ el.classList.add('on'); });
   setTimeout(function(){ el.classList.remove('on'); setTimeout(function(){ el.remove(); nextPop(); }, 300); }, 3600);

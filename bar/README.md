@@ -19,6 +19,7 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 | `map.js` | the room in metres, built from the bar's layout (`buildMap`): the bar, the lane, stools, stations, the door, pads, the floor grid, wall spots, the seats every table makes, and the placing rules (`canPlace`, `canHang`, `vibeOf`) |
 | `rng.js` | the seeded generator and the only maths the sim may use |
 | `sim.js` | the simulation: one state object on a fixed tick, a command queue, patrons, the pour, buzz, rides, the goal line, `replay()` |
+| `tomorrow.js` | what the night card may say about tomorrow. Pure: it reads the night and the page draws it |
 | `bot.js` | a player who only follows the goal line. The headless script, the tests and the browser check play nights with it |
 | `render.js` | the renderer: the camera (follows in a wide room, a drag pans), people as instanced parts (the whole crowd is about ten draw calls), upgrades and pieces rising in, the placing ghost |
 | `room.js` | the room and the decor, built from the layout in its styles and baked into a few meshes |

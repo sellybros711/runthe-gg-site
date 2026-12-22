@@ -1006,6 +1006,20 @@ var CSS = [
 '.k-wipe.is-on{animation:k-wipe var(--k-m-wipe) var(--k-e-wipe) both;}',
 '@keyframes k-wipe{0%{transform:translateX(-101%);}45%,55%{transform:translateX(0);}100%{transform:translateX(101%);}}',
 
+/* What flies from a receipt to its meter (fly(), below): pips in the meter's
+   colour, a bill for money, square and hard edged like every kit piece. */
+'.k-flies{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden;}',
+'.k-fly{position:absolute;left:0;top:0;display:block;pointer-events:none;translate:-50% -50%;}',
+'.k-fly[hidden]{display:none;}',
+'.k-fly-pip{width:8px;height:8px;background:var(--kf);box-shadow:0 0 0 2px #05070d,0 0 10px 1px var(--kf);}',
+'.k-fly-bill{width:14px;height:8px;background:#3ecf8e;box-shadow:inset 0 0 0 2px #1d5c42,0 0 0 2px #05070d,0 0 10px 1px rgba(62,207,142,.6);}',
+'.k-fly-out.k-fly-pip,.k-fly-out.k-fly-bill{box-shadow:0 0 0 2px #05070d;}',
+'.k-hit{animation:k-hit 300ms var(--k-e-move) both;}',
+'.k-hit-dn{animation:k-hit-dn 300ms ease-out both;}',
+'@keyframes k-hit{0%{scale:1;filter:none;}35%{scale:1.06;filter:brightness(1.6);}100%{scale:1;filter:none;}}',
+'@keyframes k-hit-dn{0%,100%{translate:0 0;filter:none;}25%{translate:-3px 0;filter:brightness(1.3) saturate(.6);}60%{translate:3px 0;}}',
+'@media (prefers-reduced-motion:reduce){.k-flies{display:none;}.k-hit,.k-hit-dn{animation:none;}}',
+
 /* Toasts. */
 '.k-toasts{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;display:grid;gap:8px;width:min(420px,calc(100% - 32px));pointer-events:none;}',
 '.k-toast{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--k-panel-3);color:var(--k-ink);font:700 14px var(--k-f-text);pointer-events:auto;',
@@ -1019,13 +1033,23 @@ var CSS = [
    of each other and on top of whatever sheet was open. They all go in one lane
    now: under the top bar, stacked, one width. While a full screen sheet is up
    the lane moves to the foot of the screen, so it never covers that sheet's
-   title or its close button. */
+   title or its close button.
+   ONE POP AT A TIME (2026-12-22). The lane is one slot: what lands while a pop
+   is up waits its turn (laneTurn, below), hidden and taking no tap, so a
+   season's coins, Pass XP and a quest never stack over the sheet under them.
+   Only .k-up is shown; the pop's own .on no longer places it. With a sheet up
+   the slot goes where that sheet has room (above it, or under it), and to the
+   foot only when the sheet fills the screen. */
 '.k-lane{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 60px);z-index:96;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 12px;pointer-events:none;}',
 '.k-lane>*{position:relative!important;left:auto!important;top:auto!important;bottom:auto!important;max-width:min(420px,100%);pointer-events:auto;transform:translateY(-10px) scale(.95)!important;}',
-'.k-lane>.on{transform:none!important;}',
-'.k-lane>:not(.on){position:absolute!important;pointer-events:none;}',
+'.k-lane>.k-up{transform:none!important;opacity:1!important;visibility:visible!important;}',
+'.k-lane>:not(.k-up){position:absolute!important;pointer-events:none!important;opacity:0!important;visibility:hidden!important;transition:opacity .2s,transform .2s,visibility 0s .2s!important;}',
 '.k-lane.foot{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);flex-direction:column-reverse;}',
-'.k-lane.foot>*{transform:translateY(10px) scale(.95)!important;}.k-lane.foot>.on{transform:none!important;}',
+'.k-lane.foot>*{transform:translateY(10px) scale(.95)!important;}.k-lane.foot>.k-up{transform:none!important;}',
+'.k-lane.over{top:auto!important;bottom:var(--k-lane-b,50%)!important;}',
+/* a pop on its way out fades where it stood: a lane held by its foot keeps it by the foot */
+'.k-lane.over>:not(.k-up),.k-lane.foot>:not(.k-up){top:auto!important;bottom:0!important;}',
+'@media (prefers-reduced-motion:reduce){.k-lane>*,.k-lane>:not(.k-up){transition:none!important;}}',
 '.k-lane b,.k-lane i,.k-lane em,.k-lane span{white-space:nowrap;}',
 /* Kit controls are square wherever they are drawn: the page's own button
    rule rounds every button, and a kit key inside a sheet that is not a kit
@@ -1206,6 +1230,94 @@ function countUp(el, to, opts){
   requestAnimationFrame(f);
 }
 
+/* A DELTA FLIES TO ITS METER (2026-12-22), like coins that
+   hop to the cash pill. fly(from, to, o) sends o.n pieces (pips, or bills for
+   money) from one box to another on an arc, and the target pops as the first
+   one lands (o.land is called then). A loss (o.out) flies out of the target
+   instead: the pieces leave it and fall away. Nothing here holds a number:
+   the meter's own figure, written by the page from the engine, is what is
+   read. The layer takes no tap, the pieces are placed with left and top so
+   the frame owns transform, and both boxes are read every frame, so a scroll
+   is followed and a repaint that drops either end puts the flight away.
+   Reduced motion: nothing flies. A fixed pool, so a busy press makes no
+   garbage. */
+var flyEl = null, flyPool = [], flyRuns = [], flyRaf = 0, FLY_N = 12, FLY_MS = 460, FLY_GAP = 70;
+function flyLayer(){
+  if (!flyEl || !flyEl.isConnected){
+    flyEl = document.createElement('div'); flyEl.className = 'k-flies'; flyEl.setAttribute('aria-hidden', 'true');
+    flyPool = [];
+    for (var i = 0; i < FLY_N; i++){ var e = document.createElement('i'); e.hidden = true; flyEl.appendChild(e); flyPool.push(e); }
+    document.body.appendChild(flyEl);
+  }
+  return flyEl;
+}
+function flyMid(el){ var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; }
+function fly(from, to, o){
+  o = o || {};
+  if (typeof document === 'undefined' || reduced() || !to || !to.isConnected || (!o.out && (!from || !from.isConnected))) return false;
+  var t = to.getBoundingClientRect();
+  if (t.bottom < 0 || t.top > window.innerHeight || !t.width) return false;
+  flyLayer();
+  var n = Math.max(1, Math.min(o.n || 3, 5)), t0 = performance.now(), run = { from: from, to: to, o: o, t0: t0, bits: [], landed: false };
+  var a = o.out ? null : flyMid(from);
+  for (var i = 0; i < n; i++){
+    var e = flyPool.filter(function(x){ return x.hidden; })[0];
+    if (!e) break;
+    e.hidden = false;
+    e.className = 'k-fly ' + (o.money ? 'k-fly-bill' : 'k-fly-pip') + (o.out ? ' k-fly-out' : '');
+    e.style.setProperty('--kf', o.color || '#ffd166');
+    e.setAttribute('data-k', o.key || '');
+    /* the pieces leave a little apart, so they read as a handful */
+    run.bits.push({ e: e, at: i * FLY_GAP, dx: a ? (i - (n - 1) / 2) * Math.min(18, a.w / (n + 1)) : (i - (n - 1) / 2) * 10 });
+  }
+  if (!run.bits.length) return false;
+  flyRuns.push(run);
+  if (!flyRaf) flyRaf = requestAnimationFrame(flyFrame);
+  return true;
+}
+function flyHit(run){
+  if (run.landed) return;
+  run.landed = true;
+  var el = run.to;
+  el.classList.remove('k-hit', 'k-hit-dn'); void el.offsetWidth;
+  el.classList.add(run.o.out ? 'k-hit-dn' : 'k-hit');
+  setTimeout(function(){ el.classList.remove('k-hit', 'k-hit-dn'); }, 320);
+  if (run.o.land) { try { run.o.land(el); } catch (e) {} }
+}
+function flyFrame(now){
+  flyRaf = 0;
+  flyRuns = flyRuns.filter(function(run){
+    var gone = !run.to.isConnected || (!run.o.out && !run.from.isConnected);
+    var b = gone ? null : flyMid(run.to), a = gone || run.o.out ? null : flyMid(run.from), live = 0;
+    run.bits.forEach(function(bit){
+      if (bit.e.hidden) return;
+      var k = (now - run.t0 - bit.at) / FLY_MS;
+      if (gone || k >= 1){ bit.e.hidden = true; if (!gone && k >= 1 && !run.o.out) flyHit(run); return; }
+      live++;
+      if (k < 0){ bit.e.style.opacity = '0'; k = 0; } else bit.e.style.opacity = '';
+      var x, y, e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      if (run.o.out){
+        /* out of the meter: a hop up, then a fall below it */
+        x = b.x + bit.dx * (1 + k);
+        y = b.y - 14 * Math.sin(Math.PI * Math.min(1, k * 1.6)) + (k > .6 ? (k - .6) * 120 : 0);
+        bit.e.style.opacity = String(Math.max(0, 1 - Math.max(0, k - .5) * 2));
+        if (k > 0 && !run.landed) flyHit(run);
+      } else {
+        var sx = a.x + bit.dx, lift = Math.min(90, 30 + Math.abs(b.y - a.y) * .25);
+        x = sx + (b.x - sx) * e;
+        y = a.y + (b.y - a.y) * e - lift * Math.sin(Math.PI * k);
+      }
+      bit.e.style.left = Math.round(x) + 'px';
+      bit.e.style.top = Math.round(y) + 'px';
+    });
+    if (!live){ run.bits.forEach(function(bit){ bit.e.hidden = true; }); return false; }
+    return true;
+  });
+  if (flyRuns.length) flyRaf = requestAnimationFrame(flyFrame);
+}
+/* every flight up now ends: a tab or a screen change asks for none of them */
+function flyStop(){ flyRuns.forEach(function(run){ run.bits.forEach(function(bit){ bit.e.hidden = true; }); }); flyRuns = []; }
+
 function reduced(){ return typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches; }
 
 var toastBox = null;
@@ -1214,12 +1326,141 @@ var toastBox = null;
 var laneEl = null;
 function lane(){
   if (typeof document === 'undefined') return null;
-  if (!laneEl || !laneEl.isConnected){ laneEl = document.createElement('div'); laneEl.className = 'k-lane'; document.body.appendChild(laneEl); }
+  if (!laneEl || !laneEl.isConnected){ laneEl = document.createElement('div'); laneEl.className = 'k-lane'; document.body.appendChild(laneEl); laneWatch(laneEl); }
   laneFoot();
   return laneEl;
 }
 var SHEETS = '.dy-ov,.fp-ov,.sh-ov,.pc-ov,.k-scrim:not([hidden])';
-function laneFoot(){ if (laneEl) laneEl.classList.toggle('foot', !!document.querySelector(SHEETS)); }
+/* Where the slot goes while a sheet is up. A sheet that leaves a band of the
+   screen free (the year summary rises from the foot on a phone and sits mid
+   screen on a desk) keeps the pop in that band, under it first, so it never
+   lands on the sheet's own Continue. Over it (.over), the slot sits just above
+   the sheet's top edge, clear of a toast at the top of the screen; the scrim
+   has put the top bar out of reach there. A sheet that fills the screen sends it to
+   the foot, as before. Layout boxes, not drawn ones: the sheet may be rising. */
+var LANE_ROOM = 84;
+function laneFoot(){
+  if (!laneEl) return;
+  var sh = document.querySelector(SHEETS), foot = !!sh, over = false;
+  if (sh && laneEl.firstElementChild){
+    var p = sh.querySelector(':scope > .k-sheet');
+    if (p && p.offsetHeight){
+      var top = sh.getBoundingClientRect().top + p.offsetTop, bot = top + p.offsetHeight, h = window.innerHeight;
+      over = h - 18 - bot < LANE_ROOM && top - 12 >= LANE_ROOM;
+      foot = !over;
+      if (over) laneEl.style.setProperty('--k-lane-b', Math.round(h - top + 8) + 'px');
+    }
+  }
+  if (laneEl.classList.contains('foot') !== foot) laneEl.classList.toggle('foot', foot);
+  if (laneEl.classList.contains('over') !== over) laneEl.classList.toggle('over', over);
+}
+
+/* ONE POP AT A TIME. Every pop in the lane takes a turn in its one slot.
+   A pop handed over with post() lives as long as the lane says: it is shown at
+   its turn for its time (shorter when others wait, never under LANE_MIN), then
+   put away and handed back through done(). A pop its own file keeps (the coin
+   line, the Pass XP line) is seen arriving: its .on asks for a turn, and its
+   own timer ends the turn once LANE_MIN has passed. A pop that waited past its
+   own timer still gets its turn, for LANE_HOLD. Removed from the page, a pop
+   leaves the line at once (a tap on it, a sheet that puts it away). */
+var LANE_MIN = 1500, LANE_HOLD = 2400, LANE_GAP = 220, LANE_MAX = 6000;
+var laneQ = [], laneUp = null, laneT = null, laneT0 = 0, laneGap = false, laneMo = null, laneHeld = false, laneHeldT = null;
+function laneNow(){ return Date.now(); }
+function laneWatch(box){
+  if (typeof MutationObserver === 'undefined') return;
+  if (laneMo) laneMo.disconnect();
+  laneMo = new MutationObserver(function(recs){ laneSeen(box, recs); });
+  laneMo.observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+}
+function laneSeen(box, recs){
+    recs.forEach(function(r){
+      if (r.type === 'childList' && r.target === box){
+        r.removedNodes.forEach(function(n){ laneDrop(n); });
+        r.addedNodes.forEach(function(n){ if (n.nodeType === 1 && !n._kPost && n.classList.contains('on')) laneAsk(n); });
+        return;
+      }
+      var el = r.target;
+      if (r.type !== 'attributes' || el.parentNode !== box || el._kPost) return;
+      var was = /(^|\s)on(\s|$)/.test(r.oldValue || ''), is = el.classList.contains('on');
+      if (is && !was) laneAsk(el);
+      else if (was && !is && el === laneUp){
+        /* its own timer ran out before its turn had: the lane keeps it lit, so .on still means up */
+        if (laneNow() - laneT0 < LANE_MIN){ el._kOn = true; el.classList.add('on'); }
+        laneEnd(el, LANE_MIN);
+      }
+    });
+}
+/* a turn asked for: shown now if the slot is free, else in the line */
+function laneAsk(el){
+  if (el === laneUp){ laneTime(el); return; }
+  if (laneQ.indexOf(el) < 0) laneQ.push(el);
+  if (!laneUp && !laneGap && !laneHeld) laneNext();
+  else if (laneUp) laneTime(laneUp);
+}
+function laneNext(){
+  var el = null;
+  while (laneQ.length && !el){ var c = laneQ.shift(); if (c.isConnected && c.parentNode === laneEl) el = c; }
+  laneUp = el;
+  if (!el) return;
+  laneT0 = laneNow();
+  laneFoot();
+  el.classList.add('k-up');
+  /* a pop that waited past its own timer is lit again for its turn, so .on
+     still means up; the lane takes that .on back when the turn ends */
+  if (!el._kPost && !el.classList.contains('on')) el._kOn = true;
+  if (el._kPost || el._kOn) el.classList.add('on');
+  laneTime(el);
+}
+/* how long the pop that is up stays: its own time alone, LANE_MIN when another waits */
+function laneTime(el){
+  clearTimeout(laneT);
+  var gone = laneNow() - laneT0, want;
+  if (laneQ.length) want = LANE_MIN;
+  else if (el._kPost) want = el._kPost.ms;
+  else want = el._kOn || !el.classList.contains('on') ? LANE_HOLD : LANE_MAX;
+  laneT = setTimeout(function(){ laneEnd(el, 0); }, Math.max(0, want - gone));
+}
+function laneEnd(el, atLeast){
+  if (el !== laneUp) return;
+  var gone = laneNow() - laneT0;
+  if (gone < atLeast){ clearTimeout(laneT); laneT = setTimeout(function(){ laneEnd(el, 0); }, atLeast - gone); return; }
+  clearTimeout(laneT);
+  laneUp = null;
+  el.classList.remove('k-up');
+  if (el._kOn){ el._kOn = false; el.classList.remove('on'); }
+  var p = el._kPost;
+  if (p){ el._kPost = null; el.classList.remove('on'); if (p.done) setTimeout(function(){ p.done(el); }, LANE_GAP); }
+  laneGap = true;
+  setTimeout(function(){ laneGap = false; if (!laneUp && !laneHeld) laneNext(); }, LANE_GAP);
+}
+function laneDrop(n){
+  var i = laneQ.indexOf(n); if (i >= 0) laneQ.splice(i, 1);
+  if (n === laneUp){ clearTimeout(laneT); laneUp = null; n.classList.remove('k-up'); n._kOn = false; laneGap = true; setTimeout(function(){ laneGap = false; if (!laneUp && !laneHeld) laneNext(); }, LANE_GAP); }
+}
+/* The lane waits ms before its next turn (a dip between seasons plays
+   first). The pop that is up steps back to the head of the line and comes
+   up again after, so nothing is lost under the dip. */
+function laneHold(ms){
+  if (typeof document === 'undefined') return;
+  if (laneUp){ var el = laneUp; clearTimeout(laneT); laneUp = null; el.classList.remove('k-up'); if (el._kOn){ el._kOn = false; el.classList.remove('on'); } laneQ.unshift(el); }
+  laneHeld = true;
+  clearTimeout(laneHeldT);
+  laneHeldT = setTimeout(function(){ laneHeld = false; if (!laneUp && !laneGap) laneNext(); }, ms);
+}
+/* Hand a pop to the lane: it is shown at its turn for ms, and done(el) is
+   called once it has been put away (the caller removes it, or keeps it). */
+function post(el, ms, done){
+  if (typeof document === 'undefined' || !el) return;
+  var box = lane();
+  /* what has already landed goes first: read the watcher's waiting notes now */
+  if (laneMo) laneSeen(box, laneMo.takeRecords());
+  el._kPost = { ms: ms || LANE_HOLD, done: done || null };
+  if (el.parentNode !== box) box.appendChild(el);
+  laneAsk(el);
+  laneFoot();
+}
+/* what the lane holds now, for the checks: the pop that is up and the line */
+function laneState(){ return { up: laneUp ? (laneUp.id || laneUp.className) : null, waiting: laneQ.length }; }
 if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined'){
   new MutationObserver(function(){ laneFoot(); }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
 }
@@ -1333,7 +1574,7 @@ var API = {
   API_VERSION: API_VERSION, T: T, CSS: CSS,
   mix: mix, contrast: contrast, ramp: ramp, teamVars: teamVars, theme: theme,
   crowd: crowd, wood: wood, brick: brick, room: room, icon: icon, img: img, iconHtml: iconHtml, badgeHtml: badgeHtml, ICONS_L: Object.keys(ICONS_L), ICONS: Object.keys(ICONS), ICON16: Object.keys(ICON16), icon16: icon16,
-  pips: pips, bar: bar, tickerHtml: tickerHtml, wireTips: wireTips, countUp: countUp, toast: toast, lane: lane, closeX: closeX, wipe: wipe, dialog: dialog, closeTop: closeTop, reduced: reduced, inject: inject,
+  pips: pips, bar: bar, tickerHtml: tickerHtml, wireTips: wireTips, countUp: countUp, fly: fly, flyStop: flyStop, toast: toast, lane: lane, post: post, laneHold: laneHold, laneState: laneState, closeX: closeX, wipe: wipe, dialog: dialog, closeTop: closeTop, reduced: reduced, inject: inject,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 if (typeof window !== 'undefined'){ window.RTF_KIT = API; inject(); }
