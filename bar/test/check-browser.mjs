@@ -555,10 +555,13 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.waitForFunction(() => (window.__bar.state().layout.lv || {}).stools === 2, null, { timeout: 5000 }).catch(() => {});
   ok(await page.evaluate(() => (window.__bar.state().layout.lv || {}).stools === 2), name + ': buying a level did not level the stools');
   ok(await page.evaluate(() => !document.getElementById('padCard').classList.contains('on')), name + ': the level card stayed in the way of the upgrade');
-  await page.waitForTimeout(2600);
+  /* the card comes back once the moment has been drawn: 40 frames and 1.8 seconds, whichever is later (`lvFrames` in main.js).
+     So this counts frames as the page does, and not seconds: a slow runner draws two or three a second, and 40 of them did
+     not fit in the 14 seconds this used to give it (CI, 2026-12-22, on main as well). 120 frames and 6 seconds is a card that is lost. */
+  const cardBack = await page.evaluate(() => new Promise(done => { const t0 = performance.now(); let n = 0;
+    const look = () => { const up = document.getElementById('padCard').classList.contains('on') && /Level 3/.test(document.getElementById('padMore').textContent); if (up || (++n >= 120 && performance.now() - t0 > 6000)) done({ up, frames: n, s: +((performance.now() - t0) / 1000).toFixed(1) }); else requestAnimationFrame(look); }; look(); }));
   ok(await page.evaluate(() => /level 2/.test(document.querySelector('.bub.lv[aria-label^="Stools"]').getAttribute('aria-label')) && window.__bar.info().calls > 20 && window.__bar.info().calls < 150), name + ': the room is not whole after the upgrade moment');
-  await page.waitForFunction(() => document.getElementById('padCard').classList.contains('on') && /Level 3/.test(document.getElementById('padMore').textContent), null, { timeout: 12000 }).catch(() => {});
-  ok(await page.evaluate(() => document.getElementById('padCard').classList.contains('on') && /Level 3/.test(document.getElementById('padMore').textContent)), name + ': the level card did not come back for the next level');
+  ok(cardBack.up, name + ': the level card did not come back for the next level (' + cardBack.frames + ' frames, ' + cardBack.s + ' seconds)');
   /* Back to shop lands on the tab the pick came from */
   await tap('#padBack', () => document.body.classList.contains('decorating'));
   ok(await page.evaluate(() => document.querySelector('#decoTabs button.on').dataset.top === 'levels' && /Stools · Level 2/.test(document.getElementById('decoList').textContent)), name + ': Back to shop did not return to the Levels tab');
