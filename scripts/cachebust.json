@@ -2551,8 +2551,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "121",
-      "sha": "52e5a5d7da129814"
+      "v": "122",
+      "sha": "8edfb087edf26ec5"
     }
   },
   "baseball/how-to-play.html": {
@@ -3367,8 +3367,8 @@
   },
   "hoops/design/style-guide.html": {
     "../career-kit.js": {
-      "v": "22",
-      "sha": "69154fa2dd716880"
+      "v": "23",
+      "sha": "a33ed03f79d819d8"
     },
     "../util.js": {
       "v": "1",
@@ -3485,12 +3485,12 @@
       "sha": "59363f17124f7958"
     },
     "modes-ui.js": {
-      "v": "34",
+      "v": "35",
       "sha": "c7dc66c549d30e2f"
     },
     "career-kit.js": {
-      "v": "22",
-      "sha": "69154fa2dd716880"
+      "v": "23",
+      "sha": "a33ed03f79d819d8"
     },
     "sound.js": {
       "v": "2",
@@ -3541,8 +3541,8 @@
       "sha": "14d401c9313d16be"
     },
     "career-ui.js": {
-      "v": "86",
-      "sha": "61b4bc7bea12dc48"
+      "v": "87",
+      "sha": "f9fe9c7952cfcdf9"
     }
   },
   "ideas/index.html": {
@@ -3951,40 +3951,40 @@
   },
   "bar/main.js": {
     "config.js": {
-      "v": "52",
-      "sha": "1b7225da5892ef22"
+      "v": "53",
+      "sha": "95bba040ca60a275"
     },
     "map.js": {
       "v": "23",
       "sha": "38cb7ef7d6b131aa"
     },
     "snap.js": {
-      "v": "69",
-      "sha": "bbd63953276d9420"
+      "v": "70",
+      "sha": "f2976ebcc105f910"
     },
     "sim.js": {
-      "v": "57",
-      "sha": "3d087a5dfd006162"
+      "v": "58",
+      "sha": "2fb9d8c6d06dc46b"
     },
     "tomorrow.js": {
-      "v": "1",
-      "sha": "8687ef95ac4cb138"
+      "v": "2",
+      "sha": "5c850ba42dc38e62"
     },
     "icons.js": {
       "v": "4",
       "sha": "3849e09228386c0a"
     },
     "bot.js": {
-      "v": "55",
-      "sha": "3ba942677f51e1dc"
+      "v": "56",
+      "sha": "a641af023af931ed"
     },
     "store.js": {
-      "v": "50",
-      "sha": "027212e7fef7a1f2"
+      "v": "51",
+      "sha": "28ad35a564aa1e13"
     },
     "render.js": {
-      "v": "95",
-      "sha": "ea2c408bc54e9902"
+      "v": "96",
+      "sha": "9990829fbf41bd17"
     },
     "sound.js": {
       "v": "8",
@@ -4113,8 +4113,8 @@
   },
   "bar/snap.js": {
     "people.js": {
-      "v": "24",
-      "sha": "3657a40feb63f6b9"
+      "v": "25",
+      "sha": "99995e3e5e53c206"
     },
     "look.js": {
       "v": "4",
@@ -4125,8 +4125,8 @@
       "sha": "3cc568c1ca0ec825"
     },
     "render.js": {
-      "v": "95",
-      "sha": "ea2c408bc54e9902"
+      "v": "96",
+      "sha": "9990829fbf41bd17"
     }
   },
   "bar/sim.js": {
@@ -4145,20 +4145,20 @@
       "sha": "05b6dc34802972e9"
     },
     "sim.js": {
-      "v": "57",
-      "sha": "3d087a5dfd006162"
+      "v": "58",
+      "sha": "2fb9d8c6d06dc46b"
     }
   },
   "bar/bot.js": {
     "sim.js": {
-      "v": "57",
-      "sha": "3d087a5dfd006162"
+      "v": "58",
+      "sha": "2fb9d8c6d06dc46b"
     }
   },
   "bar/store.js": {
     "sim.js": {
-      "v": "57",
-      "sha": "3d087a5dfd006162"
+      "v": "58",
+      "sha": "2fb9d8c6d06dc46b"
     }
   },
   "bar/render.js": {
@@ -4167,12 +4167,12 @@
       "sha": "3cc568c1ca0ec825"
     },
     "people.js": {
-      "v": "24",
-      "sha": "3657a40feb63f6b9"
+      "v": "25",
+      "sha": "99995e3e5e53c206"
     },
     "pov.js": {
-      "v": "65",
-      "sha": "a786a2ec28c9ae6a"
+      "v": "66",
+      "sha": "fc870d0adb07164b"
     },
     "bottles.js": {
       "v": "1",
@@ -4187,8 +4187,8 @@
       "sha": "38cb7ef7d6b131aa"
     },
     "sim.js": {
-      "v": "57",
-      "sha": "3d087a5dfd006162"
+      "v": "58",
+      "sha": "2fb9d8c6d06dc46b"
     },
     "icons.js": {
       "v": "4",
@@ -4199,8 +4199,8 @@
       "sha": "8aa902889ea478fb"
     },
     "dusk.js": {
-      "v": "3",
-      "sha": "2799b39b1e62b8c0"
+      "v": "4",
+      "sha": "a3cd90920b2307ab"
     },
     "sunlight.js": {
       "v": "4",
@@ -4343,8 +4343,8 @@
       "sha": "bbd11fcdb0af15bb"
     },
     "people.js": {
-      "v": "24",
-      "sha": "3657a40feb63f6b9"
+      "v": "25",
+      "sha": "99995e3e5e53c206"
     },
     "bottles.js": {
       "v": "1",
@@ -4363,8 +4363,8 @@
   },
   "bar/dusk.js": {
     "sim.js": {
-      "v": "57",
-      "sha": "3d087a5dfd006162"
+      "v": "58",
+      "sha": "2fb9d8c6d06dc46b"
     }
   },
   "bar/sunlight.js": {

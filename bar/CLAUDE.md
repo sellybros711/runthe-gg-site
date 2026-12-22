@@ -532,6 +532,31 @@ collect, and tomorrow on the night card. Of the rewards the owner said "Sure". E
 - A regular wears the same clothes everywhere (`wear`): in the room, on the cards, and when Earl, Dot or Ruth come by in
   the morning. The weather does not dress them.
 
+## A gift a day, and it waits for you
+
+The owner's cozy plan: "a weekly cycle of daily rewards that is a small coin amount based on your chapter each day and then a
+free happy hour on the 7th day or something and maybe also a special clothing item each week". Numbers and pieces are
+`CONFIG.gift`, the sum is `giftOf` in `sim.js`, SQL 202, `bar/test/gift.test.mjs` holds each rule. Keep true:
+
+- NEVER A STREAK. The count goes up by one a gift and waits. No copy says a day was missed, no countdown, nothing runs out. The
+  dot on the button is all that says one is ready. Nothing opens by itself.
+- The date is the database's (midnight in New York, as `bar_nights.server_day`). The page's clock only lights the dot when a day
+  turns with the page open. What is in a gift is worked out on the server from the pub it has stored.
+- THE CASH IS NEVER ADDED TO THE STORED BAR. That would change a night the page is part way through. The record (`bar_gifts`) says
+  what a pub is owed, the page puts it in the night with the `gift` command (`bankGifts`), and it is owed until a filed night
+  has banked it (`bar.gift.n`). So it is paid once, and a refresh or a night started over pays it again.
+- The server takes a gift it has no record of out of the log (`honest`) and plays the rest. A night is never refused for one. If
+  the record cannot be read the night waits and is sent again: taking a real gift out would undo what was bought with it.
+- One count an account, whichever pub is open. The cash and the happy hour go to the pub on the home, and the button names it.
+  A piece is yours in every pub: a pub without it gets it with number 0, which pays nothing and does not put it on.
+- A gift piece has `gift: 1` in the wardrobe, is never sold, shows in Look only once it is yours, and is painted pixels on the shared
+  sheets (outfits 14 and up, never dealt to a guest). Add new pieces to the END of `gift.pieces`. When an account has them
+  all, the last day pays double and the panel says so. Never hand one out twice.
+- The happy hour on the house (`promo.treat`) is one night: the crowd of a happy hour with drinks at full price. Your own happy
+  hour (`promo.happy`) is free to turn on but sells cheaper, so full price is what makes this one a gift.
+- A guest has no record, so gifts come with an account. The home asks `GET /api/bar/gift` before it says so.
+- A database without 202 offers nothing and changes nothing else.
+
 ## One next step, and the goal line, the chapter card and the auto-player all read it
 
 The owner, 2026-12-10: upgrades and things to do must be "organized and easy to understand very quickly". `nextStep` in

@@ -892,6 +892,47 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
 .hRow[aria-pressed="true"] .tog{background:linear-gradient(180deg,#5fc28a,#2f8a5a)}
 .hRow[aria-pressed="true"] .tog s{transform:translateX(18px)}
 #home .hRow.warn i{color:#ff8a7a}
+/* THE DAILY GIFT (the owner's cozy plan): seven parcels on a shelf. The dot on the button is lit when one is ready, and that
+   is all it does: it never moves and never opens anything. */
+.hBtn[hidden]{display:none}
+.hBtn i{position:relative}
+#hGiftBtn u{display:none;position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd9a0,#ff8a4a 60%);box-shadow:0 0 0 2.5px #3f271b}
+#hGiftBtn.ready u{display:block}
+#home.look #hGiftBtn{visibility:hidden}
+/* the cash up top stays lit while the panel is open: that is where the coins land */
+#home.giving .hBar{z-index:2;pointer-events:none}
+#home.giving .hGear{visibility:hidden}
+.gGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:none}
+.gDay{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px 8px;border-radius:16px;background:rgba(255,236,205,.09);box-shadow:inset 0 0 0 1px var(--f10)}
+.gDay small{font:800 11.5px Figtree,sans-serif;color:var(--f80)}
+.gDay b{font:900 17px Figtree,sans-serif;font-variant-numeric:tabular-nums}
+#home .gDay svg,#home .gBig svg.pcl{width:42px;height:42px;stroke:none}
+.gDay.done{background:rgba(30,17,10,.3)}.gDay.done b{color:var(--teal);font-size:13.5px;line-height:21px}
+.gDay.now,.gBig.now{background:rgba(255,236,205,.18);box-shadow:inset 0 0 0 2.5px #f2c46e}
+.gBig{display:flex;align-items:center;gap:12px;padding:8px 14px 8px 8px;border-radius:18px;background:rgba(255,236,205,.09);box-shadow:inset 0 0 0 1px var(--f10);flex:none}
+.gBig .pic{width:92px;height:92px;flex:none;border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,rgba(255,214,150,.34),rgba(30,17,10,.4));box-shadow:inset 0 0 0 1px var(--f10)}
+.gBig .pic img,.gWon .pic img{width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .2s}.gBig .pic img.on,.gWon .pic img.on{opacity:1}
+.gBig .t{min-width:0;flex:1}
+.gBig small{display:block;font:800 11.5px Figtree,sans-serif;color:var(--f80)}
+.gBig b{display:block;font:900 17px/1.2 Fraunces,Georgia,serif;margin:1px 0 3px}
+.gBig p,.gLine{margin:0;font:700 13px/1.35 Figtree,sans-serif;color:var(--f80)}
+.gLine{text-align:center;flex:none}
+.gLine.held{color:var(--foam);padding:9px 12px;border-radius:13px;background:rgba(30,17,10,.35)}
+.gLine.note{color:#ffd9a0;padding:9px 10px;margin-bottom:8px;border-radius:13px;background:#33200f}
+.gFoot{position:sticky;bottom:-2px;flex:none;padding:6px 0 2px;margin-top:auto;background:linear-gradient(180deg,rgba(69,43,30,0),#472d20 24%)}
+#home .gGo{width:100%;min-height:60px;border-radius:20px;padding:3px}
+.gGo>span{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:54px;border-radius:17px;padding:4px 12px;background:linear-gradient(180deg,#3e9a68,#24704a 60%,#1b5a3b);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),inset 0 -5px 0 rgba(0,0,0,.2)}
+.gGo b{font:900 21px/1.1 Fraunces,Georgia,serif;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.gGo small{font:800 12px Figtree,sans-serif;color:rgba(255,244,226,.88);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gGo:active{transform:translateY(2px)}.gGo[disabled]{opacity:.7}
+.gSaid{text-align:center;padding:7px 8px;min-height:54px;display:flex;flex-direction:column;justify-content:center}
+.gSaid b{font:900 21px/1.15 Fraunces,Georgia,serif}.gSaid small{font:700 13px Figtree,sans-serif;color:var(--f80);margin-top:2px}
+.gWon{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
+.gWon .pic{width:min(210px,52vw);aspect-ratio:1;border-radius:24px;overflow:hidden;background:radial-gradient(circle at 50% 34%,rgba(255,220,160,.55),rgba(30,17,10,.28) 72%);box-shadow:inset 0 0 0 1px var(--f10)}
+.gWon b{font:900 25px/1.15 Fraunces,Georgia,serif;margin-top:4px}
+.gWon p{margin:0;font:700 14px/1.35 Figtree,sans-serif;color:var(--f80)}
+.gTags{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:5px}
+.gTags i{font:850 13px Figtree,sans-serif;font-style:normal;padding:7px 12px;border-radius:11px;background:rgba(30,17,10,.42);box-shadow:inset 0 0 0 1px rgba(232,186,110,.4)}
 .credit{margin:6px 2px 0;color:var(--f55);font:600 12px Figtree,sans-serif}
 /* short phones: everything moves up together */
 @media (max-height:700px){
@@ -900,6 +941,10 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
   .hSide{gap:8px;bottom:calc(var(--sb) + 232px)}
   #hPlay{height:74px}
 }
+/* a very short phone: three buttons down the right are clear of the name only without their words (still read aloud) */
+@media (max-height:620px) and (orientation:portrait){
+  .hSide.r .hBtn em{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0}
+}
 /* a computer: the pub fills the screen; the home sits in a column on the left */
 @media (min-width:900px){
   #home{background:linear-gradient(90deg,rgba(40,24,16,.75) 0,rgba(40,24,16,.35) 520px,rgba(40,24,16,0) 760px)}
@@ -907,6 +952,8 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
   #hSheet{left:max(24px,4vw);transform:none;width:480px}
   @keyframes hUp{from{transform:translateY(40px);opacity:0}}
 }
+/* on a computer the gift goes over the left column, clear of the pub's name on the shopfront */
+@media (min-width:900px) and (min-height:521px){#hGiftBtn{position:absolute;right:384px;bottom:calc(100% + 12px)}}
 /* A PHONE TURNED SIDEWAYS (the owner, 2026-12-07: "if you play on a phone rotated sideways it should also have a
    horizontal layout"). The room is fitted into what the HUD leaves (render.js, `resize`). The HUD shrinks to the edges:
    a slim top bar, the stations in a column of small tiles on the right, the tray and the goal along the bottom. */
@@ -976,6 +1023,14 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
   #hPubLine{display:none}
   #hSheet,#home.look #hSheet{left:max(8px,env(safe-area-inset-left));transform:none;width:min(48vw,420px);bottom:6px;max-height:calc(100% - var(--st) - 12px);border-radius:22px}
   #hSheet>.in{border-radius:19px;padding:10px 12px 10px}
+  #home.giving #hSheet{max-height:calc(100% - var(--st) - 52px)}
+  .gGrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+  .gDay{padding:5px 1px;border-radius:12px}#home .gDay svg{width:28px;height:28px}.gDay b{font-size:14px}.gDay.done b{font-size:11px;line-height:17px}.gDay small{font-size:10px}
+  .gBig{padding:5px 10px 5px 5px;gap:10px}.gBig .pic{width:62px;height:62px}.gBig b{font-size:15px}.gBig p,.gLine{font-size:12px}
+  .gLine.held+.gLine{display:none}
+  #hGift{gap:7px;margin-top:8px}#hGift .gLine.held{padding:6px 10px}
+  #home .gGo{min-height:50px}.gGo>span{min-height:44px}.gGo b,.gSaid b{font-size:18px}.gSaid{min-height:44px;padding:3px 8px}
+  .gWon{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;text-align:left}.gWon .pic{width:124px;grid-row:1/5}.gWon b{font-size:20px;margin:0}.gTags{justify-content:flex-start}
   @keyframes hUp{from{transform:translateY(40px);opacity:0}}
 }
 /* THE POUR PANEL (the owner, 2026-12-07): pick the drink, pick each ingredient, hold, serve. On a tall screen the
@@ -1236,6 +1291,7 @@ body.home #won{visibility:hidden}
         <button class="hBtn" data-ht="pubs"><i class="brass"><span style="color:#6ee3cf"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 9v11h14V9M10 20v-6h4v6"/></svg></span></i><em>Pubs</em></button>
       </div>
       <div class="hSide r">
+        <button class="hBtn" id="hGiftBtn" data-ht="gift" hidden><i class="brass"><span style="color:#ffcf7a"><svg viewBox="0 0 24 24"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-4-6.5-4.5-6.5-1.8C5.5 7 9 7 12 7c3 0 6.5 0 6.5-1.8C18.5 2.5 13.5 3 12 7z"/></svg></span><u></u></i><em>Gift</em></button>
         <button class="hBtn" data-ht="how"><i class="brass"><span style="color:#c8b5ff"><svg viewBox="0 0 24 24"><path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/></svg></span></i><em>Learn</em></button>
         <button class="hBtn" id="hAcct" data-rtg-signin><i class="brass"><span id="hAv"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span></i><em id="hAcctName">Sign in</em></button>
       </div>
@@ -1253,6 +1309,7 @@ body.home #won{visibility:hidden}
     <div class="hPane" id="hYou" hidden></div>
     <div class="hPane" id="hPubs" hidden><div id="hSlots"></div></div>
     <div class="hPane" id="hHow" hidden></div>
+    <div class="hPane" id="hGift" aria-live="polite" hidden></div>
     <div class="hPane" id="hMore" hidden></div>
   </div></div>
 </section>
@@ -1398,6 +1455,6 @@ body.home #won{visibility:hidden}
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=121"></script>
+<script type="module" src="main.js?v=122"></script>
 </body>
 </html>

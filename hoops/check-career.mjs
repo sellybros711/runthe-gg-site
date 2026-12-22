@@ -5086,6 +5086,21 @@ async function browser() {
         await page.waitForTimeout(300);
         await press('#cr-next');
         await page.waitForSelector('#cr-yr-go', { timeout: 4000 }).catch(() => {});
+        /* THE SEASON TURNS (2026-12-22): the screen behind the summary dips
+           through navy once, with the new season's years over the sheet, while
+           Continue is live under nothing; reduced motion gets no dip */
+        const dip = await page.evaluate(() => {
+          const d = document.querySelector('.cr-dip'), yb = document.querySelector('.cr-dip-y'), go = document.querySelector('#cr-yr-go'), box = document.querySelector('#cr-sheet .k-sheet');
+          const C = window.RTF_CAREER, s = C.yearSummary(RTF_CAREER_UI.state().cur), y = s.y + 1, want = (y - 1) + '-' + String(y).slice(2);
+          let free = false; if (go) { const r = go.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); free = !!e && go.contains(e); }
+          const yr = yb && !yb.hidden ? yb.getBoundingClientRect() : null, br = box ? box.getBoundingClientRect() : null;
+          return { on: !!d && d.classList.contains('on'), runs: d ? +d.getAttribute('data-runs') : 0, text: yb ? yb.textContent : '', want, free, tap: d ? getComputedStyle(d).pointerEvents : 'none',
+            clear: !yr || !br || yr.bottom <= br.top + 1, shown: !!yr };
+        });
+        if (moving) {
+          ok(dip.on && dip.runs === 1 && dip.text === dip.want, `${tag}: the closed season dips the screen once, with the new season's years (${dip.runs} runs, "${dip.text}" for ${dip.want})`);
+          ok(dip.free && dip.tap === 'none' && dip.clear, `${tag}: the dip takes no tap and lies under the sheet: Continue is live at once and the years stay off it (${dip.free ? 'live' : 'covered'}, ${dip.shown ? 'years shown' : 'no room for the years'})`);
+        } else ok(!dip.on && !dip.runs && dip.free, `${tag}: with reduced motion the summary comes with no dip (${dip.runs} runs)`);
         await page.waitForTimeout(450);
         const y = await sheetNow();
         ok(!!y && y.alpha >= 0.6 && /blur\(\d/.test(y.blur), `${tag}: the year summary stands on the same scrim (${y ? y.alpha + ', ' + y.blur : 'not up'})`);
