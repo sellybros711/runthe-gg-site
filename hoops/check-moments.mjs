@@ -844,7 +844,8 @@ async function possessions() {
     ok(ask.length === 2 && /^Play it/.test(ask[0]) && /^Skip/.test(ask[1]), `14 a possession card shows Play it and Skip (${ask.join(' | ')})`);
     /* Skip answers it the way a one-press moment did with no press */
     await page.evaluate(() => document.querySelectorAll('#scov .sc-ch button')[1].click());
-    await page.waitForTimeout(150);
+    /* on the answer, not on 150ms: a loaded machine had not filed it yet */
+    await page.waitForFunction(() => window.__rec.length >= 1, null, { timeout: 10000 }).catch(() => {});
     const sk = await page.evaluate(() => ({ rec: window.__rec, ps: !!document.querySelector('.ps') }));
     ok(sk.rec.length === 1 && sk.rec[0][0] === 0 && sk.rec[0][1] === null && !sk.ps, `14 Skip answers the first option with no touch, and plays nothing (${JSON.stringify(sk.rec)})`);
     await page.keyboard.press('Escape');
@@ -896,7 +897,8 @@ async function possessions() {
     const endTx = await page.evaluate(() => ({ t: document.querySelector('.ps .ps-end p').textContent, go: !!document.querySelector('#scov .ps-end .ct-go') }));
     ok(endTx.t.length > 4 && endTx.go, `14 the court shows the engine's result and its text ("${endTx.t}")`);
     await page.evaluate(() => document.querySelector('#scov .ct-go').click());
-    await page.waitForTimeout(200);
+    /* on the career going on, not on 200ms */
+    await page.waitForFunction(() => !document.querySelector('.ps') && window.__done >= 1, null, { timeout: 10000 }).catch(() => {});
     ok(await page.evaluate(() => !document.querySelector('.ps') && window.__done === 1), '14 Continue goes on with the career');
 
     /* a pass flies, and a teammate's shot is the answer */
@@ -952,7 +954,7 @@ async function possessions() {
         const iv = setInterval(() => {
           const l = PU.live();
           if (!l) { clearInterval(iv); return done({ gone: true }); }
-          if (l.phase() === 'end') { clearInterval(iv); ['a', 'd', 'w', 's', 'Shift'].forEach((k) => key(k, false)); return done({ ms: performance.now() - t0, ans: l.answer(), end: l.st.end, res: l.result(), text: (document.querySelector('.ps .ps-end p') || {}).textContent || '', call: (document.querySelector('.ps .ps-end .eye') || {}).textContent || '', moved: Math.hypot(l.st.def[0].x - l.st.hist[0].x, l.st.def[0].y - l.st.hist[0].y) }); }
+          if (l.phase() === 'end') { clearInterval(iv); ['a', 'd', 'w', 's', 'Shift'].forEach((k) => key(k, false)); return done({ ms: performance.now() - t0, sim: l.st.tick * P.DT, ans: l.answer(), end: l.st.end, res: l.result(), text: (document.querySelector('.ps .ps-end p') || {}).textContent || '', call: (document.querySelector('.ps .ps-end .eye') || {}).textContent || '', moved: Math.hypot(l.st.def[0].x - l.st.hist[0].x, l.st.def[0].y - l.st.hist[0].y) }); }
           if (l.phase() !== 'play') return;
           const w = bot(l.st), s = w.stick || [0, 0];
           key('d', s[0] > 0.35); key('a', s[0] < -0.35); key('w', s[1] > 0.35); key('s', s[1] < -0.35); key('Shift', !!w.sprint);
@@ -962,7 +964,9 @@ async function possessions() {
       }));
       const rec = await page.evaluate(() => window.__rec);
       ok(r && r.ans && r.end && rec.length === 1 && rec[0][0] === r.ans.i && JSON.stringify(rec[0][1]) === JSON.stringify(r.ans.extra), `14 ${m}: it ends by itself, and the engine is told the possession's answer (${JSON.stringify(rec[0])})`);
-      ok(r && r.text.length > 8 && r.call.length > 2 && r.ms < 16000, `14 ${m}: the court says how it went (${r && r.call}: ${r && r.text}) in ${r && (r.ms / 1000).toFixed(1)}s`);
+      /* the game's seconds, not the machine's: a starved page stretches a
+         possession's wall time without making it any longer to play */
+      ok(r && r.text.length > 8 && r.call.length > 2 && r.sim < 16, `14 ${m}: the court says how it went (${r && r.call}: ${r && r.text}) in ${r && r.sim.toFixed(1)}s of play (${r && (r.ms / 1000).toFixed(1)}s on this machine)`);
       ok(r && r.ans && (m === 'steal' ? (r.end.kind === 'jump' && r.ans.i === 0) : m === 'block' ? r.ans.i === 0 : r.end.kind === 'dshot'), `14 ${m}: the keys play it (Space ${m === 'block' ? 'blocks' : 'contests'}, J steals, Shift sprints): ${r && r.end && r.end.kind}, answer ${r && r.ans && r.ans.i}`);
       await page.evaluate(() => document.querySelector('#scov .ct-go, .ps .ps-cont').click());
       await page.keyboard.press('Escape');
@@ -986,17 +990,31 @@ async function possessions() {
       await deal(page, 'buzzer', m);
       await toChoice(page);
       const opt = await page.evaluate(() => ({ ask: !!document.querySelector('#scov .ps-ask'), first: (document.querySelector('#scov .sc-ch button') || {}).textContent || '' }));
-      await page.evaluate(() => document.querySelector('#scov .sc-ch button').click());
-      /* Pressed from inside the page, on the first frame the button shows.
-         Polled from node every 100ms, a loaded machine let the moment's own
-         window close between two looks, and it answered itself unpressed. */
-      let pressed = 0;
+      /* PRESSED ON THE GAME'S STATE, NOT ON TIME. Polled from node every
+         100ms, a loaded machine let the moment's own window close between two
+         looks. Polled on animation frames it still lost, and a trace under
+         load showed why: a one-press moment's whole window (the steal's, when
+         it was one: the glances, the throw, "Too late" 1.1s on) opened and
+         closed in the node round trip between pressing the choice and
+         starting to look, so it answered itself unpressed ("0 press"). Now the looker is in place BEFORE the choice
+         is pressed, in the same turn, and a MutationObserver presses in the
+         turn the court arms its button and shows it ([data-armed]), before
+         any of the moment's timers can fire. The same click on the same
+         button. It looks again until the answer is filed: two free throws are
+         two presses. */
+      const pressOn = (first) => page.evaluate((first) => new Promise((done) => {
+        let over = false, mo = null;
+        const end = (n) => { if (over) return; over = true; if (mo) mo.disconnect(); clearTimeout(cap); done(n); };
+        const look = () => { if (over) return; if (window.__rec.length >= 1) return end(0); const g = document.querySelector('#scov .ct-ctl[data-armed] .ct-go'); if (g && g.offsetParent) { g.click(); end(1); } };
+        const cap = setTimeout(() => end(0), 20000);
+        mo = new MutationObserver(look);
+        mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class', 'style', 'data-armed'] });
+        if (first) document.querySelector('#scov .sc-ch button').click();
+        look();
+      }), first);
+      let pressed = await pressOn(true);
       for (let k = 0; k < 30 && !(await page.evaluate(() => window.__rec.length >= 1)); k++) {
-        pressed += await page.evaluate(() => new Promise((done) => {
-          const w0 = performance.now();
-          const look = () => { if (window.__rec.length >= 1) return done(0); const g = document.querySelector('#scov .ct-go'); if (g && g.offsetParent) { g.click(); return done(1); } if (performance.now() - w0 > 5000) return done(0); requestAnimationFrame(look); };
-          look();
-        }));
+        pressed += await pressOn(false);
         await page.waitForTimeout(50);
       }
       const r = await page.evaluate(() => ({ rec: window.__rec, ps: !!document.querySelector('.ps') }));
