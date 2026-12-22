@@ -3465,8 +3465,8 @@
       "sha": "790f294d4dc8a577"
     },
     "auth.js": {
-      "v": "7",
-      "sha": "201b9525c2dff333"
+      "v": "9",
+      "sha": "df78434e451631b2"
     },
     "/assets/cloudsave.js": {
       "v": "4",
@@ -3481,8 +3481,8 @@
       "sha": "ef1dc4f60b3b480b"
     },
     "page.js": {
-      "v": "4",
-      "sha": "f5411f10161c6160"
+      "v": "5",
+      "sha": "f6f1292dd3140137"
     },
     "modes-ui.js": {
       "v": "28",
@@ -3541,8 +3541,8 @@
       "sha": "14d401c9313d16be"
     },
     "career-ui.js": {
-      "v": "82",
-      "sha": "7bf618ec22890695"
+      "v": "84",
+      "sha": "0d0d00b6ce58a894"
     }
   },
   "ideas/index.html": {

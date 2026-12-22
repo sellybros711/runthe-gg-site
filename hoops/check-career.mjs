@@ -4686,11 +4686,20 @@ async function browser() {
       /* share: the text is the engine's, and the picture is the card */
       {
         await page.evaluate(() => { window.__shared.length = 0; });
-        await tryPress('#cr-lc-share'); await page.waitForTimeout(500);
+        /* ONE SHARE (2026-12-21): the card's own "Share this card" sent the same
+           picture and words as the end screen's Share, so it is gone */
+        const dup = await page.evaluate(() => !!document.querySelector('#cr-lc-share'));
         await tryPress('#cr-share'); await page.waitForTimeout(500);
-        const sh = await page.evaluate(() => { const cv = RTF_CAREER_UI.drawLife(), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, set = {}; for (let i = 0; i < d.length; i += 4 * 97) set[d[i] + ',' + d[i + 1] + ',' + d[i + 2]] = 1; return { list: window.__shared.slice(), w: cv.width, h: cv.height, colors: Object.keys(set).length, text: RTF_CAREER_UI.lifeShareText() }; });
+        const sh = await page.evaluate(() => { const cv = RTF_CAREER_UI.drawLife(), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, set = {}; for (let i = 0; i < d.length; i += 4 * 97) set[d[i] + ',' + d[i + 1] + ',' + d[i + 2]] = 1;
+          /* nothing drawn runs into the card's side margins: every line, the
+             ribbon's own included, stays inside its card (above the frame's
+             bottom edge at 736) */
+          const W = cv.width, bad = [];
+          for (let y = 300; y < 732; y++) for (const x0 of [21, W - 38]) for (let x = x0; x < x0 + 17; x++) { const i = (y * W + x) * 4; if (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114 > 170) { bad.push(y); break; } }
+          return { list: window.__shared.slice(), w: cv.width, h: cv.height, colors: Object.keys(set).length, text: RTF_CAREER_UI.lifeShareText(), spill: [...new Set(bad.map((y) => Math.floor(y / 10) * 10))] }; });
         const wantT = life ? life.lc.text + '\nLive your own NBA life: ' + life.link : '';
-        ok(life && sh.list.length === 2 && sh.list.every((x) => x.t === wantT && x.size > 1000 && x.type === 'image/png') && sh.text === wantT && sh.w === 540 && sh.h === 756 && sh.colors >= 12 && !DASH.test(wantT), `${tag}: Share (on the card and on the end screen) shares C.lifeCard's text with the link and a picture of the card, 540 by 756 and drawn (${sh.list.length} shares, ${sh.colors} colours)`);
+        ok(life && !dup && sh.list.length === 1 && sh.list.every((x) => x.t === wantT && x.size > 1000 && x.type === 'image/png') && sh.text === wantT && sh.w === 540 && sh.h === 756 && sh.colors >= 12 && !DASH.test(wantT), `${tag}: Share on the end screen shares C.lifeCard's text with the link and a picture of the card, 540 by 756 and drawn, and the card carries no second Share that sends the same (${sh.list.length} shares, ${sh.colors} colours${dup ? ', a second Share button' : ''})`);
+        ok(sh.spill.length === 0, `${tag}: every line drawn on the shared life card, the ribbon's line included, stays inside the card (${sh.spill.length ? 'text in the side margin at y ' + sh.spill.join(', ') : 'none past the margin'})`);
       }
       /* the son and the rest of his life are Pro's: a free player sees both and gets the sheet */
       {
