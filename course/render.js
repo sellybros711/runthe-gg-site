@@ -1146,7 +1146,6 @@ export function createRenderer(canvas, map, cfg) {
       else { const e = 0.07 + gh; q(-w / 2, e, h / 2); q(w / 2, e, h / 2); q(w / 2, e, -h / 2); q(-w / 2, e, h / 2); q(w / 2, e, -h / 2); q(-w / 2, e, -h / 2); }
       uv.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1);
     }
-    const money = v => '$' + v.toLocaleString('en-US'), pads = cfg.economy.pads;
     /* a tag sits below its ring ON THE SCREEN, which on the ground is toward the camera */
     const below = (at, d, f) => f(at.x - UPX * d, at.y - UPY * d);
     below(map.counter, 3.3, (x, y) => add('Check in', x, y, 5, false, true));
@@ -1155,11 +1154,9 @@ export function createRenderer(canvas, map, cfg) {
     /* every pad says what it is, its next level and its price (the sim words it) */
     for (const st of stationsOf(S, ctx, [], true)) if (st.pad && st.label) add(st.label.replace(/^Build /, '').replace(/ · .*$/, '').replace(/:.*$/, ''), st.x - UPX * PAD_TAG + RTX * (TAG_SLIDE[st.id] || 0), st.y - UPY * PAD_TAG + RTY * (TAG_SLIDE[st.id] || 0), 5, false, false, true);
     for (const h of S.holes || map.holes) {
-      /* a hole with a place of its own has its pad's label; the rest show their price at the tee */
+      /* a hole with a place of its own has its pad's label; the rest are named at the tee */
       if (S.open.includes(h.ord) || cfg.economy.places['hole_' + h.ord] || h.ord > 9) continue;
-      const pad = pads['hole_' + h.ord], later = cfg.later.unlocks['hole_' + h.ord];
-      const price = pad ? pad.cost : later ? later[0] : 0;
-      add('Hole ' + h.ord + ' · ' + money(price), h.line[0].x + 2.5, h.line[0].y - 1.5, 6, true, false);
+      add('Hole ' + h.ord, h.line[0].x + 2.5, h.line[0].y - 1.5, 6, true, false);
     }
     /* the course's chapter, on a sign at the gate */
     const named = signName !== null ? signName : S.brand && S.brand.name;   // the share card's capture may put a cleaner sign up (capture)
@@ -1185,33 +1182,27 @@ export function createRenderer(canvas, map, cfg) {
     const CELL = 160, cols = 6, cv = document.createElement('canvas'); cv.width = CELL * cols; cv.height = CELL * Math.max(4, Math.ceil(stationsOf(S, ctx, [], true).filter(st => st.pad).length / cols));   // a grown course has more pads than 24: the rest were blank white squares
     const g = cv.getContext('2d'), pos = [], uv = [], index = {};
     let n = 0;
-    const money = v => '$' + v.toLocaleString('en-US');
     for (const st of stationsOf(S, ctx, [], true)) {
       if (!st.pad) continue;
       const cx = (n % cols) * CELL, cy = Math.floor(n / cols) * CELL, m = 10;
       g.save(); g.translate(cx, cy);
-      /* A PAD: a plate set in the grass with a soft inner glow and a clean bright rim, the picture in a disc, the price on a pill */
+      /* A PAD: a plate set in the grass with a soft inner glow and a clean bright rim, the picture in a disc. No price: after hours the page puts one over it (main.js, THE EVENING'S THREE PRICES) */
       const pg2 = g.createRadialGradient(CELL / 2, CELL / 2, 10, CELL / 2, CELL / 2, CELL * 0.62); pg2.addColorStop(0, 'rgba(40,52,60,0.35)'); pg2.addColorStop(1, 'rgba(20,30,36,0.62)');
       g.fillStyle = pg2; g.beginPath(); g.roundRect(m, m, CELL - m * 2, CELL - m * 2, 34); g.fill();
       g.strokeStyle = '#fff8e6'; g.lineWidth = 6; g.beginPath(); g.roundRect(m + 3, m + 3, CELL - m * 2 - 6, CELL - m * 2 - 6, 31); g.stroke();
       g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 3; g.beginPath(); g.roundRect(m + 12, m + 12, CELL - m * 2 - 24, CELL - m * 2 - 24, 24); g.stroke();
       /* the plate lies square on the ground, so it is a diamond on the screen. Its picture and price are turned inside it to read level. */
       g.translate(CELL / 2, CELL / 2); g.rotate(-YAW); g.scale(0.84, 0.84); g.translate(-CELL / 2, -CELL / 2 - 6);
-      g.fillStyle = 'rgba(255,255,255,0.18)'; g.beginPath(); g.arc(CELL / 2, 62, 34, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.18)'; g.beginPath(); g.arc(CELL / 2, CELL / 2 + 4, 38, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#ffffff'; g.strokeStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
       /* the picture: a hammer to build, a padlock when locked, an arrow up to level, a tick when nothing is left */
-      const ix = CELL / 2, iy = 62, done = !isFinite(st.cost);
+      const ix = CELL / 2, iy = CELL / 2 + 4, done = !isFinite(st.cost);
       g.lineWidth = 9;
       if (st.st === 'locked') { g.beginPath(); g.roundRect(ix - 20, iy - 6, 40, 30, 6); g.fill(); g.beginPath(); g.arc(ix, iy - 8, 13, Math.PI, 0); g.stroke(); }
       else if (st.st === 'open') { g.save(); g.translate(ix, iy); g.rotate(-0.7); g.fillRect(-5, -8, 10, 40); g.beginPath(); g.roundRect(-24, -26, 48, 20, 5); g.fill(); g.restore(); }
       else if (st.st === 'clearing' || st.st === 'building') { g.beginPath(); g.arc(ix, iy + 2, 22, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.moveTo(ix, iy - 10); g.lineTo(ix, iy + 2); g.lineTo(ix + 10, iy + 8); g.stroke(); }
       else if (done) { g.beginPath(); g.moveTo(ix - 22, iy + 2); g.lineTo(ix - 6, iy + 18); g.lineTo(ix + 24, iy - 16); g.stroke(); }
       else { g.beginPath(); g.moveTo(ix, iy - 26); g.lineTo(ix + 26, iy + 2); g.lineTo(ix + 11, iy + 2); g.lineTo(ix + 11, iy + 26); g.lineTo(ix - 11, iy + 26); g.lineTo(ix - 11, iy + 2); g.lineTo(ix - 26, iy + 2); g.closePath(); g.fill(); }
-      const price = st.st === 'locked' ? 'Locked' : st.st === 'clearing' ? 'Mow it' : st.st === 'building' ? 'Soon' : done ? 'Max' : money(st.cost);
-      g.font = '900 26px ' + (fontsOn ? 'Nunito, ' : '') + 'system-ui, sans-serif'; const pw2 = Math.min(CELL - 24, g.measureText(price).width + 30), gold = isFinite(st.cost) && st.st !== 'locked';
-      g.fillStyle = '#173d25'; g.beginPath(); g.roundRect(ix - pw2 / 2, 99, pw2, 40, 12); g.fill();
-      g.fillStyle = gold ? '#ffc21a' : '#fff8e6'; g.beginPath(); g.roundRect(ix - pw2 / 2 + 3, 102, pw2 - 6, 34, 9); g.fill();
-      g.fillStyle = gold ? '#3a2600' : '#173d25'; g.fillText(price, ix, 120);
       g.restore();
       const u0 = cx / cv.width, u1 = (cx + CELL) / cv.width, v1 = 1 - cy / cv.height, v0 = 1 - (cy + CELL) / cv.height, h = PAD_SIZE / 2, z = -st.y;
       index[st.id] = pos.length / 3;
@@ -2249,11 +2240,11 @@ export function createRenderer(canvas, map, cfg) {
 
   const M = new THREE.Matrix4(), col = new THREE.Color(), cGood = new THREE.Color(PIXEL ? 0x98e668 : C.greenGood), cBad = new THREE.Color(C.greenBad), cBare = new THREE.Color(C.greenBare),
     cAccent = new THREE.Color(C.accent), cOk = new THREE.Color(C.ok), cWarn = new THREE.Color(C.warn), cBadc = new THREE.Color(C.bad),
-    cSkin = new THREE.Color(C.skin), cWhite = new THREE.Color(0xffffff), cGrey = new THREE.Color(0xb9c2c9), cPad = new THREE.Color(0xf6eed8), cPadEdge = new THREE.Color(0xd8cba6), V = new THREE.Vector3();
+    cSkin = new THREE.Color(C.skin), cJob = new THREE.Color(0xff9a3c), cRim = new THREE.Color(0xfff0b8), cWhite = new THREE.Color(0xffffff), cGrey = new THREE.Color(0xb9c2c9), cPad = new THREE.Color(0xf6eed8), cPadEdge = new THREE.Color(0xd8cba6), V = new THREE.Vector3();
   const BUILD_S = 1.5;   // how long a new piece takes to be built: scaffold up, drop in, land
   /* a tag that something tall would hide slides along the screen (right is +): the Clubhouse's sat half behind its flower bed */
   const TAG_SLIDE = {};
-  const PAD_SIZE = 4.2, PAD_NEAR = 15, PAD_FAR = 24, LABEL_NEAR = 13, LABEL_FAR = 20;
+  const PAD_SIZE = 4.2;
   const ST = [];
 
   /* ---- the art: Kenney's CC0 model packs, loaded behind the game ---- */
@@ -2535,20 +2526,22 @@ export function createRenderer(canvas, map, cfg) {
     /* stand-to-work rings and pads */
     const wide = !!(opts && (opts.overview || opts.focus));
     stationsOf(S, ctx, ST);
+    const job = opts && opts.job; let aimed = false;
     for (let i = 0; i < ST.length; i++) {
       const s = ST[i], active = s.can;
       const pulse = active ? 1 + Math.sin(time * 5) * 0.05 : 1;
       if (s.pad) {
-        /* A PAD is a marking on the ground (buildPads): orange and bright when something there is affordable, white
-           and faint when not, and it fades with distance so the far course stays calm. */
+        /* A PAD is a marking on the ground (buildPads): bright when something there is affordable, fainter when not. */
         const k = padMesh ? padMesh.userData.index[s.id] : undefined;
         if (k !== undefined) {
           const dx = s.x - px, dy = s.y - py, d = Math.sqrt(dx * dx + dy * dy), a = padMesh.geometry.attributes.color.array;
-          const near = wide ? 1 : d < PAD_NEAR ? 1 : d > PAD_FAR ? 0 : 1 - (d - PAD_NEAR) / (PAD_FAR - PAD_NEAR);
+          /* THE DAY IS FOR GOLFERS (the owner, 2026-12-22): no pad is marked by day, though every one still opens its card. After hours the
+             evening's three are (opts.night). While you decorate or design all are, so nothing is put on one. */
+          const near = edit || opts && opts.night && opts.night.has(s.id) ? 1 : 0;
           /* a pad that is new since the last rebuild fades in */
           if (padBorn[s.id] === undefined) padBorn[s.id] = builtOnce && padsSeen ? time : -9;
           const born = Math.min(1, (time - padBorn[s.id]) / 0.6);
-          const al = (active ? Math.max(near, 0.6) * (0.92 + Math.sin(time * 4) * 0.08) : near * 0.75) * born;
+          const al = near * (active ? 0.92 + Math.sin(time * 4) * 0.08 : 0.75) * born;
           for (let v = k; v < k + 6; v++) { a[v * 4] = active ? 0.62 : 1; a[v * 4 + 1] = 1; a[v * 4 + 2] = active ? 0.5 : 1; a[v * 4 + 3] = al; }
           if (padMesh.userData.ghost) { const q = padMesh.userData.ghost, ga = al * (wide ? 0.6 : ghostNear(d)) * (active ? 1 : isFinite(s.cost) ? 0.8 : 0.5); for (let v = k; v < k + 6; v++) q.setXYZW(v, a[v * 4], 1, a[v * 4 + 2], ga); q.needsUpdate = true; }
           /* the fill: how near your cash is to the cheapest thing here */
@@ -2559,34 +2552,36 @@ export function createRenderer(canvas, map, cfg) {
           fp[k * 3 + 9] = xl; fp[k * 3 + 11] = z0; fp[k * 3 + 12] = s.x + hh; fp[k * 3 + 14] = z1; fp[k * 3 + 15] = xl; fp[k * 3 + 17] = z1;
           for (let v = k; v < k + 6; v++) { fc[v * 4] = active ? 0.36 : 1; fc[v * 4 + 1] = active ? 0.86 : 0.76; fc[v * 4 + 2] = active ? 0.34 : 0.1; fc[v * 4 + 3] = fa; }
         }
-      } else if (!mapOn) ring(s.x, s.y, s.r * pulse, active ? cAccent : cGrey);
-      if (S.work.id === s.id) fill(s.x, s.y, s.r * Math.min(1, S.work.t / s.secs), cAccent);
+      } else if (!mapOn) {
+        /* ONE RING: the job's, a warm disc with a pale rim. And the ring you are working in, which fills as the work gets done */
+        const mine = S.work.id === s.id && S.work.t > 0, aim = job && Math.hypot(job.x - s.x, job.y - s.y) < 1;
+        if (aim || mine) { fill(s.x, s.y, s.r * pulse, cJob); ring(s.x, s.y, s.r * 1.05 * pulse, cRim, 0.11); aimed = aimed || aim; }
+        if (mine) { fill(s.x, s.y, s.r * Math.min(1, S.work.t / s.secs), cAccent); ring(s.x, s.y, s.r * Math.min(1, S.work.t / s.secs), cRim, 0.115); }
+      }
     }
-    /* pad labels: full near the player, gone far away; all of them on the map */
+    /* pad names: only while you decorate or design */
     if (labels) {
       const f = labels.userData.fades, colr = labels.geometry.attributes.color, a = colr.array;
       for (let k = 0; k < f.length; k += 3) {
         const dx = f[k] - px, dy = f[k + 1] - py, d = Math.sqrt(dx * dx + dy * dy);
-        const al = wide ? 1 : d < LABEL_NEAR ? 1 : d > LABEL_FAR ? 0 : 1 - (d - LABEL_NEAR) / (LABEL_FAR - LABEL_NEAR);
+        const al = edit ? 1 : 0;   // a pad's name is on its card, and after hours over its price
         for (let v = f[k + 2]; v < f[k + 2] + 6; v++) { a[v * 4 + 3] = al; if (labels.userData.ghost) labels.userData.ghost.setW(v, al * (wide ? 1 : ghostNear(d))); }
       }
       colr.needsUpdate = true; if (labels.userData.ghost) labels.userData.ghost.needsUpdate = true;
     }
     if (padMesh) { padMesh.geometry.attributes.color.needsUpdate = true; padMesh.userData.fill.geometry.attributes.position.needsUpdate = true; padMesh.userData.fill.geometry.attributes.color.needsUpdate = true; padsSeen = true; }
     if (mapOn) { const q = time * 0.9 % 1; ring(px, py, 3.4 + q * 5, cAccent, 0.14); ring(px, py, 3.6, cWhite, 0.14); fill(px, py, 3.2, cAccent); fill(px, py, 3.1, cAccent); }   // you are here
-    if (goal && goal.key !== 'park' && goal.key !== 'done' && !goal.key.startsWith('mow:')) { const r = 1.1 + (time * 1.3 % 1) * 1.2; ring(goal.x, goal.y, r, cWhite, 0.13); }
+    /* a job with no ring of its own (the mower, a pad to find) gets the same disc; a green has its own pulse (above) */
+    if (job && !aimed && !mapOn && !/^(mow|park|clear|home)/.test(job.key)) { const q = 1 + Math.sin(time * 5) * 0.05; fill(job.x, job.y, 2 * q, cJob); ring(job.x, job.y, 2.1 * q, cRim, 0.13); }
+    /* YOU: a small disc under your feet, so you are never lost among the golfers */
+    if (opts && opts.you && !mapOn && !edit) { fill(px, py, p.mode === 'walk' ? 0.95 : 1.7, cAccent); ring(px, py, p.mode === 'walk' ? 1 : 1.75, cRim, 0.12); }
+    /* THE WAY: pale dots on the ground from you to the job, round the corners of the buildings (main.js wayTo). They creep forward. */
+    if (opts && opts.way && job && !mapOn) { let x = px, y = py, left = 1.9, n = 0; const gap = 1.5, end = aimed || !/^mow/.test(job.key) ? 3 : 2.5; left += CALM ? 0 : (time * 0.9 % 1) * gap;
+      for (let i = 0; i < opts.way.length && n < 40; i++) { const q = opts.way[i], dx = q.x - x, dy = q.y - y, d = Math.sqrt(dx * dx + dy * dy), stop = i === opts.way.length - 1 ? d - end : d; if (d < 0.01) continue;
+        while (left < stop && n < 40) { fill(x + dx / d * left, y + dy / d * left, 0.3, cWhite); left += gap; n++; } left -= d; x = q.x; y = q.y; } }
     /* THE HIRING AGENT (main.js): a visitor with your candidates, walking to you from the gate. The page moves them;
        they are only drawn here, facing where they are going. */
     if (opts && opts.agent) { const a = opts.agent; golfer(258, a.x, a.y, a.walk ? Math.abs(Math.sin(time * 10)) * 0.12 : 0, 4242, 1, a.walk ? 1 : 0, a.fx, a.fy); shadow(a.x, a.y, 0.55); }
-    if (opts && opts.pin) {
-      const r = 1.3 + (time * 1.6 % 1) * 1.6; ring(opts.pin.x, opts.pin.y, r, cWarn, 0.14); ring(opts.pin.x, opts.pin.y, 2.9, cWarn, 0.14);
-      /* FIND SHOWS THE WAY (the owner, 2026-12-10: "easy to find and locate"): a trail of dots on the ground from you
-         to the pad, marching toward it. Straight, because you walk straight; at most 56 dots however far it is. */
-      const dx = opts.pin.x - px, dy = opts.pin.y - py, d = Math.sqrt(dx * dx + dy * dy);
-      if (d > 5) { const gap = Math.max(1.7, (d - 4.4) / 56), n = Math.floor((d - 4.4) / gap), off = (time * 1.4 % 1) * gap;
-        for (let i = 0; i < n; i++) { const at = 1.6 + off + i * gap; fill(px + dx / d * at, py + dy / d * at, 0.36, cAccent); } }
-    }
-
     /* a place going up: its scaffold climbs where it will stand, with dust and hammers, until the day it opens (S.pads) */
     let site = null; for (const id in S.pads) { const b = S.pads[id], e = cfg.economy.pads[id]; if (b.st === 'building' && e && e.kind !== 'hole' && e.buildS && b.t > 0) { site = id; break; } }
     if (site) {
@@ -2752,7 +2747,7 @@ export function createRenderer(canvas, map, cfg) {
     /* the land is turned on the screen: its width across is both sides' share, and its height is the ground seen at ELEV */
     const acr = fitW * CY + fitH * SY, tall = (fitW * SY + fitH * CY) * Math.sin(tilt) + 6;
     const fit = asp0 < 1 ? Math.max(acr / 0.88, tall * asp0 / 0.88) : Math.max(tall / 1.05, acr / (1.05 * asp0));
-    const want = foc ? foc.zoom : over ? fit : p.mode === 'walk' ? 9.5 : 13;
+    const want = foc ? foc.zoom : over ? fit : p.mode === 'walk' && !(opts && opts.night) ? 9.5 : 13;   // after hours the view is a little wider: there are prices to see, and nobody to serve
     const snap = !!(opts && opts.snap);
     zoom += (want - zoom) * (snap ? 1 : over || foc || zoom > 30 ? 0.14 : 0.05);
     const lead = opts && opts.snap ? 1 : 0.1;

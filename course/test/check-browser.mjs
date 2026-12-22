@@ -74,6 +74,10 @@ async function open(ctxOpts, { signedAs = null, throttle = false, url = base, de
   return { context, page, errors, sizes, bootMs, home };
 }
 const sum = page => page.evaluate(() => window.__course.summary());
+/* the one button opens Your course; what used to stand on the HUD is one tap inside it */
+const viaMenu = async (page, id) => { await page.click('#menuBtn'); await page.waitForSelector('#manage.on #' + id, { timeout: 5000 }); await page.waitForTimeout(420); await page.click('#' + id); };
+/* the one line: what it reads, once it reads something like this */
+const lineSays = (page, re, ms) => page.waitForFunction(q => { const t = document.getElementById('goalText').textContent; return new RegExp(q).test(t) ? t : false; }, re.source, { timeout: ms || 8000 }).then(h => h.jsonValue()).catch(() => '');
 async function playShift(page) {
   await page.evaluate(() => { window.__course.auto(true); window.__course.scale(16); });
   /* the bot serves the day, spends after hours and ends it; the day's card is up from the close */
@@ -110,8 +114,13 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     results: document.getElementById('results').classList.contains('on'), goal: document.getElementById('goalText').textContent, day: document.getElementById('dayLabel').textContent,
     robots: document.querySelector('meta[name=robots]').content, title: document.title }));
   ok(!first.menu && first.how && !first.results, name + ': something opened by itself on the first screen');
-  /* day one opens on a golfer, not a chore (the owner, 2026-12-03): the goal line sends the player to the counter */
-  ok(/counter/i.test(first.goal) && !/mower/i.test(first.goal), name + ': the goal line on day one should send the player to the counter, it says "' + first.goal + '"');
+  /* day one opens on a golfer, not a chore (the owner, 2026-12-03): the line sends the player to Check in, and so do the ring and the dots */
+  const sentTo = await page.evaluate(() => { const g = window.__course.goal(), at = window.__course.ctx().map.counter; return g.x === at.x && g.y === at.y; });
+  ok(/Check in|Stay here/.test(first.goal) && !/mower/i.test(first.goal) && sentTo, name + ': the line on day one should send the player to the counter, it says "' + first.goal + '"');
+  /* the stick is shown where a thumb goes, takes no taps, and has no words or box of its own: it is not a guide */
+  const hint = () => page.evaluate(() => { const h = document.getElementById('stickHint'), c = getComputedStyle(h); return { on: c.display !== 'none', taps: c.pointerEvents, text: h.textContent }; });
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('stickHint')).display !== 'none', null, { timeout: 5000 }).catch(() => {});
+  { const q = await hint(); ok(q.on && q.taps === 'none' && q.text === '', name + ': day one should show the stick before the first drag, taking no taps: ' + JSON.stringify(q)); }
   ok(first.day === 'Day 1', name + ': not day 1');
   ok(/noindex/.test(first.robots), name + ': the page is not noindexed');
 
@@ -122,7 +131,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
      Nothing to walk into that way, however slow the machine (the cart is parked to the east) */
   await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx - 60, cy, { steps: 4 });
   ok(await page.evaluate(() => getComputedStyle(document.getElementById('stick')).display) === 'block', name + ': no joystick under the thumb');
+  ok(!(await hint()).on, name + ': the stick hint did not go at the first drag');
   await page.waitForTimeout(700); await page.mouse.up(); await page.waitForTimeout(250);
+  ok(!(await hint()).on, name + ': the stick hint came back after the first drag');
   const after = await page.evaluate(() => ({ x: window.__course.state().player.x, y: window.__course.state().player.y, dir: window.__course.state().player.dir }));
   ok((before.x - after.x + before.y - after.y) * Math.SQRT1_2 > 1.5 && Math.abs((after.x - before.x) - (after.y - before.y)) * Math.SQRT1_2 < 0.6, name + ': a drag to the left did not walk left on the screen (' + JSON.stringify([before, after]) + ')');
   ok(after.dir === -1, name + ': letting go did not stop');
@@ -149,18 +160,26 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   /* a place's pad opens its card: stand on the clubhouse's and it comes up, with nothing bought by standing */
   await page.evaluate(() => { const c = window.__course, S = c.state(), at = c.ctx().map.places.clubhouse; S.player.x = at.x; S.player.y = at.y; S.player.go = false; S.player.dir = -1; });   // the check's shortcut to the pad
   await page.waitForFunction(() => document.getElementById('place').classList.contains('on'), null, { timeout: 5000 }).catch(() => {});
-  const card = await page.evaluate(() => ({ on: document.getElementById('place').classList.contains('on'), title: document.getElementById('placeTitle').textContent,
-    rows: [...document.querySelectorAll('#placeList h3')].map(x => x.textContent), buttons: [...document.querySelectorAll('#placeList button')].map(b => [b.textContent, b.disabled, Math.round(b.getBoundingClientRect().height)]), spent: window.__course.state().tally.spent }));
+  const card = await page.evaluate(() => { const at = document.querySelector('#place .card').getBoundingClientRect(), tall = at.height / innerHeight; document.getElementById('placeMore').click();
+    return { on: document.getElementById('place').classList.contains('on'), title: document.getElementById('placeTitle').textContent, level: document.getElementById('placeLv').textContent, buy: [document.getElementById('placeBuy').textContent, document.getElementById('placeBuy').disabled], gains: document.querySelectorAll('#placeGains .gain').length, tall,
+      rows: [...document.querySelectorAll('#placeList h3')].map(x => x.textContent), buttons: [...document.querySelectorAll('#placeList button')].map(b => [b.textContent, b.disabled, Math.round(b.getBoundingClientRect().height)]), orange: [...document.querySelectorAll('#place button')].filter(b => getComputedStyle(b).backgroundColor === 'rgb(200, 72, 0)').length, spent: window.__course.state().tally.spent }; });
   ok(card.on && card.title === 'Clubhouse', name + ': standing on the clubhouse pad did not open its card: ' + JSON.stringify(card));
-  /* its own level and Getting around, the next chapter (locked on day 1), a tournament (not until its day) and decor (after hours only), nothing affordable, every button a thumb's size */
-  ok(card.rows.length === 5 && /^Clubhouse · Level 1$/.test(card.rows[0]) && /^Getting around · /.test(card.rows[1]) && card.rows[2] === 'Go Public' && /^Locked/.test(card.buttons[2][0]) && /^Host the /.test(card.rows[3]) && /^Soon/.test(card.buttons[3][0]) && card.rows[4] === 'Decorate the course' && card.buttons.every(b => b[1] && b[2] >= 44),
-    name + ': the clubhouse card should hold its level, Getting around, a locked Go Public and a tournament not yet open, none affordable on day 1: ' + JSON.stringify(card));
+  /* it leads with its own level, what that changes, and what it still needs. Under More here: Getting around, the next chapter (locked on day 1), a tournament (not until its day) and decor (after hours only), nothing affordable, every button a thumb's size */
+  ok(/^Level 1/.test(card.level) && card.buy[1] && /^\$\d+ more to level up$/.test(card.buy[0]) && card.gains > 0 && card.rows.length === 4 && /^Getting around · /.test(card.rows[0]) && card.rows[1] === 'Go Public' && /^Locked/.test(card.buttons[1][0]) && /^Host the /.test(card.rows[2]) && /^Soon/.test(card.buttons[2][0]) && card.rows[3] === 'Decorate the course' && card.buttons.every(b => b[1] && b[2] >= 44) && card.orange <= 1,
+    name + ': the clubhouse card should lead with its level and hold Getting around, a locked Go Public and a tournament not yet open, none affordable on day 1: ' + JSON.stringify(card));
+  if (phone) ok(card.tall <= 0.5, name + ': the clubhouse card is ' + Math.round(card.tall * 100) + '% of the screen before More here');
   ok(card.spent === 0, name + ': standing on a pad spent money');
   await page.click('#closePlace');
   ok(await page.evaluate(() => !document.getElementById('place').classList.contains('on')), name + ': the card did not close');
 
   /* every control is at least 44 by 44 */
-  await page.click('#menuBtn');
+  await page.click('#menuBtn'); await page.waitForTimeout(420);
+  /* the one button's sheet: Build, Staff, the Map, the clock and the tee times, in half a phone's screen or less */
+  const mine = await page.evaluate(() => { const q = document.getElementById('manage'), see = id => { const e = document.getElementById(id); return q.contains(e) && e.offsetParent !== null; }; return { on: q.classList.contains('on'), all: ['bookBtn', 'crewBtn', 'mapBtn', 'clock', 'dayLabel', 'moreBtn'].filter(id => !see(id)), clock: document.getElementById('clock').textContent, rows: document.getElementById('manRows').textContent, tall: q.querySelector('.card').getBoundingClientRect().height / innerHeight }; });
+  ok(mine.on && !mine.all.length && /^\d+:\d\d$/.test(mine.clock) && /Next golfers/.test(mine.rows) && (!phone || mine.tall <= 0.5), name + ': the one button should open a sheet with Build, Staff, Map, the clock and the tee times: ' + JSON.stringify(mine));
+  const under44 = () => page.evaluate(() => [...document.querySelectorAll('button')].filter(b => b.offsetParent !== null && !b.closest('#debug')).map(b => { const r = b.getBoundingClientRect(); return [b.id || b.textContent, Math.round(r.width), Math.round(r.height)]; }).filter(v => v[1] < 44 || v[2] < 44));
+  { const few = await under44(); ok(few.length === 0, name + ': controls under 44 px on Your course: ' + JSON.stringify(few)); }
+  await page.click('#moreBtn');
   const small = await page.evaluate(() => [...document.querySelectorAll('button')].filter(b => b.offsetParent !== null && !b.closest('#debug')).map(b => { const r = b.getBoundingClientRect(); return [b.id || b.textContent, Math.round(r.width), Math.round(r.height)]; }).filter(v => v[1] < 44 || v[2] < 44));
   ok(small.length === 0, name + ': controls under 44 px: ' + JSON.stringify(small));
   ok(await page.evaluate(() => document.getElementById('how').hidden), name + ': the guide is open without its button');
@@ -189,7 +208,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(450);
     };
     const isOn = () => page.evaluate(() => document.getElementById('menu').classList.contains('on'));
-    await page.click('#menuBtn'); await page.waitForTimeout(450);
+    await page.click('#menuBtn'); await page.waitForTimeout(420); await page.click('#moreBtn'); await page.waitForTimeout(450);
     const top = await page.evaluate(() => document.querySelector('#menu .card').getBoundingClientRect().top);
     await swipe(195, top + 20, top + 80);
     ok(await isOn(), name + ': a short drag closed the menu');
@@ -203,17 +222,19 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   /* a refresh mid-shift picks the same day up where it was (the owner, 2026-12-01: auto saving; until then it restarted) */
   const pre = await sum(page);
   await page.reload(); await page.waitForFunction(() => window.__course && window.__course.state() && window.__course.state().tick > 0);
-  const re = await sum(page), said = await page.evaluate(() => document.getElementById('banner').textContent);
+  const re = await sum(page), said = await lineSays(page, /Picked up where you left off/);
+  ok(!(await hint()).on, name + ': the stick hint came back after a refresh');
   ok(re.no === pre.no && re.tick >= pre.tick && /Picked up where you left off/.test(said), name + ': a refresh did not pick day ' + pre.no + ' up at tick ' + pre.tick + ' (' + JSON.stringify(re) + ', "' + said + '")');
 
   /* a whole shift on the goal line alone */
   await playShift(page);
   const res = await page.evaluate(() => ({ title: document.getElementById('resTitle').textContent, rows: [...document.querySelectorAll('#resRows span')].map(x => x.textContent),
-    save: document.getElementById('resSave').textContent, goal: document.getElementById('resGoal').textContent, info: window.__course.info(), tally: window.__course.state().tally,
+    save: document.getElementById('resSave').textContent, goal: document.getElementById('resGoal').getAttribute('aria-label'), folded: document.getElementById('wholeDay').hidden && document.getElementById('wholeDay').contains(document.getElementById('resRows')), front: document.getElementById('resCash').textContent, info: window.__course.info(), tally: window.__course.state().tally,
     stored: JSON.parse(localStorage.getItem('rtc_course_v1')) }));
   ok(/^Day 1 (won|lost)$/.test(res.title), name + ': the results card says "' + res.title + '"');
   for (const label of ['Rounds played', 'Average round', 'Cash earned', 'Tips', 'Star rating', 'Lowest round']) ok(res.rows.includes(label), name + ': the results card has no ' + label);
-  ok(/Goal met/.test(res.goal), name + ': the bot missed the day 1 goal: ' + res.goal);
+  ok(/^Goal \$\d+, met$/.test(res.goal) && res.front === '$' + (res.tally.fees - res.tally.refunds + res.tally.tips + res.tally.extras), name + ': the bot missed the day 1 goal, or the card does not say what was earned: ' + res.goal + ' ' + res.front);
+  ok(res.folded, name + ': the whole day should be there and folded until it is asked for');
   ok(res.tally.stuck === 0 && res.tally.cutOff === 0, name + ': a group was stuck or cut off');
   ok(res.tally.rounds >= 2, name + ': fewer than two rounds were played');
   ok(res.info.calls < 150 && res.info.triangles < 100000, name + ': over the draw budget: ' + JSON.stringify(res.info));
@@ -271,6 +292,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const asked = await w.page.evaluate(() => ({ on: document.getElementById('which').classList.contains('on'), text: document.getElementById('whichText').textContent, day: window.__course.store.course().shiftsFiled }));
   ok(asked.on && asked.day === 3 && /day 4/.test(asked.text), 'a device ahead of its account was not asked first, or was replaced: ' + JSON.stringify(asked));
   await w.page.evaluate(() => document.getElementById('whichAccount').click());   // the sheet slides in: click its button directly
+  ok(await lineSays(w.page, /Your account's course is loaded/), 'choosing the account did not say that its course is loaded');
   await w.page.waitForFunction(() => window.__course.store.course().shiftsFiled === 0, null, { timeout: 5000 }).catch(() => {});
   const after = await w.page.evaluate(() => ({ day: window.__course.store.course().shiftsFiled, backup: window.__course.store.backups().map(b => b.course.shiftsFiled + ':' + b.course.cash) }));
   ok(after.day === 0 && after.backup.includes('3:777'), 'choosing the account did not load it, or did not back the device course up: ' + JSON.stringify(after));
@@ -292,14 +314,14 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await s.db.open('u6', 5, sim.newCourse(CONFIG, MAP, 5).holes.map(h => ({ ord: h.ord, par: h.par, template: 'x', open: h.open, condition: { green: h.green, fairway: h.fairway } })));
   const real = s.db.adopt, shifts = s.db.shifts.length; s.db.adopt = async () => { throw new Error('db 404'); };   // as before supabase/203 is run
   const k = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, { signedAs: 'u6', device: { course: c, queue, uid: null, lost: false } });
-  const acct = () => k.page.evaluate(() => ({ where: window.__course.store.where(), acct: document.getElementById('acct').textContent, said: document.getElementById('banner').textContent, day: window.__course.store.course().shiftsFiled, seed: window.__course.store.course().seed, pending: window.__course.store.pending() }));
+  const acct = () => k.page.evaluate(() => ({ where: window.__course.store.where(), acct: document.getElementById('acct').textContent, said: document.getElementById('goalText').textContent, day: window.__course.store.course().shiftsFiled, seed: window.__course.store.course().seed, pending: window.__course.store.pending() }));
   await k.page.waitForFunction(() => document.getElementById('which').classList.contains('on'), null, { timeout: 10000 }).catch(() => {});
   const note = await k.page.evaluate(() => document.getElementById('whichNote').textContent);
   ok(/it is saved to your account/.test(note) && !/stays here only/.test(note), 'adopt: the question does not say the course is saved to the account: "' + note + '"');
   await k.page.evaluate(() => document.getElementById('whichDevice').click());
-  await k.page.waitForFunction(() => /Not saved to your account yet/.test(document.getElementById('banner').textContent), null, { timeout: 8000 }).catch(() => {});
+  const told = await lineSays(k.page, /Not saved to your account yet/);
   const no = await acct();
-  ok(/Not saved to your account yet/.test(no.said) && /2 days are on this device and not in your account yet/.test(no.acct) && no.day === 2 && no.seed === 4242 && no.pending === 2 && s.db.courses.get('u6').seed === 5, 'adopt: a server that could not do it was not told as it is, or cost the device something: ' + JSON.stringify(no));
+  ok(/Not saved to your account yet/.test(told) && /2 days are on this device and not in your account yet/.test(no.acct) && no.day === 2 && no.seed === 4242 && no.pending === 2 && s.db.courses.get('u6').seed === 5, 'adopt: a server that could not do it was not told as it is, or cost the device something: ' + JSON.stringify(no));
   s.db.adopt = real; s.log.length = 0;
   await k.page.reload({ waitUntil: 'commit' });
   await k.page.waitForFunction(() => window.__course && window.__course.store.where() === 'account' && /saved to your account/.test(document.getElementById('acct').textContent), null, { timeout: 30000 }).catch(() => {});
@@ -308,6 +330,21 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(row.seed === 4242 && row.shifts_filed === 2 && row.cash === c.cash && s.db.shifts.length === shifts + 2 && s.db.shifts.slice(-2).every(x => x.verified === 'replay'), 'adopt: the account does not hold the two replayed days');
   ok(s.log.filter(l => l === 'POST adopt').length === 1 && s.log.filter(l => l === 'POST shift').length === 2, 'adopt: it was not one adopt and two days: ' + s.log.join(', '));
   ok(k.errors.length === 0, 'adopt: console errors: ' + k.errors.slice(0, 4).join(' | '));
+  /* A SLOW ANSWER IS TOLD TOO, good or bad. This morning a hiring agent walks in within two seconds, and the list once opened over the
+     line: whatever the server said after that was behind it. The agent waits until the answer has been read, then comes. */
+  for (const [id, works, says] of [['u7', false, /Not saved to your account yet/], ['u8', true, /^Saved to your account/]]) {
+    await s.db.open(id, 5, sim.newCourse(CONFIG, MAP, 5).holes.map(h => ({ ord: h.ord, par: h.par, template: 'x', open: h.open, condition: { green: h.green, fairway: h.fairway } })));
+    s.db.adopt = async (...a) => { await new Promise(r => setTimeout(r, 3000)); if (!works) throw new Error('db 404'); return real.apply(s.db, a); };
+    const g = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, { signedAs: id, device: { course: c, queue, uid: null, lost: false } });
+    await g.page.waitForFunction(() => document.getElementById('which').classList.contains('on'), null, { timeout: 10000 }).catch(() => {});
+    await g.page.evaluate(() => { const C = window.__course; window.__agent = false; setInterval(() => { if (C.agent()) window.__agent = true; }, 50); document.getElementById('whichDevice').click(); });
+    const heard = await lineSays(g.page, says), at = await g.page.evaluate(() => ({ agent: window.__agent, over: [...document.querySelectorAll('.veil.on')].map(e => e.id), seen: getComputedStyle(document.getElementById('foot')).visibility, line: document.getElementById('goalText').textContent }));
+    const came = await g.page.waitForFunction(() => document.getElementById('crew').classList.contains('on'), null, { timeout: 12000 }).then(() => true, () => false);
+    ok(heard && at.agent && !at.over.length && at.seen === 'visible' && came, 'adopt: a slow ' + (works ? 'save' : 'refusal') + ' was not said in sight of the player before the hiring agent\'s list, or the list never came: ' + JSON.stringify({ heard, at, came }));
+    ok(g.errors.length === 0, 'adopt, slow: console errors: ' + g.errors.slice(0, 4).join(' | '));
+    await g.context.close();
+  }
+  s.db.adopt = real;
   notes.push('adopt: an unplayed account took the device\'s course and its two days, after a first try the server could not do');
   await k.context.close();
 }
@@ -329,7 +366,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const t = await open({ viewport: { width: 390, height: 844 } }, { device: { course: links, queue: [], uid: null, lost: false } });
   const there = await t.page.evaluate(() => ({ land: window.__course.state().land, map: window.__course.ctx().map.land, sea: !!window.__course.ctx().map.coast, url: location.search }));
   ok(there.land === 'links' && there.map === 'links' && there.sea, 'two clubs: a course at the Links did not load on the Links: ' + JSON.stringify(there));
-  await t.page.evaluate(() => document.getElementById('menuBtn').click());
+  await t.page.evaluate(() => { document.getElementById('menuBtn').click(); document.getElementById('moreBtn').click(); });
   const tile = await t.page.evaluate(() => { const b = document.getElementById('clubsBtn'); if (b.hidden) return null; b.click(); return { clubs: document.querySelectorAll('#clubs .club').length, text: document.getElementById('clubs').innerText }; });
   ok(tile && tile.clubs === 2 && /You are here/.test(tile.text) && /General Manager level 1/.test(tile.text) && /Legacy stars: 1/.test(tile.text), 'two clubs: Your clubs did not show both clubs: ' + JSON.stringify(tile));
   await t.page.evaluate(() => document.querySelector('#clubs .btn').click());
@@ -351,6 +388,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
      dollars the sim worked out; a group kept waiting gets a face over it ---- */
   const f = await open({ viewport: { width: 390, height: 844 } }, { device: { course: home, queue: [], uid: null, lost: false } });
   await f.page.evaluate(() => { const C = window.__course, S = C.state(), at = C.ctx().map.places.shop; S.player.x = at.x; S.player.y = at.y; });
+  await f.page.waitForSelector('#place.on #placeMore', { timeout: 15000 }).catch(() => {}); await f.page.evaluate(() => document.getElementById('placeMore').click());
   await f.page.waitForSelector('#place.on #placeList .fee input', { timeout: 15000 }).catch(() => {});
   const fee = await f.page.evaluate(() => {
     const sl = document.querySelector('#placeList .fee input'); if (!sl) return null;
@@ -362,14 +400,15 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(fee && /^\$\d/.test(fee.before) && fee.after !== fee.before && fee.next === fee.max && fee.today === 0 && fee.filed && /fewer groups/.test(fee.text) && fee.h >= 30,
     'the green fee: the slider at the Pro Shop did not set tomorrow\'s fee: ' + JSON.stringify(fee));
   await f.page.evaluate(() => document.getElementById('closePlace').click());
+  /* one bubble, and only for a group about to leave (the owner, 2026-12-22): none at half their patience, one at 80%, with how much is gone */
   const mood = await f.page.evaluate(async () => {
-    const C = window.__course, S = C.state(), g = S.groups[0], at = C.ctx().map.counter;
-    g.st = 'queue'; g.x = at.x; g.y = at.y + 3; g.wc = S.fx.patCounter * g.pm * 0.8; S.player.x = at.x + 6; S.player.y = at.y + 8; C.look(at.x, at.y, 14);
-    for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 100)); g.st = 'queue'; g.wc = S.fx.patCounter * g.pm * 0.8; if ([...document.querySelectorAll('.mood')].some(e => e.style.display === 'flex')) break; }
-    const on = [...document.querySelectorAll('.mood')].filter(e => e.style.display === 'flex');
-    return { pool: document.querySelectorAll('.mood').length, on: on.length, face: on.length ? !!on[0].querySelector('svg.f') : false, icon: on.length ? !!on[0].querySelector('svg.w') : false };
+    const C = window.__course, S = C.state(), g = S.groups[0], at = C.ctx().map.counter, up = () => [...document.querySelectorAll('.mood')].filter(e => getComputedStyle(e).display === 'flex');
+    S.staff.clerk = 0; S.player.x = at.x + 6; S.player.y = at.y + 8; C.look(at.x, at.y, 14);
+    const hold = async (share, ms, want) => { for (let i = 0; i < ms / 50; i++) { g.st = 'queue'; g.x = at.x; g.y = at.y + 3; g.wc = S.fx.patCounter * g.pm * share; await new Promise(r => setTimeout(r, 50)); if (want && up().length) break; } return up().length; };
+    const calm = await hold(0.5, 1500), on = await hold(0.8, 5000, true), e = up()[0];
+    return { pool: document.querySelectorAll('.mood').length, calm, on, gone: e ? parseInt(e.style.getPropertyValue('--p')) : 0, says: e ? e.textContent : '' };
   });
-  ok(mood.pool === 8 && mood.on >= 1 && mood.face && mood.icon, 'mood bubbles: a group kept at the counter got no face over it: ' + JSON.stringify(mood));
+  ok(mood.pool === 1 && mood.calm === 0 && mood.on === 1 && mood.gone >= 70 && mood.says === '!', 'mood bubbles: only a group about to leave the counter should get one, with how much of its patience is gone: ' + JSON.stringify(mood));
   ok(f.errors.length === 0, 'the green fee: console errors: ' + f.errors.slice(0, 4).join(' | '));
   notes.push('the green fee: ' + (fee ? fee.before + ' to ' + fee.after : '?') + ' at the Pro Shop; a waiting group got a mood bubble');
   await f.context.close();
@@ -378,8 +417,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const rich = sim.newCourse(CONFIG, MAP, 78); rich.cash = 5000;
   const u = await open({ viewport: { width: 390, height: 844 } }, { device: { course: rich, queue: [], uid: null, lost: false } });
   await u.page.evaluate(() => { const C = window.__course, S = C.state(), at = C.ctx().map.places.shop; S.player.x = at.x; S.player.y = at.y; S.player.go = false; S.player.dir = -1; });
-  await u.page.waitForSelector('#place.on #placeList button.go.can', { timeout: 15000 }).catch(() => {});
-  const bought = await u.page.evaluate(() => { const S = window.__course.state(), b = document.querySelector('#placeList button.go.can'), cash = S.cash; if (!b) return null; const items = [...document.querySelectorAll('#placeList button.go')].map(x => x.textContent); b.click(); return { spent: cash - S.cash, items, log: S.log.filter(e => e[1] === 'buy').length, peek: document.getElementById('place').classList.contains('peek') }; });
+  await u.page.waitForSelector('#place.on #placeBuy:not([disabled])', { timeout: 15000 }).catch(() => {});
+  const bought = await u.page.evaluate(() => { const S = window.__course.state(), b = document.getElementById('placeBuy'), cash = S.cash; if (!b || b.disabled) return null; const items = [b.textContent].concat([...document.querySelectorAll('#placeList button.go')].map(x => x.textContent)); b.click(); return { spent: cash - S.cash, items, log: S.log.filter(e => e[1] === 'buy').length, peek: document.getElementById('place').classList.contains('peek') }; });
   const tag = await u.page.waitForFunction(() => { const t = document.getElementById('payTag'); return t.classList.contains('on') && /^\$\d/.test(t.textContent) ? t.textContent : false; }, null, { timeout: 3000 }).then(h => h.jsonValue()).catch(() => null);
   const backAgain = await u.page.waitForFunction(() => !document.getElementById('place').classList.contains('peek') && !document.getElementById('payTag').classList.contains('on'), null, { timeout: 8000 }).then(() => true).catch(() => false);
   const tagN = tag ? +tag.replace(/[^0-9]/g, '') : -1;
@@ -387,33 +426,33 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(u.errors.length === 0, 'upgrades you can watch: console errors: ' + u.errors.slice(0, 4).join(' | '));
   notes.push('upgrades you can watch: one tap spent $' + (bought ? bought.spent : '?') + ', the tag counted down from ' + tag + ', the card came back');
   await u.context.close();
-  /* ---- THE FEEL (2026-12-22): a check in is answered with a word over the group and money that reaches the purse; the purse
-     never reads more than you have; a purchase's news waits for the thing to land; and a player who asked for less motion
+  /* ---- THE FEEL (2026-12-22): a check in is answered with money that reaches the purse and says how much under it, and with nothing
+     written over anybody; the purse never reads more than you have; a purchase is watched landing, and its card comes back at the new level; and a player who asked for less motion
      gets the words and numbers with nothing flying ---- */
   for (const calm of [false, true]) {
     const who = calm ? 'the feel, less motion' : 'the feel', v = await open({ viewport: { width: 390, height: 844 }, reducedMotion: calm ? 'reduce' : 'no-preference' }, { device: { course: rich, queue: [], uid: null, lost: false } });
     await v.page.waitForFunction(() => window.__course.info().pixel === false || window.__course.state().tick > 12, null, { timeout: 30000 }).catch(() => {});
     const w = await v.page.evaluate(async () => {
       const C = window.__course, S = C.state(), at = C.ctx().map.counter, purse = document.getElementById('cash'), wait = ms => new Promise(r => setTimeout(r, ms));
-      let most = 0, said = '', float = 0, bits = 0; const read = () => { most = Math.max(most, +purse.textContent.replace(/[^0-9]/g, '')); for (const e of document.querySelectorAll('.say.on')) said = said || e.textContent; for (const e of document.querySelectorAll('.float.cash.go')) if (+getComputedStyle(e).opacity > 0.4) float++; bits = Math.max(bits, C.info().bits); };
+      let most = 0, said = '', float = 0, over = 0, bits = 0; const read = () => { most = Math.max(most, +purse.textContent.replace(/[^0-9]/g, '')); { const e = document.getElementById('plus'), at = e.getBoundingClientRect(), pill = document.getElementById('cashPill').getBoundingClientRect(); if (e.classList.contains('on')) { said = said || e.textContent; if (at.top >= pill.bottom && at.top < pill.bottom + 40) float++; } } over = Math.max(over, document.querySelectorAll('.float,.say,#banner').length); bits = Math.max(bits, C.info().bits); };
       for (let i = 0; i < 300 && S.groups[0].st !== 'queue'; i++) { read(); await wait(50); }
       const before = S.cash; S.player.go = false; S.player.dir = -1; S.player.x = at.x; S.player.y = at.y;
       for (let i = 0; i < 300 && S.cash === before; i++) { read(); await wait(50); }
       for (let i = 0; i < 40; i++) { read(); await wait(50); }
-      return { paid: S.cash - before, cash: S.cash, reads: +purse.textContent.replace(/[^0-9]/g, ''), most, said, float, bits };
+      return { paid: S.cash - before, cash: S.cash, reads: +purse.textContent.replace(/[^0-9]/g, ''), most, said, float, over, bits };
     });
-    ok(w.paid > 0 && w.reads === w.cash && w.most <= w.cash && w.said && w.float > 0, who + ': a check in was not answered, or the purse read wrong: ' + JSON.stringify(w));
+    ok(w.paid > 0 && w.reads === w.cash && w.most <= w.cash && w.said === '+$' + w.paid && w.float > 0 && w.over === 0, who + ': a check in was not answered, or the purse read wrong: ' + JSON.stringify(w));
     ok(calm ? w.bits <= 40 : w.bits > 0, who + ': the small moving things are ' + (calm ? 'still going' : 'missing') + ': ' + JSON.stringify(w));
     if (!calm) {
       await v.page.evaluate(() => { const C = window.__course, S = C.state(), at = C.ctx().map.places.shed; S.player.x = at.x; S.player.y = at.y; S.player.go = false; S.player.dir = -1; });
-      await v.page.waitForSelector('#place.on #placeList button.go.can', { timeout: 15000 }).catch(() => {});
+      await v.page.waitForSelector('#place.on #placeBuy:not([disabled])', { timeout: 15000 }).catch(() => {});
       const up = await v.page.evaluate(async () => {
-        const C = window.__course, S = C.state(), was = S.levels.shed || 1, ban = document.getElementById('banner'); [...document.querySelectorAll('#placeList button.go.can')].find(b => /Level up/.test(b.textContent)).click();
-        const early = ban.classList.contains('on') && /is level/.test(ban.textContent); let rose = 0, news = '';
-        for (let i = 0; i < 160 && !news; i++) { await new Promise(r => setTimeout(r, 50)); rose = Math.max(rose, C.info().building); if (ban.classList.contains('on') && /is level/.test(ban.textContent)) news = ban.textContent + '|' + ban.className; }
-        return { from: was, to: S.levels.shed, early, rose, news };
+        const C = window.__course, S = C.state(), was = S.levels.shed || 1, card = document.getElementById('place'), lv = () => document.getElementById('placeLv').textContent; const before = lv(); document.getElementById('placeBuy').click();
+        let rose = 0, back = '', early = false, over = 0;
+        for (let i = 0; i < 200 && !back; i++) { await new Promise(r => setTimeout(r, 50)); const n = C.info().building; rose = Math.max(rose, n); const away = card.classList.contains('peek'); if (n && !away) early = true; if (getComputedStyle(document.getElementById('foot')).visibility !== 'hidden') over++; if (rose && !away) back = lv(); }
+        return { from: was, to: S.levels.shed, before, back, early, rose, over };
       });
-      ok(up.to === up.from + 1 && !up.early && up.rose > 0 && /is level/.test(up.news) && /low/.test(up.news), who + ': an upgrade was not built in front of you with its news as it landed: ' + JSON.stringify(up));
+      ok(up.to === up.from + 1 && !up.early && up.rose > 0 && up.before === 'Level ' + up.from && up.back === 'Level ' + up.to && up.over === 0, who + ': an upgrade was not built in front of you, with nothing over it, and its card back at the new level after: ' + JSON.stringify(up));
     }
     ok(v.errors.length === 0, who + ': console errors: ' + v.errors.slice(0, 4).join(' | '));
     notes.push(who + ': $' + w.paid + ' in, "' + w.said + '", ' + w.bits + ' small things moving at most');
@@ -429,13 +468,13 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await b.page.waitForFunction(() => window.__course && window.__course.state(), null, { timeout: 8000 }).catch(() => {});
   await b.page.waitForTimeout(800);
   const close = await shownSpots();
-  await b.page.click('#mapBtn');
+  await viaMenu(b.page, 'mapBtn');
   await b.page.waitForFunction(() => [...document.querySelectorAll('.spot')].some(e => e.style.display === 'flex'), null, { timeout: 8000 }).catch(() => {});
   const badges = await shownSpots();
-  await b.page.click('#mapBtn'); await b.page.waitForTimeout(900);
+  await b.page.mouse.click(195, 420); await b.page.waitForTimeout(900);   // a tap closes the Map
   ok(close === 0 && (await shownSpots()) === 0, 'organized: a picture floats over a place away from the Map: ' + close);
   ok(badges > 0, 'organized: no picture floats over any place on the Map');
-  await b.page.click('#bookBtn'); await b.page.waitForTimeout(400);
+  await viaMenu(b.page, 'bookBtn'); await b.page.waitForTimeout(400);
   const book = await b.page.evaluate(() => {
     const tabs = [...document.querySelectorAll('#bookTabs .tab')], many = document.querySelector('#bookList .many');
     const out = { tabs: tabs.map(t => t.textContent), strip: document.querySelectorAll('#bookCan .buy.can').length, on: tabs.filter(t => t.classList.contains('on')).length, wide: document.getElementById('bookCan').scrollWidth > innerWidth };
@@ -476,7 +515,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     const names = CONFIG.championship.needs.map(id => CONFIG.economy.pads[id].name);
     const g = await open({ viewport: { width: 390, height: 844 } }, { device: { course: mk(false, false), queue: [], uid: null, lost: false } });
     await g.page.waitForFunction(() => window.__course && window.__course.state(), null, { timeout: 8000 }).catch(() => {});
-    await g.page.click('#bookBtn');
+    await viaMenu(g.page, 'bookBtn');
     const seen = await g.page.evaluate(async () => {
       const out = {};
       for (const t of ['course', 'build']) { const b = document.querySelector('#bookTabs .tab[data-tab="' + t + '"]'); if (b) b.click(); await new Promise(r => setTimeout(r, 120));
@@ -554,7 +593,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     const on = id => page.evaluate(i => document.getElementById(i).classList.contains('on'), id), inside = id => page.evaluate(i => document.getElementById(i).contains(document.activeElement), id);
     /* a course can be named on a keyboard: W, A, S, D, E and Space are letters in a text box */
     await page.focus('#menuBtn'); await page.keyboard.press('Space');
-    ok(await on('menu') && await inside('menu'), 'keyboard: Space did not press Menu, or the menu did not take the focus');
+    ok(await on('manage') && await inside('manage'), 'keyboard: Space did not press the one button, or its sheet did not take the focus');
+    await page.focus('#moreBtn'); await page.keyboard.press('Space');
+    ok(await on('menu') && await inside('menu') && !(await on('manage')), 'keyboard: Space did not open the menu from Your course, or the menu did not take the focus');
     await page.click('#brandBtn'); await page.click('#bName'); await page.keyboard.type('Wade Sands');
     ok(await page.inputValue('#bName') === 'Wade Sands', 'typing: the course name reads "' + await page.inputValue('#bName') + '"');
     /* one section at a time, and none when it is opened again */
@@ -562,16 +603,18 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     const secs = () => page.evaluate(() => [...document.querySelectorAll('#menuGrid > div:not(#sndRow)')].filter(d => !d.hidden).map(d => d.id).join());
     ok(await secs() === 'miles', 'menu: one section should be open, these are: ' + await secs());
     await page.keyboard.press('Escape'); ok(!(await on('menu')), 'keyboard: Escape did not close the menu');
-    await page.click('#menuBtn'); ok(await secs() === '', 'menu: a section was still open when it was opened again: ' + await secs()); await page.keyboard.press('Escape');
-    await page.click('#bookBtn'); ok(await on('book'), 'the Course Book did not open'); await page.keyboard.press('Escape'); ok(!(await on('book')), 'keyboard: Escape did not close the Course Book');
-    await page.click('#menuBtn'); await page.click('#homeBtn'); await page.waitForTimeout(200);
-    const behind = () => page.evaluate(() => ['top', 'side', 'goal'].filter(i => document.getElementById(i).inert).length);
-    ok(await behind() === 3 && await inside('home'), 'keyboard: the game behind the home screen can still be reached');
+    await viaMenu(page, 'moreBtn'); ok(await secs() === '', 'menu: a section was still open when it was opened again: ' + await secs()); await page.keyboard.press('Escape');
+    await viaMenu(page, 'bookBtn'); ok(await on('book'), 'the Course Book did not open'); await page.keyboard.press('Escape'); ok(!(await on('book')), 'keyboard: Escape did not close the Course Book');
+    await viaMenu(page, 'moreBtn'); await page.click('#homeBtn'); await page.waitForTimeout(200);
+    const behind = () => page.evaluate(() => ['top', 'foot'].filter(i => document.getElementById(i).inert).length);
+    ok(await behind() === 2 && await inside('home'), 'keyboard: the game behind the home screen can still be reached');
     await page.focus('#homePlay'); await page.keyboard.press('Space'); await page.waitForFunction(() => document.getElementById('home').hidden, null, { timeout: 5000 }).catch(() => {});
     ok(await behind() === 0, 'keyboard: Space did not press Play, or the game stayed out of reach after it');
     /* a tap on the goal line goes to what it names, and a tap on the top bar goes nowhere */
     const sent = () => page.evaluate(() => window.__course.state().log.length), n0 = await sent();
     await page.click('#cashPill'); ok(await sent() === n0, 'a tap on the cash went through to the ground');
+    await page.evaluate(() => { window.__course.state().sit = null; });   // (a decision would have the line to itself)
+    await page.waitForFunction(() => { const l = window.__course.line(), g = window.__course.goal(); return !l.now && !l.waiting.length && l.text === g.text && !g.act; }, null, { timeout: 15000 }).catch(() => {});   // once the morning's news has been read
     await page.click('#goalText');
     const went = await page.evaluate(() => { const g = window.__course.goal(), S = window.__course.state(), c = S.log[S.log.length - 1]; return { text: g.text, goal: [g.x, g.y], cmd: c }; });
     ok(went.cmd && went.cmd[1] === 'goto' && Math.hypot(went.cmd[2] - went.goal[0], went.cmd[3] - went.goal[1]) < 1.5, 'the goal line: a tap did not walk to it: ' + JSON.stringify(went));
@@ -581,13 +624,13 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
       const c = S.log[S.log.length - 1]; return { c, out: Math.abs(c[2] - b.x) > b.w / 2 + 0.75 || Math.abs(c[3] - b.y) > b.d / 2 + 0.75 }; });
     ok(wall.c[1] === 'goto' && wall.out, 'a tap on the clubhouse sends the golfer inside its walls: ' + JSON.stringify(wall));
     /* an ad says what the hire will cost, and one you could not follow through on is not lit up */
-    await page.click('#crewBtn');
+    await viaMenu(page, 'crewBtn');
     const ads = await page.evaluate(() => [...document.querySelectorAll('#staffList .acts button')].filter(b => /candidates/.test(b.textContent)).map(b => [b.className, b.textContent]));
     ok(ads.length && ads.every(a => /Then \$\d+-\$\d+ to hire/.test(a[1]) && a[0] !== 'can') && await page.evaluate(() => !!document.querySelector('#staffList .warn')), 'staff: with $60 an ad should say what a hire costs and that the cash does not cover both: ' + JSON.stringify(ads));
     await page.keyboard.press('Escape'); ok(!(await on('staff')), 'keyboard: Escape did not close Staff');
     /* white on a main button reads: 4.5 to 1 or better */
     const ratio = await page.evaluate(() => { const l = c => { const v = c.match(/\d+/g).slice(0, 3).map(x => x / 255).map(x => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
-      const s = getComputedStyle(document.getElementById('nextDay')), a = l(s.color), b = l(s.backgroundColor); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); });
+      return Math.min(...['afterBtn', 'nextDay', 'sitBtn', 'homePlay'].map(id => { const s = getComputedStyle(document.getElementById(id)), a = l(s.color), b = l(s.backgroundColor); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); })); });   // the orange ones and the plain one
     ok(ratio >= 4.5, 'contrast: a main button is ' + ratio.toFixed(2) + ' to 1');
     ok(k.errors.length === 0, 'the play flow: console errors: ' + k.errors.slice(0, 4).join(' | '));
     notes.push('the play flow: a name typed on a keyboard, one menu section at a time, Escape closes, the goal line walks you to "' + went.text + '", buttons at ' + ratio.toFixed(2) + ' to 1');
@@ -599,6 +642,66 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     const later = await l.page.evaluate(async () => { const S = window.__course.state(), b = [...document.querySelectorAll('#crewActs .btn')], n = S.pools.clerk.c.length, said = b.map(x => x.textContent); const off = b[0].disabled; b[b.length - 1].click(); await new Promise(r => setTimeout(r, 400)); return { said, off, kept: S.pools.clerk && S.pools.clerk.c.length === n, open: document.getElementById('crew').classList.contains('on') }; });
     ok(later.off && /^Not yet\. \$\d+ short/.test(later.said[0]) && /^Decide later/.test(later.said[later.said.length - 1]) && later.kept && !later.open, 'the hiring agent: a hire you cannot pay should say how short you are, and Decide later should keep the list: ' + JSON.stringify(later));
     await l.context.close();
+  }
+  /* ---- THE SIMPLER SCREEN (the owner, 2026-12-22: "Yes to the simpler screen, build it"). One message at a time, in the order main.js
+     says; no price on the ground by day and three at most after hours; one lesson, and only one you can act on; no card over half a phone. ---- */
+  {
+    const one = sim.newCourse(CONFIG, MAP, 84); one.cash = 163; one.shiftsFiled = 5;
+    const k = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, { device: { course: one, queue: [], uid: null, lost: false } }), page = k.page;
+    /* the order: bad news before good, a queue that never grows, and a job costing money before all of it */
+    const voice = await page.evaluate(async () => {
+      const C = window.__course, S = C.state(), wait = ms => new Promise(r => setTimeout(r, ms)), read = () => C.line();
+      const until = async (f, ms) => { for (let i = 0; i < ms / 40; i++) { if (f(read())) return true; await wait(40); } return false; };
+      S.staff = {}; S.sit = null; await until(l => !l.now && !l.waiting.length, 12000);
+      const out = {}, order = []; for (let i = 0; i < 6; i++) C.tell('Good ' + i, 1400, 'good'); out.most = read().waiting.length;
+      C.tell('Bad news', 1400, 'bad'); out.after = read().waiting.length;
+      for (let i = 0; i < 160; i++) { const l = read(); if (l.now && order[order.length - 1] !== l.now) order.push(l.now); if (!l.now && !l.waiting.length) break; await wait(40); }
+      out.order = order; out.back = await until(l => l.text === C.goal().text, 3000);
+      const g = S.groups[0], at = C.ctx().map.counter; S.player.x = at.x + 9; S.player.y = at.y + 12; S.player.go = false; S.player.dir = -1;
+      C.tell('Something nice', 3000, 'good'); await until(l => l.now === 'Something nice', 2000);
+      const hold = () => { g.st = 'queue'; if (!S.queue.includes(g.id)) S.queue.unshift(g.id); g.x = at.x; g.y = at.y + 3; g.wc = S.fx.patCounter * g.pm * 0.85; };
+      for (let i = 0; i < 30; i++) { hold(); await wait(40); } hold(); const l = read(); out.job = C.goal().key; out.cut = !l.now; out.says = l.text; out.goal = C.goal().text;
+      for (let i = 0; i < 30; i++) { hold(); C.tell('More news', 3000, 'bad'); await wait(40); } out.quiet = !read().now;
+      return out;
+    });
+    ok(voice.most <= 3 && voice.after <= 3 && voice.order[0] === 'Bad news' && voice.order.length === 3 && voice.back, 'one voice: the queue should hold three, say the bad news first and then give the line back to the job: ' + JSON.stringify(voice));
+    ok(voice.job === 'checkin' && voice.cut && voice.says === voice.goal && voice.quiet, 'one voice: a group about to leave should cut the news short, and no news should start over it: ' + JSON.stringify(voice));
+    /* a whole day, looked at many times a second: one message, never in two places, and nothing for sale on the ground until the evening */
+    await page.evaluate(() => { const C = window.__course; window.__seen = { two: 0, day: 0, night: 0, most: 0, looks: 0 }; window.__eye = setInterval(() => { const S = C.state(), q = window.__seen, vis = e => { const c = getComputedStyle(e); return c.display !== 'none' && c.visibility !== 'hidden' && +c.opacity > 0.05; };
+      const says = [...document.querySelectorAll('#goalText,[role=alert],.toast,#banner,.say,.float')].filter(e => vis(e) && e.textContent.trim()).length, n = [...document.querySelectorAll('.price')].filter(vis).length; q.looks++;
+      if (says > 1 || (C.line().now && C.line().text !== C.line().now)) q.two++; if (S.phase === 'after') { q.night = Math.max(q.night, C.night().length); q.most = Math.max(q.most, n); } else if (n || C.night().length) q.day++; }, 60);
+      C.auto(true); C.scale(14); });
+    await page.waitForFunction(() => { const p = window.__course.state().phase; return p === 'closing' || p === 'after'; }, null, { timeout: 180000 }); await page.evaluate(() => { window.__course.auto(false); window.__course.scale(1); });
+    await page.waitForFunction(() => document.getElementById('results').classList.contains('on'), null, { timeout: 120000 }); await page.waitForTimeout(500);
+    const front = await page.evaluate(() => { const C = window.__course, S = C.state(), l = C.lesson(), el = document.getElementById('resLesson'); return { lesson: l && l.text, shown: !el.hidden && el.textContent, why: l && S.notes.filter(n => n.why === l.why).length, n: l && l.n, full: S.full, orange: [...document.querySelectorAll('#results button')].filter(b => b.offsetParent && getComputedStyle(b).backgroundColor === 'rgb(200, 72, 0)').map(b => b.id), spend: document.getElementById('afterBtn').textContent, cash: S.cash }; });
+    ok((front.lesson || false) === front.shown && (!front.lesson || front.n === (front.why || front.full)) && front.orange.length === 1, 'the day card: one orange button, and a lesson only if there is one, counted from the day\'s own reviews: ' + JSON.stringify(front));
+    await page.click('#afterBtn'); await page.waitForTimeout(1200);
+    const eve = await page.evaluate(() => { const C = window.__course, S = C.state(), n = C.night(); return { n, afford: n.every(p => p.cost <= S.cash && C.mainOf(p.pid).cost === p.cost), dock: ['nightBuild', 'nightStaff', 'endDay'].every(i => document.getElementById(i).offsetParent !== null), up: [...document.querySelectorAll('.price')].filter(e => getComputedStyle(e).display !== 'none').map(e => e.textContent), seen: window.__seen }; });
+    ok(eve.n.length > 0 && eve.n.length <= 3 && new Set(eve.n.map(p => p.pid)).size === eve.n.length && eve.afford && eve.dock && eve.up.length <= 3, 'after hours: up to three prices, each one you can pay and the one its card leads with, with Build, Staff and End day out: ' + JSON.stringify(eve));
+    ok(eve.seen.looks > 40 && eve.seen.two === 0 && eve.seen.day === 0 && eve.seen.most <= 3, 'the simpler screen: two messages at once, or a price shown by day: ' + JSON.stringify(eve.seen));
+    /* on the mower no card opens, so the line says to get off it, and Leave is the orange one */
+    const riding = await page.evaluate(async () => { const S = window.__course.state(), was = [S.player.x, S.player.y], say = async () => { await new Promise(r => setTimeout(r, 1300)); return document.getElementById('goalText').textContent; }; S.player.mode = 'mower'; const on = await say(), now = document.getElementById('leave').classList.contains('now'); document.getElementById('leave').click(); const off = await say(); S.player.x = was[0]; S.player.y = was[1]; return { on, now, off, mode: S.player.mode }; });
+    ok(/Leave/.test(riding.on) && riding.now && riding.mode === 'walk' && !/Leave/.test(riding.off), 'after hours: on the mower the line should say how to get off it: ' + JSON.stringify(riding));
+    /* the dots go round the clubhouse, even from right up against its back wall (they once ran through it, and a drag went to and fro) */
+    const round = await page.evaluate(() => { const C = window.__course, S = C.state(), b = C.ctx().map.clubhouse, was = [S.player.x, S.player.y]; S.player.x = b.x + 0.5; S.player.y = b.y + b.d / 2 + 0.6; const w = C.way(C.ctx().map.counter); S.player.x = was[0]; S.player.y = was[1]; return w; });
+    ok(round.length >= 3, 'the dots: the way from behind the clubhouse to the counter should turn at its corners: ' + JSON.stringify(round));
+    /* nothing left to buy: End day is the orange one */
+    const broke = await page.evaluate(async () => { const S = window.__course.state(), b = document.getElementById('endDay'), was = b.classList.contains('now'); S.cash = 0; await new Promise(r => setTimeout(r, 1800)); return { was, now: b.classList.contains('now'), line: document.getElementById('goalText').textContent, price: [...document.querySelectorAll('.price')].filter(e => getComputedStyle(e).display !== 'none').length }; });
+    ok(!broke.was && broke.now && broke.price === 0, 'after hours: with nothing affordable End day should turn orange and the prices go: ' + JSON.stringify(broke));
+    ok(k.errors.length === 0, 'the simpler screen: console errors: ' + k.errors.slice(0, 4).join(' | '));
+    notes.push('the simpler screen: ' + eve.seen.looks + ' looks at a day, never two messages or a price; the lesson was "' + (front.lesson || 'none') + '"; the evening offered ' + eve.n.map(p => p.pid + ' $' + p.cost + ' (' + p.sort + ')').join(', '));
+    await k.context.close();
+    /* every place's card, on a new course and a grown one: half a phone at most, one orange button at most, and nothing buried without a way to it */
+    const big = sim.newCourse(CONFIG, MAP, 85); big.cash = 900000; big.tier = 'tour'; big.stars = 4.6; big.shiftsFiled = 200; for (const h of big.holes) if (h.ord < 18) { h.open = true; big.unlocks['hole_' + h.ord] = 'done'; } for (const id in CONFIG.economy.pads) if (CONFIG.economy.pads[id].kind !== 'hole' && id !== 'grandstands') big.unlocks[id] = 'done'; for (const id in CONFIG.economy.upgrades) big.levels[id] = 2;
+    const mid = sim.newCourse(CONFIG, MAP, 86); mid.cash = 700; mid.shiftsFiled = 30; mid.levels.shop = 3; mid.levels.shed = 2;
+    let tallest = 0, cards = 0;
+    for (const c of [mid, big]) {
+      const g = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, { device: { course: c, queue: [], uid: null, lost: false } });
+      const all = await g.page.evaluate(async () => { const C = window.__course, S = C.state(), out = []; for (const pid in C.ctx().cfg.economy.places) { let ok = true; try { C.openPlace(pid); } catch (e) { out.push([pid, String(e)]); continue; } await new Promise(r => setTimeout(r, 30)); const card = document.querySelector('#place .card'), orange = [...card.querySelectorAll('button')].filter(b => b.offsetParent && getComputedStyle(b).backgroundColor === 'rgb(200, 72, 0)').length; out.push([pid, card.offsetHeight / innerHeight, orange, card.scrollWidth > card.clientWidth + 1, document.getElementById('placeTitle').textContent]); document.getElementById('closePlace').click(); } return out; });
+      const bad = all.filter(v => !(v[1] <= 0.5) || v[2] > 1 || v[3] || !v[4]); ok(all.length > 20 && !bad.length, 'the cards: over half the screen, two orange buttons, or too wide: ' + JSON.stringify(bad)); cards += all.length; tallest = Math.max(tallest, ...all.map(v => +v[1] || 0));
+      ok(g.errors.length === 0, 'the cards: console errors: ' + g.errors.slice(0, 4).join(' | ')); await g.context.close();
+    }
+    notes.push('the cards: ' + cards + ' opened, the tallest ' + Math.round(tallest * 100) + '% of a 390x844 phone');
   }
   /* ---- THE DRAW BUDGET ON A GROWN COURSE (2026-12-22). A new course was always under it. One with every place built, every
      level bought and all eighteen holes open was at 177,000 triangles, and the Map at 205,000, and nothing here looked. ---- */
@@ -633,7 +736,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     const role = 'clerk';   // the Pro Shop stands on day one, so its job is open
     st.staff[role] = 1; st.crew[role] = sim.candidates(CONFIG, st.seed, 4, role, 'paper')[0];
     const f = await open({ viewport: { width: 390, height: 844 } }, { device: { course: st, queue: [], uid: null, lost: false } });
-    await f.page.waitForTimeout(600); await f.page.click('#crewBtn'); await f.page.waitForTimeout(400);
+    await f.page.waitForTimeout(600); await viaMenu(f.page, 'crewBtn'); await f.page.waitForTimeout(400);
     const seen = await f.page.evaluate(() => {
       const S = window.__course.state(), el = document.getElementById('staff');
       return { on: el.classList.contains('on'), heads: [...el.querySelectorAll('h3')].map(h => h.textContent), jobs: el.querySelectorAll('.job').length, wide: el.scrollWidth > innerWidth,
