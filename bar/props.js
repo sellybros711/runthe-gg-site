@@ -9,7 +9,7 @@
  * building. The new way is for a thing that stands or hangs on its own: `go(x, y, turn)` puts you at its middle, and
  * from there x runs right, y runs up and z comes out of its front, in the world's own scale. Drawing only. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { ART } from './art.js?v=1';
+import { ART } from './art.js?v=2';
 
 /* THE WORLD'S SCALE (the owner, 2026-12-08: "make the scale of everything smaller so we can fit more into the scene and
    also space it out more", then "make people smaller and make sure everything is scaled properly"). The room keeps its

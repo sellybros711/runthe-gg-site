@@ -13,9 +13,9 @@
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { cellsOf } from './map.js?v=23';
 import { chrome, lacquer, handleGeometry, pixelSurface } from './look.js?v=6';
-import { K, W, Zof, Batch, Prop, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=1';
-import { sheet } from './art.js?v=1';
-import { drawPiece, setTableLevel, bulbString } from './pieces.js?v=1';
+import { K, W, Zof, Batch, Prop, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=2';
+import { sheet } from './art.js?v=2';
+import { drawPiece, setTableLevel, bulbString } from './pieces.js?v=2';
 
 /* the bench's things, for the files that have always had them from here */
 export { K, W, Zof, Batch, Prop, WOOD, PLAIN, CLOTH, setTableLevel };

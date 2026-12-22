@@ -14,13 +14,13 @@
  * window.__bar is for the checks. */
 import { CONFIG, GAME } from './config.js?v=53';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=23';
-import { createSnap } from './snap.js?v=74';
+import { createSnap } from './snap.js?v=75';
 import { weatherOf, giftOf, giftPiece, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen, usualUp, heartsOf, toNextHeart, visitMax, usualOf, coastersFor, dueOn } from './sim.js?v=58';
 import { tomorrowOf } from './tomorrow.js?v=2';
 import { drinkArt, ingArt, stationArt, glassArt, keepArt, coasterArt, coasterKind, heartArt } from './icons.js?v=4';
 import { makeBot } from './bot.js?v=56';
 import { createStore } from './store.js?v=51';
-import { createRenderer, wearOpts } from './render.js?v=100';
+import { createRenderer, wearOpts } from './render.js?v=101';
 import { createSound } from './sound.js?v=8';
 import { buzz, coins, slide, sparkle, countTo, reveal, veil, isCalm } from './juice.js?v=1';
 
@@ -2323,6 +2323,9 @@ window.__bar = {
   auto(on, all) { bot = on ? makeBot() : null; botAll = !!all; if (on) debugPlay = true; }, scale(n) { scale = n; },
   summary: () => ({ phase: S.phase, night: S.no, take: Math.round(S.take), result: S.result, built: { ...S.built }, cash: cashNow(S) }),
   load(b) { bar = upgradeBar(b, CONFIG); debugPlay = true; store.debug(bar); begin(); },
+  /* THE NEW PIECES, to look at only: nothing is bought, nothing is saved, and the game never asks for the file (pieces2.js) */
+  pieces: async (items) => { const N = await import('./pieces2.js?v=1'); renderer.trial(items && items.length ? (map) => N.buildNew(map, items) : null); return N.NEW_PIECES; },
+  newPic: async (id, style, t = 12.4) => { const N = await import('./pieces2.js?v=1'); return snap.model(() => { const b = N.buildNew(null, [{ id, style }], { light: false }); b.tick(t, null); return b.group; }, N.NEW_PIECES[id].cat === 'wall'); },
   deco: () => ({ open: deco.open, mode: deco.mode() }),
   marker: () => fightMarker(S, CONFIG),
   game: GAME,
