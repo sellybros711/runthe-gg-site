@@ -495,7 +495,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
     if (okind === 'arrow') tube(GOLD[0], GOLD[1], 11, () => { g.beginPath(); g.moveTo(96, 524); g.lineTo(96, 650); g.moveTo(56, 606); g.lineTo(96, 654); g.lineTo(136, 606); g.stroke(); });
   }));
   /* a blade sign stands up from over the door; the others hang square in the wall over it */
-  const openG = hang(W(map.doorIn[0]), 2.68 + oh / 2, Zof(-0.05), 0, 'open'); out.openG = openG;
+  const openG = hang(W(map.doorIn[0]), 2.68 + oh / 2, Zof(-0.05), 0, 'open'); out.openG = openG; out.openSize = [ow, oh];
   /* unlit on purpose: a shiny black board picks up the studio's reflections and goes grey. An oval is cut out of its board. */
   const dark = openArt(false);
   if (oOval) for (const turn of [0, Math.PI]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(ow, oh), new THREE.MeshBasicMaterial({ map: dark, alphaTest: 0.5, transparent: false })); m.rotation.y = turn; m.position.z = turn ? -0.02 : 0.02; openG.add(m); }

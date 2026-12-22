@@ -522,7 +522,9 @@ section('5. a failed load: a sentence a player reads, and a Retry that works');
     const { page, ctx, boom, gate } = await failingPage((u) => u.hostname === 'local.test' && /\/career\.js$/.test(u.pathname));
     await page.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#b-start:not([disabled])', { state: 'attached', timeout: 30000 });
-    await page.waitForTimeout(300);
+    /* career.js is asked for once Start is ready (check-home 7), so this waits
+       on the Career card settling rather than a fixed 300ms */
+    await page.waitForFunction(() => { const b = document.querySelector('#b-career'); return b && !b.disabled; }, null, { timeout: 15000 }).catch(() => {});
     const down = await page.evaluate(() => {
       const b = document.querySelector('#b-career'), say = document.querySelector('#ch-say');
       return { label: b.textContent.trim(), disabled: b.disabled, say: say ? say.textContent.trim() : '',
@@ -651,6 +653,64 @@ section('6. sign in that never loads: signed out, in one short line');
     ok(boom.length === 0, `late: no page errors (${boom.join(' | ') || 'none'})`);
     await ctx.close();
   }
+}
+
+// ── 7. the front page loads light, and career comes after Start ──────────────
+section('7. what blocks the front page: counted, weighed, and career after Start');
+{
+  /* START WAS 12.4 s AWAY ON A 1.6 Mbps PHONE (6.3 s at 9 Mbps), behind 38
+     blocking scripts, 2.1 MB on the wire, career.js alone 323 KB of it. The
+     career scripts now load after Start is ready (the data-later tags,
+     loadCareerScripts in page/shell.js) and the league is preloaded with the
+     page. These hold it there: a script added back as blocking, or grown, is
+     red here, not a slower phone nobody reports. The caps sit just over what
+     the page blocks on today (28 scripts, 558 KB gzipped); raising one is
+     the owner's call, like any band. */
+  const MAX_BLOCKING = 28, MAX_BLOCKING_KB = 600;
+  const zlib = await import('node:zlib');
+  const html = fs.readFileSync(path.join(HERE, 'index.html'), 'utf8');
+  const tags = [...html.matchAll(/<script\b([^>]*)>/g)].map((m) => m[1]).filter((a) => /\ssrc=/.test(a));
+  const later = tags.filter((a) => /\bdata-later\b/.test(a) && /type="text\/plain"/.test(a)).map((a) => a.match(/src="([^"?]+)/)[1]);
+  const blocking = tags.filter((a) => !/\b(defer|async)\b/.test(a) && !/type="text\/plain"/.test(a));
+  let kb = 0;
+  for (const a of blocking) {
+    const src = a.match(/src="([^"?]+)/)[1];
+    if (/^https?:/.test(src)) continue;
+    kb += zlib.gzipSync(fs.readFileSync(src.startsWith('/') ? path.join(ROOT, src) : path.join(HERE, src)), { level: 6 }).length / 1024;
+  }
+  ok(tags.length > 30 && blocking.length > 10, `the page's scripts were read (${tags.length}, ${blocking.length} blocking)`);
+  ok(blocking.length <= MAX_BLOCKING, `the front page blocks on at most ${MAX_BLOCKING} scripts (${blocking.length})`);
+  ok(kb <= MAX_BLOCKING_KB, `and at most ${MAX_BLOCKING_KB} KB of them, gzipped (${Math.round(kb)} KB)`);
+  const need = ['career.js', 'possession.js', 'court.js', 'possession-ui.js', 'scenes.js', 'stage3d.js', 'career-ui.js'];
+  ok(need.every((n) => later.includes(n)), `career's scripts load after Start, not before it (${need.filter((n) => !later.includes(n)).join(', ') || 'all later'})`);
+  ok(later.indexOf('career.js') < later.indexOf('career-ui.js') && later.indexOf('scenes.js') < later.indexOf('career-ui.js'), 'and in the order they read each other');
+  /* the preload is the very request shell.js makes, or the league downloads twice */
+  const pre = (html.match(/<link rel="preload" href="(data\/players\.json\?v=[^"]+)" as="fetch" crossorigin="anonymous">/) || [])[1];
+  const asks = (fs.readFileSync(path.join(HERE, 'page', 'shell.js'), 'utf8').match(/fetchJson\('(data\/players\.json\?v=[^']+)'\)/) || [])[1];
+  ok(pre && asks && pre === asks, `the league is preloaded with the page, at the URL shell.js fetches (${pre} against ${asks})`);
+
+  /* and on the page: Start first, career after, the league once */
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  const boom = [], order = [];
+  page.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));
+  await page.route('**/*', (route) => { const u = new URL(route.request().url()); if (u.hostname === 'local.test') order.push(u.pathname); return serve(route); });
+  await page.addInitScript(() => { window.__startAt = null; document.addEventListener('DOMContentLoaded', () => {
+    const b = document.querySelector('#b-start'); if (!b) return;
+    new MutationObserver(() => { if (!b.disabled && window.__startAt == null) window.__startAt = { career: !!window.RTF_CAREER, ui: !!window.RTF_CAREER_UI }; }).observe(b, { attributes: true });
+  }); });
+  await page.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#b-start:not([disabled])', { state: 'attached', timeout: 30000 });
+  await page.waitForSelector('#b-career:not([disabled])', { state: 'attached', timeout: 30000 }).catch(() => {});
+  const got = await page.evaluate(() => ({ at: window.__startAt, ui: !!window.RTF_CAREER_UI, hero: document.querySelector('#b-career').textContent.trim(),
+    league: performance.getEntriesByType('resource').filter((e) => /\/data\/players\.json/.test(e.name)).length }));
+  ok(got.at && !got.at.career && !got.at.ui, `Start is ready before career.js has run (${JSON.stringify(got.at)})`);
+  ok(got.ui && /career/i.test(got.hero), `and Career arrives after it, ready to press ("${got.hero}")`);
+  ok(got.league === 1 && order.filter((p) => /\/data\/players\.json$/.test(p)).length === 1, `the league is downloaded once, preload and fetch together (${got.league})`);
+  await page.evaluate(() => document.querySelector('#b-career').click());
+  await page.waitForSelector('#s-car.active', { timeout: 10000 }).then(() => true, () => false).then((on) => ok(on, 'and the Career button opens Career'));
+  ok(boom.length === 0, `no page errors (${boom.join(' | ') || 'none'})`);
+  await ctx.close();
 }
 
 await browser.close();
