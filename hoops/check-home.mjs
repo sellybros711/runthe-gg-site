@@ -767,6 +767,42 @@ section('7. what blocks the front page: counted, weighed, and career after Start
   await page.waitForSelector('#s-car.active', { timeout: 10000 }).then(() => true, () => false).then((on) => ok(on, 'and the Career button opens Career'));
   ok(boom.length === 0, `no page errors (${boom.join(' | ') || 'none'})`);
 }
+{
+  /* THE LEAGUE CAN LAND BEFORE THE PAGE HAS FINISHED PARSING. On a return
+     visit players.json comes out of cache in milliseconds, and on a slow phone
+     the parser is still working down the script tags at the foot of
+     index.html. loadCareerScripts used to collect the data-later tags the
+     moment the league was in, so it brought in the ones parsed so far and
+     missed card-ui.js and career-ui.js below them. The Career card then said
+     "Career did not load", and its Retry was a reload into the same race
+     (check-home 5b under CPU throttling, 2 runs in 10). Here pass-ui.js, the
+     last tag the parser blocks on, is held back three seconds, which is that
+     slow phone made certain: every later tag must still run. */
+  const HOLD_MS = 3000;
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  const boom = [];
+  let held = 0;
+  page.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));
+  await page.route('**/*', async (route) => {
+    const u = new URL(route.request().url());
+    if (u.hostname === 'local.test' && /\/pass-ui\.js$/.test(u.pathname)) { held++; await new Promise((r) => setTimeout(r, HOLD_MS)); }
+    return serve(route);
+  });
+  await page.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#b-career:not([disabled])', { state: 'attached', timeout: 30000 }).catch(() => {});
+  const got = await page.evaluate(() => {
+    const later = [].slice.call(document.querySelectorAll('script[data-later]')).map((t) => t.getAttribute('src'));
+    const ran = [].slice.call(document.scripts).filter((s) => !s.type && !s.hasAttribute('data-later')).map((s) => s.getAttribute('src'));
+    return { later: later.length, missed: later.filter((s) => ran.indexOf(s) < 0),
+      ui: !!window.RTF_CAREER_UI, hero: document.querySelector('#b-career').textContent.trim() };
+  });
+  ok(held > 0 && got.later >= 10, `the last blocking script was held back (${held}) with the career tags in the page (${got.later})`);
+  ok(got.missed.length === 0, `every career script runs when the league lands mid-parse (missed: ${got.missed.join(', ') || 'none'})`);
+  ok(got.ui && /start your career/i.test(got.hero), `and the Career card is ready, not a Retry ("${got.hero}")`);
+  ok(boom.length === 0, `no page errors (${boom.join(' | ') || 'none'})`);
+  await ctx.close();
+}
 
 // ── 8. the page does not jump as it becomes ready ──────────────────────────
 /* NOTHING SLIDES WHEN THE LEAGUE COMES IN (the art audit, 2026-12-21). The
