@@ -524,12 +524,27 @@ section('5. a failed load: a sentence a player reads, and a Retry that works');
     });
     return { page, ctx, boom, gate };
   }
+  /* A RETRY IS MEASURED ONCE IT HAS ARRIVED. The failure can land inside the
+     screen's own entrance (screenin, .28s of translateY), and a box read
+     through a fractional translate comes back 43.99998px for a 44px button.
+     A player presses what has stopped moving, so this waits for every finite
+     animation on the button or a parent of it to end. The infinite ones
+     elsewhere on the page (the shine, the bob) are not the button's. */
+  const settle = (page, sel) => page.evaluate((sel) => {
+    const el = document.querySelector(sel);
+    if (!el) return null;
+    return Promise.allSettled(document.getAnimations().filter((a) => {
+      const t = a.effect && a.effect.target;
+      return t && t.contains(el) && a.effect.getComputedTiming().endTime !== Infinity;
+    }).map((a) => a.finished));
+  }, sel);
 
   /* 5a. THE LEAGUE: data/players.json. */
   {
     const { page, ctx, boom, gate } = await failingPage((u) => u.hostname === 'local.test' && /\/data\/players\.json$/.test(u.pathname));
     await page.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#boot.failed', { timeout: 30000 }).catch(() => {});
+    await settle(page, '#b-boot-retry');
     const down = await page.evaluate(() => {
       const r = document.querySelector('#b-boot-retry');
       return { failed: document.querySelector('#boot').classList.contains('failed'),
@@ -595,6 +610,7 @@ section('5. a failed load: a sentence a player reads, and a Retry that works');
     await page.waitForSelector('#b-start:not([disabled])', { state: 'attached', timeout: 30000 });
     await page.evaluate(() => document.querySelector('#b-home-board').click());
     await page.waitForSelector('#bd-list .bd-empty.bad', { timeout: 15000 }).catch(() => {});
+    await settle(page, '#bd-retry');
     const down = await page.evaluate(() => {
       const r = document.querySelector('#bd-retry');
       return { note: (document.querySelector('#bd-list .bd-empty') || { textContent: '' }).textContent.trim(),
