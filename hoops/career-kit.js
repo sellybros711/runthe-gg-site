@@ -1230,7 +1230,7 @@ function countUp(el, to, opts){
   requestAnimationFrame(f);
 }
 
-/* A DELTA FLIES TO ITS METER (2026-12-22), after Run The Course's coins that
+/* A DELTA FLIES TO ITS METER (2026-12-22), like coins that
    hop to the cash pill. fly(from, to, o) sends o.n pieces (pips, or bills for
    money) from one box to another on an arc, and the target pops as the first
    one lands (o.land is called then). A loss (o.out) flies out of the target
