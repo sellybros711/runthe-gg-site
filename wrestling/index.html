@@ -4888,6 +4888,31 @@ function saveFailTell(){
          : `<p class="log">This browser isn't letting the game save. A private window does this, and so do some school and work devices.</p><p class="log">You can keep playing. Your career ends when you close the tab.</p>`,
     [{label:'Got it',cls:'primary',fn:closeModal}]); }catch(_){} }, 300);
 }
+/* THE WALLET OUTLIVES THE CAREER. Coins, owned gear, unopened packs, shards and
+   the Ropes Pass are the player's, not the wrestler's: a new career used to
+   start from an empty wallet, so starting over threw away every cosmetic you
+   had unlocked, the PRO lane you had paid coins for, and the coins a finished
+   career pays out. Erasing a career now sets its wallet aside for the slot,
+   and the next career there starts with it. Each slot keeps its own, so
+   nothing is ever counted twice. */
+const CARRY_SUFFIX='_carry';
+function carryWallet(){
+  try{
+    let bag=G&&G.bag;
+    if(!bag){ const r=localStorage.getItem(activeSaveKey()); if(r){ const o=JSON.parse(r); bag=o&&o.bag; } }
+    if(bag) localStorage.setItem(activeSaveKey()+CARRY_SUFFIX, JSON.stringify(bag));
+  }catch(_){}
+}
+function eraseCareer(){ carryWallet(); try{ localStorage.removeItem(activeSaveKey()); }catch(_){} }
+// the new career's wallet: the one set aside for this slot, or a fresh one
+function takeCarriedWallet(fresh){
+  try{
+    const k=activeSaveKey()+CARRY_SUFFIX, r=localStorage.getItem(k); if(!r) return fresh;
+    const b=JSON.parse(r); localStorage.removeItem(k);
+    if(!b || typeof b!=='object') return fresh;
+    return Object.assign({}, fresh, b, { owned:Object.assign({}, b.owned||{}), packs:Object.assign({}, b.packs||{}), _carried:true });
+  }catch(_){ return fresh; }
+}
 function load(){
   try{
     const r=localStorage.getItem(activeSaveKey()); if(!r) return null;
@@ -6325,8 +6350,8 @@ function mastMult(cat){ const m=styleOf().mast||{}; return m[cat]||1; }
 let CREATE={style:'allrounder', look:Object.assign({},DEFLOOK)};
 
 function startCreate(){
-  if(load()){ modal('Start a new career?','This erases your current wrestler and their whole career. This can\'t be undone.',
-    [{label:'Cancel',cls:'ghost',fn:closeModal},{label:'Erase & Start',fn:()=>{closeModal(); localStorage.removeItem(activeSaveKey()); doStartCreate();}}]); return; }
+  if(load()){ modal('Start a new career?','This erases your current wrestler and their whole career. This can\'t be undone. Your coins, gear and pass stay with you.',
+    [{label:'Cancel',cls:'ghost',fn:closeModal},{label:'Erase & Start',fn:()=>{closeModal(); eraseCareer(); doStartCreate();}}]); return; }
   doStartCreate();
 }
 function doStartCreate(){
@@ -6403,8 +6428,8 @@ function doQuickStart(){
   toast('Rolled: '+STYLES.find(s=>s.id===CREATE.style).name+' · straight to week 1');
 }
 function quickStart(){
-  if(load()){ modal('Start a new career?','This erases your current wrestler and their whole career. This can\'t be undone.',
-    [{label:'Cancel',cls:'ghost',fn:closeModal},{label:'Erase & Start',fn:()=>{closeModal(); localStorage.removeItem(activeSaveKey()); doQuickStart();}}]); return; }
+  if(load()){ modal('Start a new career?','This erases your current wrestler and their whole career. This can\'t be undone. Your coins, gear and pass stay with you.',
+    [{label:'Cancel',cls:'ghost',fn:closeModal},{label:'Erase & Start',fn:()=>{closeModal(); eraseCareer(); doQuickStart();}}]); return; }
   doQuickStart();
 }
 /* The archetype cards used to read "+11 PO · +6 TO", which tells you nothing
@@ -6581,7 +6606,7 @@ function finishCreate(){
           deal:{ promo:startingPromotion(CREATE.style), years:1, weeksLeft:WEEKS_PER_YEAR, weekly:0, sched:'regular', creative:false, merch:0.06, signedY:1 },
           standing:50, wear:0, injuries:[], hurt:null, accolades:[], yearLog:[], turns:0,
           reaction:5, lean:($('cAlign').value==='heel'?-14:$('cAlign').value==='face'?14:0), promos:[] },
-    bag:{ coins:COIN_START, lifetime:0, owned:{}, shards:0, packs:{}, epoch:COIN_EPOCH },
+    bag:takeCarriedWallet({ coins:COIN_START, lifetime:0, owned:{}, shards:0, packs:{}, epoch:COIN_EPOCH }),
     log:[], hist:[]
   };
   RNG=(name.length*7919+Date.now())>>>0;
@@ -6633,7 +6658,8 @@ function finishCreate(){
   // Help > Walkthrough still opens the tour on demand.
   try { assignSeason(); } catch(_){}
   G.car._briefingDeferred = false;
-  save(); go('career'); toast('Welcome to the business, '+name);
+  save(); go('career'); toast('Welcome to the business, '+name+(G.bag._carried?'. Your coins, gear and pass came with you.':''));
+  if(G.bag._carried) delete G.bag._carried;
   ropesEv('career_started',{style:CREATE.style||'', align:G.w.align||'', promo:myPromoId()});
   if(!G.car._briefingDeferred){
     briefSoon(900);
@@ -6665,6 +6691,28 @@ const PROMO_RIVALRIES = [
 ];
 function areRivalPromos(a,b){
   return PROMO_RIVALRIES.some(pair=>(pair[0]===a&&pair[1]===b)||(pair[0]===b&&pair[1]===a));
+}
+/* THE NO-COMPETE IS A REAL CLAUSE. The offer card printed "6mo no-compete"
+   and nothing ever read it. A deal that ends (its term runs out, or you leave
+   for another house) starts its no-compete: for that many months you cannot
+   sign with that promotion's rival. Other houses are open. */
+function absWk(){ return G.car.year*WEEKS_PER_YEAR+G.car.week; }
+function ncWeeks(months){ return Math.round((months||0)*WEEKS_PER_YEAR/12); }
+function ncBlocks(promoId){ const n=G&&G.car&&G.car.ncLock; if(!n||!promoId) return 0;
+  const left=n.until-absWk(); return (left>0 && areRivalPromos(n.from,promoId)) ? left : 0; }
+function startNoCompete(){ const c=G.car, d=c.deal;
+  if(d && d.noCompete>0) c.ncLock={from:d.promo, until:absWk()+ncWeeks(d.noCompete), months:d.noCompete}; }
+/* You do not take a belt with you: every one you hold is relinquished on the
+   way out, and its reign closes as vacated. It used to drop the world title
+   only, and the scouting path dropped nothing. */
+function vacateOnLeaving(old){
+  const c=G.car, gone=[];
+  const close=belt=>{ const r=(c.reigns||[]).slice().reverse().find(x=>x.title===belt&&!x.lostYear);
+    if(r){ r.lostYear=c.year; r.lostWeek=c.week; r.vacated=true; r.endReason='left '+(old&&old.short||'the company'); } };
+  if(c.title){ close(c.title); gone.push(c.title); c.title=null; c.defenses=0; }
+  if(c.secondary){ close(c.secondary); gone.push(c.secondary); c.secondary=null; c.secDefenses=0; }
+  if(c.tagTitle){ close(c.tagTitle); gone.push(c.tagTitle); c.tagTitle=null; c.tagDefenses=0; }
+  if(gone.length) pushLog(`You had to relinquish the ${gone.join(' and the ')} on the way out of ${(old&&old.short)||'the company'}.`);
 }
 function initWorld(){
   if(G.world) return;
@@ -7008,7 +7056,9 @@ function maybeScoutingOffer(){
   // Find a promo one tier up
   const targetTier = TIERS[wi+1];
   if(!targetTier) return;
-  const bigger = PROMOS.filter(p=>p.tier===targetTier.id && p.id!==myPromoId());
+  // leaving now starts this deal's no-compete, so its rival cannot be the one calling
+  const curNC = (c.deal&&c.deal.noCompete>0) ? c.deal.promo : null;
+  const bigger = PROMOS.filter(p=>p.tier===targetTier.id && p.id!==myPromoId() && !ncBlocks(p.id) && !(curNC && areRivalPromos(curNC,p.id)));
   if(!bigger.length) return;
   const suitor = bigger[Math.floor(rnd()*bigger.length)];
   c._lastScout = c.year*WEEKS_PER_YEAR+c.week;
@@ -7023,11 +7073,12 @@ function openScoutOffer(){
   const suitor = promoById(s.promoId); if(!suitor) return;
   const weekly = dealValue(suitor, c.pop||60, c.rep, c.standing||60);
   const body = `<div class="log"><b>${suitor.name}</b> wants you on a fresh deal at <b>${money(weekly)}/week</b> for a year.<br><br>
-    Taking the meeting means breaking your current contract with <b>${myPromo().name}</b>. Your standing there takes a hit. A jump to a bigger house also resets your rivalries: they belong to a different room now.</div>`;
+    Taking the meeting means breaking your current contract with <b>${myPromo().name}</b>. Your standing there takes a hit. A jump to a bigger house also resets your rivalries: they belong to a different room now.${c.deal&&c.deal.noCompete>0?`<br><br>Your ${c.deal.noCompete} month no-compete starts the day you leave.`:''}${(c.title||c.secondary||c.tagTitle)?`<br><br>Your belts stay here.`:''}</div>`;
   modal(`The ${suitor.short} offer`, body, [
     {label:'Decline',cls:'ghost',fn:()=>{ closeModal(); pushInboxItem({ico:pico('handshake',18),sev:'info',txt:`You passed on ${suitor.short}. They'll remember.`}); c._scoutOffer=null; save(); }},
     {label:'Sign with '+suitor.short, cls:'primary', fn:()=>{
       closeModal();
+      const oldP=myPromo(); startNoCompete(); vacateOnLeaving(oldP);
       c.deal = { promo:suitor.id, weekly, weeksLeft:WEEKS_PER_YEAR, years:1, sched:c.deal?c.deal.sched:'medium', creative:c.deal?c.deal.creative:false };
       c.standing = clamp((c.standing||50) - 8);
       c.rivalId = null;                    // rivalries are room-specific
@@ -7628,7 +7679,7 @@ function set3D(){ if(!window.RTR_3D) return; RTR_3D.set(!RTR_3D.on()); openHelp(
 function openHelp(){
   const p=(G&&G.prefs)||{};
   const row=(k,label,on)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>${label}</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="setPref('${k}')">${on?'On':'Off'}</button></div>`;
-  modal('Help', `<p class="log">New here, or want the details?</p>${G&&G.car?`<div class="log" style="margin-top:6px;"><b>Settings</b>${row('untimed','Timing spots',!p.untimed)}${row('noMoments','Milestone cards',!p.noMoments)}${window.RTR_3D&&RTR_3D.ok?`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>3D ring</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="set3D()">${RTR_3D.on()?'On':'Off'}</button></div>`:''}<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>Your offense in a match</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="toggleAutoMoves();openHelp()">${(G.prefs&&G.prefs.autoMoves)?'Auto':'You call it'}</button></div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>Match difficulty</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="cycleDiff();openHelp()">${diff().n}</button></div></div>`:''}`,
+  modal('Help', `<p class="log">New here, or want the details? <a href="how-to-play.html" target="_blank" rel="noopener">Read How to play</a>.</p>${G&&G.car?`<div class="log" style="margin-top:6px;"><b>Settings</b>${row('untimed','Timing spots',!p.untimed)}${row('noMoments','Milestone cards',!p.noMoments)}${window.RTR_3D&&RTR_3D.ok?`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>3D ring</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="set3D()">${RTR_3D.on()?'On':'Off'}</button></div>`:''}<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>Your offense in a match</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="toggleAutoMoves();openHelp()">${(G.prefs&&G.prefs.autoMoves)?'Auto':'You call it'}</button></div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>Match difficulty</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="cycleDiff();openHelp()">${diff().n}</button></div></div>`:''}`,
     [{label:'Walkthrough',cls:'ghost',fn:()=>{closeModal(); startTour('hub');}},
      {label:'Open the Rulebook',fn:()=>{closeModal(); openRules(0);}}]);
 }
@@ -13093,7 +13144,9 @@ async function submissionAttempt(byMe, mvName){
      free at ringside is the fall he exists to prevent, so a hold is no safer
      than a cover here. This was only wired into pinSequence, which meant a
      triple threat that went to a submission never saw him at all. */
-  if(isTriple() && !MS.thirdBusy && !MS.ended && rulesAllowSub && MS.phase>=3 && pTap>0.25
+  // a pinned break-up (the harness, never a real match) waives the phase and the
+  // odds of the hold: CI caught a forced break-up match ending on a tap without one
+  if(isTriple() && !MS.thirdBusy && !MS.ended && rulesAllowSub && ((MS.phase>=3 && pTap>0.25) || pinnedIs('breakup'))
      && (MS.thirdBreaks||0)<2 && (pinnedIs('breakup') || !MS.thirdBreaks || rnd()<0.45)){
     MS.thirdBreaks=(MS.thirdBreaks||0)+1;
     await tripleBreakUp(Math.round(atX(D)*0.30), A);
@@ -13159,7 +13212,10 @@ async function submissionAttempt(byMe, mvName){
      to a submission could never produce one: the harness would force 'steal',
      the match would end by tap, and the beat simply never happened. Same gap
      the break-up comment above this one records, left open one line further. */
-  if(willTap && byMe && isTriple() && !MS.thirdBusy && !MS.ended && !MS.thirdStole && MS.phase>=4
+  // a pinned beat (the harness's RTR_FORCE, never a real match) waives the
+  // phase: a forced win could land its fall before the stretch and the steal
+  // it was there to prove never happened
+  if(willTap && byMe && isTriple() && !MS.thirdBusy && !MS.ended && !MS.thirdStole && (MS.phase>=4 || pinnedIs('steal'))
      && (pinnedIs('steal') || (!randomBeatsOff() && rnd()<0.30))){
     MS.thirdStole=true;
     await tripleSteal(Math.round(atX(D)*0.30), true);
@@ -13499,7 +13555,7 @@ async function pinSequence(iAmPinning, three, power, mvName, isFin){
      whole job is to make sure it does not count. He breaks it up, or, if it was
      YOUR finish, he throws you off and takes the cover himself. */
   if(three && isTriple() && !MS.thirdBusy && !MS.ended){
-    const stole = iAmPinning && !MS.thirdStole && MS.phase>=4
+    const stole = iAmPinning && !MS.thirdStole && (MS.phase>=4 || pinnedIs('steal'))
       && (pinnedIs('steal') || (!randomBeatsOff() && rnd()<0.30));
     // he saves the first fall and then has one more in him. Any more than that
     // and no triple threat could ever end.
@@ -13739,7 +13795,8 @@ async function endFight(iWon){
   // ---- after the bell ----
   // Two things that only happen once the match is over, and both of them are
   // how a feud moves on television rather than in a hallway.
-  try{ await postBellBeats(iWon); }catch(_){}
+  // an error here used to vanish; it goes in the trace, where the suite reads it
+  try{ await postBellBeats(iWon); }catch(e){ trace('postbell-error:'+String(e&&e.message||e).slice(0,80)); }
   await sleep(300);
   if(stale()) return;                 // a replaced match must not be finalized twice
   stopCrowdAmbient();
@@ -15418,7 +15475,7 @@ function advanceWeek(){
       }
     }
   }
-  if(c.deal && c.deal.weeksLeft<=0){ c.freeAgent=true; c.faOffers=freeAgentOffers(); }
+  if(c.deal && c.deal.weeksLeft<=0){ startNoCompete(); c.freeAgent=true; c.faOffers=freeAgentOffers(); }
   // Scouting: when you have clearly outgrown your promo's tier, a bigger
   // house reaches out with a signing overture. Not automatic; you can decline
   // and hold out for a better offer or accept and break your current deal.
@@ -16341,13 +16398,13 @@ function startNextChapter(){
     if(nn) nn.onclick=()=>{ closeModal(); newCareerConfirm(); };
   }, 30);
 }
-function newCareerConfirm(){ modal('Start a new career?','Your current wrestler retires for good and a new career starts. We keep a backup of your old save in case you hit this by accident.',
+function newCareerConfirm(){ modal('Start a new career?','Your current wrestler retires for good and a new career starts. Your coins, gear and pass come with you. We keep a backup of your old save in case you hit this by accident.',
   [{label:'Cancel',cls:'ghost',fn:closeModal},{label:'New Career',fn:()=>{
     // If they haven't already been archived, keep them anyway as an unfinished run
     try{ archiveToLegends(); }catch(_e){}
     // And keep the raw save one step back so a misclick is recoverable
     try{ const cur=localStorage.getItem(activeSaveKey()); if(cur) localStorage.setItem(activeSaveKey()+'_prev', cur); }catch(_e){}
-    closeModal(); localStorage.removeItem(activeSaveKey()); G=null; go('home');}}]); }
+    closeModal(); eraseCareer(); G=null; go('home');}}]); }
 // Recover the last career from the auto-backup slot (available on the home screen).
 function restoreBackup(){
   try{
@@ -19400,12 +19457,14 @@ function renderDeal(){
       <h3 style="margin-top:0;">You're a free agent</h3>
       <p class="log">Your deal with ${p.name} is up. ${c.faOffers.length?`${c.faOffers.length} promotion${c.faOffers.length>1?'s have':' has'} made an offer.`:'Nobody is calling. Take a cheap deal and rebuild.'}</p></div>
       <div class="grid" style="gap:12px;margin-top:12px;">`;
-    if(!c.faOffers.length) c.faOffers=[{promo:PROMOS.filter(x=>x.tier==='indie')[0].id,years:1,weekly:300,creative:false,merch:0.05,want:5,pitch:'A one-year deal to get you back on shows.'}];
+    // never a free agent with nothing to sign: a house the no-compete does not cover takes you on
+    if(!c.faOffers.length || c.faOffers.every(o=>ncBlocks(o.promo))) c.faOffers=c.faOffers.concat([{promo:(PROMOS.find(x=>x.tier==='indie'&&!ncBlocks(x.id))||PROMOS.filter(x=>x.tier==='indie')[0]).id,years:1,weekly:300,creative:false,merch:0.05,want:5,pitch:'A one-year deal to get you back on shows.'}]);
     c.faOffers.forEach((o,i)=>{
       const pr=promoById(o.promo), up=promoTierIdx(pr)>promoTierIdx(p);
       const bk=bookerFor(pr.id);
       const bonus=o.signingBonus||0, downside=o.downside||0, nc=o.noCompete||0;
-      h+=`<div class="opt" onclick="signDeal(${i})" style="border-left:3px solid ${pr.color}">
+      const ncLeft=ncBlocks(o.promo);
+      h+=`<div class="opt${ncLeft?' locked':''}" ${ncLeft?'aria-disabled="true"':`onclick="signDeal(${i})"`} style="border-left:3px solid ${pr.color}${ncLeft?';opacity:.6':''}">
         <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <h4>${pr.name}</h4>
           <span class="badge ${up?'b-leg':'b-com'}">${cap(pr.tier)}${up?' · STEP UP':''}</span></div>
@@ -19416,6 +19475,7 @@ function renderDeal(){
           ${bonus?`<span class="fa-cl good">${pico('money',12)} ${money(bonus)} signing bonus</span>`:''}
           <span class="fa-cl">${pico('shield',12)} ${money(downside)} a week, guaranteed</span>
           ${nc?`<span class="fa-cl ${nc>=6?'red':''}">${pico('clipboard',12)} ${nc}mo no-compete</span>`:'<span class="fa-cl good">no no-compete</span>'}
+          ${ncLeft?`<span class="fa-cl red">${pico('clipboard',12)} Your ${promoById(c.ncLock.from).short} no-compete covers them: ${ncLeft} more week${ncLeft>1?'s':''}</span>`:''}
         </div>
         <div class="hint" style="margin-top:6px;">Guaranteed over the term: <b>${money((o.weekly*WEEKS_PER_YEAR*o.years)+bonus)}</b> · interest ${o.want}</div>
       </div>`;
@@ -19456,9 +19516,10 @@ function renderDeal(){
     <div class="hint" style="margin-top:4px;">Freshness ${Math.round(heat)}/100: ${heat<32?'the act is dead, the crowd has stopped reacting':heat<55?'starting to go stale':'still getting a reaction'}</div>
     <p class="log" style="margin-top:12px;">A turn or a repackage resets the character. It costs you popularity in the short term and buys you a new run.</p>
     <div class="row" style="margin-top:8px;">
-      <button onclick="doTurn()">Turn ${G.w.align==='face'?'Heel':'Face'}</button>
-      <button class="ghost" onclick="openRepackage()">Repackage</button>
+      <button onclick="doTurn()" ${actChangeOk()?'':'disabled'}>Turn ${G.w.align==='face'?'Heel':'Face'}</button>
+      <button class="ghost" onclick="openRepackage()" ${actChangeOk()?'':'disabled'}>Repackage</button>
     </div>
+    ${actChangeOk()?'':`<p class="hint" style="margin-top:6px;">You changed the act this year. Next chance: year ${G.car.year+1}.</p>`}
     ${(c.accolades&&c.accolades.length)?`<div class="flab" style="margin-top:16px;">Accolades</div>
       <div class="hint" style="line-height:1.9;">${c.accolades.slice(0,10).map(a=>`${a.ico} ${a.txt} <span style="opacity:.6">(Y${a.y})</span>`).join('<br>')}</div>`:''}
   </div>`;
@@ -19481,6 +19542,7 @@ function renderDeal(){
 }
 function signDeal(i){
   const c=G.car, o=c.faOffers[i]; if(!o) return;
+  if(ncBlocks(o.promo)){ toast('Your no-compete still covers them.'); return; }
   const pr=promoById(o.promo), old=myPromo();
   c.deal={ promo:o.promo, years:o.years, weeksLeft:WEEKS_PER_YEAR*o.years, weekly:o.weekly,
            sched:(c.deal&&c.deal.sched)||'regular', creative:o.creative, merch:o.merch, signedY:c.year,
@@ -19488,11 +19550,13 @@ function signDeal(i){
   c.freeAgent=false; c.faOffers=null; c.offers=null;
   c.peakTier=Math.max(c.peakTier||0, promoTierIdx(pr));   // the highest rung you actually worked
   // signing bonus lands in the bank on signing day
-  if(o.signingBonus){ G.bag.coins += o.signingBonus; c.earnings += o.signingBonus;
+  // kayfabe money: it goes in the bank (earnings), never in the coin wallet, where
+  // a $36,000 bonus used to land as 36,000 coins, a dozen packs
+  if(o.signingBonus){ c.earnings += o.signingBonus;
     pushInboxItem({ico:pico('money',18),sev:'good',txt:`<b>Signing bonus.</b> ${money(o.signingBonus)} on signing day.`}); }
   if(pr.id!==old.id){
-    // you do not take the belt with you
-    if(c.title){ pushLog(`You had to relinquish the ${c.title} on the way out of ${old.short}.`); c.title=null; c.defenses=0; }
+    // you do not take a belt with you
+    vacateOnLeaving(old);
     c.standing=clamp(48+(o.want-40)*0.20);
     c.rivalId=null; G.story=null; c.faction=null;
     pushLog(`You sign with <b>${pr.name}</b>, ${o.years} year${o.years>1?'s':''} at ${money(o.weekly)}/week.`);
@@ -19533,13 +19597,20 @@ function renegotiate(){
         save(); renderDeal(); }}]);
 }
 function setSchedule(id){ G.car.deal.sched=id; save(); renderDeal(); toast(schedOf(id).name+' it is'); }
+/* ONE NEW ACT A YEAR. A turn paid standing and momentum and a repackage paid
+   the gimmick's attribute bonus every time, with only a popularity dip in the
+   way, so either could be run back to back as a farm (the audit). A crowd
+   needs time with an act anyway: one turn or repackage per year. */
+function actChangeOk(){ return !(G && G.car && G.car.actChangeY===G.car.year); }
+function actChangeNo(){ modal('Too soon', `<p class="log">You already changed the act this year. The crowd needs time with it.</p><p class="log">Next chance: year ${G.car.year+1}.</p>`, [{label:'Got it',cls:'primary',fn:closeModal}]); }
 function doTurn(){
+  if(!actChangeOk()){ actChangeNo(); return; }
   const c=G.car, w=G.w, to=w.align==='face'?'heel':'face';
   modal(`Turn ${cap(to)}?`, `Turning is the oldest trick in the book, and it works. But the crowd needs a reason.
     You'll lose some popularity while they catch up. You get a whole new act out of it.`,
     [{label:'Not yet',cls:'ghost',fn:closeModal},
      {label:`Turn ${cap(to)}`,fn:()=>{ closeModal();
-       w.align=to; c.turns=(c.turns||0)+1;
+       w.align=to; c.turns=(c.turns||0)+1; c.actChangeY=c.year;
        const fits=GIMMICKS.filter(g=>g.align===to);
        const g=fits[Math.floor(rnd()*fits.length)];
        // Archive the outgoing gimmick before we overwrite it, so the HOF
@@ -19556,6 +19627,7 @@ function doTurn(){
        save(); renderDeal(); toast(`You're a ${to} now`); }}]);
 }
 function openRepackage(){
+  if(!actChangeOk()){ actChangeNo(); return; }
   const cur=G.w.gimmick?G.w.gimmick.id:null;
   const opts=GIMMICKS.filter(g=>g.align===G.w.align&&g.id!==cur);
   const pick=opts.slice(0,6);
@@ -19567,7 +19639,8 @@ function openRepackage(){
 }
 function doRepackage(id){
   closeModal();
-  const c=G.car, w=G.w, g=gimById(id);
+  if(!actChangeOk()){ actChangeNo(); return; }
+  const c=G.car, w=G.w, g=gimById(id); c.actChangeY=c.year;
   Object.entries(g.b).forEach(([k,v])=>{ w.attrs[k]=clamp(w.attrs[k]+v); });
   // Same archival as a turn, so the HOF Character grade grows with real changes.
   if(w.gimmick){ c.gimmickPast=c.gimmickPast||[];

@@ -4380,8 +4380,9 @@ function finalView(card){
       + (card.moments && card.moments.length ? '<p><span class="k">Moments</span></p><ul class="cr-list">' + card.moments.map(function(m){ return '<li><span class="yr">' + m.y + '</span>' + esc(m.t) + '</li>'; }).join('') + '</ul>' : '')
       + '</div>' : '')
     /* the life card, under what the Hall said: the thing that is shared */
-    + (card.lc ? '<div class="k-panel cr-sec cr-lcbox"><h3 class="k-eyebrow">' + K.iconHtml('share', 2) + 'Your life card</h3>' + lifeCardHtml(card.lc, 'cr-lc')
-      + '<button class="k-btn k-sec k-block" id="cr-lc-share" type="button">Share this card</button></div>' : '')
+    /* ONE SHARE (2026-12-21): "Share this card" under it sent the same picture and
+       the same words as Share your life at the top, so it is gone */
+    + (card.lc ? '<div class="k-panel cr-sec cr-lcbox"><h3 class="k-eyebrow">' + K.iconHtml('share', 2) + 'Your life card</h3>' + lifeCardHtml(card.lc, 'cr-lc') + '</div>' : '')
     + '<div class="k-panel k-tight cr-place" id="cr-place" hidden></div>'
     + (card.ch && C.CHALLENGES && C.CHALLENGES[card.ch.id] ? '<div class="k-panel k-tight ' + (card.ch.met ? 'k-gold' : '') + ' cr-chres"><div class="k-eyebrow">' + K.iconHtml(card.ch.met ? 'check' : 'lock', 2) + 'Challenge · ' + esc(C.CHALLENGES[card.ch.id].name) + '</div><p>' + (card.ch.met ? 'Met. It is in the Vault.' : 'Not met. ' + esc(C.CHALLENGES[card.ch.id].blurb)) + '</p></div>' : '')
     + (card.diff === 'easy' ? '<p class="k-small cr-easy">Played on Easy. Not on the Career board and no badges.</p>' : '')
@@ -4426,7 +4427,12 @@ function drawCard(card){
     x.imageSmoothingEnabled = false;
     x.drawImage(fig, (W - fig.width) / 2, 82);
   }
-  var fit = function(t, max, size, face){ var n = size; do { x.font = n + 'px ' + face; n -= 2; } while (x.measureText(t).width > max && n > 12); };
+  /* THE WEIGHT IS ITS OWN ARGUMENT (2026-12-21). Lines in Archivo passed
+     '600 17px "Archivo", ...' as the face, so the font was built as
+     "17px 600 17px ..." which a canvas refuses, and the line kept the 40px
+     Anton set before it: the ribbon's line ran off both edges of every shared
+     life card. */
+  var fit = function(t, max, size, face, wt){ var n = size; do { x.font = (wt ? wt + ' ' : '') + n + 'px ' + face; n -= 1; } while (x.measureText(t).width > max && n > 9); };
   x.fillStyle = '#eef2f9';
   fit(String(card.name).toUpperCase(), W - 80, 52, '"Anton", Impact, sans-serif');
   x.fillText(String(card.name).toUpperCase(), W / 2, 466);
@@ -4447,7 +4453,7 @@ function drawCard(card){
     x.fillText(c[1].toUpperCase(), cx + cw / 2, 636);
   });
   var foot = card.ending ? card.ending.tierName + (card.ending.secretName ? ' · ' + card.ending.secretName : '') : '';
-  if (foot) { x.fillStyle = '#b8c3e6'; fit(foot, W - 80, 18, '600 18px "Archivo", system-ui, sans-serif'); x.fillText(foot, W / 2, 684); }
+  if (foot) { x.fillStyle = '#b8c3e6'; fit(foot, W - 80, 18, '"Archivo", system-ui, sans-serif', 600); x.fillText(foot, W / 2, 684); }
   x.fillStyle = '#8fa0d6'; x.font = '12px "Press Start 2P", monospace';
   x.fillText(String(P.SHARE_URL || 'runthe.gg/hoops').replace(/^https?:\/\//, '').replace(/\/$/, ''), W / 2, 718);
   return cv;
@@ -4468,7 +4474,6 @@ function wireFinal(card){
   $('cr-vault2').onclick = openVault;
   $('cr-again').onclick = function(){ store().last = null; store().rest = null; save(); form = null; K.wipe(); render(); window.scrollTo(0, 0); };
   $('cr-share').onclick = function(){ if (card.lc) shareLife(card); else shareCard(card); };
-  var ls = $('cr-lc-share'); if (ls) ls.onclick = function(){ shareLife(card); };
   var lt = $('cr-later'); if (lt) lt.onclick = function(){ openLater(card); };
   paintPlace(card);
   fitHall();
@@ -4573,7 +4578,12 @@ function drawLife(card){
     x.imageSmoothingEnabled = false;
     x.drawImage(fig, (W - fig.width) / 2, 70);
   }
-  var fit = function(t, max, size, face){ var n = size; do { x.font = n + 'px ' + face; n -= 2; } while (x.measureText(t).width > max && n > 12); };
+  /* THE WEIGHT IS ITS OWN ARGUMENT (2026-12-21). Lines in Archivo passed
+     '600 17px "Archivo", ...' as the face, so the font was built as
+     "17px 600 17px ..." which a canvas refuses, and the line kept the 40px
+     Anton set before it: the ribbon's line ran off both edges of every shared
+     life card. */
+  var fit = function(t, max, size, face, wt){ var n = size; do { x.font = (wt ? wt + ' ' : '') + n + 'px ' + face; n -= 1; } while (x.measureText(t).width > max && n > 9); };
   /* the ribbon: a band with notched ends */
   var ry = 276, rh = 62;
   x.fillStyle = gone ? '#3a4366' : '#b3261e';
@@ -4581,7 +4591,7 @@ function drawLife(card){
   x.fillStyle = '#fff';
   fit(String(lc.ribbon.name).toUpperCase(), W - 140, 40, '"Anton", Impact, sans-serif');
   x.fillText(String(lc.ribbon.name).toUpperCase(), W / 2, ry + 45);
-  x.fillStyle = '#d9dcef'; fit(lc.ribbon.line, W - 80, 17, '600 17px "Archivo", system-ui, sans-serif'); x.fillText(lc.ribbon.line, W / 2, ry + rh + 26);
+  x.fillStyle = '#d9dcef'; fit(lc.ribbon.line, W - 80, 17, '"Archivo", system-ui, sans-serif', 600); x.fillText(lc.ribbon.line, W / 2, ry + rh + 26);
   x.fillStyle = '#eef2f9';
   fit(String(lc.name).toUpperCase(), W - 80, 42, '"Anton", Impact, sans-serif');
   x.fillText(String(lc.name).toUpperCase(), W / 2, 416);
@@ -4602,7 +4612,7 @@ function drawLife(card){
   }
   y += 22;
   x.fillStyle = '#eef2f9';
-  lc.facts.forEach(function(t){ fit(t, W - 90, 16, '600 16px "Archivo", system-ui, sans-serif'); x.fillText(t, W / 2, y); y += 23; });
+  lc.facts.forEach(function(t){ fit(t, W - 90, 16, '"Archivo", system-ui, sans-serif', 600); x.fillText(t, W / 2, y); y += 23; });
   x.fillStyle = '#8fa0d6'; x.font = '12px "Press Start 2P", monospace';
   x.fillText(String(P.SHARE_URL || 'runthe.gg/hoops').replace(/^https?:\/\//, '').replace(/\/$/, ''), W / 2, 726);
   return cv;
