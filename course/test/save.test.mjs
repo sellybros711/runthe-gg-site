@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { newCourse, startShift, step, endShift, makeCtx, command } from '../sim.js';
+import { newCourse, startShift, step, endShift, makeCtx, command, migrateCourse } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { createStore, KEY, QUEUE_MAX } from '../store.js';
 import { handle, toCourse } from '../../functions/_course/api.js';
@@ -573,4 +573,16 @@ test('the store: a course with more days than the queue holds, or one restored f
   assert.equal(store.choose(true), 'saved'); assert.equal(store.course().seed, 5);
   store.restore(0); assert.deepEqual(store.course(), c); assert.equal(store.where(), 'kept');
   assert.equal(await store.sync(), 'kept'); assert.ok(!net.calls.includes('POST adopt')); assert.equal(db.courses.get('u1').seed, 5);
+});
+test('a stored course from before the three steps comes over on the server exactly as on the device, once (2026-12-22)', async () => {
+  const db = memoryDb(), at = b => handle(Object.assign({ uid: 'old', query: { seed: '7' } }, b), db);
+  await at({ method: 'GET', sub: 'state' });
+  const row = await db.open('old', 7, []), st = { staff: { clerk: 7, starter: true, marshal: 4 }, crew: { marshal: { name: 'Mo K.', look: 3, hus: 3, foc: 3, cha: 3, gro: 3, hcp: 12, pot: 6, fee: 210, up: '', down: '' } }, pools: { marshal: { c: [1, 2, 3] } }, work: { marshal: 3 } };
+  const stored = JSON.parse(JSON.stringify(row)); stored.course.state = st; stored.course.cash = 40;
+  const c = toCourse(stored), again = toCourse(stored); assert.deepEqual(c, again); assert.deepEqual(stored.course.state, st, 'the row itself is not touched');
+  assert.deepEqual(c.staff, { clerk: 3, starter: 1 }); assert.ok(c.cash > 40 && c.news && c.news.gone && c.news.steps); assert.ok(!c.crew.marshal && !c.pools.marshal && !c.work.marshal);
+  /* the same save on a device, through the page's own reader */
+  const dev = migrateCourse(Object.assign(newCourse(CONFIG, MAP, 7), { rules: undefined, cash: 40 }, JSON.parse(JSON.stringify(st))), CONFIG, MAP); assert.equal(dev.cash, c.cash); assert.deepEqual(dev.staff, c.staff); assert.deepEqual(dev.news, c.news);
+  /* filed once, it is kept with its mark, and the money does not come back twice */
+  const p = play(c), kept = toCourse({ course: Object.assign({}, stored.course, { cash: p.end.course.cash, shifts_filed: 1, state: JSON.parse(JSON.stringify(p.end.course)) }), holes: stored.holes }); assert.equal(kept.cash, p.end.course.cash); assert.equal(kept.news, undefined); assert.deepEqual(kept.staff, p.end.course.staff);
 });

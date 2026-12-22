@@ -42,6 +42,13 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
   stations are the counter, tee 1, the greens, cart keys at the barn, the snack shack and the range
   baskets. A hire works slower than the player (`staffSpeed`, `staffDelayS`). `economy.staff`.
 - The whole structure, its chapters and the build order are in the vault: `games/course/course-structure.md`.
+- **Traffic wears the greens** (2026-12-22, `economy.turf`). Every golfer who holes out takes points off that green, and
+  more past `rest` golfers a day. The greenskeeper cuts so many greens each dawn, the worst first, and mends one at a
+  time by day. The Mower Shed is a finer cut, Irrigation a share less wear, the Maintenance Barn more greens a dawn and
+  bigger mends. The cards read where the greens would settle from `greensAt`; the day card reads `result.greens`.
+- **Training is three steps** (2026-12-22, `economy.training`): `S.staff[role]` is 1 Trainee, 2 Skilled, 3 Expert. A save
+  from the ten levels, or with a Marshal, is brought over once by `toSteps` (the page in `migrateCourse`, the server in
+  `toCourse`), marked by `rules`, with the change paid back and `news` for the first morning.
 - **Carts are a real fleet** (2026-12-22). The barn holds `golfers.fleet` carts and `upgrades.cart_barn.carts` more a
   level. A group rides only if enough are in when it checks in (`g.nc`, `S.cartsOut`), and hands them back at the shop.
   Riders clear the course sooner, so `sheetPlan` puts tee times closer together and more of them fit. The barn's card
@@ -92,10 +99,9 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
   heading for it. Each tee has its own send off ring (`sendoff`, `sendoff2`), queue and gap. The
   Starter hire covers both. Measured: the walk offs after Public were nearly all on tee 1, which can
   only send a group every `teeGapS`. More holes do not change that; a second tee does.
-- **The Beverage Cart** (built once Public) and **the Marshal** (by hand from Public, hired at the
-  Marshal Hut) are stations that follow a group: their ring is where that group is. Drinks lower a
-  group's wait out on the course and earn; hurrying cuts the time a blocking group has left on its
-  hole. Once a hole each. Numbers: `economy.bev*`, `hurryMinS`, `marshalCut`.
+- **The Beverage Cart** (built once Public) is a station that follows a group: its ring is where that group is.
+  Drinks lower a group's wait out on the course and earn. Once a hole. Numbers: `economy.bev*`. (The Marshal went
+  2026-12-22: an Expert Starter keeps the slow groups moving.)
 
 ## Design mode (2026-11-29)
 

@@ -35,7 +35,7 @@ let GLTFLoader = null, mergeGeometries = null;
 
 const C = {
   rough: 0x5aa644, rough2: 0x62ae4b, rough3: 0x529c3e, semi: 0x6fba4e, fairA: 0x93d95d, fairB: 0x80ca4e, collar: 0xa2e26b, tee: 0x4c9538,
-  greenGood: 0xb8ea74, greenBad: 0x93a05a, puttGreen: 0xaee66f, wild: 0x4c7838, wild2: 0x426c31, tuft: 0x3b6630, raw: 0x9a9a5c, raw2: 0xa8a468,
+  greenGood: 0xb8ea74, greenBad: 0x93a05a, greenBare: 0xa6a062, puttGreen: 0xaee66f, wild: 0x4c7838, wild2: 0x426c31, tuft: 0x3b6630, raw: 0x9a9a5c, raw2: 0xa8a468,
   road: 0x5f646b, kerb: 0xcfd3d6, gravel: 0xc9bd9c, gravel2: 0xb5a988, path: 0xe4d8ba, pathEdge: 0xbfb08c, sand: 0xf0e0aa, sandEdge: 0xd9c78c,
   white: 0xf7f5ee, cream: 0xfff1d0, roof: 0x3b4a5a, wood: 0x9a6b3f, deck: 0xb98a5a, barn: 0xb3442f, brick: 0xa5553f, trunk: 0x7a5a3a,
   leaf: 0x3f8f45, leaf2: 0x4fa352, pine: 0x2f7a4a, pine2: 0x3a8a55, hedge: 0x3b8040, hedge2: 0x479249, blossom: 0xffb3c8, blossom2: 0xff8fb0,
@@ -404,7 +404,8 @@ export function createRenderer(canvas, map, cfg) {
     const g = bits.geometry; g.instanceCount = nBit; bits.visible = nBit > 0;
     if (nBit) for (const n of ['iPos', 'iA', 'iC']) { const at = g.attributes[n]; at.clearUpdateRanges(); at.addUpdateRange(0, nBit * at.itemSize); at.needsUpdate = true; }
   }
-  const greenAt = {}, greenMat = PIXEL ? land.clubTurf(new THREE.MeshLambertMaterial({ vertexColors: true })) : null; let greenF = null;
+  const WORN = [[0.8, 0.12, 0.3], [0.72, 0.42, 0.2], [0.64, 0.5, 0.24], [0.56, 0.62, 0.2], [0.48, 0.34, 0.26], [0.4, 0.66, 0.22], [0.3, 0.6, 0.26]];   // [the condition a patch shows from, how far out, how big]
+  const greenAt = {}, greenMat = PIXEL ? land.clubTurf(new THREE.MeshLambertMaterial({ vertexColors: true })) : null; let greenF = null, greenW = null;
   /* THE MOWING MARK (the owner, 2026-11-30: "take the exact shape of the green"): an orange edge round each green, in
      its own shape, and an orange fill in the same shape that grows from the cup as you cut. Drawn over the turf. */
   const mowEdgeMat = new THREE.MeshBasicMaterial({ color: C.accent, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8, toneMapped: false, side: THREE.DoubleSide });
@@ -2143,14 +2144,19 @@ export function createRenderer(canvas, map, cfg) {
          its condition (greenF keeps each point's shade: lighter in the middle) */
       {
         const GT = new land.Turf().as('green'), fIn = PIXEL ? new THREE.Color(1, 1, 1) : new THREE.Color(1.07, 1.07, 1.07), fOut = PIXEL ? fIn : new THREE.Color(0.93, 0.93, 0.93);   // the pixel picture's green is a checker of two close greens instead (land.js)
-        for (const k in greenAt) delete greenAt[k];
+        for (const k in greenAt) delete greenAt[k]; const patches = [];
         for (const h of HOLES) {
           if (!S.open.includes(h.ord)) continue;
           const gr = h.line[h.line.length - 1], start = GT.p.length / 3;
           GT.fan(land.blobPts(gr.x, gr.y, d.greenR, h.ord * 5 + 1, 0.14, 28), gr.x, gr.y, PIXEL ? 0.064 : 0.11, fIn, fOut);
-          greenAt[h.ord] = [start, GT.p.length / 3 - start];
+          /* WHERE FEET WEAR IT (config economy.turf): patches in the green's own turf, unseen until its condition falls to
+             `at`. Round the cup first, then out toward the edge, so a green golfers have beaten up reads at a glance. */
+          const own = GT.p.length / 3; for (let k = 0; k < WORN.length; k++) { const [at, far, size] = WORN[k], q = (land.hash(h.ord * 13 + k) + k * 0.41) * Math.PI * 2, px = gr.x + Math.cos(q) * far * d.greenR, py = gr.y + Math.sin(q) * far * d.greenR, from = GT.p.length / 3;
+            GT.fan(land.blobPts(px, py, size * d.greenR, h.ord * 31 + k, 0.34, 16), px, py, PIXEL ? 0.066 : 0.115, fIn, fIn); patches.push([from, GT.p.length / 3, at]); }
+          greenAt[h.ord] = [start, GT.p.length / 3 - start, own];
         }
         greenF = new Float32Array(GT.c.length / 3); for (let i = 0; i < greenF.length; i++) greenF[i] = GT.c[i * 3];
+        greenW = new Float32Array(greenF.length); for (const [a, b, at] of patches) greenW.fill(at, a, b);
         greenMesh = GT.mesh(PIXEL ? greenMat : new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); greenMesh.frustumCulled = false; greenMesh.userData.flat = true; scene.add(greenMesh);
         for (const k in mowAt) { for (const m of mowAt[k]) { scene.remove(m); m.geometry.dispose(); } delete mowAt[k]; }
         for (const h of HOLES) {
@@ -2243,7 +2249,7 @@ export function createRenderer(canvas, map, cfg) {
     anims.push({ g, sc: null, by: 0, top: 0, t0: 0, delay: 0, x: 0, y: 0, r: 1, done: true, out: false });
   }
 
-  const M = new THREE.Matrix4(), col = new THREE.Color(), cGood = new THREE.Color(PIXEL ? 0x98e668 : C.greenGood), cBad = new THREE.Color(C.greenBad),
+  const M = new THREE.Matrix4(), col = new THREE.Color(), cGood = new THREE.Color(PIXEL ? 0x98e668 : C.greenGood), cBad = new THREE.Color(C.greenBad), cBare = new THREE.Color(C.greenBare),
     cAccent = new THREE.Color(C.accent), cOk = new THREE.Color(C.ok), cWarn = new THREE.Color(C.warn), cBadc = new THREE.Color(C.bad),
     cSkin = new THREE.Color(C.skin), cWhite = new THREE.Color(0xffffff), cGrey = new THREE.Color(0xb9c2c9), cPad = new THREE.Color(0xf6eed8), cPadEdge = new THREE.Color(0xd8cba6), V = new THREE.Vector3();
   const BUILD_S = 1.5;   // how long a new piece takes to be built: scaffold up, drop in, land
@@ -2514,7 +2520,8 @@ export function createRenderer(canvas, map, cfg) {
       col.copy(cBad).lerp(cGood, c);
       /* the green is its own natural shape (rebuild); its colour is its condition, lighter in the middle */
       const gi = greenAt[ord];
-      if (gi && greenMesh) { const a = greenMesh.geometry.attributes.color.array; for (let v = gi[0]; v < gi[0] + gi[1]; v++) { const f = greenF[v]; a[v * 3] = col.r * f; a[v * 3 + 1] = col.g * f; a[v * 3 + 2] = col.b * f; } ng++; }
+      if (gi && greenMesh) { const a = greenMesh.geometry.attributes.color.array; for (let v = gi[0]; v < gi[0] + gi[1]; v++) { const f = greenF[v], m = Math.max(0, Math.min(1, (greenW[v] - c) * 5)) * 0.9;   /* trodden to bare, dry turf */
+        a[v * 3] = (col.r + (cBare.r - col.r) * m) * f; a[v * 3 + 1] = (col.g + (cBare.g - col.g) * m) * f; a[v * 3 + 2] = (col.b + (cBare.b - col.b) * m) * f; } ng++; }
       const mw = mowAt[ord];
       if (mw) {
         const on = S.greens[ord] < 100 && (S.phase === 'dawn' || p.mode === 'mower'), k = Math.min(1, S.mow[ord] / S.fx.mow);
@@ -2612,11 +2619,11 @@ export function createRenderer(canvas, map, cfg) {
       for (const role in cfg.economy.staff) {
         k++;
         if (!S.staff[role]) { if (CREW[role]) CREW[role].on = false; continue; }
-        const at = role === 'clerk' ? map.counter : role === 'starter' ? map.teeRing : role === 'attendant' ? map.keys.ring : role === 'cook' ? map.snack.ring : role === 'range_hand' ? map.rangeRing : role === 'driver' ? map.places.bev_cart : role === 'marshal' ? map.places.marshal : role === 'pro' ? (rangeUp ? map.rangeRing : map.gardens) : map.mowerPark;
+        const at = role === 'clerk' ? map.counter : role === 'starter' ? map.teeRing : role === 'attendant' ? map.keys.ring : role === 'cook' ? map.snack.ring : role === 'range_hand' ? map.rangeRing : role === 'driver' ? map.places.bev_cart : role === 'pro' ? (rangeUp ? map.rangeRing : map.gardens) : map.mowerPark;
         const hx = at.x + (role === 'clerk' ? 0.9 : role === 'pro' ? -1.6 : 1.1), hy = at.y + (role === 'clerk' ? 1.5 : role === 'pro' ? 1.4 : 0.6);
         let c = CREW[role];
         if (!c || !c.on) c = CREW[role] = { on: true, x: hx, y: hy, ix: hx, iy: hy, wait: 0, n: 0 };
-        const w = CW[role], far = role === 'greenskeeper' || role === 'driver' || role === 'marshal', busy = !!(w && w.at);
+        const w = CW[role], far = role === 'greenskeeper' || role === 'driver', busy = !!(w && w.at);
         let tx, ty;
         if (busy) { tx = w.x + (far ? 1.6 : 1.1); ty = w.y + (far ? -1.2 : 0.6); c.wait = 0; }
         else {

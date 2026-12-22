@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 42,
+  version: 43,
   schema: 1,
 
   shift: {
@@ -19,7 +19,7 @@ export const CONFIG = {
     /* THE FIRST DAY HOOKS (the owner, 2026-12-03: "it doesn't do a good job at pulling in a user right away"). On day one
        the gates open after `dawnS`, every green starts freshly cut at `green`, and the first group walks in at once, so
        a new player is taking money within seconds. Mowing at dawn starts on day two. */
-    day1: { dawnS: 3, green: 92 },
+    day1: { dawnS: 3, green: 95 },
     openS: 210,               // gates open, 7:00 to 19:00 in game
     closeMaxS: 210,           // after closing, groups still out get this long to finish (150 until some groups walked again: a slow foursome on foot from the back nine needs it)
     /* NO WAITING AT THE CLOSE (the owner, 2026-12-03: "waiting for the last group to finish is annoying and redundant").
@@ -34,7 +34,7 @@ export const CONFIG = {
     cartDrift: 0.25, mowerDrift: 0.5,     // share of the wanted speed gained a tick
     golferWalk: 4, golferCart: 8,
     carry: 2,
-    rings: { checkin: 2.5, sendoff: 1, mow: 3, keys: 1.5, snack: 1.5, range: 2, bev: 1.5, hurry: 1 },
+    rings: { checkin: 2.5, sendoff: 1, mow: 3, keys: 1.5, snack: 1.5, range: 2, bev: 1.5 },
     ringR: 2.2, padR: 2.4, enterR: 1.5, leaveR: 2.6,
     teeGapS: 9,               // minimum gap between groups sent off tee 1 when they walk; groups that ride close it (golfers.cartFactor; sim.js sheetPlan)
     sheetSlack: 1.1,          // tee times are this much further apart than the gap, so a tee that is kept up with never backs up
@@ -218,7 +218,7 @@ export const CONFIG = {
      strengths and weaknesses, pay the one you pick). A job is posted from its place's card by one of `methods`: the ad
      costs `cost`, brings `n` candidates the next morning, of quality `q` (low to high, 0 to 10), and is offered from the
      chapter `tier`. A candidate has speed and attention (1 to 5; each point from 3 is `spd` on their pace and `att` off
-     their beat to notice), a potential (the level training can take them to), maybe a strength, maybe a weakness, and a
+     their beat to notice), a potential (from training.pot up they can become an Expert), maybe a strength, maybe a weakness, and a
      signing fee on top of the ad. Hiring into a filled job replaces who was there: their training goes with them. */
   recruit: {
     spd: 0.04, att: 0.1, amEnd: 12, pmStart: 14,
@@ -232,18 +232,17 @@ export const CONFIG = {
        [skill, what it moves, how much for a point above 3]. A point below 3 costs `under` of that, so a rude clerk
        loses tips, but a cheap first hire does not sink a new course. Golf is the 1 to 5 read off the handicap. What each moves: `tip` the most a group tips (share of the fee),
        `patCounter` `patTee` `patCourse` seconds a group will wait there, `fee` every fee (share), `snack` `range`
-       `practice` `rental` `bar` dollars a golfer, `cut` how fine the greens are cut, `cutS` how fast (share), `wear`
-       points of green kept overnight, `pace` every hole played that share faster, `design` the look part of a review. */
+       `practice` `rental` `bar` dollars a golfer, `cut` how fine the greens are cut, `greens` how many a dawn, `wear`
+       a share off how fast the greens wear, `pace` every hole played that share faster, `design` the look part of a review. */
     under: 0.5,
     perks: {
       clerk:        [['cha', 'tip', 0.01], ['cha', 'patCounter', 2], ['golf', 'fee', 0.01]],
       starter:      [['cha', 'patTee', 2], ['golf', 'pace', 0.01]],
       attendant:    [['cha', 'tip', 0.005], ['gro', 'rental', 0.15]],
       cook:         [['cha', 'snack', 0.3], ['cha', 'bar', 0.25], ['foc', 'tip', 0.004]],
-      greenskeeper: [['gro', 'cut', 2], ['gro', 'cutS', 0.05], ['foc', 'wear', 0.5], ['golf', 'design', 0.005]],
+      greenskeeper: [['gro', 'cut', 2], ['gro', 'greens', 1], ['foc', 'wear', 0.03], ['golf', 'design', 0.005]],
       range_hand:   [['gro', 'range', 0.25], ['golf', 'practice', 0.2]],
       driver:       [['cha', 'tip', 0.005], ['cha', 'patCourse', 1.5]],
-      marshal:      [['cha', 'patCourse', 2], ['golf', 'pace', 0.01]],
       pro:          []
     },
     /* THE WHOLE CREW: the average of a skill across everyone on the payroll moves these, a point above 3. `love` is
@@ -265,14 +264,14 @@ export const CONFIG = {
       sharp: { name: 'Sharp eyes', say: 'Spots a waiting group sooner.', delay: -0.3 },
       early: { name: 'Early bird', say: 'Much faster in the morning.', am: 0.22 },
       closer: { name: 'Strong finisher', say: 'Much faster in the afternoon.', pm: 0.22 },
-      natural: { name: 'A natural', say: 'Trains further than most.', pot: 1 }
+      natural: { name: 'A natural', say: 'More likely to become an Expert.', pot: 1 }
     },
     flaws: {
       slow: { name: 'Slow starter', say: 'Sluggish in the morning.', am: -0.22 },
       fades: { name: 'Fades late', say: 'Slows down in the afternoon.', pm: -0.22 },
       dreamer: { name: 'Daydreamer', say: 'Slow to notice a waiting group.', delay: 0.35 },
       greedy: { name: 'Drives a hard bargain', say: 'Asks for a bigger signing fee.', fee: 0.4 },
-      set: { name: 'Set in their ways', say: 'Training only takes them so far.', pot: -2 }
+      set: { name: 'Set in their ways', say: 'Less likely to become an Expert.', pot: -2 }
     }
   },
 
@@ -363,7 +362,7 @@ export const CONFIG = {
       { id: 'stars4', name: 'Four stars', kind: 'stars', at: 4, reward: 600 },
       { id: 'holes9', name: 'All nine holes', kind: 'holes', at: 9, reward: 800 },
       { id: 'public', name: 'Go Public', kind: 'tier', at: 'public', reward: 800 },
-      { id: 'staff', name: 'A full staff', kind: 'staff', at: 8, reward: 1000 },
+      { id: 'staff', name: 'A full staff', kind: 'staff', at: 7, reward: 1000 },
       { id: 'bar', name: 'Open the 19th Hole', kind: 'built', at: 'bar', reward: 1000 },
       { id: 'stars45', name: 'Four and a half stars', kind: 'stars', at: 4.5, reward: 1500 },
       { id: 'semi', name: 'Go Semi-Private', kind: 'tier', at: 'semi', reward: 2500 },
@@ -453,10 +452,10 @@ export const CONFIG = {
      books `swing` more groups, up to `gain`; each star below it, `swing` fewer, down to `loss`. */
   /* THE TEACHING PRO (the owner, 2026-12-03): a hire with a handicap of `maxHcp` or better can be moved to the job at
      the Driving Range. Lessons pay `day` dollars every morning (by chapter, so they stay near a tenth of a day's takings: the 400 day
-     run, 2026-12-04), more a level of training (`perLevel`), a point of charm over 3 (`charm`) and a stroke under the bar (`stroke`), and more with the
+     run, 2026-12-04), more a step of training (economy.training.lessons), a point of charm over 3 (`charm`) and a stroke under the bar (`stroke`), and more with the
      putting green built (`putting`). Training anyone takes `trainHcp`
      strokes off their handicap. */
-  pro: { maxHcp: 10, day: { muni: 100, public: 150, semi: 300, club: 400, tour: 450 }, perLevel: 0.15, charm: 0.1, stroke: 0.03, putting: 0.25, green: 'putting_green', trainHcp: 1 },
+  pro: { maxHcp: 10, day: { muni: 100, public: 150, semi: 300, club: 400, tour: 450 }, charm: 0.1, stroke: 0.03, putting: 0.25, green: 'putting_green', trainHcp: 4 },
   /* THE TOWN'S FACES: who speaks on the day's card (story.js), drawn like anyone else. And when a regular's portrait
      smiles or frowns: by how they feel about the course (regulars.love runs 0 to 100). */
   townsfolk: {
@@ -526,7 +525,8 @@ export const CONFIG = {
     },
     /* THE LAYOUT STYLES. A layout's price is the hole's cost times `cost`, to the nearest $5. `fee` is
        that share more on the hole's fee; `design` adds to the design part of every review. A shorter
-       hole plays faster (CONFIG.golfers.holeS is by par), so fewer groups back up behind it. */
+       hole plays faster (CONFIG.golfers.holeS is by par), so fewer groups back up behind it, and no other hole pays
+       for it (sim.js paceOf). The round itself is no shorter: the walk from its green to the next tee is longer. */
     layouts: {
       short:     { name: 'Short',     cost: 0.8, fee: -0.25, design: -0.02 },
       classic:   { name: 'Classic',   cost: 1,   fee: 0.1,   design: 0.03 },
@@ -605,7 +605,6 @@ export const CONFIG = {
       hole_9:        { name: 'Hole 9',        build: 'hole_9', ups: ['hole_9'], reveal: { built: 'hole_8' } },
       /* the Public chapter's places: locked until the course is Public (`chapter`) */
       bev_cart:      { name: 'Beverage Cart', build: 'bev_cart', ups: [], hire: 'driver', chapter: 'public', reveal: { tier: 'public' } },
-      marshal:       { name: 'Marshal Hut',   ups: [], hire: 'marshal', chapter: 'public', reveal: { tier: 'public' } },
       bar:           { name: '19th Hole',        build: 'bar', ups: ['bar'], reveal: { built: 'bev_cart' } },
       short_game:    { name: 'Short Game Area',  build: 'short_game', ups: ['short_game'], reveal: { built: 'bar' } },
       irrigation:    { name: 'Irrigation',       build: 'irrigation', ups: ['irrigation'], reveal: { built: 'short_game' } },
@@ -638,54 +637,76 @@ export const CONFIG = {
       greenskeeper: { name: 'Greenskeeper',   cost: 120, station: 'mow', skills: ['gro', 'hus'] },
       range_hand:   { name: 'Range Hand',     cost: 200, station: 'range', skills: ['gro', 'hus'] },
       driver:       { name: 'Cart Driver',    cost: 300, station: 'bev', skills: ['cha', 'hus'] },
-      marshal:      { name: 'Marshal',        cost: 350, station: 'hurry', skills: ['foc', 'cha'] },
       /* a job you assign, never advertise: no station to work, and training costs from this */
       pro:          { name: 'Teaching Pro',   cost: 350, skills: ['golf', 'cha'], assign: true }
     },
     staffSpeed: 0.8, staffDelayS: 2,
-    /* STAFF: EASY TO HIRE, A LONG CLIMB TO MAKE GREAT (the owner, 2026-12-03: "make it easier to hire staff but make it a
-       harder and long journey to upgrade them", and "you should upgrade your staff with money just like everything else").
-       A hire is cheap. Training is bought from their place's card, a level at a time up to `max`: a level costs their
-       hire price times `train` for each level they already have, so the top levels are the late game's big spend. Each
-       level past the first adds `speed` to their pace and takes `delay` off their beat to notice; the greenskeeper cuts
-       `mow` faster. At the top they are still a touch slower than you. */
-    grow: { max: 10, train: 1.9, speed: 0.02, delay: 0.08, mow: 0.05 },
+    /* TRAINING IS THREE STEPS (the owner, 2026-12-22, "Yes to all three" to a plan that said: "Training adds a skill you
+       can see. Three steps, not ten numbers"). It was ten levels, and the last seven did almost nothing for over $1M a
+       crew. A hire starts as the first step. Each step up costs their hire price times `cost`. Every step works at `pace`
+       (times staffSpeed) and takes `delay` of the beat to notice: from Skilled on they start at once. Then each job gets
+       better at the thing it is for:
+         clerk       an Expert works the phone: `phone` more groups want a tee time
+         starter     an Expert keeps the slow groups moving (nobody plays slower than `slowest` of the usual pace: the retired
+                     Marshal's job) and runs a tighter sheet (`slack` in place of shift.sheetSlack), so more tee times fit
+         attendant   keeps `carts` more on the road
+         cook, range_hand   what a golfer spends there is `sells` times
+         driver      an Expert reaches a waiting group after `bevMinS`, not economy.bevMinS
+       The greenskeeper's steps are `greens` (cut each dawn) and `mendS` (seconds a green mended by day). The Teaching
+       Pro's lessons pay `lessons` times. A hire whose potential is under `pot` stops at Skilled. */
+    training: {
+      steps: ['Trainee', 'Skilled', 'Expert'], cost: [4, 60], pot: 7,
+      pace: [1, 1.15, 1.3], delay: [1, 0, 0],
+      greens: [7, 12, 18], mendS: [14, 10, 7], lessons: [1, 1.7, 2.4],
+      phone: 0.1, slowest: 1, slack: 1.02, carts: [0, 2, 4], sells: [1, 1.4, 2], bevMinS: 2,
+      /* WHAT AN OLDER SAVE PAID (sim.js toSteps): `train` was the growth of ten levels, `marshal` the retired job's price, its
+         `ad` the cheapest one. What was paid buys the highest step it covers, and the change comes back once. */
+      was: { rules: 43, train: 1.9, max: 10, marshal: 350, ad: 40, job: 'Marshal' }
+    },
     saveShare: 0.3,           // the goal line saves for the next hire or building: it only suggests a level that costs up to this share of it
-    greenskeeperCut: 85, greenskeeperS: 5,   // a hired greenskeeper cuts a green to this, one every so many seconds of dawn
-    gkDay: { every: 14, touch: 3, over: 8 },   // through the day they tend one green every so many seconds: `touch` more condition, up to `over` past the dawn cut
+    /* TRAFFIC WEARS THE GREENS (the owner, 2026-12-22: a busy course or a grand course is the long game). Every golfer who
+       holes out takes `wear` points off that green. The first `rest` golfers of a day are what a green can stand; each one
+       after them does `crowd`, so a packed tee sheet beats the greens up and a quiet one does not. The night takes stars.greenDecay as well. What holds them up, each its own job:
+         the greenskeeper  cuts so many greens each dawn (training.greens), the worst first, to `cut`, and mends one at
+                           a time through the day: `mend` points back, up to `over` past the cut
+         the Mower Shed    a finer cut (upgrades.shed.cut)
+         Irrigation        every green wears that share less, day and night (late.soft, upgrades.irrigation.soft)
+         the Maintenance Barn  a second mower: `late.greens` more greens each dawn. Its crew mends `late.mend` more a visit,
+                           and upgrades.fleet.mend more a level
+       You can always cut one to 100 yourself. The day's card talks about it once a green lost `say` points. */
+    turf: { wear: 0.25, rest: 20, crowd: 1, cut: 90, mend: 3, over: 8, say: 14 },
     /* THE HANDS-ON STATIONS. A group waits this long for cart keys, or at the snack shack, then goes
        on without. The range holds this many baskets; a golfer takes one. The putting green must be
        at least this well kept to charge for. */
     keysWaitS: 14, snackWaitS: 12, rangeBaskets: 8, practiceMinCondition: 50,
-    /* THE PUBLIC CHAPTER'S STATIONS. They follow a group, not a place. A group that has waited
+    /* THE PUBLIC CHAPTER'S STATION. It follows a group, not a place. A group that has waited
        `bevMinS` on a tee out on the course can be served drinks: it spends `bevSpend` a golfer and
-       its wait drops by `bevCalmS`. A group playing a hole that someone has waited `hurryMinS` behind
-       can be hurried: `marshalCut` of the time it has left on the hole goes. Once a hole each. */
-    bevMinS: 6, bevSpend: 1.5, bevCalmS: 15, hurryMinS: 6, marshalCut: 0.35,
+       its wait drops by `bevCalmS`. Once a hole. */
+    bevMinS: 6, bevSpend: 1.5, bevCalmS: 15,
     upgrades: {
       boots:     { name: 'Boots',       cost: 20, walk: 0.25 },                      // your walking speed, units a second
       shop:      { name: 'Pro Shop',    cost: 25, checkin: 0.07, fee: 0.04 },        // check in that share faster; every fee that share higher
       starter:   { name: 'Starter Box', cost: 30, sendoff: 0.08, patience: 2 },      // send off faster; groups wait longer on tee 1, seconds
-      shed:      { name: 'Mower Shed',  cost: 30, mow: 0.2, mower: 0.4 },            // seconds less to cut a green; mower speed
+      shed:      { name: 'Mower Shed',  cost: 30, mow: 0.2, mower: 0.4, cut: 1 },  // seconds less to cut a green yourself; mower speed; how much finer the greenskeeper cuts
       my_cart:   { name: 'Your Cart',   cost: 35, cart: 0.6 },                       // your cart's speed
-      hole_1:    { name: 'Hole 1',      cost: 40, hole: 1, fee: 0.08, decay: 1.5 },  // that hole's fee that share higher; its green wears less a day
-      hole_2:    { name: 'Hole 2',      cost: 40, hole: 2, fee: 0.08, decay: 1.5 },
-      hole_3:    { name: 'Hole 3',      cost: 40, hole: 3, fee: 0.08, decay: 1.5 },
-      hole_4:    { name: 'Hole 4',      cost: 60, hole: 4, needs: 'hole_4', fee: 0.08, decay: 1.5 },
-      hole_5:    { name: 'Hole 5',      cost: 60, hole: 5, needs: 'hole_5', fee: 0.08, decay: 1.5 },
-      hole_6:    { name: 'Hole 6',      cost: 60, hole: 6, needs: 'hole_6', fee: 0.08, decay: 1.5 },
-      hole_7:    { name: 'Hole 7',      cost: 60, hole: 7, needs: 'hole_7', fee: 0.08, decay: 1.5 },
-      hole_8:    { name: 'Hole 8',      cost: 60, hole: 8, needs: 'hole_8', fee: 0.08, decay: 1.5 },
-      hole_9:    { name: 'Hole 9',      cost: 60, hole: 9, needs: 'hole_9', fee: 0.08, decay: 1.5 },
-      hole_10:   { name: 'Hole 10',     cost: 90, hole: 10, needs: 'hole_10', fee: 0.08, decay: 1.5 },
-      hole_11:   { name: 'Hole 11',     cost: 90, hole: 11, needs: 'hole_11', fee: 0.08, decay: 1.5 },
-      hole_12:   { name: 'Hole 12',     cost: 90, hole: 12, needs: 'hole_12', fee: 0.08, decay: 1.5 },
-      hole_13:   { name: 'Hole 13',     cost: 90, hole: 13, needs: 'hole_13', fee: 0.08, decay: 1.5 },
-      hole_14:   { name: 'Hole 14',     cost: 90, hole: 14, needs: 'hole_14', fee: 0.08, decay: 1.5 },
-      hole_15:   { name: 'Hole 15',     cost: 90, hole: 15, needs: 'hole_15', fee: 0.08, decay: 1.5 },
-      hole_16:   { name: 'Hole 16',     cost: 90, hole: 16, needs: 'hole_16', fee: 0.08, decay: 1.5 },
-      hole_17:   { name: 'Hole 17',     cost: 90, hole: 17, needs: 'hole_17', fee: 0.08, decay: 1.5 },
-      hole_18:   { name: 'Hole 18',     cost: 90, hole: 18, needs: 'hole_18', fee: 0.08, decay: 1.5 },
+      hole_1:    { name: 'Hole 1',      cost: 40, hole: 1, fee: 0.08, decay: 1.2 },  // that hole's fee that share higher; its green wears less a day
+      hole_2:    { name: 'Hole 2',      cost: 40, hole: 2, fee: 0.08, decay: 1.2 },
+      hole_3:    { name: 'Hole 3',      cost: 40, hole: 3, fee: 0.08, decay: 1.2 },
+      hole_4:    { name: 'Hole 4',      cost: 60, hole: 4, needs: 'hole_4', fee: 0.08, decay: 1.2 },
+      hole_5:    { name: 'Hole 5',      cost: 60, hole: 5, needs: 'hole_5', fee: 0.08, decay: 1.2 },
+      hole_6:    { name: 'Hole 6',      cost: 60, hole: 6, needs: 'hole_6', fee: 0.08, decay: 1.2 },
+      hole_7:    { name: 'Hole 7',      cost: 60, hole: 7, needs: 'hole_7', fee: 0.08, decay: 1.2 },
+      hole_8:    { name: 'Hole 8',      cost: 60, hole: 8, needs: 'hole_8', fee: 0.08, decay: 1.2 },
+      hole_9:    { name: 'Hole 9',      cost: 60, hole: 9, needs: 'hole_9', fee: 0.08, decay: 1.2 },
+      hole_10:   { name: 'Hole 10',     cost: 90, hole: 10, needs: 'hole_10', fee: 0.08, decay: 1.2 },
+      hole_11:   { name: 'Hole 11',     cost: 90, hole: 11, needs: 'hole_11', fee: 0.08, decay: 1.2 },
+      hole_12:   { name: 'Hole 12',     cost: 90, hole: 12, needs: 'hole_12', fee: 0.08, decay: 1.2 },
+      hole_13:   { name: 'Hole 13',     cost: 90, hole: 13, needs: 'hole_13', fee: 0.08, decay: 1.2 },
+      hole_14:   { name: 'Hole 14',     cost: 90, hole: 14, needs: 'hole_14', fee: 0.08, decay: 1.2 },
+      hole_15:   { name: 'Hole 15',     cost: 90, hole: 15, needs: 'hole_15', fee: 0.08, decay: 1.2 },
+      hole_16:   { name: 'Hole 16',     cost: 90, hole: 16, needs: 'hole_16', fee: 0.08, decay: 1.2 },
+      hole_17:   { name: 'Hole 17',     cost: 90, hole: 17, needs: 'hole_17', fee: 0.08, decay: 1.2 },
+      hole_18:   { name: 'Hole 18',     cost: 90, hole: 18, needs: 'hole_18', fee: 0.08, decay: 1.2 },
       cart_barn: { name: 'Cart Barn',   cost: 50, growth: 1.6, needs: 'cart_barn', carts: 3, rental: 0.25, pace: 0.02 },   // carts more in the fleet; dollars more a rider pays (rentalBase is the first level's); riders' holes play that share faster
       gardens:   { name: 'Gardens',     cost: 45, design: 0.05 },                    // the course looks better: the design part of every review rises
       parking:   { name: 'Parking Lot', cost: 55, bookings: 0.06 },                  // that share more groups booked
@@ -696,9 +717,9 @@ export const CONFIG = {
       /* the late builds: each level adds what is named here (the first, built, gives its `base` in economy.late) */
       bar:        { name: '19th Hole',        cost: 250, needs: 'bar', spend: 1 },               // dollars more a golfer spends after the round
       short_game: { name: 'Short Game Area',  cost: 350, needs: 'short_game', design: 0.02, practice: 0.5 },   // a better looking course; dollars a golfer to warm up
-      irrigation: { name: 'Irrigation',       cost: 500, needs: 'irrigation', decay: 1.5 },      // every green wears that much less overnight
+      irrigation: { name: 'Irrigation',       cost: 500, needs: 'irrigation', soft: 0.03 },      // every green wears that share less, day and night
       halfway:    { name: 'Halfway House',    cost: 700, needs: 'halfway', spend: 1.5 },         // dollars more a golfer spends at the turn of a full eighteen
-      fleet:      { name: 'Maintenance Barn', cost: 900, needs: 'fleet', cut: 2, speed: 0.06 },  // the greenskeeper cuts that much better, and that share faster
+      fleet:      { name: 'Maintenance Barn', cost: 900, needs: 'fleet', mend: 1.5 },              // points more back on a green each time one is mended by day
       pavilion:   { name: 'Events Pavilion',  cost: 1200, needs: 'pavilion', pay: 250 },         // dollars more an event pays
       /* TOUR GRADE (the owner, 2026-12-04: a reachable Tour season, tied to spending). The big late spends. Each shows on
          its place's card from chapter `tier`, has its own `max` and `growth`, and goes at what the 400 day run found holds
@@ -709,9 +730,9 @@ export const CONFIG = {
       first_tee: { name: 'Championship Tees',  cost: 30000, tier: 'club', max: 6, growth: 1.6, gap: 0.6 }          // groups tee off that much closer together, seconds (shift.teeGapS)
     },
     /* What each late build does once built, before any level: the 19th Hole's `bar` and the Halfway House's `halfway`
-       dollars a golfer; Irrigation's `decay` less wear on every green overnight; the Maintenance Barn's `cut` better and
-       `speed` faster cutting; the Pavilion hosts a private event every `every` days, paying `pay` at the gates. */
-    late: { bar: 2, halfway: 3, decay: 4, cut: 5, speed: 0.15, every: 4, pay: 500 }
+       dollars a golfer; Irrigation's `soft` share less wear on every green; the Maintenance Barn's `greens` more cut
+       each dawn and `mend` more points a visit by day; the Pavilion hosts a private event every `every` days, paying `pay` at the gates. */
+    late: { bar: 2, halfway: 3, soft: 0.3, greens: 6, mend: 3, every: 4, pay: 500 }
   },
 
   /* DESIGN MODE. After hours, an open hole's card opens its design: bunkers, trees and water placed
@@ -736,7 +757,7 @@ export const CONFIG = {
     walkOffReview: 1,
     missPenalty: 0.08,        // off a review's score for each service a group went without (cart keys, the snack)
     happy: 0.75,              // a score this high is a happy review; below it the review names what was worst
-    greenDecay: 20, fairwayDecay: 10, greenStart: 60, fairwayStart: 70
+    greenDecay: 12, fairwayDecay: 10, greenStart: 60, fairwayStart: 70
   },
 
   /* The shot model. Errors are a share of the shot's length. `mishit` and `short`

@@ -361,7 +361,7 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 #resSaid .bad b{color:var(--bad)}
 #resSaid .good b{color:var(--ok)}
 #resWhy{color:#a8321f;font-weight:800}
-#resNext,#resCarts{font-weight:800;color:var(--ink)}
+#resNext,#resCarts,#resGreens{font-weight:800;color:var(--ink)}
 /* the town: the morning paper and a milestone scene, on the day's card */
 #resPaper{background:#fff;border:2.5px solid var(--deep);border-radius:6px;padding:8px 12px 10px;margin:10px 0 12px;box-shadow:0 3px 0 var(--deep);text-align:left}
 #resPaper small{display:block;font:15px var(--display);color:var(--ink2);border-bottom:2px solid var(--deep);padding-bottom:4px;margin-bottom:6px}
@@ -462,6 +462,12 @@ body.map .mood{display:none !important}
 .job .acts{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .job .warn,#placeList .keep{grid-column:1 / -1;margin:8px 0 0;padding:7px 10px;border-radius:11px;background:#fff1c9;color:#5b3a00;font-weight:800}
 .job .acts:empty{display:none}
+/* the three steps of training: filled up to where they are, dashed past where they can go */
+.steps{grid-column:1 / -1;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:9px}
+.steps i{font:900 12px/1 var(--text);text-align:center;padding:7px 2px;border-radius:9px;border:2px solid rgba(23,61,37,.2);background:rgba(23,61,37,.06);color:var(--ink2)}
+.steps i.on{background:var(--flag);border-color:var(--deep);color:var(--deep)}
+.steps i.off{border-style:dashed;background:transparent;opacity:.6;text-decoration:line-through}
+.job p.next{grid-column:1 / -1;margin-top:7px;color:var(--deep);font-weight:800}
 .job .acts button{flex:1 1 118px;min-height:50px;border:2.5px solid rgba(23,61,37,.25);border-radius:14px;background:var(--card2);color:var(--ink2);font:16px/1.1 var(--display);box-shadow:0 3px 0 rgba(23,61,37,.25);padding:5px 8px}
 .job .acts button.can{background:var(--btn);color:#fff;border-color:var(--deep);box-shadow:0 4px 0 var(--deep);text-shadow:0 2px 0 var(--flagD)}
 .job .acts button small{display:block;font:900 12px var(--text);margin-top:2px;text-shadow:none}
@@ -496,6 +502,7 @@ body.map .mood{display:none !important}
 #crew dl .fit dt::before{content:"\2605 "}
 #crew dt{font-weight:700;color:var(--deep);font-size:13px}
 #crew dd{margin:0;font:18px var(--display);color:var(--deep);text-align:right}
+#crew dl .words .pips{display:none}#crew dl .words dd{grid-column:2 / -1}
 #crew .pips{display:flex;gap:3px}
 #crew .pips i{flex:1;height:9px;border-radius:5px;background:rgba(13,36,21,.14)}
 #crew .pips i.on{background:var(--flag)}
@@ -719,6 +726,7 @@ body.map .mood{display:none !important}
     <div id="resClub"></div>
     <div class="rows" id="resRows"></div>
     <p id="resCarts" hidden></p>
+    <p id="resGreens" hidden></p>
     <h3 id="resSaidHead">What they said</h3>
     <div id="resSaid"></div>
     <h3 id="resRegHead">Your regulars</h3>
@@ -867,6 +875,6 @@ body.map .mood{display:none !important}
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=127"></script>
+<script type="module" src="main.js?v=128"></script>
 </body>
 </html>
