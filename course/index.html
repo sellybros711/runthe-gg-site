@@ -61,7 +61,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 
 #cashPill .r.f{gap:4px}
 #cashPill .r.f svg{width:13px;height:13px;margin-top:-4px}
 #cashPill.long b{font-size:18px}
-#cashOf{margin-left:auto;padding-left:8px;font:900 14px var(--text);color:rgba(58,38,0,.76)}
+#cashPill.long #cashOf{padding-left:4px;font-size:13px}
+#cashPill.longer{padding:0 9px}
+#cashPill.longer b{font-size:16px}
+#cashPill.longer .r{gap:5px}
+#cashPill.longer #cashOf{padding-left:2px;font-size:12px}
+#cashPill.till .r.f{display:none}
+#cashOf{white-space:nowrap;margin-left:auto;padding-left:8px;font:900 14px var(--text);color:rgba(58,38,0,.76)}
 #cashOf:empty{display:none}
 #cash{display:inline-block}
 #cash.bump{animation:bump .3s cubic-bezier(.3,1.6,.5,1)}
@@ -78,7 +84,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 
 #plus.neg{background:#ffe3dc;color:#a8321f}
 .round{width:56px;height:56px;border:2.5px solid var(--deep);border-radius:16px;background:var(--cream);color:var(--deep);box-shadow:0 3px 0 var(--deep);font:900 11px var(--text);display:flex;align-items:center;justify-content:center;transition:transform .12s}
 @keyframes beat{50%{transform:scale(1.25)}}
-#mapHint{position:fixed;left:50%;bottom:calc(var(--sb) + 22px);transform:translateX(-50%);z-index:8;display:none;background:var(--deep);color:var(--cream);border:2.5px solid var(--deep2);box-shadow:0 3px 0 rgba(13,36,21,.7);border-radius:14px;padding:11px 18px;font:20px var(--display)}
+#mapHint{white-space:nowrap;position:fixed;left:50%;bottom:calc(var(--sb) + 22px);transform:translateX(-50%);z-index:8;display:none;background:var(--deep);color:var(--cream);border:2.5px solid var(--deep2);box-shadow:0 3px 0 rgba(13,36,21,.7);border-radius:14px;padding:11px 18px;font:20px var(--display)}
 body.map #mapHint{display:block}
 body.map #foot,body.map #arrow,body.map #you,body.map #stickHint,body.map .price{display:none!important}
 
@@ -206,6 +212,7 @@ body.placing #menuBtn,body.placing #foot,body.placing #arrow,body.placing #you,b
 #resFill.met{background:var(--fair)}
 #resLesson{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;margin-top:14px;padding:11px 14px;border:2px solid rgba(23,61,37,.16);border-radius:16px;background:#fff;color:var(--deep);font:900 17px/1.25 var(--text);text-align:left}
 #resLesson[hidden]{display:none}
+#results #resCause{margin:14px 0 0;color:#a8321f;font:900 17px/1.25 var(--text)}
 #resLesson::before{content:"!";flex:none;width:40px;height:40px;border:2.5px solid var(--deep);border-radius:12px;background:var(--accent);color:#fff;font:24px/35px var(--display);text-align:center}
 #results #afterBtn{margin-top:18px}
 #results .btn{min-height:58px;font-size:22px}
@@ -637,6 +644,7 @@ body.map .mood,body.placing .mood{display:none!important}
 #menu.solo #closeMenu{position:sticky;bottom:0;z-index:2;box-shadow:0 4px 0 var(--deep),0 44px 0 20px var(--cream)}   /* the way back stays in reach on a long list */
 @media (display-mode:standalone){html{height:100vh}}   /* installed on iOS, 100% can stop short of the home indicator */
 #fail{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;background:var(--fair);color:#fff;font:22px var(--display)}
+@media (max-width:340px){#top #cashPill.longer{padding:0 7px}#cashPill.longer b{font-size:14px}#cashPill.longer .r{gap:3px}#cashPill.longer .r svg{width:12px}#cashPill.longer #cashOf{font-size:11px}}
 @media (max-width:374px){#top{gap:8px;padding-left:8px;padding-right:8px}.pill{padding:0 10px}.tb{font-size:16px}.tb svg{width:24px;height:24px}button#goalText{font-size:17.5px}#cashPill.long b{font-size:16px}}
 /* A PHONE ON ITS SIDE: the line and the night buttons share a row, and a sheet stands at the right with the course beside it */
 @media (max-height:480px) and (orientation:landscape){
@@ -712,7 +720,7 @@ body.map .mood,body.placing .mood{display:none!important}
   <button id="menuBtn" type="button" aria-label="Your course: build, staff, map and more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
   <div id="plus" aria-hidden="true"></div>
 </div>
-<div id="mapHint">Tap to go back</div>
+<div id="mapHint">Paused. Tap to go back.</div>
 <div id="foot" class="hud">
   <div id="goal" role="status" aria-live="polite"><button id="goalText" type="button"></button><button class="act now" id="sitBtn" type="button" hidden>Decide</button><button class="act" id="leave" type="button">Leave</button></div>
   <div id="night"><button class="tb" id="nightBuild" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z" fill="#ff6a13" stroke="#173d25" stroke-width="1.6" stroke-linejoin="round"/><path d="M20 4h-4a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h4z" fill="#173d25"/></svg>Build</button><button class="tb" id="nightStaff" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8" r="3.4" fill="#ffd23f" stroke="#173d25" stroke-width="1.6"/><path d="M2.5 20c0-3.6 2.6-6 6-6s6 2.4 6 6z" fill="#ff6a13" stroke="#173d25" stroke-width="1.6" stroke-linejoin="round"/><circle cx="17" cy="9" r="2.7" fill="#ffd23f" stroke="#173d25" stroke-width="1.5"/><path d="M15.5 14.2c3.4-.6 6 1.6 6 5.8h-5" fill="#56c45e" stroke="#173d25" stroke-width="1.5" stroke-linejoin="round"/></svg>Staff</button><button class="tb" id="endDay" type="button">End day</button></div>
@@ -728,6 +736,7 @@ body.map .mood,body.placing .mood{display:none!important}
     <div id="resTop"><h2 id="resTitle">Day done</h2>
     <div id="resStars" aria-hidden="true"></div></div>
     <div id="resTake"><div class="r"><b id="resCash"></b><span id="resGoal"></span></div><div class="bar" aria-hidden="true"><i id="resFill"></i></div></div>
+    <p id="resCause" hidden></p>
     <button id="resLesson" type="button" hidden></button>
     <button class="btn" id="afterBtn" type="button">Spend</button>
     <button class="btn plain" id="nextDay" type="button">Next day</button>
@@ -897,6 +906,6 @@ body.map .mood,body.placing .mood{display:none!important}
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=132"></script>
+<script type="module" src="main.js?v=133"></script>
 </body>
 </html>

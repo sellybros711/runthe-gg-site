@@ -427,7 +427,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   notes.push('upgrades you can watch: one tap spent $' + (bought ? bought.spent : '?') + ', the tag counted down from ' + tag + ', the card came back');
   await u.context.close();
   /* ---- THE FEEL (2026-12-22): a check in is answered with money that reaches the purse and says how much under it, and with nothing
-     written over anybody; the purse never reads more than you have; a purchase is watched landing, and its card comes back at the new level; and a player who asked for less motion
+     written over anybody; the purse never reads more than the day has taken; a purchase is watched landing, and its card comes back at the new level; and a player who asked for less motion
      gets the words and numbers with nothing flying ---- */
   for (const calm of [false, true]) {
     const who = calm ? 'the feel, less motion' : 'the feel', v = await open({ viewport: { width: 390, height: 844 }, reducedMotion: calm ? 'reduce' : 'no-preference' }, { device: { course: rich, queue: [], uid: null, lost: false } });
@@ -439,9 +439,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
       const before = S.cash; S.player.go = false; S.player.dir = -1; S.player.x = at.x; S.player.y = at.y;
       for (let i = 0; i < 300 && S.cash === before; i++) { read(); await wait(50); }
       for (let i = 0; i < 40; i++) { read(); await wait(50); }
-      return { paid: S.cash - before, cash: S.cash, reads: +purse.textContent.replace(/[^0-9]/g, ''), most, said, float, over, bits };
+      const t = S.tally, took = t.fees - t.refunds + t.tips + t.extras; return { paid: S.cash - before, cash: S.cash, took, of: document.getElementById('cashOf').textContent === 'of $' + S.goal.toLocaleString('en-US'), reads: +purse.textContent.replace(/[^0-9]/g, ''), most, said, float, over, bits };
     });
-    ok(w.paid > 0 && w.reads === w.cash && w.most <= w.cash && w.said === '+$' + w.paid && w.float > 0 && w.over === 0, who + ': a check in was not answered, or the purse read wrong: ' + JSON.stringify(w));
+    ok(w.paid > 0 && w.reads === w.took && w.of && w.most <= w.took && w.took <= w.cash && w.said === '+$' + w.paid && w.float > 0 && w.over === 0, who + ': a check in was not answered, or the purse read wrong: ' + JSON.stringify(w));
     ok(calm ? w.bits <= 40 : w.bits > 0, who + ': the small moving things are ' + (calm ? 'still going' : 'missing') + ': ' + JSON.stringify(w));
     if (!calm) {
       await v.page.evaluate(() => { const C = window.__course, S = C.state(), at = C.ctx().map.places.shed; S.player.x = at.x; S.player.y = at.y; S.player.go = false; S.player.dir = -1; });
@@ -755,6 +755,92 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     notes.push('staff: ' + seen.jobs + ' jobs on one screen; trained for $' + did.train + ' and posted an ad for $' + did.ad + ' without walking anywhere');
     await f.context.close();
   }
+}
+
+/* ---- WHAT A TESTER FOUND (2026-12-22): a lost day says why, the goal is on the purse all day, a tap on the line never stops the day,
+   times carry, no card shows a change that is not one, a decision put off comes back in time, and the evening offers the big goals ---- */
+{
+  const sim = await import('../sim.js'), { CONFIG } = await import('../config.js'), { MAP } = await import('../map.js');
+  const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, play = async (course, opts = phone) => (await open(opts, { device: { course, queue: [], uid: null, lost: false } }));
+  const purse = page => page.evaluate(() => { const S = window.__course.state(), t = S.tally, pill = document.getElementById('cashPill'), num = id => +document.getElementById(id).textContent.replace(/[^0-9]/g, ''), of = document.getElementById('cashOf').textContent, bar = document.getElementById('bar'), top = document.getElementById('menuBtn').getBoundingClientRect(), stars = document.getElementById('starsPill').getBoundingClientRect(), q = pill.getBoundingClientRect();
+    return { reads: num('cash'), of, goal: S.goal, cash: S.cash, took: t.fees - t.refunds + t.tips + t.extras, bar: bar.offsetParent ? parseFloat(document.getElementById('barFill').style.width) : -1, fits: pill.scrollWidth <= pill.clientWidth + 1 && q.height < 64 && q.right <= stars.left && stars.right <= top.left && top.right <= innerWidth }; });
+  const dayPurse = q => q.reads === q.took && q.of === 'of $' + q.goal.toLocaleString('en-US') && Math.abs(q.bar - Math.min(100, q.took / q.goal * 100)) < 0.01;
+  /* 1 and 2: a day spent on the mower with nothing to spend. The goal is on the purse whatever the cash is, and the card gives the reason */
+  const poor = sim.newCourse(CONFIG, MAP, 2); poor.cash = 13; poor.shiftsFiled = 1;
+  const a = await play(poor), pa = a.page;
+  await pa.evaluate(() => { window.__course.state().player.mode = 'mower'; }); await pa.waitForTimeout(600);
+  const morning = await purse(pa); ok(dayPurse(morning) && morning.cash === 13 && morning.fits, 'the purse: with $13 carried over it should read today against the goal, and the bar the same: ' + JSON.stringify(morning));
+  await pa.evaluate(() => window.__course.scale(14)); await pa.waitForFunction(() => document.getElementById('results').classList.contains('on'), null, { timeout: 180000 });
+  const lost = await pa.evaluate(() => { const S = window.__course.state(), see = id => { const e = document.getElementById(id); return e.offsetParent ? e.textContent : ''; }, n = {}; for (const v of S.notes) if (/^(counter|tee|course)$/.test(v.why)) n[v.why] = (n[v.why] || 0) + v.size; const top = Object.keys(n).sort((x, y) => n[y] - n[x])[0]; return { title: see('resTitle'), why: see('resCause'), lesson: see('resLesson'), top, n: n[top] }; });
+  ok(/lost/.test(lost.title) && lost.top === 'counter' && !lost.lesson && lost.why === lost.n + ' golfers left. Nobody checked them in.', 'a lost day: with nothing affordable the card should still say the biggest reason, counted from the day: ' + JSON.stringify(lost));
+  await pa.click('#afterBtn'); await pa.waitForTimeout(900);
+  const evening = await purse(pa); ok(evening.reads === evening.cash && evening.of === 'to spend' && evening.bar === -1, 'the purse: after hours it should read the cash you have to spend, with no bar: ' + JSON.stringify(evening));
+  /* 4: times carry */
+  const times = await pa.evaluate(() => [59.4, 59.6, 119.7, 120, 65, 0].map(window.__course.minSec)); ok(times.join() === '0:59,1:00,2:00,2:00,1:05,0:00', 'times: seconds should carry into the minutes: ' + times.join());
+  ok(a.errors.length === 0, 'a lost day: console errors: ' + a.errors.slice(0, 4).join(' | ')); await a.context.close();
+
+  /* 3: every group is off. A tap on the line leaves the day running and the course in view, and the Map says it is paused */
+  const c = await play(poor), pc = c.page;
+  await pc.evaluate(() => { window.__course.auto(true); window.__course.scale(10); });
+  await pc.waitForFunction(() => /^closing/.test(window.__course.goal().key) && window.__course.state().phase === 'open', null, { timeout: 180000, polling: 20 }); await pc.evaluate(() => { window.__course.auto(false); window.__course.scale(1); });
+  await pc.waitForFunction(() => /sent off|still out|walking in/.test(document.getElementById('goalText').textContent), null, { timeout: 12000 }).catch(() => {});
+  const t0 = (await sum(pc)).tick, saidOff = await pc.evaluate(() => document.getElementById('goalText').textContent); await pc.click('#goalText'); await pc.waitForTimeout(1200);
+  const tap = await pc.evaluate(() => ({ tick: window.__course.state().tick, map: document.body.classList.contains('map'), sheet: !!document.querySelector('.veil.on'), line: document.getElementById('goalText').textContent }));
+  ok(/sent off|still out|walking in/.test(saidOff) && tap.tick > t0 + 3 && !tap.map && !tap.sheet && /^Nothing to do/.test(tap.line), 'every group off: a tap on the line stopped the day or opened something: ' + JSON.stringify([saidOff, t0, tap]));
+  if (await pc.evaluate(() => window.__course.state().phase === 'open')) { await viaMenu(pc, 'mapBtn'); await pc.waitForTimeout(300); ok(await pc.evaluate(() => { const h = document.getElementById('mapHint'); return getComputedStyle(h).display !== 'none' && h.textContent === 'Paused. Tap to go back.'; }), 'the Map: it stops the day and does not say so'); }
+  ok(c.errors.length === 0, 'every group off: console errors: ' + c.errors.slice(0, 4).join(' | ')); await c.context.close();
+
+  /* 6: a decision comes up in the first seconds. Put off, it is back as the gates open, with golfers still to come. Every line in between is watched */
+  let seed = 0; const fourth = i => { const q = sim.newCourse(CONFIG, MAP, i); q.shiftsFiled = 3; q.cash = 48; return q; };
+  for (let i = 1; i < 400 && !seed; i++) { const x = sim.startShift(fourth(i), CONFIG, MAP); if (x.sit && x.sit.id === 'water') seed = i; }
+  const d = await play(fourth(seed)), pd = d.page;
+  await pd.waitForFunction(() => !document.getElementById('sitBtn').hidden, null, { timeout: 20000 }).catch(() => {});
+  const up = await pd.evaluate(() => ({ shown: !document.getElementById('sitBtn').hidden, s: window.__course.state().tick / window.__course.ctx().cfg.shift.tick }));
+  await pd.evaluate(() => document.getElementById('sitBtn').click()); await pd.waitForTimeout(450); const note = await pd.evaluate(() => document.getElementById('sitNote').textContent);
+  await pd.evaluate(() => document.getElementById('closeSit').click()); await pd.waitForFunction(() => document.getElementById('sitBtn').hidden, null, { timeout: 8000, polling: 20 }).catch(() => {});
+  /* a hand that stands where the line sends it (the page's bot never meets a decision) */
+  const again = await pd.evaluate(() => new Promise(res => { const C = window.__course; C.scale(5); const o = setInterval(() => { const S = C.state(); let g = C.goal(); if (g && g.job) g = g.job;
+    if (!document.getElementById('sitBtn').hidden || S.phase === 'after') { clearInterval(o); C.scale(1); res({ phase: S.phase, late: S.tick / 10 - S.dawnS, left: S.groups.filter(v => v.st === 'sched').length, all: S.groups.length }); return; }
+    S.player.mode = 'walk'; if (/^(mow|home|park)/.test(g.key)) for (const n of S.open) S.greens[n] = 100; else if (!g.act) { S.player.x = g.x; S.player.y = g.y; S.player.go = false; } }, 40); }));
+  ok(seed && up.shown && up.s < 12 && /You have \$48/.test(note) && again.phase === 'open' && again.late < 15 && again.left > again.all / 2, 'something came up: it should be raised in the first seconds, and one put off at dawn should be back as the gates open: ' + JSON.stringify({ seed, up, note, again }));
+  ok(d.errors.length === 0, 'something came up: console errors: ' + d.errors.slice(0, 4).join(' | ')); await d.context.close();
+
+  /* 5: no card, Build row or Staff line says a thing goes from a number to the same number. 7: the evening's three prices hold the big goal you
+     can pay for, its card leads with it, and no card reads "All built" over something for sale. 2 again: the purse with long numbers in it */
+  const rich = sim.newCourse(CONFIG, MAP, 85); rich.cash = 806000; rich.tier = 'tour'; rich.stars = 4.8; rich.shiftsFiled = 201; rich.records = Object.assign({}, rich.records, { tour: 1 });
+  for (const h of rich.holes) { h.open = true; rich.unlocks['hole_' + h.ord] = 'done'; } for (const id in CONFIG.economy.pads) rich.unlocks[id] = 'done';
+  const full = JSON.parse(JSON.stringify(rich)); for (const id in CONFIG.economy.upgrades) { rich.levels[id] = 2; full.levels[id] = CONFIG.economy.upgrades[id].max || CONFIG.economy.upgradeMax; }
+  for (const role in CONFIG.economy.staff) if (role !== 'pro') { rich.staff[role] = 1; full.staff[role] = 2; }
+  const small = sim.newCourse(CONFIG, MAP, 86); small.cash = 700; small.shiftsFiled = 30; small.levels.shop = 3; small.levels.shed = 2;
+  let read = 0, eve = null;
+  for (const [name, course] of [['a small course', small], ['a grown one', rich], ['one with every level built', full]]) {
+    const e = await play(course), pe = e.page; await pe.waitForTimeout(500);
+    const texts = await pe.evaluate(async () => { const C = window.__course, S = C.state(), wait = ms => new Promise(q => setTimeout(q, ms)), out = [], built = [], same = []; const $ = id => document.getElementById(id);
+      for (const pid in C.ctx().cfg.economy.places) { C.openPlace(pid); await wait(20); out.push([pid, $('place').textContent]);
+        for (const g of document.querySelectorAll('#placeGains .gain')) { const b = g.querySelector('b'), v = b ? b.textContent.split(' \u2192 ') : []; if (v.length > 1 && v[0] === v[1]) same.push(pid + ': ' + g.textContent); }
+        if (/All built/.test($('placeNote').textContent) && [...document.querySelectorAll('#placeList button.go')].some(b => /\$[1-9]/.test(b.textContent) && !/Max|Yours/.test(b.textContent))) built.push(pid); $('closePlace').click(); }
+      $('bookBtn').click(); for (const t of [0, 1, 2]) { document.querySelectorAll('#bookTabs button')[t].click(); for (const r of $('bookList').children) out.push(['Build', r.textContent]); } $('closeBook').click();
+      $('crewBtn').click(); await wait(50); for (const r of $('staffList').querySelectorAll('p,button')) out.push(['Staff', r.textContent]); $('closeStaff').click(); return { out, built, same }; });
+    const bad = texts.same.slice(), trim = v => v.replace(/[.,]+$/, '');
+    for (const [where, t] of texts.out) { read++; for (const m of t.matchAll(/from (\S+) to (\S+)/gi)) if (trim(m[1]) === trim(m[2])) bad.push(where + ': ' + m[0]);
+      for (const m of t.matchAll(/([$\d][\d.,]*%?)[^.,]*, (?:up from|not) ([$\d][\d.,]*%?)/g)) if (trim(m[1]) === trim(m[2])) bad.push(where + ': ' + m[0]); }
+    ok(bad.length === 0, name + ': a card shows a change from a number to the same number: ' + bad.slice(0, 5).join(' | '));
+    ok(name !== 'a small course' || texts.out.some(v => /The round goes from \$/.test(v[1])), name + ': no hole says what its next step does to the price of a round');
+    ok(texts.built.length === 0, name + ': a card reads "All built" with something still for sale: ' + texts.built.join());
+    if (name !== 'a small course') {
+      /* the widest numbers a purse holds, on this phone and a narrow one */
+      for (const w of [390, 360]) { await pe.setViewportSize({ width: w, height: 844 }); const wide = await pe.evaluate(async () => { const S = window.__course.state(), was = [S.goal, S.tally.fees]; S.goal = 112000; S.tally.fees += 148000; await new Promise(q => setTimeout(q, 900)); return was; }); const q = await purse(pe); ok(dayPurse(q) && q.fits, 'the purse: $148,000 of $112,000 does not fit at ' + w + ' wide: ' + JSON.stringify(q)); await pe.evaluate(v => { const S = window.__course.state(); S.goal = v[0]; S.tally.fees = v[1]; }, wide); }
+      await pe.setViewportSize({ width: 390, height: 844 });
+      /* the evening: straight to it (nobody is coming today) */
+      await pe.evaluate(() => { const C = window.__course, S = C.state(); S.sit = null; for (const g of S.groups) g.st = 'gone'; S.queue.length = 0; C.scale(20); });
+      await pe.waitForFunction(() => document.getElementById('results').classList.contains('on'), null, { timeout: 120000 }); await pe.evaluate(() => window.__course.scale(1)); await pe.click('#afterBtn'); await pe.waitForTimeout(1500);
+      eve = await pe.evaluate(() => { const C = window.__course, m = C.mainOf('clubhouse'); C.openPlace('clubhouse'); return { night: C.night(), leads: m && m.kind, label: [...document.querySelectorAll('.price')].map(x => x.textContent), lv: document.getElementById('placeLv').textContent, note: document.getElementById('placeNote').textContent, buy: document.getElementById('placeBuy').textContent, half: document.querySelector('#place .card').offsetHeight / innerHeight }; });
+      ok(eve.night.some(p => p.pid === 'clubhouse' && p.cost === CONFIG.clubs.landCost) && eve.leads === 'land' && eve.label.some(t => /^A second club/.test(t)) && /land/.test(eve.lv) && /Buy/.test(eve.buy) && !/All built/.test(eve.note) && eve.half <= 0.5, name + ', after hours: a second club you can pay for should be one of the three prices and lead the Clubhouse card: ' + JSON.stringify(eve));
+      const q = await purse(pe); ok(q.reads === q.cash && q.of === 'to spend' && q.fits, 'the purse: $' + q.cash + ' to spend does not fit: ' + JSON.stringify(q));
+    }
+    ok(e.errors.length === 0, name + ': console errors: ' + e.errors.slice(0, 4).join(' | ')); await e.context.close();
+  }
+  notes.push('a tester\'s finds: "' + lost.why + '"; a decision put off was back ' + again.late.toFixed(0) + ' s after the gates opened; ' + read + ' cards and rows read for a change that is not one; the evening offered ' + (eve ? eve.night.map(p => p.pid + ' $' + p.cost).join(', ') : '?'));
 }
 
 await browser.close(); await s.close();
