@@ -15,15 +15,15 @@
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, fuse, placed } from './room.js?v=41';
-import { createPeople } from './people.js?v=24';
-import { createPov } from './pov.js?v=65';
+import { createPeople } from './people.js?v=25';
+import { createPov } from './pov.js?v=66';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=4';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=23';
-import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=57';
+import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=58';
 import { COASTER_COL, coasterKind } from './icons.js?v=4';
 import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=7';
-import { minuteOf, lightAt } from './dusk.js?v=3';
+import { minuteOf, lightAt } from './dusk.js?v=4';
 import { patchSun, createSunlight } from './sunlight.js?v=4';
 import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=25';
 
@@ -45,10 +45,11 @@ const outfitOf = (p) => p.kind === 'fans' ? ((p.look >>> 6) % 3 ? 6 : 0) : p.bri
 const HAIR_I = { short: 0, long: 1, bun: 2, cap: 3, buzzed: 4, curly: 5, bald: 4 };
 export function wearOpts(cfg, me) {
   const W = cfg.wardrobe, m = me || {}, hex = (part) => { const w = W[part][m[part]]; return w && w.color ? parseInt(w.color.slice(1), 16) : undefined; };
+  const num = (c) => (c ? parseInt(c.slice(1), 16) : undefined), HAT_I = { cap: 3, beanie: 11 };
   const sh = W.shirt[m.shirt], ap = W.apron[m.apron], hr = W.hair[m.hair], gl = W.glasses[m.glasses], bt = W.bottom[m.bottom] || W.bottom.trousers, so = W.shoes[m.shoes] || W.shoes.trainers;
-  return { body: m.body, skin: hex('skin'), hairColor: hex('hairColor'), hair: HAIR_I[m.hair] != null ? HAIR_I[m.hair] : 0, bald: m.hair === 'bald', face: m.face || 'clean',
+  return { body: m.body, skin: hex('skin'), hairColor: hex('hairColor'), hair: hr && hr.hat ? HAT_I[hr.hat] : HAIR_I[m.hair] != null ? HAIR_I[m.hair] : 0, bald: m.hair === 'bald', face: m.face || 'clean',
     capColor: hr && hr.color ? parseInt(hr.color.slice(1), 16) : undefined, shirt: hex('shirt') != null ? hex('shirt') : 0xf3efe6, pattern: (sh && sh.pattern) || 'plain',
-    apron: !ap || m.apron !== 'none', apronColor: ap && ap.color, sleeves: 1,
+    ...(sh && sh.trim ? { trim: num(sh.trim) } : {}), apron: !ap || m.apron !== 'none', apronColor: ap && ap.color, sleeves: 1,
     iris: hex('eyes') != null ? hex('eyes') : 0x6b4423, glasses: (gl && gl.frame) || false, bottom: bt.cut, pants: parseInt(bt.color.slice(1), 16), shoe: so.kind, shoeColor: parseInt(so.color.slice(1), 16) };
 }
 

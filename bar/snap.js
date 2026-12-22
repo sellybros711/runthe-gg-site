@@ -6,10 +6,10 @@
  * made one at a time between frames (`fill` finds the <img data-snap> that are waiting and fills them), and kept
  * for the visit. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { createPeople, peopleReady } from './people.js?v=24';
+import { createPeople, peopleReady } from './people.js?v=25';
 import { studio } from './look.js?v=4';
 import { buildPiece } from './room.js?v=41';
-import { C } from './render.js?v=95';
+import { C } from './render.js?v=96';
 
 export function createSnap(cfg) {
   let R = null, people = null, scene = null, cam = null, env = null;
@@ -34,13 +34,15 @@ export function createSnap(cfg) {
   const shot = () => { R.render(scene, cam); return R.domElement.toDataURL('image/png'); };
 
   /* a person from the waist up, turned a little toward you: their own look, or a uniform in opts */
-  function person(look, opts) {
+  /* `full` is head to toe, for a piece worn below the belt */
+  function person(look, opts, full) {
     if (!peopleReady() || !init()) return null;
     people.begin(); const at = people.put('snap', 0, 0, 0.35, 'stand', 0.6, 0, look, opts || {}, 1); people.end();
     /* frame the head and shoulders around the head bone the rig reports */
     const hy = at && at.head && isFinite(at.head.y) && at.head.y > 0.3 && at.head.y < 4 ? at.head.y : 1.6;
     cam.fov = 24; cam.updateProjectionMatrix();
     cam.position.set(0.35, hy + 0.36, 2.5); cam.lookAt(0, hy + 0.12, 0);
+    if (full) { cam.fov = 26; cam.updateProjectionMatrix(); cam.position.set(1.0, 1.35, 3.9); cam.lookAt(0, 0.84, 0); }
     const url = shot();
     people.begin(); people.end();
     return url;
@@ -60,11 +62,12 @@ export function createSnap(cfg) {
   function make(key) {
     const [kind, a, b] = key.split(':');
     if (kind === 'p') { const o = b ? JSON.parse(decodeURIComponent(b)) : {}; return person(+a, o); }
+    if (kind === 'f') return person(+a, JSON.parse(decodeURIComponent(b || '{}')), true);
     if (kind === 'i') return piece(a);
     return null;
   }
   /* the key for a person: their look, and the options people.js draws them with */
-  const personKey = (look, opts) => 'p:' + (look | 0) + ':' + encodeURIComponent(JSON.stringify(opts || {}));
+  const personKey = (look, opts, full) => (full ? 'f:' : 'p:') + (look | 0) + ':' + encodeURIComponent(JSON.stringify(opts || {}));
   /* fill the pictures in a container: what is kept at once, the rest one per frame */
   let busy = false;
   function fill(root) {

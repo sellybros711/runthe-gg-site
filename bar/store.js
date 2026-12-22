@@ -25,8 +25,12 @@
  * THE NIGHT IN PROGRESS (`mid`) is on this device, and beside the account's pub too (`sendMid`, `takeMid`), so a night
  * finished on one phone is there on another before it is opened tomorrow.
  *
+ * THE DAILY GIFT (`gift`) is the server's to give: whether one is ready, and what this pub is owed, come with the pub (`sync`)
+ * and with the answer to opening one (`openGift`). What is owed is kept here too, so a refresh with no signal still has it. The
+ * page puts it in the night (`owed`), and it is owed until a filed night has banked it.
+ *
  * Every storage call is wrapped: private windows and blocked storage throw, and the game must still play. */
-import { newBar, upgradeBar } from './sim.js?v=57';
+import { newBar, upgradeBar, giftPiece } from './sim.js?v=58';
 
 export const KEY = 'rtbar.v2', OLD_KEY = 'rtbar.v1', BACKUP_KEY = 'rtbar.prev';
 export const QUEUE_MAX = 150;
@@ -34,11 +38,11 @@ export const QUEUE_MAX = 150;
 export const slotKey = (slot) => (slot && slot !== 1 ? '.s' + slot : '');
 
 export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, randomSeed, slot = 1 }) {
-  const K = KEY + slotKey(slot), BK = BACKUP_KEY + slotKey(slot), OK = slot === 1 ? OLD_KEY : null, PK = 'rtbar.pre' + slotKey(slot), MK = 'rtbar.mid' + slotKey(slot);
+  const GK = 'rtbar.gift' + slotKey(slot), K = KEY + slotKey(slot), BK = BACKUP_KEY + slotKey(slot), OK = slot === 1 ? OLD_KEY : null, PK = 'rtbar.pre' + slotKey(slot), MK = 'rtbar.mid' + slotKey(slot);
   const doFetch = fetchFn || ((u, o) => fetch(u, o));
   const ls = storage !== undefined ? storage : (typeof localStorage !== 'undefined' ? localStorage : null);
   const seed = randomSeed || (() => ((Date.now() & 0x7fffffff) | 1));
-  let mem = null, busy = null, midSent = '', midCame = false;
+  let mem = null, busy = null, midSent = '', midCame = false, gift = null, giftBusy = null;
   const fresh = () => ({ bar: newBar(cfg, seed()), queue: [], uid: null, start: null, kept: true });
   const get = (k) => { try { return ls ? ls.getItem(k) : null; } catch (e) { return null; } };
   /* a bar as stored on a device: the game's own shape, its upgrades and hires known */
@@ -98,6 +102,17 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
     if (mine && mine.night === b.night && mine.seed === b.seed && mine.tick >= m.tick) return;
     try { if (ls) ls.setItem(MK, JSON.stringify({ night: m.night, seed: m.seed, v: m.v, tick: m.tick, log: m.log, sum: m.sum })); midCame = true; midSent = m.night + ':' + m.seed + ':' + m.tick; } catch (e) {}
   }
+  /* what the server says of the gifts. One that knows of fewer than this device does is an old answer, come late. */
+  function takeGift(g, b) {
+    if (!g || !Array.isArray(g.pays) || !Array.isArray(g.items)) { gift = null; return; }
+    const uid = read().uid, had = giftKept();
+    if (had && had.uid === uid && had.n > g.n) return;
+    gift = { uid, n: g.n, ready: !!g.ready, until: Date.now() + g.next * 1000 };
+    try { if (ls) ls.setItem(GK, JSON.stringify({ uid, seed: b.seed, n: g.n, pays: g.pays, items: g.items })); } catch (e) {}
+    giftMem = { uid, seed: b.seed, n: g.n, pays: g.pays, items: g.items };
+  }
+  let giftMem = null;
+  function giftKept() { if (giftMem) return giftMem; let g = null; try { g = JSON.parse(get(GK)); } catch (e) { g = null; } return g && Array.isArray(g.pays) && Array.isArray(g.items) ? (giftMem = g) : null; }
   function write() { try { if (ls) ls.setItem(K, JSON.stringify(mem)); } catch (e) { /* a browser that will not save keeps the night in memory */ } }
   const who = () => { const s = auth && auth(); return s && s.token ? s : null; };
   async function call(path, body, keep) {
@@ -170,8 +185,36 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
     async drop() {
       const s = who();
       if (s) { const r = await call('drop', {}); if (!r || r.status !== 200) return false; }
-      try { if (ls) for (const k of [K, BK, PK, MK, OK]) if (k) ls.removeItem(k); } catch (e) {}
-      mem = null; return true;
+      try { if (ls) for (const k of [K, BK, PK, MK, GK, OK]) if (k) ls.removeItem(k); } catch (e) {}
+      mem = null; gift = giftMem = null; return true;
+    },
+    /* the gifts, for the home: null when none are offered (a guest, no signal yet, a database without them). `n` opened so far,
+       `ready` when today's is not: said by the server, or by its own countdown once a day has turned with the page open. The
+       server still has the last word when one is opened. */
+    gift() { const s = who(); return gift && s && gift.uid === s.userId ? { n: gift.n, ready: gift.ready || Date.now() >= gift.until, items: (giftKept() || { items: [] }).items } : null; },
+    /* what this pub is owed and has not had, as commands for the night: the gifts sent to it in order, then the pieces the
+       account has that this pub does not. `banked` and `owned` are the night's own. */
+    owed(banked, owned) {
+      const d = read(), s = who(), g = giftKept();
+      if (!g || !d.uid || g.uid !== d.uid || (s && s.userId !== d.uid) || d.conflict || d.debug) return [];
+      const pays = g.seed === d.bar.seed ? g.pays.filter(p => p.n > banked) : [], coming = pays.map(p => p.item);
+      return pays.map(p => ['gift', p.n, p.cash, p.happy, p.item])
+        .concat(g.items.filter(i => giftPiece(cfg, i) && !owned.includes('me:' + i) && !coming.includes(i)).map(i => ['gift', 0, 0, 0, i]));
+    },
+    /* open today's. 'opened' it is in `owed` now, 'already' somebody opened it (another phone), 'moved' the pub is not the
+       account's any more, 'offline' nothing was opened that we know of: asking again is safe. */
+    openGift() {
+      if (giftBusy) return giftBusy;
+      giftBusy = (async () => {
+        const d = read(), s = who();
+        if (!s || d.uid !== s.userId || d.conflict || d.debug) return 'moved';
+        const b = d.bar, r = await call('gift', { seed: b.seed });
+        if (!r || r.status >= 500 || r.status === 401) return 'offline';
+        if (r.status !== 200 || !r.body || !r.body.gift) return 'moved';
+        takeGift(r.body.gift, b);
+        return r.body.claimed ? 'opened' : 'already';
+      })().finally(() => { giftBusy = null; });
+      return giftBusy;
     },
     pending() { return read().queue.length; },
     held() { const q = read().queue; return q.length && q[0].tries ? q.length : 0; },
@@ -190,6 +233,7 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
         if (r.status !== 200 || !r.body || !r.body.bar) return r.status === 401 ? 'signedout' : 'offline';
         const server = r.body, sb = clean(server.bar), never = !server.filed && sb.night === 1 && !server.claimed;
         if (d.uid === s.userId) {
+          takeGift(server.gift, sb);
           /* this account's own copy: send what is waiting, or take the server's, unless this device is further on */
           if (d.queue.length && d.queue[0].no === sb.night) return drain(d);
           const c0 = askChoice(d, sb); if (c0) return c0;
@@ -197,7 +241,7 @@ export function createStore({ cfg, api = '/api/bar/', fetchFn, storage, auth, ra
           d.queue = []; d.bar = sb; d.conflict = null; write(); takeMid(server.mid, sb); return 'saved';
         }
         /* a guest's bar, first sign in on this device */
-        d.uid = s.userId;
+        d.uid = s.userId; takeGift(server.gift, sb);
         if (never && d.kept && d.start && d.start.seed === sb.seed && d.start.night === 1 && (d.queue.length ? d.queue[0].no === 1 : d.bar.night === 1)) {
           write(); return d.queue.length ? drain(d) : 'saved';
         }

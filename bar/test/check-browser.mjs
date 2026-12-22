@@ -97,7 +97,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(/^Play/.test(home.play || ''), name + ': a new pub\'s button says "' + home.play + '", not Play');
   ok(home.movie < 0 && home.tick === 0, name + ': the night or the opening ran under the home (' + JSON.stringify(home) + ')');
   ok(home.slots === 3, name + ': the home shows ' + home.slots + ' pub slots, not 3');
-  ok(home.tabs === 3 && home.clips === 6 && home.sheet, name + ': the home buttons or how to play clips are missing (' + home.tabs + ' buttons, ' + home.clips + ' clips, panel ' + home.sheet + ')');
+  ok(home.tabs === 4 && home.clips === 6 && home.sheet, name + ': the home buttons or how to play clips are missing (' + home.tabs + ' buttons, ' + home.clips + ' clips, panel ' + home.sheet + ')');
+  /* the daily gift is offered only where the server says there are gifts: none here, so no button */
+  ok(await page.evaluate(() => getComputedStyle(document.getElementById('hGiftBtn')).display === 'none'), name + ': the gift button shows with no gifts to open');
   ok(home.hud === 'hidden', name + ': the HUD shows over the home');
   const clipFiles = await page.evaluate(async () => Promise.all([...document.querySelectorAll('#hHow video')].map(v => fetch(v.dataset.src || v.src).then(r => r.ok && /video/.test(r.headers.get('content-type') || 'video'), () => false))));
   ok(clipFiles.length === 6 && clipFiles.every(Boolean), name + ': a how to play clip did not load');
