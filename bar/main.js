@@ -14,12 +14,12 @@
  * window.__bar is for the checks. */
 import { CONFIG, GAME } from './config.js?v=48';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=23';
-import { createSnap } from './snap.js?v=64';
+import { createSnap } from './snap.js?v=65';
 import { weatherOf, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen } from './sim.js?v=55';
 import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
 import { makeBot } from './bot.js?v=53';
 import { createStore } from './store.js?v=48';
-import { createRenderer, wearOpts } from './render.js?v=90';
+import { createRenderer, wearOpts } from './render.js?v=91';
 import { createSound } from './sound.js?v=5';
 import { buzz, coins, slide, sparkle, countTo, reveal, veil } from './juice.js?v=1';
 
@@ -1742,7 +1742,7 @@ function homeUi() {
   if (homeFront()) {
     const wide = innerWidth > innerHeight && (innerWidth >= 900 || innerHeight < 520), dxm = ctx.map.doorIn[0], cam = homeExt(wide);
     const cut = homeCut || homeFull !== 'ext'; homeCut = false; homeFull = 'ext';
-    const px = dxm + 1.32, py = -0.72;
+    const px = dxm - 1.3, py = -0.72;   // to the left of the door: OPEN hangs in the window on its right
     return { cast: [{ key: 'm-ext', x: px, y: py, yaw: Math.atan2(cam.at[0] - px, -(cam.at[1] - py)), mode: 'stand', look: ME_LOOK, wear: wearOpts(CONFIG, S.layout && S.layout.me) }], cam, lit: true, cut, front: true };
   }
   const wide = innerWidth > innerHeight && (innerWidth >= 900 || innerHeight < 520), full = !!(!HOME_SHOT && homeTab === 'you' && FULL_PARTS[wearPart]), at = full ? FULL_AT : HOME_AT;
@@ -2020,6 +2020,7 @@ window.__bar = {
   season: () => renderer.season(),
   front: () => ({ on: renderer.frontOn(), dusk: renderer.dusk(), ...(renderer.frontOpt() || {}) }),
   census: () => renderer.census(),
+  openAt: () => renderer.openAt(),
   visit: () => (vis ? vis.phase : null),
   state: () => S, bar: () => bar, ctx: () => ctx, info: () => renderer.info(), fps: () => fps, lite: () => wentLite, pov: () => renderer.pov(),
   project: (x, y, h) => { const o = {}; renderer.project(x, y, h, o); return o; },
