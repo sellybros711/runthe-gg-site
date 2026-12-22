@@ -2863,6 +2863,11 @@ async function browser() {
     /* The reload arm above dropped the stood-in Pro. */
     await page.evaluate(() => { window.RTF_MODES_UI.proOpen = () => true; });
     const card = await page.evaluate(() => { const c = RTF_CAREER_UI.state().hof[0]; return { story: c.story, id: c.id, ids: c.ids, found: c.found }; });
+    /* THE RIVAL IN WORDS (2026-12-21): "0x All-Star, 0 rings." was the line. */
+    const riv = await page.evaluate(() => { const U = RTF_CAREER_UI, p = [...document.querySelectorAll('#s-car p')].find((x) => { const k = x.querySelector('.k'); return k && k.textContent === 'Your rival'; });
+      return { shown: p ? p.textContent : null, has: !!RTF_CAREER_UI.state().hof[0].rival, zero: U.rivalLine({ name: 'Dre Calloway', pts: 2116, star: 0, rings: 0 }), one: U.rivalLine({ name: 'Dre Calloway', pts: 9000, star: 3, rings: 1 }) }; });
+    ok(riv.zero === 'Dre Calloway: 2,116 points. Never an All-Star. No rings.' && riv.one === 'Dre Calloway: 9,000 points. 3x All-Star. 1 ring.', `the rival line says a zero in words, in short sentences (${riv.zero} | ${riv.one})`);
+    ok(!riv.has || (riv.shown && !/\b0x\b|\b0 rings?\b|, \d+x/.test(riv.shown)), `and the Hall card's own rival line reads that way (${riv.shown || 'no rival this career'})`);
     ok(Array.isArray(card.story) && card.story.length >= 3 && !card.story.some((x) => /undefined|NaN/.test(x.p) || DASH.test(x.p)), `the Hall card keeps a written story (${card.story && card.story.map((x) => x.h).join(', ')})`);
     ok(card.found && card.found.length > 0, `a first career puts its ending and its road in the Vault (${(card.found || []).length})`);
     await page.evaluate(() => RTF_CAREER_UI.open());
