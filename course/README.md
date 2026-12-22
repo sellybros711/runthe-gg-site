@@ -41,6 +41,12 @@ tester gate, noindexed, linked from nowhere, off the home page and the newslette
   stations are the counter, tee 1, the greens, cart keys at the barn, the snack shack and the range
   baskets. A hire works slower than the player (`staffSpeed`, `staffDelayS`). `economy.staff`.
 - The whole structure, its chapters and the build order are in the vault: `games/course/course-structure.md`.
+- **Carts are a real fleet** (2026-12-22). The barn holds `golfers.fleet` carts and `upgrades.cart_barn.carts` more a
+  level. A group rides only if enough are in when it checks in (`g.nc`, `S.cartsOut`), and hands them back at the shop.
+  Riders clear the course sooner, so `sheetPlan` puts tee times closer together and more of them fit. The barn's card
+  reads its numbers from `cartsAt`. The yard shows the carts that are in.
+- **What to spend on next** is one rule, `nextSpend` in `sim.js`. The goal line, the bot and the page all read it. An ad
+  is suggested only when the cash covers the ad, its cheapest hire, and anyone already on the way.
 
 ## A day that can be won or lost (step 2, 2026-11-26)
 

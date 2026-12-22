@@ -10,7 +10,7 @@
 export const GAME = Object.freeze({ name: 'Run The Course', slug: 'course', logo: '/course/logo.svg' });
 
 export const CONFIG = {
-  version: 41,
+  version: 42,
   schema: 1,
 
   shift: {
@@ -21,7 +21,7 @@ export const CONFIG = {
        a new player is taking money within seconds. Mowing at dawn starts on day two. */
     day1: { dawnS: 3, green: 92 },
     openS: 210,               // gates open, 7:00 to 19:00 in game
-    closeMaxS: 150,           // after closing, groups still out get this long to finish
+    closeMaxS: 210,           // after closing, groups still out get this long to finish (150 until some groups walked again: a slow foursome on foot from the back nine needs it)
     /* NO WAITING AT THE CLOSE (the owner, 2026-12-03: "waiting for the last group to finish is annoying and redundant").
        Once the gates close every station serves the last groups by itself, and the page runs the close `closeSpeed` times
        as fast, so the day's card is seconds away. */
@@ -36,7 +36,7 @@ export const CONFIG = {
     carry: 2,
     rings: { checkin: 2.5, sendoff: 1, mow: 3, keys: 1.5, snack: 1.5, range: 2, bev: 1.5, hurry: 1 },
     ringR: 2.2, padR: 2.4, enterR: 1.5, leaveR: 2.6,
-    teeGapS: 8,               // minimum gap between groups sent off tee 1 (15 until 2026-12-11: the sheet booked twice what the tee could send)
+    teeGapS: 9,               // minimum gap between groups sent off tee 1 when they walk; groups that ride close it (golfers.cartFactor; sim.js sheetPlan)
     sheetSlack: 1.1,          // tee times are this much further apart than the gap, so a tee that is kept up with never backs up
     watchdogS: 75             // a group that has not advanced in this long is moved on
   },
@@ -51,13 +51,19 @@ export const CONFIG = {
     paceFactor: { veryFast: 0.7, fast: 0.85, normal: 1.0, slow: 1.3, verySlow: 1.6 },
     sizeFactor: [0.6, 0.8, 0.9, 1.0],
     holeS: { 3: 10, 4: 14, 5: 18 },       // a foursome's time on a hole, by par (14, 20, 26 until 2026-11-30: the owner, "Speed up pace of play")
-    roundS: 66,               // the most a round's holes take together; more holes play each one quicker (sim.js startShift)
+    roundS: 60,               // the most a round's holes take together (66 until 2026-12-22: the par 5 backed up behind a full sheet); more holes play each one quicker (sim.js startShift)
     /* EIGHTEEN HOLES (the owner, 2026-12-01: "Speed up pace of play so golfers can play 18 if they want to and it doesn't
        run so far overtime"). Past nine holes the cap grows toward roundS18 at eighteen, so a full round plays each hole
        quicker still and is in by close. With all eighteen open, a group plays 18 at its kind's `full` share; the rest play
        one nine, from the 1st tee or the 10th, and pay for nine. */
     roundS18: 96,
-    cartFactor: 0.8,
+    /* CARTS ARE A REAL FLEET (the owner, 2026-12-22: "The pace of play should increase with the carts you buy and upgrade,
+       you should be able to book more tee times with more carts"). The barn holds `fleet` carts at level 1 and
+       `upgrades.cart_barn.carts` more each level. A cart takes `cartRiders`. A group rides only if enough carts are in the
+       barn when it checks in, and hands them back when it finishes; the rest walk. A group that rides plays a hole in
+       `cartFactor` of the time (less `pace` a level), so the course clears sooner, the tee sends groups closer
+       together, and the day has room for more tee times. */
+    cartFactor: 0.73, fleet: 6, cartRiders: 2,
     patience: { counter: 25, tee1: 30, course: 40 },
     /* THE THREE KINDS OF GROUP. Each multiplies a group's patience at the counter and on tee 1 (the
        waits your service decides; out on the course everyone waits the same), its time on a hole, its tip and
@@ -166,7 +172,8 @@ export const CONFIG = {
        fee, pat, tip   today's fees, patience and tips times this
        love      added to the regular the situation is about
        fire      a hire who leaves
-       baskets   range baskets left */
+       baskets   range baskets left
+       carts     carts added to today's fleet (below zero, out of it) */
   situations: {
     fromDay: 4, chance: 0.75, rest: 8,
     list: [
@@ -201,7 +208,7 @@ export const CONFIG = {
       { id: 'league', need: { tier: 'public' }, text: 'A Tuesday league wants a standing tee time.',
         choices: [{ label: 'No standing times', say: 'They found another course.', fx: {} }, { label: 'Book them weekly', say: 'Three more groups, every week. Today too.', fx: { groups: 3, fee: 0.9 } }] },
       { id: 'cart', need: { pad: 'cart_barn' }, text: 'Two carts have flat tires.',
-        choices: [{ label: 'Make do', say: 'Some groups walked. They noticed.', fx: { pat: 0.9 } }, { label: 'Fix them now', cost: 50, say: 'Every cart rolling.', fx: { cash: -50 } }] }
+        choices: [{ label: 'Make do', say: 'Two carts sat in the barn all day.', fx: { carts: -2 } }, { label: 'Fix them now', cost: 50, say: 'Every cart rolling.', fx: { cash: -50 } }] }
     ]
   },
 
@@ -566,10 +573,10 @@ export const CONFIG = {
       lounge: ["Members' lounge", 'Lounge deck', 'Striped awning', 'Roof lantern', 'Gold crest'],
       caddies: ['Caddie shack', 'Shack porch', 'Bag room', 'More caddies', 'Caddie master'],
       first_tee: ['Championship tee', 'Stone surround', 'Tee plinth', 'Tee stand', 'First tee board'],
-      each: { boots: 'New shoes', my_cart: 'A better cart', cart_barn: 'One more cart', gardens: 'More flower beds', putting_green: 'One more practice hole', snack_shack: 'One more table',
+      each: { boots: 'New shoes', my_cart: 'A better cart', cart_barn: 'More carts, and faster ones', gardens: 'More flower beds', putting_green: 'One more practice hole', snack_shack: 'One more table',
         driving_range: 'One more bay', bar: 'One more table', short_game: 'More to chip at', irrigation: 'One more sprinkler', halfway: 'One more table', fleet: 'One more mower', pavilion: 'More lights and flowers' }
     },
-    snackBase: 1, rangeBase: 1,   // dollars a golfer at the first level of each
+    snackBase: 1, rangeBase: 1, rentalBase: 2,   // dollars a golfer at the first level of each
     /* THE PLACES. One pad a place. Standing on it opens the place's card: build it, level what it
        holds, hire who runs it. `build` names a pad above; `ups` name upgrades below; `hire` names staff. */
     places: {
@@ -679,7 +686,7 @@ export const CONFIG = {
       hole_16:   { name: 'Hole 16',     cost: 90, hole: 16, needs: 'hole_16', fee: 0.08, decay: 1.5 },
       hole_17:   { name: 'Hole 17',     cost: 90, hole: 17, needs: 'hole_17', fee: 0.08, decay: 1.5 },
       hole_18:   { name: 'Hole 18',     cost: 90, hole: 18, needs: 'hole_18', fee: 0.08, decay: 1.5 },
-      cart_barn: { name: 'Cart Barn',   cost: 50, needs: 'cart_barn', rental: 0.5, pace: 0.02 },   // dollars a golfer for the cart; holes play that share faster
+      cart_barn: { name: 'Cart Barn',   cost: 50, growth: 1.6, needs: 'cart_barn', carts: 3, rental: 0.25, pace: 0.02 },   // carts more in the fleet; dollars more a rider pays (rentalBase is the first level's); riders' holes play that share faster
       gardens:   { name: 'Gardens',     cost: 45, design: 0.05 },                    // the course looks better: the design part of every review rises
       parking:   { name: 'Parking Lot', cost: 55, bookings: 0.06 },                  // that share more groups booked
       clubhouse: { name: 'Clubhouse',   cost: 60, tip: 0.02, patience: 2 },          // the most a group tips rises by that share of the fee; groups wait longer at the counter

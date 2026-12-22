@@ -753,11 +753,17 @@ export function createRenderer(canvas, map, cfg) {
       if (sh.cap) { const P = geo.attributes.iPos, R = geo.attributes.iRect, A = geo.attributes.iAnc;
         l.forEach((w, n) => { const q = sh.meta.models[w.old || w.m]; w.sh = sh; w.n = n; geo.attributes.iSq.setXYZ(n, 1, 1, w.g === 'props' && !/^(caddies|bays|fangate|tee-stand)/.test(w.m) || /^stone/.test(w.m) ? -1 : CALM ? 0 : w.kind ? 0.011 : w.g === 'tree' ? 0.012 : 0); geo.attributes.iSq.needsUpdate = true; P.setXYZ(n, w.x, w.h, -w.y); R.setXYZW(n, q.x, q.y, q.w, q.h); A.setXY(n, q.ax, q.ay); }); P.needsUpdate = R.needsUpdate = A.needsUpdate = true; }
       geo.instanceCount = l.length; sh.mesh.visible = l.length > 0 && sh.fade > 0; }
+    yardFree = -1;
     for (const [g, o] of WS.groups) { const dark = ok.get(g) === true;
       /* the shape gives way to its picture: it moves under `shade`, or, where plain blocks stand in for it, is put away */
       for (const m of o.meshes) { m.visible = !hid.has(g) && !(dark && o.proxy); (dark ? shade : scene).add(m); m.traverse(q => { if (q.isMesh) { if (!q.userData.lit) q.userData.lit = q.material; q.material = dark ? shadeOnly : q.userData.lit; q.layers.set(dark ? 3 : 0); } }); }
       if (o.proxy) o.proxy.visible = dark; }
     coverList(); }
+  /* THE CARTS IN THE YARD: rows of five, the third in front. The first ones out are the last in line. */
+  const YARD = 15, yardAt = (p, i) => [p.x + 8.7 + (i % 5) * 1.9, p.y + 4.6 + [0, 2.8, -2.8][Math.floor(i / 5)]], fleetAt = l => cfg.golfers.fleet + cfg.economy.upgrades.cart_barn.carts * (l - 1);
+  let yardFree = -1;
+  function yardShow(free) { if (free === yardFree) return; yardFree = free;
+    for (const w of WS.want) { if (w.yard === undefined || !w.sh || !w.sh.mesh) continue; const at = w.sh.mesh.geometry.attributes.iPos; if (at) { at.setXYZ(w.n, w.x, w.yard < free ? w.h : -900, -w.y); at.needsUpdate = true; } } }
   /* a picture squashed or stretched from its foot, as it lands */
   function wsSquash(w, sx, sy) { const at = w.sh && w.sh.mesh && w.sh.mesh.geometry.attributes.iSq; if (at) { at.setXY(w.n, sx, sy); at.needsUpdate = true; } }
   /* WHO IS BEHIND A BUILDING STILL SHOWS (2026-12-22). The way from the counter to the first tee goes behind the clubhouse, and
@@ -1338,7 +1344,7 @@ export function createRenderer(canvas, map, cfg) {
     const add = (x, y, w, d, h) => box.push({ x0: x - w / 2, x1: x + w / 2, y0: y - d / 2, y1: y + d / 2, h });
     add(c.x - 1.4, c.y, 16.2, 9.6, 10); add(c.x, c.y, 3, 3, 15); add(c.x - 3, c.y - 5.6, 7, 3, 1); add(c.x + 7.2, c.y - 2.3, 3.4, 4.8, 3.6);   // the clubhouse with its porch, its tower, its terrace, the shop's extension
     add(m.shed.x - 1.8, m.shed.y, 9.4, 5.4, 7); add(m.shed.x - 8.4, m.shed.y + 2, 3.8, 2.2, 1.2); add(m.teeRing.x - 3.6, m.teeRing.y + 2.2, 4, 5, 5.6);
-    if (P.cart_barn) { const p = P.cart_barn; add(p.x + 1, p.y + 5.5, 11.2, 6.2, 6.4); add(p.x + 11.5, p.y + 6, 9.6, 5.6, 2.7); }
+    if (P.cart_barn) { const p = P.cart_barn; add(p.x + 1, p.y + 5.5, 11.2, 6.2, 6.4); add(p.x + 12, p.y + 4.6, 10.6, 8.4, 2.7); }
     if (m.snackShack) add(m.snackShack.x, m.snackShack.y - 0.8, 6.2, 6.2, 5);
     const SZ = { bar: [7.2, 6, 5], halfway: [6.2, 6.2, 5], fleet: [8.2, 6.2, 6.2], irrigation: [6, 3.6, 3.6], pavilion: [9.8, 6.8, 5], grandstands: [10.4, 6, 6], ropes: [7.2, 1.2, 5.6], hospitality: [10.8, 6.8, 5.4], tv_tower: [3.2, 3.2, 6.6] };
     for (const id in L) if (SZ[id]) add(L[id].x, L[id].y, ...SZ[id]); if (L.tv_tower) add(L.tv_tower.x, L.tv_tower.y - 4.5, 5.6, 0.6, 4.9);
@@ -1927,7 +1933,7 @@ export function createRenderer(canvas, map, cfg) {
         const top = shH + 0.5 + 1.2 + sh.w * 0.12; B.box(sh.x, sh.y, 0.9, 0.9, top + 0.1, 0.6, TR, TR); B.cyl(sh.x, sh.y, 0.8, 0.05, top + 0.7, 0.5, C.roof, 4); B.cyl(sh.x, sh.y, 0.03, 0.03, top + 1.2, 0.6, C.gold, 4); });
     }
 
-    /* the cart barn, once built; one more cart in the yard every level */
+    /* the cart barn, once built, and its carts */
     if (L['cart_barn:st'] === 'done') {
       const p = map.pads.cart_barn, t = T('cart_barn'), w = 7 + t, lv = L['cart_barn:lv'] || 1;
       AO.push(p.x + 1.5, p.y + 5, 6.5, 0.3);
@@ -1936,7 +1942,9 @@ export function createRenderer(canvas, map, cfg) {
         if (!house(B, p.x + 1, p.y + 5.5, w, 5, 3, WALL, ROOF, 1.3, 'building-e', 1.64))
           B.quad(p.x - 0.8, 0, -(p.y + 3) + 0.02, p.x + 2.8, 0, -(p.y + 3) + 0.02, p.x + 2.8, 2.3, -(p.y + 3) + 0.02, p.x - 0.8, 2.3, -(p.y + 3) + 0.02, C.dark);
       });
-      for (let i = 0; i < lv; i++) piece('cart_barn:cart:' + i, (B) => { const qx = p.x + 6.2 + w / 2 - 3.5 + (i % 5) * 1.9, qy = p.y + 4.6 + Math.floor(i / 5) * 2.8; pic(B, [[i % 3 === 2 ? 'cart-1' : 'cart-0', qx, qy]], () => { B.box(qx, qy, 1.3, 2.1, 0.3, 0.45, C.cart); B.box(qx, qy - 0.1, 1.3, 1.7, 1.75, 0.1, i % 3 === 2 ? 0x2f8a5a : club); for (const a of [-0.55, 0.55]) for (const c of [-0.7, 0.7]) B.cyl(qx + a, qy + c, 0.06, 0.06, 0.75, 1.0, C.dark, 4); }); });
+      /* THE YARD IS THE FLEET (2026-12-22): a cart for each one you own, up to YARD of them (the rest are in the barn). One that is
+         out with a group is gone from the yard until it comes back (yardShow, every frame). */
+      for (let i = 0; i < Math.min(YARD, fleetAt(lv)); i++) piece('cart_barn:cart:' + i, (B) => { const [qx, qy] = yardAt(p, i), n = WS.want.length; pic(B, [[i % 3 === 2 ? 'cart-1' : 'cart-0', qx, qy]], () => { B.box(qx, qy, 1.3, 2.1, 0.3, 0.45, C.cart); B.box(qx, qy - 0.1, 1.3, 1.7, 1.75, 0.1, i % 3 === 2 ? 0x2f8a5a : club); for (const a of [-0.55, 0.55]) for (const c of [-0.7, 0.7]) B.cyl(qx + a, qy + c, 0.06, 0.06, 0.75, 1.0, C.dark, 4); }); if (WS.want.length > n) { WS.want[n].yard = i; yardFree = -1; } });
     }
 
     /* the putting green: one more practice flag every level */
@@ -2311,7 +2319,7 @@ export function createRenderer(canvas, map, cfg) {
       for (const [g, o] of own) if (o.p.length) { const m = tiled(THREE, o.p, null, o.c, worldMat); scene.add(m); WS.groups.set(g, { meshes: [m] }); } }
     if (ART) for (const key in B.pics.art) { const l = B.pics.art[key], geo = mergeGeometries(l, false), pa = geo.attributes.position.array; for (let i = 0; i < pa.length; i += 3) pa[i + 1] += hAt(pa[i], -pa[i + 2]); for (const g of l) g.dispose();
       const m = new THREE.Mesh(geo, ART.mats[key]); m.frustumCulled = false; scene.add(m); if (!WS.groups.has('props')) WS.groups.set('props', { meshes: [] }); WS.groups.get('props').meshes.push(m); }   // the kit's own hedges and cars, under their pictures
-    { const o = WS.groups.get('props') || { meshes: [] }; o.proxy = shadeOf(WS.want.filter(w => w.g === 'props')); WS.groups.set('props', o); }
+    { const o = WS.groups.get('props') || { meshes: [] }; o.proxy = shadeOf(WS.want.filter(w => w.g === 'props' && w.yard === undefined)); WS.groups.set('props', o); }
     world = tiled(THREE, B.p, null, B.c, worldMat); scene.add(world); fine = tiled(THREE, F.p, null, F.c, worldMat); fine.traverse(o => { o.userData.flat = true; }); scene.add(fine);   // in tiles: what the camera cannot see is skipped
     /* the new pieces: each its own group, pivoting at the middle of its foot, ready to rise */
     for (const a of anims) { scene.remove(a.g); a.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); if (a.sc) { scene.remove(a.sc); a.sc.geometry.dispose(); } }
@@ -2760,6 +2768,7 @@ export function createRenderer(canvas, map, cfg) {
     nRing = nFill = nShadow = nBody = nBall = nGCart = nSil = 0; silF.setX(0, 0); silP.setXYZ(0, 0, -900, 0); W.n = 0; W.clubs = 0; for (const sh of PPL.sheets.values()) sh.n = 0;
     frameDt = Math.min(0.1, Math.max(0, time - lastTime)); lastTime = time;
     for (let i = 0; i < chars.length; i++) if (chars[i]) chars[i].root.visible = false;
+    if (S.carts) yardShow(Math.max(0, S.fx.fleet - S.cartsOut));
     /* the player and the two machines */
     const px = lerp(prev[0], p.x, alpha), py = lerp(prev[1], p.y, alpha);
     const cx = lerp(prev[2], S.cart.x, alpha), cy = lerp(prev[3], S.cart.y, alpha), mx = lerp(prev[4], S.mower.x, alpha), my = lerp(prev[5], S.mower.y, alpha);
@@ -2981,8 +2990,8 @@ export function createRenderer(canvas, map, cfg) {
       let wx = gx, wy = gy;
       if (g.st === 'teeWait') { const k = S.teeQ[g.ord] ? S.teeQ[g.ord].indexOf(g.id) : 0; if (k > 0) { wx += map.teeWait.dx * 1.25 * k; wy += map.teeWait.dy * 1.25 * k; } }
       const line = g.st === 'queue' || g.st === 'toQueue', sp = 1.05;
-      /* with keys, the group drives between holes: the carts in line astern, two riders in each. Waiting on a tee, the carts stand by. */
-      if (g.cart && (g.st === 'toTee' || g.st === 'toNext' || g.st === 'toSnack')) {
+      /* with keys, the group drives between holes, and back to the shop when the round is done: the carts in line astern, two riders in each. Waiting on a tee, the carts stand by. */
+      if (g.cart && (g.st === 'toTee' || g.st === 'toNext' || g.st === 'toSnack' || g.st === 'leave')) {
         let hd = GHEAD.get(g.id); if (!hd) { if (GHEAD.size > 160) GHEAD.clear(); GHEAD.set(g.id, hd = { dx: 0, dy: 1 }); }
         const mx = i < prevN ? g.x - prev[6 + i * 2] : 0, my = i < prevN ? g.y - prev[7 + i * 2] : 0, ml = Math.hypot(mx, my);
         if (ml > 0.002) { hd.dx += (mx / ml - hd.dx) * 0.3; hd.dy += (my / ml - hd.dy) * 0.3; const hl = Math.hypot(hd.dx, hd.dy) || 1; hd.dx /= hl; hd.dy /= hl; }

@@ -7,15 +7,15 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button in the menu. */
-import { CONFIG, GAME } from './config.js?v=48';
+import { CONFIG, GAME } from './config.js?v=49';
 import { MAP } from './map.js?v=19';
-import { lookOf, staffRoster, candidates, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter } from './sim.js?v=52';
+import { cartsAt, wantedOf, nextSpend, owedOf, asksOf, lookOf, staffRoster, candidates, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter } from './sim.js?v=53';
 import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=47';
-import { createStore } from './store.js?v=49';
+import { makeBot } from './bot.js?v=48';
+import { createStore } from './store.js?v=50';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=2';
-import { createRenderer } from './render.js?v=80';
+import { createRenderer } from './render.js?v=81';
 import { paperOf, beatsOf } from './story.js?v=7';
 import './land.js?v=10';   // fetched beside render.js, which uses it, not after it
 import './links.js?v=2';   // and the second property beside map.js, which carries it
@@ -332,7 +332,7 @@ function begin() {
   $('dayLabel').textContent = 'Day ' + S.no;
   $('results').classList.remove('on');
   const waiting = newLists().map(k => cfg.economy.staff[k].name);
-  const news = [waiting.length > 2 ? 'The hiring agent is here with candidates for ' + waiting.length + ' jobs.' : waiting.length ? 'The hiring agent is here with candidates for ' + waiting.join(' and ') + '.' : '', S.tally.gate ? 'A crowd came for the tournament. ' + money(S.tally.gate) + ' at the gates.' : '', S.tally.lessons ? 'Lessons booked: ' + money(S.tally.lessons) + '.' : '', S.tally.dues ? S.members + ' members paid ' + money(S.tally.dues) + ' in dues.' : '', S.tally.events ? 'A private event at the Pavilion paid ' + money(S.tally.events) + '.' : '', opened.length ? 'Hole ' + opened.join(' and ') + (opened.length > 1 ? ' are' : ' is') + ' open.' : '', S.full > 0 ? 'The tee sheet is full. ' + S.full + ' more wanted a time.' : ''].concat(newPlaces()).filter(Boolean);
+  const news = [waiting.length > 2 ? 'The hiring agent is here with candidates for ' + waiting.length + ' jobs.' : waiting.length ? 'The hiring agent is here with candidates for ' + waiting.join(' and ') + '.' : '', S.tally.gate ? 'A crowd came for the tournament. ' + money(S.tally.gate) + ' at the gates.' : '', S.tally.lessons ? 'Lessons booked: ' + money(S.tally.lessons) + '.' : '', S.tally.dues ? S.members + ' members paid ' + money(S.tally.dues) + ' in dues.' : '', S.tally.events ? 'A private event at the Pavilion paid ' + money(S.tally.events) + '.' : '', opened.length ? 'Hole ' + opened.join(' and ') + (opened.length > 1 ? ' are' : ' is') + ' open.' : '', S.full > 0 ? 'The tee sheet is full. ' + S.full + ' more wanted a time.' + (!S.carts ? shown(S, cfg, 'cart_barn') ? ' A Cart Barn opens more.' : '' : (S.levels.cart_barn | 0) < cfg.economy.upgradeMax ? ' More carts open more.' : '') : ''].concat(newPlaces()).filter(Boolean);
   opened = [];
   NEWSQ.length = 0; clearTimeout(bannerT); $('banner').classList.remove('on'); bannerOn = false;
   if (back) banner('Day ' + S.no + '. Picked up where you left off.', 3200);
@@ -420,6 +420,11 @@ function dayCard() {
     if (fmt && n > 0) { const t0 = performance.now() + 250; const tick = now => { const q = Math.max(0, Math.min(1, (now - t0) / 700)), e = 1 - Math.pow(1 - q, 3); b.textContent = fmt(Math.round(n * e)); if (q < 1) requestAnimationFrame(tick); else b.textContent = v; }; b.textContent = fmt(0); requestAnimationFrame(tick); }
     box.append(t);
   });
+  /* WHAT THE CARTS DID TODAY, in one line: who rode, how much sooner they were round, what they paid, who found no time */
+  { const el = $('resCarts'); el.hidden = !r.carts || !r.rounds;
+    el.textContent = 'Carts: ' + r.rode + ' of ' + some(r.rounds, 'group', 'groups') + ' rode' + (r.rentals ? ' and paid ' + money(r.rentals) : '') + '. '
+      + (r.rode && r.walkedS > r.rodeS ? 'They finished ' + Math.round(r.walkedS - r.rodeS) + ' seconds sooner than the walkers. ' : '')
+      + (r.full > 0 ? some(r.full, 'group', 'groups') + ' found no tee time.' : ''); }
   /* what they said: the worst reviews of the day first, and the best one last */
   const said = $('resSaid'), notes = S.notes.slice().sort((a, b) => a.stars - b.stars || a.id - b.id), pickN = notes.length > 4 ? notes.slice(0, 3).concat(notes[notes.length - 1]) : notes;
   said.textContent = '';
@@ -599,30 +604,8 @@ function hud(force) {
 }
 /* THE GOAL LINE A PLAYER READS. The sim's goal (goalOf) is the next thing to do, and the bot plays on it. The page keeps
    it, except where the sim cannot see the whole picture:
-     after hours   an ad is only half of a hire. The line sends you to post one when the cash covers the ad AND the
-                   cheapest person it will bring, on top of anybody already on the way. Until then it saves for it.
+     after hours   the same next step (sim.js nextSpend), in words that name the job or the level.
      a quiet day   with a clerk at the counter there is nothing to wait for there, so it names what is yours to do. */
-const askMemo = {};
-function cheapestOf(role, method) {   // the least anybody from tonight's ad will ask: the list the sim will bring in the morning, and never under the range the ad is sold with
-  const k = S.seed + ':' + S.no + ':' + role + ':' + method;
-  if (askMemo[k] === undefined) askMemo[k] = Math.max(feeSpan(role, method)[0], candidates(cfg, S.seed, S.no, role, method).reduce((n, c) => Math.min(n, c.fee), Infinity));
-  return askMemo[k];
-}
-/* cash that is spoken for: the cheapest hire for every empty job with an ad out or a list waiting */
-function spoken() {
-  let n = 0;
-  for (const r in S.posts) if (!S.staff[r] && !S.pools[r]) n += cheapestOf(r, S.posts[r]);
-  for (const r in S.pools) if (!S.staff[r]) n += S.pools[r].c.reduce((m, c) => Math.min(m, c.fee), Infinity);
-  return n;
-}
-/* the next thing to spend on: `buy` if you can see it through now, and `big`, what you are saving for, with what it takes */
-function nextSpend() {
-  const list = shopList(S, ctx), owe = spoken(), all = it => it.cost + (it.kind === 'cand' ? 0 : owe) + (it.kind === 'post' ? cheapestOf(it.role, it.id.slice(it.role.length + 1)) : 0);
-  const steps = list.filter(it => !it.done && !it.locked && !it.choice && !['up', 'train', 'tourney', 'champ'].includes(it.kind) && !(it.kind === 'clear' && !it.blocks)).map(it => ({ it, cost: all(it) })).sort((a, b) => a.cost - b.cost);
-  const hire = steps.find(v => v.it.kind === 'cand' && v.cost <= S.cash), big = hire || steps[0] || null;
-  if (big && big.cost <= S.cash) return { buy: big.it, big };
-  return { buy: list.find(it => it.can && (it.kind === 'up' || it.kind === 'train') && it.cost + owe <= S.cash && (!big || it.cost <= big.cost * cfg.economy.saveShare)) || null, big };
-}
 const stepGoal = (it, pre) => {
   const staff = it.kind === 'post' || it.kind === 'cand' || it.kind === 'train';
   return { key: 'buy:' + it.kind + ':' + it.id + ':' + (it.level || 0), act: 'buy', staff, kind: it.kind, id: it.id, x: staff ? S.player.x : it.x, y: staff ? S.player.y : it.y,
@@ -638,7 +621,7 @@ function goalNow() {
   return goalMemo;
 }
 function afterGoal(g) {
-  const n = nextSpend(), pre = 'After hours. ';
+  const n = nextSpend(S, ctx), pre = 'After hours. ';
   if (n.buy) return stepGoal(n.buy, pre);
   if (S.plot && S.plot.left > 0) return { key: 'mower2', text: pre + 'Take the mower to hole ' + S.plot.ord + '.', x: S.mower.x, y: S.mower.y };
   return { key: 'end', text: pre + (n.big ? saveFor(n.big) + ' ' : '') + 'End the day.', x: S.player.x, y: S.player.y, act: 'end' };
@@ -649,7 +632,7 @@ function quietGoal() {
   let next = null; for (const v of S.groups) if (v.st === 'sched' && (!next || v.arrive < next.arrive)) next = v;
   const when = 'Next group at ' + clockOf({ tick: next.arrive, dawnS: S.dawnS }, cfg) + '.';
   if (!S.staff.clerk) return to('next', when + ' Wait at the counter.', ctx.map.counter);
-  const n = nextSpend();
+  const n = nextSpend(S, ctx);
   if (n.buy && n.buy.kind === 'cand') return stepGoal(n.buy, '');
   let low = 0; for (const o of S.open) if (S.greens[o] < cfg.mood.shaggy && (!low || S.greens[o] < S.greens[low])) low = o;
   if (low) return to('mower', 'Green ' + low + ' is shaggy. Walk to the mower.', S.mower);
@@ -1219,7 +1202,7 @@ $('signIn').addEventListener('click', () => { if (window.RTGAuthUI) window.RTGAu
 /* ---- the Course Book: everything you can build, and the way to its pad ---- */
 const WHAT = { boots: 'You walk faster.', shop: 'Faster check in. Every fee goes up.', starter: 'Faster send off. Groups wait longer on tee 1.', shed: 'Greens cut faster. A faster mower.',
   my_cart: 'Your cart is faster.', hole_1: 'Hole 1 earns more. Its green lasts longer.', hole_2: 'Hole 2 earns more. Its green lasts longer.', hole_3: 'Hole 3 earns more. Its green lasts longer.',
-  cart_barn: 'More from cart rentals. Faster rounds.', gardens: 'A prettier course. Better reviews.', parking: 'More groups book a tee time.', clubhouse: 'Bigger tips. Groups wait longer at the counter.',
+  gardens: 'A prettier course. Better reviews.', parking: 'More groups book a tee time.', clubhouse: 'Bigger tips. Groups wait longer at the counter.',
   putting_green: 'Golfers pay to warm up. They wait longer on the course.', snack_shack: 'Golfers spend more at the turn.', driving_range: 'Golfers spend more on range balls.',
   hole_4: 'Hole 4 earns more. Its green lasts longer.', hole_5: 'Hole 5 earns more. Its green lasts longer.', hole_6: 'Hole 6 earns more. Its green lasts longer.',
   hole_7: 'Hole 7 earns more. Its green lasts longer.', hole_8: 'Hole 8 earns more. Its green lasts longer.', hole_9: 'Hole 9 earns more. Its green lasts longer.',
@@ -1227,7 +1210,7 @@ const WHAT = { boots: 'You walk faster.', shop: 'Faster check in. Every fee goes
   halfway: 'Golfers spend more at the turn.', fleet: 'Your greenskeeper cuts faster and finer.', pavilion: 'Every event pays more.',
   lounge: 'Groups wait longer at the counter.', caddies: 'Every hole plays faster.', first_tee: 'Groups tee off closer together. Fewer walk off.' };
 const GROUNDS = cfg.championship.name + ' needs it. Tournament days pay ' + Math.round(cfg.championship.crowd * 100) + '% more at the gates.';
-const BUILD = { cart_barn: 'Golfers ride. Rounds go faster. A rental fee.', putting_green: 'A place to warm up. A small fee a golfer.', snack_shack: 'Food at the turn. Money from every golfer.',
+const BUILD = { putting_green: 'A place to warm up. A small fee a golfer.', snack_shack: 'Food at the turn. Money from every golfer.',
   driving_range: 'Range balls. Money from every golfer.', bev_cart: 'Drinks for groups stuck on the course. They calm down and they pay.',
   hole_7: 'One more hole. More money a round.', hole_8: 'One more hole. More money a round.', hole_9: 'One more hole. More money a round.',
   bar: 'A bar by the 18th green. Golfers stop for a drink after the round.', short_game: 'Chipping and bunker practice. A fee to warm up. A better looking course.',
@@ -1248,7 +1231,25 @@ const WHO = { clerk: 'Checks groups in for you.', starter: 'Sends groups off tee
 const titleOf = (it, here) => (it.kind === 'gm' && !it.level ? 'Hire a General Manager' : it.kind === 'land' || it.kind === 'meet' || it.kind === 'champ' || it.kind === 'job' || it.kind === 'post' || it.kind === 'cand' || it.kind === 'pass' || it.kind === 'move' || it.kind === 'fire' || (it.kind === 'hire' && it.done) || it.kind === 'design' || it.kind === 'clear' || it.kind === 'decor' || it.kind === 'clothes' || it.kind === 'shape' ? it.name : it.kind === 'layout' ? 'Rebuild: ' + it.name + ' · ' + it.yards + ' yards' : it.layout ? (here ? '' : 'Hole ' + it.hole + ': ') + it.name + ' · ' + it.yards + ' yards' : it.kind === 'build' ? 'Build the ' + it.name : it.kind === 'hire' ? 'Hire a ' + it.name : it.kind === 'tier' || it.kind === 'tourney' ? it.name : it.name + ' · Level ' + it.level);
 /* WHAT THE NEXT LEVEL ADDS, by name (config economy.looks): the card says it before you pay for it */
 const addsOf = it => { const n = it.kind === 'up' && !it.done ? lookOf(cfg, it.id, (it.level | 0) + 1) : ''; return n ? 'Adds: ' + n + '. ' : ''; };
-const whatOf = it => (it.kind === 'land' ? landWhat(it) : it.kind === 'gm' ? gmWhat(it) : it.kind === 'meet' ? 'Flip through them and pick one. Or send them home.' : it.kind === 'job' ? 'A job you assign. Move a hire with a handicap of ' + hcpText(it.max) + ' or better here. Lessons pay every morning.' : it.kind === 'post' || it.kind === 'cand' || it.kind === 'pass' || it.kind === 'move' || it.kind === 'fire' || (it.kind === 'hire' && it.done) ? crewWhat(it) : it.kind === 'clothes' ? 'Hats, shirts, glasses and more. Some you earn. The rest are sold here.' : it.kind === 'train' ? trainWhat(it) : it.kind === 'clear' ? (it.blocks ? 'In the way of the ' + cfg.economy.pads[it.blocks].name + '. Gone at once.' : 'A tidier course. Reviews like it.') : it.kind === 'design' ? (S.phase === 'after' ? 'Bunkers, trees and water. Reviews like a good looking hole. It plays a little slower.' : 'Design it after hours, when the course is empty.') : it.kind === 'layout' ? LAYOUT[it.layout] + (S.designs[it.hole] ? ' Clears your design here.' : '') + (it.locked ? ' After hours only.' : '') : it.layout ? LAYOUT[it.layout] : it.kind === 'build' ? BUILD[it.id] : it.kind === 'hire' ? WHO[it.id] : it.kind === 'tier' ? tierWhat(it) : it.kind === 'tourney' ? tourneyWhat(it) : it.kind === 'champ' ? champWhat(it) : it.kind === 'shape' ? (S.phase === 'after' ? 'Bend it, or move the tee. Par stays. Clears your design here. ' + money(cfg.shape.cost) + ' a change.' : 'Shape it after hours, when the course is empty.') : it.kind === 'decor' ? (S.phase === 'after' ? 'Flowers, benches, a fountain. Reviews like a pretty course.' : 'Decorate after hours, when the course is empty.') : addsOf(it) + (WHAT[it.id] || '')) || '';
+/* THE CARTS, IN REAL NUMBERS (the owner, 2026-12-22: "book more tee times with more carts ... real ways that make real
+   changes"). What the next purchase at the barn does to the course as it stands today, every number worked out by the
+   sim (cartsAt): the carts, the round, the tee times. And who is asking for a time, so it is clear if more are any use. */
+const some = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+function cartWhat(it) {
+  const l = it.kind === 'build' ? 0 : it.level, a = cartsAt(S, ctx, l), b = cartsAt(S, ctx, l + 1), G = cfg.golfers;
+  if (it.done) return some(a.fleet, 'cart', 'carts') + '. ' + some(a.cap, 'tee time', 'tee times') + ' a day. The whole fleet is yours.';
+  const quick = Math.round(a.roundS - b.roundS), more = b.cap - a.cap, want = wantedOf(S);
+  return (l ? some(b.fleet - a.fleet, 'more cart', 'more carts') + ', and all of them faster. ' : b.fleet + ' carts, ' + G.cartRiders + ' golfers to a cart. ')
+    + (quick > 0 ? 'The average round drops about ' + some(quick, 'second', 'seconds') + '. ' : '')
+    + (more > 0 ? (more === 1 ? '1 more tee time a day' : more + ' more tee times a day') + ', from tomorrow.' : 'Still ' + a.cap + ' tee times a day.')
+    + (more > 0 && want <= a.cap && l ? ' You have times to spare. More groups come with stars and a bigger Parking Lot.' : '');
+}
+/* the barn as it stands: who can ride, what is out, and today's tee sheet */
+function cartNote() {
+  const out = S.cartsOut, booked = wantedOf(S) - S.full;
+  return some(S.fx.fleet, 'cart', 'carts') + (out ? ', ' + out + ' out now' : '') + '. ' + some(S.sheet.cap, 'tee time', 'tee times') + ' today, ' + (S.full > 0 ? 'all booked. ' + some(S.full, 'group', 'groups') + ' found none.' : booked + ' booked.');
+}
+const whatOf = it => ((it.kind === 'up' || it.kind === 'build') && it.id === 'cart_barn' ? cartWhat(it) : it.kind === 'land' ? landWhat(it) : it.kind === 'gm' ? gmWhat(it) : it.kind === 'meet' ? 'Flip through them and pick one. Or send them home.' : it.kind === 'job' ? 'A job you assign. Move a hire with a handicap of ' + hcpText(it.max) + ' or better here. Lessons pay every morning.' : it.kind === 'post' || it.kind === 'cand' || it.kind === 'pass' || it.kind === 'move' || it.kind === 'fire' || (it.kind === 'hire' && it.done) ? crewWhat(it) : it.kind === 'clothes' ? 'Hats, shirts, glasses and more. Some you earn. The rest are sold here.' : it.kind === 'train' ? trainWhat(it) : it.kind === 'clear' ? (it.blocks ? 'In the way of the ' + cfg.economy.pads[it.blocks].name + '. Gone at once.' : 'A tidier course. Reviews like it.') : it.kind === 'design' ? (S.phase === 'after' ? 'Bunkers, trees and water. Reviews like a good looking hole. It plays a little slower.' : 'Design it after hours, when the course is empty.') : it.kind === 'layout' ? LAYOUT[it.layout] + (S.designs[it.hole] ? ' Clears your design here.' : '') + (it.locked ? ' After hours only.' : '') : it.layout ? LAYOUT[it.layout] : it.kind === 'build' ? BUILD[it.id] : it.kind === 'hire' ? WHO[it.id] : it.kind === 'tier' ? tierWhat(it) : it.kind === 'tourney' ? tourneyWhat(it) : it.kind === 'champ' ? champWhat(it) : it.kind === 'shape' ? (S.phase === 'after' ? 'Bend it, or move the tee. Par stays. Clears your design here. ' + money(cfg.shape.cost) + ' a change.' : 'Shape it after hours, when the course is empty.') : it.kind === 'decor' ? (S.phase === 'after' ? 'Flowers, benches, a fountain. Reviews like a pretty course.' : 'Decorate after hours, when the course is empty.') : addsOf(it) + (WHAT[it.id] || '')) || '';
 /* A SECOND CLUB and the manager who runs the one you leave: every number from the config */
 function landWhat(it) {
   const C = cfg.clubs;
@@ -1441,10 +1442,10 @@ function paintStaff() {
     }
     const posts = j.items.filter(i => i.kind === 'post'), out = posts.find(i => i.waiting);
     const acts = job(null, false, j.name, out ? 'The ad is out' : 'Nobody yet', out ? 'A hiring agent brings the candidates in the morning.' : (WHO[j.role] || '') + ' You pay for the ad, then a signing fee to whoever you hire. Better ads bring better people.');
-    if (!out) for (const m of posts) { const f = feeSpan(j.role, m.id.slice(j.role.length + 1)), through = S.cash - m.cost - spoken() >= cheapestOf(j.role, m.id.slice(j.role.length + 1));
+    if (!out) for (const m of posts) { const f = feeSpan(j.role, m.id.slice(j.role.length + 1)), through = S.cash - m.cost - owedOf(S, ctx) >= asksOf(S, ctx, j.role, m.id.slice(j.role.length + 1));
       act(acts, m.name, money(m.cost) + ' · ' + m.n + ' candidates', m.can && through, () => { staffBuy('post', m.id); paintStaff(); }, !m.can);
       const sm = document.createElement('small'); sm.textContent = 'Then ' + money(f[0]) + '-' + money(f[1]) + ' to hire'; acts.lastChild.append(sm); }
-    if (!out && posts.length) { const m = posts[0], short = m.cost + spoken() + cheapestOf(j.role, m.id.slice(j.role.length + 1)) - S.cash;
+    if (!out && posts.length) { const m = posts[0], short = m.cost + owedOf(S, ctx) + asksOf(S, ctx, j.role, m.id.slice(j.role.length + 1)) - S.cash;
       if (short > 0) { const p = document.createElement('p'); p.className = 'warn'; p.textContent = m.can ? 'You have ' + money(S.cash) + '. That pays for the ad but not the hire. ' + money(short) + ' more would do it.' : money(short) + ' more pays for an ad and a hire.'; acts.before(p); } }
   }
   /* the jobs that come with a place */
@@ -1628,10 +1629,10 @@ function paintPlace(pid) {
   const pl = cfg.economy.places[pid], hole = !!(pl && pl.build && cfg.economy.pads[pl.build].kind === 'hole');
   $('placeNote').textContent = card.obstacle ? (card.items[0].done ? 'Cleared.' : card.items[0].blocks ? 'It stands where the ' + cfg.economy.pads[card.items[0].blocks].name + ' will go.' : 'It is in the rough. A tidy course reviews better.')
     : card.st === 'locked' ? card.need + '.' : card.st === 'building' ? (hole ? 'It opens tomorrow morning.' : 'It is being built.')
-    : card.st === 'clearing' ? 'Mow the plot clear. It opens the next morning.' : hole && card.st === 'open' && map.layouts[cfg.economy.pads[pl.build].hole] ? 'Pick a layout. You can rebuild it later, after hours.' : card.items.every(i => i.done) ? 'Nothing more to buy here.' : '';
+    : card.st === 'clearing' ? 'Mow the plot clear. It opens the next morning.' : hole && card.st === 'open' && map.layouts[cfg.economy.pads[pl.build].hole] ? 'Pick a layout. You can rebuild it later, after hours.' : pid === 'cart_barn' && card.st === 'done' ? cartNote() : card.items.every(i => i.done) ? 'Nothing more to buy here.' : '';
   /* money kept for somebody on the way is easy to spend here by mistake: say so while it matters */
   { const jobs = [...new Set(Object.keys(S.posts).concat(Object.keys(S.pools)))].filter(q => !S.staff[q]);
-    if (jobs.length && S.cash < spoken() * 3) { const p = document.createElement('p'), f = jobs.map(q => (S.pools[q] ? S.pools[q].c.reduce((n, c) => Math.min(n, c.fee), Infinity) : feeSpan(q, S.posts[q])[0])).reduce((a, b) => a + b, 0);
+    if (jobs.length && S.cash < owedOf(S, ctx) * 3) { const p = document.createElement('p'), f = jobs.map(q => (S.pools[q] ? S.pools[q].c.reduce((n, c) => Math.min(n, c.fee), Infinity) : feeSpan(q, S.posts[q])[0])).reduce((a, b) => a + b, 0);
       p.className = 'keep'; p.textContent = 'You are hiring. Keep at least ' + money(f) + ' for the signing ' + (jobs.length === 1 ? 'fee.' : 'fees.'); box.append(p); } }
   for (const it of card.items) {
     if (STAFF_KIND[it.kind]) continue;
@@ -1643,7 +1644,7 @@ function paintPlace(pid) {
       b.addEventListener('click', () => { const paid = it.cost, kind = it.kind;   /* what was paid, read before the card is painted again */
         const made = S.log.length; held = []; command(S, 'buy', kind, it.id); if (R) R.snapshot(S); step(S, ctx); const said = held; held = null; hud(true); paintPlace(pid);
         /* a build that takes a while puts the card away, so the day runs and you watch it go up */
-        const f = R && (R.fresh() || (kind === 'build' && S.log.length > made ? R.site(it.id) || { x: S.player.x, y: S.player.y, r: 0 } : null)), stands = f && kind !== 'clear' ? payShow(f, paid) : 0;
+        const f = R && (R.fresh() || ((kind === 'build' || it.id === 'cart_barn') && S.log.length > made ? R.site(it.id) || { x: S.player.x, y: S.player.y, r: 0 } : null)), stands = f && kind !== 'clear' ? payShow(f, paid) : 0;
         const tell = () => { for (const [t, ms] of said) banner(t, ms); };   // its news comes as it lands
         if (f) peekAt(f, kind === 'clear' || kind === 'build', stands, tell); else tell(); });
     }

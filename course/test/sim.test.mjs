@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
 import { MAP } from '../map.js';
-import { lookOf, staffRoster, groundsLeft, gateOf, FILED, moodOf, priceOf, priceList, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf, candidates, crewFx, crewOf, skillOf, lessonsOf, canTeach, hcpText, champCost, perksOf, teamOf, landMap, staffingOf, gmShare, gmCost, clubsOf, hereAfter } from '../sim.js';
+import { nextSpend, asksOf, owedOf, sheetPlan, fleetAt, cartPace, cartsFor, cartsAt, wantedOf, lookOf, staffRoster, groundsLeft, gateOf, FILED, moodOf, priceOf, priceList, recordsOf, trophiesOf, shapeCheck, shapesOf, brandOf, decoCheck, rivalStars, rivalPull, pathNet, designCheck, designDecode, designEncode, designBudget, holesOf, newCourse, startShift, step, endShift, makeCtx, replay, command, roundPlan, buildRoute, goalOf, starsOf, goalFor, stations, migrateCourse, levelOf, upgradeCost, feeOf, shopList, looksOf, placeCard, placeAt, shown, obShown, tierRank, ring2, milestoneOf, milestonesOf, membersOf, rivalStars as rivalAt, trainCost, resume, wardrobeOf, hasItem, itemOf, candidates, crewFx, crewOf, skillOf, lessonsOf, canTeach, hcpText, champCost, perksOf, teamOf, landMap, staffingOf, gmShare, gmCost, clubsOf, hereAfter } from '../sim.js';
 import { makeBot } from '../bot.js';
 import { runShifts } from '../headless.mjs';
 
@@ -635,7 +635,7 @@ test('hands on: cart keys, the snack shack and the range each need a hand, or a 
   /* hire the three and it all runs */
   const staffed = JSON.parse(JSON.stringify(alone)); staffed.staff.attendant = 1; staffed.staff.cook = 1; staffed.staff.range_hand = 1;
   const B = run(staffed, false);
-  assert.ok(B.tally.extras > 0); assert.ok(B.groups.some(g => g.cart)); assert.equal(B.baskets <= CONFIG.economy.rangeBaskets, true);
+  assert.ok(B.tally.extras > 0); assert.ok(B.tally.rode > 0, 'groups rode'); assert.equal(B.cartsOut, 0, 'and every cart came back'); assert.equal(B.baskets <= CONFIG.economy.rangeBaskets, true);
   /* or do it by hand: the goal line sends the player to each */
   const C = run(base, true);
   assert.ok(C.tally.extras > 0, 'by hand, the extras come in');
@@ -1780,8 +1780,8 @@ test('the green fee: set for tomorrow, it prices the round and books the tee she
     assert.ok(more > 0); assert.equal(b.live.length, n + fit, 'a cheap day has more, up to a full sheet'); assert.equal(b.S.full, a.S.full + more - fit); }
   for (let i = 0; i < n; i++) { assert.equal(b.S.groups[i].arrive, a.S.groups[i].arrive); assert.equal(b.S.groups[i].size, a.S.groups[i].size); assert.equal(b.S.groups[i].type, a.S.groups[i].type); }
   assert.equal(b.S.rng, a.S.rng, 'the extra groups come from their own stream');
-  const fa = feeOf(a.S, a.ctx), fd = feeOf(d.S, d.ctx), fb = feeOf(b.S, b.ctx);
-  assert.ok(Math.abs(fd / fa - P.steps[P.std + top].fee) < 1e-9); assert.ok(Math.abs(fb / fa - P.steps[0].fee) < 1e-9);
+  const fa = feeOf(a.S, a.ctx), fd = feeOf(d.S, d.ctx), fb = feeOf(b.S, b.ctx), warm = q => (q.pg >= CONFIG.economy.practiceMinCondition ? q.fx.practice : 0);   // the practice green's few dollars are not the green fee
+  assert.ok(Math.abs((fd - warm(d.S)) / (fa - warm(a.S)) - P.steps[P.std + top].fee) < 1e-9); assert.ok(Math.abs((fb - warm(b.S)) / (fa - warm(a.S)) - P.steps[0].fee) < 1e-9);
   assert.ok(d.S.fx.patCounter < a.S.fx.patCounter && b.S.fx.patCounter > a.S.fx.patCounter, 'a dear round waits less');
   assert.ok(d.S.goal <= a.S.goal && d.S.goal > 0, 'the goal is within reach of the sheet that came');
   /* what the page shows is what the sim charges */
@@ -1889,4 +1889,88 @@ test('the hiring agent: a candidate is hired, and a list sent home, from anywher
   /* nothing else is bought from afar, and a job with no list hires no one */
   const lv = S.levels.shop; command(S, 'buy', 'up', 'shop'); command(S, 'buy', 'cand', 'starter:0'); step(S, ctx);
   assert.equal(S.levels.shop, lv); assert.equal(S.cash, cash - who.cost);
+});
+
+/* ---- carts are a real system, and an ad is half of a hire (the owner, 2026-12-22) ---- */
+const cartCourse = (barn, over) => {
+  const c = newCourse(CONFIG, MAP, 77); c.shiftsFiled = 24; c.stars = 4.1; c.levels = { shop: 5, starter: 5, parking: 6, clubhouse: 4 }; c.reviews = Array.from({ length: 40 }, () => 4.1);
+  for (const h of c.holes) h.green = 85;
+  if (barn) { c.unlocks.cart_barn = 'done'; c.levels.cart_barn = barn; }
+  c.staff = { clerk: 4, starter: 4, greenskeeper: 4 }; if (barn) c.staff.attendant = 4;
+  return Object.assign(c, over || {});
+};
+test('carts: a finite fleet that goes out and comes back, and a group rides only if enough are in the barn', () => {
+  const G = CONFIG.golfers, up = CONFIG.economy.upgrades.cart_barn;
+  assert.equal(fleetAt(CONFIG, 0), 0); assert.equal(fleetAt(CONFIG, 1), G.fleet); assert.equal(fleetAt(CONFIG, 3), G.fleet + 2 * up.carts);
+  assert.deepEqual([1, 2, 3, 4].map(n => cartsFor(CONFIG, n)), [1, 1, 2, 2], 'two to a cart, two carts a group at most');
+  for (const barn of [1, 4]) {
+    const c = cartCourse(barn), ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP), bot = makeBot(), rode = new Set(), walked = new Set(); let most = 0, back = false, was = 0;
+    while (S.phase !== 'after') {
+      bot(S, ctx); step(S, ctx);
+      let held = 0; for (const g of S.groups) { held += g.nc; if (g.cart) { assert.equal(g.nc, cartsFor(CONFIG, g.size)); rode.add(g.id); } else if (g.st === 'play') { assert.equal(g.nc, 0); walked.add(g.id); } }
+      assert.equal(S.cartsOut, held, 'every cart out is with a group'); assert.ok(held <= S.fx.fleet, 'never more out than you own');
+      if (held < was) back = true; was = held; if (held > most) most = held;
+    }
+    assert.ok(back, 'carts come back'); assert.equal(S.cartsOut, 0, 'all of them, by the end');
+    assert.ok(rode.size > 0); assert.equal(S.groups.reduce((n, g) => n + g.mk, 0), 0, 'with an attendant nobody is let down at the barn');
+    if (barn === 1) { assert.ok(walked.size > 0, 'a small fleet cannot carry everyone'); assert.ok(most > G.fleet - 2, 'and it is all in use'); }
+    const e = endShift(S, ctx, c).result; assert.equal(e.rode, S.tally.rode); assert.ok(e.rentals > 0);
+    const again = replay(c, S.log.concat([[S.tick, 'end']]), CONFIG, MAP); assert.equal(again.result.rode, e.rode); assert.equal(again.result.cash, e.cash);
+  }
+});
+test('carts: every level is a faster course and never fewer tee times, and the whole ladder is a longer sheet', () => {
+  let last = null;
+  for (const [tier, starts] of [['muni', 1], ['public', 2]]) for (let l = 0; l <= CONFIG.economy.upgradeMax; l++) {
+    const P = sheetPlan(CONFIG, CONFIG.shift.teeGapS, starts, fleetAt(CONFIG, l), cartPace(CONFIG, l), false);
+    assert.ok((P.cap - 1) * P.slot <= (CONFIG.shift.lastTeeS - CONFIG.shift.firstTeeS) * CONFIG.shift.tick, tier + ': the last time is before the last tee');
+    if (l) assert.ok(P.cap >= last.cap && P.slot <= last.slot, tier + ' level ' + l);
+    if (l === 1) assert.ok(P.cap > last.cap, 'the barn itself opens a tee time');
+    if (l === CONFIG.economy.upgradeMax) assert.ok(P.cap >= 1.4 * sheetPlan(CONFIG, CONFIG.shift.teeGapS, starts, 0, 1, false).cap, 'all of it is a much longer sheet');
+    last = P;
+  }
+});
+test('carts: more of them means faster rounds, more rounds and more money, and tee 1 does not back up', () => {
+  const run = barn => { const T = { r: 0, s: 0, cash: 0, q: 0, cap: 0, w: 0 }; for (let k = 1; k <= 8; k++) {
+    const c = cartCourse(barn, { seed: k * 911 }), ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP), bot = makeBot(); let q = 0;
+    while (S.phase !== 'after') { bot(S, ctx); step(S, ctx); let n = 0; for (const g of S.groups) if (g.st === 'teeWait' && g.hi === 0) n++; if (n > q) q = n; }
+    const e = endShift(S, ctx, c).result; T.r += e.rounds; T.s += e.avgRoundS; T.cash += e.cash; T.w += e.walkOffs; T.cap = S.sheet.cap; if (q > T.q) T.q = q; } return T; };
+  const none = run(0), one = run(1), mid = run(5), max = run(10);
+  for (const [a, b, name] of [[none, one, 'the barn'], [one, mid, 'to level 5'], [mid, max, 'to the top']]) { assert.ok(b.s < a.s, name + ': rounds are faster'); assert.ok(b.r > a.r, name + ': more rounds'); assert.ok(b.cash > a.cash, name + ': more money'); assert.ok(b.cap > a.cap, name + ': more tee times'); }
+  assert.ok(max.r >= none.r * 1.3, 'a third more rounds over the whole ladder'); assert.ok(max.s < none.s * 0.8, 'and a fifth off the round');
+  for (const t of [none, one, mid, max]) assert.ok(t.q <= 2, 'the most groups waiting on tee 1 at once: ' + t.q);
+});
+test('carts: the barn card\'s numbers are the course\'s own', () => {
+  const c = cartCourse(3), ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP), a = cartsAt(S, ctx, 3), b = cartsAt(S, ctx, 4);
+  assert.equal(a.cap, S.sheet.cap, 'the tee times it says are today\'s sheet'); assert.equal(a.fleet, S.fx.fleet);
+  const next = clone(c); next.levels.cart_barn = 4; assert.equal(startShift(next, CONFIG, MAP).sheet.cap, b.cap, 'and what it promises is tomorrow\'s');
+  assert.ok(b.roundS < a.roundS); assert.equal(wantedOf(S), S.groups.length + S.full);
+  /* the seconds it promises are close to what the days show (the average of many) */
+  const avg = barn => { let t = 0; for (let k = 1; k <= 30; k++) { const q = cartCourse(barn, { seed: k * 313 }); t += play(q, CONFIG, makeBotOnce).end.result.avgRoundS; } return t / 30; };
+  const c0 = cartCourse(0), c0x = makeCtx(c0, CONFIG, MAP), S0 = startShift(c0, CONFIG, MAP), said = cartsAt(S0, c0x, 0).roundS - cartsAt(S0, c0x, 5).roundS, was = avg(0) - avg(5);
+  assert.ok(Math.abs(said - was) < was * 0.35, 'promised ' + said.toFixed(1) + ' s, got ' + was.toFixed(1) + ' s');
+});
+test('carts: a course saved before the fleet loads and plays, with the carts its barn level holds', () => {
+  const old = cartCourse(6); old.shiftsFiled = 60;
+  const c = migrateCourse(JSON.parse(JSON.stringify(old)), CONFIG, MAP); assert.ok(c);
+  const { S, end } = play(c, CONFIG, makeBotOnce);
+  assert.equal(S.fx.fleet, fleetAt(CONFIG, 6)); assert.ok(end.result.rode > 0); assert.equal(end.result.stuck + end.result.cutOff, 0);
+});
+test('an ad is suggested only when the cash covers it, the cheapest hire it can bring, and anyone already on the way (the owner, 2026-12-22)', () => {
+  const c = newCourse(CONFIG, MAP, 5); c.shiftsFiled = 3;
+  const ctx = makeCtx(c, CONFIG, MAP), S = startShift(c, CONFIG, MAP), ad = CONFIG.recruit.methods[0];
+  S.groups = []; S.phase = 'after'; S.afterT = S.tick;
+  const n0 = nextSpend(S, ctx), jobs = ['clerk', 'starter', 'greenskeeper'], cheapest = Math.min(...jobs.map(r => ad.cost + asksOf(S, ctx, r, ad.id)));
+  assert.equal(n0.buy, null, 'broke: nothing to do but save');
+  S.cash = ad.cost; const broke = goalOf(S, ctx);
+  assert.notEqual(broke.kind, 'post', 'the ad alone is not enough'); S.cash = cheapest - 1; assert.notEqual(goalOf(S, ctx).kind, 'post');
+  S.cash = cheapest; const g = goalOf(S, ctx); assert.equal(g.kind, 'post'); assert.ok(g.staff);
+  const role = g.id.split(':')[0]; assert.equal(asksOf(S, ctx, role, ad.id), Math.min(...candidates(CONFIG, S.seed, S.no, role, ad.id).map(x => x.fee)));
+  /* with that ad out, its hire is spoken for: the same cash posts nothing more, and buys nothing that would eat it */
+  command(S, 'buy', 'post', g.id); step(S, ctx);
+  assert.ok(S.posts[role]); assert.equal(owedOf(S, ctx), asksOf(S, ctx, role, ad.id)); assert.equal(S.cash, owedOf(S, ctx)); assert.equal(nextSpend(S, ctx).buy, null);
+  /* and in the morning the candidates can be paid */
+  S.phase = 'after'; const next = endShift(S, ctx, c).course;
+  assert.ok(Math.min(...next.pools[role].c.map(x => x.fee)) <= next.cash);
+  /* the page has no rule of its own */
+  const page = fs.readFileSync(new URL('../main.js', import.meta.url), 'utf8'); assert.ok(!/function nextSpend|function spoken|function cheapestOf/.test(page) && /nextSpend\(S, ctx\)/.test(page));
 });

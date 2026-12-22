@@ -361,7 +361,7 @@ body.designing #goal,body.designing #sheet,body.designing #leave,body.designing 
 #resSaid .bad b{color:var(--bad)}
 #resSaid .good b{color:var(--ok)}
 #resWhy{color:#a8321f;font-weight:800}
-#resNext{font-weight:800;color:var(--ink)}
+#resNext,#resCarts{font-weight:800;color:var(--ink)}
 /* the town: the morning paper and a milestone scene, on the day's card */
 #resPaper{background:#fff;border:2.5px solid var(--deep);border-radius:6px;padding:8px 12px 10px;margin:10px 0 12px;box-shadow:0 3px 0 var(--deep);text-align:left}
 #resPaper small{display:block;font:15px var(--display);color:var(--ink2);border-bottom:2px solid var(--deep);padding-bottom:4px;margin-bottom:6px}
@@ -718,6 +718,7 @@ body.map .mood{display:none !important}
     <div id="resRec"></div>
     <div id="resClub"></div>
     <div class="rows" id="resRows"></div>
+    <p id="resCarts" hidden></p>
     <h3 id="resSaidHead">What they said</h3>
     <div id="resSaid"></div>
     <h3 id="resRegHead">Your regulars</h3>
@@ -866,6 +867,6 @@ body.map .mood{display:none !important}
 <!-- three.js is most of what it takes to start: fetch it with the page, not after main.js and render.js have asked for it -->
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.module.min.js">
 <link rel="modulepreload" href="/assets/vendor/three-0.180.0/three.core.min.js">
-<script type="module" src="main.js?v=124"></script>
+<script type="module" src="main.js?v=125"></script>
 </body>
 </html>
