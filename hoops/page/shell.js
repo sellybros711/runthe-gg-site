@@ -165,13 +165,39 @@ function renderAppBar(screen){
 
 // ── loading ────────────────────────────────────────────────────────────────
 
+/* A 404 or a 503 is a failed load too. Read as JSON it would throw a parse
+   error halfway down an HTML error page, which says nothing useful. */
+function fetchJson(url){
+  return fetch(url).then(function(r){
+    if (!r.ok) throw new Error(url + ' answered ' + r.status);
+    return r.json();
+  });
+}
+
+/* CAREER IS TWO SCRIPTS OF ITS OWN (career.js, career-ui.js), and when either
+   is missing career-ui.js quits before it paints the hero. The button then
+   sat disabled under "Start your career" for ever, with nothing to say why.
+   Now the hero says so and its button is the Retry. A reload is the retry:
+   every script that reads RTF_CAREER read it once, at parse time. */
+var CAREER_FAILED = 'Career did not load. Check your connection and retry.';
+function careerFailed(){
+  var go = $('b-career'), say = $('ch-say');
+  if (!go) return;
+  if (say) { say.hidden = false; say.textContent = CAREER_FAILED; say.classList.add('bad'); }
+  go.textContent = 'Retry';
+  go.disabled = false;
+  go.onclick = function(){ go.disabled = true; location.reload(); };
+}
+
+var BOOT_FAILED = 'The league did not load. Check your connection and retry.';
 function boot(){
+  bootReset();
   Promise.all([
-    fetch('data/players.json?v=5').then(function(r){ return r.json(); })
+    fetchJson('data/players.json?v=5')
       .then(function(v){ bootStep('Players loaded.'); return v; }),
-    fetch('data/chemistry.json?v=1').then(function(r){ return r.json(); })
+    fetchJson('data/chemistry.json?v=1')
       .then(function(v){ bootStep(); return v; }).catch(function(){ bootStep(); return null; }),
-    fetch('data/teams.json?v=4').then(function(r){ return r.json(); })
+    fetchJson('data/teams.json?v=4')
       .then(function(v){ bootStep(); return v; }).catch(function(){ bootStep(); return null; })
   ]).then(function(res){
     if (res[1]) E.setCuratedChemistry(res[1]);
@@ -212,6 +238,7 @@ function boot(){
     if (yrs.length) $('home-era').textContent = yrs[0] + ' to ' + yrs[yrs.length - 1];
     $('b-start').disabled = false;
     bootStep('Real seasons. Real stats. From Basketball-Reference.');
+    if (!window.RTF_CAREER_UI) careerFailed();
 
     /* A SAVED RUN NO LONGER HIJACKS THE LOAD. It used to jump straight to
        whatever screen the run was on, so a returning player never saw this page
@@ -267,6 +294,10 @@ function boot(){
     /* The first-run guide no longer opens by itself (owner's call: no auto
        tutorial on any game). "Show me around" in How to play opens it. */
   }).catch(function(err){
-    bootFailed('The league did not load: ' + err.message);
+    /* The cause is for a developer, so it goes to the console. Before the
+       league is in, a Retry asks for the files again. After it, the failure
+       was a step of the boot itself, and only a fresh page starts that over. */
+    try { console.warn('hoops boot:', err); } catch (e) {}
+    bootFailed(BOOT_FAILED, DATA ? function(){ location.reload(); } : boot);
   });
 }

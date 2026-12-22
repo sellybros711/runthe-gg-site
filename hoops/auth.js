@@ -68,20 +68,43 @@
      A cheap poll, because there is no load event to hang this on that is not
      also the thing being waited for, and a deadline, because a genuinely
      blocked CDN has to end as a clear "not available" rather than a spinner
-     that never stops. */
-  const RETRY_MS = 150, GIVE_UP_MS = 15000;
+     that never stops.
+
+     THE CLOCK STARTS HERE, AT PARSE, NOT IN boot(). The game calls boot()
+     only once the league has loaded, so a league that failed (or took twenty
+     seconds on a train) left the sheet and the cabinet on "Checking for your
+     account" for good: the deadline had never been set. Only the clock moves
+     here. The client itself still starts in boot() and no earlier, because
+     the page registers its onChange just after boot(), and a sign in that
+     landed before that would never reach cloudPull.
+
+     THE TAG SAYS WHEN IT FAILED. A refused CDN fires `error` on the script
+     element, so a blocked library is "signed out" at once rather than after
+     the deadline. And a library that lands AFTER the deadline (a slow phone)
+     still starts on its `load`, so a short deadline costs a slow connection a
+     few seconds as a guest, never the account. */
+  const RETRY_MS = 150, GIVE_UP_MS = 8000;
+  let asked = false, gaveUp = false;
+  function giveUp() {
+    if (sb || gaveUp) return;
+    gaveUp = true;
+    if (waitTimer) { clearInterval(waitTimer); waitTimer = null; }
+    waiting = false;                   // it is not coming
+    fire();
+  }
+  setTimeout(giveUp, GIVE_UP_MS);
+  const tag = document.querySelector('script[src*="supabase-js"]');
+  if (tag) {
+    tag.addEventListener('error', giveUp);
+    tag.addEventListener('load', () => { if (asked && !sb) start(); });
+  }
   function boot() {
+    asked = true;
     if (sb) return true;
     if (start()) return true;
-    if (waitTimer) return false;       // already waiting
-    const deadline = Date.now() + GIVE_UP_MS;
+    if (waitTimer || gaveUp) return false;   // already waiting, or the tag's load will start it
     waitTimer = setInterval(() => {
-      if (start()) { clearInterval(waitTimer); waitTimer = null; return; }
-      if (Date.now() > deadline) {
-        clearInterval(waitTimer); waitTimer = null;
-        waiting = false;               // it is not coming
-        fire();
-      }
+      if (start()) { clearInterval(waitTimer); waitTimer = null; }
     }, RETRY_MS);
     return false;
   }
