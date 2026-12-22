@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 38,
+  version: 39,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -209,6 +209,26 @@ export const CONFIG = Object.freeze({
      share in a beanie when it snows. It changes how a night looks and sounds. It does not change who comes or what
      they spend. */
   weather: { wet: [0.3, 0.15, 0.35, 0.5], coats: { rain: 0.6, snow: 0.85 }, hats: 0.35 },
+
+  /* THE LIGHT (the owner, 2026-12-22: golden hour "in the live game"). A night opens in golden hour at 6 PM and fades to
+     full night with the clock. Each stop is a minute after 6 PM, and the light eases from one to the next (`dusk.js`).
+     `sun` is how hard the low sun comes in and `low` how far down it is, `sky` the sky's cool light on the shaded side,
+     `fill` the light that is everywhere, `key` the share of the big warm light over the room, `lamps` the pub's own
+     lamps, `windows` how many neighbours have a light on. `golden`, `blue` and `night` are the street's hours and add up
+     to 1. From the last stop on it is night, and night is the weather's own light (`SKY` in render.js).
+     `weather` says how much of the sun and the sky's light gets through, and how far the evening is `pull`ed toward the
+     weather's own colours, and how `grey` the street is instead of golden. It changes how a night looks. It changes no rule. */
+  light: {
+    stops: [
+      { at: 0,   sun: 1,    low: 0,    sunC: 0xffb066, sky: 1.0,  skyC: 0xa9b4ec, fillC: 0xb7a6d6, fill: 2.9,  keyC: 0xffd2a8, key: 0.3,  lamps: 0.25, windows: 0.1, golden: 1,    blue: 0,    night: 0 },
+      { at: 45,  sun: 0.95, low: 0.45, sunC: 0xff9c4c, sky: 0.95, skyC: 0xa6a8e6, fillC: 0xb89cc8, fill: 2.4,  keyC: 0xffc898, key: 0.32, lamps: 0.3 , windows: 0.3, golden: 0.95, blue: 0.05, night: 0 },
+      { at: 90,  sun: 0.6,  low: 0.9,  sunC: 0xff7038, sky: 0.8,  skyC: 0x9690dc, fillC: 0xa884b4, fill: 1.5,  keyC: 0xffbc88, key: 0.36, lamps: 0.55, windows: 0.6, golden: 0.55, blue: 0.4,  night: 0.05 },
+      { at: 112, sun: 0,    low: 1,    sunC: 0xff5a34, sky: 0.8,  skyC: 0x6c84ec, fillC: 0x6a74c8, fill: 1.35, keyC: 0xffbc88, key: 0.28, lamps: 0.8,  windows: 0.8, golden: 0.12, blue: 0.8,  night: 0.08 },
+      { at: 150, sun: 0,    low: 1,    sunC: 0xff5a34, sky: 0.6,  skyC: 0x5c78dc, fillC: 0x6070b8, fill: 1.05, keyC: 0xffc08a, key: 0.5,  lamps: 1,    windows: 0.95, golden: 0,   blue: 0.55, night: 0.45 },
+      { at: 195, sun: 0,    low: 1,    sunC: 0xff5a34, sky: 0,    skyC: 0x5c78dc, fillC: 0x8a6a58, fill: 0.55, keyC: 0xffc48a, key: 1,    lamps: 1,    windows: 1,   golden: 0,    blue: 0,    night: 1 },
+    ],
+    weather: { clear: { sun: 1, sky: 1, pull: 0, grey: 0 }, rain: { sun: 0, sky: 0.8, pull: 0.3, grey: 0.9 }, snow: { sun: 0.4, sky: 0.9, pull: 0.4, grey: 0.5 } },
+  },
 
   /* VIBE: what the room reads as decides who walks in. Every style, piece and upgrade carries
      tags; the room's share of each tag shifts the crowd. A base crowd kind is times

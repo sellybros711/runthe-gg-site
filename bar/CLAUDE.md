@@ -379,9 +379,9 @@ building the cutaway room leaves out: a brick front with real openings, a timber
 fascia, an upper floor, a cornice, a roof and a chimney, the east side, lamps, string lights, baskets. Keep true:
 
 - It is up only for the street view (`ui.movie.front`, `homeFront` in `main.js`). While you play, in the Look panel and
-  in the opening it is hidden, the sun is off and the street is at night. A browser check holds all three.
+  in the opening it is hidden. The Look panel and the opening stay at night. Play has its own light (the next section).
 - The room behind the glass is the live room. Never paint a picture of an interior on the shopfront's glass.
-- Golden hour is a low sun and a sky fill (`sun`, `skyFill` in `render.js`, both dark in play), the street's shared
+- Golden hour is a low sun and a sky fill (`sun`, `skyFill` in `render.js`), the street's shared
   fill (`setStreetHour` in `street.js`), and a sky painted in one shader in big pixels. No picture files.
 - The front follows the pub: its name, its width (`map.w`), a patio's way out, snow in winter. `frontKey` says when
   to build it again. The two room signs move for the street view and go back (`room.nameG`, `room.openG`).
@@ -401,6 +401,30 @@ fascia, an upper floor, a cornice, a roof and a chimney, the east side, lamps, s
   widest pub with everything at level 10 is 174, but that room is already 157 in plain play, over the 150 budget
   before the front is added. That is the room's to fix, not the front's.
 - The Look panel goes inside, because you pick clothes by looking at yourself.
+
+## A night opens at golden hour and fades with the clock
+
+The owner's call (2026-12-22): golden hour as a street view for the home, "then that look in the live game". The pub is
+open 6 PM to 2 AM, so a night starts in low sun at 6, goes red and long by 7:30, is blue by 8 and is night from about 9.
+The curve is `CONFIG.light`, `dusk.js` reads the sim's clock against it, and `lightRoom` in `render.js` sets the lights.
+Keep true:
+
+- Drawing only. Nothing in `sim.js` reads the light (`bar/test/light.test.mjs`). It follows the clock on the wall, so a
+  short first night gets the whole evening too. Before the sign flips it is 6 PM. Closed and after hours are night.
+- No light is added, removed or switched on and off. That builds every shader again and stalls a phone. The hour only
+  changes the strength and colour of the lights already there.
+- THE SUN COMES IN THROUGH THE SHOPFRONT (`sunlight.js`). The panes and the door that light the floor are the ones on the
+  home's front (`frontHoles` in `front.js`), so a change to the shopfront moves the light with it. Every lit material
+  works it out in its own shader (`patchSun`, which must run before the first material is made). A strength of 0 skips
+  it: the home, the pour, the portraits and a room after dark never ask.
+- The numbers every material shares are typed arrays. three.js copies a vector or a plain list for each material, and
+  then one write would not reach them.
+- What stands on the floor has a soft shade under it (one draw call, all night) and a long shadow while the sun is in.
+  A new piece gets its height in `shadeOf`. The beams and the dust are two more draw calls, only while the sun is up.
+- The street has named hours (`STREET_HOURS`). 'night' is play after dark and 'dusk' is the home: leave those two alone.
+  The neighbours' windows come on one at a time (`windows`), and at 1 they are as painted.
+- The weather still reads. Rain lets no sun in and turns the street grey, snow pales it (`CONFIG.light.weather`).
+- The home, the Look panel and the opening take nothing from this. The browser check holds the home's numbers.
 
 ## Outside, every surface has its own grain
 

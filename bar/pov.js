@@ -28,10 +28,19 @@ export function createPov(cfg, renderer, C) {
   camera.position.set(0, 1.55, 2.25);
   camera.lookAt(0, 0.62, 0);
 
-  scene.add(new THREE.HemisphereLight(0x9a7a68, 0x1a100c, 0.7));
+  const fill = new THREE.HemisphereLight(0x9a7a68, 0x1a100c, 0.7); scene.add(fill);
   const key = new THREE.SpotLight(0xffc48a, 30, 10, 0.7, 0.6, 1.2);
   key.position.set(0.6, 3.4, 1.4); key.target.position.set(0, 0.6, -0.2); scene.add(key, key.target);
   const rim = new THREE.PointLight(0xff5a9a, 4, 6, 1.5); rim.position.set(-1.6, 1.6, -2.4); scene.add(rim);
+
+  /* THE HOUR (`dusk.js`): early on a little of the evening reaches the glass, gold first and then blue. By dark, and
+     whenever the caller has nothing to say, it is the light above, unchanged. */
+  const NIGHT_FILL = fill.color.clone(), NIGHT_KEY = key.color.clone(), NIGHT_WALL = new THREE.Color(0x2a1812);
+  const GOLD = new THREE.Color(0xe0b090), BLUE = new THREE.Color(0x8088b8), GOLD_KEY = new THREE.Color(0xffb870), GOLD_WALL = new THREE.Color(0x76583e);
+  function setHour(golden, blue) {
+    fill.color.copy(NIGHT_FILL).lerp(BLUE, blue * 0.5).lerp(GOLD, golden); fill.intensity = 0.7 + 0.45 * golden + 0.1 * blue;
+    key.color.copy(NIGHT_KEY).lerp(GOLD_KEY, golden); key.intensity = 30 + 8 * golden; backWall.material.color.copy(NIGHT_WALL).lerp(GOLD_WALL, golden);
+  }
 
   /* the bar top, and the back bar out of focus behind it */
   const topMat = lacquer({ color: 0x3a1f12, roughness: 0.45, metalness: 0.1 });
@@ -587,5 +596,5 @@ export function createPov(cfg, renderer, C) {
     camera.updateProjectionMatrix();
   }
   if (env) shine(scene, env, 1);
-  return { scene, camera, setStation, update, resize, setShelf, frame };
+  return { scene, camera, setStation, setHour, update, resize, setShelf, frame };
 }

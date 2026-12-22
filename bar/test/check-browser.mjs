@@ -74,6 +74,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.waitForTimeout(700);
   const ext = await page.evaluate(() => ({ ...window.__bar.front(), calls: window.__bar.info().calls }));
   ok(ext.on && ext.dusk > 0.9, name + ': the home does not show the pub from the street (' + JSON.stringify(ext) + ')');
+  { const L = await page.evaluate(() => window.__bar.light()); ok(L.night === 1 && Math.abs(L.sun - 2.6) < 0.01 && L.windows === 1 && L.panes === 0, name + ': the light in play has reached the home street view (' + JSON.stringify(L) + ')'); }
   /* and a new pub is a dive from the street: nothing upgraded, chapter 1, the dive's own vibe */
   ok(ext.grade === 0 && ext.door === 1 && ext.lamps === 1 && ext.vibe === 'dive', name + ': a new pub\'s front is not the dive it starts as (' + JSON.stringify(ext) + ')');
   ok(ext.calls > 20 && ext.calls < 150, name + ': the street view takes ' + ext.calls + ' draw calls');
@@ -171,6 +172,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     await page.waitForFunction(() => window.__bar.state().iced, null, { timeout: 8000 }).catch(() => {});
     ok(await page.evaluate(() => window.__bar.state().iced), name + ': a tap on the ice tile did not fill the ice');
   }
+  /* THE HOUR: the night opens at golden hour, with the sun through the shopfront and the lamps low (`CONFIG.light`) */
+  { const L = await page.evaluate(() => window.__bar.light()); ok(L.golden === 1 && L.night === 0 && L.sun > 5 && L.panes > 0 && L.lamps < 0.5, name + ': the night does not open at golden hour (' + JSON.stringify(L) + ')'); }
   await tap('.tile[aria-label="Sign"]');
   /* the walk to the door is counted in frames, and a slow runner draws few of them: give it time, and say where it got to */
   await page.waitForFunction(() => window.__bar.state().phase === 'service', null, { timeout: 40000 }).catch(() => {});
@@ -339,7 +342,11 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
 
   /* the rest of the night: it ends on the night's card */
   await page.evaluate(() => window.__bar.scale(24));
+  /* by late service it is full night: no sun, the lamps full on */
+  ok(await page.waitForFunction(() => { const S = window.__bar.state(), L = window.__bar.light(); return (S.phase === 'service' || S.phase === 'last') && L.night === 1 && L.sun === 0 && L.sky === 0 && L.lamps === 1 && L.panes === 0; }, null, { timeout: 120000 }).then(() => true, () => false), name + ': it was never night while the pub was open (' + await page.evaluate(() => JSON.stringify(window.__bar.light())) + ')');
   await page.waitForFunction(() => window.__bar.state().phase === 'closed', null, { timeout: 240000 });
+  await page.waitForTimeout(200);
+  ok(await page.evaluate(() => { const L = window.__bar.light(); return L.night === 1 && L.sun === 0; }), name + ': the closed card is not at night');
   await page.evaluate(() => { window.__bar.auto(false); window.__bar.scale(1); });
   await page.waitForTimeout(500);
   const res = await page.evaluate(() => ({ on: document.getElementById('results').classList.contains('on'), rows: document.getElementById('resRows').textContent, r: window.__bar.state().result }));
