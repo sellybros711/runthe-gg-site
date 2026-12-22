@@ -161,7 +161,7 @@
     if (e.outcome === 'incomplete' || e.outcome === 'throwaway') return n + 'Incomplete. The clock is stopped.';
     if (e.outcome === 'sack') return n + 'Sacked. The clock is moving.';
     if (e.oob) return n + (e.first ? 'First down, out of bounds.' : 'Out of bounds.') + ' The clock is stopped.';
-    return n + (e.first ? 'First down. ' : '') + 'Tackled in bounds. ' + (running ? "The clock's moving." : 'The clock is stopped.');
+    return n + (e.first ? 'First down. ' : '') + 'Tackled in bounds. ' + (running ? 'The clock is moving.' : 'The clock is stopped.');
   }
   /* a row of the drive card: down and distance, what happened, the gain, the clock after */
   function rowOf(e) {
@@ -171,7 +171,8 @@
   /* a big snap: a touchdown, a 3rd or 4th down converted, or 15 yards or more */
   function isBig(e) { return e.kind === 'play' && (e.td || (e.first && e.down >= 3) || e.yards >= 15); }
   function fourths(st) { var n = 0, c = 0; st.log.forEach(function (e) { if (e.kind === 'play' && e.down === 4) { n++; if (e.win) c++; } }); return { n: n, c: c }; }
-  function used(st) { return st.start - st.clock; }
+  /* the clock used, as the clock read it: 1:47 to 1:37 is 0:10, never 0:11 from the tenths (QA, 2026-12-22) */
+  function used(st) { return (Math.ceil(st.start / 10) - Math.ceil(st.clock / 10)) * 10; }
   function headText(st) {
     if (won(st)) return 'Touchdown!';
     return st.over === 'time' ? 'Time' : st.over === 'pick' ? 'Picked off' : st.over === 'fumble' ? 'Fumbled' : st.over === 'safety' ? 'Safety' : 'Stopped';
@@ -323,12 +324,20 @@
     var save = out && (canTimeout(st) || canSpike(st));
     t.classList.toggle('warn', save && canTimeout(st)); sp.classList.toggle('warn', save && !canTimeout(st));
     if (save) { $('cSnap').disabled = true; $('cSnapTxt').textContent = canTimeout(st) ? 'Call timeout first' : 'Spike it first'; }
-    else if (/first$/.test($('cSnapTxt').textContent)) {
+    else {
+      /* nothing left to stop it: the tap ends the drive, and the button says so (QA, 2026-12-22) */
       var ready = !!document.querySelector('#cCards .ccard[aria-pressed="true"]');
-      $('cSnap').disabled = !ready; $('cSnapTxt').textContent = ready ? 'Snap it' : 'Pick a play';
+      if (out && st.running) { $('cSnap').disabled = false; $('cSnapTxt').textContent = 'Out of time'; }
+      else if (/first$|^Out of time$/.test($('cSnapTxt').textContent)) { $('cSnap').disabled = !ready; $('cSnapTxt').textContent = ready ? 'Snap it' : 'Pick a play'; }
     }
   }
   $('cCards').addEventListener('click', function () { if (active) renderClock(); });
+  /* Out of time with no card picked: the tap still ends the drive (a picked card ends it in blocked()) */
+  $('cSnap').addEventListener('click', function () {
+    if (!active || !st || !st.started || st.over || canTimeout(st) || canSpike(st)) return;
+    var own = ownPicked();
+    if (st.running && atSnap(st, own) <= 0) blocked(own ? 'own' : 'card');
+  });
   $('drvStart').addEventListener('click', function () {
     st.started = true; save(KEY, st); wasBest = false;
     track('drive_start', { level: st.level });

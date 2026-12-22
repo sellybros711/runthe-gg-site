@@ -233,7 +233,12 @@
     /* the stadium loads after Home (boot3d.js): a snap that beats it waits for it */
     var B3 = window.FAW_3D;
     /* closed or left while it waited (the stadium's X, Escape, back): it does not pop up later */
-    if (B3 && B3.pending()) { $('watch').hidden = false; $('cap').textContent = 'Lining up.'; B3.ready(function () { if (!$('watch').hidden) watch3d(res, done, o); }); return; }
+    if (B3 && B3.pending()) {
+      if (live) { live.stop(); live = null; }
+      waitSkip = false; $('watch').hidden = false; $('cap').textContent = 'Lining up.'; $('bSkip').hidden = false;
+      B3.ready(function () { if (!$('watch').hidden) { var sk = waitSkip; watch3d(res, done, o); if (sk && live && live.skip) live.skip(); } });
+      return;
+    }
     var w = $('watch'); w.hidden = false; $('cap').textContent = ''; $('bSkip').hidden = false; $('rCard').hidden = true; $('filmBar').hidden = true;
     if (live) live.stop();
     window.FAW_LIVE.prepare(res.BX, res.Y0, res.level);
@@ -316,7 +321,9 @@
     return true;
   }
   function closeFilm() { if (live) live.stop(); live = null; $('filmBar').hidden = true; $('watch').hidden = true; }
-  $('bSkip').addEventListener('click', function () { live && live.skip(); });
+  /* Skip tapped while the stadium was still on its way is kept for when it plays (QA, 2026-12-22) */
+  var waitSkip = false;
+  $('bSkip').addEventListener('click', function () { if (live) live.skip(); else waitSkip = true; });
   $('bClose3d').addEventListener('click', function () { if (live) live.stop(); $('watch').hidden = true; $('filmBar').hidden = true; });
 
   window.FAW_APP = {

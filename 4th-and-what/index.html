@@ -58,7 +58,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Barlow+Condensed:ital,wght@0,700;0,800;1,800;1,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=45">
+<link rel="stylesheet" href="style.css?v=46">
 <link rel="stylesheet" href="h2h.css?v=1">
 </head>
 <body>
@@ -199,6 +199,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
       <p class="kicker" id="tNum"></p>
       <h1>Call the defense</h1>
       <p class="tsit" id="tSit"></p>
+      <button type="button" class="btn gold" id="tRetry" hidden>Try again</button>
       <div class="tfield"><canvas id="tField" aria-label="Today's play"></canvas></div>
       <p class="tname" id="tName"></p>
       <p class="task" id="tAsk">Which call stops it best?</p>
@@ -324,6 +325,7 @@ document.documentElement.setAttribute('data-theme', 'dark');
       </div>
       <div class="fieldwrap callfield"><canvas id="cField" aria-label="The defense, lined up"></canvas><canvas id="cField3d" class="c3d" aria-label="The defense, lined up in the stadium" hidden></canvas></div>
       <div class="ccards" id="cCards" role="group" aria-label="Your play call"></div>
+      <p class="toast" id="cToast" hidden></p>
       <div class="cminebox" id="cMine" hidden>
         <p class="cminehead">Your playbook <button type="button" class="link" id="cMineClose">Close</button></p>
         <div class="cminelist" id="cMineList"></div>
@@ -749,17 +751,17 @@ document.documentElement.setAttribute('data-theme', 'dark');
 <script src="feel.js?v=4"></script>
 <script src="play.js?v=5"></script>
 <script src="boot3d.js?v=1"></script>
-<script src="app.js?v=22"></script>
+<script src="app.js?v=23"></script>
 <script src="home.js?v=5"></script>
 <script src="studio.js?v=9"></script>
 <script src="game.js?v=9"></script>
 <script src="clip.js?v=3"></script>
 <script src="flow.js?v=27"></script>
-<script src="daily.js?v=13"></script>
-<script src="trivia.js?v=11"></script>
+<script src="daily.js?v=14"></script>
+<script src="trivia.js?v=12"></script>
 <script src="calls.js?v=17"></script>
-<script src="goforit.js?v=13"></script>
-<script src="drive.js?v=4"></script>
+<script src="goforit.js?v=14"></script>
+<script src="drive.js?v=5"></script>
 <script src="pushview.js?v=5"></script>
 <script src="h2h.js?v=1"></script>
 <script src="h2hview.js?v=2"></script>

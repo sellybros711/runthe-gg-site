@@ -129,7 +129,8 @@
   function render() {
     /* offline or a bad connection: say so, and coming back to it tries again (QA, 2026-12-21: it said
        Loading forever) */
-    if (!item) { $('tSit').textContent = failed ? "Today's play didn't load. Check your connection and try again." : 'Loading today\'s play.'; if (failed) load(); return; }
+    if (!item) { $('tSit').textContent = failed ? "Today's play didn't load. Check your connection and try again." : 'Loading today\'s play.'; $('tRetry').hidden = !failed; if (failed) load(); return; }
+    $('tRetry').hidden = true;
     var k = kept();
     $('tNum').textContent = 'Daily Defense #' + number + ' · ' + D.core.dateText(day);
     $('tSit').textContent = situation() + '. They line up and run this.';
@@ -254,9 +255,11 @@
       var e = entryFor(d.days, number);
       item = itemOf(e); sc = scenarioFor(day, e.distance); failed = false; loading = false;
       if (A.current() === 'trivia') render();
-    }).catch(function () { loading = false; failed = true; if (A.current() === 'trivia' && !item) $('tSit').textContent = "Today's play didn't load. Check your connection and try again."; });
+    }).catch(function () { loading = false; failed = true; if (A.current() === 'trivia' && !item) { $('tSit').textContent = "Today's play didn't load. Check your connection and try again."; $('tRetry').hidden = false; } });
   }
   load();
+  /* Try again, for a Daily Defense that did not load (QA, 2026-12-22: it only retried on coming back) */
+  $('tRetry').addEventListener('click', function () { $('tRetry').hidden = true; $('tSit').textContent = 'Loading today\'s play.'; load(); });
   window.addEventListener('resize', function () { if (A.current() === 'trivia') drawField(); });
 
   root.FAW_TRIVIA = { item: function () { return item; }, scenario: function () { return sc; }, kept: kept, judge: judge, core: CORE, share: shareText };

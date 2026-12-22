@@ -90,7 +90,7 @@
      run wiped today's run in progress, and Today's run then started over on the same seeds: the
      day's run could be replayed until it was perfect. Today's run keeps its own slot, so it always
      resumes, and it is never started twice on one day. */
-  var KEY = 'faw_go_run', KEYD = 'faw_go_today', LAST = 'faw_go_last', BEST = 'faw_go_best', SEEN = 'faw_go_seen';
+  var KEY = 'faw_go_run', KEYD = 'faw_go_today', LAST = 'faw_go_last', WATCH = 'faw_go_watch', BEST = 'faw_go_best', SEEN = 'faw_go_seen';
   var st = null, active = false, stash = null, wasBest = false, posted = null, lastHit = null, lastCost = 1, prevBest = null;
   var D = root.FAW_DAILY;
   function today() { return D && D.day ? D.day() : new Date().toISOString().slice(0, 10); }
@@ -134,8 +134,12 @@
     var kept = todayRun(); if (kept) { st = kept; enter(); return; }
     st = newRun(dailySeed(d, 0)); st.daily = d; save(KEYD, st); wasBest = false; posted = null; begun(true); enter();
   }
+  /* the run that was up when the player left Call it, so Forward brings it back (QA, 2026-12-22: Back
+     then Forward landed on a practice down with the run lost) */
+  var wasRun = null;
   function leave() {
     if (!active) return;
+    wasRun = st && !st.over ? (st.daily ? 'today' : 'practice') : null;
     active = false; document.body.classList.remove('gofor');
     if (stash) { Object.keys(stash).forEach(function (k) { A.SC[k] = stash[k]; }); stash = null; }
     if (root.FAW_FLOW && root.FAW_FLOW.refresh) root.FAW_FLOW.refresh();
@@ -146,6 +150,8 @@
   function snapped(res) {
     if (!active || !st || st.over) return;
     var before = st.stops || 0;
+    /* the snap counts now; if the page goes before its card, the next visit says how it went */
+    save(WATCH, { t: res.outcome === 'touchdown' ? 'Touchdown' : res.win ? 'First down' : res.outcome === 'interception' ? 'Picked off' : 'Stopped' });
     st = after(st, res, st.daily ? dailySeed(st.daily, st.log.length + 1) : RNG.freshSeed());
     lastCost = Math.max(1, (st.stops || 0) - before);
     save(SEEN, 1);
@@ -185,6 +191,7 @@
   }
   /* the result card's Go For It block */
   function card(res) {
+    save(WATCH, null);
     var c = $('rCard'), box = $('rGo'); if (!box) return;
     c.classList.toggle('go', active);
     box.hidden = !active;
@@ -308,6 +315,12 @@
     else if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { A.toast('rToast', 'Copied. Paste it anywhere.'); });
   });
   A.on('call', renderPlay);
+  A.on('call', function () { if (!active) wasRun = null; });
+  window.addEventListener('popstate', function () {
+    if (location.hash !== '#call' || active || !wasRun) return;
+    var s = wasRun === 'today' ? todayRun() : practiceRun();
+    if (s) { st = s; enter(); }
+  });
   ['play', 'home', 'daily', 'trivia', 'books', 'learn', 'test', 'print'].forEach(function (v) { A.on(v, leave); });
   /* the Coach hub and the Studio's build mode leave the run too (QA, 2026-12-10): left on, the
      Studio showed the run's down and its Run play spent the run's next snap. Draw your own is the
@@ -322,8 +335,9 @@
      run came back in the practice run, or in no run) */
   window.addEventListener('DOMContentLoaded', function () {
     if (location.hash !== '#call') return;
-    var s = load(LAST) === 'today' ? todayRun() : practiceRun();
-    if (s) { st = s; enter(); }
+    var s = load(LAST) === 'today' ? todayRun() : practiceRun(), w = load(WATCH);
+    save(WATCH, null);
+    if (s) { st = s; enter(); if (w && w.t) A.toast('cToast', 'Your last snap counted: ' + w.t + '. Here is the next one.'); }
   });
 
   root.FAW_GO = { startDaily: startDaily, posted: function () { return posted; }, firstHand: firstHand, active: function () { return active; }, run: function () { return st; }, seed: seed, snapped: snapped, card: card, start: start, enter: enter, leave: leave, core: CORE };
