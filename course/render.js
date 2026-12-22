@@ -24,7 +24,7 @@
  *
  * World x is east and y is north; three's X is x and Z is minus y. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { createLand, tiled } from './land.js?v=8';
+import { createLand, tiled } from './land.js?v=9';
 
 /* THE ART LOADS AFTER THE GAME HAS STARTED, NOT BESIDE IT. The model loader and the packs are
    1.6 MB between them. Fetched at boot they shared the line with the game's own files and pushed
@@ -177,12 +177,13 @@ export function createRenderer(canvas, map, cfg) {
         float m = i==0?0.:i==1?8.:i==2?2.:i==3?10.:i==4?12.:i==5?4.:i==6?14.:i==7?6.:i==8?3.:i==9?11.:i==10?1.:i==11?9.:i==12?15.:i==13?7.:i==14?13.:5.; return m / 16. - .47; }
       void main(){ float z = texture2D(d, u).r, e = 0.;
         for (int i = 0; i < 4; i++) { vec2 o = i == 0 ? vec2(px.x, 0.) : i == 1 ? vec2(-px.x, 0.) : i == 2 ? vec2(0., px.y) : vec2(0., -px.y); e = max(e, texture2D(d, u + o).r - z); }
-        gl_FragColor = vec4(texture2D(t, u).rgb, 1.);
+        vec4 tx = texture2D(t, u); bool land = tx.a < .78;   // the ground marks itself (land.js, MARK)
+        gl_FragColor = vec4(tx.rgb, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
-        vec3 c = gl_FragColor.rgb; float l = max(dot(c, vec3(.3, .59, .11)), .001), q = floor((l + bayer(u * res) / 64.) * 13. + .5) / 13.; c *= q / l;
-        float g2 = dot(c, vec3(.3, .59, .11)); c = mix(vec3(g2), c, .84) * .93 + .055;
-        if (e > 0.00017) c *= vec3(.42, .44, .52);
+        vec3 c = gl_FragColor.rgb; float l = max(dot(c, vec3(.3, .59, .11)), .001), q = floor((l + bayer(u * res) / 64.) * 13. + .5) / 13.; if (!land) c *= q / l;
+        float g2 = dot(c, vec3(.3, .59, .11)); c = mix(vec3(g2), c, land ? .96 : .84) * .93 + .055;
+        if (e > 0.00017 && !land) c *= vec3(.42, .44, .52);
         gl_FragColor = vec4(c, 1.); gl_FragDepth = z; }` });
   postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
   if (!PIXEL) cam.layers.enableAll();
@@ -270,7 +271,7 @@ export function createRenderer(canvas, map, cfg) {
       p.m.material.color.setHex(k % 3 === 0 ? 0xffffff : k % 3 === 1 ? 0xffd84a : 0xff9a3c); p.m.material.rotation = Math.random() * 3; p.m.visible = true; p.m.material.opacity = 0;
     }
   }
-  const greenAt = {}; let greenF = null;
+  const greenAt = {}, greenMat = PIXEL ? land.clubTurf(new THREE.MeshLambertMaterial({ vertexColors: true })) : null; let greenF = null;
   /* THE MOWING MARK (the owner, 2026-11-30: "take the exact shape of the green"): an orange edge round each green, in
      its own shape, and an orange fill in the same shape that grows from the cup as you cut. Drawn over the turf. */
   const mowEdgeMat = new THREE.MeshBasicMaterial({ color: C.accent, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8, toneMapped: false, side: THREE.DoubleSide });
@@ -279,12 +280,17 @@ export function createRenderer(canvas, map, cfg) {
   const mowAt = {};
   const waterMat = new THREE.MeshPhongMaterial({ color: 0x2a7fc0, specular: 0xffffff, shininess: 120, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
   /* the water ripples: its surface tilts in small moving waves, so the sun's glints drift across it */
-  const waterTime = { value: 0 };
+  const waterTime = { value: 0 }, waterLight = { value: new THREE.Vector3(1, 1, 1) };
   waterMat.onBeforeCompile = sh => {
     sh.uniforms.uTime = waterTime;
     sh.vertexShader = 'varying vec2 vWater;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWater = (modelMatrix * vec4(transformed, 1.0)).xz;');
     sh.fragmentShader = 'uniform float uTime;\nvarying vec2 vWater;\n' + sh.fragmentShader.replace('#include <normal_fragment_begin>',
       '#include <normal_fragment_begin>\n  vec2 wq = vWater * 1.7;\n  normal = normalize(normal + vec3(sin(wq.x + uTime * 1.3) * 0.12 + sin(wq.y * 1.6 - uTime) * 0.08, 0.0, cos(wq.y + uTime * 1.1) * 0.12 + sin(wq.x * 1.3 + uTime * 0.7) * 0.06));');
+    /* the pixel picture's water: no gloss, only short glints of a paler blue on the screen's own grid, each coming and going */
+    if (PIXEL) sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `vec2 gh = vec2(vWater.x - vWater.y, vWater.x + vWater.y) * 0.70710678, gc = floor(gh / vec2(0.344, 0.14)); float gn = fract(sin(dot(gc, vec2(127.1, 311.7))) * 43758.5453), gt = fract(uTime * 0.16 + gn * 37.0);
+      float glint = step(gn, opacity > 0.5 ? 0.04 : 0.065) * step(gt, 0.6); outgoingLight = mix(vec3(0.04, 0.3, 0.52) * wLight, vec3(0.3, 0.62, 0.85) * wLight, glint); diffuseColor.a = mix(opacity > 0.5 ? 0.5 : 0.3, 0.75, glint);
+      #include <opaque_fragment>`).replace('void main() {', 'uniform vec3 wLight;\nvoid main() {');
+    if (PIXEL) sh.uniforms.wLight = waterLight;
   };
   /* THE SEA (a property with a shore, land.coast): one sheet of the same rippling glass, just under the beach, out to
      the horizon. It has no depth offset: a pond's surface is pulled toward the eye to sit on its bed, and a sheet this
@@ -314,7 +320,7 @@ export function createRenderer(canvas, map, cfg) {
   const greens = instanced(flat(new THREE.CircleGeometry(1, 28)), lam({}), 18, scene);
   const rings = instanced(flat(new THREE.RingGeometry(0.84, 1, 36)), new THREE.MeshBasicMaterial({ polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), 48, scene);
   const fills = instanced(flat(new THREE.CircleGeometry(1, 28)), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), 128, scene);
-  const shadows = instanced(flat(new THREE.CircleGeometry(1, 16)), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.16, depthWrite: false }), 120, scene);
+  const shadows = instanced(flat(new THREE.CircleGeometry(1, 16)), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.16, depthWrite: false, polygonOffset: PIXEL, polygonOffsetFactor: -2.5, polygonOffsetUnits: -2 }), 120, scene);
   const bodies = instanced(new THREE.CapsuleGeometry(0.34, 0.5, 3, 8), lam({}), 96, scene);
   const heads = instanced(new THREE.SphereGeometry(0.4, 10, 8), lam({}), 96, scene);
   /* THE PEOPLE. One figure for everyone on the property (you, the golfers, the staff): a rounded body, a big
@@ -1151,6 +1157,10 @@ export function createRenderer(canvas, map, cfg) {
      tree, bush and building. Built as turf (land.Turf), the crisp things: cart paths that bend, each open hole's
      semi rough, a fairway that swells and narrows with mowing stripes, the tee box, collar, sand with a lip, ponds
      shallow at the edge and deep in the middle, and the putting green. */
+  /* the colours of the pixel picture's land, the country club's own (the patterns on them are KIND and CLUB in land.js). */
+  const GROUND = PIXEL ? {
+    rough: 0x5fa048, pathEdge: 0xb09a72, path: 0xf0e0b6, cartEdge: 0x7a786f, cart: 0x9a9890, plazaEdge: 0xb09a72, plaza: 0xf0e2bd, semi: 0x62a748, cut: 0x6fb44f, fair: 0x7fc255, teeEdge: 0x4f9140, teeSide: 0x2f6a30, teeA: 0x92d470, teeB: 0x7cc05c,
+    fringe: 0x5fa64a, lipGrass: 0x3f7f34, lip: 0xb09660, sand: 0xf8e8b6, reeds: 0x4b8a3c, bank: 0x9a8a6e, bankLow: 0x6f624c, deep: 0x2f7fb6, shallow: 0x4a9ccb, putt: 0x98e668 } : null;
   const TC = {}, tc = hex => TC[hex] || (TC[hex] = new THREE.Color(hex));
   function groundDetail(S, HOLES, legs, WATER, BUNK, AO, L) {
     const P = land.P, d = map.draw, fh = d.fairwayHalf;
@@ -1170,13 +1180,14 @@ export function createRenderer(canvas, map, cfg) {
     const U = new land.Turf();
     /* a path stops where it meets paving (the plaza, the parking lot) */
     const pk = map.parking, paved = (x, y) => Math.abs(x - 4) < 18.2 && Math.abs(y + 10) < 6.6 || Math.abs(x - pk.x) < pk.w / 2 + 3 && Math.abs(y - pk.y) < pk.d / 2 + 2;
-    for (let i = 0; i < legs.length; i++) {
+    if (!PIXEL) for (let i = 0; i < legs.length; i++) {
       const all = land.spline(legs[i], 1.0, 300 + i);
       let run = [];
       const flush = () => { if (run.length > 2) { U.band(run, () => 0.68, 0.03, () => tc(0xb3a37c), true); U.band(run, () => 0.5, 0.04, () => tc(0xe6dab8), true); } run = []; };   // a path is narrow: three points across
       for (const q of all) { if (paved(q.x, q.y)) flush(); else run.push(q); }
       flush();
     }
+    if (PIXEL) { clubGround(U, S, HOLES, legs, WATER, BUNK, L, paved); return U.tiles(land.turfMat); }
     for (const h of HOLES) {
       if (!S.open.includes(h.ord)) continue;
       const line = land.spline(h.line, 1.0, h.ord * 7), tee = h.line[0], gr = h.line[h.line.length - 1];
@@ -1211,6 +1222,54 @@ export function createRenderer(canvas, map, cfg) {
     }
     if (L['putting_green:st'] === 'done') { const pg = map.puttingGreen; U.fan(land.blobPts(pg.x, pg.y, pg.r + 0.8, 77, 0.12, 30), pg.x, pg.y, 0.06, tc(0x8fcf5c)); U.fan(land.blobPts(pg.x, pg.y, pg.r, 77, 0.12, 30), pg.x, pg.y, 0.07, tc(0xb4e874), tc(0xa2dc66)); }
     return U.tiles(land.turfMat);
+  }
+  /* THE CLUB'S GROUND, the crisp things (the pixel picture's; the classic picture's are above, unchanged). The same shapes
+     in the same places, laid in order from the lowest up: paving, the cart paths, each hole's cuts, sand, water. */
+  function clubGround(U, S, HOLES, legs, WATER, BUNK, L, paved) {
+    const d = map.draw, fh = d.fairwayHalf, G = GROUND;
+    /* the land runs on past the property's edge in the same rough (on a shore, only to the south and the west) */
+    { const E = land.bounds, F = 140, x0 = E.X0, x1 = x0 + E.W, y0 = E.Y0, y1 = y0 + E.D, c = tc(G.rough); U.as('rough').beyond(x0 - F, x1 + F, y0 - F, y0, 0.01, c); U.beyond(x0 - F, x0, y0, y1, 0.01, c); if (!land.coast) { U.beyond(x0 - F, x1 + F, y1, y1 + F, 0.01, c); U.beyond(x1, x1 + F, y0, y1, 0.01, c); } }
+    { const px = 4, py = -10, pw = 34, pd = 11.5; U.as('plain').rect(px, py, pw + 1.2, pd + 1.2, 0, 0.036, tc(G.plazaEdge)); U.as('slab').rect(px, py, pw, pd, 0, 0.045, tc(G.plaza)); }
+    /* every path's edge goes down before any path's paving, so where two meet the edge does not cross */
+    const runs = [];
+    for (let i = 0; i < legs.length; i++) { let run = []; for (const q of land.spline(legs[i], 1.0, 300 + i)) { if (paved(q.x, q.y)) { if (run.length > 2) runs.push(run); run = []; } else run.push(q); } if (run.length > 2) runs.push(run); }
+    U.as('plain'); for (const r of runs) U.band(r, () => 0.7, 0.052, () => tc(G.pathEdge), true);
+    U.as('brick'); for (const r of runs) U.band(r, () => 0.52, 0.056, () => tc(G.path), true);
+    for (const h of HOLES) {
+      if (!S.open.includes(h.ord)) continue;
+      const line = land.spline(h.line, 1.0, h.ord * 7), tee = h.line[0], gr = h.line[h.line.length - 1];
+      if (S.carts) { const CL = cartLine(h), pts = [], n = Math.max(2, Math.round(CL.len / 2)); for (let q = 0; q <= n; q++) pts.push(CL.at(CL.len * q / n, {}));
+        U.as('plain').band(pts, () => 1.0, 0.04, () => tc(G.cartEdge), true); U.as('cart').band(pts, () => 0.8, 0.044, () => tc(G.cart), true); }
+      const wave = i => 1 + 0.16 * Math.sin(i * 0.19 + h.ord * 3) + 0.08 * Math.sin(i * 0.53 + h.ord);
+      U.as('rough').band(line, (t, i) => (fh + 1.7) * (1 + 0.12 * Math.sin(i * 0.21 + h.ord)) * (t < 0.08 ? 0.6 + t * 5 : 1), 0.03, () => tc(G.semi));
+      let k0 = 0; while (k0 < line.length - 4 && Math.hypot(line[k0].x - tee.x, line[k0].y - tee.y) < d.teeR * 2 + 2.6) k0++;
+      const sub = line.slice(k0);
+      if (sub.length > 3) { U.as('plain').band(sub, (t, i) => (fh + 0.25) * wave(i) * Math.min(1, 0.5 + t * 4), 0.058, () => tc(G.cut)); U.as('fair').band(sub, (t, i) => fh * wave(i) * Math.min(1, 0.5 + t * 4), 0.06, () => tc(G.fair)); }
+      /* the tee: six mown stripes across the line of play, in a darker border */
+      const ang = Math.atan2(line[2].y - tee.y, line[2].x - tee.x), lv = L['hole_' + h.ord + ':lv'] || 1, tw = d.teeR * (lv >= 2 ? 3.0 : 2.7), td = d.teeR * (lv >= 2 ? 2.3 : 2.0);
+      if (lv >= 2) U.as('plain').rect(tee.x + 0.13, tee.y - 0.13, tw + 0.4, td + 0.4, ang, 0.062, tc(G.teeSide));   // the raised box: its near bank
+      U.as('plain').rect(tee.x, tee.y, tw + 0.4, td + 0.4, ang, 0.064, tc(G.teeEdge));
+      for (let k = 0; k < 6; k++) { const u = (k + 0.5) / 6 * tw - tw / 2; U.rect(tee.x + Math.cos(ang) * u, tee.y + Math.sin(ang) * u, tw / 6, td, ang, 0.066, tc(k % 2 ? G.teeA : G.teeB)); }
+      { const f0 = alongLine(h.line, 0); for (const [at, f] of [[5, 6], [8, -3.3]]) if (lv >= at) { const x = tee.x + f0.fx * f, y = tee.y + f0.fy * f; U.as('plain').fan(land.blobPts(x, y, 1.35, 9, 0, 16), x, y, 0.064, tc(G.teeEdge)); U.as('green').fan(land.blobPts(x, y, 1.15, 9, 0, 16), x, y, 0.066, tc(G.teeA)); } }   // the forward and the back tee
+      U.as('rough').fan(land.blobPts(gr.x, gr.y, d.greenR + 0.85, h.ord * 5 + 1, 0.14, 28), gr.x, gr.y, 0.062, tc(G.fringe));
+    }
+    /* sand: a grass lip, the shaded wall under its far side, then the sand, set a little toward the camera (it looks north west) */
+    for (let i = 0; i < BUNK.length; i += 4) {
+      const x = BUNK[i], y = BUNK[i + 1], r = BUNK[i + 2], sd = 2000 + BUNK[i + 3] * 3 + i, o = 0.11;
+      U.as('plain').fan(land.blobPts(x, y, r + 0.35, sd, 0.3, 30), x, y, 0.066, tc(G.lipGrass));
+      U.fan(land.blobPts(x, y, r + 0.1, sd, 0.3, 30), x, y, 0.068, tc(G.lip));
+      U.as('sand').fan(land.blobPts(x + o, y - o, r - 0.06, sd, 0.3, 30), x + o, y - o, 0.07, tc(G.sand));
+    }
+    /* water: a reedy bank, an earth wall that shows on the far side, then the bed (a surface with glints goes over it) */
+    for (let w = 0; w < WATER.length; w++) {
+      const z = WATER[w], sd = 4000 + w;
+      U.as('rough').fan(land.blobPts(z.x, z.y, z.r + 0.95, sd, 0.18, 32), z.x, z.y, 0.062, tc(G.reeds));
+      U.as('plain').fan(land.blobPts(z.x - 0.08, z.y + 0.08, z.r + 0.42, sd, 0.18, 32), z.x - 0.08, z.y + 0.08, 0.064, tc(G.bank));
+      U.fan(land.blobPts(z.x - 0.08, z.y + 0.08, z.r + 0.12, sd, 0.18, 32), z.x - 0.08, z.y + 0.08, 0.066, tc(G.bankLow));
+      U.as('water').fan(land.blobPts(z.x, z.y, z.r, sd, 0.18, 32), z.x, z.y, 0.068, tc(G.deep), tc(G.shallow));
+    }
+    /* (heights: the plaza is under a forecourt's circle, 0.05; a path is over a flower bed's soil, 0.05; the mown cuts are over a path; all are under the rings, 0.09) */
+    if (L['putting_green:st'] === 'done') { const pg = map.puttingGreen; U.as('rough').fan(land.blobPts(pg.x, pg.y, pg.r + 0.8, 77, 0.12, 30), pg.x, pg.y, 0.062, tc(G.fringe)); U.as('green').fan(land.blobPts(pg.x, pg.y, pg.r, 77, 0.12, 30), pg.x, pg.y, 0.064, tc(G.putt)); }
   }
   /* the signs and pads, drawn again on their own (the brand's fonts can arrive after the first build) */
   let signName = null, gateSign = '', capturedSign = null;   // the gate sign's text, as last drawn and as last captured (capture)
@@ -1341,10 +1400,11 @@ export function createRenderer(canvas, map, cfg) {
        sit on it, so everything you work at reads as one place. Stone paving with a darker edge and laid joints. */
     {
       const px = 4, py = -10, pw = 34, pd = 11.5;
+      if (!PIXEL) {   // (the pixel picture's paving is laid with the paths: clubGround)
       B.rect(px, py, pw + 1.2, pd + 1.2, 0.045, 0xb9ab88);
       B.rect(px, py, pw, pd, 0.05, 0xe9dcbc);
       for (let i = 1; i < 12; i++) B.rect(px - pw / 2 + i * pw / 12, py, 0.08, pd, 0.052, 0xd8c9a6);
-      for (let j = 1; j < 4; j++) B.rect(px, py - pd / 2 + j * pd / 4, pw, 0.08, 0.052, 0xd8c9a6);
+      for (let j = 1; j < 4; j++) B.rect(px, py - pd / 2 + j * pd / 4, pw, 0.08, 0.052, 0xd8c9a6); }
       for (const sx of [-1, 1]) pic(B, [['planter', px + sx * (pw / 2 - 1), py - pd / 2 + 0.9]], () => { B.cyl(px + sx * (pw / 2 - 1), py - pd / 2 + 0.9, 0.8, 0.9, 0, 0.7, 0x9c8b6a, 10); B.cyl(px + sx * (pw / 2 - 1), py - pd / 2 + 0.9, 0.7, 0.7, 0.7, 0.05, C.soil, 10); flowers(B, px + sx * (pw / 2 - 1), py - pd / 2 + 0.9, 0.5, 70 + sx); });
       for (const sx of [-1, 1]) lamp(B, px + sx * 9, py - pd / 2 + 0.6);
     }
@@ -1397,20 +1457,20 @@ export function createRenderer(canvas, map, cfg) {
           for (const sx of [-0.5, 0.5]) B.cyl(tee.x - 2 + sx, tee.y + 0.2, 0.07, 0.07, 0, 1.5, 0x8a5a33, 5); B.box(tee.x - 2, tee.y + 0.2, 1.25, 0.1, 0.72, 0.62, 0xf2ead2); B.box(tee.x - 2, tee.y + 0.2, 1.35, 0.14, 1.34, 0.2, TEES[ht] === 0xf7f5ee ? club : TEES[ht]);   // the hole's board: cream, under a band of colour
         });
         /* with a cart barn, a cart path runs beside the hole: the guests' carts keep to it (cartLine) */
-        if (S.carts) piece('cartpath:' + h.ord, (B) => { const CL = cartLine(h), pts = [], n = Math.max(2, Math.round(CL.len / 2)); for (let q = 0; q <= n; q++) pts.push(CL.at(CL.len * q / n, {})); B.strip(pts, 1.0, 0.03, C.pathEdge, C.pathEdge, 1); B.strip(pts, 0.78, 0.036, C.path, C.path, 1); });   // in short lengths, so it lies on the hills
+        if (S.carts && !PIXEL) piece('cartpath:' + h.ord, (B) => { const CL = cartLine(h), pts = [], n = Math.max(2, Math.round(CL.len / 2)); for (let q = 0; q <= n; q++) pts.push(CL.at(CL.len * q / n, {})); B.strip(pts, 1.0, 0.03, C.pathEdge, C.pathEdge, 1); B.strip(pts, 0.78, 0.036, C.path, C.path, 1); });   // in short lengths, so it lies on the hills
         /* THE HOLE'S LADDER (config economy.looks.hole): the course itself gets better. A raised tee box, trees that frame
            the green, a forward tee, fescue in the rough, a back tee, a stone tee sign. The sand comes with every third level. */
         const hlv = L['hole_' + h.ord + ':lv'] || 1, hstep = (lv, fn) => { if (hlv >= lv) piece('hole_' + h.ord + ':L' + lv, fn); };
         let hlen = 0; for (let k = 1; k < h.line.length; k++) hlen += Math.hypot(h.line[k].x - h.line[k - 1].x, h.line[k].y - h.line[k - 1].y);
         const f0 = alongLine(h.line, 0), lx0 = -f0.fy, ly0 = f0.fx;   // the way the hole leaves the tee, and its left
-        hstep(2, (B) => { B.box(tee.x, tee.y, 3.0, 3.0, 0, 0.1, C.wild, C.tee); for (let k = 0; k < 3; k++) B.rect(tee.x - 1.0 + k * 1.0, tee.y, 0.5, 2.8, 0.106, C.fairB); });
+        if (!PIXEL) hstep(2, (B) => { B.box(tee.x, tee.y, 3.0, 3.0, 0, 0.1, C.wild, C.tee); for (let k = 0; k < 3; k++) B.rect(tee.x - 1.0 + k * 1.0, tee.y, 0.5, 2.8, 0.106, C.fairB); });
         hstep(3, (B, O) => { const e = alongLine(h.line, hlen); [[d.greenR + 5, -3.4], [d.greenR + 6.5, 0.4], [d.greenR + 5, 4]].forEach(([f, sd], k) => { const x = gr.x + e.fx * f - e.fy * sd, y = gr.y + e.fy * f + e.fx * sd;
           if (onSpot(x, y) || onWalk(x, y) || offLine(HOLES, x, y) < d.fairwayHalf + 4.5 || (SEA && land.shoreD(x, y) < 15)) return; ptree(O, x, y, h.ord * 13 + k + 2000, 1.05); AO.push(x + 0.5, y - 0.4, 2.6, 0.32); }); });
-        hstep(5, (B) => { const x = tee.x + f0.fx * 6, y = tee.y + f0.fy * 6; B.disc(x, y, 1.3, 0.06, C.tee, 12); for (const sg of [-0.8, 0.8]) B.cyl(x + lx0 * sg, y + ly0 * sg, 0.13, 0.13, 0.06, 0.2, C.bad, 6); });
+        hstep(5, (B) => { const x = tee.x + f0.fx * 6, y = tee.y + f0.fy * 6; if (!PIXEL) B.disc(x, y, 1.3, 0.06, C.tee, 12); for (const sg of [-0.8, 0.8]) B.cyl(x + lx0 * sg, y + ly0 * sg, 0.13, 0.13, 0.06, 0.2, C.bad, 6); });
         hstep(6, (B) => { for (let i = 0; i < 16; i++) { const p = alongLine(h.line, hlen * (0.12 + i * 0.05)), sg = i % 2 ? 1 : -1, o = d.fairwayHalf + 2.6 + hash(h.ord * 31 + i) * 1.8, x = p.x - p.fy * sg * o, y = p.y + p.fx * sg * o;
           if (onSpot(x, y) || onWalk(x, y)) continue;
           for (let k = 0; k < 3; k++) B.cyl(x + (hash(i * 7 + k) - 0.5) * 0.7, y + (hash(i * 7 + k + 3) - 0.5) * 0.7, 0.17, 0.01, 0, 0.7 + hash(i + k) * 0.45, k % 2 ? 0xd9c46a : 0xc2ad55, 3); } });
-        hstep(8, (B) => { const x = tee.x - f0.fx * 3.3, y = tee.y - f0.fy * 3.3; B.disc(x, y, 1.25, 0.06, C.tee, 12); for (const sg of [-0.8, 0.8]) B.cyl(x + lx0 * sg, y + ly0 * sg, 0.13, 0.13, 0.06, 0.2, C.gold, 6); });
+        hstep(8, (B) => { const x = tee.x - f0.fx * 3.3, y = tee.y - f0.fy * 3.3; if (!PIXEL) B.disc(x, y, 1.25, 0.06, C.tee, 12); for (const sg of [-0.8, 0.8]) B.cyl(x + lx0 * sg, y + ly0 * sg, 0.13, 0.13, 0.06, 0.2, C.gold, 6); });
         hstep(9, (B) => { const x = tee.x - 2, y = tee.y + 0.2; B.box(x, y + 0.04, 1.9, 0.62, 0, 0.55, 0xb9b2a4, 0xfffdf6); B.box(x, y - 0.02, 1.45, 0.18, 1.54, 0.08, C.gold, C.gold); });
         if (ht >= 1) { const m = h.line[h.line.length - 2], gx = gr.x - m.x, gy = gr.y - m.y, gl = Math.hypot(gx, gy), px = -gy / gl, py = gx / gl;
           for (const sgn of [-1, 1]) { const bx = gr.x + px * sgn * (d.greenR + 1.9) - gx / gl * 1.2, by = gr.y + py * sgn * (d.greenR + 1.9) - gy / gl * 1.2; BUNK.push(bx, by, 1.25, h.ord * 3 + sgn); if (ht < 2) break; } }
@@ -1925,16 +1985,16 @@ export function createRenderer(canvas, map, cfg) {
       /* THE GREENS: each its own natural shape, built in rings that follow the ground; its colour is set every frame from
          its condition (greenF keeps each point's shade: lighter in the middle) */
       {
-        const GT = new land.Turf(), fIn = new THREE.Color(1.07, 1.07, 1.07), fOut = new THREE.Color(0.93, 0.93, 0.93);
+        const GT = new land.Turf().as('green'), fIn = PIXEL ? new THREE.Color(1, 1, 1) : new THREE.Color(1.07, 1.07, 1.07), fOut = PIXEL ? fIn : new THREE.Color(0.93, 0.93, 0.93);   // the pixel picture's green is a checker of two close greens instead (land.js)
         for (const k in greenAt) delete greenAt[k];
         for (const h of HOLES) {
           if (!S.open.includes(h.ord)) continue;
           const gr = h.line[h.line.length - 1], start = GT.p.length / 3;
-          GT.fan(land.blobPts(gr.x, gr.y, d.greenR, h.ord * 5 + 1, 0.14, 28), gr.x, gr.y, 0.11, fIn, fOut);
+          GT.fan(land.blobPts(gr.x, gr.y, d.greenR, h.ord * 5 + 1, 0.14, 28), gr.x, gr.y, PIXEL ? 0.064 : 0.11, fIn, fOut);
           greenAt[h.ord] = [start, GT.p.length / 3 - start];
         }
         greenF = new Float32Array(GT.c.length / 3); for (let i = 0; i < greenF.length; i++) greenF[i] = GT.c[i * 3];
-        greenMesh = GT.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); greenMesh.frustumCulled = false; greenMesh.userData.flat = true; scene.add(greenMesh);
+        greenMesh = GT.mesh(PIXEL ? greenMat : new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); greenMesh.frustumCulled = false; greenMesh.userData.flat = true; scene.add(greenMesh);
         for (const k in mowAt) { for (const m of mowAt[k]) { scene.remove(m); m.geometry.dispose(); } delete mowAt[k]; }
         for (const h of HOLES) {
           if (!S.open.includes(h.ord)) continue;
@@ -2014,7 +2074,7 @@ export function createRenderer(canvas, map, cfg) {
     anims.push({ g, sc: null, by: 0, top: 0, t0: 0, delay: 0, x: 0, y: 0, r: 1, done: true, out: false });
   }
 
-  const M = new THREE.Matrix4(), col = new THREE.Color(), cGood = new THREE.Color(C.greenGood), cBad = new THREE.Color(C.greenBad),
+  const M = new THREE.Matrix4(), col = new THREE.Color(), cGood = new THREE.Color(PIXEL ? 0x98e668 : C.greenGood), cBad = new THREE.Color(C.greenBad),
     cAccent = new THREE.Color(C.accent), cOk = new THREE.Color(C.ok), cWarn = new THREE.Color(C.warn), cBadc = new THREE.Color(C.bad),
     cSkin = new THREE.Color(C.skin), cWhite = new THREE.Color(0xffffff), cGrey = new THREE.Color(0xb9c2c9), cPad = new THREE.Color(0xf6eed8), cPadEdge = new THREE.Color(0xd8cba6), V = new THREE.Vector3();
   const BUILD_S = 1.35;   // how long a new piece takes to be built: scaffold up, drop in, land
@@ -2548,7 +2608,8 @@ export function createRenderer(canvas, map, cfg) {
       P.x += me[0] * da + me[4] * db; P.y += me[1] * da + me[5] * db; P.z += me[2] * da + me[6] * db; cam.updateMatrixWorld(); }
     daylight(S); shadowFlags();
     /* the people are pictures, so the day's light is laid on them by hand: about what a pale surface facing the sun would take */
-    if (pxTarget) { wsPZ.set(cam.projectionMatrix.elements[10], cam.projectionMatrix.elements[14]); pplScale.value = Math.min(1, wsArt.value * 1.04 / pxUnit); land.pix.value = 1; pplRes.set(pxTarget.width, pxTarget.height); pplLight.set((sun.color.r * sun.intensity * 0.62 + amb.color.r * amb.intensity) / Math.PI, (sun.color.g * sun.intensity * 0.62 + amb.color.g * amb.intensity) / Math.PI, (sun.color.b * sun.intensity * 0.62 + amb.color.b * amb.intensity) / Math.PI);
+    if (pxTarget) { wsPZ.set(cam.projectionMatrix.elements[10], cam.projectionMatrix.elements[14]); pplScale.value = Math.min(1, wsArt.value * 1.04 / pxUnit); land.pull.value = pxUnit / Math.tan(ELEV) * 2 / (cam.far - cam.near); pplRes.set(pxTarget.width, pxTarget.height); pplLight.set((sun.color.r * sun.intensity * 0.62 + amb.color.r * amb.intensity) / Math.PI, (sun.color.g * sun.intensity * 0.62 + amb.color.g * amb.intensity) / Math.PI, (sun.color.b * sun.intensity * 0.62 + amb.color.b * amb.intensity) / Math.PI);
+      waterLight.value.copy(pplLight);
       wsLight.set(Math.min(1.12, Math.pow(pplLight.x / WS_NOON[0], 0.4545)), Math.min(1.12, Math.pow(pplLight.y / WS_NOON[1], 0.4545)), Math.min(1.12, Math.pow(pplLight.z / WS_NOON[2], 0.4545)));
       for (const sh of PPL.sheets.values()) if (sh.mesh) { sh.mesh.geometry.instanceCount = sh.n; sh.mesh.visible = sh.n > 0; sh.pos.needsUpdate = sh.fr.needsUpdate = sh.sit.needsUpdate = true; } }
     routeLines.visible = !!(opts && opts.route);

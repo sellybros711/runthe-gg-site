@@ -15,9 +15,9 @@ import { makeBot } from './bot.js?v=47';
 import { createStore } from './store.js?v=49';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=1';
-import { createRenderer } from './render.js?v=77';
+import { createRenderer } from './render.js?v=78';
 import { paperOf, beatsOf } from './story.js?v=7';
-import './land.js?v=8';   // fetched beside render.js, which uses it, not after it
+import './land.js?v=9';   // fetched beside render.js, which uses it, not after it
 import './links.js?v=2';   // and the second property beside map.js, which carries it
 
 const $ = id => document.getElementById(id);

@@ -64,11 +64,12 @@ export function blobPts(x, y, r, seed, wob, n) {
 
 /* TILES: a big mesh of many small things (trees, turf) cut into a grid of tiles by where each triangle sits, so the
    tiles the camera cannot see are skipped, in the picture and in the shadows. Returns a group of meshes. */
-export function tiled(THREE, p, n, c, material, size) {
+export function tiled(THREE, p, n, c, material, size, kinds, layers) {
   const T = size || 60, buckets = new Map();
   for (let i = 0; i < p.length; i += 9) {
     const cx = (p[i] + p[i + 3] + p[i + 6]) / 3, cz = (p[i + 2] + p[i + 5] + p[i + 8]) / 3, key = Math.floor(cx / T) + ',' + Math.floor(cz / T);
-    let b = buckets.get(key); if (!b) { b = { p: [], n: [], c: [] }; buckets.set(key, b); }
+    let b = buckets.get(key); if (!b) { b = { p: [], n: [], c: [], k: [], l: [] }; buckets.set(key, b); }
+    if (kinds) for (let k = i / 3; k < i / 3 + 3; k++) { b.k.push(kinds[k]); b.l.push(layers[k]); }
     for (let k = 0; k < 9; k++) { b.p.push(p[i + k]); if (n) b.n.push(n[i + k]); b.c.push(c[i + k]); }
   }
   const g = new THREE.Group();
@@ -76,6 +77,7 @@ export function tiled(THREE, p, n, c, material, size) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3));
     if (n) geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); else geo.computeVertexNormals();
+    if (kinds) { geo.setAttribute('kind', new THREE.Float32BufferAttribute(b.k, 1)); geo.setAttribute('layer', new THREE.Float32BufferAttribute(b.l, 1)); }
     geo.computeBoundingSphere();
     g.add(new THREE.Mesh(geo, material));
   }
@@ -83,6 +85,7 @@ export function tiled(THREE, p, n, c, material, size) {
 }
 
 export function createLand(THREE, map, opts) {
+  const PX = !!(opts && opts.pixel);   // the pixel picture's land (THE CLUB'S GROUND); the classic picture's is untouched by it
   const b = map.bounds, M = 12, X0 = b.x0 - M, Y0 = b.y0 - M, W = b.x1 - b.x0 + 2 * M, D = b.y1 - b.y0 + 2 * M;
 
   /* ---- the height field, kept at the ground mesh's own points (every 3 units) ---- */
@@ -170,18 +173,51 @@ export function createLand(THREE, map, opts) {
     }
     for (let n = 0; n < 40; n++) { const x = hashN(n * 3 + 701) * 256, y = hashN(n * 3 + 702) * 256; wrap(x, y, (px, py) => { bg.fillStyle = 'rgba(255,255,255,0.5)'; bg.beginPath(); bg.arc(px, py, 1.5, 0, 6.3); bg.fill(); }); } }
   const blades = new THREE.CanvasTexture(bcv); blades.wrapS = blades.wrapT = THREE.RepeatWrapping; blades.anisotropy = 4;
-  /* THE PIXEL PICTURE'S GROUND (render.js sets pix): the country club's turf, a calm colour with small flecks of a lighter
-     and a darker green laid on a grid that lines up with the screen, in place of the grain and the drawn blades */
-  const pix = { value: 0 };
-  const FLECK = '  vec2 fw = vGrain * 4.0, fh = vec2(fw.x - fw.y, fw.x + fw.y) * 0.70710678, fc = floor(fh / vec2(0.172, 0.14));\n'
-    + '  float f1 = fract(sin(dot(floor(fc * 0.5), vec2(127.1, 311.7))) * 43758.5453), f2 = fract(sin(dot(fc, vec2(269.5, 183.3))) * 43758.5453);\n'
-    + '  float fleck = f1 < 0.13 ? (f2 < 0.5 ? 0.9 : 1.08) : 1.0;\n';
+  /* THE CLUB'S GROUND (the pixel picture only). Every pattern is worked out from where the point is in the world, on a grid
+     turned 45 degrees so its cells line up with the screen: about four art pixels by two at the walking zoom. The camera
+     pans in whole art pixels, so nothing shimmers. No textures are added. A turf triangle carries its KIND: */
+  const KIND = { plain: 0, rough: 1, fair: 2, green: 3, sand: 4, brick: 5, slab: 6, cart: 7, water: 8 };
+  const CLUB = `
+  float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  /* the joints of paving, one art pixel wide at any zoom, gone once a block is only a few pixels across */
+  float joint(vec2 q, vec2 w) { vec2 f = fract(q); return max(step(f.x, w.x), step(f.y, w.y)) * (1.0 - smoothstep(0.22, 0.45, max(w.x, w.y))); }
+  float flecks(vec2 c, float few) { float a = h21(floor(c * 0.5)); return a < few ? (h21(c + 7.0) < 0.5 ? 0.93 : 1.07) : 1.0; }
+  /* three close greens in broad patches with a pixel edge */
+  float drift(vec2 c) { float a = textureLod(grain, c * vec2(0.172, 0.14) * 0.012, 0.0).r; return a > 0.56 ? 1.06 : a < 0.44 ? 0.93 : 1.0; }
+  float paving(vec2 w, vec2 size) { vec2 q = w / size, d = max(abs(dFdx(q)), abs(dFdy(q))); float row = floor(q.y); q.x += mod(row, 2.0) * 0.5;
+    float n = h21(vec2(floor(q.x), row)); return mix(n < 0.18 ? 1.06 : n > 0.86 ? 0.94 : 1.0, 0.8, joint(q, d)); }
+  float club(float k, vec2 w) {
+    vec2 h = vec2(w.x - w.y, w.x + w.y) * 0.70710678, c = floor(h / vec2(0.172, 0.14));
+    if (k < 0.5) return 1.0;
+    if (k < 1.5) return flecks(c, 0.05) * drift(c);
+    if (k < 2.5) return (mod(floor((w.x * 0.35 - w.y * 0.94) / 2.0), 2.0) < 0.5 ? 1.07 : 0.91) * flecks(c, 0.03);
+    if (k < 3.5) return mod(floor(w.x / 1.0) + floor(w.y / 1.0), 2.0) < 0.5 ? 1.035 : 0.95;
+    if (k < 4.5) { float r = mod(c.y + floor(sin(c.x * 0.22) * 1.6 + 0.5), 5.0); return r < 0.5 ? 0.87 : h21(c) < 0.06 ? 0.95 : 1.0; }
+    if (k < 5.5) return paving(w, vec2(0.62, 0.31));
+    if (k < 6.5) return paving(w, vec2(1.24, 0.62));
+    if (k < 7.5) { float n = h21(c); return n < 0.12 ? 1.07 : n > 0.9 ? 0.93 : 1.0; }
+    return 1.0; }
+`;
+  /* the ground writes a low alpha into the art pixels, which is how the post pass knows it (render.js, postMat): the land's
+     close greens are not banded or dithered, and a hill's own edge is not inked */
+  const MARK = '#include <opaque_fragment>\n  gl_FragColor.a = 0.4;';
+  /* layers a few thousandths apart fight for depth once a pixel is wide (a corner is snapped to a fraction of a pixel, and
+     the ground is steep in depth), so each is also drawn a fraction of a pixel's depth nearer than the one under it */
+  const pull = { value: 0 }, LAYER = lift => Math.max(0, (lift - 0.045) * 75);
+  function clubTurf(mat) {
+    mat.onBeforeCompile = sh => {
+      sh.uniforms.grain = { value: grain }; sh.uniforms.pull = pull;
+      sh.vertexShader = 'uniform float pull;\nattribute float kind;\nattribute float layer;\nvarying float vKind;\nvarying vec2 vWorld;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vKind = kind; vWorld = (modelMatrix * vec4(transformed, 1.0)).xz;').replace('#include <project_vertex>', '#include <project_vertex>\n  gl_Position.z -= layer * pull;');
+      sh.fragmentShader = 'uniform sampler2D grain;\nvarying float vKind;\nvarying vec2 vWorld;\n' + CLUB + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= club(floor(vKind + 0.5), vWorld);').replace('#include <opaque_fragment>', MARK);
+    };
+    return mat;
+  }
   const groundMat = new THREE.MeshLambertMaterial({ map: tex });
   groundMat.onBeforeCompile = sh => {
-    sh.uniforms.grain = { value: grain }; sh.uniforms.blades = { value: blades }; sh.uniforms.pix = pix;
+    sh.uniforms.grain = { value: grain }; sh.uniforms.blades = { value: blades };
     sh.vertexShader = 'varying vec2 vGrain;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vGrain = (modelMatrix * vec4(transformed, 1.0)).xz * 0.25;');
-    sh.fragmentShader = 'uniform sampler2D grain;\nuniform sampler2D blades;\nuniform float pix;\nvarying vec2 vGrain;\n' + sh.fragmentShader.replace('#include <map_fragment>',
-      '#include <map_fragment>\n  float gr = texture2D(grain, vGrain).r * 0.6 + texture2D(grain, vGrain * 0.23).r * 0.4;\n  vec3 plain = diffuseColor.rgb;\n'
+    sh.fragmentShader = 'uniform sampler2D grain;\nuniform sampler2D blades;\nvarying vec2 vGrain;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+      '#include <map_fragment>\n  float gr = texture2D(grain, vGrain).r * 0.6 + texture2D(grain, vGrain * 0.23).r * 0.4;\n'
       /* how green the surface is here: the rough yes, a path or the plaza no */
       + '  float grassM = smoothstep(0.03, 0.14, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));\n'
       + '  float bl = texture2D(blades, vGrain).r * 0.75 + texture2D(blades, vGrain * 0.37 + 0.31).r * 0.25;\n'
@@ -189,8 +225,13 @@ export function createLand(THREE, map, opts) {
       /* drifts of drier, warmer grass, a few units across */
       + '  float dry = smoothstep(0.47, 0.62, texture2D(grain, vGrain * 0.06 + 0.17).r);\n  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.2, 1.06, 0.7), grassM * dry * 0.8);\n'
       /* and drifts of deeper, lusher grass between them */
-      + '  float lush = smoothstep(0.5, 0.64, texture2D(grain, vGrain * 0.045 + 0.63).r);\n  diffuseColor.rgb *= mix(1.0, 0.8, grassM * lush * (1.0 - dry));\n'
-      + FLECK + '  if (pix > 0.5) diffuseColor.rgb = plain * mix(1.0, fleck * 1.12, grassM);');
+      + '  float lush = smoothstep(0.5, 0.64, texture2D(grain, vGrain * 0.045 + 0.63).r);\n  diffuseColor.rgb *= mix(1.0, 0.8, grassM * lush * (1.0 - dry));\n');
+  };
+  if (PX) groundMat.onBeforeCompile = sh => {
+    sh.uniforms.grain = { value: grain };
+    sh.vertexShader = 'varying vec2 vWorld;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWorld = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    sh.fragmentShader = 'uniform sampler2D grain;\nvarying vec2 vWorld;\n' + CLUB + sh.fragmentShader.replace('#include <map_fragment>',
+      '#include <map_fragment>\n  diffuseColor.rgb *= mix(1.0, club(1.0, vWorld), smoothstep(0.03, 0.14, diffuseColor.g - max(diffuseColor.r, diffuseColor.b)));').replace('#include <opaque_fragment>', MARK);
   };
   const groundGeo = new THREE.BufferGeometry();
   {
@@ -220,7 +261,7 @@ export function createLand(THREE, map, opts) {
     const lg = low.getContext('2d'), id = lg.createImageData(lw, lh), d = id.data;
     /* the rough: a mid green that drifts toward a cooler deep green and a warm dry green in big soft patches */
     /* (the pixel picture's rough is the country club's: three greens close together, so the land reads as one calm lawn) */
-    const PX = !!(opts && opts.pixel), deep = PX ? [84, 150, 66] : [70, 142, 58], mid = PX ? [98, 164, 74] : [92, 166, 70], warm = PX ? [112, 166, 78] : [128, 168, 78];
+    const deep = PX ? [90, 156, 68] : [70, 142, 58], mid = PX ? [98, 164, 74] : [92, 166, 70], warm = PX ? [106, 168, 76] : [128, 168, 78];
     for (let j = 0; j < lh; j++) for (let i = 0; i < lw; i++) {
       const x = X0 + i / lw * W, y = Y0 + D - j / lh * D;
       const a = vnoise(x / 22, y / 22, 21), w = step(0.55, 0.85, vnoise(x / 30 + 7, y / 30, 22)) * 0.7, f = (vnoise(x / 4, y / 4, 23) - 0.5) * 0.14;
@@ -257,6 +298,7 @@ export function createLand(THREE, map, opts) {
       const x = X0 + hashN(n * 3 + 1) * W, y = Y0 + hashN(n * 3 + 2) * D, c = n % COL.length;
       if (c < 3 && vnoise(x / 14, y / 14, 31) < 0.6) continue;     // flowers grow in drifts
       if (coast && shoreD(x, y) < 7) continue;                      // none on the sand or in the sea
+      if (PX && c > 2) continue;                                    // the pixel picture has its own flecks, sharp
       bg.fillStyle = COL[c]; bg.fillRect(x, y, c < 3 ? 0.18 : 0.45, c < 3 ? 0.18 : 0.3);
     }
   }
@@ -354,19 +396,61 @@ export function createLand(THREE, map, opts) {
 
   /* TURF: the crisp things on the ground (fairways, greens, tees, sand, water, paths) as real triangles that follow
      the hills, coloured per vertex, with the same grain as the land. `lift` stacks one layer over another. */
+  /* IN THE PIXEL PICTURE every triangle is cut along the ground mesh's own creases, so the turf lies exactly on the hills:
+     no layer pokes through another, and the light on it is the ground's own (its smooth normals), with no facets. */
+  const cutAt = (poly, f, out) => {
+    let lo = Infinity, hi = -Infinity; for (const v of poly) { const q = f(v); if (q < lo) lo = q; if (q > hi) hi = q; }
+    let rest = poly;
+    for (let m = Math.floor(lo + 1e-5) + 1; m < hi - 1e-5; m++) {
+      const under = [], over = [];
+      for (let i = 0; i < rest.length; i++) { const a = rest[i], c = rest[(i + 1) % rest.length], da = f(a) - m, dc = f(c) - m;
+        if (da <= 0) under.push(a); if (da >= 0) over.push(a);
+        if (da * dc < 0) { const t = da / (da - dc), q = {}; for (const k in a) q[k] = a[k] + (c[k] - a[k]) * t; under.push(q); over.push(q); } }
+      if (under.length > 2) out.push(under);
+      rest = over;
+    }
+    if (rest.length > 2) out.push(rest);
+  };
+  const CREASE = [v => (v.x - X0) / GS, v => (v.y - Y0) / GS, v => (v.x - X0 - v.y + Y0) / GS];
+  function normalAt(x, y, out) {
+    const gx = Math.max(0, Math.min(GX - 1.001, (x - X0) / GS)), gy = Math.max(0, Math.min(GY - 1.001, (y - Y0) / GS)), i = Math.floor(gx), j = Math.floor(gy), tx = gx - i, ty = gy - j, k = j * GX + i, n = groundGeo.attributes.normal.array, q = tx >= ty ? k + 1 : k + GX, a = 1 - Math.max(tx, ty), c = Math.min(tx, ty), m = 1 - a - c;
+    for (let d = 0; d < 3; d++) out.push(n[k * 3 + d] * a + n[q * 3 + d] * m + n[(k + GX + 1) * 3 + d] * c);
+  }
   class Turf {
-    constructor() { this.p = []; this.c = []; }
+    constructor() { this.p = []; this.c = []; this.n = []; this.k = []; this.l = []; this.kind = 0; }
+    /* what the triangles that follow are made of (KIND, by name). The classic picture takes no notice. */
+    as(kind) { this.kind = KIND[kind]; return this; }
     v(x, y, lift, col) { this.p.push(x, H(x, y) + lift, -y); this.c.push(col.r, col.g, col.b); }
-    tri(a, b2, c, lift, ca, cb, cc) { this.v(a.x, a.y, lift, ca); this.v(b2.x, b2.y, lift, cb || ca); this.v(c.x, c.y, lift, cc || ca); }
+    tri(a, b2, c, lift, ca, cb, cc) {
+      if (PX) { this.lay([a, b2, c], lift, [ca, cb || ca, cc || ca]); return; }
+      this.v(a.x, a.y, lift, ca); this.v(b2.x, b2.y, lift, cb || ca); this.v(c.x, c.y, lift, cc || ca); }
+    quad(a, b2, c, e, lift, ca, cb, cc, ce) {
+      if (PX) { const t = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x), s0 = t(a, b2, c), s1 = t(b2, c, e), s2 = t(c, e, a), s3 = t(e, a, b2);
+        if (s0 * s1 > 0 && s1 * s2 > 0 && s2 * s3 > 0) { this.lay([a, b2, c, e], lift, [ca, cb || ca, cc || ca, ce || ca]); return; } }
+      this.tri(a, b2, c, lift, ca, cb, cc); this.tri(a, c, e, lift, ca, cc, ce);
+    }
+    /* a convex shape, cut along the ground's creases (the pixel picture's) */
+    lay(pts, lift, cols) {
+      let set = [pts.map((q, i) => ({ x: q.x, y: q.y, r: cols[i].r, g: cols[i].g, b: cols[i].b }))];
+      for (const f of CREASE) { const next = []; for (const q of set) cutAt(q, f, next); set = next; }
+      for (const q of set) for (let i = 1; i < q.length - 1; i++) { const u = q[0], v = q[i], w = q[i + 1], area = (v.x - u.x) * (w.y - u.y) - (v.y - u.y) * (w.x - u.x); if (Math.abs(area) < 1e-5) continue;
+        for (const o of area > 0 ? [u, v, w] : [u, w, v]) { this.v(o.x, o.y, lift, o); normalAt(o.x, o.y, this.n); this.k.push(this.kind); this.l.push(LAYER(lift)); } }
+    }
+    /* flat ground beyond the land's own mesh (nothing to cut it along) */
+    beyond(x0, x1, y0, y1, lift, col) { for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y0], [x1, y1], [x0, y1]]) { this.p.push(x, lift, -y); this.c.push(col.r, col.g, col.b); this.n.push(0, 1, 0); this.k.push(this.kind); this.l.push(0); } }
     /* a band along a smooth line, five points across so it follows the ground, with round ends; colorAt(i) colours the
        stretch after point i */
     band(line, half, lift, colorAt, narrow) {
-      const n = line.length, X = narrow ? [-1, 0, 1] : [-1, -0.5, 0, 0.5, 1], row = [];
+      const n = line.length, X = PX ? [-1, 1] : narrow ? [-1, 0, 1] : [-1, -0.5, 0, 0.5, 1], row = [];
       for (let i = 0; i < n; i++) {
         const a = line[Math.max(0, i - 1)], c = line[Math.min(n - 1, i + 1)], dx = c.x - a.x, dy = c.y - a.y, l = Math.hypot(dx, dy) || 1, w = half(i / (n - 1), i);
         row.push(X.map(f => ({ x: line[i].x - dy / l * w * f, y: line[i].y + dx / l * w * f })));
       }
-      for (let i = 0; i < n - 1; i++) { const col = colorAt(i); for (let k = 0; k < X.length - 1; k++) { this.tri(row[i][k], row[i][k + 1], row[i + 1][k + 1], lift, col); this.tri(row[i][k], row[i + 1][k + 1], row[i + 1][k], lift, col); } }
+      if (PX) {   // a stretch that runs straight is one long piece: the cutting below follows the hills for it
+        const off = (p, a, c) => { const vx = c.x - a.x, vy = c.y - a.y, l = Math.hypot(vx, vy) || 1; return Math.abs((p.x - a.x) * vy - (p.y - a.y) * vx) / l; }, keep = [0];
+        for (let i = 1; i < n - 1; i++) { const a = row[keep[keep.length - 1]], c = row[i + 1]; let far = 0; for (let m = keep[keep.length - 1] + 1; m <= i; m++) far = Math.max(far, off(row[m][0], a[0], c[0]), off(row[m][1], a[1], c[1])); if (far > 0.035) keep.push(i); }
+        keep.push(n - 1); for (let m = 1; m < keep.length; m++) { const a = row[keep[m - 1]], c = row[keep[m]]; this.quad(a[0], a[1], c[1], c[0], lift, colorAt(keep[m - 1])); }
+      } else for (let i = 0; i < n - 1; i++) { const col = colorAt(i); for (let k = 0; k < X.length - 1; k++) { this.quad(row[i][k], row[i][k + 1], row[i + 1][k + 1], row[i + 1][k], lift, col); } }
       for (const [k, dir] of [[0, -1], [n - 1, 1]]) {
         const p0 = line[k], q = line[k + (dir < 0 ? 1 : -1)], ang = Math.atan2(p0.y - q.y, p0.x - q.x), w = Math.hypot(row[k][0].x - p0.x, row[k][0].y - p0.y), col = colorAt(dir < 0 ? 0 : n - 2);
         const arc = [];
@@ -377,7 +461,7 @@ export function createLand(THREE, map, opts) {
     /* filled from the middle in rings, so it follows the ground: dirs are unit directions (x, y pairs), r the reach
        along each (a number, or an array per direction) */
     rings(cx, cy, dirs, r, lift, cIn, cOut, closed) {
-      const m = dirs.length / 2, R = [0, 0.6, 1], c0 = new THREE.Color(), c1 = new THREE.Color();
+      const m = dirs.length / 2, R = PX && cIn === cOut ? [0, 1] : [0, 0.6, 1], c0 = new THREE.Color(), c1 = new THREE.Color();
       for (let q = 0; q < R.length - 1; q++) {
         c0.copy(cIn).lerp(cOut, R[q]); c1.copy(cIn).lerp(cOut, R[q + 1]);
         const ca = c0.clone(), cb = c1.clone();
@@ -386,7 +470,7 @@ export function createLand(THREE, map, opts) {
           const a0 = { x: cx + dirs[i * 2] * ri * R[q], y: cy + dirs[i * 2 + 1] * ri * R[q] }, b0 = { x: cx + dirs[j * 2] * rj * R[q], y: cy + dirs[j * 2 + 1] * rj * R[q] };
           const a1 = { x: cx + dirs[i * 2] * ri * R[q + 1], y: cy + dirs[i * 2 + 1] * ri * R[q + 1] }, b1 = { x: cx + dirs[j * 2] * rj * R[q + 1], y: cy + dirs[j * 2 + 1] * rj * R[q + 1] };
           if (q === 0) this.tri(a0, a1, b1, lift, ca, cb, cb);
-          else { this.tri(a0, a1, b1, lift, ca, cb, cb); this.tri(a0, b1, b0, lift, ca, cb, ca); }
+          else this.quad(a0, a1, b1, b0, lift, ca, cb, cb, ca);
         }
       }
     }
@@ -396,20 +480,20 @@ export function createLand(THREE, map, opts) {
       for (const p of pts) { const dx = p.x - cx, dy = p.y - cy, l = Math.hypot(dx, dy) || 1e-6; dirs.push(dx / l, dy / l); r.push(l); }
       this.rings(cx, cy, dirs, r, lift, cIn, cOut || cIn, true);
     }
-    rect(x, y, w, d, ang, lift, col) { const ca = Math.cos(ang), sa = Math.sin(ang), at = (u, v) => ({ x: x + u * ca - v * sa, y: y + u * sa + v * ca }); const a = at(-w / 2, -d / 2), b2 = at(w / 2, -d / 2), c = at(w / 2, d / 2), e = at(-w / 2, d / 2); this.tri(a, b2, c, lift, col); this.tri(a, c, e, lift, col); }
-    mesh(material) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); geo.computeVertexNormals(); return new THREE.Mesh(geo, material); }
-    tiles(material) { return tiled(THREE, this.p, null, this.c, material); }
+    rect(x, y, w, d, ang, lift, col) { const ca = Math.cos(ang), sa = Math.sin(ang), at = (u, v) => ({ x: x + u * ca - v * sa, y: y + u * sa + v * ca }); const a = at(-w / 2, -d / 2), b2 = at(w / 2, -d / 2), c = at(w / 2, d / 2), e = at(-w / 2, d / 2); this.quad(a, b2, c, e, lift, col); }
+    mesh(material) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); if (PX) { geo.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); geo.setAttribute('kind', new THREE.Float32BufferAttribute(this.k, 1)); geo.setAttribute('layer', new THREE.Float32BufferAttribute(this.l, 1)); } else geo.computeVertexNormals(); return new THREE.Mesh(geo, material); }
+    tiles(material) { return PX ? tiled(THREE, this.p, this.n, this.c, material, 0, this.k, this.l) : tiled(THREE, this.p, null, this.c, material); }
   }
   /* the turf has the land's grain too, and sits just over it without fighting it for depth */
   const turfMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   /* (no map here, so the grain goes in after the vertex colour) */
   turfMat.onBeforeCompile = sh => {
-    sh.uniforms.grain = { value: grain }; sh.uniforms.pix = pix;
+    sh.uniforms.grain = { value: grain };
     sh.vertexShader = 'varying vec2 vGrain;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vGrain = (modelMatrix * vec4(transformed, 1.0)).xz * 0.25;');
-    sh.fragmentShader = 'uniform sampler2D grain;\nuniform float pix;\nvarying vec2 vGrain;\n' + sh.fragmentShader.replace('#include <color_fragment>',
-      '#include <color_fragment>\n  float gr = texture2D(grain, vGrain).r * 0.6 + texture2D(grain, vGrain * 0.23).r * 0.4;\n' + FLECK
-      + '  diffuseColor.rgb *= pix > 0.5 ? mix(1.0, fleck * 1.1, step(0.04, diffuseColor.g - max(diffuseColor.r, diffuseColor.b))) : 0.84 + gr * 0.32;');
+    sh.fragmentShader = 'uniform sampler2D grain;\nvarying vec2 vGrain;\n' + sh.fragmentShader.replace('#include <color_fragment>',
+      '#include <color_fragment>\n  float gr = texture2D(grain, vGrain).r * 0.6 + texture2D(grain, vGrain * 0.23).r * 0.4;\n  diffuseColor.rgb *= 0.84 + gr * 0.32;');
   };
+  if (PX) { clubTurf(turfMat); turfMat.polygonOffset = false; }   // it lies exactly on the ground: nothing to pull it clear of
 
-  return { H, setShelves, lift, ground, pix, P, Organic, Turf, turfMat, tree, bush, rock, spline, blobPts, hash: hashN, noise: vnoise, bounds: { X0, Y0, W, D }, shoreD, coast };
+  return { H, setShelves, lift, ground, pull, P, Organic, Turf, turfMat, clubTurf, tree, bush, rock, spline, blobPts, hash: hashN, noise: vnoise, bounds: { X0, Y0, W, D }, shoreD, coast };
 }
