@@ -511,14 +511,16 @@ export function createRenderer(canvas, map, cfg) {
      person walks behind a trunk and in front of the wall it stands against, pixel by pixel. They are drawn sharp, after
      the pixel picture, against its depth. Until a sheet has landed (and for ever, if it never does) the shapes made
      in code stand there as they always did; once it has, they only cast the shadow. */
-  const WORLD_V = 1, WS = { idx: null, by: null, asked: false, sheets: new Map(), want: [], groups: new Map() }, wsPZ = new THREE.Vector2(), wsArt = { value: 0.043 };
+  const WORLD_V = 2, WS = { idx: null, by: null, asked: false, sheets: new Map(), want: [], groups: new Map() }, wsPZ = new THREE.Vector2(), wsArt = { value: 0.043 };
   const wsTint = [new THREE.Vector3(1, 1, 1), new THREE.Vector3(1, 1, 1), new THREE.Vector3(1, 1, 1)], WS_REF = [0xa5 / 255, 0x8d / 255, 0xc9 / 255];   // the club colour, the roof, the walls: over the greys they were painted in (world-models.js TINT)
   const pplScale = { value: 1 };   // a person is drawn a pixel to an art pixel at the walking zoom, and smaller as the camera pulls back
   const wsLight = new THREE.Vector3(1, 1, 1), WS_NOON = [1.181, 1.155, 1.083];   // the day's light on a picture, as a share of noon's (the pictures are painted in noon light, and shown as painted then)
   const shadeOnly = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });   // a shape that only casts its shadow
   /* the buildings that have pictures, and which of their pieces the picture takes in (the rest stay shapes: paving, mostly) */
   const WS_BUILT = { clubhouse: k => k !== 'clubhouse:L9', shed: k => k !== 'shed:T1' && k !== 'shed:L3' && k !== 'shed:L9', starter: k => k !== 'starter:L3' && k !== 'starter:L2',
-    cart_barn: k => k.startsWith('cart_barn:built'), snack_shack: k => k === 'snack_shack:built' };
+    cart_barn: k => k.startsWith('cart_barn:built'), snack_shack: k => k === 'snack_shack:built', bar: k => k === 'bar:built', halfway: k => k === 'halfway:built', fleet: k => k === 'fleet:built',
+    irrigation: k => k === 'irrigation:built', pavilion: k => k === 'pavilion:built', grandstands: k => k === 'grandstands:built', tv_tower: k => k === 'tv_tower:built', hospitality: k => k === 'hospitality:built', lounge: () => true };
+  const WS_LATE = { bar: 'bar', halfway: 'halfway', fleet: 'fleet', irrigation: 'pump', pavilion: 'pavilion', grandstands: 'stands', tv_tower: 'tvtower', hospitality: 'marquee' };   // a late build's picture
   /* is this building's picture up? (then a new piece of it does not rise as a shape) */
   function wsUp(g) { if (!WS.idx) return false; let n = 0; for (const w of WS.want) if (w.g === g) { n++; const id = w.m && WS.by[w.m], sh = id && WS.sheets.get(id); if (!sh || !sh.ready) return false; } return n > 0; }
   const wsHex = (v, hex, ref) => v.set((hex >> 16 & 255) / 255 / ref, (hex >> 8 & 255) / 255 / ref, (hex & 255) / 255 / ref);
@@ -1523,6 +1525,7 @@ export function createRenderer(canvas, map, cfg) {
       if (st === 'building') { piece(id + ':plot', (B) => { B.rect(at.x, at.y, 6, 5, 0.04, C.gravel); B.cyl(at.x - 2.6, at.y, 0.1, 0.1, 0, 1.2, C.wood, 5); B.cyl(at.x + 2.6, at.y, 0.1, 0.1, 0, 1.2, C.wood, 5); }); continue; }
       if (st !== 'done') continue;
       AO.push(at.x + 0.4, at.y - 0.4, 4.5, 0.3);
+      if (!dry && WS_LATE[id]) WS.want.push({ g: id, m: WS_LATE[id], x: at.x, y: at.y, h: hAt(at.x, at.y) });
       if (id === 'bar') {
         piece('bar:built', (B) => { house(B, at.x, at.y, 6, 4, 2.6, C.brick, C.roof, 1.1); B.box(at.x, at.y - 2.3, 4.6, 0.5, 2.3, 0.3, C.gold, C.gold); });
         for (let i = 0; i < Math.min(lv, 8); i++) piece('bar:table:' + i, (B) => { const side = i % 2 ? 1 : -1, tx = at.x + side * (5 + Math.floor(i / 4) * 2.4), ty = at.y + 1.2 - (Math.floor(i / 2) % 2) * 2.6; B.cyl(tx, ty, 0.6, 0.6, 0.75, 0.1, C.deck, 10); B.cyl(tx, ty, 0.08, 0.08, 0, 0.75, C.dark, 5); bench(B, tx, ty - 1); });
@@ -1723,6 +1726,7 @@ export function createRenderer(canvas, map, cfg) {
 
       /* THE MEMBERS' LOUNGE: its own building on the west lawn, then a deck, an awning, a roof lantern, a gold crest */
       const lx = ch.x - 17.6, ly = ch.y - 10;
+      if (!dry && (L['lounge:lv'] || 1) >= 2) WS.want.push({ g: 'lounge', m: 'lounge-' + Math.min(6, L['lounge:lv']), x: lx, y: ly, h: hAt(lx, ly) });
       step('lounge', 2, (B) => { house(B, lx, ly, 4.2, 3.4, 2.8, WALL, ROOF, 1.0); B.rect(lx + 2.9, ly - 0.6, 1.8, 1.2, 0.045, C.path); AO.push(lx + 0.4, ly - 0.4, 4, 0.3); });
       step('lounge', 3, (B) => { B.box(lx, ly - 2.7, 4.6, 1.8, 0, 0.25, C.deck, C.deck); for (const sx of [-2.2, 2.2]) B.box(lx + sx, ly - 2.7, 0.1, 1.8, 0.25, 0.6, TRIM, TRIM); });
       step('lounge', 4, (B) => { for (let i = 0; i < 6; i++) B.box(lx - 1.75 + i * 0.7, ly - 2.55, 0.7, 1.6, 2.5, 0.12, i % 2 ? C.white : club); for (const sx of [-2.0, 2.0]) B.cyl(lx + sx, ly - 3.3, 0.07, 0.07, 0.25, 2.25, TRIM, 5); });

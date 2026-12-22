@@ -80,7 +80,7 @@ function block(B, o){ var hw = o.w / 2, hd = o.d / 2, wh = o.wh, R = o.roof || {
       if (o.band && Math.abs(t - o.band) < 0.09) return WHITE;
       if (t < base) return (t * 5 | 0) % 2 || base < 0.3 ? STONE : STONE2; if (t > wh - 0.22 && R.k !== 'none') return WHITE;
       if ((ax > hw - 0.16 && ay > hd - 0.16) && o.corner !== false) return WHITE;
-      return o.plain ? wall[0] : boards(t, wall); }
+      return o.brick ? brick(dx + dy, t) : o.plain ? wall[0] : boards(t, wall); }
     if (R.k === 'none' || z < wh - 0.02) return null;
     if (ax > hw + ov || ay > hd + ov) return null; var tz = top(dx, dy); if (z > tz) return null;
     /* a gable end is wall, with its barge board, up to the roof */
@@ -214,6 +214,74 @@ model('snack', 5, 8, function(B){ var RED = ['#e5483b', '#cf3d31'];
     G:function(u, t){ return Math.abs(u) < 0.9 && t > 0.3 && t < 0.95 ? (Math.abs(u) > 0.82 || t > 0.88 || t < 0.37 ? DARK : (((u + 5) * 5 | 0) % 2 ? RED[0] : '#fbf6e6')) : null; } });
   slab(B, 0, 2.1, 3.4, 0.6, 0, 1.12, function(dx, dy, z){ return z > 1.02 ? '#e8d8b0' : (dx * 5 + 20 | 0) % 2 ? WOOD[0] : WOOD[1]; });
   awning(B, 0, 2.0, 5.0, 1.4, 2.95, 0.6, 'S', [RED[0], '#fbf6e6']); }, { sheet:'huts' });
+
+/* ---- THE LATE BUILDS (render.js, config economy.late): each stands where the game's own shape stood, the same size */
+var CREAM = ['#fff1d0', '#f3e3bc'], PAPER = ['#f8f5ee', '#ece7da'];
+model('bar', 5.4, 8, function(B){
+  block(B, { x:0, y:0, w:6, d:4, wh:3.1, base:0.4, brick:true, roofC:SLATE, roof:{ k:'ns', rise:1.82, ov:0.55 },
+    S:function(u, t){ var c = door(u + 1.3, t - 0.4, 0.95, 1.85, true); if (c && t > 0.4) return c; c = win(u - 1.1, t, 1.5, 1.2, 2.3); if (c) return c; return null; },
+    E:function(u, t){ return win(u, t, 1.0, 1.2, 2.3); },
+    G:function(u, t){ var r = Math.hypot(u, t - 0.7); return r < 0.45 ? (r < 0.34 ? LIT[1] : FRAME) : null; } });
+  slab(B, 0, 2.3, 4.6, 0.5, 2.3, 2.62, function(dx, dy, z){ return Math.abs(dx) > 2.2 || z > 2.56 || z < 2.36 ? GOLD[1] : (((dx + 9) * 3 | 0) % 3 ? GOLD[0] : '#5a3420'); }); }, { sheet:'late' });
+model('halfway', 5, 8, function(B){
+  block(B, { x:0, y:0, w:5, d:4, wh:2.9, base:0.4, wall:CREAM, roofC:BARN, roof:{ k:'ns', rise:1.7, ov:0.55 },
+    S:function(u, t){ var c = door(u + 1.5, t - 0.4, 0.8, 1.8); if (c && t > 0.4) return c; if (Math.abs(u - 0.6) < 1.2 && t > 1.1 && t < 2.2) return Math.abs(u - 0.6) > 1.1 || t > 2.1 ? FRAME : (Math.abs(u - 0.6) < 0.04 ? FRAME : t < 1.4 ? LIT[2] : LIT[0]); return null; },
+    E:function(u, t){ return win(u, t, 0.9, 1.2, 2.2); } });
+  slab(B, 0.6, 2.2, 2.6, 0.4, 0.95, 1.1, function(dx, dy, z){ return (dx * 6 + 20 | 0) % 2 ? WOOD[0] : WOOD[1]; });
+  awning(B, 0.6, 2.0, 3.0, 1.1, 2.75, 0.5, 'S', [BARN[0], '#fbf6e6']); }, { sheet:'late' });
+model('fleet', 6.4, 9, function(B){
+  block(B, { x:0, y:0, w:7, d:5, wh:3.7, base:0.4, wall:BARN, roofC:SLATE, roof:{ k:'ns', rise:2.24, ov:0.55 },
+    S:function(u, t){ var au = Math.abs(u); if (au < 1.7 && t < 2.6) return au > 1.6 || t > 2.5 ? WHITE : (t < 0.12 || Math.abs(t - 1.3) < 0.05 || Math.abs(au - 0.02) < 0.04 || Math.abs(Math.abs(au - 0.85) - Math.abs(t - 1.3) * 0.62) < 0.05 ? WHITE : (u * 6 + 30 | 0) % 2 ? GREEN[0] : GREEN[1]); return win(au - 2.6, t, 0.8, 1.5, 2.6); },
+    E:function(u, t){ return win(u - 1.2, t, 0.9, 1.5, 2.6) || win(u + 1.2, t, 0.9, 1.5, 2.6); },
+    G:function(u, t){ return Math.abs(u) < 0.55 && t > 0.2 && t < 1.1 ? (Math.abs(u) > 0.45 || t > 1.0 || t < 0.3 ? WHITE : '#22262c') : null; } }); }, { sheet:'late' });
+model('pump', 3.6, 5, function(B){
+  block(B, { x:0, y:0, w:2.6, d:2.4, wh:2.3, base:0.4, wall:PAPER, roofC:['#3f9fe0', '#3489c6'], roof:{ k:'ns', rise:1.0, ov:0.4 }, S:function(u, t){ var c = door(u, t - 0.4, 0.8, 1.6); return c && t > 0.4 ? c : null; }, E:function(u, t){ return win(u, t, 0.7, 1.0, 1.8); } });
+  B.solid(1.45, -0.75, 0, 2.95, 0.75, 2.6, function(x, y, z){ var r = Math.hypot(x - 2.2, y); if (r > 0.7) return null; if (z > 2.4) return r < 0.6 ? '#8a9398' : null; return Math.abs(z - 0.8) < 0.06 || Math.abs(z - 1.7) < 0.06 ? '#7a8388' : (Math.atan2(y, x - 2.2) * 5 | 0) % 2 ? '#a6aeb3' : '#9aa3a8'; }, SV); }, { sheet:'late' });
+/* an open pavilion: a deck, six posts, a white roof whose ridge runs east to west */
+model('pavilion', 7.4, 6, function(B){
+  slab(B, 0, 0, 9.8, 6.8, 0, 5.1, function(dx, dy, z){ var ax = Math.abs(dx), ay = Math.abs(dy);
+    if (z < 0.3) return ax < 4.5 && ay < 3.0 ? ((dy * 3 + 20 | 0) % 2 ? WOOD[0] : WOOD[1]) : null;
+    if (z < 3.1){ for (var sy = -1; sy <= 1; sy++) if (Math.abs(ax - 4.2) < 0.17 && Math.abs(dy - sy * 2.6) < 0.17) return z < 0.6 || z > 2.8 ? '#ece7da' : FRAME; return null; }
+    var tz = 3.1 + (3.3 - ay) * 1.6 / 3.3; if (ax > 4.8 || ay > 3.3 || z > tz) return null; if (z < 3.3 && ay < 3.1 && ax < 4.6) return null; if (z < tz - 0.3 && ax < 4.6) return null;
+    return z > tz - 0.14 && ay < 0.2 ? '#d9d4c6' : ((ax * 2.2 | 0) % 2 ? '#fbf8f0' : '#efeadc'); }); }, { sheet:'late' });
+/* THE GRANDSTAND: five rows the fans sit on (the game seats them itself), a dark back wall, the club's flags */
+model('stands', 7.6, 8, function(B){
+  slab(B, 0, 0, 10.4, 5.8, 0, 7.2, function(dx, dy, z){ var ax = Math.abs(dx);
+    if (dy < -2.65 && dy > -2.85 && ax < 5) return z < 4.3 ? ((z * 3 | 0) % 2 ? SLATE[0] : SLATE[1]) : null;
+    if (Math.abs(ax - 4.8) < 0.06 && Math.abs(dy + 2.75) < 0.06 && z < 6.0) return '#f4f4f4';
+    if (dx * (dx > 0 ? 1 : -1) > 0 && Math.abs(dy + 2.75) < 0.05 && z > 5.4 && z < 5.9){ var q = dx > 0 ? dx - 4.8 : dx + 4.8; if (q > 0.05 && q < 0.95) return TINT.club; }
+    if (Math.abs(ax - 5.06) < 0.07 && Math.abs(dy) < 2.3 && z < 1.3) return DARK;
+    if (ax > 5) return null; var i = Math.floor((2.25 - dy) / 0.9); if (i < 0 || i > 4) return null; var top = 0.5 + i * 0.55; if (z > top) return null;
+    return z > top - 0.12 ? ((dx * 1.34 + 20 | 0) % 2 ? '#f7f5ee' : '#e6e2d6') : '#9aa3a8'; }); }, { tint:true, sheet:'late' });
+/* THE TV TOWER and the leaderboard south of it */
+model('tvtower', 6.6, 8, function(B){
+  slab(B, 0, 0, 3.2, 3.2, 0, 6.6, function(dx, dy, z){ var ax = Math.abs(dx), ay = Math.abs(dy);
+    if (z < 5){ if (Math.hypot(ax - 1.1, ay - 1.1) < 0.1) return '#9aa3a8'; if ((Math.abs(z - 1.65) < 0.05 || Math.abs(z - 3.35) < 0.05) && ((Math.abs(dy - 1.1) < 0.05 && ax < 1.1) || (Math.abs(dx - 1.1) < 0.05 && ay < 1.1))) return '#8a9398'; return null; }
+    if (z < 5.2) return ax < 1.4 && ay < 1.4 ? WOOD[0] : null;
+    if (z < 5.9 && (ay > 1.3 || ax > 1.3) && ax < 1.4 && ay < 1.4) return (dy > 1.3 || dx > 1.3) ? '#f7f5ee' : null;
+    if (Math.hypot(dx + 0.3, dy + 0.3) < 0.07 && z < 6.0) return DARK; if (Math.abs(dx + 0.3) < 0.26 && Math.abs(dy + 0.3) < 0.5 && z > 6.0 && z < 6.45) return DARK; return null; });
+  slab(B, 0, 4.5, 5.6, 0.5, 0, 4.9, function(dx, dy, z){ var ax = Math.abs(dx); if (z < 1.4) return Math.hypot(ax - 2.2, dy) < 0.1 ? DARK : null; if (ax > 2.7 || Math.abs(dy) > 0.16) return null;
+    if (dy > 0.08){ if (z > 4.15 && z < 4.65 && ax < 2.5) return TINT.club; for (var i = 0; i < 5; i++){ var t = z - (1.6 + i * 0.5); if (t > 0 && t < 0.36){ if (dx > -2.3 && dx < 1.1) return (dx * 4 + 20 | 0) % 5 ? '#f7f5ee' : '#c9c4b6'; if (dx > 1.45 && dx < 2.35) return i > 2 ? '#e5483b' : '#f7f5ee'; } } }
+    return DARK; }); }, { tint:true, sheet:'late' });
+/* THE HOSPITALITY MARQUEE: a deck, a white tent with two peaks, the club's band and flags */
+model('marquee', 7.8, 8, function(B){
+  slab(B, 0, 0, 10.8, 6.8, 0, 6.2, function(dx, dy, z){ var ax = Math.abs(dx), ay = Math.abs(dy);
+    if (z < 0.2) return ax < 5 && ay < 3 ? ((dx * 2 + 30 | 0) % 2 ? WOOD[0] : WOOD[1]) : null;
+    if (z < 2.8){ if (dy < -2.84 && dy > -2.96 && ax < 5) return (dx * 2 + 30 | 0) % 2 ? '#fbf8f0' : '#efeadc'; for (var sx = -1; sx <= 1; sx++) if (Math.abs(dx - sx * 4.7) < 0.14 && Math.abs(ay - 2.8) < 0.14) return FRAME;
+      if (dy > 3.22 && dy < 3.34 && ax < 5.3 && z > 2.4) return TINT.club; return null; }
+    if (ax > 5.3 || ay > 3.3) return null; var top = 2.95; for (var k = -1; k <= 1; k += 2){ var r = Math.hypot(dx - k * 2.6, dy), pk = 2.95 + Math.max(0, 1 - r / 3.2) * 2.1; if (pk > top) top = pk;
+      if (Math.hypot(dx - k * 2.6, dy) < 0.06 && z < 6.0) return '#f4f4f4'; if (Math.abs(dy) < 0.05 && dx - k * 2.6 > 0.05 && dx - k * 2.6 < 0.8 && z > 5.5 && z < 5.95) return TINT.club; }
+    if (z > top) return null; return ((Math.atan2(dy, dx - (dx > 0 ? 2.6 : -2.6)) * 3 + 20 | 0) % 2) ? '#fbf8f0' : '#efeadc'; }); }, { tint:true, sheet:'late' });
+/* THE MEMBERS' LOUNGE (config economy.looks.lounge), from the level it is built: 3 a deck, 4 an awning, 5 a roof lantern, 6 a gold crest */
+function lounge(B, lv){ var W = 4.2, D = 3.4, H = 3.3, hd = D / 2;
+  block(B, { x:0, y:0, w:W, d:D, wh:H, base:0.4, roof:{ k:'ns', rise:1.5, ov:0.55 },
+    S:function(u, t){ var c = door(u + 0.85, t - 0.4, 0.95, 1.85, true); if (c && t > 0.4) return c; c = win(u - 0.9, t, 1.0, 1.2, 2.4); if (c) return c; if (lv >= 6 && Math.abs(t - (H - 0.36)) < 0.07) return GOLD[0]; return null; },
+    E:function(u, t){ var c = win(u, t, 1.1, 1.2, 2.4); if (c) return c; if (lv >= 6 && Math.abs(t - (H - 0.36)) < 0.07) return GOLD[0]; return null; },
+    G:function(u, t){ if (lv < 6) return null; var r = Math.hypot(u, t - 0.6); return r < 0.34 ? GOLD[r < 0.2 ? 1 : 0] : null; } });
+  if (lv >= 3) slab(B, 0, hd + 1.0, 4.6, 1.8, 0, 0.85, function(dx, dy, z){ if (z < 0.25) return (dy * 4 + 20 | 0) % 2 ? WOOD[0] : WOOD[1]; return Math.abs(Math.abs(dx) - 2.2) < 0.06 ? WHITE : null; });
+  if (lv >= 4){ awning(B, 0, hd, 4.2, 1.7, 2.75, 0.35, 'S', [TINT.club, '#fbf6e6']); B.solid(-2.1, hd + 1.5, 0.25, 2.1, hd + 1.7, 2.5, function(x, y, z){ return Math.hypot(Math.abs(x) - 2.0, y - hd - 1.6) < 0.07 ? FRAME : null; }, SV); }
+  if (lv >= 5) tower(B, 0, 0, H + 0.95, 0.8, { w:1.0, rh:0.75, gold:lv >= 6 }); }
+for (var lv = 2; lv <= 6; lv++) (function(lv){ model('lounge-' + lv, 4.6, 7, function(B){ lounge(B, lv); }, { tint:true, sheet:'late' }); })(lv);
 
 function sceneC(){ return { T:PT.THEMES.clubhouse, field:{ h:function(){ return 0; } }, poly:[[0, 0], [1, 0], [1, 1]], allPts:[[0, 0], [1, 1]], mats:{ at:function(){ return 0; } }, bounds:[1e9, 1e9, -1e9, -1e9] }; }
 function render(m, map){ var R = m.r * (m.flat ? 1 : 1.42), b = [-R, -R, R, R];
