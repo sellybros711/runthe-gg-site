@@ -19,8 +19,8 @@
  * Golfers never path-find. They walk a graph made from the hole list, hold a
  * tee until the hole ahead is clear, and a watchdog moves on any group that
  * has not advanced in cfg.shift.watchdogS. A group can never block the course. */
-import { rngNext, rngPick, mixSeed, HEADINGS, dist, clamp, checksum } from './rng.js?v=1';
-import { holeGeom, playHole } from './shot.js?v=2';
+import { rngNext, rngPick, mixSeed, HEADINGS, dist, clamp, checksum } from './rng.js?v=2';
+import { holeGeom, playHole } from './shot.js?v=3';
 
 /* ---- the round and the route, both made from the list of open holes ---- */
 
@@ -664,6 +664,7 @@ export function greensNow(S) { let t = 0, low = 0; for (const o of S.open) { t +
 
 /* The numbers the levels change, worked out when a shift starts and after each purchase. */
 function applyLevels(S, cfg) {
+  S.tgt.tick = -1; S.idle = 127;   // who wants a drink depends on the driver: every station is asked again (stationBits)
   const P = crewSum(S, cfg), p = k => P[k] || 0, plus = (x, k) => (x > 0 ? Math.max(0, x + p(k)) : 0);
   const u = cfg.economy.upgrades, sh = cfg.shift, g = cfg.golfers, e = id => extra(S, cfg, id), pr = priceOf(cfg, S.price), hot = (S.event === 'heat' ? cfg.events.heat.wait : 1) * (S.mods ? S.mods.pat : 1) * pr.pat;
   const F = turfOf(S, cfg, p);
@@ -791,7 +792,8 @@ export function clockOf(S, cfg) {
 
 /* ---- one shift ---- */
 
-export function startShift(course, cfg, map) {
+/* `lean` is a replay with nobody watching: the same day, without what is only for the eye (step, padsOf) */
+export function startShift(course, cfg, map, lean) {
   map = landMap(map, course);
   const sh = cfg.shift, r = sh.tick, no = course.shiftsFiled + 1;
   const open = course.holes.filter(h => h.open).map(h => h.ord);
@@ -809,13 +811,13 @@ export function startShift(course, cfg, map) {
     player: { x: map.start.x, y: map.start.y, vx: 0, vy: 0, mode: 'walk', dir: -1, gx: 0, gy: 0, go: false, clear: true },
     cart: { x: map.cartPark.x, y: map.cartPark.y }, mower: { x: map.mowerPark.x, y: map.mowerPark.y },
     groups: [], queue: [], teeQ: {}, busy: {}, lastTee: [-1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9, -1e9],
-    pads: {}, plot: null, carts: course.unlocks.cart_barn === 'done', cartsOut: 0, levels: Object.assign({}, course.levels), fx: null, padList: [], rising: false,
+    pads: {}, plot: null, carts: course.unlocks.cart_barn === 'done', cartsOut: 0, levels: Object.assign({}, course.levels), fx: null, padList: [], rising: null,
     staff: Object.assign({}, course.staff), auto: { checkin: 0, sendoff: 0, sendoff2: 0, keys: 0, snack: 0, range: 0, bev: 0 }, gk: 0, gkAt: 0,
     pg: course.unlocks.putting_green === 'done' ? (course.pg || cfg.stars.greenStart) : -1, pgMow: 0, baskets: course.baskets, afterT: 0,
     land: course.land || 'home', gm: course.gm | 0, legacy: course.legacy | 0, hasAway: !!course.away, landNew: false, travel: false, price: 0, priceNext: priceIx(cfg, course.price),
     work: { id: null, t: 0 }, event: '', notes: [],
     tally: { revSum: 0, revN: 0, dues: 0, lessons: 0, events: 0, gate: 0, bonus: 0, rounds: 0, golfers: 0, fees: 0, refunds: 0, tips: 0, spent: 0, walkOffs: 0, roundS: 0, low: 0, stuck: 0, cutOff: 0, aces: 0, upgrades: 0, extras: 0, hires: 0, rode: 0, rodeS: 0, rentals: 0, green0: 0 },
-    log: [], pending: []
+    log: [], pending: [], lean: !!lean, idle: 127, busyBits: 0, next: 0, out: null, due: 0, waitN: 0
   };
   S.rng = S.seed;
   S.dawnS = dawnOf(cfg, no);
@@ -909,7 +911,7 @@ function addGroup(S, cfg, arrive) {
     type: 'regular', pm: 1, critic: false, mk: 0, ms: 0,
     st: 'sched', arrive, x: 0, y: 0, path: [], pi: 0, hi: 0, ord: 0, sent: false, paid: 0,
     s: 0, bev: -1, wc: 0, wt: 0, wo: 0, wk: 0, ws: 0, t0: 0, t1: 0, shots: null, scores: [], tot: null, check: 0, adv: arrive, cart: false, nc: 0, slot: -1, reg: null };
-  S.groups.push(grp);
+  S.groups.push(grp); S.due = 0;   // a replay looks at the whole sheet again (step)
   return grp;
 }
 function makePlot(holes, ord) {
@@ -954,7 +956,10 @@ const TMP = { x: 0, y: 0 };
 export function step(S, ctx) {
   if (S.done) return;
   const cfg = ctx.cfg, sh = cfg.shift, r = sh.tick, dt = 1 / r;
-  while (S.pending.length && S.pending[0][0] <= S.tick) applyCommand(S, S.pending.shift(), ctx);
+  if (!S.lean || S.tick >= S.next) {   // a replay knows when the next command comes, and does not ask before then
+    while (S.pending.length && S.pending[0][0] <= S.tick) applyCommand(S, S.pending.shift(), ctx);
+    S.next = S.pending.length ? S.pending[0][0] : 1e9;
+  }
 
   const dawnEnd = S.dawnS * r, openEnd = dawnEnd + sh.openS * r;
   if (S.phase === 'dawn' && S.tick >= dawnEnd) { S.phase = 'open'; S.tally.green0 = greensNow(S).mean; if (S.staff.greenskeeper) for (const o of S.open) if (S.greens[o] < S.fx.gkCut) S.rough.push(o); }
@@ -965,21 +970,40 @@ export function step(S, ctx) {
   hires(S, ctx, dt);
 
   let active = 0;
-  if (S.phase !== 'after') for (let i = 0; i < S.groups.length; i++) {   // after hours nobody is on the course, and the player may walk it for minutes
-    const g = S.groups[i];
-    if (g.st === 'gone') continue;
-    if (g.st === 'sched') { if (S.tick >= g.arrive) arriveGroup(S, g, ctx); active++; continue; }
-    active++;
-    updateGroup(S, g, ctx, dt);
-    if (g.st !== 'gone' && S.tick - g.adv > sh.watchdogS * r) {
-      /* The watchdog. Nothing legitimate waits this long, so this is a bug
-         somewhere else, and the group is sent home rather than left standing. */
-      S.tally.stuck++; release(S, g); leave(S, g, ctx, false);
+  /* `idle` is what the hires and the player's ring can skip next tick (stationBits): whether anybody ended this one waiting for
+     keys, for the snack shack, or on a tee out on the course. Only updateGroup puts a group in one of those. */
+  let keys = 0, snack = 0, bev = 0; const dog = sh.watchdogS * r, tick = S.tick, lean = S.lean;
+  /* A REPLAY (lean) walks only the groups out on the property, in the same order. The list is made again on each tick that somebody
+     is due at the gate, so everyone else, still to come or long gone, costs nothing. */
+  let dry = null, atKeys = null, atSnack = null;
+  if (S.phase !== 'after') {
+    let all = S.groups;
+    if (lean) {
+      if (S.out && tick < S.due) { all = S.out; active = S.waitN; }
+      else { S.out = []; S.due = 1e9; S.waitN = 0; for (const g of all) { if (g.st === 'sched' && tick < g.arrive) { S.waitN++; if (g.arrive < S.due) S.due = g.arrive; } else if (g.st !== 'gone') S.out.push(g); } all = S.out; active = S.waitN; }
+    }
+    for (let i = 0, n = all.length; i < n; i++) {   // after hours nobody is on the course, and the player may walk it for minutes
+      const g = all[i];
+      if (g.st === 'gone') continue;
+      if (g.st === 'sched') { if (tick >= g.arrive) arriveGroup(S, g, ctx); active++; continue; }
+      active++;
+      /* where a group is along a hole is for the eye: with nobody watching it is worked out only as they hole out */
+      if (g.st === 'play' && lean && tick < g.t1) { if (tick - g.adv <= dog) continue; }
+      else updateGroup(S, g, ctx, dt);
+      { const st = g.st; if (st === 'teeWait') { if (g.hi > 0 && g.wo >= S.fx.bevMin && g.bev !== g.hi) { bev = BITS.bev; if (!dry || g.wo > dry.wo) dry = g; } }
+        else if (st === 'keys') { keys = BITS.keys; if (!atKeys) atKeys = g; } else if (st === 'snack') { snack = BITS.snack; if (!atSnack) atSnack = g; } }
+      if (g.st === 'gone') { S.out = null; continue; }   // off the property: the list is made again without them
+      if (tick - g.adv > dog) {
+        /* The watchdog. Nothing legitimate waits this long, so this is a bug
+           somewhere else, and the group is sent home rather than left standing. */
+        S.tally.stuck++; release(S, g); leave(S, g, ctx, false);
+      }
     }
   }
-  if (!ctx.unlockIds) ctx.unlockIds = Object.keys(cfg.economy.pads).filter(id => cfg.economy.pads[id].kind === 'unlock');
-  if (S.rising) for (let u = 0; u < ctx.unlockIds.length; u++) {   // only while something is going up (padsOf keeps count)
-    const id = ctx.unlockIds[u], pad = S.pads[id];
+  S.idle = keys | snack | bev;
+  if (lean) { const t = S.tgt; t.tick = tick + 1; t.v[0] = dry; t.v[2] = atKeys; t.v[3] = atSnack; t.v[4] = t.v[5] = undefined; }   // what scan would find next tick, found on the way
+  if (S.rising) for (let u = 0, up = S.rising; u < up.length; u++) {   // only what is going up (padsOf keeps the list)
+    const id = up[u], pad = S.pads[id];
     if (pad.st === 'building') {
       pad.t -= dt;
       if (pad.t <= 0) { pad.st = 'done'; pad.t = 0; if (id === 'cart_barn') S.carts = true; if (id === 'putting_green') S.pg = cfg.stars.greenStart; applyLevels(S, cfg); S.padList = padsOf(S, cfg, ctx.map, false); if (ctx.fx) ctx.fx('built', ctx.map.pads[id].x, ctx.map.pads[id].y, id); }
@@ -1004,6 +1028,7 @@ export function step(S, ctx) {
 
 function movePlayer(S, ctx, dt) {
   const p = S.player, sh = ctx.cfg.shift, map = ctx.map;
+  if (p.still) { if (!p.go && p.dir < 0) return; p.still = false; }   // a replay: standing where you stood, nothing here can change
   const speed = p.mode === 'cart' ? S.fx.cart : p.mode === 'mower' ? S.fx.mower : S.fx.walk;
   let wx = 0, wy = 0;
   if (p.go) {
@@ -1031,6 +1056,7 @@ function movePlayer(S, ctx, dt) {
     if (!p.clear) { if (dc > sh.leaveR && dm > sh.leaveR) p.clear = true; }
     else if (dc < sh.enterR) { p.mode = 'cart'; p.x = S.cart.x; p.y = S.cart.y; p.go = false; if (ctx.fx) ctx.fx('ride', p.x, p.y, 'cart'); }
     else if (dm < sh.enterR) { p.mode = 'mower'; p.x = S.mower.x; p.y = S.mower.y; p.go = false; if (ctx.fx) ctx.fx('ride', p.x, p.y, 'mower'); }
+    else if (S.lean && !p.go && p.dir < 0 && p.vx === 0 && p.vy === 0) p.still = true;
   }
   /* Mowing: the mower on a green restores it after enough contact. */
   if (p.mode === 'mower') {
@@ -1094,7 +1120,17 @@ function pushOut(p, box) {
      range    the driving range: refill the ball baskets
      bev      the beverage cart: drinks for the group waiting longest on a tee out on the course
    The last one follows a group, so its ring is wherever that group is. */
-const RINGS = ['checkin', 'sendoff', 'sendoff2', 'keys', 'snack', 'range', 'bev'];
+const RINGS = ['checkin', 'sendoff', 'sendoff2', 'keys', 'snack', 'range', 'bev'], BITS = { checkin: 1, sendoff: 2, sendoff2: 4, keys: 8, snack: 16, range: 32, bev: 64 };
+/* WHICH STATIONS COULD HAVE WORK, as bits, without asking each one: a station left out has none for certain, and one that is in is
+   then asked properly (ringCan). Seven stations were asked every tick of a day, and most of a day most of them are empty. */
+function stationBits(S, ctx) {
+  const r = ctx.route, st = r.starts, a = S.teeQ[r.plan[st[0]]]; let b = S.idle;
+  if (S.queue.length) b |= 1;
+  if (a && a.length) b |= 2;
+  if (st.length > 1 && S.teeQ[r.plan[st[1]]].length) b |= 4;
+  if (S.baskets < ctx.cfg.economy.rangeBaskets) b |= 32;
+  return b;
+}
 /* The group out on the course most in need of drinks: waiting on a tee, longest, not served on this hole. */
 function bevTarget(S) {
   let best = null;
@@ -1299,7 +1335,8 @@ export function placeCard(S, ctx, pid, noStaff) {   // noStaff: a pad's price ne
 /* Every place's pad as it stands now. `cost` is the cheapest thing left to buy there. */
 function padsOf(S, cfg, map, labels) {
   const out = [], ctx = { cfg, map };
-  S.rising = false; for (const id in S.pads) if (S.pads[id].st === 'building') S.rising = true;   // every change to a pad comes through here
+  S.rising = null; for (const id in S.pads) if (S.pads[id].st === 'building' && cfg.economy.pads[id].kind === 'unlock') { if (S.rising) S.rising.push(id); else S.rising = [id]; }   // every change to a pad comes through here
+  if (S.lean) return out;   // the pads themselves are for the eye: a replay buys from the card (placeCard)
   for (const pid in cfg.economy.places) {
     if (!shown(S, cfg, pid)) continue;
     const card = placeCard(S, ctx, pid, true);
@@ -1439,8 +1476,9 @@ function work(S, ctx, dt) {
   let at = null;
   if (p.mode !== 'mower') {
     /* with no golfers on the property (dawn, after hours) only the range can have work */
-    const r2 = sh.ringR * sh.ringR, golfers = S.phase === 'open' || S.phase === 'closing';
-    for (let i = 0; i < RINGS.length; i++) {
+    const r2 = sh.ringR * sh.ringR, golfers = S.phase === 'open' || S.phase === 'closing', could = stationBits(S, ctx);
+    if (could) for (let i = 0; i < RINGS.length; i++) {
+      if (!(could & 1 << i)) continue;
       if (!golfers && RINGS[i] !== 'range') continue;
       const c = ringAt(S, map, RINGS[i]);
       if (!c) continue;
@@ -1458,15 +1496,19 @@ function work(S, ctx, dt) {
 /* The hires: each watches one station, takes a beat to notice, and works slower than you do. */
 /* the roles and the stations each one covers, as an array built once a context: this runs every tick */
 function hireList(ctx) {
-  if (!ctx.hireList) { const st = ctx.cfg.economy.staff; ctx.hireList = Object.keys(st).filter(role => st[role].station).map(role => ({ role, id: st[role].station, also: st[role].also || null })); }
+  if (!ctx.hireList) { const st = ctx.cfg.economy.staff; ctx.hireList = Object.keys(st).filter(role => st[role].station).map(role => ({ role, id: st[role].station, also: st[role].also || null, bits: st[role].station === 'mow' ? 0 : BITS[st[role].station] | (st[role].also ? BITS[st[role].also] : 0) })); }
   return ctx.hireList;
 }
 function hires(S, ctx, dt) {
   if (S.phase === 'after' && !S.staff.range_hand) return;   // after hours only the range can still want a hand
   const eco = ctx.cfg.economy, list = hireList(ctx), golfers = S.phase === 'open' || S.phase === 'closing', RC = ctx.cfg.recruit, sh = ctx.cfg.shift;
+  /* only the stations that could have work, and the ones a hire had started on (their beat is wiped when the work goes) */
+  const could = stationBits(S, ctx) | S.busyBits;
+  if (!could && !S.staff.greenskeeper) return;
   const t0 = S.dawnS * sh.tick, hour = S.tick < t0 ? sh.clockOpen - 1 : S.phase === 'open' ? sh.clockOpen + (S.tick - t0) / (sh.openS * sh.tick) * (sh.clockClose - sh.clockOpen) : sh.clockClose;
   for (let h = 0; h < list.length; h++) {
     const role = list[h].role, id = list[h].id;
+    if (id !== 'mow' && !(could & list[h].bits)) continue;
     /* once the gates close every station looks after the last groups by itself (config shift.closeSpeed), hired or not */
     if (!S.staff[role] && !(S.phase === 'closing' && id !== 'mow' && id !== 'range')) continue;
     if (!golfers && id !== 'mow' && id !== 'range') continue;     // nobody to serve: every other station is idle
@@ -1497,8 +1539,8 @@ function hires(S, ctx, dt) {
     }
     for (let j = 0; j < (list[h].also ? 2 : 1); j++) {
       const sid = j ? list[h].also : id;
-      if (!ringAt(S, ctx.map, sid) || !ringCan(S, ctx, sid, true)) { S.auto[sid] = 0; continue; }
-      S.auto[sid] += dt;
+      if (!ringAt(S, ctx.map, sid) || !ringCan(S, ctx, sid, true)) { S.auto[sid] = 0; S.busyBits &= ~BITS[sid]; continue; }
+      S.auto[sid] += dt; S.busyBits |= BITS[sid];
       const x = S.cx[role];   /* their pace by the time of day, and their beat to notice (crewFx) */
       if (S.auto[sid] >= x.delay + ringSecs(S, ctx.cfg, sid) / (hour < RC.amEnd ? x.am : hour >= RC.pmStart ? x.pm : x.pace)) { S.auto[sid] = 0; ringDo(S, ctx, sid); }
     }
@@ -2179,7 +2221,7 @@ export function resume(course, log, tick, cfg, map) {
 }
 export function replay(course, log, cfg, map, maxLog) {
   if (!Array.isArray(log) || log.length > (maxLog || 6000)) return null;
-  const ctx = makeCtx(course, cfg, map), S = startShift(course, cfg, map), sh = cfg.shift;
+  const ctx = makeCtx(course, cfg, map), S = startShift(course, cfg, map, true), sh = cfg.shift;
   const cap = (sh.dawnS + sh.openS + sh.closeMaxS + sh.afterMaxS) * sh.tick + 10;
   let last = 0;
   for (const c of log) {

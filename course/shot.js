@@ -11,7 +11,7 @@
  * league scoring all stand on it later.
  *
  * Works in yards. Pure: no DOM, no clock, and only the maths rng.js allows. */
-import { rngNext, rngNormal, dist } from './rng.js?v=1';
+import { rngNext, rngNormal, dist } from './rng.js?v=2';
 
 /* A hole's geometry in yards, from its map line (world units). `hazards`, when given, are in yards;
    a hole's own (a layout's, MAP.layouts) are in world units like its line. */

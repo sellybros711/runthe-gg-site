@@ -9,10 +9,10 @@
  * works is behind a button in the menu. */
 import { CONFIG, GAME } from './config.js?v=50';
 import { MAP } from './map.js?v=20';
-import { crewFx, sheetPlan, topOf, greensAt, greensNow, cartsAt, wantedOf, nextSpend, owedOf, asksOf, lookOf, staffRoster, candidates, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter } from './sim.js?v=54';
-import { holeGeom, playRounds } from './shot.js?v=2';
-import { makeBot } from './bot.js?v=49';
-import { createStore } from './store.js?v=53';
+import { crewFx, sheetPlan, topOf, greensAt, greensNow, cartsAt, wantedOf, nextSpend, owedOf, asksOf, lookOf, staffRoster, candidates, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter } from './sim.js?v=55';
+import { holeGeom, playRounds } from './shot.js?v=3';
+import { makeBot } from './bot.js?v=50';
+import { createStore } from './store.js?v=54';
 import { createAnalytics } from './analytics.js?v=1';
 import { createInput } from './input.js?v=2';
 import { createRenderer } from './render.js?v=83';

@@ -487,6 +487,21 @@ test('a filed shift replays well inside the server\'s 10 ms of CPU, late in the 
   assert.ok(worst < 6, 'the slowest replay took ' + worst.toFixed(2) + ' ms');
 });
 
+test('a replay takes shortcuts and changes nothing: tick by tick it is the same day as the one that was played', () => {
+  let c = runShifts({ shifts: 60, seed: 9 }).course;
+  for (let d = 0; d < 6; d++) {
+    const { S, end } = play(c), ctx = makeCtx(c, CONFIG, MAP), L = startShift(c, CONFIG, MAP, true), W = startShift(c, CONFIG, MAP), wtx = makeCtx(c, CONFIG, MAP);
+    for (const k of S.log) { L.pending.push(k); W.pending.push(k); }
+    while (!W.done) {
+      step(W, wtx); step(L, ctx);
+      if (W.tick % 7 === 0 || L.done) assert.deepEqual([L.tick, L.phase, L.rng, L.cash, L.stars, L.cartsOut, L.baskets, L.auto, L.greens, L.tally, L.player.x, L.player.y, L.groups.map(g => [g.st, g.hi, g.wo, g.wt, g.paid])],
+        [W.tick, W.phase, W.rng, W.cash, W.stars, W.cartsOut, W.baskets, W.auto, W.greens, W.tally, W.player.x, W.player.y, W.groups.map(g => [g.st, g.hi, g.wo, g.wt, g.paid])]);
+    }
+    assert.equal(endShift(L, ctx, c).result.checksum, end.result.checksum);
+    c = end.course;
+  }
+});
+
 test('after hours: the day ends on the player\'s word, not on the last group', () => {
   const course = newCourse(CONFIG, MAP, 2), ctx = makeCtx(course, CONFIG, MAP), S = startShift(course, CONFIG, MAP), bot = makeBot();
   while (S.phase !== 'after') { bot(S, ctx); step(S, ctx); }

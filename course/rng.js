@@ -19,7 +19,16 @@ export function rngNext(S) {
 /* A standard normal: six uniforms summed have mean 3 and variance 1/2. */
 const ROOT2 = 1.4142135623730951;
 export function rngNormal(S) {
-  return (rngNext(S) + rngNext(S) + rngNext(S) + rngNext(S) + rngNext(S) + rngNext(S) - 3) * ROOT2;
+  /* rngNext six times, with the state held in hand: every shot asks for two of these, and a day has thousands of shots */
+  let a = S.rng, n = 0;
+  for (let i = 0; i < 6; i++) {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    n += ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  S.rng = a;
+  return (n - 3) * ROOT2;
 }
 export function rngPick(S, odds) {
   let r = rngNext(S), last = null;
