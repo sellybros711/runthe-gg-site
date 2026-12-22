@@ -247,7 +247,7 @@ function floorCanvas(Ly, c1, c2, mine, theirs){
   /* the arena's colours, as numbers, once */
   var hr = function(r){ return r.map(rgb); };
   var home = hr(B.ramp(c1)), ours = hr(B.ramp(mine || c1)), away = hr(B.ramp(theirs || '#3a4566')), trim = hr(B.ramp(c2 || '#ffffff'));
-  var NAVY = rgb('#161a2a'), seat = rgb(mix(c1, '#2a3150', 0.55)), back = rgb(mix(c1, '#1b2036', 0.72)), riser = rgb('#20263c'), apr0 = rgb(apron[0]);
+  var NAVY = rgb('#161a2a'), DEEP = rgb('#121624'), seat = rgb(mix(c1, '#2a3150', 0.55)), back = rgb(mix(c1, '#1b2036', 0.72)), riser = rgb('#20263c'), apr0 = rgb(apron[0]);
   /* the strip of floor between the apron and the stands, a shade under the apron */
   var strip = rgb(apron[1]), strip0 = rgb(apron[0]);
   var tableTop = hr(B.ramp('#b9b2a2')), screen = rgb('#1b2036'), towel = rgb('#e9ecf2');
@@ -325,9 +325,11 @@ function floorCanvas(Ly, c1, c2, mine, theirs){
         else col = crowd(cx, cy);
         lit = Math.max(0.3, 0.92 - tier * 0.13);
       }
-      /* the spill of the pool, banded and dithered, then the fall to navy */
+      /* the spill of the pool, banded and dithered, then the fall to navy. A
+         black club (its LED trim, its seats) bottoms out at a deep navy too:
+         nothing around the floor is ever the frame's black. */
       var k = lit * (0.42 + 0.66 * band(pool * 1.3, 6, cx, cy));
-      put(i, NAVY[0] + (col[0] - NAVY[0]) * k, NAVY[1] + (col[1] - NAVY[1]) * k, NAVY[2] + (col[2] - NAVY[2]) * k);
+      put(i, Math.max(DEEP[0], NAVY[0] + (col[0] - NAVY[0]) * k), Math.max(DEEP[1], NAVY[1] + (col[1] - NAVY[1]) * k), Math.max(DEEP[2], NAVY[2] + (col[2] - NAVY[2]) * k));
       continue;
     }
     var out = y < 0 || Math.abs(x) > W || y > 47;
@@ -1297,6 +1299,8 @@ window.RTF_POSS_UI = {
   API_VERSION: 1, PRACTICE: PRACTICE,
   ok: function(){ return !!(window.RTF_POSSESSION && window.RTF_CAREER); },
   play: play, warm: warm, optsFor: optsFor, practice: practice, layout: layout,
+  /* the checks: the floor and the arena, painted for a layout and a club's colours */
+  floor: function(Ly, c1, c2, mine, theirs){ var cv = floorCanvas(Ly, c1, c2, mine, theirs); FLOORS = {}; return cv; },
   live: function(){ return LIVE; },
   /* the line under a card's Play it button: what you will be doing */
   how: function(card){ var k = P.kindOf(card); return P.DKINDS && P.DKINDS[k] ? (k === 'block' ? 'One possession. Sprint, then time the block.' : k === 'steal' ? 'One possession. Read the pass. Jump it or stay home.' : 'One possession. Stay in front. Get a hand up.') : 'One possession. Move, pass, shoot.'; },
