@@ -32,7 +32,7 @@
  * unsent nights than a device keeps). It is taken once, into an account with no bar yet, checked against
  * the game's limits and marked as claimed rather than replayed. */
 import { CONFIG } from '../../bar/config.js';
-import { newBar, upgradeBar, replay, endNight } from '../../bar/sim.js';
+import { newBar, upgradeBar, replay, endNight, visitMax } from '../../bar/sim.js';
 
 export const MAX_BODY = 400000;
 export const MAX_LOG = 20000;
@@ -73,6 +73,9 @@ export function claimable(bar, cfg = CONFIG) {
   for (const id in b.hires) if (!cfg.hires[id]) return null;
   for (const id in b.crew) { const c = b.crew[id]; if (!cfg.hires[id] || !c || typeof c !== 'object' || !num(c.wage, 0, cfg.hires[id].wage * 3)) return null; for (const k in c.st || {}) if (!num(c.st[k], 1, 10)) return null; }
   for (const id in b.glassBuy) if (!cfg.glasses.racks[id] || !num(b.glassBuy[id], 0, 50)) return null;
+  /* the regulars and the coasters: `upgradeBar` has already dropped anything the game does not know. A regular comes once
+     a night at most, so their points are held to the nights played. */
+  for (const id in b.regs) if (b.regs[id] > visitMax(cfg) * (b.night - 1)) return null;
   if (!b.chap || !Number.isInteger(b.chap.n) || b.chap.n < 1 || b.chap.n > cfg.chapters[cfg.chapters.length - 1].n) return null;
   return b;
 }

@@ -12,16 +12,17 @@
  *
  * ?debug shows the frame rate and draw calls. ?lite starts in the lighter look, ?shine never leaves the full one.
  * window.__bar is for the checks. */
-import { CONFIG, GAME } from './config.js?v=49';
+import { CONFIG, GAME } from './config.js?v=52';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=23';
-import { createSnap } from './snap.js?v=66';
-import { weatherOf, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen } from './sim.js?v=55';
-import { drinkArt, ingArt, stationArt, glassArt } from './icons.js?v=2';
-import { makeBot } from './bot.js?v=53';
-import { createStore } from './store.js?v=48';
-import { createRenderer, wearOpts } from './render.js?v=92';
-import { createSound } from './sound.js?v=5';
-import { buzz, coins, slide, sparkle, countTo, reveal, veil } from './juice.js?v=1';
+import { createSnap } from './snap.js?v=68';
+import { weatherOf, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen, usualUp, heartsOf, toNextHeart, visitMax, usualOf, coastersFor, dueOn } from './sim.js?v=57';
+import { tomorrowOf } from './tomorrow.js?v=1';
+import { drinkArt, ingArt, stationArt, glassArt, keepArt, coasterArt, coasterKind, heartArt } from './icons.js?v=4';
+import { makeBot } from './bot.js?v=55';
+import { createStore } from './store.js?v=50';
+import { createRenderer, wearOpts } from './render.js?v=94';
+import { createSound } from './sound.js?v=8';
+import { buzz, coins, slide, sparkle, countTo, reveal, veil, isCalm } from './juice.js?v=1';
 
 const $ = (id) => document.getElementById(id);
 const DEBUG = /[?&]debug\b/.test(location.search);
@@ -63,7 +64,7 @@ function showChoose(fromMenu) {
   $('choose').querySelector('p').textContent = fromMenu ? 'This phone kept a pub that got further than this one.' : 'This phone has a pub your account does not. Which one do you keep?';
   $('chooseBtns').innerHTML = '<button class="btn" data-keep="mine"><span>' + (fromMenu ? 'Bring it back' : 'Keep this phone\'s bar') + '</span><small>' + line(c.mine) + '</small></button>' +
     '<button class="btn ghost" data-keep="server"><span>' + (fromMenu ? 'Keep the one I am playing' : signed ? 'Use my account\'s bar' : 'Keep the one I am playing') + '</span><small>' + line(c.server) + '</small></button>';
-  el.classList.add('on'); paused = true;
+  endRest(); el.classList.add('on'); paused = true;
 }
 $('olderBtn').addEventListener('click', () => { if (store.offerOlder()) { $('menu').classList.remove('on'); $('scrim').classList.remove('on'); showChoose(true); } });
 $('chooseBtns').addEventListener('click', async (e) => {
@@ -72,7 +73,7 @@ $('chooseBtns').addEventListener('click', async (e) => {
   const got = await store.choose(b.dataset.keep);
   if (!got) { for (const x of $('chooseBtns').querySelectorAll('button')) x.disabled = false; paintAcct('Could not reach your account. Try again in a minute.'); return; }
   $('choose').classList.remove('on'); paused = false;
-  bar = got; begin(); paintAcct();
+  bar = got; begin(); restBack(); paintAcct();
 });
 function resync() {
   store.sync().then((res) => {
@@ -81,7 +82,7 @@ function resync() {
     /* a different bar arrived (the account's): a night not started yet begins again on it */
     /* or the account holds this night further on than this phone does (played on another phone): pick it up */
     const came = store.midArrived();
-    if ((sb !== bar || came) && (!S || (S.phase === 'open' && !S.iced))) { bar = sb; begin(); }
+    if ((sb !== bar || came) && (!S || (S.phase === 'open' && !S.iced))) { bar = sb; begin(); restBack(); }
     paintAcct(); decideOpening(); paintHome();
   }).catch(() => { openingDecided = true; holdOpen = false; });
 }
@@ -150,8 +151,8 @@ const renderer = createRenderer($('view'), { cfg: CONFIG, upgrades: upgradeList(
 function fitHud() {
   const r = rail.getBoundingClientRect(), col = r.width > 0 && r.left > innerWidth * 0.5 && r.height > r.width, t = $('top').getBoundingClientRect();
   renderer.front(deco.front());
-  /* an upgrade's card docked on the right of a sideways phone: the room is framed in what it leaves free */
-  const pc = $('padCard'), docked = pc.classList.contains('on') && innerHeight < 520 && innerWidth > innerHeight;
+  /* an upgrade's card or the pause card docked on the right of a sideways phone: the room is framed in what it leaves free */
+  const pc = rest && rest.k === 'card' ? $('restCard') : $('padCard'), docked = pc.classList.contains('on') && innerHeight < 520 && innerWidth > innerHeight;
   renderer.inset(0, docked ? Math.round(pc.offsetWidth + 14) : col ? Math.round(innerWidth - r.left + 6) : 0, Math.round(Math.max(0, t.bottom)), innerHeight < 520 ? 44 : 60);
   /* the pour panel: the glass is framed in what it leaves free (beside it on a wide screen, above it on a tall one) */
   const pr = $('pour');
@@ -188,8 +189,8 @@ function begin() {
      Only a log that cannot be played (out of order, or a night that ended) starts the night fresh. */
   if (m) { const r = resume(bar, m.log, m.tick, CONFIG); if (r) { S = r.S; ctx = r.ctx; back = true; } else store.dropMid(); }
   midTick = S.tick;
-  seen = 0; fxLater.length = 0; for (const f of S.fx) seen = Math.max(seen, f.n);
-  closeCards(); deco.close(); document.body.classList.remove('after');
+  seen = 0; fxLater.length = 0; toasts.length = 0; toastOn = null; toastT = 0; $('won').classList.remove('on'); for (const f of S.fx) seen = Math.max(seen, f.n);
+  closeCards(); endRest(); deco.close(); document.body.classList.remove('after');
   $('nightLabel').textContent = 'Night ' + S.no;
   labelTiles(ctx.map);
   vis = null;
@@ -253,12 +254,16 @@ function patEl(p) {
   const bub = document.createElement('button'); bub.className = 'bub';
   const tag = document.createElement('button'); tag.className = 'tag';
   el.append(bub, tag); over.appendChild(el);
-  bub.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); const q = S.patrons.find(x => x.id === p.id); if (q) command(S, 'then', 'p', p.id, q.state === 'ride' ? 'cab' : null); });
+  bub.addEventListener('click', (e) => { e.stopPropagation(); hideCut(); const q = S.patrons.find(x => x.id === p.id); if (q) tapGuest(q); });
   tag.addEventListener('click', (e) => { e.stopPropagation(); const q = S.patrons.find(x => x.id === p.id); if (q && q.seat >= 0) showCut(p.id, tag); });
   o = { el, bub, tag, key: '' };
   pats.set(p.id, o);
   return o;
 }
+/* A TAP ON A GUEST. A regular who knows you and wants the usual is one tap: you go and pour it, and it is walked over. */
+function tapGuest(p) { if (usualUp(p) && ctx.seats[p.seat] && ctx.seats[p.seat].kind === 'stool') command(S, 'then', 'u', p.id); else command(S, 'then', 'p', p.id, p.state === 'ride' ? 'cab' : null); }
+/* a regular's hearts beside their name */
+const heartTag = (p) => p.who ? '<u class="hn">' + heartArt(true) + (p.hearts || 0) + '</u>' : '';
 let cutFor = 0;
 function showCut(id, near) {
   const r = near.getBoundingClientRect(), m = $('cutMenu');
@@ -384,13 +389,13 @@ function drawOverlays() {
       o.bub.style.display = ''; o.bub.removeAttribute('aria-label');
       if (tbl) o.bub.style.display = 'none';
       else if (p.state === 'want' && !p.taken) { o.bub.classList.add('wave', 'solo'); o.bub.setAttribute('aria-label', 'Ready to order' + (mood ? ', ' + MOOD_SAY[mood] : '')); o.bub.innerHTML = ICON.hand() + moodFace(mood); }
-      else if (p.state === 'want') { o.bub.setAttribute('aria-label', 'Wants ' + CONFIG.drinks[p.want].name + (mood ? ', ' + MOOD_SAY[mood] : '')); o.bub.innerHTML = drinkIcon(p.want) + '<span>' + CONFIG.drinks[p.want].name + '</span>' + moodFace(mood); }
+      else if (p.state === 'want') { o.bub.setAttribute('aria-label', 'Wants ' + CONFIG.drinks[p.want].name + (mood ? ', ' + MOOD_SAY[mood] : '')); const us = usualUp(p); o.bub.classList.toggle('usual', us); if (us) o.bub.setAttribute('aria-label', p.name + ' wants the usual: ' + CONFIG.drinks[p.want].name + '. One tap' + (mood ? ', ' + MOOD_SAY[mood] : '')); o.bub.innerHTML = drinkIcon(p.want) + '<span>' + CONFIG.drinks[p.want].name + '</span>' + moodFace(mood) + (us ? '<em class="ub">' + heartArt(true) + 'Usual</em>' : ''); }
       if (p.state === 'want') { o.bub.style.setProperty('--p', '1'); o.bub.style.setProperty('--ring', MOOD_COL[mood]); }
       else if (p.state === 'trouble') { renderer.look(p.x, p.y); o.bub.classList.add('trouble'); o.bub.innerHTML = '<b class="bang">!</b><span>Trouble</span>'; }
       else if (p.state === 'ride' || p.state === 'cab') { o.bub.classList.add('ride'); o.bub.innerHTML = ICON.cab() + '<span>' + (p.state === 'cab' ? 'Cab coming' : 'Needs a ride') + '</span>'; }
       else o.bub.style.display = 'none';
       o.tag.style.setProperty('--c', STAGE_COL[stage] || '#8a7d70');
-      o.tag.innerHTML = '<b>' + p.name + '</b>' + (STAGE_WORD[stage] ? '<em>' + STAGE_WORD[stage] + '</em>' : '');
+      o.tag.innerHTML = '<b>' + p.name + '</b>' + heartTag(p) + (STAGE_WORD[stage] ? '<em>' + STAGE_WORD[stage] + '</em>' : '');
       /* a guest with a bubble up needs no name beside it, until the drink shows: then the tag is back, and opens Cut off */
       o.el.classList.toggle('quiet', o.bub.style.display !== 'none' && !STAGE_WORD[stage] && p.state !== 'ride' && p.state !== 'cab' && p.state !== 'trouble');
       o.el.style.display = pov || p.state === 'in' || p.state === 'out' ? 'none' : '';
@@ -402,7 +407,7 @@ function drawOverlays() {
     if (p.state === 'cab') o.bub.style.setProperty('--p', Math.max(0, p.t / CONFIG.ride.cabS).toFixed(3));
     o.bub.classList.toggle('hot', g.k === 'p' && g.id === p.id);
     /* tapped to do next: a ring says the tap was heard */
-    { const Pq = S.player, qd = (Pq.task && Pq.task.k === 'p' && Pq.task.id === p.id) || (Pq.queue || []).some(t => t.k === 'p' && t.id === p.id); if (o.qd !== qd) { o.qd = qd; o.bub.classList.toggle('queued', qd); } }
+    { const Pq = S.player, qd = (Pq.task && (Pq.task.k === 'p' || Pq.task.k === 'u') && Pq.task.id === p.id) || (!!Pq.after && !!Pq.at && Pq.after.id === p.id) || (Pq.queue || []).some(t => (t.k === 'p' || t.k === 'u') && t.id === p.id); if (o.qd !== qd) { o.qd = qd; o.bub.classList.toggle('queued', qd); } }
     /* off the screen (a room wider than the phone): counted on an edge chip instead */
     renderer.where('p' + p.id, p.x, p.y, gl); renderer.project(gl.x, gl.y, 2.0, pt);
     const needs = !tbl && (p.state === 'want' || p.state === 'ride' || p.state === 'cab' || p.state === 'trouble');
@@ -530,6 +535,9 @@ function drawOverlays() {
     if (!late) seen = f.n;
     const sfx = { cash: 'cash', serve: 'clink', last: 'bell', orderup: 'ding', safe: 'ding', built: 'whoosh', placed: 'whoosh', styled: 'whoosh', hired: 'whoosh', chapter: 'whoosh', spill: 'oops', over: 'oops', rush: 'cheer', trouble: 'oops', brawl: 'punch', hit: 'punch', miss: 'punch', knocked: 'oops', cheer: 'cheer', lawsuit: 'oops', mydrink: 'clink', story: 'ding', menu: 'whoosh' }[f.k];
     if (sfx && !late) sound[sfx]();
+    /* a regular's new heart, or a coaster won: a small card up top, over the room or the pour alike */
+    if (f.k === 'coaster') { if (S.phase !== 'closed') toast(coasterArt(CONFIG, coasterOf(f.text)), 'A new coaster', coasterName(coasterOf(f.text)), 'cst'); continue; }
+    if (f.k === 'heart' && f.up) toast(heartArt(true), CONFIG.regulars.list[f.who].name + ' · ' + f.up + (f.up === 1 ? ' heart' : ' hearts'), gives(f.who, f.up), 'he');
     if (pov && f.k !== 'pour') { if ((f.k === 'serve' || f.k === 'cash') && fxLater.length < 8) fxLater.push(f); continue; }
     const cls = { say: 'say', cash: 'cash', pour: f.q >= 1 ? 'good' : f.q < 0.7 ? 'bad' : '', over: 'bad', spill: 'bad', safe: 'good', turned: 'bad' }[f.k] || '';
     const at = f.id ? S.patrons.find(p => p.id === f.id) : null, x = at ? at.x + 0.3 : f.x, y = at ? at.y : f.y;
@@ -553,9 +561,29 @@ function drawOverlays() {
     else if (f.k === 'leveled') { const at = lvAt(f.id); if (at) floatAt(at[0], at[1], at[2], f.text + ' level ' + f.lv + '!', 'good'); sound.cash(); renderer.leveled(f.id, f.lv, at, S.layout); setTimeout(() => sound.cheer(), 800); }
     else if (f.k === 'built' || f.k === 'placed' || f.k === 'hired') { if (f.room) banner(f.text + '!'); else floatAt(x, y, 1.6, f.text + (f.k === 'hired' ? ' hired!' : ' is in!'), 'good'); }
     else if (f.k === 'styled') banner(f.text + '!');
+    /* a visit that went well: a heart floats up as they get their coat */
+    else if (f.k === 'heart') { floatAt(x, y, 3.7, '', 'heart' + (f.up ? ' up' : '')); over.lastChild.innerHTML = heartArt(true); if (f.up) { renderer.project(x, y, 2.2, pt); sparkle(over, pt.x, pt.y, 10, 46); buzz([10, 50, 14]); } }
     else if (f.k === 'story') { /* said back in the visitor's bubble */ }
     else floatAt(x, y, f.k === 'say' ? 3.0 : 2.6, f.text, cls);
   }
+}
+/* A SMALL CARD UP TOP for something won: a picture, a line, a smaller line. One at a time, no tap needed, none takes one. */
+const toasts = [], TOAST_S = 2.3, TOAST_GAP = 0.26; let toastOn = null, toastT = 0;
+function toast(pic, title, sub, cls) { toasts.push([pic, title, sub, cls]); }
+/* It keeps its own time, a frame at a time, and only while the room is yours to look at: not over the pause card or its count,
+   not under a card you opened, not on the home. One that was up when you left comes back whole. On the night card it is
+   already written down, so what is left is let go. */
+function stepToast(dt) {
+  const el = $('won'), held = !!rest || paused || homeOn || document.hidden;
+  if (S.phase === 'closed' || S.phase === 'after' || S.phase === 'done') { toasts.length = 0; if (toastOn) { toastOn = null; el.classList.remove('on'); } return; }
+  if (held) { if (toastOn) { toasts.unshift(toastOn); toastOn = null; toastT = 0; el.classList.remove('on'); } return; }
+  if (toastT > 0) { toastT -= dt; if (toastT <= 0 && toastOn) { toastOn = null; toastT = TOAST_GAP; el.classList.remove('on'); } return; }
+  if (!toasts.length) return;
+  const [pic, title, sub, cls] = toastOn = toasts.shift(); toastT = TOAST_S;
+  el.className = 'on ' + cls; el.innerHTML = '<i>' + pic + '</i><span><b></b><small></small></span>';
+  /* on a tall screen: under the chalkboards in the room, and right under the top bar while you pour, clear of the grade */
+  { const r = $(document.body.classList.contains('pov') ? 'top' : 'chips').getBoundingClientRect(); el.style.top = r.height && innerHeight > innerWidth ? Math.round(r.bottom + 8) + 'px' : ''; }
+  el.querySelector('b').textContent = title; el.querySelector('small').textContent = sub; sound.ding();
 }
 let bannerT = 0;
 function banner(text, ms) { const b = $('banner'); b.textContent = text; b.classList.add('on'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('on'), ms || 1600); }
@@ -784,6 +812,7 @@ function showResults() {
   ];
   /* CHEERS: the goal and the night's two asks */
   const lines = [{ text: 'Hit ' + money(r.goal), ok: r.goalMet }, ...r.asks];
+  paintMet(r); paintTomorrow();
   const cl = chapLive(), nx = nextChapter(CONFIG, S.chap);
   $('resCheers').innerHTML = '<h4>' + r.cheers + (r.cheers === 1 ? ' cheer' : ' cheers') + ' tonight</h4>' + checklist(lines.map(l => ({ label: l.text, ok: l.ok }))) +
     '<small>' + chapterLabel(CONFIG, S.chap) + '. ' + cl.cheers + ' of ' + nx.unlock.cheers + ' cheers. ' + cl.nights + ' of ' + nx.unlock.nightsIn + ' nights.</small>';
@@ -811,10 +840,11 @@ function showResults() {
   R.querySelectorAll('.hero .stars i').forEach((st, k) => { if (st.className) { steps.push([st, at, (quick) => { if (!quick) sound.tick(); }]); at += 110; } });
   at += 120;
   for (const t of $('resTiles').children) { steps.push([t, at, null]); at += 70; }
-  for (const el of [$('resLost'), ...$('resFeats').children]) if (el && !el.hidden) { steps.push([el, at, null]); at += 120; }
+  for (const el of [$('resLost'), ...$('resFeats').children, ...$('resMet').children]) if (el && !el.hidden) { steps.push([el, at, null]); at += 120; }
   steps.push([$('resCheers').querySelector('h4'), at, null]); at += 140;
   $('resCheers').querySelectorAll('.need > *, .needs > *, li').forEach((li) => { steps.push([li, at, (quick) => { if (!quick) sound.tick(); }]); at += 170; });
   for (const el of $('resCheers').querySelectorAll('small, #resChap')) { steps.push([el, at, null]); at += 80; }
+  for (const el of $('resTom').children) { steps.push([el, at, null]); at += 110; }
   steps.push([R.querySelector('h4.sh'), at, null]); at += 60;
   for (const el of $('resRows').children) { steps.push([el, at, null]); at += 28; }
   steps.push([$('resMore'), at, null]);
@@ -822,6 +852,92 @@ function showResults() {
   resSkip = reveal(R, steps);
 }
 let resSkip = null;
+/* ---------------------------------------------------------------- the regulars and the coasters */
+const REGS = CONFIG.regulars, dayShort = (n) => CONFIG.week.days[n].slice(0, 3);
+const hearts5 = (h) => '<span class="hearts" role="img" aria-label="' + h + ' of ' + REGS.hearts.length + ' hearts">' + REGS.hearts.map((_, i) => heartArt(i < h)).join('') + '</span>';
+/* the same person everywhere: in the room, on the card, and when they come by in the morning */
+const facePic = (id) => '<img alt="" data-snap="' + snap.personKey(REGS.list[id].look, REGS.list[id].wear) + '">';
+/* what a heart brings, from the numbers the sim plays */
+function gives(id, h) {
+  const tip = 'Tips ' + Math.round(REGS.tipStep * 100 * (h - 1)) + '% more.';
+  return h === REGS.usualAt ? 'Knows you now. The usual is one tap.' : h === REGS.friendAt ? 'Brings a friend. Tips more too.' : h === REGS.keepAt ? 'Left you a keepsake: ' + REGS.list[id].keep.name.toLowerCase() + '.' : tip;
+}
+const nextGive = (h) => { const n = h + 1; return n === REGS.usualAt ? 'the usual is one tap' : n === REGS.friendAt ? 'brings a friend' : n === REGS.keepAt ? 'leaves you a keepsake' : 'tips ' + Math.round(REGS.tipStep * 100 * (n - 1)) + '% more'; };
+const coasterOf = (id) => ({ id, kind: { d: 'drink', r: 'regular', n: 'night' }[id[0]], of: id.slice(2) });
+const coasterName = (c) => c.kind === 'drink' ? CONFIG.drinks[c.of].name : c.kind === 'regular' ? REGS.list[c.of].name : CONFIG.events[c.of].name;
+/* TONIGHT'S REGULARS and the coasters won, on the night card: only when there are some */
+function paintMet(r) {
+  const rows = (r.met || []).filter(m => m.now > m.was).map(m => {
+    const h0 = heartsOf(CONFIG, m.was), h1 = heartsOf(CONFIG, m.now), up = h1 > h0, left = toNextHeart(CONFIG, m.now);
+    return '<div class="metRow' + (up ? ' up' : '') + '"><span class="cPic">' + facePic(m.id) + '</span><span><b>' + REGS.list[m.id].name + '</b><small>' + (up ? gives(m.id, h1) : left && left <= visitMax(CONFIG) ? 'One good night from a new heart.' : 'Had a good night.') + '</small></span>' + hearts5(h1) + '</div>';
+  });
+  const won = r.coasters || [];
+  $('resMet').innerHTML = (rows.length ? '<h4>Your regulars</h4>' : '') + rows.join('') +
+    (won.length ? '<h4>' + (won.length === 1 ? 'A new coaster' : won.length + ' new coasters') + '</h4><div class="wonRow">' + won.map(id => '<span>' + coasterArt(CONFIG, coasterOf(id)) + '<small>' + coasterName(coasterOf(id)) + '</small></span>').join('') + '</div>' : '');
+}
+/* TOMORROW, on the night card (the owner's cozy plan): a reason to play one more. `tomorrowOf` says only what is true. */
+const WX_IC = { clear: '<svg viewBox="0 0 24 24"><path d="M15.5 3.500a8.700 8.700 0 1 0 5 12.300A7.200 7.200 0 0 1 15.500 3.500z" fill="#ffe08a"/></svg>', rain: '<svg viewBox="0 0 24 24"><path d="M7 13.500a4 4 0 0 1 .3-8 5.300 5.300 0 0 1 10-.3 4.200 4.200 0 0 1-.6 8.300z" fill="#b9c8dc"/><path d="M8.500 16l-1.300 4M12.500 16l-1.300 4M16.500 16l-1.300 4" stroke="#7ab8ff" stroke-width="2" stroke-linecap="round"/></svg>', snow: '<svg viewBox="0 0 24 24"><path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9" stroke="#dff3ff" stroke-width="2" stroke-linecap="round"/></svg>' };
+const WX_TOM = { clear: 'A clear night', rain: 'Rain', snow: 'Snow' };
+function paintTomorrow() {
+  const T = tomorrowOf(CONFIG, bar, S), el = $('resTom'), ev = T.big && CONFIG.events[T.big];
+  const note = (d) => d.near ? 'Close to heart\u00a0' + d.near : d.hearts >= REGS.hearts.length ? 'An old friend' : S.regs[d.id] ? 'Due in' : 'A new face';
+  el.innerHTML = '<div class="tomTop"><i>' + WX_IC[T.weather] + '</i><span><small>Tomorrow</small><b>' + T.day + '</b></span></div>' +
+    '<div class="tomTags"><i>' + T.crowd + '</i><i>' + WX_TOM[T.weather] + '</i>' + (T.rent ? '<i>Rent is due</i>' : '') + '</div>' +
+    (ev ? '<div class="tomBig">' + coasterArt(CONFIG, { kind: 'night', of: T.big }) + '<span><b>' + ev.name + '</b><small>' + ev.blurb + '</small></span></div>'
+      : T.short ? '<div class="tomBig short">' + coasterArt(CONFIG, { kind: 'night', of: T.short.id }) + '<span><b>' + T.short.name + ' could be tomorrow</b><small>It still needs ' + T.short.needs.map(n => n.charAt(0).toLowerCase() + n.slice(1)).join(', ') + '.</small></span></div>'
+      : T.book.length ? '<div class="tomBook">You can book ' + T.book.map(id => CONFIG.events[id].name).join(' or ') + ' in the shop.</div>' : '') +
+    (T.due.length ? '<div class="tomDue">' + T.due.map(d => '<div class="due' + (d.near ? ' near' : '') + '"><span class="cPic">' + facePic(d.id) + '</span><b>' + d.name + '</b>' + hearts5(d.hearts) + '<small>' + (d.friend ? 'With a friend' : note(d)) + '</small></div>').join('') + '</div>' : '') +
+    '<button id="resBook" class="lnk"><span>See all your regulars</span><b>›</b></button>';
+  snap.fill($('results'));   // one list of pictures for the whole card: tonight's faces, then tomorrow's
+  /* and the way out says what is coming, so it is read without a scroll */
+  $('lockBtn').innerHTML = 'Lock up<small></small>';
+  $('lockBtn').lastChild.textContent = 'Tomorrow: ' + T.day + (ev ? ' · ' + ev.name : T.due.length ? '. ' + T.due.slice(0, T.due.length > 2 ? 1 : 2).map(d => d.name).join(' and ') + (T.due.length > 2 ? ' and ' + (T.due.length - 1) + ' more' : '') + (T.due.length > 1 ? ' are' : ' is') + ' due.' : '.');
+  $('resBook').addEventListener('click', () => showBook('regs'));
+}
+/* THE BOOK: every regular, and every coaster. Opened from the menu or the night card, only ever by a button. */
+let bookPage = 'regs';
+function showBook(pg) { bookPage = pg || bookPage; paintBook(); $('menu').classList.remove('on'); $('book').classList.add('on'); $('book').scrollTop = 0; $('scrim').classList.add('on'); paused = true; }
+function hideBook() { $('book').classList.remove('on'); $('scrim').classList.remove('on'); paused = false; }
+function paintBook() {
+  const have = S.coasters, all = coastersFor(CONFIG, have, S.flags), met = Object.keys(REGS.list).filter(id => S.regs[id]).length;
+  for (const b of $('bookTabs').children) { b.classList.toggle('on', b.dataset.bk === bookPage); b.setAttribute('aria-selected', b.dataset.bk === bookPage); }
+  $('bookEb').textContent = (S.layout.name || 'Your pub'); $('bookTitle').textContent = bookPage === 'regs' ? 'Your regulars' : 'Your coasters';
+  $('bookList').classList.toggle('regs', bookPage === 'regs');
+  if (bookPage === 'regs') {
+    const stools = ctx.map.stools.length;
+    $('bookSub').textContent = met ? 'Serve them well and hearts grow. They never go down.' : 'Serve them in time, pour it perfect, see them right. Hearts grow.';
+    $('bookList').innerHTML = Object.keys(REGS.list).map(id => {
+      const r = REGS.list[id], pts = S.regs[id] || 0, h = heartsOf(CONFIG, pts), us = usualOf(ctx, id), want = r.usual[0], full = h >= REGS.hearts.length, got = h >= REGS.keepAt;
+      const left = toNextHeart(CONFIG, pts), prev = h ? REGS.hearts[h - 1] : 0, span = full ? 1 : REGS.hearts[h] - prev;
+      return '<div class="reg' + (pts ? '' : ' nw') + '"><span class="cPic">' + facePic(id) + '</span><div class="rm"><div class="rt"><b>' + r.name + '</b>' + hearts5(h) + '</div><p>' + r.about + '</p>' +
+        '<div class="rf"><span>' + (us ? drinkIcon(us) + CONFIG.drinks[us].name : 'Has what is on') + '</span><span>' + (r.stool < stools ? 'Stool ' + (r.stool + 1) : 'No stool ' + (r.stool + 1) + ' yet') + '</span></div>' +
+        (us !== want ? '<small class="wish">Would love ' + an(CONFIG.drinks[want].name) + '.</small>' : '') +
+        '<div class="rd" role="img" aria-label="Comes on ' + r.days.map(d => CONFIG.week.days[d]).join(', ') + '">' + CONFIG.week.days.map((d, i) => '<i class="' + (r.days.includes(i) ? 'on' : '') + '">' + d[0] + '</i>').join('') + '</div>' +
+        (full ? '<small class="nxh">' + 'All hearts. Tips ' + Math.round(REGS.tipStep * 100 * (h - 1)) + '% more.</small>' : '<u class="rb"><s style="width:' + Math.round((pts - prev) / span * 100) + '%"></s></u><small class="nxh">Next heart: ' + nextGive(h) + '.</small>') + '</div>' +
+        '<span class="kp' + (got ? ' on' : '') + '" role="img" aria-label="' + (got ? r.keep.name : 'A keepsake, not yet') + '">' + keepArt(r.keep.id) + '</span></div>';
+    }).join('');
+    snap.fill($('bookList'));
+  } else {
+    $('bookSub').textContent = have.length + ' of ' + all.length + '. They hang on the board behind the bar.';
+    const GR = [['beer', 'Beer'], ['shot', 'Shots'], ['mixed', 'Mixed drinks'], ['wine', 'Wine'], ['rocks', 'Top shelf'], ['cocktail', 'Cocktails'], ['regular', 'Regulars'], ['night', 'Big nights']];
+    $('bookList').innerHTML = '<div id="coSay" aria-live="polite">Tap one to see how you get it.</div>' + GR.map(([k, n]) => { const L = all.filter(c => coasterKind(CONFIG, c) === k); return '<h4>' + n + '<small>' + L.filter(c => have.includes(c.id)).length + ' of ' + L.length + '</small></h4><div class="coGrid">' + L.map(c => '<button class="co' + (have.includes(c.id) ? ' on' : '') + '" data-co="' + c.id + '" aria-label="' + coasterName(c) + (have.includes(c.id) ? '' : ', not yet') + '">' + coasterArt(CONFIG, c) + '</button>').join('') + '</div>'; }).join('');
+  }
+}
+/* how a coaster is won, and what still stands in its way */
+function coasterHow(c) {
+  const got = S.coasters.includes(c.id), nm = coasterName(c);
+  if (c.kind === 'regular') return got ? nm + ' is a friend of the pub.' : 'Get ' + nm + ' to ' + REGS.friendAt + ' hearts.';
+  const info = unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive(), S.flags), miss = (u) => { const m = needsOf(CONFIG, u, info).filter(n => !n.ok).map(n => n.label); return m.length ? ' Needs ' + m.map(t => t.charAt(0).toLowerCase() + t.slice(1)).join(', ') + '.' : ''; };
+  if (c.kind === 'night') return got ? nm + '. You ran it.' : 'Run ' + nm + '. It comes on a ' + CONFIG.week.days[CONFIG.events[c.of].day] + '.' + miss(CONFIG.events[c.of].unlock);
+  if (got) return nm + '. Poured perfect.';
+  const D = CONFIG.drinks[c.of], need = Object.keys(CONFIG.menu.lines).filter(l => CONFIG.menu.lines[l] === D.line).every(l => !lineOpen(CONFIG, S.built, l)) ? CONFIG.menu.needs[Object.keys(CONFIG.menu.lines).find(l => CONFIG.menu.lines[l] === D.line)] : null;
+  return nm + '. ' + (D.recipe ? 'Make' : 'Pour') + ' one perfect.' + (need ? ' Needs the ' + CONFIG.economy.upgrades[need].name.toLowerCase() + '.' : miss(D.unlock) || (onMenu(CONFIG, S.built, S.layout).includes(c.of) ? ' It is on tonight.' : ' Put it on the menu after close.'));
+}
+$('bookTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-bk]'); if (b) { bookPage = b.dataset.bk; paintBook(); $('book').scrollTop = 0; } });
+$('bookList').addEventListener('click', (e) => { const b = e.target.closest('[data-co]'); if (!b) return; for (const x of $('bookList').querySelectorAll('.co.sel')) x.classList.remove('sel'); b.classList.add('sel'); $('coSay').textContent = coasterHow(coasterOf(b.dataset.co)); });
+$('bookClose').addEventListener('click', hideBook);
+$('regsBtn').addEventListener('click', () => showBook('regs'));
+$('coastBtn').addEventListener('click', () => showBook('coast'));
 /* AN IMPACT FRAME, kept for the big moments (the owner, 2026-12-14: yes to impact frames, used gently): the goal met, a
    new chapter, a punch. The room holds still for `ms` and the picture gives a small nudge of `px`. Never on a serve: this
    is a cozy game. The sim is only stepped a beat late, so a night plays the same. Reduced motion gets neither. */
@@ -952,7 +1068,7 @@ function stepVisit(dt) {
 function visitorUi() {
   if (!vis || vis.phase === 'gone') return null;
   const c = CONFIG.story.cast[vis.who];
-  return { x: vis.x, y: vis.y, yaw: vis.yaw || 0, mode: vis.phase === 'in' || vis.phase === 'out' ? 'walk' : 'stand', look: vis.look, shirt: c.shirt, pants: c.pants };
+  return { x: vis.x, y: vis.y, yaw: vis.yaw || 0, mode: vis.phase === 'in' || vis.phase === 'out' ? 'walk' : 'stand', look: vis.look, shirt: c.shirt, pants: c.pants, wear: REGS.list[vis.who] && REGS.list[vis.who].wear };
 }
 /* their answer, in a bubble over their head that you can read */
 function drawSay() {
@@ -976,7 +1092,7 @@ function drawStory() {
   const C = CONFIG.story.cards[S.card], who = CONFIG.story.cast[C.who];
   el.dataset.card = S.card;
   $('storyWho').textContent = who.name;
-  $('storyPic').innerHTML = '<img alt="" data-snap="' + snap.personKey(vis.look, { shirt: who.shirt, pants: who.pants }) + '">';
+  $('storyPic').innerHTML = '<img alt="" data-snap="' + snap.personKey(vis.look, REGS.list[C.who] ? REGS.list[C.who].wear : { shirt: who.shirt, pants: who.pants }) + '">';
   snap.fill(el);
   $('storyRole').textContent = who.role;
   $('storyText').textContent = C.text;
@@ -986,7 +1102,7 @@ $('storyBtns').addEventListener('click', (e) => {
   const b = e.target.closest('[data-pick]'); if (!b) return;
   command(S, 'pick', +b.dataset.pick);
 });
-function closeCards() { lvPick = null; shopPick = null; for (const id of ['results', 'padCard', 'menu', 'chapCard']) $(id).classList.remove('on'); $('how').hidden = true; $('how').classList.remove('on'); $('scrim').classList.remove('on'); }
+function closeCards() { lvPick = null; shopPick = null; for (const id of ['results', 'padCard', 'menu', 'chapCard', 'book']) $(id).classList.remove('on'); $('how').hidden = true; $('how').classList.remove('on'); $('scrim').classList.remove('on'); }
 
 /* THE CHAPTER CARD: what the next chapter asks for, ticked off, and the one thing to do next (sim.js nextStep). Opened from
    the menu, the night's card and the home screen: only ever by a button. */
@@ -1009,8 +1125,89 @@ $('hPubLine').addEventListener('click', showChap);
 let paused = false;
 /* the first night holds still until the page knows whether the opening plays (decideOpening, below) */
 let openingDecided = false, holdOpen = true;
-$('menuBtn').addEventListener('click', () => { paintAcct(); paintMenuHead(); $('menu').classList.add('on'); $('scrim').classList.add('on'); paused = true; });
+$('menuBtn').addEventListener('click', () => { paintAcct(); paintMenuHead(); $('pauseBtn').hidden = !inNight(); $('menu').classList.add('on'); $('scrim').classList.add('on'); paused = true; });
 $('closeMenu').addEventListener('click', () => { $('menu').classList.remove('on'); $('scrim').classList.remove('on'); paused = false; });
+
+/* STEPPING AWAY (the owner's cozy plan, 2026-12-22: "Auto pause. The night stops by itself when you leave the app", and
+   "Welcome back card ... Then a three count before the clock runs"). `rest` is that pause, and it is its own state, never
+   `paused`: that one belongs to the cards you open yourself. While it is set the loop does not step the sim. Nothing
+   else happens to the night: no command, no change to what is kept.
+     away    the page is out of sight. Back within CONFIG.rest.awayS and the night just goes on.
+     card    the card is up: the night, the time, who is waiting, the tray, the take. It waits for its button.
+     count   3, 2, 1 over the room, and the clock runs. A tap skips it. Leaving again puts the card back. */
+let rest = null, hidAt = 0;
+const inNight = () => !!S && !S.done && (S.phase === 'service' || S.phase === 'last');
+/* nothing stays held down while you are gone: a pour, a key */
+function letGoAll() {
+  release();
+  if (S && S.player.pouring && !bot) command(S, 'stop');
+  if (held.size) { held.clear(); sendSteer(); }
+}
+function paintRest(back) {
+  const P = S.player, waits = S.patrons.filter(p => p.state === 'want' || p.state === 'ride'), wants = waits.filter(p => p.state === 'want');
+  const m = wants.length ? moodOf(Math.max(0, Math.min(...wants.map(p => p.pat / p.patMax)))) : -1;
+  const take = Math.round(S.take), f = Math.max(0, Math.min(1, take / S.goal));
+  $('restEb').textContent = 'Night ' + S.no + ' · ' + dayName(CONFIG, S.no);
+  $('restTitle').textContent = back ? 'Welcome back' : 'Paused';
+  $('restHero').innerHTML = '<i class="pintG' + (take >= S.goal ? ' met' : '') + '" aria-hidden="true"><i><s style="height:' + (f * 100).toFixed(1) + '%"></s></i></i>'
+    + '<span class="big"><small>The take</small><b>' + money(take) + '</b><em>of ' + money(S.goal) + '</em></span>'
+    + '<span class="togo' + (take >= S.goal ? ' met' : '') + '">' + (take >= S.goal ? 'Goal met' : '<b>' + money(S.goal - take) + '</b><small>to go</small>') + '</span>';
+  $('restTiles').innerHTML = '<div><b>' + clockOf(S, CONFIG).replace(/ ?([AP]M)$/, ' <i>$1</i>') + '</b><small>' + (S.phase === 'last' ? 'Last call' : 'The clock') + '</small></div>'
+    + '<div' + (m > 0 ? ' role="group" aria-label="' + waits.length + ' waiting, ' + MOOD_SAY[m] + '"' : '') + '><b>' + waits.length + (m >= 0 ? moodFace(m) : '') + '</b><small>Waiting</small></div>'
+    + '<div><b>' + P.tray.length + (P.tray.length ? '<span class="tk">' + P.tray.map(c => drinkIcon(c.d)).join('') + '</span>' : '') + '</b><small>On your tray</small></div>';
+  /* your hand is off the pour, so the line is the one you come back to */
+  $('restStep').textContent = goalOf({ ...S, player: { ...P, pouring: false } }, ctx).text;
+}
+function openRest(back) {
+  if (!inNight()) { endRest(); return; }
+  letGoAll(); hideCut();
+  rest = { k: 'card', back }; paintRest(back);
+  $('countIn').hidden = true; $('restCard').classList.add('on'); $('scrim').classList.add('on'); document.body.classList.add('resting');
+  fitHud(); $('restGo').focus({ preventScroll: true });
+}
+function endRest() {
+  if (!rest) return;
+  const had = rest.k; rest = null;
+  $('countIn').hidden = true; $('restCard').classList.remove('on'); document.body.classList.remove('resting');
+  if (had === 'card') { $('scrim').classList.remove('on'); fitHud(); }
+  if (document.activeElement && document.activeElement.closest('#restCard, #countIn')) document.activeElement.blur();
+}
+/* coming back into a night that was under way: Continue on the home, or a night the account brought in. A check that
+   plays the page by itself (`bot`) has not been anywhere. */
+function restBack() { if (!homeOn && !paused && !bot && inNight()) openRest(true); }
+function startCount() {
+  if (!rest || rest.k !== 'card') return;
+  const back = rest.back; endRest();
+  if (isCalm()) return;
+  rest = { k: 'count', t: 0, n: 0, back };
+  $('countIn').hidden = false; $('countIn').focus({ preventScroll: true });
+  showCount(CONFIG.rest.count);
+}
+function showCount(n) {
+  rest.n = n; const b = $('countN'); b.textContent = n; sound.knock(CONFIG.rest.count - n);
+  b.animate([{ transform: 'scale(1.7)', opacity: 0 }, { transform: 'scale(.94)', opacity: 1, offset: 0.55 }, { transform: 'scale(1)', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.2,.8,.3,1)' });
+}
+function stepRest(dt) {
+  if (!rest || rest.k !== 'count' || document.hidden) return;
+  rest.t += dt * scale;   // the checks' clock: scale(0) holds a number still
+  const n = CONFIG.rest.count - Math.floor(rest.t / CONFIG.rest.beatS);
+  if (n <= 0) endRest(); else if (n !== rest.n) showCount(n);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (!hidAt) hidAt = Date.now();   // the wall clock: performance.now stops on some phones while they sleep
+    sound.sleep(); letGoAll();
+    if (rest && rest.k === 'count') openRest(rest.back);
+    else if (!rest && !paused && !homeOn && inNight()) rest = { k: 'away' };
+    return;
+  }
+  const gone = hidAt ? Date.now() - hidAt : 0; hidAt = 0;
+  if (rest && rest.k === 'away') { if (gone >= CONFIG.rest.awayS * 1000) openRest(true); else endRest(); }
+});
+$('restGo').addEventListener('click', startCount);
+/* a tap at any moment of the count skips it, the first one included: whoever taps twice on the button wants to be in */
+$('countIn').addEventListener('click', () => { if (rest && rest.k === 'count') endRest(); });
+$('pauseBtn').addEventListener('click', () => { $('menu').classList.remove('on'); $('scrim').classList.remove('on'); paused = false; openRest(false); });
 const soundBtn = $('soundBtn');
 const soundLabel = () => { soundBtn.setAttribute('aria-pressed', sound.muted ? 'false' : 'true'); $('soundWord').textContent = sound.muted ? 'Off' : 'On'; };
 /* the menu's top: you, the pub's name, the night and the cash */
@@ -1018,7 +1215,9 @@ function paintMenuHead() {
   const L = S && S.layout;
   $('menuPub').textContent = (L && L.name) || 'Your pub';
   $('menuSub').textContent = S ? 'Night ' + S.no + ' · ' + money(cashNow(S)) : '';
-  if (S) { const nx = nextChapter(CONFIG, chapNow(S)); $('chapWord').textContent = nx.season ? nx.name : 'Chapter ' + nx.n; }
+  if (S) { const nx = nextChapter(CONFIG, chapNow(S)); $('chapWord').textContent = nx.season ? nx.name : 'Chapter ' + nx.n;
+    const n = Object.keys(S.regs).reduce((a, id) => a + heartsOf(CONFIG, S.regs[id]), 0);
+    $('regsWord').textContent = n + (n === 1 ? ' heart' : ' hearts'); $('coastWord').textContent = S.coasters.length + ' of ' + coastersFor(CONFIG, S.coasters, S.flags).length; }
   $('menuPic').innerHTML = '<img alt="" data-snap="' + snap.personKey(ME_LOOK, wearOpts(CONFIG, L && L.me)) + '">';
   snap.fill($('menu'));
 }
@@ -1333,7 +1532,7 @@ const deco = (() => {
       }
     } else if (tab === 'events') {
       /* TOMORROW: the day, a big night if one is coming, and the events you can book */
-      const tm = S.no + 1, info = unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive()), big = bigNightOn(CONFIG, info, tm);
+      const tm = S.no + 1, info = unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive()), big = S.nextBig || bigNightOn(CONFIG, info, tm);
       /* THE STORY: what the next chapter asks of the bar */
       const nx = nextChapter(CONFIG, S.chap);
       out.push('<h4>Next: ' + (nx.season ? nx.name : 'Chapter ' + nx.n + ', ' + nx.name) + '</h4>');
@@ -1347,11 +1546,12 @@ const deco = (() => {
         out.push('<div class="weekline">' + CONFIG.rival.name + ' is across the street. Their rep ' + rv.rep.toFixed(1) + ', yours ' + mine.toFixed(1) + '. They keep ' + Math.round(rv.pull * 100) + '% of your crowd. ' + (mine >= rv.rep ? 'You are winning people back.' : 'They are winning.') + '</div>');
       }
       out.push('<h4>Tomorrow is ' + dayName(CONFIG, tm) + '</h4>');
+      { const due = dueOn(CONFIG, tm, S.regs); if (due.length) out.push('<div class="weekline">Due in: ' + due.map(d => REGS.list[d.id].name + (d.friend ? ' and a friend' : '')).join(', ') + '.</div>'); }
       if (big) out.push(row(CONFIG.events[big].name, 'A big night. ' + CONFIG.events[big].blurb, 'Coming', '', true));
       for (const e of eventsFor(CONFIG, info, tm)) {
         const ev = CONFIG.events[e.id], on = S.booking === e.id, list = needsOf(CONFIG, ev.unlock, info);
         const days = 'On ' + ev.days.map(d => CONFIG.week.days[d]).join(', ') + '.';
-        out.push(row(ev.name, ev.blurb + ' ' + (e.ok ? '' : days) + (list.length ? checklist(list) : ''), on ? 'Booked' : e.ok ? money(ev.cost) : 'Locked', 'data-book="' + (on ? '' : e.id) + '"', !e.ok || (!on && cash() < ev.cost)));
+        out.push(row(ev.name, ev.blurb + ' ' + (e.ok ? '' : days) + (list.length ? checklist(list) : ''), on ? 'Booked' : e.ok ? money(ev.cost) : 'Locked', 'data-book="' + (on ? '' : e.id) + '"', !e.ok || !!S.nextBig || (!on && cash() < ev.cost)));
       }
       /* the big nights ahead, and what each needs, so you can build toward them */
       out.push('<h4>Big nights</h4>');
@@ -1568,7 +1768,7 @@ view.addEventListener('pointerup', (e) => {
     const d = Math.hypot(pt.x - e.clientX, pt.y - e.clientY);
     if (d < bd) { bd = d; best = p; }
   }
-  if (best && (best.seat >= 0 || best.state === 'ride')) { command(S, 'then', 'p', best.id, best.state === 'ride' ? 'cab' : null); return; }
+  if (best && (best.seat >= 0 || best.state === 'ride')) { tapGuest(best); return; }
   if (at) { renderer.recenter(); command(S, 'goto', Math.round(at.x * 10) / 10, Math.round(at.y * 10) / 10); }
 });
 /* STEP AWAY from the tap: you stay at it while someone else waits on the same drink, so this walks you off it */
@@ -1583,7 +1783,7 @@ const press = (e) => { e.preventDefault(); if (!S.player.at) return; hold.classL
 const release = () => { if (!hold.classList.contains('down')) return; hold.classList.remove('down'); command(S, 'stop'); };
 hold.addEventListener('pointerdown', press);
 hold.addEventListener('pointerup', release); hold.addEventListener('pointercancel', release); hold.addEventListener('lostpointercapture', release);
-addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat && S.player.at) { e.preventDefault(); hold.classList.add('down'); pourNow(); } });
+addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat && S.player.at && !rest) { e.preventDefault(); hold.classList.add('down'); pourNow(); } });
 addEventListener('keyup', (e) => { if (e.code === 'Space') release(); });
 
 /* THE KEYS on a desktop: the arrows or WASD walk the bartender (up the screen is up), E or Enter uses what is
@@ -1626,7 +1826,7 @@ function reach() {
   return best;
 }
 addEventListener('keydown', (e) => {
-  if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (rest || typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
   if (KEYS[e.code]) { e.preventDefault(); held.add(e.code); sendSteer(); return; }
   if ((e.code === 'KeyE' || e.code === 'Enter') && !e.repeat) {
     const t = reach(); if (!t) return;
@@ -1876,7 +2076,7 @@ $('hOver').addEventListener('click', () => {
   if (!confirm('Start night ' + S.no + ' over? What you did tonight is lost.')) return;
   store.dropMid(); begin(); store.dropMid(); paintHome();
 });
-function playFromHome() { hideHome(); if (openingDecided) maybeOpening(); }
+function playFromHome() { hideHome(); if (openingDecided) maybeOpening(); restBack(); }
 /* another pub */
 function useSlot(n, quiet) {
   if (n === slot) return;
@@ -1939,7 +2139,7 @@ let slowFor = 0, wentLite = /[?&]shine\b/.test(location.search);   // ?shine kee
 let drawn = 0;
 function frame(now) {
   const dt = Math.min(0.25, (now - last) / 1000); last = now;
-  if (!paused && !holdOpen && !homeOn && !document.hidden) {
+  if (!paused && !rest && !holdOpen && !homeOn && !document.hidden) {
     if (now >= hitUntil) acc += dt * scale;   // an impact frame holds the room still for a beat (impact)
     const tick = 1 / CONFIG.tickHz;
     let n = 0;
@@ -1964,8 +2164,8 @@ function frame(now) {
     store.finish(end.bar, end.result, log, debugPlay).then(took).catch(() => {});
   }
   if (now - midAt > 3000) { midAt = now; keepMid(); }
-  stepVisit(dt); stepMovie(dt);
-  const ui = deco.ui(); ui.alpha = Math.min(1, acc * CONFIG.tickHz); ui.spot = shopPick; ui.settle = settleFrames > 0; ui.visitor = visitorUi(); ui.movie = movieUi() || homeUi(); ui.ing = selIng;
+  stepVisit(dt); stepMovie(dt); stepRest(dt); stepToast(dt);
+  const ui = deco.ui(); ui.alpha = Math.min(1, acc * CONFIG.tickHz); ui.spot = shopPick; ui.settle = settleFrames > 0; ui.held = !!rest || paused || homeOn; ui.visitor = visitorUi(); ui.movie = movieUi() || homeUi(); ui.ing = selIng;
   ui.locked = upgradeList(CONFIG).filter(id => (CONFIG.economy.upgrades[id].chapter || 1) > S.chapter);
   if (S.phase === 'after' && !(S.tick % 10)) lockedFor = upgradeList(CONFIG).filter(id => { const u = CONFIG.economy.upgrades[id]; return u.unlock && needsOf(CONFIG, u.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive(), S.flags)).some(n => !n.ok); });
   if (lockedFor.length) ui.locked = ui.locked.concat(lockedFor); if (settleFrames > 0) settleFrames--;
@@ -1973,7 +2173,7 @@ function frame(now) {
   /* the room is on screen: lift the loading screen (index.html #loading). Two frames, so the first slow one has landed. */
   if (drawn < 2 && ++drawn === 2) { document.body.classList.add('ready'); const ld = $('loading'); if (ld) setTimeout(() => ld.remove(), 700); }
   const open_ = S.phase === 'service' || S.phase === 'last' || S.phase === 'closing';
-  sound.frame(S.player.pouring, open_ ? Math.min(1, S.patrons.length / Math.max(6, ctx.seats.length)) : 0, open_ && !!S.built.jukebox, homeOn || S.phase === 'done' ? 'clear' : weatherOf(CONFIG, S.no, S.seed));
+  sound.frame(S.player.pouring && !rest, open_ ? Math.min(1, S.patrons.length / Math.max(6, ctx.seats.length)) : 0, open_ && !!S.built.jukebox, homeOn || S.phase === 'done' ? 'clear' : weatherOf(CONFIG, S.no, S.seed));
   drawOverlays(); drawHud(); drawAsks(); drawStory(); drawSay(); deco.slots();
   frames++;
   if (now - fpsT > 1000) {
@@ -2033,5 +2233,6 @@ window.__bar = {
   marker: () => fightMarker(S, CONFIG),
   game: GAME,
   movie: () => (movie ? movie.i : -1), movieShown: () => movieShown, skipMovie: () => endMovie(),
+  rest: () => (rest ? { k: rest.k, n: rest.n || 0 } : null),
   home: () => homeOn, slot: () => slot, play: () => playFromHome(), homeShot(at, look, pos, fov, front) { HOME_SHOT = { at, look, fov, front: !!front }; if (pos) HOME_AT = pos; homeCut = true; },
 };

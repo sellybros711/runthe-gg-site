@@ -330,6 +330,27 @@ so until then it is the command log and tick in `rtbar.mid`. Signed in, that als
   has that seed.
 - A database without 201 must change nothing: the load works and the night stays on the device.
 
+## Leaving stops the night, and coming back is gentle (`rest`)
+
+The owner's cozy plan (2026-12-22): "Auto pause. The night stops by itself when you leave the app", and "Welcome back card.
+The night, the time, who is waiting, your take against the goal. Then a three count before the clock runs". `rest` in
+`main.js` is the pause: `away` while the page is hidden, `card` while the card is up, `count` for 3, 2, 1. Keep true:
+
+- The pause is the page not stepping the sim. No command starts or ends it, nothing in `sim.js` knows of it, and a replay
+  matches. The one thing sent is letting go of a held pour or key, as a lifted finger would.
+- `rest` is not `paused`. `paused` belongs to the cards a player opens, and closing one must never end a rest.
+- The card comes up after `CONFIG.rest.awayS` seconds away (read off the wall clock, because a sleeping phone stops
+  `performance.now`), on Continue into a night under way, and from Pause in the menu. Only in service or last call. Never
+  before the sign is flipped, after hours, over the night card, over another card or for the auto-player on Continue.
+- It is not a guide. Every number on it is read from the state as it opens, and its line is `goalOf`.
+- The night never runs until the count is done. Leaving during the count puts the card back. A tap
+  at any moment skips it, with no dead time at the start.
+  Reduced motion goes straight on from the button.
+- Keeping and sending the night (`keepMid`, `store.sendMid`) has its own listener, and it runs first.
+- The sound sleeps while the page is hidden.
+- On a sideways phone the card docks right like `#padCard`, and the count sits in the gap of the top bar.
+  Elsewhere the count sits on the open floor, below the guests at the bar. A guest at a table can still be under it for a moment.
+
 ## People are drawn between ticks
 
 The owner's call (2026-12-13): "smooth out all animations". The sim moves people ten times a second. `glide` in
@@ -461,6 +482,37 @@ waves on the way out. A few happy guests a night say goodnight. Keep true:
 - The goodnight lines are the page's (`BYE` in `main.js`), at most `BYE_MAX` a night, and never over a guest's own
   complaint.
 - A thanks that would land behind the pour view waits until the room is back.
+
+## Regulars who remember, coasters, and tomorrow on the night card
+
+The owner's cozy plan (2026-12-13), "Reasons to come back": eight named regulars with a usual and a stool, coasters to
+collect, and tomorrow on the night card. Of the rewards the owner said "Sure". Everything is in `CONFIG.regulars` and
+`sim.js` ("the regulars"). `bar/test/regulars.test.mjs` holds each rule here. Keep true:
+
+- POINTS NEVER GO DOWN. A visit earns up to three: served, a perfect pour from you, looked after. A bad visit earns less
+  or none. `befriend` runs once a visit, as they leave, or when the cab comes for one who needs a ride.
+- Who comes is the day of the week (`days`) and nothing else, so it is the same in every pub and the night card can say it.
+  They are among the regulars who were coming anyway. Only the friend is an extra guest, `friends` a night at most.
+  A regular and their friend are never turned away at the door.
+- They take their own stool. Others leave it free while there is another seat. No stool, or taken: any seat.
+- THE USUAL IS ONE TAP (`use` or `then` with 'u'). You walk to where it is poured, you pour it, and it is walked over.
+  The pour is always yours: never skip it. A stranger still has their order taken. The auto-player does not send it.
+- `usualOf` always finds something the pub pours. The first drink on a regular's list is a wish the book shows.
+- Keepsakes and the coaster board hang by themselves over the back shelf (`buildMemory` in `room.js`), the one wall that is
+  on a phone while you work. All of it is one mesh and one draw call. A new keepsake needs a shape in `KEEPS` and the same
+  thing in `KEEP` (`icons.js`).
+- The coaster list is worked out (`coasterList`), never typed: every drink on a line, every regular, every big night. A
+  new drink needs its own picture and adds a coaster. A drink only a story choice opens counts once the story opens it.
+- TOMORROW NEVER LIES (`tomorrow.js`). It says only what holds whatever is done after close. A big night on the card is
+  booked by the card (`S.nextBig`), so selling the TV does not call it off. One the pub is not ready for is shown as what
+  it still needs. A new line on it needs a check in the test that plays the next night.
+- A new heart or coaster shows on a small card up top (`toast`, `stepToast` in `main.js`). It keeps its own time and waits
+  while `rest` is set, a card is open or the page is hidden, so nothing pops over the welcome back card or its count. A new
+  keepsake waits too (`ui.held`). Neither ever runs the clock.
+- A one tap pour that came up short or ran over is not walked over. It stays with you to pour again.
+- The bar keeps two small fields, `regs` (points by id) and `coasters` (ids). `upgradeBar` drops what it does not know.
+- A regular wears the same clothes everywhere (`wear`): in the room, on the cards, and when Earl, Dot or Ruth come by in
+  the morning. The weather does not dress them.
 
 ## One next step, and the goal line, the chapter card and the auto-player all read it
 
