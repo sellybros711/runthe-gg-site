@@ -136,7 +136,7 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   is one screen with no scrolling, in brass on walnut with a green Play (the owner, 2026-12-04: Pint Pop's
   layout, "not how childish it looks", "Green play"). The night and the opening wait under it until Play. `?play` skips it
   for checks. The How to play clips in `bar/howto/` are recorded from real play: no hands, no mock-ups. They
-  play only while on screen, and nothing on the home opens a guide.
+  play only while on screen, and nothing on the home opens a guide. `node bar/howto/record.mjs` records them again.
 - **Three pubs an account** (the owner, 2026-12-03: "give each signed in user 3 save spaces"). `config.js`
   `saves.slots`. Slot 1 keeps the old keys and 193's functions, so an older page still works; slots 2 and 3
   use 194's `bar_slot_*` functions and `.s2`/`.s3` keys. A guest has one pub. Deleting a pub asks first.
@@ -200,6 +200,8 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   - A level bought hides its card for a moment so the upgrade is seen, then the card is back for the next level.
   - The next step line is a button after hours. It opens the shop where that step is bought.
   - The camera steps round only on the Furnish pages (`deco.front`).
+  - Every row has a picture of the thing itself, made by `snap.js` from the room's own code: pieces for the floor and the
+    walls, upgrades, levels, styles, your clothes. A drink shows its own art. Only a skin, hair or eye colour is a plain chip.
 - **A night in progress is kept** (the owner, 2026-12-08: "if you refresh mid day I don't want it to restart you"). The page
   keeps the night's command log and tick on the device every few seconds and when it is hidden (`store.keepMid`). On load,
   `resume` in `sim.js` plays the same night to that tick, every tick, and the page takes what it gets. The home says

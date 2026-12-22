@@ -14,13 +14,13 @@
  * window.__bar is for the checks. */
 import { CONFIG, GAME } from './config.js?v=53';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=23';
-import { createSnap } from './snap.js?v=70';
+import { createSnap } from './snap.js?v=72';
 import { weatherOf, giftOf, giftPiece, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen, usualUp, heartsOf, toNextHeart, visitMax, usualOf, coastersFor, dueOn } from './sim.js?v=58';
 import { tomorrowOf } from './tomorrow.js?v=2';
 import { drinkArt, ingArt, stationArt, glassArt, keepArt, coasterArt, coasterKind, heartArt } from './icons.js?v=4';
 import { makeBot } from './bot.js?v=56';
 import { createStore } from './store.js?v=51';
-import { createRenderer, wearOpts } from './render.js?v=96';
+import { createRenderer, wearOpts } from './render.js?v=98';
 import { createSound } from './sound.js?v=8';
 import { buzz, coins, slide, sparkle, countTo, reveal, veil, isCalm } from './juice.js?v=1';
 
@@ -127,21 +127,6 @@ function rackHtml() {
   if (held) h += '<span class="gl held" title="' + held + ' empties in hand">' + ICON.empties() + '<b>' + held + '</b></span>';
   return h;
 }
-/* the pad card's icon: one line drawing for each upgrade */
-const PI = (d) => '<svg viewBox="0 0 24 24">' + d + '</svg>';
-const PAD_IC = {
-  tap3: PI('<path d="M9 3h6M12 3v5M8 8h8l-1 3H9zM10 11v3a2 2 0 0 0 4 0v-3M7 21h10M9 21v-4h6v4"/>'),
-  jukebox: PI('<path d="M5 21V10a7 7 0 0 1 14 0v11zM5 16h14"/><circle cx="12" cy="11" r="2.5"/>'),
-  tv: PI('<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>'),
-  mixers: PI('<path d="M7 3h10l-2 18H9zM8 8h8M14 3l3-2"/>'),
-  kitchen: PI('<path d="M6 3v8a3 3 0 0 0 6 0V3M9 3v18M17 3c-2 2-2 6 0 8v10"/>'),
-  shelf: PI('<path d="M3 8h18M3 16h18M7 8V4h3v4M14 8V3h2v5M6 16v-5h3v5M13 16v-4h3v4"/>'),
-  wine: PI('<path d="M8 3h8c0 5-1 8-4 8s-4-3-4-8zM12 11v8M8 21h8"/>'),
-  cocktails: PI('<path d="M4 4h16l-8 9zM12 13v7M8 20h8M15 4l3-3"/>'),
-  glassware: PI('<path d="M5 4h5l-1 16H6zM14 4h5l-1 16h-3z"/>'),
-  boards: PI('<rect x="3" y="9" width="18" height="6" rx="2"/><path d="M7 12h.01M11 12h.01M15 12h.01"/>'),
-  _: PI('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'),
-};
 const VIBE_WORD = { sports: 'Sports', dive: 'Dive', lounge: 'Lounge', pub: 'Pub', party: 'Party', wine: 'Wine', cocktail: 'Cocktail' };
 /* a checklist: what a thing needs, each line ticked or crossed */
 const checklist = (list) => '<span class="needs">' + list.map(n => '<i class="' + (n.ok ? 'ok' : 'no') + '">' + (n.ok ? '&#10003; ' : '&#10007; ') + n.label + '</i>').join('') + '</span>';
@@ -764,7 +749,9 @@ function drawHud() {
     const cost = top ? 0 : levelCost(CONFIG, lvPick, lv), tn = U.tiers[levelTier(CONFIG, lv)], tx = top ? null : U.tiers[levelTier(CONFIG, lv + 1)];
     const pct = (n) => Math.round((n - 1) * U.step * 100);
     $('padName').textContent = d.name; $('padBlurb').textContent = d.does;
-    if (card.dataset.pad !== 'lv:' + lvPick) { card.dataset.pad = 'lv:' + lvPick; $('padIc').innerHTML = LV_STAR; }
+    /* its picture is the one you are buying: the next level, in your own colours */
+    const lk = snap.levelKey(lvPick, top ? lv : lv + 1, S.layout.styles);
+    card.dataset.pad = 'lv:' + lvPick; padPic(lk);
     $('padMore').innerHTML = '<div class="lvRow"><span><small>Now</small><b>Level ' + lv + '</b><i>' + tn.name + '</i><em>+' + pct(lv) + '%</em></span>'
       + (top ? '<span class="nx"><small>Top</small><b>Legend</b><i>Nothing finer</i></span>' : '<u></u><span class="nx"><small>Next</small><b>Level ' + (lv + 1) + '</b><i>' + tx.name + '</i><em>+' + pct(lv + 1) + '%</em></span>') + '</div>'
       + (block === 'chapter' ? checklist([{ ok: false, label: tx.name + ' opens in chapter ' + tx.chapter }]) : '');
@@ -778,7 +765,7 @@ function drawHud() {
     $('padName').textContent = u.name; $('padBlurb').textContent = u.blurb;
     const miss = u.unlock ? needsOf(CONFIG, u.unlock, unlockInfo(CONFIG, S.no, S.built, S.hires, S.layout, S.chapter, chapLive(), S.flags)) : [];
     const short = miss.filter(n => !n.ok).length;
-    if (card.dataset.pad !== pad) { card.dataset.pad = pad; $('padIc').innerHTML = PAD_IC[pad] || PAD_IC._; }
+    card.dataset.pad = pad; padPic('u:' + pad);
     const tags = u.tags ? '<span class="tags">' + Object.keys(u.tags).map(t => '<i>' + VIBE_WORD[t] + ' +' + u.tags[t] + '</i>').join('') + '</span>' : '';
     $('padMore').innerHTML = tags + (miss.length ? checklist(miss) : '');
     const st = short ? 'lock' : cash >= u.cost ? 'buy' : 'cant';
@@ -794,6 +781,8 @@ function drawHud() {
   if (up !== cardUp) { cardUp = up; document.body.style.setProperty('--cardUp', up + 'px'); }
 }
 let cardUp = 0, cardWas = false;
+/* the card's picture, asked for once */
+function padPic(key) { const e = $('padIc'); if (e.dataset.pic === key) return; e.dataset.pic = key; e.innerHTML = '<img class="snapImg" alt="" data-snap="' + key + '">'; snap.fill(e); }
 
 /* ---------------------------------------------------------------- the night's card */
 function unlockOf(id) {
@@ -1255,7 +1244,9 @@ const SVG_LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height=
 const SVG_CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const priceState = (price, disabled) => price === 'Locked' || price === 'Not yet' ? 'lock' : DONE.test(price) ? 'done' : disabled ? 'cant' : 'buy';
 const pricePill = (price, st) => '<em class="price ' + st + '">' + (st === 'lock' ? SVG_LOCK : st === 'done' ? SVG_CHECK : '') + '<span>' + price + '</span></em>';
-const picOf = (swatch) => swatch == null || swatch === '' ? '' : swatch[0] === '<' ? '<i class="ic">' + swatch + '</i>' : '<i class="sw" style="background:' + swatch + '"></i>';
+const picOf = (swatch) => swatch == null || swatch === '' ? '' : swatch.startsWith('<i') ? swatch : swatch[0] === '<' ? '<i class="ic">' + swatch + '</i>' : '<i class="sw" style="background:' + swatch + '"></i>';
+/* a rendered picture (snap.js) in a row, by its key */
+const snapPic = (key) => '<i class="ic pc"><img class="snapImg" alt="" data-snap="' + key + '"></i>';
 function itemRow(label, sub, price, attrs, disabled, swatch) {
   const st = priceState(price, disabled);
   return '<button class="item ' + st + (disabled ? ' locked' : '') + '" ' + attrs + (disabled ? ' aria-disabled="true"' : '') + '>' + picOf(swatch) + '<span><b>' + label + '</b><small>' + sub + '</small></span>' + pricePill(price, st) + '</button>';
@@ -1265,6 +1256,8 @@ function itemCard(label, sub, price, attrs, disabled, pic) {
   const st = priceState(price, disabled);
   return '<button class="item card2 ' + st + (disabled ? ' locked' : '') + '" ' + attrs + (disabled ? ' aria-disabled="true"' : '') + '><i class="pic">' + (pic || '') + '</i><span><b>' + label + '</b><small>' + sub + '</small></span>' + pricePill(price, st) + '</button>';
 }
+/* what a thing to wear looks like: a colour is a chip of it, anything with a shape is you wearing it */
+const wearPic = (part, id, me) => /^(skin|hairColor|eyes)$/.test(part) ? CONFIG.wardrobe[part][id].color : snapPic(snap.personKey(ME_LOOK, wearOpts(CONFIG, { ...me, [part]: id }), /^(body|bottom|shoes|apron)$/.test(part)));
 /* YOUR LOOK as rows: in Decorate after close, and on the home screen before the night opens. Feats hand you some;
    some cost once. */
 function wearRows() {
@@ -1275,7 +1268,7 @@ function wearRows() {
       const w = WR[part][id], cur = me[part] === id, owned = ownsWear(S, CONFIG, part, id), locked = w.unlock && !S.feats.includes(w.unlock);
       if (w.gift && !owned) continue;   // from the daily gift: here once it is yours
       const sub = locked ? 'Locked. ' + CONFIG.feats[w.unlock].text : cur ? 'Wearing it.' : owned ? 'Yours.' : '';
-      out.push(itemRow(w.name, sub, cur ? 'On' : locked ? 'Locked' : owned ? 'Wear' : money(w.cost), 'data-wear="' + part + ':' + id + '"', cur || locked || (!owned && cash < w.cost), w.color || null));
+      out.push(itemRow(w.name, sub, cur ? 'On' : locked ? 'Locked' : owned ? 'Wear' : money(w.cost), 'data-wear="' + part + ':' + id + '"', cur || locked || (!owned && cash < w.cost), wearPic(part, id, me)));
     }
   }
   return out;
@@ -1341,14 +1334,6 @@ const deco = (() => {
       '<div class="vkey">' + Object.keys(CONFIG.vibes.names).map(t => '<span style="--c:' + VCOL[t] + '">' + VSHORT[t] + ' ' + Math.round(v.share[t] * 100) + '%</span>').join('') + '</div></div>';
   }
   const row = itemRow;
-  const SW = {
-    floor: { oldwood: 'repeating-linear-gradient(0deg,#4a2c18 0 7px,#5e3a20 7px 13px,#2a170b 13px 14px)', checker: 'repeating-conic-gradient(#43201b 0 25%,#9c8a6c 0 50%) 0 0/12px 12px', planks: 'repeating-linear-gradient(0deg,#6b4428 0 5px,#3a2414 5px 6px)', tile: 'repeating-conic-gradient(#1c1c1c 0 25%,#d8d4c8 0 50%) 0 0/8px 8px', concrete: '#5d5a55', terrazzo: 'radial-gradient(circle,#b5543a 15%,transparent 16%) 0 0/7px 7px,#d9cfc0', taxi: 'repeating-conic-gradient(#1b1b1b 0 25%,#e8b51f 0 50%) 0 0/12px 12px' },
-    walls: { brick: '#7c3b2c', wood: '#3a2014', tin: '#8f8a80', damask: '#5a1418', chalk: '#26302b', gold: '#c9a03a' },
-    bartop: { walnut: '#3a1f12', oak: '#9a6a3a', zinc: '#9aa4a8', marble: '#e8e4dc', copper: '#b8673a' },
-    stools: { red: '#a8262b', black: '#1c1c1c', green: '#1f6b3a', blue: '#24508f', leopard: 'radial-gradient(circle,#3a2412 30%,transparent 32%) 0 0/8px 8px,#c99a4f' },
-    neon: { amber: '#ffa040', pink: '#ff3d8b', blue: '#3db8ff', green: '#3dff8b', gold: '#ffc83d', rainbow: 'linear-gradient(90deg,#ff3d8b,#ffc83d,#3dff8b,#3db8ff)' },
-    lamps: { green: '#1e3a2a', copper: '#b8673a', red: '#8a1f1f', milk: '#f2efe6' },
-  };
   /* STAFF (the owner, 2026-12-03: "you pay recruiters to go out and look for hires, and they come back with a list of
      employees that have different strengths and weaknesses"). Each role: who you have, or how to look for one, then
      the applicants an ad brought. Then the glass shelves. */
@@ -1406,7 +1391,7 @@ const deco = (() => {
     out.push('<p class="note">Your shelves hold ' + space + ' extra sets of each glass. Every room you add holds ' + CONFIG.glasses.buy.perRoom + ' more.</p>');
     for (const g of kinds) {
       const G = CONFIG.glasses.racks[g], n = S.glassBuy[g] || 0, full = n >= space;
-      out.push(row(G.one, rackSize(CONFIG, S.built, g, S.glassBuy) + ' on the rack. ' + (full ? 'The shelf is full.' : n + ' of ' + space + ' extra sets.') + '<span class="meter">' + '<i></i>'.repeat(n) + '<u></u>'.repeat(Math.max(0, space - n)) + '</span>', full ? 'Full' : '+' + CONFIG.glasses.buy.n + ' · ' + money(G.cost), 'data-glass="' + g + '"', full || cash() < G.cost, ICON.empties()));
+      out.push(row(G.one, rackSize(CONFIG, S.built, g, S.glassBuy) + ' on the rack. ' + (full ? 'The shelf is full.' : n + ' of ' + space + ' extra sets.') + '<span class="meter">' + '<i></i>'.repeat(n) + '<u></u>'.repeat(Math.max(0, space - n)) + '</span>', full ? 'Full' : '+' + CONFIG.glasses.buy.n + ' · ' + money(G.cost), 'data-glass="' + g + '"', full || cash() < G.cost, glassArt(g)));
     }
     return out;
   }
@@ -1491,14 +1476,14 @@ const deco = (() => {
         if (miss.length) wait.push([id, u, 'Needs: ' + miss[0].label + '.']);
         else (cash() >= u.cost ? can : save).push([id, u, u.blurb]);
       }
-      const upRow = ([id, u, sub], st) => '<button class="item ' + st + (st === 'lock' ? ' locked' : '') + '" data-up="' + id + '">' + picOf(PAD_IC[id] || PAD_IC._) + '<span><b>' + u.name + '</b><small>' + sub + (st === 'cant' ? ' ' + money(u.cost - cash()) + ' short.' : '') + '</small></span>' + pricePill(money(u.cost), st) + '</button>';
+      const upRow = ([id, u, sub], st) => '<button class="item ' + st + (st === 'lock' ? ' locked' : '') + '" data-up="' + id + '">' + snapPic('u:' + id) + '<span><b>' + u.name + '</b><small>' + sub + (st === 'cant' ? ' ' + money(u.cost - cash()) + ' short.' : '') + '</small></span>' + pricePill(money(u.cost), st) + '</button>';
       if (can.length) { out.push('<h4>You can buy</h4>'); for (const r of can) out.push(upRow(r, 'buy')); }
       if (save.length) { out.push('<h4>Save up for</h4>'); for (const r of save.sort((x, y) => x[1].cost - y[1].cost)) out.push(upRow(r, 'cant')); }
       if (wait.length) { out.push('<h4>Later</h4>'); for (const r of wait) out.push(upRow(r, 'lock')); }
       out.push('<h4>A bigger pub</h4>');
       for (const id in CONFIG.expand) {
         const e = CONFIG.expand[id], have = !!L[id], needs = e.needs && !L[e.needs];
-        out.push(row(e.name, have ? 'Built.' : needs ? 'Needs: ' + CONFIG.expand[e.needs].name + '.' : e.blurb, have ? 'Built' : money(e.cost), 'data-expand="' + id + '"', have || needs || cash() < e.cost));
+        out.push(row(e.name, have ? 'Built.' : needs ? 'Needs: ' + CONFIG.expand[e.needs].name + '.' : e.blurb, have ? 'Built' : money(e.cost), 'data-expand="' + id + '"', have || needs || cash() < e.cost, snapPic('x:' + id)));
       }
       if (done.length) out.push('<p class="note">Built: ' + done.join(', ') + '.</p>');
     } else if (tab === 'levels') {
@@ -1510,7 +1495,7 @@ const deco = (() => {
         if (!lvAt(id)) continue;
         const lv = pieceLevel(L, id), block = levelBlock(CONFIG, L, S.built, S.chapter, id), top = block === 'max', cost = top ? 0 : levelCost(CONFIG, id, lv);
         const st = top ? 'done' : block ? 'lock' : cash() >= cost ? 'buy' : 'cant';
-        out.push('<button class="item ' + st + '" data-lv="' + id + '">' + picOf(LV_STAR) + '<span><b>' + d.name + ' · Level ' + lv + '</b><small>' + d.does + '</small>' + pips(lv, U.max || 10) + '</span>' + pricePill(top ? 'Top' : money(cost), st) + '</button>');
+        out.push('<button class="item ' + st + '" data-lv="' + id + '">' + snapPic(snap.levelKey(id, lv, L.styles)) + '<span><b>' + d.name + ' · Level ' + lv + '</b><small>' + d.does + '</small>' + pips(lv, U.max || 10) + '</span>' + pricePill(top ? 'Top' : money(cost), st) + '</button>');
       }
     } else if (tab === 'staff') {
       out.push(...staffRows());
@@ -1545,7 +1530,7 @@ const deco = (() => {
         const fresh = !!D.intro && !stocked.includes(d);
         const likes = D.likes ? Object.keys(D.likes).filter(k => D.likes[k] > 1).map(k => KIND_WORD[k]).join(', ') : '';
         const sub = money(Math.round(D.price * PR.levels[S.prices[priceGroup(CONFIG, d)] || 'fair'].price)) + ' a pour. Stock ' + money2(D.cost) + '.' + (likes ? ' Liked by ' + likes + '.' : '') + (D.tags ? ' ' + tagLine(D.tags) : '') + (elsewhere ? ' On ' + LN[elsewhere] + '.' : '') + (short ? checklist(list) : '');
-        out.push(row(D.name, sub, cur ? 'On' : short ? 'Locked' : fresh ? money(D.intro) : 'Free', 'data-menu="' + line + ':' + d + '"', cur || short || !!elsewhere || !open_ || (fresh && cash() < D.intro), '' + D.color));
+        out.push(row(D.name, sub, cur ? 'On' : short ? 'Locked' : fresh ? money(D.intro) : 'Free', 'data-menu="' + line + ':' + d + '"', cur || short || !!elsewhere || !open_ || (fresh && cash() < D.intro), drinkIcon(d)));
       }
     } else if (tab === 'events') {
       /* TOMORROW: the day, a big night if one is coming, and the events you can book */
@@ -1586,7 +1571,7 @@ const deco = (() => {
         for (const id in CONFIG.styles[k]) {
           const s = CONFIG.styles[k][id], cur = L.styles[k] === id, owned = ownsStyle(S, CONFIG, k, id), locked = s.unlock && !S.feats.includes(s.unlock);
           const sub = (locked ? 'Locked. ' + CONFIG.feats[s.unlock].text : cur ? 'In use.' : owned ? 'Yours.' : '') + ' ' + tagLine(s.tags);
-          cards.push(itemCard(s.name, sub, cur ? 'On' : locked ? 'Locked' : owned ? 'Use' : money(s.cost), 'data-style="' + k + ':' + id + '"', cur || locked || (!owned && cash() < s.cost), '<i class="sw" style="background:' + SW[k][id] + '"></i>'));
+          cards.push(itemCard(s.name, sub, cur ? 'On' : locked ? 'Locked' : owned ? 'Use' : money(s.cost), 'data-style="' + k + ':' + id + '"', cur || locked || (!owned && cash() < s.cost), '<img class="snapImg' + (/floor|walls|neon/.test(k) ? ' cover' : '') + '" alt="" data-snap="s:' + k + ':' + id + '">'));
         }
         out.push('<div class="grid3">' + cards.join('') + '</div>');
       }
@@ -1596,8 +1581,8 @@ const deco = (() => {
         const d = CONFIG.items[id]; if (d.cat !== cat) continue;
         const locked = !itemUnlocked(S, CONFIG, id), maxed = d.max && L.items.filter(o => o.id === id).length >= d.max;
         const sub = locked ? (d.unlock ? 'Locked. ' + CONFIG.feats[d.unlock].text : 'Opens in Chapter ' + d.chapter + '.') : (d.seats ? 'Seats ' + d.seats + '. ' : '') + (d.patio ? 'Patio only. ' : '') + (d.wall ? 'Against a wall. ' : '') + tagLine(d.tags);
-        /* a floor piece shows its own picture, rendered (snap.js); a wall piece its colour */
-        const pic = d.cat === 'wall' ? '<i class="sw" style="background:radial-gradient(circle at 50% 40%,' + (d.color ? '#' + d.color.toString(16).padStart(6, '0') : '#8a5a3a') + ',#2a170e)"></i>' : '<img class="snapImg" alt="" data-snap="i:' + id + '">';
+        /* every piece shows its own picture, rendered (snap.js). A table wears the level yours are at. */
+const pic = '<img class="snapImg" alt="" data-snap="i:' + id + ':' + (d.seats ? pieceLevel(L, 'tables') : 1) + '">';
         out.push(itemCard(d.name, sub, locked ? 'Locked' : maxed ? 'Placed' : d.cost ? money(d.cost) : 'Free', 'data-item="' + id + '"', locked || maxed || cash() < d.cost, pic));
       }
       out.push('<p class="hintp">Tap a piece in the pub to move it or sell it.</p>');
@@ -1689,7 +1674,7 @@ const deco = (() => {
     },
     /* open the shop, on a page if one is named */
     show(t) { if (t) { tab = t; lastPage[groupOfTab(t)[0]] = t; } open = true; mode = null; el.classList.add('on'); document.body.classList.add('decorating'); render(); },
-    close() { open = false; mode = null; el.classList.remove('on', 'min'); $('placeBar').classList.remove('on'); slotsEl.innerHTML = ''; document.body.classList.remove('decorating'); },
+    close() { open = false; mode = null; snap.stop(list); el.classList.remove('on', 'min'); $('placeBar').classList.remove('on'); slotsEl.innerHTML = ''; document.body.classList.remove('decorating'); },
     /* a tap on the floor while decorating: move the ghost, or pick up a placed piece */
     tap(at) {
       if (!open) return false;
@@ -1967,14 +1952,19 @@ function homeUi() {
   const cut = homeCut || full !== homeFull; homeCut = false; homeFull = full;   // the two spots are a cut apart: nobody slides across the room
   return { cast: [{ key: full ? 'm-full' : 'm-home', x: at[0], y: at[1], yaw: at[2], mode: 'stand', look: ME_LOOK, wear: wearOpts(CONFIG, S.layout && S.layout.me) }], cam: HOME_SHOT || (full ? (wide ? HOME_FULL_WIDE : HOME_FULL) : wide ? HOME_WIDE : homeTab === 'you' ? HOME_LOOK : HOME_PHONE), lit: true, cut, front: HOME_SHOT ? !!HOME_SHOT.front : false };
 }
-/* the how to play clips: recorded from the game (bar/howto/), each with what it shows */
+/* THE HOW TO PLAY CLIPS, in the order a new player meets each thing. Recorded from the game by `howto/record.mjs`: a clip
+   named here is a job there. Record them again when the look of the game moves on, and bump CLIP_V. */
+const CLIP_V = 10;
 const CLIPS = [
-  ['order', 'Take the order', 'A raised hand is ready to order. Walk over and take it. Then you see what they want.'],
-  ['pour', 'Pour it right', 'Walk to a station and pick the drink. Hold the button. Let go between the green rings. Perfect pours tip the most.'],
-  ['serve', 'Walk it out', 'Your tray holds ' + CONFIG.player.tray + ' drinks. Tap a guest\'s bubble to hand theirs over. A bigger tray carries up to ' + traySize(CONFIG, Object.fromEntries(Object.keys(CONFIG.economy.upgrades).map(k => [k, 1]))) + '.'],
-  ['safe', 'Get them home', 'Sloppy? Pour a water. Needs a ride? Tap them for a cab. Nobody drives home drunk.'],
-  ['bus', 'Cash and empties', 'Guests leave their money and their empties. Walk up for the cash. Clear the empties to the glass washer. Nobody sits at a dirty seat.'],
-  ['deco', 'Make it yours', 'After close, buy upgrades and decorate. How you build it decides who walks in.'],
+  ['order', 'Take the order', 'A raised hand is ready to order. Tap it and you walk over. A whole table orders at once.'],
+  ['pour', 'Pour it right', 'Tap a station and pick a drink. Hold the button. Let go between the green rings. Perfect pours tip the most.'],
+  ['serve', 'Walk it out', 'Your tray holds ' + CONFIG.player.tray + ' drinks. Tap whoever ordered. A bigger tray carries up to ' + traySize(CONFIG, Object.fromEntries(Object.keys(CONFIG.economy.upgrades).map(k => [k, 1]))) + '.'],
+  ['bus', 'Cash and empties', 'Guests leave their money where they sat. Walk up and it is yours. Clear the empties too. Nobody sits at a dirty seat.'],
+  ['safe', 'Get them home', 'Getting sloppy? Pour a water. Needs a ride? Tap them for a cab. Nobody drives home drunk.'],
+  ['usual', 'The usual', 'Regulars who know you want the usual. Tap them once. Pour it. It goes straight over.'],
+  ['mix', 'Mix a drink', 'Pick what goes in the glass. Hold each one to its line. The closer you get, the better they tip.'],
+  ['shop', 'After close, the shop', 'Pick a row to see where it goes. Buy it and watch it go up. What you build decides who walks in.'],
+  ['level', 'Level it up', 'Everything has ' + CONFIG.upgrade.max + ' levels. You see each one in the room.'],
 ];
 /* the home's own icons, drawn like the rest of the house style */
 const HI = (d) => '<svg viewBox="0 0 24 24">' + d + '</svg>';
@@ -2056,7 +2046,7 @@ function paintHome() {
   } else if (homeTab === 'gift') {
     paintGift(signed, gf);
   } else if (homeTab === 'how') {
-    $('hHow').innerHTML = CLIPS.map(([id, t, d]) => '<div class="clip"><video muted loop playsinline preload="none" poster="howto/' + id + '.jpg?v=9" data-src="howto/' + id + '.mp4?v=9"></video><div><b>' + t + '</b><p>' + d + '</p></div></div>').join('') +
+    $('hHow').innerHTML = CLIPS.map(([id, t, d]) => '<div class="clip"><video muted loop playsinline preload="none" poster="howto/' + id + '.jpg?v=' + CLIP_V + '" data-src="howto/' + id + '.mp4?v=' + CLIP_V + '"></video><div><b>' + t + '</b><p>' + d + '</p></div></div>').join('') +
       '<div class="hList"><button class="hRow" data-act="rules"><i>' + H_IC.book + '</i><span>All the rules</span></button><button class="hRow" data-act="opening"><i>' + H_IC.film + '</i><span>Watch the opening</span></button></div>';
     playClips();
   } else {
