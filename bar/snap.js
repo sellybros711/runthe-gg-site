@@ -9,9 +9,9 @@
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { createPeople, peopleReady } from './people.js?v=25';
 import { studio, chrome } from './look.js?v=6';
-import { W, Zof, Batch, buildPiece, buildRoom, setTableLevel, patch, painted, polished } from './room.js?v=45';
+import { W, Zof, Batch, buildPiece, buildRoom, setTableLevel, patch, painted, polished } from './room.js?v=46';
 import { createBottleSet, stockOf } from './bottles.js?v=1';
-import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=100';
+import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=101';
 import { buildMap, defaultLayout } from './map.js?v=23';
 
 export function createSnap(cfg) {
@@ -215,5 +215,6 @@ export function createSnap(cfg) {
       go();
     });
   }
-  return { fill, stop, personKey, levelKey, get: (k) => cache.get(k) };
+  /* `model`: a picture of a model built elsewhere, for a piece that is not in the shop yet (`window.__bar.newPic`) */
+  return { fill, stop, personKey, levelKey, get: (k) => cache.get(k), model: (g, wall) => init() ? take(g(), wall ? FROM.wall : FROM.floor) : null };
 }

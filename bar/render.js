@@ -14,18 +14,18 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, LOOK, Prop, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, fuse, placed } from './room.js?v=45';
+import { W, Zof, K, LOOK, Prop, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, fuse, placed } from './room.js?v=46';
 import { createPeople } from './people.js?v=25';
-import { createPov } from './pov.js?v=70';
+import { createPov } from './pov.js?v=71';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite } from './look.js?v=6';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=23';
 import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=58';
 import { COASTER_COL, coasterKind } from './icons.js?v=4';
-import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=11';
+import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=12';
 import { minuteOf, lightAt } from './dusk.js?v=4';
-import { patchSun, createSunlight } from './sunlight.js?v=8';
-import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=29';
+import { patchSun, createSunlight } from './sunlight.js?v=9';
+import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=30';
 
 patchSun();   // before the first material is made
 
@@ -332,6 +332,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
 
   /* ---------------------------------------------------------------- the room, rebuilt from the layout */
   let map = null, room = null, decor = null, roomKey = '', decorKey = '', seats = [];
+  /* PIECES THAT ARE NOT IN PLAY YET (`pieces2.js`): only `window.__bar.pieces` stands them in the room, to look at */
+  let trial = null, trialOf = null, trialMap = null;
   const shellKey = (L) => JSON.stringify([L.barExt, L.wide, L.wide2, L.patio, L.styles, L.name, L.stool5, L.stool6]) + JSON.stringify(L.menu || {});
   const itemsKey = (L) => JSON.stringify(L.items) + map.w + map.patio + ((L.lv || {}).tables || 1);
   function dispose(g) {
@@ -412,6 +414,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       seats = seatsOf(map, L, cfg.items);
       still = shadeOf(L);
     }
+    if (trialOf && trialMap !== map) { trialMap = map; dispose(trial && trial.group); trial = trialOf(map); world.add(trial.group); lit = true; }
     if (lit) { lit = false; shine(scene, env, ROOM_SHINE); }
   }
 
@@ -997,6 +1000,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     if (street && povBlend < 0.5) for (const w of street.walkers) putFigure('sw' + w.look, w.at, w.y, w.v > 0 ? Math.PI / 2 : -Math.PI / 2, 'walk', time + w.look, 0, w.look * 9173, {});
     people.end();
     for (const q of still) sunlight.stand(q[0], q[1], q[2], q[3], q[4]);
+    if (trial) { trial.tick(time, hour); for (const q of trial.shades) sunlight.stand(q[0], q[1], q[2], q[3], q[4]); }
     { const cn = map.counter; sunlight.run(cn.x1, cn.x1 + 0.55, cn.y0, cn.y1, 'w', 0.5); sunlight.run(cn.x0 - 0.5, cn.x0, cn.y0, cn.y1, 'e', 0.45);
       sunlight.run(-0.15, map.w + 0.15, 13.4, 14.15, 'n', 0.42); }
     if (street) {
@@ -1110,6 +1114,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   }
   return {
     draw, resize, project, unproject, where, dust, leveled,
+    trial(make) { dispose(trial && trial.group); trial = trialMap = null; trialOf = make; return trial; },
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, programs: renderer.info.programs.length }),
     /* for the checks: how many things each part of the picture asks the card to draw */
     census: () => { const out = {}; const walk = (o, tag) => { if (!o.visible) return; const t = o === (room && room.group) ? 'room' : o === decor ? 'decor' : o === (street && street.group) ? 'street' : o === (facade && facade.group) ? 'front' : tag; if (o.isMesh || o.isPoints || o.isLine || o.isSprite) out[t] = (out[t] || 0) + (Array.isArray(o.material) ? o.material.length : 1); for (const c of o.children) walk(c, t); }; walk(scene, 'other'); return out; },
