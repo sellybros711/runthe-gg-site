@@ -939,6 +939,50 @@ section('9. the hero stands in a lit arena, and Start does not wait for it');
   await ctx.close();
 }
 
+// ── 10. the front page's men are solid with motion reduced ────────────────────
+/* THE MIDDLE MAN WAS SEE-THROUGH (2026-12-22). With motion reduced the front
+   page cast is three stills, and the middle one was painted at a scale of 5
+   over a trace of 3 or 4 fine pixels a cell: every fine pixel's edge landed
+   part way across a real one and came out half clear, so the stands showed
+   through him. His CSS opacity was 1 the whole time, so this reads the
+   picture's own alpha. The only part clear thing a figure has is the shadow
+   under his feet (62 cells down and below); above it a pixel is there or not. */
+section('10. with motion reduced, each front page figure is solid');
+{
+  const save = JSON.parse(fs.readFileSync(path.join(HERE, 'build/fixtures/career-v1-saves.json'), 'utf8')).saves.nba_mid;
+  for (const [w, h, dpr] of [[390, 844, 2], [390, 844, 3], [1440, 900, 1]]) for (const cur of [null, save]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, reducedMotion: 'reduce' });
+    const page = await ctx.newPage();
+    const boom = [];
+    page.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));
+    await page.addInitScript((c) => { try { localStorage.setItem('rtf.guide.v1', '1'); if (c) localStorage.setItem('rtf.life.v1', JSON.stringify({ cur: c, hof: [] })); } catch (e) {} }, cur);
+    await page.route('**/*', serve);
+    await page.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
+    /* the fine figures are in: a side figure is 88 wide in the first, coarse
+       paint, and the three are painted together */
+    const fine = await page.waitForFunction(() => { const s = document.querySelector('#ch-cast .ch-p.s img'); return s && s.naturalWidth > 88; }, null, { timeout: 30000 }).then(() => true, () => false);
+    const men = await page.evaluate(async () => {
+      const out = [];
+      for (const f of document.querySelectorAll('#ch-cast .rtf-baller')) {
+        if (f.decode) await f.decode();
+        const c = document.createElement('canvas'); c.width = f.naturalWidth || f.width; c.height = f.naturalHeight || f.height;
+        const g = c.getContext('2d'); g.drawImage(f, 0, 0);
+        const d = g.getImageData(0, 0, c.width, Math.floor(c.height * 61 / 64)).data;
+        let solid = 0, part = 0, op = 1;
+        for (let i = 3; i < d.length; i += 4) { if (d[i] === 255) solid++; else if (d[i]) part++; }
+        for (let e = f; e && e.id !== 'career'; e = e.parentElement) op *= +getComputedStyle(e).opacity;
+        out.push({ who: f.parentElement.className, solid, part, op, w: c.width });
+      }
+      return out;
+    });
+    const what = `${w} at ${dpr}x, ${cur ? 'a career' : 'no career'}`;
+    ok(fine && men.length === 3, `${what}: the three men are on the stage, traced fine (${men.length})`);
+    for (const m of men) ok(m.op === 1 && m.solid > 500 && m.part === 0, `${what}: "${m.who}" is solid (${m.part} part clear pixels beside ${m.solid} solid, opacity ${m.op})`);
+    ok(boom.length === 0, `${what}: no page errors (${boom.join(' | ') || 'none'})`);
+    await ctx.close();
+  }
+}
+
 await browser.close();
 
 console.log('');
