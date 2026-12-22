@@ -570,6 +570,9 @@ addEventListener('resize', size);
 let fontsAsked = false, SND = null;
 function fontsLater() {
   fontsAsked = true;
+  /* a fresh launch opens on the home screen; a reload goes straight back into the day */
+  let seen = false; try { seen = !!sessionStorage.getItem('rtc_home'); } catch (e) {}
+  if (!seen && !bot && !$('which').classList.contains('on')) showHome();
   if (window.__loaded) window.__loaded();   // the course is playable: lift the loading screen
   /* sound comes after the start too (sound.js): every sound is made in code, so there is nothing more to download */
   import('./sound.js?v=1').then(m => { SND = m; paintSound(); }, () => {});
@@ -616,12 +619,26 @@ function frame(now) {
   }
 }
 document.addEventListener('visibilitychange', () => {
-  paused = document.hidden || overview || $('menu').classList.contains('on') || $('book').classList.contains('on') || $('place').classList.contains('on') || (!bot && !ended && $('results').classList.contains('on'));
+  paused = document.hidden || !$('home').hidden || overview || $('menu').classList.contains('on') || $('book').classList.contains('on') || $('place').classList.contains('on') || (!bot && !ended && $('results').classList.contains('on'));
   if (document.hidden) { input.release(); analytics.last(); keepDay(); }
   last = performance.now();
 });
 
 /* ---- the menu: sign in, and the guide behind a button ---- */
+/* ---- THE HOME SCREEN (the owner, 2026-12-22: "We need a Home Screen like a real iPhone app"). The game is paused under it.
+   Play goes into the day. The four tiles open their part of the menu. Menu, Home screen comes back to it. ---- */
+function paintHome() {
+  $('hName').textContent = (S && S.brand && S.brand.name) || 'Your course';
+  $('hDay').textContent = S ? 'Day ' + S.no : '';
+  $('hStars').textContent = course ? (course.stars || 0).toFixed(1) + ' \u2605' : ''; $('hCash').textContent = course ? money(course.cash) : '';
+  const a = window.RTG_AUTH, st = a && a.state ? a.state() : null; $('homeSign').textContent = st && st.signedIn ? 'Signed in' + (st.name ? ' as ' + st.name : '') : 'Sign in to save everywhere';
+}
+function showHome() { const h = $('home'); paintHome(); h.classList.add('art'); h.classList.remove('go'); h.hidden = false; paused = true; input.release(); }
+function leaveHome() { const h = $('home'); if (h.hidden) return; try { sessionStorage.setItem('rtc_home', '1'); } catch (e) {} h.classList.add('go'); setTimeout(() => { h.hidden = true; }, 300); }
+$('homePlay').addEventListener('click', () => { leaveHome(); paused = document.hidden; last = performance.now(); });
+for (const b of $('home').querySelectorAll('[data-go]')) b.addEventListener('click', () => { leaveHome(); $('menuBtn').click(); const t = $(b.dataset.go), box = t.nextElementSibling; if (box && box.hidden) t.click(); else if (!box) t.click(); t.scrollIntoView({ block: 'start' }); });
+$('homeSign').addEventListener('click', () => { leaveHome(); $('menuBtn').click(); $('signIn').click(); });
+$('homeBtn').addEventListener('click', () => { $('menu').classList.remove('on'); showHome(); });
 function paintAcct() {
   const a = window.RTG_AUTH, s = a && a.state ? a.state() : null;
   $('acct').textContent = s && s.signedIn ? 'Signed in' + (s.name ? ' as ' + s.name : '') + (store.keptHere() ? '. This course is kept on this device, not in your account.' : '. Your course is saved to your account.') : 'Playing as a guest. Your course is saved on this device.';
