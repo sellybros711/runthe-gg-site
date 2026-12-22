@@ -818,26 +818,31 @@ async function possessions() {
       await deal(page, 'buzzer', m);
       await toChoice(page);
       const opt = await page.evaluate(() => ({ ask: !!document.querySelector('#scov .ps-ask'), first: (document.querySelector('#scov .sc-ch button') || {}).textContent || '' }));
-      await page.evaluate(() => document.querySelector('#scov .sc-ch button').click());
-      /* PRESSED ON THE GAME'S STATE, NOT ON A FRAME. Polled from node every
+      /* PRESSED ON THE GAME'S STATE, NOT ON TIME. Polled from node every
          100ms, a loaded machine let the moment's own window close between two
-         looks. Polled on animation frames it still lost: a starved page draws
-         a frame every second or two, and the steal's own timers (thrown, then
-         "Too late" 1.1s on) ran out between two frames, so it answered itself
-         unpressed ("0 press"). Now a MutationObserver presses in the same turn
-         the court arms the button and shows it, before any of the moment's
-         timers can fire. The press is the same click on the same button. */
-      let pressed = 0;
+         looks. Polled on animation frames it still lost, and a trace under
+         load showed why: the steal's whole window (the glances, the throw,
+         "Too late" 1.1s on) opened and closed in the node round trip between
+         pressing the choice and starting to look, so it answered itself
+         unpressed ("0 press"). Now the looker is in place BEFORE the choice
+         is pressed, in the same turn, and a MutationObserver presses in the
+         turn the court arms its button and shows it ([data-armed]), before
+         any of the moment's timers can fire. The same click on the same
+         button. It looks again until the answer is filed: two free throws are
+         two presses. */
+      const pressOn = (first) => page.evaluate((first) => new Promise((done) => {
+        let over = false, mo = null;
+        const end = (n) => { if (over) return; over = true; if (mo) mo.disconnect(); clearTimeout(cap); done(n); };
+        const look = () => { if (over) return; if (window.__rec.length >= 1) return end(0); const g = document.querySelector('#scov .ct-ctl[data-armed] .ct-go'); if (g && g.offsetParent) { g.click(); end(1); } };
+        const cap = setTimeout(() => end(0), 20000);
+        mo = new MutationObserver(look);
+        mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class', 'style', 'data-armed'] });
+        if (first) document.querySelector('#scov .sc-ch button').click();
+        look();
+      }), first);
+      let pressed = await pressOn(true);
       for (let k = 0; k < 30 && !(await page.evaluate(() => window.__rec.length >= 1)); k++) {
-        pressed += await page.evaluate(() => new Promise((done) => {
-          let over = false, mo = null;
-          const end = (n) => { if (over) return; over = true; if (mo) mo.disconnect(); clearTimeout(cap); done(n); };
-          const look = () => { if (over) return; if (window.__rec.length >= 1) return end(0); const g = document.querySelector('#scov .ct-go'); if (g && g.offsetParent && !g.disabled) { g.click(); end(1); } };
-          const cap = setTimeout(() => end(0), 20000);
-          mo = new MutationObserver(look);
-          mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class', 'style', 'disabled'] });
-          look();
-        }));
+        pressed += await pressOn(false);
         await page.waitForTimeout(50);
       }
       const r = await page.evaluate(() => ({ rec: window.__rec, ps: !!document.querySelector('.ps') }));
