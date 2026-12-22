@@ -14,7 +14,7 @@
  *
  * Everything here is in metres outside the world's scaled group: X = x - 4, Z = 7 - y, and a height is times K. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { K } from './room.js?v=38';
+import { K } from './room.js?v=41';
 
 const MAX_HOLES = 10, FRONT = 7;   // the front wall stands at Z = 7
 /* Shared by every material. They are typed arrays on purpose: three.js copies a vector or a list for each material but

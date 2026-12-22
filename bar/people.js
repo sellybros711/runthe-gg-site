@@ -114,7 +114,14 @@ function makers(THREE) {
       g.setAttribute('uv', new THREE.Float32BufferAttribute(this.T, 2)); g.setAttribute('bulge', new THREE.Float32BufferAttribute(this.M, 3)); g.setIndex(this.I); return g;
     }
   }
-  const part = (geo, tex, o) => ({ geo: geo.geo(), tex: tex.tex(), ...o });
+  const part = (geo, tex, o) => ({ geo: geo.geo(), tex: tex.tex(), px: tex, ...o });
+  /* A SHEET: parts that share one shape (every torso, every face layer) with their paintings stacked in one texture, the
+     first at the bottom. So a room where everyone is dressed differently draws all its torsos in one go. */
+  const sheet = (names) => {
+    const all = names.map(n => M[n]()), t = new Tex(all[0].px.w, all[0].px.h * all.length);
+    all.forEach((q, i) => { if (q.px.w !== t.w || q.px.h * all.length !== t.h) throw new Error('a sheet needs one size: ' + names[i]); t.d.set(q.px.d, i * q.px.d.length); q.tex.dispose(); });
+    return { geo: all[0].geo, tex: t.tex(), cells: all.length };
+  };
 
   /* ---------------------------------------------------------------- the head: 26 wide, 24 tall, 24 deep, round, with
      a jaw that narrows. Its texture is 96 pixels round and 24 up, so a pixel is about one unit. The face is the
@@ -157,7 +164,7 @@ function makers(THREE) {
   const eyes = (kind) => part(FACE(), stamp(layer(), 4, 14, EYES[kind], EYE_INK, true));
   const lashes = (kind) => part(FACE(), stamp(layer(), 4, 15, LASH[kind], EYE_INK, true));
   const brows = (thin) => part(FACE(), stamp(layer(), 3, 17, thin ? ['.BBBBB'] : ['.BBBBB', 'BB....'], { B: S1 }, true));
-  const freckles = () => { const t = layer(), k = s1(0.8); for (const [x, y] of [[5, 8], [7, 9], [6, 7], [8, 8], [11, 9]]) { face(t, x, y, k); face(t, 25 - x, y, k); } return part(headPatch(62, 1, 19, 0.1), t); };
+  const freckles = () => { const t = layer(), k = s1(0.8); for (const [x, y] of [[5, 8], [7, 9], [6, 7], [8, 8], [11, 9]]) { face(t, x, y, k); face(t, 25 - x, y, k); } return part(FACE(), t); };
   const mouth = (kind) => {
     const t = layer(), M = 0x7a2a2a;
     if (kind === 0) { faceBox(t, 10, 3, 15, 3, M); face(t, 9, 4, M); face(t, 16, 4, M); }
@@ -326,7 +333,7 @@ function makers(THREE) {
   /* LEGS. Colours: 1 the trousers, 2 skin (shorts), or 1 skin and 2 the sock (a bare shin) */
   const thighGeo = () => limb([-13, -10, -7, -4, -1], [-13, -1], y => 3.4 + 0.75 * sm((y + 13) / 11), { end0: 'cut', end1: 0.5, fat: y => 1.12 + 0.16 * sm((y + 13) / 12) });
   const shinGeo = () => limb([-12, -10, -8, -6, -4, -2, 0], [-12, 1], y => y >= -4 ? 3.55 - 0.15 * sm((y + 4) / 4) : 2.6 + 0.95 * sm((y + 12) / 8), { end0: 0.3, end1: 1, fat: y => 1 + 0.12 * sm((y + 12) / 12) });
-  const thigh = () => part(thighGeo(), solid(S1));
+  const thigh = () => part(thighGeo(), rows(-13, -1, () => S1));
   const thighShort = () => part(thighGeo(), rows(-13, -1, y => y <= -9 ? S2 : y === -8 ? s1(0.82) : S1));
   const shin = () => part(shinGeo(), rows(-12, 1, y => y === -12 ? s1(0.85) : S1));
   const shinCuff = () => part(shinGeo(), rows(-12, 1, y => y <= -11 ? s1(1.4) : y === -10 ? s1(0.8) : S1));
@@ -352,9 +359,17 @@ function makers(THREE) {
   };
   EYES.forEach((_, i) => { M['eyes' + i] = () => eyes(i); }); [0, 1, 2, 3].forEach(i => { M['mouth' + i] = () => mouth(i); });
   HAIR.forEach((f, i) => { M['hair' + i] = f; }); for (let i = 0; i < OUTFITS; i++) M['torso' + i] = torso(i);
+  for (const id in SHEETS) M[id] = () => sheet(SHEETS[id]);
   return M;
 }
 const HAIRS = 13, OUTFITS = 14;   // style 12 is shaved
+/* the parts that are drawn together, and where each lies on its sheet. The face is several layers a person. */
+const SHEETS = {
+  'all:torso': Array.from({ length: OUTFITS }, (_, i) => 'torso' + i), 'all:cheeks': ['cheeks', 'cheeksBig'], 'all:glasses': ['glasses', 'glassesRound', 'shades'],
+  'all:face': ['freckles', 'eyes0', 'eyes1', 'eyes2', 'eyes3', 'eyesL0', 'eyesL1', 'brow', 'brow1', 'mouth0', 'mouth1', 'mouth2', 'mouth3'],
+  'all:upperArm': ['upperArm', 'upperArmStripe'], 'all:thigh': ['thigh', 'thighShort'], 'all:shin': ['shin', 'shinCuff', 'shinBare'], 'all:shoe': ['shoe', 'shoeBoot', 'shoeSmart'],
+};
+const CELL = new Map(); for (const id in SHEETS) SHEETS[id].forEach((n, i) => CELL.set(n, [id, i]));
 
 export function createPeople(THREE, scene, opt) {
   const { W, Zof, C, MAXF } = opt;
@@ -364,17 +379,18 @@ export function createPeople(THREE, scene, opt) {
 
   /* ---------------------------------------------------------------- the instanced parts */
   /* ONE SHADER dresses everyone: a painted pixel says which of the person's three colours it takes, and the
-     instance brings them (`palA`, `palB`, `palC`). A fixed pixel keeps its own colour. A clear one is not drawn. */
-  const pixMat = (tex, o) => {
+     instance brings them (`palA`, `palB`, `palC`). A fixed pixel keeps its own colour. A clear one is not drawn.
+     `fat` is how heavy this one is, and which painting on the sheet it wears. */
+  const pixMat = (tex, cells, o) => {
     const m = new THREE.MeshStandardMaterial({ roughness: 0.82, envMapIntensity: 0.45, ...o });
     m.onBeforeCompile = (sh) => {
-      sh.uniforms.pix = { value: tex };
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 palA;\nattribute vec3 palB;\nattribute vec3 palC;\nattribute vec3 bulge;\nattribute float fat;\nvarying vec3 vPalA;\nvarying vec3 vPalB;\nvarying vec3 vPalC;\nvarying vec2 vPix;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += bulge * fat;\n  vPalA = palA; vPalB = palB; vPalC = palC; vPix = uv;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D pix;\nvarying vec3 vPalA;\nvarying vec3 vPalB;\nvarying vec3 vPalC;\nvarying vec2 vPix;')
-        .replace('#include <map_fragment>', '  vec4 px = texture2D(pix, vPix);\n  if (px.a < 0.1) discard;\n  float sl = floor(px.a * 3.984 + 0.5);\n  diffuseColor.rgb = sl > 3.5 ? pow(px.rgb, vec3(2.2)) : px.rgb * 2.0 * (sl < 1.5 ? vPalA : sl < 2.5 ? vPalB : vPalC);');
+      sh.uniforms.pix = { value: tex }; sh.uniforms.cells = { value: cells };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 palA;\nattribute vec3 palB;\nattribute vec3 palC;\nattribute vec3 bulge;\nattribute vec2 fat;\nvarying vec3 vPalA;\nvarying vec3 vPalB;\nvarying vec3 vPalC;\nvarying vec3 vPix;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += bulge * fat.x;\n  vPalA = palA; vPalB = palB; vPalC = palC; vPix = vec3(uv, fat.y);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D pix;\nuniform float cells;\nvarying vec3 vPalA;\nvarying vec3 vPalB;\nvarying vec3 vPalC;\nvarying vec3 vPix;')
+        .replace('#include <map_fragment>', '  vec4 px = texture2D(pix, vec2(vPix.x, (clamp(vPix.y, 0.0, 0.9999) + floor(vPix.z + 0.5)) / cells));\n  if (px.a < 0.1) discard;\n  float sl = floor(px.a * 3.984 + 0.5);\n  diffuseColor.rgb = sl > 3.5 ? pow(px.rgb, vec3(2.2)) : px.rgb * 2.0 * (sl < 1.5 ? vPalA : sl < 2.5 ? vPalB : vPalC);');
     };
-    m.customProgramCacheKey = () => 'pix2'; return m;
+    m.customProgramCacheKey = () => 'pix3'; return m;
   };
   /* THE SHADOW is thrown by a few plain shapes, never by the parts: a head, a body, four limbs. Nobody can tell on
      the floor, and a painted layer with clear pixels would throw a solid one. */
@@ -382,18 +398,23 @@ export function createPeople(THREE, scene, opt) {
   const CAST = { 'cast:head': () => moved(new THREE.SphereGeometry(0.27, 8, 6), 0.24), 'cast:body': () => moved(new THREE.CylinderGeometry(0.17, 0.16, 0.56, 8), 0.24), 'cast:limb': () => moved(new THREE.CylinderGeometry(0.07, 0.055, 0.27, 6), -0.13) };
   const unseen = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   /* how many of a part a full room needs */
-  const TWO = new Set(['upperArm', 'upperArmStripe', 'foreArm', 'thigh', 'thighShort', 'shin', 'shinCuff', 'shinBare', 'shoe', 'shoeBoot', 'shoeSmart']);
+  const MANY = { 'all:upperArm': 2, foreArm: 2, 'all:thigh': 2, 'all:shin': 2, 'all:shoe': 2, 'all:face': 4 };
   const counts = new Map(), meshes = new Map();
   /* a part is made the first time someone wears it */
   const mesh = (name) => {
     let x = meshes.get(name); if (x) return x;
-    if (CAST[name]) { x = new THREE.InstancedMesh(CAST[name](), unseen, name === 'cast:limb' ? MAXF * 8 : MAXF); x.castShadow = true; x.count = 0; x.frustumCulled = false; scene.add(x); meshes.set(name, x); counts.set(x, 0); return x; }
-    const shared = partOf(name), geo = new THREE.BufferGeometry(), n = name === 'apron' ? 12 : TWO.has(name) ? MAXF * 2 : MAXF;
+    if (CAST[name]) {
+      x = new THREE.InstancedMesh(CAST[name](), unseen, name === 'cast:limb' ? MAXF * 8 : MAXF); x.castShadow = true; x.count = 0; x.frustumCulled = false;
+      /* it is there for the shadow and nothing else, so when its turn comes in the picture it has nobody to draw */
+      let n = 0; x.onBeforeRender = () => { n = x.count; x.count = 0; }; x.onAfterRender = () => { x.count = n; };
+      scene.add(x); meshes.set(name, x); counts.set(x, 0); return x;
+    }
+    const shared = partOf(name), geo = new THREE.BufferGeometry(), n = name === 'apron' ? 12 : MAXF * (MANY[name] || 1);
     for (const k in shared.geo.attributes) geo.setAttribute(k, shared.geo.attributes[k]);   // the shape is shared, the colours are this crowd's
     geo.setIndex(shared.geo.index);
     for (const k of ['palA', 'palB', 'palC']) geo.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3));
-    geo.setAttribute('fat', new THREE.InstancedBufferAttribute(new Float32Array(n), 1));   // how heavy this one is
-    const mat = pixMat(shared.tex, name.startsWith('cheeks') ? { transparent: true, opacity: 0.5, depthWrite: false } : shared.both ? { side: THREE.DoubleSide } : {});
+    geo.setAttribute('fat', new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2));   // how heavy this one is, and which painting
+    const mat = pixMat(shared.tex, shared.cells || 1, name === 'all:cheeks' ? { transparent: true, opacity: 0.5, depthWrite: false } : shared.both ? { side: THREE.DoubleSide } : {});
     x = new THREE.InstancedMesh(geo, mat, n); x.count = 0; x.frustumCulled = false; x.name = name;
     scene.add(x); meshes.set(name, x); counts.set(x, 0); return x;
   };
@@ -405,10 +426,10 @@ export function createPeople(THREE, scene, opt) {
   let fatNow = 0;   // the weight of the person being drawn
   /* draw one part at a joint, in the person's colours */
   function emit(name, node, c1, c2, c3) {
-    const m = name === bubbles ? bubbles : mesh(name), i = counts.get(m); if (i >= m.instanceMatrix.count) return;
+    const c = CELL.get(name), m = name === bubbles ? bubbles : mesh(c ? c[0] : name), i = counts.get(m); if (i >= m.instanceMatrix.count) return;
     m.setMatrixAt(i, node.matrixWorld);
     if (m !== bubbles && m.material !== unseen) {
-      const g = m.geometry.attributes; g.fat.setX(i, fatNow);
+      const g = m.geometry.attributes; g.fat.setXY(i, fatNow, c ? c[1] : 0);
       col.setHex(c1 != null ? c1 : 0xffffff); g.palA.setXYZ(i, col.r, col.g, col.b);
       if (c2 != null) { col.setHex(c2); g.palB.setXYZ(i, col.r, col.g, col.b); }
       if (c3 != null) { col.setHex(c3); g.palC.setXYZ(i, col.r, col.g, col.b); }
@@ -645,8 +666,8 @@ export function createPeople(THREE, scene, opt) {
         bubN.rotation.set(a, a * 0.7, 0); bubN.updateMatrixWorld(true); emit(bubbles, bubN);
       }
     }
+    if (bit(3, 7) === 0) emit('freckles', head, face);   // first, so the eyes are painted over them
     emit((femme && eyes < 2 ? 'eyesL' : 'eyes') + eyes, head, opts.iris != null ? opts.iris : IRIS[bit(19, IRIS.length)], face); emit(femme || bit(6, 3) === 0 ? 'brow1' : 'brow', browN, shade(hairC, 0.8)); emit('mouth' + mouth, head);
-    if (bit(3, 7) === 0) emit('freckles', head, face);
     if (whiskers === 'beard') emit('beard', head, hairC); else if (whiskers === 'stache') emit('stache', head, hairC);
     if (specs) emit(specs === true ? 'glasses' : specs, head);
     if (hat) { emit('hair' + hairStyle, head, opts.capColor != null ? opts.capColor : hairStyle === 3 ? shirt : shade(pants, 1.5)); if (!opts.bald) emit('under', head, hairC); }

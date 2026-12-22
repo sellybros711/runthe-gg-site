@@ -3700,7 +3700,7 @@ function openYear(yr, then){
   var dO = yr.s.ovrShownChange || 0;
   if (dO) K.countUp($('cr-yr-ovr'), yr.s.ovrShown, { from: yr.s.ovrShown - dO, ms: 600 });
 }
-/* THE SEASON TURNS (2026-12-22), after Run The Pub's dip at closing time.
+/* THE SEASON TURNS (2026-12-22), a dip like closing time.
    As the summary rises, the screen behind it dips through dark navy and
    back, with the new season's years in the band the sheet leaves above it.
    It sits under the sheet and takes no tap, so Continue is there and live at
