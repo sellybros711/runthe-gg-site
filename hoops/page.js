@@ -448,12 +448,33 @@ function careerFailed(){
    on a phone Start no longer waits behind them. Nothing on the front page
    reads them at parse time; what reads them at call time is guarded and is
    asked again when they land (careerArrived). If career-ui.js is not there
-   once every one has settled, the Career card says so (careerFailed). */
+   once every one has settled, the Career card says so (careerFailed).
+
+   THE TAGS ARE COLLECTED ONCE THE PAGE HAS BEEN PARSED. On a return visit the
+   league comes out of cache in milliseconds, and a slow phone can still be
+   parsing the script tags at the foot of index.html. Collected then, the list
+   stopped at the tags parsed so far, card-ui.js and career-ui.js were never
+   asked for, and the card said Career did not load (its Retry was a reload
+   into the same race). readyState leaves 'loading' when the parser is done,
+   before the deferred supabase-js runs, so this does not wait on the CDN.
+   check-home 7 holds it. */
 var careerLoad = null;
 function loadCareerScripts(){
   if (careerLoad) return careerLoad;
+  careerLoad = new Promise(function(parsed){
+    if (document.readyState !== 'loading') return parsed();
+    var wait = function(){
+      if (document.readyState === 'loading') return;
+      document.removeEventListener('readystatechange', wait);
+      parsed();
+    };
+    document.addEventListener('readystatechange', wait);
+  }).then(careerScripts).then(function(){ if (window.RTF_CAREER_UI) careerArrived(); else careerFailed(); });
+  return careerLoad;
+}
+function careerScripts(){
   var tags = [].slice.call(document.querySelectorAll('script[data-later]'));
-  careerLoad = new Promise(function(done){
+  return new Promise(function(done){
     var left = tags.length;
     if (!left) return done();
     var settle = function(){ if (--left === 0) done(); };
@@ -464,8 +485,7 @@ function loadCareerScripts(){
       s.onload = settle; s.onerror = settle;
       document.body.appendChild(s);
     });
-  }).then(function(){ if (window.RTF_CAREER_UI) careerArrived(); else careerFailed(); });
-  return careerLoad;
+  });
 }
 /* What drew itself without the career asks again now it is here: the coin
    pill (it opens the Locker through career-ui), the daily strip's Locker tile
