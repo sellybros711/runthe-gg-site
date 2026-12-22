@@ -9,12 +9,12 @@
  * works is behind a button in the menu. */
 import { CONFIG, GAME } from './config.js?v=48';
 import { MAP } from './map.js?v=19';
-import { lookOf, staffRoster, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter } from './sim.js?v=52';
+import { lookOf, staffRoster, candidates, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonsOf, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, shapeCheck, shapeOf, yardsOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter } from './sim.js?v=52';
 import { holeGeom, playRounds } from './shot.js?v=2';
 import { makeBot } from './bot.js?v=47';
 import { createStore } from './store.js?v=49';
 import { createAnalytics } from './analytics.js?v=1';
-import { createInput } from './input.js?v=1';
+import { createInput } from './input.js?v=2';
 import { createRenderer } from './render.js?v=79';
 import { paperOf, beatsOf } from './story.js?v=7';
 import './land.js?v=9';   // fetched beside render.js, which uses it, not after it
@@ -24,6 +24,8 @@ const $ = id => document.getElementById(id);
 const money = n => (n < 0 ? '-$' + (-n).toLocaleString('en-US') : '$' + n.toLocaleString('en-US'));
 const DEBUG = new URLSearchParams(location.search).has('debug');
 const cfg = CONFIG, TICK = 1 / cfg.shift.tick;
+/* American spelling, for the name a player reads (the name is only ever shown: no rule and no checksum reads it) */
+cfg.economy.upgrades.caddies.name = 'Caddie Program';
 
 const auth = () => { const a = window.RTG_AUTH, s = a && a.state ? a.state() : null; return s && s.signedIn ? { token: a.token(), userId: s.userId } : null; };
 const store = createStore({ cfg, map: MAP, auth });
@@ -37,7 +39,7 @@ const landName = id => cfg.clubs.lands[id].name, pc0 = v => Math.round(v * 100) 
 let moving = false;
 function moveTo(land) {
   if (moving) return; moving = true; paused = true;
-  $('results').classList.remove('on'); banner('Travelling to ' + landName(land) + '.', 0);
+  $('results').classList.remove('on'); banner('Traveling to ' + landName(land) + '.', 0);
   const go = () => { const u = new URL(location.href); u.searchParams.set('land', land); location.replace(u); };
   if (saving) { saving.then(go, go); setTimeout(go, NEXT_WAIT); } else go();
 }
@@ -202,7 +204,7 @@ function fx(type, x, y, n, it) {
   }
   else if (type === 'sent') { const g = S.groups[n - 1], mine = nearMe(x, y, 4); if (mine) { say(null, S.player.x, S.player.y, OFF[n % OFF.length], 'me', 1500); buzz(12); if (R) R.twinkle(x, y, 1.7, 12); } else if (g && g.id % 3 === 0) say(g, g.x, g.y, THANKS[4], '', 1400); }
   else if (type === 'ride') play('tap');
-  else if (type === 'refund') floatText(x, y, money(-n), true);
+  else if (type === 'refund') { floatText(x, y, money(-n), true); gaveBack = n; }
   else if (type === 'pad') { if (!held) floatText(x, y, money(-(it ? it.cost : cfg.economy.pads[n].cost)), true); burst(x, y); pin = null; analytics.track('pad_buy', it && it.layout ? { id: n, layout: it.layout } : { id: n }); if (it && it.layout) banner('Mow the plot clear. It opens the next morning.', 3200); if (R) R.rebuild(S, ctx); }
   else if (type === 'clear') { floatText(x, y, money(-it.cost), true); burst(x, y); analytics.track('clear', { id: n }); banner(placeCard(S, ctx, 'ob:' + n).name + ' cleared', 2400); if (R) R.rebuild(S, ctx); }
   else if (type === 'layout') { floatText(x, y, money(-it.cost), true); burst(x, y); analytics.track('layout', { ord: n, layout: it.layout }); banner('Hole ' + n + ' is ' + cfg.economy.layouts[it.layout].name + ' now. Par ' + it.par + '.', 3200); if (R) R.rebuild(S, ctx); }
@@ -216,7 +218,7 @@ function fx(type, x, y, n, it) {
   else if (type === 'filled') floatText(x, y, 'Balls refilled');
   else if (type === 'up') { banner(cfg.economy.upgrades[n].name + ' is level ' + S.levels[n]); burst(x, y); analytics.track('upgrade', { id: n, level: S.levels[n] }); buzz(20); if (R) R.rebuild(S, ctx); pin = null; revealed(); }
   else if (type === 'built' || type === 'cleared') { if (R) R.rebuild(S, ctx); banner(type === 'built' ? cfg.economy.pads[n].name + ' is open' : 'Plot cleared', type === 'built' ? 2600 : 0, true); if (R) { if (type === 'built') { const f = R.fresh(); R.party(f ? f.x : x, f ? f.y : y, 44); } else R.party(x, y, 24); } buzz([20, 40, 40]); if (type === 'built') revealed(); }
-  else if (type === 'walkoff') { const g = S.groups[n - 1]; say(g || null, x, y, 'Walked off', 'bad', 2200); buzz([10, 60, 10]); }
+  else if (type === 'walkoff') { const g = S.groups[n - 1]; say(g || null, x, y, 'Walked off', 'bad', 2200); buzz([10, 60, 10]); walkedOff(g); }
   else if (type === 'deco') { if (R) { R.rebuild(S, ctx); R.dust(x, y, 1.2); } floatText(x, y, money(-cfg.decor.kinds[n].cost), true); }
   else if (type === 'undeco') { if (R) { R.rebuild(S, ctx); R.dust(x, y, 1.2); } floatText(x, y, '+' + money(n)); }
   else if (type === 'land') { floatText(x, y, money(-cfg.clubs.landCost), true); burst(x, y); tellSoon('The land is yours. Travel there from Your clubs in the menu.', 4200); analytics.track('pad_buy', { id: 'land_' + n }); buzz(30); }
@@ -228,6 +230,16 @@ function fx(type, x, y, n, it) {
   else if (type === 'hurry') floatText(x, y, 'Pick it up!');
   else if (type === 'mown') { floatText(x, y, n ? 'Green ' + n + ' cut' : 'Putting green cut', false, 'word ok'); if (S.player.mode === 'mower' && nearMe(x, y, 8)) { play('clean'); buzz(18); if (R) { R.twinkle(x, y, ctx.map.draw.greenR, 18); R.twinkle(x, y, ctx.map.draw.greenR * 0.5, 9); } } }
   else if (type === 'tended') floatText(x, y, 'Green ' + n + ' tended');
+}
+/* A WALK OFF IS NEWS: who left, what went back to them and why, in the middle of the screen. The fee used to leave the purse
+   with nothing said. One at a time: a second one while the first is still waiting to be read is on the day's card. */
+let gaveBack = 0;
+const OFF_WHY = { counter: 'Nobody checked them in.', tee: 'They waited too long to tee off.', course: 'They waited too long on the course.' };
+function walkedOff(g) {
+  const back = gaveBack, last = S.notes[S.notes.length - 1]; gaveBack = 0;
+  if (!g || NEWSQ.some(n => n[3])) return;
+  const text = (g.size === 1 ? '1 golfer' : g.size + ' golfers') + ' walked off. ' + (back ? 'You gave back ' + money(back) + '. ' : '') + ((last && OFF_WHY[last.why]) || '');
+  if (bannerOn) later(text, 3000, false, true); else banner(text, 3000, false, true);
 }
 /* a small cloud of construction dust where you bought it (the owner, 2026-11-30: clouds, not confetti) */
 function burst(x, y) { if (R && !held) R.dust(x, y, 1.3); }   // (bought from a place's card, the dust is where it is built)
@@ -251,11 +263,11 @@ let lastSaid = null, owed = null;
    title, and after an open card is put away. held is set while a purchase is made, so its news comes as the thing lands. */
 const NEWSQ = [];
 let held = null, bannerOn = false, hush = 0;
-function banner(text, ms, low) { if (held) { held.push([text, ms]); return; } lastSaid = [text, ms]; if (homeUp()) owed = lastSaid; const b = $('banner'); b.textContent = text; b.classList.toggle('low', peeking || !!low); b.classList.add('on'); bannerOn = true; clearTimeout(bannerT); bannerT = setTimeout(() => { b.classList.remove('on'); bannerOn = false; hush = performance.now() + 260; }, ms || 1600); }
-function later(text, ms, low) { if (!text) return; if (NEWSQ.length > 6) NEWSQ.shift(); NEWSQ.push([text, ms || 2600, low]); }
+function banner(text, ms, low, bad) { if (held) { held.push([text, ms]); return; } lastSaid = [text, ms]; if (homeUp()) owed = lastSaid; const b = $('banner'); b.textContent = text; b.classList.toggle('low', peeking || !!low); b.classList.toggle('bad', !!bad); b.classList.add('on'); bannerOn = true; clearTimeout(bannerT); bannerT = setTimeout(() => { b.classList.remove('on'); bannerOn = false; hush = performance.now() + 260; }, ms || 1600); }
+function later(text, ms, low, bad) { if (!text) return; if (NEWSQ.length > 6) NEWSQ.shift(); NEWSQ.push([text, ms || 2600, low, bad]); }
 /* said at once, or once the card you bought it from is put away (a card covers it on a phone) */
 function tellSoon(text, ms) { const v = document.querySelector('.veil.on'); if (v && !held && !v.classList.contains('peek')) later(text, ms || 2200); else banner(text, ms); }
-function newsNext(now) { if (NEWSQ.length && !bannerOn && !held && now > hush && !homeUp()) { const n = NEWSQ.shift(); banner(n[0], n[1], n[2]); } }
+function newsNext(now) { if (NEWSQ.length && !bannerOn && !held && now > hush && !homeUp()) { const n = NEWSQ.shift(); banner(n[0], n[1], n[2], n[3]); } }
 /* THE MORNING: the day's number and what it has to earn, over the course as the light comes up. It takes no taps and hides no
    button, and the news of the night follows it one line at a time. */
 let dawnOwed = false;
@@ -273,7 +285,7 @@ const EVENT = { outing: ['Outing', 'An outing is booked. Busy day.'], rain: ['Ra
   sale: [cfg.rival.short + ' sale', cfg.rival.short + ' is running a sale. Fewer groups today.'],
   tourney: ['Tournament', 'Tournament day. Every review counts ' + (cfg.tourney.weight === 2 ? 'double' : cfg.tourney.weight + ' times') + '.'] };
 const SAID = { great: 'Great day out.', plain: 'It was fine.', greens: 'The greens were shaggy.', pace: 'Slow going out there.', wait: 'Waited too long to get going.',
-  keys: 'Nobody had our cart keys.', snack: 'Nobody was at the Snack Shack.', counter: 'Gave up at the counter.', tee: 'Gave up waiting on tee 1.', course: 'Gave up waiting on the course.', price: 'Too dear for what it was.' };
+  keys: 'Nobody had our cart keys.', snack: 'Nobody was at the Snack Shack.', counter: 'Gave up at the counter.', tee: 'Gave up waiting on tee 1.', course: 'Gave up waiting on the course.', price: 'Too pricey for what it was.' };
 const whoOf = n => (n.critic ? 'The critic' : n.reg ? castOf(cfg, n.reg).name : cfg.golfers.types[n.type].name);
 
 /* ---- a shift ---- */
@@ -284,10 +296,15 @@ const whoOf = n => (n.critic ? 'The critic' : n.reg ? castOf(cfg, n.reg).name : 
    choice: hire (the rest of that job's list goes home, the sim's rule) until no list is left, or send them all home.
    The walk is the page's picture and never the sim's; the hires are ordinary commands (sim.js buy: a list is in your
    hand anywhere). The bot reads the goal line and never meets them. */
+/* DECIDE LATER: candidates stay in Staff until they are hired or sent home (sim.js keeps S.pools from day to day). Lists the
+   player has put off are remembered on this device, so the agent does not walk in with the same faces every morning. */
 let agent = null;
+const LATER = 'rtc_later_v1', poolKey = r => S.seed + ':' + r + ':' + S.pools[r].c.map(c => c.name).join();
+const putOff = () => { try { const l = JSON.parse(localStorage.getItem(LATER)); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
+const newLists = () => { const l = putOff(); return Object.keys(S.pools).filter(r => !l.includes(poolKey(r))); };
 function agentArrive() {
   agent = null;
-  if (!S || ended || !Object.keys(S.pools).length) return;
+  if (!S || ended || !newLists().length) return;
   const g = ctx.map.gate; agent = { x: g.x, y: g.y, fx: S.player.x, fy: S.player.y, walk: true, leave: false, t: 0 };
 }
 function agentStep(dt) {
@@ -309,12 +326,12 @@ function begin() {
   const kept = store.dayOf(), back = kept && kept.seed === course.seed && kept.no === course.shiftsFiled + 1 ? resume(course, kept.log, kept.tick, cfg, map) : null;
   if (back) { S = back.S; ctx = back.ctx; ctx.fx = fx; } else { S = startShift(course, cfg, map); store.dropDay(); }
   keptAt = S.tick; keptLog = S.log.length;
-  acc = 0; ended = false; goalKey = ''; bot = null; pin = null; cardFor = null; standing = null; standT = 0;
+  acc = 0; ended = false; goalKey = ''; goalAt = ''; stickH = sentH = -1; bot = null; pin = null; cardFor = null; standing = null; standT = 0;
   $('endDay').style.display = 'none'; $('place').classList.remove('on');
   if (R) { R.setHelpers(stations, looksOf, netOf, crewWork); R.rebuild(S, ctx); R.snapshot(S); }
   $('dayLabel').textContent = 'Day ' + S.no;
   $('results').classList.remove('on');
-  const waiting = Object.keys(S.pools).map(k => cfg.economy.staff[k].name);
+  const waiting = newLists().map(k => cfg.economy.staff[k].name);
   const news = [waiting.length > 2 ? 'The hiring agent is here with candidates for ' + waiting.length + ' jobs.' : waiting.length ? 'The hiring agent is here with candidates for ' + waiting.join(' and ') + '.' : '', S.tally.gate ? 'A crowd came for the tournament. ' + money(S.tally.gate) + ' at the gates.' : '', S.tally.lessons ? 'Lessons booked: ' + money(S.tally.lessons) + '.' : '', S.tally.dues ? S.members + ' members paid ' + money(S.tally.dues) + ' in dues.' : '', S.tally.events ? 'A private event at the Pavilion paid ' + money(S.tally.events) + '.' : '', opened.length ? 'Hole ' + opened.join(' and ') + (opened.length > 1 ? ' are' : ' is') + ' open.' : '', S.full > 0 ? 'The tee sheet is full. ' + S.full + ' more wanted a time.' : ''].concat(newPlaces()).filter(Boolean);
   opened = [];
   NEWSQ.length = 0; clearTimeout(bannerT); $('banner').classList.remove('on'); bannerOn = false;
@@ -340,6 +357,10 @@ function dayCard() {
   $('resGoal').innerHTML = '';
   const tag = document.createElement('span'); tag.className = 'tag' + (r.goalMet ? '' : ' miss'); tag.textContent = r.goalMet ? 'Goal met' : 'Goal missed';
   $('resGoal').append(tag, ' ' + money(r.cash) + ' of ' + money(r.goal) + (r.event ? ' · ' + EVENT[r.event][0] : ''));
+  /* why groups walked off, up here with the result and not only under the fold */
+  { const why = $('resWhy'), n = { counter: 0, tee: 0, course: 0 }; for (const v of S.notes) if (n[v.why] !== undefined) n[v.why]++;
+    const bits = [n.counter && n.counter + ' at the counter', n.tee && n.tee + ' waiting to tee off', n.course && n.course + ' out on the course'].filter(Boolean);
+    why.hidden = !r.walkOffs; why.textContent = (r.walkOffs === 1 ? '1 group walked off' : r.walkOffs + ' groups walked off') + (bits.length ? ': ' + bits.join(', ') + '.' : '.'); }
   /* the rating as five stars that land one after another: full, half or empty (the number is in its tile below) */
   { const row = $('resStars'); row.textContent = ''; for (let i = 0; i < 5; i++) { const st = document.createElement('i'); st.className = r.stars >= i + 0.75 ? 'on' : r.stars >= i + 0.25 ? 'half' : ''; st.style.animationDelay = (0.3 + i * 0.13) + 's'; row.append(st); } }
   /* THE TOWN: tomorrow's paper about today, and a scene when the day reached a milestone (story.js) */
@@ -527,6 +548,13 @@ function countTo(v, up) {
   const tick = now => { const t = Math.max(0, Math.min(1, (now - t0) / 450)), e = 1 - Math.pow(1 - t, 3); onPill = Math.round(from + (v - from) * e); el.textContent = money(onPill); if (t < 1) countRaf = requestAnimationFrame(tick); };
   countRaf = requestAnimationFrame(tick);
 }
+/* the goal is never cut off: the line gives up its first word, then its last digits, before it loses the goal */
+const short$ = n => (Math.abs(n) >= 1e6 ? '$' + (Math.floor(n / 1e5) / 10) + 'M' : Math.abs(n) >= 1e4 ? '$' + Math.floor(n / 1e3) + 'K' : money(n));
+function fitCash(earned) {
+  const el = $('goalLabel'), full = money(earned) + ' / ' + money(S.goal);
+  $('cash').parentNode.className = S.cash >= 1e6 ? 'long' : '';
+  for (const t of ['Today ' + full, full, short$(earned) + ' / ' + short$(S.goal)]) { el.textContent = t; if (el.scrollWidth <= el.clientWidth) break; }
+}
 function hud(force) {
   $('sitBtn').hidden = !(S.sit && S.sit.pick < 0 && (S.phase === 'dawn' || S.phase === 'open'));
   const earned = S.tally.fees - S.tally.refunds + S.tally.tips + S.tally.extras;
@@ -535,7 +563,7 @@ function hud(force) {
     if (!force && S.goal > 0 && earned >= S.goal && hud.e < S.goal && hud.g === S.goal) goalMoment();   // crossed it just now, on this day's goal
     hudCash = S.cash; hud.e = earned; hud.g = S.goal;
     countTo(S.cash, up);
-    $('goalLabel').textContent = 'Today ' + money(earned) + ' / ' + money(S.goal);
+    fitCash(earned);
     const f = $('barFill'); f.style.width = Math.min(100, S.goal ? earned / S.goal * 100 : 100) + '%'; f.classList.toggle('met', earned >= S.goal);
   }
   if (force || S.stars !== hudStars) { const d = Math.round((S.stars - hudStars) * 100) / 100; if (!force && hudStars >= 0 && d) starMoved(d); hudStars = S.stars; $('stars').textContent = S.stars.toFixed(2); }
@@ -556,8 +584,9 @@ function hud(force) {
       el.append(g.reg && S.regs[g.reg] && S.regs[g.reg].n > 0 ? castOf(cfg, g.reg).name + (g.size > 1 ? ' + ' + (g.size - 1) : '') : g.critic ? g.size + ' · Critic' : g.type !== 'regular' ? g.size + ' · ' + cfg.golfers.types[g.type].name : g.size === 1 ? '1 golfer' : g.size + ' golfers', t); box.append(el);
     }
     if (!SH.length) { const el = document.createElement('span'); el.className = 'chip'; el.textContent = 'No more groups today'; box.append(el); }
+    while (box.children.length > 1 && box.lastChild.offsetLeft + box.lastChild.offsetWidth > innerWidth - 2) box.lastChild.remove();   // a tee time that does not fit is not shown cut in half
   }
-  goal = goalOf(S, ctx);
+  goal = bot ? goalOf(S, ctx) : goalNow();
   if (goal.key !== goalKey) {
     goalKey = goal.key;
     const g = $('goalText'); g.textContent = goal.text; g.classList.add('pop'); setTimeout(() => g.classList.remove('pop'), 200);
@@ -568,16 +597,154 @@ function hud(force) {
     let meet = !!(goal && goal.staff); for (const r in S.pools) { meet = true; break; } if (meet !== hud.meet) { hud.meet = meet; $('crewBtn').classList.toggle('has', meet); } }
   if (S.player.mode !== hudMode) { hudMode = S.player.mode; $('leave').style.display = hudMode === 'walk' ? 'none' : 'block'; }
 }
+/* THE GOAL LINE A PLAYER READS. The sim's goal (goalOf) is the next thing to do, and the bot plays on it. The page keeps
+   it, except where the sim cannot see the whole picture:
+     after hours   an ad is only half of a hire. The line sends you to post one when the cash covers the ad AND the
+                   cheapest person it will bring, on top of anybody already on the way. Until then it saves for it.
+     a quiet day   with a clerk at the counter there is nothing to wait for there, so it names what is yours to do. */
+const askMemo = {};
+function cheapestOf(role, method) {   // the least anybody from tonight's ad will ask: the list the sim will bring in the morning, and never under the range the ad is sold with
+  const k = S.seed + ':' + S.no + ':' + role + ':' + method;
+  if (askMemo[k] === undefined) askMemo[k] = Math.max(feeSpan(role, method)[0], candidates(cfg, S.seed, S.no, role, method).reduce((n, c) => Math.min(n, c.fee), Infinity));
+  return askMemo[k];
+}
+/* cash that is spoken for: the cheapest hire for every empty job with an ad out or a list waiting */
+function spoken() {
+  let n = 0;
+  for (const r in S.posts) if (!S.staff[r] && !S.pools[r]) n += cheapestOf(r, S.posts[r]);
+  for (const r in S.pools) if (!S.staff[r]) n += S.pools[r].c.reduce((m, c) => Math.min(m, c.fee), Infinity);
+  return n;
+}
+/* the next thing to spend on: `buy` if you can see it through now, and `big`, what you are saving for, with what it takes */
+function nextSpend() {
+  const list = shopList(S, ctx), owe = spoken(), all = it => it.cost + (it.kind === 'cand' ? 0 : owe) + (it.kind === 'post' ? cheapestOf(it.role, it.id.slice(it.role.length + 1)) : 0);
+  const steps = list.filter(it => !it.done && !it.locked && !it.choice && !['up', 'train', 'tourney', 'champ'].includes(it.kind) && !(it.kind === 'clear' && !it.blocks)).map(it => ({ it, cost: all(it) })).sort((a, b) => a.cost - b.cost);
+  const hire = steps.find(v => v.it.kind === 'cand' && v.cost <= S.cash), big = hire || steps[0] || null;
+  if (big && big.cost <= S.cash) return { buy: big.it, big };
+  return { buy: list.find(it => it.can && (it.kind === 'up' || it.kind === 'train') && it.cost + owe <= S.cash && (!big || it.cost <= big.cost * cfg.economy.saveShare)) || null, big };
+}
+const stepGoal = (it, pre) => {
+  const staff = it.kind === 'post' || it.kind === 'cand' || it.kind === 'train';
+  return { key: 'buy:' + it.kind + ':' + it.id + ':' + (it.level || 0), act: 'buy', staff, kind: it.kind, id: it.id, x: staff ? S.player.x : it.x, y: staff ? S.player.y : it.y,
+    text: pre + (it.kind === 'clear' ? (pre ? 'Clear' : 'You can clear') + ' the ' + it.place.toLowerCase() + '. Go to its pad.' : it.kind === 'cand' ? 'You can hire a ' + it.job + '. Open Staff.' : it.kind === 'post' ? 'Advertise for a ' + it.job + '. Open Staff.' : it.kind === 'train' ? 'Train ' + it.name + '. Open Staff.' : it.kind === 'up' ? (pre ? 'Level up ' : 'You can level up ') + it.name + (it.name === it.place ? '. Go to its pad.' : ' at the ' + it.place + ' pad.') : (pre ? 'Open' : 'You can afford more. Go to') + ' the ' + it.place + ' pad.') };
+};
+const saveFor = big => money(big.cost - S.cash) + ' to go ' + (big.it.kind === 'post' || big.it.kind === 'cand' ? 'to hire a ' + big.it.job : big.it.kind === 'clear' ? 'to clear the ' + big.it.name.replace(/^Clear (the )?/, '').toLowerCase() : 'for the ' + big.it.name) + '.';
+let goalMemo = null, goalAt = '';
+function goalNow() {
+  const g = goalOf(S, ctx), after = S.phase === 'after' && (g.act === 'buy' || g.act === 'end' || g.key === 'mower2');
+  if (!after && g.key !== 'next' && !g.key.startsWith('closing')) return g;
+  const at = g.key + g.text + S.phase + S.cash + ':' + S.log.length + ':' + Math.floor(S.tick / 10);
+  if (at !== goalAt) { goalAt = at; goalMemo = after ? afterGoal(g) : g.key === 'next' ? quietGoal() : Object.assign({}, g, { act: 'info', open: 'map' }); }
+  return goalMemo;
+}
+function afterGoal(g) {
+  const n = nextSpend(), pre = 'After hours. ';
+  if (n.buy) return stepGoal(n.buy, pre);
+  if (S.plot && S.plot.left > 0) return { key: 'mower2', text: pre + 'Take the mower to hole ' + S.plot.ord + '.', x: S.mower.x, y: S.mower.y };
+  return { key: 'end', text: pre + (n.big ? saveFor(n.big) + ' ' : '') + 'End the day.', x: S.player.x, y: S.player.y, act: 'end' };
+}
+function quietGoal() {
+  const info = (key, text, open) => ({ key, text, act: 'info', open, x: S.player.x, y: S.player.y }), to = (key, text, p) => ({ key, text, x: p.x, y: p.y });
+  if (S.sit && S.sit.pick < 0) return info('sit', 'Something came up. Tap to decide.', 'sit');
+  let next = null; for (const v of S.groups) if (v.st === 'sched' && (!next || v.arrive < next.arrive)) next = v;
+  const when = 'Next group at ' + clockOf({ tick: next.arrive, dawnS: S.dawnS }, cfg) + '.';
+  if (!S.staff.clerk) return to('next', when + ' Wait at the counter.', ctx.map.counter);
+  const n = nextSpend();
+  if (n.buy && n.buy.kind === 'cand') return stepGoal(n.buy, '');
+  let low = 0; for (const o of S.open) if (S.greens[o] < cfg.mood.shaggy && (!low || S.greens[o] < S.greens[low])) low = o;
+  if (low) return to('mower', 'Green ' + low + ' is shaggy. Walk to the mower.', S.mower);
+  if (!S.staff.starter) return to('next', when + ' Wait by tee 1.', ctx.map.teeRing);
+  if (n.buy) return stepGoal(n.buy, '');
+  return n.big ? info('crew', 'Your crew has it. ' + saveFor(n.big), 'book') : info('crew', 'Your crew has it. ' + when, 'map');
+}
+/* A TAP ON THE GOAL LINE does what it says: opens what it names, or walks you there with the camera showing the way. */
+function goalGo() {
+  if (!S || ended || bot || !goal || overview || designing || shaping || decor) return;
+  const g = goal; analytics.track('goal_tap', { key: g.key.split(':')[0] });
+  if (g.open === 'sit') openSit();
+  else if (g.staff) openStaff();
+  else if (g.open === 'book') $('bookBtn').click();
+  else if (g.open === 'map') setMap(true);
+  else if (g.act === 'end') endDay();
+  else if (g.act === 'exit') command(S, 'exit');
+  else if (Math.hypot(S.player.x - g.x, S.player.y - g.y) < 1.2) { if (!bannerOn) banner('You are in the right spot.', 1400); }
+  else { goTo(g.x, g.y); showWay(g); }
+}
+/* ROUND THE BUILDINGS. The sim walks a tap straight there, and round a building by its corners, but a spot inside the walls
+   can never be reached (the golfer ran at the wall). So a tap in there becomes the nearest ground outside. */
+const boxes = () => [ctx.map.clubhouse, ctx.map.shed];
+function clearOf(x, y) {
+  for (let k = 0; k < 2; k++) for (const b of boxes()) {
+    const m = 0.9, x0 = b.x - b.w / 2 - m, x1 = b.x + b.w / 2 + m, y0 = b.y - b.d / 2 - m, y1 = b.y + b.d / 2 + m;
+    if (x <= x0 || x >= x1 || y <= y0 || y >= y1) continue;
+    const d = [x - x0, x1 - x, y - y0, y1 - y], i = d.indexOf(Math.min(...d));
+    if (i === 0) x = x0; else if (i === 1) x = x1; else if (i === 2) y = y0; else y = y1;
+  }
+  return { x, y };
+}
+function goTo(x, y) { const q = clearOf(x, y); command(S, 'goto', Math.round(q.x * 10) / 10, Math.round(q.y * 10) / 10); }
+/* does a straight walk cross a building? (the same margin the sim's own walk keeps) */
+function cuts(ax, ay, bx, by, b, m) {
+  let t0 = 0, t1 = 1;
+  for (const [a, d, lo, hi] of [[ax, bx - ax, b.x - b.w / 2 - m, b.x + b.w / 2 + m], [ay, by - ay, b.y - b.d / 2 - m, b.y + b.d / 2 + m]]) {
+    if (d === 0) { if (a <= lo || a >= hi) return false; continue; }
+    const p = (lo - a) / d, q = (hi - a) / d; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q));
+  }
+  return t0 < t1;
+}
+/* the first corner to walk to on the way, or null when the way is straight */
+function bend(ax, ay, gx, gy) {
+  for (const b of boxes()) {
+    if (!cuts(ax, ay, gx, gy, b, 0.75)) continue;
+    let best = null, bc = 1e9;
+    for (let i = 0; i < 4; i++) {
+      const x = b.x + (i & 1 ? 1 : -1) * (b.w / 2 + 1.5), y = b.y + (i & 2 ? 1 : -1) * (b.d / 2 + 1.5);
+      if (Math.hypot(ax - x, ay - y) < 0.3 || cuts(ax, ay, x, y, b, 0.75)) continue;
+      const c = Math.hypot(ax - x, ay - y) + Math.hypot(x - gx, y - gy) + (cuts(x, y, gx, gy, b, 0.75) ? 1000 : 0);
+      if (c < bc) { bc = c; best = { x, y }; }
+    }
+    if (best) return best;
+  }
+  return null;
+}
+/* THE STICK SLIDES ALONG A WALL. Held straight at a building it used to run on the spot. While the way ahead is wall the
+   heading sent is along it, toward the goal's side, and the thumb's own heading comes back at the corner. */
+let stickH = -1, sentH = -1, slide = 0;
+function heading(h) { stickH = h; slide = 0; sendDir(h); }
+function sendDir(h) { if (h !== sentH) { sentH = h; command(S, 'dir', h); } }
+function steer() {
+  if (stickH < 0) return;
+  const p = S.player, a = stickH * Math.PI / 8, dx = Math.cos(a), dy = Math.sin(a), m = 0.72;
+  for (const b of boxes()) {
+    const x0 = b.x - b.w / 2 - m, x1 = b.x + b.w / 2 + m, y0 = b.y - b.d / 2 - m, y1 = b.y + b.d / 2 + m, ax = p.x + dx * 0.4, ay = p.y + dy * 0.4;
+    if (ax <= x0 || ax >= x1 || ay <= y0 || ay >= y1) continue;
+    const d = [p.x - x0, x1 - p.x, p.y - y0, y1 - p.y], side = d.indexOf(Math.min(...d)), up = side < 2, along = up ? dy : dx;   // up: the wall runs north and south
+    if (Math.abs(along) > 0.6) { slide = 0; break; }                                                     // it slides well enough by itself
+    if (!slide) { const to = pin || goal, c = up ? b.y : b.x, me = up ? p.y : p.x, g = to && !(to.act && to.act !== 'buy') && !to.staff ? (up ? to.y : to.x) - me : 0; slide = Math.abs(along) > 0.2 ? Math.sign(along) : Math.abs(g) > 1 ? Math.sign(g) : me >= c ? 1 : -1; }
+    sendDir(up ? (slide > 0 ? 4 : 12) : slide > 0 ? 0 : 8);
+    return;
+  }
+  slide = 0; sendDir(stickH);
+}
 const STN = [];
 function stationsNow() { return stations(S, ctx, STN); }
 const A = { x: 0, y: 0 };
+const B0 = { x: 0, y: 0 };
 function arrow() {
   const el = $('arrow');
   const to = pin || goal;
-  if (!to || to.act || !R || overview) { el.style.display = 'none'; return; }
-  R.project(to.x, to.y, A);
-  const w = innerWidth, h = innerHeight, m = 46;
-  if (A.x > m && A.x < w - m && A.y > 120 && A.y < h - 110) { el.style.display = 'none'; return; }
+  if (!to || (to.act && to.act !== 'buy') || to.staff || !R || overview) { el.style.display = 'none'; return; }
+  const w = innerWidth, h = innerHeight, m = 46, seen = q => q.x > m && q.x < w - m && q.y > 120 && q.y < h - 110, p = S.player;
+  /* the way goes round a building: the arrow stands at the corner and points on from it, never through the walls */
+  let turn = bend(p.x, p.y, to.x, to.y), aim = to;
+  if (turn && Math.hypot(turn.x - p.x, turn.y - p.y) < 1.6) turn = null;
+  if (turn) {
+    aim = bend(turn.x, turn.y, to.x, to.y) || to; R.project(turn.x, turn.y, B0);
+    if (seen(B0)) { R.project(aim.x, aim.y, A); el.style.display = 'block'; el.style.left = B0.x + 'px'; el.style.top = B0.y + 'px'; el.style.transform = 'rotate(' + Math.atan2(A.x - B0.x, B0.y - A.y) + 'rad)'; return; }
+    aim = turn;
+  }
+  R.project(aim.x, aim.y, A);
+  if (seen(A)) { el.style.display = 'none'; return; }
   const cx = w / 2, cy = h / 2, dx = A.x - cx, dy = A.y - cy, k = Math.min((cx - m) / Math.abs(dx || 1), (cy - 130) / Math.abs(dy || 1));
   el.style.display = 'block'; el.style.left = cx + dx * k + 'px'; el.style.top = cy + dy * k + 'px';
   el.style.transform = 'rotate(' + Math.atan2(dx, -dy) + 'rad)';
@@ -666,10 +833,18 @@ function moods() {
 const T = { x: 0, y: 0 };
 const input = createInput($('view'), $('stick'), {
   /* the stick steers on the SCREEN: the view is turned off north (render.js), so a heading is turned with it */
-  onDir(h) { if (S && !ended && !bot) command(S, 'dir', h < 0 || !R ? h : (h + R.turn) % 16); },
-  onTap(x, y) { if (!S || ended || bot || !R) return; R.pick(x, y, T); command(S, 'goto', Math.round(T.x * 10) / 10, Math.round(T.y * 10) / 10); },
-  onLeave() { if (S && !ended && S.player.mode !== 'walk') command(S, 'exit'); }
+  onDir(h) { if (S && !ended && !bot) heading(h < 0 || !R ? h : (h + R.turn) % 16); },
+  onTap(x, y) { if (!S || ended || bot || !R) return; R.pick(x, y, T); stickH = sentH = -1; goTo(T.x, T.y); },
+  onLeave() { if (S && !ended && S.player.mode !== 'walk') command(S, 'exit'); },
+  /* the keys are the game's only while the course is in front: never under a sheet, the map or the home screen */
+  busy: () => !S || overview || !!designing || !!shaping || !!decor || homeUp() || !!document.querySelector('.veil.on:not(.peek)')
 });
+/* NOTHING ON THE HUD LETS A TAP THROUGH to the ground under it. A drag that starts there is still the stick: the goal line is
+   where a thumb rests. The goal line and its arrow do what they say. */
+input.over($('goalText'), goalGo);
+input.over($('arrow'), () => { if (pin) goTo(pin.x, pin.y); else goalGo(); });
+for (const el of [...document.querySelectorAll('#top .pill'), $('chips')]) input.over(el, () => {});
+$('goalText').addEventListener('click', e => { if (!e.detail) goalGo(); });   // from the keyboard: a finger or a mouse has been dealt with above
 $('leave').addEventListener('click', () => { if (S && !ended) command(S, 'exit'); });
 
 /* ---- the loop: a fixed tick, drawn in between ---- */
@@ -678,7 +853,7 @@ let frames = 0, frameMs = 0, ratioStep = 0, good = 0, fps = 0, tps = 0, ticksRun
 const RATIOS = [Math.min(devicePixelRatio || 1, 2), 1.5, 1, 0.75].filter((v, i, a) => i === 0 || v < a[0]);
 function size() { if (R) R.resize(innerWidth, innerHeight, RATIOS[ratioStep]); }
 let sizeDue = false;
-addEventListener('resize', size);
+addEventListener('resize', () => { size(); if (S && !ended) hud(true); });
 /* THE BRAND'S FONTS load once the course is playable (its first tick), so they never hold up the start. When both are
    in, the page switches to them (html.fonts) and the signs on the ground are drawn again in them. */
 let fontsAsked = false, SND = null;
@@ -692,7 +867,7 @@ function fontsLater() {
   import('./sound.js?v=2').then(m => { SND = m; paintSound(); }, () => {});
   if (!document.fonts) return;
   Promise.all([document.fonts.load('32px "Lilita One"'), document.fonts.load('900 26px Nunito')]).then(() => {
-    document.documentElement.classList.add('fonts'); if (R && S) R.relabel(S, ctx, true);
+    document.documentElement.classList.add('fonts'); if (R && S) R.relabel(S, ctx, true); if (S) hud(true);
   }, () => {});
 }
 function frame(now) {
@@ -706,6 +881,7 @@ function frame(now) {
   DRAW.focus = lookAt; agentStep(dt); DRAW.agent = agent;
   if (!ended) {
     acc += dt * scale * (S.phase === 'closing' ? cfg.shift.closeSpeed : 1);   // no waiting at the close: the last groups come in fast
+    if (!bot) steer();
     let n = 0;
     while (acc >= TICK && n < (S.phase === 'closing' ? 12 * cfg.shift.closeSpeed : 12)) {
       if (R) R.snapshot(S);
@@ -718,7 +894,7 @@ function frame(now) {
     if (!ended) { hud(false); stand(dt); }
   }
   if (pin && S && Math.hypot(S.player.x - pin.x, S.player.y - pin.y) < 2.4) pin = null;
-  if (R) { DRAW.route = showRoute; DRAW.overview = overview; DRAW.pin = pin; R.draw(S, ctx, ended ? 1 : acc / TICK, now / 1000, ended || pin ? null : goal, DRAW); arrow(); moods(); spots(); says(now); newsNext(now); if (!ended) ringTicks(); }
+  if (R) { DRAW.route = showRoute; DRAW.overview = overview; DRAW.pin = pin; R.draw(S, ctx, ended ? 1 : acc / TICK, now / 1000, ended || pin || (goal && goal.act && (goal.act !== 'buy' || goal.staff)) ? null : goal, DRAW); arrow(); moods(); spots(); says(now); newsNext(now); if (!ended) ringTicks(); }
   /* dynamic resolution: drop a step when frames run long, climb back when they are short */
   frames++; frameMs += dt * 1000;
   if (frames >= 90) {
@@ -734,7 +910,7 @@ function frame(now) {
   }
 }
 document.addEventListener('visibilitychange', () => {
-  paused = document.hidden || !$('home').hidden || overview || $('menu').classList.contains('on') || $('book').classList.contains('on') || $('place').classList.contains('on') || (!bot && !ended && $('results').classList.contains('on'));
+  paused = document.hidden || !$('home').hidden || overview || !!designing || !!shaping || !!decor || !!document.querySelector('.veil.on:not(#results)') || (!bot && !ended && $('results').classList.contains('on'));
   if (document.hidden) { input.release(); analytics.last(); keepDay(); }
   last = performance.now();
 });
@@ -760,6 +936,7 @@ function paintHome() {
 function showHome() {
   const h = $('home'); clearTimeout(homeT); if ($('banner').classList.contains('on')) owed = lastSaid;
   paintHome(); h.classList.add('art'); h.classList.remove('go'); h.hidden = false; paused = true; input.release();
+  if (R && R.preload) R.preload();
 }
 function leaveHome() {
   const h = $('home'); if (!homeUp()) return;
@@ -789,13 +966,21 @@ $('hMus').addEventListener('click', () => $('musBtn').click());
 $('homeBtn').addEventListener('click', () => { $('menu').classList.remove('on'); showHome(); });
 function paintAcct() {
   const a = window.RTG_AUTH, s = a && a.state ? a.state() : null;
-  $('acct').textContent = s && s.signedIn ? 'Signed in' + (s.name ? ' as ' + s.name : '') + (store.keptHere() ? '. This course is kept on this device, not in your account.' : '. Your course is saved to your account.') : 'Playing as a guest. Your course is saved on this device.';
+  $('acct').textContent = s && s.signedIn ? 'Signed in' + (s.name ? ' as ' + s.name : '') + (store.keptHere() ? '. This course is kept on this device, not in your account.' : store.pending() ? '. ' + (store.pending() === 1 ? '1 day is' : store.pending() + ' days are') + ' on this device and not in your account yet.' : '. Your course is saved to your account.') : 'Playing as a guest. Your course is saved on this device.';
   $('backBtn').hidden = !store.backups().length;
   $('clubsBtn').hidden = !owns2(); if (!owns2()) $('clubs').hidden = true; else if (!$('clubs').hidden) paintClubs();
   $('signIn').textContent = s && s.signedIn ? 'Account' : 'Sign in to save everywhere';
   if (homeUp()) paintHome();
 }
-$('menuBtn').addEventListener('click', () => { paintAcct(); $('menu').classList.add('on'); paused = true; input.release(); });
+/* ONE SECTION OPEN AT A TIME, and none when the menu is opened again. A section that opens below the fold is brought up. */
+const sections = [...document.querySelectorAll('#menuGrid > .btn')].filter(b => b.nextElementSibling && b.nextElementSibling.tagName === 'DIV');
+const shut = but => { for (const b of sections) if (b !== but) b.nextElementSibling.hidden = true; };
+for (const b of sections) b.addEventListener('click', () => { shut(b); requestAnimationFrame(() => reach(b)); });
+function reach(b) {   // once the section has been painted
+  if ($('menu').classList.contains('solo')) return;
+  const card = $('menu').querySelector('.card'), c = card.getBoundingClientRect(), t = b.getBoundingClientRect(); if (!b.nextElementSibling.hidden && (t.top < c.top || t.bottom > c.bottom - 140)) card.scrollTop += t.top - c.top - 16;
+}
+$('menuBtn').addEventListener('click', () => { shut(); $('menu').querySelector('.card').scrollTop = 0; paintAcct(); $('menu').classList.add('on'); paused = true; input.release(); });
 $('closeMenu').addEventListener('click', () => { $('menu').classList.remove('on'); endSolo(); paused = document.hidden || homeUp(); last = performance.now(); });
 /* HOW TO PLAY, behind its button (nothing opens by itself): a section a topic, every number from the config */
 function guide() {
@@ -805,7 +990,7 @@ function guide() {
       'The orange line at the bottom always says what is next.', 'Most days something comes up. Tap the ! to make the call.', 'After the last group: walk the course and spend. Then end the day.']],
     ['Winning a day', ['Each day has a goal. Beat it to win the day and earn a bonus.', 'Groups lose patience. Keep them moving and they tip.',
       'Rush groups wait less and tip more. Tourists wait longer and spend more.', 'Check everyone in on time and the last group is in by close.']],
-    ['The green fee', ['From day ' + cfg.price.fromDay + ', set tomorrow\'s fee on the day card or at the Pro Shop.', 'A dear round brings fewer groups. They wait less and review harder.', 'A cheap round packs the tee sheet. They tip less.',
+    ['The green fee', ['From day ' + cfg.price.fromDay + ', set tomorrow\'s fee on the day card or at the Pro Shop.', 'A pricey round brings fewer groups. They wait less and review harder.', 'A cheap round packs the tee sheet. They tip less.',
       'Faces pop up over groups. The icon says why.', 'A bell is the counter. A flag is tee 1. An hourglass is a slow group ahead.', 'Grass is a shaggy green. A key is no cart keys. A burger is hungry.']],
     ['Building', ["Stand on a place's pad to open its card. Build, level up or hire there.", 'Every level adds something you can see.',
       'Buy the next hole from its pad. Mow its plot clear and it opens the next morning.', 'With ' + pub.holes + ' holes and ' + pub.stars + ' stars, the Clubhouse card lets you go Public.']],
@@ -1112,11 +1297,21 @@ function crewBtn(label, sub, plain, fn, off) {
   if (sub) { const sm = document.createElement('small'); sm.textContent = sub; b.append(sm); }
   b.addEventListener('click', fn); return b;
 }
+/* a candidate you cannot pay yet says so, and by how much */
+const hireBtn = (c, fn) => (S.cash < c.fee ? crewBtn('Not yet. ' + money(c.fee - S.cash) + ' short', c.name + ' asks ' + money(c.fee) + '. You have ' + money(S.cash) + '.', false, fn, true) : crewBtn('Hire ' + c.name, '', false, fn));
+/* WHAT AN AD LEADS TO: the fees most candidates from it ask, worked out by the sim's own list maker over a spread of lists.
+   A player reads this before paying for the ad. */
+const SPANS = {};
+function feeSpan(role, method) {
+  const k = role + ':' + method; if (SPANS[k]) return SPANS[k];
+  const a = []; for (let i = 1; i <= 60; i++) for (const c of candidates(cfg, i * 7919, i, role, method)) a.push(c.fee);
+  a.sort((x, y) => x - y); return (SPANS[k] = [a[Math.floor(a.length * 0.1)], a[Math.floor(a.length * 0.9)]]);
+}
 function paintCrew() {
   const v = crewView, RC = cfg.recruit, ST = cfg.economy.staff, acts = $('crewActs'); acts.textContent = '';
   const here = placeAt(S, ctx), buy = (kind, id) => { command(S, 'buy', kind, id); if (R) R.snapshot(S); step(S, ctx); hud(true); };
   let list, c, role, pid;
-  $('closeCrew').style.display = v.mode === 'agent' ? 'none' : '';
+  $('closeCrew').style.display = v.mode === 'agent' ? 'none' : ''; $('crew').classList.toggle('held', v.mode === 'agent');   // this list closes by a choice: it shows no grab bar
   if (v.mode === 'agent') {
     /* every list the agent brought, one person a page. No way out but a choice. */
     list = []; for (const r in S.pools) S.pools[r].c.forEach((who, k) => list.push({ role: r, k, who }));
@@ -1125,8 +1320,9 @@ function paintCrew() {
     $('crewHead').textContent = 'Hiring agent ' + (v.i + 1) + '/' + list.length;
     $('crewName').textContent = c.name; $('crewJob').textContent = 'For ' + ST[role].name + (S.staff[role] ? ' · takes over the job' : '');
     $('crewFeeK').textContent = 'Signing fee'; $('crewFee').textContent = money(c.fee);
-    acts.append(crewBtn('Hire ' + c.name, S.cash < c.fee ? 'You have ' + money(S.cash) : '', false, () => { buy('cand', role + ':' + e.k); v.hired++; v.i = 0; paintCrew(); }, S.cash < c.fee));
+    acts.append(hireBtn(c, () => { buy('cand', role + ':' + e.k); v.hired++; v.i = 0; paintCrew(); }));
     acts.append(crewBtn(v.hired ? 'Done. Send the rest home' : 'No thanks. Send them home', '', true, () => { for (const r of Object.keys(S.pools)) buy('pass', r); v.ok = true; closeCrew(); }));
+    acts.append(crewBtn('Decide later', 'They wait in Staff until you do', true, () => { try { localStorage.setItem(LATER, JSON.stringify(putOff().filter(k => k.startsWith(S.seed + ':')).slice(-20).concat(Object.keys(S.pools).map(poolKey)))); } catch (x) { /* asked again tomorrow */ } v.ok = true; closeCrew(); }));
     $('crewSay').textContent = '"' + RC.hello[(c.look | 0) % RC.hello.length] + '"';
   } else if (v.mode === 'cands') {
     role = v.role; pid = placeOfRole(role); list = (S.pools[role] && S.pools[role].c) || [];
@@ -1135,7 +1331,7 @@ function paintCrew() {
     $('crewHead').textContent = 'Candidates ' + (v.i + 1) + '/' + list.length;
     $('crewName').textContent = c.name; $('crewJob').textContent = 'For ' + ST[role].name + (S.staff[role] ? ' · takes over the job' : '');
     $('crewFeeK').textContent = 'Signing fee'; $('crewFee').textContent = money(c.fee);
-    acts.append(crewBtn('Hire ' + c.name, S.cash < c.fee ? 'You have ' + money(S.cash) : '', false, () => { buy('cand', role + ':' + v.i); closeCrew(); }, S.cash < c.fee));
+    acts.append(hireBtn(c, () => { buy('cand', role + ':' + v.i); closeCrew(); }));
     acts.append(crewBtn('Send them all home', '', true, () => { buy('pass', role); closeCrew(); }));
     $('crewSay').textContent = '"' + RC.hello[(c.look | 0) % RC.hello.length] + '"';
   } else {
@@ -1152,7 +1348,7 @@ function paintCrew() {
     for (const m of items.filter(i => i.kind === 'move')) acts.append(crewBtn(m.name, m.swap ? 'They trade jobs' : '', true, () => { buy('move', m.id); v.role = m.to; paintCrew(); }));
     const f = items.find(i => i.kind === 'fire'); if (f) acts.append(crewBtn(f.name, '', true, () => { buy('fire', role); paintCrew(); }));
     /* an ad for the job they hold: whoever is hired from it takes the job over */
-    if (!S.pools[role]) for (const m of items.filter(i => i.kind === 'post' && !i.waiting)) acts.append(crewBtn('Advertise for a replacement: ' + m.name, money(m.cost) + ' · ' + m.n + ' candidates', true, () => { buy('post', m.id); paintCrew(); }, !m.can));
+    if (!S.pools[role]) for (const m of items.filter(i => i.kind === 'post' && !i.waiting)) acts.append(crewBtn('Advertise for a replacement: ' + m.name, money(m.cost) + ' · ' + m.n + ' candidates · then ' + feeSpan(role, m.id.slice(role.length + 1)).map(money).join('-') + ' to hire', true, () => { buy('post', m.id); paintCrew(); }, !m.can));
     $('crewSay').textContent = role === 'pro' ? 'Lessons bring ' + money(lessonsOf(S, cfg)) + ' every morning.' : course.work && course.work[role] ? (course.work[role] === 1 ? '1 day on the job' : course.work[role] + ' days on the job') : '';
   }
   /* the portrait is the person as the course draws them (R.portrait); the drawn face only where that cannot be made */
@@ -1222,7 +1418,7 @@ function paintStaff() {
     if (sub) { const sm = document.createElement('small'); sm.textContent = sub; b.append(sm); } b.addEventListener('click', fn); acts.append(b); };
   /* candidates an ad brought */
   if (wait.length) { head('Waiting to meet you');
-    for (const j of wait) { const n = S.pools[j.role].c.length, acts = job(S.pools[j.role].c[0].look, false, j.name, n === 1 ? '1 candidate' : n + ' candidates', 'The hiring agent brought them. Hire one, or send them home.');
+    for (const j of wait) { const n = S.pools[j.role].c.length, acts = job(S.pools[j.role].c[0].look, false, j.name, n === 1 ? '1 candidate' : n + ' candidates', 'The cheapest asks ' + money(S.pools[j.role].c.reduce((n, c) => Math.min(n, c.fee), Infinity)) + '. They wait here until you hire one or send them home.');
       act(acts, 'Meet them', '', true, () => openCrew({ mode: 'cands', role: j.role, i: 0, from: 'staff' })); } }
   /* the people you have */
   head('Your team');
@@ -1243,8 +1439,12 @@ function paintStaff() {
       continue;
     }
     const posts = j.items.filter(i => i.kind === 'post'), out = posts.find(i => i.waiting);
-    const acts = job(null, false, j.name, out ? 'The ad is out' : 'Nobody yet', out ? 'A hiring agent brings the candidates in the morning.' : (WHO[j.role] || '') + ' Pick an ad. Better ads bring better people.');
-    if (!out) for (const m of posts) act(acts, m.name, money(m.cost) + ' · ' + m.n + ' candidates', m.can, () => { staffBuy('post', m.id); paintStaff(); }, !m.can);
+    const acts = job(null, false, j.name, out ? 'The ad is out' : 'Nobody yet', out ? 'A hiring agent brings the candidates in the morning.' : (WHO[j.role] || '') + ' You pay for the ad, then a signing fee to whoever you hire. Better ads bring better people.');
+    if (!out) for (const m of posts) { const f = feeSpan(j.role, m.id.slice(j.role.length + 1)), through = S.cash - m.cost - spoken() >= cheapestOf(j.role, m.id.slice(j.role.length + 1));
+      act(acts, m.name, money(m.cost) + ' · ' + m.n + ' candidates', m.can && through, () => { staffBuy('post', m.id); paintStaff(); }, !m.can);
+      const sm = document.createElement('small'); sm.textContent = 'Then ' + money(f[0]) + '-' + money(f[1]) + ' to hire'; acts.lastChild.append(sm); }
+    if (!out && posts.length) { const m = posts[0], short = m.cost + spoken() + cheapestOf(j.role, m.id.slice(j.role.length + 1)) - S.cash;
+      if (short > 0) { const p = document.createElement('p'); p.className = 'warn'; p.textContent = m.can ? 'You have ' + money(S.cash) + '. That pays for the ad but not the hire. ' + money(short) + ' more would do it.' : money(short) + ' more pays for an ad and a hire.'; acts.before(p); } }
   }
   /* the jobs that come with a place */
   if (shut.length) { head('Not open yet');
@@ -1428,6 +1628,10 @@ function paintPlace(pid) {
   $('placeNote').textContent = card.obstacle ? (card.items[0].done ? 'Cleared.' : card.items[0].blocks ? 'It stands where the ' + cfg.economy.pads[card.items[0].blocks].name + ' will go.' : 'It is in the rough. A tidy course reviews better.')
     : card.st === 'locked' ? card.need + '.' : card.st === 'building' ? (hole ? 'It opens tomorrow morning.' : 'It is being built.')
     : card.st === 'clearing' ? 'Mow the plot clear. It opens the next morning.' : hole && card.st === 'open' && map.layouts[cfg.economy.pads[pl.build].hole] ? 'Pick a layout. You can rebuild it later, after hours.' : card.items.every(i => i.done) ? 'Nothing more to buy here.' : '';
+  /* money kept for somebody on the way is easy to spend here by mistake: say so while it matters */
+  { const jobs = [...new Set(Object.keys(S.posts).concat(Object.keys(S.pools)))].filter(q => !S.staff[q]);
+    if (jobs.length && S.cash < spoken() * 3) { const p = document.createElement('p'), f = jobs.map(q => (S.pools[q] ? S.pools[q].c.reduce((n, c) => Math.min(n, c.fee), Infinity) : feeSpan(q, S.posts[q])[0])).reduce((a, b) => a + b, 0);
+      p.className = 'keep'; p.textContent = 'You are hiring. Keep at least ' + money(f) + ' for the signing ' + (jobs.length === 1 ? 'fee.' : 'fees.'); box.append(p); } }
   for (const it of card.items) {
     if (STAFF_KIND[it.kind]) continue;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'go' + (it.can ? ' can' : '');
@@ -1456,18 +1660,18 @@ function paintPlace(pid) {
   if (ord && S.open.includes(ord)) {
     const used = designPoints(designDecode(S.designs[ord], cfg) || [], cfg), have = designBudget(S, cfg, ord), after = S.phase === 'after';
     const b = document.createElement('button'); b.type = 'button'; b.className = 'go' + (after ? ' can' : ''); b.textContent = 'Design'; b.disabled = !after;
-    const c = document.createElement('small'); c.textContent = used + ' of ' + have + ' points'; b.append(c);
+    const c = document.createElement('small'); c.textContent = used + ' of ' + have + ' points'; c.className = 'n'; b.append(c);
     b.addEventListener('click', () => openDesign(ord));
     box.append(row({ kind: 'design', name: 'Design hole ' + ord, done: false }, b, true));
     const b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'go' + (after ? ' can' : ''); b2.textContent = 'Shape'; b2.disabled = !after;
-    const c2 = document.createElement('small'); c2.textContent = yardsOf(S.holes[ord - 1], cfg) + ' yards'; b2.append(c2);
+    const c2 = document.createElement('small'); c2.textContent = yardsOf(S.holes[ord - 1], cfg) + ' yards'; c2.className = 'n'; b2.append(c2);
     b2.addEventListener('click', () => openShape(ord));
     box.append(row({ kind: 'shape', name: 'Shape hole ' + ord, done: false }, b2, true));
   }
   /* the clubhouse opens decor mode after hours */
   if (pid === 'clubhouse') {
     const after = S.phase === 'after', b = document.createElement('button'); b.type = 'button'; b.className = 'go' + (after ? ' can' : ''); b.textContent = 'Decorate'; b.disabled = !after;
-    const c = document.createElement('small'); c.textContent = S.deco.length + ' of ' + cfg.decor.max; b.append(c);
+    const c = document.createElement('small'); c.textContent = S.deco.length + ' of ' + cfg.decor.max; c.className = 'n'; b.append(c);
     b.addEventListener('click', openDecor);
     box.append(row({ kind: 'decor', name: 'Decorate the course', done: false }, b, true));
   }
@@ -1669,7 +1873,7 @@ for (const [id, btn] of [['place', 'closePlace'], ['menu', 'closeMenu'], ['book'
     setTimeout(() => { if (off) $(btn).click(); card.style.transition = ''; card.style.transform = ''; }, off ? 190 : 210);
   };
   card.addEventListener('touchstart', e => {
-    if (!phone.matches || e.touches.length !== 1) { drag = -1; return; }
+    if (!phone.matches || e.touches.length !== 1 || veil.classList.contains('held')) { drag = -1; return; }
     const t = e.touches[0]; y0 = t.clientY; x0 = t.clientX; t0 = performance.now(); dy = 0; drag = 0;
     grab = y0 - card.getBoundingClientRect().top < 44;            // the grab bar and the title row
   }, { passive: true });
@@ -1688,6 +1892,41 @@ for (const [id, btn] of [['place', 'closePlace'], ['menu', 'closeMenu'], ['book'
   $(btn).addEventListener('click', () => { card.style.animation = ''; });   // the slide in is switched off while a thumb has the sheet (or it would replay on a spring back), and comes back once the sheet is closed
   veil.addEventListener('click', e => { if (e.target === veil && !veil.classList.contains('peek')) $(btn).click(); });
 }
+/* WHAT IS IN FRONT HAS THE KEYBOARD. Whatever is on top (a sheet, the home screen) is the only thing Tab can reach: the
+   rest is inert. Opening it moves focus into it, closing it gives focus back to the button that opened it, and Escape
+   closes it with its own button. The agent's list, the which-course question and a finished day close only by a choice. */
+const VEILS = ['which', 'menu', 'crew', 'staff', 'sit', 'place', 'book', 'results'], CLOSE = { menu: 'closeMenu', crew: 'closeCrew', staff: 'closeStaff', sit: 'closeSit', place: 'closePlace', book: 'closeBook' };
+let layer = null, keyed = false; const focusWas = new Map();
+function inFront() {
+  const on = id => $(id).classList.contains('on') && !$(id).classList.contains('peek');
+  if (on('which')) return $('which');
+  if (homeUp()) return on('menu') && $('menu').classList.contains('solo') ? $('menu') : $('home');
+  for (const id of VEILS) if (on(id)) return $(id);
+  return null;
+}
+function layers() {
+  const top = inFront(); if (top === layer) return;
+  const was = layer, at = document.activeElement; layer = top;
+  if (at && at !== document.body) focusWas.set(was, at);
+  for (const el of document.body.children) if (el.id && el.id !== 'rtgauthScrim' && el.id !== 'loader' && el.id !== 'debug' && !/^(SCRIPT|LINK|STYLE)$/.test(el.tagName)) el.inert = !!top && el !== top;
+  const back = focusWas.get(top);
+  if (keyed && back && back.isConnected && (!top || top.contains(back))) { back.focus(); return; }
+  if (!top) { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); return; }
+  const box = top.querySelector('.card') || top; box.tabIndex = -1; box.focus({ preventScroll: true });
+}
+{ const mo = new MutationObserver(layers); for (const id of VEILS.concat('home')) mo.observe($(id), { attributes: true, attributeFilter: ['class', 'hidden'] }); }
+addEventListener('pointerdown', () => { keyed = false; }, true);
+/* a button on the HUD tapped by hand does not keep the keyboard: Space after it is still Leave */
+addEventListener('click', e => { const b = e.detail && e.target.closest && e.target.closest('#top button,#side button,#goal button,#leave,#endDay'); if (b) b.blur(); });
+addEventListener('keydown', e => {
+  keyed = true; const auth = $('rtgauthScrim');
+  if (e.repeat || (auth && !auth.hidden)) return;
+  if (layer === $('home') && (e.key === 'Enter' || e.key === ' ') && !(e.target.closest && e.target.closest('button'))) { $('homePlay').click(); e.preventDefault(); return; }
+  if (e.key !== 'Escape') return;
+  if (layer) { if (CLOSE[layer.id]) $(CLOSE[layer.id]).click(); else if (layer.id === 'results' && S && !ended && S.phase === 'after') $('afterBtn').click(); }
+  else if (overview) setMap(false);
+  else if (designing) $('dCancel').click(); else if (shaping) $('sCancel').click(); else if (decor) $('xDone').click();
+}, true);
 /* A SITUATION: the manager's call. The card says what came up and each choice; the first is what happens if the
    gates close first. Choosing is a command (sim.js choose). */
 const fill = (t, sit) => t.replace(/\{reg\}/g, sit && sit.reg ? castOf(cfg, sit.reg).name : '');
@@ -1736,8 +1975,9 @@ requestAnimationFrame(frame);
 function askWhich() {
   const q = store.asked();
   if (!q) return;
-  $('whichText').textContent = 'This device has a course on day ' + (q.device + 1) + '. Your account has ' + (q.same ? 'the same course on day ' : 'a course on day ') + (q.account + 1) + '.';
-  $('whichNote').textContent = 'Keep this device\'s and it stays on this device. Use your account\'s and this one is backed up in Menu, Older courses.';
+  const none = !q.account; $('whichAccount').textContent = none ? 'Start over on day 1' : 'Use my account\'s course';   // an account nobody has finished a day on has nothing to go back to
+  $('whichText').textContent = 'This device has a course on day ' + (q.device + 1) + '. ' + (none ? 'Your account has no days saved yet.' : 'Your account has ' + (q.same ? 'the same course on day ' : 'a course on day ') + (q.account + 1) + '.');
+  $('whichNote').textContent = 'Keep this device\'s and it stays on this device. ' + (none ? 'Start over' : 'Use your account\'s') + ' and this one is backed up in Menu, Older courses.';
   openSheet('which');
 }
 function chose(useAccount) {
@@ -1766,7 +2006,7 @@ window.__course = {
   game: GAME, state: () => S, ctx: () => ctx, info: () => (R ? R.info() : null), store, art: R ? R.artReady : Promise.resolve(false),
   auto(on) { bot = on ? makeBot() : null; }, scale(n) { scale = n; },
   project(x, y, out) { return R ? R.project(x, y, out) : out; },
-  pin: () => pin, agent: () => agent,
+  pin: () => pin, agent: () => agent, goal: () => goal,
   portrait(seed, uniform, size, full, feel) { return R && R.portrait ? R.portrait(seed, uniform, size, full, feel) : ''; },
   /* the share card's capture, for the browser check: what the gate sign said in the picture, and after it */
   async capture() { const m = await import('./share.js?v=1'); R.capture(S, ctx, m.signFor(S.brand.name)); return R.signs(); },

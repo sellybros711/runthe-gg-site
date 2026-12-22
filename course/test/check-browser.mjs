@@ -504,6 +504,59 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     notes.push('carts: ' + seen.carts + ' guest carts on the course for ' + seen.groups + ' groups with keys, ' + seen.calls + ' draw calls');
     await k.context.close();
   }
+  /* ---- THE PLAY FLOW (a release tester, 2026-12-22): typing, the goal line, the keyboard, the menu, an ad you can follow through on ---- */
+  {
+    const q = sim.newCourse(CONFIG, MAP, 81); q.cash = 60; q.shiftsFiled = 3;
+    const k = await open({ viewport: { width: 1440, height: 900 } }, { device: { course: q, queue: [], uid: null, lost: false } }), page = k.page;
+    const on = id => page.evaluate(i => document.getElementById(i).classList.contains('on'), id), inside = id => page.evaluate(i => document.getElementById(i).contains(document.activeElement), id);
+    /* a course can be named on a keyboard: W, A, S, D, E and Space are letters in a text box */
+    await page.focus('#menuBtn'); await page.keyboard.press('Space');
+    ok(await on('menu') && await inside('menu'), 'keyboard: Space did not press Menu, or the menu did not take the focus');
+    await page.click('#brandBtn'); await page.click('#bName'); await page.keyboard.type('Wade Sands');
+    ok(await page.inputValue('#bName') === 'Wade Sands', 'typing: the course name reads "' + await page.inputValue('#bName') + '"');
+    /* one section at a time, and none when it is opened again */
+    await page.click('#recBtn'); await page.click('#milesBtn');
+    const secs = () => page.evaluate(() => [...document.querySelectorAll('#menuGrid > div:not(#sndRow)')].filter(d => !d.hidden).map(d => d.id).join());
+    ok(await secs() === 'miles', 'menu: one section should be open, these are: ' + await secs());
+    await page.keyboard.press('Escape'); ok(!(await on('menu')), 'keyboard: Escape did not close the menu');
+    await page.click('#menuBtn'); ok(await secs() === '', 'menu: a section was still open when it was opened again: ' + await secs()); await page.keyboard.press('Escape');
+    await page.click('#bookBtn'); ok(await on('book'), 'the Course Book did not open'); await page.keyboard.press('Escape'); ok(!(await on('book')), 'keyboard: Escape did not close the Course Book');
+    await page.click('#menuBtn'); await page.click('#homeBtn'); await page.waitForTimeout(200);
+    const behind = () => page.evaluate(() => ['top', 'side', 'goal'].filter(i => document.getElementById(i).inert).length);
+    ok(await behind() === 3 && await inside('home'), 'keyboard: the game behind the home screen can still be reached');
+    await page.focus('#homePlay'); await page.keyboard.press('Space'); await page.waitForFunction(() => document.getElementById('home').hidden, null, { timeout: 5000 }).catch(() => {});
+    ok(await behind() === 0, 'keyboard: Space did not press Play, or the game stayed out of reach after it');
+    /* a tap on the goal line goes to what it names, and a tap on the top bar goes nowhere */
+    const sent = () => page.evaluate(() => window.__course.state().log.length), n0 = await sent();
+    await page.click('#cashPill'); ok(await sent() === n0, 'a tap on the cash went through to the ground');
+    await page.click('#goalText');
+    const went = await page.evaluate(() => { const g = window.__course.goal(), S = window.__course.state(), c = S.log[S.log.length - 1]; return { text: g.text, goal: [g.x, g.y], cmd: c }; });
+    ok(went.cmd && went.cmd[1] === 'goto' && Math.hypot(went.cmd[2] - went.goal[0], went.cmd[3] - went.goal[1]) < 1.5, 'the goal line: a tap did not walk to it: ' + JSON.stringify(went));
+    /* a tap inside a building goes to the nearest ground outside it */
+    const wall = await page.evaluate(async () => { const S = window.__course.state(), b = window.__course.ctx().map.clubhouse, o = window.__course.project(b.x + 1, b.y, { x: 0, y: 0 }), v = document.getElementById('view');
+      for (const t of ['pointerdown', 'pointerup']) v.dispatchEvent(new PointerEvent(t, { pointerId: 7, clientX: o.x, clientY: o.y, bubbles: true }));
+      const c = S.log[S.log.length - 1]; return { c, out: Math.abs(c[2] - b.x) > b.w / 2 + 0.75 || Math.abs(c[3] - b.y) > b.d / 2 + 0.75 }; });
+    ok(wall.c[1] === 'goto' && wall.out, 'a tap on the clubhouse sends the golfer inside its walls: ' + JSON.stringify(wall));
+    /* an ad says what the hire will cost, and one you could not follow through on is not lit up */
+    await page.click('#crewBtn');
+    const ads = await page.evaluate(() => [...document.querySelectorAll('#staffList .acts button')].filter(b => /candidates/.test(b.textContent)).map(b => [b.className, b.textContent]));
+    ok(ads.length && ads.every(a => /Then \$\d+-\$\d+ to hire/.test(a[1]) && a[0] !== 'can') && await page.evaluate(() => !!document.querySelector('#staffList .warn')), 'staff: with $60 an ad should say what a hire costs and that the cash does not cover both: ' + JSON.stringify(ads));
+    await page.keyboard.press('Escape'); ok(!(await on('staff')), 'keyboard: Escape did not close Staff');
+    /* white on a main button reads: 4.5 to 1 or better */
+    const ratio = await page.evaluate(() => { const l = c => { const v = c.match(/\d+/g).slice(0, 3).map(x => x / 255).map(x => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+      const s = getComputedStyle(document.getElementById('nextDay')), a = l(s.color), b = l(s.backgroundColor); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); });
+    ok(ratio >= 4.5, 'contrast: a main button is ' + ratio.toFixed(2) + ' to 1');
+    ok(k.errors.length === 0, 'the play flow: console errors: ' + k.errors.slice(0, 4).join(' | '));
+    notes.push('the play flow: a name typed on a keyboard, one menu section at a time, Escape closes, the goal line walks you to "' + went.text + '", buttons at ' + ratio.toFixed(2) + ' to 1');
+    await k.context.close();
+    /* candidates nobody can pay for yet: it says how short you are, and they can wait */
+    const w = sim.newCourse(CONFIG, MAP, 80); w.cash = 5; w.shiftsFiled = 1; w.pools = { clerk: { c: sim.candidates(CONFIG, w.seed, 1, 'clerk', 'sign') } };
+    const l = await open({ viewport: { width: 390, height: 844 } }, { device: { course: w, queue: [], uid: null, lost: false } });
+    await l.page.waitForFunction(() => document.getElementById('crew').classList.contains('on'), null, { timeout: 20000 }).catch(() => {});
+    const later = await l.page.evaluate(async () => { const S = window.__course.state(), b = [...document.querySelectorAll('#crewActs .btn')], n = S.pools.clerk.c.length, said = b.map(x => x.textContent); const off = b[0].disabled; b[b.length - 1].click(); await new Promise(r => setTimeout(r, 400)); return { said, off, kept: S.pools.clerk && S.pools.clerk.c.length === n, open: document.getElementById('crew').classList.contains('on') }; });
+    ok(later.off && /^Not yet\. \$\d+ short/.test(later.said[0]) && /^Decide later/.test(later.said[later.said.length - 1]) && later.kept && !later.open, 'the hiring agent: a hire you cannot pay should say how short you are, and Decide later should keep the list: ' + JSON.stringify(later));
+    await l.context.close();
+  }
   /* ---- THE STAFF SECTION (the owner, 2026-12-11): one screen for every job. Post an ad, train and assign from
      wherever you stand. No place card sells a staff choice. ---- */
   {
