@@ -8,10 +8,10 @@
  * for the visit. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { createPeople, peopleReady } from './people.js?v=25';
-import { studio, chrome } from './look.js?v=4';
-import { W, Zof, Batch, buildPiece, buildRoom, setTableLevel, patch } from './room.js?v=43';
+import { studio, chrome } from './look.js?v=6';
+import { W, Zof, Batch, buildPiece, buildRoom, setTableLevel, patch, painted, polished } from './room.js?v=45';
 import { createBottleSet, stockOf } from './bottles.js?v=1';
-import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=98';
+import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=100';
 import { buildMap, defaultLayout } from './map.js?v=23';
 
 export function createSnap(cfg) {
@@ -106,7 +106,7 @@ export function createSnap(cfg) {
     const url = shot();
     rim.color.setHex(pink); rim.intensity = was; scene.environmentIntensity = 1;
     scene.remove(g); for (const [m, e, k] of lent) { m.envMap = e; m.envMapIntensity = k; }
-    g.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of o.material ? [].concat(o.material) : []) { const own = m.map && m.map.userData.temp; if (own) m.map.dispose(); if (!m.map || own) m.dispose(); } });
+    g.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of o.material ? [].concat(o.material) : []) { const own = m.map && m.map.userData.temp; if (own) m.map.dispose(); if (!m.map || own || m.map.userData.sheet) m.dispose(); } });
     return url;
   }
   /* a pub to stand things in: the one you start with, in the styles you have, with one stool, a short length of bar and a short
@@ -125,14 +125,14 @@ export function createSnap(cfg) {
   }
   /* an upgrade, or one of the three pieces that come as one, at a level */
   const UP_FROM = { jukebox: FROM.wall, tv: FROM.wall, kitchen: FROM.wall, boards: FROM.top, glassware: FROM.top, tray4: FROM.top, tray5: FROM.top, tray6: FROM.top };
-  const POURS = { shelf: 'rocks', mixers: 'rail' };
+  const POURS = { shelf: 'rocks', mixers: 'rail', wine: 'wine' };
   /* the top shelf comes with a bucket of ice across the lane: the shelf is the one to look at */
-  const UP_PART = { shelf: (q) => q.x < W(1) };
+  const UP_PART = { shelf: (q) => q.x < W(1), wine: (q) => q.y < 2.45 };   // and the wine's glass rack hangs on long rods
   function upgrade(id, lv = 1) {
     if (!init()) return null;
     const u = drawUpgrade(id, buildMap(pub()), cfg, () => lv, chrome());
-    if (u.b.p.length) u.g.add(u.b.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 })));
-    if (u.m.p.length) u.g.add(u.m.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.14, metalness: 0.95 })));
+    if (u.b.p.length) u.g.add(u.b.mesh(painted({ roughness: 0.7 })));
+    if (u.m.p.length) u.g.add(u.m.mesh(polished()));
     if (u.anim) u.anim(7.6);
     /* the bottles it brings, where they will stand */
     if (POURS[id]) {
