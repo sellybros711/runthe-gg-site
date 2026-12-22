@@ -1,0 +1,284 @@
+{
+  "note": "Pixel coordinates are [x, y] from the top left of each image. desktop is club-d.* (1600x1000), phone is club-p.* (780x1688). sails.place is where the sprite's top left sits in that image, sails.pivot the hub inside the sprite. The sails face the camera, so they turn as a flat sprite about the pivot; club-d.png and club-p.png have them drawn at rest, the -nosails images leave them out.",
+  "camera": {
+    "elevationDeg": 25,
+    "desktopFtPerPx": 0.05,
+    "phoneFtPerPx": 0.034
+  },
+  "desktop": {
+    "size": [
+      1600,
+      1000
+    ],
+    "windmillHub": [
+      1000,
+      603
+    ],
+    "windmillHubVisible": true,
+    "roofFlag": [
+      828,
+      225
+    ],
+    "roofFlagPoleTop": [
+      800,
+      207
+    ],
+    "greenFlag": [
+      608,
+      591
+    ],
+    "greenCup": [
+      584,
+      700
+    ],
+    "fork": [
+      800,
+      900
+    ],
+    "horizonRow": 325,
+    "glows": [
+      {
+        "kind": "clubhouse door",
+        "at": [
+          800,
+          552
+        ]
+      },
+      {
+        "kind": "lamp",
+        "at": [
+          762,
+          564
+        ]
+      },
+      {
+        "kind": "lamp",
+        "at": [
+          838,
+          564
+        ]
+      },
+      {
+        "kind": "lamp",
+        "at": [
+          652,
+          557
+        ]
+      },
+      {
+        "kind": "window",
+        "at": [
+          676,
+          431
+        ]
+      },
+      {
+        "kind": "window",
+        "at": [
+          924,
+          431
+        ]
+      },
+      {
+        "kind": "window",
+        "at": [
+          800,
+          334
+        ]
+      },
+      {
+        "kind": "beacon",
+        "at": [
+          1524,
+          478
+        ]
+      },
+      {
+        "kind": "board",
+        "at": [
+          252,
+          561
+        ]
+      }
+    ],
+    "birds": [
+      [
+        484,
+        66
+      ],
+      [
+        532,
+        57
+      ],
+      [
+        580,
+        69
+      ],
+      [
+        628,
+        52
+      ],
+      [
+        676,
+        63
+      ],
+      [
+        1124,
+        92
+      ],
+      [
+        1180,
+        101
+      ],
+      [
+        228,
+        143
+      ]
+    ],
+    "sails": {
+      "size": [
+        141,
+        142
+      ],
+      "place": [
+        930,
+        532
+      ],
+      "pivot": [
+        70,
+        71
+      ]
+    }
+  },
+  "phone": {
+    "size": [
+      780,
+      1688
+    ],
+    "windmillHub": [
+      684,
+      1083
+    ],
+    "windmillHubVisible": true,
+    "roofFlag": [
+      431,
+      527
+    ],
+    "roofFlagPoleTop": [
+      390,
+      502
+    ],
+    "greenFlag": [
+      108,
+      1066
+    ],
+    "greenCup": [
+      72,
+      1227
+    ],
+    "fork": [
+      390,
+      1520
+    ],
+    "horizonRow": 674,
+    "glows": [
+      {
+        "kind": "clubhouse door",
+        "at": [
+          390,
+          1009
+        ]
+      },
+      {
+        "kind": "lamp",
+        "at": [
+          334,
+          1026
+        ]
+      },
+      {
+        "kind": "lamp",
+        "at": [
+          446,
+          1026
+        ]
+      },
+      {
+        "kind": "lamp",
+        "at": [
+          172,
+          1016
+        ]
+      },
+      {
+        "kind": "window",
+        "at": [
+          208,
+          831
+        ]
+      },
+      {
+        "kind": "window",
+        "at": [
+          572,
+          831
+        ]
+      },
+      {
+        "kind": "window",
+        "at": [
+          390,
+          688
+        ]
+      }
+    ],
+    "birds": [
+      [
+        240,
+        137
+      ],
+      [
+        263,
+        117
+      ],
+      [
+        287,
+        144
+      ],
+      [
+        310,
+        107
+      ],
+      [
+        334,
+        130
+      ],
+      [
+        552,
+        191
+      ],
+      [
+        579,
+        211
+      ],
+      [
+        115,
+        298
+      ]
+    ],
+    "sails": {
+      "size": [
+        199,
+        209
+      ],
+      "place": [
+        581,
+        979
+      ],
+      "pivot": [
+        103,
+        104
+      ]
+    }
+  }
+}

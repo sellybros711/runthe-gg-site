@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Run The Tour CC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Semi+Condensed:wght@500;600;700;800&family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Club palette. Wood, brass, felt green, cream. */
+:root{
+  --cream:#f5ead0; --cream2:#efe1bd; --brass:#d7b263;
+  --gold-grad:linear-gradient(178deg,#FFF8CE 0%,#FBEC9C 15%,#F4DE75 29%,#EBCF54 43%,#EFD968 55%,#F7E88E 66%,#EAD054 79%,#D6B534 90%,#C7A31F 100%);
+  --display:'Anton',Impact,sans-serif; --serif:'Cinzel',Georgia,serif;
+  --body:'Barlow Semi Condensed',system-ui,sans-serif;
+  --gut:32px; --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  --ease-out:cubic-bezier(.2,.8,.2,1); --ease-spring:cubic-bezier(.3,1.5,.5,1);
+  /* grass sign sizes: board height, post below the board, post width, lettering */
+  --bh:40px; --ph:54px; --pw:11px; --fs:19px; --tip:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#3c3a5e;color:var(--cream);font-family:var(--body);
+  -webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+svg{display:block}
+
+/* ---------- WORLD: the picture and everything that lives in it ---------- */
+#world{position:fixed;inset:-12px;will-change:transform;transition:transform .6s var(--ease-out);z-index:0;overflow:hidden}
+#bg{position:absolute;inset:0;background:#4a4470 var(--bg) no-repeat 50% 100%/cover;image-rendering:pixelated}
+#world .lay{position:absolute;left:0;top:0;pointer-events:none}
+/* a light lid so the wordmark reads on the sky; nothing else is darkened */
+#lid{position:fixed;inset:0;pointer-events:none;z-index:1;
+  background:linear-gradient(180deg,rgba(20,16,48,.38) 0,rgba(20,16,48,.1) 10%,rgba(20,16,48,0) 18%)}
+/* hover lean: the side you point at warms a touch, the other side dims a touch */
+.shade,.warm{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .4s var(--ease-out)}
+.shade.l{background:linear-gradient(90deg,rgba(10,12,30,.28),rgba(10,12,30,0) 50%)}
+.shade.r{background:linear-gradient(270deg,rgba(10,12,30,.28),rgba(10,12,30,0) 50%)}
+.warm.l{background:radial-gradient(45% 50% at 25% 85%,rgba(255,214,140,.16),rgba(255,214,140,0) 70%)}
+.warm.r{background:radial-gradient(45% 50% at 75% 85%,rgba(255,214,140,.16),rgba(255,214,140,0) 70%)}
+body.lean-pro .shade.r, body.lean-putt .shade.l, body.lean-pro .warm.l, body.lean-putt .warm.r{opacity:1}
+
+#paths{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+#paths g{opacity:0;transition:opacity .4s var(--ease-out)}
+body.lean-pro #paths .pro, body.lean-putt #paths .putt{opacity:1}
+
+/* the only ambient motion: sails, the roof flag, the windows, the golfer's breath */
+.sails{display:block;image-rendering:pixelated;animation:spin 10s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cloth{background-repeat:no-repeat;image-rendering:pixelated;transform-origin:0 50%;animation:cloth 1.8s ease-in-out infinite alternate}
+@keyframes cloth{0%{transform:scale(1.02,1.06) skewY(0)}50%{transform:scale(1.07,1.1) skewY(2.5deg)}100%{transform:scale(1.04,1.12) skewY(-2deg)}}
+.glowset{animation:breathe 4s ease-in-out infinite alternate}
+.glowset i{position:absolute;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(255,230,160,.55),rgba(255,196,90,.2) 45%,rgba(255,180,70,0))}
+@keyframes breathe{from{opacity:.4}to{opacity:1}}
+
+/* ---------- GOLFER at the fork ---------- */
+#golfer{position:absolute;left:0;top:0;width:var(--gw);height:var(--gh);margin-left:calc(var(--gw) / -2);margin-top:calc(var(--gh) * -1);
+  pointer-events:none;z-index:2}
+#golfer .shadow{position:absolute;left:50%;bottom:-7%;width:110%;height:16%;margin-left:-55%;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(0,0,0,.4),rgba(0,0,0,0))}
+#golfer .bob{position:absolute;inset:0;animation:bob 2.8s ease-in-out infinite}
+#golfer .face{position:absolute;inset:0;transition:transform .35s var(--ease-spring)}
+#golfer .slot{position:absolute;inset:0}
+body.lean-putt #golfer .face{transform:translateX(5%) rotate(2deg)}
+body.lean-pro #golfer .face{transform:translateX(-5%) scaleX(-1) rotate(2deg)}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2%)}}
+
+/* ---------- SIGNS IN THE GRASS: a post, an arrow board, a tuft, a shadow ---------- */
+.gsign{position:absolute;left:0;top:0;z-index:3;display:block;width:max-content;padding-top:12px;isolation:isolate;
+  text-align:left;pointer-events:auto;border-radius:6px}
+.gsign.pro{--px:72%; --shape:polygon(var(--tip) 0,100% 0,100% 100%,var(--tip) 100%,0 50%);
+  --shape-in:polygon(calc(var(--tip) - .5px) 0,100% 0,100% 100%,calc(var(--tip) - .5px) 100%,0 50%)}
+.gsign.putt{--px:28%; --shape:polygon(0 0,calc(100% - var(--tip)) 0,100% 50%,calc(100% - var(--tip)) 100%,0 100%);
+  --shape-in:polygon(0 0,calc(100% - var(--tip) + .5px) 0,100% 50%,calc(100% - var(--tip) + .5px) 100%,0 100%)}
+.gsign .arm{position:relative;display:block;height:var(--bh);transform-origin:var(--px) 30%;
+  filter:drop-shadow(0 3px 2px rgba(20,10,0,.4))}
+.gsign .edge{display:block;height:100%;padding:2px;background:#3a2210;clip-path:var(--shape)}
+.gsign .face{display:flex;align-items:center;height:100%;clip-path:var(--shape-in);white-space:nowrap;
+  font:700 var(--fs)/1 var(--serif);letter-spacing:.06em;color:#f6ebcb;text-shadow:0 1px 0 rgba(30,12,2,.6);
+  background:
+    repeating-linear-gradient(180deg,rgba(0,0,0,.08) 0 1px,rgba(0,0,0,0) 1px 4px,rgba(255,220,170,.06) 4px 5px,rgba(0,0,0,0) 5px 7px),
+    linear-gradient(180deg,#8a5a34,#6c4224 60%,#58331b);
+  box-shadow:inset 0 1px 0 rgba(255,225,180,.35),inset 0 -2px 3px rgba(0,0,0,.3)}
+.gsign.pro .face{padding:0 14px 0 calc(var(--tip) + 6px)}
+.gsign.putt .face{padding:0 calc(var(--tip) + 6px) 0 14px}
+.gsign .stem{display:block;height:var(--ph)}
+.gsign .post{position:absolute;z-index:-1;top:4px;bottom:3px;left:var(--px);width:var(--pw);margin-left:calc(var(--pw) / -2);
+  background:linear-gradient(90deg,#3a210f,#714828 45%,#4a2a14);border-radius:2px 2px 1px 1px}
+.gsign .post::before{content:"";position:absolute;left:-2px;right:-2px;top:-3px;height:6px;border-radius:3px 3px 1px 1px;background:#2e1a0b}
+.gsign .shadow{position:absolute;z-index:-2;bottom:-4px;left:var(--px);width:46px;height:10px;margin-left:-14px;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(10,30,5,.45),rgba(10,30,5,0))}
+.gsign .tuft{position:absolute;bottom:-3px;left:var(--px);width:30px;height:12px;margin-left:-15px;image-rendering:pixelated}
+/* optional plaque (?plaque=1): a little "Hole 23" hung under the Putt Putt arm */
+.gsign .plaque{display:none;position:absolute;top:calc(12px + var(--bh) + 6px);left:calc(var(--px) + 9px);
+  padding:3px 6px;border-radius:2px;background:#efe3c2;color:#3a2210;font:700 calc(var(--fs) * .55)/1 var(--body);letter-spacing:.06em;
+  text-transform:uppercase;box-shadow:0 0 0 1.5px #3a2210,0 2px 2px rgba(0,0,0,.3)}
+.gsign .plaque::before,.gsign .plaque::after{content:"";position:absolute;top:-7px;width:1.5px;height:7px;background:#2a1a0a}
+.gsign .plaque::before{left:4px}.gsign .plaque::after{right:4px}
+body.plaque .gsign .plaque{display:block}
+/* interaction: a gentle wobble on hover or press, a dip on press, a clear ring for keyboards */
+@media (hover:hover){ .gsign:hover .arm{animation:wobble .8s var(--ease-out)} }
+.gsign.wob .arm{animation:wobble .8s var(--ease-out)}
+.gsign:active .edge{transform:scale(.97)}
+.gsign .edge{transition:transform .12s var(--ease-out)}
+@keyframes wobble{0%{transform:rotate(0)}20%{transform:rotate(-4deg)}42%{transform:rotate(3deg)}64%{transform:rotate(-1.5deg)}84%{transform:rotate(.6deg)}100%{transform:rotate(0)}}
+.gsign:focus-visible{outline:none}
+.gsign:focus-visible .edge{background:var(--cream)}
+.gsign:focus-visible::after{content:"";position:absolute;inset:4px -8px -8px;border-radius:8px;border:3px solid var(--cream);
+  box-shadow:0 0 0 2px rgba(30,20,60,.55);pointer-events:none}
+body.lean-pro .gsign.putt .arm, body.lean-putt .gsign.pro .arm{opacity:.85}
+.gsign .arm{transition:opacity .3s}
+
+/* ---------- UI over the picture ---------- */
+#ui{position:fixed;inset:0;z-index:3;pointer-events:none}
+.topbar{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(14px + var(--sat)) var(--gut) 0}
+.topbar > *{pointer-events:auto}
+.topbar .sp{flex:1}
+.pill,.iconbtn,.chip{background:linear-gradient(180deg,rgba(14,48,32,.88),rgba(6,26,16,.88));
+  box-shadow:inset 0 0 0 1.5px rgba(215,178,99,.6),0 4px 12px -6px rgba(0,0,0,.6)}
+.pill{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 15px 0 7px;border-radius:999px;
+  font:800 16px/1 var(--body);letter-spacing:.02em;color:var(--cream)}
+.iconbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.coin{width:26px;height:26px;flex:none}
+.passpill{position:relative;overflow:hidden;height:40px;padding:0 14px 0 10px;border-radius:999px;display:inline-flex;align-items:center;gap:8px;
+  background:var(--gold-grad);color:#3a2a06;font:400 16px/1 var(--display);letter-spacing:.04em;text-transform:uppercase;
+  box-shadow:inset 0 0 0 1.5px rgba(120,84,14,.55),inset 0 -3px 0 rgba(140,96,10,.3),0 4px 12px -6px rgba(0,0,0,.6)}
+.passpill .tier{font:800 12px/1 var(--body);background:#3a2a06;color:#f6e08a;border-radius:6px;padding:4px 6px;letter-spacing:0}
+.iconbtn,.pill,.passpill{transition:transform .12s var(--ease-out)}
+.iconbtn:active,.pill:active,.passpill:active{transform:scale(.94)}
+.iconbtn:focus-visible,.pill:focus-visible,.passpill:focus-visible,.chip:focus-visible,.bbar button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
+
+/* the wordmark: small and quiet */
+.crest{position:absolute;left:50%;top:calc(var(--sat) + 16px);transform:translateX(-50%);text-align:center;white-space:nowrap;pointer-events:none}
+.crest .welcome{font:700 10px/1 var(--serif);letter-spacing:.42em;padding-left:.42em;color:var(--cream2);text-transform:uppercase;
+  text-shadow:0 1px 3px rgba(20,10,40,.7)}
+.crest h1{margin-top:5px;font:800 32px/1 var(--serif);letter-spacing:.05em;
+  background:var(--gold-grad);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 1.5px 0 #5a3c0a) drop-shadow(0 3px 8px rgba(20,10,40,.5))}
+
+/* today: one small chip. The tick is the daily, the pips are the streak, the box is day 7's pack */
+.today{position:absolute;top:calc(var(--sat) + 16px);left:calc(var(--gut) + 56px);pointer-events:auto}
+.chip{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;height:34px;padding:0 12px 0 6px;border-radius:999px;font:700 13.5px/1 var(--body);color:var(--cream)}
+.chip .ok{width:22px;height:22px;border-radius:50%;background:#2fae64;display:grid;place-items:center;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
+.pips{display:inline-flex;gap:2.5px;align-items:center}
+.pips i{width:7px;height:7px;border-radius:1.5px;background:rgba(245,234,208,.2);box-shadow:inset 0 0 0 1px rgba(245,234,208,.25)}
+.pips i.on{background:#f0a83a}
+.pips .pack{width:13px;height:15px}
+.chip b{font-weight:800;color:#ffd27a}
+.bbar{display:none}
+
+#toast{position:fixed;left:50%;top:50%;z-index:9;padding:12px 18px;border-radius:12px;background:rgba(6,26,16,.94);
+  box-shadow:inset 0 0 0 1.5px var(--brass);font:800 16px/1 var(--body);letter-spacing:.04em;text-transform:uppercase;
+  transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s var(--ease-out)}
+#toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+/* entrance: once, under 600ms, never blocks a tap. The signs rise out of the grass */
+.in-crest{animation:inCrest .45s var(--ease-out) both}
+.in-up{animation:inUp .4s var(--ease-out) .08s both}
+.in-sign{animation:inSign .45s var(--ease-spring) .1s both}
+@keyframes inCrest{from{opacity:0;translate:0 -10px}to{opacity:1;translate:0 0}}
+@keyframes inUp{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+@keyframes inSign{from{opacity:0;scale:1 .7}to{opacity:1;scale:1 1}}
+.in-sign{transform-origin:var(--px) 100%}
+
+/* ---------- PHONE ---------- */
+@media (max-width:759px),(max-aspect-ratio:3/4){
+  :root{--gut:16px; --bh:32px; --ph:36px; --pw:9px; --fs:15px; --tip:14px}
+  .topbar{padding-top:calc(8px + var(--sat))}
+  .topbar .passpill{display:none}
+  .iconbtn{width:42px;height:42px}
+  .pill{height:36px;font-size:15px;padding:0 12px 0 6px;gap:6px}
+  .coin{width:22px;height:22px}
+  /* the wordmark sits in the top row, between the menu and the coins */
+  .crest{top:calc(var(--sat) + 12px)}
+  .crest .welcome{font-size:8px;letter-spacing:.34em}
+  .crest h1{font-size:17px;margin-top:3px}
+  .today{top:calc(var(--sat) + 58px);left:50%;transform:translateX(-50%)}
+  .chip{height:30px;font-size:12.5px}
+  .chip .ok{width:20px;height:20px}
+  .gsign{padding-top:6px}
+  .gsign .plaque{top:calc(6px + var(--bh) + 6px)}
+  .gsign .face{padding:0 10px 0 calc(var(--tip) + 4px)}
+  .gsign.putt .face{padding:0 calc(var(--tip) + 4px) 0 10px}
+  .gsign .shadow{width:36px;height:8px;margin-left:-11px}
+  .gsign .tuft{width:24px;height:10px;margin-left:-12px}
+  .bbar{display:flex;position:absolute;left:0;right:0;bottom:0;height:calc(70px + max(var(--sab),14px));pointer-events:auto;
+    padding:0 4px max(var(--sab),14px);align-items:stretch;
+    background:linear-gradient(180deg,#123d29,#08251a);box-shadow:inset 0 1.5px 0 rgba(215,178,99,.55),0 -8px 20px -8px rgba(0,0,0,.6)}
+  .bbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    font:700 10.5px/1 var(--body);letter-spacing:.03em;color:rgba(245,234,208,.7);border-radius:10px;transition:transform .12s}
+  .bbar button:active{transform:scale(.9)}
+  .bbar button svg{width:24px;height:24px}
+  .bbar button.on{color:#f6dc97}
+  .bbar .passbtn{position:relative;margin-top:-18px}
+  .bbar .passbtn .disc{position:relative;width:54px;height:54px;border-radius:50%;background:var(--gold-grad);display:grid;place-items:center;
+    box-shadow:0 0 0 3px #0b2c1d,0 0 0 4.5px rgba(215,178,99,.8),0 6px 12px rgba(0,0,0,.5)}
+  .bbar .passbtn .disc svg{width:28px;height:28px}
+  .bbar .passbtn span{color:#f6dc97}
+  .bbar .passbtn .badge{position:absolute;top:-4px;right:-8px;min-width:24px;height:20px;padding:0 5px;border-radius:10px;
+    background:#0b2c1d;color:#f6dc97;font:800 12px/20px var(--body);box-shadow:inset 0 0 0 1.5px var(--brass)}
+}
+@media (min-width:760px) and (min-aspect-ratio:3/4) and (max-height:800px){
+  .crest h1{font-size:28px}
+}
+
+.dbg{position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;border:2px solid #f0f;background:rgba(255,0,255,.3);pointer-events:none}
+.dbg span{position:absolute;left:14px;top:-4px;font:700 11px/1 monospace;color:#f0f;white-space:nowrap;text-shadow:0 0 2px #000}
+.dbgbox{position:absolute;border:1.5px dashed #0ff;pointer-events:none}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition-duration:.01ms !important}
+  .cloth{transform:none}
+}
+</style>
+</head>
+<body>
+<script>
+/* LAYERS: every point is in pixels of that background file ([x,y] from its top left). The page maps
+   them onto the screen with the same cover transform as the picture (focal point centre bottom).
+   An artist's layers.json next to the page is converted by fromArtist() and merged over this.
+   image, size        the background file and its size (the real size is read once it loads)
+   focal              [x,y] 0..1, where the cover crop anchors
+   topClear           an image row that must stay below the wordmark and chip (the roof flag top)
+   fork               where the golfer's feet go
+   golferTop          an image row the golfer's cap should not rise above (the fountain's front)
+   sails              {image, place:[x,y] sprite top left, size:[w,h], pivot:[x,y] inside the sprite}
+   flags              [{box:[x0,y0,x1,y1]}] the painted cloth, pole on the left; it ripples in place
+   glows              [{at:[x,y], size}] the windows that breathe
+   signs              {pro:[x,y], putt:[x,y]} where each grass sign's post meets the lawn
+   keepouts           [{name, box:[x0,y0,x1,y1]}] what no sign may cover
+   paths              {pro:[[x,y]...], putt:[...]} the walk that glows on hover, from the fork outward */
+const LAYERS = {
+  d: {
+    image: 'bg-d.jpg', size: [1600, 1000], focal: [0.5, 1], topClear: 200,
+    fork: [800, 900], golferTop: 705,
+    sails: { image: 'windmill-sails-d.png', place: [930, 532], size: [141, 142], pivot: [70, 71] },
+    flags: [ { box: [801, 209, 854, 240] } ],
+    glows: [ { at: [800, 552], size: 56 }, { at: [676, 431], size: 54 }, { at: [924, 431], size: 54 }, { at: [800, 334], size: 44 } ],
+    signs: { pro: [655, 950], putt: [945, 950] },
+    keepouts: [ { name: 'clubhouse', box: [465, 195, 1135, 630] }, { name: 'door', box: [770, 520, 830, 605] },
+                { name: 'roof flag', box: [795, 195, 862, 245] }, { name: 'fountain', box: [665, 615, 935, 705] },
+                { name: 'windmill', box: [920, 520, 1080, 830] } ],
+    paths: { pro: [[800, 900], [700, 897], [600, 893], [565, 860], [600, 780], [630, 700], [650, 650]],
+             putt: [[800, 900], [900, 894], [990, 872], [1090, 848], [1180, 840]] }
+  },
+  p: {
+    image: 'bg-p.jpg', size: [780, 1688], focal: [0.5, 1], topClear: 492,
+    fork: [390, 1520], golferTop: 1235,
+    sails: { image: 'windmill-sails-p.png', place: [581, 979], size: [199, 209], pivot: [103, 104] },
+    flags: [ { box: [391, 504, 469, 550] } ],
+    glows: [ { at: [390, 1009], size: 80 }, { at: [208, 831], size: 76 }, { at: [572, 831], size: 76 }, { at: [390, 688], size: 60 } ],
+    signs: { pro: [225, 1580], putt: [555, 1580] },
+    keepouts: [ { name: 'clubhouse', box: [0, 490, 780, 1115] }, { name: 'door', box: [355, 960, 425, 1090] },
+                { name: 'roof flag', box: [386, 495, 472, 552] }, { name: 'fountain', box: [300, 1085, 480, 1235] },
+                { name: 'windmill', box: [575, 975, 780, 1240] } ],
+    paths: { pro: [[390, 1520], [300, 1514], [200, 1500], [100, 1478], [0, 1460]],
+             putt: [[390, 1520], [480, 1514], [590, 1494], [690, 1474], [780, 1462]] }
+  }
+};
+const GOLFER = { d: [210, 140], p: [130, 96] };   // slot height [max, min] in CSS px; the real build draws the pixel golfer in .slot
+/* The artist's layers.json ({desktop:{...}, phone:{...}}) into LAYERS: only the points this page uses. */
+function fromArtist(j) {
+  const out = {};
+  for (const [k, v] of [['desktop', 'd'], ['phone', 'p']]) { const a = j[k]; if (!a) continue; const o = out[v] = {};
+    if (a.size) o.size = a.size; if (a.fork) o.fork = a.fork;
+    if (a.sails) o.sails = { place: a.sails.place, size: a.sails.size, pivot: a.sails.pivot };
+    if (a.glows) { const big = v === 'p' ? 1.45 : 1;
+      o.glows = a.glows.filter(g => g.kind === 'window' || g.kind === 'clubhouse door')
+        .map(g => ({ at: g.at, size: Math.round((g.kind === 'window' ? 54 : 56) * big) })); }
+  }
+  return out;
+}
+</script>
+
+<div id="world">
+  <div id="bg"></div>
+  <svg id="paths" class="lay" aria-hidden="true"></svg>
+  <div id="layers"></div>
+  <div id="golfer" aria-hidden="true">
+    <div class="shadow"></div>
+    <div class="bob"><div class="face"><div class="slot">
+      <!-- placeholder sprite: the real build draws the game's own pixel golfer here -->
+      <svg viewBox="0 0 16 30" width="100%" height="100%" shape-rendering="crispEdges">
+        <rect x="4" y="1" width="8" height="1" fill="#e9eef2"/><rect x="3" y="2" width="10" height="2" fill="#ffffff"/>
+        <rect x="11" y="3" width="4" height="1" fill="#cfd8de"/>
+        <rect x="4" y="4" width="8" height="4" fill="#f0c49a"/><rect x="4" y="4" width="2" height="2" fill="#6a3f22"/>
+        <rect x="9" y="5" width="1" height="1" fill="#1b1b1b"/><rect x="6" y="7" width="4" height="1" fill="#d9a77a"/>
+        <rect x="3" y="8" width="10" height="8" fill="#1f4e8c"/><rect x="3" y="8" width="10" height="1" fill="#2c64ad"/>
+        <rect x="7" y="8" width="2" height="3" fill="#ffffff"/>
+        <rect x="2" y="9" width="2" height="6" fill="#1f4e8c"/><rect x="12" y="9" width="2" height="6" fill="#1f4e8c"/>
+        <rect x="2" y="15" width="2" height="2" fill="#f0c49a"/><rect x="12" y="15" width="2" height="2" fill="#f0c49a"/>
+        <rect x="3" y="16" width="10" height="1" fill="#2a1a0e"/>
+        <rect x="4" y="17" width="8" height="2" fill="#d9c79c"/>
+        <rect x="4" y="19" width="3" height="7" fill="#d9c79c"/><rect x="9" y="19" width="3" height="7" fill="#d9c79c"/>
+        <rect x="7" y="19" width="2" height="1" fill="#c3b086"/>
+        <rect x="3" y="26" width="4" height="2" fill="#ffffff"/><rect x="9" y="26" width="4" height="2" fill="#ffffff"/>
+        <rect x="3" y="27" width="4" height="1" fill="#9aa5ad"/><rect x="9" y="27" width="4" height="1" fill="#9aa5ad"/>
+        <rect x="14" y="16" width="1" height="11" fill="#8f9aa3"/><rect x="14" y="27" width="2" height="1" fill="#5d6870"/>
+      </svg>
+    </div></div></div>
+  </div>
+
+  <!-- the two signs live in the picture, planted in the lawn on each side of the fork -->
+  <button class="gsign pro in-sign" data-side="pro" data-go="Pro Tour hub" aria-label="Pro Tour">
+    <span class="shadow"></span><span class="post"></span>
+    <span class="arm"><span class="edge"><span class="face">Pro Tour</span></span></span>
+    <span class="stem"></span>
+    <svg class="tuft" viewBox="0 0 15 6" shape-rendering="crispEdges" aria-hidden="true"><path fill="#3f7d27" d="M1 3h1v3H1zM4 1h1v5H4zM7 2h1v4H7zM10 0h1v6h-1zM13 2h1v4h-1z"/><path fill="#6fae3e" d="M2 2h1v4H2zM5 3h1v3H5zM8 1h1v5H8zM11 3h1v3h-1zM12 1h1v1h-1z"/><path fill="#2f6420" d="M0 5h15v1H0z"/></svg>
+  </button>
+  <button class="gsign putt in-sign" data-side="putt" data-go="Putt Putt hub" aria-label="Putt Putt, hole 23">
+    <span class="shadow"></span><span class="post"></span>
+    <span class="arm"><span class="edge"><span class="face">Putt Putt</span></span></span>
+    <span class="stem"></span>
+    <span class="plaque" aria-hidden="true">Hole 23</span>
+    <svg class="tuft" viewBox="0 0 15 6" shape-rendering="crispEdges" aria-hidden="true"><path fill="#3f7d27" d="M1 2h1v4H1zM4 0h1v6H4zM7 2h1v4H7zM10 1h1v5h-1zM13 3h1v3h-1z"/><path fill="#6fae3e" d="M2 3h1v3H2zM5 2h1v4H5zM8 3h1v3H8zM11 2h1v4h-1zM3 1h1v1H3z"/><path fill="#2f6420" d="M0 5h15v1H0z"/></svg>
+  </button>
+</div>
+<div id="lid"></div>
+<div class="shade l"></div><div class="shade r"></div><div class="warm l"></div><div class="warm r"></div>
+
+<main id="ui">
+  <header class="topbar in-up" style="animation-delay:0s">
+    <button class="iconbtn" aria-label="Menu" data-go="menu">
+      <svg width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="#f6dc97" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h14M4 11h14M4 16h14"/></svg>
+    </button>
+    <div class="sp"></div>
+    <button class="pill" aria-label="Coins: 2,450. Open shop" data-go="shop">
+      <svg class="coin" viewBox="0 0 28 28"><circle cx="14" cy="14" r="13" fill="#b8860b"/><circle cx="14" cy="13" r="12" fill="#f4cf4a"/><circle cx="14" cy="13" r="8.5" fill="none" stroke="#c99a1e" stroke-width="1.6"/><path d="M12 8.5v9M12 8.5l5 2.2-5 2.2" stroke="#8a5d07" stroke-width="1.8" fill="none" stroke-linejoin="round"/></svg>
+      <span>2,450</span>
+    </button>
+    <button class="passpill" aria-label="Tour Pass, tier 20" data-go="pass">
+      <svg width="18" height="18" viewBox="0 0 20 20"><path d="M3 5h14v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z" fill="#3a2a06"/><path d="M10 7l.9 1.9 2 .2-1.5 1.4.4 2-1.8-1-1.8 1 .4-2L7 9.1l2-.2z" fill="#f6e08a"/></svg>
+      Tour Pass <span class="tier">20</span>
+    </button>
+  </header>
+
+  <div class="crest in-crest">
+    <div class="welcome">Welcome to</div>
+    <h1>Run The Tour CC</h1>
+  </div>
+
+  <section class="today in-up" aria-label="Today">
+    <button class="chip" data-go="Today" aria-label="Daily hole done. 4-day streak. Day 7 pays a Tour pack">
+      <span class="ok" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 14 14"><path d="M3 7.5l2.6 2.6L11 4.5" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="pips" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i>
+        <svg class="pack" viewBox="0 0 16 18"><rect x="1" y="2" width="14" height="15" rx="2" fill="#d7b263"/><rect x="1" y="2" width="14" height="4" rx="2" fill="#fff0b8"/><path d="M8 7l1.2 2.4 2.6.3-2 1.8.6 2.6L8 12.8 5.6 14l.6-2.6-2-1.8 2.6-.3z" fill="#7a5410"/></svg></span>
+      <b aria-hidden="true">4-day streak</b>
+    </button>
+  </section>
+
+  <nav class="bbar" aria-label="Main">
+    <button class="on" data-go="Home" aria-current="page"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-4v-6h-4v6H6v-9H3z"/></svg>Home</button>
+    <button data-go="Pro Tour"><svg viewBox="0 0 24 24"><path d="M7 21V3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 3.5l11 4L8 11.5z" fill="currentColor"/></svg>Pro Tour</button>
+    <button data-go="Shop"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="2" fill="none"/></svg>Shop</button>
+    <button class="passbtn" data-go="Tour Pass" aria-label="Tour Pass, tier 20"><span class="disc"><span class="badge" aria-hidden="true">20</span><svg viewBox="0 0 20 20"><path d="M3 5h14v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z" fill="#3a2a06"/><path d="M10 7l.9 1.9 2 .2-1.5 1.4.4 2-1.8-1-1.8 1 .4-2L7 9.1l2-.2z" fill="#f6e08a"/></svg></span><span>Pass</span></button>
+    <button data-go="Putt Putt"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 22l1-9h2l1 9z"/><path d="M12 12L6 5l2-1zM12 12l7-5 1 2zM12 12l5 7-2 1zM12 12l-7 5-1-2z"/></svg>Putt Putt</button>
+    <button data-go="Leaders"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 20h5v-8H3zM9.5 20h5V5h-5zM16 20h5v-11h-5z"/></svg>Leaders</button>
+    <button data-go="Me"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21a8.5 7 0 0 1 17 0z"/></svg>Me</button>
+  </nav>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const PAD = 12;                       // the world box overhangs the screen this much for parallax
+  const PHONE = matchMedia('(max-width:759px),(max-aspect-ratio:3/4)');
+  const REDUCED = matchMedia('(prefers-reduced-motion:reduce)');
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('bgd')) LAYERS.d.image = qs.get('bgd');
+  if (qs.get('bgp')) LAYERS.p.image = qs.get('bgp');
+  if (qs.has('plaque')) document.body.classList.add('plaque');
+  const natural = {};
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const deepMerge = (a, b) => { for (const k in b) { const v = b[k];
+    a[k] = (v && typeof v === 'object' && !Array.isArray(v) && a[k] && typeof a[k] === 'object') ? deepMerge(a[k], v) : v; } return a; };
+
+  let world = { s: 1, ox: 0, oy: 0 };
+  const M = p => [world.ox + p[0] * world.s, world.oy + p[1] * world.s];        // image px to world-box px
+  const V = p => M(p).map(n => n - PAD);                                        // image px to screen px
+  const VB = b => { const [l, t] = V([b[0], b[1]]), [r, bt] = V([b[2], b[3]]); return { l, t, r, b: bt }; };
+  const R = el => { const b = el.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+
+  /* ---------- painted layers (rebuilt only when the scale changes) ---------- */
+  function paint(cfg, iw, ih) {
+    const host = $('#layers'); host.innerHTML = ''; const s = world.s;
+    const add = (x, y, cls = '') => { const d = document.createElement('div'); d.className = 'lay ' + cls;
+      d.style.transform = `translate(${x}px,${y}px)`; host.appendChild(d); return d; };
+    (cfg.flags || []).forEach(f => { const [x0, y0] = M([f.box[0], f.box[1]]), w = (f.box[2] - f.box[0]) * s, h = (f.box[3] - f.box[1]) * s;
+      const d = add(x0, y0), c = document.createElement('div'); c.className = 'cloth';
+      c.style.cssText = `width:${w}px;height:${h}px;background-image:var(--bg);background-size:${iw * s}px ${ih * s}px;background-position:${-f.box[0] * s}px ${-f.box[1] * s}px`;
+      d.appendChild(c); });
+    const gs = cfg.glows || [];
+    if (gs.length) { const pts = gs.map(g => { const [x, y] = M(g.at), z = g.size * s; return { x, y, z }; });
+      const l = Math.min(...pts.map(p => p.x - p.z / 2)), t = Math.min(...pts.map(p => p.y - p.z / 2));
+      const r = Math.max(...pts.map(p => p.x + p.z / 2)), b = Math.max(...pts.map(p => p.y + p.z / 2));
+      const d = add(l, t, 'glowset'); d.style.width = (r - l) + 'px'; d.style.height = (b - t) + 'px';
+      d.innerHTML = pts.map(p => `<i style="left:${p.x - p.z / 2 - l}px;top:${p.y - p.z / 2 - t}px;width:${p.z}px;height:${p.z}px"></i>`).join(''); }
+    if (cfg.sails) { const sl = cfg.sails, [x, y] = M(sl.place), w = sl.size[0] * s, h = sl.size[1] * s;
+      const d = add(x, y), im = document.createElement('img'); im.className = 'sails'; im.alt = ''; im.src = sl.image;
+      im.width = Math.round(w); im.height = Math.round(h); im.style.width = w + 'px'; im.style.height = h + 'px';
+      im.style.transformOrigin = `${sl.pivot[0] * s}px ${sl.pivot[1] * s}px`; d.appendChild(im); }
+    const svg = $('#paths'); svg.innerHTML = '';
+    for (const side of ['pro', 'putt']) { const pts = (cfg.paths || {})[side]; if (!pts) continue;
+      const d = 'M' + pts.map(p => M(p).map(n => n.toFixed(1)).join(' ')).join(' L');
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', side);
+      g.innerHTML = `<path d="${d}" fill="none" stroke="rgba(255,226,150,.18)" stroke-width="${44 * s + 8}" stroke-linecap="round" stroke-linejoin="round"/>` +
+        `<path d="${d}" fill="none" stroke="rgba(255,236,180,.4)" stroke-width="${16 * s + 3}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      svg.appendChild(g); }
+    if (qs.has('debug')) { const mk = (p, t) => { const [x, y] = M(p), d = document.createElement('div'); d.className = 'dbg';
+        d.style.left = x + 'px'; d.style.top = y + 'px'; d.innerHTML = `<span>${t}</span>`; host.appendChild(d); };
+      mk(cfg.fork, 'fork'); mk(cfg.signs.pro, 'pro'); mk(cfg.signs.putt, 'putt');
+      (cfg.keepouts || []).forEach(k => { const [l, t] = M(k.box), [r, b] = M([k.box[2], k.box[3]]), d = document.createElement('div');
+        d.className = 'dbgbox'; d.style.cssText = `left:${l}px;top:${t}px;width:${r - l}px;height:${b - t}px`; host.appendChild(d); }); }
+  }
+
+  /* ---------- sign placement: plant at the anchor, then step clear of anything it would cover ---------- */
+  const hit = (a, b) => !(a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t);
+  function placeClear(x, y, w, h, bounds, blocks) {
+    const at = (x, y) => ({ l: x, t: y, r: x + w, b: y + h });
+    const clear = (x, y) => !blocks.some(k => hit(at(x, y), k));
+    x = clamp(x, bounds.l, bounds.r - w); y = clamp(y, bounds.t, bounds.b - h);
+    for (let i = 0; i < 8 && !clear(x, y); i++) {
+      const k = blocks.find(k => hit(at(x, y), k)), g = 10;
+      const opts = [[k.l - g - w, y], [k.r + g, y], [x, k.t - g - h], [x, k.b + g]].map(([a, b]) => [clamp(a, bounds.l, bounds.r - w), clamp(b, bounds.t, bounds.b - h)]);
+      const ok = opts.filter(([a, b]) => !hit(at(a, b), k)), good = ok.filter(([a, b]) => clear(a, b));
+      const best = (good.length ? good : ok).sort((p, q) => Math.hypot(p[0] - x, p[1] - y) - Math.hypot(q[0] - x, q[1] - y))[0];
+      if (!best) break; [x, y] = best;
+    }
+    return [Math.round(x), Math.round(y)];
+  }
+
+  /* ---------- layout: read, then write, only on resize ---------- */
+  let lastKey = '';
+  function layout() {
+    const v = PHONE.matches ? 'p' : 'd', cfg = LAYERS[v];
+    const vw = innerWidth, vh = innerHeight, W = vw + PAD * 2, H = vh + PAD * 2;
+    const [iw, ih] = natural[cfg.image] || cfg.size, [fx, fy] = cfg.focal || [.5, 1];
+    const s = Math.max(W / iw, H / ih), root = document.documentElement.style;
+    root.setProperty('--bg', `url("${cfg.image}")`);
+    const gut = v === 'p' ? 16 : 32;
+    const crestR = R($('.crest')), todayR = R($('.today')), topR = R($('.topbar'));
+    const headB = Math.max(crestR.b, todayR.b);
+    // the crop anchors at the bottom, and slides down only as far as the roof flag needs
+    const oyMin = H - ih * s; let oy = oyMin * fy;
+    if (cfg.topClear != null) oy = clamp(Math.max(oy, headB + 14 + PAD - cfg.topClear * s), oyMin, 0);
+    world = { s, ox: (W - iw * s) * fx, oy };
+    const bg = $('#bg').style; bg.backgroundSize = `${iw * s}px ${ih * s}px`; bg.backgroundPosition = `${world.ox}px ${oy}px`;
+
+    // golfer: feet on the fork, cap below the fountain's front, clear of the bottom bar and the Pass disc
+    let floor = vh - 16;
+    if (v === 'p') floor = Math.min(R($('.bbar')).t - 8, R($('.bbar .disc')).t - 10);
+    const fork = V(cfg.fork), [gMax, gMin] = GOLFER[v], gLimit = V([0, cfg.golferTop])[1];
+    const feetY = Math.min(fork[1], floor);
+    const gh = clamp(feetY - gLimit - 6, gMin, gMax), gw = gh * 16 / 30;
+    const feetX = clamp(fork[0], gut + gw / 2, vw - gut - gw / 2);
+    root.setProperty('--gh', gh + 'px'); root.setProperty('--gw', gw + 'px');
+    $('#golfer').style.transform = `translate(${feetX + PAD}px,${feetY + PAD}px)`;
+
+    // signs: the post foot goes on its lawn point, low beside the golfer
+    const KO = (cfg.keepouts || []).map(k => VB(k.box));
+    const golf = { l: feetX - gw / 2 - 12, t: feetY - gh - 8, r: feetX + gw / 2 + 12, b: feetY + 8 };
+    const ui = [golf, { l: todayR.l - 8, t: 0, r: todayR.r + 8, b: todayR.b + 8 }, { l: crestR.l - 8, t: 0, r: crestR.r + 8, b: crestR.b + 8 }];
+    const bounds = { l: gut, r: vw - gut, t: Math.max(topR.b, headB) + 10, b: (v === 'p' ? floor + 4 : vh - 12) };
+    for (const side of ['pro', 'putt']) {
+      const el = $('.gsign.' + side), w = el.offsetWidth, h = el.offsetHeight, px = side === 'pro' ? .72 : .28;
+      const [fx0, fy0] = V(cfg.signs[side]);
+      // each sign keeps to its own side of the golfer
+      const side_b = side === 'pro' ? { ...bounds, r: golf.l } : { ...bounds, l: golf.r };
+      const [x, y] = placeClear(fx0 - px * w, Math.min(fy0, bounds.b) - h, w, h, side_b, KO.concat(ui));
+      el.style.transform = `translate(${x + PAD}px,${y + PAD}px)`;
+    }
+    const key = v + vw + 'x' + vh + ':' + s + ':' + oy;
+    if (key !== lastKey) { lastKey = key; paint(cfg, iw, ih); }
+  }
+
+  function loadSizes() { for (const v of ['d', 'p']) { const src = LAYERS[v].image, im = new Image();
+    im.onload = () => { if (im.naturalWidth) { natural[src] = [im.naturalWidth, im.naturalHeight]; lastKey = ''; layout(); } }; im.src = src; } }
+  (location.protocol === 'file:' ? Promise.resolve(null) : fetch('layers.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null))
+    .then(j => { if (j) { deepMerge(LAYERS, j.desktop || j.phone ? fromArtist(j) : j); lastKey = ''; layout(); } }).finally(loadSizes);
+
+  layout();
+  let raf = 0; addEventListener('resize', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(layout); });
+  PHONE.addEventListener('change', () => { lastKey = ''; layout(); });
+  document.fonts && document.fonts.ready.then(() => layout());
+
+  /* ---------- lean and wobble: the golfer turns toward the sign you point at or press ---------- */
+  const body = document.body; let leanT = 0;
+  const lean = side => { body.classList.toggle('lean-pro', side === 'pro'); body.classList.toggle('lean-putt', side === 'putt'); };
+  $$('.gsign').forEach(el => { const side = el.dataset.side;
+    el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') lean(side); });
+    el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') lean(null); });
+    el.addEventListener('pointerdown', e => { el.classList.remove('wob'); void el.offsetWidth; el.classList.add('wob');
+      if (e.pointerType !== 'mouse') { lean(side); clearTimeout(leanT); leanT = setTimeout(() => lean(null), 800); } });
+    el.addEventListener('animationend', e => { if (e.animationName === 'wobble') el.classList.remove('wob'); });
+    el.addEventListener('focus', () => lean(side)); el.addEventListener('blur', () => lean(null)); });
+
+  /* ---------- parallax: pointer on desktop, tilt where the browser gives it freely ---------- */
+  const worldEl = $('#world'); let px = 0, py = 0, pend = false;
+  const push = (x, y) => { px = x; py = y; if (pend) return; pend = true;
+    requestAnimationFrame(() => { pend = false; worldEl.style.transform = `translate3d(${(-px * 8).toFixed(1)}px,${(-py * 6).toFixed(1)}px,0)`; }); };
+  addEventListener('pointermove', e => { if (REDUCED.matches || e.pointerType !== 'mouse') return;
+    push(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); }, { passive: true });
+  addEventListener('deviceorientation', e => { if (REDUCED.matches || e.gamma == null) return;
+    push(clamp(e.gamma / 25, -1, 1) * .6, clamp((e.beta - 45) / 25, -1, 1) * .6); }, { passive: true });
+
+  /* ---------- prototype navigation ---------- */
+  const toast = $('#toast'); let tT = 0;
+  document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return;
+    document.dispatchEvent(new CustomEvent('club:go', { detail: { to: b.dataset.go } }));
+    toast.textContent = b.dataset.go; toast.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => toast.classList.remove('on'), 700); });
+
+  setTimeout(() => $$('.in-crest,.in-up,.in-sign').forEach(el => el.classList.remove('in-crest', 'in-up', 'in-sign')), 650);
+  window.CLUB = { LAYERS, layout, M, keepouts: () => (LAYERS[PHONE.matches ? 'p' : 'd'].keepouts || []).map(k => ({ name: k.name, ...VB(k.box) })) };
+})();
+</script>
+</body>
+</html>
