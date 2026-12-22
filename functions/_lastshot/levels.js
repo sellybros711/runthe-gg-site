@@ -24,41 +24,48 @@ export const CLUTCH = 3.0;
 const P = (x, y) => ({ x, y });
 export const SETS = Object.freeze({
   box: SCENARIO.spots,
-  horns: { O1: P(25, 31), O2: P(46, 4), O3: P(4, 4), O4: P(19, 19.5), O5: P(31, 19.5) },
+  horns: { O1: P(25, 31), O2: P(48, 4), O3: P(2, 4), O4: P(19, 19.5), O5: P(31, 19.5) },
   high14: { O1: P(25, 32), O2: P(44, 22), O3: P(6, 22), O4: P(18.5, 19.5), O5: P(31.5, 19.5) },
-  out41: { O1: P(25, 31), O2: P(43, 22), O3: P(4, 4), O4: P(7, 22), O5: P(31, 7) }
+  out41: { O1: P(25, 31), O2: P(43, 22), O3: P(2, 4), O4: P(7, 22), O5: P(31, 7) }
 });
 
 const L = (id, chapter, title, sit, set, scheme) => Object.freeze({ id, chapter, title, sit: Object.freeze(sit), set, scheme: scheme || null });
 
 export const CHAPTERS = Object.freeze([
-  { id: 1, name: 'Down 1', note: 'Any bucket in the last 5 seconds wins.' },
+  { id: 1, name: 'Down 1', note: 'Any bucket with under ' + SCENARIO.winWindow.toFixed(1) + ' left wins.' },
   { id: 2, name: 'Down 2', note: 'A two ties it. Overtime is a coin flip. A three wins.' },
   { id: 3, name: 'Zones', note: 'The scout says zone. Find the gap.' },
   { id: 4, name: 'Down 3', note: 'Only a three ties it. Then overtime.' }
 ]);
 
 export const LEVELS = Object.freeze([
+  /* RETUNED 2026-12-21 (the owner: "Retune the Ladder"). Each chapter now gets harder toward its
+     end, measured by the best of 32 play shapes at every Go at (200 seeds): chapter 1 about 77% down
+     to 58%, chapter 2 77% down to 57% (its last two fight over every screen, so the three off a
+     screen is gone), Zones 81% down to 56%, chapter 4 about a third (down 3 a three only ties, then
+     overtime is a coin flip: that is its ceiling). A closer much harder than that cannot keep its
+     third star: with a short clock the bail-out at 3.0 leaves no room for a late shot. The ids stay, so stars
+     already earned stay on the same id. */
   L('1-1', 1, 'Draw it up', { clock: 22 }, 'box'),
-  L('1-2', 1, 'Spread the floor', { clock: 9 }, 'out41'),
-  L('1-3', 1, 'Horns', { clock: 14 }, 'horns'),
-  L('1-4', 1, 'Quick hitter', { clock: 5.5 }, 'high14'),
-  L('1-5', 1, 'They switch everything', { clock: 22 }, 'box', 'switch'),
-  L('1-6', 1, 'They go under', { clock: 18 }, 'box', 'under'),
+  L('1-2', 1, 'They switch everything', { clock: 22 }, 'box', 'switch'),
+  L('1-3', 1, 'They go under', { clock: 18 }, 'box', 'under'),
+  L('1-4', 1, 'Spread the floor', { clock: 9 }, 'out41'),
+  L('1-5', 1, 'Horns', { clock: 14 }, 'horns'),
+  L('1-6', 1, 'Quick hitter', { clock: 5.5 }, 'high14'),
 
   L('2-1', 2, 'Two to tie', { clock: 22, down: 2 }, 'box'),
-  L('2-2', 2, 'Horns for three', { clock: 12, down: 2 }, 'horns'),
-  L('2-3', 2, 'Spread them out', { clock: 6, down: 2 }, 'out41'),
-  L('2-4', 2, 'They fight over', { clock: 20, down: 2 }, 'box', 'over'),
-  L('2-5', 2, 'Wings up', { clock: 16, down: 2 }, 'high14'),
-  L('2-6', 2, 'Five seconds', { clock: 5, down: 2 }, 'box'),
+  L('2-2', 2, 'They fight over', { clock: 20, down: 2 }, 'box', 'over'),
+  L('2-3', 2, 'Wings up', { clock: 16, down: 2 }, 'high14'),
+  L('2-4', 2, 'Spread them out', { clock: 6, down: 2 }, 'out41'),
+  L('2-5', 2, 'Horns, they fight over', { clock: 12, down: 2 }, 'horns', 'over'),
+  L('2-6', 2, 'Seven seconds, no three', { clock: 7, down: 2 }, 'out41', 'over'),
 
-  L('3-1', 3, 'The 2-3', { clock: 20 }, 'box', 'zone23'),
-  L('3-2', 3, 'The 1-3-1', { clock: 16 }, 'horns', 'zone131'),
-  L('3-3', 3, 'The 3-2', { clock: 12 }, 'high14', 'zone32'),
+  L('3-1', 3, 'The 1-3-1', { clock: 16 }, 'horns', 'zone131'),
+  L('3-2', 3, 'The 2-3', { clock: 20 }, 'box', 'zone23'),
+  L('3-3', 3, 'Match-up, down 2', { clock: 7, down: 2 }, 'horns', 'matchup'),
   L('3-4', 3, 'Match-up', { clock: 18 }, 'out41', 'matchup'),
-  L('3-5', 3, 'Zone, down 2', { clock: 8, down: 2 }, 'box', 'zone23'),
-  L('3-6', 3, 'Zone at the horn', { clock: 4.5 }, 'horns', 'zone32'),
+  L('3-5', 3, 'Zone, down 2', { clock: 8, down: 2 }, 'box', 'zone32'),
+  L('3-6', 3, 'The 3-2', { clock: 12 }, 'high14', 'zone32'),
 
   L('4-1', 4, 'Need three', { clock: 22, down: 3 }, 'box'),
   L('4-2', 4, 'Horns, three', { clock: 10, down: 3 }, 'horns'),

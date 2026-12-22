@@ -45,7 +45,10 @@
   /* A tile picks the distance; Play now goes (the owner's mockup, 2026-11-06) */
   function renderDists() {
     var box = $('pDists'); box.innerHTML = '';
+    /* inside the opponent's 15 several distances are all "and Goal": one tile for them (QA, 2026-12-21) */
+    var shownGoal = false;
     C.DISTANCES.forEach(function (d) {
+      if (d >= A.SC.ballOn) { if (shownGoal) return; shownGoal = true; }
       var goal = d >= A.SC.ballOn, cur = Math.min(d, A.SC.ballOn) === A.SC.distance;
       box.appendChild(el('button', { type: 'button', class: 'dist', 'data-d': String(d), 'aria-pressed': String(cur), on: { click: function () { choose(Math.min(d, A.SC.ballOn)); } } },
         [el('small', { text: A.ordinal(A.SC.down) + ' and' }), el('b', { text: goal ? 'Goal' : String(d) })]));
@@ -131,7 +134,7 @@
     return pend;
   }
   /* snap(play, name): a card's play, or the draft drawn in the Studio */
-  var playedName = '';
+  var playedName = '', playedCard = 'own';
   /* snap(play, name, card): card is the kind picked in Call it, for the launch events */
   function snap(given, name, card) {
     var p = A.copy(given || A.draft.play);
@@ -142,7 +145,7 @@
     if (drv && DV.blocked(card)) return false;
     if (window.FAW_FEEL) window.FAW_FEEL.unlock();
     var seed = pending(); forced = null; pend = null;
-    played = p; playedName = name || A.draft.name || A.nameFor(p);
+    played = p; playedName = name || A.draft.name || A.nameFor(p); playedCard = card || 'own';
     if (window.FAW_CLIP) window.FAW_CLIP.cancel();
     /* the situation as it was snapped: Go For It moves A.SC on to the next down
        as soon as it hears the result, so the card's header and the kept snap
@@ -249,7 +252,9 @@
     c.className = 'rescard ' + (td ? 'win td' : r.win ? 'win' : 'lose');
     var sit = A.sitText(shown && shown.seed === r.seed ? shown.sc : null);
     $('rDown').textContent = sit.down + ' · ' + sit.spot;
-    $('rTitle').textContent = td ? 'Touchdown' : r.win ? 'First down' : r.outcome === 'interception' ? 'Picked off' : 'Stopped';
+    /* before 4th down a miss is not a stop, as on the stamp (QA, 2026-12-21) */
+    var early = r.downNum && r.downNum < 4;
+    $('rTitle').textContent = td ? 'Touchdown' : r.win ? 'First down' : r.outcome === 'interception' ? 'Picked off' : early ? (r.outcome === 'incomplete' || r.outcome === 'throwaway' ? 'Incomplete' : 'Short') : 'Stopped';
     var gained = r.outcome === 'incomplete' || r.outcome === 'throwaway' || r.outcome === 'interception' ? 'No gain' : (r.yards >= 0 ? 'Gained ' + r.yards : 'Lost ' + (-r.yards));
     var line = A.marginText(r) || gained + '.', why = r.reason;
     /* the line already says it: no "Incomplete. Incomplete." */
@@ -317,7 +322,8 @@
   $('rSave').addEventListener('click', function () {
     var r = A.draft.ref, b = r && A.signedIn() ? A.store.book(r.book) : null;
     if (b) { A.toast('rToast', 'It is already in ' + b.name + '. This snap counted in its stats.'); return; }
-    A.saveDialog(A.copy(played), { distance: A.SC.distance, tag: A.draft.tag, done: function (bk, e) {
+    /* a card keeps its card's name ("Mesh"), not one built from its routes (QA, 2026-12-21) */
+    A.saveDialog(A.copy(played), { name: playedCard !== 'own' && playedCard !== 'mine' ? playedName.split(' · ')[0] : null, distance: A.SC.distance, tag: A.draft.tag, done: function (bk, e) {
       A.draft.ref = { book: bk.id, id: e.id }; A.draft.name = e.name; A.draft.nameEdited = e.nameEdited; A.saveDraft();
       B.countSnap(e, res.distance, res.callKey, res.win, res.level); A.store.putStats(bk);
       A.toast('rToast', 'Saved to ' + bk.name + '.');
@@ -375,7 +381,15 @@
     var r = res, p = played, toBreak = function () { close3d(); A.show('replay'); window.FAW_GAME.load(r, p); };
     if (!A.film(r, { play: p, breakdown: toBreak })) toBreak();
   });
-  $('bClose3d').addEventListener('click', function () { $('rCard').hidden = true; });
+  /* closing the card (X or Escape) goes back to Call it, drawn again (QA, 2026-12-21): left as it
+     was, it showed the last down and its look while Snap it played the next one. The drill and
+     Head to Head have their own close (drive.js, h2hview.js) */
+  $('bClose3d').addEventListener('click', function () {
+    $('rCard').hidden = true;
+    var DV = window.FAW_DRIVE, G = window.FAW_GO, gr = G && G.active() && G.run();
+    /* a Go For It run that ended goes to Play (goforit.js), not through Call it */
+    if (A.current() === 'call' && !(DV && DV.active()) && !(gr && gr.over)) A.show('call');
+  });
 
   A.on('play', spotLine);
   A.on('replay', renderSnaps);

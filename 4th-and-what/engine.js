@@ -1209,7 +1209,7 @@
         if (cause === 'oob') return 'Out of bounds in your own end zone. Safety.';
         return 'Tackled in your own end zone. Safety.';
       }
-      if (outcome === 'sack') return 'Sacked. The pocket held ' + (Math.round(Tp * 10) / 10) + ' seconds and there was no checkdown.';
+      if (outcome === 'sack') { var held = Math.round(Tp * 10) / 10; return 'Sacked. The pocket held ' + held + (held === 1 ? ' second' : ' seconds') + ' and there was no checkdown.'; }
       if (outcome === 'throwaway') return 'Threw it away. The pocket went and there was no checkdown.';
       if (outcome === 'fumble') return 'Fumbled at ' + spotName(spotY) + '. Ball game.';
       if (outcome === 'interception') return 'Picked off. ' + (throwInfo && throwInfo.pressure > 0.85 ? 'He threw it with a man in his face, into tight coverage.' : 'The throw went into tight coverage.');

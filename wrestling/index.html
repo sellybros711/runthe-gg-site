@@ -7679,7 +7679,7 @@ function set3D(){ if(!window.RTR_3D) return; RTR_3D.set(!RTR_3D.on()); openHelp(
 function openHelp(){
   const p=(G&&G.prefs)||{};
   const row=(k,label,on)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>${label}</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="setPref('${k}')">${on?'On':'Off'}</button></div>`;
-  modal('Help', `<p class="log">New here, or want the details?</p>${G&&G.car?`<div class="log" style="margin-top:6px;"><b>Settings</b>${row('untimed','Timing spots',!p.untimed)}${row('noMoments','Milestone cards',!p.noMoments)}${window.RTR_3D&&RTR_3D.ok?`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>3D ring</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="set3D()">${RTR_3D.on()?'On':'Off'}</button></div>`:''}<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>Your offense in a match</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="toggleAutoMoves();openHelp()">${(G.prefs&&G.prefs.autoMoves)?'Auto':'You call it'}</button></div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>Match difficulty</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="cycleDiff();openHelp()">${diff().n}</button></div></div>`:''}`,
+  modal('Help', `<p class="log">New here, or want the details? <a href="how-to-play.html" target="_blank" rel="noopener">Read How to play</a>.</p>${G&&G.car?`<div class="log" style="margin-top:6px;"><b>Settings</b>${row('untimed','Timing spots',!p.untimed)}${row('noMoments','Milestone cards',!p.noMoments)}${window.RTR_3D&&RTR_3D.ok?`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>3D ring</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="set3D()">${RTR_3D.on()?'On':'Off'}</button></div>`:''}<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>Your offense in a match</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="toggleAutoMoves();openHelp()">${(G.prefs&&G.prefs.autoMoves)?'Auto':'You call it'}</button></div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;"><span>Match difficulty</span><button class="ghost" style="min-height:44px;padding:6px 14px;" onclick="cycleDiff();openHelp()">${diff().n}</button></div></div>`:''}`,
     [{label:'Walkthrough',cls:'ghost',fn:()=>{closeModal(); startTour('hub');}},
      {label:'Open the Rulebook',fn:()=>{closeModal(); openRules(0);}}]);
 }
@@ -13144,7 +13144,9 @@ async function submissionAttempt(byMe, mvName){
      free at ringside is the fall he exists to prevent, so a hold is no safer
      than a cover here. This was only wired into pinSequence, which meant a
      triple threat that went to a submission never saw him at all. */
-  if(isTriple() && !MS.thirdBusy && !MS.ended && rulesAllowSub && MS.phase>=3 && pTap>0.25
+  // a pinned break-up (the harness, never a real match) waives the phase and the
+  // odds of the hold: CI caught a forced break-up match ending on a tap without one
+  if(isTriple() && !MS.thirdBusy && !MS.ended && rulesAllowSub && ((MS.phase>=3 && pTap>0.25) || pinnedIs('breakup'))
      && (MS.thirdBreaks||0)<2 && (pinnedIs('breakup') || !MS.thirdBreaks || rnd()<0.45)){
     MS.thirdBreaks=(MS.thirdBreaks||0)+1;
     await tripleBreakUp(Math.round(atX(D)*0.30), A);
@@ -13210,7 +13212,10 @@ async function submissionAttempt(byMe, mvName){
      to a submission could never produce one: the harness would force 'steal',
      the match would end by tap, and the beat simply never happened. Same gap
      the break-up comment above this one records, left open one line further. */
-  if(willTap && byMe && isTriple() && !MS.thirdBusy && !MS.ended && !MS.thirdStole && MS.phase>=4
+  // a pinned beat (the harness's RTR_FORCE, never a real match) waives the
+  // phase: a forced win could land its fall before the stretch and the steal
+  // it was there to prove never happened
+  if(willTap && byMe && isTriple() && !MS.thirdBusy && !MS.ended && !MS.thirdStole && (MS.phase>=4 || pinnedIs('steal'))
      && (pinnedIs('steal') || (!randomBeatsOff() && rnd()<0.30))){
     MS.thirdStole=true;
     await tripleSteal(Math.round(atX(D)*0.30), true);
@@ -13550,7 +13555,7 @@ async function pinSequence(iAmPinning, three, power, mvName, isFin){
      whole job is to make sure it does not count. He breaks it up, or, if it was
      YOUR finish, he throws you off and takes the cover himself. */
   if(three && isTriple() && !MS.thirdBusy && !MS.ended){
-    const stole = iAmPinning && !MS.thirdStole && MS.phase>=4
+    const stole = iAmPinning && !MS.thirdStole && (MS.phase>=4 || pinnedIs('steal'))
       && (pinnedIs('steal') || (!randomBeatsOff() && rnd()<0.30));
     // he saves the first fall and then has one more in him. Any more than that
     // and no triple threat could ever end.
@@ -13790,7 +13795,8 @@ async function endFight(iWon){
   // ---- after the bell ----
   // Two things that only happen once the match is over, and both of them are
   // how a feud moves on television rather than in a hallway.
-  try{ await postBellBeats(iWon); }catch(_){}
+  // an error here used to vanish; it goes in the trace, where the suite reads it
+  try{ await postBellBeats(iWon); }catch(e){ trace('postbell-error:'+String(e&&e.message||e).slice(0,80)); }
   await sleep(300);
   if(stale()) return;                 // a replaced match must not be finalized twice
   stopCrowdAmbient();

@@ -371,7 +371,7 @@ async function back() {
 
   await page.click('#hPlay');
   a = await goBack();
-  ok(a.v === 'vHome' && a.here === '/last-shot', 'the clipboard: Back goes home: ' + JSON.stringify(a));
+  ok(a.v === 'vHome' && /^\/last-shot\/?$/.test(a.here), 'the clipboard: Back goes home: ' + JSON.stringify(a));
 
   await page.click('#hPlay');
   await L(page, () => { window.__lastShot.run(3); });
@@ -389,7 +389,7 @@ async function back() {
 
   await page.click('#hHow');
   a = await goBack();
-  ok(a.v === 'vHome' && a.sheet == null && a.here === '/last-shot', 'How it works: Back closes it and stays on the page');
+  ok(a.v === 'vHome' && a.sheet == null && /^\/last-shot\/?$/.test(a.here), 'How it works: Back closes it and stays on the page');
 
   await page.click('#hLadder');
   a = await goBack();
