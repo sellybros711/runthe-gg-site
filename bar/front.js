@@ -16,7 +16,7 @@
  * Sizes are in the room's own units (`room.js` W, Zof; a wall is 3.4 high). The front wall stands at y = 0, the east
  * wall at x = map.w + 0.2, and the street is y < 0. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, Batch, canvasTex, glowTex, paintWall } from './room.js?v=38';
+import { W, Zof, K, Batch, canvasTex, glowTex, paintWall } from './room.js?v=41';
 import { pixelSurface } from './look.js?v=4';
 
 const GROUND = 3.4, TOP = 6.3, ROOF = 6.62;   // the shopfront's height, the upper floor's, the parapet's
@@ -116,6 +116,21 @@ function paintRoom(g, w, h, seed, on) {
   else { g.fillStyle = '#1c1512'; const cx = w * (0.42 + r() * 0.16), cy = h - 14; g.beginPath(); g.ellipse(cx, cy, 15, 11, 0, 0, 7); g.fill(); g.beginPath(); g.arc(cx + 11, cy - 13, 8, 0, 7); g.fill(); g.beginPath(); g.moveTo(cx + 5, cy - 18); g.lineTo(cx + 7, cy - 27); g.lineTo(cx + 12, cy - 20); g.fill(); g.beginPath(); g.moveTo(cx + 12, cy - 20); g.lineTo(cx + 17, cy - 27); g.lineTo(cx + 18, cy - 17); g.fill(); }
 }
 
+/* WHERE THE FRONT IS OPEN: the door, then the big panes left and right of it, each [x0, x1, height0, height1]. The room
+   uses it too: it is where the low sun comes in (`sunlight.js`), so the light on the floor is this shopfront's.
+   `frontHoles` adds how many tall lights the bars cut each one into, and 0 for the door, which has no bars. */
+const SILL = 0.72, HEAD = 2.34, LIGHT = 2.72, DH = 2.64;   // the big panes, a transom at HEAD, then small top lights up to LIGHT
+function openings(map) {
+  const X0 = -0.2, X1 = map.w + 0.2, dx = map.doorIn[0], D0 = dx - 0.78, D1 = dx + 0.78;
+  const left = bays(X0 + 0.42, D0 - 0.3, 2.05, 0.3), right = bays(D1 + 0.3, X1 - 0.42, 1.5, 0.3);
+  return { left, right, holes: [[D0, D1, 0, DH], ...left.concat(right).map(([a, b]) => [a, b, SILL, LIGHT])] };
+}
+const tallOf = (a, b, clear) => clear ? 1 : Math.max(1, Math.round((b - a) / 0.72));   // the window OPEN hangs in is one clear pane
+export function frontHoles(map) {
+  const { left, right, holes } = openings(map);
+  return holes.map((h, i) => [...h, i ? tallOf(h[0], h[1], right.length && i - 1 === left.length) : 0]);
+}
+
 export function buildFront(map, layout, opt = {}) {
   const group = new THREE.Group(); group.name = 'front';
   const fw = map.w + 0.4, X0 = -0.2, X1 = map.w + 0.2, dx = map.doorIn[0], YF = 0, YB = 14.4;
@@ -139,11 +154,7 @@ export function buildFront(map, layout, opt = {}) {
 
   /* ---------------------------------------------------------------- the street front */
   /* the door bay is the room's own door (its frame, its mat, OPEN over it): the wall leaves it a clear opening */
-  const D0 = dx - 0.78, D1 = dx + 0.78, DH = 2.64;
-  const left = bays(X0 + 0.42, D0 - 0.3, 2.05, 0.3), right = bays(D1 + 0.3, X1 - 0.42, 1.5, 0.3);
-  const SILL = 0.72, HEAD = 2.34, LIGHT = 2.72;   // the big panes, then a row of small top lights up to LIGHT
-  const holes = [[D0, D1, 0, DH]];
-  for (const [a, b] of left.concat(right)) holes.push([a, b, SILL, LIGHT]);
+  const D0 = dx - 0.78, D1 = dx + 0.78, { left, right, holes } = openings(map);
   bricks.wall('s', X0, X1, 0, GROUND, YF, holes);
   /* up the stairs: one sash window over each bay, and one over the door */
   const upper = left.concat([[dx - 0.55, dx + 0.55]], right).map(([a, b]) => { const m = (a + b) / 2, hw = Math.min(0.62, (b - a) / 2 - 0.06); return [m - hw, m + hw, 4.05, 5.62]; });
@@ -184,7 +195,7 @@ export function buildFront(map, layout, opt = {}) {
     /* the frame, a transom at HEAD, and the bars: three tall panes below, six small lights above */
     timber.box(a, a + 0.06, YF - 0.07, YF + 0.02, SILL, LIGHT, GREEN); timber.box(b - 0.06, b, YF - 0.07, YF + 0.02, SILL, LIGHT, GREEN);
     timber.box(a, b, YF - 0.07, YF + 0.02, LIGHT - 0.06, LIGHT, GREEN); timber.box(a, b, YF - 0.08, YF + 0.02, HEAD - 0.035, HEAD + 0.035, GREEN);
-    const tall = Math.max(1, Math.round((b - a) / 0.72));
+    const tall = tallOf(a, b);
     /* the window OPEN hangs in (the first to the right of the door) is one clear pane, so no bar crosses the sign */
     if (!(right.length && idx === left.length)) for (let i = 1; i < tall; i++) { const x = a + (b - a) * i / tall; timber.box(x - 0.022, x + 0.022, YF - 0.06, YF + 0.01, SILL, HEAD, GREEN); }
     const small = tall * 2;

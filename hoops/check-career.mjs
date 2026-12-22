@@ -3785,6 +3785,29 @@ async function browser() {
           return { clear: a.height > 0 && (a.bottom <= b.top || a.top >= b.bottom || a.right <= b.left || a.left >= b.right), t: [Math.round(a.top), Math.round(a.bottom)], s: [Math.round(b.top), Math.round(b.bottom)] };
         });
         ok(toast && toast.clear, `${tag}: a toast that lands while the summary is up does not cover it (toast ${toast ? toast.t.join(' to ') : 'none'}, sheet ${toast ? toast.s.join(' to ') : 'none'})`);
+        /* ONE POP AT A TIME (2026-12-22): a signed in season close raises its
+           coins, its Pass XP and often a quest in one press. They used to
+           stack over the summary's meters and its Continue. Raised here by the
+           real producers (a stood in sign in, put back after), they take turns
+           in one slot that keeps off the sheet and off the toast. */
+        await page.evaluate(() => { const st = RTF_AUTH.state; window.__st = st; RTF_AUTH.state = () => Object.assign({}, st(), { signedIn: true }); RTF_EARN.pay('cc:7f:' + Date.now(), 50, 'run'); });
+        const seenPop = new Set(); let mostUp = 0, onSheet = [], onToast = false;
+        for (let i = 0; i < 70 && !(seenPop.has('xp') && seenPop.has('coins')); i++) {
+          const r = await page.evaluate(() => {
+            const vis = (e) => { const s = getComputedStyle(e), b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && s.visibility !== 'hidden' && Number(s.opacity) > 0.05; };
+            const bx = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, x: e.textContent.trim().slice(0, 24) }; };
+            const cut = (a, c) => a.l < c.r - 1 && c.l < a.r - 1 && a.t < c.b - 1 && c.t < a.b - 1;
+            const up = [...document.querySelectorAll('.k-lane > *')].filter(vis).map(bx), sh = document.querySelector('#cr-sheet .k-sheet'), s = sh ? bx(sh) : null;
+            const ts = [...document.querySelectorAll('.k-toasts .k-toast')].filter(vis).map(bx);
+            return { up: up.map((p) => p.x), sheet: s ? up.filter((p) => cut(p, s)).map((p) => p.x + ' ' + Math.round(p.t) + '-' + Math.round(p.b) + ' on ' + Math.round(s.t)) : [], toast: up.some((p) => ts.some((t) => cut(p, t))) };
+          });
+          mostUp = Math.max(mostUp, r.up.length); onSheet = onSheet.concat(r.sheet); onToast = onToast || r.toast;
+          r.up.forEach((x) => { if (/Pass XP/.test(x)) seenPop.add('xp'); if (/coins/.test(x)) seenPop.add('coins'); });
+          await page.waitForTimeout(100);
+        }
+        await page.evaluate(() => { RTF_AUTH.state = window.__st; });
+        ok(seenPop.has('xp') && seenPop.has('coins') && mostUp === 1, `${tag}: a season's coins and Pass XP over the summary come one at a time, both seen (${[...seenPop].join(', ') || 'none seen'}; ${mostUp} up at most)`);
+        ok(!onSheet.length && !onToast, `${tag}: and no pop lands on the summary or on a toast (${onSheet.slice(0, 2).join('; ') || 'clear'})`);
         await tryPress('#cr-yr-go');
         await page.waitForTimeout(350);
         const gone = await page.evaluate(() => { const L = RTF_CAREER_UI.state().cur, sh = document.querySelector('#cr-sheet'); return { hidden: sh.hidden, empty: !document.querySelector('#cr-yr-go'), steps: L.steps, car: !!document.querySelector('#s-car.active') }; });
@@ -5128,6 +5151,23 @@ async function browser() {
       /* WHAT MOVED: answer cards and Age up until meters and the bank have moved */
       if (await find('card')) {
         await page.waitForTimeout(300);
+        /* WHAT MOVED FLIES THERE (2026-12-22): a recorder in the page keeps
+           every flight piece's last place before it is put away, against the
+           box of the meter (or the bank) it was sent to at that frame */
+        await page.evaluate(() => {
+          window.__fl = []; const last = new Map();
+          const f = () => {
+            document.querySelectorAll('.k-fly').forEach((e) => {
+              if (e.hidden) { if (last.has(e)) { window.__fl.push(last.get(e)); last.delete(e); } return; }
+              const r = e.getBoundingClientRect(), k = e.getAttribute('data-k');
+              const m = k === 'cash' ? document.querySelector('#s-car .cr-bank') : document.querySelector('#s-car .cr-meters .k-meter.cr-m-' + k);
+              const t = m ? m.getBoundingClientRect() : null, x = r.left + r.width / 2, y = r.top + r.height / 2;
+              last.set(e, { k, out: e.classList.contains('k-fly-out'), inside: !!t && x >= t.left && x <= t.right && y >= t.top && y <= t.bottom, mark: !!(m && m.querySelector('.k-md')), tap: getComputedStyle(e).pointerEvents });
+            });
+            requestAnimationFrame(f);
+          };
+          requestAnimationFrame(f);
+        });
         let meterSeen = 0, bankSeen = 0, ovrSeen = 0, counted = 0, live = 0, liveOf = 0, lit = 0, litOf = 0;
         const bad = [];
         for (let i = 0; i < 40 && (meterSeen < 2 || bankSeen < 1 || litOf < 1 || liveOf < 4); i++) {
@@ -5193,6 +5233,11 @@ async function browser() {
         if (moving) ok(counted >= 1, `${tag}: a meter that moved four or more counts there rather than jumping (${counted} seen counting)`);
         ok(liveOf >= 3 && live === liveOf, `${tag}: right after every press the next one is under nothing at once and answers when the page's double-tap arm is over (${live} of ${liveOf})`);
         ok(litOf >= 1 && lit === litOf, `${tag}: a new card ${moving ? 'lights its band as it lands' : 'arrives with nothing moving'} (${lit} of ${litOf})`);
+        const fl = await page.evaluate(() => window.__fl || []), gain = fl.filter((x) => !x.out);
+        if (moving) {
+          ok(gain.length >= 1 && gain.every((x) => x.inside), `${tag}: what an answer moved flies from its receipt and ends inside that meter's box (${gain.filter((x) => x.inside).length} of ${gain.length} pieces, to ${[...new Set(gain.map((x) => x.k))].join(', ') || 'nothing'})`);
+          ok(fl.every((x) => x.mark && x.tap === 'none'), `${tag}: a piece flies only to a meter the engine moved, and takes no tap (${fl.filter((x) => !x.mark).length} to an unmoved meter, ${fl.filter((x) => x.tap !== 'none').length} pressable)`);
+        } else ok(!fl.length, `${tag}: with reduced motion nothing flies (${fl.length} pieces)`);
       } else ok(false, `${tag}: a life with a card waiting is found`);
 
       /* THE RIBBON: the line a life is remembered by unfurls as the end screen lands */

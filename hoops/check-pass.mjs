@@ -253,7 +253,9 @@ async function browser(){
   await page.waitForSelector('#hp-pass .fp-ban:not(.guest)');
   ok(await page.evaluate(() => document.querySelector('#hp-pass .fp-tierb b').textContent === '0'), '12 signed in, the banner shows tier 0');
   await page.evaluate(() => { for (let i = 0; i < 4; i++) RTF_WARD.pass.xp('t:' + i, 6000); });
-  await page.waitForSelector('.fp-xpop.on', { timeout: 3000 });
+  /* one pop at a time: the XP waits its turn behind the sign in's welcome and
+     its coins (each held 1.5s while another waits), so it is up by about 3.5s */
+  await page.waitForSelector('.fp-xpop.on', { timeout: 8000 });
   ok(await page.evaluate(() => /Pass XP/.test(document.querySelector('.fp-xpop').textContent)), '12 XP earned says so');
   await page.waitForSelector('.fp-tpop.on', { timeout: 3000 });
   const tp = await page.evaluate(() => ({ n: document.querySelectorAll('.fp-tpop').length, text: document.querySelector('.fp-tpop').textContent, tier: RTF_WARD.pass.state().tier, today: RTF_WARD.pass.state().today }));

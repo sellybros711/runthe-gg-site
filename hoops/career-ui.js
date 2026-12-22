@@ -1982,6 +1982,40 @@ function countMoved(L, d){
   if (bk && cashMoved(L, d)) K.countUp(bk, L.cash, { from: d.cash, ms: 700, format: money });
   var ab = $('cr-ab-ovr');
   if (ab && ovrMoved(L, d)) K.countUp(ab, C.show(C.ovrOf(L)), { from: d.ovr, ms: 600 });
+  flyMoved(L, d);
+}
+/* WHAT MOVED FLIES THERE (2026-12-22). After an answer, pips leave the receipt
+   for each meter the press moved and bills for the bank, and the meter pops as
+   they land; a loss leaves the meter and falls away. What moved is read the
+   way countMoved reads it (the press's snapshot against the engine's life),
+   and no piece carries a figure: the meter's own number, counting as before,
+   is the engine's. It waits a frame for the page to scroll the stage in, and
+   flies nothing under a scene or a sheet. A press with no receipt (Age up)
+   flies nothing. */
+function flyMoved(L, d){
+  if (!K.fly || K.reduced() || !d) return;
+  K.flyStop();
+  requestAnimationFrame(function(){
+    var rc = document.querySelector('#s-car .cr-result.k-in'), SC = window.RTF_SCENES, sh = $('cr-sheet');
+    if (!rc || !rc.getClientRects().length || (SC && SC.isOpen && SC.isOpen()) || yearOpen || (sh && !sh.hidden)) return;
+    var rows = [].filter.call(rc.querySelectorAll('li'), function(li){ return li.querySelector('b.up, b.down') && li.getBoundingClientRect().height > 0; });
+    var from = function(label){
+      for (var i = 0; i < rows.length; i++) if (rows[i].textContent.indexOf(label) >= 0) return rows[i];
+      return rc.querySelector('.cr-rows') || rc;
+    };
+    var go = [];
+    [].forEach.call(document.querySelectorAll('#s-car .cr-meters .k-meter'), function(m){
+      var k = ((m.className.match(/cr-m-(\w+)/) || [])[1]), was = d.m ? d.m[k] : null, val = L.m[k];
+      if (was == null || val === was) return;
+      var pip = m.querySelector('.k-pips i.on') || m.querySelector('.k-pips i'), col = pip ? getComputedStyle(pip).backgroundColor : '';
+      go.push({ to: m, key: k, out: val < was, color: col, label: k === 'trust' ? 'Coach' : TIPS[k] ? TIPS[k][0] : k });
+    });
+    var bk = document.querySelector('#s-car .cr-bank'), dc = cashMoved(L, d);
+    if (bk && dc) go.push({ to: bk, key: 'cash', out: dc < 0, money: true, label: 'Cash' });
+    go.forEach(function(g, i){
+      setTimeout(function(){ K.fly(from(g.label), g.to, { n: 3, key: g.key, out: g.out, money: g.money, color: g.color }); }, i * 90);
+    });
+  });
 }
 function cashMoved(L, d){ return d && d.cash != null && C.money(d.cash) !== C.money(L.cash) ? L.cash - d.cash : 0; }
 function ovrMoved(L, d){ return d && d.ovr != null ? C.show(C.ovrOf(L)) - d.ovr : 0; }

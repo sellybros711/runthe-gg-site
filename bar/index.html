@@ -669,10 +669,36 @@ body.morning #endNight,body.morning #decoBtn,body.morning #padCard{display:none!
 .hero .rate b{display:block;font:950 28px/1 system-ui,sans-serif;color:var(--amber2)}
 .hero .rate .stars{display:block;font-size:13px;margin-top:4px;letter-spacing:1px}
 .hero .rate small{display:block;font:850 10.5px system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);margin-top:3px}
-#resTiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px}
-#resTiles div{border-radius:16px;padding:10px 8px;text-align:center;background:rgba(255,230,190,.07);box-shadow:inset 0 0 0 1px rgba(255,220,170,.1)}
-#resTiles b{display:block;font:950 22px/1.1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-#resTiles small{display:block;font:800 11px/1.2 system-ui,sans-serif;color:var(--ink2);margin-top:3px}
+#resTiles,#restTiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px}
+#resTiles div,#restTiles div{border-radius:16px;padding:10px 8px;text-align:center;background:rgba(255,230,190,.07);box-shadow:inset 0 0 0 1px rgba(255,220,170,.1)}
+#resTiles b,#restTiles b{display:block;font:950 22px/1.1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#resTiles small,#restTiles small{display:block;font:800 11px/1.2 system-ui,sans-serif;color:var(--ink2);margin-top:3px}
+/* THE PAUSE CARD and the count back in (main.js, `rest`). The take is the HUD's pint, the next line is the chapter card's.
+   The count is a beer mat over the room: the mat is placed by its parent, so the number inside is free to animate. */
+#restTitle{font-size:28px;margin:2px 0 10px}
+.pintG{flex:none;display:block;width:42px;height:62px;padding:0 3px 4px;background:#f6e9cc;clip-path:polygon(0 0,100% 0,85% 100%,15% 100%)}
+.pintG>i{display:block;position:relative;width:100%;height:100%;background:#22130b;clip-path:polygon(0 0,100% 0,84% 100%,16% 100%);overflow:hidden}
+.pintG s{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,#ffd978,#f2a431 55%,#d9831c)}
+.pintG s::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;max-height:100%;background:#fff8e8;border-radius:0 0 6px 6px}
+#restHero .big em{font-size:14px}
+#restHero .togo{flex:none;text-align:right;font:900 15px system-ui,sans-serif;color:var(--amber2)}
+#restHero .togo b{display:block;font:950 22px/1.05 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#restHero .togo small{font:800 12px system-ui,sans-serif;color:var(--ink2)}
+#restHero .togo.met{color:var(--ok)}
+#restTiles b{display:flex;align-items:center;justify-content:center;gap:5px;min-height:26px;white-space:nowrap}
+#restTiles b i{font:900 12px system-ui,sans-serif;font-style:normal;color:var(--ink2);margin-left:-2px}
+#restTiles svg.mood{width:24px;height:24px}
+#restTiles .tk{display:flex;flex-wrap:wrap;justify-content:center;max-width:62px}#restTiles .tk svg{width:20px;height:20px}
+#restNext{margin:12px 0 0;padding:10px 14px;border-radius:16px;background:rgba(255,230,190,.07);box-shadow:inset 0 0 0 1px rgba(255,220,170,.1)}
+#restNext small{display:block;font:900 10.5px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--amber2)}
+#restNext b{display:block;margin-top:2px;font:850 15.5px/1.3 system-ui,sans-serif}
+#restGo{min-height:56px;font-size:18px}
+body.resting #troubleCard,body.resting #fight,body.resting #goal{visibility:hidden!important}
+.mrow[hidden],#countIn[hidden]{display:none}.mrow[hidden]+.mrow{border-top:0}
+#countIn{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px;width:100%;padding:46vh 0 0;border:0;background:none;color:var(--ink);outline:none}
+#countIn .mat{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#fff6e0 0 56%,#c4622d 56.5% 60%,#fff6e0 60.5% 64%,#f0dcb4 64.5%);box-shadow:0 0 0 3px #c79a5a,0 12px 26px rgba(0,0,0,.55),inset 0 -4px 8px rgba(120,70,20,.25)}
+#countN{display:block;font:900 72px/1 Fraunces,Georgia,serif;font-variant-numeric:lining-nums;color:#3a2217}
+#countIn small{font:850 13px Figtree,system-ui,sans-serif;padding:7px 14px;border-radius:99px;background:rgba(24,14,10,.8)}
 /* the guests the pub had no seat for (the night's card), and the chapter card: what the next chapter asks for, ticked off */
 #resLost{margin:8px 0 0;padding:9px 12px;border-radius:14px;background:rgba(255,138,61,.12);box-shadow:inset 0 0 0 1px rgba(255,138,61,.3);color:var(--ink);font-weight:800;font-size:13.5px}
 #resChap{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;border:0;border-radius:12px;background:rgba(255,230,190,.08);color:var(--amber2);font:800 13px system-ui,sans-serif;text-align:left}
@@ -910,6 +936,17 @@ body.home #results,body.home #padCard,body.home #story,body.home #troubleCard,bo
   /* an upgrade's card sits on the right, clear of the spot the camera is showing */
   #padCard{left:auto;right:max(6px,env(safe-area-inset-right));bottom:6px;width:min(44vw,400px);transform:translateX(115%)}
   #padCard.on{transform:none}
+  /* the pause card docks there too, so the room and the guests are seen beside it */
+  #restCard{left:auto;right:max(6px,env(safe-area-inset-right));bottom:6px;width:min(46vw,400px);max-height:calc(100% - 12px);transform:translateX(115%);padding-top:12px}
+  #restCard.on{transform:none}
+  #restCard .grab{display:none}
+  #restTitle{font-size:22px;margin:0 0 6px}
+  #restHero{padding:8px 14px}#restHero .big b{font-size:26px}#restHero .big em{display:inline}.pintG{width:32px;height:48px}
+  #restTiles{margin:8px 0 0}#restTiles div{padding:6px 6px}#restTiles b{font-size:19px}
+  #restNext{margin-top:8px;padding:7px 12px}#restNext b{font-size:14px}
+  #restCard .btns.stick{margin-top:4px}#restGo{min-height:48px}
+  /* the gap in the top bar: the bar and its guests stay in view */
+  #countIn{padding:calc(var(--st) + 6px) 0 0;gap:6px}#countIn .mat{width:92px;height:92px}#countN{font-size:50px}#countIn small{padding:4px 11px;font-size:12px}
   body.carded #endNight{display:none}
   /* Decorate is a panel on the right, as on a computer, so the room stays in view beside it */
   #deco{left:auto;right:max(6px,env(safe-area-inset-right));bottom:6px;top:calc(var(--st) + 6px);width:min(46vw,420px);max-height:none;border-radius:20px;transform:translateX(110%)}
@@ -1041,6 +1078,58 @@ body.ready #loading{opacity:0;visibility:hidden;pointer-events:none}
   .ldBeer{transform:translateY(40px)}.ldStream{opacity:0}#ldLines span:first-child{opacity:1}
 }
 @media (orientation:landscape) and (max-height:520px){#loading{gap:5px}#loading svg{width:min(30vh,120px)}#loading b{font-size:22px;margin-top:0}}
+/* THE REGULARS: a heart is the same shape everywhere */
+.hrt{width:14px;height:14px;fill:rgba(255,230,190,.16);stroke:none;flex:none}.hrt.on{fill:#ff6f9f}
+.hearts{display:inline-flex;gap:1px;flex:none}
+.tag .hn{display:inline-flex;align-items:center;gap:1px;text-decoration:none;color:#ffb3cb;margin-left:3px}.tag .hn .hrt{width:11px;height:11px}
+/* the usual, from a regular who knows you: a pink ribbon across the foot of the chip, inside the chip's own width */
+.pat .bub.usual{min-width:52px}.pat .bub.usual>svg:not(.mood){margin-top:-6px}
+.bub .ub{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);display:flex;align-items:center;gap:1px;padding:1px 4px 1px 2px;border-radius:7px;background:#c8407a;color:#fff;font:850 9px/11px Figtree,system-ui,sans-serif;font-style:normal;white-space:nowrap}
+.bub .ub .hrt{width:9px;height:9px;fill:#fff}
+.float.heart{background:none;border:0;box-shadow:none;padding:0}.float.heart .hrt{width:24px;height:24px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}.float.heart.up .hrt{width:38px;height:38px}
+/* something won: a small card under the top bar. It takes no tap. */
+#won{position:fixed;left:16px;right:16px;margin:0 auto;width:fit-content;top:calc(var(--st) + 128px);z-index:8;pointer-events:none;display:flex;align-items:center;gap:11px;padding:8px 18px 8px 9px;border-radius:18px;opacity:0;transform:translateY(-16px) scale(.94);transition:transform .26s cubic-bezier(.2,.9,.3,1.3),opacity .2s;font-family:Figtree,system-ui,sans-serif;
+  background:repeating-linear-gradient(93deg,rgba(0,0,0,0) 0 6px,rgba(0,0,0,.08) 6px 7px,rgba(0,0,0,0) 7px 15px),linear-gradient(180deg,#66422b,#3a2217);box-shadow:inset 0 0 0 1.5px #e3b468,inset 0 0 0 3px rgba(26,14,8,.7),0 8px 22px rgba(0,0,0,.5)}
+#won.on{opacity:1;transform:none}
+#lockBtn small{display:block;margin-top:1px;font:800 12px/1.2 system-ui,sans-serif;opacity:.78}
+#won i{flex:none;width:46px;height:46px;display:flex}#won i svg{width:100%;height:100%}
+#won span{display:flex;flex-direction:column;min-width:0}#won b{font:900 17px/1.15 Fraunces,Georgia,serif;color:#fff3df}#won small{font-weight:800;font-size:13px;color:#ffdca0}
+body.home #won{visibility:hidden}
+/* on the night card */
+#resMet h4,#bookList h4{margin:14px 2px 6px;font:900 13px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--amber2)}
+.metRow{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border-radius:16px;background:rgba(255,230,190,.06)}.metRow + .metRow{margin-top:6px}
+.metRow.up{background:linear-gradient(90deg,rgba(255,111,159,.24),rgba(255,111,159,.06));box-shadow:inset 0 0 0 1px rgba(255,140,175,.35)}
+.metRow .cPic{width:44px;height:44px}.metRow>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column}.metRow b{font-weight:900;font-size:15px}.metRow small{font-weight:700;font-size:12.5px;color:var(--ink2)}
+.wonRow{display:flex;flex-wrap:wrap;gap:8px 6px}.wonRow span{width:62px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}.wonRow svg{width:52px;height:52px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}.wonRow small{font:800 11px/1.15 system-ui,sans-serif;color:var(--ink2)}
+#resTom{margin-top:10px;padding:12px;border-radius:18px;background:linear-gradient(180deg,rgba(96,110,190,.26),rgba(60,50,110,.14));box-shadow:inset 0 0 0 1px rgba(170,180,255,.2)}
+.tomTop{display:flex;align-items:center;gap:10px}.tomTop i{flex:none;width:40px;height:40px;border-radius:12px;background:rgba(20,18,50,.5);display:flex;align-items:center;justify-content:center}.tomTop i svg{width:26px;height:26px;fill:none}
+.tomTop small{display:block;font:900 11px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#c9d0ff}.tomTop b{font:900 22px/1.1 Fraunces,Georgia,serif}
+.tomTags{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.tomTags i{font:800 12px system-ui,sans-serif;font-style:normal;border-radius:999px;padding:4px 10px;background:rgba(255,243,223,.1)}
+.tomBig{display:flex;align-items:center;gap:10px;margin-top:9px;padding:8px 10px;border-radius:14px;background:linear-gradient(90deg,rgba(255,196,80,.28),rgba(255,196,80,.08));box-shadow:inset 0 0 0 1px rgba(255,207,122,.4)}.tomBig svg{flex:none;width:46px;height:46px}.tomBig span{display:flex;flex-direction:column}.tomBig b{font-weight:900;font-size:16px}.tomBig small{font-weight:700;font-size:12.5px;color:var(--ink2)}
+.tomBig.short{background:rgba(255,243,223,.06);box-shadow:inset 0 0 0 1px rgba(255,220,170,.14)}.tomBig.short svg{filter:grayscale(1);opacity:.55}
+.tomBook{margin-top:9px;font-weight:750;font-size:13.5px;color:var(--ink)}
+.tomDue{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px;margin-top:10px}
+.due{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:8px 2px;border-radius:14px;background:rgba(20,14,30,.28)}.due .cPic{width:54px;height:54px}.due b{font-weight:900;font-size:14px}.due small{font:750 11px/1.2 system-ui,sans-serif;color:var(--ink2)}.due .hrt{width:12px;height:12px}
+.due.near{box-shadow:inset 0 0 0 1px rgba(255,140,175,.45)}.due.near small{color:#ffb3cb}
+.lnk{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;border:0;border-radius:12px;background:rgba(255,230,190,.08);color:var(--amber2);font:800 13px system-ui,sans-serif}
+/* the book */
+#bookTabs{display:flex;gap:6px;margin:8px 0 10px}#bookTabs button{flex:1;min-height:44px;border:0;border-radius:13px;background:rgba(255,230,190,.08);color:var(--ink2);font:850 15px system-ui,sans-serif}#bookTabs button.on{background:linear-gradient(180deg,var(--amber2),var(--amber));color:#2a1608}
+.reg{display:flex;gap:11px;align-items:flex-start;padding:10px;border-radius:18px;background:rgba(255,230,190,.07);box-shadow:inset 0 0 0 1px rgba(255,220,170,.09)}.reg + .reg{margin-top:8px}
+.reg .cPic{width:64px;height:64px}.reg.nw .cPic img{filter:grayscale(.7) brightness(.72)}
+.rm{flex:1;min-width:0}.rt{display:flex;align-items:center;justify-content:space-between;gap:8px}.rt b{font-weight:900;font-size:17px}
+.card .rm p{margin:1px 0 6px;font-weight:700;font-size:13px;color:var(--ink2)}
+.rf{display:flex;flex-wrap:wrap;gap:5px}.rf span{display:flex;align-items:center;gap:4px;font:800 12px system-ui,sans-serif;border-radius:999px;padding:3px 9px;background:rgba(255,230,190,.1)}.rf svg{width:17px;height:17px}
+.reg small{display:block;font:750 12px system-ui,sans-serif;color:var(--ink2);margin-top:5px}.reg small.wish{color:#ffb3cb}
+.rd{display:flex;gap:4px;margin-top:7px}.rd i{width:21px;height:21px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:850 11px system-ui,sans-serif;font-style:normal;color:rgba(255,243,223,.4);background:rgba(255,230,190,.05)}.rd i.on{background:#c98a1c;color:#fff}
+.rb{display:block;height:6px;border-radius:3px;margin-top:8px;background:rgba(255,230,190,.12);overflow:hidden}.rb s{display:block;height:100%;border-radius:3px;background:#ff6f9f}
+.kp{flex:none;width:44px;height:44px;border-radius:12px;padding:6px;background:rgba(0,0,0,.25)}.kp svg{width:100%;height:100%;filter:brightness(0) invert(.75);opacity:.22}.kp.on{background:linear-gradient(180deg,#6b4226,#4a2c1a);box-shadow:inset 0 0 0 1px #d8b24a}.kp.on svg{filter:none;opacity:1}
+#bookList h4{display:flex;justify-content:space-between}#bookList h4 small{color:var(--ink2);letter-spacing:0;text-transform:none;font:800 12px system-ui,sans-serif}
+#coSay{position:sticky;top:-8px;z-index:1;margin:0 -2px;padding:11px 13px;border-radius:14px;background:#4a3022;box-shadow:inset 0 0 0 1px rgba(255,220,170,.2),0 6px 12px rgba(0,0,0,.3);font-weight:800;font-size:14px;min-height:44px}
+.coGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:8px}
+.co{border:0;background:none;padding:2px;border-radius:50%;min-height:44px;aspect-ratio:1;transition:transform .12s}.co svg{display:block;width:100%;height:100%;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}.co:not(.on) svg{filter:grayscale(1) brightness(.55);opacity:.5}.co.sel{box-shadow:0 0 0 2.5px var(--amber2)}.co:active{transform:scale(.93)}
+@media (orientation:landscape) and (max-height:520px){#won{top:calc(var(--st) + 58px)}#book{width:min(780px,calc(100% - 20px))}#bookList.regs{display:grid;grid-template-columns:1fr 1fr;gap:8px}#bookList.regs .reg{margin:0}}
+@media (min-width:900px) and (min-height:521px){#won{top:calc(var(--st) + 92px)}#book{width:min(820px,calc(100% - 20px))}#bookList.regs{display:grid;grid-template-columns:1fr 1fr;gap:10px}#bookList.regs .reg{margin:0}}
+@media (prefers-reduced-motion:reduce){#won{transition:none}}
 </style>
 </head>
 <body>
@@ -1093,6 +1182,7 @@ body.ready #loading{opacity:0;visibility:hidden;pointer-events:none}
 
 <div id="goal"><div id="goalText"></div></div>
 <div id="banner"></div>
+<div id="won" role="status" aria-live="polite"></div>
 <div id="chips"><div class="crow"><div id="eventChip" class="chalk" style="display:none"></div><div id="hhChip" class="chalk" style="display:none">Happy hour</div><div id="wxChip" class="chalk" style="display:none"></div><div id="lineChip" class="chalk" style="display:none"></div></div><button id="asks" class="chalk" style="display:none" aria-label="Tonight's cheers"></button></div>
 <button id="endNight" class="btn">Open tomorrow</button>
 <button id="decoBtn" class="btn ghost glass">Shop<b id="shopN"></b></button>
@@ -1195,7 +1285,9 @@ body.ready #loading{opacity:0;visibility:hidden;pointer-events:none}
   <div id="resTiles"></div>
   <p id="resLost" hidden></p>
   <div id="resFeats"></div>
+  <div id="resMet"></div>
   <div id="resCheers"></div>
+  <div id="resTom" aria-label="Tomorrow"></div>
   <h4 class="sh">The money</h4>
   <div class="rows" id="resRows"></div>
   <details id="resMore"><summary>More from tonight</summary><div class="rows" id="resMoreRows"></div></details>
@@ -1217,7 +1309,10 @@ body.ready #loading{opacity:0;visibility:hidden;pointer-events:none}
     <button class="btn ghost" id="olderBtn" style="display:none">Bring back an earlier pub</button>
   </div>
   <div class="mlist">
+    <button class="mrow" id="pauseBtn" hidden><i class="mi"><svg viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14"/></svg></i><span>Pause</span><b class="chev">›</b></button>
     <button class="mrow" id="chapBtn"><i class="mi"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></i><span>Next chapter</span><small id="chapWord"></small><b class="chev">›</b></button>
+    <button class="mrow" id="regsBtn"><i class="mi"><svg viewBox="0 0 24 24"><path d="M12 20.500S3.500 15 3.500 9.200A4.600 4.600 0 0 1 12 6.800a4.600 4.600 0 0 1 8.500 2.400C20.500 15 12 20.500 12 20.500z"/></svg></i><span>Your regulars</span><small id="regsWord"></small><b class="chev">›</b></button>
+    <button class="mrow" id="coastBtn"><i class="mi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 7.500h6l-.8 9H9.800z"/></svg></i><span>Coasters</span><small id="coastWord"></small><b class="chev">›</b></button>
     <button class="mrow" id="homeBtn"><i class="mi"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/></svg></i><span>Home</span><b class="chev">›</b></button>
     <button class="mrow" id="howBtn"><i class="mi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></i><span>How it works</span><b class="chev">›</b></button>
     <button class="mrow" id="openingBtn"><i class="mi"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg></i><span>Watch the opening</span><b class="chev">›</b></button>
@@ -1230,6 +1325,16 @@ body.ready #loading{opacity:0;visibility:hidden;pointer-events:none}
     <button class="btn" id="closeMenu">Back to the pub</button>
   </div>
 </section>
+<section id="restCard" class="card glass sheet" role="dialog" aria-labelledby="restTitle">
+  <i class="grab"></i>
+  <small class="eb" id="restEb"></small>
+  <h2 id="restTitle">Welcome back</h2>
+  <div id="restHero" class="hero"></div>
+  <div id="restTiles"></div>
+  <div id="restNext"><small>Do this next</small><b id="restStep"></b></div>
+  <div class="btns stick"><button class="btn" id="restGo">Back to it</button></div>
+</section>
+<button id="countIn" hidden><span class="mat"><b id="countN" aria-live="assertive"></b></span><small>Tap to skip</small></button>
 <section id="chapCard" class="card glass sheet" aria-label="Next chapter">
   <i class="grab"></i>
   <small class="eb" id="chapEb"></small>
@@ -1237,6 +1342,15 @@ body.ready #loading{opacity:0;visibility:hidden;pointer-events:none}
   <div id="chapList"></div>
   <div id="chapNext"><small>Do this next</small><b id="chapStep"></b></div>
   <div class="btns stick"><button class="btn" id="chapClose">Got it</button></div>
+</section>
+<section id="book" class="card glass sheet" aria-label="Your regulars and coasters">
+  <i class="grab"></i>
+  <small class="eb" id="bookEb"></small>
+  <h2 id="bookTitle"></h2>
+  <div id="bookTabs" role="tablist"><button data-bk="regs" role="tab">Regulars</button><button data-bk="coast" role="tab">Coasters</button></div>
+  <p id="bookSub"></p>
+  <div id="bookList"></div>
+  <div class="btns stick"><button class="btn" id="bookClose">Done</button></div>
 </section>
 <section id="how" class="card glass sheet" aria-label="How it works" hidden>
   <i class="grab"></i>
@@ -1259,6 +1373,12 @@ body.ready #loading{opacity:0;visibility:hidden;pointer-events:none}
       <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><path d="M5 9a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v3a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM9 6v4M13 6v4M9 20h6"/></svg></i><span><b>Trouble</b>Sloppy patrons can start trouble. Walk over and choose: kick them out, let them stay, or fight. A brawl costs you. Swing too long and they sue. Lose and word gets out. Security handles it for you.</span></div>
       <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><path d="M6 6h10v14H6zM16 9h2a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M6 6a3 3 0 0 1 5-2 3 3 0 0 1 5 2"/></svg></i><span><b>Have one yourself</b>A little makes you good company. Too many and the room gets blurry.</span></div>
   </div>
+  <h4 class="sh">Your regulars</h4>
+  <div class="mlist hlist">
+      <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><path d="M12 20.500S3.500 15 3.500 9.200A4.600 4.600 0 0 1 12 6.800a4.600 4.600 0 0 1 8.500 2.400C20.500 15 12 20.500 12 20.500z"/></svg></i><span><b>Hearts</b>Some guests have a name, a stool and a usual. Each has their own nights. Serve them in time, pour it perfect and see them home right. Their hearts grow and never drop. They tip more, bring a friend and leave a keepsake for the wall.</span></div>
+      <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><path d="M6 6h10v14H6zM16 9h2a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/></svg></i><span><b>The usual</b>With a heart they need no order taken. Tap the usual once. You walk to the tap, pour it, and it goes straight to them.</span></div>
+      <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 7.500h6l-.8 9H9.800z"/></svg></i><span><b>Coasters</b>Win one for every drink you first pour perfect, every regular who becomes a friend and every big night. They hang on the board behind the bar. The menu shows the ones to go.</span></div>
+  </div>
   <h4 class="sh">After close</h4>
   <div class="mlist hlist">
       <div class="hrow"><i class="mi"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg></i><span><b>Upgrades</b>Open the shop after hours and buy what it shows.</span></div>
@@ -1278,6 +1398,6 @@ body.ready #loading{opacity:0;visibility:hidden;pointer-events:none}
 <script src="/arcade/auth.js?v=4"></script>
 <script src="/arcade/auth-ui.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"/assets/vendor/three-0.180.0/three.module.min.js"}}</script>
-<script type="module" src="main.js?v=116"></script>
+<script type="module" src="main.js?v=121"></script>
 </body>
 </html>

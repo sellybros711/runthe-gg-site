@@ -7,7 +7,7 @@
  * Units: seconds of real time, the sim's metres (the room is about 8 by 14),
  * dollars, and buzz from 0 to 100. */
 export const CONFIG = Object.freeze({
-  version: 38,
+  version: 41,
   tickHz: 10,
 
   /* A NIGHT. Open is untimed (fill the ice, flip the sign). Service runs the
@@ -210,6 +210,26 @@ export const CONFIG = Object.freeze({
      they spend. */
   weather: { wet: [0.3, 0.15, 0.35, 0.5], coats: { rain: 0.6, snow: 0.85 }, hats: 0.35 },
 
+  /* THE LIGHT (the owner, 2026-12-22: golden hour "in the live game"). A night opens in golden hour at 6 PM and fades to
+     full night with the clock. Each stop is a minute after 6 PM, and the light eases from one to the next (`dusk.js`).
+     `sun` is how hard the low sun comes in and `low` how far down it is, `sky` the sky's cool light on the shaded side,
+     `fill` the light that is everywhere, `key` the share of the big warm light over the room, `lamps` the pub's own
+     lamps, `windows` how many neighbours have a light on. `golden`, `blue` and `night` are the street's hours and add up
+     to 1. From the last stop on it is night, and night is the weather's own light (`SKY` in render.js).
+     `weather` says how much of the sun and the sky's light gets through, and how far the evening is `pull`ed toward the
+     weather's own colours, and how `grey` the street is instead of golden. It changes how a night looks. It changes no rule. */
+  light: {
+    stops: [
+      { at: 0,   sun: 1,    low: 0,    sunC: 0xffb066, sky: 1.0,  skyC: 0xa9b4ec, fillC: 0xb7a6d6, fill: 2.9,  keyC: 0xffd2a8, key: 0.3,  lamps: 0.25, windows: 0.1, golden: 1,    blue: 0,    night: 0 },
+      { at: 45,  sun: 0.95, low: 0.45, sunC: 0xff9c4c, sky: 0.95, skyC: 0xa6a8e6, fillC: 0xb89cc8, fill: 2.4,  keyC: 0xffc898, key: 0.32, lamps: 0.3 , windows: 0.3, golden: 0.95, blue: 0.05, night: 0 },
+      { at: 90,  sun: 0.6,  low: 0.9,  sunC: 0xff7038, sky: 0.8,  skyC: 0x9690dc, fillC: 0xa884b4, fill: 1.5,  keyC: 0xffbc88, key: 0.36, lamps: 0.55, windows: 0.6, golden: 0.55, blue: 0.4,  night: 0.05 },
+      { at: 112, sun: 0,    low: 1,    sunC: 0xff5a34, sky: 0.8,  skyC: 0x6c84ec, fillC: 0x6a74c8, fill: 1.35, keyC: 0xffbc88, key: 0.28, lamps: 0.8,  windows: 0.8, golden: 0.12, blue: 0.8,  night: 0.08 },
+      { at: 150, sun: 0,    low: 1,    sunC: 0xff5a34, sky: 0.6,  skyC: 0x5c78dc, fillC: 0x6070b8, fill: 1.05, keyC: 0xffc08a, key: 0.5,  lamps: 1,    windows: 0.95, golden: 0,   blue: 0.55, night: 0.45 },
+      { at: 195, sun: 0,    low: 1,    sunC: 0xff5a34, sky: 0,    skyC: 0x5c78dc, fillC: 0x8a6a58, fill: 0.55, keyC: 0xffc48a, key: 1,    lamps: 1,    windows: 1,   golden: 0,    blue: 0,    night: 1 },
+    ],
+    weather: { clear: { sun: 1, sky: 1, pull: 0, grey: 0 }, rain: { sun: 0, sky: 0.8, pull: 0.3, grey: 0.9 }, snow: { sun: 0.4, sky: 0.9, pull: 0.4, grey: 0.5 } },
+  },
+
   /* VIBE: what the room reads as decides who walks in. Every style, piece and upgrade carries
      tags; the room's share of each tag shifts the crowd. A base crowd kind is times
      (base + sum of share * weight); fans and date night walk in only when the room calls them,
@@ -233,6 +253,8 @@ export const CONFIG = Object.freeze({
     days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
     crowd: [0.75, 0.8, 0.85, 0.95, 1.25, 1.35, 0.9],
     goalBase: 0.55, goalCrowd: 0.45,
+    /* what the night card calls tomorrow: the word for a day whose crowd is at least `from` */
+    says: [{ from: 1.2, text: 'The room fills up' }, { from: 0.9, text: 'A steady crowd' }, { from: 0, text: 'An easy one' }],
   },
 
   /* EVENTS. A weekly event is booked after hours for tomorrow (on one of its `days`, once its
@@ -304,6 +326,11 @@ export const CONFIG = Object.freeze({
   /* SAVES (the owner, 2026-12-03: "give each signed in user 3 save spaces"): a signed in player keeps up to
      this many pubs, each its own; a guest keeps one, on the device. */
   saves: { slots: 3 },
+
+  /* STEPPING AWAY. The page stops the clock while it is out of sight. Away for `awayS` real seconds or more and the
+     welcome back card comes up. After its button the room counts in from `count`, `beatS` seconds a number, and then
+     the clock runs. The page reads this. The sim never does. */
+  rest: { awayS: 5, count: 3, beatS: 0.8 },
 
   /* RENT. Mrs. Petrakis takes it at close every `day` (6 is Sunday): `base`, plus `perChapter` for each
      chapter past the first, plus whatever the lease has added. Short and she comes by in the morning. */
@@ -586,6 +613,42 @@ export const CONFIG = Object.freeze({
       cocktail:  { label: 'Cocktail crowd', patience: 1.1, buzz: 1.0, drinks: [2, 4], tip: 1.6, food: 0.2, drove: 0.4, orders: { cocktail: 4, rocks: 1, mixed: 0.6, wine: 0.4, beer: 0.3, shot: 0.2 } },
     },
   },
+
+  /* THE REGULARS (the owner's cozy plan, 2026-12-13: "Regulars who remember", and "Sure" to the rewards). Eight people with
+     names, each with their own days, drink and stool. They always come on their `days` (0 is Monday). A visit earns up to
+     `served` + `perfect` + `care` points: a drink without giving up, a perfect pour from you, and nobody over-served,
+     rude or in trouble. Points are never taken away. `hearts` is the points each heart takes, all told.
+     What hearts bring: at `usualAt` they need no order taken and the usual is one tap; every heart past the first adds
+     `tipStep` to their tips; at `friendAt` they bring a friend (`friends` in all on one night, at most) and their coaster
+     goes on the board; at `keepAt` they leave a keepsake for the wall.
+     In `list`: `stool` is a place at the bar from the north end, 0 is stool one. `usual` is what they want, best first:
+     tonight's usual is the first one the pub pours. `look` is the number people.js draws them from (Earl, Dot and Ruth
+     keep the one the mornings use) and `wear` is what they always have on. */
+  regulars: {
+    points: { served: 1, perfect: 1, care: 1 },
+    hearts: [2, 5, 9, 14, 21],
+    usualAt: 1, tipStep: 0.1, friendAt: 3, friends: 2, keepAt: 4,
+    list: {
+      earl:    { name: 'Earl', about: 'On stool one since forever.', stool: 0, days: [0, 2, 4, 6], usual: ['lager'], keep: { id: 'glove', name: 'His old ball glove' },
+                 look: 9570397, wear: { shirt: 0x8a2b22, pants: 0x3a3a44, body: 'broad', hair: 0, hairColor: 0xc2c0ba, skin: 0xf2c9a1, face: 'beard', glasses: false, outfit: 5 } },
+      dot:     { name: 'Dot', about: 'Eighty, and still the best darts in the room.', stool: 1, days: [0, 3, 5], usual: ['housered', 'amber'], keep: { id: 'dart', name: 'Her lucky dart' },
+                 look: 308194, wear: { shirt: 0xb59ad6, pants: 0x5a4a6a, body: 'slim', hair: 2, hairColor: 0xd8d6d2, skin: 0xf6d7b8, face: 'clean', glasses: 'glassesRound', outfit: 7 } },
+      bigal:   { name: 'Big Al', about: 'Drives a truck. Laughs like one.', stool: 2, days: [1, 4, 5], usual: ['stout', 'dark', 'lager'], keep: { id: 'plate', name: 'The plate off his first truck' },
+                 look: 77120, wear: { shirt: 0x3a5a8a, pants: 0x2c3a55, body: 'heavy', hair: 3, hairColor: 0x5a3a22, skin: 0xd9a47a, face: 'beard', glasses: false, outfit: 1 } },
+      marisol: { name: 'Marisol', about: 'Plays guitar on the corner. Tips in coins.', stool: 3, days: [1, 3, 4], usual: ['margarita', 'vodsoda', 'lager'], keep: { id: 'guitar', name: 'Her first guitar' },
+                 look: 51877, wear: { shirt: 0xe0604a, pants: 0x2f4f7f, body: 'medium', hair: 1, hairColor: 0x2b1d14, skin: 0xd9a47a, face: 'clean', glasses: false, outfit: 4 } },
+      sully:   { name: 'Sully', about: 'Fishes all morning. Tells you about it all night.', stool: 4, days: [2, 5, 6], usual: ['ipa', 'amber'], keep: { id: 'wheel', name: 'The wheel off his old boat' },
+                 look: 640233, wear: { shirt: 0x24476a, pants: 0x3a3a3a, body: 'medium', hair: 11, hairColor: 0xa04a22, skin: 0xf2c9a1, face: 'beard', glasses: false, outfit: 7 } },
+      hank:    { name: 'Hank', about: 'Says he is retired. Nobody knows from what.', stool: 5, days: [1, 3, 6], usual: ['bourbon', 'shot'], keep: { id: 'shoe', name: 'A lucky horseshoe' },
+                 look: 90411, wear: { shirt: 0x4f7a3a, pants: 0x5b4a36, body: 'broad', hair: 12, hairColor: 0x9a9a9a, skin: 0xf2c9a1, face: 'stache', glasses: false, outfit: 10 } },
+      ruth:    { name: 'Ruth', about: 'Runs the neighborhood paper. Misses nothing.', stool: 6, days: [2, 4], usual: ['martini', 'gintonic', 'amber'], keep: { id: 'page', name: 'Your front page' },
+                 look: 9976958, wear: { shirt: 0x2f8a8a, pants: 0x4a3a2a, body: 'medium', hair: 7, hairColor: 0x2b1d14, skin: 0x7a4b2e, face: 'clean', glasses: 'glasses', outfit: 13 } },
+      otis:    { name: 'Otis', about: 'Had one hit record. Will hum it for you.', stool: 7, days: [5, 6], usual: ['oldfash', 'whiskeyginger', 'dark', 'amber'], keep: { id: 'record', name: 'His gold record' },
+                 look: 233719, wear: { shirt: 0x6a3a6a, pants: 0x2a2430, body: 'slim', hair: 10, hairColor: 0x8a8884, skin: 0xa86f48, face: 'stache', glasses: false, outfit: 8 } },
+    },
+  },
+  /* COASTERS: one for every drink first poured perfectly, every regular who brings a friend, every big night you ran.
+     The list is worked out from the menu, the regulars and `bigOrder` (`coasterList` in sim.js), so it is always finite. */
 
   /* The arrivals for a night: how many of each kind, and when (minutes after 6 PM). */
   arrive: {
