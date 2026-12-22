@@ -756,6 +756,7 @@ async function possessions() {
     const boom = [];
     page.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));
     await page.addInitScript(() => { try { localStorage.setItem('rtf.guide.v1', '1'); } catch (e) {} window.RTF_BOARD_URL = 'http://local.test/sb'; });
+    if (o.init) await page.addInitScript(o.init);
     await page.route('**/*', serve);
     await page.goto('http://local.test/hoops/' + (o.hash || ''), { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.RTF_PAGE && window.RTF_PAGE.data && window.RTF_PAGE.data.allPlayers && window.RTF_POSS_UI && window.RTF_SCENES, null, { timeout: 30000 });
@@ -802,6 +803,20 @@ async function possessions() {
     const look = () => { const l = window.RTF_POSS_UI.live(); if (!l || l.st.end || l.st.tick - t0 >= n || performance.now() - w0 > 20000) return done(l ? l.st.tick - t0 : -1); requestAnimationFrame(look); };
     requestAnimationFrame(look);
   }), n);
+  /* A STEADY CLOCK for the release claims: every animation frame is told
+     exactly 1/120 s passed, so the meter climbs the same on a loaded machine
+     as on an idle one, and a release read off the court's own meter lands in
+     the gold core every time. Nothing else about the page changes. */
+  const steady = () => { const raf = window.requestAnimationFrame.bind(window); let t = 0, last = -1; window.requestAnimationFrame = (f) => raf((ts) => { if (ts !== last) { last = ts; t += 1000 / 120; } f(t); }); };
+  /* hold Space and let go when the court's own meter sits in the gold core */
+  const greenShot = (page) => page.evaluate(() => new Promise((done) => {
+    const l = window.RTF_POSS_UI.live(), key = (type) => window.dispatchEvent(new KeyboardEvent(type, { key: ' ', bubbles: true, cancelable: true }));
+    key('keydown');
+    let n = 0;
+    const look = () => { const h = l.hold(); n++; if (!h.on) return done({ pos: -1, n }); if (Math.abs(h.pos - 0.78) <= h.zone * 0.3 - 0.002 || n > 600) { key('keyup'); return done({ pos: h.pos, n }); } requestAnimationFrame(look); };
+    requestAnimationFrame(look);
+  }));
+  const fxEnd = (page) => page.waitForSelector('.ps .ps-end:not([hidden])', { timeout: 20000 }).then(() => page.evaluate(() => { const l = window.RTF_POSS_UI.live(); return Object.assign(l.fx(), { end: l.st.end, made: !!(l.result() && (l.result().made === true || l.result().made > 0)) }); }));
   const waitPlay = (page) => page.waitForFunction(() => { const l = window.RTF_POSS_UI.live(); return l && l.phase() === 'play'; }, null, { timeout: 8000 });
   /* THE BOT, through the page: possession.js's decent bot reads the state and
      its wish is played on the controls, a thumb on the stick, J to pass and
@@ -1048,6 +1063,30 @@ async function possessions() {
     }
     console.log(`  a bot through the page: ${times.map((t) => (t / 1000).toFixed(1) + 's').join(', ')}`);
 
+    /* A GREEN RELEASE PAYS OFF (2026-12-22): the word comes up off the
+       shooter, and a green that goes down throws sparks off the rim and turns
+       it gold for three frames. A release short of the green never does. */
+    {
+      const o = await open(w, h, { dpr, hash: '#play=buzzer&pos=SG', init: steady });
+      await o.page.waitForSelector('.ps', { timeout: 30000 });
+      await waitPlay(o.page);
+      const rel = await greenShot(o.page);
+      await o.page.waitForTimeout(30);
+      const at = await o.page.evaluate(() => { const l = window.RTF_POSS_UI.live(), f = l.fx(), b = document.querySelector('.ps .ps-fbk').getBoundingClientRect(); return { f, box: { cx: b.left + b.width / 2, bottom: b.bottom, shown: !document.querySelector('.ps .ps-fbk').hidden } }; });
+      const g = await fxEnd(o.page);
+      ok(g.end && g.end.kind === 'shot' && g.end.rel >= 1 && g.green, `14 a release in the gold core is a green (${JSON.stringify(rel)}, touch ${g.end && g.end.rel})`);
+      ok(at.box.shown && at.f.rise && /^Green/.test(at.f.word) && at.f.me && Math.abs(at.box.cx - at.f.wordAt.x) < 2 && Math.abs(at.f.wordAt.x - at.f.me.x) < 80 && at.f.wordAt.y <= at.f.me.y + 1, `14 the word comes up off the shooter, not out of a box ("${at.f.word}" at ${Math.round(at.box.cx)},${at.f.wordAt && at.f.wordAt.y} over a man at ${at.f.me && Math.round(at.f.me.x)},${at.f.me && Math.round(at.f.me.y)}; its rise is CSS, so the anchor is read, not the moving box)`);
+      ok(!g.made || (g.spawned > 0 && g.flashed === 3), `14 a green that goes down throws sparks off the rim and turns it gold for three frames (${g.made ? 'made' : 'missed'}, ${g.spawned} sparks, ${g.flashed} gold frames)`);
+      ok(g.made ? true : g.spawned === 0 && /^Green/.test(g.word), `14 a green that rims out still says Green and throws nothing (${g.made ? 'made' : g.spawned + ' sparks, ' + g.word})`);
+      await o.ctx.close();
+      const o2 = await open(w, h, { dpr, hash: '#play=buzzer&pos=SG' });
+      await o2.page.waitForSelector('.ps', { timeout: 30000 });
+      await waitPlay(o2.page);
+      await o2.page.evaluate(() => document.querySelector('.ps .ct-go').click());
+      const e2 = await fxEnd(o2.page);
+      ok(e2.end && e2.end.kind === 'shot' && !e2.green && e2.spawned === 0 && e2.flashed === 0 && !/^Green/.test(e2.word), `14 a release short of the green throws no sparks and no gold, made or not (${e2.made ? 'made' : 'missed'}, "${e2.word}", ${e2.spawned} sparks)`);
+      await o2.ctx.close();
+    }
     /* THE POSSESSION FILLS THE SCREEN (the arena, 2026-12-22). The floor sat in
        a black frame: on a phone a dead band between the floor and the
        controls, on a desk the court a box in the middle with the dark down
@@ -1157,6 +1196,13 @@ async function possessions() {
     ok(r.end && r.ans, `14 with reduced motion a possession plays to its end (${r.end && r.end.kind}, ${Math.round(r.ms)}ms)`);
     ok(!o.boom.length, `14 no page errors (${o.boom.join(' | ') || 'none'})`);
     await o.ctx.close();
+    const o3 = await open(390, 844, { dpr: 2, reduced: true, hash: '#play=buzzer&pos=SG', init: steady });
+    await o3.page.waitForSelector('.ps', { timeout: 30000 });
+    await waitPlay(o3.page);
+    await greenShot(o3.page);
+    const g3 = await fxEnd(o3.page);
+    ok(g3.green && /^Green/.test(g3.word) && g3.spawned === 0 && g3.flashed === 0, `14 with reduced motion a green gets the word only (${g3.word}, ${g3.spawned} sparks, ${g3.flashed} gold frames)`);
+    await o3.ctx.close();
   }
   await b.close();
 }
