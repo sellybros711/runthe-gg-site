@@ -19,14 +19,16 @@
  *   the regulars: tomorrow on the night card, the book and the coasters, the usual in one tap, a new heart shown
  *   leaving the page stops the night: a short look away goes straight on, a longer one (or Continue on the home) gets
  *   the welcome back card with the night's own numbers, then 3, 2, 1, and only then does the clock run
- *   under 150 draw calls; every tile, bubble and button a thumb uses is 44 by 44
- *   what it takes to start playing is under 1.5 MB
+ *   under 150 draw calls, and the biggest pub there is, furnished and staffed, under 130; every tile, bubble and button a thumb uses is 44 by 44
+ *   what it takes to start playing, as it is sent (gzip), is under 640 KB
  *
  * The frame rate on a real phone is not something a software renderer can
  * say. The page shows its own with ?debug, for a person to read. */
 import { createRequire } from 'node:module';
+import { gzipSync } from 'node:zlib';
 import { serve } from './serve.mjs';
 import { CONFIG } from '../config.js';
+import { buildMap, canPlace, canHang } from '../map.js';
 import { coastersFor } from '../sim.js';
 const require = createRequire(import.meta.url);
 let chromium = null;
@@ -35,6 +37,20 @@ catch (_) { for (const p of ['/opt/node22/lib/node_modules/playwright', '/root/n
 if (!chromium) { console.error('playwright is not installed'); process.exit(2); }
 
 const problems = [], notes = [];
+/* A LATE PUB, the most there is to draw: every wall knocked out, every upgrade bought, every piece at level 10, one of
+   each thing to furnish with, a full crew, every regular's keepsake and every coaster on the wall */
+const LATE_MAX = 130;
+const START_KB = 640;   // 535 when it was first counted right (2026-12-22)
+const latePub = () => {
+  const lv = Object.fromEntries(Object.keys(CONFIG.upgrade.pieces).map(k => [k, 10])), built = Object.fromEntries(Object.keys(CONFIG.economy.upgrades).map(k => [k, 1]));
+  const L = { nextUid: 100, items: [], wide: 1, wide2: 1, patio: 1, barExt: 1, stool5: 1, stool6: 1, lv }, map = buildMap(L);
+  for (const id in CONFIG.items) {
+    if (CONFIG.items[id].cat === 'wall') { const at = map.wallSlots.find(w => !canHang(map, L, CONFIG, id, w.wall, w.at)); if (at) L.items.push({ uid: L.items.length + 1, id, wall: at.wall, at: at.at }); continue; }
+    place: for (const g of map.grid) for (let y = g.gy1 - 1; y >= g.gy0; y--) for (let x = g.gx1 - 1; x >= g.gx0; x--) if (!canPlace(map, L, CONFIG, id, x, y, 0)) { L.items.push({ uid: L.items.length + 1, id, gx: x, gy: y, rot: 0 }); break place; }
+  }
+  return { v: 3, seed: 5, night: 23, cash: 300, rep: 4.9, built, hires: { server: 1, bartender: 1, barback: 1, security: 1, cook: 1 }, glassBuy: { pint: 2, shot: 1, tall: 1 }, feats: [], promo: {}, chap: { n: 5, nights: 1, cheers: 2, season: 0 }, layout: L,
+    regs: Object.fromEntries(Object.keys(CONFIG.regulars.list).map(id => [id, CONFIG.regulars.hearts[CONFIG.regulars.keepAt - 1]])), coasters: coastersFor(CONFIG, [], {}).map(c => c.id) };
+};
 const ok = (cond, what) => { if (!cond) problems.push(what); return cond; };
 const s = await serve(0);
 const base = 'http://localhost:' + s.port + '/bar/';
@@ -44,13 +60,16 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const context = await browser.newContext(vp);
   const page = await context.newPage();
   const errors = [];
-  let bytes = 0;
+  /* WHAT IT TAKES TO START PLAYING: every file of our own that was asked for until the home was ready, and nothing asked for
+     later (a panel's clips). Text is counted as it is sent, gzipped. */
+  const files = new Map();
   /* the site's account needs Supabase, which a check has no way to reach: its library and server are
      blocked here (a load error for those is expected), and the shared sign-in scripts must fail soft */
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
   await page.route(/cdn\.jsdelivr\.net|supabase\.co/, r => r.abort());
   page.on('pageerror', e => errors.push(String(e.message)));
-  page.on('response', async r => { try { bytes += (await r.body()).length; } catch (e) {} });
+  const own = (r) => { if (r.url().startsWith('http://localhost:' + s.port + '/') && !files.has(r.url())) files.set(r.url(), r.body().catch(() => null)); };
+  page.on('response', own);
   /* the loading screen (the owner, 2026-12-10: a black page "looks broken") is in the page before any script runs, and it
      lifts once the room is drawn */
   await page.goto(base, { waitUntil: 'commit' });
@@ -58,6 +77,14 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.waitForLoadState('load');
   await page.waitForFunction(() => window.__bar && document.body.classList.contains('ready') && !document.getElementById('loading'), null, { timeout: 30000 })
     .catch(() => { throw new Error('the loading screen never lifted'); });
+  page.off('response', own);
+  {
+    const got = await Promise.all([...files].map(async ([u, b]) => [u, await b])), lost = got.filter(([, b]) => !b).map(([u]) => u), KB = (n) => Math.round(n / 1024);
+    const raw = got.reduce((n, [, b]) => n + (b ? b.length : 0), 0), sent = got.reduce((n, [u, b]) => n + (!b ? 0 : /\.(png|jpg|mp4|woff2)\b/.test(u) ? b.length : gzipSync(b).length), 0);
+    notes.push(name + ': ' + KB(sent) + ' KB to start playing, ' + KB(raw) + ' KB unpacked, ' + got.length + ' files');
+    ok(!lost.length && got.length > 20, name + ': could not weigh the page: ' + got.length + ' files, lost ' + lost.join(' '));
+    ok(sent < START_KB * 1024, name + ': ' + KB(sent) + ' KB to start playing, over ' + START_KB);
+  }
   /* the home comes first (the owner, 2026-12-03): the pub, Play, the slots, the side buttons and their panels. The night and the
      opening both wait under it until Play. */
   await page.waitForFunction(() => window.__bar && window.__bar.home(), null, { timeout: 30000 }).catch(() => {});
@@ -100,8 +127,6 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.click('#mvSkip');
   await page.waitForFunction(() => window.__bar && window.__bar.state().tick > 3, null, { timeout: 30000 });
   await page.waitForTimeout(300);
-  notes.push(name + ': ' + (bytes / 1024).toFixed(0) + ' KB to start playing');
-  ok(bytes < 1.5e6, name + ': ' + bytes + ' bytes to start playing, over 1.5 MB');
 
   /* night 1, nothing open by itself */
   const first = await page.evaluate(() => ({
@@ -427,8 +452,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   const small = await page.evaluate(() => [...document.querySelectorAll('.tile, .bub, #hold, #menuBtn, #dumpBtn')].filter(e => e.offsetParent && getComputedStyle(e).display !== 'none')
     .map(e => { const r = e.getBoundingClientRect(); return [e.className || e.id, Math.round(r.width), Math.round(r.height)]; }).filter(([, w, h]) => w < 44 || h < 44));
   ok(!small.length, name + ': controls under 44 px: ' + JSON.stringify(small));
-  const info = await page.evaluate(() => window.__bar.info());
-  notes.push(name + ': ' + info.calls + ' draw calls, ' + info.tris + ' triangles');
+  /* the room, not the pour: the auto player may be at a tap, and the close-up is another scene with fewer calls */
+  const info = await page.waitForFunction(() => window.__bar.pov() === 0 && window.__bar.info(), null, { timeout: 60000, polling: 'raf' }).then(h => h.jsonValue());
+  notes.push(name + ': the room is ' + info.calls + ' draw calls, ' + info.tris + ' triangles');
   ok(info.calls < 150, name + ': ' + info.calls + ' draw calls');
   /* tonight's cheers: a chip with a pip for the goal and each ask; a tap opens the list */
   ok(await page.evaluate(() => document.querySelectorAll('#asks .pips i').length === 3), name + ': the cheers chip does not show three pips');
@@ -801,6 +827,23 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await page.evaluate(() => window.__bar.scale(1));
   if (wasUp.on) ok(/Earl/.test(((await wonIs('he')) || {}).text || ''), name + ': the heart that was up when the night paused never came back');
   ok(/Dark/.test(((await wonIs('cst')) || {}).text || ''), name + ': a coaster won as the night paused was never shown');
+
+  /* THE BUDGET, on the late pub: a busy night, then its home. The most calls seen over 40 frames of the room, while guests
+     come and go, is what counts. The home is waited for until it stands at golden hour. */
+  const settled = (f) => page.waitForFunction(f, null, { timeout: 120000, polling: 'raf' }).then(() => true, () => false);
+  for (const view of ['play', 'home']) {
+    await page.goto(base + (view === 'play' ? '?play&noopening' : '?noopening'), { waitUntil: 'load', timeout: 90000 });
+    await page.waitForFunction(() => window.__bar && document.body.classList.contains('ready'), null, { timeout: 90000 });
+    await page.evaluate(b => window.__bar.load(b), latePub());
+    if (view === 'play') {
+      await page.evaluate(() => { window.__bar.auto(true); window.__bar.scale(8); });
+      ok(await settled(() => window.__bar.state().phase === 'service' && window.__bar.state().patrons.length >= 15), name + ': the late pub never filled up');
+      await page.evaluate(() => window.__bar.scale(2));
+    } else ok(await settled(() => window.__bar.front().on && window.__bar.front().dusk > 0.99), name + ': the late pub\'s home never came up');
+    const most = await page.evaluate(() => new Promise(done => { let top = 0, n = 0, all = 0; const look = () => { if (window.__bar.pov() < 0.5) { top = Math.max(top, window.__bar.info().calls); n++; } if (n < 40 && ++all < 400) requestAnimationFrame(look); else done(top); }; requestAnimationFrame(look); }));
+    notes.push(name + ': the late pub, ' + (view === 'play' ? 'a busy night' : 'the home') + ', at most ' + most + ' draw calls');
+    ok(most > 40 && most < LATE_MAX, name + ': the late pub takes ' + most + ' draw calls (' + view + ')');
+  }
 
   ok(!errors.length, name + ': console errors: ' + errors.slice(0, 5).join(' | '));
   await context.close();

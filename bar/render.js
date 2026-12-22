@@ -14,18 +14,18 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower } from './room.js?v=40';
-import { createPeople } from './people.js?v=22';
-import { createPov } from './pov.js?v=64';
+import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, fuse, placed } from './room.js?v=41';
+import { createPeople } from './people.js?v=24';
+import { createPov } from './pov.js?v=65';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=4';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=23';
 import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=57';
 import { COASTER_COL, coasterKind } from './icons.js?v=4';
-import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=6';
+import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=7';
 import { minuteOf, lightAt } from './dusk.js?v=3';
-import { patchSun, createSunlight } from './sunlight.js?v=3';
-import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=24';
+import { patchSun, createSunlight } from './sunlight.js?v=4';
+import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=25';
 
 patchSun();   // before the first material is made
 
@@ -263,6 +263,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   for (const id of upgrades) ups[id] = { piv: new THREE.Group(), rise: -1, anim: null, built: false };
   for (const id in ups) { ups[id].piv.visible = false; world.add(ups[id].piv); }
   function placeUpgrades() {
+    settledKey = '-';   // built again, so gathered again
     for (const id in ups) {
       const u = ups[id];
       while (u.piv.children.length) { const c = u.piv.children[0]; u.piv.remove(c); c.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
@@ -339,7 +340,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         front.rotation.y = Math.PI / 2; front.position.set(W(0.76), 0.5, Zof(s.y)); g.add(front);
         b.box(0.22, 0.74, y0 + 0.05, y1 - 0.05, 0.47, 0.49, 0x3a3a3e);   // the rack shelf inside
         const cold = new THREE.PointLight(0x9ad0ff, 1.6, 2.2, 1.6); cold.position.set(W(0.9), 0.5, Zof(s.y)); g.add(cold);
-        for (let i = 0; i < 4; i++) { const st = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.12, 12, 1, true), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.05 })); st.position.set(W(1.3), 2.2, Zof(y0 + 0.2 + i * 0.2)); g.add(st); }
+        /* the furthest first, so they are laid down in the order the corner camera would sort them */
+        { const cone = new THREE.ConeGeometry(0.06, 0.12, 12, 1, true); g.add(new THREE.Mesh(fuse([3, 2, 1, 0].map(i => [cone, placed(W(1.3), 2.2, Zof(y0 + 0.2 + i * 0.2))])), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.05 }))); }
         b.box(1.1, 1.5, y0, y1, 2.28, 2.32, 0x3a2416);
         at = [0.5, s.y];
       } else if (id === 'cocktails') {
@@ -402,12 +404,35 @@ export function createRenderer(canvas, { cfg, upgrades }) {
         });
         at = [x, y - 0.5];
       }
-      if (b.p.length) { const mm = b.mesh(flat); mm.castShadow = true; g.add(mm); }
-      if (m.p.length) { const mm = m.mesh(shiny); mm.castShadow = true; g.add(mm); }
+      u.solid = [];
+      if (b.p.length) { const mm = b.mesh(flat); mm.castShadow = true; g.add(mm); u.solid.push(mm); }
+      if (m.p.length) { const mm = m.mesh(shiny); mm.castShadow = true; g.add(mm); u.solid.push(mm); }
       u.piv.position.set(W(at[0]), 0, Zof(at[1])); g.position.set(-W(at[0]), 0, -Zof(at[1])); u.piv.add(g); u.at = at;
     }
   }
   function u_anim(u, f) { u.anim = f; }
+  /* ONCE IT HAS RISEN, an upgrade's boxes join one mesh with everyone else's: two draw calls for all of them (the painted
+     and the metal), and not two each. While one rises it is drawn by itself, because it is being stretched. Each batch is
+     drawn in the room's own coordinates, so nothing has to be moved. */
+  const settled = new THREE.Group(); world.add(settled);
+  let settledKey = '';
+  function settleUpgrades() {
+    let key = ''; for (const id in ups) if (ups[id].piv.visible && ups[id].rise < 0) key += id + ',';
+    if (key === settledKey) return; settledKey = key;
+    while (settled.children.length) { const c = settled.children[0]; settled.remove(c); c.geometry.dispose(); }
+    const parts = [[flat, []], [shiny, []]];
+    for (const id in ups) { const u = ups[id], on = u.piv.visible && u.rise < 0; for (const m of u.solid || []) { m.visible = !on; if (on) parts.find(p => p[0] === m.material)[1].push(m.geometry); } }
+    for (const [mat, list] of parts) {
+      if (!list.length) continue;
+      const g = new THREE.BufferGeometry();
+      for (const k of ['position', 'normal', 'color']) {
+        const out = new Float32Array(list.reduce((n, q) => n + q.attributes[k].array.length, 0)); let at = 0;
+        for (const q of list) { out.set(q.attributes[k].array, at); at += q.attributes[k].array.length; }
+        g.setAttribute(k, new THREE.BufferAttribute(out, 3));
+      }
+      const m = new THREE.Mesh(g, mat); m.castShadow = true; settled.add(m);
+    }
+  }
 
   /* ---------------------------------------------------------------- pads (after hours) */
   const pads = {};
@@ -751,6 +776,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
        was then drawn for the old shape and stretched to the new one. So the canvas is measured every frame. */
     if (canvas.clientWidth !== sizedW || canvas.clientHeight !== sizedH) resize();
     sync(S.layout, time, ui && ui.settle);
+    if (hung && hung.t > 1.2) memKey = '';   // it hangs still now: it joins the others in their one mesh
     memSync(S, time, ui && ui.settle);
     /* its time stands still while the night does, so a keepsake is never hung behind the pause card */
     if (hung && !(ui && ui.held)) hung.t += Math.min(0.1, frameDt);
@@ -924,10 +950,12 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     /* the room's moving light */
     const open = mv ? !!mv.lit : S.phase === 'service' || S.phase === 'last';
     const o = open ? 0.95 + Math.sin(time * 40) * 0.03 : 0;
-    { const tubes = room.openSign.children, m0 = tubes[0].material; m0.opacity += (o - m0.opacity) * Math.min(1, frameDt * 6); for (const t of tubes) t.material.opacity = m0.opacity; room.openGlow.material.opacity = m0.opacity * 0.1; }
+    { const tubes = room.openSign.children, m0 = tubes[0].material; m0.opacity += (o - m0.opacity) * Math.min(1, frameDt * 6); for (const t of tubes) t.material.opacity = m0.opacity; room.openGlow.material.opacity = m0.opacity * 0.1;
+      /* light that adds nothing is not drawn: the sign while the pub is shut, and the headlights between two cars */
+      room.openSign.visible = room.openGlow.visible = m0.opacity > 0.002; }
     room.neon.material.opacity = 0.92 + (Math.sin(time * 31) > 0.97 ? -0.4 : 0);
     if (room.rainbow) room.neonLight.color.setHSL((time * 0.1) % 1, 0.9, 0.6);
-    for (const w of room.wins) { const ph = (time * 0.13 + w.y * 0.17) % 1; w.sweep.material.opacity = ph < 0.12 ? Math.sin(ph / 0.12 * Math.PI) * 0.7 : 0; w.sweep.position.z = Zof(w.y) + (ph / 0.12 - 0.5) * 2; }
+    for (const w of room.wins) { const ph = (time * 0.13 + w.y * 0.17) % 1; w.sweep.material.opacity = ph < 0.12 ? Math.sin(ph / 0.12 * Math.PI) * 0.7 : 0; w.sweep.visible = w.sweep.material.opacity > 0; w.sweep.position.z = Zof(w.y) + (ph / 0.12 - 0.5) * 2; }
     room.pendants.forEach((L, i) => { L.intensity = (room.lampGain + Math.sin(time * 1.3 + i) * 0.25) * hour.lamps; });
     for (const [o, what, full] of ownLamps) o[what] = full * hour.lamps;
     if (decor) decor.children.forEach(c => { if (c.userData.flicker) c.material.opacity = 0.55 + Math.sin(time * 17) * 0.1 + Math.sin(time * 7) * 0.08; if (c.userData.spin) c.material.color.setHSL((time * 0.3) % 1, 0.6, 0.8); });
@@ -942,6 +970,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       if (u.rise >= 0) { const t = (time - u.rise) / 0.8, e = t >= 1 ? 1 : 1 - Math.pow(1 - t, 3) + Math.sin(t * Math.PI) * 0.12; u.piv.scale.set(1, Math.max(0.01, e), 1); if (t >= 1) u.rise = -1; }
       if (u.anim) u.anim(time);
     }
+    settleUpgrades();
     if (rising) {
       const t = (time - rising.t0) / 0.8, e = t >= 1 ? 1 : 1 - Math.pow(1 - t, 3) + Math.sin(t * Math.PI) * 0.12;
       rising.g.scale.set(1, Math.max(0.01, e), 1);

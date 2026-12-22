@@ -78,6 +78,31 @@ export class Batch {
   }
 }
 
+/* SEVERAL SHAPES IN ONE MESH, so a row of taps or lamps is one draw call and not one a piece. `list` is
+   [[geometry, matrix], ...]. A normal is turned but not made one long again: the card would not have done it either, so
+   the shading comes out the same as when each shape was a mesh of its own. */
+export function fuse(list) {
+  const p = [], n = [], uv = [], ix = [], v = new THREE.Vector3(), nm = new THREE.Matrix3();
+  for (const [geo, m] of list) {
+    const a = geo.attributes, base = p.length / 3; nm.getNormalMatrix(m);
+    for (let i = 0; i < a.position.count; i++) {
+      v.fromBufferAttribute(a.position, i).applyMatrix4(m); p.push(v.x, v.y, v.z);
+      v.fromBufferAttribute(a.normal, i).applyMatrix3(nm); n.push(v.x, v.y, v.z);
+      uv.push(a.uv.getX(i), a.uv.getY(i));
+    }
+    for (let i = 0; i < geo.index.count; i++) ix.push(base + geo.index.getX(i));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
+  return g;
+}
+/* where a shape goes: its place, its turn and its size, as a mesh would have them */
+const spot = new THREE.Object3D();
+export const placed = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => { spot.position.set(x, y, z); spot.rotation.set(rx, ry, rz); spot.scale.set(sx, sy, sz); spot.updateMatrix(); return spot.matrix.clone(); };
+/* a signboard: a plain edge and a painted front and back, in two draw calls (a box asks for one a side) */
+function boardGeometry(w, h, d) { const g = new THREE.BoxGeometry(w, h, d); g.clearGroups(); g.addGroup(0, 24, 0); g.addGroup(24, 12, 1); return g; }
+
 /* A TAP on the bar: a chrome column and arm, a nozzle over the drip line, and a lacquered handle in the drink's
    colour with a gold band. Used for the two starting taps and the third. */
 const tapParts = { col: new THREE.CylinderGeometry(0.045, 0.055, 0.4, 20), arm: new THREE.CylinderGeometry(0.03, 0.03, 0.15, 16), noz: new THREE.CylinderGeometry(0.022, 0.028, 0.08, 16), collar: new THREE.CylinderGeometry(0.04, 0.045, 0.05, 20), band: new THREE.TorusGeometry(0.043, 0.008, 8, 24), handle: handleGeometry() };
@@ -85,16 +110,22 @@ const gold = new THREE.MeshStandardMaterial({ color: 0xffb43d, metalness: 0.7, r
 const tapMetal = { dull: new THREE.MeshStandardMaterial({ color: 0x7c8286, metalness: 0.6, roughness: 0.62 }), brass: new THREE.MeshStandardMaterial({ color: 0xc99a4a, metalness: 0.9, roughness: 0.22 }), gold: new THREE.MeshStandardMaterial({ color: 0xffc83d, metalness: 0.95, roughness: 0.16 }) };
 /* how tall a tap stands at a level: the towers grow twice on the way up */
 export const tapRise = (lv) => lv >= 8 ? 1.35 : lv >= 4 ? 1.18 : 1;
-export function tapTower(x, y, color, chromeMat, lv = 2) {
-  const g = new THREE.Group(), X = W(x), Z = Zof(y), rise = tapRise(lv);
+export const tapTower = (x, y, color, chromeMat, lv = 2) => tapRow([[x, y, color]], chromeMat, lv);
+/* a few towers at once, [[x, y, colour], ...]: all their metal is one mesh and all their bands another, and each handle is
+   its own, for its own colour */
+export function tapRow(taps, chromeMat, lv = 2) {
+  const g = new THREE.Group(), rise = tapRise(lv), metal = [], bands = [];
   chromeMat = lv >= 10 ? tapMetal.gold : lv >= 6 ? tapMetal.brass : lv >= 2 ? chromeMat : tapMetal.dull;
-  const put = (geo, mat, px, py, rz) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py > 1.56 ? 1.1 + 0.47 * rise + (py - 1.57) : 1.1 + (py - 1.1) * rise, Z); if (geo === tapParts.col) m.scale.y = rise; if (rz) m.rotation.z = rz; m.castShadow = true; g.add(m); return m; };
-  put(tapParts.col, chromeMat, X + 0.17, 1.3);
-  put(tapParts.arm, chromeMat, X + 0.1, 1.5, Math.PI / 2);
-  put(tapParts.noz, chromeMat, X + 0.035, 1.46);
-  put(tapParts.collar, chromeMat, X + 0.06, 1.545);
-  const h = put(tapParts.handle, lacquer({ color }), X + 0.06, 1.57); h.scale.set(0.32, 0.3, 0.32);
-  const b = put(tapParts.band, gold, X + 0.06, 1.57 + 0.3 * 0.88); b.rotation.x = Math.PI / 2;
+  const H = (py) => py > 1.56 ? 1.1 + 0.47 * rise + (py - 1.57) : 1.1 + (py - 1.1) * rise;
+  const put = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; g.add(m); };
+  for (const [x, y, color] of taps) {
+    const X = W(x), Z = Zof(y);
+    metal.push([tapParts.col, placed(X + 0.17, H(1.3), Z, 0, 0, 0, 1, rise, 1)], [tapParts.arm, placed(X + 0.1, H(1.5), Z, 0, 0, Math.PI / 2)],
+      [tapParts.noz, placed(X + 0.035, H(1.46), Z)], [tapParts.collar, placed(X + 0.06, H(1.545), Z)]);
+    put(fuse([[tapParts.handle, placed(X + 0.06, H(1.57), Z, 0, 0, 0, 0.32, 0.3, 0.32)]]), lacquer({ color }));
+    bands.push([tapParts.band, placed(X + 0.06, H(1.57 + 0.3 * 0.88), Z, Math.PI / 2)]);
+  }
+  put(fuse(metal), chromeMat); put(fuse(bands), gold);
   return g;
 }
 
@@ -213,11 +244,12 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   const back = new THREE.Mesh(new THREE.PlaneGeometry(fw, wallH), wallMat); back.scale.x = 1 / K; back.position.set(W(fw / 2), wallH / 2, Zof(14.2)); back.receiveShadow = true; group.add(back);
   const sideTex = surfTex('walls', st.walls, [6 / K, 2]);
   const sideMat = new THREE.MeshStandardMaterial({ map: sideTex, roughness: 0.9 });
-  const west = new THREE.Mesh(new THREE.PlaneGeometry(14.4, wallH), sideMat); west.scale.x = 1 / K; west.rotation.y = Math.PI / 2; west.position.set(W(-0.2), wallH / 2, Zof(7)); group.add(west);
+  const lit = [], unlit = [[new THREE.PlaneGeometry(14.4, wallH), placed(W(-0.2), wallH / 2, Zof(7), 0, Math.PI / 2, 0, 1 / K)]];   // the pieces that take a shadow, and those that do not
   /* the east wall, with a wide opening to the patio when there is one */
-  const eastPart = (y0, y1) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(y1 - y0, wallH), sideMat); m.scale.x = 1 / K; m.rotation.y = -Math.PI / 2; m.position.set(W(W8 + 0.2), wallH / 2, Zof((y0 + y1) / 2)); m.receiveShadow = true; group.add(m); };
-  if (map.patio) { eastPart(-0.2, 6.2); eastPart(9.8, 14.2); const lintel = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.7), sideMat); lintel.scale.x = 1 / K; lintel.rotation.y = -Math.PI / 2; lintel.position.set(W(W8 + 0.2), wallH - 0.35, Zof(8)); group.add(lintel); }
+  const eastPart = (y0, y1) => lit.push([new THREE.PlaneGeometry(y1 - y0, wallH), placed(W(W8 + 0.2), wallH / 2, Zof((y0 + y1) / 2), 0, -Math.PI / 2, 0, 1 / K)]);
+  if (map.patio) { eastPart(-0.2, 6.2); eastPart(9.8, 14.2); unlit.push([new THREE.PlaneGeometry(3.6, 0.7), placed(W(W8 + 0.2), wallH - 0.35, Zof(8), 0, -Math.PI / 2, 0, 1 / K)]); }
   else eastPart(-0.2, 14.2);
+  { const a = new THREE.Mesh(fuse(unlit), sideMat), b = new THREE.Mesh(fuse(lit), sideMat); b.receiveShadow = true; group.add(a, b); }
 
   const B = new Batch(), M = new Batch(), G = new Batch(), T = new Batch(), Bt = new Batch();
   const cn = map.counter, S = map.stations;
@@ -267,7 +299,7 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   /* the taps: dull steel, then chrome, a brass rim on the tray, a taller tower, a rail joining them, brass, a badge on the
      rail, taller again, the badge lit, and gold */
   const lt = lvOf('taps'), tcol = lt >= 10 ? GD : lt >= 6 ? BR : 0xc7ccd1, ttop = 1.1 + 0.4 * tapRise(lt), tmid = (S.tap0.y + S.tap1.y) / 2;
-  for (const id of ['tap0', 'tap1']) padd('taps', tapTower(cn.x0, S[id].y, new THREE.Color(cfg.drinks[S[id].drink].color), chromeMat, lt));
+  padd('taps', tapRow(['tap0', 'tap1'].map(id => [cn.x0, S[id].y, new THREE.Color(cfg.drinks[S[id].drink].color)]), chromeMat, lt));
   M.tag('taps'); B.tag('taps'); G.tag('taps');
   M.box(cn.x0 + 0.06, cn.x0 + 0.3, S.tap0.y - 0.12, S.tap1.y + 0.12, 1.02, 1.11, lt >= 2 ? 0x8a9298 : 0x666c70);
   if (lt >= 3) M.box(cn.x0 + 0.04, cn.x0 + 0.32, S.tap0.y - 0.14, S.tap1.y + 0.14, 1.1, 1.118, lt >= 10 ? GD : BR);
@@ -308,17 +340,14 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   }
   M.tag(); B.tag();
   const seatR = lst >= 4 ? 0.26 : 0.22, seatH = lst >= 4 ? 0.13 : 0.08;
-  const seatGeo = new THREE.CylinderGeometry(seatR, seatR, seatH, 28);
+  /* a seat and its back rest are one shape, so all the stools are one draw call */
+  const seatParts = [[new THREE.CylinderGeometry(seatR, seatR, seatH, 28), placed(0, 0.72 + seatH / 2, 0)]];
+  if (lst >= 6) seatParts.push([new THREE.BoxGeometry(0.07, backTop - 0.86, 0.5), placed(0.24 / K, (backTop + 0.86) / 2, 0)]);
   const seatMat = st.stools === 'leopard' ? new THREE.MeshStandardMaterial({ map: leopardTex, roughness: 0.6 }) : lacquer({ color: lst >= 2 ? LOOK.stools[st.stools] || LOOK.stools.red : dim(LOOK.stools[st.stools] || LOOK.stools.red, 0.6), roughness: lst >= 2 ? 0.4 : 0.8, clearcoat: lst >= 2 ? 0.7 : 0 });
-  const seats = new THREE.InstancedMesh(seatGeo, seatMat, map.stools.length);
+  const seats = new THREE.InstancedMesh(fuse(seatParts), seatMat, map.stools.length);
   const m4 = new THREE.Matrix4();
-  map.stools.forEach((y, i) => { m4.makeTranslation(W(map.stoolX), 0.72 + seatH / 2, Zof(y)); seats.setMatrixAt(i, m4); });
+  map.stools.forEach((y, i) => { m4.makeTranslation(W(map.stoolX), 0, Zof(y)); seats.setMatrixAt(i, m4); });
   seats.castShadow = true; padd('stools', seats);
-  if (lst >= 6) {
-    const backs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, backTop - 0.86, 0.5), seatMat, map.stools.length);
-    map.stools.forEach((y, i) => { m4.makeTranslation(W(map.stoolX + 0.24), (backTop + 0.86) / 2, Zof(y)); backs.setMatrixAt(i, m4); });
-    backs.castShadow = true; padd('stools', backs);
-  }
   /* the door: a frame and a mat in the cutaway south wall, and the sidewalk sign */
   /* the door and its sign: a bare frame and a plain board, then a gold border on the sign, a green frame and a red mat with
      a brass sill, a lamp on the sign, a header board, lanterns, a finer sign, planters, a wide frame with kick plates, and gold */
@@ -388,22 +417,27 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   if (cut(G).p.length) { const m = cut(G).mesh(new THREE.MeshBasicMaterial({ vertexColors: true })); if (opt.only) m.userData.piece = opt.only; group.add(m); }
   /* the windows on the east wall: night outside, headlights sweeping by */
   const winMat = new THREE.MeshBasicMaterial({ color: 0x0d1c33 });
-  out.wins = [];
+  out.wins = []; const panes = [];
   for (const y of map.patio ? [3.2, 12] : [5.5, 9.5]) {
-    const w = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.3), winMat); w.rotation.y = -Math.PI / 2; w.position.set(W(W8 + 0.15), 1.9, Zof(y)); group.add(w);
+    panes.push([new THREE.PlaneGeometry(2.0, 1.3), placed(W(W8 + 0.15), 1.9, Zof(y), 0, -Math.PI / 2)]);
     const sweep = glow(0xfff2c8, 1.1, 0); sweep.position.set(W(W8 + 0.1), 1.7, Zof(y)); group.add(sweep); out.wins.push({ y, sweep });
   }
+  group.add(new THREE.Mesh(fuse(panes), winMat));
   /* the pendants over the bar, one every three and a bit metres */
   const shadeMat = lacquer({ color: LOOK.lamps[st.lamps] || LOOK.lamps.green, roughness: 0.4, metalness: st.lamps === 'copper' ? 0.85 : 0.2, side: THREE.DoubleSide, emissive: st.lamps === 'milk' ? 0x8a7a5a : 0x000000 });
   const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffe0a8 });
+  const shades = [], bulbs = [], cone = new THREE.ConeGeometry(0.32, 0.3, 28, 1, true), globe = new THREE.SphereGeometry(0.09, 8, 6), gs = ll >= 7 ? 1.6 : 1;
   out.pendants = []; out.lampGain = ll >= 9 ? 9 : 7;
   lampAt.forEach(([x, y], i) => {
     const bar = x < 10, L = new THREE.PointLight(0xffa860, bar ? out.lampGain : out.lampGain - 1, bar ? 7.5 : 8, 1.4); L.position.set(W(x), 2.55, Zof(y)); group.add(L);
-    if (ll >= 2) { const shade = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.3, 28, 1, true), shadeMat); shade.scale.set(lampWide, ll >= 3 ? 1 : 0.8, lampWide); shade.position.set(W(x), 2.75, Zof(y)); padd('lamps', shade); }
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), bulbMat); if (ll >= 7) bulb.scale.setScalar(1.6); bulb.position.set(W(x), 2.6, Zof(y)); padd('lamps', bulb);
+    if (ll >= 2) shades.push([cone, placed(W(x), 2.75, Zof(y), 0, 0, 0, lampWide, ll >= 3 ? 1 : 0.8, lampWide)]);
+    bulbs.push([globe, placed(W(x), 2.6, Zof(y), 0, 0, 0, gs, gs, gs)]);
     const g = glow(0xffb060, ll >= 9 ? 2.1 : 1.6, ll >= 9 ? 0.65 : 0.55); g.position.set(W(x), 2.5, Zof(y)); padd('lamps', g);
     if (bar) out.pendants.push(L);
   });
+  /* every shade is one mesh and every bulb another, however many lamps the room has */
+  if (shades.length) padd('lamps', new THREE.Mesh(fuse(shades), shadeMat));
+  padd('lamps', new THREE.Mesh(fuse(bulbs), bulbMat));
   /* the neon on the back wall: the bar's name, in the colour chosen */
   const nc = '#' + new THREE.Color(LOOK.neon[st.neon] || LOOK.neon.pink).getHexString();
   const name = (layout.name || 'The Corner Tap').toUpperCase();
@@ -446,12 +480,13 @@ export function buildRoom(map, layout, cfg, opt = {}) {
      and OPEN sits square in the wall over the door. They are big enough to read at that slant. */
   const hang = (x, y, z, turn, id) => { const G = new THREE.Group(); G.rotation.y = turn; G.position.set(x, y, z); return padd(id, G); };
   const nameG = hang(sx, 2.75, sz, Math.PI / 2, 'door'); out.nameG = nameG;
-  const sign = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.17, 0.06), [0, 0, 0, 0, 1, 1].map(k => k ? new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.6 }) : new THREE.MeshStandardMaterial({ color: 0x3a2412, roughness: 0.7 })));
+  const sign = new THREE.Mesh(boardGeometry(2.5, 1.17, 0.06), [new THREE.MeshStandardMaterial({ color: 0x3a2412, roughness: 0.7 }), new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.6 })]);
   nameG.add(sign);
   const iron = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 0.6, roughness: 0.5 });
-  for (const dx of [-0.95, 0.95]) { const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.3, 6), iron); ch.position.set(dx, 0.73, 0); nameG.add(ch); }
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.05, 0.05), iron); bar.position.set(0, 0.88, 0); nameG.add(bar);
-  if (ld >= 4) { const signLamp = glow(0xffc070, 1.2, 0.35); signLamp.position.set(0, 0.3, 0.3); nameG.add(signLamp); const arm = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.34), iron); arm.position.set(0, 0.86, 0.16); nameG.add(arm); }
+  const bracket = [[new THREE.BoxGeometry(2.7, 0.05, 0.05), placed(0, 0.88, 0)]];
+  for (const dx of [-0.95, 0.95]) bracket.push([new THREE.CylinderGeometry(0.014, 0.014, 0.3, 6), placed(dx, 0.73, 0)]);
+  if (ld >= 4) { const signLamp = glow(0xffc070, 1.2, 0.35); signLamp.position.set(0, 0.3, 0.3); nameG.add(signLamp); bracket.push([new THREE.BoxGeometry(0.04, 0.04, 0.34), placed(0, 0.86, 0.16)]); }
+  nameG.add(new THREE.Mesh(fuse(bracket), iron));
   /* OPEN, over the door (the owner, 2026-12-09: "I want the open sign to look like a true open sign"): the neon sign every
      bar has in its window. A black board in a frame, OPEN in red tube and a blue tube round it. The tubes are there, cold and
      grey, when the pub is shut; flipping the sign lights them (`openSign` is the lit layer, faded in by the renderer). */
@@ -498,12 +533,13 @@ export function buildRoom(map, layout, cfg, opt = {}) {
   const openG = hang(W(map.doorIn[0]), 2.68 + oh / 2, Zof(-0.05), 0, 'open'); out.openG = openG; out.openSize = [ow, oh];
   /* unlit on purpose: a shiny black board picks up the studio's reflections and goes grey. An oval is cut out of its board. */
   const dark = openArt(false);
-  if (oOval) for (const turn of [0, Math.PI]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(ow, oh), new THREE.MeshBasicMaterial({ map: dark, alphaTest: 0.5, transparent: false })); m.rotation.y = turn; m.position.z = turn ? -0.02 : 0.02; openG.add(m); }
-  else openG.add(new THREE.Mesh(new THREE.BoxGeometry(ow, oh, 0.06), [0, 0, 0, 0, 1, 1].map(k => k ? new THREE.MeshBasicMaterial({ map: dark }) : new THREE.MeshBasicMaterial({ color: 0x0b0b0d }))));
-  if (!oTall) for (const k of [-1, 1]) { const len = lo >= 3 ? 0.3 : 0.16, ch = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, len, 6), iron); ch.position.set(k * ow * (oOval ? 0.22 : 0.27), oh / 2 - (oOval ? 0.03 : 0) + len / 2, 0); openG.add(ch); }
+  const face = new THREE.PlaneGeometry(ow, oh), twoSided = (z) => fuse([[face, placed(0, 0, z)], [face, placed(0, 0, -z, 0, Math.PI)]]);   // one seen from the street, one from the room
+  if (oOval) openG.add(new THREE.Mesh(twoSided(0.02), new THREE.MeshBasicMaterial({ map: dark, alphaTest: 0.5, transparent: false })));
+  else openG.add(new THREE.Mesh(boardGeometry(ow, oh, 0.06), [new THREE.MeshBasicMaterial({ color: 0x0b0b0d }), new THREE.MeshBasicMaterial({ map: dark })]));
+  if (!oTall) { const len = lo >= 3 ? 0.3 : 0.16, link = new THREE.CylinderGeometry(0.01, 0.01, len, 6); openG.add(new THREE.Mesh(fuse([-1, 1].map(k => [link, placed(k * ow * (oOval ? 0.22 : 0.27), oh / 2 - (oOval ? 0.03 : 0) + len / 2, 0)])), iron)); }
   out.openSign = new THREE.Group();
   const litArt = openArt(true);
-  for (const dz of [0.035, -0.035]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(ow, oh), new THREE.MeshBasicMaterial({ map: litArt, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, toneMapped: false })); m.position.z = dz; if (dz < 0) m.rotation.y = Math.PI; out.openSign.add(m); }
+  out.openSign.add(new THREE.Mesh(twoSided(0.035), new THREE.MeshBasicMaterial({ map: litArt, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, toneMapped: false })));
   openG.add(out.openSign);
   /* a lamp inside the door, over where the line waits: the lamps over the bar do not reach this far */
   { const L = new THREE.PointLight(0xffb878, 5, 5.5, 1.4); L.position.set(W(map.doorIn[0] - 1.2), 2.3, Zof(0.15)); group.add(L); }
