@@ -901,6 +901,11 @@ async function possessions() {
 
     /* a pass flies, and a teammate's shot is the answer */
     await deal(page, 'buzzer');
+    /* A SCENE THAT WAITS FOR ITS ROOM WAITS EMPTY. The last scene's choices
+       were left in the caption under the hold, hidden but in the page, and
+       anything that looked for this scene's choices found those. */
+    const held = await page.evaluate(() => { const o = document.querySelector('#scov'); return { hold: o.classList.contains('sc-hold'), left: [...o.querySelectorAll('.sc-body button, .sc-body p')].map((e) => e.textContent.slice(0, 24)) }; });
+    ok(!held.hold || !held.left.length, `14 a scene held for its room shows nothing left from the last one (${held.hold ? (held.left.join(', ') || 'empty') : 'not held'})`);
     await toChoice(page);
     await page.click('#scov .ps-go');
     await waitPlay(page);

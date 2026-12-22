@@ -1515,6 +1515,9 @@ function play(beats, ctx, opts){
     if (rm3 && !rm3.hasAttribute('data-res') && !rm3._held) {
       var t0 = Date.now(), mine = bt;
       ov.classList.add('sc-hold');
+      /* and what the caption said before is gone while it waits: the last
+         scene's choices stayed in the page under the hold, hidden but there */
+      $('.sc-body').innerHTML = ''; typing = false; $('.sc-tap').hidden = true;
       var wait = function(){
         if (done || list[i] !== mine) { ov.classList.remove('sc-hold'); return; }
         if (rm3.hasAttribute('data-res') || !rm3.isConnected || Date.now() - t0 >= HOLD_MAX) { ov.classList.remove('sc-hold'); ov._held = Date.now() - t0; return say(bt); }
