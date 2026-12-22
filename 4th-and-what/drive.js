@@ -237,6 +237,9 @@
   st = load(KEY); if (st && st.v !== 1) st = null;
   function track(n, p) { if (root.FAW_EVENTS) root.FAW_EVENTS.track(n, p); }
   function hash() { if (location.hash !== '#drive') history.replaceState(null, '', '#drive'); }
+  /* back on Call it inside the drill is the same screen: no new history entry for each snap
+     (QA, 2026-12-21: two snaps took three Backs to reach Home) */
+  function toCall() { if (A.current() === 'call' && location.hash === '#drive') history.replaceState(null, '', '#call'); A.show('call'); hash(); }
 
   function fresh(level) { st = newDrive(root.FAW_RNG.freshSeed(), level); st.started = false; save(KEY, st); }
   function apply() {
@@ -337,7 +340,7 @@
     if (!canSpike(st)) return;
     st = spike(st); save(KEY, st);
     if (root.FAW_FEEL) root.FAW_FEEL.play('whistle');
-    apply(); A.show('call'); hash();
+    apply(); toCall();
   });
   $('drvTO').addEventListener('click', function () {
     if (!canTimeout(st)) return;
@@ -356,6 +359,9 @@
     if (!active || !st || st.over) return false;
     if (!st.started) return true;
     if (atSnap(st, huddleOf(card)) > 0) return false;
+    /* a timeout or a spike would save it: back to Call it, where Snap it says which (QA, 2026-12-21:
+       Draw your own snapped from the Studio, past that wait, and the drive ran out with timeouts left) */
+    if (canTimeout(st) || canSpike(st)) { A.show('call'); hash(); return true; }
     st = expire(st); finish(); showCard(st);
     return true;
   }
@@ -395,7 +401,7 @@
     liveRes = null;
     if (!active) return;
     if (st.over) { showCard(st); return; }
-    $('watch').hidden = true; apply(); A.show('call'); hash();
+    $('watch').hidden = true; apply(); toCall();
   }
   /* the drive is over: the events, the best, and the drive kept for the card */
   function finish() {
@@ -469,7 +475,7 @@
      each once, none that is in it already */
   $('drvSaveAll').addEventListener('click', function () {
     var list = savable(shown || st); if (!list.length) return;
-    if (!A.signedIn()) { A.saveDialog(A.copy(list[0].play), { distance: list[0].distance }); return; }
+    if (!A.signedIn()) { A.saveDialog(A.copy(list[0].play), { name: nameOf(list[0]), distance: list[0].distance }); return; }
     A.openStore().then(function () {
       var books = A.store.books();
       A.fill($('drvAllBook'), books.map(function (b) { return [b.id, b.name]; }).concat([['__new', 'A new playbook']]), books[0] ? books[0].id : '__new');
