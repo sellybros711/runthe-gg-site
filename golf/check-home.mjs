@@ -12,6 +12,10 @@
  *   SHEET    the pin sheet opens only from the bar: a popover under it on a desktop, the bottom sheet on a phone. Escape,
  *            a click outside and the close button shut it, and the focus goes back to the bar. Nothing opens by itself.
  *   HUBS     the door's glass button style stays on the doors: the hubs (also class ft-hub) wrap and keep their case.
+ *   FIT      on a phone nothing above the doors touches them or each other: every phone size, with the gift note, five pins,
+ *            the pass, the countdown, the welcome back card, a guest, and the bottom ad banner landing AFTER the home is
+ *            drawn (it moves the doors and resizes nothing). The two titles share a line, and Putt Putt's lives are inside
+ *            its gold button (the owner, 2026-12-22).
  *   KEPT     the event pennant and the login gift note are still on the home.
  */
 import { chromium } from 'playwright';
@@ -30,7 +34,11 @@ const STAGE = (o) => {
   try { cloudPush = function () {}; } catch (e) {}
   localStorage.clear(); localStorage.setItem('bag_tour_done', 'true');
   for (let i = 1; i < 6; i++) localStorage.setItem(i === 1 ? 'bag_s1_launch_seen' : 'bag_s' + i + '_launch_seen', '1');
-  if (o.uid) _walletCache = { paid: 0, lifePurchased: 0, lifeGranted: 0, tokens: 0, passActive: false, passPeriod: '' };
+  if (o.uid) _walletCache = { paid: 0, lifePurchased: 0, lifeGranted: 0, tokens: 0, passActive: !!o.pro, passPeriod: '' };
+  if (o.pro) walletStale = () => false;
+  _passHist = o.back ? ['S' + (passSeason().n - 1)] : []; _passHistUid = o.uid || null;
+  if (o.name) S.name = o.name;
+  if (o.pro) { const ps = passState(); ps.xp = passXpForTier(20); LS.set(acctKey('bag_tourpass'), ps); }
   if (o.career) { LS.set('bag_lastmode', 'career'); LS.set(acctKey('bag_careersave'), { year: o.career, career: { year: o.career }, slots: {}, name: S.name, look: S.look, ovr: 78, savedAt: Date.now() }); }
   if (o.draft) { LS.set('bag_lastmode', 'career'); const sl = {}; for (let i = 0; i < o.draft; i++) sl['s' + i] = { id: i }; LS.set(acctKey('bag_resume'), { slots: sl, name: S.name, look: S.look }); }
   const st = { v: 2, tours: {} };
@@ -49,9 +57,8 @@ const STAGE = (o) => {
 const READ = () => {
   const t = (q) => { const e = document.querySelector(q); return e ? e.innerText.replace(/\s+/g, ' ').trim() : null; };
   const box = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right }; };
-  return { pro: t('.ft-door.pro .ft-play'), putt: t('.ft-door.putt .ft-play'), proHub: t('.ft-door.pro .ft-hub'), puttHub: t('.ft-door.putt .ft-hub'),
-    kicker: document.querySelectorAll('.ft-dk,.ft-go').length, proChips: document.querySelectorAll('.ft-door.pro .ft-chip').length,
-    puttChips: [].map.call(document.querySelectorAll('.ft-door.putt .ft-chip'), (e) => e.innerText.replace(/\s+/g, ' ').trim()),
+  return { pro: t('.ft-door.pro .ft-play'), putt: t('.ft-door.putt .ft-play .ft-pl'), lives: t('.ft-door.putt .ft-play .ft-lives'), puttAria: (document.querySelector('.ft-door.putt .ft-play') || document.body).getAttribute('aria-label'), proHub: t('.ft-door.pro .ft-hub'), puttHub: t('.ft-door.putt .ft-hub'),
+    kicker: document.querySelectorAll('.ft-dk,.ft-go').length, chips: document.querySelectorAll('.ft-door .ft-chip,.ft-door .ft-row').length, titles: [].map.call(document.querySelectorAll('.ft-door .ft-dt'), box),
     pins: t('.ft-today .ft-tdpins .ft-tdl'), tiles: document.querySelectorAll('.ft-today .ft-tdpins .ft-pf').length, nPins: ftPins().length,
     passK: t('.ft-today .ft-tdpass .ft-tdk'), passN: t('.ft-today .ft-tdpass .ft-tdn'), passS: t('.ft-today .ft-tdpass .ft-tds'),
     passV: t('.ft-today .ft-tdpass .ft-tdv'), passGo: t('.ft-today .ft-tdpass .ft-tdgo'), passBar: !!document.querySelector('.ft-today .ft-tdpass .ft-tdbar'),
@@ -69,9 +76,10 @@ const hit = (a, c) => !!(a && c && a.l < c.r && a.r > c.l && a.t < c.b && a.b > 
 
 const b = await chromium.launch();
 const errs = [];
-const open = async (iso, w, h) => {
+const open = async (iso, w, h, insets) => {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: w < 600, hasTouch: w < 600 });
   const page = await ctx.newPage();
+  if (insets) await (await ctx.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets });
   page.on('pageerror', (e) => errs.push(String(e)));
   await page.route(/supabase|googlesyndication|google-analytics|googletagmanager|jsdelivr|doubleclick|adservice/, (r) => r.abort());
   await page.addInitScript(() => { try { localStorage.setItem('bag_tour_done', 'true'); localStorage.setItem('bag_spooky_2026_seen', 'true'); } catch (e) {} });
@@ -112,7 +120,8 @@ try {
     }
     let r = await stage(page, { uid: 'h-mid', career: 3, lv: 23 });
     ok(`${w}x${h}: the glass buttons say Open Pro Tour and Open Putt Putt`, /^OPEN PRO TOUR$/i.test(r.proHub || '') && /^OPEN PUTT PUTT$/i.test(r.puttHub || ''), r);
-    ok(`${w}x${h}: no door kicker or link; Pro Tour has no chips, Putt Putt only its hearts`, r.kicker === 0 && r.proChips === 0 && r.puttChips.length === 1 && /9\/9/.test(r.puttChips[0]), r);
+    ok(`${w}x${h}: no door kicker, link or chip; Putt Putt's lives are in its gold button, on screen and read out`, r.kicker === 0 && r.chips === 0 && /9\/9$/.test(r.lives || '') && r.puttAria === 'Continue: Hole 23. 9 of 9 lives', r);
+    ok(`${w}x${h}: the two door titles share a line and a size`, r.titles.length === 2 && Math.abs(r.titles[0].t - r.titles[1].t) <= 2 && Math.abs(r.titles[0].b - r.titles[1].b) <= 2, r.titles);
     ok(`${w}x${h}: the doors sit inside the screen and the page never scrolls sideways`, r.sw === r.vw && r.doors.every((d) => d.l >= 0 && d.r <= r.vw && d.b <= r.vh), r);
     const go = await page.evaluate(() => { const out = {};
       document.querySelector('.ft-door.pro .ft-hub').click(); out.proHub = S.screen; S.screen = 'title'; render();
@@ -194,6 +203,59 @@ try {
     const o = await page.evaluate(() => { document.querySelector('.ft-today .ft-cd').click(); const x = S.overlay; S.overlay = null; render(); return x; });
     ok('...and it opens the Tour Pass', o === 'tourpass', o);
     await page.context().close();
+  }
+
+  head('the phone home fits: nothing above the doors touches them or each other (the owner, 2026-12-22)');
+  {
+    // the ad network is blocked here, so its slot is marked filled by hand: the real strip, at its real size
+    const AD = () => { golfAds(); const i = document.querySelector('[data-ad-zone="sticky"] ins'); if (!i) return false; i.setAttribute('data-ad-status', 'filled'); return true; };
+    const FIT = () => {
+      const R = (e) => { const r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right, h: r.height }; };
+      const seen = (q) => { const e = document.querySelector('.ft-home ' + q); return e && e.getBoundingClientRect().height ? e : null; };
+      const names = ['.ft-tag', '.ft-giftnote', '.ft-cb', '.ft-today', '.ft-door.pro .ft-dt', '.ft-door.putt .ft-dt', '.ft-door.pro .ft-play', '.ft-door.putt .ft-play', '.ft-door.pro .ft-hub', '.ft-door.putt .ft-hub'];
+      const bx = names.map((n) => [n, seen(n)]).filter((x) => x[1]).map(([n, e]) => [n, R(e)]), over = [], off = [], small = [], cut = [];
+      const top = document.querySelector('.ft-tb').getBoundingClientRect().bottom, nav = document.querySelector('.botnav').getBoundingClientRect(), pass = document.querySelector('.botnav .nf-disc');
+      const foot = Math.min(nav.top, pass ? pass.getBoundingClientRect().top : 1e9);
+      for (let i = 0; i < bx.length; i++) { const a = bx[i][1];
+        for (let j = i + 1; j < bx.length; j++) { const c = bx[j][1]; if (a.l < c.r - .5 && a.r > c.l + .5 && a.t < c.b - .5 && a.b > c.t + .5) over.push(bx[i][0] + ' on ' + bx[j][0]); }
+        if (a.t < top - .5 || a.b > foot + .5 || a.l < 0 || a.r > innerWidth) off.push(bx[i][0]); }
+      for (const q of ['.ft-giftnote', '.ft-tdpins', '.ft-tdpass', '.ft-cbbuy', '.ft-door.pro .ft-play', '.ft-door.putt .ft-play', '.ft-door.pro .ft-hub', '.ft-door.putt .ft-hub']) { const e = seen(q); if (e && R(e).h < 43.5) small.push(q); }
+      // nothing cut: every line is as wide as its words, and every row holds its own lines
+      document.querySelectorAll('.ft-home .ft-nm,.ft-home .ft-tds,.ft-home .ft-tdk,.ft-home .ft-pl small,.ft-home .ft-pl').forEach((e) => { if (e.scrollWidth > e.clientWidth + 1) cut.push(e.className || e.textContent); });
+      [['.ft-tdpass', '.ft-tdb'], ['.ft-tdpass', '.ft-tdring'], ['.ft-tag', '.ft-tagt'], ['.ft-giftnote', 'b'], ['.ft-cb', '.ft-cbbuy'], ['.ft-door.putt .ft-play', '.ft-lives'], ['.ft-door.putt .ft-play', '.ft-pl'], ['.ft-door.pro .ft-play', '.ft-pl']].forEach(([o, i]) => { const a = seen(o), c = a && a.querySelector(i); if (!c) return; const x = R(a), y = R(c);
+        if (y.h && (y.t < x.t - .5 || y.b > x.b + .5 || y.l < x.l - .5 || y.r > x.r + .5)) cut.push(i + ' out of ' + o); });
+      const pl = seen('.ft-door.putt .ft-pl'), lv = seen('.ft-door.putt .ft-play .ft-lives'), ti = ['pro', 'putt'].map((d) => R(seen('.ft-door.' + d + ' .ft-dt')));
+      const f = seen('.ft-fig'), se = document.scrollingElement;
+      return { over, off, small, cut, line: Math.abs(ti[0].t - ti[1].t) <= 2 && Math.abs(ti[0].h - ti[1].h) <= 1, lives: !!(lv && pl && R(pl).r <= R(lv).l), golfer: f ? Math.round(R(f).h) : 0,
+        scroll: se.scrollHeight > innerHeight + 1 && getComputedStyle(document.body).overflowY !== 'hidden' && se.scrollTop > 0 || se.scrollWidth > innerWidth, cls: document.querySelector('.ft-home').className,
+        has: ['.ft-giftnote', '.ft-cb', '.ft-tdpass', '.ft-cd'].filter(seen).join(' '), ad: document.querySelector('[data-ad-zone="sticky"]') ? document.querySelector('[data-ad-zone="sticky"]').offsetHeight : 0 }; };
+    const own = { uid: 'h-own', pro: true, gift: true, lv: 88, name: 'Lonnie Hawkins' };
+    const DEC = '2026-12-22T16:00:00Z', LAST = '2026-12-01T16:00:00Z';
+    const WHO = [['the owner\'s home (gift, 5 pins, the pass)', DEC, own, '.ft-giftnote .ft-tdpass'], ['no gift', DEC, { ...own, gift: false }, '.ft-tdpass'], ['a guest', DEC, {}, '.ft-tdpass'],
+      ['the longest hole name (Members, hole 18)', DEC, { ...own, cur: { tid: 'members', n: 18, s: 1, b: [1, 2], t: 1 } }, '.ft-giftnote .ft-tdpass'],
+      ['no pass, a gift', DEC, { ...own, pro: false }, '.ft-giftnote .ft-tdpass'], ['welcome back and a gift', DEC, { ...own, pro: false, back: true }, '.ft-giftnote .ft-cb'],
+      ['the countdown, a gift', LAST, own, '.ft-giftnote .ft-tdpass .ft-cd'], ['welcome back, a gift and the countdown', LAST, { ...own, pro: false, back: true }, '.ft-giftnote .ft-cb .ft-cd']];
+    // the last is the owner's own phone, notch and home indicator in (the banner carries the bottom inset, once)
+    for (const [w, h, insets] of [[390, 844], [375, 667], [360, 740], [393, 852], [430, 932], [390, 664], [440, 956, { top: 62, bottom: 34 }]]) {
+      for (const iso of [DEC, LAST]) {
+        const page = await open(iso, w, h, insets);
+        for (const [who, when, o, has] of WHO) { if (when !== iso) continue;
+          await page.evaluate(() => { RTG_ADS.dropSticky(); });
+          await stage(page, o);
+          const a = await page.evaluate(FIT), up = await page.evaluate(AD); await page.waitForTimeout(250);
+          const c = await page.evaluate(FIT);
+          await page.evaluate(() => { document.querySelector('.rtg-sticky-x').click(); }); await page.waitForTimeout(200);
+          const z = await page.evaluate(FIT);
+          await page.evaluate(() => { render(); }); await page.waitForTimeout(200); const n = await page.evaluate(FIT); await page.evaluate(() => sessionStorage.clear());
+          for (const [k, r] of [['no ad', a], ['the ad lands', c], ['the ad is closed', z]])
+            ok(`${w}x${h}, ${who}, ${k}: nothing overlaps, is cut or is off the screen, taps are 44px, the titles line up, the lives are in the button`,
+              up && r.has === has && (k === 'the ad lands' ? r.ad >= 70 : r.ad === 0) && !r.over.length && !r.off.length && !r.small.length && !r.cut.length && r.line && r.lives && !r.scroll, r);
+          ok(`${w}x${h}, ${who}: closing the ad hands its room back, the same home as one drawn without it`, z.golfer === n.golfer && z.cls === n.cls, [a.golfer, c.golfer, z.golfer, n.golfer]);
+          if (o === own && iso === DEC) ok(`${w}x${h}, ${who}: the golfer is still on the tee with the ad up`, c.golfer >= 56, c.golfer);
+        }
+        await page.context().close();
+      }
+    }
   }
 
   head('the pin sheet: a popover on a desktop, the bottom sheet on a phone');
