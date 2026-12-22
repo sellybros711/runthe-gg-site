@@ -2551,8 +2551,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "116",
-      "sha": "bf900199d2039652"
+      "v": "117",
+      "sha": "9b8be744cd5e2253"
     }
   },
   "baseball/how-to-play.html": {
@@ -3951,16 +3951,16 @@
   },
   "bar/main.js": {
     "config.js": {
-      "v": "48",
-      "sha": "b629d754b5e4b2f6"
+      "v": "49",
+      "sha": "86e213e78c9e3305"
     },
     "map.js": {
       "v": "23",
       "sha": "38cb7ef7d6b131aa"
     },
     "snap.js": {
-      "v": "65",
-      "sha": "7a9707b8b0869854"
+      "v": "66",
+      "sha": "1bec45b2e89587d7"
     },
     "sim.js": {
       "v": "55",
@@ -3979,8 +3979,8 @@
       "sha": "ac64dfb5f9cdc072"
     },
     "render.js": {
-      "v": "91",
-      "sha": "91d1f921122ab875"
+      "v": "92",
+      "sha": "27e599f6164cd119"
     },
     "sound.js": {
       "v": "5",
@@ -4121,8 +4121,8 @@
       "sha": "7ca7af7c6373f1f4"
     },
     "render.js": {
-      "v": "91",
-      "sha": "91d1f921122ab875"
+      "v": "92",
+      "sha": "27e599f6164cd119"
     }
   },
   "bar/sim.js": {
@@ -4157,8 +4157,8 @@
       "sha": "ac634785e70e25fb"
     },
     "pov.js": {
-      "v": "61",
-      "sha": "9e76866d3a6319dd"
+      "v": "62",
+      "sha": "0215f7a26d10367d"
     },
     "bottles.js": {
       "v": "1",
@@ -4177,12 +4177,20 @@
       "sha": "3795f3974f1f7e3a"
     },
     "front.js": {
-      "v": "3",
-      "sha": "ba1d3ce027c5f67b"
+      "v": "4",
+      "sha": "a9080342df1b0537"
+    },
+    "dusk.js": {
+      "v": "1",
+      "sha": "0b7a2987ef707974"
+    },
+    "sunlight.js": {
+      "v": "1",
+      "sha": "3798ac740413f57e"
     },
     "street.js": {
-      "v": "21",
-      "sha": "a1abc215dbd126db"
+      "v": "22",
+      "sha": "c359e93bff03f710"
     }
   },
   "course/map.js": {
@@ -4333,6 +4341,18 @@
     "look.js": {
       "v": "4",
       "sha": "bbd11fcdb0af15bb"
+    }
+  },
+  "bar/dusk.js": {
+    "sim.js": {
+      "v": "55",
+      "sha": "3795f3974f1f7e3a"
+    }
+  },
+  "bar/sunlight.js": {
+    "room.js": {
+      "v": "38",
+      "sha": "7ca7af7c6373f1f4"
     }
   },
   "bar/street.js": {
