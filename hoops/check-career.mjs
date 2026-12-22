@@ -5151,6 +5151,23 @@ async function browser() {
       /* WHAT MOVED: answer cards and Age up until meters and the bank have moved */
       if (await find('card')) {
         await page.waitForTimeout(300);
+        /* WHAT MOVED FLIES THERE (2026-12-22): a recorder in the page keeps
+           every flight piece's last place before it is put away, against the
+           box of the meter (or the bank) it was sent to at that frame */
+        await page.evaluate(() => {
+          window.__fl = []; const last = new Map();
+          const f = () => {
+            document.querySelectorAll('.k-fly').forEach((e) => {
+              if (e.hidden) { if (last.has(e)) { window.__fl.push(last.get(e)); last.delete(e); } return; }
+              const r = e.getBoundingClientRect(), k = e.getAttribute('data-k');
+              const m = k === 'cash' ? document.querySelector('#s-car .cr-bank') : document.querySelector('#s-car .cr-meters .k-meter.cr-m-' + k);
+              const t = m ? m.getBoundingClientRect() : null, x = r.left + r.width / 2, y = r.top + r.height / 2;
+              last.set(e, { k, out: e.classList.contains('k-fly-out'), inside: !!t && x >= t.left && x <= t.right && y >= t.top && y <= t.bottom, mark: !!(m && m.querySelector('.k-md')), tap: getComputedStyle(e).pointerEvents });
+            });
+            requestAnimationFrame(f);
+          };
+          requestAnimationFrame(f);
+        });
         let meterSeen = 0, bankSeen = 0, ovrSeen = 0, counted = 0, live = 0, liveOf = 0, lit = 0, litOf = 0;
         const bad = [];
         for (let i = 0; i < 40 && (meterSeen < 2 || bankSeen < 1 || litOf < 1 || liveOf < 4); i++) {
@@ -5216,6 +5233,11 @@ async function browser() {
         if (moving) ok(counted >= 1, `${tag}: a meter that moved four or more counts there rather than jumping (${counted} seen counting)`);
         ok(liveOf >= 3 && live === liveOf, `${tag}: right after every press the next one is under nothing at once and answers when the page's double-tap arm is over (${live} of ${liveOf})`);
         ok(litOf >= 1 && lit === litOf, `${tag}: a new card ${moving ? 'lights its band as it lands' : 'arrives with nothing moving'} (${lit} of ${litOf})`);
+        const fl = await page.evaluate(() => window.__fl || []), gain = fl.filter((x) => !x.out);
+        if (moving) {
+          ok(gain.length >= 1 && gain.every((x) => x.inside), `${tag}: what an answer moved flies from its receipt and ends inside that meter's box (${gain.filter((x) => x.inside).length} of ${gain.length} pieces, to ${[...new Set(gain.map((x) => x.k))].join(', ') || 'nothing'})`);
+          ok(fl.every((x) => x.mark && x.tap === 'none'), `${tag}: a piece flies only to a meter the engine moved, and takes no tap (${fl.filter((x) => !x.mark).length} to an unmoved meter, ${fl.filter((x) => x.tap !== 'none').length} pressable)`);
+        } else ok(!fl.length, `${tag}: with reduced motion nothing flies (${fl.length} pieces)`);
       } else ok(false, `${tag}: a life with a card waiting is found`);
 
       /* THE RIBBON: the line a life is remembered by unfurls as the end screen lands */
