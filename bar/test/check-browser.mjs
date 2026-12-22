@@ -77,6 +77,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   /* and a new pub is a dive from the street: nothing upgraded, chapter 1, the dive's own vibe */
   ok(ext.grade === 0 && ext.door === 1 && ext.lamps === 1 && ext.vibe === 'dive', name + ': a new pub\'s front is not the dive it starts as (' + JSON.stringify(ext) + ')');
   ok(ext.calls > 20 && ext.calls < 150, name + ': the street view takes ' + ext.calls + ' draw calls');
+  /* OPEN hangs in the window to the right of the door: right of the door's middle, below the fascia, inside the pane */
+  const osp = await page.evaluate(() => window.__bar.openAt());
+  ok(osp && osp.x > osp.door + 0.9 && osp.h > 0.8 && osp.h < 2.3 && osp.scale > 0.2 && osp.scale <= 1, name + ': OPEN is not in the window to the right of the door (' + JSON.stringify(osp) + ')');
   /* the look panel opens, and its close button shuts it before Play. It goes inside: no front, no golden hour. */
   await page.evaluate(() => document.querySelector('#hTabs [data-ht="you"]').click());
   ok(await page.evaluate(() => document.querySelectorAll('#hYou [data-wear]').length > 0), name + ': the look panel has no tiles');

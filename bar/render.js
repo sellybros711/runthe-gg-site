@@ -14,15 +14,15 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=37';
+import { W, Zof, K, LOOK, Batch, glow, canvasTex, buildRoom, buildDecor, buildPiece, seatHeight, drinkSpot, tapTower } from './room.js?v=38';
 import { createPeople } from './people.js?v=22';
-import { createPov } from './pov.js?v=60';
+import { createPov } from './pov.js?v=61';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite, pixelSurface } from './look.js?v=4';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=23';
 import { ingTarget, traySize, weatherOf } from './sim.js?v=55';
-import { buildFront, frontKey, frontGrade } from './front.js?v=2';
-import { buildStreet, seasonOf, setStreetHour } from './street.js?v=20';
+import { buildFront, frontKey, frontGrade } from './front.js?v=3';
+import { buildStreet, seasonOf, setStreetHour } from './street.js?v=21';
 
 const TAU = Math.PI * 2;
 export const C = {
@@ -707,8 +707,15 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       if (sky.visible) { sky.position.copy(camera.position); skyU.uTime.value = time; skyU.uWet.value = weather === 'clear' ? 0 : 1; }
       setStreetHour(fr ? 'dusk' : 'night', kd);
       if (room && room.nameG) { const g = room.nameG, o = room.openG; if (!g.userData.home) { g.userData.home = g.position.clone(); o.userData.home = o.position.clone(); }
-        /* from the street the name hangs out over the corner on its bracket, and OPEN stands proud of the fascia */
-        if (fr) { g.position.set(W(map.w + 0.02), 4.72, Zof(-1.12)); g.scale.setScalar(0.56); o.position.z = Zof(-0.3); } else { g.position.copy(g.userData.home); g.scale.setScalar(1); o.position.copy(o.userData.home); } } }
+        /* from the street the name hangs out over the corner on its bracket */
+        /* and OPEN hangs behind the glass of the window to the right of the door, sized to its pane */
+        const sp = fr && facade && facade.openSpot, sz = room.openSize;
+        if (fr) { g.position.set(W(map.w + 0.02), 4.72, Zof(-1.12)); g.scale.setScalar(0.56); } else { g.position.copy(g.userData.home); g.scale.setScalar(1); }
+        /* its lit tubes are drawn after the pane, so the glass does not wash the neon out */
+        if (room.openSign) for (const m of room.openSign.children) m.renderOrder = sp ? 8 : 0;
+        if (sp && sz) { o.position.set(W(sp.x), sp.h, Zof(0.07)); o.scale.setScalar(Math.min(1, sp.w / sz[0], sp.tall / sz[1])); }
+        else if (fr) { o.position.copy(o.userData.home); o.position.z = Zof(-0.3); o.scale.setScalar(1); }
+        else { o.position.copy(o.userData.home); o.scale.setScalar(1); } } }
     { const sky = (dusk > 0.5 ? SKY.dusk : SKY[weather]) || SKY.clear, k = Math.min(1, frameDt * 1.5); skyTo.setHex(sky[0]); hemi.color.lerp(skyTo, k); hemi.intensity += (sky[1] - hemi.intensity) * k;
       keyTo.setHex(sky[2]); key.color.lerp(keyTo, k); const was = keyShare; keyShare += (sky[3] - keyShare) * k; key.intensity *= keyShare / was; bgTo.setHex(sky[4]); if (scene.background && scene.background.isColor) scene.background.lerp(bgTo, k); }
     { const sn = seasonOf(cfg, S.no), sk = sn + '|' + roomMaxX + '|' + weather;
@@ -945,6 +952,8 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     season: () => (street ? street.season : null),
     weather: () => weather,
     /* is the building's front up (the street view), and how far golden hour is on (0 while you play) */
+    /* where OPEN hangs now, in the room's own metres (for the checks) */
+    openAt: () => (room && room.openG && map ? { x: room.openG.position.x * K + 4, h: room.openG.position.y, scale: room.openG.scale.x, door: map.doorIn[0] } : null),
     frontOn: () => !!(facade && facade.group.visible), dusk: () => dusk, frontOpt: () => frontOpt,
     /* the share of the screen the pour panel leaves free, [x0, y0, x1, y1] from 0 to 1 */
     povFrame: (f) => pov.frame(f),
