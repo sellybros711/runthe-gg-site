@@ -45,10 +45,10 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
   glasses: a pint with its head, a shot, a tall glass with ice, the empties, a basket of food.
 - **The people are smooth, with pixel detail painted on, built in code** (the owner, 2026-12-07: "Let's try smooth
   maybe that will look good", after the characters built from cubes on 2026-12-05). Everyone is built in
-  `people.js`: smooth rounded bodies, and small pixel-art textures painted in code for the face, hair and clothes
+  `figure.js` and posed in `people.js`: smooth rounded bodies, and small pixel-art textures painted in code for the face, hair and clothes
   (eyes that blink, brows and a mouth that show what they are doing, collars, buttons, laces). Nothing a guest wears has a print (the owner, 2026-12-07: "I don't like the beer shirts
   that the customers wear"). This style is settled (2026-12-07: "This style is settled upon"). A new look is
-  painted pixels, never a new shape, so customization stays cheap. Nothing is a box (the owner, 2026-12-05: "I don't
+  painted pixels and a shape on a shared sheet, never a new mesh, so customization stays cheap. Nothing is a box (the owner, 2026-12-05: "I don't
   want them to have block heads. Or blocky bodies", "Round the limbs a bit more"). They keep a 3D rendered look and
   feel (2026-12-05). Still true from before
   (2026-12-03): "Every character in the game should be unique, and have the same head size". Friendly faces, never
@@ -427,8 +427,8 @@ fascia, an upper floor, a cornice, a roof and a chimney, the east side, lamps, s
 
 ## Under 150 draw calls, whatever the pub
 
-The widest pub at level 10 had crept to 173 in play and 201 on a full night. Measured now at 1440x900: 72 for a new pub, 75
-mid, 95 for the widest at level 10, 104 at most over a whole night with it furnished and staffed, and 132 at
+The widest pub at level 10 had crept to 173 in play and 201 on a full night. Measured now at 1440x900: 66 for a new pub, 89
+for the widest at level 10, 97 at most over a whole night with it furnished and staffed, and 132 at
 the height of an upgrade moment. Phones are lower. The browser check loads a late pub, busy and on the home, and fails past
 130. Keep true:
 
@@ -436,12 +436,12 @@ the height of an upgrade moment. Phones are lower. The browser check loads a lat
   signs, walls), not a mesh each. A box with a painted face is a `boardGeometry`: a plain box with six materials is six calls.
 - An upgrade is drawn alone only while it rises. Then its two batches join everyone else's (`settleUpgrades`), so its boxes
   go in `b` and `m` in `drawUpgrade`. Anything put straight in `g` costs a call for good.
-- People's parts that share a shape share a sheet (`SHEETS` in `people.js`): all the torsos, all the layers of a face, all
-  the shoes. A new outfit, eye or shoe goes on its sheet and costs nothing. A new shape is a call.
+- Everyone is nine draw calls, one a family of parts (`FAMILY` in `figure.js`): all the heads, all the hair and hats, all the
+  limbs. A new outfit, hairstyle or shoe is a shape and a painting on its family's sheets and costs nothing.
 - Light that adds nothing (`opacity` 0) is hidden, not drawn. Hide the glow, never the lamp: a light that goes off builds
   the shaders again.
 - The page is weighed in the same check: every file of ours asked for until the home is ready, gzipped as it is sent, under
-  640 KB (`START_KB`). It is 591 now, 1935 unpacked. Before 2026-12-22 that line lost most of what it counted.
+  640 KB (`START_KB`). It is 613 now, 1996 unpacked. Before 2026-12-22 that line lost most of what it counted.
 - `window.__bar.info().calls` is what counts. `census()` says which part of the scene to look in.
 
 ## How a piece is made
@@ -471,8 +471,37 @@ upgrade was a few plain boxes. Now each is built from the parts a real one has. 
 - Pieces used more than once are made once: `stamp` for a chair or a stool, and `drawPiece` keeps every finished piece.
 - The shop takes its pictures from the same models, framed to fit. A long flex or a tall rod makes the whole picture small.
 - A piece is a few hundred to 1500 triangles (the pool table is 2300). They are drawn twice, once for the shadow. The late
-  pub, furnished and staffed, draws 176,000 with six guests in and 400,000 with fifty: people are most of it. Setting out the
+  pub, furnished and staffed, draws 175,000 with six guests in and 403,000 with fifty: people are most of it. Setting out the
   biggest room takes about 30 ms on the check's machine.
+
+## How a person is made
+
+The owner, 2026-12-22, of the furniture pass: "I would love to apply this detail to the characters as well". `people.js` is who
+somebody is and how they move. `figure.js` is what they are made of. The style is still the settled one: smooth
+bodies, painted pixels, every head one size, no prints on a guest. Keep true:
+
+- A NEW LOOK COSTS NO DRAW CALL. A shape goes in its family's list and a painting in its sheet. Never give anyone a mesh, a
+  material or a texture of their own. All of a family's shapes share one grid, so a shape may leave a surface out (null) and
+  can never add one.
+- NEAR AND FAR ARE ONE SHAPE. The same function is read on a fine and a coarse grid, so a shape has to read in the
+  coarse one: a lock, a hem or a brim needs three columns of it. Do not make a second model. `people.near` is
+  for the Look panel, the opening, portraits and the pour. The room, the street and the home's front take the coarse one.
+- The room is seen from above, 30 to 100 dots a person. Hair, hats, collars, shoulders and big blocks of cloth are what tell people
+  apart there. Fine lines near a crown or down a sleeve crawl or read as dirt.
+- A person is about 5,500 triangles in the room. There can be fifty-five of them. Count before adding to a coarse grid.
+- A surface runs u to the right as you face it and v up, or it is lit from behind. Mirror one with `mir`.
+- Paint has four slots and `inkAt` reads them. The slots mean something else in each family: read the note over it.
+- The numbers of the tops (`TOPS`) are used by saves' clothes (`PATTERN`), regulars and `COATS` in `render.js`. Add to the end.
+  0 to 13 and 21 to 31 may be dealt to a guest. 14 to 20 are the gift's and only you wear them. 32 to 34 are regulars'.
+- Cloth over cloth needs room: an apron over a jacket is the thick one (`THICK`), a coat sat down in stops at the lap
+  (`coatSit`), a skirt sat down in goes over the knees.
+- THE EIGHT REGULARS ARE KNOWN ACROSS THE ROOM by one thing each (`KNOWN` in `people.js`): a red flower, yellow oilskins, a
+  trucker's cap and an orange gilet. They are found by the shirt in `CONFIG.regulars`, so changing that shirt means
+  changing the key. The people of the story are found the same way (`CALLERS`), by the shirt in `CONFIG.story`.
+- Who a guest is comes from `look` alone, with no dice and no clock. A hat for the weather goes over the hair they have
+  (`opts.hat`). It never changes who they are.
+- Eyes are mostly iris, with one light on the same side of both. More white is a stare. Drunk is warm: lids, a flush, a big smile.
+- A glass meets a mouth because `reach` works the arm out. A new gesture with a hand somewhere real uses it.
 
 ## A night opens at golden hour and fades with the clock
 

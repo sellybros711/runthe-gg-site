@@ -21,7 +21,9 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 | `sim.js` | the simulation: one state object on a fixed tick, a command queue, patrons, the pour, buzz, rides, the goal line, `replay()` |
 | `tomorrow.js` | what the night card may say about tomorrow. Pure: it reads the night and the page draws it |
 | `bot.js` | a player who only follows the goal line. The headless script, the tests and the browser check play nights with it |
-| `render.js` | the renderer: the camera (follows in a wide room, a drag pans), people as instanced parts (the whole crowd is about ten draw calls), upgrades and pieces rising in, the placing ghost |
+| `people.js` | everyone you see: who they are from their look, the rig, every pose |
+| `figure.js` | what a person is made of: the shapes, the painted cloth and faces, and the one shader that dresses them |
+| `render.js` | the renderer: the camera (follows in a wide room, a drag pans), people as instanced parts (the whole crowd is nine draw calls), upgrades and pieces rising in, the placing ghost |
 | `room.js` | the room and its fittings, built from the layout in its styles and baked into a few meshes |
 | `props.js` | the bench: the shapes a piece is made of (eased boxes, turned profiles, bent bars, sawn boards), all into shared meshes |
 | `art.js` | the painted sheet: every small picture on the furniture, in one texture |
@@ -162,47 +164,37 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 
 ## The people and the look (2026-12-01)
 
-- **People** (`people.js`): smooth rounded bodies with the detail painted on in pixels, built in code (the owner,
-  2026-12-07: "Let's try smooth maybe that will look good"). One rig for everyone, drawn as instanced meshes, so a
-  full room is a few dozen draw calls. Nothing loads.
-  The shapes: every part is a `loft` (`Geo`): rings stacked up an axis, each with its own size and roundness, with
-  smooth normals. The torso has hips, a waist, a chest and sloping shoulders. Limbs swell and taper. An elbow or a
-  knee is a ball on the lower half of the limb, as wide as the limb and centred on the joint (`limb`, `end1: 1`).
-  The upper half stops flat at the joint with its rim tangent to that ball (`end0: 'cut'`, `rim`), so the two meet
-  in a smooth line however far it bends, and no two surfaces share a place. A neckline is painted by `neck` (half
-  widths by row, skin inside, a darker edge).
-  WEIGHT (the owner, 2026-12-07: "weight variance"): every body ring has a second, heavier shape (a belly out front,
-  wider hips, thicker limbs), stored on the mesh as `bulge`. The shader slides each point toward it by the person's
-  `fat` (about -0.3 lean to 1 heavy), so one mesh dresses every build. `BUILDS` maps the player's build (slim, medium,
-  broad, heavy) to a frame width and a weight; a guest's come from the look. The head is round with a jaw (`headR`, `headPt`), 26 by 24 by 24 units (`U`, 2 cm), the same size for
-  everyone. Hair is a cap that swells off the head from its hairline (`hairCap`: `line` is the hairline by angle,
-  `th` the thickness, `lump` breaks it into locks), plus balls for a bun, a ponytail, a bobble.
-  The detail: each part has a small texture painted in code (`Tex`), shown with hard pixel edges. A pixel is a fixed
-  colour, or one of three the person brings (`slot` 1 to 3, say shirt, trim and skin) times a shade. The alpha byte
-  carries which (0 clear, 64/128/192 a slot, 255 fixed), and one shader (`pixMat`) picks the colour from the
-  instance's `palA`, `palB` and `palC`. So a new shirt, collar or face is a few painted pixels, never a new shape.
-  The head's texture is 96 round and 24 up: `fx` puts a face column (0 to 25) on it. The torso's is 64 round and 28
-  up: `F` paints the front, `B` the back, `R` a ring.
-  The face is painted layers on patches that float just off the head (`headPatch`): eyes (open, heavy, shut, happy),
-  four mouths, brows that lift, blush, a beard, a moustache, glasses.
-  THE SET (2026-12-07, the owner: "a complete set of character assets that do not look in progress"): thirteen
-  hairstyles; fourteen tops, what people wear to a bar and none with a print (the owner, 2026-12-07: "I don't like
-  the beer shirts that the customers wear"): a plain tee, button-up, hoodie, striped tee, open jacket, flannel, team
-  jersey (the fans only), knit sweater, suit and tie, dress, polo, v-neck, tank top, blazer over a tee. A crowd is
-  dealt from `MIX`, so tees and shirts are common and a suit is rare; staff in an apron wear `WORK`. Four bottoms (trousers, jeans with a turn-up, shorts, a skirt); three shoes
-  (trainers, boots, smart shoes); three glasses (square, round, shades); two eye styles (plain, with lashes), two
-  brows, freckles; a beard and a moustache; an apron; a cap and a beanie. The look deals them. A softer look
-  (`femme`: a soft hairstyle and no beard) gets the lashes and is the only one dealt a dress or a skirt.
-  Eye colour is one of twelve in `IRIS` (browns the most common), or `opts.iris`.
-  `opts.outfit`, `opts.bottom`, `opts.shoe`, `opts.glasses` (a frame's name, or false) and `opts.body` force one.
-  The Look panel offers every piece (`wardrobe` in `config.js`, `wearOpts` in `render.js`): build, skin, hair, hair
-  colour, face, eyes, glasses, top, legs, shoes, apron. A bar saved before a part existed gets its first option
-  (`upgradeBar`).
-  A part is made the first time someone wears it (`makers`, `GEO`), once a page, and shared by the room, the
-  portraits and the pour view. The shadow is thrown by a few plain shapes (`cast:head`, `cast:body`, `cast:limb`),
-  because a layer with clear pixels would throw a solid one. Build, height, hair, skin, eyes and clothes come from
-  the `look` number. The motion (stride by distance walked, sip, wave, cheer, drunk sway, hiccup, bubbles) is the
-  rig's and did not change.
+- **People** (`people.js`, `figure.js`): smooth rounded bodies with the detail painted on in pixels, built in code (the owner,
+  2026-12-07: "Let's try smooth maybe that will look good"). `people.js` is who they are and how they move. `figure.js` is
+  what they are made of. Nothing loads.
+  FAMILIES: head, hair (and hats), beard, glasses, torso, hips, limb, hand, shoe. Each is one instanced mesh for the whole
+  room, so a crowd is nine draw calls whatever it wears. All the shapes of a family share one grid of points, and where
+  each point goes is on a SHAPE SHEET, a texture of positions the vertex shader reads (`sheetAt`). A cap, an afro and a
+  ponytail are the same mesh.
+  THE SHAPES are functions of (u, v): `loft` (rings up an axis), `sweep` (a tube along a line), `cap` and `hatOn` (hair and
+  hats off the head), `panel` (a lapel or a pocket laid on the body), `collar`, `roll`. The torso comes in two cuts, a
+  broad one and a finer one. An elbow or a knee is a ball on the lower half of the limb. The upper half stops open there.
+  WEIGHT (the owner, 2026-12-07: "weight variance"): a body shape is worked out twice, lean and heavy, and the shader
+  slides each point between the two by the person's weight (about -0.3 lean to 1 heavy). `BUILDS` maps the player's build
+  to a frame width and a weight. A guest's come from the look.
+  THE PAINT: each family has a sheet of cells (`Tex`). A pixel is a fixed colour, or one of four the person brings (`slot`
+  1 to 4) times a shade, with a little shine if it wants it. The alpha byte carries which. So one flannel dresses everyone.
+  THE FACE is part of the head: the shader lays skin, blush, eyes, brows and a mouth over one another from small tiles, so
+  brows can lift and tilt and the irises can look about (`feat` and `mood`). Every head is the same size.
+  NEAR AND FAR: the same functions are read on a fine grid for a close look (portraits, the pour, the Look panel, the
+  opening) and a coarse one for the room and the street. A person is about 20,000 triangles near and 5,500 far.
+  THE SET: over thirty hairstyles and hats, thirty-five tops (0 to 13 as they were, 14 to 20 the daily gift's, 21 to 31 more for
+  the crowd, 32 to 34 for regulars), four bottoms, four shoes, eight pairs of glasses, nine beards, four eye shapes, five brows,
+  four noses, three jaws, earrings, freckles, lines, stubble. `MIX` deals the tops, so tees and shirts are common and a suit is rare. Staff in an
+  apron wear `WORK`. A softer look (`femme`: a soft hairstyle and no beard) gets the lashes and is the only one dealt a dress
+  or a skirt. A colour goes with its cloth (`CLOTH`): a suit is sober, a raincoat is yellow.
+  `opts.outfit`, `opts.bottom`, `opts.shoe`, `opts.glasses` (a frame's name, or false), `opts.hat` and `opts.body` force one. The Look
+  panel offers every piece it sells (`wardrobe` in `config.js`, `wearOpts` in `render.js`). A bar saved before a part existed gets
+  its first option (`upgradeBar`).
+  A shape or a painting is made the first time someone wears it. `warm` makes the rest a little at a time while the home is
+  up. The shadow is thrown by one plain shape stood in for a head, a body and four limbs.
+  THE MOTION: stride by distance walked, weight on one leg, breath, eyes that go before the head, sip, wave, cheer, drunk
+  sway, hiccup, bubbles. `reach` bends the arm so a glass meets the mouth.
 - **The close-up has no hands or arms** (`pov.js`). The pint stands on the drip tray under the spout, the tap handle pulls itself and the bottle tips itself.
 - **The camera.** A phone held upright looks down the room from the door (47 degrees) and follows you across it.
   THE WIDE VIEW (the owner, 2026-12-07: "the bar scene should take up the width of the screen", and a phone turned

@@ -15,8 +15,8 @@
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { W, Zof, K, LOOK, Prop, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, fuse, placed } from './room.js?v=46';
-import { createPeople } from './people.js?v=25';
-import { createPov } from './pov.js?v=71';
+import { createPeople } from './people.js?v=28';
+import { createPov } from './pov.js?v=73';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite } from './look.js?v=6';
 import { buildMap, cellsOf, seatsOf } from './map.js?v=23';
@@ -604,12 +604,12 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   /* DRESSED FOR THE WEATHER (config `weather`): on a wet night most guests come in a jacket, a hoodie or a sweater, in
      long sleeves and trousers, and when it snows some keep a beanie on. The bride, the teams and a date keep their own
      clothes. Which guests is by their look, so one guest is dressed the same all night. */
-  const COATS = [4, 4, 2, 7, 13];
+  const COATS = { rain: [24, 24, 4, 24, 2, 23, 30], snow: [25, 26, 25, 7, 26, 21, 25] };   // the numbers are `TOPS` in figure.js
   const dressFor = (p) => {
     const Wc = cfg.weather; if (!Wc || weather === 'clear' || p.who || p.bride || p.kind === 'fans' || p.kind === 'bach') return null;
     const r = ((p.look >>> 3) % 97) / 97, o = {};
-    if (r < Wc.coats[weather]) { if (p.kind !== 'date') o.outfit = COATS[(p.look >>> 5) % COATS.length]; o.bottom = (p.look >>> 9) & 1; o.sleeves = true; }
-    if (weather === 'snow' && ((p.look >>> 7) % 89) / 89 < Wc.hats) o.hair = 11;
+    if (r < Wc.coats[weather]) { if (p.kind !== 'date') o.outfit = COATS[weather][(p.look >>> 5) % 7]; o.bottom = (p.look >>> 9) & 1; o.sleeves = true; }
+    if (weather === 'snow' && ((p.look >>> 7) % 89) / 89 < Wc.hats) o.hat = (p.look >>> 11) % 3 ? 11 : 26;
     return o;
   };
   const gest = new Map(), tableToast = new Map();   // each guest's small gestures: when they sat, were served, got up to go
@@ -650,13 +650,13 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     }
     return r;
   }
-  const gm = new THREE.Matrix4(), gs = new THREE.Vector3(), gq = new THREE.Quaternion(), gp = new THREE.Vector3();
+  const gm = new THREE.Matrix4(), gs = new THREE.Vector3(), tipQ = new THREE.Quaternion(), tipE = new THREE.Euler(), gp = new THREE.Vector3();
   const GREEN = new THREE.Color(0x4fc23a); let green = false;
   const pull = (seat, s) => seat.mid ? [seat.mid[0] + (s[0] - seat.mid[0]) * K, seat.mid[1] + (s[1] - seat.mid[1]) * K, s[2]] : s;
-  function putGlass(x, y, z, d, fill) {
+  function putGlass(x, y, z, d, fill, tip = 0, yaw = 0) {
     if (ng >= P_.glass.instanceMatrix.count) return;
     gp.set(x, y - 0.08, z); gs.set(1, Math.max(0.15, Math.min(1, fill == null ? 1 : fill)), 1);
-    gm.compose(gp, gq, gs); P_.glass.setMatrixAt(ng, gm); P_.glass.setColorAt(ng, green && cfg.drinks[d] && cfg.drinks[d].kind === 'beer' ? GREEN : DRINK_COL[d] || DRINK_COL.lager); ng++;
+    tipE.set(-tip, yaw, 0, 'YXZ'); gm.compose(gp, tipQ.setFromEuler(tipE), gs); P_.glass.setMatrixAt(ng, gm); P_.glass.setColorAt(ng, green && cfg.drinks[d] && cfg.drinks[d].kind === 'beer' ? GREEN : DRINK_COL[d] || DRINK_COL.lager); ng++;
   }
 
   /* ---------------------------------------------------------------- framing */
@@ -876,7 +876,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       if (sk !== streetKey && map) { streetKey = sk; if (street) { world.remove(street.group); street.dispose(); } street = buildStreet(map, sn, roomMaxX, weather); world.add(street.group); lit = true; }
       if (street) { street.update(time); street.lampsAt(hour.lamps); } }
     const P = S.player;
-    ng = 0; nt = 0; nb = 0; nc = 0; people.begin(); sunlight.begin();
+    ng = 0; nt = 0; nb = 0; nc = 0; people.near(!!(ui && ui.movie && !ui.movie.front)); people.begin(); sunlight.begin();   // the Look panel and the opening stand close to people
     /* THE OPENING (main.js): a scene of the bar's past and present with its own cast, in place of the night */
     const mv = ui && ui.movie;
     { const want = !!(mv && mv.front) && !!map;
@@ -925,7 +925,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       if (V.path.length) { const [tx, ty] = V.path[0]; vy = Math.atan2(tx - V.x, V.y - ty); }
       /* the server in a red polo, the bartender in a blue one */
       const bt = V.role === 'bartender' || V.role === 'bartender2', sec = V.role === 'security', bb = V.role === 'barback';
-      putFigure(V.role, V.x, V.y, sec && !V.path.length ? 0 : vy, V.walking ? 'walk' : V.pour ? 'pour' : V.tray.length ? 'carry' : 'stand', time, 0, V.look != null ? V.look : bt ? 9002 : sec ? 9003 : bb ? 9004 : 9001, { glide: true, shirt: bt ? 0x24508f : sec ? 0x111111 : bb ? 0x3f6b3a : 0xb8262b, pants: 0x1c1c1c, apron: !sec, carry: V.tray.map(c => c.d), trayAlways: !bt });
+      putFigure(V.role, V.x, V.y, sec && !V.path.length ? 0 : vy, V.walking ? 'walk' : V.pour ? 'pour' : V.tray.length ? 'carry' : 'stand', time, 0, V.look != null ? V.look : (bt ? 9142 : sec ? 9055 : bb ? 9117 : 9026) + (/2$/.test(V.role) ? 170 : 0), { glide: true, shirt: bt ? 0x24508f : sec ? 0x111111 : bb ? 0x3f6b3a : 0xb8262b, pants: 0x1c1c1c, apron: !sec, outfit: sec && V.look == null ? 4 : undefined, carry: V.tray.map(c => c.d), trayAlways: !bt });
     }
     /* the patrons */
     const seatList = ctx.seats;
@@ -977,7 +977,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       } else if (!seated && time - g.outAt < 1.6) { G.bye = (time - g.outAt) / 1.6; G.gaze = gz(P.x, P.y); }
       const fr = putFigure('p' + p.id, x, y, yaw, mode, time + p.id, STAGE_SWAY[stage] + (mode === 'walk' && stage === 'sloppy' ? 0.1 : 0), p.look, { glide: true, lift, drunk: STAGE_DRUNK[stage], wave: p.state === 'want' && !p.taken && Math.sin(time * 0.9 + p.id) > -0.3, sip: drinking && seat.kind === 'stool', shirt: shirtOf(p), outfit: outfitOf(p), hair: p.kind === 'fans' && (p.look & 3) === 0 ? 3 : undefined, ...G, ...dressFor(p), ...(p.who ? cfg.regulars.list[p.who].wear : null) });
       /* the drink: on the bar in front of them, or in hand on its way up for a sip */
-      if (drinking) { const fill = Math.max(0.2, Math.min(1, p.t / 12)); if (fr.sipping) putGlass(fr.hand.x, fr.hand.y + 0.02, fr.hand.z, p.lastDrink || 'lager', fill); else { const [dx, dy, dh] = pull(seat, drinkSpot(seat)); putGlass(W(dx), dh, Zof(dy), p.lastDrink || 'lager', fill); } }
+      if (drinking) { const fill = Math.max(0.2, Math.min(1, p.t / 12)); if (fr.sipping) putGlass(fr.hand.x, fr.hand.y + 0.02, fr.hand.z, p.lastDrink || 'lager', fill, fr.tip, yaw); else { const [dx, dy, dh] = pull(seat, drinkSpot(seat)); putGlass(W(dx), dh, Zof(dy), p.lastDrink || 'lager', fill); } }
     }
     }
     /* the line at the door: one figure holds each party's place. They look about for a seat. */
@@ -997,7 +997,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     const vz = ui && ui.visitor;
     if (vz) putFigure('visitor', vz.x, vz.y, vz.yaw, vz.mode, time, 0, vz.look, { shirt: vz.shirt, pants: vz.pants, ...vz.wear, talk: vz.mode === 'stand' });
     /* people passing on the sidewalk: the same rig, walking the way they are headed */
-    if (street && povBlend < 0.5) for (const w of street.walkers) putFigure('sw' + w.look, w.at, w.y, w.v > 0 ? Math.PI / 2 : -Math.PI / 2, 'walk', time + w.look, 0, w.look * 9173, {});
+    if (street && povBlend < 0.5 && !(mv && !mv.front)) for (const w of street.walkers) putFigure('sw' + w.look, w.at, w.y, w.v > 0 ? Math.PI / 2 : -Math.PI / 2, 'walk', time + w.look, 0, w.look * 9173, {});
     people.end();
     for (const q of still) sunlight.stand(q[0], q[1], q[2], q[3], q[4]);
     if (trial) { trial.tick(time, hour); for (const q of trial.shades) sunlight.stand(q[0], q[1], q[2], q[3], q[4]); }

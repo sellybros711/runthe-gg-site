@@ -7,11 +7,11 @@
  * made one at a time between frames (`fill` finds the <img data-snap> that are waiting and fills them), and kept
  * for the visit. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { createPeople, peopleReady } from './people.js?v=25';
+import { createPeople, peopleReady } from './people.js?v=28';
 import { studio, chrome } from './look.js?v=6';
 import { W, Zof, Batch, buildPiece, buildRoom, setTableLevel, patch, painted, polished } from './room.js?v=46';
 import { createBottleSet, stockOf } from './bottles.js?v=1';
-import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=101';
+import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=103';
 import { buildMap, defaultLayout } from './map.js?v=23';
 
 export function createSnap(cfg) {
@@ -31,7 +31,7 @@ export function createSnap(cfg) {
     const key = new THREE.DirectionalLight(0xffd2a0, 2.4); key.position.set(1.6, 3, 3); scene.add(key);
     rim = new THREE.DirectionalLight(0xff7ab0, 1.6); rim.position.set(-2.5, 2, -2); scene.add(rim);
     cam = new THREE.PerspectiveCamera(22, 1, 0.1, 40);
-    people = createPeople(THREE, scene, { W: (x) => x, Zof: (y) => y, C, MAXF: 4 });
+    people = createPeople(THREE, scene, { W: (x) => x, Zof: (y) => y, C, MAXF: 4, near: 1 });
     return true;
   }
   const shot = () => { R.render(scene, cam); return R.domElement.toDataURL('image/png'); };
