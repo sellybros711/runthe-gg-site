@@ -91,6 +91,10 @@ var CSS = [
 '.ps-fbk{position:absolute;left:50%;bottom:calc(var(--padh,190px) + 70px);z-index:4;transform:translateX(-50%);padding:7px 10px;background:rgba(5,7,13,.85);box-shadow:0 0 0 2px #05070d;white-space:nowrap;font-family:var(--pixel,"Press Start 2P",monospace);font-size:12px;text-transform:uppercase;pointer-events:none;}',
 '.ps-fbk[hidden]{display:none;}',
 '.ps-fbk.p{color:#ffd166;box-shadow:0 0 0 2px #ffd166;}.ps-fbk.g{color:#8ff0c2;}.ps-fbk.b{color:#ff8a7a;}',
+/* the release: the word comes up off the shooter, not out of a box */
+'.ps-fbk.rise{bottom:auto;transform:translate(-50%,-100%);}',
+'@media (prefers-reduced-motion:no-preference){.ps-fbk.rise{animation:psRise .9s cubic-bezier(.2,.8,.2,1) both;}}',
+'@keyframes psRise{0%{transform:translate(-50%,-70%);opacity:0}12%{opacity:1}80%{opacity:1}100%{transform:translate(-50%,-100%) translateY(-36px);opacity:0}}',
 '.ps-pad{position:absolute;left:0;right:0;bottom:0;z-index:5;height:var(--padh,190px);}',
 '.ps-pad[hidden]{display:none;}',
 '.ps-zone{position:absolute;left:0;bottom:0;top:0;width:44%;touch-action:none;}',
@@ -421,6 +425,11 @@ function play(host, o){
   var bMv = [].slice.call(root.querySelectorAll('.ps-mv'));
 
   var R = 1, Ly = null, floor = null, dead = false, raf = 0, last = 0, acc = 0;
+  /* A GREEN RELEASE PAYS OFF: pixel sparks off the rim and the rim gold for
+     three frames when your green goes down, on the cell grid like the men.
+     The word comes up off you either way (a green that rims out still says
+     Green, never a make). Reduced motion gets the word only. */
+  var FX = { green: false, spawned: 0, flashed: 0, flash: 0, word: '', wordAt: null, sparks: [] }, meAt = null, fdt = 1 / 60;
   var phase = 'ready', readyT = REDUCED ? 0.5 : 0.8, resT = 0, res = null, ans = null, out = null;
   var seedH = B.hash(String(spec.seed));
   var pick = function(list, k){ return list[(seedH + (k || 0)) % list.length]; };
@@ -506,7 +515,9 @@ function play(host, o){
     var q = Math.round(holdTouch(IN.pos, IN.zone) * 100) / 100, d = IN.pos - HOLD_C;
     var words = IN.pos >= 1 ? 'Held too long' : q >= 1 ? 'Green' : (q >= 0.4 ? 'Good, ' : '') + (d < 0 ? 'early' : 'late');
     /* the release and the look, together: what the shot was */
-    feedback(words.charAt(0).toUpperCase() + words.slice(1) + ' \u00b7 ' + lookWord(P.openOf(st, st.off[0])), q >= 1 ? 'p' : q >= 0.4 ? 'g' : 'b');
+    var said = words.charAt(0).toUpperCase() + words.slice(1) + ' \u00b7 ' + lookWord(P.openOf(st, st.off[0]));
+    FX.green = q >= 1; FX.word = said;
+    feedback(said, q >= 1 ? 'p' : q >= 0.4 ? 'g' : 'b', meAt);
     IN.shoot = { rel: q, green: q >= 1 };
     IN.relPos = IN.pos;
   }
@@ -639,16 +650,44 @@ function play(host, o){
       else if (ev.kind === 'pass') SND().cue('swish');
     }
   }
-  function feedback(t, tone){
-    fbk.hidden = false; fbk.className = 'ps-fbk ' + (tone || ''); fbk.textContent = t;
-    clearTimeout(fbk._t); fbk._t = setTimeout(function(){ fbk.hidden = true; }, 700);
+  /* `at` (css pixels over a man's head) sends the word up from him; kept on the screen */
+  function feedback(t, tone, at){
+    fbk.hidden = false; fbk.className = 'ps-fbk ' + (tone || '') + (at ? ' rise' : ''); fbk.textContent = t;
+    if (at) {
+      var hw = fbk.offsetWidth / 2 + 6, ww = root.clientWidth || window.innerWidth;
+      var lx = Math.round(clamp(at.x, hw, Math.max(hw, ww - hw))), ty = Math.round(Math.max(64 + fbk.offsetHeight, at.y));
+      fbk.style.left = lx + 'px'; fbk.style.top = ty + 'px'; FX.wordAt = { x: lx, y: ty };
+    } else { fbk.style.left = ''; fbk.style.top = ''; }
+    clearTimeout(fbk._t); fbk._t = setTimeout(function(){ fbk.hidden = true; }, at ? 900 : 700);
+  }
+  /* the burst at the rim: a few cells of gold and white thrown up and out */
+  function burst(x, y){
+    if (REDUCED) return;
+    FX.flash = 3;
+    for (var k = 0; k < 24; k++) {
+      var h = B.hash(String(spec.seed) + ':spark' + k), a = Math.PI * (1.05 + ((h & 255) / 255) * 0.9), v = (7 + ((h >>> 8) & 15)) * Ly.S;
+      FX.sparks.push({ x: x, y: y, vx: Math.cos(a) * v * 0.9, vy: Math.sin(a) * v * 0.8, t: 0, life: 0.35 + ((h >>> 12) & 7) * 0.05, c: ['#fff7dc', '#ffd166', '#ffd166', '#e8a530'][(h >>> 16) & 3], big: (h >>> 20) % 2 === 0 });
+    }
+    FX.spawned += 24;
+  }
+  function sparks(){
+    if (!FX.sparks.length) return;
+    var gr = 34 * Ly.S, keep = [];
+    FX.sparks.forEach(function(p){
+      p.t += fdt; if (p.t >= p.life) return;
+      p.vy += gr * fdt; p.x += p.vx * fdt; p.y += p.vy * fdt;
+      var sz = (p.big && p.t < p.life * 0.6 ? 2 : 1) * R;
+      g.fillStyle = p.c; g.fillRect(Math.round(p.x / R) * R, Math.round(p.y / R) * R, sz, sz);
+      keep.push(p);
+    });
+    FX.sparks = keep;
   }
 
   function frame(now){
     if (dead) return;
     raf = requestAnimationFrame(frame);
     if (!Ly) { fit(); if (!Ly) return; }
-    var dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60; last = now;
+    var dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60; last = now; fdt = dt;
     if (phase === 'ready') {
       readyT -= dt;
       if (readyT <= 0) { phase = 'play'; callEl.textContent = ''; }
@@ -678,7 +717,7 @@ function play(host, o){
     try { res = o.resolve ? o.resolve(ans) : null; } catch (e) { res = null; }
     var e = st.end, made = !!(res && (res.made === true || res.made > 0));
     if (DEFM) return endedDef(e, made);
-    out = { e: e, made: made, shooter: e.kind === 'shot' ? e.who : -1, at: e.at || null };
+    out = { e: e, made: made, shooter: e.kind === 'shot' ? e.who : -1, at: e.at || null, green: e.kind === 'shot' && e.who === 0 && FX.green };
     if (e.kind === 'shot') {
       var from = st.off[e.who], dist = hyp(from.x - P.RIM.x, from.y - P.RIM.y);
       /* at the rim: a dunk when the sim says so (and a runout is always one), else a layup off the glass */
@@ -896,7 +935,7 @@ function play(host, o){
     g.strokeStyle = 'rgba(238,241,246,.85)'; g.lineWidth = Math.max(1, R * 0.75);
     for (var n = -3; n <= 3; n++) { g.beginPath(); g.moveTo(rx + n * rr / 3, ry + shake); g.lineTo(rx + n * rr / 5.5, ry + 1.6 * V * snap + shake); g.stroke(); }
     g.beginPath(); g.moveTo(rx - rr * 0.62, ry + 0.8 * V * snap + shake); g.lineTo(rx + rr * 0.62, ry + 0.8 * V * snap + shake); g.stroke();
-    g.strokeStyle = '#e8641c'; g.lineWidth = 1.6 * R;
+    g.strokeStyle = FX.flash > 0 ? '#ffd166' : '#e8641c'; g.lineWidth = (FX.flash > 0 ? 2 : 1.6) * R;
     g.beginPath(); g.ellipse(rx, ry + shake, rr, rr * F, 0, 0, Math.PI * 2); g.stroke();
     return { x: rx, y: ry };
   }
@@ -954,6 +993,8 @@ function play(host, o){
 
     /* over their heads: you, and who is open */
     var md = drawn[ME];
+    if (FX.flash > 0) { FX.flash--; FX.flashed++; }
+    if (md) meAt = { x: md.fx / Ly.dpr, y: (md.top - 2 * R) / Ly.dpr };
     if (md && !(out && out.thief != null)) {
       var bob = REDUCED || !playing ? 0 : Math.round(Math.sin(performance.now() / 180) * R);
       var tx = md.fx, ty = md.top + 2 * R + bob;
@@ -999,6 +1040,7 @@ function play(host, o){
       g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(mx + R, my + mh * (1 - pos), mw - 2 * R, mh * pos);
       g.fillStyle = '#ffffff'; g.fillRect(mx - 2 * R, Math.round(my + mh * (1 - pos)) - R, mw + 4 * R, 2 * R);
     }
+    sparks();
     if (phase === 'result' && resT >= out.land + 0.9) showEnd();
   }
   /* the shot going in or out as the engine said, a teammate's shot, a steal */
@@ -1024,7 +1066,7 @@ function play(host, o){
       } else {
         var k2 = t - fly, rr = 0.78 * Ly.S;
         var goes = out.goes != null ? out.goes : out.made;
-        if (!out.called) { out.called = 1; callEl.className = 'ps-call ' + (out.made ? 'g' : 'b'); callEl.textContent = out.call; SND().cue(goes ? 'swish' : 'clank'); }
+        if (!out.called) { out.called = 1; callEl.className = 'ps-call ' + (out.made ? 'g' : 'b'); callEl.textContent = out.call; SND().cue(goes ? 'swish' : 'clank'); if (out.green && goes) burst(hp.x, hp.y); }
         if (goes) {
           var drop = Math.min(1, k2 / 0.3), fy = hp.y + drop * 1.9 * Ly.V;
           if (k2 < 0.3) ballAt(hp.x, fy, spin);
@@ -1087,6 +1129,8 @@ function play(host, o){
   callEl.textContent = o.intro || ({ buzzer: 'Your ball', post: 'On the block', poster: 'Runout', clutch: 'Your ball' }[kind] || 'Your ball');
   try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (x) {}
   var api = { st: st, root: root, stop: stop, phase: function(){ return phase; }, answer: function(){ return ans; }, result: function(){ return res; }, layout: function(){ return Ly; }, target: target, floorMs: function(){ return FLOOR_MS; }, floorPaints: function(){ return FLOOR_N; },
+    fx: function(){ return { green: FX.green, spawned: FX.spawned, flashed: FX.flashed, word: FX.word, wordAt: FX.wordAt, me: meAt, rise: fbk.classList.contains('rise') }; },
+    hold: function(){ return { on: IN.holding, pos: IN.pos, zone: IN.zone }; },
     kits: function(){ return { me: meKit.o, def: defKit.o, mates: mateKits.slice(1).map(function(k){ return k.o; }) }; } };
   LIVE = api;
   fit();
