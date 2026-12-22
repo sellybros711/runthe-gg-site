@@ -13,7 +13,7 @@
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE, W, Zof } from './props.js?v=2';
 import { ART } from './art.js?v=2';
-import { canvasTex, painted, polished } from './room.js?v=46';
+import { canvasTex, painted, polished } from './room.js?v=47';
 import { sheet2, PINS } from './art2.js?v=1';
 
 const TAU = Math.PI * 2, Q = Math.PI / 2, BR = 0xc99a4a, GD = 0xffc83d, STEEL = 0xc7ccd1;

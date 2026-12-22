@@ -9,10 +9,10 @@
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
 import { createPeople, peopleReady } from './people.js?v=28';
 import { studio, chrome } from './look.js?v=6';
-import { W, Zof, Batch, buildPiece, buildRoom, setTableLevel, patch, painted, polished } from './room.js?v=46';
+import { W, Zof, Batch, buildPiece, buildRoom, setTableLevel, patch, painted, polished } from './room.js?v=47';
 import { createBottleSet, stockOf } from './bottles.js?v=1';
-import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=103';
-import { buildMap, defaultLayout } from './map.js?v=23';
+import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=104';
+import { buildMap, defaultLayout } from './map.js?v=24';
 
 export function createSnap(cfg) {
   let R = null, people = null, scene = null, cam = null, env = null, rim = null;

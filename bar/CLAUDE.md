@@ -301,6 +301,12 @@ The owner, 2026-12-10: a black page while the game loads "looks broken". `#loadi
 the pint pours before any script has arrived. `main.js` adds `body.ready` after the room's second drawn frame and removes
 the cover. Keep it script free, and keep the lift tied to a drawn frame, not to a timer.
 
+## A pub from a newer page
+
+A page can stay open past a deploy, so it can load a pub with a piece, a finish or a kind of spot it has never heard of. Keep
+true: it skips what it does not know (`cfg.items[it.id]` can be nothing: ask before you read it), never drops it from the save,
+and never sells or moves it. `bar/test/newer.test.mjs` holds it.
+
 ## A new pub opens with four stools
 
 The owner, 2026-12-10: six stools was "a little too hectic for the first night". The fifth and sixth are bought after hours

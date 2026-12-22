@@ -14,18 +14,18 @@
  *
  * This file imports nothing from the game's rules: main.js hands it state. */
 import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { W, Zof, K, LOOK, Prop, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, fuse, placed } from './room.js?v=46';
+import { W, Zof, K, LOOK, Prop, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, fuse, placed } from './room.js?v=47';
 import { createPeople } from './people.js?v=28';
-import { createPov } from './pov.js?v=73';
+import { createPov } from './pov.js?v=74';
 import { createBottleSet, stockOf, poursOf } from './bottles.js?v=1';
 import { studio, chrome, pintGeometry, shine, goLite } from './look.js?v=6';
-import { buildMap, cellsOf, seatsOf } from './map.js?v=23';
-import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=58';
+import { buildMap, cellsOf, seatsOf } from './map.js?v=24';
+import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=59';
 import { COASTER_COL, coasterKind } from './icons.js?v=4';
-import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=12';
-import { minuteOf, lightAt } from './dusk.js?v=4';
-import { patchSun, createSunlight } from './sunlight.js?v=9';
-import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=30';
+import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=13';
+import { minuteOf, lightAt } from './dusk.js?v=5';
+import { patchSun, createSunlight } from './sunlight.js?v=10';
+import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=31';
 
 patchSun();   // before the first material is made
 
@@ -401,7 +401,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       decorKey = ik;
       /* the newest piece rises in on its own, then joins the bake */
       let fresh = null;
-      for (const it of L.items) if (!known.has(it.uid)) { if (roomKey && !settle && decor) fresh = it; known.add(it.uid); }
+      for (const it of L.items) if (!known.has(it.uid) && cfg.items[it.id]) { if (roomKey && !settle && decor) fresh = it; known.add(it.uid); }
       dispose(decor); decor = buildDecor(map, L, cfg, fresh ? fresh.uid : -1); world.add(decor); lit = true;
       if (rising) { dispose(rising.g); rising = null; }
       if (fresh) {
