@@ -14,13 +14,13 @@
  * window.__bar is for the checks. */
 import { CONFIG, GAME } from './config.js?v=53';
 import { canPlace, canHang, cellsOf, vibeOf } from './map.js?v=23';
-import { createSnap } from './snap.js?v=72';
+import { createSnap } from './snap.js?v=74';
 import { weatherOf, giftOf, giftPiece, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, newBar, upgradeBar, resume, midSum, startNight, step, endNight, makeCtx, command, goalOf, clockOf, stageOf, stationOpen, cashNow, padAt, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, menuOf, lineOpen, route, rentOf, rentNight, chapterLabel, choiceOf, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, ownsWear, recipeOf, glassFor, rackSize, glassSpace, crewStats, wageOf, onMenu, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, isFood, agentIn, jobOf, slotFor, priceGroup, priceGroupsOpen, usualUp, heartsOf, toNextHeart, visitMax, usualOf, coastersFor, dueOn } from './sim.js?v=58';
 import { tomorrowOf } from './tomorrow.js?v=2';
 import { drinkArt, ingArt, stationArt, glassArt, keepArt, coasterArt, coasterKind, heartArt } from './icons.js?v=4';
 import { makeBot } from './bot.js?v=56';
 import { createStore } from './store.js?v=51';
-import { createRenderer, wearOpts } from './render.js?v=98';
+import { createRenderer, wearOpts } from './render.js?v=100';
 import { createSound } from './sound.js?v=8';
 import { buzz, coins, slide, sparkle, countTo, reveal, veil, isCalm } from './juice.js?v=1';
 
