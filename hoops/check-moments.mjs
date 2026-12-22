@@ -1188,6 +1188,64 @@ async function possessions() {
     }
   }
   {
+    /* THE CROWD UNDER A POSSESSION (2026-12-22): sound only inside an animated
+       moment, and a possession is one. With sound on, a crowd holds under the
+       play and rises as the clock runs down, a held shot has a tone that stops
+       on the release, and both are silent once the result is in, when the tab
+       is hidden, and always with sound off. Read from what sound.js was
+       asked for, which is what reaches the speakers. */
+    section('14. the crowd under a possession');
+    const on = () => { try { localStorage.setItem('rtf.sound.v1', 'on'); } catch (e) {} };
+    const o = await open(390, 844, { dpr: 2, hash: '#play=buzzer&pos=SG', init: on });
+    await o.page.waitForSelector('.ps', { timeout: 30000 });
+    await waitPlay(o.page);
+    await ticksOn(o.page, 6);
+    const a = await o.page.evaluate(() => Object.assign(window.RTF_SOUND.live(), { clock: window.RTF_POSS_UI.live().st.clock }));
+    await o.page.keyboard.down('Space'); await ticksOn(o.page, 12);
+    const hd = await o.page.evaluate(() => window.RTF_SOUND.live());
+    await o.page.keyboard.up('Space'); await ticksOn(o.page, 2);
+    const up = await o.page.evaluate(() => window.RTF_SOUND.live());
+    await o.page.waitForSelector('.ps .ps-end:not([hidden])', { timeout: 20000 });
+    await ticksOn(o.page, 2); await o.page.waitForTimeout(100);
+    const z = await o.page.evaluate(() => window.RTF_SOUND.live());
+    ok(a.bed > 0.3 && a.bedOn && a.ctx, `14 with sound on, a crowd holds under the play (${a.bed} at ${a.clock.toFixed(1)}s)`);
+    ok(hd.hold && hd.holdOn && !up.hold && !up.holdOn, `14 a held shot has a tone, and it stops on the release (held ${hd.hold}, let go ${up.hold})`);
+    ok(z.bed === 0 && !z.bedOn && !z.hold, `14 the crowd lets go once the result is in (${JSON.stringify(z)})`);
+    await o.page.evaluate(() => document.querySelector('.ps .ct-go').click());
+    await o.ctx.close();
+    /* the clock running down, and the tab going away */
+    const o2 = await open(390, 844, { dpr: 2, hash: '#play=buzzer&pos=SG', init: on });
+    await o2.page.waitForSelector('.ps', { timeout: 30000 });
+    await waitPlay(o2.page);
+    const run = await o2.page.evaluate(() => new Promise((done) => {
+      const l = window.RTF_POSS_UI.live(), S = window.RTF_SOUND; let first = null, late = null, w0 = performance.now();
+      const look = () => { const c = l.st.clock, b = S.live().bed; if (first == null && l.phase() === 'play') first = { c, b }; if (c < 1 && l.phase() === 'play') late = { c, b }; if (l.phase() !== 'play' || c < 0.6 || performance.now() - w0 > 30000) return done({ first, late, end: l.st.end && l.st.end.kind }); requestAnimationFrame(look); };
+      requestAnimationFrame(look);
+    }));
+    ok(run.first && run.late && run.late.b > run.first.b + 0.3, `14 the crowd rises as the clock runs down (${run.first && run.first.b} at ${run.first && run.first.c.toFixed(1)}s, ${run.late && run.late.b} at ${run.late && run.late.c.toFixed(1)}s${run.end ? ', ended ' + run.end : ''})`);
+    await o2.ctx.close();
+    const o3 = await open(390, 844, { dpr: 2, hash: '#play=buzzer&pos=SG', init: on });
+    await o3.page.waitForSelector('.ps', { timeout: 30000 });
+    await waitPlay(o3.page);
+    await ticksOn(o3.page, 4);
+    await o3.page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+    await ticksOn(o3.page, 4);
+    const hid = await o3.page.evaluate(() => window.RTF_SOUND.live());
+    ok(hid.bed === 0 && !hid.bedOn && !hid.hold, `14 a hidden tab silences the crowd (${JSON.stringify(hid)})`);
+    await o3.ctx.close();
+    /* sound off, the default: a whole possession makes nothing */
+    const o4 = await open(390, 844, { dpr: 2, hash: '#play=buzzer&pos=SG' });
+    await o4.page.waitForSelector('.ps', { timeout: 30000 });
+    await waitPlay(o4.page);
+    await ticksOn(o4.page, 6);
+    await o4.page.keyboard.down('Space'); await ticksOn(o4.page, 10);
+    const off = await o4.page.evaluate(() => window.RTF_SOUND.live());
+    await o4.page.keyboard.up('Space');
+    ok(!off.ctx && off.bed === 0 && !off.hold, `14 with sound off a possession makes no sound at all (${JSON.stringify(off)})`);
+    ok(!o.boom.length && !o2.boom.length && !o3.boom.length && !o4.boom.length, `14 the crowd: no page errors (${o.boom.concat(o2.boom, o3.boom, o4.boom).join(' | ') || 'none'})`);
+    await o4.ctx.close();
+  }
+  {
     section('14. reduced motion still plays');
     const o = await open(390, 844, { dpr: 2, reduced: true, hash: '#play=buzzer' });
     await o.page.waitForSelector('.ps', { timeout: 30000 });

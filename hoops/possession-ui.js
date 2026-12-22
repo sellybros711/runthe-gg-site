@@ -52,7 +52,7 @@ var B = window.RTF_BALLER, P = window.RTF_POSSESSION;
 if (!B || !P || typeof document === 'undefined') return;
 var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches;
 var esc = window.RTF_UTIL ? window.RTF_UTIL.esc : function(s){ return String(s == null ? '' : s); };
-var SND = function(){ return window.RTF_SOUND || { cue: function(){}, crowd: function(){} }; };
+var SND = function(){ return window.RTF_SOUND || { cue: function(){}, crowd: function(){}, bed: function(){}, hold: function(){} }; };
 var clamp = function(v, a, b){ return Math.max(a, Math.min(b, v)); };
 var hyp = Math.hypot;
 
@@ -587,6 +587,7 @@ function play(host, o){
   window.addEventListener('keydown', keyDown, true);
   window.addEventListener('keyup', keyUp, true);
   window.addEventListener('blur', blur);
+  document.addEventListener('visibilitychange', vis);
   var cont = $('.ps-cont'), again = $('.ps-again');
   cont.addEventListener('click', function(e){ e.stopPropagation(); finish(); });
   again.addEventListener('click', function(e){ e.stopPropagation(); var f = o.again; stop(); if (f) f(); });
@@ -707,7 +708,25 @@ function play(host, o){
     animate(dt);
     draw();
     hud();
+    soundBed();
   }
+  /* THE BED (sound.js): a crowd under the possession that rises over the last
+     five seconds, holds through the shot and lets go once the result is in;
+     a tone that climbs with the meter while a shot is held. Set only when it
+     moves, and silent whenever the tab is hidden. */
+  var bedAt = -1, holdAt = -1;
+  function soundBed(){
+    var S0 = SND(); if (!S0.bed) return;
+    var hidden = document.hidden, lv = 0;
+    if (!hidden && (phase === 'ready' || phase === 'play')) lv = 0.35 + 0.65 * clamp((5 - st.clock) / 5, 0, 1);
+    else if (!hidden && phase === 'result') lv = resT < (out ? out.land : 0) + 0.6 ? Math.max(bedAt, 0.35) : 0;
+    lv = Math.round(lv * 20) / 20;
+    if (lv !== bedAt) { bedAt = lv; S0.bed(lv); }
+    var hv = !hidden && IN.holding ? Math.round(IN.pos * 20) / 20 : -1;
+    if (hv !== holdAt) { holdAt = hv; S0.hold(hv >= 0, hv); }
+  }
+  function hush(){ bedAt = 0; holdAt = -1; var S0 = SND(); if (S0.bed) { S0.bed(0); S0.hold(false); } }
+  function vis(){ if (document.hidden) hush(); }
 
   /* ── the end: the engine is asked once, and the court plays its answer ── */
   function ended(){
@@ -1120,6 +1139,8 @@ function play(host, o){
     window.removeEventListener('keydown', keyDown, true);
     window.removeEventListener('keyup', keyUp, true);
     window.removeEventListener('blur', blur);
+    document.removeEventListener('visibilitychange', vis);
+    hush();
     window.removeEventListener('pointerup', shootUp, true);
     window.removeEventListener('pointercancel', shootUp, true);
     clearTimeout(fbk._t);
