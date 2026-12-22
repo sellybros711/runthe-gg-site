@@ -517,6 +517,83 @@ async function browser() {
     ok(boom.length === 0, `no page errors (${boom.join(' | ') || 'none'})`);
     await ctx.close();
   }
+  /* THE COURT'S GREEN PAYS OFF TOO (2026-12-22), as section 14 holds it on a
+     possession: the word comes up off the man who let it go, a green that goes
+     down throws sparks off the rim and turns it gold for three frames, and a
+     miss, a release short of the green, a read (no release) and reduced motion
+     throw nothing. The page's clock is stepped a frame at a time while the
+     meter climbs, so a loaded machine lands in the gold every time. */
+  section('10b. a green release pays off on the court');
+  for (const [w, h, dpr, reduced] of [[390, 844, 2, false], [1440, 900, 1, false], [390, 844, 2, true]]) {
+    const { ctx, page, boom } = await open(w, h, reduced, dpr);
+    const W10 = `10b ${w}${reduced ? ' reduced' : ''}`;
+    /* the shell has no page stylesheet, so the word is read where it was set */
+    const shoot = (kind, how, made) => page.evaluate(({ kind, how, made, ME }) => new Promise((done) => {
+      const host = document.getElementById('h'); host.innerHTML = '';
+      const [k, variant] = kind.split(':'), words = [], real = window.__pn || (window.__pn = performance.now.bind(performance));
+      let clock = real(), t0 = real(), busy = false, over = false, n = 0, got = null;
+      const raf = window.__raf || (window.__raf = window.requestAnimationFrame.bind(window));
+      const m = window.RTF_COURT.moment(host, { kind: k, variant, rating: 74, rateName: 'Shooting', c1: ME.c1, c2: ME.c2, oc: '#C8102E', me: ME, seed: 'pay', bug: { home: 'MIL', away: 'CHI', clock: '0:07' } },
+        { resolve: (q) => (got = q, { made: k === 'ft' ? made.filter(Boolean).length : made, shots: k === 'ft' ? made : undefined }), done: end });
+      const giveUp = setTimeout(() => end('late'), 30000);
+      function end(x) { over = true; clearTimeout(giveUp); performance.now = real; window.requestAnimationFrame = raf; const f = m.stage.fx || {}; m.stop(); done({ late: x === 'late' || !words.length, got, words, spawned: f.spawned, flashed: f.flashed, left: (f.sparks || []).length }); }
+      const read = () => { const f = m.stage.fx || {}, e = host.querySelector('.ct-fbk'); if (!e) return words.push({ text: '' });
+        const b = e.getBoundingClientRect(), hb = host.getBoundingClientRect(), bug = host.querySelector('.ct-bug').getBoundingClientRect(), cs = getComputedStyle(e);
+        words.push({ text: e.textContent, rise: e.classList.contains('rise'), me: f.me && { x: f.me.x, y: f.me.y }, at: f.wordAt, cx: b.left + b.width / 2, inside: b.left >= hb.left && b.right <= hb.right, bug: bug.bottom, h: b.height, anim: cs.animationName, op: +cs.opacity }); };
+      const step = () => {
+        const ctl = host.querySelector('.ct-ctl[data-armed]');
+        if (busy || over) return;
+        if (!ctl) return void setTimeout(step, 30);
+        busy = true;
+        const go = ctl.querySelector('.ct-go'), fill = ctl.querySelector('.ct-fill'), zone = ctl.querySelector('.ct-zone'), kd = ctl.dataset.armed;
+        if (how === 'tap') { go.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); setTimeout(read, 0); return; }
+        /* 1/120 s a frame while it is held */
+        clock = real(); performance.now = () => clock;
+        window.requestAnimationFrame = (f) => raf(() => { f(clock); });
+        go.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+        let near = false;
+        const look = () => {
+          clock += near ? 0.5 : 1000 / 120; n++;
+          const p = parseFloat(fill.style.width) || 0; let tgt;
+          if (kd === 'launch') { const b = [...ctl.querySelectorAll('.ct-band')][2]; tgt = parseFloat(b.style.left) + parseFloat(b.style.width) / 2; }
+          else tgt = parseFloat(zone.style.left) + parseFloat(zone.style.width) * 0.44;
+          if (how === 'early') tgt = 25;
+          /* a hair outside the gold core, a touch of about 0.98 */
+          if (how === 'edge') { tgt = parseFloat(zone.style.left) + parseFloat(zone.style.width) * 0.3395; near = p > tgt - 3; }
+          if (p >= tgt || n > 900) {
+            window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+            read(); performance.now = real; window.requestAnimationFrame = raf; busy = false; setTimeout(step, 60);
+            return;
+          }
+          raf(look);
+        };
+        raf(look);
+      };
+      step();
+    }), { kind, how, made, ME });
+    const upOff = (x) => x && x.rise && x.me && x.at && x.inside && Math.abs(x.cx - x.at.x) < 2 && Math.abs(x.at.x - x.me.x) < 90 && (x.at.y <= x.me.y + 1 || x.at.y <= x.bug + x.h + 8);
+    const say = (r) => `${r.words.map((x) => x.text).join(', ')}, ${r.spawned} sparks, ${r.flashed} gold frames${r.late ? ', never ended' : ''}`;
+    for (const kind of ['three:pullup', 'drive:layup', 'drive:dunk', 'post:hook', 'post:dropstep']) {
+      const g = await shoot(kind, 'green', true), x = g.words[0] || {};
+      ok(!g.late && (kind === 'drive:dunk' ? /down/i : /^Green$/).test(x.text) && upOff(x), `${W10} ${kind}: a green's word comes up off the shooter (${JSON.stringify(x)})`);
+      if (reduced) ok(g.spawned === 0 && g.flashed === 0 && x.anim === 'none' && x.op === 1, `${W10} ${kind}: the word only, and it can be read (${say(g)}, animation ${x.anim}, opacity ${x.op})`);
+      else ok(g.spawned > 0 && g.flashed === 3 && g.left === 0, `${W10} ${kind}: a made green throws sparks off the rim and turns it gold for three frames (${say(g)})`);
+    }
+    if (!reduced) {
+      const f = await shoot('ft', 'green', [true, false]);
+      ok(f.words.length === 2 && f.words.every(upOff) && f.spawned === 24 && f.flashed === 3, `${W10} ft: each shot pays for itself, one down and one off the rim (${say(f)})`);
+      const miss = await shoot('three:pullup', 'green', false);
+      ok(upOff(miss.words[0]) && miss.spawned === 0 && miss.flashed === 0, `${W10}: a green that rims out throws nothing (${say(miss)})`);
+      const early = await shoot('three:pullup', 'early', true);
+      ok(upOff(early.words[0]) && !/^Green/.test(early.words[0].text) && early.spawned === 0 && early.flashed === 0, `${W10}: a release short of the green throws nothing, made or not (${say(early)})`);
+      const edge = await shoot('three:pullup', 'edge', true);
+      ok(edge.got && !edge.got.green && edge.got.touch >= 0.97 && /^Good, /.test(edge.words[0].text) && edge.spawned === 0, `${W10}: a hair outside the gold is Good and not Green, which is what the engine is told (${JSON.stringify(edge.got)}, ${say(edge)})`);
+      const read = await shoot('pass', 'tap', true);
+      ok(read.words.length > 0 && !read.words[0].rise && read.spawned === 0 && read.flashed === 0, `${W10}: a pass is a read, not a release, and throws nothing (${say(read)})`);
+    }
+    ok(boom.length === 0, `${W10}: no page errors (${boom.join(' | ') || 'none'})`);
+    await ctx.close();
+  }
   section('11. the court is traced fine, like a console at its own resolution');
   {
     const { ctx, page, boom } = await open(390, 760, false, 3);
