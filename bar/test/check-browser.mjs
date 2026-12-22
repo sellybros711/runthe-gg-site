@@ -70,9 +70,18 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(home.hud === 'hidden', name + ': the HUD shows over the home');
   const clipFiles = await page.evaluate(async () => Promise.all([...document.querySelectorAll('#hHow video')].map(v => fetch(v.dataset.src || v.src).then(r => r.ok && /video/.test(r.headers.get('content-type') || 'video'), () => false))));
   ok(clipFiles.length === 6 && clipFiles.every(Boolean), name + ': a how to play clip did not load');
-  /* the look panel opens, and its close button shuts it before Play */
+  /* THE HOME IS THE PUB FROM THE STREET at golden hour: the building's front is up, under the draw budget */
+  await page.waitForTimeout(700);
+  const ext = await page.evaluate(() => ({ ...window.__bar.front(), calls: window.__bar.info().calls }));
+  ok(ext.on && ext.dusk > 0.9, name + ': the home does not show the pub from the street (' + JSON.stringify(ext) + ')');
+  /* and a new pub is a dive from the street: nothing upgraded, chapter 1, the dive's own vibe */
+  ok(ext.grade === 0 && ext.door === 1 && ext.lamps === 1 && ext.vibe === 'dive', name + ': a new pub\'s front is not the dive it starts as (' + JSON.stringify(ext) + ')');
+  ok(ext.calls > 20 && ext.calls < 150, name + ': the street view takes ' + ext.calls + ' draw calls');
+  /* the look panel opens, and its close button shuts it before Play. It goes inside: no front, no golden hour. */
   await page.evaluate(() => document.querySelector('#hTabs [data-ht="you"]').click());
   ok(await page.evaluate(() => document.querySelectorAll('#hYou [data-wear]').length > 0), name + ': the look panel has no tiles');
+  await page.waitForTimeout(500);
+  ok(await page.evaluate(() => { const f = window.__bar.front(); return !f.on && f.dusk < 0.1; }), name + ': the look panel still shows the building\'s front');
   await page.click('#hClose');
   await page.click('#hPlay');
   /* a brand new bar plays the opening first (the owner, 2026-12-03); Skip leaves it, and the night waits under it */
@@ -162,6 +171,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await tap('.tile[aria-label="Sign"]');
   /* the walk to the door is counted in frames, and a slow runner draws few of them: give it time, and say where it got to */
   await page.waitForFunction(() => window.__bar.state().phase === 'service', null, { timeout: 40000 }).catch(() => {});
+  /* while you play the building's front is down and the street is at night: the cutaway room is the game */
+  ok(await page.evaluate(() => { const f = window.__bar.front(); return !f.on && f.dusk === 0; }), name + ': the street view\'s front or its golden hour is still up during play');
   ok(await page.evaluate(() => window.__bar.state().phase) === 'service', name + ': the sign did not open the bar (' + await page.evaluate(() => { const S = window.__bar.state(), P = S.player; return JSON.stringify({ phase: S.phase, x: P.x, y: P.y, walking: P.walking, task: P.task }); }) + ')');
 
   /* the tray is in view through service, with a spot for every drink it holds */
